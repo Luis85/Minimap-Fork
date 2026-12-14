@@ -10,25 +10,26 @@ Ein Feature des Epics **Prüfen und Abnehmen**; Konzept und Invarianten des Epic
 
 Heute zeigt die Worktree-Ansicht (`worktree-management/16`) Commits und geänderte Dateien mit Zeilenzahlen; den Zeilen-Diff sieht der Nutzer nur in einem anderen Werkzeug. Nutzer weichen genau dafür auf externe Diff-Werkzeuge aus (Research UP-0003, vier Quellen) und wünschen eine gemeinsame Diff-Prüfung aller Änderungen (FR-0008, 59 Reaktionen); alle sechs geprüften Wettbewerber haben eine Diff-Ansicht (GAP-0002). Dieser Bereich schließt die Lücke so klein wie möglich: lesen und anmerken, nicht bedienen.
 
-Stand: Konzept, kein Grilling. Alles unten ist Vorschlag.
+Stand: Grilling vom 2026-12-14 abgeschlossen ([verified-delivery/01](../verified-delivery/issues/01-umfang-klaeren.md)); Entscheidungen unten. Der Bau wartet auf die Abnahme des Clickdummys ([verified-delivery/02](../verified-delivery/issues/02-clickdummy-prueffluss.md)).
 
-## Lösung (Vorschlag)
+## Lösung
 
 1. **Grenze zuerst** (01). Ein neues ADR erlaubt `git diff` für einen neuen Zweck: Änderungen eines Worktrees zum Prüfen zeigen, nur lesend. Kein Stage, kein Commit, kein Verwerfen von Hunks, kein Merge. `PRODUCT.md` nennt die Ausnahme.
 2. **Diff einer Datei** (02). Ein Befehl am Port `GitCli` liefert den Diff einer Datei seit der Abzweigung (`<basis>...<branch>`) und den der offenen Änderungen; ein Leser in `src/shared/git/` macht daraus Hunks mit geschlossenen Gründen („zu groß“, „binär“, „nicht lesbar“).
 3. **Diff-Ansicht im Feld** (03). Ein Klick auf eine Datei in „Geänderte Dateien“ oder „Offene Änderungen“ öffnet den Diff im Feld der Vorschau, mit Umschalter „Diff | Datei“, Zeilennummern, `+`/`−` als Zeichen (nicht nur Farbe), „Datei n von m“ mit Vor und Zurück und „gesehen“ je Datei.
-4. **Änderungen eines Tickets** (04). Aus dem Abschnitt „Abnahme“ eines Tickets (`verified-delivery/04`) öffnet sich dieselbe Liste für den Worktree des Tickets. Ohne bekannte Basis sagt die Ansicht „Basis unbekannt“ und täuscht keine Vollständigkeit vor.
+4. **Änderungen eines Tickets** (04). Aus dem Abschnitt „Abnahme“ eines Tickets (`verified-delivery/04`) öffnet sich dieselbe Liste für den Worktree des Tickets. Nur Tickets mit Worktree; ohne Worktree oder bekannte Basis sagt die Ansicht „Kein Worktree“ bzw. „Basis unbekannt“ und täuscht keine Vollständigkeit vor.
 5. **Prüfnotizen** (05). An eine Zeile oder einen Bereich eine kurze Notiz schreiben. Notizen liegen lokal im Benutzerdatenordner, bis „Zurückgeben …“ (`verified-delivery/05`) sie ins Ticket schreibt; ändert sich die Zeile im Diff, steht die Notiz auf „veraltet“.
 
 ## Nicht im ersten Schritt
 
 Seite-an-Seite-Ansicht, Syntaxhervorhebung über die der Vorschau hinaus, Diff zwischen beliebigen Commits, Hunks annehmen oder verwerfen, Kommentare auf GitHub. Der Absprung in ein externes Diff-Werkzeug bleibt möglich (Datei mit dem Programm des Systems öffnen).
 
-## Offene Fragen
+## Entscheidungen (Grilling 2026-12-14)
 
-1. Gilt der Diff einer Session ohne Worktree (direkt im Hauptordner) als „offene Änderungen des Hauptordners“, oder bleibt die Ansicht im ersten Schritt auf Worktrees beschränkt?
-2. Liegen Prüfnotizen bis zum Zurückgeben lokal (Vorschlag) oder sofort im Ticket?
-3. Wie im Studio: Sind Prüfnotizen eine Form der **Rückmeldung** (Glossar), oder ein eigener Begriff?
+- **Q2** Den Zeilen-Diff zeigt Minimap selbst, nur lesend, mit neuem ADR (01). Der Absprung nach außen bleibt „Mit dem Programm des Systems öffnen“.
+- **Q11** Nur Tickets und Sessions mit Worktree. Im Hauptordner gibt es keine Basis, gegen die sich die Änderungen eines Tickets abgrenzen ließen.
+- **Q19** Prüfnotizen liegen bis „Zurückgeben …“ nur im Benutzerdatenordner; erst dann schreibt Minimap sie ins Ticket, und nie von selbst an eine Session.
+- **Q10** **Prüfnotiz** ist ein eigener Begriff, getrennt von der **Rückmeldung** im Studio, die einen eigenen Review-Status hat.
 
 ## Verwandt
 

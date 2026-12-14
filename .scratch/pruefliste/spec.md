@@ -10,21 +10,23 @@ Ein Feature des Epics **Prüfen und Abnehmen**; Konzept und Invarianten des Epic
 
 Fertige Arbeit wartet heute unbemerkt: Eine Session, deren Ergebnis geprüft werden will, sagt „Bereit“ wie eine, die nur auf die nächste Nachricht wartet (Research GAP-0008), und Tickets in der Prüfspalte sieht man nur Feature für Feature auf dem Board. Mit parallelen Sessions und dem Autopiloten wächst die Zahl der Ergebnisse schneller als die Zeit, sie zu prüfen (UP-0003). Die Prüfliste beantwortet die erste Frage des Prüfflusses: Was wartet auf mich?
 
-Stand: Konzept, kein Grilling. Alles unten ist Vorschlag.
+Stand: Grilling vom 2026-12-14 abgeschlossen ([verified-delivery/01](../verified-delivery/issues/01-umfang-klaeren.md)); Entscheidungen unten. Der Bau wartet auf die Abnahme des Clickdummys ([verified-delivery/02](../verified-delivery/issues/02-clickdummy-prueffluss.md)).
 
-## Lösung (Vorschlag)
+## Lösung
 
 1. **Abschnitt „Zu prüfen“ im Feature Backlog** (01). Ganz oben, über den Epics: alle Tickets des Ordners in einer Prüfspalte, die älteste zuerst, je Zeile Feature, Titel, Wartezeit, Kriterien („5 von 6“), Stand der Belege und Änderungen. Ein Klick öffnet die Ticket-Details mit dem Abschnitt „Abnahme“. Leer: „Nichts zu prüfen“, eingeklappt bleibt nur die Überschrift.
-2. **Zahl statt Meldung** (02). Der Reiter „Feature Backlog“ der Seitenleiste trägt „n zu prüfen“ als Wort und Zahl. Keine Systemmeldung, kein Ton: ruhig statt aufdringlich. Sessions, deren Ticket in einer Prüfspalte steht, zeigen an Kachel und Kopf den Chip „zur Prüfung“; der Session-Status selbst bleibt bei seinen vier Wörtern (falls 01 nicht anders entscheidet).
+2. **Zahl statt Meldung** (02). Der Reiter „Feature Backlog“ der Seitenleiste trägt „n zu prüfen“ als Wort und Zahl. Keine Systemmeldung, kein Ton: ruhig statt aufdringlich. Sessions, deren Ticket in einer Prüfspalte steht, zeigen an Kachel und Kopf den Chip „zur Prüfung“; der Session-Status selbst bleibt bei seinen vier Wörtern (Q5).
 
 ## Nicht im ersten Schritt
 
 Prüfliste über mehrere Ordner, Zuweisung an Personen im Team, Fristen, Systemmeldungen.
 
-## Offene Fragen
+## Entscheidungen (Grilling 2026-12-14)
 
-1. Wartezeit: seit wann steht ein Ticket in der Prüfspalte? Das Ticket kennt keinen Zeitpunkt; Vorschlag: aus dem Dateisystem (letzte Änderung von `stage`) lokal gemerkt, ohne neues Feld im Ticket.
-2. Gehört ein Ticket mit Status `ready-for-human` ohne `stage` in die Liste? Vorschlag: ja, wenn sein Status auf eine Prüfspalte zeigt.
+- **Q5** Der Session-Status bleibt bei vier Wörtern; „zur Prüfung“ ist ein Chip, abgeleitet vom Ticket in der Prüfspalte.
+- **Q17** Wartezeit: Minimap merkt sich lokal, wann sie ein Ticket zum ersten Mal in einer Prüfspalte gesehen hat; ohne Eintrag (etwa auf einem anderen Rechner) gilt die letzte Änderung der Datei. Kein Feld im Ticket.
+- **Q18** „Zu prüfen“ ist jedes Ticket, dessen Spalte nach `columnOf` (`src/shared/workflow/board.ts`) eine Prüfspalte ist, auch `ready-for-human` ohne `stage`, wenn der Status dorthin zeigt. Die Prüfliste zeigt genau das, was das Board in Prüfspalten zeigt.
+- **Q10** **Prüfliste** steht im Glossar.
 
 ## Verwandt
 

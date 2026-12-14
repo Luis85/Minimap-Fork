@@ -1,6 +1,6 @@
 # 02: Clickdummy des Prüfflusses
 
-**What to build:** Ein Clickdummy zeigt den ganzen Prüffluss in der echten App-Gestaltung: Prüfliste → Ticket mit Abschnitt „Abnahme“ → Diff einer Datei mit Prüfnotiz → Abnehmen oder Zurückgeben, und wird mit fünf Nutzern getestet.
+**What to build:** Ein Clickdummy zeigt den ganzen Prüffluss in der echten App-Gestaltung: Prüfliste → Ticket mit Abschnitt „Abnahme“ → Diff einer Datei mit Prüfnotiz → Abnehmen oder Zurückgeben; seine Abnahme durch den Nutzer gibt den Bau frei, ein Test mit fünf Personen läuft daneben.
 
 **Type:** prototype
 
@@ -11,10 +11,9 @@
 ## Abnahmekriterien
 
 - [ ] Der Clickdummy liegt unter `.scratch/verified-delivery/prototype/prueffluss/` und deckt die vier Stationen ab, je mit leerem, normalem und fehlerhaftem Zustand („Basis unbekannt“, „ohne Beleg“, „veraltet“).
-- [ ] Er zeigt zwei Varianten für „wartet auf Prüfung“: am Ticket allein und als eigenes Wort an der Session (REC-0003, BLC-0003).
-- [ ] Er zeigt den Diff zweimal: in der App und als Absprung in ein externes Diff-Werkzeug (BLC-0004), falls 01 die Git-Grenze offen lässt.
-- [ ] Die Entscheidungsregel für den Test steht vor dem Test im Ticket (etwa: mindestens 4 von 5 finden die eingebaute fehlerhafte Änderung und entscheiden, ohne die App zu verlassen).
-- [ ] Fünf Teilnehmende haben dieselben Aufgaben gelöst; Zeit, Fehler und übersehene Änderungen stehen unter `## Comments`.
-- [ ] Die Ergebnisse sind in die Tickets der drei Bereiche eingearbeitet.
+- [ ] „Zur Prüfung“ erscheint als Chip an Kachel und Kopf der Session, der Session-Status bleibt bei vier Wörtern (Q5); der Diff steht in der App (Q2).
+- [ ] Er zeigt das Urteil einer Review-Session im Abschnitt „Abnahme“ (Q14) und nach dem Zurückgeben nur „Neue Session (Nacharbeit)“ (Q16).
+- [ ] Der Nutzer hat den Clickdummy abgenommen; seine Änderungen sind in die Tickets der drei Bereiche eingearbeitet. Das gibt den Bau frei (Q20).
+- [ ] Der Test mit fünf Personen ist vorbereitet: Aufgaben, eine absichtlich eingebaute fehlerhafte Änderung und die Regel „mindestens 4 von 5 entscheiden, ohne die App zu verlassen, und finden sie“ (Q8). Er blockiert den Bau nicht; seine Ergebnisse kommen, sobald er lief, unter `## Comments` und als Korrektur in die Tickets.
 
 ## Comments

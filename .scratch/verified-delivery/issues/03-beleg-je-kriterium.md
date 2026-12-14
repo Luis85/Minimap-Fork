@@ -4,16 +4,17 @@
 
 **Type:** task
 
-**Blocked by:** 01
+**Blocked by:** 02
 
 **Status:** needs-triage
 
 ## Abnahmekriterien
 
-- [ ] Das Format steht in `docs/agents/issue-tracker.md` unter „File formats“ (Vorschlag: eingerückte Zeile `  - Beleg: <art> · <text> · <commit>` unter dem Kriterium; Arten `test`, `befehl`, `screenshot`, `commit`, `manuell`) und in der Vorlage der Einrichtung (`src/shared/setup/content/<sprache>/issue-tracker.md`).
-- [ ] Der Leser in `src/shared/workflow/` liefert je Kriterium den Beleg oder keinen; ungültige Zeilen gelten als „kein Beleg“, nie als Fehler. Abhaken, Hinzufügen und Entfernen eines Kriteriums im Board behalten seinen Beleg bzw. entfernen ihn mit.
+- [ ] Das Format steht in `docs/agents/issue-tracker.md` unter „File formats“ und in der Vorlage der Einrichtung (`src/shared/setup/content/<sprache>/issue-tracker.md`): eingerückte Zeile `  - Beleg: <art> · <text> · <commit>` unter dem Kriterium; Arten `test`, `befehl`, `screenshot`, `commit`, `manuell`; der Commit ist Pflicht außer bei `manuell`; mehrere Belege je Kriterium, je eine Zeile (Q9). Lange Logs gehören nicht ins Ticket, der Beleg nennt Befehl und Ergebnis (Q3).
+- [ ] Der Leser in `src/shared/workflow/` liefert je Kriterium seine Belege (null bis mehrere); ungültige Zeilen gelten als „kein Beleg“, nie als Fehler. Abhaken, Hinzufügen und Entfernen eines Kriteriums im Board behalten seinen Beleg bzw. entfernen ihn mit.
 - [ ] Ein Screenshot-Beleg verweist auf `issues/assets/` nach den bestehenden Regeln für Bilder.
 - [ ] Die eingebaute Vorlage „Umsetzen“ (de und en) bittet die Session, je abgehaktem Kriterium einen Beleg mit dem Commit zu schreiben, auf dem er entstand.
+- [ ] Die App hat keine Eingabe für Belege; sie schreibt nur die Session (Q13).
 - [ ] Unit-Tests für Leser und Schreiber mit Aufzeichnungen unter `fixtures/workflow/`; bestehende Tickets ohne Beleg lesen sich unverändert.
 
 ## Comments

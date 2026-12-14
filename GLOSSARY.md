@@ -265,8 +265,16 @@ Ausgewählte Rückmeldungen mit einer Anweisung, eingefroren in `.minimap/studio
 _Avoid_: Handoff, Paket, Batch
 
 **Beleg** (_English_: Evidence):
-Eine Aufnahme oder ein geprüftes Ergebnis zu einer Rückmeldung oder einem Auftrag, mit Herkunft, Zeit und Viewport. Belege liegen lokal in den App-Daten, nicht im Projekt. Was der Agent nur behauptet, ist eine *Agentennotiz*, kein Beleg.
+Eine Aufnahme oder ein geprüftes Ergebnis, womit etwas geprüft wurde. Zwei Orte: Im Studio gehört ein Beleg zu einer Rückmeldung oder einem Auftrag, mit Herkunft, Zeit und Viewport, und liegt lokal in den App-Daten, nicht im Projekt. An einem Abnahmekriterium steht er im Ticket, als eingerückte Zeile `  - Beleg: <art> · <text> · <commit>` unter dem Kriterium (Arten `test`, `befehl`, `screenshot`, `commit`, `manuell`); ihn schreibt die umsetzende Session, und er ist „veraltet“, sobald der Worktree einen anderen Commit oder offene Änderungen hat. Plan in `.scratch/verified-delivery/spec.md`. Was der Agent nur behauptet, ist eine *Agentennotiz*, kein Beleg.
 _Avoid_: Evidenz, Screenshot (allein), Nachweis
+
+**Prüfliste** (_English_: Review list):
+Der Abschnitt „Zu prüfen“ ganz oben im *Feature Backlog*: alle Tickets eines Ordners, deren Spalte eine Prüfspalte ist, über alle Features, die älteste Wartezeit zuerst. Die Wartezeit merkt sich Minimap lokal, nicht im Ticket. Plan in `.scratch/pruefliste/spec.md`.
+_Avoid_: Review-Queue, Inbox, Warteschlange
+
+**Prüfnotiz** (_English_: Review note):
+Eine Notiz des Nutzers an einer Zeile oder einem Bereich im Diff von „Änderungen prüfen“. Sie liegt lokal im Benutzerdatenordner, bis „Zurückgeben …“ sie ins Ticket schreibt, und steht auf „veraltet“, wenn sich die Zeilen ändern. Nicht zu verwechseln mit der *Rückmeldung* im Studio. Plan in `.scratch/aenderungen-pruefen/spec.md`.
+_Avoid_: Kommentar (allein), Review-Kommentar, Annotation
 
 **Prüftab** (_English_: Check tab):
 Ein eigener Browser-Tab im Studio mit frischem Speicher, den die Session eines Prototyps nach einer *Freigabe* des Nutzers bedienen darf, um ihren Prototyp zu prüfen.

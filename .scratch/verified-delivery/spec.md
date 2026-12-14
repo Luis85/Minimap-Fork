@@ -10,9 +10,9 @@ Agenten liefern schnell, aber ob ein Ergebnis stimmt, kostet den Menschen am mei
 
 Seit 2026-12-14 ist der Bereich ein Feature des Epics **Prüfen und Abnehmen** und dort der führende Bereich: Grilling und Clickdummy für das ganze Epic stehen hier (Tickets 01 und 02). Die Ansicht der Änderungen (G03, G04) ist in den Bereich [Änderungen prüfen](../aenderungen-pruefen/spec.md) gezogen, die Übersicht über alles, was auf eine Prüfung wartet, in die [Prüfliste](../pruefliste/spec.md).
 
-Stand: Konzept, kein Grilling. Alles unten ist Vorschlag.
+Stand: Grilling vom 2026-12-14 abgeschlossen ([01](issues/01-umfang-klaeren.md), Q1–Q20); die Entscheidungen stehen unter „Entscheidungen“. Nächster Schritt ist der Clickdummy ([02](issues/02-clickdummy-prueffluss.md)).
 
-## Das Epic auf einen Blick (Vorschlag)
+## Das Epic auf einen Blick
 
 **Problem.** Prüfung und Abnahme der Agentenarbeit ist der Engpass (Research UP-0003, confirmed, 7 unabhängige Quellen, Schwere hoch; dazu UP-0018: Agenten melden „fertig“, ohne geprüft zu haben). Die Belege sind über Git, IDE und CI verstreut; in Minimap bricht der Weg „Nachprüfen“ aus dem einen Fenster aus (GAP-0002), und fertige Arbeit wartet unbemerkt zwischen Sessions, die nur „Bereit“ sagen (GAP-0008).
 
@@ -26,32 +26,59 @@ Stand: Konzept, kein Grilling. Alles unten ist Vorschlag.
 
 **Was bewusst nicht dabei ist** (später oder nie): Annehmen oder Verwerfen einzelner Hunks, Commit, Merge, Push oder PR aus Minimap (ADR 0016 bleibt: Zusammenführen tut der Nutzer oder eine Session); CI- und PR-Status ([GitHub](../github/spec.md)); ein eigener Begriff **Lauf** (G06); die Abnahme von Oberflächen im gerenderten Zustand (UP-0018, gehört zum [Studio](../design-studio/spec.md), Prüftab); Integration am Ziel-SHA (G08); Verfolgbarkeit über Tickets hinweg (G12).
 
-**Woran wir merken, dass es wirkt** (Vorschlag, im Grilling festzulegen):
+**Woran wir merken, dass es wirkt** (Q8):
 
-- Im Clickdummy-Test (Ticket 02) nehmen mindestens 4 von 5 Teilnehmenden ein Ticket ab oder geben es zurück, ohne die App zu verlassen, und finden eine absichtlich eingebaute fehlerhafte Änderung.
-- Nach der Umsetzung: Anteil der Tickets, die aus der Prüfspalte über „Abnehmen“ oder „Zurückgeben“ gehen statt per Hand im Status; Zeit von „in der Prüfspalte“ bis zur Entscheidung (nur lokal gemessen, ohne Telemetrie).
+- Im Clickdummy-Test (Ticket 02) entscheiden mindestens 4 von 5 Teilnehmenden über ein Ticket, ohne die App zu verlassen, und finden eine absichtlich eingebaute fehlerhafte Änderung.
+- Nach vier Wochen eigener Nutzung ein Rückblick als Kommentar in Ticket 01. Keine eigene Messung in der App.
 
 ## Dieser Bereich: Abnahme mit Belegen
 
-1. **Beleg je Kriterium im Ticket** (03). Die umsetzende Session schreibt unter jedes abgehakte Kriterium, womit sie es geprüft hat: Art (Test, Befehl, Screenshot, Commit, manuell), kurzer Text, Commit. Der Beleg steht im Ticket, also versioniert und für das Team sichtbar; die Vorlage „Umsetzen“ verlangt ihn. Fehlt er, heißt es „ohne Beleg“, nie „erledigt“.
+1. **Beleg je Kriterium im Ticket** (03). Die umsetzende Session schreibt unter jedes abgehakte Kriterium, womit sie es geprüft hat, als eingerückte Zeile `  - Beleg: <art> · <text> · <commit>`. Der Beleg steht im Ticket, also versioniert und für das Team sichtbar; die Vorlage „Umsetzen“ verlangt ihn. Fehlt er, heißt es „ohne Beleg“, nie „erledigt“.
 2. **Abschnitt „Abnahme“ in den Ticket-Details** (04). Für Tickets in einer Prüfspalte: jedes Kriterium mit Haken, Beleg und Stand als Wort („aktuell“, „veraltet“, „ohne Beleg“), dazu die Zusammenfassung der Änderungen mit Absprung in die Diff-Ansicht.
-3. **Abnehmen und Zurückgeben** (05). „Abnehmen“ setzt `resolved`; „Zurückgeben …“ verlangt einen Grund, schreibt ihn mit den Prüfnotizen datiert unter `## Comments`, schiebt das Ticket in die Bauspalte und bietet an, die Session fortzusetzen oder eine neue mit der Vorlage „Nacharbeit“ zu starten.
+3. **Abnehmen und Zurückgeben** (05). „Abnehmen“ setzt `resolved`; „Zurückgeben …“ verlangt einen Grund, schreibt ihn mit den Prüfnotizen datiert unter `## Comments`, schiebt das Ticket in die Bauspalte und bietet eine neue Session mit der Vorlage „Nacharbeit“ an.
+4. **Review gibt ein Urteil** (06). Die Vorlage „Review“ schließt kein Ticket mehr, sondern schreibt ein Urteil unter `## Comments`; ebenso die Regeln in `docs/agents/issue-tracker.md` dieses Repos und der Einrichtung.
 
-### Invarianten (Vorschlag)
+### Invarianten
 
-- Ein Ticket schließt nie allein, weil ein Agent fertig ist oder alle Häkchen gesetzt sind; „Abnehmen“ ist immer ein Klick des Menschen oder eine Review-Session, die er gestartet hat.
-- Ein Beleg hängt an einem Commit; hat der Worktree danach neue Commits oder offene Änderungen, steht er sichtbar auf „veraltet“.
+- Ein Ticket schließt nie allein, weil ein Agent fertig ist oder alle Häkchen gesetzt sind; „Abnehmen“ ist immer ein Klick des Menschen. Eine Review-Session gibt nur ein Urteil (Q4).
+- Ein Beleg hängt an einem Commit; hat der Worktree einen anderen Commit oder offene Änderungen, steht er sichtbar auf „veraltet“ (grob, Q12).
 - Fehlt eine Quelle, heißt es „unbekannt“, „ohne Beleg“ oder „veraltet“, nie „erledigt“.
 - Minimap schreibt beim Abnehmen und Zurückgeben nur ins Ticket, nie in Git und nie in die Konfiguration von Claude Code.
-- Nie zwei Schreiber in einer Session: Rückmeldungen gehen nur an eine Session, die Minimap selbst führt und die „Bereit“ ist; sonst startet eine neue.
+- Nie zwei Schreiber in einer Session: Nach dem Zurückgeben startet eine neue Session; Minimap tippt nie in eine laufende (Q16).
 
-## Offene Fragen (für das Grilling in 01)
+## Entscheidungen (Grilling 2026-12-14)
 
-1. **Git-Grenze.** `PRODUCT.md` schließt ein Git-Interface aus, [ADR 0016](../../docs/adr/0016-git-nur-fuer-worktrees.md) erlaubt `git` für Worktrees, [ADR 0017](../../docs/adr/0017-git-status-in-der-statusleiste.md) für den Stand in der Statusleiste. Der Zeilen-Diff ist ein neuer Zweck (Research DEC-0006, REC-0004). Vorschlag: ja, nur lesend, mit neuem ADR (`aenderungen-pruefen/01`); Alternative: Absprung in das Diff-Werkzeug des Nutzers.
-2. **Format des Belegs.** Vorschlag: eine eingerückte Zeile unter dem Kriterium, `  - Beleg: <art> · <text> · <commit>`. Passt das zum Leser der Kriterien in `src/shared/workflow/ticket-body.ts` und zum Board, das Kriterien abhakt?
-3. **Begriff.** Das Glossar kennt **Beleg** bisher nur im Studio (lokal, zu einer Rückmeldung) und meidet „Nachweis“. Wird **Beleg** auf Kriterien erweitert (im Ticket, versioniert), oder braucht es einen eigenen Begriff?
-4. **Zustand „zur Prüfung“ an der Session** (GAP-0008, REC-0003). Bleibt der Session-Status bei vier Wörtern und die Prüfung hängt am Ticket (Vorschlag), oder bekommt die Session ein fünftes Wort? Der Clickdummy (02) zeigt beide Varianten.
-5. **Unabhängige Review** (G07). Genügt im ersten Schritt die bestehende Vorlage „Review“, oder zeigt die Abnahme schon, ob eine andere Session als die umsetzende geprüft hat?
+Herleitung und Wortlaut in [01](issues/01-umfang-klaeren.md) unter „Comments“.
+
+**Epic**
+
+- **Q1** Es bleibt bei drei Features: Prüfliste, Änderungen prüfen, Verified Delivery.
+- **Q2** Den Zeilen-Diff zeigt Minimap selbst, nur lesend, mit neuem ADR neben ADR 0016 (`aenderungen-pruefen/01`). Kein Stage, kein Commit, kein Verwerfen von Hunks; der Absprung nach außen bleibt „Mit dem Programm des Systems öffnen“.
+- **Q6** Kein Begriff **Lauf** im ersten Schritt; alles hängt am Ticket und seinem Worktree.
+- **Q7** Keine Anzeige, ob eine andere Session als die umsetzende geprüft hat (Kandidat für später).
+- **Q8** Erfolgsmaß: Clickdummy-Test, siehe oben; keine Messung in der App, Rückblick nach vier Wochen.
+- **Q20** Die Bau-Tickets warten auf die Abnahme des Clickdummys (02) durch den Nutzer. Der Test mit fünf Personen läuft daneben, fließt als Korrektur ein und blockiert nicht.
+
+**Belege**
+
+- **Q3** Belege stehen im Ticket. Screenshots folgen der Regel `issues/assets/`; lange Logs gehören nicht ins Ticket, der Beleg nennt Befehl und Ergebnis.
+- **Q9** Format: eingerückte Zeile unter dem Kriterium, `  - Beleg: <art> · <text> · <commit>`. Arten `test`, `befehl`, `screenshot`, `commit`, `manuell`; der Commit ist Pflicht außer bei `manuell`; mehrere Belege je Kriterium, je eine Zeile. Der Leser der Kriterien (`src/shared/workflow/ticket-body.ts`) übergeht solche Zeilen schon heute.
+- **Q10** **Beleg** gilt im Glossar auch für Kriterien; neu sind **Prüfliste** und **Prüfnotiz**.
+- **Q12** „Veraltet“ ist grob: anderer Commit im Worktree oder offene Änderungen.
+- **Q13** Belege schreibt nur die Session; die App hat keine Eingabe dafür. Die Bestätigung des Menschen ist „Abnehmen“.
+
+**Abnahme und Review**
+
+- **Q4** Nur der Mensch schließt, über „Abnehmen“ (oder von Hand im Status). Eine Review-Session gibt ein Urteil und lässt das Ticket in der Prüfspalte.
+- **Q14** Das Urteil steht als `- <Datum>, Review: abnehmen — <Begründung>` bzw. `Review: zurückgeben — <Begründung>` unter `## Comments`; der Abschnitt „Abnahme“ zeigt das jüngste oben als Wort. Die Vorlage „Review“ wird umgeschrieben (06).
+- **Q15** Auch `docs/agents/issue-tracker.md` dieses Repos („When reviewing“) und die Vorlage der Einrichtung folgen „Urteil statt Schließen“ (06).
+- **Q16** Nach dem Zurückgeben nur „Neue Session (Nacharbeit)“; „Session fortsetzen“ später, über die Zustellung der Agent Inbox.
+
+**Session und Prüfliste**
+
+- **Q5** Der Session-Status bleibt bei vier Wörtern; „zur Prüfung“ ist ein Chip, abgeleitet vom Ticket in der Prüfspalte.
+- **Q11** Änderungen und der Stand der Belege nur für Tickets mit Worktree; sonst „Kein Worktree“ und „unbekannt“.
+- **Q17**, **Q18**, **Q19**: siehe [Prüfliste](../pruefliste/spec.md) und [Änderungen prüfen](../aenderungen-pruefen/spec.md).
 
 ## Kandidaten aus der Recherche vom 2026-12-10
 
@@ -60,8 +87,8 @@ Stand: Konzept, kein Grilling. Alles unten ist Vorschlag.
 | G03 | Unklar, welche Dateien ein Auftrag wirklich geändert hat | [Änderungen prüfen](../aenderungen-pruefen/spec.md) |
 | G04 | Review verlangt den externen Editor | [Änderungen prüfen](../aenderungen-pruefen/spec.md) |
 | G05 | Häkchen allein sind kein Beweis | hier, Tickets 03 und 04 |
-| G06 | Session endet ohne brauchbares Ergebnis | später; kein Begriff **Lauf** im ersten Schritt |
-| G07 | Reviews sind nicht wiederholbar | offene Frage 5; Vorlage „Nacharbeit“ in 05 |
+| G06 | Session endet ohne brauchbares Ergebnis | später; kein Begriff **Lauf** im ersten Schritt (Q6) |
+| G07 | Reviews sind nicht wiederholbar | Urteil der Review-Session (06), Vorlage „Nacharbeit“ (05); Unabhängigkeit später (Q7) |
 | G08 | Branch scheint fertig, Integration bricht | später, mit [GitHub](../github/spec.md) |
 | G12 | Anforderungen und Tests schwer zuzuordnen | teilweise durch Belege je Kriterium; Rest später |
 
