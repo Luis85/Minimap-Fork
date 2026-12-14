@@ -68,7 +68,7 @@ Name „Hauptordner“ · Branch, darunter `Basis von n Worktrees` als Wort, fal
 
 ## Nicht im Umfang
 
-Diff je Datei, Konfliktvorschau, PR- und CI-Status, Remote-Vergleich und `fetch`, Knöpfe, die `git` ausführen statt eine Session zu starten, Merge in der App. Das bleibt bei [Verified Delivery](../../../verified-delivery/spec.md) beziehungsweise außerhalb von Minimap (ADR 0016).
+Konfliktvorschau, PR- und CI-Status, Remote-Vergleich und `fetch`, Knöpfe, die `git` ausführen statt eine Session zu starten, Merge in der App. Das bleibt bei [Verified Delivery](../../../verified-delivery/spec.md) beziehungsweise außerhalb von Minimap (ADR 0016).
 
 ## Entschieden für den Clickdummy (PO, 2026-12-14)
 
@@ -76,6 +76,10 @@ Diff je Datei, Konfliktvorschau, PR- und CI-Status, Remote-Vergleich und `fetch`
 - Der Clickdummy zeigt beide Varianten mit Umschalter: A mit Raster unten, B mit kompakten Session-Zeilen.
 - Bei „n Commits voraus · Ticket offen“ ist kein Schritt hervorgehoben.
 - „Ticket in Prüfung“ erscheint als eigenes Faktenwort, mit „Zusammenführen …“ als Schritt.
+
+## Runde 2 (PO, 2026-12-14)
+
+Die Session-Karten stehen oben, direkt unter „Zustand und Schritt“; Variante B entfällt (Q47). Die Abschnitte lassen sich zuklappen (Q48). Ein Klick auf eine Datei öffnet ihren Diff (Q49). Damit gilt der Diff je Datei nicht mehr als „nicht im Umfang“, braucht aber eine Ergänzung von ADR 0016.
 
 ## Für den Clickdummy zu entscheiden (vor dem 2026-12-14)
 

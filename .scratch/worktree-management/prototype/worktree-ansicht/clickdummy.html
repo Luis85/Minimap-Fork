@@ -45,6 +45,9 @@
   --accent-bg: #1a2331;
   --amber-bg: #251f18;
   --amber-line-strong: #9c764c;
+  --red-bg: #2b2023;
+  /* Neu, nicht in tokens.css: grüne Tönung für hinzugefügte Zeilen im Diff, so leise wie --red-bg (offener Punkt). */
+  --green-bg: #1b2924;
   --frame-blue: #5876ad;
   --frame-green: #5a8872;
   --file-folder: #b5c7e4;
@@ -220,7 +223,7 @@ button, input, select, textarea { font: inherit; }
 .trail { display: flex; align-items: center; gap: 6px; min-width: 0; margin: 0 0 4px; font-size: var(--text-s); color: var(--muted); }
 .trail .separator { flex: none; }
 .trail bdi { min-width: 0; }
-.raster { box-sizing: border-box; width: 100%; padding-inline: var(--overview-padding); display: grid; grid-template-columns: repeat(auto-fill, minmax(min(428px, 100%), 1fr)); grid-auto-rows: minmax(240px, 1fr); align-content: start; gap: 14px; padding-bottom: 28px; }
+.raster { box-sizing: border-box; width: 100%; padding-inline: var(--overview-padding); margin-bottom: 8px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(428px, 100%), 1fr)); grid-auto-rows: minmax(240px, 1fr); align-content: start; gap: 14px; padding-bottom: 28px; }
 @container (max-width: 560px) {
   .overview { --overview-padding: 14px; }
   .raster { grid-template-columns: minmax(0, 1fr); grid-auto-rows: auto; }
@@ -247,8 +250,8 @@ button, input, select, textarea { font: inherit; }
 .worktree-details { display: grid; gap: 22px; box-sizing: border-box; width: 100%; padding: 0 var(--overview-padding) 28px; color: var(--text); }
 /* Neu: Ohne feste Spur schiebt ein sehr langer Betreff (nowrap) Autor, Zeit und Zeilenzahlen aus dem Bild (#stress). */
 .worktree-details { grid-template-columns: minmax(0, 1fr); }
-.worktree-details h2, .worktree-ended h2, .sessions-head h2 { margin: 0 0 6px; color: var(--muted); font-size: var(--text-s); font-weight: 600; }
-.worktree-details h2 .count, .sessions-head h2 .count { margin-inline-start: 8px; color: var(--hidden); font-weight: 400; }
+.worktree-details h2, .worktree-ended h2 { margin: 0 0 6px; color: var(--muted); font-size: var(--text-s); font-weight: 600; }
+.worktree-details h2 .count, .worktree-ended h2 .count { margin-inline-start: 8px; color: var(--hidden); font-weight: 400; }
 .worktree-details ul { margin: 0; padding: 0; list-style: none; }
 .worktree-details .empty { margin: 0; padding: 0 8px; color: var(--hidden); font-size: var(--text-m); }
 .worktree-details .more { margin: 2px 0 0; padding: 2px 8px; color: var(--hidden); background: none; border: 0; border-radius: var(--radius-s); font: inherit; font-size: var(--text-s); }
@@ -273,6 +276,21 @@ button, input, select, textarea { font: inherit; }
 .file-row .deleted { color: var(--red); }
 .file-row .rename-arrow { margin: 0 0.35em; }
 
+/* Neu: Abschnitte zum Auf- und Zuklappen. Knopf, Pfeil und Drehung aus workflow/BacklogSection.vue (.section-toggle,
+   .chev), in der Größe der Überschriften aus worktree-details.css. */
+.section-toggle { display: inline-flex; align-items: center; gap: 6px; margin-left: -6px; padding: 2px 8px 2px 4px; font: inherit; color: inherit; background: transparent; border: 0; border-radius: var(--radius-m); cursor: pointer; }
+.section-toggle:hover { color: var(--text); background: var(--hover); }
+.section-toggle .chev { width: 14px; height: 14px; color: var(--muted); transition: transform 120ms ease; }
+.section-toggle[aria-expanded='true'] .chev { transform: rotate(90deg); }
+.section-toggle:hover .chev { color: var(--text); }
+.section-toggle .count { margin-inline-start: 2px; color: var(--hidden); font-weight: 400; }
+.worktree-details section > h2, .worktree-ended > h2 { margin-bottom: 4px; }
+.worktree-details { gap: 14px; }
+.worktree-ended { padding-top: 14px; }
+.worktree-ended ul[hidden], .worktree-details [hidden] { display: none; }
+/* Noch keine Sessions: eine Spalte, die Karte nur so hoch wie nötig (SessionOverview.vue .raster.empty). */
+.raster.empty { grid-template-columns: minmax(0, 428px); grid-auto-rows: auto; }
+
 /* Beendet (sessions/WorktreeEnded.vue) */
 .worktree-ended { box-sizing: border-box; width: 100%; padding: 0 var(--overview-padding) 36px; }
 .worktree-ended ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 2px 14px; margin: 0; padding: 0; list-style: none; }
@@ -281,13 +299,6 @@ button, input, select, textarea { font: inherit; }
 .worktree-ended .title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .worktree-ended .status-dot { background: var(--hidden); }
 
-/* Neu: Kopf eines Abschnitts mit Sessions; in Variante B mit „Neue Session“ rechts. */
-.sessions-block { box-sizing: border-box; width: 100%; padding: 0 var(--overview-padding); }
-.sessions-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 29px; margin-bottom: 6px; }
-.sessions-head h2 { margin: 0; }
-.sessions-head .button { min-height: 29px; padding: 3px 9px; font-size: var(--text-s); }
-.sessions-head h2.needs { color: var(--amber); }
-.sessions-block + .raster { padding-top: 0; }
 
 /* Karte „Neue Session“ (styles/components.css .new-card, sessions/NewSessionCard.vue) */
 .new-card { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 178px; border: 1px dashed var(--line-strong); border-radius: var(--radius-l); background: var(--inset); }
@@ -331,15 +342,42 @@ button, input, select, textarea { font: inherit; }
 .screen { margin: 0; padding: 8px 10px; font: var(--text-s)/1.45 var(--mono); color: #c9d1dc; white-space: pre; overflow: hidden; }
 .screen .dim { color: var(--hidden); }
 
-/* Neu (Variante B): Session als kompakte Zeile, gebaut aus der Zeile von WorktreeEnded.vue; Punkt und Wort in der Farbe
-   des Status, Titel, Zeit. Eine Zeile, die dich braucht, trägt den Grund der Kachel (amber-bg), keinen Streifen. */
-.session-lines { display: grid; gap: 2px; margin: 0 0 22px; padding: 0; list-style: none; }
-.session-line { display: grid; grid-template-columns: 104px minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; min-height: 32px; padding: 0 8px; color: var(--text); background: none; border: 0; border-radius: var(--radius-s); font: inherit; font-size: var(--text-m); text-align: left; cursor: pointer; }
-.session-line:hover { background: var(--hover); }
-.session-line.status-needs-you { background: var(--amber-bg); }
-.session-line .status-label { color: var(--status-color); font-size: var(--text-s); font-weight: 600; white-space: nowrap; }
-.session-line .title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.session-line time { color: var(--hidden); font-size: var(--text-s); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* Neu: Diff einer Datei als Ansicht in voller Größe. Kopfzeile wie die Vorschau einer Datei (styles/components.css
+   .preview-bar, .preview-name; preview/FilePreviewBar.vue .back, .file-label, .path-line, .preview-actions). */
+.diff-view { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.preview-bar { display: flex; flex-shrink: 0; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 7px 12px; min-height: 62px; box-sizing: border-box; padding: 9px 15px; white-space: nowrap; background: var(--sidebar); border-bottom: 1px solid var(--line); }
+.preview-name { display: flex; align-items: center; gap: 6px; margin: 0; font-size: var(--text-l); font-weight: 670; }
+.preview-bar .back { flex-shrink: 0; min-height: 29px; padding: 4px 7px; font-size: var(--text-s); }
+.preview-bar .back bdi { max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+.file-label { flex: 1 1 125px; min-width: 0; }
+.file-label .preview-name bdi { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-family: var(--mono); font-size: var(--text-m); }
+.file-label .preview-name .ui-icon { color: var(--file-folder); }
+.file-label .rename-arrow { margin: 0 0.35em; color: var(--muted); }
+.path-line { display: flex; gap: 6px; min-width: 0; margin: 3px 0 0; color: var(--muted); font-size: var(--text-s); white-space: nowrap; overflow: hidden; }
+.path-line .word { color: var(--text); font-weight: 600; }
+.path-line .mono { font-family: var(--mono); overflow: hidden; text-overflow: ellipsis; }
+.path-line .added, .diff-lines .added { color: var(--green); }
+.path-line .deleted, .diff-lines .deleted { color: var(--red); }
+.preview-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px; margin-left: auto; }
+.preview-actions .button { min-height: 29px; padding: 4px 7px; font-size: var(--text-s); }
+/* Neu: der Diff, gesetzt wie der Quelltext mit Zeilennummern (preview/FilePreviewCode.vue .gutter, .code): Mono 13 px,
+   Nummern in hidden. Zwei Nummernspalten (alt, neu) und das Zeichen +/−. Zeilen mit leiser Tönung: rot aus --red-bg,
+   grün als gleich leiser Ton daneben (--green-bg, neu, offen für DESIGN.md). Kopf eines Abschnitts muted. */
+.diff-body { flex: 1; min-height: 0; overflow: auto; background: var(--base); }
+.diff { display: table; min-width: 100%; margin: 0; padding: 10px 0 24px; border-collapse: collapse; font: var(--text-m)/1.6 var(--mono); }
+.diff .ln { display: table-row; }
+.diff .ln > span { display: table-cell; white-space: pre; }
+.diff .no { width: 1%; padding: 0 8px 0 12px; color: var(--hidden); text-align: right; user-select: none; }
+.diff .no + .no { padding-left: 4px; }
+.diff .sign { width: 1%; padding: 0 8px 0 6px; color: var(--muted); user-select: none; }
+.diff .text { padding-right: 24px; color: var(--text); }
+.diff .ln.add { background: var(--green-bg); }
+.diff .ln.del { background: var(--red-bg); }
+.diff .ln.hunk > span { color: var(--hidden); }
+.diff .ln.hunk .text { padding-top: 8px; padding-bottom: 4px; }
+.diff .ln.ctx .text { color: var(--muted); }
+.diff-empty { margin: 0; padding: 24px 15px; color: var(--muted); }
+@container (max-width: 560px) { .path-line .compare { display: none; } }
 
 /* Dialoge (styles/dialogs.css), Vorlagenauswahl angedeutet wie im Clickdummy prototype/worktrees */
 .modal-dialog { max-height: calc(100vh - 32px); box-sizing: border-box; padding: 0; color: var(--text); background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-l); width: min(560px, calc(100vw - 24px)); }
@@ -398,6 +436,7 @@ button, input, select, textarea { font: inherit; }
     <symbol id="i-close" viewBox="0 0 20 20"><path d="m6 6 8 8m0-8-8 8"/></symbol>
     <symbol id="i-terminal" viewBox="0 0 20 20"><path d="M3 4.5h14v11H3zm3 3 2 2-2 2m4 0h3"/></symbol>
     <symbol id="i-folder" viewBox="0 0 20 20"><path d="M2.5 15.5v-10a1 1 0 0 1 1-1h4l2 2h7a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1Z"/></symbol>
+    <symbol id="i-right" viewBox="0 0 20 20"><path d="m8 5 5 5-5 5"/></symbol>
     <symbol id="i-next" viewBox="0 0 20 20"><path d="M4 10h12m-5-5 5 5-5 5"/></symbol>
     <symbol id="i-branch" viewBox="0 0 20 20"><path d="M6 2.5a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6ZM6 13.9a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6ZM14 5.5a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6ZM6 6.1v7.8M14 9.1v.4a2.5 2.5 0 0 1-2.5 2.5H9a3 3 0 0 0-3 3"/></symbol>
     <symbol id="i-file" viewBox="0 0 20 20"><path d="M5 2.5h6.5l3.5 3.5v11.5H5zM11.5 2.5V6H15"/></symbol>
@@ -426,12 +465,7 @@ button, input, select, textarea { font: inherit; }
   </header>
   <div class="proto-body">
     <p>Worktrees, Sessions, Commits und Dateien erfunden; Features aus diesem Repo. Nichts wird gespeichert. Der Hauptordner steht auf main.</p>
-    <h2>Sessions in der Ansicht</h2>
     <div class="proto-row">
-      <div class="segmented" role="group" aria-label="Variante">
-        <button type="button" data-var="a" aria-pressed="true">A · Raster</button>
-        <button type="button" data-var="b" aria-pressed="false">B · Zeilen</button>
-      </div>
       <label><input type="checkbox" id="opt-stress"> Viele (lange Namen und Listen)</label>
     </div>
     <h2>Springen</h2>
@@ -550,7 +584,7 @@ function stressSessions() {
 
 const SUBJECTS = ['Port für den Zustand einführen', 'Tests für die Basis ergänzen', 'Wörter in den Katalog', 'Liste gekürzt auf zehn Einträge', 'Fehlerfall ohne Git abdecken', 'Kopfzeile neu geordnet', 'Lint-Befund behoben', 'Schritt aus dem Zustand ableiten', 'Spec und Ticket nachgezogen', 'Vorschau für sehr große Markdown-Dateien mit Bildern und Tabellen schrittweise laden']
 const WHEN = ['vor 12 Min.', 'vor 1 Std.', 'vor 3 Std.', 'gestern', 'vor 2 Tagen', 'vor 4 Tagen']
-const PATHS = ['src/shared/git/worktrees.ts', 'src/renderer/src/components/sessions/WorktreeTop.vue', 'src/shared/i18n/de/environment.ts', 'src/shared/i18n/en/environment.ts', 'tests/unit/shared/git/worktrees.test.ts', 'src/main/ports/git.ts', 'src/renderer/src/stores/worktrees.ts', '.scratch/worktree-management/issues/24-ticket-erledigt.md', 'docs/architecture.md', 'src/renderer/src/components/files/preview/markdown/very-large-document-renderer-with-images.ts']
+const PATHS = ['src/shared/git/worktrees.ts', 'src/renderer/src/components/sessions/WorktreeStep.vue', 'src/shared/i18n/de/environment.ts', 'src/shared/i18n/en/legacy-worktree-words.ts', 'tests/unit/shared/git/worktrees.test.ts', 'src/main/ports/git.ts', 'docs/brand/minimap-worktree.png', '.scratch/worktree-management/issues/24-ticket-erledigt.md', 'docs/architecture.md', 'src/renderer/src/components/files/preview/markdown/very-large-document-renderer-with-images.ts']
 const WORDS = ['geändert', 'neu', 'geändert', 'gelöscht', 'geändert', 'umbenannt']
 
 function hashOf(seed, i) { let h = 2166136261; for (const c of seed + ':' + i) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h >>> 0).toString(16).padStart(8, '0').slice(0, 7) }
@@ -563,19 +597,73 @@ function filesOf(w) {
     const word = WORDS[i % WORDS.length]
     const base = PATHS[i % PATHS.length]
     const path = i < PATHS.length ? base : base.replace(/(\.\w+)$/, `-${Math.floor(i / PATHS.length) + 1}$1`)
-    return { path, from: word === 'umbenannt' ? path.replace(/\/([^/]+)$/, '/old-$1') : null, word, added: (i * 7) % 60 + 1, deleted: word === 'neu' ? 0 : (i * 3) % 20 }
+    const f = { path, from: word === 'umbenannt' ? path.replace(/\/([^/]+)$/, '/old-$1') : null, word, added: word === 'gelöscht' ? 0 : (i * 7) % 60 + 1, deleted: word === 'neu' ? 0 : (i * 3) % 20 + (word === 'gelöscht' ? 6 : 0), binary: /\.png$/.test(path), src: 'c' }
+    /* #stress: eine lange Datei mit vielen Abschnitten. */
+    if (w.id === 'long' && i === 0) { f.added = 64; f.deleted = 31 }
+    return f
   })
 }
+/* Offene Änderungen liegen an eigenen Pfaden, damit `&diff=<path>` eindeutig bleibt. */
+const UPATHS = ['src/renderer/src/components/sessions/WorktreeState.vue', 'src/shared/git/worktree-step.ts', 'tests/unit/shared/git/worktree-step.test.ts', 'src/shared/i18n/en/environment.ts', 'src/renderer/src/stores/worktree-details.ts']
 function uncommittedOf(n, seed) {
   const words = ['geändert', 'nicht verfolgt', 'geändert']
-  return Array.from({ length: n }, (_, i) => ({ path: i === 0 && seed === 'main' ? 'README.md' : PATHS[(i + 2) % PATHS.length].replace(/(\.\w+)$/, i >= PATHS.length ? `-${i}$1` : '$1'), word: words[i % 3], staging: i === 0 ? 'vorgemerkt' : null, added: (i * 5) % 30 + 1, deleted: (i * 2) % 9 }))
+  return Array.from({ length: n }, (_, i) => {
+    const word = words[i % 3]
+    const base = i === 0 && seed === 'main' ? 'README.md' : UPATHS[i % UPATHS.length]
+    const path = i >= UPATHS.length ? base.replace(/(\.\w+)$/, `-${Math.floor(i / UPATHS.length) + 1}$1`) : base
+    return { path, from: null, word, staging: i === 0 ? 'vorgemerkt' : null, added: (i * 5) % 30 + 1, deleted: word === 'nicht verfolgt' ? 0 : (i * 2) % 9 + 1, binary: false, src: 'u' }
+  })
+}
+
+/* Erfundener Diff: deterministisch aus Pfad und Zahlen, Abschnitte je 8 Änderungen mit 3 Zeilen Kontext. */
+const CODE = {
+  ts: ['import { worktreeName } from \'./worktrees\'', 'export function stepOf(view: WorktreeView): Step | null {', '  if (view.state?.kind === \'missing\') return removeEntry(view)', '  const live = view.sessions.filter((one) => one.status !== \'ended\')', '  return live.length ? { id: \'clean-up\', held: heldWord(live) } : null', '}', 'const SHOWN_COMMITS = 10', '  for (const file of files) rows.push(fileRow(file, place))', '  if (!view.base) return undefined', '  return words.ahead(view.ahead) + \' · \' + words.behind(view.behind)', 'export type StepId = \'merge\' | \'clean-up\' | \'prepare\'', '  const ticket = ticketOf(view.owner, tickets)', '  // Nie „bereit“: keine Prüfung auf Konflikte oder CI.', '  return { kind: \'read\', details }'],
+  vue: ['<template>', '  <div class="step-row">', '    <button v-if="step" type="button" class="button primary" :aria-disabled="!!step.held">', '      {{ withHeld(step.label, step.held) }}', '    </button>', '  </div>', '</template>', '<script setup lang="ts">', 'const props = defineProps<{ worktree: WorktreeView }>()', 'const step = computed(() => stepOf(props.worktree))', '<\/script>', '.step-row {', '  border-bottom: 1px solid var(--line);', '}'],
+  md: ['# Worktree-Ansicht', '', '- Zustand in Faktenwörtern, nie „bereit“.', '- Genau ein Schritt oder sein Sperrgrund.', '- Werkzeuge eine Ebene tiefer.', '## Kriterien', '- [x] Schritt je Zustand', '- [ ] Sessions oben', 'Siehe `docs/architecture.md`.', ''],
+}
+function diffOf(f) {
+  if (f.binary) return null
+  const ext = /\.vue$/.test(f.path) ? 'vue' : /\.md$/.test(f.path) ? 'md' : 'ts'
+  const pool = CODE[ext]
+  let seed = 0
+  for (const c of f.path) seed = (seed * 31 + c.charCodeAt(0)) % 997
+  const line = (k) => pool[(seed + k) % pool.length]
+  const out = []
+  if (f.word === 'neu' || f.word === 'nicht verfolgt' || f.word === 'gelöscht') {
+    const add = f.word !== 'gelöscht'
+    const n = add ? f.added : f.deleted
+    out.push({ kind: 'hunk', text: add ? `@@ -0,0 +1,${n} @@` : `@@ -1,${n} +0,0 @@` })
+    for (let k = 0; k < n; k++) out.push({ kind: add ? 'add' : 'del', a: add ? '' : k + 1, b: add ? k + 1 : '', text: pool[k % pool.length] })
+    return out
+  }
+  let added = f.added
+  let deleted = f.deleted
+  let a = 8 + (seed % 20)
+  let b = a
+  let k = 0
+  while (added > 0 || deleted > 0) {
+    const del = Math.min(deleted, 3 + (k % 3))
+    const add = Math.min(added, 4 + (k % 4))
+    out.push({ kind: 'hunk', text: `@@ -${a},${del + 6} +${b},${add + 6} @@ ${line(k + 1).trim().slice(0, 40)}` })
+    for (let c = 0; c < 3; c++) out.push({ kind: 'ctx', a: a++, b: b++, text: line(k * 7 + c) })
+    for (let c = 0; c < del; c++) out.push({ kind: 'del', a: a++, b: '', text: line(k * 5 + c + 3) })
+    for (let c = 0; c < add; c++) out.push({ kind: 'add', a: '', b: b++, text: line(k * 3 + c + 6) })
+    for (let c = 0; c < 3; c++) out.push({ kind: 'ctx', a: a++, b: b++, text: line(k * 7 + c + 4) })
+    deleted -= del
+    added -= add
+    const gap = 14 + ((seed + k * 13) % 40)
+    a += gap
+    b += gap + add - del
+    k++
+  }
+  return out
 }
 
 /* ---------- Zustand: alles in einem Objekt ---------- */
 
 const S = {}
 function resetState(keep) {
-  const opts = keep ? { stress: S.stress, variant: S.variant } : { stress: false, variant: 'a' }
+  const opts = keep ? { stress: S.stress } : { stress: false }
   Object.assign(S, opts, {
     tab: 'worktrees',
     selected: opts.stress ? 'long' : 'done',
@@ -583,6 +671,7 @@ function resetState(keep) {
     sessions: opts.stress ? stressSessions() : baseSessions(),
     mainDirty: 2,
     expanded: {},
+    diff: null,
     menu: null,
     dialog: null,
     log: [],
@@ -601,6 +690,18 @@ function liveIn(id) { return S.sessions.filter((s) => s.wt === id && s.status !=
 function plural(n, one, many) { return n === 1 ? one : many }
 function worktreePath(w) { return `../Minimap.worktrees/${w.name}` }
 function log(file, text) { S.log.unshift({ file, text }); renderLog() }
+/* Auf- und zugeklappte Abschnitte, gemerkt in localStorage; „n beendet“ ist zu Beginn zu. */
+const SECTIONS_KEY = 'minimap-clickdummy-worktree-ansicht-sections'
+function sectionOpen(key) {
+  try { const v = JSON.parse(localStorage.getItem(SECTIONS_KEY) || '{}')[key]; if (typeof v === 'boolean') return v } catch {}
+  return key !== 'ended'
+}
+function toggleSection(key) {
+  let v = {}
+  try { v = JSON.parse(localStorage.getItem(SECTIONS_KEY) || '{}') } catch {}
+  v[key] = !sectionOpen(key)
+  try { localStorage.setItem(SECTIONS_KEY, JSON.stringify(v)) } catch {}
+}
 function announce(text) { $('#live').textContent = ''; setTimeout(() => { $('#live').textContent = text }, 30) }
 
 /* Die Faktenwörter eines Worktrees, in fester Reihenfolge: Fortschritt, offene Änderungen, Ticket, Abstand zur Basis,
@@ -734,6 +835,9 @@ function renderWorkspace() {
   const ws = $('#workspace')
   const w = wtById(S.selected)
   const keep = shownView === S.selected ? ws.querySelector('.overview')?.scrollTop || 0 : 0
+  const f = S.diff ? fileOf(S.diff) : null
+  if (S.diff && !f) S.diff = null
+  if (f) { ws.innerHTML = diffHtml(f); shownView = null; return }
   ws.innerHTML = `<div class="overview">${w ? worktreeHtml(w) : mainHtml()}</div>`
   ws.querySelector('.overview').scrollTop = keep
   shownView = S.selected
@@ -761,25 +865,22 @@ function worktreeHtml(w) {
       <div class="step-row">${stepBtn}<div class="tools" role="group" aria-label="Werkzeuge">${tools.map(toolButton).join('')}${lower.length ? '<span class="gap" aria-hidden="true"></span>' + lower.map(toolButton).join('') : ''}</div></div>
     </div>`
   const ss = sessionsIn(w.id)
-  const needs = ss.filter((x) => x.status === 'needs-you')
-  const others = ss.filter((x) => x.status !== 'needs-you' && x.status !== 'ended')
+  const live = ss.filter((x) => x.status !== 'ended')
   const ended = ss.filter((x) => x.status === 'ended')
   const lists = []
   if (w.commits || !w.missing) lists.push(listSection('commits', 'Commits', commitsOf(w), w.commits, 10, 'Keine Commits', commitRow))
   if (w.files || !w.missing) lists.push(listSection('files', 'Geänderte Dateien', filesOf(w), w.files, 20, 'Keine Änderungen', fileRow))
   if (!w.missing) lists.push(listSection('uncommitted', 'Offene Änderungen', uncommittedOf(w.dirty, w.id), w.dirty, 20, 'Keine Änderungen', fileRow))
   return top
-    + needsHtml(needs)
+    + sessionsHtml(live, !!w.missing)
     + `<div class="worktree-details">${lists.join('')}</div>`
-    + (w.missing && !others.length ? '' : sessionsHtml(others, !!w.missing, needs.length > 0))
     + endedHtml(ended)
 }
 
 function mainHtml() {
   const bases = S.worktrees.filter((w) => w.base === MAIN_BRANCH).length
   const ss = sessionsIn('main')
-  const needs = ss.filter((x) => x.status === 'needs-you')
-  const others = ss.filter((x) => x.status !== 'needs-you' && x.status !== 'ended')
+  const live = ss.filter((x) => x.status !== 'ended')
   const ended = ss.filter((x) => x.status === 'ended')
   const tools = [{ id: 'explorer', label: 'Im Explorer öffnen' }, { id: 'terminal', label: 'Im Terminal öffnen' }, { id: 'copy-path', label: 'Pfad kopieren' }]
   const words = [`<bdi class="mono">${MAIN_BRANCH}</bdi>`]
@@ -791,51 +892,44 @@ function mainHtml() {
       <p class="state-line">${words.join('<span class="separator" aria-hidden="true">·</span>')}</p>
       <div class="step-row"><div class="tools" role="group" aria-label="Werkzeuge">${tools.map(toolButton).join('')}</div></div>
     </div>`
-    + needsHtml(needs)
+    + sessionsHtml(live, false)
     + `<div class="worktree-details">${listSection('uncommitted', 'Offene Änderungen', uncommittedOf(S.mainDirty, 'main'), S.mainDirty, 20, 'Keine Änderungen', fileRow)}</div>`
-    + sessionsHtml(others, false, needs.length > 0)
     + endedHtml(ended)
 }
 
+function toggleHtml(key, heading, count) {
+  const open = sectionOpen(key)
+  return `<h2 id="h-${key}"><button type="button" class="section-toggle" data-section="${key}" aria-expanded="${open}" aria-controls="b-${key}">${icon('right', 'ui-icon chev')}<span>${heading}</span>${count === null ? '' : `<span class="count">${count}</span>`}</button></h2>`
+}
 function listSection(key, heading, items, total, cap, empty, row) {
   const expanded = S.expanded[key]
   const shown = expanded ? items : items.slice(0, cap)
   const more = total - shown.length
-  return `<section aria-labelledby="h-${key}"><h2 id="h-${key}">${heading}<span class="count">${total}</span></h2>
+  return `<section aria-labelledby="h-${key}">${toggleHtml(key, heading, total)}<div id="b-${key}"${sectionOpen(key) ? '' : ' hidden'}>
     ${items.length ? `<ul>${shown.map((x) => `<li>${row(x)}</li>`).join('')}</ul>` : `<p class="empty">${empty}</p>`}
-    ${more > 0 ? `<button type="button" class="more" data-expand="${key}">und ${more} weitere</button>` : ''}</section>`
+    ${more > 0 ? `<button type="button" class="more" data-expand="${key}">und ${more} weitere</button>` : ''}</div></section>`
 }
 function commitRow(c) {
   return `<div class="commit-row"><span class="hash">${c.hash}</span><span class="subject truncate">${esc(c.subject)}</span><span class="author truncate">${esc(c.author)}</span><time class="when">${esc(c.when)}</time></div>`
 }
+function linesHtml(f) {
+  return f.binary ? '<span class="lines">binär</span>' : `<span class="lines" aria-label="${f.added} hinzugefügt, ${f.deleted} entfernt"><span class="added">+${f.added}</span> <span class="deleted">−${f.deleted}</span></span>`
+}
 function fileRow(f) {
-  return `<button type="button" class="file-row openable" data-file="${esc(f.path)}"><span class="path truncate">${f.from ? `<bdi>${esc(f.from)}</bdi><span class="rename-arrow" aria-hidden="true">→</span>` : ''}<bdi>${esc(f.path)}</bdi></span><span class="word">${esc(f.word)}</span>${f.staging ? `<span class="staging">${f.staging}</span>` : ''}<span class="lines" aria-label="${f.added} hinzugefügt, ${f.deleted} entfernt"><span class="added">+${f.added}</span> <span class="deleted">−${f.deleted}</span></span></button>`
+  return `<button type="button" class="file-row openable" data-file="${esc(f.path)}"><span class="path truncate">${f.from ? `<bdi>${esc(f.from)}</bdi><span class="rename-arrow" aria-hidden="true">→</span>` : ''}<bdi>${esc(f.path)}</bdi></span><span class="word">${esc(f.word)}</span>${f.staging ? `<span class="staging">${f.staging}</span>` : ''}${linesHtml(f)}</button>`
 }
 
-function needsHtml(needs) {
-  if (!needs.length) return ''
-  const head = `<div class="sessions-head"><h2 class="needs">${plural(needs.length, '1 braucht dich', `${needs.length} brauchen dich`)}</h2></div>`
-  if (S.variant === 'b') return `<section class="sessions-block" aria-label="braucht dich">${head}${linesHtml(needs)}</section>`
-  return `<section class="sessions-block" aria-label="braucht dich">${head}</section><div class="raster">${needs.map(tileHtml).join('')}</div>`
-}
-
-function sessionsHtml(others, missing, afterNeeds) {
-  const disabled = missing ? ' disabled' : ''
-  const title = afterNeeds ? 'Weitere Sessions' : 'Sessions'
-  if (S.variant === 'b') {
-    return `<section class="sessions-block" aria-labelledby="h-sessions"><div class="sessions-head"><h2 id="h-sessions">${title}<span class="count">${others.length}</span></h2>
-      <button type="button" class="button" data-act="new-session"${disabled}>${icon('plus', 'ui-icon small')}Neue Session</button></div>
-      ${others.length ? linesHtml(others) : ''}</section>`
-  }
-  const newCard = `<div class="new-card">
-      <button type="button" class="new-session" data-act="new-session"${disabled}><span class="new-icon">${icon('plus')}</span>Neue Session<span class="quick-choices">Opus 5.5 · Hoch · Standard</span></button>
-      <div class="new-actions"><button type="button" class="button new-options" data-act="new-options"${disabled}>Mit Optionen</button><button type="button" class="button new-options" data-act="template"${disabled}>Vorlage wählen …</button></div>
+/* Alle lebenden Sessions als Kacheln gleich unter dem Block; „braucht dich“ zuerst, noch vor der Karte „Neue Session“,
+   damit sie auch einspaltig im ersten Bild stehen. Bei „fehlt“ gibt es keine Karte. */
+function sessionsHtml(live, missing) {
+  const needs = live.filter((x) => x.status === 'needs-you')
+  const rest = live.filter((x) => x.status !== 'needs-you')
+  const newCard = missing ? '' : `<div class="new-card">
+      <button type="button" class="new-session" data-act="new-session"><span class="new-icon">${icon('plus')}</span>Neue Session<span class="quick-choices">Opus 5.5 · Hoch · Standard</span></button>
+      <div class="new-actions"><button type="button" class="button new-options" data-act="new-options">Mit Optionen</button><button type="button" class="button new-options" data-act="template">Vorlage wählen …</button></div>
     </div>`
-  return `<section class="sessions-block" aria-labelledby="h-sessions"><div class="sessions-head"><h2 id="h-sessions">${title}<span class="count">${others.length}</span></h2></div></section><div class="raster">${newCard}${others.map(tileHtml).join('')}</div>`
-}
-
-function linesHtml(list) {
-  return `<ul class="session-lines">${list.map((s) => `<li><button type="button" class="session-line status-${s.status}" data-open="${s.id}"><span class="status-label"><span class="status-dot" aria-hidden="true"></span>${STATUS[s.status]}</span><span class="title">${esc(s.title)}</span><time>${esc(s.time)}</time></button></li>`).join('')}</ul>`
+  if (!newCard && !live.length) return ''
+  return `<div class="raster${live.length ? '' : ' empty'}" role="region" aria-label="Sessions">${needs.map(tileHtml).join('')}${newCard}${rest.map(tileHtml).join('')}</div>`
 }
 
 function tileHtml(s) {
@@ -850,7 +944,38 @@ function tileHtml(s) {
 
 function endedHtml(ended) {
   if (!ended.length) return ''
-  return `<section class="worktree-ended" aria-labelledby="h-ended"><h2 id="h-ended">${ended.length} beendet</h2><ul>${ended.map((s) => `<li><button type="button" class="session-row" data-open="${s.id}" aria-label="${esc(s.title)}, beendet"><span class="status-dot" aria-hidden="true"></span><span class="title">${esc(s.title)}</span></button></li>`).join('')}</ul></section>`
+  return `<section class="worktree-ended" aria-labelledby="h-ended">${toggleHtml('ended', `${ended.length} beendet`, null)}<ul id="b-ended"${sectionOpen('ended') ? '' : ' hidden'}>${ended.map((s) => `<li><button type="button" class="session-row" data-open="${s.id}" aria-label="${esc(s.title)}, beendet"><span class="status-dot" aria-hidden="true"></span><span class="title">${esc(s.title)}</span></button></li>`).join('')}</ul></section>`
+}
+
+function fileOf(path) {
+  const w = wtById(S.selected)
+  const lists = w ? [...filesOf(w), ...uncommittedOf(w.dirty, w.id)] : uncommittedOf(S.mainDirty, 'main')
+  return lists.find((f) => f.path === path)
+}
+function diffHtml(f) {
+  const w = wtById(S.selected)
+  const back = w ? w.name : 'Hauptordner'
+  const compare = f.src === 'c' ? `<bdi class="mono compare">${esc(w.branch)} ← ${esc(w.base)}</bdi>` : '<span class="compare">Offene Änderungen</span>'
+  const lines = f.binary ? '' : `<span class="added">+${f.added}</span><span class="deleted">−${f.deleted}</span>`
+  const name = `${f.from ? `<bdi>${esc(f.from)}</bdi><span class="rename-arrow" aria-hidden="true">→</span>` : ''}<bdi>${esc(f.path)}</bdi>`
+  const gone = f.word === 'gelöscht'
+  const rows = diffOf(f)
+  const body = rows
+    ? `<div class="diff" role="table" aria-label="Diff">${rows.map((r) => r.kind === 'hunk'
+        ? `<div class="ln hunk" role="row"><span class="no"></span><span class="no"></span><span class="sign"></span><span class="text">${esc(r.text)}</span></div>`
+        : `<div class="ln ${r.kind}" role="row"><span class="no">${r.a}</span><span class="no">${r.b}</span><span class="sign" aria-label="${r.kind === 'add' ? 'hinzugefügt' : r.kind === 'del' ? 'entfernt' : ''}">${r.kind === 'add' ? '+' : r.kind === 'del' ? '−' : ' '}</span><span class="text">${esc(r.text)}</span></div>`).join('')}</div>`
+    : '<p class="diff-empty">Binärdatei</p>'
+  return `<div class="diff-view">
+    <header class="preview-bar">
+      <button type="button" class="button back" data-act="diff-back">◀ <bdi>${esc(back)}</bdi></button>
+      <div class="file-label">
+        <h1 class="preview-name" tabindex="-1">${icon('file', 'ui-icon small')}${name}</h1>
+        <p class="path-line"><span class="word">${esc(f.word)}</span>${lines ? '<span aria-hidden="true">·</span>' + lines : ''}<span aria-hidden="true">·</span>${compare}</p>
+      </div>
+      <div class="preview-actions">${gone ? '' : '<button type="button" class="button quiet" data-act="file-preview">Vorschau</button>'}</div>
+    </header>
+    <div class="diff-body">${body}</div>
+  </div>`
 }
 
 function renderStatusBar() {
@@ -862,7 +987,6 @@ function renderLog() {
 const JUMPS = [['running', 'läuft'], ['needs-you', 'braucht dich'], ['open-changes', 'offene Änd. + voraus'], ['done', 'Ticket erledigt'], ['review', 'Ticket in Prüfung'], ['clean', 'sauber'], ['unprepared', 'nicht vorbereitet'], ['missing', 'fehlt'], ['missing-locked', 'fremd gesperrt'], ['merged', 'zusammengeführt'], ['blocked-cleanup', 'Aufräumen gesperrt'], ['squash', 'Squash'], ['merged-elsewhere', 'anderer Branch'], ['main', 'Hauptordner']]
 function syncProto() {
   $('#opt-stress').checked = S.stress
-  document.querySelectorAll('[data-var]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.var === S.variant)))
   $('#jumps').innerHTML = [...JUMPS, ...(S.stress ? [['long', 'langer Name'], ['long-dirty', 'lang + offen']] : [])].map(([id, label]) => `<button type="button" class="button" data-jump="${id}">${label}</button>`).join('')
 }
 function render() { renderSidebar(); renderWorkspace(); renderStatusBar(); renderLog(); syncProto() }
@@ -979,6 +1103,7 @@ function closeMenu(restore) {
 function select(id) {
   S.selected = id
   S.expanded = {}
+  S.diff = null
   render()
 }
 
@@ -989,16 +1114,23 @@ document.addEventListener('click', (event) => {
   const d = t.dataset
   if (t.getAttribute('aria-disabled') === 'true') return
   if (d.tab) { S.tab = d.tab; renderSidebar(); return }
-  if (d.var) { S.variant = d.var; writeHash(); render(); return }
-  if (d.jump) { S.selected = d.jump; S.expanded = {}; writeHash(); render(); return }
+  if (d.jump) { S.selected = d.jump; S.expanded = {}; S.diff = null; writeHash(); render(); return }
+  if (d.section) { toggleSection(d.section); renderWorkspace(); document.querySelector(`[data-section="${d.section}"]`)?.focus(); return }
   if (d.menuFor) { event.stopPropagation(); openMenu(d.menuFor, t); return }
   if (d.menu) { closeMenu(false); act(d.menu, d.wt); return }
   if (d.expand) { S.expanded[d.expand] = true; renderWorkspace(); return }
-  if (d.file) { log('ansicht', `öffnet ${d.file} in der Vorschau`); return }
+  if (d.file) { S.diff = d.file; writeHash(); renderWorkspace(); $('.preview-name')?.focus({ preventScroll: true }); return }
   if (d.open) { const s = S.sessions.find((x) => x.id === d.open); log('ansicht', `öffnet die Session „${s.title}“ im Feld`); return }
   if (d.item) { select(d.item); writeHash(); return }
   switch (d.act) {
     case 'dlg-cancel': closeDialog(); return
+    case 'diff-back': {
+      const path = S.diff
+      S.diff = null; writeHash(); renderWorkspace()
+      const row = [...document.querySelectorAll('[data-file]')].find((x) => x.dataset.file === path)
+      row?.focus({ preventScroll: false }); return
+    }
+    case 'file-preview': log('ansicht', `öffnet ${S.diff} als Vorschau (Stand jetzt)`); return
     case 'merge-go': {
       const w = wtById(S.dialog.id)
       S.sessions.push(ses('merge' + S.next++, w.id, 'Worktree zusammenführen', 'running', { time: 'gerade', message: 'Übernehme den Stand der Basis …' }))
@@ -1048,7 +1180,7 @@ $('#dialog').addEventListener('close', () => { S.dialog = null })
 function setPanel(open) { $('#proto-panel').hidden = !open; $('#proto-toggle').setAttribute('aria-expanded', String(open)) }
 $('#proto-toggle').addEventListener('click', () => setPanel($('#proto-panel').hidden))
 $('#proto-close').addEventListener('click', () => setPanel(false))
-$('#proto-reset').addEventListener('click', () => { closeDialog(); closeMenu(false); resetState(false); history.replaceState(null, '', location.pathname); render() })
+$('#proto-reset').addEventListener('click', () => { try { localStorage.removeItem(SECTIONS_KEY) } catch {} closeDialog(); closeMenu(false); resetState(false); history.replaceState(null, '', location.pathname); render() })
 $('#opt-stress').addEventListener('change', (e) => { S.stress = e.target.checked; resetState(true); writeHash(); render() })
 
 let writing = false
@@ -1056,7 +1188,7 @@ function writeHash() {
   const parts = []
   if (S.stress) parts.push('stress')
   parts.push(`worktree=${S.selected}`)
-  if (S.variant === 'b') parts.push('var=b')
+  if (S.diff) parts.push('diff=' + encodeURIComponent(S.diff).replace(/%2F/g, '/'))
   if (!$('#proto-panel').hidden) parts.push('panel')
   writing = true
   history.replaceState(null, '', '#' + parts.join('&'))
@@ -1066,10 +1198,10 @@ function applyHash() {
   const opts = {}
   location.hash.replace(/^#/, '').split('&').filter(Boolean).forEach((p) => { const [k, v] = p.split('='); opts[k] = v === undefined ? true : decodeURIComponent(v) })
   S.stress = !!opts.stress
-  S.variant = opts.var === 'b' ? 'b' : 'a'
   resetState(true)
   if (opts.tab) S.tab = opts.tab
   if (opts.worktree) S.selected = opts.worktree === 'main' || wtById(opts.worktree) ? opts.worktree : 'main'
+  if (opts.diff) S.diff = opts.diff
   closeDialog()
   render()
   setPanel(!!opts.panel)
