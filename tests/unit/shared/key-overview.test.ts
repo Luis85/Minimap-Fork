@@ -27,6 +27,8 @@ const areaIds = (areas: OverviewArea[]): string[] => areas.map(({ id }) => id)
 const rows = (areas: OverviewArea[]): OverviewRow[] => areas.flatMap((area) => area.rows)
 const rowOf = (areas: OverviewArea[], id: string): OverviewRow | undefined =>
   rows(areas).find((row) => row.ids.includes(id))
+const rowsIn = (all: OverviewArea[], id: string): readonly OverviewRow[] =>
+  all.find((area) => area.id === id)?.rows ?? []
 const keysOf = (areas: OverviewArea[], id: string): readonly string[] | undefined => rowOf(areas, id)?.keys
 
 describe('Übersicht der Tastenkürzel: Bereiche (hotkeys-anzeigen/02)', () => {
@@ -82,6 +84,15 @@ describe('Übersicht der Tastenkürzel: System', () => {
     expect(keysOf(overview('darwin'), 'key-overview')).toEqual(['?', 'Cmd+/'])
     expect(keysOf(overview('win32'), 'key-overview')).toEqual(['?', 'F1'])
     expect(rowOf(overview('linux'), 'key-overview')?.action).toBe('Tastenkürzel')
+    // Eine Zeile aus zwei Befehlen: `?` der Oberfläche, das Kürzel im Menü Hilfe (hotkeys-anzeigen/04).
+    expect(rowOf(overview('darwin'), 'key-overview')?.ids).toEqual(['key-overview-question-mark', 'key-overview'])
+    expect(rowsIn(overview('linux', 'start'), 'general')).toContainEqual(expect.objectContaining({ keys: ['?', 'F1'] }))
+  })
+
+  it('Esc und Entf heißen wie in den übrigen Zeilen und in der Sprache', () => {
+    expect(keysOf(overview('darwin'), 'document-selection-close')).toEqual(['Esc'])
+    expect(keysOf(overview('win32', 'start'), 'recent-forget')).toEqual(['Entf'])
+    expect(keysOf(overview('win32', 'start', en), 'recent-forget')).toEqual(['Delete'])
   })
 
   it('Namen von Tasten je Sprache, Pfeile als Zeichen', () => {

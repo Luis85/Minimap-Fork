@@ -59,6 +59,8 @@ export const keyOverview: KeyOverviewMessages = {
     Space: 'Space',
     Click: 'Click',
     Drag: 'Drag',
+    Escape: 'Esc',
+    Delete: 'Delete',
     ContextMenu: 'Menu key'
   }
 }

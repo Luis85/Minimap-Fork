@@ -68,6 +68,8 @@ export const keyOverview = {
     Space: 'Leertaste',
     Click: 'Klick',
     Drag: 'Ziehen',
+    Escape: 'Esc',
+    Delete: 'Entf',
     ContextMenu: 'Menütaste'
   }
 }
