@@ -38,7 +38,7 @@ export default defineConfig({
   // Ein vergessenes `test.only` lässt den Lauf scheitern.
   forbidOnly: true,
   retries: 0,
-  // Ein alter Fall hat 45 s, eine Journey unter jobs/ 120 s (setzt `minimapTest` in support/harness.mjs).
+  // Eine Eigenschaft hat 45 s, eine Journey unter jobs/ 120 s (setzt `minimapTest` in support/harness.mjs).
   timeout: 45_000,
   expect: { timeout: 10_000 },
   outputDir: join(process.env.MINIMAP_E2E_ARTIFACTS ?? join(root, 'artifacts'), 'playwright'),

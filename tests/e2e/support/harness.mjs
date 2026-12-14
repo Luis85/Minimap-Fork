@@ -588,7 +588,7 @@ async function centerOf(locator) {
 // ---------------------------------------------------------------------------
 // Testgerüst: eine App je Worker, Fehlerbild und gesehene Texte je Fall
 
-/** Journeys nach Jobs (tests/e2e/jobs/) haben 120 s statt der 45 s eines alten Falls (playwright.config.mjs). */
+/** Journeys nach Jobs (tests/e2e/jobs/) haben 120 s, die Eigenschaften und die übrigen Stufen 45 s (playwright.config.mjs). */
 const journey = /[\\/]e2e[\\/]jobs[\\/]/
 const journeyTimeout = 120_000
 
