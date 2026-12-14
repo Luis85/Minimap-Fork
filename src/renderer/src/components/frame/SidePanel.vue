@@ -12,7 +12,7 @@
  * (`use-sidebar-actions.ts`, app-rahmen/51). Am rechten Rand lässt sich die Breite
  * ändern, außer im schmalen Fenster: Dort ist sie eine Schublade.
  */
-import { computed, nextTick, useTemplateRef } from 'vue'
+import { computed, nextTick, useTemplateRef, watch } from 'vue'
 import type { RibbonArea } from '../../../../shared/ribbon-areas'
 import { useMessages } from '../../composables/use-i18n'
 import { useSidebarActions } from '../../composables/use-sidebar-actions'
@@ -20,7 +20,9 @@ import { isTypingTarget } from '../../canvas/interaction'
 import { slashOpensSearch } from '../../search/app-search-keys'
 import { useDialogsStore } from '../../stores/dialogs'
 import { useDrawerStore } from '../../stores/drawer'
+import { useDocumentFocusStore } from '../../stores/document-focus'
 import { useExplorerStore } from '../../stores/explorer'
+import { useSessionFilters } from '../../stores/session-filters'
 import { useSidebarStore } from '../../stores/sidebar'
 import { useViewStore } from '../../stores/view'
 import FileExplorer from '../explorer/FileExplorer.vue'
@@ -73,6 +75,19 @@ const area = computed<RibbonArea>(() => sidebar.areaOf(props.environmentPath))
  * (Entscheidung 26), sonst den gewählten Bereich; der bleibt gemerkt und kehrt danach zurück.
  */
 const shown = computed<RibbonArea | 'settings'>(() => (mainView.page === 'settings' ? 'settings' : area.value))
+/**
+ * Das Menü „Filtern“ steht im Bereich Sessions; verschwindet der (anderer Bereich, Seite
+ * Einstellungen, eingeklappt, Schublade zu, Fokusmodus), schließt es, statt versteckt offen
+ * zu bleiben und den Fokus zu halten.
+ */
+const documentFocus = useDocumentFocusStore()
+const filters = useSessionFilters()
+const sessionsVisible = computed(
+  () => shown.value === 'sessions' && !documentFocus.active && (drawer.narrow ? drawer.visible : !sidebar.collapsed)
+)
+watch(sessionsVisible, (visible) => {
+  if (!visible) filters.menuOpen = false
+})
 /** Je Bereich, wie der Fokus in seinen Baum oder seine Liste kommt. */
 const focusers: Record<RibbonArea, () => void> = {
   sessions: () => sessionTree.value?.focusTree(),

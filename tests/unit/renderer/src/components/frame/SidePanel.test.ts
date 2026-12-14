@@ -2,6 +2,8 @@ import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
 import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
+import { useDrawerStore } from '@src/renderer/src/stores/drawer'
+import { useSessionFilters } from '@src/renderer/src/stores/session-filters'
 import { useSessionsStore } from '@src/renderer/src/stores/sessions'
 import { useSettingsStore } from '@src/renderer/src/stores/settings'
 import { useSidebarStore } from '@src/renderer/src/stores/sidebar'
@@ -143,5 +145,32 @@ describe('SidePanel: „Alle zuklappen“ im Bereich Sessions (suche/07)', () =>
     await flushPromises()
     expect(wrapper.get(group).attributes('aria-expanded')).toBe('false')
     expect(wrapper.find('#sidebar-panel-sessions [data-key="s:a"]').exists()).toBe(false)
+  })
+})
+
+describe('Filtermenü der Sessions schließt, wenn der Bereich verschwindet (app-rahmen/72)', () => {
+  it('beim Wechsel des Bereichs, beim Einklappen und mit der geschlossenen Schublade', async () => {
+    await panel('sessions')
+    const filters = useSessionFilters()
+    const sidebar = useSidebarStore()
+    filters.menuOpen = true
+    sidebar.setArea('/projekte/demo', 'explorer')
+    await flushPromises()
+    expect(filters.menuOpen).toBe(false)
+    sidebar.setArea('/projekte/demo', 'sessions')
+    await flushPromises()
+    filters.menuOpen = true
+    sidebar.setCollapsed(true)
+    await flushPromises()
+    expect(filters.menuOpen).toBe(false)
+    sidebar.setCollapsed(false)
+    const drawer = useDrawerStore()
+    drawer.narrow = true
+    drawer.show('toggle')
+    await flushPromises()
+    filters.menuOpen = true
+    drawer.close()
+    await flushPromises()
+    expect(filters.menuOpen).toBe(false)
   })
 })
