@@ -12,6 +12,7 @@
  */
 import { defineStore } from 'pinia'
 import { shallowRef, watch } from 'vue'
+import type { AgentProviderId } from '../../../shared/agent-provider'
 import { followValue } from '../../../shared/contract/follow-value'
 import { sessionInWorktree } from '../../../shared/git/worktree-preselect'
 import type { Ticket, WorkflowEpic, WorkflowSnapshot } from '../../../shared/workflow/model'
@@ -227,9 +228,17 @@ export const useWorkflowBoardStore = defineStore('workflow', () => {
   }
 
   /** Startet gleich eine Session mit den gemerkten Optionen des Formulars, im Ordner der Umgebung, ohne Dialog. */
-  async function startFromForm(name: string, prompt: string, link?: SessionLink): Promise<void> {
+  async function startFromForm(
+    name: string,
+    prompt: string,
+    link?: SessionLink,
+    providerId?: AgentProviderId
+  ): Promise<void> {
     const { choices } = await api.newSession.form()
-    await newSessions.startNewSession({ ...choices, folder: '', name, prompt }, link)
+    await newSessions.startNewSession(
+      { ...choices, ...(providerId ? { providerId } : {}), folder: '', name, prompt },
+      link
+    )
   }
 
   /**
@@ -275,11 +284,11 @@ export const useWorkflowBoardStore = defineStore('workflow', () => {
    * Verknüpfung: Der Auftrag nennt das Ticket ohnehin.
    */
   async function startSetupSession(
-    start: { prompt: string; name: string; ticket?: string | undefined },
+    start: { prompt: string; name: string; ticket?: string | undefined; providerId?: AgentProviderId | undefined },
     wait = 5000
   ): Promise<void> {
     const linked = start.ticket !== undefined && (await ticketRead(start.ticket, wait))
-    await startFromForm(start.name, start.prompt, linked ? { path: start.ticket! } : undefined)
+    await startFromForm(start.name, start.prompt, linked ? { path: start.ticket! } : undefined, start.providerId)
   }
 
   /** Wartet, bis das Board das Ticket kennt. `false` nach `wait` ms. */

@@ -8,6 +8,7 @@
  * den Nutzer befragt und prüft, ob alles zur App und ihrem Workflow passt.
  */
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { DEFAULT_PROVIDER_ID, type AgentProviderId } from '../../../../shared/agent-provider'
 import { fileReasonText } from '../../../../shared/file-problem'
 import type { Language } from '../../../../shared/i18n'
 import type { SetupPlan, SetupPlanItem, SetupResult } from '../../../../shared/setup/model'
@@ -38,6 +39,7 @@ import { useWorkflowBoardStore } from '../../stores/workflow-board'
 import WorkflowDialog from '../workflow/WorkflowDialog.vue'
 import CreatedPaths from './CreatedPaths.vue'
 import { groupPlan } from '../../setup/plan-groups'
+import { isProviderBlocked, providerAvailability } from '../../sessions/new-session-form'
 import { useSetupStore } from '../../stores/setup'
 import { useStartupStore } from '../../stores/startup'
 import SetupActions from './SetupActions.vue'
@@ -51,6 +53,7 @@ const notices = useNoticesStore()
 const workflow = useWorkflowBoardStore()
 /** Nach dem Einrichten eine Einrichtungs-Session starten; vorbelegt. */
 const startSession = ref(true)
+const providerId = ref<AgentProviderId>(DEFAULT_PROVIDER_ID)
 
 const root = ref('')
 /** Die Sprache der Dateien (setup-onboarding/05): vorbelegt mit der der App, geraten wird nicht. */
@@ -154,9 +157,12 @@ async function submit(): Promise<void> {
   }
   // Nach einem Fehler zeigt die Liste, was jetzt schon da ist.
   if (result.value?.kind === 'failed') await load(locked.value ? undefined : root.value)
-  // Ohne bereites Claude Code keine Einrichtungs-Session (app-rahmen/32).
-  if (shouldStartSession(result.value, startSession.value && !useStartupStore().sessionBlock))
-    await startSetupSession(result.value)
+  // Ohne bereiten gewählten Anbieter keine Einrichtungs-Session.
+  const startup = useStartupStore()
+  const blocked = isProviderBlocked(
+    providerAvailability(providerId.value, startup.providerState(providerId.value), startup.sessionBlock)
+  )
+  if (shouldStartSession(result.value, startSession.value && !blocked)) await startSetupSession(result.value)
 }
 
 /**
@@ -172,7 +178,8 @@ async function startSetupSession(done: Extract<SetupResult, { kind: 'done' }>): 
     await workflow.startSetupSession({
       prompt: done.initPrompt,
       name: t.value.setup.dialog.sessionName,
-      ticket: done.ticket
+      ticket: done.ticket,
+      providerId: providerId.value
     })
   } catch (error) {
     notices.showNotice(t.value.setup.dialog.sessionFailed(errorText(error)))
@@ -242,6 +249,7 @@ async function startSetupSession(done: Extract<SetupResult, { kind: 'done' }>): 
     <template #actions="{ keys }">
       <SetupActions
         v-model:start-session="startSession"
+        v-model:provider-id="providerId"
         :close-only="closeOnly"
         :busy="busy"
         :can-submit="canSubmit"

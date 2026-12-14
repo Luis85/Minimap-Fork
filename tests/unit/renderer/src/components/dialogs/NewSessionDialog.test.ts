@@ -1,5 +1,7 @@
 import { flushPromises } from '@vue/test-utils'
+import { createPinia } from 'pinia'
 import { describe, expect, it } from 'vitest'
+import { useStartupStore } from '@src/renderer/src/stores/startup'
 import { mountDialog, startButton, ticketPreset } from './new-session-dialog-fakes'
 
 // Nur die gemerkte Wahl bleibt offen. Ordner, Worktree und Anbieter antworten wie bei jedem Dialog.
@@ -96,6 +98,7 @@ describe('NewSessionDialog', () => {
     expect(wrapper.emitted('start')).toEqual([
       [
         {
+          providerId: 'claude',
           folder: '',
           model: undefined,
           effort: undefined,
@@ -157,6 +160,7 @@ describe('NewSessionDialog', () => {
       const summary = wrapper.get('button.options-summary')
       expect(summary.attributes('aria-expanded')).toBe('false')
       expect(summary.findAll('.summary-item').map((item) => item.text())).toEqual([
+        'Anbieter Claude',
         'Modell Standard',
         'Aufwand Standard',
         'Rechte Standard'
@@ -180,8 +184,8 @@ describe('NewSessionDialog', () => {
         } as never
       })
       const items = wrapper.findAll('.summary-item')
-      expect(items.map((item) => item.classes().includes('danger'))).toEqual([false, false, true])
-      expect(items[2]?.get('.summary-value').text()).toBe('Alles erlauben')
+      expect(items.map((item) => item.classes().includes('danger'))).toEqual([false, false, false, true])
+      expect(items[3]?.get('.summary-value').text()).toBe('Alles erlauben')
       wrapper.unmount()
     })
 
@@ -205,5 +209,83 @@ describe('NewSessionDialog', () => {
     await startButton(wrapper).trigger('click')
     expect(wrapper.emitted('start')![0]![1]).toEqual(link)
     wrapper.unmount()
+  })
+
+  describe('Anbieter-Auswahl (Claude / Gemini)', () => {
+    it('wechselt zwischen Claude und Gemini, passt die Optionen an und übergibt providerId und mode', async () => {
+      const { wrapper } = await mountDialog()
+      const geminiBtn = wrapper.get('button[data-provider="gemini"]')
+      await geminiBtn.trigger('click')
+      const selects = wrapper.findAll('#new-session-options select')
+      expect(selects).toHaveLength(3)
+      await selects[0]!.setValue('gemini-4-neon-high')
+      await selects[1]!.setValue('high')
+      await selects[2]!.setValue('accept-edits')
+      expect(wrapper.get('#gemini-mode-note').text()).toContain('accept-edits')
+      await startButton(wrapper).trigger('click')
+      expect(wrapper.emitted('start')![0]![0]).toMatchObject({
+        providerId: 'gemini',
+        model: 'gemini-4-neon-high',
+        effort: 'high',
+        mode: 'accept-edits'
+      })
+      wrapper.unmount()
+    })
+
+    it('zeigt bei Ticket-Vorgabe Anbieter und Gemini-Optionen in der eingeklappten Zusammenfassung', async () => {
+      const { wrapper } = await mountDialog(ticketPreset)
+      await wrapper.get('button[data-provider="gemini"]').trigger('click')
+      const summary = wrapper.get('button.options-summary')
+      expect(summary.findAll('.summary-item').map((item) => item.text())).toEqual([
+        'Anbieter Gemini',
+        'Modell Standard',
+        'Modus Standard',
+        'Aufwand Standard'
+      ])
+      wrapper.unmount()
+    })
+
+    it('markiert nicht verfügbare Anbieter als Wort und blockiert nicht den Start mit einem verfügbaren Anbieter', async () => {
+      const pinia = createPinia()
+      const startup = useStartupStore(pinia)
+      startup.providersStatus = {
+        state: 'ok',
+        anyReady: true,
+        providers: [
+          { id: 'claude', state: 'unavailable' },
+          { id: 'gemini', state: 'ready' }
+        ]
+      }
+      const { wrapper } = await mountDialog(undefined, {}, pinia)
+      expect(wrapper.get('button[data-provider="claude"]').text()).toContain('nicht installiert')
+      expect(wrapper.get('button[data-provider="gemini"]').text()).toContain('bereit')
+      expect(startButton(wrapper).attributes('disabled')).toBeDefined()
+
+      await wrapper.get('button[data-provider="gemini"]').trigger('click')
+      expect(startButton(wrapper).attributes('disabled')).toBeUndefined()
+      await startButton(wrapper).trigger('click')
+      expect(wrapper.emitted('start')![0]![0]).toMatchObject({ providerId: 'gemini' })
+      wrapper.unmount()
+    })
+
+    it('zeigt bei abgemeldetem Gemini den Login-Hinweis mit agy login und sperrt nur Gemini', async () => {
+      const pinia = createPinia()
+      const startup = useStartupStore(pinia)
+      startup.providersStatus = {
+        state: 'ok',
+        anyReady: true,
+        providers: [
+          { id: 'claude', state: 'ready' },
+          { id: 'gemini', state: 'signed-out' }
+        ]
+      }
+      const { wrapper } = await mountDialog(undefined, {}, pinia)
+      expect(startButton(wrapper).attributes('disabled')).toBeUndefined()
+      await wrapper.get('button[data-provider="gemini"]').trigger('click')
+      expect(wrapper.get('button[data-provider="gemini"]').text()).toContain('Anmeldung nötig')
+      expect(wrapper.get('.provider-hint').text()).toContain('agy login')
+      expect(startButton(wrapper).attributes('disabled')).toBeDefined()
+      wrapper.unmount()
+    })
   })
 })
