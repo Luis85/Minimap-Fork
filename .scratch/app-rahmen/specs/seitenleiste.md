@@ -1,28 +1,54 @@
-# Ribbon und Seitenleiste (Entwurf)
+# Ribbon und Seitenleiste
 
 Eine schmale Symbolleiste ganz links, das **Ribbon**, wird die Hauptnavigation der App. Sie schaltet die Bereiche um, wie heute die Reiter der Seitenleiste. Die Seitenleiste daneben zeigt den Inhalt des gewählten Bereichs. Das Ribbon zeigt normalerweise nur Symbole und lässt sich auf Symbol und Beschriftung ausklappen. Vorbild ist das Ribbon von Obsidian, hier aber als Hauptnavigation.
 
 - Recherche: [`research/seitenleiste-links/dossier.md`](../research/seitenleiste-links/dossier.md) (ITER-01, 2026-12-14, Empfehlung research-more, Konfidenz medium).
-- Clickdummy: [`prototype/seitenleiste/`](../prototype/seitenleiste/README.md), Variante D.
-- Tickets: noch keine; sie entstehen, wenn der Clickdummy abgenommen ist.
+- Clickdummy: [`prototype/seitenleiste/`](../prototype/seitenleiste/README.md), Variante D, abgenommen am 2026-12-14.
+- Tickets: 63 bis 73, siehe [Tickets](#tickets).
 
 ## Entscheidungen
 
 1. **Ribbon als Hauptnavigation** (2026-12-14, Produktverantwortlicher): Die Ribbonbar links der App ist die Hauptnavigation; über sie werden die Bereiche umgeschaltet. Normal Symbolleiste, ausklappbar auf Symbol plus Beschriftung. Gewählt aus den Varianten heute, A „Zwei Zonen“, B „Orte oben, Inhalt folgt dem Ort“ und D „Ribbon“ des Clickdummys; die anderen bleiben nur für den Vergleich im Testmodus (EXP-03).
-2. **Bereiche im Ribbon** (Stand Clickdummy): Workspace, Sessions, Feature Backlog, Inbox, Workflows, Dateien, Worktrees, Studio; unten Einstellungen und Ein-/Ausklappen.
-3. **Zählen** (Vorschlag im Clickdummy, zur Abnahme): „braucht dich“ in Amber zählt nur, was du beantwortest: Sessions und Inbox. Die Summe in der Titelzeile ist die Summe dieser Zähler. Workflows zeigen „n läuft“. Im Symbolmodus steht neben dem Symbol nur die Zahl; das Wort steht in der Titelzeile.
-4. **Klick auf den aktiven Bereich** (Vorschlag im Clickdummy, zur Abnahme): klappt die Seitenleiste ein oder aus, wie die Activity Bar von VS Code.
+2. **Bereiche im Ribbon** (2026-12-14, abgenommen mit dem Clickdummy): Workspace, Sessions, Feature Backlog, Inbox, Workflows, Dateien, Worktrees, Studio; unten Einstellungen und Ein-/Ausklappen.
+3. **Zählen** (2026-12-14, abgenommen mit dem Clickdummy): „braucht dich“ in Amber zählt nur, was du beantwortest: Sessions und Inbox. Die Summe in der Titelzeile ist die Summe dieser Zähler. Workflows zeigen „n läuft“. Im Symbolmodus steht neben dem Symbol nur die Zahl; das Wort steht in der Titelzeile.
+4. **Klick auf den aktiven Bereich** (2026-12-14, abgenommen mit dem Clickdummy): klappt die Seitenleiste ein oder aus, wie die Activity Bar von VS Code.
 5. **Ribbon-Maße** (2026-12-14, Produktverantwortlicher): Das Ribbon ist 44 px breit, das Symbol steht mittig, der Zähler liegt auf der oberen rechten Ecke des Symbols und verbreitert die Leiste nicht.
 6. **Bündige Überschriften** (2026-12-14, Produktverantwortlicher): Überschrift und Inhalt jedes Bereichs der Seitenleiste beginnen auf derselben Linie, 16 px vom Rand.
 7. **Filter als Menü** (2026-12-14, Produktverantwortlicher): Im Bereich Sessions wird „Filtern“ ein Symbolknopf in der Kopfzeile, der ein Menü öffnet; ein gesetzter Filter steht als Wort unter der Kopfzeile.
-8. **Gruppiert oder ohne Gruppierung** (2026-12-14, Produktverantwortlicher): Die Sessions lassen sich gruppiert (Feature › Ticket › Session) oder als flache Liste zeigen, gemerkt. Vorschlag im Clickdummy, zur Abnahme: als Gruppe „Anzeige“ im Filtermenü, wie heute „Gruppieren“ in `SessionFilters.vue`; die flache Liste sortiert braucht dich, läuft, frei, dann nach Zeit, beendete gefaltet am Ende.
-9. **Filter nach Anbieter, Art und Konto** (2026-12-14, Produktverantwortlicher): Das Filtermenü enthält auch die Filter der App aus `SessionFilters.vue`: Anbieter (Claude Code, Codex), Art (Terminal, Chat) und Konto (nur bei Chat-Sessions), je Einzelwahl mit „Alle“. Vorschlag im Clickdummy, zur Abnahme: Reihenfolge Status, Anbieter, Art, Konto, Anzeige; Anzahl je Eintrag; ein langes Menü rollt.
+8. **Gruppiert oder ohne Gruppierung** (2026-12-14, Produktverantwortlicher): Die Sessions lassen sich gruppiert (Feature › Ticket › Session) oder als flache Liste zeigen, gemerkt. Abgenommen mit dem Clickdummy (2026-12-14): als Gruppe „Anzeige“ im Filtermenü, wie heute „Gruppieren“ in `SessionFilters.vue`; die flache Liste sortiert braucht dich, läuft, frei, dann nach Zeit, beendete gefaltet am Ende.
+9. **Filter nach Anbieter, Art und Konto** (2026-12-14, Produktverantwortlicher): Das Filtermenü enthält auch die Filter der App aus `SessionFilters.vue`: Anbieter (Claude Code, Codex), Art (Terminal, Chat) und Konto (nur bei Chat-Sessions), je Einzelwahl mit „Alle“. Abgenommen mit dem Clickdummy (2026-12-14): Reihenfolge Status, Anbieter, Art, Konto, Anzeige; Anzahl je Eintrag; ein langes Menü rollt.
 10. **Filter wirken überall gleich** (2026-12-14, Produktverantwortlicher): Die Seite „Sessions“ filtert mit der Seitenleiste mit, auch die Zähler und „Beendet (n)“; dort steht „Filter aktiv: …“ mit Löschknopf. Gruppen mit weniger als zwei Werten fehlen im Menü. Die Anzahl je Eintrag beachtet die Filter der anderen Gruppen. Passt nichts, steht „Keine Session passt zu den Filtern.“ (neuer Katalogtext) mit „Filter löschen“; „Keine Sessions mit diesem Status.“ bleibt für einen reinen Statusfilter. Titelzeile und Ribbon zählen weiter ungefiltert.
 11. **Geschlossener Rahmen** (2026-12-14, Produktverantwortlicher): Unter der Titelzeile läuft eine Linie über die ganze Breite; die rechten Linien von Ribbon und Seitenleiste beginnen an ihr, in jedem Zustand.
-12. **Überschrift führt zur Übersicht** (2026-12-14, Produktverantwortlicher): Die Überschrift eines Bereichs mit eigener Übersichtsseite (Sessions, Feature Backlog, Inbox, Workflows, Studio) ist klickbar und öffnet die Übersicht, markiert mit `aria-current` solange sie offen ist. Ist eine Session (oder ein Feature, Lauf, Prototyp) geöffnet, steht vor dem Namen ein Pfeil zurück („← Sessions“), wie `.back-link` der App. Vorschlag im Clickdummy, zur Abnahme.
+12. **Überschrift führt zur Übersicht** (2026-12-14, Produktverantwortlicher): Die Überschrift eines Bereichs mit eigener Übersichtsseite (Sessions, Feature Backlog, Inbox, Workflows, Studio) ist klickbar und öffnet die Übersicht, markiert mit `aria-current` solange sie offen ist. Ist eine Session (oder ein Feature, Lauf, Prototyp) geöffnet, steht vor dem Namen ein Pfeil zurück („← Sessions“), wie `.back-link` der App. (2026-12-14, abgenommen mit dem Clickdummy)
+13. **Zahl am Symbol, Wort in der Titelzeile** (2026-12-14, abgenommen mit dem Clickdummy): Die Zahl auf dem Symbol zusammen mit dem Wort in der Titelzeile („3 brauchen dich“) und im Namen des Knopfs gilt als „Status immer auch als Wort“ (DESIGN.md, Regel „The Word Beside the Colour“). Die Recherche hatte eine reine Symbolspalte deshalb ausgeschlossen (F-069, F-095); das Wort steht jetzt in der Titelzeile, im ausgeklappten Ribbon unter dem Namen und für Vorleser im Namen des Knopfs.
+14. **Gemerkter Bereich ohne Umbenennen** (2026-12-14, beim Schneiden der Tickets): Der Bereich je Ordner bleibt im Schlüssel `sidebarTabs`, die alten Werte `explorer` (Dateien), `sessions`, `worktrees` und `studio` behalten ihre Bedeutung; neue Werte kommen dazu. So geht kein gemerkter Reiter verloren, und keine Liste mit Ordnerpfaden bleibt liegen (F-091, F-098). Die Befehle `go-explorer`, `go-sessions` und `go-features` behalten ID und Kürzel (F-107).
+
+## Tickets
+
+| Ticket | Inhalt | Blocked by |
+|---|---|---|
+| [63](../issues/63-bereiche-als-modell-ohne-sichtbare-aenderung.md) | Bereiche als Modell, ohne sichtbare Änderung | – |
+| [64](../issues/64-ribbon-als-hauptnavigation.md) | Ribbon als Hauptnavigation | 63 |
+| [65](../issues/65-kopfzeile-je-bereich.md) | Kopfzeile je Bereich mit Weg zur Übersicht | 64 |
+| [66](../issues/66-geschlossener-rahmen-unter-der-titelzeile.md) | Geschlossener Rahmen unter der Titelzeile | 64 |
+| [67](../issues/67-schmales-fenster-ribbon-und-schublade.md) | Schmales Fenster: Ribbon bleibt, Seitenleiste als Schublade | 64 |
+| [68](../issues/68-zaehler-im-ribbon-und-summe-in-der-titelzeile.md) | Zähler im Ribbon und Summe in der Titelzeile | 64 |
+| [69](../issues/69-seitenleiste-workspace-und-feature-backlog.md) | Seitenleiste für Workspace und Feature Backlog | 65 |
+| [70](../issues/70-seitenleiste-inbox-und-workflows.md) | Seitenleiste für Inbox und Workflows | 65 |
+| [71](../issues/71-sessions-filtermenue.md) | Sessions: Filtermenü als Symbolknopf | 65 |
+| [72](../issues/72-sessions-gruppiert-oder-ohne-gruppierung.md) | Sessions: gruppiert oder ohne Gruppierung | 71 |
+| [73](../issues/73-sessions-seite-filtert-mit.md) | Sessions-Seite filtert mit | 71 |
+
+Reihenfolge: 63 baut nur um. Dann 64, das Ribbon ersetzt den Umschalter; ab hier zeigen Workspace, Feature Backlog, Inbox und Workflows bis 69 und 70 nur ihre Seite im Hauptbereich und eine leere Seitenleiste. Danach laufen 65, 66, 67 und 68 parallel, nach 65 dann 69, 70 und 71 parallel, nach 71 zuletzt 72 und 73. Der Umbau geht als Ganzes nach `main`, nicht Ticket für Ticket, weil die Zwischenstände nach 64 unvollständig sind. Wer ein Verhalten eines späteren Tickets braucht, wartet auf dieses Ticket; die Kriterien stehen jeweils dort.
 
 ## Offen
 
-- Gilt die Zahl neben dem Symbol mit dem Wort in der Titelzeile als „Status immer auch als Wort“ (DESIGN.md, Regel „The Word Beside the Colour“)? Die Recherche hatte eine reine Symbolspalte deshalb ausgeschlossen (F-069, F-095).
-- Nutzerbelege fehlen (F-121); Experimente EXP-01 bis EXP-08 der Recherche.
-- Abbildung der gemerkten Reiter (`sidebarTabs`) auf Bereiche und Kürzel je Bereich (A-20, A-22, EXP-05, EXP-08).
+- Nutzerbelege fehlen (F-121); Experimente EXP-01 bis EXP-08 der Recherche. Kein Ticket deckt sie ab.
+- Kürzel für Workspace, Inbox, Workflows, Worktrees und Studio (A-22, EXP-08): 63 legt für sie Befehle unter „Gehe zu“ ohne Kürzel an; welche Tasten sie bekommen, ist nicht entschieden.
+- Ziel des Knopfs „Einstellungen“ unten im Ribbon: Die App hat keine Seite für Einstellungen (`frame/pages.ts`). Bis das entschieden ist, fehlt der Knopf (64).
+- Plus „Neuer Worktree“ in der Kopfzeile von Worktrees: Die App kennt einen neuen Worktree nur im Dialog „Neue Session“. Bis das entschieden ist, hat Worktrees keine Aktion in der Kopfzeile (65).
+- Studio hat keine Übersicht ohne gewählten Prototyp (Clickdummy, „Offen“). Die Überschrift führt zur Seite Studio; den Pfeil zurück bekommt Studio erst mit einer solchen Übersicht (65).
+- Feature und Lauf haben im Hauptbereich schon „← Feature Backlog“ und „← Workflows“; mit Entscheidung 12 steht der Rückweg zweimal. Ob die Seite ihren Link behält, ist offen; 65 lässt ihn stehen.
+- „Gruppieren“ des Rasters nach Anbieter, Art oder Status und der Status „Unbekannt“ fehlen im Filtermenü. 73 lässt „Gruppieren“ auf der Seite Sessions stehen; ob es bleibt, ist offen.
+- Zwei Statusfilter: die Zähler über dem Raster (`status-filter.ts`, je Fenster, ein Status) und der Status in `stores/session-filters.ts`. 73 legt sie zusammen: Ein Klick auf einen Zähler setzt den gemeinsamen Statusfilter auf diesen einen Status. Ob das so bleiben soll, prüft der Produktverantwortliche an 73.
+- Das Wort „Bereich“ meint im Glossar die Ordner unter `.scratch/`. 63 klärt den Namen der Einträge im Ribbon im Glossar.

@@ -1,0 +1,40 @@
+---
+references:
+  - .scratch/app-rahmen/specs/seitenleiste.md
+  - .scratch/app-rahmen/prototype/seitenleiste/README.md
+---
+
+# 66: Geschlossener Rahmen unter der Titelzeile
+
+**What to build:** Unter der Titelzeile läuft eine Linie über die ganze Fensterbreite, und die senkrechten Linien rechts von Ribbon und Seitenleiste beginnen an ihr, in jedem Zustand.
+
+**Type:** task
+
+**Blocked by:** 64
+
+**Status:** ready-for-agent
+
+## Ausgangslage
+
+Plan: [`specs/seitenleiste.md`](../specs/seitenleiste.md), Entscheidung 11; README des Clickdummys, „Entscheidungen“ 12. Stand nach 64:
+
+- Die Titelzeile (`components/frame/TitleBar.vue`) hat keine eigene Linie; sie hat die Farbe der Seitenleiste (`background: var(--sidebar)`), die Seitenleiste geht nahtlos in sie über.
+- Die waagerechte Linie zieht nur der Arbeitsbereich: `.workspace { border-top: 1px solid var(--line) }` in `components/frame/EnvironmentView.vue`. Die rechte Linie der Seitenleiste (`.explorer { border-right }`) stößt von unten auf sie; die rechte Seitenleiste hat `border-left`.
+- Ohne Seitenleiste zieht `.app-view.lined` in `styles/layout.css` die Linie über die ganze Breite.
+- Mit dem Ribbon aus 64 kommt eine zweite senkrechte Linie dazu, die oben ins Leere liefe.
+
+## Was gebaut wird
+
+- Eine Linie unter der Titelzeile über die ganze Breite des Umgebungsfensters, an einer Stelle gezogen. Die Linie über dem Arbeitsbereich entfällt, sie wäre doppelt.
+- Die senkrechten Linien von Ribbon (eingeklappt und ausgeklappt), Seitenleiste und rechter Seitenleiste beginnen an dieser Linie: mit offener und eingeklappter Seitenleiste, im Studio unter 1440 px, mit offener Schublade unter 760 px (die Schublade selbst kommt mit 67, die Linie gilt auch dort).
+- Startseite und Fenster ohne Umgebung bleiben wie heute.
+
+## Abnahmekriterien
+
+- [ ] Die Linie unter der Titelzeile reicht über die ganze Breite; über dem Arbeitsbereich steht keine zweite (Unit-Test der Klassen oder E2E-Test über die berechneten Ränder)
+- [ ] Ribbon eingeklappt und ausgeklappt, Seitenleiste offen und eingeklappt, rechte Seitenleiste offen: Jede senkrechte Linie beginnt an der Linie unter der Titelzeile, ohne Lücke und ohne Überstand (E2E-Fall mit Bildschirmfoto oder Messung der Rahmen)
+- [ ] Im hohen Kontrast (`forced-colors: active`) bleibt die Linie sichtbar
+- [ ] Startseite unverändert (bestehende Tests grün)
+- [ ] `npm run check` und `npm run quality:change` grün
+
+## Comments

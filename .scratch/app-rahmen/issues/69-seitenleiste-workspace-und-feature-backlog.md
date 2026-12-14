@@ -1,0 +1,41 @@
+---
+references:
+  - .scratch/app-rahmen/specs/seitenleiste.md
+  - .scratch/app-rahmen/prototype/seitenleiste/README.md
+---
+
+# 69: Seitenleiste für Workspace und Feature Backlog
+
+**What to build:** Im Bereich Workspace zeigt die Seitenleiste die Felder der Anordnung, im Bereich Feature Backlog die Features; ein Klick öffnet den Eintrag im Hauptbereich.
+
+**Type:** task
+
+**Blocked by:** 65
+
+**Status:** ready-for-agent
+
+## Ausgangslage
+
+Plan: [`specs/seitenleiste.md`](../specs/seitenleiste.md), Entscheidung 3 (Zählregel); Clickdummy D: `workspaceList`, `backlogList`, `backlogSideMeta`, `placeListRow` in [`clickdummy.html`](../prototype/seitenleiste/clickdummy.html). Stand nach 64 und 65:
+
+- Workspace und Feature Backlog zeigen seit 64 nur Kopfzeile und eine leere Seitenleiste; ihre Seiten öffnen über `composables/use-sidebar-actions.ts` (`workspace`, `features`).
+- Die Felder der offenen Anordnung liefert `stores/view.ts` (`arrangementPanes`, je Feld `content` Session oder Datei); den Status einer Session `stores/sessions.ts`. Ein Feld aktiv setzen und zeigen kann der View-Store schon (Felder, app-rahmen/38 bis 44).
+- Die Features liefert `stores/workflow-state.ts` (`features`), gefiltert mit `visibleFeatures` (`workflow/feature-list.ts`) und `showSunset` aus `stores/workflow-navigation.ts`; ein Board öffnet `showBoard(id)`. Laufende Sessions je Feature kennt `stores/workflow-sessions.ts`.
+- Zeilen der Seitenleiste haben ein Muster: `side-items`, `side-section` und rovender Tabindex in `WorktreeList.vue` und `StudioPanel.vue`.
+
+## Was gebaut wird
+
+1. **Workspace:** je Feld der Anordnung eine Zeile: Symbol (Terminal oder Datei), Titel der Session oder Name der Datei, bei Sessions das Statuswort in seiner Farbe (beendet ohne Farbe). Klick oder Enter macht das Feld aktiv und zeigt die Anordnung. Ohne Anordnung ein leerer Zustand ohne Hinweissatz, wie die übrigen leeren Listen der Seitenleiste.
+2. **Feature Backlog:** je sichtbarem Feature eine Zeile mit Titel und rechts „n läuft“ in Blau, wenn eine Session darin läuft, sonst die Zahl der Tickets; kein Amber (Zählregel). Klick oder Enter öffnet das Board des Features; das offene Feature ist markiert (`aria-current="true"`).
+3. **Beide:** eine Liste mit einem Tabstopp, Pfeil hoch und runter, Pos1 und Ende, Enter öffnet; bündig auf der Linie bei 16 px; als eigene Komponenten (etwa `SidebarWorkspaceList.vue`, `SidebarFeatureList.vue`).
+
+## Abnahmekriterien
+
+- [ ] Workspace listet die Felder der Anordnung mit Titel und Statuswort; ein Klick macht das Feld aktiv und zeigt die Anordnung (Unit-Test)
+- [ ] Feature Backlog listet die sichtbaren Features mit „n läuft“ oder Ticketzahl, ohne Amber; ein Klick öffnet das Board, das offene Feature trägt `aria-current` (Unit-Test)
+- [ ] Tastatur in beiden Listen: ein Tabstopp, Pfeile, Pos1, Ende, Enter; Vorleser hören Titel und Statuswort (Unit-Test)
+- [ ] Leere Zustände ohne Hinweissatz; Wörter aus dem Katalog de und en
+- [ ] E2E-Fall: Feature Backlog im Ribbon wählen, Feature in der Seitenleiste öffnen
+- [ ] `npm run check` und `npm run quality:change` grün
+
+## Comments
