@@ -3,9 +3,9 @@
  * Die Seitenleiste (sessions/42, app-rahmen/31, app-rahmen/65): der Inhalt des Bereichs,
  * den das Ribbon (AppRibbon.vue) gewählt hat. Sessions zeigt den Session-Baum, Dateien
  * den Explorer, Worktrees und Studio ihre Listen (WorktreeList.vue, StudioPanel.vue).
- * Workspace und Feature Backlog zeigen ihre Seite im Hauptbereich und hier ihre Einträge
- * (`SidebarWorkspaceList.vue`, `SidebarFeatureList.vue`, app-rahmen/70); Inbox und
- * Workflows hier bis app-rahmen/71 nur ihre Kopfzeile. Jeder Bereich beginnt mit seiner
+ * Workspace, Feature Backlog, Inbox und Workflows zeigen ihre Seite im Hauptbereich und
+ * hier ihre Einträge (`SidebarWorkspaceList.vue`, `SidebarFeatureList.vue`, app-rahmen/70;
+ * `SidebarInboxList.vue`, `SidebarWorkflowList.vue`, app-rahmen/71). Jeder Bereich beginnt mit seiner
  * Kopfzeile (`SidebarHeading.vue`, app-rahmen/66): Name und Aktionen; die Region heißt
  * nach ihr. Was Baum und Explorer auslösen, führt sie selbst aus
  * (`use-sidebar-actions.ts`, app-rahmen/51). Am rechten Rand lässt sich die Breite
@@ -27,7 +27,9 @@ import WorktreeList from '../sessions/WorktreeList.vue'
 import StudioPanel from '../studio/StudioPanel.vue'
 import SidebarFeatureList from './SidebarFeatureList.vue'
 import SidebarHeading from './SidebarHeading.vue'
+import SidebarInboxList from './SidebarInboxList.vue'
 import SidebarResizer from './SidebarResizer.vue'
+import SidebarWorkflowList from './SidebarWorkflowList.vue'
 import SidebarWorkspaceList from './SidebarWorkspaceList.vue'
 import type { SessionId } from '../../../../shared/brands'
 
@@ -56,20 +58,20 @@ const worktreeList = useTemplateRef('worktreeList')
 const studioPanel = useTemplateRef('studioPanel')
 const workspaceList = useTemplateRef('workspaceList')
 const featureList = useTemplateRef('featureList')
+const inboxList = useTemplateRef('inboxList')
+const workflowList = useTemplateRef('workflowList')
 
 /** Der gewählte Bereich dieses Ordners, über einen Neustart hinweg (Store `sidebar.ts`). */
 const area = computed<RibbonArea>(() => sidebar.areaOf(props.environmentPath))
-/** Bereiche mit eigenem Inhalt hier; die übrigen zeigen bis app-rahmen/71 nur ihre Kopfzeile. */
-const FILLED: readonly RibbonArea[] = ['workspace', 'sessions', 'features', 'explorer', 'worktrees', 'studio']
-const empty = computed(() => !FILLED.includes(area.value))
-
-/** Je Bereich mit Baum oder Liste, wie der Fokus hineinkommt; die anderen haben hier noch nichts. */
-const focusers: Partial<Record<RibbonArea, () => void>> = {
+/** Je Bereich, wie der Fokus in seinen Baum oder seine Liste kommt. */
+const focusers: Record<RibbonArea, () => void> = {
   sessions: () => sessionTree.value?.focusTree(),
   worktrees: () => worktreeList.value?.focusList(),
   studio: () => studioPanel.value?.focusList(),
   workspace: () => workspaceList.value?.focusList(),
   features: () => featureList.value?.focusList(),
+  inbox: () => inboxList.value?.focusList(),
+  workflows: () => workflowList.value?.focusList(),
   explorer: () => document.querySelector<HTMLElement>('#environment-explorer .scroller [role="tree"]')?.focus()
 }
 
@@ -91,7 +93,7 @@ function reveal(sessionId: SessionId): void {
 /** Der Fokus in den Baum des gewählten Bereichs, etwa beim Öffnen der Schublade. */
 async function focusCurrent(): Promise<void> {
   await nextTick()
-  focusers[area.value]?.()
+  focusers[area.value]()
 }
 
 defineExpose({ reveal, focusCurrent })
@@ -171,14 +173,24 @@ defineExpose({ reveal, focusCurrent })
       <StudioPanel ref="studioPanel" />
     </div>
     <div
-      v-if="empty"
-      :id="`sidebar-panel-${area}`"
-      :key="area"
+      v-show="area === 'inbox'"
+      id="sidebar-panel-inbox"
       class="area-panel"
       role="region"
-      :aria-labelledby="`sidebar-heading-${area}`"
+      aria-labelledby="sidebar-heading-inbox"
     >
-      <SidebarHeading :area="area" />
+      <SidebarHeading area="inbox" />
+      <SidebarInboxList ref="inboxList" />
+    </div>
+    <div
+      v-show="area === 'workflows'"
+      id="sidebar-panel-workflows"
+      class="area-panel"
+      role="region"
+      aria-labelledby="sidebar-heading-workflows"
+    >
+      <SidebarHeading area="workflows" />
+      <SidebarWorkflowList ref="workflowList" :shown="area === 'workflows'" />
     </div>
     <SidebarResizer
       v-if="!drawer.narrow"

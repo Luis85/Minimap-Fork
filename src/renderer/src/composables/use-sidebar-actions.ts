@@ -3,6 +3,8 @@ import type { Session } from '../../../shared/session'
 import { isFullscreen } from '../frame/workspace-view'
 import { useDragStore } from '../stores/drag'
 import { useDrawerStore } from '../stores/drawer'
+import { useInboxAttentionStore } from '../stores/inbox-attention'
+import { useInboxChatOpenStore } from '../stores/inbox-chat-open'
 import { useNewSessionStore } from '../stores/new-session'
 import { useRecentItemsStore } from '../stores/recent-items'
 import { useSessionsStore } from '../stores/sessions'
@@ -17,6 +19,7 @@ import { useItemDetail } from './use-item-detail'
 import { useQuickStartHere } from './use-quick-start-here'
 import type { SessionId } from '../../../shared/brands'
 import type { PaneId } from '../../../shared/pane'
+import type { InboxAttentionItem } from '../../../shared/agent-inbox/questions'
 
 /**
  * Öffnet eine Session aus jeder Ansicht: im Vollbild wechselt die gemeinsame Leiste die
@@ -66,6 +69,8 @@ export function useSidebarActions() {
   const workflowDialogs = useWorkflowDialogsStore()
   const recent = useRecentItemsStore()
   const quickStartHere = useQuickStartHere()
+  const attention = useInboxAttentionStore()
+  const chatOpen = useInboxChatOpenStore()
   const { openSession: open, focus: focusItem } = useItemDetail()
 
   /** Ein Ticket aus dem Baum im Board, auch aus dem Vollbild. */
@@ -183,6 +188,24 @@ export function useSidebarActions() {
       drawer.close()
       drag.closePicker()
       navigation.showBoard(id)
+    },
+    /** Ein Eintrag aus „Braucht dich“ in der Seitenleiste (app-rahmen/71): die Inbox an seiner Nachricht. */
+    async openInboxAction(item: InboxAttentionItem): Promise<void> {
+      drawer.close()
+      drag.closePicker()
+      if (await mainView.navigate([{ type: 'park' }, { type: 'page', kind: 'inbox' }])) attention.target = item
+    },
+    /** Eine übrige Unterhaltung aus der Seitenleiste (app-rahmen/71): die Inbox mit ihr. */
+    async openInboxChat(threadId: string): Promise<void> {
+      drawer.close()
+      drag.closePicker()
+      await chatOpen.openChat(threadId)
+    },
+    /** Ein Workflow oder ein laufender Lauf aus der Seitenleiste (app-rahmen/71) auf der Seite Workflows. */
+    async openWorkflowItem(target: { definition: string } | { run: string }): Promise<void> {
+      drawer.close()
+      drag.closePicker()
+      await mainView.navigate([{ type: 'park' }, { type: 'workflows', ...target }])
     },
     /** Das Plus neben „Features“: dort „Neues Feature“; der Dialog gehört zur Feature-Ansicht. */
     newFeature(): void {

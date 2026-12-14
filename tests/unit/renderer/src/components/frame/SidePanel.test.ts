@@ -51,22 +51,12 @@ describe('SidePanel: Inhalt des gewählten Ribbon-Bereichs (app-rahmen/65)', () 
     ['worktrees', 'Worktrees'],
     ['studio', 'Studio'],
     ['workspace', 'Workspace'],
-    ['features', 'Feature Backlog']
+    ['features', 'Feature Backlog'],
+    ['inbox', 'Inbox'],
+    ['workflows', 'Workflows']
   ] as const)('ein gemerktes „%s“ öffnet %s', async (area, name) => {
     const wrapper = await panel(area)
     expect(shown(wrapper).map((one) => one.get('h2').text())).toEqual([name])
-  })
-
-  it.each([
-    ['inbox', 'Inbox'],
-    ['workflows', 'Workflows']
-  ] as const)('„%s“ hat bis app-rahmen/71 nur seine Kopfzeile', async (area, name) => {
-    const wrapper = await panel(area)
-    const [only] = shown(wrapper)
-    expect(shown(wrapper)).toHaveLength(1)
-    expect(only!.attributes('id')).toBe(`sidebar-panel-${area}`)
-    expect(only!.get('h2').text()).toBe(name)
-    expect([...only!.element.children].map((child) => child.className)).toEqual(['sidebar-heading'])
   })
 
   it('Dateien: der Fokus geht in den Baum des Explorers, etwa beim Öffnen der Schublade', async () => {

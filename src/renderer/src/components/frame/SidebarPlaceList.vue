@@ -5,22 +5,36 @@
  * Zahl, bündig auf der Linie bei 16 px. Die Liste ist ein Tabstopp: ↑/↓, Pos1 und Ende
  * wandern, Enter oder ein Klick öffnet. Vorleser hören Titel und Wort. Leer steht nur
  * ein Wort, kein Hinweissatz. Die Zeilen kommen aus `frame/sidebar-lists.ts`.
+ *
+ * Statt `rows` nimmt sie auch Abschnitte (`groups`) mit Überschrift, etwa „Braucht dich“
+ * in der Inbox, und Zeilen mit Einzug (`depth`), etwa Läufe unter ihrem Workflow
+ * (app-rahmen/71). Über alle Abschnitte bleibt es ein Tabstopp.
  */
-import { computed, ref, useTemplateRef } from 'vue'
-import type { SideListRow } from '../../frame/sidebar-lists'
+import { computed, ref, useId, useTemplateRef } from 'vue'
+import type { SideListGroup, SideListRow } from '../../frame/sidebar-lists'
 import { focusNextEntry } from '../../start/start-page'
 import AppIcon from '../ui/AppIcon.vue'
 
-const props = defineProps<{ rows: readonly SideListRow[]; label: string; empty: string }>()
+const props = defineProps<{
+  rows?: readonly SideListRow[]
+  groups?: readonly SideListGroup[]
+  label: string
+  empty: string
+}>()
 const emit = defineEmits<{ open: [key: string] }>()
 
 const list = useTemplateRef('list')
+const id = useId()
+
+/** Die Abschnitte; ohne `groups` ein Abschnitt ohne Überschrift, benannt nach `label`. */
+const shown = computed<readonly SideListGroup[]>(() => props.groups ?? [{ key: 'all', rows: [...(props.rows ?? [])] }])
+const allRows = computed(() => shown.value.flatMap((group) => group.rows))
 
 /** Die eine Tab-Stelle: zuletzt fokussiert, sonst der offene Eintrag, sonst der erste. */
 const focusedKey = ref<string>()
 const activeKey = computed(() => {
-  const keys = props.rows.map(({ key }) => key)
-  const current = props.rows.find((row) => row.current)?.key
+  const keys = allRows.value.map(({ key }) => key)
+  const current = allRows.value.find((row) => row.current)?.key
   return [focusedKey.value, current].find((key) => key !== undefined && keys.includes(key)) ?? keys[0]
 })
 
@@ -53,25 +67,40 @@ defineExpose({ focusList })
 </script>
 
 <template>
-  <div class="scroller">
-    <p v-if="!rows.length" class="side-empty">{{ empty }}</p>
-    <ul v-else ref="list" class="side-items" :aria-label="label" @keydown="onKeydown" @focusin="rememberFocus">
-      <li
-        v-for="row in rows"
-        :key="row.key"
-        class="row side-row"
-        :class="{ current: row.current }"
-        :tabindex="row.key === activeKey ? 0 : -1"
-        :data-key="row.key"
-        :aria-label="spoken(row)"
-        :aria-current="row.current ? 'true' : undefined"
-        @click="emit('open', row.key)"
+  <div ref="list" class="scroller" @keydown="onKeydown" @focusin="rememberFocus">
+    <p v-if="!allRows.length" class="side-empty">{{ empty }}</p>
+    <template v-for="group in allRows.length ? shown : []" :key="group.key">
+      <h3
+        v-if="group.heading"
+        :id="`${id}-${group.key}`"
+        class="side-section"
+        :class="group.tone && `status-${group.tone}`"
       >
-        <AppIcon v-if="row.icon" :name="row.icon" class="small" />
-        <span class="title">{{ row.title }}</span>
-        <span v-if="row.meta" class="meta" :class="row.tone && `status-${row.tone}`">{{ row.meta }}</span>
-      </li>
-    </ul>
+        {{ group.heading }}
+      </h3>
+      <ul
+        class="side-items"
+        :aria-label="group.heading ? undefined : label"
+        :aria-labelledby="group.heading ? `${id}-${group.key}` : undefined"
+      >
+        <li
+          v-for="row in group.rows"
+          :key="row.key"
+          class="row side-row"
+          :class="{ current: row.current }"
+          :style="row.depth ? { '--depth': row.depth } : undefined"
+          :tabindex="row.key === activeKey ? 0 : -1"
+          :data-key="row.key"
+          :aria-label="spoken(row)"
+          :aria-current="row.current ? 'true' : undefined"
+          @click="emit('open', row.key)"
+        >
+          <AppIcon v-if="row.icon" :name="row.icon" class="small" />
+          <span class="title">{{ row.title }}</span>
+          <span v-if="row.meta" class="meta" :class="row.tone && `status-${row.tone}`">{{ row.meta }}</span>
+        </li>
+      </ul>
+    </template>
   </div>
 </template>
 
@@ -112,6 +141,11 @@ defineExpose({ focusList })
   flex: none;
   color: var(--muted);
   font-size: var(--text-s);
+}
+
+/* Die Überschrift eines Abschnitts als Statuswort, etwa „Braucht dich“ in Amber. */
+.side-section.status-needs-you {
+  color: var(--status-color);
 }
 
 /* Das Statuswort in seiner Farbe (`sessions/status.css`), immer mit Wort. */

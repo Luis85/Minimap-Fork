@@ -12,7 +12,7 @@ import type { Content, Pane } from './layout'
 import { paneFacts, type PaneFacts } from './pane-announcement'
 
 /** Die Statusfarbe am Wort rechts; beendet hat keine. */
-type SideListTone = Exclude<SessionStatus, 'ended'>
+export type SideListTone = Exclude<SessionStatus, 'ended'>
 
 /** Ein Symbol nach `AppIcon` vor dem Titel. */
 type SideListIcon = 'terminal' | 'file' | 'workflow' | 'panel'
@@ -29,6 +29,19 @@ export interface SideListRow {
   tone?: SideListTone
   /** Der Eintrag ist im Hauptbereich offen (`aria-current`). */
   current?: boolean
+  /** Eingerückt unter dem Eintrag davor, etwa ein Lauf unter seinem Workflow (app-rahmen/71). */
+  depth?: number
+}
+
+/**
+ * Ein Abschnitt einer Liste mit Überschrift, etwa „Braucht dich“ in der Inbox (app-rahmen/71);
+ * die Überschrift ist ein Wort, die Farbe kommt nur dazu.
+ */
+export interface SideListGroup {
+  key: string
+  heading?: string
+  tone?: SideListTone
+  rows: SideListRow[]
 }
 
 /** Was die Liste der Felder über Sessions, Shells und Worktrees wissen muss. */
