@@ -1,3 +1,6 @@
+---
+stage: build
+---
 # 02: Multi-Provider-Fundament — Provider-Registry, Vertrag und anbieteragnostischer Startup-Check
 
 **What to build:** Den Hauptprozess, den IPC-Vertrag und die Startprüfung von einem einzelnen Claude-Provider auf eine erweiterbare Provider-Registry umstellen, sodass Minimap mehrere Anbieter (beginnend mit `claude` und `gemini`) parallel führen kann.
@@ -23,3 +26,5 @@
 - [ ] `npm run check` und `npm run quality:change` sind grün.
 
 ## Comments
+
+- Commits: `e44ff9c8f`, `497403fff`, `71b706321` — gebaut in Welle 1, Prüfung am Ende.
