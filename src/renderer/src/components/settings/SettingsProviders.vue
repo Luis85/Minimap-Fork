@@ -10,16 +10,13 @@ import { computed, nextTick, useTemplateRef } from 'vue'
 import { targets } from '../../../../shared/provider-settings'
 import { useMessages } from '../../composables/use-i18n'
 import { useProviderDraft } from '../../composables/use-provider-draft'
-import { providerName } from '../../sessions/session-identity'
-import { useProviderSettingsStore } from '../../stores/provider-settings'
-import ProviderConnections from './ProviderConnections.vue'
 import ProviderDefaults from './ProviderDefaults.vue'
-import ProviderDiagnostics from './ProviderDiagnostics.vue'
+import ProviderInstallations from './ProviderInstallations.vue'
+import ProviderPolicy from './ProviderPolicy.vue'
 
-const store = useProviderSettingsStore()
 const t = useMessages()
 const words = computed(() => t.value.providerSettings)
-const { draft, actions, problem, saving, confirming, saved, instances, load, toggle, manage, save } = useProviderDraft()
+const { draft, actions, problem, saving, confirming, saved, load, save } = useProviderDraft()
 const saveButton = useTemplateRef<HTMLButtonElement>('save-button')
 const cancelButton = useTemplateRef<HTMLButtonElement>('cancel-button')
 
@@ -58,36 +55,8 @@ async function cancel(): Promise<void> {
     <template v-if="draft">
       <ProviderDefaults v-model="draft" v-model:actions="actions" />
       <small role="status">{{ description }}</small>
-      <section>
-        <h3>{{ words.installations }}</h3>
-        <div class="instances">
-          <label v-for="id in instances" :key="id"
-            ><input type="checkbox" class="instance" :checked="!draft.disabled.includes(id)" @change="toggle(id)" />{{
-              providerName(id, words)
-            }}
-            · {{ draft.disabled.includes(id) ? words.inactive : words.active }}</label
-          >
-        </div>
-        <label v-if="store.supportsDirect"
-          ><input v-model="draft.direct" type="checkbox" class="direct" />{{ words.direct }}</label
-        >
-        <ProviderConnections />
-        <ProviderDiagnostics />
-      </section>
-      <section class="trust">
-        <h3>{{ words.trust }}</h3>
-        <label
-          ><input type="checkbox" class="managed" :checked="!!draft.policy" @change="manage" />{{
-            words.managed
-          }}</label
-        >
-        <div v-if="draft.policy" class="policy">
-          <label><input v-model="draft.policy.trusted" type="checkbox" />{{ words.trusted }}</label>
-          <label><input v-model="draft.policy.readOnly" type="checkbox" />{{ words.readOnly }}</label>
-          <label><input v-model="draft.policy.autonomous" type="checkbox" />{{ words.automation }}</label>
-          <label><input v-model="draft.policy.handoffs" type="checkbox" />{{ words.handoffs }}</label>
-        </div>
-      </section>
+      <ProviderInstallations v-model="draft" />
+      <ProviderPolicy v-model="draft" />
     </template>
     <p v-else-if="!problem" role="status">{{ words.waiting }}</p>
     <p v-if="problemText" class="problem">

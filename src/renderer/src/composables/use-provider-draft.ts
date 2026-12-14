@@ -1,7 +1,6 @@
 import { computed, onMounted, ref, toRaw } from 'vue'
 import type { ProviderPreferences, SavePreferences } from '../../../shared/provider-settings'
 import type { SettingValues } from '../../../shared/settings'
-import type { ProviderTarget } from '../../../shared/sessions/provider-offer'
 import { useProviderSettingsStore } from '../stores/provider-settings'
 import { useSettingsStore } from '../stores/settings'
 
@@ -49,7 +48,6 @@ export function useProviderDraft() {
   const savedAs = ref<string>()
   const snapshot = () => JSON.stringify([draft.value, actions.value])
   const saved = computed(() => savedAs.value !== undefined && savedAs.value === snapshot())
-  const instances = computed(() => [...new Set(store.choices.map((item) => item.instanceId))])
 
   function start(value: ProviderPreferences): void {
     draft.value = draftOf(value)
@@ -68,19 +66,6 @@ export function useProviderDraft() {
     } catch {
       problem.value = 'failed'
     }
-  }
-
-  function toggle(id: ProviderTarget['instanceId']): void {
-    const ids = draft.value?.disabled
-    if (!ids) return
-    if (ids.includes(id)) ids.splice(ids.indexOf(id), 1)
-    else ids.push(id)
-  }
-
-  /** „Regeln für diesen Ordner festlegen“: an mit vorsichtigen Rechten, aus ohne Regeln. */
-  function manage(): void {
-    const item = draft.value
-    if (item) item.policy = item.policy ? null : { trusted: false, autonomous: false, handoffs: false, readOnly: true }
   }
 
   async function write(input: SavePreferences, confirmed: boolean): Promise<void> {
@@ -120,5 +105,5 @@ export function useProviderDraft() {
 
   onMounted(load)
 
-  return { draft, actions, problem, saving, confirming, saved, instances, load, toggle, manage, save }
+  return { draft, actions, problem, saving, confirming, saved, load, save }
 }
