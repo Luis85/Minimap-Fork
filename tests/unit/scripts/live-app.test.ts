@@ -6,7 +6,9 @@ import {
   filmOptions,
   liveRoot,
   parseLiveArgs,
+  pngWidth,
   seedProfile,
+  sheetColumns,
   sheetGrid,
   startOptions
 } from '../../../scripts/lib/live-app.mjs'
@@ -86,5 +88,20 @@ describe('filmOptions', () => {
       clip: 'header.bar'
     })
     expect(filmOptions({ clip: true }).clip).toBeUndefined()
+  })
+})
+
+describe('Kontaktbogen', () => {
+  it('liest die Breite aus dem Kopf eines PNG', () => {
+    const header = new Uint8Array(24)
+    new DataView(header.buffer).setUint32(16, 1040)
+    expect(pngWidth(header)).toBe(1040)
+  })
+
+  it('legt schmale Bilder zu viert nebeneinander und breite untereinander', () => {
+    expect(sheetColumns(500)).toBe(4)
+    expect(sheetColumns(1040)).toBe(2)
+    expect(sheetColumns(2200)).toBe(1)
+    expect(sheetColumns(0)).toBe(4)
   })
 })

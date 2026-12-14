@@ -93,3 +93,20 @@ export function filmOptions(flags) {
     clip: text(flags, 'clip')
   }
 }
+
+/**
+ * Breite eines PNG in Pixeln, aus dem IHDR-Kopf (Bytes 16 bis 19).
+ * @param {Uint8Array} bytes
+ */
+export function pngWidth(bytes) {
+  return new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(16)
+}
+
+/**
+ * Spalten des Kontaktbogens: so viele Bilder nebeneinander, dass er etwa 2400 Pixel breit
+ * bleibt, mindestens eins, höchstens vier.
+ * @param {number} width Breite eines Bildes in Pixeln
+ */
+export function sheetColumns(width) {
+  return Math.max(1, Math.min(4, Math.floor(2400 / Math.max(1, width))))
+}

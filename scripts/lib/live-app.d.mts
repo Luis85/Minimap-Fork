@@ -18,3 +18,5 @@ export declare function filmOptions(flags: Record<string, string | true>): {
   step: number
   clip: string | undefined
 }
+export declare function pngWidth(bytes: Uint8Array): number
+export declare function sheetColumns(width: number): number

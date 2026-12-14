@@ -25,7 +25,10 @@ npm run live -- stop
 
 Jeder Befehl gibt die Pfade seiner Bilder aus. Bilder, Protokoll und Profil liegen unter `<Temp>/minimap-live/`, nie im Repo.
 
+`click` und `text` nehmen das erste sichtbare Element zum Selektor und melden sofort, wenn keines sichtbar ist. Jeder Befehl bricht nach 90 s mit Meldung ab (`--timeout=<s>`). Breite Bilder, etwa ganze Kopfzeilen, legt der Kontaktbogen untereinander.
+
 - **Profil:** Standard ist ein frisches Profil, so greift die Sperre gegen eine zweite Instanz nicht, und die Minimap des Nutzers darf offen bleiben. Die Sessions des geöffneten Ordners sieht die App trotzdem, denn sie liest das echte `~/.claude`. Ein Feld mit einer Session im Hintergrund hängt sein Terminal an diese Session an. Deshalb lieber einen Beispielordner nehmen und nie einen Ordner, dessen Sessions gerade in der Minimap des Nutzers laufen: Sonst schreiben zwei Prozesse in eine Session. `--profile=real` nimmt das Profil des Nutzers; das geht nur, solange seine Minimap zu ist, sonst endet die Dev-App sofort mit einer Meldung.
+- **Sichere Zustände:** Eine beendete Session öffnet in der Leseansicht und hängt nichts an. Für Layout und Kopfzeilen ist sie der beste Prüfstand.
 - **Marken:** `console.log('[MARKE]', …)` im Renderer oder Hauptprozess landet im Protokoll (`ELECTRON_ENABLE_LOGGING`). Die Dev-App lädt geänderte Renderer-Dateien neu. `film` nennt die Zeile, ab der das Protokoll zum Übergang gehört. Marken vor dem Commit wieder entfernen, am sichersten mit `git restore` auf die Dateien.
 - **Breiten:** `width` setzt `style.width` auf dem Element selbst. Das genügt für Container Queries, deren Container das Element ist, etwa `header.bar` mit `container-type: inline-size`. Ein Raster oder Flex der Eltern kann die Breite begrenzen; dann zeigt der Ausschnitt Nachbarn, die darüber liegen. Danach bekommt es seine Breite zurück.
 - **Film:** Klick, dann alle `--every` ms (Standard 150) ein Bild, `--frames` Bilder (Standard 40); jedes `--step`-te (Standard 5) kommt auf den Kontaktbogen `film.png`. Mit `--clip=<selector>` nur dieser Ausschnitt.
@@ -33,5 +36,7 @@ Jeder Befehl gibt die Pfade seiner Bilder aus. Bilder, Protokoll und Profil lieg
 ## Vorsicht
 
 - Echte Sessions nie ohne Rückfrage fortsetzen, beenden oder beschreiben: Das ist laufende Arbeit des Nutzers. Zum Ausprobieren eine unbeteiligte, beendete Session oder einen eigenen Testordner nehmen und danach sagen, was noch läuft.
+- Auch die Vorschau einer Karte hängt sich an eine laufende Hintergrund-Session an (`claude attach`). Vor `start --folder` daher in der App auf die Zähler „läuft“ und „braucht dich“ achten und bei laufenden Sessions einen anderen Ordner nehmen.
+- Eine Hintergrund-Session, die die Prüfung gestartet oder fortgesetzt hat, mit `claude stop <id>` beenden, nie über ihren Prozess: Den startet der Daemon von Claude Code sofort neu.
 - `stop` beendet nur die selbst gestartete App. Andere Electron-Prozesse, etwa E2E-Läufe anderer Sessions, bleiben.
 - Während eine E2E-Suite läuft, keine Live-App starten: Beide holen Fenster nach vorn, und die Fälle der Suite hängen vom Fokus ab.

@@ -18,7 +18,9 @@ import {
   liveRoot,
   parseLiveArgs,
   seedProfile,
+  sheetColumns,
   sheetGrid,
+  pngWidth,
   startOptions
 } from '../lib/live-app.mjs'
 
@@ -148,15 +150,31 @@ async function stop() {
 /** Verbindet sich mit der Oberfläche, führt `work` aus und trennt wieder; die App läuft weiter. */
 async function withPage(work) {
   const state = requireState()
+  // Kein Befehl hängt still: Nach `--timeout` Sekunden (Vorgabe 90) bricht er mit Meldung ab.
+  const seconds = Number(typeof flags.timeout === 'string' ? flags.timeout : 90)
+  const watchdog = setTimeout(
+    () => fail(`\`${command}\` nach ${seconds} s abgebrochen (--timeout=<s>).`),
+    seconds * 1000
+  )
   const browser = await chromium.connectOverCDP(`http://127.0.0.1:${state.port}`)
   try {
     const pages = browser.contexts().flatMap((context) => context.pages())
     const page = pages.find((candidate) => candidate.url().startsWith('http://localhost')) ?? pages[0]
     if (!page) fail('Die App zeigt keine Seite.')
+    page.setDefaultTimeout(10_000)
     return await work(page, state)
   } finally {
+    clearTimeout(watchdog)
     await browser.close().catch(() => {})
   }
+}
+
+/** Das erste sichtbare Element zum Selektor; ohne eines eine klare Meldung statt 30 s Warten. */
+async function visible(page, selector) {
+  const all = page.locator(selector)
+  const shown = all.filter({ visible: true })
+  if ((await shown.count()) === 0) fail(`Kein sichtbares Element für ${selector} (${await all.count()} im DOM).`)
+  return shown.first()
 }
 
 /** Der Ausschnitt eines Elements, oder `undefined` für das ganze Fenster. */
@@ -170,7 +188,8 @@ async function clipOf(page, selector) {
 /** Setzt Bilder (Pfade) im Fenster der App per Canvas zu einem Kontaktbogen zusammen. */
 async function sheet(page, files, target) {
   const images = await Promise.all(files.map(async (file) => (await readFile(file)).toString('base64')))
-  const grid = sheetGrid(images.length)
+  // Breite Bilder (etwa ganze Kopfzeilen) untereinander, schmale nebeneinander.
+  const grid = sheetGrid(images.length, sheetColumns(pngWidth(await readFile(files[0]))))
   const source = `(async ({ images, cols, rows }) => {
     // Über Blob statt data:-URL: Die CSP der App lässt data:-Bilder nicht zu, onload käme nie.
     const loaded = await Promise.all(images.map((data) =>
@@ -201,16 +220,8 @@ const commands = {
     }),
   // JavaScript in der Oberfläche; das Ergebnis als JSON.
   eval: () => withPage(async (page) => console.log(JSON.stringify(await page.evaluate(words.join(' ')), null, 1))),
-  click: () => withPage((page) => page.locator(words.join(' ')).first().click()),
-  text: () =>
-    withPage(async (page) =>
-      console.log(
-        await page
-          .locator(words[0] ?? 'body')
-          .first()
-          .innerText()
-      )
-    ),
+  click: () => withPage(async (page) => (await visible(page, words.join(' '))).click()),
+  text: () => withPage(async (page) => console.log(await (await visible(page, words[0] ?? 'body')).innerText())),
   // Breiten durchprobieren: `width <selector> 520 390 300`; das Element bekommt je Breite
   // `style.width`, seine Container Queries greifen. Danach bekommt es seine Breite zurück.
   width: () =>
