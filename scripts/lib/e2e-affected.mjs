@@ -16,6 +16,8 @@ const START = ['01-', '02-', '21-']
 const TERMINAL = ['05-', '05b', '05c', '07-', '12-', '25-shell', '26-', '27-', '28-', '29-', '30-', '31-shell', '69-']
 const WORKFLOW = ['04-', '04b', '04c', '22d', '24-board']
 // Seitenleiste mit Ribbon, Kopfzeile und Listen der Bereiche (app-rahmen/64–76): alle 22er.
+// Die Git-Leiste am rechten Rand (git/06); ihre Stores teilt sie mit der Statusleiste, die fahren die ganze Stufe.
+const GIT = ['47-git-leiste']
 const FRAME = ['14-', '14b', '14c', '14d', '14e', '14f', '15-', '16-', '22', '29-', '31-workspace']
 
 /**
@@ -65,7 +67,9 @@ export const AREAS = [
   [`${COMPONENTS}frame/`, FRAME],
   [`${RENDERER}stores/layout-memory`, FRAME],
   [`${RENDERER}stores/view-history`, FRAME],
-  [`${RENDERER}stores/workspace`, ['31-workspace']]
+  [`${RENDERER}stores/workspace`, ['31-workspace']],
+  [`${RENDERER}git-bar/`, GIT],
+  [`${COMPONENTS}git-bar/`, GIT]
 ]
 
 /** Was die ganze erste Stufe trägt: Harness, Fixtures, nachgebaute Plattform und Build der Tests. */

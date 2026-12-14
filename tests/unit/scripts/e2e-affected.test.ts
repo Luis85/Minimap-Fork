@@ -27,6 +27,13 @@ describe('affectedSpecs', () => {
     expect(selection).toMatchObject({ scope: 'files', files: expect.arrayContaining(sidebar) })
   })
 
+  it('nimmt für die Git-Leiste ihre Spec (git/06)', () => {
+    expect(affectedSpecs(['src/renderer/src/components/git-bar/GitBar.vue'], specs)).toEqual({
+      scope: 'files',
+      files: ['47-git-leiste.e2e.mjs']
+    })
+  })
+
   it('nimmt beim Bereich den längsten passenden Pfad', () => {
     expect(affectedSpecs(['src/renderer/src/stores/worktrees.ts'], specs)).toEqual({
       scope: 'files',
