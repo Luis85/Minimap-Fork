@@ -16,13 +16,13 @@ Strategie: `docs/e2e-teststrategie.md`. Rezept: `docs/howto/e2e-journey.md`. Pla
 
 ## Abnahmekriterien
 
-- [ ] `tests/e2e/fake/` existiert nicht mehr. `tests/e2e/playwright.config.mjs` kennt nur noch `jobs/` und `eigenschaften/` für die Stufe `fake`.
-- [ ] `minimumPassed.fake` ist die Zahl der Journeys und Eigenschaften, abgerundet auf 90 % als Puffer für plattformabhängig übersprungene Fälle.
+- [x] `tests/e2e/fake/` existiert nicht mehr. `tests/e2e/playwright.config.mjs` kennt nur noch `jobs/` und `eigenschaften/` für die Stufe `fake`.
+- [x] `minimumPassed.fake` ist die Zahl der Journeys und Eigenschaften, abgerundet auf 90 % als Puffer für plattformabhängig übersprungene Fälle.
 - [ ] Die Stufe `fake` liegt in CI unter Windows und macOS je Shard höchstens 10 % über dem Grundwert aus technik/205; die Messwerte stehen unter `## Comments`.
-- [ ] `docs/howto/e2e-fall.md` ist gelöscht und aus `docs/howto/README.md` und `AGENTS.md` entfernt; `AGENTS.md` verweist nur noch auf die Strategie.
-- [ ] `docs/e2e-teststrategie.md` beschreibt den Ist-Zustand (kein „Zielbild“ mehr, keine Spalte „heute“).
-- [ ] Der Abschnitt „Was die Suite prüft“ in `docs/electron-testing.md` ist durch einen Verweis auf die `job.md` der Jobs ersetzt.
-- [ ] Der Skill `.claude/skills/testing/` nennt keine Übergangsregel mehr.
+- [x] `docs/howto/e2e-fall.md` ist gelöscht und aus `docs/howto/README.md` und `AGENTS.md` entfernt; `AGENTS.md` verweist nur noch auf die Strategie.
+- [x] `docs/e2e-teststrategie.md` beschreibt den Ist-Zustand (kein „Zielbild“ mehr, keine Spalte „heute“).
+- [x] Der Abschnitt „Was die Suite prüft“ in `docs/electron-testing.md` ist durch einen Verweis auf die `job.md` der Jobs ersetzt.
+- [x] Der Skill `.claude/skills/testing/` nennt keine Übergangsregel mehr.
 - [ ] `npm run check` und `npm run test:e2e` laufen grün.
 
 ## Comments
@@ -38,3 +38,9 @@ Strategie: `docs/e2e-teststrategie.md`. Rezept: `docs/howto/e2e-journey.md`. Pla
   - **Offen:** Budget-Kriterium: die CI-Messung je Shard unter Windows und macOS kann erst nach einem Push laufen (Grundwert in `docs/e2e-teststrategie.md`). `npm run check` und `npm run test:e2e` voll nicht gelaufen (Orchestrator), `tests/e2e/timings.json` nicht angefasst (trägt noch alte Namen). Die 19 ungenutzten Exporte lassen `quality:change` scheitern. Status und Kriterien unverändert.
 
 - 2026-12-14, Orchestrator: gebaut in Welle 5, Prüfung am Ende. Commits 3edff1dbd bis 42e19d385. minimumPassed.fake 117 (90 % von 131). Offen: CI-Messung je Shard (nach Push), timings.json neu messen, 19 ungenutzte Exporte aus 205–218.
+
+- 2026-12-14, Orchestrator, Gesamtprüfung: `npm run check` auf da3a35991 grün (885 Testdateien, 9766 Tests bestanden, 36 übersprungen; Build, Budget und fallow ohne Befund). `npm run quality:change -- --base 5c84227d1` ohne neuen Befund.
+  - Voller Fake-Lauf (Windows, Bildschirm gesperrt): 123 bestanden, 1 übersprungen, 8 gescheitert, 16,9 min, Untergrenze 117 erfüllt. 7 Fehler sind die Journeys mit Zwischenablage (01 nachinstallieren, 02 beendete-nachlesen, 03 ausgabe-lesen und Strg+V, 04 datei-ansehen, 05 Zwischenablage, 11 ausgabe-der-shell): bei gesperrtem Bildschirm ist die Zwischenablage für alle Prozesse unerreichbar. 1 Fehler `04/dateien-loeschen:76` (Entf erreichte den Explorer nicht), im Lauf von Job 04 allein grün (12 bestanden, nur datei-ansehen an der Zwischenablage gescheitert): wackelig, beobachten.
+  - Fehlt: ein voller Lauf bei entsperrtem Bildschirm, am besten `npm run test:e2e:parallel`; deshalb bleiben die Kriterien mit grünem `test:e2e`/GREP-Lauf offen. Zusätzlich fehlt die CI-Messung je Shard (Windows, macOS) nach dem Push.
+  - Produktbefund aus dem Review: Endet `claude attach` mit Grund vor dem ersten Bild und kommt der Exit später als 150 ms (`SETTLE_QUIET_MS`), zeigt die Kachel „„claude attach“ wurde beendet (Code 2).“ statt „Verbinden gescheitert“ (`TerminalPane.vue` `failWithScreen`). Die Fixture ist angepasst, das Produkt nicht.
+  - Review-Fixes (Commits seit 764b3a852): Selektor-Regel auf `querySelector`/`locator`/`closest` erweitert, `isFixme` getestet, Ticket-Regex verschärft, Zeitrennen der Fixture, Zwischenablage-Sperre über parallele Teile (`scripts/lib/file-lock.mjs`, `tests/e2e/support/clipboard.mjs`), Ausgangsstand aus der Quelle (`tests/e2e/support/start-state.mjs`), Rasterfilter-Journey in Job 02, englische Bezeichner (`useStartState`), Doku. Gemeinsame Dateien geändert: `harness.mjs` (`atTestEnd`), `shared.mjs` (`copyContents`), `fixtures.mjs` (`seededAgents`).

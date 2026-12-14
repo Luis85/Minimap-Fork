@@ -16,11 +16,11 @@ Strategie: `docs/e2e-teststrategie.md`. Rezept: `docs/howto/e2e-journey.md`. Pla
 
 ## Abnahmekriterien
 
-- [ ] Unter `## Comments` steht die Bestandstabelle: jeder Fall der vier Dateien → Eigenschaft, 1 (Journey im Job …), 2 (nach unten) oder 3 (streichen) → Ziel.
-- [ ] In `tests/e2e/eigenschaften/` liegt nur, was keinen Auslöser durch den Nutzer hat. Jede Datei nennt oben in einem Satz die Eigenschaft, die sie prüft.
-- [ ] Fälle mit Auslöser liegen als Journey im Ordner ihres Jobs nach dem Rezept.
-- [ ] Bilder, die die eigenen Dateien mit `readmeShot` machen, entstehen weiter.
-- [ ] Die vier Dateien unter `tests/e2e/fake/` sind gelöscht, `minimumPassed.fake` ist als Untergrenze mit 10 % Puffer neu gesetzt.
+- [x] Unter `## Comments` steht die Bestandstabelle: jeder Fall der vier Dateien → Eigenschaft, 1 (Journey im Job …), 2 (nach unten) oder 3 (streichen) → Ziel.
+- [x] In `tests/e2e/eigenschaften/` liegt nur, was keinen Auslöser durch den Nutzer hat. Jede Datei nennt oben in einem Satz die Eigenschaft, die sie prüft.
+- [x] Fälle mit Auslöser liegen als Journey im Ordner ihres Jobs nach dem Rezept.
+- [x] Bilder, die die eigenen Dateien mit `readmeShot` machen, entstehen weiter.
+- [x] Die vier Dateien unter `tests/e2e/fake/` sind gelöscht, `minimumPassed.fake` ist als Untergrenze mit 10 % Puffer neu gesetzt.
 - [ ] `npm run test:e2e -- --stage=fake` und `npm run check` laufen grün.
 
 ## Comments
@@ -99,3 +99,7 @@ Strategie: `docs/e2e-teststrategie.md`. Rezept: `docs/howto/e2e-journey.md`. Pla
   | `--files=eigenschaften/raster-anhaengen` nach den Korrekturen | 3 | 0 | 0 | 0,5 min |
 
 - 2026-12-14, Orchestrator: gebaut in Welle 4, Prüfung am Ende. Commits 300decb12 bis fc5c5811d. tests/e2e/fake/ gelöscht; 10 Eigenschaften mit 19 Fällen, 3 Journeys (Job 04, 07, 10), 2 Unit-Tests; --affected, --files und KERN auf jobs/ und eigenschaften/ umgestellt. Gezielt 23 bestanden, 1 übersprungen (Linux), 1 gescheitert (Zwischenablage, gesperrter Bildschirm). --list: 131 Fälle.
+
+- 2026-12-14, Orchestrator, Gesamtprüfung: `npm run check` auf da3a35991 grün (885 Testdateien, 9766 Tests bestanden, 36 übersprungen; Build, Budget und fallow ohne Befund). `npm run quality:change -- --base 5c84227d1` ohne neuen Befund.
+  - Voller Fake-Lauf (Windows, Bildschirm gesperrt): 123 bestanden, 1 übersprungen, 8 gescheitert, 16,9 min, Untergrenze 117 erfüllt. 7 Fehler sind die Journeys mit Zwischenablage (01 nachinstallieren, 02 beendete-nachlesen, 03 ausgabe-lesen und Strg+V, 04 datei-ansehen, 05 Zwischenablage, 11 ausgabe-der-shell): bei gesperrtem Bildschirm ist die Zwischenablage für alle Prozesse unerreichbar. 1 Fehler `04/dateien-loeschen:76` (Entf erreichte den Explorer nicht), im Lauf von Job 04 allein grün (12 bestanden, nur datei-ansehen an der Zwischenablage gescheitert): wackelig, beobachten.
+  - Fehlt: ein voller Lauf bei entsperrtem Bildschirm, am besten `npm run test:e2e:parallel`; deshalb bleiben die Kriterien mit grünem `test:e2e`/GREP-Lauf offen.
