@@ -78,6 +78,14 @@ jobs:
       - run: npx playwright install chromium webkit
         if: matrix.platform == 'macos'
       - run: npm run test:web
+      - name: Browser-Spuren bei Fehlern sichern
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-spuren
+          path: artifacts/web/**/trace.zip
+          if-no-files-found: ignore
+          retention-days: 7
         if: matrix.platform == 'macos'
 
   # Unter Windows blieben nach PTY und Qualität zweimal nur etwa vier Minuten

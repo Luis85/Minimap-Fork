@@ -28,6 +28,7 @@ import { activePaneElement } from '../../frame/pane-element'
 import { useDialogsStore } from '../../stores/dialogs'
 import { useDragStore } from '../../stores/drag'
 import { useDrawerStore } from '../../stores/drawer'
+import { usePickerOpener } from '../../composables/use-picker-opener'
 import { useGitBarStore } from '../../stores/git-bar'
 import { useNewSessionStore } from '../../stores/new-session'
 import { useSessionsStore } from '../../stores/sessions'
@@ -80,18 +81,8 @@ const content = ref<HTMLElement>()
 const overview = useTemplateRef('overview')
 const sidePanel = useTemplateRef('sidePanel')
 const rightSidebar = useTemplateRef('rightSidebar')
-const pickerOpener = ref<HTMLElement>()
+const pickerOpener = usePickerOpener()
 const sessions = computed(() => store.sessions ?? [])
-
-watch(
-  () => drag.picker,
-  (next, previous) => {
-    if (next === 'open' && previous === 'closed') {
-      pickerOpener.value = document.activeElement instanceof HTMLElement ? document.activeElement : undefined
-    }
-  },
-  { flush: 'sync' }
-)
 
 /** Nach der ID der Session die Stelle auf ihrer Kachel für das Terminal (`SessionTile.vue`). */
 const tileSlots = shallowReactive(new Map<string, HTMLElement>())
@@ -119,6 +110,8 @@ watch(
 /** Etwas anderes füllt den Hauptbereich statt Raster oder Archiv. */
 const fullscreen = computed(() => isFullscreen(mainView))
 /** Die Session des aktiven Feldes, im Session-Baum hervorgehoben. */
+const gridHidden = computed(() => fullscreen.value || !!mainView.page)
+const layoutVisible = computed(() => !!(mainView.arrangement || mainView.detail))
 const activeContextSessionId = computed(() => mainView.activeTerminal ?? mainView.activeReading)
 
 /** Das aktive Feld; mit `inside` sein Terminal oder seine Vorschau. */
@@ -259,7 +252,7 @@ onBeforeUnmount(() => {
       <div ref="content" class="content">
         <SessionOverview
           ref="overview"
-          :hidden="fullscreen || !!mainView.page"
+          :hidden="gridHidden"
           :environment-path="environment.path"
           @open-layout="openArrangement"
           @slot="(id, slot) => setSlot(tileSlots, id, slot)"
@@ -271,7 +264,7 @@ onBeforeUnmount(() => {
         <StartingSessionPane :sessions="sessions" />
         <!-- Auch hinter dem Raster: Die Anordnung bleibt mit allem darin erhalten (app-rahmen/43). -->
         <LayoutArea
-          v-if="mainView.arrangement || mainView.detail"
+          v-if="layoutVisible"
           :sessions="sessions"
           :inert="drag.picker === 'open'"
           @back="backToGrid"
