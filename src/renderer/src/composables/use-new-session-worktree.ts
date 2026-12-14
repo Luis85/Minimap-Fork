@@ -18,7 +18,8 @@ import { currentLanguage } from './use-i18n'
 
 export function useNewSessionWorktree(
   preset: DialogPreset | undefined,
-  input: { prompt: string }
+  input: { prompt: string },
+  native: Readonly<Ref<boolean>>
 ): {
   worktreeChoice: Ref<WorktreeChoice>
   worktreeBase: Ref<string>
@@ -44,16 +45,19 @@ export function useNewSessionWorktree(
    */
   const paragraph = shallowRef<ParagraphState>({ kind: 'none' })
   const note = computed(() =>
-    worktreeNote(
-      worktreeChoice.value,
-      worktreeInfo.value,
-      worktreeBase.value,
-      worktrees.worktrees,
-      preset?.ticket?.path,
-      currentLanguage()
-    )
+    native.value
+      ? undefined
+      : worktreeNote(
+          worktreeChoice.value,
+          worktreeInfo.value,
+          worktreeBase.value,
+          worktrees.worktrees,
+          preset?.ticket?.path,
+          currentLanguage()
+        )
   )
   watch(note, (next) => {
+    if (preset?.merge) return
     const placed = placeWorktreeParagraph(input.prompt, paragraph.value, next)
     input.prompt = placed.text
     paragraph.value = placed.state

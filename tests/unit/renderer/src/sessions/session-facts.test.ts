@@ -4,6 +4,7 @@ import type { Subagent } from '@src/shared/session'
 import {
   canOpen,
   hasFailed,
+  headerOrigin,
   isStarting,
   pulseDelay,
   PULSE_MS,
@@ -142,8 +143,29 @@ describe('tileOrigin', () => {
     expect(tileOrigin({ origin: 'cli', location: 'background' }, false)).toBe('CLI · Hintergrund')
   })
 
+  it('eine Session des Autopiloten trägt den Zusatz „automatisch“, auch ohne Herkunft', () => {
+    expect(tileOrigin({ origin: 'cli', location: 'background', automatic: true }, false)).toBe(
+      'CLI · Hintergrund · automatisch'
+    )
+    expect(tileOrigin({ automatic: true }, false)).toBe('automatisch')
+  })
+
   it('eine startende Session zeigt keine', () => {
     expect(tileOrigin({ origin: 'app', location: 'background' }, true)).toBe('')
+  })
+})
+
+describe('headerOrigin', () => {
+  it('außerhalb eines Worktrees das Wort der Herkunft, „–“ ohne Angabe', () => {
+    expect(headerOrigin({ origin: 'cli', location: 'background', automatic: true }, false)).toBe(
+      'CLI · Hintergrund · automatisch'
+    )
+    expect(headerOrigin({}, false)).toBe('–')
+  })
+
+  it('im Worktree statt der Herkunft nur „automatisch“, sonst nichts', () => {
+    expect(headerOrigin({ origin: 'cli', location: 'background', automatic: true }, true)).toBe('automatisch')
+    expect(headerOrigin({ origin: 'cli', location: 'background' }, true)).toBe('')
   })
 })
 

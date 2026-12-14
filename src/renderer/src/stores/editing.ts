@@ -1,3 +1,5 @@
+import { toLf } from '../../../shared/text-shape'
+import type { DraftReference } from '../../../shared/markdown-draft'
 import { defineStore } from 'pinia'
 import { computed, shallowReactive, shallowRef } from 'vue'
 import { api } from '../app/api'
@@ -31,6 +33,11 @@ export interface Ask {
 /** Rückfrage „Speichern, Verwerfen, Abbrechen“. */
 type UnsavedChoice = 'save' | 'discard' | 'cancel'
 
+async function rememberDiscard(guard: EditGuard, drafts: DraftReference[]) {
+  const revision = await guard.draftRevision?.()
+  if (revision) drafts.push({ path: guard.path, revision })
+}
+
 /**
  * Die Dateien im Editor und was beim Verlassen mit ihren ungespeicherten
  * Änderungen geschieht. Jede offene Datei meldet sich mit der ID ihres Feldes an.
@@ -55,9 +62,9 @@ export const useEditingStore = defineStore('editing', () => {
   }
 
   /** Fenster schließen, App beenden: erst die weiteren Ansichten, dann die Dateien im Editor. */
-  async function confirmWindowLeave(): Promise<boolean> {
+  async function confirmWindowLeave(drafts: DraftReference[]): Promise<boolean> {
     for (const check of leaveChecks) if (!(await check())) return false
-    return confirmLeave()
+    return confirmLeave('all', drafts)
   }
 
   function register(pane: PaneId, guard: EditGuard): void {
@@ -141,19 +148,23 @@ export const useEditingStore = defineStore('editing', () => {
    * entschieden sind, wird gespeichert und verworfen: Mit „Abbrechen“ bleibt
    * alles, wie es war.
    */
-  async function confirmLeave(panes: PaneScope = 'all'): Promise<boolean> {
+  async function confirmLeave(panes: PaneScope = 'all', drafts?: DraftReference[]): Promise<boolean> {
     const open = inScope(guards.keys(), panes).flatMap((pane) => {
       const guard = guards.get(pane)
       return guard?.isDirty() ? [guard] : []
     })
     const toSave: EditGuard[] = []
+    const discarded: EditGuard[] = []
     for (const guard of open) {
       if (autoSave.value && guard.canAutoSave() && (await guard.autoSave())) continue
       const choice = await askUnsaved(guard.name)
       if (choice === 'cancel') return false
       if (choice === 'save') toSave.push(guard)
+      else if (drafts) await rememberDiscard(guard, drafts)
+      else discarded.push(guard)
     }
     for (const guard of toSave) if (!(await guard.save())) return false
+    for (const guard of discarded) guard.discardDraft?.()
     return true
   }
 
@@ -169,6 +180,7 @@ export const useEditingStore = defineStore('editing', () => {
       // Ein Konflikt nach der Rückfrage bricht den Wechsel ab, ohne eine Datei zu überschreiben.
       if (choice === 'save')
         decisions.push({ save: () => (guards.get(pane) === guard ? guard.autoSave() : Promise.resolve(false)) })
+      else if (guard.discardDraft) decisions.push({ finish: guard.discardDraft })
     }
     return decisions
   }
@@ -177,15 +189,76 @@ export const useEditingStore = defineStore('editing', () => {
   const follow = followOnce(() => [
     // Fenster schließen und App beenden: Der Hauptprozess wartet auf die Antwort.
     api.app.onLeaveRequested((requestId) => {
-      void confirmWindowLeave()
+      const drafts: DraftReference[] = []
+      void confirmWindowLeave(drafts)
         .catch(() => false)
-        .then((allowed) => api.app.answerLeave({ requestId, allowed }))
+        .then((allowed) => api.app.answerLeave({ requestId, allowed, ...(allowed && drafts.length ? { drafts } : {}) }))
     })
   ])
+
+  function exportDiagram(request: Parameters<typeof api.preview.exportDiagram>[0]) {
+    return api.preview.exportDiagram(request)
+  }
+
+  function saveDocumentImage(request: Parameters<typeof api.preview.saveDocumentImage>[0]) {
+    return api.preview.saveDocumentImage(request)
+  }
 
   /** Speichert eine Datei aus dem Editor; Argumente und Antwort gehen unverändert durch. */
   function savePreview(request: Parameters<typeof api.preview.save>[0]): ReturnType<typeof api.preview.save> {
     return api.preview.save(request)
+  }
+
+  /** Die Freigabe gilt für diese Umgebung bis zum Schließen des Fensters. */
+  let reviewsConfirmed = false
+  const reviewRevision = shallowRef(0)
+  async function saveReviewNote(
+    change: Parameters<typeof api.preview.saveReviewNote>[0],
+    current: () => boolean = () => true
+  ) {
+    const text = m().files.editing
+    if (!reviewsConfirmed) {
+      const choice = await ask({
+        message: text.reviewTitle,
+        detail: text.reviewGit,
+        choices: [
+          { id: 'save', label: text.save },
+          { id: 'cancel', label: text.cancel }
+        ],
+        defaultId: 'cancel',
+        cancelId: 'cancel'
+      })
+      if (choice !== 'save') return { reason: 'cancelled' } as const
+      reviewsConfirmed = true
+    }
+    if (!current()) return { reason: 'changed' } as const
+    const saved = await api.preview.saveReviewNote(change)
+    if (saved && 'note' in saved) reviewRevision.value++
+    return saved
+  }
+
+  /** Auch ungesicherte Änderungen zwischen Tastendruck und nächster Entwurfssicherung beachten. */
+  function matchesReviewSource(path: string, source: string) {
+    const text = toLf(source)
+    const previous = held.get(path)
+    if (previous && toLf(previous.draft) !== text) return false
+    for (const guard of guards.values()) {
+      if (guard.path !== path) continue
+      const state = guard.snapshot()
+      if (state && toLf(state.draft) !== text) return false
+    }
+    return true
+  }
+  async function currentReviews(path: string, notes: { id: string; version: string }[]) {
+    if (!notes.length) return true
+    const result = await api.preview.reviewNotes(path).catch(() => undefined)
+    if (!result || 'reason' in result) return false
+    const revisions = new Map(
+      result.notes
+        .filter(({ note }) => note.path === path && note.status === 'open')
+        .map(({ note, version }) => [note.id, version])
+    )
+    return notes.every(({ id, version }) => revisions.get(id) === version)
   }
 
   /** Speichert eine Canvas; Argumente und Antwort gehen unverändert durch. */
@@ -206,7 +279,16 @@ export const useEditingStore = defineStore('editing', () => {
     hasUnsaved,
     confirmLeave,
     prepareLeave,
+    exportDiagram,
+    saveDocumentImage,
     savePreview,
+    history: (request: Parameters<typeof api.preview.markdownHistory>[0]) => api.preview.markdownHistory(request),
+    writeDraft: (change: Parameters<typeof api.preview.writeMarkdownDraft>[0]) =>
+      api.preview.writeMarkdownDraft(change),
+    currentReviews,
+    matchesReviewSource,
+    saveReviewNote,
+    reviewRevision,
     saveCanvas,
     follow
   }

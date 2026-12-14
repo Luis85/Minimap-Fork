@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { inScope, type PaneId, type PaneScope } from '../../../shared/pane'
 import type { LeaveDecision } from '../explorer/edit-guard'
+import type { View } from '../frame/view-history'
 import { useEditingStore } from './editing'
 
 /**
@@ -11,6 +12,16 @@ import { useEditingStore } from './editing'
  */
 export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
   const editing = useEditingStore()
+  // Seiten ohne Feld, etwa der Workflow-Editor, haben keinen PaneId.
+  type PageGuard = (next: View) => Promise<boolean> | undefined
+  let pageGuard: PageGuard | undefined
+  function guardPage(guard: PageGuard) {
+    pageGuard = guard
+    return () => {
+      if (pageGuard === guard) pageGuard = undefined
+    }
+  }
+  const confirmPage = (next: View) => pageGuard?.(next)
 
   /**
    * Ein Feld mit einer Canvas mit ungeschriebenen Änderungen fragt, bevor ihre Ansicht verschwindet. `true`:
@@ -82,5 +93,25 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
     return files && [...decisions, ...files]
   }
 
-  return { hasUnsaved, confirm, prepare, registerLeaveGuard, unregisterLeaveGuard, hasGuardedUnsaved }
+  return {
+    guardPage,
+    confirmPage,
+    hasUnsaved,
+    confirm,
+    prepare,
+    registerLeaveGuard,
+    unregisterLeaveGuard,
+    hasGuardedUnsaved
+  }
 })
+
+/** Nur die Prüfungen beim Seitenwechsel. An- und Abmelden gehört den jeweiligen Ansichten. */
+export function useNavigationGuards() {
+  const guards = useLeaveGuardsStore()
+  return {
+    hasUnsaved: guards.hasUnsaved,
+    confirm: guards.confirm,
+    prepare: guards.prepare,
+    confirmPage: guards.confirmPage
+  }
+}

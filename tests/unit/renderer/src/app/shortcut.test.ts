@@ -25,7 +25,7 @@ describe.each([
     const view = environment.view
 
     expect(shortcut.titled(view.switchFolder, 'open-folder')).toBe(`${view.switchFolder} (${folder})`)
-    expect(shortcut.titled(view.backToGrid, 'go-backToGrid')).toBe(`${view.backToGrid} (${mod}+Shift+G)`)
+    expect(shortcut.titled(view.backToGrid, 'go-backToGrid')).toBe(`${view.backToGrid} (${mod}+Shift+R)`)
     expect(shortcut.titled(environment.pane.splitRight, 'go-splitRight')).toBe(
       `${environment.pane.splitRight} (${mod}+Shift+D)`
     )

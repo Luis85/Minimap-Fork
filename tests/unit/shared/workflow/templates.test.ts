@@ -10,6 +10,7 @@ import {
   templateIdOf,
   templatesFor,
   templateTarget,
+  ticketEntry,
   type SessionTemplate,
   type TemplateEntry,
   type TemplateOrigin
@@ -231,6 +232,28 @@ describe('Standard je Einstieg', () => {
     )
     expect(read).toMatchObject({ entries: ['ticket', 'session'], defaults: ['session'], prompt: '/grilling {{file}}' })
     expect(serializeTemplate(read!)).toContain('entries:\n  - ticket\n  - session\ndefault:\n  - session\n')
+  })
+
+  it('liest und schreibt die Einstiege des Autopiloten, zuletzt in der Folge', () => {
+    const read = parseTemplate(
+      'auto',
+      'repo',
+      '---\nentries:\n  - auto-bug-ticket\n  - auto-ticket\n  - ticket\ndefault: [auto-ticket]\n---\n\n/implement-ticket {{file}}\n'
+    )
+    expect(read).toMatchObject({
+      entries: ['ticket', 'auto-ticket', 'auto-bug-ticket'],
+      defaults: ['auto-ticket'],
+      prompt: '/implement-ticket {{file}}'
+    })
+    expect(serializeTemplate(read!)).toContain(
+      'entries:\n  - ticket\n  - auto-ticket\n  - auto-bug-ticket\ndefault:\n  - auto-ticket\n'
+    )
+  })
+
+  it('der Einstieg einer Ticket-Karte ist nie einer des Autopiloten', () => {
+    expect(ticketEntry({ type: 'task' })).toBe('ticket')
+    expect(ticketEntry({ type: 'bug' })).toBe('bug-ticket')
+    expect(ticketEntry({ type: 'research' })).toBe('ticket')
   })
 
   it('zählt den Standard einer verdeckten Repo-Vorlage nicht', () => {

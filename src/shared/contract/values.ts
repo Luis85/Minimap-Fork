@@ -26,6 +26,14 @@ export const MAX_CELLS = 1_000
 /** Die volle ID einer Session, als Marke `SessionId` (`../brands`, technik/186). */
 export const sessionId = sessionIdSchema
 
+// Eine lokale Kennung aus dem Direktstart belegt keine Gesprächsbindung.
+// Alte Verweise bleiben lesbar, nur das Anhängen und Fortsetzen sind gesperrt.
+const directTerminalId = /^agent-[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i
+export const backgroundSessionId = v.pipe(
+  sessionId,
+  v.check((id) => !directTerminalId.test(id))
+)
+
 /** Zählt die Oberfläche selbst hoch, um Antworten zuzuordnen. */
 export const requestId = v.pipe(v.number(), v.safeInteger())
 
@@ -58,6 +66,9 @@ export const failure = schemaOf<Failure>()(failureSchema)
  * Eintrag, nie ein Text des Systems (technik/164). Zum Einsetzen in ein `v.object`.
  */
 export const fileProblemFields = { reason: v.picklist(FILE_REASONS), entry: v.string() }
+
+/** Auch Kopien über contextBridge stammen aus einem anderen Realm. */
+export const bytes = v.custom<Uint8Array>((value) => Object.prototype.toString.call(value) === '[object Uint8Array]')
 
 /** Ein Pfad, relativ zur Umgebung oder voll. */
 export const path = v.pipe(v.string(), v.maxLength(MAX_PATH))

@@ -45,7 +45,7 @@ describe('shownFeatures', () => {
 describe('featureStats', () => {
   it('zählt je Feature und rechnet die Anteile für den Balken', () => {
     const tickets = [...standardTickets(), ticket('04', { status: 'archived' })]
-    const stats = featureStats([alpha, beta], (id) => tickets.filter(({ feature: owner }) => owner === id), tickets)
+    const stats = featureStats([alpha, beta], (id) => tickets.filter(({ feature: owner }) => owner === id), tickets, [])
     expect(stats.get('alpha')).toEqual({
       open: 2,
       blocked: 1,

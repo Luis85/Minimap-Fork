@@ -63,6 +63,13 @@ Die Fälle greifen nicht selbst in den Hauptprozess. Menüs, Rechtsklick-Menüs,
 
 ## Unit- und Komponententests
 
+In den beiden Windows-CI-Jobs für `npm test` setzt der Workflow `MINIMAP_SERIAL_IO=1`. Dann laufen die in `ioSuites` aufgeführten Tests für Dateien, SQLite und Kindprozesse im eigenen Projekt `node-io` nach den parallelen Projekten mit einem Worker. Sie fehlen dafür im Projekt `node`, sodass jede Datei genau einmal im selben Abdeckungslauf geprüft wird. Die Fristen und Zusicherungen bleiben unverändert. Zum Nachstellen unter PowerShell:
+
+```powershell
+$env:MINIMAP_SERIAL_IO = '1'
+try { npx vitest run --project node-io } finally { Remove-Item Env:MINIMAP_SERIAL_IO }
+```
+
 `npm test` läuft in vier Vitest-Projekten (`vitest.config.ts`): `node` (Hauptprozess, Preload, `src/shared`, `tests/` ohne `tests/lint/`), `lint` (die Regeltests unter `tests/lint/`, die ESLint starten), `dom` (Oberfläche in happy-dom) und `ssr` (Komponenten ohne DOM auf dem Server gerendert, nur `*.ssr.test.ts`, Hilfe `tests/unit/renderer/src/components/render.testutil.ts`). Komponenten mountet `mountWithApp()` aus `tests/unit/mount.ts` mit Pinia, Sprache und einer Fake-API aus dem Vertrag (`tests/unit/fake-api.ts`; Ereignisse mit `api.emit('preview.update', …)`). Im Hauptprozess helfen `tests/unit/fake-window.ts` und für Daten `tests/unit/builders.ts`. Logik gehört in TypeScript neben der Komponente, nicht in die `.vue`-Datei; die Regel und die Grenzen von happy-dom stehen in [ADR 0010](adr/0010-komponententests-mit-happy-dom.md). Unit-Tests liegen unter `tests/unit/` in der Ordnerstruktur von `src/` (`tests/unit/main/…`, `tests/unit/renderer/src/…`, technik/92). Eine zu lange Testdatei (ESLint `max-lines`) teilt man nach Themen in `<Name>.<thema>.test.ts` daneben, der gemeinsame Aufbau steht dann in `<Name>.testutil.ts`; `vi.mock` bleibt in jeder Testdatei, weil Vitest es nur dort vor die Importe hebt. Die Tests der Skripte unter `scripts/` stehen in `tests/unit/scripts/`. Sprachneutrale Fixtures liegen unter `fixtures/<Bereich>/` im Wurzelordner, nie unter `src/` (technik/105, geprüft von `tests/lint/fixtures-ort.test.ts`); die Daten des E2E-Beispielprojekts unter `tests/e2e/fixtures/`. Was eine Komponente oder ein Unit-Test abdeckt, gehört nicht zusätzlich in die E2E-Suite.
 
 Auf ausgelasteten Rechnern lässt sich die Zahl der gleichzeitig laufenden Vitest-Worker mit `MINIMAP_TEST_WORKERS` begrenzen (`technik/196`). Das gilt für `npm test` und damit für `npm run check` sowie für `npm run check:fast`. Die Variable nimmt eine positive ganze Zahl in Dezimalschreibweise an. Bei ungültigem Wert bricht Vitest beim Laden der Konfiguration mit einer Fehlermeldung ab. Ist die Variable nicht gesetzt, verwendet Vitest seine üblichen Vorgaben.

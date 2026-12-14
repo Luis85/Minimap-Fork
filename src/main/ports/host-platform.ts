@@ -38,8 +38,8 @@ export interface HostPlatform extends ClaudeProcess {
   findClaude(): Promise<ShellResult>
   /**
    * Startet `git` aus dem PATH der Benutzerumgebung, ohne Shell und ohne Rückfrage
-   * nach Zugangsdaten. Nur der Adapter des Ports `GitCli` ruft das, mit den Befehlen
-   * aus ADR 0016 und 0017. Unter macOS zählt `/usr/bin/git` nur mit den Command Line Tools.
+   * nach Zugangsdaten. Nur die Adapter von `GitCli` und `NativeIndex` rufen das mit den
+   * Befehlen aus ADR 0016, 0017, 0020 und 0021 auf. Unter macOS zählt `/usr/bin/git` nur mit den Command Line Tools.
    */
   runGit(args: readonly string[], options: GitRunOptions): Promise<GitRun>
   /** Ob Claude Code die lokale Einstellungsdatei an der Wurzel des Repositorys sucht. */
@@ -62,4 +62,11 @@ export interface HostPlatform extends ClaudeProcess {
    * `.scratch/terminal/specs/shell.md`, Entscheidungen 5 und 13).
    */
   shellTerminal(): ShellCommand
+  /**
+   * Wie `git` sichtbar in einem Terminal startet, für Fetch, Pull und Push
+   * (ADR 0022, I6): dasselbe `git` wie bei `runGit`, mit der Umgebung einer
+   * Shell (ssh-agent, Credential-Helper des Systems); anders als dort darf es
+   * nach Zugangsdaten fragen. `args` ist leer. `undefined` ohne nutzbares `git`.
+   */
+  gitTerminal(): Promise<ShellCommand | undefined>
 }

@@ -73,8 +73,8 @@ export function claudeProvider(
     sessions: {
       ...(print && turnSettings ? { inboxBackground: createInboxBackground(print, turnSettings) } : {}),
       listAgents: (options) => fromSession(() => cli.listAgents(options)),
-      startInBackground: (...args) => fromSession(() => cli.startInBackground(...args)),
-      resumeInBackground: (...args) => fromSession(() => cli.resumeInBackground(...args)),
+      startInBackground: (...args) => cli.startInBackground(...args),
+      resumeInBackground: (...args) => cli.resumeInBackground(...args),
       attach(attachId) {
         try {
           return { ok: true, value: attachCommand(platform, attachId) }

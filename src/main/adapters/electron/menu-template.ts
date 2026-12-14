@@ -146,7 +146,8 @@ export function menuTemplate(
     ? []
     : [
         { role: 'reload', label: m.view.reload },
-        { role: 'forceReload', label: m.view.forceReload },
+        // Nicht Umschalt+Mod+R wie in Electron: Das ist „Zurück zum Raster“ (git/06, G6).
+        { role: 'forceReload', label: m.view.forceReload, accelerator: 'CmdOrCtrl+Alt+Shift+R' },
         { role: 'toggleDevTools', label: m.view.devTools },
         separator
       ]

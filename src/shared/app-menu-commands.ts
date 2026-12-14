@@ -133,12 +133,22 @@ export const appMenuCommands = {
     section: 'sidebar',
     window: true
   },
+  // Wie die Quellcodeverwaltung in VS Code (git/06, G6); „Zurück zum Raster“ gab die Taste dafür ab.
+  'git-bar-toggle': {
+    title: (m) => m.menu.view.gitBar,
+    keys: 'Mod+Shift+G',
+    scope: 'app',
+    enabled: inEnvironment,
+    menu: 'view',
+    section: 'sidebar',
+    window: true
+  },
   // Dieselben Kürzel wie die Rollen `resetZoom`, `zoomIn` und `zoomOut`.
   'zoom-reset': { title: (m) => m.menu.view.resetZoom, keys: 'Mod+0', scope: 'app', menu: 'view', section: 'zoom' },
   'zoom-in': { title: (m) => m.menu.view.zoomIn, keys: 'Mod+Plus', scope: 'app', menu: 'view', section: 'zoom' },
   'zoom-out': { title: (m) => m.menu.view.zoomOut, keys: 'Mod+-', scope: 'app', menu: 'view', section: 'zoom' },
   language: { title: (m) => m.language.menu, menu: 'view', section: 'language' },
-  'go-backToGrid': go('backToGrid', 'view', 'Mod+Shift+G'),
+  'go-backToGrid': go('backToGrid', 'view', 'Mod+Shift+R'),
   'go-features': go('features', 'view', 'Mod+Shift+F'),
   // Die Reiter der Seitenleiste (sessions/42); Strg+Umschalt+S war „Session wechseln“.
   'go-explorer': go('explorer', 'view', 'Mod+Shift+E'),

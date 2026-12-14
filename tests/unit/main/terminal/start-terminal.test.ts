@@ -182,10 +182,10 @@ describe('claude --bg im Terminal des Fensters', () => {
     const ptys = fakePorts()
     const signalled = runInStartTerminal(platform, ['--bg'], '/tmp', size, owner, 3, ptys.port, log, terminals)
     ptys.last().exit({ code: 0, signal: 15 })
-    await expect(signalled).resolves.toMatchObject({ exitCode: 143 })
+    await expect(signalled).resolves.toMatchObject({ exitCode: 143, failure: { kind: 'unclear-start' } })
     const lost = runInStartTerminal(platform, ['--bg'], '/tmp', size, owner, 4, ptys.port, log, terminals)
     ptys.last().exit({ kind: 'host-lost' })
-    await expect(lost).resolves.toMatchObject({ exitCode: 1 })
+    await expect(lost).resolves.toMatchObject({ exitCode: 1, failure: { kind: 'unclear-start' } })
   })
 
   it('meldet das Ende dem Fenster als Tatsache; den Hinweis schreibt das Fenster', async () => {
@@ -193,7 +193,12 @@ describe('claude --bg im Terminal des Fensters', () => {
     const ptys = fakePorts()
     const run = runInStartTerminal(platform, ['--bg'], '/tmp', size, owner, 5, ptys.port, log, terminals)
     ptys.last().exit({ kind: 'open-failed', error: 'Error: EINVAL' })
-    await expect(run).resolves.toEqual({ stdout: '', stderr: '', exitCode: 1 })
+    await expect(run).resolves.toEqual({
+      stdout: '',
+      stderr: '',
+      exitCode: 1,
+      failure: { kind: 'not-started', message: expect.stringContaining('EINVAL') }
+    })
     expect(sent).toEqual([
       {
         channel: newSession.terminalExit.channel,
@@ -313,7 +318,8 @@ describe('Start-Terminal: überlebt der Prozess das harte Beenden (terminal/29)'
       await expect(Promise.race([run, Promise.resolve(pending)])).resolves.toEqual({
         stdout: 'Trust this folder?',
         stderr: '',
-        exitCode: 1
+        exitCode: 1,
+        failure: { kind: 'unclear-start', message: expect.any(String) }
       })
       expect(log.info).toHaveBeenCalledWith('Terminal verloren', expect.anything())
       // Ein Ende kam nie: Das Fenster bekommt keines erfunden.

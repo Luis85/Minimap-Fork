@@ -12,7 +12,7 @@ import {
   createInboxThreadWriter,
   watchInboxAttention
 } from '../agent-inbox'
-import type { AbsolutePath } from '../../shared/brands'
+import type { AbsolutePath, SessionId } from '../../shared/brands'
 import { readInboxCheckout } from '../git'
 import type { AppFiles } from '../host'
 import type { AgentProvider } from '../ports/agent-provider'
@@ -29,11 +29,13 @@ import type { Logger } from '../ports/logger'
 import type { Sessions } from '../sessions'
 import type { Terminals } from '../terminal'
 import { appAutopilotQuestions } from './inbox-autopilot'
+import type { ProviderPolicy } from '../providers'
 import { inboxTurnContext } from './inbox-turn-context'
 
 import type { AppData } from '../ports/app-data'
 
 type Parts = {
+  policy: ProviderPolicy
   data: AppData
   focused: () => AbsolutePath | undefined
   notify: ((count: number) => void) | undefined
@@ -47,6 +49,8 @@ type Parts = {
   agentProvider: AgentProvider
   platform: PlatformId
   terminals: Pick<Terminals, 'isAttached' | 'withBackgroundLease'>
+  /** Vor dem Fortsetzen einer gestoppten Session: neues Token für das Studio-Werkzeug (design-studio/24). */
+  wake?: ((session: SessionId) => Promise<void>) | undefined
 }
 
 function desktopHandlers(
@@ -133,7 +137,9 @@ export function createAppInbox(
     ...(managed ? { managed } : {}),
     openJournal: inboxCoordinator?.openDelivery ?? openJournal,
     watchInbox: inbox.subscribe,
-    provider: agentProvider,
+    provider: agentProvider.turns
+      ? { ...agentProvider, turns: parts.policy.turns(agentProvider.turns) }
+      : agentProvider,
     ...turnContext,
     sessionBusy: async (id) => terminals.isAttached(id) || Boolean(await sessions().listedAfresh(id)),
     now: Date.now,
@@ -145,7 +151,8 @@ export function createAppInbox(
     inbox,
     runs,
     sessions,
-    providerSessions: agentProvider.sessions
+    providerSessions: agentProvider.sessions,
+    automation: parts.policy.automation
   })
   const notices =
     parts.notify &&

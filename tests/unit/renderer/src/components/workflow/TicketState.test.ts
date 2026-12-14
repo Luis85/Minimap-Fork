@@ -30,7 +30,7 @@ async function mountState(one: Ticket, tickets: Ticket[] = [...standardTickets()
     invalid: []
   }
   const mounted = mountWithApp(TicketState, {
-    props: { ticket: one, blockers: openBlockers(one, tickets) },
+    props: { ticket: one, blockers: openBlockers(one, tickets, []) },
     stubs,
     pinia
   })

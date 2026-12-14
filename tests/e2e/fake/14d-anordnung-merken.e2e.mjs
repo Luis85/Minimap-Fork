@@ -89,7 +89,7 @@ nordlicht(({ openProject, restartAndOpenProject }) => {
       // Die Datei bleibt dieselbe Ansicht: eine Marke an ihrem Element überlebt nur, wenn nichts neu lädt.
       await inPage(() => (document.querySelectorAll('section.field .file-preview')[1].dataset.e2e = 'gleich'))
 
-      // Cmd/Ctrl+Shift+G: ohne Rückfrage ins Raster, die Anordnung bleibt unsichtbar stehen.
+      // Cmd/Ctrl+Shift+R: ohne Rückfrage ins Raster, die Anordnung bleibt unsichtbar stehen.
       await backToGrid()
       await expect(find(`h2=${sessionTitles.active}`)).toBeVisible()
       await expect(askDialog()).not.toBeAttached()
@@ -100,7 +100,9 @@ nordlicht(({ openProject, restartAndOpenProject }) => {
         [...document.querySelectorAll('.list-buttons button')].map((button) => button.textContent.trim())
       )
       expect(buttons[0]).toContain('Workspace')
-      expect(buttons[2]).toContain('Beendet')
+      // Dazwischen der Pfeil zur Workspace-Auswahl und der Knopf „Autopilot“ (always-on-agents/08).
+      expect(buttons[2]).toContain('Autopilot')
+      expect(buttons[3]).toContain('Beendet')
       await expect(findAll('svg.mini-layout rect', openLayout())).toHaveCount(2)
       const on = await inPage(() =>
         [...document.querySelectorAll('button.open-layout rect')].map((rect) => rect.classList.contains('on'))

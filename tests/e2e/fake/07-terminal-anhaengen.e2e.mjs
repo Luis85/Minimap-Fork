@@ -17,6 +17,7 @@ import {
 } from '../support/harness.mjs'
 import { host } from '../support/driver.mjs'
 import {
+  confirmParallel,
   project,
   sessionHeading,
   backToGrid,
@@ -46,6 +47,7 @@ nordlicht(({ openProject }) => {
       const form = find('dialog[open]')
       await find('textarea', form).fill('langsamer Start')
       await find('button*=Starten', form).click()
+      await confirmParallel()
       await expectLive('Session wird gestartet …')
       const before = await rectsOfSession()
       /** Wo die Zeilen der Schrittliste stehen: Keine kommt, geht oder rückt (T6). */
@@ -181,6 +183,8 @@ nordlicht(({ openProject }) => {
         startedAt: Date.now()
       }))
       const fixtures = running.map(({ id }) => join(e2eRoot, `eingabe-${id}`))
+      const clearTrace = () => Promise.all(fixtures.map((file) => rm(file + '.spawns', { force: true })))
+      await clearTrace()
       const spawnMarkers = () =>
         Promise.all(
           fixtures.map((file) =>
@@ -222,6 +226,7 @@ nordlicht(({ openProject }) => {
           observer.observe(document.body, { childList: true, subtree: true, characterData: true })
           window.addEventListener('minimap-test-stop-notices', () => observer.disconnect(), { once: true })
         }, notice)
+        const stoppedAt = Date.now()
         const killed = await host.process.kill('Minimap ConPTY')
         expect(killed).toBe(true)
         await expect(find('.operation-stack .window-notice')).toContainText(notice, innerText)
@@ -233,11 +238,23 @@ nordlicht(({ openProject }) => {
         })
         await waitUntil(allShown, { timeout: 30_000, timeoutMsg: 'Nicht jede Kachel zeigt wieder ihr Terminal.' })
         expect(await inPage(() => window.minimapNotices)).toBe(1)
+        const shownAt = Date.now()
+        for (const [index, file] of fixtures.entries()) {
+          const history = (await readFile(file + '.spawns', 'utf8'))
+            .trim()
+            .split('\n')
+            .map((line) => JSON.parse(line))
+          console.log('Terminal 70', { session: running[index]?.id, stoppedAt, history, shownAt })
+          expect(history.map(({ state }) => state)).toEqual(['erstes', 'ESRCH'])
+          expect(history[0].pid).not.toBe(history[1].pid)
+          expect(await readFile(file, 'utf8')).toBe('')
+        }
         await find('.operation-stack .window-notice button').click()
         await expect(find('.operation-stack .window-notice')).not.toBeAttached()
       } finally {
         await inPage(() => window.dispatchEvent(new Event('minimap-test-stop-notices'))).catch(() => {})
         await writeFile(agentsFile, agents)
+        await clearTrace()
       }
     }
   )

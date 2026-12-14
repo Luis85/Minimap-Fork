@@ -87,7 +87,7 @@ describe('Reiter „Worktrees“ (worktree-management/09)', () => {
   it('neueste zuerst, zusammengeführte unter „Zusammengeführt (n)“', async () => {
     const { wrapper } = await list()
     expect(names(wrapper)).toEqual(['board-12', 'alt', 'fertig'])
-    expect(wrapper.get('.section').text()).toBe('Zusammengeführt (1)')
+    expect(wrapper.get('.side-section').text()).toBe('Zusammengeführt (1)')
   })
 
   it('hat kein Suchfeld mehr und keinen Ersatz dafür (suche/07, Q14, Q27)', async () => {

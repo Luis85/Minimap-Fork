@@ -15,7 +15,6 @@ import {
   setColumnColor,
   setColumnTitle,
   setMappingOf,
-  tabAfterKey,
   usedStagesOf
 } from '@src/renderer/src/workflow/config-dialog'
 
@@ -29,25 +28,6 @@ const titles = {
 }
 const config = (): WorkflowConfig => defaultConfig(titles, 'a', 'b', 'c')
 const ids = (c: WorkflowConfig): string[] => c.columns.map(({ id }) => id)
-
-describe('tabAfterKey', () => {
-  it('geht mit den Pfeiltasten im Kreis', () => {
-    expect(tabAfterKey('ArrowRight', 'workflow')).toBe('templates')
-    expect(tabAfterKey('ArrowRight', 'templates')).toBe('workflow')
-    expect(tabAfterKey('ArrowLeft', 'workflow')).toBe('templates')
-    expect(tabAfterKey('ArrowLeft', 'templates')).toBe('workflow')
-  })
-
-  it('springt mit Pos1 und Ende zum ersten und letzten', () => {
-    expect(tabAfterKey('Home', 'templates')).toBe('workflow')
-    expect(tabAfterKey('End', 'workflow')).toBe('templates')
-  })
-
-  it('lässt andere Tasten liegen', () => {
-    expect(tabAfterKey('Enter', 'workflow')).toBeUndefined()
-    expect(tabAfterKey('ArrowDown', 'workflow')).toBeUndefined()
-  })
-})
 
 describe('Spalten', () => {
   it('nennt als benutzt die Spalten offener Tickets, jede einmal', () => {

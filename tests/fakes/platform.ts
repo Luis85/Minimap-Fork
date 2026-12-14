@@ -14,6 +14,13 @@ const isWindows = process.platform === 'win32'
 /** Mit diesem ersten Auftrag gelingt `claude --bg`. Wie in tests/e2e/fake. */
 const SLOW_START_PROMPT = 'langsamer Start'
 const SLOW_START_SESSION = '00000000-0000-4000-8000-000000000009'
+/**
+ * Enthält der Auftrag diesen Text, gelingt `claude --bg` sofort: der Start ohne
+ * Klick (always-on-agents/03), dessen Auftrag aus einer Vorlage und dem Absatz
+ * für den Agenten besteht. Wie in tests/e2e/fake/30-autopilot-start.e2e.mjs.
+ */
+const AUTOPILOT_PROMPT = 'Autopilot-Ersatz'
+const AUTOPILOT_SESSION = '00000000-0000-4000-8000-000000000030'
 /** Wie in tests/e2e/fake: Ihr `claude --bg --resume` gelingt. */
 const RESUMABLE_SESSION = '00000000-0000-4000-8000-000000000016'
 
@@ -121,17 +128,23 @@ async function appendBackground(
   sessionId: string,
   id: string,
   cwd: string | undefined,
-  delay: number
+  delay: number,
+  name?: string
 ): Promise<ShellResult> {
   await pause(delay)
   const agents: unknown[] = JSON.parse(await readFile(agentsFile, 'utf8'))
-  const agent = { sessionId, id, kind: 'background', status: 'idle', cwd, startedAt: Date.now() }
+  const agent = { sessionId, id, ...(name && { name }), kind: 'background', status: 'idle', cwd, startedAt: Date.now() }
   await writeFile(agentsFile, JSON.stringify([...agents, agent]))
   return { stdout: 'backgrounded · ' + id, stderr: '', exitCode: 0 }
 }
 
 async function startFakeBackground(args: readonly string[], cwd?: string): Promise<ShellResult> {
   // Gelungene Starts erscheinen anschließend in `claude agents --json`.
+  // Der Start ohne Klick (always-on-agents/03) gelingt sofort, mit dem Namen aus `--name=`.
+  if (args.some((arg) => arg.includes(AUTOPILOT_PROMPT))) {
+    const name = args.find((arg) => arg.startsWith('--name='))?.slice('--name='.length)
+    return appendBackground(AUTOPILOT_SESSION, 'auto30', cwd, 0, name)
+  }
   if (args.includes(SLOW_START_PROMPT)) return appendBackground(SLOW_START_SESSION, 'langsam', cwd, 1000)
   if (args[0] === '--resume' && args[1] === RESUMABLE_SESSION)
     return appendBackground(RESUMABLE_SESSION, 'weiter16', cwd, 300)
@@ -308,6 +321,8 @@ export const platform: HostPlatform = {
   claudeInstallCommand: isWindows
     ? 'irm https://claude.ai/install.ps1 | iex'
     : 'curl -fsSL https://claude.ai/install.sh | bash',
+  // Fetch, Pull und Push im Terminal (git-integration/04): Im E2E fehlt git dafür.
+  gitTerminal: async () => undefined,
   // „Neues Terminal“ (terminal/42): eine kleine Shell aus Node statt pwsh oder zsh.
   shellTerminal() {
     const node = process.env['MINIMAP_E2E_NODE']

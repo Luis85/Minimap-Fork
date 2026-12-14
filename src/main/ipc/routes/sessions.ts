@@ -24,8 +24,11 @@ import type { AppRouter } from '../sender'
 import type { Disposable } from '../../ports/disposable'
 import { environmentPathIn, reportSessionProgress } from './window'
 import type { SessionId } from '../../../shared/brands'
+import { manualReservation, type ManualCheckout } from './confirm-writer'
 
 export interface SessionsDependencies {
+  checkout?: ManualCheckout
+  writerAnswer?: (id: number, confirmed: boolean, sender: Page) => void
   resume: ResumeDependencies
   stop: StopFromWindowDependencies
   /** Beenden aus einem Fenster, mit dem Zustand aus dem Zusammenbau (technik/170). */
@@ -54,7 +57,13 @@ export interface SessionsDependencies {
 /** Die Oberfläche entscheidet nach der Antwort, ob sie das andere Fenster noch zeigen will. */
 async function resumeFrom(
   dependencies: ResumeDependencies,
-  { list, registry, scopes, terminals }: Pick<SessionsDependencies, 'list' | 'registry' | 'scopes' | 'terminals'>,
+  {
+    list,
+    registry,
+    scopes,
+    terminals,
+    checkout
+  }: Pick<SessionsDependencies, 'list' | 'registry' | 'scopes' | 'terminals' | 'checkout'>,
   sessionId: SessionId,
   asking: Page
 ): Promise<ResumeSessionResult> {
@@ -74,7 +83,16 @@ async function resumeFrom(
   if (currentOwner && !currentOwner.isDestroyed()) {
     return { outcome: allowedElsewhere && currentOwner.id !== asking.id ? 'elsewhere' : 'resumed' }
   }
-  const result = await resumeSession(dependencies, path ?? environmentPathIn(registry)(asking), sessionId, asking)
+  const root = path ?? environmentPathIn(registry)(asking)
+  const current = () => scope.alive && !asking.isDestroyed() && registry.environmentOf(asking)?.path === root
+  const guarded: ResumeDependencies = checkout
+    ? {
+        ...dependencies,
+        canLaunch: async () => (!dependencies.canLaunch || (await dependencies.canLaunch())) && current(),
+        reserveManual: manualReservation(checkout, root, asking, current, sessionId, sessionId)
+      }
+    : dependencies
+  const result = await resumeSession(guarded, root, sessionId, asking)
   // Die Liste kann vom Stand vor dem Fortsetzen sein.
   list.schedulePush()
   return result
@@ -106,6 +124,7 @@ export function routeSessions(router: AppRouter, dependencies: SessionsDependenc
       ),
     overviews: () => list.sessionOverviews(),
     resume: (sessionId, sender) => resumeFrom(dependencies.resume, dependencies, sessionId, sender),
+    answerWriter: ({ requestId, confirmed }, sender) => dependencies.writerAnswer?.(requestId, confirmed, sender),
     answerStop: ({ requestId, confirmed }, sender) =>
       dependencies.quit.stopAnswerReceived(requestId, confirmed, sender),
     stop: ({ sessionId, title, requestId }, sender) =>
