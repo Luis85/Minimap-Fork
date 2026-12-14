@@ -2,6 +2,14 @@ import type { KeyOverviewMessages } from '../de/key-overview'
 
 export const keyOverview: KeyOverviewMessages = {
   title: 'Keyboard shortcuts',
+  dialog: {
+    filter: 'Search shortcuts',
+    none: (query: string) => `No shortcuts for “${query}”`,
+    or: 'or',
+    close: 'Close',
+    scroll: 'scroll',
+    dismiss: 'close'
+  },
   areas: {
     general: 'General',
     search: 'Search',

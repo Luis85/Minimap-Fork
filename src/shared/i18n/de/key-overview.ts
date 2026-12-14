@@ -7,6 +7,15 @@
 export const keyOverview = {
   /** Titel der Übersicht und Aktion, die sie öffnet. */
   title: 'Tastenkürzel',
+  /** Nur im Dialog „Tastenkürzel“ (hotkeys-anzeigen/03). */
+  dialog: {
+    filter: 'Kürzel suchen',
+    none: (query: string) => `Keine Kürzel für „${query}“`,
+    or: 'oder',
+    close: 'Schließen',
+    scroll: 'scrollen',
+    dismiss: 'schließen'
+  },
   areas: {
     general: 'Allgemein',
     search: 'Suche',
