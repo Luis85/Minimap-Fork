@@ -3,6 +3,7 @@
  * Garantiert genau ein abschließendes Ereignis (`result` oder `failure`) je Turn.
  */
 import { spawn, type ChildProcess } from 'node:child_process'
+import { isRecord } from '../../../shared/util/as-object'
 import * as v from 'valibot'
 import {
   turnInputSchema,
@@ -68,8 +69,7 @@ function buildGeminiTurnArgs(input: TurnInput, now: number): string[] {
 }
 
 function errorCodeOf(error: unknown): string | undefined {
-  if (typeof error !== 'object' || error === null || !('code' in error)) return undefined
-  return typeof error.code === 'string' ? error.code : undefined
+  return isRecord(error) && typeof error['code'] === 'string' ? error['code'] : undefined
 }
 
 function terminateChild(child: ChildProcess): NodeJS.Timeout {

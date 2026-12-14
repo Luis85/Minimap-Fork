@@ -121,14 +121,14 @@ export function createGeminiDirectTerminal(
     resumeCommand: (sessionId, _cwd, env) => withBinary((binary) => buildGeminiResumeCommand(binary, sessionId, env)),
     async discoverStartedSession(cwd, knownIds) {
       const history = await readGeminiHistory(resolveDataDir())
-      let newest: { sessionId: SessionId; timestamp: number } | undefined
-      for (const [sessionId, record] of history.entries()) {
-        if (knownIds.has(sessionId) || !record.cwd) continue
-        if (!cwdMatches(cwd, record.cwd, pathPlatform)) continue
-        const timestamp = record.lastTimestamp ?? record.firstTimestamp ?? 0
-        if (!newest || timestamp > newest.timestamp) newest = { sessionId, timestamp }
-      }
-      return newest?.sessionId
+      const candidates = [...history.entries()].filter(
+        ([sessionId, record]) =>
+          !knownIds.has(sessionId) && record.cwd !== undefined && cwdMatches(cwd, record.cwd, pathPlatform)
+      )
+      candidates.sort(
+        ([, a], [, b]) => (b.lastTimestamp ?? b.firstTimestamp ?? 0) - (a.lastTimestamp ?? a.firstTimestamp ?? 0)
+      )
+      return candidates[0]?.[0]
     }
   }
 }

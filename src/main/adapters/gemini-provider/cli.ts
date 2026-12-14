@@ -2,13 +2,14 @@
  * CLI-Runner und Binary-Suche für Antigravity (`agy`).
  * Rein passiv: ruft nur lesende Status-/Listen-Befehle auf und wirft keine Ausnahmen nach außen.
  */
-import { execFile } from 'node:child_process'
+import { execFile, type ExecFileException } from 'node:child_process'
 import { constants } from 'node:fs'
 import { access } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import type { ProviderAuthStatus } from '../../../shared/agent-provider'
 import type { ShellResult } from '../../../shared/sessions/provider-io'
+import { isRecord } from '../../../shared/util/as-object'
 import { stripVTControlCharacters } from '../../../shared/terminal/vt-control'
 import type { HostPlatform, PlatformId } from '../../ports/host-platform'
 
@@ -114,15 +115,19 @@ export async function findAgyBinary(
 }
 
 function errorCodeOf(error: unknown): string | undefined {
-  if (typeof error !== 'object' || error === null || !('code' in error)) return undefined
-  const { code } = error
-  return typeof code === 'string' ? code : undefined
+  return isRecord(error) && typeof error['code'] === 'string' ? error['code'] : undefined
 }
 
 function exitCodeOf(error: unknown): number | undefined {
-  if (typeof error !== 'object' || error === null || !('code' in error)) return undefined
-  const { code } = error
-  return typeof code === 'number' ? code : undefined
+  return isRecord(error) && typeof error['code'] === 'number' ? error['code'] : undefined
+}
+
+function toCliRunOutput(error: ExecFileException | null, stdout: string, stderr: string): GeminiCliRunOutput {
+  if (!error) return { ok: true, stdout, stderr, exitCode: 0 }
+  const exitCode = exitCodeOf(error)
+  if (exitCode !== undefined && !error.killed) return { ok: true, stdout, stderr, exitCode }
+  const code = error.killed ? 'ETIMEDOUT' : errorCodeOf(error)
+  return { ok: false, ...(code ? { code } : {}), message: error.message }
 }
 
 function runAgyCommand(
@@ -133,17 +138,7 @@ function runAgyCommand(
   const timeout = options.timeoutMs ?? DEFAULT_TIMEOUT_MS
   return new Promise((resolve) => {
     execFile(binary, [...args], { timeout, windowsHide: true, maxBuffer: 4 * 1024 * 1024 }, (error, stdout, stderr) => {
-      if (!error) {
-        resolve({ ok: true, stdout, stderr, exitCode: 0 })
-        return
-      }
-      const exitCode = exitCodeOf(error)
-      if (exitCode !== undefined && !error.killed) {
-        resolve({ ok: true, stdout, stderr, exitCode })
-        return
-      }
-      const code = error.killed ? 'ETIMEDOUT' : errorCodeOf(error)
-      resolve({ ok: false, ...(code ? { code } : {}), message: error.message })
+      resolve(toCliRunOutput(error, stdout, stderr))
     })
   })
 }

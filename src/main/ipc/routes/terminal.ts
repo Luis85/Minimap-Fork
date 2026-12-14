@@ -71,11 +71,12 @@ function checkDirectAttach(
   launch: { root: string; cwd?: string | undefined; model?: string | undefined } | undefined,
   dependencies: TerminalDependencies
 ) {
-  if (!environment) return notInBackground()
-  const root = environment.path
-  if (launch && launch.root !== root) return notInBackground()
-  const prepared = dependencies.terminals.takeDirectCommand?.(sessionId, asking)
-  if (!prepared) return notInBackground()
+  const root = environment?.path
+  const prepared =
+    root && (!launch || launch.root === root)
+      ? dependencies.terminals.takeDirectCommand?.(sessionId, asking)
+      : undefined
+  if (!root || !prepared) return notInBackground()
   const permission = () =>
     attachFailure(dependencies.terminalAllowed, environmentOfAsking()?.path, root, prepared.cwd, launch?.model)
   return permission() ?? { id: sessionId, command: prepared.command, cwd: prepared.cwd, permission }
