@@ -22,3 +22,11 @@ Strategie: `docs/e2e-teststrategie.md`. Rezept: `docs/howto/e2e-journey.md`. Pla
 - [ ] `MINIMAP_E2E_GREP='Parallel in Worktrees arbeiten' npm run test:e2e -- --stage=fake` und `npm run check` laufen grün.
 
 ## Comments
+
+### Übergabe von technik/209 (14. Dezember 2026)
+
+Ein Fall aus `tests/e2e/fake/05-raster-und-terminal.e2e.mjs` gehört zu Job 08 (der Branch, auf dem die Umgebung steht, folgt einem Wechsel über den Dateiwächter), übergeben von technik/209. Die Datei enthält nur noch ihn:
+
+- „zeigt den Git-Branch in der Statusleiste und folgt einem Wechsel“, `05-raster-und-terminal.e2e.mjs:10` (vorher `:34`)
+
+Ist er eingeordnet, fällt die Datei weg.

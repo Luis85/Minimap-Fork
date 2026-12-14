@@ -1,0 +1,186 @@
+# Job 03: Mit einer Session arbeiten
+
+> Wenn ich einem Agenten etwas sagen will, will ich seine Session öffnen und tippen, damit er weiterarbeitet.
+
+`describe` je Use Case: `Mit einer Session arbeiten › <Use Case>`. Bestand und Herkunft der Fälle: technik/209, `## Comments`.
+
+## Ausgangslage
+
+Aus Nordlicht (`seedFixtures`): Umgebung Nordlicht, die beendete Session „Startseite entwerfen“ (`…0003`) mit Transkript, die wartende Session „Navigation abstimmen“ (Ort *Terminal*).
+
+`ausgangslage.mjs` legt zusätzlich an:
+
+- **Sessions im Hintergrund:** „Startseite entwerfen“ oder eine eigene Session mit Namen als `background`, `idle` in `agents.json`, je Journey mit eigener `attachId`. Ihr Anfang wählt das Verhalten des nachgebauten `claude attach` (`tests/e2e/fixtures/terminal-fixture.cjs`): `scheitert…`, `kaputt…`, `echt…`, `maus…`, `eingabe…` (`fake-claude-prompt.cjs`), sonst ein Prompt mit farbiger Zeile. `beforeAll` liest `agents.json`, `afterEach` schreibt sie zurück.
+- **Zwischenablage** (Use Cases 2 unter Windows und 4): `beforeEach` liest, `afterEach` stellt zurück; die Ansicht (`host.viewport`) setzt `afterEach` immer zurück. Die Größe des Fensters stellt der Abzweig „Nach einer Größenänderung …“ in seinem `afterEach` wieder her.
+- **Transkript** von „Startseite entwerfen“ (Use Case 6): `beforeAll` liest, `afterEach` schreibt es zurück und löscht den Aufruf `eingabe03.json`.
+
+## 1. Neue Session starten
+
+Datei: `neue-session-starten.e2e.mjs`
+
+- **Auslöser:** „Neue Session“ oder „Mit Optionen“ im Raster.
+- **Ergebnis:** Im selben Rahmen steht das Terminal der neuen Session; was vorher getippt wurde, kommt als Eingefügtes an.
+- **Grenzen:** Hauptprozess (`claude --bg`, nachgebaut), PTY, Fokus, Live-Bereich; im Abzweig das Terminal von `claude --bg` und `agents.json`.
+
+### Journey: Vor dem ersten Bild Getipptes kommt als Eingefügtes in der neuen Session an
+
+1. Umgebung Nordlicht öffnen → „Neue Session“ bedienbar.
+2. „Mit Optionen“ → Feld „Erste Nachricht“.
+3. „langsamer Start“, „Starten“ → Schritte „Aufbau der Session“.
+4. „früh“ tippen → „Schon getippt: früh“.
+5. Auf die Schritte klicken, „ klick“ tippen → „Schon getippt: früh klick“ (README-Bild `start-erstes-bild`).
+6. Das erste Bild steht → Schritte weg, die Tastatur im Terminal.
+7. Mitschrift `eingabe-langsam` → `früh klick` als Eingefügtes.
+
+### Journey (Abzweig): Claude Code fragt im Rahmen nach dem Vertrauen; nach „j“ läuft die Session
+
+1. Umgebung Nordlicht öffnen → „Neue Session“ bedienbar.
+2. „Neue Session“ → „Startordner geprüft“ (README-Bild `start-schritte`).
+3. Zurück ins Raster → Kachel „Session wird gestartet …“.
+4. Claude Code fragt im Rahmen → „Vertraust du diesem Ordner?“.
+5. „n“ → Meldung „… ohne neue Session aufgehört“ am Schritt.
+6. Live-Bereich → die Meldung genau einmal (README-Bild `start-gescheitert`).
+7. „In Minimap bestätigen“ → die Frage wieder.
+8. „j“ → das Terminal der Session im selben Rahmen.
+9. `agents.json` → die neue Session `vertraut1`.
+
+## 2. Session öffnen und tippen
+
+Datei: `session-oeffnen-und-tippen.e2e.mjs`
+
+- **Auslöser:** Klick auf die Kachel einer Session im Hintergrund, dann Tippen im Terminal.
+- **Ergebnis:** Das Vollbild-Terminal zeigt, was `claude attach` zeichnet; Getipptes kommt in der PTY an.
+- **Grenzen:** IPC, PTY, Fokus; in den Abzweigen die Größe des Fensters und die Zwischenablage von Windows.
+
+### Journey: Getipptes kommt in der Session an; ihr Terminal behält die Größe zwischen Kachel und Vollbild
+
+1. Umgebung Nordlicht öffnen → die Kachel „Startseite entwerfen“ hat ihr Terminal.
+2. Die Kachel zeigt die farbige Zeile aus `attach` → Truecolor `#d77757`.
+3. Kachel öffnen → Vollbild-Terminal mit den Spalten und Zeilen der Kachel.
+4. „weiter bitte“, Enter → Mitschrift `weiter bitte\r`.
+5. Zurück ins Raster → die Kachel hat wieder dieselbe Größe.
+
+### Journey (Abzweig): Nach einer Größenänderung des Fensters zeichnet die Session in der neuen Größe
+
+1. Umgebung Nordlicht öffnen → die Kachel „Neu zeichnen“ zeigt ein Bild von `attach`.
+2. Kachel öffnen → das Bild in der Größe des Terminals.
+3. Platzhalter → „Starting background service“ und „Attaching“ sind weg.
+4. Fenster verkleinern → das Terminal hat eine neue Größe.
+5. `attach` zeichnet in der neuen Größe (PTY).
+
+### Journey (Abzweig, nur Windows): Strg+V, Umschalt+Enter und Rechtsklick wirken wie in Windows Terminal, auch im Mausmodus
+
+1. Umgebung Nordlicht öffnen, Kachel öffnen → die Tastatur im Terminal.
+2. Claude Code schaltet den Mausmodus ein → das Terminal meldet die Maus.
+3. Text in die Zwischenablage, Strg+V → Mitschrift: der Text als Eingefügtes.
+4. Umschalt+Enter → Mitschrift: neue Zeile, nicht abgeschickt.
+5. Rechtsklick ohne Markierung → Mitschrift: einmal eingefügt, keine Taste der Maus.
+6. Umschalt+Ziehen über „Farbe“, Rechtsklick daneben → Zwischenablage `Farbe`.
+7. „!“ tippen → Mitschrift: nur das Getippte, keine Taste der Maus dazwischen.
+
+## 3. Aus dem Terminal mit Kürzeln weiter (nur Windows)
+
+Datei: `kuerzel-aus-dem-terminal.e2e.mjs`
+
+- **Auslöser:** Ein Kürzel der App im Vollbild-Terminal.
+- **Ergebnis:** Die App führt zum Ziel; die Session bekommt keins der Kürzel, nur Strg+O.
+- **Grenzen:** Tasten über den Hauptprozess (`host.window.pressKey`), Menü, Fokus, Live-Bereich, Dialog des Systems, PTY.
+
+### Journey (nur Windows): Jedes Kürzel führt aus dem Terminal zum Ziel, die Session bekommt keins
+
+1. Umgebung Nordlicht öffnen, Kachel öffnen → die Tastatur im Terminal.
+2. Strg+Umschalt+G → das Raster.
+3. Kachel öffnen, Strg+Umschalt+S → der Fokus im Session-Baum.
+4. Strg+Umschalt+E → der Fokus im Explorer.
+5. Ins Terminal, Strg+Umschalt+D → „Leeres Feld“ rechts.
+6. Strg+Alt+Links → Ansage „Feld 1 von 2: …“.
+7. Strg+Alt+Rechts, Strg+Umschalt+W → das leere Feld ist zu.
+8. Ins Terminal, Strg+Umschalt+O → die Ordnerauswahl des Systems.
+9. Ins Terminal, Strg+Umschalt+A → „Navigation abstimmen“ im Feld daneben.
+10. Ins Terminal, Strg+O → Mitschrift: genau `^O`.
+
+## 4. Ausgabe lesen und kopieren
+
+Datei: `ausgabe-lesen-und-kopieren.e2e.mjs`
+
+- **Auslöser:** In langer Ausgabe der Session zurückscrollen, Text markieren, Strg+C (macOS: Cmd+C).
+- **Ergebnis:** Die Stelle bleibt stehen, auch nach einer Größenänderung; die ganze umgebrochene Zeile liegt in der Zwischenablage.
+- **Grenzen:** Fenstergröße, Zwischenablage des Systems.
+
+### Journey: Lange Ausgabe bleibt beim Lesen stehen, die umgebrochene Zeile kommt ganz in die Zwischenablage
+
+1. Umgebung Nordlicht öffnen, Kachel „Unicode-Auswahl“ öffnen → das Bild von `attach`.
+2. Lange Ausgabe, zu „Anker 1120“ scrollen → die Stelle steht oben.
+3. Weitere Ausgabe → die Stelle bleibt.
+4. Fenster breiter und wieder schmal → die Stelle ist wieder da.
+5. Die umgebrochene Zeile auswählen → Auswahl über mehrere Zeilen, ganz.
+6. Strg+C → Zwischenablage: die Zeile mit Unicode, ganz.
+
+## 5. Wenn das Anhängen scheitert
+
+Datei: `wenn-das-anhaengen-scheitert.e2e.mjs`
+
+- **Auslöser:** Eine Session öffnen, deren `claude attach` scheitert oder endet; „Erneut versuchen“, „Neu verbinden“.
+- **Ergebnis:** Der Grund steht an der Kachel oder am Schritt; der Knopf hängt neu an.
+- **Grenzen:** PTY (Ende von `attach` vor und nach dem ersten Bild), im Abzweig unter Windows der PTY-Helfer als eigener Prozess.
+
+### Journey: Kachel und Vollbild nennen den Grund; „Erneut versuchen“ hängt neu an
+
+1. Umgebung Nordlicht öffnen → Kachel „Verbinden gescheitert“ (README-Bild `kachel-gescheitert`).
+2. „Erneut versuchen“ auf der Kachel → `attach` startet neu.
+3. Das Raster bleibt → die Kachel meldet wieder den Fehler.
+4. Kachel öffnen → der Grund aus `attach` am Schritt.
+5. Ohne „Attaching…“, mit „Später erneut versuchen.“ (README-Bild `anhaengen-gescheitert`).
+6. „Erneut versuchen“ am Schritt → `attach` startet neu.
+7. Wieder Grund und „Erneut versuchen“.
+
+### Journey (Abzweig): „Neu verbinden“ hängt wieder an, nachdem attach mit Code 1 endete
+
+1. Umgebung Nordlicht öffnen, Kachel öffnen → das Bild von `attach`.
+2. `attach` endet → Meldung mit „Code 1“ (README-Bild `vollbild-beendet`).
+3. „Neu verbinden“ → `attach` startet neu.
+4. Meldung weg, das Terminal da.
+
+### Journey (Abzweig, nur Windows): Nach einem Absturz des Helfers hängt jede Kachel von selbst wieder an, mit einem Hinweis
+
+1. Umgebung Nordlicht öffnen → drei Kacheln mit Terminal.
+2. Der Helfer `Minimap ConPTY` stürzt ab → Hinweis „Die Verbindung zu den Terminals war kurz weg …“.
+3. Jedes `attach` startet von selbst neu.
+4. Jede Kachel zeigt wieder ihr Terminal.
+5. Der Hinweis kam einmal, „Schließen“ → weg.
+
+## 6. Session umbenennen
+
+Datei: `session-umbenennen.e2e.mjs`
+
+- **Auslöser:** „Umbenennen …“ im Menü der Kopfzeile oder ✎ auf der Kachel.
+- **Ergebnis:** Die App tippt `/rename <Name>` in die Session; Kopfzeile und Kachel tragen den neuen Namen.
+- **Grenzen:** PTY, Transkript und `agents.json` (vom nachgebauten `claude` geschrieben, vom Hauptprozess gelesen).
+
+### Journey: /rename kommt in der Session an; Kopfzeile und Kachel tragen den neuen Namen
+
+1. Umgebung Nordlicht öffnen, Kachel öffnen → das Terminal.
+2. „Weitere Aktionen“ → „Umbenennen …“ wird wählbar.
+3. „Umbenennen …“, „Aus der Kopfzeile“, Enter → Kopfzeile „Aus der Kopfzeile“.
+4. Mitschrift → `/rename Aus der Kopfzeile\r`.
+5. Zurück ins Raster → ✎ der Kachel wird wählbar.
+6. ✎, „Aus der Kachel“, Enter → Kachel „Aus der Kachel“.
+7. Mitschrift → beide `/rename`.
+
+## 7. Session beenden
+
+Datei: `session-beenden.e2e.mjs`
+
+- **Auslöser:** „Beenden“ im Menü der Kopfzeile.
+- **Ergebnis:** Die Session ist beendet; Fortschritt und Ergebnis stehen im Fenster, ohne Meldung des Systems.
+- **Grenzen:** Rückfrage aus dem Hauptprozess, Dialoge des Systems, `claude stop` (nachgebaut, `agents.json`).
+
+### Journey: Die Session ist beendet, Fortschritt und Ergebnis stehen im Fenster
+
+1. Umgebung Nordlicht öffnen, Kachel öffnen → das Terminal.
+2. „Weitere Aktionen“ → „Beenden“ wählbar.
+3. (Windows) „Beenden“ → Rückfrage „„Startseite entwerfen“ beenden?“ im Fenster.
+4. (Windows) „Abbrechen“ → das Terminal bleibt.
+5. „Beenden“ (Windows: bestätigen) → „Claude Code beendet die Session“.
+6. „Session beendet“, keine Meldung des Systems.
+7. `agents.json` → ohne die Session.

@@ -1,13 +1,11 @@
-// Auswahl und Links in den vorhandenen Terminals (terminal/69).
-import { readFile, writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
-import { e2eRoot, expect, find, inPage, Key, keys, pause, pointer, test, waitUntil } from '../support/harness.mjs'
+// Auswahl und Links in der Shell (terminal/69). Was hier bleibt, gehört zu Job 11 „Eine Shell nutzen“
+// (technik/216), übergeben von technik/209; die Session steht unter tests/e2e/jobs/03-mit-einer-session-arbeiten/.
+import { expect, find, inPage, Key, keys, pause, pointer, test, waitUntil } from '../support/harness.mjs'
 import { host } from '../support/driver.mjs'
-import { isMac, project, waitForCalls } from '../support/shared.mjs'
+import { isMac, waitForCalls } from '../support/shared.mjs'
 import { nordlicht } from '../support/nordlicht.mjs'
 
 const shellHost = '.shell-pane .stage .host'
-const sessionHost = '.pane:not(.preview) .host'
 const longLine = 'Auswahl 漢字 e\u0301 🧭 ' + 'z'.repeat(290) + ' Ende'
 const anchor = 'Anker 1120'
 const originalWidth = 1030
@@ -87,86 +85,63 @@ function linkPosition(text) {
 }
 
 nordlicht(({ openProject }) => {
-  for (const kind of ['Shell', 'Session']) {
-    test(`${kind} behält lange Unicode-Ausgabe beim Scrollen und kopiert die umgebrochene Auswahl`, async () => {
-      const selector = kind === 'Shell' ? shellHost : sessionHost
-      const previousClipboard = await host.clipboard.read()
-      const agentsFile = join(e2eRoot, 'agents.json')
-      const agents = kind === 'Session' ? await readFile(agentsFile, 'utf8') : undefined
-      try {
-        if (agents !== undefined) {
-          const running = {
-            sessionId: '00000000-0000-4000-8000-000000000069',
-            id: 'unicode69',
-            name: 'Unicode-Auswahl',
-            kind: 'background',
-            status: 'idle',
-            cwd: project,
-            startedAt: Date.now()
-          }
-          await writeFile(agentsFile, JSON.stringify([...JSON.parse(agents), running]))
-        }
-        await openProject()
-        await host.viewport.set(originalWidth, height)
-        if (kind === 'Shell') {
-          await find('.new-actions button.new-terminal').click()
-          await expect(find('.shell-pane .connecting')).not.toBeAttached()
-        } else {
-          await find('article.has-live h2[title="Unicode-Auswahl"] button.open-session').click()
-          await expect(find(`${selector}:not(.waiting) .xterm-screen`)).toBeVisible()
-        }
-        await expect(find(`${selector} .xterm-screen`)).toBeVisible()
+  test('Shell behält lange Unicode-Ausgabe beim Scrollen und kopiert die umgebrochene Auswahl', async () => {
+    const selector = shellHost
+    const previousClipboard = await host.clipboard.read()
+    try {
+      await openProject()
+      await host.viewport.set(originalWidth, height)
+      await find('.new-actions button.new-terminal').click()
+      await expect(find('.shell-pane .connecting')).not.toBeAttached()
+      await expect(find(`${selector} .xterm-screen`)).toBeVisible()
+      const initial = Array.from({ length: 1119 }, (_, i) => `Anker ${i + 1}\r\n`).join('')
+      const tail = Array.from({ length: 80 }, (_, i) => `Danach ${i + 1}\r\n`).join('')
+      // Eine UTF-16-Grenze liegt mitten im Emoji. Beide Chunks gelangen geordnet an xterm.js.
+      const split = longLine.indexOf('🧭') + 1
+      await writeOutput(
+        selector,
+        '\r\n' + initial + anchor + '\r\n' + longLine.slice(0, split),
+        longLine.slice(split) + '\r\n' + tail
+      )
+      const before = await scrollState(selector, true)
+      expect(before?.viewport).toBeGreaterThan(0)
+      expect(before?.viewport).toBeLessThan(before?.base ?? 0)
+      expect(before?.top).toBe(anchor)
+      expect(before?.before).toMatch(/^Anker [1-9]\d+$/)
+      expect((await selectLongLine(selector))?.selection).toBe(longLine)
 
-        const initial = Array.from({ length: 1119 }, (_, i) => `Anker ${i + 1}\r\n`).join('')
-        const tail = Array.from({ length: 80 }, (_, i) => `Danach ${i + 1}\r\n`).join('')
-        // Eine UTF-16-Grenze liegt mitten im Emoji. Beide Chunks gelangen geordnet an xterm.js.
-        const split = longLine.indexOf('🧭') + 1
-        await writeOutput(
-          selector,
-          '\r\n' + initial + anchor + '\r\n' + longLine.slice(0, split),
-          longLine.slice(split) + '\r\n' + tail
-        )
-        const before = await scrollState(selector, true)
-        expect(before?.viewport).toBeGreaterThan(0)
-        expect(before?.viewport).toBeLessThan(before?.base ?? 0)
-        expect(before?.top).toBe(anchor)
-        expect(before?.before).toMatch(/^Anker [1-9]\d+$/)
-        expect((await selectLongLine(selector))?.selection).toBe(longLine)
+      // Weitere Ausgabe zieht den Leser nicht ans Ende. Nach dem Ändern der Breite lässt sich
+      // dieselbe Stelle wieder aufsuchen; die Zeile lässt sich dort vollständig auswählen.
+      await writeOutput(selector, 'Spätere Ausgabe\r\n')
+      expect((await scrollState(selector))?.top).toBe(anchor)
+      await host.viewport.set(wideWidth, height)
+      await waitUntil(async () => ((await scrollState(selector))?.cols ?? 0) > (before?.cols ?? 0))
+      await host.viewport.set(originalWidth, height)
+      await waitUntil(async () => (await scrollState(selector))?.cols === before?.cols)
+      const restored = await scrollState(selector)
+      expect(restored?.viewport).toBeGreaterThan(0)
+      expect(restored?.viewport).toBeLessThan(restored?.base ?? 0)
+      // Beim erneuten Umbrechen kann xterm den Ausschnitt um eine Zeile versetzen.
+      expect(Math.abs(restored?.anchorOffset ?? Infinity)).toBeLessThanOrEqual(2)
+      const foundAgain = await scrollState(selector, true)
+      expect(foundAgain?.anchorOffset).toBeGreaterThanOrEqual(0)
+      expect(foundAgain?.anchorOffset).toBeLessThanOrEqual(2)
+      const selected = await selectLongLine(selector)
+      expect(selected?.rows).toBeGreaterThan(1)
+      expect(selected?.selection).toBe(longLine)
 
-        // Weitere Ausgabe zieht den Leser nicht ans Ende. Nach dem Ändern der Breite lässt sich
-        // dieselbe Stelle wieder aufsuchen; die Zeile lässt sich dort vollständig auswählen.
-        await writeOutput(selector, 'Spätere Ausgabe\r\n')
-        expect((await scrollState(selector))?.top).toBe(anchor)
-        await host.viewport.set(wideWidth, height)
-        await waitUntil(async () => ((await scrollState(selector))?.cols ?? 0) > (before?.cols ?? 0))
-        await host.viewport.set(originalWidth, height)
-        await waitUntil(async () => (await scrollState(selector))?.cols === before?.cols)
-        const restored = await scrollState(selector)
-        expect(restored?.viewport).toBeGreaterThan(0)
-        expect(restored?.viewport).toBeLessThan(restored?.base ?? 0)
-        // Beim erneuten Umbrechen kann xterm den Ausschnitt um eine Zeile versetzen.
-        expect(Math.abs(restored?.anchorOffset ?? Infinity)).toBeLessThanOrEqual(2)
-        const foundAgain = await scrollState(selector, true)
-        expect(foundAgain?.anchorOffset).toBeGreaterThanOrEqual(0)
-        expect(foundAgain?.anchorOffset).toBeLessThanOrEqual(2)
-        const selected = await selectLongLine(selector)
-        expect(selected?.rows).toBeGreaterThan(1)
-        expect(selected?.selection).toBe(longLine)
-
-        await expect(find(`${selector} .xterm-helper-textarea`)).toBeFocused()
-        await host.clipboard.clear()
-        if (isMac) await inPage(() => document.execCommand('copy'))
-        else await keys(Key.Ctrl, 'c')
-        await waitUntil(async () => (await host.clipboard.read()).trimEnd() === longLine, {
-          timeoutMsg: 'Die umgebrochene Auswahl kam nicht unverändert in die Zwischenablage.'
-        })
-      } finally {
-        await host.clipboard.write(previousClipboard)
-        await host.viewport.clear()
-        if (agents !== undefined) await writeFile(agentsFile, agents)
-      }
-    })
-  }
+      await expect(find(`${selector} .xterm-helper-textarea`)).toBeFocused()
+      await host.clipboard.clear()
+      if (isMac) await inPage(() => document.execCommand('copy'))
+      else await keys(Key.Ctrl, 'c')
+      await waitUntil(async () => (await host.clipboard.read()).trimEnd() === longLine, {
+        timeoutMsg: 'Die umgebrochene Auswahl kam nicht unverändert in die Zwischenablage.'
+      })
+    } finally {
+      await host.clipboard.write(previousClipboard)
+      await host.viewport.clear()
+    }
+  })
 
   test('die Shell öffnet Web-Links und zeigt normale Dateipfade als Text', async () => {
     const url = 'https://example.invalid/shell'
