@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 217: E2E Job 12 „Nichts verlieren“ als Journeys
 
 **What to build:** Die Fälle aus 06-rueckfragen, 24-absturzberichte unter `tests/e2e/fake/` werden zu Journeys in `tests/e2e/jobs/12-nichts-verlieren/`, nach unten verschoben oder gestrichen.
@@ -103,3 +107,5 @@ Gemeinsame Dateien (`shared.mjs`, `driver.mjs`, `fixtures.mjs`, `run.mjs`) bleib
 - Job 03 UC 9 (`MINIMAP_E2E_GREP='Wenn das Beenden scheitert'`): 1 bestanden, 15 s.
 - Verbleibender Fall in `fake/02` (`MINIMAP_E2E_GREP='schmalen Explorer'`): 1 bestanden, 15 s.
 - Journeys neu: 5 (4 in Job 12, 1 in Job 03). Alte Fälle entfernt: 7 (06-a bis 06-d, 02-d, 11-f, 11-g). `minimumPassed.fake` setzt der Orchestrator nach dem Merge.
+
+- 2026-12-14, Orchestrator: gebaut in Welle 3, Prüfung am Ende. Commits 8377a5d53 bis 9c66161d8. Gezielt 5/5 grün (4 in Job 12, 1 in Job 03), je Journey rot gesehen. Journeys +5, alte Fälle -7; 24-a an technik/218. Das Ticketbild 16-neue-session-de (assetShot) entsteht nicht mehr.
