@@ -474,9 +474,9 @@ export const host = {
     }
   },
 
-  /** Medienmerkmale der Seite des aktuellen Fensters (Playwright `emulateMedia`). */
+  /** Medienmerkmale der Seite des aktuellen Fensters (Playwright `emulateMedia`); fehlende bleiben, wie sie sind. */
   media: {
-    emulate: ({ reducedMotion }) => page().emulateMedia({ reducedMotion })
+    emulate: (options) => page().emulateMedia(options)
   },
 
   /** `MINIMAP_LANGUAGE` im Hauptprozess, die feste Sprache der Suite. */

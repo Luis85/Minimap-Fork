@@ -154,8 +154,11 @@ export interface Host {
 
   /** Medienmerkmale der Seite. */
   media: {
-    /** Setzt Merkmale wie `prefers-reduced-motion`; `null` hebt sie auf. */
-    emulate(options: { reducedMotion: 'no-preference' | 'reduce' | null }): Promise<void>
+    /** Setzt Merkmale wie `prefers-reduced-motion` oder `forced-colors`; `null` hebt sie auf, fehlende bleiben. */
+    emulate(options: {
+      reducedMotion?: 'no-preference' | 'reduce' | null
+      forcedColors?: 'active' | 'none' | null
+    }): Promise<void>
   }
 
   /** `MINIMAP_LANGUAGE` im Hauptprozess, die feste Sprache der Suite. */

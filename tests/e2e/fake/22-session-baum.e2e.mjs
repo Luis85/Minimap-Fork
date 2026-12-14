@@ -5,6 +5,7 @@ import { appendFile, readFile, rm, utimes, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { sessionTitles } from '../fixtures/fixtures.mjs'
 import { startTitle, windowTitles } from './support/shared.mjs'
+import { host } from '../support/driver.mjs'
 import {
   Key,
   ensureClaude,
@@ -136,6 +137,95 @@ test.describe('Session-Baum (sessions/42)', () => {
     await keys(Key.Space)
     await expect(aside()).toBeVisible()
     await choose('explorer')
+  })
+
+  test('Rahmen: Die Linie unter der Titelzeile reicht über die ganze Breite, jede senkrechte Linie beginnt an ihr (app-rahmen/67)', async () => {
+    // Unterkante der Linie, Fensterbreite, Ränder des Arbeitsbereichs und Oberkante jeder sichtbaren senkrechten Linie.
+    const frame = () =>
+      inPage(() => {
+        const view = document.querySelector('.app-view')
+        const line = getComputedStyle(view)
+        const workspace = getComputedStyle(document.querySelector('.workspace'))
+        const columns = ['nav.ribbon', '#environment-explorer', '#environment-right-sidebar']
+          .map((selector) => document.querySelector(selector))
+          .filter((column) => column && column.getClientRects().length > 0)
+          .map((column) => {
+            const style = getComputedStyle(column)
+            const width = Math.max(parseFloat(style.borderRightWidth), parseFloat(style.borderLeftWidth))
+            return { id: column.id || column.className, top: column.getBoundingClientRect().top, width }
+          })
+        return {
+          lineBottom: view.getBoundingClientRect().top + parseFloat(line.borderTopWidth),
+          lineWidth: parseFloat(line.borderTopWidth),
+          lineStyle: line.borderTopStyle,
+          lineSpan: Math.round(view.getBoundingClientRect().width),
+          windowWidth: document.documentElement.clientWidth,
+          workspaceTop: parseFloat(workspace.borderTopWidth),
+          columns
+        }
+      })
+    const closed = async (expected) => {
+      const measured = await frame()
+      expect(measured.lineWidth).toBe(1)
+      expect(measured.lineStyle).toBe('solid')
+      expect(measured.lineSpan).toBe(measured.windowWidth)
+      // Über dem Arbeitsbereich steht keine zweite Linie.
+      expect(measured.workspaceTop).toBe(0)
+      expect(measured.columns.map((column) => column.id).sort()).toEqual([...expected].sort())
+      for (const column of measured.columns) {
+        // Ohne Lücke und ohne Überstand: Die Spalte beginnt genau unter der Linie und hat ihre eigene.
+        expect(column.top, column.id).toBe(measured.lineBottom)
+        expect(column.width, column.id).toBe(1)
+      }
+    }
+    const ribbonToggle = () => find('#ribbon-toggle')
+    await choose('explorer')
+    await expect(aside()).toBeVisible()
+    await closed(['ribbon', 'environment-explorer'])
+    // Ribbon ausgeklappt.
+    await ribbonToggle().click()
+    await expect(ribbonToggle()).toHaveAttribute('aria-expanded', 'true')
+    await closed(['ribbon open', 'environment-explorer'])
+    // Seitenleiste eingeklappt, rechte Seitenleiste offen.
+    await tab('explorer').click()
+    await expect(aside()).not.toBeVisible()
+    await find('.right-sidebar-toggle').click()
+    await expect(find('#environment-right-sidebar')).toBeVisible()
+    await closed(['ribbon open', 'environment-right-sidebar'])
+    await ribbonToggle().click()
+    await expect(ribbonToggle()).toHaveAttribute('aria-expanded', 'false')
+    await closed(['ribbon', 'environment-right-sidebar'])
+    await find('.right-sidebar-toggle').click()
+    await expect(find('#environment-right-sidebar')).not.toBeVisible()
+    await tab('explorer').click()
+    await expect(aside()).toBeVisible()
+
+    // Im hohen Kontrast bleibt die Linie stehen.
+    try {
+      await host.media.emulate({ forcedColors: 'active' })
+      await closed(['ribbon', 'environment-explorer'])
+      expect(
+        await inPage(() => getComputedStyle(document.querySelector('.app-view')).borderTopColor !== 'rgba(0, 0, 0, 0)')
+      ).toBe(true)
+    } finally {
+      await host.media.emulate({ forcedColors: null })
+    }
+
+    // Im schmalen Fenster beginnt auch die Schublade an der Linie (das Ribbon dort regelt app-rahmen/68).
+    try {
+      await host.viewport.set(700, 700)
+      await find('.sidebar-toggle').click()
+      await expect(aside()).toBeVisible()
+      const measured = await frame()
+      expect(measured.lineSpan).toBe(measured.windowWidth)
+      const drawer = measured.columns.find((column) => column.id === 'environment-explorer')
+      expect(drawer?.top).toBe(measured.lineBottom)
+      await find('.sidebar-toggle').click()
+      await expect(aside()).not.toBeVisible()
+    } finally {
+      await host.viewport.clear()
+    }
+    await expect(aside()).toBeVisible()
   })
 
   test('zeigt die Sessions als Baum, fasst Beendete zusammen und öffnet eine Session im Vollbild', async () => {
