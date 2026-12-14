@@ -12,7 +12,7 @@ Aus Nordlicht (`seedFixtures`): Umgebung Nordlicht mit `README.md`, `docs` und `
 
 - **Ordner `Westlicht`** (nur Use Case 4) in `beforeAll`, für „Ordner öffnen …“. Er bleibt liegen, weil die Liste der zuletzt geöffneten Ordner im Profil ihn nennt.
 - **Ende jeder Shell** in `afterEach`: ^C und `exit` an jede Shell des Fensters. Ein laufendes Programm ließe sonst das Schließen des Fensters im Rahmen `nordlicht()` fragen. Steht nach einer gescheiterten Journey noch eine Rückfrage offen, wählt `afterEach` vorher „Abbrechen“; sonst beendete der Rahmen mit ihr die App.
-- **Zwischenablage** (nur Use Case 5): `beforeEach` liest sie, `afterEach` schreibt sie zurück. Die Fenstergröße setzt `afterEach` immer zurück.
+- **Zwischenablage** (nur Use Case 5): Die Journeys halten sie mit `holdClipboard` (tests/e2e/support/clipboard.mjs), eine Sperre gegen parallele Teile; am Ende des Falls steht ihr Text wieder wie vorher. Die Fenstergröße setzt `afterEach` immer zurück.
 
 Jede Journey wählt den Reiter „Dateien“ selbst: Im Reiter „Sessions“ hieße auch das Plus der Gruppe „Terminals“ „Neues Terminal“.
 

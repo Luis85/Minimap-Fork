@@ -11,7 +11,7 @@ Aus Nordlicht (`seedFixtures`): Umgebung Nordlicht mit `README.md` und Ordner `d
 `ausgangslage.mjs` legt zusätzlich an:
 
 - **Session im Hintergrund:** „Startseite entwerfen“ als `background`, `idle` in `agents.json`, je Journey mit eigener `attachId` (die Mitschrift `eingabe-<attachId>` wächst sonst über Journeys hinweg). `afterEach` schreibt `agents.json` der Vorlage zurück (aus `seedFixtures`, nicht von der Platte).
-- **Zwischenablage** (nur Use Case 3): `beforeEach` liest sie, `afterEach` schreibt sie zurück.
+- **Zwischenablage** (nur Use Case 3): Die Journey hält sie mit `holdClipboard` (tests/e2e/support/clipboard.mjs), eine Sperre gegen parallele Teile; am Ende des Falls steht ihr Text wieder wie vorher.
 
 Keine weiteren Dateien.
 
