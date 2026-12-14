@@ -185,3 +185,10 @@ Neu ohne alten Fall: UC 6, Hauptweg „Die Session startet mit eigenem Auftrag a
 **Entscheidungen:** Die Ansichten der Seitenleiste stehen im Reiter „Work“; die Hilfe `openBacklog` wählt ihn. Ein Ticket ohne Frontmatter bekommt beim Verschieben `---\nstage: build\n---\n` und eine Leerzeile danach; die Journey prüft, dass der Rest Zeichen für Zeichen bleibt. Der Hinweis zur gescheiterten Verknüpfung wird im Kopf der Session als `status` „Die Verknüpfung mit Alpha #04 ist gescheitert. Die Session läuft weiter.“ geprüft, nicht als Absatz im Raster.
 
 - 2026-12-14, Orchestrator: gebaut in Welle 3, Prüfung am Ende. Commits 8f68f89b8 bis 6c082f166. Gezielt 11/11 grün, je Journey rot gesehen. Journeys +11, alte Fälle -6, ein Restfall in fake/04 an technik/218.
+### Übergabe von technik/208 (14. Dezember 2026)
+
+Ein Fall aus `tests/e2e/fake/22b-session-baum-menue.e2e.mjs` gehört zu Job 07 (Ticket aus dem Session-Baum im Board öffnen), übergeben von technik/208:
+
+- „Tickets: Klick auf den Titel und „Ticket öffnen“ im Menü öffnen das Ticket im Board“, `22b-session-baum-menue.e2e.mjs:58`
+
+Hilfen: `tests/e2e/support/session-tree.mjs`. Die Datei enthält daneben Fälle für technik/211 und technik/215.

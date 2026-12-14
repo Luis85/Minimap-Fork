@@ -22,3 +22,12 @@ Strategie: `docs/e2e-teststrategie.md`. Rezept: `docs/howto/e2e-journey.md`. Pla
 - [ ] `MINIMAP_E2E_GREP='Etwas finden' npm run test:e2e -- --stage=fake` und `npm run check` laufen grün.
 
 ## Comments
+
+### Übergabe von technik/208 (14. Dezember 2026)
+
+Zwei Fälle zur Suche der App aus dem Session-Baum gehören zu Job 10, übergeben von technik/208:
+
+- „/ im Baum öffnet die Suche mit „Sessions“: Esc schließt sie, Enter öffnet den Treffer (suche/07)“, `22-session-baum.e2e.mjs:45` (die Datei enthält nur noch ihn)
+- „Strg+F öffnet die Suche mit „Sessions“; im Feature Backlog fokussiert es den Filter der Seite, aus der Seitenleiste die Suche (suche/07, Q13)“, `22b-session-baum-menue.e2e.mjs:94`
+
+Hilfen: `tests/e2e/support/session-tree.mjs`. `22b-session-baum-menue.e2e.mjs` enthält daneben Fälle für technik/211 und technik/212.

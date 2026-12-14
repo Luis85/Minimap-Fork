@@ -23,3 +23,11 @@ Strategie: `docs/e2e-teststrategie.md`. Rezept: `docs/howto/e2e-journey.md`. Pla
 - [ ] `MINIMAP_E2E_GREP='Projektdateien lesen und ändern' npm run test:e2e -- --stage=fake` und `npm run check` laufen grün.
 
 ## Comments
+
+### Übergabe von technik/208 (14. Dezember 2026)
+
+Ein Fall aus `tests/e2e/fake/02-umgebung-und-sessions.e2e.mjs` gehört zu Job 04 (Explorer als Schublade im schmalen Fenster, Fokus im Baum und in der Vorschau), übergeben von technik/208:
+
+- „hält den Tastaturfokus im schmalen Explorer und führt ihn beim Zurückgehen ins Raster“, `02-umgebung-und-sessions.e2e.mjs:21`
+
+Die Datei enthält daneben nur noch einen Fall für technik/217; sind beide eingeordnet, fällt sie weg.
