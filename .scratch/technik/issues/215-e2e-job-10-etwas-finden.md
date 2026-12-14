@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 215: E2E Job 10 „Etwas finden“ als Journeys
 
 **What to build:** Die Fälle aus 18-datei-suchen, 32-suche, 32-suche-text, 32b-suche-quellen unter `tests/e2e/fake/` werden zu Journeys in `tests/e2e/jobs/10-etwas-finden/`, nach unten verschoben oder gestrichen.
@@ -103,3 +107,5 @@ Journeys neu: 8. Alte Fälle entfernt: 16 (14 eigene, dazu 22-c und 22b-d von te
 **Für technik/219 (nicht geändert, gemeinsame Werkzeuge):** `scripts/lib/e2e-affected.mjs` nennt die gelöschten Dateien noch (`INBOX`: `32-suche-text`, `32b`; `EXPLORER` und `SEARCH`: `18-`, `22-`, `32-`, `32b`), die Journeys unter `jobs/10-etwas-finden/` kennt es nicht. In `tests/e2e/support/session-tree.mjs` haben `childId`, `focusIn`, `transcriptOf`, `background` und `backToGrid` keinen Nutzer mehr; die Datei bleibt, solange technik/211 und technik/212 22b brauchen.
 
 **Offene Produktfrage:** `docs/user-flows.md` Ablauf 17, Punkt 3 liest sich, als öffne nur Cmd+Enter eine Datei daneben. Ist schon eine Datei offen, teilt auch Enter die Ansicht (`src/renderer/src/frame/main-view.ts`, `open`); das zeigte Rot 1. Entweder ist das gewollt und der Ablauf nennt es, oder Enter soll die Datei im Feld ersetzen.
+
+- 2026-12-14, Orchestrator: gebaut in Welle 3, Prüfung am Ende. Commits 93fad9078 und 05a6fd031. Gezielt 8/8 grün, je Journey rot gesehen. Journeys +8, alte Fälle -16 (inkl. 22-c, 22b-d). Merge-Konflikt in fake/22b mit technik/211 aufgelöst: dort bleibt nur 22b-b (an technik/218). Offene Produktfrage: Enter in der Dateisuche teilt das Feld, wenn schon eine Datei offen ist; docs/user-flows.md Ablauf 17 nennt nur Cmd+Enter.
