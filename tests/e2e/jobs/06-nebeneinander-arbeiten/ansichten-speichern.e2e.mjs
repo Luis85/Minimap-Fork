@@ -22,7 +22,7 @@ const shellPane = (within) => find('.shell-pane', within)
 /** Die gezeichneten Kanten der Felder, in Lesereihenfolge. */
 const boxes = () =>
   inPage(() =>
-    // ohne Namen: Gemessen werden die Felder der sichtbaren Anordnung, sie haben keinen Namen.
+    // ohne Namen: Gemessen wird in inPage am DOM, dort gibt es kein byRole.
     [...document.querySelectorAll('.arrangement:not(.away) section[data-pane]')].map((element) => {
       const { x, y, width, height } = element.getBoundingClientRect()
       return { x: Math.round(x), y: Math.round(y), width: Math.round(width), height: Math.round(height) }

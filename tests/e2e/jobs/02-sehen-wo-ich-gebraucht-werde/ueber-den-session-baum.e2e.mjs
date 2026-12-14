@@ -22,7 +22,7 @@ const row = (title) => byRole('treeitem', new RegExp(`^${title}, `))
 const tab = (name) => byRole('tab', name)
 /** Der Fokus steht im Baum des Reiters (`sessions` oder `explorer`). */
 const focusIn = (panel) =>
-  // ohne Namen: Der Reiter des Baums ist nur über seine ID zu unterscheiden.
+  // ohne Namen: Der Fokus wird in inPage am DOM geprüft, die ID trennt die Reiter.
   inPage((wanted) => !!document.activeElement?.closest(`#sidebar-panel-${wanted} [role="tree"]`), panel)
 const focusedLabel = () => inPage(() => document.activeElement?.getAttribute('aria-label') ?? null)
 // ohne Namen: Die Einträge über dem Baum stehen in einer Navigation ohne eigenen Namen.

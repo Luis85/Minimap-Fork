@@ -27,7 +27,7 @@ const fieldWith = (text) => fields().filter({ hasText: text })
 const shownFiles = () =>
   inPage(() =>
     [...document.querySelectorAll('section[data-pane]')].map(
-      // ohne Namen: Der Titel des Felds steht nur im Attribut title seiner Überschrift.
+      // ohne Namen: Gelesen wird das Attribut title in inPage am DOM, dort gibt es kein byRole.
       (field) => field.querySelector('.file-label h1')?.getAttribute('title') ?? ''
     )
   )
@@ -63,7 +63,7 @@ nordlicht(({ openProject }) => {
       await test.step('„ neu“ ans Ende tippen', async () => {
         await editorIn(fields().nth(1)).click()
         await inPage(() => {
-          // ohne Namen: Das Textfeld im aktiven Feld hat keinen Namen.
+          // ohne Namen: Die Schreibmarke setzt nur das DOM-Element in inPage, dort gibt es kein byRole.
           const field = document.querySelector('section.active textarea')
           field.setSelectionRange(field.value.length, field.value.length)
         })

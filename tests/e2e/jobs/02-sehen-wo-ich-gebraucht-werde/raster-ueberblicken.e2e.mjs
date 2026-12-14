@@ -21,7 +21,7 @@ nordlicht(({ openProject, startPage }) => {
         if (process.env.MINIMAP_E2E_SCREENSHOTS) {
           // Der temporäre Pfad kann den lokalen Benutzernamen enthalten.
           await inPage((name) => {
-            // ohne Namen: Der Pfad der Kachel ist Text ohne Rolle.
+            // ohne Namen: Der Pfad wird in inPage am DOM verborgen, dort gibt es kein byRole.
             const path = [...document.querySelectorAll('.card .path')].find((el) => el.textContent.endsWith(name))
             if (!path) throw new Error('Pfad der Beispielumgebung fehlt.')
             path.textContent = `/Projekte/${name}`

@@ -41,7 +41,7 @@ nordlicht(({ openProject }) => {
 
       await test.step('Code-Blöcke haben Syntaxfarben und Zeilennummern, je Block ab 1', async () => {
         const blocks = await inPage(() =>
-          // ohne Namen: Nachrichten im Verlauf haben keine eigene Rolle.
+          // ohne Namen: Gezählt und gemessen wird in inPage am DOM, dort gibt es kein byRole.
           [...document.querySelectorAll('[aria-label="Verlauf"] .message.assistant pre')].map((pre) => ({
             colored: !!pre.querySelector('span[style*="color"]'),
             reset: getComputedStyle(pre.querySelector('code')).counterReset,
@@ -87,7 +87,7 @@ nordlicht(({ openProject }) => {
     test('Wer weiter oben liest, behält seine Stelle, während darüber Markdown erscheint', async () => {
       const count = 20
       const id = sessionId(3)
-      // ohne Namen: Nachrichten im Verlauf haben keine eigene Rolle.
+      // ohne Namen: Gezählt und gemessen wird in inPage am DOM, dort gibt es kein byRole.
       const plain = () => inPage(() => document.querySelectorAll('.message.plain').length)
       const held = () => inPage(() => window.heldRendering.length)
 
@@ -139,7 +139,7 @@ nordlicht(({ openProject }) => {
       await test.step('Hochrollen zur ältesten dargestellten Antwort: die Ansicht folgt nicht dem Ende', async () => {
         before = await inPage(() => {
           const chat = document.querySelector('[aria-label="Verlauf"]')
-          // ohne Namen: Nachrichten im Verlauf haben keine eigene Rolle.
+          // ohne Namen: Gezählt und gemessen wird in inPage am DOM, dort gibt es kein byRole.
           const anchor = document.querySelectorAll('.message')[15]
           chat.scrollTop += anchor.getBoundingClientRect().top - chat.getBoundingClientRect().top - 10
           return {
@@ -157,7 +157,7 @@ nordlicht(({ openProject }) => {
             return plain()
           })
           .toBe(0)
-        // ohne Namen: Nachrichten im Verlauf haben keine eigene Rolle.
+        // ohne Namen: Gezählt und gemessen wird in inPage am DOM, dort gibt es kein byRole.
         const after = await inPage(() => document.querySelectorAll('.message')[15].getBoundingClientRect().top)
         expect(Math.abs(after - before.top)).toBeLessThan(2)
       })

@@ -19,7 +19,7 @@ const attachId = 'suche10b'
 const row = (title) => byRole('treeitem', new RegExp(`^${title}, `))
 /** Der Fokus steht im Session-Baum (der Baum selbst oder eine Zeile darin). */
 const focusInSessionTree = () =>
-  // ohne Namen: Der Reiter des Baums ist nur über seine ID zu unterscheiden.
+  // ohne Namen: Der Fokus wird in inPage am DOM geprüft, die ID trennt die Reiter.
   inPage(() => !!document.activeElement?.closest('#sidebar-panel-sessions [role="tree"]'))
 
 nordlicht(({ openProject }) => {

@@ -25,7 +25,7 @@ const tileHeading = () =>
   inPage((label) => {
     // ohne Namen: Lage und Kürzung lesen sich nur aus dem gezeichneten Fenster.
     const title = document.querySelector(`.raster button[aria-label="${label}"]`)
-    // ohne Namen: Die Kopfzeile der Kachel hat keine Rolle.
+    // ohne Namen: Gemessen wird in inPage am DOM, dort gibt es kein byRole.
     const heading = title?.closest('.heading')
     const rename = heading?.querySelector('button[aria-label="Terminal umbenennen"]')?.getBoundingClientRect()
     const close = heading?.querySelector('button[aria-label="Terminal schließen"]')?.getBoundingClientRect()

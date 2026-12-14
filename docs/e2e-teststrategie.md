@@ -83,7 +83,7 @@ Die Stufe `fake` ersetzt Plattform und Claude Code (`tests/fakes/`, `tests/e2e/f
 
 ## Laufzeit und Stabilität
 
-- Gewartet wird auf einen Zustand mit `expect(…)` (bis 10 s) und `waitUntil(…)`. `pause` und festes Warten nur mit einem Kommentar darüber, warum kein Zustand zum Warten taugt.
+- Gewartet wird auf einen Zustand mit `expect(…)` (bis 10 s) und `waitUntil(…)`. In Journeys und Eigenschaften steht `pause` nur mit einem Kommentar darüber, warum kein Zustand zum Warten taugt; die Messungen unter `tests/e2e/messen/` takten ihre Eingaben mit `pause`.
 - `retries: 0` bleibt. Eine Journey, die zweimal in zehn Läufen scheitert, kommt in `test.fixme`, mit Ticketnummer (`<bereich>/<NN>`, Bereich ein Ordner unter `.scratch/`) im Kommentar darüber. Die ESLint-Regel `e2e/fixme-with-ticket` prüft die Nummer in `tests/e2e/**`.
 - Budget: Die Stufe `fake` dauert je System und Shard höchstens 10 % länger als der Grundwert. Grundwert (technik/205, gemessen mit der Suite vor dem Umzug): Dauer des Schritts „Prüfe Electron und erzeuge README-Screenshots“ (`run.mjs --screenshots --shard=<i>/3`, also die Stufe `fake` ohne Bau und Installation) im Workflow `electron-e2e.yml`, Median aus den fünf letzten grünen Läufen vom 14. Dezember 2026 (49238666390, 49241850013, 49248967691, 49255943532, 49274939481). Auf `main` gab es keinen grünen Lauf, der Workflow läuft dort nur von Hand; gemessen sind darum Läufe aus Pull Requests gegen `main`. Die Nachmessung nach dem Umzug (technik/219) steht aus, bis die Suite in CI läuft; ihre Werte kommen ins Ticket und hierher.
 

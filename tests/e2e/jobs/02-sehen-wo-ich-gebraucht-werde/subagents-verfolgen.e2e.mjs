@@ -85,9 +85,9 @@ nordlicht(({ openProject }) => {
         expect(await terminalState()).toEqual({ ...before, same: true })
         // Die Fußzeile mit Herkunft und Subagents bleibt in der Kachel.
         const overflow = await inPage(() => {
-          // ohne Namen: Gemessen wird die Kachel mit Live-Zeile, sie hat keinen Namen.
+          // ohne Namen: Gemessen wird in inPage am DOM, dort gibt es kein byRole.
           const card = document.querySelector('article.has-live')
-          // ohne Namen: Die Fußzeile der Kachel hat keine Rolle.
+          // ohne Namen: Gemessen wird in inPage am DOM, dort gibt es kein byRole.
           return card.querySelector('.tile-meta').getBoundingClientRect().bottom - card.getBoundingClientRect().bottom
         })
         expect(overflow).toBeLessThanOrEqual(0)
