@@ -59,9 +59,11 @@ describe('Kopfzeile je Bereich: Name und genau seine Aktionen (app-rahmen/66)', 
     const wrapper = await panel(area)
     const h2 = heading(wrapper, area).get('h2')
     expect(h2.text()).toBe(name)
+    // Die Region heißt nach dem Namen allein, nicht nach „Zurück zu …“ des Knopfs (app-rahmen/66).
     expect(h2.attributes('id')).toBe(`sidebar-heading-${area}`)
+    expect(h2.get(`#sidebar-heading-name-${area}`).text()).toBe(name)
     expect(region(wrapper, area).attributes('role')).toBe('region')
-    expect(region(wrapper, area).attributes('aria-labelledby')).toBe(`sidebar-heading-${area}`)
+    expect(region(wrapper, area).attributes('aria-labelledby')).toBe(`sidebar-heading-name-${area}`)
     expect(actionNames(wrapper, area)).toEqual(actions)
     for (const button of heading(wrapper, area).findAll('button.icon-button.square')) {
       expect(button.attributes('title')).toContain(button.attributes('aria-label'))
@@ -167,11 +169,17 @@ describe('Kopfzeile: der Name führt zur Übersicht (app-rahmen/66, Entscheidung
     expect(back.find('svg').exists()).toBe(true)
     expect(back.text()).toBe('Sessions')
     expect(back.attributes('title')).toBe('Zurück zu Sessions')
+    // Der Pfeil steht auch im Namen für Vorleser; die Region heißt weiter nur „Sessions“.
+    expect(back.attributes('aria-label')).toBe('Zurück zu Sessions')
+    const labelledBy = region(wrapper, 'sessions').attributes('aria-labelledby')!
+    expect(wrapper.get(`#${labelledBy}`).text()).toBe('Sessions')
+    expect(wrapper.get(`#${labelledBy}`).attributes('aria-label')).toBeUndefined()
     expect(back.attributes('aria-current')).toBeUndefined()
     await back.trigger('click')
     await flushPromises()
     expect(useViewStore().view.kind).toBe('grid')
     expect(link(wrapper, 'sessions').find('svg').exists()).toBe(false)
+    expect(link(wrapper, 'sessions').attributes('aria-label')).toBeUndefined()
   })
 
   it('Feature Backlog: im Board der Pfeil, ein Klick zeigt die Liste der Features', async () => {

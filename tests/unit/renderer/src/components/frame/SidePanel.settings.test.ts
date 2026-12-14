@@ -47,7 +47,7 @@ describe('Seitenleiste auf der Seite Einstellungen (app-rahmen/75, Entscheidung 
     const wrapper = await panel()
     expect(outline(wrapper).isVisible()).toBe(true)
     expect(wrapper.get('#sidebar-panel-sessions').isVisible()).toBe(false)
-    expect(outline(wrapper).attributes('aria-labelledby')).toBe('sidebar-heading-settings')
+    expect(outline(wrapper).attributes('aria-labelledby')).toBe('sidebar-heading-name-settings')
     const heading = outline(wrapper).get('.sidebar-heading')
     expect(heading.get('h2').text()).toBe('Einstellungen')
     expect(heading.findAll('button')).toHaveLength(0)

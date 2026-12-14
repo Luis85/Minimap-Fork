@@ -44,7 +44,7 @@ describe('SidePanel: Inhalt des gewählten Ribbon-Bereichs (app-rahmen/65)', () 
     expect(wrapper.find('[role="tablist"]').exists()).toBe(false)
     expect(wrapper.find('nav.views').exists()).toBe(false)
     expect(shown(wrapper).map((one) => one.attributes('id'))).toEqual(['sidebar-panel-sessions'])
-    expect(wrapper.get('#sidebar-panel-sessions').attributes('aria-labelledby')).toBe('sidebar-heading-sessions')
+    expect(wrapper.get('#sidebar-panel-sessions').attributes('aria-labelledby')).toBe('sidebar-heading-name-sessions')
     expect(wrapper.get('#sidebar-heading-sessions').text()).toBe('Sessions')
   })
 

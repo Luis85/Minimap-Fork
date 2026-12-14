@@ -114,6 +114,7 @@ async function openOverview(): Promise<void> {
 
 <template>
   <div class="sidebar-heading">
+    <!-- Die Region heißt nach dem Namen im span (`sidebar-heading-name-…`), nicht nach „Zurück zu …“ des Knopfs. -->
     <h2 :id="`sidebar-heading-${area}`">
       <button
         v-if="link"
@@ -121,13 +122,14 @@ async function openOverview(): Promise<void> {
         class="heading-link"
         :class="{ back: link.back }"
         :aria-current="link.current ? 'page' : undefined"
+        :aria-label="link.back ? t.sidebar.heading.backTo(name) : undefined"
         :title="link.back ? t.sidebar.heading.backTo(name) : undefined"
         @click="openOverview"
       >
         <AppIcon v-if="link.back" name="back" />
-        <span>{{ name }}</span>
+        <span :id="`sidebar-heading-name-${area}`">{{ name }}</span>
       </button>
-      <template v-else>{{ name }}</template>
+      <span v-else :id="`sidebar-heading-name-${area}`" class="heading-name">{{ name }}</span>
     </h2>
     <template v-for="action in buttons" :key="action.key">
       <SessionFilterMenu v-if="action.key === 'filter'" />
@@ -191,7 +193,8 @@ h2 {
   cursor: pointer;
 }
 
-.heading-link span {
+.heading-link span,
+.heading-name {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;

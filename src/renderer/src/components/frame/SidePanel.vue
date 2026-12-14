@@ -132,7 +132,7 @@ defineExpose({ reveal, focusCurrent })
       id="sidebar-panel-explorer"
       class="area-panel"
       role="region"
-      aria-labelledby="sidebar-heading-explorer"
+      aria-labelledby="sidebar-heading-name-explorer"
     >
       <SidebarHeading area="explorer" @collapse="collapseAll" />
       <FileExplorer :environment-name="environmentName" @open-file="actions.openedFile" />
@@ -142,7 +142,7 @@ defineExpose({ reveal, focusCurrent })
       id="sidebar-panel-workspace"
       class="area-panel"
       role="region"
-      aria-labelledby="sidebar-heading-workspace"
+      aria-labelledby="sidebar-heading-name-workspace"
     >
       <SidebarHeading area="workspace" />
       <SidebarWorkspaceList ref="workspaceList" />
@@ -152,7 +152,7 @@ defineExpose({ reveal, focusCurrent })
       id="sidebar-panel-sessions"
       class="area-panel"
       role="region"
-      aria-labelledby="sidebar-heading-sessions"
+      aria-labelledby="sidebar-heading-name-sessions"
       @keydown="slashSearch"
     >
       <SidebarHeading area="sessions" @collapse="collapseAll" />
@@ -173,7 +173,7 @@ defineExpose({ reveal, focusCurrent })
       id="sidebar-panel-features"
       class="area-panel"
       role="region"
-      aria-labelledby="sidebar-heading-features"
+      aria-labelledby="sidebar-heading-name-features"
     >
       <SidebarHeading area="features" />
       <SidebarFeatureList ref="featureList" />
@@ -183,7 +183,7 @@ defineExpose({ reveal, focusCurrent })
       id="sidebar-panel-worktrees"
       class="area-panel"
       role="region"
-      aria-labelledby="sidebar-heading-worktrees"
+      aria-labelledby="sidebar-heading-name-worktrees"
     >
       <SidebarHeading area="worktrees" />
       <WorktreeList ref="worktreeList" @open-worktree="actions.openWorktree" @open-session="actions.open" />
@@ -193,7 +193,7 @@ defineExpose({ reveal, focusCurrent })
       id="sidebar-panel-studio"
       class="area-panel"
       role="region"
-      aria-labelledby="sidebar-heading-studio"
+      aria-labelledby="sidebar-heading-name-studio"
     >
       <SidebarHeading area="studio" @add-prototype="addPrototype" />
       <StudioPanel ref="studioPanel" />
@@ -203,7 +203,7 @@ defineExpose({ reveal, focusCurrent })
       id="sidebar-panel-inbox"
       class="area-panel"
       role="region"
-      aria-labelledby="sidebar-heading-inbox"
+      aria-labelledby="sidebar-heading-name-inbox"
     >
       <SidebarHeading area="inbox" />
       <SidebarInboxList ref="inboxList" />
@@ -213,7 +213,7 @@ defineExpose({ reveal, focusCurrent })
       id="sidebar-panel-workflows"
       class="area-panel"
       role="region"
-      aria-labelledby="sidebar-heading-workflows"
+      aria-labelledby="sidebar-heading-name-workflows"
     >
       <SidebarHeading area="workflows" />
       <SidebarWorkflowList ref="workflowList" :shown="shown === 'workflows'" />
@@ -223,7 +223,7 @@ defineExpose({ reveal, focusCurrent })
       id="sidebar-panel-settings"
       class="area-panel"
       role="region"
-      aria-labelledby="sidebar-heading-settings"
+      aria-labelledby="sidebar-heading-name-settings"
     >
       <SidebarHeading area="settings" />
       <SettingsOutline ref="settingsOutline" />
