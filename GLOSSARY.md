@@ -257,7 +257,7 @@ _Avoid_: Kopfzeile (so hieß die frühere Leiste der Umgebung), Header, Titellei
 _English_: title bar
 
 **Ribbon** (_English_: ribbon):
-Die schmale Leiste links in jedem Umgebungsfenster, die Hauptnavigation: je **Ribbon-Bereich** ein Symbol, unten Einstellungen und Ein-/Ausklappen; ausgeklappt mit Beschriftung. Ein Klick wählt den Bereich, ein Klick auf den gewählten klappt die Seitenleiste ein oder aus. Unten öffnet **Einstellungen** die gleichnamige Seite im Hauptbereich. Das Ausklappen gilt für alle Ordner (`ribbonExpanded`). Plan in `.scratch/app-rahmen/specs/seitenleiste.md`.
+Die schmale Leiste links in jedem Umgebungsfenster, die Hauptnavigation: je **Ribbon-Bereich** ein Symbol, unten Einstellungen und Ein-/Ausklappen; ausgeklappt mit Beschriftung. Ein Klick wählt den Bereich, ein Klick auf den gewählten klappt die Seitenleiste ein oder aus. Unten öffnet **Einstellungen** die gleichnamige Seite im Hauptbereich. Das Ausklappen gilt für alle Ordner (`ribbonExpanded`). Im schmalen Fenster (bis 760 px) steht es immer eingeklappt und öffnet die Seitenleiste als Schublade über dem Hauptbereich. Plan in `.scratch/app-rahmen/specs/seitenleiste.md`.
 _Avoid_: Activity Bar, Symbolleiste, Navigationsleiste
 
 **Ribbon-Bereich** (_English_: ribbon area):
