@@ -275,6 +275,18 @@ button, input, select, textarea { font: inherit; }
 .file-row .added { color: var(--green); }
 .file-row .deleted { color: var(--red); }
 .file-row .rename-arrow { margin: 0 0.35em; }
+/* Neu (Q53): Zeile öffnet die Datei, Knopf am Ende des Namens den Diff. Knopf ohne Rahmen wie .worktree-item .more. */
+.file-line { gap: 4px; }
+.file-line .file-name { flex: 0 1 auto; min-width: 0; padding: 0; color: inherit; background: none; border: 0; font-family: var(--mono); font-size: var(--text-s); text-align: left; cursor: pointer; }
+.file-line .path { flex: 0 1 auto; }
+.file-line .gap { flex: 1; }
+.file-line .word { margin-inline-start: 6px; }
+.diff-button { display: inline-grid; flex: none; place-items: center; width: 24px; height: 24px; padding: 0; color: var(--hidden); background: none; border: 0; border-radius: var(--radius-s); cursor: pointer; }
+.diff-button:hover, .diff-button:focus-visible { color: var(--text); background: var(--line); }
+.diff-button .ui-icon { width: 14px; height: 14px; }
+/* Neu (Q54): Filter der Dateiliste; Feld aus styles/fields.css, Breite hier. */
+.file-filter { display: block; width: min(320px, 100%); min-height: 30px; margin: 2px 0 6px 8px; padding: 4px 8px; font-size: var(--text-m); }
+.file-preview .ln .no + .no { display: none; }
 
 /* Neu: Abschnitte zum Auf- und Zuklappen. Knopf, Pfeil und Drehung aus workflow/BacklogSection.vue (.section-toggle,
    .chev), in der Größe der Überschriften aus worktree-details.css. */
@@ -436,6 +448,7 @@ button, input, select, textarea { font: inherit; }
     <symbol id="i-close" viewBox="0 0 20 20"><path d="m6 6 8 8m0-8-8 8"/></symbol>
     <symbol id="i-terminal" viewBox="0 0 20 20"><path d="M3 4.5h14v11H3zm3 3 2 2-2 2m4 0h3"/></symbol>
     <symbol id="i-folder" viewBox="0 0 20 20"><path d="M2.5 15.5v-10a1 1 0 0 1 1-1h4l2 2h7a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1Z"/></symbol>
+    <symbol id="i-diff" viewBox="0 0 20 20"><path d="M10 3.5v6M7 6.5h6M7 14h6"/></symbol>
     <symbol id="i-right" viewBox="0 0 20 20"><path d="m8 5 5 5-5 5"/></symbol>
     <symbol id="i-next" viewBox="0 0 20 20"><path d="M4 10h12m-5-5 5 5-5 5"/></symbol>
     <symbol id="i-branch" viewBox="0 0 20 20"><path d="M6 2.5a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6ZM6 13.9a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6ZM14 5.5a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6ZM6 6.1v7.8M14 9.1v.4a2.5 2.5 0 0 1-2.5 2.5H9a3 3 0 0 0-3 3"/></symbol>
@@ -672,6 +685,8 @@ function resetState(keep) {
     mainDirty: 2,
     expanded: {},
     diff: null,
+    mode: 'diff',
+    filter: {},
     menu: null,
     dialog: null,
     log: [],
@@ -842,7 +857,7 @@ function renderWorkspace() {
   const keep = shownView === S.selected ? ws.querySelector('.overview')?.scrollTop || 0 : 0
   const f = S.diff ? fileOf(S.diff) : null
   if (S.diff && !f) S.diff = null
-  if (f) { ws.innerHTML = diffHtml(f); shownView = null; return }
+  if (f) { ws.innerHTML = S.mode === 'file' ? previewHtml(f) : diffHtml(f); shownView = null; return }
   ws.innerHTML = `<div class="overview">${w ? worktreeHtml(w) : mainHtml()}</div>`
   ws.querySelector('.overview').scrollTop = keep
   shownView = S.selected
@@ -902,16 +917,23 @@ function mainHtml() {
     + endedHtml(ended)
 }
 
-function toggleHtml(key, heading, count) {
+function toggleHtml(key, heading, count, label = count) {
   const open = sectionOpen(key, count)
-  return `<h2 id="h-${key}"><button type="button" class="section-toggle" data-section="${key}" data-count="${count ?? ''}" aria-expanded="${open}" aria-controls="b-${key}">${icon('right', 'ui-icon chev')}<span>${heading}</span>${count === null ? '' : `<span class="count">${count}</span>`}</button></h2>`
+  return `<h2 id="h-${key}"><button type="button" class="section-toggle" data-section="${key}" data-count="${count ?? ''}" aria-expanded="${open}" aria-controls="b-${key}">${icon('right', 'ui-icon chev')}<span>${heading}</span>${count === null ? '' : `<span class="count">${label}</span>`}</button></h2>`
 }
 function listSection(key, heading, items, total, cap, empty, row) {
   const expanded = S.expanded[key]
-  const shown = expanded ? items : items.slice(0, cap)
-  const more = total - shown.length
-  return `<section aria-labelledby="h-${key}">${toggleHtml(key, heading, total)}<div id="b-${key}"${sectionOpen(key, total) ? '' : ' hidden'}>
-    ${items.length ? `<ul>${shown.map((x) => `<li>${row(x)}</li>`).join('')}</ul>` : `<p class="empty">${empty}</p>`}
+  /* Dateilisten (Q54): Filter über alle Einträge, auch die noch nicht gezeigten; die Kürzung gilt danach. */
+  const filterable = row === fileRow && items.length > 0
+  const query = filterable ? (S.filter[key] || '').trim().toLowerCase() : ''
+  const matched = query ? items.filter((f) => (f.path + ' ' + (f.from || '')).toLowerCase().includes(query)) : items
+  const shown = expanded ? matched : matched.slice(0, cap)
+  const more = (query ? matched.length : total) - shown.length
+  const count = query ? `${matched.length} von ${total}` : total
+  const field = filterable ? `<input type="search" class="file-filter" data-filter="${key}" value="${esc(S.filter[key] || '')}" placeholder="Dateien filtern" aria-label="${esc(heading)} filtern">` : ''
+  const list = matched.length ? `<ul>${shown.map((x) => `<li>${row(x)}</li>`).join('')}</ul>` : `<p class="empty">${items.length ? 'Keine Treffer' : empty}</p>`
+  return `<section aria-labelledby="h-${key}">${toggleHtml(key, heading, total, count)}<div id="b-${key}"${sectionOpen(key, total) ? '' : ' hidden'}>
+    ${field}${list}
     ${more > 0 ? `<button type="button" class="more" data-expand="${key}">und ${more} weitere</button>` : ''}</div></section>`
 }
 function commitRow(c) {
@@ -920,8 +942,13 @@ function commitRow(c) {
 function linesHtml(f) {
   return f.binary ? '<span class="lines">binär</span>' : `<span class="lines" aria-label="${f.added} hinzugefügt, ${f.deleted} entfernt"><span class="added">+${f.added}</span> <span class="deleted">−${f.deleted}</span></span>`
 }
+/* Q53: Ein Klick auf die Zeile öffnet die Datei (gelöschte nicht), das Zeichen am Ende des Namens ihren Diff. */
 function fileRow(f) {
-  return `<button type="button" class="file-row openable" data-file="${esc(f.path)}"><span class="path truncate">${f.from ? `<bdi>${esc(f.from)}</bdi><span class="rename-arrow" aria-hidden="true">→</span>` : ''}<bdi>${esc(f.path)}</bdi></span><span class="word">${esc(f.word)}</span>${f.staging ? `<span class="staging">${f.staging}</span>` : ''}${linesHtml(f)}</button>`
+  const gone = f.word === 'gelöscht'
+  const name = `${f.from ? `<bdi>${esc(f.from)}</bdi><span class="rename-arrow" aria-hidden="true">→</span>` : ''}<bdi>${esc(f.path)}</bdi>`
+  const nameEl = gone ? `<span class="path truncate">${name}</span>` : `<button type="button" class="path truncate file-name" data-file="${esc(f.path)}">${name}</button>`
+  const diff = `<button type="button" class="diff-button" data-diff="${esc(f.path)}" aria-label="Diff von ${esc(f.path)}" title="Diff">${icon('diff')}</button>`
+  return `<div class="file-row file-line${gone ? '' : ' openable'}"${gone ? '' : ` data-file="${esc(f.path)}"`}>${nameEl}${diff}<span class="gap"></span><span class="word">${esc(f.word)}</span>${f.staging ? `<span class="staging">${f.staging}</span>` : ''}${linesHtml(f)}</div>`
 }
 
 /* Alle lebenden Sessions als Kacheln gleich unter dem Block; „braucht dich“ zuerst, noch vor der Karte „Neue Session“,
@@ -977,7 +1004,29 @@ function diffHtml(f) {
         <h1 class="preview-name" tabindex="-1">${icon('file', 'ui-icon small')}${name}</h1>
         <p class="path-line"><span class="word">${esc(f.word)}</span>${lines ? '<span aria-hidden="true">·</span>' + lines : ''}<span aria-hidden="true">·</span>${compare}</p>
       </div>
-      <div class="preview-actions">${gone ? '' : '<button type="button" class="button quiet" data-act="file-preview">Vorschau</button>'}</div>
+      <div class="preview-actions">${gone ? '' : '<button type="button" class="button quiet" data-act="show-file">Datei öffnen</button>'}</div>
+    </header>
+    <div class="diff-body">${body}</div>
+  </div>`
+}
+
+/* Q53: die Datei selbst, wie die Vorschau der App (Stand jetzt), mit „Diff“ als leiser Nebenaktion. */
+function previewHtml(f) {
+  const w = wtById(S.selected)
+  const back = w ? w.name : 'Hauptordner'
+  const rows = diffOf(f)
+  const lines = rows ? rows.filter((r) => r.kind !== 'del' && r.kind !== 'hunk') : null
+  const body = lines
+    ? `<div class="diff file-preview">${lines.map((r, i) => `<div class="ln"><span class="no">${i + 1}</span><span class="no"></span><span class="sign"> </span><span class="text">${esc(r.text)}</span></div>`).join('')}</div>`
+    : '<p class="diff-empty">Binärdatei</p>'
+  return `<div class="diff-view">
+    <header class="preview-bar">
+      <button type="button" class="button back" data-act="diff-back">◀ <bdi>${esc(back)}</bdi></button>
+      <div class="file-label">
+        <h1 class="preview-name" tabindex="-1">${icon('file', 'ui-icon small')}<bdi>${esc(f.path)}</bdi></h1>
+        <p class="path-line"><span class="mono">${esc(w ? '../Minimap.worktrees/' + w.name : '.')}</span></p>
+      </div>
+      <div class="preview-actions"><button type="button" class="button quiet" data-act="show-diff">Diff</button></div>
     </header>
     <div class="diff-body">${body}</div>
   </div>`
@@ -1113,18 +1162,19 @@ function select(id) {
 }
 
 document.addEventListener('click', (event) => {
-  const t = event.target.closest('button, [data-open], [data-item]')
+  const t = event.target.closest('button, [data-open], [data-item], [data-file]')
   if (!event.target.closest('.context-menu') && !event.target.closest('[data-menu-for]')) closeMenu(false)
   if (!t) return
   const d = t.dataset
   if (t.getAttribute('aria-disabled') === 'true') return
   if (d.tab) { S.tab = d.tab; renderSidebar(); return }
-  if (d.jump) { S.selected = d.jump; S.expanded = {}; for (const k in emptyOpen) delete emptyOpen[k]; S.diff = null; writeHash(); render(); return }
+  if (d.jump) { S.selected = d.jump; S.expanded = {}; S.filter = {}; for (const k in emptyOpen) delete emptyOpen[k]; S.diff = null; writeHash(); render(); return }
   if (d.section) { toggleSection(d.section, d.count === '' ? null : Number(d.count)); renderWorkspace(); document.querySelector(`[data-section="${d.section}"]`)?.focus(); return }
   if (d.menuFor) { event.stopPropagation(); openMenu(d.menuFor, t); return }
   if (d.menu) { closeMenu(false); act(d.menu, d.wt); return }
   if (d.expand) { S.expanded[d.expand] = true; renderWorkspace(); return }
-  if (d.file) { S.diff = d.file; writeHash(); renderWorkspace(); $('.preview-name')?.focus({ preventScroll: true }); return }
+  if (d.file) { S.diff = d.file; S.mode = 'file'; writeHash(); renderWorkspace(); $('.preview-name')?.focus({ preventScroll: true }); return }
+  if (d.diff) { S.diff = d.diff; S.mode = 'diff'; writeHash(); renderWorkspace(); $('.preview-name')?.focus({ preventScroll: true }); return }
   if (d.open) { const s = S.sessions.find((x) => x.id === d.open); log('ansicht', `öffnet die Session „${s.title}“ im Feld`); return }
   if (d.item) { select(d.item); writeHash(); return }
   switch (d.act) {
@@ -1132,10 +1182,11 @@ document.addEventListener('click', (event) => {
     case 'diff-back': {
       const path = S.diff
       S.diff = null; writeHash(); renderWorkspace()
-      const row = [...document.querySelectorAll('[data-file]')].find((x) => x.dataset.file === path)
+      const row = [...document.querySelectorAll(S.mode === 'file' ? '[data-file]' : '[data-diff]')].find((x) => (x.dataset.file || x.dataset.diff) === path)
       row?.focus({ preventScroll: false }); return
     }
-    case 'file-preview': log('ansicht', `öffnet ${S.diff} als Vorschau (Stand jetzt)`); return
+    case 'show-file': S.mode = 'file'; writeHash(); renderWorkspace(); $('.preview-name')?.focus({ preventScroll: true }); return
+    case 'show-diff': S.mode = 'diff'; writeHash(); renderWorkspace(); $('.preview-name')?.focus({ preventScroll: true }); return
     case 'merge-go': {
       const w = wtById(S.dialog.id)
       S.sessions.push(ses('merge' + S.next++, w.id, 'Worktree zusammenführen', 'running', { time: 'gerade', message: 'Übernehme den Stand der Basis …' }))
@@ -1157,6 +1208,16 @@ document.addEventListener('contextmenu', (event) => {
   openMenu(item.dataset.item, null, event.clientX, event.clientY)
 })
 
+/* Filter der Dateiliste: neu zeichnen, Fokus und Cursor bleiben im Feld. */
+document.addEventListener('input', (event) => {
+  const key = event.target.dataset?.filter
+  if (!key) return
+  S.filter[key] = event.target.value
+  const pos = event.target.selectionStart
+  renderWorkspace()
+  const field = document.querySelector(`[data-filter="${key}"]`)
+  field?.focus(); field?.setSelectionRange(pos, pos)
+})
 document.addEventListener('keydown', (event) => {
   if (event.target.closest && event.target.closest('.context-menu')) {
     const items = [...document.querySelectorAll('.context-menu [role=menuitem]')]
@@ -1193,7 +1254,7 @@ function writeHash() {
   const parts = []
   if (S.stress) parts.push('stress')
   parts.push(`worktree=${S.selected}`)
-  if (S.diff) parts.push('diff=' + encodeURIComponent(S.diff).replace(/%2F/g, '/'))
+  if (S.diff) parts.push((S.mode === 'file' ? 'file=' : 'diff=') + encodeURIComponent(S.diff).replace(/%2F/g, '/'))
   if (!$('#proto-panel').hidden) parts.push('panel')
   writing = true
   history.replaceState(null, '', '#' + parts.join('&'))
@@ -1206,7 +1267,8 @@ function applyHash() {
   resetState(true)
   if (opts.tab) S.tab = opts.tab
   if (opts.worktree) S.selected = opts.worktree === 'main' || wtById(opts.worktree) ? opts.worktree : 'main'
-  if (opts.diff) S.diff = opts.diff
+  if (opts.diff) { S.diff = opts.diff; S.mode = 'diff' }
+  if (opts.file) { S.diff = opts.file; S.mode = 'file' }
   closeDialog()
   render()
   setPanel(!!opts.panel)
