@@ -60,10 +60,10 @@ Kategorien: **1** Schritt einer Journey; **2** gehört nach unten, Test neu gesc
 | „Pfad eingeben …“: fehlender Pfad, Entfernen | 04:281 | 1 | UC 5, Schritte 5 und 6 |
 | Feld erst auf Wunsch; `../draussen.md` als Hinweis, nicht als Fehler | 04:281, 04:286 | 3 | `wf/TicketReferences.test.ts:61`, `:79` |
 | Von außen geändert: nichts geschrieben, Konflikt | 04:299 | 1 | UC 4, Abzweig „Hat sich die Datei von außen geändert …“, Schritte 2 und 3 |
-| Konflikt gehört zu #02, #03 ohne leeren Kasten | 04:316 | 3 | `wf/TicketDetails.test.ts:126` |
+| Konflikt gehört zu #02, #03 ohne leeren Kasten | 04:316 | 3 | `wf/TicketDetails.test.ts:128` |
 | „Auf neuem Stand anwenden“ | 04:320 | 1 | UC 4, Abzweig Konflikt, Schritt 4 |
 | Schließen erst mit allen Kriterien, Rückfrage, resolved | 04:329 | 1 | UC 4, Schritte 5 bis 8 |
-| geschlossen: keine Spaltenauswahl | 04:342 | 3 | `wf/TicketDetails.test.ts:155` |
+| geschlossen: keine Spaltenauswahl | 04:342 | 3 | `wf/TicketDetails.test.ts:157` |
 | „Wieder öffnen“ holt den Status zurück | 04:345 | 1 | UC 4, Schritte 9 und 10 |
 | Referenz öffnet die Vorschau | 04:355 | 1 | UC 5, Schritt 7 |
 
@@ -110,16 +110,16 @@ Kategorien: **1** Schritt einer Journey; **2** gehört nach unten, Test neu gesc
 | 04c-b „füllt aus dem Raster mit einer Vorlage ohne Feature den Dialog „Neue Session“ vor“ | 04c:152 | | Keine Grenze: alles im Fenster, darum kein Job nötig |
 | · Pfeil: Auswahl, Vorgaben ohne Standard, `/grilling` | 04c:166 | 3 | `wf/TemplatePicker.test.ts:140` |
 | · Esc verbraucht, Fokus zurück auf den Pfeil | 04c:179 | 3 | `wf/TemplatePicker.test.ts:120`; `wf/TemplateSplitButton.test.ts:66` |
-| · „Weiter“: „Neue Session“ mit dem geänderten Prompt, nichts gestartet | 04c:185 | 2 neu | `renderer/src/components/sessions/NewSessionCard.test.ts:158`; `wf/TemplatePicker.test.ts:181`; ohne Ticket-Block: `renderer/src/components/sessions/NewSessionDialog.test.ts:205` |
+| · „Weiter“: „Neue Session“ mit dem geänderten Prompt, nichts gestartet | 04c:185 | 2 neu | `renderer/src/components/sessions/NewSessionCard.test.ts:158`; `wf/TemplatePicker.test.ts:181`; ohne Ticket-Block: `renderer/src/components/dialogs/NewSessionDialog.test.ts:205` |
 | · „Mit Optionen“: leerer Prompt | 04c:200 | 2 neu | `renderer/src/components/sessions/NewSessionCard.test.ts:170` |
 | 04c-c „öffnet über „Mit Optionen…“ den Dialog mit Ticket-Block …“ | 04c:211 | | |
-| · „Mit Optionen…“ an der Karte: Dialog mit Prompt und Ticket-Block | 04c:224 | 3 | `wf/TemplatePicker.test.ts:107`; `wf/TemplateSplitButton.test.ts:110`; `renderer/src/stores/workflow-board.test.ts:277`; `renderer/src/components/sessions/NewSessionDialog.test.ts:154`, `:193`, `:79` |
+| · „Mit Optionen…“ an der Karte: Dialog mit Prompt und Ticket-Block | 04c:224 | 3 | `wf/TemplatePicker.test.ts:107`; `wf/TemplateSplitButton.test.ts:110`; `renderer/src/stores/workflow-board.test.ts:277`; `renderer/src/components/dialogs/NewSessionDialog.test.ts:154`, `:193`, `:79` |
 | · Alt+Klick öffnet den Dialog mit der Standard-Vorlage | 04c:246 | 3 | `wf/TicketState.test.ts:42`; `renderer/src/stores/workflow-board.test.ts:425` |
 | · Tooltip „Alt+Klick: mit Optionen“ an der Karte | 04c:245 | 2 neu | `wf/TicketState.test.ts:54` |
 | · laufende Session am Ticket: „frei“ | 04c:259 | 1 | UC 6, Abzweig „Läuft schon eine Session am Ticket …“, Schritt 1 |
 | · Rückfrage, Fokus auf „Zur Session wechseln“ | 04c:281 | 1 | UC 6, Abzweig, Schritt 2 |
 | · „Abbrechen“ tut nichts, Fokus zurück | 04c:285 | 3 | `wf/StartQuestionDialog.test.ts:54`; `renderer/src/stores/workflow-board.test.ts:387` |
-| · dieselbe Rückfrage aus den Details, Esc | 04c:290 | 3 | `renderer/src/composables/use-ticket-next-step.test.ts:48`; `wf/StartQuestionDialog.test.ts:54` |
+| · dieselbe Rückfrage aus den Details, Esc | 04c:290 | 3 | `renderer/src/composables/use-ticket-next-step.test.ts:39`; `wf/StartQuestionDialog.test.ts:54` |
 | · „Zur Session wechseln“, Zurück ins Board | 04c:299 | 1 | UC 6, Abzweig, Schritte 3 und 4 |
 | · „Trotzdem neue starten“, abgelehnter Start | 04c:308 | 3 | `renderer/src/stores/workflow-board.test.ts:398`; `renderer/src/stores/new-session.test.ts:47` |
 
@@ -129,7 +129,7 @@ Neu ohne alten Fall: UC 6, Hauptweg „Die Session startet mit eigenem Auftrag a
 
 ### Rot gesehen (14. Dezember 2026)
 
-**Journeys:** ein Lauf mit acht zurückgenommenen Wirkungen in `src/`, `npm run build:e2e`, dann `MINIMAP_E2E_GREP='Backlog steuern'`: 11 von 11 rot, jede an ihrem eigenen Schritt. Danach `git checkout -- src`, `git status --short src` leer, neu gebaut.
+**Journeys:** acht zurückgenommene Wirkungen in `src/`, `npm run build:e2e`, dann `MINIMAP_E2E_GREP='Backlog steuern'`. Im ersten roten Lauf schrieb `writeLink` trotz Änderung weiter (Vorrang von `&&` vor `?:`): 7 rot, 4 grün. Richtig zurückgenommen, im zweiten Lauf 11 von 11 rot, jede an ihrem eigenen Schritt. Danach `git checkout -- src`, `git status --short src` leer, neu gebaut.
 
 | Journey | Zurückgenommen | Rot im Schritt |
 | --- | --- | --- |
@@ -165,15 +165,16 @@ Neu ohne alten Fall: UC 6, Hauptweg „Die Session startet mit eigenem Auftrag a
 
 | Lauf | Filter | Ergebnis |
 | --- | --- | --- |
-| 1 | `Backlog steuern` | 11 fehlgeschlagen: Ansichten stehen im Reiter „Work“ (Hilfe angepasst) |
+| 1 | `Backlog steuern` | 0 bestanden, 11 fehlgeschlagen: Ansichten stehen im Reiter „Work“ (Hilfe angepasst) |
 | 2 | `Backlog steuern` | 7 bestanden, 4 fehlgeschlagen, 3,0 min (Selektoren, Zeilenumbrüche) |
 | 3 | `Backlog steuern` | 10 bestanden, 1 fehlgeschlagen, 1,9 min (Leerzeile nach dem neuen Frontmatter) |
 | 4 | `schließt sich und öffnet sich wieder` | 1 fehlgeschlagen (Inhalt der Datei nun in der Meldung) |
 | 5 | `hält Filter, Liste, Details` (Rest in `fake/04`) | 1 bestanden, 17,2 s |
-| rot | `Backlog steuern`, `src/` zurückgenommen | 11 fehlgeschlagen, s. o. |
+| rot 1 | `Backlog steuern`, `src/` zurückgenommen | 4 bestanden, 7 fehlgeschlagen, 3,5 min (`writeLink` noch wirksam) |
+| rot 2 | `Backlog steuern`, `src/` zurückgenommen | 11 fehlgeschlagen, s. o. |
 | grün | `Backlog steuern`, `src/` zurück, neu gebaut | 11 bestanden, 0 übersprungen, 1,5 min |
 
-**Zahlen:** Journeys neu 11 (7 Use Cases: 7 Hauptwege, 4 Abzweige). Alte Fälle entfernt 6 (1 aus `04`, 2 aus `04b`, 3 aus `04c`); `fake/04` behält dafür einen neuen, kleinen Fall mit den Maßen (an technik/218 übergeben). `tests/e2e/run.mjs` unverändert. README-Bilder: `workflow-features` (UC 1, Schritt 1) und `workflow-ticket` (UC 4, Schritt 2) rufen weiter `readmeShot`; `npm run screenshots` lief hier nicht, weil ein Teillauf nicht alle sechs Bilder macht und ein voller Lauf nicht beauftragt war.
+**Zahlen:** Journeys neu 11 (7 Use Cases: 7 Hauptwege, 4 Abzweige). Alte Fälle entfernt 6 (1 aus `04`, 2 aus `04b`, 3 aus `04c`); `fake/04` behält dafür einen neuen, kleinen Fall mit den Maßen (an technik/218 übergeben). `tests/e2e/run.mjs` unverändert. README-Bilder: `workflow-features` (UC 1, Schritt 1) und `workflow-ticket` (UC 4, Schritt 2) rufen weiter `readmeShot`. Geprüft mit `MINIMAP_E2E_GREP='Backlog steuern'`, `MINIMAP_SCREENSHOT_OUTPUT_DIR` auf einen Ordner außerhalb des Repos und `node tests/e2e/run.mjs --screenshots --shard=1/1` (mit `--shard` fehlen die übrigen vier Bilder ohne Fehler): 11 bestanden, „README-Screenshots (2 von 6)“, beide Bilder entstehen. Ein voller Lauf von `npm run screenshots` war nicht beauftragt.
 
 **Geteilte Dateien:** `shared.mjs`, `driver.mjs`, `fixtures.mjs` und `harness.mjs` unverändert. `tests/e2e/support/workflow-board.mjs`: nicht mehr genutzte Hilfen entfernt, `ticket` nicht mehr exportiert; bleibt für `fake/04` und `fake/32b`.
 
