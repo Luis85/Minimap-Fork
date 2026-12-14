@@ -175,6 +175,8 @@ describe('NewSessionCard: Vorlage und Optionen (session-templates/07)', () => {
     await wrapper.get('.new-actions > button.new-options').trigger('click')
     expect(openDialog).toHaveBeenCalledWith()
   })
+})
+
 describe('NewSessionCard: „Neue Session“ mit Alt (technik/210)', () => {
   it('öffnet mit gedrückter Alt-Taste den Dialog „Neue Session“, statt gleich zu starten', async () => {
     const { wrapper, api } = mountCard({ state: 'ok' })
