@@ -51,7 +51,11 @@ const startsSession = (state: AppMenuState): boolean => state.inEnvironment && s
 export type GoCommand = Exclude<keyof Messages['menu']['go'], 'label'>
 
 /** Ein Eintrag unter „Gehe zu“: geht an das Fenster einer Umgebung. */
-const go = (command: GoCommand, section: string, keys: KeySpec): AppMenuCommand & { readonly window: true } => ({
+const go = (
+  command: GoCommand,
+  section: string,
+  keys: KeySpec
+): AppMenuCommand & { readonly window: true; readonly keys: KeySpec } => ({
   title: (m) => m.menu.go[command],
   keys,
   scope: 'app',
