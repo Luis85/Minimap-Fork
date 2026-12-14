@@ -1,0 +1,51 @@
+# Die Git-Leiste liest und schreibt Git
+
+Erweitert [ADR 0016](0016-git-nur-fuer-worktrees.md) und [ADR 0017](0017-git-status-in-der-statusleiste.md) um die Befehle der Git-Leiste. Tickets: [git/06](../../.scratch/git/issues/06-git-leiste-mit-verlauf.md) (lesend), [git-integration/02](../../.scratch/git-integration/issues/02-adr-schreibende-git-befehle.md) (schreibend). Entscheidungen: G1–G5 in [`.scratch/git/spec.md`](../../.scratch/git/spec.md), I1–I26 in [`.scratch/git-integration/spec.md`](../../.scratch/git-integration/spec.md).
+
+**Ausgangslage.** Minimap startet `git` bisher nur für Worktrees (ADR 0016) und für `git status` in der Statusleiste (ADR 0017). Außer dem Anlegen und Aufräumen von Worktrees ist das reine Beobachtung. `PRODUCT.md` schließt ein „Git interface“ aus. Die Git-Leiste (Verlauf, Änderungen, Diff) und die Aktionen des Features Git Integration brauchen mehr: Sie lesen Verlauf, Branches, Diffs und Stashes und führen die üblichen Git-Schritte selbst aus (I2). Damit schreibt Minimap zum ersten Mal in das Repo des Nutzers.
+
+**Entscheidung.** Minimap startet `git` zusätzlich für die Git-Leiste, im Hauptordner der Umgebung, mit den Befehlen unten und nur mit ihnen.
+
+*Lesen* (mit `--no-optional-locks`, wo der Befehl es kennt; kein Fetch):
+
+- `log` mit festem `--format` (Hash, Eltern, Autor, Zeit, Betreff, Refs) und `--no-color --no-show-signature`: der Verlauf als Graph. Ein fester Aufbau ist maschinell lesbar; `log.showSignature` und Farben in der Konfiguration stören nicht.
+- `show` und `diff --raw --numstat` mit `--no-ext-diff --no-textconv`: die Dateien eines Commits und der Diff einer Datei darin. Kein Programm aus der Konfiguration startet.
+- `diff` und `diff --cached` im Arbeitsordner, mit denselben Optionen: der Diff einer geänderten oder vorgemerkten Datei unter „Änderungen“.
+- `for-each-ref` mit `--format` über `refs/heads` und `refs/remotes`: lokale Branches mit Upstream und Zeit, Remote-Branches mit letztem Commit (I18). Es liest den Stand des letzten Fetch.
+- `stash list` und `stash show -p`: die Liste der Stashes und ihr Diff (I15).
+
+*Schreiben*, je auf Klick des Nutzers, nie von selbst:
+
+- **Vormerken und zurücknehmen** ganzer Dateien: `add -- <datei>` und `restore --staged -- <datei>`. Teile einer Datei nicht (I10). `add` merkt auch eine Konfliktdatei als gelöst vor (I23).
+- **Commit:** `commit -m`. Grund: der Kern des Alltags (I3, I10).
+- **Amend:** `commit --amend`, mit Rückfrage, wenn der Commit schon gepusht ist, weil danach ein Force Push nötig wird (I10, I22).
+- **Fetch:** `fetch`. Grund: den Stand des Remotes sehen (I7).
+- **Pull:** erst `pull --ff-only`. Geht das nicht, wählt der Nutzer `pull --no-rebase` (Merge) oder `pull --rebase`, nur mit dem Upstream des aktuellen Branches (I8). Bei Konflikten: `merge --abort` oder `merge --continue` bzw. `rebase --abort` oder `rebase --continue` (I9). Grund: Ein Pull auseinandergelaufener Branches ist ohne Merge oder Rebase nicht zu Ende zu bringen.
+- **Push:** `push`. `push -u <remote> <branch>` beim ersten Push eines Branches (I14). `push --force-with-lease` nach „Push abgewiesen“ und nach Amend eines gepushten Commits, nur nach deutlicher Rückfrage (I5, I22); die Oberfläche nennt es „Force Push“. `push <remote> --delete <branch>` löscht einen Branch auf dem Remote, nach Rückfrage, nie den Standard-Branch (I19).
+- **Branch wechseln:** `switch <branch>`. `switch -c <name>` legt einen neuen an. `switch --track <remote>/<branch>` checkt einen Remote-Branch aus (I25). Ein Branch, der in einem Worktree ausgecheckt ist, bleibt gesperrt (I12).
+- **Branch löschen:** `branch -d` für zusammengeführte Branches, `branch -D` für Branches mit nicht zusammengeführten Commits, jeweils nach Rückfrage, die bei `-D` nennt, was verloren geht (I5, I19).
+- **Verwerfen:** `restore -- <datei>` für verfolgte Dateien, `clean -f -- <datei>` nur für einzeln benannte, nicht verfolgte Dateien, nie für ganze Ordner oder per Muster. Nach Rückfrage mit den Dateien (I5).
+- **Stash:** `stash push` (mit `-u` und `-m`, auch zum Wechseln mit störenden Änderungen, I11), `stash apply`, `stash pop`, `stash drop`. `drop` nach Rückfrage (I15).
+
+*Grenzen:*
+
+- **Nur der Hauptordner** der Umgebung. Keine Aktionen in Worktrees; sie bleiben im Tab „Worktrees“ (I12).
+- **Kein Fetch im Hintergrund.** Minimap holt nur auf Klick (Fetch, Pull). Die Leiste zeigt, wie alt der Stand ist (I7).
+- **Fetch, Pull und Push laufen sichtbar in node-pty,** auch `push --delete`. Was Git fragt (Anmeldung, Passphrase, Host-Schlüssel), fragt es in diesem Terminal. Credential-Helper und ssh-agent des Systems gelten wie im Terminal; Minimap speichert kein Geheimnis und fängt keine Abfrage ab (I6).
+- **Nur zwei Änderungen an der Git-Konfiguration:** `push -u` (I14) und `switch --track` (I25) tragen den Upstream eines Branches in `.git/config` ein. Sonst schreibt Minimap weder Git- noch Claude-Konfiguration; Einstellungen gehen nur an den einzelnen Aufruf (`git -c …`).
+- **Kein blankes `--force`.** Nur `--force-with-lease`, nach Rückfrage (I5).
+- **Rückfrage bei laufenden Sessions.** Ändert eine Aktion Dateien im Arbeitsordner (Wechseln, Pull, Verwerfen, Stash) und arbeiten Sessions in diesem Ordner, fragt Minimap vorher nach und nennt sie; der Nutzer kann fortfahren (I4). Vormerken, Commit, Fetch und Push fragen dafür nicht.
+- **Riskante Aktionen** (`--force-with-lease`, `branch -D`, `push --delete`, Verwerfen, `stash drop`, `merge --abort`, `rebase --abort`) nur nach einer deutlichen Rückfrage, die sagt, was verloren geht (I5).
+- **Nicht erlaubt:** freies Merge, Rebase, Cherry-Pick, Reset, Tags, Teile einer Datei vormerken (I3, I10).
+- **Hinter dem Port aus ADR 0016.** Jeder Befehl ist ein benannter Befehl von `GitCli` ([`src/main/ports/git-cli.ts`](../../src/main/ports/git-cli.ts)); `HostPlatform.runGit` startet ihn. Namen von Branch, Datei und Commit, die Git als Option lesen könnte, starten kein `git` (`--` und [`ref-name.ts`](../../src/shared/git/ref-name.ts)). Ohne Git oder ohne Repo fehlen alle Aktionen; die Leiste zeigt, was sie ohne Git zeigen kann.
+
+**Warum.** Wer mit Claude-Sessions arbeitet, will die üblichen Git-Schritte neben ihnen sehen und tun, ohne das Terminal zu wechseln (I2, I13). Lesen allein reicht dafür nicht. Die Grenzen halten das Versprechen „zurückhaltend“ und „sorgfältig mit laufender Arbeit“: nichts geschieht im Hintergrund, nichts Unumkehrbares ohne Rückfrage, keine Geheimnisse bei Minimap, kein stiller Eingriff in die Konfiguration, und Sessions im selben Ordner werden genannt, bevor Dateien sich ändern. Sichtbar in node-pty heißt: Git fragt, wie es im Terminal fragt, und Minimap muss nichts über Anmeldungen wissen.
+
+**Folgen.**
+
+- `PRODUCT.md` nennt die Git-Leiste bei „Built“ und die Grenze bei „Not in version 1“; „no Git interface“ entfällt.
+- Neue Git-Befehle außerhalb der Listen von ADR 0016, ADR 0017 und diesem ADR brauchen ein neues ADR.
+- Mindestversion und Gründe zu `GitCli` aus ADR 0016 und 0017 gelten für alle Zwecke.
+- Die Aktionen können Dateien im Arbeitsordner ändern, in dem Sessions laufen; die Rückfrage (I4) ist die Vorkehrung, kein Schutz.
+
+Entschieden am 13. Dezember 2026.

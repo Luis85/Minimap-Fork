@@ -11,7 +11,16 @@ import type { Session } from '../../../../shared/session'
 import { announce, buildAnnouncement } from '../../composables/use-announcer'
 import { useMessages } from '../../composables/use-i18n'
 import type { Pane } from '../../frame/layout'
-import { fileOf, readingOf, shellOf, terminalOf, ticketCopyOf, worktreeFileOf } from '../../frame/main-view'
+import {
+  fileOf,
+  gitDiffOf,
+  gitRemoteBranchesOf,
+  readingOf,
+  shellOf,
+  terminalOf,
+  ticketCopyOf,
+  worktreeFileOf
+} from '../../frame/main-view'
 import { paneElementId } from '../../frame/pane-element'
 import { boxStyle, type Box } from '../../sessions/split-view'
 import { useDragStore } from '../../stores/drag'
@@ -31,6 +40,10 @@ const EmptyPane = defineAsyncComponent(() => import('./EmptyPane.vue'))
 const EmptyDropZone = defineAsyncComponent(() => import('./EmptyDropZone.vue'))
 /** Die Worktree-Kopie eines Tickets (worktree-management/23) lädt erst, wenn es eine gibt. */
 const TicketCopyPreview = defineAsyncComponent(() => import('../preview/TicketCopyPreview.vue'))
+/** Der Diff aus der Git-Leiste (git/06) lädt erst, wenn es einen gibt. */
+const GitDiffPane = defineAsyncComponent(() => import('../git-bar/GitDiffPane.vue'))
+/** Die Tabelle der Remote-Branches (git-integration/11) lädt erst, wenn sie offen ist. */
+const GitRemoteBranchesPane = defineAsyncComponent(() => import('../git-bar/GitRemoteBranchesPane.vue'))
 
 const props = defineProps<{ pane: Pane; box: Box | undefined; sessions: Session[] }>()
 const emit = defineEmits<{ back: []; stage: [pane: string, stage: HTMLElement | undefined] }>()
@@ -50,16 +63,52 @@ const filePath = computed(() => fileOf(props.pane.content))
 const shellId = computed(() => shellOf(props.pane.content))
 const ticketCopy = computed(() => ticketCopyOf(props.pane.content))
 const worktreeFile = computed(() => worktreeFileOf(props.pane.content))
+const worktreePreview = computed(() => {
+  if (ticketCopy.value)
+    return {
+      ...ticketCopy.value,
+      worktreeFile: false,
+      key: `copy:${ticketCopy.value.worktree}:${ticketCopy.value.path}`
+    }
+  if (worktreeFile.value)
+    return {
+      ...worktreeFile.value,
+      worktreeFile: true,
+      key: `worktree:${worktreeFile.value.worktree}:${worktreeFile.value.path}`
+    }
+  return undefined
+})
+const gitPane = computed(() => {
+  const diff = gitDiffOf(props.pane.content)
+  if (diff) {
+    return {
+      component: GitDiffPane,
+      key: `diff:${JSON.stringify(diff.target)}`,
+      props: { pane: props.pane.id, target: diff.target }
+    }
+  }
+  if (gitRemoteBranchesOf(props.pane.content)) {
+    return {
+      component: GitRemoteBranchesPane,
+      key: 'git-remote-branches',
+      props: { pane: props.pane.id }
+    }
+  }
+  return undefined
+})
 function nativeTitle(session: Session) {
   return session.title ?? session.model ?? session.cwd
 }
-const showPaneZones = computed(() => drag.zonesShown && drag.draggedPane !== props.pane.id)
-const showEmptyZone = computed(() => drag.centerShown && !props.pane.content && !props.pane.locked)
 /** Mehr als ein Feld und dieses hat die Tastatur: hervorgehoben. */
 const current = computed(() => mainView.isSplit && mainView.activePane === props.pane.id)
 /** Ein anderes Feld ist vergrößert: Dieses bleibt angehängt, ist aber unsichtbar und ohne Tastatur. */
 const covered = computed(() => mainView.maximized !== undefined && mainView.maximized !== props.pane.id)
 const hasKeys = computed(() => mainView.activePane === props.pane.id)
+const sectionStyle = computed(() => (props.box ? boxStyle(props.box) : undefined))
+const sectionTabIndex = computed(() => (props.box ? undefined : -1))
+const fadeMode = computed(() => (fade.value ? 'steps' : 'steps-switch'))
+const showDropZones = computed(() => drag.zonesShown && drag.draggedPane !== props.pane.id)
+const showEmptyDropZone = computed(() => drag.centerShown && !props.pane.content && !props.pane.locked)
 
 const shownBuild = computed(() => (terminalId.value ? terminals.builds.get(terminalId.value) : undefined))
 /** Der Aufbau, solange er läuft oder scheiterte. Danach ist das Terminal zu sehen. */
@@ -120,8 +169,8 @@ function typeAhead(event: KeyboardEvent): void {
     class="field"
     :class="{ active: current, covered, maximized: mainView.maximized === pane.id, detail: !box }"
     :inert="covered"
-    :style="box && boxStyle(box)"
-    :tabindex="box ? undefined : -1"
+    :style="sectionStyle"
+    :tabindex="sectionTabIndex"
     :id="paneElementId(pane.id)"
     :data-pane="pane.id"
     @pointerdown.capture="activate"
@@ -155,10 +204,11 @@ function typeAhead(event: KeyboardEvent): void {
       @close="terminals.closePane(pane.id)"
     />
     <TicketCopyPreview
-      v-else-if="ticketCopy"
-      :key="`copy:${ticketCopy.worktree}:${ticketCopy.path}`"
-      :path="ticketCopy.path"
-      :worktree="ticketCopy.worktree"
+      v-else-if="worktreePreview"
+      :key="worktreePreview.key"
+      :path="worktreePreview.path"
+      :worktree="worktreePreview.worktree"
+      :worktree-file="worktreePreview.worktreeFile"
       :pane="pane.id"
       :class="{ current }"
       :split="mainView.isSplit"
@@ -166,18 +216,12 @@ function typeAhead(event: KeyboardEvent): void {
       @back="emit('back')"
       @close="terminals.closePane(pane.id)"
     />
-    <TicketCopyPreview
-      v-else-if="worktreeFile"
-      :key="`worktree:${worktreeFile.worktree}:${worktreeFile.path}`"
-      :path="worktreeFile.path"
-      :worktree="worktreeFile.worktree"
-      worktree-file
-      :pane="pane.id"
+    <component
+      :is="gitPane.component"
+      v-else-if="gitPane"
+      :key="gitPane.key"
+      v-bind="gitPane.props"
       :class="{ current }"
-      :split="mainView.isSplit"
-      :active="hasKeys"
-      @back="emit('back')"
-      @close="terminals.closePane(pane.id)"
     />
     <PaneTerminal
       v-else-if="terminalId"
@@ -189,7 +233,7 @@ function typeAhead(event: KeyboardEvent): void {
       :sessions="sessions"
       :pane="pane.id"
       :build="build"
-      :fade="fade ? 'steps' : 'steps-switch'"
+      :fade="fadeMode"
       @retry="retry"
       @key="typeAhead"
     />
@@ -212,8 +256,8 @@ function typeAhead(event: KeyboardEvent): void {
       @back="emit('back')"
     />
     <EmptyPane v-else :pane="pane.id" :unresolved="pane.unresolved" :class="{ current }" />
-    <PaneDropZones v-if="showPaneZones" :pane="pane.id" />
-    <EmptyDropZone v-if="showEmptyZone" :pane="pane.id" />
+    <PaneDropZones v-if="showDropZones" :pane="pane.id" />
+    <EmptyDropZone v-if="showEmptyDropZone" :pane="pane.id" />
   </section>
 </template>
 

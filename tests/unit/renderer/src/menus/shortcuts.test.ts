@@ -6,7 +6,7 @@ describe('Kürzel je System', () => {
     const shortcuts = shortcutsFor({ id: 'darwin' })
     expect(shortcuts.modifier).toBe('metaKey')
     expect(shortcuts.label('Enter')).toBe('Cmd+Enter')
-    expect(shortcuts.titled('Zurück zum Raster', 'go-backToGrid')).toBe('Zurück zum Raster (Cmd+Shift+G)')
+    expect(shortcuts.titled('Zurück zum Raster', 'go-backToGrid')).toBe('Zurück zum Raster (Cmd+Shift+R)')
     expect(shortcuts.command('open-folder')).toBe('Cmd+O')
   })
 
@@ -14,7 +14,7 @@ describe('Kürzel je System', () => {
     const shortcuts = shortcutsFor({ id: 'win32' })
     expect(shortcuts.modifier).toBe('ctrlKey')
     expect(shortcuts.label('P')).toBe('Ctrl+P')
-    expect(shortcuts.titled('Back to grid', 'go-backToGrid')).toBe('Back to grid (Ctrl+Shift+G)')
+    expect(shortcuts.titled('Back to grid', 'go-backToGrid')).toBe('Back to grid (Ctrl+Shift+R)')
     expect(shortcuts.command('open-folder')).toBe('Ctrl+Shift+O')
   })
 })

@@ -245,11 +245,16 @@ _Avoid_: Hälfte (das frühere Modell mit höchstens zwei), Kachel (die steht im
 Die Ansicht im Hauptbereich, in der der Nutzer in einem oder mehreren Feldern mit Sessions und Dateien arbeitet. „Workspace“ über „Alle Sessions“ zeigt die Zahl der Felder und öffnet die aktuelle Anordnung. Aus der Session-Übersicht führt „Workspace öffnen“ zurück in den Workspace, sobald eine Anordnung gemerkt ist.
 
 **Detailansicht** (_English_: Item detail):
-Zeigt eine Session oder ein Terminal aus der Session-Übersicht oder der Seitenleiste oder eine Datei aus dem Explorer im ganzen Hauptbereich. Die Anordnung des Workspace bleibt dabei erhalten.
+Zeigt eine Session oder ein Terminal aus der Session-Übersicht oder der Seitenleiste oder eine Datei aus dem Explorer im ganzen Hauptbereich. Die Anordnung des Workspace bleibt dabei erhalten. Diffs und Remote-Branches aus der Git-Leiste erscheinen so als Overlay über der Ansicht davor (`showOverlay`): Ein weiterer Klick ersetzt den Inhalt, ✕ oder Esc führen zur Ansicht davor zurück, Teilen übernimmt es als Feld in die Anordnung.
 
 **Anordnung** (_English_: Layout):
 Die Aufteilung der Felder im Workspace und die Auswahl des aktiven Felds. Mit einem Feld erscheint der Workspace im Vollbild. Minimap merkt sich die Anordnung je Umgebung in `layouts.json` im Benutzerdatenordner. Keine Tabs.
 _Avoid_: Split, geteilte Ansicht, Layout im Deutschen
+
+**Git-Leiste**:
+Die eigene Spalte ganz rechts, die sich über Branch und Zustand in der Statusleiste öffnet: Änderungen im Hauptordner, Verlauf des aktuellen Branches als Graph, Diff je Commit und Datei; mit Git Integration dazu die üblichen Git-Schritte (vormerken, committen, Fetch, Pull, Push, Branches, Stashes). Nur im Hauptordner, nicht in Worktrees. Entscheidung in [ADR 0022](docs/adr/0022-git-leiste-liest-und-schreibt.md), Pläne in `.scratch/git/spec.md` und `.scratch/git-integration/spec.md`.
+_Avoid_: Git-Seitenleiste (die rechte Seitenleiste ist eine andere)
+_English_: Git bar
 
 **Titelzeile**:
 Die oberste Zeile jedes Fensters (40 px), die Minimap selbst zeichnet, statt Titelleiste und Menüleiste des Systems: Menü (☰, nicht unter macOS), Knopf der Seitenleiste, Zurück und Vor, Umschalter des Ordners, „Projekt einrichten …“, die Lupe der Suche, der Knopf der rechten Seitenleiste und die Fensterknöpfe des Systems (`titleBarOverlay`; unter macOS die Ampel). Freie Stellen sind Ziehfläche. Entscheidung in ADR 0012, im Code `TitleBar.vue`.

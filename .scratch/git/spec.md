@@ -14,6 +14,17 @@ Das Feature sammelt, wo Minimap mit Git zusammenarbeitet. Es gehört zum Epic �
 
 „Ordner aus Git klonen“ (früher `git-clone`) hat keine eigene Spezifikation; die Entscheidungen stehen im Ticket [05](issues/05-ordner-aus-git-klonen.md).
 
+## Git-Leiste mit Verlauf
+
+Ticket [06](issues/06-git-leiste-mit-verlauf.md), [Clickdummy](prototype/git-leiste/clickdummy.html). Entschieden am 2026-12-13:
+
+- **G1:** Die Git-Leiste ist eine eigene Leiste ganz rechts, unabhängig vom Lesefenster der rechten Seitenleiste.
+- **G2:** Sie liest nur: Änderungen im Arbeitsordner, Verlauf, Details eines Commits mit Dateien, Diff einer Datei im Feld. Keine schreibenden Git-Aktionen.
+- **G3:** Der Clickdummy zeigt die echte Historie dieses Repos, dazu einen Feature-Branch mit vielen Commits als zweiten Datensatz.
+- **G4** (Runde 2): Der Verlauf zeigt standardmäßig alle Merges der Branch-Linie aufgeklappt. Ein kleiner Knopf mit Zeichen oben am Verlauf schaltet auf die reduzierte Ansicht (nur erste Eltern); die Wahl bleibt erhalten.
+- **G5** (Runde 3): Branches im Graphen haben eigene Farben aus den Stufentönen (violett, türkis, orchidee, stein, reihum); die Linie des aktuellen Branches bleibt grau. Statusfarben (Gelb, Blau, Grün) kommen im Graphen nicht vor.
+- **G6** (2026-12-13, vor dem Bau): ⌘⇧G / Strg+Umschalt+G öffnet und schließt die Git-Leiste, wie die Quellcodeverwaltung in VS Code. „Zurück zum Raster“ gibt die Taste ab und bekommt ⌘⇧R / Strg+Umschalt+R.
+
 ## Code
 
 - Worktrees für Sessions (früher Ticket 06) sind ein eigener Bereich: [worktree-management](../worktree-management/spec.md).

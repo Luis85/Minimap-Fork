@@ -10,7 +10,7 @@ import type { ClaudePrintOptions, ClaudePrintResult, ShellResult } from '../../p
 import type { HostPlatform } from '../../ports/host-platform'
 import { existsSync } from 'node:fs'
 import type { GitRun } from '../../ports/git-cli'
-import { findInFolders, gitEnvironment, gitRunner, isFile } from './git-launch'
+import { findInFolders, gitEnvironment, gitRunner, gitTerminalCommand, isFile } from './git-launch'
 import { claudeEnvironment, findClaudeLaunch, searchFoldersOf, type ClaudeLaunch } from './win32-launch'
 import printWorker from './claude-print-process?modulePath'
 import {
@@ -21,7 +21,7 @@ import {
   type WindowsPrintMessage
 } from './claude-print-process'
 import { systemShellHost } from './shell-host'
-import { windowsShellCommand, type ShellHost } from './shell-launch'
+import { shellEnvironment, windowsShellCommand, type ShellHost } from './shell-launch'
 
 function findLaunch(): ClaudeLaunch | undefined {
   return findClaudeLaunch(process.env['PATH'] ?? '', homedir())
@@ -333,7 +333,11 @@ export function createWindowsPlatform(
       return [roaming, packaged].map((root) => join(root, 'Claude', 'claude-code-sessions'))
     },
     claudeInstallCommand: 'irm https://claude.ai/install.ps1 | iex',
-    shellTerminal: () => windowsShellCommand(shellHost)
+    shellTerminal: () => windowsShellCommand(shellHost),
+    async gitTerminal() {
+      const file = deps.findGit()
+      return file === undefined ? undefined : gitTerminalCommand(file, shellEnvironment(process.env, undefined))
+    }
   }
 }
 

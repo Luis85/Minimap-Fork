@@ -34,6 +34,7 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
       recentSessionTemplates: [],
       sessionsLayout: 'cards',
       backlogCollapsed: {},
+      gitBar: {},
       sessionTreeCollapsed: {},
       workflowOpenOnly: false,
       workflowLibraryLayout: 'gallery',

@@ -74,6 +74,7 @@ Unter `components/` liegt kein TypeScript, nur `.vue` und ihr CSS. `assets/` (Sc
 | `autopilot` | Knopf und Dialog „Autopilot“ (always-on-agents/08): Zustand als Wort, Reiter „Tickets“ und „Einstellungen“; der Knopf unter `components/autopilot/`, der Dialog mit seinen Teilen unter `components/dialogs/`, weil ihn `stores/dialogs.ts` öffnet (Q56) |
 | `setup` | „Projekt einrichten“ |
 | `start` | die Startseite: zuletzt geöffnete Umgebungen, Ordner wechseln |
+| `git-bar` | die Git-Leiste (git/06, ADR 0022): Zeilen und Spuren des Verlaufs (`git-bar/history-rows.ts`, `git-bar/history-graph.ts`), Datei-Zeilen mit ihrem Diff (`git-bar/file-rows.ts`), Namen eines Commits; Stores `stores/git-bar.ts` (Rahmen, gemerkt je Ordner), `stores/git-working.ts`, `stores/git-history.ts`; der Diff im Feld ist der Inhalt `gitDiff` |
 | `frame` | der Rahmen des Fensters: was Fenster und Hauptbereich zeigen, Verlauf mit Zurück und Vor, „Gehe zu“, Titelzeile, Seitenleiste, Teiler, Hinweise des Hauptprozesses ans Fenster |
 
 Drei Ordner reiner Module haben keine Komponenten, weil alle Bereiche sie benutzen: `errors/` (Fehler lesbar machen und ins Protokoll melden), `menus/` (Einträge und Tastatur der Menüs, Kürzel je System), `util/` (kleine Helfer ohne Bereich: Formate in der Sprache der App, „nur die letzte Antwort zählt“, Messung). Ein neuer Helfer kommt nur nach `util/`, wenn er zu keinem Bereich gehört.

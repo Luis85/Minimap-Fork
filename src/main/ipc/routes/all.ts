@@ -55,6 +55,7 @@ import { disposeAll } from '../../lifecycle'
 import { routeEnvironments } from './environments'
 import { routeExplorer } from './explorer'
 import { routeGit } from './git'
+import { routeGitBarAreas } from './git-bar-routes'
 import { routeInbox } from './inbox'
 import { routeInboxExchange } from './inbox-exchange'
 import { routeInboxArtifacts } from './inbox-artifacts'
@@ -298,6 +299,17 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         approvals: parts.setupApprovals,
         setupAllowed,
         previews: parts.previews
+      }),
+      ...routeGitBarAreas(router, {
+        gitCli,
+        gitFiles,
+        pty,
+        platform,
+        pathPlatform: pathPlatformFor(host),
+        registry,
+        scopeOf,
+        checkouts: parts.checkouts,
+        sessions: list
       }),
       routePreview(router, {
         imageNetwork: parts.imageNetwork,

@@ -28,6 +28,7 @@ import { activePaneElement } from '../../frame/pane-element'
 import { useDialogsStore } from '../../stores/dialogs'
 import { useDragStore } from '../../stores/drag'
 import { useDrawerStore } from '../../stores/drawer'
+import { useGitBarStore } from '../../stores/git-bar'
 import { useNewSessionStore } from '../../stores/new-session'
 import { useSessionsStore } from '../../stores/sessions'
 import { useShellsStore } from '../../stores/shells'
@@ -39,6 +40,7 @@ import { useWorkspaceLibraryStore } from '../../stores/workspace-library'
 import { useWorkspaceSwitcherStore } from '../../stores/workspace-switcher'
 import EnvironmentDialogs from '../dialogs/EnvironmentDialogs.vue'
 import EnvironmentStatusBar from './EnvironmentStatusBar.vue'
+import GitBar from '../git-bar/GitBar.vue'
 import DropPreview from './DropPreview.vue'
 import EnvironmentTerminals from './EnvironmentTerminals.vue'
 import LayoutArea from './LayoutArea.vue'
@@ -61,7 +63,6 @@ const props = defineProps<{ environment: Environment }>()
 const store = useSessionsStore()
 const terminals = useTerminalsStore()
 const studioNotes = useStudioNotesStore()
-const notesInSidebar = computed(() => studioNotes.inSidebar && studioNotes.sidebarTab === 'notes')
 const shells = useShellsStore()
 const dialogs = useDialogsStore()
 const drag = useDragStore()
@@ -71,6 +72,7 @@ const newSessions = useNewSessionStore()
 const navigation = useWorkflowNavigationStore()
 const workspaceSwitcher = useWorkspaceSwitcherStore()
 const workspace = useWorkspaceLibraryStore()
+const gitBar = useGitBarStore()
 const t = useMessages()
 /** Der Dialog „Neue Session“ liegt über dem Raster. */
 const newSessionOpen = computed(() => dialogs.open?.kind === 'new-session')
@@ -196,6 +198,7 @@ onMounted(() => void shells.restore())
 newSessions.onQuickStart(useQuickStartHere())
 useEnvironmentFollowers({
   'sidebar-toggle': () => void toggleSidebar(),
+  'git-bar-toggle': () => gitBar.toggle(),
   ...useGoCommands({
     backToGrid,
     showSidebarTab,
@@ -218,8 +221,8 @@ onBeforeUnmount(() => {
 <template>
   <div
     class="environment"
-    :class="{ 'side-closed': sidebarClosed, 'right-open': drawer.rightExpanded }"
-    :style="sidebarStyle"
+    :class="{ 'side-closed': sidebarClosed, 'right-open': drawer.rightExpanded, 'git-open': gitBar.open }"
+    :style="[sidebarStyle, { '--git-bar-width': `${gitBar.shown}px` }]"
   >
     <button
       v-if="drawerBlocksWorkspace"
@@ -293,9 +296,8 @@ onBeforeUnmount(() => {
       :aria-label="t.sidebar.rightLabel"
       :inert="drag.picker === 'open'"
     >
-      <!-- Im Studio bei wenig Platz: Reiter „Chat“ und „Rückmeldungen (n)“ (design-studio/15, N6). -->
       <StudioSidebarTabs />
-      <RightSidebarContent v-show="!notesInSidebar" ref="rightSidebar" :sessions="sessions" />
+      <RightSidebarContent v-show="!studioNotes.notesInSidebar" ref="rightSidebar" :sessions="sessions" />
       <SidebarResizer
         v-if="drawer.rightExpanded"
         right
@@ -304,6 +306,7 @@ onBeforeUnmount(() => {
         :value-text="t.sidebar.resizer.value"
       />
     </aside>
+    <GitBar v-if="gitBar.open" :inert="drag.picker === 'open'" />
     <RightSidebarDrop />
     <EnvironmentStatusBar :path="environment.path" :inert="anyDrawer || drag.picker === 'open'" />
     <OperationStack />
@@ -316,13 +319,14 @@ onBeforeUnmount(() => {
   --side-width: var(--sidebar-width, 252px);
   --left-track: var(--side-width);
   --right-track: 0px;
+  --git-track: 0px;
   position: relative;
   display: grid;
   /* Siehe `.app-view.fixed` in styles/layout.css: Nichts in der Umgebung schiebt den Rahmen. */
   overflow: clip;
-  grid-template-columns: var(--left-track) minmax(0, 1fr) var(--right-track);
+  grid-template-columns: var(--left-track) minmax(0, 1fr) var(--right-track) var(--git-track);
   grid-template-rows: minmax(0, 1fr) 30px;
-  grid-template-areas: 'explorer workspace right' 'status status status';
+  grid-template-areas: 'explorer workspace right git' 'status status status status';
   height: 100%;
 }
 
@@ -353,6 +357,11 @@ onBeforeUnmount(() => {
 
 .environment.right-open {
   --right-track: var(--right-sidebar-width, 252px);
+}
+
+/* Die Git-Leiste ganz rechts, unabhängig vom Lesefenster (git/06, G1). */
+.environment.git-open {
+  --git-track: var(--git-bar-width, 320px);
 }
 
 /*
@@ -416,7 +425,9 @@ onBeforeUnmount(() => {
 }
 
 @media (max-width: 760px) {
-  .environment {
+  .environment,
+  .environment.git-open {
+    --git-track: 0px;
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: 'workspace' 'status';
   }
