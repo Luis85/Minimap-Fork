@@ -35,6 +35,8 @@ nordlicht(({ openProject, startPage }) => {
 
       await test.step('Karte anklicken: Nordlicht im eigenen Fenster, die Startseite ist zu', async () => {
         await openProject()
+        // Das README-Bild zeigt den Explorer; der Reiter bleibt je Ordner im Profil.
+        await byRole('tab', 'Dateien').click()
         await expect.poll(windowTitles).toEqual([projectName])
       })
 

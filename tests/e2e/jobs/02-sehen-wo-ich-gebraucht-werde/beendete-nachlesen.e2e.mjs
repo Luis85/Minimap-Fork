@@ -20,6 +20,8 @@ nordlicht(({ openProject }) => {
     test('Der Verlauf der beendeten Session steht als Markdown da, ihr Link geht an den Browser', async () => {
       await test.step('Umgebung öffnen: „Beendet (1)“', async () => {
         await openProject()
+        // Das README-Bild zeigt den Explorer; der Reiter bleibt je Ordner im Profil.
+        await byRole('tab', 'Dateien').click()
         await expect(ended()).toBeEnabled()
       })
 

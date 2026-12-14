@@ -4,6 +4,7 @@
 import { projectName } from '../../fixtures/fixtures.mjs'
 import { byRole, clickClosingWindow, expect, switchTo, test, windows } from '../../support/harness.mjs'
 import {
+  openFolder,
   pick,
   project,
   showStartPage,
@@ -13,8 +14,6 @@ import {
   withDialogs
 } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
-
-const openFolderButton = () => byRole('button', /^Ordner öffnen/)
 
 nordlicht(({ openProject, start }) => {
   test.describe('Projekt aufnehmen › Offene Umgebung nach vorn holen', () => {
@@ -34,7 +33,7 @@ nordlicht(({ openProject, start }) => {
         await test.step('„Ordner öffnen“, Nordlicht wählen: die App holt das Fenster von Nordlicht nach vorn', async () => {
           await pick(choose, project)
           const expectFocused = await watchFocus(projectName)
-          await clickClosingWindow(openFolderButton())
+          await clickClosingWindow(openFolder())
           await expect(expectFocused()).resolves.toBeTruthy()
         })
       })

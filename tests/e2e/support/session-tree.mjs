@@ -8,8 +8,8 @@ import { host } from './driver.mjs'
 // Hilfen der übrigen Fälle zum Session-Baum (22-session-baum, 22b-session-baum-menue), bis ihre Jobs sie übernehmen.
 
 export const root = e2eRoot
-export const project = join(root, projectName)
-export const transcripts = join(root, 'claude', 'projects', project.replace(/[^a-zA-Z0-9]/g, '-'))
+const project = join(root, projectName)
+const transcripts = join(root, 'claude', 'projects', project.replace(/[^a-zA-Z0-9]/g, '-'))
 export const agentsFile = join(root, 'agents.json')
 export const settingsFile = join(root, 'profile', 'settings.json')
 export const scratch = join(project, '.scratch', 'baum')

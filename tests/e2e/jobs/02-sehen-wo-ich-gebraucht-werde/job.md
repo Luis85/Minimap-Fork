@@ -27,7 +27,7 @@ Datei: `raster-ueberblicken.e2e.mjs`
 
 1. Startseite → „1 Ordner braucht dich“ (README-Bild `startseite`).
 2. Karte Nordlicht → „3 Sessions“.
-3. Karte anklicken → nur das Fenster Nordlicht, die Startseite ist zu.
+3. Karte anklicken, Reiter „Dateien“ → nur das Fenster Nordlicht, die Startseite ist zu.
 4. Über dem Raster → „1 braucht dich“, „1 läuft“, nichts Beendetes.
 5. Kacheln → die wartende vorn, dann die laufende, die beendete fehlt (README-Bild `session-raster`).
 6. → „Beendet (1)“ bedienbar.
@@ -47,7 +47,7 @@ Datei: `subagents-verfolgen.e2e.mjs`
 2. Zwei Subagents anlegen → Kachel „2 Subagents · 1 läuft“.
 3. Tooltip der Zeile → „Explore · Dateien suchen · läuft“, „Prüfen · fertig“.
 4. Transkript meldet den laufenden als beendet → „2 Subagents · fertig“.
-5. Dreißig weitere → „32 Subagents · 1 läuft“, das Terminal ist dasselbe Element in derselben Größe.
+5. Dreißig weitere → „32 Subagents · 1 läuft“, das Terminal ist dasselbe Element in derselben Größe, die Fußzeile bleibt in der Kachel.
 6. Kachel öffnen → Kopfzeile „32 Subagents“.
 7. Vollbild → keine Zeile zwischen Kopfzeile und Terminal, das Terminal passt in sein Feld.
 8. Ordner `subagents` löschen → die Kopfzeile nennt keine Subagents mehr.
@@ -100,7 +100,7 @@ Datei: `beendete-nachlesen.e2e.mjs`
 
 ### Journey: Der Verlauf der beendeten Session steht als Markdown da, ihr Link geht an den Browser
 
-1. Umgebung öffnen → „Beendet (1)“.
+1. Umgebung öffnen, Reiter „Dateien“ → „Beendet (1)“.
 2. „Beendet (1)“ → der Eintrag nennt die letzte Nachricht.
 3. Eintrag öffnen → Leseansicht mit dem Verlauf.
 4. → Überschrift „Plan für die Startseite“ aus Markdown.

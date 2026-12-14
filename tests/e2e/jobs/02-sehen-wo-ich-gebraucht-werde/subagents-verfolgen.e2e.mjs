@@ -69,7 +69,7 @@ nordlicht(({ openProject }) => {
         await expect(tileLine()).toHaveText('2 Subagents · fertig', innerText)
       })
 
-      await test.step('Dreißig Subagents: Terminal und seine Größe bleiben', async () => {
+      await test.step('Dreißig Subagents: Terminal, seine Größe und die Fußzeile der Kachel bleiben', async () => {
         await Promise.all(
           Array.from({ length: 30 }, (_, n) =>
             writeMeta(`b${n}`, {
@@ -81,9 +81,15 @@ nordlicht(({ openProject }) => {
         )
         await expect(tileLine()).toHaveText('32 Subagents · 1 läuft', innerText)
         expect(await terminalState()).toEqual({ ...before, same: true })
+        // Die Fußzeile mit Herkunft und Subagents bleibt in der Kachel.
+        const overflow = await inPage(() => {
+          const card = document.querySelector('article.has-live')
+          return card.querySelector('.tile-meta').getBoundingClientRect().bottom - card.getBoundingClientRect().bottom
+        })
+        expect(overflow).toBeLessThanOrEqual(0)
       })
 
-      await test.step('Kachel öffnen: die Kopfzeile nennt die Zahl, Namen im Tooltip', async () => {
+      await test.step('Kachel öffnen: die Kopfzeile nennt die Zahl', async () => {
         await tile().click()
         await expect(headerCount()).toHaveText('32 Subagents', innerText)
       })

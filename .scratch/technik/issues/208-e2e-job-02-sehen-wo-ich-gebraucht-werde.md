@@ -66,11 +66,11 @@ Kategorien: **1** Schritt einer Journey; **2** nach unten, Test neu geschrieben 
 | 17-a „zeigt Name und Status in Kachel und Vollbild, live“ | 17:39 | | |
 | · ohne Subagents keine Zeile | 17:51 | 3 | `SubagentList.test.ts:36` |
 | · zwei Subagents, Zeile und Tooltip | 17:56 | 1 | UC 2 „Kachel und Kopfzeile nennen die Subagents live, das Terminal bleibt, wie es war“, Schritte 2 und 3 |
-| · Name vom Model nur als Text | 17:66 | 3 | `SubagentList.test.ts:30` |
+| · Name vom Model nur als Text | 17:66 | 3 | Tooltip: `tests/unit/renderer/src/sessions/session-facts.test.ts:212`; Liste: `SubagentList.test.ts:30` |
 | · Ende aus dem Eltern-Transkript | 17:68 | 1 | UC 2, Schritt 4; Lesen: `tests/unit/main/adapters/claude-data/subagents.test.ts:69` |
 | 17-b „verändert mit vielen Subagents weder Terminal noch seine Größe“ | 17:84 | | |
-| · dreißig Subagents, Terminal bleibt, Laufende im Tooltip oben | 17:119 | 1 | UC 2, Schritt 5; Reihenfolge im Tooltip: `SessionTile.test.ts:261` |
-| · Fußzeile ragt nicht aus der Kachel | 17:137 | 3 | dieselbe Journey, Schritt 5 (Terminal behält seine Größe) |
+| · dreißig Subagents, Terminal bleibt, Laufende im Tooltip oben | 17:119 | 1 | UC 2, Schritt 5; laufende vorn: `tests/unit/shared/sessions/session-list.test.ts:117` |
+| · Fußzeile ragt nicht aus der Kachel | 17:137 | 1 | UC 2, Schritt 5 |
 | · Vollbild: Zahl in der Kopfzeile, Namen im Tooltip, keine eigene Zeile | 17:147 | 1 | UC 2, Schritte 6 und 7; Tooltip: `SessionHeader.test.ts:161` |
 | · ohne Subagents: Kopfzeile ohne Angabe | 17:167 | 1 | UC 2, Schritt 8; `SessionHeader.test.ts:173` |
 
@@ -88,21 +88,21 @@ Kategorien: **1** Schritt einer Journey; **2** nach unten, Test neu geschrieben 
 
 | Fall | Datei:Zeile | Kat. | Ziel |
 | --- | --- | --- | --- |
-| 22b-a „Kontextmenü: Rechtsklick und Umschalt+F10 …“ | 22b:64 | 3 | Einträge: `tests/unit/shared/commands.test.ts:67` (Session), `:236` (Überschriften); Umschalt+F10 und Menütaste: `session-tree-keys.test.ts:60`, `SessionTree.shells.test.ts:168`; Esc mit Fokus zurück: `ContextMenu.test.ts:74`; Auf-/Zuklappen über das Menü: `SessionTree.menu.test.ts:130` |
+| 22b-a „Kontextmenü: Rechtsklick und Umschalt+F10 …“ | 22b:64 | 2 neu / 3 | neu: „In rechte Seitenleiste verschieben“ im Menü der Session, `tests/unit/shared/commands.test.ts` im Fall „das Menü einer Session“ (:67); sonst Einträge: `commands.test.ts:67` (Session), `:236` (Überschriften); Umschalt+F10 und Menütaste: `session-tree-keys.test.ts:60`, `SessionTree.shells.test.ts:168`; Esc mit Fokus zurück: `ContextMenu.test.ts:74`; Auf-/Zuklappen über das Menü: `SessionTree.menu.test.ts:130` |
 | 22b-b „Tickets: Klick auf den Titel und „Ticket öffnen“ …“ | 22b:96 | anderer Job | Job 07, technik/212 (Übergabe dort); bleibt in `fake/22b` |
 | 22b-c „„Alle Sessions“ und „Features“ über dem Baum …“ | 22b:132 | 1 | UC 3, Abzweig „Ein Ticket mit wartender Session …“, Schritte 1 und 4 bis 6; Board eines Features: Job 07 |
 | 22b-d „Strg+F öffnet die Suche mit „Sessions“ …“ | 22b:167 | anderer Job | Job 10, technik/215 (Übergabe dort); bleibt in `fake/22b` |
-| 22b-e „Tooltip: zeigt Titel und Status ohne Erklärtext und bleibt nahe am unteren Rand im Fenster“ | 22b:206 | 2 neu | Stelle: `tests/unit/renderer/src/sessions/session-tree-tip.test.ts` (neu, `tipSpot`/`tipTop` hatten keinen Test); Inhalt ohne Erklärtext: `SessionTreeParts.test.ts:88` |
+| 22b-e „Tooltip: zeigt Titel und Status ohne Erklärtext und bleibt nahe am unteren Rand im Fenster“ | 22b:206 | 2 neu | Stelle: `tests/unit/renderer/src/sessions/session-tree-tip.test.ts` (neu, `tipSpot`/`tipTop` hatten keinen Test); Erscheinen nach 500 ms, `aria-describedby`, Verschwinden: `tests/unit/renderer/src/components/sessions/SessionTree.tip.test.ts` (neu); Inhalt ohne Erklärtext: `SessionTreeParts.test.ts:88` |
 | 22b-f „zeigt unter einer Session ohne bekannten Ort den Grund, „Erneut versuchen“ …“ | 22b:260 | 2 neu | `tests/unit/renderer/src/components/sessions/SessionTree.row-error.test.ts` (neu); Ort aus `agents.json`: `canOpen` in `session-facts.ts:14` |
 | 22b-g „ändert die Breite der Seitenleiste …; Breite und Reiter „Sessions“ bleiben über einen Neustart“ | 22b:301 | anderer Job | Job 06 „die Anordnung behalten“, technik/211 (Übergabe dort); bleibt in `fake/22b` |
 
 **Was in `tests/e2e/fake/` stehen bleibt** (bis die Tickets der anderen Jobs sie übernehmen): `02-umgebung-und-sessions.e2e.mjs` mit 02-b (technik/210) und 02-d (technik/217); `22-session-baum.e2e.mjs` mit 22-c (technik/215); `22b-session-baum-menue.e2e.mjs` mit 22b-b (technik/212), 22b-d (technik/215) und 22b-g (technik/211). `17-subagents.e2e.mjs` ist gelöscht. In `tests/e2e/support/session-tree.mjs` fallen `explorerRow`, `labels` und `focusedKey`, `viewRow` ist nicht mehr exportiert.
 
-**Use Cases geschnitten nach der Strategie:** „Beendete Session fortsetzen“ steht in Job 02, nicht in Job 03: Der Nutzer kommt über „Beendet“ dorthin, wo er weitermacht („damit ich dort weitermache“), und Job 03 (technik/209) ist in derselben Parallelgruppe. Die Leseansicht steht als „Nachlesen, was eine beendete Session getan hat“ hier, weil „Beendet“ und „Archiv“ Teil der Übersicht sind. Die Breite der Seitenleiste geht an Job 06 („die Anordnung behalten“).
+**Use Cases geschnitten nach der Strategie:** „Beendete Session fortsetzen“ steht in Job 02, nicht in Job 03: Der Nutzer kommt über „Beendet“ dorthin, wo er weitermacht („damit ich dort weitermache“); Job 03 tippt in eine offene Session. Die Leseansicht steht als „Nachlesen, was eine beendete Session getan hat“ hier, weil „Beendet“ und „Archiv“ Teil der Übersicht sind. Die Breite der Seitenleiste geht an Job 06 („die Anordnung behalten“).
 
-**Neue Tests der Kategorie 2** (je einmal rot mit zurückgenommener Wirkung, dann grün): `stores/sessions.test.ts` „Raster, Beendet und Archiv“ (Filter `!isEnded` in `inRaster` entfernt), `sessions/session-tree-tip.test.ts` (`tipTop` gibt `top` zurück: 2 von 5 rot), `components/sessions/SessionTree.row-error.test.ts` (`failedId.value = session.id` auskommentiert: 2 von 3 rot; der dritte Fall prüft das Wegräumen und ist ohne Fehler trivial grün).
+**Neue Tests der Kategorie 2** (je einmal rot mit zurückgenommener Wirkung, dann grün): `components/sessions/SessionTree.tip.test.ts` (`'session-tree-tip'` in `describedBy` zurückgenommen), `shared/commands.test.ts` (Sichtbarkeit von `session-right-sidebar` zurückgenommen), `stores/sessions.test.ts` „Raster, Beendet und Archiv“ (Filter `!isEnded` in `inRaster` entfernt), `sessions/session-tree-tip.test.ts` (`tipTop` gibt `top` zurück: 2 von 5 rot), `components/sessions/SessionTree.row-error.test.ts` (`failedId.value = session.id` auskommentiert: 2 von 3 rot; der dritte Fall prüft das Wegräumen und ist ohne Fehler trivial grün).
 
-Gemeinsame Dateien: `shared.mjs`, `driver.mjs`, `fixtures.mjs` und `run.mjs` unverändert. Geändert: `tests/e2e/support/session-tree.mjs` (nur Hilfen entfernt), `tests/e2e/jobs/01-projekt-aufnehmen/job.md` (Use Case 4 angehängt).
+Gemeinsame Dateien: `shared.mjs`, `driver.mjs`, `fixtures.mjs` und `run.mjs` unverändert. Geändert: `tests/e2e/support/session-tree.mjs` (nur Hilfen entfernt, `project` und `transcripts` nicht mehr exportiert), `tests/e2e/jobs/01-projekt-aufnehmen/job.md` (Use Case 4 angehängt).
 
 ### Rot sehen (14. Dezember 2026)
 
@@ -130,4 +130,11 @@ Je Journey eine Wirkung im Produkt kurz zurückgenommen, mit `npm run build:e2e`
 
 **Zwischenablage:** Schritt 6 von UC 4 („Code kopieren“) scheiterte zweimal mit leerer Zwischenablage. Der Bildschirm war gesperrt (`Get-Process LogonUI` läuft; `Set-Clipboard` und `Get-Clipboard` scheitern auch in PowerShell). Der Schritt ist wie der alte Fall gebaut (`copyContents`); er ist bei entsperrtem Bildschirm noch einmal zu prüfen.
 
-Journeys neu: 9 (8 in Job 02, 1 in Job 01). Alte Fälle entfernt: 14 von 20 (`test(…)` in 02, 17, 22, 22b); 6 bleiben für andere Jobs. `minimumPassed.fake` in `tests/e2e/run.mjs` ist nicht geändert; der Orchestrator setzt ihn nach dem Merge.
+Journeys neu: 9 (8 in Job 02, 1 in Job 01). Alte Fälle entfernt: 15 von 21 (`test(…)`: 02 sieben, 17 zwei, 22 fünf, 22b sieben); 6 bleiben für andere Jobs. `minimumPassed.fake` in `tests/e2e/run.mjs` ist nicht geändert; der Orchestrator setzt ihn nach dem Merge.
+
+Nachtrag (Prüfung vor der Übergabe): UC 1 und UC 4 stellen den Reiter „Dateien“ vor ihren README-Bildern selbst ein; UC 2 Schritt 5 prüft auch die Fußzeile der Kachel; neue Tests `SessionTree.tip.test.ts` und ein Fall in `commands.test.ts` (je rot, dann grün). Danach:
+
+- `MINIMAP_E2E_GREP='Sehen, wo ich gebraucht werde'`: 7 bestanden, 1 gescheitert (UC 4 Schritt 6, Zwischenablage, Bildschirm weiter gesperrt), 1,2 min.
+- `MINIMAP_E2E_GREP='Projekt aufnehmen'` (alle Journeys von Job 01 in einem Profil): 4 bestanden, 1 gescheitert, 1,1 min; gescheitert ist „Claude Code nachinstallieren“ von technik/207 an derselben gesperrten Zwischenablage, die neue Journey ist grün.
+- Der eingecheckte Stand lief noch nie ganz grün in einem Lauf: UC 4 Schritt 6 braucht einen entsperrten Bildschirm.
+- `npm run quality:change -- --base 406656306`: keine Befunde.

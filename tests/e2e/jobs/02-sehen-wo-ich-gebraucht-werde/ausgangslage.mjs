@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { byRole, e2eRoot, exists, expect, test } from '../../support/harness.mjs'
 import { project } from '../../support/shared.mjs'
 
-export const agentsFile = join(e2eRoot, 'agents.json')
+const agentsFile = join(e2eRoot, 'agents.json')
 export const transcripts = join(e2eRoot, 'claude', 'projects', project.replace(/[^a-zA-Z0-9]/g, '-'))
 export const sessionId = (number) => `00000000-0000-4000-8000-${String(number).padStart(12, '0')}`
 export const transcriptOf = (id) => join(transcripts, `${id}.jsonl`)

@@ -75,7 +75,7 @@ nordlicht(({ openProject }) => {
         await expect(byRole('textbox', 'Terminal input')).toBeAttached()
       })
 
-      await test.step('Im Baum ist die offene Session markiert, keine andere', async () => {
+      await test.step('Im Baum ist die offene Session markiert', async () => {
         await expect(row(sessionTitles.finished)).toHaveAttribute('aria-current', 'true')
       })
 
