@@ -65,7 +65,7 @@ export interface Runtime {
    * nach dem Neuladen; `number` ist die Nummer gleicher Titel, die das Fenster
    * vergab (`shell.numbered`, Entscheidung 19).
    */
-  shellInfo?: { shell: string; folder: string; number?: number; name?: string }
+  shellInfo?: { shell: string; folder: string; number?: number; name?: string; agent?: string }
 }
 
 /** Was ein Terminal mitbringt; Zeitgeber, das Warten aufs Ende und die Ereignisse der PTY kommen in `trackPty` dazu. */
@@ -81,6 +81,7 @@ export type Performers<E extends { kind: string }> = {
 
 /** Die Session, wie `claude attach` sie startet. */
 export interface AttachTarget {
+  permission?: () => import('../../shared/failure').Failure | undefined
   id: SessionId
   attachId: AttachId
   cwd: string
@@ -281,10 +282,28 @@ export function openAttachPty(
 
 /** Der bestätigte Startkontext. Die Belegung geht nur beim Spawn an die PTY über. */
 export interface ShellOpening {
+  agent?: string
   command: ShellCommand
   cwd: string
   connection?: string
   takeFolderUse?: () => Disposable | undefined
+}
+
+export function shellOpeningEvent(
+  owner: Page,
+  shellId: string,
+  size: TerminalSize,
+  opening: ShellOpening
+): LifecycleEvent {
+  const { agent, connection } = opening
+  return {
+    type: 'shell-open',
+    owner: owner.id,
+    shellId,
+    size,
+    ...(agent && { awaitView: true as const }),
+    ...(connection !== undefined && { connection })
+  }
 }
 
 export function openShellPty(
@@ -323,7 +342,7 @@ export function openShellPty(
       folderUse,
       flow: outputFlow(pty),
       replay,
-      shellInfo: { shell: command.name, folder: cwd }
+      shellInfo: { shell: command.name, folder: cwd, ...(opening.agent && { agent: opening.agent }) }
     },
     dispatch
   )

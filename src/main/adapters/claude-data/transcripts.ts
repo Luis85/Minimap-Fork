@@ -262,11 +262,11 @@ export async function watchTranscripts(
         return history
       })
     },
-    async summaryOf(sessionId) {
+    async summaryOf(sessionId, { fresh = false } = {}) {
       const file = files.get(sessionId)
       if (!file) return {}
       let summary = summaries.get(file)
-      if (!summary) {
+      if (!summary || fresh) {
         summary = readTranscriptSummary(file)
         summaries.set(file, summary)
       }

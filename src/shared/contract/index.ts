@@ -2,7 +2,10 @@
 import type { HostInfo } from '../host'
 import type { Language } from '../i18n'
 import { app } from './app'
+import { browser } from './browser'
+import { autopilot } from './autopilot'
 import { canvas } from './canvas'
+import { workflowAssistant } from './workflow-assistant'
 import { clipboard } from './clipboard'
 import { entriesOf, type ApiOf } from './define'
 import { environments } from './environments'
@@ -16,20 +19,33 @@ import { inboxArtifacts } from './inbox-artifacts'
 import { inboxJobs } from './inbox-jobs'
 import { inboxAccess } from './inbox-access'
 import { newSession } from './new-session'
+import { native } from './native'
+import { extensions } from './extensions'
 import { preview } from './preview'
+import { providers } from './providers'
 import { recent } from './recent'
 import { search } from './search'
 import { sessions } from './sessions'
 import { settings } from './settings'
 import { setup } from './setup'
 import { shell } from './shell'
+import { studio } from './studio'
+import { studioNotes } from './studio-notes'
+import { studioHandoffs } from './studio-handoffs'
+import { studioCheck } from './studio-check'
 import { terminal } from './terminal'
 import { workflow } from './workflow'
+import { workflowRuns } from './workflow-runs'
+import { workflows } from './workflows'
 
 export const contract = {
+  browser,
+  extensions,
   app,
   environments,
   sessions,
+  native,
+  providers,
   newSession,
   terminal,
   shell,
@@ -37,11 +53,14 @@ export const contract = {
   preview,
   canvas,
   search,
+  workflowAssistant,
   clipboard,
   git,
   gitActions,
   gitBar,
   workflow,
+  workflows,
+  workflowRuns,
   inbox,
   inboxAccess,
   inboxArtifacts,
@@ -49,6 +68,11 @@ export const contract = {
   inboxJobs,
   setup,
   settings,
+  studio,
+  studioNotes,
+  studioHandoffs,
+  studioCheck,
+  autopilot,
   recent
 }
 

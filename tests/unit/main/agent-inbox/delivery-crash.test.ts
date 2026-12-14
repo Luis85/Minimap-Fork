@@ -8,6 +8,8 @@ import { rolldown } from 'rolldown'
 import { afterAll, beforeAll, expect, it, vi } from 'vitest'
 import { crashFixture } from './delivery-crash-fixture'
 
+const wait = { timeout: 10_000, interval: 50 }
+
 // Jeder Abbruch braucht weiterhin einen eigenen Prozess. Nur das Auflösen
 // und Übersetzen desselben TypeScript-Baums geschieht einmal vor der Serie.
 let workerSource: URL
@@ -107,13 +109,18 @@ it.each([
       const fixture = await crashFixture(directory)
       try {
         await fixture.observe(false)
-        await vi.waitFor(() => expect(fixture.engine.snapshot().deliveries[0]?.status).toBe(status))
+        // Unter Last in der Windows-CI brauchte der Wiederanlauf mehr als die Standardfrist von 1 s.
+        await vi.waitFor(() => expect(fixture.engine.snapshot().deliveries[0]?.status).toBe(status), wait)
         if (delegated) {
-          await vi.waitFor(() =>
-            expect(fixture.engine.snapshot().deliveries.find(({ recipient }) => recipient === 'relay')).toMatchObject({
-              status: 'completed',
-              attempt: 1
-            })
+          await vi.waitFor(
+            () =>
+              expect(fixture.engine.snapshot().deliveries.find(({ recipient }) => recipient === 'relay')).toMatchObject(
+                {
+                  status: 'completed',
+                  attempt: 1
+                }
+              ),
+            wait
           )
         }
         const messages = await fixture.observe(false)

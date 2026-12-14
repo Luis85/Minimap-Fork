@@ -100,7 +100,9 @@ nordlicht(({ openProject, restartAndOpenProject }) => {
         [...document.querySelectorAll('.list-buttons button')].map((button) => button.textContent.trim())
       )
       expect(buttons[0]).toContain('Workspace')
-      expect(buttons[2]).toContain('Beendet')
+      // Dazwischen der Pfeil zur Workspace-Auswahl und der Knopf „Autopilot“ (always-on-agents/08).
+      expect(buttons[2]).toContain('Autopilot')
+      expect(buttons[3]).toContain('Beendet')
       await expect(findAll('svg.mini-layout rect', openLayout())).toHaveCount(2)
       const on = await inPage(() =>
         [...document.querySelectorAll('button.open-layout rect')].map((rect) => rect.classList.contains('on'))

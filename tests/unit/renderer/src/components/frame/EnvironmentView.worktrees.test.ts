@@ -123,6 +123,7 @@ async function view() {
     props: { environment },
     api: {
       host: { id: 'win32' },
+      git: { worktreeDetails: async () => ({ ok: false, reason: 'git' }) },
       sessions: { list: () => Promise.resolve({ revision: 1, sessions: [inMain, inBoard, endedInBoard] }) },
       newSession: { choices: () => Promise.resolve({ folder: '' }) }
     },
@@ -316,6 +317,7 @@ describe('EnvironmentView: Ansicht eines Worktrees (worktree-management/09)', ()
       wrapper.findAll(`.worktree-busy ${selector} > :not(.sep)`).map((part) => part.text())
     expect(texts('.busy-session')).toEqual(['braucht dich', 'Im Worktree'])
     expect(texts('.busy-worktree').filter(Boolean)).toEqual(['board-12', '2 Commits voraus'])
+    api.newSession.start.mockResolvedValueOnce({ ok: true, sessionId: sid('neu') })
     await wrapper.get('.worktree-busy .busy-here').trigger('click')
     await flushPromises()
     expect(api.newSession.start).toHaveBeenCalledWith(
@@ -323,6 +325,7 @@ describe('EnvironmentView: Ansicht eines Worktrees (worktree-management/09)', ()
         request: { folder: '', model: 'opus', name: '', prompt: '', worktree: { kind: 'existing', path: board.path } }
       })
     )
+    expect(useViewStore().activeTerminal).toBe('neu')
   })
 
   it('Menü und Kürzel „Neue Session“ starten wie die Karte: im gezeigten Worktree, im Hauptordner ohne', async () => {

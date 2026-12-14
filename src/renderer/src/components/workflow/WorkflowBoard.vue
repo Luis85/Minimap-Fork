@@ -76,7 +76,7 @@ const filter = computed(() => ({
 const filtersActive = computed(() => filtersActiveOf(filter.value))
 /** Archivierte nur mit „Archiv zeigen“, dann in ihrer eigenen Spalte. */
 const shown = computed(() => filterTickets(all.value, filter.value, boardSessions.sessionState, board.typeName).shown)
-const counts = computed(() => countTickets(all.value, board.tickets))
+const counts = computed(() => countTickets(all.value, board.tickets, board.doneInMain))
 
 function resetFilters(): void {
   navigation.query = ''

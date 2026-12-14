@@ -34,6 +34,7 @@ export type Content =
   | { kind: 'file'; path: string }
   | { kind: 'session'; id: SessionId; reading: boolean }
   | { kind: 'shell'; shell: string }
+  | { kind: 'workflowRun'; runId: string; title: string }
   | { kind: 'ticketCopy'; path: string; worktree: string }
   | { kind: 'worktreeFile'; path: string; worktree: string }
   | { kind: 'gitDiff'; target: GitDiffTarget }

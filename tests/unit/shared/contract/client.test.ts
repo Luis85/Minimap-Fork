@@ -267,6 +267,7 @@ describe('createApi', () => {
       'cleanUpPreview',
       'deleteKeptBranch',
       'discardIncomplete',
+      'markdownHead',
       'onBranch',
       'onCheckout',
       'onPreparation',

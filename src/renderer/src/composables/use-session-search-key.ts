@@ -20,6 +20,10 @@ export function useSessionSearchKey(): void {
   useKeys(
     {
       'sessions-search': ({ target }) => {
+        if (target instanceof Element && target.closest('.native-chat:not(.inspecting)')) return false
+        if (target instanceof Element && target.closest('.cm-editor,.document-find')) return false
+        if (target instanceof Element && target.closest('.file-preview')?.querySelector('article[data-profile="file"]'))
+          return false
         const inSidebar = target instanceof Element && target.closest(SIDEBAR) !== null
         const page = mainView.page
         if (pageFilterTakesKey({ page, filterShown: filters.has(page), inSidebar })) return false

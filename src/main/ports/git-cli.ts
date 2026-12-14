@@ -4,11 +4,15 @@
  * entscheidet `src/shared/git/` (`worktree-output.ts`, `git-availability.ts`,
  * `checkout-status.ts`). Umgesetzt in `adapters/git-cli/` auf der Plattform.
  *
- * Schreibende Befehle nur die der Git-Leiste aus ADR 0022 (`git-write.ts`);
- * ein neuer Befehl braucht ein neues ADR. `repo` ist immer der
- * Hauptordner (Arbeitsordner des Aufrufs), ein Worktree nur Argument: So bleibt
- * der Arbeitsordner ein Ordner, den es gibt, auch wenn ein Worktree fehlt. Nur
- * `status` und `listIgnored` laufen im Ordner, über den sie etwas sagen (`folder`).
+ * Schreibende Befehle nur die der Git-Leiste aus ADR 0022 (Git-Leiste,
+ * `git-write.ts`) und die lokalen Workflow-Aktionen nach ADR 0021 und 0022
+ * (bestätigter Commit); kein Push oder Schreiben der Konfiguration. Ein neuer
+ * Befehl braucht ein neues ADR. `repo` ist für die Worktree-Verwaltung und die
+ * Git-Leiste der Hauptordner (Arbeitsordner des Aufrufs), ein Worktree nur
+ * Argument: So bleibt der Arbeitsordner ein Ordner, den es gibt, auch wenn ein
+ * Worktree fehlt. Die lokalen Aktionen des Workflows laufen dagegen in der
+ * ausgewählten Arbeitskopie. `status` und `listIgnored` laufen im Ordner, über
+ * den sie etwas sagen (`folder`).
  * Die Ansicht eines Worktrees (worktree-management/16) liest nur: `commitLog`,
  * `changedFiles`, dazu `countCommits` in beide Richtungen und `status`. Den
  * Squash-Merge erkennen `committedPaths` (über alles, `.`) und `sameContent`
@@ -79,13 +83,30 @@ export interface GitBarCli {
   remoteBranches(repo: string): Promise<GitRun>
 }
 
+/** SHA-256 über den vollständigen Indexvergleich gegen den genannten Elternstand. */
+export interface ConfirmedIndex {
+  branch: string
+  head: string
+  stamp: string
+}
+
 export interface GitCli extends GitWriteCommands, GitBarCli {
+  /** ADR 0021. Konfiguration mit externen Treibern, Hooks oder umgelenkten Arbeitsordnern sperrt den Zugriff. */
+  workflowSafe(repo: string): Promise<GitRun>
+  workflowTip(repo: string, branch: string): Promise<GitRun>
+  workflowIndex(repo: string, head: string): Promise<GitRun>
+  workflowCommit(repo: string, message: string, index: ConfirmedIndex, allowed: () => Promise<boolean>): Promise<GitRun>
+  workflowMerge(repo: string, hash: string): Promise<GitRun>
+  workflowRebase(repo: string, hash: string): Promise<GitRun>
   /** `git --version`. */
   version(): Promise<GitRun>
   /** `git --no-optional-locks status --porcelain=v2 --branch -z` im Ordner. Bei Entfernung immer mit `--untracked-files=all`. */
   status(folder: string, purpose?: 'removal'): Promise<GitRun>
   /** `git rev-parse --verify --quiet HEAD`: der Commit von `HEAD`; Exit 1 ohne Commit, 128 ohne Repo. */
   head(repo: string): Promise<GitRun>
+  /** Nur für den expliziten Markdown-Vergleich (ADR 0020). */
+  headEntry(repo: string, path: string): Promise<GitRun>
+  readBlob(repo: string, object: string): Promise<GitRun>
   /** `git symbolic-ref --quiet --short HEAD`: der ausgecheckte Branch, die Basis eines neuen Worktrees; Exit 1 ohne Branch. */
   currentBranch(repo: string): Promise<GitRun>
   /** `git for-each-ref --format=%(refname) refs/heads`: die lokalen Branches, zur Wahl der Basis. */

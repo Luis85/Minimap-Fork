@@ -121,14 +121,7 @@ export class DeliveryEngine {
         await this.runtime.dispatch?.reconcile(this.root, snapshot, this.journal, this.now(), this.runtime.uuid)
       }
       for (const turn of this.active.values()) {
-        if (input.checkout === undefined) continue
-        const current = input.profile(turn.row.recipient)
-        if (
-          !input.canDeliver(turn.row, this.journal) ||
-          current?.capabilityProfile !== turn.profile.capabilityProfile ||
-          turn.profile.allowedTargets.some((target) => !current.allowedTargets.includes(target))
-        )
-          this.controls.abort(turn, 'shutdown')
+        if (input.revokesDelivery(turn.row, turn.profile, this.journal)) this.controls.abort(turn, 'shutdown')
       }
       this.changed()
       await this.pump()
@@ -232,6 +225,10 @@ export class DeliveryEngine {
     const reservation = await this.reserve(row, id)
     if (!reservation) return
     const template = !bound ? await turnTemplate(this.runtime, this.root, profile) : undefined
+    if (!bound && profile.template && template === undefined) {
+      await this.set(reservation, 'blocked', 'provider-unavailable')
+      return
+    }
     if (!(await sourceIsCurrent(this.runtime, this.root, reservation, () => this.isCurrent(reservation, profile)))) {
       await this.set(reservation, 'uncertain', 'interrupted')
       return
@@ -359,6 +356,7 @@ export class DeliveryEngine {
     const id = sessionIdFrom(this.runtime.uuid())
     if (!id) return undefined
     const template = await turnTemplate(this.runtime, this.root, turn.profile)
+    if (turn.profile.template && template === undefined) return undefined
     const live = () =>
       !turn.controller.signal.aborted && this.now() < input.deadline && this.isCurrent(row, turn.profile)
     if (!(await sourceIsCurrent(this.runtime, this.root, row, live))) return undefined

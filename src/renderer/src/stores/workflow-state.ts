@@ -67,6 +67,8 @@ export const useWorkflowStateStore = defineStore('workflow-state', () => {
   }
 
   const tickets = computed(() => snapshot.value?.tickets ?? [])
+  /** Für jede Blocker-Rechnung (`openBlockers`): Fassungen aus Worktrees, die im Hauptordner erledigt sind (Q58). */
+  const doneInMain = computed(() => snapshot.value?.doneInMain ?? [])
   const features = computed(() => snapshot.value?.features ?? [])
   const feature = computed(() => features.value.find(({ id }) => id === featureId.value))
   const featureTickets = computed(() =>
@@ -156,6 +158,7 @@ export const useWorkflowStateStore = defineStore('workflow-state', () => {
     storeConfigInRepo,
     epicWork,
     tickets,
+    doneInMain,
     features,
     feature,
     featureTickets,

@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { shell } from '@src/shared/contract/shell'
 import type { Page } from '@src/main/ports/page'
-import { absolutePath, entryPath } from '@src/shared/brands'
 import type { OpenEnvironment } from '@src/main/ports/window-registry'
 import { routeShell } from '@src/main/ipc/routes/shell'
 import { createTerminals, type Terminals } from '@src/main/terminal'
@@ -10,9 +9,7 @@ import type { EntryKind, Resolved } from '@src/main/ports/environment-files'
 import { routeHarness } from '@tests/support/route-harness'
 import { fakePage } from '@tests/fakes/page'
 import { fakePtyPort } from '@tests/fakes/pty'
-
-const command = { file: 'C:\\Program Files\\PowerShell\\7\\pwsh.exe', args: [], env: {}, name: 'pwsh' }
-const environment = { name: 'Nordlicht', path: absolutePath('D:\\nordlicht') } as OpenEnvironment
+import { command, environment, files } from './shell-environment'
 
 function deferred<T>() {
   let resolve!: (value: T) => void
@@ -22,32 +19,6 @@ function deferred<T>() {
     reject = refuse
   })
   return { promise, resolve, reject }
-}
-
-/** Die Umgebung `D:\nordlicht`: Ordner `src` und `docs`, Datei `README.md`, Verweis `nach-src` auf `src`, `raus` nach draußen. */
-const entries: Record<string, { kind: EntryKind; target?: string }> = {
-  '': { kind: 'folder' },
-  src: { kind: 'folder' },
-  docs: { kind: 'folder' },
-  'README.md': { kind: 'file' },
-  'nach-src': { kind: 'folder', target: 'D:\\nordlicht\\src' }
-}
-const files = {
-  resolve: vi.fn(async (_environment: string, entry: unknown): Promise<Resolved> => {
-    if (entry === 'raus') return { kind: 'link', path: absolutePath('D:\\nordlicht\\raus'), to: 'outside' }
-    if (entry === '../anderswo') return { kind: 'outside' }
-    const found = entries[entry as string]
-    const path = absolutePath(`D:\\nordlicht\\${entry as string}`)
-    return found
-      ? {
-          kind: 'entry',
-          path,
-          target: found.target === undefined ? path : absolutePath(found.target),
-          entry: entryPath(entry as string)
-        }
-      : { kind: 'absent', path }
-  }),
-  kind: vi.fn(async (_environment: string, entry: string) => entries[entry]?.kind ?? { reason: 'missing' as const })
 }
 
 /** Die Worktrees der Umgebung, wie Git sie nennt: einer neben dem Ordner, einer darin. */

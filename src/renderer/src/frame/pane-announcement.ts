@@ -31,6 +31,7 @@ export function paneFacts(
   }: { session: (id: SessionId) => PaneFacts; shell: (id: string) => PaneFacts; worktree: (path: string) => string },
   empty: string
 ): PaneFacts {
+  if (content?.kind === 'workflowRun') return { title: content.title, status: '' }
   if (content?.kind === 'file') return { title: entryName(content.path), status: '' }
   if (content?.kind === 'gitDiff') return { title: entryName(content.target.path), status: '' }
   if (content?.kind === 'gitRemoteBranches') return { title: m().gitBranches.remote.title, status: '' }

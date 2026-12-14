@@ -12,6 +12,13 @@ import type { PaneId } from './pane'
 /** Das eigene Schema der Vorschau. */
 export const PREVIEW_SCHEME = 'minimap-preview'
 
+/**
+ * Die CSP der Antwort, wörtlich aus dem Plan: Skripte ja, Netz, Rahmen und
+ * Formulare nein. Gilt auch für Projekt-HTML im Studio (design-studio/11).
+ */
+export const FRAME_CSP =
+  "sandbox allow-scripts allow-forms; default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; form-action 'none'; base-uri 'none'; webrtc 'block'"
+
 /** Ein Ticket der Vorschau: 64 Hex-Zeichen, klein. Wer es hat, hat es geprüft oder ausgestellt. */
 export type PreviewTicket = string & { readonly __brand: 'PreviewTicket' }
 

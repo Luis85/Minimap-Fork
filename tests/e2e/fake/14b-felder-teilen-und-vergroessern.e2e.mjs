@@ -8,7 +8,6 @@ import {
   inPage,
   innerText,
   keys,
-  pause,
   pointer,
   releaseInput,
   test,
@@ -56,8 +55,30 @@ nordlicht(({ openProject }) => {
     const near = (a, b) => Math.abs(a - b) <= 2
 
     /** Zieht `row` an den äußeren Rand des Hauptbereichs, 10 px vor der Kante, und bleibt dort. */
-    async function dragToOuterEdge(row, side) {
+    async function dragToOuterEdge(row, side, duration = 0) {
       const { area } = await layoutBoxes()
+      await inPage(() => {
+        window.edgeTrace = []
+        const trace = (event) => {
+          window.edgeTrace.push([
+            event.type,
+            event.clientX,
+            event.clientY,
+            event.target?.className,
+            !!document.querySelector('.outer-edges'),
+            document.activeElement?.tagName
+          ])
+        }
+        const types = ['dragstart', 'dragenter', 'dragover', 'dragend', 'drop', 'pointerdown', 'pointercancel']
+        for (const type of types) document.addEventListener(type, trace, true)
+        document.addEventListener(
+          'dragend',
+          () => {
+            for (const type of types) document.removeEventListener(type, trace, true)
+          },
+          { once: true }
+        )
+      })
       const at = {
         right: [area.x + area.width - 10, area.y + area.height / 2],
         bottom: [area.x + area.width / 2, area.y + area.height - 10]
@@ -66,8 +87,28 @@ nordlicht(({ openProject }) => {
       await pointer.down()
       await pointer.moveBy(12, 0)
       // Gleich die erste Bewegung an den Rand trifft den Streifen, auch beim ersten Ziehen.
-      await pointer.move(Math.round(at[0]), Math.round(at[1]))
-      await pause(150)
+      await pointer.move(Math.round(at[0]), Math.round(at[1]), { duration })
+      try {
+        await expect(find(`.edge-target[data-target="outer-${side}"]`)).toBeVisible()
+      } finally {
+        console.log(
+          'IR16',
+          JSON.stringify({
+            side,
+            duration,
+            area,
+            at,
+            actual: await inPage(() => ({
+              scale: window.devicePixelRatio,
+              focus: document.hasFocus(),
+              trace: window.edgeTrace,
+              outer: document.querySelector('.outer.right')?.getBoundingClientRect().toJSON(),
+              target: document.querySelector('.edge-target')?.getAttribute('data-target'),
+              area: document.querySelector('.arrangement')?.getBoundingClientRect().toJSON()
+            }))
+          })
+        )
+      }
     }
 
     test.beforeAll(async () => {
@@ -137,7 +178,7 @@ nordlicht(({ openProject }) => {
       await expect(find('h1=Leeres Feld', empty())).toBeVisible()
       await expect(findAll('.choices button', empty())).toHaveText([
         'Session oder Terminal wählen',
-        'Neue Session',
+        'Neue Terminal-Session',
         'Neues Terminal',
         'Datei wählen'
       ])
@@ -200,7 +241,6 @@ nordlicht(({ openProject }) => {
 
       // Rechts außen: Vorschau und Spalte über die ganze Höhe, die Hälfte der Breite.
       await dragToOuterEdge(fileRow(second), 'right')
-      await expect(find('.edge-target[data-target="outer-right"]')).toBeVisible()
       await expect(fields()).toHaveCount(2)
       await releaseInput()
       await expect(fields()).toHaveCount(3)
@@ -210,9 +250,16 @@ nordlicht(({ openProject }) => {
       expect(near(column.x + column.width, now.area.x + now.area.width)).toBe(true)
       expect(near(column.width * 2, now.area.width)).toBe(true)
 
+      // Eine abgebrochene Geste verändert weder Teilung noch aktives Feld.
+      const before = await layoutBoxes()
+      await dragToOuterEdge(fileRow(third), 'right', 240)
+      await keys(Key.Escape)
+      await releaseInput()
+      await expect(find('.edge-target')).not.toBeAttached()
+      expect(await layoutBoxes()).toEqual(before)
       // Unten außen: eine Zeile über die ganze Breite.
       await dragToOuterEdge(fileRow(third), 'bottom')
-      await expect(find('.edge-target[data-target="outer-bottom"]')).toBeVisible()
+      await expect(fields()).toHaveCount(3)
       await releaseInput()
       await expect(fields()).toHaveCount(4)
       now = await layoutBoxes()
@@ -271,19 +318,8 @@ nordlicht(({ openProject }) => {
       await rm(join(project, second), { force: true })
     })
 
-    test('mit einem Feld gibt es keinen Knopf, und das Kürzel tut nichts', async () => {
-      await openProject()
-      await fileRow('README.md').click()
-      await expect(fields()).toHaveCount(1)
-      await expect(find('button.maximize-pane')).not.toBeAttached()
-      await goTo('maximize')
-      const {
-        fields: [only]
-      } = await arrangement()
-      expect(only.hidden).toBe(false)
-      await expect(find('button.maximize-pane')).not.toBeAttached()
-    })
-
+    // Ein Feld ohne Knopf, Esc in einer Datei und Teilen im vergrößerten Feld prüfen
+    // LayoutArea.test.ts und FilePreview.maximized.test.ts (technik/200).
     test('Kürzel und Knopf vergrößern das aktive Feld und stellen die Anordnung samt Teilerlage wieder her', async () => {
       await openTwoFields()
       const before = await arrangement()
@@ -311,20 +347,6 @@ nordlicht(({ openProject }) => {
       await maximizeButton(active).click()
       expect(sameBox((await arrangement()).fields[1], before.area)).toBe(true)
       await maximizeButton(active).click()
-      expect(await arrangement()).toEqual(before)
-    })
-
-    test('Esc in einer Datei stellt die Anordnung wieder her, ohne ein Feld zu schließen', async () => {
-      await openTwoFields()
-      const before = await arrangement()
-      await goTo('maximize')
-      await expect(find('section.field.active button.maximize-pane')).toHaveAttribute(
-        'aria-label',
-        'Anordnung wiederherstellen'
-      )
-      await keys(Key.Escape)
-      await expect(find('section.field.active button.maximize-pane')).toHaveAttribute('aria-label', 'Vergrößern')
-      await expect(fields()).toHaveCount(2)
       expect(await arrangement()).toEqual(before)
     })
 
@@ -370,19 +392,5 @@ nordlicht(({ openProject }) => {
       })
       expect(await arrangement()).toEqual(boxBefore)
     }
-
-    test('Teilen hebt das Vergrößern auf', async () => {
-      await openTwoFields()
-      await goTo('maximize')
-      await goTo('splitDown')
-      await expect(fields()).toHaveCount(3)
-      await expect(find('h1=Leeres Feld')).toBeVisible()
-      const { fields: boxes } = await arrangement()
-      expect(boxes.some(({ hidden }) => hidden)).toBe(false)
-      const labels = await inPage(() =>
-        [...document.querySelectorAll('button.maximize-pane')].map((button) => button.getAttribute('aria-label'))
-      )
-      expect(labels).toEqual(['Vergrößern', 'Vergrößern', 'Vergrößern'])
-    })
   })
 })

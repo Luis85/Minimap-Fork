@@ -38,7 +38,8 @@ export const storable = (content: Content | undefined): content is StoredContent
   content.kind !== 'ticketCopy' &&
   content.kind !== 'worktreeFile' &&
   content.kind !== 'gitDiff' &&
-  content.kind !== 'gitRemoteBranches'
+  content.kind !== 'gitRemoteBranches' &&
+  content.kind !== 'workflowRun'
 
 function storeNode(node: LayoutNode, geometry: boolean): StoredNode {
   if (node.kind === 'pane') {
@@ -186,7 +187,8 @@ export function resolveWith(
       content.kind === 'ticketCopy' ||
       content.kind === 'worktreeFile' ||
       content.kind === 'gitDiff' ||
-      content.kind === 'gitRemoteBranches'
+      content.kind === 'gitRemoteBranches' ||
+      content.kind === 'workflowRun'
     )
       return content
     const session = sessionByAnyId([...sessions], content.id)

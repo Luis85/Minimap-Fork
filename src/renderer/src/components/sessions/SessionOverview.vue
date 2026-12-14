@@ -35,6 +35,9 @@ import TerminalOverviewTable from './TerminalOverviewTable.vue'
 import ShellTile from '../terminal/ShellTile.vue'
 import WorktreeDetails from './WorktreeDetails.vue'
 import WorktreeEnded from './WorktreeEnded.vue'
+import SessionFilters from './SessionFilters.vue'
+import { useSessionFilters } from '../../stores/session-filters'
+import { sortedSessions } from '../../sessions/session-identity'
 import type { SessionId } from '../../../../shared/brands'
 
 defineProps<{ hidden: boolean; environmentPath: string }>()
@@ -69,7 +72,8 @@ watch(
 )
 
 /** Die Kacheln des Rasters, mit der startenden Session an ihrem späteren Platz. */
-const tiles = computed(() =>
+const filters = useSessionFilters()
+const arranged = computed(() =>
   store.inRaster === undefined
     ? []
     : rasterTiles({
@@ -81,6 +85,7 @@ const tiles = computed(() =>
 )
 
 /** Statt aller Sessions die eines Worktrees oder des Hauptordners, im selben Raster (worktree-management/09). */
+const tiles = computed(() => sortedSessions(arranged.value, filters.group, (tile) => tile.session))
 const worktreeShown = computed(() => mainView.worktree)
 const tableMode = computed(() => !worktreeShown.value && settings.values.sessionsLayout === 'table')
 
@@ -105,7 +110,8 @@ function outsideWorktree(session: TileSession): boolean {
 }
 
 /** Verborgen, samt Terminal: vom Filter der Status oder, in der Ansicht eines Worktrees, aus einem anderen. */
-const tileHidden = (session: TileSession): boolean => filteredOut(session) || outsideWorktree(session)
+const tileHidden = (session: TileSession): boolean =>
+  filteredOut(session) || outsideWorktree(session) || !filters.accepts(session)
 /** In der Ansicht eines Worktrees die Terminals, die dort starten; die anderen bleiben nur unsichtbar, samt Terminal. */
 const shellsShown = computed(() => {
   const shown = worktreeShown.value
@@ -190,7 +196,24 @@ const {
   filteredOut
 } = useStatusFilter(() => counts.value)
 const visibleTiles = computed(() => tiles.value.filter(({ session }) => !tileHidden(session)))
-const visibleShells = computed(() => (statusFilter.value ? [] : shells.shells))
+const visibleShells = computed(() =>
+  statusFilter.value
+    ? []
+    : shells.shells.filter(
+        (shell) => filters.acceptsShell(shell) && (!shellsShown.value || shellsShown.value.has(shell.id))
+      )
+)
+const visibleShellIds = computed(() => new Set(visibleShells.value.map((shell) => shell.id)))
+const emptyFilter = computed(
+  () =>
+    !!(statusFilter.value || filters.active) &&
+    !visibleTiles.value.length &&
+    !visibleShells.value.length &&
+    !store.failure
+)
+const showAttention = computed(
+  () => !worktreeShown.value && (!statusFilter.value || statusFilter.value === 'needs-you')
+)
 /** „Alle zeigen“ hebt den Filter auf; der Fokus geht an den Zähler, der ihn gesetzt hatte (F14). */
 async function showAll(): Promise<void> {
   const status = clearFilter()
@@ -232,11 +255,12 @@ defineExpose({
       @toggle="toggleFilter"
       @show-all="showAll"
     />
-    <InboxAttentionLinks v-if="!worktreeShown && (!statusFilter || statusFilter === 'needs-you')" />
+    <SessionFilters v-if="!rasterEmpty || filters.active" grouping :terminal-providers="shells.agentIds" />
+    <InboxAttentionLinks v-if="showAttention" />
     <div class="raster" :class="{ empty: rasterEmpty, 'table-mode': tableMode }" @keydown="moveInRaster">
       <NewSessionCard :worktree="newSessionWorktree" :compact="tableMode" />
       <RasterNotice :empty="noticeEmpty" />
-      <p v-if="statusFilter && !visibleTiles.length && !store.failure" class="filter-empty" role="status">
+      <p v-if="emptyFilter" class="filter-empty" role="status">
         {{ t.environment.view.sessionsLayout.noMatches }}
       </p>
       <!-- Die neue Session steht sofort im Raster, dort, wo sie nach dem Start steht (T16). -->
@@ -254,7 +278,7 @@ defineExpose({
       <ShellTile
         v-for="shell in shells.shells"
         :key="`shell:${shell.id}`"
-        :class="{ 'filtered-out': tableMode || !!statusFilter || (shellsShown && !shellsShown.has(shell.id)) }"
+        :class="{ 'filtered-out': tableMode || !visibleShellIds.has(shell.id) }"
         :shell="shell"
         @slot="(id, slot) => emit('shellSlot', id, slot)"
       />

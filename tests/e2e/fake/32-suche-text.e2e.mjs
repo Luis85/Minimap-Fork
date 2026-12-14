@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { expect, find, findAll, inPage, innerText, keys, Key, test, waitUntil } from '../support/harness.mjs'
 import { project, backToGrid } from './support/shared.mjs'
 import { nordlicht } from './support/nordlicht.mjs'
+import { waitForInboxFixture } from './support/inbox-fixture.mjs'
 
 // Der Reiter „Text“ der Suche (suche/06): ripgrep findet Inhalte, auch in .scratch, Enter öffnet an der Zeile.
 // Dazu die Nachrichten der Inbox-Chats (suche/08): Enter öffnet den Chat an der Nachricht.
@@ -87,6 +88,7 @@ nordlicht(({ openProject }) => {
         await cp(chatFixture, destination, { recursive: true })
         await writeFile(join(destination, `${messageId}.md`), message)
         await openProject()
+        await waitForInboxFixture(chatId, messageId)
         await lupe().click()
         await find('[role="tab"][data-tab="text"]', search()).click()
         await keys('sonnenwindböen')

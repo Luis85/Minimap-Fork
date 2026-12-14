@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { formatTime, formatWhen } from '@src/renderer/src/util/format'
+import { formatSpan, formatTime, formatWhen } from '@src/renderer/src/util/format'
 import { setLanguage } from '@src/renderer/src/composables/use-i18n'
 import { attachBuild, reach, stepDuration } from '@src/renderer/src/sessions/start-steps'
 
@@ -46,5 +46,37 @@ describe('Zeitangabe der letzten Aktivität (U24)', () => {
 
   it('zählt Zeit aus der Zukunft (Uhr verstellt) als jetzt', () => {
     expect(formatWhen(now + 90_000, now)).toBe('jetzt')
+  })
+})
+
+describe('Beginn und Ende eines Laufs (Q80)', () => {
+  afterEach(() => setLanguage('de'))
+
+  const now = new Date(2026, 11, 4, 14, 5).getTime()
+  const at = (day: number, hour: number, minute: number, month = 11, year = 2026): number =>
+    new Date(year, month, day, hour, minute).getTime()
+  const cases = () => [
+    formatSpan(at(4, 10, 20), at(4, 10, 21), now),
+    formatSpan(at(3, 17, 40), at(3, 18, 55), now),
+    formatSpan(at(3, 23, 50), at(4, 0, 10), now),
+    formatSpan(at(2, 23, 0), at(3, 1, 0), now),
+    formatSpan(at(18, 9, 5, 10), at(18, 10, 18, 10), now),
+    formatSpan(at(18, 9, 5, 10, 2025), at(18, 10, 18, 10, 2025), now)
+  ]
+
+  it('Deutsch: heute nur Uhrzeiten, sonst der Tag vorn; das Ende mit Tag nur an einem anderen Tag', () => {
+    expect(cases()).toEqual([
+      { start: '10:20', end: '10:21' },
+      { start: 'gestern 17:40', end: '18:55' },
+      { start: 'gestern 23:50', end: '00:10' },
+      { start: '2. Dez. 23:00', end: 'gestern 01:00' },
+      { start: '18. Nov. 09:05', end: '10:18' },
+      { start: '18. Nov. 2025 09:05', end: '10:18' }
+    ])
+  })
+
+  it('Englisch', () => {
+    setLanguage('en')
+    expect(cases()[1]).toEqual({ start: 'yesterday 5:40 PM', end: '6:55 PM' })
   })
 })

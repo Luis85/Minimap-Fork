@@ -27,6 +27,8 @@ function paneOfWorktreeFile(layout: Layout, path: string, worktree: string): Pan
  * in höchstens einem Feld (app-rahmen/39, terminal/42).
  */
 export function paneShowing(layout: Layout, content: Content): Pane | undefined {
+  if (content.kind === 'workflowRun')
+    return findPane(layout, (item) => item.kind === 'workflowRun' && item.runId === content.runId)
   if (content.kind === 'file') return paneOfFile(layout, content.path)
   if (content.kind === 'shell') return paneOfShell(layout, content.shell)
   if (content.kind === 'ticketCopy') return paneOfTicketCopy(layout, content.path, content.worktree)

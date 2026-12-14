@@ -27,14 +27,19 @@ const featureName = v.pipe(v.string(), v.nonEmpty(), v.maxLength(255))
 /** Name eines Branches oder Commits; ob `git` ihn nehmen darf, prüft der Adapter (`isSafeRefName`). */
 const refName = v.pipe(v.string(), v.nonEmpty(), v.maxLength(255))
 
+const newTree = {
+  kind: v.literal('new'),
+  base: refName,
+  ticket: v.optional(path),
+  feature: v.optional(featureName),
+  short: v.pipe(v.string(), v.regex(/^[0-9a-z]{1,12}$/))
+}
+const preview = v.strictObject({ branch: refName, path: filledPath })
 const worktreeRequest = schemaOf<WorktreeRequest>()(
   v.variant('kind', [
     v.object({
-      kind: v.literal('new'),
-      base: refName,
-      ticket: v.optional(path),
-      feature: v.optional(featureName),
-      short: v.pipe(v.string(), v.regex(/^[0-9a-z]{1,12}$/)),
+      ...newTree,
+      expected: v.exactOptional(preview),
       prepares: v.optional(v.boolean())
     }),
     v.object({ kind: v.literal('existing'), path: filledPath, setup: v.optional(v.array(v.string())) })
@@ -43,13 +48,15 @@ const worktreeRequest = schemaOf<WorktreeRequest>()(
 
 const newSessionRequest = schemaOf<NewSessionRequest>()(
   v.object({
+    remember: v.optional(v.literal(false)),
     folder: path,
     model,
     effort: v.optional(v.picklist(efforts)),
     permissionMode: v.optional(v.picklist(permissionModes)),
     name,
     prompt,
-    worktree: v.optional(worktreeRequest)
+    worktree: v.optional(worktreeRequest),
+    studio: v.optional(v.literal(true))
   })
 )
 
@@ -74,22 +81,36 @@ const choices = schemaOf<NewSessionChoices>()(
   })
 )
 
+const startFailure = v.object({
+  ok: v.literal(false),
+  failure,
+  worktree: v.optional(v.string()),
+  setup: v.optional(v.array(v.string())),
+  setupOrigins: v.optional(v.array(v.object({ file: v.string(), command: v.optional(v.string()) }))),
+  incomplete: v.optional(v.string()),
+  gitMessage: v.optional(v.string())
+})
 const startResult = schemaOf<StartSessionResult>()(
-  v.variant('ok', [
-    v.object({ ok: v.literal(true), sessionId }),
-    v.object({
-      ok: v.literal(false),
-      failure,
-      worktree: v.optional(v.string()),
-      setup: v.optional(v.array(v.string())),
-      setupOrigins: v.optional(v.array(v.object({ file: v.string(), command: v.optional(v.string()) }))),
-      incomplete: v.optional(v.string()),
-      gitMessage: v.optional(v.string())
-    })
-  ])
+  v.variant('ok', [v.object({ ok: v.literal(true), sessionId }), startFailure])
 )
 
+const provision = v.strictObject({
+  requestId,
+  providerId: v.pipe(v.string(), v.nonEmpty(), v.maxLength(200)),
+  worktree: v.strictObject({
+    ...newTree,
+    expected: preview
+  })
+})
+export type ChatWorktreeRequest = v.InferOutput<typeof provision>
 export const newSession = {
+  provision: request('new-session.provision', {
+    in: provision,
+    out: v.variant('ok', [
+      v.object({ ok: v.literal(true), path: filledPath, missingTicket: v.optional(path) }),
+      startFailure
+    ])
+  }),
   /**
    * Startet eine neue Session in der Umgebung dieses Fensters. Mit `request`
    * gilt die Eingabe aus dem Dialog, und die App merkt sie sich. Ohne ist es

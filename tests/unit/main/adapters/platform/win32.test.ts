@@ -22,6 +22,7 @@ import {
   windowsPlatform
 } from '@src/main/adapters/platform/win32'
 import { claudeEnvironment } from '@src/main/adapters/platform/win32-launch'
+import { claudeCli } from '@src/main/adapters/claude-cli'
 
 /** Umgebung hinein, Umgebung für claude heraus, auch für eine zweite Implementierung (technik/62). */
 interface EnvironmentCase {
@@ -57,6 +58,22 @@ describe('claude unter Windows einmal suchen (A7)', () => {
     }
     return { deps, present, platform: createWindowsPlatform(deps) }
   }
+
+  it.each(['nicht gefunden', 'Start verweigert', 'Zeitlimit'])(
+    'unterscheidet vor dem Hintergrundstart eine sichere Ablehnung vom unklaren Ausgang (%s)',
+    async (scenario) => {
+      const { deps, platform } = platformWith()
+      if (scenario === 'nicht gefunden') deps.find.mockReturnValueOnce(undefined)
+      if (scenario === 'Start verweigert') deps.run.mockRejectedValueOnce(new ClaudeNotStarted('EACCES'))
+      if (scenario === 'Zeitlimit') deps.run.mockRejectedValueOnce(new CommandTimedOut('Timeout'))
+      const result = await claudeCli(platform).startInBackground({ folder: '' }, 'C:\\repo')
+      expect(result).toMatchObject({
+        ok: false,
+        failure: { kind: scenario === 'Zeitlimit' ? 'unexpected' : 'not-started' }
+      })
+      expect(deps.run).toHaveBeenCalledTimes(scenario === 'nicht gefunden' ? 0 : 1)
+    }
+  )
 
   it('sucht bei zehn Aufrufen einmal', async () => {
     const { deps, platform } = platformWith()

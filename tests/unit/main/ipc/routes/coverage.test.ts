@@ -22,6 +22,7 @@ describe('Jeder Eintrag des Vertrags hat genau einen Handler (A9)', () => {
         data: {},
         sessionIdOf: () => undefined,
         pty: {},
+        preview: { studio: {} },
         sessions: {},
         windows: {},
         files: {},
@@ -30,7 +31,7 @@ describe('Jeder Eintrag des Vertrags hat genau einen Handler (A9)', () => {
         appFiles: { file: (name: string) => `/profil/${name}` },
         claudeReady: {},
         opener: {}
-      } as unknown as RouteDependencies)
+      } as unknown as RouteDependencies).dispose()
     )
     registered = route.registered
   })

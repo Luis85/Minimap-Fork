@@ -39,6 +39,27 @@ it('sperrt das Feld nur aus dem Dateimenü der Vorschau', async () => {
   expect(api.explorer.showMenu).toHaveBeenLastCalledWith(expect.objectContaining({ paneLocked: true }))
 })
 
+it('lädt die Datei nur aus dem Kopfmenü der Vorschau neu, die das Menü zeigte', async () => {
+  const menu = useEntryMenuStore()
+  const view = useViewStore()
+  menu.follow()
+  await view.showDetail({ kind: 'file', path: 'a.md' })
+  const reload = vi.fn()
+  menu.showEntryMenu('a.md', undefined, false)
+  expect(api.explorer.showMenu.mock.lastCall?.[0]).not.toHaveProperty('reload')
+  menu.showEntryMenu('a.md', undefined, false, { pane: view.activePane, reload })
+  expect(api.explorer.showMenu).toHaveBeenLastCalledWith(expect.objectContaining({ reload: true }))
+  // Eine Wahl zu einer anderen Datei gehört nicht zu diesem Menü.
+  api.emit('explorer.reloadChosen', 'b.md')
+  expect(reload).not.toHaveBeenCalled()
+  menu.showEntryMenu('a.md', undefined, false, { pane: view.activePane, reload })
+  api.emit('explorer.reloadChosen', 'a.md')
+  expect(reload).toHaveBeenCalledOnce()
+  // Nur einmal je Menü.
+  api.emit('explorer.reloadChosen', 'a.md')
+  expect(reload).toHaveBeenCalledOnce()
+})
+
 describe('Datei suchen über Dialogen (dateien/23, mit der Suche der App seit suche/04)', () => {
   it('öffnet sich ohne Dialog', () => {
     dialogs.openAppSearch('files')
