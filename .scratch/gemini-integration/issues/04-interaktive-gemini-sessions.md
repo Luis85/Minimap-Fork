@@ -1,3 +1,6 @@
+---
+stage: build
+---
 # 04: Interaktive Gemini-Sessions im Minimap-Terminal
 
 **What to build:** Starten, Fortsetzen, Beenden, Status-Erkennung und Ticket-/Feature-Verknüpfung von interaktiven Gemini-Sessions (`agy`) direkt im Minimap-PTY umsetzen.
@@ -25,3 +28,5 @@
 - [ ] `npm run check` und `npm run quality:change` sind grün.
 
 ## Comments
+
+- Commits: `2a4246d8f`, `53a582cf8`, `58ac81e91` — gebaut in Welle 3, Prüfung am Ende.
