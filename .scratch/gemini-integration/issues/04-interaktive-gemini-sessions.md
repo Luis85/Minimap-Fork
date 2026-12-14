@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 # 04: Interaktive Gemini-Sessions im Minimap-Terminal
 
@@ -20,13 +20,14 @@ stage: build
 
 ## Abnahmekriterien
 
-- [ ] Eine neue Gemini-Session lässt sich aus Minimap im PTY starten (mit und ohne Start-Prompt, mit gewählten Flags `--model`, `--mode`, `--effort` sowie in Worktrees).
-- [ ] Eine beendete Gemini-Session lässt sich über `agy --resume <id>` in Minimap fortsetzen und laufende Gemini-Sessions lassen sich sauber beenden.
-- [ ] Status (*läuft*, *frei*, *braucht dich*, *beendet*) wird korrekt ermittelt und als Wort geführt.
-- [ ] Verknüpfung mit Tickets und Features speichert und liest Gemini-Sessions genauso wie Claude-Sessions.
-- [ ] Unit-Tests decken Startbefehl, Resume, Beenden, Status-Übergänge und Session-Zugang (`session-access`) ab.
-- [ ] `npm run check` und `npm run quality:change` sind grün.
+- [x] Eine neue Gemini-Session lässt sich aus Minimap im PTY starten (mit und ohne Start-Prompt, mit gewählten Flags `--model`, `--mode`, `--effort` sowie in Worktrees).
+- [x] Eine beendete Gemini-Session lässt sich über `agy --resume <id>` in Minimap fortsetzen und laufende Gemini-Sessions lassen sich sauber beenden.
+- [x] Status (*läuft*, *frei*, *braucht dich*, *beendet*) wird korrekt ermittelt und als Wort geführt.
+- [x] Verknüpfung mit Tickets und Features speichert und liest Gemini-Sessions genauso wie Claude-Sessions.
+- [x] Unit-Tests decken Startbefehl, Resume, Beenden, Status-Übergänge und Session-Zugang (`session-access`) ab.
+- [x] `npm run check` und `npm run quality:change` sind grün.
 
 ## Comments
 
-- Commits: `2a4246d8f`, `53a582cf8`, `58ac81e91` — gebaut in Welle 3, Prüfung am Ende.
+- Commits: `2a4246d8f`, `53a582cf8`, `58ac81e91`, `dd27fb28b` — gebaut in Welle 3, Prüfung am Ende.
+- Gesamtprüfung & Review-Fixes (`51fbb299c`, `6b531f785`, `ffa70bb62`, `1ae8e61c1`, `b84968f1f`, `6e47d1975`): `format:check`, `typecheck`, `oxlint`, `eslint .`, alle 1331 Unit-/Lint-Testdateien (`npm test --coverage`), `build`, `budget`, `npm run quality:change -- --base 607506466` (0 Befunde) sowie Fake-E2E grün. Manuell prüfen: echte `agy`-Session im Minimap-Terminal starten, beenden und per `agy --resume` fortsetzen.

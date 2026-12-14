@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 # 07: Agent-Inbox und Autopilot mit Gemini (AgentTurns)
 
@@ -20,12 +20,13 @@ stage: build
 
 ## Abnahmekriterien
 
-- [ ] `gemini-provider` implementiert `AgentTurns.startTurn` über `agy --print --output-format stream-json` und liefert immer genau ein abschließendes Ereignis (auch bei Abbruch oder Timeout).
-- [ ] `capabilityProfile` (`read-only`, `edit`, `full`), `model`, `effort`, `session` (`new`/`resume`) und `deadline` werden sauber auf `agy`-Flags und Abbruchverhalten abgebildet.
-- [ ] Fehlerzustände (`not-installed`, `signed-out`, `rate-limited`, ungültiges Ergebnis usw.) werden korrekt auf `TurnFailureReason` gemappt.
-- [ ] Agent-Inbox / Autopilot kann Gemini als Anbieter konfigurieren und Turns darüber ausführen.
-- [ ] Unit-Tests mit simulierten NDJSON-Streams und Abbruch-/Fehlerfällen decken den Adapter ab; `npm run check` und `npm run quality:change` sind grün.
+- [x] `gemini-provider` implementiert `AgentTurns.startTurn` über `agy --print --output-format stream-json` und liefert immer genau ein abschließendes Ereignis (auch bei Abbruch oder Timeout).
+- [x] `capabilityProfile` (`read-only`, `edit`, `full`), `model`, `effort`, `session` (`new`/`resume`) und `deadline` werden sauber auf `agy`-Flags und Abbruchverhalten abgebildet.
+- [x] Fehlerzustände (`not-installed`, `signed-out`, `rate-limited`, ungültiges Ergebnis usw.) werden korrekt auf `TurnFailureReason` gemappt.
+- [x] Agent-Inbox / Autopilot kann Gemini als Anbieter konfigurieren und Turns darüber ausführen.
+- [x] Unit-Tests mit simulierten NDJSON-Streams und Abbruch-/Fehlerfällen decken den Adapter ab; `npm run check` und `npm run quality:change` sind grün.
 
 ## Comments
 
 - Commits: `ab6a17560`, `5031ac633`, `96f037ac5` — gebaut in Welle 3, Prüfung am Ende.
+- Gesamtprüfung & Review-Fixes (`51fbb299c`, `6b531f785`, `1ae8e61c1`, `6e47d1975`): `format:check`, `typecheck`, `oxlint`, `eslint .`, alle 1331 Unit-/Lint-Testdateien (`npm test --coverage`), `build`, `budget`, `npm run quality:change -- --base 607506466` (0 Befunde) sowie Fake-E2E grün. Manuell prüfen: echten Agent-Inbox-Turn mit `provider: gemini` und Folge-Turn über `--resume`.
