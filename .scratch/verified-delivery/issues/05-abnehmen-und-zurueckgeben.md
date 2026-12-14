@@ -20,5 +20,6 @@
 - [ ] Fehlen alle Kriterien, nennt die Bestätigung das ausdrücklich. Sie zählt offene Prüfnotizen und Entwürfe. Die Bestätigung nennt den Commit und die Zahl offener Änderungen, sofern bekannt. Bei Warnungen liegt der erste Fokus auf „Abbrechen“.
 - [ ] Nach der Rückgabe zeigt das Ergebnis, ob die Nacharbeit gestartet wurde.
 - [ ] Die Rückgabe bietet den gesamten Inbox-Chat als Kontext an (Q32, [08](08-pruefchat.md)). Ausgewählte Notiztexte und der Verweis auf den Verlauf sind gesondert sichtbar. Der Verweis bleibt aus dem Ticket erreichbar.
+- [ ] Bei erfolgreicher Rückgabe bleiben der Prüfstand und die übergebenen Notizen für die Wiederprüfung erhalten. Nur ausgewählte Notizen wechseln auf „Übergeben“. Abbrechen oder ein gescheiterter Schreibvorgang erzeugt keine erfolgreiche Rückgabe (Q43, Q45).
 
 ## Comments

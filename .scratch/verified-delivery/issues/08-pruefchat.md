@@ -17,6 +17,7 @@
 - [ ] Die Rückgabe verknüpft auf Wunsch den ganzen Chat. Sie macht deutlich, dass die Verknüpfung auch frühere Fassungen umfasst. Wer eine Notiz abwählt, kann die Verknüpfung separat bestätigen. Die Vorlage „Nacharbeit“ kann dem gespeicherten Verweis folgen.
 - [ ] Bei fehlender Inbox oder einem Schreibfehler bleibt die Notiz erhalten. Ein fehlender Chat-Verweis wird nicht als erfolgreich gespeichert angezeigt.
 - [ ] UI-Texte in de und en. Tests prüfen Trennung nach Ticket, Zuordnung über Neustarts, die ausbleibende Aktivierung beim Speichern und den Rückweg zur Notiz. Ein E2E-Fall nutzt die Fake-Inbox.
+- [ ] Der Chat zeigt den Bearbeitungsstand je Prüfnotiz getrennt vom Zustellstatus. Antworten nach der Rückgabe bleiben vom damaligen Chatstand unterscheidbar. Sie ändern den bereits übergebenen Auftrag nicht nachträglich (Q43–Q45).
 
 ## Comments
 

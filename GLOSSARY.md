@@ -282,7 +282,7 @@ Ausgewählte Rückmeldungen mit einer Anweisung, eingefroren in `.minimap/studio
 _Avoid_: Handoff, Paket, Batch
 
 **Beleg** (_English_: Evidence):
-Eine Aufnahme oder ein geprüftes Ergebnis, womit etwas geprüft wurde. Zwei Orte: Im Studio gehört ein Beleg zu einer Rückmeldung oder einem Auftrag, mit Herkunft, Zeit und Viewport, und liegt lokal in den App-Daten, nicht im Projekt. An einem Abnahmekriterium steht er im Ticket, als eingerückte Zeile `  - Beleg: <art> · <text> · <commit>` unter dem Kriterium (Arten `test`, `befehl`, `screenshot`, `commit`, `manuell`); ihn schreibt die umsetzende Session, und er ist „veraltet“, sobald der Worktree einen anderen Commit oder offene Änderungen hat. Plan in `.scratch/verified-delivery/spec.md`. Was der Agent nur behauptet, ist eine *Agentennotiz*, kein Beleg.
+Eine Aufnahme oder ein geprüftes Ergebnis, womit etwas geprüft wurde. Zwei Orte: Im Studio gehört ein Beleg zu einer Rückmeldung oder einem Auftrag, mit Herkunft, Zeit und Viewport, und liegt lokal in den App-Daten, nicht im Projekt. An einem Abnahmekriterium steht er im Ticket, als eingerückte Zeile `  - Beleg: <art> · <text> · <commit>` unter dem Kriterium (Arten `test`, `befehl`, `screenshot`, `commit`, `manuell`); ihn schreibt die umsetzende Session. Bei geändertem Stand bleibt er nur gültig, wenn Minimap zuverlässig feststellen kann, dass die relevanten Grundlagen unverändert sind. Plan in `.scratch/verified-delivery/spec.md`. Was der Agent nur behauptet, ist eine *Agentennotiz*, kein Beleg.
 _Avoid_: Evidenz, Screenshot (allein), Nachweis
 
 **Prüfliste** (_English_: Review list):
@@ -290,7 +290,7 @@ Der Abschnitt „Zu prüfen“ ganz oben im *Feature Backlog*: alle Tickets eine
 _Avoid_: Review-Queue, Inbox, Warteschlange
 
 **Prüfnotiz** (_English_: Review note):
-Eine Notiz zum ganzen Ticket, zu einer Zeile oder zu einem Bereich im Diff. Gespeicherte Notizen gehören zum gemeinsamen *Chat* des Tickets. Erst „Senden“ erzeugt eine *Zustellung*. „Zurückgeben …“ schreibt die ausgewählten Notizen ins Ticket und kann den Chat verknüpfen. Ändert sich die zugehörige Zeile, steht die Notiz auf „veraltet“. Nicht zu verwechseln mit der *Rückmeldung* im Studio. Plan in `.scratch/aenderungen-pruefen/spec.md`.
+Eine Notiz zum ganzen Ticket, zu einer Zeile oder zu einem Bereich im Diff. Gespeicherte Notizen gehören zum gemeinsamen *Chat* des Tickets. Erst „Senden“ erzeugt eine *Zustellung*. „Zurückgeben …“ schreibt die ausgewählten Notizen ins Ticket und kann den Chat verknüpfen. Nach der Übergabe bleibt die Notiz bis zur menschlichen Bestätigung nachvollziehbar. Eine gemeldete Korrektur heißt „Bereit zur Prüfung“. Ändert sich die zugehörige Zeile, wird der Zeilenbezug unabhängig davon als „veraltet“ gekennzeichnet. Nicht zu verwechseln mit der *Rückmeldung* im Studio. Plan in `.scratch/aenderungen-pruefen/spec.md`.
 _Avoid_: Kommentar (allein), Review-Kommentar, Annotation
 
 **Prüftab** (_English_: Check tab):

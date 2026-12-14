@@ -38,6 +38,8 @@ Seite-an-Seite-Ansicht, Syntaxhervorhebung über die der Vorschau hinaus, Diff z
 
 - **Q28–Q32** Dateisuche, Prüfnotizen zum ganzen Ticket und ein gemeinsamer Inbox-Chat pro Ticket mit expliziter Zustellung und Verweis bei Rückgabe. Siehe [Verified Delivery](../verified-delivery/spec.md#clickdummy-runde-7).
 
+- **Q43–Q47** Prüfnotizen behalten nach der Rückgabe ihren Bezug und durchlaufen die Zustände „Offen“, „Übergeben“, „In Bearbeitung“, „Bereit zur Prüfung“ und „Erledigt“. Die Wiederprüfung vergleicht mit dem damaligen Stand und zeigt Änderungen ohne Zuordnung. Siehe [Verified Delivery](../verified-delivery/spec.md#grilling-runde-10--wiederprüfung-2026-12-15).
+
 ## Verwandt
 
 - [Verified Delivery](../verified-delivery/spec.md): Abnahme, Belege, Zurückgeben.

@@ -10,7 +10,7 @@ Agenten liefern schnell, aber ob ein Ergebnis stimmt, kostet den Menschen am mei
 
 Seit 2026-12-14 ist der Bereich ein Feature des Epics **Prüfen und Abnehmen** und dort der führende Bereich: Grilling und Clickdummy für das ganze Epic stehen hier (Tickets 01 und 02). Die Ansicht der Änderungen (G03, G04) ist in den Bereich [Änderungen prüfen](../aenderungen-pruefen/spec.md) gezogen, die Übersicht über alles, was auf eine Prüfung wartet, in die [Prüfliste](../pruefliste/spec.md).
 
-Stand 2026-12-15. Nach dem [ersten Grilling](issues/01-umfang-klaeren.md) und sieben Runden am [Clickdummy](issues/02-clickdummy-prueffluss.md) sind Q33–Q42 zu Auftrag, Prüfung und Vertrauen vereinbart. Die Abnahme des Clickdummys steht aus.
+Stand 2026-12-15. Nach dem [ersten Grilling](issues/01-umfang-klaeren.md) und sieben Runden am [Clickdummy](issues/02-clickdummy-prueffluss.md) sind Q33–Q47 zu Auftrag, Prüfung, Vertrauen und Wiederprüfung vereinbart. Die Abnahme des Clickdummys steht aus.
 
 ## Das Epic auf einen Blick
 
@@ -41,7 +41,7 @@ Stand 2026-12-15. Nach dem [ersten Grilling](issues/01-umfang-klaeren.md) und si
 ### Invarianten
 
 - Ein Ticket schließt nie allein, weil ein Agent fertig ist oder alle Häkchen gesetzt sind; „Abnehmen“ ist immer ein Klick des Menschen. Eine Review-Session gibt nur ein Urteil (Q4).
-- Ein Beleg hängt an einem Commit; hat der Worktree einen anderen Commit oder offene Änderungen, steht er sichtbar auf „veraltet“ (grob, Q12).
+- Ein Beleg behält seinen ursprünglichen Prüfstand. Bei einem neuen Commit oder offenen Änderungen gilt er als veraltet, sofern Minimap nicht zuverlässig feststellen kann, dass alle relevanten Grundlagen unverändert sind (Q12, Q46).
 - Fehlt eine Quelle, heißt es „unbekannt“, „ohne Beleg“ oder „veraltet“, nie „erledigt“.
 - Minimap schreibt beim Abnehmen und Zurückgeben nur ins Ticket, nie in Git und nie in die Konfiguration von Claude Code.
 - Nie zwei Schreiber in einer Session: Nur mit gesetztem Haken startet nach der Rückgabe eine neue Session; Minimap tippt nie in eine laufende (Q16).
@@ -64,7 +64,7 @@ Herleitung und Wortlaut in [01](issues/01-umfang-klaeren.md) unter „Comments�
 - **Q3** Belege stehen im Ticket. Screenshots folgen der Regel `issues/assets/`; lange Logs gehören nicht ins Ticket, der Beleg nennt Befehl und Ergebnis.
 - **Q9** Format: eingerückte Zeile unter dem Kriterium, `  - Beleg: <art> · <text> · <commit>`. Arten `test`, `befehl`, `screenshot`, `commit`, `manuell`; der Commit ist Pflicht außer bei `manuell`; mehrere Belege je Kriterium, je eine Zeile. Der Leser der Kriterien (`src/shared/workflow/ticket-body.ts`) übergeht solche Zeilen schon heute.
 - **Q10** **Beleg** gilt im Glossar auch für Kriterien; neu sind **Prüfliste** und **Prüfnotiz**.
-- **Q12** „Veraltet“ ist grob: anderer Commit im Worktree oder offene Änderungen.
+- **Q12** Anderer Commit oder offene Änderungen machen einen Beleg zunächst veraltet. Q46 erlaubt die Weiterverwendung bei nachweislich unveränderten Grundlagen.
 - **Q13** Durch Q35 erweitert. Die Session schreibt ihre Belege ins Ticket. Die Prüfseite unterscheidet weitere Quellen. Die Bestätigung eines einzelnen Kriteriums schließt das Ticket nicht (Q4).
 
 **Abnahme und Review**
@@ -125,6 +125,14 @@ Herleitung und Wortlaut in [01](issues/01-umfang-klaeren.md) unter „Comments�
 - **Q40** Bei der Planung schlägt die Session die Prüftiefe entsprechend dem Risiko vor. Der Nutzer kann sie jederzeit anpassen. Beispiele sind ein inhaltlicher Vergleich für Dokumentation, visueller Vergleich und Interaktion für UI, Tests und Grenzfälle für Geschäftslogik, Integrität und Wiederherstellung für Migrationen sowie unabhängige Review und menschliche Bestätigung bei kritischen Funktionen.
 - **Q41** Der Nutzer kann eine Prüfung direkt am Kriterium [wiederholen](issues/10-pruefung-wiederholen.md). Minimap nutzt Workflow und Studio mit ihren bestehenden Freigaben.
 - **Q42** Eine [optionale lokale Auswertung](issues/11-lokaler-rueckblick.md) erfasst spätere Beanstandungen, zusätzliche Review-Funde, manuelle Wiederholungen und wieder geöffnete Tickets. Diese Erfahrungen dürfen Prüfempfehlungen verbessern. Es gibt weder eine pauschale Agentennote noch eine automatische Lockerung vereinbarter Anforderungen. Ergänzt Q8.
+
+### Grilling, Runde 10 · Wiederprüfung (2026-12-15)
+
+- **Q43** Bei jeder Rückgabe hält Minimap den damaligen Prüfstand fest. Dazu gehören der geprüfte Code, die Kriterien, die Belege, die Prüfnotizen und der damalige Stand des Inbox-Chats. Die Auswahl für die Übergabe bleibt davon getrennt (Q32). Der ursprüngliche Auftrag aus Q33 bleibt erhalten.
+- **Q44** Bei der [Wiederprüfung](issues/12-wiederpruefung.md) öffnet die Prüfseite automatisch „Seit deiner letzten Prüfung“. Sie zeigt behobene und offene Beanstandungen, neue Änderungen, neue Antworten und unverändert nachgewiesene Kriterien. Der vollständige Auftrag bleibt erreichbar.
+- **Q45** Jede Prüfnotiz bleibt im gemeinsamen Ticket-Chat nachvollziehbar. „Offen“ bezeichnet eine erstellte Notiz, „Übergeben“ eine in die Rückgabe aufgenommene Notiz und „In Bearbeitung“ die Arbeit daran. Meldet der Agent eine Korrektur, steht die Notiz auf „Bereit zur Prüfung“. Erst der Mensch setzt sie einzeln oder gesammelt auf „Erledigt“. Ein veralteter Zeilenbezug ist davon unabhängig.
+- **Q46** Minimap beurteilt die [Gültigkeit je Beleg](issues/13-belege-weiterverwenden.md). Nur wenn die relevanten Grundlagen zuverlässig unverändert sind, darf ein früherer Beleg weitergelten. Bei unklaren Abhängigkeiten gilt Q12. Eine Übernahme ist keine erneute Prüfung.
+- **Q47** [Änderungen ohne Zuordnung](issues/14-aenderungen-ohne-zuordnung.md) zu einer ursprünglichen Anforderung oder einer Prüfnotiz werden hervorgehoben. Der Agent soll sie begründen. Der Mensch entscheidet, ob sie akzeptabel sind.
 
 ## Kandidaten aus der Recherche vom 2026-12-10
 
