@@ -167,7 +167,7 @@ watch(
     >
       <AppIcon name="filter" />
     </button>
-    <div v-if="open" ref="menu" class="menu" @keydown="onKey">
+    <div v-if="open" ref="menu" class="menu popup-menu" @keydown="onKey">
       <div :id="menuId" class="menu-items" role="menu" :aria-label="words.filters">
         <template v-for="(section, at) in sections" :key="section.key">
           <div v-if="at > 0" class="separator" role="separator"></div>
@@ -235,16 +235,6 @@ watch(
   right: anchor(right);
   position-try-fallbacks: flip-inline;
   z-index: 60;
-  display: flex;
-  flex-direction: column;
-  width: max-content;
-  min-width: 220px;
-  max-width: min(320px, calc(100vw - 24px));
-  padding: 4px;
-  box-sizing: border-box;
-  background: var(--surface);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-m);
 }
 
 .menu-items {

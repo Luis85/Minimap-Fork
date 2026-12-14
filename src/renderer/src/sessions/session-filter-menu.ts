@@ -12,26 +12,26 @@ import { matchesSession, providerName, providerOf, type Selection, type StatusCh
 type Identity = Pick<Session, 'kind' | 'status' | 'providerId' | 'accountNumber'>
 
 /** Die Status im Menü, in dieser Reihenfolge: braucht dich, läuft, frei, beendet. */
-export const menuStatuses: readonly SessionStatus[] = ['needs-you', 'running', 'free', 'ended']
+const menuStatuses: readonly SessionStatus[] = ['needs-you', 'running', 'free', 'ended']
 
 /** Die Gruppen mit einer Wahl, in der Reihenfolge des Menüs. */
 export type IdentityKey = 'provider' | 'kind' | 'account'
 type IdentityValue = string | number
 
-export interface MenuEntry<V> {
+interface MenuEntry<V> {
   value: V
   checked: boolean
   /** Sessions, die zu allen anderen gesetzten Gruppen passen und zu diesem Eintrag (facettiert). */
   count: number
 }
 
-export interface IdentityGroup {
+interface IdentityGroup {
   key: IdentityKey
   /** „Alle“ zuerst (Wert `''` oder `0`), dann die vorkommenden Werte. */
   entries: MenuEntry<IdentityValue>[]
 }
 
-export interface FilterMenu {
+interface FilterMenu {
   statuses: MenuEntry<SessionStatus>[]
   groups: IdentityGroup[]
 }
