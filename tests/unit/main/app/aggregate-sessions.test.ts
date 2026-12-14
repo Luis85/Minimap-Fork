@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { absolutePath, type SessionId } from '@src/shared/brands'
+import { Failed } from '@src/shared/failure'
 import type { AgentProvider, AgentSessions } from '@src/main/ports/agent-provider'
 import type { LocatedSession, TranscriptIndex } from '@src/main/ports/agent-session-data'
 import { aggregateSessionProviders } from '@src/main/app/aggregate-sessions'
@@ -111,5 +112,62 @@ describe('aggregateSessionProviders', () => {
     watched.close()
     expect(primaryIndex.close).toHaveBeenCalledOnce()
     expect(geminiIndex.close).toHaveBeenCalledOnce()
+  })
+
+  it('liefert Gemini-Sessions und -Agents auch dann, wenn der primäre Anbieter scheitert (not-installed)', async () => {
+    const geminiId = sid('gemini-only-1')
+    const cwd = absolutePath('/repo')
+    const primaryIndex = fakeIndex({})
+    const geminiIndex = fakeIndex({ [geminiId]: { history: ['Hallo'], model: 'gemini-4-neon-high', mtime: 300 } })
+
+    const primary: AgentSessions = {
+      ...fakeSessions({ listed: [], index: primaryIndex }),
+      listAgents: async () => ({ ok: false, failure: { kind: 'not-started', message: 'claude missing' } }),
+      listSessions: async () => ({ ok: false, failure: { kind: 'not-started', message: 'claude missing' } })
+    }
+    const gemini: AgentProvider = {
+      id: 'gemini',
+      authStatus: async () => 'signed-in',
+      sessions: fakeSessions({
+        listed: [{ sessionId: geminiId, providerId: 'gemini', cwd, summary: 'Gemini', lastModified: 300 }],
+        agents: [{ sessionId: geminiId, kind: 'interactive', status: 'busy' }],
+        index: geminiIndex
+      })
+    }
+
+    const merged = aggregateSessionProviders(primary, [gemini])
+    const listed = await merged.listSessions()
+    expect(listed.ok).toBe(true)
+    if (listed.ok) expect(listed.value.map((s) => s.sessionId)).toEqual([geminiId])
+
+    const agents = await merged.listAgents()
+    expect(agents.ok).toBe(true)
+    if (agents.ok) expect(agents.value.map((a) => a.sessionId)).toEqual([geminiId])
+  })
+
+  it('reicht Autorisierungsfehler aus Extra-Transkripten weiter statt sie zu verschlucken', async () => {
+    const geminiId = sid('gemini-denied')
+    const primaryIndex = fakeIndex({})
+    const geminiIndex: TranscriptIndex = {
+      ...fakeIndex({ [geminiId]: { history: ['Geheim'] } }),
+      historyOf: async (_id, authorize) => {
+        await authorize?.()
+        return [{ kind: 'message', role: 'user', text: 'Geheim' }]
+      }
+    }
+    const primary = fakeSessions({ listed: [], index: primaryIndex })
+    const gemini: AgentProvider = {
+      id: 'gemini',
+      authStatus: async () => 'signed-in',
+      sessions: fakeSessions({ listed: [], index: geminiIndex })
+    }
+
+    const merged = aggregateSessionProviders(primary, [gemini])
+    const watched = await merged.metadata.watchTranscripts(() => {})
+    await expect(
+      watched.historyOf(geminiId, async () => {
+        throw new Failed('gone', 'denied')
+      })
+    ).rejects.toThrow(Failed)
   })
 })

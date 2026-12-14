@@ -212,29 +212,17 @@ function setupPolicy(parts: Pick<RouteDependencies, 'providers' | 'policy'>) {
 
 /** Meldet alle Routen an. Der Abbau meldet sie wieder ab (technik/123). */
 export function routeAll(router: AppRouter, parts: RouteDependencies): Disposable {
-  const { platform, cli, claudeStatus, data, sessionIdOf, pty, terminals, sessions } = parts
+  const { platform, claudeStatus, data, pty, terminals, sessions } = parts
   const { gitFiles, gitCli, files, watcher, registry, system, appData, appFiles, list, log, scopes } = parts
   const { scopeOf } = scopes
   const setupAllowed = setupPolicy(parts)
   const writers = writerQuestions(scopeOf)
   const checkout = { nativeSessions: parts.nativeSessions, system: { dialog: writers.dialog } }
   const newSessionParts: NewSessionRouteDependencies = {
+    ...parts,
     holdBackground: list?.holdBackground,
     chatAllowed: setupAllowed,
-    terminalAllowed: parts.policy?.terminal,
-    directTerminalFor: parts.directTerminalFor,
-    platform,
-    cli,
-    data,
-    files,
-    sessionIdOf,
-    pty,
-    terminals,
-    appData,
-    registry,
-    log,
-    worktrees: parts.worktrees,
-    studioTool: parts.studioTool
+    terminalAllowed: parts.policy?.terminal
   }
   const shellParts = {
     platform,

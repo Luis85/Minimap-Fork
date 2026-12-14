@@ -185,7 +185,13 @@ export function createTerminals({ scopeOf, ownership, worktreeRootsOf = () => []
             size
           },
           (effect) =>
-            openAttachPty(ptyParts, target, { ...effect, connection: steps.connection }, asking, dispatchTerminal)
+            openAttachPty(
+              ptyParts,
+              target.discoverSessionId ? { ...target, onDiscovered: (discovered) => changed(discovered) } : target,
+              { ...effect, connection: steps.connection },
+              asking,
+              dispatchTerminal
+            )
         )
         const otherConnection =
           existing?.owner.id === asking.id && steps.connection !== undefined && existing.connection !== steps.connection

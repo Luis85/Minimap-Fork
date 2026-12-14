@@ -163,4 +163,60 @@ describe('Agent-Inbox mit Gemini-Anbieter', () => {
     expect(geminiCalls).toHaveLength(2)
     expect(geminiCalls[1]?.session).toEqual({ kind: 'resume', id: geminiAssignedId })
   })
+
+  it('aktualisiert authStatus im Snapshot, wenn Gemini von signed-out auf signed-in wechselt', async () => {
+    const journal = await loadDeliveryJournal(
+      inboxJournal((...parts) => absolutePath(join(dir, ...parts))),
+      root
+    )
+    if ('reason' in journal) throw new Error(journal.reason)
+
+    let geminiSignedIn = false
+    const geminiProvider: DeliveryRuntime['provider'] = {
+      authStatus: async () => (geminiSignedIn ? 'signed-in' : 'signed-out'),
+      turns: {
+        async *startTurn() {
+          yield noReply
+        }
+      }
+    }
+    const claudeProvider: DeliveryRuntime['provider'] = {
+      authStatus: async () => 'signed-out',
+      turns: {
+        async *startTurn() {
+          yield noReply
+        }
+      }
+    }
+    let next = 2_000
+    const runtime: DeliveryRuntime = {
+      now: () => 20_000,
+      uuid: () => uid(next++),
+      provider: claudeProvider,
+      providerFor: (kind) => (kind === 'gemini' ? geminiProvider : claudeProvider)
+    }
+
+    const { publish } = deliveryProgress()
+    const engine = new DeliveryEngine(root, journal, runtime, publish)
+    engines.push(engine)
+    await engine.initialize()
+    engine.resume()
+
+    const geminiSnap = (messages: ReturnType<typeof message>[]) => {
+      const base = snapshot(messages)
+      return {
+        ...base,
+        profiles: base.profiles.map((entry) =>
+          entry.id === 'architekt' ? { ...entry, provider: 'gemini' as const } : entry
+        )
+      }
+    }
+
+    await engine.observe(geminiSnap([message(1)]))
+    await vi.waitFor(() => expect(engine.snapshot().authStatus).toBe('signed-out'))
+
+    geminiSignedIn = true
+    await engine.observe(geminiSnap([message(1), message(2)]))
+    await vi.waitFor(() => expect(engine.snapshot().authStatus).toBe('signed-in'))
+  })
 })

@@ -19,7 +19,7 @@ import {
 } from '../autopilot/watch'
 import { failureSchema } from '../failure'
 import { NEW_WORKTREE_REASONS } from '../git/worktree-preparation'
-import { efforts, models } from '../new-session'
+import { efforts, sessionModelSchema } from '../new-session'
 import { event, message, none, nothing, request, schemaOf } from './define'
 import { filledPath, MAX_PATH, path, sessionId } from './values'
 
@@ -36,7 +36,7 @@ const autopilotConfig = schemaOf<AutopilotConfig>()(
     concurrency: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(MAX_CONCURRENCY)),
     templates: v.object({ 'auto-ticket': v.optional(id), 'auto-bug-ticket': v.optional(id) }),
     provider: v.optional(agentProviderIdSchema),
-    model: v.optional(v.picklist(models)),
+    model: v.optional(sessionModelSchema),
     effort: v.optional(v.picklist(efforts)),
     permissionMode: v.optional(v.picklist(autopilotPermissionModes))
   })

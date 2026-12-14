@@ -274,6 +274,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       {
         platform,
         cli,
+        directTerminalFor: session.directTerminalFor,
         data: claudeData,
         files,
         terminals,

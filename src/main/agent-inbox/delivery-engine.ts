@@ -213,7 +213,13 @@ export class DeliveryEngine {
     const current = await readProviderStatus(resolveDeliveryProvider(this.runtime, kind))
     this.authByProvider.set(kind, current)
     if (this.authStatus === current) return
-    if (kind === 'claude-code' || !this.runtime.providerFor || this.authStatus === 'unknown') {
+    if (
+      kind === 'claude-code' ||
+      !this.runtime.providerFor ||
+      this.authStatus === 'unknown' ||
+      current === 'signed-in' ||
+      !this.authByProvider.has('claude-code')
+    ) {
       this.authStatus = current
       this.changed()
     }

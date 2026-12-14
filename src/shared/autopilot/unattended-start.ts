@@ -11,7 +11,7 @@ import { sessionIdSchema, type SessionId } from '../brands'
 import { failureSchema, type FailureKind } from '../failure'
 import { NEW_WORKTREE_REASONS, type NewWorktreeReason } from '../git/worktree-preparation'
 import { orUndefined } from '../util/lenient'
-import { permissionModes, type Effort, type Model, type PermissionMode } from '../new-session'
+import { permissionModes, type Effort, type PermissionMode, type SessionModel } from '../new-session'
 import type { StartInput } from '../sessions/provider-io'
 import { targets } from '../provider-settings'
 import { acceptsTemplate } from '../workflow/template-agent'
@@ -40,7 +40,7 @@ export type AutopilotTemplates = { [E in AutopilotEntry]?: string | undefined }
  */
 export interface AutopilotStartSettings {
   provider?: AgentProviderId | undefined
-  model?: Model | undefined
+  model?: SessionModel | undefined
   effort?: Effort | undefined
   permissionMode?: AutopilotPermissionMode | undefined
   templates?: AutopilotTemplates | undefined

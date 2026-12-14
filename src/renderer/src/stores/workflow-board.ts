@@ -25,7 +25,7 @@ import { errorText } from '../errors/readable-error'
 import { reportError } from '../errors/report-error'
 import type { TemplateChoice, TicketStart } from '../workflow/template-picker'
 import { phaseAction, phaseExplain } from '../workflow/ticket-words'
-import { templatePreset, type SessionLink } from '../sessions/dialog-preset'
+import { applyProviderOverrides, templatePreset, type SessionLink } from '../sessions/dialog-preset'
 import { useNewSessionStore } from './new-session'
 import { useNoticesStore } from './notices'
 import { useTerminalsStore } from './terminals'
@@ -235,10 +235,8 @@ export const useWorkflowBoardStore = defineStore('workflow', () => {
     providerId?: AgentProviderId
   ): Promise<void> {
     const { choices } = await api.newSession.form()
-    await newSessions.startNewSession(
-      { ...choices, ...(providerId ? { providerId } : {}), folder: '', name, prompt },
-      link
-    )
+    const merged = applyProviderOverrides(choices, { providerId })
+    await newSessions.startNewSession({ ...merged, folder: '', name, prompt }, link)
   }
 
   /**
@@ -268,7 +266,7 @@ export const useWorkflowBoardStore = defineStore('workflow', () => {
       await useWorktreesStore().startAt(
         ticketStartSubject(found),
         state.worktreeDefault,
-        { name: sessionName(found), prompt },
+        { name: sessionName(found), prompt, providerId: template.provider, model: template.model },
         { path, stage }
       )
     } catch (error) {
@@ -347,7 +345,8 @@ export const useWorkflowBoardStore = defineStore('workflow', () => {
       // „Mit Optionen…“: derselbe Prompt und dieselbe Verknüpfung, Ordner und Modell im Dialog.
       if (feature.choice?.withOptions || template.agent)
         return newSessions.openDialog({ name: feature.title, prompt, link: ticket, ...templatePreset(template) })
-      await newSessions.startNewSession({ ...choices, folder: '', name: feature.title, prompt }, ticket)
+      const merged = applyProviderOverrides(choices, { providerId: template.provider, model: template.model })
+      await newSessions.startNewSession({ ...merged, folder: '', name: feature.title, prompt }, ticket)
     } catch (error) {
       reportError('Session zum Feature starten', error)
       notices.showNotice(m().workflow.newFeature.sessionFailed(errorText(error)))
@@ -380,7 +379,7 @@ export const useWorkflowBoardStore = defineStore('workflow', () => {
       await useWorktreesStore().startAt(
         { feature: owner.id },
         state.worktreeDefault,
-        { name: owner.title, prompt },
+        { name: owner.title, prompt, providerId: template.provider, model: template.model },
         link
       )
     } catch (error) {
@@ -405,7 +404,8 @@ export const useWorkflowBoardStore = defineStore('workflow', () => {
       if (choice?.withOptions || template.agent)
         return newSessions.openDialog({ name: epic.title, prompt, ...templatePreset(template) })
       const { choices } = await api.newSession.form()
-      await newSessions.startNewSession({ ...choices, folder: '', name: epic.title, prompt })
+      const merged = applyProviderOverrides(choices, { providerId: template.provider, model: template.model })
+      await newSessions.startNewSession({ ...merged, folder: '', name: epic.title, prompt })
     } catch (error) {
       reportError('Session im Epic starten', error)
       notices.showNotice(m().workflow.board.sessionFailed(errorText(error)))

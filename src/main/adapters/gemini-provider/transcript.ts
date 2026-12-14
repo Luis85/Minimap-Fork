@@ -251,9 +251,16 @@ export function watchGeminiTranscripts(
     launchedFrom: () => Promise.resolve(undefined),
     clearedFrom: () => Promise.resolve(undefined),
     neighboursOf: () => [],
-    async historyOf(sessionId) {
+    async historyOf(sessionId, authorize) {
+      const filePath = transcriptPathOf(brainDir, sessionId)
+      const exists = await stat(filePath).then(
+        () => true,
+        () => false
+      )
+      if (!exists) return []
+      await authorize?.()
       try {
-        const content = await readFile(transcriptPathOf(brainDir, sessionId), 'utf8')
+        const content = await readFile(filePath, 'utf8')
         return parseTranscriptEntries(content)
       } catch {
         return []

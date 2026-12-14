@@ -92,7 +92,7 @@ export function optionSummary(
   standardShort: string,
   providerLabels: Record<AgentProviderId, string>
 ): OptionSummaryItem[] {
-  const name = <Value extends string>(list: { value: Value | ''; label: string }[], value: Value | ''): string =>
+  const name = (list: readonly { value: string; label: string }[], value: string): string =>
     value ? (list.find((option) => option.value === value)?.label ?? value) : standardShort
   const provider: OptionSummaryItem = { key: 'provider', value: providerLabels[input.providerId] }
   if (input.providerId === 'gemini') {
@@ -105,7 +105,7 @@ export function optionSummary(
   }
   return [
     provider,
-    { key: 'model', value: name(options.models, input.model as Model | '') },
+    { key: 'model', value: name(options.models, input.model) },
     { key: 'effort', value: name(options.efforts, input.effort) },
     { key: 'permissionMode', value: name(options.permissionModes, input.permissionMode) }
   ]

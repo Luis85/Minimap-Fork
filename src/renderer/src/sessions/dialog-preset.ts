@@ -1,6 +1,6 @@
 import type { AgentProviderId } from '../../../shared/agent-provider'
 import type { SessionId } from '../../../shared/brands'
-import type { NewSessionRequest, SessionModel } from '../../../shared/new-session'
+import { models, type NewSessionChoices, type NewSessionRequest, type SessionModel } from '../../../shared/new-session'
 import type { ProviderTarget } from '../../../shared/sessions/provider-offer'
 import type { TemplateAgent } from '../../../shared/workflow/template-agent'
 import type { SessionTemplate } from '../../../shared/workflow/templates'
@@ -61,6 +61,31 @@ export interface DialogPreset {
   expectedSession?: SessionId | null
   createPrototype?: true
 }
+/**
+ * Wendet Anbieter- und Modell-Vorgaben (z. B. aus einer Vorlage oder dem Einrichtungsdialog)
+ * auf die gemerkte Wahl an und entfernt dabei ein zum Zielanbieter inkompatibles Modell.
+ */
+export function applyProviderOverrides(
+  choices: NewSessionChoices,
+  overrides: { providerId?: AgentProviderId | undefined; model?: SessionModel | undefined }
+): NewSessionChoices {
+  if (overrides.providerId === undefined && overrides.model === undefined) return choices
+  const providerId = overrides.providerId ?? choices.providerId
+  const preferredModel = overrides.model ?? choices.model
+  if (providerId === 'gemini') {
+    const model = preferredModel && !models.some((item) => item === preferredModel) ? preferredModel : undefined
+    const { permissionMode: _ignoredPermission, model: _ignoredModel, ...rest } = choices
+    return { ...rest, providerId, ...(model !== undefined && { model }) }
+  }
+  const model = preferredModel && models.some((item) => item === preferredModel) ? preferredModel : undefined
+  const { mode: _ignoredMode, model: _ignoredModel, ...rest } = choices
+  return {
+    ...rest,
+    ...(providerId !== undefined && { providerId }),
+    ...(model !== undefined && { model })
+  }
+}
+
 export function templatePreset(
   source: Pick<SessionTemplate, 'agent' | 'provider' | 'model'> | undefined
 ): Pick<DialogPreset, 'agent' | 'templateTarget' | 'provider' | 'model'> {

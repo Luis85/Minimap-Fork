@@ -1,8 +1,17 @@
 /** Anfragen des Bereichs Neue Session. */
+import { DEFAULT_PROVIDER_ID, type AgentProviderId } from '../../../shared/agent-provider'
 import type { AbsolutePath } from '../../../shared/brands'
 import { messages } from '../../../shared/i18n/current'
 import { newSession } from '../../../shared/contract/new-session'
-import type { NewSessionForm, NewSessionRequest, WorktreeForm } from '../../../shared/new-session'
+import {
+  models,
+  type NewSessionChoices,
+  type NewSessionForm,
+  type NewSessionRequest,
+  type WorktreeForm
+} from '../../../shared/new-session'
+import type { ProviderStatusKeeper } from '../../claude-check'
+import type { Settings } from '../../settings'
 import type { AppData } from '../../ports/app-data'
 import type { WindowRegistry } from '../../ports/window-registry'
 import { listFolders, resolveFolder } from '../../environment'
@@ -91,9 +100,35 @@ function dialogInput(
   return { ...choices, name: request.name, prompt: request.prompt, ...(request.studio && { studio: true }) }
 }
 
+/** Löst Anbieter und Modell beim Schnellstart ohne Dialog auf (gemini-integration). */
+function quickStartInput(
+  choices: NewSessionChoices,
+  { settings, providersStatus }: Pick<NewSessionRouteDependencies, 'settings' | 'providersStatus'>
+): StartInput {
+  const providers = providersStatus?.status().providers ?? []
+  const usable = (id: AgentProviderId): boolean => {
+    const entry = providers.find((item) => item.id === id)
+    return entry === undefined || entry.state === 'ready'
+  }
+  const defaultProvider = settings?.get('defaultProvider')
+  const resolved =
+    (choices.providerId && usable(choices.providerId) ? choices.providerId : undefined) ??
+    (defaultProvider && usable(defaultProvider) ? defaultProvider : undefined) ??
+    providers.find((entry) => entry.state === 'ready')?.id ??
+    choices.providerId
+  if (!resolved || resolved === choices.providerId) return choices
+  const isClaudeModel = choices.model !== undefined && models.some((item) => item === choices.model)
+  const incompatibleModel =
+    choices.model !== undefined && (resolved === DEFAULT_PROVIDER_ID ? !isClaudeModel : isClaudeModel)
+  const { model: _ignored, ...rest } = choices
+  return incompatibleModel ? { ...rest, providerId: resolved } : { ...choices, providerId: resolved }
+}
+
 export interface NewSessionRouteDependencies extends NewSessionDependencies {
   checkout?: ManualCheckout
   chatAllowed?: (root: string, folder: string, providerId: string) => boolean
+  settings?: Pick<Settings, 'get'>
+  providersStatus?: Pick<ProviderStatusKeeper, 'status'>
   platform: NewSessionDependencies['platform'] & Pick<HostPlatform, 'claudeTerminal' | 'shellVariables'>
   data: NewSessionDependencies['data'] & Pick<ClaudeData, 'settingsVariables' | 'claudeDefaults'>
   pty: PtyPort
@@ -178,7 +213,7 @@ export function routeNewSession(router: AppRouter, dependencies: NewSessionRoute
         // Ohne `await` vor einer Eingabe aus dem Dialog: Sie ist schon vollständig.
         const input = request
           ? dialogInput(dependencies, path, request, sender)
-          : await startChoices(appData, files, path)
+          : quickStartInput(await startChoices(appData, files, path), dependencies)
         const viaTerminal: RunInTerminal | undefined =
           terminal &&
           ((args, cwd, stop, env) =>

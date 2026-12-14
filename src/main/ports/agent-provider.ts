@@ -51,6 +51,8 @@ export interface InboxBackgroundControl {
 export interface DirectTerminalSessions {
   startCommand(input: StartInput, cwd: string, env?: SessionEnv): Promise<SessionResult<TerminalCommand>>
   resumeCommand(sessionId: SessionId, cwd: string, env?: SessionEnv): Promise<SessionResult<TerminalCommand>>
+  /** Merkt vor dem Start einer direkten PTY-Session die schon bekannten Session-IDs für `cwd`. */
+  snapshotKnownIds?(cwd: string): Promise<ReadonlySet<SessionId>>
   /** Sucht nach dem Start einer direkten PTY-Session die neu entstandene Session-ID für `cwd`. */
   discoverStartedSession?(cwd: string, knownIds: ReadonlySet<SessionId>): Promise<SessionId | undefined>
 }

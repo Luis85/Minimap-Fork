@@ -10,7 +10,7 @@
 import * as v from 'valibot'
 import { agentProviderIdSchema, type AgentProviderId } from '../agent-provider'
 import { MAX_NAME } from '../contract/values'
-import { efforts, models, type Effort, type Model } from '../new-session'
+import { efforts, sessionModelSchema, type Effort, type SessionModel } from '../new-session'
 import { asObject } from '../util/as-object'
 import { orUndefined } from '../util/lenient'
 import type { WorkflowConfig } from '../workflow/model'
@@ -44,7 +44,7 @@ export interface AutopilotConfig {
   /** Ohne Wert der Standardanbieter (`DEFAULT_PROVIDER_ID`). */
   provider?: AgentProviderId | undefined
   /** Ohne Wert „Standard“ (Q16). */
-  model?: Model | undefined
+  model?: SessionModel | undefined
   effort?: Effort | undefined
   /** Ohne Wert „Automatisch“ (Q15); „Alles erlauben“ nie. */
   permissionMode?: AutopilotPermissionMode | undefined
@@ -90,7 +90,7 @@ const storedConfig = v.object({
     v.object({ 'auto-ticket': orUndefined(nameSchema), 'auto-bug-ticket': orUndefined(nameSchema) })
   ),
   provider: orUndefined(agentProviderIdSchema),
-  model: orUndefined(v.picklist(models)),
+  model: orUndefined(sessionModelSchema),
   effort: orUndefined(v.picklist(efforts)),
   permissionMode: orUndefined(v.picklist(autopilotPermissionModes))
 })

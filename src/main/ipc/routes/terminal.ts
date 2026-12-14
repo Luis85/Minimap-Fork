@@ -79,7 +79,15 @@ function checkDirectAttach(
   if (!root || !prepared) return notInBackground()
   const permission = () =>
     attachFailure(dependencies.terminalAllowed, environmentOfAsking()?.path, root, prepared.cwd, launch?.model)
-  return permission() ?? { id: sessionId, command: prepared.command, cwd: prepared.cwd, permission }
+  return (
+    permission() ?? {
+      id: sessionId,
+      command: prepared.command,
+      cwd: prepared.cwd,
+      permission,
+      ...(prepared.discoverSessionId && { discoverSessionId: prepared.discoverSessionId })
+    }
+  )
 }
 
 async function checkBackgroundAttach(

@@ -9,6 +9,7 @@ import type { TerminalCommand } from '../ports/agent-provider'
 export interface DirectCommand {
   readonly command: TerminalCommand
   readonly cwd: string
+  readonly discoverSessionId?: (() => Promise<SessionId | undefined>) | undefined
 }
 
 export function createDirectCommands() {
@@ -21,7 +22,11 @@ export function createDirectCommands() {
       const entry = entries.get(sessionId)
       if (!entry || entry.owner !== owner) return undefined
       entries.delete(sessionId)
-      return { command: entry.command, cwd: entry.cwd }
+      return {
+        command: entry.command,
+        cwd: entry.cwd,
+        ...(entry.discoverSessionId && { discoverSessionId: entry.discoverSessionId })
+      }
     },
     clearForOwner(owner: number): void {
       for (const [sessionId, entry] of entries) {

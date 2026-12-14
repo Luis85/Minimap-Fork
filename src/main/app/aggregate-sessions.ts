@@ -8,8 +8,10 @@
  */
 import type { AgentProviderId } from '../../shared/agent-provider'
 import type { SessionId } from '../../shared/brands'
+import { Failed } from '../../shared/failure'
 import type { HistoryEntry } from '../../shared/session'
-import type { AgentProvider, AgentSessions, SessionListingOptions, SessionResult } from '../ports/agent-provider'
+import type { ListedAgent } from '../../shared/sessions/provider-io'
+import type { AgentProvider, AgentSessions, SessionListingOptions } from '../ports/agent-provider'
 import type { LocatedSession, TranscriptChange, TranscriptIndex, TranscriptSummary } from '../ports/agent-session-data'
 import type { SessionPreferences } from '../ports/claude-data'
 import type { AgentProviderRegistry } from '../providers'
@@ -58,7 +60,10 @@ function mergeTranscriptIndexes(primary: TranscriptIndex, extras: readonly Trans
       const primaryEntries = await primary.historyOf(sessionId, authorize)
       if (primaryEntries.length > 0) return primaryEntries
       for (const index of extras) {
-        const entries = await index.historyOf(sessionId, authorize).catch((): HistoryEntry[] => [])
+        const entries = await index.historyOf(sessionId, authorize).catch((error: unknown): HistoryEntry[] => {
+          if (error instanceof Failed) throw error
+          return []
+        })
         if (entries.length > 0) return entries
       }
       return primaryEntries
@@ -79,29 +84,28 @@ export function aggregateSessionProviders(primary: AgentSessions, extras: readon
     async listAgents(options?: SessionListingOptions) {
       const [primaryResult, ...extraResults] = await Promise.all([
         primary.listAgents(options),
-        ...additional.map((sessions) =>
-          sessions.listAgents(options).catch((): SessionResult<[]> => ({ ok: true, value: [] }))
-        )
+        ...additional.map((sessions) => sessions.listAgents(options).catch(() => undefined))
       ])
-      if (!primaryResult.ok) return primaryResult
-      const combined = [...primaryResult.value]
-      for (const extra of extraResults) {
-        if (extra.ok) combined.push(...extra.value)
-      }
+      const okExtras = extraResults.filter((extra): extra is { ok: true; value: ListedAgent[] } => extra?.ok === true)
+      if (!primaryResult.ok && okExtras.length === 0) return primaryResult
+      const combined = primaryResult.ok ? [...primaryResult.value] : []
+      for (const extra of okExtras) combined.push(...extra.value)
       return { ok: true, value: combined }
     },
     async listSessions() {
       const [primaryResult, ...extraResults] = await Promise.all([
         primary.listSessions(),
-        ...additional.map((sessions) =>
-          sessions.listSessions().catch((): SessionResult<LocatedSession[]> => ({ ok: true, value: [] }))
-        )
+        ...additional.map((sessions) => sessions.listSessions().catch(() => undefined))
       ])
-      if (!primaryResult.ok) return primaryResult
+      const okExtras = extraResults.filter(
+        (extra): extra is { ok: true; value: LocatedSession[] } => extra?.ok === true
+      )
+      if (!primaryResult.ok && okExtras.length === 0) return primaryResult
       const byId = new Map<SessionId, LocatedSession>()
-      for (const session of primaryResult.value) byId.set(session.sessionId, session)
-      for (const extra of extraResults) {
-        if (!extra.ok) continue
+      if (primaryResult.ok) {
+        for (const session of primaryResult.value) byId.set(session.sessionId, session)
+      }
+      for (const extra of okExtras) {
         for (const session of extra.value) {
           if (!byId.has(session.sessionId)) byId.set(session.sessionId, session)
         }

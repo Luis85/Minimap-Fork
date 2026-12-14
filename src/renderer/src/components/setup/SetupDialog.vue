@@ -8,7 +8,7 @@
  * den Nutzer befragt und prüft, ob alles zur App und ihrem Workflow passt.
  */
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { DEFAULT_PROVIDER_ID, type AgentProviderId } from '../../../../shared/agent-provider'
+import type { AgentProviderId } from '../../../../shared/agent-provider'
 import { fileReasonText } from '../../../../shared/file-problem'
 import type { Language } from '../../../../shared/i18n'
 import type { SetupPlan, SetupPlanItem, SetupResult } from '../../../../shared/setup/model'
@@ -39,7 +39,8 @@ import { useWorkflowBoardStore } from '../../stores/workflow-board'
 import WorkflowDialog from '../workflow/WorkflowDialog.vue'
 import CreatedPaths from './CreatedPaths.vue'
 import { groupPlan } from '../../setup/plan-groups'
-import { isProviderBlocked, providerAvailability } from '../../sessions/new-session-form'
+import { isProviderBlocked, providerAvailability, resolveInitialProvider } from '../../sessions/new-session-form'
+import { useSettingsStore } from '../../stores/settings'
 import { useSetupStore } from '../../stores/setup'
 import { useStartupStore } from '../../stores/startup'
 import SetupActions from './SetupActions.vue'
@@ -51,9 +52,17 @@ const emit = defineEmits<{ close: [] }>()
 const t = useMessages()
 const notices = useNoticesStore()
 const workflow = useWorkflowBoardStore()
+const settings = useSettingsStore()
+const startup = useStartupStore()
 /** Nach dem Einrichten eine Einrichtungs-Session starten; vorbelegt. */
 const startSession = ref(true)
-const providerId = ref<AgentProviderId>(DEFAULT_PROVIDER_ID)
+const providerId = ref<AgentProviderId>(
+  resolveInitialProvider({
+    defaultProvider: settings.values.defaultProvider,
+    providers: startup.providers,
+    stateOf: (id) => providerAvailability(id, startup.providerState(id), startup.sessionBlock)
+  })
+)
 
 const root = ref('')
 /** Die Sprache der Dateien (setup-onboarding/05): vorbelegt mit der der App, geraten wird nicht. */
@@ -158,7 +167,6 @@ async function submit(): Promise<void> {
   // Nach einem Fehler zeigt die Liste, was jetzt schon da ist.
   if (result.value?.kind === 'failed') await load(locked.value ? undefined : root.value)
   // Ohne bereiten gewählten Anbieter keine Einrichtungs-Session.
-  const startup = useStartupStore()
   const blocked = isProviderBlocked(
     providerAvailability(providerId.value, startup.providerState(providerId.value), startup.sessionBlock)
   )

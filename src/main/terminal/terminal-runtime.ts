@@ -86,6 +86,9 @@ export interface AttachTarget {
   attachId?: AttachId | undefined
   /** Direkter Befehl für Anbieter ohne Hintergrund-Attach. */
   command?: TerminalCommand | undefined
+  /** Ermittelt nach dem Start einer neuen direkten PTY-Session die echte Session-ID beim Anbieter. */
+  discoverSessionId?: (() => Promise<SessionId | undefined>) | undefined
+  onDiscovered?: ((sessionId: SessionId) => void) | undefined
   cwd: string
 }
 
@@ -235,6 +238,42 @@ export function trackPty(id: number, parts: RuntimeParts, dispatch: (event: Life
   }
 }
 
+const DISCOVERY_INTERVAL_MS = 1500
+
+function watchDirectDiscovery(
+  pty: PtyHandle,
+  placeholderId: SessionId,
+  discover: () => Promise<SessionId | undefined>,
+  onDiscovered: (sessionId: SessionId) => void
+): void {
+  let done = false
+  let probing = false
+  let lastProbe = 0
+  const probe = (force: boolean): void => {
+    if (done || probing) return
+    const now = Date.now()
+    if (!force && now - lastProbe < DISCOVERY_INTERVAL_MS) return
+    lastProbe = now
+    probing = true
+    void discover()
+      .then((found) => {
+        if (done || !found || found === placeholderId) return
+        done = true
+        dataListener.dispose()
+        onDiscovered(found)
+      })
+      .catch(() => {})
+      .finally(() => {
+        probing = false
+      })
+  }
+  const dataListener = pty.onData(() => probe(false))
+  pty.onExit(() => {
+    dataListener.dispose()
+    probe(true)
+  })
+}
+
 /** Startet `claude attach` für die Session in der PTY `id`; ihre Ausgabe geht an `owner`. */
 export function openAttachPty(
   { attachSession, pty: ptyPort, log }: PtyParts,
@@ -262,6 +301,9 @@ export function openAttachPty(
     rows: size.rows,
     tree: session.command ? 'session' : 'descendants'
   })
+  if (session.discoverSessionId && session.onDiscovered) {
+    watchDirectDiscovery(pty, session.id, session.discoverSessionId, session.onDiscovered)
+  }
   const cursor = steadyCursor((data) => {
     publish(owner, terminal.data, { sessionId: session.id, data, ...(connection !== undefined && { connection }) })
   })

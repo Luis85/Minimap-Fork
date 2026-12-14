@@ -119,6 +119,14 @@ export function createGeminiDirectTerminal(
   return {
     startCommand: (input, _cwd, env) => withBinary((binary) => buildGeminiStartCommand(binary, input, env)),
     resumeCommand: (sessionId, _cwd, env) => withBinary((binary) => buildGeminiResumeCommand(binary, sessionId, env)),
+    async snapshotKnownIds(cwd) {
+      const history = await readGeminiHistory(resolveDataDir())
+      const known = new Set<SessionId>()
+      for (const [sessionId, record] of history.entries()) {
+        if (record.cwd !== undefined && cwdMatches(cwd, record.cwd, pathPlatform)) known.add(sessionId)
+      }
+      return known
+    },
     async discoverStartedSession(cwd, knownIds) {
       const history = await readGeminiHistory(resolveDataDir())
       const candidates = [...history.entries()].filter(
