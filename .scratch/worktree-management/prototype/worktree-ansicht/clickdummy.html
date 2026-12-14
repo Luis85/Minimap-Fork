@@ -694,17 +694,18 @@ function log(file, text) { S.log.unshift({ file, text }); renderLog() }
    Leere Abschnitte (0) sind immer zu (Q51); aufgeklappt bleiben sie nur bis zum nächsten Worktree, nicht gemerkt. */
 const SECTIONS_KEY = 'minimap-clickdummy-worktree-ansicht-sections'
 const emptyOpen = {}
+/* Der Stand lebt im Speicher; localStorage merkt ihn nur. Ohne localStorage (manche Browser sperren es bei file://) klappt es trotzdem. */
+let sectionState = {}
+try { sectionState = JSON.parse(localStorage.getItem(SECTIONS_KEY) || '{}') || {} } catch { sectionState = {} }
 function sectionOpen(key, count) {
   if (count === 0) return !!emptyOpen[key]
-  try { const v = JSON.parse(localStorage.getItem(SECTIONS_KEY) || '{}')[key]; if (typeof v === 'boolean') return v } catch {}
+  if (typeof sectionState[key] === 'boolean') return sectionState[key]
   return key !== 'ended'
 }
 function toggleSection(key, count) {
   if (count === 0) { emptyOpen[key] = !emptyOpen[key]; return }
-  let v = {}
-  try { v = JSON.parse(localStorage.getItem(SECTIONS_KEY) || '{}') } catch {}
-  v[key] = !sectionOpen(key)
-  try { localStorage.setItem(SECTIONS_KEY, JSON.stringify(v)) } catch {}
+  sectionState[key] = !sectionOpen(key, count)
+  try { localStorage.setItem(SECTIONS_KEY, JSON.stringify(sectionState)) } catch {}
 }
 function announce(text) { $('#live').textContent = ''; setTimeout(() => { $('#live').textContent = text }, 30) }
 
@@ -1184,7 +1185,7 @@ $('#dialog').addEventListener('close', () => { S.dialog = null })
 function setPanel(open) { $('#proto-panel').hidden = !open; $('#proto-toggle').setAttribute('aria-expanded', String(open)) }
 $('#proto-toggle').addEventListener('click', () => setPanel($('#proto-panel').hidden))
 $('#proto-close').addEventListener('click', () => setPanel(false))
-$('#proto-reset').addEventListener('click', () => { try { localStorage.removeItem(SECTIONS_KEY) } catch {} closeDialog(); closeMenu(false); resetState(false); history.replaceState(null, '', location.pathname); render() })
+$('#proto-reset').addEventListener('click', () => { sectionState = {}; try { localStorage.removeItem(SECTIONS_KEY) } catch {} closeDialog(); closeMenu(false); resetState(false); history.replaceState(null, '', location.pathname); render() })
 $('#opt-stress').addEventListener('change', (e) => { S.stress = e.target.checked; resetState(true); writeHash(); render() })
 
 let writing = false

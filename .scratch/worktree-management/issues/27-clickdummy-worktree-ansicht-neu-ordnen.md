@@ -8,22 +8,22 @@ stage: build
 
 **Type:** prototype
 
-**Status:** ready-for-human
+**Status:** resolved
 
 Plan: [spec.md](../spec.md), Abschnitt „Neuordnung der Ansicht“ (Q43–Q46); [Informationsarchitektur](../research/worktree-ansicht-redesign/informationsarchitektur.md).
 
 ## Abnahmekriterien
 
-- [ ] Clickdummy unter `.scratch/worktree-management/prototype/worktree-ansicht/` im echten Stil der App.
-- [ ] Ansicht von oben nach unten: Rückweg und Name, „Zustand und Schritt“ mit Faktenwörtern (nie „bereit“), genau einem Primärknopf oder Sperrgrund als Wort, Werkzeuge eine Ebene tiefer; Session-Karten; Commits, geänderte Dateien, offene Änderungen; „n beendet“.
-- [ ] Schritt je Zustand nach der Tabelle der Informationsarchitektur, mit „Ticket in Prüfung“ (Q46) und ohne Schritt bei offenem Ticket (Q45).
-- [ ] Session-Karten direkt unter „Zustand und Schritt“ (Q47).
-- [ ] Commits, Geänderte Dateien, Offene Änderungen und „n beendet“ zum Zuklappen (Q48).
-- [ ] Klick auf eine Datei öffnet ihren Diff mit Rückweg (Q49), Farbtöne nach Q50.
-- [ ] Leere Abschnitte stehen zugeklappt (Q51).
-- [ ] Hauptordner als eigene Gestalt ohne Schritt, ohne Commit- und Dateiliste, ohne Liste der Worktrees.
-- [ ] Reiter mit denselben Feldern in derselben Reihenfolge wie der Block „Zustand und Schritt“, Schritt auch im Menü ⋯; ein Wort für den Abstand zur Basis.
-- [ ] Datensatz mit vielen Worktrees und langen Namen.
+- [x] Clickdummy unter `.scratch/worktree-management/prototype/worktree-ansicht/` im echten Stil der App.
+- [x] Ansicht von oben nach unten: Rückweg und Name, „Zustand und Schritt“ mit Faktenwörtern (nie „bereit“), genau einem Primärknopf oder Sperrgrund als Wort, Werkzeuge eine Ebene tiefer; Session-Karten; Commits, geänderte Dateien, offene Änderungen; „n beendet“.
+- [x] Schritt je Zustand nach der Tabelle der Informationsarchitektur, mit „Ticket in Prüfung“ (Q46) und ohne Schritt bei offenem Ticket (Q45).
+- [x] Session-Karten direkt unter „Zustand und Schritt“ (Q47).
+- [x] Commits, Geänderte Dateien, Offene Änderungen und „n beendet“ zum Zuklappen (Q48).
+- [x] Klick auf eine Datei öffnet ihren Diff mit Rückweg (Q49), Farbtöne nach Q50.
+- [x] Leere Abschnitte stehen zugeklappt (Q51).
+- [x] Hauptordner als eigene Gestalt ohne Schritt, ohne Commit- und Dateiliste, ohne Liste der Worktrees.
+- [x] Reiter mit denselben Feldern in derselben Reihenfolge wie der Block „Zustand und Schritt“, Schritt auch im Menü ⋯; ein Wort für den Abstand zur Basis.
+- [x] Datensatz mit vielen Worktrees und langen Namen.
 
 ## Comments
 
@@ -32,3 +32,5 @@ Plan: [spec.md](../spec.md), Abschnitt „Neuordnung der Ansicht“ (Q43–Q46);
 **2026-12-14:** Runde 2 gebaut (Q47–Q49): Session-Karten oben, Variante B entfernt; Abschnitte zum Zuklappen; Diff einer Datei als Element-Detail. Offen: Farbtöne für hinzugefügte und entfernte Zeilen (`--green-bg` neu, DESIGN.md reserviert Grün für „frei“).
 
 **2026-12-14:** PO: `--green-bg` ist in Ordnung (Q50), leere Abschnitte zu (Q51, eingebaut), Wörter und Wegfall von Faktenzeile und Statuszählern in Ordnung (Q52).
+
+**2026-12-14:** Vom PO abgenommen. Umsetzung in den Tickets 28–33.

@@ -73,7 +73,7 @@ Stand: Grilling vom 2026-12-09/10, Entscheidungen Q1–Q25. Grundlage der Entsch
 
 ### Neuordnung der Ansicht (Recherche und Clickdummy, 2026-12-14)
 
-Grundlage: [Recherche](research/worktree-ansicht-redesign/dossier.md) (Empfehlung `reshape`, Konfidenz niedrig) und [Informationsarchitektur](research/worktree-ansicht-redesign/informationsarchitektur.md). Erprobt im [Clickdummy](prototype/worktree-ansicht/README.md), Ticket 27. Q28, Q29, Q35 und der Aufbau des Reiters (Runde 3) gelten bis zur Abnahme des Clickdummys weiter.
+Grundlage: [Recherche](research/worktree-ansicht-redesign/dossier.md) (Empfehlung `reshape`, Konfidenz niedrig) und [Informationsarchitektur](research/worktree-ansicht-redesign/informationsarchitektur.md). Erprobt im [Clickdummy](prototype/worktree-ansicht/README.md), Ticket 27. Clickdummy abgenommen am 2026-12-14; Umsetzung in den Tickets 28–33. Sie ersetzen beim Bau die betroffenen Teile von Q28, Q29, Q35 und dem Aufbau des Reiters (Runde 3) und damit die Kriterien der Tickets 09 und 16, die Kopf, Faktenzeile, Statuszähler und Reihenfolge festlegen.
 
 - **Der Schritt ist der Primärknopf** (Q43): In der Ansicht eines Worktrees ist der Schritt seines Lebenszyklus der eine Primärknopf (Vorbereiten, Zusammenführen …, Aufräumen, Worktree entfernen …, Eintrag entfernen …); „Neue Session“ wird sekundär. Ohne Schritt ist nichts hervorgehoben. Ein gesperrter Schritt steht mit seinem Grund als Wort da.
 - **Sessions in zwei Varianten** (Q44): Der Clickdummy zeigt das Raster unter dem Inhalt (A) und kompakte Session-Zeilen (B) zum Vergleich. „braucht dich“ steht in beiden vor dem Schritt.
