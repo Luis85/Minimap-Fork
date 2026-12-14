@@ -1,3 +1,6 @@
+---
+stage: build
+---
 # 06: App-Einstellungen und Session-Vorlagen für mehrere Anbieter
 
 **What to build:** Einen globalen Standard-Anbieter samt CLI-Status-Übersicht in den App-Einstellungen bereitstellen und Session-Vorlagen (`.minimap/templates/`) um optionale `provider`- und `model`-Vorgaben erweitern.
@@ -23,3 +26,5 @@
 - [ ] Unit-Tests decken Settings, Vorlagen-Parser/-Writer und Dialog-Vorbefüllung ab; `npm run check` und `npm run quality:change` sind grün.
 
 ## Comments
+
+- Commits: `6e462b793`, `8640a8af0`, `8faf9b9ba` — gebaut in Welle 5, Prüfung am Ende.
