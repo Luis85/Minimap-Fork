@@ -24,3 +24,6 @@ Strategie: `docs/e2e-teststrategie.md`. Rezept: `docs/howto/e2e-journey.md`. Pla
 - [ ] `npm run check` und `npm run test:e2e` laufen grün.
 
 ## Comments
+
+- 2026-12-14, Writer: Grundwert der Laufzeit nicht aus `main` gemessen. `gh run list --workflow electron-e2e.yml --branch main --status success` liefert keinen Lauf; auf `main` gibt es nur zwei Läufe von Hand, beide seit Tagen `queued`. Gemessen sind darum die fünf letzten grünen Läufe aus Pull Requests gegen `main` (49238666390, 49241850013, 49248967691, 49255943532, 49274939481), Schritt „Prüfe Electron und erzeuge README-Screenshots“ je System und Teil. Werte und Verfahren in `docs/e2e-teststrategie.md`, „Laufzeit und Stabilität“.
+- 2026-12-14, Writer: Für technik/218 offen: Playwright sortiert die Dateien nach Pfad, `eigenschaften/` läuft darum vor `fake/01-erster-start` (der zuerst laufen muss). Ebenso kennt `run.mjs --affected` (`scripts/lib/e2e-affected.mjs`) `jobs/` und `eigenschaften/` nicht: Eine Änderung dort fährt die ganze Stufe.
