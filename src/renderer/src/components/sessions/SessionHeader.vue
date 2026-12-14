@@ -328,6 +328,15 @@ const active = computed(() => mainView.isSplit && props.pane !== undefined && ma
   .facts .session-worktree :deep(.worktree-state)::before {
     content: none;
   }
+  /* „Fortsetzen“ nur noch als Zeichen: Der Name verdrängt sonst den Titel. */
+  .actions :deep(.resume) {
+    justify-content: center;
+    min-width: 29px;
+    padding-inline: 6px;
+  }
+  .actions :deep(.resume-label) {
+    display: none;
+  }
 }
 
 /* Noch schmaler: Das Raster-Popup steht nur noch im ⋯-Menü (Vorschlag aus dem Clickdummy). */
