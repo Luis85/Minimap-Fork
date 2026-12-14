@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 207: E2E Job 01 „Projekt aufnehmen“ als Journeys
 
 **What to build:** Die Fälle aus 01-erster-start, 20-projekt-einrichten, 21-ordner-oeffnen unter `tests/e2e/fake/` werden zu Journeys in `tests/e2e/jobs/01-projekt-aufnehmen/`, nach unten verschoben oder gestrichen.
@@ -96,3 +100,5 @@ Je Journey eine Wirkung im Produkt kurz zurückgenommen, alle vier in einem Bau 
 - `MINIMAP_E2E_GREP='Projekt aufnehmen'`, Stufe `fake`: 3 bestanden, 0 übersprungen, 1 gescheitert, 1,1 min. UC 3 scheitert an Schritt 6 „Der Befehl liegt in der Zwischenablage des Systems“ (gelesen: `""`). Ursache ist der Rechner, nicht die Journey: Der Bildschirm war gesperrt (`LogonUI` lief in der Sitzung 1), und die Zwischenablage von Windows war für alle Prozesse unerreichbar: `Get-Clipboard` scheiterte („Der angeforderte Clipboard-Vorgang war nicht erfolgreich“), eine Probe-Journey las nach `host.clipboard.write('probe')` schon vor dem Neustart `""`. Gegenprobe unter der Sperre: Die Journey des Piloten „Agenten Kontext geben › Dateien und Bild aus der Zwischenablage einfügen“, am 14. Dezember grün, scheiterte ebenso (`[System.Windows.Forms.Clipboard]::SetImage` warf `ExternalException`). Mit Schritt 6 auskommentiert lief UC 3 grün (1 bestanden, 21 s), die Schritte 7 und 8 und das Aufräumen also auch. **Schritt 6 ist darum ungeprüft, und das Kriterium „läuft grün“ ist mit diesen Läufen nicht erfüllt:** nach dem Merge mit entsperrtem Bildschirm oder in der CI nachprüfen. Ebenfalls ungeprüft: dass `Suedlicht` und `Nordwind` danach nicht mehr in „Zuletzt geöffnet“ stehen (das `afterAll` läuft fehlerfrei, eine Journey prüft es nicht).
 - `MINIMAP_E2E_GREP='das Fenster misst wie in der CI'` (Rest in `fake/01-erster-start.e2e.mjs`): 1 bestanden, 11 s.
 - Journeys neu: 4; alte Fälle entfernt: 6 (01-b, 20-a, 21-a bis 21-d); bleibt: 1 (01-a, an technik/218). `minimumPassed.fake` in `tests/e2e/run.mjs` unverändert (setzt der Orchestrator nach dem Merge).
+
+- 2026-12-14, Orchestrator: gebaut in Welle 3, Prüfung am Ende. Commits 0da117d4b bis 2f513b20d. Gezielt 3 von 4 grün; UC 3 Schritt 6 (Zwischenablage) scheiterte bei gesperrtem Bildschirm, Nachweis im Gesamtlauf bei entsperrtem Bildschirm offen. Journeys +4, alte Fälle -6.
