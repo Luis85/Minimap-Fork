@@ -65,6 +65,8 @@ export interface Host {
     clickIdIfEnabled(id: string, window: WindowSelector): Promise<boolean>
     /** Ob der Eintrag mit dieser ID wählbar ist. */
     enabled(id: string): Promise<boolean>
+    /** Ob der Eintrag mit dieser ID einen Haken trägt; `undefined`, wenn es ihn nicht gibt. */
+    checked(id: string): Promise<boolean | undefined>
     /** Wählt den Auswahl-Eintrag mit dieser Beschriftung. */
     chooseRadio(label: string): Promise<void>
     /** Ob der Auswahl-Eintrag mit dieser Beschriftung gewählt ist. */

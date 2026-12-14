@@ -204,6 +204,9 @@ export const host = {
     /** Ob der Eintrag mit dieser ID wählbar ist. */
     enabled: (id) => main((electron, id) => electron.Menu.getApplicationMenu().getMenuItemById(id).enabled, id),
 
+    /** Ob der Eintrag mit dieser ID einen Haken trägt; `undefined`, wenn es ihn nicht gibt. */
+    checked: (id) => main((electron, id) => electron.Menu.getApplicationMenu()?.getMenuItemById(id)?.checked, id),
+
     /** Wählt den Auswahl-Eintrag (`radio`) mit dieser Beschriftung, etwa unter „Ansicht → Sprache“. */
     chooseRadio: (label) =>
       main((electron, wanted) => {

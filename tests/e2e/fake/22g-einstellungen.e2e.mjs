@@ -1,11 +1,11 @@
 // Seite Einstellungen (app-rahmen/75, Entscheidungen 21, 26 und 27): über „Gehe zu“ öffnen, per Gliederung in der
 // Seitenleiste zu Dokumente springen, Automatisch speichern umschalten; das Häkchen im Menü folgt.
-import { evaluateMain, expect, find, restartApp, test, waitUntil } from '../support/harness.mjs'
+import { host } from '../support/driver.mjs'
+import { expect, find, restartApp, test, waitUntil } from '../support/harness.mjs'
 import { choose, goTo, openProject } from './support/session-tree.mjs'
 
 /** Das Häkchen „Datei › Automatisch speichern“ im Menü der App. */
-const autoSaveChecked = () =>
-  evaluateMain((electron) => electron.Menu.getApplicationMenu()?.getMenuItemById('auto-save')?.checked)
+const autoSaveChecked = () => host.menu.checked('auto-save')
 
 test.describe('Seite Einstellungen (app-rahmen/75)', () => {
   test.beforeAll(async () => {
