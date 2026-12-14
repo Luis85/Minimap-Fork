@@ -1,4 +1,5 @@
 ---
+stage: build
 references:
   - .scratch/app-rahmen/specs/seitenleiste.md
   - .scratch/app-rahmen/prototype/seitenleiste/README.md
@@ -51,3 +52,4 @@ Plan: [`specs/seitenleiste.md`](../specs/seitenleiste.md), Entscheidungen 7, 9 u
 - [ ] `npm run check` und `npm run quality:change` grün
 
 ## Comments
+- 2026-12-14: gebaut in Welle 4 auf `feature/app-rahmen-seitenleiste` (15a0ba42e, 0a9bafec4, 5594e4f59, 12757b4fd), Prüfung am Ende. E2E 22f geschrieben, lokal nicht gelaufen (Speicher), läuft in der Prüfung am Ende.
