@@ -44,7 +44,7 @@ Stand: Grilling vom 2026-12-14 abgeschlossen ([01](issues/01-umfang-klaeren.md),
 - Ein Beleg hängt an einem Commit; hat der Worktree einen anderen Commit oder offene Änderungen, steht er sichtbar auf „veraltet“ (grob, Q12).
 - Fehlt eine Quelle, heißt es „unbekannt“, „ohne Beleg“ oder „veraltet“, nie „erledigt“.
 - Minimap schreibt beim Abnehmen und Zurückgeben nur ins Ticket, nie in Git und nie in die Konfiguration von Claude Code.
-- Nie zwei Schreiber in einer Session: Nach dem Zurückgeben startet eine neue Session; Minimap tippt nie in eine laufende (Q16).
+- Nie zwei Schreiber in einer Session: Nur mit gesetztem Haken startet nach der Rückgabe eine neue Session; Minimap tippt nie in eine laufende (Q16).
 
 ## Entscheidungen (Grilling 2026-12-14)
 
@@ -72,7 +72,7 @@ Herleitung und Wortlaut in [01](issues/01-umfang-klaeren.md) unter „Comments�
 - **Q4** Nur der Mensch schließt, über „Abnehmen“ (oder von Hand im Status). Eine Review-Session gibt ein Urteil und lässt das Ticket in der Prüfspalte.
 - **Q14** Das Urteil steht als `- <Datum>, Review: abnehmen — <Begründung>` bzw. `Review: zurückgeben — <Begründung>` unter `## Comments`; der Abschnitt „Abnahme“ zeigt das jüngste oben als Wort. Die Vorlage „Review“ wird umgeschrieben (06).
 - **Q15** Auch `docs/agents/issue-tracker.md` dieses Repos („When reviewing“) und die Vorlage der Einrichtung folgen „Urteil statt Schließen“ (06).
-- **Q16** Nach dem Zurückgeben nur „Neue Session (Nacharbeit)“; „Session fortsetzen“ später, über die Zustellung der Agent Inbox.
+- **Q16** Die Rückgabe bietet eine neue Session mit der Vorlage „Nacharbeit“ an (Q22). „Session fortsetzen“ später, über die Zustellung der Agent Inbox.
 
 **Session und Prüfliste**
 
@@ -83,6 +83,10 @@ Herleitung und Wortlaut in [01](issues/01-umfang-klaeren.md) unter „Comments�
 ### Clickdummy, Runde 2
 
 - **Q21** Die Prüfung eines Tickets nutzt dieselbe Diff-Ansicht wie die Git-Leiste. Dateiliste, Gesehen und Prüfnotizen ergänzen sie im Prüffluss. Die Git-Aktionen des Hauptordners bleiben in der Git-Leiste. Siehe [Änderungen prüfen](../aenderungen-pruefen/spec.md).
+
+### Clickdummy, Runde 3
+
+- **Q22** Im Dialog „Zurückgeben“ steht unter den Prüfnotizen der Haken „Danach Session starten“ mit der Vorlage „Nacharbeit“. Erst nach erfolgreicher Rückgabe startet bei gesetztem Haken eine neue Session. Ohne Haken bleibt es bei der Rückgabe. Ein zweiter Dialog entfällt.
 
 ## Kandidaten aus der Recherche vom 2026-12-10
 

@@ -12,10 +12,11 @@
 
 - [ ] Der Clickdummy liegt unter `.scratch/verified-delivery/prototype/prueffluss/` und deckt die vier Stationen ab, je mit leerem, normalem und fehlerhaftem Zustand („Basis unbekannt“, „ohne Beleg“, „veraltet“).
 - [ ] „Zur Prüfung“ erscheint als Chip an Kachel und Kopf der Session, der Session-Status bleibt bei vier Wörtern (Q5); der Diff steht in der App (Q2).
-- [ ] Er zeigt das Urteil einer Review-Session im Abschnitt „Abnahme“ (Q14) und nach dem Zurückgeben nur „Neue Session (Nacharbeit)“ (Q16).
+- [ ] Er zeigt das Urteil einer Review-Session im Abschnitt „Abnahme“ (Q14) und im Rückgabedialog „Danach Session starten“ mit der Vorlage „Nacharbeit“ ohne Folgedialog (Q16, Q22).
 - [ ] Der Nutzer hat den Clickdummy abgenommen; seine Änderungen sind in die Tickets der drei Bereiche eingearbeitet. Das gibt den Bau frei (Q20).
 - [ ] Der Test mit fünf Personen ist vorbereitet: Aufgaben, eine absichtlich eingebaute fehlerhafte Änderung und die Regel „mindestens 4 von 5 entscheiden, ohne die App zu verlassen, und finden sie“ (Q8). Er blockiert den Bau nicht; seine Ergebnisse kommen, sobald er lief, unter `## Comments` und als Korrektur in die Tickets.
 
 ## Comments
+- 2026-12-14, Runde 3: Session-Start direkt im Rückgabedialog wie beim Anlegen eines Tickets (Q22).
 - 2026-12-14, Runde 2: [Abnahme und Rückgabe](../prototype/prueffluss/README.md) durchgeklickt. Diff mit der Git-Leiste abgeglichen (Q21). Die Abnahme durch den Nutzer steht aus.
 - 2026-12-14, Runde 1: [Clickdummy](../prototype/prueffluss/clickdummy.html), Anleitung und Fragen an die Runde im [README](../prototype/prueffluss/README.md). Befund nebenbei: In diesem Repo stehen 290 offene Tickets in „Verify“, alle ohne Belege.

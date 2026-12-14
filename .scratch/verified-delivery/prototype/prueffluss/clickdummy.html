@@ -785,6 +785,33 @@ details.choice-group-wrap[open] > summary .chev { transform: rotate(90deg); }
 .file-view { margin: 0; padding: 10px 14px; font: var(--text-s)/1.6 var(--mono); color: var(--text); white-space: pre; }
 
 /* Dialog „Zurückgeben“: Notizen als Liste mit Häkchen, Start der Session wie StartSessionToggle.vue */
+/* StartSessionToggle.vue und styles/forms.css */
+.session-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.check-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.check-toggle input {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+
+small.check-hint {
+  padding-inline-start: 24px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.session-choice small { font-size: var(--text-s); }
 .decision-ticket, .comment-list li, .note-choice { overflow-wrap: anywhere; }
 .note-choice .choice-sub { white-space: pre-wrap; color: var(--text); font-size: var(--text-m); }
 .note-choice .choice-title { font-family: var(--mono); font-size: var(--text-s); color: var(--muted); }
@@ -1827,10 +1854,7 @@ function dialog({ title, body, actions, narrow = false, onSubmit }) {
   dlg.addEventListener('cancel', (ev) => { ev.preventDefault(); close() })
   dlg.querySelector('form').addEventListener('submit', (ev) => {
     ev.preventDefault()
-    const next = onSubmit(ev.currentTarget)
-    if (next === false) return
-    close()
-    next?.()
+    if (onSubmit(ev.currentTarget) !== false) close()
   })
   dlg.showModal()
   ;(dlg.querySelector('[autofocus]') ?? dlg.querySelector('.button.primary'))?.focus()
@@ -1842,19 +1866,11 @@ function ticketFile(t) { return `.scratch/${t.feature}/issues/${t.num}-….md` }
 function decisionTicket(t) {
   return `<p class="question decision-ticket"><code>#${esc(t.num)}</code> ${esc(titleOf(t))}</p>`
 }
-function reworkDialog(t) {
-  dialog({
-    title: 'Zurückgegeben', narrow: true,
-    body: `${decisionTicket(t)}<p class="detail">Verify → Build</p>`,
-    actions: '<button type="button" class="button" data-close autofocus>Fertig</button><button type="submit" class="button primary">Neue Session (Nacharbeit)</button>',
-    onSubmit() {
-      logWrite('Session', `Neue Session mit Vorlage „Nacharbeit“ am Ticket ${esc(t.feature)}/${t.num},\nim Worktree ${esc(worktreeOf(t)?.name ?? '–')}`)
-    }
-  })
-}
 function returnDialog() {
   const t = ticketById(S.ticket)
   const notes = t.main ? S.notes : []
+  const start = !hash.has('nostart')
+  const submitLabel = (checked) => checked ? 'Zurückgeben + Nacharbeit' : 'Zurückgeben'
   const noteItems = notes.map((n) => `<label class="choice note-choice"><input type="checkbox" name="note" value="${n.id}" checked>
     <span class="choice-title" title="${esc(n.file)}">${esc(n.file.split('/').pop())}:${n.line}${noteStale(n) ? ' · veraltet' : ''}</span>
     <span class="choice-sub">${esc(n.text)}</span></label>`).join('')
@@ -1862,8 +1878,12 @@ function returnDialog() {
     title: 'Zurückgeben',
     body: `${decisionTicket(t)}
       <label class="field"><span class="caption">Grund</span><textarea name="reason" rows="3" required autofocus></textarea></label>
-      ${notes.length ? `<div class="field"><div class="caption note-heading"><span>Prüfnotizen</span><output id="note-sel">${notes.length} von ${notes.length} ausgewählt</output></div><div class="choice-list scroll">${noteItems}</div></div>` : ''}`,
-    actions: `${cancelBtn}<button type="submit" class="button primary" disabled>Zurückgeben</button>`,
+      ${notes.length ? `<div class="field"><div class="caption note-heading"><span>Prüfnotizen</span><output id="note-sel">${notes.length} von ${notes.length} ausgewählt</output></div><div class="choice-list scroll">${noteItems}</div></div>` : ''}
+      <div class="session-choice">
+        <label class="toggle check-toggle"><input type="checkbox" name="session" aria-describedby="session-template" ${start ? 'checked' : ''}> Danach Session starten</label>
+        <small id="session-template" class="toggle-hint check-hint">Vorlage „Nacharbeit“</small>
+      </div>`,
+    actions: `${cancelBtn}<button type="submit" class="button primary" disabled>${submitLabel(start)}</button>`,
     onSubmit(form) {
       const reason = form.reason.value.trim()
       if (!reason) { form.reason.setAttribute('aria-invalid', 'true'); form.reason.focus(); return false }
@@ -1873,16 +1893,19 @@ function returnDialog() {
       S.returned[t.id] = `<b>2026-12-14, Zurückgegeben</b> — ${esc(reason)}${lines.slice(1).map((line) => '<br>' + line).join('')}`
       S.notes = S.notes.filter((n) => !chosen.includes(n))
       S.moved[t.id] = 'build'; S.diff = null
+      if (form.session.checked) logWrite('Session', `Neue Session mit Vorlage „Nacharbeit“ am Ticket ${esc(t.feature)}/${t.num},\nim Worktree ${esc(worktreeOf(t)?.name ?? '–')}`)
       render()
-      return () => reworkDialog(t)
     }
   })
   dlg.querySelector('textarea').addEventListener('input', (e) => {
     dlg.querySelector('[type=submit]').disabled = !e.target.value.trim()
   })
-  dlg.addEventListener('change', () => {
-    dlg.querySelector('#note-sel').textContent = `${dlg.querySelectorAll('input[name=note]:checked').length} von ${notes.length} ausgewählt`
+  dlg.querySelector('[name=session]').addEventListener('change', (e) => {
+    dlg.querySelector('[type=submit]').textContent = submitLabel(e.target.checked)
   })
+  dlg.querySelectorAll('[name=note]').forEach((input) => input.addEventListener('change', () => {
+    dlg.querySelector('#note-sel').textContent = `${dlg.querySelectorAll('input[name=note]:checked').length} von ${notes.length} ausgewählt`
+  }))
 }
 function acceptDialog() {
   const t = ticketById(S.ticket)
@@ -1934,12 +1957,6 @@ if (hash.get('mode') === 'file') S.mode = 'file'
 if (hash.get('note') && S.diff !== null) { const f = allFiles()[S.diff]; S.editing = { file: f.path, line: +hash.get('note'), kind: 'add', text: '' } }
 syncOpts(); renderLog(); render()
 if (hash.has('panel')) setPanel(true)
-if (hash.get('dialog') === 'rework' && S.ticket) {
-  S.moved[S.ticket] = 'build'
-  S.diff = null
-  render()
-  reworkDialog(ticketById(S.ticket))
-}
 if (hash.get('dialog') === 'return') returnDialog()
 if (hash.get('dialog') === 'accept') acceptDialog()
 </script>
