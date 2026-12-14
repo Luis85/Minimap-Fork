@@ -27,7 +27,7 @@ import { useSessionsStore } from './sessions'
 import { useSidebarStore } from './sidebar'
 import { useWorkflowTemplatesStore } from './workflow-templates'
 
-type Assignment = StudioLaunch & { session: SessionId; expected: SessionId | null }
+type Assignment = StudioLaunch & { session: SessionId }
 type Editable = Extract<StudioEntry, { kind: 'editable' }>
 
 /** Der Dialog des Reiters, den gerade einer zeigt. */
@@ -248,7 +248,12 @@ export const useStudioStore = defineStore('studio', () => {
   /** „Neue Session …“ mit vorbelegtem Startauftrag; nach dem Start ist sie dem Prototyp zugeordnet. */
   function newSessionFor(id: string): void {
     const entry = editable.value.find((one) => one.id === id)
-    if (entry) useNewSessionStore().openDialog({ ...sessionPresetFor(entry), prototype: id })
+    if (entry)
+      useNewSessionStore().openDialog({
+        ...sessionPresetFor(entry),
+        prototype: id,
+        expectedSession: entry.session ?? null
+      })
   }
 
   /** Die bestätigte Session bleibt an genau einem Startauftrag, auch bei gleicher Eingabe. */
@@ -256,8 +261,17 @@ export const useStudioStore = defineStore('studio', () => {
     const intent = request?.studioLaunch
     if (!intent || handled.has(intent.id)) return
     handled.add(intent.id)
-    const expected = editable.value.find((entry) => entry.id === intent.prototype)?.session ?? null
-    void linkStarted({ ...intent, session, expected })
+    void linkStarted({ ...intent, session })
+  }
+
+  function assignmentConflict({ session, prototype }: Assignment): void {
+    const name = editable.value.find((entry) => entry.id === prototype)?.name ?? prototype
+    useNoticesStore().show({
+      kind: 'window',
+      tone: 'error',
+      text: m().studio.start.conflict(name, session),
+      ttl: NOTICE_TTL.stays
+    })
   }
 
   async function linkStarted(job: Assignment): Promise<void> {
@@ -272,8 +286,10 @@ export const useStudioStore = defineStore('studio', () => {
       }
       const linked = !job.create && (await writeAssignment(prototype, session, job.expected))
       if (!handled.has(id)) return
-      if (linked) repairs.delete(id)
-      else {
+      if (linked) {
+        repairs.delete(id)
+        if (linked === 'changed') assignmentConflict(job)
+      } else {
         repairs.set(id, job)
         useNoticesStore().show({
           kind: 'window',
@@ -311,7 +327,8 @@ export const useStudioStore = defineStore('studio', () => {
       .assign({ id, session, ...(expected !== undefined && { expected }) })
       .catch(requestFailed('Session zuordnen'))
     if (!result) return false
-    if (!report(result)) return 'reason' in result && result.reason === 'changed' ? 'changed' : false
+    if ('reason' in result && result.reason === 'changed' && expected !== undefined) return 'changed'
+    if (!report(result)) return false
     for (const [key, job] of repairs) if (job.prototype === id) repairs.delete(key)
     return true
   }

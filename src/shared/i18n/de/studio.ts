@@ -63,6 +63,8 @@ export const studio = {
   },
   start: {
     pending: 'Session gestartet. Zuordnung im Studio ausstehend.',
+    conflict: (name: string, session: string) =>
+      `Session ${session} gestartet. Die Zuordnung für „${name}“ hat sich inzwischen geändert und bleibt erhalten. Du kannst im Studio über das Menü des Prototyps eine Session auswählen.`,
     retry: 'Zuordnung erneut versuchen',
     createName: 'Prototyp',
     prompt: (name: string, source: string) => `Arbeite am Prototyp „${name}“ (${source}).`

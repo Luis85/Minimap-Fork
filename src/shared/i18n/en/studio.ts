@@ -55,6 +55,8 @@ export const studio: StudioMessages = {
   },
   start: {
     pending: 'Session started. Studio assignment pending.',
+    conflict: (name, session) =>
+      `Session ${session} started. Studio kept the newer assignment for “${name}”. You can choose a session from the prototype menu in Studio.`,
     retry: 'Retry assignment',
     createName: 'Prototype',
     prompt: (name, source) => `Work on the prototype “${name}” (${source}).`

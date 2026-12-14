@@ -1,3 +1,4 @@
+import { contract } from '@src/shared/contract'
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import StudioAssignDialog from '@src/renderer/src/components/studio/StudioAssignDialog.vue'
@@ -82,9 +83,9 @@ describe('Reiter „Studio“ (design-studio/08, Q17)', () => {
 
   it('wählt beim Klick einen Prototyp und legt einen Clickdummy erst beim Öffnen an', async () => {
     const { wrapper, api } = await panel()
-    api.studio.create.mockResolvedValue({ ok: true })
-    api.browser.restore.mockResolvedValue({ tabs: [], active: 0, draft: null })
-    api.browser.openTab.mockResolvedValue({ documentEpoch: 1 })
+    api.answer(contract.studio.create, () => ({ ok: true }))
+    api.answer(contract.browser.restore, () => ({ tabs: [], active: 0, draft: null }))
+    api.answer(contract.browser.openTab, () => ({ documentEpoch: 1 }))
     await wrapper.find('[data-studio-prototype]').trigger('click')
     expect(useStudioStore().selected).toBe('pr-01m9k00000000000aa')
     expect(api.studio.create).not.toHaveBeenCalled()
@@ -144,8 +145,8 @@ describe('Tastatur im Reiter „Studio“', () => {
 
   it('öffnet einen Prototyp mit Enter und Leertaste und zeigt sein Menü mit der Kontextmenütaste', async () => {
     const { wrapper, api } = await panel()
-    api.browser.restore.mockResolvedValue({ tabs: [], active: 0, draft: null })
-    api.browser.openTab.mockResolvedValue({ documentEpoch: 1 })
+    api.answer(contract.browser.restore, () => ({ tabs: [], active: 0, draft: null }))
+    api.answer(contract.browser.openTab, () => ({ documentEpoch: 1 }))
     const row = wrapper.find('[data-studio-prototype]')
     await row.trigger('keydown', { key: 'Enter' })
     expect(useStudioStore().selected).toBe('pr-01m9k00000000000aa')
@@ -177,7 +178,7 @@ it('sperrt eine native Session vor dem Zuordnen und erklärt den Grund', async (
   expect(wrapper.text()).toContain('Studio-Rückmeldungen')
   await wrapper.get('form').trigger('submit')
   expect(api.studio.assign).not.toHaveBeenCalled()
-  api.studio.assign.mockResolvedValue({ ok: true })
+  api.answer(contract.studio.assign, () => ({ ok: true }))
   await wrapper.findAll('input')[1]!.setValue()
   await wrapper.get('form').trigger('submit')
   expect(api.studio.assign).toHaveBeenCalledExactlyOnceWith({ id: studioSnapshot.prototypes[0]!.id, session: 's-2' })
@@ -189,9 +190,10 @@ it('repariert das Anlegen über das Studio, ohne den gestarteten Prozess zu wied
   studio.follow()
   const prototype = 'pr-01m9k00000000000ac'
   const form = { folder: '', name: 'Neu', prompt: 'Start' }
-  api.newSession.start.mockResolvedValue({ ok: true, sessionId: sid('neu') })
-  api.studio.create.mockResolvedValueOnce({ reason: 'failed' }).mockResolvedValueOnce({ ok: true })
-  api.studio.assign.mockResolvedValue({ ok: true })
+  api.answer(contract.newSession.start, () => ({ ok: true, sessionId: sid('neu') }))
+  let creates = 0
+  api.answer(contract.studio.create, () => (++creates === 1 ? { reason: 'failed' } : { ok: true }))
+  api.answer(contract.studio.assign, () => ({ ok: true }))
   await useNewSessionStore().startNewSession(dialogRequest(form, { ...form, prototype, createPrototype: true }))
   await flushPromises()
   expect(api.studio.assign).not.toHaveBeenCalled()
