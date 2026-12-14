@@ -3,6 +3,8 @@
  * gestartet über die Plattform, die weiß, wo `git` liegt und wie es startet.
  */
 import { is } from 'valibot'
+import { stagedArgs } from './publish-status'
+import { workflowCommit } from './confirmed-commit'
 import { markdownPath } from '../../../shared/markdown-draft'
 import { isSafeRefName } from '../../../shared/git/ref-name'
 import { MAX_DETAIL_COMMITS } from '../../../shared/git/worktree-details'
@@ -74,22 +76,11 @@ export function gitCliOn(platform: Pick<HostPlatform, 'runGit'>): GitCli {
       withRefs([branch], () =>
         inRepo(repo, ['rev-parse', '--verify', '--quiet', 'refs/heads/' + branch + '^{commit}'])
       ),
-    workflowIndex: (repo) =>
-      inRepo(repo, [
-        ...isolated,
-        'diff',
-        '--cached',
-        '--raw',
-        '--no-abbrev',
-        '--no-ext-diff',
-        '--no-textconv',
-        '-z',
-        '--'
-      ]),
-    workflowCommit: (repo, message) =>
-      message.trim() && !message.includes('\0')
-        ? inRepo(repo, [...isolated, 'commit', '--no-gpg-sign', '--message', message], WORKTREE_WRITE_TIMEOUT_MS)
+    workflowIndex: (repo, head) =>
+      FULL_HASH.test(head)
+        ? inRepo(repo, ['--no-replace-objects', ...isolated, ...stagedArgs(head)])
         : Promise.resolve(REFUSED),
+    workflowCommit: (repo, message, index, allowed) => workflowCommit(platform, repo, message, index, allowed),
     workflowMerge: (repo, hash) =>
       integrate(repo, hash, ['merge', '--no-edit', '--no-autostash', '--no-overwrite-ignore', '--no-gpg-sign']),
     workflowRebase: (repo, hash) => integrate(repo, hash, ['rebase', '--no-autostash', '--no-gpg-sign']),
