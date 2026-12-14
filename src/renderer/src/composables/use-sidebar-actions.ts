@@ -93,21 +93,21 @@ export function useSidebarActions() {
     open,
     openTicket,
     features,
-    async workflows(create = false): Promise<void> {
+    async workflows(create = false): Promise<boolean> {
       drawer.close()
       drag.closePicker()
-      await mainView.navigate([{ type: 'park' }, create ? { type: 'workflows', create: true } : { type: 'workflows' }])
+      return mainView.navigate([{ type: 'park' }, create ? { type: 'workflows', create: true } : { type: 'workflows' }])
     },
-    async inbox(): Promise<void> {
+    async inbox(): Promise<boolean> {
       drawer.close()
       drag.closePicker()
-      await mainView.navigate([{ type: 'park' }, { type: 'page', kind: 'inbox' }])
+      return mainView.navigate([{ type: 'park' }, { type: 'page', kind: 'inbox' }])
     },
     /** Die Seite des Studios, etwa über „Gehe zu → Studio“ (app-rahmen/64). */
-    async studio(): Promise<void> {
+    async studio(): Promise<boolean> {
       drawer.close()
       drag.closePicker()
-      await mainView.navigate([{ type: 'park' }, { type: 'page', kind: 'studio' }])
+      return mainView.navigate([{ type: 'park' }, { type: 'page', kind: 'studio' }])
     },
     /**
      * Die Seite „Einstellungen“ aus dem Ribbon und „Gehe zu“ (app-rahmen/65, 75); mit `group`
@@ -126,8 +126,8 @@ export function useSidebarActions() {
      * Ein Bereich ohne Übersicht (Dateien, Worktrees) aus dem Ribbon verlässt die Seite
      * Einstellungen (Entscheidung 28): zurück zur Anordnung, sonst ins Raster.
      */
-    async leaveSettings(): Promise<void> {
-      if (mainView.page === 'settings') await mainView.navigate([{ type: 'grid' }, { type: 'unpark' }])
+    async leaveSettings(): Promise<boolean> {
+      return mainView.page !== 'settings' || mainView.navigate([{ type: 'grid' }, { type: 'unpark' }])
     },
     /** „Daneben öffnen“ im Baum: rechts neben dem aktiven Feld; ohne Anordnung wie ein Klick. */
     openBeside(session: Session): void {
@@ -175,9 +175,10 @@ export function useSidebarActions() {
       if ((await workspace.openActive()).ok) await focusItem()
     },
     /** „Alle Sessions“ über dem Baum; der Fokus geht danach ins Raster. */
-    async allSessions(): Promise<void> {
-      await mainView.navigate([...toGrid])
+    async allSessions(): Promise<boolean> {
+      const shown = await mainView.navigate([...toGrid])
       drawer.close(intoWorkspace)
+      return shown
     },
     /**
      * Das Plus neben „Alle Sessions“: der Dialog „Neue Session“ über dem Raster, nie
@@ -231,12 +232,22 @@ export function useSidebarActions() {
     }
   }
 
-  /** Je Bereich mit Übersicht, wie sie sich im Hauptbereich öffnet: aus dem Ribbon und aus der Kopfzeile. */
-  const overviews: Record<OverviewArea, () => Promise<void> | void> = {
-    workspace: () => api.workspace(),
+  /**
+   * Je Bereich mit Übersicht, wie sie sich im Hauptbereich öffnet: aus dem Ribbon und aus der
+   * Kopfzeile. `false`: Die Navigation wurde verweigert (etwa eine Canvas mit Änderungen), der
+   * Hauptbereich blieb. Der Workspace ohne gemerkte Anordnung zeigt trotzdem seine Liste.
+   */
+  const overviews: Record<OverviewArea, () => Promise<boolean> | boolean> = {
+    workspace: async () => {
+      await api.workspace()
+      return true
+    },
     sessions: () => api.allSessions(),
     // Auch aus dem Vollbild; die Anordnung bleibt dahinter behalten und fragt nichts.
-    features: () => api.features(),
+    features: () => {
+      api.features()
+      return true
+    },
     inbox: () => api.inbox(),
     workflows: () => api.workflows(),
     studio: () => api.studio()

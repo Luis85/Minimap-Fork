@@ -35,13 +35,22 @@ export function useRibbonAreas(context: AreaContext) {
   const actions = useSidebarActions()
   const mainView = useViewStore()
 
-  async function show(area: RibbonArea, { overview, focus, reveal = focus }: AreaStep): Promise<void> {
+  /**
+   * Zeigt einen Bereich. Verweigert der Hauptbereich die Navigation (eine Canvas mit
+   * Änderungen, Abbruch), bleibt der alte Bereich gewählt und die Seitenleiste, wie sie ist;
+   * dann `false`. Gemerkt wird der Bereich erst danach, damit nichts über der alten Seite steht.
+   */
+  async function show(area: RibbonArea, { overview, focus, reveal = focus }: AreaStep): Promise<boolean> {
+    const shown =
+      overview && area !== 'explorer' && area !== 'worktrees'
+        ? await actions.overview(area)
+        : // Ohne Übersicht, die sie ablöst, verlässt der Bereich die Seite Einstellungen (Entscheidung 28).
+          await actions.leaveSettings()
+    if (!shown) return false
     sidebar.setArea(context.folder(), area)
-    if (overview && area !== 'explorer' && area !== 'worktrees') await actions.overview(area)
-    // Ohne Übersicht, die sie ablöst, verlässt der Bereich die Seite Einstellungen (Entscheidung 28).
-    else await actions.leaveSettings()
     if (reveal) await context.reveal()
     if (focus) await context.focusPanel()
+    return true
   }
 
   /**
@@ -53,8 +62,7 @@ export function useRibbonAreas(context: AreaContext) {
   async function choose(area: RibbonArea): Promise<void> {
     const choice = chooseArea(area, sidebar.areaOf(context.folder()), mainView.page === 'settings')
     if (choice.do === 'toggle') return context.toggle()
-    await show(choice.area, { overview: choice.overview, focus: false })
-    await context.reveal('ribbon')
+    if (await show(choice.area, { overview: choice.overview, focus: false })) await context.reveal('ribbon')
   }
 
   return { show, choose }
