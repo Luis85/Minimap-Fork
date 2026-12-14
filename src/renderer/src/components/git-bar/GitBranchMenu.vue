@@ -4,6 +4,10 @@
  * I12, I17–I19): oben „Remote-Branches“ mit Zahl und „Neuer Branch …“, darunter
  * die lokalen Branches mit Mülleimer links, ✓ am aktuellen, ↑↓ zum Upstream,
  * Zeit und Worktree-Sperre.
+ *
+ * Das Menü hängt am Knopf (CSS-Anker, ohne Unterstützung `placeWithoutAnchor`)
+ * und liegt `fixed`, damit der Fensterrand es nicht abschneidet: Die Leiste
+ * steht ganz rechts und ist oft schmaler als das Menü.
  */
 import { computed, nextTick, ref, useId } from 'vue'
 import type { LocalBranch } from '../../../../shared/git/branches'
@@ -12,6 +16,7 @@ import { usePopupMenu } from '../../composables/use-popup-menu'
 import { branchSyncText, localDeleteBlock, sortLocalBranches } from '../../git-bar/branch-rules'
 import { useGitActionsStore } from '../../stores/git-actions'
 import { useGitBranchesStore } from '../../stores/git-branches'
+import { placeWithoutAnchor } from '../../terminal/anchor-placement'
 import { formatWhen } from '../../util/format'
 import AppIcon from '../ui/AppIcon.vue'
 import LoadingNotice from '../ui/LoadingNotice.vue'
@@ -22,9 +27,11 @@ const t = useMessages()
 const branches = useGitBranchesStore()
 const actions = useGitActionsStore()
 const menuId = useId()
+const anchor = `--branch-menu-${menuId.replace(/[^a-zA-Z0-9_-]/g, '')}`
 
 const root = ref<HTMLElement>()
 const toggle = ref<HTMLButtonElement>()
+const menu = ref<HTMLElement>()
 const menuItems = ref<HTMLButtonElement[]>([])
 
 const { open, hide, onToggleKey, onMenuKey } = usePopupMenu(root, toggle, {
@@ -66,6 +73,7 @@ async function openMenu(focusFirst: boolean): Promise<void> {
   open.value = true
   void branches.load()
   await nextTick()
+  placeWithoutAnchor(menu.value, toggle.value, { align: 'start' })
   if (focusFirst) menuItems.value[0]?.focus()
 }
 
@@ -116,6 +124,7 @@ function branchHint(branch: LocalBranch): string {
       :aria-controls="menuId"
       :aria-label="buttonAriaLabel"
       :title="label"
+      :style="`anchor-name: ${anchor}`"
       @click="toggleMenu"
       @keydown="onToggleKey"
     >
@@ -126,7 +135,9 @@ function branchHint(branch: LocalBranch): string {
     <div
       v-if="open"
       :id="menuId"
+      ref="menu"
       class="branch-popover"
+      :style="`position-anchor: ${anchor}`"
       role="menu"
       :aria-label="t.gitBranches.menuButton"
       @keydown="onMenuKey"
@@ -233,10 +244,14 @@ function branchHint(branch: LocalBranch): string {
 }
 
 .branch-popover {
-  position: absolute;
-  top: calc(100% + 4px);
-  left: 0;
+  position: fixed;
+  -webkit-app-region: no-drag;
+  top: calc(anchor(bottom) + 4px);
+  left: anchor(left);
+  /* Reicht der Platz rechts vom Knopf nicht, endet das Menü 8px vor dem Fensterrand. */
+  position-try-fallbacks: --branch-menu-window-edge;
   z-index: 60;
+  box-sizing: border-box;
   width: min(320px, calc(100vw - 24px));
   max-height: min(440px, 70vh);
   padding: 4px;
@@ -245,6 +260,11 @@ function branchHint(branch: LocalBranch): string {
   border: 1px solid var(--line);
   border-radius: var(--radius-m);
   box-shadow: var(--shadow-m);
+}
+
+@position-try --branch-menu-window-edge {
+  left: auto;
+  right: 8px;
 }
 
 .menu-item {

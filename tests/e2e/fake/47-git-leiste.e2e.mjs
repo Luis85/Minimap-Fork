@@ -5,7 +5,7 @@
 // tests/unit/renderer/src/git-bar/.
 import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { expect, find, findAll, innerText, page, test, e2eRoot } from '../support/harness.mjs'
+import { expect, find, findAll, inPage, innerText, page, test, e2eRoot } from '../support/harness.mjs'
 import { host } from '../support/driver.mjs'
 import { project } from './support/shared.mjs'
 import { nordlicht } from './support/nordlicht.mjs'
@@ -96,6 +96,19 @@ nordlicht(({ openProject }) => {
       await find('.file-row', details).click()
       await expect(findAll('.git-diff tr.added')).toHaveCount(2)
       await expect(find('.git-diff tr.removed')).toContainText('alt', innerText)
+
+      // Das Branch-Menü ist breiter als die Leiste ganz rechts: Es bleibt trotzdem ganz im Fenster.
+      await find('#environment-git-bar .branch-button').click()
+      const popover = find('#environment-git-bar .branch-popover')
+      await expect(popover).toBeVisible()
+      const overflow = await inPage(() => {
+        const box = document.querySelector('#environment-git-bar .branch-popover')?.getBoundingClientRect()
+        return box ? { left: box.left, right: box.right - document.documentElement.clientWidth } : undefined
+      })
+      expect(overflow?.left).toBeGreaterThanOrEqual(0)
+      expect(overflow?.right).toBeLessThanOrEqual(0)
+      await find('#environment-git-bar .branch-button').click()
+      await expect(popover).not.toBeAttached()
 
       // ⌘⇧G bzw. Strg+Umschalt+G, wie das Menü es auslöst, schließt sie wieder.
       await host.menu.clickIdOnPage('git-bar-toggle', page())
