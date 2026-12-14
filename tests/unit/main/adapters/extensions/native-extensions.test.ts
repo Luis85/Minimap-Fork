@@ -22,7 +22,9 @@ const args = { file: 'report.txt' }
 const invoke = { name: 'report', json: JSON.stringify(args) }
 async function setup(cleanup: (fn: () => Promise<void>) => void) {
   const cwd = absolutePath(await realpath(await mkdtemp(join(tmpdir(), 'extension-'))))
-  cleanup(() => rm(cwd, { recursive: true, force: true }))
+  // Windows kann das Arbeitsverzeichnis des Testservers nach dem Stoppsignal
+  // noch kurz sperren. Nur das Entfernen wiederholen, nie den Werkzeugaufruf.
+  cleanup(() => rm(cwd, { recursive: true, force: true, maxRetries: 5 }))
   await mkdir(join(cwd, '.codex'))
   const host = { claudeDir: () => cwd, managedSettingsDir: () => cwd }
   const service = nativeExtensions(host, environmentFiles)

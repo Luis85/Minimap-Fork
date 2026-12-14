@@ -118,6 +118,8 @@ watch(
 
 /** Etwas anderes füllt den Hauptbereich statt Raster oder Archiv. */
 const fullscreen = computed(() => isFullscreen(mainView))
+const overviewHidden = computed(() => fullscreen.value || !!mainView.page)
+const showLayout = computed(() => !!(mainView.arrangement || mainView.detail))
 /** Die Session des aktiven Feldes, im Session-Baum hervorgehoben. */
 const activeContextSessionId = computed(() => mainView.activeTerminal ?? mainView.activeReading)
 
@@ -131,7 +133,7 @@ function focusWorkspace(): boolean {
   const target = fullscreen.value ? (activePane(true) ?? (mainView.detail ? activePane() : undefined)) : undefined
   target?.focus({ preventScroll: true })
   // Eine Seite setzt den Fokus selbst auf ihre Überschrift (`MainPages.vue`).
-  if (!fullscreen.value && !mainView.page) overview.value?.restoreFocus()
+  if (!overviewHidden.value) overview.value?.restoreFocus()
   return !fullscreen.value || !!target
 }
 
@@ -170,7 +172,7 @@ async function focusActiveWorkspace(): Promise<void> {
 async function backToGrid(): Promise<void> {
   await mainView.navigate(fullscreen.value ? { type: 'park' } : { type: 'grid' })
   await nextTick()
-  if (fullscreen.value || mainView.page || newSessionOpen.value || drawerVisible.value) return
+  if (overviewHidden.value || newSessionOpen.value || drawerVisible.value) return
   overview.value?.restoreFocus()
 }
 
@@ -259,7 +261,7 @@ onBeforeUnmount(() => {
       <div ref="content" class="content">
         <SessionOverview
           ref="overview"
-          :hidden="fullscreen || !!mainView.page"
+          :hidden="overviewHidden"
           :environment-path="environment.path"
           @open-layout="openArrangement"
           @slot="(id, slot) => setSlot(tileSlots, id, slot)"
@@ -271,7 +273,7 @@ onBeforeUnmount(() => {
         <StartingSessionPane :sessions="sessions" />
         <!-- Auch hinter dem Raster: Die Anordnung bleibt mit allem darin erhalten (app-rahmen/43). -->
         <LayoutArea
-          v-if="mainView.arrangement || mainView.detail"
+          v-if="showLayout"
           :sessions="sessions"
           :inert="drag.picker === 'open'"
           @back="backToGrid"
