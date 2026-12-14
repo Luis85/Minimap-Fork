@@ -284,8 +284,25 @@ button, input, select, textarea { font: inherit; }
 .diff-button { display: inline-grid; flex: none; place-items: center; width: 24px; height: 24px; padding: 0; color: var(--hidden); background: none; border: 0; border-radius: var(--radius-s); cursor: pointer; }
 .diff-button:hover, .diff-button:focus-visible { color: var(--text); background: var(--line); }
 .diff-button .ui-icon { width: 14px; height: 14px; }
-/* Neu (Q54): Filter der Dateiliste; Feld aus styles/fields.css, Breite hier. */
-.file-filter { display: block; width: min(320px, 100%); min-height: 30px; margin: 2px 0 6px 8px; padding: 4px 8px; font-size: var(--text-m); }
+/* Eingabefelder, wörtlich aus styles/fields.css. */
+:where(
+  input:not([type='checkbox'], [type='radio'], [type='file'], [type='color'], [type='range'], [type='hidden']),
+  select,
+  textarea
+):where(:not(.xterm-helper-textarea)) {
+  min-height: 34px;
+  box-sizing: border-box;
+  padding: 6px 8px;
+  color: var(--text);
+  background: var(--inset);
+  border: 1px solid var(--field-line);
+  border-radius: var(--radius-m);
+}
+:where(input, select, textarea)::placeholder { color: var(--muted); }
+/* Rahmen des Suchfelds aus styles/components.css (.search-field); Breite wie im Board (workflow/BoardFilters.vue). */
+.search-field { position: relative; display: flex; min-width: 0; }
+.file-search { max-width: 300px; margin: 2px 0 8px 8px; }
+.file-search .search { width: 100%; min-width: 0; }
 .file-preview .ln .no + .no { display: none; }
 
 /* Neu: Abschnitte zum Auf- und Zuklappen. Knopf, Pfeil und Drehung aus workflow/BacklogSection.vue (.section-toggle,
@@ -930,7 +947,7 @@ function listSection(key, heading, items, total, cap, empty, row) {
   const shown = expanded ? matched : matched.slice(0, cap)
   const more = (query ? matched.length : total) - shown.length
   const count = query ? `${matched.length} von ${total}` : total
-  const field = filterable ? `<input type="search" class="file-filter" data-filter="${key}" value="${esc(S.filter[key] || '')}" placeholder="Dateien filtern" aria-label="${esc(heading)} filtern">` : ''
+  const field = filterable ? `<span class="search-field file-search"><input type="search" class="search" data-filter="${key}" value="${esc(S.filter[key] || '')}" placeholder="Dateien filtern" aria-label="${esc(heading)} filtern"></span>` : ''
   const list = matched.length ? `<ul>${shown.map((x) => `<li>${row(x)}</li>`).join('')}</ul>` : `<p class="empty">${items.length ? 'Keine Treffer' : empty}</p>`
   return `<section aria-labelledby="h-${key}">${toggleHtml(key, heading, total, count)}<div id="b-${key}"${sectionOpen(key, total) ? '' : ' hidden'}>
     ${field}${list}
