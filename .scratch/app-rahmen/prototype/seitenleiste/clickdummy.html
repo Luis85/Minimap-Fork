@@ -169,6 +169,11 @@ button, input, select, textarea { font: inherit; }
 .side-closed .explorer { display: none; }
 .workspace { grid-area: workspace; display: flex; flex-direction: column; min-width: 0; min-height: 0; container-type: inline-size; border-top: 1px solid var(--line); }
 .side-closed:not(.has-ribbon) .workspace, .environment.side-closed .workspace { border-top: 1px solid var(--line); }
+/* Neu für D (Runde 6): Mit der Ribbon läuft die Linie unter der Titelzeile über die ganze Breite (wie .app-view.lined in
+   layout.css). So stoßen die Linien rechts der Ribbon und rechts der Seitenleiste oben auf sie, eingeklappt, ausgeklappt
+   und in der Schublade. Die Linie über dem Arbeitsbereich entfällt dann, sie wäre doppelt. */
+.environment.has-ribbon { border-top: 1px solid var(--line); }
+.environment.has-ribbon .workspace { border-top: 0; }
 
 /* frame/EnvironmentStatusBar.vue */
 .statusbar { grid-area: status; display: flex; align-items: center; gap: 6px; min-width: 0; padding: 0 15px; background: var(--sidebar); border-top: 1px solid var(--line); color: var(--muted); font-size: var(--text-s); }
@@ -339,6 +344,17 @@ button, input, select, textarea { font: inherit; }
 .page-filter .icon-button .ui-icon { width: 14px; height: 14px; }
 .side-heading { display: flex; align-items: center; gap: 2px; flex-shrink: 0; height: 36px; margin-bottom: 4px; padding: 0 8px 0 16px; }
 .side-heading h2 { flex: 1; min-width: 0; margin: 0; color: var(--muted); font-size: var(--text-s); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Neu für D (Runde 6): Überschrift eines Bereichs mit Übersicht führt zu ihr. Leise wie .back-link (buttons.css):
+   Text bleibt auf der Linie bei 16 px, Hover mit Fläche, Fokusring. Ist ein Eintrag des Bereichs offen, steht davor
+   der Pfeil „Zurück“ wie im Kopf der Seiten (Pfeil und Name des Ziels). */
+.side-heading h2:has(.heading-link) { display: flex; overflow: visible; }
+.heading-link { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: calc(100% + 8px); height: 28px; margin-left: -8px; padding: 0 8px; color: inherit; background: none; border: 0; border-radius: var(--radius-s); font: inherit; cursor: pointer; }
+.heading-link span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.heading-link .ui-icon { flex: none; width: 14px; height: 14px; }
+.heading-link:hover { color: var(--text); background: var(--hover); }
+.heading-link:focus-visible { outline-offset: -2px; }
+.heading-link[aria-current] { cursor: default; }
+.heading-link[aria-current]:hover { color: inherit; background: none; }
 /* Neu für D: Dateisuche filtert den Baum. Feld wie .search-trigger (ExplorerSearchHeader.vue). */
 .search-row .file-filter { display: flex; flex: 1; align-items: center; gap: 8px; min-width: 0; min-height: 35px; padding: 0 8px; color: var(--muted); background: var(--inset); border: 1px solid var(--line); border-radius: var(--radius-m); }
 .search-row .file-filter:hover { border-color: var(--line-hover); }
@@ -1394,6 +1410,26 @@ const AREA_ACTIONS = {
   worktrees: [['plus', 'worktree', W.newWorktree, 'plus']],
   studio: [['plus', 'prototype', W.addPrototype, 'plus']]
 }
+/* Runde 6: Bereiche mit Übersicht im Hauptbereich. Workspace (die Felder selbst), Dateien und Worktrees haben keine. */
+const OVERVIEW = { sessions: 'sessions', backlog: 'backlog', inbox: 'inbox', workflows: 'workflows', studio: 'studio' }
+const showsOverview = (k) => S.place.kind === OVERVIEW[k] && !(k === 'studio' && S.studioSel)
+/** Zeigt der Hauptbereich einen Eintrag des Bereichs statt seiner Übersicht? */
+function showsDetail(k) {
+  const p = S.place
+  if (k === 'sessions') return p.kind === 'session'
+  if (k === 'backlog') return p.kind === 'feature'
+  if (k === 'workflows') return p.kind === 'run'
+  if (k === 'studio') return p.kind === 'studio' && !!S.studioSel
+  return false
+}
+/** Überschrift: Name; mit Übersicht ein leiser Link zu ihr, bei offenem Eintrag mit dem Pfeil „Zurück“ davor. */
+function headingD(k) {
+  const name = esc(areaLabel(k))
+  if (!OVERVIEW[k]) return name
+  const cur = showsOverview(k)
+  const back = showsDetail(k)
+  return `<button type="button" class="heading-link" data-action="${k === 'studio' ? 'studio-list' : 'nav'}" data-place="${OVERVIEW[k]}" data-fkey="head:overview" ${back ? 'data-back' : ''} ${cur ? 'aria-current="page"' : ''}>${back ? icon('back') : ''}<span>${name}</span></button>`
+}
 function sidebarD() {
   const k = S.area
   const actions = AREA_ACTIONS[k].map(([action, what, label, ic]) => {
@@ -1402,7 +1438,7 @@ function sidebarD() {
     const name = menu && filtering() ? `${label}, ${W.filtered}` : label
     return `<button type="button" class="icon-button square ${menu && filtering() ? 'filter-on' : ''}" data-action="${action}" ${what ? `data-what="${what}"` : ''} data-fkey="head:${action}" aria-label="${esc(name)}" title="${esc(label)}" ${menu ? `aria-haspopup="menu" aria-expanded="${S.menu === 'filter'}" ${S.menu === 'filter' ? 'aria-controls="filter-menu"' : ''}` : ''}>${icon(ic)}</button>`
   }).join('')
-  return `<div class="side-heading"><h2 id="side-h">${esc(areaLabel(k))}</h2>${actions}</div>
+  return `<div class="side-heading"><h2 id="side-h">${headingD(k)}</h2>${actions}</div>
     <div class="tab-panel" data-region="sidebar-content" role="region" aria-labelledby="side-h">${contentFor(k)}</div>${k === 'sessions' ? filterMenu() : ''}`
 }
 
