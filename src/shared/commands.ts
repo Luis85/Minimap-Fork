@@ -329,7 +329,8 @@ export const uiCommands = {
     scope: 'window'
   },
   // Die Karte nimmt Entf und Rücktaste über Vue (`@keydown.delete`); hier steht die Taste für `aria-keyshortcuts`.
-  'recent-forget': { title: (m) => m.start.forget, keys: 'Delete' },
+  // `@keydown.delete` nimmt Entf und Rückschritt; unter macOS ist es die Rückschritt-Taste (⌫).
+  'recent-forget': { title: (m) => m.start.forget, keys: { darwin: 'Backspace', other: 'Delete' } },
   'ticket-move-back': { title: (m) => m.workflow.board.moveBack, keys: 'Alt+Left', scope: 'board-ticket' },
   'ticket-move-forward': { title: (m) => m.workflow.board.moveForward, keys: 'Alt+Right', scope: 'board-ticket' },
   // Esc im Studio, aus der App oder als Ereignis `escape` aus dem Gast (design-studio/09).

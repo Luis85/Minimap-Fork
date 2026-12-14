@@ -101,6 +101,11 @@ describe('Übersicht der Tastenkürzel: System', () => {
     expect(keysOf(overview('win32', 'start', en), 'recent-forget')).toEqual(['Delete'])
   })
 
+  it('unter macOS heißt die Taste zum Entfernen ⌫: Dort wirkt die Rückschritt-Taste', () => {
+    expect(keysOf(overview('darwin', 'start'), 'recent-forget')).toEqual(['⌫'])
+    expect(keysOf(overview('darwin', 'start', en), 'recent-forget')).toEqual(['⌫'])
+  })
+
   it('Namen von Tasten je Sprache, Pfeile als Zeichen', () => {
     expect(keysOf(overview('win32'), 'grid-first-last')).toEqual(['Pos1', 'Ende'])
     expect(keysOf(overview('win32', 'environment', en), 'grid-first-last')).toEqual(['Home', 'End'])

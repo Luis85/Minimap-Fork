@@ -96,7 +96,7 @@ Durchgezogene Pfeile wechseln die Ansicht. Gestrichelte Pfeile öffnen einen Dia
 ## 2. Startseite und Umgebung öffnen
 
 1. Die Startseite zeigt einen Satz zur App, **Ordner öffnen** und darunter **Zuletzt geöffnet**, die neueste Umgebung zuerst. Braucht dich in einem Ordner eine Session, ist seine Karte gelb hervorgehoben und neben der Überschrift steht „1 Ordner braucht dich“ bzw. „N Ordner brauchen dich“. Ohne Einträge sagt ein leerer Kasten, was hier erscheinen wird und wie (Knopf oder Kürzel). Hinweise, Fehler und „Rückgängig“ stehen über der Liste.
-   Mit Pfeil hoch/runter, Pos1 und Ende gehst du durch die Karten; Entf (unter macOS auch ⌫) entfernt die fokussierte Karte aus der Liste, mit „Rückgängig“.
+   Mit Pfeil hoch/runter, Pos1 und Ende gehst du durch die Karten; Entf (unter macOS ⌫) entfernt die fokussierte Karte aus der Liste, mit „Rückgängig“.
 2. Jede Karte zeigt Name, Pfad, Zahl der Sessions, einen zusammengefassten Status und wann du die Umgebung zuletzt geöffnet hast. Zahl und Status aktualisieren sich live.
 3. Ein Klick auf eine Karte oder die Wahl eines Ordners über **Ordner öffnen** öffnet die Umgebung in einem eigenen Fenster. Die Startseite schließt sich danach.
 4. Ist die Umgebung schon in einem Fenster offen, kommt dieses Fenster nach vorn. Ein zweites gibt es nicht.
@@ -401,7 +401,7 @@ Alle Kürzel zeigt die App selbst: **Hilfe → Tastenkürzel**, Cmd+/ (Windows u
 | `/` | `/` | – | Board | Fokus in den Filter des Boards |
 | N | N | – | Board | Neues Ticket |
 | Alt+←, Alt+→ | Alt+←, Alt+→ | – | Board, Fokus auf einem Ticket | Ticket eine Spalte zurück oder weiter |
-| Entf | Entf | – | Startseite, zuletzt geöffnet | Ordner aus der Liste entfernen, mit „Rückgängig“ |
+| ⌫ | Entf | – | Startseite, zuletzt geöffnet | Ordner aus der Liste entfernen, mit „Rückgängig“ |
 | Pfeiltasten, Enter | dieselben | – | Suche, Dateiauswahl, Startordner im Dialog | Treffer wählen und öffnen |
 | Cmd+Enter | Ctrl+Enter | – | Suche | Session, Datei oder Terminal daneben in einem neuen Feld öffnen |
 | Ctrl+Tab, Ctrl+Shift+Tab | dieselben | – | Suche | Nächster und voriger Reiter |

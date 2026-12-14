@@ -72,6 +72,7 @@ export const keyOverview = {
     RightClick: 'Rechtsklick',
     Escape: 'Esc',
     Delete: 'Entf',
+    Backspace: '⌫',
     ContextMenu: 'Menütaste'
   },
   /** Namen von Tasten nur für den Filter; die Beschriftung bleibt (← ↑ → ↓, Pos1). */
