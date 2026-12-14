@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useProviderSettingsStore } from '../../stores/provider-settings'
 import { useMessages } from '../../composables/use-i18n'
+import { executableNote } from '../../settings/executable-note'
 const store = useProviderSettingsStore()
 const t = useMessages()
 const words = computed(() => t.value.providerSettings)
@@ -11,10 +12,7 @@ async function path(action: 'test' | 'choose' | 'reset') {
   checking.value = true
   pathResult.value = ''
   try {
-    const result = await store.executable(action)
-    if ('value' in result) pathResult.value = result.value ? words.value.installed + ' · ' + result.value : ''
-    else if (result.reason !== 'canceled')
-      pathResult.value = result.reason === 'incompatible' ? words.value.incompatible : words.value.missing
+    pathResult.value = executableNote(await store.executable(action), words.value)
   } catch {
     pathResult.value = words.value.failed
   } finally {
