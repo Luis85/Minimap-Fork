@@ -1,0 +1,135 @@
+# Job 02: Sehen, wo ich gebraucht werde
+
+> Wenn mehrere Sessions laufen, will ich auf einen Blick sehen, welche mich braucht, damit ich dort weitermache.
+
+`describe` je Use Case: `Sehen, wo ich gebraucht werde › <Use Case>`. Bestand und Herkunft der Fälle: technik/208, `## Comments`.
+
+## Ausgangslage
+
+Aus Nordlicht (`seedFixtures`): die Startseite mit Nordlicht unter „Zuletzt geöffnet“; in Nordlicht die wartende Session „Navigation abstimmen“ (`…0001`, im Terminal, *braucht dich*), die laufende „Dateiliste überarbeiten“ (`…0002`), die beendete „Startseite entwerfen“ (`…0003`, mit Markdown und Code im Verlauf) und die archivierte „Erstes Konzept skizzieren“.
+
+`ausgangslage.mjs` legt je Journey an, was sie braucht, und `afterEach` stellt es zurück:
+
+- **Sessions im Hintergrund:** Einträge in `agents.json` (`run`); `beforeAll` liest die Datei, `afterEach` schreibt sie zurück.
+- **Transkripte** der wartenden und der beendeten Session (neue Zeilen, Zeitstempel): `beforeAll` liest Inhalt und Zeitstempel, `afterEach` schreibt beide zurück. Dazu die gestartete Session „Baumkind“ und der Ordner `subagents` der beendeten: `afterEach` löscht sie.
+- **Feature „Baum“ mit Ticket 01** unter `.scratch/baum` (Use Case 3): `afterEach` löscht es.
+- **Reiter der Seitenleiste:** Er bleibt je Ordner im Profil; `afterEach` stellt „Dateien“ wieder ein.
+
+## 1. Im Raster sehen, welche Session mich braucht
+
+Datei: `raster-ueberblicken.e2e.mjs`
+
+- **Auslöser:** Auf der Startseite die Karte „Nordlicht“ anklicken.
+- **Ergebnis:** Die Umgebung steht im eigenen Fenster; oben die Zahl je Status, die wartende Session vorn, Beendete hinter „Beendet (n)“. Geöffnet zeigt die wartende Session ihre Frage.
+- **Grenzen:** Fenster (Startseite → Umgebung), Hauptprozess und IPC mit `agents.json` und den Transkripten.
+
+### Journey: Die wartende Session steht vorn im Raster und zeigt geöffnet ihre Frage
+
+1. Startseite → „1 Ordner braucht dich“ (README-Bild `startseite`).
+2. Karte Nordlicht → „3 Sessions“.
+3. Karte anklicken → nur das Fenster Nordlicht, die Startseite ist zu.
+4. Über dem Raster → „1 braucht dich“, „1 läuft“, nichts Beendetes.
+5. Kacheln → die wartende vorn, dann die laufende, die beendete fehlt (README-Bild `session-raster`).
+6. → „Beendet (1)“ bedienbar.
+7. Wartende Kachel öffnen → ihre Frage „Sollen angeheftete Projekte zuerst erscheinen?“ im Verlauf.
+
+## 2. Subagents einer Session verfolgen
+
+Datei: `subagents-verfolgen.e2e.mjs`
+
+- **Auslöser:** Eine Session startet Subagents oder beendet sie (Dateien von außen: `subagents/agent-*.meta.json`, Transkript).
+- **Ergebnis:** Die Kachel nennt live Zahl und laufende, Namen im Tooltip; die Kopfzeile im Vollbild nennt die Zahl. Das Terminal behält Element und Größe.
+- **Grenzen:** Dateiwächter des Hauptprozesses, IPC, Layout im Fenster.
+
+### Journey: Kachel und Kopfzeile nennen die Subagents live, das Terminal bleibt, wie es war
+
+1. Beendete Session im Hintergrund, Umgebung öffnen → ihre Kachel zeigt das Terminal.
+2. Zwei Subagents anlegen → Kachel „2 Subagents · 1 läuft“.
+3. Tooltip der Zeile → „Explore · Dateien suchen · läuft“, „Prüfen · fertig“.
+4. Transkript meldet den laufenden als beendet → „2 Subagents · fertig“.
+5. Dreißig weitere → „32 Subagents · 1 läuft“, das Terminal ist dasselbe Element in derselben Größe.
+6. Kachel öffnen → Kopfzeile „32 Subagents“.
+7. Vollbild → keine Zeile zwischen Kopfzeile und Terminal, das Terminal passt in sein Feld.
+8. Ordner `subagents` löschen → die Kopfzeile nennt keine Subagents mehr.
+
+## 3. Über den Session-Baum zur Session springen
+
+Datei: `ueber-den-session-baum.e2e.mjs`
+
+- **Auslöser:** Gehe zu › Sessions (Strg+Umschalt+S) oder Reiter „Work“, dann Klick auf eine Zeile.
+- **Ergebnis:** Die Session öffnet sich im Vollbild und ist im Baum markiert; Überschriften und „Feature Backlog“ nennen, wo eine Session dich braucht.
+- **Grenzen:** Menü der App (Hauptprozess), Fokus, Dateisystem (`agents.json`, `.scratch`, Transkript der startenden Session).
+
+### Journey: Die Session aus dem Baum öffnet sich im Vollbild und ist dort markiert
+
+1. Umgebung öffnen, Reiter „Dateien“ → `README.md` im Explorer.
+2. Gehe zu › Sessions → der Fokus im Session-Baum.
+3. Pfeil nach unten → der Fokus auf der nächsten Zeile.
+4. → die beendete Session zugeklappt unter „1 beendete Session“.
+5. „1 beendete Session“ aufklappen → die beendete auf Ebene 3.
+6. Die beendete läuft im Hintergrund (`agents.json`) → sie steht auf Ebene 2, nicht mehr unter „beendet“.
+7. Zeile anklicken → das Terminal der Session im Vollbild.
+8. → die Zeile ist markiert (`aria-current`).
+9. Gehe zu › Explorer → der Fokus im Explorer.
+
+### Journey (Abzweig, Dateiwächter `.scratch`): Ein Ticket mit wartender Session sagt im Baum und über dem Baum, dass es dich braucht
+
+1. Umgebung öffnen, Reiter „Work“ → „Alle Sessions“ ist aktuell.
+2. Ticket 01 von Feature „Baum“ nennt die wartende Session → Überschrift „Baum › 01 Ansicht prüfen“ auf Ebene 1.
+3. → die Überschrift nennt „1 braucht dich“.
+4. → „Feature Backlog: 1 Ticket braucht dich“.
+5. „Feature Backlog“ → die Seite der Features, der Eintrag ist aktuell.
+6. „Alle Sessions“ → das Raster.
+7. Ticket löschen → die Überschrift verschwindet.
+
+### Journey (Abzweig, Transkript der startenden Session): Eine mit „claude --bg“ gestartete Session steht eingerückt unter der startenden
+
+1. Umgebung öffnen, Reiter „Work“ → die wartende Session im Baum.
+2. Die wartende startet „Baumkind“ (`claude --bg` und Antwort in ihrem Transkript) → „Baumkind“ im Baum.
+3. → „Baumkind“ direkt unter der wartenden, eine Ebene tiefer.
+4. Die wartende zuklappen (Pfeil nach links) → „Baumkind“ verschwindet.
+5. Aufklappen (Pfeil nach rechts) → „Baumkind“ ist zurück.
+
+## 4. Nachlesen, was eine beendete Session getan hat
+
+Datei: `beendete-nachlesen.e2e.mjs`
+
+- **Auslöser:** „Beendet (n)“ oder „Archiv (n)“, dann einen Eintrag.
+- **Ergebnis:** Die Leseansicht zeigt den Verlauf als Markdown mit Code; Code lässt sich kopieren, ein Link geht an den Browser.
+- **Grenzen:** Transkript auf der Platte, Zwischenablage des Systems, Browser des Systems (ersetzt), Web-Worker der Darstellung und Layout.
+
+### Journey: Der Verlauf der beendeten Session steht als Markdown da, ihr Link geht an den Browser
+
+1. Umgebung öffnen → „Beendet (1)“.
+2. „Beendet (1)“ → der Eintrag nennt die letzte Nachricht.
+3. Eintrag öffnen → Leseansicht mit dem Verlauf.
+4. → Überschrift „Plan für die Startseite“ aus Markdown.
+5. → Code-Blöcke mit Syntaxfarben und Zeilennummern, je Block ab 1 (README-Bild `leseansicht`).
+6. Code kopieren → in der Zwischenablage nur der Code.
+7. Link „Doku“ → die Adresse geht an den Browser, die Ansicht bleibt.
+8. Raster, „Archiv (1)“, Eintrag → die archivierte Session zum Lesen.
+
+### Journey (Abzweig, Web-Worker und Layout): Wer weiter oben liest, behält seine Stelle, während darüber Markdown erscheint
+
+1. Zwanzig Antworten mit Markdown im Transkript, Umgebung öffnen, Antworten des Workers anhalten → „Beendet (1)“.
+2. Eintrag öffnen → zwanzig Antworten als Klartext.
+3. Erste Antwort des Workers → die neuesten fünf als Markdown.
+4. Hochrollen zur ältesten dargestellten → die Ansicht folgt nicht dem Ende.
+5. Rest freigeben → alles als Markdown, die Stelle bleibt (unter 2 px).
+
+## 5. Beendete Session fortsetzen
+
+Datei: `beendete-fortsetzen.e2e.mjs`
+
+- **Auslöser:** „Fortsetzen“ in „Beendet“.
+- **Ergebnis:** Scheitert es, nennt die Meldung den Grund von Claude Code; läuft die Session, verschwindet sie aus „Beendet“ und steht im Raster.
+- **Grenzen:** Start von `claude --bg --resume` (Ersatz für Claude Code), IPC mit der Art des Fehlers, `agents.json`.
+
+### Journey: Fortsetzen nennt den Grund von Claude Code; läuft die Session, steht sie wieder im Raster
+
+1. Umgebung öffnen, „Beendet (1)“ → die beendete Session.
+2. „Fortsetzen“ → Meldung der Art `workspace-trust`.
+3. → „Claude Code verlangt eine Bestätigung für diesen Ordner.“, nicht „Das hat nicht geklappt“.
+4. Die Session läuft im Hintergrund → „Keine beendeten Sessions.“
+5. Zurück → ihre Kachel im Raster.
+6. → „Beendet (0)“ gesperrt.

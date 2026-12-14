@@ -5,7 +5,7 @@ import { expect, find, findAll, inPage, restartApp, switchTo, waitUntil, windows
 import { expectWindows, showStartPage, startTitle, windowTitles } from './shared.mjs'
 import { host } from './driver.mjs'
 
-// Hilfen der Fälle zum Session-Baum (22-session-baum, 22b-session-baum-menue).
+// Hilfen der übrigen Fälle zum Session-Baum (22-session-baum, 22b-session-baum-menue), bis ihre Jobs sie übernehmen.
 
 export const root = e2eRoot
 export const project = join(root, projectName)
@@ -20,11 +20,8 @@ export const transcriptOf = (id) => join(transcripts, `${id}.jsonl`)
 
 export const tab = (name) => find(`#sidebar-tab-${name}`)
 export const aside = () => find('aside#environment-explorer')
-const treeRows = () => findAll('#session-tree li[role="treeitem"]')
 export const treeRow = (title) => find(`#session-tree li[aria-label^="${title}, "]`)
 export const separator = () => find('[role="separator"][aria-label="Breite der Seitenleiste"]')
-export const explorerRow = (name) => find(`[role="treeitem"]*=${name}`)
-export const labels = () => treeRows().evaluateAll((rows) => rows.map((row) => row.getAttribute('aria-label')))
 /** Der Fokus steht in diesem Baum (der Reiter-Baum selbst oder eine Zeile darin). */
 export const focusIn = (panel) =>
   inPage((wanted) => !!document.activeElement?.closest(`#sidebar-panel-${wanted} [role="tree"]`), panel)
@@ -61,7 +58,7 @@ export async function showSessions() {
 }
 
 /** Die Einträge „Alle Sessions“ und „Features“ über dem Session-Baum. */
-export const viewRow = (name) => find(`button.view-row*=${name}`, find('#sidebar-panel-sessions nav.views'))
+const viewRow = (name) => find(`button.view-row*=${name}`, find('#sidebar-panel-sessions nav.views'))
 
 /** Zurück ins Raster über „Alle Sessions“, damit der nächste Fall von dort ausgeht. */
 export async function backToGrid() {
@@ -98,7 +95,6 @@ export const menuEntries = () =>
   findAll('.session-tree-panel [role="menuitem"]').evaluateAll((items) =>
     items.map((item) => item.querySelector('span').textContent.trim())
   )
-export const focusedKey = () => inPage(() => document.activeElement?.getAttribute('data-key'))
 
 /**
  * Die Startseite als einziges Fenster, ohne Neustart (technik/201): Die Datei davor lässt oft das

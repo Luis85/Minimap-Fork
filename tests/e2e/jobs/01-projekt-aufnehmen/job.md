@@ -75,3 +75,19 @@ Datei: `claude-code-nachinstallieren.e2e.mjs`
 6. Zwischenablage des Systems → der Befehl.
 7. Claude Code installieren, „Erneut prüfen“ → der Dialog schließt sich.
 8. → die Warnung ist fort.
+
+## 4. Offene Umgebung nach vorn holen
+
+Datei: `offene-umgebung-nach-vorn.e2e.mjs` (übernommen von technik/208 aus `02-umgebung-und-sessions`)
+
+- **Auslöser:** Auf der Startseite „Ordner öffnen“ und einen Ordner wählen, dessen Umgebung schon in einem Fenster offen ist.
+- **Ergebnis:** Dieses Fenster kommt nach vorn; ein zweites gibt es nicht, die Startseite schließt sich.
+- **Grenzen:** Ordnerwahl (ersetzt), Fenster und Fokus im Hauptprozess.
+
+### Journey: Die schon offene Umgebung kommt nach vorn, ein zweites Fenster gibt es nicht
+
+1. Nordlicht öffnen → nur das Fenster Nordlicht.
+2. Datei → Startseite → Startseite und Nordlicht.
+3. „Ordner öffnen“, Nordlicht wählen → die App holt das Fenster von Nordlicht nach vorn.
+4. Fenster → nur Nordlicht, dasselbe Fenster wie vorher.
+5. → im Fenster weiter das Raster von Nordlicht.
