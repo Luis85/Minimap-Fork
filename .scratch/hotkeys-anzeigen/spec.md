@@ -13,14 +13,14 @@ Nachschlagen steht im Vordergrund: Wer `?` drückt, kennt die App meist schon un
 ## Öffnen
 
 - `?` öffnet die Übersicht, wenn der Fokus **nicht** in einem Textfeld, einem Editor oder einem Terminal liegt. Dort bleibt `?` ein Zeichen; im Terminal geht es wie jede andere Taste an `claude` (Zurückhaltung gegenüber Claude Code).
-- Ein Kürzel geht überall, auch aus dem Terminal: **Cmd+/** unter macOS, **F1** unter Windows und Linux (Entscheidung vom 14. Dezember 2026). Ctrl+/ ist verworfen: Terminals senden dafür meist dasselbe Zeichen wie Ctrl+_, und das ist in Claude Code „Rückgängig“ (Doku code.claude.com/docs/en/keybindings); dazu liegt `/` auf deutscher Tastatur auf Umschalt+7. F1 ist unter Windows die übliche Hilfe-Taste und in Claude Code frei.
+- Ein Kürzel geht überall, auch aus dem Terminal: **Cmd+/** unter macOS, **F1** unter Windows und Linux (Entscheidung vom 14. Dezember 2026). Ctrl+/ ist verworfen: Terminals senden dafür meist dasselbe Zeichen wie Ctrl+_, und das ist in Claude Code „Rückgängig“ (Doku code.claude.com/docs/en/keybindings); dazu liegt `/` auf deutscher Tastatur auf Umschalt+7. F1 ist unter Windows die übliche Hilfe-Taste und in Claude Code frei. In einer reinen Shell (ohne Claude) bleibt F1 bei der Shell (etwa Hilfe in PowerShell); dort öffnen Menü und `?` die Übersicht.
 - Menüeintrag **Hilfe → Tastenkürzel** mit diesem Kürzel.
 
 ## Inhalt und Anordnung
 
-- Die Übersicht zeigt alle drei Arten von Kürzeln: Befehle mit Modifier aus dem Befehls-Register, Kürzel, die nur an einem Ort gelten (`/` im Board, Pfeiltasten im Raster, Esc in der Leseansicht …), und die Terminal-Tasten unter Windows (`docs/user-flows.md`, Abschnitt 22).
+- Die Übersicht zeigt alle drei Arten von Kürzeln: Befehle mit Modifier aus dem Befehls-Register, Kürzel, die nur an einem Ort gelten (`/` im Board, Pfeiltasten im Raster, Esc in der Leseansicht …), und die Terminal-Tasten unter Windows und Linux (`docs/user-flows.md`, Abschnitt 22; Linux ergänzt im Review, weil dort dieselben Tasten gelten).
 - Gegliedert nach Bereichen: Allgemein, Suche, Gehe zu, Felder, Raster, Explorer und Session-Baum, Board, Ansicht, Terminal.
-- Nur die Kürzel des eigenen Systems: Cmd unter macOS, Ctrl unter Windows und Linux; Kürzel nur für ein System (Cmd+Q, Terminal-Tasten unter Windows) nur dort. Keine zweite Spalte für das andere System.
+- Nur die Kürzel des eigenen Systems: Cmd unter macOS, Ctrl unter Windows und Linux; Kürzel nur für ein System (Cmd+Q, Terminal-Tasten unter Windows und Linux) nur dort. Keine zweite Spalte für das andere System.
 - Keine Hervorhebung „gilt gerade hier“ nach Fokus.
 - Ein Filter oben mit Fokus beim Öffnen. Er findet nach Aktion, Bereich und Taste („shift+r“).
 - **Eine Spalte**, ein Dialog im Rahmen der Suche (`SearchDialog.vue`), etwa 600 px breit; die Liste scrollt.
@@ -31,7 +31,7 @@ Nachschlagen steht im Vordergrund: Wer `?` drückt, kennt die App meist schon un
 ## Quelle der Kürzel
 
 - Befehle mit Modifier kommen direkt aus dem Befehls-Register (`src/shared/commands.ts`, `app-menu-commands.ts`, `pane-menu-commands.ts`): Titel, Tasten je System, Sichtbarkeit. Ein neuer Befehl mit Taste erscheint ohne weiteres Zutun in der Übersicht.
-- Ortsgebundene Kürzel und die Terminal-Tasten unter Windows stehen in einem eigenen Katalog neben dem Register (Vorschlag `src/shared/key-catalog.ts`), mit Bereich, Tasten je System, optionalem Ort und Texten aus `src/shared/i18n/de/` und `en/`. Ihre Handler bleiben, wo sie sind.
+- Ortsgebundene Kürzel und die Terminal-Tasten unter Windows und Linux stehen in einem eigenen Katalog neben dem Register (Vorschlag `src/shared/key-catalog.ts`), mit Bereich, Tasten je System, optionalem Ort und Texten aus `src/shared/i18n/de/` und `en/`. Ihre Handler bleiben, wo sie sind.
 - Ein Unit-Test prüft, dass jeder Eintrag des Katalogs Texte in beiden Sprachen hat.
 - Eine Anleitung in `docs/howto/` sagt: neues Kürzel → Register (Befehl) oder Katalog (ortsgebunden).
 - Verworfen: alles ins Register samt Lint-Test über jedes `keydown` (zu groß für das Feature) und eine Liste nur von Hand (veraltet wie die Tabelle in `docs/user-flows.md`, der heute Ctrl+Shift+T und Zoom fehlen).
