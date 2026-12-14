@@ -1,8 +1,9 @@
 import { flushPromises } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
 import type { ClaudeStatus } from '@src/shared/claude-check'
 import { de } from '@src/shared/i18n/de'
+import { useNewSessionStore } from '@src/renderer/src/stores/new-session'
 import { useShellsStore } from '@src/renderer/src/stores/shells'
 import { useStartupStore } from '@src/renderer/src/stores/startup'
 import { useViewStore } from '@src/renderer/src/stores/view'
@@ -10,6 +11,7 @@ import { useWorkflowStateStore } from '@src/renderer/src/stores/workflow-state'
 import { useWorktreesStore } from '@src/renderer/src/stores/worktrees'
 import NewSessionCard from '@src/renderer/src/components/sessions/NewSessionCard.vue'
 import { sid } from '@tests/fakes/session-id'
+import { template } from '../workflow/workflow-fixture'
 
 const failed: ClaudeStatus = { state: 'failed', missing: 'fehlt', fix: { kind: 'install', command: 'x' }, details: '' }
 
@@ -139,5 +141,37 @@ describe('NewSessionCard: Schalter „Worktree“ (worktree-management/05)', () 
     expect(api.newSession.start).toHaveBeenCalledWith(
       expect.objectContaining({ request: expect.not.objectContaining({ worktree: expect.anything() }) })
     )
+  })
+})
+
+describe('NewSessionCard: Vorlage und Optionen (session-templates/07)', () => {
+  const TemplateSplitButton = { name: 'TemplateSplitButton', emits: ['start'], template: '<span />' }
+  const mountReady = () =>
+    mountWithApp(NewSessionCard, {
+      stubs: { TemplateSplitButton },
+      api: {
+        app: { claudeStatus: () => Promise.resolve({ state: 'ok' }) },
+        newSession: { choices: () => Promise.resolve({ folder: '' }) }
+      }
+    })
+
+  it('„Weiter“ in der Auswahl öffnet „Neue Session“ mit dem geänderten Prompt und startet nichts', async () => {
+    const { wrapper, api } = mountReady()
+    await flushPromises()
+    const openDialog = vi.spyOn(useNewSessionStore(), 'openDialog').mockImplementation(() => undefined)
+    const worktree = template('worktree', { name: 'Worktree vorbereiten', prompt: 'Bereite vor.' })
+    wrapper
+      .getComponent(TemplateSplitButton)
+      .vm.$emit('start', { template: worktree, text: 'Bereite vor, dann warte.' })
+    expect(openDialog).toHaveBeenCalledWith({ name: '', prompt: 'Bereite vor, dann warte.', worktree: undefined })
+    expect(api.newSession.start).not.toHaveBeenCalled()
+  })
+
+  it('„Mit Optionen“ öffnet „Neue Session“ ohne Prompt', async () => {
+    const { wrapper } = mountReady()
+    await flushPromises()
+    const openDialog = vi.spyOn(useNewSessionStore(), 'openDialog').mockImplementation(() => undefined)
+    await wrapper.get('.new-actions > button.new-options').trigger('click')
+    expect(openDialog).toHaveBeenCalledWith()
   })
 })
