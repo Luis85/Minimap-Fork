@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 06: Agenten und schreibende Workflow-Schritte je Arbeitskopie abgleichen
 
 **What to build:** Direkte Agenten-PTYs bis Exit und schreibende lokale Schritte in die gemeinsame Belegungsprüfung aufnehmen.
@@ -6,7 +10,7 @@
 
 **Blocked by:** 01
 
-**Status:** needs-triage
+**Status:** claimed
 
 [IR-06](../specs/befunde.md) · P1 · Worktrees · Integrationslücke · 3–5 PT · Sicherheit mittel bis hoch · Vor Merge ja
 
@@ -26,9 +30,15 @@ src/main/app/workflow-actors.ts:74–87, ipc/routes/start-direct.ts:41–84, git
 
 ## Abnahmekriterien
 
-- [ ] Gleicher physischer Checkout einschließlich Alias meldet vor der zweiten Wirkung den Konflikt. Unbeaufsichtigt wird zurückgestellt.
-- [ ] Getrennte Worktrees und normale interaktive Shells bleiben möglich. Nach bestätigtem Ende wird genau einmal freigegeben.
+- [x] Gleicher physischer Checkout einschließlich Alias meldet vor der zweiten Wirkung den Konflikt. Unbeaufsichtigt wird zurückgestellt.
+- [x] Getrennte Worktrees und normale interaktive Shells bleiben möglich. Nach bestätigtem Ende wird genau einmal freigegeben.
 
 ## Comments
 
 Nur Vorschlag aus dem [Integrationsreview](../specs/verbesserungsplan.md). Abhängigkeit gemäß Tracker. [Prüfstand und Belege](../specs/pruefprotokoll.md).
+
+14.12.2026 · Erster Lauf von `npm run check` abgebrochen (Exit 2). Der Registertest war während des Lint-Laufs nach `tests/unit/main/app/` verschoben worden. Ausgabe von ESLint 10.16.0 (Pfad gekürzt) `Error: ENOENT: no such file or directory, open '…\tests\unit\main\ipc\routes\handoff-terminal.test.ts'`. Gesamtlauf mit endgültiger Dateiliste neu gestartet.
+
+14.12.2026 · Zweiter Lauf von `npm run check` (Exit 1) nach 12.641 bestandenen Tests bei `fallow health` gestoppt. Ausgabe `src/main/ipc/routes/new-session.ts:131 reserveManual` · `1 Funktionen über einer Schwelle, Deckel 0: Es kam etwas hinzu.` (CRAP 42,0 bei 0 % Abdeckung). Drei Routentests für Belegung, Umgebungswechsel und Widerruf ergänzt.
+
+14.12.2026 · `npm run check` und `npm run quality:change -- --base b43da6fbf` bestanden. [Umsetzung, Regressionstests und verbleibende Grenzen](../specs/welle-b-pruefung.md). Zur gemeinsamen Prüfung vorgelegt.

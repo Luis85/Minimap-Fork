@@ -2,7 +2,7 @@
 
 Die gemeinsame Durchsicht von A–C ist abgeschlossen. Der [detaillierte Umsetzungsplan](stabilisierung-plan.md) hält die vereinbarten Entscheidungen, die endgültigen CI-Ergebnisse des Prüfstands und die Reihenfolge fest. Die [unabhängige Prüfung](stabilisierung-review.md) folgt nach Umsetzung.
 
-**Welle A wurde beauftragt und [zur Prüfung vorgelegt](welle-a-pruefung.md).** Die Nummern entsprechen dem [Befundregister](befunde.md), dort stehen Aufwand, Pflicht und Links zu den Einzelabnahmen. Die Reihenfolge schützt zuerst laufende Arbeit. Die Zuordnung zu Phasen ist kein Statuswechsel.
+**Nach der [Nachprüfung von Welle A](welle-a-nachpruefung.md) liegt [Welle B zur Prüfung](welle-b-pruefung.md) vor.** Die Nummern entsprechen dem [Befundregister](befunde.md), dort stehen Aufwand, Pflicht und Links zu den Einzelabnahmen. Die Reihenfolge schützt zuerst laufende Arbeit. Die Zuordnung zu Phasen ist kein Statuswechsel.
 
 | Welle | Umfang und Reihenfolge | Nutzen und Abnahme | PT |
 |---|---|---|---:|

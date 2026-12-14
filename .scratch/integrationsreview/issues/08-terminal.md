@@ -1,10 +1,14 @@
+---
+stage: verify
+---
+
 # 08: Erlaubte Übergabe aus dem Chat ins Terminal ermöglichen
 
 **What to build:** Eine angebotene Terminalübergabe scheitert selbst bei erlaubtem Ziel.
 
 **Type:** bug
 
-**Status:** needs-triage
+**Status:** claimed
 
 [IR-08](../specs/befunde.md) · P1 · Chat und Anbieter · Fehler · 1–2 PT · Sicherheit hoch · Vor Merge ja
 
@@ -24,10 +28,16 @@ src/main/app/compose.ts:293–294, app/native-lifecycle.ts:52–58, app/provider
 
 ## Abnahmekriterien
 
-- [ ] Ein Regressionstest reproduziert den Fehler vor der Korrektur. Danach bestehen Test und Nachstellfolge.
-- [ ] Mit echtem Register und lokalen Adaptern funktionieren erlaubte Terminalziele und native Ziele. Vor Bestätigung null Starts, danach genau einer.
-- [ ] Widerruf an Quelle oder Ziel, falscher Ordner und unklarer Start führen zu keiner automatischen Wiederholung.
+- [x] Ein Regressionstest reproduziert den Fehler vor der Korrektur. Danach bestehen Test und Nachstellfolge.
+- [x] Mit echtem Register und lokalen Adaptern funktionieren erlaubte Terminalziele und native Ziele. Vor Bestätigung null Starts, danach genau einer.
+- [x] Widerruf an Quelle oder Ziel, falscher Ordner und unklarer Start führen zu keiner automatischen Wiederholung.
 
 ## Comments
 
 Nur Vorschlag aus dem [Integrationsreview](../specs/verbesserungsplan.md). Keine zwingende Vorarbeit innerhalb dieses Bereichs. [Prüfstand und Belege](../specs/pruefprotokoll.md).
+
+14.12.2026 · Erster Lauf von `npm run check` abgebrochen (Exit 2). Der Registertest war während des Lint-Laufs nach `tests/unit/main/app/` verschoben worden. Ausgabe von ESLint 10.16.0 (Pfad gekürzt) `Error: ENOENT: no such file or directory, open '…\tests\unit\main\ipc\routes\handoff-terminal.test.ts'`. Gesamtlauf mit endgültiger Dateiliste neu gestartet.
+
+14.12.2026 · Zweiter Lauf von `npm run check` (Exit 1) nach 12.641 bestandenen Tests bei `fallow health` gestoppt. Ausgabe `src/main/ipc/routes/new-session.ts:131 reserveManual` · `1 Funktionen über einer Schwelle, Deckel 0: Es kam etwas hinzu.` (CRAP 42,0 bei 0 % Abdeckung). Drei Routentests für Belegung, Umgebungswechsel und Widerruf ergänzt.
+
+14.12.2026 · `npm run check` und `npm run quality:change -- --base b43da6fbf` bestanden. [Umsetzung, Regressionstests und verbleibende Grenzen](../specs/welle-b-pruefung.md). Zur gemeinsamen Prüfung vorgelegt.

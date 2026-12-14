@@ -1,6 +1,6 @@
 # PR 34 · Umsetzungsplan für die Wellen A–C
 
-**Plan bestätigt, [Welle A zur Prüfung](welle-a-pruefung.md).** Vor Welle B wird pausiert. Das Urteil zum ursprünglichen Stand bleibt **NO-GO**. Der Plan aktiviert keinen Autopiloten. M15–M17 (native-agent-sessions/37–45) bleiben auch nach Abschluss der Wellen angehalten, bis der Nutzer sie gesondert freigibt.
+**Plan bestätigt, [Welle B zur Prüfung](welle-b-pruefung.md).** Die [Nachprüfung von Welle A](welle-a-nachpruefung.md) bleibt dokumentiert. Vor Welle C wird pausiert. Das Urteil zum ursprünglichen Stand bleibt **NO-GO**. Der Plan aktiviert keinen Autopiloten. M15–M17 (native-agent-sessions/37–45) bleiben auch nach Abschluss der Wellen angehalten, bis der Nutzer sie gesondert freigibt.
 
 Stand 13. Dezember 2026 · [PR 34](https://github.com/MichaelKayos/Minimap/pull/34) · Kopf `228513c5b5113442f498feb18c78142d4f1644c6` · main `abb81a62a7d3563d9e97d9415859f3e27e331cb3`. Die [Ausgangsproben A–E](pruefprotokoll.md), [Einzelbefunde](befunde.md) und [Risiken R-01 bis R-03](zuverlaessigkeit-und-sicherheit.md) bilden die Vergleichsbasis. Für die spätere Ausführung gilt die dann aktuelle Basis. Der [separate Prüfauftrag](stabilisierung-review.md) beschreibt Übergabe, Nachweise und Entscheidung.
 

@@ -5,9 +5,13 @@ description: "Prüfung der sechs zusammengeführten Bereiche, ihrer Übergänge 
 
 # Integrationsreview
 
+## 14. Dezember 2026 · Welle B
+
+[Umsetzung und Prüfung von IR-06 bis IR-09](specs/welle-b-pruefung.md). Alle vier Tickets liegen zur Abnahme vor. Welle C und M15–M17 bleiben angehalten.
+
 ## 14. Dezember 2026 · Nachprüfung der Welle A
 
-[Korrekturen und erneute Abnahme](specs/welle-a-nachpruefung.md) · [Erster Prüfstand](specs/welle-a-pruefung.md). IR-01 und IR-03 sind geschlossen. IR-02, IR-04 und IR-05 liegen erneut zur Prüfung vor. Vor Welle B pausiert die Umsetzung. M15–M17 bleiben angehalten.
+[Korrekturen und erneute Abnahme](specs/welle-a-nachpruefung.md) · [Erster Prüfstand](specs/welle-a-pruefung.md). IR-01 und IR-03 sind geschlossen. IR-02, IR-04 und IR-05 liegen erneut zur Prüfung vor. M15–M17 bleiben angehalten.
 
 ## 13. Dezember 2026 · PR 34 · 228513c5b · NO-GO
 

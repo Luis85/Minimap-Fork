@@ -1,10 +1,14 @@
+---
+stage: verify
+---
+
 # 09: Studio-Start an einen zustellbaren Prototyp binden
 
 **What to build:** Ungeeignete Ziele vor dem Start mit Grund sperren oder den gemeinsamen Startbeleg bis zur Zuordnung durchreichen. Die Chat-Zustellung bleibt Studio 23.
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** claimed
 
 [IR-09](../specs/befunde.md) · P1 · Studio und Anbieter · Integrationslücke · 2–3 PT · Sicherheit hoch · Vor Merge ja
 
@@ -24,9 +28,15 @@ src/renderer/src/stores/studio.ts:242–278, components/dialogs/NewSessionDialog
 
 ## Abnahmekriterien
 
-- [ ] Drei Zielarten und Abbruch prüfen. Pro bestätigtem unterstütztem Start genau ein zugeordneter Prototyp, sonst null Prozesse.
-- [ ] Bestehende ungeeignete Ziele sind vor der Zuweisung erkennbar. Kein stiller Wechsel des Anbieters.
+- [x] Drei Zielarten und Abbruch prüfen. Pro bestätigtem unterstütztem Start genau ein zugeordneter Prototyp, sonst null Prozesse.
+- [x] Bestehende ungeeignete Ziele sind vor der Zuweisung erkennbar. Kein stiller Wechsel des Anbieters.
 
 ## Comments
 
 Nur Vorschlag aus dem [Integrationsreview](../specs/verbesserungsplan.md). Keine zwingende Vorarbeit innerhalb dieses Bereichs. [Prüfstand und Belege](../specs/pruefprotokoll.md).
+
+14.12.2026 · Erster Lauf von `npm run check` abgebrochen (Exit 2). Der Registertest war während des Lint-Laufs nach `tests/unit/main/app/` verschoben worden. Ausgabe von ESLint 10.16.0 (Pfad gekürzt) `Error: ENOENT: no such file or directory, open '…\tests\unit\main\ipc\routes\handoff-terminal.test.ts'`. Gesamtlauf mit endgültiger Dateiliste neu gestartet.
+
+14.12.2026 · Zweiter Lauf von `npm run check` (Exit 1) nach 12.641 bestandenen Tests bei `fallow health` gestoppt. Ausgabe `src/main/ipc/routes/new-session.ts:131 reserveManual` · `1 Funktionen über einer Schwelle, Deckel 0: Es kam etwas hinzu.` (CRAP 42,0 bei 0 % Abdeckung). Drei Routentests für Belegung, Umgebungswechsel und Widerruf ergänzt.
+
+14.12.2026 · `npm run check` und `npm run quality:change -- --base b43da6fbf` bestanden. [Umsetzung, Regressionstests und verbleibende Grenzen](../specs/welle-b-pruefung.md). Zur gemeinsamen Prüfung vorgelegt.
