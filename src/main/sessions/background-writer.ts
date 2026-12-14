@@ -11,7 +11,7 @@ interface PendingWriter {
 
 export interface ManualWriter {
   reserveManual?: (cwd: AbsolutePath) => Promise<Disposable | undefined>
-  holdBackground?: (pending: PendingWriter) => void
+  holdBackground?: (pending: PendingWriter) => () => void
 }
 
 /** Die kurze ID ist bereits ein Startbeleg, auch wenn die Abfrage der vollen ID später scheitert. */
@@ -19,8 +19,9 @@ export function backgroundWriter(parts: ManualWriter, cwd: AbsolutePath, lease?:
   return {
     accepted(id: AttachId) {
       if (!lease || !parts.holdBackground) return
-      parts.holdBackground({ attachId: id, cwd, lease })
+      const removed = parts.holdBackground({ attachId: id, cwd, lease })
       lease = undefined
+      return removed
     },
     dispose() {
       lease?.dispose()
@@ -57,7 +58,11 @@ export function pendingBackground() {
   function discovery(id: string) {
     return [...pending].some((writer) => writer.attachId === id) ? begin(id) : undefined
   }
-  return { hold: (writer: PendingWriter) => pending.add(writer), begin, discovery }
+  function hold(writer: PendingWriter) {
+    pending.add(writer)
+    return () => release(writer)
+  }
+  return { hold, begin, discovery }
 }
 
 function confirmedEnd(writer: PendingWriter, all: ListedAgent[]) {

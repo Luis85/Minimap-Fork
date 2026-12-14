@@ -143,7 +143,7 @@ async function continueSession(
   sessionId: SessionId,
   cwd: AbsolutePath,
   found: Whereabouts,
-  accepted?: (id: AttachId) => void
+  accepted?: ReturnType<typeof backgroundWriter>['accepted']
 ): Promise<ResumeClaim> {
   if (found.running) {
     // Im Hintergrund genügt das Anhängen.
@@ -198,19 +198,18 @@ async function resumeInBackground(
   sessionId: SessionId,
   cwd: string,
   env: Readonly<Record<string, string>> | undefined,
-  accepted?: (id: AttachId) => void
+  accepted?: ReturnType<typeof backgroundWriter>['accepted']
 ): Promise<void> {
   const { attachId, output, copy } = await cli.resumeInBackground(sessionId, cwd, env)
+  const removed = accepted?.(attachId)
   // Lief die Session doch schon, startet `claude` stattdessen eine Kopie. Das
   // sagt seine Ausgabe, und die ID danach ist eine andere. Eins davon genügt.
-  if (copy) await rejectCopy(cli, attachId, output, accepted)
+  if (copy) await rejectCopy(cli, attachId, output, removed)
   const unchecked = (message: string): Error => new Failed('cli-failed', `${message}\n${output}`)
   const startedId = await sessionIdOf(attachId).catch((error: unknown) => {
-    accepted?.(attachId)
     throw unchecked(messages().failures.resume.listFailed(attachId, String(error)))
   })
-  if (startedId && startedId !== sessionId) await rejectCopy(cli, attachId, output, accepted)
-  accepted?.(attachId)
+  if (startedId && startedId !== sessionId) await rejectCopy(cli, attachId, output, removed)
   if (!startedId) throw unchecked(messages().failures.resume.notListed(attachId))
   // Erst nach der Prüfung auf eine Kopie: Die hat auch eine andere ID.
   holdStarting(attachId, sessionId)
@@ -221,12 +220,12 @@ async function rejectCopy(
   cli: Pick<ClaudeCli, 'stop' | 'remove'>,
   attachId: AttachId,
   output: string,
-  accepted?: (id: AttachId) => void
+  onRemoved?: () => void
 ): Promise<never> {
   const removed = await cli
     .stop(attachId)
     .then(async ({ exitCode }) => exitCode === 0 && (await cli.remove(attachId)).exitCode === 0)
     .catch(() => false)
-  if (!removed) accepted?.(attachId)
+  if (removed) onRemoved?.()
   throw new Failed('cli-failed', `${messages().failures.resume.copy(attachId, removed)}\n${output}`)
 }

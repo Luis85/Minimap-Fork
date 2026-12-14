@@ -29,7 +29,9 @@ function setup() {
   const wake = vi.fn()
   const resumeInBackground = vi.fn(async () => ({ attachId, copy: false, output: '' }))
   const whereabouts = vi.fn<SessionsDependencies['resume']['whereabouts']>(async () => ({ running: false }))
-  const holdBackground = vi.fn()
+  const released = vi.fn()
+  const holdBackground = vi.fn(() => released)
+  const sessionIdOf = vi.fn(async () => id)
   const stop = vi.fn(async () => ({ exitCode: 0 }))
   const remove = vi.fn(async () => ({ exitCode: 0 }))
   const dependencies = {
@@ -44,7 +46,7 @@ function setup() {
       inRemovedWorktree: () => false,
       continuationOf: async () => undefined,
       worktreeOf: async () => undefined,
-      sessionIdOf: async () => id,
+      sessionIdOf,
       holdStarting: vi.fn(),
       holdBackground,
       cli: { resumeInBackground, stop, remove },
@@ -60,6 +62,8 @@ function setup() {
     nativeSessions.claimWriter(folder, folder, { kind: 'direct', label: 'PTY-1', canShare: () => true })
   return {
     resume,
+    released,
+    sessionIdOf,
     direct,
     message,
     attachId,
@@ -116,6 +120,7 @@ it('wehrt während des Fortsetzens auch einen nachfolgenden direkten Schreiber a
       return { attachId: world.attachId, copy: false, output: '' }
     })
     expect(await world.resume()).toMatchObject({ outcome: 'resumed' })
+    expect(world.holdBackground).toHaveBeenCalledBefore(world.sessionIdOf)
     expect(world.message).not.toHaveBeenCalled()
   } finally {
     world.close()
@@ -131,7 +136,8 @@ it.each([0, 1])(
       world.stop.mockResolvedValueOnce({ exitCode })
       expect(await world.resume()).toMatchObject({ outcome: 'failed' })
       expect(world.remove).toHaveBeenCalledTimes(exitCode === 0 ? 1 : 0)
-      expect(world.holdBackground).toHaveBeenCalledTimes(exitCode === 0 ? 0 : 1)
+      expect(world.holdBackground).toHaveBeenCalledOnce()
+      expect(world.released).toHaveBeenCalledTimes(exitCode === 0 ? 1 : 0)
     } finally {
       world.close()
     }
