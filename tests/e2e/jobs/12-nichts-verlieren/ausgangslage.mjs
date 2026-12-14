@@ -78,7 +78,10 @@ export function ausgangslage() {
       entries.push({ sessionId, id: attachId, kind: 'background', status, cwd: project, startedAt: Date.now() })
       if (title) await writeTranscript(sessionId, title)
     }
-    await writeFile(agentsFile, JSON.stringify([...JSON.parse(agents), ...entries]))
+    // Eine Session der Vorlage mit derselben ID läuft für diese Journey anders: Ihr Eintrag weicht.
+    const ids = new Set(entries.map(({ sessionId }) => sessionId))
+    const seeded = JSON.parse(agents).filter(({ sessionId }) => !ids.has(sessionId))
+    await writeFile(agentsFile, JSON.stringify([...seeded, ...entries]))
   }
 
   async function writeTranscript(sessionId, title) {

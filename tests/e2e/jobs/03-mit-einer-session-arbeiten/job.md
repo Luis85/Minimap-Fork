@@ -212,3 +212,20 @@ Datei: `links-aus-der-ausgabe-oeffnen.e2e.mjs` (übernommen von technik/210, Fal
 4. Das Terminal der Session bleibt sichtbar.
 5. Der Explorer zeigt `navigation.ts` gewählt.
 6. Nichts ging an den Browser.
+
+## 9. Wenn das Beenden scheitert
+
+Datei: `wenn-das-beenden-scheitert.e2e.mjs` (übernommen von technik/217, Fall 06-b aus `06-rueckfragen`)
+
+- **Auslöser:** ■ auf der Kachel einer Session im Hintergrund; `claude stop` scheitert.
+- **Ergebnis:** Der Grund steht als Hinweis im Fenster, ohne Meldung des Systems; die Session läuft weiter.
+- **Grenzen:** `claude stop` (Hauptprozess, nachgebaut, Code 1), Hinweis vom Hauptprozess ans Fenster (IPC), Meldungen des Systems, `agents.json`; unter Windows die Rückfrage vor dem Trennen.
+
+### Journey: Der Grund von Claude Code steht als Hinweis im Fenster, die Session läuft weiter
+
+1. Umgebung Nordlicht öffnen → die Kachel „Beenden scheitert“ (`stopfehler17`) hat ihr Terminal.
+2. ■ auf der Kachel (Windows: „Beenden“ bestätigen) → „„Beenden scheitert“ ließ sich nicht beenden.“ im Stapel unten rechts.
+3. Der Hinweis zeigt die Ausgabe von `claude stop` („could not reach the session“).
+4. Keine Meldung des Systems.
+5. „Schließen“ → der Hinweis ist weg.
+6. `agents.json` → die Session läuft weiter.

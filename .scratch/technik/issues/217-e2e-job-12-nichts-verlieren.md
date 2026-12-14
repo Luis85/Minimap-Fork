@@ -49,9 +49,8 @@ Kategorien: **1** Schritt einer Journey; **2** gehört nach unten, Test neu gesc
 | · Start mit Opus und plan: Wahl gemerkt | 06:51 | 3 | `tests/unit/main/sessions/new-session-choices.test.ts:79`; Start aus dem Dialog: Journey Job 03 UC 1 |
 | · Karte zeigt `opus · plan`, „Zurücksetzen“ nimmt es weg | 06:59 | 2 neu | `tests/unit/renderer/src/components/sessions/NewSessionCard.test.ts`, describe „gemerkte Wahl“: „zeigt die gemerkte Wahl kurz unter „Neue Session“ …“ |
 | · „Zurücksetzen“ nur bei abweichender Wahl, vergisst sie | 06:62 | 3 | `NewSessionDialog.test.ts:56`; `new-session-choices.test.ts:133` |
-| 06-b „zeigt ein gescheitertes Beenden als Hinweis im Fenster, ohne Dialog des Systems“ | 06:125 | | Job 03 „Session beenden“ (Fehlerfall) |
-| · Hinweis „… ließ sich nicht beenden.“ mit Ausgabe, ohne Meldung des Systems | 06:131 | 3 | `tests/unit/main/quit/stop-from-window.test.ts:216` (`showNotice`, nicht `dialog`); ohne Meldung des Systems beim Erfolg: Journey Job 03 UC 7, Schritt 6 |
-| · Darstellung im Stapel, „Schließen“ | 06:133 | 2 neu | `tests/unit/renderer/src/components/frame/OperationStack.test.ts`: „zeigt ein gescheitertes Beenden mit der Ausgabe von claude; „Schließen“ …“ |
+| 06-b „zeigt ein gescheitertes Beenden als Hinweis im Fenster, ohne Dialog des Systems“ | 06:125 | anderer Job, 1 | Job 03, neuer UC 9 „Wenn das Beenden scheitert“, Journey „Der Grund von Claude Code steht als Hinweis im Fenster, die Session läuft weiter“ (`tests/e2e/jobs/03-mit-einer-session-arbeiten/wenn-das-beenden-scheitert.e2e.mjs`): Der Fehler kommt über eine Grenze (`claude stop` mit Code 1), der Hinweis über IPC; den Weg vom Hauptprozess bis in den Stapel prüft kein Unit-Test durchgehend (`stop-from-window.test.ts:216` ersetzt `showNotice`) |
+| · Darstellung im Stapel, „Schließen“ | 06:133 | 2 neu | zusätzlich `tests/unit/renderer/src/components/frame/OperationStack.test.ts`: „zeigt ein gescheitertes Beenden mit der Ausgabe von claude; „Schließen“ …“ |
 | 06-c „setzt eine eben beendete Session über „Fortsetzen“ im Hinweis fort“ | 06:144 | | |
 | · ■ auf der Kachel, „Session beendet“ | 06:148 | 1 | UC 3 „„Fortsetzen“ im Hinweis hängt die eben beendete Session wieder an“, Schritt 2 |
 | · Hinweis bleibt unter der Maus über 5 s (`pause(5600)`) | 06:153 | 2 neu | `OperationStack.test.ts`: „hält „Session beendet“ mit „Fortsetzen“, solange die Maus darauf liegt …“; Logik: `tests/unit/renderer/src/stores/notices.test.ts:50` |
@@ -74,7 +73,7 @@ Kategorien: **1** Schritt einer Journey; **2** gehört nach unten, Test neu gesc
 
 **Entscheidungen**
 
-- 06-a, 06-b und 06-d gehören nach der Job-Story zu Job 03 (Session starten, beenden), nicht zu „Nichts verlieren“. Was sie über die Journeys von Job 03 hinaus prüfen, ist Darstellung oder Zustand ohne eigene Grenze; darum nach unten statt einer neuen Journey in `jobs/03-…`.
+- 06-a, 06-b und 06-d gehören nach der Job-Story zu Job 03 (Session starten, beenden), nicht zu „Nichts verlieren“. 06-a und 06-d prüfen über die Journeys von Job 03 hinaus nur Darstellung oder Zustand ohne eigene Grenze; darum nach unten. 06-b ist ein Fehler, der selbst über eine Grenze kommt (`claude stop` scheitert, der Hinweis kommt vom Hauptprozess); darum eine Journey in Job 03 als neuer Use Case 9 (neue Datei, Use Case in `jobs/03-…/job.md` angehängt; technik/209 ist nicht in dieser Parallelgruppe).
 - 06-c bleibt in Job 12: „Fortsetzen“ gleich nach dem Beenden holt laufende Arbeit zurück, die man versehentlich beendet hat.
 - 11-g endete unter Windows ohne Prüfung an der Grenze (die App endet mit dem letzten Fenster). Die Journey öffnet darum vor „Verwerfen“ die Startseite als zweites Fenster und prüft auf allen Systemen Zahl der Fenster und Datei auf der Platte.
 - Ein wirkliches Beenden der App mit „Im Hintergrund weiterlaufen lassen“ prüft keine Journey; es bräuchte einen Neustart der App und war auch vorher kein E2E-Fall (unten: `tests/unit/main/quit/quit-question.test.ts`).
@@ -91,6 +90,7 @@ Je Journey eine Wirkung im Produkt kurz zurückgenommen, `npm run build:e2e`, `M
 | UC 1 Abzweig „Beim Wechseln der Umgebung fragt das alte Fenster …“ (7) | Rückfrage im `close` des Fensters übersprungen, wenn es der Wechsel schließt (`shellsAsked`), `src/main/windows/windows.ts` | 3 „Datei › Ordner öffnen …, andere-umgebung: das neue Fenster ist da, das alte fragt“ |
 | UC 2 „Esc schließt nur die Rückfrage; App, Leseansicht und Session bleiben“ (6) | Esc antwortet `keep` statt `cancel` (`@close` in `QuitQuestionDialog.vue`) | 4 „Esc: die Rückfrage ist weg“ (die App endet) |
 | UC 3 „„Fortsetzen“ im Hinweis hängt die eben beendete Session wieder an“ (5) | `terminals.resume` in `undoStop`, `stores/session-menu.ts` | 5 „Das Terminal der fortgesetzten Session hängt wieder an (PTY)“ |
+| Job 03 UC 9 „Der Grund von Claude Code steht als Hinweis im Fenster, die Session läuft weiter“ (6) | `notices.showNotice` in `composables/use-environment-followers.ts` | 2 „■ auf der Kachel: der Hinweis nennt die Session“ |
 
 Ein erster Versuch für UC 2 (`defaultPrevented` in `preview/escape.ts` übergangen) ließ die Journey grün: Die Rückfrage nimmt Esc schon über den Stapel der Overlays, bevor die Leseansicht es sieht. Die beiden neuen Komponententests waren mit zurückgenommener Wirkung rot (`choiceSummary` in `NewSessionCard.vue`; `.notice-detail` und `@mouseenter` in `OperationStack.vue`).
 
@@ -99,5 +99,7 @@ Gemeinsame Dateien (`shared.mjs`, `driver.mjs`, `fixtures.mjs`, `run.mjs`) bleib
 ### E2E-Läufe (14. Dezember 2026, Windows)
 
 - `MINIMAP_E2E_GREP='Nichts verlieren' node tests/e2e/run.mjs --stage=fake`: 4 bestanden, 0 übersprungen, 0 gescheitert, 40 s, alle Journeys nacheinander in einem Profil (erster grüner Lauf vor „Rot sehen“: 4/0/0, 38 s).
+- Nach dem Ersetzen des Eintrags `…0002` in `agents.json` (statt ihn doppelt anzuhängen) noch einmal: 4 bestanden, 0 übersprungen, 0 gescheitert, 38 s; die Meldung `Keine kurze ID für …0002` im Protokoll des Hauptprozesses ist weg.
+- Job 03 UC 9 (`MINIMAP_E2E_GREP='Wenn das Beenden scheitert'`): 1 bestanden, 15 s.
 - Verbleibender Fall in `fake/02` (`MINIMAP_E2E_GREP='schmalen Explorer'`): 1 bestanden, 15 s.
-- Journeys neu: 4. Alte Fälle entfernt: 7 (06-a bis 06-d, 02-d, 11-f, 11-g). `minimumPassed.fake` setzt der Orchestrator nach dem Merge.
+- Journeys neu: 5 (4 in Job 12, 1 in Job 03). Alte Fälle entfernt: 7 (06-a bis 06-d, 02-d, 11-f, 11-g). `minimumPassed.fake` setzt der Orchestrator nach dem Merge.

@@ -6,12 +6,12 @@
 
 ## Ausgangslage
 
-Aus Nordlicht (`seedFixtures`): Umgebung Nordlicht, die beendete Session „Startseite entwerfen“ (`…0003`) mit Transkript, die arbeitende Session „Navigation abstimmen“ (`…0002`, Ort *Terminal*).
+Aus Nordlicht (`seedFixtures`): Umgebung Nordlicht, die beendete Session „Startseite entwerfen“ (`…0003`) mit Transkript, die wartende Session „Navigation abstimmen“ (`…0001`) und die arbeitende „Dateiliste überarbeiten“ (`…0002`), beide mit Ort *Terminal*.
 
 `ausgangslage.mjs` legt je Journey zusätzlich an und räumt in `afterEach` wieder weg:
 
 - **Dateien** in Nordlicht (`fenster.txt`, `wechsel.txt`) und den leeren Ordner `andere-umgebung` neben Nordlicht (Use Case 1).
-- **Sessions im Hintergrund** in `agents.json`: `…0002` als `busy` (Use Case 2); „Rückgängig-Probe“ (`…0016`, `idle`) mit eigenem Transkript (Use Case 3). `beforeAll` liest `agents.json`, `afterEach` schreibt sie zurück und löscht Transkript und Mitschriften `eingabe-<attachId>`.
+- **Sessions im Hintergrund** in `agents.json`: `…0002` als `busy` im Hintergrund statt im Terminal, ihr Eintrag aus der Vorlage weicht (Use Case 2); „Rückgängig-Probe“ (`…0016`, `idle`) mit eigenem Transkript (Use Case 3). `beforeAll` liest `agents.json`, `afterEach` schreibt sie zurück und löscht Transkript und Mitschriften `eingabe-<attachId>`.
 
 ## 1. Ungespeichertes beim Schließen
 
