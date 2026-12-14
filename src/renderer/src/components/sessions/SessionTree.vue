@@ -15,6 +15,7 @@ import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import type { Session } from '../../../../shared/session'
 import { useMessages } from '../../composables/use-i18n'
 import { useSessionNodes } from '../../composables/use-session-nodes'
+import { provideHintFit } from '../../composables/use-hint-fit'
 import { useSessionTreeArchive } from '../../composables/use-session-tree-archive'
 import { useSessionTreeDrag } from '../../composables/use-session-tree-drag'
 import { useSessionTreeFolds } from '../../composables/use-session-tree-folds'
@@ -76,6 +77,8 @@ const drawer = useDrawerStore()
 const dialogs = useDialogsStore()
 const mainView = useViewStore()
 const t = useMessages()
+// Ein ResizeObserver für die Hinweise aller Zeilen, nicht einer je Zeile (`useHintFit`).
+provideHintFit()
 
 const tree = useTemplateRef('tree')
 /** Der leere Baum mit seinem Knopf „Neue Session“. */
