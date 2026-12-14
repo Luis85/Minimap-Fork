@@ -316,7 +316,7 @@ _Avoid_: Szenario, Fall
 
 **Journey**:
 Ein Durchlauf eines *Use Case* mit fester Ausgangslage, vom Auslöser des Nutzers bis zum sichtbaren Ergebnis, über mindestens eine echte Grenze (Fenster, IPC, Dateisystem, PTY). Im Code ein `test(…)`, benannt nach dem Ergebnis, mit höchstens zwölf `test.step`. Was keine Grenze überquert, ist keine Journey, sondern ein Unit- oder Komponententest.
-_Avoid_: E2E-Fall (so heißen die alten Tests unter `tests/e2e/fake/`), Flow, Szenario
+_Avoid_: E2E-Fall (so hießen die Tests vor der Ordnung nach Jobs, ADR 0022), Flow, Szenario
 
 **Kurze ID**:
 Die ID, unter der Claude Code eine Session im Hintergrund für `claude attach`, `stop` und `rm` führt, etwa `0b2bcfa8`. Die volle ID (`SessionId`) nennen Transkripte und `claude agents`; die kurze nur Sessions im Hintergrund. Im Code `AttachId`, geprüft nur im Adapter `adapters/claude-cli/`.

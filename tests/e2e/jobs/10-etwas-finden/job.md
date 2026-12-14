@@ -71,7 +71,7 @@ Datei: `session-suchen.e2e.mjs`
 
 ### Journey (Abzweig, PTY und Fokus): Hängt das Terminal hinter der offenen Suche fertig an, bleibt die Tastatur in der Suche
 
-Übernommen von technik/218 (Fall 05b-c aus `fake/05b-raster-anhaengen-und-last`). Das nachgebaute `attach` für `zoegert…` schickt kein Bild, bis es `eingabe-<attachId>-los` gibt.
+Übernommen von technik/218 (Fall 05b-c aus dem alten Fall 05b-raster-anhaengen-und-last). Das nachgebaute `attach` für `zoegert…` schickt kein Bild, bis es `eingabe-<attachId>-los` gibt.
 
 1. Umgebung Nordlicht öffnen, „Startseite entwerfen“ hängt im Hintergrund an → ihre Kachel.
 2. Kachel öffnen → im Vollbild die Schritte des Aufbaus, noch kein Terminal.

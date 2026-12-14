@@ -47,7 +47,7 @@ Datei: `datei-ansehen.e2e.mjs`
 
 ### Journey (Abzweig, Fokus im schmalen Fenster und Menü des Hauptprozesses): Im schmalen Fenster ist der Explorer eine Schublade: der Fokus bleibt in ihr und geht mit der Datei in die Vorschau
 
-Übernommen von technik/218 (Fall 02-b aus `fake/02-umgebung-und-sessions`).
+Übernommen von technik/218 (Fall 02-b aus dem alten Fall 02-umgebung-und-sessions).
 
 1. Umgebung Nordlicht öffnen, Fenster schmal (650 px) → die Seitenleiste ist zu.
 2. Seitenleiste öffnen → der Fokus im Explorer.

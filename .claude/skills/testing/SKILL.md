@@ -28,7 +28,7 @@ Go down the ladder and stop at the first layer that can observe the result from 
 | Lint rule | a rule of ESLint or fallow fires and allows what it should | `tests/lint/<regel>.test.ts` | | `npx vitest run --project lint` |
 | Port conformance | every adapter of a port keeps the same contract | `tests/pty/`, `tests/files/`, `tests/file-watcher/`, cases as data under `fixtures/` | | `npm test`; real node-pty: `npm run test:pty` |
 | Web smoke | the renderer runs in Chromium and WebKit against `dev:web` | `tests/web/` | | `npm run test:web` |
-| E2E journey | a user's way across a real boundary: window and focus, IPC, file system and watcher, PTY, system menus and dialogs, restart | `tests/e2e/jobs/<NN>-<job>/` or, until its job has migrated, `tests/e2e/fake/`, see step 3 | `tests/e2e/support/`, `host.*` from the driver | `npm run test:e2e` |
+| E2E journey | a user's way across a real boundary: window and focus, IPC, file system and watcher, PTY, system menus and dialogs, restart | `tests/e2e/jobs/<NN>-<job>/`; checks without a user trigger in `tests/e2e/eigenschaften/`, see step 3 | `tests/e2e/support/`, `host.*` from the driver | `npm run test:e2e` |
 
 Logic belongs in TypeScript beside the component, not in the `.vue` file. If the behaviour lives in a template condition, extract it first and test it as a unit (ADR 0010). What happy-dom cannot show stays E2E: focus after `showModal()`, `:modal`, layout and scrolling.
 
@@ -38,7 +38,7 @@ Done when: you can name the layer, and you can say why the layer below cannot ob
 
 - Unit, component, SSR: the conventions in `docs/electron-testing.md`, section "Unit- und Komponententests". Split long test files by topic into `<Name>.<thema>.test.ts` with a shared `<Name>.testutil.ts`, and keep `vi.mock` in each file. For a new port, add its fake under `tests/fakes/` and its conformance suite (`docs/howto/port-mit-adapter.md`).
 - Stored or foreign data: read it through the Valibot schema in the test as well. Results are values or a `reason`, never thrown errors. Assert on the `reason` (`docs/architecture.md`).
-- E2E: read `docs/e2e-teststrategie.md` first. It has four conditions a journey must meet, the job catalogue and size limits. The migration to journeys is running (technik/205–219). Write in a job that has a folder under `tests/e2e/jobs/` with the recipe `docs/howto/e2e-journey.md`. Write in a job that has none yet with `docs/howto/e2e-fall.md`. Checks with no user trigger (load, `app://`, diagnostics) go to `tests/e2e/eigenschaften/`; the stage `fake` runs them.
+- E2E: read `docs/e2e-teststrategie.md` first. It has four conditions a journey must meet, the job catalogue and size limits. Write the journey in its job's folder under `tests/e2e/jobs/` with the recipe `docs/howto/e2e-journey.md`. Checks with no user trigger (load, `app://`, diagnostics) go to `tests/e2e/eigenschaften/`; the stage `fake` runs them.
 - Common changes (request or event, view, dialog, setting, menu command, ticket field) each have a recipe under `docs/howto/` that names its test files.
 
 Done when: the test file sits where the recipe says, and it uses the recipe's helpers.

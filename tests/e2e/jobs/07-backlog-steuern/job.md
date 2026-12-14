@@ -185,7 +185,7 @@ Datei: `workflow-einrichten.e2e.mjs`
 
 ## 8. Ticket aus dem Session-Baum öffnen
 
-Datei: `ticket-aus-dem-session-baum-oeffnen.e2e.mjs` (übernommen von technik/218, Fall 22b-b aus `fake/22b-session-baum-menue`)
+Datei: `ticket-aus-dem-session-baum-oeffnen.e2e.mjs` (übernommen von technik/218, Fall 22b-b aus dem alten Fall 22b-session-baum-menue)
 
 - **Auslöser:** Im Session-Baum (Reiter „Work“) Klick auf den Titel eines Tickets, „Ticket öffnen“ im Menü des Tickets oder seiner Session.
 - **Ergebnis:** Das Board des Features zeigt die Details des Tickets.
