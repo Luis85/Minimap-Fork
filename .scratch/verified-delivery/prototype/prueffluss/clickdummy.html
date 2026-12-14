@@ -497,96 +497,64 @@ details.choice-group-wrap[open] > summary .chev { transform: rotate(90deg); }
 .proof-word.stale, .proof-word.missing { color: var(--text); font-weight: 600; }
 .proof-word.unknown { color: var(--hidden); }
 
-/* ---------- Board (vereinfacht, nur als Umgebung der Ticket-Details) ---------- */
-.board-wrap { display: grid; grid-template-columns: minmax(0, 1fr); flex: 1; min-width: 0; min-height: 0; }
-.board-wrap.with-details { grid-template-columns: minmax(0, 1fr) minmax(360px, 440px); }
-.board-wrap.with-diff { grid-template-columns: minmax(0, 1fr) minmax(320px, 380px); }
-.mini-board { display: flex; gap: 12px; padding: 4px var(--page-inline) 18px; overflow: auto; }
-.mini-col { flex: 0 0 220px; display: flex; flex-direction: column; gap: 8px; }
-.mini-col h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 2px; font-size: var(--text-m); font-weight: 600; }
-.mini-col h3 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--stage); }
-.mini-col h3 .count { color: var(--muted); font-size: var(--text-s); font-weight: 400; }
-.mini-card { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; font: inherit; color: inherit; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-m); cursor: pointer; }
-.mini-card:hover { border-color: var(--line-hover); background: var(--hover); }
-.mini-card[aria-current='true'] { border-color: var(--line-accent); background: var(--selected); }
-.mini-card .num { color: var(--muted); font-family: var(--mono); font-size: var(--text-s); }
-.mini-card .t { font-size: var(--text-m); font-weight: 600; line-height: 1.35; }
-.mini-card .m { color: var(--muted); font-size: var(--text-s); }
-
-/* ---------- Ticket-Details (TicketDetails.vue, ticket-sections.css, TicketCriteria.vue, TicketFooter.vue) ---------- */
-.ticket-details { container: details / inline-size; display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden; background: var(--surface); border-left: 1px solid var(--line); }
-.ticket-details .head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 16px 20px 12px; }
-.ticket-details .heading { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.ticket-details .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; margin: 0; color: var(--muted); font-size: var(--text-s); line-height: 1.5; }
-.ticket-details .kind { display: inline-flex; align-items: center; gap: 4px; padding: 0 6px; color: var(--muted); border: 1px solid var(--line); border-radius: var(--radius-round); white-space: nowrap; }
-.ticket-details h2 { margin: 0; font-size: var(--text-l); font-weight: 650; line-height: 1.35; overflow-wrap: anywhere; }
-.ticket-details h2 .number { margin-right: 2px; color: var(--muted); font-family: var(--mono); font-weight: 400; font-size: 0.875em; }
-.ticket-details .head-actions { display: flex; flex-shrink: 0; gap: 2px; margin: -4px -4px 0 0; }
-.ticket-details .tools { padding: 0 20px 12px; border-bottom: 1px solid var(--line); }
-.ticket-details .tools .open-file { margin-left: -12px; }
-.ticket-details .panel-body { flex: 1; min-height: 0; padding: 0 20px 16px; overflow: auto; scrollbar-gutter: stable; }
-.ticket-details .section { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 16px 0; border-top: 1px solid var(--line); }
-.ticket-details .section:first-child { border-top: 0; }
-.ticket-details .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0; }
-.ticket-details .muted { color: var(--muted); font-size: var(--text-s); overflow-wrap: anywhere; }
-.ticket-details h3 { margin: 0; font-size: var(--text-m); font-weight: 600; }
-.ticket-details .count { color: var(--muted); font-size: var(--text-s); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.ticket-details .mono { min-width: 0; font-family: var(--mono); font-size: var(--text-s); overflow-wrap: anywhere; }
-.ticket-details .rows { display: flex; flex-direction: column; margin: 0 -6px; padding: 0; list-style: none; }
-.ticket-details .rows li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; min-height: 32px; padding: 0 6px; border-radius: var(--radius-s); }
-.ticket-details .rows li:hover, .ticket-details .rows li:focus-within { background: var(--hover); }
-.ticket-details .fields-grid { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 14px; margin: 0; padding: 14px 0 16px; font-size: var(--text-m); }
-.ticket-details .fields-grid dt { color: var(--muted); font-size: var(--text-s); padding-top: 1px; }
-.ticket-details .fields-grid dd { margin: 0; min-width: 0; }
-.ticket-details .brief { margin: 0; font-size: var(--text-m); color: var(--text); }
-.ticket-details footer { padding: 12px 20px; background: var(--surface); border-top: 1px solid var(--line); }
-.ticket-details footer .actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
-.ticket-details footer .archive-action { margin-inline-start: -8px; margin-inline-end: auto; padding-inline: 8px; }
-.stage-chip { display: inline-flex; align-items: center; gap: 6px; }
-.stage-chip .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--stage); }
-.progress-line { height: 4px; overflow: hidden; background: var(--line); border-radius: var(--radius-round); }
-.progress-line span { display: block; height: 100%; background: var(--accent); border-radius: inherit; }
-
-/* NEU: Abschnitt „Abnahme“ (verified-delivery/04) ersetzt in Prüfspalten die Kriterien */
-.accept-summary { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; color: var(--muted); font-size: var(--text-s); }
-.accept-summary b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
-.accept-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 14px; margin: 0; font-size: var(--text-m); }
-.accept-facts dt { color: var(--muted); font-size: var(--text-s); padding-top: 2px; }
-.accept-facts dd { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin: 0; min-width: 0; }
-.verdict { font-weight: 600; }
-.verdict-reason { color: var(--muted); font-size: var(--text-s); }
-.changes-link { display: inline-flex; align-items: center; gap: 8px; min-height: 26px; margin-left: -6px; padding: 0 6px; font: inherit; color: var(--text); background: none; border: 1px solid transparent; border-radius: var(--radius-s); cursor: pointer; }
-.changes-link:hover { color: var(--accent); background: var(--hover); }
-.changes-link .lines { font-family: var(--mono); font-size: var(--text-s); }
+/* Eigene Prüfseite (verified-delivery/04). Rahmen wie Feature Backlog. */
+.review-page { min-width: 0; }
+.review-page > header { flex: none; }
+.review-page .crumbs { color: var(--muted); font-size: var(--text-m); }
+.review-page .title-row { align-items: center; }
+.review-page .ticket-number { color: var(--muted); font-weight: 500; }
+.review-page .review-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 5px; color: var(--muted); font-size: var(--text-s); }
+.review-meta span { display: inline-flex; gap: 5px; align-items: center; }
+.review-meta code, .review-tabs .delta, .evidence code, .review-note code { font: var(--text-s) var(--mono); }
+.review-tabs { display: flex; flex: none; gap: 24px; padding: 0 var(--page-inline); border-bottom: 1px solid var(--line); overflow-x: auto; }
+.review-tabs button { display: flex; gap: 8px; align-items: center; white-space: nowrap; padding: 10px 0; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted); cursor: pointer; font: inherit; font-weight: 550; }
+.review-tabs button:hover { color: var(--text); }
+.review-tabs [aria-current] { color: var(--text); border-color: var(--accent); }
+.review-tabs .amount { color: var(--muted); font-size: var(--text-s); font-variant-numeric: tabular-nums; }
 .added { color: var(--green); }
 .deleted { color: var(--red); }
-
-.criteria-proof { display: flex; flex-direction: column; margin: 0 -6px; padding: 0; list-style: none; }
-.criteria-proof > li { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 2px 8px; padding: 7px 6px; border-radius: var(--radius-s); }
-.criteria-proof > li:hover { background: var(--hover); }
-.criteria-proof input { width: 14px; height: 14px; margin: 3px 0 0; }
-.criteria-proof .label { font-size: var(--text-m); line-height: 20px; overflow-wrap: anywhere; }
-.criteria-proof .proof-word { padding-top: 1px; font-size: var(--text-s); }
-.beleg { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: baseline; color: var(--muted); font-size: var(--text-s); }
-.beleg .art { color: var(--text); }
-.beleg code { font-family: var(--mono); font-size: var(--text-s); }
-.beleg .sha { color: var(--hidden); font-family: var(--mono); }
-.beleg a { color: var(--accent); text-decoration: none; }
-.beleg a:hover { text-decoration: underline; }
-
-.note-list { display: flex; flex-direction: column; margin: 0 -6px; padding: 0; list-style: none; }
-.note-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; padding: 6px; border-radius: var(--radius-s); cursor: pointer; }
-.note-list li:hover { background: var(--hover); }
-.note-list .loc { font-family: var(--mono); font-size: var(--text-s); color: var(--muted); overflow-wrap: anywhere; }
-.note-list .txt { grid-column: 1 / -1; font-size: var(--text-m); }
-
-.collapsible > summary { display: flex; align-items: center; gap: 6px; cursor: pointer; list-style: none; }
-.collapsible > summary::-webkit-details-marker { display: none; }
-.collapsible > summary .chev { color: var(--muted); transition: transform 120ms ease; }
-.collapsible[open] > summary .chev { transform: rotate(90deg); }
-.comment-list { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; font-size: var(--text-m); }
-.comment-list li { color: var(--muted); }
-.comment-list li b { color: var(--text); font-weight: 600; }
+.review-page > .body { padding-top: 20px; }
+.review-page > .diff-pane { flex: 1; }
+.review-page .review-content { max-width: 1120px; }
+.review-page .review-text { margin: 0; line-height: 1.55; max-width: 90ch; overflow-wrap: anywhere; }
+.review-page .review-verdict { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; margin: 16px 0 22px; padding-block: 12px; border-block: 1px solid var(--line); font-size: var(--text-m); }
+.review-verdict span { color: var(--muted); }
+.review-verdict time { margin-left: auto; color: var(--muted); font-size: var(--text-s); }
+.review-page .section-head { margin: 0 0 8px; }
+.review-page .section-head .progress-count { font-size: var(--text-m); color: var(--muted); }
+.review-page .section-head .segmented { margin-left: auto; }
+.review-page .section-head .segmented button { padding: 4px 10px; }
+.review-criteria { margin: 0; padding: 0; list-style: none; }
+.review-criteria li { display: grid; grid-template-columns: 18px minmax(0, 1fr) minmax(200px, 30%) 104px; gap: 6px 12px; padding: 14px 0; align-items: start; border-bottom: 1px solid var(--line); font-size: var(--text-m); line-height: 1.55; overflow-wrap: anywhere; }
+.review-criteria li:first-child { border-top: 1px solid var(--line); }
+.review-criteria input { width: 15px; height: 15px; margin: 3px 0 0; opacity: 1; }
+.review-criteria .proof-word { justify-self: end; font-size: var(--text-s); }
+.evidence { display: grid; gap: 5px; color: var(--muted); font-size: var(--text-s); }
+.evidence code { color: var(--hidden); }
+.evidence .source { color: var(--text); margin-right: 6px; }
+.review-page details { margin: 16px 0; font-size: var(--text-m); color: var(--muted); }
+.review-page summary { cursor: pointer; }
+.review-page details p { overflow-wrap: anywhere; }
+.review-page .review-note { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 5px 16px; width: 100%; padding: 15px 8px; color: var(--text); background: transparent; text-align: left; font: inherit; border: none; border-bottom: 1px solid var(--line); cursor: pointer; overflow-wrap: anywhere; }
+.review-note .ui-icon:last-child { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+.review-note code { color: var(--muted); }
+.review-note:hover:enabled { background: var(--hover); }
+.review-note:disabled { cursor: default; }
+.review-page .empty-review { color: var(--muted); margin: 0; padding: 24px var(--page-inline); }
+.review-page .result { display: flex; align-items: center; gap: 12px; }
+.review-page .result strong { font-size: var(--text-m); }
+@container workflow (max-width: 860px) {
+  .review-criteria li { grid-template-columns: 18px minmax(0, 1fr) 98px; gap: 4px 8px; }
+  .review-criteria .evidence { grid-column: 2; }
+  .review-criteria .proof-word { grid-column: 3; grid-row: 1; }
+  .review-tabs { gap: 18px; }
+  .review-page .title-row h1 { font-size: 23px; }
+}
+@container workflow (max-width: 590px) {
+  .review-tabs .delta { display: none; }
+  .review-tabs { gap: 12px; }
+  .review-page .section-head .segmented { margin-left: 0; }
+}
 
 /* ---------- Änderungen prüfen: Feld mit Dateiliste und Diff (NEU, aenderungen-pruefen/03–05) ---------- */
 /* src/renderer/src/components/frame/pane-bar.css */
@@ -812,7 +780,7 @@ small.check-hint {
 }
 
 .session-choice small { font-size: var(--text-s); }
-.decision-ticket, .comment-list li, .note-choice { overflow-wrap: anywhere; }
+.decision-ticket, .note-choice { overflow-wrap: anywhere; }
 .note-choice .choice-sub { white-space: pre-wrap; color: var(--text); font-size: var(--text-m); }
 .note-choice .choice-title { font-family: var(--mono); font-size: var(--text-s); color: var(--muted); }
 .note-heading { display: flex; justify-content: space-between; gap: 8px; }
@@ -863,16 +831,9 @@ small.check-hint {
 }
 
 /* Gegen Regeln des Grundstocks (Übersicht), die hier nicht gelten sollen */
-.ticket-details .section + .section { margin-top: 0; }
 .tile > .heading { flex: none; min-width: 0; }
-.ticket-details .head .heading { flex: 1 1 auto; min-width: 0; }
 .workflow-page { flex: 1; }
 
-/* Schmales Panel: Archivieren nur als Symbol, damit Zurückgeben und Abnehmen in eine Zeile passen (TicketFooter.vue) */
-@container details (max-width: 520px) {
-  .ticket-details footer .archive-action { width: 34px; padding-inline: 0; }
-  .ticket-details footer .archive-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-}
 </style>
 </head>
 <body>
@@ -1291,7 +1252,7 @@ function reset() {
     opts: Object.fromEntries(OPT_KEYS.map((k) => [k, false])),
     expanded: false, collapsed: [], notes: clone(NOTES0), seen: [FILES[1].path, FILES[2].path],
     folds: [], editing: null, selectedLine: null,
-    filesHidden: false, moved: {}, returned: {}, log: []
+    backlogTop: 0, lastFile: 0, gaps: false, notesOpen: false, filesHidden: false, moved: {}, returned: {}, log: []
   }
   try { S.collapsed = JSON.parse(localStorage.getItem('minimap.pruefen.collapsed') || '[]') } catch { S.collapsed = [] }
 }
@@ -1397,7 +1358,7 @@ function sideNav() {
     : count
       ? `<span class="count to-review">${count} zu prüfen</span>`
       : `<span class="count">28</span>`
-  const line = (view, name, count) => `<div class="view-line"><button type="button" class="view-row" data-nav="${view}" ${S.view === view || (view === 'backlog' && S.view === 'board') ? 'aria-current="page"' : ''}><span class="name">${name}</span>${count}</button></div>`
+  const line = (view, name, count) => `<div class="view-line"><button type="button" class="view-row" data-nav="${view}" ${S.view === view || (view === 'backlog' && S.view === 'review') ? 'aria-current="page"' : ''}><span class="name">${name}</span>${count}</button></div>`
   return `<nav class="views" aria-label="Ansichten">
     ${line('workspace', 'Workspace', '<span class="count">2</span>')}
     ${line('sessions', 'Alle Sessions', `<span class="count">${SESSIONS0.length + needs}</span>`)}
@@ -1472,108 +1433,88 @@ function backlogPage() {
   </div></div>`
 }
 
-const COLS = [
-  { id: 'ready', title: 'Ready', stage: 'var(--stage-orchid, #e3a8d5)' },
-  { id: 'build', title: 'Build', stage: 'var(--stage-moss, #b4cb8e)' },
-  { id: 'verify', title: 'Verify', stage: 'var(--stage-teal, #76cdc6)' },
-  { id: 'closed', title: 'Closed', stage: 'var(--stage-stone, #c0b5aa)' }
-]
-const MAIN_BOARD = [
-  { num: '01', t: 'ADR: Zeilen-Diff zum Prüfen, nur lesend', col: 'closed' },
-  { num: '02', t: 'Diff einer Datei am Port lesen', col: 'closed' },
-  { num: '04', t: 'Änderungen eines Tickets öffnen', col: 'build' },
-  { num: '05', t: 'Prüfnotizen an Zeilen', col: 'ready' }
-]
-function boardColumns(t) {
-  const cards = t.main ? MAIN_BOARD.map((c) => ({ ...c })) : []
-  cards.push({ num: t.num, t: titleOf(t), col: columnOf(t), id: t.id })
-  return `<div class="mini-board">${COLS.map((c) => {
-    const inCol = cards.filter((x) => x.col === c.id).sort((a, b) => a.num.localeCompare(b.num))
-    return `<div class="mini-col" style="--stage:${c.stage}"><h3><span class="dot"></span>${c.title} <span class="count">${inCol.length}</span></h3>
-      ${inCol.map((x) => `<button type="button" class="mini-card" ${x.id ? `data-open-ticket="${esc(x.id)}"` : ''} ${x.id === S.ticket ? 'aria-current="true"' : ''}><span class="num">#${x.num}</span><span class="t">${esc(x.t)}</span></button>`).join('')}
-    </div>`
-  }).join('')}</div>`
+/* Eigene Prüfseite (verified-delivery/04) */
+function evidenceRows(t, summary) {
+  const criteria = criteriaOf(t)
+  const proofs = belegeOf(t)
+  const needsCheck = (c, i) => !c.done || !['ok', 'manual'].includes(summary.states[i])
+  const gaps = criteria.filter(needsCheck).length
+  const filter = S.gaps && gaps > 0
+  return `<section aria-labelledby="criteria-title">
+    <div class="section-head"><h2 id="criteria-title">Abnahmekriterien</h2>
+      <span class="progress-count">${summary.ok} von ${summary.total} belegt</span>
+      ${gaps && gaps < criteria.length ? `<div class="segmented" role="group" aria-label="Kriterien filtern">
+        <button data-filter="all" aria-pressed="${!filter}">Alle</button>
+        <button data-filter="gaps" aria-pressed="${filter}">Klärungsbedarf · ${gaps}</button>
+      </div>` : ''}
+    </div>
+    <ul class="review-criteria">${criteria.map((c, i) => {
+      if (filter && !needsCheck(c, i)) return ''
+      const evidence = (proofs[i] ?? []).map((b) => `<span><span class="source">${esc(b.art)}</span>${esc(b.text)} ${b.sha ? `<code>${esc(b.sha)}</code>` : ''}</span>`).join('')
+      return `<li><input type="checkbox" disabled ${c.done ? 'checked' : ''} aria-label="Erledigt">
+        <span>${esc(c.label)}</span><span class="evidence">${evidence}</span>${proofWord(summary.states[i])}</li>`
+    }).join('')}</ul>
+  </section>`
 }
-function boardPage(t) {
-  return `<div class="workflow"><div class="workflow-page with-back">
-    <header><nav class="crumbs"><button type="button" class="button quiet" data-nav="backlog">${icon('back')} Feature Backlog</button></nav>
-    <div class="title-row"><div class="heading"><h1 id="page-title" tabindex="-1">${esc(featureTitle(t.feature))}</h1></div></div></header>
-    ${boardColumns(t)}
+function reviewOverview(t) {
+  const verdict = verdictOf(t)
+  const brief = SMALL_TEXT[t.id]?.b
+  return `<div class="body"><div class="review-content">
+    ${brief ? `<p class="review-text">${esc(brief)}</p>` : ''}
+    ${verdict ? `<div class="review-verdict"><strong>Review empfiehlt „${esc(verdict.word)}“</strong><span>${esc(verdict.reason)}</span><time title="14.12.2026">${esc(verdict.when)}</time></div>` : ''}
+    ${evidenceRows(t, proofSummary(t))}
+    ${S.returned[t.id] ? `<p class="review-text">${S.returned[t.id]}</p>` : ''}
+    ${t.main ? `<details><summary>Sessions und Kommentare</summary>
+      <p>Diff-Ansicht bauen · frei &nbsp; / &nbsp; Review #03 · beendet</p>
+      <p>14.12.2026 · Umsetzung in diff-ansicht · npm run check grün</p>
+      ${verdict ? `<p>14.12.2026 · Review: ${esc(verdict.word)} — ${esc(verdict.reason)}</p>` : ''}
+    </details>` : ''}
   </div></div>`
 }
-
-/* Ticket-Details mit Abschnitt „Abnahme“ (verified-delivery/04) */
-function detailsPanel(t) {
-  const col = columnOf(t)
-  const inReview = col === 'verify'
+function reviewNotes(notes, available) {
+  if (!notes.length) return '<p class="empty-review">Keine Prüfnotizen</p>'
+  return `<div class="body"><div class="review-content">${notes.map((n) => `
+    <button class="review-note" data-goto-note="${n.id}" ${available ? '' : 'disabled'}>
+      <code>${esc(n.file)}:${n.line}${noteStale(n) ? ' · veraltet' : ''}</code>
+      <span>${esc(n.text)}</span>${available ? icon('arrow') : ''}
+    </button>`).join('')}</div></div>`
+}
+function reviewPage(t) {
   const wt = worktreeOf(t)
-  const crit = criteriaOf(t)
-  const bel = belegeOf(t)
-  const s = proofSummary(t)
-  const v = verdictOf(t)
   const ch = changesOf(t)
   const notes = t.main ? S.notes : []
-  const colTitle = COLS.find((c) => c.id === col)?.title ?? col
-  const colStage = COLS.find((c) => c.id === col)?.stage
-  const fields = `<dl class="fields-grid">
-    <dt>Spalte</dt><dd><span class="stage-chip" style="--stage:${colStage}"><span class="dot"></span>${esc(colTitle)}</span></dd>
-    <dt>Status</dt><dd>${col === 'closed' ? 'resolved' : 'ready-for-agent'}</dd>
-    <dt>Sessions</dt><dd>${t.main ? 'Diff-Ansicht bauen · <span class="muted">frei</span><br>Review #03 · <span class="muted">beendet</span>' : '<span class="muted">keine</span>'}</dd>
-  </dl>`
-  let accept = ''
-  if (inReview) {
-    const changes = ch.files
-      ? `<button type="button" class="changes-link" data-open-diff="0" ${t.main ? '' : 'disabled'}>${plural(ch.files, 'Datei', 'Dateien')} <span class="lines"><span class="added">+${ch.add}</span> <span class="deleted">−${ch.del}</span></span>${icon('arrow')}</button>`
-      : `<span class="muted">${esc(ch.word)}</span>`
-    const stand = wt ? `<code class="mono">${esc(wt.head)}</code>${wt.open ? `<span class="muted">· ${plural(wt.open, 'offene Änderung', 'offene Änderungen')}</span>` : ''}` : '<span class="muted">unbekannt</span>'
-    accept = `<section class="section" aria-labelledby="accept-h">
-      <div class="section-head"><h3 id="accept-h">Abnahme</h3><span class="count">${s.ok} von ${s.total} belegt</span></div>
-      <dl class="accept-facts">
-        ${v ? `<dt>Review</dt><dd><span class="verdict">${esc(v.word)}</span><span class="verdict-reason" title="${esc(v.when)}">${esc(v.reason)}</span></dd>` : ''}
-        <dt>Änderungen</dt><dd>${changes}</dd>
-        <dt>Stand</dt><dd>${stand}</dd>
-      </dl>
-      <ul class="criteria-proof">${crit.map((c, i) => {
-        const b = bel[i] ?? []
-        const st = s.states[i]
-        return `<li><input type="checkbox" ${c.done ? 'checked' : ''} aria-label="Erledigt"><span class="label">${esc(c.label)}</span>${proofWord(st)}
-          ${b.map((x) => `<span class="beleg"><span class="art">${esc(x.art)}</span><span>${x.link ? `<a href="#" data-noop>${esc(x.text)}</a>` : esc(x.text)}</span>${x.sha ? `<span class="sha">${esc(x.sha)}</span>` : ''}</span>`).join('')}</li>`
-      }).join('')}</ul>
-    </section>`
-    if (notes.length) {
-      accept += `<section class="section"><div class="section-head"><h3>Prüfnotizen</h3><span class="count">${notes.length}</span></div>
-        <ul class="note-list">${notes.map((n) => `<li data-goto-note="${n.id}"><span class="loc">${esc(n.file.split('/').pop())}:${n.line}</span>${noteStale(n) ? proofWord('stale') : '<span></span>'}<span class="txt">${esc(n.text)}</span></li>`).join('')}</ul></section>`
-    }
-  } else {
-    const done = crit.filter((c) => c.done).length
-    accept = `<section class="section"><div class="section-head"><h3>Abnahmekriterien</h3><span class="count">${done} von ${crit.length}</span></div>
-      <div class="progress-line"><span style="width:${crit.length ? (done / crit.length) * 100 : 0}%"></span></div>
-      <ul class="criteria-proof">${crit.map((c) => `<li><input type="checkbox" ${c.done ? 'checked' : ''} aria-label="Erledigt"><span class="label">${esc(c.label)}</span><span></span></li>`).join('')}</ul></section>`
-  }
-  const comments = [...(S.returned[t.id] ? [S.returned[t.id]] : []), ...(v ? [`<b>2026-12-14, Review: zurückgeben</b> — ${esc(v.reason)}`] : []), '<b>2026-12-14</b>, umgesetzt in diff-ansicht; npm run check grün.']
-  const footer = inReview
-    ? `<button type="button" class="button quiet archive-action" title="Archivieren">${icon('archive')}<span class="archive-label">Archivieren</span></button>
-       <button type="button" class="button" data-dialog="return">Zurückgeben …</button>
-       <button type="button" class="button primary" data-dialog="accept">Abnehmen</button>`
-    : col === 'closed'
-      ? `<button type="button" class="button">Ticket wieder öffnen</button>`
-      : `<button type="button" class="button quiet archive-action" title="Archivieren">${icon('archive')}<span class="archive-label">Archivieren</span></button>
-         <button type="button" class="button">Ticket schließen …</button>
-         <button type="button" class="button primary">Session starten</button>`
-  return `<aside class="ticket-details" aria-label="Ticket">
-    <header class="head"><div class="heading">
-      <p class="meta"><span>${esc(featureTitle(t.feature))}</span><span class="kind">Aufgabe</span>${wt ? `<span class="chip-button" title="Worktree ${esc(wt.name)}">${icon('branch')} ${esc(wt.name)}</span>` : ''}</p>
-      <h2 id="ticket-title" tabindex="-1"><span class="number">#${esc(t.num)}</span> ${esc(titleOf(t))}</h2>
-    </div><div class="head-actions"><button type="button" class="icon-button" data-close-ticket aria-label="Ausblenden" title="Ausblenden">${icon('close')}</button></div></header>
-    <div class="tools"><button type="button" class="button quiet open-file">${icon('file')} Als Datei öffnen</button></div>
-    <div class="panel-body">
-      ${fields}
-      ${accept}
-      <section class="section"><details class="collapsible"><summary>${icon('right', 'chev')}<h3>Auftrag</h3></summary><p class="brief" style="margin-top:8px">${esc(SMALL_TEXT[t.id]?.b ?? titleOf(t))}</p></details></section>
-      <section class="section"><details class="collapsible"><summary>${icon('right', 'chev')}<h3>Kommentare</h3><span class="count">${comments.length}</span></summary><ul class="comment-list">${comments.map((c) => `<li>${c}</li>`).join('')}</ul></details></section>
-    </div>
-    <footer><div class="actions">${footer}</div></footer>
-  </aside>`
+  const col = columnOf(t)
+  const active = col === 'verify'
+  const next = active ? null : reviewList()[0]
+  const actions = active
+    ? `<button class="button" data-dialog="return">Zurückgeben …</button><button class="button primary" data-dialog="accept">Abnehmen</button>`
+    : `<div class="result"><strong>${col === 'closed' ? 'Abgenommen · Closed' : 'Zurückgegeben · Build'}</strong>
+       ${next ? `<button class="button" data-open-ticket="${esc(next.id)}">Nächstes Ticket ${icon('arrow')}</button>` : ''}</div>`
+  const current = S.diff !== null ? 'changes' : S.notesOpen ? 'notes' : 'overview'
+  const tab = (id, label) => `<button data-review="${id}" ${current === id ? 'aria-current="page"' : ''}>${label}</button>`
+  const delta = ch.files ? `<span class="amount">${ch.files}</span><span class="delta"><span class="added">+${ch.add}</span> <span class="deleted">−${ch.del}</span></span>` : ''
+  const content = current === 'changes' ? diffPane(t)
+    : current === 'notes' ? reviewNotes(notes, !!ch.files) : reviewOverview(t)
+  return `<div class="workflow"><div class="workflow-page with-back review-page">
+    <header>
+      <nav class="crumbs"><button class="button quiet" data-nav="backlog">${icon('back')} Feature Backlog</button>
+        <span class="sep">/</span> ${esc(featureTitle(t.feature))}</nav>
+      <div class="title-row"><div class="heading"><h1 id="ticket-title" tabindex="-1"><span class="ticket-number">#${esc(t.num)}</span> ${esc(titleOf(t))}</h1></div>
+        <div class="actions">${actions}</div></div>
+      <div class="review-meta">
+        ${active ? `<span>Verify · seit ${waited(t.wait)}</span>` : ''}
+        ${wt ? `<span>${icon('branch')} ${esc(wt.name)} <code>${esc(wt.head)}</code></span>` : ''}
+        ${wt?.open ? `<span>${plural(wt.open, 'offene Änderung', 'offene Änderungen')}</span>` : ''}
+        ${ch.word ? `<span>${esc(ch.word)}</span>` : ''}
+      </div>
+    </header>
+    <nav class="review-tabs" aria-label="Ticket prüfen">
+      ${tab('overview', 'Abnahme')}
+      ${tab('changes', 'Änderungen ' + delta)}
+      ${tab('notes', `Prüfnotizen <span class="amount">${notes.length}</span>`)}
+    </nav>
+    ${content}
+  </div></div>`
 }
 
 /* ---------- Diff ---------- */
@@ -1647,7 +1588,7 @@ function diffTable(f) {
 function diffPane(t) {
   const files = allFiles()
   if (!t.main || !worktreeOf(t) || S.opts.nobase) {
-    return `<section class="pane-shell git-diff diff-pane"><header class="bar"><button type="button" class="icon-button" data-close-diff aria-label="Zurück zum Board">${icon('back')}</button><div class="identity"><p class="title truncate">Änderungen</p></div></header><div class="diff-reason">${!worktreeOf(t) ? 'Kein Worktree' : 'Basis unbekannt'}</div></section>`
+    return `<p class="empty-review">${changesOf(t).word ?? 'Kein Beispiel-Diff'}</p>`
   }
   const idx = Math.min(S.diff ?? 0, files.length - 1)
   const f = files[idx]
@@ -1672,7 +1613,6 @@ function diffPane(t) {
   ].filter(Boolean)
   return `<section class="pane-shell git-diff diff-pane" aria-label="Änderungen prüfen">
     <header class="bar">
-      <button type="button" class="icon-button" data-close-diff aria-label="Zurück zum Board" title="Zurück zum Board">${icon('back')}</button>
       <div class="identity">
         <h1 class="title truncate"><bdi>${esc(f.path.split('/').pop())}</bdi></h1>
         <p class="facts truncate" title="${esc([f.path, ...facts].join(' · '))}">
@@ -1730,22 +1670,28 @@ const app = document.getElementById('app')
 function render() {
   document.getElementById('side').innerHTML = sideNav()
   if (S.view === 'sessions') { app.innerHTML = sessionsPage(); return syncHash() }
-  if (S.view === 'board' && S.ticket) {
+  if (S.view === 'review' && S.ticket) {
     const t = ticketById(S.ticket)
-    const left = S.diff !== null ? diffPane(t) : boardPage(t)
-    app.innerHTML = `<div class="board-wrap ${S.diff !== null ? 'with-diff' : 'with-details'}">${left}${detailsPanel(t)}</div>`
+    app.innerHTML = reviewPage(t)
     app.querySelector('.file-row[aria-current]')?.scrollIntoView({ block: 'nearest' })
     return syncHash()
   }
   app.innerHTML = backlogPage()
+  app.querySelector('.body').scrollTop = S.backlogTop
   syncHash()
 }
 function syncHash() {
   const p = new URLSearchParams()
   if (S.view === 'sessions') p.set('view', 'sessions')
-  if (S.view === 'board' && S.ticket) p.set('ticket', S.ticket)
-  if (S.diff !== null && S.view === 'board') p.set('diff', String(S.diff))
-  if (S.mode === 'file') p.set('mode', 'file')
+  if (S.view === 'review' && S.ticket) {
+    p.set('ticket', S.ticket)
+    if (S.diff !== null) {
+      p.set('diff', String(S.diff))
+      if (S.filesHidden) p.set('code', '')
+      if (S.mode === 'file') p.set('mode', 'file')
+    } else if (S.notesOpen) p.set('notes', '')
+    else if (S.gaps) p.set('gaps', '')
+  }
   for (const k of OPT_KEYS) if (S.opts[k]) p.set(k, '')
   if (S.expanded) p.set('all', '')
   if (S.panel) p.set('panel', '')
@@ -1760,21 +1706,44 @@ function renderLog() {
     ? S.log.map((l) => `<li><span class="file">${esc(l.file)}</span><pre>${l.text}</pre></li>`).join('')
     : '<li><p>Noch nichts. Gib ein Ticket zurück oder nimm es ab.</p></li>'
 }
-function openTicket(id) { S.view = 'board'; S.ticket = id; S.diff = null; S.editing = null; render(); document.getElementById('ticket-title')?.focus({ preventScroll: true }) }
+function openTicket(id) {
+  if (S.view === 'backlog') S.backlogTop = app.querySelector('.body').scrollTop
+  Object.assign(S, { view: 'review', ticket: id, diff: null, editing: null, selectedLine: null, lastFile: 0, mode: 'diff', gaps: false, notesOpen: false })
+  render()
+  document.getElementById('ticket-title')?.focus({ preventScroll: true })
+}
 
 /* ---------- Klicks ---------- */
 document.addEventListener('click', (e) => {
-  const el = e.target.closest('button, [data-goto-note], a[data-noop]')
+  const el = e.target.closest('button')
   if (!el) return
   const d = el.dataset
-  if ('noop' in d) { e.preventDefault(); return }
-  if (d.nav) { S.view = d.nav === 'workspace' || d.nav === 'inbox' ? S.view : d.nav; if (d.nav === 'backlog') { S.ticket = null; S.diff = null } render(); return }
+  if (d.nav) {
+    if (!['backlog', 'sessions'].includes(d.nav)) return
+    const id = S.ticket
+    Object.assign(S, { view: d.nav, ticket: null, diff: null, editing: null })
+    render()
+    if (d.nav === 'backlog' && id) app.querySelector(`[data-open-ticket="${CSS.escape(id)}"]`)?.focus({ preventScroll: true })
+    return
+  }
   if (d.openTicket) { openTicket(d.openTicket); return }
   if (d.collapse) { const id = d.collapse; S.collapsed = S.collapsed.includes(id) ? S.collapsed.filter((x) => x !== id) : [...S.collapsed, id]; try { localStorage.setItem('minimap.pruefen.collapsed', JSON.stringify(S.collapsed)) } catch {} render(); return }
   if ('expand' in d) { S.expanded = !S.expanded; render(); return }
-  if ('closeTicket' in d) { S.view = 'backlog'; S.ticket = null; S.diff = null; render(); return }
-  if (d.openDiff !== undefined) { S.diff = +d.openDiff; S.mode = 'diff'; render(); return }
-  if ('closeDiff' in d) { S.diff = null; S.editing = null; render(); return }
+  if (d.review) {
+    if (el.hasAttribute('aria-current')) return
+    if (S.diff !== null) S.lastFile = S.diff
+    S.notesOpen = d.review === 'notes'
+    S.diff = d.review === 'changes' ? S.lastFile : null
+    render()
+    app.querySelector('.review-tabs [aria-current]')?.focus({ preventScroll: true })
+    return
+  }
+  if (d.filter) {
+    S.gaps = d.filter === 'gaps'
+    render()
+    app.querySelector('[aria-pressed=true][data-filter]')?.focus()
+    return
+  }
   if (d.files !== undefined) {
     S.filesHidden = !S.filesHidden
     document.getElementById('diff-files').hidden = S.filesHidden
@@ -1793,9 +1762,21 @@ document.addEventListener('click', (e) => {
   if ('cancelNote' in d) { S.editing = null; S.selectedLine = null; render(); return }
   if (d.editNote) { const n = S.notes.find((x) => x.id === d.editNote); S.editing = { id: n.id, file: n.file, line: n.line, kind: d.kind, text: n.text }; render(); document.querySelector('#note-editor textarea')?.focus(); return }
   if (d.deleteNote) { S.notes = S.notes.filter((x) => x.id !== d.deleteNote); render(); return }
-  if (d.gotoNote) { const n = S.notes.find((x) => x.id === d.gotoNote); S.diff = allFiles().findIndex((f) => f.path === n.file && !f.open); S.mode = 'diff'; render(); document.getElementById('note-' + n.id)?.scrollIntoView({ block: 'center' }); return }
+  if (d.gotoNote) {
+    const n = S.notes.find((x) => x.id === d.gotoNote)
+    S.diff = allFiles().findIndex((f) => f.path === n.file && !f.open)
+    S.mode = 'diff'
+    render()
+    const note = document.getElementById('note-' + n.id)
+    note?.scrollIntoView({ block: 'center' })
+    note?.querySelector('button')?.focus({ preventScroll: true })
+    return
+  }
   if (d.dialog === 'return') { returnDialog(); return }
   if (d.dialog === 'accept') { acceptDialog(); return }
+})
+document.addEventListener('input', (e) => {
+  if (S.editing && e.target.matches('#note-editor textarea')) S.editing.text = e.target.value
 })
 document.addEventListener('change', (e) => {
   if (e.target.matches('[data-seen]')) {
@@ -1820,7 +1801,7 @@ function saveNote(text) {
 }
 function step(delta) {
   const files = allFiles()
-  if (S.diff === null) return
+  if (S.diff === null || !app.querySelector('.diff-pane')) return
   const next = Math.max(0, Math.min(files.length - 1, S.diff + delta))
   if (next !== S.diff) { S.diff = next; S.editing = null; render(); document.getElementById('diff-view')?.scrollTo({ top: 0 }) }
 }
@@ -1925,7 +1906,7 @@ function acceptDialog() {
     actions: `${cancelBtn}<button type="submit" class="button primary">${action}</button>`,
     onSubmit() {
       logWrite(ticketFile(t), `<span class="add">+ resolved_from: "ready-for-agent"</span>\n…\n<span class="del">- **Status:** ready-for-agent</span>\n<span class="add">+ **Status:** resolved</span>`)
-      S.moved[t.id] = 'closed'; S.diff = null
+      S.moved[t.id] = 'closed'; S.diff = null; S.notesOpen = false; S.editing = null
       render()
     }
   })
@@ -1950,15 +1931,17 @@ const hash = new URLSearchParams(location.hash.slice(1))
 for (const k of OPT_KEYS) if (hash.has(k)) S.opts[k] = true
 if (hash.has('all')) S.expanded = true
 if (hash.get('view') === 'sessions') S.view = 'sessions'
-if (hash.get('ticket')) { S.view = 'board'; S.ticket = hash.get('ticket') }
+if (hash.get('ticket') && ticketById(hash.get('ticket'))) { S.view = 'review'; S.ticket = hash.get('ticket') }
+S.notesOpen = hash.has('notes')
+S.gaps = hash.has('gaps')
 if (hash.has('code')) S.filesHidden = true
-if (hash.has('diff')) S.diff = +hash.get('diff') || 0
+if (S.ticket && hash.has('diff')) S.diff = Math.max(0, Math.min(parseInt(hash.get('diff'), 10) || 0, allFiles().length - 1))
 if (hash.get('mode') === 'file') S.mode = 'file'
 if (hash.get('note') && S.diff !== null) { const f = allFiles()[S.diff]; S.editing = { file: f.path, line: +hash.get('note'), kind: 'add', text: '' } }
 syncOpts(); renderLog(); render()
 if (hash.has('panel')) setPanel(true)
-if (hash.get('dialog') === 'return') returnDialog()
-if (hash.get('dialog') === 'accept') acceptDialog()
+if (S.ticket && hash.get('dialog') === 'return') returnDialog()
+if (S.ticket && hash.get('dialog') === 'accept') acceptDialog()
 </script>
 </body>
 </html>

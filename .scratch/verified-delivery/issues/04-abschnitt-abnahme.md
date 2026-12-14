@@ -1,6 +1,6 @@
-# 04: Abschnitt „Abnahme“ in den Ticket-Details
+# 04: Eigene Prüfseite für die Abnahme
 
-**What to build:** Die Ticket-Details zeigen für ein Ticket in einer Prüfspalte den Abschnitt „Abnahme“: jedes Kriterium mit Haken, Beleg und Stand als Wort, dazu die Änderungen des Tickets in einer Zeile mit Absprung in die Diff-Ansicht.
+**What to build:** Die Prüfseite zeigt im Hauptbereich für ein Ticket in der Prüfspalte die Abnahme mit Belegen, Änderungen und Prüfnotizen. Jedes Kriterium zeigt Haken, Beleg und Stand als Wort.
 
 **Type:** task
 
@@ -10,9 +10,9 @@
 
 ## Abnahmekriterien
 
-- [ ] Der Abschnitt erscheint nur in Prüfspalten; außerhalb bleiben die Ticket-Details wie heute.
+- [ ] Ein Eintrag unter „Zu prüfen“ öffnet direkt die Prüfseite im Hauptbereich (Q23). Abnehmen und Zurückgeben sind aus der Prüfung der Kriterien, Änderungen und Notizen erreichbar, solange das Ticket in der Prüfspalte steht. Die regulären Ticket-Details bleiben unverändert.
 - [ ] Je Kriterium ein Stand als Wort: „aktuell“ (Beleg am Commit des Worktrees, keine offenen Änderungen), „veraltet“ (der Worktree hat einen anderen Commit als der Beleg oder offene Änderungen, Q12), „ohne Beleg“, „unbekannt“ (Ticket ohne Worktree, Q11, oder Commit nicht lesbar). Farbe nur zusätzlich zum Wort.
-- [ ] Im Kopf des Abschnitts die Zählung („5 von 6 belegt, 1 veraltet“) und die Änderungen des Tickets („12 Dateien, +340 −88“), ein Klick öffnet sie in „Änderungen prüfen“; ohne Worktree „Kein Worktree“, ohne bekannte Basis „Basis unbekannt“, keine Zahl.
+- [ ] Auf der Prüfseite die Zählung („5 von 6 belegt, 1 veraltet“) und die Änderungen des Tickets („12 Dateien, +340 −88“), ein Klick öffnet sie in „Änderungen prüfen“; ohne Worktree „Kein Worktree“, ohne bekannte Basis „Basis unbekannt“, keine Zahl.
 - [ ] Das jüngste Urteil einer Review-Session (`Review: abnehmen` oder `Review: zurückgeben` unter `## Comments`, Q14) steht oben als Wort, mit Datum und Begründung im Tooltip.
 - [ ] Die offenen Prüfnotizen des Tickets (`aenderungen-pruefen/05`) stehen als Liste mit Datei und Zeile.
 - [ ] Der Stand wird beim Öffnen und bei Meldungen des Worktree-Beobachters neu bestimmt, nie in einem eigenen Abstand; die Entscheidung liegt als reine Funktion in `src/shared/`.

@@ -22,7 +22,7 @@ Stand: Grilling vom 2026-12-14 abgeschlossen ([01](issues/01-umfang-klaeren.md),
 |---|---|---|---|
 | Finden | Was wartet auf mich? | [Prüfliste](../pruefliste/spec.md) | Prüfspalten, Feature Backlog |
 | Verstehen | Was hat sich geändert? | [Änderungen prüfen](../aenderungen-pruefen/spec.md) | Worktree-Ansicht (`worktree-management/16`), Vorschau im Feld |
-| Entscheiden | Ist es belegt, nehme ich es ab? | Verified Delivery (dieser Bereich) | Ticket-Details, Abnahmekriterien, Vorlage „Umsetzen“ |
+| Entscheiden | Ist es belegt, nehme ich es ab? | Verified Delivery (dieser Bereich) | Prüfseite, Abnahmekriterien, Vorlage „Umsetzen“ |
 
 **Was bewusst nicht dabei ist** (später oder nie): Annehmen oder Verwerfen einzelner Hunks, Commit, Merge, Push oder PR aus dem Prüffluss (ADR 0016 bleibt: Zusammenführen tut der Nutzer oder eine Session); CI- und PR-Status ([GitHub](../github/spec.md)); ein eigener Begriff **Lauf** (G06); die Abnahme von Oberflächen im gerenderten Zustand (UP-0018, gehört zum [Studio](../design-studio/spec.md), Prüftab); Integration am Ziel-SHA (G08); Verfolgbarkeit über Tickets hinweg (G12).
 
@@ -34,7 +34,7 @@ Stand: Grilling vom 2026-12-14 abgeschlossen ([01](issues/01-umfang-klaeren.md),
 ## Dieser Bereich: Abnahme mit Belegen
 
 1. **Beleg je Kriterium im Ticket** (03). Die umsetzende Session schreibt unter jedes abgehakte Kriterium, womit sie es geprüft hat, als eingerückte Zeile `  - Beleg: <art> · <text> · <commit>`. Der Beleg steht im Ticket, also versioniert und für das Team sichtbar; die Vorlage „Umsetzen“ verlangt ihn. Fehlt er, heißt es „ohne Beleg“, nie „erledigt“.
-2. **Abschnitt „Abnahme“ in den Ticket-Details** (04). Für Tickets in einer Prüfspalte: jedes Kriterium mit Haken, Beleg und Stand als Wort („aktuell“, „veraltet“, „ohne Beleg“), dazu die Zusammenfassung der Änderungen mit Absprung in die Diff-Ansicht.
+2. **Eigene Prüfseite** (04). Für Tickets in einer Prüfspalte: jedes Kriterium mit Haken, Beleg und Stand als Wort („aktuell“, „veraltet“, „ohne Beleg“), dazu die Zusammenfassung der Änderungen mit Absprung in die Diff-Ansicht.
 3. **Abnehmen und Zurückgeben** (05). „Abnehmen“ setzt `resolved`; „Zurückgeben …“ verlangt einen Grund, schreibt ihn mit den Prüfnotizen datiert unter `## Comments`, schiebt das Ticket in die Bauspalte und bietet eine neue Session mit der Vorlage „Nacharbeit“ an.
 4. **Review gibt ein Urteil** (06). Die Vorlage „Review“ schließt kein Ticket mehr, sondern schreibt ein Urteil unter `## Comments`; ebenso die Regeln in `docs/agents/issue-tracker.md` dieses Repos und der Einrichtung.
 
@@ -70,7 +70,7 @@ Herleitung und Wortlaut in [01](issues/01-umfang-klaeren.md) unter „Comments�
 **Abnahme und Review**
 
 - **Q4** Nur der Mensch schließt, über „Abnehmen“ (oder von Hand im Status). Eine Review-Session gibt ein Urteil und lässt das Ticket in der Prüfspalte.
-- **Q14** Das Urteil steht als `- <Datum>, Review: abnehmen — <Begründung>` bzw. `Review: zurückgeben — <Begründung>` unter `## Comments`; der Abschnitt „Abnahme“ zeigt das jüngste oben als Wort. Die Vorlage „Review“ wird umgeschrieben (06).
+- **Q14** Das Urteil steht als `- <Datum>, Review: abnehmen — <Begründung>` bzw. `Review: zurückgeben — <Begründung>` unter `## Comments`; die Prüfseite zeigt das jüngste oben als Wort. Die Vorlage „Review“ wird umgeschrieben (06).
 - **Q15** Auch `docs/agents/issue-tracker.md` dieses Repos („When reviewing“) und die Vorlage der Einrichtung folgen „Urteil statt Schließen“ (06).
 - **Q16** Die Rückgabe bietet eine neue Session mit der Vorlage „Nacharbeit“ an (Q22). „Session fortsetzen“ später, über die Zustellung der Agent Inbox.
 
@@ -87,6 +87,10 @@ Herleitung und Wortlaut in [01](issues/01-umfang-klaeren.md) unter „Comments�
 ### Clickdummy, Runde 3
 
 - **Q22** Im Dialog „Zurückgeben“ steht unter den Prüfnotizen der Haken „Danach Session starten“ mit der Vorlage „Nacharbeit“. Erst nach erfolgreicher Rückgabe startet bei gesetztem Haken eine neue Session. Ohne Haken bleibt es bei der Rückgabe. Ein zweiter Dialog entfällt.
+
+### Clickdummy, Runde 4
+
+- **Q23** Der Abschnitt „Zu prüfen“ bleibt im Feature Backlog. Eine Zeile öffnet direkt die Prüfseite des Tickets im Hauptbereich. Die Prüfung braucht weder das Board als Zwischenschritt noch ein seitliches Detailpanel. Die Prüfseite vereint Abnahme, Änderungen und Prüfnotizen. Der Rückweg führt zur Prüfliste.
 
 ## Kandidaten aus der Recherche vom 2026-12-10
 

@@ -1,6 +1,6 @@
 # 05: Abnehmen und Zurückgeben
 
-**What to build:** Im Abschnitt „Abnahme“ schließt „Abnehmen“ das Ticket, und „Zurückgeben …“ schreibt einen Grund mit den Prüfnotizen ins Ticket, schiebt es in die Bauspalte und bietet eine neue Session mit der Vorlage „Nacharbeit“ an.
+**What to build:** Auf der Prüfseite schließt „Abnehmen“ das Ticket, und „Zurückgeben …“ schreibt einen Grund mit den Prüfnotizen ins Ticket, schiebt es in die Bauspalte und bietet eine neue Session mit der Vorlage „Nacharbeit“ an.
 
 **Type:** task
 

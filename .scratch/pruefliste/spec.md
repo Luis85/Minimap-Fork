@@ -14,7 +14,7 @@ Stand: Grilling vom 2026-12-14 abgeschlossen ([verified-delivery/01](../verified
 
 ## Lösung
 
-1. **Abschnitt „Zu prüfen“ im Feature Backlog** (01). Ganz oben, über den Epics: alle Tickets des Ordners in einer Prüfspalte, die älteste zuerst, je Zeile Feature, Titel, Wartezeit, Kriterien („5 von 6“), Stand der Belege und Änderungen. Ein Klick öffnet die Ticket-Details mit dem Abschnitt „Abnahme“. Leer: „Nichts zu prüfen“, eingeklappt bleibt nur die Überschrift.
+1. **Abschnitt „Zu prüfen“ im Feature Backlog** (01). Ganz oben, über den Epics: alle Tickets des Ordners in einer Prüfspalte, die älteste zuerst, je Zeile Feature, Titel, Wartezeit, Kriterien („5 von 6“), Stand der Belege und Änderungen. Ein Klick auf die Zeile öffnet direkt die eigene Prüfseite des Tickets (Q23). Leer: „Nichts zu prüfen“, eingeklappt bleibt nur die Überschrift.
 2. **Zahl statt Meldung** (02). Der Reiter „Feature Backlog“ der Seitenleiste trägt „n zu prüfen“ als Wort und Zahl. Keine Systemmeldung, kein Ton: ruhig statt aufdringlich. Sessions, deren Ticket in einer Prüfspalte steht, zeigen an Kachel und Kopf den Chip „zur Prüfung“; der Session-Status selbst bleibt bei seinen vier Wörtern (Q5).
 
 ## Nicht im ersten Schritt
@@ -30,7 +30,7 @@ Prüfliste über mehrere Ordner, Zuweisung an Personen im Team, Fristen, Systemm
 
 ## Verwandt
 
-- [Verified Delivery](../verified-delivery/spec.md): Abschnitt „Abnahme“, Abnehmen und Zurückgeben.
+- [Verified Delivery](../verified-delivery/spec.md): Prüfseite, Abnehmen und Zurückgeben.
 - [Workflow-Board](../workflow-board/spec.md): Feature Backlog, Prüfspalten (`reviewColumn` in `src/shared/workflow/board.ts`).
 - [Always on Agents](../always-on-agents/spec.md): Der Autopilot endet in der Prüfspalte und füllt damit die Liste.
 
