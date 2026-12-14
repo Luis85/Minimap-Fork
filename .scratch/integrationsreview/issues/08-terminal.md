@@ -8,7 +8,7 @@ stage: verify
 
 **Type:** bug
 
-**Status:** claimed
+**Status:** resolved
 
 [IR-08](../specs/befunde.md) · P1 · Chat und Anbieter · Fehler · 1–2 PT · Sicherheit hoch · Vor Merge ja
 
@@ -54,3 +54,5 @@ Fehlgeschlagene Läufe von `npm run check` während der Integration:
 - Qualität, Exit 1 · `tests/unit/main/adapters/codex/ownership.test.ts:6 → src/main/sessions/index.ts (test-adapters → main)`. Den Registry-Fall in die App-Tests verschoben.
 
 Danach bestanden `npm run check`, `npm run quality:change -- --base abb81a62a` und alle 19 GitHub-Prüfungen auf `ff2e04914`. [Protokoll, Erstläufe und Grenzen](../specs/welle-c-pruefung.md). Zur gemeinsamen Abnahme offen.
+
+14.12.2026 · Nach gemeinsamer Prüfung und ausdrücklicher Zustimmung auf `0e53c159d` geschlossen. Übergabe, plattformgerechter Ordnervergleich und Halten bei ungewisser Annahme abgenommen. Der übergreifende Schutz nach Neustart bleibt IR-06. [Abnahmegrundlage](../specs/welle-c-pruefung.md).

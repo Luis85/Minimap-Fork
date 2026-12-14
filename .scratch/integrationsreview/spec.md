@@ -5,9 +5,13 @@ description: "Prüfung der sechs zusammengeführten Bereiche, ihrer Übergänge 
 
 # Integrationsreview
 
+## 14. Dezember 2026 · Gemeinsame Abnahme B und C
+
+Auf `0e53c159d` wurden IR-08, IR-15 und IR-16 geschlossen. IR-07 und IR-09 bleiben geschlossen. Die Risikoprüfungen [R-02](specs/welle-c-r02.md) und [R-03](specs/welle-c-r03.md) sowie die Aufteilung der Windows-CI sind abgenommen. IR-06 mit R-01 und IR-10 bleiben für die letzte Korrektur offen. M15–M17 bleiben angehalten.
+
 ## 14. Dezember 2026 · Welle C und Nachprüfung der Welle B
 
-[Umsetzung, Nachweise und Grenzen](specs/welle-c-pruefung.md) · [Messwerte](specs/welle-c-messwerte.md) · [Prozessende](specs/welle-c-r01.md) · [Git](specs/welle-c-r02.md) · [Terminal](specs/welle-c-r03.md). IR-07 und IR-09 sind abgenommen. IR-06, IR-08, IR-10, IR-15 und IR-16 liegen zur Prüfung vor. Alle 19 CI-Prüfungen auf `ff2e04914` bestanden. Die unabhängige Freigabeprüfung steht aus. M15–M17 bleiben angehalten.
+[Umsetzung, Nachweise und Grenzen](specs/welle-c-pruefung.md) · [Messwerte](specs/welle-c-messwerte.md) · [Prozessende](specs/welle-c-r01.md) · [Git](specs/welle-c-r02.md) · [Terminal](specs/welle-c-r03.md). IR-07 und IR-09 sind abgenommen. IR-06, IR-08, IR-10, IR-15 und IR-16 lagen zur Prüfung vor. Alle 19 CI-Prüfungen auf `ff2e04914` bestanden. Die unabhängige Freigabeprüfung steht aus. M15–M17 bleiben angehalten.
 
 ## 14. Dezember 2026 · Erster Stand der Welle B
 

@@ -8,7 +8,7 @@ stage: verify
 
 **Type:** research
 
-**Status:** claimed
+**Status:** resolved
 
 [IR-16](../specs/befunde.md) · P1 · Fenster und QA · Fehler im Prüflauf · 1–2 PT · Sicherheit hoch für Ausfall · Vor Merge ja
 
@@ -43,3 +43,5 @@ Fehlgeschlagene Läufe von `npm run check` während der Integration:
 - Qualität, Exit 1 · `tests/unit/main/adapters/codex/ownership.test.ts:6 → src/main/sessions/index.ts (test-adapters → main)`. Den Registry-Fall in die App-Tests verschoben.
 
 Danach bestanden `npm run check`, `npm run quality:change -- --base abb81a62a` und alle 19 GitHub-Prüfungen auf `ff2e04914`. [Protokoll, Erstläufe und Grenzen](../specs/welle-c-pruefung.md). Zur gemeinsamen Abnahme offen.
+
+14.12.2026 · Nach gemeinsamer Prüfung und ausdrücklicher Zustimmung auf `0e53c159d` geschlossen. Vorschau, Ausführung und Abbruch in beiden Richtungen mit zehn Durchgängen je System sowie vollständigen Abschnitten geprüft. [Abnahmegrundlage](../specs/welle-c-pruefung.md).
