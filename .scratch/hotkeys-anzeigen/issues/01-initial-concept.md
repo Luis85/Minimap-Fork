@@ -8,13 +8,13 @@ sessions: ["9404b59a-0583-42ee-ae6d-681346d3d4d9"]
 
 **Type:** grilling
 
-**Status:** claimed
+**Status:** resolved
 
 ## Acceptance criteria
 
-- [ ] The spec describes the goal, scope and limits.
-- [ ] Open questions are answered or recorded as a ticket.
-- [ ] The first tickets are created.
+- [x] The spec describes the goal, scope and limits.
+- [x] Open questions are answered or recorded as a ticket.
+- [x] The first tickets are created.
 
 ## Comments
 
@@ -25,3 +25,4 @@ sessions: ["9404b59a-0583-42ee-ae6d-681346d3d4d9"]
 - Inhalt und Anordnung geklärt (Spec, „Inhalt und Anordnung“): alle drei Arten, nur eigenes System, eine Spalte, Ort als zweite Angabe. Clickdummy auf diese Vorgaben umgestellt.
 - Quelle geklärt: Register für Befehle, Katalog für ortsgebundene Kürzel und Terminal-Tasten (Spec, „Quelle der Kürzel“).
 - Grenzen geklärt (Spec, „Grenzen“): kein Stapeln von Dialogen, Cmd+/ als Umschalter, Startseite mit eigener Auswahl, abgeschaltete Befehle bleiben sichtbar, Abgrenzung.
+- Tickets angelegt: 02 Katalog und Modell, 03 Dialog, 04 Öffnen. Die einzige offene Frage (Ctrl+/ in Claude Code) ist Kriterium von 04. Grilling abgeschlossen.

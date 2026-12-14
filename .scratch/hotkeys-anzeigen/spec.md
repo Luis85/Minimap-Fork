@@ -47,4 +47,7 @@ Nachschlagen steht im Vordergrund: Wer `?` drückt, kennt die App meist schon un
 
 ## Tickets
 
-[issues/](issues/)
+- [01: Initial concept](issues/01-initial-concept.md): Grilling, dieses Dokument
+- [02: Katalog und Modell der Übersicht](issues/02-katalog-und-modell-der-uebersicht.md)
+- [03: Dialog „Tastenkürzel“](issues/03-dialog-tastenkuerzel.md), blockiert von 02
+- [04: Übersicht öffnen](issues/04-uebersicht-oeffnen.md), blockiert von 03

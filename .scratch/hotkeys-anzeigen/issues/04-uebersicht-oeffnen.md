@@ -1,0 +1,25 @@
+# 04: Übersicht öffnen
+
+**What to build:** `?` außerhalb von Eingaben, Cmd+/ bzw. Ctrl+/ überall (auch aus dem Terminal) und der Menüeintrag Hilfe → Tastenkürzel öffnen den Dialog aus 03, mit den Grenzen aus der Spec.
+
+**Type:** task
+
+**Blocked by:** 03
+
+**Status:** needs-triage
+
+## Abnahmekriterien
+
+- [ ] Vor dem Bau geprüft und unter `## Comments` festgehalten, ob Claude Code Ctrl+/ (Windows, Linux) oder Cmd+/ (macOS) selbst nutzt; wenn ja, ein freies Kürzel gewählt und in Spec und Doku eingetragen.
+- [ ] Das Kürzel ist ein Befehl im Register mit stabiler Kennung und steht im Menü Hilfe als „Tastenkürzel“ / „Keyboard shortcuts“; es greift in jedem Fenster, auch aus dem Terminal (das Fenster fängt es vor `claude` ab), und schließt die offene Übersicht wieder.
+- [ ] `?` öffnet die Übersicht nur, wenn der Fokus nicht in einem Textfeld, Editor oder Terminal liegt; dort kommt `?` als Zeichen an, im Terminal bei `claude`.
+- [ ] Ist ein anderer Dialog, ein Popup oder ein Kontextmenü offen, öffnen weder `?` noch das Kürzel die Übersicht; ist die Übersicht offen, geht `?` in ihren Filter.
+- [ ] Im Fenster der Startseite öffnet die Übersicht mit den dort geltenden Kürzeln.
+- [ ] Die Übersicht selbst zeigt `?` und das Kürzel unter „Allgemein“.
+- [ ] Unit-Tests für die Regel „wann `?` greift“; ein E2E-Test öffnet die Übersicht mit `?`, mit dem Kürzel aus dem Terminal und über das Menü, und prüft, dass `?` in einem Eingabefeld getippt wird.
+- [ ] `docs/user-flows.md`: Tabelle „Tastenkürzel“ um `?` und das Kürzel ergänzt und berichtigt (Ctrl+Shift+T Neues Terminal, Zoom).
+- [ ] `npm run check` und `npm run quality:change` laufen durch.
+
+## Comments
+
+- Entscheidungen: `spec.md`, „Öffnen“, „Grenzen“. Verhalten zum Ausprobieren im Clickdummy (`prototype/uebersicht/clickdummy.html`: ins Raster, ins Filterfeld, ins Terminal klicken und `?` drücken).
