@@ -19,6 +19,7 @@ import { useDrawerStore } from '../../stores/drawer'
 import { useViewStore } from '../../stores/view'
 import { useWorkspaceSwitcherStore, workspaceSwitcherId } from '../../stores/workspace-switcher'
 import AppIcon from '../ui/AppIcon.vue'
+import SessionFilterMenu from '../sessions/SessionFilterMenu.vue'
 
 const props = defineProps<{ area: RibbonArea }>()
 const emit = defineEmits<{ collapse: []; 'add-prototype': [opener: HTMLElement] }>()
@@ -42,6 +43,10 @@ interface HeadingAction {
   switcher?: true
 }
 
+/** „Filtern“ in Sessions: Knopf mit eigenem Menü (`SessionFilterMenu.vue`, app-rahmen/72). */
+type HeadingSlot = HeadingAction | { key: 'filter' }
+const filter: HeadingSlot = { key: 'filter' }
+
 const collapse = (): HeadingAction => ({
   key: 'collapse',
   icon: 'collapseAll',
@@ -56,8 +61,8 @@ const plus = (label: string, run: HeadingAction['run'], more: Partial<HeadingAct
   ...more
 })
 
-/** Die Aktionen je Bereich, in dieser Reihenfolge; Filtern in Sessions kommt mit app-rahmen/72. */
-const AREA_ACTIONS: Record<RibbonArea, () => HeadingAction[]> = {
+/** Die Aktionen je Bereich, in dieser Reihenfolge; in Sessions Filtern zwischen Plus und Alle zuklappen. */
+const AREA_ACTIONS: Record<RibbonArea, () => HeadingSlot[]> = {
   workspace: () => [
     plus(t.value.workspace.switch, (opener) => switcher.show(opener, 'start'), { popup: 'dialog', switcher: true })
   ],
@@ -65,6 +70,7 @@ const AREA_ACTIONS: Record<RibbonArea, () => HeadingAction[]> = {
     plus(t.value.sidebar.nav.newSessionWithOptions, () => void actions.newSessionDialog(), {
       title: shortcut.titled(t.value.sidebar.nav.newSessionWithOptions, 'new-session-dialog')
     }),
+    filter,
     collapse()
   ],
   features: () => [plus(t.value.sidebar.nav.newFeature, () => actions.newFeature())],
@@ -116,22 +122,24 @@ async function openOverview(): Promise<void> {
       </button>
       <template v-else>{{ name }}</template>
     </h2>
-    <button
-      v-for="action in buttons"
-      :key="action.key"
-      type="button"
-      class="icon-button square"
-      :data-action="action.key"
-      :data-workspace-side="action.switcher"
-      :aria-label="action.label"
-      :title="action.title ?? action.label"
-      :aria-haspopup="action.popup"
-      :aria-expanded="action.switcher ? switcher.expanded('start') : undefined"
-      :aria-controls="action.switcher ? workspaceSwitcherId : undefined"
-      @click="action.run($event.currentTarget as HTMLElement)"
-    >
-      <AppIcon :name="action.icon" />
-    </button>
+    <template v-for="action in buttons" :key="action.key">
+      <SessionFilterMenu v-if="action.key === 'filter'" />
+      <button
+        v-else
+        type="button"
+        class="icon-button square"
+        :data-action="action.key"
+        :data-workspace-side="action.switcher"
+        :aria-label="action.label"
+        :title="action.title ?? action.label"
+        :aria-haspopup="action.popup"
+        :aria-expanded="action.switcher ? switcher.expanded('start') : undefined"
+        :aria-controls="action.switcher ? workspaceSwitcherId : undefined"
+        @click="action.run($event.currentTarget as HTMLElement)"
+      >
+        <AppIcon :name="action.icon" />
+      </button>
+    </template>
   </div>
 </template>
 

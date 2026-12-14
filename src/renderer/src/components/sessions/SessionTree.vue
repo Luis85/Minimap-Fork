@@ -45,7 +45,7 @@ import SessionTreeRow from './SessionTreeRow.vue'
 import SessionTreeRowError from './SessionTreeRowError.vue'
 import SessionTreeTip from './SessionTreeTip.vue'
 import ContextMenu from '../ui/ContextMenu.vue'
-import SessionFilters from './SessionFilters.vue'
+import SessionFilterChip from './SessionFilterChip.vue'
 import { useSessionFilters } from '../../stores/session-filters'
 
 type TreeNode = AnyTreeNode<Session>
@@ -347,10 +347,7 @@ defineExpose({ focusTree, collapseAll, reveal })
 
 <template>
   <div class="session-tree-panel">
-    <SessionFilters
-      v-if="store.sessions?.length || shells.shells.length || filters.active"
-      :terminal-providers="shells.agentIds"
-    />
+    <SessionFilterChip v-if="filters.active" />
     <div class="scroller" @scroll="scrolled">
       <p v-if="failedId" id="session-tree-error" :key="failures" class="visually-hidden" role="alert">
         {{ t.sidebar.cannotOpen }} {{ t.sidebar.retryHint }}
@@ -416,8 +413,6 @@ defineExpose({ focusTree, collapseAll, reveal })
 
 <style scoped>
 .session-tree-panel {
-  /* Die Filter beginnen bündig mit der Kopfzeile bei 16 px (app-rahmen/66). */
-  --overview-padding: 16px;
   --sidebar-row-end: 4px;
   --sidebar-action-inset: 2px;
   display: flex;

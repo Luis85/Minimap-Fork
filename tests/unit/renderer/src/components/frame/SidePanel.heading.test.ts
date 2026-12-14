@@ -48,7 +48,7 @@ const link = (wrapper: Panel, area: RibbonArea) => heading(wrapper, area).get('h
 describe('Kopfzeile je Bereich: Name und genau seine Aktionen (app-rahmen/66)', () => {
   it.each([
     ['workspace', 'Workspace', ['Workspace wechseln']],
-    ['sessions', 'Sessions', ['Neue Session mit Optionen …', 'Alle zuklappen']],
+    ['sessions', 'Sessions', ['Neue Session mit Optionen …', 'Filtern', 'Alle zuklappen']],
     ['features', 'Feature Backlog', ['Neues Feature …']],
     ['inbox', 'Inbox', []],
     ['workflows', 'Workflows', ['Neuer Workflow']],
@@ -71,7 +71,7 @@ describe('Kopfzeile je Bereich: Name und genau seine Aktionen (app-rahmen/66)', 
   it('auf Englisch aus demselben Katalog', async () => {
     const wrapper = await panel('sessions', 'en')
     expect(heading(wrapper, 'sessions').get('h2').text()).toBe('Sessions')
-    expect(actionNames(wrapper, 'sessions')).toEqual(['New session with options …', 'Collapse all'])
+    expect(actionNames(wrapper, 'sessions')).toEqual(['New session with options …', 'Filter', 'Collapse all'])
   })
 
   it.each(['workspace', 'explorer', 'worktrees'] as const)('„%s“: der Name bleibt Text', async (area) => {
