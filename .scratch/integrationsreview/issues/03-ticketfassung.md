@@ -8,7 +8,7 @@ stage: verify
 
 **Type:** bug
 
-**Status:** needs-triage
+**Status:** resolved
 
 [IR-03](../specs/befunde.md) · P0 · Autopilot · Fehler · 1–2 PT · Sicherheit hoch · Vor Merge ja
 
@@ -69,3 +69,5 @@ Duplicate exports (2)
 14.12.2026 · Zur Prüfung. Probe C und die Varianten in `start-ticket-revision.test.ts` prüfen die Fassung vor dem Start, nach Vorbereitung und nach erneutem Rechtewechsel. Der Kopierfehler bleibt über Wiederanlauf erhalten. Bei korrigierter Fassung genau ein Start. Die eigene Fassung eines bestehenden Worktrees bleibt erhalten. Commit `1a8bf7319`. Die weitergehende Sessionprüfung IR-07 bleibt in B.
 
 `npm run check` und `npm run quality:change -- --base 601145ea9` am Stand `b7a5d0ecf` bestanden. [Prüfprotokoll der Welle A](../specs/welle-a-pruefung.md) mit Umfang, Grenzen und den Nachstellfolgen für die gemeinsame Abnahme.
+
+14.12.2026 · Nach gemeinsamer Prüfung und ausdrücklicher Zustimmung geschlossen. Eine alte lesbare Fassung nach fehlgeschlagener Übernahme reicht nicht für den Start. Wiederholung nach Rechtewechsel und Wiederanlauf sowie eigene Worktree-Fassungen sind abgedeckt. Die davon getrennte Verfügbarkeitsfrage bleibt in IR-10. Erneute gezielte Prüfung von IR-01 und IR-03 mit 399 bestandenen Tests in 31 Dateien (Workflow-Monitor, Journal und Autopilot).

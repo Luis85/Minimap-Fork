@@ -10,7 +10,7 @@ stage: verify
 
 **Blocked by:** 02
 
-**Status:** needs-triage
+**Status:** claimed
 
 [IR-05](../specs/befunde.md) · P1 · Markdown und Chat · Integrationslücke · 2–3 PT · Sicherheit hoch · Vor Merge ja
 
@@ -32,6 +32,7 @@ src/renderer/src/stores/markdown-handoff.ts:79–89,126–138 und composables/us
 
 - [x] Ergänzung nach Neustart lesbar, bestehender anderer Entwurf unverändert, null automatische Sendungen.
 - [x] Geänderte Quelle, Notiz, Sessionfolge oder Kontowechsel erfordern erneute Prüfung. Nur explizites Senden startet einmal.
+- [x] Beim Schließen wartet Minimap auch auf die letzte Änderung. Nach Schreibfehlern bleiben erneutes Sichern, Rückkehr und bewusstes Verwerfen möglich. Kein Anbieteraufruf.
 
 ## Comments
 
@@ -70,3 +71,17 @@ Duplicate exports (2)
 14.12.2026 · Zur Prüfung. Der Auftrag bleibt nach Neustart als gesperrte lokale Kopie verfügbar. Dokument, Notizen, Konto und Session werden vor erneuter Verwendung geprüft. `NativeHandoff.test.ts` deckt konkurrierende Entwürfe, nicht gesendete, angenommene und ungewisse Aufträge ab. Der wiederhergestellte Text bleibt im letzten Fall kopierbar. Commits `5e7d08fd8` und `b7a5d0ecf`.
 
 `npm run check` und `npm run quality:change -- --base 601145ea9` am Stand `b7a5d0ecf` bestanden. [Prüfprotokoll der Welle A](../specs/welle-a-pruefung.md) mit Umfang, Grenzen und den Nachstellfolgen für die gemeinsame Abnahme.
+
+14.12.2026 · Zur Nachbesserung nach der gemeinsamen Prüfung. Die ergänzten Kriterien sind bis zur erneuten Gesamtprüfung offen.
+
+14.12.2026 · Erster gemeinsamer Korrekturlauf von `npm run check` bei `npm run typecheck` angehalten. Der Wiederherstellungstest prüft die gespeicherte Nachricht nun vor dem Einlesen mit dem echten Valibot-Schema `savedDraft`.
+
+```text
+tests/unit/renderer/src/components/preview/NativeReviewLeave.test.ts(63,69): error TS2719
+Types of property 'entry' are incompatible.
+Type 'string' is not assignable to type 'string & Brand<"EntryPath">'.
+```
+
+14.12.2026 · Wieder zur Prüfung. `5b0fcef51` · A-F1. Der bestehende Wächter wartet beim Fenster- und Feldwechsel auf die Sicherung einschließlich nachträglicher Eingaben. Bei Fehler bleibt die Wahl zwischen erneutem Speichern, Rückkehr und bewusstem Verwerfen der ungesicherten Fassung. Fünf Fälle in `NativeReviewLeave.test.ts` belegen die Wege einschließlich Wiederöffnung ohne Anbieteraufruf.
+
+`npm run check` und `npm run quality:change -- --base 12e8b69dc` bestanden. [Korrekturlauf und Nachweise](../specs/welle-a-nachpruefung.md).

@@ -8,7 +8,7 @@ stage: verify
 
 **Type:** bug
 
-**Status:** needs-triage
+**Status:** resolved
 
 [IR-01](../specs/befunde.md) · P0 · BPMN · Fehler · 2–4 PT · Sicherheit hoch · Vor Merge ja
 
@@ -69,3 +69,5 @@ Duplicate exports (2)
 14.12.2026 · Zur Prüfung. Der Monitor blockiert Abgleich, Rücknahme und Neustart bis zur Rückkehr der beteiligten Ausführer. Die Journalprüfung verhindert eine zweite Annahme desselben Prüfpunkts. Probe A mit verzögertem Ersatzprozess, Kindläufen und konkurrierenden Anfragen sowie Tests für erneuten Neustart vom Folgelauf bestanden. Commit `8afde4994`.
 
 `npm run check` und `npm run quality:change -- --base 601145ea9` am Stand `b7a5d0ecf` bestanden. [Prüfprotokoll der Welle A](../specs/welle-a-pruefung.md) mit Umfang, Grenzen und den Nachstellfolgen für die gemeinsame Abnahme.
+
+14.12.2026 · Nach gemeinsamer Prüfung und ausdrücklicher Zustimmung geschlossen. Der Neustart wartet auf das bestätigte Ende der eigenen und untergeordneten Wirkungen. Eine zweite Anfrage zum selben Prüfpunkt wird abgewiesen, auch nach erneutem Laden des Journals. Erneute gezielte Prüfung von IR-01 und IR-03 mit 399 bestandenen Tests in 31 Dateien (Workflow-Monitor, Journal und Autopilot).

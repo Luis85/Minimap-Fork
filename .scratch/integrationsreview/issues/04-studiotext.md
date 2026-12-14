@@ -8,7 +8,7 @@ stage: verify
 
 **Type:** bug
 
-**Status:** needs-triage
+**Status:** claimed
 
 [IR-04](../specs/befunde.md) · P0 · Studio · Fehler · 1–2 PT · Sicherheit hoch · Vor Merge ja
 
@@ -31,6 +31,8 @@ src/renderer/src/stores/browser-tabs.ts:70–89,233–250,327–333 und componen
 - [x] Ein Regressionstest reproduziert den Fehler vor der Korrektur. Danach bestehen Test und Nachstellfolge.
 - [x] Letzter, linker, eigener und rechter Tab sind mit Text und Aufnahme abgedeckt. Abbruch verändert nichts.
 - [x] Nach Wiederöffnung stimmen Prototyp, Route und Text. Nur ausdrücklich verworfene Entwürfe fehlen.
+- [x] Die ursprüngliche Viewportgröße bleibt bei abweichender Ansicht im selben Tab auf Wunsch wiederherstellbar.
+- [x] Eine Aufnahme wird erst nach bestätigter Entfernung des Entwurfs verworfen. Ein Fehler erhält Text und Aufnahme für einen neuen Versuch.
 
 ## Comments
 
@@ -69,3 +71,17 @@ Duplicate exports (2)
 14.12.2026 · Zur Prüfung. Der Entwurf behält den Ursprung statt des Tabindex. Probe D deckt eigenen, letzten und benachbarte Tabs, Aufnahme, erneutes Öffnen, Abbruch und weitere Eingabe während der Sicherung ab. Der temporäre Chat-Prüftab schreibt bei Navigation und Größenwechsel keinen eigenen Studio-Stand. Commits `e45126167` und `65d70b130`.
 
 `npm run check` und `npm run quality:change -- --base 601145ea9` am Stand `b7a5d0ecf` bestanden. [Prüfprotokoll der Welle A](../specs/welle-a-pruefung.md) mit Umfang, Grenzen und den Nachstellfolgen für die gemeinsame Abnahme.
+
+14.12.2026 · Zur Nachbesserung nach der gemeinsamen Prüfung. Die ergänzten Kriterien sind bis zur erneuten Gesamtprüfung offen.
+
+14.12.2026 · Erster gemeinsamer Korrekturlauf von `npm run check` bei `npm run typecheck` angehalten. Der Wiederherstellungstest prüft die gespeicherte Nachricht nun vor dem Einlesen mit dem echten Valibot-Schema `savedDraft`.
+
+```text
+tests/unit/renderer/src/components/preview/NativeReviewLeave.test.ts(63,69): error TS2719
+Types of property 'entry' are incompatible.
+Type 'string' is not assignable to type 'string & Brand<"EntryPath">'.
+```
+
+14.12.2026 · Wieder zur Prüfung. `91c81de7e` · A-F4/A-F5. Bei abweichendem Viewport bietet Studio die Rückkehr zur gespeicherten Größe im selben Tab an. Die Aufnahme bleibt bis zur bestätigten Entfernung des Entwurfs erhalten. Geprüft sind auch eigene Maße, Ablehnung, erneuter Versuch und konkurrierende Bedienung.
+
+`npm run check` und `npm run quality:change -- --base 12e8b69dc` bestanden. [Korrekturlauf und Nachweise](../specs/welle-a-nachpruefung.md).
