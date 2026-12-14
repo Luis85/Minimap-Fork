@@ -6,7 +6,7 @@ import { applyNativeEvent, type NativeEvent, type NativeSnapshot } from '../../s
 import { runId } from '../../shared/sessions/native-values'
 import type { NativeAgentProvider, NativeReply, SkillCatalog } from '../ports/native-agent-provider'
 import type { Disposable } from '../ports/disposable'
-import type { NativeFolders } from '../ports/native-folders'
+import type { NativeFolders, ConfirmWriter } from '../ports/native-folders'
 import { workspaceFiles, prepareContext, type ContextFiles } from './native-context'
 import { acceptsPlan, providerPrompt, checkCommand, refusedStart, steerTurn } from './native-commands'
 import { createReview } from './native-review'
@@ -14,7 +14,7 @@ import { nativeChanges } from './native-changes'
 import type { NativeIndex } from '../ports/native-index'
 import type { NativeEntry } from './native-store'
 import type { SessionOwnership } from '../providers'
-import { nativeWriter } from './native-writer'
+import { nativeWriter, claimConversationFolder } from './native-writer'
 import { nativeEvents } from './native-events'
 import { startAllowed, bounded, recoverActive, sameThread } from './native-recovery'
 import { nativeAnswers } from './native-answers'
@@ -47,6 +47,7 @@ export function createNativeConversation(
   let attached = false
   let binding = false
   let lease: Disposable | undefined
+  let writing = false
   let generation = 0
   let closing = false
   let detaching: Promise<unknown> | undefined
@@ -66,16 +67,16 @@ export function createNativeConversation(
 
   function advance(event: NativeEvent, next: NativeSnapshot) {
     entry.conversation.snapshot = next
-    const interim =
-      event.kind === 'context-usage' ||
-      (event.kind === 'tool' && event.tool.status === 'running' && !!event.tool.output)
-    events.record(event)
+    const transient = events.record(event)
     inspection.note(event)
     changes.points.note(event)
     if (next.phase === 'ended') attached = false
+    if (event.kind === 'connection-lost' && writing && lease) {
+      detaching = bounded(writer.retire(provider, lease))
+      lease = undefined
+    }
     if (event.kind === 'closed') writer.closed()
     if (next.phase !== 'active') release()
-    const transient = event.kind === 'text-delta' || interim
     if (!transient) entry.lastActivity = Date.now()
     save(transient, entry)
     if (!transient) changed(entry.environment)
@@ -89,7 +90,7 @@ export function createNativeConversation(
     if ('reason' in next) return
     generation++
     advance(event, next)
-    if (kind === 'connection-lost') {
+    if (kind === 'connection-lost' && !writer.retiring()) {
       detaching = bounded(provider.close(state.sessionId)).then((result) => {
         if (result && 'value' in result) writer.closed()
       })
@@ -157,6 +158,7 @@ export function createNativeConversation(
   }
 
   function release() {
+    writing = false
     finished?.()
     finished = undefined
     expected = undefined
@@ -164,13 +166,8 @@ export function createNativeConversation(
     lease = undefined
     answers.reset()
   }
-  async function claim(writer: boolean): Promise<NativeReply<Disposable>> {
-    const { environment, folder, cwd } = entry
-    const claim = await folders.claim(environment, folder, writer)
-    if ('reason' in claim) return claim
-    if (claim.value.path === cwd) return claim
-    claim.value.dispose()
-    return { reason: 'missing-folder' }
+  function claim(writer: boolean, confirm?: ConfirmWriter) {
+    return claimConversationFolder(folders, entry, writer, confirm, () => closing)
   }
   const permitted = () => !allowed || allowed(entry.environment, entry.cwd)
   async function readBound<T extends NativeReply<unknown>>(read: () => Promise<T>) {
@@ -251,7 +248,11 @@ export function createNativeConversation(
     return starting || !!expected || current().phase === 'active'
   }
 
-  async function start(draft: NativeDraft, guard?: () => Promise<boolean>): Promise<NativeReply<Conversation>> {
+  async function start(
+    draft: NativeDraft,
+    guard?: () => Promise<boolean>,
+    confirm?: ConfirmWriter
+  ): Promise<NativeReply<Conversation>> {
     const previous = checkCommand(entry, draft)
     if (previous) return previous
     if (running() || binding || closing || changes.modifying) return { reason: 'busy' }
@@ -266,9 +267,10 @@ export function createNativeConversation(
       if (allowed && !allowed(entry.environment, entry.cwd, draft.options)) return { reason: 'permission-required' }
       const result = await startAllowed(provider, current(), draft.options)
       if ('reason' in result) return result
-      const checked = await claim(draft.options.profile !== 'read-only')
+      const checked = await claim(draft.options.profile !== 'read-only', confirm)
       if ('reason' in checked) return checked
       lease = checked.value
+      writing = draft.options.profile !== 'read-only'
       if (guard && !(await guard().catch(() => false))) {
         release()
         return { reason: 'permission-required' }
@@ -368,6 +370,7 @@ export function createNativeConversation(
     }
     closing = false
   }
+  const idle = () => !binding && !running() && !changes.modifying && !writer.retiring()
   function dispose() {
     generation++
     closing = true
@@ -398,7 +401,7 @@ export function createNativeConversation(
       steerTurn(provider, current(), input, attached && !closing && approvalAllowed(current())),
     interrupt,
     close,
-    canDelete: () => !binding && !running() && !changes.modifying && !events.observed() && current().phase === 'ended',
+    canDelete: () => idle() && !events.observed() && current().phase === 'ended',
     dispose,
     running,
     stop

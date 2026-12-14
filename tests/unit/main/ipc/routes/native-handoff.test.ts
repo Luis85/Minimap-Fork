@@ -81,6 +81,8 @@ it('öffnet bei unbestätigtem CLI-Start nicht erneut und findet bei Erfolg den 
   const { call, a, data } = context
   const input = { ...(await source(context)), kind: 'terminal' as const, providerId: 'codex', accountId: undefined }
   expect(await call(native.transfer, input, a)).toHaveProperty('reason', 'unclear')
+  const { confirmed: _confirmed, accountId: _account, ...same } = input
+  expect(await call(native.saveTransfer, same, a)).toHaveProperty('reason', 'unclear')
   expect(await call(native.transfer, input, a)).toHaveProperty('reason', 'unclear')
   expect(launch).toHaveBeenCalledOnce()
   expect(await call(native.transfer, { ...input, id: crypto.randomUUID() }, a)).toMatchObject({

@@ -7,6 +7,7 @@ const id = v.pipe(v.string(), v.nonEmpty())
 const count = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
 const sequence = v.pipe(count, v.minValue(1))
 export const holdReasonSchema = v.picklist([
+  'checkout-busy',
   'profile',
   'target',
   'sensitive',

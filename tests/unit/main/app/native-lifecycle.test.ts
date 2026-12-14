@@ -1,6 +1,7 @@
 import { it, expect, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
-import { allowClose, confirmHistory, nativeHistoryGuard } from '@src/main/app/native-lifecycle'
+import { allowClose, confirmHistory, nativeHistoryGuard, nativeFoldersFor } from '@src/main/app/native-lifecycle'
+import { session } from '../../builders'
 import type { Page } from '@src/main/ports/page'
 
 const page = (id: number): Page => ({
@@ -11,6 +12,37 @@ const page = (id: number): Page => ({
   send: vi.fn()
 })
 const environment = { path: absolutePath('/repo'), name: 'Repo' }
+it('prüft vor und nach der Zustimmung auch Terminal-Sessions im Unterordner', async () => {
+  const root = environment.path
+  const child = session({ cwd: '/repo/src', location: 'app', status: 'running' })
+  const rows = [child]
+  const terminals = { isStartingIn: vi.fn(() => false), isResuming: () => false, isStopping: vi.fn(() => false) }
+  const folders = nativeFoldersFor(
+    'posix',
+    { linkedFolders: async () => ['/other'], reserveShellFolder: () => ({ dispose: vi.fn() }) },
+    { realPath: async (path) => path, directoryId: async (path) => path },
+    { environmentSessions: async () => rows },
+    terminals
+  )
+  expect(await folders.list(root)).toMatchObject({ value: [{ busy: true }, { busy: false }] })
+  const confirm = vi.fn(async () => true)
+  terminals.isStopping.mockReturnValueOnce(true)
+  expect(await folders.claimWriter(root, root, { kind: 'direct', confirm })).toEqual({ reason: 'busy' })
+  expect(confirm).not.toHaveBeenCalled()
+  confirm.mockImplementationOnce(async () => {
+    rows.push(session({ id: 'another', cwd: root, location: 'background', status: 'free' }))
+    return true
+  })
+  expect(await folders.claimWriter(root, root, { kind: 'direct', confirm })).toEqual({ reason: 'busy' })
+  expect(confirm).toHaveBeenCalledWith(root, ['terminal'])
+  rows.pop()
+  const target = await folders.claimWriter(root, root, { kind: 'workflow', reuse: child.id })
+  expect(target).toHaveProperty('value')
+  if ('value' in target) target.value.dispose()
+  terminals.isStartingIn.mockReturnValueOnce(true)
+  expect(await folders.claimWriter(root, root, { kind: 'direct', confirm })).toEqual({ reason: 'busy' })
+  expect(await folders.claimWriter(root, root, { kind: 'terminal', confirm })).toHaveProperty('value')
+})
 function historySetup() {
   const message = vi.fn().mockResolvedValueOnce(1).mockResolvedValue(0)
   const native = { stop: vi.fn(async () => {}), flushHistory: () => false, historyRevision: vi.fn(() => '1') }

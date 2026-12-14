@@ -1,5 +1,5 @@
 import type { AbsolutePath } from '../../shared/brands'
-import { sameFolder, type PathPlatform } from '../../shared/path-containment'
+import { sameFolder, containsPath, type PathPlatform } from '../../shared/path-containment'
 import { createNativeFolders, type createWorktrees } from '../git'
 import type { Page } from '../ports/page'
 import type { DialogHost } from '../ports/host-dialog'
@@ -181,10 +181,10 @@ export function nativeHistoryGuard(
 
 export function nativeFoldersFor(
   platform: PathPlatform,
-  worktrees: ReturnType<typeof createWorktrees>,
-  gitFiles: AppParts['gitFiles'],
-  sessions: Sessions,
-  terminals: ReturnType<typeof createTerminals>
+  worktrees: Pick<ReturnType<typeof createWorktrees>, 'linkedFolders' | 'reserveShellFolder'>,
+  gitFiles: Pick<AppParts['gitFiles'], 'realPath' | 'directoryId'>,
+  sessions: Pick<Sessions, 'environmentSessions'>,
+  terminals: Pick<ReturnType<typeof createTerminals>, 'isStartingIn' | 'isResuming' | 'isStopping'>
 ) {
   return createNativeFolders({
     platform,
@@ -194,13 +194,19 @@ export function nativeFoldersFor(
     reserve: worktrees.reserveShellFolder,
     async occupied(root) {
       const active = await sessions.environmentSessions(root, { fresh: true })
-      return (path) =>
-        terminals.isStartingIn(path) ||
-        active.some(
+      return (path, owner) => {
+        // Der manuelle Terminalstart hat bereits beginStart durchlaufen.
+        if (owner?.kind !== 'terminal' && terminals.isStartingIn(path)) return true
+        const present = active.filter(
           (item) =>
-            sameFolder(item.worktree ?? item.cwd, path, platform) &&
+            item.id !== owner?.reuse &&
+            (item.worktree ? sameFolder(item.worktree, path, platform) : containsPath(path, item.cwd, platform)) &&
             (item.location !== 'nowhere' || terminals.isResuming(item.id))
         )
+        if (present.some((item) => !item.location || terminals.isStopping(item.id) || terminals.isResuming(item.id)))
+          return true
+        return present.length ? JSON.stringify(present.map((item) => item.id).sort()) : false
+      }
     }
   })
 }

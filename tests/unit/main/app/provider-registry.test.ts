@@ -20,6 +20,19 @@ function app(status: ClaudeStatus) {
 }
 
 describe('Anbieter je App', () => {
+  it('erlaubt die Übergabe an ein registriertes Terminal ohne Chatmodul nur bei gültiger Richtlinie', () => {
+    const { registry, native } = app({ state: 'ok' })
+    const policy = vi.fn(() => true)
+    const bound = registeredChat(registry, native.id, policy)
+    const target = { ...terminal, kind: 'terminal' as const, handoff: true }
+    expect(bound.allows('/repo', target, '/worktree')).toBe(true)
+    expect(policy).toHaveBeenCalledWith('/repo', target, '/worktree')
+    expect(bound.allows('/repo', { ...target, instanceId: native.id })).toBe(false)
+    expect(bound.allows('/repo', { ...target, kind: 'native' })).toBe(false)
+    expect(bound.allows('/repo', { ...target, handoff: false })).toBe(false)
+    policy.mockReturnValue(false)
+    expect(bound.allows('/repo', target)).toBe(false)
+  })
   it('bindet Terminal und Chat an dieselbe Instanz und prüft je Chat die aktive Richtlinie', () => {
     const host = parts()
     const primary = host.native.codex()

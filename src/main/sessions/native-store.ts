@@ -13,6 +13,7 @@ import type { NativeReply } from '../ports/native-agent-provider'
 
 export interface NativeSeed {
   permitted?: () => boolean
+  recheck?: () => Promise<boolean>
   accountId: NativeSnapshot['accountId']
   text: string
   name: string

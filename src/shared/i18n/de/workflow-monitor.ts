@@ -136,6 +136,7 @@ export const workflowMonitor = {
     secret: 'Geheimnis'
   },
   errors: {
+    'checkout-busy': 'Ein anderer Auftrag belegt die Arbeitskopie. Wiederhole den Schritt, sobald der Ordner frei ist.',
     profile: 'Das Agentenprofil ist nicht verfügbar.',
     target: 'Ziel oder Aktion ist nicht konfiguriert.',
     sensitive: 'Vertraulicher Inhalt wurde blockiert.',

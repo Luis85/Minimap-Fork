@@ -28,6 +28,8 @@ export function registeredChat(registry: ProviderRegistry, id: string, permitted
     if (native) modules.set(target.instanceId, native)
   }
   const allows: ProviderPolicy['allows'] = (root, use, cwd) => {
+    if (use.kind === 'terminal')
+      return !!use.handoff && !!registry.resolve(use.instanceId)?.terminal && permitted(root, use, cwd)
     const bound = modules.get(use.instanceId)
     return (
       use.kind === 'native' &&

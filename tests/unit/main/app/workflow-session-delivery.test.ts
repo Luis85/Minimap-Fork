@@ -36,7 +36,11 @@ function setup(attach = true) {
     schedulePush: vi.fn()
   }
   const permitted = vi.fn(() => true)
+  const claimWriter = vi
+    .fn<import('@src/main/ports/native-folders').NativeFolders['claimWriter']>()
+    .mockResolvedValue({ value: { dispose: vi.fn() } })
   const port = createPromptPort({
+    claimWriter,
     permitted,
     platform: 'posix',
     dialog: { message: async () => 1 },
@@ -55,9 +59,17 @@ function setup(attach = true) {
     readOnly: true,
     stillAllowed: vi.fn(async () => true)
   }
-  return { port, request, scope, terminals, start, resume, permitted }
+  return { port, request, scope, terminals, start, resume, permitted, claimWriter }
 }
 describe('Interaktive Zustellung im Fenster', () => {
+  it('nimmt nur die bereits gewählte Session von der Belegungsprüfung aus', async () => {
+    const { port, request, resume, claimWriter, terminals } = setup(false)
+    claimWriter.mockResolvedValueOnce({ reason: 'busy' })
+    expect(await port.send({ ...request, reuse, readOnly: false, target: 'selected:abc' })).toEqual({ reason: 'fail' })
+    expect(claimWriter).toHaveBeenCalledWith(environment, environment, { kind: 'workflow', reuse: sessionId })
+    expect(resume).not.toHaveBeenCalled()
+    expect(terminals.endPrompt).toHaveBeenCalledOnce()
+  })
   it('startet mit der freigegebenen Einschränkung und zeigt das reservierte Terminal', async () => {
     const { port, request, start } = setup()
     expect(await port.send(request)).toEqual({ sessionId })

@@ -31,6 +31,9 @@ import type { Disposable } from '../../ports/disposable'
 import type { CopyNote, StartPhase } from '../../../shared/session-progress'
 import { environmentPathIn, reportSessionProgress } from './window'
 import { startCancels } from './start-cancels'
+import type { NativeFolders } from '../../ports/native-folders'
+import type { DialogHost } from '../../ports/host-dialog'
+import { confirmWriter } from './confirm-writer'
 
 /** So oft geht die Ausgabe der Vorbereitung höchstens an die Seite. */
 const OUTPUT_EVERY_MS = 100
@@ -91,6 +94,7 @@ function dialogInput(
 }
 
 export interface NewSessionRouteDependencies extends NewSessionDependencies {
+  checkout?: { nativeSessions: Pick<NativeFolders, 'claimWriter'>; system: { dialog: Pick<DialogHost, 'message'> } }
   chatAllowed?: (root: string, folder: string, providerId: string) => boolean
   platform: NewSessionDependencies['platform'] & Pick<HostPlatform, 'claudeTerminal' | 'shellVariables'>
   data: NewSessionDependencies['data'] & Pick<ClaudeData, 'settingsVariables' | 'claudeDefaults'>
@@ -111,6 +115,30 @@ export interface NewSessionRouteDependencies extends NewSessionDependencies {
     ): Promise<WorktreeForm>
     /** Gäbe es Befehle der Vorbereitung (worktree-management/06)? */
     expectsSetup(environmentPath: string): Promise<boolean>
+  }
+}
+
+function manualStart(
+  parts: NewSessionRouteDependencies,
+  root: AbsolutePath,
+  page: Page,
+  signal: AbortSignal
+): NewSessionDependencies {
+  const { checkout } = parts
+  if (!checkout) return parts
+  return {
+    ...parts,
+    async reserveManual(cwd) {
+      const result = await checkout.nativeSessions.claimWriter(root, cwd, {
+        kind: 'terminal',
+        confirm: confirmWriter(checkout.system.dialog, page)
+      })
+      if ('reason' in result) return
+      if (!signal.aborted && !page.isDestroyed() && parts.registry.environmentOf(page)?.path === root)
+        return result.value
+      result.value.dispose()
+      return undefined
+    }
   }
 }
 
@@ -171,7 +199,7 @@ export function routeNewSession(router: AppRouter, dependencies: NewSessionRoute
         }
         const running = cancels.begin(sender, requestId)
         return startNewSession(
-          dependencies,
+          manualStart(dependencies, path, sender, running.signal),
           path,
           input,
           sender,

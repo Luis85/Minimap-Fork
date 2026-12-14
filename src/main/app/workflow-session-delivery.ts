@@ -6,10 +6,12 @@ import { publish } from '../page/publish'
 import type { StartInput } from '../sessions'
 import type { StartSessionResult, ResumeSessionResult } from '../../shared/session'
 import type { PromptRequest } from '../workflows'
+import type { NativeFolders } from '../ports/native-folders'
 import { deliverPrompt } from './workflow-prompt'
 import { confirmSession, resolveSession, stillSelected, type ConsentParts } from './workflow-session-consent'
 
 interface Parts extends ConsentParts {
+  claimWriter?: NativeFolders['claimWriter']
   permitted: (root: string, cwd: string, model: string | undefined) => boolean
   start: (request: PromptRequest, input: StartInput) => Promise<StartSessionResult>
   resume: (request: PromptRequest, id: SessionId) => Promise<ResumeSessionResult>
@@ -76,7 +78,16 @@ async function existing(parts: Parts, request: PromptRequest, prompt: string, al
   const current = () => alive() && !parts.terminals.isStopping(id)
   if (!(await allowed(request, current)) || !parts.terminals.beginPrompt(id)) return failed
   try {
-    return await sendExisting(parts, request, session, prompt, current)
+    const hold = await parts.claimWriter?.(request.environment, request.cwd ?? request.environment, {
+      kind: 'workflow',
+      reuse: id
+    })
+    if (hold && 'reason' in hold) return failed
+    try {
+      return await sendExisting(parts, request, session, prompt, current)
+    } finally {
+      hold?.value.dispose()
+    }
   } finally {
     parts.terminals.endPrompt(id)
   }

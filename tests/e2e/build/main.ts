@@ -13,6 +13,7 @@ import { fakeAutopilotQuestionRuns } from '../../fakes/autopilot-questions'
 import { fixtureRoot, platform, terminalFixture } from '../../fakes/platform'
 import { withEarlyAttachFailures } from '../../fakes/pty'
 import { replaceableSystemHost } from '../../fakes/system-host'
+import { messages } from '../../../src/shared/i18n/current'
 
 const parts = hostParts(platform)
 const files = { ...parts.files }
@@ -49,7 +50,17 @@ compose(
     autopilotQuestions: fakeAutopilotQuestionRuns(fixtureRoot),
     logged: (log) => {
       const services = parts.logged(log)
-      return { ...services, ...replaceableSystemHost(log, files), agentProvider: { ...services.agentProvider, turns } }
+      const system = replaceableSystemHost(log, files)
+      // Nordlicht enthält bereits laufende Sessions. Für den gewollten parallelen
+      // Start der Ersatz-CLI wählen die Fälle „Einmal parallel starten“. Der
+      // Board-Fall prüft die Frage selbst über host.mockDialog.
+      const message = system.dialog.message
+      system.dialog.message = (page, question) => {
+        const writer = messages().nativeChat.writer
+        if (question.message === writer.title && question.buttons?.[1] === writer.continue) return Promise.resolve(1)
+        return message(page, question)
+      }
+      return { ...services, ...system, agentProvider: { ...services.agentProvider, turns } }
     },
     // Für den Treiber (`host.autopilot`): der Start ohne Klick, bis der Wächter ihn auslöst (always-on-agents/03).
     exposeUnattendedStart: (start) => {

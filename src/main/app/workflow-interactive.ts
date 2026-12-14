@@ -1,4 +1,5 @@
 import type { DialogHost } from '../ports/host-dialog'
+import type { NativeFolders } from '../ports/native-folders'
 import { pathPlatformFor } from '../../shared/path-containment'
 import type { ScopeOf } from '../page/window-scope'
 import type { WindowRegistry } from '../ports/window-registry'
@@ -14,6 +15,7 @@ import { createInteractiveExecutor } from '../workflows'
 import { createPromptPort } from './workflow-session-delivery'
 
 interface Parts {
+  claimWriter: NativeFolders['claimWriter']
   dialog: Pick<DialogHost, 'message'>
   start: NewSessionDependencies
   resume: ResumeDependencies
@@ -25,6 +27,7 @@ interface Parts {
 
 export function createWorkflowInteractive(parts: Parts) {
   const port = createPromptPort({
+    claimWriter: parts.claimWriter,
     permitted: (root, cwd, model) => parts.start.terminalAllowed?.(root, cwd, model) ?? false,
     list: parts.list,
     dialog: parts.dialog,

@@ -1,5 +1,16 @@
 import { nativeQueue } from './native-queue'
 export const nativeChat = {
+  writer: {
+    title: 'Another task can change these files',
+    risk: 'The two tasks could overwrite each other’s changes. Choose a separate worktree or wait until the folder is free.',
+    chat: 'Chat agent',
+    direct: 'Terminal agent',
+    terminal: 'Terminal session',
+    automatic: 'Automatic task',
+    workflow: 'Workflow',
+    back: 'Go back',
+    continue: 'Start in parallel once'
+  },
   historySave: {
     warning: 'Chat history not saved',
     detail: 'You may lose replies when you quit. Return to the chat to save again or copy the text.',

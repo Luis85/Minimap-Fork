@@ -23,7 +23,8 @@ export interface WorkflowExecution {
 export type WorkflowOutcome =
   | { kind: 'complete'; outputs?: EngineValues }
   | { kind: 'ask'; questionId: string }
-  | { kind: 'fail' | 'reject' | 'unknown' | 'timeout' }
+  | { kind: 'fail' | 'unknown' | 'timeout' }
+  | { kind: 'reject'; blockedBy?: 'checkout-busy' }
   | { kind: 'revise'; targetId: string; safeToRepeat: true }
 
 /** Die Verfügbarkeit erteilt kein Recht. Nur die Ausführungssteuerung startet über policy.perform. */

@@ -38,6 +38,8 @@ export interface NewSessionDependencies {
   terminalAllowed?: (root: string, cwd?: string, model?: string) => boolean
   /** Bei verwalteten Starts unmittelbar vor dem CLI-Aufruf erneut prüfen. */
   canLaunch?: () => Promise<boolean>
+  /** Nur manuelle Starts. Handoffs und Automatik bringen ihre Reservierung schon mit. */
+  reserveManual?: (cwd: AbsolutePath) => Promise<Disposable | undefined>
   platform: Pick<HostPlatform, 'id'>
   cli: Pick<ClaudeCli, 'startInBackground'>
   data: Pick<ClaudeData, 'startedSessionId' | 'bypassDisclaimerAccepted'>
@@ -342,7 +344,14 @@ async function start(
       : { ...input, prompt: fillWorktreePlaceholders(input.prompt, worktree) }
   // Aus dem Studio: das Werkzeug `report_result` nur bei diesem ersten Start (design-studio/24).
   const tool = input.studio ? await dependencies.studioTool?.start(environmentPath, root) : undefined
+  let reservation: Disposable | undefined
   try {
+    if (dependencies.reserveManual) {
+      reservation = await dependencies.reserveManual(cwd)
+      if (!reservation) throw new Failed('busy', messages().nativeChat.writer.title)
+      if (dependencies.terminalAllowed && !dependencies.terminalAllowed(environmentPath, cwd, input.model))
+        throw new Failed('invalid-input', messages().failures.common.executionDenied)
+    }
     const started = await launch(dependencies, tool ? { ...filled, mcpConfig: tool.config } : filled, cwd, env, {
       progress,
       viaTerminal
@@ -352,6 +361,8 @@ async function start(
   } catch (error) {
     tool?.cancel()
     throw error
+  } finally {
+    reservation?.dispose()
   }
 }
 

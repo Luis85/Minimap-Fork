@@ -42,7 +42,9 @@ nordlicht(({ openProject, start }) => {
 
     test('legt Feature und Ticket an, startet daraus eine Session und springt zwischen beiden', async () => {
       const agents = await readFile(agentsFile, 'utf8')
+      const conflict = await host.mockDialog('message')
       try {
+        await conflict.resolveWith(1)
         await openProject()
         await showFeatures()
         await find('button*=Neues Feature').click()
@@ -52,6 +54,13 @@ nordlicht(({ openProject, start }) => {
         await find('button*=Anlegen + Feature klären', find('dialog[open]')).click()
         // Erst entstehen die Dateien samt Ticket „Erstes Konzept“, dann startet gleich eine Session daran.
         await expect(find('.start-terminal')).toBeVisible()
+        expect((await conflict.calls())[0]?.[1]).toMatchObject({
+          message: 'Ein anderer Auftrag kann diese Dateien ändern',
+          buttons: ['Zurück zur Auswahl', 'Einmal parallel starten'],
+          defaultId: 0,
+          cancelId: 0
+        })
+        await conflict.restore()
         expect(await readFile(join(scratch, 'beta-aendern', 'spec.md'), 'utf8')).toContain('title: "Beta Ändern"')
         const concept = join(scratch, 'beta-aendern', 'issues', '01-erstes-konzept.md')
         expect(await readFile(concept, 'utf8')).toContain('# 01: Erstes Konzept')
@@ -238,6 +247,7 @@ nordlicht(({ openProject, start }) => {
         await expect(find('option[value="bug"]', find('dialog[open] select'))).not.toBeAttached()
         await keys(Key.Escape)
       } finally {
+        await conflict.restore()
         await writeFile(agentsFile, agents)
       }
     })

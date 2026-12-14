@@ -1,4 +1,4 @@
-import type { AbsolutePath } from '../../shared/brands'
+import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { Disposable } from './disposable'
 import type { NativeReply } from './native-agent-provider'
 
@@ -6,7 +6,23 @@ interface Folder {
   key: string
   path: AbsolutePath
 }
+type WriterKind = 'chat' | 'direct' | 'workflow' | 'terminal' | 'automatic'
+export type ConfirmWriter = (path: AbsolutePath, owners: WriterKind[]) => Promise<boolean>
+export interface CheckoutWriter {
+  kind: WriterKind
+  /** Bereits durch die Workflow-Zustellung reservierte Zielsession. */
+  reuse?: SessionId
+  confirm?: ConfirmWriter | undefined
+  /** Erst nach sicherem Start und nur bis zur Anforderung des Stopps. */
+  canShare?: () => boolean
+}
 export interface NativeFolders {
   list(root: AbsolutePath): Promise<NativeReply<(Folder & { busy: boolean })[]>>
-  claim(root: AbsolutePath, key: string | undefined, writer: boolean): Promise<NativeReply<Folder & Disposable>>
+  claim(
+    root: AbsolutePath,
+    key: string | undefined,
+    writer: boolean,
+    owner?: CheckoutWriter
+  ): Promise<NativeReply<Folder & Disposable>>
+  claimWriter(root: AbsolutePath, cwd: AbsolutePath, owner: CheckoutWriter): Promise<NativeReply<Disposable>>
 }

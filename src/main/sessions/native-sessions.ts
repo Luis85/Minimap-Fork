@@ -246,7 +246,7 @@ export function createNativeSessions(
     if (access.state !== 'ready') return { reason: access.reason }
     if (seed && seed.accountId !== access.accountId) return { reason: 'wrong-account' }
     if (disposed) return { reason: 'unavailable' }
-    if (!allowed(root, cwd)) return { reason: 'permission-required' }
+    if ((seed?.recheck && !(await seed.recheck())) || !allowed(root, cwd)) return { reason: 'permission-required' }
     const id = parse(sessionId, randomUUID())
     const reply = await provider.open({ sessionId: id, accountId: access.accountId, cwd }, (event) =>
       all.value.get(id)?.receive(event)
@@ -407,6 +407,7 @@ export function createNativeSessions(
     open,
     openLinked: openBound,
     claimFolder: folders.claim,
+    claimWriter: folders.claimWriter,
     relations,
     permits: (root: AbsolutePath, use: ProviderUse, cwd: AbsolutePath) =>
       !disposed && (!allows || allows(root, use, cwd)),

@@ -277,7 +277,8 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         chatTerminal(newSessionParts, shellParts),
         jobs,
         parts.preview,
-        parts.extensions
+        parts.extensions,
+        system.dialog
       ),
       routeProviders(
         router,
@@ -289,7 +290,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         system.dialog,
         list?.invalidateSessionMetadata
       ),
-      routeNewSession(router, newSessionParts),
+      routeNewSession(router, { ...newSessionParts, checkout: parts }),
       routeExplorer(router, {
         host,
         files,
@@ -404,7 +405,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         appData,
         registry,
         scopeOf,
-        sessionsOf: (environment) => list.environmentSessions(environment),
+        sessionsOf: (environment, options) => list.environmentSessions(environment, options),
         log
       }),
       routeStudioNotes(router, { files, watcher, registry, scopeOf, log, captures: parts.browser }),

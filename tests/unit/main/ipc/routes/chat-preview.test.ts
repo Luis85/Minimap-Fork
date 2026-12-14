@@ -62,7 +62,7 @@ function setup(pending = false) {
       consoleLine = line
       return host
     },
-    folders: { claim, list: vi.fn() }
+    folders: { claim, list: vi.fn(), claimWriter: vi.fn() }
   })
   const { studio } = preview
   const run = (action: PreviewRequest['action'], sender = page, sessionId = one) =>

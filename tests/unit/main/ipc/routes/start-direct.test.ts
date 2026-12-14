@@ -11,6 +11,7 @@ import { createProviderRegistry, createSessionOwnership } from '@src/main/provid
 import { sessionIdFrom } from '@src/shared/brands'
 
 import { command, environment, files } from './shell-environment'
+import { createNativeFolders } from '@src/main/git'
 
 it.each([
   { folder: undefined, cwd: environment.path },
@@ -30,6 +31,15 @@ it.each([
     const providers = createProviderRegistry()
     const ownership = createSessionOwnership()
     const allows = vi.fn(() => true)
+    const message = vi.fn().mockResolvedValue(0)
+    const folders = createNativeFolders({
+      platform: 'win32',
+      linked: async () => [],
+      realPath: async (path) => path,
+      directoryId: async (path) => path,
+      occupied: async () => () => false,
+      reserve: () => ({ dispose: vi.fn() })
+    })
     providers.register({
       instanceId: 'local',
       terminal: {
@@ -54,7 +64,7 @@ it.each([
         },
         pathPlatform: 'win32',
         scopeOf: scopes.scopeOf,
-        direct: { providers, ownership, policy: { allows } }
+        direct: { providers, ownership, policy: { allows }, nativeSessions: folders, system: { dialog: { message } } }
       })
     )
     const request = { instanceId: 'local', ...(folder && { folder }), prompt: '--äh & x' }
@@ -72,6 +82,9 @@ it.each([
       const { shellId } = reply.value
       const id = sessionIdFrom(shellId.slice('agent-'.length))!
       expect(ownership.reserve(id)).toBeUndefined()
+      expect(await folders.claim(environment.path, undefined, true)).toEqual({ reason: 'busy' })
+      expect(await start()).toHaveProperty('reason')
+      expect(message).toHaveBeenCalledWith(owner, expect.objectContaining({ defaultId: 0, cancelId: 0 }))
       const pty = ptys.last()
       expect(pty.request).toMatchObject({ file: 'cli.exe', args: ['--', request.prompt], cwd })
       const old = '11c32579-2b7c-42d7-9e97-181c3100ec84'
@@ -108,9 +121,17 @@ it.each([
       expect(pty.written).toEqual(['neu'])
       expect(await route.call(shell.program, { shellId }, owner)).toEqual({ running: true, command: 'local' })
       pty.exit()
+      const chat = await folders.claim(environment.path, undefined, true, { kind: 'chat', canShare: () => true })
+      expect(chat).toHaveProperty('value')
       expect(ownership.reserve(id)).toBeDefined()
       expect(await reconnect(current)).toEqual(cancelled)
       expect(ptys.spawned).toHaveLength(1)
+      message.mockResolvedValueOnce(1)
+      expect(await start()).toHaveProperty('value')
+      if ('value' in chat) chat.value.dispose()
+      expect(await folders.claim(environment.path, undefined, true)).toEqual({ reason: 'busy' })
+      ptys.last().exit()
+      expect(await folders.claim(environment.path, undefined, true)).toHaveProperty('value')
     } finally {
       scopes.dispose()
       for (const pty of ptys.spawned) pty.exit({ killed: true })

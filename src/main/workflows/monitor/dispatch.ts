@@ -68,7 +68,7 @@ export function createDispatch(parts: Delivery) {
     if ('reason' in effect) return effect
     const { right, target } = effect
     const questionId = run.checkpoints.find((c) => c.issued.includes(command.invocationId))?.questionId
-    return policy.perform<WorkflowOutcome>(
+    const result = await policy.perform<WorkflowOutcome>(
       { command, checkpoint: checkpoint.sequence, right, target, ...localCost(effect, command) },
       async ({ node, run, secrets, stillAllowed: check }) => {
         const stillAllowed = async () => (await check()) && !terminated(run, signal)
@@ -97,6 +97,9 @@ export function createDispatch(parts: Delivery) {
         })
       }
     )
+    if ('value' in result && result.value.kind === 'reject' && result.value.blockedBy)
+      return { reason: result.value.blockedBy }
+    return result
   }
 
   function finish(command: EngineCommand, reply: Reply, page?: Page) {

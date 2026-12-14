@@ -135,6 +135,7 @@ export const workflowMonitor = {
     secret: 'Secret'
   },
   errors: {
+    'checkout-busy': 'Another task is using this working directory. Retry the step when it is free.',
     profile: 'The agent profile is unavailable.',
     target: 'Configure the action and target.',
     sensitive: 'Sensitive content was blocked.',
