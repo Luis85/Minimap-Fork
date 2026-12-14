@@ -60,10 +60,10 @@ test.describe('Kopfzeile je Bereich (app-rahmen/66)', () => {
   })
 
   test('Name und erste Zeilen beginnen in Sessions, Dateien, Worktrees und Studio bei 16 px', async () => {
-    // Je Bereich: die Zeilen, die gemessen werden, und worauf zu warten ist. Die Filter über dem Baum fehlen
-    // ohne Sessions, der Hauptordner in Worktrees ohne Git; dann steht dort ein zentrierter Hinweis.
+    // Je Bereich: die Zeilen, die gemessen werden, und worauf zu warten ist. Der Chip „Filter aktiv“ steht nur mit
+    // einem Filter (app-rahmen/72), der Hauptordner in Worktrees fehlt ohne Git; dann steht dort ein zentrierter Hinweis.
     const cases = [
-      ['sessions', ['.session-filters', '#session-tree li[role="treeitem"]'], '#session-tree'],
+      ['sessions', ['.filter-line', '#session-tree li[role="treeitem"]'], '#session-tree'],
       ['explorer', ['.search-trigger', '[role="tree"] li[role="treeitem"]'], '[role="tree"] li[role="treeitem"]'],
       ['worktrees', ['.main-row'], '.main-row, .empty'],
       ['studio', ['.side-section', '[data-studio-unset]'], '[data-studio-unset]']
