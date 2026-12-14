@@ -1,5 +1,6 @@
 /** Vertrag für den Bereich Neue Session. */
 import * as v from 'valibot'
+import { agentProviderIdSchema, geminiModeSchema } from '../agent-provider'
 import {
   efforts,
   models,
@@ -50,9 +51,11 @@ const newSessionRequest = schemaOf<NewSessionRequest>()(
   v.object({
     remember: v.optional(v.literal(false)),
     folder: path,
+    providerId: v.optional(agentProviderIdSchema),
     model,
     effort: v.optional(v.picklist(efforts)),
     permissionMode: v.optional(v.picklist(permissionModes)),
+    mode: v.optional(geminiModeSchema),
     name,
     prompt,
     worktree: v.optional(worktreeRequest),
@@ -75,9 +78,11 @@ const worktreeForm = schemaOf<WorktreeForm>()(
 const choices = schemaOf<NewSessionChoices>()(
   v.object({
     folder: v.string(),
+    providerId: v.optional(agentProviderIdSchema),
     model,
     effort: v.optional(v.picklist(efforts)),
-    permissionMode: v.optional(v.picklist(permissionModes))
+    permissionMode: v.optional(v.picklist(permissionModes)),
+    mode: v.optional(geminiModeSchema)
   })
 )
 

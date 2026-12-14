@@ -1,4 +1,5 @@
 /** Was der Dialog „Neue Session“ zur Wahl stellt und was er zurückgibt. */
+import { efforts, type AgentProviderId, type GeminiMode } from './agent-provider'
 import type { WorktreeUnavailable } from './git/new-worktree'
 
 /**
@@ -18,7 +19,7 @@ export type Model = keyof typeof modelAliases
 /** In der Reihenfolge des Dialogs. */
 export const models = Object.keys(modelAliases) as readonly Model[]
 
-export const efforts = ['low', 'medium', 'high', 'xhigh', 'max'] as const
+export { efforts }
 
 /** In der Reihenfolge des Dialogs: `bypassPermissions` steht unten. */
 export const permissionModes = ['manual', 'acceptEdits', 'plan', 'auto', 'dontAsk', 'bypassPermissions'] as const
@@ -33,9 +34,11 @@ export type PermissionMode = (typeof permissionModes)[number]
 export interface NewSessionChoices {
   /** Startordner, relativ zur Umgebung. `''` ist die Umgebung selbst. */
   folder: string
+  providerId?: AgentProviderId | undefined
   model?: Model | undefined
   effort?: Effort | undefined
   permissionMode?: PermissionMode | undefined
+  mode?: GeminiMode | undefined
 }
 
 /**
