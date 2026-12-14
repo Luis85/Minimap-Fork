@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { exists, expect, find, test } from './harness.mjs'
 import { project } from './shared.mjs'
 
-// Hilfen und Tickets für das, was von 04-workflow-board blieb (technik/212), und für 32b-suche-quellen.
+// Hilfen und Tickets für das, was von 04-workflow-board blieb (technik/212).
 
 export const scratch = join(project, '.scratch')
 // Die geteilte Workflow-Konfiguration liegt in `.minimap/`, unabhängig vom Basisordner.

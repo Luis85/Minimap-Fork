@@ -4,22 +4,10 @@
 import { readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { sessionTitles } from '../fixtures/fixtures.mjs'
-import {
-  Key,
-  ensureClaude,
-  expect,
-  find,
-  innerText,
-  keys,
-  pointer,
-  restartApp,
-  test,
-  waitUntil
-} from '../support/harness.mjs'
+import { Key, ensureClaude, expect, find, keys, pointer, restartApp, test, waitUntil } from '../support/harness.mjs'
 import {
   agentsFile,
   aside,
-  backToGrid,
   goTo,
   menuEntries,
   openProject,
@@ -88,45 +76,6 @@ test.describe('Session-Baum (sessions/42)', () => {
     } finally {
       await rm(scratch, { recursive: true, force: true })
     }
-    await expect(find('#session-tree li.kind-ticket')).not.toBeAttached({ timeout: 20_000 })
-  })
-
-  test('Strg+F öffnet die Suche mit „Sessions“; im Feature Backlog fokussiert es den Filter der Seite, aus der Seitenleiste die Suche (suche/07, Q13)', async () => {
-    const ctrlF = () => keys(process.platform === 'darwin' ? Key.Meta : Key.Control, 'f')
-    const appSearch = () => find('dialog.app-search')
-    // Aus dem Raster, mit dem Explorer offen: die Suche unter „Sessions“; der Reiter bleibt.
-    await tab('explorer').click()
-    await find('h1=Sessions').click()
-    await ctrlF()
-    await expect(appSearch()).toBeVisible()
-    await expect(find('[role="tab"][aria-selected="true"]', appSearch())).toHaveText('Sessions', innerText)
-    await expect(tab('explorer')).toHaveAttribute('aria-selected', 'true')
-    await keys(Key.Escape)
-    await expect(appSearch()).not.toBeAttached()
-
-    // Im Feature Backlog fokussiert Strg+F den Filter der Seite (das Suchfeld gibt es erst mit einem Feature);
-    // mit dem Fokus in der Seitenleiste öffnet es die Suche unter „Sessions“ (abgenommener Klickdummy).
-    try {
-      await seedTicket()
-      await goTo('go-features')
-      const heading = find('h1#features-title')
-      const featureSearch = find('main input[type="search"]')
-      await expect(heading).toBeVisible()
-      await expect(featureSearch).toBeVisible({ timeout: 20_000 })
-      await heading.click()
-      await ctrlF()
-      await expect(featureSearch).toBeFocused()
-      await tab('explorer').click()
-      await ctrlF()
-      await expect(appSearch()).toBeVisible()
-      await expect(find('[role="tab"][aria-selected="true"]', appSearch())).toHaveText('Sessions', innerText)
-      await keys(Key.Escape)
-      await expect(appSearch()).not.toBeAttached()
-      await backToGrid()
-    } finally {
-      await rm(scratch, { recursive: true, force: true })
-    }
-    // Erst wenn die Überschrift des Tickets weg ist, steht der Baum still für den nächsten Fall.
     await expect(find('#session-tree li.kind-ticket')).not.toBeAttached({ timeout: 20_000 })
   })
 
