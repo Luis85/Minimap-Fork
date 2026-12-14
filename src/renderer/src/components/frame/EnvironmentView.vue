@@ -129,6 +129,8 @@ const areas = useRibbonAreas({
 })
 const anyDrawer = computed(() => drawerVisible.value || drawer.rightDrawerVisible)
 const drawerBlocksWorkspace = computed(() => anyDrawer.value && !drag.fromSidebar)
+const overviewHidden = computed(() => fullscreen.value || !!mainView.page)
+const statusBarInert = computed(() => anyDrawer.value || drag.picker === 'open')
 const {
   hovered: workspaceDropShown,
   over: overWorkspace,
@@ -248,7 +250,7 @@ onBeforeUnmount(() => {
       <div ref="content" class="content">
         <SessionOverview
           ref="overview"
-          :hidden="fullscreen || !!mainView.page"
+          :hidden="overviewHidden"
           :environment-path="environment.path"
           @open-layout="openArrangement"
           @slot="(id, slot) => setSlot(tileSlots, id, slot)"
@@ -297,7 +299,7 @@ onBeforeUnmount(() => {
     </aside>
     <GitBar v-if="gitBar.open" :inert="drag.picker === 'open'" />
     <RightSidebarDrop />
-    <EnvironmentStatusBar :path="environment.path" :inert="anyDrawer || drag.picker === 'open'" />
+    <EnvironmentStatusBar :path="environment.path" :inert="statusBarInert" />
     <OperationStack />
   </div>
 </template>
