@@ -273,7 +273,8 @@ nordlicht(({ openProject }) => {
         })
         await settleBlockedNavigation()
         await writeFile(inProject('Fremd.md'), 'Danach noch verbunden')
-        await expect(find('article', preview())).toHaveText('Danach noch verbunden')
+        // Über dem Text steht die Lesezeit („3 Wörter · 1 Min. Lesezeit“).
+        await expect(find('article', preview())).toContainText('Danach noch verbunden')
       })
 
       await test.step('Das Fenster ist noch in der App', async () => {

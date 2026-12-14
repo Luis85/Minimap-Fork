@@ -46,7 +46,10 @@ export function useStartState() {
 
   test.afterEach(async () => {
     await restoreAgents()
-    await Promise.all([...created].map((path) => rm(inProject(path), { recursive: true, force: true })))
+    // Unter Windows hält der Dateiwächter der App einen eben gelesenen Ordner kurz fest (EPERM): erneut versuchen.
+    await Promise.all(
+      [...created].map((path) => rm(inProject(path), { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }))
+    )
     created.clear()
     // Eine Journey, die mit offener Suche endet oder abbrach: Die Suche liegt modal über der Seitenleiste.
     if (await exists(searchDialog()).catch(() => false)) {
