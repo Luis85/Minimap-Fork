@@ -4,7 +4,7 @@ Eine schmale Symbolleiste ganz links, das **Ribbon**, wird die Hauptnavigation d
 
 - Recherche: [`research/seitenleiste-links/dossier.md`](../research/seitenleiste-links/dossier.md) (ITER-01, 2026-12-14, Empfehlung research-more, Konfidenz medium).
 - Clickdummy: [`prototype/seitenleiste/`](../prototype/seitenleiste/README.md), Variante D, abgenommen am 2026-12-14.
-- Tickets: 63 bis 74, siehe [Tickets](#tickets).
+- Tickets: 63 bis 75, siehe [Tickets](#tickets).
 
 ## Entscheidungen
 
@@ -22,10 +22,19 @@ Eine schmale Symbolleiste ganz links, das **Ribbon**, wird die Hauptnavigation d
 12. **Überschrift führt zur Übersicht** (2026-12-14, Produktverantwortlicher): Die Überschrift eines Bereichs mit eigener Übersichtsseite (Sessions, Feature Backlog, Inbox, Workflows, Studio) ist klickbar und öffnet die Übersicht, markiert mit `aria-current` solange sie offen ist. Ist eine Session (oder ein Feature, Lauf, Prototyp) geöffnet, steht vor dem Namen ein Pfeil zurück („← Sessions“), wie `.back-link` der App. (2026-12-14, abgenommen mit dem Clickdummy)
 13. **Zahl am Symbol, Wort in der Titelzeile** (2026-12-14, abgenommen mit dem Clickdummy): Die Zahl auf dem Symbol zusammen mit dem Wort in der Titelzeile („3 brauchen dich“) und im Namen des Knopfs gilt als „Status immer auch als Wort“ (DESIGN.md, Regel „The Word Beside the Colour“). Die Recherche hatte eine reine Symbolspalte deshalb ausgeschlossen (F-069, F-095); das Wort steht jetzt in der Titelzeile, im ausgeklappten Ribbon unter dem Namen und für Vorleser im Namen des Knopfs.
 14. **Gemerkter Bereich ohne Umbenennen** (2026-12-14, beim Schneiden der Tickets): Der Bereich je Ordner bleibt im Schlüssel `sidebarTabs`, die alten Werte `explorer` (Dateien), `sessions`, `worktrees` und `studio` behalten ihre Bedeutung; neue Werte kommen dazu. So geht kein gemerkter Reiter verloren, und keine Liste mit Ordnerpfaden bleibt liegen (F-091, F-098). Die Befehle `go-explorer`, `go-sessions` und `go-features` behalten ID und Kürzel (F-107).
-15. **Einstellungen als Seite** (2026-12-14, Produktverantwortlicher): Der Knopf „Einstellungen“ unten im Ribbon öffnet im Hauptbereich eine neue Seite „Einstellungen“, Teil dieses Plans. Sie zeigt die Einstellungen, die der Nutzer heute an verschiedenen Stellen ändert; innerer Zustand wie Breiten, `sidebarTabs` oder eingeklappte Zeilen erscheint nicht. 64 legt Knopf und leere Seite an, 74 füllt sie.
+15. **Einstellungen als Seite** (2026-12-14, Produktverantwortlicher): Der Knopf „Einstellungen“ unten im Ribbon öffnet im Hauptbereich eine neue Seite „Einstellungen“, Teil dieses Plans. Sie zeigt die Einstellungen, die der Nutzer heute an verschiedenen Stellen ändert; innerer Zustand wie Breiten, `sidebarTabs` oder eingeklappte Zeilen erscheint nicht. 64 legt Knopf und leere Seite an, 74 und 75 füllen sie (Entscheidungen 19 bis 27).
 16. **Keine neuen Kürzel** (2026-12-14, Produktverantwortlicher): Workspace, Inbox, Workflows, Worktrees und Studio bekommen kein Kürzel; sie sind über „Gehe zu“ und die Suche erreichbar. Mod+Shift+E, S, F, A und G bleiben, wie sie sind.
 17. **Rückweg nur in der Seitenleiste** (2026-12-14, Produktverantwortlicher): Die Seiten von Feature und Lauf verlieren ihren eigenen Link zurück („← Feature Backlog“, „← Workflows“); der Weg zurück ist allein der Pfeil in der Kopfzeile der Seitenleiste (Entscheidung 12). Ist die Seitenleiste eingeklappt, bleiben Zurück in der Titelzeile (Alt+←) und das Ribbon (65).
 18. **Ein Statusfilter** (2026-12-14, Produktverantwortlicher): Die Zähler über dem Raster und der Status im Filtermenü sind ein Filter. Ein Klick auf einen Zähler setzt den gemeinsamen Statusfilter auf genau diesen Status, wie in 73 beschrieben.
+19. **Anbieter auf der Seite** (2026-12-14, Produktverantwortlicher): Die Felder des Dialogs „Anbieter“ ziehen als Gruppe „Anbieter“ auf die Seite Einstellungen, gespeichert wie im Dialog mit Prüfung `stale` und Rückfrage `confirm-disable`. Der Dialog `SessionPreferences.vue` entfällt; jede Stelle, die ihn heute öffnet (`OverviewTop.vue`, `ProviderQuickStart.vue`, `SessionTargetChoice.vue`, Schnellstart-Aktion `settings` in `EnvironmentDialogs.vue`), öffnet die Seite bei der Gruppe Anbieter (75).
+20. **Kein Zahnrad in der Titelzeile** (2026-12-14, Produktverantwortlicher): Das Zahnrad in `TitleBar.vue` entfällt (75).
+21. **Doppelte Stellen bleiben** (2026-12-14, Produktverantwortlicher): Der Dialog „Lesedarstellung“ (Aa), die Aufbewahrung in „Lokale Historie“ und die Menüpunkte Sprache und Automatisch speichern bleiben neben der Seite. Beide Wege schreiben dieselben Werte und folgen einander (74).
+22. **Darstellungsumschalter bleiben Zustand** (2026-12-14, Produktverantwortlicher): `sessionsLayout`, `workflowLayout`, `workflowLibraryLayout` und `workflowOpenOnly` bleiben Zustand ihrer Seite und stehen nicht auf der Seite Einstellungen.
+23. **Freigaben externer Bilder** (2026-12-14, Produktverantwortlicher): Die Gruppe Dokumente zeigt die erlaubten und blockierten Hosts des geöffneten Ordners (`markdownImageAccess`) als Liste mit „Entfernen“ (74).
+24. **Dieser Ordner** (2026-12-14, Produktverantwortlicher): Eine Gruppe „Dieser Ordner“ verweist auf Inbox-Einstellungen, die Einstellungen des Autopiloten und „Workflow konfigurieren“; deren Felder bleiben, wo sie sind (74).
+25. **Geltung** (2026-12-14, Produktverantwortlicher): Die Seite gilt für alle Ordner, außer der Gruppe Dieser Ordner und der Liste der Bilder, die für den geöffneten Ordner gelten. Die Gruppe Anbieter trennt oben „Für alle Ordner“ und „Für diesen Ordner“ wie der Dialog; der Dialog hat dafür zwei Auswahlfelder nebeneinander (`ProviderDefaults.vue`), keinen Umschalter, und die Seite übernimmt sie so (75).
+26. **Gliederung in der Seitenleiste** (2026-12-14, Produktverantwortlicher): Solange die Seite Einstellungen steht, zeigt die Seitenleiste unter der Überschrift „Einstellungen“ (Regeln aus 6 und 12, 16 px-Linie) die Gruppen Allgemein, Dokumente, Anbieter und Dieser Ordner als Sprungziele; die sichtbare Gruppe ist markiert (`aria-current`, Beobachtung beim Rollen). Das ersetzt für diese Seite den Satz aus 64, dass der gewählte Bereich seine Seitenleiste behält (74).
+27. **Einstellungen unter „Gehe zu“** (2026-12-14, Vorgabe des Leiters, vom Produktverantwortlichen nicht eigens entschieden): Die Seite bekommt einen Befehl unter „Gehe zu“ ohne Kürzel und einen Eintrag in der Suche, passend zu Entscheidung 16 (74).
 
 ## Tickets
 
@@ -42,15 +51,16 @@ Eine schmale Symbolleiste ganz links, das **Ribbon**, wird die Hauptnavigation d
 | [71](../issues/71-sessions-filtermenue.md) | Sessions: Filtermenü als Symbolknopf | 65 |
 | [72](../issues/72-sessions-gruppiert-oder-ohne-gruppierung.md) | Sessions: gruppiert oder ohne Gruppierung | 71 |
 | [73](../issues/73-sessions-seite-filtert-mit.md) | Sessions-Seite filtert mit | 71 |
-| [74](../issues/74-seite-einstellungen.md) | Seite Einstellungen (needs-triage, offene Fragen im Ticket) | 64 |
+| [74](../issues/74-seite-einstellungen.md) | Seite Einstellungen: Allgemein, Dokumente, Dieser Ordner, Gliederung, Gehe zu | 64, 65 |
+| [75](../issues/75-anbieter-auf-der-seite-einstellungen.md) | Anbieter auf der Seite Einstellungen; Dialog und Zahnrad entfallen | 74 |
 
-Reihenfolge: 63 baut nur um. Dann 64, das Ribbon ersetzt den Umschalter; ab hier zeigen Workspace, Feature Backlog, Inbox und Workflows bis 69 und 70 nur ihre Seite im Hauptbereich und eine leere Seitenleiste, und „Einstellungen“ öffnet bis 74 eine leere Seite. Danach laufen 65, 66, 67, 68 und 74 parallel (74 erst, wenn seine offenen Fragen beantwortet sind), nach 65 dann 69, 70 und 71 parallel, nach 71 zuletzt 72 und 73. Der Umbau geht als Ganzes nach `main`, nicht Ticket für Ticket, weil die Zwischenstände nach 64 unvollständig sind. Wer ein Verhalten eines späteren Tickets braucht, wartet auf dieses Ticket; die Kriterien stehen jeweils dort.
+Reihenfolge: 63 baut nur um. Dann 64, das Ribbon ersetzt den Umschalter; ab hier zeigen Workspace, Feature Backlog, Inbox und Workflows bis 69 und 70 nur ihre Seite im Hauptbereich und eine leere Seitenleiste, und „Einstellungen“ öffnet bis 74 eine leere Seite. Danach laufen 65, 66, 67 und 68 parallel, nach 65 dann 69, 70, 71 und 74 parallel, nach 71 zuletzt 72 und 73, nach 74 dann 75. Der Umbau geht als Ganzes nach `main`, nicht Ticket für Ticket, weil die Zwischenstände nach 64 unvollständig sind. Wer ein Verhalten eines späteren Tickets braucht, wartet auf dieses Ticket; die Kriterien stehen jeweils dort.
 
 ## Offen
 
 - Nutzerbelege fehlen (F-121); Experimente EXP-01 bis EXP-08 der Recherche. Kein Ticket deckt sie ab.
-- Inhalt der Seite Einstellungen: welche Gruppen und Bedienelemente, ob sie die Dialoge „Anbieter“ und „Lesedarstellung“ ersetzt oder ergänzt, was aus dem Zahnrad der Titelzeile wird. Die Fragen stehen in 74 unter „Offene Fragen“.
 - Plus „Neuer Worktree“ in der Kopfzeile von Worktrees: Die App kennt einen neuen Worktree nur im Dialog „Neue Session“. Bis das entschieden ist, hat Worktrees keine Aktion in der Kopfzeile (65).
 - Studio hat keine Übersicht ohne gewählten Prototyp (Clickdummy, „Offen“). Die Überschrift führt zur Seite Studio; den Pfeil zurück bekommt Studio erst mit einer solchen Übersicht (65).
 - „Gruppieren“ des Rasters nach Anbieter, Art oder Status und der Status „Unbekannt“ fehlen im Filtermenü. 73 lässt „Gruppieren“ auf der Seite Sessions stehen; ob es bleibt, ist offen.
 - Das Wort „Bereich“ meint im Glossar die Ordner unter `.scratch/`. 63 klärt den Namen der Einträge im Ribbon im Glossar.
+- Vorgaben des Leiters zur Seite Einstellungen, vom Produktverantwortlichen nicht eigens entschieden: Ein Klick im Ribbon verlässt die Seite, ohne die Seitenleiste einzuklappen (74); ein ungespeicherter Entwurf der Anbieter fällt beim Verlassen der Seite ohne Rückfrage weg, und das Zahnrad im Dialog „Neue Session“ schließt diesen Dialog, bevor es die Seite öffnet (75).
