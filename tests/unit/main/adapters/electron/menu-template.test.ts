@@ -69,10 +69,11 @@ describe.each(['darwin', 'win32'] as const)('menuTemplate (%s)', (host) => {
       ['Projekt einrichten …', undefined],
       ['Speichern', `${mod}+S`],
       ['Startseite', undefined],
+      ['Git-Leiste', `${mod}+Shift+G`],
       ['Originalgröße', `${mod}+0`],
       ['Vergrößern', `${mod}+Plus`],
       ['Verkleinern', `${mod}+-`],
-      ['Zurück zu den Sessions', `${mod}+Shift+G`],
+      ['Zurück zu den Sessions', `${mod}+Shift+R`],
       ['Feature Backlog', `${mod}+Shift+F`],
       ['Explorer', `${mod}+Shift+E`],
       ['Sessions', `${mod}+Shift+S`],
@@ -113,6 +114,7 @@ describe.each(['darwin', 'win32'] as const)('menuTemplate (%s)', (host) => {
       'Projekt einrichten …',
       'Speichern',
       'Seitenleiste',
+      'Git-Leiste',
       'Zurück zu den Sessions',
       'Feature Backlog',
       'Explorer',
@@ -251,6 +253,11 @@ describe('Wörter, Entwickler-Einträge und Hilfe (Feinschliff 15)', () => {
     expect(labels(host, { packaged: true }).filter((label) => developer.includes(label!))).toEqual([])
     const roles = items(menuTemplate(host, actions, state('de', { packaged: true }), pageOf)).map((item) => item.role)
     expect(roles.filter((role) => role === 'reload' || role === 'forceReload' || role === 'toggleDevTools')).toEqual([])
+  })
+
+  it('lässt Umschalt+Mod+R für „Zurück zum Raster“ frei, auch ohne Paket (git/06, G6)', () => {
+    const all = items(menuTemplate('darwin', actions, state('de', { packaged: false }), pageOf))
+    expect(all.find((item) => item.role === 'forceReload')?.accelerator).toBe('CmdOrCtrl+Alt+Shift+R')
   })
 
   it.each(['darwin', 'win32', 'linux'] as const)(

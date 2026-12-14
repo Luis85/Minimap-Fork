@@ -91,8 +91,8 @@ nordlicht(({ openProject }) => {
         await backToTerminal()
         const before = await received('kuerzel13')
         await withDialogs(async ({ choose }) => {
-          // Strg+Umschalt+G: zurück ins Raster.
-          await press('G', ctrlShift)
+          // Strg+Umschalt+R: zurück ins Raster.
+          await press('R', ctrlShift)
           await expect(find('h1=Sessions')).toBeVisible()
           await expect(find('.pane:not(.preview) .host')).not.toBeVisible()
 
@@ -134,7 +134,7 @@ nordlicht(({ openProject }) => {
         expect(await received('kuerzel13')).toBe(before)
 
         // Gegenprobe: Strg+O ohne Umschalt geht weiter an claude (^O).
-        await press('G', ctrlShift)
+        await press('R', ctrlShift)
         await expect(find('h1=Sessions')).toBeVisible()
         await backToTerminal()
         await press('O', ['control'])
@@ -219,13 +219,13 @@ nordlicht(({ openProject }) => {
       await expect(find('.context-menu')).toContainText(`${mod}+Shift+D`, innerText)
       await expect(find('.context-menu')).toContainText(`${mod}+Shift+U`, innerText)
       await keys(Key.Escape)
-      // Strg+Umschalt+G nennt der Knopf zurück der Listen „Beendet“ und „Archiv“; aus dem Vollbild gibt es nur noch das Kürzel.
+      // Strg+Umschalt+R nennt der Knopf zurück der Listen „Beendet“ und „Archiv“; aus dem Vollbild gibt es nur noch das Kürzel.
       await backToGrid()
       // Vor „Beendet“ steht jetzt „Workspace öffnen“ (app-rahmen/43).
       await find(
         '.list-buttons button:not([disabled]):not(.open-layout):not(.workspace-options):not(.autopilot-button)'
       ).click()
-      await expect(listBack()).toHaveAttribute('title', `Zurück zu den Sessions (${mod}+Shift+G)`)
+      await expect(listBack()).toHaveAttribute('title', `Zurück zu den Sessions (${mod}+Shift+R)`)
       await listBack().click()
       await expect(find('h1=Sessions')).toBeVisible()
 
@@ -245,7 +245,7 @@ nordlicht(({ openProject }) => {
         await find(
           '.list-buttons button:not([disabled]):not(.open-layout):not(.workspace-options):not(.autopilot-button)'
         ).click()
-        await expect(listBack()).toHaveAttribute('title', `Back to sessions (${mod}+Shift+G)`)
+        await expect(listBack()).toHaveAttribute('title', `Back to sessions (${mod}+Shift+R)`)
         await listBack().click()
         await expect(find('h1=Sessions')).toBeVisible()
       } finally {

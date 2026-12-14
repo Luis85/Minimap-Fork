@@ -68,6 +68,7 @@ export const menu = {
   view: {
     label: { darwin: 'Darstellung', win32: 'Ansicht', linux: 'Ansicht' } satisfies PerHost,
     sidebar: 'Seitenleiste',
+    gitBar: 'Git-Leiste',
     reload: 'Neu laden',
     forceReload: 'Neu laden ohne Zwischenspeicher',
     devTools: 'Entwicklerwerkzeuge',

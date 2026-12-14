@@ -1,0 +1,129 @@
+import { flushPromises } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import { afterEach, describe, expect, it } from 'vitest'
+import { contract } from '@src/shared/contract'
+import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
+import { useGitActionsStore } from '@src/renderer/src/stores/git-actions'
+import GitRemoteBranchesPane from '@src/renderer/src/components/git-bar/GitRemoteBranchesPane.vue'
+import { createFakeApi } from '@tests/unit/fake-api'
+import { mountWithApp } from '@tests/unit/mount'
+
+const HASH = 'a'.repeat(40)
+
+let unmount: (() => void) | undefined
+afterEach(() => {
+  unmount?.()
+  unmount = undefined
+})
+
+function mountPane() {
+  const api = createFakeApi()
+  api.answer(contract.gitBar.branches, () => ({
+    ok: true,
+    defaultRemote: 'main',
+    local: [
+      {
+        name: 'main',
+        current: true,
+        upstream: 'origin/main',
+        ahead: 0,
+        behind: 0,
+        time: 1_700_000_000_000,
+        worktree: null
+      }
+    ],
+    remote: [
+      { name: 'main', time: 1_700_000_000_000, author: 'Ada', subject: 'Start' },
+      { name: 'feature/remote', time: 1_700_000_100_000, author: 'Grace', subject: 'Neu' }
+    ]
+  }))
+  api.answer(contract.gitBar.syncInfo, () => ({
+    ok: true,
+    fetchedAt: 1_700_000_000_000,
+    remotes: ['origin']
+  }))
+  api.answer(contract.gitBar.workingState, () => ({
+    ok: true,
+    head: HASH,
+    branch: 'main',
+    upstream: 'origin/main',
+    changes: []
+  }))
+  api.answer(contract.gitBar.history, () => ({ ok: true, line: [], more: false }))
+  api.answer(contract.gitBar.stashes, () => ({ ok: true, stashes: [] }))
+  api.answer(contract.gitActions.sessionsInFolder, () => [])
+  api.answer(contract.gitActions.run, () => ({ ok: true }))
+
+  const pinia = createPinia()
+  setActivePinia(pinia)
+  const mounted = mountWithApp(GitRemoteBranchesPane, {
+    api,
+    pinia,
+    props: { pane: 'p1' }
+  })
+  unmount = () => mounted.wrapper.unmount()
+  return mounted
+}
+
+describe('GitRemoteBranchesPane (git-integration/11)', () => {
+  it('zeigt Branches auf origin, sperrt den Standard-Branch und bietet Auschecken, Löschen und Fetch', async () => {
+    const { wrapper, api } = mountPane()
+    await flushPromises()
+
+    const mainRow = wrapper.get('[data-remote-branch="main"]')
+    expect(mainRow.text()).toContain('main')
+    expect(mainRow.text()).toContain('Ada')
+    expect(mainRow.find('[data-action="checkout"]').exists()).toBe(false)
+    expect((mainRow.get('[data-action="delete"]').element as HTMLButtonElement).disabled).toBe(true)
+
+    const remoteRow = wrapper.get('[data-remote-branch="feature/remote"]')
+    expect(remoteRow.text()).toContain('Grace')
+    expect(remoteRow.find('[data-action="checkout"]').exists()).toBe(true)
+    expect((remoteRow.get('[data-action="delete"]').element as HTMLButtonElement).disabled).toBe(false)
+
+    // Auschecken nutzt track (I25).
+    await remoteRow.get('[data-action="checkout"]').trigger('click')
+    await flushPromises()
+    expect(api.gitActions.run).toHaveBeenCalledWith({
+      requestId: 1,
+      action: { kind: 'track', remote: 'origin', branch: 'feature/remote' }
+    })
+
+    // Löschen fragt destruktiv nach und führt delete-remote-branch sichtbar aus (I6, I19).
+    await remoteRow.get('[data-action="delete"]').trigger('click')
+    await flushPromises()
+    expect(useDialogsStore().question?.title).toBe('origin/feature/remote löschen?')
+    expect(useDialogsStore().question?.destructive).toBe(true)
+    useDialogsStore().answer(true)
+    await flushPromises()
+    expect(api.gitActions.run).toHaveBeenLastCalledWith({
+      requestId: 2,
+      action: { kind: 'delete-remote-branch', remote: 'origin', branch: 'feature/remote' }
+    })
+
+    // Fetch lädt neu.
+    await wrapper.get('[data-action="fetch"]').trigger('click')
+    await flushPromises()
+    expect(api.gitActions.run).toHaveBeenLastCalledWith({
+      requestId: 3,
+      action: { kind: 'fetch' }
+    })
+  })
+
+  it('zeigt bei geschlossener Git-Leiste die Laufzeile für Fetch/Löschen mit Abbrechen', async () => {
+    const { wrapper, api } = mountPane()
+    await flushPromises()
+
+    useGitActionsStore().running = {
+      requestId: 9,
+      action: { kind: 'delete-remote-branch', remote: 'origin', branch: 'feature/remote' },
+      output: '',
+      open: false
+    }
+    await flushPromises()
+
+    expect(wrapper.get('.run-line').text()).toContain('git push origin --delete feature/remote')
+    await wrapper.get('.run-line [data-action="cancel"]').trigger('click')
+    expect(api.gitActions.cancel).toHaveBeenCalledWith({ requestId: 9 })
+  })
+})

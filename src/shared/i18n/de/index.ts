@@ -11,6 +11,7 @@ import { inboxDiagnosis } from './inbox-diagnosis'
 import { environment } from './environment'
 import { failures } from './failures'
 import { files } from './files'
+import { gitDe } from './git'
 import { inbox } from './inbox'
 import { inboxProfile } from './inboxProfile'
 import { inboxJobs } from './inbox-jobs'
@@ -98,6 +99,7 @@ export const de = {
   failures,
   environment,
   files,
+  ...gitDe,
   sessionDialogs,
   workflow,
   workflows,

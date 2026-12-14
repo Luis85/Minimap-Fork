@@ -5,6 +5,7 @@ describe('Einträge, die das Menü der App nachschaltet (technik/140)', () => {
   it('leitet die Einträge für Umgebung und Claude Code aus `enabled` im Register ab', () => {
     expect([...ENVIRONMENT_ONLY].sort()).toEqual([
       'file-search',
+      'git-bar-toggle',
       'go-backToGrid',
       'go-closePane',
       'go-explorer',

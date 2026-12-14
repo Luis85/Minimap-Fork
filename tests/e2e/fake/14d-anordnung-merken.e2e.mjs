@@ -98,7 +98,7 @@ nordlicht(({ openProject, restartAndOpenProject }) => {
       // Die Datei bleibt dieselbe Ansicht: eine Marke an ihrem Element überlebt nur, wenn nichts neu lädt.
       await inPage(() => (document.querySelectorAll('section.field .file-preview')[1].dataset.e2e = 'gleich'))
 
-      // Cmd/Ctrl+Shift+G: ohne Rückfrage ins Raster, die Anordnung bleibt unsichtbar stehen.
+      // Cmd/Ctrl+Shift+R: ohne Rückfrage ins Raster, die Anordnung bleibt unsichtbar stehen.
       await backToGrid()
       await expect(find(`h2=${sessionTitles.active}`)).toBeVisible()
       await expect(askDialog()).not.toBeAttached()

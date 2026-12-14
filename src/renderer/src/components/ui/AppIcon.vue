@@ -4,6 +4,17 @@ const paths = {
   history: 'M3 10a7 7 0 1 1 1.1 3.8M3 5.5V10h4.5M10 6v4l2.5 1.5',
   archive: 'M3 4h14v4H3zM4.5 8v7.5a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V8m-7 3h3',
   plus: 'M10 4v12M4 10h12',
+  // Zurücknehmen in der Git-Leiste (git-integration/05).
+  minus: 'M4 10h12',
+  // Änderungen verwerfen in der Git-Leiste (git-integration/06).
+  undo: 'M7.5 4.5 4 8l3.5 3.5M4.5 8h7a4 4 0 0 1 0 8H9',
+  // Fetch, Pull und Push im Kopf der Git-Leiste (git-integration/08).
+  fetch: 'M15.6 8A6 6 0 0 0 4.7 6.3M4.4 3.2v3.4h3.4M4.4 12a6 6 0 0 0 10.9 1.7m.3 3.1v-3.4h-3.4',
+  pull: 'M10 3v10m-4-4 4 4 4-4M4 16.5h12',
+  push: 'M10 17V7m-4 4 4-4 4 4M4 3.5h12',
+  // Commit-Nachricht vorschlagen in der Git-Leiste (git-integration/07).
+  spark:
+    'M10 2.5c.6 3.7 1.8 4.9 5.5 5.5-3.7.6-4.9 1.8-5.5 5.5-.6-3.7-1.8-4.9-5.5-5.5 3.7-.6 4.9-1.8 5.5-5.5ZM15 13c.3 1.6.8 2.1 2.4 2.4-1.6.3-2.1.8-2.4 2.4-.3-1.6-.8-2.1-2.4-2.4 1.6-.3 2.1-.8 2.4-2.4Z',
   back: 'M16 10H4m5 5-5-5 5-5',
   forward: 'M4 10h12m-5-5 5 5-5 5',
   reload: 'M15.5 7.5A6 6 0 1 0 16 11m-.5-3.5V3.5m0 4h-4',
@@ -57,7 +68,10 @@ const paths = {
   workflow: 'M3.5 4h5v4h-5zM11.5 12h5v4h-5zM6 8v2.5a1.5 1.5 0 0 0 1.5 1.5h4',
   studio: 'M3 4h14v9.5H3zM7.5 16.5h5M10 13.5v3M7 9.5l2-2 1.5 1.5 2.5-2.5',
   // Filtern in Sessions (app-rahmen/72): Trichter aus dem Clickdummy der Seitenleiste.
-  filter: 'M3.5 4.5h13l-5 6v4.5l-3 1.5v-6z'
+  filter: 'M3.5 4.5h13l-5 6v4.5l-3 1.5v-6z',
+  // Branch-Menü in der Git-Leiste (git-integration/11, I17, I19).
+  down: 'm5 8 5 5 5-5',
+  trash: 'M4.5 6h11M8 6V4.5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1V6m-6 0 .7 9.5a1 1 0 0 0 1 .9h4.6a1 1 0 0 0 1-.9L14 6'
 }
 
 defineProps<{ name: keyof typeof paths }>()

@@ -69,7 +69,7 @@ Durchgezogene Pfeile wechseln die Ansicht. Gestrichelte Pfeile öffnen einen Dia
 | Startseite | App-Start, Logo in der Kopfzeile (Tooltip „Startseite“), **Datei › Startseite**, Klick aufs Dock ohne offenes Fenster | Eine Umgebung öffnen |
 | Umgebungsfenster | Karte auf der Startseite, **Ordner öffnen**, **Ordner wechseln** | Fenster schließen oder Ordner wechseln |
 | Raster | Standard im Umgebungsfenster, **← Raster** | Etwas anderes öffnen |
-| Vollbild-Terminal | Kachel mit Ort *App* oder *Hintergrund*, nach dem Aufbau | **Raster**, Cmd+Shift+G. Esc geht hier ans Terminal, nicht an die App |
+| Vollbild-Terminal | Kachel mit Ort *App* oder *Hintergrund*, nach dem Aufbau | **Raster**, Cmd+Shift+R. Esc geht hier ans Terminal, nicht an die App |
 | Leseansicht | Kachel mit Ort *Terminal* oder *nirgends*, Titel in **Beendet** | **← Raster** oder Esc |
 | Aufbau einer Session | Schnellstart, **Starten** im Dialog, eine Session öffnen | Wird zum Terminal, sobald das Bild steht. Sonst **Raster** |
 | Liste „Beendet“ | **Beendet (n)** im Raster | **← Raster** |
@@ -384,7 +384,8 @@ Die Kürzel aus dem Menü stehen auch in den Tooltips der Knöpfe. Sie kommen au
 | Cmd+F | Ctrl+F | – | Umgebungsfenster, auch aus dem Terminal | Suche mit dem Reiter **Sessions**; auf Board, Feature Backlog und Inbox der Filter der Seite |
 | Cmd+O | Ctrl+Shift+O | Datei | Jedes Fenster, auch aus dem Terminal | Ordner öffnen (wie **Ordner wechseln**) |
 | Cmd+S | Ctrl+S | Datei | Umgebungsfenster | Datei der aktiven Hälfte speichern |
-| Cmd+Shift+G | Ctrl+Shift+G | Gehe zu | Umgebungsfenster, auch aus dem Terminal | Zurück zum Raster |
+| Cmd+Shift+R | Ctrl+Shift+R | Gehe zu | Umgebungsfenster, auch aus dem Terminal | Zurück zum Raster (bis git/06 Cmd+Shift+G) |
+| Cmd+Shift+G | Ctrl+Shift+G | Ansicht | Umgebungsfenster, auch aus dem Terminal | Git-Leiste öffnen und schließen (git/06, G6) |
 | Cmd+Shift+E | Ctrl+Shift+E | Gehe zu | Umgebungsfenster, auch aus dem Terminal | Ribbon: Bereich **Dateien**, Fokus in den Baum; im schmalen Fenster öffnet die Schublade |
 | Cmd+Shift+S | Ctrl+Shift+S | Gehe zu | Umgebungsfenster, auch aus dem Terminal | Ribbon: Bereich **Sessions**, Fokus in den Session-Baum, die Seite im Hauptbereich bleibt; im schmalen Fenster öffnet die Schublade. Ersetzt „Session wechseln“ |
 | Cmd+Shift+A | Ctrl+Shift+A | Gehe zu | Umgebungsfenster, auch aus dem Terminal | Nächste Session, die dich braucht, reihum in der Folge des Rasters; ist der Bereich **Sessions** gewählt, klappt der Baum bis zu ihr auf |

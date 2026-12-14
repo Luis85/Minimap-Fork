@@ -97,4 +97,17 @@ describe('nodeGitFiles für die Vorbereitung eines Worktrees (worktree-managemen
     expect(await nodeGitFiles.listFiles(root)).toEqual(['ziel.txt'])
     expect(await nodeGitFiles.copyPlainFile(join(root, 'link.txt'), join(root, 'kopie.txt'))).toBe('skipped')
   })
+
+  it('readTextInside liest Dateien im Ordner und verweigert Verknüpfungs-Ordner nach außen', async () => {
+    const repo = join(root, 'repo')
+    const elsewhere = join(root, 'draussen')
+    await mkdir(join(repo, 'sub'), { recursive: true })
+    await mkdir(elsewhere)
+    await writeFile(join(repo, 'sub', 'ok.txt'), 'inhalt')
+    await writeFile(join(elsewhere, 'geheim.txt'), 'secret')
+    await symlink(elsewhere, join(repo, 'ausbruch'), 'junction')
+    expect(await nodeGitFiles.readTextInside!(repo, 'sub/ok.txt', 1024)).toBe('inhalt')
+    expect(await nodeGitFiles.readTextInside!(repo, 'ausbruch/geheim.txt', 1024)).toBeUndefined()
+    expect(await nodeGitFiles.readTextInside!(repo, '../draussen/geheim.txt', 1024)).toBeUndefined()
+  })
 })

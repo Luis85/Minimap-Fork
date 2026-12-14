@@ -62,4 +62,11 @@ export interface HostPlatform extends ClaudeProcess {
    * `.scratch/terminal/specs/shell.md`, Entscheidungen 5 und 13).
    */
   shellTerminal(): ShellCommand
+  /**
+   * Wie `git` sichtbar in einem Terminal startet, für Fetch, Pull und Push
+   * (ADR 0022, I6): dasselbe `git` wie bei `runGit`, mit der Umgebung einer
+   * Shell (ssh-agent, Credential-Helper des Systems); anders als dort darf es
+   * nach Zugangsdaten fragen. `args` ist leer. `undefined` ohne nutzbares `git`.
+   */
+  gitTerminal(): Promise<ShellCommand | undefined>
 }

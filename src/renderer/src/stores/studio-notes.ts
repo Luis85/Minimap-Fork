@@ -113,6 +113,8 @@ export const useStudioNotesStore = defineStore('studio-notes', () => {
     })
   })
   const inSidebar = computed(() => useViewStore().page === 'studio' && placement.value === 'sidebar')
+  /** Im Studio bei wenig Platz zeigt die rechte Leiste den Reiter „Rückmeldungen“ statt ihres Inhalts (design-studio/15, N6). */
+  const notesInSidebar = computed(() => inSidebar.value && sidebarTab.value === 'notes')
 
   function apply(next: NotesSnapshot): void {
     if (next.revision > snapshot.value.revision) snapshot.value = next
@@ -435,6 +437,7 @@ export const useStudioNotesStore = defineStore('studio-notes', () => {
     saved,
     placement,
     inSidebar,
+    notesInSidebar,
     sidebarTab,
     columnClosed,
     current,

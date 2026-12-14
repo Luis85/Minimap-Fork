@@ -121,6 +121,12 @@
   --amber-line-strong: #9c764c;
   --red-bg: #2b2023;
   --red-line: #704849;
+  /*
+   * Diff im Feld (git/06, git-integration I20): hinzugefügt grün, entfernt rot,
+   * wie Diffs es kennen. Nur dort; sonst meint Grün „bereit“.
+   */
+  --diff-added-bg: #19291f;
+  --diff-removed-bg: var(--red-bg);
   --frame-blue: #5876ad;
   --frame-green: #5a8872;
   --checker-light: #3a3a3a;

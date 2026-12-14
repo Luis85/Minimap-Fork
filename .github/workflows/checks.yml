@@ -64,6 +64,8 @@ jobs:
       # Schreibt auch coverage/coverage-final.json, die der nächste Schritt an fallow gibt (CRAP mit
       # gemessener Abdeckung, codebase-quality/13). Kein zweiter Testlauf.
       - run: npm test
+        env:
+          MINIMAP_SERIAL_IO: ${{ runner.os == 'Windows' && '1' || '0' }}
       # Budget des Einstiegs am gebauten Paket (codebase-quality/74).
       - run: npm run build
       - run: npm run budget

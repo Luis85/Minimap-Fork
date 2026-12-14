@@ -7,7 +7,7 @@ import { spawn } from 'node:child_process'
 import { statSync } from 'node:fs'
 import { posix } from 'node:path'
 import type { GitRun } from '../../ports/git-cli'
-import type { HostPlatform } from '../../ports/host-platform'
+import type { HostPlatform, ShellCommand } from '../../ports/host-platform'
 import { spawnFailure } from '../../../shared/util/spawn-failure'
 
 type Environment = Record<string, string | undefined>
@@ -56,6 +56,15 @@ export async function findPosixGit(
   const file = findInFolders(folders, 'git', exists, posix.join)
   if (!file || !(await usable(file))) return undefined
   return { file, env: gitEnvironment(env) }
+}
+
+/**
+ * `git` für das sichtbare Terminal (ADR 0022, I6): Die Umgebung ist die einer
+ * Shell, ohne `GIT_TERMINAL_PROMPT=0`, damit Git dort fragen kann, wie im
+ * Terminal des Nutzers.
+ */
+export function gitTerminalCommand(file: string, env: Record<string, string | undefined>): ShellCommand {
+  return { file, args: [], env, name: 'git' }
 }
 
 /** Die Umgebung für `git`: Es fragt nie im Terminal nach und sperrt den Index nicht. */

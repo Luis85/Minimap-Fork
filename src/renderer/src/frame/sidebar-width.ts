@@ -37,20 +37,25 @@ export function stepWidth(
   key: string,
   shift: boolean,
   windowWidth: number,
-  { side = 'left', max = maxWidthFor(windowWidth) }: { side?: 'left' | 'right'; max?: number } = {}
+  {
+    side = 'left',
+    max = maxWidthFor(windowWidth),
+    min = MIN_WIDTH,
+    reset = DEFAULT_WIDTH
+  }: { side?: 'left' | 'right'; max?: number; min?: number; reset?: number } = {}
 ): number | undefined {
   const step = (shift ? BIG_STEP : STEP) * (side === 'right' ? -1 : 1)
   switch (key) {
     case 'ArrowLeft':
-      return Math.min(max, Math.max(MIN_WIDTH, current - step))
+      return Math.min(max, Math.max(min, current - step))
     case 'ArrowRight':
-      return Math.min(max, Math.max(MIN_WIDTH, current + step))
+      return Math.min(max, Math.max(min, current + step))
     case 'Home':
-      return MIN_WIDTH
+      return min
     case 'End':
       return max
     case 'Enter':
-      return DEFAULT_WIDTH
+      return reset
     default:
       return undefined
   }
@@ -59,4 +64,18 @@ export function stepWidth(
 /** Als Schublade in einem schmalen Fenster: gemerkte Breite, rechts vom Ribbon und mit Rand zum Fensterrand. */
 export function drawerWidth(stored: number, windowWidth: number): number {
   return Math.min(stored, windowWidth - RIBBON_WIDTH - DRAWER_MARGIN)
+}
+
+/** Eine andere Leiste als die Seitenleisten (die Git-Leiste, git/06): ihre Breite und ihre Grenzen. */
+export interface ResizedPanel {
+  shown: number
+  width: number
+  max: number
+  min: number
+  reset: number
+  /** Die `id` der Leiste für `aria-controls`. */
+  id: string
+  preview(px: number): void
+  save(px: number): void
+  saveSoon(px: number): void
 }

@@ -8,3 +8,16 @@ export { createWorktrees, type Worktrees } from './worktree-watch'
 export { createWorktreePreparation, type WorktreePreparation } from './prepare-worktree'
 export { createSetupApprovals, type SetupApprovals } from './setup-approval'
 export { createPrepareAgain } from './prepare-again'
+export { createGitActions } from './git-actions'
+export { createCommitSuggest } from './commit-suggest'
+export {
+  readBranches,
+  readCommit,
+  readHistory,
+  readPatch,
+  readStashes,
+  readStashFiles,
+  readSyncInfo,
+  readWorkingState,
+  type GitBarSources
+} from './git-bar'
