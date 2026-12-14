@@ -13,6 +13,8 @@ import type { Session } from '../session'
 const printOf = (session: Session): string =>
   JSON.stringify([
     session.id,
+    session.kind ?? 'terminal',
+    session.providerId ?? null,
     session.status ?? null,
     session.cwd,
     session.worktree ?? null,

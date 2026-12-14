@@ -76,15 +76,19 @@ export function reservedSlots(failures: readonly LaunchedFailure[], now: number)
  */
 export function adoptedFailures<T extends LaunchedFailure>(
   failures: readonly T[],
-  sessions: readonly (Pick<Session, 'id' | 'status' | 'automatic'> & Partial<Pick<Session, 'worktree'>>)[],
+  sessions: readonly (Pick<Session, 'id' | 'status' | 'automatic'> & Partial<Pick<Session, 'kind' | 'worktree'>>)[],
   { now, platform }: { now: number; platform: PathPlatform }
 ): readonly T[] {
   const next = failures.map((failed) => {
     if (!searching(failed, now)) return failed
     const key = folderKey(failed.worktree ?? '', platform)
     const found = sessions.find(
-      ({ worktree, status, automatic }) =>
-        !automatic && status !== 'ended' && worktree !== undefined && folderKey(worktree, platform) === key
+      ({ worktree, status, automatic, kind }) =>
+        kind !== 'native' &&
+        !automatic &&
+        status !== 'ended' &&
+        worktree !== undefined &&
+        folderKey(worktree, platform) === key
     )
     return found ? { ...failed, sessionId: found.id } : failed
   })

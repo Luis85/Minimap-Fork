@@ -4,6 +4,26 @@ import { readTicket } from '../../shared/workflow/markdown'
 import type { Ticket } from '../../shared/workflow/model'
 import type { EnvironmentFiles } from '../ports/environment-files'
 
+export interface SelectedTicket {
+  ticket: Ticket
+  base: AbsolutePath
+  mainRevision: string | null
+}
+
+/** Auch bei einer eigenen Fassung im Worktree kann im Hauptordner eine Session dazugekommen sein. */
+export async function sameRevision(
+  files: EnvironmentFiles,
+  plan: SelectedTicket,
+  environment: AbsolutePath,
+  folder: AbsolutePath
+) {
+  const copy = await files.readText(folder, plan.ticket.path)
+  if ('reason' in copy || copy.version !== plan.ticket.hash) return false
+  const main = await files.readText(environment, plan.ticket.path)
+  if ('reason' in main) return main.reason === 'missing' && plan.mainRevision === null
+  return main.version === plan.mainRevision
+}
+
 /** Das Ticket unter `base`; `undefined`, wenn die Datei fehlt, nicht lesbar ist oder kein Ticket ist. */
 async function ticketAt(files: EnvironmentFiles, base: AbsolutePath, entry: EntryPath): Promise<Ticket | undefined> {
   const read = await files.readText(base, entry)
@@ -20,13 +40,18 @@ export async function startingTicket(
   environmentPath: AbsolutePath,
   existing: string | undefined,
   entry: EntryPath
-): Promise<{ ticket: Ticket; base: AbsolutePath } | undefined> {
+): Promise<SelectedTicket | undefined> {
+  const read = await files.readText(environmentPath, entry)
+  if ('reason' in read && read.reason !== 'missing') return undefined
+  const main = 'reason' in read ? undefined : readTicket(entry, read.text, read.version)
   if (existing !== undefined) {
     const there = await ticketAt(files, gitFolder(existing), entry)
-    if (there) return { ticket: there, base: gitFolder(existing) }
+    if (there) {
+      const sessions = [...new Set([...there.sessions, ...(main?.sessions ?? [])])]
+      return { ticket: { ...there, sessions }, base: gitFolder(existing), mainRevision: main?.hash ?? null }
+    }
   }
-  const ticket = await ticketAt(files, environmentPath, entry)
-  return ticket && { ticket, base: environmentPath }
+  return main && { ticket: main, base: environmentPath, mainRevision: main.hash }
 }
 
 /**

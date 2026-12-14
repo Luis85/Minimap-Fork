@@ -78,6 +78,11 @@ export function nativeOverview(
     return row
   }
   const listeners = new Map<Listener, AbsolutePath>()
+  const changes = new Set<(root: AbsolutePath) => void>()
+  function onChanged(listener: (root: AbsolutePath) => void) {
+    changes.add(listener)
+    return { dispose: () => void changes.delete(listener) }
+  }
   function list(root: AbsolutePath): Overview {
     const read = entries()
     if ('reason' in read) return { revision, sessions: [], unavailable: true, reason: read.reason }
@@ -95,6 +100,7 @@ export function nativeOverview(
   }
   function changed(root: AbsolutePath) {
     revision++
+    for (const listener of changes) listener(root)
     for (const [listener, path] of listeners) if (root === path) listener(list(path))
   }
   function rename(root: AbsolutePath, id: SessionId, title: string): NativeReply<true> {
@@ -109,5 +115,5 @@ export function nativeOverview(
     else changed(root)
     return result
   }
-  return { list, follow, changed, rename }
+  return { list, follow, onChanged, changed, rename }
 }

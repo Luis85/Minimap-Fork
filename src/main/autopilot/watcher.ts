@@ -28,6 +28,8 @@ import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { AutopilotConfig } from '../../shared/autopilot/config'
 import { queueFor, selectedSettings, retrySettings, type Look } from './start-selection'
 import type { TicketStartSettings } from './start-ticket'
+import { ticketClaim } from '../../shared/autopilot/queue'
+import { sessionLookup } from '../../shared/workflow/board'
 import { observedRuns, runsView, startedRun, type AutopilotView } from '../../shared/autopilot/runs'
 import { sessionPrint } from '../../shared/autopilot/session-print'
 import { keptOutput, type UnattendedStartOutcome } from '../../shared/autopilot/unattended-start'
@@ -494,12 +496,16 @@ export function createAutopilot(deps: AutopilotDependencies) {
      * der Grund (`retryRefusal`), kein zweiter Prozess daneben, kein zweiter Worktree.
      */
     async retry(environmentPath: AbsolutePath, ticket: string): Promise<RetryOutcome> {
-      const sessions = await deps.sessionsOf(environmentPath)
-      const worktrees = deps.worktreesOf(environmentPath)
+      const current = await look(environmentPath)
+      if (!current) return { reason: 'unknown' }
+      const { sessions, worktrees, snapshot } = current
       // Nach dem Warten geprüft: Ein zweites „Erneut starten“ kann inzwischen gestartet sein.
       const { starting, settling } = startsOf(environmentPath)
       const refused = retryRefusal(ticket, { starting, settling, worktrees, sessions, platform: deps.platform })
       if (refused) return { reason: refused }
+      const linked = snapshot.tickets.find((item) => item.path === ticket)
+      const claim = linked && ticketClaim(linked, sessionLookup(sessions))
+      if (claim) return { reason: claim.reason === 'live' ? 'working' : 'unknown' }
       const last = store.memory(environmentPath).failures.find((failed) => failed.ticket === ticket)
       const settings = retrySettings(store.config(environmentPath), last)
       const result = await launch(environmentPath, ticket, { manual: true, settings })

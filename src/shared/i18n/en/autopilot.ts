@@ -20,6 +20,7 @@ export const autopilot: AutopilotMessages = {
   tickets: {
     stuck: 'Stuck',
     working: 'In progress',
+    assigned: 'Session assigned',
     next: (column: string) => `Next from ${column}`,
     blocked: 'Blocked',
     recent: 'Recent runs',

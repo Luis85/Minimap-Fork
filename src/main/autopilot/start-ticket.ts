@@ -34,7 +34,7 @@ import type { WorktreeForm } from '../../shared/new-session'
 import { pathPlatformFor, sameFolder } from '../../shared/path-containment'
 import { canStartSession, columnOf, inTriage, sessionMove } from '../../shared/workflow/board'
 import { adoptsConfigPrompts, builtinTemplates } from '../../shared/workflow/builtin-templates'
-import { intoWorktree, startingTicket } from './start-files'
+import { intoWorktree, startingTicket, sameRevision, type SelectedTicket } from './start-files'
 import type { Ticket, WorkflowConfig } from '../../shared/workflow/model'
 import { relativePath } from '../../shared/workflow/paths'
 import { fillPrompt, sessionName } from '../../shared/workflow/prompt'
@@ -53,6 +53,8 @@ import { writeTicket, type BoardWrite } from '../workflow'
 
 /** Was der Start ohne Klick braucht. Kommt aus dem Zusammenbau (app/compose.ts). */
 export interface UnattendedStartDependencies extends NewSessionDependencies {
+  /** Verknüpfungen auch beim erneuten Start und nach der Vorbereitung prüfen. */
+  ticketAvailable?: (root: AbsolutePath, ticket: Ticket, verify?: () => Promise<boolean>) => Promise<boolean>
   /** Dieselbe Schreibreservierung wie im nativen Chat, vor der Vorbereitung und bis zur Verknüpfung. */
   claimAutomationFolder?: (root: AbsolutePath, cwd: AbsolutePath) => Promise<Disposable | undefined>
   /** Dazu, was ein Start ohne Dialog vom Worktree des Tickets wissen muss. */
@@ -137,11 +139,9 @@ function preparationFailure(
  * Was vor dem Worktree feststehen muss: Ticket, Vorlage, Auftrag, Zielspalte
  * und das Fenster. `needed`: aus dem Hauptordner zu ergänzende Dateien.
  */
-interface StartPlan {
-  base: AbsolutePath
+interface StartPlan extends SelectedTicket {
   entry: EntryPath
   needed: EntryPath[]
-  ticket: Ticket
   config: WorkflowConfig
   owner: Page
   input: Omit<StartInput, 'permissionMode'>
@@ -201,9 +201,8 @@ async function planStart(
   if (spec !== undefined) needed.push(spec)
   return {
     entry,
-    base,
+    ...found,
     needed,
-    ticket,
     config,
     owner,
     input: startInput(ticket, prompt, settings),
@@ -326,6 +325,21 @@ async function autoHidden(deps: Pick<UnattendedStartDependencies, 'autoModeHidde
   }
 }
 
+async function findWorktree(
+  deps: UnattendedStartDependencies,
+  root: AbsolutePath,
+  ticketPath: string,
+  settings: TicketStartSettings
+) {
+  if (deps.terminalAllowed && !deps.terminalAllowed(root, root, settings.model)) return denied()
+  const relative = relativePath(ticketPath)
+  const found = relative === undefined ? undefined : await deps.worktrees.ticketWorktree(root, relative)
+  // Fehlt sein Ordner oder ist Git nicht lesbar, keinen zweiten Worktree anlegen (Q12, Q77, Q84).
+  if (typeof found === 'object')
+    return early(found.reason === 'worktree-missing' ? 'worktree-missing' : 'worktree-unavailable')
+  return { existing: found }
+}
+
 /**
  * Startet das Ticket `ticketPath` (relativ zur Umgebung) ohne Klick, mit
  * Modell, Effort, Berechtigungsmodus und Vorlage aus `settings`. Gibt die
@@ -339,16 +353,13 @@ export async function startTicketUnattended(
   ticketPath: string,
   settings: TicketStartSettings = {}
 ): Promise<UnattendedStartOutcome> {
-  if (deps.terminalAllowed && !deps.terminalAllowed(environmentPath, environmentPath, settings.model)) return denied()
-  const relative = relativePath(ticketPath)
-  const found = relative === undefined ? undefined : await deps.worktrees.ticketWorktree(environmentPath, relative)
-  // Fehlt sein Ordner, legt der Start keinen zweiten Worktree an (Q12, Q77): Aufräumen geht im Reiter „Worktrees“ (Q37).
-  // Sagt Git nichts Lesbares, auch nicht (Q84): Es könnte ihn geben.
-  if (typeof found === 'object')
-    return { reason: found.reason === 'worktree-missing' ? 'worktree-missing' : 'worktree-unavailable' }
-  const existing = found
+  const found = await findWorktree(deps, environmentPath, ticketPath, settings)
+  if ('reason' in found) return found
+  const { existing } = found
   const plan = await planStart(deps, environmentPath, ticketPath, existing, settings)
   if ('reason' in plan) return plan
+  if ((await deps.ticketAvailable?.(environmentPath, plan.ticket)) === false)
+    return { reason: 'start-failed', failure: 'busy' }
   const permitted = (folder: string) =>
     !sameFolder(environmentPath, folder, pathPlatformFor(deps.platform.id)) &&
     !plan.owner.isDestroyed() &&
@@ -411,16 +422,6 @@ async function eligible(
   return !snapshot.problem && canStartSession(ticket, snapshot.tickets, [])
 }
 
-/** Quelle und Ziel müssen unmittelbar vor dem CLI-Aufruf noch die geplante Fassung enthalten. */
-async function sameRevision(files: EnvironmentFiles, plan: StartPlan, folder: AbsolutePath) {
-  const bases = new Set([plan.base, folder])
-  for (const base of bases) {
-    const read = await files.readText(base, plan.entry)
-    if ('reason' in read || read.version !== plan.ticket.hash) return false
-  }
-  return true
-}
-
 async function launchSession(
   deps: UnattendedStartDependencies,
   environmentPath: AbsolutePath,
@@ -436,17 +437,21 @@ async function launchSession(
   if (affected) return { reason: 'ticket-copy-failed', worktree: place.path, affected }
   const permissionMode = autopilotPermissionMode(settings.permissionMode, await autoHidden(deps, place.path))
   // Lief `claude --bg` schon, sucht die App nur noch die Session: Sie kann trotzdem laufen.
-  const progress = { launched: false, copyVerified: false }
+  const progress = { launched: false, verified: false }
   let refusal: StartFailure | undefined
-  async function canLaunch() {
-    if (deps.canLaunch && !(await deps.canLaunch())) return false
-    const allowed = await eligible(deps, environmentPath, plan, settings)
-    if (!(await sameRevision(deps.files, plan, folder))) {
+  async function verify() {
+    if (!(await sameRevision(deps.files, plan, environmentPath, folder))) {
       if (plan.base === environmentPath) refusal = copyFailed(place.path, plan.entry)
       return false
     }
-    progress.copyVerified = !!settings.verifyCopy
-    return allowed && place.permitted(place.path)
+    progress.verified = true
+    return true
+  }
+  async function canLaunch() {
+    if (deps.canLaunch && !(await deps.canLaunch())) return false
+    const allowed = await eligible(deps, environmentPath, plan, settings)
+    const available = await (deps.ticketAvailable?.(environmentPath, plan.ticket, verify) ?? verify())
+    return allowed && available && progress.verified && place.permitted(place.path)
   }
   const started = await startNewSession(
     { ...deps, canLaunch },
@@ -468,7 +473,7 @@ async function launchSession(
       worktree: place.path,
       ...(output && { output }),
       failure: kind,
-      ...(progress.copyVerified && { copyVerified: true as const }),
+      ...(progress.verified && settings.verifyCopy && { copyVerified: true as const }),
       ...(progress.launched && { launched: true as const })
     }
   }

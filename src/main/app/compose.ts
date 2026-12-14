@@ -265,6 +265,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     wake: studioTool.wake
   })
   const nativeFolders = chats.nativeFoldersFor(pathPlatformFor(platform.id), worktrees, gitFiles, sessions, terminals)
+  const chat = registeredChat(providers, nativeProvider.id, policy.allows)
+  const nativeSessions = own(chats.nativeRegistry(chat, appData, nativeFolders, files, ownership, parts.native))
   // Der Start ohne Klick (always-on-agents/03) und die Wächter des Autopilots, einer je offenem Ordner (04).
   const { autopilot } = own(
     autopilotWiring(
@@ -282,13 +284,11 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
         terminalAllowed: policy.automation,
         nativeFolders
       },
-      { board, sessions, worktrees: { ...worktrees, prepare: preparation.prepare } },
+      { board, sessions, nativeSessions, worktrees: { ...worktrees, prepare: preparation.prepare } },
       parts.exposeUnattendedStart
     )
   )
 
-  const chat = registeredChat(providers, nativeProvider.id, policy.allows)
-  const nativeSessions = own(chats.nativeRegistry(chat, appData, nativeFolders, files, ownership, parts.native))
   const historyGuard = chats.nativeHistoryGuard(nativeSessions, registry, dialog)
   const preview = own(chats.nativePreview(parts, appData, scopeOf, log, pty, nativeFolders, guests))
 

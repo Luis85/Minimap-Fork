@@ -32,6 +32,7 @@ export const autopilot = {
   tickets: {
     stuck: 'Hängengeblieben',
     working: 'In Arbeit',
+    assigned: 'Session zugeordnet',
     next: (column: string) => `Als Nächstes aus ${column}`,
     blocked: 'Blockiert',
     recent: 'Letzte Läufe',

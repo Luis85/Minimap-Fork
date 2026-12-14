@@ -6,6 +6,7 @@
  * Board. Reine Funktionen.
  */
 import { failedResult, type AutopilotView, type RunOutcome } from '../../../shared/autopilot/runs'
+import { ticketClaim } from '../../../shared/autopilot/queue'
 import { startCause } from '../../../shared/autopilot/unattended-start'
 import {
   PAUSE_AFTER_FAILURES,
@@ -147,7 +148,8 @@ export interface StuckRow {
  */
 export interface WorkingRow {
   label: TicketLabel
-  status: 'needs-you' | 'running' | 'starting'
+  status: 'needs-you' | 'running' | 'starting' | 'free' | 'unknown'
+  assigned?: true
   worktree: string | undefined
   session: Session | undefined
   fresh: boolean
@@ -186,7 +188,7 @@ interface TicketSections {
 /** So viele abgeschlossene Läufe zeigt „Letzte Läufe“ höchstens. */
 const RECENT = 8
 
-const WORKING_ORDER: readonly WorkingRow['status'][] = ['needs-you', 'running', 'starting']
+const WORKING_ORDER: readonly WorkingRow['status'][] = ['needs-you', 'running', 'starting', 'free', 'unknown']
 
 /** Was die Abschnitte außer Stand, Board und Sessions brauchen. */
 interface SectionContext {
@@ -233,6 +235,36 @@ function stuckRows(view: AutopilotView, tickets: readonly Ticket[]): StuckRow[] 
   }))
 }
 
+function assignedStatus(session: Session | undefined): WorkingRow['status'] {
+  if (!session?.location || session.location === 'nowhere' || session.status === 'ended') return 'unknown'
+  return session.status ?? 'unknown'
+}
+
+/** Auch eine außerhalb des Autopiloten verknüpfte Session kann das Ticket halten. */
+function assignedRows(
+  view: AutopilotView,
+  tickets: readonly Ticket[],
+  find: (id: string) => Session | undefined,
+  listed: Set<string>
+) {
+  const rows: WorkingRow[] = []
+  for (const { ticket, reason } of view.held) {
+    if (listed.has(ticket) || (reason !== 'live' && reason !== 'unknown')) continue
+    const linked = tickets.find((one) => one.path === ticket)
+    const session = linked && ticketClaim(linked, find)?.session
+    rows.push({
+      label: ticketLabel(ticket, tickets),
+      assigned: true,
+      session,
+      status: assignedStatus(session),
+      worktree: session?.worktree,
+      fresh: false
+    })
+    listed.add(ticket)
+  }
+  return rows
+}
+
 /**
  * In Arbeit: die offenen Läufe (*läuft*, *braucht dich*) mit dem Status ihrer
  * Session, dazu die Tickets, deren Start gerade läuft; *braucht dich* zuerst.
@@ -255,6 +287,7 @@ function workingRows(
     return [{ label, status, worktree: run.worktree, session, fresh }]
   })
   const listed = new Set([...skip, ...rows.map(({ label }) => label.path)])
+  rows.push(...assignedRows(view, tickets, find, listed))
   const starting = view.starting
     .filter((ticket) => !listed.has(ticket))
     .map((ticket): WorkingRow => ({
