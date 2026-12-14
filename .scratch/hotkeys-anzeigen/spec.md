@@ -28,6 +28,14 @@ Nachschlagen steht im Vordergrund: Wer `?` drückt, kennt die App meist schon un
 - Tasten als Kappen (`.key-hint`), beschriftet wie Menü und Tooltips (`keyLabel()` in `src/shared/command-keys.ts`: „Cmd+Shift+R“).
 - Clickdummy: [prototype/uebersicht/](prototype/uebersicht/README.md).
 
+## Quelle der Kürzel
+
+- Befehle mit Modifier kommen direkt aus dem Befehls-Register (`src/shared/commands.ts`, `app-menu-commands.ts`, `pane-menu-commands.ts`): Titel, Tasten je System, Sichtbarkeit. Ein neuer Befehl mit Taste erscheint ohne weiteres Zutun in der Übersicht.
+- Ortsgebundene Kürzel und die Terminal-Tasten unter Windows stehen in einem eigenen Katalog neben dem Register (Vorschlag `src/shared/key-catalog.ts`), mit Bereich, Tasten je System, optionalem Ort und Texten aus `src/shared/i18n/de/` und `en/`. Ihre Handler bleiben, wo sie sind.
+- Ein Unit-Test prüft, dass jeder Eintrag des Katalogs Texte in beiden Sprachen hat.
+- Eine Anleitung in `docs/howto/` sagt: neues Kürzel → Register (Befehl) oder Katalog (ortsgebunden).
+- Verworfen: alles ins Register samt Lint-Test über jedes `keydown` (zu groß für das Feature) und eine Liste nur von Hand (veraltet wie die Tabelle in `docs/user-flows.md`, der heute Ctrl+Shift+T und Zoom fehlen).
+
 ## Tickets
 
 [issues/](issues/)
