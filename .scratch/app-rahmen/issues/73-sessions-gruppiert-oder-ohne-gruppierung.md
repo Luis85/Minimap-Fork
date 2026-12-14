@@ -44,3 +44,4 @@ Plan: [`specs/seitenleiste.md`](../specs/seitenleiste.md), Entscheidung 8; READM
 
 ## Comments
 - 2026-12-14: gebaut in Welle 5 auf `feature/app-rahmen-seitenleiste` (aace73245, b315d868c, 4fff0dab8, c218d43fb), Prüfung am Ende. Flache Liste ordnet braucht dich, läuft, frei (Entscheidung 8); der gruppierte Baum ordnet weiter braucht dich, frei, läuft. E2E 22h nicht lokal gelaufen.
+- 2026-12-14, Entscheidung des Nutzers: Beide Reihenfolgen bleiben. Ohne Gruppierung ordnet nach Entscheidung 8 (braucht dich, läuft, frei); der gruppierte Baum und die Rasterkacheln behalten `sessionRank` (braucht dich, frei, läuft).
