@@ -329,6 +329,14 @@ button, input, select, textarea { font: inherit; }
 .place-list .row .meta { flex: none; color: var(--hidden); font-size: var(--text-s); }
 .place-list .row .meta.status-needs-you, .place-list .row .meta.status-running { color: var(--status-color); font-weight: 600; }
 .side-empty { margin: 0; padding: 18px 16px; color: var(--muted); font-size: var(--text-m); }
+/* Neu für D: kein Treffer mit Filter, Satz und „Filter löschen“ (Seitenleiste und Seite Sessions). */
+.filter-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.filter-empty p { margin: 0; }
+.page-empty { margin: 0 0 14px; color: var(--muted); font-size: var(--text-m); }
+/* Neu für D: Filter auf der Seite Sessions, an der Stelle von SessionFilters.vue unter den Zahlen. */
+.page-filter { display: flex; align-items: center; gap: 2px; min-width: 0; margin-top: 8px; color: var(--muted); font-size: var(--text-s); }
+.page-filter .icon-button { width: 22px; height: 22px; }
+.page-filter .icon-button .ui-icon { width: 14px; height: 14px; }
 .side-heading { display: flex; align-items: center; gap: 2px; flex-shrink: 0; height: 36px; margin-bottom: 4px; padding: 0 8px 0 16px; }
 .side-heading h2 { flex: 1; min-width: 0; margin: 0; color: var(--muted); font-size: var(--text-s); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Neu für D: Dateisuche filtert den Baum. Feld wie .search-trigger (ExplorerSearchHeader.vue). */
@@ -595,6 +603,8 @@ const W = {
   // Neu (README): im Chip, weil „Unbekannt“ allein offen lässt, wofür
   accountChip: (n) => (n === -1 ? 'Konto unbekannt' : `Konto ${n}`),
   noFilterMatch: 'Keine Sessions mit diesem Status.', // environment.ts noMatches
+  // Neu (README): wenn Anbieter, Art oder Konto gesetzt sind; der Katalog hat dafür noch keinen Satz
+  noFilterMatchAny: 'Keine Session passt zu den Filtern.',
   inField: 'im Feld', // sidebar.ts inField
   // Neu (README): Anzeige des Baums
   display: 'Anzeige',
@@ -745,7 +755,7 @@ const GEN_IDENTITY = [
   { provider: 'claude', kind: 'terminal' }, { provider: 'codex', kind: 'native', account: 1 }, { provider: 'claude', kind: 'terminal' },
   { provider: 'claude', kind: 'native', account: 2 }, { provider: 'codex', kind: 'terminal' }
 ]
-function buildData(kind, long) {
+function buildData(kind, long, only = '') {
   const sessions = BASE_SESSIONS.map((s) => ({ ...s, ago: BASE_AGO[s.id] }))
   let worktrees = BASE_WORKTREES.map((w) => ({ ...w }))
   let inbox = BASE_INBOX.map((i) => ({ ...i }))
@@ -769,6 +779,8 @@ function buildData(kind, long) {
     if (kind !== '10') runs = runs.concat(EXTRA_RUNS)
     sessions.forEach((s, i) => { if (!s.worktree && i > 9 && i % 6 === 0) s.worktree = worktrees[i % worktrees.length].id })
   }
+  /* Grenzfall &only=claude: alle Sessions Claude Code im Terminal ohne Konto, die Gruppen Anbieter, Art und Konto entfallen. */
+  if (only === 'claude') for (const s of sessions) { s.provider = 'claude'; s.kind = 'terminal'; delete s.account }
   const features = AREAS.map((a) => ({ ...a }))
   if (long) {
     for (const s of sessions) if (LONG[s.id]) s.title = LONG[s.id]
@@ -793,7 +805,7 @@ let D
 function freshState() {
   const store = loadStore()
   return {
-    variant: 'd', c: false, data: 'real', emptyInbox: false, noWorkflows: false, long: false, dotOnly: false,
+    variant: 'd', c: false, data: 'real', only: '', emptyInbox: false, noWorkflows: false, long: false, dotOnly: false,
     place: { kind: 'workspace' }, history: [{ kind: 'workspace' }], at: 0,
     tab: { ist: store.tabIst || 'sessions', a: store.tabA || 'sessions' },
     placeB: store.placeB || 'workspace', area: store.area || 'workspace',
@@ -834,7 +846,16 @@ function applyHash() {
     if (k === 'account' && (v === 'unknown' || Number(v) > 0)) S.sel.account = v === 'unknown' ? -1 : Number(v)
   }
   if (h.get('menu') === 'filter') S.menu = 'filter'
-  D = buildData(S.data, S.long)
+  if (h.get('only') === 'claude') S.only = 'claude'
+  D = buildData(S.data, S.long, S.only)
+  /* Ein Filter einer ausgeblendeten Gruppe fällt weg, auch aus der Adresse. */
+  const before = JSON.stringify(S.sel)
+  dropHiddenFilters()
+  if (JSON.stringify(S.sel) !== before) {
+    const rest = filterHash()
+    rest ? h.set('filter', rest) : h.delete('filter')
+    history.replaceState(null, '', `#${h.toString()}`)
+  }
   const place = h.get('place')
   if (place) {
     const [kind, id] = place.split(':')
@@ -935,6 +956,17 @@ const accountOf = (s) => s.account ?? -1
 const matches = (s, sel = S.sel, status = S.statusFilter) =>
   (!sel.provider || s.provider === sel.provider) && (!sel.kind || s.kind === sel.kind) && (!sel.account || accountOf(s) === sel.account) && (!status.size || status.has(s.status))
 const visibleSessions = () => (filtering() ? D.sessions.filter((s) => matches(s)) : D.sessions)
+/** Facettiert: passt zu allen gesetzten Gruppen außer der eigenen (`skip`: status, provider, kind oder account). */
+const matchesExcept = (s, skip) => matches(s, { ...S.sel, ...(skip === 'status' ? {} : { [skip]: skip === 'account' ? 0 : '' }) }, skip === 'status' ? new Set() : S.statusFilter)
+/** Eine ausgeblendete Gruppe hält keinen Filter: per Adresse gesetzte Werte fallen weg. */
+function dropHiddenFilters() {
+  const shown = new Set(identityGroups().map((g) => g.key))
+  for (const key of ['provider', 'kind']) if (!shown.has(key)) S.sel[key] = ''
+  if (!shown.has('account')) S.sel.account = 0
+  else if (S.sel.account && !identityGroups().find((g) => g.key === 'account').values.some(([v]) => v === S.sel.account)) S.sel.account = 0
+}
+/** Leerer Treffer: nur Status gesetzt wie die App, sonst der neue Satz. */
+const noMatchText = () => (S.sel.provider || S.sel.kind || S.sel.account ? W.noFilterMatchAny : W.noFilterMatch)
 const foldEnded = () => !(filtering() && S.statusFilter.has('ended'))
 function pushSessions(rows, list, depth, parent, order = byRank) {
   const live = foldEnded() ? list.filter((x) => x.status !== 'ended') : list
@@ -1042,17 +1074,18 @@ function activeFilterWords() {
     S.sel.account && W.accountChip(S.sel.account)
   ].filter(Boolean)
 }
-/** Gruppen Anbieter, Art, Konto wie SessionFilters.vue: Anbieter aus den Daten, Art immer Terminal und Chat,
-    Konto nur, wenn eine Session eine Kontonummer hat oder eins gewählt ist; je Gruppe „Alle“ zuerst, Konto mit „Unbekannt“ vor den Nummern. */
+/** Gruppen Anbieter, Art, Konto wie SessionFilters.vue, Werte aus den Daten; je Gruppe „Alle“ zuerst, Konto mit „Unbekannt“ vor den Nummern.
+    Vorschlag (Runde 5): eine Gruppe mit weniger als zwei Werten in den Daten entfällt; Status und Anzeige stehen immer. */
 function identityGroups() {
-  const providers = [...new Set(D.sessions.map((s) => s.provider))].sort((a, b) => Object.keys(W.providerName).indexOf(a) - Object.keys(W.providerName).indexOf(b))
-  const accounts = [...new Set(D.sessions.flatMap((s) => (s.account ? [s.account] : [])))].sort((a, b) => a - b)
-  const groups = [
+  const present = (list, order) => [...new Set(list)].sort((a, b) => order.indexOf(a) - order.indexOf(b))
+  const providers = present(D.sessions.map((s) => s.provider), Object.keys(W.providerName))
+  const kinds = present(D.sessions.map((s) => s.kind), ['terminal', 'native'])
+  const accounts = [...new Set(D.sessions.map(accountOf))].sort((a, b) => a - b)
+  return [
     { key: 'provider', label: W.providerGroup, values: providers.map((v) => [v, W.providerName[v], (s) => s.provider === v]) },
-    { key: 'kind', label: W.kindGroup, values: ['terminal', 'native'].map((v) => [v, W.kindName[v], (s) => s.kind === v]) }
-  ]
-  if (accounts.length || S.sel.account) groups.push({ key: 'account', label: W.accountGroup, values: [[-1, W.accountName(-1), (s) => accountOf(s) === -1], ...accounts.map((n) => [n, W.accountName(n), (s) => accountOf(s) === n])] })
-  return groups
+    { key: 'kind', label: W.kindGroup, values: kinds.map((v) => [v, W.kindName[v], (s) => s.kind === v]) },
+    { key: 'account', label: W.accountGroup, values: accounts.map((n) => [n, W.accountName(n), (s) => accountOf(s) === n]) }
+  ].filter((g) => g.values.length >= 2)
 }
 /** D: Zeile unter dem Kopf, nur wenn ein Filter gesetzt ist. Der Chip öffnet das Menü, das Kreuz löscht. */
 function filterLine() {
@@ -1067,21 +1100,28 @@ function filterLine() {
 /** Menü „Filtern“ (D): Status als menuitemcheckbox; Anbieter, Art, Konto und Anzeige als menuitemradio (je eine Auswahl wie die Auswahlfelder der App). */
 function filterMenu() {
   if (S.menu !== 'filter') return ''
-  const n = (st) => D.sessions.filter((s) => s.status === st).length
+  /* Facettiert: Zahl = Sessions, die zu allen anderen gesetzten Gruppen passen und zu diesem Eintrag. */
+  const facet = (skip, test) => D.sessions.filter((s) => matchesExcept(s, skip) && test(s)).length
+  const n = (st) => facet('status', (s) => s.status === st)
   const item = (role, key, checked, word, count = '') => `<button type="button" role="${role}" class="menu-item" tabindex="-1" data-action="menu-pick" data-pick="${key}" data-fkey="menu:${key}" aria-checked="${checked}">${checked ? icon('check', 'mark') : '<span class="mark" aria-hidden="true"></span>'}<span class="item-word">${esc(word)}</span>${count !== '' ? `<span class="item-count" aria-hidden="true">${count}</span>` : '<span></span>'}</button>`
   return `<div class="menu" id="filter-menu" data-menu><div class="menu-items" role="menu" aria-label="${W.filters}">
     <div role="group" aria-labelledby="mg-status"><strong id="mg-status">${W.statusGroup}</strong>${STATUS_ORDER.map((st) => item('menuitemcheckbox', `status:${st}`, S.statusFilter.has(st), W.status[st], n(st))).join('')}</div>
     ${identityGroups().map((g) => `<div class="separator" role="separator"></div>
-    <div role="group" aria-labelledby="mg-${g.key}"><strong id="mg-${g.key}">${g.label}</strong>${item('menuitemradio', `${g.key}:all`, !S.sel[g.key], W.all, D.sessions.length)}${g.values.map(([v, word, test]) => item('menuitemradio', `${g.key}:${v}`, S.sel[g.key] === v, word, D.sessions.filter(test).length)).join('')}</div>`).join('')}
+    <div role="group" aria-labelledby="mg-${g.key}"><strong id="mg-${g.key}">${g.label}</strong>${item('menuitemradio', `${g.key}:all`, !S.sel[g.key], W.all, facet(g.key, () => true))}${g.values.map(([v, word, test]) => item('menuitemradio', `${g.key}:${v}`, S.sel[g.key] === v, word, facet(g.key, test))).join('')}</div>`).join('')}
     <div class="separator" role="separator"></div>
     <div role="group" aria-labelledby="mg-display"><strong id="mg-display">${W.display}</strong>${['grouped', 'flat'].map((g) => item('menuitemradio', `group:${g}`, S.grouping === g, W.grouping[g])).join('')}</div>
     ${filtering() ? `<div class="separator" role="separator"></div><button type="button" role="menuitem" class="menu-item" tabindex="-1" data-action="menu-pick" data-pick="clear" data-fkey="menu:clear"><span class="mark" aria-hidden="true"></span><span class="item-word">${W.clearFilters}</span><span></span></button>` : ''}
   </div></div>`
 }
+/** Kein Treffer: Satz und „Filter löschen“ (Seitenleiste und Seite Sessions). */
+function filterEmpty(cls, fkey) {
+  if (!filtering()) return `<p class="${cls}">${W.noFilterMatch}</p>`
+  return `<div class="${cls} filter-empty" role="status"><p>${noMatchText()}</p><button type="button" class="button" data-action="filter-clear" data-fkey="${fkey}">${W.clearFilters}</button></div>`
+}
 function sessionTree(withFilters = true) {
   const rows = treeRows()
   const hasCurrent = rows.some((r) => r.kind === 'session' && S.place.kind === 'session' && S.place.id === r.session.id)
-  const list = rows.length ? `<ul class="tree" role="tree" aria-label="${W.sessions}" data-tree>${rows.map((r, i) => treeRow(r, !hasCurrent && i === 0)).join('')}</ul>` : `<p class="side-empty">${W.noFilterMatch}</p>`
+  const list = rows.length ? `<ul class="tree" role="tree" aria-label="${W.sessions}" data-tree>${rows.map((r, i) => treeRow(r, !hasCurrent && i === 0)).join('')}</ul>` : filterEmpty('side-empty', 'side-clear')
   return `${withFilters ? `<details class="session-filters"><summary>${W.filters}</summary></details>` : filterLine()}
     <div class="scroller">${list}</div>`
 }
@@ -1388,12 +1428,17 @@ function pageWorkspace() {
   }).join('')}</div>`
 }
 function pageSessions() {
-  const list = raster()
-  const counts = ['needs-you', 'free', 'running'].map((st) => `<li class="${statusCls(st)}"><span class="status-dot" aria-hidden="true"></span><strong>${count(st)}</strong> ${st === 'needs-you' ? (count(st) === 1 ? 'braucht dich' : 'brauchen dich') : st === 'running' ? (count(st) === 1 ? 'läuft' : 'laufen') : 'frei'}</li>`).join('')
+  /* Wie SessionOverview.vue (filters.accepts): Kacheln, Zeile mit den Zahlen und „Beendet“ folgen dem Filter der Seitenleiste. */
+  const shown = visibleSessions()
+  const list = shown.filter((s) => s.status !== 'ended')
+  const c = (st) => shown.filter((s) => s.status === st).length
+  const counts = ['needs-you', 'free', 'running'].map((st) => `<li class="${statusCls(st)}"><span class="status-dot" aria-hidden="true"></span><strong>${c(st)}</strong> ${st === 'needs-you' ? (c(st) === 1 ? 'braucht dich' : 'brauchen dich') : st === 'running' ? (c(st) === 1 ? 'läuft' : 'laufen') : 'frei'}</li>`).join('')
+  /* Wie SessionFilters.vue unter RasterTop: „Filter aktiv“, hier mit den Werten wie der Chip und dem Kreuz zum Löschen. */
+  const active = filtering() ? `<div class="page-filter"><span class="truncate">${esc(`${W.filtered}: ${activeFilterWords().join(', ')}`)}</span><button type="button" class="icon-button" data-action="filter-clear" data-fkey="page-filter-clear" aria-label="${W.clearFilters}" title="${W.clearFilters}">${icon('close')}</button></div>` : ''
   return `<section class="page" aria-labelledby="page-h" data-region="main"><header><div class="title-row"><h1 class="page-title" id="page-h" tabindex="-1">${W.overviewTitle}</h1>
-    <div class="actions"><button type="button" class="button" data-action="nav" data-place="workspace">${icon('split')}${W.openLayout}</button><button type="button" class="button" data-action="noop">${W.endedButton(count('ended'))}</button><button type="button" class="button" data-action="noop">${W.archiveButton(0)}</button></div></div>
-    <ul class="counts">${counts}</ul></header>
-    <div class="body"><div class="grid">${list.map((s) => `<button type="button" class="tile ${statusCls(s.status)}" data-action="open-session" data-id="${s.id}" data-label="${esc(s.title)}">
+    <div class="actions"><button type="button" class="button" data-action="nav" data-place="workspace">${icon('split')}${W.openLayout}</button><button type="button" class="button" data-action="noop">${W.endedButton(c('ended'))}</button><button type="button" class="button" data-action="noop">${W.archiveButton(0)}</button></div></div>
+    <ul class="counts">${counts}</ul>${active}</header>
+    <div class="body">${list.length || !filtering() ? '' : filterEmpty('page-empty', 'page-clear')}<div class="grid">${list.map((s) => `<button type="button" class="tile ${statusCls(s.status)}" data-action="open-session" data-id="${s.id}" data-label="${esc(s.title)}">
       <h2 class="ttitle">${esc(s.title)}</h2><span class="tfacts">${statusLabel(s.status)}<span>${esc(s.origin)}</span></span>
       <span class="live">${termLines(s).split('\n').slice(-3).join('<br>')}</span>
       <span class="tmeta">${s.feature ? `<span class="truncate">${esc(featureTitle(s.feature))}${s.ticket ? ` › ${s.ticket[0]}` : ''}</span>` : `<span>${W.loose}</span>`}${s.worktree ? `<span class="truncate">${icon('branch', 'small')} ${esc(wtById(s.worktree)?.branch)}</span>` : ''}</span>
@@ -1696,7 +1741,7 @@ const ACTIONS = {
     if (kind === 'clear') { clearFilters(); focusReq = '[data-fkey="menu:status:needs-you"]'; return }
     focusReq = `[data-fkey="menu:${el.dataset.pick}"]`
   },
-  'filter-clear'() { clearFilters(); S.menu = null; focusReq = '[data-fkey="head:menu-toggle"]' },
+  'filter-clear'(el) { clearFilters(); S.menu = null; focusReq = el.dataset.fkey.startsWith('page') ? '#page-h' : '[data-fkey="head:menu-toggle"]' },
   noop() {}
 }
 function clearFilters() { S.statusFilter.clear(); S.sel = { provider: '', kind: '', account: 0 } }
@@ -1932,7 +1977,7 @@ function renderPanel() {
     <div class="proto-row">${opt('c', 'C: Braucht dich zuerst (auf A)', S.c)}</div>
     <h2>Daten und Grenzfälle</h2>
     <div class="proto-row"><label>Sessions <select data-opt="data">${[['real', 'Minimap (9)'], ['10', '10'], ['30', '30'], ['60', '60, lange Namen']].map(([v, l]) => `<option value="${v}" ${S.data === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
-    <div class="proto-row">${opt('emptyInbox', 'Inbox leer', S.emptyInbox)}${opt('noWorkflows', 'Keine Workflows', S.noWorkflows)}${opt('long', 'Lange Namen', S.long)}${opt('dotOnly', 'Baumzeile nur Punkt (A-16)', S.dotOnly)}</div>
+    <div class="proto-row">${opt('emptyInbox', 'Inbox leer', S.emptyInbox)}${opt('noWorkflows', 'Keine Workflows', S.noWorkflows)}${opt('long', 'Lange Namen', S.long)}${opt('dotOnly', 'Baumzeile nur Punkt (A-16)', S.dotOnly)}${opt('only', 'Nur Claude Code im Terminal', !!S.only)}</div>
     <p>Kürzel: Strg+Umschalt+E Dateien, +S Sessions, +F Feature Backlog, +A nächste Session, die dich braucht; Alt+←/→ zurück/vor. Unter 760 px ist die Seitenleiste eine Schublade.</p>
     <h2>Test (EXP-03, EXP-07)</h2>
     ${testBlock}
@@ -1942,6 +1987,7 @@ function renderPanel() {
     <div class="proto-row"><button type="button" class="button" data-p="reset">Zurücksetzen</button></div>
   </div>`
 }
+const filterHash = () => [...STATUS_ORDER.filter((st) => S.statusFilter.has(st)), ...['provider', 'kind'].filter((k) => S.sel[k]).map((k) => `${k}:${S.sel[k]}`), ...(S.sel.account ? [`account:${S.sel.account === -1 ? 'unknown' : S.sel.account}`] : [])].join(',')
 function syncHash() {
   const h = new URLSearchParams()
   h.set('v', S.variant)
@@ -1952,8 +1998,9 @@ function syncHash() {
   if (empty.length) h.set('empty', empty.join(','))
   if (S.long && S.data !== '60') h.set('long', '1')
   if (S.dotOnly) h.set('dot', '1')
+  if (S.only) h.set('only', S.only)
   if (S.grouping === 'flat') h.set('group', 'flat')
-  if (filtering()) h.set('filter', [...STATUS_ORDER.filter((st) => S.statusFilter.has(st)), ...['provider', 'kind'].filter((k) => S.sel[k]).map((k) => `${k}:${S.sel[k]}`), ...(S.sel.account ? [`account:${S.sel.account === -1 ? 'unknown' : S.sel.account}`] : [])].join(','))
+  if (filtering()) h.set('filter', filterHash())
   history.replaceState(null, '', `#${h.toString()}`)
 }
 panel.addEventListener('change', (ev) => {
@@ -1964,9 +2011,10 @@ panel.addEventListener('change', (ev) => {
     if (S.test) { S.test.index = 0; S.test.finished = false; beginTask() }
   }
   if (el.dataset.opt === 'c') S.c = el.checked
-  if (el.dataset.opt === 'data') { S.data = el.value; S.long = S.data === '60' || S.long; D = buildData(S.data, S.long); resetNavigation() }
+  if (el.dataset.opt === 'data') { S.data = el.value; S.long = S.data === '60' || S.long; D = buildData(S.data, S.long, S.only); dropHiddenFilters(); resetNavigation() }
   if (['emptyInbox', 'noWorkflows', 'dotOnly'].includes(el.dataset.opt)) S[el.dataset.opt] = el.checked
-  if (el.dataset.opt === 'long') { S.long = el.checked; D = buildData(S.data, S.long) }
+  if (el.dataset.opt === 'long') { S.long = el.checked; D = buildData(S.data, S.long, S.only) }
+  if (el.dataset.opt === 'only') { S.only = el.checked ? 'claude' : ''; D = buildData(S.data, S.long, S.only); dropHiddenFilters() }
   syncHash()
   render()
 })
