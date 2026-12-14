@@ -4,7 +4,7 @@
  * `buildKeyOverview` in einer Spalte, mit Filter, im Rahmen der Suche. Er steht
  * im Stapel als Dialog, nicht als Suche: Darüber geht nichts anderes auf.
  */
-import { computed, onMounted, ref, useTemplateRef } from 'vue'
+import { computed, nextTick, onMounted, ref, useTemplateRef } from 'vue'
 import { buildKeyOverview } from '../../../../shared/key-overview'
 import { filterOverview } from '../../../../shared/key-overview-filter'
 import type { WindowKind } from '../../../../shared/key-catalog'
@@ -29,11 +29,20 @@ const field = useTemplateRef('field')
 const list = useTemplateRef('list')
 onMounted(() => field.value?.focus())
 
+/** Ein Zeichen von außerhalb kommt ans Ende des Filters, und der Fokus geht mit. */
+async function typeIntoField(key: string): Promise<void> {
+  query.value += key
+  field.value?.focus()
+  await nextTick()
+  field.value?.setSelectionRange(query.value.length, query.value.length)
+}
+
 const actions = {
   clear: () => (query.value = ''),
   close: () => emit('close'),
   'scroll-up': () => list.value?.scrollBy({ top: -SCROLL_STEP }),
-  'scroll-down': () => list.value?.scrollBy({ top: SCROLL_STEP })
+  'scroll-down': () => list.value?.scrollBy({ top: SCROLL_STEP }),
+  type: (key: string) => void typeIntoField(key)
 }
 
 function keydown(event: KeyboardEvent): void {
@@ -46,19 +55,35 @@ function keydown(event: KeyboardEvent): void {
   event.preventDefault()
   // Esc gilt nur dem Dialog, nicht auch dem, was darunter liegt.
   event.stopPropagation()
-  actions[action]()
+  actions[action](key)
 }
 
-/** Ein Klick in die Liste oder auf den Rand lässt den Fokus im Filter: Esc, ↑, ↓ und `?` kommen weiter dort an. */
-const keepFocus = (event: MouseEvent): void => {
-  if (event.target !== field.value) event.preventDefault()
+/** Der Druck der Maus begann auf dem Hintergrund (dem Dialog selbst), nicht im Fenster. */
+let pressedOnBackdrop = false
+
+/**
+ * Ein Klick auf Kopf, Fuß oder Rand lässt den Fokus im Filter: Esc, ↑, ↓ und `?`
+ * kommen weiter dort an. In der Liste bleibt der Druck frei, damit sich Text
+ * markieren und kopieren lässt; Zeichen gehen danach trotzdem in den Filter.
+ */
+function mousedown(event: MouseEvent): void {
+  pressedOnBackdrop = event.target === event.currentTarget
+  const target = event.target instanceof Element ? event.target : null
+  if (target === field.value || target?.closest('.key-list')) return
+  event.preventDefault()
+}
+
+/** Nur ein Klick, der auf dem Hintergrund begann und endet, schließt; nicht ein Ziehen aus dem Filter. */
+function backdropClick(event: MouseEvent): void {
+  if (event.target === event.currentTarget && pressedOnBackdrop) emit('close')
+  pressedOnBackdrop = false
 }
 </script>
 
 <template>
   <!--
     `return-focus`: Beim Schließen geht der Fokus dorthin zurück, wo er vorher war.
-    Ein Klick neben das Fenster trifft den Dialog selbst (`.self`) und schließt ihn.
+    Ein Klick neben das Fenster trifft den Dialog selbst und schließt ihn (`backdropClick`).
   -->
   <ModalDialog
     class="modal-dialog key-overview"
@@ -66,8 +91,8 @@ const keepFocus = (event: MouseEvent): void => {
     return-focus
     @close="emit('close')"
     @keydown="keydown"
-    @mousedown="keepFocus"
-    @click.self="emit('close')"
+    @mousedown="mousedown"
+    @click="backdropClick"
   >
     <header class="dialog-heading">
       <h1 id="key-overview-title">{{ t.keyOverview.title }}</h1>

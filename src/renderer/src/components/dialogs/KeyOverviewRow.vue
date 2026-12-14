@@ -43,10 +43,6 @@ const pieces = computed(() => keyPieces(props.row))
   border-radius: var(--radius-m);
 }
 
-.key-row:hover {
-  background: var(--hover);
-}
-
 .action {
   min-width: 0;
 }

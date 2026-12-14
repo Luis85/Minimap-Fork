@@ -36,6 +36,20 @@ describe('Tasten im Dialog „Tastenkürzel“ (hotkeys-anzeigen/03)', () => {
     expect(keyOverviewKey(press('?'), '')).toBeUndefined()
     expect(keyOverviewKey(press('Escape', { isComposing: true }), 'x')).toBeUndefined()
   })
+
+  it('ein druckbares Zeichen außerhalb des Filters geht in den Filter, auch `?` mit Umschalt', () => {
+    expect(keyOverviewKey(press('k', { inField: false }), '')).toBe('type')
+    expect(keyOverviewKey(press('?', { inField: false, shiftKey: true }), 'x')).toBe('type')
+    expect(keyOverviewKey(press('ä', { inField: false }), '')).toBe('type')
+  })
+
+  it('außerhalb des Filters bleiben Leertaste, benannte Tasten und Kürzel mit Modifier, wo sie sind', () => {
+    for (const key of [' ', 'Enter', 'Tab', 'ArrowDown'])
+      expect(keyOverviewKey(press(key, { inField: false }), ''), key).toBeUndefined()
+    for (const modifier of ['ctrlKey', 'metaKey', 'altKey'] as const)
+      expect(keyOverviewKey(press('k', { inField: false, [modifier]: true }), ''), modifier).toBeUndefined()
+    expect(keyOverviewKey(press('k', { inField: false, isComposing: true }), '')).toBeUndefined()
+  })
 })
 
 describe('Tasten einer Zeile', () => {

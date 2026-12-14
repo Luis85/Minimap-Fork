@@ -165,8 +165,10 @@ describe('KeyOverviewDialog (hotkeys-anzeigen/03)', () => {
 
   it('schließt bei einem Klick neben den Dialog und mit dem Knopf, nicht bei einem Klick in die Liste', async () => {
     const mounted = mountOverview()
+    await mounted.wrapper.get('li').trigger('mousedown')
     await mounted.wrapper.get('li').trigger('click')
     expect(mounted.closed()).toHaveLength(0)
+    await mounted.wrapper.get('dialog').trigger('mousedown')
     await mounted.wrapper.get('dialog').trigger('click')
     expect(mounted.closed()).toHaveLength(1)
     await mounted.wrapper.get('button.close').trigger('click')
@@ -174,14 +176,37 @@ describe('KeyOverviewDialog (hotkeys-anzeigen/03)', () => {
     mounted.wrapper.unmount()
   })
 
-  it('hält den Fokus im Filter, wenn in die Liste geklickt wird', () => {
+  it('schließt nicht, wenn ein Ziehen aus dem Filter über dem Hintergrund endet', async () => {
     const mounted = mountOverview()
-    const event = new MouseEvent('mousedown', { bubbles: true, cancelable: true })
-    mounted.wrapper.get('li').element.dispatchEvent(event)
-    expect(event.defaultPrevented).toBe(true)
+    await mounted.wrapper.get('input').trigger('mousedown')
+    await mounted.wrapper.get('dialog').trigger('click')
+    expect(mounted.closed()).toHaveLength(0)
+    mounted.wrapper.unmount()
+  })
+
+  it('lässt Text in der Liste markieren; ein Klick auf Kopf oder Fuß lässt den Fokus im Filter', () => {
+    const mounted = mountOverview()
+    const inList = new MouseEvent('mousedown', { bubbles: true, cancelable: true })
+    mounted.wrapper.get('li').element.dispatchEvent(inList)
+    expect(inList.defaultPrevented).toBe(false)
+    const onHeading = new MouseEvent('mousedown', { bubbles: true, cancelable: true })
+    mounted.wrapper.get('h1').element.dispatchEvent(onHeading)
+    expect(onHeading.defaultPrevented).toBe(true)
     const inField = new MouseEvent('mousedown', { bubbles: true, cancelable: true })
     mounted.field.dispatchEvent(inField)
     expect(inField.defaultPrevented).toBe(false)
+    mounted.wrapper.unmount()
+  })
+
+  it('ein Zeichen mit dem Fokus außerhalb des Filters (Schließen-Knopf) geht in den Filter', async () => {
+    const mounted = mountOverview()
+    const close = mounted.wrapper.get('button.close').element as HTMLButtonElement
+    close.focus()
+    expect(press(close, 'k').defaultPrevented).toBe(true)
+    await mounted.wrapper.vm.$nextTick()
+    expect(mounted.field.value).toBe('k')
+    expect(document.activeElement).toBe(mounted.field)
+    expect(press(close, 'Enter').defaultPrevented).toBe(false)
     mounted.wrapper.unmount()
   })
 })
