@@ -20,7 +20,7 @@
     "build:win": "npm run build && npm run build:inbox && node scripts/package/licenses.mjs && electron-builder --win --x64 --dir --publish never && node scripts/package/check-win-package.mjs",
     "build:mac": "npm run build && npm run build:inbox && node scripts/package/licenses.mjs && electron-builder --mac --arm64 --publish never && node scripts/package/check-mac-package.mjs",
     "build:linux": "npm run build && npm run build:inbox && node scripts/package/licenses.mjs && electron-builder --linux --publish never && node scripts/package/check-linux-package.mjs",
-    "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tests/e2e/tsconfig.e2e.json && vue-tsc --noEmit -p tsconfig.web.json && tsc --noEmit -p tsconfig.scripts.json",
+    "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tests/e2e/tsconfig.e2e.json && node --max-old-space-size=4096 node_modules/vue-tsc/bin/vue-tsc.js --noEmit -p tsconfig.web.json && tsc --noEmit -p tsconfig.scripts.json",
     "format": "oxfmt src tests scripts \"*.{js,mjs,ts,json,jsonc}\"",
     "format:check": "oxfmt --check src tests scripts \"*.{js,mjs,ts,json,jsonc}\"",
     "lint": "oxlint && node --max-old-space-size=6144 node_modules/eslint/bin/eslint.js .",
