@@ -10,10 +10,20 @@ export function isTypingTarget(target: { isContentEditable?: boolean; tagName?: 
 }
 
 /**
+ * Das Attribut einer Fläche, die getippte Zeichen selbst nimmt, ohne Textfeld zu
+ * sein: die Aufbauschritte einer Session (`StartSteps.vue`) schreiben sie in den
+ * Vorab-Puffer des Terminals. Ein Attribut statt einer Liste von Komponenten: Eine
+ * neue solche Fläche markiert sich selbst, und dieses Modul kennt keine.
+ */
+const TAKES_TYPING_ATTRIBUTE = 'data-takes-typing'
+
+/**
  * `?` öffnet die Übersicht der Tastenkürzel nur, wenn der Fokus nicht in einem
  * Textfeld, Editor oder Terminal liegt (hotkeys-anzeigen/04, Spec „Öffnen“); dort
- * bleibt es ein Zeichen, im Terminal für `claude`.
+ * bleibt es ein Zeichen, im Terminal für `claude`. Dasselbe gilt auf einer Fläche
+ * mit `data-takes-typing`, deren Zeichen später ans Terminal gehen.
  */
 export function questionMarkOpens(target: EventTarget | null): boolean {
-  return !isTypingTarget(target instanceof Element ? target : null)
+  const element = target instanceof Element ? target : null
+  return !isTypingTarget(element) && !element?.hasAttribute(TAKES_TYPING_ATTRIBUTE)
 }

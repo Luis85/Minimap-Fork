@@ -40,6 +40,10 @@ describe('wann `?` die Übersicht öffnet (hotkeys-anzeigen/04)', () => {
     expect(questionMarkOpens(editor)).toBe(false)
   })
 
+  it('nicht auf einer Fläche, die Tasten in den Vorab-Puffer eines Terminals schreibt (`data-takes-typing`)', () => {
+    expect(questionMarkOpens(element('div', { tabindex: '-1', 'data-takes-typing': '' }))).toBe(false)
+  })
+
   it('ein Ziel, das kein Element ist (das Fenster), zählt wie kein Fokus', () => {
     expect(questionMarkOpens(window)).toBe(true)
   })
