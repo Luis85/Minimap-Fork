@@ -69,7 +69,7 @@ Datei: `session-daneben-oeffnen.e2e.mjs`
 4. „Daneben“ → Popup mit „Neue Session“ und „Neues Terminal“ vorn, die Shell wählbar.
 5. Shell wählen, „Rechts öffnen“ → zwei Felder, die Shell im aktiven.
 6. Shells im Hauptprozess → dieselbe eine.
-7. „Daneben“, „Neues Terminal“ wählen, ↓ → drei Felder, die neue Shell im aktiven darunter.
+7. „Daneben“ an der Shell (im halb so breiten Markdown-Feld steckt es im Menü des Feldes), „Neues Terminal“ wählen, ↓ → drei Felder, die neue Shell im aktiven darunter.
 8. Shells im Hauptprozess → zwei, die erste dieselbe wie vorher.
 
 ## 3. Felder teilen, verschieben und wechseln

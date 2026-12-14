@@ -112,7 +112,11 @@ nordlicht(({ openProject }) => {
       })
 
       await test.step('Die Kopie zeigt den abgehakten Stand aus dem Worktree', async () => {
-        await expect(byRole('group', 'Workspace').getByRole('article')).toContainText('[x] a')
+        // Die Vorschau zeigt die Kriterien als Kästchen ohne eigenen Namen, in der Reihenfolge der Datei: a, b.
+        const criteria = byRole('group', 'Workspace').getByRole('article').getByRole('checkbox')
+        await expect(criteria).toHaveCount(2)
+        await expect(criteria.first()).toBeChecked()
+        await expect(criteria.last()).not.toBeChecked()
       })
     })
 

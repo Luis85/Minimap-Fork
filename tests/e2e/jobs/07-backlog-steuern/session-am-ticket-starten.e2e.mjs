@@ -2,7 +2,7 @@
 import { readFile, writeFile } from 'node:fs/promises'
 import { byRole, expect, find, test } from '../../support/harness.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
-import { backToGrid, project } from '../../support/shared.mjs'
+import { backToGrid, confirmParallel, project, writerQuestion } from '../../support/shared.mjs'
 import {
   agentsFile,
   useStartState,
@@ -53,6 +53,12 @@ nordlicht(({ openProject }) => {
       await test.step('„Session starten“', async () => {
         // Der Knopf trägt die Taste im Namen.
         await find('button*=Session starten', picker()).click()
+        // Im Ordner läuft schon die Terminal-Session aus Nordlicht; der Hauptprozess fragt vor dem Start.
+        await expect(writerQuestion()).toBeVisible()
+      })
+
+      await test.step('„Einmal parallel starten“', async () => {
+        await confirmParallel()
         await expect(ticketChip('02')).toBeVisible()
       })
 
