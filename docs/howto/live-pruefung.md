@@ -20,6 +20,7 @@ npm run live -- click "button:has-text('Ended (')"
 npm run live -- width "header.bar" 520 390 300 240 # Breiten durchprobieren, Kontaktbogen breiten.png
 npm run live -- film "header button.resume" --frames=60 --clip=".fullscreen"
 npm run live -- logs --grep=MEINE-MARKE           # Konsole von Oberfläche und Hauptprozess
+npm run live -- sessions                          # an welche laufenden Sessions sich die App hängt
 npm run live -- stop
 ```
 
@@ -36,7 +37,7 @@ Jeder Befehl gibt die Pfade seiner Bilder aus. Bilder, Protokoll und Profil lieg
 ## Vorsicht
 
 - Echte Sessions nie ohne Rückfrage fortsetzen, beenden oder beschreiben: Das ist laufende Arbeit des Nutzers. Zum Ausprobieren eine unbeteiligte, beendete Session oder einen eigenen Testordner nehmen und danach sagen, was noch läuft.
-- Auch die Vorschau einer Karte hängt sich an eine laufende Hintergrund-Session an (`claude attach`). Vor `start --folder` daher in der App auf die Zähler „läuft“ und „braucht dich“ achten und bei laufenden Sessions einen anderen Ordner nehmen.
+- Auch die Vorschau einer Karte hängt sich an eine laufende Hintergrund-Session an (`claude attach`). `click`, `status` und `sessions` nennen jede Session, an der die Live-App gerade hängt; sie suchen dafür `claude attach <id>` unter dem eigenen Prozess der Live-App. Taucht eine auf, nichts eingeben, was sie verändert, und lieber einen Ordner ohne laufende Sessions nehmen.
 - Eine Hintergrund-Session, die die Prüfung gestartet oder fortgesetzt hat, mit `claude stop <id>` beenden, nie über ihren Prozess: Den startet der Daemon von Claude Code sofort neu.
 - `stop` beendet nur die selbst gestartete App. Andere Electron-Prozesse, etwa E2E-Läufe anderer Sessions, bleiben.
 - Während eine E2E-Suite läuft, keine Live-App starten: Beide holen Fenster nach vorn, und die Fälle der Suite hängen vom Fokus ab.

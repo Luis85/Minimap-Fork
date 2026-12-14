@@ -1,4 +1,5 @@
 // Aufteilung der E2E-Suite für tests/e2e/parallel.mjs: wie viele Teile zugleich und welche.
+import { secondsFor } from './e2e-timings.mjs'
 
 /** Ein Teil braucht etwa so viel Speicher und so viele Kerne (AGENTS.md, Ressourcen). */
 const BYTES_PER_JOB = 2 * 1024 ** 3
@@ -22,17 +23,113 @@ export function e2eJobs(requested, { cores, freeBytes }) {
 }
 
 /**
- * Die Läufe von tests/e2e/run.mjs: je Teil der ersten Stufe einer, dazu einer für
- * die übrigen Stufen (real, sprache, englisch) nacheinander.
- * @param {number} jobs
- * @returns {{ label: string, args: string[] }[]}
+ * Der Name des Berichts, den tests/e2e/run.mjs zu den Protokollen legt: `<stufe>-result.json`,
+ * mit Teil `<stufe>-<teil>-result.json`. Der Teil ist die Nummer aus `--part=<i>` oder `--shard=<i>/<n>`.
+ * @param {string} stage
+ * @param {string | undefined} part
  */
-export function e2eParts(jobs) {
-  const fake = Array.from({ length: jobs }, (_, index) => ({
-    label: `fake ${index + 1}/${jobs}`,
-    args: ['--stage=fake', `--shard=${index + 1}/${jobs}`]
-  }))
+export function reportName(stage, part) {
+  return `${stage}${part ? `-${part}` : ''}-result.json`
+}
+
+/**
+ * Die Läufe von tests/e2e/run.mjs: je Teil der ersten Stufe einer, dazu einer für
+ * die übrigen Stufen (real, sprache, englisch) nacheinander. Mit `chunks` (aus `e2eChunks`)
+ * bekommt jeder Teil seine Dateien mit `--files` und seine Nummer mit `--part`, sonst teilt
+ * Playwright nach Fällen (`--shard`). `report` ist der Bericht des Teils, den parallel.mjs
+ * für das Wiederholen liest.
+ * @param {number} jobs
+ * @param {readonly { files: readonly string[] }[]} [chunks]
+ * @returns {{ label: string, args: string[], report?: string }[]}
+ */
+export function e2eParts(jobs, chunks) {
+  const fake = chunks
+    ? chunks.map(({ files }, index) => ({
+        label: `fake ${index + 1}/${chunks.length}`,
+        args: ['--stage=fake', `--part=${index + 1}`, `--files=${files.join(',')}`],
+        report: reportName('fake', String(index + 1))
+      }))
+    : Array.from({ length: jobs }, (_, index) => ({
+        label: `fake ${index + 1}/${jobs}`,
+        args: ['--stage=fake', `--shard=${index + 1}/${jobs}`],
+        report: reportName('fake', String(index + 1))
+      }))
   return [...fake, { label: 'übrige', args: ['--skip-stage=fake'] }]
+}
+
+/**
+ * Teilt die Spec-Dateien in höchstens `parts` Teile nach gemessener Zeit. Die Dateien eines
+ * Teils teilen sich eine App und hinterlassen einander Zustand; deshalb bleiben Reihenfolge und
+ * Nachbarschaft wie im seriellen Lauf (alphabetisch, wie Playwright sie fährt): Jeder Teil ist
+ * ein zusammenhängendes Stück der Liste. Unter diesen Teilungen gilt die mit dem kürzesten
+ * längsten Teil. Kein Teil bleibt leer, bei weniger Dateien als Teilen gibt es weniger Teile.
+ * Ohne Messung (`timings` leer) `undefined`: Dann gilt die Teilung nach Fällen.
+ * @param {readonly string[]} specs Namen unter tests/e2e/fake/
+ * @param {Readonly<Record<string, number>>} timings Sekunden je Datei (tests/e2e/timings.json)
+ * @param {number} parts
+ * @returns {{ files: string[], seconds: number }[] | undefined}
+ */
+export function e2eChunks(specs, timings, parts) {
+  const ordered = [...specs].sort()
+  const seconds = secondsFor(ordered, timings)
+  if (!seconds || !ordered.length) return undefined
+  return cutPoints(seconds, Math.max(1, Math.min(parts, ordered.length))).map(([from, to]) => ({
+    files: ordered.slice(from, to),
+    seconds: Math.round(seconds.slice(from, to).reduce((sum, value) => sum + value, 0))
+  }))
+}
+
+/**
+ * Die Grenzen der besten zusammenhängenden Teilung (kleinste größte Summe), als `[von, bis)`.
+ * `best[k][i]`: der längste Teil, wenn die ersten `i` Dateien in `k` Teile gehen; `start[k][i]`:
+ * wo dabei der letzte Teil beginnt.
+ * @param {readonly number[]} seconds
+ * @param {number} count 1 ≤ count ≤ seconds.length
+ * @returns {[number, number][]}
+ */
+function cutPoints(seconds, count) {
+  const prefix = seconds.reduce((sums, value) => [...sums, (sums.at(-1) ?? 0) + value], [0])
+  const n = seconds.length
+  const best = [prefix.map(() => Infinity), prefix.map((sum) => sum)]
+  /** @type {number[][]} */
+  const start = [[], prefix.map(() => 0)]
+  for (let k = 2; k <= count; k++) {
+    const previous = best[k - 1] ?? []
+    const row = prefix.map(() => Infinity)
+    const from = prefix.map(() => 0)
+    for (let end = k; end <= n; end++) {
+      const cut = lastPart(prefix, previous, k - 1, end)
+      row[end] = cut.cost
+      from[end] = cut.start
+    }
+    best.push(row)
+    start.push(from)
+  }
+  /** @type {[number, number][]} */
+  const bounds = []
+  let end = n
+  for (let k = count; k >= 1; k--) {
+    const begin = start[k]?.[end] ?? 0
+    bounds.unshift([begin, end])
+    end = begin
+  }
+  return bounds
+}
+
+/**
+ * Der beste Beginn des letzten Teils, wenn die ersten `end` Dateien in `before + 1` Teile gehen.
+ * @param {readonly number[]} prefix
+ * @param {readonly number[]} previous `best[before]`
+ * @param {number} before
+ * @param {number} end
+ */
+function lastPart(prefix, previous, before, end) {
+  let found = { cost: Infinity, start: before }
+  for (let begin = before; begin < end; begin++) {
+    const cost = Math.max(previous[begin] ?? Infinity, (prefix[end] ?? 0) - (prefix[begin] ?? 0))
+    if (cost < found.cost) found = { cost, start: begin }
+  }
+  return found
 }
 
 /**
@@ -43,17 +140,33 @@ export function e2eParts(jobs) {
 export const KERN = ['01', '02', '04-', '07', '11', '14b', '22-']
 
 /**
- * Die Spec-Dateien, auf die ein Lauf beschränkt ist: `--files=07,22b` (Anfänge der
- * Dateinamen unter tests/e2e/fake/) oder `--kern`; ohne beides `undefined`, also alle.
- * Jeder Anfang wird ein Filter für Playwright, der nur auf den Dateinamen passt.
+ * Die Spec-Dateien, auf die ein Lauf beschränkt ist: `--files=07,22b` oder `--kern`; ohne
+ * beides `undefined`, also alle. Siehe `fileFilters`.
  * @param {readonly string[]} argv
  */
 export function e2eFiles(argv) {
   const files = argv.find((arg) => arg.startsWith('--files='))?.slice('--files='.length)
-  const prefixes = argv.includes('--kern') ? KERN : files?.split(',').filter(Boolean)
-  if (!prefixes?.length) return undefined
-  return prefixes.map((prefix) => `fake[\\\\/]${prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[^\\\\/]*\\.e2e\\.mjs$`)
+  return fileFilters(argv.includes('--kern') ? KERN : (files?.split(',') ?? []))
 }
+
+/**
+ * Filter für Playwright, die nur auf Dateinamen unter tests/e2e/fake/ passen, mit beiden
+ * Pfadtrennern. Ein ganzer Name (`22-session-baum.e2e.mjs`) wählt genau diese Datei, sonst
+ * gilt der Anfang des Namens (`22b`, `22-`). Ohne Namen `undefined`.
+ * @param {readonly string[]} names
+ * @returns {string[] | undefined}
+ */
+export function fileFilters(names) {
+  const chosen = names.filter(Boolean)
+  if (!chosen.length) return undefined
+  return chosen.map((name) => {
+    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    return `fake[\\\\/]${escaped}${name.endsWith(SPEC_SUFFIX) ? '' : `[^\\\\/]*\\.e2e\\.mjs`}$`
+  })
+}
+
+/** So enden die Spec-Dateien. */
+export const SPEC_SUFFIX = '.e2e.mjs'
 
 /** Mehr gescheiterte Fälle wiederholt `parallel.mjs` nicht einzeln: Dann ist etwas grundsätzlich kaputt. */
 export const MAX_REPEATS = 5

@@ -1,5 +1,6 @@
-import { spawn } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
+import { readdirSync } from 'node:fs'
 import { access, copyFile, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { delimiter, join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
@@ -7,7 +8,8 @@ import { fileURLToPath } from 'node:url'
 import { installFakeClaude } from '../fake-claude/install.mjs'
 import { seedFixtures } from './fixtures/fixtures.mjs'
 import { emptyLoginHome } from '../../scripts/lib/login-home.mjs'
-import { e2eFiles } from '../../scripts/lib/e2e-plan.mjs'
+import { KERN, SPEC_SUFFIX, e2eFiles, fileFilters, reportName } from '../../scripts/lib/e2e-plan.mjs'
+import { affectedSpecs } from '../../scripts/lib/e2e-affected.mjs'
 
 const screenshots = process.argv.includes('--screenshots')
 // `--real-only`: nur die zweite Stufe, etwa beim Arbeiten an ihr.
@@ -34,9 +36,66 @@ if (shard !== undefined) {
   }
 }
 const shardCount = shardParts ? Number(shardParts[2]) : 1
-// `--files=07,22b` (Anfänge der Dateinamen) oder `--kern`: nur diese Dateien der ersten Stufe,
-// für die schnelle Rückmeldung beim Arbeiten (scripts/lib/e2e-plan.mjs). Ohne `--stage` nur sie.
-const files = e2eFiles(process.argv)
+// `--part=<i>`: ein Teil aus parallel.mjs, der seine Dateien mit `--files` bekommt. Die Nummer
+// steht wie die von `--shard` im Namen des Berichts (`fake-<i>-result.json`).
+const part = process.argv.find((arg) => arg.startsWith('--part='))?.slice('--part='.length)
+if (part !== undefined && (!/^[1-9]\d*$/.test(part) || shard !== undefined)) {
+  console.error(`--part=${part}: erwartet eine Nummer ab 1, nicht zusammen mit --shard.`)
+  process.exit(1)
+}
+
+/** Die geänderten Pfade seit der Abzweigung von `ref`, samt ungespeicherter und neuer Dateien; ohne Git `undefined`. */
+function changedPaths(ref) {
+  const repo = resolve(import.meta.dirname, '../..')
+  const git = (...args) =>
+    execFileSync('git', args, { cwd: repo, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean)
+  try {
+    const [base] = git('merge-base', 'HEAD', ref)
+    if (!base) return undefined
+    return [...git('diff', '--name-only', '--no-renames', base), ...git('ls-files', '--others', '--exclude-standard')]
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * `--affected[=<ref>]`: nur die Spec-Dateien, die der Diff gegen die Abzweigung von `<ref>` (ohne
+ * Angabe `main`) samt ungespeicherter Änderungen berührt (scripts/lib/e2e-affected.mjs). Ohne
+ * Treffer läuft der Kern, bei Unbekanntem die ganze erste Stufe. Gibt die Filter für Playwright.
+ */
+function affectedFilters(argv) {
+  const arg = argv.find((entry) => entry === '--affected' || entry.startsWith('--affected='))
+  if (arg === undefined) return undefined
+  const ref = arg.slice('--affected='.length) || 'main'
+  const specs = readdirSync(join(import.meta.dirname, 'fake')).filter((name) => name.endsWith(SPEC_SUFFIX))
+  const changed = changedPaths(ref)
+  const selection = changed
+    ? affectedSpecs(changed, specs)
+    : /** @type {const} */ ({ scope: 'all', path: `keine Abzweigung von ${ref} gefunden` })
+  if (selection.scope === 'all') {
+    console.log(`Betroffen: die ganze erste Stufe (${selection.path}).`)
+    return { filters: undefined }
+  }
+  const names = selection.scope === 'core' ? KERN : selection.files
+  console.log(
+    selection.scope === 'core'
+      ? `Betroffen: keine Spec-Datei, es läuft der Kern: --files=${names.join(',')}`
+      : `Betroffen (${names.length} Dateien): --files=${names.join(',')}`
+  )
+  return { filters: fileFilters(names) }
+}
+
+// `--files=07,22b` (Anfänge der Dateinamen, oder ganze Namen), `--kern` oder `--affected`: nur
+// diese Dateien der ersten Stufe, für die schnelle Rückmeldung beim Arbeiten
+// (scripts/lib/e2e-plan.mjs). Ohne `--stage` nur die erste Stufe.
+const affected = affectedFilters(process.argv)
+// `--list` mit `--affected`: nur nennen, nicht fahren.
+if (affected && process.argv.includes('--list')) process.exit(0)
+const files = affected ? affected.filters : e2eFiles(process.argv)
+const firstStageOnly = files !== undefined || affected !== undefined
 
 const artifacts = resolve(import.meta.dirname, '../../artifacts/e2e')
 await mkdir(artifacts, { recursive: true })
@@ -102,7 +161,7 @@ const minimumFor = (stage) =>
 
 /** Startet Playwright für eine Stufe in einem eigenen, temporären Testprofil. */
 async function runStage(stage, prepare) {
-  if ((only && only !== stage) || skipped.includes(stage) || (files && !only && stage !== 'fake')) return
+  if ((only && only !== stage) || skipped.includes(stage) || (firstStageOnly && !only && stage !== 'fake')) return
   const root = await realpath(await mkdtemp(join(tmpdir(), `minimap-e2e-${stage}-`)))
   // Hierhin schreibt harness.mjs, was der Hauptprozess schickte und nicht zum Vertrag passte (technik/171).
   const mismatches = join(root, 'contract-mismatches.log')
@@ -134,10 +193,7 @@ async function runStage(stage, prepare) {
     // Der JSON-Bericht entsteht erst, wenn Playwright samt Abbau der App fertig ist. Er bleibt
     // bei den Protokollen: `scripts/measure/e2e-timings.mjs` liest daraus die Zeiten je Datei.
     const report = await readFile(join(root, 'result.json'), 'utf8').catch(() => '{}')
-    await writeFile(
-      join(process.env.MINIMAP_E2E_ARTIFACTS ?? root, `${stage}${shardParts ? `-${shardParts[1]}` : ''}-result.json`),
-      report
-    )
+    await writeFile(join(process.env.MINIMAP_E2E_ARTIFACTS ?? root, reportName(stage, part ?? shardParts?.[1])), report)
     const { stats } = JSON.parse(report)
     const passed = stats?.expected ?? 0
     const failed = (stats?.unexpected ?? 0) + (stats?.flaky ?? 0)

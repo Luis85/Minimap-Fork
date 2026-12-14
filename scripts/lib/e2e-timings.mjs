@@ -49,3 +49,59 @@ export function slowestTests(report, count) {
     .sort((a, b) => b.ms - a.ms)
     .slice(0, count)
 }
+
+/**
+ * Die Zeiten der ersten Stufe für tests/e2e/timings.json: Name der Spec-Datei unter
+ * tests/e2e/fake/ → Sekunden. Neue Messungen ersetzen ältere derselben Datei; Dateien, die es
+ * nicht mehr gibt (`present`), fallen heraus. So frischt auch ein Teillauf (`--files`) nur
+ * seine Dateien auf. Die Schlüssel stehen sortiert, damit der Diff klein bleibt.
+ * @param {readonly unknown[]} reports Berichte `fake*-result.json` eines Laufs
+ * @param {Readonly<Record<string, number>>} known bisherige Zeiten
+ * @param {readonly string[]} present die Spec-Dateien unter tests/e2e/fake/
+ * @returns {Record<string, number>}
+ */
+export function specTimings(reports, known, present) {
+  /** @type {Record<string, number>} */
+  const merged = { ...known }
+  for (const report of reports)
+    for (const { file, ms } of fileTimings(report)) {
+      const name = file.replace(/\\/g, '/')
+      if (name.startsWith('fake/')) merged[name.slice('fake/'.length)] = Math.round(ms / 100) / 10
+    }
+  const names = new Set(present)
+  return Object.fromEntries(
+    Object.entries(merged)
+      .filter(([name]) => names.has(name))
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+  )
+}
+
+/**
+ * Liest tests/e2e/timings.json: nur Einträge mit einer Zahl ab null zählen, alles andere fällt weg.
+ * @param {unknown} json
+ * @returns {Record<string, number>}
+ */
+export function parseTimings(json) {
+  if (typeof json !== 'object' || json === null || Array.isArray(json)) return {}
+  return Object.fromEntries(
+    Object.entries(json).filter(
+      ([, seconds]) => typeof seconds === 'number' && Number.isFinite(seconds) && seconds >= 0
+    )
+  )
+}
+
+/**
+ * Sekunden je Datei in der gegebenen Reihenfolge. Eine Datei ohne Messung zählt mit dem
+ * Median der gemessenen. Ohne eine einzige Messung `undefined`: Dann gibt es nichts abzuwägen.
+ * @param {readonly string[]} files
+ * @param {Readonly<Record<string, number>>} timings
+ * @returns {number[] | undefined}
+ */
+export function secondsFor(files, timings) {
+  const measured = Object.values(timings).sort((a, b) => a - b)
+  if (!measured.length) return undefined
+  const middle = Math.floor(measured.length / 2)
+  const median =
+    measured.length % 2 ? (measured[middle] ?? 0) : ((measured[middle - 1] ?? 0) + (measured[middle] ?? 0)) / 2
+  return files.map((file) => timings[file] ?? median)
+}

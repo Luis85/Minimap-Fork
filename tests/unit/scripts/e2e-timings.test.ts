@@ -1,6 +1,13 @@
 // Auswertung der E2E-Zeiten (`scripts/measure/e2e-timings.mjs`) an einem kleinen Bericht.
 import { describe, expect, it } from 'vitest'
-import { fileTimings, slowestTests, testsOf } from '../../../scripts/lib/e2e-timings.mjs'
+import {
+  fileTimings,
+  parseTimings,
+  secondsFor,
+  slowestTests,
+  specTimings,
+  testsOf
+} from '../../../scripts/lib/e2e-timings.mjs'
 
 const report = {
   suites: [
@@ -46,5 +53,44 @@ describe('E2E-Zeiten', () => {
 
   it('ein leerer Bericht hat keine Fälle', () => {
     expect(fileTimings({})).toEqual([])
+  })
+})
+
+describe('tests/e2e/timings.json', () => {
+  const fake = (file: string, duration: number) => ({
+    suites: [{ title: file, file, specs: [{ title: 'x', file, tests: [{ results: [{ duration }] }] }] }]
+  })
+
+  it('trägt Sekunden je Spec-Name ein, ersetzt ältere Messungen und behält die übrigen', () => {
+    const reports = [fake('fake/b.e2e.mjs', 12_345), fake('fake/c.e2e.mjs', 1_000)]
+    const known = { 'a.e2e.mjs': 7, 'b.e2e.mjs': 99 }
+    expect(specTimings(reports, known, ['a.e2e.mjs', 'b.e2e.mjs', 'c.e2e.mjs'])).toEqual({
+      'a.e2e.mjs': 7,
+      'b.e2e.mjs': 12.3,
+      'c.e2e.mjs': 1
+    })
+  })
+
+  it('lässt Dateien weg, die es nicht mehr gibt, und Dateien anderer Stufen', () => {
+    const reports = [fake('fake\\neu.e2e.mjs', 2_000), fake('messen/inbox/last.e2e.mjs', 5_000)]
+    const timings = specTimings(reports, { 'weg.e2e.mjs': 3 }, ['neu.e2e.mjs'])
+    expect(timings).toEqual({ 'neu.e2e.mjs': 2 })
+  })
+
+  it('schreibt die Namen sortiert', () => {
+    const timings = specTimings([], { 'b.e2e.mjs': 1, 'a.e2e.mjs': 2 }, ['a.e2e.mjs', 'b.e2e.mjs'])
+    expect(Object.keys(timings)).toEqual(['a.e2e.mjs', 'b.e2e.mjs'])
+  })
+
+  it('liest nur Zahlen ab null', () => {
+    expect(parseTimings({ 'a.e2e.mjs': 3, 'b.e2e.mjs': 'drei', 'c.e2e.mjs': -1 })).toEqual({ 'a.e2e.mjs': 3 })
+    expect(parseTimings([1, 2])).toEqual({})
+    expect(parseTimings(null)).toEqual({})
+  })
+
+  it('setzt fehlende Dateien auf den Median, bei gerader Zahl auf die Mitte der beiden mittleren', () => {
+    expect(secondsFor(['a', 'x'], { a: 1, b: 5, c: 9 })).toEqual([1, 5])
+    expect(secondsFor(['x'], { a: 1, b: 3 })).toEqual([2])
+    expect(secondsFor(['x'], {})).toBeUndefined()
   })
 })

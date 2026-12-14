@@ -2,10 +2,13 @@
 import { describe, expect, it } from 'vitest'
 import { resolve } from 'node:path'
 import {
+  attachedSessions,
   devArgs,
   filmOptions,
   liveRoot,
+  parseCimJson,
   parseLiveArgs,
+  parsePs,
   pngWidth,
   seedProfile,
   sheetColumns,
@@ -103,5 +106,40 @@ describe('Kontaktbogen', () => {
     expect(sheetColumns(1040)).toBe(2)
     expect(sheetColumns(2200)).toBe(1)
     expect(sheetColumns(0)).toBe(4)
+  })
+})
+
+describe('angehängte Sessions', () => {
+  const rows = [
+    { pid: 10, ppid: 1, command: 'node electron-vite.js dev' },
+    { pid: 11, ppid: 10, command: 'electron.exe .' },
+    { pid: 12, ppid: 11, command: 'electron.exe --type=utility' },
+    { pid: 13, ppid: 12, command: 'C:\\Users\\x\\.local\\bin\\claude.exe attach 994df0c3' },
+    { pid: 14, ppid: 12, command: '"C:\\bin\\claude.exe" attach 994df0c3' },
+    { pid: 20, ppid: 1, command: 'claude attach fremd' }
+  ]
+
+  it('findet `claude attach` unter der Live-App, gleich wie tief, jede Session einmal', () => {
+    expect(attachedSessions(rows, 10)).toEqual(['994df0c3'])
+  })
+
+  it('zählt fremde Anhänge nicht mit', () => {
+    expect(attachedSessions(rows, 99)).toEqual([])
+  })
+
+  it('liest die Prozessliste von ps', () => {
+    expect(parsePs('  10     1 node dev\n13 12 claude attach a1\n\n')).toEqual([
+      { pid: 10, ppid: 1, command: 'node dev' },
+      { pid: 13, ppid: 12, command: 'claude attach a1' }
+    ])
+  })
+
+  it('liest die Prozessliste von PowerShell, auch einen einzelnen Prozess und Unlesbares', () => {
+    expect(parseCimJson('{"ProcessId":5,"ParentProcessId":4,"CommandLine":null}')).toEqual([
+      { pid: 5, ppid: 4, command: '' }
+    ])
+    expect(parseCimJson('[{"ProcessId":5,"ParentProcessId":4,"CommandLine":"claude attach b"}]')).toHaveLength(1)
+    expect(parseCimJson('kaputt')).toEqual([])
+    expect(parseCimJson('')).toEqual([])
   })
 })

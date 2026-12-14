@@ -110,3 +110,62 @@ export function pngWidth(bytes) {
 export function sheetColumns(width) {
   return Math.max(1, Math.min(4, Math.floor(2400 / Math.max(1, width))))
 }
+
+/** @typedef {{ pid: number, ppid: number, command: string }} ProcessRow */
+
+/**
+ * Prozessliste aus `ps -A -o pid=,ppid=,args=` (macOS, Linux).
+ * @param {string} text
+ * @returns {ProcessRow[]}
+ */
+export function parsePs(text) {
+  return text
+    .split(/\r?\n/)
+    .map((line) => line.trim().match(/^(\d+)\s+(\d+)\s+(.*)$/))
+    .filter((match) => match !== null)
+    .map(([, pid, ppid, command]) => ({ pid: Number(pid), ppid: Number(ppid), command: command ?? '' }))
+}
+
+/**
+ * Prozessliste aus PowerShell `Get-CimInstance Win32_Process | Select ProcessId, ParentProcessId,
+ * CommandLine | ConvertTo-Json` (Windows). Ein einzelner Prozess kommt als Objekt, nicht als Liste.
+ * @param {string} json
+ * @returns {ProcessRow[]}
+ */
+export function parseCimJson(json) {
+  /** @type {unknown} */
+  let data
+  try {
+    data = JSON.parse(json || '[]')
+  } catch {
+    return []
+  }
+  const rows = Array.isArray(data) ? data : [data]
+  return rows
+    .filter((row) => row && typeof row === 'object')
+    .map((row) => ({
+      pid: Number(row.ProcessId),
+      ppid: Number(row.ParentProcessId),
+      command: typeof row.CommandLine === 'string' ? row.CommandLine : ''
+    }))
+}
+
+/**
+ * Die Sessions, an die sich die Live-App hängt: `claude attach <id>` unter ihrem eigenen Prozess,
+ * gleich wie tief. Fremde `claude attach`, etwa aus der Minimap des Nutzers, zählen nicht.
+ * @param {ProcessRow[]} processes
+ * @param {number} root Prozess der Live-App (`state.pid`)
+ * @returns {string[]}
+ */
+export function attachedSessions(processes, root) {
+  const children = new Map()
+  for (const row of processes) children.set(row.ppid, [...(children.get(row.ppid) ?? []), row])
+  const ids = []
+  const queue = [...(children.get(root) ?? [])]
+  for (let row = queue.shift(); row; row = queue.shift()) {
+    const match = row.command.match(/claude(?:\.exe)?"?\s+attach\s+([\w-]+)/i)
+    if (match?.[1]) ids.push(match[1])
+    queue.push(...(children.get(row.pid) ?? []))
+  }
+  return [...new Set(ids)]
+}

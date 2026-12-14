@@ -20,3 +20,7 @@ export declare function filmOptions(flags: Record<string, string | true>): {
 }
 export declare function pngWidth(bytes: Uint8Array): number
 export declare function sheetColumns(width: number): number
+export type ProcessRow = { pid: number; ppid: number; command: string }
+export declare function parsePs(text: string): ProcessRow[]
+export declare function parseCimJson(json: string): ProcessRow[]
+export declare function attachedSessions(processes: ProcessRow[], root: number): string[]

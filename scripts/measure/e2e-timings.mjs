@@ -1,15 +1,19 @@
 // Zeiten eines E2E-Laufs je Datei und je Fall, aus den Berichten `<stufe>-result.json`,
 // die tests/e2e/run.mjs bei den Protokollen ablegt (artifacts/e2e/run-*/).
 //
-//   node scripts/measure/e2e-timings.mjs [<run-ordner>] [--top=15]
-// Ohne Ordner: der jüngste unter artifacts/e2e/.
-import { readdir, readFile, stat } from 'node:fs/promises'
+//   node scripts/measure/e2e-timings.mjs [<run-ordner>] [--top=15] [--write]
+// Ohne Ordner: der jüngste unter artifacts/e2e/. `--write` trägt die Zeiten der ersten Stufe
+// (`fake*-result.json`, auch aus Teilen) in tests/e2e/timings.json ein, nach denen
+// tests/e2e/parallel.mjs die Teile bildet; Dateien ohne neue Messung behalten ihre Zeit.
+import { readdir, readFile, stat, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
-import { fileTimings, slowestTests } from '../lib/e2e-timings.mjs'
+import { SPEC_SUFFIX } from '../lib/e2e-plan.mjs'
+import { fileTimings, parseTimings, slowestTests, specTimings } from '../lib/e2e-timings.mjs'
 
 const args = process.argv.slice(2)
 const top = Number(args.find((arg) => arg.startsWith('--top='))?.slice(6) ?? 15)
 const artifacts = resolve(import.meta.dirname, '../../artifacts/e2e')
+const e2e = resolve(import.meta.dirname, '../../tests/e2e')
 
 async function latestRun() {
   const runs = (await readdir(artifacts)).filter((name) => name.startsWith('run-'))
@@ -36,3 +40,21 @@ for (const name of reports) {
   console.log(`\nLangsamste Fälle:`)
   for (const test of slowestTests(report, top)) console.log(`${seconds(test.ms)}  ${test.file} › ${test.title}`)
 }
+
+/** Schreibt tests/e2e/timings.json aus den Berichten der ersten Stufe dieses Laufs. */
+async function writeTimings() {
+  const fake = reports.filter((name) => /^fake(-\d+)?-result\.json$/.test(name))
+  if (!fake.length) throw new Error(`Kein Bericht der ersten Stufe (fake*-result.json) in ${run}.`)
+  const parsed = await Promise.all(fake.map(async (name) => JSON.parse(await readFile(join(run, name), 'utf8'))))
+  const target = join(e2e, 'timings.json')
+  const known = await readFile(target, 'utf8').then(
+    (text) => parseTimings(JSON.parse(text)),
+    () => ({})
+  )
+  const specs = (await readdir(join(e2e, 'fake'))).filter((name) => name.endsWith(SPEC_SUFFIX))
+  const timings = specTimings(parsed, known, specs)
+  await writeFile(target, `${JSON.stringify(timings, null, 2)}\n`)
+  console.log(`\n${Object.keys(timings).length} Zeiten in ${target} (aus ${fake.join(', ')}).`)
+}
+
+if (args.includes('--write')) await writeTimings()

@@ -1,9 +1,10 @@
 // Live-Prüfung der echten App für Agenten (docs/howto/live-pruefung.md): startet die
 // Dev-App mit eigenem Profil und DevTools-Port und bedient sie danach Befehl für Befehl
-// über das DevTools-Protokoll: Bild, Klick, Text, Breite, Film, Protokoll.
+// über das DevTools-Protokoll: Bild, Klick, Text, Breite, Film, Protokoll, angehängte Sessions.
 //
 //   npm run live -- start --folder=C:\Projekte\Beispiel
 //   npm run live -- shot kopf --selector=header.bar
+//   npm run live -- sessions        # an welche laufenden Sessions sich die App hängt
 //   npm run live -- stop
 import { spawn, spawnSync } from 'node:child_process'
 import { existsSync, openSync, readFileSync } from 'node:fs'
@@ -13,10 +14,13 @@ import { dirname, join, resolve } from 'node:path'
 import { setTimeout as pause } from 'node:timers/promises'
 import { chromium } from '@playwright/test'
 import {
+  attachedSessions,
   devArgs,
   filmOptions,
   liveRoot,
+  parseCimJson,
   parseLiveArgs,
+  parsePs,
   seedProfile,
   sheetColumns,
   sheetGrid,
@@ -147,6 +151,29 @@ async function stop() {
   console.log('Live-App beendet.')
 }
 
+/** Alle Prozesse des Rechners mit Elternprozess und Befehlszeile. */
+function processList() {
+  if (process.platform !== 'win32') {
+    return parsePs(spawnSync('ps', ['-A', '-o', 'pid=,ppid=,args='], { encoding: 'utf8' }).stdout ?? '')
+  }
+  const script =
+    'Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,CommandLine | ConvertTo-Json -Compress'
+  return parseCimJson(
+    spawnSync('powershell', ['-NoProfile', '-Command', script], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+      .stdout ?? ''
+  )
+}
+
+/**
+ * Meldet die Sessions, an die sich die Live-App hängt (auch die Vorschau einer Karte tut das).
+ * Beenden mit `claude stop <id>` nur nach Rückfrage: Es ist laufende Arbeit des Nutzers.
+ */
+function reportAttached(state) {
+  const ids = attachedSessions(processList(), state.pid)
+  if (!ids.length) return console.log('Angehängt: keine Session.')
+  console.log(`Angehängt an ${ids.length} laufende Session(s): ${ids.join(', ')}. Nichts eingeben, was sie verändert.`)
+}
+
 /** Verbindet sich mit der Oberfläche, führt `work` aus und trennt wieder; die App läuft weiter. */
 async function withPage(work) {
   const state = requireState()
@@ -210,7 +237,12 @@ const name = (fallback) => words[0] ?? fallback
 const commands = {
   start,
   stop,
-  status: async () => console.log(readState() ? JSON.stringify(readState(), null, 2) : 'Keine Live-App gestartet.'),
+  status: async () => {
+    const state = readState()
+    if (!state) return console.log('Keine Live-App gestartet.')
+    console.log(JSON.stringify(state, null, 2))
+    reportAttached(state)
+  },
   // Bild des Fensters oder, mit --selector, eines Elements.
   shot: () =>
     withPage(async (page, state) => {
@@ -220,7 +252,14 @@ const commands = {
     }),
   // JavaScript in der Oberfläche; das Ergebnis als JSON.
   eval: () => withPage(async (page) => console.log(JSON.stringify(await page.evaluate(words.join(' ')), null, 1))),
-  click: () => withPage(async (page) => (await visible(page, words.join(' '))).click()),
+  click: () =>
+    withPage(async (page, state) => {
+      await (await visible(page, words.join(' '))).click()
+      // Ein Klick kann Karten oder Felder öffnen, die sich an laufende Sessions hängen.
+      await pause(1500)
+      reportAttached(state)
+    }),
+  sessions: async () => reportAttached(requireState()),
   text: () => withPage(async (page) => console.log(await (await visible(page, words[0] ?? 'body')).innerText())),
   // Breiten durchprobieren: `width <selector> 520 390 300`; das Element bekommt je Breite
   // `style.width`, seine Container Queries greifen. Danach bekommt es seine Breite zurück.

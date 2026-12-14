@@ -7,7 +7,7 @@ description: Checks a change or reproduces a bug in the real running Minimap dev
 
 Read `docs/howto/live-pruefung.md` first. It holds the commands and the rules.
 
-1. **Start.** Run `npm run live -- start --folder=<folder>`. Pick a folder whose sessions the check may touch. Prefer a sample folder. Never pick the folder of sessions that are running right now: a pane attaches its terminal to a background session, and two processes would then write into one session. Card previews attach too, so check the counters for running sessions right after opening the folder. The own profile lets the user's Minimap stay open. Don't start it while an E2E run is going.
+1. **Start.** Run `npm run live -- start --folder=<folder>`. Pick a folder whose sessions the check may touch. Prefer a sample folder. Never pick the folder of sessions that are running right now: a pane attaches its terminal to a background session, and two processes would then write into one session. Card previews attach too: after each `click` the tool prints the sessions it is attached to (`npm run live -- sessions` any time). If one shows up, type nothing into it and prefer a folder without running sessions. The own profile lets the user's Minimap stay open. Don't start it while an E2E run is going.
 2. **Look before you change anything.** Take a `shot` and use `eval` to list buttons or texts. Then reach the state with `click`. For layout, open an ended session: its reading view attaches nothing.
 3. **Reproduce.**
    - For layout: `width <container> <px…>`.

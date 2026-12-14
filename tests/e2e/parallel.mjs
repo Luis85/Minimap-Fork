@@ -1,14 +1,17 @@
 // Die ganze E2E-Suite in Teilen zugleich (`npm run test:e2e:parallel`): die erste Stufe in
-// `--jobs` Teilen (Playwright `--shard`), daneben die übrigen Stufen nacheinander in einem Lauf.
+// `--jobs` Teilen, daneben die übrigen Stufen nacheinander in einem Lauf. Die Teile entstehen
+// aus den gemessenen Zeiten in tests/e2e/timings.json als zusammenhängende Stücke der
+// Dateiliste (`e2eChunks`); ohne Messung teilt Playwright nach Fällen (`--shard`).
 // Jeder Teil startet tests/e2e/run.mjs mit eigenem Testprofil und eigener App; alle schreiben
 // in denselben Protokollordner. Vorher bauen: `npm run build:e2e`.
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { mkdir, mkdtemp, readFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, readdir } from 'node:fs/promises'
 import { availableParallelism, freemem } from 'node:os'
 import { join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
-import { MAX_REPEATS, e2eJobs, e2eParts, failedTests } from '../../scripts/lib/e2e-plan.mjs'
+import { MAX_REPEATS, SPEC_SUFFIX, e2eChunks, e2eJobs, e2eParts, failedTests } from '../../scripts/lib/e2e-plan.mjs'
+import { parseTimings } from '../../scripts/lib/e2e-timings.mjs'
 
 const requested = process.argv.find((arg) => arg.startsWith('--jobs='))?.slice('--jobs='.length)
 const jobs = e2eJobs(requested, { cores: availableParallelism(), freeBytes: freemem() })
@@ -29,8 +32,29 @@ async function runPart(label, args, env) {
   return code
 }
 
+/**
+ * Die Teile nach Zeit, oder `undefined` für die Teilung nach Fällen: ohne tests/e2e/timings.json
+ * und mit `MINIMAP_E2E_INBOX_BENCH=1`, denn dann gehören auch Messungen unter `messen/` zur
+ * ersten Stufe, die keine Dateiliste kennt.
+ */
+async function timedChunks() {
+  if (process.env.MINIMAP_E2E_INBOX_BENCH === '1') return undefined
+  const specs = (await readdir(join(import.meta.dirname, 'fake'))).filter((name) => name.endsWith(SPEC_SUFFIX))
+  const timings = await readFile(join(import.meta.dirname, 'timings.json'), 'utf8').then(
+    (text) => parseTimings(JSON.parse(text)),
+    () => ({})
+  )
+  return e2eChunks(specs, timings, jobs)
+}
+
+const chunks = await timedChunks()
+if (chunks)
+  for (const [index, { files, seconds }] of chunks.entries())
+    console.log(`fake ${index + 1}/${chunks.length}: ${files.length} Dateien, gemessen ${seconds} s in Fällen`)
+else console.log('Keine Zeiten in tests/e2e/timings.json: Teilung nach Fällen (--shard).')
+
 const started = Date.now()
-const parts = e2eParts(jobs)
+const parts = e2eParts(jobs, chunks)
 const results = await Promise.all(
   parts.map(async ({ label, args }) => {
     // Die Apps teilen sich einen Bildschirm: Fokus emulieren, sonst nehmen sie ihn sich gegenseitig.
@@ -42,7 +66,7 @@ const results = await Promise.all(
 for (const { label, code, seconds } of results)
   console.log(`${label}: ${code === 0 ? 'grün' : `Exit ${code}`} nach ${seconds} s`)
 console.log(
-  `Gesamt: ${Math.round((Date.now() - started) / 1000)} s. Zeiten je Datei: node scripts/measure/e2e-timings.mjs ${shared}`
+  `Gesamt: ${Math.round((Date.now() - started) / 1000)} s. Zeiten je Datei: node scripts/measure/e2e-timings.mjs ${shared} (mit --write nach tests/e2e/timings.json)`
 )
 if (results.every(({ code }) => code === 0)) process.exit(0)
 
@@ -54,11 +78,8 @@ if (results.every(({ code }) => code === 0)) process.exit(0)
 const failed = []
 for (const [index, { code, label }] of results.entries()) {
   if (code === 0) continue
-  const shard = parts[index]?.args
-    .find((arg) => arg.startsWith('--shard='))
-    ?.split('/')[0]
-    ?.slice('--shard='.length)
-  const report = shard ? await readFile(join(shared, `fake-${shard}-result.json`), 'utf8').catch(() => '{}') : '{}'
+  const name = parts[index]?.report
+  const report = name ? await readFile(join(shared, name), 'utf8').catch(() => '{}') : '{}'
   const found = failedTests(JSON.parse(report))
   if (!found.length) {
     console.log(`${label} scheiterte ohne einzelnen Fall: kein Wiederholen.`)
