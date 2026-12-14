@@ -1,6 +1,7 @@
 import type { gitActions as German } from '../de/git-actions'
 
 export const gitActions: typeof German = {
+  unknownOccupancy: 'Git action stopped. Could not check who is using the working folder. Please try again.',
   reasons: {
     refused: 'Refused',
     busy: 'Already running',
@@ -13,6 +14,7 @@ export const gitActions: typeof German = {
     'no-upstream': 'No upstream',
     'not-merged': 'Not merged',
     'local-changes': 'Changes in the way',
+    uncertain: 'Outcome uncertain. Check the current state before retrying.',
     cancelled: 'Cancelled'
   },
   sessionsWorking: (count: number) =>

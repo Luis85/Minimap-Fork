@@ -23,10 +23,7 @@ export const gitCommit: typeof German = {
     push: 'Push after commit'
   },
   failure: (step, reason) => `${step}: ${reason}`,
-  amendPushed: {
-    title: 'Change a pushed commit?',
-    body: (commit) =>
-      `${commit ? `“${commit}” is` : 'The last commit is'} already on the remote. Afterwards, push only works as “Force Push”.`,
-    action: 'Change commit'
-  }
+  refused: 'Review the changes again. For hooks, required signing or an ongoing integration, commit in the terminal.',
+  unavailable: 'No verified selection. Commit in the terminal.',
+  limits: 'Push separately after committing. Use the terminal to amend the last commit.'
 }

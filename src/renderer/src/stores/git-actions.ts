@@ -4,6 +4,8 @@ import { api } from '../app/api'
 import { needsSessionGuard, type GitAction, type GitActionOutcome } from '../../../shared/git/git-actions'
 import type { FolderSession } from '../../../shared/git/main-folder-sessions'
 import { followOnce } from '../composables/use-followers'
+import { m } from '../composables/use-i18n'
+import { NOTICE_TTL, useNoticesStore } from './notices'
 import { reportError } from '../errors/report-error'
 
 /** So viel Ausgabe eines sichtbaren Laufs hält der Store; das Terminal zeigt sie beim Aufklappen. */
@@ -23,7 +25,7 @@ interface RunningGitAction {
  * Die schreibenden Aktionen der Git-Leiste (ADR 0022, git-integration/04): Je
  * Fenster läuft höchstens eine; der Hauptprozess sperrt dazu je Ordner. Die
  * Knöpfe der Leiste (Tickets 05–11) rufen `run`, fragen vorher mit
- * `needsGuard` und `sessionsInFolder` nach laufenden Sessions (I4) und zeigen
+ * `preflight` nach laufenden Sessions (I4) und zeigen
  * den Grund eines Scheiterns als Wort (`m().gitActions.reasons`). Das Terminal unter
  * der Aktion zeigt `running.output`, sobald `running.open` ist, und schickt
  * Tasten mit `input`.
@@ -58,7 +60,8 @@ export const useGitActionsStore = defineStore('gitActions', () => {
       result = await api.gitActions.run({ requestId, action })
     } catch (error) {
       reportError('Git-Aktion', error)
-      result = { ok: false, reason: 'failed' }
+      // Die Verbindung kann auch nach einer erfolgreichen Änderung abbrechen.
+      result = { ok: false, reason: 'uncertain' }
     }
     if (running.value?.requestId === requestId) running.value = undefined
     last.value = { action, result }
@@ -76,7 +79,7 @@ export const useGitActionsStore = defineStore('gitActions', () => {
     if (now) api.gitActions.resize({ requestId: now.requestId, cols, rows })
   }
 
-  /** „Abbrechen“ am sichtbaren Lauf: Er endet mit `cancelled`. */
+  /** Abbruch anfordern. Erst die Antwort entscheidet über das tatsächliche Ergebnis. */
   function cancel(): void {
     const now = running.value
     if (!now) return
@@ -85,18 +88,20 @@ export const useGitActionsStore = defineStore('gitActions', () => {
       .catch((error: unknown) => reportError('Git-Aktion abbrechen', error))
   }
 
-  /** Die Sessions, die im Hauptordner arbeiten, für die Rückfrage (I4); ohne Antwort keine. */
-  async function sessionsInFolder(): Promise<FolderSession[]> {
+  /** Nur die Vorschau für I4. Freigabe und Rückfrage liegen beim Hauptprozess.
+   * Eine unbekannte Belegung ist kein leerer Ordner. */
+  async function preflight(action: GitAction): Promise<FolderSession[] | undefined> {
+    if (!needsSessionGuard(action.kind)) return []
+    const notices = useNoticesStore()
     try {
-      return await api.gitActions.sessionsInFolder()
+      const sessions = await api.gitActions.sessionsInFolder()
+      if (sessions) return sessions
     } catch (error) {
       reportError('Sessions im Ordner lesen', error)
-      return []
     }
+    notices.show({ kind: 'window', tone: 'error', text: m().gitActions.unknownOccupancy, ttl: NOTICE_TTL.window })
+    return undefined
   }
 
-  /** Fragt die Aktion vorher nach Sessions im Hauptordner (I4)? Wechseln, Pull, Verwerfen, Stash ja; Vormerken, Commit, Fetch, Push nein. */
-  const needsGuard = (action: GitAction): boolean => needsSessionGuard(action.kind)
-
-  return { running, last, follow, run, input, resize, cancel, sessionsInFolder, needsGuard }
+  return { running, last, follow, run, input, resize, cancel, preflight }
 })

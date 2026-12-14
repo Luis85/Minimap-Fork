@@ -7,8 +7,6 @@ import type { GitWriteCommands } from '../../src/main/ports/git-write'
 export const WRITE_COMMANDS = {
   stage: true,
   unstage: true,
-  commit: true,
-  amend: true,
   switchBranch: true,
   createBranch: true,
   trackBranch: true,
@@ -17,8 +15,6 @@ export const WRITE_COMMANDS = {
   cleanFiles: true,
   stashPush: true,
   stashApply: true,
-  stashPop: true,
-  stashDrop: true,
   abortOperation: true,
   continueOperation: true
 } satisfies Record<keyof GitWriteCommands, true>

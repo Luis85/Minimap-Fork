@@ -5,6 +5,8 @@
  * von `git` tut der Hauptprozess (`src/main/git/git-actions.ts`).
  */
 
+import type { CommitReview } from './working-changes'
+
 /** Ein Ziel auf dem Remote: Name des Remotes und des Branches dort. */
 interface RemoteBranch {
   remote: string
@@ -17,7 +19,7 @@ export type OpenOperation = 'merge' | 'rebase'
 /** Wie ein Pull zusammenführt (I8): erst nur vorspulen, sonst Merge oder Rebase nach Wahl. */
 export type PullMode = 'ff-only' | 'merge' | 'rebase'
 
-/** Ein Stash nach seiner Stelle in `git stash list` (`stash@{n}`). */
+/** Alte Positionsaufträge ohne Objekt-ID werden im Hauptprozess abgelehnt. */
 interface StashAt {
   index: number
 }
@@ -30,8 +32,8 @@ interface StashAt {
 export type GitAction =
   | { kind: 'stage'; paths: string[] }
   | { kind: 'unstage'; paths: string[] }
-  | { kind: 'commit'; message: string }
-  /** Ohne Nachricht bleibt die alte (`--no-edit`). */
+  | { kind: 'commit'; message: string; review?: CommitReview }
+  /** Frühere Amend-Anfragen werden im Hauptprozess abgelehnt. */
   | { kind: 'amend'; message?: string }
   | { kind: 'switch'; branch: string }
   | { kind: 'create-branch'; branch: string }
@@ -42,7 +44,7 @@ export type GitAction =
   /** `tracked`: `restore`; `untracked`: `clean -f`, nur einzeln benannte, nicht verfolgte Dateien. */
   | { kind: 'discard'; tracked: string[]; untracked: string[] }
   | { kind: 'stash-push'; message?: string }
-  | ({ kind: 'stash-apply' } & StashAt)
+  | ({ kind: 'stash-apply'; hash?: string } & StashAt)
   | ({ kind: 'stash-pop' } & StashAt)
   | ({ kind: 'stash-drop' } & StashAt)
   | { kind: 'abort'; operation: OpenOperation }
@@ -54,7 +56,7 @@ export type GitAction =
   | ({ kind: 'push-upstream' } & RemoteBranch)
   /** „Force Push“: `push --force-with-lease`, nie blankes `--force` (I5, I22). */
   | { kind: 'force-push' }
-  /** `push <remote> --delete <branch>` (I19). */
+  /** Frühere Remote-Löschaufträge werden im Hauptprozess verweigert (I19). */
   | ({ kind: 'delete-remote-branch' } & RemoteBranch)
 
 export type GitActionKind = GitAction['kind']
@@ -134,7 +136,8 @@ export const GIT_ACTION_REASONS = [
   'no-upstream',
   'not-merged',
   'local-changes',
-  'cancelled'
+  'cancelled',
+  'uncertain'
 ] as const
 
 export type GitActionReason = (typeof GIT_ACTION_REASONS)[number]

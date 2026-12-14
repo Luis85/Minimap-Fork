@@ -19,10 +19,6 @@ export interface GitWriteCommands {
   stage(repo: string, paths: readonly string[]): Promise<WriteRun>
   /** `git --literal-pathspecs restore --staged -- <dateien>`. */
   unstage(repo: string, paths: readonly string[]): Promise<WriteRun>
-  /** `git commit -m <nachricht>`. */
-  commit(repo: string, message: string): Promise<WriteRun>
-  /** `git commit --amend -m <nachricht>`, ohne Nachricht `--no-edit`. */
-  amend(repo: string, message?: string): Promise<WriteRun>
   /** `git switch --no-guess <branch>`: nie still einen Branch mit Upstream anlegen. */
   switchBranch(repo: string, branch: string): Promise<WriteRun>
   /** `git switch --no-track -c <branch>`. */
@@ -41,12 +37,8 @@ export interface GitWriteCommands {
   cleanFiles(repo: string, paths: readonly string[]): Promise<WriteRun>
   /** `git stash push -u [-m <nachricht>]` (I11, I15). */
   stashPush(repo: string, message?: string): Promise<WriteRun>
-  /** `git stash apply stash@{<index>}`. */
-  stashApply(repo: string, index: number): Promise<WriteRun>
-  /** `git stash pop stash@{<index>}`. */
-  stashPop(repo: string, index: number): Promise<WriteRun>
-  /** `git stash drop stash@{<index>}`; nur nach Rückfrage (I15). */
-  stashDrop(repo: string, index: number): Promise<WriteRun>
+  /** Wendet ausschließlich das identifizierte Stash-Objekt an. */
+  stashApply(repo: string, hash: string): Promise<WriteRun>
   /** `git merge --abort` bzw. `git rebase --abort` (I9); nur nach Rückfrage. */
   abortOperation(repo: string, operation: OpenOperation): Promise<WriteRun>
   /** `git -c core.editor=true merge --continue` bzw. `rebase --continue` (I9): ohne Editor. */

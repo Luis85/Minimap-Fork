@@ -25,7 +25,14 @@ const GIT_TIMEOUT_MS = 10_000
 const WORKTREE_WRITE_TIMEOUT_MS = 300_000
 
 /** Nur lesen, nichts sperren (ADR 0017). */
-const STATUS_ARGS = ['--no-optional-locks', 'status', '--porcelain=v2', '--branch', '-z'] as const
+const STATUS_ARGS = [
+  '--no-optional-locks',
+  '--no-replace-objects',
+  'status',
+  '--porcelain=v2',
+  '--branch',
+  '-z'
+] as const
 
 /**
  * Einstellungen nur für diesen Aufruf, nie in die Konfiguration geschrieben
@@ -66,8 +73,23 @@ export function gitCliOn(platform: Pick<HostPlatform, 'runGit'>): GitCli {
       ? inRepo(repo, [...isolated, ...args, hash], WORKTREE_WRITE_TIMEOUT_MS)
       : Promise.resolve(REFUSED)
   return {
+    guarded: (current, validate, timedOut) =>
+      gitCliOn({
+        runGit: async (args, options) => {
+          const result = await platform.runGit(args, { ...options, beforeStart: { current, validate } })
+          if ('reason' in result && result.reason === 'timeout') timedOut()
+          return result
+        }
+      }),
     ...gitWriteOn(platform),
     ...gitBarCommands(inRepo),
+    effectiveRoot: (repo) => inRepo(repo, ['rev-parse', '--show-toplevel']),
+    pushTargets: (repo) =>
+      inRepo(repo, [
+        'for-each-ref',
+        '--format=%(HEAD)%00%(refname)%00%(upstream:remotename)%00%(upstream:remoteref)%00%(push:remotename)',
+        'refs/heads'
+      ]),
     workflowSafe: (repo) =>
       inRepo(repo, [
         'config',

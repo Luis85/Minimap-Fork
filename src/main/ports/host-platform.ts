@@ -8,6 +8,8 @@ import type { GitRun } from './git-cli'
 
 /** Wie `git` laufen soll. */
 interface GitRunOptions {
+  /** Gilt nur bis zum Start. Eine schon begonnene Änderung darf sich abschließen. */
+  beforeStart?: { current(): boolean; validate(): Promise<boolean> }
   cwd?: string
   /** Danach wird der Prozess beendet; das Ergebnis ist dann `timeout`. */
   timeoutMs: number

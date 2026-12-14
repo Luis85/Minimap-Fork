@@ -1,0 +1,105 @@
+import { expect, it, vi } from 'vitest'
+import { absolutePath } from '@src/shared/brands'
+import { createNativeFolders } from '@src/main/git/native-folders'
+import { createGitActions } from '@src/main/git/git-actions'
+import { gitWriterAuthorization } from '@src/main/ipc/routes/git-writer'
+import { fakePage } from '@tests/fakes/page'
+import { fakePtyPort } from '@tests/fakes/pty'
+import { fakeGitCli, gitOutput } from '@tests/fakes/git-cli'
+
+const root = absolutePath('/repo')
+const sub = absolutePath('/repo/src')
+const action = { kind: 'switch', branch: 'thema' } as const
+
+function fixture() {
+  const occupied = vi.fn(async () => () => false as const)
+  const folders = createNativeFolders({
+    platform: 'posix',
+    realPath: async (folder) => folder,
+    directoryId: async (folder) => folder,
+    reserve: () => ({ dispose: vi.fn() }),
+    linked: async () => [],
+    occupied
+  })
+  const message = vi.fn(async () => 0)
+  const authorize = gitWriterAuthorization(folders, { message })
+  const page = fakePage(7)
+  const cli = fakeGitCli({ switchBranch: gitOutput('') })
+  const actions = createGitActions({
+    cli,
+    files: {
+      kind: async (at) => (at === '/repo/.git' ? 'directory' : undefined),
+      readText: async () => undefined
+    },
+    platform: 'posix',
+    visible: { pty: fakePtyPort().port, gitTerminal: async () => undefined },
+    refresh: vi.fn()
+  })
+  const caller = { page: page.id, requestId: 1, prompt: vi.fn(), output: vi.fn() }
+  const run = () =>
+    actions.run(sub, action, {
+      ...caller,
+      authorize: (...args) => authorize(...args, page)
+    })
+  return { folders, message, cli, run, actions, occupied, authorize, caller, page }
+}
+
+it.each(['chat', 'direct', 'workflow'] as const)('P1-A: %s braucht je Wechsel eine eigene Zustimmung', async (kind) => {
+  const { folders, message, cli, run } = fixture()
+  const hold = await folders.claimWriter(root, root, { kind, label: 'Dokumentation', canShare: () => true })
+  if ('reason' in hold) throw Error(hold.reason)
+  expect(await run()).toEqual({ ok: false, reason: 'cancelled' })
+  expect(cli.calls).toEqual([])
+  message.mockResolvedValueOnce(1)
+  expect(await run()).toEqual({ ok: true })
+  expect(await folders.claim(root, undefined, true)).toEqual({ reason: 'busy' })
+  expect(await run()).toEqual({ ok: false, reason: 'cancelled' })
+  expect(message).toHaveBeenCalledTimes(3)
+  expect(cli.calls.filter((call) => call.command === 'switchBranch')).toHaveLength(1)
+  hold.value.dispose()
+})
+
+it('P1-A: während Git schreibt bleiben auch Unterordner für Automatik und direkten Start gesperrt', async () => {
+  const { folders, authorize, caller, page } = fixture()
+  const lease = await authorize(sub, root, action, caller, page)
+  if (typeof lease === 'string') throw Error(lease)
+  expect(await folders.claim(root, undefined, true)).toEqual({ reason: 'busy' })
+  expect(await folders.claimWriter(sub, sub, { kind: 'direct', confirm: async () => true })).toEqual({ reason: 'busy' })
+  lease.dispose()
+  expect(await folders.claim(root, undefined, true)).toHaveProperty('value')
+})
+
+it('P1-A: Unbekannte Belegung und nicht teilbare Arbeit erlauben keinen Wechsel', async () => {
+  const { occupied, folders, message, cli, run } = fixture()
+  occupied.mockRejectedValueOnce(new Error('keine Sitzungsliste'))
+  expect(await run()).toHaveProperty('ok', false)
+  await folders.claimWriter(sub, sub, { kind: 'direct' })
+  expect(await run()).toEqual({ ok: false, reason: 'busy' })
+  expect(message).not.toHaveBeenCalled()
+  expect(cli.calls).toEqual([])
+})
+
+it('P1-A: ein neuer Schreiber während der Frage entwertet die Zustimmung', async () => {
+  const { folders, message, cli, run } = fixture()
+  await folders.claimWriter(root, root, { kind: 'direct', canShare: () => true })
+  message.mockImplementationOnce(async () => {
+    await folders.claimWriter(root, root, { kind: 'chat', confirm: async () => true, canShare: () => true })
+    return 1
+  })
+  expect(await run()).toEqual({ ok: false, reason: 'busy' })
+  expect(cli.calls).toEqual([])
+})
+
+it('P1-A: Fensterende während der Frage verhindert die Wirkung und gibt die Reservierung frei', async () => {
+  const { folders, actions, message, cli, run } = fixture()
+  const first = await folders.claimWriter(root, root, { kind: 'chat', canShare: () => true })
+  if ('reason' in first) throw Error(first.reason)
+  message.mockImplementationOnce(async () => {
+    actions.cancelPage(7)
+    return 1
+  })
+  expect(await run()).toEqual({ ok: false, reason: 'cancelled' })
+  expect(cli.calls).toEqual([])
+  first.value.dispose()
+  expect(await run()).toEqual({ ok: true })
+})

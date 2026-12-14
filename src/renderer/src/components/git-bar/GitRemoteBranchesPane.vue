@@ -3,22 +3,19 @@
  * Tabelle der Remote-Branches auf `origin` in einem Feld (git-integration/11,
  * I6, I18, I19, I25): zeigt Stand des letzten Fetch, den lokalen Branch, der
  * ihm folgt, den letzten Commit mit Autor, „Auschecken“ (`git switch --track`,
- * wenn es keinen lokalen gibt), „Löschen“ (`git push origin --delete`, gesperrt
- * für den Standard-Branch) und „Fetch“.
+ * wenn es keinen lokalen gibt), „Löschen“ (bis zur sicheren Prüfung gesperrt) und „Fetch“.
  */
 import { computed, onMounted } from 'vue'
 import type { PaneId } from '../../../../shared/pane'
 import type { RemoteBranchInfo } from '../../../../shared/git/branches'
 import { useMessages } from '../../composables/use-i18n'
-import { useOverlayEscape } from '../../composables/use-overlay-escape'
-import { usePaneHandle } from '../../composables/use-pane-handle'
+import { useGitPane } from '../../composables/use-git-pane'
 import { branchOutcomeText, trackingLocalBranch } from '../../git-bar/branch-rules'
 import { formatFetchedStand } from '../../git-bar/sync-rules'
 import { useGitActionsStore } from '../../stores/git-actions'
 import { useGitBarStore } from '../../stores/git-bar'
 import { useGitBranchesStore } from '../../stores/git-branches'
 import { useGitSyncStore } from '../../stores/git-sync'
-import { useViewStore } from '../../stores/view'
 import { formatTime, formatWhen } from '../../util/format'
 import PaneActions from '../frame/PaneActions.vue'
 import LoadingNotice from '../ui/LoadingNotice.vue'
@@ -29,15 +26,11 @@ import '../frame/pane-bar.css'
 const props = defineProps<{ pane: PaneId }>()
 
 const t = useMessages()
-const mainView = useViewStore()
 const bar = useGitBarStore()
 const branches = useGitBranchesStore()
 const sync = useGitSyncStore()
 const actions = useGitActionsStore()
-const handle = usePaneHandle(() => props.pane)
-useOverlayEscape(() => props.pane)
-
-const active = computed(() => mainView.isSplit && mainView.activePane === props.pane)
+const { handle, active } = useGitPane(() => props.pane)
 const busy = computed(() => !!actions.running)
 const info = computed(() => (branches.read.kind === 'read' ? branches.read.info : undefined))
 const countText = computed(() => (info.value ? t.value.gitBranches.remote.count(info.value.remote.length) : undefined))
@@ -54,8 +47,7 @@ const rows = computed(() =>
       localName: local?.name,
       showCheckout: !local,
       commitInfo: commitSummary(remote),
-      deleteDisabled: busy.value || isDefault,
-      deleteTitle: isDefault ? t.value.gitBranches.remote.defaultLocked : undefined
+      deleteTitle: isDefault ? t.value.gitBranches.remote.defaultLocked : t.value.gitBranches.remote.deleteUnavailable
     }
   })
 )
@@ -80,11 +72,6 @@ function checkout(name: string): void {
   if (busy.value) return
   void branches.checkoutRemote(name)
 }
-
-function remove(remote: RemoteBranchInfo): void {
-  if (busy.value || info.value?.defaultRemote === remote.name) return
-  void branches.deleteRemote(remote, commitSummary(remote))
-}
 </script>
 
 <template>
@@ -108,6 +95,7 @@ function remove(remote: RemoteBranchInfo): void {
     <GitRunBar v-if="!bar.open" />
 
     <div class="content">
+      <p class="muted">{{ t.gitBranches.remote.deleteUnavailable }}</p>
       <GitOutcomeBanner
         v-if="branchOutcome"
         class="pane-outcome"
@@ -151,9 +139,9 @@ function remove(remote: RemoteBranchInfo): void {
                   type="button"
                   class="button small quiet"
                   data-action="delete"
-                  :disabled="row.deleteDisabled"
+                  disabled
                   :title="row.deleteTitle"
-                  @click="remove(row.remote)"
+                  :aria-label="t.gitBranches.remote.deleteUnavailable"
                 >
                   {{ t.gitBranches.remote.delete }}
                 </button>

@@ -27,6 +27,7 @@ describe('gitCliOn: Lesebefehle der Git-Leiste (git/06, ADR 0022)', () => {
       (git: GitBarCli) => git.history('/repo', 101),
       [
         '--no-optional-locks',
+        '--no-replace-objects',
         'log',
         '--no-color',
         '--no-show-signature',
@@ -43,6 +44,7 @@ describe('gitCliOn: Lesebefehle der Git-Leiste (git/06, ADR 0022)', () => {
       (git: GitBarCli) => git.mergedCommits('/repo', A, B),
       [
         '--no-optional-locks',
+        '--no-replace-objects',
         'log',
         '--no-color',
         '--no-show-signature',
@@ -58,6 +60,7 @@ describe('gitCliOn: Lesebefehle der Git-Leiste (git/06, ADR 0022)', () => {
       (git: GitBarCli) => git.commitMessage('/repo', A),
       [
         '--no-optional-locks',
+        '--no-replace-objects',
         'show',
         '-s',
         '--no-color',
@@ -73,6 +76,7 @@ describe('gitCliOn: Lesebefehle der Git-Leiste (git/06, ADR 0022)', () => {
       (git: GitBarCli) => git.commitFiles('/repo', A),
       [
         '--no-optional-locks',
+        '--no-replace-objects',
         'show',
         '--no-color',
         '--no-ext-diff',
@@ -93,6 +97,7 @@ describe('gitCliOn: Lesebefehle der Git-Leiste (git/06, ADR 0022)', () => {
       (git: GitBarCli) => git.commitPatch('/repo', A, ['-neu.md', 'alt.md']),
       [
         '--no-optional-locks',
+        '--no-replace-objects',
         '--literal-pathspecs',
         'show',
         '--no-color',
@@ -113,6 +118,7 @@ describe('gitCliOn: Lesebefehle der Git-Leiste (git/06, ADR 0022)', () => {
       (git: GitBarCli) => git.workingFiles('/repo', true),
       [
         '--no-optional-locks',
+        '--no-replace-objects',
         'diff',
         '--cached',
         '--no-color',
@@ -130,6 +136,7 @@ describe('gitCliOn: Lesebefehle der Git-Leiste (git/06, ADR 0022)', () => {
       (git: GitBarCli) => git.workingPatch('/repo', false, ['a b.txt']),
       [
         '--no-optional-locks',
+        '--no-replace-objects',
         '--literal-pathspecs',
         'diff',
         '--no-color',
@@ -143,7 +150,17 @@ describe('gitCliOn: Lesebefehle der Git-Leiste (git/06, ADR 0022)', () => {
     [
       'stagedDiff',
       (git: GitBarCli) => git.stagedDiff('/repo'),
-      ['--no-optional-locks', 'diff', '--cached', '--no-color', '--no-ext-diff', '--no-textconv', '-M', '--']
+      [
+        '--no-optional-locks',
+        '--no-replace-objects',
+        'diff',
+        '--cached',
+        '--no-color',
+        '--no-ext-diff',
+        '--no-textconv',
+        '-M',
+        '--'
+      ]
     ]
   ])('%s', async (_name, call, expected) => {
     expect(await argsOf(call)).toEqual(expected)

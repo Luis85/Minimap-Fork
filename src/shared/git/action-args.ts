@@ -7,6 +7,7 @@
  * tun ist. Reine Funktionen; Fälle in `fixtures/git/action-args.json`.
  */
 import type { OpenOperation, PullMode, VisibleAction } from './git-actions'
+import { isFullHash } from './history'
 import { isSafeRefName } from './ref-name'
 import { isSafeRepoPath } from './repo-path'
 
@@ -45,21 +46,11 @@ function withMessage(message: string, args: (message: string) => string[]): Args
   return ok ? args(message) : undefined
 }
 
-function withStash(index: number, args: (ref: string) => string[]): Args {
-  return Number.isSafeInteger(index) && index >= 0 ? args(`stash@{${index}}`) : undefined
-}
-
 /** Die Befehle ohne Terminal, je Name des Ports `GitCli`. */
 export const writeArgs = {
   /** `add -- <dateien>`; merkt auch eine Konfliktdatei als gelöst vor (I23). */
   stage: (paths: readonly string[]) => withPaths(['add'], paths),
   unstage: (paths: readonly string[]) => withPaths(['restore', '--staged'], paths),
-  commit: (message: string) => withMessage(message, (text) => ['commit', '-m', text]),
-  /** Ohne Nachricht bleibt die alte. */
-  amend: (message?: string) =>
-    message === undefined
-      ? ['commit', '--amend', '--no-edit']
-      : withMessage(message, (text) => ['commit', '--amend', '-m', text]),
   /** `--no-guess`: Ohne lokalen Branch legte `switch` sonst still einen mit Upstream an (nur I14, I25 dürfen das). */
   switchBranch: (branch: string) => withRefs([branch], () => ['switch', '--no-guess', branch]),
   /** `--no-track`: Upstream nur über `push -u` und `--track` (I14, I25). */
@@ -75,9 +66,8 @@ export const writeArgs = {
     message === undefined
       ? ['stash', 'push', '-u']
       : withMessage(message, (text) => ['stash', 'push', '-u', '-m', text]),
-  stashApply: (index: number) => withStash(index, (ref) => ['stash', 'apply', ref]),
-  stashPop: (index: number) => withStash(index, (ref) => ['stash', 'pop', ref]),
-  stashDrop: (index: number) => withStash(index, (ref) => ['stash', 'drop', ref]),
+  stashApply: (hash: string) =>
+    typeof hash === 'string' && isFullHash(hash) ? ['--no-replace-objects', 'stash', 'apply', hash] : undefined,
   abortOperation: (operation: OpenOperation) => [operation, '--abort'],
   continueOperation: (operation: OpenOperation) => [...NO_EDITOR, operation, '--continue']
 } satisfies Record<string, (...args: never[]) => Args>
@@ -93,31 +83,27 @@ const PULL: Readonly<Record<PullMode, readonly string[]>> = {
  * Fetch, Pull und Push, sichtbar in node-pty (I6). `push` immer mit
  * `--porcelain`: Dessen Zeilen sind nicht übersetzt; `pushRejected` liest daraus „abgewiesen“.
  */
-export function visibleArgs(action: VisibleAction): Args {
+export function visibleArgs(action: VisibleAction, upstream?: { remote: string; branch: string }): Args {
   switch (action.kind) {
     case 'fetch':
       return ['fetch']
     case 'pull':
       return [...PULL[action.mode]]
     case 'push':
-      return ['push', '--porcelain']
     case 'force-push':
-      return ['push', '--porcelain', '--force-with-lease']
-    case 'push-upstream':
-      return withPushRefs([action.remote, action.branch], () => [
-        'push',
-        '--porcelain',
-        '-u',
-        action.remote,
-        action.branch
-      ])
+    case 'push-upstream': {
+      const target = action.kind === 'push-upstream' ? action : upstream
+      if (!target) return undefined
+      const { remote, branch } = target
+      const ref = 'refs/heads/' + branch
+      // Ein leeres Quellfeld würde löschen. Ohne explizite Refspec könnte Git
+      // weitere Aufträge bis hin zu Löschungen aus remote.*.push übernehmen.
+      const options =
+        action.kind === 'push-upstream' ? ['-u'] : action.kind === 'force-push' ? ['--force-with-lease'] : []
+      return withPushRefs([remote, branch], () => ['push', '--porcelain', ...options, remote, ref + ':' + ref])
+    }
     case 'delete-remote-branch':
-      return withPushRefs([action.remote, action.branch], () => [
-        'push',
-        '--porcelain',
-        action.remote,
-        '--delete',
-        action.branch
-      ])
+      // Der lokale Stand belegt weder das aktuelle Remote-Ziel noch dessen Standardbranch.
+      return undefined
   }
 }

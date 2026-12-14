@@ -15,11 +15,6 @@ export const gitSync = {
   terminalLabel: 'Git-Terminal',
   /** Scheitert der Push nach „Commit & Push“, bleibt der Commit. */
   commitKept: 'Commit blieb bestehen',
-  /** Rückfrage vor Pull, wenn Sessions im Hauptordner arbeiten (I4). */
-  pullSessions: {
-    title: 'Pull?',
-    action: 'Pull'
-  },
   /** Rückfrage nach abgewiesenem Push (I5, I22): Knopf heißt nur „Force Push“. */
   forcePush: {
     title: 'Push abgewiesen',

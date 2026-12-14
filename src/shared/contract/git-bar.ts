@@ -8,6 +8,7 @@ import type { CommitDetails } from '../git/commit-details'
 import { GIT_BAR_REASONS, WORKING_DIFF_KINDS, type GitDiffTarget } from '../git/git-bar'
 import { HISTORY_PAGE, MAX_HISTORY_COMMITS, type History, type HistoryCommit } from '../git/history'
 import type { Stash, StashFiles } from '../git/stashes'
+import { commitReview } from './git-actions'
 import type { WorkingState } from '../git/working-changes'
 import type { GitSyncInfo } from '../git/remotes'
 import { FILE_CHANGES, STAGINGS, UNCOMMITTED_CHANGES } from '../git/worktree-details'
@@ -26,6 +27,7 @@ const failed = v.object({ ok: v.literal(false), reason: v.picklist(GIT_BAR_REASO
 
 const workingState = schemaOf<WorkingState>()(
   v.object({
+    review: v.exactOptional(commitReview),
     head: v.nullable(v.string()),
     branch: v.nullable(v.string()),
     upstream: v.nullable(v.string()),

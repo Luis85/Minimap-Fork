@@ -3,6 +3,8 @@ import type { GitActionReason } from '../../git/git-actions'
 
 export const gitActions = {
   /** Warum eine Aktion nicht gelang, als Wort für die Leiste. */
+  unknownOccupancy:
+    'Git-Aktion angehalten. Die Belegung des Arbeitsordners konnte nicht geprüft werden. Bitte erneut versuchen.',
   reasons: {
     refused: 'Abgelehnt',
     busy: 'Läuft schon',
@@ -15,6 +17,7 @@ export const gitActions = {
     'no-upstream': 'Kein Upstream',
     'not-merged': 'Nicht zusammengeführt',
     'local-changes': 'Änderungen im Weg',
+    uncertain: 'Ergebnis ungewiss. Vor dem Wiederholen den Stand prüfen.',
     cancelled: 'Abgebrochen'
   } satisfies Record<GitActionReason, string>,
   /** Die Rückfrage vor Wechseln, Pull, Verwerfen und Stash (I4). */

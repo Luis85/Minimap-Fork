@@ -35,7 +35,8 @@ const hasUntracked = computed(() => props.state.changes.some((file) => file.chan
 
 async function openStashDialog(): Promise<void> {
   if (props.state.changes.length === 0 || actions.running) return
-  const sessions = actions.needsGuard({ kind: 'stash-push' }) ? await actions.sessionsInFolder() : []
+  const sessions = await actions.preflight({ kind: 'stash-push' })
+  if (!sessions) return
   stashDialog.value = { sessions }
 }
 

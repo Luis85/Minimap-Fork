@@ -19,9 +19,13 @@ interface Sources extends Pick<WorktreeFiles, 'directoryId' | 'realPath'> {
 export function createNativeFolders(sources: Sources): NativeFolders {
   type Checkout = { path: AbsolutePath; key: string; identity: string }
   const writers = new Set<{ folder: Checkout; owner: CheckoutWriter }>()
-  const writing = (folder: Checkout) =>
+  const writing = (folder: Checkout, owner?: CheckoutWriter) =>
     [...writers].filter(
-      ({ folder: other }) => folder.identity === other.identity || sameFolder(other.path, folder.path, sources.platform)
+      ({ folder: other, owner: previous }) =>
+        folder.identity === other.identity ||
+        sameFolder(other.path, folder.path, sources.platform) ||
+        (previous.kind === 'git' && containsPath(other.path, folder.path, sources.platform)) ||
+        (owner?.kind === 'git' && containsPath(folder.path, other.path, sources.platform))
     )
 
   async function identify(root: AbsolutePath, path: string) {
@@ -50,7 +54,7 @@ export function createNativeFolders(sources: Sources): NativeFolders {
       return (await sources.occupied(root))(folder.path, owner)
     }
     const external = await occupancy()
-    const previous = writing(folder)
+    const previous = writing(folder, owner)
     if (!external && !previous.length) return take(root, folder, owner)
     if (external === 'blocked' || !owner.confirm || !previous.every((item) => item.owner.canShare?.())) return busy
     const names = previous.map(({ owner }) => ({ kind: owner.kind, label: owner.label }))
@@ -58,7 +62,9 @@ export function createNativeFolders(sources: Sources): NativeFolders {
     if (!(await owner.confirm(folder.path, names))) return busy
     const latest = await occupancy()
     if (!coveredByConsent(external, latest)) return busy
-    if (writing(folder).some((item) => !previous.includes(item) || !item.owner.canShare?.())) return busy
+    const active = writing(folder, owner)
+    if (owner.kind === 'git' && (active.length !== previous.length || !coveredByConsent(latest, external))) return busy
+    if (active.some((item) => !previous.includes(item) || !item.owner.canShare?.())) return busy
     return take(root, folder, owner)
   }
   async function take(root: AbsolutePath, folder: Checkout, owner?: CheckoutWriter) {

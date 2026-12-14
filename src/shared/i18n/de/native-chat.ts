@@ -1,6 +1,10 @@
 import { nativeQueue } from './native-queue'
 export const nativeChat = {
   writer: {
+    git: 'Git-Aktion',
+    gitRisk: 'Diese Git-Aktion kann Dateien ändern, an denen ein anderer Auftrag arbeitet.',
+    gitContinue: 'Einmal fortfahren',
+    gitCancel: 'Abbrechen',
     separate: 'Neue Session im eigenen Worktree …',
     choose: 'Zurück zur Ordnerwahl',
     title: 'Ein anderer Auftrag kann diese Dateien ändern',

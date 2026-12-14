@@ -55,7 +55,16 @@ describe('readWorkingState (git/06)', () => {
       workingFiles: (_repo, staged) => (staged ? state.staged : state.unstaged)
     })
     const statusSpy = vi.spyOn(cli, 'status')
-    expect(await readWorkingState('/repo/app', git)).toEqual({ ok: true, ...state.expected })
+    expect(await readWorkingState('/repo/app', git)).toEqual({
+      ok: true,
+      ...state.expected,
+      review: {
+        branch: 'main',
+        head: '86573a36e0cea75568a18d72597c229b797877d7',
+        stamp: expect.any(String),
+        location: expect.any(String)
+      }
+    })
     expect(statusSpy).toHaveBeenCalledWith('/repo', 'removal')
     expect(cli.calls.map(({ args }) => args)).toEqual([
       ['/repo', true],

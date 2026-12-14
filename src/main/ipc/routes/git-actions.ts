@@ -1,9 +1,10 @@
 /** Anfragen der schreibenden Aktionen der Git-Leiste (ADR 0022, git-integration/04). */
 import type { AbsolutePath } from '../../../shared/brands'
 import { gitActions } from '../../../shared/contract/git-actions'
+import { needsSessionGuard } from '../../../shared/git/git-actions'
 import { sessionsInMainFolder } from '../../../shared/git/main-folder-sessions'
 import { sameFolder, type PathPlatform } from '../../../shared/path-containment'
-import { createCommitSuggest, createGitActions, type GitCheckoutWatch } from '../../git'
+import { createCommitSuggest, createGitActions, type GitAuthorization, type GitCheckoutWatch } from '../../git'
 import { publish } from '../../page/publish'
 import { WindowPart, type ScopeOf } from '../../page/window-scope'
 import type { Disposable } from '../../ports/disposable'
@@ -17,6 +18,7 @@ import type { Sessions } from '../../sessions'
 import type { AppRouter } from '../sender'
 
 export interface GitActionsRouteParts {
+  authorize?: (...args: [...Parameters<GitAuthorization>, Page]) => ReturnType<GitAuthorization>
   gitCli: GitCli
   gitFiles: GitFiles
   pty: Pick<PtyPort, 'spawn'>
@@ -30,7 +32,18 @@ export interface GitActionsRouteParts {
 
 export function routeGitActions(
   router: AppRouter,
-  { gitCli, gitFiles, pty, platform, pathPlatform, registry, scopeOf, checkouts, sessions }: GitActionsRouteParts
+  {
+    gitCli,
+    gitFiles,
+    pty,
+    platform,
+    pathPlatform,
+    registry,
+    scopeOf,
+    checkouts,
+    sessions,
+    authorize
+  }: GitActionsRouteParts
 ): Disposable {
   /** Nach einer Aktion: jedes Fenster mit diesem Ordner liest den Zustand des Checkouts gleich neu. */
   const refresh = (folder: AbsolutePath): void => {
@@ -64,9 +77,13 @@ export function routeGitActions(
     run: async ({ requestId, action }, sender) => {
       const environment = registry.environmentOf(sender)
       if (!environment) return { ok: false, reason: 'missing' }
+      if (!authorize && needsSessionGuard(action.kind)) return { ok: false, reason: 'refused' }
       trackPage(sender)
+      const scope = scopeOf(sender)
       return actions.run(environment.path, action, {
         page: sender.id,
+        current: () => scope.alive && registry.environmentOf(sender)?.path === environment.path,
+        ...(authorize && { authorize: (...args: Parameters<GitAuthorization>) => authorize(...args, sender) }),
         requestId,
         output: (data) => publish(sender, gitActions.output, { requestId, data }),
         prompt: () => publish(sender, gitActions.prompt, { requestId })
@@ -77,8 +94,10 @@ export function routeGitActions(
     cancel: async ({ requestId }, sender) => actions.cancel(sender.id, requestId),
     sessionsInFolder: async (_input, sender) => {
       const environment = registry.environmentOf(sender)
-      if (!environment) return []
-      return sessionsInMainFolder(await sessions.environmentSessions(environment.path, { fresh: true }))
+      if (!environment) return null
+      const current = await sessions.environmentSessions(environment.path, { fresh: true })
+      if (current.some((item) => !item.worktree && !item.location && item.status !== 'ended')) return null
+      return sessionsInMainFolder(current)
     },
     suggestCommit: async ({ requestId }, sender) => {
       const environment = registry.environmentOf(sender)

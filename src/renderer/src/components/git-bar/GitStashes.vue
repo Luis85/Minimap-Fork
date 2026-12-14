@@ -29,9 +29,13 @@ const list = computed(() => (stashes.read.kind === 'read' ? stashes.read.stashes
 const count = computed(() => (list.value && list.value.length > 0 ? list.value.length : undefined))
 const stashOutcome = computed(() => {
   const now = stashes.outcome
-  return now ? { word: stashOutcomeText(now.reason), detail: now.gitMessage } : undefined
+  return now
+    ? {
+        word: now.reason === 'refused' ? t.value.gitStashes.refused : stashOutcomeText(now.reason),
+        detail: now.gitMessage
+      }
+    : undefined
 })
-const isOpen = (hash: string): boolean => stashes.selected?.hash === hash
 </script>
 
 <template>
@@ -48,12 +52,12 @@ const isOpen = (hash: string): boolean => stashes.selected?.hash === hash
     <p v-else-if="stashes.read.kind === 'failed'" class="empty">{{ t.gitBar.reasons[stashes.read.reason] }}</p>
     <p v-else-if="list && list.length === 0" class="empty">{{ t.gitStashes.none }}</p>
     <ul v-else-if="list" class="stashes">
-      <li v-for="stash in list" :key="stash.hash" class="stash-item">
+      <li v-for="stash in list" :key="`${stash.index}:${stash.hash}`" class="stash-item">
         <button
           type="button"
           class="stash-row"
-          :class="{ open: isOpen(stash.hash) }"
-          :aria-expanded="isOpen(stash.hash)"
+          :class="{ open: stashes.isSelected(stash) }"
+          :aria-expanded="stashes.isSelected(stash)"
           :title="stashLabel(stash)"
           @click="stashes.toggleStash(stash)"
         >
@@ -65,15 +69,13 @@ const isOpen = (hash: string): boolean => stashes.selected?.hash === hash
           </time>
         </button>
         <GitStashDetails
-          v-if="isOpen(stash.hash) && stashes.selected"
+          v-if="stashes.isSelected(stash) && stashes.selected"
           :stash="stash"
           :read="stashes.selected.read"
           :shown-diff="shownDiff"
           :busy="!!actions.running"
           @open="emit('open', $event)"
           @apply="stashes.apply(stash)"
-          @pop="stashes.pop(stash)"
-          @drop="stashes.drop(stash)"
         />
       </li>
     </ul>

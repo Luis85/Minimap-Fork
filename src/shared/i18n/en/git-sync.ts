@@ -14,10 +14,6 @@ export const gitSync: GitSyncMessages = {
   justNow: 'just now',
   terminalLabel: 'Git terminal',
   commitKept: 'Commit kept',
-  pullSessions: {
-    title: 'Pull?',
-    action: 'Pull'
-  },
   forcePush: {
     title: 'Push rejected',
     body: (upstream, behind) => {

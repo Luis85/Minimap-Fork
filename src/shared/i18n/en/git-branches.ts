@@ -12,10 +12,6 @@ export const gitBranches: GitBranchesMessages = {
   deleteBranchLabel: (name: string) => `Delete ${name}`,
   deleteDisabledCurrent: 'Checked out',
   deleteDisabledWorktree: (name: string) => `In worktree ${name}`,
-  switchQuestion: {
-    title: (branch: string) => `Switch to ${branch}?`,
-    action: 'Switch'
-  },
   stashSwitch: {
     title: (branch: string) => `Switch to ${branch}?`,
     body: (from: string | null) =>
@@ -28,8 +24,8 @@ export const gitBranches: GitBranchesMessages = {
   restoreStash: {
     title: 'Apply stash again?',
     body: (index: number, label: string, branch: string) =>
-      `Apply and drop “${label}” (stash@{${index}}) on “${branch}”?`,
-    action: 'Apply and drop'
+      `Apply “${label}” (stash@{${index}}) on “${branch}”? The stash will be kept.`,
+    action: 'Apply'
   },
   create: {
     title: 'New branch',
@@ -64,12 +60,8 @@ export const gitBranches: GitBranchesMessages = {
     checkout: 'Checkout',
     delete: 'Delete',
     defaultLocked: 'Default branch of origin',
-    deleteTitle: (name: string) => `Delete origin/${name}?`,
-    deleteBody: (commitInfo: string, localBranch: string | null) =>
-      localBranch
-        ? `Last commit: ${commitInfo}. Local branch “${localBranch}” stays without upstream.`
-        : `Last commit: ${commitInfo}. The branch will be deleted on origin.`,
-    deleteAction: 'Delete on origin'
+    deleteUnavailable:
+      'Minimap cannot guarantee the default branch stays protected during deletion. Delete branches on your Git host.'
   },
   outcome: (word: string) => `Branch: ${word}`
 }

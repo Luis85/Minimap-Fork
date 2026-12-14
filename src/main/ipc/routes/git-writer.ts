@@ -1,0 +1,43 @@
+import { gitFolder } from '../../../shared/git/worktrees'
+import { needsSessionGuard } from '../../../shared/git/git-actions'
+import { messages } from '../../../shared/i18n/current'
+import type { DialogHost } from '../../ports/host-dialog'
+import type { NativeFolders } from '../../ports/native-folders'
+import type { GitActionsRouteParts } from './git-actions'
+
+/** I4: Die Vorschau im Renderer ist keine Freigabe. Die Belegung gilt für die
+ * aufgelöste Arbeitskopie bis zum Ende dieser einen Aktion, auch beim Abbruch. */
+export function gitWriterAuthorization(
+  folders: Pick<NativeFolders, 'claimWriter'>,
+  dialog: Pick<DialogHost, 'message'>
+): NonNullable<GitActionsRouteParts['authorize']> {
+  return async (_folder, root, action, caller, page) => {
+    if (!needsSessionGuard(action.kind)) return { dispose() {} }
+    const current = () => caller.current?.() !== false && !page.isDestroyed() && !page.isLoading() && !page.isCrashed()
+    if (!current()) return 'cancelled'
+    const path = gitFolder(root)
+    let declined = false
+    const claim = await folders.claimWriter(path, path, {
+      kind: 'git',
+      async confirm(folder, owners) {
+        if (!current()) return false
+        const words = messages().nativeChat.writer
+        const names = owners.map(({ kind, label }) =>
+          label ? words[kind] + ' · ' + label.replace(/[\r\n]/g, ' ') : words[kind]
+        )
+        const answer = await dialog.message(page, {
+          kind: 'warning',
+          message: words.gitRisk,
+          detail: [folder, ...names, '', words.risk].join('\n'),
+          buttons: [words.gitCancel, words.gitContinue],
+          cancelId: 0,
+          defaultId: 0
+        })
+        declined = answer !== 1 || !current()
+        return !declined
+      }
+    })
+    if ('reason' in claim) return declined ? 'cancelled' : 'busy'
+    return claim.value
+  }
+}

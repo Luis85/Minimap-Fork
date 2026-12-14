@@ -81,12 +81,12 @@ describe('git sichtbar in node-pty (I6)', () => {
     expect(events).not.toContain('prompt')
   })
 
-  it('Abbrechen beendet den Prozessbaum und ergibt cancelled', async () => {
+  it('Abbrechen nach Start beendet den Prozessbaum und meldet die Unterbrechung', async () => {
     const { ptys, run } = setup()
     await started()
     run.cancel()
     expect(ptys.last().kills).toEqual(['terminate'])
-    expect(await run.done).toEqual({ reason: 'cancelled' })
+    expect(await run.done).toEqual({ reason: 'interrupted' })
   })
 
   it('Abbrechen vor dem Start startet nichts', async () => {

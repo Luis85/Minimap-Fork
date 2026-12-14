@@ -24,11 +24,7 @@ export const gitCommit = {
     push: 'Push nach dem Commit'
   },
   failure: (step: string, reason: string) => `${step}: ${reason}`,
-  /** Die Rückfrage vor Amend auf einem gepushten Commit (I10, I22). */
-  amendPushed: {
-    title: 'Gepushten Commit ändern?',
-    body: (commit: string | undefined) =>
-      `${commit ? `„${commit}“ ist` : 'Der letzte Commit ist'} schon auf dem Remote. Danach geht Push nur als „Force Push“.`,
-    action: 'Commit ändern'
-  }
+  refused: 'Stand erneut prüfen. Bei Hooks, Signaturpflicht oder laufender Integration im Terminal committen.',
+  unavailable: 'Kein bestätigter Stand. Bitte im Terminal committen.',
+  limits: 'Nach dem Commit separat pushen. Zum Ändern des letzten Commits das Terminal verwenden.'
 }

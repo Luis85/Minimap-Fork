@@ -54,26 +54,25 @@ describe('useGitSyncStore (git-integration/08)', () => {
     expect(api.gitBar.history).toHaveBeenCalled()
   })
 
-  it('pull nutzt ff-only und fragt bei laufenden Sessions im Ordner vorher nach (I4, I8)', async () => {
+  it('pull nutzt ff-only und überlässt die Freigabe dem Hauptprozess (I4, I8)', async () => {
     const sync = useGitSyncStore()
     const dialogs = useDialogsStore()
     api.gitActions.sessionsInFolder.mockResolvedValue([
       { id: 's1' as never, title: 'Feature bauen', status: 'running' }
     ])
+    api.gitActions.run.mockResolvedValueOnce({ ok: false, reason: 'cancelled' })
     const pending = sync.pull()
     await flushPromises()
-    expect(dialogs.question).toMatchObject({ title: 'Pull?', action: 'Pull' })
-    expect(dialogs.question?.body).toContain('1 Session arbeitet in diesem Ordner')
-    expect(dialogs.question?.body).toContain('Feature bauen')
-    dialogs.answer(false)
+    expect(dialogs.question).toBeUndefined()
     expect(await pending).toBe(false)
-    expect(actions()).toEqual([])
-
-    const confirmed = sync.pull()
-    await flushPromises()
-    dialogs.answer(true)
-    expect(await confirmed).toBe(true)
+    expect(sync.failure).toBeUndefined()
     expect(actions()).toEqual([{ kind: 'pull', mode: 'ff-only' }])
+    expect(await sync.pull()).toBe(true)
+    expect(api.gitActions.sessionsInFolder).toHaveBeenCalledTimes(2)
+    expect(actions()).toEqual([
+      { kind: 'pull', mode: 'ff-only' },
+      { kind: 'pull', mode: 'ff-only' }
+    ])
   })
 
   it('pull bei diverged zeigt den Grund oder ruft die Nahtstelle für Ticket 09 auf', async () => {

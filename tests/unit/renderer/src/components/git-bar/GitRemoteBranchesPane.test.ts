@@ -16,11 +16,11 @@ afterEach(() => {
   unmount = undefined
 })
 
-function mountPane() {
+function mountPane(defaultRemote: string | null = 'main') {
   const api = createFakeApi()
   api.answer(contract.gitBar.branches, () => ({
     ok: true,
-    defaultRemote: 'main',
+    defaultRemote,
     local: [
       {
         name: 'main',
@@ -79,7 +79,7 @@ describe('GitRemoteBranchesPane (git-integration/11)', () => {
     const remoteRow = wrapper.get('[data-remote-branch="feature/remote"]')
     expect(remoteRow.text()).toContain('Grace')
     expect(remoteRow.find('[data-action="checkout"]').exists()).toBe(true)
-    expect((remoteRow.get('[data-action="delete"]').element as HTMLButtonElement).disabled).toBe(false)
+    expect((remoteRow.get('[data-action="delete"]').element as HTMLButtonElement).disabled).toBe(true)
 
     // Auschecken nutzt track (I25).
     await remoteRow.get('[data-action="checkout"]').trigger('click')
@@ -89,26 +89,32 @@ describe('GitRemoteBranchesPane (git-integration/11)', () => {
       action: { kind: 'track', remote: 'origin', branch: 'feature/remote' }
     })
 
-    // Löschen fragt destruktiv nach und führt delete-remote-branch sichtbar aus (I6, I19).
     await remoteRow.get('[data-action="delete"]').trigger('click')
-    await flushPromises()
-    expect(useDialogsStore().question?.title).toBe('origin/feature/remote löschen?')
-    expect(useDialogsStore().question?.destructive).toBe(true)
-    useDialogsStore().answer(true)
-    await flushPromises()
-    expect(api.gitActions.run).toHaveBeenLastCalledWith({
-      requestId: 2,
-      action: { kind: 'delete-remote-branch', remote: 'origin', branch: 'feature/remote' }
-    })
+    expect(useDialogsStore().question).toBeFalsy()
+    expect(api.gitActions.run).toHaveBeenCalledTimes(1)
 
     // Fetch lädt neu.
     await wrapper.get('[data-action="fetch"]').trigger('click')
     await flushPromises()
     expect(api.gitActions.run).toHaveBeenLastCalledWith({
-      requestId: 3,
+      requestId: 2,
       action: { kind: 'fetch' }
     })
   })
+
+  it.each([null, 'anderer'])(
+    'P1-C: bei unbekanntem oder veraltetem Standardbranch (%s) keine Löschung',
+    async (name) => {
+      const { wrapper, api } = mountPane(name)
+      await flushPromises()
+      expect(wrapper.text()).toContain('direkt beim Git-Anbieter')
+      for (const button of wrapper.findAll('[data-action="delete"]')) {
+        expect(button.attributes('disabled')).toBeDefined()
+        await button.trigger('click')
+      }
+      expect(api.gitActions.run).not.toHaveBeenCalled()
+    }
+  )
 
   it('zeigt bei geschlossener Git-Leiste die Laufzeile für Fetch/Löschen mit Abbrechen', async () => {
     const { wrapper, api } = mountPane()

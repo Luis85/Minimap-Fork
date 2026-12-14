@@ -17,15 +17,15 @@ Erweitert [ADR 0016](0016-git-nur-fuer-worktrees.md) und [ADR 0017](0017-git-sta
 *Schreiben*, je auf Klick des Nutzers, nie von selbst:
 
 - **Vormerken und zurücknehmen** ganzer Dateien: `add -- <datei>` und `restore --staged -- <datei>`. Teile einer Datei nicht (I10). `add` merkt auch eine Konfliktdatei als gelöst vor (I23).
-- **Commit:** `commit -m`. Grund: der Kern des Alltags (I3, I10).
-- **Amend:** `commit --amend`, mit Rückfrage, wenn der Commit schon gepusht ist, weil danach ein Force Push nötig wird (I10, I22).
+- **Commit** folgt [ADR 0023](0023-bestaetigter-commit.md). Der geprüfte Baum und der erwartete Elternstand sind verbindlich (I3, I10). Commit und Push bleiben getrennt.
+- **Amend** bleibt dem Terminal vorbehalten. Die Leiste unterstützt noch keine sichere Ersetzung der bestätigten Historie.
 - **Fetch:** `fetch`. Grund: den Stand des Remotes sehen (I7).
 - **Pull:** erst `pull --ff-only`. Geht das nicht, wählt der Nutzer `pull --no-rebase` (Merge) oder `pull --rebase`, nur mit dem Upstream des aktuellen Branches (I8). Bei Konflikten: `merge --abort` oder `merge --continue` bzw. `rebase --abort` oder `rebase --continue` (I9). Grund: Ein Pull auseinandergelaufener Branches ist ohne Merge oder Rebase nicht zu Ende zu bringen.
-- **Push:** `push`. `push -u <remote> <branch>` beim ersten Push eines Branches (I14). `push --force-with-lease` nach „Push abgewiesen“ und nach Amend eines gepushten Commits, nur nach deutlicher Rückfrage (I5, I22); die Oberfläche nennt es „Force Push“. `push <remote> --delete <branch>` löscht einen Branch auf dem Remote, nach Rückfrage, nie den Standard-Branch (I19).
+- **Push** mit `push`, beim ersten Push mit `push -u <remote> <branch>` (I14). `push --force-with-lease` nur nach ausdrücklicher Rückfrage. Die Leiste sperrt Remote-Löschungen. Selbst ein Vergleich der Spitzen-ID sichert keinen gleichzeitig geänderten Standardbranch ab (I19).
 - **Branch wechseln:** `switch <branch>`. `switch -c <name>` legt einen neuen an. `switch --track <remote>/<branch>` checkt einen Remote-Branch aus (I25). Ein Branch, der in einem Worktree ausgecheckt ist, bleibt gesperrt (I12).
 - **Branch löschen:** `branch -d` für zusammengeführte Branches, `branch -D` für Branches mit nicht zusammengeführten Commits, jeweils nach Rückfrage, die bei `-D` nennt, was verloren geht (I5, I19).
 - **Verwerfen:** `restore -- <datei>` für verfolgte Dateien, `clean -f -- <datei>` nur für einzeln benannte, nicht verfolgte Dateien, nie für ganze Ordner oder per Muster. Nach Rückfrage mit den Dateien (I5).
-- **Stash:** `stash push` (mit `-u` und `-m`, auch zum Wechseln mit störenden Änderungen, I11), `stash apply`, `stash pop`, `stash drop`. `drop` nach Rückfrage (I15).
+- **Stash** mit `stash push` und nicht verfolgten Dateien. Die Anzeige und Apply verwenden das bestätigte Objekt ohne Ersetzungen. Vor Apply müssen Listenplatz und Objekt noch passen. Pop und Drop bleiben gesperrt. Externe Schreiber können die Position zwischen Prüfung und Entfernung wechseln. Auch beim Branchwechsel bleibt der angewendete Eintrag erhalten (I11, I15).
 
 *Grenzen:*
 
@@ -35,7 +35,7 @@ Erweitert [ADR 0016](0016-git-nur-fuer-worktrees.md) und [ADR 0017](0017-git-sta
 - **Nur zwei Änderungen an der Git-Konfiguration:** `push -u` (I14) und `switch --track` (I25) tragen den Upstream eines Branches in `.git/config` ein. Sonst schreibt Minimap weder Git- noch Claude-Konfiguration; Einstellungen gehen nur an den einzelnen Aufruf (`git -c …`).
 - **Kein blankes `--force`.** Nur `--force-with-lease`, nach Rückfrage (I5).
 - **Rückfrage bei laufenden Sessions.** Ändert eine Aktion Dateien im Arbeitsordner (Wechseln, Pull, Verwerfen, Stash) und arbeiten Sessions in diesem Ordner, fragt Minimap vorher nach und nennt sie; der Nutzer kann fortfahren (I4). Vormerken, Commit, Fetch und Push fragen dafür nicht.
-- **Riskante Aktionen** (`--force-with-lease`, `branch -D`, `push --delete`, Verwerfen, `stash drop`, `merge --abort`, `rebase --abort`) nur nach einer deutlichen Rückfrage, die sagt, was verloren geht (I5).
+- **Riskante Aktionen** (`--force-with-lease`, `branch -D`, Verwerfen, `merge --abort`, `rebase --abort`) nur nach einer deutlichen Rückfrage, die sagt, was verloren geht (I5).
 - **Nicht erlaubt:** freies Merge, Rebase, Cherry-Pick, Reset, Tags, Teile einer Datei vormerken (I3, I10).
 - **Hinter dem Port aus ADR 0016.** Jeder Befehl ist ein benannter Befehl von `GitCli` ([`src/main/ports/git-cli.ts`](../../src/main/ports/git-cli.ts)); `HostPlatform.runGit` startet ihn. Namen von Branch, Datei und Commit, die Git als Option lesen könnte, starten kein `git` (`--` und [`ref-name.ts`](../../src/shared/git/ref-name.ts)). Ohne Git oder ohne Repo fehlen alle Aktionen; die Leiste zeigt, was sie ohne Git zeigen kann.
 
@@ -46,6 +46,6 @@ Erweitert [ADR 0016](0016-git-nur-fuer-worktrees.md) und [ADR 0017](0017-git-sta
 - `PRODUCT.md` nennt die Git-Leiste bei „Built“ und die Grenze bei „Not in version 1“; „no Git interface“ entfällt.
 - Neue Git-Befehle außerhalb der Listen von ADR 0016, ADR 0017 und diesem ADR brauchen ein neues ADR.
 - Mindestversion und Gründe zu `GitCli` aus ADR 0016 und 0017 gelten für alle Zwecke.
-- Die Aktionen können Dateien im Arbeitsordner ändern, in dem Sessions laufen; die Rückfrage (I4) ist die Vorkehrung, kein Schutz.
+- Bei Arbeitsordneränderungen reserviert der Hauptprozess die aufgelöste Arbeitskopie im gemeinsamen Schreiberdienst. Nur bekannte, teilbare Belegung erlaubt eine einmalige Ausnahme. Die Sperre für konkurrierende Git-Aktionen an derselben Arbeitskopie oder demselben Git-Verzeichnis bleibt bestehen. Sie umfasst Vorbereitung bis zum gesicherten Ende der Wirkung. Fremde Git-Prozesse werden dadurch nicht gesperrt.
 
-Entschieden am 13. Dezember 2026.
+Entschieden am 13. Dezember 2026. Grenzen nach unabhängiger Freigabeprüfung am 15. Dezember 2026 aktualisiert.

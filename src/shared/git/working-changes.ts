@@ -23,8 +23,17 @@ export interface WorkingChange extends UncommittedFile {
   unstaged: LineCount | null
 }
 
+/** Die beim Klick sichtbare Vormerkung einschließlich Arbeitskopie und Repository. */
+export interface CommitReview {
+  branch: string
+  head: string
+  stamp: string
+  location: string
+}
+
 /** Was die Leiste oben und unter „Änderungen“ zeigt. */
 export interface WorkingState {
+  review?: CommitReview
   /** Der Commit von `HEAD`; `null` ohne Commit. */
   head: string | null
   /** Der ausgecheckte Branch; `null` bei losgelöstem `HEAD`. */

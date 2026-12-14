@@ -20,6 +20,7 @@ import { commitCountOf } from '../../shared/git/worktree-output'
 import { isRelativeInside, type PathPlatform } from '../../shared/path-containment'
 import type { GitBarCli, GitCli, GitRun } from '../ports/git-cli'
 import type { GitFiles } from '../ports/git-files'
+import { commitReviewOf } from './commit-review'
 import { pathRulesFor } from './path-rules'
 
 /** Was die Leiste von außen braucht. */
@@ -67,7 +68,9 @@ export function readWorkingState(environment: string, sources: GitBarSources): P
     ])
     if ('reason' in status || status.exitCode !== 0) return { ok: false, reason: reasonOf(status) }
     const state = workingStateOf(status.stdout, staged, unstaged)
-    return state ? { ok: true, ...state } : { ok: false, reason: 'git' }
+    if (!state) return { ok: false, reason: 'git' }
+    const review = await commitReviewOf(top, sources.files, sources.platform, state, status.stdout)
+    return review ? { ok: true, ...state, review } : { ok: true, ...state }
   })
 }
 

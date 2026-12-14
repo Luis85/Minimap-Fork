@@ -91,6 +91,12 @@ export interface ConfirmedIndex {
 }
 
 export interface GitCli extends GitWriteCommands, GitBarCli {
+  /** Effektive Arbeitskopie nach Auswertung der Git-Konfiguration, auch bei core.worktree. */
+  effectiveRoot(repo: string): Promise<GitRun>
+  /** Aktueller Branch mit vollständigem Upstream und Push-Remote. */
+  pushTargets(repo: string): Promise<GitRun>
+  /** Die Plattform prüft unmittelbar nach der Programmsuche nochmals Ordner und Widerruf. */
+  guarded?(current: () => boolean, validate: () => Promise<boolean>, timedOut: () => void): GitCli
   /** ADR 0021. Konfiguration mit externen Treibern, Hooks oder umgelenkten Arbeitsordnern sperrt den Zugriff. */
   workflowSafe(repo: string): Promise<GitRun>
   workflowTip(repo: string, branch: string): Promise<GitRun>

@@ -31,7 +31,8 @@ export const useGitDiscardStore = defineStore('git-discard', () => {
     const selection = discardSelection(rows)
     if (selection.rows.length === 0) return false
     const action: GitAction = { kind: 'discard', tracked: selection.tracked, untracked: selection.untracked }
-    const sessions = actions.needsGuard(action) ? await actions.sessionsInFolder() : []
+    const sessions = await actions.preflight(action)
+    if (!sessions) return false
     if (actions.running) return false
     pending.value = { ...selection, sessions }
     return true

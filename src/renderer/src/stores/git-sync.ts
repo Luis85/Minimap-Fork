@@ -4,7 +4,7 @@ import type { GitActionOutcome, GitActionReason, PullMode, VisibleAction } from 
 import { api } from '../app/api'
 import { m } from '../composables/use-i18n'
 import { reportError } from '../errors/report-error'
-import { remoteChoice, sessionGuardBody } from '../git-bar/sync-rules'
+import { remoteChoice } from '../git-bar/sync-rules'
 import { latest } from '../util/latest'
 import { useDialogsStore } from './dialogs'
 import { useGitActionsStore } from './git-actions'
@@ -90,20 +90,6 @@ export const useGitSyncStore = defineStore('git-sync', () => {
     }
   }
 
-  /** Fragt bei laufenden Sessions im Ordner nach, wenn die Aktion Arbeitsdateien ändert (I4). */
-  async function guardSessions(action: VisibleAction): Promise<boolean> {
-    if (!actions.needsGuard(action)) return true
-    const sessions = await actions.sessionsInFolder()
-    if (sessions.length === 0) return true
-    const texts = m().gitSync.pullSessions
-    return dialogs.confirm({
-      title: texts.title,
-      body: sessionGuardBody(sessions),
-      action: texts.action,
-      name: 'git-pull-sessions'
-    })
-  }
-
   /** Öffnet den Remote-Dialog für `push -u` bei mehreren Remotes (I14). */
   function pickRemote(branch: string, list: string[], preferred: string): Promise<string | undefined> {
     return new Promise((resolve) => {
@@ -142,10 +128,10 @@ export const useGitSyncStore = defineStore('git-sync', () => {
   }
 
   /** Pull mit gegebenem Modus (`ff-only`, `merge`, `rebase`); auch für Ticket 09. */
-  async function pullMode(mode: PullMode, skipGuard = false): Promise<GitActionOutcome> {
+  async function pullMode(mode: PullMode): Promise<GitActionOutcome> {
     failure.value = undefined
     const action: VisibleAction = { kind: 'pull', mode }
-    if (!skipGuard && !(await guardSessions(action))) return { ok: false, reason: 'cancelled' }
+    if (!(await actions.preflight(action))) return { ok: false, reason: 'cancelled' }
     const result = await actions.run(action)
     reloadAfterSync()
     return result

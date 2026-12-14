@@ -32,9 +32,9 @@ describe('Argumente der schreibenden Befehle (fixtures/git/action-args.json)', (
   })
 
   it('eine zu lange, leere oder NUL enthaltende Nachricht startet nicht', () => {
-    expect(writeArgs.commit('x'.repeat(MAX_MESSAGE_CHARS + 1))).toBeUndefined()
-    expect(writeArgs.commit('a\0b')).toBeUndefined()
+    expect(writeArgs.stashPush('x'.repeat(MAX_MESSAGE_CHARS + 1))).toBeUndefined()
+    expect(writeArgs.stashPush('a\0b')).toBeUndefined()
     expect(writeArgs.stashPush('')).toBeUndefined()
-    expect(writeArgs.amend(' ')).toBeUndefined()
+    expect(writeArgs.stashPush(' ')).toBeUndefined()
   })
 })

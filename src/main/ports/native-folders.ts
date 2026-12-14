@@ -6,7 +6,7 @@ interface Folder {
   key: string
   path: AbsolutePath
 }
-type WriterKind = 'chat' | 'direct' | 'workflow' | 'terminal' | 'automatic'
+type WriterKind = 'git' | 'chat' | 'direct' | 'workflow' | 'terminal' | 'automatic'
 export type ConfirmWriter = (path: AbsolutePath, owners: Pick<CheckoutWriter, 'kind' | 'label'>[]) => Promise<boolean>
 export interface CheckoutWriter {
   kind: WriterKind

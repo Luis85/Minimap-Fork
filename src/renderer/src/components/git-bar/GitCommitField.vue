@@ -9,13 +9,13 @@
  */
 import { computed, nextTick, ref, useId, watch } from 'vue'
 import { acceleratorOf, ariaKeys, keyLabel, matchesKeys } from '../../../../shared/command-keys'
-import { execute, menuEntries, type Handlers } from '../../../../shared/commands'
+import { menuEntries } from '../../../../shared/commands'
 import { gitCommitMenuCommands, type GitCommitMenuCommandId } from '../../../../shared/git-commit-commands'
 import type { WorkingState } from '../../../../shared/git/working-changes'
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
 import { usePopupMenu } from '../../composables/use-popup-menu'
-import { canAmend, canCommit, stagedCount } from '../../git-bar/commit-rules'
+import { canCommit, stagedCount } from '../../git-bar/commit-rules'
 import { suggestBlockReason } from '../../git-bar/commit-suggest-rules'
 import { useGitCommitStore } from '../../stores/git-commit'
 import { useGitCommitSuggestStore } from '../../stores/git-commit-suggest'
@@ -39,7 +39,7 @@ const facts = computed(() => ({
   hasHead: props.state.head !== null,
   busy: commit.busy || suggest.suggesting
 }))
-const menuState = computed(() => ({ canCommit: canCommit(facts.value), canAmend: canAmend(facts.value) }))
+const menuState = computed(() => ({ canCommit: !!props.state.review && canCommit(facts.value) }))
 const entries = computed(() => menuEntries(gitCommitMenuCommands, t.value, menuState.value, api.host.id))
 const suggestBlock = computed(() =>
   suggestBlockReason({
@@ -58,6 +58,7 @@ const suggestLabel = computed(() => {
 })
 const failure = computed(() => {
   const now = commit.failure
+  if (now?.step === 'commit' && now.reason === 'refused') return t.value.gitCommit.refused
   if (now) return t.value.gitCommit.failure(t.value.gitCommit.steps[now.step], t.value.gitActions.reasons[now.reason])
   return suggest.failure ? t.value.gitCommitSuggest.reasons[suggest.failure] : undefined
 })
@@ -111,23 +112,17 @@ async function show(focusFirst: boolean): Promise<void> {
   if (focusFirst) items.value[0]?.focus()
 }
 
-const runs: Handlers<GitCommitMenuCommandId, void> = {
-  'git-commit': () => void commit.commit(),
-  'git-commit-push': () => void commit.commitAndPush(),
-  'git-amend': () => void commit.amend()
-}
-
 function choose(id: GitCommitMenuCommandId, enabled: boolean): void {
-  if (!enabled) return
+  if (!enabled || id !== 'git-commit') return
   hide(true)
-  execute(runs, id, undefined)
+  void commit.commit(props.state.review)
 }
 
 /** Mod+Enter in der Nachricht: Commit, wenn er geht. */
 function onMessageKey(event: KeyboardEvent): void {
   if (!matchesKeys(event, commitKeys, api.host.id)) return
   event.preventDefault()
-  if (menuState.value.canCommit) void commit.commit()
+  if (menuState.value.canCommit) void commit.commit(props.state.review)
 }
 </script>
 
@@ -171,7 +166,7 @@ function onMessageKey(event: KeyboardEvent): void {
         data-command="git-commit"
         :disabled="!menuState.canCommit"
         :aria-keyshortcuts="shortcut"
-        @click="commit.commit()"
+        @click="commit.commit(props.state.review)"
       >
         {{ t.gitCommit.commit(staged) }}
       </button>
@@ -205,8 +200,10 @@ function onMessageKey(event: KeyboardEvent): void {
             <kbd v-if="entry.keys" class="keys" aria-hidden="true">{{ keyLabel(entry.keys) }}</kbd>
           </button>
         </template>
+        <p class="limits">{{ t.gitCommit.limits }}</p>
       </div>
     </div>
+    <p v-if="staged && !state.review" class="limits">{{ t.gitCommit.unavailable }}</p>
     <p v-if="failure" class="commit-failure" role="status" :title="commit.failure?.gitMessage">{{ failure }}</p>
   </div>
 </template>
@@ -349,6 +346,13 @@ function onMessageKey(event: KeyboardEvent): void {
 .menu-item .keys {
   color: var(--hidden);
   font: var(--text-s) var(--sans);
+}
+
+.limits {
+  margin: 4px 8px;
+  max-width: 32ch;
+  white-space: normal;
+  font-size: var(--text-s);
 }
 
 .commit-failure {

@@ -10,10 +10,6 @@ export const gitBranches = {
   deleteBranchLabel: (name: string) => `${name} löschen`,
   deleteDisabledCurrent: 'Ausgecheckt',
   deleteDisabledWorktree: (name: string) => `In Worktree ${name}`,
-  switchQuestion: {
-    title: (branch: string) => `Zu ${branch} wechseln?`,
-    action: 'Wechseln'
-  },
   stashSwitch: {
     title: (branch: string) => `Zu ${branch} wechseln?`,
     body: (from: string | null) =>
@@ -26,8 +22,8 @@ export const gitBranches = {
   restoreStash: {
     title: 'Stash wieder anwenden?',
     body: (index: number, label: string, branch: string) =>
-      `„${label}“ (stash@{${index}}) auf „${branch}“ wieder anwenden und entfernen?`,
-    action: 'Anwenden und entfernen'
+      `„${label}“ (stash@{${index}}) auf „${branch}“ wieder anwenden? Der Stash bleibt erhalten.`,
+    action: 'Anwenden'
   },
   create: {
     title: 'Neuer Branch',
@@ -62,12 +58,8 @@ export const gitBranches = {
     checkout: 'Auschecken',
     delete: 'Löschen',
     defaultLocked: 'Standard-Branch von origin',
-    deleteTitle: (name: string) => `origin/${name} löschen?`,
-    deleteBody: (commitInfo: string, localBranch: string | null) =>
-      localBranch
-        ? `Letzter Commit: ${commitInfo}. Der lokale Branch „${localBranch}“ bleibt ohne Upstream bestehen.`
-        : `Letzter Commit: ${commitInfo}. Der Branch wird auf origin gelöscht.`,
-    deleteAction: 'Auf origin löschen'
+    deleteUnavailable:
+      'Minimap kann den Standard-Branch beim Löschen nicht sicher schützen. Lösche Branches direkt beim Git-Anbieter.'
   },
   outcome: (word: string) => `Branch: ${word}`
 }
