@@ -59,3 +59,31 @@ describe('Anzeige des Session-Baums (app-rahmen/73)', () => {
     expect(api.settings.set).not.toHaveBeenCalled()
   })
 })
+
+describe('Zähler der Seite Sessions am gemeinsamen Status (app-rahmen/74)', () => {
+  it('ein Klick setzt genau diesen Status, ein zweiter hebt ihn auf; „Alle zeigen“ sagt, welche es waren', () => {
+    const filters = useSessionFilters()
+    filters.selection.provider = 'codex'
+    filters.pickStatus('needs-you')
+    expect(filters.selection.status).toEqual(['needs-you'])
+    filters.pickStatus('running')
+    expect(filters.selection.status).toEqual(['running'])
+    filters.pickStatus('running')
+    expect(filters.selection.status).toEqual([])
+    filters.pickStatus('free')
+    expect(filters.clearStatus()).toEqual(['free'])
+    expect(filters.selection.status).toEqual([])
+    // Anbieter, Art und Konto bleiben.
+    expect(filters.selection.provider).toBe('codex')
+    expect(filters.clearStatus()).toEqual([])
+  })
+
+  it('Anbieter, Art und Konto ohne Status: das Maß der Zähler', () => {
+    const filters = useSessionFilters()
+    filters.selection.kind = 'native'
+    filters.selection.status = ['running']
+    expect(filters.acceptsIdentity({ kind: 'native', status: 'free' })).toBe(true)
+    expect(filters.accepts({ kind: 'native', status: 'free' })).toBe(false)
+    expect(filters.acceptsIdentity({ kind: 'terminal', status: 'running' })).toBe(false)
+  })
+})

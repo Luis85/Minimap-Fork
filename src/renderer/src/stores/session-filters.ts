@@ -2,7 +2,14 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import type { SessionStatus } from '../../../shared/session'
 import type { SessionTreeGrouping } from '../../../shared/settings'
-import { matchesSession, matchesShell, type Selection, type Grouping } from '../sessions/session-identity'
+import {
+  matchesSession,
+  matchesShell,
+  type Selection,
+  type Grouping,
+  type StatusChoice
+} from '../sessions/session-identity'
+import { pickedStatus } from '../sessions/status-filter'
 import { useEnvironmentStore } from './environment'
 import { useSettingsStore } from './settings'
 
@@ -43,10 +50,23 @@ export const useSessionFilters = defineStore('session-filters', () => {
   })
   const accepts = (session: Parameters<typeof matchesSession>[0]) => matchesSession(session, selection.value)
   const acceptsShell = (shell: Parameters<typeof matchesShell>[0]) => matchesShell(shell, selection.value)
+  /** Nur Anbieter, Art und Konto: Danach zählen die Zähler der Seite Sessions (app-rahmen/74). */
+  const acceptsIdentity = (session: Parameters<typeof matchesSession>[0]) =>
+    matchesSession(session, { ...selection.value, status: [] })
   /** Hakt einen Status an oder ab; die anderen bleiben. */
   function toggleStatus(status: SessionStatus): void {
     const chosen = selection.value.status ?? []
     selection.value.status = chosen.includes(status) ? chosen.filter((one) => one !== status) : [...chosen, status]
+  }
+  /** Ein Zähler der Seite Sessions: genau dieser Status, ein zweiter Klick hebt ihn auf (Entscheidung 18). */
+  function pickStatus(status: SessionStatus): void {
+    selection.value.status = pickedStatus(selection.value.status ?? [], status)
+  }
+  /** „Alle zeigen“ und Esc: hebt nur den Status auf und sagt, welche gewählt waren. */
+  function clearStatus(): readonly StatusChoice[] {
+    const before = selection.value.status ?? []
+    selection.value.status = []
+    return before
   }
   return {
     selection,
@@ -56,7 +76,10 @@ export const useSessionFilters = defineStore('session-filters', () => {
     active,
     accepts,
     acceptsShell,
+    acceptsIdentity,
     toggleStatus,
+    pickStatus,
+    clearStatus,
     clear: () => {
       selection.value = blank()
     }

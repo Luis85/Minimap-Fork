@@ -5,6 +5,7 @@ import { useSessionFilters } from '../../stores/session-filters'
 import { useSessionsStore } from '../../stores/sessions'
 import { useMessages } from '../../composables/use-i18n'
 import { providerOf, providerName, type StatusChoice } from '../../sessions/session-identity'
+import GroupingSelect from './GroupingSelect.vue'
 
 const props = defineProps<{ grouping?: boolean; terminalProviders?: readonly string[] }>()
 const filters = useSessionFilters()
@@ -62,15 +63,7 @@ const accounts = computed(
           <option value="unknown">{{ words.unknown }}</option>
         </select></label
       >
-      <label v-if="grouping"
-        >{{ words.group
-        }}<select v-model="filters.group">
-          <option value="default">{{ words.original }}</option>
-          <option value="provider">{{ words.provider }}</option>
-          <option value="kind">{{ words.kind }}</option>
-          <option value="status">{{ words.state }}</option>
-        </select></label
-      >
+      <GroupingSelect v-if="grouping" />
       <button v-if="filters.active" type="button" class="button quiet" @click="filters.clear()">
         {{ words.clear }}
       </button>
@@ -94,12 +87,12 @@ summary {
   align-items: end;
   padding-block: 6px;
 }
-label {
+:deep(label) {
   display: grid;
   gap: 3px;
   min-width: 0;
 }
-select {
+:deep(select) {
   max-width: 100%;
   min-height: 26px;
 }

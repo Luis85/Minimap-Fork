@@ -7,8 +7,10 @@
  */
 import { ref, computed, defineAsyncComponent, useTemplateRef } from 'vue'
 import type { SessionStatus } from '../../../../shared/session'
+import type { StatusChoice } from '../../sessions/session-identity'
 import { useMessages } from '../../composables/use-i18n'
 import { miniature, MINIATURE } from '../../frame/layout-memory'
+import { useSessionFilters } from '../../stores/session-filters'
 import { useSessionsStore } from '../../stores/sessions'
 import { useSettingsStore } from '../../stores/settings'
 import { useViewStore } from '../../stores/view'
@@ -22,7 +24,8 @@ defineProps<{
   tableMode: boolean
   counts: { status: SessionStatus; count: number | undefined }[]
   showCounts: boolean
-  statusFilter: SessionStatus | undefined
+  /** Der gewählte Status aus Zählern und Menü „Filtern“ (app-rahmen/74). */
+  statusFilter: readonly StatusChoice[]
 }>()
 const emit = defineEmits<{
   list: [kind: SimplePage]
@@ -32,6 +35,7 @@ const emit = defineEmits<{
 }>()
 
 const store = useSessionsStore()
+const filters = useSessionFilters()
 const settings = useSettingsStore()
 const view = useViewStore()
 const switcher = useWorkspaceSwitcherStore()
@@ -40,7 +44,8 @@ const preferences = ref(false)
 const SessionPreferences = defineAsyncComponent(() => import('../dialogs/SessionPreferences.vue'))
 const heading = useTemplateRef('heading')
 
-const ended = computed(() => store.ended?.length ?? 0)
+/** Die beendeten, die zu Anbieter, Art und Konto passen (app-rahmen/74); das Archiv zählt alle. */
+const ended = computed(() => store.ended?.filter(filters.acceptsIdentity).length ?? 0)
 const archived = computed(() => store.archived?.length ?? 0)
 /** Die gemerkte Anordnung hinter dem Raster; die Miniatur zeigt ihre Felder, das aktive gefüllt. */
 const kept = computed(() => view.parked)

@@ -1,16 +1,15 @@
 import { describe, expect, it } from 'vitest'
+import type { Session } from '@src/shared/session'
 import { session } from '../../../builders'
 import {
   clearsFilterOn,
   countDisabled,
   countsShown,
   countTitle,
-  filterAfterCounts,
   isFilteredOut,
   isStateKnown,
-  statusCounts,
-  toggledFilter,
-  type StatusCount
+  pickedStatus,
+  statusCounts
 } from '@src/renderer/src/sessions/status-filter'
 
 const review = session({ id: 'a', status: 'needs-you', location: 'background' })
@@ -47,6 +46,18 @@ describe('statusCounts', () => {
     expect(counts.every(({ count }) => count === 0)).toBe(true)
   })
 
+  it('mit Filter zählt sie nur passende Sessions, den Stand prüft sie an allen (app-rahmen/74)', () => {
+    const codex = session({ id: 'e', status: 'free', location: 'background', providerId: 'codex', kind: 'native' })
+    const inRaster = [review, busy, idle, codex]
+    const onlyCodex = (one: Session) => one.providerId === 'codex'
+    expect(statusCounts(inRaster, inRaster, onlyCodex)).toEqual([
+      { status: 'needs-you', count: 0 },
+      { status: 'free', count: 1 },
+      { status: 'running', count: 0 }
+    ])
+    expect(statusCounts([session()], [session()], onlyCodex).every(({ count }) => count === undefined)).toBe(true)
+  })
+
   it('ohne bekannten Stand ohne Zahl', () => {
     expect(statusCounts([session()], [session()]).every(({ count }) => count === undefined)).toBe(true)
     expect(statusCounts(undefined, undefined).every(({ count }) => count === undefined)).toBe(true)
@@ -64,36 +75,28 @@ describe('countsShown', () => {
 })
 
 describe('Filter', () => {
-  it('ein Klick filtert, ein zweiter hebt auf, ein anderer wechselt', () => {
-    expect(toggledFilter(undefined, 'free')).toBe('free')
-    expect(toggledFilter('free', 'free')).toBeUndefined()
-    expect(toggledFilter('free', 'running')).toBe('running')
-  })
-
-  it('hat keine Session mehr den Status, gilt der Filter nicht mehr', () => {
-    const counts: StatusCount[] = [
-      { status: 'free', count: 0 },
-      { status: 'running', count: 2 }
-    ]
-    expect(filterAfterCounts('free', counts)).toBeUndefined()
-    expect(filterAfterCounts('running', counts)).toBe('running')
-    expect(filterAfterCounts(undefined, counts)).toBeUndefined()
-    expect(filterAfterCounts('needs-you', counts)).toBeUndefined()
-    expect(filterAfterCounts('free', [{ status: 'free', count: undefined }])).toBeUndefined()
+  it('ein Klick setzt genau diesen Status, ein zweiter hebt ihn auf (Entscheidung 18)', () => {
+    expect(pickedStatus([], 'free')).toEqual(['free'])
+    expect(pickedStatus(['free'], 'free')).toEqual([])
+    expect(pickedStatus(['free'], 'running')).toEqual(['running'])
+    // Aus dem Menü mehrere gewählt: Ein gedrückter Zähler nimmt nur seinen Status heraus.
+    expect(pickedStatus(['needs-you', 'running'], 'running')).toEqual(['needs-you'])
+    expect(pickedStatus(['needs-you', 'running'], 'free')).toEqual(['free'])
   })
 
   it('blendet andere Status aus; eine neue Session ohne Status bleibt sichtbar', () => {
-    expect(isFilteredOut(undefined, busy)).toBe(false)
-    expect(isFilteredOut('running', busy)).toBe(false)
-    expect(isFilteredOut('needs-you', busy)).toBe(true)
-    expect(isFilteredOut('needs-you', {})).toBe(false)
+    expect(isFilteredOut([], busy)).toBe(false)
+    expect(isFilteredOut(['running'], busy)).toBe(false)
+    expect(isFilteredOut(['needs-you', 'running'], busy)).toBe(false)
+    expect(isFilteredOut(['needs-you'], busy)).toBe(true)
+    expect(isFilteredOut(['needs-you'], {})).toBe(false)
   })
 
   it('ein Zähler ohne Sessions ist aus, außer er hebt seinen Filter auf', () => {
-    expect(countDisabled(undefined, { status: 'free', count: 0 })).toBe(true)
-    expect(countDisabled(undefined, { status: 'free', count: undefined })).toBe(true)
-    expect(countDisabled('free', { status: 'free', count: 0 })).toBe(false)
-    expect(countDisabled('running', { status: 'free', count: 3 })).toBe(false)
+    expect(countDisabled([], { status: 'free', count: 0 })).toBe(true)
+    expect(countDisabled([], { status: 'free', count: undefined })).toBe(true)
+    expect(countDisabled(['free'], { status: 'free', count: 0 })).toBe(false)
+    expect(countDisabled(['running'], { status: 'free', count: 3 })).toBe(false)
   })
 
   it('„braucht dich“ nennt im Tooltip das Kürzel zur nächsten', () => {
@@ -104,9 +107,9 @@ describe('Filter', () => {
   })
 
   it('Esc hebt nur einen gesetzten Filter auf, und nur, wenn niemand Esc schon nahm', () => {
-    expect(clearsFilterOn({ key: 'Escape', defaultPrevented: false }, 'free')).toBe(true)
-    expect(clearsFilterOn({ key: 'Escape', defaultPrevented: false }, undefined)).toBe(false)
-    expect(clearsFilterOn({ key: 'Escape', defaultPrevented: true }, 'free')).toBe(false)
-    expect(clearsFilterOn({ key: 'Enter', defaultPrevented: false }, 'free')).toBe(false)
+    expect(clearsFilterOn({ key: 'Escape', defaultPrevented: false }, ['free'])).toBe(true)
+    expect(clearsFilterOn({ key: 'Escape', defaultPrevented: false }, [])).toBe(false)
+    expect(clearsFilterOn({ key: 'Escape', defaultPrevented: true }, ['free'])).toBe(false)
+    expect(clearsFilterOn({ key: 'Enter', defaultPrevented: false }, ['free'])).toBe(false)
   })
 })
