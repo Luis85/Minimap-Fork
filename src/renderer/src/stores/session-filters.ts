@@ -10,6 +10,7 @@ import {
   type StatusChoice
 } from '../sessions/session-identity'
 import { pickedStatus } from '../sessions/status-filter'
+import { callbackSlot } from '../util/callback-slot'
 import { useEnvironmentStore } from './environment'
 import { useSettingsStore } from './settings'
 
@@ -44,6 +45,8 @@ export const useSessionFilters = defineStore('session-filters', () => {
   })
   /** Das Menü „Filtern“ ist offen; Knopf in der Kopfzeile und Chip öffnen es. */
   const menuOpen = ref(false)
+  /** Den Knopf „Filtern“ hält `SessionFilterMenu.vue`; Chip und leerer Baum geben ihm nach „Filter löschen“ den Fokus. */
+  const buttonFocus = callbackSlot<() => void>()
   const active = computed(() => {
     const { provider, kind, account, status } = selection.value
     return !!(provider || kind || account || status?.length)
@@ -87,6 +90,8 @@ export const useSessionFilters = defineStore('session-filters', () => {
     toggleStatus,
     pickStatus,
     clearStatus,
+    handleButtonFocus: buttonFocus.register,
+    focusButton: (): void => void buttonFocus.call(),
     clear: () => {
       selection.value = blank()
     }

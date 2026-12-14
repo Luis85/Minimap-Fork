@@ -1,27 +1,10 @@
 import { useDocumentFocusStore } from './document-focus'
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
+import { callbackSlot } from '../util/callback-slot'
 
 /** Wer die Schublade geöffnet hat: der Knopf der Titelzeile oder das Ribbon (app-rahmen/68). */
 export type DrawerOpener = 'toggle' | 'ribbon'
-
-/**
- * Ein Rückruf, den eine Komponente anmeldet, weil sie das DOM hält. Abmelden kann nur,
- * wer ihn angemeldet hat; ein späterer bleibt stehen.
- */
-function callbackSlot<T extends () => unknown>() {
-  let current: T | undefined
-  return {
-    register(handler: T): () => void {
-      current = handler
-      return () => {
-        if (current === handler) current = undefined
-      }
-    },
-    call: (): unknown => current?.(),
-    present: (): boolean => current !== undefined
-  }
-}
 
 /**
  * Die Seitenleiste als Schublade im schmalen Fenster (bis 760 px). Den Knopf

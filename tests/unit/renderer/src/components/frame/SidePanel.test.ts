@@ -1,5 +1,6 @@
 import { flushPromises } from '@vue/test-utils'
-import { afterEach, describe, expect, it } from 'vitest'
+import { defineComponent } from 'vue'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
 import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
 import { useDrawerStore } from '@src/renderer/src/stores/drawer'
@@ -19,6 +20,13 @@ afterEach(() => {
   mounted = undefined
 })
 
+/** Der Explorer als Platzhalter mit seiner einen Methode, die die Seitenleiste ruft. */
+const focusTree = vi.fn()
+const FileExplorerStub = defineComponent({
+  setup: (_props, { expose }) => expose({ focusTree }),
+  template: '<div></div>'
+})
+
 async function panel(area: RibbonArea = 'sessions') {
   const { wrapper } = mountWithApp(SidePanel, {
     props: { environmentName: 'demo', environmentPath: '/projekte/demo' },
@@ -26,7 +34,7 @@ async function panel(area: RibbonArea = 'sessions') {
       settings: { all: () => Promise.resolve({ ...settingDefaults(), sidebarTabs: { '/projekte/demo': area } }) },
       newSession: { choices: () => Promise.resolve({ folder: '' }) }
     },
-    stubs: { FileExplorer: true, SidebarResizer: true }
+    stubs: { FileExplorer: FileExplorerStub, SidebarResizer: true }
   })
   mounted = wrapper
   // Den Einstellungen folgt die App für das ganze Fenster (technik/179).
@@ -63,11 +71,9 @@ describe('SidePanel: Inhalt des gewählten Ribbon-Bereichs (app-rahmen/65)', () 
 
   it('Dateien: der Fokus geht in den Baum des Explorers, etwa beim Öffnen der Schublade', async () => {
     const wrapper = await panel('explorer')
-    document.body.innerHTML =
-      '<aside id="environment-explorer"><div class="scroller"><ul role="tree" tabindex="0"></ul></div></aside>'
+    focusTree.mockClear()
     await (wrapper.vm as unknown as { focusCurrent(): Promise<void> }).focusCurrent()
-    expect(document.activeElement?.getAttribute('role')).toBe('tree')
-    document.body.replaceChildren()
+    expect(focusTree).toHaveBeenCalledOnce()
   })
 
   it.each(['sessions', 'worktrees', 'studio', 'workspace', 'features', 'inbox'] as const)(

@@ -10,15 +10,12 @@ import SessionFilterNoMatch from './SessionFilterNoMatch.vue'
  * Der leere Session-Baum: ein Fehler beim Laden, kein Treffer für die Filter (app-rahmen/72)
  * oder noch gar keine Session.
  */
+/** „Filter löschen“ gibt den Fokus an den Knopf „Filtern“, der Baum ist danach wieder voll. */
 const emit = defineEmits<{ 'new-session': [] }>()
 const store = useSessionsStore()
 const filters = useSessionFilters()
 const t = useMessages()
 
-/** „Filter löschen“ gibt den Fokus an den Knopf „Filtern“, der Baum ist danach wieder voll. */
-function focusFilterButton(): void {
-  document.querySelector<HTMLElement>('#sidebar-panel-sessions [data-action="filter"]')?.focus()
-}
 /** Der Knopf eines leeren Baums („Neue Session“). */
 const emptyAction = useTemplateRef<HTMLButtonElement>('emptyAction')
 const noMatch = useTemplateRef('noMatch')
@@ -42,7 +39,7 @@ defineExpose({ focusAction })
   <div v-if="store.failure" class="empty" role="alert">
     <p>{{ store.failure.text }}</p>
   </div>
-  <SessionFilterNoMatch v-else-if="filters.active" ref="noMatch" class="empty" @cleared="focusFilterButton" />
+  <SessionFilterNoMatch v-else-if="filters.active" ref="noMatch" class="empty" @cleared="filters.focusButton()" />
   <div v-else-if="store.sessions" class="empty">
     <p>{{ t.sidebar.empty }}</p>
     <button ref="emptyAction" type="button" class="button quiet" @click="emit('new-session')">

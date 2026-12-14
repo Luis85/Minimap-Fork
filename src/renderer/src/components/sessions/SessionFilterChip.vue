@@ -51,7 +51,7 @@ useDomEvent('window', 'resize', () => void fit())
 async function clearAll(): Promise<void> {
   filters.clear()
   await nextTick()
-  document.querySelector<HTMLElement>('#sidebar-panel-sessions [data-action="filter"]')?.focus()
+  filters.focusButton()
 }
 </script>
 

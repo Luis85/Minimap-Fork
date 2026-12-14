@@ -62,6 +62,7 @@ function slashSearch(event: KeyboardEvent): void {
 const sessionTree = useTemplateRef('sessionTree')
 const worktreeList = useTemplateRef('worktreeList')
 const studioPanel = useTemplateRef('studioPanel')
+const fileExplorer = useTemplateRef('fileExplorer')
 const workspaceList = useTemplateRef('workspaceList')
 const featureList = useTemplateRef('featureList')
 const inboxList = useTemplateRef('inboxList')
@@ -97,7 +98,7 @@ const focusers: Record<RibbonArea, () => void> = {
   features: () => featureList.value?.focusList(),
   inbox: () => inboxList.value?.focusList(),
   workflows: () => workflowList.value?.focusList(),
-  explorer: () => document.querySelector<HTMLElement>('#environment-explorer .scroller [role="tree"]')?.focus()
+  explorer: () => fileExplorer.value?.focusTree()
 }
 
 /** Das Plus im Studio öffnet das Menü der Liste (`StudioPanel.vue`). */
@@ -135,7 +136,7 @@ defineExpose({ reveal, focusCurrent })
       aria-labelledby="sidebar-heading-name-explorer"
     >
       <SidebarHeading area="explorer" @collapse="collapseAll" />
-      <FileExplorer :environment-name="environmentName" @open-file="actions.openedFile" />
+      <FileExplorer ref="fileExplorer" :environment-name="environmentName" @open-file="actions.openedFile" />
     </div>
     <div
       v-show="shown === 'workspace'"

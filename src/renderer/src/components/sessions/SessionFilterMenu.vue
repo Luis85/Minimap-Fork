@@ -13,7 +13,7 @@
  * Leertaste und Enter haken an und lassen das Menü offen; Escape und Tab schließen und geben
  * den Fokus an den Knopf, ein Klick daneben schließt.
  */
-import { computed, nextTick, ref, useId, watch } from 'vue'
+import { computed, nextTick, onScopeDispose, ref, useId, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import type { Session } from '../../../../shared/session'
 import { useMessages } from '../../composables/use-i18n'
@@ -46,6 +46,7 @@ const menu = ref<HTMLElement>()
 /** Die Einträge in der Reihenfolge des Menüs; Überschriften und Linien zählen nicht. */
 const items = (): HTMLElement[] => [...(menu.value?.querySelectorAll<HTMLElement>('.menu-item') ?? [])]
 const { menuOpen } = storeToRefs(filters)
+onScopeDispose(filters.handleButtonFocus(() => toggle.value?.focus()))
 const { open, hide, onToggleKey, onMenuKey } = usePopupMenu(root, toggle, {
   items,
   show: (focus) => show(focus === 'last' ? 'last' : 'first'),

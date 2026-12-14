@@ -327,6 +327,9 @@ function showMenu(row: EntryRow): void {
     inPane: inField(row)
   })
 }
+
+/** Der Fokus in den Baum, etwa wenn das Ribbon Dateien wählt (`SidePanel.vue`). */
+defineExpose({ focusTree: () => tree.value?.focus() })
 </script>
 
 <template>
