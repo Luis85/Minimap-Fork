@@ -12,7 +12,7 @@ import type { Content, Pane } from './layout'
 import { paneFacts, type PaneFacts } from './pane-announcement'
 
 /** Die Statusfarbe am Wort rechts; beendet hat keine. */
-export type SideListTone = Exclude<SessionStatus, 'ended'>
+type SideListTone = Exclude<SessionStatus, 'ended'>
 
 /** Ein Symbol nach `AppIcon` vor dem Titel. */
 type SideListIcon = 'terminal' | 'file' | 'workflow' | 'panel'

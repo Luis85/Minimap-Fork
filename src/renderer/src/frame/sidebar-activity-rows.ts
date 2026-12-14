@@ -16,7 +16,7 @@ const WORKFLOW = 'workflow:'
 const RUN = 'run:'
 
 /** Was der Schlüssel einer Zeile öffnet. */
-export type SideListTarget =
+type SideListTarget =
   | { kind: 'action'; id: string }
   | { kind: 'thread'; id: string }
   | { kind: 'workflow'; file: string }
@@ -38,7 +38,7 @@ export interface InboxListSource {
   open: { selected?: string | null | undefined; action?: string | null | undefined } | undefined
 }
 
-export interface InboxListWords {
+interface InboxListWords {
   needs: string
   others: string
   /** Der Name eines Absenders, „Du“ für dich. */
@@ -102,7 +102,7 @@ interface ActiveRun {
   checkpoints: readonly { state: { status: string } }[]
 }
 
-export interface WorkflowListWords {
+interface WorkflowListWords {
   /** Das Zustandswort eines Laufs, etwa „Läuft“. */
   state(status: string | undefined): string
 }
