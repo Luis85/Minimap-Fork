@@ -38,7 +38,6 @@ import {
   tab,
   treeMenu,
   treeRow,
-  viewRow,
   onlyStartPage
 } from './support/session-tree.mjs'
 
