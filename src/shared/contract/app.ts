@@ -8,7 +8,7 @@ import {
 import { draftReference } from '../markdown-draft'
 import type { ClaudeStatus } from '../claude-check'
 import type { Environment } from '../environment'
-import type { Language } from '../i18n'
+import type { Language, LanguageSetting } from '../i18n'
 import * as v from 'valibot'
 import { event, message, none, nothing, request, schemaOf } from './define'
 import { MAX_STORED_PANES, storedLayout } from './stored-layout'
@@ -74,6 +74,7 @@ const claudeStatus = schemaOf<ClaudeStatus>()(
 
 // Nur der Typ aus `../i18n`: Der Wert zöge die Kataloge in den Preload.
 const language = schemaOf<Language>()(v.picklist(['de', 'en']))
+const languageSetting = schemaOf<LanguageSetting>()(v.picklist(['system', 'de', 'en']))
 
 const environment = schemaOf<Environment>()(v.object({ name: v.string(), path: v.string() }))
 
@@ -110,6 +111,11 @@ export const app = {
   language: request('app.language', { in: none, out: language, reads: true }),
   /** Die Sprache wurde im Menü umgestellt. Geht an alle Fenster. */
   languageChanged: event('app.language-changed', language),
+  /**
+   * Die Wahl der Sprache von der Seite Einstellungen (app-rahmen/75): wie die Wahl im Menü
+   * über `setLanguageSetting`, damit Menü und alle Fenster folgen.
+   */
+  setLanguage: message('app.set-language', { in: languageSetting }),
   /**
    * Die gemerkte Anordnung der Umgebung dieses Fensters (app-rahmen/43), dazu
    * die Dateien darin, die sich nicht wiederherstellen lassen. `null` ohne

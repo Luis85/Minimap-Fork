@@ -28,7 +28,7 @@ import type { Logger } from '../ports/logger'
 import type { AppLanguage } from '../i18n'
 import { messages } from '../../shared/i18n/current'
 import type { ClaudeReady } from '../claude-check'
-import { ENVIRONMENT_ONLY, NEEDS_CLAUDE, SIDEBAR_MENU_ID } from './app-menu-items'
+import { AUTO_SAVE_MENU_ID, ENVIRONMENT_ONLY, NEEDS_CLAUDE, SIDEBAR_MENU_ID } from './app-menu-items'
 import { app as appContract } from '../../shared/contract/app'
 import type { Settings } from '../settings'
 import type { AppShell } from '../ports/app-shell'
@@ -240,6 +240,8 @@ export function installMenu(parts: MenuParts): Disposable & AppCommands {
     claudeReady.onChanged(updateEnvironmentItems),
     settings.onSet((key) => {
       if (key === 'sidebarCollapsed') syncSidebarMenuItem()
+      // Auch von der Seite Einstellungen (app-rahmen/75): Das Häkchen folgt.
+      if (key === 'autoSave') menus.setChecked(AUTO_SAVE_MENU_ID, settings.get('autoSave'))
     }),
     language.onLanguageChanged((chosen) => {
       buildMenu()

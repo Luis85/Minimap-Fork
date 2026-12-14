@@ -7,6 +7,7 @@ import {
   type SettingValue,
   type SettingValues
 } from '../../../shared/settings'
+import type { LanguageSetting } from '../../../shared/i18n'
 import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
 import { reportError } from '../errors/report-error'
@@ -47,5 +48,14 @@ export const useSettingsStore = defineStore('settings', () => {
     api.settings.set(change)
   }
 
-  return { values, follow, set }
+  /**
+   * Die Sprache von der Seite Einstellungen (app-rahmen/75): über den Hauptprozess wie die
+   * Wahl im Menü (`setLanguageSetting`), damit Menü und alle Fenster folgen. Der neue Wert
+   * kommt als Änderung von `language` zurück.
+   */
+  function setLanguage(value: LanguageSetting): void {
+    api.app.setLanguage(value)
+  }
+
+  return { values, follow, set, setLanguage }
 })

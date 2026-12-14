@@ -123,10 +123,23 @@ describe('installMenu', () => {
   it('hakt „Ansicht → Seitenleiste“ nach dem Stand an, auch wenn er gleich bleibt (app-rahmen/31)', () => {
     const { parts, settings, native } = menuParts()
     const menu = installMenu(parts)
-    for (const listener of settings.set) listener('autoSave')
+    for (const listener of settings.set) listener('markdownMode')
     expect(native.menus.setChecked).not.toHaveBeenCalled()
     for (const listener of settings.set) listener('sidebarCollapsed')
     expect(native.menus.setChecked).toHaveBeenLastCalledWith('sidebar-toggle', true)
+    menu.dispose()
+  })
+
+  it('hakt „Datei → Automatisch speichern“ nach dem Stand an, auch wenn die Seite Einstellungen ihn setzt (app-rahmen/75)', () => {
+    const { parts, settings, native } = menuParts()
+    let autoSave = true
+    parts.settings.get = ((key: SettingKey) => (key === 'autoSave' ? autoSave : false)) as MenuParts['settings']['get']
+    const menu = installMenu(parts)
+    for (const listener of settings.set) listener('autoSave')
+    expect(native.menus.setChecked).toHaveBeenLastCalledWith('auto-save', true)
+    autoSave = false
+    for (const listener of settings.set) listener('autoSave')
+    expect(native.menus.setChecked).toHaveBeenLastCalledWith('auto-save', false)
     menu.dispose()
   })
 
