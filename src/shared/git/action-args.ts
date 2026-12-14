@@ -60,8 +60,6 @@ export const writeArgs = {
   deleteLocalBranch: (branch: string, force: boolean) =>
     withRefs([branch], () => ['branch', force ? '-D' : '-d', '--', branch]),
   restoreFiles: (paths: readonly string[]) => withPaths(['restore'], paths),
-  /** Ohne `-d` und nur für Dateien, die der Hauptprozess frisch als nicht verfolgt gesehen hat (`untrackedFiles`). */
-  cleanFiles: (paths: readonly string[]) => withPaths(['clean', '-f'], paths),
   stashPush: (message?: string) =>
     message === undefined
       ? ['stash', 'push', '-u']
@@ -90,7 +88,6 @@ export function visibleArgs(action: VisibleAction, upstream?: { remote: string; 
     case 'pull':
       return [...PULL[action.mode]]
     case 'push':
-    case 'force-push':
     case 'push-upstream': {
       const target = action.kind === 'push-upstream' ? action : upstream
       if (!target) return undefined
@@ -98,10 +95,12 @@ export function visibleArgs(action: VisibleAction, upstream?: { remote: string; 
       const ref = 'refs/heads/' + branch
       // Ein leeres Quellfeld würde löschen. Ohne explizite Refspec könnte Git
       // weitere Aufträge bis hin zu Löschungen aus remote.*.push übernehmen.
-      const options =
-        action.kind === 'push-upstream' ? ['-u'] : action.kind === 'force-push' ? ['--force-with-lease'] : []
+      const options = action.kind === 'push-upstream' ? ['-u'] : []
       return withPushRefs([remote, branch], () => ['push', '--porcelain', ...options, remote, ref + ':' + ref])
     }
+    case 'force-push':
+      // Der alte Auftrag enthält weder das bestätigte Ziel noch dessen erwarteten Stand.
+      return undefined
     case 'delete-remote-branch':
       // Der lokale Stand belegt weder das aktuelle Remote-Ziel noch dessen Standardbranch.
       return undefined

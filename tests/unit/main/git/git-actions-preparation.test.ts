@@ -145,22 +145,22 @@ it('P1-E: Abbruch vor dem ersten Zugriff sperrt doppelte Anfragen und verhindert
   expect(cli.calls).toEqual([])
 })
 
-it('P1-E: Kein clean nach Widerruf zwischen restore und clean', async () => {
+it('P1-E: Beim Abbruch ein laufendes restore abwarten und dessen Ergebnis erhalten', async () => {
   const { cli, actions } = setup()
   const entered = pause()
   const release = pause()
-  cli.status = async () => gitOutput('? b\0')
+
   cli.restoreFiles = async () => {
     entered.resume()
     await release.waiting
     return gitOutput('')
   }
-  const first = actions.run(root, { kind: 'discard', tracked: ['a'], untracked: ['b'] }, caller)
+  const first = actions.run(root, { kind: 'discard', tracked: ['a'], untracked: [] }, caller)
   await entered.waiting
   actions.cancelPage(7)
   expect(await actions.run(root, stage, next)).toMatchObject({ reason: 'busy' })
   release.resume()
-  expect(await first).toMatchObject({ reason: 'uncertain' })
+  expect(await first).toEqual({ ok: true })
   expect(cli.calls).toEqual([])
 })
 

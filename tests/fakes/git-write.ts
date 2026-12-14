@@ -12,7 +12,6 @@ export const WRITE_COMMANDS = {
   trackBranch: true,
   deleteLocalBranch: true,
   restoreFiles: true,
-  cleanFiles: true,
   stashPush: true,
   stashApply: true,
   abortOperation: true,

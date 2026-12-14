@@ -31,7 +31,7 @@ export const useGitDiscardStore = defineStore('git-discard', () => {
     const selection = discardSelection(rows)
     if (selection.rows.length === 0) return false
     const action: GitAction = { kind: 'discard', tracked: selection.tracked, untracked: selection.untracked }
-    const sessions = await actions.preflight(action)
+    const sessions = selection.untracked.length ? [] : await actions.preflight(action)
     if (!sessions) return false
     if (actions.running) return false
     pending.value = { ...selection, sessions }
@@ -41,7 +41,7 @@ export const useGitDiscardStore = defineStore('git-discard', () => {
   /** Führt das bestätigte Verwerfen aus und lädt „Änderungen“ neu; bei Fehler bleibt der Dialog mit dem Grund offen. */
   async function confirm(): Promise<boolean> {
     const current = pending.value
-    if (!current || actions.running) return false
+    if (!current || current.untracked.length || actions.running) return false
     pending.value = { ...current, error: undefined }
     const result = await actions.run({ kind: 'discard', tracked: current.tracked, untracked: current.untracked })
     void working.load()

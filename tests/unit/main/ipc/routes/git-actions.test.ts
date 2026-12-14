@@ -96,6 +96,18 @@ describe('Route git-actions (git-integration/04)', () => {
     expect(gitCli.calls).toEqual([])
   })
 
+  it('auch der alte Force-Push-Auftrag endet ohne Git und ohne Terminal', async () => {
+    const gitCli = fakeGitCli({ status })
+    const { route, page, ptys } = setup({ gitCli })
+    expect(await route.call(gitActions.run, { requestId: 1, action: { kind: 'force-push' } }, page)).toEqual({
+      ok: false,
+      reason: 'refused'
+    })
+    expect(gitCli.calls).toEqual([])
+    expect(gitCli.statusCalls).toEqual([])
+    expect(ptys.spawned).toHaveLength(0)
+  })
+
   it('ohne Umgebung: missing', async () => {
     const { route, elsewhere } = setup()
     expect(await route.call(gitActions.run, { requestId: 1, action: { kind: 'fetch' } }, elsewhere)).toEqual({

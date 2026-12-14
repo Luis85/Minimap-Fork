@@ -29,12 +29,6 @@ export interface GitWriteCommands {
   deleteLocalBranch(repo: string, branch: string, force: boolean): Promise<WriteRun>
   /** `git --literal-pathspecs restore -- <dateien>`: verfolgte Dateien verwerfen (I5). */
   restoreFiles(repo: string, paths: readonly string[]): Promise<WriteRun>
-  /**
-   * `git --literal-pathspecs clean -f -- <dateien>`: nur einzeln benannte,
-   * frisch als nicht verfolgt gesehene Dateien; ein Ordner als Pfad löschte
-   * sonst alles darin. Das prüft der Aufrufer.
-   */
-  cleanFiles(repo: string, paths: readonly string[]): Promise<WriteRun>
   /** `git stash push -u [-m <nachricht>]` (I11, I15). */
   stashPush(repo: string, message?: string): Promise<WriteRun>
   /** Wendet ausschließlich das identifizierte Stash-Objekt an. */

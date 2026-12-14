@@ -6,7 +6,6 @@ import type { FakeApi } from '../../../fake-api'
 import type { GitAction } from '@src/shared/git/git-actions'
 import type { WorkingState } from '@src/shared/git/working-changes'
 import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
-import { useGitCheckoutStore } from '@src/renderer/src/stores/git-checkout'
 import { useGitSyncStore } from '@src/renderer/src/stores/git-sync'
 import { useGitWorkingStore } from '@src/renderer/src/stores/git-working'
 
@@ -113,32 +112,23 @@ describe('useGitSyncStore (git-integration/08)', () => {
     expect(actions()).toHaveLength(2)
   })
 
-  it('abgewiesener Push fragt nach „Force Push“ und führt --force-with-lease aus (I5, I22)', async () => {
+  it('ein abgewiesener Push bleibt abgewiesen, auch wenn sich der Branch ändert', async () => {
     const sync = useGitSyncStore()
     const dialogs = useDialogsStore()
-    useGitCheckoutStore().checkout = { changes: 0, conflicts: 0, ahead: 1, behind: 2, operation: null }
-
     api.gitActions.run.mockResolvedValueOnce({ ok: false, reason: 'rejected', gitMessage: 'non-fast-forward' })
-    const declined = sync.push()
-    await flushPromises()
-    expect(dialogs.question).toMatchObject({
-      title: 'Push abgewiesen',
-      action: 'Force Push',
-      destructive: true
+    api.gitBar.workingState.mockResolvedValueOnce({
+      ok: true,
+      ...workingState(),
+      branch: 'feature',
+      upstream: 'origin/feature'
     })
-    expect(dialogs.question?.body).toContain('origin/main')
-    expect(dialogs.question?.body).toContain('2 Commits')
-    dialogs.answer(false)
-    expect(await declined).toBe(false)
-    expect(sync.failure).toMatchObject({ reason: 'rejected' })
-    expect(actions()).toEqual([{ kind: 'push' }])
-
-    api.gitActions.run.mockResolvedValueOnce({ ok: false, reason: 'rejected' }).mockResolvedValueOnce({ ok: true })
-    const accepted = sync.push()
+    await useGitWorkingStore().load()
+    const pending = sync.push()
     await flushPromises()
-    dialogs.answer(true)
-    expect(await accepted).toBe(true)
-    expect(actions()).toEqual([{ kind: 'push' }, { kind: 'push' }, { kind: 'force-push' }])
+    expect(dialogs.question).toBeUndefined()
+    expect(await pending).toBe(false)
+    expect(sync.failure).toMatchObject({ reason: 'rejected', gitMessage: 'non-fast-forward' })
+    expect(actions()).toEqual([{ kind: 'push' }])
   })
 
   it('merkt commitKept, wenn ein Push nach „Commit & Push“ scheitert', async () => {

@@ -2,7 +2,7 @@
 /**
  * Destruktive Rückfrage „Änderungen verwerfen“ (git-integration/06, I4, I5):
  * nennt alle betroffenen Dateien, hebt neue, nicht verfolgte Dateien eigens
- * hervor (sie werden gelöscht) und nennt laufende Sessions im Hauptordner.
+ * hervor (die Auswahl bleibt dann gesperrt) und nennt laufende Sessions im Hauptordner.
  */
 import { computed } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
@@ -58,7 +58,7 @@ function confirmDiscard(): void {
       </dd>
       <template v-if="pending.untracked.length > 0">
         <dt>{{ t.gitDiscard.untrackedLabel }}</dt>
-        <dd class="untracked-warning">{{ t.gitDiscard.untrackedCount(pending.untracked.length) }}</dd>
+        <dd class="untracked-warning">{{ t.gitDiscard.untrackedBlocked }}</dd>
       </template>
       <template v-if="sessionsLine">
         <dt>{{ t.gitDiscard.sessionsLabel }}</dt>
@@ -71,7 +71,12 @@ function confirmDiscard(): void {
       <button type="button" class="button quiet cancel" autofocus :disabled="discard.busy" @click="close">
         {{ t.sessionDialogs.cancel }} <kbd>Esc</kbd>
       </button>
-      <button type="button" class="button danger confirm" :disabled="discard.busy" @click="confirmDiscard">
+      <button
+        type="button"
+        class="button danger confirm"
+        :disabled="discard.busy || pending.untracked.length > 0"
+        @click="confirmDiscard"
+      >
         {{ discard.busy ? t.gitDiscard.running : t.gitDiscard.action }}
       </button>
     </div>

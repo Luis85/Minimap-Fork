@@ -2,13 +2,10 @@ import { defineStore } from 'pinia'
 import { ref, shallowRef } from 'vue'
 import type { GitActionOutcome, GitActionReason, PullMode, VisibleAction } from '../../../shared/git/git-actions'
 import { api } from '../app/api'
-import { m } from '../composables/use-i18n'
 import { reportError } from '../errors/report-error'
 import { remoteChoice } from '../git-bar/sync-rules'
 import { latest } from '../util/latest'
-import { useDialogsStore } from './dialogs'
 import { useGitActionsStore } from './git-actions'
-import { useGitCheckoutStore } from './git-checkout'
 import { useGitHistoryStore } from './git-history'
 import { useGitWorkingStore } from './git-working'
 
@@ -35,15 +32,12 @@ type DivergedHandler = () => Promise<boolean>
  * Fetch, Pull und Push in der Git-Leiste (git-integration/08, I4–I8, I14, I22):
  * läuft nur auf Klick, nie im Hintergrund; merkt Stand des letzten Fetch und
  * Remotes; fragt vor Pull nach laufenden Sessions (I4); setzt beim ersten Push
- * den Upstream (I14); fragt bei abgewiesenem Push nach „Force Push“ (`--force-with-lease`,
- * I5, I22). Für Ticket 09 bietet `setDivergedHandler` und `pullMode` eine klare Nahtstelle.
+ * den Upstream (I14). Für Ticket 09 bietet `setDivergedHandler` und `pullMode` eine klare Nahtstelle.
  */
 export const useGitSyncStore = defineStore('git-sync', () => {
   const actions = useGitActionsStore()
   const working = useGitWorkingStore()
   const history = useGitHistoryStore()
-  const checkout = useGitCheckoutStore()
-  const dialogs = useDialogsStore()
 
   const fetchedAt = ref<number | null>(null)
   const remotes = ref<string[]>([])
@@ -158,32 +152,7 @@ export const useGitSyncStore = defineStore('git-sync', () => {
     return result.ok
   }
 
-  /** Rückfrage nach abgewiesenem Push (I5, I22): Knopf „Force Push“ führt `--force-with-lease` aus. */
-  async function offerForcePush(
-    upstream: string | null,
-    rejected: Extract<GitActionOutcome, { ok: false }>,
-    afterCommit?: boolean
-  ): Promise<boolean> {
-    const texts = m().gitSync.forcePush
-    const confirmed = await dialogs.confirm({
-      title: texts.title,
-      body: texts.body(upstream ?? undefined, checkout.checkout?.behind ?? 0),
-      action: texts.action,
-      destructive: true,
-      name: 'git-force-push'
-    })
-    if (!confirmed) {
-      recordFailure({ kind: 'push' }, rejected, afterCommit)
-      return false
-    }
-    const action: VisibleAction = { kind: 'force-push' }
-    const result = await actions.run(action)
-    reloadAfterSync()
-    if (!result.ok) recordFailure(action, result, afterCommit)
-    return result.ok
-  }
-
-  /** Push (auch aus „Commit & Push“): setzt Upstream bei Bedarf (I14), bietet „Force Push“ bei Abweisung (I5, I22). */
+  /** Ein abgewiesener Push endet hier. Für einen neuen Auftrag muss das Ziel erneut geprüft werden. */
   async function push(options: { afterCommit?: boolean } = {}): Promise<boolean> {
     failure.value = undefined
     const state = working.read.kind === 'read' ? working.read.state : undefined
@@ -194,7 +163,6 @@ export const useGitSyncStore = defineStore('git-sync', () => {
     reloadAfterSync()
     if (result.ok) return true
     if (result.reason === 'no-upstream' && state?.branch) return pushWithUpstream(state.branch, options.afterCommit)
-    if (result.reason === 'rejected') return offerForcePush(state?.upstream ?? null, result, options.afterCommit)
     recordFailure(action, result, options.afterCommit)
     return false
   }

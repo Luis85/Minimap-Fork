@@ -1,12 +1,8 @@
 /**
  * Die Aktionen der Git-Leiste ohne Terminal (ADR 0022): je Aktion der Befehl
- * des Ports `GitCli`. Verwerfen nicht verfolgter Dateien nur für Dateien, die
- * `git status --untracked-files=all` frisch einzeln nennt: `clean -f` löschte
- * mit einem Ordner als Pfad alles darin.
- */
+ * des Ports `GitCli`. Gemischte Anfragen vollständig ablehnen, bevor restore eine Datei ändert. */
 import { commitReviewed } from './commit-review'
 import { stashListOf } from '../../shared/git/stashes'
-import { untrackedFiles } from '../../shared/git/action-outcome'
 import type { GitAction, VisibleAction } from '../../shared/git/git-actions'
 import type { GitCli, GitRun } from '../ports/git-cli'
 
@@ -45,7 +41,9 @@ export function runQuiet(
     case 'delete-branch':
       return cli.deleteLocalBranch(repo, action.branch, action.force === true)
     case 'discard':
-      return discard(cli, repo, action.tracked, action.untracked, current, validate)
+      // Ein neuer Ordner am selben Pfad könnte nach der Prüfung fremde Dateien enthalten.
+      if (action.untracked.length || !action.tracked.length) return Promise.resolve(REFUSED)
+      return cli.restoreFiles(repo, action.tracked)
     case 'stash-push':
     case 'stash-apply':
     case 'stash-pop':
@@ -94,36 +92,4 @@ async function applyStash(
   if (!(await validate())) return REFUSED
   if (!current()) return { reason: 'cancelled' }
   return cli.stashApply(repo, hash)
-}
-
-/** Hat Git den Schritt ohne Fehler beendet? */
-const succeeded = (run: GitRun): boolean => !('reason' in run) && run.exitCode === 0
-
-/** Nennt `git status --untracked-files=all` jeden Pfad einzeln als nicht verfolgte Datei? Sonst Git's Antwort oder `refused`. */
-async function checkUntracked(cli: GitCli, repo: string, untracked: readonly string[]): Promise<GitRun | undefined> {
-  if (untracked.length === 0) return undefined
-  const status = await cli.status(repo, 'removal')
-  if ('reason' in status || status.exitCode !== 0) return status
-  const files = untrackedFiles(status.stdout)
-  return untracked.every((path) => files.has(path)) ? undefined : REFUSED
-}
-
-/** Erst die verfolgten Dateien (`restore`), dann die nicht verfolgten (`clean -f`); scheitert der erste Schritt, kein zweiter. */
-async function discard(
-  cli: GitCli,
-  repo: string,
-  tracked: readonly string[],
-  untracked: readonly string[],
-  current: Current,
-  validate: Validate
-): Promise<QuietRun> {
-  if (tracked.length + untracked.length === 0) return REFUSED
-  const refusal = await checkUntracked(cli, repo, untracked)
-  if (refusal) return refusal
-  if (!(await validate())) return REFUSED
-  if (!current()) return { reason: 'cancelled' }
-  const restored = tracked.length > 0 ? await cli.restoreFiles(repo, tracked) : undefined
-  if (restored && (untracked.length === 0 || !succeeded(restored))) return restored
-  if (restored && (!(await validate()) || !current())) return { reason: 'uncertain' }
-  return cli.cleanFiles(repo, untracked)
 }

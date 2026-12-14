@@ -27,7 +27,6 @@ export function gitWriteOn(platform: Pick<HostPlatform, 'runGit'>): GitWriteComm
     trackBranch: (repo, remote, branch) => run(repo, writeArgs.trackBranch(remote, branch)),
     deleteLocalBranch: (repo, branch, force) => run(repo, writeArgs.deleteLocalBranch(branch, force)),
     restoreFiles: (repo, paths) => run(repo, writeArgs.restoreFiles(paths)),
-    cleanFiles: (repo, paths) => run(repo, writeArgs.cleanFiles(paths)),
     stashPush: (repo, message) => run(repo, writeArgs.stashPush(message)),
     stashApply: (repo, hash) => run(repo, writeArgs.stashApply(hash)),
     abortOperation: (repo, operation) => run(repo, writeArgs.abortOperation(operation)),

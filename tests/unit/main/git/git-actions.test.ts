@@ -110,34 +110,23 @@ describe('Aktionen ohne Terminal', () => {
 })
 
 describe('Verwerfen (I5)', () => {
-  const untracked = gitOutput(['# branch.oid abc', '? neu.txt', '? ordner/b.txt', ''].join('\0'))
+  it.each([{ tracked: [] }, { tracked: ['a.ts'] }])(
+    'verweigert neue Dateien vor jedem Schreibzugriff (verfolgt: $tracked)',
+    async ({ tracked }) => {
+      const cli = fakeGitCli({ restoreFiles: gitOutput('') })
+      expect(await setup(cli).run({ kind: 'discard', tracked, untracked: ['neu.txt'] })).toEqual({
+        ok: false,
+        reason: 'refused'
+      })
+      expect(cli.calls).toEqual([])
+    }
+  )
 
-  it('erst restore, dann clean, nur für frisch gesehene, nicht verfolgte Dateien', async () => {
-    const cli = fakeGitCli({ status: untracked, restoreFiles: gitOutput(''), cleanFiles: gitOutput('') })
-    const { run } = setup(cli)
-    expect(await run({ kind: 'discard', tracked: ['a.ts'], untracked: ['neu.txt'] })).toEqual({ ok: true })
-    expect(cli.statusCalls).toEqual(['/repo'])
-    expect(cli.calls).toEqual([
-      { command: 'restoreFiles', args: ['/repo', ['a.ts']] },
-      { command: 'cleanFiles', args: ['/repo', ['neu.txt']] }
-    ])
+  it('stellt ausschließlich die einzeln gewählten verfolgten Dateien wieder her', async () => {
+    const cli = fakeGitCli({ restoreFiles: gitOutput('') })
+    expect(await setup(cli).run({ kind: 'discard', tracked: ['a.ts'], untracked: [] })).toEqual({ ok: true })
+    expect(cli.calls).toEqual([{ command: 'restoreFiles', args: ['/repo', ['a.ts']] }])
   })
-
-  it('ein Ordner oder eine verfolgte Datei als nicht verfolgt: refused, nichts gelöscht', async () => {
-    const cli = fakeGitCli({ status: untracked, restoreFiles: gitOutput(''), cleanFiles: gitOutput('') })
-    expect(await setup(cli).run({ kind: 'discard', tracked: [], untracked: ['ordner'] })).toEqual({
-      ok: false,
-      reason: 'refused'
-    })
-    expect(cli.calls).toEqual([])
-  })
-
-  it('scheitert restore, kein clean', async () => {
-    const cli = fakeGitCli({ status: untracked, restoreFiles: gitOutput('', 1), cleanFiles: gitOutput('') })
-    await setup(cli).run({ kind: 'discard', tracked: ['a.ts'], untracked: ['neu.txt'] })
-    expect(cli.calls.map(({ command }) => command)).toEqual(['restoreFiles'])
-  })
-
   it('ohne Dateien: refused', async () => {
     expect(await setup().run({ kind: 'discard', tracked: [], untracked: [] })).toMatchObject({ reason: 'refused' })
   })

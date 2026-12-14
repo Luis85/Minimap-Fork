@@ -28,6 +28,7 @@ const failureText = computed(() => {
   const now = failure.value
   if (!now) return undefined
   const reason = t.value.gitActions.reasons[now.reason]
+  if (now.reason === 'rejected') return reason + ' · ' + t.value.gitSync.forceUnavailable
   return now.commitKept ? `${reason} · ${t.value.gitSync.commitKept}` : reason
 })
 </script>
@@ -88,6 +89,11 @@ const failureText = computed(() => {
 
 .run-line.failed {
   border-color: var(--red);
+}
+
+.run-line.failed .what {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .run-line.failed .what strong {

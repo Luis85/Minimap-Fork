@@ -21,7 +21,6 @@ describe('gitCliOn: schreibende Befehle der Git-Leiste (ADR 0022)', () => {
     ['trackBranch', (cli) => cli.trackBranch('/repo', 'origin', 'x'), ['switch', '--track', 'origin/x']],
     ['deleteLocalBranch', (cli) => cli.deleteLocalBranch('/repo', 'x', true), ['branch', '-D', '--', 'x']],
     ['restoreFiles', (cli) => cli.restoreFiles('/repo', ['a']), ['--literal-pathspecs', 'restore', '--', 'a']],
-    ['cleanFiles', (cli) => cli.cleanFiles('/repo', ['n']), ['--literal-pathspecs', 'clean', '-f', '--', 'n']],
     ['stashPush', (cli) => cli.stashPush('/repo', 'main'), ['stash', 'push', '-u', '-m', 'main']],
     [
       'stashApply',
@@ -42,7 +41,7 @@ describe('gitCliOn: schreibende Befehle der Git-Leiste (ADR 0022)', () => {
   it('ein unsicherer Name oder Pfad startet kein git und ergibt refused', async () => {
     const { run, calls } = await called(async (cli) => [
       await cli.switchBranch('/repo', '-f'),
-      await cli.cleanFiles('/repo', ['.']),
+      await cli.restoreFiles('/repo', ['.']),
       await cli.stage('/repo', [])
     ])
     expect(calls).toEqual([])

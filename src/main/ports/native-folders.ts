@@ -17,6 +17,10 @@ export interface CheckoutWriter {
   /** Erst nach sicherem Start und nur bis zur Anforderung des Stopps. */
   canShare?: () => boolean
 }
+export interface CheckoutLease extends Disposable {
+  /** Vor der Git-Wirkung die Belegung der ursprünglichen Zustimmung erneut prüfen. */
+  stillAllowed?(): Promise<boolean>
+}
 export interface NativeFolders {
   list(root: AbsolutePath): Promise<NativeReply<(Folder & { busy: boolean })[]>>
   claim(
@@ -25,5 +29,5 @@ export interface NativeFolders {
     writer: boolean,
     owner?: CheckoutWriter
   ): Promise<NativeReply<Folder & Disposable>>
-  claimWriter(root: AbsolutePath, cwd: AbsolutePath, owner: CheckoutWriter): Promise<NativeReply<Disposable>>
+  claimWriter(root: AbsolutePath, cwd: AbsolutePath, owner: CheckoutWriter): Promise<NativeReply<CheckoutLease>>
 }

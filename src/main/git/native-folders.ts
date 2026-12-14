@@ -55,19 +55,28 @@ export function createNativeFolders(sources: Sources): NativeFolders {
     }
     const external = await occupancy()
     const previous = writing(folder, owner)
-    if (!external && !previous.length) return take(root, folder, owner)
+    const unchanged = (latest: Occupancy) => {
+      if (!coveredByConsent(external, latest)) return false
+      const active = writing(folder, owner).filter((entry) => owner.kind !== 'git' || entry.owner !== owner)
+      if (owner.kind === 'git' && (active.length !== previous.length || !coveredByConsent(latest, external)))
+        return false
+      return active.every((item) => previous.includes(item) && item.owner.canShare?.())
+    }
+    const granted = () =>
+      take(root, folder, owner, owner.kind === 'git' ? async () => unchanged(await occupancy()) : undefined)
+    if (!external && !previous.length) return granted()
     if (external === 'blocked' || !owner.confirm || !previous.every((item) => item.owner.canShare?.())) return busy
     const names = previous.map(({ owner }) => ({ kind: owner.kind, label: owner.label }))
     if (external) for (const label of external.labels) names.push({ kind: 'terminal', label })
     if (!(await owner.confirm(folder.path, names))) return busy
-    const latest = await occupancy()
-    if (!coveredByConsent(external, latest)) return busy
-    const active = writing(folder, owner)
-    if (owner.kind === 'git' && (active.length !== previous.length || !coveredByConsent(latest, external))) return busy
-    if (active.some((item) => !previous.includes(item) || !item.owner.canShare?.())) return busy
-    return take(root, folder, owner)
+    return unchanged(await occupancy()) ? granted() : busy
   }
-  async function take(root: AbsolutePath, folder: Checkout, owner?: CheckoutWriter) {
+  async function take(
+    root: AbsolutePath,
+    folder: Checkout,
+    owner?: CheckoutWriter,
+    stillAllowed?: () => Promise<boolean>
+  ) {
     // Nach dem letzten Vergleich ohne weiteres await reservieren. Je Auftrag
     // ein eigener Eintrag, auch nach bewusst bestätigter Überschneidung.
     const lease = sources.reserve(folder.path)
@@ -86,7 +95,7 @@ export function createNativeFolders(sources: Sources): NativeFolders {
       dispose()
       return missing
     }
-    return { value: { key: folder.key, path: folder.path, dispose } }
+    return { value: { key: folder.key, path: folder.path, dispose, ...(stillAllowed && { stillAllowed }) } }
   }
   return {
     async list(root) {

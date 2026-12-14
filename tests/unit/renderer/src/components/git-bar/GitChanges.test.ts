@@ -143,7 +143,7 @@ describe('GitChanges (git-integration/05)', () => {
     expect(clean.wrapper.find('.clean').exists()).toBe(false)
   })
 
-  it('Verwerfen steht nur unter „Geändert“ (Datei und Kopf), fragt mit Dateien, neuen Dateien und Sessions nach (I4, I5, I17)', async () => {
+  it('Verwerfen steht nur unter „Geändert“ (Datei und Kopf), sperrt eine gemischte Auswahl (I4, I5, I17)', async () => {
     const { wrapper, api } = mountChanges()
     api.answer(contract.gitActions.sessionsInFolder, () => [{ id: sid('s1'), title: 'Agent 1', status: 'running' }])
 
@@ -164,14 +164,14 @@ describe('GitChanges (git-integration/05)', () => {
     expect(dialog.get('h1').text()).toBe('2 Änderungen verwerfen?')
     expect(dialog.text()).toContain('halb.ts')
     expect(dialog.text()).toContain('frisch.txt')
-    expect(dialog.get('.untracked-warning').text()).toBe('1 Datei wird gelöscht')
-    expect(dialog.get('.sessions-warning').text()).toBe('1 Session arbeitet in diesem Ordner: Agent 1')
+    expect(dialog.get('.untracked-warning').text()).toContain('Verwerfen gesperrt')
+    expect(dialog.get('.confirm').attributes('disabled')).toBeDefined()
     expect(ranActions(api)).toEqual([])
 
     await dialog.get('.confirm').trigger('click')
     await flushPromises()
 
-    expect(ranActions(api)).toEqual([{ kind: 'discard', tracked: ['halb.ts'], untracked: ['frisch.txt'] }])
-    expect(api.gitBar.workingState).toHaveBeenCalledTimes(1)
+    expect(ranActions(api)).toEqual([])
+    expect(api.gitBar.workingState).not.toHaveBeenCalled()
   })
 })

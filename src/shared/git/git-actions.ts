@@ -41,7 +41,7 @@ export type GitAction =
   | ({ kind: 'track' } & RemoteBranch)
   /** `force`: `branch -D` nach deutlicher Rückfrage (I5). */
   | { kind: 'delete-branch'; branch: string; force?: boolean }
-  /** `tracked`: `restore`; `untracked`: `clean -f`, nur einzeln benannte, nicht verfolgte Dateien. */
+  /** Nur verfolgte Dateien. Anfragen mit untracked werden vollständig abgelehnt. */
   | { kind: 'discard'; tracked: string[]; untracked: string[] }
   | { kind: 'stash-push'; message?: string }
   | ({ kind: 'stash-apply'; hash?: string } & StashAt)
@@ -54,7 +54,7 @@ export type GitAction =
   | { kind: 'push' }
   /** Erster Push eines Branches: `push -u <remote> <branch>` (I14). */
   | ({ kind: 'push-upstream' } & RemoteBranch)
-  /** „Force Push“: `push --force-with-lease`, nie blankes `--force` (I5, I22). */
+  /** Nur für frühere Aufträge. Der Hauptprozess verweigert Force Push ohne gebundene Freigabe. */
   | { kind: 'force-push' }
   /** Frühere Remote-Löschaufträge werden im Hauptprozess verweigert (I19). */
   | ({ kind: 'delete-remote-branch' } & RemoteBranch)

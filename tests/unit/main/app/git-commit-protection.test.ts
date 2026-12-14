@@ -36,11 +36,17 @@ for (const kind of ['push', 'force-push'] as const)
       refresh: vi.fn()
     })
     const pending = service.run(cwd, { kind }, { page: 1, requestId: 1, output: vi.fn(), prompt: vi.fn() })
+    if (kind === 'force-push') {
+      expect(await pending).toEqual({ ok: false, reason: 'refused' })
+      expect(ptys.spawned).toHaveLength(0)
+      expect(await git('--git-dir=' + bare, 'rev-parse', 'refs/heads/topic')).toBe(await git('rev-parse', 'HEAD'))
+      return
+    }
     expect(await pending).toEqual({ ok: true })
     expect(ptys.spawned).toHaveLength(1)
     const args = ptys.last().request.args
     expect(args.slice(-2)).toEqual(['origin', 'refs/heads/main:refs/heads/main'])
-    expect(args.includes('--force-with-lease')).toBe(kind === 'force-push')
+    expect(args).not.toContain('--force-with-lease')
     await git(...args)
     await git('config', 'remote.origin.mirror', 'true')
     await expect(git(...args)).rejects.toThrow()

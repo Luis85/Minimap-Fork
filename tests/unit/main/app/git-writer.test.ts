@@ -6,13 +6,14 @@ import { gitWriterAuthorization } from '@src/main/ipc/routes/git-writer'
 import { fakePage } from '@tests/fakes/page'
 import { fakePtyPort } from '@tests/fakes/pty'
 import { fakeGitCli, gitOutput } from '@tests/fakes/git-cli'
+import type { Occupancy } from '@src/shared/sessions/checkout-occupancy'
 
 const root = absolutePath('/repo')
 const sub = absolutePath('/repo/src')
 const action = { kind: 'switch', branch: 'thema' } as const
 
 function fixture() {
-  const occupied = vi.fn(async () => () => false as const)
+  const occupied = vi.fn(async () => (): Occupancy => false)
   const folders = createNativeFolders({
     platform: 'posix',
     realPath: async (folder) => folder,
@@ -43,6 +44,29 @@ function fixture() {
     })
   return { folders, message, cli, run, actions, occupied, authorize, caller, page }
 }
+
+it('P1-A: nach der Pfadprüfung sperrt auch ein gerade fortgesetztes Terminal die Ausführung', async () => {
+  const { cli, run, occupied } = fixture()
+  cli.effectiveRoot = async () => {
+    occupied.mockResolvedValue(() => 'blocked')
+    return gitOutput(root)
+  }
+  expect(await run()).toHaveProperty('ok', false)
+  expect(cli.calls).toEqual([])
+})
+
+it('P1-A: die teilbare Arbeit darf bis zum Start nicht in den Stopp wechseln', async () => {
+  const { cli, run, folders, message } = fixture()
+  let running = true
+  await folders.claimWriter(root, root, { kind: 'direct', canShare: () => running })
+  message.mockResolvedValue(1)
+  cli.effectiveRoot = async () => {
+    running = false
+    return gitOutput(root)
+  }
+  expect(await run()).toHaveProperty('ok', false)
+  expect(cli.calls).toEqual([])
+})
 
 it.each(['chat', 'direct', 'workflow'] as const)('P1-A: %s braucht je Wechsel eine eigene Zustimmung', async (kind) => {
   const { folders, message, cli, run } = fixture()

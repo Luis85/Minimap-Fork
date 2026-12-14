@@ -21,10 +21,10 @@ Erweitert [ADR 0016](0016-git-nur-fuer-worktrees.md) und [ADR 0017](0017-git-sta
 - **Amend** bleibt dem Terminal vorbehalten. Die Leiste unterstützt noch keine sichere Ersetzung der bestätigten Historie.
 - **Fetch:** `fetch`. Grund: den Stand des Remotes sehen (I7).
 - **Pull:** erst `pull --ff-only`. Geht das nicht, wählt der Nutzer `pull --no-rebase` (Merge) oder `pull --rebase`, nur mit dem Upstream des aktuellen Branches (I8). Bei Konflikten: `merge --abort` oder `merge --continue` bzw. `rebase --abort` oder `rebase --continue` (I9). Grund: Ein Pull auseinandergelaufener Branches ist ohne Merge oder Rebase nicht zu Ende zu bringen.
-- **Push** mit `push`, beim ersten Push mit `push -u <remote> <branch>` (I14). `push --force-with-lease` nur nach ausdrücklicher Rückfrage. Die Leiste sperrt Remote-Löschungen. Selbst ein Vergleich der Spitzen-ID sichert keinen gleichzeitig geänderten Standardbranch ab (I19).
+- **Push** mit expliziter, nicht leerer Quell- und Zielreferenz für den gleichnamigen Branch, beim ersten Push mit `-u`. `for-each-ref` nennt den aktuellen Branch sowie Upstream und Push-Remote. Ein abweichender Push-Remote oder anders benannter Upstream verlangt den Terminalweg. Implizite Löschaufträge aus `remote.*.push` dürfen nicht ausgeführt werden. Die Leiste sperrt Force Push und Remote-Löschungen. Eine frühere Zustimmung bindet weder die aktuelle Remote-Spitze noch einen gleichzeitig geänderten Standardbranch (I19, I22).
 - **Branch wechseln:** `switch <branch>`. `switch -c <name>` legt einen neuen an. `switch --track <remote>/<branch>` checkt einen Remote-Branch aus (I25). Ein Branch, der in einem Worktree ausgecheckt ist, bleibt gesperrt (I12).
 - **Branch löschen:** `branch -d` für zusammengeführte Branches, `branch -D` für Branches mit nicht zusammengeführten Commits, jeweils nach Rückfrage, die bei `-D` nennt, was verloren geht (I5, I19).
-- **Verwerfen:** `restore -- <datei>` für verfolgte Dateien, `clean -f -- <datei>` nur für einzeln benannte, nicht verfolgte Dateien, nie für ganze Ordner oder per Muster. Nach Rückfrage mit den Dateien (I5).
+- **Verwerfen** nur für verfolgte Dateien mit wörtlichen Pfaden nach Rückfrage. Nicht verfolgte Dateien und gemischte Aufträge werden vor jeder Wirkung abgewiesen. Ein neuer Ordner am selben Pfad könnte weitere Dateien enthalten.
 - **Stash** mit `stash push` und nicht verfolgten Dateien. Die Anzeige und Apply verwenden das bestätigte Objekt ohne Ersetzungen. Vor Apply müssen Listenplatz und Objekt noch passen. Pop und Drop bleiben gesperrt. Externe Schreiber können die Position zwischen Prüfung und Entfernung wechseln. Auch beim Branchwechsel bleibt der angewendete Eintrag erhalten (I11, I15).
 
 *Grenzen:*
@@ -33,13 +33,15 @@ Erweitert [ADR 0016](0016-git-nur-fuer-worktrees.md) und [ADR 0017](0017-git-sta
 - **Kein Fetch im Hintergrund.** Minimap holt nur auf Klick (Fetch, Pull). Die Leiste zeigt, wie alt der Stand ist (I7).
 - **Fetch, Pull und Push laufen sichtbar in node-pty,** auch `push --delete`. Was Git fragt (Anmeldung, Passphrase, Host-Schlüssel), fragt es in diesem Terminal. Credential-Helper und ssh-agent des Systems gelten wie im Terminal; Minimap speichert kein Geheimnis und fängt keine Abfrage ab (I6).
 - **Nur zwei Änderungen an der Git-Konfiguration:** `push -u` (I14) und `switch --track` (I25) tragen den Upstream eines Branches in `.git/config` ein. Sonst schreibt Minimap weder Git- noch Claude-Konfiguration; Einstellungen gehen nur an den einzelnen Aufruf (`git -c …`).
-- **Kein blankes `--force`.** Nur `--force-with-lease`, nach Rückfrage (I5).
+- **Kein blankes `--force`.** Nur nach Rückfrage (I5).
 - **Rückfrage bei laufenden Sessions.** Ändert eine Aktion Dateien im Arbeitsordner (Wechseln, Pull, Verwerfen, Stash) und arbeiten Sessions in diesem Ordner, fragt Minimap vorher nach und nennt sie; der Nutzer kann fortfahren (I4). Vormerken, Commit, Fetch und Push fragen dafür nicht.
 - **Riskante Aktionen** (`--force-with-lease`, `branch -D`, Verwerfen, `merge --abort`, `rebase --abort`) nur nach einer deutlichen Rückfrage, die sagt, was verloren geht (I5).
 - **Nicht erlaubt:** freies Merge, Rebase, Cherry-Pick, Reset, Tags, Teile einer Datei vormerken (I3, I10).
 - **Hinter dem Port aus ADR 0016.** Jeder Befehl ist ein benannter Befehl von `GitCli` ([`src/main/ports/git-cli.ts`](../../src/main/ports/git-cli.ts)); `HostPlatform.runGit` startet ihn. Namen von Branch, Datei und Commit, die Git als Option lesen könnte, starten kein `git` (`--` und [`ref-name.ts`](../../src/shared/git/ref-name.ts)). Ohne Git oder ohne Repo fehlen alle Aktionen; die Leiste zeigt, was sie ohne Git zeigen kann.
 
 **Warum.** Wer mit Claude-Sessions arbeitet, will die üblichen Git-Schritte neben ihnen sehen und tun, ohne das Terminal zu wechseln (I2, I13). Lesen allein reicht dafür nicht. Die Grenzen halten das Versprechen „zurückhaltend“ und „sorgfältig mit laufender Arbeit“: nichts geschieht im Hintergrund, nichts Unumkehrbares ohne Rückfrage, keine Geheimnisse bei Minimap, kein stiller Eingriff in die Konfiguration, und Sessions im selben Ordner werden genannt, bevor Dateien sich ändern. Sichtbar in node-pty heißt: Git fragt, wie es im Terminal fragt, und Minimap muss nichts über Anmeldungen wissen.
+
+Vor schreibenden Aktionen muss `rev-parse --show-toplevel` dieselbe physische Wurzel liefern. Die Git-Unterprozesse erben keine Verzeichnisumleitung durch eine andere Arbeitskopie. Unklare Ausgänge bleiben als solche sichtbar. Nach dem Verlust des Prozessnachweises bleibt die Ressource bis zum App-Ende gesperrt.
 
 **Folgen.**
 

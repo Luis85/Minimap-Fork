@@ -8,7 +8,8 @@ export const gitDiscard = {
   /** Angaben in der Rückfrage (I5, I4). */
   files: 'Dateien',
   untrackedLabel: 'Davon neu',
-  untrackedCount: (count: number) => (count === 1 ? '1 Datei wird gelöscht' : `${count} Dateien werden gelöscht`),
+  untrackedBlocked:
+    'Verwerfen gesperrt. Die Auswahl enthält neue Dateien, die Minimap nicht sicher löschen kann. Wähle nur verfolgte Dateien aus.',
   sessionsLabel: 'Sessions im Ordner',
   sessionsNamed: (sentence: string, names: string) => `${sentence}: ${names}`,
   unnamedSession: 'Unbenannte Session',

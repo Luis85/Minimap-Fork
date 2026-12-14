@@ -20,6 +20,10 @@ describe('Argumente der schreibenden Befehle (fixtures/git/action-args.json)', (
     expect(Object.keys(writeArgs).filter((name) => !covered.has(name))).toEqual([])
   })
 
+  it('auch mit einem später aufgelösten Upstream ist kein Force Push möglich', () => {
+    expect(visibleArgs({ kind: 'force-push' }, { remote: 'origin', branch: 'main' })).toBeUndefined()
+  })
+
   it('nie blankes --force', () => {
     const all = [...table.write, ...table.visible].flatMap(({ expected }) => expected ?? [])
     expect(all).not.toContain('--force')

@@ -7,7 +7,8 @@ export const gitDiscard: typeof German = {
   titleMany: (count) => `Discard ${count} changes?`,
   files: 'Files',
   untrackedLabel: 'Untracked',
-  untrackedCount: (count) => (count === 1 ? '1 file will be deleted' : `${count} files will be deleted`),
+  untrackedBlocked:
+    'Discard unavailable. The selection includes untracked files that Minimap cannot safely delete. Select only tracked files.',
   sessionsLabel: 'Sessions in this folder',
   sessionsNamed: (sentence, names) => `${sentence}: ${names}`,
   unnamedSession: 'Untitled session',

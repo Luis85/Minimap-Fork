@@ -15,19 +15,7 @@ export const gitSync = {
   terminalLabel: 'Git-Terminal',
   /** Scheitert der Push nach „Commit & Push“, bleibt der Commit. */
   commitKept: 'Commit blieb bestehen',
-  /** Rückfrage nach abgewiesenem Push (I5, I22): Knopf heißt nur „Force Push“. */
-  forcePush: {
-    title: 'Push abgewiesen',
-    body: (upstream: string | undefined, behind: number) => {
-      const target = upstream ?? 'Der Remote'
-      const missing =
-        behind > 0
-          ? `${target} ist ${behind === 1 ? '1 Commit' : `${behind} Commits`} voraus. `
-          : `${target} hat Commits, die lokal fehlen. `
-      return `${missing}Ein Force Push ersetzt den Stand auf dem Remote mit dem lokalen Branch (push --force-with-lease).`
-    },
-    action: 'Force Push'
-  },
+  forceUnavailable: 'Force Push ist gesperrt, weil sich das Ziel ändern kann. Prüfe Branch und Remote im Terminal.',
   /** Wahl des Remotes beim ersten Push ohne Upstream, wenn mehrere Remotes da sind (I14). */
   remotePicker: {
     title: 'Remote für Push wählen',

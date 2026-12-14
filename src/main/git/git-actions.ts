@@ -23,7 +23,7 @@ import {
   type GitActionOutcome,
   type VisibleAction
 } from '../../shared/git/git-actions'
-import type { Disposable } from '../ports/disposable'
+import type { CheckoutLease } from '../ports/native-folders'
 import type { PathPlatform } from '../../shared/path-containment'
 import type { GitCli } from '../ports/git-cli'
 import type { GitFiles } from '../ports/git-files'
@@ -56,7 +56,7 @@ export type GitAuthorization = (
   root: string,
   action: GitAction,
   caller: ActionCaller
-) => Promise<Disposable | GitActionReason>
+) => Promise<CheckoutLease | GitActionReason>
 
 interface Request {
   page: number
@@ -90,12 +90,26 @@ function portReason(reason: string): GitActionReason {
 }
 
 /** Die Aktionen, die vorher einen Upstream brauchen (I14: der erste Push geht mit `push-upstream`). */
-const NEEDS_UPSTREAM: readonly GitAction['kind'][] = ['pull', 'push', 'force-push']
+const NEEDS_UPSTREAM: readonly GitAction['kind'][] = ['pull', 'push']
+
+/** Alte Anfragen bereits vor der Ordnerwahl und jeder Rückfrage ablehnen. */
+function unsupported(action: GitAction) {
+  if (action.kind === 'discard') return action.untracked.length > 0
+  if (action.kind === 'stash-apply') return !action.hash
+  const blocked: readonly GitAction['kind'][] = [
+    'force-push',
+    'delete-remote-branch',
+    'amend',
+    'stash-pop',
+    'stash-drop'
+  ]
+  return blocked.includes(action.kind)
+}
 
 /** Nur ein gleichnamiger, eindeutiger Upstream am selben Push-Ziel.
  * Für abweichende Publikationsregeln bleibt das Terminal. */
 async function commandFor(cli: GitCli, repo: string, action: VisibleAction) {
-  if (action.kind !== 'push' && action.kind !== 'force-push') return visibleArgs(action)
+  if (action.kind !== 'push') return visibleArgs(action)
   const result = await cli.pushTargets(repo)
   if ('reason' in result || result.exitCode !== 0 || result.stdout.includes('\ufffd')) return
   const heads = result.stdout.split(/\r?\n/).filter((line) => line.startsWith('*\0'))
@@ -207,7 +221,10 @@ export function createGitActions(parts: GitActionParts) {
     const release = resources.reserve(target)
     try {
       if (!release) return fail('busy')
-      const validate = () => resources.matches(folder, target, parts.cli)
+      const validate = async () => {
+        if (!(await resources.matches(folder, target, parts.cli))) return false
+        return permission?.stillAllowed ? permission.stillAllowed() : true
+      }
       if (!request.current()) return fail('cancelled')
       const valid = await validate()
       if (!request.current()) return fail('cancelled')
@@ -227,6 +244,7 @@ export function createGitActions(parts: GitActionParts) {
 
   async function run(folder: AbsolutePath, action: GitAction, caller: ActionCaller): Promise<GitActionOutcome> {
     if (disposed || caller.current?.() === false) return fail('cancelled')
+    if (unsupported(action)) return fail('refused')
     const key = runKey(caller.page, caller.requestId)
     if (runs.has(key)) return fail('busy')
     const request = requestFor(caller)
