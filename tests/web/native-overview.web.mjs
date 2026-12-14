@@ -74,7 +74,6 @@ test('Agenten- und Terminal-Session teilen und nach dem Neuladen wiederherstelle
   const chat = page.locator('.native-chat')
   await expect(chat).toBeVisible()
   await expect(chat.locator('.native-options .selection')).toHaveText('review')
-  await page.getByRole('tab', { name: 'Work', exact: true }).click()
   await page.getByRole('button', { name: 'Daneben', exact: true }).click()
   const picker = page.getByRole('dialog', { name: 'Daneben öffnen' })
   await picker.getByText('Anmeldung prüfen', { exact: true }).click()
