@@ -1,4 +1,4 @@
-// Ein instabiler E2E-Fall kommt in `test.fixme`, mit der Nummer des Tickets, das ihn repariert, im
+// Eine instabile Journey oder Eigenschaft kommt in `test.fixme`, mit der Nummer des Tickets, das ihn repariert, im
 // Kommentar direkt darüber (`<bereich>/<NN>`, docs/e2e-teststrategie.md, technik/205). Retries gibt es nicht.
 import { describe, expect, it } from 'vitest'
 import { findings } from './proben'
