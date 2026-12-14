@@ -24,3 +24,21 @@ describe('Zähler der Sessions-Liste (technik/149)', () => {
     expect(store.sessions?.map(({ id }) => id)).toEqual(['neu'])
   })
 })
+
+// Früher Teil der E2E-Fälle in 02-umgebung-und-sessions (technik/208): Raster und „Daneben öffnen“ (EnvironmentView.vue) nehmen `inRaster`.
+describe('Raster, Beendet und Archiv', () => {
+  it('das Raster hat weder beendete noch archivierte Sessions, die wartende vorn; Beendet nur nicht archivierte', () => {
+    const store = useSessionsStore()
+    store.sessions = [
+      session({ id: 'laeuft', status: 'running', location: 'background' }),
+      session({ id: 'wartet', status: 'needs-you', location: 'terminal' }),
+      session({ id: 'beendet', status: 'ended', location: 'nowhere', lastActivity: 1 }),
+      // Beendet, aber noch angehängt: steht im Raster, nicht unter „Beendet“.
+      session({ id: 'angehaengt', status: 'ended', location: 'app' }),
+      session({ id: 'archiviert', status: 'ended', location: 'nowhere', archived: true })
+    ]
+    expect(store.inRaster?.map(({ id }) => id)).toEqual(['wartet', 'laeuft', 'angehaengt'])
+    expect(store.ended?.map(({ id }) => id)).toEqual(['beendet'])
+    expect(store.archived?.map(({ id }) => id)).toEqual(['archiviert'])
+  })
+})
