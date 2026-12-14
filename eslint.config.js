@@ -18,6 +18,7 @@ import globals from 'globals'
 import oxlint from 'eslint-plugin-oxlint'
 import tseslint from 'typescript-eslint'
 import { runnerImport } from 'vite'
+import { e2ePlugin } from './scripts/lib/eslint-e2e.mjs'
 
 const tests = ['**/*.test.ts', 'tests/**']
 /** Die Unit-Tests liegen unter tests/unit/ in der Struktur von src/ (technik/92). */
@@ -551,6 +552,9 @@ export default tseslint.config(
     files: ['tests/e2e/**/*.e2e.mjs'],
     rules: { 'no-restricted-imports': ['error', { patterns: [harnessRestriction, ...testPatterns] }] }
   },
+  // Journeys finden über Rolle und Namen; instabile Fälle nennen ihr Ticket (technik/205, scripts/lib/eslint-e2e.mjs).
+  { files: ['tests/e2e/**/*.mjs'], plugins: { e2e: e2ePlugin }, rules: { 'e2e/fixme-with-ticket': 'error' } },
+  { files: ['tests/e2e/jobs/**/*.mjs'], rules: { 'e2e/named-selectors': 'error' } },
   {
     files: ['src/renderer/**', mirror('src/renderer/**')],
     languageOptions: { globals: { ...globals.browser, __MINIMAP_E2E__: 'readonly' } }
