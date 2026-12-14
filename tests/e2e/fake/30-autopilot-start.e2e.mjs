@@ -19,9 +19,11 @@ nordlicht(({ openProject, startPage }) => {
     const answersFile = join(e2eRoot, 'git-antworten.json')
     const worktrees = join(e2eRoot, `${projectName}.worktrees`)
     const worktree = join(worktrees, 'alpha-02')
+    const other = join(worktrees, 'unabhängig')
     const scratch = join(project, '.scratch')
     const minimapDir = join(project, '.minimap')
     const ticket = '.scratch/alpha/issues/02-zwei.md'
+    const otherTicket = '.scratch/alpha/issues/03-drei.md'
     const ticketText = `# 02: Zwei\n\n**Status:** ready-for-agent\n\n**Type:** task\n\n## Abnahmekriterien\n\n- [ ] a\n\n## Comments\n`
     const sessionId = '00000000-0000-4000-8000-000000000030'
     /** Wie Git Ordner nennt: unter Windows mit `/`. */
@@ -44,11 +46,11 @@ nordlicht(({ openProject, startPage }) => {
       )
     }
 
-    async function finish(path) {
+    async function finish(...paths) {
       await writeFile(agentsFile, agents)
       await page().reload()
       await expect(find(environmentReady)).toBeVisible()
-      await occupancy(path, false)
+      for (const path of paths) await occupancy(path, false)
     }
 
     /** Ein Repo ohne Worktrees; das Ticket ist nicht committet, darum kopiert Minimap es in den neuen Worktree. */
@@ -84,8 +86,10 @@ nordlicht(({ openProject, startPage }) => {
       agents = await readFile(agentsFile, 'utf8')
     })
 
+    const occupied = new Set([worktree])
     test.beforeEach(async () => {
-      // Beide Fälle verwenden dieselbe Session-ID und Arbeitskopie. Vor dem Neuerstellen
+      occupied.delete(other)
+      // Die Fälle verwenden dieselbe Session-ID und Arbeitskopie. Vor dem Neuerstellen
       // erst das bisherige Fenster mit seinen Terminalreservierungen schließen.
       await startPage()
       await rm(scratch, { recursive: true, force: true })
@@ -100,12 +104,17 @@ nordlicht(({ openProject, startPage }) => {
     })
 
     test.afterEach(async () => {
-      if (test.info().status === 'passed') await finish(worktree)
-      else await writeFile(agentsFile, agents)
-      await rm(answersFile, { force: true })
-      await rm(worktrees, { recursive: true, force: true })
-      await rm(scratch, { recursive: true, force: true })
-      await rm(minimapDir, { recursive: true, force: true })
+      try {
+        if (test.info().status === 'passed') await finish(...occupied)
+      } finally {
+        await Promise.all([
+          writeFile(agentsFile, agents),
+          rm(answersFile, { force: true }),
+          rm(worktrees, { recursive: true, force: true }),
+          rm(scratch, { recursive: true, force: true }),
+          rm(minimapDir, { recursive: true, force: true })
+        ])
+      }
     })
 
     test('startet ein Ticket ohne Klick im neuen Worktree und schreibt stage und sessions: nur in dessen Kopie', async () => {
@@ -147,38 +156,84 @@ nordlicht(({ openProject, startPage }) => {
       await expect(tile).toBeVisible()
       await expect(find('.tile-meta .location', tile)).toContainText('automatisch')
     })
+    const otherText = ticketText.replace('# 02: Zwei', '# 03: Drei')
+
+    async function prepare(same, linked) {
+      const prior = same ? sessionId : '00000000-0000-4000-8000-000000000031'
+      await put(join(worktree, ticket), ticketText)
+      const text = linked ? `---\nsessions: ["${prior}"]\n---\n${otherText}` : otherText
+      await put(join(project, otherTicket), text)
+      await put(join(other, otherTicket), text)
+      const git = answers()
+      const listed = git.find((item) => item.args.includes('list'))
+      if (!listed) throw Error('Git-Antwort für worktree list fehlt')
+      listed.stdout += `worktree ${gitPath(other)}\nHEAD ${'b'.repeat(40)}\nbranch refs/heads/minimap/alpha/03-drei\nlocked\n\n`
+      listed.stdout += `worktree ${gitPath(worktree)}\nHEAD ${'e'.repeat(40)}\nbranch refs/heads/minimap/alpha/02-zwei\nlocked\n\n`
+      await writeFile(answersFile, JSON.stringify(git))
+      const original = [
+        ...JSON.parse(agents),
+        { sessionId: prior, id: 'vorher30', kind: 'background', status: 'idle', cwd: worktree, startedAt: Date.now() }
+      ]
+      await writeFile(agentsFile, JSON.stringify(original))
+      await openProject()
+      await occupancy(worktree, true)
+      await occupancy(other, false)
+      occupied.add(other)
+      const root = await realpath(project)
+      const start = (path) => host.autopilot.start(root, path, { templates: { 'auto-ticket': 'autopilot-ersatz' } })
+      return { original, start }
+    }
+
+    async function expectStart(path, title) {
+      const current = JSON.parse(await readFile(agentsFile, 'utf8'))
+      const started = current.filter((item) => item.sessionId === sessionId)
+      expect(started).toHaveLength(1)
+      expect(gitPath(started[0].cwd)).toBe(gitPath(path))
+      const tile = findAll(`//article[.//h2[normalize-space(.)="${title}"]]`)
+      await expect(tile).toHaveCount(1)
+      await expect(find('.tile-meta .location', tile)).toContainText('automatisch')
+      return current
+    }
+
     for (const same of [true, false]) {
       test(`Arbeitskopie bleibt bis zum Ende belegt, danach ein Start mit ${same ? 'gleicher' : 'frischer'} ID`, async () => {
-        const prior = same ? sessionId : '00000000-0000-4000-8000-000000000031'
-        await put(join(worktree, ticket), ticketText)
-        const git = answers()
-        const listed = git.find((item) => item.args.includes('list'))
-        if (!listed) throw Error('Git-Antwort für worktree list fehlt')
-        const other = join(worktrees, 'unabhängig')
-        await mkdir(other, { recursive: true })
-        listed.stdout += `worktree ${gitPath(other)}\nHEAD ${'b'.repeat(40)}\nbranch refs/heads/anderer-auftrag\n\n`
-        listed.stdout += `worktree ${gitPath(worktree)}\nHEAD ${'e'.repeat(40)}\nbranch refs/heads/minimap/alpha/02-zwei\nlocked\n\n`
-        await writeFile(answersFile, JSON.stringify(git))
-        const original = [
-          ...JSON.parse(agents),
-          { sessionId: prior, id: 'vorher30', kind: 'background', status: 'idle', cwd: worktree, startedAt: Date.now() }
-        ]
-        await writeFile(agentsFile, JSON.stringify(original))
-        await openProject()
-        await occupancy(worktree, true)
-        await occupancy(other, false)
-        const root = await realpath(project)
-        const start = () => host.autopilot.start(root, ticket, { templates: { 'auto-ticket': 'autopilot-ersatz' } })
-        expect(await start()).toMatchObject({ failure: 'busy' })
+        const { original, start } = await prepare(same, false)
+        expect(await start(ticket)).toMatchObject({ failure: 'busy' })
         expect(JSON.parse(await readFile(agentsFile, 'utf8'))).toEqual(original)
         await finish(worktree)
-        expect(await start()).toMatchObject({ sessionId })
-        const started = JSON.parse(await readFile(agentsFile, 'utf8')).filter((item) => item.sessionId === sessionId)
-        expect(started).toHaveLength(1)
-        const tile = findAll('//article[.//h2[normalize-space(.)="#02 Zwei"]]')
-        await expect(tile).toHaveCount(1)
-        await expect(find('.tile-meta .location', tile)).toContainText('automatisch')
+        expect(await start(ticket)).toMatchObject({ sessionId })
+        await expectStart(worktree, '#02 Zwei')
       })
     }
+
+    test('startet mit frischer ID in der anderen Kopie, während der Vorgänger weiterläuft', async () => {
+      const { original, start } = await prepare(false, false)
+      expect(await start(otherTicket)).toMatchObject({ sessionId })
+      const current = await expectStart(other, '#03 Drei')
+      expect(current.filter((item) => item.sessionId !== sessionId)).toEqual(original)
+      await occupancy(worktree, true)
+      await occupancy(other, true)
+      expect(await readFile(join(worktree, ticket), 'utf8')).toBe(ticketText)
+      expect(await readFile(join(other, otherTicket), 'utf8')).toContain(sessionId)
+    })
+
+    test('schützt die verknüpfte Session auch in der anderen Kopie und startet erst nach Freigabe mit gleicher ID', async () => {
+      // Die CLI vergibt die neue ID erst beim Start. Vorher belegt die Ticketverknüpfung die Identität.
+      const { original, start } = await prepare(true, true)
+      const rejected = await start(otherTicket)
+      expect(rejected).toMatchObject({ failure: 'busy' })
+      expect(rejected).not.toHaveProperty('worktree')
+      expect(JSON.parse(await readFile(agentsFile, 'utf8'))).toEqual(original)
+      await finish(worktree)
+      // Die Ersatzsession hat kein Transkript. Auch die unbekannte Verknüpfung hält bis zur ausdrücklichen Auflösung.
+      expect(await start(otherTicket)).toMatchObject({ failure: 'busy' })
+      expect(JSON.parse(await readFile(agentsFile, 'utf8'))).toEqual(JSON.parse(agents))
+      await put(join(project, otherTicket), otherText)
+      await put(join(other, otherTicket), otherText)
+      expect(await start(otherTicket)).toMatchObject({ sessionId })
+      await expectStart(other, '#03 Drei')
+      expect(await readFile(join(worktree, ticket), 'utf8')).toBe(ticketText)
+      expect(await readFile(join(other, otherTicket), 'utf8')).toContain(sessionId)
+    })
   })
 })
