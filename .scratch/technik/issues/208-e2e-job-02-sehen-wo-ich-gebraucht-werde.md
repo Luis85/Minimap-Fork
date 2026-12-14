@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 208: E2E Job 02 „Sehen, wo ich gebraucht werde“ als Journeys
 
 **What to build:** Die Fälle aus 02-umgebung-und-sessions, 17-subagents, 22-session-baum, 22b-session-baum-menue unter `tests/e2e/fake/` werden zu Journeys in `tests/e2e/jobs/02-sehen-wo-ich-gebraucht-werde/`, nach unten verschoben oder gestrichen.
@@ -138,3 +142,5 @@ Nachtrag (Prüfung vor der Übergabe): UC 1 und UC 4 stellen den Reiter „Datei
 - `MINIMAP_E2E_GREP='Projekt aufnehmen'` (alle Journeys von Job 01 in einem Profil): 4 bestanden, 1 gescheitert, 1,1 min; gescheitert ist „Claude Code nachinstallieren“ von technik/207 an derselben gesperrten Zwischenablage, die neue Journey ist grün.
 - Der eingecheckte Stand lief noch nie ganz grün in einem Lauf: UC 4 Schritt 6 braucht einen entsperrten Bildschirm.
 - `npm run quality:change -- --base 406656306`: keine Befunde.
+
+- 2026-12-14, Orchestrator: gebaut in Welle 3, Prüfung am Ende. Commits 95dc2e4d8 bis c7f6dccb4. Gezielt 7 von 8 grün; UC 4 Schritt 6 (Zwischenablage) scheiterte bei gesperrtem Bildschirm, Nachweis im Gesamtlauf offen. Drei README-Bilder entstehen. Journeys +9 (davon 1 in Job 01), alte Fälle -15; sechs Fälle an 210, 211, 212, 215, 217 übergeben.
