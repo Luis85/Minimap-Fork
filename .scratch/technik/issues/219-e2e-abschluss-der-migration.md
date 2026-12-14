@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 219: Abschluss der Migration der E2E-Suite
 
 **What to build:** `tests/e2e/fake/` entfällt, Strategie, Rezepte und `electron-testing.md` beschreiben den Ist-Zustand, Mindestzahl und Budget stehen fest.
@@ -32,3 +36,5 @@ Strategie: `docs/e2e-teststrategie.md`. Rezept: `docs/howto/e2e-journey.md`. Pla
   - **Lauf außerhalb der Sperre:** Etwa 19:22 bis 19:24 lief bei mir `node tests/e2e/run.mjs --stage=fake --list` ohne Sperre an, weil ich annahm, es liste nur; abgebrochen. `out-e2e/` fehlte da noch, eine App kam wohl nicht hoch; zur selben Zeit lief ein Lauf aus `e2e-journeys` (Profil `minimap-e2e-fake-0gLu4T`). Mein Testordner `%TEMP%\minimap-e2e-fake-vKQGDg` liegt noch.
   - **Checks:** `npm run format`, `npx eslint tests/e2e`, `npx vitest run --project lint` (334 grün), `npx vitest run tests/unit/scripts` (137 grün, 1 übersprungen), `npm run check:fast -- 8bbc82a23` grün. `npm run quality:change -- --base 5c84227d1`: 19 ungenutzte Exporte und 2 Befunde „Diff risk“, genau wie vor meinen Änderungen (aus technik/205–218), keiner neu.
   - **Offen:** Budget-Kriterium: die CI-Messung je Shard unter Windows und macOS kann erst nach einem Push laufen (Grundwert in `docs/e2e-teststrategie.md`). `npm run check` und `npm run test:e2e` voll nicht gelaufen (Orchestrator), `tests/e2e/timings.json` nicht angefasst (trägt noch alte Namen). Die 19 ungenutzten Exporte lassen `quality:change` scheitern. Status und Kriterien unverändert.
+
+- 2026-12-14, Orchestrator: gebaut in Welle 5, Prüfung am Ende. Commits 3edff1dbd bis 42e19d385. minimumPassed.fake 117 (90 % von 131). Offen: CI-Messung je Shard (nach Push), timings.json neu messen, 19 ungenutzte Exporte aus 205–218.
