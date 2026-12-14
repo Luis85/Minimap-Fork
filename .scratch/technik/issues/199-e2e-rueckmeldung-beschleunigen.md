@@ -20,9 +20,11 @@ stage: verify
 ## Abnahmekriterien
 
 - [x] Messung je Stufe und Datei liegt vor: [Messung und Plan](../research/e2e-messung.md).
-- [x] Plan für Komponententests, eine App je Datei, parallele Teile, betroffene E2E und Rauchstufe steht in der Notiz; größere Punkte sind Tickets (200, 201, 202).
-- [x] Parallel: 20 min 10 s → 6 min 45 s, alle 233 Fälle grün.
+- [x] Plan für Komponententests, eine App je Datei, parallele Teile, betroffene E2E und Rauchstufe steht in der Notiz; größere Punkte sind Tickets (200, 201, 202, 203).
+- [x] Parallel: 20 min 10 s → 6:45 bis 7:40, alle 233 Fälle grün; gescheiterte Fälle laufen einmal einzeln nach.
 - [x] Kern: 40 Fälle in 2 min 38 s.
 - [x] `AGENTS.md` und `docs/electron-testing.md` nennen den schnellen Weg.
 
 ## Comments
+
+- 2026-12-14, `892876a3b` (Live-Prüfung) und `52b4666c5` (Messung, parallel, Kern, Dateiauswahl), danach das einzelne Wiederholen gescheiterter Fälle. Windows x64, 22 Kerne. Seriell 1210 s, 233 Fälle grün. Parallel drei Läufe: 405 s grün; 421 s mit `05b … suche/07` rot (vor dem Wiederholen); 460 s grün, derselbe Fall unter Last rot und einzeln grün. Kern 158 s, 40 Fälle. `npm run check` grün, `npm run quality:change` ohne neuen Befund.

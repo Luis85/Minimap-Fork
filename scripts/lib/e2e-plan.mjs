@@ -54,3 +54,25 @@ export function e2eFiles(argv) {
   if (!prefixes?.length) return undefined
   return prefixes.map((prefix) => `fake[\\\\/]${prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[^\\\\/]*\\.e2e\\.mjs$`)
 }
+
+/** Mehr gescheiterte Fälle wiederholt `parallel.mjs` nicht einzeln: Dann ist etwas grundsätzlich kaputt. */
+export const MAX_REPEATS = 5
+
+/**
+ * Die gescheiterten Fälle eines JSON-Berichts von Playwright, mit Datei und eigenem Titel
+ * (`MINIMAP_E2E_GREP` wählt über einen Teil des Titels).
+ * @param {any} report
+ * @returns {{ file: string, title: string }[]}
+ */
+export function failedTests(report) {
+  /** @type {{ file: string, title: string }[]} */
+  const failed = []
+  /** @param {any} suite */
+  const walk = (suite) => {
+    for (const spec of suite.specs ?? [])
+      if (spec.ok === false) failed.push({ file: spec.file ?? suite.file, title: spec.title })
+    for (const child of suite.suites ?? []) walk(child)
+  }
+  for (const suite of report?.suites ?? []) walk(suite)
+  return failed
+}

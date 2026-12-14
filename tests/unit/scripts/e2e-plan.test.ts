@@ -1,6 +1,6 @@
 // Aufteilung der E2E-Suite für `npm run test:e2e:parallel`.
 import { describe, expect, it } from 'vitest'
-import { KERN, e2eFiles, e2eJobs, e2eParts } from '../../../scripts/lib/e2e-plan.mjs'
+import { KERN, e2eFiles, e2eJobs, e2eParts, failedTests } from '../../../scripts/lib/e2e-plan.mjs'
 
 const GB = 1024 ** 3
 
@@ -50,5 +50,30 @@ describe('e2eFiles', () => {
     expect(e2eFiles(['--kern'])).toHaveLength(KERN.length)
     expect(matches(e2eFiles(['--kern']), '/r/fake/04-workflow-board.e2e.mjs')).toBe(true)
     expect(matches(e2eFiles(['--kern']), '/r/fake/04b-workflow-board-features.e2e.mjs')).toBe(false)
+  })
+})
+
+describe('failedTests', () => {
+  it('nennt nur die gescheiterten Fälle, auch aus verschachtelten Gruppen', () => {
+    const report = {
+      suites: [
+        {
+          file: 'fake/05b.e2e.mjs',
+          specs: [{ title: 'grün', ok: true }],
+          suites: [
+            {
+              file: 'fake/05b.e2e.mjs',
+              specs: [{ title: 'lässt die Suche im Fokus', ok: false, file: 'fake/05b.e2e.mjs' }]
+            }
+          ]
+        }
+      ]
+    }
+    expect(failedTests(report)).toEqual([{ file: 'fake/05b.e2e.mjs', title: 'lässt die Suche im Fokus' }])
+  })
+
+  it('liefert ohne Bericht nichts', () => {
+    expect(failedTests({})).toEqual([])
+    expect(failedTests(undefined)).toEqual([])
   })
 })
