@@ -24,8 +24,11 @@ afterEach(() => {
 
 const emptyListing: WorkflowListing = { items: [], problems: [] }
 
-async function panel(area: RibbonArea, options: { language?: 'de' | 'en'; listing?: WorkflowListing } = {}) {
-  const list = vi.fn(() => Promise.resolve(options.listing ?? emptyListing))
+async function panel(
+  area: RibbonArea,
+  options: { language?: 'de' | 'en'; listing?: WorkflowListing; list?: () => Promise<unknown> } = {}
+) {
+  const list = vi.fn(options.list ?? (() => Promise.resolve(options.listing ?? emptyListing)))
   const { wrapper } = mountWithApp(SidePanel, {
     props: { environmentName: 'demo', environmentPath: '/projekte/demo' },
     language: options.language ?? 'de',
@@ -243,6 +246,17 @@ describe('Seitenleiste Workflows: Workflows mit ihren laufenden Läufen (app-rah
     mounted?.unmount()
     const english = await panel('workflows', { language: 'en' })
     expect(english.wrapper.get('#sidebar-panel-workflows .side-empty').text()).toMatch(/workflow/i)
+  })
+
+  it('ein gescheitertes Laden steht als Wort da, nicht als „Noch keine Workflows“', async () => {
+    const { wrapper } = await panel('workflows', { list: () => Promise.reject(new Error('weg')) })
+    expect(wrapper.get('#sidebar-panel-workflows .side-empty').text()).toBe('Laden gescheitert')
+    mounted?.unmount()
+    const refused = await panel('workflows', { list: () => Promise.resolve({ reason: 'invalid', entry: '' }) })
+    expect(refused.wrapper.get('#sidebar-panel-workflows .side-empty').text()).toBe('Laden gescheitert')
+    mounted?.unmount()
+    const english = await panel('workflows', { language: 'en', list: () => Promise.reject(new Error('weg')) })
+    expect(english.wrapper.get('#sidebar-panel-workflows .side-empty').text()).toBe('Failed to load')
   })
 
   it('lädt die Bibliothek erst, wenn der Bereich zu sehen ist', async () => {
