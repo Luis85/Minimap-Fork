@@ -59,6 +59,8 @@ jobs:
           NODE_OPTIONS: ${{ runner.os == 'macOS' && '--max-old-space-size=4096' || '' }}
         timeout-minutes: 5
       - run: npm test
+        env:
+          MINIMAP_SERIAL_IO: ${{ runner.os == 'Windows' && '1' || '0' }}
         timeout-minutes: 12
 
   electron:
