@@ -18,8 +18,8 @@ import {
   test,
   waitUntil
 } from '../support/harness.mjs'
-import { backToGrid, isWindows, project, sidebarTab } from './support/shared.mjs'
-import { nordlicht } from './support/nordlicht.mjs'
+import { backToGrid, isWindows, project, sidebarTab } from '../support/shared.mjs'
+import { nordlicht } from '../support/nordlicht.mjs'
 
 /** Der Puffer des Terminals der Shell, in Kachel oder Feld; umbrochene Zeilen wieder als eine. */
 const bufferText = () =>

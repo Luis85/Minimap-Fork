@@ -1,6 +1,6 @@
-import { projectName } from '../../fixtures/fixtures.mjs'
-import { Key, expect, find, inPage, keys, textOf, waitUntil } from '../../support/harness.mjs'
-import { host } from '../../support/driver.mjs'
+import { projectName } from '../fixtures/fixtures.mjs'
+import { Key, expect, find, inPage, keys, textOf, waitUntil } from './harness.mjs'
+import { host } from './driver.mjs'
 
 // Hilfen der Fälle zu Feldern und Anordnungen (14-datei-neben-vollbild bis 14f-zurueck-und-vor).
 

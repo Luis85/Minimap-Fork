@@ -15,9 +15,9 @@ import {
   e2eRoot
 } from '../support/harness.mjs'
 import { host } from '../support/driver.mjs'
-import { project, backToGrid, goTo, sidebarTab, menuOf, chooseInEntryMenu, restoreMenus } from './support/shared.mjs'
-import { nordlicht } from './support/nordlicht.mjs'
-import { expectNoResizeError, openInWorkspace, watchResizeError } from './support/workspace-fields.mjs'
+import { project, backToGrid, goTo, sidebarTab, menuOf, chooseInEntryMenu, restoreMenus } from '../support/shared.mjs'
+import { nordlicht } from '../support/nordlicht.mjs'
+import { expectNoResizeError, openInWorkspace, watchResizeError } from '../support/workspace-fields.mjs'
 
 nordlicht(({ openProject, restartAndOpenProject }) => {
   test.describe('Anordnung je Umgebung merken (app-rahmen/43)', () => {

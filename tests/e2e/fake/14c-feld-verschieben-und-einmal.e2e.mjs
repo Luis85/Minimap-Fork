@@ -14,9 +14,9 @@ import {
   waitUntil,
   e2eRoot
 } from '../support/harness.mjs'
-import { project, goTo, sidebarTab, treeRow, menuOf, chooseInEntryMenu, restoreMenus } from './support/shared.mjs'
-import { nordlicht } from './support/nordlicht.mjs'
-import { openInWorkspace } from './support/workspace-fields.mjs'
+import { project, goTo, sidebarTab, treeRow, menuOf, chooseInEntryMenu, restoreMenus } from '../support/shared.mjs'
+import { nordlicht } from '../support/nordlicht.mjs'
+import { openInWorkspace } from '../support/workspace-fields.mjs'
 
 nordlicht(({ openProject }) => {
   test.describe('Feld an der Kopfzeile verschieben (app-rahmen/40)', () => {

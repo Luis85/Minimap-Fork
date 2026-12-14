@@ -85,7 +85,6 @@ export const AREAS = [
 const WHOLE_STAGE = [
   'tests/e2e/support/',
   'tests/e2e/fixtures/',
-  'tests/e2e/fake/support/',
   'tests/e2e/build/',
   'tests/e2e/playwright.config.mjs',
   'tests/fake-claude/',

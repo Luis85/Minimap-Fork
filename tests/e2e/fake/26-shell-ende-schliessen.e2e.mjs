@@ -5,8 +5,8 @@
 // Kindprozesse, darum fragt hier nichts. Rückfrage, Zuordnung der Enden und den Prozessbaum prüfen
 // die Unit-Tests (`shells.test.ts`, `shell-facts.test.ts`, `terminals.test.ts`, ADR 0018).
 import { expect, find, findAll, inPage, innerText, keys, test, waitUntil } from '../support/harness.mjs'
-import { goTo } from './support/shared.mjs'
-import { nordlicht } from './support/nordlicht.mjs'
+import { goTo } from '../support/shared.mjs'
+import { nordlicht } from '../support/nordlicht.mjs'
 
 /** Der Puffer des Terminals der Shell, in Kachel oder Feld, als Text. */
 const bufferText = () =>

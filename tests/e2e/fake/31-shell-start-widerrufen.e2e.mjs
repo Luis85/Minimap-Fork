@@ -1,7 +1,7 @@
 import { expect, find, inPage, test, waitUntil } from '../support/harness.mjs'
 import { host } from '../support/driver.mjs'
-import { chooseInEntryMenu, explorerRow, menuOf, restoreMenus } from './support/shared.mjs'
-import { nordlicht } from './support/nordlicht.mjs'
+import { chooseInEntryMenu, explorerRow, menuOf, restoreMenus } from '../support/shared.mjs'
+import { nordlicht } from '../support/nordlicht.mjs'
 
 const kept = () => inPage(() => window.minimap.shell.kept())
 

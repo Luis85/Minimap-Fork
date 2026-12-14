@@ -1,6 +1,6 @@
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { Key, exists, expect, find, keys, pause, test, waitUntil, e2eRoot } from '../../support/harness.mjs'
+import { Key, exists, expect, find, keys, pause, test, waitUntil, e2eRoot } from './harness.mjs'
 import { project } from './shared.mjs'
 
 // Hilfen und Tickets der Fälle zum Workflow-Board (04-workflow-board, 04b-…, 04c-…).

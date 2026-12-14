@@ -1,5 +1,5 @@
 import { expect, find, findAll, inPage, test } from '../support/harness.mjs'
-import { nordlicht } from './support/nordlicht.mjs'
+import { nordlicht } from '../support/nordlicht.mjs'
 import {
   inboxFixture,
   openInbox,
@@ -7,7 +7,7 @@ import {
   owner,
   qaAgent,
   deliverySnapshot
-} from './support/inbox-fixture.mjs'
+} from '../support/inbox-fixture.mjs'
 
 nordlicht(({ openProject }) => {
   test('vertagt einen Suchtreffer und stellt genau diese Frage bei Fälligkeit einmal zurück', async () => {

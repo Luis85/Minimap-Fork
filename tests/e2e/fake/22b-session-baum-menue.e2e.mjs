@@ -1,6 +1,6 @@
 // Seitenleiste mit Session-Baum (sessions/42), zweiter Teil: Kontextmenü, Tickets, „Alle Sessions“ und
 // „Features“, Strg+F, Tooltip, Session ohne bekannten Ort und die Breite. Den ersten Teil und die Logik des Baums
-// siehe 22-session-baum.e2e.mjs; die Hilfen stehen in support/session-tree.mjs.
+// siehe 22-session-baum.e2e.mjs; die Hilfen stehen in tests/e2e/support/session-tree.mjs.
 import { readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { sessionTitles } from '../fixtures/fixtures.mjs'
@@ -39,7 +39,7 @@ import {
   treeRow,
   viewRow,
   onlyStartPage
-} from './support/session-tree.mjs'
+} from '../support/session-tree.mjs'
 
 test.describe('Session-Baum (sessions/42)', () => {
   let seededAgents

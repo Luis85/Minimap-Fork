@@ -1,5 +1,5 @@
 import { selectInboxMessages } from './inbox-fixture.mjs'
-import { expect, find } from '../../support/harness.mjs'
+import { expect, find } from './harness.mjs'
 
 // Nur das neu eingerichtete Profil im isolierten Projekt ausdrücklich freigeben.
 // Dieselbe Oberfläche wie bei der ersten Einrichtung verwenden.

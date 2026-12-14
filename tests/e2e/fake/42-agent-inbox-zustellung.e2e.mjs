@@ -1,10 +1,10 @@
-import { approveInboxRole } from './support/inbox-role.mjs'
-import { showInbox, selectInboxMessages, inboxFixture, owner, waitForDelivery } from './support/inbox-fixture.mjs'
+import { approveInboxRole } from '../support/inbox-role.mjs'
+import { showInbox, selectInboxMessages, inboxFixture, owner, waitForDelivery } from '../support/inbox-fixture.mjs'
 import { mkdir, readdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect, find, inPage, test, waitUntil } from '../support/harness.mjs'
-import { nordlicht } from './support/nordlicht.mjs'
-import { project } from './support/shared.mjs'
+import { nordlicht } from '../support/nordlicht.mjs'
+import { project } from '../support/shared.mjs'
 
 const agent = 'E2E Zusteller'
 const profiles = join(project, '.minimap', 'agents')

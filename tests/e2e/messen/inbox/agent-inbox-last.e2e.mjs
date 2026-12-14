@@ -13,8 +13,8 @@ import {
   publish,
   showInbox,
   snapshot
-} from '../../fake/support/inbox-fixture.mjs'
-import { nordlicht } from '../../fake/support/nordlicht.mjs'
+} from '../../support/inbox-fixture.mjs'
+import { nordlicht } from '../../support/nordlicht.mjs'
 
 const threads = 100
 const messagesPerThread = 100

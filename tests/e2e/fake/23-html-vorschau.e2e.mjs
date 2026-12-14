@@ -4,8 +4,8 @@ import { createServer } from 'node:net'
 import { join } from 'node:path'
 import { expect, find, innerText, page, pause, test, waitUntil } from '../support/harness.mjs'
 import { host } from '../support/driver.mjs'
-import { project, explorerRow, preview, coloredCode, sidebarTab } from './support/shared.mjs'
-import { nordlicht } from './support/nordlicht.mjs'
+import { project, explorerRow, preview, coloredCode, sidebarTab } from '../support/shared.mjs'
+import { nordlicht } from '../support/nordlicht.mjs'
 
 /**
  * Eine Seite, die alles versucht, was der abgeschottete Rahmen nicht darf (Spec `html-vorschau`

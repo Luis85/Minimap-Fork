@@ -47,7 +47,7 @@ describe('affectedSpecs', () => {
     'src/renderer/src/components/ui/ModalDialog.vue',
     'tests/e2e/support/harness.mjs',
     'tests/e2e/fixtures/fixtures.mjs',
-    'tests/e2e/fake/support/shared.mjs',
+    'tests/e2e/support/shared.mjs',
     'tests/fake-claude/install.mjs',
     'tests/fakes/platform.ts',
     'package.json',

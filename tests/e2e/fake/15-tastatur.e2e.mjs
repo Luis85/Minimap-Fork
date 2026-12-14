@@ -24,8 +24,8 @@ import {
   withDialogs,
   waitForCalls,
   liveText
-} from './support/shared.mjs'
-import { nordlicht } from './support/nordlicht.mjs'
+} from '../support/shared.mjs'
+import { nordlicht } from '../support/nordlicht.mjs'
 
 nordlicht(({ openProject }) => {
   test.describe('Mit der Tastatur durch die App (Feinschliff 13)', () => {

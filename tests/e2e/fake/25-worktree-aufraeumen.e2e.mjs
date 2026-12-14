@@ -8,8 +8,8 @@ import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { projectName } from '../fixtures/fixtures.mjs'
 import { expect, find, test, e2eRoot } from '../support/harness.mjs'
-import { project } from './support/shared.mjs'
-import { nordlicht } from './support/nordlicht.mjs'
+import { project } from '../support/shared.mjs'
+import { nordlicht } from '../support/nordlicht.mjs'
 
 nordlicht(({ openProject }) => {
   test.describe('Worktree aufräumen', () => {

@@ -16,8 +16,8 @@ import {
   e2eRoot
 } from '../support/harness.mjs'
 import { host } from '../support/driver.mjs'
-import { project, backToGrid, isWindows, isMac, withDialogs } from './support/shared.mjs'
-import { nordlicht } from './support/nordlicht.mjs'
+import { project, backToGrid, isWindows, isMac, withDialogs } from '../support/shared.mjs'
+import { nordlicht } from '../support/nordlicht.mjs'
 
 const rasterSessions = (count, attachPrefix) =>
   Array.from({ length: count }, (_, index) => ({

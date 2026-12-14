@@ -23,8 +23,8 @@ import {
   coloredCode,
   expectGrid,
   closeOtherFields
-} from './support/shared.mjs'
-import { nordlicht } from './support/nordlicht.mjs'
+} from '../support/shared.mjs'
+import { nordlicht } from '../support/nordlicht.mjs'
 
 nordlicht(({ openProject }) => {
   test('zeigt Markdown und Code in der Vorschau und führt zurück ins Raster', async () => {

@@ -15,8 +15,8 @@ import {
   test,
   waitUntil
 } from '../support/harness.mjs'
-import { nordlicht } from './support/nordlicht.mjs'
-import { goTo, sidebarTab } from './support/shared.mjs'
+import { nordlicht } from '../support/nordlicht.mjs'
+import { goTo, sidebarTab } from '../support/shared.mjs'
 
 nordlicht(({ openProject }) => {
   test('„Daneben“ öffnet ein bestehendes Terminal, ohne einen zweiten Prozess zu starten', async () => {

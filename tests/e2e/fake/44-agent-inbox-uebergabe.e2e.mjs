@@ -1,11 +1,11 @@
-import { showInboxMessages, selectInboxMessages } from './support/inbox-fixture.mjs'
+import { showInboxMessages, selectInboxMessages } from '../support/inbox-fixture.mjs'
 import { randomUUID } from 'node:crypto'
 import { link, mkdir, rm, unlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { stringify } from 'yaml'
 import { expect, find, findAll, inPage, test, waitUntil } from '../support/harness.mjs'
-import { nordlicht } from './support/nordlicht.mjs'
-import { project } from './support/shared.mjs'
+import { nordlicht } from '../support/nordlicht.mjs'
+import { project } from '../support/shared.mjs'
 
 const chatRoot = join(project, '.minimap', 'chats')
 const profileRoot = join(project, '.minimap', 'agents')

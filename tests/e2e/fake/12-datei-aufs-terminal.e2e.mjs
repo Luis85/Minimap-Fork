@@ -31,8 +31,8 @@ import {
   menuOf,
   chooseInEntryMenu,
   restoreMenus
-} from './support/shared.mjs'
-import { nordlicht } from './support/nordlicht.mjs'
+} from '../support/shared.mjs'
+import { nordlicht } from '../support/nordlicht.mjs'
 
 nordlicht(({ openProject }) => {
   test.describe('Datei aufs Terminal ziehen', () => {

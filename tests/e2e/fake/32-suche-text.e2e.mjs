@@ -2,8 +2,8 @@ import { cp, mkdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { expect, find, findAll, inPage, innerText, keys, Key, test, waitUntil } from '../support/harness.mjs'
-import { project, backToGrid } from './support/shared.mjs'
-import { nordlicht } from './support/nordlicht.mjs'
+import { project, backToGrid } from '../support/shared.mjs'
+import { nordlicht } from '../support/nordlicht.mjs'
 
 // Der Reiter „Text“ der Suche (suche/06): ripgrep findet Inhalte, auch in .scratch, Enter öffnet an der Zeile.
 // Dazu die Nachrichten der Inbox-Chats (suche/08): Enter öffnet den Chat an der Nachricht.

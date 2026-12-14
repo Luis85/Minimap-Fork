@@ -1,8 +1,8 @@
 import { access, mkdir, readFile, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect, find, inPage, innerText, keys, test, waitUntil, e2eRoot } from '../support/harness.mjs'
-import { openFolder, switchToNewWindow, environmentReady, withDialogs, pick } from './support/shared.mjs'
-import { nordlicht } from './support/nordlicht.mjs'
+import { openFolder, switchToNewWindow, environmentReady, withDialogs, pick } from '../support/shared.mjs'
+import { nordlicht } from '../support/nordlicht.mjs'
 
 nordlicht(({ start, startPage }) => {
   test.describe('Projekt einrichten (setup-onboarding/01)', () => {

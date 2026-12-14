@@ -15,8 +15,8 @@ import {
   e2eRoot
 } from '../support/harness.mjs'
 import { host } from '../support/driver.mjs'
-import { project, isWindows, isMac } from './support/shared.mjs'
-import { nordlicht } from './support/nordlicht.mjs'
+import { project, isWindows, isMac } from '../support/shared.mjs'
+import { nordlicht } from '../support/nordlicht.mjs'
 
 nordlicht(({ openProject }) => {
   test('hängt zehn Sessions an, bis jede Kachel ihr Terminal zeigt', async () => {

@@ -1,9 +1,9 @@
 import { rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect, find, test } from '../support/harness.mjs'
-import { openInbox } from './support/inbox-fixture.mjs'
-import { nordlicht } from './support/nordlicht.mjs'
-import { project } from './support/shared.mjs'
+import { openInbox } from '../support/inbox-fixture.mjs'
+import { nordlicht } from '../support/nordlicht.mjs'
+import { project } from '../support/shared.mjs'
 
 const agents = join(project, '.minimap', 'agents')
 const profile = (id) => join(agents, `${id}.md`)

@@ -17,8 +17,8 @@ import {
   e2eRoot
 } from '../support/harness.mjs'
 import { host } from '../support/driver.mjs'
-import { isMac, project } from './support/shared.mjs'
-import { nordlicht } from './support/nordlicht.mjs'
+import { isMac, project } from '../support/shared.mjs'
+import { nordlicht } from '../support/nordlicht.mjs'
 
 nordlicht(({ openProject }) => {
   test.describe('Datei suchen', () => {

@@ -1,9 +1,9 @@
-import { openInbox, publish, snapshot } from './support/inbox-fixture.mjs'
+import { openInbox, publish, snapshot } from '../support/inbox-fixture.mjs'
 import { mkdir, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { e2eRoot, expect, find, inPage, test, waitUntil } from '../support/harness.mjs'
-import { nordlicht } from './support/nordlicht.mjs'
-import { project } from './support/shared.mjs'
+import { nordlicht } from '../support/nordlicht.mjs'
+import { project } from '../support/shared.mjs'
 
 const sessionId = '13a70caf-0000-4000-8000-000000000415'
 const attachId = sessionId.slice(0, 8)

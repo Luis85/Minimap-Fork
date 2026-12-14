@@ -16,8 +16,8 @@ import {
   e2eRoot
 } from '../support/harness.mjs'
 import { host } from '../support/driver.mjs'
-import { project, isMac, backToGrid, explorerRow, sidebarTab } from './support/shared.mjs'
-import { nordlicht } from './support/nordlicht.mjs'
+import { project, isMac, backToGrid, explorerRow, sidebarTab } from '../support/shared.mjs'
+import { nordlicht } from '../support/nordlicht.mjs'
 
 // Die Suche der App (suche/02): Lupe und Mod+K, auch aus dem Terminal, eine Aktion ausführen, Esc.
 nordlicht(({ openProject, startPage }) => {

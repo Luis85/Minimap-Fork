@@ -1,8 +1,8 @@
 import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect, find, test } from '../support/harness.mjs'
-import { nordlicht } from './support/nordlicht.mjs'
-import { project } from './support/shared.mjs'
+import { nordlicht } from '../support/nordlicht.mjs'
+import { project } from '../support/shared.mjs'
 
 const thread = '62141677-1c9a-4203-8f5c-f945d169af2d'
 const ids = [

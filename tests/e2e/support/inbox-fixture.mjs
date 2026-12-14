@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { link, mkdir, rm, unlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { stringify } from 'yaml'
-import { expect, find, inPage, waitUntil } from '../../support/harness.mjs'
+import { expect, find, inPage, waitUntil } from './harness.mjs'
 import { project } from './shared.mjs'
 
 export const owner = 'human:owner'

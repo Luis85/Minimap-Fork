@@ -3,8 +3,8 @@
 // ohne zweiten Prozess. Die Shell ist `tests/e2e/fixtures/fake-shell.cjs`; Frist, Puffer und
 // Schließen nach dem Neuladen prüfen die Unit-Tests mit Fake-PTY (`terminals.test.ts`).
 import { expect, find, findAll, inPage, innerText, keys, page, test, waitUntil } from '../support/harness.mjs'
-import { environmentReady, goTo, sidebarTab, treeRow } from './support/shared.mjs'
-import { nordlicht } from './support/nordlicht.mjs'
+import { environmentReady, goTo, sidebarTab, treeRow } from '../support/shared.mjs'
+import { nordlicht } from '../support/nordlicht.mjs'
 
 /** Der Puffer des Terminals der Shell, in Kachel oder Feld, als Text. */
 const bufferText = () =>

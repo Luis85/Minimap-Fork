@@ -26,9 +26,9 @@ import {
   liveText,
   expectLive,
   timesAnnounced,
-  capture
-} from './support/shared.mjs'
-import { nordlicht } from './support/nordlicht.mjs'
+  readmeShot
+} from '../support/shared.mjs'
+import { nordlicht } from '../support/nordlicht.mjs'
 
 nordlicht(({ openProject }) => {
   test('zeigt den Git-Branch in der Statusleiste und folgt einem Wechsel', async () => {
@@ -64,7 +64,7 @@ nordlicht(({ openProject }) => {
       await expectLive('Session wird gestartet …')
       await expect(find('.start-steps li.done')).toContainText('Startordner geprüft', innerText)
       const before = await rectsOfSession()
-      await capture('start-schritte')
+      await readmeShot('start-schritte')
       // Im Raster steht die neue Session als Kachel, ohne Meldung in der Ecke.
       await backToGrid()
       await expect(find('.starting-tile .status-word')).toHaveText('startet', innerText)
@@ -88,7 +88,7 @@ nordlicht(({ openProject }) => {
       await expect(question()).not.toBeAttached()
       await expect(find('button=Erneut versuchen', find('.start-steps'))).toBeVisible()
       expect(await rectsOfSession()).toEqual(before)
-      await capture('start-gescheitert')
+      await readmeShot('start-gescheitert')
 
       await find('button=In Minimap bestätigen').click()
       await waitUntil(async () => (await shown()).includes('Vertraust du diesem Ordner?'))

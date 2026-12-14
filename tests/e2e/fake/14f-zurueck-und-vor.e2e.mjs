@@ -2,9 +2,9 @@ import { readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { sessionTitles } from '../fixtures/fixtures.mjs'
 import { Key, expect, find, findAll, inPage, innerText, keys, test, waitUntil, e2eRoot } from '../support/harness.mjs'
-import { project, goTo, menuOf, chooseInEntryMenu, restoreMenus } from './support/shared.mjs'
-import { nordlicht } from './support/nordlicht.mjs'
-import { openInWorkspace } from './support/workspace-fields.mjs'
+import { project, goTo, menuOf, chooseInEntryMenu, restoreMenus } from '../support/shared.mjs'
+import { nordlicht } from '../support/nordlicht.mjs'
+import { openInWorkspace } from '../support/workspace-fields.mjs'
 
 nordlicht(({ openProject }) => {
   test.describe('Zurück und Vor mit Anordnungen (app-rahmen/44)', () => {

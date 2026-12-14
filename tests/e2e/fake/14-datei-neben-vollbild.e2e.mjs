@@ -15,9 +15,9 @@ import {
   waitUntil,
   e2eRoot
 } from '../support/harness.mjs'
-import { project, backToGrid, menuOf, chooseInEntryMenu, enabledInsert, restoreMenus } from './support/shared.mjs'
-import { nordlicht } from './support/nordlicht.mjs'
-import { openInWorkspace } from './support/workspace-fields.mjs'
+import { project, backToGrid, menuOf, chooseInEntryMenu, enabledInsert, restoreMenus } from '../support/shared.mjs'
+import { nordlicht } from '../support/nordlicht.mjs'
+import { openInWorkspace } from '../support/workspace-fields.mjs'
 
 nordlicht(({ openProject }) => {
   test.describe('Datei neben das Vollbild ziehen', () => {

@@ -1,6 +1,6 @@
 import { readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { projectName } from '../../fixtures/fixtures.mjs'
+import { projectName } from '../fixtures/fixtures.mjs'
 import {
   clickClosingWindow,
   closeCurrentWindow,
@@ -16,8 +16,8 @@ import {
   waitUntil,
   windows,
   e2eRoot
-} from '../../support/harness.mjs'
-import { host } from '../../support/driver.mjs'
+} from './harness.mjs'
+import { host } from './driver.mjs'
 import {
   projectCard,
   startTitle,

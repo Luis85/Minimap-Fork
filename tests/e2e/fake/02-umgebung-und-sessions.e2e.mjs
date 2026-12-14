@@ -37,9 +37,9 @@ import {
   withDialogs,
   pick,
   assetShot,
-  capture
-} from './support/shared.mjs'
-import { nordlicht } from './support/nordlicht.mjs'
+  readmeShot
+} from '../support/shared.mjs'
+import { nordlicht } from '../support/nordlicht.mjs'
 
 nordlicht(({ openProject, start, startPage }) => {
   test('öffnet die Umgebung einmal und zeigt Sessions nach Status', async () => {
@@ -60,7 +60,7 @@ nordlicht(({ openProject, start, startPage }) => {
         if (!path) throw new Error('Pfad der Beispielumgebung fehlt.')
         path.textContent = `/Projekte/${name}`
       }, projectName)
-      await capture('startseite')
+      await readmeShot('startseite')
     }
 
     const projectWindow = await openProject()
@@ -74,7 +74,7 @@ nordlicht(({ openProject, start, startPage }) => {
     const titles = (await findAll('main h2').allInnerTexts()).map((title) => title.trim())
     expect(titles).toEqual([sessionTitles.review, sessionTitles.active])
     await expect(explorerRow('README.md')).toBeVisible()
-    await capture('session-raster')
+    await readmeShot('session-raster')
 
     start.window = await showStartPage()
     await expectWindows(startTitle, projectName)
@@ -178,7 +178,7 @@ nordlicht(({ openProject, start, startPage }) => {
     } finally {
       await external.restore()
     }
-    await capture('leseansicht')
+    await readmeShot('leseansicht')
 
     await backToGrid()
     // Mit Zahl; ein Eintrag öffnet die Leseansicht (U13).

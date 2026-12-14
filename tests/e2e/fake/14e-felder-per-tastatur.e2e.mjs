@@ -2,8 +2,8 @@ import { rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { Key, expect, find, findAll, inPage, innerText, keys, test, waitUntil } from '../support/harness.mjs'
 import { host } from '../support/driver.mjs'
-import { project, goTo, menuOf, chooseInEntryMenu, restoreMenus, expectLive } from './support/shared.mjs'
-import { nordlicht } from './support/nordlicht.mjs'
+import { project, goTo, menuOf, chooseInEntryMenu, restoreMenus, expectLive } from '../support/shared.mjs'
+import { nordlicht } from '../support/nordlicht.mjs'
 
 nordlicht(({ openProject }) => {
   test.describe('Felder per Tastatur und Ansage (app-rahmen/41)', () => {

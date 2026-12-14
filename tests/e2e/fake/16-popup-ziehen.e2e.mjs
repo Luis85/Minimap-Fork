@@ -15,8 +15,8 @@ import {
   waitUntil,
   e2eRoot
 } from '../support/harness.mjs'
-import { project, backToGrid, sidebarTab, treeRow } from './support/shared.mjs'
-import { nordlicht } from './support/nordlicht.mjs'
+import { project, backToGrid, sidebarTab, treeRow } from '../support/shared.mjs'
+import { nordlicht } from '../support/nordlicht.mjs'
 
 nordlicht(({ openProject }) => {
   test.describe('Session aus dem Raster-Popup daneben ziehen', () => {

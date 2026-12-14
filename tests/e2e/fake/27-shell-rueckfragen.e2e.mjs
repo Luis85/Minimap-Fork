@@ -28,8 +28,8 @@ import {
   switchFolder,
   switchToNewWindow,
   withDialogs
-} from './support/shared.mjs'
-import { nordlicht } from './support/nordlicht.mjs'
+} from '../support/shared.mjs'
+import { nordlicht } from '../support/nordlicht.mjs'
 
 /** Die letzten Zeilen der Shell im Feld, als Text. */
 const screenOf = () =>

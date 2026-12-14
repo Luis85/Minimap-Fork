@@ -15,8 +15,8 @@ import {
   withDialogs,
   pick,
   assetShot
-} from './support/shared.mjs'
-import { nordlicht } from './support/nordlicht.mjs'
+} from '../support/shared.mjs'
+import { nordlicht } from '../support/nordlicht.mjs'
 
 nordlicht(({ openProject, start, startPage, switchToProjectWindow }) => {
   test.describe('Ordner öffnen und wechseln', () => {

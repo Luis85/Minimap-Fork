@@ -3,8 +3,8 @@ import { join } from 'node:path'
 import { sessionTitles } from '../fixtures/fixtures.mjs'
 import { Key, expect, find, keys, test, waitUntil, e2eRoot } from '../support/harness.mjs'
 import { host } from '../support/driver.mjs'
-import { project, sessionHeading, backToGrid } from './support/shared.mjs'
-import { nordlicht } from './support/nordlicht.mjs'
+import { project, sessionHeading, backToGrid } from '../support/shared.mjs'
+import { nordlicht } from '../support/nordlicht.mjs'
 
 nordlicht(({ openProject }) => {
   test.describe('Umbenennen', () => {

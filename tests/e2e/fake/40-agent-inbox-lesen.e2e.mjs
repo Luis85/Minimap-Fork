@@ -1,10 +1,10 @@
-import { showInboxMessages } from './support/inbox-fixture.mjs'
+import { showInboxMessages } from '../support/inbox-fixture.mjs'
 import { cp, mkdir, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { expect, find, test } from '../support/harness.mjs'
-import { nordlicht } from './support/nordlicht.mjs'
-import { project } from './support/shared.mjs'
+import { nordlicht } from '../support/nordlicht.mjs'
+import { project } from '../support/shared.mjs'
 
 const id = 'c7214167-1c9a-4203-8f5c-f945d169af2d'
 const fixture = fileURLToPath(new URL(`../../../fixtures/agent-inbox/${id}`, import.meta.url))

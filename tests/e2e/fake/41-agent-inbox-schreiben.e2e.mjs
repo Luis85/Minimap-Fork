@@ -1,9 +1,9 @@
-import { showInboxMessages, selectInboxMessages, snapshot } from './support/inbox-fixture.mjs'
+import { showInboxMessages, selectInboxMessages, snapshot } from '../support/inbox-fixture.mjs'
 import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect, find, inPage, test } from '../support/harness.mjs'
-import { nordlicht } from './support/nordlicht.mjs'
-import { project } from './support/shared.mjs'
+import { nordlicht } from '../support/nordlicht.mjs'
+import { project } from '../support/shared.mjs'
 
 const profile = `---
 schema_version: 1

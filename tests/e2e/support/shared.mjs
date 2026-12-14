@@ -1,19 +1,8 @@
 import { chmod, mkdir, readdir, readFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
-import { projectName, sessionTitles } from '../../fixtures/fixtures.mjs'
-import {
-  expect,
-  find,
-  findAll,
-  inPage,
-  page,
-  screenshot,
-  switchTo,
-  waitUntil,
-  windows,
-  e2eRoot
-} from '../../support/harness.mjs'
-import { host } from '../../support/driver.mjs'
+import { projectName, sessionTitles } from '../fixtures/fixtures.mjs'
+import { expect, find, findAll, inPage, page, screenshot, switchTo, waitUntil, windows, e2eRoot } from './harness.mjs'
+import { host } from './driver.mjs'
 
 export const project = join(e2eRoot, projectName)
 export const projectCard = () => find(`button*=${projectName}`)
@@ -268,11 +257,28 @@ export async function assetShot(name) {
   const directory = process.env.MINIMAP_E2E_ASSETS
   if (!directory) return
   await mkdir(directory, { recursive: true })
-  await capture(name, directory)
+  await shotTo(directory, name)
 }
 
-export async function capture(name, directory = process.env.MINIMAP_E2E_SCREENSHOTS, width = 1200, height = 800) {
+/**
+ * Bild der aktuellen Ansicht für das README, nur mit MINIMAP_E2E_SCREENSHOTS (`npm run screenshots`);
+ * sonst tut es nichts. Aufrufen in dem Schritt, der die Ansicht zeigt.
+ * @param {string} name Dateiname ohne `.png`
+ * @returns {Promise<void>}
+ */
+export async function readmeShot(name) {
+  const directory = process.env.MINIMAP_E2E_SCREENSHOTS
   if (!directory) return
+  await shotTo(directory, name)
+}
+
+/**
+ * Bild der aktuellen Ansicht nach `directory/<name>.png`, in fester Größe und mit neutralem Pfad
+ * in der Statusleiste.
+ * @param {string} directory
+ * @param {string} name
+ */
+export async function shotTo(directory, name, width = 1200, height = 800) {
   await host.viewport.set(width, height)
   // Im Bild ein neutraler Pfad statt des Testordners unter %TEMP% mit dem Namen des Nutzers (Nachlauf 02).
   const shownPath = await inPage(() => {

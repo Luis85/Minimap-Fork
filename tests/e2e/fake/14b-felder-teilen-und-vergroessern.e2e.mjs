@@ -16,8 +16,8 @@ import {
   waitUntil,
   e2eRoot
 } from '../support/harness.mjs'
-import { project, goTo, menuOf, chooseInEntryMenu, restoreMenus } from './support/shared.mjs'
-import { nordlicht } from './support/nordlicht.mjs'
+import { project, goTo, menuOf, chooseInEntryMenu, restoreMenus } from '../support/shared.mjs'
+import { nordlicht } from '../support/nordlicht.mjs'
 
 nordlicht(({ openProject }) => {
   test.describe('Felder teilen und schließen (app-rahmen/38)', () => {

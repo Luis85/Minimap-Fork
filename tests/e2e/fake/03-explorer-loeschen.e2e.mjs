@@ -24,9 +24,9 @@ import {
   menuOf,
   chooseInEntryMenu,
   restoreMenus,
-  capture
-} from './support/shared.mjs'
-import { nordlicht } from './support/nordlicht.mjs'
+  readmeShot
+} from '../support/shared.mjs'
+import { nordlicht } from '../support/nordlicht.mjs'
 
 /**
  * Hält `folder` an seinem Platz, bis die zurückgegebene Funktion es freigibt:
@@ -69,7 +69,7 @@ nordlicht(({ openProject }) => {
     const form = find('dialog[open]')
     await expect(find('h1', form)).toHaveText('Neue Session', innerText)
     await expect(find('button*=Starten', form)).toBeEnabled()
-    await capture('neue-session')
+    await readmeShot('neue-session')
     await keys(Key.Escape)
     await expect(form).not.toBeVisible()
   })

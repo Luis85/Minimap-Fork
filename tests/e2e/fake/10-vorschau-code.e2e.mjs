@@ -13,8 +13,8 @@ import {
   waitUntil
 } from '../support/harness.mjs'
 import { host } from '../support/driver.mjs'
-import { project, explorerRow, preview, coloredCode, copyWholePreview, closeOtherFields } from './support/shared.mjs'
-import { nordlicht } from './support/nordlicht.mjs'
+import { project, explorerRow, preview, coloredCode, copyWholePreview, closeOtherFields } from '../support/shared.mjs'
+import { nordlicht } from '../support/nordlicht.mjs'
 
 nordlicht(({ openProject }) => {
   test('nummeriert die Zeilen in Code und Text, aber nicht in gerendertem Markdown', async () => {

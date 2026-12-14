@@ -15,8 +15,8 @@ import {
   waitUntil
 } from '../support/harness.mjs'
 import { host } from '../support/driver.mjs'
-import { project, backToGrid, showFeatures } from './support/shared.mjs'
-import { nordlicht } from './support/nordlicht.mjs'
+import { project, backToGrid, showFeatures } from '../support/shared.mjs'
+import { nordlicht } from '../support/nordlicht.mjs'
 import {
   agentsFile,
   card,
@@ -28,7 +28,7 @@ import {
   ticket,
   useBoardTickets,
   waitForFile
-} from './support/workflow-board.mjs'
+} from '../support/workflow-board.mjs'
 
 nordlicht(({ openProject }) => {
   test.describe('Workflow-Board (workflow-board/09)', () => {

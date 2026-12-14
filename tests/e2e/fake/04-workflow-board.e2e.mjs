@@ -14,8 +14,8 @@ import {
   waitUntil
 } from '../support/harness.mjs'
 import { host } from '../support/driver.mjs'
-import { explorerRow, showFeatures, lockTicket, capture } from './support/shared.mjs'
-import { nordlicht } from './support/nordlicht.mjs'
+import { explorerRow, showFeatures, lockTicket, readmeShot } from '../support/shared.mjs'
+import { nordlicht } from '../support/nordlicht.mjs'
 import {
   backToFeatures,
   card,
@@ -26,7 +26,7 @@ import {
   ticket,
   useBoardTickets,
   waitForFile
-} from './support/workflow-board.mjs'
+} from '../support/workflow-board.mjs'
 
 nordlicht(({ openProject }) => {
   test.describe('Workflow-Board (workflow-board/09)', () => {
@@ -41,7 +41,7 @@ nordlicht(({ openProject }) => {
       await expect(row).toContainText('2 offen', innerText)
       await expect(row).toContainText('1 blockiert', innerText)
       await expect(row).toContainText('1 geschlossen', innerText)
-      await capture('workflow-features')
+      await readmeShot('workflow-features')
       await row.click()
 
       await expect(find('h1=Alpha')).toBeVisible()
@@ -180,7 +180,7 @@ nordlicht(({ openProject }) => {
       )
       await openCard('02')
       await expect(details()).toContainText('mit Kommentar', innerText)
-      await capture('workflow-ticket')
+      await readmeShot('workflow-ticket')
       const size = await host.window.size({ containing: 'Nordlicht' })
       if (!size) throw new Error('Das Fenster Nordlicht hat keine Größe.')
       const [width, height] = size

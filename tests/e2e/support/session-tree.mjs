@@ -1,19 +1,9 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { projectName } from '../../fixtures/fixtures.mjs'
-import {
-  expect,
-  find,
-  findAll,
-  inPage,
-  restartApp,
-  switchTo,
-  waitUntil,
-  windows,
-  e2eRoot
-} from '../../support/harness.mjs'
+import { projectName } from '../fixtures/fixtures.mjs'
+import { expect, find, findAll, inPage, restartApp, switchTo, waitUntil, windows, e2eRoot } from './harness.mjs'
 import { expectWindows, showStartPage, startTitle, windowTitles } from './shared.mjs'
-import { host } from '../../support/driver.mjs'
+import { host } from './driver.mjs'
 
 // Hilfen der Fälle zum Session-Baum (22-session-baum, 22b-session-baum-menue).
 

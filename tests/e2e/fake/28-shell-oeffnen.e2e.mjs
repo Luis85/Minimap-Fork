@@ -5,8 +5,8 @@
 import { expect, find, findAll, inPage, innerText, keys, pause, test, waitUntil } from '../support/harness.mjs'
 import { host } from '../support/driver.mjs'
 import { projectName } from '../fixtures/fixtures.mjs'
-import { backToGrid, capture, goTo, project } from './support/shared.mjs'
-import { nordlicht } from './support/nordlicht.mjs'
+import { backToGrid, readmeShot, goTo, project } from '../support/shared.mjs'
+import { nordlicht } from '../support/nordlicht.mjs'
 
 /** Die letzten Zeilen in den Puffern der Shells in den Feldern, als Text. */
 const screenOf = () =>
@@ -61,7 +61,7 @@ nordlicht(({ openProject }) => {
     await waitUntil(async () => (await screenOf()).includes('TERM=xterm-256color'))
     await keys('env CLAUDECODE', 'Enter')
     await waitUntil(async () => (await screenOf()).includes('CLAUDECODE=(leer)'))
-    await capture('shell-vollbild')
+    await readmeShot('shell-vollbild')
 
     // Im Raster: die Kachel hinter allen Sessions, „offen“ als Wort, in der Anordnung; die Zähler bleiben.
     await backToGrid()
@@ -74,7 +74,7 @@ nordlicht(({ openProject }) => {
     await expect(findAll('.raster > article.shell')).toHaveCount(1)
     await expect(counts).toHaveText(before, innerText)
     await waitUntil(() => inPage(() => !!document.querySelector('article.shell .live .host')?.minimapTerminal))
-    await capture('shell-kachel')
+    await readmeShot('shell-kachel')
 
     // Ein Klick auf die Kachel führt in ihr Feld, ohne zweite Shell.
     await last.locator('.open-session').click()

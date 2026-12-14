@@ -27,7 +27,7 @@ import {
   transcripts,
   treeRow,
   onlyStartPage
-} from './support/session-tree.mjs'
+} from '../support/session-tree.mjs'
 
 test.describe('Session-Baum (sessions/42)', () => {
   let seededAgents

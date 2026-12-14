@@ -8,8 +8,8 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { projectName } from '../fixtures/fixtures.mjs'
 import { Key, expect, find, innerText, keys, test, waitUntil, e2eRoot } from '../support/harness.mjs'
-import { project, showFeatures } from './support/shared.mjs'
-import { nordlicht } from './support/nordlicht.mjs'
+import { project, showFeatures } from '../support/shared.mjs'
+import { nordlicht } from '../support/nordlicht.mjs'
 
 nordlicht(({ openProject }) => {
   test.describe('Board mit Tickets aus Worktrees', () => {

@@ -13,8 +13,8 @@ import {
   waitUntil,
   windows
 } from '../support/harness.mjs'
-import { nordlicht } from './support/nordlicht.mjs'
-import { environmentReady, pick, switchToNewWindow, withDialogs } from './support/shared.mjs'
+import { nordlicht } from '../support/nordlicht.mjs'
+import { environmentReady, pick, switchToNewWindow, withDialogs } from '../support/shared.mjs'
 import {
   changeLimits,
   chatRoot,
@@ -28,7 +28,7 @@ import {
   snapshot,
   selectInboxMessages,
   waitForDelivery
-} from './support/inbox-fixture.mjs'
+} from '../support/inbox-fixture.mjs'
 
 // Der Umschalter der Titelleiste öffnet den gewählten Ordner neben Nordlicht.
 // Das ursprüngliche Fenster bleibt für die anschließende Gegenprobe offen.

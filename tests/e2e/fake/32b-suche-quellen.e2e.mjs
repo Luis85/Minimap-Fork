@@ -3,9 +3,9 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { sessionTitles } from '../fixtures/fixtures.mjs'
 import { Key, expect, find, innerText, keys, test } from '../support/harness.mjs'
-import { backToGrid, project } from './support/shared.mjs'
-import { details, minimapDir, scratch } from './support/workflow-board.mjs'
-import { nordlicht } from './support/nordlicht.mjs'
+import { backToGrid, project } from '../support/shared.mjs'
+import { details, minimapDir, scratch } from '../support/workflow-board.mjs'
+import { nordlicht } from '../support/nordlicht.mjs'
 
 // Die Suche findet Sessions, Tickets und Chats und öffnet sie wie ein Klick (suche/03).
 const chatId = 'c7214167-1c9a-4203-8f5c-f945d169af2d'

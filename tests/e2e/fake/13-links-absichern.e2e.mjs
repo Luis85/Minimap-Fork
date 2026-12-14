@@ -24,9 +24,9 @@ import {
   restoreMenus,
   withDialogs,
   waitForCalls,
-  capture
-} from './support/shared.mjs'
-import { nordlicht } from './support/nordlicht.mjs'
+  readmeShot
+} from '../support/shared.mjs'
+import { nordlicht } from '../support/nordlicht.mjs'
 
 nordlicht(({ openProject }) => {
   test.describe('Links und Öffnen absichern (Feinschliff 18)', () => {
@@ -126,7 +126,7 @@ nordlicht(({ openProject }) => {
         await expect(question).toBeVisible()
         await expect(find('code.address', question)).toHaveText('https://evil.example.net/x', innerText)
         await expect(find('button.cancel', question)).toBeFocused()
-        await capture('link-rueckfrage')
+        await readmeShot('link-rueckfrage')
         // Bis „Öffnen“ geht nichts an den Browser.
         await pause(300)
         expect(await external.calls()).toEqual([])

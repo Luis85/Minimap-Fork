@@ -2,7 +2,7 @@ import { rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect, find, inPage, innerText, test, waitUntil, e2eRoot } from '../support/harness.mjs'
 import { host } from '../support/driver.mjs'
-import { isMac, isWindows, assetShot } from './support/shared.mjs'
+import { isMac, isWindows, assetShot } from '../support/shared.mjs'
 
 // Der erste Fall des Laufs: Das Testprofil beginnt ohne `claude` (fixtures.mjs).
 // Später ginge es nicht mehr, denn eine gelungene Prüfung gilt bis zum Ende der App.

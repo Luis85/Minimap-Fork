@@ -27,9 +27,9 @@ import {
   withDialogs,
   recordDiagnostics,
   saveDiagnostics,
-  capture
-} from './support/shared.mjs'
-import { nordlicht } from './support/nordlicht.mjs'
+  readmeShot
+} from '../support/shared.mjs'
+import { nordlicht } from '../support/nordlicht.mjs'
 
 nordlicht(({ openProject }) => {
   test('zeigt das Terminal erst, wenn sein Bild steht, und gibt vorher Getipptes weiter', async () => {
@@ -70,7 +70,7 @@ nordlicht(({ openProject }) => {
       await find('.start-steps .steps').click()
       await keys(' klick')
       await expect(find('.start-steps .typed')).toHaveText(`${early} klick`, innerText)
-      await capture('start-erstes-bild')
+      await readmeShot('start-erstes-bild')
       await expect(find('.start-steps')).not.toBeAttached()
       // Der Abschluss steht im Live-Bereich, auch wenn die Schritte schon weg sind (T17).
       await expectLive('Session bereit')
@@ -110,7 +110,7 @@ nordlicht(({ openProject }) => {
       await expect(alert()).toContainText('Fehler: keine Verbindung zur Session.', innerText)
       await expect(alert()).toContainText('Später erneut versuchen.', innerText)
       await expect(alert()).not.toContainText('Attaching', innerText)
-      await capture('anhaengen-gescheitert')
+      await readmeShot('anhaengen-gescheitert')
       // „Erneut versuchen“ zeigt wieder die Schritte (T2), dann wieder Meldung und Knopf.
       await find('button=Erneut versuchen', find('.start-steps')).click()
       await expect(alert()).not.toBeAttached()
@@ -146,7 +146,7 @@ nordlicht(({ openProject }) => {
       await openProject()
       await expect(surface()).toContainText('Verbinden gescheitert', innerText)
       await expect(find('button=Erneut versuchen', surface())).toBeVisible()
-      await capture('kachel-gescheitert')
+      await readmeShot('kachel-gescheitert')
       // Der Knopf hängt neu an: Das nachgebaute attach läuft wieder.
       await rm(fixture)
       await find('button=Erneut versuchen', surface()).click()
@@ -270,7 +270,7 @@ nordlicht(({ openProject }) => {
       await expect(find('.terminal-frame .host:not(.waiting)')).toBeAttached()
       await rm(fixture)
       await expect(banner()).toContainText('Code 1', innerText)
-      await capture('vollbild-beendet')
+      await readmeShot('vollbild-beendet')
       await find('button=Neu verbinden', banner()).click()
       await waitUntil(
         () =>

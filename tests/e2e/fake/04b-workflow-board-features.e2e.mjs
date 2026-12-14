@@ -22,8 +22,8 @@ import {
   lockTicket,
   expectWindows,
   showStartPage
-} from './support/shared.mjs'
-import { nordlicht } from './support/nordlicht.mjs'
+} from '../support/shared.mjs'
+import { nordlicht } from '../support/nordlicht.mjs'
 import {
   agentsFile,
   backToFeatures,
@@ -34,7 +34,7 @@ import {
   ticket,
   useBoardTickets,
   waitForFile
-} from './support/workflow-board.mjs'
+} from '../support/workflow-board.mjs'
 
 nordlicht(({ openProject, start }) => {
   test.describe('Workflow-Board (workflow-board/09)', () => {
