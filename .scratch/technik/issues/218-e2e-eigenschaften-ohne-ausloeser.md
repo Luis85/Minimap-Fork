@@ -20,3 +20,5 @@ Strategie: `docs/e2e-teststrategie.md`. Rezept: `docs/howto/e2e-journey.md`. Pla
 - [ ] `npm run test:e2e -- --stage=fake` und `npm run check` laufen grün.
 
 ## Comments
+
+- 2026-12-14, übergeben von technik/207: „das Fenster misst wie in der CI 1024 × 684 (technik/191)“, `tests/e2e/fake/01-erster-start.e2e.mjs:9`. Eine Prüfung ohne Auslöser durch den Nutzer (Größe des ersten Fensters), darum eine Eigenschaft. Die Datei enthält nur noch diesen Fall; er läuft als erster des Laufs mit dem ersten Fenster, was in `eigenschaften/` (nach `fake/` und `jobs/` sortiert) nicht mehr gilt: Dort vorher prüfen, ob Fenster und Maße nach den Journeys noch dieselben sind. Der Kommentar in `tests/e2e/fixtures/fixtures.mjs:122` („Der erste Fall prüft die Seite „claude fehlt““) stimmt seit technik/207 nicht mehr: Die Journey „Projekt aufnehmen › Claude Code nachinstallieren“ startet die App selbst ohne `claude` neu; `claude-fehlt` am Anfang räumt jetzt der erste Rahmen `nordlicht()` weg.
