@@ -1,6 +1,6 @@
 /**
  * Der Filter der Übersicht der Tastenkürzel (hotkeys-anzeigen/02): findet nach
- * Aktion, Ort, Bereich und Taste, ohne Groß- und Kleinschreibung. Er sagt, wo der
+ * Aktion, Ort, Bereich und Taste (auch nach ihrem Namen), ohne Groß- und Kleinschreibung. Er sagt, wo der
  * Treffer steht, damit der Dialog (hotkeys-anzeigen/03) ihn markieren kann, ohne
  * selbst zu suchen.
  */
@@ -38,7 +38,10 @@ function findInRow(row: OverviewRow, query: string): FoundRow['found'] {
   const action = rangeIn(row.action, query)
   const where = row.where === undefined ? undefined : rangeIn(row.where, query)
   const keyQuery = compact(query)
-  const keys = row.keys.flatMap((key, index) => (compact(key).includes(keyQuery) ? [index] : []))
+  // Auch nach dem Namen der Taste: „pfeil links“ findet „←“, „home“ findet „Pos1“.
+  const keys = row.keys.flatMap((key, index) =>
+    [key, row.keyNames[index] ?? ''].some((text) => compact(text).includes(keyQuery)) ? [index] : []
+  )
   return { ...(action && { action }), ...(where && { where }), keys }
 }
 

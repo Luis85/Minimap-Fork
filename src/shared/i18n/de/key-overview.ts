@@ -71,6 +71,15 @@ export const keyOverview = {
     Escape: 'Esc',
     Delete: 'Entf',
     ContextMenu: 'Menütaste'
+  },
+  /** Namen von Tasten nur für den Filter; die Beschriftung bleibt (← ↑ → ↓, Pos1). */
+  keyNames: {
+    Left: 'Pfeil links',
+    Right: 'Pfeil rechts',
+    Up: 'Pfeil hoch',
+    Down: 'Pfeil runter',
+    Home: 'Home',
+    End: 'End'
   }
 }
 

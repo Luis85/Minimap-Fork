@@ -62,5 +62,6 @@ export const keyOverview: KeyOverviewMessages = {
     Escape: 'Esc',
     Delete: 'Delete',
     ContextMenu: 'Menu key'
-  }
+  },
+  keyNames: { Left: 'Left arrow', Right: 'Right arrow', Up: 'Up arrow', Down: 'Down arrow', Home: 'Home', End: 'End' }
 }

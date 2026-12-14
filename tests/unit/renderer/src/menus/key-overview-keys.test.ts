@@ -43,6 +43,7 @@ describe('Tasten einer Zeile', () => {
     ids: ['x'],
     action: 'X',
     keys,
+    keyNames: keys,
     series,
     found: { keys: found }
   })

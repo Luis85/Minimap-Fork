@@ -38,6 +38,8 @@ export interface OverviewRow {
   where?: string
   /** Beschriftet wie Menü und Tooltip (`keyLabel`): „Cmd+Shift+R“. */
   keys: readonly string[]
+  /** Je Taste in `keys` ihr Name zum Suchen („Cmd+Alt+Pfeil runter“); angezeigt wird er nicht. */
+  keyNames: readonly string[]
   /** Die Tasten sind eine Reihe (← ↑ → ↓), nicht gleichwertig („oder“). */
   series: boolean
 }
@@ -169,6 +171,19 @@ export function overviewKeyLabel(keys: KeySpec, host: PlatformId, m: Messages): 
     .join('+')
 }
 
+/**
+ * Der Name der Tasten zum Suchen: wie die Beschriftung, aber Pfeile und Pos1/Ende
+ * mit Namen je Sprache (`keyOverview.keyNames`): „Cmd+Alt+Pfeil runter“.
+ */
+function overviewKeyName(keys: KeySpec, host: PlatformId, m: Messages): string {
+  const spoken: Record<string, string> = m.keyOverview.keyNames
+  const names: Record<string, string> = m.keyOverview.keys
+  return acceleratorOf(keys, host)
+    .split('+')
+    .map((part) => spoken[part] ?? names[keyLabel(part)] ?? keyLabel(part))
+    .join('+')
+}
+
 /** Eine Zeile, bevor gleiche Aktionen zusammenkommen. */
 interface Source {
   id: string
@@ -220,18 +235,30 @@ function catalogSources({ host, window }: OverviewContext): Source[] {
 export function buildKeyOverview(context: OverviewContext): OverviewArea[] {
   const { host, m } = context
   const rows = new Map<OverviewAreaId, OverviewRow[]>()
-  const byAction = new Map<string, { ids: string[]; keys: string[] }>()
+  const byAction = new Map<string, { ids: string[]; keys: string[]; keyNames: string[] }>()
   for (const source of [...commandSources(context), ...catalogSources(context)]) {
     const action = source.title(m)
     const place = source.where?.(m)
     const keys = source.keys.map((spec) => overviewKeyLabel(spec, host, m))
+    const keyNames = source.keys.map((spec) => overviewKeyName(spec, host, m))
     const merged = byAction.get(`${source.area}\n${action}\n${place ?? ''}`)
     if (merged) {
       merged.ids.push(source.id)
-      merged.keys.push(...keys.filter((key) => !merged.keys.includes(key)))
+      keys.forEach((key, index) => {
+        if (merged.keys.includes(key)) return
+        merged.keys.push(key)
+        merged.keyNames.push(keyNames[index]!)
+      })
       continue
     }
-    const row = { ids: [source.id], action, keys, series: source.series, ...(place !== undefined && { where: place }) }
+    const row = {
+      ids: [source.id],
+      action,
+      keys,
+      keyNames,
+      series: source.series,
+      ...(place !== undefined && { where: place })
+    }
     byAction.set(`${source.area}\n${action}\n${place ?? ''}`, row)
     rows.set(source.area, [...(rows.get(source.area) ?? []), row])
   }
