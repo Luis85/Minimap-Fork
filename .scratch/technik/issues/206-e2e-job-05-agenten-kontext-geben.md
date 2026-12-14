@@ -104,3 +104,9 @@ Je Journey eine Wirkung im Produkt kurz zurückgenommen, mit `npm run build:e2e`
 Die vier Tests der Kategorie 2 waren mit zurückgenommener Wirkung rot: `EdgeDropZones.test.ts` (Ordner am äußeren Rand), `stores/terminals.test.ts` (Einfügen ohne Erwähnung gesperrt), `ShellTerminal.drop.test.ts` (Ordner auf der Kachel), `TerminalPasteNotice.test.ts` (Hinweis „Nichts zum Einfügen“).
 
 Geänderte gemeinsame Datei: `tests/e2e/run.mjs` (`minimumPassed.fake`). `shared.mjs`, `driver.mjs` und `fixtures.mjs` bleiben unverändert.
+
+### E2E-Läufe (14. Dezember 2026, Windows)
+
+- `MINIMAP_E2E_GREP='Agenten Kontext geben' node tests/e2e/run.mjs --stage=fake`: 5 bestanden, 0 übersprungen, 0 gescheitert, 43 s, alle Journeys nacheinander in einem Profil.
+- Voller Lauf `node tests/e2e/run.mjs --stage=fake`: 215 bestanden, 1 übersprungen, 0 gescheitert, 17,1 min. Ein erster voller Lauf scheiterte an vier Journeys: Die Seitenleiste stand nach den Fällen davor auf „Work“; die Journeys öffnen jetzt den Reiter „Dateien“ selbst.
+- `minimumPassed.fake` in `tests/e2e/run.mjs`: 193 (90 % von 215, abgerundet); unter `--shard=i/3` je Teil 64.

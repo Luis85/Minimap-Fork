@@ -148,10 +148,12 @@ if (process.platform === 'linux') {
 
 /**
  * Mindestzahl bestandener Fälle je Stufe: Ein Lauf, der kaum etwas findet (falscher Filter, Specs
- * verschoben), gilt nicht als Erfolg. Bewusst unter dem Ist (Fake ~100, Real 4, davon einer nur
- * unter Windows), damit einzelne Fälle dazukommen oder wegfallen dürfen.
+ * verschoben), gilt nicht als Erfolg. Bewusst unter dem Ist, damit einzelne Fälle dazukommen oder
+ * wegfallen dürfen: Fake 90 % der bestandenen Fälle und Journeys, abgerundet (technik/206: 215 unter
+ * Windows, davon 193), wegen plattformabhängig übersprungener Fälle und ungleicher Teile; Real 4,
+ * davon einer nur unter Windows.
  */
-const minimumPassed = { fake: 80, real: 2, sprache: 1, englisch: 1 }
+const minimumPassed = { fake: 193, real: 2, sprache: 1, englisch: 1 }
 /**
  * Mit MINIMAP_E2E_GREP läuft absichtlich nur ein Teil; dann genügt ein bestandener Fall.
  * Ein Teil von `--shard` trägt seinen Anteil an der Mindestzahl.
