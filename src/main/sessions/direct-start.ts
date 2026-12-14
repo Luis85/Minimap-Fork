@@ -5,7 +5,7 @@ import { messages } from '../../shared/i18n/current'
 import type { StartPhase } from '../../shared/session-progress'
 import type { DirectTerminalSessions } from '../ports/agent-provider'
 import type { StartInput } from '../ports/claude-cli'
-import type { DirectCommand } from '../terminal/direct-commands'
+import type { DirectCommand } from '../terminal'
 
 export type DirectStartOutcome =
   | { sessionId: SessionId; cwd: AbsolutePath; directCommand: DirectCommand }
