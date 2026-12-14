@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 216: E2E Job 11 „Eine Shell nutzen“ als Journeys
 
 **What to build:** Die Fälle aus 25-shell-neuladen, 26-shell-ende-schliessen, 27-shell-rueckfragen, 28-shell-oeffnen, 31-shell-start-widerrufen unter `tests/e2e/fake/` werden zu Journeys in `tests/e2e/jobs/11-eine-shell-nutzen/`, nach unten verschoben oder gestrichen.
@@ -155,3 +159,5 @@ Gemeinsame Dateien: keine geändert (`shared.mjs`, `driver.mjs`, `fixtures.mjs`,
 - Rot sehen: Lauf 1 0 bestanden, 7 gescheitert (3 an ihrem Schritt, 4 beim Start der App), 3 nicht gelaufen; Lauf 2 2 bestanden, 8 gescheitert, 3,4 min; Lauf 3 und 4 je 1 gescheitert.
 - `node tests/e2e/run.mjs --stage=fake --files=28` (was in `28-shell-oeffnen.e2e.mjs` bleibt): 3 bestanden, 0 übersprungen, 0 gescheitert, 44 s.
 - Journeys neu: 10. Alte Fälle entfernt: 16 (25: 1, 26: 4, 27: 6, 28: 2, 31: 1, 69: 2); 3 bleiben für technik/218.
+
+- 2026-12-14, Orchestrator: gebaut in Welle 3, Prüfung am Ende. Commits 26e03511e bis 4ed1dadd1. Gezielt 9 von 10 grün; UC 5 Hauptweg (Zwischenablage) scheiterte bei gesperrtem Bildschirm, grün und rot sehen offen. Journeys +10, alte Fälle -16; 28-c bis 28-e an technik/218.
