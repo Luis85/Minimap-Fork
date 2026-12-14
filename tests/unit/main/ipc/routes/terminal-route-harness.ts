@@ -73,6 +73,7 @@ export function world(terminalAllowed?: TerminalDependencies['terminalAllowed'])
 
   return {
     scopes,
+    terminals,
     ptys,
     sessions,
     registry,
