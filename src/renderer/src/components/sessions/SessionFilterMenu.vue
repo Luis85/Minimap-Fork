@@ -15,6 +15,7 @@
  */
 import { computed, nextTick, ref, useId, watch } from 'vue'
 import { storeToRefs } from 'pinia'
+import type { Session } from '../../../../shared/session'
 import { useMessages } from '../../composables/use-i18n'
 import { useNow } from '../../composables/use-now'
 import { usePopupMenu } from '../../composables/use-popup-menu'
@@ -51,9 +52,12 @@ const { open, hide, onToggleKey, onMenuKey } = usePopupMenu(root, toggle, {
   open: menuOpen
 })
 
-/** Gezählt wird, was der ungefilterte Baum zeigt: ohne Archivierte und alte Beendete. */
-const counted = computed(() => sessionsInTree(sessions.sessions ?? [], now.value))
-const groups = computed(() => shownGroups(counted.value))
+/**
+ * Gezählt wird, was der Baum mit der Wahl zeigte: ohne Archivierte und alte Beendete, und
+ * wie dort erst gefiltert, dann gewählt. Welche Gruppen stehen, sagt der ungefilterte Baum.
+ */
+const inTree = (list: readonly Session[]) => sessionsInTree(list, now.value)
+const groups = computed(() => shownGroups(inTree(sessions.sessions ?? [])))
 
 interface Item {
   key: string
@@ -80,7 +84,7 @@ const display = computed(() => ({
 
 /** Die Gruppen des Menüs: Status, dann Anbieter, Art und Konto, soweit sie stehen, zuletzt „Anzeige“. */
 const sections = computed(() => {
-  const view = filterMenu(counted.value, filters.selection)
+  const view = filterMenu(sessions.sessions ?? [], filters.selection, inTree)
   const status = view.statuses.map((entry): Item => ({
     key: entry.value,
     role: 'menuitemcheckbox',

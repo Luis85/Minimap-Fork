@@ -71,22 +71,41 @@ function without(selection: Selection, skip: IdentityKey | 'status'): Selection 
   return skip === 'status' ? { ...selection, status: [] } : { ...selection, [skip]: ALL[skip] }
 }
 
-function counter(sessions: readonly Identity[], selection: Selection, skip: IdentityKey | 'status') {
+/**
+ * Was der Baum aus einer gefilterten Liste zeigt (`sessionsInTree`): Er filtert zuerst und
+ * wählt dann, etwa ohne alte Beendete, deren laufende Nachfahren weggefiltert sind.
+ */
+type InTree<S> = (sessions: readonly S[]) => readonly S[]
+
+function counter<S extends Identity>(
+  sessions: readonly S[],
+  selection: Selection,
+  skip: IdentityKey | 'status',
+  inTree: InTree<S>
+) {
   const others = sessions.filter((item) => matchesSession(item, without(selection, skip)))
-  return (test: (item: Identity) => boolean) => others.filter(test).length
+  return (test: (item: Identity) => boolean) => inTree(others.filter(test)).length
 }
 
-/** Das ganze Menü: Status mit Häkchen, dann die Gruppen mit je einer Wahl, je Eintrag die Zahl. */
-export function filterMenu(sessions: readonly Identity[], selection: Selection): FilterMenu {
-  const byStatus = counter(sessions, selection, 'status')
+/**
+ * Das ganze Menü: Status mit Häkchen, dann die Gruppen mit je einer Wahl, je Eintrag die Zahl
+ * der Sessions, die der Baum mit dieser Wahl zeigte (`inTree`; ohne: die Liste, wie sie ist).
+ * Welche Gruppen stehen, sagt der ungefilterte Baum.
+ */
+export function filterMenu<S extends Identity>(
+  sessions: readonly S[],
+  selection: Selection,
+  inTree: InTree<S> = (list) => list
+): FilterMenu {
+  const byStatus = counter(sessions, selection, 'status', inTree)
   const chosen = selection.status ?? []
   const statuses = menuStatuses.map((value) => ({
     value,
     checked: chosen.includes(value),
     count: byStatus((item) => item.status === value)
   }))
-  const groups = [...shownGroups(sessions)].map(([key, values]): IdentityGroup => {
-    const count = counter(sessions, selection, key)
+  const groups = [...shownGroups(inTree(sessions))].map(([key, values]): IdentityGroup => {
+    const count = counter(sessions, selection, key, inTree)
     const current = selection[key] || ALL[key]
     return {
       key,

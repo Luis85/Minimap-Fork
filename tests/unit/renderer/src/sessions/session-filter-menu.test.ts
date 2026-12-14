@@ -10,6 +10,8 @@ import {
   shownGroups
 } from '@src/renderer/src/sessions/session-filter-menu'
 import { matchesSession } from '@src/renderer/src/sessions/session-identity'
+import { session } from '@tests/unit/builders'
+import { RECENT_ENDED_MS, sessionsInTree } from '@src/renderer/src/sessions/session-tree'
 
 type Identity = Pick<Session, 'kind' | 'status' | 'providerId' | 'accountNumber'>
 const words = messagesFor('de')
@@ -116,5 +118,25 @@ describe('Chip „Filter aktiv: …“', () => {
   it('der leere Treffer unterscheidet reinen Statusfilter und andere Filter', () => {
     expect(identityFiltered({ status: ['free'] })).toBe(false)
     expect(identityFiltered({ status: ['free'], kind: 'native' })).toBe(true)
+  })
+})
+
+describe('Zahlen im Menü wie der Baum nach der Wahl (app-rahmen/72)', () => {
+  it('eine alte beendete Vorfahrin einer laufenden Session zählt nicht unter „beendet“, denn gewählt fiele sie weg', () => {
+    const now = Date.now()
+    const old = now - RECENT_ENDED_MS - 1000
+    const sessions = [
+      session({ id: 'eltern', status: 'ended', lastActivity: old, providerId: 'claude', kind: 'terminal' }),
+      session({ id: 'kind', status: 'running', lastActivity: now, startedFrom: 'eltern', kind: 'terminal' }),
+      session({ id: 'frisch', status: 'ended', lastActivity: now, providerId: 'codex', kind: 'native' })
+    ]
+    const inTree = (list: readonly Session[]) => sessionsInTree(list, now)
+    const menu = filterMenu(sessions, {}, inTree)
+    const ended = menu.statuses.find(({ value }) => value === 'ended')!
+    expect(ended.count).toBe(1)
+    const shownWithEnded = inTree(sessions.filter((one) => matchesSession(one, { status: ['ended'] })))
+    expect(shownWithEnded).toHaveLength(ended.count)
+    // „Alle“ einer Gruppe zählt, was der Baum ohne diese Gruppe zeigt: hier alle drei.
+    expect(menu.groups.find(({ key }) => key === 'kind')!.entries[0]!.count).toBe(3)
   })
 })
