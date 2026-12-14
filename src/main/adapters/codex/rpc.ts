@@ -90,6 +90,14 @@ export function createRpc(pipe: Pipe, observe: Observer) {
   pipe.listen(receive, close)
   const inspect = (method: 'thread/list' | 'thread/read' | 'thread/turns/list', params: unknown) =>
     call(method, params, true)
-  return { call, close, send, inspect, reject }
+  return {
+    call,
+    close,
+    send,
+    inspect,
+    reject,
+    exited: pipe.exited,
+    claim: (thread: string) => !closed && pipe.claim(thread)
+  }
 }
 export type Rpc = ReturnType<typeof createRpc>

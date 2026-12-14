@@ -8,6 +8,8 @@ it('erkennt Verbindungsverlust und ignoriert verspätete Meldungen', async () =>
   const rpc = createRpc(
     {
       send: vi.fn(),
+      exited: Promise.resolve(),
+      claim: vi.fn(),
       close: vi.fn(),
       listen(line, stop) {
         receive = line

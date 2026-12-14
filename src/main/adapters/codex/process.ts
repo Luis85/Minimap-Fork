@@ -4,6 +4,7 @@ import { isAbsolute, join } from 'node:path'
 import { access, mkdir, stat } from 'node:fs/promises'
 import { probeProtocol, qualified, type Evidence } from './protocol'
 import { createInterface } from 'node:readline'
+import { claimThread } from './thread-owner'
 
 export function planEnvironment(home: string, token: string, source: NodeJS.ProcessEnv = process.env) {
   const names = /^(PATH|SystemRoot|WINDIR|COMSPEC|PATHEXT|TEMP|TMP|APPDATA|LOCALAPPDATA|USERPROFILE|LANG|LC_ALL)$/i
@@ -48,6 +49,8 @@ function serverArgs(approval: boolean) {
 }
 
 export interface Pipe {
+  readonly exited: Promise<void>
+  claim(thread: string): Promise<boolean>
   send(line: string): void
   close(): void
   listen(line: (line: string) => void, end: () => void): void
@@ -133,7 +136,16 @@ function connect(file: string, home: string, token: string, approval: boolean): 
     windowsHide: true,
     stdio: ['pipe', 'pipe', 'ignore']
   })
+  // Ein geschlossenes Rohr oder ein versandtes Signal bestätigt kein Prozessende.
+  const exited = new Promise<void>((resolve) => {
+    child.once('exit', () => resolve())
+    child.once('close', () => {
+      if (child.pid === undefined) resolve()
+    })
+  })
   return {
+    exited,
+    claim: (thread) => claimThread(home, thread, child.pid, exited),
     send(line) {
       child.stdin.write(line + '\n')
     },

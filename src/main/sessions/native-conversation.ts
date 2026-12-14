@@ -344,7 +344,8 @@ export function createNativeConversation(
     try {
       const { sessionId } = entry.conversation.snapshot
       if (attached) {
-        const result = await provider.close(sessionId)
+        const result = await bounded(provider.close(sessionId))
+        if (!result) return { reason: 'timeout' }
         if ('reason' in result) return result
       }
       if (current().phase !== 'ended') end('closed')
