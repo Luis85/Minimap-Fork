@@ -70,7 +70,14 @@ Name „Hauptordner“ · Branch, darunter `Basis von n Worktrees` als Wort, fal
 
 Diff je Datei, Konfliktvorschau, PR- und CI-Status, Remote-Vergleich und `fetch`, Knöpfe, die `git` ausführen statt eine Session zu starten, Merge in der App. Das bleibt bei [Verified Delivery](../../../verified-delivery/spec.md) beziehungsweise außerhalb von Minimap (ADR 0016).
 
-## Für den Clickdummy zu entscheiden
+## Entschieden für den Clickdummy (PO, 2026-12-14)
+
+- Der Lebenszyklus-Schritt ist der eine Primärknopf, „Neue Session“ wird sekundär. Ohne Schritt ist nichts hervorgehoben.
+- Der Clickdummy zeigt beide Varianten mit Umschalter: A mit Raster unten, B mit kompakten Session-Zeilen.
+- Bei „n Commits voraus · Ticket offen“ ist kein Schritt hervorgehoben.
+- „Ticket in Prüfung“ erscheint als eigenes Faktenwort, mit „Zusammenführen …“ als Schritt.
+
+## Für den Clickdummy zu entscheiden (vor dem 2026-12-14)
 
 1. **Schritt-Tabelle** (A-17): Stimmt die Zuordnung, besonders „n Commits voraus · Ticket offen“ ohne hervorgehobenen Schritt?
 2. **Ein primärer Knopf je Ansicht** (F-035): Heute ist das „Neue Session“. Wird es der Lebenszyklus-Schritt, und „Neue Session“ wird sekundär?

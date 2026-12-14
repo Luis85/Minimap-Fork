@@ -71,6 +71,15 @@ Stand: Grilling vom 2026-12-09/10, Entscheidungen Q1–Q25. Grundlage der Entsch
 - **Statuswort in Session-Zeilen** (Q32): Die Zeilen im Reiter folgen dem Session-Baum: Punkt und Titel, das Statuswort als Tooltip und zugänglicher Name. Ausgeschrieben steht es auf der Karte, in der Kopfzeile und in der Worktree-Ansicht.
 - **Menü ⋯** (Q30): „Im Explorer öffnen“, „Im Terminal öffnen“, „Pfad kopieren“, „Zusammenführen …“ und „Aufräumen“; bei „fehlt“ statt „Aufräumen“ „Eintrag entfernen …“.
 
+### Neuordnung der Ansicht (Recherche und Clickdummy, 2026-12-14)
+
+Grundlage: [Recherche](research/worktree-ansicht-redesign/dossier.md) (Empfehlung `reshape`, Konfidenz niedrig) und [Informationsarchitektur](research/worktree-ansicht-redesign/informationsarchitektur.md). Erprobt im [Clickdummy](prototype/worktree-ansicht/README.md), Ticket 27. Q28, Q29, Q35 und der Aufbau des Reiters (Runde 3) gelten bis zur Abnahme des Clickdummys weiter.
+
+- **Der Schritt ist der Primärknopf** (Q43): In der Ansicht eines Worktrees ist der Schritt seines Lebenszyklus der eine Primärknopf (Vorbereiten, Zusammenführen …, Aufräumen, Worktree entfernen …, Eintrag entfernen …); „Neue Session“ wird sekundär. Ohne Schritt ist nichts hervorgehoben. Ein gesperrter Schritt steht mit seinem Grund als Wort da.
+- **Sessions in zwei Varianten** (Q44): Der Clickdummy zeigt das Raster unter dem Inhalt (A) und kompakte Session-Zeilen (B) zum Vergleich. „braucht dich“ steht in beiden vor dem Schritt.
+- **Kein Schritt bei offenem Ticket** (Q45): Bei „n Commits voraus“ mit offenem Ticket und bei „sauber“ ist kein Schritt hervorgehoben; „Zusammenführen …“ und „Worktree entfernen …“ stehen eine Ebene tiefer.
+- **„Ticket in Prüfung“** (Q46): Steht das Ticket in einer Prüfspalte, heißt das Faktenwort „Ticket in Prüfung“, mit „Zusammenführen …“ als Schritt. Gelesen aus dem Board, nicht aus Git.
+
 ### Zusammenführen und Aufräumen
 
 - **Minimap merged nie selbst** (Q4). Der Agent committet auf seinem Branch; zusammenführen (lokal oder per PR) tut der Nutzer oder eine Session, die er dafür startet.
