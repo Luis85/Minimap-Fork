@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { inLeftFrame } from '../../../../../src/renderer/src/composables/use-session-search-key'
+import { inLeftFrame } from '@src/renderer/src/composables/use-session-search-key'
 
 describe('inLeftFrame', () => {
   afterEach(() => document.body.replaceChildren())
