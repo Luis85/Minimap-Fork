@@ -51,13 +51,13 @@ export function slowestTests(report, count) {
 }
 
 /**
- * Die Zeiten der ersten Stufe für tests/e2e/timings.json: Name der Spec-Datei unter
- * tests/e2e/fake/ → Sekunden. Neue Messungen ersetzen ältere derselben Datei; Dateien, die es
+ * Die Zeiten der ersten Stufe für tests/e2e/timings.json: Pfad der Spec-Datei relativ zu
+ * tests/e2e/ (`jobs/…`, `eigenschaften/…`) → Sekunden. Neue Messungen ersetzen ältere derselben Datei; Dateien, die es
  * nicht mehr gibt (`present`), fallen heraus. So frischt auch ein Teillauf (`--files`) nur
  * seine Dateien auf. Die Schlüssel stehen sortiert, damit der Diff klein bleibt.
  * @param {readonly unknown[]} reports Berichte `fake*-result.json` eines Laufs
  * @param {Readonly<Record<string, number>>} known bisherige Zeiten
- * @param {readonly string[]} present die Spec-Dateien unter tests/e2e/fake/
+ * @param {readonly string[]} present die Spec-Dateien der ersten Stufe (`stageSpecs` in e2e-plan.mjs)
  * @returns {Record<string, number>}
  */
 export function specTimings(reports, known, present) {
@@ -65,8 +65,7 @@ export function specTimings(reports, known, present) {
   const merged = { ...known }
   for (const report of reports)
     for (const { file, ms } of fileTimings(report)) {
-      const name = file.replace(/\\/g, '/')
-      if (name.startsWith('fake/')) merged[name.slice('fake/'.length)] = Math.round(ms / 100) / 10
+      merged[file.replace(/\\/g, '/')] = Math.round(ms / 100) / 10
     }
   const names = new Set(present)
   return Object.fromEntries(

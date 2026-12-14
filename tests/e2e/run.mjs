@@ -1,6 +1,5 @@
 import { execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { readdirSync } from 'node:fs'
 import { access, copyFile, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { delimiter, join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
@@ -8,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { installFakeClaude } from '../fake-claude/install.mjs'
 import { seedFixtures } from './fixtures/fixtures.mjs'
 import { emptyLoginHome } from '../../scripts/lib/login-home.mjs'
-import { KERN, SPEC_SUFFIX, e2eFiles, fileFilters, reportName } from '../../scripts/lib/e2e-plan.mjs'
+import { KERN, e2eFiles, fileFilters, reportName, stageSpecs } from '../../scripts/lib/e2e-plan.mjs'
 import { affectedSpecs } from '../../scripts/lib/e2e-affected.mjs'
 
 const screenshots = process.argv.includes('--screenshots')
@@ -70,7 +69,7 @@ function affectedFilters(argv) {
   const arg = argv.find((entry) => entry === '--affected' || entry.startsWith('--affected='))
   if (arg === undefined) return undefined
   const ref = arg.slice('--affected='.length) || 'main'
-  const specs = readdirSync(join(import.meta.dirname, 'fake')).filter((name) => name.endsWith(SPEC_SUFFIX))
+  const specs = stageSpecs(import.meta.dirname)
   const changed = changedPaths(ref)
   const selection = changed
     ? affectedSpecs(changed, specs)
@@ -88,7 +87,7 @@ function affectedFilters(argv) {
   return { filters: fileFilters(names) }
 }
 
-// `--files=07,22b` (Anfänge der Dateinamen, oder ganze Namen), `--kern` oder `--affected`: nur
+// `--files=07,raster` (Anfänge der Job-Ordner und Eigenschaften, oder Pfade ab tests/e2e/), `--kern` oder `--affected`: nur
 // diese Dateien der ersten Stufe, für die schnelle Rückmeldung beim Arbeiten
 // (scripts/lib/e2e-plan.mjs). Ohne `--stage` nur die erste Stufe.
 const affected = affectedFilters(process.argv)

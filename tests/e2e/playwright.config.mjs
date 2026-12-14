@@ -7,13 +7,10 @@ const root = process.env.MINIMAP_E2E_ROOT
 if (!root) throw new Error('Starte die Suite mit npm run test:e2e.')
 const stage = process.env.MINIMAP_E2E_STAGE ?? 'fake'
 const timedInbox = process.env.MINIMAP_E2E_INBOX_BENCH === '1' && ['win32', 'darwin'].includes(process.platform)
-// Die alten Fälle unter fake/ (bis technik/219), Journeys nach Jobs unter jobs/<NN>-<job>/ und
-// Eigenschaften ohne Auslöser unter eigenschaften/ (docs/e2e-teststrategie.md).
-const fakeSpecs = [
-  /[\\/]e2e[\\/]fake[\\/][^\\/]+\.e2e\.mjs$/,
-  /[\\/]e2e[\\/]jobs[\\/].+\.e2e\.mjs$/,
-  /[\\/]e2e[\\/]eigenschaften[\\/][^\\/]+\.e2e\.mjs$/
-]
+// Journeys nach Jobs unter jobs/<NN>-<job>/ und Eigenschaften ohne Auslöser unter eigenschaften/
+// (docs/e2e-teststrategie.md). Playwright fährt sie alphabetisch nach Pfad: eigenschaften/ zuerst,
+// darin erstes-fenster.e2e.mjs mit dem ersten Fenster des Laufs (`stageSpecs` in scripts/lib/e2e-plan.mjs).
+const fakeSpecs = [/[\\/]e2e[\\/]jobs[\\/].+\.e2e\.mjs$/, /[\\/]e2e[\\/]eigenschaften[\\/][^\\/]+\.e2e\.mjs$/]
 /** Welche Specs zu welcher Stufe gehören. Die Sprach-Stufen laufen ohne festgenagelte Sprache (Feinschliff 21). */
 const specs = {
   fake: timedInbox

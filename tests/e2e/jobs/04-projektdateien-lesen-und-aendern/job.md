@@ -23,7 +23,7 @@ Datei: `datei-ansehen.e2e.mjs`
 
 - **Auslöser:** Klick auf eine Datei im Explorer; eine Datei entsteht oder verschwindet von außen.
 - **Ergebnis:** Die Vorschau zeigt Markdown gerendert oder als Quelltext, Code mit Farben; der Explorer folgt dem Ordner; kopiert wird ohne Zeilennummern.
-- **Grenzen:** Dateiwächter, Vorschau aus dem Hauptprozess, Zwischenablage; im Abzweig die Größe des Fensters.
+- **Grenzen:** Dateiwächter, Vorschau aus dem Hauptprozess, Zwischenablage; in den Abzweigen die Größe des Fensters, Fokus und `inert` der Schublade, das Menü des Hauptprozesses.
 
 ### Journey: README und Code stehen in der Vorschau, neue Dateien erscheinen von selbst, kopiert wird ohne Zeilennummern
 
@@ -44,6 +44,18 @@ Datei: `datei-ansehen.e2e.mjs`
 3. Artikel, Überschrift, Absatz, Liste und Code nutzen die ganze Breite.
 4. Fenster schmal (650 px) → weiter die ganze Breite.
 5. Die lange Zelle bricht um, nichts rollt waagerecht.
+
+### Journey (Abzweig, Fokus im schmalen Fenster und Menü des Hauptprozesses): Im schmalen Fenster ist der Explorer eine Schublade: der Fokus bleibt in ihr und geht mit der Datei in die Vorschau
+
+Übernommen von technik/218 (Fall 02-b aus `fake/02-umgebung-und-sessions`).
+
+1. Umgebung Nordlicht öffnen, Fenster schmal (650 px) → die Seitenleiste ist zu.
+2. Seitenleiste öffnen → der Fokus im Explorer.
+3. Den Fokus auf „Neue Session“ setzen → er bleibt im Explorer, der Rest ist inert.
+4. **Datei › Datei suchen …** im Menü → das Suchfeld hat den Fokus.
+5. Esc → die Suche ist zu, die Schublade bleibt offen.
+6. `README.md` anklicken → die Schublade schließt, die Vorschau hat den Fokus.
+7. Noch einmal öffnen und `README.md` anklicken → wieder die Vorschau mit dem Fokus.
 
 ## 2. Datei ändern und speichern
 

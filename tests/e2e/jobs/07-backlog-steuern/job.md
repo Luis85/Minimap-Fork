@@ -14,7 +14,7 @@ Aus Nordlicht (`seedFixtures`): Umgebung Nordlicht mit `README.md`, die beendete
 - **Einstellungen:** „Nur offene“ aus, Ansicht „Board“. `afterEach` setzt `workflowOpenOnly`, `workflowLayout`, `workflowTicketSession` und `workflowBugSession` auf den Stand davor zurück (über die App, der Hauptprozess liest `settings.json` nur einmal).
 - `afterEach` löscht `docs/features/` und die lokale Workflow-Konfiguration im Profil (`profile/workflow.json`); `afterAll` löscht `.scratch/` und `.minimap/`.
 
-Einzelne Journeys ergänzen: `.minimap/workflow.json` mit dem ersten Auftrag „langsamer Start“ (`claude --bg` gelingt dann ohne Terminal), eine laufende Session in `agents.json` (der Rahmen `nordlicht()` schreibt sie zurück), `docs/features/gamma/`.
+Einzelne Journeys ergänzen: `sessions:` mit der laufenden Session im Frontmatter von `02-zwei.md` (Use Case 8), `.minimap/workflow.json` mit dem ersten Auftrag „langsamer Start“ (`claude --bg` gelingt dann ohne Terminal), eine laufende Session in `agents.json` (der Rahmen `nordlicht()` schreibt sie zurück), `docs/features/gamma/`.
 
 ## 1. Backlog überblicken
 
@@ -182,3 +182,21 @@ Datei: `workflow-einrichten.e2e.mjs`
 5. Feature Gamma öffnen → „G“ in „Umsetzen“.
 6. Fenster schließen, Nordlicht wieder öffnen, Board Gamma → „G“ in „Umsetzen“.
 7. `profile/workflow.json` → `docs/features`.
+
+## 8. Ticket aus dem Session-Baum öffnen
+
+Datei: `ticket-aus-dem-session-baum-oeffnen.e2e.mjs` (übernommen von technik/218, Fall 22b-b aus `fake/22b-session-baum-menue`)
+
+- **Auslöser:** Im Session-Baum (Reiter „Work“) Klick auf den Titel eines Tickets, „Ticket öffnen“ im Menü des Tickets oder seiner Session.
+- **Ergebnis:** Das Board des Features zeigt die Details des Tickets.
+- **Grenzen:** Dateisystem und Dateiwächter (`sessions:` im Ticket unter `.scratch/`), Sessions aus dem Hauptprozess, Menü „Gehe zu“ im Hauptprozess.
+
+### Journey: Titel und „Ticket öffnen“ führen aus dem Session-Baum zu den Details des Tickets im Board
+
+1. `02-zwei.md` nennt die laufende Session „Dateiliste überarbeiten“, Umgebung Nordlicht öffnen, Reiter „Work“ → Überschrift „Alpha › 02 Zwei“ im Baum.
+2. Titel der Überschrift anklicken → Board Alpha mit den Details „#02 Zwei“.
+3. → die Überschrift bleibt aufgeklappt.
+4. **Gehe zu › Zurück zu den Sessions**, Rechtsklick auf die Überschrift → Menü „Ticket öffnen“, „Neue Session hier starten“, „Zuklappen“.
+5. „Ticket öffnen“ → die Details „#02 Zwei“.
+6. Zurück zu den Sessions, Rechtsklick auf die Session → „Ticket öffnen“ im Menü.
+7. „Ticket öffnen“ → die Details „#02 Zwei“.

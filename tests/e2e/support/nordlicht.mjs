@@ -29,7 +29,7 @@ import {
 } from './shared.mjs'
 
 /**
- * Der Rahmen für alle Fälle mit dem Beispielprojekt: Jede Datei unter tests/e2e/fake ruft ihn mit ihren Fällen auf;
+ * Der Rahmen für alle Journeys und Eigenschaften mit dem Beispielprojekt: Jede Datei ruft ihn mit ihren Fällen auf;
  * der Titel der Gruppe bleibt derselbe, damit die Titel der Fälle gleich bleiben (codebase-quality/70).
  */
 export function nordlicht(define) {
