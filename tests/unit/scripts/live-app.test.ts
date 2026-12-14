@@ -1,0 +1,90 @@
+// Bausteine der Live-Prüfung (`npm run live`): reine Auswertung, ohne App und Playwright.
+import { describe, expect, it } from 'vitest'
+import { resolve } from 'node:path'
+import {
+  devArgs,
+  filmOptions,
+  liveRoot,
+  parseLiveArgs,
+  seedProfile,
+  sheetGrid,
+  startOptions
+} from '../../../scripts/lib/live-app.mjs'
+
+describe('parseLiveArgs', () => {
+  it('trennt Befehl, Wörter und Schalter', () => {
+    expect(parseLiveArgs(['width', 'header.bar', '520', '--selector=.x', '--real'])).toEqual({
+      command: 'width',
+      words: ['header.bar', '520'],
+      flags: { selector: '.x', real: true }
+    })
+  })
+
+  it('ohne Befehl gilt die Hilfe', () => {
+    expect(parseLiveArgs([]).command).toBe('help')
+  })
+})
+
+describe('seedProfile', () => {
+  it('öffnet den Ordner als zuletzt benutzte Umgebung, ohne Einrichtung anzubieten', () => {
+    const files = seedProfile('projekt', 42)
+    expect(JSON.parse(files['settings.json']!)).toEqual({ setupAutoOffer: false })
+    expect(JSON.parse(files['environments.json']!)).toEqual([{ path: resolve('projekt'), openedAt: 42 }])
+  })
+
+  it('ohne Ordner startet die App auf der Startseite', () => {
+    expect(Object.keys(seedProfile(undefined, 0))).toEqual(['settings.json'])
+  })
+})
+
+describe('devArgs', () => {
+  it('gibt der App ein eigenes Profil, damit die Minimap des Nutzers offen bleiben darf', () => {
+    expect(devArgs(9333, '/tmp/p')).toEqual(['dev', '--remoteDebuggingPort', '9333', '--', '--user-data-dir=/tmp/p'])
+  })
+
+  it('ohne Profil nimmt sie das echte', () => {
+    expect(devArgs(9400, undefined)).toEqual(['dev', '--remoteDebuggingPort', '9400'])
+  })
+})
+
+describe('Ablage und Kontaktbogen', () => {
+  it('legt alles unter dem Temp-Ordner ab, nicht im Repo', () => {
+    expect(liveRoot('/tmp')).toMatch(/^[\\/]tmp[\\/]minimap-live$/)
+  })
+
+  it('verteilt die Bilder auf höchstens vier Spalten', () => {
+    expect(sheetGrid(14)).toEqual({ cols: 4, rows: 4 })
+    expect(sheetGrid(2)).toEqual({ cols: 2, rows: 1 })
+    expect(sheetGrid(0)).toEqual({ cols: 1, rows: 0 })
+  })
+})
+
+describe('startOptions', () => {
+  it('startet ohne Angaben auf 9333 mit Testprofil und ohne Ordner', () => {
+    expect(startOptions({})).toEqual({ port: 9333, real: false, folder: undefined })
+  })
+
+  it('nimmt Port, echtes Profil und Ordner aus den Angaben', () => {
+    expect(startOptions({ port: '9444', profile: 'real', folder: 'C:/p' })).toEqual({
+      port: 9444,
+      real: true,
+      folder: 'C:/p'
+    })
+  })
+})
+
+describe('filmOptions', () => {
+  it('filmt ohne Angaben 40 Bilder alle 150 ms, jedes fünfte auf den Bogen, das ganze Fenster', () => {
+    expect(filmOptions({})).toEqual({ frames: 40, every: 150, step: 5, clip: undefined })
+  })
+
+  it('übernimmt Angaben und einen Ausschnitt; ein Schalter ohne Wert ist kein Ausschnitt', () => {
+    expect(filmOptions({ frames: '6', every: '100', step: '1', clip: 'header.bar' })).toEqual({
+      frames: 6,
+      every: 100,
+      step: 1,
+      clip: 'header.bar'
+    })
+    expect(filmOptions({ clip: true }).clip).toBeUndefined()
+  })
+})
