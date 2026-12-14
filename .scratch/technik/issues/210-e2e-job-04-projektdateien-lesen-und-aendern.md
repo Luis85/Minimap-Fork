@@ -118,3 +118,48 @@ Kategorien: **1** Schritt einer Journey; **2 neu** gehört nach unten, Test neu 
 **Was in `tests/e2e/fake/` stehen bleibt:** `11-datei-bearbeiten.e2e.mjs` nur 11-f und 11-g (Job 12, technik/217), mit `editor`, `mark`, `dialog`, `choose`, `read`, `typeAtEnd`, `make`, `leaveDiscarding`. Gelöscht: `03-explorer-loeschen`, `08-vorschau-und-canvas`, `10-vorschau-code`, `13-links-absichern`, `23-html-vorschau`.
 
 **Neu, über die alten Fälle hinaus:** Schritte 5 bis 9 des Abzweigs von UC 2 (mit `*` eine Änderung von außen, Speichern fragt mit „Überschreiben“). Die Job-Story verspricht „ohne fremde Änderungen zu überschreiben“, und keine E2E prüfte das; darunter `FilePreview.test.ts:367`, `editing.test.ts:23`, `use-edit-model.test.ts:246`.
+
+### Entscheidungen und Abweichungen (14. Dezember 2026)
+
+- **Use Cases:** sechs, geschnitten nach dem, was der Nutzer auslöst: ansehen, ändern und speichern, Canvas, löschen, fremde Inhalte ansehen, im Standardprogramm öffnen. Schutz (Strategie: kein eigener Job) steckt in Use Case 5 (HTML-Vorschau, Markdown, SVG) und 6 (Programme aus dem Projekt fragen nach); die Links aus der Ausgabe einer Session liegen in Job 03 als Use Case 8 (neue Datei `links-aus-der-ausgabe-oeffnen.e2e.mjs`, Eintrag in dessen `job.md`), weil Auslöser und Grenze (PTY) dort liegen.
+- **Job 12 statt Job 04:** 11-f (Umgebung wechseln) und 11-g (Fenster schließen, App beenden) passen fast wörtlich auf die Job-Story von Job 12 „Nichts verlieren“. Der Ordner fehlt noch; die Fälle bleiben in `11-datei-bearbeiten.e2e.mjs`, Übergabe unter `## Comments` in technik/217.
+- **Darstellung ohne Test darunter (Kategorie 4):** Ob die Zeilennummern beim waagerechten Rollen stehen bleiben und auf Zeilenhöhe liegen und ob der Browser die Schreibmarke ins Bild rollt, misst happy-dom nicht, und Textvergleiche auf CSS wären keine Prüfung. Was der Nutzer am deutlichsten merkt (volle Breite, Umbruch in Tabellen, Scrollstand beim Nachladen), bleibt als Schritt in einer Journey; der Rest ist gestrichen, der Verlust steht in der Tabelle.
+- **README-Bild `neue-session`:** Kein Weg in Job 04 endet natürlich im Dialog „Neue Session“ (mit offener, geänderter Datei fragt die App dabei nicht, `new-session.ts:379`). Der Dialog ist derselbe, den Job 03 im Schritt „Mit Optionen“ öffnet; dort steht jetzt `readmeShot('neue-session')` (eine Zeile in `neue-session-starten.e2e.mjs`, Schritt 2, und der Hinweis in Job 03 `job.md`). Geprüft mit `run.mjs --screenshots --shard=1/1` und dem Filter „Neue Session starten“: das Bild entsteht, leerer Dialog, „Starten“ bedienbar. `link-rueckfrage` entsteht in Job 03, Use Case 8.
+- **Gemeinsame Dateien:** `shared.mjs`, `driver.mjs`, `fixtures.mjs` und `run.mjs` unverändert.
+
+### Rot sehen (14. Dezember 2026)
+
+Je Journey eine Wirkung im Produkt zurückgenommen, `npm run build:e2e`, gefilterter Lauf (fake), danach `src/` per `git checkout` zurück und neu gebaut; `git status` unter `src/` ist sauber. Mehrere Wirkungen je Lauf, jede in einer anderen Journey.
+
+| Journey | Zurückgenommene Wirkung | Scheiternder Schritt |
+| --- | --- | --- |
+| 04/1 README und Code … (Hauptweg) | Explorer übernimmt neue Listen für `docs` nicht (`stores/explorer.ts`, `onListing`) | 3 „Live-Notiz.md entsteht von außen in docs“ |
+| 04/1 Breites Markdown … | `max-width: 40ch` auf `.markdown-view` (`MarkdownView.vue`) | 3 „Artikel und Blöcke nutzen die ganze Breite“ |
+| 04/2 Die Änderung steht nach „Speichern“ … | Befehl Speichern ruft `saveNow` nicht (`FilePreview.vue:260`) | 3 „Datei › Speichern“ |
+| 04/2 Ohne * lädt still nach … | Hinweis `changed` bleibt aus (`use-edit-model.ts:89`) | 6 „Die Datei ändert sich wieder von außen: ein Hinweis …“ |
+| 04/3 Canvas | Ziehen schreibt die neue Lage nicht (`CanvasView.vue`, `moveNodes`) | 2 „Knoten „Drei“ nach rechts oben ziehen“ |
+| 04/4 Gelöschte Einträge … | Löschen schickt keine Pfade an den Hauptprozess (`deleting.ts`, `api.explorer.delete`) | 4 „„Löschen““ |
+| 04/4 Ohne Papierkorb … | Zweite Frage `confirmPermanent` übersprungen (`deleting.ts:151`) | 3 „„Löschen“: die zweite Frage …“ |
+| 04/4 Was sich nicht löschen lässt … | Warnungen für `.minimap` leer (`deleting.ts`, `sensitiveIn`) | 2 „Rechtsklick auf .minimap, „Löschen …“: eigene Warnung“ |
+| 04/5 HTML-Datei läuft abgeschottet | Header `Content-Security-Policy` des Rahmens entfernt (`preview-frame.ts:22`) | 7 „Bis hier erreichte nichts einen Lauscher, auch nicht preconnect“ |
+| 04/5 Markdown und SVG … | Netzlink geht nicht an den Browser (`MarkdownView.vue`, `openExternal`) | 3 „„Dateilink“, dann „Netzlink“ …“ |
+| 04/5 Endlosschleife | Site Isolation abgeschaltet (`windows.ts`: `disable-site-isolation-trials`, `IsolateSandboxedIframes` aus): der Rahmen läuft im Prozess der App, die App hängt schon beim Öffnen | 1 „Umgebung Nordlicht öffnen, Schleife.html öffnen“ |
+| 04/6 Eine .bat startet erst nach „Öffnen“ | Rückfrage `startsProgram` übersprungen (`open-entry.ts:41`) | 2 „Rechtsklick, „Im Standardprogramm öffnen“: die App fragt“ |
+| 03/8 Vor einem Link, dessen Text ein anderes Ziel nennt … | `linkNamesTarget` sagt immer ja (`terminal-links.ts`) | 3 „Klicken: die Rückfrage nennt das Ziel …“ |
+| 03/8 Ein Dateipfad aus der Ausgabe … | Dateilinks werden nie gemeldet (`file-links.ts`, `linksAt`) | 2 „Über „src/navigation.ts“ fahren: ein Link mit Handzeiger …“ |
+
+Erster Versuch für 04/4 (Hauptweg): `mainView.closeDeletedFiles` abgeschaltet blieb grün, weil die Vorschau auch schließt, wenn der Explorer die Datei verschwinden sieht. Der Schritt prüft also, was der Nutzer sieht, nicht welcher der beiden Wege greift; als Wirkung zählt deshalb das Löschen selbst.
+
+### E2E-Läufe (fake, mit Sperre, 14. Dezember 2026)
+
+| Lauf | Filter | Bestanden / übersprungen / gescheitert | Dauer |
+| --- | --- | --- | --- |
+| 1 | Projektdateien lesen und ändern | 10 / 0 / 2 (Zwischenablage; Markdown öffnet ohne Editor → `.txt`) | 1,7 min |
+| 2 | Projektdateien lesen und ändern | 11 / 0 / 1 (Schritt 9 „Ganze Vorschau kopieren“, Zwischenablage) | 76 s |
+| 3 | Mit einer Session arbeiten | 9 / 0 / 5 (2 eigene: Rolle `alertdialog`, Namen; 3 fremde, alle Zwischenablage oder Fokus bei gesperrtem Bildschirm) | 207 s |
+| 4 | Ungespeicherte Änderungen nicht verlieren (Rest in fake/11) | 2 / 0 / 0 | 26 s |
+| 5 | Links aus der Ausgabe öffnen | 2 / 0 / 0 | 22 s |
+| 6 | Neue Session starten, `--screenshots --shard=1/1` | 2 / 0 / 0, Bild `neue-session.png` entsteht | 23 s |
+| R1, R2, R2b, R3 | Rot sehen (siehe oben) | jeweils rot am erwarteten Schritt | 234 s, 50 s, 25 s, 146 s |
+
+Der Bildschirm dieses Rechners war während aller Läufe gesperrt (`LogonUI` läuft); dann erreicht kein Prozess die Zwischenablage von Windows. Der Schritt „Ganze Vorschau kopieren“ (04/1) und die Kopier-Schritte in Job 03 scheitern hier deshalb; die Journey ist nicht umgebaut.
