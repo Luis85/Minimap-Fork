@@ -84,6 +84,21 @@ describe('Seite Einstellungen: Sprung zu einer Gruppe (app-rahmen/75)', () => {
     expect(store.visible).toBe('documents')
   })
 
+  it('das Rollen, das der Sprung selbst auslöst, lässt die Gruppe markiert; erst eigenes Rollen rechnet neu (app-rahmen/76)', async () => {
+    const { wrapper } = await page()
+    const store = useSettingsPageStore()
+    store.jumpTo('providers')
+    await flushPromises()
+    // Ohne Layout (jsdom) liegen alle Abschnitte bei 0: Gerechnet wäre das die letzte Gruppe, wie ganz unten.
+    await wrapper.get('.body').trigger('scroll')
+    expect(store.visible).toBe('providers')
+    // Rollt man selbst, wandert der Abschnitt des Sprungs; dann gilt wieder die Rechnung.
+    const providers = wrapper.get('#settings-providers').element
+    providers.getBoundingClientRect = () => ({ ...new DOMRect(0, -300, 100, 100), toJSON: () => ({}) })
+    await wrapper.get('.body').trigger('scroll')
+    expect(store.visible).toBe('folder')
+  })
+
   it('ein Sprung vor dem Erscheinen gilt, sobald die Seite steht', async () => {
     const pinia = createPinia()
     setActivePinia(pinia)
