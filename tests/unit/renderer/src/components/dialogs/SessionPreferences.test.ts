@@ -4,6 +4,7 @@ import { parse } from 'valibot'
 import { mountWithApp } from '@tests/unit/mount'
 import { targets } from '@src/shared/provider-settings'
 import { providerTarget } from '@src/shared/sessions/provider-offer'
+import { useSettingsStore } from '@src/renderer/src/stores/settings'
 import SessionPreferences from '@src/renderer/src/components/dialogs/SessionPreferences.vue'
 const initial = {
   primary: targets.background,
@@ -66,5 +67,17 @@ it('prüft den Programmpfad unabhängig von der Anmeldung und fordert eine Entsc
   await wrapper.get('button.save').trigger('click')
   expect(wrapper.text()).toContain('Nur neue Starts sperren')
   expect(api.providers.savePreferences).not.toHaveBeenCalled()
+  wrapper.unmount()
+})
+it('lässt den globalen Standard-Anbieter wählen und speichert ihn über settings.set', async () => {
+  const { wrapper, api, pinia } = await setup()
+  const settings = useSettingsStore(pinia)
+  const select = wrapper.get('select.default-provider')
+  expect((select.element as HTMLSelectElement).value).toBe('claude')
+  await select.setValue('gemini')
+  await wrapper.get('button.save').trigger('click')
+  await flushPromises()
+  expect(settings.values.defaultProvider).toBe('gemini')
+  expect(api.settings.set).toHaveBeenCalledWith({ key: 'defaultProvider', value: 'gemini' })
   wrapper.unmount()
 })

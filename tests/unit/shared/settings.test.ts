@@ -29,6 +29,7 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
       sidebarCollapsed: false,
       sidebarTabs: {},
       nativeCompanions: {},
+      defaultProvider: 'claude',
       preferredSessionKind: 'terminal',
       providerActions: {},
       recentSessionTemplates: [],
@@ -84,6 +85,17 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
     expect(readSettings({ setupOffered: '/a', sidebarTabs: 'explorer' })).toEqual({
       values: settingDefaults(),
       invalid: ['sidebarTabs', 'setupOffered']
+    })
+  })
+
+  it('liest den Standard-Anbieter und fällt bei unbekanntem Wert auf claude zurück', () => {
+    expect(readSettings({ defaultProvider: 'gemini' })).toEqual({
+      values: { ...settingDefaults(), defaultProvider: 'gemini' },
+      invalid: []
+    })
+    expect(readSettings({ defaultProvider: 'unbekannt' })).toEqual({
+      values: settingDefaults(),
+      invalid: ['defaultProvider']
     })
   })
 })

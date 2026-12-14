@@ -23,6 +23,10 @@ export const providerSettings = {
   directFailed: 'Das Terminal konnte nicht gestartet werden. Dein Entwurf bleibt erhalten.',
   linkUnsupported: 'Dieses Terminal kann noch nicht mit einem Ticket, Feature oder Worktree verknüpft werden.',
   defaults: 'Vorgaben',
+  defaultProvider: 'Standard-Anbieter',
+  defaultProviderHint:
+    'Wird im Dialog „Neue Session“ vorausgewählt, sofern keine Vorlage einen anderen Anbieter vorgibt.',
+  cliOverview: 'CLI-Status',
   global: 'Für alle Ordner',
   folder: 'Für diesen Ordner',
   inherit: 'Globale Vorgabe',
@@ -62,6 +66,7 @@ export const providerSettings = {
   terminalLogin: 'Anmeldung · Codex CLI',
   codexInstall: 'npm install -g @openai/codex',
   codexLogin: 'codex login',
+  agyLogin: 'agy login',
   claudeInstall: 'npm install -g @anthropic-ai/claude-code',
   claude: 'Claude Code',
   claudeShort: 'Claude',

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AGENT_PROVIDER_IDS, type AgentProviderId, type ProviderCheckState } from '../../../../shared/agent-provider'
 import { targets } from '../../../../shared/provider-settings'
 import type { NativeConnection } from '../../../../shared/sessions/native-provider'
 import { api } from '../../app/api'
@@ -14,6 +15,27 @@ const startup = useStartupStore()
 const t = useMessages()
 const words = computed(() => t.value.providerSettings)
 const native = computed(() => t.value.sessionDialogs.newSession.native)
+const cliCommands: Record<AgentProviderId, string> = { claude: 'claude', gemini: 'agy' }
+const cliRows = computed(() =>
+  AGENT_PROVIDER_IDS.map((id) => {
+    const entry = startup.providers.find((item) => item.id === id)
+    const state: ProviderCheckState | undefined =
+      entry?.state ?? startup.providerState(id) ?? (startup.checking ? 'checking' : undefined)
+    const label = id === 'claude' ? words.value.claude : words.value.gemini
+    const stateLabel = state ? t.value.sessionDialogs.newSession.providerStates[state] : words.value.idle
+    const hint =
+      state === 'signed-out' || state === 'unavailable'
+        ? t.value.sessionDialogs.newSession.providerHints[id][state]
+        : undefined
+    const command =
+      id === 'gemini' && state === 'signed-out'
+        ? words.value.agyLogin
+        : id === 'claude' && startup.problem
+          ? startup.problem.fix.command || words.value.claudeInstall
+          : undefined
+    return { id, label, cli: cliCommands[id], state, stateLabel, version: entry?.version, hint, command }
+  })
+)
 const claude = shallowRef<NativeConnection>()
 const checking = ref(false)
 const claudeStatus = computed(() => {
@@ -52,15 +74,24 @@ onBeforeUnmount(() => {
 })
 </script>
 <template>
-  <details>
-    <summary>
-      {{ words.background }} ·
-      {{ startup.checking ? words.waiting : startup.problem ? words.missing : words.installed }}
-    </summary>
+  <details class="cli-status" open>
+    <summary>{{ words.cliOverview }}</summary>
     <div class="stack">
-      <code v-if="startup.problem">{{ startup.problem.fix.command || words.claudeInstall }}</code>
+      <ul class="cli-list">
+        <li v-for="row in cliRows" :key="row.id" class="cli-item" :data-provider="row.id">
+          <div class="cli-line">
+            <span class="cli-name">{{ row.label }} <code class="cli-cmd">{{ row.cli }}</code></span>
+            <span class="cli-state"
+              >{{ row.stateLabel
+              }}<template v-if="row.version"> · {{ words.version }} {{ row.version }}</template></span
+            >
+          </div>
+          <small v-if="row.hint" class="cli-hint">{{ row.hint }}</small>
+          <code v-if="row.command">{{ row.command }}</code>
+        </li>
+      </ul>
       <div>
-        <button class="button" type="button" :disabled="startup.checking" @click="startup.recheck()">
+        <button class="button cli-recheck" type="button" :disabled="startup.checking" @click="startup.recheck()">
           {{ words.check }}
         </button>
       </div>
