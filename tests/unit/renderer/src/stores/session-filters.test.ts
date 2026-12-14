@@ -70,6 +70,12 @@ describe('Zähler der Seite Sessions am gemeinsamen Status (app-rahmen/74)', () 
     expect(filters.selection.status).toEqual(['running'])
     filters.pickStatus('running')
     expect(filters.selection.status).toEqual([])
+    // Mehrere aus dem Menü: Der Zähler „läuft“ setzt genau „läuft“, ein zweiter Klick hebt auf.
+    filters.selection.status = ['needs-you', 'running']
+    filters.pickStatus('running')
+    expect(filters.selection.status).toEqual(['running'])
+    filters.pickStatus('running')
+    expect(filters.selection.status).toEqual([])
     filters.pickStatus('free')
     expect(filters.clearStatus()).toEqual(['free'])
     expect(filters.selection.status).toEqual([])

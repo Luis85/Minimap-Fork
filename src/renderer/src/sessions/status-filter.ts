@@ -51,11 +51,11 @@ export function countsShown(inRaster: readonly Session[] | undefined, counts: re
 }
 
 /**
- * Ein Klick setzt genau diesen Status, ein zweiter auf denselben hebt ihn auf. Sind im
- * Menü mehrere gewählt, nimmt ein gedrückter Zähler nur seinen eigenen heraus.
+ * Ein Klick setzt genau diesen Status (Entscheidung 18), auch wenn das Menü mehrere hält;
+ * nur ein Zähler, dessen Status allein gesetzt ist, hebt ihn wieder auf.
  */
 export function pickedStatus(current: readonly StatusChoice[], status: SessionStatus): StatusChoice[] {
-  return current.includes(status) ? current.filter((one) => one !== status) : [status]
+  return current.length === 1 && current[0] === status ? [] : [status]
 }
 
 /** Ausgeblendet vom Status; eine neue Session, deren Status noch fehlt, bleibt immer sichtbar. */

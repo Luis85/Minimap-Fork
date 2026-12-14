@@ -79,8 +79,9 @@ describe('Filter', () => {
     expect(pickedStatus([], 'free')).toEqual(['free'])
     expect(pickedStatus(['free'], 'free')).toEqual([])
     expect(pickedStatus(['free'], 'running')).toEqual(['running'])
-    // Aus dem Menü mehrere gewählt: Ein gedrückter Zähler nimmt nur seinen Status heraus.
-    expect(pickedStatus(['needs-you', 'running'], 'running')).toEqual(['needs-you'])
+    // Aus dem Menü mehrere gewählt: Jeder Zähler setzt genau seinen Status, auch ein gewählter.
+    expect(pickedStatus(['needs-you', 'running'], 'running')).toEqual(['running'])
+    expect(pickedStatus(['needs-you', 'running'], 'needs-you')).toEqual(['needs-you'])
     expect(pickedStatus(['needs-you', 'running'], 'free')).toEqual(['free'])
   })
 
