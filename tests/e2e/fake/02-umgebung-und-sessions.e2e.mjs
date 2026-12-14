@@ -1,20 +1,10 @@
-// Übrig aus Job 02 (technik/208): Diese Fälle gehören zu anderen Jobs und warten auf deren Tickets.
-// „hält den Tastaturfokus im schmalen Explorer …“ → Job 04 (technik/210); „schließt mit Esc nur die
-// Rückfrage zum Beenden …“ → Job 12 (technik/217).
-import { readFile, writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
-import { lastReply, projectName, sessionTitles } from '../fixtures/fixtures.mjs'
-import { Key, expect, find, inPage, innerText, keys, test, waitUntil, e2eRoot } from '../support/harness.mjs'
+// Übrig aus Job 02 (technik/208): Dieser Fall gehört zu einem anderen Job und wartet auf dessen Ticket.
+// „hält den Tastaturfokus im schmalen Explorer …“ → Job 04 (technik/210; laut dessen Ticket bleibt er für technik/218).
+// „schließt mit Esc nur die Rückfrage zum Beenden …“ ist nach tests/e2e/jobs/12-nichts-verlieren umgezogen (technik/217).
+import { projectName } from '../fixtures/fixtures.mjs'
+import { Key, expect, find, inPage, keys, test } from '../support/harness.mjs'
 import { host } from '../support/driver.mjs'
-import {
-  project,
-  explorerRow,
-  backToGrid,
-  listBack,
-  listEntry,
-  endedButton,
-  expectWindows
-} from '../support/shared.mjs'
+import { explorerRow, backToGrid, listBack } from '../support/shared.mjs'
 import { nordlicht } from '../support/nordlicht.mjs'
 
 nordlicht(({ openProject }) => {
@@ -55,59 +45,6 @@ nordlicht(({ openProject }) => {
       await expect(archive()).toBeFocused()
     } finally {
       await host.viewport.clear()
-    }
-  })
-
-  test('schließt mit Esc nur die Rückfrage zum Beenden, die Leseansicht bleibt (app-rahmen/34)', async () => {
-    const agentsFile = join(e2eRoot, 'agents.json')
-    const agents = await readFile(agentsFile, 'utf8')
-    try {
-      // Die arbeitende Session läuft im Hintergrund statt in einem Terminal: Nur dann fragt Beenden.
-      const sessionId = '00000000-0000-4000-8000-000000000002'
-      const background = {
-        sessionId,
-        id: 'demo0034',
-        kind: 'background',
-        status: 'busy',
-        cwd: project,
-        startedAt: Date.now()
-      }
-      await writeFile(
-        agentsFile,
-        JSON.stringify([...JSON.parse(agents).filter((agent) => agent.sessionId !== sessionId), background])
-      )
-      await openProject()
-      await endedButton().click()
-      await find('button.title', listEntry(sessionTitles.finished)).click()
-      await expect(find(`h1=${sessionTitles.finished}`)).toBeVisible()
-      // Der Hauptprozess liest `agents.json` nur alle 2 s; ein wiederverwendetes Fenster kennt noch den alten Stand.
-      // Das Fenster hängt sich gleich selbst an (stores/terminals.ts, syncWithSessions): Dann heißt der Ort `app`.
-      // Für die Rückfrage zählt beides (shared/session.ts, runsInBackground).
-      await waitUntil(
-        () =>
-          inPage(
-            async (id) =>
-              (await window.minimap.sessions.list()).sessions.some(
-                (session) =>
-                  session.id === id &&
-                  session.status === 'running' &&
-                  (session.location === 'background' || session.location === 'app')
-              ),
-            sessionId
-          ),
-        { timeoutMsg: 'Der Hauptprozess sieht die Session nicht im Hintergrund laufen.' }
-      )
-      await host.quit()
-      const question = find('dialog.quit-question')
-      await expect(question).toBeVisible()
-      await keys(Key.Escape)
-      await expect(question).not.toBeAttached()
-      await expectWindows(projectName)
-      await expect(find(`h1=${sessionTitles.finished}`)).toBeVisible()
-      await expect(find('[aria-label="Verlauf"]')).toContainText(lastReply, innerText)
-      await backToGrid()
-    } finally {
-      await writeFile(agentsFile, agents)
     }
   })
 })
