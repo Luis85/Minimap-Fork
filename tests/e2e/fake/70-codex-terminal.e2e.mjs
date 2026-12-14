@@ -1,6 +1,6 @@
 import { expect, find, findAll, inPage, keys, page, test, waitUntil } from '../support/harness.mjs'
 import { environmentReady } from './support/shared.mjs'
-import { nordlicht } from './support/nordlicht.mjs'
+import { confirmParallel, nordlicht } from './support/nordlicht.mjs'
 
 const kept = () => inPage(() => window.minimap.shell.kept())
 const output = () =>
@@ -48,6 +48,7 @@ nordlicht(({ openProject }) => {
       await dialog.locator('textarea').fill(prompt)
       expect(await kept()).toEqual([])
       await dialog.locator('button.start').click()
+      await confirmParallel()
       await expect(find('.shell-pane')).toBeVisible()
 
       const pid = await waitUntil(async () => /PTY-(\d+)-0/.exec(await output())?.[1])

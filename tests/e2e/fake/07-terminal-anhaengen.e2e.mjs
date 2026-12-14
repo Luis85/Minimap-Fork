@@ -29,7 +29,7 @@ import {
   saveDiagnostics,
   capture
 } from './support/shared.mjs'
-import { nordlicht } from './support/nordlicht.mjs'
+import { confirmParallel, nordlicht } from './support/nordlicht.mjs'
 
 nordlicht(({ openProject }) => {
   test('zeigt das Terminal erst, wenn sein Bild steht, und gibt vorher Getipptes weiter', async () => {
@@ -46,6 +46,7 @@ nordlicht(({ openProject }) => {
       const form = find('dialog[open]')
       await find('textarea', form).fill('langsamer Start')
       await find('button*=Starten', form).click()
+      await confirmParallel()
       await expectLive('Session wird gestartet …')
       const before = await rectsOfSession()
       /** Wo die Zeilen der Schrittliste stehen: Keine kommt, geht oder rückt (T6). */

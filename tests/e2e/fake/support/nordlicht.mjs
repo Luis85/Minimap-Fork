@@ -237,3 +237,10 @@ export function nordlicht(define) {
     define({ openProject, restartAndOpenProject, startPage, start, switchToProjectWindow })
   })
 }
+
+/** Nur für bewusst parallele Starts neben den laufenden Sessions der Vorlage. */
+export async function confirmParallel() {
+  const question = find('dialog.writer-question[open]')
+  await expect(find('button.cancel', question)).toBeFocused()
+  await find('button=Einmal parallel starten', question).click()
+}

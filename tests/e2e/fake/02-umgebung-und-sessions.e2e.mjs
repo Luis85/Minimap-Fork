@@ -39,7 +39,7 @@ import {
   assetShot,
   capture
 } from './support/shared.mjs'
-import { nordlicht } from './support/nordlicht.mjs'
+import { confirmParallel, nordlicht } from './support/nordlicht.mjs'
 
 nordlicht(({ openProject, start, startPage }) => {
   test('öffnet die Umgebung einmal und zeigt Sessions nach Status', async () => {
@@ -372,6 +372,7 @@ nordlicht(({ openProject, start, startPage }) => {
 
       // Scheitert das Fortsetzen, bleibt der Eintrag samt Meldung.
       await find('button=Fortsetzen').click()
+      await confirmParallel()
       await expect(find('[role="alert"]')).toContainText('Fortsetzen nicht möglich', innerText)
       await expect(listEntry(sessionTitles.finished)).toBeVisible()
 
@@ -401,6 +402,7 @@ nordlicht(({ openProject, start, startPage }) => {
     await expect(listEntry(sessionTitles.finished)).toBeVisible()
     // Der Ersatz für Claude Code verlangt bei `--bg --resume` die Bestätigung des Ordners.
     await find('button=Fortsetzen').click()
+    await confirmParallel()
     const alert = find('[role="alert"][data-failure-kind]')
     await expect(alert).toHaveAttribute('data-failure-kind', 'workspace-trust')
     await expect(alert).toContainText('Claude Code verlangt eine Bestätigung für diesen Ordner.', innerText)
