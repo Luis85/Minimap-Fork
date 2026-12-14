@@ -49,18 +49,18 @@ describe('SidePanel: Inhalt des gewählten Ribbon-Bereichs (app-rahmen/65)', () 
   it.each([
     ['explorer', 'Dateien'],
     ['worktrees', 'Worktrees'],
-    ['studio', 'Studio']
+    ['studio', 'Studio'],
+    ['workspace', 'Workspace'],
+    ['features', 'Feature Backlog']
   ] as const)('ein gemerktes „%s“ öffnet %s', async (area, name) => {
     const wrapper = await panel(area)
     expect(shown(wrapper).map((one) => one.get('h2').text())).toEqual([name])
   })
 
   it.each([
-    ['workspace', 'Workspace'],
-    ['features', 'Feature Backlog'],
     ['inbox', 'Inbox'],
     ['workflows', 'Workflows']
-  ] as const)('„%s“ hat bis app-rahmen/70 und 71 nur seine Kopfzeile', async (area, name) => {
+  ] as const)('„%s“ hat bis app-rahmen/71 nur seine Kopfzeile', async (area, name) => {
     const wrapper = await panel(area)
     const [only] = shown(wrapper)
     expect(shown(wrapper)).toHaveLength(1)
@@ -78,7 +78,7 @@ describe('SidePanel: Inhalt des gewählten Ribbon-Bereichs (app-rahmen/65)', () 
     document.body.replaceChildren()
   })
 
-  it.each(['sessions', 'worktrees', 'studio', 'workspace'] as const)(
+  it.each(['sessions', 'worktrees', 'studio', 'workspace', 'features', 'inbox'] as const)(
     '„%s“: der Fokus in den Bereich scheitert nicht, auch ohne Baum',
     async (area) => {
       const wrapper = await panel(area)

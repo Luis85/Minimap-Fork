@@ -158,6 +158,14 @@ export const sidebar: SidebarMessages = {
       }
     }
   },
+  /** Die Listen unter Workspace und Feature Backlog (app-rahmen/70); leer ohne Hinweissatz. */
+  lists: {
+    panes: 'Panes of the layout',
+    noPanes: 'No panes',
+    features: 'Features',
+    noFeatures: 'No features',
+    tickets: (count: number) => (count === 1 ? '1 ticket' : `${count} tickets`)
+  },
   /** Die Kopfzeile je Bereich (app-rahmen/66): Mit offenem Eintrag führt der Name zurück zur Übersicht. */
   heading: {
     backTo: (area: string) => `Back to ${area}`

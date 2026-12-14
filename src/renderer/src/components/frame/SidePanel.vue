@@ -3,8 +3,9 @@
  * Die Seitenleiste (sessions/42, app-rahmen/31, app-rahmen/65): der Inhalt des Bereichs,
  * den das Ribbon (AppRibbon.vue) gewählt hat. Sessions zeigt den Session-Baum, Dateien
  * den Explorer, Worktrees und Studio ihre Listen (WorktreeList.vue, StudioPanel.vue).
- * Workspace, Feature Backlog, Inbox und Workflows zeigen ihre Seite im Hauptbereich und
- * hier bis app-rahmen/70 und 71 nur ihre Kopfzeile. Jeder Bereich beginnt mit seiner
+ * Workspace und Feature Backlog zeigen ihre Seite im Hauptbereich und hier ihre Einträge
+ * (`SidebarWorkspaceList.vue`, `SidebarFeatureList.vue`, app-rahmen/70); Inbox und
+ * Workflows hier bis app-rahmen/71 nur ihre Kopfzeile. Jeder Bereich beginnt mit seiner
  * Kopfzeile (`SidebarHeading.vue`, app-rahmen/66): Name und Aktionen; die Region heißt
  * nach ihr. Was Baum und Explorer auslösen, führt sie selbst aus
  * (`use-sidebar-actions.ts`, app-rahmen/51). Am rechten Rand lässt sich die Breite
@@ -24,8 +25,10 @@ import FileExplorer from '../explorer/FileExplorer.vue'
 import SessionTree from '../sessions/SessionTree.vue'
 import WorktreeList from '../sessions/WorktreeList.vue'
 import StudioPanel from '../studio/StudioPanel.vue'
+import SidebarFeatureList from './SidebarFeatureList.vue'
 import SidebarHeading from './SidebarHeading.vue'
 import SidebarResizer from './SidebarResizer.vue'
+import SidebarWorkspaceList from './SidebarWorkspaceList.vue'
 import type { SessionId } from '../../../../shared/brands'
 
 const props = defineProps<{
@@ -51,17 +54,22 @@ function slashSearch(event: KeyboardEvent): void {
 const sessionTree = useTemplateRef('sessionTree')
 const worktreeList = useTemplateRef('worktreeList')
 const studioPanel = useTemplateRef('studioPanel')
+const workspaceList = useTemplateRef('workspaceList')
+const featureList = useTemplateRef('featureList')
 
 /** Der gewählte Bereich dieses Ordners, über einen Neustart hinweg (Store `sidebar.ts`). */
 const area = computed<RibbonArea>(() => sidebar.areaOf(props.environmentPath))
-/** Bereiche, deren Inhalt hier noch fehlt (bis app-rahmen/70 und 71). */
-const empty = computed(() => !['sessions', 'explorer', 'worktrees', 'studio'].includes(area.value))
+/** Bereiche mit eigenem Inhalt hier; die übrigen zeigen bis app-rahmen/71 nur ihre Kopfzeile. */
+const FILLED: readonly RibbonArea[] = ['workspace', 'sessions', 'features', 'explorer', 'worktrees', 'studio']
+const empty = computed(() => !FILLED.includes(area.value))
 
 /** Je Bereich mit Baum oder Liste, wie der Fokus hineinkommt; die anderen haben hier noch nichts. */
 const focusers: Partial<Record<RibbonArea, () => void>> = {
   sessions: () => sessionTree.value?.focusTree(),
   worktrees: () => worktreeList.value?.focusList(),
   studio: () => studioPanel.value?.focusList(),
+  workspace: () => workspaceList.value?.focusList(),
+  features: () => featureList.value?.focusList(),
   explorer: () => document.querySelector<HTMLElement>('#environment-explorer .scroller [role="tree"]')?.focus()
 }
 
@@ -102,6 +110,16 @@ defineExpose({ reveal, focusCurrent })
       <FileExplorer :environment-name="environmentName" @open-file="actions.openedFile" />
     </div>
     <div
+      v-show="area === 'workspace'"
+      id="sidebar-panel-workspace"
+      class="area-panel"
+      role="region"
+      aria-labelledby="sidebar-heading-workspace"
+    >
+      <SidebarHeading area="workspace" />
+      <SidebarWorkspaceList ref="workspaceList" />
+    </div>
+    <div
       v-show="area === 'sessions'"
       id="sidebar-panel-sessions"
       class="area-panel"
@@ -121,6 +139,16 @@ defineExpose({ reveal, focusCurrent })
         @new-feature-session="actions.newFeatureSession"
         @new-session="actions.newSession"
       />
+    </div>
+    <div
+      v-show="area === 'features'"
+      id="sidebar-panel-features"
+      class="area-panel"
+      role="region"
+      aria-labelledby="sidebar-heading-features"
+    >
+      <SidebarHeading area="features" />
+      <SidebarFeatureList ref="featureList" />
     </div>
     <div
       v-show="area === 'worktrees'"

@@ -16,6 +16,7 @@ import { measureAfterPaint } from '../util/performance'
 import { useItemDetail } from './use-item-detail'
 import { useQuickStartHere } from './use-quick-start-here'
 import type { SessionId } from '../../../shared/brands'
+import type { PaneId } from '../../../shared/pane'
 
 /**
  * Öffnet eine Session aus jeder Ansicht: im Vollbild wechselt die gemeinsame Leiste die
@@ -167,6 +168,21 @@ export function useSidebarActions() {
       drag.closePicker()
       await mainView.navigate([...toGrid])
       if (!isFullscreen(mainView)) newSessions.openDialog()
+    },
+    /**
+     * Ein Feld aus der Liste im Bereich Workspace (app-rahmen/70): Es wird aktiv, und
+     * die Anordnung steht da, auch aus dem Raster oder einem Board.
+     */
+    async activatePane(pane: PaneId): Promise<void> {
+      drag.closePicker()
+      await mainView.navigate([{ type: 'unpark' }, { type: 'activate', pane }])
+      drawer.close(intoWorkspace)
+    },
+    /** Ein Feature aus der Liste im Bereich Feature Backlog (app-rahmen/70): sein Board. */
+    openFeature(id: string): void {
+      drawer.close()
+      drag.closePicker()
+      navigation.showBoard(id)
     },
     /** Das Plus neben „Features“: dort „Neues Feature“; der Dialog gehört zur Feature-Ansicht. */
     newFeature(): void {

@@ -171,6 +171,14 @@ export const sidebar = {
       }
     }
   },
+  /** Die Listen unter Workspace und Feature Backlog (app-rahmen/70); leer ohne Hinweissatz. */
+  lists: {
+    panes: 'Felder der Anordnung',
+    noPanes: 'Keine Felder',
+    features: 'Features',
+    noFeatures: 'Keine Features',
+    tickets: (count: number) => (count === 1 ? '1 Ticket' : `${count} Tickets`)
+  },
   /** Die Kopfzeile je Bereich (app-rahmen/66): Mit offenem Eintrag führt der Name zurück zur Übersicht. */
   heading: {
     backTo: (area: string) => `Zurück zu ${area}`
