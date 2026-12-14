@@ -76,7 +76,6 @@ export const workflowMonitor = {
   compensate: 'Bereits ausgeführte Aktion rückgängig machen?',
   none: 'Keine offenen Aufgaben',
   run: 'Lauf',
-  return: 'Zur Bibliothek',
   more: 'Weitere Läufe',
   origin: 'Ursprung',
   approval: 'Freigaben',

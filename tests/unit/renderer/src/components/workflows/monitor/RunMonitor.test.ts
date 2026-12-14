@@ -112,6 +112,23 @@ it('zeigt ein Ende ohne Live-Hinweis und markiert Handlungsbedarf', async () => 
   expect(wrapper.get('[role=status]').attributes('data-state')).toBe('waiting')
 })
 
+it('auf der Seite Workflows ohne eigenen Weg zurück, im Feld mit „Schließen“ (app-rahmen/66)', async () => {
+  const { run } = item()
+  const point = run.checkpoints[0]
+  if (!point) throw new Error('Prüfpunkt fehlt')
+  const { wrapper } = mountWithApp(RunBar, {
+    props: { run, point, runId: run.runId, embedded: false, snapshot: undefined },
+    language: 'de'
+  })
+  expect(wrapper.text()).not.toContain('Zur Bibliothek')
+  expect(wrapper.find('button.quiet').exists()).toBe(false)
+  await wrapper.setProps({ embedded: true })
+  const close = wrapper.get('button.quiet')
+  expect(close.text()).toBe('Schließen')
+  await close.trigger('click')
+  expect(wrapper.emitted('close')).toHaveLength(1)
+})
+
 it.each([0, 42])('übermittelt die Zahl %i und zeigt die boolesche Auswahl auf Deutsch', async (n) => {
   const api = createFakeApi()
   const plan = { id: definition.id, version: 'published', file: 'f', permissions: [] }
