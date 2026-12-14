@@ -111,6 +111,12 @@ nordlicht(({ openProject, startPage }) => {
         )
         await find('article.has-live').click()
         await waitUntil(async () => (await focusedClass()) === 'xterm-helper-textarea')
+        // Erst wenn das Bild steht, geht eine Taste als Taste an claude. Davor sammelt der
+        // Aufbau das Getippte und fügt es danach ein (`ESC[200~?ESC[201~`); im vollen Lauf
+        // ist der Fokus oft schon da, das Bild aber noch nicht.
+        await waitUntil(() => inPage(() => !!document.activeElement?.closest('.host:not(.waiting)')), {
+          timeoutMsg: 'Das Terminal mit dem Fokus zeigt noch kein Bild.'
+        })
 
         await keys('?')
         await waitUntil(async () => (await received('kuerz0071')) === '?', {
