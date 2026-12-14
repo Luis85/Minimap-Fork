@@ -1,17 +1,40 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import type { SessionStatus } from '../../../shared/session'
+import type { SessionTreeGrouping } from '../../../shared/settings'
 import { matchesSession, matchesShell, type Selection, type Grouping } from '../sessions/session-identity'
+import { useEnvironmentStore } from './environment'
+import { useSettingsStore } from './settings'
 
 /**
  * Gemeinsame Wahl in diesem Fenster: das Menü „Filtern“ der Seitenleiste (app-rahmen/72),
  * die Auswahlfelder der Seiten und der Baum lesen und schreiben sie hier. Die Session-Liste
  * und ihre PTYs bleiben vollständig; Ribbon und Titelzeile zählen ungefiltert.
+ *
+ * Dazu die Anzeige des Baums, gruppiert oder ohne Gruppierung (app-rahmen/73): keine
+ * Filterwahl, sondern gemerkt je Ordner in `sessionTreeGrouping`; ohne Umgebung gilt sie
+ * nur, solange das Fenster offen ist.
  */
 export const useSessionFilters = defineStore('session-filters', () => {
   const blank = (): Selection => ({ provider: '', kind: '', account: 0, status: [] })
   const selection = ref<Selection>(blank())
   const group = ref<Grouping>('default')
+  const settings = useSettingsStore()
+  const environment = useEnvironmentStore()
+  const groupingHere = ref<SessionTreeGrouping>('grouped')
+  const grouping = computed<SessionTreeGrouping>({
+    get: () => {
+      const folder = environment.environment?.path
+      const chosen = folder ? settings.values.sessionTreeGrouping[folder] : groupingHere.value
+      // Nur „flat“ ist eine Wahl; alles andere, auch ein fremder Wert, gilt als gruppiert.
+      return chosen === 'flat' ? 'flat' : 'grouped'
+    },
+    set: (value) => {
+      const folder = environment.environment?.path
+      if (!folder) groupingHere.value = value
+      else settings.set('sessionTreeGrouping', { ...settings.values.sessionTreeGrouping, [folder]: value })
+    }
+  })
   /** Das Menü „Filtern“ ist offen; Knopf in der Kopfzeile und Chip öffnen es. */
   const menuOpen = ref(false)
   const active = computed(() => {
@@ -28,6 +51,7 @@ export const useSessionFilters = defineStore('session-filters', () => {
   return {
     selection,
     group,
+    grouping,
     menuOpen,
     active,
     accepts,

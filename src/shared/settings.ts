@@ -29,6 +29,10 @@ const MAX_ENTRIES = 10_000
 /** So viele zugeklappte Zeilen des Session-Baums merkt sich eine Umgebung; ältere fallen weg. */
 export const SESSION_TREE_COLLAPSED_MAX = 300
 
+/** Die Anzeige des Session-Baums (app-rahmen/73): gruppiert oder ohne Gruppierung. */
+const SESSION_TREE_GROUPINGS = ['grouped', 'flat'] as const
+export type SessionTreeGrouping = (typeof SESSION_TREE_GROUPINGS)[number]
+
 const listOf = <S extends v.GenericSchema>(entry: S) => v.pipe(v.array(entry), v.maxLength(MAX_ENTRIES))
 const perFolder = <S extends v.GenericSchema>(entry: S) => v.pipe(v.record(folder, entry), v.maxEntries(MAX_ENTRIES))
 
@@ -121,6 +125,11 @@ export const SETTINGS = {
     perFolder(v.pipe(v.array(v.pipe(v.string(), v.maxLength(2000))), v.maxLength(SESSION_TREE_COLLAPSED_MAX))),
     () => ({})
   ),
+  /**
+   * Der Session-Baum je Umgebung gruppiert (Feature › Ticket › Session) oder ohne
+   * Gruppierung als flache Liste (app-rahmen/73); ohne Wahl gruppiert.
+   */
+  sessionTreeGrouping: v.optional(perFolder(v.picklist(SESSION_TREE_GROUPINGS)), () => ({})),
   /** Board: „Nur offene“. */
   workflowOpenOnly: v.optional(v.boolean(), false),
   /** Board: Spalten oder Liste. */

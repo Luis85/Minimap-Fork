@@ -38,6 +38,7 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
       sessionsLayout: 'cards',
       backlogCollapsed: {},
       sessionTreeCollapsed: {},
+      sessionTreeGrouping: {},
       workflowOpenOnly: false,
       workflowLibraryLayout: 'gallery',
       workflowLayout: 'board',
@@ -105,5 +106,13 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
       const stored = Object.fromEntries(RIBBON_AREAS.map((area) => [`/projekte/${area}`, area]))
       expect(readSettings({ sidebarTabs: stored }).values.sidebarTabs).toEqual(stored)
     })
+  })
+
+  it('Anzeige des Session-Baums je Ordner (app-rahmen/73): ein fremder Wert fällt nur für seinen Ordner weg', () => {
+    const { values, invalid } = readSettings({
+      sessionTreeGrouping: { '/a': 'flat', '/b': 'grouped', '/c': 'tabelle', '/d': 1 }
+    })
+    expect(values.sessionTreeGrouping).toEqual({ '/a': 'flat', '/b': 'grouped' })
+    expect(invalid).toEqual([])
   })
 })

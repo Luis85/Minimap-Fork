@@ -48,6 +48,7 @@ describe('Einstellungen im Hauptprozess (app-rahmen/50)', () => {
       markdownDoubleClick: true,
       markdownReader: settingDefaults().markdownReader,
       sessionTreeCollapsed: {},
+      sessionTreeGrouping: {},
       nativeCompanions: {},
       preferredSessionKind: 'terminal',
       providerActions: {},
