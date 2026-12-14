@@ -133,9 +133,6 @@ const findByPath = `(menu, path) => path.reduce((items, label, index) => {
 export const host = {
   /** Das Menü der App. */
   menu: {
-    /** Die Beschriftungen der obersten Ebene. */
-    labels: () => main((electron) => electron.Menu.getApplicationMenu().items.map((item) => item.label)),
-
     /**
      * Klickt den Eintrag unter `path` (Beschriftungen, etwa `['Datei', 'Speichern']`),
      * mit `window` als Fenster, so wie ein Kürzel ihn auslöst. Liefert Kürzel und Haken.
@@ -375,14 +372,6 @@ export const host = {
         },
         [which(window), matcherSource]
       ),
-
-    /** Sandbox, Kontext-Isolation und Node im ersten Fenster. */
-    webPreferences: () =>
-      main((electron) => {
-        const { sandbox, contextIsolation, nodeIntegration } =
-          electron.BrowserWindow.getAllWindows()[0].webContents.getLastWebPreferences()
-        return { sandbox, contextIsolation, nodeIntegration }
-      }),
 
     /**
      * Zählt, wie oft die App `window` nach vorn holt (`focus`). Den Stand liest
