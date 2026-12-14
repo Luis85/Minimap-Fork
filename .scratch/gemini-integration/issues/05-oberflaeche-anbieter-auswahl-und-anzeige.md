@@ -1,3 +1,6 @@
+---
+stage: build
+---
 # 05: Oberfläche — Anbieter-Auswahl beim Start sowie Anzeige in Baum, Raster und Details
 
 **What to build:** Die am Clickdummy abgenommene Benutzeroberfläche für Multi-Provider umsetzen: Anbieter-Auswahl („Claude“ / „Gemini“) überall beim Session-Start sowie Anbieter-Icon im Baum und Anbieter-Badge im Raster und in den Details.
@@ -26,3 +29,5 @@ Umsetzung gemäß den abgenommenen Entscheidungen aus `.scratch/gemini-integrati
 - [ ] `npm run check` und `npm run quality:change` sind grün.
 
 ## Comments
+
+- Commits: `d4bc437af`, `bc6b4da78` — gebaut in Welle 4, Prüfung am Ende.
