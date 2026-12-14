@@ -214,6 +214,10 @@ Rücknahmen, die J8 und J10 nicht trafen (erster Lauf): `maximized: undefined` i
 | 4 bis 6 | UC 6 | 1 / 0 / 1 je Lauf (Teiler der sichtbaren Anordnung, Treffer der Dateisuche) | 0,9 bis 1,3 min |
 | 7 | alle elf | 11 / 0 / 0 | 1,4 min |
 | rot 1 | alle elf, elf Rücknahmen | 2 / 0 / 9 | 3,8 min |
-| rot 2 | J8 und J10, zwei Rücknahmen | 0 / 0 / 2 | — |
+| rot 2 | J8 und J10, zwei Rücknahmen | 0 / 0 / 2 | 32 s in den Fällen (18,1 s und 14,1 s; ohne Gesamtzeit im Bericht) |
 
 Zahlen für `minimumPassed` (`run.mjs` unverändert): 11 Journeys neu, 45 alte Fälle entfernt (43 eigene, 30-c, 22b-g).
+
+Im Lauf stehen Zeilen `[main:error] Session anhängen: Error: Keine kurze ID für …`: Sie kommen aus dem Anhängen der Beispiel-Sessions im Fake und lassen keinen Schritt scheitern.
+
+**Offen für technik/218 (Liste der Spec-Namen):** `tests/unit/scripts/e2e-affected.test.ts` ist schon auf der Basis `3bd73e9b8` rot (zwei Fälle: Bereich `workflow` nennt 04b und 04c nicht mehr; neun Anfänge in `AREAS` ohne Spec-Datei: `12-`, `19-`, `07-`, `17-`, `20-`, `21-`, `04b`, `04c`, `15-`). 211 fügt zehn hinzu: `14-`, `14b` bis `14f`, `16-`, `29-`, `30-`, `31-workspace` (`scripts/lib/e2e-affected.mjs`, Bereiche `FRAME`, `PREVIEW`, `EXPLORER`, `TERMINAL` und `stores/workspace`). Ebenso nennt `KERN` in `scripts/lib/e2e-plan.mjs` `14b`; `--kern` läuft weiter, wählt dafür aber keine Datei mehr. `tests/e2e/timings.json` nennt die gelöschten Dateien noch (das Werkzeug lässt sie beim nächsten `--write` fallen). Wie 206 und 208 hier nicht geändert, weil 210 und 214 dieselben Listen zugleich berühren; `jobs/` kennt die Zuordnung ohnehin nicht (Kommentar in technik/205).
