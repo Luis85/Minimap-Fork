@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 206: E2E Job 05 „Agenten Kontext geben“ als Journeys (Pilot)
 
 **What to build:** Die Fälle aus 12-datei-aufs-terminal, 30-ziehen-in-shell unter `tests/e2e/fake/` werden zu Journeys in `tests/e2e/jobs/05-agenten-kontext-geben/`, nach unten verschoben oder gestrichen.
@@ -110,3 +114,5 @@ Geänderte gemeinsame Datei: `tests/e2e/run.mjs` (`minimumPassed.fake`). `shared
 - `MINIMAP_E2E_GREP='Agenten Kontext geben' node tests/e2e/run.mjs --stage=fake`: 5 bestanden, 0 übersprungen, 0 gescheitert, 43 s, alle Journeys nacheinander in einem Profil.
 - Voller Lauf `node tests/e2e/run.mjs --stage=fake`: 215 bestanden, 1 übersprungen, 0 gescheitert, 17,1 min. Ein erster voller Lauf scheiterte an vier Journeys: Die Seitenleiste stand nach den Fällen davor auf „Work“; die Journeys öffnen jetzt den Reiter „Dateien“ selbst.
 - `minimumPassed.fake` in `tests/e2e/run.mjs`: 193 (90 % von 215, abgerundet); unter `--shard=i/3` je Teil 64.
+
+- 2026-12-14, Orchestrator: gebaut in Welle 2, Prüfung am Ende. Commits dbfa95916 bis b07634b8b. Voller Fake-Lauf 215 bestanden, 1 übersprungen, 0 gescheitert (Windows); gezielt 5/5; check:fast grün. `npm run check` folgt in der Gesamtprüfung.
