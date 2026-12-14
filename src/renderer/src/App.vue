@@ -18,6 +18,8 @@ import { useStartReportStore } from './stores/start-report'
 import { useSettingsStore } from './stores/settings'
 import { useStartupStore } from './stores/startup'
 import { receiveNotice } from './frame/window-notices'
+import { followCommands } from './menus/window-commands'
+import { questionMarkOpens } from './util/typing-target'
 
 // Die Umgebung lädt nach (technik/180): Sie bringt xterm.js mit, rund 1 MB. Die Startseite bleibt im Einstieg,
 // ein eigener Teil kostete beim Start rund 70 ms (technik/180, Nachmessung, Paket 6.18).
@@ -38,6 +40,7 @@ const view = computed(() => appView(environment.value))
 const startup = useStartupStore()
 // Die Rückfrage beim Beenden kann jedes Fenster treffen, auch die Startseite (app-rahmen/27).
 const quitQuestion = shallowRef<QuitQuestion>()
+const dialogs = useDialogsStore()
 // Die Stores und Zuhörer, die dem Hauptprozess für das ganze Fenster folgen (technik/179).
 // Immer zuhören: Hinweise warten, bis eine Ansicht sie zeigt (Nachlauf 02).
 useFollowers([
@@ -46,7 +49,9 @@ useFollowers([
   {
     follow: followOnce(() => [
       api.app.onNotice(receiveNotice),
-      api.app.onQuitQuestion((question) => (quitQuestion.value = question))
+      api.app.onQuitQuestion((question) => (quitQuestion.value = question)),
+      // Cmd+/ bzw. F1 und „Hilfe → Tastenkürzel“ schalten die Übersicht um, auch auf der Startseite (hotkeys-anzeigen/04).
+      followCommands({ 'key-overview': () => void dialogs.toggleKeyOverview() })
     ])
   }
 ])
@@ -57,8 +62,9 @@ function answerQuit(requestId: number, choice: QuitChoice): void {
 
 // Die Suche gibt es in jedem Fenster, auch auf der Startseite (suche/02, Q26). Mod+K im Erfassen:
 // vor dem Terminal, auch mit dem Fokus darin (Q20).
-const dialogs = useDialogsStore()
 useKeys({ 'app-search': () => void dialogs.openAppSearch() }, { capture: true })
+// `?` öffnet die Übersicht, nur über keinem Overlay und nicht beim Tippen (Spec „Öffnen“, „Grenzen“).
+useKeys({ 'key-overview-question-mark': ({ target }) => questionMarkOpens(target) && dialogs.openKeyOverview() })
 const searchTab = computed(() => (dialogs.open?.kind === 'app-search' ? dialogs.open.tab : undefined))
 
 // Das erste Bild nach dem Einhängen: User Timing für Traces und der Zeitpunkt für die Zeile `start` (technik/151).
