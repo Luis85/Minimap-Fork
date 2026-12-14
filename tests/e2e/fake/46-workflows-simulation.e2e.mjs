@@ -22,7 +22,7 @@ nordlicht(({ openProject }) => {
     try {
       // Der Bereich Workflows im Ribbon zeigt die Bibliothek; „Neuer Workflow“ steht auf der Seite (app-rahmen/65).
       await sidebarTab('workflows').click()
-      await find('main button*=Neuer Workflow').click()
+      await find('button*=Neuer Workflow', find('main')).click()
       await find('.workflow-action input[required]').fill(title)
       await find('.workflow-action [type=submit]').click()
       await add('start')

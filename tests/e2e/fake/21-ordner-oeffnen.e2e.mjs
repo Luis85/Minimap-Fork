@@ -5,6 +5,7 @@ import { expect, expectOnlyWindows, find, innerText, test, e2eRoot } from '../su
 import {
   project,
   explorerRow,
+  sidebarTab,
   switchFolder,
   openFolder,
   startTitle,
@@ -86,6 +87,8 @@ nordlicht(({ openProject, start, startPage, switchToProjectWindow }) => {
         )
         await expect(find('.empty-raster p code')).toHaveText('/bg', innerText)
         await expect(find('[aria-label="Sessions je Status"]')).not.toBeAttached()
+        // Ein neuer Ordner beginnt im Workspace (app-rahmen/65); Dateien zeigt der Bereich im Ribbon.
+        await sidebarTab('explorer').click()
         await explorerRow('leer').click()
         await expect(find('span=Ordner ist leer', find('.row.note'))).toBeVisible()
         await assetShot('ordner-leer')

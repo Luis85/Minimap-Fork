@@ -330,7 +330,8 @@ defineExpose({
 /*
  * So viele Spalten, wie Platz ist (U6). 428 px: Mit dem Maßstab 0,64 der
  * Vorschau (TerminalPane.vue) zeigt eine Kachel 80 Spalten des Terminals
- * (80 × 7,62 px × 0,64 + Ränder), und bei 1200 × 800 bleiben es zwei Spalten.
+ * (80 × 7,62 px × 0,64 + Ränder), und bei 1244 × 800 bleiben es mit Ribbon und
+ * offener Seitenleiste zwei Spalten (bis app-rahmen/65 bei 1200 × 800).
  */
 .raster {
   display: grid;
