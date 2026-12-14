@@ -58,6 +58,27 @@ nordlicht(({ openProject }) => {
     /** Zieht `row` an den äußeren Rand des Hauptbereichs, 10 px vor der Kante, und bleibt dort. */
     async function dragToOuterEdge(row, side) {
       const { area } = await layoutBoxes()
+      await inPage(() => {
+        window.edgeTrace = []
+        const trace = (event) => {
+          window.edgeTrace.push([
+            event.type,
+            event.clientX,
+            event.clientY,
+            event.target?.className,
+            document.activeElement?.tagName
+          ])
+        }
+        const types = ['dragstart', 'dragenter', 'dragover', 'dragend', 'drop', 'pointerdown', 'pointercancel']
+        for (const type of types) document.addEventListener(type, trace, true)
+        document.addEventListener(
+          'dragend',
+          () => {
+            for (const type of types) document.removeEventListener(type, trace, true)
+          },
+          { once: true }
+        )
+      })
       const at = {
         right: [area.x + area.width - 10, area.y + area.height / 2],
         bottom: [area.x + area.width / 2, area.y + area.height - 10]
@@ -68,6 +89,21 @@ nordlicht(({ openProject }) => {
       // Gleich die erste Bewegung an den Rand trifft den Streifen, auch beim ersten Ziehen.
       await pointer.move(Math.round(at[0]), Math.round(at[1]))
       await pause(150)
+      console.log(
+        'IR16',
+        JSON.stringify({
+          side,
+          area,
+          at,
+          actual: await inPage(() => ({
+            scale: devicePixelRatio,
+            focus: document.hasFocus(),
+            trace: window.edgeTrace.slice(-12),
+            target: document.querySelector('.edge-target')?.getAttribute('data-target'),
+            area: document.querySelector('.arrangement')?.getBoundingClientRect().toJSON()
+          }))
+        })
+      )
     }
 
     test.beforeAll(async () => {

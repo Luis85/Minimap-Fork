@@ -9,7 +9,7 @@ import { mkdir, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { projectName } from '../fixtures/fixtures.mjs'
 import { host } from '../support/driver.mjs'
-import { expect, find, test, e2eRoot } from '../support/harness.mjs'
+import { expect, find, test, e2eRoot, inPage } from '../support/harness.mjs'
 import { project } from './support/shared.mjs'
 import { nordlicht } from './support/nordlicht.mjs'
 
@@ -27,6 +27,19 @@ nordlicht(({ openProject, startPage }) => {
     /** Wie Git Ordner nennt: unter Windows mit `/`. */
     const gitPath = (path) => path.replaceAll('\\', '/')
     let agents
+
+    async function activity(phase) {
+      const state = await inPage(async () => ({
+        sessions: (await window.minimap.sessions.list()).sessions.map(({ id, location, cwd, worktree }) => ({
+          id,
+          location,
+          cwd,
+          worktree
+        })),
+        folders: await window.minimap.native.folders()
+      }))
+      console.log('IR10', phase, JSON.stringify(state))
+    }
 
     /** Ein Repo ohne Worktrees; das Ticket ist nicht committet, darum kopiert Minimap es in den neuen Worktree. */
     const answers = () => [
@@ -78,6 +91,7 @@ nordlicht(({ openProject, startPage }) => {
 
     test.afterEach(async () => {
       await writeFile(agentsFile, agents)
+      await activity('nach Ende vor Abbau')
       await rm(answersFile, { force: true })
       await rm(worktrees, { recursive: true, force: true })
       await rm(scratch, { recursive: true, force: true })
@@ -115,6 +129,7 @@ nordlicht(({ openProject, startPage }) => {
       const result = await host.autopilot.start(await realpath(project), ticket, {
         templates: { 'auto-ticket': 'autopilot-ersatz' }
       })
+      if ('reason' in result) await activity('Start abgelehnt')
       expect(result).toMatchObject({ sessionId })
 
       // Das Zeichen kommt mit der nächsten Meldung der Liste, nach dem Start: `toContainText` wartet darauf.

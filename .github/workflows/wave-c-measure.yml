@@ -1,0 +1,47 @@
+name: Messung der Typprüfung
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  compiler:
+    if: github.event.pull_request.number == 34
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [24, 26]
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          path: basis
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Beide Stände jeweils zweimal im selben Runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          node -p '[process.version,require("v8").getHeapStatistics().heap_size_limit]'
+          export NODE_OPTIONS=--max-old-space-size=4096
+          for tree in basis candidate; do
+            (
+              cd "$tree"
+              git rev-parse HEAD
+              npm ci
+              for run in 1 2; do
+                for cfg in tsconfig.node.json tests/e2e/tsconfig.e2e.json tsconfig.web.json tsconfig.scripts.json; do
+                  bin=tsc
+                  if [[ "$cfg" == tsconfig.web.json ]]; then bin=vue-tsc; fi
+                  echo "IR15 $tree $run $cfg"
+                  /usr/bin/time -l node "node_modules/.bin/$bin" --noEmit --extendedDiagnostics -p "$cfg"
+                done
+              done
+            )
+          done
