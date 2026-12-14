@@ -6,11 +6,13 @@
  * `src/main/autopilot/start-ticket.ts`. Reine Funktionen.
  */
 import * as v from 'valibot'
+import type { AgentProviderId } from '../agent-provider'
 import { sessionIdSchema, type SessionId } from '../brands'
 import { failureSchema, type FailureKind } from '../failure'
 import { NEW_WORKTREE_REASONS, type NewWorktreeReason } from '../git/worktree-preparation'
 import { orUndefined } from '../util/lenient'
 import { permissionModes, type Effort, type Model, type PermissionMode } from '../new-session'
+import type { StartInput } from '../sessions/provider-io'
 import { targets } from '../provider-settings'
 import { acceptsTemplate } from '../workflow/template-agent'
 import { defaultFor, templatesFor, type SessionTemplate, type TemplateEntry } from '../workflow/templates'
@@ -37,6 +39,7 @@ export type AutopilotTemplates = { [E in AutopilotEntry]?: string | undefined }
  * (always-on-agents/04) ergänzt diesen Typ.
  */
 export interface AutopilotStartSettings {
+  provider?: AgentProviderId | undefined
   model?: Model | undefined
   effort?: Effort | undefined
   permissionMode?: AutopilotPermissionMode | undefined
@@ -254,6 +257,22 @@ const KEPT_OUTPUT_CHARS = 64_000
 /** Das Ende der Ausgabe, höchstens `KEPT_OUTPUT_CHARS` Zeichen. */
 export function keptOutput(text: string): string {
   return text.length > KEPT_OUTPUT_CHARS ? text.slice(-KEPT_OUTPUT_CHARS) : text
+}
+
+/** Der Startauftrag aus Ticket-Namen, Prompt und den Autopilot-Einstellungen. */
+export function autopilotStartInput(
+  name: string,
+  prompt: string,
+  { provider: providerId, model, effort }: AutopilotStartSettings
+): Omit<StartInput, 'permissionMode'> {
+  return {
+    folder: '',
+    name,
+    prompt,
+    ...(providerId && { providerId }),
+    ...(model && { model }),
+    ...(effort && { effort })
+  }
 }
 
 /** Die ersten `KEPT_AFFECTED` Befehle oder Dateien, jede gekürzt; `undefined` ohne eine. */

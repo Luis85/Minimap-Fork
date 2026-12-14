@@ -5,6 +5,7 @@
  * always-on-agents/08) baut darauf. Der Ordner ist der des Fensters.
  */
 import * as v from 'valibot'
+import { agentProviderIdSchema } from '../agent-provider'
 import { MAX_CONCURRENCY, NO_TRIGGER_REASONS, nameSchema, scopeSchema, type AutopilotConfig } from '../autopilot/config'
 import { HOLD_REASONS } from '../autopilot/queue'
 import { MAX_RUNS, RUN_OUTCOMES, type AutopilotRunView, type AutopilotView } from '../autopilot/runs'
@@ -34,6 +35,7 @@ const autopilotConfig = schemaOf<AutopilotConfig>()(
     on: v.boolean(),
     concurrency: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(MAX_CONCURRENCY)),
     templates: v.object({ 'auto-ticket': v.optional(id), 'auto-bug-ticket': v.optional(id) }),
+    provider: v.optional(agentProviderIdSchema),
     model: v.optional(v.picklist(models)),
     effort: v.optional(v.picklist(efforts)),
     permissionMode: v.optional(v.picklist(autopilotPermissionModes))

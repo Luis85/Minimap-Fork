@@ -19,6 +19,7 @@ import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath, type Session
 import {
   autopilotEntryOf,
   autopilotPermissionMode,
+  autopilotStartInput,
   autopilotTemplate,
   keptAffected,
   keptOutput,
@@ -205,7 +206,7 @@ async function planStart(
     needed,
     config,
     owner,
-    input: startInput(ticket, prompt, settings),
+    input: autopilotStartInput(sessionName(ticket), prompt, settings),
     stage
   }
 }
@@ -231,11 +232,6 @@ function staysInTrigger(
   const trigger = triggerColumn(wanted, config)
   if (trigger.kind === 'none' || columnOf(ticket, config) !== trigger.column) return false
   return stage === undefined || targetRefusal(template, trigger, config) !== undefined
-}
-
-/** Der Auftrag für den Start, mit Modell und Aufwand aus den Einstellungen, wenn gesetzt. */
-function startInput(ticket: Ticket, prompt: string, { model, effort }: AutopilotStartSettings): StartPlan['input'] {
-  return { folder: '', name: sessionName(ticket), prompt, ...(model && { model }), ...(effort && { effort }) }
 }
 
 /**
