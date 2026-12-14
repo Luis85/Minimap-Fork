@@ -348,6 +348,8 @@ Im Vollbild-Terminal gelten unter Windows die Tasten von Windows Terminal und VS
 
 AltGr-Zeichen und Akzent-Tasten fasst die App nicht an. Unter macOS gelten Cmd+C und Cmd+V.
 
+F1 öffnet im Terminal einer Claude-Session die Übersicht **Tastenkürzel**. Im Terminal einer reinen Shell bleibt F1 bei der Shell (etwa die Hilfe der PowerShell); dort öffnen **Hilfe → Tastenkürzel** und `?` außerhalb des Terminals die Übersicht.
+
 ## Aktionen nach Ort
 
 | Ort | Öffnet als | Übernehmen | Fortsetzen | Beenden | Umbenennen |
@@ -387,7 +389,7 @@ Alle Kürzel zeigt die App selbst: **Hilfe → Tastenkürzel**, Cmd+/ (Windows u
 | Cmd+Shift+W | Ctrl+Shift+W | Gehe zu | Umgebungsfenster, auch aus dem Terminal | Aktives Feld schließen, bei ungespeicherten Änderungen mit Rückfrage |
 | Cmd+Alt+Pfeil | Ctrl+Alt+Pfeil | Gehe zu | Umgebungsfenster, auch aus dem Terminal | Nachbarfeld in Pfeilrichtung aktiv machen; ein vergrößertes Feld stellt die Anordnung zuerst wieder her; die App sagt das neue Feld an („Feld 2 von 4: Titel, Status“) |
 | Cmd+0, Cmd+Plus, Cmd+- | Ctrl+0, Ctrl+Plus, Ctrl+- | Ansicht | Jedes Fenster | Originalgröße, Vergrößern, Verkleinern |
-| Cmd+/ | F1 | Hilfe | Jedes Fenster, auch aus dem Terminal | Übersicht **Tastenkürzel** öffnen und wieder schließen; nicht über einem anderen Dialog, Popup oder Menü |
+| Cmd+/ | F1 | Hilfe | Jedes Fenster, auch aus dem Terminal; F1 nicht aus einer reinen Shell | Übersicht **Tastenkürzel** öffnen und wieder schließen; nicht über einem anderen Dialog, Popup oder Menü |
 | `?` | `?` | – | Jedes Fenster, nicht beim Tippen in Textfeld, Editor oder Terminal | Übersicht **Tastenkürzel** öffnen; dort und in ihrem Filter bleibt `?` ein Zeichen, im Terminal für `claude` |
 | Cmd+W | Ctrl+W | Datei | Jedes Fenster; unter Windows nicht aus dem Terminal | Fenster schließen |
 | Cmd+Q | – | Minimap | App | App beenden, bei laufenden Sessions mit Rückfrage |
@@ -409,4 +411,4 @@ Alle Kürzel zeigt die App selbst: **Hilfe → Tastenkürzel**, Cmd+/ (Windows u
 
 Im Fenster der Startseite sind **Neue Session**, **Datei suchen**, **Speichern** und alles unter **Gehe zu** aus.
 
-Im Vollbild-Terminal gehen die übrigen Tasten an `claude`, auch Esc, `?`, Ctrl+N, Ctrl+P, Ctrl+S, Ctrl+O und Ctrl+W. F1 geht unter Windows und Linux nicht an `claude`, sondern öffnet die Übersicht; Ctrl+/ bleibt bei `claude` (das Terminal schickt dafür Ctrl+_, in Claude Code „Rückgängig“). Unter Windows nimmt Ctrl+Shift mit einem Buchstaben aus der Tabelle `claude` nichts weg: Das Terminal schickt dafür dasselbe Zeichen wie für Ctrl mit dem Buchstaben, und das bleibt bei `claude`. Darum öffnet unter Windows Ctrl+Shift+O den Ordner, denn Ctrl+O zeigt in Claude Code das Transcript.
+Im Vollbild-Terminal gehen die übrigen Tasten an `claude`, auch Esc, `?`, Ctrl+N, Ctrl+P, Ctrl+S, Ctrl+O und Ctrl+W. F1 geht unter Windows und Linux nicht an `claude`, sondern öffnet die Übersicht (im Terminal einer reinen Shell bleibt F1 bei der Shell); Ctrl+/ bleibt bei `claude` (das Terminal schickt dafür Ctrl+_, in Claude Code „Rückgängig“). Unter Windows nimmt Ctrl+Shift mit einem Buchstaben aus der Tabelle `claude` nichts weg: Das Terminal schickt dafür dasselbe Zeichen wie für Ctrl mit dem Buchstaben, und das bleibt bei `claude`. Darum öffnet unter Windows Ctrl+Shift+O den Ordner, denn Ctrl+O zeigt in Claude Code das Transcript.

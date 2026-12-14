@@ -175,6 +175,29 @@ describe('Tasten je System', () => {
   })
 })
 
+describe('Tasten in der reinen Shell (hotkeys-anzeigen)', () => {
+  it('F1 bleibt bei der Shell (etwa die Hilfe der PowerShell), nicht beim Menü', () => {
+    for (const id of ['win32', 'linux'] as const) {
+      const shell = terminalKeysFor({ id }, 'shell')!
+      expect(shell.keyActionOf(key({ key: 'F1' }), false)).toEqual({ kind: 'pass' })
+      expect(terminalKeysFor({ id })!.keyActionOf(key({ key: 'F1' }), false)).toEqual({ kind: 'menu' })
+    }
+  })
+
+  it('die übrigen Tasten gelten wie im Terminal einer Session', () => {
+    const shell = terminalKeysFor({ id: 'win32' }, 'shell')!
+    expect(shell.keyActionOf(key({ key: 'v', ctrlKey: true }), false)).toEqual({ kind: 'paste' })
+    expect(shell.keyActionOf(key({ key: 'c', ctrlKey: true }), true)).toEqual({ kind: 'copy' })
+    expect(shell.keyActionOf(key({ key: 'Enter', shiftKey: true }), false)).toEqual({ kind: 'send', data: '\n' })
+    expect(shell.keyActionOf(key({ key: 'ArrowLeft', ctrlKey: true, altKey: true }), false)).toEqual({
+      kind: 'menu'
+    })
+    expect(shell.keyActionOf(key({ key: 'G', ctrlKey: true, shiftKey: true }), false)).toEqual({ kind: 'menu' })
+    expect(shell.pasteImage).toBe('\u001bv')
+    expect(shell.mouseActionOf).toBe(mouseActionOf)
+  })
+})
+
 describe('Dateien aus dem Windows-Explorer aufs Terminal', () => {
   it('fügt den Pfad ein, mit Anführungszeichen nur bei Leerzeichen, und trennt mit einem Leerzeichen', () => {
     expect(droppedPathsText(['C:\\Projekte\\a.txt'])).toBe('C:\\Projekte\\a.txt ')

@@ -174,8 +174,8 @@ export const appMenuCommands = {
   'go-paneUp': go('paneUp', 'neighbour', 'Mod+Alt+Up'),
   'go-paneDown': go('paneDown', 'neighbour', 'Mod+Alt+Down'),
   // Die Übersicht der Tastenkürzel (hotkeys-anzeigen/04), auch auf der Startseite; schaltet um. Strg+/ gehört
-  // nicht dazu: Das Terminal schickt dafür Strg+_, in Claude Code „Rückgängig“. F1 nimmt das Terminal nicht
-  // (`menuFunctionKeys`). Titel wie die Zeile der Übersicht, die `?` dazunimmt.
+  // nicht dazu: Das Terminal schickt dafür Strg+_, in Claude Code „Rückgängig“. F1 nimmt das Terminal einer Session nicht
+  // (`menuFunctionKeys`), die reine Shell behält es. Titel wie die Zeile der Übersicht, die `?` dazunimmt.
   'key-overview': {
     title: (m) => m.keyOverview.title,
     keys: { darwin: 'Command+/', other: 'F1' },
@@ -258,7 +258,8 @@ export function menuLettersWithCtrlShift(host: PlatformId): ReadonlySet<string> 
 
 /**
  * Die Funktionstasten ohne Zusatztaste, die zum Menü gehören (F1 für die Übersicht
- * der Tastenkürzel). Das Terminal gibt sie nicht an `claude` weiter.
+ * der Tastenkürzel). Das Terminal einer Session gibt sie nicht an `claude` weiter;
+ * die reine Shell behält sie (`terminalKeysFor`).
  */
 export function menuFunctionKeys(host: PlatformId): ReadonlySet<string> {
   return new Set(appMenuIds.map((id) => appMenuKeys(host, id)).filter((keys) => /^F\d{1,2}$/.test(keys)))

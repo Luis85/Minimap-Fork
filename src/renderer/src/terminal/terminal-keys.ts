@@ -161,13 +161,30 @@ export interface TerminalKeys {
 }
 
 /**
+ * In der reinen Shell bleiben die Funktionstasten des Menüs bei der Shell: F1 ist
+ * dort ihre Hilfe (PowerShell). Die Übersicht öffnen dort Menü und `?` außerhalb.
+ */
+function shellKeyActionOf(event: KeyInput, hasSelection: boolean): TerminalAction {
+  return isMenuFunctionKey(event) ? PASS : keyActionOf(event, hasSelection)
+}
+
+/**
  * Unter Windows und Linux, wo die Kürzel der App Strg tragen. Unter macOS trägt
  * Cmd+V `metaKey`, das xterm.js nicht anfasst, und alles bleibt wie es ist,
- * auch das Ziehen aus dem Finder.
+ * auch das Ziehen aus dem Finder. `shell`: das Terminal einer reinen Shell
+ * (`ShellTerminal.vue`), sonst das einer Claude-Session.
  */
-export function terminalKeysFor(host: Pick<HostInfo, 'id'>): TerminalKeys | undefined {
+export function terminalKeysFor(
+  host: Pick<HostInfo, 'id'>,
+  terminal: 'session' | 'shell' = 'session'
+): TerminalKeys | undefined {
   if (host.id === 'darwin') return undefined
-  return { pasteImage: PASTE_IMAGE[host.id], keyActionOf, mouseActionOf, droppedPathsText }
+  return {
+    pasteImage: PASTE_IMAGE[host.id],
+    keyActionOf: terminal === 'shell' ? shellKeyActionOf : keyActionOf,
+    mouseActionOf,
+    droppedPathsText
+  }
 }
 
 /** Das Terminal ist bedienbar: im Vollbild und mit laufendem attach. */
