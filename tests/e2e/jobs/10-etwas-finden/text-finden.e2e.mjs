@@ -2,6 +2,7 @@
 // Hauptprozesses; die Nachrichten der Chats liest die Inbox im Hauptprozess aus `.minimap/chats/`.
 import { Key, byRole, expect, inPage, keys, test } from '../../support/harness.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
+import { waitForInboxFixture } from '../../support/inbox-fixture.mjs'
 import {
   useStartState,
   chatId,
@@ -85,6 +86,8 @@ nordlicht(({ openProject }) => {
       await test.step('Umgebung Nordlicht öffnen, mit dem Chat „Projektübergabe“ und einer Nachricht mehr', async () => {
         await seedChat({ [`${messageId}.md`]: message })
         await openProject()
+        // Ein wiederverwendetes Fenster kann die Inbox noch ohne den Chat zeigen; die Suche liest sie je Eingabe einmal.
+        await waitForInboxFixture(chatId, messageId)
         await expect(searchButton()).toBeVisible()
       })
 

@@ -7,8 +7,10 @@ import { Key, byRole, expect, keys, test } from '../../support/harness.mjs'
 import { host } from '../../support/driver.mjs'
 import { isMac } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
+import { waitForInboxFixture } from '../../support/inbox-fixture.mjs'
 import {
   useStartState,
+  chatId,
   chatTitle,
   hit,
   searchButton,
@@ -45,6 +47,8 @@ nordlicht(({ openProject }) => {
         )
         await seedChat()
         await openProject()
+        // Ein wiederverwendetes Fenster kann die Inbox noch ohne den Chat zeigen; die Suche liest sie je Eingabe einmal.
+        await waitForInboxFixture(chatId)
         await expect(searchButton()).toBeVisible()
       })
 
@@ -84,6 +88,8 @@ nordlicht(({ openProject }) => {
 
       await test.step('Lupe, „feature backlog“: die Aktion ist markiert', async () => {
         await searchFor('feature backlog')
+        // Erst die ganze Eingabe, dann die Wahl: sonst markiert die Suche einen Treffer für einen Teil davon.
+        await expect(searchField()).toHaveValue('feature backlog')
         await expect(selectedHit(/^Feature Backlog/)).toBeVisible()
       })
 
