@@ -20,6 +20,8 @@ import { collapsedSessionActivity } from '../../sessions/tree-activity'
 import { statusClass, sessionStatusWord } from '../../sessions/status'
 import { providerLabel, providerName, providerOf } from '../../sessions/session-identity'
 import AppIcon from '../ui/AppIcon.vue'
+import SessionTreeChevron from './SessionTreeChevron.vue'
+import SessionTreeLabel from './SessionTreeLabel.vue'
 
 const props = defineProps<{
   row: TreeRow<Session>
@@ -83,7 +85,11 @@ const kindClass = computed(() => [
 const tabindex = computed(() => (props.active ? 0 : -1))
 const ariaCurrent = computed(() => (props.current ? 'true' : undefined))
 const ariaBusy = computed(() => (props.busy ? 'true' : undefined))
-const chevronPath = computed(() => (props.row.expanded ? 'm5 8 5 5 5-5' : 'm8 5 5 5-5 5'))
+/** Der Pfeil zeigt auf- oder zugeklappt; eine Zeile ohne Kinder hat keinen. */
+const chevronPath = computed(() => {
+  if (props.row.expanded === undefined) return undefined
+  return props.row.expanded ? 'm5 8 5 5 5-5' : 'm8 5 5 5-5 5'
+})
 /**
  * Sessions zeigen immer ihren Punkt, Shells keinen. Eine Überschrift zeigt ihn nur eingeklappt,
  * wenn darunter eine Session nicht beendet ist: *braucht dich* vor *läuft* vor *frei*. Aufgeklappt
@@ -129,12 +135,6 @@ useHintFit(useTemplateRef<HTMLElement>('title'), useTemplateRef<HTMLElement>('wh
   sessionSuffix.value,
   entryTitle.value
 ])
-
-function ticketClicked(event: MouseEvent): void {
-  if (node.value.kind !== 'ticket') return
-  event.stopPropagation()
-  emit('open-ticket', node.value.ticket.path)
-}
 </script>
 
 <template>
@@ -152,11 +152,7 @@ function ticketClicked(event: MouseEvent): void {
     :aria-busy="ariaBusy"
     :style="{ '--depth': row.depth }"
   >
-    <span v-if="chevronColumn" class="chevron" aria-hidden="true">
-      <svg v-if="row.expanded !== undefined" class="icon" viewBox="0 0 20 20">
-        <path :d="chevronPath" />
-      </svg>
-    </span>
+    <SessionTreeChevron v-if="chevronColumn" :path="chevronPath" />
     <AppIcon v-if="node.kind === 'shell'" name="terminal" class="shell-icon small" />
     <span v-if="badge" class="provider" role="img" :aria-label="badge.label" :title="badge.label">{{
       badge.symbol
@@ -166,13 +162,7 @@ function ticketClicked(event: MouseEvent): void {
         >{{ entryTitle }}<span v-if="whereText" ref="where" class="in-field-label where-hint"> · {{ whereText }}</span
         ><span v-if="sessionSuffix" class="in-field-label"> · {{ sessionSuffix }}</span></template
       >
-      <template v-else-if="node.kind === 'ticket'">
-        <template v-if="node.featureTitle">{{ node.featureTitle }} › </template>
-        <span class="number">{{ node.ticket.number }}</span>
-        {{ ' ' }}<span class="ticket-title" @click="ticketClicked">{{ node.ticket.title }}</span>
-      </template>
-      <template v-else-if="node.kind === 'fold'">{{ t.sidebar.ended(node.children.length) }}</template>
-      <template v-else>{{ node.title }}</template>
+      <SessionTreeLabel v-else :node="node" @open-ticket="emit('open-ticket', $event)" />
     </span>
     <span v-if="busy" class="busy-label"><span class="spinner small" aria-hidden="true"></span>{{ busy }}</span>
     <span v-else-if="statusWord" class="row-status">{{ statusWord }}</span>
@@ -220,25 +210,6 @@ function ticketClicked(event: MouseEvent): void {
   background: transparent;
 }
 
-.chevron {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 12px;
-  color: var(--hidden);
-}
-
-.chevron .icon {
-  flex: none;
-  width: 12px;
-  height: 12px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.45;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
 .title {
   flex: 1;
   min-width: 0;
@@ -254,18 +225,6 @@ function ticketClicked(event: MouseEvent): void {
   color: var(--muted);
   font-size: var(--text-s);
   font-weight: 600;
-}
-
-.number {
-  color: var(--hidden);
-  font-family: var(--mono);
-  font-weight: 400;
-}
-
-.ticket-title:hover {
-  color: var(--text);
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 
 .kind-fold {
