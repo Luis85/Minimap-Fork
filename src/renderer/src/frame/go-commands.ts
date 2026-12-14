@@ -5,36 +5,37 @@
  * `shared/app-menu-commands.ts`, technik/140).
  */
 import { appMenuCommands, type GoCommand, type GoCommandId } from '../../../shared/app-menu-commands'
-import { isRibbonArea, type RibbonArea, type SidebarTab } from '../../../shared/ribbon-areas'
+import { isRibbonArea, type RibbonArea } from '../../../shared/ribbon-areas'
 import type { Session } from '../../../shared/session'
 import type { Edge } from './layout'
 
 /** Was das aktive Feld tut: vergrößern, schließen, teilen oder das Nachbarfeld in Richtung `edge` aktiv machen (app-rahmen/41). */
 export type PaneAction = 'maximize' | 'close' | { split: 'right' | 'bottom' } | { focus: Edge }
 
-/** Die Seiten im Hauptbereich, die „Gehe zu“ für einen Ribbon-Bereich öffnet. */
-type AreaPage = 'workspace' | 'features' | 'inbox' | 'workflows' | 'studio'
-
-/** Was ein Ribbon-Bereich zeigt: seine Seite, seinen Reiter mit dem Fokus in dessen Baum, oder beides. */
+/** Was ein Ribbon-Bereich unter „Gehe zu“ außer dem Wählen zeigt. */
 interface AreaStep {
-  page?: AreaPage
-  tab?: SidebarTab
+  /** Seine Übersichtsseite im Hauptbereich. */
+  overview: boolean
+  /** Der Fokus in seinen Baum oder seine Liste in der Seitenleiste. */
+  focus: boolean
 }
 
 /**
- * Was „Gehe zu“ je Ribbon-Bereich zeigt, solange es den Umschalter der Seitenleiste noch
- * gibt (bis app-rahmen/65): Dateien und Sessions ihren Reiter wie bisher (Strg+Umschalt+E/S),
- * Feature Backlog seine Seite (Strg+Umschalt+F), Worktrees den Reiter, Studio Seite und Reiter.
+ * Was „Gehe zu“ je Ribbon-Bereich zeigt (app-rahmen/65): Jeder wird im Ribbon gewählt und
+ * die Seitenleiste klappt aus. Dateien, Sessions und Worktrees bringen den Fokus in ihren
+ * Baum wie früher die Reiter (Strg+Umschalt+E/S); Sessions behält dabei die Seite im
+ * Hauptbereich (Entscheidung 16: Kürzel bleiben, wie sie sind). Feature Backlog
+ * (Strg+Umschalt+F), Workspace, Inbox und Workflows zeigen ihre Seite, Studio Seite und Liste.
  */
 const AREA_STEPS: Record<RibbonArea, AreaStep> = {
-  workspace: { page: 'workspace' },
-  sessions: { tab: 'sessions' },
-  features: { page: 'features' },
-  inbox: { page: 'inbox' },
-  workflows: { page: 'workflows' },
-  explorer: { tab: 'explorer' },
-  worktrees: { tab: 'worktrees' },
-  studio: { page: 'studio', tab: 'studio' }
+  workspace: { overview: true, focus: false },
+  sessions: { overview: false, focus: true },
+  features: { overview: true, focus: false },
+  inbox: { overview: true, focus: false },
+  workflows: { overview: true, focus: false },
+  explorer: { overview: false, focus: true },
+  worktrees: { overview: false, focus: true },
+  studio: { overview: true, focus: true }
 }
 
 /** Was die Ansicht jetzt tun soll. */
@@ -42,7 +43,7 @@ type GoPlan =
   /** Ein Dialog oder die Suche liegt darüber und behält die Tastatur. */
   | { do: 'nothing' }
   | { do: 'backToGrid' }
-  /** Ein Ribbon-Bereich (app-rahmen/64) mit dem, was er bis app-rahmen/65 zeigt. */
+  /** Ein Ribbon-Bereich wählen (app-rahmen/64, 65) und zeigen, was er unter „Gehe zu“ mitbringt. */
   | ({ do: 'area'; area: RibbonArea } & AreaStep)
   /** Öffnet die Session, im Vollbild über die gemeinsame Leiste, sonst über das Raster. */
   | { do: 'openSession'; session: Session }

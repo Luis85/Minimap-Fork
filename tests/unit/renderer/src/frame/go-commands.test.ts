@@ -21,19 +21,19 @@ const state = (more: Partial<GoState> = {}): GoState => ({
 describe('Gehe zu: Befehle aus dem Menü und über Kürzel', () => {
   it('„Zurück zu den Sessions“, „Features“ und „Session wechseln“ führen aus, was ihr Name sagt', () => {
     expect(planGo('backToGrid', state())).toEqual({ do: 'backToGrid' })
-    // Strg+Umschalt+F, E und S tun dasselbe wie vor den Ribbon-Bereichen (app-rahmen/64):
-    // das Feature Backlog, der Reiter Explorer bzw. Sessions mit dem Fokus im Baum.
-    expect(planGo('features', state())).toEqual({ do: 'area', area: 'features', page: 'features' })
-    expect(planGo('explorer', state())).toEqual({ do: 'area', area: 'explorer', tab: 'explorer' })
-    expect(planGo('sessions', state())).toEqual({ do: 'area', area: 'sessions', tab: 'sessions' })
+    // Strg+Umschalt+F, E und S wählen ihren Bereich im Ribbon (app-rahmen/65): das Feature
+    // Backlog mit seiner Seite, Dateien und Sessions mit dem Fokus im Baum, ohne die Seite zu wechseln.
+    expect(planGo('features', state())).toEqual({ do: 'area', area: 'features', overview: true, focus: false })
+    expect(planGo('explorer', state())).toEqual({ do: 'area', area: 'explorer', overview: false, focus: true })
+    expect(planGo('sessions', state())).toEqual({ do: 'area', area: 'sessions', overview: false, focus: true })
   })
 
-  it('die neuen Ribbon-Bereiche zeigen bis app-rahmen/65 ihre Seite oder ihren Reiter', () => {
-    expect(planGo('workspace', state())).toEqual({ do: 'area', area: 'workspace', page: 'workspace' })
-    expect(planGo('inbox', state())).toEqual({ do: 'area', area: 'inbox', page: 'inbox' })
-    expect(planGo('workflows', state())).toEqual({ do: 'area', area: 'workflows', page: 'workflows' })
-    expect(planGo('worktrees', state())).toEqual({ do: 'area', area: 'worktrees', tab: 'worktrees' })
-    expect(planGo('studio', state())).toEqual({ do: 'area', area: 'studio', page: 'studio', tab: 'studio' })
+  it('die übrigen Ribbon-Bereiche wählen sich und zeigen ihre Seite oder ihre Liste (app-rahmen/65)', () => {
+    expect(planGo('workspace', state())).toEqual({ do: 'area', area: 'workspace', overview: true, focus: false })
+    expect(planGo('inbox', state())).toEqual({ do: 'area', area: 'inbox', overview: true, focus: false })
+    expect(planGo('workflows', state())).toEqual({ do: 'area', area: 'workflows', overview: true, focus: false })
+    expect(planGo('worktrees', state())).toEqual({ do: 'area', area: 'worktrees', overview: false, focus: true })
+    expect(planGo('studio', state())).toEqual({ do: 'area', area: 'studio', overview: true, focus: true })
   })
 
   it('IDs und Kürzel von Explorer, Sessions und Feature Backlog bleiben; die neuen Bereiche haben keins', () => {

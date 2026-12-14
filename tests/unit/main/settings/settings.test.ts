@@ -53,7 +53,8 @@ describe('Einstellungen im Hauptprozess (app-rahmen/50)', () => {
       providerActions: {},
       recentSessionTemplates: [],
       workflowLibraryLayout: 'gallery',
-      sessionsLayout: 'cards'
+      sessionsLayout: 'cards',
+      ribbonExpanded: false
     })
     expect(log.info).not.toHaveBeenCalled()
     expect(log.error).not.toHaveBeenCalled()

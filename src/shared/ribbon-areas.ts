@@ -24,15 +24,8 @@ export const RIBBON_AREAS = [
 ] as const
 export type RibbonArea = (typeof RIBBON_AREAS)[number]
 
-/**
- * Die Bereiche, die bis app-rahmen/65 einen Reiter im Umschalter der Seitenleiste haben
- * (session-baum-seitenleiste/42, worktree-management/09, design-studio/08).
- */
-export const SIDEBAR_TABS = ['explorer', 'sessions', 'worktrees', 'studio'] as const satisfies readonly RibbonArea[]
-export type SidebarTab = (typeof SIDEBAR_TABS)[number]
-
-/** Ohne gemerkten Bereich: Dateien, wie vor dem Ribbon. */
-export const DEFAULT_RIBBON_AREA = 'explorer' satisfies SidebarTab
+/** Ohne gemerkten Bereich: Workspace (app-rahmen/65). */
+export const DEFAULT_RIBBON_AREA: RibbonArea = 'workspace'
 
 /** Was ein Ribbon-Bereich mitbringt. */
 interface RibbonAreaInfo {
@@ -62,5 +55,3 @@ export const ribbonAreas: readonly RibbonAreaInfo[] = RIBBON_AREAS.map((id) => (
 }))
 
 export const isRibbonArea = (id: string): id is RibbonArea => (RIBBON_AREAS as readonly string[]).includes(id)
-
-export const isSidebarTab = (area: RibbonArea): area is SidebarTab => (SIDEBAR_TABS as readonly string[]).includes(area)

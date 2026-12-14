@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { appMenuCommands } from '@src/shared/app-menu-commands'
-import { isRibbonArea, isSidebarTab, ribbonAreas, RIBBON_AREAS, SIDEBAR_TABS } from '@src/shared/ribbon-areas'
+import { DEFAULT_RIBBON_AREA, isRibbonArea, ribbonAreas, RIBBON_AREAS } from '@src/shared/ribbon-areas'
 
 describe('Ribbon-Bereiche als Modell (app-rahmen/64)', () => {
   it('nennt die acht Bereiche in der Reihenfolge des Ribbons (Entscheidung 2)', () => {
@@ -42,10 +42,9 @@ describe('Ribbon-Bereiche als Modell (app-rahmen/64)', () => {
     for (const { command } of ribbonAreas) expect(appMenuCommands[command].menu).toBe('go')
   })
 
-  it('die alten Reiter sind Ribbon-Bereiche mit derselben ID', () => {
-    expect(SIDEBAR_TABS).toEqual(['explorer', 'sessions', 'worktrees', 'studio'])
-    expect(SIDEBAR_TABS.every(isRibbonArea)).toBe(true)
-    expect(RIBBON_AREAS.filter(isSidebarTab)).toEqual(['sessions', 'explorer', 'worktrees', 'studio'])
+  it('die alten Reiter sind Ribbon-Bereiche mit derselben ID; ohne gemerkten gilt Workspace (app-rahmen/65)', () => {
+    expect(['explorer', 'sessions', 'worktrees', 'studio'].every(isRibbonArea)).toBe(true)
     expect(isRibbonArea('nextNeedsYou')).toBe(false)
+    expect(DEFAULT_RIBBON_AREA).toBe('workspace')
   })
 })

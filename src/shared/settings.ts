@@ -95,6 +95,8 @@ export const SETTINGS = {
   rightSidebarWidth: sidebarWidth,
   /** Seitenleiste im breiten Fenster eingeklappt (app-rahmen/31). */
   sidebarCollapsed: v.optional(v.boolean(), false),
+  /** Das Ribbon zeigt Symbol und Beschriftung statt nur Symbole, für alle Ordner (app-rahmen/65). */
+  ribbonExpanded: v.optional(v.boolean(), false),
   /**
    * Der zuletzt gewählte Ribbon-Bereich je Ordner (technik/144, app-rahmen/64). Der
    * Schlüssel bleibt aus der Zeit der Reiter; deren Werte gelten weiter (Entscheidung 14).

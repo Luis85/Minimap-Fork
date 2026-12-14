@@ -82,7 +82,7 @@ export const useExplorerStore = defineStore('explorer', () => {
     useDocumentFocusStore().exit(false)
     const sidebar = useSidebarStore()
     const drawer = useDrawerStore()
-    sidebar.setTab(environment.path, 'explorer')
+    sidebar.setArea(environment.path, 'explorer')
     if (drawer.narrow) drawer.open = true
     else sidebar.setCollapsed(false)
     reveal(path, folder)

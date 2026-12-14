@@ -32,6 +32,13 @@ describe('pages', () => {
     expect(pageResolves({ kind: 'board', feature: 'weg' }, facts)).toBe(false)
     expect(pageResolves({ kind: 'board' }, facts)).toBe(false)
   })
+
+  it('kennt die Seite „Einstellungen“ als Seite ohne Angaben; Zurück und Vor zeigen sie immer (app-rahmen/65)', () => {
+    expect(isSimplePage('settings')).toBe(true)
+    expect(pageOf({ kind: 'settings' })).toBe('settings')
+    expect(pageResolves({ kind: 'settings' }, facts)).toBe(true)
+    expect(hasPageFilter('settings')).toBe(false)
+  })
 })
 
 describe('Seiten mit eigenem Filter (suche/07, Q13)', () => {
