@@ -1,8 +1,10 @@
 // Job 02 „Sehen, wo ich gebraucht werde“, Use Case 5 (job.md). Fortsetzen startet den Ersatz für
 // Claude Code (`claude --bg --resume`), der die Bestätigung des Ordners verlangt; dass die Session
-// danach läuft, meldet `agents.json` wie `claude agents`.
+// danach läuft, meldet `agents.json` wie `claude agents`. Weil die Vorlage schon Sessions im Ordner hat,
+// fragt die App vor dem Fortsetzen nach einem zweiten Schreiber.
 import { sessionTitles } from '../../fixtures/fixtures.mjs'
 import { byRole, expect, find, innerText, page, test } from '../../support/harness.mjs'
+import { confirmParallel, writerQuestion } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { useStartState, background, sessionId } from './ausgangslage.mjs'
 
@@ -20,8 +22,13 @@ nordlicht(({ openProject }) => {
         await expect(byRole('button', new RegExp(`^${sessionTitles.finished}`), page().getByRole('main'))).toBeVisible()
       })
 
-      await test.step('„Fortsetzen“: Claude Code verlangt die Bestätigung des Ordners', async () => {
+      await test.step('„Fortsetzen“: die App fragt, ob ein zweiter Auftrag in den Ordner schreiben darf', async () => {
         await byRole('button', 'Fortsetzen').click()
+        await expect(writerQuestion()).toBeVisible()
+      })
+
+      await test.step('„Einmal parallel starten“: Claude Code verlangt die Bestätigung des Ordners', async () => {
+        await confirmParallel()
         await expect(failure()).toHaveAttribute('data-failure-kind', 'workspace-trust')
       })
 
