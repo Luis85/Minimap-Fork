@@ -13,7 +13,7 @@
  * (StudioPanel.vue, design-studio/08) haben kein Kürzel und nichts zum Zuklappen.
  */
 import { computed, nextTick, useTemplateRef } from 'vue'
-import type { SidebarTab } from '../../../../shared/contract/app'
+import type { SidebarTab } from '../../../../shared/ribbon-areas'
 import { appMenuKeys } from '../../../../shared/app-menu-commands'
 import { ariaKeys } from '../../../../shared/command-keys'
 import { api } from '../../app/api'

@@ -168,6 +168,15 @@ describe('Breite der Seitenleiste im Speicher der Oberfläche (session-baum-seit
     await vi.advanceTimersByTimeAsync(0)
     expect(restarted.tabOf('/projekte/b')).toBe('sessions')
   })
+  it('ein gemerkter Ribbon-Bereich ohne Reiter zeigt bis app-rahmen/65 den Explorer, die alten Reiter bleiben', async () => {
+    stored({ sidebarTabs: { '/projekte/a': 'inbox', '/projekte/b': 'studio', '/projekte/c': 'worktrees' } })
+    const sidebar = useSidebarStore()
+    follow(sidebar)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(sidebar.tabOf('/projekte/a')).toBe('explorer')
+    expect(sidebar.tabOf('/projekte/b')).toBe('studio')
+    expect(sidebar.tabOf('/projekte/c')).toBe('worktrees')
+  })
   it('merkt auch den Reiter „Worktrees“ (worktree-management/09)', () => {
     const sidebar = useSidebarStore()
     sidebar.setTab('/projekte/c', 'worktrees')

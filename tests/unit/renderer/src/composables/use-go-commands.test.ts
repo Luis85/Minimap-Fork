@@ -8,6 +8,7 @@ import { useNoticesStore } from '@src/renderer/src/stores/notices'
 import { useTerminalsStore } from '@src/renderer/src/stores/terminals'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { useWorkflowNavigationStore } from '@src/renderer/src/stores/workflow-navigation'
+import { useWorkspaceLibraryStore } from '@src/renderer/src/stores/workspace-library'
 import { useMessages } from '@src/renderer/src/composables/use-i18n'
 
 vi.mock('@src/renderer/src/frame/go-commands', async (original) => {
@@ -52,7 +53,7 @@ describe('useGoCommands: führt den Schritt aus planGo aus', () => {
   })
 
   it('zeigt die Features und schließt die Auswahl', () => {
-    const { closePicker, handlers } = setup({ do: 'features' })
+    const { closePicker, handlers } = setup({ do: 'area', area: 'features', page: 'features' })
     const showFeatures = vi.spyOn(useWorkflowNavigationStore(), 'showFeatures').mockImplementation(() => {})
     handlers['go-backToGrid']()
     expect(closePicker).toHaveBeenCalled()
@@ -60,9 +61,37 @@ describe('useGoCommands: führt den Schritt aus planGo aus', () => {
   })
 
   it('zeigt den Reiter der Seitenleiste', () => {
-    const { context, handlers } = setup({ do: 'sidebarTab', tab: 'explorer' })
+    const { context, handlers } = setup({ do: 'area', area: 'explorer', tab: 'explorer' })
     handlers['go-backToGrid']()
     expect(context.showSidebarTab).toHaveBeenCalledWith('explorer')
+  })
+
+  it.each([
+    ['inbox', { type: 'page', kind: 'inbox' }],
+    ['workflows', { type: 'workflows' }]
+  ] as const)('öffnet die Seite des Bereichs „%s“ (app-rahmen/64)', async (page, target) => {
+    const { context, handlers } = setup({ do: 'area', area: page, page })
+    const navigate = vi.spyOn(useViewStore(), 'navigate').mockResolvedValue(true)
+    handlers['go-backToGrid']()
+    await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith([{ type: 'park' }, target]))
+    expect(context.showSidebarTab).not.toHaveBeenCalled()
+  })
+
+  it('Studio: erst die Seite, dann der Reiter mit dem Fokus darin', async () => {
+    const { context, handlers } = setup({ do: 'area', area: 'studio', page: 'studio', tab: 'studio' })
+    const navigate = vi.spyOn(useViewStore(), 'navigate').mockResolvedValue(true)
+    handlers['go-backToGrid']()
+    await vi.waitFor(() => expect(context.showSidebarTab).toHaveBeenCalledWith('studio'))
+    expect(navigate).toHaveBeenCalledWith([{ type: 'park' }, { type: 'page', kind: 'studio' }])
+  })
+
+  it('Workspace: öffnet die gemerkte Anordnung', async () => {
+    const { handlers } = setup({ do: 'area', area: 'workspace', page: 'workspace' })
+    const openActive = vi
+      .spyOn(useWorkspaceLibraryStore(), 'openActive')
+      .mockResolvedValue({ ok: false, reason: 'cancelled' })
+    handlers['go-backToGrid']()
+    await vi.waitFor(() => expect(openActive).toHaveBeenCalled())
   })
 
   it('öffnet die Session und deckt sie im Baum auf', () => {

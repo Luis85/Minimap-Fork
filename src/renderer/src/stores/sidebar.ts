@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, reactive, ref, watch } from 'vue'
-import type { SidebarTab } from '../../../shared/contract/app'
+import { DEFAULT_RIBBON_AREA, isSidebarTab, type SidebarTab } from '../../../shared/ribbon-areas'
 import { DEFAULT_WIDTH, drawerWidth, MAX_ABS_WIDTH, MIN_WIDTH, maxWidthFor, shownWidth } from '../frame/sidebar-width'
 import { useDomEvent } from '../composables/use-dom-event'
 import { followOnce } from '../composables/use-followers'
@@ -89,9 +89,13 @@ export const useSidebarStore = defineStore('sidebar', () => {
     return []
   })
 
-  /** Der Reiter eines Ordners; ohne gemerkten der Explorer. */
+  /**
+   * Der Reiter eines Ordners; ohne gemerkten der Explorer. Ein gemerkter Ribbon-Bereich
+   * ohne Reiter (bis app-rahmen/65 schreibt ihn noch niemand) zeigt ebenso den Explorer.
+   */
   function tabOf(folder: string): SidebarTab {
-    return tabs.value[folder] ?? 'explorer'
+    const area = tabs.value[folder]
+    return area && isSidebarTab(area) ? area : DEFAULT_RIBBON_AREA
   }
 
   /** Merkt den Reiter eines Ordners sofort, auch über einen Neustart. */

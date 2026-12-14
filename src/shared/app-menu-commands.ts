@@ -50,11 +50,14 @@ const startsSession = (state: AppMenuState): boolean => state.inEnvironment && s
 /** Die Befehle unter „Gehe zu“; ihre Titel stehen unter `menu.go`. */
 export type GoCommand = Exclude<keyof Messages['menu']['go'], 'label'>
 
-/** Ein Eintrag unter „Gehe zu“: geht an das Fenster einer Umgebung. */
-const go = (command: GoCommand, section: string, keys: KeySpec): AppMenuCommand & { readonly window: true } => ({
+/**
+ * Ein Eintrag unter „Gehe zu“: geht an das Fenster einer Umgebung. Ohne `keys` hat er
+ * kein Kürzel; so die Ribbon-Bereiche außer Sessions, Feature Backlog und Dateien
+ * (app-rahmen/64, Entscheidung 16).
+ */
+const go = (command: GoCommand, section: string, keys?: KeySpec): AppMenuCommand & { readonly window: true } => ({
   title: (m) => m.menu.go[command],
-  keys,
-  scope: 'app',
+  ...(keys === undefined ? {} : { keys, scope: 'app' as const }),
   enabled: inEnvironment,
   menu: 'go',
   section,
@@ -144,6 +147,12 @@ export const appMenuCommands = {
   'go-explorer': go('explorer', 'view', 'Mod+Shift+E'),
   'go-sessions': go('sessions', 'view', 'Mod+Shift+S'),
   'go-nextNeedsYou': go('nextNeedsYou', 'view', 'Mod+Shift+A'),
+  // Die übrigen Ribbon-Bereiche in seiner Reihenfolge (`ribbon-areas.ts`); kein Kürzel, auch später nicht.
+  'go-workspace': go('workspace', 'areas'),
+  'go-inbox': go('inbox', 'areas'),
+  'go-workflows': go('workflows', 'areas'),
+  'go-worktrees': go('worktrees', 'areas'),
+  'go-studio': go('studio', 'areas'),
   // Das aktive Feld teilen und vergrößern (app-rahmen/38, 42): dieselben Tasten wie im ⋯-Menü des Feldes.
   'go-splitRight': go('splitRight', 'pane', paneMenuCommands['pane-split-right'].keys),
   'go-splitDown': go('splitDown', 'pane', paneMenuCommands['pane-split-down'].keys),

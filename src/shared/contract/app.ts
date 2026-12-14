@@ -51,13 +51,6 @@ export interface QuitQuestion {
   focusCancel?: boolean
 }
 
-/**
- * Die Reiter der Seitenleiste (session-baum-seitenleiste/42): Explorer, Sessions, Worktrees
- * (worktree-management/09) oder Studio (design-studio/08).
- */
-export const SIDEBAR_TABS = ['explorer', 'sessions', 'worktrees', 'studio'] as const
-export type SidebarTab = (typeof SIDEBAR_TABS)[number]
-
 /** Eine Stelle in der Seite, in CSS-Pixeln, ganzzahlig, wie sie ein Knopf liefert. */
 const pagePoint = v.object({
   x: v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(100_000)),

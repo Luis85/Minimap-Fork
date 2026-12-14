@@ -5,20 +5,45 @@
  * `shared/app-menu-commands.ts`, technik/140).
  */
 import { appMenuCommands, type GoCommand, type GoCommandId } from '../../../shared/app-menu-commands'
+import { isRibbonArea, type RibbonArea, type SidebarTab } from '../../../shared/ribbon-areas'
 import type { Session } from '../../../shared/session'
 import type { Edge } from './layout'
 
 /** Was das aktive Feld tut: vergrößern, schließen, teilen oder das Nachbarfeld in Richtung `edge` aktiv machen (app-rahmen/41). */
 export type PaneAction = 'maximize' | 'close' | { split: 'right' | 'bottom' } | { focus: Edge }
 
+/** Die Seiten im Hauptbereich, die „Gehe zu“ für einen Ribbon-Bereich öffnet. */
+type AreaPage = 'workspace' | 'features' | 'inbox' | 'workflows' | 'studio'
+
+/** Was ein Ribbon-Bereich zeigt: seine Seite, seinen Reiter mit dem Fokus in dessen Baum, oder beides. */
+interface AreaStep {
+  page?: AreaPage
+  tab?: SidebarTab
+}
+
+/**
+ * Was „Gehe zu“ je Ribbon-Bereich zeigt, solange es den Umschalter der Seitenleiste noch
+ * gibt (bis app-rahmen/65): Dateien und Sessions ihren Reiter wie bisher (Strg+Umschalt+E/S),
+ * Feature Backlog seine Seite (Strg+Umschalt+F), Worktrees den Reiter, Studio Seite und Reiter.
+ */
+const AREA_STEPS: Record<RibbonArea, AreaStep> = {
+  workspace: { page: 'workspace' },
+  sessions: { tab: 'sessions' },
+  features: { page: 'features' },
+  inbox: { page: 'inbox' },
+  workflows: { page: 'workflows' },
+  explorer: { tab: 'explorer' },
+  worktrees: { tab: 'worktrees' },
+  studio: { page: 'studio', tab: 'studio' }
+}
+
 /** Was die Ansicht jetzt tun soll. */
 type GoPlan =
   /** Ein Dialog oder die Suche liegt darüber und behält die Tastatur. */
   | { do: 'nothing' }
   | { do: 'backToGrid' }
-  | { do: 'features' }
-  /** Der Reiter der Seitenleiste mit dem Fokus in seinem Baum (Strg+Umschalt+E/S). */
-  | { do: 'sidebarTab'; tab: 'explorer' | 'sessions' }
+  /** Ein Ribbon-Bereich (app-rahmen/64) mit dem, was er bis app-rahmen/65 zeigt. */
+  | ({ do: 'area'; area: RibbonArea } & AreaStep)
   /** Öffnet die Session, im Vollbild über die gemeinsame Leiste, sonst über das Raster. */
   | { do: 'openSession'; session: Session }
   /** Ein Hinweis statt einer Aktion; `notice` ist der Schlüssel in `environment.view`. */
@@ -90,14 +115,10 @@ function planPane(command: PaneCommand, state: GoState): GoPlan {
 
 export function planGo(command: GoCommand, state: GoState): GoPlan {
   if (state.covered) return { do: 'nothing' }
+  if (isRibbonArea(command)) return { do: 'area', area: command, ...AREA_STEPS[command] }
   switch (command) {
     case 'backToGrid':
       return { do: 'backToGrid' }
-    case 'features':
-      return { do: 'features' }
-    case 'explorer':
-    case 'sessions':
-      return { do: 'sidebarTab', tab: command }
     case 'nextNeedsYou': {
       const next = nextNeedingYou(state.sessions, state.currentId, state.canOpen)
       return next ? { do: 'openSession', session: next } : { do: 'notice', notice: 'noneNeedsYou' }

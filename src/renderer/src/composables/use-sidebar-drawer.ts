@@ -1,5 +1,5 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, watch } from 'vue'
-import type { SidebarTab } from '../../../shared/contract/app'
+import type { SidebarTab } from '../../../shared/ribbon-areas'
 import { drawerWidth } from '../frame/sidebar-width'
 import { closesDrawerOn } from '../frame/workspace-view'
 import { useDocumentFocusStore } from '../stores/document-focus'

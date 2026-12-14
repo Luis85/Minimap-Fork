@@ -90,6 +90,12 @@ export function useSidebarActions() {
       drag.closePicker()
       await mainView.navigate([{ type: 'park' }, { type: 'page', kind: 'inbox' }])
     },
+    /** Die Seite des Studios, etwa über „Gehe zu → Studio“ (app-rahmen/64). */
+    async studio(): Promise<void> {
+      drawer.close()
+      drag.closePicker()
+      await mainView.navigate([{ type: 'park' }, { type: 'page', kind: 'studio' }])
+    },
     /** „Daneben öffnen“ im Baum: rechts neben dem aktiven Feld; ohne Anordnung wie ein Klick. */
     openBeside(session: Session): void {
       if (!mainView.layout) return void open(session)

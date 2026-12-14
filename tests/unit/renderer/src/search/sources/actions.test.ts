@@ -71,14 +71,31 @@ describe('Quelle „Aktionen“ aus dem Befehlsregister (suche/02, Q3)', () => {
   it('Befehle der Oberfläche nur mit Handler, mit ihrem Kürzel', () => {
     const { actions } = source({ ui: { 'workspace-switcher': vi.fn() } })
     const hits = actions.search('workspace', signal)
-    expect(hits).toEqual([
+    expect(hits.filter(({ id }) => id === 'workspace-switcher')).toEqual([
       expect.objectContaining({
         id: 'workspace-switcher',
         keys: 'Ctrl+Shift+L'
       })
     ])
-    expect(ids(source().actions.search('workspace', signal))).toEqual([])
+    expect(ids(source().actions.search('workspace', signal))).not.toContain('workspace-switcher')
   })
+
+  it.each([
+    ['de', 'Workspace', 'go-workspace'],
+    ['de', 'Inbox', 'go-inbox'],
+    ['de', 'Workflows', 'go-workflows'],
+    ['de', 'Worktrees', 'go-worktrees'],
+    ['de', 'Studio', 'go-studio'],
+    ['en', 'Studio', 'go-studio']
+  ] as const)(
+    'findet die Ribbon-Bereiche unter „Gehe zu“ unter ihrem Titel (%s: %s, app-rahmen/64)',
+    (lang, title, id) => {
+      const { actions } = source({ messages: messagesFor(lang) })
+      const hit = actions.search(title, signal).find((one) => one.id === id)
+      expect(hit).toEqual(expect.objectContaining({ id, keys: undefined }))
+      expect(hit!.parts.map(({ text }) => text).join('')).toBe(title)
+    }
+  )
 
   it('findet unscharf und markiert den Treffer', () => {
     const { actions } = source()

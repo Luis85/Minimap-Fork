@@ -15,7 +15,7 @@
  */
 import * as v from 'valibot'
 import { historyPolicy } from './markdown-history'
-import { SIDEBAR_TABS } from './contract/app'
+import { RIBBON_AREAS } from './ribbon-areas'
 import { SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH } from './sidebar-width'
 import { isRecord } from './util/as-object'
 import { providerTarget } from './sessions/provider-offer'
@@ -95,8 +95,11 @@ export const SETTINGS = {
   rightSidebarWidth: sidebarWidth,
   /** Seitenleiste im breiten Fenster eingeklappt (app-rahmen/31). */
   sidebarCollapsed: v.optional(v.boolean(), false),
-  /** Der zuletzt gewählte Reiter der Seitenleiste je Ordner (technik/144). */
-  sidebarTabs: v.optional(perFolder(v.picklist(SIDEBAR_TABS)), () => ({})),
+  /**
+   * Der zuletzt gewählte Ribbon-Bereich je Ordner (technik/144, app-rahmen/64). Der
+   * Schlüssel bleibt aus der Zeit der Reiter; deren Werte gelten weiter (Entscheidung 14).
+   */
+  sidebarTabs: v.optional(perFolder(v.picklist(RIBBON_AREAS)), () => ({})),
   nativeCompanions: v.optional(perFolder(v.picklist(['preview', 'team', 'changes', 'plan'])), () => ({})),
   preferredSessionKind: v.optional(v.picklist(['terminal', 'native']), 'terminal'),
   providerActions: v.optional(providerActions, () => ({})),

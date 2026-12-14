@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { appMenuKeys } from '@src/shared/app-menu-commands'
 import type { Session } from '@src/shared/session'
 import { nextNeedingYou, planGo, type GoState } from '@src/renderer/src/frame/go-commands'
 import { session as buildSession } from '@tests/unit/builders'
@@ -20,9 +21,30 @@ const state = (more: Partial<GoState> = {}): GoState => ({
 describe('Gehe zu: Befehle aus dem Menü und über Kürzel', () => {
   it('„Zurück zu den Sessions“, „Features“ und „Session wechseln“ führen aus, was ihr Name sagt', () => {
     expect(planGo('backToGrid', state())).toEqual({ do: 'backToGrid' })
-    expect(planGo('features', state())).toEqual({ do: 'features' })
-    expect(planGo('explorer', state())).toEqual({ do: 'sidebarTab', tab: 'explorer' })
-    expect(planGo('sessions', state())).toEqual({ do: 'sidebarTab', tab: 'sessions' })
+    // Strg+Umschalt+F, E und S tun dasselbe wie vor den Ribbon-Bereichen (app-rahmen/64):
+    // das Feature Backlog, der Reiter Explorer bzw. Sessions mit dem Fokus im Baum.
+    expect(planGo('features', state())).toEqual({ do: 'area', area: 'features', page: 'features' })
+    expect(planGo('explorer', state())).toEqual({ do: 'area', area: 'explorer', tab: 'explorer' })
+    expect(planGo('sessions', state())).toEqual({ do: 'area', area: 'sessions', tab: 'sessions' })
+  })
+
+  it('die neuen Ribbon-Bereiche zeigen bis app-rahmen/65 ihre Seite oder ihren Reiter', () => {
+    expect(planGo('workspace', state())).toEqual({ do: 'area', area: 'workspace', page: 'workspace' })
+    expect(planGo('inbox', state())).toEqual({ do: 'area', area: 'inbox', page: 'inbox' })
+    expect(planGo('workflows', state())).toEqual({ do: 'area', area: 'workflows', page: 'workflows' })
+    expect(planGo('worktrees', state())).toEqual({ do: 'area', area: 'worktrees', tab: 'worktrees' })
+    expect(planGo('studio', state())).toEqual({ do: 'area', area: 'studio', page: 'studio', tab: 'studio' })
+  })
+
+  it('IDs und Kürzel von Explorer, Sessions und Feature Backlog bleiben; die neuen Bereiche haben keins', () => {
+    expect(appMenuKeys('win32', 'go-explorer')).toBe('Control+Shift+E')
+    expect(appMenuKeys('win32', 'go-sessions')).toBe('Control+Shift+S')
+    expect(appMenuKeys('win32', 'go-features')).toBe('Control+Shift+F')
+    expect(appMenuKeys('darwin', 'go-explorer')).toBe('Command+Shift+E')
+    for (const id of ['go-workspace', 'go-inbox', 'go-workflows', 'go-worktrees', 'go-studio'] as const) {
+      expect(appMenuKeys('win32', id)).toBe('')
+      expect(appMenuKeys('darwin', id)).toBe('')
+    }
   })
 
   it('ein Dialog oder die Suche behält die Tastatur: nichts geschieht', () => {
@@ -31,6 +53,11 @@ describe('Gehe zu: Befehle aus dem Menü und über Kürzel', () => {
       'features',
       'explorer',
       'sessions',
+      'workspace',
+      'inbox',
+      'workflows',
+      'worktrees',
+      'studio',
       'nextNeedsYou',
       'splitRight',
       'splitDown',
