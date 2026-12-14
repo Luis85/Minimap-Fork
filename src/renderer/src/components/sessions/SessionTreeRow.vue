@@ -5,10 +5,16 @@
  * Name, Beschreibung und Ereignisse gibt SessionTree.vue an das `<li>` weiter;
  * hier nur, was die Zeile selbst ausmacht. Ein Klick auf den Titel eines
  * Tickets öffnet das Ticket statt die Zeile auf- oder zuzuklappen.
+ *
+ * Ohne Gruppierung (app-rahmen/73) steht eine Session oben ohne leere Pfeilspalte auf der
+ * Linie bei 16 px, und hinter ihrem Titel leise „Feature › Ticketnummer“, nur wenn es ganz
+ * in die Zeile passt (`useHintFit`).
  */
-import { computed } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import type { Session } from '../../../../shared/session'
+import { useHintFit } from '../../composables/use-hint-fit'
 import { useMessages } from '../../composables/use-i18n'
+import { placeWord } from '../../sessions/session-tree-labels'
 import type { TreeNode, TreeRow } from '../../sessions/session-tree'
 import { collapsedSessionActivity } from '../../sessions/tree-activity'
 import { statusClass, sessionStatusWord } from '../../sessions/status'
@@ -114,6 +120,16 @@ const sessionSuffix = computed(() => {
   return [agent, props.inField ? t.value.sidebar.inField : '', removed, automatic].filter(Boolean).join(' · ')
 })
 
+/** Ohne Gruppierung: wo die Session gruppiert hinge („Feature › 12“). */
+const whereText = computed(() => (node.value.kind === 'session' ? placeWord(node.value.where) : ''))
+/** Eine Session ohne Zeile darüber braucht keine Pfeilspalte; das gibt es nur ohne Gruppierung. */
+const chevronColumn = computed(() => !(node.value.kind === 'session' && props.row.depth === 0))
+useHintFit(useTemplateRef<HTMLElement>('title'), useTemplateRef<HTMLElement>('where'), () => [
+  whereText.value,
+  sessionSuffix.value,
+  entryTitle.value
+])
+
 function ticketClicked(event: MouseEvent): void {
   if (node.value.kind !== 'ticket') return
   event.stopPropagation()
@@ -136,7 +152,7 @@ function ticketClicked(event: MouseEvent): void {
     :aria-busy="ariaBusy"
     :style="{ '--depth': row.depth }"
   >
-    <span class="chevron" aria-hidden="true">
+    <span v-if="chevronColumn" class="chevron" aria-hidden="true">
       <svg v-if="row.expanded !== undefined" class="icon" viewBox="0 0 20 20">
         <path :d="chevronPath" />
       </svg>
@@ -145,9 +161,10 @@ function ticketClicked(event: MouseEvent): void {
     <span v-if="badge" class="provider" role="img" :aria-label="badge.label" :title="badge.label">{{
       badge.symbol
     }}</span>
-    <span class="title">
+    <span ref="title" class="title">
       <template v-if="entryTitle !== undefined"
-        >{{ entryTitle }}<span v-if="sessionSuffix" class="in-field-label"> · {{ sessionSuffix }}</span></template
+        >{{ entryTitle }}<span v-if="whereText" ref="where" class="in-field-label where-hint"> · {{ whereText }}</span
+        ><span v-if="sessionSuffix" class="in-field-label"> · {{ sessionSuffix }}</span></template
       >
       <template v-else-if="node.kind === 'ticket'">
         <template v-if="node.featureTitle">{{ node.featureTitle }} › </template>

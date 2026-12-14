@@ -57,13 +57,13 @@ async function openWithKey(wrapper: VueWrapper, key = 'ArrowDown') {
 }
 
 describe('Menü „Filtern“ (app-rahmen/72)', () => {
-  it('zeigt Status, Anbieter, Art und Konto in dieser Reihenfolge mit Zahl je Eintrag', async () => {
+  it('zeigt Status, Anbieter, Art, Konto und Anzeige in dieser Reihenfolge mit Zahl je Eintrag', async () => {
     const wrapper = await heading()
     expect(toggle(wrapper).attributes()).toMatchObject({ 'aria-haspopup': 'menu', 'aria-expanded': 'false' })
     await toggle(wrapper).trigger('click')
     await flushPromises()
     expect(toggle(wrapper).attributes('aria-expanded')).toBe('true')
-    expect(groupTitles(wrapper)).toEqual(['Status', 'Anbieter', 'Art', 'Konto'])
+    expect(groupTitles(wrapper)).toEqual(['Status', 'Anbieter', 'Art', 'Konto', 'Anzeige'])
     const status = wrapper.findAll('[data-group="status"] .menu-item')
     expect(status.map((item) => item.attributes('role'))).toEqual(Array(4).fill('menuitemcheckbox'))
     expect(status.map((item) => item.text())).toEqual(['braucht dich1', 'läuft2', 'frei0', 'beendet1'])
@@ -74,10 +74,10 @@ describe('Menü „Filtern“ (app-rahmen/72)', () => {
     expect(wrapper.find('[data-action="clear"]').exists()).toBe(false)
   })
 
-  it('mit nur Claude Code im Terminal steht nur der Status', async () => {
+  it('mit nur Claude Code im Terminal stehen nur Status und Anzeige', async () => {
     const wrapper = await heading([session('a'), session('b', { status: 'running' })])
     await openWithKey(wrapper)
-    expect(groupTitles(wrapper)).toEqual(['Status'])
+    expect(groupTitles(wrapper)).toEqual(['Status', 'Anzeige'])
   })
 
   it('Pfeile laufen über alle Gruppen, Escape und Tab schließen und geben den Fokus an den Knopf', async () => {
@@ -91,7 +91,7 @@ describe('Menü „Filtern“ (app-rahmen/72)', () => {
     expect(wrapper.find('[role="menu"]').exists()).toBe(false)
     expect(document.activeElement).toBe(toggle(wrapper).element)
     await openWithKey(wrapper, 'ArrowUp')
-    expect(focused()).toBe('Konto 21')
+    expect(focused()).toBe('Ohne Gruppierung')
     await wrapper.get('.menu').trigger('keydown', { key: 'Tab' })
     expect(wrapper.find('[role="menu"]').exists()).toBe(false)
     expect(document.activeElement).toBe(toggle(wrapper).element)
@@ -175,5 +175,24 @@ describe('Menü „Filtern“ (app-rahmen/72)', () => {
       delete (HTMLElement.prototype as { scrollWidth?: number }).scrollWidth
       delete (HTMLElement.prototype as { clientWidth?: number }).clientWidth
     }
+  })
+
+  it('„Anzeige“ (app-rahmen/73): zwei Einträge ohne Zahl, wählt die Anzeige und setzt keinen Filter', async () => {
+    const wrapper = await heading()
+    await openWithKey(wrapper)
+    const display = wrapper.findAll('[data-group="display"] .menu-item')
+    expect(display.map((item) => item.attributes('role'))).toEqual(['menuitemradio', 'menuitemradio'])
+    expect(display.map((item) => item.text())).toEqual(['Gruppiert', 'Ohne Gruppierung'])
+    expect(wrapper.findAll('[data-group="display"] .item-count')).toHaveLength(0)
+    expect(display.map((item) => item.attributes('aria-checked'))).toEqual(['true', 'false'])
+    await display[1]!.trigger('click')
+    await flushPromises()
+    const filters = useSessionFilters()
+    expect(filters.grouping).toBe('flat')
+    expect(filters.active).toBe(false)
+    expect(toggle(wrapper).classes()).not.toContain('filter-on')
+    expect(wrapper.find('[data-action="clear"]').exists()).toBe(false)
+    expect(wrapper.find('[role="menu"]').exists()).toBe(true)
+    expect(wrapper.get('[data-group="display"] .menu-item:nth-of-type(2)').attributes('aria-checked')).toBe('true')
   })
 })

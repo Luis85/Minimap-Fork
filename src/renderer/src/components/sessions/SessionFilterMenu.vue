@@ -3,8 +3,9 @@
  * „Filtern“ in der Kopfzeile von Sessions (app-rahmen/72, Plan `seitenleiste.md`,
  * Entscheidungen 7, 9 und 10; Clickdummy Variante D, `filterMenu`): ein Symbolknopf mit
  * Menü. Status mit vier Häkchen, dann Anbieter, Art und Konto mit je einer Wahl, je Eintrag
- * die Zahl (`sessions/session-filter-menu.ts`). Die Wahl liegt im Store `session-filters`,
- * den auch die Seiten lesen. Ist ein Filter gesetzt, steht das Symbol in Akzentfarbe und
+ * die Zahl (`sessions/session-filter-menu.ts`). Am Ende „Anzeige“ mit „Gruppiert“ und „Ohne
+ * Gruppierung“ (app-rahmen/73): ohne Zahl, steht immer und zählt nicht als Filter. Die Wahl
+ * liegt im Store `session-filters`, den auch die Seiten lesen. Ist ein Filter gesetzt, steht das Symbol in Akzentfarbe und
  * „Filter aktiv“ im Namen.
  *
  * Tastatur wie die Menüs an einem Knopf (`usePopupMenu`): Enter, Leertaste oder Pfeil runter
@@ -58,12 +59,26 @@ interface Item {
   key: string
   role: 'menuitemcheckbox' | 'menuitemradio'
   word: string
-  count: number
+  /** Fehlt bei „Anzeige“: Die Wahl filtert nicht. */
+  count?: number
   checked: boolean
   pick(): void
 }
 
-/** Die Gruppen des Menüs: Status, dann Anbieter, Art und Konto, soweit sie stehen. */
+/** „Anzeige“: gruppiert oder ohne Gruppierung, gemerkt je Ordner (app-rahmen/73). */
+const display = computed(() => ({
+  key: 'display',
+  label: words.value.display,
+  items: (['grouped', 'flat'] as const).map((value): Item => ({
+    key: value,
+    role: 'menuitemradio',
+    word: words.value[value],
+    checked: filters.grouping === value,
+    pick: () => (filters.grouping = value)
+  }))
+}))
+
+/** Die Gruppen des Menüs: Status, dann Anbieter, Art und Konto, soweit sie stehen, zuletzt „Anzeige“. */
 const sections = computed(() => {
   const view = filterMenu(counted.value, filters.selection)
   const status = view.statuses.map((entry): Item => ({
@@ -87,7 +102,8 @@ const sections = computed(() => {
         checked: entry.checked,
         pick: () => choose(group.key, entry.value)
       }))
-    }))
+    })),
+    display.value
   ]
 })
 
@@ -186,7 +202,7 @@ watch(
               <AppIcon v-if="item.checked" name="check" class="mark" />
               <span v-else class="mark" aria-hidden="true"></span>
               <span class="item-word">{{ item.word }}</span>
-              <span class="item-count" aria-hidden="true">{{ item.count }}</span>
+              <span v-if="item.count !== undefined" class="item-count" aria-hidden="true">{{ item.count }}</span>
             </button>
           </div>
         </template>
