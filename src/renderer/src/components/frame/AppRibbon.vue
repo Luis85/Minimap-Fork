@@ -20,10 +20,11 @@ import { appShortcut as shortcut } from '../../app/shortcut'
 import { useMessages } from '../../composables/use-i18n'
 import { useRibbonCounts } from '../../composables/use-ribbon-counts'
 import { useSidebarActions } from '../../composables/use-sidebar-actions'
-import { areaOfPage, followedArea, rovingTarget } from '../../frame/ribbon'
+import { areaOfPage, followedArea } from '../../frame/ribbon'
 import { badgeText, type AreaCount } from '../../frame/ribbon-counts'
 import { isFullscreen } from '../../frame/workspace-view'
 import { useDocumentFocusStore } from '../../stores/document-focus'
+import { focusNextEntry } from '../../menus/roving-focus'
 import { useDrawerStore } from '../../stores/drawer'
 import { useSidebarStore } from '../../stores/sidebar'
 import { useViewStore } from '../../stores/view'
@@ -147,12 +148,8 @@ const groups = computed(() => {
 
 function onKey(event: KeyboardEvent): void {
   if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
-  const all = buttons()
-  const at = all.indexOf(event.target as HTMLButtonElement)
-  const target = at < 0 ? undefined : rovingTarget(event.key, at, all.length)
-  if (target === undefined) return
-  event.preventDefault()
-  all[target]?.focus()
+  // Im Ribbon laufen die Pfeile reihum.
+  focusNextEntry(event, buttons(), event.target as HTMLElement, true)
 }
 
 // Schließt die über das Ribbon geöffnete Schublade, kehrt der Fokus zum gewählten Bereich zurück.

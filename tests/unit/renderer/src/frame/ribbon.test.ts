@@ -1,12 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  areaOfPage,
-  chooseArea,
-  followedArea,
-  hasOverview,
-  rovingTarget,
-  type ShownPage
-} from '@src/renderer/src/frame/ribbon'
+import { areaOfPage, chooseArea, followedArea, hasOverview, type ShownPage } from '@src/renderer/src/frame/ribbon'
 import { RIBBON_AREAS } from '@src/shared/ribbon-areas'
 
 const grid: ShownPage = { kind: 'grid', page: undefined, workflowView: undefined, fullscreen: false }
@@ -72,16 +65,5 @@ describe('Ribbon: Klick auf einen Bereich (Entscheidung 4)', () => {
 
   it('Übersichten haben alle außer Dateien und Worktrees', () => {
     expect(RIBBON_AREAS.filter((area) => !hasOverview(area))).toEqual(['explorer', 'worktrees'])
-  })
-})
-
-describe('Ribbon: Pfeiltasten mit rovendem Tabindex', () => {
-  it('hoch und runter reihum, Pos1 und Ende an die Ränder', () => {
-    expect(rovingTarget('ArrowDown', 0, 10)).toBe(1)
-    expect(rovingTarget('ArrowDown', 9, 10)).toBe(0)
-    expect(rovingTarget('ArrowUp', 0, 10)).toBe(9)
-    expect(rovingTarget('Home', 5, 10)).toBe(0)
-    expect(rovingTarget('End', 5, 10)).toBe(9)
-    expect(rovingTarget('ArrowLeft', 5, 10)).toBeUndefined()
   })
 })

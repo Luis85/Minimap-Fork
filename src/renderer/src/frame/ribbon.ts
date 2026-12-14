@@ -64,14 +64,3 @@ type RibbonChoice =
 export function chooseArea(area: RibbonArea, current: RibbonArea, onSettings = false): RibbonChoice {
   return area === current && !onSettings ? { do: 'toggle' } : { do: 'show', area, overview: hasOverview(area) }
 }
-
-/** Wohin Pfeil hoch und runter, Pos1 und Ende den Fokus im Ribbon bewegen; `undefined`: keine solche Taste. */
-export function rovingTarget(key: string, at: number, count: number): number | undefined {
-  const targets: Record<string, number> = {
-    ArrowUp: (at + count - 1) % count,
-    ArrowDown: (at + 1) % count,
-    Home: 0,
-    End: count - 1
-  }
-  return targets[key]
-}

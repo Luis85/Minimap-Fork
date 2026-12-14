@@ -13,7 +13,7 @@
  */
 import { computed, ref, useId, useTemplateRef } from 'vue'
 import type { SideListGroup, SideListRow } from '../../frame/sidebar-lists'
-import { focusNextEntry } from '../../start/start-page'
+import { focusNextEntry } from '../../menus/roving-focus'
 import AppIcon from '../ui/AppIcon.vue'
 
 const props = defineProps<{
