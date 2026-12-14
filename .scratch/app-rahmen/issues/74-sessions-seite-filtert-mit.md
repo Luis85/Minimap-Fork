@@ -1,4 +1,5 @@
 ---
+stage: build
 references:
   - .scratch/app-rahmen/specs/seitenleiste.md
   - .scratch/app-rahmen/prototype/seitenleiste/README.md
@@ -42,3 +43,4 @@ Plan: [`specs/seitenleiste.md`](../specs/seitenleiste.md), Entscheidungen 10 und
 - [ ] `npm run check` und `npm run quality:change` grün
 
 ## Comments
+- 2026-12-14: gebaut in Welle 5 auf `feature/app-rahmen-seitenleiste` (36aefbd20, dade1205d), Prüfung am Ende. Selbstaufhebung des Statusfilters entfällt bewusst (der leere Treffer mit „Filter löschen“ übernimmt); E2E 22i nicht lokal gelaufen.
