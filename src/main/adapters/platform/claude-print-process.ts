@@ -107,7 +107,12 @@ export function printInput(send: ((line: string | null) => void) | undefined, cl
   return { write, close }
 }
 
-function openInput(child: ChildProcessWithoutNullStreams, { stdin, onInput }: ClaudePrintOptions, closed?: () => void) {
+function openInput(
+  child: ChildProcessWithoutNullStreams,
+  { stdin, onInput, beforeInput }: ClaudePrintOptions,
+  denied: () => void,
+  closed?: () => void
+) {
   const stream = child.stdin
   const input = printInput((line) => {
     if (line === null) stream.end()
@@ -117,10 +122,17 @@ function openInput(child: ChildProcessWithoutNullStreams, { stdin, onInput }: Cl
   stream.on('error', input.close)
   stream.once('close', input.close)
   child.once('exit', input.close)
-  if (!onInput) stream.end(stdin, 'utf8')
+  function submit() {
+    if (!stream.writable || !input.write(stdin)) return
+    if (onInput) onInput(input.write)
+    else input.write(null)
+  }
+  if (!beforeInput && !onInput) stream.end(stdin, 'utf8')
+  else if (!beforeInput) child.once('spawn', submit)
   else
     child.once('spawn', () => {
-      if (stream.writable && input.write(stdin)) onInput(input.write)
+      const exited = new Promise<void>((resolve) => child.once('exit', () => resolve()))
+      void beforeInput(child.pid, exited).then((ok) => (ok ? submit() : denied()), denied)
     })
   return input.close
 }
@@ -149,7 +161,7 @@ export function runClaudePrint(
       return
     }
 
-    const closeInput = openInput(child, options, inputClosed)
+    const closeInput = openInput(child, options, () => terminate('canceled'), inputClosed)
     let stderr = ''
     let stopping: 'canceled' | 'timeout' | undefined
     let confirmedStop: Promise<boolean> | undefined
@@ -213,12 +225,15 @@ export interface WindowsPrint {
   file: string
   args: readonly string[]
   env: Record<string, string | undefined>
-  options: Omit<ClaudePrintOptions, 'signal' | 'onInput'>
+  options: Omit<ClaudePrintOptions, 'signal' | 'onInput' | 'beforeInput'>
+  guarded: boolean
   interactive: boolean
 }
 
-export type WindowsPrintCommand = { line: string | null } | null
+export type WindowsPrintCommand = { line: string | null } | { allowed: boolean } | null
 export type WindowsPrintMessage =
+  | { kind: 'guard'; pid: number | undefined }
+  | { kind: 'exited' }
   | { kind: 'stdout'; text: string }
   | { kind: 'close'; result: ClaudePrintResult }
   | { kind: 'ready' }
@@ -229,7 +244,15 @@ if (port && workerData?.kind === 'minimap.windows-print') {
   const input: WindowsPrint = workerData
   const stop = new AbortController()
   let write: ((line: string | null) => boolean) | undefined
+  let allow: ((allowed: boolean) => void) | undefined
   const options: ClaudePrintOptions = { ...input.options, signal: stop.signal }
+  if (input.guarded)
+    options.beforeInput = (pid, exited) =>
+      new Promise((resolve) => {
+        allow = resolve
+        void exited.then(() => port.postMessage({ kind: 'exited' } satisfies WindowsPrintMessage))
+        port.postMessage({ kind: 'guard', pid } satisfies WindowsPrintMessage)
+      })
   if (input.interactive)
     options.onInput = (send) => {
       write = send
@@ -237,6 +260,7 @@ if (port && workerData?.kind === 'minimap.windows-print') {
     }
   port.on('message', (message: WindowsPrintCommand) => {
     if (message === null) stop.abort()
+    else if ('allowed' in message) allow?.(message.allowed)
     else write?.(message.line)
   })
   void runClaudePrint(

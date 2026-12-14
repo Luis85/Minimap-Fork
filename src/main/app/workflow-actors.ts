@@ -3,6 +3,7 @@ import type { WorktreeFiles } from '../ports/git-files'
 import { readCheckout } from '../git'
 import { permitsSessionReuse } from '../../shared/workflows/effects'
 import { gitAction } from '../../shared/workflows/git'
+import { writesCheckout } from '../../shared/workflows/checkout'
 import type { RouteDependencies } from '../ipc/routes/all'
 import type { SetupShell } from '../ports/setup-shell'
 import {
@@ -16,6 +17,7 @@ import {
 } from '../workflows'
 import { serviceAction } from '../../shared/workflows/service'
 import { createWorkflowInteractive } from './workflow-interactive'
+import { lendWriter } from '../sessions'
 
 async function localMessage(parts: RouteDependencies, input: WorkflowExecution): Promise<WorkflowOutcome> {
   const action = serviceAction(input.node)
@@ -70,20 +72,34 @@ function gitFor(parts: RouteDependencies, gitFiles: Pick<WorktreeFiles, 'realPat
   })
 }
 
-/** Das normale Aufräumen beachtet dieselbe Reservierung wie bei einer laufenden Shell. */
+async function reserveStep(input: WorkflowExecution, parts: RouteDependencies) {
+  if (writesCheckout(input.run.definition, input.node, input.command.kind)) {
+    const claim = await parts.nativeSessions.claimWriter(input.environment, input.cwd ?? input.environment, {
+      kind: 'workflow',
+      label: input.run.runId,
+      canShare: () => input.node.kind !== 'prompt' && !input.signal?.aborted
+    })
+    return 'value' in claim ? claim.value : claim.reason === 'busy' ? 'checkout-busy' : undefined
+  }
+  if (!input.cwd || input.cwd === input.environment || gitAction(input.node)?.operation === 'cleanup') return 'free'
+  return parts.worktrees.reserveWorktreeShell(input.cwd)
+}
+
 function guarded(executor: WorkflowExecutor, parts: RouteDependencies): WorkflowExecutor {
   return {
     available: executor.available,
     async execute(input) {
-      if (!input.cwd || input.cwd === input.environment || gitAction(input.node)?.operation === 'cleanup')
-        return executor.execute(input)
-      const hold = await parts.worktrees.reserveWorktreeShell(input.cwd)
+      const hold = await reserveStep(input, parts)
+      if (hold === 'free') return executor.execute(input)
+      if (hold === 'checkout-busy') return { value: { kind: 'reject', blockedBy: hold } }
       if (!hold) return { value: { kind: 'reject' } }
+      const owner = lendWriter(hold)
       try {
+        if (input.signal?.aborted) return { value: { kind: 'reject' } }
         if (input.stillAllowed && !(await input.stillAllowed())) return { value: { kind: 'reject' } }
-        return await executor.execute(input)
+        return await executor.execute(input.node.kind === 'prompt' ? { ...input, takeWriter: owner.take } : input)
       } finally {
-        hold.dispose()
+        owner.dispose()
       }
     }
   }
@@ -98,8 +114,23 @@ export function withWorkflowActors(
   const git = gitFor(parts, gitFiles)
   const { platform, cli, data, files, sessionIdOf, terminals, worktrees, list, scopes, registry } = parts
   const interactive = createWorkflowInteractive({
-    start: { platform, cli, data, files, sessionIdOf, terminals, worktrees, terminalAllowed: parts.policy.automation },
-    resume: { ...parts.sessions.resume, terminalAllowed: parts.policy.automation },
+    claimWriter: (...args) => parts.nativeSessions.claimWriter(...args),
+    start: {
+      platform,
+      cli,
+      data,
+      files,
+      sessionIdOf,
+      terminals,
+      worktrees,
+      terminalAllowed: parts.policy.automation,
+      holdBackground: list?.holdBackground
+    },
+    resume: {
+      ...parts.sessions.resume,
+      terminalAllowed: parts.policy.automation,
+      holdBackground: list?.holdBackground
+    },
     dialog: parts.system.dialog,
     list,
     terminals,

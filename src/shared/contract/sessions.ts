@@ -44,6 +44,7 @@ const session = schemaOf<Session>()(
       providerId: v.optional(v.pipe(v.string(), v.nonEmpty(), v.maxLength(200))),
       accountNumber: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(1))),
       hasNativeDraft: v.optional(v.boolean()),
+      historyUnsaved: v.optional(v.boolean()),
       id: sessionId,
       cwd: v.string(),
       worktree: v.optional(v.string()),
@@ -172,6 +173,8 @@ export const sessions = {
   }),
   /** Die Rückfrage vor dem Beenden, die dieses Fenster zeigen soll. */
   stopQuestion: event('sessions.stop-question', stopQuestion),
+  writerQuestion: event('sessions.writer-question', v.object({ requestId, message: v.string(), detail: v.string() })),
+  answerWriter: message('sessions.answer-writer', { in: v.object({ requestId, confirmed: v.boolean() }) }),
   /** Die Antwort darauf. `confirmed`: Beenden. */
   answerStop: message('sessions.answer-stop', { in: v.object({ requestId, confirmed: v.boolean() }) }),
   /** Wie weit ein Start oder ein Beenden dieses Fensters ist. */

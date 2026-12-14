@@ -62,6 +62,10 @@ export const studio = {
     cancel: 'Abbrechen'
   },
   start: {
+    pending: 'Session gestartet. Zuordnung im Studio ausstehend.',
+    conflict: (name: string, session: string) =>
+      `Session ${session} gestartet. Die Zuordnung für „${name}“ hat sich inzwischen geändert und bleibt erhalten. Du kannst im Studio über das Menü des Prototyps eine Session auswählen.`,
+    retry: 'Zuordnung erneut versuchen',
     createName: 'Prototyp',
     prompt: (name: string, source: string) => `Arbeite am Prototyp „${name}“ (${source}).`
   },
@@ -135,6 +139,8 @@ export const studio = {
       chars: (count: number) => `${count} / 2.000`,
       save: 'Speichern',
       cancel: 'Verwerfen',
+      discardFailed: 'Entwurf nicht verworfen. Die lokale Änderung konnte nicht gespeichert werden.',
+      retryDiscard: 'Erneut verwerfen',
       areaAt: (width: number, height: number, x: number, y: number) => `Bereich ${width} × ${height} bei ${x}, ${y}`,
       changed: (revision: number) => `Inzwischen geändert · r${revision}`,
       loadCurrent: 'Aktuellen Stand laden',
@@ -294,6 +300,7 @@ export const studio = {
     exists: 'Gibt es schon',
     'newer-version': 'Mit neuerer Version gespeichert',
     locked: 'Gesperrt',
+    'unsupported-session': 'Studio-Rückmeldungen benötigen eine Claude-Code-Session im Hintergrundterminal.',
     'invalid-source': 'Quelle abgewiesen',
     other: 'Nicht gespeichert'
   } satisfies Partial<Record<StudioWriteReason, string>> & { other: string }

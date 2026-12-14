@@ -62,10 +62,11 @@ test.describe('Kopfzeile je Bereich (app-rahmen/66)', () => {
   test('Name und erste Zeilen beginnen in Sessions, Dateien, Worktrees und Studio bei 16 px', async () => {
     // Je Bereich: die Zeilen, die gemessen werden, und worauf zu warten ist. Der Chip „Filter aktiv“ steht nur mit
     // einem Filter (app-rahmen/72), der Hauptordner in Worktrees fehlt ohne Git; dann steht dort ein zentrierter Hinweis.
-    // Bei Chip und Suchfeld zählt der Rahmen, nicht der Text darin: gemessen wird ihre Zeile, in der er beginnt.
+    // Beim Chip zählt der Rahmen, nicht der Text darin: gemessen wird seine Zeile, in der er beginnt. Dateien hat
+    // kein Suchfeld mehr (app-rahmen/63), dort steht der Baum gleich unter der Kopfzeile.
     const cases = [
       ['sessions', ['.filter-line', '#session-tree li[role="treeitem"]'], '#session-tree'],
-      ['explorer', ['.search-row', '[role="tree"] li[role="treeitem"]'], '[role="tree"] li[role="treeitem"]'],
+      ['explorer', ['[role="tree"] li[role="treeitem"]'], '[role="tree"] li[role="treeitem"]'],
       ['worktrees', ['.main-row'], '.main-row, .empty'],
       ['studio', ['.side-section', '[data-studio-unset]'], '[data-studio-unset]']
     ]

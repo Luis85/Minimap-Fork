@@ -25,15 +25,14 @@
  * Ausschalten, „Fortsetzen“, das Öffnen des Dialogs und ein Start lesen sofort.
  */
 import type { AbsolutePath, SessionId } from '../../shared/brands'
-import { startSettingsOf, type AutopilotConfig } from '../../shared/autopilot/config'
-import { autopilotQueue } from '../../shared/autopilot/queue'
+import type { AutopilotConfig } from '../../shared/autopilot/config'
+import { queueFor, selectedSettings, retrySettings, type Look } from './start-selection'
+import type { TicketStartSettings } from './start-ticket'
+import { ticketClaim } from '../../shared/autopilot/queue'
+import { sessionLookup } from '../../shared/workflow/board'
 import { observedRuns, runsView, startedRun, type AutopilotView } from '../../shared/autopilot/runs'
 import { sessionPrint } from '../../shared/autopilot/session-print'
-import {
-  keptOutput,
-  type AutopilotStartSettings,
-  type UnattendedStartOutcome
-} from '../../shared/autopilot/unattended-start'
+import { keptOutput, type UnattendedStartOutcome } from '../../shared/autopilot/unattended-start'
 import { adoptedFailures, occupyingSessions, reservedSlots } from '../../shared/autopilot/slots'
 import {
   afterStart,
@@ -69,11 +68,7 @@ const COLLECT_MS = 150
 /** Was der Wächter von außen braucht. Kommt aus dem Zusammenbau (`app/autopilot-parts.ts`). */
 export interface AutopilotDependencies {
   /** Der Start ohne Klick (always-on-agents/03). */
-  start(
-    environmentPath: AbsolutePath,
-    ticket: string,
-    settings: AutopilotStartSettings
-  ): Promise<UnattendedStartOutcome>
+  start(environmentPath: AbsolutePath, ticket: string, settings: TicketStartSettings): Promise<UnattendedStartOutcome>
   store: AutopilotStore
   /** Der Verlauf der Läufe (always-on-agents/07). */
   runs: RunsStore
@@ -110,16 +105,6 @@ export interface AutopilotDependencies {
 const afterTimeout = (ms: number, run: () => void): (() => void) => {
   const timer = setTimeout(run, ms)
   return () => clearTimeout(timer)
-}
-
-/** Was eine Lesung findet; ohne Lesung (`look` gibt `undefined`), solange der Wächter nicht alles kennt. */
-interface Look {
-  /** Wann die Lesung begann: Was danach scheiterte, kann sie nicht sehen. */
-  seenSince: number
-  workflow: WorkflowConfig
-  snapshot: WorkflowSnapshot
-  worktrees: readonly WorktreeView[]
-  sessions: readonly Session[]
 }
 
 /**
@@ -223,6 +208,13 @@ export function createAutopilot(deps: AutopilotDependencies) {
     for (const page of folder.pages.values()) if (!page.isDestroyed()) deps.publish(page, state)
   }
 
+  async function currentQueue(environmentPath: AbsolutePath) {
+    const fresh = await look(environmentPath)
+    const current = store.config(environmentPath)
+    if (!fresh || !current.on || store.memory(environmentPath).paused) return undefined
+    return queueFor(fresh, current)
+  }
+
   /** Entscheidet nach einer Lesung: Gedächtnis aufräumen, starten, Stand melden. */
   function decide(environmentPath: AbsolutePath, found: Look | undefined): void {
     const config = store.config(environmentPath)
@@ -234,16 +226,8 @@ export function createAutopilot(deps: AutopilotDependencies) {
     if (!found) return show(environmentPath, unknownState(config, memory, starting))
     const folder = folders.get(keyOf(environmentPath))
     if (folder) folder.failing = false
-    const { workflow, snapshot, worktrees, sessions, seenSince } = found
-    const queue = autopilotQueue({
-      workflow,
-      autopilot: config,
-      features: snapshot.features,
-      tickets: snapshot.tickets,
-      doneInMain: snapshot.doneInMain,
-      worktrees,
-      sessions
-    })
+    const { workflow, snapshot, sessions, seenSince } = found
+    const queue = queueFor(found, config)
     const settling = stillSettling(starts.settling, queue, now(), { sessions, gone: [...starts.gone] })
     starts.settling = settling
     const waiting = stillWaiting(starts.waiting, queue, now())
@@ -283,8 +267,10 @@ export function createAutopilot(deps: AutopilotDependencies) {
       store.saveMemory(environmentPath, memory)
     }
     const facts = { queue, config, memory, starting, settling, waiting, running, reserved }
-    for (const ticket of ticketsToStart(facts))
-      void launch(environmentPath, ticket, { manual: false, settings: startSettingsOf(config) })
+    for (const ticket of ticketsToStart(facts)) {
+      const settings = selectedSettings(ticket, queue, config, () => currentQueue(environmentPath))
+      if (settings) void launch(environmentPath, ticket, { manual: false, settings })
+    }
     show(environmentPath, watchState(facts))
   }
 
@@ -341,7 +327,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
   async function launch(
     environmentPath: AbsolutePath,
     ticket: string,
-    { manual, settings }: { manual: boolean; settings: AutopilotStartSettings }
+    { manual, settings }: { manual: boolean; settings: TicketStartSettings }
   ): Promise<UnattendedStartOutcome> {
     const starts = startsOf(environmentPath)
     starts.starting.add(ticket)
@@ -510,17 +496,18 @@ export function createAutopilot(deps: AutopilotDependencies) {
      * der Grund (`retryRefusal`), kein zweiter Prozess daneben, kein zweiter Worktree.
      */
     async retry(environmentPath: AbsolutePath, ticket: string): Promise<RetryOutcome> {
-      const sessions = await deps.sessionsOf(environmentPath)
-      const worktrees = deps.worktreesOf(environmentPath)
+      const current = await look(environmentPath)
+      if (!current) return { reason: 'unknown' }
+      const { sessions, worktrees, snapshot } = current
       // Nach dem Warten geprüft: Ein zweites „Erneut starten“ kann inzwischen gestartet sein.
       const { starting, settling } = startsOf(environmentPath)
       const refused = retryRefusal(ticket, { starting, settling, worktrees, sessions, platform: deps.platform })
       if (refused) return { reason: refused }
+      const linked = snapshot.tickets.find((item) => item.path === ticket)
+      const claim = linked && ticketClaim(linked, sessionLookup(sessions))
+      if (claim) return { reason: claim.reason === 'live' ? 'working' : 'unknown' }
       const last = store.memory(environmentPath).failures.find((failed) => failed.ticket === ticket)
-      const settings: AutopilotStartSettings = {
-        ...startSettingsOf(store.config(environmentPath)),
-        ...(last?.reason === 'prepare-failed' && { prepare: true as const })
-      }
+      const settings = retrySettings(store.config(environmentPath), last)
       const result = await launch(environmentPath, ticket, { manual: true, settings })
       return 'reason' in result ? { reason: result.reason } : { sessionId: result.sessionId }
     },

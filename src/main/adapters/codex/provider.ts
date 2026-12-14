@@ -25,18 +25,20 @@ function conversation(backend: Backend, input: NativeOpen | NativeResume, emit: 
   let known = new Map<string, string>()
   let current: Awaited<ReturnType<typeof server.start>> | undefined
   let busy = false
-  let closed = false
+  let closed: Promise<void> | undefined
   const server = runtime(backend, accountId, (message) => {
-    if (!message) close('connection-lost')
+    if (!message) void close('connection-lost')
     else return active?.receive(message)
   })
 
   function close(kind: 'closed' | 'connection-lost') {
-    if (closed) return
-    closed = true
-    server.close()
-    remove()
-    if (threadId) emit({ kind, sessionId, sequence: ++sequence })
+    if (closed) return closed
+    closed = server.close().then(() => {
+      remove()
+      if (threadId && kind === 'closed') emit({ kind, sessionId, sequence: ++sequence })
+    })
+    if (threadId && kind === 'connection-lost') emit({ kind, sessionId, sequence: ++sequence })
+    return closed
   }
 
   async function connect() {
@@ -45,7 +47,7 @@ function conversation(backend: Backend, input: NativeOpen | NativeResume, emit: 
     if ('reason' in next || next.reused) return next
     const bound = await bind(next.rpc, cwd, threadId)
     if ('reason' in bound) {
-      close('connection-lost')
+      void close('connection-lost')
       return bound
     }
     threadId = bound.value
@@ -91,7 +93,7 @@ function conversation(backend: Backend, input: NativeOpen | NativeResume, emit: 
         if (closed || turn !== active) return
         const event = v.safeParse(nativeEvent, { ...body, sessionId, sequence: sequence + 1, runId: input.runId })
         if (!event.success) {
-          close('connection-lost')
+          void close('connection-lost')
           return
         }
         sequence++
@@ -108,6 +110,7 @@ function conversation(backend: Backend, input: NativeOpen | NativeResume, emit: 
   }
 
   async function start(request: NativeStart): Promise<NativeReply<true>> {
+    if (closed) return { reason: 'connection-lost' }
     if (active || busy) return { reason: 'busy' }
     if (request.config.cwd !== cwd) return { reason: 'missing-folder' }
 
@@ -189,7 +192,7 @@ export function createCodex(backend: Backend): NativeAgentProvider & Disposable 
   }
   function disconnect() {
     cancel()
-    for (const entry of conversations.values()) entry.close('closed')
+    for (const entry of conversations.values()) void entry.close('closed')
   }
   async function open(input: NativeOpen | NativeResume, emit: Emit): Promise<NativeReply<NativeSnapshot>> {
     const key = input.sessionId
@@ -197,7 +200,7 @@ export function createCodex(backend: Backend): NativeAgentProvider & Disposable 
     const entry = conversation(backend, input, emit, () => conversations.delete(key))
     conversations.set(key, entry)
     const result = await entry.open()
-    if ('reason' in result) entry.close('closed')
+    if ('reason' in result) void entry.close('closed')
     return result
   }
   return {
@@ -250,7 +253,7 @@ export function createCodex(backend: Backend): NativeAgentProvider & Disposable 
     async close(key) {
       const entry = conversations.get(key)
       if (!entry) return { reason: 'wrong-session' }
-      entry.close('closed')
+      await entry.close('closed')
       return { value: true }
     }
   }

@@ -26,5 +26,11 @@ export const nativeQueue = {
   stored: 'Gespeicherten Entwurf',
   local: 'Aktuellen Entwurf',
   unsaved: 'Entwurf nicht lokal gespeichert. Prüfe Änderungen in einem anderen Fenster.',
+  saveAgain: 'Erneut speichern',
+  leaveUnsaved: 'Chatentwurf nicht gespeichert',
+  leaveDetail:
+    'Beim Schließen gehen ungesicherte Änderungen verloren. Die letzte gespeicherte Fassung bleibt erhalten.',
+  returnToDraft: 'Zurück zum Entwurf',
+  discardChanges: 'Änderungen verwerfen',
   full: 'Warteschlange voll.'
 }

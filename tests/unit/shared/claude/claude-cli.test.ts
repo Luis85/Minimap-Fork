@@ -43,7 +43,7 @@ const calls = {
   backgroundedAttachId,
   announcedCopy,
   backgroundFailureKind: (stderr: string) =>
-    backgroundFailure('claude --bg', { stdout: '', stderr, exitCode: 1 }, german).failure?.kind
+    backgroundFailure('claude --bg', { stdout: '', stderr, exitCode: 1 }, german).kind
 }
 
 // Die Erwartung steht neben den Aufzeichnungen als JSON, damit auch ein anderes Backend sie liest (technik/105).
@@ -71,7 +71,7 @@ describe('Ausgaben der CLI (Claude Code 2.1.336)', () => {
     const stderr =
       '--bg with bypassPermissions requires accepting the disclaimer first. ' +
       'Run `claude --dangerously-skip-permissions` once interactively.\r\n'
-    expect(backgroundFailure('claude --bg', { stdout: '', stderr, exitCode: 1 }, german).failure).toMatchObject({
+    expect(backgroundFailure('claude --bg', { stdout: '', stderr, exitCode: 1 }, german)).toMatchObject({
       kind: 'bypass-disclaimer'
     })
   })
@@ -82,7 +82,7 @@ describe('Ausgaben der CLI (Claude Code 2.1.336)', () => {
       { stdout: '', stderr: 'Could not start the daemon.', exitCode: 2 },
       german
     )
-    expect(failure.failure).toMatchObject({
+    expect(failure).toMatchObject({
       kind: 'cli-failed',
       message: expect.stringContaining('Could not start the daemon.')
     })

@@ -1,7 +1,7 @@
 ---
 title: "App-Rahmen"
 description: "Startseite, Fenster, Menüs, Tastaturbedienung, Sprache, Barrierefreiheit und Statusleiste."
-sessions: ["80c58031-b649-48f9-883f-6e2af2a39c90","beac6c67-bdda-4c10-98da-dc8c60cbe89c","6d4e4caf-3d8f-4ac6-8154-617432507be0","d16b49b3-3a46-4f83-9b66-4647cfef0a07"]
+sessions: ["80c58031-b649-48f9-883f-6e2af2a39c90","beac6c67-bdda-4c10-98da-dc8c60cbe89c","6d4e4caf-3d8f-4ac6-8154-617432507be0","d16b49b3-3a46-4f83-9b66-4647cfef0a07","113470fe-452a-4bf8-a798-fd3adf264fde"]
 ---
 
 # App-Rahmen

@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import { withWorkflowActors } from '@src/main/app/workflow-actors'
 import type { RouteDependencies } from '@src/main/ipc/routes/all'
-import { taskEffect, type WorkflowExecution } from '@src/main/workflows'
+import type { WorkflowExecution } from '@src/main/workflows'
+import { taskEffect } from '@src/shared/workflows/effects'
 import { absolutePath } from '@src/shared/brands'
 import { startWorkflow } from '@src/shared/workflows/engine'
 import type { WorkflowDefinition, WorkflowNode } from '@src/shared/workflows/model'
@@ -9,6 +10,11 @@ import { fakeSetupShell } from '@tests/fakes/setup-shell'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { fakePage } from '@tests/fakes/page'
 import { fakeAppData } from '@tests/fakes/app-data'
+import { createNativeFolders } from '@src/main/git'
+import { pathPlatformFor } from '@src/shared/path-containment'
+import { pendingBackground } from '@src/main/sessions/background-writer'
+import { dependencies, folder, pageId, releaseNewSessionsOf } from '../sessions/new-session-fakes'
+import { sid } from '@tests/fakes/session-id'
 
 const environment = absolutePath('/work')
 const cwd = absolutePath('/checkout')
@@ -53,7 +59,16 @@ function setup() {
   const dispose = vi.fn()
   const reserve = vi.fn(async (): Promise<{ dispose: () => void } | undefined> => ({ dispose }))
   // Nur die tatsächlich benutzten Ports des Zusammenbaus sind hier besetzt.
+  const nativeSessions = createNativeFolders({
+    platform: 'posix',
+    realPath: async (path) => path,
+    directoryId: async (path) => path,
+    linked: async () => [cwd],
+    reserve: () => ({ dispose: vi.fn() }),
+    occupied: async () => () => false
+  })
   const parts = {
+    nativeSessions,
     registry: { environmentPages: () => pages, environmentOf: () => active },
     sessions: {},
     policy: { automation: () => true },
@@ -80,10 +95,128 @@ function setup() {
     if (!actor) throw new Error('Dienst fehlt')
     return actor.execute(input)
   }
-  return { execute, authorize, ready, pages, create, reserve, dispose }
+  return { execute, authorize, ready, pages, create, reserve, dispose, nativeSessions, files: parts.files }
 }
 
 describe('Ausführer im Hauptprozess', () => {
+  it.each(['new', 'selected'])(
+    'hält die Belegung nach verlorener Startbestätigung auch im Workflow (%s)',
+    async (session) => {
+      const page = fakePage(pageId())
+      const platform = pathPlatformFor(process.platform)
+      const dispose = vi.fn()
+      const nativeSessions = createNativeFolders({
+        platform,
+        realPath: async (path) => path,
+        directoryId: async (path) => path,
+        linked: async () => [],
+        reserve: () => ({ dispose }),
+        occupied: async () => () => false
+      })
+      const background = pendingBackground(platform)
+      const hold = vi.fn(background.hold)
+      const run = vi.fn(async () => ({ stdout: 'backgrounded · kurz', stderr: '', exitCode: 0 }))
+      const deps = dependencies(run)
+      const id = sid('abc')
+      const parts = {
+        ...deps,
+        nativeSessions,
+        sessions: {
+          resume: {
+            ...deps,
+            reserveWorktreeShell: deps.worktrees.reserveWorktreeShell,
+            cwdInEnvironment: async () => folder,
+            inRemovedWorktree: () => false,
+            whereabouts: async () => ({ running: false }),
+            continuationOf: async () => undefined,
+            worktreeOf: async () => undefined,
+            holdStarting: vi.fn()
+          }
+        },
+        registry: { environmentOf: () => ({ path: folder }) },
+        policy: { automation: () => true },
+        scopes: { scopeOf: () => ({ alive: true }) },
+        system: { dialog: { message: async () => 1 } },
+        list: {
+          holdBackground: hold,
+          isInboxSession: async () => false,
+          environmentSessions: async () => [
+            { id, cwd: folder, location: 'nowhere', status: 'ended', lastActivity: 1, archived: false }
+          ]
+        }
+      } as unknown as RouteDependencies
+      const actors = withWorkflowActors(parts, fakeSetupShell(), { realPath: async (path) => path }).workflowActors
+      const node: WorkflowNode = {
+        ...shape,
+        id: 'send',
+        kind: 'prompt',
+        settings: { session, sessionName: id, prompt: 'Prüfe', completion: 'confirmation', rights: 'full' }
+      }
+      const input = { ...message(), node, page, environment: folder, stillAllowed: async () => true }
+      try {
+        const actor = actors?.executors.find((item) => item.available(node))
+        expect(await actor?.execute(input)).toMatchObject({ value: { kind: 'unknown' } })
+        expect(run).toHaveBeenCalledOnce()
+        expect(hold).toHaveBeenCalledOnce()
+        expect(dispose).not.toHaveBeenCalled()
+        expect(await nativeSessions.claimWriter(folder, folder, { kind: 'direct', confirm: async () => true })).toEqual(
+          { reason: 'busy' }
+        )
+        expect(await actor?.execute(input)).toMatchObject({ value: { kind: 'reject', blockedBy: 'checkout-busy' } })
+        expect(run).toHaveBeenCalledOnce()
+        const { attachId } = hold.mock.calls[0]![0]
+        await background.begin()(new Map(), async () => [
+          { sessionId: id, attachId, cwd: folder, kind: 'background', state: 'stopped' }
+        ])
+        expect(dispose).toHaveBeenCalledOnce()
+      } finally {
+        releaseNewSessionsOf(page)
+      }
+    }
+  )
+  it.each([environment, cwd])(
+    'blockiert schreibende Aufgaben vor der Wirkung in %s und lässt reine Nachrichten zu',
+    async (folder) => {
+      const { execute, nativeSessions, create, files } = setup()
+      const held = await nativeSessions.claimWriter(environment, folder, { kind: 'direct' })
+      if ('reason' in held) throw Error(held.reason)
+      const request = message()
+      const node: WorkflowNode = {
+        ...shape,
+        id: 'send',
+        kind: 'service',
+        settings: { rights: 'full', completion: 'result', action: { kind: 'file', target: 'a.md', text: 'Hi' } }
+      }
+      const write = vi.spyOn(files, 'update')
+      const result = await execute({ ...request, node, cwd: folder })
+      expect(result.value).toEqual({ kind: 'reject', blockedBy: 'checkout-busy' })
+      expect(write).not.toHaveBeenCalled()
+      await execute({ ...request, cwd: folder })
+      expect(create).toHaveBeenCalledOnce()
+      held.value.dispose()
+      expect((await execute({ ...request, node, cwd: folder })).value.kind).toBe('complete')
+    }
+  )
+  it('schützt die Arbeitskopie bis zur Rückkehr des Schritts und prüft nach Widerruf erneut', async () => {
+    const { execute, nativeSessions } = setup()
+    const request = message()
+    const node: WorkflowNode = {
+      ...shape,
+      id: 'send',
+      kind: 'service',
+      settings: { rights: 'full', completion: 'result', action: { kind: 'command', target: 'build' } }
+    }
+    const check = vi.fn(async () => {
+      const claim = await nativeSessions.claim(environment, undefined, true)
+      expect(claim).toEqual({ reason: 'busy' })
+      return false
+    })
+    expect(await execute({ ...request, node, cwd: environment, stillAllowed: check })).toEqual({
+      value: { kind: 'reject' }
+    })
+    expect(check).toHaveBeenCalledOnce()
+    expect(await nativeSessions.claim(environment, undefined, true)).toHaveProperty('value')
+  })
   it('beachtet bei jeder Prüfung die aktuelle Umgebung, Verbindung und Sessionwahl', () => {
     const { authorize, ready, pages } = setup()
     const prompt: WorkflowNode = { ...shape, id: 'p', kind: 'prompt' }

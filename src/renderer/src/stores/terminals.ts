@@ -1,7 +1,6 @@
 import { defineStore } from 'pinia'
 import { nextTick, shallowReactive, shallowRef, watch } from 'vue'
 import { attachLimitFor, attachTurns, turnKey } from '../sessions/attach-queue'
-import type { NewSessionRequest } from '../../../shared/new-session'
 import { runsInBackground, type Session } from '../../../shared/session'
 import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
@@ -15,7 +14,7 @@ import { readableFailure } from '../errors/readable-error'
 import { terminalConnections } from '../terminal/terminal-connections'
 import { canOpen } from '../sessions/session-facts'
 import { titleOf } from '../sessions/status'
-import type { SessionLink } from '../sessions/dialog-preset'
+import type { LaunchRequest, SessionLink } from '../sessions/dialog-preset'
 import { useDialogsStore } from './dialogs'
 import { useNoticesStore } from './notices'
 import { useShellsStore } from './shells'
@@ -36,7 +35,7 @@ export { stopOption } from '../sessions/session-actions'
 /** Die neue Session ohne ID: ihr Start, ihr Aufbau und ihr Fehler (`stores/new-session.ts`). */
 export interface NewSessionState {
   requestId: number
-  request?: NewSessionRequest | undefined
+  request?: LaunchRequest | undefined
   failure?: Failure
   /** Der Start läuft in einem Terminal, in dem Claude Code selbst nach einer Bestätigung fragt. */
   inTerminal?: boolean

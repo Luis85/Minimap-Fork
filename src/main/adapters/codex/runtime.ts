@@ -124,7 +124,16 @@ const thread = v.object({
   sandbox: v.object({ type: v.literal('readOnly'), networkAccess: v.literal(false) }),
   thread: v.object({ id: threadId, modelProvider: v.literal('openai_chatgpt_plan') })
 })
+// Eine ID allein belegt weder das Ende eines alten Laufs noch einen freien
+// Thread. Nur die bestätigte Antwort auf das Fortsetzen zählt.
+const idle = v.object({
+  thread: v.object({
+    status: v.object({ type: v.literal('idle') }),
+    turns: v.array(v.object({ status: v.picklist(['completed', 'failed', 'interrupted']) }))
+  })
+})
 export async function bind(rpc: Rpc, cwd: string, id?: string): Promise<NativeReply<v.InferOutput<typeof threadId>>> {
+  if (id && !(await rpc.claim(id))) return { reason: 'busy' }
   const params = { sandbox: 'read-only', approvalPolicy: 'never', cwd, modelProvider: 'openai_chatgpt_plan' }
   const result = id
     ? await rpc.call('thread/resume', { ...params, threadId: id })
@@ -134,17 +143,42 @@ export async function bind(rpc: Rpc, cwd: string, id?: string): Promise<NativeRe
   if (!parsed.success) return { reason: 'invalid-result' } as const
   if (!sameFolder(cwd, parsed.output.cwd, 'win32')) return { reason: 'missing-folder' } as const
   if (id && parsed.output.thread.id !== id) return { reason: 'wrong-session' } as const
+  if (id && !v.is(idle, result.value)) return { reason: 'unclear' }
+  if (!id && !(await rpc.claim(parsed.output.thread.id))) return { reason: 'busy' }
   return { value: parsed.output.thread.id }
+}
+
+/** Ein Zeitlimit beendet das Warten des Aufrufers. Die Sperre gilt weiter. */
+async function exited(pending: Promise<void>) {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  try {
+    return await Promise.race([
+      pending.then(() => true),
+      new Promise<boolean>((resolve) => {
+        timer = setTimeout(() => resolve(false), 2000)
+      })
+    ])
+  } finally {
+    clearTimeout(timer)
+  }
 }
 
 export function runtime(backend: Backend, account: string, observe: Observer) {
   let current: Instance | undefined
   let closed = false
-  function close() {
-    closed = true
+  let retiring = Promise.resolve()
+  function retire() {
     const previous = current
     current = undefined
-    previous?.rpc.close()
+    if (previous) {
+      retiring = previous.rpc.exited
+      previous.rpc.close()
+    }
+    return retiring
+  }
+  function close() {
+    closed = true
+    return retire()
   }
   async function start(): Promise<(Instance & { reused: boolean }) | Refusal> {
     const state = await check(backend)
@@ -156,9 +190,7 @@ export function runtime(backend: Backend, account: string, observe: Observer) {
       const models = current.capabilities.models.filter((item) => state.models.includes(item.id))
       return { ...current, capabilities: { ...current.capabilities, models }, reused: true }
     }
-    const previous = current
-    current = undefined
-    previous?.rpc.close()
+    if (!(await exited(retire())) || closed) return { reason: 'connection-lost' }
     const next = await launch(state, backend, (message) => {
       if (current && message && JSON.stringify(message).includes(state.token)) {
         current.rpc.close()

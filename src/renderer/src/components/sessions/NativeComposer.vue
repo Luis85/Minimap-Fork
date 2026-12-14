@@ -5,6 +5,7 @@ import type { SessionId } from '../../../../shared/brands'
 import type { NativeCapabilities } from '../../../../shared/sessions/native-provider'
 import type { NativeSnapshot } from '../../../../shared/sessions/native-session'
 import { useNativeChatStore } from '../../stores/native-chat'
+import { useMarkdownHandoffStore } from '../../stores/markdown-handoff'
 import { useMessages } from '../../composables/use-i18n'
 import { useNativeReferences } from '../../composables/use-native-references'
 import NativeDraftReferences from './NativeDraftReferences.vue'
@@ -26,6 +27,7 @@ const props = defineProps<{
   busy: boolean
 }>()
 const draft = useNativeChatStore().draftFor(props.sessionId)
+const handoff = useMarkdownHandoffStore()
 const emit = defineEmits<{ submit: []; interrupt: []; context: [button: HTMLElement] }>()
 const messages = useMessages()
 const t = computed(() => messages.value.nativeReferences)
@@ -42,6 +44,7 @@ const addControls = computed(() => (query.value ? listId : undefined))
 const activeOption = computed(() => (matches.value.length ? listId + '-' + active.value : undefined))
 const imageWarning = computed(() => !images.value && draft.attachments.some((file) => imageFile.test(file.name)))
 const discardBlocked = computed(() => props.busy || draft.review?.state === 'pending')
+const lockedReview = computed(() => !!draft.review && (discardBlocked.value || !!draft.review.commandId))
 const interruptDisabled = computed(() => props.busy || props.snapshot?.phase !== 'active' || !!props.snapshot.control)
 const skills = computed(() => props.capabilities?.features.skills === 'confirmed')
 const placeholder = computed(() =>
@@ -177,6 +180,15 @@ function removeFromMessage(index: number) {
       <span role="status"
         >{{ messages.reviewHandoff.draft[draft.review.state] }} · <bdi>{{ draft.review.path }}</bdi></span
       >
+      <button
+        v-if="draft.review.state === 'restored' || draft.review.state === 'outdated'"
+        type="button"
+        class="button quiet check-handoff"
+        :disabled="discardBlocked"
+        @click="handoff.recheck(sessionId)"
+      >
+        {{ messages.reviewHandoff.recheck }}
+      </button>
       <button type="button" class="button quiet discard-handoff" :disabled="discardBlocked" @click="discardHandoff">
         {{ messages.reviewHandoff.discard }}
       </button>
@@ -187,6 +199,7 @@ function removeFromMessage(index: number) {
         ref="field"
         @scroll="skillText?.sync()"
         v-model="draft.text"
+        :readonly="lockedReview"
         :aria-label="messages.nativeChat.message"
         :placeholder="placeholder"
         rows="1"
@@ -263,136 +276,4 @@ function removeFromMessage(index: number) {
     </div>
   </form>
 </template>
-<style scoped>
-.review-draft {
-  flex-wrap: wrap;
-  overflow-wrap: anywhere;
-}
-form {
-  --input-gap: 12px;
-  padding: var(--input-gap) 11px 8px;
-  border: 1px solid var(--composer-edge);
-  border-radius: var(--composer-radius);
-  background: var(--composer-background);
-}
-form:focus-within:not(.picking) {
-  border-color: var(--field-line);
-}
-.editor {
-  position: relative;
-}
-.editor textarea:focus {
-  box-shadow: none;
-  outline: none;
-}
-textarea,
-.editor :deep(.skill-text) {
-  white-space: pre-wrap;
-  overflow-wrap: break-word;
-  display: block;
-  width: 100%;
-  padding: 2px 3px;
-  box-sizing: border-box;
-  resize: none;
-  background: transparent;
-  border: 0;
-  font: inherit;
-  font-size: var(--text-m);
-  line-height: 1.4;
-}
-textarea {
-  color: var(--text);
-  field-sizing: content;
-  min-height: calc(1lh + 4px);
-  max-height: min(12lh, 24vh);
-  overflow-y: auto;
-}
-textarea::placeholder,
-.quote {
-  color: var(--composer-label);
-  opacity: 1;
-}
-.actions,
-.quote {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  min-width: 0;
-}
-.actions {
-  margin-top: var(--input-gap);
-}
-.actions .button {
-  color: var(--composer-label);
-  font-size: var(--text-s);
-  padding: 0 5px;
-  height: 26px;
-  min-height: 26px;
-  min-width: 26px;
-  flex: none;
-  gap: 4px;
-}
-.actions .button[aria-expanded='true'] {
-  color: var(--text);
-  background: var(--composer-control);
-}
-.actions :deep(svg) {
-  width: 14px;
-  height: 14px;
-  stroke-width: 1.75;
-  flex: none;
-}
-.actions .send {
-  width: 26px;
-  border-radius: var(--radius-round);
-  color: var(--on-primary);
-}
-.send svg,
-.add svg {
-  width: 16px;
-  height: 16px;
-}
-.actions .send:disabled {
-  color: var(--composer-label);
-  border-color: transparent;
-  background: var(--composer-control);
-  opacity: 0.8;
-}
-.interrupt:not(:disabled) {
-  color: var(--text);
-}
-.actions .add {
-  margin-right: auto;
-}
-.quote span {
-  flex: 1;
-}
-.quote .button {
-  max-width: 100%;
-  min-height: 28px;
-  padding: 3px 6px;
-  font-size: var(--text-m);
-}
-p {
-  margin: 4px;
-  color: var(--red);
-  font-size: var(--text-m);
-}
-@container (max-width:500px) {
-  .actions {
-    gap: 1px;
-  }
-  form {
-    padding-inline: 7px;
-  }
-  .quote {
-    flex-wrap: wrap;
-  }
-}
-@container (max-width:335px) {
-  .actions .button {
-    padding-inline: 3px;
-    min-width: 24px;
-  }
-}
-</style>
+<style scoped src="./native-composer.css"></style>

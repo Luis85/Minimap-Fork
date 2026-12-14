@@ -27,6 +27,7 @@ import NativeActions from './NativeActions.vue'
 import NativeFind from './NativeFind.vue'
 import NativePromptRestore from './NativePromptRestore.vue'
 import NativeQueue from './NativeQueue.vue'
+import NativeHistoryWarning from './NativeHistoryWarning.vue'
 import type { NativeDraft } from '../../../../shared/contract/native'
 
 const props = defineProps<{ sessionId: SessionId; title: string; cwd?: string; pane?: PaneId }>()
@@ -53,7 +54,7 @@ const {
   interrupt,
   resume,
   retry
-} = useNativeChat(props.sessionId)
+} = useNativeChat(props.sessionId, props.pane)
 const drag = useDragStore()
 const activePane = computed(() => !props.pane || view.activePane === props.pane)
 const receiving = computed(() => drag.dragging === 'file' && view.activePane === props.pane)
@@ -273,6 +274,7 @@ function quote(text: string) {
       <footer>
         <div class="column">
           <button v-if="!atEnd" type="button" class="button latest" @click="latest">{{ t.latest }}</button>
+          <NativeHistoryWarning :session-id="sessionId" />
           <p v-if="observing" role="status">
             {{ messages.providerSettings.observing }}
             <button type="button" class="button quiet" @click="retry">

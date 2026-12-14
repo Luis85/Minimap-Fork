@@ -263,7 +263,7 @@ Die Kachel zeigt die Subagents einer Session mit Name und Subagent-Status (*läu
 
 ## 17. Datei suchen
 
-1. Lupe im Explorer oder Cmd+P öffnet die Suche der App mit dem Reiter **Dateien**: über alle Dateinamen der Umgebung, auch in `.git` und `node_modules`. Die Dateien liest sie bei jedem Öffnen neu. Über einem Dialog öffnet sie sich nicht. Unter **Alle** stehen höchstens fünf Dateien, **Alle Dateien** wechselt in den Reiter.
+1. Cmd+P, **Datei suchen …** im Menü **Datei** oder `/` im Explorer öffnet die Suche der App mit dem Reiter **Dateien**: über alle Dateinamen der Umgebung, auch in `.git` und `node_modules`. Die Dateien liest sie bei jedem Öffnen neu. Über einem Dialog öffnet sie sich nicht. Unter **Alle** stehen höchstens fünf Dateien, **Alle Dateien** wechselt in den Reiter.
 2. Die Suche findet Buchstaben in ihrer Reihenfolge, auch verteilt. Teile mit Leerzeichen dürfen in beliebiger Reihenfolge passen. Treffer im Dateinamen und an Wortanfängen stehen weiter oben. Treffer aus `.git` und `node_modules` stehen hinter allen anderen.
 3. Jeder Treffer zeigt den Dateinamen, rechts seinen Ordner. Pfeiltasten wählen, Enter oder Klick öffnet. Die Datei erscheint in der Vorschau, und der Baum klappt bis zu ihr auf und scrollt hin. Cmd+Enter (Cmd-Klick) öffnet sie daneben in einem neuen Feld. Enter, bevor Treffer da sind, öffnet den ersten, sobald er kommt.
 4. **Datei wählen** in einem leeren Feld öffnet dieselbe Suche; die gewählte Datei kommt in dieses Feld.

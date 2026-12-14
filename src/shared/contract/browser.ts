@@ -102,8 +102,8 @@ const targetMatch = schemaOf<TargetMatch>()(
 export const browser = {
   /** Die gespeicherten Tabs der Umgebung des Fensters (Q18). */
   restore: request('browser.restore', { in: none, out: storedBrowserTabsSchema, reads: true }),
-  /** Merkt die Tabs der Umgebung; ein Scheitern verliert nur die Wiederherstellung. */
-  save: message('browser.save', { in: storedBrowserTabsSchema }),
+  /** Bestätigt die lokale Sicherung vor dem Schließen eines Kommentar-Tabs. */
+  save: request('browser.save', { in: storedBrowserTabsSchema, out: v.boolean() }),
   /** `prototypeId`: Der Tab zeigt einen Prototyp; eine Datei gilt dann im Arbeitsordner seiner Session (S12). */
   openTab: request('browser.open-tab', {
     in: v.object({

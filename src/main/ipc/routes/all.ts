@@ -62,6 +62,7 @@ import { routeInboxJobs } from './inbox-jobs'
 import { routeInboxAccess } from './inbox-access'
 import type { InboxAccess } from '../../agent-inbox'
 import { routeNewSession, type NewSessionRouteDependencies } from './new-session'
+import { writerQuestions } from './confirm-writer'
 import { chatTerminal } from './handoff-terminal'
 import { routeNative } from './native'
 import type { ChatPreview } from '../../browser'
@@ -208,31 +209,15 @@ function setupPolicy(parts: Pick<RouteDependencies, 'providers' | 'policy'>) {
 
 /** Meldet alle Routen an. Der Abbau meldet sie wieder ab (technik/123). */
 export function routeAll(router: AppRouter, parts: RouteDependencies): Disposable {
-  const {
-    platform,
-    cli,
-    claudeStatus,
-    data,
-    sessionIdOf,
-    pty,
-    terminals,
-    sessions,
-    gitFiles,
-    gitCli,
-    files,
-    watcher,
-    registry,
-    system,
-    appData,
-    appFiles,
-    list,
-    log,
-    scopes
-  } = parts
+  const { platform, cli, claudeStatus, data, sessionIdOf, pty, terminals, sessions } = parts
+  const { gitFiles, gitCli, files, watcher, registry, system, appData, appFiles, list, log, scopes } = parts
   const { scopeOf } = scopes
   const host = platform.id
   const setupAllowed = setupPolicy(parts)
+  const writers = writerQuestions(scopeOf)
+  const checkout = { nativeSessions: parts.nativeSessions, system: { dialog: writers.dialog } }
   const newSessionParts: NewSessionRouteDependencies = {
+    holdBackground: list?.holdBackground,
     chatAllowed: setupAllowed,
     terminalAllowed: parts.policy?.terminal,
     platform,
@@ -255,7 +240,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
     files,
     scopeOf,
     worktrees: parts.worktrees,
-    direct: parts,
+    direct: { ...parts, ...checkout },
     pathPlatform: pathPlatformFor(host)
   }
   const jobs = scheduledChecks(parts)
@@ -277,7 +262,8 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         chatTerminal(newSessionParts, shellParts),
         jobs,
         parts.preview,
-        parts.extensions
+        parts.extensions,
+        writers.dialog
       ),
       routeProviders(
         router,
@@ -289,7 +275,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         system.dialog,
         list?.invalidateSessionMetadata
       ),
-      routeNewSession(router, newSessionParts),
+      routeNewSession(router, { ...newSessionParts, checkout }),
       routeExplorer(router, {
         host,
         files,
@@ -388,7 +374,9 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       routeShell(router, shellParts),
       routeSessions(router, {
         ...sessions,
-        resume: { ...sessions?.resume, terminalAllowed: parts.policy?.terminal },
+        checkout,
+        writerAnswer: writers.answer,
+        resume: { ...sessions?.resume, terminalAllowed: parts.policy?.terminal, holdBackground: list?.holdBackground },
         quit: parts.quit,
         list,
         registry,
@@ -404,7 +392,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         appData,
         registry,
         scopeOf,
-        sessionsOf: (environment) => list.environmentSessions(environment),
+        sessionsOf: (environment, options) => list.environmentSessions(environment, options),
         log
       }),
       routeStudioNotes(router, { files, watcher, registry, scopeOf, log, captures: parts.browser }),

@@ -37,7 +37,11 @@ async function startWith(prototype: string | undefined) {
 describe('Neue Session aus dem Studio (design-studio/24)', () => {
   it('für einen Prototyp mit `studio`', async () => {
     const start = await startWith('pr-01m9k00000000000aa')
-    expect(start.mock.calls[0]?.[0]).toEqual({ ...request, studio: true })
+    expect(start.mock.calls[0]?.[0]).toEqual({
+      ...request,
+      studio: true,
+      studioLaunch: { id: expect.any(String), prototype: 'pr-01m9k00000000000aa', expected: null, create: false }
+    })
   })
 
   it('sonst ohne', async () => {

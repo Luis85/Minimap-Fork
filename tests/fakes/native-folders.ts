@@ -1,6 +1,9 @@
 import type { NativeFolders } from '@src/main/ports/native-folders'
 export function fakeNativeFolders(): NativeFolders {
   return {
+    async claimWriter() {
+      return { value: { dispose: () => undefined } }
+    },
     async list(path) {
       return { value: [{ path, key: 'root', busy: false }] }
     },

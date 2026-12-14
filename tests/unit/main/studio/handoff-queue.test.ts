@@ -139,6 +139,13 @@ describe('Auftrag anlegen und zustellen (Q10, N5, S5, S8)', () => {
     await rm(world.directory, { recursive: true, force: true })
   })
 
+  it('schreibt und tippt bei einer alten Zuordnung zu einem Chat nichts', async () => {
+    const queue = make({ sessionsOf: async () => [{ id: kunde, kind: 'native', cwd: world.env }] })
+    expect(await queue.send(world.env, await request(), kunde)).toEqual({ reason: 'unsupported-session' })
+    expect(queue.of(world.env)).toEqual([])
+    expect(world.terminals[kunde]!.written).toEqual([])
+  })
+
   it('Session frei: legt die Datei an, tippt den Verweis und Enter; Zustellung „Gesendet“', async () => {
     const queue = make()
     expect(await queue.send(world.env, await request(), kunde)).toEqual({ ok: true, state: 'sent' })

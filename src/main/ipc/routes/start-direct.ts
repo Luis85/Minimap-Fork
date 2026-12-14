@@ -1,3 +1,7 @@
+import type { Disposable } from '../../ports/disposable'
+import type { CheckoutWriter, NativeFolders } from '../../ports/native-folders'
+import type { DialogHost } from '../../ports/host-dialog'
+import { confirmWriter } from './confirm-writer'
 import { randomUUID } from 'node:crypto'
 import type * as v from 'valibot'
 import { ROOT_ENTRY, sessionIdFrom, type AbsolutePath } from '../../../shared/brands'
@@ -10,6 +14,8 @@ export interface DirectParts {
   providers: Pick<ProviderRegistry, 'resolve'>
   policy: Pick<ProviderPolicy, 'allows'>
   ownership: SessionOwnership
+  nativeSessions: Pick<NativeFolders, 'claimWriter'>
+  system: { dialog: Pick<DialogHost, 'message'> }
 }
 type Input = v.InferOutput<typeof shell.startAgent.input>
 type Output = v.InferOutput<typeof shell.startAgent.output>
@@ -25,12 +31,44 @@ async function target(files: ShellDependencies['files'], root: AbsolutePath, fol
   return entry.target
 }
 
+interface Transfer {
+  cwd: AbsolutePath
+  permitted: () => boolean
+  takeWriter: (direct?: CheckoutWriter) => Disposable
+  recheck: () => Promise<boolean>
+}
+
+function destination(parts: ShellDependencies, root: AbsolutePath, input: Input, handoff?: Transfer) {
+  return async () => {
+    if (!handoff || handoff.cwd === root) return target(parts.files, root, input.folder)
+    return parts.worktrees.rootsOf(root).includes(handoff.cwd) ? handoff.cwd : undefined
+  }
+}
+
+/** Bei der Übergabe hält die Quelle bereits eine Reservierung bis zur Übernahme. */
+async function reserveDirect(
+  direct: DirectParts,
+  root: AbsolutePath,
+  cwd: AbsolutePath,
+  page: Page,
+  owner: CheckoutWriter,
+  handoff?: Transfer
+) {
+  if (handoff) return { value: undefined }
+  const result = await direct.nativeSessions.claimWriter(root, cwd, {
+    ...owner,
+    confirm: confirmWriter(direct.system.dialog, page)
+  })
+  if ('reason' in result) return result.reason === 'missing-folder' ? missing : unavailable
+  return result
+}
+
 /** Nur die lokale PTY bekommt eine ID. Ein späteres Öffnen bindet ausschließlich diese PTY wieder an. */
 export async function startDirect(
   parts: ShellDependencies,
   page: Page,
   input: Input,
-  handoff?: { cwd: AbsolutePath; permitted: () => boolean }
+  handoff?: Transfer
 ): Promise<Output> {
   const { direct, registry, scopeOf } = parts
   const root = !page.isDestroyed() && registry.environmentOf(page)?.path
@@ -38,58 +76,71 @@ export async function startDirect(
   const scope = scopeOf(page)
   const terminal = direct?.providers.resolve(input.instanceId)?.terminal
   if (!scope.alive || !direct || terminal?.strategy !== 'direct') return unavailable
+  const choose = destination(parts, root, input, handoff)
+  const cwd = await choose().catch(() => undefined)
+  if (!cwd) return missing
+  const allowed = () =>
+    (!handoff || handoff.permitted()) &&
+    scope.alive &&
+    !page.isDestroyed() &&
+    registry.environmentOf(page)?.path === root &&
+    direct.providers.resolve(input.instanceId)?.terminal === terminal &&
+    direct.policy.allows(root, { instanceId: input.instanceId, kind: 'terminal' }, cwd)
+  if (!allowed()) return denied
+  const launch = async () => {
+    if (!allowed()) return denied
+    const reply = await terminal.launch(cwd, {}, input.prompt)
+    if ('reason' in reply || reply.value.startMarker !== null) return unavailable
+    if ((await choose()) !== cwd) return missing
+    if (handoff && !(await handoff.recheck())) return denied
+    return reply
+  }
   const id = sessionIdFrom(randomUUID())!
   const lease = direct.ownership.reserve(id)
   if (!lease) return unavailable
   let started = false
+  let use: Disposable | undefined
   try {
-    const choose = async () => {
-      if (!handoff || handoff.cwd === root) return target(parts.files, root, input.folder)
-      return parts.worktrees.rootsOf(root).includes(handoff.cwd) ? handoff.cwd : undefined
-    }
-    const cwd = await choose()
-    if (!cwd) return missing
-    const allowed = () =>
-      (!handoff || handoff.permitted()) &&
-      scope.alive &&
-      !page.isDestroyed() &&
-      registry.environmentOf(page)?.path === root &&
-      direct.providers.resolve(input.instanceId)?.terminal === terminal &&
-      direct.policy.allows(root, { instanceId: input.instanceId, kind: 'terminal' }, cwd)
-    if (!allowed()) return denied
-    const launch = await terminal.launch(cwd, {}, input.prompt)
-    if ('reason' in launch || launch.value.startMarker !== null) return unavailable
-    if ((await choose()) !== cwd) return missing
-    if (!allowed()) return denied
-    const use = parts.worktrees.reserveShellFolder(cwd)
-    if (!use) return missing
     const shellId = 'agent-' + id
     const agent = input.instanceId
-    try {
-      parts.terminals.openShell(
-        page,
-        shellId,
-        { cols: 100, rows: 30 },
-        {
-          cwd,
-          agent,
-          command: { ...launch.value, name: agent },
-          takeFolderUse: () => ({
+    const canShare = () => started && parts.terminals.shellsOf(page).some((s) => s.shellId === shellId && !s.ended)
+    const owner: CheckoutWriter = { kind: 'direct', label: shellId, canShare }
+    const reservation = await reserveDirect(direct, root, cwd, page, owner, handoff)
+    if ('reason' in reservation) return reservation
+    use = reservation.value
+    const reply = await launch()
+    if ('reason' in reply) return reply
+    if (!allowed()) return denied
+    let taken = false
+    parts.terminals.openShell(
+      page,
+      shellId,
+      { cols: 100, rows: 30 },
+      {
+        cwd,
+        agent,
+        command: { ...reply.value, name: agent },
+        takeFolderUse: () => {
+          taken = true
+          if (handoff) use = handoff.takeWriter(owner)
+          return {
             dispose() {
-              use.dispose()
+              use?.dispose()
               lease.release(true)
             }
-          })
+          }
         }
-      )
-      started = true
-      return { value: { shellId, agent, folder: cwd } }
-    } finally {
-      if (!started) use.dispose()
-    }
+      }
+    )
+    if (!taken) return unavailable
+    started = true
+    return { value: { shellId, agent, folder: cwd } }
   } catch {
     return unavailable
   } finally {
-    if (!started) lease.release(true)
+    if (!started) {
+      use?.dispose()
+      lease.release(true)
+    }
   }
 }

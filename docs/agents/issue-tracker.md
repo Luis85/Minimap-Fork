@@ -75,7 +75,7 @@ Tickets use tracker lines in the body, not frontmatter, for their own data. This
 
 The board adds these to a ticket's frontmatter. Leave them as they are, and keep them when you edit the file:
 
-- `stage`: the board column, when it differs from the column of the status. The status `needs-triage` or `needs-info` takes precedence: such a ticket stands in the column its status is mapped to, whatever `stage` says, and the board neither moves it by `stage` nor writes one for it. Every other status follows `stage` when the column exists. Setting the status by hand in the board's ticket details (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`) changes only the status word, keeps a comment after it and removes `stage`, so the card follows the new status.
+- `stage`: the board column, when it differs from the column of the status. Two statuses take precedence over `stage` (`columnOf` in `src/shared/workflow/board.ts`): `resolved` always stands in the closed column, so a `stage` left over from review does no harm and stays; `needs-triage` or `needs-info` stands in the column its status is mapped to, whatever `stage` says, and the board neither moves it by `stage` nor writes one for it. Every other status follows `stage` when the column exists. Setting the status by hand in the board's ticket details (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`) changes only the status word, keeps a comment after it and removes `stage`, so the card follows the new status.
 - `references`: linked files, as paths relative to the repo root
 - `sessions`: IDs of Claude Code sessions started from the ticket
 - `archived_from`: the status line before archiving; restoring brings it back

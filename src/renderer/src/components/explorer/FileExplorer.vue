@@ -5,7 +5,14 @@ import { useMessages } from '../../composables/use-i18n'
 import { measureAfterPaint } from '../../util/performance'
 import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue'
 import { startFileDrag } from '../../explorer/file-drag'
-import { isDeleteKey, nextSelectable, pageSize, scrollTopToShow, TypeAhead } from '../../explorer/explorer-navigation'
+import {
+  isDeleteKey,
+  jumpsByTyping,
+  nextSelectable,
+  pageSize,
+  scrollTopToShow,
+  TypeAhead
+} from '../../explorer/explorer-navigation'
 import {
   clickOutcome,
   cursorRowIndex,
@@ -29,7 +36,7 @@ import { useEntryMenuStore } from '../../stores/entry-menu'
 import { useViewStore } from '../../stores/view'
 import { siblingPlaces, treeMove } from '../../explorer/explorer-keys'
 import ExplorerEntryRow from './ExplorerEntryRow.vue'
-import ExplorerSearchHeader from './ExplorerSearchHeader.vue'
+import ExplorerHeader from './ExplorerHeader.vue'
 
 /** Der Datei-Baum der Umgebung, nur zum Lesen. */
 defineProps<{ environmentName: string }>()
@@ -304,7 +311,7 @@ function otherKeyUsed(event: KeyboardEvent, index: number, row: EntryRow): boole
       selection.value = []
       return true
     default:
-      if ([...event.key].length !== 1) return false
+      if (!jumpsByTyping(event.key)) return false
       jumpByTyping(event.key, index)
       return true
   }
@@ -333,7 +340,7 @@ defineExpose({ focusTree: () => tree.value?.focus() })
 </script>
 
 <template>
-  <ExplorerSearchHeader />
+  <ExplorerHeader />
   <div
     ref="scroller"
     class="scroller"

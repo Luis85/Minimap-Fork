@@ -18,6 +18,8 @@ import type { AppRouter } from '../sender'
 import type { ChatPreview } from '../../browser'
 import type { NativeExtensions } from '../../ports/native-extensions'
 import { routeExtensions } from './extensions'
+import { confirmWriter } from './confirm-writer'
+import type { DialogHost } from '../../ports/host-dialog'
 
 type Item = Extract<ReturnType<NativeSessions['find']>, { value: unknown }>['value']
 type ProviderId = NativeSnapshot['providerId']
@@ -46,7 +48,8 @@ export function routeNative(
   launchTransfer?: LaunchTransfer,
   jobs?: NativeAutomations,
   preview?: ChatPreview,
-  extensions?: NativeExtensions
+  extensions?: NativeExtensions,
+  dialog?: Pick<DialogHost, 'message'>
 ) {
   const transfers = createHandoffs(sessions)
   const overviews = new WindowPart<Disposable>()
@@ -141,6 +144,12 @@ export function routeNative(
       sessions.gitAllowed(item, writing)
   }
 
+  function transferGuard(page: Page, item: Item) {
+    const scope = scopeOf(page)
+    return () =>
+      scope.alive && rootOf(page) === item.entry.environment && controls.get(item.snapshot.sessionId) === page
+  }
+
   function watch(page: Page, item: Item) {
     const scope = scopeOf(page)
     const { listeners } = follows.of(scope, subscriptions)
@@ -232,7 +241,13 @@ export function routeNative(
       return within(page, (root) => sessions.open(root, folder, id))
     },
     resume: (id, page) => write(page, id, (item) => item.resume()),
-    start: (draft, page) => write(page, draft.sessionId, (item) => item.start(draft)),
+    start: (draft, page) =>
+      write(page, draft.sessionId, (item) => {
+        const scope = scopeOf(page)
+        const alive = async () =>
+          scope.alive && rootOf(page) === item.entry.environment && !observing(page, draft.sessionId)
+        return item.start(draft, alive, dialog && !draft.after ? confirmWriter(dialog, page) : undefined)
+      }),
     interrupt: (input, page) => write(page, input.sessionId, (item) => item.interrupt(input)),
     answer: (input, page) => write(page, input.sessionId, (item) => item.answer(input)),
     close: (id, page) => write(page, id, (item) => item.close()),
@@ -249,21 +264,23 @@ export function routeNative(
     skills: (id, page) => write(page, id, (item) => item.skills()),
     terminalSource: (id, page) => within(page, (root) => transfers.terminalSource(root, id)),
     saveTransfer: (input, page) =>
-      write(page, input.sessionId, (item) =>
-        controls.get(input.sessionId) === page ? transfers.remember(item, input) : missing
-      ),
+      write(page, input.sessionId, (item) => {
+        const alive = transferGuard(page, item)
+        return alive() ? transfers.remember(item, input, alive) : missing
+      }),
     transferInfo: (id, page) => write(page, id, (item) => transfers.info(item)),
     transfer: (input, page) =>
       write(page, input.sessionId, (item) => {
-        const scope = scopeOf(page)
-        const alive = () =>
-          scope.alive && rootOf(page) === item.entry.environment && controls.get(input.sessionId) === page
         const launch = launchTransfer ? launchTransfer(page) : undefined
-        return transfers.send(item, input, alive, launch)
+        return transfers.send(item, input, transferGuard(page, item), launch)
       }),
     fork: (input, page) => write(page, input.sessionId, (item) => sessions.fork(item.entry.environment, input)),
     saveDraft: (input, page) =>
       write(page, input.sessionId, (item) => sessions.saveDraft(item.entry.environment, input)),
+    saveHistory: (id, page) =>
+      run<true>(page, id, (item) =>
+        sessions.flushHistory(item.entry.environment) ? { value: true } : { reason: 'storage' }
+      ),
     steer: (input, page) => write(page, input.sessionId, (item) => item.steer(input)),
     changes: (input, page) => run(page, input.sessionId, (item) => item.changes(input)),
     team: (id, page) => write(page, id, (item) => team.state(item)),

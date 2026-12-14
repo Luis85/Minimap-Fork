@@ -1,7 +1,7 @@
 import { it, expect, vi } from 'vitest'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
-import { mkdtemp, writeFile, readFile, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, writeFile, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { parse, safeParse } from 'valibot'
@@ -12,16 +12,26 @@ const sessionId = '027b2e9a-bffc-4d8c-89e2-10665685212b'
 
 async function repository() {
   const cwd = absolutePath(await mkdtemp(join(tmpdir(), 'git-review-')))
-  const env = { ...process.env, GIT_CONFIG_GLOBAL: join(cwd, 'empty-config'), GIT_CONFIG_NOSYSTEM: '1' }
+  const env = {
+    ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^GIT_/i.test(key))),
+    GIT_CONFIG_GLOBAL: join(cwd, 'empty-config'),
+    GIT_CONFIG_NOSYSTEM: '1',
+    HOME: cwd
+  }
   const git = async (args: readonly string[]) => promisify(execFile)('git', args, { cwd, env, windowsHide: true })
   const push = vi.fn()
+  const before = vi.fn<(args: readonly string[]) => Promise<void>>(async () => {})
+  const lost = vi.fn((_args: readonly string[]) => false)
   const runGit = async (args: readonly string[]) => {
     if (args.includes('push')) {
       push(args)
       return { exitCode: 0, stdout: '', stderr: '' }
     }
+    await before(args)
     try {
-      return { ...(await git(args)), exitCode: 0 }
+      const result = await git(args)
+      if (lost(args)) return { reason: 'timeout' } as const
+      return { ...result, exitCode: 0 }
     } catch {
       return { reason: 'failed' } as const
     }
@@ -46,7 +56,7 @@ async function repository() {
   await writeFile(file, 'staged\n')
   await git(['add', '--', 'name with space.txt'])
   await writeFile(file, 'working\n')
-  return { cwd, git, status, act, push, file, dispose: () => rm(cwd, { recursive: true, force: true }) }
+  return { cwd, git, status, act, push, file, before, lost, dispose: () => rm(cwd, { recursive: true, force: true }) }
 }
 it(
   'committet ausschließlich die bestätigte Vormerkung und lässt weitere Änderungen liegen',
@@ -120,3 +130,91 @@ it('akzeptiert weder Force noch fremde Ziel-URLs oder unbestätigte Aufträge', 
   ])
     expect(safeParse(gitRequest, { ...input, ...extra }).success).toBe(false)
 })
+
+it('erkennt im Chat einen Branchwechsel trotz identischem Elternstand', { timeout: 60000 }, async () => {
+  const test = await repository()
+  try {
+    const { git, status, act, before } = test
+    const state = await status()
+    before.mockImplementation(async (args) => {
+      if (args.includes('commit-tree')) await git(['switch', '-q', 'main'])
+    })
+    expect(await act(state.version, { action: 'commit', message: 'Test' })).toEqual({ reason: 'invalid-input' })
+    expect((await git(['rev-parse', 'main', 'feature/topic'])).stdout.trim().split(/\r?\n/)).toEqual([
+      state.head,
+      state.head
+    ])
+    expect((await git(['diff', '--cached', '--name-only'])).stdout.trim()).toBe('name with space.txt')
+  } finally {
+    await test.dispose()
+  }
+})
+
+it(
+  'verweigert den Commit auch bei einem neuen Hook im Standardordner ohne core.hooksPath',
+  { timeout: 60000 },
+  async () => {
+    const test = await repository()
+    try {
+      const { cwd, status, act, git, before } = test
+      const state = await status()
+      const hooks = join(cwd, '.git', 'hooks')
+      await mkdir(hooks, { recursive: true })
+      await writeFile(join(hooks, 'pre-commit'), '')
+      expect(await act(state.version, { action: 'commit', message: 'Test' })).toEqual({ reason: 'unsupported' })
+      expect(before.mock.calls.some(([args]) => args.includes('write-tree'))).toBe(false)
+      expect((await git(['rev-parse', 'HEAD'])).stdout.trim()).toBe(state.head)
+    } finally {
+      await test.dispose()
+    }
+  }
+)
+
+it(
+  'lenkt einen bestätigten Commit beim letzten Wechsel von HEAD nie auf den anderen Branch um',
+  { timeout: 60000 },
+  async () => {
+    const test = await repository()
+    try {
+      const { status, act, git, before } = test
+      const state = await status()
+      const tree = await git(['write-tree'])
+      before.mockImplementation(async (args) => {
+        if (args.includes('update-ref')) await git(['symbolic-ref', 'HEAD', 'refs/heads/main'])
+      })
+      const outcome = await act(state.version, { action: 'commit', message: 'Test' })
+      expect(outcome).toHaveProperty('value.action', 'commit')
+      expect((await git(['symbolic-ref', 'HEAD'])).stdout.trim()).toBe('refs/heads/main')
+      expect((await git(['rev-parse', 'main'])).stdout.trim()).toBe(state.head)
+      expect((await git(['rev-parse', 'feature/topic^{tree}'])).stdout).toBe(tree.stdout)
+      expect((await git(['rev-parse', 'feature/topic^'])).stdout.trim()).toBe(state.head)
+    } finally {
+      await test.dispose()
+    }
+  }
+)
+
+it(
+  'erhält bei später Vormerkung und verlorener Antwort den bestätigten Baum und committet nur einmal',
+  { timeout: 60000 },
+  async () => {
+    const test = await repository()
+    try {
+      const { git, status, act, before, lost } = test
+      const state = await status()
+      const tree = await git(['write-tree'])
+      const commit = { action: 'commit', message: 'Bestätigt' }
+      before.mockImplementation(async (args) => {
+        if (args.includes('update-ref')) await git(['add', '--', 'name with space.txt'])
+      })
+      lost.mockImplementation((args) => args.includes('update-ref'))
+      expect(await act(state.version, commit)).toEqual({ reason: 'failed' })
+      expect((await git(['rev-parse', 'HEAD^{tree}'])).stdout).toBe(tree.stdout)
+      expect((await git(['show', ':name with space.txt'])).stdout).toBe('working\n')
+      expect(await act(state.version, commit)).toEqual({ reason: 'invalid-input' })
+      expect((await git(['rev-list', '--count', 'HEAD'])).stdout.trim()).toBe('2')
+    } finally {
+      await test.dispose()
+    }
+  }
+)

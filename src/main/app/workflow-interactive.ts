@@ -1,4 +1,5 @@
 import type { DialogHost } from '../ports/host-dialog'
+import type { NativeFolders } from '../ports/native-folders'
 import { pathPlatformFor } from '../../shared/path-containment'
 import type { ScopeOf } from '../page/window-scope'
 import type { WindowRegistry } from '../ports/window-registry'
@@ -14,6 +15,7 @@ import { createInteractiveExecutor } from '../workflows'
 import { createPromptPort } from './workflow-session-delivery'
 
 interface Parts {
+  claimWriter: NativeFolders['claimWriter']
   dialog: Pick<DialogHost, 'message'>
   start: NewSessionDependencies
   resume: ResumeDependencies
@@ -25,6 +27,7 @@ interface Parts {
 
 export function createWorkflowInteractive(parts: Parts) {
   const port = createPromptPort({
+    claimWriter: parts.claimWriter,
     permitted: (root, cwd, model) => parts.start.terminalAllowed?.(root, cwd, model) ?? false,
     list: parts.list,
     dialog: parts.dialog,
@@ -32,9 +35,9 @@ export function createWorkflowInteractive(parts: Parts) {
     terminals: parts.terminals,
     scopeOf: parts.scopeOf,
     project: (page) => parts.registry.environmentOf(page)?.path,
-    start: ({ environment, page, signal, cwd, stillAllowed }, input) =>
+    start: ({ environment, page, signal, cwd, stillAllowed, takeWriter }, input) =>
       startNewSession(
-        { ...parts.start, canLaunch: stillAllowed },
+        { ...parts.start, canLaunch: stillAllowed, ...(takeWriter && { reserveManual: takeWriter }) },
         environment,
         input,
         page,
@@ -44,8 +47,13 @@ export function createWorkflowInteractive(parts: Parts) {
         undefined,
         signal
       ),
-    resume: ({ environment, page, stillAllowed }, id) =>
-      resumeSession({ ...parts.resume, canLaunch: stillAllowed }, environment, id, page)
+    resume: ({ environment, page, stillAllowed, takeWriter }, id) =>
+      resumeSession(
+        { ...parts.resume, canLaunch: stillAllowed, ...(takeWriter && { reserveManual: takeWriter }) },
+        environment,
+        id,
+        page
+      )
   })
   return createInteractiveExecutor(port)
 }

@@ -115,22 +115,61 @@ export const useMarkdownHandoffStore = defineStore('markdown-handoff', () => {
     )
   }
 
+  async function recheck(id: SessionId) {
+    const draft = chats.draftFor(id)
+    const review = draft.review
+    if (!review || review.commandId || !['restored', 'outdated'].includes(review.state)) return
+    review.state = 'pending'
+    const active = () => draft.review === review
+    try {
+      const target = await nativeTarget(id, active)
+      if (!target || target.sequence !== review.sequence || !active()) return
+      const source = await api.preview.reviewSource({ path: review.path, version: review.version })
+      if (source === null || !active()) return
+      review.source = source
+      if (await current(review)) review.state = 'ready'
+    } catch {
+      // Bei fehlender Verbindung bleibt die lokale Kopie erhalten.
+    } finally {
+      if (review.state === 'pending') review.state = 'outdated'
+    }
+  }
+
+  async function validate(
+    review: PendingReview,
+    snapshot: () => NativeSnapshot | undefined,
+    persist: () => Promise<boolean>
+  ) {
+    if (!(await persist())) {
+      delete review.commandId
+      review.state = 'ready'
+      return { reason: 'storage' } as const
+    }
+    const fresh = await current(review).catch(() => false)
+    const state = snapshot()
+    if (!fresh || state?.phase !== 'free' || state.providerId !== 'codex' || state.sequence !== review.sequence) {
+      delete review.commandId
+      review.state = 'outdated'
+      return { reason: 'wrong-run' } as const
+    }
+    return undefined
+  }
+
   async function send(
     input: NativeDraft,
     review: PendingReview,
     snapshot: () => NativeSnapshot | undefined,
-    unchanged: () => boolean
+    unchanged: () => boolean,
+    persist: () => Promise<boolean>
   ) {
     const draft = chats.draftFor(input.sessionId)
     if (review.state !== 'ready') return { reason: 'busy' } as const
     review.state = 'pending'
-    const fresh = await current(review).catch(() => false)
-    const state = snapshot()
-    if (!fresh || state?.phase !== 'free' || state.providerId !== 'codex' || state.sequence !== review.sequence) {
-      review.state = 'outdated'
-      return { reason: 'wrong-run' } as const
-    }
+    review.commandId = input.commandId
+    const refused = await validate(review, snapshot, persist)
+    if (refused) return refused
     if (draft.review !== review || draft.text !== input.prompt || !unchanged()) {
+      delete review.commandId
       review.state = 'ready'
       return { reason: 'busy' } as const
     }
@@ -141,6 +180,7 @@ export const useMarkdownHandoffStore = defineStore('markdown-handoff', () => {
       review.state = ['unclear', 'timeout', 'connection-lost', 'invalid-result', 'storage'].includes(reply.reason)
         ? 'unclear'
         : 'ready'
+      if (review.state === 'ready') delete review.commandId
       return reply
     }
     const turn = reply.value.history.find((turn) => turn.commandId === input.commandId)
@@ -153,9 +193,12 @@ export const useMarkdownHandoffStore = defineStore('markdown-handoff', () => {
       return { reason: 'unclear' } as const
     }
     await remember(review)
-    if (draft.review === review) delete draft.review
+    if (draft.review === review) {
+      if (draft.text === input.prompt) delete draft.review
+      else review.state = 'unclear'
+    }
     return reply
   }
 
-  return { targets, stage, send }
+  return { targets, stage, send, recheck }
 })

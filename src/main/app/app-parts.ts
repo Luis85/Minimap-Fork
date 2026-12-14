@@ -1,3 +1,4 @@
+import type { CheckoutOwners } from '../ports/checkout-owners'
 import type { UnattendedStart } from '../autopilot'
 import type { WorkflowHttp } from '../ports/workflow-http'
 import type { WorkflowCipher } from '../ports/workflow-cipher'
@@ -58,8 +59,9 @@ export interface AppParts extends InboxPorts, StudioAppParts {
     index?: NativeIndex
     inventory?: InventoryReader
     extensions?: NativeExtensions
-    codex(appFiles: AppFiles): NativeAgentProvider & Disposable
-    claude?(): NativeAgentProvider & Disposable
+    owners?(appFiles: AppFiles): CheckoutOwners
+    codex(appFiles: AppFiles, owners?: CheckoutOwners): NativeAgentProvider & Disposable
+    claude?(owners?: CheckoutOwners): NativeAgentProvider & Disposable
   }
   /** Die Fenster der App (`windows/windows.ts` über den Port `WindowHost`). */
   windows(parts: WindowParts): AppWindows

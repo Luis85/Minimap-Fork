@@ -5,7 +5,7 @@
 import type { Disposable } from '../ports/disposable'
 import { reserveSessionFolder, type SessionFolderUse } from './session-folder'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
-import { Failed, failureOf } from '../../shared/failure'
+import { Failed, failureOf, type Failure } from '../../shared/failure'
 import { messages } from '../../shared/i18n/current'
 import type { StartSessionResult } from '../../shared/session'
 import type { CopyNote, StartPhase } from '../../shared/session-progress'
@@ -22,6 +22,7 @@ import type { SetupOrigin } from '../../shared/git/worktree-setup'
 import { gitFolder } from '../../shared/git/worktrees'
 import type { WorktreeRequest } from '../../shared/new-session'
 import { launch } from './launch-background'
+import { backgroundWriter, type ManualWriter } from './background-writer'
 import { resolveFolder } from '../environment'
 import type { AttachId, ClaudeCli, ShellResult, StartInput } from '../ports/claude-cli'
 import type { ClaudeData } from '../ports/claude-data'
@@ -33,7 +34,7 @@ import type { Page } from '../ports/page'
 export type { StartInput }
 
 /** Was der Start von außen braucht. Kommt aus dem Zusammenbau (app/compose.ts). */
-export interface NewSessionDependencies {
+export interface NewSessionDependencies extends ManualWriter {
   literalPrompt?: boolean
   terminalAllowed?: (root: string, cwd?: string, model?: string) => boolean
   /** Bei verwalteten Starts unmittelbar vor dem CLI-Aufruf erneut prüfen. */
@@ -134,7 +135,7 @@ export type RunInTerminal = (
   cwd: string,
   stop?: AbortSignal,
   env?: Readonly<Record<string, string>>
-) => Promise<ShellResult>
+) => Promise<ShellResult & { failure?: Failure }>
 
 /** Die Meldung einer gescheiterten Vorbereitung, als Text der Oberfläche. */
 function preparationMessage(result: Exclude<PrepareResult, { ok: true } | { approval: string[] }>): string {
@@ -326,14 +327,17 @@ async function start(
   progress: (phase: StartPhase) => void,
   viaTerminal: RunInTerminal | undefined,
   place: () => Promise<Place>
-): Promise<{ sessionId: SessionId; attachId: AttachId; cwd: AbsolutePath }> {
+): Promise<{ sessionId: SessionId; attachId: AttachId; cwd: AbsolutePath } | { failure: Failure }> {
   const { path: root, worktree } = await place()
   const cwd = await resolveFolder(dependencies.files, root, input.folder)
   if (!cwd) {
-    throw new Failed('invalid-input', messages().failures.newSession.notAFolder(input.folder))
+    return { failure: { kind: 'invalid-input', message: messages().failures.newSession.notAFolder(input.folder) } }
   }
-  if (dependencies.terminalAllowed && !dependencies.terminalAllowed(environmentPath, cwd, input.model))
-    throw new Failed('invalid-input', messages().failures.common.executionDenied)
+  const allowed = () => !dependencies.terminalAllowed || dependencies.terminalAllowed(environmentPath, cwd, input.model)
+  const denied = () => ({
+    failure: { kind: 'invalid-input' as const, message: messages().failures.common.executionDenied }
+  })
+  if (!allowed()) return denied()
   // Was der Agent über seinen Worktree erfährt: Platzhalter jeder Vorlage, ohne Worktree leer, und die Variablen.
   const env = worktree && worktreeEnvironment(worktree)
   const filled: StartInput =
@@ -342,16 +346,27 @@ async function start(
       : { ...input, prompt: fillWorktreePlaceholders(input.prompt, worktree) }
   // Aus dem Studio: das Werkzeug `report_result` nur bei diesem ersten Start (design-studio/24).
   const tool = input.studio ? await dependencies.studioTool?.start(environmentPath, root) : undefined
+  let reservation: ReturnType<typeof backgroundWriter> | undefined
+  let bound = false
   try {
+    if (dependencies.reserveManual) {
+      const lease = await dependencies.reserveManual(cwd)
+      if (!lease) return { failure: { kind: 'busy', message: messages().nativeChat.writer.title } }
+      reservation = backgroundWriter(dependencies, cwd, lease)
+      if (!allowed()) return denied()
+    }
     const started = await launch(dependencies, tool ? { ...filled, mcpConfig: tool.config } : filled, cwd, env, {
       progress,
-      viaTerminal
+      viaTerminal,
+      accepted: reservation?.accepted
     })
+    if ('failure' in started) return started
     tool?.bind(started.sessionId)
+    bound = true
     return started
-  } catch (error) {
-    tool?.cancel()
-    throw error
+  } finally {
+    reservation?.dispose()
+    if (!bound) tool?.cancel()
   }
 }
 
@@ -416,22 +431,27 @@ export function startNewSession(
   return start(dependencies, environmentPath, input, progress, viaTerminal, place)
     .finally(() => notes.folderUse?.dispose())
     .then(
-      ({ sessionId, attachId, cwd }): StartSessionResult => {
+      (result): StartSessionResult => {
+        if ('failure' in result) {
+          done()
+          return startFailure(result.failure, notes)
+        }
+        const { sessionId, attachId, cwd } = result
         done({ id: sessionId, attachId, launch: { root: environmentPath, cwd, model: input.model } })
         return { ok: true, sessionId }
       },
       (error: unknown): StartSessionResult => {
         // Auch bei der Frage nach den Befehlen: Der Start endet, nichts wartet auf die Antwort.
         done()
-        return startFailure(error, notes)
+        return startFailure(failureOf(error), notes)
       }
     )
 }
 
-function startFailure(error: unknown, notes: StartNotes): Extract<StartSessionResult, { ok: false }> {
+function startFailure(failure: Failure, notes: StartNotes): Extract<StartSessionResult, { ok: false }> {
   return {
     ok: false,
-    failure: failureOf(error),
+    failure,
     ...(notes.created !== undefined && { worktree: notes.created }),
     ...(notes.approval !== undefined && { setup: notes.approval }),
     ...(notes.origins !== undefined && { setupOrigins: notes.origins }),
@@ -473,7 +493,7 @@ export async function provisionChatWorktree(
       ...(notes.ticket?.copied === false ? { missingTicket: notes.ticket.path } : {})
     }
   } catch (error) {
-    return startFailure(error, notes)
+    return startFailure(failureOf(error), notes)
   } finally {
     done()
   }

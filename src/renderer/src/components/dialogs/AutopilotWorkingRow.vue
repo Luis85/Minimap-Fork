@@ -21,6 +21,7 @@ const t = useMessages()
 
 const status = computed(() => {
   const { status: now } = props.row
+  if (now === 'unknown') return { tone: statusClass(undefined), word: t.value.autopilot.tickets.refused.unknown }
   return now === 'starting'
     ? { tone: statusClass(undefined), word: t.value.autopilot.tickets.starting }
     : { tone: statusClass(now), word: t.value.status.session[now] }
@@ -28,7 +29,8 @@ const status = computed(() => {
 </script>
 
 <template>
-  <AutopilotTicketRow :label="row.label">
+  <AutopilotTicketRow :label="row.label" :stacked="!!row.assigned">
+    <span v-if="row.assigned">{{ t.autopilot.tickets.assigned }}</span>
     <span class="status" :class="status.tone"
       ><span class="status-dot" aria-hidden="true"></span><span class="status-word">{{ status.word }}</span></span
     >

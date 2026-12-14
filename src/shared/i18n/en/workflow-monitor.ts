@@ -134,6 +134,7 @@ export const workflowMonitor = {
     secret: 'Secret'
   },
   errors: {
+    'checkout-busy': 'Another task is using this working directory. Retry the step when it is free.',
     profile: 'The agent profile is unavailable.',
     target: 'Configure the action and target.',
     sensitive: 'Sensitive content was blocked.',
@@ -146,7 +147,8 @@ export const workflowMonitor = {
     uncertain: 'Verify the effect before continuing.',
     invalidDefinition: 'The definition cannot run.',
     invalidState: 'Invalid run state.',
-    unsafeRestart: 'Resolve pending effects before restarting.',
+    unsafeRestart: 'Resolve pending effects in this run and its subprocesses first.',
+    effectPending: 'A step in this run or a subprocess is still running. Wait for it to finish.',
     invalidTransition: 'The action is unavailable in this state.',
     conflict: 'The run has advanced. Review it again.',
     missing: 'Run not found.',

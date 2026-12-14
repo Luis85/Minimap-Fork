@@ -151,6 +151,7 @@ it('bindet nur ausdrücklich gewählte Texte und Dateien an den neuen Chat und d
 })
 it.each([true, false])('stellt eine Übergabe wieder her und sendet nichts vor Bestätigung (%s)', async (unclear) => {
   const { wrapper, api } = await setup(unclear)
+  expect(wrapper.find('[role=alert]').exists()).toBe(unclear)
   await wrapper.get('fieldset > button').trigger('click')
   expect(wrapper.get<HTMLTextAreaElement>('textarea').element.value).toBe('Noch offen')
   expect(wrapper.get<HTMLSelectElement>('.folder').element.value).toBe('linked')
@@ -207,6 +208,8 @@ it('verhindert zu lange Terminaltexte und automatische Wiederholung bei unklarer
   api.native.transfer.mockRejectedValueOnce(Error('Verbindung'))
   await confirm()
   expect(api.native.transfer).toHaveBeenCalledTimes(3)
+  expect(wrapper.find('.confirm').exists()).toBe(false)
+  expect(wrapper.get('[role=alert]').text()).toContain('could not be confirmed')
   expect(wrapper.emitted('close')).toBeUndefined()
 })
 it('übernimmt die PTY nur bei passendem Anbieter und Ort und öffnet sie beim nächsten Mal direkt', async () => {

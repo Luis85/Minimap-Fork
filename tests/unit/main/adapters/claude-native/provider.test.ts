@@ -4,6 +4,7 @@ import * as v from 'valibot'
 import { nativeClaudeProvider } from '@src/main/adapters/claude-native'
 import { readOutput } from '@src/main/adapters/claude-native/output'
 import type { Print } from '@src/main/adapters/claude-native/access'
+import type { CheckoutOwners } from '@src/main/ports/checkout-owners'
 import { nativeOpen, nativeResume, nativeStart } from '@src/shared/sessions/native-provider'
 import { nativeEvent, type NativeEvent } from '@src/shared/sessions/native-session'
 
@@ -36,7 +37,8 @@ function setup(
     stdout(stream.slice(0, 12))
     stdout(stream.slice(12))
     return exit
-  }
+  },
+  owners?: CheckoutOwners
 ) {
   let account: unknown = auth
   const cli = { version: '2.1.346' }
@@ -55,7 +57,9 @@ function setup(
       managedSettingsDir: () => '',
       shellVariables: async () => ({})
     },
-    policy
+    policy,
+    undefined,
+    owners
   )
   const events: NativeEvent[] = []
   const emit = (event: NativeEvent) => events.push(v.parse(nativeEvent, event))
@@ -81,6 +85,47 @@ function setup(
     }
   }
 }
+it.each(['approval', 'read-only'] as const)(
+  'bindet nur einen schreibenden Prozess an die Arbeitskopie (%s)',
+  async (profile) => {
+    const mark = vi.fn<CheckoutOwners['mark']>().mockResolvedValue({ dispose: vi.fn() })
+    const exited = Promise.resolve()
+    const { provider, connect } = setup(
+      async (_args, options, stdout) => {
+        if (options.beforeInput) await options.beforeInput(42, exited)
+        stdout(line(init) + line(result))
+        return exit
+      },
+      { mark, occupied: async () => false }
+    )
+    const { accountId } = await connect()
+    expect(await provider.start({ ...request, config: { ...request.config, profile } })).toEqual({ value: true })
+    if (profile === 'approval')
+      expect(mark).toHaveBeenCalledExactlyOnceWith(cwd, 'claude', accountId, sessionId, 42, exited)
+    else expect(mark).not.toHaveBeenCalled()
+    provider.dispose()
+  }
+)
+
+it('meldet eine fehlende Schreibbelegung als belegt und hält die Session für eine neue Anfrage offen', async () => {
+  const mark = vi.fn<CheckoutOwners['mark']>().mockResolvedValueOnce(undefined).mockResolvedValue({ dispose: vi.fn() })
+  const { provider, connect, events } = setup(
+    async (_args, options, stdout) => {
+      if (!(await options.beforeInput?.(42, Promise.resolve()))) return { reason: 'canceled' }
+      stdout(line(init) + line(result))
+      return exit
+    },
+    { mark, occupied: async () => false }
+  )
+  await connect()
+  const start = (runId: string) =>
+    provider.start(v.parse(nativeStart, { ...request, runId, config: { ...config, profile: 'approval' } }))
+  expect(await start('eins')).toEqual({ reason: 'busy' })
+  expect(events).toHaveLength(0)
+  expect(await start('zwei')).toEqual({ value: true })
+  provider.dispose()
+})
+
 it('prüft vor jedem Auftrag erneut und übernimmt bei Updates keine Schreibrechte', async () => {
   const { provider, cli, connect, print } = setup()
   expect(await provider.inspectRuntime?.()).toEqual({ protocol: 'approval', version: '2.1.346', reason: null })

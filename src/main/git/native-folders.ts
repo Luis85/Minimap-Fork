@@ -1,22 +1,28 @@
+import { coveredByConsent, type Occupancy } from '../../shared/sessions/checkout-occupancy'
 import { createHash } from 'node:crypto'
 import { gitFolder } from '../../shared/git/worktrees'
 import type { AbsolutePath } from '../../shared/brands'
-import { sameFolder, type PathPlatform } from '../../shared/path-containment'
+import { containsPath, sameFolder, type PathPlatform } from '../../shared/path-containment'
 import type { Disposable } from '../ports/disposable'
-import type { NativeFolders } from '../ports/native-folders'
+import type { NativeFolders, CheckoutWriter } from '../ports/native-folders'
 import type { WorktreeFiles } from '../ports/git-files'
 
 interface Sources extends Pick<WorktreeFiles, 'directoryId' | 'realPath'> {
+  previousWriter?: ((path: string) => Promise<boolean>) | undefined
   platform: PathPlatform
   linked(root: string): Promise<string[]>
   reserve(path: string): Disposable | undefined
-  occupied(root: AbsolutePath): Promise<(path: string) => boolean>
+  occupied(root: AbsolutePath): Promise<(path: string, owner?: CheckoutWriter) => Occupancy>
 }
 
 // Nur der Hauptprozess führt einen Schlüssel wieder auf einen frisch geprüften Ordner zurück.
 export function createNativeFolders(sources: Sources): NativeFolders {
-  const writers = new Set<string>()
-  const writing = (folder: string) => [...writers].some((path) => sameFolder(path, folder, sources.platform))
+  type Checkout = { path: AbsolutePath; key: string; identity: string }
+  const writers = new Set<{ folder: Checkout; owner: CheckoutWriter }>()
+  const writing = (folder: Checkout) =>
+    [...writers].filter(
+      ({ folder: other }) => folder.identity === other.identity || sameFolder(other.path, folder.path, sources.platform)
+    )
 
   async function identify(root: AbsolutePath, path: string) {
     const real = await sources.realPath(path)
@@ -26,7 +32,7 @@ export function createNativeFolders(sources: Sources): NativeFolders {
     const key = createHash('sha256')
       .update(JSON.stringify([root, real, identity]))
       .digest('hex')
-    return { key, path: gitFolder(real) }
+    return { key, path: gitFolder(real), identity }
   }
   async function choices(root: AbsolutePath) {
     const main = await identify(root, root)
@@ -35,36 +41,76 @@ export function createNativeFolders(sources: Sources): NativeFolders {
     const folders = await Promise.all(linked.map((path) => identify(root, path)))
     return [main, ...folders.filter((folder) => folder !== undefined)]
   }
+  const busy = { reason: 'busy' } as const
+  const missing = { reason: 'missing-folder' } as const
+  async function reserve(root: AbsolutePath, folder: Checkout, owner?: CheckoutWriter) {
+    if (!owner) return take(root, folder)
+    const occupancy = async () => {
+      if (await sources.previousWriter?.(folder.path)) return 'blocked' as const
+      return (await sources.occupied(root))(folder.path, owner)
+    }
+    const external = await occupancy()
+    const previous = writing(folder)
+    if (!external && !previous.length) return take(root, folder, owner)
+    if (external === 'blocked' || !owner.confirm || !previous.every((item) => item.owner.canShare?.())) return busy
+    const names = previous.map(({ owner }) => ({ kind: owner.kind, label: owner.label }))
+    if (external) for (const label of external.labels) names.push({ kind: 'terminal', label })
+    if (!(await owner.confirm(folder.path, names))) return busy
+    const latest = await occupancy()
+    if (!coveredByConsent(external, latest)) return busy
+    if (writing(folder).some((item) => !previous.includes(item) || !item.owner.canShare?.())) return busy
+    return take(root, folder, owner)
+  }
+  async function take(root: AbsolutePath, folder: Checkout, owner?: CheckoutWriter) {
+    // Nach dem letzten Vergleich ohne weiteres await reservieren. Je Auftrag
+    // ein eigener Eintrag, auch nach bewusst bestätigter Überschneidung.
+    const lease = sources.reserve(folder.path)
+    if (!lease) return busy
+    const writer = owner && { folder, owner }
+    if (writer) writers.add(writer)
+    let held = true
+    const dispose = () => {
+      if (!held) return
+      held = false
+      if (writer) writers.delete(writer)
+      lease.dispose()
+    }
+    const check = await identify(root, folder.path).catch(() => undefined)
+    if (check?.key !== folder.key) {
+      dispose()
+      return missing
+    }
+    return { value: { key: folder.key, path: folder.path, dispose } }
+  }
   return {
     async list(root) {
       const folders = await choices(root)
       if (!folders.length) return { reason: 'missing-folder' }
       const occupied = await sources.occupied(root)
-      return { value: folders.map((folder) => ({ ...folder, busy: writing(folder.path) || occupied(folder.path) })) }
+      return {
+        value: await Promise.all(
+          folders.map(async (folder) => ({
+            key: folder.key,
+            path: folder.path,
+            busy: !!writing(folder).length || !!occupied(folder.path) || !!(await sources.previousWriter?.(folder.path))
+          }))
+        )
+      }
     },
-    async claim(root, key, writer) {
+    async claim(root, key, writer, owner = { kind: 'automatic' }) {
       const folder =
         key === undefined ? await identify(root, root) : (await choices(root)).find((item) => item.key === key)
-      if (!folder) return { reason: 'missing-folder' }
-      if (writer && (await sources.occupied(root))(folder.path)) return { reason: 'busy' }
-      if (writer && writing(folder.path)) return { reason: 'busy' }
-      // Dieselbe Sperre wie für Shells. Ab hier darf das Aufräumen nicht mehr beginnen.
-      const lease = sources.reserve(folder.path)
-      if (!lease) return { reason: 'busy' }
-      if (writer) writers.add(folder.path)
-      let held = true
-      const dispose = () => {
-        if (!held) return
-        held = false
-        if (writer) writers.delete(folder.path)
-        lease.dispose()
-      }
-      const check = await identify(root, folder.path)
-      if (check?.key !== folder.key) {
-        dispose()
-        return { reason: 'missing-folder' }
-      }
-      return { value: { ...folder, dispose } }
+      return folder ? reserve(root, folder, writer ? owner : undefined) : missing
+    },
+    async claimWriter(root, cwd, owner) {
+      const real = await sources.realPath(cwd)
+      if (!real) return missing
+      const folder = sameFolder(root, real, sources.platform)
+        ? await identify(root, root)
+        : (await choices(root))
+            .filter((item) => containsPath(item.path, real, sources.platform))
+            .sort((a, b) => b.path.length - a.path.length)[0]
+      return folder ? reserve(root, folder, owner) : missing
     }
   }
 }

@@ -19,6 +19,7 @@ import type { ClaudeData } from '../ports/claude-data'
 import type { Logger } from '../ports/logger'
 import { createDeviationLog } from './deviation-log'
 import type { SessionId } from '../../shared/brands'
+import type { pendingBackground } from './background-writer'
 
 /** Nach so vielen Fehlern am Stück ist der alte Stand zu alt, um ihn zu zeigen. */
 const MAX_FAILURES = 5
@@ -119,6 +120,7 @@ function byAttachId(snapshot: Map<SessionId, TrackedActivity>): Map<string, Sess
 export function watchActivity(
   sources: {
     cli: Pick<ClaudeCli, 'listAgents'>
+    background?: ReturnType<typeof pendingBackground>
     data: Pick<ClaudeData, 'readHostApp'>
     log: Pick<Logger, 'error' | 'info'>
   },
@@ -362,7 +364,9 @@ export function watchActivity(
   /** Fragt den Stand ab. `true`: Ein vergessener Ort gilt wieder. */
   async function refresh(startedAt: number): Promise<boolean> {
     try {
+      const reconcile = sources.background?.begin()
       sessions = await query(startedAt)
+      if (!disposed && reconcile) await reconcile(sessions, () => list(true))
       failures = 0
       return settle(startedAt)
     } catch (error) {
@@ -419,9 +423,17 @@ export function watchActivity(
     },
     async sessionIdOf(attachId: string) {
       // Nicht die laufende Abfrage: Sie kann älter als die Session sein.
+      const reconcile = sources.background?.discovery(attachId)
       const listed = await query(Date.now())
       // Auch das Anhängen danach darf keine ältere Abfrage mehr mitbenutzen.
       attachQuery = undefined
+      // Ein kurzer Auftrag kann vor dem nächsten Takt enden. Erst den frischen
+      // Stand sichtbar machen, dann die zugehörige Startreservierung abgeben.
+      if (reconcile && !disposed && latest?.snapshot === listed) {
+        sessions = listed
+        await reconcile(listed, () => list(true))
+        if (!disposed) changed()
+      }
       return byAttachId(listed).get(attachId)
     },
     detailsOf,

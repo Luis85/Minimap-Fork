@@ -47,13 +47,25 @@ function summary(entry: NativeEntry, accountNumber: number): Session {
 function hasDraft({ draft }: NativeEntry) {
   return (
     !!draft &&
-    !!(draft.plan || draft.planning || draft.text || draft.quote || draft.references.length || draft.items.length)
+    !!(
+      draft.review ||
+      draft.plan ||
+      draft.planning ||
+      draft.text ||
+      draft.quote ||
+      draft.references.length ||
+      draft.items.length
+    )
   )
 }
 
 type Overview = SessionList & { reason?: NativeReason }
 type Listener = (list: Overview) => void
-export function nativeOverview(entries: () => NativeReply<NativeEntry[]>, save: () => NativeReply<true>) {
+export function nativeOverview(
+  entries: () => NativeReply<NativeEntry[]>,
+  save: () => NativeReply<true>,
+  unsaved?: (entry: NativeEntry) => boolean
+) {
   let revision = 0
   const accounts = new Map<string, number>()
   function summarize(entry: NativeEntry) {
@@ -61,9 +73,16 @@ export function nativeOverview(entries: () => NativeReply<NativeEntry[]>, save: 
     const key = JSON.stringify([providerId, accountId])
     const number = accounts.get(key) ?? accounts.size + 1
     accounts.set(key, number)
-    return summary(entry, number)
+    const row = summary(entry, number)
+    if (unsaved?.(entry)) row.historyUnsaved = true
+    return row
   }
   const listeners = new Map<Listener, AbsolutePath>()
+  const changes = new Set<(root: AbsolutePath) => void>()
+  function onChanged(listener: (root: AbsolutePath) => void) {
+    changes.add(listener)
+    return { dispose: () => void changes.delete(listener) }
+  }
   function list(root: AbsolutePath): Overview {
     const read = entries()
     if ('reason' in read) return { revision, sessions: [], unavailable: true, reason: read.reason }
@@ -81,6 +100,7 @@ export function nativeOverview(entries: () => NativeReply<NativeEntry[]>, save: 
   }
   function changed(root: AbsolutePath) {
     revision++
+    for (const listener of changes) listener(root)
     for (const [listener, path] of listeners) if (root === path) listener(list(path))
   }
   function rename(root: AbsolutePath, id: SessionId, title: string): NativeReply<true> {
@@ -95,5 +115,5 @@ export function nativeOverview(entries: () => NativeReply<NativeEntry[]>, save: 
     else changed(root)
     return result
   }
-  return { list, follow, changed, rename }
+  return { list, follow, onChanged, changed, rename }
 }

@@ -49,11 +49,9 @@ describe('EnvironmentView', () => {
     expect(html).not.toContain('<header class="app-header">')
     expect(html).not.toContain('sidebar-toggle')
     expect(html).not.toContain('sidebar-scrim')
-    // Der Ordnerwechsel steht in der Titelzeile (app-rahmen/31); „Datei suchen“ oben im Explorer.
+    // Der Ordnerwechsel steht in der Titelzeile (app-rahmen/31); über dem Explorer kein Suchfeld (app-rahmen/63).
     expect(html).not.toContain('switch-folder')
-    expect(html).toContain(
-      '<header> <div class="search-row"> <button class="search-trigger" type="button" aria-label="Datei suchen"'
-    )
+    expect(html).not.toContain('search-trigger')
     // Das Ribbon links der Seitenleiste ersetzt Umschalter und Zeilen über dem Baum (app-rahmen/65).
     expect(html).toMatch(
       /^<div class="environment"[^>]*> <nav id="environment-ribbon" class="ribbon"[^>]*aria-label="Bereiche"[^>]*> <ul class="ribbon-areas"> <li> <button [^>]*id="ribbon-workspace"/

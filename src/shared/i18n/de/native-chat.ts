@@ -1,5 +1,27 @@
 import { nativeQueue } from './native-queue'
 export const nativeChat = {
+  writer: {
+    separate: 'Neue Session im eigenen Worktree …',
+    choose: 'Zurück zur Ordnerwahl',
+    title: 'Ein anderer Auftrag kann diese Dateien ändern',
+    risk: 'Beide Aufträge könnten Änderungen überschreiben. Wähle möglichst einen eigenen Worktree oder warte, bis der Ordner frei ist.',
+    chat: 'Agent im Chat',
+    direct: 'Agent im Terminal',
+    terminal: 'Terminal-Session',
+    automatic: 'Automatischer Auftrag',
+    workflow: 'Workflow',
+    back: 'Zurück zur Auswahl',
+    continue: 'Einmal parallel starten'
+  },
+  historySave: {
+    warning: 'Chatverlauf nicht gespeichert',
+    detail:
+      'Beim Beenden können Antworten verloren gehen. Bleibe im Chat, um erneut zu speichern oder den Text zu kopieren.',
+    stay: 'Zurück',
+    leave: 'Trotzdem schließen',
+    retry: 'Verlauf erneut speichern',
+    failed: 'Speichern fehlgeschlagen. Kopiere wichtige Antworten vor dem Schließen.'
+  },
   discovery: {
     label: 'Weitere Verläufe',
     title: 'Weitere Gespräche im Chatprofil',

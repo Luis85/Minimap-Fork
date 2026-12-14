@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
 import type { HandoffReason, HandoffResult } from '../../../shared/contract/studio-handoffs'
+import { receivesStudioFeedback } from '../../../shared/studio/session-target'
 import { sessionByAnyId } from '../../../shared/session'
 import {
   assignedNotes,
@@ -49,7 +50,8 @@ export const useStudioHandoffsStore = defineStore('studio-handoffs', () => {
   })
   const session = computed(() => {
     const id = prototype.value?.session
-    return id ? sessionByAnyId([...(sessions.sessions ?? [])], id) : undefined
+    const target = id ? sessionByAnyId([...(sessions.sessions ?? [])], id) : undefined
+    return target && receivesStudioFeedback(target) ? target : undefined
   })
   /** Die gewählten Rückmeldungen mit ihrer Nummer von jetzt, nur die des Prototyps. */
   const items = computed(() =>

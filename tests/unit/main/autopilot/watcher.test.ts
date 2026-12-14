@@ -142,6 +142,7 @@ describe('Gleichzeitigkeit (Q8)', () => {
     w.open()
     await settled()
     expect(w.pending[0]!.settings).toEqual({
+      selection: { hash: w.board.tickets[0]!.hash, eligible: expect.any(Function) },
       templates: { 'auto-ticket': 'x' },
       trigger: 'ready',
       model: 'opus',

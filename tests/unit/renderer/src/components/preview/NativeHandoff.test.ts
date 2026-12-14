@@ -1,95 +1,145 @@
 import { flushPromises } from '@vue/test-utils'
 import { expect, it, vi } from 'vitest'
 import * as v from 'valibot'
-import { mountWithApp } from '@tests/unit/mount'
+import { savedDraft } from '@src/shared/sessions/native-draft'
 import { conversation } from '@src/shared/contract/native'
-import { createPromptSnapshot } from '@src/renderer/src/preview/review-prompt'
-import ReviewHandoff from '@src/renderer/src/components/preview/ReviewHandoff.vue'
-import NativeChat from '@src/renderer/src/components/sessions/NativeChat.vue'
-import { useNativeChatStore } from '@src/renderer/src/stores/native-chat'
 import { useSessionsStore } from '@src/renderer/src/stores/sessions'
-import { useTerminalsStore } from '@src/renderer/src/stores/terminals'
+import { path, prompt, source, id, base, initial, sessionId, config, session, setup } from './native-handoff-world'
 
-const path = 'Plan.md'
-const prompt = 'Bitte prüfen'
-const source = 'Plan'
-const id = '91dcaaad-82ac-45e8-b56b-f049aa624aa4'
-const note = { id, path, status: 'open', kind: 'question', body: 'Warum?' } as const
-const item = { note, version: 'v2' }
-const base = {
-  sessionId: '0b2bcfa8-161a-4896-ae95-df56a14b722f',
-  providerId: 'codex',
-  accountId: 'local',
-  threadId: 'thread',
-  sequence: 4,
-  lastRun: null,
-  phase: 'free'
-}
-const initial = v.parse(conversation, { snapshot: base, history: [] })
-const sessionId = initial.snapshot.sessionId
-const config = { cwd: '/repo', model: 'm', effort: null, profile: 'read-only' }
-const session = {
-  id: sessionId,
-  kind: 'native',
-  providerId: 'codex',
-  title: 'Ziel',
-  status: 'free',
-  cwd: '/repo',
-  lastActivity: 0,
-  archived: false
-} as const
+it('sichert den vor dem Öffnen vorbereiteten Auftrag auch ohne weitere Eingabe', async () => {
+  const { prepare, chat, api } = await setup()
+  await prepare()
+  const { view } = await chat()
+  view.unmount()
+  await flushPromises()
+  expect(api.native.saveDraft).toHaveBeenCalledWith(
+    expect.objectContaining({
+      draft: expect.objectContaining({ text: prompt, review: expect.objectContaining({ path }) })
+    })
+  )
+  expect(api.native.start).not.toHaveBeenCalled()
+})
 
-async function setup(question = false) {
-  const snapshot = await createPromptSnapshot(path, source, question ? [] : [item])
-  const { wrapper, pinia, api } = mountWithApp(ReviewHandoff, { props: { snapshot, prompt, stale: false } })
-  const show = vi.spyOn(useTerminalsStore(pinia), 'openSession').mockResolvedValue()
-  const draft = useNativeChatStore(pinia).draftFor(sessionId)
-  useSessionsStore(pinia).sessions = [session]
-  api.native.overview.mockResolvedValue({ revision: 1, sessions: [session] })
-  api.native.connection.mockResolvedValue({ state: 'ready', subscription: true, accountId: initial.snapshot.accountId })
-  api.native.list.mockResolvedValue({ value: [initial.snapshot] })
-  api.native.snapshot.mockResolvedValue({ value: initial })
-  api.native.open.mockResolvedValue({ value: initial })
-  api.native.capabilities.mockResolvedValue({
-    value: {
-      models: [{ id: 'm', efforts: [], defaultEffort: null }],
-      profiles: ['read-only'],
-      features: { stream: 'confirmed' },
-      version: '1'
-    }
-  })
-  const history = api.preview.markdownHistory
-  history.mockResolvedValue({ entries: [] })
-  api.preview.reviewNotes.mockResolvedValue({ notes: [item], invalid: 0 })
-  api.preview.reviewCurrent.mockResolvedValue(true)
-  api.native.start.mockImplementation(async ({ prompt, commandId }) => {
-    const run = { runId: 'run', config }
-    const event = { ...run, kind: 'started', sequence: 5, sessionId }
-    return {
-      value: v.parse(conversation, {
-        snapshot: { ...base, ...run, phase: 'active', sequence: 5, pending: [] },
-        history: [{ commandId, prompt, events: [event] }]
-      })
-    }
-  })
-  async function prepare(target = 'native:' + sessionId) {
-    await wrapper.get('select').setValue(target)
-    const button = wrapper.get('.handoff-submit')
-    await Promise.all([button.trigger('click'), button.trigger('click')])
-    await flushPromises()
+async function reopenReview(unclear = false) {
+  const first = await setup()
+  await first.prepare()
+  const { view, send } = await first.chat()
+  await view.get('textarea').setValue('Eigene Ergänzung')
+  if (unclear) {
+    first.api.native.start.mockResolvedValue({ reason: 'unclear' })
+    await send()
   }
-  async function chat() {
-    const view = mountWithApp(NativeChat, { props: { sessionId, title: 'Codex' }, api, pinia })
-    await flushPromises()
-    const enter = () => view.wrapper.get('textarea').trigger('keydown', { key: 'Enter' })
-    const send = async () => {
-      await Promise.all([enter(), enter()])
-      await flushPromises()
-    }
-    return { view: view.wrapper, send }
-  }
-  return { wrapper, pinia, api, draft, show, history, prepare, chat }
+  view.unmount()
+  await flushPromises()
+  const data = v.parse(savedDraft, first.api.native.saveDraft.mock.calls.at(-1)?.[0].draft)
+  expect(data.review).not.toHaveProperty('source')
+  const next = await setup()
+  next.api.native.snapshot.mockResolvedValue({ value: { ...initial, draft: data } })
+  next.api.preview.reviewSource.mockResolvedValue(source)
+  return next
 }
+
+it('rettet den bearbeiteten Auftrag und verlangt nach Neustart eine neue Prüfung vor dem Senden', async () => {
+  const { chat, api, draft } = await reopenReview()
+  const { view, send } = await chat()
+  expect(draft.text).toBe('Eigene Ergänzung')
+  await send()
+  expect(api.native.start).not.toHaveBeenCalled()
+  await view.get('.check-handoff').trigger('click')
+  await flushPromises()
+  expect(draft.review?.state).toBe('ready')
+  await send()
+  expect(api.native.start).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ prompt: 'Eigene Ergänzung' }))
+  view.unmount()
+})
+
+it.each(['Datei', 'Notiz', 'Konto', 'Lauf'])('sperrt den geretteten Text bei Änderung von %s', async (cause) => {
+  const { chat, api, draft } = await reopenReview()
+  if (cause === 'Datei') api.preview.reviewSource.mockResolvedValue(null)
+  if (cause === 'Notiz') api.preview.reviewNotes.mockResolvedValue({ notes: [], invalid: 0 })
+  if (cause === 'Konto')
+    api.native.connection.mockResolvedValue({ state: 'sign-in-required', subscription: false, reason: 'wrong-account' })
+  if (cause === 'Lauf') api.native.list.mockResolvedValue({ value: [{ ...initial.snapshot, sequence: 9 }] })
+  const { view, send } = await chat()
+  await view.get('.check-handoff').trigger('click')
+  await flushPromises()
+  await send()
+  expect(api.native.start).not.toHaveBeenCalled()
+  expect(draft.text).toBe('Eigene Ergänzung')
+  expect(draft.review?.state).toBe('outdated')
+  view.unmount()
+})
+
+it('bietet nach konkurrierender Sicherung die Wahl an und hält den Auftrag zurück', async () => {
+  const { chat, prepare, api, draft } = await setup()
+  await prepare()
+  const { view, send } = await chat()
+  api.native.saveDraft.mockResolvedValueOnce({ reason: 'busy' })
+  api.native.snapshot.mockResolvedValue({
+    value: { ...initial, draft: { revision: 'neu', text: 'Fremd', quote: '', items: [], references: [] } }
+  })
+  await send()
+  expect(draft.text).toBe(prompt)
+  expect(api.native.start).not.toHaveBeenCalled()
+  await view.get('.stored').trigger('click')
+  expect(draft.text).toBe('Fremd')
+  expect(draft.review).toBeUndefined()
+  view.unmount()
+})
+
+it('wiederholt einen ungewissen Versand auch nach Neustart nicht', async () => {
+  const { chat, api, draft } = await reopenReview(true)
+  const { view, send } = await chat()
+  expect(draft.review?.state).toBe('unclear')
+  expect(view.get('textarea').attributes('readonly')).toBeDefined()
+  expect(view.find('.check-handoff').exists()).toBe(false)
+  await send()
+  expect(api.native.start).not.toHaveBeenCalled()
+  view.unmount()
+})
+
+it('erkennt eine bereits angenommene Nachricht nach unterbrochener Bestätigung', async () => {
+  const first = await setup()
+  await first.prepare()
+  const { view, send } = await first.chat()
+  await send()
+  const saved = first.api.native.saveDraft.mock.calls.find(([input]) => input.draft.review?.commandId)
+  const response = await first.api.native.start.mock.results[0]?.value
+  if (!saved || !response || 'reason' in response) throw Error('Auftrag fehlt')
+  view.unmount()
+  const next = await setup()
+  next.api.native.snapshot.mockResolvedValue({ value: { ...response.value, draft: saved[0].draft } })
+  const reopened = await next.chat()
+  expect(next.draft.review?.state).toBe('sent')
+  expect(next.draft.text).toBe(prompt)
+  await reopened.send()
+  expect(next.api.native.start).not.toHaveBeenCalled()
+  reopened.view.unmount()
+})
+
+it('blockiert den Versand bei fehlender Sicherung und lässt den Text bearbeitbar', async () => {
+  const { api, prepare, chat, draft } = await setup()
+  await prepare()
+  api.native.saveDraft.mockResolvedValue({ reason: 'storage' })
+  const { view, send } = await chat()
+  await send()
+  expect(api.native.start).not.toHaveBeenCalled()
+  expect(draft.text).toBe(prompt)
+  expect(draft.review?.state).toBe('ready')
+  view.unmount()
+})
+
+it('legt einen neuen Review auch nach einem geleerten Chatentwurf an', async () => {
+  const { api, prepare, chat } = await setup()
+  await prepare()
+  api.native.snapshot.mockResolvedValue({
+    value: { ...initial, draft: { revision: 'alt', text: '', quote: '', items: [], references: [] } }
+  })
+  const { view, send } = await chat()
+  await send()
+  expect(api.native.start).toHaveBeenCalledOnce()
+  view.unmount()
+})
 
 it.each(['native:new', 'native:' + sessionId])(
   'bereitet %s nur als Entwurf vor und merkt erst die bestätigte Sendung',

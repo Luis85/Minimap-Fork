@@ -9,8 +9,6 @@ export const files: FilesMessages = {
   explorer: {
     title: 'Explorer',
     collapseAll: 'Collapse all',
-    searchFile: 'Find file',
-    searchFileShortcut: (shortcut) => `Find file (${shortcut})`,
     readingFolders: 'Reading folders …',
     note: { unreadable: 'Folder not readable', empty: 'Folder is empty' },
     link: 'Link',

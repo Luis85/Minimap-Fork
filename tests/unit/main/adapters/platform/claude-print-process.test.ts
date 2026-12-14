@@ -42,6 +42,45 @@ function options(controller = new AbortController()) {
 describe.each([{ name: 'Direkt', print: direct }, ...(windows ? [{ name: 'Windows-Worker', print: worker }] : [])])(
   '$name',
   ({ print }) => {
+    it('sendet ohne bestätigte Prozessbelegung weder den Auftrag noch eine Antwort', async () => {
+      const onInput = vi.fn((send: Write) => send(null))
+      const output = vi.fn()
+      const beforeInput = vi.fn(async () => false)
+      const result = await print(['-e', echo], { ...options(), onInput, beforeInput }, output)
+      expect(beforeInput).toHaveBeenCalledOnce()
+      expect(onInput).not.toHaveBeenCalled()
+      expect(output).not.toHaveBeenCalled()
+      expect(result).toHaveProperty('reason')
+    })
+
+    it('belegt die tatsächliche CLI-PID vor dem Auftrag bis zum bestätigten Ende', async () => {
+      const events: string[] = []
+      let actual = ''
+      let claimed: number | undefined
+      const result = await print(
+        ['-e', 'process.stdin.once("data", () => console.log(process.pid))'],
+        {
+          ...options(),
+          beforeInput: async (pid, exited) => {
+            claimed = pid
+            void exited.then(() => events.push('Ende'))
+            events.push('belegt')
+            return true
+          },
+          onInput: (send) => {
+            events.push('gesendet')
+            send(null)
+          }
+        },
+        (text) => {
+          actual += text
+        }
+      )
+      expect(result).toHaveProperty('exitCode', 0)
+      expect(Number(actual)).toBe(claimed)
+      expect(events).toEqual(['belegt', 'gesendet', 'Ende'])
+    })
+
     it('sendet die erste Zeile vor der Antwort und schließt die Eingabe erst ausdrücklich', async () => {
       let write: Write | undefined
       let output = ''

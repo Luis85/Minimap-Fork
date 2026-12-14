@@ -1,4 +1,6 @@
 import { join, resolve } from 'node:path'
+import { PassThrough } from 'node:stream'
+import { EventEmitter } from 'node:events'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { localServer } from '@src/main/adapters/codex/process'
 import { resolveCodex } from '@src/main/adapters/codex/terminal'
@@ -130,4 +132,33 @@ it('startet bei einer Änderung zwischen Anmeldung und Start keinen ungeprüften
 it('meldet eine fehlgeschlagene Versionsprüfung getrennt von einer fehlenden Installation', async () => {
   execFile.mockImplementationOnce((_file, _args, _options, done) => done(new Error('Start verweigert')))
   expect(await server()).toEqual({ reason: 'failed' })
+})
+
+it('wertet Rohrende, Fehler und Stoppsignal nicht als bestätigtes Prozessende', async () => {
+  const child = Object.assign(new EventEmitter(), {
+    pid: 123,
+    stdin: new PassThrough(),
+    stdout: new PassThrough(),
+    kill: vi.fn(() => false)
+  })
+  spawn.mockReturnValueOnce(child)
+  const checked = await server()
+  if ('reason' in checked) throw Error()
+  const pipe = await checked.connect('account', 'test')
+  if (!pipe) throw Error()
+  const lost = vi.fn()
+  const exited = vi.fn()
+  pipe.listen(vi.fn(), lost)
+  const done = pipe.exited.then(exited)
+  child.stdin.emit('error', new Error('Rohr geschlossen'))
+  expect(lost).toHaveBeenCalledOnce()
+  pipe.close()
+  child.emit('error', new Error('Abbruch verweigert'))
+  await Promise.resolve()
+  expect(child.kill).toHaveBeenCalledOnce()
+  expect(exited).not.toHaveBeenCalled()
+  child.emit('exit', 1)
+  await done
+  child.emit('close', 1)
+  expect(exited).toHaveBeenCalledOnce()
 })

@@ -68,7 +68,7 @@ export function createDispatch(parts: Delivery) {
     if ('reason' in effect) return effect
     const { right, target } = effect
     const questionId = run.checkpoints.find((c) => c.issued.includes(command.invocationId))?.questionId
-    return policy.perform<WorkflowOutcome>(
+    const result = await policy.perform<WorkflowOutcome>(
       { command, checkpoint: checkpoint.sequence, right, target, ...localCost(effect, command) },
       async ({ node, run, secrets, stillAllowed: check }) => {
         const stillAllowed = async () => (await check()) && !terminated(run, signal)
@@ -97,6 +97,9 @@ export function createDispatch(parts: Delivery) {
         })
       }
     )
+    if ('value' in result && result.value.kind === 'reject' && result.value.blockedBy)
+      return { reason: result.value.blockedBy }
+    return result
   }
 
   function finish(command: EngineCommand, reply: Reply, page?: Page) {
@@ -159,17 +162,20 @@ export function createDispatch(parts: Delivery) {
     paused.delete(runId)
     for (const controller of controllers.get(runId) ?? []) controller.abort()
   }
-  function active(runId: string) {
+  // Das Abbruchsignal fordert nur das Ende an. Erst nach Rückkehr des
+  // Ausführers entfernt launch den zugehörigen Controller.
+  function interruption(runId: string) {
     const ledger = runs.list()
-    if ('reason' in ledger) return true
-    if (controllers.get(runId)?.size) return true
-    return descendants(runId, ledger.runs).some((child) => {
-      const state = child.checkpoints.at(-1)?.state
-      return (
-        !!controllers.get(child.runId)?.size ||
-        !!state?.pending.some((p) => ['unknown', 'running', 'waiting'].includes(p.status))
-      )
-    })
+    if ('reason' in ledger) return ledger
+    const children = descendants(runId, ledger.runs)
+    if (controllers.has(runId) || children.some((child) => controllers.has(child.runId)))
+      return { reason: 'effectPending' } as const
+    if (children.some(unresolved)) return { reason: 'unsafeRestart' } as const
+    return undefined
   }
-  return { accept, resume, stop, active }
+  return { accept, resume, stop, interruption }
+}
+
+function unresolved(run: WorkflowRun) {
+  return run.checkpoints.at(-1)?.state.pending.some((p) => ['unknown', 'running', 'waiting'].includes(p.status))
 }

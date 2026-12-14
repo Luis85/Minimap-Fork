@@ -351,6 +351,16 @@ nordlicht(({ openProject }) => {
         // Unter Windows hat die Kachel ein Terminal, darum fragt die App nach.
         if (isWindows) await find('button.confirm', find('dialog.stop-question')).click()
         await expect(find('.operation-stack')).toContainText('Session beendet', innerText)
+        // Nach dem Stopp verwirft der Hauptprozess den bisherigen Ort. Die Meldung
+        // allein belegt noch nicht, dass die nächste Abfrage das Ende bestätigt.
+        await waitUntil(
+          () =>
+            inPage(async (id) => {
+              const { sessions } = await window.minimap.sessions.list()
+              return sessions.find((item) => item.id === id)?.location === 'nowhere'
+            }, running.sessionId),
+          { timeoutMsg: 'Der Ort der beendeten Kachel ist noch ungeklärt.' }
+        )
         expect(await message.calls()).toEqual([])
       })
     } finally {

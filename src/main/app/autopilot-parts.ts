@@ -10,9 +10,12 @@ import type { AbsolutePath } from '../../shared/brands'
  */
 import { createAutopilot, createAutopilotStore, createRunsStore, type UnattendedStart } from '../autopilot'
 import type { Worktrees } from '../git'
-import type { Sessions } from '../sessions'
+import type { NativeSessions, Sessions } from '../sessions'
+import { ticketClaim } from '../../shared/autopilot/queue'
+import { sessionLookup } from '../../shared/workflow/board'
+import type { Ticket } from '../../shared/workflow/model'
 import { autopilot as contract } from '../../shared/contract/autopilot'
-import { pathPlatformFor } from '../../shared/path-containment'
+import { pathPlatformFor, sameFolder, type PathPlatform } from '../../shared/path-containment'
 import { publish } from '../page/publish'
 import type { ScopeOf } from '../page/window-scope'
 import type { AppData } from '../ports/app-data'
@@ -30,13 +33,25 @@ interface AutopilotParts {
   start: UnattendedStart
   board: Pick<Board, 'read' | 'watch'>
   worktrees: Pick<Worktrees, 'viewsOf' | 'hasViews' | 'onViewsChanged' | 'ticketWorktree'>
-  sessions: Pick<Sessions, 'environmentSessions' | 'statusKnown' | 'onListed' | 'markAutomatic'>
+  sessions: Pick<Sessions, 'markAutomatic'>
+  activity: ReturnType<typeof autopilotSessions>
   scopeOf: ScopeOf
   log: Pick<Logger, 'error'>
 }
 
 /** Die Wächter und ihre Anmeldungen; der Abbau meldet ab und beendet jeden Wächter. */
-function autopilotOf({ platform, appData, files, start, board, worktrees, sessions, scopeOf, log }: AutopilotParts) {
+function autopilotOf({
+  platform,
+  appData,
+  files,
+  start,
+  board,
+  worktrees,
+  sessions,
+  activity,
+  scopeOf,
+  log
+}: AutopilotParts) {
   const pathPlatform = pathPlatformFor(platform.id)
   const autopilot = createAutopilot({
     start: start.start,
@@ -46,8 +61,7 @@ function autopilotOf({ platform, appData, files, start, board, worktrees, sessio
     boardOf: (environmentPath, root) => board.read(environmentPath, root),
     worktreesOf: (environmentPath) =>
       worktrees.hasViews(environmentPath) ? worktrees.viewsOf(environmentPath) : undefined,
-    sessionsOf: async (environmentPath) =>
-      sessions.statusKnown() ? sessions.environmentSessions(environmentPath) : undefined,
+    sessionsOf: activity.sessionsOf,
     ticketWorktree: (environmentPath, ticket) => worktrees.ticketWorktree(environmentPath, ticket),
     markAutomatic: (sessionId) => sessions.markAutomatic(sessionId),
     publish: (page, state) => publish(page, contract.changed, state),
@@ -60,7 +74,7 @@ function autopilotOf({ platform, appData, files, start, board, worktrees, sessio
     board.watch.onSnapshot((environmentPath, page) => autopilot.attach(environmentPath, page)),
     worktrees.onViewsChanged((environmentPath) => autopilot.touch(environmentPath)),
     // Bei jedem Lesen der Liste; der Wächter liest nur bei geändertem Fingerabdruck (Q47).
-    sessions.onListed((environmentPath) => void autopilot.sessionsListed(environmentPath))
+    activity.onListed((environmentPath) => void autopilot.sessionsListed(environmentPath))
   ]
   return {
     autopilot,
@@ -76,25 +90,67 @@ type SharedParts = { nativeFolders: NativeFolders } & Omit<
   UnattendedStartParts,
   'sessionIdOf' | 'markAutomatic' | 'board' | 'worktrees'
 > &
-  Omit<AutopilotParts, 'start' | 'board' | 'worktrees' | 'sessions'>
+  Omit<AutopilotParts, 'start' | 'board' | 'worktrees' | 'sessions' | 'activity'>
 
 /** Nur die aktuelle, erneut geprüfte Arbeitskopie darf einen weiteren Schreiber bekommen. */
-export async function reserveAutomaticFolder(folders: NativeFolders, root: AbsolutePath, cwd: AbsolutePath) {
+export async function reserveAutomaticFolder(
+  folders: NativeFolders,
+  root: AbsolutePath,
+  cwd: AbsolutePath,
+  platform: PathPlatform
+) {
   const list = await folders.list(root)
   if ('reason' in list) return
-  const folder = list.value.find((item) => item.path === cwd)
+  const folder = list.value.find((item) => sameFolder(item.path, cwd, platform))
   if (!folder || folder.busy) return
   const lease = await folders.claim(root, folder.key, true)
   if ('reason' in lease) return
-  if (lease.value.path === cwd) return lease.value
+  if (sameFolder(lease.value.path, cwd, platform)) return lease.value
   lease.value.dispose()
 }
 
 /** Board, Sessions und Worktrees, aus denen Start und Wächter je ihren Teil nehmen. */
 interface AutopilotOwners {
   board: AutopilotParts['board'] & { state: UnattendedStartParts['board'] }
-  sessions: AutopilotParts['sessions'] & Pick<Sessions, 'sessionIdOfAttachId'>
+  sessions: AutopilotParts['sessions'] &
+    Pick<Sessions, 'sessionIdOfAttachId' | 'environmentSessions' | 'statusKnown' | 'onListed' | 'holdBackground'>
+  nativeSessions: Pick<NativeSessions, 'overview'>
   worktrees: AutopilotParts['worktrees'] & UnattendedStartParts['worktrees']
+}
+
+/** Keine eigene Sessionliste. Nach der Terminalabfrage gilt jeweils der aktuelle Stand der nativen Chats. */
+export function autopilotSessions(
+  terminal: Pick<Sessions, 'environmentSessions' | 'statusKnown' | 'onListed'>,
+  native: Pick<NativeSessions['overview'], 'list' | 'onChanged'>
+) {
+  async function sessionsOf(root: AbsolutePath, fresh = false, verify?: () => Promise<boolean>) {
+    if (!terminal.statusKnown()) return undefined
+    const listed = await terminal.environmentSessions(root, { fresh })
+    if (verify && !(await verify())) return undefined
+    const overview = native.list(root)
+    if (overview.unavailable || !terminal.statusKnown()) return undefined
+    const rows = [...listed, ...overview.sessions]
+    // Zwei Anbieter mit derselben ID erlauben keine eindeutige Zuordnung.
+    if (new Set(rows.map(({ id }) => id)).size !== rows.length) return undefined
+    return rows
+  }
+  function onListed(listener: (root: AbsolutePath) => void) {
+    const terminals = terminal.onListed(listener)
+    const chats = native.onChanged(listener)
+    return {
+      dispose() {
+        terminals.dispose()
+        chats.dispose()
+      }
+    }
+  }
+  async function ticketAvailable(root: AbsolutePath, ticket: Ticket, verify?: () => Promise<boolean>) {
+    if (!ticket.sessions.length) return verify?.() ?? true
+    // Nach der langsamen Terminalabfrage die Dateien prüfen und zuletzt synchron die Chats lesen.
+    const sessions = await sessionsOf(root, true, verify)
+    return !!sessions && !ticketClaim(ticket, sessionLookup(sessions))
+  }
+  return { sessionsOf, onListed, ticketAvailable }
 }
 
 /**
@@ -103,18 +159,22 @@ interface AutopilotOwners {
  */
 export function autopilotWiring(
   parts: SharedParts,
-  { board, sessions, worktrees }: AutopilotOwners,
+  { board, sessions, nativeSessions, worktrees }: AutopilotOwners,
   expose?: (start: UnattendedStart) => void
 ) {
   const { nativeFolders, ...shared } = parts
+  const activity = autopilotSessions(sessions, nativeSessions.overview)
   const start = unattendedStartOf({
     ...shared,
-    claimAutomationFolder: (root, cwd) => reserveAutomaticFolder(nativeFolders, root, cwd),
+    ticketAvailable: activity.ticketAvailable,
+    claimAutomationFolder: (root, cwd) =>
+      reserveAutomaticFolder(nativeFolders, root, cwd, pathPlatformFor(parts.platform.id)),
     board: board.state,
     worktrees,
     sessionIdOf: sessions.sessionIdOfAttachId,
+    holdBackground: sessions.holdBackground,
     markAutomatic: sessions.markAutomatic
   })
   expose?.(start)
-  return autopilotOf({ ...parts, start, board, worktrees, sessions })
+  return autopilotOf({ ...parts, start, board, worktrees, sessions, activity })
 }

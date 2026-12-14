@@ -54,6 +54,9 @@ jobs:
         if: matrix.platform == 'windows'
       - run: npm run format:check
       - run: npm run typecheck
+        # Auf macOS erschöpft bereits die Typprüfung den Standard-Heap von Node 24.
+        env:
+          NODE_OPTIONS: ${{ runner.os == 'macOS' && '--max-old-space-size=4096' || '' }}
       - run: npm run lint
         # Auf macOS erreicht ESLint mit den TypeScript-Projekten die 2-GiB-Grenze von Node 24.
         env:
@@ -70,5 +73,28 @@ jobs:
       # Echtes node-pty (technik/103); unter Windows überspringt die Suite die Linux- und macOS-Fälle.
       - run: npm run test:pty
       # Rauchtest im Browser: Chromium und WebKit kommen nicht mit npm ci, siehe docs/electron-testing.md.
+      - run: npx playwright install chromium webkit
+        if: matrix.platform == 'macos'
+      - run: npm run test:web
+        if: matrix.platform == 'macos'
+
+  # Unter Windows blieben nach PTY und Qualität zweimal nur etwa vier Minuten
+  # bis zur Jobgrenze. Beide Browser laufen mit eigener Installation am gleichen Stand.
+  windows-web:
+    name: Browser (Windows, Chromium und WebKit)
+    runs-on: windows-2025
+    timeout-minutes: 25
+    env:
+      TZ: Etc/UTC
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run native:job-object
       - run: npx playwright install chromium webkit
       - run: npm run test:web

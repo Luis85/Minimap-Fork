@@ -3,13 +3,13 @@ import * as v from 'valibot'
 import { isRecord } from '../../../shared/util/as-object'
 import type { AbsolutePath } from '../../../shared/brands'
 import type { EngineCommand, EngineReason } from '../../../shared/workflows/engine'
-import { workflowRunSchema, type WorkflowRun } from '../../../shared/workflows/journal'
+import { restartedFrom, workflowRunSchema, type WorkflowRun } from '../../../shared/workflows/journal'
 import { APP_FILES, type AppData } from '../../ports/app-data'
 
 const journal = v.strictObject({ runs: v.array(v.strictObject({ environment: v.string(), run: workflowRunSchema })) })
 const file = APP_FILES.workflowRuns
 export type Problem = {
-  reason: EngineReason | 'conflict' | 'missing' | 'exists' | 'unavailable' | 'corrupt' | 'sensitive'
+  reason: EngineReason | 'conflict' | 'duplicate' | 'missing' | 'exists' | 'unavailable' | 'corrupt' | 'sensitive'
 }
 export type Change = { run: WorkflowRun; commands: EngineCommand[]; interrupted?: string[] } | Problem
 export type ContainsSecret = (text: string) => boolean
@@ -86,6 +86,13 @@ export function createRunStorage(data: AppData, environment: AbsolutePath, conta
           return undefined
         }
         const local = entries.filter((item) => item.environment === environment).map((item) => item.run)
+        // Der alte Prüfpunkt bleibt unverändert. Nur der neue Lauf belegt, dass
+        // der Auftrag schon angenommen wurde, auch nach einem App-Neustart.
+        const source = run.source
+        if (expected === 0 && source?.kind === 'restart' && local.some((item) => restartedFrom(item, source))) {
+          result = { reason: 'duplicate' }
+          return undefined
+        }
         if (!allowed(run, local)) {
           result = { reason: 'invalidTransition' }
           return undefined

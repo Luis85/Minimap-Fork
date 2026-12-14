@@ -1,4 +1,5 @@
 import { messages } from '../../../shared/i18n/current'
+import { Failed } from '../../../shared/failure'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { Worker } from 'node:worker_threads'
@@ -27,8 +28,11 @@ function findLaunch(): ClaudeLaunch | undefined {
 }
 
 /** `claude` ist gar nicht gestartet (etwa die Datei fehlt). Nur dann darf ein Aufruf wiederholt werden. */
-export class ClaudeNotStarted extends Error {
+export class ClaudeNotStarted extends Failed {
   override name = 'ClaudeNotStarted'
+  constructor(message: string) {
+    super('not-started', message)
+  }
 }
 
 /** Der Befehl lief bis zum Zeitlimit. */
@@ -126,7 +130,8 @@ function startInWorker(command: WindowsCommand, signal?: AbortSignal): Promise<S
     try {
       worker = new Worker(commandWorker, { workerData: { ...command, timing: timing ? command.timing : undefined } })
     } catch (error) {
-      reject(readableWorkerFailure(error))
+      const cause = readableWorkerFailure(error)
+      reject(new Failed('not-started', cause instanceof Error ? cause.message : String(cause)))
       return
     }
     const cancel = (): void => worker.postMessage('minimap.windows-command.cancel' satisfies WindowsCommandCancel)
@@ -142,10 +147,28 @@ function startInWorker(command: WindowsCommand, signal?: AbortSignal): Promise<S
   })
 }
 
+/** Der Worker wartet mit der ersten Zeile auf die Belegung im Hauptprozess.
+ * Bei Worker-Verlust fehlt der Exit-Beleg, die Belegung bleibt erhalten. */
+function printGuard(worker: Worker, beforeInput: ClaudePrintOptions['beforeInput'], signal: AbortSignal) {
+  let finished!: () => void
+  const exited = new Promise<void>((resolve) => {
+    finished = resolve
+  })
+  const permit = (allowed: boolean) =>
+    worker.postMessage({ allowed: allowed && !signal.aborted } satisfies WindowsPrintCommand)
+  return {
+    finished,
+    guard(pid: number | undefined) {
+      if (!beforeInput || signal.aborted) permit(false)
+      else void beforeInput(pid, exited).then(permit, () => permit(false))
+    }
+  }
+}
+
 function printInWorker(
   launch: ClaudeLaunch,
   args: readonly string[],
-  { signal, onInput, ...options }: ClaudePrintOptions,
+  { signal, onInput, beforeInput, ...options }: ClaudePrintOptions,
   stdout: (text: string) => void
 ): Promise<ClaudePrintResult> {
   if (signal.aborted) return Promise.resolve({ reason: 'canceled' })
@@ -157,6 +180,7 @@ function printInWorker(
       args: [...prefixArgs, ...args],
       env: printEnvironment(claudeEnvironment()),
       interactive: !!onInput,
+      guarded: !!beforeInput,
       options
     }
     let worker: Worker
@@ -178,10 +202,13 @@ function printInWorker(
     }
     signal.addEventListener('abort', stop, { once: true })
     if (signal.aborted) stop()
+    const guard = printGuard(worker, beforeInput, signal)
     worker.on('message', (message: WindowsPrintMessage) => {
       if (message.kind === 'ready') {
         if (!signal.aborted) onInput?.(inputChannel.write)
       } else if (message.kind === 'input-closed') inputChannel.close()
+      else if (message.kind === 'guard') guard.guard(message.pid)
+      else if (message.kind === 'exited') guard.finished()
       else if (message.kind === 'stdout') stdout(message.text)
       else finish(message.result)
     })
@@ -236,7 +263,7 @@ export function createWindowsPlatform(
 
   function launch(): ClaudeLaunch {
     const found = known ?? findAfresh()
-    if (!found) throw new Error(messages().failures.platform.claudeExeMissing)
+    if (!found) throw new ClaudeNotStarted(messages().failures.platform.claudeExeMissing)
     return found
   }
 

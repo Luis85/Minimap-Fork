@@ -179,6 +179,32 @@ describe('Reiter „Tickets“: Worktree fehlt (Q37)', () => {
 })
 
 describe('Reiter „Tickets“: die übrigen Abschnitte', () => {
+  it('zeigt die zugeordnete freie Session und den unbekannten Status mit Einstieg zum Chat', async () => {
+    const { wrapper } = await mountTickets(
+      view({
+        held: [
+          { ticket: path('02'), reason: 'live' },
+          { ticket: path('03'), reason: 'unknown' }
+        ]
+      })
+    )
+    const board = useWorkflowStateStore()
+    board.snapshot = {
+      ...board.snapshot!,
+      tickets: [ticket({ path: path('02'), sessions: ['a'] }), ticket({ path: path('03'), sessions: ['b'] })]
+    }
+    useSessionsStore().sessions = [
+      session({ id: 'a', kind: 'native', status: 'free', location: 'app' }),
+      session({ id: 'b', kind: 'native' })
+    ]
+    await flushPromises()
+    const rows = wrapper.get('.working').findAll('li')
+    expect(rows[0]!.text()).toContain('Session zugeordnet')
+    expect(rows[0]!.get('.status-word').text()).toBe('frei')
+    expect(rows[1]!.get('.status-word').text()).toBe('Status unbekannt')
+    await rows[1]!.get('.open').trigger('click')
+    expect(wrapper.emitted('open')?.[0]?.[0]).toMatchObject({ id: 'b', kind: 'native' })
+  })
   it('ohne Hängengebliebene kein Abschnitt dafür; In Arbeit und Letzte Läufe sagen „Keine.“', async () => {
     const { wrapper } = await mountTickets(view())
     expect(wrapper.find('[aria-labelledby="autopilot-stuck"]').exists()).toBe(false)

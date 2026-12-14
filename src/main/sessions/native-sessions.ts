@@ -1,5 +1,5 @@
 import type { HandoffRequest } from '../../shared/sessions/native-handoff'
-import type { DraftWrite } from '../../shared/sessions/native-draft'
+import type { NativeDraftWrite } from '../../shared/sessions/native-draft'
 import { randomUUID } from 'node:crypto'
 import { is, parse } from 'valibot'
 import type { InventoryReader } from '../ports/native-inventory'
@@ -17,6 +17,7 @@ import type { NativeIndex } from '../ports/native-index'
 import type { AppData } from '../ports/app-data'
 import type { HistoryQuery, HistoryPage } from '../../shared/sessions/provider-history'
 import { nativeOverview } from './native-overview'
+import { nativeCheckpoints } from './native-persistence'
 import { createSessionOwnership } from '../providers'
 import { createNativeConversation, type NativeConversation } from './native-conversation'
 import { nativeStore, saveNative, type NativeEntry, type NativeSeed } from './native-store'
@@ -68,17 +69,11 @@ export function createNativeSessions(
     return { ...data, models, profiles }
   }
   let loaded: NativeReply<Registry> | undefined
-  let timer: ReturnType<typeof setTimeout> | undefined
   let disposed = false
 
-  function save(later = false): NativeReply<true> {
+  const { save, discard, unsaved, ...history } = nativeCheckpoints(write, (root) => overview.changed(root))
+  function write(): NativeReply<true> {
     if (!loaded || 'reason' in loaded || disposed) return { reason: 'storage' }
-    if (later) {
-      timer ??= setTimeout(() => save(), 250)
-      return { value: true }
-    }
-    clearTimeout(timer)
-    timer = undefined
     return saveNative(
       data,
       Array.from(loaded.value.values(), (item) => item.entry)
@@ -111,10 +106,14 @@ export function createNativeSessions(
     return loaded
   }
 
-  const overview = nativeOverview(() => {
-    const all = registry()
-    return 'reason' in all ? all : { value: Array.from(all.value.values(), (item) => item.entry) }
-  }, save)
+  const overview = nativeOverview(
+    () => {
+      const all = registry()
+      return 'reason' in all ? all : { value: Array.from(all.value.values(), (item) => item.entry) }
+    },
+    save,
+    unsaved
+  )
 
   function list(root: AbsolutePath): NativeReply<NativeSnapshot[]> {
     const entries = relations(root)
@@ -181,7 +180,7 @@ export function createNativeSessions(
     return permitted() ? reply : { reason: 'permission-required' }
   }
 
-  function saveDraft(root: AbsolutePath, input: DraftWrite): NativeReply<true> {
+  function saveDraft(root: AbsolutePath, input: NativeDraftWrite): NativeReply<true> {
     const found = find(root, input.sessionId)
     if ('reason' in found) return found
     const { entry } = found.value
@@ -247,7 +246,7 @@ export function createNativeSessions(
     if (access.state !== 'ready') return { reason: access.reason }
     if (seed && seed.accountId !== access.accountId) return { reason: 'wrong-account' }
     if (disposed) return { reason: 'unavailable' }
-    if (!allowed(root, cwd)) return { reason: 'permission-required' }
+    if ((seed?.recheck && !(await seed.recheck())) || !allowed(root, cwd)) return { reason: 'permission-required' }
     const id = parse(sessionId, randomUUID())
     const reply = await provider.open({ sessionId: id, accountId: access.accountId, cwd }, (event) =>
       all.value.get(id)?.receive(event)
@@ -324,8 +323,10 @@ export function createNativeSessions(
     all.set(id, item)
     const saved = save()
     if ('reason' in saved) {
-      await item.close()
       all.delete(id)
+      await item.close()
+      discard(item.entry)
+      item.dispose()
       return saved
     }
     overview.changed(root)
@@ -380,7 +381,7 @@ export function createNativeSessions(
     if (runningCount()) return stop()
   }
   function dispose() {
-    if (timer) save()
+    history.flushHistory()
     disposed = true
     if (loaded && 'value' in loaded) for (const item of loaded.value.values()) item.dispose()
   }
@@ -389,6 +390,7 @@ export function createNativeSessions(
     shutdown,
     stop,
     runningCount,
+    ...history,
     canProbe: (root: AbsolutePath, id: NativeSnapshot['providerId']) => !!providerFor(id) && accessFor(id)(root, root),
     overview,
     providerFor,
@@ -405,6 +407,7 @@ export function createNativeSessions(
     open,
     openLinked: openBound,
     claimFolder: folders.claim,
+    claimWriter: folders.claimWriter,
     relations,
     permits: (root: AbsolutePath, use: ProviderUse, cwd: AbsolutePath) =>
       !disposed && (!allows || allows(root, use, cwd)),

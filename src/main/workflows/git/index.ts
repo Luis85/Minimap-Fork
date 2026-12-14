@@ -26,7 +26,7 @@ async function inspect(parts: Parts, input: WorkflowExecution, action: GitAction
     ? head
     : text(await cli.workflowTip(folder, action.branch))
   if (!tip || !commitHash.test(tip)) return undefined
-  const index = text(await cli.workflowIndex(folder))
+  const index = text(await cli.workflowIndex(folder, head))
   if (index === undefined || (!index && action.operation === 'commit')) return undefined
   return {
     kind: 'workflow-git',
@@ -72,23 +72,32 @@ async function apply(parts: Parts, input: WorkflowExecution, q: GitQuestion): Pr
   const action = gitAction(input.node)
   if (!action || JSON.stringify(await inspect(parts, input, action)) !== JSON.stringify(q) || input.signal?.aborted)
     return refused
-  return change(parts, input.environment, folder, q)
+  return change(parts, input, folder, q)
 }
 
 async function change(
   parts: Parts,
-  environment: AbsolutePath,
+  input: WorkflowExecution,
   folder: AbsolutePath,
   q: GitQuestion
 ): Promise<WorkflowOutcome> {
-  const { cli } = parts
+  const { environment } = input
   switch (q.operation) {
     case 'cleanup':
       return (await parts.remove(environment, folder)) ? { kind: 'complete' } : uncertain
-    case 'commit':
-      return q.message && text(await cli.workflowCommit(folder, q.message)) !== undefined
-        ? { kind: 'complete' }
-        : uncertain
+    case 'commit': {
+      if (!q.message) return refused
+      const allowed = async () => (!input.stillAllowed || (await input.stillAllowed())) && !input.signal?.aborted
+      const result = await parts.cli.workflowCommit(
+        folder,
+        q.message,
+        { branch: q.branch, head: q.head, stamp: q.stamp },
+        allowed
+      )
+      if ('reason' in result && result.reason === 'refused') return refused
+      return text(result) !== undefined ? { kind: 'complete' } : uncertain
+    }
+
     case 'merge':
     case 'rebase': {
       return integrate(parts, folder, q)

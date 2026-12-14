@@ -104,7 +104,7 @@ export function world(terminalAllowed?: TerminalDependencies['terminalAllowed'])
       const result = startNewSession(
         {
           platform: { id: 'linux' },
-          cli: { startInBackground: () => launched.promise },
+          cli: { startInBackground: () => launched.promise.then((value) => ({ ok: true as const, value })) },
           data: { startedSessionId: async () => undefined, bypassDisclaimerAccepted: () => false },
           files,
           sessionIdOf: async (attachId) => started.get(attachId),

@@ -28,7 +28,12 @@ export interface StudioAssignments {
   /** Die Zuordnungen einer Umgebung; ohne lesbare Datei keine. */
   of(environment: AbsolutePath): Record<string, SessionId>
   /** Ordnet einem Prototyp eine Session zu; `undefined` hebt die Zuordnung auf. Wirft, wenn die Datei nicht geht. */
-  assign(environment: AbsolutePath, prototype: string, session: SessionId | undefined): void
+  assign(
+    environment: AbsolutePath,
+    prototype: string,
+    session: SessionId | undefined,
+    expected?: SessionId | null
+  ): 'assigned' | 'changed' | 'failed'
 }
 
 export function createStudioAssignments(appData: AppData): StudioAssignments {
@@ -41,14 +46,27 @@ export function createStudioAssignments(appData: AppData): StudioAssignments {
     }
   }
 
-  function assign(environment: AbsolutePath, prototype: string, session: SessionId | undefined): void {
+  function assign(
+    environment: AbsolutePath,
+    prototype: string,
+    session: SessionId | undefined,
+    expected?: SessionId | null
+  ): 'assigned' | 'changed' | 'failed' {
+    let outcome: 'assigned' | 'changed' | 'failed' = 'failed'
     appData.update(APP_FILES.studio, (current) => {
       const all = isRecord(current) ? current : {}
       const own = readAssignments(all[environment])
+      // Die Reparatur darf eine neue Zuordnung auch aus einem anderen Fenster nicht ersetzen.
+      if (expected !== undefined && (own[prototype] ?? null) !== expected && own[prototype] !== session) {
+        outcome = 'changed'
+        return undefined
+      }
+      outcome = 'assigned'
       if (session === undefined) delete own[prototype]
       else own[prototype] = session
       return { ...all, [environment]: Object.keys(own).length ? own : undefined }
     })
+    return outcome
   }
 
   return { of, assign }

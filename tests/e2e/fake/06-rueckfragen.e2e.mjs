@@ -15,7 +15,7 @@ import {
   e2eRoot
 } from '../support/harness.mjs'
 import { host } from '../support/driver.mjs'
-import { project, backToGrid, isWindows, withDialogs, assetShot } from './support/shared.mjs'
+import { confirmParallel, project, backToGrid, isWindows, withDialogs, assetShot } from './support/shared.mjs'
 import { nordlicht } from './support/nordlicht.mjs'
 
 nordlicht(({ openProject }) => {
@@ -54,6 +54,7 @@ nordlicht(({ openProject }) => {
         // Mit diesem Auftrag gelingt der Start im Test (tests/fakes/platform.ts).
         await find('textarea', form).fill('langsamer Start')
         await find('button*=Starten', form).click()
+        await confirmParallel()
         await expect(form).not.toBeAttached()
         await expect(find('.start-steps')).not.toBeAttached({ timeout: 15_000 })
         await backToGrid()
@@ -155,6 +156,7 @@ nordlicht(({ openProject }) => {
         await pause(5600)
         await expect(find('button.undo-stop', stack)).toBeVisible()
         await find('button.undo-stop', stack).click()
+        await confirmParallel()
         // Das Fortsetzen hängt wieder ein Terminal an: das der neuen ID.
         await waitUntil(
           () =>

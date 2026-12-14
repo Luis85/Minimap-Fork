@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { reactive } from 'vue'
 import type { EntryPath, SessionId } from '../../../shared/brands'
 import type { NativeDraft } from '../../../shared/contract/native'
-import type { DraftWrite } from '../../../shared/sessions/native-draft'
+import type { NativeDraftWrite } from '../../../shared/sessions/native-draft'
 import type { NativeSteer } from '../../../shared/sessions/native-provider'
 import type { NativeSnapshot } from '../../../shared/sessions/native-session'
 import { api } from '../app/api'
@@ -24,7 +24,7 @@ export const useNativeChatStore = defineStore('native-chat', () => {
   function resume(id: SessionId) {
     return api.native.resume(id)
   }
-  function saveDraft(input: DraftWrite) {
+  function saveDraft(input: NativeDraftWrite) {
     return api.native.saveDraft(input)
   }
   function steer(input: NativeSteer) {
@@ -44,6 +44,7 @@ export const useNativeChatStore = defineStore('native-chat', () => {
   }
   return {
     verifyPreview: api.native.verifyPreview,
+    saveHistory: api.native.saveHistory,
     saveDraft,
     steer,
     draftFor,

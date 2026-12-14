@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { safeParse, is } from 'valibot'
 import type { AbsolutePath } from '../../../shared/brands'
+import { isSafeRefName } from '../../../shared/git/ref-name'
 import { gitStatus, branchName, type GitPublishStatus } from '../../../shared/sessions/native-git'
 
 export type GitCall = (cwd: string, args: string[]) => Promise<string | undefined>
@@ -27,8 +28,8 @@ async function endpoint(run: GitCall, cwd: string) {
 }
 
 // Die Rohfassung enthält beide Objekt-IDs, Dateimodi und den gesamten Pfad.
-export function stagedDiff(run: GitCall, cwd: string, head: string, tree?: string) {
-  return run(cwd, [
+export function stagedArgs(head: string, tree?: string) {
+  return [
     'diff',
     '--raw',
     '-z',
@@ -36,9 +37,13 @@ export function stagedDiff(run: GitCall, cwd: string, head: string, tree?: strin
     '--no-renames',
     '--no-ext-diff',
     '--no-textconv',
+    '--ignore-submodules=none',
     ...(tree ? [head, tree] : ['--cached', head]),
     '--'
-  ])
+  ]
+}
+export function stagedDiff(run: GitCall, cwd: string, head: string, tree?: string) {
+  return run(cwd, stagedArgs(head, tree))
 }
 function stagedPaths(raw: string) {
   if (!raw) return []
@@ -102,9 +107,9 @@ export async function identity(run: GitCall, cwd: string) {
     run(cwd, ['rev-parse', '--verify', 'HEAD'])
   ])
   if (!symbolic?.startsWith('refs/heads/')) return
-  const branch = symbolic.trim().slice('refs/heads/'.length)
+  const branch = symbolic.replace(/\r?\n$/, '').slice('refs/heads/'.length)
   const head = object?.trim()
-  if (!is(branchName, branch) || !head || !oid.test(head)) return
+  if (!isSafeRefName(branch) || branch.includes('\ufffd') || !head || !oid.test(head)) return
   return { head, branch }
 }
 function defaultBase(bases: string[], defaultBranch: string | undefined) {
@@ -141,7 +146,7 @@ export async function inspect(
   selected: string | null
 ): Promise<PublishView | undefined> {
   const state = await identity(run, cwd)
-  if (!state) return
+  if (!state || !is(branchName, state.branch)) return
   const { head, branch } = state
   const [raw, data, destination, latest] = await Promise.all([
     stagedDiff(run, cwd, head),

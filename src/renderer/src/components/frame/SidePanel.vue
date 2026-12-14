@@ -10,7 +10,8 @@
  * nach ihr. Solange die Seite Einstellungen steht, zeigt sie deren Gliederung
  * (`SettingsOutline.vue`, app-rahmen/75). Was Baum und Explorer auslösen, führt sie selbst aus
  * (`use-sidebar-actions.ts`, app-rahmen/51). Am rechten Rand lässt sich die Breite
- * ändern, außer im schmalen Fenster: Dort ist sie eine Schublade.
+ * ändern, außer im schmalen Fenster: Dort ist sie eine Schublade. `/` öffnet in Sessions
+ * die Suche mit „Sessions“, in Dateien mit „Dateien“ (suche/07, app-rahmen/63).
  */
 import { computed, nextTick, useTemplateRef, watch } from 'vue'
 import type { RibbonArea } from '../../../../shared/ribbon-areas'
@@ -52,12 +53,16 @@ const actions = useSidebarActions()
 const dialogs = useDialogsStore()
 const mainView = useViewStore()
 
-/** `/` im Bereich Sessions (suche/07, Q27); der Baum nimmt die Taste an seinen Zeilen schon selbst. */
-function slashSearch(event: KeyboardEvent): void {
+/**
+ * `/` im Bereich Sessions öffnet die Suche mit „Sessions“ (suche/07, Q27), im Bereich
+ * Dateien mit „Dateien“ (app-rahmen/63). Der Session-Baum nimmt die Taste an seinen
+ * Zeilen schon selbst; der Datei-Baum lässt sie durch.
+ */
+function slashSearch(event: KeyboardEvent, filter: 'sessions' | 'files'): void {
   const target = event.target instanceof HTMLElement ? event.target : null
   if (event.defaultPrevented || !slashOpensSearch(event, isTypingTarget(target))) return
   event.preventDefault()
-  dialogs.openAppSearch('sessions')
+  dialogs.openAppSearch(filter)
 }
 const sessionTree = useTemplateRef('sessionTree')
 const worktreeList = useTemplateRef('worktreeList')
@@ -134,6 +139,7 @@ defineExpose({ reveal, focusCurrent })
       class="area-panel"
       role="region"
       aria-labelledby="sidebar-heading-name-explorer"
+      @keydown="slashSearch($event, 'files')"
     >
       <SidebarHeading area="explorer" @collapse="collapseAll" />
       <FileExplorer ref="fileExplorer" :environment-name="environmentName" @open-file="actions.openedFile" />
@@ -154,7 +160,7 @@ defineExpose({ reveal, focusCurrent })
       class="area-panel"
       role="region"
       aria-labelledby="sidebar-heading-name-sessions"
-      @keydown="slashSearch"
+      @keydown="slashSearch($event, 'sessions')"
     >
       <SidebarHeading area="sessions" @collapse="collapseAll" />
       <SessionTree

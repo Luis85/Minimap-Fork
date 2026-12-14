@@ -10,7 +10,7 @@ import {
 } from '../sessions/native-provider'
 import { handoffDraft, handoffFolder, handoffInfo, handoffRequest, destination } from '../sessions/native-handoff'
 import { planAction } from '../sessions/native-plan'
-import { draftWrite, savedDraft } from '../sessions/native-draft'
+import { nativeDraftWrite, savedDraft } from '../sessions/native-draft'
 import { runtimeReport } from '../sessions/native-runtime'
 import { nativeReview } from '../sessions/native-review'
 import { previewRequest, previewState } from '../sessions/native-preview'
@@ -145,7 +145,8 @@ export const native = {
   resume: request('native.resume', { in: sessionId, out: current }),
   start: request('native.start', { in: draft, out: current }),
   steer: request('native.steer', { in: nativeSteer, out: accepted }),
-  saveDraft: request('native.save-draft', { in: draftWrite, out: accepted }),
+  saveDraft: request('native.save-draft', { in: nativeDraftWrite, out: accepted }),
+  saveHistory: request('native.save-history', { in: sessionId, out: accepted }),
   interrupt: request('native.interrupt', { in: nativeInterrupt, out: accepted }),
   answer: request('native.answer', { in: nativeAnswer, out: accepted }),
   close: request('native.close', { in: sessionId, out: accepted }),

@@ -135,6 +135,7 @@ export const workflowMonitor = {
     secret: 'Geheimnis'
   },
   errors: {
+    'checkout-busy': 'Ein anderer Auftrag belegt die Arbeitskopie. Wiederhole den Schritt, sobald der Ordner frei ist.',
     profile: 'Das Agentenprofil ist nicht verfügbar.',
     target: 'Ziel oder Aktion ist nicht konfiguriert.',
     sensitive: 'Vertraulicher Inhalt wurde blockiert.',
@@ -147,7 +148,8 @@ export const workflowMonitor = {
     uncertain: 'Die Wirkung muss geprüft werden.',
     invalidDefinition: 'Die Definition ist nicht ausführbar.',
     invalidState: 'Ungültiger Laufstand.',
-    unsafeRestart: 'Vor dem Neustart offene Wirkungen klären.',
+    unsafeRestart: 'Zuerst offene Wirkungen im Lauf und seinen Teilprozessen klären.',
+    effectPending: 'Ein Schritt im Lauf oder einem Teilprozess läuft noch. Bitte auf sein Ende warten.',
     invalidTransition: 'Aktion in diesem Zustand nicht möglich.',
     conflict: 'Der Lauf ist bereits weiter. Bitte erneut prüfen.',
     missing: 'Lauf nicht gefunden.',

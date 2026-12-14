@@ -28,6 +28,8 @@ export function registeredChat(registry: ProviderRegistry, id: string, permitted
     if (native) modules.set(target.instanceId, native)
   }
   const allows: ProviderPolicy['allows'] = (root, use, cwd) => {
+    if (use.kind === 'terminal')
+      return !!use.handoff && !!registry.resolve(use.instanceId)?.terminal && permitted(root, use, cwd)
     const bound = modules.get(use.instanceId)
     return (
       use.kind === 'native' &&
@@ -99,15 +101,16 @@ export function composeProviders(
   status: () => ClaudeStatus
 ) {
   const preferences = createProviderPreferences(appData, fallback, () => providers.targets('all'), parts.resolveCodex)
-  const nativeProvider = own(parts.native.codex(appFiles))
+  const owners = parts.native.owners?.(appFiles)
+  const nativeProvider = own(parts.native.codex(appFiles, owners))
   const providers: ProviderRegistry = appProviders(
     background,
     nativeProvider,
     status,
     preferences.active,
     parts.directTerminal?.(preferences.codexTerminal),
-    parts.native.claude && own(parts.native.claude())
+    parts.native.claude && own(parts.native.claude(owners))
   )
   const agentProvider = backgroundProvider(providers, background.id)
-  return { preferences, providers, agentProvider, nativeProvider }
+  return { preferences, providers, agentProvider, nativeProvider, previousWriter: owners?.occupied }
 }

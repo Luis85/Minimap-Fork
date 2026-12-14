@@ -52,6 +52,8 @@ export const failures: FailuresMessages = {
   },
   newSession: {
     workspaceTrust: 'Claude Code wants you to confirm that you trust this folder.',
+    unclear:
+      'Claude Code did not report a unique launch ID. Check running sessions. The working directory stays reserved as a precaution.',
     bypassDisclaimer: 'Claude Code wants you to confirm before it works without asking.',
     bypassDeclined:
       'The bypassPermissions notice was not accepted. Without it, Claude Code does not start a session that works without asking.',

@@ -11,6 +11,10 @@ import {
 } from '@src/main/workflows'
 import { absolutePath } from '@src/shared/brands'
 import { memoryFiles } from '@tests/fakes/memory-files'
+import { fakePage } from '@tests/fakes/page'
+import { sid } from '@tests/fakes/session-id'
+import type { SetupShell } from '@src/main/ports/setup-shell'
+import type { Page } from '@src/main/ports/page'
 import type { WorkflowDefinition, WorkflowNode } from '@src/shared/workflows/model'
 
 let directory = ''
@@ -53,11 +57,13 @@ function setup(
     calledVersion: 'v1',
     settings: { calledFile: pin }
   })
-  const interactive = createInteractiveExecutor({ send: async () => ({ reason: 'fail' }) })
+  const send = vi.fn<Parameters<typeof createInteractiveExecutor>[0]['send']>().mockResolvedValue({ reason: 'fail' })
+  const interactive = createInteractiveExecutor({ send })
   const files = memoryFiles({})
+  const shell = vi.fn<SetupShell['run']>(async () => ({ reason: 'failed' as const }))
   const service = createServiceExecutor({
     files,
-    shell: { run: async () => ({ reason: 'failed' }) },
+    shell: { run: shell },
     workflow: async (input) => {
       if (!input.callChild) return { kind: 'reject' }
       if (!abortDuringCheck) return input.callChild(input)
@@ -96,9 +102,9 @@ function setup(
     if (!point) throw new Error('Fehlender Prüfpunkt')
     return point
   }
-  async function start(id: string) {
+  async function start(id: string, page?: Page) {
     const { plan } = ok(await monitor.preview({ id, version: 'v1' }))
-    return ok(await monitor.start({ plan, keys: plan.permissions.map((p) => p.key), values: {} })).runId
+    return ok(await monitor.start({ plan, keys: plan.permissions.map((p) => p.key), values: {} }, page)).runId
   }
   async function answer(runId: string) {
     await vi.waitFor(() => expect(last(runId).state.status).toBe('waiting'), { timeout: 5000 })
@@ -110,8 +116,140 @@ function setup(
     ok(monitor.control({ kind: 'answer', runId, sequence: point.sequence, questionId, invocationId, answer }))
     await vi.waitFor(() => expect(last(runId).state.status).toBe('completed'), { timeout: 5000 })
   }
-  return { start, last, answer, all, monitor, files }
+  return { start, last, answer, all, monitor, files, shell, send }
 }
+
+it('hält bei belegter Arbeitskopie die gewählte Session zurück und stellt erst nach erneutem Versuch zu', async () => {
+  const job = build('child', {
+    ...box,
+    id: 'job',
+    kind: 'prompt',
+    settings: { completion: 'confirmation', rights: 'full', session: 'selected', sessionName: 'abc', prompt: 'Prüfe' }
+  })
+  const { monitor, send, start, last } = setup(undefined, false, job)
+  send.mockResolvedValueOnce({ reason: 'checkout-busy' }).mockResolvedValueOnce({ sessionId: sid('abc') })
+  const page = fakePage(1)
+  const runId = await start('child', page)
+  await vi.waitFor(() => expect(last(runId).state.status).toBe('blocked'), { timeout: 5000 })
+  const point = last(runId)
+  expect(point.blockedBy).toBe('checkout-busy')
+  expect(send).toHaveBeenCalledOnce()
+  ok(
+    monitor.control(
+      { kind: 'retry', runId, sequence: point.sequence, invocationId: point.state.pending[0]!.invocationId },
+      page
+    )
+  )
+  await vi.waitFor(() => expect(last(runId).state.status).toBe('waiting'), { timeout: 5000 })
+  expect(send).toHaveBeenCalledTimes(2)
+  expect(send).toHaveBeenLastCalledWith(expect.objectContaining({ target: 'selected:abc' }))
+})
+
+function delayedCommand() {
+  const job = build('child', {
+    ...box,
+    id: 'job',
+    kind: 'service',
+    settings: { completion: 'result', rights: 'full', action: { kind: 'command', target: 'build' } }
+  })
+  const actors = setup(undefined, false, job)
+  let release = () => {}
+  const exit = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  const delay = async () => {
+    await exit
+    return { exitCode: 0 }
+  }
+  actors.shell.mockResolvedValue({ exitCode: 0 })
+  return { ...actors, delay, release }
+}
+
+it.each([
+  ['stop', false],
+  ['cancel', false],
+  ['stop', true],
+  ['cancel', true]
+] as const)(
+  'wartet nach %s in beiden Fenstern auf das Prozessende und den Abgleich (Teilprozess: %s)',
+  async (kind, nested) => {
+    const { start, all, last, monitor, shell, delay, release } = delayedCommand()
+    if (nested) {
+      const granted = await start('child')
+      await vi.waitFor(() => expect(last(granted).state.status).toBe('completed'))
+      shell.mockClear()
+    }
+    const first = fakePage(1)
+    const second = fakePage(2)
+    shell.mockImplementationOnce(delay)
+    const root = await start(nested ? 'parent' : 'child')
+    await vi.waitFor(() => expect(shell).toHaveBeenCalledOnce())
+    const command = all().find((item) => item.source?.runId === root)?.runId ?? root
+    expect(command !== root).toBe(nested)
+    const ref = (runId: string) => ({ runId, sequence: last(runId).sequence })
+    const reconcile = (id: string) => {
+      const pending = last(id).state.pending[0]
+      if (!pending) throw new Error('Auftrag fehlt')
+      return monitor.control(
+        { ...ref(id), kind: 'reconcile', invocationId: pending.invocationId, outcome: 'failed' },
+        second
+      )
+    }
+    const restart = () => monitor.control({ ...ref(root), kind: 'restart' }, second)
+    ok(monitor.control({ ...ref(root), kind }, first))
+    expect(shell.mock.calls[0]?.[1].signal?.aborted).toBe(true)
+    try {
+      expect.soft(reconcile(command)).toEqual({ reason: 'effectPending' })
+      if (nested) expect.soft(reconcile(root)).toEqual({ reason: 'effectPending' })
+      expect.soft(restart()).toEqual({ reason: 'effectPending' })
+      expect
+        .soft(monitor.control({ ...ref(root), kind: 'compensate', targetId: 'undo' }, second))
+        .toEqual({ reason: 'effectPending' })
+      await new Promise<void>((resolve) => setImmediate(resolve))
+      expect(restart()).toEqual({ reason: 'effectPending' })
+      expect(shell).toHaveBeenCalledOnce()
+    } finally {
+      release()
+    }
+    await new Promise<void>((resolve) => setImmediate(resolve))
+    expect(restart()).toEqual({ reason: 'unsafeRestart' })
+    ok(reconcile(command))
+    if (nested) ok(reconcile(root))
+    const next = ok(restart()).runId
+    expect(monitor.control({ ...ref(root), kind: 'restart' }, first)).toEqual({ reason: 'duplicate' })
+    expect(next).not.toBe(root)
+    await vi.waitFor(() => expect(last(next).state.status).toBe('completed'))
+    expect(monitor.control({ ...ref(root), kind: 'restart' }, first)).toEqual({ reason: 'duplicate' })
+    expect(shell).toHaveBeenCalledTimes(2)
+    expect(last(root).kind).toBe('reconcile')
+  },
+  15000
+)
+it('wartet auch nach Zeitablauf auf das Ende, ohne einen unabhängigen Neustart zu sperren', async () => {
+  const { start, last, monitor, shell, delay, release } = delayedCommand()
+  vi.useFakeTimers()
+  try {
+    const independent = await start('child')
+    await vi.advanceTimersByTimeAsync(1)
+    expect(last(independent).state.status).toBe('completed')
+    shell.mockImplementationOnce(delay)
+    const runId = await start('child')
+    await vi.advanceTimersByTimeAsync(60001)
+    expect(shell.mock.calls[1]?.[1].signal?.aborted).toBe(true)
+    ok(monitor.control({ kind: 'stop', runId, sequence: last(runId).sequence }))
+    const restart = (id: string) => monitor.control({ kind: 'restart', runId: id, sequence: last(id).sequence })
+    expect(restart(runId)).toEqual({ reason: 'effectPending' })
+    const next = ok(restart(independent)).runId
+    await vi.advanceTimersByTimeAsync(1)
+    expect(last(next).state.status).toBe('completed')
+    release()
+    await vi.advanceTimersByTimeAsync(1)
+    expect(restart(runId)).toEqual({ reason: 'unsafeRestart' })
+  } finally {
+    release()
+    vi.useRealTimers()
+  }
+}, 10000)
 it('schließt den Aufruf erst nach der ausdrücklichen Abnahme im angehefteten Teilprozess ab', async () => {
   const { start, answer, last, all } = setup()
   await answer(await start('child'))

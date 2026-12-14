@@ -1,6 +1,5 @@
 import { defineStore } from 'pinia'
 import { shallowReactive } from 'vue'
-import type { NewSessionRequest } from '../../../shared/new-session'
 import type { PaneId } from '../../../shared/pane'
 import type { StartSessionResult } from '../../../shared/session'
 import type { TerminalSize } from '../../../shared/terminal'
@@ -10,7 +9,7 @@ import { confirmsInTerminal, type Failure } from '../../../shared/failure'
 import { m } from '../composables/use-i18n'
 import { readableFailure } from '../errors/readable-error'
 import * as steps from '../sessions/start-steps'
-import type { DialogPreset, SessionLink } from '../sessions/dialog-preset'
+import { terminalRequest, type LaunchRequest, type DialogPreset, type SessionLink } from '../sessions/dialog-preset'
 import { failedStart, progressUpdate } from './new-session-outcome'
 import { createStartFollowUps } from './new-session-follow-ups'
 import { useDialogsStore } from './dialogs'
@@ -66,8 +65,8 @@ export const useNewSessionStore = defineStore('newSession', () => {
    * Wer erfährt, dass ein Start aus Dialog oder Vollbild gelungen ist, mit dem Auftrag, mit dem er
    * lief: das Studio, um die Session ihrem Prototyp zuzuordnen (design-studio/08). Gibt die Abmeldung zurück.
    */
-  const launchListeners = new Set<(sessionId: SessionId, request: NewSessionRequest | undefined) => void>()
-  function onSessionLaunched(listener: (sessionId: SessionId, request: NewSessionRequest | undefined) => void) {
+  const launchListeners = new Set<(sessionId: SessionId, request: LaunchRequest | undefined) => void>()
+  function onSessionLaunched(listener: (sessionId: SessionId, request: LaunchRequest | undefined) => void) {
     launchListeners.add(listener)
     return (): void => void launchListeners.delete(listener)
   }
@@ -100,7 +99,7 @@ export const useNewSessionStore = defineStore('newSession', () => {
    * (terminal/35), sonst zeigt sie sich im Vollbild. Läuft schon ein Start im
    * Vollbild, kommt nur er wieder nach vorn.
    */
-  function startNewSession(request?: NewSessionRequest, ticket?: SessionLink): Promise<void> {
+  function startNewSession(request?: LaunchRequest, ticket?: SessionLink): Promise<void> {
     return request || ticket ? startBackground(request, ticket) : quickStart(false)
   }
 
@@ -113,7 +112,7 @@ export const useNewSessionStore = defineStore('newSession', () => {
     if (fromMenu && quickStartInWorktree?.()) return
     await startBackground()
   }
-  function startBackground(request?: NewSessionRequest, ticket?: SessionLink): Promise<void> {
+  function startBackground(request?: LaunchRequest, ticket?: SessionLink): Promise<void> {
     if (!startup.requireClaude()) return Promise.resolve()
     // Eine offene Anordnung bleibt: Die neue Session bekommt ein neues Feld neben dem aktiven (terminal/35).
     // Ein neuer Worktree zeigt seine Vorbereitung im Vollbild, mit Ausgabe und „Trotzdem
@@ -124,12 +123,12 @@ export const useNewSessionStore = defineStore('newSession', () => {
     return startNewSessionNow(request, ticket)
   }
 
-  function initialStart(request?: NewSessionRequest, ticket?: SessionLink): NewSessionState {
+  function initialStart(request?: LaunchRequest, ticket?: SessionLink): NewSessionState {
     return { requestId: ++requestId, request, ticket, build: steps.startBuild(performance.now(), request) }
   }
 
   async function startNewSessionNow(
-    request?: NewSessionRequest,
+    request?: LaunchRequest,
     ticket?: SessionLink,
     { onStarted }: StartDestination = {}
   ): Promise<void> {
@@ -153,7 +152,7 @@ export const useNewSessionStore = defineStore('newSession', () => {
    * scheitert der Schritt; „Erneut versuchen“ beginnt von vorn.
    */
   async function startPrepared(
-    prepare: () => Promise<{ request: NewSessionRequest } | { failure: Failure }>,
+    prepare: () => Promise<{ request: LaunchRequest } | { failure: Failure }>,
     ticket?: SessionLink
   ): Promise<void> {
     if (!startup.requireClaude() || dialogs.busy()) return
@@ -190,7 +189,7 @@ export const useNewSessionStore = defineStore('newSession', () => {
   /** Eine gestartete Session behält Aufbau und Ticket, auch wenn ihr Ziel inzwischen belegt ist. */
   async function launch(state: NewSessionState, terminal?: TerminalSize, target?: BackgroundTarget): Promise<void> {
     const result = await api.newSession
-      .start({ request: state.request, requestId: state.requestId, terminal })
+      .start({ request: terminalRequest(state.request), requestId: state.requestId, terminal })
       .catch((error: unknown) => ({ ok: false as const, failure: readableFailure(error) }))
     const current = terminals.newSession?.requestId === state.requestId ? terminals.newSession : state
     if (!result.ok) {
@@ -273,7 +272,7 @@ export const useNewSessionStore = defineStore('newSession', () => {
 
   /** Derselbe Start im Terminal der App im Vollbild, wo Claude Code selbst nach der Bestätigung fragt. */
   function showConfirmInTerminal(
-    request: NewSessionRequest | undefined,
+    request: LaunchRequest | undefined,
     ticket: SessionLink | undefined,
     { onStarted }: StartDestination = {}
   ): void {
@@ -289,9 +288,14 @@ export const useNewSessionStore = defineStore('newSession', () => {
     })
   }
 
+  let confirming: number | undefined
   function startInTerminal(size: TerminalSize): void {
     const state = terminals.newSession
-    if (state?.inTerminal && !state.failure) void launch(state, size)
+    if (!state?.inTerminal || state.failure || confirming === state.requestId) return
+    confirming = state.requestId
+    void launch(state, size).finally(() => {
+      if (confirming === state.requestId) confirming = undefined
+    })
   }
 
   /**
@@ -313,7 +317,7 @@ export const useNewSessionStore = defineStore('newSession', () => {
    * ein Feld, also fragt nichts. Kommt die Session nicht, geht das neue Feld
    * wieder, solange es leer ist.
    */
-  function startBeside(request?: NewSessionRequest, ticket?: SessionLink): Promise<void> {
+  function startBeside(request?: LaunchRequest, ticket?: SessionLink): Promise<void> {
     const active = view.activePane
     if (active === undefined || startingPanes.has(active)) return Promise.resolve()
     return startPlaced(
@@ -347,7 +351,7 @@ export const useNewSessionStore = defineStore('newSession', () => {
    */
   async function startPlaced(
     place: () => { pane: PaneId; fresh: boolean } | undefined,
-    request?: NewSessionRequest,
+    request?: LaunchRequest,
     ticket?: SessionLink
   ): Promise<void> {
     if (dialogs.busy()) return
@@ -364,7 +368,7 @@ export const useNewSessionStore = defineStore('newSession', () => {
   }
 
   /** Startet im Hintergrund; das Feld zeigt die Session, sobald sie ihre ID hat. */
-  async function startInto(pane: PaneId, request?: NewSessionRequest, ticket?: SessionLink): Promise<void> {
+  async function startInto(pane: PaneId, request?: LaunchRequest, ticket?: SessionLink): Promise<void> {
     const shownIn = (): Pane | undefined => view.arrangementPanes.find(({ id }) => id === pane)
     const origin = shownIn()
     const owner = view.restorations
@@ -412,7 +416,7 @@ export const useNewSessionStore = defineStore('newSession', () => {
   }
 
   /** Startet mit der Eingabe aus dem Dialog, für ein Ticket mit `ticket`. */
-  function submitDialog(request: NewSessionRequest, ticket?: SessionLink): void {
+  function submitDialog(request: LaunchRequest, ticket?: SessionLink): void {
     dialogs.close('new-session')
     void startNewSession(request, ticket)
   }
@@ -420,7 +424,7 @@ export const useNewSessionStore = defineStore('newSession', () => {
   /** Die Übergabe gilt erst mit der ID der gestarteten Session, auch nach einer Rückfrage. */
   function startHandoff(prompt: string, started: () => void): boolean {
     if (dialogs.busy() || dialogs.question || isStarting() || !startup.requireClaude()) return false
-    const request: NewSessionRequest = { folder: '', name: '', permissionMode: 'manual', remember: false, prompt }
+    const request: LaunchRequest = { folder: '', name: '', permissionMode: 'manual', remember: false, prompt }
     void startNewSessionNow(request, undefined, {
       onStarted(id) {
         showStartedSession(id, {})

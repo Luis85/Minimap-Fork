@@ -1,6 +1,10 @@
+import { contract } from '@src/shared/contract'
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
+import StudioAssignDialog from '@src/renderer/src/components/studio/StudioAssignDialog.vue'
 import StudioPanel from '@src/renderer/src/components/studio/StudioPanel.vue'
+import { useNewSessionStore } from '@src/renderer/src/stores/new-session'
+import { dialogRequest } from '@src/renderer/src/sessions/dialog-preset'
 import { useSessionsStore } from '@src/renderer/src/stores/sessions'
 import { useStudioStore } from '@src/renderer/src/stores/studio'
 import type { StudioSnapshot } from '@src/shared/studio/model'
@@ -80,9 +84,9 @@ describe('Reiter „Studio“ (design-studio/08, Q17)', () => {
 
   it('wählt beim Klick einen Prototyp und legt einen Clickdummy erst beim Öffnen an', async () => {
     const { wrapper, api } = await panel()
-    api.studio.create.mockResolvedValue({ ok: true })
-    api.browser.restore.mockResolvedValue({ tabs: [], active: 0, draft: null })
-    api.browser.openTab.mockResolvedValue({ documentEpoch: 1 })
+    api.answer(contract.studio.create, () => ({ ok: true }))
+    api.answer(contract.browser.restore, () => ({ tabs: [], active: 0, draft: null }))
+    api.answer(contract.browser.openTab, () => ({ documentEpoch: 1 }))
     await wrapper.find('[data-studio-prototype]').trigger('click')
     expect(useStudioStore().selected).toBe('pr-01m9k00000000000aa')
     expect(api.studio.create).not.toHaveBeenCalled()
@@ -142,8 +146,8 @@ describe('Tastatur im Reiter „Studio“', () => {
 
   it('öffnet einen Prototyp mit Enter und Leertaste und zeigt sein Menü mit der Kontextmenütaste', async () => {
     const { wrapper, api } = await panel()
-    api.browser.restore.mockResolvedValue({ tabs: [], active: 0, draft: null })
-    api.browser.openTab.mockResolvedValue({ documentEpoch: 1 })
+    api.answer(contract.browser.restore, () => ({ tabs: [], active: 0, draft: null }))
+    api.answer(contract.browser.openTab, () => ({ documentEpoch: 1 }))
     const row = wrapper.find('[data-studio-prototype]')
     await row.trigger('keydown', { key: 'Enter' })
     expect(useStudioStore().selected).toBe('pr-01m9k00000000000aa')
@@ -161,4 +165,42 @@ describe('Tastatur im Reiter „Studio“', () => {
     await wrapper.find('[data-studio-prototype]').trigger('keydown', { key: 'ContextMenu' })
     expect(document.querySelectorAll('[role="menuitem"]').length).toBeGreaterThan(0)
   })
+})
+
+it('sperrt eine native Session vor dem Zuordnen und erklärt den Grund', async () => {
+  const { wrapper, api } = mountWithApp(StudioAssignDialog, {
+    props: { prototypeId: studioSnapshot.prototypes[0]!.id },
+    attach: true
+  })
+  mounted = wrapper
+  useSessionsStore().sessions = [session({ id: 's-1', kind: 'native', providerId: 'claude' }), session({ id: 's-2' })]
+  await flushPromises()
+  expect(wrapper.findAll('input')[0]!.attributes('disabled')).toBeDefined()
+  expect(wrapper.text()).toContain('Studio-Rückmeldungen')
+  await wrapper.get('form').trigger('submit')
+  expect(api.studio.assign).not.toHaveBeenCalled()
+  api.answer(contract.studio.assign, () => ({ ok: true }))
+  await wrapper.findAll('input')[1]!.setValue()
+  await wrapper.get('form').trigger('submit')
+  expect(api.studio.assign).toHaveBeenCalledExactlyOnceWith({ id: studioSnapshot.prototypes[0]!.id, session: 's-2' })
+})
+
+it('repariert das Anlegen über das Studio, ohne den gestarteten Prozess zu wiederholen', async () => {
+  const { wrapper, api } = await panel()
+  const studio = useStudioStore()
+  studio.follow()
+  const prototype = 'pr-01m9k00000000000ac'
+  const form = { folder: '', name: 'Neu', prompt: 'Start' }
+  api.answer(contract.newSession.start, () => ({ ok: true, sessionId: sid('neu') }))
+  let creates = 0
+  api.answer(contract.studio.create, () => (++creates === 1 ? { reason: 'failed' } : { ok: true }))
+  api.answer(contract.studio.assign, () => ({ ok: true }))
+  await useNewSessionStore().startNewSession(dialogRequest(form, { ...form, prototype, createPrototype: true }))
+  await flushPromises()
+  expect(api.studio.assign).not.toHaveBeenCalled()
+  await wrapper.get('[data-retry-assignment]').trigger('click')
+  await flushPromises()
+  expect(api.newSession.start).toHaveBeenCalledTimes(1)
+  expect(api.studio.assign).toHaveBeenCalledExactlyOnceWith({ id: prototype, expected: null, session: 'neu' })
+  expect(wrapper.find('[data-retry-assignment]').exists()).toBe(false)
 })

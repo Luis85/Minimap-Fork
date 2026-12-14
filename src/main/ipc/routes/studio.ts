@@ -3,6 +3,8 @@
  * des Fensters (S8); geschrieben wird nur hier im Hauptprozess (S2). Nach
  * jedem Schreiben liest der Wächter des Fensters gleich neu.
  */
+import { sessionByAnyId } from '../../../shared/session'
+import { receivesStudioFeedback } from '../../../shared/studio/session-target'
 import type { AbsolutePath } from '../../../shared/brands'
 import { studio, type ResolvedSource, type StudioWriteResult } from '../../../shared/contract/studio'
 import { readPrototypeText } from '../../../shared/studio/prototype-file'
@@ -104,10 +106,17 @@ export function routeStudio(router: AppRouter, parts: StudioParts): Disposable {
         if ('ok' in removed) forgetAssignment(environment, id)
         return removed
       }),
-    assign: ({ id, session }, sender) =>
+    assign: ({ id, session, expected }, sender) =>
       write(sender, async (environment) => {
         try {
-          assignments.assign(environment, id, session ?? undefined)
+          if (session) {
+            const target = sessionByAnyId(await parts.sessionsOf(environment, { fresh: true }), session)
+            if (!target || !receivesStudioFeedback(target)) return { reason: 'unsupported-session' }
+            if (registry.environmentOf(sender)?.path !== environment) return noEnvironment
+          }
+          const outcome = assignments.assign(environment, id, session ?? undefined, expected)
+          if (outcome !== 'assigned') return { reason: outcome }
+          if (assignments.of(environment)[id] !== (session ?? undefined)) return { reason: 'failed' }
           return { ok: true }
         } catch (error) {
           log.error('Studio: Session zuordnen', error)

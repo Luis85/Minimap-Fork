@@ -108,6 +108,18 @@ defineExpose({ focusList, showAddMenu, addMenu })
 <template>
   <div class="studio-panel">
     <div ref="list" class="scroller" @keydown="onKeydown">
+      <div v-for="[key, job] in studio.repairs" :key="key" class="problem" role="status">
+        <p>{{ t.studio.start.pending }} {{ job.session }}</p>
+        <button
+          type="button"
+          class="button"
+          :disabled="studio.linking.has(key)"
+          data-retry-assignment
+          @click="studio.retryLink(key)"
+        >
+          {{ t.studio.start.retry }}
+        </button>
+      </div>
       <p v-if="!rows.length && !unset.length" class="empty">{{ t.studio.empty }}</p>
       <ul v-if="rows.length" class="side-items" :aria-label="t.studio.heading">
         <StudioPrototypeRow

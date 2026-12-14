@@ -74,27 +74,30 @@ nordlicht(({ openProject }) => {
     await expect(form).not.toBeVisible()
   })
 
-  test('springt im Baum per Tippen, mit „Datei suchen“ über dem Baum und ohne Fußleiste (dateien/23)', async () => {
+  test('springt im Baum per Tippen, mit „Alle zuklappen“ über dem Baum und ohne Fußleiste (dateien/23)', async () => {
     await openProject()
     await expect(find('#environment-explorer footer')).not.toBeAttached()
-    // Von oben nach unten: „Datei suchen“, dann der Baum. Die Suche steht im Explorer statt
-    // in der Titelzeile; der Ordnerwechsel bleibt in der Titelzeile (app-rahmen/31).
+    // Kein Feld „Datei suchen“ mehr, gesucht wird über die Suche der App (app-rahmen/63).
+    // Von oben nach unten: „Alle zuklappen“ in der Kopfzeile des Bereichs (app-rahmen/66), dann der Baum; der
+    // Ordnerwechsel bleibt in der Titelzeile (app-rahmen/31).
+    await expect(find('#environment-explorer .search-trigger')).not.toBeAttached()
     const order = await inPage(() => {
       const top = (selector) => document.querySelector(selector).getBoundingClientRect().top
-      return [top('#environment-explorer .search-trigger'), top('#environment-explorer [role="tree"]')]
+      return [
+        top('#sidebar-panel-explorer .sidebar-heading button[data-action="collapse"]'),
+        top('#environment-explorer [role="tree"]')
+      ]
     })
     expect([...order].sort((a, b) => a - b)).toEqual(order)
-    const searchTrigger = find('#sidebar-panel-explorer button.search-trigger')
-    await expect(searchTrigger).toBeVisible()
-    await expect(searchTrigger).toHaveAttribute('aria-label', 'Datei suchen')
-    await expect(find('kbd', searchTrigger)).toHaveText(isMac ? 'Cmd+P' : 'Ctrl+P', innerText)
-    await expect(find('header.title-bar button.search')).not.toBeAttached()
+    const collapse = find('#sidebar-panel-explorer .sidebar-heading button[data-action="collapse"]')
+    await expect(collapse).toBeVisible()
+    await expect(collapse).toHaveAttribute('aria-label', 'Alle zuklappen')
     await expect(find('#environment-explorer .switch-folder')).not.toBeAttached()
-    // Nur im Reiter „Explorer“.
+    // Nur im Bereich Dateien.
     await sidebarTab('sessions').click()
-    await expect(searchTrigger).not.toBeVisible()
+    await expect(collapse).not.toBeVisible()
     await sidebarTab('explorer').click()
-    await expect(searchTrigger).toBeVisible()
+    await expect(collapse).toBeVisible()
 
     // Tippen springt zum ersten Eintrag mit diesem Anfang; nach einer Pause beginnt ein neues Wort.
     const cursor = () =>

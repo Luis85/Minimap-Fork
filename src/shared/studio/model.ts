@@ -62,6 +62,7 @@ export const STUDIO_WRITE_REASONS = [
   'invalid-fields',
   'newer-version',
   'invalid-source',
+  'unsupported-session',
   'gone',
   'no-environment'
 ] as const

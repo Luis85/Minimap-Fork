@@ -20,6 +20,7 @@ export const autopilot: AutopilotMessages = {
   tickets: {
     stuck: 'Stuck',
     working: 'In progress',
+    assigned: 'Session assigned',
     next: (column: string) => `Next from ${column}`,
     blocked: 'Blocked',
     recent: 'Recent runs',
@@ -50,6 +51,7 @@ export const autopilot: AutopilotMessages = {
       'setup-approval': 'commands not approved',
       'ticket-copy-failed': 'ticket not in worktree',
       'start-failed': 'Claude did not start',
+      'checkout-busy': 'Working directory busy or unavailable. Retry when it is free.',
       'workspace-trust': 'folder not trusted',
       'not-found': 'session not found',
       'link-failed': 'could not update ticket'

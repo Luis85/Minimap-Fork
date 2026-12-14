@@ -62,6 +62,8 @@ export const failures = {
   },
   newSession: {
     workspaceTrust: 'Claude Code verlangt eine Bestätigung für diesen Ordner.',
+    unclear:
+      'Claude Code meldete keine eindeutige Startkennung. Prüfe laufende Sessions. Die Arbeitskopie bleibt vorsorglich belegt.',
     bypassDisclaimer: 'Claude Code verlangt eine Bestätigung, bevor es ohne jede Rückfrage arbeitet.',
     bypassDeclined:
       'Der Hinweis zu bypassPermissions ist nicht bestätigt. Ohne Bestätigung startet Claude Code keine Session ohne Rückfragen.',

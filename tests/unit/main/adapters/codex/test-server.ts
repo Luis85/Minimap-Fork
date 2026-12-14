@@ -46,19 +46,28 @@ function reply(method: unknown, inputModalities: string[]) {
       cwd: open.cwd,
       approvalPolicy: 'never',
       sandbox: { type: 'readOnly', networkAccess: false },
-      thread: { id: 'thread', modelProvider: 'openai_chatgpt_plan' }
+      thread: { id: 'thread', modelProvider: 'openai_chatgpt_plan', status: { type: 'idle' }, turns: [] }
     }
   if (method === 'turn/steer') return { turnId: 'turn' }
   if (method === 'turn/start') return { turn: { id: 'turn' } }
   return {}
 }
-function fixture(images: boolean) {
+interface Runtime {
+  exited: Promise<void>
+  thread: Record<string, unknown>
+  claim: Pipe['claim']
+  markWriter?: Pipe['markWriter']
+}
+function fixture(images: boolean, runtime: Runtime) {
   const inputModalities = images ? ['text', 'image'] : ['text']
   const sent: Record<string, unknown>[] = []
   let notify!: (line: string) => void
   let end!: () => void
   const send = (method: string, params: unknown, id?: number) => notify(JSON.stringify({ method, params, id }))
   const pipe: Pipe = {
+    exited: runtime.exited,
+    claim: runtime.claim,
+    markWriter: runtime.markWriter ?? (async () => ({ dispose: vi.fn() })),
     close: vi.fn(),
     listen(line, finish) {
       notify = line
@@ -69,6 +78,7 @@ function fixture(images: boolean) {
       sent.push(data)
       if (!data['id'] || !data['method']) return
       const result = reply(data['method'], inputModalities)
+      if (data['method'] === 'thread/resume' && result.thread) Object.assign(result.thread, runtime.thread)
       notify(JSON.stringify({ id: data['id'], result }))
     }
   }
@@ -82,13 +92,14 @@ export function setup(
   isolatedProfile?: (account: string, token: string) => Promise<boolean>
 ) {
   const instances: ReturnType<typeof fixture>[] = []
+  const runtime: Runtime = { exited: Promise.resolve(), thread: {}, claim: async () => true }
   const events: NativeEvent[] = []
   const emit = (event: NativeEvent) => events.push(v.parse(nativeEvent, event))
   let token = 'opaque'
   const models = vi.fn(async () => ({ value: [config.model] }))
   const current = async () => ({ token, account: 'one' })
   const connect = vi.fn(async () => {
-    const server = fixture(images)
+    const server = fixture(images, runtime)
     instances.push(server)
     return server.pipe
   })
@@ -108,6 +119,7 @@ export function setup(
   })
   return {
     provider,
+    runtime,
     binary,
     connect,
     models,

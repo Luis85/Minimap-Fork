@@ -14,6 +14,7 @@ const file = { kind: 'file', path: 'docs/clickdummy.html' } as const
 
 async function mountStudio(stored: StoredBrowserTabs, open: () => object = () => ({ documentEpoch: 1 })) {
   const api = createFakeApi()
+  api.answer(browser.save, () => true)
   api.answer(browser.restore, () => stored)
   api.answer(browser.openTab, open as never)
   api.answer(browser.navigate, () => ({ documentEpoch: 2 }))
@@ -291,4 +292,32 @@ describe('Studio-Ansicht: Viewport-Auswahl (design-studio/12)', () => {
         .map((option) => option.text())
     ).toContain('Eigene Größe · 1280 × 768')
   })
+})
+
+it.each([false, true])('bietet nach Neustart die ursprüngliche Größe an (Tab offen %s)', async (opened) => {
+  const tab = { source: dev, prototypeId: 'pr-01m9fh5nt0garhjtdh', viewport: { preset: 'mobile' } } as const
+  const note = {
+    id: 'an-01m9j631vryj1tbam6',
+    prototype: tab.prototypeId,
+    route: dev.route,
+    viewport: { width: 390, height: 844 },
+    area: { x: 0, y: 10, width: 100, height: 50 }
+  }
+  const desktop = { ...tab, viewport: { preset: 'desktop' } } as const
+  const { wrapper } = await mountStudio({
+    tabs: opened ? [desktop] : [],
+    active: 0,
+    draft: { tab, text: 'Weiter', note }
+  })
+  expect(wrapper.findAll('[role="tab"]')).toHaveLength(opened ? 1 : 0)
+  const id = useBrowserTabsStore().activeId
+  if (opened) expect(useBrowserTabsStore().active).toMatchObject(desktop)
+  await wrapper.get('[data-resume-draft]').trigger('click')
+  await flushPromises()
+  const store = useBrowserTabsStore()
+  expect(store.active).toMatchObject(tab)
+  if (opened) expect(store.activeId).toBe(id)
+  expect(store.tabs).toHaveLength(1)
+  expect(wrapper.find('[data-resume-draft]').exists()).toBe(false)
+  expect(store.draft?.text).toBe('Weiter')
 })

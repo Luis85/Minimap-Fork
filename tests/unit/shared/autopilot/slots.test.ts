@@ -72,6 +72,7 @@ describe('Die Session nach launched (Q43)', () => {
     const failures = [failure]
     const sessions = [
       runningIn('auto', 'C:/wt/f-01', true),
+      session({ id: 'chat', kind: 'native', status: 'running', worktree: 'C:/wt/f-01' }),
       session({ id: 'aus', status: 'ended', worktree: 'C:/wt/f-01' }),
       runningIn('fremd', 'C:/wt/f-02')
     ]

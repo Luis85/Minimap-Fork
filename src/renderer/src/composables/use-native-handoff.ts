@@ -102,6 +102,7 @@ export function useNativeHandoff(props: HandoffProps, close: () => void) {
       ])
       if (disposed) return
       if ('value' in relations) info.value = relations.value
+      if (info.value?.pending?.unclear) failure.value = t.value.unclear
       if ('value' in locations) folders.value = locations.value
       choices.value = available
       folder.value = folders.value.find((item) => item.path === props.cwd)?.key ?? ''
@@ -161,6 +162,7 @@ export function useNativeHandoff(props: HandoffProps, close: () => void) {
       if (!disposed && (await store.open(reply.value))) close()
     } catch {
       failure.value = t.value.unclear
+      preview.value = undefined
     } finally {
       busy.value = false
     }

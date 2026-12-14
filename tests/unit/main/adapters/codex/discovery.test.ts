@@ -121,7 +121,14 @@ it('baut beim Lesen keinen Server auf und verweigert ungeprüfte Profile', async
 })
 it('schließt bei einer abgelaufenen Leseabfrage niemals die Chat-Verbindung', async () => {
   vi.useFakeTimers()
-  const pipe = { send: vi.fn(), listen: vi.fn(), close: vi.fn() }
+  const pipe = {
+    send: vi.fn(),
+    listen: vi.fn(),
+    close: vi.fn(),
+    exited: Promise.resolve(),
+    claim: vi.fn(),
+    markWriter: vi.fn()
+  }
   const rpc = createRpc(pipe, vi.fn())
   const result = rpc.inspect('thread/list', {})
   await vi.advanceTimersByTimeAsync(18000)

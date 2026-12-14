@@ -82,6 +82,24 @@ it('zeigt den echten Lauf mit Quellfassung und ohne Zurücksetzen der Simulation
   expect(wrapper.text()).not.toContain('Reset')
   expect(wrapper.find('[data-mode="simulate"]').exists()).toBe(false)
 })
+it.each([
+  ['de', 'Bitte auf sein Ende warten.'],
+  ['en', 'Wait for it to finish.']
+] as const)('erklärt auf %s, warum der Neustart noch gesperrt ist', async (language, message) => {
+  const api = createFakeApi()
+  api.answer(workflowRuns.list, () => ({ items: [item()] }))
+  api.answer(workflowRuns.control, () => ({ reason: 'effectPending' }))
+  const { wrapper } = mountWithApp(RunMonitor, {
+    props: { runId: 'run', active: true },
+    api,
+    stubs: { WorkflowCanvas: true },
+    language
+  })
+  await flushPromises()
+  await useWorkflowRunsStore().change({ kind: 'restart', runId: 'run', sequence: 1 })
+  await flushPromises()
+  expect(wrapper.get('[role=alert]').text()).toContain(message)
+})
 it('behält offene Aufgaben und die Unterscheidung zwischen Schätzung und Messwert in beiden Berichten', () => {
   const data = item()
   const report = runReport(data, de.workflows)

@@ -123,6 +123,29 @@ describe('SidePanel: `/` im Bereich Sessions (suche/07, Q27)', () => {
   })
 })
 
+describe('SidePanel: `/` im Bereich Dateien (app-rahmen/63)', () => {
+  const slash = (target: Element) => {
+    const event = new KeyboardEvent('keydown', { key: '/', bubbles: true, cancelable: true })
+    target.dispatchEvent(event)
+    return event
+  }
+
+  it('öffnet die Suche mit „Dateien“ von jeder Stelle des Bereichs', async () => {
+    const wrapper = await panel('explorer')
+    const event = slash(wrapper.get('#sidebar-panel-explorer').element)
+    expect(event.defaultPrevented).toBe(true)
+    expect(useDialogsStore().open).toEqual({ kind: 'app-search', tab: 'files' })
+  })
+
+  it('nicht beim Tippen in einem Feld', async () => {
+    const wrapper = await panel('explorer')
+    const field = document.createElement('input')
+    wrapper.get('#sidebar-panel-explorer').element.append(field)
+    expect(slash(field).defaultPrevented).toBe(false)
+    expect(useDialogsStore().open).toBeUndefined()
+  })
+})
+
 describe('SidePanel: „Alle zuklappen“ im Bereich Sessions (suche/07)', () => {
   it('steht in der Kopfzeile (app-rahmen/66) und klappt den Baum zu', async () => {
     const wrapper = await panel()

@@ -63,3 +63,9 @@ export function readCustomViewport(width: string, height: string): Viewport | 'o
   if (w === undefined || h === undefined || w < wl.min || w > wl.max || h < hl.min || h > hl.max) return 'out-of-range'
   return { preset: 'custom', width: w, height: h }
 }
+
+/** Auch bei gleicher Quelle kann der Entwurf in einer anderen Größe entstanden sein. */
+export function sameViewport(a: Viewport, b: Viewport): boolean {
+  if (a.preset === 'custom') return b.preset === 'custom' && a.width === b.width && a.height === b.height
+  return a.preset === b.preset
+}

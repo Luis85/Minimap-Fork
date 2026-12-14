@@ -1,6 +1,21 @@
-const { appendFileSync, existsSync, writeFileSync } = require('node:fs')
+const { appendFileSync, existsSync, readFileSync, writeFileSync } = require('node:fs')
 
 const [file, attachId] = process.argv.slice(2)
+// Beim Start der nächsten Test-PTY die vorige PID unabhängig vom Hauptprozess prüfen.
+if (/^helfer[0-2]$/.test(attachId)) {
+  const marker = file + '.spawns'
+  const previous = existsSync(marker) && JSON.parse(readFileSync(marker, 'utf8').trim().split('\n').at(-1)).pid
+  let state = 'erstes'
+  if (previous) {
+    try {
+      process.kill(previous, 0)
+      state = 'lebt'
+    } catch (error) {
+      state = error.code
+    }
+  }
+  appendFileSync(marker, JSON.stringify({ pid: process.pid, state, time: Date.now() }) + '\n')
+}
 writeFileSync(file, '')
 
 if (attachId.startsWith('scheitert')) {

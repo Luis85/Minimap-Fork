@@ -7,6 +7,7 @@ const id = v.pipe(v.string(), v.nonEmpty())
 const count = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
 const sequence = v.pipe(count, v.minValue(1))
 export const holdReasonSchema = v.picklist([
+  'checkout-busy',
   'profile',
   'target',
   'sensitive',
@@ -65,6 +66,15 @@ const snapshot = v.object({
   checkpoints: v.pipe(v.array(checkpoint), v.nonEmpty())
 })
 export type WorkflowRun = v.InferOutput<typeof snapshot>
+
+/** Auch alte Journale ohne source.kind kennzeichnen den Neustart am ersten Prüfpunkt. */
+export function restartedFrom(run: WorkflowRun, point: { runId: string; sequence: number }) {
+  return (
+    run.checkpoints[0]?.kind === 'restart' &&
+    run.source?.runId === point.runId &&
+    run.source.sequence === point.sequence
+  )
+}
 
 function validCheckpoint(run: WorkflowRun, entry: WorkflowCheckpoint, index: number, nodes: Set<string>) {
   const { state } = entry

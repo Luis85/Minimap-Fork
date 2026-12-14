@@ -1,7 +1,7 @@
 export const nativeActions = {
   title: 'Session actions',
   preview: 'Preview app',
-  handoff: 'Continue elsewhere',
+  handoff: 'Hand off work…',
   team: 'Agent team',
   automation: 'Automations',
   example: 'http://localhost:3000',

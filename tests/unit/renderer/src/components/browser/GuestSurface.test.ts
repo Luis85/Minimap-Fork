@@ -178,7 +178,7 @@ describe('Gastfläche: Viewport (design-studio/12)', () => {
   it('meldet den Rahmen eines offenen Tabs an den Store (Maßstab für die Markierungen)', async () => {
     const { wrapper } = mountSurface(false, { preset: 'desktop' })
     const store = useBrowserTabsStore()
-    const tabId = store.newTab()!.id
+    const tabId = (await store.newTab())!.id
     await wrapper.setProps({ tabId })
     expect(store.frames.get(tabId)).toMatchObject({ layout: { width: 1440, height: 900 } })
     expect(store.frames.get(tabId)?.scale).toBeCloseTo(600 / 1440, 9)

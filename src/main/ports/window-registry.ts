@@ -23,7 +23,7 @@ interface EnvironmentPage {
 }
 
 /** Zustimmung zum Schließen. Erst nach allen Rückfragen darf das Fenster Aufträge stoppen. */
-export type ClosePermission = true | { stop(): Promise<void> }
+export type ClosePermission = true | { stop(): Promise<void | boolean> }
 
 export interface WindowRegistry {
   /** Die Umgebung, die die Seite zeigt. `null`: die Startseite oder kein Fenster der App. */

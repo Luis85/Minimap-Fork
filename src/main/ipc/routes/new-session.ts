@@ -31,6 +31,7 @@ import type { Disposable } from '../../ports/disposable'
 import type { CopyNote, StartPhase } from '../../../shared/session-progress'
 import { environmentPathIn, reportSessionProgress } from './window'
 import { startCancels } from './start-cancels'
+import { manualReservation, type ManualCheckout } from './confirm-writer'
 
 /** So oft geht die Ausgabe der Vorbereitung höchstens an die Seite. */
 const OUTPUT_EVERY_MS = 100
@@ -91,6 +92,7 @@ function dialogInput(
 }
 
 export interface NewSessionRouteDependencies extends NewSessionDependencies {
+  checkout?: ManualCheckout
   chatAllowed?: (root: string, folder: string, providerId: string) => boolean
   platform: NewSessionDependencies['platform'] & Pick<HostPlatform, 'claudeTerminal' | 'shellVariables'>
   data: NewSessionDependencies['data'] & Pick<ClaudeData, 'settingsVariables' | 'claudeDefaults'>
@@ -111,6 +113,27 @@ export interface NewSessionRouteDependencies extends NewSessionDependencies {
     ): Promise<WorktreeForm>
     /** Gäbe es Befehle der Vorbereitung (worktree-management/06)? */
     expectsSetup(environmentPath: string): Promise<boolean>
+  }
+}
+
+function manualStart(
+  parts: NewSessionRouteDependencies,
+  root: AbsolutePath,
+  page: Page,
+  signal: AbortSignal,
+  label?: string
+): NewSessionDependencies {
+  const { checkout } = parts
+  if (!checkout) return parts
+  return {
+    ...parts,
+    reserveManual: manualReservation(
+      checkout,
+      root,
+      page,
+      () => !signal.aborted && !page.isDestroyed() && parts.registry.environmentOf(page)?.path === root,
+      label
+    )
   }
 }
 
@@ -171,7 +194,7 @@ export function routeNewSession(router: AppRouter, dependencies: NewSessionRoute
         }
         const running = cancels.begin(sender, requestId)
         return startNewSession(
-          dependencies,
+          manualStart(dependencies, path, sender, running.signal, request?.name),
           path,
           input,
           sender,

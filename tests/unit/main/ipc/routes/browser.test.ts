@@ -47,10 +47,11 @@ function setup(options: Parameters<typeof fakeBrowserHost>[0] = {}) {
   const scopes = createWindowScopes(vi.fn())
   const watcher = fakeFileWatcher()
   const captureStore = fakeCaptureStore()
+  const appData = memoryAppData()
   const studio = createBrowserStudio({
     host,
     captureStore,
-    appData: memoryAppData(),
+    appData,
     scopeOf: scopes.scopeOf,
     log: { error: vi.fn() },
     watcher,
@@ -66,7 +67,7 @@ function setup(options: Parameters<typeof fakeBrowserHost>[0] = {}) {
   )
   const snapshots = (page: FakePage) =>
     page.send.mock.calls.filter(([channel]) => channel === browser.snapshotChanged.channel).map(([, value]) => value)
-  return { host, scopes, studio, route, snapshots, watcher, captureStore }
+  return { host, scopes, studio, route, snapshots, watcher, captureStore, appData }
 }
 
 describe('Browser-Tabs im Hauptprozess', () => {
@@ -332,9 +333,9 @@ describe('Browser-Tabs im Hauptprozess', () => {
     const stored: StoredBrowserTabs = {
       tabs: [{ source: dev, prototypeId: 'pr-1', viewport: { preset: 'mobile' } }],
       active: 0,
-      draft: { tab: 0, text: 'Knopf größer' }
+      draft: { tab: { source: dev, prototypeId: 'pr-1', viewport: { preset: 'mobile' } }, text: 'Knopf größer' }
     }
-    route.send(browser.save, stored, fakePage(1))
+    expect(await route.call(browser.save, stored, fakePage(1))).toBe(true)
     expect(await route.call(browser.restore, undefined, fakePage(1))).toEqual(stored)
     expect(await route.call(browser.restore, undefined, fakePage(2))).toEqual({ tabs: [], active: 0, draft: null })
   })
@@ -431,4 +432,28 @@ describe('Browser-Tabs im Hauptprozess', () => {
         path
       ).not.toHaveProperty('documentEpoch')
   })
+})
+
+it('bestätigt die Sicherung ohne offenen Tab und weist Schreibfehler und fremde Fassungen ab', async () => {
+  const { route, appData } = setup()
+  const page = fakePage(1)
+  const stored: StoredBrowserTabs = {
+    tabs: [],
+    active: 0,
+    draft: { tab: { source: dev, viewport: { preset: 'desktop' } }, text: 'Entwurf' }
+  }
+  expect(await route.call(browser.save, stored, fakePage(2))).toBe(false)
+  expect(await route.call(browser.save, stored, page)).toBe(true)
+  expect(await route.call(browser.restore, undefined, page)).toEqual(stored)
+  const empty = { ...stored, draft: null }
+  const write = vi.spyOn(appData, 'update')
+  write.mockImplementationOnce(() => {})
+  expect(await route.call(browser.save, empty, page)).toBe(false)
+  write.mockImplementationOnce(() => {
+    throw new Error('voll')
+  })
+  expect(await route.call(browser.save, empty, page)).toBe(false)
+  expect(await route.call(browser.restore, undefined, page)).toEqual(stored)
+  expect(await route.call(browser.save, empty, page)).toBe(true)
+  expect(await route.call(browser.restore, undefined, page)).toEqual(empty)
 })

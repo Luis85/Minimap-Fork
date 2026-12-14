@@ -125,7 +125,7 @@ export interface BrowserStudio extends Disposable {
   /** Löscht die Aufnahmen einer gelöschten Rückmeldung. */
   removeNoteCaptures(root: AbsolutePath, noteId: string): Promise<void>
   restore(root: AbsolutePath): StoredBrowserTabs
-  save(root: AbsolutePath, stored: StoredBrowserTabs): void
+  save(root: AbsolutePath, stored: StoredBrowserTabs): boolean
   /** Ob die Seite ein Gast ist: Die Wächter der App-Seiten lassen ihn aus (S9). */
   isGuest(page: Pick<Page, 'id'>): boolean
   /** Ein Schritt des Studio-Werkzeugs im Prüftab (design-studio/20). */
@@ -404,9 +404,19 @@ export function createBrowserStudio({
     },
     save(root, stored) {
       try {
-        appData.setKey(APP_FILES.browserTabs, root, stored.tabs.length ? stored : undefined)
+        // Bei einer neueren Dateifassung ruft der Adapter die Änderung nicht auf.
+        let written = false
+        appData.update(APP_FILES.browserTabs, (current) => {
+          const next = isRecord(current) ? { ...current } : {}
+          if (stored.tabs.length || stored.draft) next[root] = stored
+          else delete next[root]
+          written = true
+          return next
+        })
+        return written
       } catch (error) {
         log.error('Browser-Tabs merken', error)
+        return false
       }
     },
     isGuest: (page) => host.isGuest(page),

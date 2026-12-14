@@ -17,6 +17,10 @@ import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
 import { m } from '../composables/use-i18n'
 import { reportError } from '../errors/report-error'
+import type { StoredTab } from '../../../shared/browser'
+import { noteOrigin, storedTab } from '../browser/tabs'
+import { useStudioStore } from './studio'
+import { NOTICE_TTL, useNoticesStore } from './notices'
 import { notesPlacement } from '../frame/studio-layout'
 import {
   defaultFilter,
@@ -58,6 +62,7 @@ export const useStudioNotesStore = defineStore('studio-notes', () => {
   /** Warum das letzte Speichern oder Löschen nicht ging, als Wort (`locked`: „Gesperrt“). */
   const problem = ref<StudioWriteReason>()
   const saving = ref(false)
+  const discardFailed = ref(false)
   /** Was die App zuletzt selbst geschrieben hat; erkennt eigene Stände und von außen ersetzte. */
   const ownWrites = shallowRef<ReadonlyMap<string, OwnWrite>>(new Map())
   /** Die eben gespeicherte Rückmeldung, kurz hervorgehoben. */
@@ -133,12 +138,13 @@ export const useStudioNotesStore = defineStore('studio-notes', () => {
   }
 
   /** Ein neuer Entwurf beginnt: Text leer, Widerspruch und Grund weg, die Spalte sichtbar. */
-  function begin(fields: NoteDraftFields, text = ''): void {
-    discardCapture()
+  function begin(fields: NoteDraftFields, text: string, origin: StoredTab): void {
+    if (tabs.draft?.note) return show()
     conflict.value = undefined
+    discardFailed.value = false
     problem.value = undefined
     show()
-    tabs.setDraft(text, fields)
+    tabs.setDraft(text, fields, origin)
   }
 
   const routeOf = (url: string | undefined): string => (url ? canonicalRoute(url) : '/')
@@ -157,9 +163,10 @@ export const useStudioNotesStore = defineStore('studio-notes', () => {
       show()
       return unused(request)
     }
-    if (!tab?.prototypeId || !page) return unused(request)
+    const origin = storedTab(tab)
+    if (!tab?.prototypeId || !origin || page?.tabId !== tab.id) return unused(request)
     const { route = routeOf(tab.guest?.url), ...target } = requestTarget(request, page.scroll?.y ?? 0)
-    begin({ id: newId(), prototype: tab.prototypeId, route, viewport: page.viewport, ...target })
+    begin({ id: newId(), prototype: tab.prototypeId, route, viewport: page.viewport, ...target }, '', origin)
   }
 
   /** Rückmeldungen gehören zu einem Prototyp; die Aufnahme eines Bereichs bliebe sonst liegen. */
@@ -172,27 +179,44 @@ export const useStudioNotesStore = defineStore('studio-notes', () => {
     const note = find(id)
     if (!note) return
     const { kind: _kind, file: _file, version, revision, comment, ...rest } = note
-    begin({ ...rest, editing: true, baseVersion: version, baseRevision: revision }, comment)
+    const matching = tabs.tabs.find((tab) => !tab.check && tab.prototypeId === note.prototype)
+    const source = useStudioStore().sourceOf(note.prototype) ?? matching?.source
+    const origin = source && noteOrigin(note, source)
+    if (!origin) {
+      useNoticesStore().show({
+        kind: 'window',
+        tone: 'error',
+        text: m().browser.draftUnavailable,
+        ttl: NOTICE_TTL.window
+      })
+      return
+    }
+    begin({ ...rest, editing: true, baseVersion: version, baseRevision: revision }, comment, origin)
   }
 
   function setText(text: string): void {
-    if (tabs.draft) tabs.setDraft(text)
+    if (tabs.draft && !saving.value) tabs.setDraft(text)
   }
 
-  /** Die Aufnahme eines verworfenen neuen Entwurfs gehört zu keiner Rückmeldung: weg damit (design-studio/14). */
-  function discardCapture(): void {
-    const captureId = tabs.draft?.note?.captureId
-    if (captureId) api.browser.discardCapture({ captureId })
-  }
-
-  /** „Abbrechen“: der Entwurf geht, eine unbenutzte Aufnahme auch. */
-  function cancel(): void {
-    discardCapture()
-    close()
+  /** Erst nach bestätigtem Verwerfen gehört die Aufnahme keinem Entwurf mehr. */
+  async function cancel(): Promise<void> {
+    if (!tabs.draft || saving.value) return
+    const captureId = tabs.draft.note?.captureId
+    saving.value = true
+    try {
+      discardFailed.value = !(await tabs.discardDraft())
+      if (discardFailed.value) return
+      conflict.value = undefined
+      problem.value = undefined
+      if (captureId) api.browser.discardCapture({ captureId })
+    } finally {
+      saving.value = false
+    }
   }
 
   function close(): void {
     conflict.value = undefined
+    discardFailed.value = false
     problem.value = undefined
     tabs.setDraft(null)
   }
@@ -218,6 +242,7 @@ export const useStudioNotesStore = defineStore('studio-notes', () => {
     const comment = current ? commentOf(current.text) : undefined
     if (!fields || comment === undefined || saving.value) return
     saving.value = true
+    discardFailed.value = false
     problem.value = undefined
     try {
       const result = await send(fields, comment)
@@ -249,7 +274,7 @@ export const useStudioNotesStore = defineStore('studio-notes', () => {
   function loadCurrent(): void {
     const now = conflict.value
     const fields = tabs.draft?.note
-    if (now?.kind !== 'changed' || !fields) return
+    if (saving.value || now?.kind !== 'changed' || !fields) return
     conflict.value = undefined
     tabs.setDraft(now.comment, { ...fields, baseVersion: now.version, baseRevision: now.revision })
   }
@@ -257,7 +282,7 @@ export const useStudioNotesStore = defineStore('studio-notes', () => {
   /** „Als neue Rückmeldung speichern“: neue ID, dasselbe Ziel; der Entwurf geht nicht verloren. */
   async function saveAsNew(): Promise<void> {
     const current = tabs.draft
-    if (!current?.note) return
+    if (saving.value || !current?.note) return
     const { editing: _e, baseVersion: _v, baseRevision: _r, createdAt: _c, review: _w, ...rest } = current.note
     conflict.value = undefined
     tabs.setDraft(current.text, { ...rest, id: newId() })
@@ -269,14 +294,19 @@ export const useStudioNotesStore = defineStore('studio-notes', () => {
     const current = tabs.draft
     const fields = current?.note
     const comment = current ? commentOf(current.text) : undefined
-    if (!fields?.createdAt || comment === undefined) return
+    if (saving.value || !fields?.createdAt || comment === undefined) return
     const { id, prototype, createdAt, route, viewport, targets, area, pageKeys } = fields
     const review = fields.review ?? 'open'
     const revision = (fields.baseRevision ?? 0) + 1
     const note = { id, prototype, createdAt, revision, route, viewport, review, targets, area, pageKeys, comment }
     conflict.value = undefined
-    const result = await api.studioNotes.restore(note).catch(failed('Wiederherstellen'))
-    if (settle(id, result, comment, review)) close()
+    saving.value = true
+    try {
+      const result = await api.studioNotes.restore(note).catch(failed('Wiederherstellen'))
+      if (settle(id, result, comment, review)) close()
+    } finally {
+      saving.value = false
+    }
   }
 
   /** Erledigen, wieder öffnen oder „Zur Prüfung“: gegen den gelesenen Stand. */
@@ -401,6 +431,7 @@ export const useStudioNotesStore = defineStore('studio-notes', () => {
     conflict,
     problem,
     saving,
+    discardFailed,
     saved,
     placement,
     inSidebar,
@@ -421,6 +452,7 @@ export const useStudioNotesStore = defineStore('studio-notes', () => {
     toggle,
     setFilter,
     reveal,
+    show,
     find
   }
 })

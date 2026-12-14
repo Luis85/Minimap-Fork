@@ -54,6 +54,10 @@ export const studio: StudioMessages = {
     cancel: 'Cancel'
   },
   start: {
+    pending: 'Session started. Studio assignment pending.',
+    conflict: (name, session) =>
+      `Session ${session} started. Studio kept the newer assignment for “${name}”. You can choose a session from the prototype menu in Studio.`,
+    retry: 'Retry assignment',
     createName: 'Prototype',
     prompt: (name, source) => `Work on the prototype “${name}” (${source}).`
   },
@@ -125,6 +129,8 @@ export const studio: StudioMessages = {
       chars: (count) => `${count} / 2,000`,
       save: 'Save',
       cancel: 'Discard',
+      discardFailed: 'Draft not discarded. The local change could not be saved.',
+      retryDiscard: 'Retry discard',
       areaAt: (width, height, x, y) => `Area ${width} × ${height} at ${x}, ${y}`,
       changed: (revision) => `Changed in the meantime · r${revision}`,
       loadCurrent: 'Load current version',
@@ -274,6 +280,7 @@ export const studio: StudioMessages = {
     exists: 'Already exists',
     'newer-version': 'Saved by a newer version',
     locked: 'Locked',
+    'unsupported-session': 'Studio feedback requires a Claude Code background terminal session.',
     'invalid-source': 'Source rejected',
     other: 'Not saved'
   }

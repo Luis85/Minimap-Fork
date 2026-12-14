@@ -63,10 +63,20 @@ export interface QueueInput {
  * - `human`: `ready-for-human`; das setzt ein Mensch um, nie der Autopilot.
  * - `type`: nicht `task` oder `bug` (Q2), gelesen wie beim Start (`autopilotEntryOf`).
  * - `live`: An ihm oder in seinem Worktree lebt eine Session, auch eine freie (Q2, Q24).
+ * - `unknown`: Die verknüpfte Session fehlt oder ihr Ende ist ungewiss.
  * - `worktree-missing`: Sein Worktree fehlt, Git führt den Eintrag noch; erst Aufräumen oder Entfernen gibt es frei (Q37).
  * - `blocked`: Ein `Blocked by` ist im Hauptordner nicht `resolved` oder fehlt (Q2, Q50).
  */
-export const HOLD_REASONS = ['closed', 'triage', 'human', 'type', 'live', 'worktree-missing', 'blocked'] as const
+export const HOLD_REASONS = [
+  'closed',
+  'triage',
+  'human',
+  'type',
+  'live',
+  'unknown',
+  'worktree-missing',
+  'blocked'
+] as const
 
 export type HoldReason = (typeof HOLD_REASONS)[number]
 
@@ -155,6 +165,23 @@ export function isWorkingSession(session: QueueSession): boolean {
 
 type FindSession = (id: string) => QueueSession | undefined
 
+/** Ein abgerissener Chat hat weder Ort noch Status. Nur ein bestätigtes Ende gibt sein Ticket frei. */
+function holdsTicket(session: QueueSession) {
+  if (session.archived) return false
+  return session.status !== 'ended' || session.location !== 'nowhere'
+}
+
+/** Dieselbe Zuordnung für Auswahl, letzte Startprüfung, erneuten Versuch und Einstieg im Dialog. */
+export function ticketClaim<T extends QueueSession>(
+  ticket: Pick<Ticket, 'sessions'>,
+  find: (id: string) => T | undefined
+): { reason: 'live' | 'unknown'; session?: T } | undefined {
+  const session = linkedSessions(ticket, find).find(holdsTicket)
+  if (session) return { reason: isLiveSession(session) && session.status ? 'live' : 'unknown', session }
+  if (ticket.sessions.some((id) => !find(id))) return { reason: 'unknown' }
+  return undefined
+}
+
 type TicketState =
   | { kind: 'pickable'; worktree?: string }
   | { kind: 'held'; reason: HoldReason }
@@ -162,14 +189,14 @@ type TicketState =
   | undefined
 
 /**
- * `live`: An ihm oder in seinem Worktree lebt eine Session, auch eine freie.
+ * `claim`: Eine verknüpfte oder im Worktree lebende Session hält das Ticket.
  * `working`: eine davon arbeitet (`isWorkingSession`).
  */
 interface Facts {
   input: QueueInput
   column: string | undefined
   worktree: QueueWorktree | undefined
-  live: boolean
+  claim: 'live' | 'unknown' | undefined
   working: boolean
 }
 
@@ -177,12 +204,12 @@ interface Facts {
 const isBlocked = (ticket: Ticket, input: QueueInput): boolean =>
   openBlockers(ticket, input.tickets, input.doneInMain ?? []).length > 0
 
-function holdReason(ticket: Ticket, { input, worktree, live }: Facts): HoldReason | undefined {
+function holdReason(ticket: Ticket, { input, worktree, claim }: Facts): HoldReason | undefined {
   if (!isOpenWork(ticket)) return 'closed'
   if (inTriage(ticket)) return 'triage'
   if (ticket.status === 'ready-for-human') return 'human'
   if (!autopilotEntryOf(ticket.type)) return 'type'
-  if (live) return 'live'
+  if (claim) return claim
   if (worktree?.state?.kind === 'missing') return 'worktree-missing'
   if (isBlocked(ticket, input)) return 'blocked'
   return undefined
@@ -204,13 +231,10 @@ function stateOf(ticket: Ticket, facts: Facts): TicketState {
 /** Der Stand eines Tickets aus seinem Worktree und den Sessions an ihm und darin. */
 function ticketState(ticket: Ticket, input: QueueInput, column: string | undefined, find: FindSession): TicketState {
   const worktree = ticketWorktreeAmong(input.worktrees, ticket)
-  const around = [
-    ...linkedSessions(ticket, find),
-    ...(worktree ? input.sessions.filter((session) => session.worktree === worktree.path) : [])
-  ]
-  const live = around.some(isLiveSession)
-  const working = around.some(isWorkingSession)
-  return stateOf(ticket, { input, column, worktree, live, working })
+  const inside = worktree ? input.sessions.filter((session) => session.worktree === worktree.path) : []
+  const claim = ticketClaim(ticket, find)?.reason ?? (inside.some(isLiveSession) ? 'live' : undefined)
+  const working = inside.some(isWorkingSession) || linkedSessions(ticket, find).some(isWorkingSession)
+  return stateOf(ticket, { input, column, worktree, claim, working })
 }
 
 /** Die Warteschlange des Wächters; siehe `AutopilotQueue`. */

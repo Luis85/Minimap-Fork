@@ -52,7 +52,13 @@ const failureFacts = {
 }
 
 const failedStart = schemaOf<FailedStart>()(
-  v.object({ ticket: path, reason: v.picklist(UNATTENDED_START_REASONS), at: v.number(), ...failureFacts })
+  v.object({
+    ticket: path,
+    reason: v.picklist(UNATTENDED_START_REASONS),
+    at: v.number(),
+    copyPending: v.optional(v.literal(true)),
+    ...failureFacts
+  })
 )
 
 /** Ohne die Ausgabe und was die Ursache betrifft: Die zeigt „Hängengeblieben“ (`AutopilotRunView`). */

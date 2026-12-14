@@ -15,6 +15,7 @@ import {
 } from '../support/harness.mjs'
 import { host } from '../support/driver.mjs'
 import {
+  confirmParallel,
   project,
   backToGrid,
   showFeatures,
@@ -51,7 +52,13 @@ nordlicht(({ openProject, start }) => {
         // Mit dem Haken „Gleich eine Session starten“ nennt der Knopf die Standard-Vorlage (session-templates/05).
         await find('button*=Anlegen + Feature klären', find('dialog[open]')).click()
         // Erst entstehen die Dateien samt Ticket „Erstes Konzept“, dann startet gleich eine Session daran.
+        const question = find('dialog.writer-question[open]')
+        await expect(question).toContainText('Ein anderer Auftrag kann diese Dateien ändern', innerText)
+        await expect(question).toContainText('Terminal-Session', innerText)
+        await expect(find('button.cancel', question)).toBeFocused()
+        await find('button=Einmal parallel starten', question).click()
         await expect(find('.start-terminal')).toBeVisible()
+        await confirmParallel()
         expect(await readFile(join(scratch, 'beta-aendern', 'spec.md'), 'utf8')).toContain('title: "Beta Ändern"')
         const concept = join(scratch, 'beta-aendern', 'issues', '01-erstes-konzept.md')
         expect(await readFile(concept, 'utf8')).toContain('# 01: Erstes Konzept')
@@ -114,8 +121,10 @@ nordlicht(({ openProject, start }) => {
         await find('dialog[open] input').fill('Vier')
         await find('dialog[open] textarea').fill('Neu aus dem Board.')
         await find('button*=Anlegen + Ticket bearbeiten', find('dialog[open]')).click()
-        // Erst entsteht die Datei, dann startet gleich eine Session am Ticket.
+        // Die CLI fordert nach dem ersten Versuch einen weiteren Start mit Terminal.
+        await confirmParallel()
         await expect(find('.start-terminal')).toBeVisible()
+        await confirmParallel()
         expect(await readFile(ticket('04-vier.md'), 'utf8')).toContain('**Status:** needs-triage')
         // Die nachgebaute CLI fragt nach dem Vertrauen: Nein. Ein abgelehnter Start lässt das Ticket, wie es ist.
         await waitUntil(async () =>
@@ -132,6 +141,7 @@ nordlicht(({ openProject, start }) => {
         const unlock = await lockTicket(ticket('04-vier.md'))
         try {
           await find('button=In Minimap bestätigen').click()
+          await confirmParallel()
           await waitUntil(async () =>
             (await inPage(() => document.querySelector('.start-terminal .xterm-rows')?.textContent ?? '')).includes(
               'Vertraust du diesem Ordner?'

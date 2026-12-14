@@ -49,7 +49,8 @@ compose(
     autopilotQuestions: fakeAutopilotQuestionRuns(fixtureRoot),
     logged: (log) => {
       const services = parts.logged(log)
-      return { ...services, ...replaceableSystemHost(log, files), agentProvider: { ...services.agentProvider, turns } }
+      const system = replaceableSystemHost(log, files)
+      return { ...services, ...system, agentProvider: { ...services.agentProvider, turns } }
     },
     // Für den Treiber (`host.autopilot`): der Start ohne Klick, bis der Wächter ihn auslöst (always-on-agents/03).
     exposeUnattendedStart: (start) => {

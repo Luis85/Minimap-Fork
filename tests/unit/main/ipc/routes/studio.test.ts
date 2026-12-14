@@ -70,7 +70,7 @@ describe('Route des Studios', () => {
     env = absolutePath(join(directory, 'projekt'))
     await mkdir(join(env, '.scratch/kunden/prototype/liste'), { recursive: true })
     await writeFile(join(env, clickdummy), '<p>Liste</p>')
-    sessions = []
+    sessions = [{ id: sid('s-1'), cwd: env, lastActivity: 0, archived: false }]
     appData = memoryAppData()
     watcher = fakeFileWatcher()
     page.send.mockClear()
@@ -98,6 +98,26 @@ describe('Route des Studios', () => {
     await expect(create('http://localhost:5173', '/a?b=1')).rejects.toThrow()
     await expect(create('http://example.com', '/')).rejects.toThrow()
     expect(await create('http://localhost:5173', '/kunden')).toEqual({ ok: true })
+  })
+
+  it('verweigert native und unbekannte Ziele vor der Zuordnung', async () => {
+    const route = setUp()
+    await route.call(studio.create, { id, name: 'Liste', source: null }, page)
+    sessions = [{ id: sid('chat'), kind: 'native', cwd: env, archived: false, lastActivity: 0 }]
+    for (const session of [sid('chat'), sid('nicht-gelistet')]) {
+      expect(await route.call(studio.assign, { id, session }, page)).toEqual({ reason: 'unsupported-session' })
+    }
+    expect(appData.stored.has(APP_FILES.studio)).toBe(false)
+  })
+
+  it('weist eine ältere Reparatur nach neuer Zuordnung aus einem anderen Fenster ab', async () => {
+    const route = setUp()
+    await route.call(studio.create, { id, name: 'Liste', source: null }, page)
+    sessions.push({ id: sid('s-2'), cwd: env, archived: false, lastActivity: 0 })
+    await route.call(studio.assign, { id, session: sid('s-2') }, page)
+    const retry = { id, session: sid('s-1'), expected: null }
+    expect(await route.call(studio.assign, retry, page)).toEqual({ reason: 'changed' })
+    expect(appData.stored.get(APP_FILES.studio)).toEqual({ [env]: { [id]: 's-2' } })
   })
 
   it('merkt die Zuordnung lokal in den App-Daten je Umgebung, nicht in der Datei (N14)', async () => {

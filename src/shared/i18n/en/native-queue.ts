@@ -26,5 +26,10 @@ export const nativeQueue = {
   stored: 'Saved draft',
   local: 'Current draft',
   unsaved: 'Local draft could not be saved. Check for changes in another window.',
+  saveAgain: 'Retry saving',
+  leaveUnsaved: 'Chat draft not saved',
+  leaveDetail: 'Closing will discard unsaved changes. The last saved version will be kept.',
+  returnToDraft: 'Return to draft',
+  discardChanges: 'Discard changes',
   full: 'Queue full.'
 }
