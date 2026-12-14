@@ -2,6 +2,7 @@ import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
 import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
+import { useExplorerStore } from '@src/renderer/src/stores/explorer'
 import { useNewSessionStore } from '@src/renderer/src/stores/new-session'
 import { useSessionsStore } from '@src/renderer/src/stores/sessions'
 import { useSettingsStore } from '@src/renderer/src/stores/settings'
@@ -18,14 +19,14 @@ afterEach(() => {
   mounted = undefined
 })
 
-async function panel() {
+async function panel(fileExplorer: unknown = true) {
   const { wrapper } = mountWithApp(SidePanel, {
     props: { environmentName: 'demo', environmentPath: '/projekte/demo' },
     api: {
       settings: { all: () => Promise.resolve({ ...settingDefaults(), sidebarTabs: { '/projekte/demo': 'sessions' } }) },
       newSession: { choices: () => Promise.resolve({ folder: '' }) }
     },
-    stubs: { FileExplorer: true, SidebarResizer: true }
+    stubs: { FileExplorer: fileExplorer, SidebarResizer: true }
   })
   mounted = wrapper
   // Den Einstellungen folgt die App für das ganze Fenster (technik/179).
@@ -179,5 +180,19 @@ describe('SidePanel: „Alle zuklappen“ im Reiter „Work“ (suche/07)', () =
     await flushPromises()
     expect(wrapper.get(group).attributes('aria-expanded')).toBe('false')
     expect(wrapper.find('#sidebar-panel-sessions [data-key="s:a"]').exists()).toBe(false)
+  })
+})
+
+describe('SidePanel: „Alle zuklappen“ im Reiter „Dateien“ (technik/210)', () => {
+  it('steht über dem Baum und klappt alle Ordner des Explorers zu', async () => {
+    // Der Explorer selbst bleibt außen vor; nur sein Platz für Werkzeuge über dem Baum.
+    const wrapper = await panel({ template: '<div><slot name="tools" /></div>' })
+    const collapseAll = vi.spyOn(useExplorerStore(), 'collapseAll')
+    await wrapper.get('#sidebar-tab-explorer').trigger('click')
+    await flushPromises()
+    const collapse = wrapper.get('#sidebar-panel-explorer button.collapse')
+    expect(collapse.attributes('aria-label')).toBe('Alle zuklappen')
+    await collapse.trigger('click')
+    expect(collapseAll).toHaveBeenCalledOnce()
   })
 })
