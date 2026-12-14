@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 04: Kommentar beim Schließen seines Studio-Tabs schützen
 
 **What to build:** Ein ungesendeter Kommentar verliert seinen gespeicherten Kontext oder verschwindet nach Neustart.
@@ -24,10 +28,44 @@ src/renderer/src/stores/browser-tabs.ts:70–89,233–250,327–333 und componen
 
 ## Abnahmekriterien
 
-- [ ] Ein Regressionstest reproduziert den Fehler vor der Korrektur. Danach bestehen Test und Nachstellfolge.
-- [ ] Letzter, linker, eigener und rechter Tab sind mit Text und Aufnahme abgedeckt. Abbruch verändert nichts.
-- [ ] Nach Wiederöffnung stimmen Prototyp, Route und Text. Nur ausdrücklich verworfene Entwürfe fehlen.
+- [x] Ein Regressionstest reproduziert den Fehler vor der Korrektur. Danach bestehen Test und Nachstellfolge.
+- [x] Letzter, linker, eigener und rechter Tab sind mit Text und Aufnahme abgedeckt. Abbruch verändert nichts.
+- [x] Nach Wiederöffnung stimmen Prototyp, Route und Text. Nur ausdrücklich verworfene Entwürfe fehlen.
 
 ## Comments
 
 Nur Vorschlag aus dem [Integrationsreview](../specs/verbesserungsplan.md). Keine zwingende Vorarbeit innerhalb dieses Bereichs. [Prüfstand und Belege](../specs/pruefprotokoll.md).
+
+13.12.2026 · Welle A, erster gemeinsamer Lauf von `npm run check` am Zwischenstand bei `npm run lint` angehalten. Fensterabschluss und Composer-Stile wurden anschließend ausgelagert. Die Regeln bleiben unverändert.
+
+```text
+src/main/app/compose.ts
+  484:1  error  File has too many lines (411). Maximum allowed is 400  max-lines
+src/renderer/src/components/sessions/NativeComposer.vue
+  402:1  error  File has too many lines (410). Maximum allowed is 400  max-lines
+✖ 2 problems (2 errors, 0 warnings)
+```
+
+14.12.2026 · Zweiter gemeinsamer Lauf von `npm run check` bei `npm test` fehlgeschlagen. Die Chat-Vorschau schrieb beim Wechsel der Ansichtsgröße einen Studio-Stand. In `65d70b130` wurden flüchtige Prüftabs auch bei Navigation und Größenwechsel ausgenommen. Die 35 gezielten Tests für Tabs und Vorschau bestanden danach mit unveränderter Erwartung.
+
+```text
+FAIL |dom| tests/unit/renderer/src/components/sessions/NativePreview.test.ts:97:20
+sperrt fremde Adressen, merkt den Prüftab und schreibt keine Studio-Tabs
+AssertionError: expected "vi.fn()" to not be called at all, but actually been called 1 times
+Tests  1 failed | 12570 passed | 40 skipped (12611)
+```
+
+14.12.2026 · Dritter gemeinsamer Lauf von `npm run check` nach 12.571 bestandenen Tests, 40 übersprungenen Tests, Build und Einstiegsbudget in `npm run quality` angehalten. Die Namen des nativen Vertrags sind in `b7a5d0ecf` eindeutig. Der separate Qualitätslauf meldete danach keine Überschreitung.
+
+```text
+> fallow dead-code
+Duplicate exports (2)
+  src/shared/markdown-draft.ts
+    ↔ sessions/native-draft.ts (2 exports)
+    DraftWrite, draftWrite
+✗ 1 duplicate pair (7.93s)
+```
+
+14.12.2026 · Zur Prüfung. Der Entwurf behält den Ursprung statt des Tabindex. Probe D deckt eigenen, letzten und benachbarte Tabs, Aufnahme, erneutes Öffnen, Abbruch und weitere Eingabe während der Sicherung ab. Der temporäre Chat-Prüftab schreibt bei Navigation und Größenwechsel keinen eigenen Studio-Stand. Commits `e45126167` und `65d70b130`.
+
+`npm run check` und `npm run quality:change -- --base 601145ea9` am Stand `b7a5d0ecf` bestanden. [Prüfprotokoll der Welle A](../specs/welle-a-pruefung.md) mit Umfang, Grenzen und den Nachstellfolgen für die gemeinsame Abnahme.

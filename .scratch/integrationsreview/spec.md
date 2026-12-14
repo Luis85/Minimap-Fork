@@ -5,9 +5,13 @@ description: "Prüfung der sechs zusammengeführten Bereiche, ihrer Übergänge 
 
 # Integrationsreview
 
+## 14. Dezember 2026 · Welle A zur Prüfung
+
+[IR-01 bis IR-05 prüfen](specs/welle-a-pruefung.md). Alle fünf Tickets bleiben offen. Vor Welle B pausiert die Umsetzung. M15–M17 bleiben angehalten.
+
 ## 13. Dezember 2026 · PR 34 · 228513c5b · NO-GO
 
-Erster gemeinsamer Prüfstand für Chat, Anbieter, Studio, Markdown, Workflows und Autopilot. **Die Verhaltensregeln für A–C sind vereinbart. Die Umsetzung ist noch nicht beauftragt.** M15–M17 bleiben angehalten.
+Erster gemeinsamer Prüfstand für Chat, Anbieter, Studio, Markdown, Workflows und Autopilot. Die Verhaltensregeln für A–C sind vereinbart. Die Umsetzung wurde zunächst für Welle A beauftragt.
 
 Für den nächsten Schritt gelten der [Umsetzungsplan A–C](specs/stabilisierung-plan.md) und der [Auftrag zur unabhängigen Freigabeprüfung](specs/stabilisierung-review.md). Die ursprünglichen Befunde und das Urteil bleiben als Vergleichsbasis erhalten.
 
