@@ -21,7 +21,7 @@ Folgt auf [ADR 0002](0002-valibot-fuer-den-ipc-vertrag.md) und ersetzt dort den 
 - Ergebnisse und Ereignisse: TypeScript lässt zu, dass der Hauptprozess ein Objekt mit mehr Feldern schickt, als der Typ nennt. Streng geprüft würde daraus ein Fehler, der nur im Entwicklungs-Build auffällt.
 - Ein Backend in Rust (serde) übergeht unbekannte Felder ebenfalls, solange man es nicht anders verlangt.
 
-Die fünf Stellen mit `v.strictObject` (`app.ts`: Fehlerbericht, Stelle des Menüs, Link, Reiter der Seitenleiste; `workflow.ts`: eingeklappte Abschnitte des Backlogs) sind darum `v.object`. Der Test zu app-rahmen/28 prüft jetzt, dass ein weiteres Feld nicht beim Handler ankommt, statt dass die Eingabe abgewiesen wird.
+Die fünf Stellen mit `v.strictObject` (`app.ts`: Fehlerbericht, Stelle des Menüs, Link, Reiter der Seitenleiste – heute die Ribbon-Bereiche in `src/shared/ribbon-areas.ts`, app-rahmen/64; `workflow.ts`: eingeklappte Abschnitte des Backlogs) sind darum `v.object`. Der Test zu app-rahmen/28 prüft jetzt, dass ein weiteres Feld nicht beim Handler ankommt, statt dass die Eingabe abgewiesen wird.
 
 **Nachtrag technik/172 (10. Dezember 2026): Ableiten statt schreiben.** Der Vertrag ist die einzige Liste seiner Einträge. `createApi`, `MinimapApi`, die Fake-API (`tests/unit/fake-api.ts`) und das Manifest entstehen in einer Schleife über `contract`; der Test des Manifests prüft, dass sich jeder Eintrag umwandeln lässt, ohne feste Zahl. Was vorher daneben von Hand stand, steht jetzt am Eintrag:
 

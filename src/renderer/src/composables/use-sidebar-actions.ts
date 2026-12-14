@@ -89,7 +89,7 @@ export function useSidebarActions() {
     navigation.showFeatures()
   }
 
-  const api = {
+  const actions = {
     open,
     openTicket,
     features,
@@ -239,19 +239,19 @@ export function useSidebarActions() {
    */
   const overviews: Record<OverviewArea, () => Promise<boolean> | boolean> = {
     workspace: async () => {
-      await api.workspace()
+      await actions.workspace()
       return true
     },
-    sessions: () => api.allSessions(),
+    sessions: () => actions.allSessions(),
     // Auch aus dem Vollbild; die Anordnung bleibt dahinter behalten und fragt nichts.
     features: () => {
-      api.features()
+      actions.features()
       return true
     },
-    inbox: () => api.inbox(),
-    workflows: () => api.workflows(),
-    studio: () => api.studio()
+    inbox: () => actions.inbox(),
+    workflows: () => actions.workflows(),
+    studio: () => actions.studio()
   }
 
-  return { ...api, overview: (area: OverviewArea) => overviews[area]() }
+  return { ...actions, overview: (area: OverviewArea) => overviews[area]() }
 }

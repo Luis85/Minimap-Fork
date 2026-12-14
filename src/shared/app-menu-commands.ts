@@ -143,7 +143,7 @@ export const appMenuCommands = {
   language: { title: (m) => m.language.menu, menu: 'view', section: 'language' },
   'go-backToGrid': go('backToGrid', 'view', 'Mod+Shift+G'),
   'go-features': go('features', 'view', 'Mod+Shift+F'),
-  // Die Reiter der Seitenleiste (sessions/42); Strg+Umschalt+S war „Session wechseln“.
+  // Die Bereiche Dateien und Sessions des Ribbons (früher Reiter der Seitenleiste, sessions/42); Strg+Umschalt+S war „Session wechseln“.
   'go-explorer': go('explorer', 'view', 'Mod+Shift+E'),
   'go-sessions': go('sessions', 'view', 'Mod+Shift+S'),
   'go-nextNeedsYou': go('nextNeedsYou', 'view', 'Mod+Shift+A'),
