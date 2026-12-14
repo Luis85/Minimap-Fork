@@ -27,6 +27,14 @@ interface SessionNode<S extends TreeSession = TreeSession> {
   session: S
   title: string
   children: TreeNode<S>[]
+  /** Ohne Gruppierung (app-rahmen/73): wo die Session hängt, leise hinter dem Titel. */
+  where?: SessionPlace | undefined
+}
+
+/** Feature und Ticketnummer einer Session, wie die Liste ohne Gruppierung sie nennt. */
+export interface SessionPlace {
+  feature: string
+  ticket?: string
 }
 
 interface FoldNode<S extends TreeSession = TreeSession> {
@@ -105,16 +113,16 @@ export const TERMINALS_KEY = 'f:terminals'
 export const shellKey = (id: string): string => `sh:${id}`
 
 /** Die Überschriften der Gruppen ohne Ticket, in der Sprache der App. */
-interface GroupTitles {
+export interface GroupTitles {
   loose: string
   hosted: string
   terminals: string
 }
 
-const isEnded = (session: TreeSession): boolean => session.status === 'ended'
+export const isEnded = (session: TreeSession): boolean => session.status === 'ended'
 
 /** Die Sessions im Baum: nicht archiviert; beendete nur kürzlich oder mit laufenden Nachkommen. */
-function shownSessions<S extends TreeSession>(input: TreeInput<S>, parentOf: Map<string, S>): S[] {
+export function shownSessions<S extends TreeSession>(input: TreeInput<S>, parentOf: Map<string, S>): S[] {
   const active = input.sessions.filter((session) => !session.archived)
   const keep = new Set(active.filter((s) => !isEnded(s) || input.now - s.lastActivity <= RECENT_ENDED_MS))
   // Die Vorfahren einer laufenden Session bleiben, damit die Kette sichtbar ist.
@@ -135,7 +143,7 @@ export function sessionsInTree<S extends TreeSession>(sessions: readonly S[], no
 }
 
 /** Die Eltern je Session (heutige ID), ohne Kreise und ohne archivierte. */
-function parents<S extends TreeSession>(sessions: readonly S[]): Map<string, S> {
+export function parents<S extends TreeSession>(sessions: readonly S[]): Map<string, S> {
   const find = sessionLookup(sessions.filter((session) => !session.archived))
   const parentOf = new Map<string, S>()
   for (const session of sessions) {
@@ -203,7 +211,7 @@ function sessionNodes<S extends TreeSession>(
 type TicketInput = TreeInput<TreeSession>['tickets'][number]
 
 /** Je Session (heutige ID) der erste Eintrag, der sie in `sessions` führt. */
-function ownerOf<T extends { sessions?: readonly string[] | undefined }, S extends TreeSession>(
+export function ownerOf<T extends { sessions?: readonly string[] | undefined }, S extends TreeSession>(
   owners: readonly T[],
   sessions: readonly S[]
 ): Map<string, T> {
@@ -301,7 +309,7 @@ function groupNode<S extends TreeSession>(
 }
 
 /** „Terminals“: jede Shell eine Zeile, in der Reihenfolge der Erstellung. Shells brauchen nie dich. */
-function terminalsNode<S extends TreeSession>(title: string, shells: readonly TreeShell[]): GroupNode<S> {
+export function terminalsNode<S extends TreeSession>(title: string, shells: readonly TreeShell[]): GroupNode<S> {
   const children = shells.map((shell): ShellNode => ({
     kind: 'shell',
     key: shellKey(shell.id),

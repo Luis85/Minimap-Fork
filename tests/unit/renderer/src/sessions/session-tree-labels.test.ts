@@ -39,6 +39,12 @@ describe('rowLabel', () => {
     expect(label.endsWith(words.sidebar.archiving)).toBe(true)
   })
 
+  it('nennt ohne Gruppierung nach dem Status Feature und Ticketnummer (app-rahmen/73)', () => {
+    const node = { ...sessionNode('a'), where: { feature: 'Alpha', ticket: '12' } }
+    expect(rowLabel(row(node), facts()).startsWith('Titel a, frei, Alpha › 12')).toBe(true)
+    expect(rowLabel(row({ ...node, where: { feature: 'Beta' } }), facts())).toContain('frei, Beta')
+  })
+
   it('sagt bei einer eingeklappten Session, was darunter geschieht', () => {
     const node = sessionNode('a', [sessionNode('b')])
     expect(rowLabel(row(node, false), facts())).toContain(`${words.sidebar.beneath} 1`)

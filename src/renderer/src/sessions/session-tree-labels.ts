@@ -5,7 +5,7 @@
  */
 import type { Messages } from '../../../shared/i18n'
 import type { Session } from '../../../shared/session'
-import type { TreeNode as AnyTreeNode, TreeRow as AnyTreeRow } from './session-tree'
+import type { SessionPlace, TreeNode as AnyTreeNode, TreeRow as AnyTreeRow } from './session-tree'
 import { sessionStatusWord, waitingWord } from './status'
 import { activityWords, descendantActivityCounts, groupActivityWords } from './tree-activity'
 
@@ -39,13 +39,21 @@ function shellLabel(node: ShellNode, facts: TreeLabelFacts): string {
   return [node.title, sidebar.shells.kind, facts.shellWord(node.shell.id), placed].filter(Boolean).join(', ')
 }
 
-function sessionLabel(session: Session, title: string, facts: TreeLabelFacts): string {
+/** Ohne Gruppierung (app-rahmen/73): „Feature › Ticketnummer“ oder nur das Feature. */
+export function placeWord(where: SessionPlace | undefined): string {
+  if (!where) return ''
+  return where.ticket ? `${where.feature} › ${where.ticket}` : where.feature
+}
+
+function sessionLabel(node: Extract<TreeNode, { kind: 'session' }>, facts: TreeLabelFacts): string {
+  const { session } = node
   const words = facts.words.sidebar
   const count = session.subagents?.length ?? 0
   const placed = facts.inField(session) ? words.inField : ''
   return [
-    title,
+    node.title,
     sessionStatusWord(session.status),
+    placeWord(node.where),
     waitingWord(session),
     count ? words.subagents(count) : '',
     placed,
@@ -69,9 +77,7 @@ export function rowLabel(row: AnyTreeRow<Session>, facts: TreeLabelFacts): strin
   if (node.kind === 'session') {
     // Eingeklappt sagt sie auch, was unter ihr geschieht: Ihr Punkt fasst es zusammen.
     const below = row.expanded === false ? activityWords(descendantActivityCounts(node), facts.words).join(', ') : ''
-    return [sessionLabel(node.session, node.title, facts), below && `${words.beneath} ${below}`]
-      .filter(Boolean)
-      .join(', ')
+    return [sessionLabel(node, facts), below && `${words.beneath} ${below}`].filter(Boolean).join(', ')
   }
   if (node.kind === 'shell') return shellLabel(node, facts)
   if (node.kind === 'fold') {
