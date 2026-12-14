@@ -28,7 +28,7 @@ const props = defineProps<{
   active: boolean
   sharedToolbar?: boolean
 }>()
-const emit = defineEmits<{ leave: [how: 'back' | 'close'] }>()
+const emit = defineEmits<{ leave: [how: 'back' | 'close']; reload: [] }>()
 /** Bei Markdown und HTML: der Quelltext statt der Darstellung. */
 const showSource = defineModel<boolean>('showSource', { required: true })
 
@@ -76,11 +76,11 @@ const mainView = useViewStore()
       </div>
       <SplitSessionButton :pane="pane" />
       <MaximizeButton :pane="pane" />
-      <FilePaneMenu :path="path" :pane="pane" />
+      <FilePaneMenu :path="path" :pane="pane" @reload="emit('reload')" />
       <PaneCloseButton
         :pane="pane"
         :show-close="!!split || mainView.canClosePane(pane)"
-        class="quiet square close"
+        class="close"
         @close="emit('leave', 'close')"
       />
     </div>
@@ -152,8 +152,8 @@ const mainView = useViewStore()
   font-size: var(--text-s);
 }
 
-/* Gegen das Polster der Zeile: Schließen bleibt quadratisch (.square). */
-.preview-actions .close {
+/* Gegen das Polster der Zeile: Die Knöpfe nur mit Symbol bleiben quadratisch (.square). */
+.preview-actions .square {
   padding: 0;
 }
 
