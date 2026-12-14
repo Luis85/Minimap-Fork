@@ -11,7 +11,7 @@ references:
 
 **Type:** task
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 ## Entscheidungen (Nutzer, 2026-12-13)
 
@@ -37,3 +37,11 @@ references:
 - E2E (Stufe fake, gefiltert): `18-datei-suchen` (4 Fälle, darunter `/` im Baum und „Datei suchen …“ im Menü) und der Fall aus `03-explorer-loeschen` bestanden, unter Linux. Mod+P selbst prüft die E2E nur über den Menüeintrag mit seinem Kürzel; echte Tasten erreichen das Menü von macOS nicht. Nicht von Hand in der laufenden App angesehen.
 
 **2026-12-13, nach dem Merge von `origin/main` (PR #48, #51):** suche/07 hat „Alle zuklappen“ im Reiter „Work“ an das Ende der Zeile „Inbox“ gesetzt und die Zeile `.tools` im Session-Baum entfernt. Im Reiter „Files“ steht der Knopf deshalb allein oben rechts, bündig mit dem Knopf in „Work“; das zweite Kriterium ist entsprechend umformuliert. `docs/user-flows.md` nennt das Suchfeld im Explorer nicht mehr. Danach erneut geprüft: alle Schritte von `npm run check` grün (Unit-Tests 9569 bestanden; ESLint wieder nur über die geänderten Dateien, wie oben), `npm run quality:change` ohne Befund, E2E `18-datei-suchen` (4) und der Fall aus `03-explorer-loeschen` bestanden.
+
+**2026-12-13, Prüfung (auf `main` nach PR #54, `2c526060b`):** Alle Kriterien selbst nachgeprüft, alle halten.
+
+- 1: Weder `search-trigger` noch `searchFile`, `searchFileShortcut` oder `ExplorerSearchHeader` kommen unter `src/` noch vor.
+- 2: In der laufenden App (E2E-Build, Linux) gemessen: „Alle zuklappen“ steht in „Files“ allein über dem Baum (Knopf 82–112 px, Baum ab 116 px), rechter Rand 239 px, genau wie der Knopf am Ende der Zeile „Inbox“ in „Work“ (239 px).
+- 3: `LoadingNotice` steht weiter in `ExplorerHeader.vue`; der Unit-Test in `FileExplorer.test.ts` prüft „Ordner werden gelesen“ und dass der Hinweis danach verschwindet.
+- 4: `slashSearch($event, 'files')` am Reiter in `SidePanel.vue`, `jumpsByTyping` lässt `/` im Baum durch; Unit-Tests in `SidePanel.test.ts`, `FileExplorer.test.ts` und `explorer-navigation.test.ts`.
+- 5 und 6: E2E `18-datei-suchen` und `03-explorer-loeschen` lokal bestanden, in der CI von PR #54 alle Jobs grün (Windows-E2E 3/3 erst nach einem zweiten Lauf, Fehler `EPERM` in `45-agent-inbox-haertung`, unabhängig von diesem Ticket).
