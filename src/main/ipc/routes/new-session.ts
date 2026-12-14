@@ -108,7 +108,7 @@ function quickStartInput(
   const providers = providersStatus?.status().providers ?? []
   const usable = (id: AgentProviderId): boolean => {
     const entry = providers.find((item) => item.id === id)
-    return entry === undefined || entry.state === 'ready'
+    return entry === undefined || entry.state === 'ready' || entry.state === 'checking'
   }
   const defaultProvider = settings?.get('defaultProvider')
   const resolved =
