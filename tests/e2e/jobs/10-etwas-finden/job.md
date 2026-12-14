@@ -12,7 +12,7 @@ Aus Nordlicht (`seedFixtures`): Umgebung Nordlicht mit `README.md`, `docs/Konzep
 
 - **Dateien** (`make`): `viele/` mit 150 Dateien und `viele/zuletzt-ziel.txt` (Use Case 1); Ticket 42 unter `.scratch/ziel/` (Use Case 3); `src/himmel.ts`, `.scratch/notizen/polar.md` und `node_modules/paket/polarlicht.js` (Use Case 4). Gelöscht wird jeweils der oberste Ordner, den es vorher nicht gab.
 - **Chat** (`seedChat`): „Projektübergabe“ aus `fixtures/agent-inbox/` unter `.minimap/chats/`, auf Wunsch mit weiteren Nachrichten.
-- **Session im Hintergrund** (`runInBackground`): „Startseite entwerfen“ als `background`, `idle` in `agents.json`, je Journey mit eigener `attachId`. `beforeAll` liest `agents.json`, `afterEach` schreibt sie zurück.
+- **Session im Hintergrund** (`runInBackground`): „Startseite entwerfen“ als `background`, `idle` in `agents.json`, je Journey mit eigener `attachId` (mit `zoegert…` hält das nachgebaute `attach` sein erstes Bild zurück). `beforeAll` liest `agents.json`, `afterEach` schreibt sie zurück.
 - **Seitenleiste:** Der gewählte Reiter bleibt je Ordner im Profil; `afterEach` stellt „Dateien“ wieder ein, und jede Journey wählt ihren Reiter selbst.
 
 `profile/recent-items.json` bleibt, wie die Journeys es hinterlassen; nur die Journey „Im Explorer geöffnete Dateien stehen oben …“ prüft die Liste ohne Eingabe, und sie stellt ihre Reihenfolge selbst her.
@@ -68,6 +68,16 @@ Datei: `session-suchen.e2e.mjs`
 7. `/` und „startseite“ → „Startseite entwerfen“ ist markiert.
 8. Enter → das Terminal der Session im Vollbild.
 9. Session-Baum → die offene Session ist markiert (`aria-current`).
+
+### Journey (Abzweig, PTY und Fokus): Hängt das Terminal hinter der offenen Suche fertig an, bleibt die Tastatur in der Suche
+
+Übernommen von technik/218 (Fall 05b-c aus `fake/05b-raster-anhaengen-und-last`). Das nachgebaute `attach` für `zoegert…` schickt kein Bild, bis es `eingabe-<attachId>-los` gibt.
+
+1. Umgebung Nordlicht öffnen, „Startseite entwerfen“ hängt im Hintergrund an → ihre Kachel.
+2. Kachel öffnen → im Vollbild die Schritte des Aufbaus, noch kein Terminal.
+3. Strg+F → die Suche mit dem Reiter „Sessions“, das Feld hat die Tastatur.
+4. Das Anhängen endet → das Terminal steht hinter der Suche.
+5. → die Tastatur bleibt im Feld der Suche.
 
 ## 3. Über die Lupe öffnen, was das Projekt hat
 

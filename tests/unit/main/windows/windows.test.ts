@@ -10,6 +10,7 @@ import { watchPageHealth } from '@src/main/page/page-health'
 import {
   type Windows,
   appData,
+  chosenLanguage,
   dialog,
   environment,
   loaderFor,
@@ -54,6 +55,7 @@ beforeEach(async () => {
   electron.zoomFactor = 1
   electron.app.isPackaged = true
   quitting = false
+  chosenLanguage.mockReturnValue('de')
   mayCloseShells.mockResolvedValue(true)
   windows = await load()
 })
@@ -79,6 +81,17 @@ describe('Umgebungs-Fenster', () => {
       expect.objectContaining({ page: window.webContents }),
       log
     )
+  })
+
+  // Früher E2E (tests/e2e/fake/09-diagnose-und-menue, „schaltet ohne Neustart auf Englisch“), nach unten gezogen mit technik/218.
+  it('öffnet ein neues Fenster in der Sprache, die gerade gewählt ist: die Seite kennt sie vom ersten Bild an', () => {
+    windows.showEnvironmentWindow(environment)
+    chosenLanguage.mockReturnValue('en')
+    windows.showEnvironmentWindow({ path: absolutePath('/a/polarstern'), name: 'polarstern' })
+    const languages = electron.options.map(
+      (options) => (options as { webPreferences: { additionalArguments: string[] } }).webPreferences.additionalArguments
+    )
+    expect(languages).toEqual([['--minimap-language=de'], ['--minimap-language=en']])
   })
 
   it('lässt die Lage weg, wenn keine gemerkt ist, und maximiert, wenn es so gemerkt ist', () => {

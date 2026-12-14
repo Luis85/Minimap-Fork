@@ -1,41 +1,43 @@
 // Welche Spec-Dateien der ersten Stufe eine Änderung berührt (`node tests/e2e/run.mjs --affected`).
 // Die Zuordnung ist bewusst grob und lieber zu weit: Was sie nicht kennt, fährt die ganze Stufe.
+import { SPEC_FOLDERS, SPEC_SUFFIX } from './e2e-plan.mjs'
 
 const RENDERER = 'src/renderer/src/'
 const COMPONENTS = `${RENDERER}components/`
 
-const INBOX = ['40-', '41-', '42-', '43-', '44-', '45-', '46-', '32-suche-text', '32b']
-const CANVAS = ['08-']
-const PREVIEW = ['08-', '10-', '11-', '13-', '14-', '23-html-vorschau']
-const EXPLORER = ['02-', '03-', '11-', '12-', '18-', '19-', '30-']
-const SEARCH = ['05b', '18-', '22-', '32-', '32b']
+const J01 = 'jobs/01-projekt-aufnehmen/'
+const J02 = 'jobs/02-sehen-wo-ich-gebraucht-werde/'
+const J03 = 'jobs/03-mit-einer-session-arbeiten/'
+const J04 = 'jobs/04-projektdateien-lesen-und-aendern/'
+const J06 = 'jobs/06-nebeneinander-arbeiten/'
+const J10 = 'jobs/10-etwas-finden/'
+
+const INBOX = ['jobs/09-', `${J10}text-finden`]
+const CANVAS = [`${J04}canvas`]
+const PREVIEW = [J04, `${J06}datei-neben`, `${J03}links`]
+const EXPLORER = [J04, 'jobs/05-', `${J10}datei-nach-namen`]
+const SEARCH = [J10]
 const SESSIONS = [
-  '02-',
-  '05-',
-  '05b',
-  '05c',
-  '06-',
-  '07-',
-  '16-',
-  '17-',
-  '22-',
-  '22b',
-  '23-worktrees',
-  '25-worktree',
-  '29-'
+  J02,
+  J03,
+  `${J06}session-daneben`,
+  'jobs/08-',
+  'jobs/12-',
+  'eigenschaften/raster',
+  'eigenschaften/weniger-bewegung'
 ]
-const WORKTREES = ['23-worktrees', '24-board', '25-worktree']
-const SETUP = ['20-']
-const START = ['01-', '02-', '21-']
-const TERMINAL = ['05-', '05b', '05c', '07-', '12-', '25-shell', '26-', '27-', '28-', '29-', '30-', '31-shell', '69-']
-const WORKFLOW = ['04-', '04b', '04c', '24-board']
-const FRAME = ['14-', '14b', '14c', '14d', '14e', '14f', '15-', '16-', '29-', '31-workspace']
+const WORKTREES = ['jobs/08-']
+const SETUP = [`${J01}projekt-einrichten`]
+const START = [J01, 'eigenschaften/erstes-fenster']
+const TERMINAL = [J03, 'jobs/05-', 'jobs/11-', 'eigenschaften/raster', 'eigenschaften/shell', 'eigenschaften/terminal']
+const WORKFLOW = ['jobs/07-', 'jobs/08-parallel-in-worktrees-arbeiten/tickets', 'eigenschaften/workflow-board']
+const FRAME = [J06]
 
 /**
- * Bereiche der Oberfläche → Anfänge der Spec-Namen unter tests/e2e/fake/, abgelesen an Namen,
- * Titeln und Kopfkommentaren der Specs. Der längste passende Pfad gilt. Was unter `src/` hier
- * fehlt (Hauptprozess, `shared`, Stores und Composables ohne eigenen Bereich, Stile, `ui`,
- * Dialoge), wirkt quer durch die App und fährt die ganze Stufe.
+ * Bereiche der Oberfläche → Anfänge der Spec-Pfade relativ zu tests/e2e/ (Job-Ordner, Use Cases,
+ * Eigenschaften), abgelesen an Namen und Kopfkommentaren der Specs. Der längste passende Pfad gilt.
+ * Was unter `src/` hier fehlt (Hauptprozess, `shared`, Stores und Composables ohne eigenen Bereich,
+ * Stile, `ui`, Dialoge), wirkt quer durch die App und fährt die ganze Stufe.
  * @type {readonly (readonly [string, readonly string[]])[]}
  */
 export const AREAS = [
@@ -78,7 +80,7 @@ export const AREAS = [
   [`${COMPONENTS}frame/`, FRAME],
   [`${RENDERER}stores/layout-memory`, FRAME],
   [`${RENDERER}stores/view-history`, FRAME],
-  [`${RENDERER}stores/workspace`, ['31-workspace']]
+  [`${RENDERER}stores/workspace`, [`${J06}ansichten-speichern`]]
 ]
 
 /** Was die ganze erste Stufe trägt: Harness, Fixtures, nachgebaute Plattform und Build der Tests. */
@@ -120,16 +122,18 @@ const UNRELATED = [
   'stryker.config.mjs'
 ]
 
-const FAKE_SPECS = 'tests/e2e/fake/'
+const E2E = 'tests/e2e/'
+const JOBS = `${E2E}jobs/`
 
 /**
  * Die Spec-Dateien zu den geänderten Pfaden (relativ zum Repository, `/` oder `\`):
  * - eine geänderte Spec-Datei läuft immer selbst mit, eine gelöschte nicht;
+ * - eine andere Datei im Ordner eines Jobs (`ausgangslage.mjs`) bringt dessen Journeys, nicht `job.md`;
  * - ein Bereich aus `AREAS` bringt seine Specs;
  * - `WHOLE_STAGE`, `src/` ohne Bereich und jeder sonst unbekannte Pfad fahren die ganze Stufe (`all`);
  * - nur `UNRELATED` und Markdown außerhalb von `src/`: der Kern (`core`).
  * @param {readonly string[]} changed
- * @param {readonly string[]} specs Namen unter tests/e2e/fake/
+ * @param {readonly string[]} specs Pfade relativ zu tests/e2e/ (`stageSpecs` in e2e-plan.mjs)
  * @returns {{ scope: 'all', path: string } | { scope: 'core' } | { scope: 'files', files: string[] }}
  */
 export function affectedSpecs(changed, specs) {
@@ -151,6 +155,8 @@ export function affectedSpecs(changed, specs) {
 function specsOf(path, specs) {
   const spec = ownSpec(path)
   if (spec !== undefined) return specs.includes(spec) ? [spec] : []
+  const job = jobFolder(path)
+  if (job !== undefined) return specs.filter((name) => name.startsWith(job))
   if (WHOLE_STAGE.some((prefix) => path.startsWith(prefix))) return 'all'
   const area = areaOf(path)
   if (area) return specs.filter((name) => area.some((prefix) => name.startsWith(prefix)))
@@ -158,12 +164,24 @@ function specsOf(path, specs) {
 }
 
 /**
- * Der Name einer Spec-Datei direkt unter tests/e2e/fake/, sonst `undefined`.
+ * Der Pfad einer Spec-Datei der ersten Stufe relativ zu tests/e2e/ (`jobs/…`, `eigenschaften/…`), sonst `undefined`.
  * @param {string} path
  */
 function ownSpec(path) {
-  const rest = path.startsWith(FAKE_SPECS) ? path.slice(FAKE_SPECS.length) : undefined
-  return rest?.includes('/') ? undefined : rest
+  if (!path.startsWith(E2E) || !path.endsWith(SPEC_SUFFIX)) return undefined
+  const rest = path.slice(E2E.length)
+  return SPEC_FOLDERS.some((folder) => rest.startsWith(`${folder}/`)) ? rest : undefined
+}
+
+/**
+ * Der Ordner eines Jobs relativ zu tests/e2e/ (`jobs/07-backlog-steuern/`) für eine Datei darin, die
+ * keine Spec und kein Markdown ist; sonst `undefined`.
+ * @param {string} path
+ */
+function jobFolder(path) {
+  if (!path.startsWith(JOBS) || path.endsWith('.md')) return undefined
+  const [folder, file] = path.slice(JOBS.length).split('/')
+  return folder && file ? `jobs/${folder}/` : undefined
 }
 
 /**

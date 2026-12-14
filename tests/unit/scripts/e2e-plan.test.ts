@@ -1,4 +1,5 @@
 // Aufteilung der E2E-Suite für `npm run test:e2e:parallel`.
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
   KERN,
@@ -8,7 +9,8 @@ import {
   e2eParts,
   failedTests,
   fileFilters,
-  reportName
+  reportName,
+  stageSpecs
 } from '../../../scripts/lib/e2e-plan.mjs'
 
 const GB = 1024 ** 3
@@ -119,37 +121,60 @@ describe('e2eChunks', () => {
 
 describe('e2eFiles', () => {
   const matches = (filters: string[] | undefined, path: string) => filters?.some((f) => new RegExp(f).test(path))
+  const job07 = 'jobs/07-backlog-steuern'
 
   it('läuft ohne Auswahl über alle Dateien', () => {
     expect(e2eFiles(['--stage=fake'])).toBeUndefined()
   })
 
-  it('wählt Dateien über den Anfang ihres Namens, mit beiden Pfadtrennern', () => {
-    const filters = e2eFiles(['--files=07,22b'])
-    expect(matches(filters, 'C:\\repo\\tests\\e2e\\fake\\07-terminal-anhaengen.e2e.mjs')).toBe(true)
-    expect(matches(filters, '/repo/tests/e2e/fake/22b-session-baum-menue.e2e.mjs')).toBe(true)
-    expect(matches(filters, '/repo/tests/e2e/fake/22-session-baum.e2e.mjs')).toBe(false)
-    expect(matches(filters, '/repo/tests/e2e/fake/17-subagents.e2e.mjs')).toBe(false)
+  it('wählt über den Anfang eines Job-Ordners oder einer Eigenschaft, mit beiden Pfadtrennern', () => {
+    const filters = e2eFiles(['--files=07,raster'])
+    expect(matches(filters, `C:\\repo\\tests\\e2e\\jobs\\07-backlog-steuern\\ticket-anlegen.e2e.mjs`)).toBe(true)
+    expect(matches(filters, '/repo/tests/e2e/eigenschaften/raster-unter-last.e2e.mjs')).toBe(true)
+    expect(matches(filters, '/repo/tests/e2e/jobs/17-x/raster.e2e.mjs')).toBe(false)
+    expect(matches(filters, '/repo/tests/e2e/eigenschaften/terminal-flut.e2e.mjs')).toBe(false)
+    expect(matches(filters, '/repo/tests/e2e/messen/raster.e2e.mjs')).toBe(false)
   })
 
-  it('wählt mit ganzem Namen genau diese Datei', () => {
-    const filters = e2eFiles(['--files=22-session-baum.e2e.mjs'])
-    expect(matches(filters, '/repo/tests/e2e/fake/22-session-baum.e2e.mjs')).toBe(true)
-    expect(matches(filters, 'C:\\repo\\tests\\e2e\\fake\\22-session-baum.e2e.mjs')).toBe(true)
-    expect(matches(filters, '/repo/tests/e2e/fake/22b-session-baum-menue.e2e.mjs')).toBe(false)
-    expect(matches(filters, '/repo/tests/e2e/fake/x22-session-baum.e2e.mjs')).toBe(false)
+  it('wählt mit einem Pfad ab tests/e2e/ dessen Anfang, mit ganzem Namen genau diese Datei', () => {
+    const prefix = e2eFiles([`--files=${job07}/ticket`])
+    expect(matches(prefix, `/repo/tests/e2e/${job07}/ticket-anlegen.e2e.mjs`)).toBe(true)
+    expect(matches(prefix, `C:\\repo\\tests\\e2e\\jobs\\07-backlog-steuern\\ticket-weiterschieben.e2e.mjs`)).toBe(true)
+    expect(matches(prefix, `/repo/tests/e2e/${job07}/feature-anlegen.e2e.mjs`)).toBe(false)
+    const exact = e2eFiles([`--files=${job07}/ticket-anlegen.e2e.mjs`])
+    expect(matches(exact, `/repo/tests/e2e/${job07}/ticket-anlegen.e2e.mjs`)).toBe(true)
+    expect(matches(exact, `/repo/tests/e2e/${job07}/x-ticket-anlegen.e2e.mjs`)).toBe(false)
   })
 
   it('behandelt Sonderzeichen im Namen wörtlich und lässt leere Namen weg', () => {
-    expect(matches(fileFilters(['04.e2e.mjs']), '/r/fake/04-e2e-mjs')).toBe(false)
+    expect(matches(fileFilters(['04.e2e.mjs']), '/r/e2e/jobs/04-e2e-mjs')).toBe(false)
     expect(fileFilters(['', ''])).toBeUndefined()
     expect(e2eFiles(['--files='])).toBeUndefined()
   })
 
-  it('nimmt mit --kern die Hauptwege', () => {
+  it('nimmt mit --kern die Hauptwege, und jeder davon trifft eine Datei der Stufe', () => {
+    const specs = stageSpecs(join(import.meta.dirname, '../../e2e'))
     expect(e2eFiles(['--kern'])).toHaveLength(KERN.length)
-    expect(matches(e2eFiles(['--kern']), '/r/fake/04-workflow-board.e2e.mjs')).toBe(true)
-    expect(matches(e2eFiles(['--kern']), '/r/fake/04b-workflow-board-features.e2e.mjs')).toBe(false)
+    for (const filter of fileFilters(KERN) ?? [])
+      expect(
+        specs.some((spec) => new RegExp(filter).test(`/r/tests/e2e/${spec}`)),
+        filter
+      ).toBe(true)
+    expect(matches(e2eFiles(['--kern']), `/r/tests/e2e/${job07}/backlog-ueberblicken.e2e.mjs`)).toBe(true)
+    expect(matches(e2eFiles(['--kern']), `/r/tests/e2e/${job07}/feature-anlegen.e2e.mjs`)).toBe(false)
+  })
+})
+
+describe('stageSpecs', () => {
+  const specs = stageSpecs(join(import.meta.dirname, '../../e2e'))
+
+  it('nennt Eigenschaften und Journeys relativ zu tests/e2e/, in der Reihenfolge von Playwright', () => {
+    expect(specs.every((spec) => /^(eigenschaften|jobs)\/.+\.e2e\.mjs$/.test(spec))).toBe(true)
+    expect(specs).toEqual([...specs].sort())
+  })
+
+  it('fährt die Eigenschaft mit dem ersten Fenster des Laufs zuerst', () => {
+    expect(specs[0]).toBe('eigenschaften/erstes-fenster.e2e.mjs')
   })
 })
 
@@ -158,18 +183,18 @@ describe('failedTests', () => {
     const report = {
       suites: [
         {
-          file: 'fake/05b.e2e.mjs',
+          file: 'eigenschaften/raster.e2e.mjs',
           specs: [{ title: 'grün', ok: true }],
           suites: [
             {
-              file: 'fake/05b.e2e.mjs',
-              specs: [{ title: 'lässt die Suche im Fokus', ok: false, file: 'fake/05b.e2e.mjs' }]
+              file: 'eigenschaften/raster.e2e.mjs',
+              specs: [{ title: 'lässt die Suche im Fokus', ok: false, file: 'eigenschaften/raster.e2e.mjs' }]
             }
           ]
         }
       ]
     }
-    expect(failedTests(report)).toEqual([{ file: 'fake/05b.e2e.mjs', title: 'lässt die Suche im Fokus' }])
+    expect(failedTests(report)).toEqual([{ file: 'eigenschaften/raster.e2e.mjs', title: 'lässt die Suche im Fokus' }])
   })
 
   it('liefert ohne Bericht nichts', () => {

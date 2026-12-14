@@ -1,12 +1,15 @@
 // Job 04 „Projektdateien lesen und ändern“, Use Case 1 (job.md). Echt sind Dateiwächter, Vorschau im
 // Hauptprozess und Zwischenablage; die Datei von außen schreibt die Journey selbst.
 import { rm } from 'node:fs/promises'
-import { liveFilename } from '../../fixtures/fixtures.mjs'
+import { liveFilename, projectName } from '../../fixtures/fixtures.mjs'
 import { Key, byRole, expect, inPage, keys, test } from '../../support/harness.mjs'
 import { host } from '../../support/driver.mjs'
 import { closeOtherFields, copyWholePreview, expectGrid, preview } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
-import { ausgangslage, fileRow, inProject, showFiles } from './ausgangslage.mjs'
+import { ausgangslage, chooseInFileMenu, fileRow, inProject, showFiles } from './ausgangslage.mjs'
+
+const sidebarToggle = () => byRole('button', 'Seitenleiste')
+const explorerTree = () => byRole('tree', projectName)
 
 /** Breiten im gerenderten Markdown: Füllt der Artikel die Vorschau, und füllen seine Blöcke ihn? */
 const markdownWidths = () =>
@@ -135,6 +138,57 @@ nordlicht(({ openProject }) => {
 
       await test.step('Die lange Zelle bricht um, nichts rollt waagerecht', async () => {
         await expect.poll(tableOverflows).toBe(false)
+      })
+    })
+
+    // Übernommen aus tests/e2e/fake/02-umgebung-und-sessions, Fall 02-b (technik/208 → 210 → 218). Der Fokus
+    // nach Zurück aus einer Liste steht in EnvironmentView.keys.test.ts („Listen statt des Rasters“).
+    test('Im schmalen Fenster ist der Explorer eine Schublade: der Fokus bleibt in ihr und geht mit der Datei in die Vorschau', async () => {
+      await test.step('Umgebung Nordlicht öffnen, Fenster schmal (650 px)', async () => {
+        await openProject()
+        await showFiles()
+        await host.viewport.set(650, 760)
+        await expect(sidebarToggle()).toHaveAttribute('aria-expanded', 'false')
+      })
+
+      await test.step('Seitenleiste öffnen: der Fokus steht im Explorer', async () => {
+        await sidebarToggle().click()
+        // Pfeiltasten und Tippen wirken sofort (dateien/23).
+        await expect(explorerTree()).toBeFocused()
+      })
+
+      await test.step('Den Fokus hinter die Schublade setzen: er bleibt im Explorer, der Rest ist inert', async () => {
+        // Was inert ist, steht nicht im Baum der Zugänglichkeit: „Neue Session“ nur über seine Klasse.
+        await inPage(() => document.querySelector('.new-session')?.focus())
+        await expect(explorerTree()).toBeFocused()
+      })
+
+      await test.step('Datei › Datei suchen … im Menü: das Suchfeld hat den Fokus', async () => {
+        // Die Suche steht in der Titelzeile (app-rahmen/28), die bei offener Schublade inert ist: Das Menü öffnet sie.
+        await chooseInFileMenu('Datei suchen …')
+        await expect(byRole('combobox', 'Suchen', byRole('dialog', 'Suche'))).toBeFocused()
+      })
+
+      await test.step('Esc: die Suche schließt, die Schublade bleibt offen', async () => {
+        await keys(Key.Escape)
+        await expect(byRole('dialog', 'Suche')).not.toBeAttached()
+        await expect(sidebarToggle()).toHaveAttribute('aria-expanded', 'true')
+      })
+
+      await test.step('README.md anklicken: die Schublade schließt, die Vorschau hat den Fokus', async () => {
+        await fileRow('README.md').click()
+        await expect(sidebarToggle()).toHaveAttribute('aria-expanded', 'false')
+        await expect(preview()).toBeFocused()
+      })
+
+      await test.step('Noch einmal: Schublade öffnen, README.md anklicken, der Fokus in der Vorschau', async () => {
+        // Dieselbe Datei im aktiven Feld (app-rahmen/39): auch dann schließt die Schublade.
+        await sidebarToggle().click()
+        await expect(explorerTree()).toBeFocused()
+        // Die offene Datei trägt im Namen ihrer Zeile einen Zusatz.
+        await byRole('treeitem', /^README\.md/).click()
+        await expect(sidebarToggle()).toHaveAttribute('aria-expanded', 'false')
+        await expect(preview()).toBeFocused()
       })
     })
   })

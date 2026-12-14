@@ -119,6 +119,8 @@ export async function seedFixtures(root) {
     }
   }
   await writeJson(join(root, 'agents.json'), agents)
-  // Der erste Fall prüft die Seite „claude fehlt“ und entfernt die Datei (tests/fakes/platform.ts).
+  // Die App beginnt mit der Seite „claude fehlt“ (tests/fakes/platform.ts). Die Datei entfernt der erste Rahmen
+  // nordlicht() (support/nordlicht.mjs); die Journey „Projekt aufnehmen › Claude Code nachinstallieren“ legt sie
+  // selbst an und startet neu.
   await writeFile(join(root, 'claude-fehlt'), '')
 }

@@ -1,0 +1,75 @@
+// Job 07 „Backlog steuern“, Use Case 8 (job.md). Übernommen aus tests/e2e/fake/22b-session-baum-menue,
+// Fall 22b-b (technik/208 → 212 → 218). Das Ticket nennt seine Session im Frontmatter (`sessions:`);
+// der Hauptprozess liest es aus `.scratch/` und meldet es über den Dateiwächter.
+import { writeFile } from 'node:fs/promises'
+import { sessionTitles } from '../../fixtures/fixtures.mjs'
+import { byRole, expect, test } from '../../support/harness.mjs'
+import { goTo } from '../../support/shared.mjs'
+import { nordlicht } from '../../support/nordlicht.mjs'
+import { ausgangslage, board, details, ticket, zwei } from './ausgangslage.mjs'
+
+/** Die laufende Session der Vorlage, „Dateiliste überarbeiten“. */
+const running = '00000000-0000-4000-8000-000000000002'
+const heading = () => byRole('treeitem', /^Alpha, Ticket 02 Zwei/)
+const sessionRow = () => byRole('treeitem', new RegExp(`^${sessionTitles.active}, `))
+const ticketDetails = () => byRole('heading', '#02 Zwei', details())
+
+/** Zurück ins Raster; der Reiter „Work“ bleibt, der Baum steht weiter da. */
+async function backToGrid() {
+  await goTo('backToGrid')
+  await expect(byRole('heading', 'Sessions')).toBeVisible()
+  await expect(heading()).toBeVisible()
+}
+
+nordlicht(({ openProject }) => {
+  test.describe('Backlog steuern › Ticket aus dem Session-Baum öffnen', () => {
+    ausgangslage()
+
+    test('Titel und „Ticket öffnen“ führen aus dem Session-Baum zu den Details des Tickets im Board', async () => {
+      await test.step('Ticket „Zwei“ nennt die laufende Session, Umgebung Nordlicht öffnen, Reiter „Work“', async () => {
+        await writeFile(ticket('02-zwei.md'), `---\nsessions: ["${running}"]\n---\n${zwei}`)
+        await openProject()
+        await byRole('tab', 'Work').click()
+        await expect(heading()).toBeVisible({ timeout: 20_000 })
+      })
+
+      await test.step('Titel der Überschrift anklicken: die Details von #02 im Board Alpha', async () => {
+        // ohne Namen: Der Titel ist ein eigener Klickbereich in der Zeile des Baums, ohne eigene Rolle.
+        await heading().locator('.ticket-title').click()
+        await expect(board()).toBeVisible()
+        await expect(ticketDetails()).toBeVisible()
+      })
+
+      await test.step('Die Überschrift bleibt dabei aufgeklappt', async () => {
+        await expect(heading()).toHaveAttribute('aria-expanded', 'true')
+      })
+
+      await test.step('Gehe zu › Zurück zu den Sessions, Rechtsklick auf die Überschrift: „Ticket öffnen“ steht vorn im Menü', async () => {
+        await backToGrid()
+        await heading().click({ button: 'right' })
+        await expect(byRole('menu', /^Aktionen für „Alpha, Ticket 02 Zwei/)).toBeVisible()
+        await expect(byRole('menu', /^Aktionen für/).getByRole('menuitem')).toHaveText([
+          /^Ticket öffnen/,
+          /^Neue Session hier starten/,
+          /^Zuklappen/
+        ])
+      })
+
+      await test.step('„Ticket öffnen“: die Details von #02', async () => {
+        await byRole('menuitem', 'Ticket öffnen').click()
+        await expect(ticketDetails()).toBeVisible()
+      })
+
+      await test.step('Rechtsklick auf die Session des Tickets: auch ihr Menü bietet „Ticket öffnen“', async () => {
+        await backToGrid()
+        await sessionRow().click({ button: 'right' })
+        await expect(byRole('menuitem', 'Ticket öffnen')).toBeVisible()
+      })
+
+      await test.step('„Ticket öffnen“ aus dem Menü der Session: die Details von #02', async () => {
+        await byRole('menuitem', 'Ticket öffnen').click()
+        await expect(ticketDetails()).toBeVisible()
+      })
+    })
+  })
+})

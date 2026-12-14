@@ -6,7 +6,6 @@ import { host } from './driver.mjs'
 
 export const project = join(e2eRoot, projectName)
 export const projectCard = () => find(`button*=${projectName}`)
-export const explorerRow = (name) => find(`[role="treeitem"]*=${name}`)
 export const sessionHeading = (title) => find(`h2=${title}`)
 /**
  * Gehe zu › … im Menü, für das aktuelle Fenster, wie das Kürzel es auslöst. Synthetische
@@ -20,8 +19,6 @@ export const goTo = (command) => host.menu.clickIdOnPage(`go-${command}`, page()
 export const backToGrid = () => goTo('backToGrid')
 /** „Gehe zu → Feature Backlog“, wie der Eintrag „Feature Backlog“ über dem Session-Baum. */
 export const showFeatures = () => goTo('features')
-/** Der Knopf zurück ins Raster auf den Seiten „Beendet“ und „Archiv“. */
-export const listBack = () => find('.session-list button.back')
 /** Ein Reiter der Seitenleiste. Er gilt je Ordner: Wer „Sessions“ wählt, stellt danach den Explorer wieder ein. */
 export const sidebarTab = (name) => find(`#sidebar-tab-${name}`)
 /** Eine Zeile im Session-Baum der Seitenleiste. */

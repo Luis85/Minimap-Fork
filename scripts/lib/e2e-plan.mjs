@@ -1,5 +1,30 @@
 // Aufteilung der E2E-Suite für tests/e2e/parallel.mjs: wie viele Teile zugleich und welche.
+import { readdirSync } from 'node:fs'
+import { join } from 'node:path'
 import { secondsFor } from './e2e-timings.mjs'
+
+/** So enden die Spec-Dateien. */
+export const SPEC_SUFFIX = '.e2e.mjs'
+
+/**
+ * Die Ordner der ersten Stufe unter tests/e2e/ (playwright.config.mjs): Eigenschaften ohne Auslöser
+ * und Journeys nach Jobs (docs/e2e-teststrategie.md).
+ */
+export const SPEC_FOLDERS = ['eigenschaften', 'jobs']
+
+/**
+ * Die Spec-Dateien der ersten Stufe, relativ zu `e2e` (tests/e2e/) mit `/`, in der Reihenfolge, in
+ * der Playwright sie fährt: alphabetisch nach Pfad, also `eigenschaften/` vor `jobs/`.
+ * @param {string} e2e
+ * @returns {string[]}
+ */
+export function stageSpecs(e2e) {
+  return SPEC_FOLDERS.flatMap((folder) =>
+    readdirSync(join(e2e, folder), { recursive: true, encoding: 'utf8' })
+      .filter((name) => name.endsWith(SPEC_SUFFIX))
+      .map((name) => `${folder}/${name.replace(/\\/g, '/')}`)
+  ).sort()
+}
 
 /** Ein Teil braucht etwa so viel Speicher und so viele Kerne (AGENTS.md, Ressourcen). */
 const BYTES_PER_JOB = 2 * 1024 ** 3
@@ -64,7 +89,7 @@ export function e2eParts(jobs, chunks) {
  * ein zusammenhängendes Stück der Liste. Unter diesen Teilungen gilt die mit dem kürzesten
  * längsten Teil. Kein Teil bleibt leer, bei weniger Dateien als Teilen gibt es weniger Teile.
  * Ohne Messung (`timings` leer) `undefined`: Dann gilt die Teilung nach Fällen.
- * @param {readonly string[]} specs Namen unter tests/e2e/fake/
+ * @param {readonly string[]} specs Pfade relativ zu tests/e2e/ (`stageSpecs`)
  * @param {Readonly<Record<string, number>>} timings Sekunden je Datei (tests/e2e/timings.json)
  * @param {number} parts
  * @returns {{ files: string[], seconds: number }[] | undefined}
@@ -133,14 +158,33 @@ function lastPart(prefix, previous, before, end) {
 }
 
 /**
- * Der Kern der ersten Stufe (`--kern`): die Hauptwege in wenigen Minuten, für die innere
- * Schleife der Agenten. Erster Start, Umgebung und Sessions, Terminal anhängen, Datei
- * bearbeiten, Felder teilen, Session-Baum, Workflow-Board.
+ * Der Kern der ersten Stufe (`--kern`): die Hauptwege in etwa drei Minuten, für die innere
+ * Schleife der Agenten. Das erste Fenster und je Job seine wichtigsten Journeys; gewählt nach
+ * den Zeiten eines ganzen Laufs (technik/218: etwa 140 s in den Fällen).
  */
-export const KERN = ['01', '02', '04-', '07', '11', '14b', '22-']
+export const KERN = [
+  'eigenschaften/erstes-fenster',
+  'jobs/01-projekt-aufnehmen/ordner-oeffnen',
+  'jobs/02-sehen-wo-ich-gebraucht-werde/raster-ueberblicken',
+  'jobs/02-sehen-wo-ich-gebraucht-werde/ueber-den-session-baum',
+  'jobs/03-mit-einer-session-arbeiten/neue-session-starten',
+  'jobs/03-mit-einer-session-arbeiten/session-oeffnen-und-tippen',
+  'jobs/04-projektdateien-lesen-und-aendern/datei-aendern-und-speichern',
+  'jobs/04-projektdateien-lesen-und-aendern/datei-ansehen',
+  'jobs/05-agenten-kontext-geben/datei-auf-die-session-ziehen',
+  'jobs/06-nebeneinander-arbeiten/felder-anordnen',
+  'jobs/06-nebeneinander-arbeiten/session-daneben-oeffnen',
+  'jobs/07-backlog-steuern/backlog-ueberblicken',
+  'jobs/07-backlog-steuern/ticket-weiterschieben',
+  'jobs/08-parallel-in-worktrees-arbeiten/session-im-eigenen-worktree',
+  'jobs/09-agenten-koordinieren/nachrichten-lesen',
+  'jobs/10-etwas-finden/session-suchen',
+  'jobs/11-eine-shell-nutzen/shell-oeffnen',
+  'jobs/12-nichts-verlieren/beendete-session-zurueckholen'
+]
 
 /**
- * Die Spec-Dateien, auf die ein Lauf beschränkt ist: `--files=07,22b` oder `--kern`; ohne
+ * Die Spec-Dateien, auf die ein Lauf beschränkt ist: `--files=07,raster` oder `--kern`; ohne
  * beides `undefined`, also alle. Siehe `fileFilters`.
  * @param {readonly string[]} argv
  */
@@ -149,10 +193,15 @@ export function e2eFiles(argv) {
   return fileFilters(argv.includes('--kern') ? KERN : (files?.split(',') ?? []))
 }
 
+/** Ein Pfadtrenner im Filter, `/` oder `\`. */
+const SEPARATOR = '[\\\\/]'
+
 /**
- * Filter für Playwright, die nur auf Dateinamen unter tests/e2e/fake/ passen, mit beiden
- * Pfadtrennern. Ein ganzer Name (`22-session-baum.e2e.mjs`) wählt genau diese Datei, sonst
- * gilt der Anfang des Namens (`22b`, `22-`). Ohne Namen `undefined`.
+ * Filter für Playwright auf die Spec-Dateien der ersten Stufe, mit beiden Pfadtrennern. Ein Name
+ * ohne `/` ist der Anfang eines Ordners unter jobs/ oder einer Datei unter eigenschaften/ (`07`,
+ * `raster`); ein Name mit `/` der Anfang des Pfads relativ zu tests/e2e/
+ * (`jobs/07-backlog-steuern/ticket`). Endet er auf `.e2e.mjs`, wählt er genau diese Datei. Ohne
+ * Namen `undefined`.
  * @param {readonly string[]} names
  * @returns {string[] | undefined}
  */
@@ -160,13 +209,11 @@ export function fileFilters(names) {
   const chosen = names.filter(Boolean)
   if (!chosen.length) return undefined
   return chosen.map((name) => {
-    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-    return `fake[\\\\/]${escaped}${name.endsWith(SPEC_SUFFIX) ? '' : `[^\\\\/]*\\.e2e\\.mjs`}$`
+    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replaceAll('/', SEPARATOR)
+    const folder = name.includes('/') ? '' : `(?:${SPEC_FOLDERS.join('|')})${SEPARATOR}`
+    return `${SEPARATOR}e2e${SEPARATOR}${folder}${escaped}${name.endsWith(SPEC_SUFFIX) ? '' : '.*\\.e2e\\.mjs'}$`
   })
 }
-
-/** So enden die Spec-Dateien. */
-export const SPEC_SUFFIX = '.e2e.mjs'
 
 /** Mehr gescheiterte Fälle wiederholt `parallel.mjs` nicht einzeln: Dann ist etwas grundsätzlich kaputt. */
 export const MAX_REPEATS = 5

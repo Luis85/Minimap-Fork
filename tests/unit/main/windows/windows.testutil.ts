@@ -67,6 +67,9 @@ export const mayCloseShells = vi.fn(async (_page: unknown) => true)
 /** Die Bereiche der Fenster, wie der Zusammenbau sie reicht. */
 export const scopes = createWindowScopes(vi.fn())
 
+/** Die gewählte Sprache der App; ein Test stellt sie mit `mockReturnValue` um. */
+export const chosenLanguage = vi.fn((): 'de' | 'en' => 'de')
+
 /** Das Protokoll, das der Zusammenbau sonst reicht. */
 export const log = { error: vi.fn(), info: vi.fn() }
 /** Die Bildschirme, wie `AppShell.workAreas` sie meldet. */
@@ -94,7 +97,7 @@ export function loaderFor(electron: ElectronFake, quitting: () => boolean) {
           logFolder: () => 'C:/Users/x/AppData/Roaming/Minimap/logs'
         },
         appData,
-        language: { chosenLanguage: () => 'de' },
+        language: { chosenLanguage },
         dialog,
         scopeOf: scopes.scopeOf,
         leave,

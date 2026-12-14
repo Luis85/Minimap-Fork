@@ -1,6 +1,8 @@
 // Job 10 „Etwas finden“, Use Case 2 (job.md). „Gehe zu › Sessions“ läuft über das Menü der App im
 // Hauptprozess; die Session öffnet sich mit dem nachgebauten `claude attach` (terminal-fixture.cjs).
-import { Key, byRole, expect, inPage, keys, test } from '../../support/harness.mjs'
+import { rm, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { Key, byRole, e2eRoot, expect, inPage, keys, pause, test } from '../../support/harness.mjs'
 import { goTo, isMac } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import {
@@ -76,6 +78,46 @@ nordlicht(({ openProject }) => {
       await test.step('Im Baum ist die offene Session markiert', async () => {
         await expect(row(sessionTitle)).toHaveAttribute('aria-current', 'true')
       })
+    })
+
+    // Übernommen aus tests/e2e/fake/05b-raster-anhaengen-und-last (Feinschliff 25, suche/07, technik/218). Das
+    // nachgebaute `attach` für `zoegert…` schickt kein Bild, bis es `eingabe-<attachId>-los` gibt (terminal-fixture.cjs).
+    test('Hängt das Terminal hinter der offenen Suche fertig an, bleibt die Tastatur in der Suche', async () => {
+      const held = 'zoegert10'
+      const release = join(e2eRoot, `eingabe-${held}-los`)
+      try {
+        await test.step('Umgebung Nordlicht öffnen, „Startseite entwerfen“ hängt an und wartet auf ihr Bild', async () => {
+          await runInBackground(held)
+          await openProject()
+          await attachStarted(held)
+          await expect(byRole('button', `Session öffnen: ${sessionTitle}`)).toBeVisible()
+        })
+
+        await test.step('Kachel öffnen: im Vollbild die Schritte des Aufbaus, noch kein Terminal', async () => {
+          await byRole('button', `Session öffnen: ${sessionTitle}`).click()
+          await expect(byRole('list', 'Aufbau der Session')).toBeVisible()
+        })
+
+        await test.step('Strg+F: die Suche mit dem Reiter „Sessions“, das Feld hat die Tastatur', async () => {
+          await keys(isMac ? Key.Meta : Key.Control, 'f')
+          await expect(searchField()).toBeFocused()
+          await expect(searchTab('Sessions')).toHaveAttribute('aria-selected', 'true')
+        })
+
+        await test.step('Das Anhängen endet: das Terminal steht hinter der Suche', async () => {
+          await writeFile(release, '')
+          await expect(byRole('list', 'Aufbau der Session')).not.toBeAttached({ timeout: 20_000 })
+          await expect(byRole('textbox', 'Terminal input')).toBeAttached()
+        })
+
+        await test.step('Die Tastatur bleibt im Feld der Suche', async () => {
+          // Ein Takt für das Aktivieren des Terminals nach dem ersten Bild.
+          await pause(300)
+          await expect(searchField()).toBeFocused()
+        })
+      } finally {
+        await rm(release, { force: true })
+      }
     })
   })
 })
