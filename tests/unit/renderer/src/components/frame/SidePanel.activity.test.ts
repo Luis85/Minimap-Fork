@@ -11,7 +11,7 @@ import { useWorkflowRunsStore } from '@src/renderer/src/stores/workflow-runs'
 import { settingDefaults } from '@src/shared/settings'
 import type { InboxMessage, InboxSnapshot } from '@src/shared/agent-inbox/model'
 import type { MonitoredRun } from '@src/shared/contract/workflow-runs'
-import type { WorkflowListing } from '@src/shared/contract/workflows'
+import type { LibraryProblem, WorkflowListing } from '@src/shared/contract/workflows'
 import type { RibbonArea } from '@src/shared/ribbon-areas'
 import SidePanel from '@src/renderer/src/components/frame/SidePanel.vue'
 
@@ -26,7 +26,11 @@ const emptyListing: WorkflowListing = { items: [], problems: [] }
 
 async function panel(
   area: RibbonArea,
-  options: { language?: 'de' | 'en'; listing?: WorkflowListing; list?: () => Promise<unknown> } = {}
+  options: {
+    language?: 'de' | 'en'
+    listing?: WorkflowListing
+    list?: () => Promise<WorkflowListing | LibraryProblem>
+  } = {}
 ) {
   const list = vi.fn(options.list ?? (() => Promise.resolve(options.listing ?? emptyListing)))
   const { wrapper } = mountWithApp(SidePanel, {
