@@ -237,6 +237,36 @@ button, input, select, textarea { font: inherit; }
 .entry-ended .rtitle { color: var(--hidden); }
 .entry-ended .status-dot { background: var(--hidden); }
 .status-dot.group-dot { animation: none; }
+/* SessionTreeRow.vue: leise hinter dem Titel („im Feld“); ohne Gruppierung auch Feature › Ticket. */
+.in-field-label { color: var(--hidden); white-space: nowrap; }
+.kind-ticket .feature-prefix { color: var(--muted); }
+
+/* Neu für D: Filtern als Knopf im Kopf von Sessions. Gesetzt: Symbol in Akzentfarbe, darunter ein Chip mit dem Wort. */
+.side-heading .icon-button[aria-expanded='true'] { color: var(--text); background: var(--hover); }
+.side-heading .icon-button.filter-on { color: var(--accent); }
+.filter-line { display: flex; align-items: center; gap: 2px; flex-shrink: 0; min-width: 0; margin: -2px 0 6px; padding: 0 8px 0 16px; }
+/* styles/buttons.css (.chip-button) */
+.chip-button { display: inline-flex; align-items: center; min-width: 0; max-width: 100%; min-height: 20px; padding: 0 5px; font: inherit; font-size: var(--text-s); color: var(--muted); background: none; border: 1px solid var(--line); border-radius: var(--radius-s); cursor: pointer; }
+.chip-button:hover { color: var(--accent); border-color: var(--line-hover); }
+.chip-button:focus-visible { outline-offset: 1px; }
+.filter-line .chip-button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.filter-line .icon-button { width: 22px; height: 22px; }
+.filter-line .icon-button .ui-icon { width: 14px; height: 14px; }
+
+/* Menü an einem Knopf: workflow/TicketStatusMenu.vue (.menu, .menu-items, .menu-item, .mark) und styles/buttons.css (.menu-item);
+   Überschrift der Gruppen wie sessions/NativeOptionMenu.vue (strong, Farbe --muted statt --composer-label); Trennlinie aus ui/ContextMenu.vue (.separator).
+   Abweichung: dritte Spalte für die Zahl je Status.
+   Position: im Prototyp per Skript unter dem Knopf statt mit anchor(). */
+.menu { position: fixed; z-index: 60; display: flex; flex-direction: column; width: max-content; min-width: 220px; max-width: min(320px, calc(100vw - 24px)); padding: 4px; box-sizing: border-box; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-m); }
+.menu-items { display: flex; flex-direction: column; }
+.menu-item { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; align-items: center; gap: 8px; width: 100%; min-height: 32px; padding: 0 10px 0 8px; font: inherit; font-size: var(--text-m); color: var(--text); text-align: left; background: transparent; border: 0; border-radius: var(--radius-s); cursor: pointer; }
+.menu-item:hover, .menu-item:focus-visible { background: var(--hover); }
+.menu-item:focus-visible { outline-offset: -2px; }
+.menu-item[aria-checked='true'] .item-word { font-weight: 600; }
+.menu-item .mark { width: 14px; height: 14px; color: var(--text); }
+.menu-item .item-count { color: var(--muted); font-size: var(--text-s); font-variant-numeric: tabular-nums; }
+.menu strong { display: block; padding: 4px 9px 6px; color: var(--muted); font-size: var(--text-s); font-weight: 400; line-height: 1.45; }
+.menu .separator { margin: 4px 0; border-top: 1px solid var(--line); }
 
 /* explorer/ExplorerSearchHeader.vue, FileExplorer.vue, ExplorerEntryRow.vue */
 .search-row { display: flex; align-items: center; gap: 4px; padding: 0 8px 12px; }
@@ -495,8 +525,10 @@ button, input, select, textarea { font: inherit; }
     <symbol id="i-settings" viewBox="0 0 20 20"><path d="M3 5h14M3 10h14M3 15h14M7 3v4m6 1v4m-5 1v4"/></symbol>
     <symbol id="i-collapse-all" viewBox="0 0 20 20"><path d="M6 4h9a1 1 0 0 1 1 1v9M4 7h8a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Zm2 5h4"/></symbol>
     <symbol id="i-cards" viewBox="0 0 20 20"><path d="M3.5 3.5h5v5h-5zm8 0h5v5h-5zm-8 8h5v5h-5zm8 0h5v5h-5z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 20 20"><path d="m4.5 10 3.7 3.6 7.3-7.3"/></symbol>
     <symbol id="i-more" viewBox="0 0 20 20"><path d="M4.6 10a.9.9 0 1 0 1.8 0a.9.9 0 1 0-1.8 0M9.1 10a.9.9 0 1 0 1.8 0a.9.9 0 1 0-1.8 0M13.6 10a.9.9 0 1 0 1.8 0a.9.9 0 1 0-1.8 0"/></symbol>
-    <!-- Neu im selben Strich (20×20, 1,45): Inbox, Workflows, Studio -->
+    <!-- Neu im selben Strich (20×20, 1,45): Inbox, Workflows, Studio, Filtern -->
+    <symbol id="i-filter" viewBox="0 0 20 20"><path d="M3.5 4.5h13l-5 6v4.5l-3 1.5v-6z"/></symbol>
     <symbol id="i-inbox" viewBox="0 0 20 20"><path d="M3 11.5 5 4.5h10l2 7v4a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-4Zm0 0h4l1 2h4l1-2h4"/></symbol>
     <symbol id="i-workflow" viewBox="0 0 20 20"><path d="M3.5 4h5v4h-5zM11.5 12h5v4h-5zM6 8v2.5a1.5 1.5 0 0 0 1.5 1.5h4"/></symbol>
     <symbol id="i-studio" viewBox="0 0 20 20"><path d="M3 4h14v9.5H3zM7.5 16.5h5M10 13.5v3M7 9.5l2-2 1.5 1.5 2.5-2.5"/></symbol>
@@ -546,6 +578,14 @@ const W = {
   noFileMatch: 'Keine Datei passt.', // files.ts noMatch
   newWorktree: 'Neuer Worktree', // sessionDialogs.ts worktree.new
   filters: 'Filtern', // provider-settings.ts filters
+  filtered: 'Filter aktiv', // provider-settings.ts filtered
+  clearFilters: 'Filter löschen', // provider-settings.ts clear
+  statusGroup: 'Status', // provider-settings.ts state
+  noFilterMatch: 'Keine Sessions mit diesem Status.', // environment.ts noMatches
+  inField: 'im Feld', // sidebar.ts inField
+  // Neu (README): Anzeige des Baums
+  display: 'Anzeige',
+  grouping: { grouped: 'Gruppiert', flat: 'Ohne Gruppierung' },
   newSessionWithOptions: 'Neue Session mit Optionen …',
   newFeature: 'Neues Feature …',
   newWorkflow: 'Neuer Workflow',
@@ -684,8 +724,10 @@ const FILE_TEXT = {
 }
 
 /* ---------- Datensätze ---------- */
+/** Letzte Aktivität in Minuten (erfunden), für „Ohne Gruppierung“. */
+const BASE_AGO = { s1: 2, s2: 6, s3: 1, s4: 35, s5: 14, s6: 310, s7: 3, s8: 95, s9: 1500 }
 function buildData(kind, long) {
-  const sessions = BASE_SESSIONS.map((s) => ({ ...s }))
+  const sessions = BASE_SESSIONS.map((s) => ({ ...s, ago: BASE_AGO[s.id] }))
   let worktrees = BASE_WORKTREES.map((w) => ({ ...w }))
   let inbox = BASE_INBOX.map((i) => ({ ...i }))
   let runs = BASE_RUNS.map((r) => ({ ...r }))
@@ -700,7 +742,7 @@ function buildData(kind, long) {
     const max = Math.max(1, AREAS.find((a) => a.id === feature)?.tickets ?? 60)
     const num = String(1 + ((i * 13) % max))
     const title = loose ? LOOSE_POOL[i % LOOSE_POOL.length] : (i % 3 === 0 ? `Review ${num}` : t)
-    sessions.push({ id: `g${i}`, title, status: STATUS_CYCLE[i % 10], feature, ticket: loose || i % 5 === 1 ? null : [num, t], worktree: null, origin: ['App', 'CLI', 'VS Code'][i % 3], wait: 'wartet auf deine Erlaubnis' })
+    sessions.push({ id: `g${i}`, title, status: STATUS_CYCLE[i % 10], feature, ticket: loose || i % 5 === 1 ? null : [num, t], worktree: null, origin: ['App', 'CLI', 'VS Code'][i % 3], wait: 'wartet auf deine Erlaubnis', ago: 4 + ((i * 37) % 600) })
   }
   if (kind !== 'real') {
     worktrees = worktrees.concat(EXTRA_WORKTREES.slice(0, kind === '10' ? 0 : kind === '30' ? 1 : 4))
@@ -739,9 +781,12 @@ function freshState() {
     ribbonOpen: !!store.ribbonOpen, sideClosed: false, drawer: false,
     collapsed: new Set(), openFolds: new Set(), openDirs: new Set(['.scratch']), selectedFile: null, fileQuery: '',
     studioOpen: [], studioSel: null, inboxSel: null, answered: new Set(), panes: DEFAULT_PANES.map((p) => ({ ...p })),
-    panel: false, log: [], test: null, announce: ''
+    panel: false, log: [], test: null, announce: '',
+    /* Sessions in D: Filter nach Status (leer = alle, gilt nur für dieses Fenster), Anzeige (gemerkt), offenes Menü. */
+    statusFilter: new Set(), grouping: store.grouping === 'flat' ? 'flat' : 'grouped', menu: null
   }
 }
+const STATUS_ORDER = ['needs-you', 'running', 'free', 'ended']
 
 function applyHash() {
   S = freshState()
@@ -760,6 +805,9 @@ function applyHash() {
   if (h.get('tab') && S.variant !== 'b' && S.variant !== 'd') S.tab[S.variant === 'ist' ? 'ist' : 'a'] = h.get('tab')
   if (h.get('at')) { S.placeB = h.get('at'); S.area = h.get('at') }
   if (h.get('q')) S.fileQuery = h.get('q')
+  if (h.has('group')) S.grouping = h.get('group') === 'flat' ? 'flat' : 'grouped'
+  if (h.get('filter')) S.statusFilter = new Set(h.get('filter').split(',').filter((st) => STATUS_ORDER.includes(st)))
+  if (h.get('menu') === 'filter') S.menu = 'filter'
   D = buildData(S.data, S.long)
   const place = h.get('place')
   if (place) {
@@ -847,35 +895,54 @@ function rolled(list) {
   for (const st of ['needs-you', 'running', 'free']) if (list.some((s) => s.status === st)) return st
   return null
 }
-function pushSessions(rows, list, depth, parent) {
-  for (const s of list.filter((x) => x.status !== 'ended')) rows.push({ key: `s:${s.id}`, kind: 'session', depth, session: s })
+/** Wie session-tree.ts (fold): je Ebene braucht dich, läuft, frei; die Reihenfolge sonst bleibt. */
+const rank = (s) => STATUS_ORDER.indexOf(s.status)
+const byRank = (list) => list.map((s, i) => [s, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(([s]) => s)
+/** Ohne Gruppierung: braucht dich, läuft, frei, beendet; darin die jüngste Aktivität zuerst. */
+const byRecency = (list) => [...list].sort((a, b) => rank(a) - rank(b) || a.ago - b.ago)
+/** Filter nach Status (leer = alle). Wer „beendet“ wählt, sieht die beendeten gleich, ohne Zeile „n beendet“. */
+/* Filter und Anzeige gibt es nur in D; Heute, A und B bleiben wie die App. */
+const filtering = () => S.variant === 'd' && S.statusFilter.size > 0
+const flatView = () => S.variant === 'd' && S.grouping === 'flat'
+const visibleSessions = () => (filtering() ? D.sessions.filter((s) => S.statusFilter.has(s.status)) : D.sessions)
+const foldEnded = () => !(filtering() && S.statusFilter.has('ended'))
+function pushSessions(rows, list, depth, parent, order = byRank) {
+  const live = foldEnded() ? list.filter((x) => x.status !== 'ended') : list
+  for (const s of order(live)) rows.push({ key: `s:${s.id}`, kind: 'session', depth, session: s })
+  if (!foldEnded()) return
   const ended = list.filter((x) => x.status === 'ended')
   if (!ended.length) return
   const key = `fold:${parent}`
   const open = S.openFolds.has(key)
   rows.push({ key, kind: 'fold', depth, title: W.endedFold(ended.length), expanded: open })
-  if (open) for (const s of ended) rows.push({ key: `s:${s.id}`, kind: 'session', depth: depth + 1, session: s })
+  if (open) for (const s of order(ended)) rows.push({ key: `s:${s.id}`, kind: 'session', depth: depth + 1, session: s })
 }
-function treeRows() {
+function groupedRows(sessions) {
   const rows = []
   for (const ft of D.features) {
-    const mine = D.sessions.filter((s) => s.feature === ft.id)
+    const mine = sessions.filter((s) => s.feature === ft.id)
     if (!mine.length) continue
+    const own = mine.filter((s) => !s.ticket)
+    const tickets = [...new Map(mine.filter((s) => s.ticket).map((s) => [s.ticket[0], s.ticket])).values()].sort((a, b) => Number(a[0]) - Number(b[0]))
+    const ticketRows = (depth, prefix) => {
+      for (const [num, title] of tickets) {
+        const tkey = `t:${ft.id}:${num}`
+        const ts = mine.filter((s) => s.ticket && s.ticket[0] === num)
+        const tex = !S.collapsed.has(tkey)
+        rows.push({ key: tkey, kind: 'ticket', depth, number: num, title, prefix, expanded: tex, rolled: rolled(ts) })
+        if (tex) pushSessions(rows, ts, depth + 1, tkey)
+      }
+    }
+    /* session-tree.ts (featureNodes): ein Feature ohne eigene Sessions mit nur einem Ticket zeigt „Feature › NN Titel“ statt einer Überschrift. */
+    if (!own.length && tickets.length === 1) { ticketRows(0, ft.title); continue }
     const key = `f:${ft.id}`
     const expanded = !S.collapsed.has(key)
     rows.push({ key, kind: 'feature', depth: 0, title: ft.title, expanded, rolled: rolled(mine) })
     if (!expanded) continue
-    pushSessions(rows, mine.filter((s) => !s.ticket), 1, key)
-    const tickets = [...new Map(mine.filter((s) => s.ticket).map((s) => [s.ticket[0], s.ticket])).values()].sort((a, b) => Number(a[0]) - Number(b[0]))
-    for (const [num, title] of tickets) {
-      const tkey = `t:${ft.id}:${num}`
-      const ts = mine.filter((s) => s.ticket && s.ticket[0] === num)
-      const tex = !S.collapsed.has(tkey)
-      rows.push({ key: tkey, kind: 'ticket', depth: 1, number: num, title, expanded: tex, rolled: rolled(ts) })
-      if (tex) pushSessions(rows, ts, 2, tkey)
-    }
+    pushSessions(rows, own, 1, key)
+    ticketRows(1, '')
   }
-  const loose = D.sessions.filter((s) => !s.feature)
+  const loose = sessions.filter((s) => !s.feature)
   if (loose.length) {
     const expanded = !S.collapsed.has('loose')
     rows.push({ key: 'loose', kind: 'loose', depth: 0, title: W.loose, expanded, rolled: rolled(loose) })
@@ -883,6 +950,16 @@ function treeRows() {
   }
   return rows
 }
+function treeRows() {
+  const sessions = visibleSessions()
+  if (!flatView()) return groupedRows(sessions)
+  const rows = []
+  pushSessions(rows, sessions, 0, 'flat', byRecency)
+  return rows
+}
+/** Leise hinter dem Titel (SessionTreeRow.vue, sessionSuffix): „im Feld“; ohne Gruppierung davor Feature › Ticket. */
+function sessionWhere(s) { return flatView() && s.feature ? `${featureTitle(s.feature)}${s.ticket ? ` › ${s.ticket[0]}` : ''}` : '' }
+function sessionInField(s) { return S.panes.some((p) => p.kind === 'session' && p.id === s.id) ? W.inField : '' }
 function treeRow(row, first) {
   const chev = row.expanded === undefined ? '' : icon(row.expanded ? 'down' : 'right')
   const current = row.kind === 'session' && S.place.kind === 'session' && S.place.id === row.session.id
@@ -890,25 +967,54 @@ function treeRow(row, first) {
   let title = esc(row.title)
   let word = ''
   let dot = ''
+  let label = row.title
   let action = `data-action="toggle-node" data-key="${row.key}"`
-  if (row.kind === 'ticket') title = `<span class="number">${esc(row.number)}</span> ${esc(row.title)}`
+  if (row.kind === 'ticket') {
+    title = `${row.prefix ? `<span class="feature-prefix">${esc(row.prefix)} › </span>` : ''}<span class="number">${esc(row.number)}</span> ${esc(row.title)}`
+    label = `${row.prefix ? `${row.prefix} › ` : ''}Ticket ${row.number} ${row.title}`
+  }
   if (row.kind === 'session') {
     const s = row.session
-    title = esc(s.title)
+    const where = sessionWhere(s)
+    const inField = sessionInField(s)
+    const suffix = [where, inField].filter(Boolean).join(' · ')
+    title = `${esc(s.title)}${where ? `<span class="in-field-label where-hint"> · ${esc(where)}</span>` : ''}${inField ? `<span class="in-field-label"> · ${esc(inField)}</span>` : ''}`
     if (!S.dotOnly) word = `<span class="row-status">${W.status[s.status]}</span>`
     dot = `<span class="status-dot ${statusCls(s.status)}" aria-hidden="true"></span>`
     action = `data-action="open-session" data-id="${s.id}"`
+    label = `${s.title}, ${W.status[s.status]}${suffix ? `, ${suffix}` : ''}`
   } else if (row.expanded === false && row.rolled) {
     dot = `<span class="status-dot group-dot ${statusCls(row.rolled)}" aria-hidden="true"></span>`
   }
-  const label = row.kind === 'session' ? `${row.session.title}, ${W.status[row.session.status]}` : row.kind === 'ticket' ? `Ticket ${row.number} ${row.title}` : row.title
-  return `<li role="treeitem" class="${cls}" tabindex="${current || first ? 0 : -1}" ${action} data-fkey="tree:${esc(row.key)}" data-label="${esc(label)}" aria-label="${esc(label)}" aria-level="${row.depth + 1}" ${row.expanded === undefined ? '' : `aria-expanded="${row.expanded}"`} ${current ? 'aria-current="page"' : ''} style="--depth:${row.depth}"><span class="chevron">${chev}</span><span class="rtitle">${title}</span>${word}${dot}</li>`
+  /* Ohne Gruppierung stehen die Sessions der obersten Ebene ohne leere Pfeilspalte auf der Linie der Überschrift. */
+  const chevSlot = flatView() && row.kind === 'session' && row.depth === 0 ? '' : `<span class="chevron">${chev}</span>`
+  return `<li role="treeitem" class="${cls}" tabindex="${current || first ? 0 : -1}" ${action} data-fkey="tree:${esc(row.key)}" data-label="${esc(label)}" aria-label="${esc(label)}" aria-level="${row.depth + 1}" ${row.expanded === undefined ? '' : `aria-expanded="${row.expanded}"`} ${current ? 'aria-current="page"' : ''} style="--depth:${row.depth}">${chevSlot}<span class="rtitle">${title}</span>${word}${dot}</li>`
+}
+/** D: Zeile unter dem Kopf, nur wenn ein Filter gesetzt ist. Der Chip öffnet das Menü, das Kreuz löscht. */
+function filterLine() {
+  if (!filtering()) return ''
+  const words = STATUS_ORDER.filter((st) => S.statusFilter.has(st)).map((st) => W.status[st]).join(', ')
+  const text = `${W.filtered}: ${words}`
+  return `<div class="filter-line"><button type="button" class="chip-button" data-action="menu-toggle" data-fkey="filter-chip" aria-haspopup="menu" aria-expanded="${S.menu === 'filter'}" title="${esc(text)}"><span>${esc(text)}</span></button><button type="button" class="icon-button" data-action="filter-clear" data-fkey="filter-clear" aria-label="${W.clearFilters}" title="${W.clearFilters}">${icon('close')}</button></div>`
+}
+/** Menü „Filtern“ (D): Status als menuitemcheckbox, Anzeige als menuitemradio. */
+function filterMenu() {
+  if (S.menu !== 'filter') return ''
+  const n = (st) => D.sessions.filter((s) => s.status === st).length
+  const item = (role, key, checked, word, count = '') => `<button type="button" role="${role}" class="menu-item" tabindex="-1" data-action="menu-pick" data-pick="${key}" data-fkey="menu:${key}" aria-checked="${checked}">${checked ? icon('check', 'mark') : '<span class="mark" aria-hidden="true"></span>'}<span class="item-word">${esc(word)}</span>${count !== '' ? `<span class="item-count" aria-hidden="true">${count}</span>` : '<span></span>'}</button>`
+  return `<div class="menu" id="filter-menu" data-menu><div class="menu-items" role="menu" aria-label="${W.filters}">
+    <div role="group" aria-labelledby="mg-status"><strong id="mg-status">${W.statusGroup}</strong>${STATUS_ORDER.map((st) => item('menuitemcheckbox', `status:${st}`, S.statusFilter.has(st), W.status[st], n(st))).join('')}</div>
+    <div class="separator" role="separator"></div>
+    <div role="group" aria-labelledby="mg-display"><strong id="mg-display">${W.display}</strong>${['grouped', 'flat'].map((g) => item('menuitemradio', `group:${g}`, S.grouping === g, W.grouping[g])).join('')}</div>
+    ${filtering() ? `<div class="separator" role="separator"></div><button type="button" role="menuitem" class="menu-item" tabindex="-1" data-action="menu-pick" data-pick="clear" data-fkey="menu:clear"><span class="mark" aria-hidden="true"></span><span class="item-word">${W.clearFilters}</span><span></span></button>` : ''}
+  </div></div>`
 }
 function sessionTree(withFilters = true) {
   const rows = treeRows()
   const hasCurrent = rows.some((r) => r.kind === 'session' && S.place.kind === 'session' && S.place.id === r.session.id)
-  return `${withFilters ? `<details class="session-filters"><summary>${W.filters}</summary></details>` : ''}
-    <div class="scroller"><ul class="tree" role="tree" aria-label="${W.sessions}" data-tree>${rows.map((r, i) => treeRow(r, !hasCurrent && i === 0)).join('')}</ul></div>`
+  const list = rows.length ? `<ul class="tree" role="tree" aria-label="${W.sessions}" data-tree>${rows.map((r, i) => treeRow(r, !hasCurrent && i === 0)).join('')}</ul>` : `<p class="side-empty">${W.noFilterMatch}</p>`
+  return `${withFilters ? `<details class="session-filters"><summary>${W.filters}</summary></details>` : filterLine()}
+    <div class="scroller">${list}</div>`
 }
 
 /** Explorer (FileExplorer.vue, ExplorerSearchHeader.vue). */
@@ -1047,7 +1153,7 @@ function workflowsList() {
 /** Was unter einem Ort steht (B: unter der Ortsliste, D: in der Seitenleiste neben der Ribbon). */
 function contentFor(key) {
   if (key === 'workspace') return workspaceList()
-  if (key === 'sessions') return `<div class="session-tree-panel">${sessionTree()}</div>`
+  if (key === 'sessions') return `<div class="session-tree-panel">${sessionTree(S.variant !== 'd')}</div>`
   if (key === 'backlog') return backlogList()
   if (key === 'inbox') return inboxList()
   if (key === 'workflows') return workflowsList()
@@ -1171,7 +1277,7 @@ function ribbon() {
 /** Kopf jedes Bereichs: Name und höchstens seine Aktionen. */
 const AREA_ACTIONS = {
   workspace: [['plus', 'workspace', W.workspaceSwitch, 'plus']],
-  sessions: [['plus', 'session', W.newSessionWithOptions, 'plus'], ['collapse-tree', '', W.collapseAll, 'collapse-all']],
+  sessions: [['plus', 'session', W.newSessionWithOptions, 'plus'], ['menu-toggle', '', W.filters, 'filter'], ['collapse-tree', '', W.collapseAll, 'collapse-all']],
   backlog: [['plus', 'feature', W.newFeature, 'plus']],
   inbox: [],
   workflows: [['plus', 'workflow', W.newWorkflow, 'plus']],
@@ -1181,9 +1287,14 @@ const AREA_ACTIONS = {
 }
 function sidebarD() {
   const k = S.area
-  const actions = AREA_ACTIONS[k].map(([action, what, label, ic]) => `<button type="button" class="icon-button square" data-action="${action}" ${what ? `data-what="${what}"` : ''} data-fkey="head:${action}" aria-label="${esc(label)}" title="${esc(label)}">${icon(ic)}</button>`).join('')
+  const actions = AREA_ACTIONS[k].map(([action, what, label, ic]) => {
+    /* Filtern: Menüknopf; ist ein Filter gesetzt, steht das Symbol in Akzentfarbe und „Filter aktiv“ im Namen. */
+    const menu = action === 'menu-toggle'
+    const name = menu && filtering() ? `${label}, ${W.filtered}` : label
+    return `<button type="button" class="icon-button square ${menu && filtering() ? 'filter-on' : ''}" data-action="${action}" ${what ? `data-what="${what}"` : ''} data-fkey="head:${action}" aria-label="${esc(name)}" title="${esc(label)}" ${menu ? `aria-haspopup="menu" aria-expanded="${S.menu === 'filter'}" ${S.menu === 'filter' ? 'aria-controls="filter-menu"' : ''}` : ''}>${icon(ic)}</button>`
+  }).join('')
   return `<div class="side-heading"><h2 id="side-h">${esc(areaLabel(k))}</h2>${actions}</div>
-    <div class="tab-panel" data-region="sidebar-content" role="region" aria-labelledby="side-h">${contentFor(k)}</div>`
+    <div class="tab-panel" data-region="sidebar-content" role="region" aria-labelledby="side-h">${contentFor(k)}</div>${k === 'sessions' ? filterMenu() : ''}`
 }
 
 /* ==========================================================================
@@ -1371,6 +1482,7 @@ function render() {
   const prev = active && app.contains(active) && active.dataset.fkey ? `[data-fkey="${CSS.escape(active.dataset.fkey)}"]` : null
   const scrolls = [...app.querySelectorAll('.scroller, .body')].map((el) => el.scrollTop)
   const isNarrow = narrow()
+  if (S.variant !== 'd' || S.area !== 'sessions' || (isNarrow ? !S.drawer : S.sideClosed)) S.menu = null
   const cls = ['environment', S.variant === 'd' ? 'has-ribbon' : '', S.variant === 'd' && S.ribbonOpen ? 'ribbon-open' : '', !isNarrow && S.sideClosed ? 'side-closed' : '', isNarrow && S.drawer ? 'drawer-open' : ''].join(' ')
   app.innerHTML = `${titleBar()}<div class="${cls}" data-variant="${S.variant}">
     ${S.variant === 'd' ? ribbon() : ''}
@@ -1378,7 +1490,10 @@ function render() {
     <aside id="environment-explorer" class="explorer" aria-label="${W.sidebar}" ${isNarrow && !S.drawer ? 'hidden' : ''}><div class="side-panel">${sidebar()}</div></aside>
     <main class="workspace" id="workspace">${mainPage()}</main>
     ${statusBar()}</div>`
-  if (!focusReq) [...app.querySelectorAll('.scroller, .body')].forEach((el, i) => { if (scrolls[i] !== undefined) el.scrollTop = scrolls[i] })
+  placeMenu()
+  /* Ohne Gruppierung: Feature › Ticket nur, wenn es in die Zeile passt; sonst entfällt es ganz. */
+  app.querySelectorAll('[data-tree] .rtitle').forEach((t) => { const hint = t.querySelector('.where-hint'); if (hint && t.scrollWidth > t.clientWidth) hint.hidden = true })
+  if (!focusReq || focusReq.includes('menu') || focusReq.includes('filter')) [...app.querySelectorAll('.scroller, .body')].forEach((el, i) => { if (scrolls[i] !== undefined) el.scrollTop = scrolls[i] })
   const target = (focusReq && app.querySelector(focusReq)) || (prev && app.querySelector(prev))
   if (target && !target.disabled) { target.focus({ preventScroll: !focusReq }); if (focusReq) target.scrollIntoView({ block: 'nearest' }) }
   else if (prev && active && !app.contains(document.activeElement)) app.querySelector('[data-fkey="bar:sidebar"]')?.focus()
@@ -1488,7 +1603,45 @@ const ACTIONS = {
   menu() { log('—', 'App-Menü würde öffnen') },
   folder() { log('—', 'Ordner-Menü würde öffnen') },
   proto() { S.panel = !S.panel },
+  /* Menü „Filtern“: Knopf im Kopf oder Chip unter dem Kopf öffnen es; der Fokus geht auf den ersten Eintrag. */
+  'menu-toggle'(el) {
+    if (S.menu) { closeMenu(true); return }
+    S.menu = 'filter'
+    S.menuFrom = el.dataset.fkey
+    focusReq = '[data-menu] [data-fkey="menu:status:needs-you"]'
+  },
+  'menu-pick'(el) {
+    const [kind, value] = el.dataset.pick.split(':')
+    if (kind === 'status') S.statusFilter.has(value) ? S.statusFilter.delete(value) : S.statusFilter.add(value)
+    if (kind === 'group' && S.grouping !== value) {
+      S.grouping = value
+      saveStore({ grouping: value })
+      log(SETTINGS, `sessionTreeGrouping["C:\\\\Projects\\\\Minimap"] = "${value}"`)
+    }
+    if (kind === 'clear') { S.statusFilter.clear(); focusReq = '[data-fkey="menu:status:needs-you"]'; return }
+    focusReq = `[data-fkey="menu:${el.dataset.pick}"]`
+  },
+  'filter-clear'() { S.statusFilter.clear(); S.menu = null; focusReq = '[data-fkey="head:menu-toggle"]' },
   noop() {}
+}
+/** Schließt das Menü; mit Fokus zurück auf den Knopf, aus dem es kam (Escape, Tab, erneuter Klick). */
+function closeMenu(restore) {
+  S.menu = null
+  if (restore) focusReq = `[data-fkey="${S.menuFrom && S.menuFrom !== 'filter-chip' ? S.menuFrom : 'head:menu-toggle'}"]`
+  if (restore && S.menuFrom === 'filter-chip' && filtering()) focusReq = '[data-fkey="filter-chip"]'
+}
+/** Im Prototyp per Skript unter den Knopf gelegt; am Knopf im Kopf rechtsbündig, am Chip linksbündig. */
+function placeMenu() {
+  const m = app.querySelector('[data-menu]')
+  if (!m) return
+  const from = (S.menuFrom && app.querySelector(`[data-fkey="${S.menuFrom}"]`)) || app.querySelector('[data-fkey="head:menu-toggle"]')
+  if (!from) return
+  const r = from.getBoundingClientRect()
+  /* Nie über die Ribbon: frühestens an der Kante der Seitenleiste. */
+  const edge = (app.querySelector('#environment-explorer')?.getBoundingClientRect().left ?? 0) + 4
+  const left = from.dataset.fkey === 'filter-chip' ? r.left : r.right - m.offsetWidth
+  m.style.left = `${Math.max(edge, Math.min(left, innerWidth - m.offsetWidth - 4))}px`
+  m.style.top = `${Math.max(4, Math.min(r.bottom + 4, innerHeight - m.offsetHeight - 4))}px`
 }
 
 /* ---------- Klicks (ein Handler für alles) ---------- */
@@ -1497,7 +1650,10 @@ document.addEventListener('click', (ev) => {
   const inApp = ev.target.closest('#app')
   if (inApp && S.test && !ev.target.closest('[data-action="proto"]')) recordClick(ev.target)
   const el = ev.target.closest('[data-action]')
-  if (!el || !app.contains(el) || el.disabled) return
+  /* Ein Klick daneben schließt das Menü, ohne den Fokus zurückzuholen (wie ContextMenu.vue). */
+  const outside = S.menu && !ev.target.closest('[data-menu], [data-action="menu-toggle"]')
+  if (outside) S.menu = null
+  if (!el || !app.contains(el) || el.disabled) { if (outside) render(); return }
   const fn = ACTIONS[el.dataset.action]
   if (!fn) return
   fn(el)
@@ -1556,6 +1712,21 @@ document.addEventListener('keydown', (ev) => {
     if (ev.key === 'Escape' && S.fileQuery) { ev.preventDefault(); S.fileQuery = ''; focusReq = '[data-fkey="file-filter"]'; render(); return }
     if (ev.key === 'ArrowDown') { ev.preventDefault(); app.querySelector('[data-files] [role="treeitem"]')?.focus(); return }
     if (ev.key === 'Enter') { ev.preventDefault(); app.querySelector('[data-files] [role="treeitem"]')?.click(); return }
+  }
+  /* Menü „Filtern“: Pfeile bewegen (umlaufend), Pos1/Ende, Enter und Leertaste wählen (Knopf), Escape und Tab schließen. */
+  if (S.menu && t instanceof HTMLElement && t.closest('[data-menu]')) {
+    const items = [...app.querySelectorAll('[data-menu] .menu-item')]
+    const at = items.indexOf(t)
+    const to = { ArrowDown: (at + 1) % items.length, ArrowUp: (at + items.length - 1) % items.length, Home: 0, End: items.length - 1 }[ev.key]
+    if (to !== undefined) { ev.preventDefault(); items[to].focus(); return }
+    if (ev.key === 'Escape' || ev.key === 'Tab') { ev.preventDefault(); closeMenu(true); render(); return }
+    return
+  }
+  if (S.menu && ev.key === 'Escape') { closeMenu(true); render(); return }
+  if (t instanceof HTMLElement && t.dataset.action === 'menu-toggle' && (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') && !S.menu) {
+    ev.preventDefault(); ACTIONS['menu-toggle'](t)
+    if (ev.key === 'ArrowUp') focusReq = filtering() ? '[data-fkey="menu:clear"]' : '[data-fkey="menu:group:flat"]'
+    render(); return
   }
   if (ev.key === 'Escape' && S.drawer) { ACTIONS['drawer-close'](); render(); return }
   if (!(t instanceof HTMLElement) || ev.ctrlKey || ev.metaKey || ev.altKey) return
@@ -1627,6 +1798,7 @@ function resetNavigation() {
   S.tab = { ist: 'sessions', a: 'sessions' }; S.placeB = 'workspace'; S.area = 'workspace'
   S.sideClosed = false; S.drawer = false; S.studioSel = null; S.studioOpen = []; S.inboxSel = null; S.selectedFile = null
   S.fileQuery = ''; S.openDirs = new Set(); S.collapsed = new Set(); S.openFolds = new Set(); S.panes = DEFAULT_PANES.map((p) => ({ ...p }))
+  S.statusFilter = new Set(); S.menu = null
 }
 function startTest(n = 1) {
   S.test = { index: Math.max(0, Math.min(TASKS.length - 1, n - 1)), results: [], finished: false }
@@ -1702,6 +1874,8 @@ function syncHash() {
   if (empty.length) h.set('empty', empty.join(','))
   if (S.long && S.data !== '60') h.set('long', '1')
   if (S.dotOnly) h.set('dot', '1')
+  if (S.grouping === 'flat') h.set('group', 'flat')
+  if (filtering()) h.set('filter', STATUS_ORDER.filter((st) => S.statusFilter.has(st)).join(','))
   history.replaceState(null, '', `#${h.toString()}`)
 }
 panel.addEventListener('change', (ev) => {

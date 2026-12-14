@@ -12,6 +12,10 @@ Eine schmale Symbolleiste ganz links, das **Ribbon**, wird die Hauptnavigation d
 2. **Bereiche im Ribbon** (Stand Clickdummy): Workspace, Sessions, Feature Backlog, Inbox, Workflows, Dateien, Worktrees, Studio; unten Einstellungen und Ein-/Ausklappen.
 3. **Zählen** (Vorschlag im Clickdummy, zur Abnahme): „braucht dich“ in Amber zählt nur, was du beantwortest: Sessions und Inbox. Die Summe in der Titelzeile ist die Summe dieser Zähler. Workflows zeigen „n läuft“. Im Symbolmodus steht neben dem Symbol nur die Zahl; das Wort steht in der Titelzeile.
 4. **Klick auf den aktiven Bereich** (Vorschlag im Clickdummy, zur Abnahme): klappt die Seitenleiste ein oder aus, wie die Activity Bar von VS Code.
+5. **Ribbon-Maße** (2026-12-14, Produktverantwortlicher): Das Ribbon ist 44 px breit, das Symbol steht mittig, der Zähler liegt auf der oberen rechten Ecke des Symbols und verbreitert die Leiste nicht.
+6. **Bündige Überschriften** (2026-12-14, Produktverantwortlicher): Überschrift und Inhalt jedes Bereichs der Seitenleiste beginnen auf derselben Linie, 16 px vom Rand.
+7. **Filter als Menü** (2026-12-14, Produktverantwortlicher): Im Bereich Sessions wird „Filtern“ ein Symbolknopf in der Kopfzeile, der ein Menü öffnet; ein gesetzter Filter steht als Wort unter der Kopfzeile.
+8. **Gruppiert oder ohne Gruppierung** (2026-12-14, Produktverantwortlicher): Die Sessions lassen sich gruppiert (Feature › Ticket › Session) oder als flache Liste zeigen, gemerkt. Vorschlag im Clickdummy, zur Abnahme: als Gruppe „Anzeige“ im Filtermenü, wie heute „Gruppieren“ in `SessionFilters.vue`; die flache Liste sortiert braucht dich, läuft, frei, dann nach Zeit, beendete gefaltet am Ende.
 
 ## Offen
 
