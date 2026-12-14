@@ -1,6 +1,6 @@
 # Electron automatisiert testen
 
-Recherche vom 29. November 2026, Stand der Suite 7. Dezember 2026. Die Teststrategie orientiert sich an den Grenzen zwischen Vue, Electron, Claude Code und dem Betriebssystem.
+Recherche vom 29. November 2026, Stand der Suite 7. Dezember 2026. Die Teststrategie orientiert sich an den Grenzen zwischen Vue, Electron, Claude Code und dem Betriebssystem. Die E2E-Suite wird nach Jobs, Use Cases und Journeys neu aufgebaut: [e2e-teststrategie.md](e2e-teststrategie.md) (Zielbild); bis zur Migration beschreibt dieses Dokument den Ist-Zustand.
 
 ## Werkzeugvergleich
 

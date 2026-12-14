@@ -1,0 +1,22 @@
+# 218: E2E-Prüfungen ohne Auslöser nach tests/e2e/eigenschaften/
+
+**What to build:** Die Fälle aus 05b, 05c, 09 und 23-app-schema werden eingeordnet. Prüfungen ohne Auslöser durch den Nutzer (Last, `app://` mit CSP, Diagnose, Startprotokoll, weniger Bewegung) ziehen nach `tests/e2e/eigenschaften/`, der Rest wird Journey im passenden Job, nach unten verschoben oder gestrichen.
+
+**Type:** task
+
+**Blocked by:** 207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 217
+
+**Status:** ready-for-agent
+
+Strategie: `docs/e2e-teststrategie.md`. Rezept: `docs/howto/e2e-journey.md`. Plan: `.scratch/technik/specs/e2e-journeys.md`. Abschnitt „Was keine Journey ist“ der Strategie. Eigene Dateien: 05b-raster-anhaengen-und-last, 05c-raster-zwanzig-kacheln, 09-diagnose-und-menue, 23-app-schema.
+
+## Abnahmekriterien
+
+- [ ] Unter `## Comments` steht die Bestandstabelle: jeder Fall der vier Dateien → Eigenschaft, 1 (Journey im Job …), 2 (nach unten) oder 3 (streichen) → Ziel.
+- [ ] In `tests/e2e/eigenschaften/` liegt nur, was keinen Auslöser durch den Nutzer hat. Jede Datei nennt oben in einem Satz die Eigenschaft, die sie prüft.
+- [ ] Fälle mit Auslöser liegen als Journey im Ordner ihres Jobs nach dem Rezept.
+- [ ] Bilder, die die eigenen Dateien mit `readmeShot` machen, entstehen weiter.
+- [ ] Die vier Dateien unter `tests/e2e/fake/` sind gelöscht, `minimumPassed.fake` ist als Untergrenze mit 10 % Puffer neu gesetzt.
+- [ ] `npm run test:e2e -- --stage=fake` und `npm run check` laufen grün.
+
+## Comments
