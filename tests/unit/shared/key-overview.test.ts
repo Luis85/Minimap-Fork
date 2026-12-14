@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { AppMenuState } from '@src/shared/app-menu-commands'
+import type { KeySpec } from '@src/shared/command-keys'
 import type { Command } from '@src/shared/command-types'
 import type { HostInfo } from '@src/shared/host'
 import { messagesFor, type Language } from '@src/shared/i18n'
@@ -8,6 +9,7 @@ import {
   buildKeyOverview,
   commandApplies,
   commandPlaces,
+  overviewKeyLabel,
   type OverviewArea,
   type OverviewRow
 } from '@src/shared/key-overview'
@@ -184,28 +186,41 @@ const isGroup = (value: unknown): value is Record<string, { keys?: unknown }> =>
   Object.values(value).every((entry) => typeof (entry as { title?: unknown } | null)?.title === 'function')
 
 describe('Übersicht der Tastenkürzel: Vollständigkeit des Registers', () => {
-  const keyed = [
-    ...new Set(
-      Object.values(registerModules)
-        .flatMap((module) => Object.values(module).filter(isGroup))
-        .flatMap((group) => Object.entries(group).filter(([, command]) => command.keys !== undefined))
-        .map(([id]) => id)
-    )
-  ]
+  const keyed = new Map(
+    Object.values(registerModules)
+      .flatMap((module) => Object.values(module).filter(isGroup))
+      .flatMap((group) => Object.entries(group))
+      .flatMap(([id, { keys }]) => (keys === undefined ? [] : [[id, keys as KeySpec] as const]))
+  )
 
   it('findet die Gruppen des Registers', () => {
-    expect(keyed).toEqual(expect.arrayContaining(['new-session', 'app-search', 'git-commit', 'pane-split-right']))
+    expect([...keyed.keys()]).toEqual(
+      expect.arrayContaining(['new-session', 'app-search', 'git-commit', 'pane-split-right'])
+    )
   })
 
   it('jeder Befehl mit Taste steht in der Übersicht oder ist mit Grund ausgelassen', () => {
     const shown = new Set(
       hosts.flatMap((host) => windows.flatMap((window) => rows(overview(host, window)))).flatMap((row) => row.ids)
     )
-    for (const id of keyed) {
+    for (const id of keyed.keys()) {
       const place = (commandPlaces as Record<string, { omit?: string } | undefined>)[id]
       expect(place, `${id} fehlt in commandPlaces (src/shared/key-overview.ts)`).toBeDefined()
       if (place?.omit === undefined) expect(shown.has(id), id).toBe(true)
-      else expect(place.omit.length, id).toBeGreaterThan(10)
+    }
+  })
+
+  it('ein ausgelassener Befehl: seine Taste steht trotzdem in der Übersicht', () => {
+    const omitted = [...keyed].filter(([id]) => (commandPlaces as Record<string, { omit?: string }>)[id]?.omit)
+    expect(omitted.map(([id]) => id).sort()).toEqual([
+      'pane-maximize',
+      'pane-split-down',
+      'pane-split-right',
+      'session-open'
+    ])
+    for (const host of hosts) {
+      const labels = new Set(rows(overview(host)).flatMap((row) => row.keys))
+      for (const [id, keys] of omitted) expect(labels.has(overviewKeyLabel(keys, host, de)), id).toBe(true)
     }
   })
 })

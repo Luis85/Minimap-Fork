@@ -24,7 +24,7 @@ import { paneMenuCommands } from './pane-menu-commands'
 
 type PlatformId = HostInfo['id']
 
-export interface OverviewContext {
+interface OverviewContext {
   host: PlatformId
   window: WindowKind
   m: Messages
@@ -59,9 +59,13 @@ interface WindowPlace extends Place {
   windows?: KeyWindows
 }
 
-/** Ein Befehl mit Taste, der bewusst fehlt; `omit` sagt warum. */
+/**
+ * Ein Befehl mit Taste, der bewusst fehlt, und warum: Dieselbe Taste steht schon über
+ * einen anderen Befehl da (`shown-by-other-command`) oder über eine Zeile des Katalogs
+ * (`in-catalog`). Der Kommentar am Eintrag nennt die Zeile.
+ */
 interface Omitted {
-  omit: string
+  omit: 'shown-by-other-command' | 'in-catalog'
 }
 
 type KeyedId<G> = { [id in keyof G]: G[id] extends { readonly keys: KeySpec } ? id : never }[keyof G] & string
@@ -128,10 +132,12 @@ export const commandPlaces: CommandPlaces = {
   'document-selection': { area: 'view', where: where('markdown') },
   'document-selection-close': { area: 'view', where: where('selection') },
   'studio-escape': { area: 'view', where: where('studio') },
-  'pane-split-right': { omit: 'Dieselbe Taste steht als „Gehe zu → Rechts teilen“ (go-splitRight) da.' },
-  'pane-split-down': { omit: 'Dieselbe Taste steht als „Gehe zu → Unten teilen“ (go-splitDown) da.' },
-  'pane-maximize': { omit: 'Dieselbe Taste steht als „Gehe zu → Feld vergrößern“ (go-maximize) da.' },
-  'session-open': { omit: 'Enter auf der Zeile des Baums steht im Katalog (tree-open).' }
+  // Das ⋯-Menü des Feldes zeigt die Tasten der Befehle unter „Gehe zu“ nur an: go-splitRight, go-splitDown, go-maximize.
+  'pane-split-right': { omit: 'shown-by-other-command' },
+  'pane-split-down': { omit: 'shown-by-other-command' },
+  'pane-maximize': { omit: 'shown-by-other-command' },
+  // Enter im Menü einer Session ist die Taste des Baums: Zeile tree-open im Katalog.
+  'session-open': { omit: 'in-catalog' }
 }
 
 /**

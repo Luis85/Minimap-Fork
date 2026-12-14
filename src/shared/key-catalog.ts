@@ -7,7 +7,7 @@
  *
  * Ein neues Kürzel mit Modifier, das überall gilt, ist ein Befehl im Register
  * (`commands.ts`, `app-menu-commands.ts`); ein ortsgebundenes kommt hierher
- * (Rezept `docs/howto/tastenkuerzel-in-der-uebersicht.md`).
+ * (Rezept `docs/howto/kuerzel-in-der-uebersicht.md`).
  *
  * Tasten in der Schreibweise des Registers (`command-keys.ts`); dazu `Click` und
  * `Drag` für Maus-Gesten, die Namen stehen je Sprache unter `keyOverview.keys`.
@@ -139,5 +139,3 @@ export const keyCatalog = {
     hosts: windowsOnly
   }
 } as const satisfies Record<string, KeyCatalogEntry>
-
-export type KeyCatalogId = keyof typeof keyCatalog

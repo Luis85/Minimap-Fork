@@ -7,7 +7,7 @@
 import type { OverviewArea, OverviewRow } from './key-overview'
 
 /** Die Stelle eines Treffers im Text: `text.slice(start, end)`. */
-export interface TextRange {
+interface TextRange {
   start: number
   end: number
 }
