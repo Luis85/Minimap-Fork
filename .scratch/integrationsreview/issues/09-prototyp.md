@@ -8,7 +8,7 @@ stage: verify
 
 **Type:** task
 
-**Status:** claimed
+**Status:** resolved
 
 [IR-09](../specs/befunde.md) · P1 · Studio und Anbieter · Integrationslücke · 2–3 PT · Sicherheit hoch · Vor Merge ja
 
@@ -44,3 +44,5 @@ Nur Vorschlag aus dem [Integrationsreview](../specs/verbesserungsplan.md). Keine
 14.12.2026 · Nachprüfung · Die Zuordnung beim Öffnen bleibt für Start und Reparatur maßgeblich. Eine neuere Zuordnung bleibt bei einem Konflikt erhalten. [Gegenproben und Grenzen](../specs/welle-b-nachpruefung.md). Erster Korrekturlauf von `npm run check` (Exit 1) nach 12.661 bestandenen Tests bei `fallow health`. Ausgabe `tests/unit/main/app/resume-writer.test.ts:86 <arrow>` · `1 Funktionen über einer Schwelle, Deckel 0: Es kam etwas hinzu.` Erwartungswerte in einer Tabelle zusammengefasst (`c8c155eb5`). Änderungsprüfung bestanden. Zur erneuten Abnahme offen.
 
 14.12.2026 · Erneuter Gesamtlauf auf `b78e8dae9` unter Windows bestanden. `npm run check` meldete null Funktionen über der Schwelle, die simulierte Electron-Stufe 234 bestandene Fälle und einen übersprungenen Linux-Fall. Anschließend wurden in zwei Tests die Pfadregeln an das Betriebssystem des Testverzeichnisses gebunden. [Prüfprotokoll](../specs/welle-b-nachpruefung.md).
+
+14.12.2026 · Nach gemeinsamer Prüfung und ausdrücklicher Zustimmung auf `ec7f59c3c` geschlossen. Die erwartete Zuordnung bleibt ab dem Öffnen erhalten. Bei einem Konflikt bleibt die neuere Zuordnung bestehen. Die Reparatur bleibt in der geöffneten Umgebung verfügbar, die native Zustellung bleibt Studio 23. [Nachprüfung](../specs/welle-b-nachpruefung.md).

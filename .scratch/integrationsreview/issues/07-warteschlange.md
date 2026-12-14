@@ -10,7 +10,7 @@ stage: verify
 
 **Blocked by:** 03
 
-**Status:** claimed
+**Status:** resolved
 
 [IR-07](../specs/befunde.md) · P1 · Board und Autopilot · Integrationslücke · 2–3 PT · Sicherheit hoch · Vor Merge ja
 
@@ -42,3 +42,5 @@ Nur Vorschlag aus dem [Integrationsreview](../specs/verbesserungsplan.md). Abhä
 14.12.2026 · Zweiter Lauf von `npm run check` (Exit 1) nach 12.641 bestandenen Tests bei `fallow health` gestoppt. Ausgabe `src/main/ipc/routes/new-session.ts:131 reserveManual` · `1 Funktionen über einer Schwelle, Deckel 0: Es kam etwas hinzu.` (CRAP 42,0 bei 0 % Abdeckung). Drei Routentests für Belegung, Umgebungswechsel und Widerruf ergänzt.
 
 14.12.2026 · `npm run check` und `npm run quality:change -- --base b43da6fbf` bestanden. [Umsetzung, Regressionstests und verbleibende Grenzen](../specs/welle-b-pruefung.md). Zur gemeinsamen Prüfung vorgelegt.
+
+14.12.2026 · Nach gemeinsamer Prüfung und ausdrücklicher Zustimmung auf `ec7f59c3c` geschlossen. Verknüpfte native und Terminal-Sessions werden bei der Auswahl und unmittelbar vor der Vergabe berücksichtigt. IR-10 bleibt eine eigene Prüfung. [Nachprüfung](../specs/welle-b-nachpruefung.md).
