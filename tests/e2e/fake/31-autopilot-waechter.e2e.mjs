@@ -50,7 +50,7 @@ nordlicht(({ openProject }) => {
         addsWorktree: true
       },
       {
-        args: ['--no-optional-locks', 'status', '--porcelain=v2', '--branch', '-z'],
+        args: ['--no-optional-locks', '--no-replace-objects', 'status', '--porcelain=v2', '--branch', '-z'],
         stdout: `# branch.oid ${'d'.repeat(40)}\0# branch.head main\0? ${ticket}\0`
       },
       { args: ['rev-list', '--count', '*', '--'], cwd: project, stdout: '0\n' }

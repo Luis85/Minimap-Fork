@@ -46,7 +46,12 @@ export function actionResources(files: GitFiles, paths: path.PlatformPath, platf
   return {
     resolve,
     occupied,
-    async matches(folder: string, target: Resources, cli: Pick<GitCli, 'effectiveRoot'>) {
+    async matches(
+      folder: string,
+      target: Resources,
+      cli: Pick<GitCli, 'effectiveRoot'>,
+      checkWriters?: () => Promise<() => boolean>
+    ) {
       // Die .git-Suche allein erkennt keine Umleitung durch lokale, globale
       // oder eingebundene Konfiguration. Die Abfrage selbst bleibt unbewacht,
       // sonst ruft die Startkontrolle sich über den Git-Port erneut auf.
@@ -54,13 +59,17 @@ export function actionResources(files: GitFiles, paths: path.PlatformPath, platf
       if ('reason' in answer || answer.exitCode !== 0) return false
       const actual = answer.stdout.replace(/\r?\n$/, '')
       if (!paths.isAbsolute(actual) || /[\r\n\ufffd]/.test(actual)) return false
+      // Die Sitzungsliste kann auf E/A warten. Erst danach die physischen
+      // Verzeichnisse vergleichen und die Teilbarkeit ohne weitere Pause prüfen.
+      const allowed = await checkWriters?.()
       if ((await identify(actual))?.key !== target.checkout) return false
       const now = await resolve(folder)
       return (
         typeof now !== 'string' &&
         now.root === target.root &&
         now.checkout === target.checkout &&
-        now.repository === target.repository
+        now.repository === target.repository &&
+        (!allowed || allowed())
       )
     },
     reserve(target: Resources) {

@@ -221,10 +221,7 @@ export function createGitActions(parts: GitActionParts) {
     const release = resources.reserve(target)
     try {
       if (!release) return fail('busy')
-      const validate = async () => {
-        if (!(await resources.matches(folder, target, parts.cli))) return false
-        return permission?.stillAllowed ? permission.stillAllowed() : true
-      }
+      const validate = () => resources.matches(folder, target, parts.cli, permission?.checkWriters)
       if (!request.current()) return fail('cancelled')
       const valid = await validate()
       if (!request.current()) return fail('cancelled')

@@ -47,7 +47,7 @@ nordlicht(({ openProject }) => {
           `worktree ${gitPath(worktree)}\nHEAD ${'b'.repeat(40)}\nbranch refs/heads/${branch}\nlocked added with --lock\n\n`
       },
       {
-        args: ['--no-optional-locks', 'status', '--porcelain=v2', '--branch', '-z'],
+        args: ['--no-optional-locks', '--no-replace-objects', 'status', '--porcelain=v2', '--branch', '-z'],
         cwd: gitPath(worktree),
         stdout: `# branch.oid ${'b'.repeat(40)}\0# branch.head ${branch}\0`
       },
@@ -72,7 +72,7 @@ nordlicht(({ openProject }) => {
         addsWorktree: true
       },
       {
-        args: ['--no-optional-locks', 'status', '--porcelain=v2', '--branch', '-z'],
+        args: ['--no-optional-locks', '--no-replace-objects', 'status', '--porcelain=v2', '--branch', '-z'],
         stdout: `# branch.oid ${'d'.repeat(40)}\0# branch.head main\0`
       },
       { args: ['rev-list', '--count', '*', '--'], cwd: project, stdout: '0\n' }
@@ -307,7 +307,10 @@ nordlicht(({ openProject }) => {
             stdout: '',
             addsWorktree: true
           },
-          { args: ['--no-optional-locks', 'status', '--porcelain=v2', '--branch', '-z'], stdout: clean },
+          {
+            args: ['--no-optional-locks', '--no-replace-objects', 'status', '--porcelain=v2', '--branch', '-z'],
+            stdout: clean
+          },
           { args: ['rev-list', '--count', '*', '--'], cwd: project, stdout: '0\n' }
         ])
       )
@@ -350,7 +353,10 @@ nordlicht(({ openProject }) => {
             cwd: project,
             stdout: `worktree ${gitPath(project)}\nHEAD ${'d'.repeat(40)}\nbranch refs/heads/main\n\n`
           },
-          { args: ['--no-optional-locks', 'status', '--porcelain=v2', '--branch', '-z'], stdout: clean }
+          {
+            args: ['--no-optional-locks', '--no-replace-objects', 'status', '--porcelain=v2', '--branch', '-z'],
+            stdout: clean
+          }
         ])
       )
       await openProject()

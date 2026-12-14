@@ -50,10 +50,11 @@ export function createNativeFolders(sources: Sources): NativeFolders {
   async function reserve(root: AbsolutePath, folder: Checkout, owner?: CheckoutWriter) {
     if (!owner) return take(root, folder)
     const occupancy = async () => {
-      if (await sources.previousWriter?.(folder.path)) return 'blocked' as const
-      return (await sources.occupied(root))(folder.path, owner)
+      if (await sources.previousWriter?.(folder.path)) return () => 'blocked' as const
+      const current = await sources.occupied(root)
+      return () => current(folder.path, owner)
     }
-    const external = await occupancy()
+    const external = (await occupancy())()
     const previous = writing(folder, owner)
     const unchanged = (latest: Occupancy) => {
       if (!coveredByConsent(external, latest)) return false
@@ -62,20 +63,23 @@ export function createNativeFolders(sources: Sources): NativeFolders {
         return false
       return active.every((item) => previous.includes(item) && item.owner.canShare?.())
     }
-    const granted = () =>
-      take(root, folder, owner, owner.kind === 'git' ? async () => unchanged(await occupancy()) : undefined)
+    const checkWriters = async () => {
+      const current = await occupancy()
+      return () => unchanged(current())
+    }
+    const granted = () => take(root, folder, owner, owner.kind === 'git' ? checkWriters : undefined)
     if (!external && !previous.length) return granted()
     if (external === 'blocked' || !owner.confirm || !previous.every((item) => item.owner.canShare?.())) return busy
     const names = previous.map(({ owner }) => ({ kind: owner.kind, label: owner.label }))
     if (external) for (const label of external.labels) names.push({ kind: 'terminal', label })
     if (!(await owner.confirm(folder.path, names))) return busy
-    return unchanged(await occupancy()) ? granted() : busy
+    return unchanged((await occupancy())()) ? granted() : busy
   }
   async function take(
     root: AbsolutePath,
     folder: Checkout,
     owner?: CheckoutWriter,
-    stillAllowed?: () => Promise<boolean>
+    checkWriters?: () => Promise<() => boolean>
   ) {
     // Nach dem letzten Vergleich ohne weiteres await reservieren. Je Auftrag
     // ein eigener Eintrag, auch nach bewusst bestätigter Überschneidung.
@@ -95,7 +99,7 @@ export function createNativeFolders(sources: Sources): NativeFolders {
       dispose()
       return missing
     }
-    return { value: { key: folder.key, path: folder.path, dispose, ...(stillAllowed && { stillAllowed }) } }
+    return { value: { key: folder.key, path: folder.path, dispose, ...(checkWriters && { checkWriters }) } }
   }
   return {
     async list(root) {

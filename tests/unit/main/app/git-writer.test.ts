@@ -13,6 +13,7 @@ const sub = absolutePath('/repo/src')
 const action = { kind: 'switch', branch: 'thema' } as const
 
 function fixture() {
+  let generation = 1
   const occupied = vi.fn(async () => (): Occupancy => false)
   const folders = createNativeFolders({
     platform: 'posix',
@@ -25,15 +26,21 @@ function fixture() {
   const message = vi.fn(async () => 0)
   const authorize = gitWriterAuthorization(folders, { message })
   const page = fakePage(7)
-  const cli = fakeGitCli({ switchBranch: gitOutput('') })
+  const cli = fakeGitCli({
+    switchBranch: gitOutput(''),
+    status: gitOutput('# branch.oid abc\0# branch.head main\0# branch.ab +0 -0\0')
+  })
+  const ptys = fakePtyPort()
   const actions = createGitActions({
     cli,
     files: {
       kind: async (at) => (at === '/repo/.git' ? 'directory' : undefined),
+      realPath: async (at) => at,
+      directoryId: async (at) => at + generation,
       readText: async () => undefined
     },
     platform: 'posix',
-    visible: { pty: fakePtyPort().port, gitTerminal: async () => undefined },
+    visible: { pty: ptys.port, gitTerminal: async () => ({ file: 'git', name: 'git', args: [], env: {} }) },
     refresh: vi.fn()
   })
   const caller = { page: page.id, requestId: 1, prompt: vi.fn(), output: vi.fn() }
@@ -42,8 +49,44 @@ function fixture() {
       ...caller,
       authorize: (...args) => authorize(...args, page)
     })
-  return { folders, message, cli, run, actions, occupied, authorize, caller, page }
+  return {
+    folders,
+    message,
+    cli,
+    run,
+    actions,
+    occupied,
+    authorize,
+    caller,
+    page,
+    ptys,
+    replace: () => {
+      generation++
+    }
+  }
 }
+
+it('P1-D: Austausch während der letzten Belegungsabfrage sperrt auch den vorbereiteten Pull', async () => {
+  const { actions, caller, authorize, page, occupied, replace, ptys } = fixture()
+  occupied.mockImplementation(async () => {
+    if (occupied.mock.calls.length === 3) replace()
+    return () => false
+  })
+  const spawn = vi.spyOn(ptys.port, 'spawn').mockImplementation(() => {
+    throw Error('unerwarteter Start')
+  })
+  const result = await actions.run(
+    root,
+    { kind: 'pull', mode: 'ff-only' },
+    {
+      ...caller,
+      authorize: (...args) => authorize(...args, page)
+    }
+  )
+  expect(occupied).toHaveBeenCalledTimes(3)
+  expect(spawn).not.toHaveBeenCalled()
+  expect(result).toEqual({ ok: false, reason: 'refused' })
+})
 
 it('P1-A: nach der Pfadprüfung sperrt auch ein gerade fortgesetztes Terminal die Ausführung', async () => {
   const { cli, run, occupied } = fixture()

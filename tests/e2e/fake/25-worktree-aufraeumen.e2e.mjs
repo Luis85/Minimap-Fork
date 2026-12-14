@@ -23,7 +23,7 @@ nordlicht(({ openProject }) => {
     const gitPath = (path) => path.replaceAll('\\', '/')
     const longPaths = ['-c', 'core.longpaths=true', 'worktree']
 
-    const status = ['--no-optional-locks', 'status', '--porcelain=v2', '--branch', '-z']
+    const status = ['--no-optional-locks', '--no-replace-objects', 'status', '--porcelain=v2', '--branch', '-z']
     const clean = { cwd: gitPath(worktree), stdout: `# branch.oid ${branchHead}\0# branch.head ${branch}\0` }
     const squashComparison = (base, tip) => [
       {
