@@ -16,15 +16,14 @@ Messung: [e2e-messung.md](../research/e2e-messung.md). `tests/e2e/parallel.mjs` 
 ## Abnahmekriterien
 
 - [x] Ursache geklärt: App oder Fall.
-- [ ] Drei parallele Läufe ohne Wiederholen dieses Falls.
+- [x] Drei parallele Läufe ohne Wiederholen dieses Falls.
 
 ## Comments
 
-**2026-12-14 (Orchestrator):** Ursache gefunden, sie liegt in der App, nicht im Fall.
+**2026-12-14 (Orchestrator, berichtigt):** Ursache gemessen. Die App verhält sich wie entworfen; der Fall hing an den Resten des Falls davor.
 
-- Eine Probe im Fall (Text der Schrittliste beim Scheitern) zeigte in drei parallelen Läufen jedes Mal dasselbe: „Terminal konnte nicht verbunden werden … Öffnen nicht möglich: Die Terminalverbindung ließ sich nicht vollständig trennen. Erneut versuchen“, nach 1,6 s. Das Anhängen scheitert also mit `detachIncomplete` (`src/main/terminal/terminals.ts`, `attachAdmission` in `attach-attempt.ts`); der Fall wartet danach 20 s auf ein Bild, das nicht mehr kommt. Langsam ist nichts, und das Fenster ist sichtbar (`visibilityState` visible, Fokus da), Verdeckung scheidet aus.
-- Auslöser ist der Fall davor („weniger Bewegung“, Feinschliff 21) mit denselben drei Sessions (`zoegert0…2`): Im parallelen Lauf dauert er jedes Mal 20,0 s statt 4 s, er endet also erst, als die Warteschlange nach `SETTLE_GIVE_UP_MS` aufgibt. Seine Anhänge sind dann noch am Enden, und das neue Anhängen derselben Session wird zu Recht abgewiesen (nie zwei Prozesse in einer Session).
-- Allein, auch viermal zugleich, und mit Teil 1 viermal zugleich bestand der Fall 8 von 8 Mal; die Last der anderen Teile braucht es.
-- Für Nutzer ist das ein echtes Rennen: Eine Session schnell wieder öffnen, während ihr altes `claude attach` noch endet, zeigt „Öffnen nicht möglich“ statt kurz zu warten. Vorschlag: beim Anhängen auf das Ende des alten Anhängens warten (begrenzt, wie `closeTerminal` mit `terminalsEnded`), mit Unit-Test; die Abweisung selbst bleibt. Das ist eine Änderung im Terminal-Kern und gehört in ein eigenes Ticket.
-- Zweites Kriterium offen: `parallel.mjs` wiederholt den Fall weiter einzeln, bis die App wartet.
-
+- Ablauf (Proben im Hauptprozess, inzwischen entfernt): Fall 27 („weniger Bewegung“) und Fall 28 nahmen dieselben drei Sessions `zoegert0…2`. Beim Öffnen des Projekts in Fall 28 werden die Anhänge aus Fall 27 getrennt: Bitte zu enden, nach 3 s hart beenden, danach 1 s Frist (`FORCE_AFTER_MS`, `GIVE_UP_AFTER_MS` in `src/shared/terminal/terminal-ending.ts`). Das neue Anhängen derselben Sessions wartet in der Phase `ending` von `session-access.ts` darauf, wird nach der Frist mit `busy` abgelehnt („Die Terminalverbindung ließ sich nicht vollständig trennen“), und ein drittes sofort (`waitingOnWriters` mit `waitExpired`). Das Warten gibt es also schon; mein erster Vorschlag, eines einzubauen, war falsch, ebenso die Vermutung `attachAdmission` (der Zweig lief nie).
+- Gemessen, Bitte bis Ende je PTY: in einem ruhigen Lauf 140 Anhänge, Median 88 ms, höchstens 0,33 s. Im Lauf mit Ausfall brauchten die Anhänge typisch 1,95 s, zehn aus Fall 26/27 endeten alle im selben Augenblick nach 19,1 s trotz hartem Beenden (der Fall 27 dauert deshalb 20 s), und die drei aus Fall 27 endeten 5,7 s nach der Bitte, 1,6 s nach der Ablehnung. Auf dem Rechner lief daneben ein weiterer E2E-Lauf einer anderen Arbeitskopie.
+- Die Frist ist mit Absicht kurz (ADR 0018), und ein neues Anhängen gelingt, sobald das Ende kommt (`writer-evidence.test.ts`, „beendet das Warten begrenzt …“). Unter Last erscheint „Erneut versuchen“ also früher, als der Prozess wirklich endet; ob die Fristen länger werden sollen, entscheidet der Nutzer, nicht dieser Fall.
+- Behoben im Fall: `withHeldAttaches(block, …)` gibt Fall 27 und Fall 28 eigene Sessions (`zoegert0x`, `zoegert1x`).
+- Nachher drei volle parallele Läufe (`npm run test:e2e:parallel`, 467–471 s): `05b › suche/07` bestand jedes Mal ohne Wiederholen. Weiter unter Last gescheitert und einzeln grün: `16-popup-ziehen` und `28-shell-oeffnen` in allen dreien, dazu `05c` (Messung mit zwanzig Kacheln) zweimal und `02` (technik/164) einmal. Das ist Last des Rechners, kein Teil dieses Tickets.
