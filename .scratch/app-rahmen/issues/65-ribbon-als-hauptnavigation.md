@@ -1,4 +1,5 @@
 ---
+stage: build
 references:
   - .scratch/app-rahmen/specs/seitenleiste.md
   - .scratch/app-rahmen/prototype/seitenleiste/README.md
@@ -59,3 +60,4 @@ Plan: [`specs/seitenleiste.md`](../specs/seitenleiste.md), Entscheidungen 1, 2, 
 - [ ] `npm run check` und `npm run quality:change` grün
 
 ## Comments
+- 2026-12-14: gebaut in Welle 2 auf `feature/app-rahmen-seitenleiste` (5d3be7991, e417d9672, 0b692cc2e, 740364046), Prüfung am Ende. Breite 44 px und mittiges Symbol nur in E2E oder per Bild prüfbar; Workspace folgt bewusst keiner Seite (siehe Bericht).
