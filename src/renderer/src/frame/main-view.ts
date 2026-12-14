@@ -10,7 +10,7 @@
 import { paneIdOf, type PaneId } from '../../../shared/pane'
 import * as layouts from './layout'
 import type { Content, Edge, Layout, Pane } from './layout'
-import { freeSlot, paneShowing } from './pane-showing'
+import { diffPaneToReuse, freeSlot, paneShowing } from './pane-showing'
 import type { SimplePage } from './pages'
 import type { View } from './view-history'
 import type { SessionId } from '../../../shared/brands'
@@ -154,10 +154,16 @@ function show(view: View, content: Content, keepSplit: boolean, id: PaneId): Vie
  * Öffnen, ohne zu ersetzen (terminal/35): Nur wenn das aktive Feld etwas zeigt,
  * entsteht ein neues daneben. Eine Vorlage oder Ansicht (`durable`) füllt zuerst
  * einen ihrer freien Plätze; sind alle belegt, wächst sie wie jede Anordnung.
+ * Ein Diff der Git-Leiste ersetzt den Diff in einem offenen Diff-Feld
+ * (`diffPaneToReuse`), statt für jede Datei ein Feld daneben zu legen.
  */
 function open(view: View, content: Content, edge: Edge, id: PaneId): View {
   const active = activePaneOf(view)
-  const slot = view.kind === 'open' && view.layout.durable && !paneIn(view, content) && freeSlot(view.layout)
+  const known = paneIn(view, content)
+  const diffPane = view.kind === 'open' && content.kind === 'gitDiff' && !known && diffPaneToReuse(view.layout)
+  if (diffPane)
+    return inLayout(view, (layout) => layouts.activate(layouts.replace(layout, diffPane.id, content), diffPane.id))
+  const slot = view.kind === 'open' && view.layout.durable && !known && freeSlot(view.layout)
   if (slot) return inLayout(view, (layout) => layouts.activate(layouts.replace(layout, slot.id, content), slot.id))
   if (view.kind !== 'open' || !active?.content || paneIn(view, content)) return show(view, content, true, id)
   return { ...view, layout: layouts.split(view.layout, active.id, edge, id, content) }
