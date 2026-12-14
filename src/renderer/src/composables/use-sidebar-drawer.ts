@@ -1,5 +1,4 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, watch } from 'vue'
-import type { SidebarTab } from '../../../shared/ribbon-areas'
 import { drawerWidth } from '../frame/sidebar-width'
 import { closesDrawerOn } from '../frame/workspace-view'
 import { useDocumentFocusStore } from '../stores/document-focus'
@@ -9,7 +8,6 @@ import { useWindowKey } from './use-window-key'
 
 /** Was die Schublade an der Seitenleiste (`SidePanel.vue`) aufruft. */
 interface SidebarPanel {
-  show(tab: SidebarTab, focus: boolean): Promise<void>
   focusCurrent(): Promise<void>
 }
 
@@ -55,10 +53,9 @@ export function useSidebarDrawer(panel: () => SidebarPanel | undefined, focusWor
     await nextTick()
   }
 
-  /** Strg+Umschalt+E und Strg+Umschalt+S: der Reiter, mit dem Fokus in seinem Baum. */
-  async function showSidebarTab(tab: SidebarTab): Promise<void> {
-    await revealSidebar()
-    await panel()?.show(tab, true)
+  /** Der Fokus in den Baum des gewählten Bereichs, etwa nach Strg+Umschalt+E und S. */
+  async function focusPanel(): Promise<void> {
+    await panel()?.focusCurrent()
   }
 
   /**
@@ -73,7 +70,7 @@ export function useSidebarDrawer(panel: () => SidebarPanel | undefined, focusWor
     if (!drawer.narrow) {
       sidebar.setCollapsed(!sidebar.collapsed)
       if (sidebar.collapsed) return
-      // Wie bei der Schublade gleich in den Baum des offenen Reiters.
+      // Wie bei der Schublade gleich in den Baum des gewählten Bereichs.
       await nextTick()
       return panel()?.focusCurrent()
     }
@@ -82,7 +79,7 @@ export function useSidebarDrawer(panel: () => SidebarPanel | undefined, focusWor
     drawer.open = true
     await nextTick()
     if (!drawerVisible.value) return
-    // Gleich in den Baum des offenen Reiters: Pfeiltasten und Tippen wirken sofort.
+    // Gleich in den Baum des gewählten Bereichs: Pfeiltasten und Tippen wirken sofort.
     await panel()?.focusCurrent()
   }
 
@@ -137,5 +134,5 @@ export function useSidebarDrawer(panel: () => SidebarPanel | undefined, focusWor
     layout.removeEventListener('change', updateLayout)
   })
 
-  return { drawerVisible, sidebarClosed, sidebarStyle, dismissDrawer, toggleSidebar, showSidebarTab }
+  return { drawerVisible, sidebarClosed, sidebarStyle, dismissDrawer, toggleSidebar, revealSidebar, focusPanel }
 }

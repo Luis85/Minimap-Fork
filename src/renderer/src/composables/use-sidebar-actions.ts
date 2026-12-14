@@ -96,6 +96,12 @@ export function useSidebarActions() {
       drag.closePicker()
       await mainView.navigate([{ type: 'park' }, { type: 'page', kind: 'studio' }])
     },
+    /** Die Seite „Einstellungen“ aus dem Ribbon (app-rahmen/65, Entscheidung 15). */
+    async settings(): Promise<void> {
+      drawer.close()
+      drag.closePicker()
+      await mainView.navigate([{ type: 'park' }, { type: 'page', kind: 'settings' }])
+    },
     /** „Daneben öffnen“ im Baum: rechts neben dem aktiven Feld; ohne Anordnung wie ein Klick. */
     openBeside(session: Session): void {
       if (!mainView.layout) return void open(session)

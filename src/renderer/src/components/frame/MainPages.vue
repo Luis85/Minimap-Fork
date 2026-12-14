@@ -19,6 +19,7 @@ import { useViewStore } from '../../stores/view'
 import ArchiveList from '../sessions/ArchiveList.vue'
 import EndedList from '../sessions/EndedList.vue'
 import PageLoading from './PageLoading.vue'
+import SettingsPage from './SettingsPage.vue'
 
 /** Ab wann eine Seite, deren Code noch lädt, den Platzhalter zeigt: Kommt sie früher, blitzt nichts auf. */
 const PAGE_LOADING_DELAY_MS = 300
@@ -63,6 +64,7 @@ const components: Record<PageKind, Component> = {
   inbox: InboxView,
   workflows: WorkflowsView,
   studio: StudioView,
+  settings: SettingsPage,
   features: WorkflowView,
   board: WorkflowView
 }

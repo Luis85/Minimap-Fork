@@ -1,15 +1,5 @@
 <script setup lang="ts">
-import {
-  computed,
-  defineAsyncComponent,
-  nextTick,
-  onBeforeUnmount,
-  onMounted,
-  ref,
-  shallowReactive,
-  useTemplateRef,
-  watch
-} from 'vue'
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import type { Environment } from '../../../../shared/environment'
 import { useMessages } from '../../composables/use-i18n'
 import { useDomEvent } from '../../composables/use-dom-event'
@@ -17,8 +7,10 @@ import { useEnvironmentFollowers } from '../../composables/use-environment-follo
 import { useGoCommands } from '../../composables/use-go-commands'
 import { useNewTerminalKey } from '../../composables/use-new-terminal-key'
 import { useQuickStartHere } from '../../composables/use-quick-start-here'
+import { useRibbonAreas } from '../../composables/use-ribbon-areas'
 import { useSessionSearchKey } from '../../composables/use-session-search-key'
 import { useSidebarDrawer } from '../../composables/use-sidebar-drawer'
+import { useTerminalSlots } from '../../composables/use-terminal-slots'
 import { useViewHistory } from '../../composables/use-view-history'
 import { useWorkspaceSidebarDrop } from '../../composables/use-workspace-sidebar-drop'
 import { useWorkspaceSwitcherKey } from '../../composables/use-workspace-switcher'
@@ -38,6 +30,7 @@ import { useWorkflowNavigationStore } from '../../stores/workflow-navigation'
 import { useWorkspaceLibraryStore } from '../../stores/workspace-library'
 import { useWorkspaceSwitcherStore } from '../../stores/workspace-switcher'
 import EnvironmentDialogs from '../dialogs/EnvironmentDialogs.vue'
+import AppRibbon from './AppRibbon.vue'
 import EnvironmentStatusBar from './EnvironmentStatusBar.vue'
 import DropPreview from './DropPreview.vue'
 import EnvironmentTerminals from './EnvironmentTerminals.vue'
@@ -91,17 +84,7 @@ watch(
   { flush: 'sync' }
 )
 
-/** Nach der ID der Session die Stelle auf ihrer Kachel für das Terminal (`SessionTile.vue`). */
-const tileSlots = shallowReactive(new Map<string, HTMLElement>())
-/** Nach der ID des Feldes die Stelle für sein Terminal (`LayoutPane.vue`). */
-const paneStages = shallowReactive(new Map<string, HTMLElement>())
-function setSlot(slots: Map<string, HTMLElement>, key: string, slot: HTMLElement | undefined): void {
-  if (slot) slots.set(key, slot)
-  else slots.delete(key)
-}
-
-/** Nach der Nummer der Shell die Stelle auf ihrer Kachel (`ShellTile.vue`, terminal/42). */
-const shellSlots = shallowReactive(new Map<string, HTMLElement>())
+const { tileSlots, paneStages, shellSlots, setSlot } = useTerminalSlots()
 
 // Auch beim Verlassen des Vollbilds: Ein gescheitertes Terminal ist dann weg,
 // und die App versucht es einmal neu. Erst nach dem Zeichnen, sonst behielte
@@ -133,10 +116,10 @@ function focusWorkspace(): boolean {
   return !fullscreen.value || !!target
 }
 
-const { drawerVisible, sidebarClosed, sidebarStyle, dismissDrawer, toggleSidebar, showSidebarTab } = useSidebarDrawer(
-  () => sidePanel.value ?? undefined,
-  focusWorkspace
-)
+const { drawerVisible, sidebarClosed, sidebarStyle, dismissDrawer, toggleSidebar, revealSidebar, focusPanel } =
+  useSidebarDrawer(() => sidePanel.value ?? undefined, focusWorkspace)
+// Bereiche über Ribbon und „Gehe zu“ (app-rahmen/65).
+const areas = useRibbonAreas({ folder: () => props.environment.path, reveal: revealSidebar, focusPanel })
 const anyDrawer = computed(() => drawerVisible.value || drawer.rightDrawerVisible)
 const drawerBlocksWorkspace = computed(() => anyDrawer.value && !drag.fromSidebar)
 const {
@@ -198,7 +181,7 @@ useEnvironmentFollowers({
   'sidebar-toggle': () => void toggleSidebar(),
   ...useGoCommands({
     backToGrid,
-    showSidebarTab,
+    showArea: areas.show,
     reveal: (sessionId) => sidePanel.value?.reveal(sessionId),
     sessions: () => overview.value?.tileSessions() ?? [],
     currentId: () => activeContextSessionId.value
@@ -229,6 +212,7 @@ onBeforeUnmount(() => {
       type="button"
       @click="dismissDrawer"
     ></button>
+    <AppRibbon :environment-path="environment.path" :choose="areas.choose" :inert="drag.picker === 'open'" />
     <aside
       v-show="!sidebarClosed"
       id="environment-explorer"
@@ -311,7 +295,7 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-/* Unter der Titelzeile (TitleBar.vue in App.vue): Seitenleiste, Arbeitsbereich, Fußzeile. */
+/* Unter der Titelzeile (TitleBar.vue in App.vue): Ribbon, Seitenleiste, Arbeitsbereich, Fußzeile. */
 .environment {
   --side-width: var(--sidebar-width, 252px);
   --left-track: var(--side-width);
@@ -320,9 +304,10 @@ onBeforeUnmount(() => {
   display: grid;
   /* Siehe `.app-view.fixed` in styles/layout.css: Nichts in der Umgebung schiebt den Rahmen. */
   overflow: clip;
-  grid-template-columns: var(--left-track) minmax(0, 1fr) var(--right-track);
+  /* Das Ribbon (AppRibbon.vue) bringt seine Breite selbst mit: 44 px oder ausgeklappt. */
+  grid-template-columns: auto var(--left-track) minmax(0, 1fr) var(--right-track);
   grid-template-rows: minmax(0, 1fr) 30px;
-  grid-template-areas: 'explorer workspace right' 'status status status';
+  grid-template-areas: 'ribbon explorer workspace right' 'status status status status';
   height: 100%;
 }
 

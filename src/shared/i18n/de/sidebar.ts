@@ -38,7 +38,23 @@ export const sidebar = {
     noSessions: 'Keine laufenden Sessions verfügbar.',
     noTerminals: 'Keine Terminals verfügbar.'
   },
-  tabs: { sessions: 'Work', explorer: 'Dateien', worktrees: 'Worktrees', studio: 'Studio' },
+  /** Das Ribbon links der Seitenleiste (app-rahmen/65): Bereiche, Einstellungen, Ein- und Ausklappen. */
+  ribbon: {
+    label: 'Bereiche',
+    areas: {
+      workspace: 'Workspace',
+      sessions: 'Sessions',
+      features: 'Feature Backlog',
+      inbox: 'Inbox',
+      workflows: 'Workflows',
+      explorer: 'Dateien',
+      worktrees: 'Worktrees',
+      studio: 'Studio'
+    },
+    settings: 'Einstellungen',
+    expand: 'Leiste ausklappen',
+    collapse: 'Leiste einklappen'
+  },
   sessions: 'Sessions',
   /** Der Reiter „Worktrees“ (worktree-management/09, Spec „Anzeige und Verwaltung“). */
   worktreeList: {
@@ -155,9 +171,7 @@ export const sidebar = {
     }
   },
   nav: {
-    label: 'Ansichten',
     allSessions: 'Alle Sessions',
-    features: 'Feature Backlog',
     newSessionWithOptions: 'Neue Session mit Optionen …',
     newFeature: 'Neues Feature …'
   },

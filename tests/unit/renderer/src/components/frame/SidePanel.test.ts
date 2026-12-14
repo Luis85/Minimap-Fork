@@ -1,15 +1,14 @@
 import { flushPromises } from '@vue/test-utils'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
 import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
-import { useNewSessionStore } from '@src/renderer/src/stores/new-session'
 import { useSessionsStore } from '@src/renderer/src/stores/sessions'
 import { useSettingsStore } from '@src/renderer/src/stores/settings'
 import { useSidebarStore } from '@src/renderer/src/stores/sidebar'
 import { useViewStore } from '@src/renderer/src/stores/view'
-import { useWorkflowDialogsStore } from '@src/renderer/src/stores/workflow-dialogs'
 import type { Session } from '@src/shared/session'
 import { settingDefaults } from '@src/shared/settings'
+import type { RibbonArea } from '@src/shared/ribbon-areas'
 import SidePanel from '@src/renderer/src/components/frame/SidePanel.vue'
 
 let mounted: { unmount(): void } | undefined
@@ -18,11 +17,11 @@ afterEach(() => {
   mounted = undefined
 })
 
-async function panel() {
+async function panel(area: RibbonArea = 'sessions') {
   const { wrapper } = mountWithApp(SidePanel, {
     props: { environmentName: 'demo', environmentPath: '/projekte/demo' },
     api: {
-      settings: { all: () => Promise.resolve({ ...settingDefaults(), sidebarTabs: { '/projekte/demo': 'sessions' } }) },
+      settings: { all: () => Promise.resolve({ ...settingDefaults(), sidebarTabs: { '/projekte/demo': area } }) },
       newSession: { choices: () => Promise.resolve({ folder: '' }) }
     },
     stubs: { FileExplorer: true, SidebarResizer: true }
@@ -34,87 +33,50 @@ async function panel() {
   return wrapper
 }
 
-const current = (wrapper: Awaited<ReturnType<typeof panel>>) =>
-  wrapper.findAll('#sidebar-panel-sessions nav.views .view-row[aria-current="page"]').map((row) => row.text())
+const shown = (wrapper: Awaited<ReturnType<typeof panel>>) =>
+  wrapper.findAll('.area-panel').filter((one) => (one.element as HTMLElement).style.display !== 'none')
 
-describe('SidePanel: Plus am Ende von „Alle Sessions“', () => {
-  it('öffnet „Neue Session mit Optionen“ über dem Raster, nicht nur das Raster', async () => {
+describe('SidePanel: Inhalt des gewählten Ribbon-Bereichs (app-rahmen/65)', () => {
+  it('ohne Umschalter und ohne Zeilen über dem Baum; Sessions zeigt den Baum', async () => {
     const wrapper = await panel()
-    const openDialog = vi.spyOn(useNewSessionStore(), 'openDialog').mockImplementation(() => {})
-    const add = wrapper.get('#sidebar-panel-sessions nav.views .view-line .add-session')
-    expect(add.attributes('aria-label')).toBe('Neue Session mit Optionen …')
-    await add.trigger('click')
-    await flushPromises()
-    expect(openDialog).toHaveBeenCalledOnce()
-  })
-})
-
-describe('SidePanel: Plus neben „Features“', () => {
-  it('zeigt die Features mit „Neues Feature“; die Zeile darüber nennt die gezeigte Übersicht', async () => {
-    const wrapper = await panel()
-    expect(current(wrapper)).toEqual(['Alle Sessions'])
-    const add = wrapper.get('#sidebar-panel-sessions nav.views .view-line .add-feature')
-    expect(add.attributes('aria-label')).toBe('Neues Feature …')
-    await add.trigger('click')
-    await flushPromises()
-    expect(useViewStore().workflowView).toBe('features')
-    expect(useWorkflowDialogsStore().current?.kind).toBe('new-feature')
-    expect(current(wrapper)).toEqual([expect.stringContaining('Feature Backlog')])
-  })
-})
-
-describe('SidePanel: Workflows', () => {
-  it('öffnet Bibliothek und Neuanlage getrennt und erreicht danach die Inbox', async () => {
-    const wrapper = await panel()
-    const row = wrapper.get('.add-workflow').element.parentElement!
-    const link = row.querySelector('button')!
-    link.click()
-    await flushPromises()
-    expect(current(wrapper)).toEqual(['Workflows'])
-    expect(useViewStore().view).toEqual({ kind: 'workflows' })
-    await wrapper.get('.add-workflow').trigger('click')
-    await flushPromises()
-    expect(useViewStore().view).toEqual({ kind: 'workflows', create: true })
-    await wrapper
-      .findAll('nav.views .view-row')
-      .find((button) => button.text().includes('Inbox'))!
-      .trigger('click')
-    await flushPromises()
-    expect(useViewStore().page).toBe('inbox')
-  })
-})
-
-describe('SidePanel: Reiter „Worktrees“ (worktree-management/09)', () => {
-  it('ordnet die Reiter für Maus und Tastatur als Work, Dateien, Worktrees, Studio', async () => {
-    const wrapper = await panel()
-    const tabs = wrapper.findAll('[role="tab"]')
-    expect(tabs.map((tab) => tab.text())).toEqual(['Work', 'Dateien', 'Worktrees', 'Studio'])
-    expect(tabs.map((tab) => tab.attributes('id'))).toEqual([
-      'sidebar-tab-sessions',
-      'sidebar-tab-explorer',
-      'sidebar-tab-worktrees',
-      'sidebar-tab-studio'
-    ])
-    // Studio hat wie Worktrees kein Kürzel (design-studio/08).
-    expect(tabs[3]!.attributes('aria-keyshortcuts')).toBeUndefined()
-
-    await tabs[0]!.trigger('keydown', { key: 'ArrowRight' })
-    expect(tabs[1]!.attributes('aria-selected')).toBe('true')
-    await tabs[1]!.trigger('keydown', { key: 'End' })
-    expect(tabs[3]!.attributes('aria-selected')).toBe('true')
-    await tabs[3]!.trigger('keydown', { key: 'Home' })
-    expect(tabs[0]!.attributes('aria-selected')).toBe('true')
+    expect(wrapper.find('[role="tablist"]').exists()).toBe(false)
+    expect(wrapper.find('nav.views').exists()).toBe(false)
+    expect(shown(wrapper).map((one) => one.attributes('id'))).toEqual(['sidebar-panel-sessions'])
+    expect(wrapper.get('#sidebar-panel-sessions').attributes('aria-label')).toBe('Sessions')
   })
 
-  it('dritter Reiter ohne Kürzel; ein Eintrag meldet die Ansicht des Worktrees', async () => {
+  it.each([
+    ['explorer', 'Dateien'],
+    ['worktrees', 'Worktrees'],
+    ['studio', 'Studio']
+  ] as const)('ein gemerktes „%s“ öffnet %s', async (area, name) => {
+    const wrapper = await panel(area)
+    expect(shown(wrapper).map((one) => one.attributes('aria-label'))).toEqual([name])
+  })
+
+  it.each([
+    ['workspace', 'Workspace'],
+    ['features', 'Feature Backlog'],
+    ['inbox', 'Inbox'],
+    ['workflows', 'Workflows']
+  ] as const)('„%s“ hat bis app-rahmen/70 und 71 eine leere Seitenleiste', async (area, name) => {
+    const wrapper = await panel(area)
+    const [only] = shown(wrapper)
+    expect(shown(wrapper)).toHaveLength(1)
+    expect(only!.attributes('id')).toBe(`sidebar-panel-${area}`)
+    expect(only!.attributes('aria-label')).toBe(name)
+    expect(only!.element.children).toHaveLength(0)
+  })
+
+  it('wechselt den Inhalt, wenn sich der gewählte Bereich ändert', async () => {
     const wrapper = await panel()
-    const tab = wrapper.get('#sidebar-tab-worktrees')
-    expect(tab.text()).toBe('Worktrees')
-    expect(tab.attributes('title')).toBe('Worktrees')
-    expect(tab.attributes('aria-keyshortcuts')).toBeUndefined()
-    await tab.trigger('click')
+    useSidebarStore().setArea('/projekte/demo', 'worktrees')
     await flushPromises()
-    expect(useSidebarStore().tabOf('/projekte/demo')).toBe('worktrees')
+    expect(shown(wrapper).map((one) => one.attributes('id'))).toEqual(['sidebar-panel-worktrees'])
+  })
+
+  it('Worktrees: ein Eintrag meldet die Ansicht des Worktrees (worktree-management/09)', async () => {
+    const wrapper = await panel('worktrees')
     wrapper.findComponent({ name: 'WorktreeList' }).vm.$emit('open-worktree', null)
     await flushPromises()
     // Die Seitenleiste führt es selbst aus (`use-sidebar-actions.ts`): die Ansicht des Hauptordners.
@@ -122,16 +84,16 @@ describe('SidePanel: Reiter „Worktrees“ (worktree-management/09)', () => {
   })
 })
 
-describe('SidePanel: `/` im Reiter „Work“ (suche/07, Q27)', () => {
+describe('SidePanel: `/` im Bereich Sessions (suche/07, Q27)', () => {
   const slash = (target: Element) => {
     const event = new KeyboardEvent('keydown', { key: '/', bubbles: true, cancelable: true })
     target.dispatchEvent(event)
     return event
   }
 
-  it('öffnet die Suche mit „Sessions“ von jeder Stelle des Reiters, etwa vom Plus neben „Alle Sessions“', async () => {
+  it('öffnet die Suche mit „Sessions“ von jeder Stelle des Bereichs, etwa von „Alle zuklappen“', async () => {
     const wrapper = await panel()
-    const event = slash(wrapper.get('#sidebar-panel-sessions nav.views .view-line .add-session').element)
+    const event = slash(wrapper.get('#sidebar-panel-sessions .tree-tools button').element)
     expect(event.defaultPrevented).toBe(true)
     expect(useDialogsStore().open).toEqual({ kind: 'app-search', tab: 'sessions' })
   })
@@ -145,8 +107,8 @@ describe('SidePanel: `/` im Reiter „Work“ (suche/07, Q27)', () => {
   })
 })
 
-describe('SidePanel: „Alle zuklappen“ im Reiter „Work“ (suche/07)', () => {
-  it('steht am Ende der Zeile „Inbox“ statt in einer eigenen Zeile und klappt den Baum zu', async () => {
+describe('SidePanel: „Alle zuklappen“ im Bereich Sessions (suche/07)', () => {
+  it('steht über dem Baum, bis app-rahmen/66 es in die Kopfzeile nimmt, und klappt den Baum zu', async () => {
     const wrapper = await panel()
     useSessionsStore().sessions = [
       {
@@ -159,10 +121,7 @@ describe('SidePanel: „Alle zuklappen“ im Reiter „Work“ (suche/07)', () =
       } as Session
     ]
     await flushPromises()
-    const lines = wrapper.findAll('#sidebar-panel-sessions nav.views .view-line')
-    const inbox = lines.at(-1)!
-    expect(inbox.get('.view-row').text()).toContain('Inbox')
-    const collapse = inbox.get('button.icon-button.square.collapse')
+    const collapse = wrapper.get('#sidebar-panel-sessions .tree-tools button.icon-button.square.collapse')
     expect(collapse.attributes('aria-label')).toBe('Alle zuklappen')
     expect(collapse.attributes('title')).toBe('Alle zuklappen')
     expect(wrapper.findAll('#sidebar-panel-sessions button.collapse')).toHaveLength(1)

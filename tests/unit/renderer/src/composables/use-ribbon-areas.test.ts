@@ -1,0 +1,84 @@
+import { createPinia, setActivePinia } from 'pinia'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { useRibbonAreas } from '@src/renderer/src/composables/use-ribbon-areas'
+import { useSidebarStore } from '@src/renderer/src/stores/sidebar'
+import { useViewStore } from '@src/renderer/src/stores/view'
+import { useWorkflowNavigationStore } from '@src/renderer/src/stores/workflow-navigation'
+import { useWorkspaceLibraryStore } from '@src/renderer/src/stores/workspace-library'
+
+const folder = '/projekte/demo'
+
+describe('useRibbonAreas: Bereiche wählen (app-rahmen/65)', () => {
+  beforeEach(() => setActivePinia(createPinia()))
+
+  function setup() {
+    const context = {
+      folder: () => folder,
+      reveal: vi.fn().mockResolvedValue(undefined),
+      focusPanel: vi.fn().mockResolvedValue(undefined)
+    }
+    const navigate = vi.spyOn(useViewStore(), 'navigate').mockResolvedValue(true)
+    return { context, navigate, areas: useRibbonAreas(context) }
+  }
+
+  it('ein anderer Bereich im Ribbon: wählt ihn, klappt die Seitenleiste aus und zeigt seine Übersicht', async () => {
+    const { context, navigate, areas } = setup()
+    await areas.choose('inbox')
+    expect(useSidebarStore().areaOf(folder)).toBe('inbox')
+    expect(navigate).toHaveBeenCalledWith([{ type: 'park' }, { type: 'page', kind: 'inbox' }])
+    expect(context.reveal).toHaveBeenCalled()
+    expect(context.focusPanel).not.toHaveBeenCalled()
+  })
+
+  it('Dateien und Worktrees haben keine Übersicht: der Hauptbereich bleibt', async () => {
+    const { context, navigate, areas } = setup()
+    await areas.choose('explorer')
+    expect(useSidebarStore().areaOf(folder)).toBe('explorer')
+    expect(navigate).not.toHaveBeenCalled()
+    expect(context.reveal).toHaveBeenCalled()
+  })
+
+  it('der gewählte Bereich klappt die Seitenleiste ein und wieder aus (Entscheidung 4)', async () => {
+    const { context, areas } = setup()
+    const sidebar = useSidebarStore()
+    sidebar.setArea(folder, 'sessions')
+    await areas.choose('sessions')
+    expect(sidebar.collapsed).toBe(true)
+    await areas.choose('sessions')
+    expect(sidebar.collapsed).toBe(false)
+    expect(context.reveal).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['sessions', [{ type: 'park' }, { type: 'grid' }]],
+    ['workflows', [{ type: 'park' }, { type: 'workflows' }]],
+    ['studio', [{ type: 'park' }, { type: 'page', kind: 'studio' }]]
+  ] as const)('die Übersicht von „%s“', async (area, steps) => {
+    const { navigate, areas } = setup()
+    await areas.choose(area)
+    expect(navigate).toHaveBeenCalledWith(steps)
+  })
+
+  it('Feature Backlog und Workspace öffnen ihre Seite', async () => {
+    const { areas } = setup()
+    const showFeatures = vi.spyOn(useWorkflowNavigationStore(), 'showFeatures').mockImplementation(() => {})
+    const openActive = vi
+      .spyOn(useWorkspaceLibraryStore(), 'openActive')
+      .mockResolvedValue({ ok: false, reason: 'cancelled' })
+    await areas.choose('features')
+    expect(showFeatures).toHaveBeenCalled()
+    await areas.choose('workspace')
+    expect(openActive).toHaveBeenCalled()
+  })
+
+  it('„Gehe zu“: der Fokus in den Baum klappt die Seitenleiste aus; nur die Seite lässt sie, wie sie ist', async () => {
+    const { context, navigate, areas } = setup()
+    await areas.show('worktrees', { overview: false, focus: true })
+    expect(useSidebarStore().areaOf(folder)).toBe('worktrees')
+    expect(context.reveal).toHaveBeenCalledOnce()
+    expect(context.focusPanel).toHaveBeenCalledOnce()
+    await areas.show('inbox', { overview: true, focus: false })
+    expect(navigate).toHaveBeenCalledWith([{ type: 'park' }, { type: 'page', kind: 'inbox' }])
+    expect(context.reveal).toHaveBeenCalledOnce()
+  })
+})

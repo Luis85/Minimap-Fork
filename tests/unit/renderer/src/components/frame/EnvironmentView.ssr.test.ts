@@ -54,20 +54,15 @@ describe('EnvironmentView', () => {
     expect(html).toContain(
       '<header> <div class="search-row"> <button class="search-trigger" type="button" aria-label="Datei suchen"'
     )
-    // Die Reiter stehen allein in ihrer Zeile; „Alle zuklappen“ steht in Files neben „Datei suchen“, in Work am Ende der Zeile Inbox (suche/07).
+    // Das Ribbon links der Seitenleiste ersetzt Umschalter und Zeilen über dem Baum (app-rahmen/65).
     expect(html).toMatch(
-      /<div class="panel-head"> <div class="switch" role="tablist"[^]*?<\/div> <\/div> <div id="sidebar-panel-explorer"/
+      /^<div class="environment"[^>]*> <nav class="ribbon"[^>]*aria-label="Bereiche"[^>]*> <ul> <li> <button id="ribbon-workspace"/
     )
-    expect(html.match(/<button class="collapse icon-button square( views-end)?" type="button"/g)).toHaveLength(2)
-    // Über dem Session-Baum: Workspace, das Raster (gerade zu sehen), Features und Inbox.
-    expect(html).toContain('data-workspace-side aria-label="Workspace wechseln"')
+    expect(html).not.toContain('role="tablist"')
+    expect(html).not.toContain('class="views"')
+    // „Alle zuklappen“ steht in Dateien neben „Datei suchen“ und in Sessions über dem Baum (suche/07).
+    expect(html.match(/<button class="collapse icon-button square" type="button"/g)).toHaveLength(2)
     expect(html).toContain('data-workspace-quick aria-label="Workspace-Menü öffnen"')
-    expect(html).toContain(
-      '<nav class="views" aria-label="Ansichten"> <div class="view-line"> <button type="button" class="view-row"> <span class="name truncate">Workspace</span>'
-    )
-    expect(html).toMatch(
-      /<div class="view-line"> <button type="button" class="view-row" aria-current="page"> <span class="name truncate">Alle Sessions<\/span>.*?<\/button> <button type="button" class="add-session view-add"[^>]*aria-label="Neue Session mit Optionen …"[^>]*>.*?<\/button> <\/div> <div class="view-line"> <button type="button" class="view-row"> <span class="name truncate">Feature Backlog<\/span>.*?<\/button> <button type="button" class="add-feature view-add" aria-label="Neues Feature …"[^>]*>.*?<\/button> <\/div> <div class="view-line"> <button type="button" class="view-row"> <span class="name truncate">Inbox<\/span>.*?<\/button> <button class="collapse icon-button square views-end" type="button" aria-label="Alle zuklappen"[^>]*>.*?<\/button> <\/div> <\/nav>/
-    )
     expect(html).toMatch(
       /<main class="workspace" aria-label="[^"]+"> <div class="content"> <div class="overview"> <div class="raster-top top"> <div class="overview-title"> <h1 tabindex="-1" class="page-title">Sessions<\/h1> <div class="list-buttons">/
     )
@@ -144,7 +139,8 @@ describe('EnvironmentView', () => {
       /<main class="workspace" aria-label="[^"]+"> <div class="content"> <div class="hidden overview">/
     )
     expect(html).not.toContain('context-top')
-    expect(html).toContain('class="view-row" aria-current="page"> <span class="name truncate">Workspace</span>')
+    // Felder gehören zu keinem Bereich: Das Ribbon behält den gewählten, ohne gemerkten Workspace.
+    expect(html).toMatch(/<button id="ribbon-workspace"[^>]*aria-current="true"/)
     expect(html).toMatch(
       /<div class="arrangement" role="group" aria-label="Workspace"> <div class="canvas" style="width:240px;height:160px;"> <section class="field" style="left:0px;top:0px;width:240px;height:160px;" id="workspace-pane-p1" data-pane="p1"> <div class="fullscreen" style=""> <header class="bar status-running"[^>]*>.*?<h1 class="title" title="Titel a">.*?<\/header> <div class="terminal-frame"> <div class="stage">/
     )

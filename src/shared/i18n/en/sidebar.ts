@@ -36,7 +36,23 @@ export const sidebar: SidebarMessages = {
     noSessions: 'No running sessions available.',
     noTerminals: 'No terminals available.'
   },
-  tabs: { sessions: 'Work', explorer: 'Files', worktrees: 'Worktrees', studio: 'Studio' },
+  /** Das Ribbon links der Seitenleiste (app-rahmen/65): Bereiche, Einstellungen, Ein- und Ausklappen. */
+  ribbon: {
+    label: 'Areas',
+    areas: {
+      workspace: 'Workspace',
+      sessions: 'Sessions',
+      features: 'Feature Backlog',
+      inbox: 'Inbox',
+      workflows: 'Workflows',
+      explorer: 'Files',
+      worktrees: 'Worktrees',
+      studio: 'Studio'
+    },
+    settings: 'Settings',
+    expand: 'Expand bar',
+    collapse: 'Collapse bar'
+  },
   sessions: 'Sessions',
   worktreeList: {
     label: 'Worktrees',
@@ -143,9 +159,7 @@ export const sidebar: SidebarMessages = {
     }
   },
   nav: {
-    label: 'Views',
     allSessions: 'All sessions',
-    features: 'Feature Backlog',
     newSessionWithOptions: 'New session with options …',
     newFeature: 'New feature …'
   },
