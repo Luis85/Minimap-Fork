@@ -1,4 +1,5 @@
 ---
+stage: build
 references:
   - .scratch/app-rahmen/specs/seitenleiste.md
   - .scratch/app-rahmen/issues/75-seite-einstellungen.md
@@ -64,3 +65,4 @@ Plan: [`specs/seitenleiste.md`](../specs/seitenleiste.md), Entscheidungen 19, 20
 ## Comments
 
 - 2026-12-14: Die Vorgaben des Leiters zur Seite Einstellungen sind vom Produktverantwortlichen bestätigt, siehe Entscheidung 28 der Spezifikation.
+- 2026-12-14: gebaut in Welle 5 auf `feature/app-rahmen-seitenleiste` (1057a8536, 415112496, 0b44bca2a), Prüfung am Ende. Nach dem Speichern bleibt die Seite und zeigt „Gespeichert“; E2E 22j nicht lokal gelaufen.
