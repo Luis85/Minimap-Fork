@@ -261,4 +261,14 @@ describe('LayoutArea: das aktive Feld kommt ins Bild, wenn der Hauptbereich roll
     expect(pane).toBe(useViewStore().activePane)
     expect(pane).not.toBe('p7')
   })
+
+  it('auch nach Zurück oder Vor kommt das wiederhergestellte aktive Feld ins Bild', async () => {
+    const { mainView, activeIndex } = await mountArea(threeFields())
+    const now = mainView.view
+    scrolled.mockReset()
+    await mainView.navigate({ type: 'restore', view: now })
+    await flushPromises()
+    expect(activeIndex()).toBe(2)
+    expect(lastScrolled()).toEqual({ pane: mainView.activePane, options: { block: 'nearest', inline: 'nearest' } })
+  })
 })
