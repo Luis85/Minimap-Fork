@@ -30,7 +30,7 @@ Entscheidung beim Nutzer; danach ADR 0008 oder 0018 nachtragen.
 
 - [x] Weg entschieden und als Nachtrag in der ADR festgehalten.
 - [ ] Beim Schließen eines Terminals laufen die anderen weiter (Unit- oder PTY-Test, der das Anhalten misst). Teilweise: Nur die Terminals desselben Helfers stehen; ein Test, der das Anhalten misst, fehlt.
-- [ ] Drei parallele E2E-Läufe ohne `16-popup-ziehen`, `28-shell-oeffnen` und die Messung in `05c` unter „unter Last gescheitert“.
+- [x] Drei parallele E2E-Läufe ohne `16-popup-ziehen`, `28-shell-oeffnen` und die Messung in `05c` unter „unter Last gescheitert“.
 
 ## Comments
 
@@ -43,4 +43,10 @@ Entscheidung beim Nutzer; danach ADR 0008 oder 0018 nachtragen.
 - ADR 0008 Nachtrag, `GLOSSARY.md` (PTY-Helfer), `docs/user-flows.md`, `docs/electron-testing.md`.
 
 Gemessen, vier parallele Läufe mit drei Helfern: Die Messung in `05c` (17 Schließen nacheinander) scheiterte in keinem mehr (vorher in zwei von drei). Ein Lauf ganz ohne Wiederholen. `16-popup-ziehen` und `28-shell-oeffnen` scheiterten weiter in drei von vier Läufen, an denselben Zeilen, beide früh im Teil. Eine Probe im Helfer sah in deren Fenstern nur zwei Schließen zu 1,6 und 1,8 s, schrieb aber nur aus drei Helfern statt aus allen Apps (die E2E-Apps haben wohl ein eigenes TEMP); ob dort noch das Schließen bremst, ist offen. Drittes Kriterium offen.
+
+**2026-12-14, Nachtrag (Orchestrator):** Die Ursache für `16` und `28` war nicht das Schließen. Eine Probe in jedem Helfer zeigte: In `16` kam der Tastendruck nie im Helfer an, in `28` startete die Shell nicht („Cannot launch conpty“ dreimal, dann Neustart des Helfers). Der Fall „läuft ohne mitgeliefertes ConPTY …“ (Feinschliff 21) in `tests/e2e/real/start.e2e.mjs` benannte `OpenConsole.exe` unter `node_modules` um. Die Datei teilen alle parallel laufenden Apps und, über die Junction, auch andere Arbeitskopien: Wer in diesen Sekunden ein Terminal öffnete, scheiterte oder lief mit dem eingebauten ConPTY weiter.
+
+- Der Fall benennt nichts mehr um. Der E2E-Bau setzt `import.meta.env.MINIMAP_E2E_SEAMS` (`tests/e2e/build/electron.vite.config.ts`), und nur dort übersieht der Helfer `OpenConsole.exe`, wenn die App mit `MINIMAP_E2E_HIDE_CONPTY=1` startet (`win32/process.ts`). Der ausgelieferte Bau kennt den Schalter nicht.
+- Gemessen: drei parallele Läufe nacheinander ganz grün, ohne einen wiederholten Fall, 336, 337 und 344 s (vorher 390 bis 470 s mit Wiederholungen). „Cannot launch conpty“ kam nicht mehr vor; „Mitgeliefertes ConPTY fehlt“ nur noch im Fall selbst. `npm run check` grün, `quality:change` ohne neue Befunde.
+- Die drei Helfer bleiben: Das Schließen blockiert gemessen 1,6 bis 1,9 s unter Last, und die Messung in `05c` scheitert mit ihnen nicht mehr. Kriterium 2 bleibt offen: Die Terminals desselben Helfers stehen weiter, und ein Test, der das Anhalten misst, fehlt.
 
