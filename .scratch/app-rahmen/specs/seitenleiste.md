@@ -36,6 +36,9 @@ Eine schmale Symbolleiste ganz links, das **Ribbon**, wird die Hauptnavigation d
 26. **Gliederung in der Seitenleiste** (2026-12-14, Produktverantwortlicher): Solange die Seite Einstellungen steht, zeigt die Seitenleiste unter der Überschrift „Einstellungen“ (Regeln aus 6 und 12, 16 px-Linie) die Gruppen Allgemein, Dokumente, Anbieter und Dieser Ordner als Sprungziele; die sichtbare Gruppe ist markiert (`aria-current`, Beobachtung beim Rollen). Das ersetzt für diese Seite den Satz aus 65, dass der gewählte Bereich seine Seitenleiste behält (75).
 27. **Einstellungen unter „Gehe zu“** (2026-12-14, Vorgabe des Leiters, vom Produktverantwortlichen nicht eigens entschieden): Die Seite bekommt einen Befehl unter „Gehe zu“ ohne Kürzel und einen Eintrag in der Suche, passend zu Entscheidung 16 (75).
 28. **Regeln der Seite Einstellungen** (2026-12-14, Produktverantwortlicher, bestätigt die Vorgaben des Leiters): Ein Klick im Ribbon verlässt die Seite, ohne die Seitenleiste einzuklappen (75). Ein ungespeicherter Entwurf der Anbieter fällt beim Verlassen der Seite ohne Rückfrage weg, und das Zahnrad im Dialog „Neue Session“ schließt diesen Dialog, bevor es die Seite öffnet (76).
+29. **Statusfilter ohne Selbstaufhebung** (2026-12-14, Produktverantwortlicher): Hat keine Session mehr den gefilterten Status, bleibt der gemeinsame Statusfilter stehen; Raster und Baum zeigen den leeren Treffer mit „Filter löschen“ (74). Eine Selbstaufhebung würde die Wahl im Filtermenü still ändern.
+30. **Rasterbreite mit Ribbon** (2026-12-14, Produktverantwortlicher): Zwei Spalten im Raster erst ab 1244 px Fensterbreite; Kachelgröße (sessions/33) und Breite der Seitenleiste bleiben (65).
+31. **Zwei Reihenfolgen** (2026-12-14, Produktverantwortlicher): Ohne Gruppierung ordnet nach Entscheidung 8 (braucht dich, läuft, frei); der gruppierte Baum und die Rasterkacheln behalten ihre Reihenfolge (braucht dich, frei, läuft) (73).
 
 ## Tickets
 

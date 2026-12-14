@@ -44,3 +44,4 @@ Plan: [`specs/seitenleiste.md`](../specs/seitenleiste.md), Entscheidungen 10 und
 
 ## Comments
 - 2026-12-14: gebaut in Welle 5 auf `feature/app-rahmen-seitenleiste` (36aefbd20, dade1205d), Prüfung am Ende. Selbstaufhebung des Statusfilters entfällt bewusst (der leere Treffer mit „Filter löschen“ übernimmt); E2E 22i nicht lokal gelaufen.
+- 2026-12-14, Entscheidung des Nutzers: Die Selbstaufhebung bleibt weg (Entscheidung 29 der Spezifikation).
