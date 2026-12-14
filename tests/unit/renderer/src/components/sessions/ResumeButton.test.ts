@@ -26,6 +26,13 @@ describe('ResumeButton', () => {
     expect(api.sessions.resume).toHaveBeenCalledWith('s1')
   })
 
+  it('behält seinen Namen, wenn die schmale Kopfzeile nur das Zeichen zeigt', () => {
+    const { wrapper } = mountWithApp(ResumeButton, { props: { session: session({ location: 'nowhere' }) } })
+    const button = wrapper.get('button.resume')
+    expect(button.attributes('aria-label')).toBe('Fortsetzen')
+    expect(button.get('.resume-label').text()).toBe('Fortsetzen')
+  })
+
   it('bleibt während des Fortsetzens gesperrt, auch wenn der Ort schon wechselt', async () => {
     const { wrapper } = mountWithApp(ResumeButton, { props: { session: session({ id: 's1', location: 'app' }) } })
     useTerminalsStore().resuming.add(sid('s1'))

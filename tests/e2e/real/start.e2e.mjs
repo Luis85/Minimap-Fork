@@ -2,9 +2,8 @@
 // `claude` ist nachgebaut (tests/fake-claude) und liegt vorn im PATH, unter
 // Windows als `claude.cmd` wie nach einer Installation über npm. So laufen
 // Auflösen, Starten über Pipes und das Terminal durch den echten Code.
-import { readdir, readFile, rename } from 'node:fs/promises'
-import { createRequire } from 'node:module'
-import { dirname, join } from 'node:path'
+import { readdir, readFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import {
   expect,
   find,
@@ -109,10 +108,9 @@ test.describe('Zweite Stufe: echte Plattform, nachgebautes claude', () => {
 
   test('läuft ohne mitgeliefertes ConPTY mit dem eingebauten weiter und schreibt es ins Protokoll (Feinschliff 21)', async () => {
     test.skip(process.platform !== 'win32', 'ConPTY gibt es nur unter Windows.')
-    // Der Helfer prüft bei jedem Terminal, ob conpty.dll und OpenConsole.exe da sind.
-    const nodePty = dirname(createRequire(import.meta.url).resolve('node-pty/package.json'))
-    const openConsole = join(nodePty, 'prebuilds', `win32-${process.arch}`, 'conpty', 'OpenConsole.exe')
-    const hidden = `${openConsole}.feinschliff21`
+    // Der Helfer prüft beim ersten Terminal, ob conpty.dll und OpenConsole.exe da sind. Der
+    // E2E-Bau lässt ihn OpenConsole.exe übersehen; die Datei selbst teilen parallele Läufe und
+    // andere Arbeitskopien, umbenennen ließe dort Terminals scheitern (technik/204).
     const logs = await host.paths.logs()
     const missingLogged = async () =>
       (await readFile(join(logs, 'main.log'), 'utf8').catch(() => ''))
@@ -133,7 +131,7 @@ test.describe('Zweite Stufe: echte Plattform, nachgebautes claude', () => {
       )
     // Der Helfer prüft beim ersten Terminal und merkt es sich: Die Datei fehlt
     // darum schon beim Start der App.
-    await rename(openConsole, hidden)
+    process.env.MINIMAP_E2E_HIDE_CONPTY = '1'
     try {
       await restartApp()
       await expect(find('h1=Startseite')).toBeVisible()
@@ -145,7 +143,7 @@ test.describe('Zweite Stufe: echte Plattform, nachgebautes claude', () => {
         timeoutMsg: 'Ohne mitgeliefertes ConPTY zeigt das Terminal nichts.'
       })
     } finally {
-      await rename(hidden, openConsole)
+      delete process.env.MINIMAP_E2E_HIDE_CONPTY
     }
   })
 

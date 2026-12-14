@@ -44,6 +44,7 @@ export function routeExplorer(router: AppRouter, parts: ExplorerParts): Disposab
         insertTitle,
         canOpenBeside,
         inPane = false,
+        reload,
         paneLocked,
         paneLayout,
         newSession,
@@ -55,7 +56,7 @@ export function routeExplorer(router: AppRouter, parts: ExplorerParts): Disposab
         parts,
         environmentPathOf(sender),
         path,
-        { canInsert, insertTitle, canOpenBeside, inPane, paneLocked, paneLayout, newSession, newSessionFiles },
+        { canInsert, insertTitle, canOpenBeside, inPane, reload, paneLocked, paneLayout, newSession, newSessionFiles },
         sender
       ),
     // Ohne Umgebung (das Fenster geht eben) gibt es keine Datei: nur `null`, kein Fehler.

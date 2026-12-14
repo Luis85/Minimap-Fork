@@ -69,14 +69,16 @@ nordlicht(({ openProject }) => {
   /**
    * Drei Sessions, deren `attach` kein Bild schickt, bis der Test es erlaubt
    * (`zoegert` in terminal-fixture.cjs). Unter Windows hängen zwei zugleich an
-   * (`attachLimitFor`), die dritte wartet auf ihre Reihe.
+   * (`attachLimitFor`), die dritte wartet auf ihre Reihe. `block` gibt jedem Fall eigene Sessions: Die
+   * Anhänge des Falls davor enden unter Last erst nach der Frist der App, und ein neues Anhängen derselben
+   * Session lehnt sie dann zu Recht ab (technik/203).
    */
-  async function withHeldAttaches(run) {
+  async function withHeldAttaches(block, run) {
     const agentsFile = join(e2eRoot, 'agents.json')
     const agents = await readFile(agentsFile, 'utf8')
     const held = Array.from({ length: 3 }, (_, index) => ({
-      sessionId: `00000000-0000-4000-8000-0000000021${String(index).padStart(2, '0')}`,
-      id: `zoegert${index}`,
+      sessionId: `00000000-0000-4000-8000-0000000021${block}${index}`,
+      id: `zoegert${block}${index}`,
       kind: 'background',
       status: 'idle',
       cwd: project,
@@ -112,7 +114,7 @@ nordlicht(({ openProject }) => {
           .filter((host) => getComputedStyle(host).transitionDuration !== '0s')
           .map(() => 'Überblenden .host')
       ])
-    await withHeldAttaches(async ({ release }) => {
+    await withHeldAttaches(0, async ({ release }) => {
       // Ausdrücklich ohne die Einstellung: Wo Windows Animationen abschaltet (Server, Runner in CI),
       // meldet Chromium sie von sich aus als gesetzt.
       await host.media.emulate({ reducedMotion: 'no-preference' })
@@ -154,7 +156,7 @@ nordlicht(({ openProject }) => {
   })
 
   test('lässt die Suche im Fokus, wenn das Terminal dahinter fertig anhängt (Feinschliff 25, suche/07)', async () => {
-    await withHeldAttaches(async ({ release }) => {
+    await withHeldAttaches(1, async ({ release }) => {
       await inPage(() =>
         [...document.querySelectorAll('article.has-live')]
           .find((tile) => !tile.innerText.includes('Wartet auf Verbindung'))
