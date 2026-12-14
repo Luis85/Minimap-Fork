@@ -194,8 +194,11 @@ interface Source {
   series: boolean
 }
 
-// Die Titel der Befehle mit Taste lesen keinen Zustand; der Test prüft jede Zeile in beiden Sprachen.
-const registry: Group<string, never> = {
+/**
+ * Die Befehle mit Taste, wie die Übersicht sie liest: Ihr Titel braucht nur die Texte.
+ * Liest ein künftiger Titel Zustand (zweiter Parameter), scheitert hier die Typprüfung.
+ */
+const registry: Record<string, { title(m: Messages): string; keys?: KeySpec }> = {
   ...appMenuCommands,
   ...uiCommands,
   ...gitCommitMenuCommands
@@ -211,7 +214,7 @@ function commandSources({ host, window }: OverviewContext): Source[] {
     const source: Source = {
       id,
       area: place.area,
-      title: (m) => command.title(m, undefined as never),
+      title: (m) => command.title(m),
       keys: [command.keys],
       series: false
     }
