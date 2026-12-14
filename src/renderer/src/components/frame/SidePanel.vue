@@ -57,12 +57,12 @@ const area = computed<RibbonArea>(() => sidebar.areaOf(props.environmentPath))
 /** Bereiche, deren Inhalt hier noch fehlt (bis app-rahmen/70 und 71). */
 const empty = computed(() => !['sessions', 'explorer', 'worktrees', 'studio'].includes(area.value))
 
-function focusTree(which: RibbonArea): void {
-  if (which === 'sessions') return sessionTree.value?.focusTree()
-  if (which === 'worktrees') return worktreeList.value?.focusList()
-  if (which === 'studio') return studioPanel.value?.focusList()
-  if (which === 'explorer')
-    document.querySelector<HTMLElement>('#environment-explorer .scroller [role="tree"]')?.focus()
+/** Je Bereich mit Baum oder Liste, wie der Fokus hineinkommt; die anderen haben hier noch nichts. */
+const focusers: Partial<Record<RibbonArea, () => void>> = {
+  sessions: () => sessionTree.value?.focusTree(),
+  worktrees: () => worktreeList.value?.focusList(),
+  studio: () => studioPanel.value?.focusList(),
+  explorer: () => document.querySelector<HTMLElement>('#environment-explorer .scroller [role="tree"]')?.focus()
 }
 
 function collapseAll(): void {
@@ -78,7 +78,7 @@ function reveal(sessionId: SessionId): void {
 /** Der Fokus in den Baum des gewählten Bereichs, etwa beim Öffnen der Schublade. */
 async function focusCurrent(): Promise<void> {
   await nextTick()
-  focusTree(area.value)
+  focusers[area.value]?.()
 }
 
 defineExpose({ reveal, focusCurrent })

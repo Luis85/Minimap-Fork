@@ -56,7 +56,7 @@ describe('EnvironmentView', () => {
     )
     // Das Ribbon links der Seitenleiste ersetzt Umschalter und Zeilen über dem Baum (app-rahmen/65).
     expect(html).toMatch(
-      /^<div class="environment"[^>]*> <nav class="ribbon"[^>]*aria-label="Bereiche"[^>]*> <ul> <li> <button id="ribbon-workspace"/
+      /^<div class="environment"[^>]*> <nav id="environment-ribbon" class="ribbon"[^>]*aria-label="Bereiche"[^>]*> <ul class="ribbon-areas"> <li> <button [^>]*id="ribbon-workspace"/
     )
     expect(html).not.toContain('role="tablist"')
     expect(html).not.toContain('class="views"')
@@ -140,7 +140,7 @@ describe('EnvironmentView', () => {
     )
     expect(html).not.toContain('context-top')
     // Felder gehören zu keinem Bereich: Das Ribbon behält den gewählten, ohne gemerkten Workspace.
-    expect(html).toMatch(/<button id="ribbon-workspace"[^>]*aria-current="true"/)
+    expect(html).toMatch(/<button [^>]*id="ribbon-workspace"[^>]*aria-current="true"/)
     expect(html).toMatch(
       /<div class="arrangement" role="group" aria-label="Workspace"> <div class="canvas" style="width:240px;height:160px;"> <section class="field" style="left:0px;top:0px;width:240px;height:160px;" id="workspace-pane-p1" data-pane="p1"> <div class="fullscreen" style=""> <header class="bar status-running"[^>]*>.*?<h1 class="title" title="Titel a">.*?<\/header> <div class="terminal-frame"> <div class="stage">/
     )

@@ -218,20 +218,20 @@ test.describe('Session-Baum (sessions/42)', () => {
     const ribbonToggle = () => find('#ribbon-toggle')
     await choose('explorer')
     await expect(aside()).toBeVisible()
-    await closed(['ribbon', 'environment-explorer'])
+    await closed(['environment-ribbon', 'environment-explorer'])
     // Ribbon ausgeklappt.
     await ribbonToggle().click()
     await expect(ribbonToggle()).toHaveAttribute('aria-expanded', 'true')
-    await closed(['ribbon open', 'environment-explorer'])
+    await closed(['environment-ribbon', 'environment-explorer'])
     // Seitenleiste eingeklappt, rechte Seitenleiste offen.
     await tab('explorer').click()
     await expect(aside()).not.toBeVisible()
     await find('.right-sidebar-toggle').click()
     await expect(find('#environment-right-sidebar')).toBeVisible()
-    await closed(['ribbon open', 'environment-right-sidebar'])
+    await closed(['environment-ribbon', 'environment-right-sidebar'])
     await ribbonToggle().click()
     await expect(ribbonToggle()).toHaveAttribute('aria-expanded', 'false')
-    await closed(['ribbon', 'environment-right-sidebar'])
+    await closed(['environment-ribbon', 'environment-right-sidebar'])
     await find('.right-sidebar-toggle').click()
     await expect(find('#environment-right-sidebar')).not.toBeVisible()
     await tab('explorer').click()
@@ -240,7 +240,7 @@ test.describe('Session-Baum (sessions/42)', () => {
     // Im hohen Kontrast bleibt die Linie stehen.
     try {
       await host.media.emulate({ forcedColors: 'active' })
-      await closed(['ribbon', 'environment-explorer'])
+      await closed(['environment-ribbon', 'environment-explorer'])
       expect(
         await inPage(() => getComputedStyle(document.querySelector('.app-view')).borderTopColor !== 'rgba(0, 0, 0, 0)')
       ).toBe(true)
@@ -255,7 +255,7 @@ test.describe('Session-Baum (sessions/42)', () => {
       await expect(aside()).toBeVisible()
       const measured = await frame()
       expect(measured.lineSpan).toBe(measured.windowWidth)
-      expect(measured.columns.map((column) => column.id).sort()).toEqual(['environment-explorer', 'ribbon'])
+      expect(measured.columns.map((column) => column.id).sort()).toEqual(['environment-explorer', 'environment-ribbon'])
       for (const column of measured.columns) expect(column.top, column.id).toBe(measured.lineBottom)
       await find('.sidebar-toggle').click()
       await expect(aside()).not.toBeVisible()

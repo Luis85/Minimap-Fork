@@ -70,9 +70,10 @@ describe('AppRibbon: Zahl auf dem Symbol, eingeklappt (app-rahmen/69)', () => {
   it('die Zahl liegt im Knopf und verbreitert die 44 px breite Leiste nicht', async () => {
     const { wrapper } = await frame()
     const source = (await import('@src/renderer/src/components/frame/AppRibbon.vue?raw')).default
+    const button = (await import('@src/renderer/src/components/frame/RibbonButton.vue?raw')).default
     expect(source).toMatch(/\.ribbon \{[^}]*width: 44px;/)
-    expect(source).toMatch(/\.badge \{\s*position: absolute;/)
-    expect(source).toMatch(/\.ribbon-item \{\s*position: relative;/)
+    expect(button).toMatch(/\.badge \{\s*position: absolute;/)
+    expect(button).toMatch(/\.ribbon-item \{\s*position: relative;/)
     expect(badge(wrapper, 'sessions').element.parentElement?.id).toBe('ribbon-sessions')
   })
 

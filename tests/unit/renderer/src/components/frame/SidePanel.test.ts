@@ -68,6 +68,23 @@ describe('SidePanel: Inhalt des gewählten Ribbon-Bereichs (app-rahmen/65)', () 
     expect(only!.element.children).toHaveLength(0)
   })
 
+  it('Dateien: der Fokus geht in den Baum des Explorers, etwa beim Öffnen der Schublade', async () => {
+    const wrapper = await panel('explorer')
+    document.body.innerHTML =
+      '<aside id="environment-explorer"><div class="scroller"><ul role="tree" tabindex="0"></ul></div></aside>'
+    await (wrapper.vm as unknown as { focusCurrent(): Promise<void> }).focusCurrent()
+    expect(document.activeElement?.getAttribute('role')).toBe('tree')
+    document.body.replaceChildren()
+  })
+
+  it.each(['sessions', 'worktrees', 'studio', 'workspace'] as const)(
+    '„%s“: der Fokus in den Bereich scheitert nicht, auch ohne Baum',
+    async (area) => {
+      const wrapper = await panel(area)
+      await expect((wrapper.vm as unknown as { focusCurrent(): Promise<void> }).focusCurrent()).resolves.toBeUndefined()
+    }
+  )
+
   it('wechselt den Inhalt, wenn sich der gewählte Bereich ändert', async () => {
     const wrapper = await panel()
     useSidebarStore().setArea('/projekte/demo', 'worktrees')

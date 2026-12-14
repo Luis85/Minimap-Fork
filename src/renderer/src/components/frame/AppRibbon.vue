@@ -21,13 +21,13 @@ import { useMessages } from '../../composables/use-i18n'
 import { useRibbonCounts } from '../../composables/use-ribbon-counts'
 import { useSidebarActions } from '../../composables/use-sidebar-actions'
 import { areaOfPage, followedArea, rovingTarget } from '../../frame/ribbon'
-import { badgeText } from '../../frame/ribbon-counts'
+import { badgeText, type AreaCount } from '../../frame/ribbon-counts'
 import { isFullscreen } from '../../frame/workspace-view'
 import { useDocumentFocusStore } from '../../stores/document-focus'
 import { useDrawerStore } from '../../stores/drawer'
 import { useSidebarStore } from '../../stores/sidebar'
 import { useViewStore } from '../../stores/view'
-import AppIcon from '../ui/AppIcon.vue'
+import RibbonButton from './RibbonButton.vue'
 
 const props = defineProps<{
   environmentPath: string
@@ -56,41 +56,94 @@ const ICONS = {
   studio: 'studio'
 } as const satisfies Record<RibbonArea, string>
 
+/** Ein Knopf des Ribbons, wie ihn RibbonButton.vue zeigt. */
+interface RibbonEntry {
+  /** Die Id des Knopfs. */
+  id: string
+  icon: InstanceType<typeof RibbonButton>['$props']['icon']
+  name: string
+  /** Der Name für Vorleser, mit dem Wort des Zählers. */
+  label: string
+  title: string
+  keys?: string | undefined
+  current?: 'true' | 'page' | undefined
+  word?: AreaCount | undefined
+  badge?: string | undefined
+  /** Nur am Knopf Ein-/Ausklappen. */
+  expanded?: boolean | undefined
+  run: () => unknown
+}
+
+const current = computed(() => sidebar.areaOf(props.environmentPath))
+/** Im schmalen Fenster immer eingeklappt; gemerkt bleibt, was im breiten gilt. */
+const expanded = computed(() => sidebar.ribbonExpanded && !drawer.narrow)
+const toggleLabel = computed(() => (expanded.value ? t.value.sidebar.ribbon.collapse : t.value.sidebar.ribbon.expand))
+
 /**
  * Je Bereich Name, Symbol, Zähler und, wo es eins gibt, sein Kürzel (Entscheidung 16: nur
  * Dateien, Sessions, Feature Backlog). Das Wort des Zählers steht ausgeklappt unter dem
  * Namen und immer im Namen des Knopfs; eingeklappt trägt das Symbol nur die Zahl
  * (Entscheidung 13, app-rahmen/69).
  */
-const items = computed(() =>
-  ribbonAreas.map(({ id, command }) => {
-    const name = t.value.sidebar.ribbon.areas[id]
-    const keys = appMenuKeys(api.host.id, command)
-    const count = counts.value[id]
-    const badge = badges.value[id]
-    return {
-      id,
-      name,
-      label: count?.spoken ? `${name}, ${count.text}` : name,
-      count,
-      badge: badge ? badgeText(badge) : undefined,
-      icon: ICONS[id],
-      title: keys ? shortcut.titled(name, command) : name,
-      keys: keys ? ariaKeys(keys) : undefined
-    }
-  })
-)
+function areaEntry(id: RibbonArea, command: (typeof ribbonAreas)[number]['command'], index: number): RibbonEntry {
+  const name = t.value.sidebar.ribbon.areas[id]
+  const keys = appMenuKeys(api.host.id, command)
+  const count = counts.value[id]
+  const badge = badges.value[id]
+  return {
+    id: `ribbon-${id}`,
+    icon: ICONS[id],
+    name,
+    label: count?.spoken ? `${name}, ${count.text}` : name,
+    title: keys ? shortcut.titled(name, command) : name,
+    keys: keys ? ariaKeys(keys) : undefined,
+    current: current.value === id ? 'true' : undefined,
+    word: count,
+    badge: badge ? badgeText(badge) : undefined,
+    run: () => pick(id, index)
+  }
+}
 
-const current = computed(() => sidebar.areaOf(props.environmentPath))
-/** Im schmalen Fenster immer eingeklappt; gemerkt bleibt, was im breiten gilt. */
-const expanded = computed(() => sidebar.ribbonExpanded && !drawer.narrow)
-const onSettings = computed(() => mainView.page === 'settings')
-const toggleLabel = computed(() => (expanded.value ? t.value.sidebar.ribbon.collapse : t.value.sidebar.ribbon.expand))
+/** Unten: Einstellungen und, außer im schmalen Fenster, Ein-/Ausklappen. */
+function endEntries(): RibbonEntry[] {
+  const settingsName = t.value.sidebar.ribbon.settings
+  const settings: RibbonEntry = {
+    id: 'ribbon-settings',
+    icon: 'settings',
+    name: settingsName,
+    label: settingsName,
+    title: settingsName,
+    current: mainView.page === 'settings' ? 'page' : undefined,
+    run: () => actions.settings()
+  }
+  if (drawer.narrow) return [settings]
+  const toggle: RibbonEntry = {
+    id: 'ribbon-toggle',
+    icon: expanded.value ? 'left' : 'right',
+    name: toggleLabel.value,
+    label: toggleLabel.value,
+    title: toggleLabel.value,
+    expanded: expanded.value,
+    run: () => sidebar.setRibbonExpanded(!expanded.value)
+  }
+  return [settings, toggle]
+}
 
 /** Der Knopf mit dem Fokus; ohne Fokus im Ribbon trägt der gewählte Bereich den Tabstopp. */
 const focused = ref<number>()
 const tabStop = computed(() => focused.value ?? ribbonAreas.findIndex(({ id }) => id === current.value))
 const buttons = (): HTMLButtonElement[] => [...(nav.value?.querySelectorAll('button') ?? [])]
+
+/** Die beiden Listen des Ribbons, jeder Knopf mit seiner Stelle für den Tabstopp (ein Tabstopp für alle). */
+const groups = computed(() => {
+  const areas = ribbonAreas.map(({ id, command }, index) => areaEntry(id, command, index))
+  const placed = (entries: RibbonEntry[], offset: number) =>
+    entries.map((entry, at) => ({ ...entry, index: offset + at, tabindex: tabStop.value === offset + at ? 0 : -1 }))
+  return [
+    { key: 'ribbon-areas', entries: placed(areas, 0) },
+    { key: 'ribbon-end', entries: placed(endEntries(), areas.length) }
+  ]
+})
 
 function onKey(event: KeyboardEvent): void {
   if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
@@ -138,6 +191,7 @@ watch(shownArea, (shown) => {
   <!-- Im Fokusmodus verschwindet es mit der Seitenleiste; eingeklappt bleibt es. -->
   <nav
     v-show="!documentFocus.active"
+    id="environment-ribbon"
     ref="nav"
     class="ribbon"
     :class="{ open: expanded }"
@@ -145,67 +199,24 @@ watch(shownArea, (shown) => {
     @keydown="onKey"
     @focusout="onFocusOut"
   >
-    <ul>
-      <li v-for="(item, index) in items" :key="item.id">
-        <button
-          :id="`ribbon-${item.id}`"
-          type="button"
-          class="ribbon-item"
-          :aria-label="item.label"
-          :title="item.title"
-          :aria-keyshortcuts="item.keys"
-          :aria-current="current === item.id ? 'true' : undefined"
-          :tabindex="tabStop === index ? 0 : -1"
-          @focus="focused = index"
-          @click="pick(item.id, index)"
-        >
-          <AppIcon :name="item.icon" />
-          <span v-if="expanded" class="text">
-            <span class="label truncate">{{ item.name }}</span>
-            <span
-              v-if="item.count"
-              class="word truncate"
-              :class="item.count.tone && ['status-word', `status-${item.count.tone}`]"
-              >{{ item.count.text }}</span
-            >
-          </span>
-          <!-- Die Zahl auf der Ecke ist für Vorleser still: Das Wort steht im Namen des Knopfs. -->
-          <span v-else-if="item.badge" class="badge" aria-hidden="true">{{ item.badge }}</span>
-        </button>
-      </li>
-    </ul>
-    <ul class="ribbon-end">
-      <li>
-        <button
-          id="ribbon-settings"
-          type="button"
-          class="ribbon-item"
-          :aria-label="t.sidebar.ribbon.settings"
-          :title="t.sidebar.ribbon.settings"
-          :aria-current="onSettings ? 'page' : undefined"
-          :tabindex="tabStop === items.length ? 0 : -1"
-          @focus="focused = items.length"
-          @click="actions.settings()"
-        >
-          <AppIcon name="settings" />
-          <span v-if="expanded" class="label truncate">{{ t.sidebar.ribbon.settings }}</span>
-        </button>
-      </li>
-      <li v-if="!drawer.narrow">
-        <button
-          id="ribbon-toggle"
-          type="button"
-          class="ribbon-item"
-          :aria-label="toggleLabel"
-          :title="toggleLabel"
-          :aria-expanded="expanded"
-          :tabindex="tabStop === items.length + 1 ? 0 : -1"
-          @focus="focused = items.length + 1"
-          @click="sidebar.setRibbonExpanded(!expanded)"
-        >
-          <AppIcon :name="expanded ? 'left' : 'right'" />
-          <span v-if="expanded" class="label truncate">{{ toggleLabel }}</span>
-        </button>
+    <ul v-for="group in groups" :key="group.key" :class="group.key">
+      <li v-for="entry in group.entries" :key="entry.id">
+        <RibbonButton
+          :id="entry.id"
+          :icon="entry.icon"
+          :name="entry.name"
+          :open="expanded"
+          :word="entry.word"
+          :badge="entry.badge"
+          :aria-label="entry.label"
+          :title="entry.title"
+          :aria-keyshortcuts="entry.keys"
+          :aria-current="entry.current"
+          :aria-expanded="entry.expanded"
+          :tabindex="entry.tabindex"
+          @focus="focused = entry.index"
+          @click="entry.run()"
+        />
       </li>
     </ul>
   </nav>
@@ -242,107 +253,5 @@ ul {
 .ribbon-end {
   margin-top: auto;
   padding-top: 8px;
-}
-
-.ribbon-item {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  height: 36px;
-  padding: 0 8px;
-  color: var(--muted);
-  background: none;
-  border: 0;
-  border-radius: var(--radius-m);
-  font: inherit;
-  font-size: var(--text-m);
-  text-align: left;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-/* Eingeklappt steht das Symbol mittig; ausgeklappt sind alle Zeilen gleich hoch. */
-.ribbon:not(.open) .ribbon-item {
-  justify-content: center;
-  padding: 0;
-}
-
-.ribbon-item:hover {
-  color: var(--text);
-  background: var(--hover);
-}
-
-.ribbon-item[aria-current] {
-  color: var(--text);
-  background: var(--selected);
-}
-
-.ribbon-item:focus-visible {
-  outline-offset: -2px;
-}
-
-.ribbon-item .ui-icon {
-  flex-shrink: 0;
-  width: 18px;
-  height: 18px;
-}
-
-.label {
-  flex: 1;
-  min-width: 0;
-}
-
-/* Ausgeklappt Name und Zähler übereinander; die Zeile bleibt 36 px hoch (Clickdummy `.rtext`). */
-.text {
-  display: grid;
-  flex: 1;
-  min-width: 0;
-  line-height: 1.25;
-}
-
-.word {
-  color: var(--hidden);
-  font-size: var(--text-s);
-}
-
-.word.status-word {
-  color: var(--status-color);
-}
-
-/*
- * Eingeklappt liegt die Zahl auf der oberen rechten Ecke des Symbols und verbreitert die
- * Leiste nicht (Entscheidung 5): absolut im Knopf, der Hintergrund des Knopfs als Rand.
- */
-.badge {
-  position: absolute;
-  top: 2px;
-  left: calc(50% + 3px);
-  min-width: 14px;
-  padding: 0 3px;
-  color: var(--amber);
-  background: var(--sidebar);
-  border-radius: var(--radius-round);
-  font-size: var(--text-s);
-  font-weight: 700;
-  line-height: 14px;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-
-.ribbon-item:hover .badge {
-  background: var(--hover);
-}
-
-.ribbon-item[aria-current] .badge {
-  background: var(--selected);
-}
-
-@media (forced-colors: active) {
-  .ribbon-item[aria-current] {
-    outline: 2px solid Highlight;
-    outline-offset: -2px;
-  }
 }
 </style>
