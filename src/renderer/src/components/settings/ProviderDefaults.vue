@@ -1,4 +1,9 @@
 <script setup lang="ts">
+/**
+ * Vorgaben der Gruppe „Anbieter“ (app-rahmen/76, Entscheidung 25): „Für alle Ordner“ und
+ * „Für diesen Ordner“ nebeneinander, „Letzte Auswahl pro Ordner merken“ und die Tastenkürzel.
+ * Schreibt nur in den Entwurf; gespeichert wird mit „Speichern“ der Gruppe.
+ */
 import { providerSlots } from '../../../../shared/settings'
 import { commandKeys } from '../../../../shared/commands'
 import { keyLabel } from '../../../../shared/command-keys'
@@ -24,7 +29,7 @@ const choices = computed(() => store.choices.filter((item) => draft.value.direct
 </script>
 <template>
   <section>
-    <h2>{{ words.defaults }}</h2>
+    <h3>{{ words.defaults }}</h3>
     <div class="fields">
       <label class="field"
         ><span class="caption">{{ words.global }}</span>
@@ -55,4 +60,4 @@ const choices = computed(() => store.choices.filter((item) => draft.value.direct
     </details>
   </section>
 </template>
-<style scoped src="./provider-preferences.css"></style>
+<style scoped src="./settings-providers.css"></style>

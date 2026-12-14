@@ -8,7 +8,7 @@ import { messagesFor } from '@src/shared/i18n'
 import { targets } from '@src/shared/provider-settings'
 import { useProviderSettingsStore } from '@src/renderer/src/stores/provider-settings'
 import { recovery } from '@src/renderer/src/sessions/provider-diagnostics'
-import ProviderDiagnostics from '@src/renderer/src/components/dialogs/ProviderDiagnostics.vue'
+import ProviderDiagnostics from '@src/renderer/src/components/settings/ProviderDiagnostics.vue'
 
 it.each(['signed-out', 'expired', 'wrong-account', 'rate-limited', 'unsupported-version', 'connection-lost'] as const)(
   'gibt für %s in beiden Sprachen eine konkrete Abhilfe',

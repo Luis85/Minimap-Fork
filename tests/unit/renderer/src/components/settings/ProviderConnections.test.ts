@@ -6,7 +6,7 @@ import { native } from '@src/shared/contract/native'
 import { accountId } from '@src/shared/sessions/native-values'
 import type { NativeCapabilities, NativeConnection } from '@src/shared/sessions/native-provider'
 import { useProviderSettingsStore } from '@src/renderer/src/stores/provider-settings'
-import ProviderConnections from '@src/renderer/src/components/dialogs/ProviderConnections.vue'
+import ProviderConnections from '@src/renderer/src/components/settings/ProviderConnections.vue'
 
 const ready: NativeConnection = { state: 'ready', subscription: true, accountId: parse(accountId, 'test') }
 const capabilities: NativeCapabilities = {

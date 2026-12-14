@@ -1,7 +1,8 @@
 import type { SettingsPageMessages } from '../de/settings-page'
+import { providerSettings } from './provider-settings'
 
 export const settingsPage: SettingsPageMessages = {
-  groups: { general: 'General', documents: 'Documents', folder: 'This folder' },
+  groups: { general: 'General', documents: 'Documents', providers: providerSettings.title, folder: 'This folder' },
   images: 'External image permissions',
   decisions: { allow: 'Allowed', block: 'Blocked' },
   remove: 'Remove',

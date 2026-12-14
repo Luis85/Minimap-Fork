@@ -1,5 +1,5 @@
 export const providerSettings = {
-  stale: 'Settings changed in another window. Close this dialog and reopen it to load the current rules.',
+  stale: 'Settings changed in another window. Reload to see the current rules; your changes here will be discarded.',
   title: 'Providers',
   worktreeUnavailable:
     'The selected worktree is unavailable for chat. Choose an existing worktree or the main folder in the terminal options.',
@@ -49,8 +49,6 @@ export const providerSettings = {
   readOnly: 'Require a confirmed read-only sandbox',
   automation: 'Allow automatic runs',
   handoffs: 'Allow handoffs',
-  skip: 'Skip',
-  notice: 'Files and the board are available without an installation.',
   confirmation: 'Running sessions will stay open. Block new starts only?',
   confirm: 'Block new starts only',
   failed: 'Could not check or save settings. Please try again.',

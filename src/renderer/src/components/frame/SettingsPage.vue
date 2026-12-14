@@ -5,7 +5,8 @@
  * Gruppe ein Abschnitt mit `h2` und fester ID in der Reihenfolge aus `settings/settings-groups.ts`.
  * Ohne Sprung bekommt das `h1` beim Erscheinen den Fokus (`MainPages.vue`), mit Sprung das
  * `h2` der Gruppe (`use-settings-sections.ts`). Innerer Zustand (Breiten, gemerkte Bereiche,
- * Darstellungsumschalter) steht hier nicht (Entscheidung 15, 22).
+ * Darstellungsumschalter) steht hier nicht (Entscheidung 15, 22). Verlässt man die Seite, hängt
+ * sie aus, und ein ungespeicherter Entwurf der Anbieter fällt ohne Rückfrage weg (Entscheidung 28).
  */
 import { useTemplateRef, type Component } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
@@ -14,16 +15,18 @@ import { SETTINGS_GROUPS, settingsGroupId, type SettingsGroup } from '../../sett
 import SettingsDocuments from '../settings/SettingsDocuments.vue'
 import SettingsFolder from '../settings/SettingsFolder.vue'
 import SettingsGeneral from '../settings/SettingsGeneral.vue'
+import SettingsProviders from '../settings/SettingsProviders.vue'
 import '../settings/settings.css'
 
 const t = useMessages()
 const body = useTemplateRef<HTMLElement>('body')
 const { onScroll } = useSettingsSections(body)
 
-/** Je Gruppe ihr Inhalt; die Gruppe Anbieter bringt app-rahmen/76 hier mit. */
+/** Je Gruppe ihr Inhalt. */
 const groups: Record<SettingsGroup, Component> = {
   general: SettingsGeneral,
   documents: SettingsDocuments,
+  providers: SettingsProviders,
   folder: SettingsFolder
 }
 </script>

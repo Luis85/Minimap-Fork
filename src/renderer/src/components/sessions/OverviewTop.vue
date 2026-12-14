@@ -3,12 +3,13 @@
  * Der Kopf über dem Raster (SessionOverview.vue): Überschrift, die Knöpfe zu
  * „Autopilot“, „Beendet“ und „Archiv“, davor „Workspace öffnen“, solange es eine gemerkte
  * Anordnung gibt (app-rahmen/43), die Zähler je Status und der Hinweis zu
- * Sessions im Terminal. Abstände und Breite wie beim Raster (`--overview-padding` aus SessionOverview.vue).
+ * Sessions im Terminal. Das Zahnrad springt zur Gruppe Anbieter der Seite Einstellungen (app-rahmen/76). Abstände und Breite wie beim Raster (`--overview-padding` aus SessionOverview.vue).
  */
-import { ref, computed, defineAsyncComponent, useTemplateRef } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import type { SessionStatus } from '../../../../shared/session'
 import type { StatusChoice } from '../../sessions/session-identity'
 import { useMessages } from '../../composables/use-i18n'
+import { useSidebarActions } from '../../composables/use-sidebar-actions'
 import { miniature, MINIATURE } from '../../frame/layout-memory'
 import { useSessionFilters } from '../../stores/session-filters'
 import { useSessionsStore } from '../../stores/sessions'
@@ -40,8 +41,7 @@ const settings = useSettingsStore()
 const view = useViewStore()
 const switcher = useWorkspaceSwitcherStore()
 const t = useMessages()
-const preferences = ref(false)
-const SessionPreferences = defineAsyncComponent(() => import('../dialogs/SessionPreferences.vue'))
+const actions = useSidebarActions()
 const heading = useTemplateRef('heading')
 
 /** Die beendeten, die zu Anbieter, Art und Konto passen (app-rahmen/74); das Archiv zählt alle. */
@@ -127,11 +127,10 @@ defineExpose({ focusHeading: () => heading.value?.focus({ preventScroll: true })
         class="button quiet preferences"
         :aria-label="t.sessionDialogs.newSession.native.settings"
         :title="t.sessionDialogs.newSession.native.preference"
-        @click="preferences = true"
+        @click="actions.settings('providers')"
       >
         <AppIcon name="settings" />
       </button>
-      <SessionPreferences v-if="preferences" @close="preferences = false" />
       <div class="view-switch segmented" role="group" :aria-label="t.environment.view.sessionsLayout.label">
         <button type="button" :aria-pressed="!tableMode" @click="settings.set('sessionsLayout', 'cards')">
           <AppIcon name="cards" class="small" /> {{ t.environment.view.sessionsLayout.cards }}

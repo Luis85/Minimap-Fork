@@ -1,5 +1,4 @@
 import { native, conversation } from '@src/shared/contract/native'
-import { providers } from '@src/shared/contract/providers'
 import { targets } from '@src/shared/provider-settings'
 import { parse } from 'valibot'
 import { accountId } from '@src/shared/sessions/native-values'
@@ -10,28 +9,30 @@ import { mountWithApp } from '@tests/unit/mount'
 import { session } from '@tests/unit/builders'
 import { useNewSessionStore } from '@src/renderer/src/stores/new-session'
 import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
-import SessionPreferences from '@src/renderer/src/components/dialogs/SessionPreferences.vue'
 import { useSettingsStore } from '@src/renderer/src/stores/settings'
 import { mountDialog, startButton, ticketPreset } from './new-session-dialog-fakes'
 import { useStartupStore } from '@src/renderer/src/stores/startup'
+import { useSettingsPageStore } from '@src/renderer/src/stores/settings-page'
+import { useViewStore } from '@src/renderer/src/stores/view'
 
-it('erklärt die Voraussetzungen vor dem Speichern der persönlichen Vorauswahl', async () => {
-  const { wrapper, api } = mountWithApp(SessionPreferences)
-  api.answer(providers.savePreferences, ({ expected: _expected, confirm: _confirm, ...input }) => ({
-    value: { ...input, last: null, file: null }
-  }))
+it('das Zahnrad bei der Session-Art schließt den Dialog wie Abbrechen und öffnet danach die Gruppe Anbieter (app-rahmen/76)', async () => {
+  const { wrapper } = await mountDialog()
+  const view = useViewStore()
+  const navigate = view.navigate.bind(view)
+  let closedBefore: number | undefined
+  vi.spyOn(view, 'navigate').mockImplementation((steps) => {
+    closedBefore = wrapper.emitted('cancel')?.length
+    return navigate(steps)
+  })
+  const gear = wrapper.get('button[aria-label="Anbieter"]')
+  expect(gear.attributes('aria-haspopup')).toBeUndefined()
+  await gear.trigger('click')
   await flushPromises()
-  expect(wrapper.get('[role=status]').text()).toContain('Claude Code')
-  const choice = wrapper.get<HTMLSelectElement>('.fields select')
-  choice.element.selectedIndex = choice.findAll('option').findIndex((option) => option.text() === 'Codex · Chat')
-  await choice.trigger('change')
-  expect(wrapper.get('[role=status]').text()).toContain('Windows x64')
-  expect(api.settings.set).not.toHaveBeenCalled()
-  expect(api.providers.savePreferences).not.toHaveBeenCalled()
-  await wrapper.get('button.save').trigger('click')
-  await flushPromises()
-  expect(api.providers.savePreferences).toHaveBeenCalledWith(expect.objectContaining({ primary: targets.chat }))
-  expect(api.settings.set).toHaveBeenCalledWith({ key: 'preferredSessionKind', value: 'native' })
+  expect(wrapper.emitted('cancel')).toHaveLength(1)
+  expect(closedBefore).toBe(1)
+  expect(view.page).toBe('settings')
+  expect(useSettingsPageStore().jump).toBe('providers')
+  expect(wrapper.emitted('start')).toBeUndefined()
   wrapper.unmount()
 })
 

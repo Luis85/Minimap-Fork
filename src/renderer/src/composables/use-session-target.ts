@@ -27,19 +27,19 @@ export function useSessionTarget(preset?: DialogPreset) {
   const selected = computed(() => choices.value.find((target) => key(target) === kind.value))
   const native = computed(() => kind.value === 'native' || selected.value?.kind === 'native')
   const direct = computed(() => !!selected.value && !native.value && kind.value !== 'terminal')
-  async function reload(initialLoad = false) {
+  async function load() {
     loaded.value = false
     try {
       const values = await store.load()
       const initial = preset?.target ?? preset?.templateTarget ?? store.preferred
-      if (initialLoad && values && initial) kind.value = key(initial)
+      if (values && initial) kind.value = key(initial)
     } catch {
       store.current = undefined
     } finally {
       loaded.value = true
     }
   }
-  onMounted(() => reload(true))
+  onMounted(load)
   const enabled = computed(
     () => loaded.value && store.current && selected.value && !store.current.disabled.includes(selected.value.instanceId)
   )
@@ -68,5 +68,5 @@ export function useSessionTarget(preset?: DialogPreset) {
     return words.value.blocked
   })
   const available = computed(() => !!enabled.value && (native.value || (!!offer.value && 'value' in offer.value)))
-  return { kind, key, choices, selected, loaded, native, direct, reload, status, available, offer }
+  return { kind, key, choices, selected, loaded, native, direct, status, available, offer }
 }

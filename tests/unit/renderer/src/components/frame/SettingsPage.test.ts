@@ -32,16 +32,22 @@ async function page(values: Partial<SettingValues> = {}, language: 'de' | 'en' =
 const controls = (wrapper: Awaited<ReturnType<typeof page>>['wrapper']) => wrapper.findAll('select, input, button')
 
 describe('Seite Einstellungen: Gruppen (app-rahmen/75)', () => {
-  it('zeigt Allgemein, Dokumente und Dieser Ordner in dieser Reihenfolge, je Abschnitt mit h2 und fester ID', async () => {
+  it('zeigt Allgemein, Dokumente, Anbieter und Dieser Ordner in dieser Reihenfolge, je Abschnitt mit h2 und fester ID', async () => {
     const { wrapper } = await page()
     expect(wrapper.get('h1').text()).toBe('Einstellungen')
     const sections = wrapper.findAll('section.settings-group')
     expect(sections.map((section) => section.attributes('id'))).toEqual([
       'settings-general',
       'settings-documents',
+      'settings-providers',
       'settings-folder'
     ])
-    expect(sections.map((section) => section.get('h2').text())).toEqual(['Allgemein', 'Dokumente', 'Dieser Ordner'])
+    expect(sections.map((section) => section.get('h2').text())).toEqual([
+      'Allgemein',
+      'Dokumente',
+      'Anbieter',
+      'Dieser Ordner'
+    ])
     expect(sections[1]!.findAll('h3').map((heading) => heading.text())).toEqual([
       'Lesedarstellung',
       'Lokale Historie',
@@ -71,23 +77,28 @@ describe('Seite Einstellungen: Gruppen (app-rahmen/75)', () => {
       ].sort()
     )
     const text = wrapper.text()
-    for (const word of ['Seitenleiste', 'Raster', 'Gruppiert', 'Anbieter', 'Ribbon']) expect(text).not.toContain(word)
+    for (const word of ['Seitenleiste', 'Raster', 'Gruppiert', 'Ribbon']) expect(text).not.toContain(word)
   })
 
   it('Englisch aus dem Katalog', async () => {
     const { wrapper } = await page({}, 'en')
     expect(wrapper.get('h1').text()).toBe('Settings')
-    expect(wrapper.findAll('h2').map((heading) => heading.text())).toEqual(['General', 'Documents', 'This folder'])
+    expect(wrapper.findAll('h2').map((heading) => heading.text())).toEqual([
+      'General',
+      'Documents',
+      'Providers',
+      'This folder'
+    ])
   })
 
   it('Tastatur: jedes Feld liegt in der Tab-Reihenfolge, nur die Überschriften der Gruppen nehmen den Fokus ohne Tab', async () => {
     const { wrapper } = await page({ markdownImageAccess: { [folder]: { 'bilder.example.org': 'allow' } } })
-    for (const control of controls(wrapper)) {
-      expect(control.attributes('tabindex')).toBeUndefined()
+    for (const control of controls(wrapper)) expect(control.attributes('tabindex')).toBeUndefined()
+    // Die Anbieter sperren nur „Zurücksetzen“ ohne eigenen Programmpfad (SettingsProviders.test.ts).
+    for (const control of controls(wrapper).filter((control) => !control.element.closest('#settings-providers')))
       expect(control.attributes('disabled')).toBeUndefined()
-    }
     for (const button of wrapper.findAll('button')) expect(['button', 'submit']).toContain(button.attributes('type'))
-    expect(wrapper.findAll('h2').map((heading) => heading.attributes('tabindex'))).toEqual(['-1', '-1', '-1'])
+    expect(wrapper.findAll('h2').map((heading) => heading.attributes('tabindex'))).toEqual(['-1', '-1', '-1', '-1'])
   })
 })
 

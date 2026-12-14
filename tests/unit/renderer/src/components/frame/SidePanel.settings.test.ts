@@ -51,7 +51,7 @@ describe('Seitenleiste auf der Seite Einstellungen (app-rahmen/75, Entscheidung 
     const heading = outline(wrapper).get('.sidebar-heading')
     expect(heading.get('h2').text()).toBe('Einstellungen')
     expect(heading.findAll('button')).toHaveLength(0)
-    expect(rows(wrapper).map((row) => row.text())).toEqual(['Allgemein', 'Dokumente', 'Dieser Ordner'])
+    expect(rows(wrapper).map((row) => row.text())).toEqual(['Allgemein', 'Dokumente', 'Anbieter', 'Dieser Ordner'])
     expect(outline(wrapper).get('ul').attributes('aria-label')).toBe('Einstellungen')
   })
 
@@ -74,7 +74,7 @@ describe('Seitenleiste auf der Seite Einstellungen (app-rahmen/75, Entscheidung 
     expect(page.visible).toBe('documents')
     expect(view.view).toBe(before)
     page.take()
-    const last = rows(wrapper)[2]!
+    const last = rows(wrapper)[3]!
     ;(last.element as HTMLElement).focus()
     await last.trigger('keydown', { key: 'Enter' })
     await flushPromises()
@@ -83,7 +83,7 @@ describe('Seitenleiste auf der Seite Einstellungen (app-rahmen/75, Entscheidung 
 
   it('Tastatur: ein Tabstopp in der Gliederung, Pfeil runter wandert; der Fokus aus dem Ribbon landet dort', async () => {
     const wrapper = await panel()
-    expect(rows(wrapper).map((row) => row.attributes('tabindex'))).toEqual(['0', '-1', '-1'])
+    expect(rows(wrapper).map((row) => row.attributes('tabindex'))).toEqual(['0', '-1', '-1', '-1'])
     await (wrapper.vm as unknown as { focusCurrent(): Promise<void> }).focusCurrent()
     expect(document.activeElement).toBe(rows(wrapper)[0]!.element)
     await rows(wrapper)[0]!.trigger('keydown', { key: 'ArrowDown' })
@@ -102,6 +102,6 @@ describe('Seitenleiste auf der Seite Einstellungen (app-rahmen/75, Entscheidung 
   it('Englisch aus dem Katalog', async () => {
     const wrapper = await panel('en')
     expect(outline(wrapper).get('h2').text()).toBe('Settings')
-    expect(rows(wrapper).map((row) => row.text())).toEqual(['General', 'Documents', 'This folder'])
+    expect(rows(wrapper).map((row) => row.text())).toEqual(['General', 'Documents', 'Providers', 'This folder'])
   })
 })
