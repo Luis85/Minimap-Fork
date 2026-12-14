@@ -5,6 +5,7 @@
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import {
+  byRole,
   expect,
   find,
   inPage,
@@ -63,7 +64,7 @@ async function openPolarstern() {
 test.describe('Projekt aufnehmen › Minimap mit claude im PATH starten', () => {
   test('Startseite steht und claude ist über das nachgebaute Programm geprüft', async () => {
     await test.step('Minimap starten', async () => {
-      await expect(find('h1=Startseite')).toBeVisible()
+      await expect(byRole('heading', 'Startseite')).toBeVisible()
     })
     await test.step('Prüfung von claude abwarten', async () => {
       await waitUntil(called('attach', '--help'), {

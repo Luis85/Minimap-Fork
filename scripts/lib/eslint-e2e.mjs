@@ -11,6 +11,8 @@ const ticketNumber = /\b[a-z][a-z0-9-]*\/\d+\b/
 const unnamedReason = /ohne Namen:\s*\S/
 /** Wie `selector()` in tests/e2e/support/harness.mjs einen Text-Selektor erkennt: `tag.klasse[attr]*=Text`. */
 const textSelector = /^([a-zA-Z0-9-]*)((?:[.#][\w-]+)*)((?:\[[^\]]+\])*)(\*?)=/
+/** @typedef {Parameters<NonNullable<import('eslint').Rule.RuleListener['CallExpression']>>[0]} CallNode */
+
 const xpath = /^(?:\(?\/\/|\.\/)/
 const classOrId = /[.#][A-Za-z_\\-]/
 
@@ -46,12 +48,22 @@ function needsName(text) {
 
 /**
  * Der Text des ersten Arguments, wenn er feststeht; in einem Vorlagen-Text steht `x` für jeden Platzhalter.
- * @param {import('estree').Node | undefined} node
+ * @param {CallNode['arguments'][number] | undefined} node
  */
 function literalText(node) {
   if (node?.type === 'Literal' && typeof node.value === 'string') return node.value
   if (node?.type === 'TemplateLiteral') return node.quasis.map((quasi) => quasi.value.cooked ?? '').join('x')
   return undefined
+}
+
+/**
+ * Das erste Argument eines Aufrufs von `find` oder `findAll`, sonst `undefined`.
+ * @param {CallNode} node
+ */
+function selectorArgument(node) {
+  if (node.callee.type !== 'Identifier' || !['find', 'findAll'].includes(node.callee.name)) return undefined
+  const [first] = node.arguments
+  return first?.type === 'SpreadElement' ? undefined : first
 }
 
 /** @type {import('eslint').Rule.RuleModule} */
@@ -67,12 +79,10 @@ const namedSelectors = {
   create(context) {
     return {
       CallExpression(node) {
-        if (node.callee.type !== 'Identifier' || !['find', 'findAll'].includes(node.callee.name)) return
-        const [first] = node.arguments
-        const text = literalText(first?.type === 'SpreadElement' ? undefined : first)
-        if (text === undefined || !needsName(text) || !first?.loc) return
-        if (unnamedReason.test(commentAbove(context.sourceCode, first.loc.start.line))) return
-        context.report({ node: first, messageId: 'unnamed' })
+        const selector = selectorArgument(node)
+        if (!selector?.loc || !needsName(literalText(selector) ?? '')) return
+        if (unnamedReason.test(commentAbove(context.sourceCode, selector.loc.start.line))) return
+        context.report({ node: selector, messageId: 'unnamed' })
       }
     }
   }
@@ -80,7 +90,7 @@ const namedSelectors = {
 
 /**
  * Ob `callee` `test.fixme` oder `test.describe.fixme` ist.
- * @param {import('estree').Node} callee
+ * @param {CallNode['callee']} callee
  */
 function isFixme(callee) {
   if (callee.type !== 'MemberExpression' || callee.property.type !== 'Identifier') return false
