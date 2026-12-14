@@ -1,4 +1,5 @@
 ---
+stage: build
 references:
   - .scratch/app-rahmen/specs/seitenleiste.md
   - .scratch/app-rahmen/prototype/seitenleiste/README.md
@@ -38,3 +39,4 @@ Plan: [`specs/seitenleiste.md`](../specs/seitenleiste.md), Entscheidung 11; READ
 - [ ] `npm run check` und `npm run quality:change` grün
 
 ## Comments
+- 2026-12-14: gebaut in Welle 3 auf `feature/app-rahmen-seitenleiste` (0ddfccd47, 5068a768a), Prüfung am Ende. Die Messung der Linien steht im E2E-Fall „Rahmen“ in `22-session-baum`.
