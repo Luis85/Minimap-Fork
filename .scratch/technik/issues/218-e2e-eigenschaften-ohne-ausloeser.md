@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 218: E2E-Prüfungen ohne Auslöser nach tests/e2e/eigenschaften/
 
 **What to build:** Die Fälle aus 05b, 05c, 09 und 23-app-schema werden eingeordnet. Prüfungen ohne Auslöser durch den Nutzer (Last, `app://` mit CSP, Diagnose, Startprotokoll, weniger Bewegung) ziehen nach `tests/e2e/eigenschaften/`, der Rest wird Journey im passenden Job, nach unten verschoben oder gestrichen.
@@ -93,3 +97,5 @@ Strategie: `docs/e2e-teststrategie.md`. Rezept: `docs/howto/e2e-journey.md`. Pla
   | `--files=eigenschaften/,` die drei Journeys, Ende | 23 | 1 (Linux) | 1: `datei-ansehen.e2e.mjs:61`, Zwischenablage | 2,9 min |
   | `--kern` (33 Fälle) | 31 | 0 | 2: `datei-ansehen.e2e.mjs:61`, `session-oeffnen-und-tippen.e2e.mjs:117`, beide Zwischenablage | 3,2 min, mit Bau 3,5 min |
   | `--files=eigenschaften/raster-anhaengen` nach den Korrekturen | 3 | 0 | 0 | 0,5 min |
+
+- 2026-12-14, Orchestrator: gebaut in Welle 4, Prüfung am Ende. Commits 300decb12 bis fc5c5811d. tests/e2e/fake/ gelöscht; 10 Eigenschaften mit 19 Fällen, 3 Journeys (Job 04, 07, 10), 2 Unit-Tests; --affected, --files und KERN auf jobs/ und eigenschaften/ umgestellt. Gezielt 23 bestanden, 1 übersprungen (Linux), 1 gescheitert (Zwischenablage, gesperrter Bildschirm). --list: 131 Fälle.
