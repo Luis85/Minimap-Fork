@@ -183,3 +183,37 @@ Gelöscht: die neun eigenen Dateien und `30-ziehen-in-shell.e2e.mjs` ganz, aus `
 
 - „Fenster schließen fragt bei ungespeicherter Datei“ bleibt als Schritt in J6 (Job 06): Es geht um Ungespeichertes, das hinter dem Raster in seinem Feld bleibt; Beenden der App (Job 12) prüfen die Unit-Tests darunter.
 - Leseansicht daneben (16-c), Sperren (14e-c), Canvas (14d-b) und die Varianten des Verschiebens gehören nach unten: Sie überqueren keine andere Grenze als die Journeys.
+
+### Rot sehen (14. Dezember 2026)
+
+Je Journey eine andere Wirkung zurückgenommen, gebaut, mit `MINIMAP_E2E_GREP` gelaufen, danach `git checkout -- src` (`git status src` sauber) und neu gebaut. Erster Lauf alle elf mit elf Rücknahmen zugleich (9 rot); J8 und J10 blieben grün und bekamen im zweiten Lauf eine Rücknahme, die ihre Wirkung trifft.
+
+| Journey | zurückgenommen (`src/renderer/src/`) | scheitert an |
+| --- | --- | --- |
+| J1 README.md steht neben der Session … | `components/frame/SplitDivider.vue`: ohne `@mousedown.prevent` | Schritt 6 „Teiler nach links ziehen“: das Terminal hat nicht mehr den Fokus |
+| J2 README.md öffnet sich am Rand einer Shell … | `components/frame/LayoutPane.vue`: keine `PaneDropZones` über einer Shell | Schritt 3: keine Vorschau „Rechts öffnen“ am Rand der Shell |
+| J3 Die zweite Session läuft im Feld daneben … | `components/sessions/SessionPicker.vue`: `dragStart` ohne `startSessionDrag` | Schritt 3: keine Vorschau „Rechts öffnen“ beim Ziehen der Karte |
+| J4 Ein Terminal daneben läuft ohne zweiten Prozess … | `SessionPicker.vue` `choose`: eine gewählte Shell kommt nicht an die Seite | Schritt 5 „Die Shell wählen, „Rechts öffnen““: kein Shell-Feld aktiv |
+| J5 Drei Felder entstehen über das Menü … | `frame/edge-drop.ts` `moveToEdge`: Ziel ist das gezogene Feld selbst | Schritt 5: keine Vorschau „Unten öffnen“ am Rand von zweite-notiz.md |
+| J6 Felder, Teiler und Ungespeichertes stehen nach dem Raster … | `stores/editing.ts`: `onLeaveRequested` antwortet ohne `confirmWindowLeave` | Schritt 8: das Fenster schließt ohne Frage nach „ungespeicherte Änderungen“ |
+| J7 Anordnung, Breite und Reiter der Seitenleiste … | `stores/sidebar.ts`: Breite nicht mit `settings.set` gemerkt | Schritt 4: `settings.json` bekommt die neue Breite nicht |
+| J8 Zurück und Vor stellen Anordnungen her … | `frame/main-view.ts` `restore`: der Schritt in die Detailansicht behält die Anordnung nicht | Schritt 7: Frage „„notiz.txt“ hat ungespeicherte Änderungen.“, keine Detailansicht |
+| J9 Eine gelöschte Datei fällt beim Zurück weg … | `composables/use-view-history.ts`: `missing` nicht an `resolveToday` | Schritt 5 „„Zurück““: die Felder stimmen nicht (`weg.md` bleibt oder nichts steht) |
+| J10 Zwei Ansichten stellen Felder, Teiler und aktives Feld … | `stores/workspace-library.ts`: kein `capture()` beim Wechsel und im `watch` der Anordnung | Schritt 9 „Review kompakt wählen“: das dritte Feld ist leer, zweite-notiz.md fehlt |
+| J11 Eine Ansicht übersteht den Neustart … | `components/frame/EmptyPane.vue`: ohne `unavailableTerminal` | Schritt 6: kein „Gespeichertes Terminal nicht verfügbar“ |
+
+Rücknahmen, die J8 und J10 nicht trafen (erster Lauf): `maximized: undefined` in `restore` (der Eintrag vor „Vergrößern“ war nie vergrößert) und nur `capture()` beim Wechsel (der `watch` speichert die Ansicht schon bei jeder Änderung).
+
+### E2E-Läufe (14. Dezember 2026, Stufe fake, über die Sperre)
+
+| Lauf | Auswahl | bestanden / übersprungen / gescheitert | Dauer |
+| --- | --- | --- | --- |
+| 1 | UC 1 | 2 / 0 / 0 | 21,4 s |
+| 2 | alle elf | 6 / 0 / 5 (Reitername „Work“, Zeile per `find` statt `findAll`, BOM in zurueck-und-vor) | 3,1 min |
+| 3 | alle elf | 10 / 0 / 1 (Editor im Feld: Markdown zeigt die Vorschau) | 1,7 min |
+| 4 bis 6 | UC 6 | 1 / 0 / 1 je Lauf (Teiler der sichtbaren Anordnung, Treffer der Dateisuche) | 0,9 bis 1,3 min |
+| 7 | alle elf | 11 / 0 / 0 | 1,4 min |
+| rot 1 | alle elf, elf Rücknahmen | 2 / 0 / 9 | 3,8 min |
+| rot 2 | J8 und J10, zwei Rücknahmen | 0 / 0 / 2 | — |
+
+Zahlen für `minimumPassed` (`run.mjs` unverändert): 11 Journeys neu, 45 alte Fälle entfernt (43 eigene, 30-c, 22b-g).
