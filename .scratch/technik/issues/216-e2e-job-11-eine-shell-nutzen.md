@@ -22,3 +22,12 @@ Strategie: `docs/e2e-teststrategie.md`. Rezept: `docs/howto/e2e-journey.md`. Pla
 - [ ] `MINIMAP_E2E_GREP='Eine Shell nutzen' npm run test:e2e -- --stage=fake` und `npm run check` laufen grün.
 
 ## Comments
+
+### Übergabe von technik/209 (14. Dezember 2026)
+
+Zwei Fälle aus `tests/e2e/fake/69-terminals-ausgabe-links.e2e.mjs` gehören zu Job 11 (Shell), übergeben von technik/209. Der Fall für die Session ist seit technik/209 die Journey „Lange Ausgabe bleibt beim Lesen stehen, die umgebrochene Zeile kommt ganz in die Zwischenablage“ in `tests/e2e/jobs/03-mit-einer-session-arbeiten/`. Die Datei enthält nur noch:
+
+- „Shell behält lange Unicode-Ausgabe beim Scrollen und kopiert die umgebrochene Auswahl“, `69-terminals-ausgabe-links.e2e.mjs:88` (vorher die Schleife `:90` mit `Shell` und `Session`)
+- „die Shell öffnet Web-Links und zeigt normale Dateipfade als Text“, `69-terminals-ausgabe-links.e2e.mjs:146` (vorher `:171`)
+
+Sind beide eingeordnet, fällt die Datei weg.
