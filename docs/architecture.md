@@ -74,6 +74,7 @@ Unter `components/` liegt kein TypeScript, nur `.vue` und ihr CSS. `assets/` (Sc
 | `autopilot` | Knopf und Dialog „Autopilot“ (always-on-agents/08): Zustand als Wort, Reiter „Tickets“ und „Einstellungen“; der Knopf unter `components/autopilot/`, der Dialog mit seinen Teilen unter `components/dialogs/`, weil ihn `stores/dialogs.ts` öffnet (Q56) |
 | `setup` | „Projekt einrichten“ |
 | `start` | die Startseite: zuletzt geöffnete Umgebungen, Ordner wechseln |
+| `settings` | die Seite „Einstellungen“ (app-rahmen/75): Gruppen und ihre Reihenfolge, sichtbare Gruppe, Gliederung (`settings/settings-groups.ts`); die Seite selbst `components/frame/SettingsPage.vue`, ihre Gruppen unter `components/settings/`, Sprung und Beobachtung beim Rollen in `composables/use-settings-sections.ts`, Store `stores/settings-page.ts` |
 | `frame` | der Rahmen des Fensters: was Fenster und Hauptbereich zeigen, Verlauf mit Zurück und Vor, „Gehe zu“, Titelzeile, Seitenleiste, Teiler, Hinweise des Hauptprozesses ans Fenster |
 
 Drei Ordner reiner Module haben keine Komponenten, weil alle Bereiche sie benutzen: `errors/` (Fehler lesbar machen und ins Protokoll melden), `menus/` (Einträge und Tastatur der Menüs, Kürzel je System), `util/` (kleine Helfer ohne Bereich: Formate in der Sprache der App, „nur die letzte Antwort zählt“, Messung). Ein neuer Helfer kommt nur nach `util/`, wenn er zu keinem Bereich gehört.
