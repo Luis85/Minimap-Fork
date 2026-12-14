@@ -18,8 +18,10 @@ import { ribbonAreas, type RibbonArea } from '../../../../shared/ribbon-areas'
 import { api } from '../../app/api'
 import { appShortcut as shortcut } from '../../app/shortcut'
 import { useMessages } from '../../composables/use-i18n'
+import { useRibbonCounts } from '../../composables/use-ribbon-counts'
 import { useSidebarActions } from '../../composables/use-sidebar-actions'
 import { areaOfPage, followedArea, rovingTarget } from '../../frame/ribbon'
+import { badgeText } from '../../frame/ribbon-counts'
 import { isFullscreen } from '../../frame/workspace-view'
 import { useDocumentFocusStore } from '../../stores/document-focus'
 import { useDrawerStore } from '../../stores/drawer'
@@ -39,6 +41,7 @@ const mainView = useViewStore()
 const documentFocus = useDocumentFocusStore()
 const drawer = useDrawerStore()
 const actions = useSidebarActions()
+const { counts, badges } = useRibbonCounts()
 const nav = useTemplateRef('nav')
 
 /** Je Bereich sein Symbol (Clickdummy `PLACE_ICON`). */
@@ -53,14 +56,24 @@ const ICONS = {
   studio: 'studio'
 } as const satisfies Record<RibbonArea, string>
 
-/** Je Bereich Name, Symbol und, wo es eins gibt, sein Kürzel (Entscheidung 16: nur Dateien, Sessions, Feature Backlog). */
+/**
+ * Je Bereich Name, Symbol, Zähler und, wo es eins gibt, sein Kürzel (Entscheidung 16: nur
+ * Dateien, Sessions, Feature Backlog). Das Wort des Zählers steht ausgeklappt unter dem
+ * Namen und immer im Namen des Knopfs; eingeklappt trägt das Symbol nur die Zahl
+ * (Entscheidung 13, app-rahmen/69).
+ */
 const items = computed(() =>
   ribbonAreas.map(({ id, command }) => {
     const name = t.value.sidebar.ribbon.areas[id]
     const keys = appMenuKeys(api.host.id, command)
+    const count = counts.value[id]
+    const badge = badges.value[id]
     return {
       id,
       name,
+      label: count?.spoken ? `${name}, ${count.text}` : name,
+      count,
+      badge: badge ? badgeText(badge) : undefined,
       icon: ICONS[id],
       title: keys ? shortcut.titled(name, command) : name,
       keys: keys ? ariaKeys(keys) : undefined
@@ -138,7 +151,7 @@ watch(shownArea, (shown) => {
           :id="`ribbon-${item.id}`"
           type="button"
           class="ribbon-item"
-          :aria-label="item.name"
+          :aria-label="item.label"
           :title="item.title"
           :aria-keyshortcuts="item.keys"
           :aria-current="current === item.id ? 'true' : undefined"
@@ -147,7 +160,17 @@ watch(shownArea, (shown) => {
           @click="pick(item.id, index)"
         >
           <AppIcon :name="item.icon" />
-          <span v-if="expanded" class="label truncate">{{ item.name }}</span>
+          <span v-if="expanded" class="text">
+            <span class="label truncate">{{ item.name }}</span>
+            <span
+              v-if="item.count"
+              class="word truncate"
+              :class="item.count.tone && ['status-word', `status-${item.count.tone}`]"
+              >{{ item.count.text }}</span
+            >
+          </span>
+          <!-- Die Zahl auf der Ecke ist für Vorleser still: Das Wort steht im Namen des Knopfs. -->
+          <span v-else-if="item.badge" class="badge" aria-hidden="true">{{ item.badge }}</span>
         </button>
       </li>
     </ul>
@@ -222,6 +245,7 @@ ul {
 }
 
 .ribbon-item {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -268,6 +292,51 @@ ul {
 .label {
   flex: 1;
   min-width: 0;
+}
+
+/* Ausgeklappt Name und Zähler übereinander; die Zeile bleibt 36 px hoch (Clickdummy `.rtext`). */
+.text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.word {
+  color: var(--hidden);
+  font-size: var(--text-s);
+}
+
+.word.status-word {
+  color: var(--status-color);
+}
+
+/*
+ * Eingeklappt liegt die Zahl auf der oberen rechten Ecke des Symbols und verbreitert die
+ * Leiste nicht (Entscheidung 5): absolut im Knopf, der Hintergrund des Knopfs als Rand.
+ */
+.badge {
+  position: absolute;
+  top: 2px;
+  left: calc(50% + 3px);
+  min-width: 14px;
+  padding: 0 3px;
+  color: var(--amber);
+  background: var(--sidebar);
+  border-radius: var(--radius-round);
+  font-size: var(--text-s);
+  font-weight: 700;
+  line-height: 14px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.ribbon-item:hover .badge {
+  background: var(--hover);
+}
+
+.ribbon-item[aria-current] .badge {
+  background: var(--selected);
 }
 
 @media (forced-colors: active) {
