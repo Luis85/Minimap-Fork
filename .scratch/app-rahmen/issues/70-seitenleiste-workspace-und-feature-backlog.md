@@ -1,4 +1,5 @@
 ---
+stage: build
 references:
   - .scratch/app-rahmen/specs/seitenleiste.md
   - .scratch/app-rahmen/prototype/seitenleiste/README.md
@@ -39,3 +40,4 @@ Plan: [`specs/seitenleiste.md`](../specs/seitenleiste.md), Entscheidung 3 (Zähl
 - [ ] `npm run check` und `npm run quality:change` grün
 
 ## Comments
+- 2026-12-14: gebaut in Welle 4 auf `feature/app-rahmen-seitenleiste` (3184d237c, ae8f7afb1, f02052119), Prüfung am Ende. E2E 22d lokal grün; Felder ohne aria-current wie im Clickdummy.
