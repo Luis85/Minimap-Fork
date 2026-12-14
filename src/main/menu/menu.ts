@@ -198,7 +198,7 @@ export function installMenu(parts: MenuParts): Disposable & AppCommands {
     toWindow: ({ page }, id) => {
       // Electron hat das Häkchen schon umgelegt; das Fenster meldet den neuen Stand, bis dahin gilt der alte.
       if (id === SIDEBAR_MENU_ID) syncSidebarMenuItem()
-      // Nur ein Fenster einer Umgebung hört darauf.
+      // An das Fenster, in dem gewählt wurde (`followCommands`); auch die Startseite, etwa für „Tastenkürzel“.
       if (page) publish(page, appContract.commandRequested, id)
     },
     run: (context, id) => void execute(commands, id, context),
