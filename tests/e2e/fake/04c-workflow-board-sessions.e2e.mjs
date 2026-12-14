@@ -301,7 +301,7 @@ ${before}`
         await find('button.main', find('footer', details())).click()
         await find('button*=Zur Session wechseln', question).click()
         await expect(find('.terminal-frame .xterm-screen')).toBeVisible()
-        // Zurück (Strg+Umschalt+G) führt ins Board, aus dem die Session kam, nicht ins Raster (workflow-board/38).
+        // Zurück (Strg+Umschalt+R) führt ins Board, aus dem die Session kam, nicht ins Raster (workflow-board/38).
         await backToGrid()
         await expect(find('h1=Alpha')).toBeVisible()
         await expect(find('h1=Sessions')).not.toBeVisible()
