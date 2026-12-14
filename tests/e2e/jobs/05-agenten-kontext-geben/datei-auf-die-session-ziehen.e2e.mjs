@@ -21,6 +21,8 @@ nordlicht(({ openProject }) => {
       await test.step('Umgebung Nordlicht öffnen', async () => {
         await runInBackground(attachId)
         await openProject()
+        // Die Seitenleiste zeigt, was zuletzt gewählt war; der Explorer steht unter „Dateien“.
+        await byRole('tab', 'Dateien').click()
         await attachStarted(attachId)
         await expect(tileSurface()).toBeVisible()
       })

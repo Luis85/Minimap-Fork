@@ -16,6 +16,8 @@ nordlicht(({ openProject }) => {
     test('Die Datei steht als @pfad in der ersten Nachricht der neuen Session', async () => {
       await test.step('Umgebung Nordlicht öffnen', async () => {
         await openProject()
+        // Die Seitenleiste zeigt, was zuletzt gewählt war; der Explorer steht unter „Dateien“.
+        await byRole('tab', 'Dateien').click()
         await expect(byRole('treeitem', 'README.md')).toBeVisible()
       })
 

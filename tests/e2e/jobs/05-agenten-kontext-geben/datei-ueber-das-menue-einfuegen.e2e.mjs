@@ -20,6 +20,8 @@ nordlicht(({ openProject }) => {
       await test.step('Umgebung Nordlicht öffnen, Kachel der Session öffnen', async () => {
         await runInBackground(attachId)
         await openProject()
+        // Die Seitenleiste zeigt, was zuletzt gewählt war; der Explorer steht unter „Dateien“.
+        await byRole('tab', 'Dateien').click()
         await attachStarted(attachId)
         await byRole('button', `Session öffnen: ${sessionTitle}`).click()
         await expect(terminalInput()).toBeAttached()

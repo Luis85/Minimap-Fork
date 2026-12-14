@@ -25,7 +25,7 @@ Datei: `datei-auf-die-session-ziehen.e2e.mjs`
 
 ### Journey: Datei und Ordner stehen als @pfad in der Eingabe der Session, ohne Enter
 
-1. Umgebung Nordlicht öffnen → Kachel „Startseite entwerfen“ zeigt ihr Terminal.
+1. Umgebung Nordlicht öffnen, Reiter „Dateien“ → Kachel „Startseite entwerfen“ zeigt ihr Terminal.
 2. `README.md` auf die Kachel im Raster ziehen → das Raster bleibt, keine Session öffnet sich.
 3. Kachel öffnen → Vollbild mit dem Terminal der Session.
 4. `README.md` aufs Terminal ziehen → die Tastatur ist im Terminal.
@@ -42,7 +42,7 @@ Datei: `datei-ueber-das-menue-einfuegen.e2e.mjs`
 
 ### Journey: README.md steht über „In „Startseite entwerfen“ einfügen“ in der Eingabe der Session
 
-1. Umgebung Nordlicht öffnen, Kachel „Startseite entwerfen“ öffnen → Vollbild mit dem Terminal der Session.
+1. Umgebung Nordlicht öffnen, Reiter „Dateien“, Kachel „Startseite entwerfen“ öffnen → Vollbild mit dem Terminal der Session.
 2. Rechtsklick auf `README.md` → Menü mit „In „Startseite entwerfen“ einfügen“, wählbar.
 3. Eintrag wählen → die Tastatur ist im Terminal.
 4. Mitschrift `eingabe-<attachId>` → genau `@README.md ` als Eingefügtes, ohne Enter.
@@ -71,7 +71,7 @@ Datei: `neue-session-mit-datei.e2e.mjs`
 
 ### Journey: Die Datei steht als @pfad in der ersten Nachricht der neuen Session
 
-1. Umgebung Nordlicht öffnen → Raster.
+1. Umgebung Nordlicht öffnen, Reiter „Dateien“ → `README.md` im Explorer.
 2. Rechtsklick auf `README.md` → Menü mit „Neue Session mit Datei…“.
 3. Eintrag wählen → „Neue Session mit Vorlage“, „Mit der Datei README.md“, „Keine Vorlage“ gewählt, Prompt `@README.md `.
 4. „Recherche ohne Ticket“ wählen → Prompt beginnt mit `/research @README.md`.
@@ -87,7 +87,7 @@ Datei: `pfad-an-eine-shell-geben.e2e.mjs`
 
 ### Journey: Datei und Ordner stehen als absolute Pfade in der Eingabezeile der Shell
 
-1. Umgebung Nordlicht öffnen → Raster.
+1. Umgebung Nordlicht öffnen, Reiter „Dateien“ → `README.md` im Explorer.
 2. „Neues Terminal“ → Shell im Feld mit der Eingabezeile `fake$`.
 3. `README.md` auf die Shell ziehen → die Tastatur ist in der Shell.
 4. Ordner `docs` auf die Shell ziehen → die Tastatur ist in der Shell.

@@ -30,11 +30,12 @@ nordlicht(({ openProject }) => {
     test('Datei und Ordner stehen als absolute Pfade in der Eingabezeile der Shell', async () => {
       await test.step('Umgebung Nordlicht öffnen', async () => {
         await openProject()
+        // Die Seitenleiste zeigt, was zuletzt gewählt war; der Explorer steht unter „Dateien“.
+        await byRole('tab', 'Dateien').click()
         await expect(fileRow('README.md')).toBeVisible()
       })
 
       await test.step('„Neues Terminal“', async () => {
-        await byRole('tab', 'Dateien').click()
         await byRole('button', 'Neues Terminal').click()
         await expect.poll(bufferText).toContain('fake$')
       })
