@@ -1,6 +1,8 @@
 // Journeys finden Elemente wie der Nutzer: über Rolle und Namen (`byRole`) oder sichtbaren Text
-// (`find('button=Speichern')`). CSS-Klassen, IDs und XPath nur mit dem Kommentar `// ohne Namen: …`
-// in der Zeile darüber (docs/e2e-teststrategie.md, technik/205). Die Eigenschaften unter eigenschaften/ prüft die Regel nicht.
+// (`find('button=Speichern')`). CSS-Klassen, IDs und XPath in einem festen Selektor-Text für `find`, `findAll`
+// und die Methoden `querySelector`, `querySelectorAll`, `locator` und `closest` nur mit dem Kommentar
+// `// ohne Namen: …` in der Zeile darüber (docs/e2e-teststrategie.md, technik/205). Die Eigenschaften unter
+// eigenschaften/ prüft die Regel nicht.
 import { describe, expect, it } from 'vitest'
 import { findings } from './proben'
 
@@ -23,7 +25,15 @@ describe('Selektoren in Journeys (technik/205)', { timeout: 30_000 }, () => {
     ['einen Text-Selektor mit Klasse', "export const x = find('button.view-row*=Alle')"],
     ['eine ID im Vorlagen-Text', 'export const tab = (name) => find(`#sidebar-tab-${name}`)'],
     ['eine Klasse mit Kommentar ohne Grund', "// ohne Namen:\nexport const x = find('.statusbar')"],
-    ['eine Klasse mit einem anderen Kommentar', "// Die Statusleiste\nexport const x = find('.statusbar')"]
+    ['eine Klasse mit einem anderen Kommentar', "// Die Statusleiste\nexport const x = find('.statusbar')"],
+    ['eine Klasse in querySelector', "export const x = () => document.querySelector('.xterm-rows')"],
+    ['eine ID in querySelectorAll', "export const x = () => document.querySelectorAll('#session-tree li')"],
+    ['eine Klasse in locator', "export const x = byRole('button', 'Neu').locator('.icon')"],
+    ['eine ID im Vorlagen-Text von closest', 'export const x = (el, name) => el.closest(`#sidebar-panel-${name}`)'],
+    [
+      'eine Klasse in querySelector auf einer Folgezeile',
+      "export const x = () =>\n  document\n    .querySelector('.host')"
+    ]
   ])('meldet %s', async (_name, body) => {
     expect(await selectorFindings(journey, body)).toEqual([
       expect.stringMatching(/^e2e\/named-selectors: .*ohne Namen/)
@@ -46,7 +56,14 @@ describe('Selektoren in Journeys (technik/205)', { timeout: 30_000 }, () => {
       'eine Klasse mit Kommentar über mehrere Zeilen',
       "// ohne Namen: Die Kachel hat keine Rolle,\n// ihr Titel steht nur im Bild.\nexport const x = find('.tile')"
     ],
-    ['einen Selektor aus einer Variablen', "const selector = 'main'\nexport const x = find(selector)"]
+    ['einen Selektor aus einer Variablen', "const selector = 'main'\nexport const x = find(selector)"],
+    ['ein Attribut in querySelector', 'export const x = () => document.querySelector(\'[aria-label="Verlauf"]\')'],
+    ['ein bloßes Element in closest', "export const x = (el) => el.closest('table')"],
+    [
+      'eine Klasse in querySelector mit Kommentar',
+      "export const x = () =>\n  // ohne Namen: xterm-Zeilen haben keinen Namen.\n  document.querySelector('.xterm-rows')"
+    ],
+    ['eine Klasse in einer anderen Methode', "export const x = (el) => el.matches('.active')"]
   ])('lässt %s zu', async (_name, body) => {
     expect(await selectorFindings(journey, body)).toEqual([])
   })

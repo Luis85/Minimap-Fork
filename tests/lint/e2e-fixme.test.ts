@@ -17,7 +17,12 @@ describe('test.fixme nur mit Ticketnummer (technik/205)', { timeout: 30_000 }, (
     ['mit Kommentar ohne Nummer', "// wackelt unter Windows\ntest.fixme('Fall', async () => {})"],
     ['mit Nummer zwei Zeilen höher', "// technik/205\n\ntest.fixme('Fall', async () => {})"],
     ['als Bedingung im Fall', "test('Fall', async () => {\n  test.fixme(true, 'wackelt')\n})"],
-    ['an einem describe', "test.describe.fixme('Gruppe', () => {})"]
+    ['an einem describe', "test.describe.fixme('Gruppe', () => {})"],
+    [
+      'mit einem Pfad im Kommentar',
+      "// wackelt, siehe support/2 und jobs/05-agenten\ntest.fixme('Fall', async () => {})"
+    ],
+    ['mit einem unbekannten Bereich', "// gibtsnicht/205\ntest.fixme('Fall', async () => {})"]
   ])('meldet test.fixme %s', async (_name, body) => {
     for (const file of files) {
       expect(await fixmeFindings(file, body)).toEqual([

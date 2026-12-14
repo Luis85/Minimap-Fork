@@ -1,13 +1,30 @@
 // Zwei Regeln für die E2E-Suite (technik/205, docs/e2e-teststrategie.md), in eslint.config.js als
 // lokales Plugin `e2e`. Beide hängen an Kommentaren, die `no-restricted-syntax` nicht sieht.
-// - `named-selectors` (nur tests/e2e/jobs/**): `find`/`findAll` mit CSS-Klasse, ID oder XPath nur mit
-//   dem Kommentar `// ohne Namen: <warum>` direkt darüber. Text-Selektoren (`button=Speichern`),
-//   bloße Elemente und Attribute bleiben erlaubt, `byRole` immer. Ein Selektor aus einer Variablen
-//   ist nicht zu prüfen und bleibt unbemerkt.
+// - `named-selectors` (nur tests/e2e/jobs/**): Ein fester Selektor-Text mit CSS-Klasse, ID oder XPath
+//   als erstes Argument von `find`/`findAll` oder einer Methode `querySelector`, `querySelectorAll`,
+//   `locator` oder `closest` nur mit dem Kommentar `// ohne Namen: <warum>` direkt darüber.
+//   Text-Selektoren (`button=Speichern`), bloße Elemente und Attribute bleiben erlaubt, `byRole` immer.
+//   Ein Selektor aus einer Variablen ist nicht zu prüfen und bleibt unbemerkt.
 // - `fixme-with-ticket` (tests/e2e/**): `test.fixme` und `test.describe.fixme` nur mit einer
-//   Ticketnummer `<bereich>/<NN>` im Kommentar direkt darüber.
+//   Ticketnummer `<bereich>/<NN>` im Kommentar direkt darüber; `<bereich>` ist ein Ordner unter `.scratch/`.
 
-const ticketNumber = /\b[a-z][a-z0-9-]*\/\d+\b/
+import { readdirSync } from 'node:fs'
+
+/** Die Bereiche der Tickets: die Ordner unter `.scratch/` im Wurzelordner. */
+const areas = readdirSync(new URL('../../.scratch/', import.meta.url), { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => entry.name)
+
+/**
+ * Ein Muster für eine Ticketnummer `<bereich>/<NN>` aus einem der Bereiche (Namen aus `[a-z-]`),
+ * nicht als Teil eines Pfads wie `jobs/05-…` oder `x/technik/2`. Ein Punkt am Satzende bleibt erlaubt.
+ * @param {string[]} names
+ */
+export function ticketPattern(names) {
+  return new RegExp(`(?<![\\w./-])(?:${names.join('|')})\\/\\d+(?![\\w/-]|\\.\\w)`)
+}
+
+const ticketNumber = ticketPattern(areas)
 const unnamedReason = /ohne Namen:\s*\S/
 /** Wie `selector()` in tests/e2e/support/harness.mjs einen Text-Selektor erkennt: `tag.klasse[attr]*=Text`. */
 const textSelector = /^([a-zA-Z0-9-]*)((?:[.#][\w-]+)*)((?:\[[^\]]+\])*)(\*?)=/
@@ -56,6 +73,21 @@ function literalText(node) {
   return undefined
 }
 
+const selectorMethods = ['querySelector', 'querySelectorAll', 'locator', 'closest']
+
+/**
+ * Das erste Argument eines Aufrufs der Methode `querySelector`, `querySelectorAll`, `locator` oder
+ * `closest`, sonst `undefined`.
+ * @param {CallNode} node
+ */
+export function methodSelectorArgument(node) {
+  const { callee } = node
+  if (callee.type !== 'MemberExpression' || callee.computed || callee.property.type !== 'Identifier') return undefined
+  if (!selectorMethods.includes(callee.property.name)) return undefined
+  const [first] = node.arguments
+  return first?.type === 'SpreadElement' ? undefined : first
+}
+
 /**
  * Das erste Argument eines Aufrufs von `find` oder `findAll`, sonst `undefined`.
  * @param {CallNode} node
@@ -72,14 +104,14 @@ const namedSelectors = {
     type: 'problem',
     messages: {
       unnamed:
-        'Eine Journey findet Elemente mit byRole(rolle, name) oder sichtbarem Text. CSS-Klassen, IDs und XPath nur mit dem Kommentar „// ohne Namen: <warum>“ in der Zeile darüber (docs/e2e-teststrategie.md).'
+        'Eine Journey findet Elemente mit byRole(rolle, name) oder sichtbarem Text. CSS-Klassen, IDs und XPath in find, findAll, querySelector(All), locator und closest nur mit dem Kommentar „// ohne Namen: <warum>“ in der Zeile darüber (docs/e2e-teststrategie.md).'
     },
     schema: []
   },
   create(context) {
     return {
       CallExpression(node) {
-        const selector = selectorArgument(node)
+        const selector = selectorArgument(node) ?? methodSelectorArgument(node)
         if (!selector?.loc || !needsName(literalText(selector) ?? '')) return
         if (unnamedReason.test(commentAbove(context.sourceCode, selector.loc.start.line))) return
         context.report({ node: selector, messageId: 'unnamed' })
@@ -89,21 +121,24 @@ const namedSelectors = {
 }
 
 /**
+ * Der Pfad eines Namens oder einer Kette von Namen wie `test.describe.fixme`, sonst `undefined`.
+ * @param {CallNode['callee']} node
+ * @returns {string | undefined}
+ */
+function memberPath(node) {
+  if (node.type === 'Identifier') return node.name
+  if (node.type !== 'MemberExpression' || node.computed || node.property.type !== 'Identifier') return undefined
+  const owner = memberPath(/** @type {CallNode['callee']} */ (node.object))
+  return owner && `${owner}.${node.property.name}`
+}
+
+/**
  * Ob `callee` `test.fixme` oder `test.describe.fixme` ist.
  * @param {CallNode['callee']} callee
  */
-function isFixme(callee) {
-  if (callee.type !== 'MemberExpression' || callee.property.type !== 'Identifier') return false
-  if (callee.property.name !== 'fixme') return false
-  const owner = callee.object
-  if (owner.type === 'Identifier') return owner.name === 'test'
-  return (
-    owner.type === 'MemberExpression' &&
-    owner.object.type === 'Identifier' &&
-    owner.object.name === 'test' &&
-    owner.property.type === 'Identifier' &&
-    owner.property.name === 'describe'
-  )
+export function isFixme(callee) {
+  const path = memberPath(callee)
+  return path === 'test.fixme' || path === 'test.describe.fixme'
 }
 
 /** @type {import('eslint').Rule.RuleModule} */
