@@ -62,6 +62,7 @@ Der Katalog ist aus [PRODUCT.md](../PRODUCT.md) („Product Purpose“, „Opera
 | [10](../tests/e2e/jobs/10-etwas-finden/job.md) | Etwas finden | Wenn ich weiß, was ich suche, aber nicht wo, will ich es mit einer Suche öffnen. | Datei nach Namen öffnen; Session suchen; über die Lupe öffnen; Text in Dateien und Chats finden |
 | [11](../tests/e2e/jobs/11-eine-shell-nutzen/job.md) | Eine Shell nutzen | Wenn ich selbst einen Befehl ausführen will, will ich eine Shell im Projekt öffnen. | Shell öffnen; beenden; übersteht das Neuladen; laufendes Programm nicht verlieren; Ausgabe nutzen |
 | [12](../tests/e2e/jobs/12-nichts-verlieren/job.md) | Nichts verlieren | Wenn ich ein Fenster oder die App schließe, will ich, dass laufende Arbeit und ungespeicherte Änderungen erhalten bleiben. | Ungespeichertes beim Schließen; beenden, während Sessions laufen; eben beendete Session zurückholen |
+| [13](../tests/e2e/jobs/13-aenderungen-nachvollziehen/job.md) | Änderungen nachvollziehen | Wenn Agenten etwas geändert haben, will ich sehen, was sich geändert hat und von wem, damit ich es prüfen kann. | Sehen, was sich geändert hat (Git-Leiste); einen Commit prüfen |
 
 **Schutz** ist kein eigener Job, sondern eine Eigenschaft der Wege. Dass Links und Programme aus dem Projekt nachfragen und die HTML-Vorschau abgeschottet ist, prüfen Journeys in den Jobs 03 und 04.
 

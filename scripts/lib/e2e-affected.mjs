@@ -11,6 +11,7 @@ const J03 = 'jobs/03-mit-einer-session-arbeiten/'
 const J04 = 'jobs/04-projektdateien-lesen-und-aendern/'
 const J06 = 'jobs/06-nebeneinander-arbeiten/'
 const J10 = 'jobs/10-etwas-finden/'
+const J13 = 'jobs/13-aenderungen-nachvollziehen/'
 
 const INBOX = ['jobs/09-', `${J10}text-finden`]
 const CANVAS = [`${J04}canvas`]
@@ -32,6 +33,7 @@ const START = [J01, 'eigenschaften/erstes-fenster']
 const TERMINAL = [J03, 'jobs/05-', 'jobs/11-', 'eigenschaften/raster', 'eigenschaften/shell', 'eigenschaften/terminal']
 const WORKFLOW = ['jobs/07-', 'jobs/08-parallel-in-worktrees-arbeiten/tickets', 'eigenschaften/workflow-board']
 const FRAME = [J06]
+const GIT = [J13]
 
 /**
  * Bereiche der Oberfläche → Anfänge der Spec-Pfade relativ zu tests/e2e/ (Job-Ordner, Use Cases,
@@ -41,6 +43,12 @@ const FRAME = [J06]
  * @type {readonly (readonly [string, readonly string[]])[]}
  */
 export const AREAS = [
+  [`${RENDERER}stores/git-branch`, [J13, 'jobs/08-parallel-in-worktrees-arbeiten/worktree-im-blick']],
+  [`${RENDERER}stores/git-checkout`, [J13, 'jobs/08-parallel-in-worktrees-arbeiten/worktree-im-blick']],
+  [`${COMPONENTS}git-bar/`, GIT],
+  [`${RENDERER}stores/git-`, GIT],
+  [`${RENDERER}composables/use-git-bar`, GIT],
+  [`${COMPONENTS}frame/EnvironmentStatusBar`, [J06, J13]],
   [`${RENDERER}agent-inbox/`, INBOX],
   [`${COMPONENTS}agent-inbox/`, INBOX],
   [`${RENDERER}stores/inbox`, INBOX],
