@@ -291,9 +291,9 @@ type WorkspaceMenuCommandId = keyof typeof workspaceMenuCommands
  * eine Taste des Fensters für sich nehmen (Strg+F auf Board, Feature Backlog und Inbox).
  */
 export const uiCommands = {
-  'provider-first': { title: (m) => m.providerSettings.quick, keys: 'Mod+F6', scope: 'window' },
-  'provider-second': { title: (m) => m.providerSettings.quick, keys: 'Mod+F7', scope: 'window' },
-  'provider-third': { title: (m) => m.providerSettings.quick, keys: 'Mod+F8', scope: 'window' },
+  'provider-first': { title: (m) => m.providerSettings.quickSlots.first, keys: 'Mod+F6', scope: 'window' },
+  'provider-second': { title: (m) => m.providerSettings.quickSlots.second, keys: 'Mod+F7', scope: 'window' },
+  'provider-third': { title: (m) => m.providerSettings.quickSlots.third, keys: 'Mod+F8', scope: 'window' },
   // Die Suche (suche/02, Q13, Q20): auch auf der Startseite und vor dem Terminal; Strg+K der Shell geht dafür verloren.
   'app-search': { title: (m) => m.search.open, keys: 'Mod+K', scope: 'window' },
   'link-open': { title: (m) => m.files.markdown.openHere },

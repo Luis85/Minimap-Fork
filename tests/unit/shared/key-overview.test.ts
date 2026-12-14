@@ -155,10 +155,16 @@ describe('Übersicht der Tastenkürzel: Zeilen', () => {
       action: 'Tickets suchen',
       keys: ['/', 'Cmd+F']
     })
-    expect(rowOf(overview('win32'), 'provider-first')).toMatchObject({
-      ids: ['provider-first', 'provider-second', 'provider-third'],
-      keys: ['Ctrl+F6', 'Ctrl+F7', 'Ctrl+F8']
-    })
+  })
+
+  it('die drei Schnellstarts sind drei Zeilen: Jede Taste startet, was in ihrem Platz eingestellt ist', () => {
+    const quick = ['provider-first', 'provider-second', 'provider-third'].map((id) => rowOf(overview('win32'), id))
+    expect(quick.map((row) => [row?.ids, row?.action, row?.keys])).toEqual([
+      [['provider-first'], 'Schnellstart 1', ['Ctrl+F6']],
+      [['provider-second'], 'Schnellstart 2', ['Ctrl+F7']],
+      [['provider-third'], 'Schnellstart 3', ['Ctrl+F8']]
+    ])
+    expect(rowOf(overview('darwin', 'environment', en), 'provider-second')?.action).toBe('Quick start 2')
   })
 
   it('der Ort steht als zweite Angabe, in beiden Sprachen', () => {
