@@ -1,27 +1,17 @@
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { Key, exists, expect, find, keys, pause, test, waitUntil, e2eRoot } from './harness.mjs'
+import { exists, expect, find, test } from './harness.mjs'
 import { project } from './shared.mjs'
 
-// Hilfen und Tickets der Fälle zum Workflow-Board (04-workflow-board, 04b-…, 04c-…).
+// Hilfen und Tickets für das, was von 04-workflow-board blieb (technik/212), und für 32b-suche-quellen.
 
 export const scratch = join(project, '.scratch')
 // Die geteilte Workflow-Konfiguration liegt in `.minimap/`, unabhängig vom Basisordner.
 export const minimapDir = join(project, '.minimap')
-export const ticket = (name) => join(scratch, 'alpha', 'issues', name)
-export const agentsFile = join(e2eRoot, 'agents.json')
+const ticket = (name) => join(scratch, 'alpha', 'issues', name)
 export const card = (number) =>
   find(`//article[contains(@class, "card")][.//span[@class="ticket-id" and normalize-space(.)="#${number}"]]`)
 export const details = () => find('aside.ticket-details')
-/**
- * Wechselt per Tastatur zu einem Ticket. Ein Klick träfe bei schmalem Fenster
- * (CI) die offenen Details, die über dem Board liegen.
- */
-export const openCard = async (number) => {
-  const title = find('.card-title', card(number))
-  await title.evaluate((element) => element.focus())
-  await keys(Key.Enter)
-}
 /**
  * In einem schmalen Fenster (Windows in CI) liegen offene Ticket-Details
  * über dem Board: vor Klicks ins Board erst schließen.
@@ -33,22 +23,6 @@ export const closeDetails = async () => {
     await expect(find('aside.ticket-details')).not.toBeAttached()
   }
 }
-/** Zurück zur Feature-Übersicht. */
-export const backToFeatures = async () => {
-  await closeDetails()
-  await find('.board-page button.back').click()
-}
-export const waitForFile = (path, check, timeoutMsg) =>
-  waitUntil(async () => check(await readFile(path, 'utf8').catch(() => '')), { timeoutMsg })
-/** Esc; mit Eingaben fragt der Dialog erst nach. */
-export const dismiss = async () => {
-  await keys(Key.Escape)
-  await pause(200)
-  const discard = find('//dialog[@open]//button[normalize-space(.)="Verwerfen"]')
-  if (await exists(discard)) await discard.click()
-  await expect(find('dialog[open]')).not.toBeAttached()
-}
-
 /** Frische Tickets vor jedem Fall, aufgeräumt nach der Datei; im `test.describe` der Datei aufrufen. */
 export function useBoardTickets() {
   test.beforeEach(async () => {
