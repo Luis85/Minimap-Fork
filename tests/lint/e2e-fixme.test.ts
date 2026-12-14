@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { findings } from './proben'
 
 const header = "import { test } from '../../support/harness.mjs'\n"
-const files = ['tests/e2e/jobs/05-agenten-kontext-geben/probe.e2e.mjs', 'tests/e2e/fake/probe.e2e.mjs']
+const files = ['tests/e2e/jobs/05-agenten-kontext-geben/probe.e2e.mjs', 'tests/e2e/eigenschaften/probe.e2e.mjs']
 
 async function fixmeFindings(file: string, body: string): Promise<string[]> {
   const found = await findings(file, `${header}${body}\n`)

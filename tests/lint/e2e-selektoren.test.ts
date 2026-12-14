@@ -1,11 +1,11 @@
 // Journeys finden Elemente wie der Nutzer: über Rolle und Namen (`byRole`) oder sichtbaren Text
 // (`find('button=Speichern')`). CSS-Klassen, IDs und XPath nur mit dem Kommentar `// ohne Namen: …`
-// in der Zeile darüber (docs/e2e-teststrategie.md, technik/205). Die alten Fälle unter fake/ prüft die Regel nicht.
+// in der Zeile darüber (docs/e2e-teststrategie.md, technik/205). Die Eigenschaften unter eigenschaften/ prüft die Regel nicht.
 import { describe, expect, it } from 'vitest'
 import { findings } from './proben'
 
 const journey = 'tests/e2e/jobs/05-agenten-kontext-geben/probe.e2e.mjs'
-const oldCase = 'tests/e2e/fake/probe.e2e.mjs'
+const property = 'tests/e2e/eigenschaften/probe.e2e.mjs'
 const header = "import { byRole, find, findAll } from '../../support/harness.mjs'\n"
 
 async function selectorFindings(file: string, body: string): Promise<string[]> {
@@ -51,7 +51,7 @@ describe('Selektoren in Journeys (technik/205)', { timeout: 30_000 }, () => {
     expect(await selectorFindings(journey, body)).toEqual([])
   })
 
-  it('prüft die alten Fälle unter fake/ nicht', async () => {
-    expect(await selectorFindings(oldCase, "export const x = find('button.keep')")).toEqual([])
+  it('prüft die Eigenschaften unter eigenschaften/ nicht', async () => {
+    expect(await selectorFindings(property, "export const x = find('button.keep')")).toEqual([])
   })
 })
