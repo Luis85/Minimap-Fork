@@ -44,6 +44,7 @@ nordlicht(({ openProject }) => {
           /^\/research @README\.md\n\n/
         )
         await expect(byRole('combobox', 'Startordner', newSession())).toBeEnabled()
+        await expect(byRole('combobox', 'Modell', newSession())).toBeVisible()
       })
     })
   })

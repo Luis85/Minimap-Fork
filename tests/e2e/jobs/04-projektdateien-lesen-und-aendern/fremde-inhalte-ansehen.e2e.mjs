@@ -6,9 +6,9 @@ import { writeFile } from 'node:fs/promises'
 import { createServer } from 'node:net'
 import { byRole, expect, find, findAll, inPage, page, settleBlockedNavigation, test } from '../../support/harness.mjs'
 import { host } from '../../support/driver.mjs'
-import { coloredCode, preview } from '../../support/shared.mjs'
+import { closeOtherFields, coloredCode, preview } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
-import { useStartState, fileRow, inProject, showFiles } from './ausgangslage.mjs'
+import { useStartState, fileRow, inProject, previewHeading, showFiles } from './ausgangslage.mjs'
 
 /**
  * Eine Seite, die alles versucht, was der abgeschottete Rahmen nicht darf (Spec `html-vorschau`
@@ -227,7 +227,8 @@ nordlicht(({ openProject }) => {
             `<img src="x" onerror="${script}">`,
             '![Bild aus dem Netz](https://example.invalid/pixel.png)',
             '[Netzlink](https://example.invalid/seite)',
-            '[Dateilink](README.md)'
+            '[Dateilink](README.md)',
+            '[Ausweg](../ausserhalb.md)'
           ].join('\n\n')
         )
         await make(
@@ -247,8 +248,21 @@ nordlicht(({ openProject }) => {
         await expect(findAll('article img', preview())).toHaveCount(0)
       })
 
-      await test.step('„Dateilink“, dann „Netzlink“: nur der Netzlink geht an den Browser', async () => {
+      // Lokale Ziele wechseln das Feld, verlassen aber nie das Fenster (dateien/59).
+      await test.step('„Dateilink“: README.md steht im Feld, nichts geht an den Browser', async () => {
         await find('a=Dateilink', preview()).click()
+        await expect(previewHeading('Nordlicht')).toBeVisible()
+        expect(await external.calls()).toEqual([])
+      })
+
+      await test.step('Fremd.md wieder öffnen, „Ausweg“ aus dem Projekt heraus: Fremd.md bleibt stehen', async () => {
+        await fileRow('Fremd.md').click()
+        await closeOtherFields()
+        await find('a=Ausweg', preview()).click()
+        await expect(find('a=Netzlink', preview())).toBeVisible()
+      })
+
+      await test.step('„Netzlink“: nur er geht an den Browser', async () => {
         await find('a=Netzlink', preview()).click()
         await expect.poll(() => external.calls()).toEqual([['https://example.invalid/seite']])
       })
@@ -302,7 +316,7 @@ nordlicht(({ openProject }) => {
 
       await test.step('README.md öffnen antwortet trotzdem', async () => {
         await fileRow('README.md').click()
-        await expect(byRole('heading', 'Nordlicht', preview())).toBeVisible({ timeout: 5000 })
+        await expect(previewHeading('Nordlicht')).toBeVisible({ timeout: 5000 })
       })
     })
   })

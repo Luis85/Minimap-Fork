@@ -173,11 +173,13 @@ Datei: `fremde-inhalte-ansehen.e2e.mjs`
 
 1. Umgebung Nordlicht öffnen, `Fremd.md` öffnen → `<script>` steht als Text da.
 2. Kein Bild im Artikel.
-3. „Dateilink“, dann „Netzlink“ → nur der Netzlink geht an den Browser.
-4. Die Seite will selbst woandershin, die Datei ändert sich → „Danach noch verbunden“.
-5. Das Fenster ist noch in der App.
-6. `fremd.svg` öffnen → als Bild, 40 px breit.
-7. Kein Skript lief, nichts kam aus dem Netz, ein Fenster.
+3. „Dateilink“ → `README.md` im Feld, nichts geht an den Browser (lokale Ziele verlassen das Fenster nie, dateien/59).
+4. `Fremd.md` wieder öffnen, „Ausweg“ (`../ausserhalb.md`) → `Fremd.md` bleibt stehen.
+5. „Netzlink“ → nur er geht an den Browser.
+6. Die Seite will selbst woandershin, die Datei ändert sich → „Danach noch verbunden“.
+7. Das Fenster ist noch in der App.
+8. `fremd.svg` öffnen → als Bild, 40 px breit.
+9. Kein Skript lief, nichts kam aus dem Netz, ein Fenster.
 
 ### Journey (Abzweig): Eine Endlosschleife in einer HTML-Datei hält die App nicht auf
 

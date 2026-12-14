@@ -6,7 +6,7 @@ import { Key, byRole, expect, inPage, keys, test } from '../../support/harness.m
 import { host } from '../../support/driver.mjs'
 import { closeOtherFields, copyWholePreview, expectGrid, preview } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
-import { useStartState, chooseInFileMenu, fileRow, inProject, showFiles } from './ausgangslage.mjs'
+import { useStartState, chooseInFileMenu, fileRow, inProject, previewHeading, showFiles } from './ausgangslage.mjs'
 
 const sidebarToggle = () => byRole('button', 'Seitenleiste')
 const explorerTree = () => byRole('tree', projectName)
@@ -18,7 +18,8 @@ const markdownWidths = () =>
     const article = body.querySelector('article')
     const style = getComputedStyle(article)
     const inner = article.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
-    const narrower = ['h1', 'p', 'ul', 'pre'].filter(
+    // Absätze des Dokuments tragen ihre Stelle im Quelltext; andere `p` gehören zur Leiste darüber.
+    const narrower = ['h1', 'p[data-source-block]', 'ul', 'pre'].filter(
       (tag) => Math.abs(article.querySelector(tag).getBoundingClientRect().width - inner) > 2
     )
     return { fills: article.getBoundingClientRect().width >= body.clientWidth - 2, narrower, inner }
@@ -83,7 +84,7 @@ nordlicht(({ openProject }) => {
 
       await test.step('README.md öffnen', async () => {
         await fileRow('README.md').click()
-        await expect(byRole('heading', 'Nordlicht', preview())).toBeVisible()
+        await expect(previewHeading('Nordlicht')).toBeVisible()
       })
 
       await test.step('„Quelltext“', async () => {
@@ -115,7 +116,7 @@ nordlicht(({ openProject }) => {
         await openProject()
         await showFiles()
         await fileRow('breit.md').click()
-        await expect(byRole('heading', 'Überschrift', preview())).toBeVisible()
+        await expect(previewHeading('Überschrift')).toBeVisible()
       })
 
       await test.step('Das Front Matter steht nicht als Fließtext da', async () => {
