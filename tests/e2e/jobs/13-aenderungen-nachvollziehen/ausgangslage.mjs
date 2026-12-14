@@ -74,7 +74,7 @@ const answers = () => [
 export function useStartState() {
   test.afterEach(async () => {
     // Offen, Breite und zugeklappte Abschnitte merkt die Leiste je Ordner; der Standard ist kein Eintrag.
-    await setSettings({ gitBar: {} }).catch(() => undefined)
+    await setSettings({ gitBar: {} })
     await rm(answersFile, { force: true })
     await rm(gitDir, { recursive: true, force: true })
   })

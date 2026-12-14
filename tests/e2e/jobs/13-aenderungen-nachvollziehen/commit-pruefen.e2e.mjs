@@ -13,7 +13,7 @@ nordlicht(({ openProject }) => {
   test.describe('Änderungen nachvollziehen › Einen Commit prüfen', () => {
     const { makeRepo } = useStartState()
 
-    test('Nachricht, Autor und Diff eines Commits stehen da, Esc führt zur Ansicht davor', async () => {
+    test('Nachricht, Autor und Diff eines Commits stehen da, Esc und ✕ führen zur Ansicht davor', async () => {
       await test.step('Umgebung Nordlicht als Repo auf main öffnen, Git-Leiste öffnen', async () => {
         await makeRepo()
         await openProject()
@@ -44,6 +44,17 @@ nordlicht(({ openProject }) => {
 
       await test.step('Esc', async () => {
         await keys(Key.Escape)
+        await expect(diffTitle()).not.toBeAttached()
+        await expect(byRole('heading', 'Sessions', main())).toBeVisible()
+      })
+
+      await test.step('karte.md noch einmal anklicken', async () => {
+        await changedFile().click()
+        await expect(diffTitle()).toBeVisible()
+      })
+
+      await test.step('„Feld schließen“', async () => {
+        await byRole('button', 'Feld schließen', main()).click()
         await expect(diffTitle()).not.toBeAttached()
         await expect(byRole('heading', 'Sessions', main())).toBeVisible()
       })

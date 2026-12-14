@@ -50,7 +50,7 @@ nordlicht(({ openProject }) => {
         await expect(branchMenu()).toBeVisible()
       })
 
-      await test.step('Das Menü ist breiter als die Leiste ganz rechts und liegt trotzdem ganz im Fenster', async () => {
+      await test.step('Das Menü liegt ganz im Fenster, obwohl die Leiste ganz rechts steht', async () => {
         const box = await branchMenu().boundingBox()
         const width = await inPage(() => document.documentElement.clientWidth)
         expect(box?.x).toBeGreaterThanOrEqual(0)

@@ -33,7 +33,7 @@ Datei: `git-leiste-oeffnen.e2e.mjs`
 4. → der Kopf nennt „origin/main“ und „gleichauf“.
 5. → „Verlauf von main“ nennt „Karte zeichnen“ und „Erste Fassung“.
 6. „main – Branch-Menü“ → das Menü „Branch-Menü“.
-7. → das Menü ist breiter als die Leiste ganz rechts und liegt trotzdem ganz im Fenster.
+7. → das Menü liegt ganz im Fenster, obwohl die Leiste ganz rechts steht.
 8. „main – Branch-Menü“ noch einmal → das Menü ist zu.
 
 ### Journey (Abzweig): Das Menü „Git-Leiste“ öffnet und schließt die Leiste
@@ -47,10 +47,10 @@ Datei: `git-leiste-oeffnen.e2e.mjs`
 Datei: `commit-pruefen.e2e.mjs`
 
 - **Auslöser:** Klick auf einen Commit im Verlauf der Git-Leiste, dann auf eine seiner Dateien.
-- **Ergebnis:** Die Details nennen Nachricht, Autor und geänderte Dateien; der Diff der Datei liegt als Overlay im Hauptbereich, Esc führt zur Ansicht davor zurück.
+- **Ergebnis:** Die Details nennen Nachricht, Autor und geänderte Dateien; der Diff der Datei liegt als Overlay im Hauptbereich, Esc und „Feld schließen“ führen zur Ansicht davor zurück.
 - **Grenzen:** git (`show`) über IPC, Fenster und Fokus (Esc).
 
-### Journey: Nachricht, Autor und Diff eines Commits stehen da, Esc führt zur Ansicht davor
+### Journey: Nachricht, Autor und Diff eines Commits stehen da, Esc und ✕ führen zur Ansicht davor
 
 1. Umgebung Nordlicht als Repo auf `main` öffnen, Git-Leiste öffnen → „Karte zeichnen“ im Verlauf, zugeklappt.
 2. „Karte zeichnen“ anklicken → die Details „Commit ccccccc“ nennen „Mit Legende.“.
@@ -58,3 +58,5 @@ Datei: `commit-pruefen.e2e.mjs`
 4. `karte.md` anklicken → der Hauptbereich zeigt den Diff „karte.md“.
 5. → die Zeilen „2 entfernt alt“, „2 hinzugefügt neu“ und „3 hinzugefügt Legende“.
 6. Esc → der Diff ist weg, das Raster „Sessions“ steht wieder da.
+7. `karte.md` noch einmal anklicken → der Diff „karte.md“.
+8. „Feld schließen“ → der Diff ist weg, das Raster „Sessions“.
