@@ -1,4 +1,5 @@
 ---
+stage: build
 references:
   - .scratch/app-rahmen/specs/seitenleiste.md
   - .scratch/app-rahmen/prototype/seitenleiste/README.md
@@ -48,3 +49,4 @@ Plan: [`specs/seitenleiste.md`](../specs/seitenleiste.md), Entscheidungen 3, 5, 
 - [ ] `npm run check` und `npm run quality:change` grün
 
 ## Comments
+- 2026-12-14: gebaut in Welle 3 auf `feature/app-rahmen-seitenleiste` (64fceec24, bd7ff07b3, 882824836), Prüfung am Ende. Zahlen auch für Workspace, Worktrees und Studio wie im Ticket, 0 ausgeblendet; „9+“ im schmalen Fenster von Hand ansehen.
