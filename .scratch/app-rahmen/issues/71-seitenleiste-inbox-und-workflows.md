@@ -1,4 +1,5 @@
 ---
+stage: build
 references:
   - .scratch/app-rahmen/specs/seitenleiste.md
   - .scratch/app-rahmen/prototype/seitenleiste/README.md
@@ -38,3 +39,4 @@ Plan: [`specs/seitenleiste.md`](../specs/seitenleiste.md), Entscheidung 3; Click
 - [ ] `npm run check` und `npm run quality:change` grün
 
 ## Comments
+- 2026-12-14: gebaut in Welle 4 auf `feature/app-rahmen-seitenleiste` (c6593e86f, ae4fdcb50, 2389a42d7), Prüfung am Ende. E2E 22e lokal grün; Workflow-Bibliothek lädt beim Sichtbarwerden neu (keine Änderungsereignisse).
