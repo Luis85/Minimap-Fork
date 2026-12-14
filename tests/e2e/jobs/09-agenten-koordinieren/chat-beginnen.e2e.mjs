@@ -3,7 +3,7 @@
 import { byRole, expect, test } from '../../support/harness.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import {
-  ausgangslage,
+  useStartState,
   chatText,
   conversation,
   newChatButton,
@@ -16,7 +16,7 @@ const newChat = () => byRole('dialog', 'Neue Unterhaltung')
 
 nordlicht(({ openProject }) => {
   test.describe('Agenten koordinieren › Einen Chat beginnen', () => {
-    const state = ausgangslage({ ignoreChats: true })
+    const state = useStartState({ ignoreChats: true })
 
     test('Frage und Nachfrage liegen als Nachrichten im neuen Chat-Ordner', async () => {
       await test.step('Umgebung Nordlicht öffnen, Inbox', async () => {

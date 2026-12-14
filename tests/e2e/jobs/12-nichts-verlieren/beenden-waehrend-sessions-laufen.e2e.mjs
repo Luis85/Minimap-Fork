@@ -5,7 +5,7 @@ import { Key, byRole, expect, innerText, keys, page, test } from '../../support/
 import { host } from '../../support/driver.mjs'
 import { expectWindows } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
-import { ausgangslage, mainSeesRunning } from './ausgangslage.mjs'
+import { useStartState, mainSeesRunning } from './ausgangslage.mjs'
 
 /** Die arbeitende Session aus Nordlicht (`seedFixtures`), hier im Hintergrund statt im Terminal. */
 const workingId = '00000000-0000-4000-8000-000000000002'
@@ -16,7 +16,7 @@ const quitQuestion = () => byRole('alertdialog', 'Minimap beenden? 1 Session arb
 
 nordlicht(({ openProject }) => {
   test.describe('Nichts verlieren › Beenden, während Sessions laufen', () => {
-    const { runInBackground } = ausgangslage()
+    const { runInBackground } = useStartState()
 
     test('Esc schließt nur die Rückfrage; App, Leseansicht und Session bleiben', async () => {
       await test.step('Umgebung Nordlicht öffnen: eine Session arbeitet im Hintergrund', async () => {

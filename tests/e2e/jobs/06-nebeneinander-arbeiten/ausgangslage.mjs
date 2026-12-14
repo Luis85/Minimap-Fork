@@ -5,13 +5,21 @@
 import { readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { sessionTitles } from '../../fixtures/fixtures.mjs'
-import { byRole, e2eRoot, find, findAll, inPage, pointer, test, waitUntil } from '../../support/harness.mjs'
+import { byRole, e2eRoot, find, findAll, inPage, pointer, test } from '../../support/harness.mjs'
 import { project } from '../../support/shared.mjs'
+import {
+  attachStarted,
+  restoreAgents,
+  runInBackground as runSessions,
+  setSettings,
+  writeSettingsFile
+} from '../../support/start-state.mjs'
 
-const agentsFile = join(e2eRoot, 'agents.json')
+export { received } from '../../support/start-state.mjs'
+
 const layoutsFile = join(e2eRoot, 'profile', 'layouts.json')
 export const settingsFile = join(e2eRoot, 'profile', 'settings.json')
-export const libraryFile = join(e2eRoot, 'profile', 'workspace-library.json')
+const libraryFile = join(e2eRoot, 'profile', 'workspace-library.json')
 
 /** Die Dateien des Jobs im Projekt, mit ihrem Inhalt. */
 export const second = 'zweite-notiz.md'
@@ -25,8 +33,6 @@ export const sessions = {
   second: { title: sessionTitles.review, id: '00000000-0000-4000-8000-000000000001' }
 }
 
-/** Was in der PTY einer Session ankam, wie es `claude attach` las. */
-export const received = (attachId) => readFile(join(e2eRoot, `eingabe-${attachId}`), 'utf8')
 /** Was in `layouts.json` für die Umgebung steht. */
 export const remembered = async () => {
   const stored = JSON.parse(await readFile(layoutsFile, 'utf8').catch(() => '{}'))
@@ -82,49 +88,44 @@ export async function dragToEdge(source, side) {
   await dragAndHold(source, x, content.y + content.height / 2)
 }
 
+/** Breite und Reiter der Seitenleiste, wie `seedFixtures` sie anlegt: keine gewählt. */
+const seededSidebar = { sidebarWidth: null, sidebarTabs: {} }
+
 /**
- * Hängt die Hooks des Jobs an den umgebenden `describe`: `agents.json` und die Dateien des Jobs
- * nach jeder Journey zurückschreiben, sie am Ende löschen.
+ * Hängt die Hooks des Jobs an den umgebenden `describe`: nach jeder Journey `agents.json` der Vorlage,
+ * die Dateien des Jobs und Breite und Reiter der Seitenleiste zurück (über die App, denn der Hauptprozess
+ * liest `settings.json` nur einmal, und in die Datei für den nächsten Start); am Ende die Dateien löschen.
+ * Mit `startPage` (aus `nordlicht()`) beginnt jede Journey ohne `workspace-library.json`, und der
+ * Use Case endet ohne sie: Die Bibliothek liest die Umgebung beim Öffnen; ohne Fenster lässt sie sich löschen.
+ * @param {{ startPage?: () => Promise<unknown> }} [options]
  */
-export function ausgangslage() {
-  let agents
-  test.beforeAll(async () => {
-    agents = await readFile(agentsFile, 'utf8')
-    await writeFiles()
-  })
+export function useStartState({ startPage } = {}) {
+  test.beforeAll(() => writeFiles())
+  if (startPage) {
+    test.beforeEach(async () => {
+      await startPage()
+      await rm(libraryFile, { force: true })
+    })
+  }
   test.afterEach(async () => {
-    await writeFile(agentsFile, agents)
+    await restoreAgents()
     await writeFiles()
+    await setSettings(seededSidebar).catch((error) =>
+      console.warn(`Seitenleiste nicht über die App zurückgesetzt: ${error?.message ?? error}`)
+    )
+    await writeSettingsFile(seededSidebar)
   })
   test.afterAll(async () => {
     await Promise.all(Object.keys(files).map((name) => rm(join(project, name), { force: true })))
+    if (startPage) {
+      await startPage()
+      await rm(libraryFile, { force: true })
+    }
   })
 
   /** Die Sessions laufen für diese Journey im Hintergrund, je Session eine attachId; vor `openProject()`. */
-  async function runInBackground(attachIds) {
-    const background = Object.entries(attachIds).map(([key, id]) => ({
-      sessionId: sessions[key].id,
-      id,
-      kind: 'background',
-      status: 'idle',
-      cwd: project,
-      startedAt: Date.now()
-    }))
-    const ids = new Set(background.map(({ sessionId }) => sessionId))
-    const others = JSON.parse(agents).filter(({ sessionId }) => !ids.has(sessionId))
-    await writeFile(agentsFile, JSON.stringify([...others, ...background]))
-  }
-
-  /** Sobald es die Mitschrift gibt, läuft das nachgebaute `attach`. */
-  const attachStarted = (attachId) =>
-    waitUntil(
-      () =>
-        received(attachId).then(
-          () => true,
-          () => false
-        ),
-      { timeoutMsg: `Das nachgebaute attach für ${attachId} startete nicht.` }
-    )
+  const runInBackground = (attachIds) =>
+    runSessions(...Object.entries(attachIds).map(([key, attachId]) => ({ sessionId: sessions[key].id, attachId })))
 
   return { runInBackground, attachStarted }
 }

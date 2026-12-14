@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { byRole, expect, test } from '../../support/harness.mjs'
 import { qaAgent } from '../../support/inbox-fixture.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
-import { ausgangslage, chatRow, conversation, openInbox } from './ausgangslage.mjs'
+import { useStartState, chatRow, conversation, openInbox } from './ausgangslage.mjs'
 
 const title = 'Alte Frage'
 const exists = (path) =>
@@ -16,7 +16,7 @@ const exists = (path) =>
 
 nordlicht(({ openProject }) => {
   test.describe('Agenten koordinieren › Einen Chat abschließen', () => {
-    const state = ausgangslage()
+    const state = useStartState()
 
     test('Der archivierte Chat steht im Archiv und ist nach dem Löschen auch auf der Platte weg', async () => {
       let thread

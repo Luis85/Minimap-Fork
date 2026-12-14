@@ -4,6 +4,7 @@
 import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { byRole, e2eRoot, ensureClaude, inPage, test } from '../../support/harness.mjs'
+import { setSettings, writeSettingsFile } from '../../support/start-state.mjs'
 
 /** Der Pfad eines Ordners neben Nordlicht im Testprofil. */
 export const folder = (name) => join(e2eRoot, name)
@@ -11,11 +12,20 @@ export const folder = (name) => join(e2eRoot, name)
 /** Liegt diese Datei im Testprofil, fehlt `claude` (tests/fakes/platform.ts). */
 const claudeMissingFlag = join(e2eRoot, 'claude-fehlt')
 
+/** Schaltet das Angebot „Projekt einrichten“ beim Öffnen eines neuen Ordners ein, wie das Häkchen im Menü. */
+const offerSetup = () => setSettings({ setupAutoOffer: true })
+
 /**
- * Schaltet das Angebot „Projekt einrichten“ beim Öffnen eines neuen Ordners ein oder aus, wie das
- * Häkchen im Menü: Der Hauptprozess liest `settings.json` nur einmal (app-rahmen/50).
+ * Schaltet es wieder aus, auch nach einem Fehler: in der laufenden App, wenn sie ein Fenster hat, und in
+ * `settings.json`. Scheiterte die Journey, startet Playwright einen neuen Worker, und dessen App liest
+ * die Datei; ohne sie böte sie allen Journeys danach „Projekt einrichten“ an.
  */
-const offerSetup = (on) => inPage((value) => window.minimap.settings.set({ key: 'setupAutoOffer', value }), on)
+async function stopOfferingSetup() {
+  await setSettings({ setupAutoOffer: false }).catch((error) =>
+    console.warn(`„Projekt einrichten“ nicht über die App ausgeschaltet: ${error?.message ?? error}`)
+  )
+  await writeSettingsFile({ setupAutoOffer: false })
+}
 
 /**
  * Hängt die Hooks des Jobs an den umgebenden `describe`: Jede Journey beginnt mit leeren Ordnern
@@ -23,10 +33,10 @@ const offerSetup = (on) => inPage((value) => window.minimap.settings.set({ key: 
  * bietet Minimap beim Öffnen eines neuen Ordners „Projekt einrichten“ an (im Testprofil sonst aus).
  * @param {{ folders?: string[], setupOffer?: boolean }} [options]
  */
-export function ausgangslage({ folders = [], setupOffer = false } = {}) {
+export function useStartState({ folders = [], setupOffer = false } = {}) {
   if (setupOffer) {
-    test.beforeAll(() => offerSetup(true))
-    test.afterAll(() => offerSetup(false))
+    test.beforeAll(() => offerSetup())
+    test.afterAll(() => stopOfferingSetup())
   }
   test.beforeEach(async () => {
     for (const name of folders) {
@@ -47,7 +57,7 @@ export function ausgangslage({ folders = [], setupOffer = false } = {}) {
  * hin. Nach jeder Journey ist es da und geprüft, auch wenn sie mittendrin scheiterte; sonst fehlte es
  * allen Journeys danach.
  */
-export function claudeAusgangslage() {
+export function useMissingClaude() {
   const installClaude = () => rm(claudeMissingFlag, { force: true })
   test.afterEach(async () => {
     await installClaude()

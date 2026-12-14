@@ -5,14 +5,14 @@ import { join } from 'node:path'
 import { byRole, expect, find, test } from '../../support/harness.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { backToGrid } from '../../support/shared.mjs'
-import { answerTrust, ausgangslage, backlog, column, openBacklog, scratch, ticketChip } from './ausgangslage.mjs'
+import { answerTrust, useStartState, backlog, column, openBacklog, scratch, ticketChip } from './ausgangslage.mjs'
 
 const dialog = () => byRole('dialog', 'Neues Feature')
 const feature = join(scratch, 'beta-aendern')
 
 nordlicht(({ openProject }) => {
   test.describe('Backlog steuern › Feature anlegen', () => {
-    ausgangslage()
+    useStartState()
 
     test('Das neue Feature liegt mit spec.md und erstem Ticket in .scratch, und eine Session hängt am Ticket', async () => {
       await test.step('Umgebung Nordlicht öffnen, im Feature Backlog „Neues Feature“ wählen', async () => {

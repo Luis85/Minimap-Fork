@@ -7,7 +7,7 @@ import { chooseInEntryMenu, goTo, menuOf, project, restoreMenus } from '../../su
 import { nordlicht } from '../../support/nordlicht.mjs'
 import {
   askDialog,
-  ausgangslage,
+  useStartState,
   closeField,
   editorIn,
   fields,
@@ -39,7 +39,7 @@ async function openBeside(name, entry) {
 
 nordlicht(({ openProject }) => {
   test.describe('Nebeneinander arbeiten › Frühere Anordnung zurückholen', () => {
-    ausgangslage()
+    useStartState()
     test.afterEach(async () => {
       await restoreMenus()
       await rm(join(project, gone), { force: true })

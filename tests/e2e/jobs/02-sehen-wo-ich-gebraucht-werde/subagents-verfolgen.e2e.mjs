@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { sessionTitles } from '../../fixtures/fixtures.mjs'
 import { byRole, expect, find, inPage, innerText, test } from '../../support/harness.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
-import { ausgangslage, background, sessionId, subagentsOf, transcriptOf } from './ausgangslage.mjs'
+import { useStartState, background, sessionId, subagentsOf, transcriptOf } from './ausgangslage.mjs'
 
 const id = sessionId(3)
 const folder = subagentsOf(id)
@@ -33,7 +33,7 @@ const terminalState = () =>
 
 nordlicht(({ openProject }) => {
   test.describe('Sehen, wo ich gebraucht werde › Subagents einer Session verfolgen', () => {
-    const { run } = ausgangslage()
+    const { run } = useStartState()
 
     test('Kachel und Kopfzeile nennen die Subagents live, das Terminal bleibt, wie es war', async () => {
       let before

@@ -6,7 +6,7 @@ import { host } from '../../support/driver.mjs'
 import { expectWindows, pick, showStartPage, startTitle, switchFolder, withDialogs } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import {
-  ausgangslage,
+  useStartState,
   editor,
   fileRow,
   read,
@@ -20,7 +20,7 @@ const answer = (name, label) => byRole('button', label, unsavedQuestion(name))
 
 nordlicht(({ openProject }) => {
   test.describe('Nichts verlieren › Ungespeichertes beim Schließen', () => {
-    const { make, makeFolder } = ausgangslage()
+    const { make, makeFolder } = useStartState()
 
     test('Die Rückfrage hält Fenster und App offen; „Verwerfen“ schließt, die Datei bleibt, wie sie war', async () => {
       const file = 'fenster.txt'

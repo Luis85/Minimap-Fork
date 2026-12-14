@@ -4,9 +4,10 @@ import { join } from 'node:path'
 import { byRole, expect, find, inPage, page, test } from '../../support/harness.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { project } from '../../support/shared.mjs'
+import { setSettings } from '../../support/start-state.mjs'
 import {
   answerGit,
-  ausgangslage,
+  useStartState,
   main,
   put,
   repoWithWorktree,
@@ -43,14 +44,6 @@ async function seedTickets() {
   await put(ticketIn(worktree, '05-fuenf.md'), ticketText('05: Fünf'))
 }
 
-/** Über die App wie ein Klick: Der Hauptprozess liest `settings.json` nur einmal (app-rahmen/50). */
-const setSettings = (values) =>
-  inPage(
-    (changes) =>
-      Promise.all(Object.entries(changes).map(([key, value]) => window.minimap.settings.set({ key, value }))),
-    values
-  )
-
 /** Feature Backlog über den Reiter „Work“, dann das Board Alpha. */
 async function openBoard() {
   await byRole('tab', 'Work').click()
@@ -60,7 +53,7 @@ async function openBoard() {
 
 nordlicht(({ openProject }) => {
   test.describe('Parallel in Worktrees arbeiten › Tickets aus Worktrees im Board sehen', () => {
-    ausgangslage()
+    useStartState()
     // Eine Journey davor kann Liste oder „Nur offene“ gewählt haben; die Einstellungen gelten für alle Fenster.
     let settingsBefore
     test.beforeEach(async () => {
@@ -131,6 +124,7 @@ nordlicht(({ openProject }) => {
         await openProject()
         await openBoard()
         await expect(byRole('button', 'Zwei im Worktree', column('Bereit'))).toBeVisible()
+        await expect(card('Fünf')).toBeVisible()
       })
 
       await test.step('Git nennt den Worktree nicht mehr', async () => {

@@ -32,7 +32,7 @@ export const showFiles = () => byRole('tab', 'Dateien').click()
  * Hängt die Hooks des Jobs an den umgebenden `describe` und gibt zurück, womit eine Journey Dateien
  * anlegt und den Hauptprozess ersetzt. Alles davon räumt `afterEach` auf, auch nach einem Abbruch.
  */
-export function ausgangslage() {
+export function useStartState() {
   /** Pfade, die `afterEach` löscht (Ordner mit Inhalt). */
   const created = new Set()
   const mocks = []

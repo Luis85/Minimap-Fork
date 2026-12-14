@@ -11,7 +11,7 @@ Aus Nordlicht (`seedFixtures`): die Startseite mit Nordlicht unter „Zuletzt ge
 `ausgangslage.mjs` legt zusätzlich an:
 
 - **Leere Ordner neben Nordlicht** (`Suedlicht` für Use Case 1, `Nordwind` für Use Case 2): `beforeEach` legt sie leer an, `afterAll` nimmt sie aus „Zuletzt geöffnet“ und löscht sie.
-- **Angebot „Projekt einrichten“** (nur Use Case 2): `beforeAll` schaltet es ein, `afterAll` wieder aus.
+- **Angebot „Projekt einrichten“** (nur Use Case 2): `beforeAll` schaltet es ein, `afterAll` wieder aus, in der App und in `settings.json` (auch wenn die App kein Fenster mehr hat).
 - **Claude Code fehlt** (nur Use Case 3): `claude-fehlt` im Testprofil, dazu ein Neustart der App; `afterEach` entfernt die Datei und wartet auf die gelungene Prüfung, auch nach einem Fehler.
 
 ## 1. Ordner öffnen

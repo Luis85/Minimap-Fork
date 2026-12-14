@@ -19,8 +19,8 @@ import {
   waitUntil
 } from '../../support/harness.mjs'
 import { project } from '../../support/shared.mjs'
+import { agentsFile, restoreAgents, runInBackground as runSessions } from '../../support/start-state.mjs'
 
-const agentsFile = join(e2eRoot, 'agents.json')
 const answersFile = join(e2eRoot, 'git-antworten.json')
 export const worktreesDir = join(e2eRoot, `${projectName}.worktrees`)
 const minimapDir = join(project, '.minimap')
@@ -119,13 +119,9 @@ export async function startedIn(attachId, folder) {
 }
 
 /** Hängt die Hooks des Jobs an den umgebenden `describe`. */
-export function ausgangslage() {
-  let agents
-  test.beforeAll(async () => {
-    agents = await readFile(agentsFile, 'utf8')
-  })
+export function useStartState() {
   test.afterEach(async () => {
-    await writeFile(agentsFile, agents)
+    await restoreAgents()
     await rm(answersFile, { force: true })
     await rm(gitDir, { recursive: true, force: true })
     await rm(scratch, { recursive: true, force: true })
@@ -137,16 +133,7 @@ export function ausgangslage() {
   /** Eine Session, die in `folder` im Hintergrund läuft; vor `openProject()` aufrufen. Ohne Transkript nennt sie ihr Name. */
   async function runInBackground({ id, name, folder }) {
     await mkdir(folder, { recursive: true })
-    const agent = {
-      sessionId: '00000000-0000-4000-8000-000000000023',
-      id,
-      name,
-      kind: 'background',
-      status: 'idle',
-      cwd: folder,
-      startedAt: Date.now()
-    }
-    await writeFile(agentsFile, JSON.stringify([...JSON.parse(agents), agent]))
+    await runSessions({ sessionId: '00000000-0000-4000-8000-000000000023', attachId: id, name, cwd: folder })
   }
 
   return { runInBackground }

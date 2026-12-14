@@ -12,7 +12,7 @@ Aus Nordlicht (`seedFixtures`): Umgebung Nordlicht mit `README.md`, `docs/Konzep
 
 - **Dateien** (`make`): `viele/` mit 150 Dateien und `viele/zuletzt-ziel.txt` (Use Case 1); Ticket 42 unter `.scratch/ziel/` (Use Case 3); `src/himmel.ts`, `.scratch/notizen/polar.md` und `node_modules/paket/polarlicht.js` (Use Case 4). Gelöscht wird jeweils der oberste Ordner, den es vorher nicht gab.
 - **Chat** (`seedChat`): „Projektübergabe“ aus `fixtures/agent-inbox/` unter `.minimap/chats/`, auf Wunsch mit weiteren Nachrichten.
-- **Session im Hintergrund** (`runInBackground`): „Startseite entwerfen“ als `background`, `idle` in `agents.json`, je Journey mit eigener `attachId` (mit `zoegert…` hält das nachgebaute `attach` sein erstes Bild zurück). `beforeAll` liest `agents.json`, `afterEach` schreibt sie zurück.
+- **Session im Hintergrund** (`runInBackground`): „Startseite entwerfen“ als `background`, `idle` in `agents.json`, je Journey mit eigener `attachId` (mit `zoegert…` hält das nachgebaute `attach` sein erstes Bild zurück). `afterEach` schreibt `agents.json` der Vorlage zurück (aus `seedFixtures`, nicht von der Platte).
 - **Seitenleiste:** Der gewählte Reiter bleibt je Ordner im Profil; `afterEach` stellt „Dateien“ wieder ein, und jede Journey wählt ihren Reiter selbst.
 
 `profile/recent-items.json` bleibt, wie die Journeys es hinterlassen; nur die Journey „Im Explorer geöffnete Dateien stehen oben …“ prüft die Liste ohne Eingabe, und sie stellt ihre Reihenfolge selbst her.

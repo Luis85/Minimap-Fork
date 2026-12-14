@@ -5,13 +5,13 @@
 import { expect, test } from '../../support/harness.mjs'
 import { chooseInEntryMenu, menuOf, showInFolder } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
-import { ausgangslage, fileRow, showFiles } from './ausgangslage.mjs'
+import { useStartState, fileRow, showFiles } from './ausgangslage.mjs'
 
 const openWithDefault = 'Im Standardprogramm öffnen'
 
 nordlicht(({ openProject }) => {
   test.describe('Projektdateien lesen und ändern › Datei im Standardprogramm öffnen', () => {
-    const { make, mockShell, mockDialog } = ausgangslage()
+    const { make, mockShell, mockDialog } = useStartState()
 
     test('Eine .bat startet erst nach „Öffnen“; die Vorgabe zeigt sie nur im Ordner', async () => {
       let message

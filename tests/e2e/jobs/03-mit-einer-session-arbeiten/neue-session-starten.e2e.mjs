@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { byRole, e2eRoot, expect, find, inPage, keys, test } from '../../support/harness.mjs'
 import { backToGrid, expectLive, liveText, readmeShot, timesAnnounced } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
-import { ausgangslage, pasted, received, startSteps, terminalInput } from './ausgangslage.mjs'
+import { useStartState, pasted, received, startSteps, terminalInput } from './ausgangslage.mjs'
 
 const newSession = () => byRole('button', /^Neue Session/)
 // Unter Linux schickt die Tastatur „ü“ je nach Belegung als „[“, darum dort ohne Umlaut.
@@ -18,7 +18,7 @@ const refused = 'ohne neue Session aufgehört'
 
 nordlicht(({ openProject }) => {
   test.describe('Mit einer Session arbeiten › Neue Session starten', () => {
-    ausgangslage()
+    useStartState()
 
     test('Vor dem ersten Bild Getipptes kommt als Eingefügtes in der neuen Session an', async () => {
       await test.step('Umgebung Nordlicht öffnen', async () => {

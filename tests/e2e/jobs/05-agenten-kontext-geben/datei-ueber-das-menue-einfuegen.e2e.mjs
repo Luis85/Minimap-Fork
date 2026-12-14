@@ -3,7 +3,7 @@
 import { byRole, expect, find, test } from '../../support/harness.mjs'
 import { chooseInEntryMenu, menuOf, restoreMenus } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
-import { ausgangslage, pasted, received, sessionTitle } from './ausgangslage.mjs'
+import { useStartState, pasted, received, sessionTitle } from './ausgangslage.mjs'
 
 const attachId = 'menue05'
 const insertInto = `In „${sessionTitle}“ einfügen`
@@ -13,7 +13,7 @@ const terminalInput = () => byRole('textbox', 'Terminal input', terminal())
 
 nordlicht(({ openProject }) => {
   test.describe('Agenten Kontext geben › Datei über das Menü in die Session einfügen', () => {
-    const { runInBackground, attachStarted } = ausgangslage()
+    const { runInBackground, attachStarted } = useStartState()
     test.afterEach(() => restoreMenus())
 
     test(`README.md steht über „${insertInto}“ in der Eingabe der Session`, async () => {

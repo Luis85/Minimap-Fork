@@ -8,10 +8,10 @@ import { host } from '../../support/driver.mjs'
 import { isMac } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import {
-  ausgangslage,
+  useStartState,
   chatTitle,
   hit,
-  lupe,
+  searchButton,
   received,
   searchDialog,
   searchField,
@@ -25,7 +25,7 @@ const terminalInput = () => byRole('textbox', 'Terminal input')
 
 /** Lupe anklicken und, sobald das Feld die Tastatur hat, `input` tippen. */
 async function searchFor(input) {
-  await lupe().click()
+  await searchButton().click()
   // Die Suche lädt beim ersten Öffnen nach: erst tippen, wenn das Feld den Fokus hat.
   await expect(searchField()).toBeFocused()
   await keys(input)
@@ -33,7 +33,7 @@ async function searchFor(input) {
 
 nordlicht(({ openProject }) => {
   test.describe('Etwas finden › Über die Lupe öffnen, was das Projekt hat', () => {
-    const { make, seedChat, runInBackground, attachStarted } = ausgangslage()
+    const { make, seedChat, runInBackground, attachStarted } = useStartState()
 
     test('Archivierte Session, Ticket, Chat und Aktion öffnen sich aus der Suche wie mit einem Klick', async () => {
       test.setTimeout(120_000)
@@ -45,7 +45,7 @@ nordlicht(({ openProject }) => {
         )
         await seedChat()
         await openProject()
-        await expect(lupe()).toBeVisible()
+        await expect(searchButton()).toBeVisible()
       })
 
       await test.step('Lupe, Titel der archivierten Session: sie ist markiert und „archiviert“', async () => {

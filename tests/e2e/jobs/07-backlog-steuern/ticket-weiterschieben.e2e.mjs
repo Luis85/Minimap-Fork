@@ -4,7 +4,7 @@ import { byRole, expect, inPage, innerText, test } from '../../support/harness.m
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { lockTicket, readmeShot } from '../../support/shared.mjs'
 import {
-  ausgangslage,
+  useStartState,
   cardTitle,
   column,
   details,
@@ -13,7 +13,7 @@ import {
   openBoard,
   readTicket,
   ticket,
-  zwei
+  ticketTwo
 } from './ausgangslage.mjs'
 
 const columnSelect = () => byRole('combobox', 'Workflow-Spalte', details())
@@ -21,7 +21,7 @@ const criterion = (label) => byRole('checkbox', label, details())
 const file = ticket('02-zwei.md')
 
 /** Umgebung Nordlicht, Board Alpha, die Details von #02. */
-async function openZwei(openProject) {
+async function openTicketTwo(openProject) {
   await openProject()
   await openBoard()
   await cardTitle('Zwei').click()
@@ -30,7 +30,7 @@ async function openZwei(openProject) {
 
 nordlicht(({ openProject }) => {
   test.describe('Backlog steuern › Ticket durch die Spalten bewegen', () => {
-    ausgangslage()
+    useStartState()
 
     test('Das Ticket wandert nach „Bauen“, schließt sich und öffnet sich wieder, und die Datei folgt', async () => {
       await test.step('Umgebung Nordlicht öffnen, Board Alpha', async () => {
@@ -56,7 +56,8 @@ nordlicht(({ openProject }) => {
           file,
           // Das neue Frontmatter steht vorn, mit einer Leerzeile danach; der Rest bleibt Zeichen für Zeichen.
           (text) =>
-            text.startsWith('---\nstage: build\n---\n') && text.replace(/^---\nstage: build\n---\n\n?/, '') === zwei
+            text.startsWith('---\nstage: build\n---\n') &&
+            text.replace(/^---\nstage: build\n---\n\n?/, '') === ticketTwo
         )
       })
 
@@ -103,7 +104,7 @@ nordlicht(({ openProject }) => {
       let unlock = async () => {}
       try {
         await test.step('Umgebung Nordlicht öffnen, Ticket „Zwei“ im Board Alpha', async () => {
-          await openZwei(openProject)
+          await openTicketTwo(openProject)
           await expect(columnSelect()).toHaveValue('ready')
         })
 
@@ -119,7 +120,7 @@ nordlicht(({ openProject }) => {
 
         await test.step('Die Datei ist unverändert, keine temporäre Datei bleibt', async () => {
           expect({ text: await readTicket('02-zwei.md'), leftovers: await leftovers() }).toEqual({
-            text: zwei,
+            text: ticketTwo,
             leftovers: []
           })
         })
@@ -131,10 +132,10 @@ nordlicht(({ openProject }) => {
     // Das Board hält neue Stände an (`minimapHoldWorkflow`, workflow-board/22): Sonst meldete der Dateiwächter
     // die Änderung von außen womöglich vor dem Klick, und es gäbe keinen Konflikt.
     test('Hat sich die Datei von außen geändert, schreibt Minimap nichts und wendet die Änderung auf dem neuen Stand an', async () => {
-      const outside = zwei.replace('## Comments\n', '## Comments\n\nVon außen.\n')
+      const outside = ticketTwo.replace('## Comments\n', '## Comments\n\nVon außen.\n')
       try {
         await test.step('Umgebung Nordlicht öffnen, Ticket „Zwei“ im Board Alpha', async () => {
-          await openZwei(openProject)
+          await openTicketTwo(openProject)
           await expect(criterion('a')).not.toBeChecked()
         })
 

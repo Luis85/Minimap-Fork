@@ -6,7 +6,7 @@ import { sessionTitles } from '../../fixtures/fixtures.mjs'
 import { byRole, expect, test } from '../../support/harness.mjs'
 import { goTo } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
-import { ausgangslage, board, details, ticket, zwei } from './ausgangslage.mjs'
+import { useStartState, board, details, ticket, ticketTwo } from './ausgangslage.mjs'
 
 /** Die laufende Session der Vorlage, „Dateiliste überarbeiten“. */
 const running = '00000000-0000-4000-8000-000000000002'
@@ -23,11 +23,11 @@ async function backToGrid() {
 
 nordlicht(({ openProject }) => {
   test.describe('Backlog steuern › Ticket aus dem Session-Baum öffnen', () => {
-    ausgangslage()
+    useStartState()
 
     test('Titel und „Ticket öffnen“ führen aus dem Session-Baum zu den Details des Tickets im Board', async () => {
       await test.step('Ticket „Zwei“ nennt die laufende Session, Umgebung Nordlicht öffnen, Reiter „Work“', async () => {
-        await writeFile(ticket('02-zwei.md'), `---\nsessions: ["${running}"]\n---\n${zwei}`)
+        await writeFile(ticket('02-zwei.md'), `---\nsessions: ["${running}"]\n---\n${ticketTwo}`)
         await openProject()
         await byRole('tab', 'Work').click()
         await expect(heading()).toBeVisible({ timeout: 20_000 })

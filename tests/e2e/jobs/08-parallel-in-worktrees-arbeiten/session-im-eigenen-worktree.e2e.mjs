@@ -6,7 +6,7 @@ import { backToGrid } from '../../support/shared.mjs'
 import {
   answerGit,
   answerTrust,
-  ausgangslage,
+  useStartState,
   buildSteps,
   checkInSetup,
   freshRepo,
@@ -30,7 +30,7 @@ const inNewWorktree = (cwd) => normalFolder(cwd).startsWith(normalFolder(join(wo
 
 nordlicht(({ openProject }) => {
   test.describe('Parallel in Worktrees arbeiten › Session in einem eigenen Worktree starten', () => {
-    ausgangslage()
+    useStartState()
 
     // Claude Code fragt im nachgebauten `claude --bg` nach dem Vertrauen in den neuen Ordner
     // (tests/e2e/fixtures/fake-claude-bg.cjs) und schreibt die Session mit ihrem Startordner in agents.json.

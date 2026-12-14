@@ -4,10 +4,11 @@
 // zeichnet wie das echte `attach` erst Platzhalter, dann jedes Bild in seiner Größe neu.
 import { Key, expect, holdKey, inPage, keys, pointer, releaseKey, test } from '../../support/harness.mjs'
 import { host } from '../../support/driver.mjs'
+import { holdClipboard } from '../../support/clipboard.mjs'
 import { backToGrid, isWindows } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import {
-  ausgangslage,
+  useStartState,
   openTile,
   pasted,
   received,
@@ -36,7 +37,7 @@ const colorInTile = (title) =>
 
 nordlicht(({ openProject }) => {
   test.describe('Mit einer Session arbeiten › Session öffnen und tippen', () => {
-    const { runInBackground, attachStarted } = ausgangslage({ clipboard: isWindows })
+    const { runInBackground, attachStarted } = useStartState()
     /** Die Größe des Fensters vor dem Verkleinern; `afterEach` stellt sie wieder her. */
     let windowSize
     test.afterEach(async () => {
@@ -87,7 +88,7 @@ nordlicht(({ openProject }) => {
       let first
 
       await test.step('Umgebung Nordlicht öffnen', async () => {
-        await runInBackground({ attachId: 'echt03', id: '00000000-0000-4000-8000-000000002121', name: title })
+        await runInBackground({ attachId: 'echt03', sessionId: '00000000-0000-4000-8000-000000002121', name: title })
         await openProject()
         await expect.poll(() => terminalText(title), { timeout: 20_000 }).toContain('Größe ')
       })
@@ -125,6 +126,7 @@ nordlicht(({ openProject }) => {
             // oxlint-disable-next-line no-control-regex -- Mausmeldungen sind Steuerfolgen.
             .replace(/\x1b\[<(\d+);\d+;\d+M/g, (report, code) => ((code & 35) === 35 ? '' : report))
         const typed = pasted('aus der Ablage') + '\n' + pasted('rechts')
+        await holdClipboard()
 
         await test.step('Umgebung Nordlicht öffnen, Kachel der Session öffnen', async () => {
           await runInBackground(attachId)

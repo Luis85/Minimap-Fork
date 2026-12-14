@@ -5,7 +5,7 @@ import { host } from '../../support/driver.mjs'
 import { isMac } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { anchorState, selectWrappedLine, writeTerminal } from '../../support/terminal-text.mjs'
-import { ausgangslage, openTile, terminalInput, terminalText } from './ausgangslage.mjs'
+import { useStartState, openTile, terminalInput, terminalText } from './ausgangslage.mjs'
 
 const title = 'Unicode-Auswahl'
 const terminalHost = '.fullscreen:not(.hidden) .terminal-frame .host'
@@ -26,13 +26,13 @@ const selectLongLine = () => selectWrappedLine(terminalHost, 'Auswahl ')
 
 nordlicht(({ openProject }) => {
   test.describe('Mit einer Session arbeiten › Ausgabe lesen und kopieren', () => {
-    const { runInBackground } = ausgangslage({ clipboard: true })
+    const { runInBackground } = useStartState({ clipboard: true })
 
     test('Lange Ausgabe bleibt beim Lesen stehen, die umgebrochene Zeile kommt ganz in die Zwischenablage', async () => {
       let before
 
       await test.step('Umgebung Nordlicht öffnen, Kachel der Session öffnen', async () => {
-        await runInBackground({ attachId: 'unicode03', id: '00000000-0000-4000-8000-000000000069', name: title })
+        await runInBackground({ attachId: 'unicode03', sessionId: '00000000-0000-4000-8000-000000000069', name: title })
         await openProject()
         await host.viewport.set(narrow, height)
         await openTile(title).click()

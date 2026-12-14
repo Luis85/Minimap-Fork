@@ -4,7 +4,7 @@
 import { byRole, expect, find, inPage, test } from '../../support/harness.mjs'
 import { owner, qaAgent } from '../../support/inbox-fixture.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
-import { ausgangslage, chatRow, filterButton, openInbox } from './ausgangslage.mjs'
+import { useStartState, chatRow, filterButton, openInbox } from './ausgangslage.mjs'
 
 const title = 'Wiedervorlage'
 /** Eine Nachricht im Verlauf; ihr `article` hat keinen Namen, nur die ID der Nachricht. */
@@ -16,7 +16,7 @@ const viewFilter = async (name) => {
 
 nordlicht(({ openProject }) => {
   test.describe('Agenten koordinieren › Eine Frage vertagen', () => {
-    const state = ausgangslage()
+    const state = useStartState()
 
     test('Die vertagte Frage wartet unter „Vertagt“ und braucht mich wieder, sobald sie fällig ist', async () => {
       let thread

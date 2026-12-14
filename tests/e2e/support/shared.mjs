@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path'
 import { projectName, sessionTitles } from '../fixtures/fixtures.mjs'
 import { expect, find, findAll, inPage, page, screenshot, switchTo, waitUntil, windows, e2eRoot } from './harness.mjs'
 import { host } from './driver.mjs'
+import { holdClipboard } from './clipboard.mjs'
 
 export const project = join(e2eRoot, projectName)
 /** `count` Sessions im Hintergrund für `agents.json`; `block` hält ihre IDs von denen anderer Prüfungen fern. */
@@ -95,9 +96,10 @@ export const restoreMenus = () => host.contextMenu.restore()
 /**
  * Markiert den Inhalt des ersten Elements zu `selector`, kopiert ihn über die
  * echte Zwischenablage und gibt den Text zurück. Die Zwischenablage ist danach
- * wieder wie vorher.
+ * wieder wie vorher; der Fall hält sie bis zu seinem Ende (`holdClipboard`).
  */
 export async function copyContents(selector) {
+  await holdClipboard()
   const before = await host.clipboard.read()
   try {
     await inPage((wanted) => {

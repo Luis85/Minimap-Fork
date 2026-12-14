@@ -6,7 +6,7 @@ import { host } from '../../support/driver.mjs'
 import { isMac, preview } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { anchorState, selectWrappedLine, textCenter, writeTerminal } from '../../support/terminal-text.mjs'
-import { ausgangslage, bufferText, newTerminal, shellInput, shellPane } from './ausgangslage.mjs'
+import { useStartState, bufferText, newTerminal, shellInput, shellPane } from './ausgangslage.mjs'
 
 const terminalHost = '.shell-pane .stage .host'
 const longLine = 'Auswahl 漢字 é 🧭 ' + 'z'.repeat(290) + ' Ende'
@@ -57,7 +57,7 @@ async function clickAt(point) {
 
 nordlicht(({ openProject }) => {
   test.describe('Eine Shell nutzen › Ausgabe der Shell nutzen', () => {
-    ausgangslage({ clipboard: true })
+    useStartState({ clipboard: true })
     let external
     test.beforeEach(async () => {
       external = await host.mockShell('openUrl')
@@ -65,7 +65,7 @@ nordlicht(({ openProject }) => {
     })
     test.afterEach(() => external.restore())
 
-    test('Lange Ausgabe bleibt beim Lesen stehen, die umgebrochene Zeile kommt ganz in die Zwischenablage', async () => {
+    test('Lange Ausgabe bleibt in der Shell beim Lesen stehen, die umgebrochene Zeile kommt ganz in die Zwischenablage', async () => {
       let before
 
       await test.step('Umgebung Nordlicht öffnen, „Neues Terminal“', async () => {

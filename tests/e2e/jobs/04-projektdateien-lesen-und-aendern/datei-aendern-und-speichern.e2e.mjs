@@ -6,7 +6,7 @@ import { expectGrid, preview } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import {
   ask,
-  ausgangslage,
+  useStartState,
   chooseInFileMenu,
   editor,
   fileRow,
@@ -36,7 +36,7 @@ const lines = (marker) => Array.from({ length: 120 }, (_, n) => `Zeile ${n} ${ma
 
 nordlicht(({ openProject }) => {
   test.describe('Projektdateien lesen und ändern › Datei ändern und speichern', () => {
-    const { make } = ausgangslage()
+    const { make } = useStartState()
 
     test('Die Änderung steht nach „Speichern“ in der Datei, auch über die Rückfrage beim Verlassen', async () => {
       await test.step('Umgebung Nordlicht öffnen, bearbeiten.ts öffnen', async () => {

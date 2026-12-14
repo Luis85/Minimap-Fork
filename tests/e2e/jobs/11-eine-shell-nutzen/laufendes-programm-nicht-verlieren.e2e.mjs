@@ -14,7 +14,7 @@ import {
   withDialogs
 } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
-import { ausgangslage, bufferText, newTerminal, other, otherName, shellInput } from './ausgangslage.mjs'
+import { useStartState, bufferText, newTerminal, other, otherName, shellInput } from './ausgangslage.mjs'
 
 const question = (title) => byRole('alertdialog', title)
 const closeQuestion = () => question('Fenster schließen? 1 Terminal wird geschlossen.')
@@ -32,7 +32,7 @@ async function shellWithProgram(openProject) {
 
 nordlicht(({ openProject }) => {
   test.describe('Eine Shell nutzen › Laufendes Programm nicht verlieren', () => {
-    ausgangslage({ westlicht: true })
+    useStartState({ westlicht: true })
 
     test('Beenden nennt das Terminal mit laufendem Programm; „Abbrechen“ lässt Fenster und Programm', async () => {
       // Laufen im Beispielprojekt auch Sessions, nennt der Titel davor ihre Zahl (Unit-Tests).

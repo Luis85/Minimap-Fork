@@ -10,7 +10,7 @@ Aus Nordlicht (`seedFixtures`): die Startseite mit Nordlicht unter „Zuletzt ge
 
 `ausgangslage.mjs` legt je Journey an, was sie braucht, und `afterEach` stellt es zurück:
 
-- **Sessions im Hintergrund:** Einträge in `agents.json` (`run`); `beforeAll` liest die Datei, `afterEach` schreibt sie zurück.
+- **Sessions im Hintergrund:** Einträge in `agents.json` (`run`); `afterEach` schreibt `agents.json` der Vorlage zurück (aus `seedFixtures`, nicht von der Platte).
 - **Transkripte** der wartenden und der beendeten Session (neue Zeilen, Zeitstempel): `beforeAll` liest Inhalt und Zeitstempel, `afterEach` schreibt beide zurück. Dazu die gestartete Session „Baumkind“ und der Ordner `subagents` der beendeten: `afterEach` löscht sie.
 - **Feature „Baum“ mit Ticket 01** unter `.scratch/baum` (Use Case 3): `afterEach` löscht es.
 - **Reiter der Seitenleiste:** Er bleibt je Ordner im Profil; `afterEach` stellt „Dateien“ wieder ein.
@@ -32,6 +32,16 @@ Datei: `raster-ueberblicken.e2e.mjs`
 5. Kacheln → die wartende vorn, dann die laufende, die beendete fehlt (README-Bild `session-raster`).
 6. → „Beendet (1)“ bedienbar.
 7. Wartende Kachel öffnen → ihre Frage „Sollen angeheftete Projekte zuerst erscheinen?“ im Verlauf.
+
+### Journey (Abzweig): Ein Zähler filtert das Raster per Tastatur, die ausgeblendete Kachel behält ihr Terminal
+
+Grenzen dazu: Tastatur am Knopf (Enter, Leertaste), Terminal einer Kachel (xterm) über das Ausblenden hinweg.
+
+1. „Startseite entwerfen“ läuft im Hintergrund, Umgebung Nordlicht öffnen → ihre Kachel zeigt das Terminal.
+2. Über dem Raster → „1 braucht dich“, „1 frei“, drei Kacheln.
+3. Fokus auf „braucht dich“, Enter → der Zähler ist gedrückt, nur die wartende Kachel ist zu sehen.
+4. Leertaste → der Filter ist aufgehoben, alle drei Kacheln.
+5. → Die Kachel „Startseite entwerfen“ zeigt dasselbe Terminal wie vor dem Filter (Markierung am Element).
 
 ## 2. Subagents einer Session verfolgen
 

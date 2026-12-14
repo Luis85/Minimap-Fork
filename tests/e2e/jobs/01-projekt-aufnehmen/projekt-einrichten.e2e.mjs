@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { byRole, expect, find, inPage, keys, test } from '../../support/harness.mjs'
 import { environmentReady, pick, switchToNewWindow, withDialogs } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
-import { ausgangslage, folder } from './ausgangslage.mjs'
+import { useStartState, folder } from './ausgangslage.mjs'
 
 const freshName = 'Nordwind'
 const setupDialog = () => byRole('dialog', 'Projekt einrichten')
@@ -20,7 +20,7 @@ const sessionTerminal = () => find('.terminal-frame .xterm-screen')
 
 nordlicht(({ start, startPage }) => {
   test.describe('Projekt aufnehmen › Projekt einrichten', () => {
-    ausgangslage({ folders: [freshName], setupOffer: true })
+    useStartState({ folders: [freshName], setupOffer: true })
 
     test('Die Einrichtung legt die Dateien an und startet die Einrichtungs-Session am Ticket „Einrichtung prüfen“', async () => {
       await test.step(`„Ordner öffnen“, den leeren Ordner ${freshName} wählen`, async () => {

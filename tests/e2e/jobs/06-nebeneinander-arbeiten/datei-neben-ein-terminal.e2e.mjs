@@ -6,7 +6,7 @@ import { backToGrid } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import {
   activeField,
-  ausgangslage,
+  useStartState,
   contentBox,
   divider,
   dragToEdge,
@@ -39,7 +39,7 @@ const dividerAt = async () => Number(await divider().getAttribute('aria-valuenow
 
 nordlicht(({ openProject }) => {
   test.describe('Nebeneinander arbeiten › Datei neben ein Terminal ziehen', () => {
-    const { runInBackground, attachStarted } = ausgangslage()
+    const { runInBackground, attachStarted } = useStartState()
 
     test('README.md steht neben der Session, und nur die aktive Hälfte bekommt die Tastatur', async () => {
       test.setTimeout(120_000)

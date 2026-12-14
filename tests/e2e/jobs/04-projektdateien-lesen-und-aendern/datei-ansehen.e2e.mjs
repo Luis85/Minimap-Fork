@@ -6,7 +6,7 @@ import { Key, byRole, expect, inPage, keys, test } from '../../support/harness.m
 import { host } from '../../support/driver.mjs'
 import { closeOtherFields, copyWholePreview, expectGrid, preview } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
-import { ausgangslage, chooseInFileMenu, fileRow, inProject, showFiles } from './ausgangslage.mjs'
+import { useStartState, chooseInFileMenu, fileRow, inProject, showFiles } from './ausgangslage.mjs'
 
 const sidebarToggle = () => byRole('button', 'Seitenleiste')
 const explorerTree = () => byRole('tree', projectName)
@@ -56,7 +56,7 @@ const wide = [
 
 nordlicht(({ openProject }) => {
   test.describe('Projektdateien lesen und ändern › Datei ansehen', () => {
-    const { make } = ausgangslage()
+    const { make } = useStartState()
 
     test('README und Code stehen in der Vorschau, neue Dateien erscheinen von selbst, kopiert wird ohne Zeilennummern', async () => {
       const live = `docs/${liveFilename}`

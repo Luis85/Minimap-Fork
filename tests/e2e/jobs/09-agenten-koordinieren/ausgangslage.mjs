@@ -3,13 +3,15 @@
 // `afterEach` wieder; ebenso `agents.json`, `.gitignore` und Ordner außerhalb von Nordlicht.
 import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { byRole, e2eRoot, expect, test } from '../../support/harness.mjs'
+import { byRole, expect, test } from '../../support/harness.mjs'
 import { chatRoot, inboxFixture, inboxMarkdown, owner } from '../../support/inbox-fixture.mjs'
 import { project } from '../../support/shared.mjs'
+import { restoreAgents } from '../../support/start-state.mjs'
+
+export { agentsFile } from '../../support/start-state.mjs'
 
 export { chatRoot }
 export const agentRoot = join(project, '.minimap', 'agents')
-export const agentsFile = join(e2eRoot, 'agents.json')
 const gitignore = join(project, '.gitignore')
 
 const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -39,14 +41,10 @@ export async function newChats(before) {
  * Profile wie ein Agent von außen (tests/e2e/support/inbox-fixture.mjs); `extra` merkt Pfade
  * außerhalb von Nordlicht zum Löschen vor.
  */
-export function ausgangslage({ ignoreChats = false } = {}) {
-  let agents
+export function useStartState({ ignoreChats = false } = {}) {
   let gitignoreBefore
   /** @type {{ files: ReturnType<typeof inboxFixture>, chats: Set<string>, profiles: Set<string>, extra: string[] }} */
   const state = { files: inboxFixture(), chats: new Set(), profiles: new Set(), extra: [] }
-  test.beforeAll(async () => {
-    agents = await readFile(agentsFile, 'utf8')
-  })
   test.beforeEach(async () => {
     state.files = inboxFixture()
     state.extra = []
@@ -66,7 +64,7 @@ export function ausgangslage({ ignoreChats = false } = {}) {
     for (const path of state.extra) await remove(path)
     if (gitignoreBefore === undefined) await rm(gitignore, { force: true })
     else await writeFile(gitignore, gitignoreBefore)
-    await writeFile(agentsFile, agents)
+    await restoreAgents()
   })
   return state
 }

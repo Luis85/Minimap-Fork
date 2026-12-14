@@ -6,7 +6,7 @@ import { project } from '../../support/shared.mjs'
 import {
   answerGit,
   answerTrust,
-  ausgangslage,
+  useStartState,
   gitPath,
   main,
   repoWithWorktree,
@@ -31,7 +31,7 @@ const busy = () => byRole('dialog', `In ${name} läuft schon eine Session`)
 
 nordlicht(({ openProject }) => {
   test.describe('Parallel in Worktrees arbeiten › Einen Worktree zusammenführen lassen', () => {
-    const { runInBackground } = ausgangslage()
+    const { runInBackground } = useStartState()
 
     // Claude Code fragt im nachgebauten `claude --bg` nach dem Vertrauen in den Worktree
     // (tests/e2e/fixtures/fake-claude-bg.cjs) und schreibt die Session mit ihrem Startordner in agents.json.

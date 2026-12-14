@@ -6,7 +6,7 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { canvasPlan } from '../../fixtures/fixtures.mjs'
 import { Key, expect, find, fromCenter, inPage, keys, pointer, test } from '../../support/harness.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
-import { ausgangslage, fileRow, inProject, showFiles } from './ausgangslage.mjs'
+import { useStartState, fileRow, inProject, showFiles } from './ausgangslage.mjs'
 
 const canvasFile = inProject('plan.canvas')
 const readCanvas = async () => JSON.parse(await readFile(canvasFile, 'utf8'))
@@ -92,7 +92,7 @@ async function clearSelection() {
 
 nordlicht(({ openProject }) => {
   test.describe('Projektdateien lesen und ändern › Canvas bearbeiten', () => {
-    const { resizeContent, releaseAfter } = ausgangslage()
+    const { resizeContent, releaseAfter } = useStartState()
 
     test('Verschobener Knoten, neuer Textknoten und Kante stehen in plan.canvas; eine Änderung von außen erscheint, ohne dass etwas springt', async () => {
       let moved

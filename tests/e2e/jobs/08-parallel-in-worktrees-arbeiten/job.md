@@ -116,7 +116,7 @@ Datei: `tickets-im-worktree.e2e.mjs`
 
 ### Journey (Abzweig): Ist der Worktree aufgeräumt, zeigt das Board wieder die Tickets des Hauptordners
 
-1. Umgebung Nordlicht öffnen, Board Alpha → „Zwei im Worktree“.
+1. Umgebung Nordlicht öffnen, Board Alpha → „Zwei im Worktree“ und „Fünf“ aus dem Worktree.
 2. Git nennt den Worktree nicht mehr → nach dem nächsten Blick „Zwei“.
 3. → „Fünf“ ist weg.
 

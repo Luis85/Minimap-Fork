@@ -10,7 +10,7 @@ import { nordlicht } from '../../support/nordlicht.mjs'
 import { project, treeRow } from '../../support/shared.mjs'
 import {
   agentsFile,
-  ausgangslage,
+  useStartState,
   chatRow,
   chatText,
   conversation,
@@ -44,7 +44,7 @@ async function send(agent, text) {
 
 nordlicht(({ openProject }) => {
   test.describe('Agenten koordinieren › Einen Agenten antworten lassen', () => {
-    const state = ausgangslage({ ignoreChats: true })
+    const state = useStartState({ ignoreChats: true })
 
     test('Die Antwort des Agenten steht im Chat und als Nachricht im Chat-Ordner', async () => {
       await test.step('Umgebung Nordlicht öffnen, Inbox: Die neue Rolle wartet', async () => {

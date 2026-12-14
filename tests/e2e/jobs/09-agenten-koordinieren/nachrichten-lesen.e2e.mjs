@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { byRole, expect, test } from '../../support/harness.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
-import { ausgangslage, chatRoot, chatRow, conversation, openInbox, showAll } from './ausgangslage.mjs'
+import { useStartState, chatRoot, chatRow, conversation, openInbox, showAll } from './ausgangslage.mjs'
 
 const id = 'c7214167-1c9a-4203-8f5c-f945d169af2d'
 const fixture = fileURLToPath(new URL(`../../../../fixtures/agent-inbox/${id}`, import.meta.url))
@@ -12,7 +12,7 @@ const title = 'Projektübergabe'
 
 nordlicht(({ openProject }) => {
   test.describe('Agenten koordinieren › Nachrichten der Agenten lesen', () => {
-    ausgangslage()
+    useStartState()
 
     test('Ein Chat von außen steht ohne Neuladen in der Inbox und öffnet sich mit Details', async () => {
       await test.step('Umgebung Nordlicht öffnen, Inbox', async () => {

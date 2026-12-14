@@ -2,7 +2,15 @@
 // Hauptprozesses; die Nachrichten der Chats liest die Inbox im Hauptprozess aus `.minimap/chats/`.
 import { Key, byRole, expect, inPage, keys, test } from '../../support/harness.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
-import { ausgangslage, chatId, chatTitle, lupe, searchDialog, searchField, searchTab } from './ausgangslage.mjs'
+import {
+  useStartState,
+  chatId,
+  chatTitle,
+  searchButton,
+  searchDialog,
+  searchField,
+  searchTab
+} from './ausgangslage.mjs'
 
 const lines = ['// Wetter', 'export const himmel = "klar"', '', '  export const zeigt = "Polarlicht am Himmel"', '']
 /** Wo die Schreibmarke nach dem Öffnen steht: Zeile 4, vor „Polarlicht“. */
@@ -27,14 +35,14 @@ const resultGroup = (start) => byRole('group', start, searchDialog())
 
 /** Lupe anklicken, Reiter „Text“ wählen. */
 async function openTextSearch() {
-  await lupe().click()
+  await searchButton().click()
   await expect(searchField()).toBeFocused()
   await searchTab('Text').click()
 }
 
 nordlicht(({ openProject }) => {
   test.describe('Etwas finden › Text in Dateien und Chats finden', () => {
-    const { make, seedChat } = ausgangslage()
+    const { make, seedChat } = useStartState()
 
     test('Die Fundstelle öffnet sich in der Vorschau an ihrer Zeile', async () => {
       test.setTimeout(120_000)
@@ -43,7 +51,7 @@ nordlicht(({ openProject }) => {
         await make('.scratch/notizen/polar.md', '# Notiz\n\nPolarlicht beobachten\n')
         await make('node_modules/paket/polarlicht.js', 'polarlicht\n')
         await openProject()
-        await expect(lupe()).toBeVisible()
+        await expect(searchButton()).toBeVisible()
       })
 
       await test.step('Lupe, Reiter „Text“', async () => {
@@ -77,7 +85,7 @@ nordlicht(({ openProject }) => {
       await test.step('Umgebung Nordlicht öffnen, mit dem Chat „Projektübergabe“ und einer Nachricht mehr', async () => {
         await seedChat({ [`${messageId}.md`]: message })
         await openProject()
-        await expect(lupe()).toBeVisible()
+        await expect(searchButton()).toBeVisible()
       })
 
       await test.step('Lupe, Reiter „Text“', async () => {

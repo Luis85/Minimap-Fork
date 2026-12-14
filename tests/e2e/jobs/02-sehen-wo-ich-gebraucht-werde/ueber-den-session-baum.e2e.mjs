@@ -6,7 +6,7 @@ import { Key, byRole, expect, find, inPage, keys, test } from '../../support/har
 import { goTo, project } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import {
-  ausgangslage,
+  useStartState,
   background,
   childId,
   line,
@@ -32,7 +32,7 @@ const ticketHeading = /^Baum, Ticket 01 Ansicht prüfen/
 
 nordlicht(({ openProject }) => {
   test.describe('Sehen, wo ich gebraucht werde › Über den Session-Baum zur Session springen', () => {
-    const { run } = ausgangslage()
+    const { run } = useStartState()
 
     test('Die Session aus dem Baum öffnet sich im Vollbild und ist dort markiert', async () => {
       await test.step('Umgebung öffnen, Reiter „Dateien“', async () => {

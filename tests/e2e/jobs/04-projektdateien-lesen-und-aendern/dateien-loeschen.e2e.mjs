@@ -5,7 +5,7 @@ import { chmod, open, stat } from 'node:fs/promises'
 import { Key, byRole, expect, find, keys, test } from '../../support/harness.mjs'
 import { chooseInEntryMenu, isMac, menuOf, project } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
-import { ask, ausgangslage, editor, fileRow, inProject, onDisk, showFiles } from './ausgangslage.mjs'
+import { ask, useStartState, editor, fileRow, inProject, onDisk, showFiles } from './ausgangslage.mjs'
 
 const question = (name) => `„${name}“ in den Papierkorb verschieben?`
 const noTrash = 'Kein Papierkorb verfügbar. Endgültig löschen?'
@@ -33,7 +33,7 @@ async function pin() {
 
 nordlicht(({ openProject }) => {
   test.describe('Projektdateien lesen und ändern › Dateien löschen', () => {
-    const { make, track, mockShell, releaseAfter } = ausgangslage()
+    const { make, track, mockShell, releaseAfter } = useStartState()
 
     test('Gelöschte Einträge liegen im Papierkorb, die offene Ansicht schließt sich', async () => {
       await test.step('Umgebung Nordlicht öffnen, Reiter „Dateien“', async () => {

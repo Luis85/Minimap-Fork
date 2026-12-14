@@ -2,7 +2,7 @@
 // (tests/e2e/fixtures/terminal-fixture.cjs), nicht in einem echten `claude`.
 import { byRole, expect, find, test } from '../../support/harness.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
-import { ausgangslage, pasted, received, sessionTitle } from './ausgangslage.mjs'
+import { useStartState, pasted, received, sessionTitle } from './ausgangslage.mjs'
 
 const attachId = 'ziehen05'
 const fileRow = (name) => byRole('treeitem', name)
@@ -15,7 +15,7 @@ const terminalInput = () => byRole('textbox', 'Terminal input', terminal())
 
 nordlicht(({ openProject }) => {
   test.describe('Agenten Kontext geben › Datei auf die Session ziehen', () => {
-    const { runInBackground, attachStarted } = ausgangslage()
+    const { runInBackground, attachStarted } = useStartState()
 
     test('Datei und Ordner stehen als @pfad in der Eingabe der Session, ohne Enter', async () => {
       await test.step('Umgebung Nordlicht öffnen', async () => {
