@@ -1,0 +1,139 @@
+import { expect, it, vi } from 'vitest'
+import { createNativeFolders } from '@src/main/git/native-folders'
+import { routeSessions, type SessionsDependencies } from '@src/main/ipc/routes/sessions'
+import { createWindowScopes } from '@src/main/page/window-scope'
+import { checkedAttachId } from '@src/main/adapters/claude-cli'
+import { environmentFiles } from '@src/main/adapters/node-files/text-files'
+import { sessions } from '@src/shared/contract/sessions'
+import { absolutePath } from '@src/shared/brands'
+import { fakePage } from '@tests/fakes/page'
+import { sid } from '@tests/fakes/session-id'
+import { routeHarness } from '@tests/support/route-harness'
+import { folder, pageId, releaseNewSessionsOf, terminals } from '../sessions/new-session-fakes'
+
+function setup() {
+  const nativeSessions = createNativeFolders({
+    platform: 'win32',
+    realPath: async (path) => path,
+    directoryId: async () => 'A',
+    linked: async () => [],
+    occupied: async () => () => false,
+    reserve: () => ({ dispose: vi.fn() })
+  })
+  const page = fakePage(pageId())
+  const scopes = createWindowScopes(vi.fn())
+  const environment = { path: folder }
+  const id = sid('auftrag')
+  const message = vi.fn(async () => 0)
+  const attachId = checkedAttachId('kurz')
+  const wake = vi.fn()
+  const resumeInBackground = vi.fn(async () => ({ attachId, copy: false, output: '' }))
+  const whereabouts = vi.fn<SessionsDependencies['resume']['whereabouts']>(async () => ({ running: false }))
+  const holdBackground = vi.fn()
+  const stop = vi.fn(async () => ({ exitCode: 0 }))
+  const remove = vi.fn(async () => ({ exitCode: 0 }))
+  const dependencies = {
+    registry: { environmentOf: () => environment },
+    checkout: { nativeSessions, system: { dialog: { message } } },
+    scopes,
+    terminals,
+    list: { schedulePush: vi.fn() },
+    resume: {
+      cwdInEnvironment: async () => folder,
+      reserveWorktreeShell: async () => ({ dispose: vi.fn() }),
+      inRemovedWorktree: () => false,
+      continuationOf: async () => undefined,
+      worktreeOf: async () => undefined,
+      sessionIdOf: async () => id,
+      holdStarting: vi.fn(),
+      holdBackground,
+      cli: { resumeInBackground, stop, remove },
+      files: environmentFiles,
+      whereabouts,
+      wake,
+      terminals
+    }
+  } as unknown as SessionsDependencies
+  const router = routeHarness<typeof page>((routes) => routeSessions(routes, dependencies))
+  const resume = () => router.call(sessions.resume, id, page)
+  const direct = () =>
+    nativeSessions.claimWriter(folder, folder, { kind: 'direct', label: 'PTY-1', canShare: () => true })
+  return {
+    resume,
+    direct,
+    message,
+    attachId,
+    environment,
+    wake,
+    resumeInBackground,
+    stop,
+    remove,
+    whereabouts,
+    holdBackground,
+    close() {
+      scopes.endScopeOf(page)
+      releaseNewSessionsOf(page)
+    }
+  }
+}
+
+it.each(['abgelehnt', 'bestätigt', 'Umgebung gewechselt', 'gestoppt', 'läuft bereits'])(
+  'fragt vor dem Wecken im Ordner der direkten PTY, nicht vor dem Anhängen (%s)',
+  async (fall) => {
+    const world = setup()
+    const first = await world.direct()
+    if ('reason' in first) throw Error(first.reason)
+    try {
+      if (fall === 'läuft bereits') world.whereabouts.mockResolvedValue({ running: true, location: 'background' })
+      if (fall === 'gestoppt') world.whereabouts.mockResolvedValue({ running: false, stoppedAttachId: world.attachId })
+      world.message.mockImplementationOnce(async () => {
+        if (fall === 'Umgebung gewechselt') world.environment.path = absolutePath('/andere')
+        return fall === 'abgelehnt' ? 0 : 1
+      })
+      const allowed = fall === 'bestätigt' || fall === 'gestoppt'
+      expect(await world.resume()).toMatchObject({
+        outcome: allowed || fall === 'läuft bereits' ? 'resumed' : 'failed'
+      })
+      expect(world.message).toHaveBeenCalledTimes(fall === 'läuft bereits' ? 0 : 1)
+      expect(world.wake).toHaveBeenCalledTimes(allowed ? 1 : 0)
+      expect(world.resumeInBackground).toHaveBeenCalledTimes(fall === 'bestätigt' ? 1 : 0)
+      first.value.dispose()
+      if (fall === 'bestätigt') {
+        expect(world.holdBackground).toHaveBeenCalledOnce()
+        expect(await world.direct()).toEqual({ reason: 'busy' })
+      } else expect(await world.direct()).toHaveProperty('value')
+    } finally {
+      world.close()
+    }
+  }
+)
+
+it('wehrt während des Fortsetzens auch einen nachfolgenden direkten Schreiber ab', async () => {
+  const world = setup()
+  try {
+    world.resumeInBackground.mockImplementationOnce(async () => {
+      expect(await world.direct()).toEqual({ reason: 'busy' })
+      return { attachId: world.attachId, copy: false, output: '' }
+    })
+    expect(await world.resume()).toMatchObject({ outcome: 'resumed' })
+    expect(world.message).not.toHaveBeenCalled()
+  } finally {
+    world.close()
+  }
+})
+
+it.each([0, 1])(
+  'gibt eine versehentliche Kopie nur nach bestätigtem Entfernen frei (Stopp mit Exit %i)',
+  async (exitCode) => {
+    const world = setup()
+    try {
+      world.resumeInBackground.mockResolvedValueOnce({ attachId: world.attachId, copy: true, output: '' })
+      world.stop.mockResolvedValueOnce({ exitCode })
+      expect(await world.resume()).toMatchObject({ outcome: 'failed' })
+      expect(world.remove).toHaveBeenCalledTimes(exitCode === 0 ? 1 : 0)
+      expect(world.holdBackground).toHaveBeenCalledTimes(exitCode === 0 ? 0 : 1)
+    } finally {
+      world.close()
+    }
+  }
+)

@@ -21,9 +21,9 @@ async function directTransfer(
     { instanceId: targets.direct.instanceId, prompt },
     {
       ...handoff,
-      takeWriter() {
+      takeWriter(direct) {
         claimed = true
-        return handoff.takeWriter()
+        return handoff.takeWriter(direct)
       }
     }
   )
@@ -50,7 +50,7 @@ export function chatTerminal(parts: NewSessionDependencies, shell: ShellDependen
       (!parts.canLaunch || (await parts.canLaunch())) && (await recheck()) && terminalAllowed(root, cwd)
     let launched = false
     const result = await startNewSession(
-      { ...parts, terminalAllowed, canLaunch, literalPrompt: true },
+      { ...parts, terminalAllowed, canLaunch, literalPrompt: true, reserveManual: async () => takeWriter() },
       root,
       { folder: '', name: input.name, permissionMode: 'manual', prompt },
       page,

@@ -8,6 +8,7 @@ import {
 } from '../../shared/sessions/native-handoff'
 import type { NativeReply } from '../ports/native-agent-provider'
 import type { Disposable } from '../ports/disposable'
+import type { CheckoutWriter } from '../ports/native-folders'
 import type { NativeConversation } from './native-conversation'
 import type { NativeEntry } from './native-store'
 import type { NativeSessions } from './native-sessions'
@@ -17,7 +18,7 @@ export type LaunchHandoff = (
   target: AbsolutePath,
   request: HandoffRequest,
   permitted: () => boolean,
-  takeWriter: () => Disposable,
+  takeWriter: (direct?: CheckoutWriter) => Disposable,
   recheck: () => Promise<boolean>
 ) => Promise<NativeReply<SessionId>>
 interface Checks {
@@ -138,7 +139,7 @@ export function createHandoffs(sessions: NativeSessions) {
     entry: NativeEntry,
     input: HandoffRequest,
     checks: Checks,
-    takeWriter: () => Disposable,
+    takeWriter: (direct?: CheckoutWriter) => Disposable,
     launch?: LaunchHandoff
   ): Promise<NativeReply<Destination>> {
     const { kind, id, name, providerId, folder } = input
@@ -187,12 +188,14 @@ export function createHandoffs(sessions: NativeSessions) {
     const valid = checks(source, input, alive)
     running.add(input.sessionId)
     try {
-      const claim = await sessions.claimFolder(entry.environment, input.folder.key, input.kind === 'terminal')
+      const owner: CheckoutWriter = { kind: 'automatic', label: input.name }
+      const claim = await sessions.claimFolder(entry.environment, input.folder.key, input.kind === 'terminal', owner)
       if ('reason' in claim) return claim
       let transferred = false
-      // Nur die direkte PTY übernimmt die bestehende Reservierung bis zum Prozessende.
-      const takeWriter = () => {
+      // Eine direkte PTY darf erst nach ihrem Start eine parallele Freigabe anbieten.
+      const takeWriter = (direct?: CheckoutWriter) => {
         transferred = true
+        if (direct) Object.assign(owner, direct)
         return claim.value
       }
       try {

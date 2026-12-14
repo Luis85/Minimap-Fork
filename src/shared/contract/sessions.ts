@@ -173,6 +173,8 @@ export const sessions = {
   }),
   /** Die Rückfrage vor dem Beenden, die dieses Fenster zeigen soll. */
   stopQuestion: event('sessions.stop-question', stopQuestion),
+  writerQuestion: event('sessions.writer-question', v.object({ requestId, message: v.string(), detail: v.string() })),
+  answerWriter: message('sessions.answer-writer', { in: v.object({ requestId, confirmed: v.boolean() }) }),
   /** Die Antwort darauf. `confirmed`: Beenden. */
   answerStop: message('sessions.answer-stop', { in: v.object({ requestId, confirmed: v.boolean() }) }),
   /** Wie weit ein Start oder ein Beenden dieses Fensters ist. */

@@ -34,7 +34,7 @@ it('prüft vor und nach der Zustimmung auch Terminal-Sessions im Unterordner', a
     return true
   })
   expect(await folders.claimWriter(root, root, { kind: 'direct', confirm })).toEqual({ reason: 'busy' })
-  expect(confirm).toHaveBeenCalledWith(root, ['terminal'])
+  expect(confirm).toHaveBeenCalledWith(root, [{ kind: 'terminal', label: expect.stringContaining(child.id) }])
   rows.pop()
   const target = await folders.claimWriter(root, root, { kind: 'workflow', reuse: child.id })
   expect(target).toHaveProperty('value')

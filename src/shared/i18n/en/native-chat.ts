@@ -1,6 +1,8 @@
 import { nativeQueue } from './native-queue'
 export const nativeChat = {
   writer: {
+    separate: 'New session in a separate worktree…',
+    choose: 'Return to folder selection',
     title: 'Another task can change these files',
     risk: 'The two tasks could overwrite each other’s changes. Choose a separate worktree or wait until the folder is free.',
     chat: 'Chat agent',

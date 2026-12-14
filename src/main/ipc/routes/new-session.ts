@@ -122,7 +122,8 @@ function manualStart(
   parts: NewSessionRouteDependencies,
   root: AbsolutePath,
   page: Page,
-  signal: AbortSignal
+  signal: AbortSignal,
+  label?: string
 ): NewSessionDependencies {
   const { checkout } = parts
   if (!checkout) return parts
@@ -131,6 +132,7 @@ function manualStart(
     async reserveManual(cwd) {
       const result = await checkout.nativeSessions.claimWriter(root, cwd, {
         kind: 'terminal',
+        label,
         confirm: confirmWriter(checkout.system.dialog, page)
       })
       if ('reason' in result) return
@@ -199,7 +201,7 @@ export function routeNewSession(router: AppRouter, dependencies: NewSessionRoute
         }
         const running = cancels.begin(sender, requestId)
         return startNewSession(
-          manualStart(dependencies, path, sender, running.signal),
+          manualStart(dependencies, path, sender, running.signal, request?.name),
           path,
           input,
           sender,

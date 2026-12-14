@@ -26,7 +26,7 @@ export interface PromptRequest extends v.InferOutput<typeof options> {
   signal?: AbortSignal | undefined
 }
 interface Port {
-  send(request: PromptRequest): Promise<{ sessionId: SessionId } | { reason: 'fail' | 'unknown' }>
+  send(request: PromptRequest): Promise<{ sessionId: SessionId } | { reason: 'fail' | 'unknown' | 'checkout-busy' }>
 }
 
 /** Nur bestätigte Promptaufgaben desselben Laufs zählen. Ein verworfener Zweig ist keine Vorgabe. */
@@ -110,7 +110,8 @@ async function execute(port: Port, input: WorkflowExecution): Promise<WorkflowOu
   if (!request) return { kind: 'fail' }
   if (request.target !== 'new' && !request.reuse) return { kind: 'reject' }
   const result = await port.send(request)
-  return 'reason' in result ? { kind: result.reason } : ask(input, result.sessionId)
+  if ('sessionId' in result) return ask(input, result.sessionId)
+  return result.reason === 'checkout-busy' ? { kind: 'reject', blockedBy: result.reason } : { kind: result.reason }
 }
 
 /** Aufruf ausschließlich nach dem dauerhaften Anspruch durch WorkflowPolicy.perform. */

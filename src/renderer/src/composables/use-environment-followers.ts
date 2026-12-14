@@ -8,6 +8,7 @@ import { useBrowserTabsStore } from '../stores/browser-tabs'
 import { useAutopilotStore } from '../stores/autopilot'
 import { useDeletingStore } from '../stores/deleting'
 import { useDialogsStore } from '../stores/dialogs'
+import { followWriterQuestions } from '../stores/writer-questions'
 import { useEditingStore } from '../stores/editing'
 import { useEntryMenuStore } from '../stores/entry-menu'
 import { useExplorerStore } from '../stores/explorer'
@@ -46,6 +47,7 @@ export function useEnvironmentFollowers(commands: Handlers<WindowCommandId, void
   const windowCommands = {
     follow: followOnce(() => [
       followCommands(commands),
+      followWriterQuestions(),
       onWindowNotice(({ message, detail }) => notices.showNotice(message, detail))
     ])
   }

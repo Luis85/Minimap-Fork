@@ -17,8 +17,11 @@ import { fakeNativeFolders } from '@tests/fakes/native-folders'
 import { createTerminals } from '@src/main/terminal'
 import { command, environment, files } from '../ipc/routes/shell-environment'
 import { absolutePath } from '@src/shared/brands'
+import { pendingBackground } from '@src/main/sessions/background-writer'
+import { createNativeFolders } from '@src/main/git/native-folders'
+import type { NewSessionDependencies } from '@src/main/sessions'
 
-function launch() {
+function launch(options?: Partial<NewSessionDependencies>) {
   const owner = fakePage(pageId())
   const ptys = fakePtyPort()
   const scopes = createWindowScopes(vi.fn())
@@ -50,7 +53,7 @@ function launch() {
   const linked = absolutePath('D:\\feature')
   const claimWriter = vi.fn()
   const start = chatTerminal(
-    { ...base, terminalAllowed: () => true },
+    { ...base, terminalAllowed: () => true, ...options },
     {
       platform: { shellTerminal: () => command },
       terminals,
@@ -165,13 +168,15 @@ it.each(['claude', 'codex'])(
       expect(await send()).toEqual({ reason: 'busy' })
       expect(await first).toHaveProperty('value.kind', 'terminal')
       expect(await send()).toEqual({ reason: 'invalid-input' })
-      expect(claim).toHaveBeenCalledExactlyOnceWith(folder, 'root', true)
+      expect(claim).toHaveBeenCalledExactlyOnceWith(folder, 'root', true, expect.any(Object))
       expect(claimWriter).not.toHaveBeenCalled()
       expect(run).toHaveBeenCalledTimes(id === 'claude' ? 1 : 0)
       expect(ptys.spawned).toHaveLength(id === 'codex' ? 1 : 0)
       if (id === 'codex') {
         expect(dispose).not.toHaveBeenCalled()
+        expect(claim.mock.calls[0]?.[3]?.canShare?.()).toBe(true)
         ptys.last().exit()
+        expect(claim.mock.calls[0]?.[3]?.canShare?.()).toBe(false)
       }
       expect(dispose).toHaveBeenCalledOnce()
     } finally {
@@ -296,6 +301,52 @@ it.each(['Quelle', 'Ziel', 'Konto', 'Ordner', 'Fenster'])(
   }
 )
 
+it('hält die Arbeitskopie nach bestätigtem CLI-Start ohne volle Session-ID bis zum belegten Ende', async () => {
+  const background = pendingBackground()
+  const hold = vi.fn(background.hold)
+  const { run, start, input, close } = launch({ holdBackground: hold, sessionIdOf: async () => undefined })
+  const dispose = vi.fn()
+  const folders = createNativeFolders({
+    platform: 'win32',
+    realPath: async (path) => path,
+    directoryId: async () => 'A',
+    linked: async () => [],
+    occupied: async () => () => false,
+    reserve: () => ({ dispose })
+  })
+  const first = await folders.claim(folder, undefined, true)
+  if ('reason' in first) throw Error(first.reason)
+  const next = () => folders.claimWriter(folder, folder, { kind: 'workflow' })
+  try {
+    const stale = background.begin()
+    const result = await start(
+      folder,
+      folder,
+      input('claude'),
+      () => true,
+      () => first.value,
+      async () => true
+    )
+    expect(result).toEqual({ reason: 'unclear' })
+    expect(hold).toHaveBeenCalledOnce()
+    const { attachId } = hold.mock.calls[0]![0]
+    const stopped = async () => [{ sessionId: sid('job'), attachId, cwd: folder, kind: 'background', state: 'stopped' }]
+    await stale(new Map(), stopped)
+    await background.begin()(new Map(), async () => [])
+    await background.begin()(new Map(), async () => {
+      throw Error('nicht lesbar')
+    })
+    expect(dispose).not.toHaveBeenCalled()
+    expect(await next()).toEqual({ reason: 'busy' })
+    await background.begin()(new Map(), stopped)
+    expect(dispose).toHaveBeenCalledOnce()
+    expect(await next()).toHaveProperty('value')
+    expect(run).toHaveBeenCalledOnce()
+  } finally {
+    close()
+  }
+})
+
 it('startet eine getrennte Claude-CLI mit manueller Freigabe und unverändertem Text', async () => {
   const { run, start, input, close } = launch()
   try {
@@ -315,7 +366,7 @@ it('startet eine getrennte Claude-CLI mit manueller Freigabe und unverändertem 
         folder,
         input('claude'),
         () => true,
-        vi.fn(),
+        () => ({ dispose: vi.fn() }),
         async () => false
       )
     ).toHaveProperty('reason', 'permission-required')
@@ -325,7 +376,7 @@ it('startet eine getrennte Claude-CLI mit manueller Freigabe und unverändertem 
       folder,
       input('claude'),
       () => true,
-      vi.fn(),
+      () => ({ dispose: vi.fn() }),
       async () => true
     )
     expect(result).toHaveProperty('value', 'c0ffee12-aaaa-4bbb-8ccc-123456789012')

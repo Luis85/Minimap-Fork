@@ -3,11 +3,11 @@ import type { WorktreeFiles } from '../ports/git-files'
 import { readCheckout } from '../git'
 import { permitsSessionReuse } from '../../shared/workflows/effects'
 import { gitAction } from '../../shared/workflows/git'
+import { writesCheckout } from '../../shared/workflows/checkout'
 import type { RouteDependencies } from '../ipc/routes/all'
 import type { SetupShell } from '../ports/setup-shell'
 import {
   createWorkflowGit,
-  taskEffect,
   createExternalExecutor,
   createServiceExecutor,
   type WorkflowExecutor,
@@ -71,21 +71,11 @@ function gitFor(parts: RouteDependencies, gitFiles: Pick<WorktreeFiles, 'realPat
   })
 }
 
-/** Bei verschachtelten Abläufen belegt nur der ausführende Schritt seine Kopie. */
-function writesCheckout(input: WorkflowExecution) {
-  const action = serviceAction(input.node)
-  if (action) return ['command', 'script', 'file', 'ticket'].includes(action.kind)
-  const git = gitAction(input.node)
-  if (git) return ['commit', 'merge', 'rebase'].includes(git.operation)
-  if (input.node.kind !== 'prompt' || input.command.kind !== 'execute') return false
-  const effect = taskEffect(input.run.definition, input.node)
-  return !('reason' in effect) && effect.target === 'new' && effect.level !== 'read-only'
-}
-
 async function reserveStep(input: WorkflowExecution, parts: RouteDependencies) {
-  if (writesCheckout(input)) {
+  if (writesCheckout(input.run.definition, input.node, input.command.kind)) {
     const claim = await parts.nativeSessions.claimWriter(input.environment, input.cwd ?? input.environment, {
       kind: 'workflow',
+      label: input.run.runId,
       canShare: () => !input.signal?.aborted
     })
     return 'value' in claim ? claim.value : claim.reason === 'busy' ? 'checkout-busy' : undefined

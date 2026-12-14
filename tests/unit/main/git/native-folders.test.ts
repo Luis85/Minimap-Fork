@@ -21,12 +21,12 @@ it('prüft direkte und automatische Schreiber auch bei Unterordnern und gleicher
 
 it('bestätigt genau die sichtbare Belegung und hält die zweite Reservierung bis zum Ende', async () => {
   const { folders, use } = setup()
-  const first = await folders.claim(root, undefined, true, { kind: 'chat', canShare: () => true })
+  const first = await folders.claim(root, undefined, true, { kind: 'chat', label: 'Chat 1', canShare: () => true })
   if ('reason' in first) throw Error(first.reason)
   const approve = vi.fn(async () => true)
   const second = await folders.claimWriter(root, root, { kind: 'direct', confirm: approve })
   if ('reason' in second) throw Error(second.reason)
-  expect(approve).toHaveBeenCalledExactlyOnceWith(root, ['chat'])
+  expect(approve).toHaveBeenCalledExactlyOnceWith(root, [{ kind: 'chat', label: 'Chat 1' }])
   first.value.dispose()
   first.value.dispose()
   expect(await folders.claimWriter(root, root, { kind: 'workflow' })).toEqual({ reason: 'busy' })

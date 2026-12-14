@@ -19,7 +19,12 @@ export async function claimConversationFolder(
   }
   const claim =
     writer && confirm
-      ? await folders.claim(environment, folder, true, { kind: 'chat', confirm, canShare })
+      ? await folders.claim(environment, folder, true, {
+          kind: 'chat',
+          label: entry.conversation.snapshot.sessionId,
+          confirm,
+          canShare
+        })
       : await folders.claim(environment, folder, writer)
   if ('reason' in claim) return claim
   if (claim.value.path === cwd) return claim

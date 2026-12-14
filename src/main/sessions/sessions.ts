@@ -21,6 +21,7 @@ import type { Disposable } from '../ports/disposable'
 import type { HostPlatform } from '../ports/host-platform'
 import type { ListedNow } from '../../shared/sessions/listed-activity'
 import { watchActivity, type ActivityWatch, type Whereabouts } from './activity'
+import { pendingBackground } from './background-writer'
 import { cacheSessionList } from './session-inventory'
 import { inRemoved, isSessionInside, overviewOf, type EnvironmentFolders } from './session-list'
 import { sessionOrigins } from './session-origins'
@@ -141,6 +142,7 @@ export function createSessions({
   let jobs: Promise<{ close(): void }> | undefined
   let focusListener: Disposable | undefined
   let activity: ActivityWatch | undefined
+  const background = pendingBackground()
   /** Nach `dispose`: kein Zeitgeber und keine Abfrage mehr (technik/148). */
   let disposed = false
   /**
@@ -181,7 +183,7 @@ export function createSessions({
   function watchedActivity(): ActivityWatch {
     if (!activity) {
       const created = watchActivity(
-        { cli, data, log },
+        { cli, data, log, background },
         () => hasOpenWindow() && enabled(),
         schedulePush,
         isAttached,
@@ -513,6 +515,7 @@ export function createSessions({
     continuationOf,
     lastTurnInterrupted,
     sessionIdOfAttachId,
+    holdBackground: background.hold,
     holdStarting,
     forgetLocation,
     sessionHistory,

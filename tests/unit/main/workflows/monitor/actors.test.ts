@@ -12,7 +12,9 @@ import {
 import { absolutePath } from '@src/shared/brands'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { fakePage } from '@tests/fakes/page'
+import { sid } from '@tests/fakes/session-id'
 import type { SetupShell } from '@src/main/ports/setup-shell'
+import type { Page } from '@src/main/ports/page'
 import type { WorkflowDefinition, WorkflowNode } from '@src/shared/workflows/model'
 
 let directory = ''
@@ -55,7 +57,8 @@ function setup(
     calledVersion: 'v1',
     settings: { calledFile: pin }
   })
-  const interactive = createInteractiveExecutor({ send: async () => ({ reason: 'fail' }) })
+  const send = vi.fn<Parameters<typeof createInteractiveExecutor>[0]['send']>().mockResolvedValue({ reason: 'fail' })
+  const interactive = createInteractiveExecutor({ send })
   const files = memoryFiles({})
   const shell = vi.fn<SetupShell['run']>(async () => ({ reason: 'failed' as const }))
   const service = createServiceExecutor({
@@ -99,9 +102,9 @@ function setup(
     if (!point) throw new Error('Fehlender Prüfpunkt')
     return point
   }
-  async function start(id: string) {
+  async function start(id: string, page?: Page) {
     const { plan } = ok(await monitor.preview({ id, version: 'v1' }))
-    return ok(await monitor.start({ plan, keys: plan.permissions.map((p) => p.key), values: {} })).runId
+    return ok(await monitor.start({ plan, keys: plan.permissions.map((p) => p.key), values: {} }, page)).runId
   }
   async function answer(runId: string) {
     await vi.waitFor(() => expect(last(runId).state.status).toBe('waiting'), { timeout: 5000 })
@@ -113,8 +116,34 @@ function setup(
     ok(monitor.control({ kind: 'answer', runId, sequence: point.sequence, questionId, invocationId, answer }))
     await vi.waitFor(() => expect(last(runId).state.status).toBe('completed'), { timeout: 5000 })
   }
-  return { start, last, answer, all, monitor, files, shell }
+  return { start, last, answer, all, monitor, files, shell, send }
 }
+
+it('hält bei belegter Arbeitskopie die gewählte Session zurück und stellt erst nach erneutem Versuch zu', async () => {
+  const job = build('child', {
+    ...box,
+    id: 'job',
+    kind: 'prompt',
+    settings: { completion: 'confirmation', rights: 'full', session: 'selected', sessionName: 'abc', prompt: 'Prüfe' }
+  })
+  const { monitor, send, start, last } = setup(undefined, false, job)
+  send.mockResolvedValueOnce({ reason: 'checkout-busy' }).mockResolvedValueOnce({ sessionId: sid('abc') })
+  const page = fakePage(1)
+  const runId = await start('child', page)
+  await vi.waitFor(() => expect(last(runId).state.status).toBe('blocked'), { timeout: 5000 })
+  const point = last(runId)
+  expect(point.blockedBy).toBe('checkout-busy')
+  expect(send).toHaveBeenCalledOnce()
+  ok(
+    monitor.control(
+      { kind: 'retry', runId, sequence: point.sequence, invocationId: point.state.pending[0]!.invocationId },
+      page
+    )
+  )
+  await vi.waitFor(() => expect(last(runId).state.status).toBe('waiting'), { timeout: 5000 })
+  expect(send).toHaveBeenCalledTimes(2)
+  expect(send).toHaveBeenLastCalledWith(expect.objectContaining({ target: 'selected:abc' }))
+})
 
 function delayedCommand() {
   const job = build('child', {

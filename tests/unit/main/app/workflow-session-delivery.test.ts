@@ -62,14 +62,26 @@ function setup(attach = true) {
   return { port, request, scope, terminals, start, resume, permitted, claimWriter }
 }
 describe('Interaktive Zustellung im Fenster', () => {
-  it('nimmt nur die bereits gewählte Session von der Belegungsprüfung aus', async () => {
-    const { port, request, resume, claimWriter, terminals } = setup(false)
-    claimWriter.mockResolvedValueOnce({ reason: 'busy' })
-    expect(await port.send({ ...request, reuse, readOnly: false, target: 'selected:abc' })).toEqual({ reason: 'fail' })
-    expect(claimWriter).toHaveBeenCalledWith(environment, environment, { kind: 'workflow', reuse: sessionId })
-    expect(resume).not.toHaveBeenCalled()
-    expect(terminals.endPrompt).toHaveBeenCalledOnce()
-  })
+  it.each([
+    ['busy', 'checkout-busy'],
+    ['missing-folder', 'fail']
+  ] as const)(
+    'nimmt nur die gewählte Session aus und meldet das Ergebnis der Belegungsprüfung (%s)',
+    async (reason, expected) => {
+      const { port, request, resume, claimWriter, terminals } = setup(false)
+      claimWriter.mockResolvedValueOnce({ reason })
+      expect(await port.send({ ...request, reuse, readOnly: false, target: 'selected:abc' })).toEqual({
+        reason: expected
+      })
+      expect(claimWriter).toHaveBeenCalledWith(environment, environment, {
+        kind: 'workflow',
+        label: reuse.runId,
+        reuse: sessionId
+      })
+      expect(resume).not.toHaveBeenCalled()
+      expect(terminals.endPrompt).toHaveBeenCalledOnce()
+    }
+  )
   it('startet mit der freigegebenen Einschränkung und zeigt das reservierte Terminal', async () => {
     const { port, request, start } = setup()
     expect(await port.send(request)).toEqual({ sessionId })

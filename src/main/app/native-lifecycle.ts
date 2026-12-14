@@ -196,7 +196,7 @@ export function nativeFoldersFor(
       const active = await sessions.environmentSessions(root, { fresh: true })
       return (path, owner) => {
         // Der manuelle Terminalstart hat bereits beginStart durchlaufen.
-        if (owner?.kind !== 'terminal' && terminals.isStartingIn(path)) return true
+        if ((owner?.kind !== 'terminal' || owner.reuse) && terminals.isStartingIn(path)) return 'blocked'
         const present = active.filter(
           (item) =>
             item.id !== owner?.reuse &&
@@ -204,8 +204,12 @@ export function nativeFoldersFor(
             (item.location !== 'nowhere' || terminals.isResuming(item.id))
         )
         if (present.some((item) => !item.location || terminals.isStopping(item.id) || terminals.isResuming(item.id)))
-          return true
-        return present.length ? JSON.stringify(present.map((item) => item.id).sort()) : false
+          return 'blocked'
+        if (!present.length) return false
+        return {
+          ids: present.map((item) => item.id),
+          labels: present.map(({ id, title }) => (title ? `${title} (${id})` : id))
+        }
       }
     }
   })

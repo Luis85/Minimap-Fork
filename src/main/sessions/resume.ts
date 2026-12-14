@@ -21,8 +21,9 @@ import type { Whereabouts } from './activity'
 import type { Terminals } from '../terminal'
 import type { Page } from '../ports/page'
 import { reserveSessionFolder, type SessionFolderUse } from './session-folder'
+import { backgroundWriter, type ManualWriter } from './background-writer'
 
-export interface ResumeDependencies extends SessionFolderUse {
+export interface ResumeDependencies extends SessionFolderUse, ManualWriter {
   terminalAllowed?: (root: string, cwd?: string) => boolean
   canLaunch?: () => Promise<boolean>
   cli: Pick<ClaudeCli, 'resumeInBackground' | 'stop' | 'remove'>
@@ -112,6 +113,38 @@ async function resumeInFolder(
 
   // Nach allem anderen Warten, damit bis zum Start wenig Zeit vergeht.
   const found = await deps.whereabouts(sessionId)
+  if (found.running || !deps.reserveManual) return continueSession(deps, environmentPath, sessionId, cwd, found)
+  const lease = await deps.reserveManual(cwd)
+  if (!lease) throw new Failed('busy', messages().nativeChat.writer.title)
+  const writer = backgroundWriter(deps, cwd, lease)
+  try {
+    // Während der Rückfrage kann sich die Session oder ihr Arbeitsordner geändert haben.
+    if (
+      (await deps.cwdInEnvironment(environmentPath, sessionId)) !== cwd ||
+      deps.inRemovedWorktree(environmentPath, cwd)
+    )
+      throw new Failed('gone', messages().failures.resume.noHistory)
+    return await continueSession(
+      deps,
+      environmentPath,
+      sessionId,
+      cwd,
+      await deps.whereabouts(sessionId),
+      writer.accepted
+    )
+  } finally {
+    writer.dispose()
+  }
+}
+
+async function continueSession(
+  deps: ResumeDependencies,
+  environmentPath: AbsolutePath,
+  sessionId: SessionId,
+  cwd: AbsolutePath,
+  found: Whereabouts,
+  accepted?: (id: AttachId) => void
+): Promise<ResumeClaim> {
   if (found.running) {
     // Im Hintergrund genügt das Anhängen.
     if (found.location === 'background') return {}
@@ -126,17 +159,24 @@ async function resumeInFolder(
   if (await runsUnderNewId(deps, sessionId)) {
     throw new Failed('elsewhere', messages().failures.resume.newId)
   }
+  if (accepted) await checkLaunch(deps, environmentPath, cwd)
   await deps.wake?.(sessionId)
   if (found.stoppedAttachId) {
-    if (deps.canLaunch && !(await deps.canLaunch())) throw new Failed('gone', messages().failures.common.launchDenied)
+    await checkLaunch(deps, environmentPath, cwd)
     // `claude attach` weckt sie gleich; ihr Prozess startet erst dann.
     deps.holdStarting(found.stoppedAttachId, sessionId)
     return { attachId: found.stoppedAttachId }
   }
   const worktree = await deps.worktreeOf(environmentPath, cwd)
-  if (deps.canLaunch && !(await deps.canLaunch())) throw new Failed('gone', messages().failures.common.launchDenied)
-  await resumeInBackground(deps, sessionId, cwd, worktree && worktreeEnvironment(worktree))
+  await checkLaunch(deps, environmentPath, cwd)
+  await resumeInBackground(deps, sessionId, cwd, worktree && worktreeEnvironment(worktree), accepted)
   return {}
+}
+
+async function checkLaunch(deps: ResumeDependencies, root: AbsolutePath, cwd: AbsolutePath) {
+  if (deps.canLaunch && !(await deps.canLaunch())) throw new Failed('gone', messages().failures.common.launchDenied)
+  if (deps.terminalAllowed && !deps.terminalAllowed(root, cwd))
+    throw new Failed('invalid-input', messages().failures.common.executionDenied)
 }
 
 async function runsUnderNewId(
@@ -157,27 +197,36 @@ async function resumeInBackground(
   { cli, sessionIdOf, holdStarting }: ResumeDependencies,
   sessionId: SessionId,
   cwd: string,
-  env: Readonly<Record<string, string>> | undefined
+  env: Readonly<Record<string, string>> | undefined,
+  accepted?: (id: AttachId) => void
 ): Promise<void> {
   const { attachId, output, copy } = await cli.resumeInBackground(sessionId, cwd, env)
   // Lief die Session doch schon, startet `claude` stattdessen eine Kopie. Das
   // sagt seine Ausgabe, und die ID danach ist eine andere. Eins davon genügt.
-  if (copy) await rejectCopy(cli, attachId, output)
+  if (copy) await rejectCopy(cli, attachId, output, accepted)
   const unchecked = (message: string): Error => new Failed('cli-failed', `${message}\n${output}`)
   const startedId = await sessionIdOf(attachId).catch((error: unknown) => {
+    accepted?.(attachId)
     throw unchecked(messages().failures.resume.listFailed(attachId, String(error)))
   })
+  if (startedId && startedId !== sessionId) await rejectCopy(cli, attachId, output, accepted)
+  accepted?.(attachId)
   if (!startedId) throw unchecked(messages().failures.resume.notListed(attachId))
-  if (startedId !== sessionId) await rejectCopy(cli, attachId, output)
   // Erst nach der Prüfung auf eine Kopie: Die hat auch eine andere ID.
   holdStarting(attachId, sessionId)
 }
 
 /** Räumt die Kopie weg und wirft immer, mit der Auskunft, was aus ihr wurde. */
-async function rejectCopy(cli: Pick<ClaudeCli, 'stop' | 'remove'>, attachId: AttachId, output: string): Promise<never> {
+async function rejectCopy(
+  cli: Pick<ClaudeCli, 'stop' | 'remove'>,
+  attachId: AttachId,
+  output: string,
+  accepted?: (id: AttachId) => void
+): Promise<never> {
   const removed = await cli
     .stop(attachId)
     .then(async ({ exitCode }) => exitCode === 0 && (await cli.remove(attachId)).exitCode === 0)
     .catch(() => false)
+  if (!removed) accepted?.(attachId)
   throw new Failed('cli-failed', `${messages().failures.resume.copy(attachId, removed)}\n${output}`)
 }

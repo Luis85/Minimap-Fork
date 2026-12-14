@@ -7,9 +7,10 @@ interface Folder {
   path: AbsolutePath
 }
 type WriterKind = 'chat' | 'direct' | 'workflow' | 'terminal' | 'automatic'
-export type ConfirmWriter = (path: AbsolutePath, owners: WriterKind[]) => Promise<boolean>
+export type ConfirmWriter = (path: AbsolutePath, owners: Pick<CheckoutWriter, 'kind' | 'label'>[]) => Promise<boolean>
 export interface CheckoutWriter {
   kind: WriterKind
+  label?: string | undefined
   /** Bereits durch die Workflow-Zustellung reservierte Zielsession. */
   reuse?: SessionId
   confirm?: ConfirmWriter | undefined

@@ -10,7 +10,9 @@ interface Sources extends Pick<WorktreeFiles, 'directoryId' | 'realPath'> {
   platform: PathPlatform
   linked(root: string): Promise<string[]>
   reserve(path: string): Disposable | undefined
-  occupied(root: AbsolutePath): Promise<(path: string, owner?: CheckoutWriter) => boolean | string>
+  occupied(
+    root: AbsolutePath
+  ): Promise<(path: string, owner?: CheckoutWriter) => false | 'blocked' | { ids: string[]; labels: string[] }>
 }
 
 // Nur der Hauptprozess führt einen Schlüssel wieder auf einen frisch geprüften Ordner zurück.
@@ -47,12 +49,13 @@ export function createNativeFolders(sources: Sources): NativeFolders {
     const external = await occupancy()
     const previous = writing(folder)
     if (!external && !previous.length) return take(root, folder, owner)
-    if (external === true || !owner.confirm || !previous.every((item) => item.owner.canShare?.())) return busy
-    const names = previous.map((item) => item.owner.kind)
-    if (external) names.push('terminal')
+    if (external === 'blocked' || !owner.confirm || !previous.every((item) => item.owner.canShare?.())) return busy
+    const names = previous.map(({ owner }) => ({ kind: owner.kind, label: owner.label }))
+    if (external) for (const label of external.labels) names.push({ kind: 'terminal', label })
     if (!(await owner.confirm(folder.path, names))) return busy
     const latest = await occupancy()
-    if (latest && latest !== external) return busy
+    if (latest && (latest === 'blocked' || !external || latest.ids.some((id) => !external.ids.includes(id))))
+      return busy
     if (writing(folder).some((item) => !previous.includes(item) || !item.owner.canShare?.())) return busy
     return take(root, folder, owner)
   }

@@ -1,5 +1,5 @@
 import type { Disposable } from '../../ports/disposable'
-import type { NativeFolders } from '../../ports/native-folders'
+import type { CheckoutWriter, NativeFolders } from '../../ports/native-folders'
 import type { DialogHost } from '../../ports/host-dialog'
 import { confirmWriter } from './confirm-writer'
 import { randomUUID } from 'node:crypto'
@@ -34,7 +34,7 @@ async function target(files: ShellDependencies['files'], root: AbsolutePath, fol
 interface Transfer {
   cwd: AbsolutePath
   permitted: () => boolean
-  takeWriter: () => Disposable
+  takeWriter: (direct?: CheckoutWriter) => Disposable
   recheck: () => Promise<boolean>
 }
 
@@ -51,14 +51,13 @@ async function reserveDirect(
   root: AbsolutePath,
   cwd: AbsolutePath,
   page: Page,
-  canShare: () => boolean,
+  owner: CheckoutWriter,
   handoff?: Transfer
 ) {
   if (handoff) return { value: undefined }
   const result = await direct.nativeSessions.claimWriter(root, cwd, {
-    kind: 'direct',
-    confirm: confirmWriter(direct.system.dialog, page),
-    canShare
+    ...owner,
+    confirm: confirmWriter(direct.system.dialog, page)
   })
   if ('reason' in result) return result.reason === 'missing-folder' ? missing : unavailable
   return result
@@ -105,7 +104,8 @@ export async function startDirect(
     const shellId = 'agent-' + id
     const agent = input.instanceId
     const canShare = () => started && parts.terminals.shellsOf(page).some((s) => s.shellId === shellId && !s.ended)
-    const reservation = await reserveDirect(direct, root, cwd, page, canShare, handoff)
+    const owner: CheckoutWriter = { kind: 'direct', label: shellId, canShare }
+    const reservation = await reserveDirect(direct, root, cwd, page, owner, handoff)
     if ('reason' in reservation) return reservation
     use = reservation.value
     const reply = await launch()
@@ -122,7 +122,7 @@ export async function startDirect(
         command: { ...reply.value, name: agent },
         takeFolderUse: () => {
           taken = true
-          if (handoff) use = handoff.takeWriter()
+          if (handoff) use = handoff.takeWriter(owner)
           return {
             dispose() {
               use?.dispose()

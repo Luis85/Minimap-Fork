@@ -1,6 +1,8 @@
 import { nativeQueue } from './native-queue'
 export const nativeChat = {
   writer: {
+    separate: 'Neue Session im eigenen Worktree …',
+    choose: 'Zurück zur Ordnerwahl',
     title: 'Ein anderer Auftrag kann diese Dateien ändern',
     risk: 'Beide Aufträge könnten Änderungen überschreiben. Wähle möglichst einen eigenen Worktree oder warte, bis der Ordner frei ist.',
     chat: 'Agent im Chat',

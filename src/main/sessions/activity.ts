@@ -19,6 +19,7 @@ import type { ClaudeData } from '../ports/claude-data'
 import type { Logger } from '../ports/logger'
 import { createDeviationLog } from './deviation-log'
 import type { SessionId } from '../../shared/brands'
+import type { pendingBackground } from './background-writer'
 
 /** Nach so vielen Fehlern am Stück ist der alte Stand zu alt, um ihn zu zeigen. */
 const MAX_FAILURES = 5
@@ -119,6 +120,7 @@ function byAttachId(snapshot: Map<SessionId, TrackedActivity>): Map<string, Sess
 export function watchActivity(
   sources: {
     cli: Pick<ClaudeCli, 'listAgents'>
+    background?: ReturnType<typeof pendingBackground>
     data: Pick<ClaudeData, 'readHostApp'>
     log: Pick<Logger, 'error' | 'info'>
   },
@@ -362,7 +364,9 @@ export function watchActivity(
   /** Fragt den Stand ab. `true`: Ein vergessener Ort gilt wieder. */
   async function refresh(startedAt: number): Promise<boolean> {
     try {
+      const reconcile = sources.background?.begin()
       sessions = await query(startedAt)
+      if (!disposed && reconcile) await reconcile(sessions, () => list(true))
       failures = 0
       return settle(startedAt)
     } catch (error) {

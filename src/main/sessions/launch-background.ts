@@ -83,7 +83,11 @@ export async function launch(
   filled: StartInput,
   cwd: AbsolutePath,
   env: ExtraEnvironment,
-  { progress, viaTerminal }: { progress: (phase: StartPhase) => void; viaTerminal: RunInTerminal | undefined }
+  {
+    progress,
+    viaTerminal,
+    accepted
+  }: { progress: (phase: StartPhase) => void; viaTerminal: RunInTerminal | undefined; accepted: (id: AttachId) => void }
 ): Promise<{ sessionId: SessionId; attachId: AttachId; cwd: AbsolutePath }> {
   const { platform, cli, data, sessionIdOf } = dependencies
   if (dependencies.canLaunch && !(await dependencies.canLaunch()))
@@ -93,6 +97,7 @@ export async function launch(
   const { attachId, output } = await timeOperation('sessions:start.cli', () =>
     viaTerminal ? runInTerminal(viaTerminal, dependencies, filled, cwd, env) : cli.startInBackground(filled, cwd, env)
   )
+  accepted(attachId)
   // Die App führt jede Session unter ihrer vollen ID.
   const text = messages().failures.newSession
   progress('discovering')

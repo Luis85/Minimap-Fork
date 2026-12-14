@@ -80,9 +80,10 @@ async function existing(parts: Parts, request: PromptRequest, prompt: string, al
   try {
     const hold = await parts.claimWriter?.(request.environment, request.cwd ?? request.environment, {
       kind: 'workflow',
+      label: request.reuse.runId,
       reuse: id
     })
-    if (hold && 'reason' in hold) return failed
+    if (hold && 'reason' in hold) return hold.reason === 'busy' ? { reason: 'checkout-busy' as const } : failed
     try {
       return await sendExisting(parts, request, session, prompt, current)
     } finally {
