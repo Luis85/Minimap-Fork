@@ -1,4 +1,5 @@
 ---
+stage: build
 references:
   - .scratch/app-rahmen/specs/seitenleiste.md
   - .scratch/app-rahmen/prototype/seitenleiste/README.md
@@ -41,3 +42,4 @@ Plan: [`specs/seitenleiste.md`](../specs/seitenleiste.md), Entscheidungen 2, 14 
 - [ ] `npm run check` und `npm run quality:change` grün
 
 ## Comments
+- 2026-12-14: gebaut in Welle 1 auf `feature/app-rahmen-seitenleiste` (3550d72ec, dd3abeb36), Prüfung am Ende. Offen bis zum Schluss: E2E mit `sidebarTab(…)`, `npm run check` und `quality:change`.
