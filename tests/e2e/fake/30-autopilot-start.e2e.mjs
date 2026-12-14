@@ -9,7 +9,7 @@ import { mkdir, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { projectName } from '../fixtures/fixtures.mjs'
 import { host } from '../support/driver.mjs'
-import { expect, find, test, e2eRoot, inPage, page, waitUntil } from '../support/harness.mjs'
+import { expect, find, findAll, test, e2eRoot, inPage, page, waitUntil } from '../support/harness.mjs'
 import { project, environmentReady } from './support/shared.mjs'
 import { nordlicht } from './support/nordlicht.mjs'
 
@@ -99,8 +99,8 @@ nordlicht(({ openProject, startPage }) => {
       )
     })
 
-    test.afterEach(async ({}, info) => {
-      if (info.status === 'passed') await finish(worktree)
+    test.afterEach(async () => {
+      if (test.info().status === 'passed') await finish(worktree)
       else await writeFile(agentsFile, agents)
       await rm(answersFile, { force: true })
       await rm(worktrees, { recursive: true, force: true })
@@ -175,7 +175,8 @@ nordlicht(({ openProject, startPage }) => {
         expect(await start()).toMatchObject({ sessionId })
         const started = JSON.parse(await readFile(agentsFile, 'utf8')).filter((item) => item.sessionId === sessionId)
         expect(started).toHaveLength(1)
-        const tile = find('//article[.//h2[normalize-space(.)="#02 Zwei"]]')
+        const tile = findAll('//article[.//h2[normalize-space(.)="#02 Zwei"]]')
+        await expect(tile).toHaveCount(1)
         await expect(find('.tile-meta .location', tile)).toContainText('automatisch')
       })
     }
