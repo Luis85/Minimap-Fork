@@ -42,13 +42,13 @@ Kategorien: **1** Schritt einer Journey; **2** nach unten (Test neu geschrieben,
 | --- | --- | --- | --- |
 | 05-a „zeigt den Git-Branch in der Statusleiste und folgt einem Wechsel“ | 05:34 | anderer Job | Job 08 „Parallel in Worktrees arbeiten“, technik/213 (Übergabe dort unter `## Comments`); bleibt als einziger Fall in der Datei |
 | 05-b „zeigt den Start in einem Rahmen und lässt Claude Code dort nach dem Vertrauen fragen“ | 05:53 | 1 | UC 1, Abzweig „Claude Code fragt im Rahmen nach dem Vertrauen; nach „j“ läuft die Session“ (Bilder `start-schritte`, `start-gescheitert`) |
-| · Rahmen bleibt, wo er ist (`rectsOfSession`) | 05:66 | 3 | Lage der Schritte: `StartSteps.test.ts:35`; der Rahmen wechselt nicht, weil Schritte und Terminal im selben `TerminalFrame` stehen (Journey Schritt 8) |
+| · Rahmen bleibt, wo er ist (`rectsOfSession`) | 05:66 | 3 | ohne Ersatz: Lage in Pixeln, keine Grenze; die Journey zeigt in Schritt 8 das Terminal im selben Rahmen. Alle Schritte stehen von Anfang an: `StartSteps.test.ts:35` |
 | · keine Meldung in der Ecke (`operation-stack`) | 05:72 | 3 | `tests/unit/renderer/src/stores/new-session.test.ts:47` (Fehler im Vollbild, nicht als Meldung); Journey Schritt 3 |
-| 05-c „behält die Größe des Terminals beim Umzug zwischen Kachel und Vollbild“ | 05:106 | 1 | UC 2 „Getipptes kommt in der Session an; ihr Terminal behält die Größe zwischen Kachel und Vollbild“, Schritte 3 und 6 |
+| 05-c „behält die Größe des Terminals beim Umzug zwischen Kachel und Vollbild“ | 05:106 | 1 | UC 2 „Getipptes kommt in der Session an; ihr Terminal behält die Größe zwischen Kachel und Vollbild“, Schritte 3 und 5 |
 | 05-d „zeigt nach Platzhaltern und synchronisierter Ausgabe das Bild und zeichnet nach einer Größenänderung neu“ | 05:146 | 1 | UC 2, Abzweig „Nach einer Größenänderung des Fensters zeichnet die Session in der neuen Größe“ |
 | 05-e „misst die Leisten über dem Terminal im Vollbild“ | 05:226 | | |
 | · Messung (nur Protokoll `MESSUNG10`, Bilder nur mit `MINIMAP_E2E_SHOTS10`) | 05:259 | 3 | prüfte nichts; einmalige Messung für Feinschliff 10 |
-| · Angaben beginnen nie mit „·“ | 05:271 | 1 | UC 2 Hauptweg, Schritt 4 (berechnetes CSS, darum im Fenster) |
+| · Angaben beginnen nie mit „·“ | 05:271 | 3 | ohne Ersatz: Die Sessions der Ausgangslage haben immer ein Statuswort vorn, die Prüfung trifft den Fall ohne Statuswort nie. Die Regel ist CSS (`SessionHeader.vue:283`, `:287`), das happy-dom nicht berechnet |
 | 05-f „nennt eine unbenannte Session überall gleich“ | 05:287 | | |
 | · Name aus der ersten Antwort | 05:294 | 3 | `tests/unit/shared/session-title.test.ts:9`, `tests/unit/renderer/src/sessions/session-names.test.ts:10` |
 | · Kachel, Kopfzeile, Auswahl daneben | 05:320 | 3 | `tests/unit/renderer/src/components/sessions/session-without-title.ssr.test.ts:26` |
@@ -58,16 +58,16 @@ Kategorien: **1** Schritt einer Journey; **2** nach unten (Test neu geschrieben,
 
 | Fall | Datei:Zeile | Kat. | Ziel |
 | --- | --- | --- | --- |
-| 07-a „zeigt das Terminal erst, wenn sein Bild steht, und gibt vorher Getipptes weiter“ | 07:35 | 1 | UC 1 „Vor dem ersten Bild Getipptes kommt als Eingefügtes in der neuen Session an“ (Bild `start-erstes-bild`); statt Alt-Klick „Mit Optionen“ (gleicher Dialog, Alt-Klick: `NewSessionCard.test.ts`) |
+| 07-a „zeigt das Terminal erst, wenn sein Bild steht, und gibt vorher Getipptes weiter“ | 07:35 | 1 | UC 1 „Vor dem ersten Bild Getipptes kommt als Eingefügtes in der neuen Session an“ (Bild `start-erstes-bild`); statt Alt-Klick „Mit Optionen“ (derselbe Dialog; Alt-Klick ohne eigenen Test) |
 | · Zeilen der Schritte rücken nicht (T6) | 07:52 | 3 | `StartSteps.test.ts:35` (alle Schritte von Anfang an) |
 | · Klick auf die Schritte nimmt die Tastatur nicht (T3) | 07:69 | 1 | UC 1 Hauptweg, Schritt 5; dazu `StartSteps.test.ts:167` |
-| · Rahmen bleibt, Statuswort nicht mehr „startet“ | 07:78 | 3 | `SessionHeader.test.ts` (Statuswort), Lage wie 05-b |
+| · Rahmen bleibt, Statuswort nicht mehr „startet“ | 07:78 | 3 | Statuswort „startet“ nur beim Start: `SessionHeader.test.ts:193`, `:224`; Lage ohne Ersatz wie bei 05-b |
 | 07-b „zeigt den Grund, wenn attach vor dem ersten Bild endet, und versucht es erneut“ | 07:90 | 1 | UC 5 „Kachel und Vollbild nennen den Grund; „Erneut versuchen“ hängt neu an“, Schritte 4 bis 7 (Bild `anhaengen-gescheitert`) |
 | 07-c „zeigt auf der Kachel, wenn attach scheitert, und hängt über den Knopf neu an“ | 07:130 | 1 | dieselbe Journey, Schritte 1 bis 3 (Bild `kachel-gescheitert`); derselbe `scheitert…`-Fixture, darum eine Journey statt Hauptweg und Abzweig |
 | 07-d „hängt nach einem Absturz des Helfers … wieder an (terminal/70)“ (nur Windows) | 07:171 | 1 | UC 5, Abzweig „Nach einem Absturz des Helfers hängt jede Kachel von selbst wieder an, mit einem Hinweis“ |
 | 07-e „zeigt im Vollbild „Neu verbinden“, wenn attach mit Fehler endet, und verbindet damit neu“ | 07:245 | 1 | UC 5, Abzweig „„Neu verbinden“ hängt wieder an, nachdem attach mit Code 1 endete“ (Bild `vollbild-beendet`) |
 | 07-f „zeigt Fortschritt und Ergebnis beim Beenden einer Session“ | 07:291 | 1 | UC 7 „Die Session ist beendet, Fortschritt und Ergebnis stehen im Fenster“ |
-| · Reihenfolge der Vorgänge im Diagnoseexport (`sessions:stop.*`) | 07:349 | 3 | `tests/unit/main/quit/stop.test.ts:64`, `:79`, `:142` (Trennen, erneute Abfrage, `claude stop`); `stop-from-window.test.ts:72` (Abfrage vorher) |
+| · Reihenfolge der Vorgänge im Diagnoseexport (`sessions:stop.*`) | 07:349 | 3 | Reihenfolge: `tests/unit/main/quit/stop.test.ts:64`, `:79`, `:142`; `stop-from-window.test.ts:72`; Vorgänge im Export: `tests/unit/main/adapters/electron/diagnostics.test.ts:89`, `:101` |
 | 07-g „zeigt die Farben aus claude attach und stellt xterm.js auf die Plattform ein“ | 07:370 | | |
 | · Truecolor kommt an | 07:411 | 1 | UC 2 Hauptweg, Schritt 2 |
 | · ConPTY, Schrift, Vordergrund | 07:412 | 3 | `tests/unit/renderer/src/terminal/terminal-look.test.ts:8`, `:15`, `:21`; `use-terminal-font.test.ts:10` |
@@ -81,9 +81,9 @@ Kategorien: **1** Schritt einer Journey; **2** nach unten (Test neu geschrieben,
 | 15-c „zeigt die Kürzel in den Tooltips“ | 15:200 | | |
 | · „Neue Session“, de und en | 15:204 | 3 | `tests/unit/renderer/src/app/shortcut.test.ts:43` |
 | · Reiter „Work (Ctrl+Shift+S)“ | 15:210 | 2 neu | `tests/unit/renderer/src/components/frame/SidePanel.test.ts:86` |
-| · ⋯-Menü nennt Strg+Umschalt+D und U | 15:212 | 3 | `shortcut.test.ts:29` bis `:34` |
+| · ⋯-Menü nennt Strg+Umschalt+D und U | 15:212 | 3 | ohne Ersatz für das Menü selbst; die Texte mit Kürzel: `shortcut.test.ts:29` bis `:34` |
 | · „Zurück zu den Sessions (Ctrl+Shift+G)“ | 15:221 | 2 neu | `tests/unit/renderer/src/components/sessions/EndedList.test.ts:25` |
-| · Sprache über das Menü, englische Ansichten | 15:226 | 3 | Stufe `sprache` (`tests/e2e/sprache/gemerkt.e2e.mjs:18`), Texte: `shortcut.test.ts:22` (de, en) und `menu-template.test.ts:50` |
+| · Sprache über das Menü, englische Ansichten | 15:226 | 3 | Umschalten über das Menü: Stufe `sprache` (`tests/e2e/sprache/gemerkt.e2e.mjs:18`); englische Kürzel-Texte: `shortcut.test.ts:22`, `:43`; die englischen Namen der Ansichten („All sessions“, „Switch Workspace“) ohne eigenen Test, sie stehen nur im Katalog |
 
 **`19-umbenennen.e2e.mjs`**
 
@@ -121,7 +121,7 @@ Je Journey eine Wirkung im Produkt kurz zurückgenommen, mit `npm run build:e2e`
 | --- | --- | --- |
 | UC 1 „Vor dem ersten Bild Getipptes kommt als Eingefügtes in der neuen Session an“ (7 Schritte) | `terminal.paste(typed)` im Watch auf `shown`, `TerminalPane.vue` | 7 „Mitschrift: das Getippte als Eingefügtes“ |
 | UC 1 „Claude Code fragt im Rahmen nach dem Vertrauen; nach „j“ läuft die Session“ (9) | `emit('confirm')` in `StartFailure.vue` | 7 „„In Minimap bestätigen““ |
-| UC 2 „Getipptes kommt in der Session an; ihr Terminal behält die Größe zwischen Kachel und Vollbild“ (6) | `api.terminal.write` in `input()`, `TerminalPane.vue` | 5 „„weiter bitte“ tippen, Enter“. Ein erster Versuch (Statuswort per CSS ausgeblendet) blieb grün, weil die nächste Angabe ohne „·“ beginnt |
+| UC 2 „Getipptes kommt in der Session an; ihr Terminal behält die Größe zwischen Kachel und Vollbild“ (5) | `api.terminal.write` in `input()`, `TerminalPane.vue` | 4 „„weiter bitte“ tippen, Enter“ (damals Schritt 5). Ein erster Versuch gegen den Schritt „Kopfzeile beginnt mit dem Status“ blieb grün; der Schritt prüfte in dieser Ausgangslage nichts und ist gestrichen (Tabelle oben, 05:271) |
 | UC 2 „Nach einer Größenänderung des Fensters zeichnet die Session in der neuen Größe“ (5) | `api.terminal.resize` im `resizeThrottle`, `TerminalPane.vue` | 5 „attach zeichnet in der neuen Größe“ |
 | UC 2 „Strg+V, Umschalt+Enter und Rechtsklick wirken wie in Windows Terminal, auch im Mausmodus“ (7, nur Windows) | nicht möglich, siehe unten | scheitert hier ohne Eingriff an 3 „Text in die Zwischenablage legen, Strg+V“ |
 | UC 3 „Jedes Kürzel führt aus dem Terminal zum Ziel, die Session bekommt keins“ (10, nur Windows) | `switchesPane` in `terminal-keys.ts` | 7 „Strg+Alt+Rechts, Strg+Umschalt+W“ (Ansage „Feld 2 von 2“) |
@@ -132,10 +132,10 @@ Je Journey eine Wirkung im Produkt kurz zurückgenommen, mit `npm run build:e2e`
 | UC 6 „/rename kommt in der Session an; Kopfzeile und Kachel tragen den neuen Namen“ (7) | Befehl `/rename` in `src/main/rename/index.ts` (zu `/umbenennen`) | 3 „„Umbenennen …“, „Aus der Kopfzeile“ und Enter“ |
 | UC 7 „Die Session ist beendet, Fortschritt und Ergebnis stehen im Fenster“ (7 unter Windows, 5 sonst) | `deps.cli.stop` in `src/main/quit/stop.ts` (nach 1,5 s Erfolg ohne `claude stop`) | 7 „agents.json: claude stop hat die Session beendet“ |
 
-**Zwischenablage auf diesem Rechner:** In der Sitzung dieses Writers war die Zwischenablage von Windows nicht erreichbar (`Get-Clipboard` und `Set-Clipboard` scheitern mit „Der angeforderte Clipboard-Vorgang war nicht erfolgreich“; `host.clipboard.read()` liefert nach `write` einen leeren Text). Daran scheitern die beiden Journeys mit Zwischenablage und ebenso der unveränderte alte Fall „Shell behält lange Unicode-Ausgabe …“ in `69-terminals-ausgabe-links.e2e.mjs`. Bis zum ersten Schritt mit Zwischenablage liefen beide Journeys grün. Grün und „Rot sehen“ für sie stehen aus, auf einem Rechner mit Zwischenablage (Orchestrator oder CI).
+**Zwischenablage auf diesem Rechner:** In der Sitzung dieses Writers war die Zwischenablage von Windows nicht erreichbar (`Get-Clipboard` und `Set-Clipboard` scheitern mit „Der angeforderte Clipboard-Vorgang war nicht erfolgreich“; `host.clipboard.read()` liefert nach `write` einen leeren Text). Daran scheitern die beiden Journeys mit Zwischenablage und ebenso der unveränderte alte Fall „Shell behält lange Unicode-Ausgabe …“ in `69-terminals-ausgabe-links.e2e.mjs`. Bis zum ersten Schritt mit Zwischenablage liefen beide Journeys grün. `GetOpenClipboardWindow` nennt kein Fenster, das die Zwischenablage hält; der Grund liegt in der Umgebung der Sitzung, nicht in einem Prozess. Grün und „Rot sehen“ für die beiden Journeys stehen aus, auf einem Rechner mit Zwischenablage (Orchestrator oder CI); die alten Fälle dazu (12-e, 12-g, 69 Session) sind schon gelöscht.
 
 ### E2E-Läufe (14. Dezember 2026, Windows)
 
-- `MINIMAP_E2E_GREP='Mit einer Session arbeiten' node tests/e2e/run.mjs --stage=fake` (Endstand): 10 bestanden, 0 übersprungen, 2 gescheitert (die Journeys mit Zwischenablage, siehe oben), 2,2 min.
+- `MINIMAP_E2E_GREP='Mit einer Session arbeiten' node tests/e2e/run.mjs --stage=fake` (Endstand, nach den letzten Änderungen): 10 bestanden, 0 übersprungen, 2 gescheitert (die Journeys mit Zwischenablage, siehe oben), 2,3 min.
 - Was in alten Dateien bleibt: „zeigt den Git-Branch in der Statusleiste …“ 1 bestanden (16 s); „die Shell öffnet Web-Links …“ 1 bestanden (16 s); „Shell behält lange Unicode-Ausgabe …“ gescheitert an der Zwischenablage (wie oben, Fall unverändert).
 - Journeys neu: 12 (davon 4 nur unter Windows). Alte Fälle entfernt: 20 von 23 (bleiben 05-a, 69-a, 69-c). `minimumPassed.fake` setzt der Orchestrator nach dem Merge.

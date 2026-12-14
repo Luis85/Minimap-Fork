@@ -33,19 +33,15 @@ const colorInTile = (title) =>
     return null
   }, title)
 
-/** Ob die Kopfzeile im Vollbild mit dem Statuswort beginnt und nie mit „·“ (Feinschliff 10). */
-const headerLead = () =>
-  inPage(() => {
-    const shown = [...document.querySelectorAll('.fullscreen:not(.hidden) header.bar .facts > *')].find(
-      (element) => getComputedStyle(element).display !== 'none'
-    )
-    if (!shown) return 'keine Angaben'
-    return shown.classList.contains('status-word') ? 'Status' : getComputedStyle(shown, '::before').content
-  })
-
 nordlicht(({ openProject }) => {
   test.describe('Mit einer Session arbeiten › Session öffnen und tippen', () => {
-    const { runInBackground, attachStarted } = ausgangslage({ clipboard: isWindows, windowSize: true })
+    const { runInBackground, attachStarted } = ausgangslage({ clipboard: isWindows })
+    /** Die Größe des Fensters vor dem Verkleinern; `afterEach` stellt sie wieder her. */
+    let windowSize
+    test.afterEach(async () => {
+      if (windowSize) await host.window.resize({ containing: 'Nordlicht' }, windowSize[0], windowSize[1])
+      windowSize = undefined
+    })
 
     test('Getipptes kommt in der Session an; ihr Terminal behält die Größe zwischen Kachel und Vollbild', async () => {
       const attachId = 'tippen03'
@@ -66,10 +62,6 @@ nordlicht(({ openProject }) => {
       await test.step('Kachel öffnen', async () => {
         await openTile(sessionTitle).click()
         await expect.poll(() => terminalSize()).toEqual(inTile)
-      })
-
-      await test.step('Die Kopfzeile beginnt mit dem Status, nicht mit „·“', async () => {
-        await expect.poll(headerLead).toMatch(/^(Status|none)$/)
       })
 
       await test.step('„weiter bitte“ tippen, Enter', async () => {
@@ -110,7 +102,8 @@ nordlicht(({ openProject }) => {
       })
 
       await test.step('Fenster verkleinern', async () => {
-        const [width, height] = (await host.window.size({ containing: 'Nordlicht' })) ?? [0, 0]
+        windowSize = await host.window.size({ containing: 'Nordlicht' })
+        const [width, height] = windowSize ?? [0, 0]
         await host.window.resize({ containing: 'Nordlicht' }, width - 240, height - 120)
         await expect.poll(() => terminalSize()).not.toEqual(first)
       })

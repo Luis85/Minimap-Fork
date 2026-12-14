@@ -2,8 +2,7 @@
 // Hintergrund, je Journey mit eigener attachId. Das nachgebaute `claude attach`
 // (tests/e2e/fixtures/terminal-fixture.cjs) schreibt jede Eingabe in `eingabe-<attachId>`; der Anfang
 // der attachId wählt sein Verhalten (`scheitert…`, `kaputt…`, `echt…`, `maus…`, sonst ein Prompt).
-// Wie in Job 05 (`jobs/05-agenten-kontext-geben/ausgangslage.mjs`), dazu Zwischenablage, Ansicht und
-// Fenstergröße für alle Journeys des Jobs.
+// Wie in Job 05 (`jobs/05-agenten-kontext-geben/ausgangslage.mjs`), dazu Zwischenablage und Ansicht.
 import { readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { sessionTitles } from '../../fixtures/fixtures.mjs'
@@ -72,23 +71,20 @@ export const terminalText = (title) =>
 
 /**
  * Hängt die Hooks des Jobs an den umgebenden `describe`: `agents.json` lesen und nach jeder Journey
- * zurückschreiben, dazu auf Wunsch Zwischenablage und Größe des Fensters.
+ * zurückschreiben, dazu auf Wunsch die Zwischenablage; die Ansicht (`host.viewport`) immer.
  */
-export function ausgangslage({ clipboard = false, windowSize = false } = {}) {
+export function ausgangslage({ clipboard = false } = {}) {
   let agents
   let clipboardBefore
-  let sizeBefore
   test.beforeAll(async () => {
     agents = await readFile(agentsFile, 'utf8')
   })
   test.beforeEach(async () => {
     if (clipboard) clipboardBefore = await host.clipboard.read()
-    if (windowSize) sizeBefore = await host.window.size({ containing: 'Nordlicht' })
   })
   test.afterEach(async () => {
     await writeFile(agentsFile, agents)
     if (clipboard) await host.clipboard.write(clipboardBefore)
-    if (sizeBefore) await host.window.resize({ containing: 'Nordlicht' }, sizeBefore[0], sizeBefore[1])
     await host.viewport.clear()
   })
 

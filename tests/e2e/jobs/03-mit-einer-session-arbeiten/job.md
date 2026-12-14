@@ -11,7 +11,7 @@ Aus Nordlicht (`seedFixtures`): Umgebung Nordlicht, die beendete Session „Star
 `ausgangslage.mjs` legt zusätzlich an:
 
 - **Sessions im Hintergrund:** „Startseite entwerfen“ oder eine eigene Session mit Namen als `background`, `idle` in `agents.json`, je Journey mit eigener `attachId`. Ihr Anfang wählt das Verhalten des nachgebauten `claude attach` (`tests/e2e/fixtures/terminal-fixture.cjs`): `scheitert…`, `kaputt…`, `echt…`, `maus…`, `eingabe…` (`fake-claude-prompt.cjs`), sonst ein Prompt mit farbiger Zeile. `beforeAll` liest `agents.json`, `afterEach` schreibt sie zurück.
-- **Zwischenablage** (Use Cases 2 unter Windows und 4), **Größe des Fensters** (Use Case 2): `beforeEach` liest, `afterEach` stellt zurück; die Ansicht (`host.viewport`) setzt `afterEach` immer zurück.
+- **Zwischenablage** (Use Cases 2 unter Windows und 4): `beforeEach` liest, `afterEach` stellt zurück; die Ansicht (`host.viewport`) setzt `afterEach` immer zurück. Die Größe des Fensters stellt der Abzweig „Nach einer Größenänderung …“ in seinem `afterEach` wieder her.
 - **Transkript** von „Startseite entwerfen“ (Use Case 6): `beforeAll` liest, `afterEach` schreibt es zurück und löscht den Aufruf `eingabe03.json`.
 
 ## 1. Neue Session starten
@@ -57,9 +57,8 @@ Datei: `session-oeffnen-und-tippen.e2e.mjs`
 1. Umgebung Nordlicht öffnen → die Kachel „Startseite entwerfen“ hat ihr Terminal.
 2. Die Kachel zeigt die farbige Zeile aus `attach` → Truecolor `#d77757`.
 3. Kachel öffnen → Vollbild-Terminal mit den Spalten und Zeilen der Kachel.
-4. Kopfzeile → beginnt mit dem Status, nie mit „·“.
-5. „weiter bitte“, Enter → Mitschrift `weiter bitte\r`.
-6. Zurück ins Raster → die Kachel hat wieder dieselbe Größe.
+4. „weiter bitte“, Enter → Mitschrift `weiter bitte\r`.
+5. Zurück ins Raster → die Kachel hat wieder dieselbe Größe.
 
 ### Journey (Abzweig): Nach einer Größenänderung des Fensters zeichnet die Session in der neuen Größe
 
