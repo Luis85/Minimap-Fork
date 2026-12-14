@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 04: Übersicht öffnen
 
 **What to build:** `?` außerhalb von Eingaben, Cmd+/ (macOS) bzw. F1 (Windows, Linux) überall (auch aus dem Terminal) und der Menüeintrag Hilfe → Tastenkürzel öffnen den Dialog aus 03, mit den Grenzen aus der Spec.
@@ -24,3 +28,4 @@
 
 - Entscheidungen: `spec.md`, „Öffnen“, „Grenzen“. Verhalten zum Ausprobieren im Clickdummy (`prototype/uebersicht/clickdummy.html`: ins Raster, ins Filterfeld, ins Terminal klicken und `?` drücken).
 - 14.12.2026: Claude Code bindet Cmd+/ und Ctrl+/ nicht, aber Ctrl+_ an „Rückgängig“ (code.claude.com/docs/en/keybindings); Terminals senden für Ctrl+/ meist dasselbe Zeichen. Der Nutzer hat entschieden: Cmd+/ unter macOS, F1 unter Windows und Linux (Spec, „Öffnen“). Ticket 02 führt `?` und `{ darwin: 'Command+/', other: 'F1' }` schon als Katalog-Eintrag `key-overview`; dieses Ticket ersetzt das Kürzel mit Modifier durch den Register-Befehl.
+- Gebaut in Welle 3 (9f439b3e3, f170b6239, e403d17de, 154c8b23c, 84f8aab72, bc72714e2), Prüfung am Ende. `check:fast` grün, E2E `71-tastenkuerzel` 4/4. Zusatz: Cmd+/ ist unter macOS im Markdown-Editor nicht mehr „Kommentar umschalten“ (CodeMirror hätte das Kürzel geschluckt); unter Windows/Linux bleibt Strg+/ dafür. Nicht geprüft: Cmd+/ auf deutscher Mac-Tastatur (Umschalt+7), F1 als echte Taste unter Windows/Linux (nur Unit-Test).
