@@ -4,6 +4,7 @@ import { mountWithApp } from '@tests/unit/mount'
 import type { ClaudeStatus } from '@src/shared/claude-check'
 import { de } from '@src/shared/i18n/de'
 import { useNewSessionStore } from '@src/renderer/src/stores/new-session'
+import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
 import { useShellsStore } from '@src/renderer/src/stores/shells'
 import { useStartupStore } from '@src/renderer/src/stores/startup'
 import { useViewStore } from '@src/renderer/src/stores/view'
@@ -173,5 +174,15 @@ describe('NewSessionCard: Vorlage und Optionen (session-templates/07)', () => {
     const openDialog = vi.spyOn(useNewSessionStore(), 'openDialog').mockImplementation(() => undefined)
     await wrapper.get('.new-actions > button.new-options').trigger('click')
     expect(openDialog).toHaveBeenCalledWith()
+  })
+describe('NewSessionCard: „Neue Session“ mit Alt (technik/210)', () => {
+  it('öffnet mit gedrückter Alt-Taste den Dialog „Neue Session“, statt gleich zu starten', async () => {
+    const { wrapper, api } = mountCard({ state: 'ok' })
+    useStartupStore().follow()
+    await flushPromises()
+    await wrapper.get('button.new-session').trigger('click', { altKey: true })
+    await flushPromises()
+    expect(useDialogsStore().open?.kind).toBe('new-session')
+    expect(api.newSession.start).not.toHaveBeenCalled()
   })
 })

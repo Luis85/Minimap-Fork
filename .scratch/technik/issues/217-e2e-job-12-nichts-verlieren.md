@@ -30,3 +30,6 @@ Ein Fall aus `tests/e2e/fake/02-umgebung-und-sessions.e2e.mjs` gehört zu Job 12
 - „schließt mit Esc nur die Rückfrage zum Beenden, die Leseansicht bleibt (app-rahmen/34)“, `02-umgebung-und-sessions.e2e.mjs:61`
 
 Die Datei enthält daneben nur noch einen Fall für technik/210; sind beide eingeordnet, fällt sie weg.
+- 2026-12-14, Übergabe von technik/210: Zwei Fälle aus `tests/e2e/fake/11-datei-bearbeiten.e2e.mjs` gehören zu Job 12 „Nichts verlieren“ (ungespeicherte Änderungen beim Schließen und Wechseln), nicht zu Job 04. Sie bleiben in der Datei stehen, bis dieses Ticket sie übernimmt; die Datei enthält nur noch sie und ihre Hilfen.
+  - „fragt beim Wechseln der Umgebung, bevor das alte Fenster sich schließt“, `11-datei-bearbeiten.e2e.mjs:69` (vorher 11:281)
+  - „fragt beim Schließen des Fensters und beim Beenden der App“, `11-datei-bearbeiten.e2e.mjs:98` (vorher 11:310)

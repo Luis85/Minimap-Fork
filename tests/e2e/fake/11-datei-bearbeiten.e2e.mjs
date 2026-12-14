@@ -6,13 +6,8 @@ import {
   clickClosingWindow,
   expect,
   find,
-  findAll,
   inPage,
-  innerText,
   keys,
-  pause,
-  pointer,
-  releaseInput,
   switchTo,
   test,
   waitUntil,
@@ -20,19 +15,11 @@ import {
   e2eRoot
 } from '../support/harness.mjs'
 import { host } from '../support/driver.mjs'
-import {
-  project,
-  explorerRow,
-  switchFolder,
-  isMac,
-  expectWindows,
-  withDialogs,
-  pick,
-  preview,
-  expectGrid
-} from '../support/shared.mjs'
+import { project, explorerRow, switchFolder, isMac, expectWindows, withDialogs, pick } from '../support/shared.mjs'
 import { nordlicht } from '../support/nordlicht.mjs'
 
+// Die übrigen Fälle sind nach tests/e2e/jobs/04-projektdateien-lesen-und-aendern umgezogen (technik/210).
+// Diese beiden gehören zu Job 12 „Nichts verlieren“ und warten auf technik/217.
 nordlicht(({ openProject }) => {
   test.describe('Datei bearbeiten', () => {
     const editor = (scope = '.file-preview') => find(`${scope} [aria-label="Text der Datei"]`)
@@ -43,16 +30,7 @@ nordlicht(({ openProject }) => {
       await find(`button=${label}`, dialog()).click()
       await expect(dialog()).not.toBeAttached()
     }
-    const notice = () => find('.file-preview .banner[role="alert"]')
     const read = (file) => readFile(file, 'utf8')
-    const colored = () => find('.code span[style*="color"]', preview())
-
-    /** Ein Eintrag im File-Menü, so wie das Kürzel ihn auslöst. Echte Tasten erreichen das Menü von macOS nicht. */
-    const chooseInFileMenu = (label) =>
-      host.menu
-        .click(['Datei', label], { window: projectName })
-        .then(({ accelerator, checked }) => [accelerator, checked])
-    const save = () => chooseInFileMenu('Speichern')
 
     /** Stellt die Schreibmarke ans Ende des Textfelds, das dabei den Fokus bekommt, und tippt. */
     // Der Parameter heißt `text`, weil `keys` die Funktion des Gerüsts ist.
@@ -65,22 +43,6 @@ nordlicht(({ openProject }) => {
         field.setSelectionRange(field.value.length, field.value.length)
       }, scope)
       await keys(text)
-    }
-
-    /** Beginnt, `row` zu ziehen, und bleibt über dem Rand stehen. */
-    async function dragToEdge(row, side) {
-      const content = await inPage(() => {
-        const { x, width } = document.querySelector('.content').getBoundingClientRect()
-        return { x: Math.round(x), width: Math.round(width) }
-      })
-      // In der Randzone des Feldes, innerhalb des äußeren Streifens von 28 px (app-rahmen/38).
-      const x = side === 'left' ? content.x + 80 : content.x + content.width - 80
-      await pointer.moveTo(row)
-      await pointer.down()
-      await pointer.moveBy(12, 0)
-      await pointer.move(x, 300)
-      await pause(100)
-      // Wie `perform(true)`: Die Taste bleibt gedrückt, der Aufrufer lässt mit `releaseInput` los.
     }
 
     const created = []
@@ -103,181 +65,7 @@ nordlicht(({ openProject }) => {
       await choose('Verwerfen')
     }
 
-    test.describe('Bearbeiten und Speichern', () => {
-      test('ändert Text direkt in der Vorschau, zeigt ein * und speichert mit Cmd+S', async () => {
-        const file = await make('bearbeiten.ts', 'const a = 1\nconst b = 2\n')
-        await openProject()
-        await explorerRow('bearbeiten.ts').click()
-        await expect(editor()).toBeVisible()
-        await expect(colored()).toBeVisible()
-        await expect(mark()).not.toBeAttached()
-
-        await typeAtEnd('// neu')
-        await expect(mark()).toHaveText('*', innerText)
-        // Farben und Zeilennummern bleiben beim Tippen.
-        await expect(find('.gutter', preview())).toHaveText('1\n2\n3', innerText)
-        await expect(find('.layer', preview())).toContainText('// neu', innerText)
-        await expect(colored()).toBeVisible()
-        expect(await read(file)).toBe('const a = 1\nconst b = 2\n')
-
-        const [accelerator] = await save()
-        expect(accelerator).toMatch(/\+S$/)
-        await expect(mark()).not.toBeAttached()
-        expect(await read(file)).toBe('const a = 1\nconst b = 2\n// neu')
-
-        // Von Hand rückgängig gemacht, verschwindet das * ebenfalls.
-        await typeAtEnd('x')
-        await expect(mark()).toBeVisible()
-        await keys(Key.Backspace)
-        await expect(mark()).not.toBeAttached()
-        await keys(Key.Escape)
-        await expectGrid()
-      })
-
-      test('hält die Schreibmarke beim Tippen im sichtbaren Teil und die Nummern auf Höhe der Zeilen', async () => {
-        const lines = Array.from({ length: 80 }, (_, index) => `const z${index} = ${index}`)
-        await make('lang-bearbeiten.ts', `${lines.join('\n')}\n`)
-        await openProject()
-        await explorerRow('lang-bearbeiten.ts').click()
-        await expect(editor()).toBeVisible()
-        await typeAtEnd(['const ende = 1', Key.Enter, 'const noch = 2'])
-        await waitUntil(
-          () =>
-            inPage(() => {
-              const body = document.querySelector('[aria-label="Inhalt der Datei"]')
-              return body.scrollTop > 0 && body.scrollTop + body.clientHeight >= body.scrollHeight - 30
-            }),
-          { timeoutMsg: 'Die Schreibmarke ist nicht ins Bild gerückt.' }
-        )
-        // Textfeld und Darstellung gleich groß: Die letzte Nummer steht neben der letzten Zeile.
-        await expect(find('.gutter', preview())).toContainText('82', innerText)
-        // Die Darstellung zieht nach dem Tippen einen Frame später nach: warten statt einmal messen.
-        await waitUntil(
-          () =>
-            inPage(() => {
-              const field = document.querySelector('.file-preview textarea').scrollHeight
-              const layer = document.querySelector('.file-preview .layer').getBoundingClientRect().height
-              return Math.abs(field - layer) <= 2
-            }),
-          { timeoutMsg: 'Textfeld und Darstellung sind nicht gleich hoch.' }
-        )
-        await leaveDiscarding()
-        await expectGrid()
-      })
-
-      test('schreibt nur in das aktive Feld', async () => {
-        const left = await make('links.txt', 'links')
-        const right = await make('rechts.txt', 'rechts')
-        await openProject()
-        await explorerRow('links.txt').click()
-        await expect(editor()).toBeVisible()
-        await dragToEdge(find('[role="treeitem"][title="rechts.txt"]'), 'right')
-        await releaseInput()
-        await expect(findAll('.file-preview')).toHaveCount(2)
-
-        await typeAtEnd(' L', 'section.field:nth-of-type(1) .file-preview')
-        await typeAtEnd(' R', 'section.field:nth-of-type(2) .file-preview')
-        await expect(mark('section.field:nth-of-type(1) .file-preview')).toBeVisible()
-        await expect(mark('section.field:nth-of-type(2) .file-preview')).toBeVisible()
-        // Das rechte Feld ist aktiv.
-        await save()
-        await expect(mark('section.field:nth-of-type(2) .file-preview')).not.toBeAttached()
-        expect(await read(right)).toBe('rechts R')
-        expect(await read(left)).toBe('links')
-        await expect(mark('section.field:nth-of-type(1) .file-preview')).toBeVisible()
-
-        await typeAtEnd('!', 'section.field:nth-of-type(1) .file-preview')
-        await save()
-        await expect(mark('section.field:nth-of-type(1) .file-preview')).not.toBeAttached()
-        expect(await read(left)).toBe('links L!')
-        await keys(Key.Escape)
-        await keys(Key.Escape)
-        await expectGrid()
-      })
-
-      test('macht Eingaben rückgängig, stellt sie wieder her und kopiert ohne Zeilennummern', async () => {
-        await make('system.txt', 'eins\nzwei')
-        await openProject()
-        await explorerRow('system.txt').click()
-        await typeAtEnd(' drei')
-        await expect(editor()).toHaveValue('eins\nzwei drei')
-        // Der Browser fasst die Eingabe in Schritten zusammen.
-        await inPage(() => {
-          for (let i = 0; i < 6; i++) document.execCommand('undo')
-        })
-        await expect(editor()).toHaveValue('eins\nzwei')
-        await expect(mark()).not.toBeAttached()
-        await inPage(() => {
-          for (let i = 0; i < 6; i++) document.execCommand('redo')
-        })
-        await expect(editor()).toHaveValue('eins\nzwei drei')
-        await expect(mark()).toBeVisible()
-
-        const before = await host.clipboard.read()
-        try {
-          await inPage(() => {
-            const field = document.querySelector('.file-preview textarea')
-            field.focus()
-            field.select()
-            document.execCommand('copy')
-          })
-          const copied = await host.clipboard.read()
-          expect(copied.replaceAll('\r\n', '\n')).toBe('eins\nzwei drei')
-        } finally {
-          await host.clipboard.write(before)
-        }
-        await leaveDiscarding()
-        await expectGrid()
-      })
-    })
-
     test.describe('Ungespeicherte Änderungen nicht verlieren', () => {
-      test('fragt, wenn eine Datei mit Änderungen die Detailansicht verlässt; „Abbrechen“ lässt alles, wie es war', async () => {
-        const file = await make('rueckfrage.txt', 'eins')
-        await make('andere.txt', 'andere')
-        await openProject()
-        await explorerRow('rueckfrage.txt').click()
-        await typeAtEnd(' zwei')
-        await expect(mark()).toBeVisible()
-
-        // Esc verlässt die Detailansicht und fragt darum; „Abbrechen“ lässt alles, wie es war.
-        await keys(Key.Escape)
-        await expect(dialog()).toContainText('ungespeicherte Änderungen', innerText)
-        await choose('Abbrechen')
-        await expect(editor()).toHaveValue('eins zwei')
-        await expect(mark()).toBeVisible()
-
-        // Esc im Dialog bricht ab.
-        await keys(Key.Escape)
-        await expect(dialog()).toBeVisible()
-        await keys(Key.Escape)
-        await expect(dialog()).not.toBeAttached()
-        await expect(editor()).toHaveValue('eins zwei')
-
-        // Eine andere Datei nähme ihren Platz: Auch das fragt.
-        await explorerRow('andere.txt').click()
-        await expect(dialog()).toContainText('ungespeicherte Änderungen', innerText)
-        await choose('Abbrechen')
-        await expect(editor()).toHaveValue('eins zwei')
-
-        // „Verwerfen“ zeigt die andere Datei, ohne zu schreiben.
-        await explorerRow('andere.txt').click()
-        await choose('Verwerfen')
-        await expect(editor()).toHaveValue('andere')
-        expect(await read(file)).toBe('eins')
-
-        // „Speichern“ schreibt, dann kommt die andere Datei.
-        await explorerRow('rueckfrage.txt').click()
-        await expect(editor()).toHaveValue('eins')
-        await typeAtEnd('!')
-        await explorerRow('andere.txt').click()
-        await choose('Speichern')
-        await expect(editor()).toHaveValue('andere')
-        expect(await read(file)).toBe('eins!')
-        await keys(Key.Escape)
-        await expectGrid()
-      })
-
       test('fragt beim Wechseln der Umgebung, bevor das alte Fenster sich schließt', async () => {
         const folder = join(e2eRoot, 'andere-umgebung')
         await mkdir(folder, { recursive: true })
@@ -333,58 +121,6 @@ nordlicht(({ openProject }) => {
         await clickClosingWindow(find('button=Verwerfen', dialog()))
         await expectWindows()
         expect(await read(file)).toBe('fenster')
-      })
-    })
-
-    test.describe('Änderung von außen', () => {
-      test('lädt ohne * still nach', async () => {
-        const file = await make('still.txt', 'erste Fassung')
-        await openProject()
-        await explorerRow('still.txt').click()
-        await expect(editor()).toHaveValue('erste Fassung')
-        await writeFile(file, 'zweite Fassung')
-        await expect(editor()).toHaveValue('zweite Fassung')
-        await expect(notice()).not.toBeAttached()
-        await expect(mark()).not.toBeAttached()
-        await keys(Key.Escape)
-        await expectGrid()
-      })
-
-      test('behält beim stillen Nachladen Auswahl und Scrollstand', async () => {
-        const text = (marker) => Array.from({ length: 120 }, (_, n) => `Zeile ${n} ${marker}`).join('\n')
-        const file = await make('stand.txt', text('a'))
-        await openProject()
-        await explorerRow('stand.txt').click()
-        await expect(editor()).toHaveValue(text('a'))
-        const state = () =>
-          inPage(() => {
-            const field = document.querySelector('.file-preview [aria-label="Text der Datei"]')
-            const scroller = document.querySelector('.file-preview [aria-label="Inhalt der Datei"]')
-            return { start: field.selectionStart, end: field.selectionEnd, top: scroller.scrollTop }
-          })
-        await inPage(() => {
-          const field = document.querySelector('.file-preview [aria-label="Text der Datei"]')
-          const scroller = document.querySelector('.file-preview [aria-label="Inhalt der Datei"]')
-          field.focus()
-          field.setSelectionRange(20, 25)
-          scroller.scrollTop = 600
-        })
-        const before = await state()
-        expect(before).toEqual({ start: 20, end: 25, top: expect.any(Number) })
-        expect(before.top).toBeGreaterThan(0)
-
-        await writeFile(file, text('b'))
-        await expect(editor()).toHaveValue(text('b'))
-        expect(await state()).toEqual(before)
-        await expect(mark()).not.toBeAttached()
-
-        // Wird der Text kürzer, bleibt die Auswahl innerhalb.
-        await writeFile(file, 'kurz')
-        await expect(editor()).toHaveValue('kurz')
-        const after = await state()
-        expect([after.start, after.end]).toEqual([4, 4])
-        await keys(Key.Escape)
-        await expectGrid()
       })
     })
   })
