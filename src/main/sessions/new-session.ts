@@ -5,15 +5,15 @@
 import type { Disposable } from '../ports/disposable'
 import { reserveSessionFolder, type SessionFolderUse } from './session-folder'
 import type { AgentProviderId } from '../../shared/agent-provider'
-import { sessionIdFrom, type AbsolutePath, type SessionId } from '../../shared/brands'
-import type { DirectTerminalSessions, TerminalCommand } from '../ports/agent-provider'
+import type { AbsolutePath, SessionId } from '../../shared/brands'
+import type { DirectTerminalSessions } from '../ports/agent-provider'
 import { Failed, failureOf, type Failure } from '../../shared/failure'
 import { messages } from '../../shared/i18n/current'
 import type { StartSessionResult } from '../../shared/session'
 import type { CopyNote, StartPhase } from '../../shared/session-progress'
 import { timeOperation } from '../../shared/util/timing'
 import { pathPlatformFor, sameFolder } from '../../shared/path-containment'
-import { fillWorktreePlaceholders, worktreeEnvironment, type AgentWorktree } from '../../shared/git/worktree-agent'
+import { worktreeEnvironment, type AgentWorktree } from '../../shared/git/worktree-agent'
 import {
   preparationCancelled,
   type NewWorktreeFailure,
@@ -24,6 +24,7 @@ import type { SetupOrigin } from '../../shared/git/worktree-setup'
 import { gitFolder } from '../../shared/git/worktrees'
 import type { WorktreeRequest } from '../../shared/new-session'
 import { launch } from './launch-background'
+import { launchDirect, prepareStartInput, type DirectStartOutcome } from './direct-start'
 import { backgroundWriter, type ManualWriter } from './background-writer'
 import { resolveFolder } from '../environment'
 import type { AttachId, ClaudeCli, ShellResult, StartInput } from '../ports/claude-cli'
@@ -326,37 +327,7 @@ async function placeWithWorktree(
   return place
 }
 
-type StartedOutcome =
-  | { sessionId: SessionId; attachId: AttachId; cwd: AbsolutePath }
-  | { sessionId: SessionId; cwd: AbsolutePath; directCommand: { command: TerminalCommand; cwd: string } }
-  | { failure: Failure }
-
-async function launchDirect(
-  dependencies: Pick<NewSessionDependencies, 'canLaunch' | 'createSessionId'>,
-  direct: DirectTerminalSessions,
-  filled: StartInput,
-  cwd: AbsolutePath,
-  env: Readonly<Record<string, string>> | undefined,
-  progress: (phase: StartPhase) => void
-): Promise<StartedOutcome> {
-  if (dependencies.canLaunch && !(await dependencies.canLaunch()))
-    return { failure: { kind: 'gone', message: messages().failures.common.launchDenied } }
-  progress('launching')
-  const built = await direct.startCommand(filled, cwd, env)
-  if (!built.ok) return { failure: built.failure }
-  progress('discovering')
-  const sessionId = dependencies.createSessionId?.() ?? sessionIdFrom(globalThis.crypto.randomUUID())!
-  return { sessionId, cwd, directCommand: { command: built.value, cwd } }
-}
-
-function prepareStartInput(
-  input: StartInput,
-  worktree: Place['worktree'],
-  literalPrompt: boolean | undefined
-): StartInput {
-  if (input.prompt === undefined || literalPrompt) return input
-  return { ...input, prompt: fillWorktreePlaceholders(input.prompt, worktree) }
-}
+type StartedOutcome = { sessionId: SessionId; attachId: AttachId; cwd: AbsolutePath } | DirectStartOutcome
 
 function launchPrepared(
   dependencies: NewSessionDependencies,
