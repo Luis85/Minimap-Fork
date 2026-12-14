@@ -54,4 +54,26 @@ describe('Die Übersicht der Tastenkürzel im Store (hotkeys-anzeigen/03)', () =
     expect(dialogs.toggleKeyOverview()).toBe(false)
     expect(dialogs.open).toEqual({ kind: 'autopilot' })
   })
+
+  it('schließt beim Umschalten nicht, wenn etwas über ihr liegt: Rückfrage oder Menü', () => {
+    dialogs.openKeyOverview()
+    void dialogs.confirm({ title: 'Beenden?', action: 'Beenden' })
+    expect(dialogs.toggleKeyOverview()).toBe(true)
+    expect(dialogs.open).toEqual({ kind: 'key-overview' })
+    dialogs.answer(false)
+    const menu = overlays.open('menu')
+    expect(dialogs.toggleKeyOverview()).toBe(true)
+    expect(dialogs.open).toEqual({ kind: 'key-overview' })
+    overlays.close(menu)
+    expect(dialogs.toggleKeyOverview()).toBe(false)
+    expect(dialogs.open).toBeUndefined()
+  })
+
+  it('schließt beim Umschalten, wenn oben ihr eigener Rahmen liegt (`ModalDialog` meldet sich als Dialog an)', () => {
+    dialogs.openKeyOverview()
+    const frame = overlays.open('dialog')
+    expect(dialogs.toggleKeyOverview()).toBe(false)
+    expect(dialogs.open).toBeUndefined()
+    overlays.close(frame)
+  })
 })

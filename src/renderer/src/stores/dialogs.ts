@@ -155,10 +155,14 @@ export const useDialogsStore = defineStore('dialogs', () => {
 
   /**
    * Das Kürzel der Übersicht schaltet um: Ist sie offen, schließt es sie, sonst
-   * öffnet es sie wie `openKeyOverview`. Gibt zurück, ob sie danach offen ist.
+   * öffnet es sie wie `openKeyOverview`. Liegt etwas über ihr (eine Rückfrage,
+   * ein Menü), tut es nichts. Gibt zurück, ob sie danach offen ist.
    */
   function toggleKeyOverview(): boolean {
     if (open.value?.kind !== 'key-overview') return openKeyOverview()
+    // Oben liegt ein Dialog: ihr Rahmen (`ModalDialog.vue`), denn ein anderer geht über ihr nicht auf,
+    // außer der Rückfrage. Ein Menü oder ein Popup darüber hat eine andere Art.
+    if (question.value || overlays.top?.kind !== 'dialog') return true
     close('key-overview')
     return false
   }
