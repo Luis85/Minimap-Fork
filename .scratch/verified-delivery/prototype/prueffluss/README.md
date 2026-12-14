@@ -1,6 +1,6 @@
 # Prüffluss ausprobieren
 
-[Clickdummy öffnen](clickdummy.html). Die Datei läuft direkt in einem Desktop-Browser. Sie nutzt den Grundstock des [Epics-Clickdummys](../../../workflow-board/prototype/epics/clickdummy.html) (Farben, Schriften, Knöpfe, Dialoge, Feature-Zeilen) und das CSS von `WorktreeFileRow.vue`, `SidebarViews.vue`, `SessionTile.vue`, `TileFacts.vue`, `TicketLink.vue` sowie den Feldkopf aus `frame/pane-bar.css` und die Diff-Stile aus `git-bar/GitDiffPane.vue` und `GitDiffTable.vue`. Grundlage sind die Entscheidungen Q1–Q23 in [`../../spec.md`](../../spec.md) und die Tickets der Bereiche `verified-delivery`, `aenderungen-pruefen` und `pruefliste`.
+[Clickdummy öffnen](clickdummy.html). Die Datei läuft direkt in einem Desktop-Browser. Sie nutzt den Grundstock des [Epics-Clickdummys](../../../workflow-board/prototype/epics/clickdummy.html) (Farben, Schriften, Knöpfe, Dialoge, Feature-Zeilen) und das CSS von `WorktreeFileRow.vue`, `SidebarViews.vue`, `SessionTile.vue`, `TileFacts.vue`, `TicketLink.vue` sowie den Feldkopf aus `frame/pane-bar.css` und die Diff-Stile aus `git-bar/GitDiffPane.vue` und `GitDiffTable.vue`. Grundlage sind die Entscheidungen Q1–Q25 in [`../../spec.md`](../../spec.md) und die Tickets der Bereiche `verified-delivery`, `aenderungen-pruefen` und `pruefliste`.
 
 **Echt:** die Titel und Kriterien der fünf Tickets (zwei echte aus `sessions` und `worktree-management`, drei aus diesem Epic) und im Datensatz „Dieses Repo“ alle 290 offenen Tickets, die am 14.12.2026 in „Verify“ standen, mit Wartezeit seit ihrem letzten Commit. **Erfunden:** Belege, Diffs, Worktrees, Sessions und das Review-Urteil. Nichts wird gespeichert.
 
@@ -15,6 +15,12 @@
 Die Leiste **Prototyp** oben rechts schaltet die Daten („Dieses Repo“, „Nichts zu prüfen“) und die Randfälle für #03 (neuer Commit, offene Änderungen, ohne Review, ohne Worktree, Basis unbekannt, veraltete Prüfnotiz, eine Session braucht dich) und zeigt, was in welche Datei geschrieben würde.
 
 Direkt in einen Zustand springen (auch für Bildschirmfotos): `#real` (290 Tickets), `#empty`, `#view=sessions`, `#ticket=aenderungen-pruefen/03`, `#ticket=aenderungen-pruefen/03&diff=0`, `#ticket=aenderungen-pruefen/03&diff=3&note=12` (Prüfnotiz im Entwurf), `#ticket=aenderungen-pruefen/03&diff=12` (zu groß), `#ticket=aenderungen-pruefen/03&dialog=return`, `#ticket=aenderungen-pruefen/03&dialog=accept`, `#ticket=aenderungen-pruefen/03&commit`, `#ticket=aenderungen-pruefen/03&open&diff=14`, `#ticket=aenderungen-pruefen/03&nowt`, `#ticket=sessions/54`, `&panel` öffnet die Leiste.
+
+## Runde 5 ausprobieren
+
+- [Entwurf](clickdummy.html#ticket=aenderungen-pruefen/03&diff=3&note=12) – Text eingeben, mit Alt+↓ die Datei wechseln und zu „Zurückgeben …“ gehen. Der Entwurf steht vorausgewählt oben. Abwählen und im Protokoll kontrollieren, dass der Text fehlt. Entwürfe bestehen nur im aktuellen Tab bis zum Neuladen.
+- [Kleines Fenster](clickdummy.html#ticket=aenderungen-pruefen/03&diff=0) – bis einschließlich 820 px Feldbreite ist die Dateiliste anfangs eingeklappt. `&files` öffnet sie, `&code` schließt sie unabhängig von der Breite.
+- [Geänderter Stand](clickdummy.html#ticket=aenderungen-pruefen/03&commit&open) – fünf veraltete Belege und ein fehlender. [Ticket ohne Kriterien](clickdummy.html#real&ticket=codebase-quality/17) – die Abnahme nennt die Lücke ausdrücklich. Enter auf „Abbrechen“ lässt das Ticket offen.
 
 ## Entwurf der Prüfseite in Runde 4
 

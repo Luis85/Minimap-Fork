@@ -92,6 +92,11 @@ Herleitung und Wortlaut in [01](issues/01-umfang-klaeren.md) unter „Comments�
 
 - **Q23** Der Abschnitt „Zu prüfen“ bleibt im Feature Backlog. Eine Zeile öffnet direkt die Prüfseite des Tickets im Hauptbereich. Die Prüfung braucht weder das Board als Zwischenschritt noch ein seitliches Detailpanel. Die Prüfseite vereint Abnahme, Änderungen und Prüfnotizen. Der Rückweg führt zur Prüfliste.
 
+### Clickdummy, Runde 5
+
+- **Q24** „Zurückgeben“ zeigt noch nicht gespeicherte Prüfnotizen mit Text als „Entwurf“ und wählt sie vor. Der Nutzer kann sie einzeln abwählen. Nur die bestätigte Auswahl gelangt ins Ticket.
+- **Q25** Bei wenig Platz ist die Dateiliste im Diff zunächst eingeklappt. Dateiname, Position, vorige und nächste Datei bleiben sichtbar. Die Liste lässt sich über „Dateien“ öffnen.
+
 ## Kandidaten aus der Recherche vom 2026-12-10
 
 | Research-ID | Bedarf | Wohin |

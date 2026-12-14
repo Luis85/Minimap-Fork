@@ -33,6 +33,9 @@ Seite-an-Seite-Ansicht, Syntaxhervorhebung über die der Vorschau hinaus, Diff z
 
 - **Q21** Git-Leiste und Prüffluss teilen sich Kopfzeile, Diff-Tabelle und Parser. Die Herkunft nennt den Stand des Worktrees oder „Arbeitsordner“. Navigation, Gesehen und Prüfnotizen ergänzen die Ansicht für Tickets.
 
+- **Q24** Notizentwürfe bleiben beim Wechsel der Datei oder Ansicht erhalten. „Zurückgeben“ kennzeichnet sie und wählt sie vor.
+- **Q25** Der Diff beginnt auf schmalen Flächen mit eingeklappter Dateiliste und sichtbarer Navigation.
+
 ## Verwandt
 
 - [Verified Delivery](../verified-delivery/spec.md): Abnahme, Belege, Zurückgeben.

@@ -507,6 +507,7 @@ details.choice-group-wrap[open] > summary .chev { transform: rotate(90deg); }
 .review-meta span { display: inline-flex; gap: 5px; align-items: center; }
 .review-meta code, .review-tabs .delta, .evidence code, .review-note code { font: var(--text-s) var(--mono); }
 .review-tabs { display: flex; flex: none; gap: 24px; padding: 0 var(--page-inline); border-bottom: 1px solid var(--line); overflow-x: auto; }
+.review-tabs .sample-unavailable { align-self: center; white-space: nowrap; color: var(--muted); font-size: var(--text-s); }
 .review-tabs button { display: flex; gap: 8px; align-items: center; white-space: nowrap; padding: 10px 0; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted); cursor: pointer; font: inherit; font-weight: 550; }
 .review-tabs button:hover { color: var(--text); }
 .review-tabs [aria-current] { color: var(--text); border-color: var(--accent); }
@@ -541,7 +542,7 @@ details.choice-group-wrap[open] > summary .chev { transform: rotate(90deg); }
 .review-note:hover:enabled { background: var(--hover); }
 .review-note:disabled { cursor: default; }
 .review-page .empty-review { color: var(--muted); margin: 0; padding: 24px var(--page-inline); }
-.review-page .result { display: flex; align-items: center; gap: 12px; }
+.review-page .result { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .review-page .result strong { font-size: var(--text-m); }
 @container workflow (max-width: 860px) {
   .review-criteria li { grid-template-columns: 18px minmax(0, 1fr) 98px; gap: 4px 8px; }
@@ -739,12 +740,13 @@ details.choice-group-wrap[open] > summary .chev { transform: rotate(90deg); }
 .diff-table tr.line:hover .add-note, .add-note:focus-visible { opacity: 1; }
 .add-note .ui-icon { width: 12px; height: 12px; }
 .diff-table tr.added { color: var(--text); }
+.diff-table :is(.added, .removed) .number { color: var(--muted); }
 .diff-table tr.selected td.code { outline: 1px solid var(--line-accent); outline-offset: -1px; }
 .diff-table tr.note-row td { padding: 6px 12px 8px 8px; white-space: normal; font-family: var(--sans); background: var(--inset); border-block: 1px solid var(--line); }
 .note-box { position: sticky; left: 8px; width: min(640px, calc(100cqw - 24px)); box-sizing: border-box; display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-m); }
 .note-box .note-head { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; color: var(--muted); font-size: var(--text-s); }
 .note-box .note-head .who { color: var(--text); font-weight: 600; }
-.note-box p { margin: 0; font-size: var(--text-m); }
+.note-box p { margin: 0; font-size: var(--text-m); white-space: pre-wrap; overflow-wrap: anywhere; }
 .note-box textarea { width: 100%; min-height: 64px; padding: 6px 8px; font: inherit; font-size: var(--text-m); color: var(--text); background: var(--inset); border: 1px solid var(--field-line); border-radius: var(--radius-m); resize: vertical; }
 .note-box .note-actions { display: flex; justify-content: flex-end; gap: 6px; }
 .note-box .note-actions .button { min-height: 28px; padding: 3px 9px; font-size: var(--text-s); }
@@ -778,7 +780,26 @@ small.check-hint {
   line-height: 1.5;
 }
 
-.session-choice small { font-size: var(--text-s); }
+/* Beim Scrollen bleibt sichtbar, ob die Rückgabe eine Session startet. */
+.workflow-dialog .session-choice { flex: none; padding: 0 16px 12px; }
+.workflow-dialog .notes-field { flex: 1 1 auto; min-height: 100px; }
+.workflow-dialog .notes-field .choice-list { min-height: 0; }
+@media (max-height: 650px) {
+  .workflow-dialog .session-choice { flex-direction: row; align-items: center; flex-wrap: wrap; }
+  .session-choice small.check-hint { padding-inline-start: 4px; }
+  .workflow-dialog .fields { padding-block: 10px; gap: 8px; }
+  .workflow-dialog textarea[name=reason] { height: 60px; }
+  .workflow .review-page > header { padding-block: 4px 6px; }
+  .workflow .review-page .title-row h1 { font-size: var(--text-l); line-height: 1.4; }
+  .workflow .review-page .heading { min-width: 150px; }
+  .workflow .review-page .review-meta { margin-top: 0; }
+  .workflow .review-page .review-tabs button { padding-block: 6px; }
+  .review-page > .body { padding-top: 10px; }
+  .review-page .review-verdict { margin: 8px 0 12px; padding-block: 6px; }
+  .review-page .review-text { font-size: var(--text-m); }
+  .review-criteria li { padding-block: 8px; }
+  @container diffpane (max-width: 820px) { .review-page .diff-files { max-height: 20vh; } }
+}
 .decision-ticket, .note-choice { overflow-wrap: anywhere; }
 .note-choice .choice-sub { white-space: pre-wrap; color: var(--text); font-size: var(--text-m); }
 .note-choice .choice-title { font-family: var(--mono); font-size: var(--text-s); color: var(--muted); }
@@ -1250,8 +1271,8 @@ function reset() {
     view: 'backlog', ticket: null, diff: null, mode: 'diff', panel: false,
     opts: Object.fromEntries(OPT_KEYS.map((k) => [k, false])),
     expanded: false, collapsed: [], notes: clone(NOTES0), seen: [FILES[1].path, FILES[2].path],
-    folds: [], editing: null, selectedLine: null,
-    backlogTop: 0, lastFile: 0, gaps: false, notesOpen: false, filesHidden: false, moved: {}, returned: {}, log: []
+    folds: [], drafts: [], editing: null,
+    backlogTop: 0, lastFile: 0, gaps: false, notesOpen: false, filesHidden: null, moved: {}, rework: {}, returned: {}, log: []
   }
   try { S.collapsed = JSON.parse(localStorage.getItem('minimap.pruefen.collapsed') || '[]') } catch { S.collapsed = [] }
 }
@@ -1344,6 +1365,13 @@ function allFiles() {
   return list
 }
 const fileKey = (f) => (f.open ? 'open:' : '') + f.path
+function ticketNotes(t) {
+  if (!t.main) return []
+  const drafts = S.drafts.filter((n) =>
+    n.text.trim() && !S.notes.some((saved) => saved.id === n.id && saved.text === n.text)
+  )
+  return [...drafts, ...S.notes.filter((n) => !drafts.some((d) => d.id === n.id))]
+}
 function notesFor(f) { return S.notes.filter((n) => n.file === f.path && !f.open) }
 function noteStale(n) { return S.opts.stale && n.id === 'n1' }
 
@@ -1376,7 +1404,7 @@ function reviewRow(t) {
   if (v) sub.push(`Review: ${v.word}`)
   return `<li><button type="button" class="review-row" data-open-ticket="${esc(t.id)}">
     <span class="what">
-      <span class="title"><span class="num">#${esc(t.num)}</span>${esc(titleOf(t))}</span>
+      <span class="title" title="${esc(titleOf(t))}"><span class="num">#${esc(t.num)}</span>${esc(titleOf(t))}</span>
       <span class="where">${sub.map((x, i) => `<span class="${i === 0 ? 'feat' : ''}">${esc(x)}</span>`).join('<span class="separator">·</span>')}</span>
     </span>
     <span class="proof">${summaryWord(s)}</span>
@@ -1434,14 +1462,21 @@ function backlogPage() {
 
 /* Eigene Prüfseite (verified-delivery/04) */
 function evidenceRows(t, summary) {
+  if (!summary.total) return '<p class="review-text">Keine Abnahmekriterien</p>'
   const criteria = criteriaOf(t)
   const proofs = belegeOf(t)
   const needsCheck = (c, i) => !c.done || !['ok', 'manual'].includes(summary.states[i])
   const gaps = criteria.filter(needsCheck).length
-  const filter = S.gaps && gaps > 0
+  const filter = S.gaps && gaps > 0 && gaps < criteria.length
+  const counts = [
+    summary.ok && summary.ok + ' belegt',
+    summary.stale && summary.stale + ' veraltet',
+    summary.missing && summary.missing + ' ohne Beleg',
+    summary.unknown && summary.unknown + ' unbekannt'
+  ].filter(Boolean)
   return `<section aria-labelledby="criteria-title">
     <div class="section-head"><h2 id="criteria-title">Abnahmekriterien</h2>
-      <span class="progress-count">${summary.ok} von ${summary.total} belegt</span>
+      <span class="progress-count">${counts.join(' · ')}</span>
       ${gaps && gaps < criteria.length ? `<div class="segmented" role="group" aria-label="Kriterien filtern">
         <button data-filter="all" aria-pressed="${!filter}">Alle</button>
         <button data-filter="gaps" aria-pressed="${filter}">Klärungsbedarf · ${gaps}</button>
@@ -1474,20 +1509,20 @@ function reviewNotes(notes, available) {
   if (!notes.length) return '<p class="empty-review">Keine Prüfnotizen</p>'
   return `<div class="body"><div class="review-content">${notes.map((n) => `
     <button class="review-note" data-goto-note="${n.id}" ${available ? '' : 'disabled'}>
-      <code>${esc(n.file)}:${n.line}${noteStale(n) ? ' · veraltet' : ''}</code>
+      <code>${esc(n.file)}:${n.line}${n.draft ? ' · Entwurf' : ''}${noteStale(n) ? ' · veraltet' : ''}</code>
       <span>${esc(n.text)}</span>${available ? icon('arrow') : ''}
     </button>`).join('')}</div></div>`
 }
 function reviewPage(t) {
   const wt = worktreeOf(t)
   const ch = changesOf(t)
-  const notes = t.main ? S.notes : []
+  const notes = ticketNotes(t)
   const col = columnOf(t)
   const active = col === 'verify'
   const next = active ? null : reviewList()[0]
   const actions = active
     ? `<button class="button" data-dialog="return">Zurückgeben …</button><button class="button primary" data-dialog="accept">Abnehmen</button>`
-    : `<div class="result"><strong>${col === 'closed' ? 'Abgenommen · Closed' : 'Zurückgegeben · Build'}</strong>
+    : `<div class="result" role="status"><strong>${col === 'closed' ? 'Abgenommen · Closed' : 'Zurückgegeben · Build'}${S.rework[t.id] ? ' · Nacharbeit gestartet' : ''}</strong>
        ${next ? `<button class="button" data-open-ticket="${esc(next.id)}">Nächstes Ticket ${icon('arrow')}</button>` : ''}</div>`
   const current = S.diff !== null ? 'changes' : S.notesOpen ? 'notes' : 'overview'
   const tab = (id, label) => `<button data-review="${id}" ${current === id ? 'aria-current="page"' : ''}>${label}</button>`
@@ -1509,7 +1544,9 @@ function reviewPage(t) {
     </header>
     <nav class="review-tabs" aria-label="Ticket prüfen">
       ${tab('overview', 'Abnahme')}
-      ${tab('changes', 'Änderungen ' + delta)}
+      ${ch.files && !t.main
+        ? `<span class="sample-unavailable">Änderungen ${delta} · Keine Vorschau</span>`
+        : tab('changes', 'Änderungen ' + delta)}
       ${tab('notes', `Prüfnotizen <span class="amount">${notes.length}</span>`)}
     </nav>
     ${content}
@@ -1545,9 +1582,24 @@ function noteBox(n, kind) {
     <div class="note-actions"><button type="button" class="button quiet" data-edit-note="${n.id}" data-kind="${kind}">Bearbeiten</button><button type="button" class="button quiet danger-text" data-delete-note="${n.id}">Löschen</button></div>
   </div></td></tr>`
 }
+function beginDraft(draft) {
+  const prior = S.drafts.find((n) => draft.id
+    ? n.id === draft.id
+    : n.file === draft.file && n.line === draft.line && n.kind === draft.kind && !n.original)
+  if (prior) S.editing = prior
+  else {
+    S.editing = { ...draft, id: draft.id ?? 'n' + crypto.randomUUID(), original: draft.id, draft: true }
+    S.drafts.push(S.editing)
+  }
+}
+function editDraft(draft) {
+  beginDraft(draft)
+  render()
+  document.querySelector('#note-editor textarea')?.focus()
+}
 function editorBox(line, text = '') {
   return `<tr class="note-row"><td colspan="5"><form class="note-box" id="note-editor">
-    <div class="note-head"><span class="who">Prüfnotiz</span><span>Zeile ${line}</span></div>
+    <div class="note-head"><span class="who">Prüfnotiz</span><span>Zeile ${line}</span><span>Entwurf</span></div>
     <textarea name="text" aria-label="Prüfnotiz" placeholder="Was soll die Session ändern?">${esc(text)}</textarea>
     <div class="note-actions"><button type="button" class="button" data-cancel-note>Abbrechen <kbd>Esc</kbd></button><button type="submit" class="button">Speichern <kbd>Strg+Enter</kbd></button></div>
   </form></td></tr>`
@@ -1574,18 +1626,35 @@ function diffTable(f) {
     const cls = r.type === 'add' ? 'add' : r.type === 'del' ? 'del' : 'ctx'
     const sign = r.type === 'add' ? '＋' : r.type === 'del' ? '−' : ' '
     const kind = r.type === 'add' ? 'hinzugefügt' : r.type === 'del' ? 'entfernt' : 'unverändert'
-    const selected = S.selectedLine === fileKey(f) + ':' + line + ':' + cls
+    const selected = !f.open && S.editing?.file === f.path && S.editing.line === line && S.editing.kind === cls
     html += `<tr class="line ${cls === 'add' ? 'added' : cls === 'del' ? 'removed' : 'context'} ${selected ? 'selected' : ''}"><td class="gutter">${f.open ? '' : `<button type="button" class="add-note" data-add-note="${line}" data-kind="${cls}" aria-label="Prüfnotiz zu Zeile ${line}" title="Prüfnotiz">${icon('plus')}</button>`}</td>
       <td class="number">${r.o ?? ''}</td><td class="number">${r.n ?? ''}</td><td class="mark"><span aria-hidden="true">${sign}</span><span class="visually-hidden">${kind}</span></td><td class="code">${esc(r.text)}</td></tr>`
-    if (S.editing && S.editing.file === f.path && S.editing.line === line && S.editing.kind === cls) html += editorBox(line, S.editing.text)
+    if (selected) html += editorBox(line, S.editing.text)
     for (const n of notes.filter((n) => n.line === line && (n.kind ? n.kind === cls : cls !== 'del'))) {
       if (!(S.editing && S.editing.id === n.id)) html += noteBox(n, cls)
     }
   })
   return `<table class="diff-table" aria-label="Diff">${html}</table>`
 }
+function filesHidden() {
+  return S.filesHidden ?? (app.clientWidth <= 820)
+}
+function showFilesState() {
+  const hidden = filesHidden()
+  const files = document.getElementById('diff-files')
+  if (!files || files.hidden === hidden) return
+  const focused = files.contains(document.activeElement)
+  files.hidden = hidden
+  document.querySelector('.diff-body').classList.toggle('files-hidden', hidden)
+  const toggle = document.querySelector('[data-files]')
+  toggle.setAttribute('aria-expanded', String(!hidden))
+  toggle.innerHTML = 'Dateien ' + icon(hidden ? 'right' : 'down')
+  if (focused && hidden) toggle.focus()
+  if (!hidden) files.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' })
+}
 function diffPane(t) {
   const files = allFiles()
+  const hidden = filesHidden()
   if (!t.main || !worktreeOf(t) || S.opts.nobase) {
     return `<p class="empty-review">${changesOf(t).word ?? 'Kein Beispiel-Diff'}</p>`
   }
@@ -1597,7 +1666,7 @@ function diffPane(t) {
   const row = (x) => {
     const i = files.indexOf(x)
     const seen = S.seen.includes(fileKey(x))
-    const nc = notesFor(x).length
+    const nc = x.open ? 0 : ticketNotes(t).filter((n) => n.file === x.path).length
     return `<li><button type="button" class="file-row" data-file="${i}" ${i === idx ? 'aria-current="true"' : ''} title="${esc(x.path)} · ${esc(x.kind)}">
       ${seen ? icon('check', 'seen on') : '<span class="seen" aria-hidden="true"></span>'}<span class="path"><bdi>${esc(x.path.split('/').slice(-2).join('/'))}</bdi></span>
       ${nc ? `<span class="note-count" title="${plural(nc, 'Prüfnotiz', 'Prüfnotizen')}">${icon('note')}${nc}</span>` : ''}
@@ -1621,15 +1690,15 @@ function diffPane(t) {
       </div>
     </header>
     <div class="preview-actions">
-        <button type="button" class="button files-toggle" data-files aria-controls="diff-files" aria-expanded="${!S.filesHidden}">Dateien ${icon(S.filesHidden ? 'right' : 'down')}</button>
+        <button type="button" class="button files-toggle" data-files aria-controls="diff-files" aria-expanded="${!hidden}">Dateien ${icon(hidden ? 'right' : 'down')}</button>
         <span class="pos">${idx + 1} von ${files.length}</span>
         <button type="button" class="button square" data-step="-1" aria-label="Vorige Datei" title="Vorige Datei (Alt+↑)" ${idx === 0 ? 'disabled' : ''}>${icon('up')}</button>
         <button type="button" class="button square" data-step="1" aria-label="Nächste Datei" title="Nächste Datei (Alt+↓)" ${idx === files.length - 1 ? 'disabled' : ''}>${icon('down')}</button>
         <div class="segmented" role="group" aria-label="Ansicht"><button type="button" data-mode="diff" aria-pressed="${!showFile}">Diff</button><button type="button" data-mode="file" aria-pressed="${showFile}" ${f.reason || f.kind === 'gelöscht' ? 'disabled' : ''}>Datei</button></div>
         <label class="seen-toggle"><input type="checkbox" data-seen ${S.seen.includes(fileKey(f)) ? 'checked' : ''}> Gesehen</label>
       </div>
-    <div class="diff-body ${S.filesHidden ? 'files-hidden' : ''}">
-      <nav id="diff-files" class="diff-files" ${S.filesHidden ? 'hidden' : ''} aria-label="Dateien">
+    <div class="diff-body ${hidden ? 'files-hidden' : ''}">
+      <nav id="diff-files" class="diff-files" ${hidden ? 'hidden' : ''} aria-label="Dateien">
         <p class="files-summary"><b>${seenCount}</b> von ${files.length} gesehen</p>
         <div><h3>Geänderte Dateien <span class="count">${committed.length}</span></h3><ul>${committed.map(row).join('')}</ul></div>
         ${open.length ? `<div><h3>Offene Änderungen <span class="count">${open.length}</span></h3><ul>${open.map(row).join('')}</ul></div>` : ''}
@@ -1666,6 +1735,7 @@ function sessionsPage() {
 
 /* ---------- Rendern ---------- */
 const app = document.getElementById('app')
+new ResizeObserver(showFilesState).observe(app)
 function render() {
   document.getElementById('side').innerHTML = sideNav()
   if (S.view === 'sessions') { app.innerHTML = sessionsPage(); return syncHash() }
@@ -1686,7 +1756,8 @@ function syncHash() {
     p.set('ticket', S.ticket)
     if (S.diff !== null) {
       p.set('diff', String(S.diff))
-      if (S.filesHidden) p.set('code', '')
+      if (S.filesHidden === true) p.set('code', '')
+      if (S.filesHidden === false) p.set('files', '')
       if (S.mode === 'file') p.set('mode', 'file')
     } else if (S.notesOpen) p.set('notes', '')
     else if (S.gaps) p.set('gaps', '')
@@ -1705,9 +1776,18 @@ function renderLog() {
     ? S.log.map((l) => `<li><span class="file">${esc(l.file)}</span><pre>${l.text}</pre></li>`).join('')
     : '<li><p>Noch nichts. Gib ein Ticket zurück oder nimm es ab.</p></li>'
 }
+function refreshDiff(focus) {
+  const { scrollLeft, scrollTop } = document.getElementById('diff-view')
+  const filesTop = document.getElementById('diff-files').scrollTop
+  render()
+  const fresh = document.getElementById('diff-view')
+  fresh.scrollTo(scrollLeft, scrollTop)
+  document.getElementById('diff-files').scrollTop = filesTop
+  app.querySelector(focus)?.focus({ preventScroll: true })
+}
 function openTicket(id) {
   if (S.view === 'backlog') S.backlogTop = app.querySelector('.body').scrollTop
-  Object.assign(S, { view: 'review', ticket: id, diff: null, editing: null, selectedLine: null, lastFile: 0, mode: 'diff', gaps: false, notesOpen: false })
+  Object.assign(S, { view: 'review', ticket: id, diff: null, editing: null, lastFile: 0, diffPosition: null, mode: 'diff', gaps: false, notesOpen: false })
   render()
   document.getElementById('ticket-title')?.focus({ preventScroll: true })
 }
@@ -1730,10 +1810,15 @@ document.addEventListener('click', (e) => {
   if ('expand' in d) { S.expanded = !S.expanded; render(); return }
   if (d.review) {
     if (el.hasAttribute('aria-current')) return
-    if (S.diff !== null) S.lastFile = S.diff
+    if (S.diff !== null) {
+      S.lastFile = S.diff
+      const view = document.getElementById('diff-view')
+      S.diffPosition = view ? [view.scrollLeft, view.scrollTop] : null
+    }
     S.notesOpen = d.review === 'notes'
     S.diff = d.review === 'changes' ? S.lastFile : null
     render()
+    if (S.diff !== null && S.diffPosition) document.getElementById('diff-view')?.scrollTo(...S.diffPosition)
     app.querySelector('.review-tabs [aria-current]')?.focus({ preventScroll: true })
     return
   }
@@ -1744,28 +1829,47 @@ document.addEventListener('click', (e) => {
     return
   }
   if (d.files !== undefined) {
-    S.filesHidden = !S.filesHidden
-    document.getElementById('diff-files').hidden = S.filesHidden
-    document.querySelector('.diff-body').classList.toggle('files-hidden', S.filesHidden)
-    const toggle = document.querySelector('[data-files]')
-    toggle.setAttribute('aria-expanded', String(!S.filesHidden))
-    toggle.innerHTML = 'Dateien ' + icon(S.filesHidden ? 'right' : 'down')
+    S.filesHidden = !document.getElementById('diff-files').hidden
+    showFilesState()
     syncHash()
     return
   }
-  if (d.file !== undefined) { S.diff = +d.file; S.editing = null; S.selectedLine = null; render(); app.querySelector('.file-row[aria-current]')?.focus(); return }
+  if (d.file !== undefined) {
+    selectFile(+d.file)
+    app.querySelector('.file-row[aria-current]')?.focus()
+    return
+  }
   if (d.step) { step(+d.step); return }
-  if (d.mode) { S.mode = d.mode; render(); return }
-  if (d.fold) { S.folds.push(d.fold); render(); return }
-  if (d.addNote) { const f = allFiles()[S.diff]; S.editing = { file: f.path, line: +d.addNote, kind: d.kind, text: '' }; S.selectedLine = fileKey(f) + ':' + d.addNote + ':' + d.kind; render(); document.querySelector('#note-editor textarea')?.focus(); return }
-  if ('cancelNote' in d) { S.editing = null; S.selectedLine = null; render(); return }
-  if (d.editNote) { const n = S.notes.find((x) => x.id === d.editNote); S.editing = { id: n.id, file: n.file, line: n.line, kind: d.kind, text: n.text }; render(); document.querySelector('#note-editor textarea')?.focus(); return }
-  if (d.deleteNote) { S.notes = S.notes.filter((x) => x.id !== d.deleteNote); render(); return }
+  if (d.mode) {
+    S.mode = d.mode
+    render()
+    app.querySelector('[data-mode][aria-pressed=true]').focus()
+    return
+  }
+  if (d.fold) { S.folds.push(d.fold); refreshDiff('#diff-view'); return }
+  if (d.addNote) {
+    editDraft({ file: allFiles()[S.diff].path, line: +d.addNote, kind: d.kind, text: '' })
+    return
+  }
+  if ('cancelNote' in d) { endDraft(); return }
+  if (d.editNote) {
+    const n = S.notes.find((x) => x.id === d.editNote)
+    editDraft({ ...n, kind: d.kind })
+    return
+  }
+  if (d.deleteNote) {
+    S.notes = S.notes.filter((x) => x.id !== d.deleteNote)
+    S.drafts = S.drafts.filter((x) => x.id !== d.deleteNote)
+    refreshDiff('#diff-view')
+    return
+  }
   if (d.gotoNote) {
-    const n = S.notes.find((x) => x.id === d.gotoNote)
+    const n = ticketNotes(ticketById(S.ticket)).find((x) => x.id === d.gotoNote)
     S.diff = allFiles().findIndex((f) => f.path === n.file && !f.open)
     S.mode = 'diff'
+    S.editing = n.draft ? n : null
     render()
+    if (n.draft) { document.querySelector('#note-editor textarea')?.focus(); return }
     const note = document.getElementById('note-' + n.id)
     note?.scrollIntoView({ block: 'center' })
     note?.querySelector('button')?.focus({ preventScroll: true })
@@ -1775,13 +1879,17 @@ document.addEventListener('click', (e) => {
   if (d.dialog === 'accept') { acceptDialog(); return }
 })
 document.addEventListener('input', (e) => {
-  if (S.editing && e.target.matches('#note-editor textarea')) S.editing.text = e.target.value
+  if (S.editing && e.target.matches('#note-editor textarea')) {
+    S.editing.text = e.target.value
+    const count = app.querySelector('[data-review=notes] .amount')
+    count.textContent = ticketNotes(ticketById(S.ticket)).length
+  }
 })
 document.addEventListener('change', (e) => {
   if (e.target.matches('[data-seen]')) {
     const f = allFiles()[S.diff]; const k = fileKey(f)
     S.seen = e.target.checked ? [...S.seen, k] : S.seen.filter((x) => x !== k)
-    render()
+    refreshDiff('[data-seen]')
   }
   if (e.target.matches('[data-opt]')) { S.opts[e.target.dataset.opt] = e.target.checked; render() }
 })
@@ -1793,22 +1901,42 @@ document.addEventListener('submit', (e) => {
 function saveNote(text) {
   text = text.trim()
   if (!text) { document.querySelector('#note-editor textarea')?.setAttribute('aria-invalid', 'true'); return }
-  if (S.editing.id) S.notes.find((n) => n.id === S.editing.id).text = text
-  else S.notes.push({ id: 'n' + Date.now(), file: S.editing.file, line: S.editing.line, kind: S.editing.kind, text, when: 'gerade eben' })
-  S.editing = null; S.selectedLine = null
+  const saved = S.notes.find((n) => n.id === S.editing.id)
+  if (saved) saved.text = text
+  else S.notes.push({ ...S.editing, draft: false, text, when: 'gerade eben' })
+  endDraft()
+}
+function endDraft() {
+  const { line, kind } = S.editing
+  S.drafts = S.drafts.filter((n) => n !== S.editing)
+  S.editing = null
+  refreshDiff(`[data-add-note="${line}"][data-kind="${kind}"]`)
+}
+function selectFile(index) {
+  S.diff = index
+  const f = allFiles()[index]
+  S.editing = f.open ? null : S.drafts.findLast((n) => n.file === f.path) ?? null
   render()
+  document.getElementById('note-editor')?.scrollIntoView({ block: 'nearest' })
 }
 function step(delta) {
   const files = allFiles()
   if (S.diff === null || !app.querySelector('.diff-pane')) return
   const next = Math.max(0, Math.min(files.length - 1, S.diff + delta))
-  if (next !== S.diff) { S.diff = next; S.editing = null; render(); document.getElementById('diff-view')?.scrollTo({ top: 0 }) }
+  if (next === S.diff) return
+  const source = document.activeElement
+  selectFile(next)
+  const button = app.querySelector(`[data-step="${delta}"]:enabled`)
+  const focus = source.matches('[data-step]') ? button ?? app.querySelector('[data-step]:enabled')
+    : source.matches('[data-seen]') ? app.querySelector('[data-seen]') : document.getElementById('diff-view')
+  focus?.focus({ preventScroll: true })
 }
 document.addEventListener('keydown', (e) => {
   if (e.target.closest('dialog')) return
   if (e.target.closest('#note-editor')) {
-    if (e.key === 'Escape') { e.preventDefault(); S.editing = null; render() }
-    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); saveNote(e.target.value) }
+    if (e.key === 'Escape') { e.preventDefault(); endDraft() }
+    if (e.altKey && ['ArrowDown', 'ArrowUp'].includes(e.key)) { e.preventDefault(); step(e.key === 'ArrowDown' ? 1 : -1) }
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); saveNote(document.querySelector('#note-editor textarea').value) }
     return
   }
   if (e.target.matches('[data-file]') && !e.altKey && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
@@ -1822,11 +1950,11 @@ document.addEventListener('keydown', (e) => {
 
 /* ---------- Dialoge ---------- */
 const dialogRoot = document.getElementById('dialog-root')
-function dialog({ title, body, actions, narrow = false, onSubmit }) {
+function dialog({ title, body, choice = '', actions, narrow = false, onSubmit }) {
   const trigger = document.activeElement
   dialogRoot.innerHTML = `<dialog aria-labelledby="decision-title" class="modal-dialog workflow-dialog ${narrow ? 'narrow' : ''}"><form method="dialog">
     <div class="dialog-heading"><h1 id="decision-title">${esc(title)}</h1><button type="button" class="icon-button close" data-x aria-label="Schließen">${icon('close')}</button></div>
-    <div class="fields">${body}</div>
+    <div class="fields">${body}</div>${choice}
     <div class="dialog-actions">${actions}</div></form></dialog>`
   const dlg = dialogRoot.querySelector('dialog')
   const close = () => { dlg.close(); dlg.remove(); (trigger.isConnected && trigger !== document.body ? trigger : document.getElementById('ticket-title'))?.focus() }
@@ -1837,7 +1965,8 @@ function dialog({ title, body, actions, narrow = false, onSubmit }) {
     if (onSubmit(ev.currentTarget) !== false) close()
   })
   dlg.showModal()
-  ;(dlg.querySelector('[autofocus]') ?? dlg.querySelector('.button.primary'))?.focus()
+  const initial = dlg.querySelector('[autofocus]') ?? dlg.querySelector('[data-close]')
+  initial.focus()
   return dlg
 }
 const cancelBtn = '<button type="button" class="button" data-close>Abbrechen <kbd>Esc</kbd></button>'
@@ -1848,18 +1977,18 @@ function decisionTicket(t) {
 }
 function returnDialog() {
   const t = ticketById(S.ticket)
-  const notes = t.main ? S.notes : []
+  const notes = ticketNotes(t)
   const start = !hash.has('nostart')
   const submitLabel = (checked) => checked ? 'Zurückgeben + Nacharbeit' : 'Zurückgeben'
   const noteItems = notes.map((n) => `<label class="choice note-choice"><input type="checkbox" name="note" value="${n.id}" checked>
-    <span class="choice-title" title="${esc(n.file)}">${esc(n.file.split('/').pop())}:${n.line}${noteStale(n) ? ' · veraltet' : ''}</span>
+    <span class="choice-title" title="${esc(n.file)}">${esc(n.file.split('/').pop())}:${n.line}${n.draft ? ' · Entwurf' : ''}${noteStale(n) ? ' · veraltet' : ''}</span>
     <span class="choice-sub">${esc(n.text)}</span></label>`).join('')
   const dlg = dialog({
     title: 'Zurückgeben',
     body: `${decisionTicket(t)}
       <label class="field"><span class="caption">Grund</span><textarea name="reason" rows="3" required autofocus></textarea></label>
-      ${notes.length ? `<div class="field"><div class="caption note-heading"><span>Prüfnotizen</span><output id="note-sel">${notes.length} von ${notes.length} ausgewählt</output></div><div class="choice-list scroll">${noteItems}</div></div>` : ''}
-      <div class="session-choice">
+      ${notes.length ? `<div class="field notes-field"><div class="caption note-heading"><span>Prüfnotizen</span><output id="note-sel">${notes.length} von ${notes.length} ausgewählt</output></div><div class="choice-list scroll">${noteItems}</div></div>` : ''}`,
+    choice: `<div class="session-choice">
         <label class="toggle check-toggle"><input type="checkbox" name="session" aria-describedby="session-template" ${start ? 'checked' : ''}> Danach Session starten</label>
         <small id="session-template" class="toggle-hint check-hint">Vorlage „Nacharbeit“</small>
       </div>`,
@@ -1867,12 +1996,15 @@ function returnDialog() {
     onSubmit(form) {
       const reason = form.reason.value.trim()
       if (!reason) { form.reason.setAttribute('aria-invalid', 'true'); form.reason.focus(); return false }
-      const chosen = notes.filter((n) => [...form.querySelectorAll('input[name=note]:checked')].some((c) => c.value === n.id))
+      const selected = new FormData(form).getAll('note')
+      const chosen = notes.filter((n) => selected.includes(n.id))
       const lines = [`- 2026-12-14, Zurückgegeben: ${esc(reason)}`, ...chosen.map((n) => `  - ${esc(n.file)}:${n.line} — ${esc(n.text)}`)]
       logWrite(ticketFile(t), `<span class="add">+ stage: build</span>\n…\n## Comments\n${lines.map((l) => `<span class="add">+ ${l}</span>`).join('\n')}`)
       S.returned[t.id] = `<b>2026-12-14, Zurückgegeben</b> — ${esc(reason)}${lines.slice(1).map((line) => '<br>' + line).join('')}`
-      S.notes = S.notes.filter((n) => !chosen.includes(n))
+      S.notes = S.notes.filter((n) => !selected.includes(n.id))
+      S.drafts = S.drafts.filter((n) => !selected.includes(n.id))
       S.moved[t.id] = 'build'; S.diff = null
+      S.rework[t.id] = form.session.checked
       if (form.session.checked) logWrite('Session', `Neue Session mit Vorlage „Nacharbeit“ am Ticket ${esc(t.feature)}/${t.num},\nim Worktree ${esc(worktreeOf(t)?.name ?? '–')}`)
       render()
     }
@@ -1892,6 +2024,11 @@ function acceptDialog() {
   const s = proofSummary(t)
   const open = s.total - s.done
   const parts = []
+  if (!s.total) parts.push('Keine Abnahmekriterien')
+  const notes = ticketNotes(t)
+  const drafts = notes.filter((n) => n.draft).length
+  if (notes.length > drafts) parts.push(plural(notes.length - drafts, 'offene Prüfnotiz', 'offene Prüfnotizen'))
+  if (drafts) parts.push(plural(drafts, 'Notizentwurf', 'Notizentwürfe'))
   if (open) parts.push(plural(open, 'Kriterium offen', 'Kriterien offen'))
   if (s.missing) parts.push(plural(s.missing, 'Kriterium ohne Beleg', 'Kriterien ohne Beleg'))
   if (s.stale) parts.push(plural(s.stale, 'Kriterium mit veraltetem Beleg', 'Kriterien mit veraltetem Beleg'))
@@ -1933,10 +2070,11 @@ if (hash.get('view') === 'sessions') S.view = 'sessions'
 if (hash.get('ticket') && ticketById(hash.get('ticket'))) { S.view = 'review'; S.ticket = hash.get('ticket') }
 S.notesOpen = hash.has('notes')
 S.gaps = hash.has('gaps')
+if (hash.has('files')) S.filesHidden = false
 if (hash.has('code')) S.filesHidden = true
 if (S.ticket && hash.has('diff')) S.diff = Math.max(0, Math.min(parseInt(hash.get('diff'), 10) || 0, allFiles().length - 1))
 if (hash.get('mode') === 'file') S.mode = 'file'
-if (hash.get('note') && S.diff !== null) { const f = allFiles()[S.diff]; S.editing = { file: f.path, line: +hash.get('note'), kind: 'add', text: '' } }
+if (hash.get('note') && S.diff !== null) { const f = allFiles()[S.diff]; beginDraft({ file: f.path, line: +hash.get('note'), kind: 'add', text: '' }) }
 syncOpts(); renderLog(); render()
 if (hash.has('panel')) setPanel(true)
 if (S.ticket && hash.get('dialog') === 'return') returnDialog()

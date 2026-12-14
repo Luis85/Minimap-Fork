@@ -15,8 +15,10 @@
 - [ ] Er zeigt das Urteil einer Review-Session auf der Prüfseite (Q14) und im Rückgabedialog „Danach Session starten“ mit der Vorlage „Nacharbeit“ ohne Folgedialog (Q16, Q22).
 - [ ] Der Nutzer hat den Clickdummy abgenommen; seine Änderungen sind in die Tickets der drei Bereiche eingearbeitet. Das gibt den Bau frei (Q20).
 - [ ] Der Test mit fünf Personen ist vorbereitet: Aufgaben, eine absichtlich eingebaute fehlerhafte Änderung und die Regel „mindestens 4 von 5 entscheiden, ohne die App zu verlassen, und finden sie“ (Q8). Er blockiert den Bau nicht; seine Ergebnisse kommen, sobald er lief, unter `## Comments` und als Korrektur in die Tickets.
+- [ ] Der Clickdummy zeigt vorausgewählte Notizentwürfe bei der Rückgabe und die einklappbare Dateiliste mit sichtbarer Navigation auf schmalen Flächen (Q24, Q25).
 
 ## Comments
+- 2026-12-14, Runde 5: Review und Feinschliff. Entwürfe im Rückgabedialog und eingeklappte Dateiliste auf schmalen Flächen (Q24, Q25).
 - 2026-12-14, Runde 4: Direkter Einstieg aus „Zu prüfen“ in die [Prüfseite](../prototype/prueffluss/clickdummy.html#ticket=aenderungen-pruefen/03) (Q23). Die drei Reiter sind ein Entwurf.
 - 2026-12-14, Runde 3: Session-Start direkt im Rückgabedialog wie beim Anlegen eines Tickets (Q22).
 - 2026-12-14, Runde 2: [Abnahme und Rückgabe](../prototype/prueffluss/README.md) durchgeklickt. Diff mit der Git-Leiste abgeglichen (Q21). Die Abnahme durch den Nutzer steht aus.

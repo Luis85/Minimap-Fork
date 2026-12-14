@@ -16,5 +16,8 @@
 - [ ] Die eingebaute Vorlage „Nacharbeit“ (Einstieg `ticket`, de und en) bittet, den letzten Rückgabe-Kommentar abzuarbeiten, die Belege zu erneuern und das Ticket wieder in die Prüfspalte zu schieben.
 - [ ] Ohne Prüfspalte in der Konfiguration erscheinen beide Knöpfe nicht. Minimap schreibt dabei nur ins Ticket, nie in Git.
 - [ ] Unit-Tests für das Schreiben ins Ticket (reine Funktion in `src/shared/workflow/`), Route und Dialog; ein E2E-Fall für Zurückgeben mit neuer Session gegen den Fake-`claude`.
+- [ ] Der Rückgabedialog zeigt nicht leere Entwürfe als „Entwurf“ und wählt sie vor (Q24). Beim Bearbeiten einer Notiz erscheint nur die neue Fassung. Abgewählte Entwürfe bleiben lokal.
+- [ ] Fehlen alle Kriterien, nennt die Bestätigung das ausdrücklich. Sie zählt offene Prüfnotizen und Entwürfe. Bei Warnungen liegt der erste Fokus auf „Abbrechen“.
+- [ ] Nach der Rückgabe zeigt das Ergebnis, ob die Nacharbeit gestartet wurde.
 
 ## Comments

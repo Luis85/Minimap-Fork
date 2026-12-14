@@ -16,5 +16,6 @@
 - [ ] Die Liste der Notizen eines Tickets steht auf der Prüfseite und im Dialog „Zurückgeben …“ (`verified-delivery/05`); nach dem Zurückgeben sind die geschriebenen Notizen erledigt und verschwinden aus der Liste.
 - [ ] Notizen gehen nie von selbst ins Repo oder an eine Session; erst „Zurückgeben …“ schreibt sie ins Ticket (Q19).
 - [ ] Unit-Tests für Ablage, Veralten (reine Funktion) und Komponente.
+- [ ] Ein Entwurf bleibt je Datei, Zeile und Seite beim Wechsel von Datei oder Reiter erhalten. Er ist in „Prüfnotizen“ erreichbar und im Rückgabedialog als „Entwurf“ vorausgewählt (Q24).
 
 ## Comments

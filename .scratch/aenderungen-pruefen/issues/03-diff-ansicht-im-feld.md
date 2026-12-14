@@ -11,12 +11,13 @@
 ## Abnahmekriterien
 
 - [ ] Die Prüfung und die Git-Leiste verwenden denselben Feldkopf aus `GitDiffPane.vue` mit `pane-bar.css` und dieselbe `GitDiffTable.vue` (Q21). Gleiche Hunks zeigen dieselben Nummern, Zeichen, Farben und Bezeichnungen für Screenreader. Prüfnotizen und aufklappbare Abschnitte ergänzen die Tabelle, ohne die Git-Leiste zu verändern.
-
 - [ ] Der Diff zeigt Zeilennummern alt und neu, `+` und `−` als Zeichen vor der Zeile (Farbe nur zusätzlich) und eingeklappte unveränderte Abschnitte mit „n Zeilen“ zum Aufklappen.
 - [ ] Im Kopf: Pfad, Art als Wort („geändert“, „neu“, „gelöscht“, „umbenannt: alt → neu“), Zeilen dazu und weg, „Datei n von m“ mit Vor und Zurück (auch per Tastatur), Umschalter „Diff | Datei“.
 - [ ] „Gesehen“ je Datei, lokal gemerkt am Inhalt des Diffs; ändert sich der Diff, fällt die Markierung weg. Die Liste zeigt „n von m gesehen“.
 - [ ] Gründe als Wort ohne erklärende Sätze („Zu groß“, „Binärdatei“, „Nicht lesbar“, „Basis unbekannt“), beim Lesen „Wird gelesen …“ mit Kreis.
 - [ ] Bedienbar mit Tastatur und Screenreader (Zeilenart wird vorgelesen); UI-Texte nur aus dem Katalog (de, en).
 - [ ] Unit-Tests für die Komponente und die reine Aufbereitung; ein E2E-Fall in den Worktree-Fällen.
+- [ ] Auf schmalen Flächen startet die Dateiliste eingeklappt (Q25). „Dateien“ öffnet sie. Position und beide Navigationsknöpfe bleiben auch bei geschlossener Liste sichtbar.
+- [ ] „Gesehen“ erhält Tastaturfokus und Leseposition. Beim Dateiwechsel bleibt der Fokus in der Navigation.
 
 ## Comments

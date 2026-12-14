@@ -17,5 +17,6 @@
 - [ ] Die offenen Prüfnotizen des Tickets (`aenderungen-pruefen/05`) stehen als Liste mit Datei und Zeile.
 - [ ] Der Stand wird beim Öffnen und bei Meldungen des Worktree-Beobachters neu bestimmt, nie in einem eigenen Abstand; die Entscheidung liegt als reine Funktion in `src/shared/`.
 - [ ] UI-Texte nur aus dem Katalog (de, en); Unit-Tests für die reine Funktion und die Komponente, ein E2E-Fall mit einem Fake-Worktree.
+- [ ] Veraltete, fehlende und unbekannte Belege sind in der Zusammenfassung getrennt gezählt. Tickets ohne Kriterien zeigen „Keine Abnahmekriterien“.
 
 ## Comments
