@@ -362,11 +362,14 @@ const active = computed(() => mainView.isSplit && props.pane !== undefined && ma
     align-items: baseline;
     gap: 5px;
   }
+  /* Titel und Angaben teilen sich die Zeile und kürzen beide, statt übereinander zu laufen. */
   .title {
-    flex: 1;
+    flex: 1 1 auto;
     font-size: var(--text-m);
   }
   .facts {
+    flex: 0 1 auto;
+    min-width: 0;
     margin: 0;
   }
   .actions {
