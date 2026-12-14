@@ -36,6 +36,15 @@ Nachschlagen steht im Vordergrund: Wer `?` drückt, kennt die App meist schon un
 - Eine Anleitung in `docs/howto/` sagt: neues Kürzel → Register (Befehl) oder Katalog (ortsgebunden).
 - Verworfen: alles ins Register samt Lint-Test über jedes `keydown` (zu groß für das Feature) und eine Liste nur von Hand (veraltet wie die Tabelle in `docs/user-flows.md`, der heute Ctrl+Shift+T und Zoom fehlen).
 
+## Grenzen
+
+- Ist ein anderer Dialog oder ein Popup offen (Suche, „Neue Session“, Kontextmenü …), öffnen weder `?` noch Cmd+/ die Übersicht. Kein Stapeln von Dialogen.
+- Ist die Übersicht offen, geht `?` in ihren Filter; Cmd+/ (Ctrl+/) schließt sie wieder (Umschalter wie Cmd+Shift+G).
+- Im Fenster der Startseite geht die Übersicht auch, mit nur den Kürzeln, die dort gelten (ohne Gehe zu, Felder, Raster, Explorer, Board, Terminal).
+- Gerade abgeschaltete Befehle (`enabled` false, etwa ohne Claude Code) stehen normal in der Liste, ohne Hinweis: Die Übersicht ist ein Nachschlagewerk, kein Zustand. Befehle mit `visible` false fehlen.
+- Nicht Teil des Features: Kürzel belegen oder ändern, drucken oder exportieren, Kürzel von Claude Code selbst.
+- Die Tabelle in `docs/user-flows.md` wird korrigiert (Ctrl+Shift+T, Zoom) und bekommt `?` und Cmd+/.
+
 ## Tickets
 
 [issues/](issues/)

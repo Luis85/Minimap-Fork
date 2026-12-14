@@ -24,3 +24,4 @@ sessions: ["9404b59a-0583-42ee-ae6d-681346d3d4d9"]
 - Clickdummy zur Frage „Was enthält die Übersicht“: [prototype/uebersicht/clickdummy.html](../prototype/uebersicht/clickdummy.html) mit [README](../prototype/uebersicht/README.md). Zeigt alle drei Arten (Register-Befehle, ortsgebundene Kürzel, Terminal-Tasten nur unter Windows), nach Bereichen, mit Filter, nur Kürzel des eigenen Systems. Befund: Das Register kennt Kürzel, die in `docs/user-flows.md` fehlen (Ctrl+Shift+T, Zoom).
 - Inhalt und Anordnung geklärt (Spec, „Inhalt und Anordnung“): alle drei Arten, nur eigenes System, eine Spalte, Ort als zweite Angabe. Clickdummy auf diese Vorgaben umgestellt.
 - Quelle geklärt: Register für Befehle, Katalog für ortsgebundene Kürzel und Terminal-Tasten (Spec, „Quelle der Kürzel“).
+- Grenzen geklärt (Spec, „Grenzen“): kein Stapeln von Dialogen, Cmd+/ als Umschalter, Startseite mit eigener Auswahl, abgeschaltete Befehle bleiben sichtbar, Abgrenzung.
