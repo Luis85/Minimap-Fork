@@ -21,11 +21,13 @@ interface AreaStep {
 }
 
 /**
- * Was „Gehe zu“ je Ribbon-Bereich zeigt (app-rahmen/65): Jeder wird im Ribbon gewählt und
- * die Seitenleiste klappt aus. Dateien, Sessions und Worktrees bringen den Fokus in ihren
- * Baum wie früher die Reiter (Strg+Umschalt+E/S); Sessions behält dabei die Seite im
- * Hauptbereich (Entscheidung 16: Kürzel bleiben, wie sie sind). Feature Backlog
- * (Strg+Umschalt+F), Workspace, Inbox und Workflows zeigen ihre Seite, Studio Seite und Liste.
+ * Was „Gehe zu“ je Ribbon-Bereich zeigt (app-rahmen/65): Jeder wird im Ribbon gewählt. Nur
+ * wer den Fokus in die Seitenleiste bringt, klappt sie aus (`reveal` folgt `focus` in
+ * `use-ribbon-areas.ts`): Dateien, Sessions und Worktrees bringen den Fokus in ihren Baum
+ * wie früher die Reiter (Strg+Umschalt+E/S); Sessions behält dabei die Seite im Hauptbereich
+ * (Entscheidung 16: Kürzel bleiben, wie sie sind); Studio zeigt Seite und Liste. Feature
+ * Backlog (Strg+Umschalt+F), Workspace, Inbox und Workflows zeigen nur ihre Seite und lassen
+ * die Seitenleiste, wie sie ist.
  */
 const AREA_STEPS: Record<RibbonArea, AreaStep> = {
   workspace: { overview: true, focus: false },
