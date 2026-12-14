@@ -1,13 +1,15 @@
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { feature } from '@tests/unit/builders'
+import { feature, session } from '@tests/unit/builders'
 import type { FakeApi } from '@tests/unit/fake-api'
 import { mountWithApp } from '@tests/unit/mount'
 import type { Ticket } from '@src/shared/workflow/model'
 import { useWorkflowStateStore } from '@src/renderer/src/stores/workflow-state'
 import { useWorkflowNavigationStore } from '@src/renderer/src/stores/workflow-navigation'
 import { useWorktreesStore } from '@src/renderer/src/stores/worktrees'
+import { useSessionsStore } from '@src/renderer/src/stores/sessions'
+import { useTerminalsStore } from '@src/renderer/src/stores/terminals'
 import TicketDetails from '@src/renderer/src/components/workflow/TicketDetails.vue'
 import { openBoard, standardTickets, ticket } from './workflow-fixture'
 import { sids } from '@tests/fakes/session-id'
@@ -338,6 +340,24 @@ describe('TicketDetails', () => {
     const tickets = standardTickets().map((one) => (one.number === '02' ? { ...one, comments: '- eins\n- zwei' } : one))
     const { wrapper } = await openDetails('02', { tickets })
     expect(wrapper.findAll('.comment-list li').map((li) => li.text())).toEqual(['eins', 'zwei'])
+  })
+
+  it('ein anderes Ticket öffnet sich mit dem Fokus auf seiner Überschrift (workflow-board/25)', async () => {
+    const { wrapper } = await openDetails('02')
+    useWorkflowNavigationStore().openTicket(path('03'))
+    await flushPromises()
+    expect(wrapper.get('h2').text()).toContain('#03')
+    expect(document.activeElement).toBe(wrapper.get('h2').element)
+  })
+
+  it('eine verknüpfte Session öffnet sich per Klick aus den Details', async () => {
+    const tickets = [ticket('02', { title: 'Zwei', sessions: sids('s1') })]
+    const { wrapper } = await openDetails('02', { tickets })
+    useSessionsStore().sessions = [session({ id: 's1', status: 'free', location: 'background' })]
+    await flushPromises()
+    const openSession = vi.spyOn(useTerminalsStore(), 'openSession').mockResolvedValue()
+    await wrapper.get('.sessions button.session').trigger('click')
+    expect(openSession).toHaveBeenCalledWith(expect.objectContaining({ id: sids('s1')[0] }))
   })
 
   it('verknüpfte Sessions, die es nicht mehr gibt, stehen mit ihrer ID da', async () => {
