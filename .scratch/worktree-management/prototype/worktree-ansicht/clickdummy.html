@@ -349,7 +349,9 @@ button, input, select, textarea { font: inherit; }
 .new-card .new-session:disabled { color: var(--muted); cursor: default; }
 .new-card .new-icon { display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--radius-m); color: var(--accent); background: var(--selected); }
 .quick-choices { max-width: 100%; overflow: hidden; color: var(--muted); font: 400 var(--text-s) var(--mono); text-overflow: ellipsis; white-space: nowrap; }
-.new-actions { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: -12px; padding-inline: 12px; }
+/* Aus sessions/NewSessionCard.vue (scoped): Abstand der Knopfzeile zum Rand, auch auf schmalen Kacheln. */
+.new-card { gap: 7px; padding-bottom: 16px; }
+.new-actions { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: -2px; padding-inline: 12px; }
 .new-options { min-height: 26px; padding: 3px 10px; font-size: var(--text-s); }
 @container (max-width: 560px) { .new-card { min-height: 116px; } }
 
