@@ -1,6 +1,6 @@
 import { expect, find, findAll, inPage, keys, page, test, waitUntil } from '../support/harness.mjs'
-import { environmentReady } from './support/shared.mjs'
-import { confirmParallel, nordlicht } from './support/nordlicht.mjs'
+import { confirmParallel, environmentReady } from './support/shared.mjs'
+import { nordlicht } from './support/nordlicht.mjs'
 
 const kept = () => inPage(() => window.minimap.shell.kept())
 const output = () =>

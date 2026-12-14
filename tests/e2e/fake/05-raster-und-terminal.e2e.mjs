@@ -18,6 +18,7 @@ import {
 } from '../support/harness.mjs'
 import { host } from '../support/driver.mjs'
 import {
+  confirmParallel,
   project,
   backToGrid,
   sidebarTab,
@@ -28,7 +29,7 @@ import {
   timesAnnounced,
   capture
 } from './support/shared.mjs'
-import { confirmParallel, nordlicht } from './support/nordlicht.mjs'
+import { nordlicht } from './support/nordlicht.mjs'
 
 nordlicht(({ openProject }) => {
   test('zeigt den Git-Branch in der Statusleiste und folgt einem Wechsel', async () => {

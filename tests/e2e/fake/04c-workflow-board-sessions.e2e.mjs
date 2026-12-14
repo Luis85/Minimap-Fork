@@ -15,8 +15,8 @@ import {
   waitUntil
 } from '../support/harness.mjs'
 import { host } from '../support/driver.mjs'
-import { project, backToGrid, showFeatures } from './support/shared.mjs'
-import { confirmParallel, nordlicht } from './support/nordlicht.mjs'
+import { confirmParallel, project, backToGrid, showFeatures } from './support/shared.mjs'
+import { nordlicht } from './support/nordlicht.mjs'
 import {
   agentsFile,
   card,

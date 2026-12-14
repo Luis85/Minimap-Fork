@@ -322,3 +322,10 @@ export async function expectGrid() {
 }
 
 export const copyWholePreview = () => copyContents('[aria-label="Inhalt der Datei"]')
+
+/** Nur für bewusst parallele Starts neben den laufenden Sessions der Vorlage. */
+export async function confirmParallel() {
+  const question = find('dialog.writer-question[open]')
+  await expect(find('button.cancel', question)).toBeFocused()
+  await find('button=Einmal parallel starten', question).click()
+}

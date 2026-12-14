@@ -15,8 +15,8 @@ import {
   e2eRoot
 } from '../support/harness.mjs'
 import { host } from '../support/driver.mjs'
-import { project, backToGrid, isWindows, withDialogs, assetShot } from './support/shared.mjs'
-import { confirmParallel, nordlicht } from './support/nordlicht.mjs'
+import { confirmParallel, project, backToGrid, isWindows, withDialogs, assetShot } from './support/shared.mjs'
+import { nordlicht } from './support/nordlicht.mjs'
 
 nordlicht(({ openProject }) => {
   test.describe('Rückfragen und Hinweise (Feinschliff 16)', () => {

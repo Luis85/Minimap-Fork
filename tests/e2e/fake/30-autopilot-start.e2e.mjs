@@ -9,8 +9,8 @@ import { mkdir, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { projectName } from '../fixtures/fixtures.mjs'
 import { host } from '../support/driver.mjs'
-import { expect, find, test, e2eRoot, inPage } from '../support/harness.mjs'
-import { project } from './support/shared.mjs'
+import { expect, find, test, e2eRoot, inPage, page, waitUntil } from '../support/harness.mjs'
+import { project, environmentReady } from './support/shared.mjs'
 import { nordlicht } from './support/nordlicht.mjs'
 
 nordlicht(({ openProject, startPage }) => {
@@ -28,17 +28,27 @@ nordlicht(({ openProject, startPage }) => {
     const gitPath = (path) => path.replaceAll('\\', '/')
     let agents
 
-    async function activity(phase) {
-      const state = await inPage(async () => ({
-        sessions: (await window.minimap.sessions.list()).sessions.map(({ id, location, cwd, worktree }) => ({
-          id,
-          location,
-          cwd,
-          worktree
-        })),
-        folders: await window.minimap.native.folders()
-      }))
-      console.log('IR10', phase, JSON.stringify(state))
+    // Erst wenn die noch eingehängte Kopie tatsächlich frei ist, darf der Test
+    // sie entfernen. Ohne Git-Eintrag fällt sie aus der Umgebungsliste heraus.
+    async function occupancy(path, busy) {
+      await waitUntil(
+        async () =>
+          inPage(
+            async ({ path, busy }) => {
+              const reply = await window.minimap.native.folders()
+              return reply.value?.some((item) => item.path === path && item.busy === busy)
+            },
+            { path, busy }
+          ),
+        { timeoutMsg: `Belegung von ${path} wurde nicht ${busy}` }
+      )
+    }
+
+    async function finish(path) {
+      await writeFile(agentsFile, agents)
+      await page().reload()
+      await expect(find(environmentReady)).toBeVisible()
+      await occupancy(path, false)
     }
 
     /** Ein Repo ohne Worktrees; das Ticket ist nicht committet, darum kopiert Minimap es in den neuen Worktree. */
@@ -89,9 +99,9 @@ nordlicht(({ openProject, startPage }) => {
       )
     })
 
-    test.afterEach(async () => {
-      await writeFile(agentsFile, agents)
-      await activity('nach Ende vor Abbau')
+    test.afterEach(async ({}, info) => {
+      if (info.status === 'passed') await finish(worktree)
+      else await writeFile(agentsFile, agents)
       await rm(answersFile, { force: true })
       await rm(worktrees, { recursive: true, force: true })
       await rm(scratch, { recursive: true, force: true })
@@ -129,7 +139,6 @@ nordlicht(({ openProject, startPage }) => {
       const result = await host.autopilot.start(await realpath(project), ticket, {
         templates: { 'auto-ticket': 'autopilot-ersatz' }
       })
-      if ('reason' in result) await activity('Start abgelehnt')
       expect(result).toMatchObject({ sessionId })
 
       // Das Zeichen kommt mit der nächsten Meldung der Liste, nach dem Start: `toContainText` wartet darauf.
@@ -138,5 +147,37 @@ nordlicht(({ openProject, startPage }) => {
       await expect(tile).toBeVisible()
       await expect(find('.tile-meta .location', tile)).toContainText('automatisch')
     })
+    for (const same of [true, false]) {
+      test(`Arbeitskopie bleibt bis zum Ende belegt, danach ein Start mit ${same ? 'gleicher' : 'frischer'} ID`, async () => {
+        const prior = same ? sessionId : '00000000-0000-4000-8000-000000000031'
+        await put(join(worktree, ticket), ticketText)
+        const git = answers()
+        const listed = git.find((item) => item.args.includes('list'))
+        if (!listed) throw Error('Git-Antwort für worktree list fehlt')
+        const other = join(worktrees, 'unabhängig')
+        await mkdir(other, { recursive: true })
+        listed.stdout += `worktree ${gitPath(other)}\nHEAD ${'b'.repeat(40)}\nbranch refs/heads/anderer-auftrag\n\n`
+        listed.stdout += `worktree ${gitPath(worktree)}\nHEAD ${'e'.repeat(40)}\nbranch refs/heads/minimap/alpha/02-zwei\nlocked\n\n`
+        await writeFile(answersFile, JSON.stringify(git))
+        const original = [
+          ...JSON.parse(agents),
+          { sessionId: prior, id: 'vorher30', kind: 'background', status: 'idle', cwd: worktree, startedAt: Date.now() }
+        ]
+        await writeFile(agentsFile, JSON.stringify(original))
+        await openProject()
+        await occupancy(worktree, true)
+        await occupancy(other, false)
+        const root = await realpath(project)
+        const start = () => host.autopilot.start(root, ticket, { templates: { 'auto-ticket': 'autopilot-ersatz' } })
+        expect(await start()).toMatchObject({ failure: 'busy' })
+        expect(JSON.parse(await readFile(agentsFile, 'utf8'))).toEqual(original)
+        await finish(worktree)
+        expect(await start()).toMatchObject({ sessionId })
+        const started = JSON.parse(await readFile(agentsFile, 'utf8')).filter((item) => item.sessionId === sessionId)
+        expect(started).toHaveLength(1)
+        const tile = find('//article[.//h2[normalize-space(.)="#02 Zwei"]]')
+        await expect(find('.tile-meta .location', tile)).toContainText('automatisch')
+      })
+    }
   })
 })

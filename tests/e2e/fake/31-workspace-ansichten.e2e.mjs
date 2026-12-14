@@ -17,8 +17,8 @@ import {
   test,
   waitUntil
 } from '../support/harness.mjs'
-import { confirmParallel, nordlicht } from './support/nordlicht.mjs'
-import { goTo, project, sidebarTab } from './support/shared.mjs'
+import { nordlicht } from './support/nordlicht.mjs'
+import { confirmParallel, goTo, project, sidebarTab } from './support/shared.mjs'
 
 const libraryFile = join(e2eRoot, 'profile', 'workspace-library.json')
 const original = 'workspace-ursprung.txt'

@@ -18,6 +18,7 @@ import {
 } from '../support/harness.mjs'
 import { host } from '../support/driver.mjs'
 import {
+  confirmParallel,
   project,
   projectCard,
   explorerRow,
@@ -39,7 +40,7 @@ import {
   assetShot,
   capture
 } from './support/shared.mjs'
-import { confirmParallel, nordlicht } from './support/nordlicht.mjs'
+import { nordlicht } from './support/nordlicht.mjs'
 
 nordlicht(({ openProject, start, startPage }) => {
   test('öffnet die Umgebung einmal und zeigt Sessions nach Status', async () => {

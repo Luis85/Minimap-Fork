@@ -15,6 +15,7 @@ import {
 } from '../support/harness.mjs'
 import { host } from '../support/driver.mjs'
 import {
+  confirmParallel,
   project,
   backToGrid,
   showFeatures,
@@ -23,7 +24,7 @@ import {
   expectWindows,
   showStartPage
 } from './support/shared.mjs'
-import { confirmParallel, nordlicht } from './support/nordlicht.mjs'
+import { nordlicht } from './support/nordlicht.mjs'
 import {
   agentsFile,
   backToFeatures,

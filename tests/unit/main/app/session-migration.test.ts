@@ -62,11 +62,15 @@ afterEach(async () => {
 })
 
 it('übernimmt Verlauf, Alias und Beziehungen ohne Anbieterzugriff und probt die Rücksicherung auf einer Kopie', async () => {
+  const begin = performance.now()
   const result = await migrateProfile(root, options)
+  const migrated = performance.now()
   if ('reason' in result) throw Error(result.reason)
   const store = createSqliteStorage(file('sessions.sqlite'), source)
   try {
     expect(await store.migrated()).toEqual({ value: true })
+    if (process.env['MINIMAP_MEASURE_MIGRATION'])
+      console.info('Migration (ms)', { migration: migrated - begin, worker: performance.now() - migrated })
     expect(await store.payload(sessionId)).toEqual({ value: expect.any(String) })
     const payload = await store.payload(sessionId)
     expect('value' in payload && JSON.parse(payload.value ?? 'null')).toEqual(entry)
@@ -84,7 +88,9 @@ it('übernimmt Verlauf, Alias und Beziehungen ohne Anbieterzugriff und probt die
   expect(await readFile(file('ticket.md'), 'utf8')).toBe(markdown)
   expect(await migrateProfile(root, options)).toEqual({ value: 'current' })
   await write('native-sessions.json', 'neu')
+  const restoring = performance.now()
   const restored = await restoreCopy(result.value)
+  if (process.env['MINIMAP_MEASURE_MIGRATION']) console.info('Rücksicherung (ms)', performance.now() - restoring)
   if ('reason' in restored) throw Error(restored.reason)
   for (const name of ['layouts.json', 'templates/start.md', 'started-from.json'])
     expect(await readFile(join(restored.value, name))).toEqual(await readFile(file(name)))
