@@ -229,3 +229,36 @@ describe('LayoutArea: Feld vorübergehend vergrößern (app-rahmen/42)', () => {
     expect(maximizeLabels()).toEqual(['Vergrößern', 'Vergrößern', 'Vergrößern'])
   })
 })
+
+// Vorher E2E in 14e-felder-per-tastatur und 14f-zurueck-und-vor, je „… ins Bild …“ (technik/211).
+describe('LayoutArea: das aktive Feld kommt ins Bild, wenn der Hauptbereich rollt', () => {
+  const original = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollIntoView')
+  const scrolled = vi.fn<(this: Element, options?: ScrollIntoViewOptions) => void>()
+  beforeEach(() => {
+    scrolled.mockReset()
+    Object.defineProperty(Element.prototype, 'scrollIntoView', {
+      configurable: true,
+      value(this: Element, options?: ScrollIntoViewOptions) {
+        scrolled.call(this, options)
+      }
+    })
+  })
+  afterEach(() => {
+    if (original) Object.defineProperty(Element.prototype, 'scrollIntoView', original)
+    else delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView
+  })
+  const lastScrolled = () => {
+    const call = scrolled.mock.contexts.at(-1) as Element | undefined
+    return { pane: call?.getAttribute('data-pane'), options: scrolled.mock.calls.at(-1)?.[0] }
+  }
+
+  it('ein per Kürzel aktiv gewordenes und ein neu geteiltes Feld rollen „nearest“ ins Bild', async () => {
+    const { goTo } = await mountArea(threeFields())
+    await goTo('go-paneLeft')
+    expect(lastScrolled()).toEqual({ pane: 'p7', options: { block: 'nearest', inline: 'nearest' } })
+    await goTo('go-splitRight')
+    const { pane } = lastScrolled()
+    expect(pane).toBe(useViewStore().activePane)
+    expect(pane).not.toBe('p7')
+  })
+})
