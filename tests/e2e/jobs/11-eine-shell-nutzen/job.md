@@ -11,7 +11,7 @@ Aus Nordlicht (`seedFixtures`): Umgebung Nordlicht mit `README.md`, `docs` und `
 `ausgangslage.mjs` legt zusätzlich an:
 
 - **Ordner `Westlicht`** (nur Use Case 4) in `beforeAll`, für „Ordner öffnen …“. Er bleibt liegen, weil die Liste der zuletzt geöffneten Ordner im Profil ihn nennt.
-- **Ende jeder Shell** in `afterEach`: ^C und `exit` an jede Shell des Fensters. Ein laufendes Programm ließe sonst das Schließen des Fensters im Rahmen `nordlicht()` fragen.
+- **Ende jeder Shell** in `afterEach`: ^C und `exit` an jede Shell des Fensters. Ein laufendes Programm ließe sonst das Schließen des Fensters im Rahmen `nordlicht()` fragen. Steht nach einer gescheiterten Journey noch eine Rückfrage offen, wählt `afterEach` vorher „Abbrechen“; sonst beendete der Rahmen mit ihr die App.
 - **Zwischenablage** (nur Use Case 5): `beforeEach` liest sie, `afterEach` schreibt sie zurück. Die Fenstergröße setzt `afterEach` immer zurück.
 
 Jede Journey wählt den Reiter „Dateien“ selbst: Im Reiter „Sessions“ hieße auch das Plus der Gruppe „Terminals“ „Neues Terminal“.
@@ -99,7 +99,7 @@ Datei: `shell-uebersteht-das-neuladen.e2e.mjs`
 Datei: `laufendes-programm-nicht-verlieren.e2e.mjs`
 
 - **Auslöser:** Minimap beenden, Fenster schließen oder die Umgebung wechseln, während in einer Shell ein Programm läuft.
-- **Ergebnis:** Eine Rückfrage nennt das Terminal, bevor etwas endet; „Abbrechen“ lässt Fenster und Programm; beim Wechsel fragt sie, bevor das neue Fenster öffnet.
+- **Ergebnis:** Eine Rückfrage nennt das Terminal, bevor etwas endet; „Abbrechen“ lässt Fenster und Programm; beim Wechsel fragt sie, bevor das neue Fenster öffnet. Ohne laufendes Programm fragt nichts.
 - **Grenzen:** Prozessbaum (echtes Kindprogramm), Beenden der App, Schließen des Fensters, Ordnerwahl des Systems, neues Fenster.
 
 ### Journey: Beenden nennt das Terminal mit laufendem Programm; „Abbrechen“ lässt Fenster und Programm
@@ -117,15 +117,16 @@ Datei: `laufendes-programm-nicht-verlieren.e2e.mjs`
 3. „Abbrechen“ → Rückfrage weg, das Fenster bleibt.
 4. Strg+C in der Shell → `WARTEN ENDE`.
 
-### Journey (Abzweig, Ordnerwahl und neues Fenster): Ein Wechsel der Umgebung fragt vor dem Öffnen; „Fenster schließen“ öffnet Westlicht ohne zweite Frage
+### Journey (Abzweig, Ordnerwahl und neues Fenster): Ein Wechsel der Umgebung fragt vor dem Öffnen nur mit laufendem Programm; „Fenster schließen“ öffnet ohne zweite Frage
 
 1. Umgebung Nordlicht öffnen, „Neues Terminal“, `warten` → `WARTEN` im Puffer.
 2. Datei › Ordner öffnen …, `Westlicht` wählen → Rückfrage „Fenster schließen? 1 Terminal wird geschlossen.“
 3. → noch kein zweites Fenster.
 4. „Abbrechen“ → die Tastatur ist wieder in der Shell, nichts öffnet sich.
 5. Noch einmal `Westlicht` wählen → die Rückfrage.
-6. „Fenster schließen“ → Westlicht offen, Nordlicht geschlossen.
-7. → keine Meldung des Systems.
+6. „Fenster schließen“ → Westlicht offen, Nordlicht geschlossen, keine zweite Frage (auch keine des Systems).
+7. In Westlicht „Neues Terminal“ → eine Shell ohne Programm.
+8. Datei › Ordner öffnen …, Nordlicht wählen → ohne Rückfrage, auch keine des Systems: Nordlicht offen, Westlicht geschlossen.
 
 ## 5. Ausgabe der Shell nutzen
 

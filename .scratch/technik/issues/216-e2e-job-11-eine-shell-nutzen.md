@@ -73,9 +73,9 @@ Kategorien: **1** Schritt einer Journey; **2** gehört nach unten, Test neu gesc
 | --- | --- | --- | --- |
 | 27-a „Beenden nennt die Terminals im Titel, Fokus auf „Abbrechen“ …“ | 27:77 | 1 | UC 4 „Beenden nennt das Terminal mit laufendem Programm; „Abbrechen“ lässt Fenster und Programm“ |
 | 27-b „Schließen des Fensters fragt; „Abbrechen“ lässt Fenster und Shell“ | 27:92 | 1 | UC 4 Abzweig „Schließen des Fensters fragt; „Abbrechen“ lässt Fenster und Programm“ |
-| 27-c „ein Wechsel der Umgebung … fragt vor dem Öffnen; „Abbrechen“ öffnet nichts“ | 27:106 | 1 | UC 4 Abzweig „Ein Wechsel der Umgebung fragt vor dem Öffnen; „Fenster schließen“ öffnet Westlicht ohne zweite Frage“, Schritte 2 bis 4 |
-| 27-d „„Fenster schließen“ beim Wechsel öffnet die Umgebung … ohne zweite Frage“ | 27:126 | 1 | derselbe Abzweig, Schritte 5 bis 7 |
-| 27-e „ohne laufendes Programm schließt ein Wechsel … ohne Rückfrage“ | 27:141 | 3 | Die echte Prüfung des Prozessbaums ohne Programm: UC 2 „✕ schließt nur das Feld …“, Schritt 6 („Terminal schließen“ ohne Rückfrage); ohne Zahl keine Frage: `main/quit/running-shells.test.ts:8`, `compose.ts` `mayCloseShells` (`!count`), `stores/shells.test.ts:399` |
+| 27-c „ein Wechsel der Umgebung … fragt vor dem Öffnen; „Abbrechen“ öffnet nichts“ | 27:106 | 1 | UC 4 Abzweig „Ein Wechsel der Umgebung fragt vor dem Öffnen nur mit laufendem Programm; „Fenster schließen“ öffnet ohne zweite Frage“, Schritte 2 bis 4 |
+| 27-d „„Fenster schließen“ beim Wechsel öffnet die Umgebung … ohne zweite Frage“ | 27:126 | 1 | derselbe Abzweig, Schritte 5 und 6 |
+| 27-e „ohne laufendes Programm schließt ein Wechsel … ohne Rückfrage“ | 27:141 | 1 | derselbe Abzweig, Schritte 7 und 8 (zurück nach Nordlicht aus Westlicht mit einer Shell ohne Programm) |
 | 27-f „Neuladen fragt nicht nach Terminals; das Programm läuft weiter“ | 27:157 | 1 | UC 3, Schritte 4, 8 und 10 (`warten` läuft durch das Neuladen) |
 
 **`28-shell-oeffnen.e2e.mjs`**
@@ -102,7 +102,7 @@ Kategorien: **1** Schritt einer Journey; **2** gehört nach unten, Test neu gesc
 | --- | --- | --- | --- |
 | 31-a „„Terminal schließen“ widerruft auch einen noch geprüften Startordner (terminal/71)“ | 31:9 | | |
 | · „Terminal hier öffnen“ im Rechtsklick-Menü von `src` | 31:13 | 1 | UC 1 Abzweig „„Terminal hier öffnen“ am Ordner src startet die Shell in src“ |
-| · Schließen, während der Ordner noch geprüft wird: keine Shell | 31:21 | 3 | `main/ipc/routes/shell.test.ts:286` (`close` und `forget` widerrufen vor der Prüfung); im Renderer `stores/shells.test.ts:463` |
+| · Schließen, während der Ordner noch geprüft wird: keine Shell | 31:21 | 3 | `main/ipc/routes/shell.test.ts:286` (`close` und `forget` widerrufen vor der Prüfung) |
 
 **`69-terminals-ausgabe-links.e2e.mjs`** (übergeben von technik/209)
 
@@ -117,12 +117,17 @@ Kategorien: **1** Schritt einer Journey; **2** gehört nach unten, Test neu gesc
 
 - Die Rückfragen (27) bleiben in Job 11, obwohl Job 12 „Nichts verlieren“ nahe liegt: Der Katalog der Strategie gibt 27 dem Job 11, der Auslöser ist das Programm in der Shell, und Job 12 hat noch keinen Ordner.
 - 28-c bis 28-e sind Last ohne eigenen Auslöser des Nutzers; die Strategie nennt „5 MB Ausgabe“ ausdrücklich unter den Eigenschaften.
-- Use Case 4 hat drei Abzweige über je eine eigene Grenze: Beenden der App (Hauptweg), Schließen des Fensters, Ordnerwahl mit neuem Fenster. 27-e fällt dafür unten (Kategorie 3).
+- Use Case 4 hat einen Hauptweg und zwei Abzweige über je eine eigene Grenze: Beenden der App, Schließen des Fensters, Ordnerwahl mit neuem Fenster. 27-c bis 27-e sind eine Journey: hin nach Westlicht mit Programm, zurück ohne.
 - Abweichung: Der Hover-Hintergrund der Karte „Neue Session“ in der Tabelle (25:83) hat keinen Ersatz. Er gehört nicht zu Job 11, überquert keine Grenze, und happy-dom wertet `:hover` nicht aus; ein Test, der nie rot wird, wäre wertlos.
 
 ### Rot sehen (14. Dezember 2026)
 
-Je Journey eine Wirkung im Produkt kurz zurückgenommen, mit `npm run build:e2e` gebaut, `MINIMAP_E2E_GREP='Eine Shell nutzen'` gelaufen (drei Läufe: acht Wirkungen zugleich, je an einer anderen Stelle; die Fokus-Wirkung und die Rückfrage beim Beenden allein), danach `src/` zurückgesetzt (`git status` unter `src/` leer) und neu gebaut.
+Je Journey eine Wirkung im Produkt kurz zurückgenommen, mit `npm run build:e2e` gebaut und gelaufen, danach `src/` zurückgesetzt (`git status` unter `src/` leer) und neu gebaut. Vier Läufe:
+
+1. Neun Wirkungen zugleich, je an einer anderen Stelle. Nach der Journey zur Rückfrage beim Beenden (gescheitert an Schritt 3) blieb die Rückfrage offen, der Rahmen `nordlicht()` beendete mit ihr die App, die übrigen Journeys starteten nicht mehr (zwei liegen gebliebene Electron-Prozesse dieses Laufs von Hand beendet). Seitdem wählt `afterEach` in `ausgangslage.mjs` bei einer offenen Rückfrage „Abbrechen“.
+2. Die übrigen acht Wirkungen ohne die Rückfrage beim Beenden: 2 bestanden (UC 1 Hauptweg, UC 4 Hauptweg, beide ohne Eingriff), 8 gescheitert, jede an ihrem Schritt.
+3. UC 1 Hauptweg allein (Fokus): gescheitert an Schritt 3.
+4. UC 4 Abzweig Wechsel allein (`!count ||` in `mayCloseShells`, `main/app/compose.ts`, für den Rückweg ohne Programm): gescheitert an der Prüfung „keine Frage des Systems“, die seitdem in Schritt 8 steht (vorher ein eigener Schritt 9).
 
 | Journey (Schritte) | Zurückgenommen | Scheiternder Schritt |
 | --- | --- | --- |
@@ -133,7 +138,7 @@ Je Journey eine Wirkung im Produkt kurz zurückgenommen, mit `npm run build:e2e`
 | UC 3 „Die benannte Shell läuft durch das Neuladen weiter …“ (11) | `api.shell.rename` in `rename`, `stores/shells.ts` | 5 „Neu laden: die Kachel trägt den Namen“ |
 | UC 4 „Beenden nennt das Terminal mit laufendem Programm …“ (5) | `focusCancel` der Rückfrage beim Beenden, `main/quit/quit-question.ts` | 3 „Die Rückfrage hat den Fokus auf „Abbrechen““ |
 | UC 4 Abzweig „Schließen des Fensters fragt …“ (4) | `mayCloseShells` beim Schließen, `main/windows/windows.ts` (`false` ohne Frage) | 2 „Fenster schließen“ |
-| UC 4 Abzweig „Ein Wechsel der Umgebung fragt vor dem Öffnen …“ (7) | `mayCloseShells` beim Wechsel, `main/environment/open-environment.ts` | 2 „Datei › Ordner öffnen …, Westlicht wählen“ (Nordlicht schloss ohne Frage) |
+| UC 4 Abzweig „Ein Wechsel der Umgebung fragt vor dem Öffnen nur mit laufendem Programm …“ (8) | `mayCloseShells` beim Wechsel, `main/environment/open-environment.ts`; im Lauf 4 `!count` in `main/app/compose.ts` | 2 „Datei › Ordner öffnen …, Westlicht wählen“ (Nordlicht schloss ohne Frage); Lauf 4: 8 „Nordlicht wählen: ohne Rückfrage“ |
 | UC 5 „Lange Ausgabe bleibt beim Lesen stehen …“ (6) | `api.clipboard.writeText` beim Kopieren, `ShellTerminal.vue` | 6 „Strg+C“; nicht beweiskräftig, siehe unten |
 | UC 5 Abzweig „Ein Web-Link öffnet im Browser, ein Dateipfad bleibt Text“ (7) | Rückruf von `WebLinksAddon`, `ShellTerminal.vue` | 4 „Klicken: der Browser bekommt die Adresse“ |
 
@@ -145,6 +150,8 @@ Gemeinsame Dateien: keine geändert (`shared.mjs`, `driver.mjs`, `fixtures.mjs`,
 
 ### E2E-Läufe (14. Dezember 2026, Windows)
 
-- `MINIMAP_E2E_GREP='Eine Shell nutzen' node tests/e2e/run.mjs --stage=fake`, zweimal: je 9 bestanden, 0 übersprungen, 1 gescheitert (UC 5 Hauptweg, Zwischenablage bei gesperrtem Bildschirm), 1,3 min Playwright, 140 s mit Start.
+- Job, grün (`MINIMAP_E2E_GREP='Eine Shell nutzen' node tests/e2e/run.mjs --stage=fake`), dreimal, zuletzt mit dem Stand des Commits: je 9 bestanden, 0 übersprungen, 1 gescheitert (UC 5 Hauptweg, Zwischenablage bei gesperrtem Bildschirm), 1,3 min Playwright (80 bis 140 s mit Start).
+- Use Case 4 allein nach dem Umbau des Wechsels: 3 bestanden, 0 gescheitert, 24 s.
+- Rot sehen: Lauf 1 0 bestanden, 7 gescheitert (3 an ihrem Schritt, 4 beim Start der App), 3 nicht gelaufen; Lauf 2 2 bestanden, 8 gescheitert, 3,4 min; Lauf 3 und 4 je 1 gescheitert.
 - `node tests/e2e/run.mjs --stage=fake --files=28` (was in `28-shell-oeffnen.e2e.mjs` bleibt): 3 bestanden, 0 übersprungen, 0 gescheitert, 44 s.
 - Journeys neu: 10. Alte Fälle entfernt: 16 (25: 1, 26: 4, 27: 6, 28: 2, 31: 1, 69: 2); 3 bleiben für technik/218.

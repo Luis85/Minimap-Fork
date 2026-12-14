@@ -42,7 +42,8 @@ export const bufferText = () =>
 /**
  * Hängt die Hooks des Jobs an den umgebenden `describe`. Nach jeder Journey endet jede Shell des Fensters
  * (^C, dann `exit`): Ein laufendes Programm ließe sonst das Schließen des Fensters im Rahmen `nordlicht()`
- * fragen. Dazu Zwischenablage und Fenstergröße zurück und, auf Wunsch, der Ordner `Westlicht`.
+ * fragen. Steht nach einer gescheiterten Journey noch eine Rückfrage offen, wählt es vorher „Abbrechen“.
+ * Dazu Zwischenablage und Fenstergröße zurück und, auf Wunsch, der Ordner `Westlicht`.
  */
 export function ausgangslage({ clipboard = false, westlicht = false } = {}) {
   let clipboardBefore

@@ -8,6 +8,7 @@ import {
   environmentReady,
   expectWindows,
   pick,
+  project,
   switchFolder,
   switchToNewWindow,
   withDialogs
@@ -88,9 +89,10 @@ nordlicht(({ openProject }) => {
       })
     })
 
-    test('Ein Wechsel der Umgebung fragt vor dem Öffnen; „Fenster schließen“ öffnet Westlicht ohne zweite Frage', async () => {
+    test('Ein Wechsel der Umgebung fragt vor dem Öffnen nur mit laufendem Programm; „Fenster schließen“ öffnet ohne zweite Frage', async () => {
       await withDialogs(async ({ choose, message }) => {
         let first
+        let westlicht
 
         await test.step('Umgebung Nordlicht öffnen, „Neues Terminal“, `warten`', async () => {
           await shellWithProgram(openProject)
@@ -122,11 +124,25 @@ nordlicht(({ openProject }) => {
 
         await test.step('„Fenster schließen“: Westlicht öffnet, Nordlicht schließt', async () => {
           await clickClosingWindow(byRole('button', 'Fenster schließen', closeQuestion()))
-          await switchToNewWindow([first], environmentReady)
+          westlicht = await switchToNewWindow([first], environmentReady)
           await expectWindows(otherName)
+          expect(first.isClosed()).toBe(true)
+          // Keine zweite Frage, auch keine des Systems.
+          expect(await message.calls()).toEqual([])
         })
 
-        await test.step('Keine zweite Frage, auch keine des Systems', async () => {
+        await test.step('In Westlicht „Neues Terminal“, ohne Programm', async () => {
+          await byRole('tab', 'Dateien').click()
+          await newTerminal().click()
+          await expect.poll(bufferText).toContain('fake$')
+        })
+
+        await test.step('Datei › Ordner öffnen …, Nordlicht wählen: ohne Rückfrage', async () => {
+          await pick(choose, project)
+          await host.menu.click(['Datei', 'Ordner öffnen …'], { window: otherName })
+          await switchToNewWindow([first, westlicht], environmentReady)
+          await expectWindows(projectName)
+          // Auch keine Frage des Systems.
           expect(await message.calls()).toEqual([])
         })
       })

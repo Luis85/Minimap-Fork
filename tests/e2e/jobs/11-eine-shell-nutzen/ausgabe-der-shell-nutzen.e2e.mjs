@@ -116,6 +116,12 @@ async function clickAt(point) {
 nordlicht(({ openProject }) => {
   test.describe('Eine Shell nutzen › Ausgabe der Shell nutzen', () => {
     ausgangslage({ clipboard: true })
+    let external
+    test.beforeEach(async () => {
+      external = await host.mockShell('openUrl')
+      await external.resolveWith(undefined)
+    })
+    test.afterEach(() => external.restore())
 
     test('Lange Ausgabe bleibt beim Lesen stehen, die umgebrochene Zeile kommt ganz in die Zwischenablage', async () => {
       let before
@@ -174,50 +180,44 @@ nordlicht(({ openProject }) => {
     test('Ein Web-Link öffnet im Browser, ein Dateipfad bleibt Text', async () => {
       const url = 'https://example.invalid/shell'
       const path = 'src/navigation.ts'
-      const external = await host.mockShell('openUrl')
-      try {
-        await external.resolveWith(undefined)
 
-        await test.step('Umgebung Nordlicht öffnen, „Neues Terminal“', async () => {
-          await openShell(openProject)
-          await expect(shellInput()).toBeFocused()
-        })
+      await test.step('Umgebung Nordlicht öffnen, „Neues Terminal“', async () => {
+        await openShell(openProject)
+        await expect(shellInput()).toBeFocused()
+      })
 
-        await test.step('Ausgabe mit einer Adresse und einem Pfad kommt an', async () => {
-          await writeOutput(`\r\n${url}\r\n${path}\r\n`)
-          await expect.poll(() => centerOf(path)).toBeDefined()
-        })
+      await test.step('Ausgabe mit einer Adresse und einem Pfad kommt an', async () => {
+        await writeOutput(`\r\n${url}\r\n${path}\r\n`)
+        await expect.poll(() => centerOf(path)).toBeDefined()
+      })
 
-        await test.step('Über die Adresse fahren: Handzeiger', async () => {
-          await expect
-            .poll(async () => {
-              await hover(url)
-              return exists(handPointer())
-            })
-            .toBe(true)
-        })
+      await test.step('Über die Adresse fahren: Handzeiger', async () => {
+        await expect
+          .poll(async () => {
+            await hover(url)
+            return exists(handPointer())
+          })
+          .toBe(true)
+      })
 
-        await test.step('Klicken: der Browser bekommt die Adresse', async () => {
-          await clickAt(await centerOf(url))
-          await expect.poll(() => external.calls()).toEqual([[url]])
-        })
+      await test.step('Klicken: der Browser bekommt die Adresse', async () => {
+        await clickAt(await centerOf(url))
+        await expect.poll(() => external.calls()).toEqual([[url]])
+      })
 
-        await test.step('Über den Pfad fahren und klicken: kein Handzeiger', async () => {
-          await clickAt(await hover(path))
-          await expect(handPointer()).toHaveCount(0)
-        })
+      await test.step('Über den Pfad fahren und klicken: kein Handzeiger', async () => {
+        await clickAt(await hover(path))
+        await expect(handPointer()).toHaveCount(0)
+      })
 
-        await test.step('Noch einmal die Adresse klicken: der Browser bekommt sie wieder', async () => {
-          await clickAt(await hover(url))
-          await expect.poll(() => external.calls()).toEqual([[url], [url]])
-        })
+      await test.step('Noch einmal die Adresse klicken: der Browser bekommt sie wieder', async () => {
+        await clickAt(await hover(url))
+        await expect.poll(() => external.calls()).toEqual([[url], [url]])
+      })
 
-        await test.step('Der Pfad öffnete keine Datei', async () => {
-          await expect(preview()).toHaveCount(0)
-        })
-      } finally {
-        await external.restore()
-      }
+      await test.step('Der Pfad öffnete keine Datei', async () => {
+        await expect(preview()).toHaveCount(0)
+      })
     })
   })
 })
