@@ -70,9 +70,7 @@ test.describe('Seite Sessions filtert mit (app-rahmen/74)', () => {
     await expect(chip()).toHaveAttribute('aria-label', 'Filter aktiv: braucht dich')
     await toggle().click()
     await expect(menu()).toBeVisible()
-    await expect(
-      find('#sidebar-panel-sessions [role="menuitemcheckbox"][aria-checked="true"]*=braucht dich')
-    ).toBeVisible()
+    await expect(find('[role="menuitemcheckbox"][aria-checked="true"]*=braucht dich', menu())).toBeVisible()
     await keys(Key.Escape)
     await expect(menu()).not.toBeAttached()
     await counter('braucht dich').click()
