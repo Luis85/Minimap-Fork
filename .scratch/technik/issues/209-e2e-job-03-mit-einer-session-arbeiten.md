@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 209: E2E Job 03 „Mit einer Session arbeiten“ als Journeys
 
 **What to build:** Die Fälle aus 05-raster-und-terminal, 07-terminal-anhaengen, 15-tastatur, 19-umbenennen, 69-terminals-ausgabe-links unter `tests/e2e/fake/` werden zu Journeys in `tests/e2e/jobs/03-mit-einer-session-arbeiten/`, nach unten verschoben oder gestrichen.
@@ -139,3 +143,5 @@ Je Journey eine Wirkung im Produkt kurz zurückgenommen, mit `npm run build:e2e`
 - `MINIMAP_E2E_GREP='Mit einer Session arbeiten' node tests/e2e/run.mjs --stage=fake` (Endstand, nach den letzten Änderungen): 10 bestanden, 0 übersprungen, 2 gescheitert (die Journeys mit Zwischenablage, siehe oben), 2,3 min.
 - Was in alten Dateien bleibt: „zeigt den Git-Branch in der Statusleiste …“ 1 bestanden (16 s); „die Shell öffnet Web-Links …“ 1 bestanden (16 s); „Shell behält lange Unicode-Ausgabe …“ gescheitert an der Zwischenablage (wie oben, Fall unverändert).
 - Journeys neu: 12 (davon 4 nur unter Windows). Alte Fälle entfernt: 20 von 23 (bleiben 05-a, 69-a, 69-c). `minimumPassed.fake` setzt der Orchestrator nach dem Merge.
+
+- 2026-12-14, Orchestrator: gebaut in Welle 3, Prüfung am Ende. Commits 20f5ae331 bis 52beb597d. Gezielt 10 von 12 grün; die zwei Journeys mit Zwischenablage (UC 2 Windows-Tasten, UC 4) scheiterten bei gesperrtem Bildschirm, grün und rot sehen im Gesamtlauf offen. Journeys +12, alte Fälle -20.
