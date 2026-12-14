@@ -1,3 +1,6 @@
+---
+stage: build
+---
 # 07: Agent-Inbox und Autopilot mit Gemini (AgentTurns)
 
 **What to build:** Turn-basierte Hintergrund-Läufe für Agent-Inbox und Autopilot über `agy --print --output-format stream-json` im Gemini-Adapter implementieren und die Anbieter-Auswahl in Agent-Inbox/Autopilot freischalten.
@@ -24,3 +27,5 @@
 - [ ] Unit-Tests mit simulierten NDJSON-Streams und Abbruch-/Fehlerfällen decken den Adapter ab; `npm run check` und `npm run quality:change` sind grün.
 
 ## Comments
+
+- Commits: `ab6a17560`, `5031ac633`, `96f037ac5` — gebaut in Welle 3, Prüfung am Ende.
