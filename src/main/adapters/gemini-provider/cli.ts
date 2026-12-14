@@ -123,9 +123,10 @@ function exitCodeOf(error: unknown): number | undefined {
 }
 
 function toCliRunError(error: ExecFileException, stdout: string, stderr: string): GeminiCliRunOutput {
+  if (error.killed) return { ok: false, code: 'ETIMEDOUT', message: error.message }
   const exitCode = exitCodeOf(error)
-  if (exitCode !== undefined && !error.killed) return { ok: true, stdout, stderr, exitCode }
-  const code = error.killed ? 'ETIMEDOUT' : errorCodeOf(error)
+  if (exitCode !== undefined) return { ok: true, stdout, stderr, exitCode }
+  const code = errorCodeOf(error)
   return { ok: false, ...(code ? { code } : {}), message: error.message }
 }
 
