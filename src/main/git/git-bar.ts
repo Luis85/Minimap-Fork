@@ -6,7 +6,6 @@
  * dem die Umgebung gehört, denn Git nennt Pfade relativ dazu. Ohne Git, ohne Repo oder bei unlesbarer Ausgabe ein
  * Grund aus `GIT_BAR_REASONS`, nie eine Ausnahme.
  */
-import path from 'node:path'
 import { localBranchesOf, remoteBranchesOf, type BranchesInfo } from '../../shared/git/branches'
 import { commitMessageOf, MAX_COMMIT_FILES, type CommitDetails } from '../../shared/git/commit-details'
 import { addedFilePatch, MAX_PATCH_BYTES } from '../../shared/git/diff-lines'
@@ -18,14 +17,17 @@ import { stashFilesOf, stashListOf, type Stash, type StashFiles } from '../../sh
 import { workingStateOf, type WorkingState } from '../../shared/git/working-changes'
 import { changedFilesOf } from '../../shared/git/worktree-details'
 import { commitCountOf } from '../../shared/git/worktree-output'
-import { isRelativeInside } from '../../shared/path-containment'
+import { isRelativeInside, type PathPlatform } from '../../shared/path-containment'
 import type { GitBarCli, GitCli, GitRun } from '../ports/git-cli'
 import type { GitFiles } from '../ports/git-files'
+import { pathRulesFor } from './path-rules'
 
 /** Was die Leiste von außen braucht. */
 export interface GitBarSources {
   cli: GitBarCli & Pick<GitCli, 'status' | 'countCommits'>
   files: GitFiles
+  /** Die Pfadregeln, nach denen der Checkout gesucht wird. */
+  platform: PathPlatform
   /** Eine Textdatei an einem absoluten Pfad, höchstens `maxBytes`; nichts, wenn sie fehlt, zu groß oder kein Text ist. */
   readText(target: string, maxBytes: number): Promise<string | undefined>
   /** Eine Textdatei innerhalb von `root`, höchstens `maxBytes`; folgt keinen Verknüpfungen nach außen. */
@@ -41,17 +43,17 @@ const PARALLEL_MERGES = 4
 const reasonOf = (run: GitRun): GitBarReason => ('reason' in run && run.reason === 'missing' ? 'missing' : 'git')
 
 /** Der oberste Ordner des Checkouts der Umgebung; nichts außerhalb eines Repos. */
-async function topOf(environment: string, files: GitFiles): Promise<string | undefined> {
-  return (await locateGit(environment, files, path).catch(() => undefined))?.folder
+async function topOf(environment: string, files: GitFiles, platform: PathPlatform): Promise<string | undefined> {
+  return (await locateGit(environment, files, pathRulesFor(platform)).catch(() => undefined))?.folder
 }
 
 /** Startet `read` im obersten Ordner; ohne Repo `no-repo`. */
 async function inCheckout<T>(
   environment: string,
-  { files }: Pick<GitBarSources, 'files'>,
+  { files, platform }: Pick<GitBarSources, 'files' | 'platform'>,
   read: (top: string) => Promise<Answer<T>>
 ): Promise<Answer<T>> {
-  const top = await topOf(environment, files)
+  const top = await topOf(environment, files, platform)
   return top === undefined ? { ok: false, reason: 'no-repo' } : read(top)
 }
 
@@ -184,6 +186,7 @@ const CONFIG_MAX_BYTES = 256 * 1024
  * `.git/config` (git-integration/08, I7, I14). Rein lesend, ohne `git` zu starten.
  */
 export async function readSyncInfo(environment: string, sources: GitBarSources): Promise<Answer<GitSyncInfo>> {
+  const path = pathRulesFor(sources.platform)
   const location = await locateGit(environment, sources.files, path).catch(() => undefined)
   if (!location) return { ok: false, reason: 'no-repo' }
   const gitDir = location.gitDir

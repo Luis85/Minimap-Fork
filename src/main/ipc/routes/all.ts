@@ -316,6 +316,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       routeGitBar(router, registry, {
         cli: gitCli,
         files: gitFiles,
+        platform: pathPlatformFor(host),
         readText: (target, maxBytes) => gitFiles.readTextLimited?.(target, maxBytes) ?? Promise.resolve(undefined),
         readInside: (root, relative, maxBytes) =>
           gitFiles.readTextInside?.(root, relative, maxBytes) ?? Promise.resolve(undefined)

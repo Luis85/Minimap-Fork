@@ -25,7 +25,7 @@ function harness(environment: string | null) {
     environmentOf: vi.fn(() => (environment ? { path: absolutePath(environment), name: 'Repo' } : null))
   }
   const route = routeHarness<Page>((router) =>
-    routeGitBar(router, registry, { cli, files, readText: async () => undefined })
+    routeGitBar(router, registry, { cli, files, platform: 'posix', readText: async () => undefined })
   )
   return { cli, route }
 }

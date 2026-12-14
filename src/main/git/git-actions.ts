@@ -8,12 +8,13 @@
  * Aktion auch ausging. Jede Aktion endet mit einem `GitActionOutcome`, nie mit
  * einer Ausnahme.
  */
-import path from 'node:path'
+import type path from 'node:path'
 import type { AbsolutePath } from '../../shared/brands'
 import { failureReason, lastOutputLine } from '../../shared/git/action-outcome'
 import { visibleArgs } from '../../shared/git/action-args'
 import { parseCheckoutStatus } from '../../shared/git/checkout-status'
 import { locateGit } from '../../shared/git/git-location'
+import { pathRulesFor } from './path-rules'
 import { gitMessageOf } from '../../shared/git/git-message'
 import {
   isVisibleAction,
@@ -62,7 +63,7 @@ export function createGitActions(parts: GitActionParts) {
   /** Die sichtbaren Läufe nach Fenster und `requestId`, für Eingabe, Größe und „Abbrechen“. */
   const runs = new Map<string, { page: number; run: VisibleGitRun }>()
   const runKey = (page: number, requestId: number): string => `${page}:${requestId}`
-  const paths = parts.paths ?? path
+  const paths = parts.paths ?? pathRulesFor(parts.platform)
 
   /** Die Wurzel des Checkouts, oder warum keine Aktion dort läuft. */
   async function checkoutRoot(folder: AbsolutePath): Promise<string | GitActionReason> {

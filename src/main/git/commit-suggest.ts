@@ -6,7 +6,7 @@
  * einer Ausnahme. Höchstens ein Lauf je Ordner; `cancel` beendet über
  * `AbortSignal`.
  */
-import path from 'node:path'
+import type path from 'node:path'
 import type { AbsolutePath } from '../../shared/brands'
 import {
   buildCommitSuggestPrompt,
@@ -18,6 +18,7 @@ import {
   type CommitSuggestReason
 } from '../../shared/git/commit-suggest'
 import { locateGit } from '../../shared/git/git-location'
+import { pathRulesFor } from './path-rules'
 import { isWorktreeGitDir } from '../../shared/git/repo-path'
 import { folderKey, type PathPlatform } from '../../shared/path-containment'
 import type { ClaudePrintResult, ClaudeProcess } from '../ports/claude-cli'
@@ -47,7 +48,7 @@ export function createCommitSuggest(parts: CommitSuggestParts) {
   const busy = new Set<string>()
   const running = new Map<string, { page: number; controller: AbortController }>()
   const runKey = (page: number, requestId: number): string => `${page}:${requestId}`
-  const paths = parts.paths ?? path
+  const paths = parts.paths ?? pathRulesFor(parts.platform)
   const now = parts.now ?? Date.now
   const timeoutMs = parts.timeoutMs ?? SUGGEST_TIMEOUT_MS
 

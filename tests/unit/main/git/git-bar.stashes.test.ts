@@ -17,7 +17,10 @@ const repoFiles: GitFiles = {
 
 function sources(answers: Parameters<typeof fakeGitCli>[0]) {
   const cli = fakeGitCli(answers)
-  return { cli, sources: { cli, files: repoFiles, readText: async () => undefined } satisfies GitBarSources }
+  return {
+    cli,
+    sources: { cli, files: repoFiles, platform: 'posix', readText: async () => undefined } satisfies GitBarSources
+  }
 }
 
 describe('readStashes (git-integration/10)', () => {

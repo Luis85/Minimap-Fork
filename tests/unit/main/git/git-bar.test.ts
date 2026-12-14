@@ -16,6 +16,7 @@ import {
 import type { GitRun } from '@src/main/ports/git-cli'
 import type { GitFiles } from '@src/main/ports/git-files'
 import { MAX_PATCH_BYTES } from '@src/shared/git/diff-lines'
+import { pathPlatformFor } from '@src/shared/path-containment'
 import { fakeGitCli, gitOutput } from '@tests/fakes/git-cli'
 
 const [lineCase, mergedCase] = historyTable.logs as unknown as [{ run: GitRun }, { run: GitRun }]
@@ -39,7 +40,12 @@ function sources(
   readInside = vi.fn(async () => undefined as string | undefined)
 ) {
   const cli = fakeGitCli(answers)
-  return { cli, readText, readInside, sources: { cli, files: repoFiles, readText, readInside } satisfies GitBarSources }
+  return {
+    cli,
+    readText,
+    readInside,
+    sources: { cli, files: repoFiles, platform: 'posix', readText, readInside } satisfies GitBarSources
+  }
 }
 
 describe('readWorkingState (git/06)', () => {
@@ -231,6 +237,7 @@ describe('readPatch (git/06)', () => {
       const git: GitBarSources = {
         cli: fakeGitCli({}),
         files: nodeGitFiles,
+        platform: pathPlatformFor(process.platform),
         readText: (target, maxBytes) => nodeGitFiles.readTextLimited!(target, maxBytes),
         readInside: (root, relative, maxBytes) => nodeGitFiles.readTextInside!(root, relative, maxBytes)
       }
@@ -276,7 +283,7 @@ describe('readSyncInfo (git-integration/08)', () => {
     const readText = vi.fn(async (target: string) =>
       target === '/repo/.git/config' ? '[remote "origin"]\n[remote "upstream"]\n' : undefined
     )
-    expect(await readSyncInfo('/repo/app', { cli, files, readText })).toEqual({
+    expect(await readSyncInfo('/repo/app', { cli, files, platform: 'posix', readText })).toEqual({
       ok: true,
       fetchedAt: 1_796_900_000_000,
       remotes: ['origin', 'upstream']
