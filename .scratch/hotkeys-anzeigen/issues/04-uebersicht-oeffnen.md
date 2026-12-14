@@ -1,6 +1,6 @@
 # 04: Übersicht öffnen
 
-**What to build:** `?` außerhalb von Eingaben, Cmd+/ bzw. Ctrl+/ überall (auch aus dem Terminal) und der Menüeintrag Hilfe → Tastenkürzel öffnen den Dialog aus 03, mit den Grenzen aus der Spec.
+**What to build:** `?` außerhalb von Eingaben, Cmd+/ (macOS) bzw. F1 (Windows, Linux) überall (auch aus dem Terminal) und der Menüeintrag Hilfe → Tastenkürzel öffnen den Dialog aus 03, mit den Grenzen aus der Spec.
 
 **Type:** task
 
@@ -10,7 +10,7 @@
 
 ## Abnahmekriterien
 
-- [ ] Vor dem Bau geprüft und unter `## Comments` festgehalten, ob Claude Code Ctrl+/ (Windows, Linux) oder Cmd+/ (macOS) selbst nutzt; wenn ja, ein freies Kürzel gewählt und in Spec und Doku eingetragen.
+- [x] Vor dem Bau geprüft und unter `## Comments` festgehalten, ob Claude Code Ctrl+/ (Windows, Linux) oder Cmd+/ (macOS) selbst nutzt; wenn ja, ein freies Kürzel gewählt und in Spec und Doku eingetragen.
 - [ ] Das Kürzel ist ein Befehl im Register mit stabiler Kennung und steht im Menü Hilfe als „Tastenkürzel“ / „Keyboard shortcuts“; es greift in jedem Fenster, auch aus dem Terminal (das Fenster fängt es vor `claude` ab), und schließt die offene Übersicht wieder.
 - [ ] `?` öffnet die Übersicht nur, wenn der Fokus nicht in einem Textfeld, Editor oder Terminal liegt; dort kommt `?` als Zeichen an, im Terminal bei `claude`.
 - [ ] Ist ein anderer Dialog, ein Popup oder ein Kontextmenü offen, öffnen weder `?` noch das Kürzel die Übersicht; ist die Übersicht offen, geht `?` in ihren Filter.
@@ -23,3 +23,4 @@
 ## Comments
 
 - Entscheidungen: `spec.md`, „Öffnen“, „Grenzen“. Verhalten zum Ausprobieren im Clickdummy (`prototype/uebersicht/clickdummy.html`: ins Raster, ins Filterfeld, ins Terminal klicken und `?` drücken).
+- 14.12.2026: Claude Code bindet Cmd+/ und Ctrl+/ nicht, aber Ctrl+_ an „Rückgängig“ (code.claude.com/docs/en/keybindings); Terminals senden für Ctrl+/ meist dasselbe Zeichen. Der Nutzer hat entschieden: Cmd+/ unter macOS, F1 unter Windows und Linux (Spec, „Öffnen“). Ticket 02 führt `?` und `{ darwin: 'Command+/', other: 'F1' }` schon als Katalog-Eintrag `key-overview`; dieses Ticket ersetzt das Kürzel mit Modifier durch den Register-Befehl.

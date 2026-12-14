@@ -13,7 +13,7 @@ Nachschlagen steht im Vordergrund: Wer `?` drückt, kennt die App meist schon un
 ## Öffnen
 
 - `?` öffnet die Übersicht, wenn der Fokus **nicht** in einem Textfeld, einem Editor oder einem Terminal liegt. Dort bleibt `?` ein Zeichen; im Terminal geht es wie jede andere Taste an `claude` (Zurückhaltung gegenüber Claude Code).
-- Ein Kürzel mit Modifier geht überall, auch aus dem Terminal: Vorschlag **Cmd+/** (macOS) bzw. **Ctrl+/** (Windows, Linux). Beim Bau ist zu prüfen, ob Claude Code Ctrl+/ unter Windows selbst nutzt; ist das so, kommt ein anderes freies Kürzel.
+- Ein Kürzel geht überall, auch aus dem Terminal: **Cmd+/** unter macOS, **F1** unter Windows und Linux (Entscheidung vom 14. Dezember 2026). Ctrl+/ ist verworfen: Terminals senden dafür meist dasselbe Zeichen wie Ctrl+_, und das ist in Claude Code „Rückgängig“ (Doku code.claude.com/docs/en/keybindings); dazu liegt `/` auf deutscher Tastatur auf Umschalt+7. F1 ist unter Windows die übliche Hilfe-Taste und in Claude Code frei.
 - Menüeintrag **Hilfe → Tastenkürzel** mit diesem Kürzel.
 
 ## Inhalt und Anordnung
@@ -39,7 +39,7 @@ Nachschlagen steht im Vordergrund: Wer `?` drückt, kennt die App meist schon un
 ## Grenzen
 
 - Ist ein anderer Dialog oder ein Popup offen (Suche, „Neue Session“, Kontextmenü …), öffnen weder `?` noch Cmd+/ die Übersicht. Kein Stapeln von Dialogen.
-- Ist die Übersicht offen, geht `?` in ihren Filter; Cmd+/ (Ctrl+/) schließt sie wieder (Umschalter wie Cmd+Shift+G).
+- Ist die Übersicht offen, geht `?` in ihren Filter; Cmd+/ bzw. F1 schließt sie wieder (Umschalter wie Cmd+Shift+G).
 - Im Fenster der Startseite geht die Übersicht auch, mit nur den Kürzeln, die dort gelten (ohne Gehe zu, Felder, Raster, Explorer, Board, Terminal).
 - Gerade abgeschaltete Befehle (`enabled` false, etwa ohne Claude Code) stehen normal in der Liste, ohne Hinweis: Die Übersicht ist ein Nachschlagewerk, kein Zustand. Befehle mit `visible` false fehlen.
 - Nicht Teil des Features: Kürzel belegen oder ändern, drucken oder exportieren, Kürzel von Claude Code selbst.

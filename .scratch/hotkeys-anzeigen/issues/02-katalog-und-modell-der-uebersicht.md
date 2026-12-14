@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 02: Katalog und Modell der Übersicht
 
 **What to build:** Ein Katalog der ortsgebundenen Kürzel und der Terminal-Tasten neben dem Befehls-Register und eine Funktion, die daraus und aus dem Register die Bereiche und Zeilen der Übersicht baut, samt Filter.
@@ -20,3 +24,4 @@
 ## Comments
 
 - Entscheidungen: `spec.md`, „Inhalt und Anordnung“, „Quelle der Kürzel“, „Grenzen“. Daten und Gruppen zum Vergleich im Clickdummy (`prototype/uebersicht/clickdummy.html`, `GROUPS`).
+- Gebaut in Welle 1 (b9aa14f39, c3bf417a0, 8fd3181cf), Prüfung am Ende. `check:fast` grün, `quality:change -- --base 607506466` ohne Befund.
