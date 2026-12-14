@@ -37,6 +37,7 @@ const tiles = () =>
 async function measure(width, height) {
   await host.viewport.set(width, height)
   try {
+    // Dass das Raster die neue Größe fertig gelegt hat, zeigt kein Zustand.
     await pause(400)
     return await inPage(() => {
       const raster = document.querySelector('.overview .raster')
@@ -80,6 +81,7 @@ async function shoot(name) {
   await mkdir(directory, { recursive: true })
   await host.viewport.set(1920, 1080)
   try {
+    // Dass das Raster die neue Größe fertig gelegt hat, zeigt kein Zustand.
     await pause(400)
     await screenshot(join(directory, `${name}.png`))
   } finally {

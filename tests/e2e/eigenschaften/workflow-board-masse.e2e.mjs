@@ -75,6 +75,7 @@ async function at1200(run) {
     await waitUntil(() => inPage(() => window.innerWidth === 1200 && window.innerHeight === 800), {
       timeoutMsg: 'Das Fenster wird nicht 1200 × 800.'
     })
+    // Dass das Board nach der neuen Größe fertig gelegt ist, zeigt kein Zustand.
     await pause(300)
     return await run()
   } finally {

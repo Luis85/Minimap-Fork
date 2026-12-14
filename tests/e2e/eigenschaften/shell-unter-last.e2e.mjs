@@ -163,6 +163,7 @@ nordlicht(({ openProject }) => {
               location.reload()
             })
           )
+          // Das Neuladen beginnt erst nach dem beschäftigten Fenster; vorher hätte waitForLoadState die alte Seite.
           await pause(2_500)
           await projectWindow.waitForLoadState('domcontentloaded')
           const at = Date.now()

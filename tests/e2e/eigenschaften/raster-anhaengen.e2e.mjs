@@ -82,12 +82,14 @@ nordlicht(({ openProject }) => {
             timeoutMsg: 'Nicht jede Kachel zeigt ihr Terminal.'
           })
           await expect(findAll('article.has-live')).toHaveCount(10)
+          // Gezählt werden Anpassungen nach dem ersten Bild; dass keine mehr kommt, zeigt kein Zustand.
           await pause(500)
           return fits()
         })
 
       await test.step('30 Schritte zu je 16 ms um 8 px schmaler: je Kachel höchstens zwei Anpassungen (Windows)', async () => {
         await host.window.narrowStepwise(projectName, { steps: 30, by: 8, every: 16 })
+        // Nachlaufende Anpassungen nach dem Ziehen zeigt kein Zustand, nur die Zahl danach.
         await pause(1_000)
         const perTile = (await fits()).map((count, index) => count - (before[index] ?? 0))
         console.log('FITS beim Ziehen je Kachel', JSON.stringify(perTile))
