@@ -14,7 +14,7 @@
 import { computed } from 'vue'
 import type { RibbonArea } from '../../../../shared/ribbon-areas'
 import { appShortcut as shortcut } from '../../app/shortcut'
-import { headingLink } from '../../frame/sidebar-heading'
+import { headingActionAttrs, headingLink, headingLinkAttrs } from '../../frame/sidebar-heading'
 import { useMessages } from '../../composables/use-i18n'
 import { useSidebarActions, type OverviewArea } from '../../composables/use-sidebar-actions'
 import { useDrawerStore } from '../../stores/drawer'
@@ -105,6 +105,16 @@ const link = computed(() => {
   })
 })
 
+/** Was der Name als Knopf bindet; ohne Übersicht bleibt er Text. */
+const linkAttrs = computed(() => link.value && headingLinkAttrs(link.value, t.value.sidebar.heading.backTo(name.value)))
+/** Was ein Knopf rechts über sein Popup sagt (`frame/sidebar-heading.ts`). */
+const popupAttrs = (action: HeadingAction) =>
+  headingActionAttrs(action, {
+    switcherOpen: switcher.expanded('start'),
+    switcherId: workspaceSwitcherId,
+    menu: props.menu
+  })
+
 /**
  * Öffnet die Übersicht. In der Schublade geht der Fokus danach in den Arbeitsbereich,
  * nicht auf den Knopf in der geschlossenen Schublade.
@@ -120,17 +130,8 @@ async function openOverview(): Promise<void> {
   <div class="sidebar-heading">
     <!-- Die Region heißt nach dem Namen im span (`sidebar-heading-name-…`), nicht nach „Zurück zu …“ des Knopfs. -->
     <h2 :id="`sidebar-heading-${area}`">
-      <button
-        v-if="link"
-        type="button"
-        class="heading-link"
-        :class="{ back: link.back }"
-        :aria-current="link.current ? 'page' : undefined"
-        :aria-label="link.back ? t.sidebar.heading.backTo(name) : undefined"
-        :title="link.back ? t.sidebar.heading.backTo(name) : undefined"
-        @click="openOverview"
-      >
-        <AppIcon v-if="link.back" name="back" />
+      <button v-if="linkAttrs" type="button" class="heading-link" v-bind="linkAttrs" @click="openOverview">
+        <AppIcon v-if="linkAttrs.class.back" name="back" />
         <span :id="`sidebar-heading-name-${area}`">{{ name }}</span>
       </button>
       <span v-else :id="`sidebar-heading-name-${area}`" class="heading-name">{{ name }}</span>
@@ -142,16 +143,9 @@ async function openOverview(): Promise<void> {
         type="button"
         class="icon-button square"
         :data-action="action.key"
-        :data-workspace-side="action.switcher"
         :aria-label="action.label"
         :title="action.title ?? action.label"
-        :aria-haspopup="action.popup"
-        :aria-expanded="
-          action.switcher ? switcher.expanded('start') : menu && action.popup === 'menu' ? menu.open : undefined
-        "
-        :aria-controls="
-          action.switcher ? workspaceSwitcherId : menu?.open && action.popup === 'menu' ? menu.id : undefined
-        "
+        v-bind="popupAttrs(action)"
         @click="action.run($event.currentTarget as HTMLElement)"
       >
         <AppIcon :name="action.icon" />

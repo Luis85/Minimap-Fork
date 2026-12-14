@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { headingLink, type HeadingView } from '@src/renderer/src/frame/sidebar-heading'
+import {
+  headingActionAttrs,
+  headingLink,
+  headingLinkAttrs,
+  type HeadingPopups,
+  type HeadingView
+} from '@src/renderer/src/frame/sidebar-heading'
 
 const at = (kind: string, more: Partial<HeadingView> = {}): HeadingView => ({ kind, sessionOpen: false, ...more })
 
@@ -45,5 +51,54 @@ describe('Kopfzeile der Seitenleiste: Name als Weg zur Übersicht (app-rahmen/66
   it('Studio: aktuell auf seiner Seite, ohne Pfeil (Spec, Offen)', () => {
     expect(headingLink('studio', at('studio'))).toEqual({ current: true, back: false })
     expect(headingLink('studio', at('grid'))).toEqual({ current: false, back: false })
+  })
+})
+
+describe('Kopfzeile der Seitenleiste: was Name und Knöpfe binden', () => {
+  it('der Name als Knopf: „Zurück zu …“ nur mit offenem Eintrag, aria-current nur auf der Übersicht', () => {
+    expect(headingLinkAttrs({ current: false, back: true }, 'Zurück zu Sessions')).toEqual({
+      class: { back: true },
+      'aria-current': undefined,
+      'aria-label': 'Zurück zu Sessions',
+      title: 'Zurück zu Sessions'
+    })
+    expect(headingLinkAttrs({ current: true, back: false }, 'Zurück zu Sessions')).toEqual({
+      class: { back: false },
+      'aria-current': 'page',
+      'aria-label': undefined,
+      title: undefined
+    })
+  })
+
+  const closed: HeadingPopups = { switcherOpen: false, switcherId: 'umschalter', menu: { open: false, id: 'menu-1' } }
+
+  it('das Plus des Umschalters hängt ihn an und meldet, ob er offen ist', () => {
+    const plus = { popup: 'dialog', switcher: true } as const
+    expect(headingActionAttrs(plus, closed)).toEqual({
+      'data-workspace-side': true,
+      'aria-haspopup': 'dialog',
+      'aria-expanded': false,
+      'aria-controls': 'umschalter'
+    })
+    expect(headingActionAttrs(plus, { ...closed, switcherOpen: true })['aria-expanded']).toBe(true)
+  })
+
+  it('ein Menü-Plus meldet sein Menü nur, solange es offen ist; andere Knöpfe kein Popup', () => {
+    const plus = { popup: 'menu' } as const
+    expect(headingActionAttrs(plus, closed)).toMatchObject({ 'aria-expanded': false, 'aria-controls': undefined })
+    const open = { ...closed, menu: { open: true, id: 'menu-1' } }
+    expect(headingActionAttrs(plus, open)).toEqual({
+      'data-workspace-side': undefined,
+      'aria-haspopup': 'menu',
+      'aria-expanded': true,
+      'aria-controls': 'menu-1'
+    })
+    expect(headingActionAttrs(plus, { ...closed, menu: undefined })['aria-expanded']).toBeUndefined()
+    expect(headingActionAttrs({}, open)).toEqual({
+      'data-workspace-side': undefined,
+      'aria-haspopup': undefined,
+      'aria-expanded': undefined,
+      'aria-controls': undefined
+    })
   })
 })

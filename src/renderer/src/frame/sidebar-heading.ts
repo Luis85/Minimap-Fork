@@ -53,3 +53,47 @@ const RULES: Partial<Record<RibbonArea, (view: HeadingView) => HeadingLink>> = {
 export function headingLink(area: RibbonArea, view: HeadingView): HeadingLink | undefined {
   return RULES[area]?.(view)
 }
+
+/** Was der Name als Knopf bindet: der Pfeil zurück nennt „Zurück zu …“, die stehende Übersicht `aria-current`. */
+export function headingLinkAttrs(link: HeadingLink, backLabel: string) {
+  return {
+    class: { back: link.back },
+    'aria-current': link.current ? ('page' as const) : undefined,
+    'aria-label': link.back ? backLabel : undefined,
+    title: link.back ? backLabel : undefined
+  }
+}
+
+/** Eine Aktion rechts in der Kopfzeile, so weit sie ein Menü oder den Umschalter der Workspaces öffnet. */
+interface HeadingPopup {
+  popup?: 'menu' | 'dialog' | undefined
+  switcher?: true | undefined
+}
+
+/** Wie offen die Popups der Kopfzeile sind: der Umschalter der Workspaces und das Menü am Plus (Studio). */
+export interface HeadingPopups {
+  switcherOpen: boolean
+  switcherId: string
+  menu: { open: boolean; id: string } | undefined
+}
+
+/**
+ * Was ein Knopf rechts über sein Popup sagt: Das Plus des Umschalters hängt den Umschalter an
+ * (`data-workspace-side`), ein Menü-Plus meldet sein Menü nur, solange es offen ist.
+ */
+export function headingActionAttrs(action: HeadingPopup, popups: HeadingPopups) {
+  const menu = action.popup === 'menu' ? popups.menu : undefined
+  if (action.switcher)
+    return {
+      'data-workspace-side': true,
+      'aria-haspopup': action.popup,
+      'aria-expanded': popups.switcherOpen,
+      'aria-controls': popups.switcherId
+    }
+  return {
+    'data-workspace-side': undefined,
+    'aria-haspopup': action.popup,
+    'aria-expanded': menu?.open,
+    'aria-controls': menu?.open ? menu.id : undefined
+  }
+}
