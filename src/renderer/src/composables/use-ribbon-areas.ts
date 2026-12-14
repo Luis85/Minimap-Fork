@@ -1,5 +1,6 @@
 import type { RibbonArea } from '../../../shared/ribbon-areas'
 import { chooseArea } from '../frame/ribbon'
+import { useDrawerStore } from '../stores/drawer'
 import { useSidebarStore } from '../stores/sidebar'
 import { useViewStore } from '../stores/view'
 import { useSidebarActions } from './use-sidebar-actions'
@@ -34,6 +35,7 @@ export function useRibbonAreas(context: AreaContext) {
   const sidebar = useSidebarStore()
   const actions = useSidebarActions()
   const mainView = useViewStore()
+  const drawer = useDrawerStore()
 
   /**
    * Zeigt einen Bereich. Verweigert der Hauptbereich die Navigation (eine Canvas mit
@@ -58,11 +60,14 @@ export function useRibbonAreas(context: AreaContext) {
    * im schmalen Fenster die Schublade, app-rahmen/68), ein anderer zeigt sich mit
    * ausgeklappter Seitenleiste oder offener Schublade und seiner Übersicht darunter. Steht
    * die Seite Einstellungen, verlässt jeder Bereich sie, auch der gewählte (Entscheidung 28).
+   * Eine offene Schublade bleibt dabei offen, statt sich mit der Übersicht zu schließen und
+   * gleich wieder zu öffnen.
    */
   async function choose(area: RibbonArea): Promise<void> {
     const choice = chooseArea(area, sidebar.areaOf(context.folder()), mainView.page === 'settings')
     if (choice.do === 'toggle') return context.toggle()
-    if (await show(choice.area, { overview: choice.overview, focus: false })) await context.reveal('ribbon')
+    const shown = await drawer.keepOpen(() => show(choice.area, { overview: choice.overview, focus: false }))
+    if (shown) await context.reveal('ribbon')
   }
 
   return { show, choose }

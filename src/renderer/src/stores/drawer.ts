@@ -50,11 +50,28 @@ export const useDrawerStore = defineStore('drawer', () => {
     open.value = true
   }
 
+  /** Solange `keepOpen` läuft, schließt `close` nicht. */
+  let held = false
+
   /** Schließt die offene Schublade; mit `focusWorkspace` geht der Fokus danach in den Arbeitsbereich. */
   function close(options: { focusWorkspace?: boolean } = {}): void {
-    if (!visible.value) return
+    if (!visible.value || held) return
     open.value = false
     if (options.focusWorkspace) focusWorkspace.value = true
+  }
+
+  /**
+   * Führt `run` aus, ohne dass eine Aktion darin die Schublade schließt: Ein Bereich aus dem
+   * Ribbon zeigt seine Übersicht und lässt die Schublade offen (app-rahmen/68), statt sie im
+   * selben Zug zu schließen, den Fokus in den Arbeitsbereich zu schicken und wieder zu öffnen.
+   */
+  async function keepOpen<T>(run: () => Promise<T>): Promise<T> {
+    held = true
+    try {
+      return await run()
+    } finally {
+      held = false
+    }
   }
 
   /** Der Fokus kehrt nach dem Schließen der Schublade zum Knopf zurück. */
@@ -101,6 +118,7 @@ export const useDrawerStore = defineStore('drawer', () => {
     focusWorkspace,
     opener,
     close,
+    keepOpen,
     show,
     handleToggle: toggleHandler.register,
     handleFocus: focusHandler.register,

@@ -1,6 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useRibbonAreas } from '@src/renderer/src/composables/use-ribbon-areas'
+import { useDrawerStore } from '@src/renderer/src/stores/drawer'
 import { useSidebarStore } from '@src/renderer/src/stores/sidebar'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { useWorkflowNavigationStore } from '@src/renderer/src/stores/workflow-navigation'
@@ -31,6 +32,23 @@ describe('useRibbonAreas: Bereiche wählen (app-rahmen/65)', () => {
     expect(context.reveal).toHaveBeenCalledWith('ribbon')
     expect(context.focusPanel).not.toHaveBeenCalled()
   })
+
+  it.each(['sessions', 'features', 'inbox', 'workflows', 'studio'] as const)(
+    'schmal mit offener Schublade: „%s“ zeigt seine Übersicht, ohne die Schublade zu schließen (app-rahmen/68)',
+    async (area) => {
+      const { context, areas } = setup()
+      const drawer = useDrawerStore()
+      drawer.narrow = true
+      drawer.show('ribbon')
+      await areas.choose(area)
+      expect(drawer.open).toBe(true)
+      expect(drawer.focusWorkspace).toBe(false)
+      expect(context.reveal).toHaveBeenCalledWith('ribbon')
+      // Danach schließt eine Aktion die Schublade wieder wie gewohnt.
+      drawer.close()
+      expect(drawer.open).toBe(false)
+    }
+  )
 
   it('Dateien und Worktrees haben keine Übersicht: der Hauptbereich bleibt', async () => {
     const { context, navigate, areas } = setup()
