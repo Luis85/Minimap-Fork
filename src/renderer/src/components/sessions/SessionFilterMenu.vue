@@ -32,6 +32,7 @@ import { useSessionFilters } from '../../stores/session-filters'
 import { useSessionsStore } from '../../stores/sessions'
 import { placeWithoutAnchor } from '../../terminal/anchor-placement'
 import AppIcon from '../ui/AppIcon.vue'
+import SessionFilterItem from './SessionFilterItem.vue'
 
 const filters = useSessionFilters()
 const sessions = useSessionsStore()
@@ -118,6 +119,15 @@ function choose(key: IdentityKey, value: string | number): void {
   Object.assign(filters.selection, { [key]: value })
 }
 
+/** Das Menü nennt der Knopf nur, solange es offen ist. */
+const controls = computed(() => (open.value ? menuId : undefined))
+
+/** Ein Klick auf den Knopf schließt das offene Menü und öffnet es sonst mit dem Fokus auf dem ersten Eintrag. */
+function toggleMenu(): void {
+  if (open.value) hide(false)
+  else show('first')
+}
+
 /** Mit welchem Eintrag das Menü beim nächsten Öffnen den Fokus nimmt. */
 let focusAt: 'first' | 'last' = 'first'
 function show(at: 'first' | 'last'): void {
@@ -182,8 +192,8 @@ watch(
       :title="label"
       aria-haspopup="menu"
       :aria-expanded="open"
-      :aria-controls="open ? menuId : undefined"
-      @click="open ? hide(false) : show('first')"
+      :aria-controls="controls"
+      @click="toggleMenu"
       @keydown="onToggleKey"
     >
       <AppIcon name="filter" />
@@ -194,29 +204,20 @@ watch(
           <div v-if="at > 0" class="separator" role="separator"></div>
           <div role="group" :aria-labelledby="`${menuId}-${section.key}`" :data-group="section.key">
             <strong :id="`${menuId}-${section.key}`">{{ section.label }}</strong>
-            <button
+            <SessionFilterItem
               v-for="item in section.items"
               :key="item.key"
-              type="button"
               :role="item.role"
-              class="menu-item"
-              tabindex="-1"
-              :aria-checked="item.checked"
+              :word="item.word"
+              :checked="item.checked"
+              :count="item.count"
               @click="item.pick()"
-            >
-              <AppIcon v-if="item.checked" name="check" class="mark" />
-              <span v-else class="mark" aria-hidden="true"></span>
-              <span class="item-word">{{ item.word }}</span>
-              <span v-if="item.count !== undefined" class="item-count" aria-hidden="true">{{ item.count }}</span>
-            </button>
+            />
           </div>
         </template>
         <template v-if="filters.active">
           <div class="separator" role="separator"></div>
-          <button type="button" role="menuitem" class="menu-item" tabindex="-1" data-action="clear" @click="clearAll">
-            <span class="mark" aria-hidden="true"></span>
-            <span class="item-word">{{ words.clear }}</span>
-          </button>
+          <SessionFilterItem role="menuitem" :word="words.clear" data-action="clear" @click="clearAll" />
         </template>
       </div>
     </div>
@@ -264,36 +265,6 @@ watch(
   min-height: 0;
   overflow-y: auto;
   scrollbar-width: thin;
-}
-
-/* Der Rest des Eintrags steht in styles/buttons.css (`.menu-item`). */
-.menu-item {
-  display: grid;
-  flex: none;
-  grid-template-columns: 14px minmax(0, 1fr) auto;
-  width: 100%;
-  padding: 0 10px 0 8px;
-  font-size: var(--text-m);
-}
-
-.menu-item[aria-checked='true'] .item-word {
-  font-weight: 600;
-}
-
-.mark {
-  width: 14px;
-  height: 14px;
-  color: var(--text);
-}
-
-.item-word {
-  overflow-wrap: anywhere;
-}
-
-.item-count {
-  color: var(--muted);
-  font-size: var(--text-s);
-  font-variant-numeric: tabular-nums;
 }
 
 strong {

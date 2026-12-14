@@ -118,6 +118,7 @@ describe('Menü „Filtern“ (app-rahmen/72)', () => {
     expect(items(wrapper)[1]!.text()).toBe('läuft1')
     const clear = wrapper.get('[data-action="clear"]')
     expect(clear.attributes('role')).toBe('menuitem')
+    expect(clear.attributes('aria-checked')).toBeUndefined()
     await clear.trigger('click')
     await flushPromises()
     expect(filters.active).toBe(false)
