@@ -81,9 +81,15 @@ function setup() {
   }
 }
 
-it.each(['abgelehnt', 'bestätigt', 'Umgebung gewechselt', 'gestoppt', 'läuft bereits'])(
-  'fragt vor dem Wecken im Ordner der direkten PTY, nicht vor dem Anhängen (%s)',
-  async (fall) => {
+it.each([
+  { fall: 'abgelehnt', outcome: 'failed', questions: 1, wakes: 0, launches: 0 },
+  { fall: 'bestätigt', outcome: 'resumed', questions: 1, wakes: 1, launches: 1 },
+  { fall: 'Umgebung gewechselt', outcome: 'failed', questions: 1, wakes: 0, launches: 0 },
+  { fall: 'gestoppt', outcome: 'resumed', questions: 1, wakes: 1, launches: 0 },
+  { fall: 'läuft bereits', outcome: 'resumed', questions: 0, wakes: 0, launches: 0 }
+])(
+  'fragt vor dem Wecken im Ordner der direkten PTY, nicht vor dem Anhängen ($fall)',
+  async ({ fall, outcome, questions, wakes, launches }) => {
     const world = setup()
     const first = await world.direct()
     if ('reason' in first) throw Error(first.reason)
@@ -94,13 +100,10 @@ it.each(['abgelehnt', 'bestätigt', 'Umgebung gewechselt', 'gestoppt', 'läuft b
         if (fall === 'Umgebung gewechselt') world.environment.path = absolutePath('/andere')
         return fall === 'abgelehnt' ? 0 : 1
       })
-      const allowed = fall === 'bestätigt' || fall === 'gestoppt'
-      expect(await world.resume()).toMatchObject({
-        outcome: allowed || fall === 'läuft bereits' ? 'resumed' : 'failed'
-      })
-      expect(world.message).toHaveBeenCalledTimes(fall === 'läuft bereits' ? 0 : 1)
-      expect(world.wake).toHaveBeenCalledTimes(allowed ? 1 : 0)
-      expect(world.resumeInBackground).toHaveBeenCalledTimes(fall === 'bestätigt' ? 1 : 0)
+      expect(await world.resume()).toMatchObject({ outcome })
+      expect(world.message).toHaveBeenCalledTimes(questions)
+      expect(world.wake).toHaveBeenCalledTimes(wakes)
+      expect(world.resumeInBackground).toHaveBeenCalledTimes(launches)
       first.value.dispose()
       if (fall === 'bestätigt') {
         expect(world.holdBackground).toHaveBeenCalledOnce()

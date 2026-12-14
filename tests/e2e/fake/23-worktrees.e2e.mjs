@@ -13,7 +13,7 @@ import { join } from 'node:path'
 import { projectName } from '../fixtures/fixtures.mjs'
 import { Key, expect, find, holdKey, inPage, keys, releaseKey, test, waitUntil, e2eRoot } from '../support/harness.mjs'
 import { backToGrid, project } from './support/shared.mjs'
-import { nordlicht } from './support/nordlicht.mjs'
+import { confirmParallel, nordlicht } from './support/nordlicht.mjs'
 
 nordlicht(({ openProject }) => {
   test.describe('Sessions in Worktrees', () => {
@@ -242,6 +242,11 @@ nordlicht(({ openProject }) => {
       await expect(find('h1', question)).toHaveText('In karte-12 läuft schon eine Session')
       await expect(find('button.busy-new', question)).not.toBeAttached()
       await find('button.busy-here', question).click()
+      await expect(question).not.toBeAttached()
+      // Die Ordnerwahl gilt nicht als Zustimmung für parallele Schreiber.
+      await confirmParallel()
+      await expect(find('.start-terminal')).toBeVisible()
+      await confirmParallel()
       await expect(find('dialog[open]')).not.toBeAttached()
       // Das Ersatzteil von Claude Code fragt im Terminal nach dem Vertrauen in den Worktree.
       await waitUntil(async () => (await shownInStartTerminal()).includes('Vertraust du diesem Ordner?'))
