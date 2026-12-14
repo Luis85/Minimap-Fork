@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 205: Gerüst der E2E-Suite für Journeys nach Jobs
 
 **What to build:** Ordner, Muster, Hilfen, Lint-Regeln, Glossar und ADR, damit Journeys nach dem Rezept E2E-Journey geschrieben werden können, während die alten Fälle weiter laufen.
@@ -27,3 +31,5 @@ Strategie: `docs/e2e-teststrategie.md`. Rezept: `docs/howto/e2e-journey.md`. Pla
 
 - 2026-12-14, Writer: Grundwert der Laufzeit nicht aus `main` gemessen. `gh run list --workflow electron-e2e.yml --branch main --status success` liefert keinen Lauf; auf `main` gibt es nur zwei Läufe von Hand, beide seit Tagen `queued`. Gemessen sind darum die fünf letzten grünen Läufe aus Pull Requests gegen `main` (49238666390, 49241850013, 49248967691, 49255943532, 49274939481), Schritt „Prüfe Electron und erzeuge README-Screenshots“ je System und Teil. Werte und Verfahren in `docs/e2e-teststrategie.md`, „Laufzeit und Stabilität“.
 - 2026-12-14, Writer: Für technik/218 offen: Playwright sortiert die Dateien nach Pfad, `eigenschaften/` läuft darum vor `fake/01-erster-start` (der zuerst laufen muss). Ebenso kennt `run.mjs --affected` (`scripts/lib/e2e-affected.mjs`) `jobs/` und `eigenschaften/` nicht: Eine Änderung dort fährt die ganze Stufe.
+
+- 2026-12-14, Orchestrator: gebaut in Welle 1, Prüfung am Ende. Commits 3bef83370 bis 1422a43b5 auf feature/e2e-journeys. Stufe fake 218 bestanden, 1 übersprungen (vorher 219 Fälle); Stufe real 4/4; check:fast grün, Lint-Regeltests 31/31. `npm run check` folgt in der Gesamtprüfung.
