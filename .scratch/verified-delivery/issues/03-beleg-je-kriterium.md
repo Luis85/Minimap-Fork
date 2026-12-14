@@ -14,7 +14,8 @@
 - [ ] Der Leser in `src/shared/workflow/` liefert je Kriterium seine Belege (null bis mehrere); ungültige Zeilen gelten als „kein Beleg“, nie als Fehler. Abhaken, Hinzufügen und Entfernen eines Kriteriums im Board behalten seinen Beleg bzw. entfernen ihn mit.
 - [ ] Ein Screenshot-Beleg verweist auf `issues/assets/` nach den bestehenden Regeln für Bilder.
 - [ ] Die eingebaute Vorlage „Umsetzen“ (de und en) bittet die Session, je abgehaktem Kriterium einen Beleg mit dem Commit zu schreiben, auf dem er entstand.
-- [ ] Die App hat keine Eingabe für Belege; sie schreibt nur die Session (Q13).
+- [ ] Je Beleg bleibt die Herkunft nachvollziehbar. Ein vom umsetzenden Agenten gemeldeter Test bleibt als solcher erkennbar, auch wenn Minimap den Bericht einliest (Q13, Q35).
 - [ ] Unit-Tests für Leser und Schreiber mit Aufzeichnungen unter `fixtures/workflow/`; bestehende Tickets ohne Beleg lesen sich unverändert.
+- [ ] Beim Grilling und Anlegen des Tickets schlägt der Agent pro Kriterium eine Prüfung mit erwartetem Ergebnis vor. Der Plan bleibt vom späteren Ergebnis unterscheidbar (Q34).
 
 ## Comments

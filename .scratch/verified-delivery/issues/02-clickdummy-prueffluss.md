@@ -18,6 +18,8 @@
 - [ ] Der Clickdummy zeigt vorausgewählte Notizentwürfe bei der Rückgabe und die einklappbare Dateiliste mit sichtbarer Navigation auf schmalen Flächen (Q24, Q25).
 - [ ] Der Auftrag bleibt offen über den Kriterien, der Beleg steht unter dem Kriterium, der Stand links (Q26). Der Reiter „Runbook“ zeigt den Weg bis zur Auslieferung (Q27).
 - [ ] Der Entwurf zeigt Dateisuche, ausgerichtete Zähler, Ticketnotizen, den gemeinsamen Chat rechts und die Rückgabe mit Chat-Verweis (Q28–Q32).
+- [ ] Die Demo zeigt den Vergleich mit dem ursprünglichen Auftrag, geplante und tatsächliche Nachweise, die Herkunft der Belege und die aufklappbaren Erfolge (Q33–Q36).
+- [ ] Ein UI-Beispiel zeigt den abgenommenen Entwurf und die Umsetzung im gleichen Zustand bei gleicher Fenstergröße sowie den Weg zum Prüftab (Q37).
 
 ## Comments
 - 2026-12-14, Runde 7: Unabhängige Bewertung von `6ec2d880c` mit 34/40 für den Prüffluss und separat 29/40 für das Runbook. Anschließend [Suche](../prototype/prueffluss/clickdummy.html#ticket=aenderungen-pruefen/03&diff=0&files&path=DiffView), Ticketnotizen und [Chat](../prototype/prueffluss/clickdummy.html#ticket=aenderungen-pruefen/03&notes&chat) ergänzt.

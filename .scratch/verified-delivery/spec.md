@@ -10,7 +10,7 @@ Agenten liefern schnell, aber ob ein Ergebnis stimmt, kostet den Menschen am mei
 
 Seit 2026-12-14 ist der Bereich ein Feature des Epics **Prüfen und Abnehmen** und dort der führende Bereich: Grilling und Clickdummy für das ganze Epic stehen hier (Tickets 01 und 02). Die Ansicht der Änderungen (G03, G04) ist in den Bereich [Änderungen prüfen](../aenderungen-pruefen/spec.md) gezogen, die Übersicht über alles, was auf eine Prüfung wartet, in die [Prüfliste](../pruefliste/spec.md).
 
-Stand: Grilling vom 2026-12-14 abgeschlossen ([01](issues/01-umfang-klaeren.md), Q1–Q20); die Entscheidungen stehen unter „Entscheidungen“. Nächster Schritt ist der Clickdummy ([02](issues/02-clickdummy-prueffluss.md)).
+Stand 2026-12-15. Nach dem [ersten Grilling](issues/01-umfang-klaeren.md) und sieben Runden am [Clickdummy](issues/02-clickdummy-prueffluss.md) sind Q33–Q37 zum Auftrag und zur Prüfung vereinbart. Die Abnahme des Clickdummys steht aus.
 
 ## Das Epic auf einen Blick
 
@@ -24,7 +24,7 @@ Stand: Grilling vom 2026-12-14 abgeschlossen ([01](issues/01-umfang-klaeren.md),
 | Verstehen | Was hat sich geändert? | [Änderungen prüfen](../aenderungen-pruefen/spec.md) | Worktree-Ansicht (`worktree-management/16`), Vorschau im Feld |
 | Entscheiden | Ist es belegt, nehme ich es ab? | Verified Delivery (dieser Bereich) | Prüfseite, Abnahmekriterien, Vorlage „Umsetzen“ |
 
-**Was bewusst nicht dabei ist** (später oder nie): Annehmen oder Verwerfen einzelner Hunks, Commit, Merge, Push oder PR aus dem Prüffluss (ADR 0016 bleibt: Zusammenführen tut der Nutzer oder eine Session); CI- und PR-Status ([GitHub](../github/spec.md)); ein eigener Begriff **Lauf** (G06); die Abnahme von Oberflächen im gerenderten Zustand (UP-0018, gehört zum [Studio](../design-studio/spec.md), Prüftab); Integration am Ziel-SHA (G08); Verfolgbarkeit über Tickets hinweg (G12).
+**Was bewusst nicht dabei ist** (später oder nie): Annehmen oder Verwerfen einzelner Hunks, Commit, Merge, Push oder PR aus dem Prüffluss (ADR 0016 bleibt: Zusammenführen tut der Nutzer oder eine Session); CI- und PR-Status ([GitHub](../github/spec.md)); ein eigener Begriff **Lauf** (G06); Integration am Ziel-SHA (G08); Verfolgbarkeit über Tickets hinweg (G12).
 
 **Woran wir merken, dass es wirkt** (Q8):
 
@@ -55,7 +55,7 @@ Herleitung und Wortlaut in [01](issues/01-umfang-klaeren.md) unter „Comments�
 - **Q1** Es bleibt bei drei Features: Prüfliste, Änderungen prüfen, Verified Delivery.
 - **Q2** Den Zeilen-Diff zeigt Minimap selbst, nur lesend, mit neuem ADR neben ADR 0016 und der Git-Leiste aus ADR 0022 (`aenderungen-pruefen/01`). Kein Stage, kein Commit, kein Verwerfen von Hunks; der Absprung nach außen bleibt „Mit dem Programm des Systems öffnen“.
 - **Q6** Kein Begriff **Lauf** im ersten Schritt; alles hängt am Ticket und seinem Worktree.
-- **Q7** Keine Anzeige, ob eine andere Session als die umsetzende geprüft hat (Kandidat für später).
+- **Q7** Durch Q35 abgelöst. Die Prüfseite zeigt, wer einen Beleg erhoben hat.
 - **Q8** Erfolgsmaß: Clickdummy-Test, siehe oben; keine Messung in der App, Rückblick nach vier Wochen.
 - **Q20** Die Bau-Tickets warten auf die Abnahme des Clickdummys (02) durch den Nutzer. Der Test mit fünf Personen läuft daneben, fließt als Korrektur ein und blockiert nicht.
 
@@ -65,7 +65,7 @@ Herleitung und Wortlaut in [01](issues/01-umfang-klaeren.md) unter „Comments�
 - **Q9** Format: eingerückte Zeile unter dem Kriterium, `  - Beleg: <art> · <text> · <commit>`. Arten `test`, `befehl`, `screenshot`, `commit`, `manuell`; der Commit ist Pflicht außer bei `manuell`; mehrere Belege je Kriterium, je eine Zeile. Der Leser der Kriterien (`src/shared/workflow/ticket-body.ts`) übergeht solche Zeilen schon heute.
 - **Q10** **Beleg** gilt im Glossar auch für Kriterien; neu sind **Prüfliste** und **Prüfnotiz**.
 - **Q12** „Veraltet“ ist grob: anderer Commit im Worktree oder offene Änderungen.
-- **Q13** Belege schreibt nur die Session; die App hat keine Eingabe dafür. Die Bestätigung des Menschen ist „Abnehmen“.
+- **Q13** Durch Q35 erweitert. Die Session schreibt ihre Belege ins Ticket. Die Prüfseite unterscheidet weitere Quellen. Die Bestätigung eines einzelnen Kriteriums schließt das Ticket nicht (Q4).
 
 **Abnahme und Review**
 
@@ -110,6 +110,14 @@ Herleitung und Wortlaut in [01](issues/01-umfang-klaeren.md) unter „Comments�
 - **Q31** Ein Notizeintrag im Chat erzeugt keine Zustellung und aktiviert keinen Agenten. Erst „Senden“ im Chat adressiert einen Agenten. Entwürfe bleiben bis zum Speichern oder zur bestätigten Übernahme lokal.
 - **Q32** Die Rückgabe verknüpft den ganzen Chat als Kontext. Die Auswahl der einzelnen Notiztexte für den Kommentar bleibt unabhängig davon möglich. Der Verweis umfasst den Verlauf mit Korrekturen und früheren Fassungen. Im Entwurf wird die Chat-Verknüpfung beim Abwählen einer Notiz ebenfalls abgewählt und kann bewusst wieder gesetzt werden. Die Nacharbeit erhält den Verweis, wenn er im Rückgabekommentar steht.
 
+### Grilling, Runde 8 · Auftrag und Vertrauen (2026-12-15)
+
+- **Q33** Zum Start der Implementierung wird der vereinbarte Auftrag mit Kriterien, Designentscheidungen und verknüpften Prototypen versioniert festgehalten. Bei der Abnahme sind spätere Ergänzungen, Änderungen und Entfernungen gegenüber diesem Stand erkennbar.
+- **Q34** Bereits beim Grilling und beim Schreiben der Tickets schlägt der Agent zu jedem Kriterium eine passende Prüfung und das erwartete Ergebnis vor. Der Mensch klärt offene und fachlich wichtige Fragen. Ein geplanter Nachweis zählt noch nicht als Ergebnis.
+- **Q35** Die Herkunft ist je Beleg nachvollziehbar. Minimap unterscheidet die umsetzende Session, einen unabhängigen Review-Agenten, eine automatisierte Prüfung durch Minimap und eine menschliche Bestätigung. Es gibt keinen pauschalen Vertrauenswert. Ersetzt Q7 und erweitert Q13.
+- **Q36** Beim Öffnen der Abnahme stehen die Punkte im Vordergrund, die menschliche Aufmerksamkeit benötigen. Dazu gehören Abweichungen, fehlende Prüfungen und offene Rückfragen. Erfolgreich nachgewiesene Kriterien sind zusammengefasst und jederzeit aufklappbar. Der Mensch entscheidet weiterhin über das Ticket (Q4).
+- **Q37** Bei UI-Tickets dient die abgenommene Version des Clickdummys als Referenz. Entwurf und Umsetzung lassen sich im selben Zustand und bei gleicher Fenstergröße vergleichen. Die Umsetzung lässt sich im [Studio-Prüftab](../design-studio/spec.md) interaktiv prüfen. Die bestehende Freigabe des Prüftabs gilt weiterhin.
+
 ## Kandidaten aus der Recherche vom 2026-12-10
 
 | Research-ID | Bedarf | Wohin |
@@ -118,7 +126,7 @@ Herleitung und Wortlaut in [01](issues/01-umfang-klaeren.md) unter „Comments�
 | G04 | Review verlangt den externen Editor | [Änderungen prüfen](../aenderungen-pruefen/spec.md) |
 | G05 | Häkchen allein sind kein Beweis | hier, Tickets 03 und 04 |
 | G06 | Session endet ohne brauchbares Ergebnis | später; kein Begriff **Lauf** im ersten Schritt (Q6) |
-| G07 | Reviews sind nicht wiederholbar | Urteil der Review-Session (06), Vorlage „Nacharbeit“ (05); Unabhängigkeit später (Q7) |
+| G07 | Reviews sind nicht wiederholbar | Urteil der Review-Session (06), Vorlage „Nacharbeit“ (05), Herkunft der Belege (Q35) |
 | G08 | Branch scheint fertig, Integration bricht | später, mit [GitHub](../github/spec.md) |
 | G12 | Anforderungen und Tests schwer zuzuordnen | teilweise durch Belege je Kriterium; Rest später |
 

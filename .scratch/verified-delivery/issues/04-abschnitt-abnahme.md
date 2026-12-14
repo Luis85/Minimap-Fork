@@ -21,5 +21,8 @@
 - [ ] Der Auftrag bleibt über den Kriterien aufgeklappt. Der Stand ist links am Kriterium ausgerichtet, jeder Beleg direkt darunter. Nicht abgehakte Kriterien zeigen zusätzlich „Offen“. Text und Belege bleiben auch bei schmalen Fenstern vollständig lesbar (Q26).
 - [ ] Der Reiter „Runbook“ führt zur Übersicht der Auslieferung aus [07](07-runbook.md).
 - [ ] Im Reiter „Änderungen“ liegen Beschriftung sowie Anzahl der Dateien und Zeilen auf einer Grundlinie. Der Reiterwechsel verschiebt die Leiste nicht (Q28).
+- [ ] Der bei Umsetzungsbeginn festgehaltene Auftrag umfasst Kriterien, Designentscheidungen und verknüpfte Prototypen. Die Prüfseite zeigt auch entfernte Anforderungen und macht Änderungen gegenüber diesem Stand erkennbar (Q33).
+- [ ] Die Prüfseite zeigt die Herkunft der Belege nach Q35. Abweichungen, ungeprüfte Kriterien und offene Rückfragen sind zuerst sichtbar. Erfolgreich nachgewiesene Kriterien bleiben aufklappbar (Q36).
+- [ ] Für UI-Tickets lassen sich freigegebener Entwurf und Umsetzung im gleichen Zustand und bei gleicher Fenstergröße vergleichen. Der Studio-Prüftab bleibt für die interaktive Prüfung erreichbar (Q37).
 
 ## Comments
