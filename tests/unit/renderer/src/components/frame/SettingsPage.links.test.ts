@@ -55,6 +55,7 @@ describe('Seite Einstellungen: Dieser Ordner (app-rahmen/75, Entscheidung 24)', 
 
   it('„Workflow konfigurieren“ öffnet das Feature Backlog und den Dialog, sobald die Konfiguration geladen ist', async () => {
     const { wrapper } = await page()
+    expect(wrapper.get('[data-link="workflow"]').attributes('aria-haspopup')).toBe('dialog')
     await wrapper.get('[data-link="workflow"]').trigger('click')
     await flushPromises()
     expect(useViewStore().page).toBe('features')

@@ -70,8 +70,8 @@ interface RibbonEntry {
   current?: 'true' | 'page' | undefined
   word?: AreaCount | undefined
   badge?: string | undefined
-  /** Nur am Knopf Ein-/Ausklappen. */
-  expanded?: boolean | undefined
+  /** Nur am Knopf Ein-/Ausklappen: das Ribbon, das er auf- und zuklappt. Den Zustand nennt sein wechselndes Label. */
+  controls?: string | undefined
   run: () => unknown
 }
 
@@ -124,7 +124,7 @@ function endEntries(): RibbonEntry[] {
     name: toggleLabel.value,
     label: toggleLabel.value,
     title: toggleLabel.value,
-    expanded: expanded.value,
+    controls: 'environment-ribbon',
     run: () => sidebar.setRibbonExpanded(!expanded.value)
   }
   return [settings, toggle]
@@ -209,7 +209,7 @@ watch(shownArea, (shown) => {
           :title="entry.title"
           :aria-keyshortcuts="entry.keys"
           :aria-current="entry.current"
-          :aria-expanded="entry.expanded"
+          :aria-controls="entry.controls"
           :tabindex="entry.tabindex"
           @focus="focused = entry.index"
           @click="entry.run()"

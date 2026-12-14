@@ -24,7 +24,11 @@ import AppIcon from '../ui/AppIcon.vue'
 import SessionFilterMenu from '../sessions/SessionFilterMenu.vue'
 
 /** Ein Ribbon-Bereich oder die Gliederung der Seite Einstellungen (`settings`, app-rahmen/75): Name als Text, keine Aktionen. */
-const props = defineProps<{ area: RibbonArea | 'settings' }>()
+const props = defineProps<{
+  area: RibbonArea | 'settings'
+  /** Das Menü, das das Plus öffnet (Studio): ob es offen ist und seine Id. */
+  menu?: { open: boolean; id: string } | undefined
+}>()
 const emit = defineEmits<{ collapse: []; 'add-prototype': [opener: HTMLElement] }>()
 
 const t = useMessages()
@@ -142,8 +146,12 @@ async function openOverview(): Promise<void> {
         :aria-label="action.label"
         :title="action.title ?? action.label"
         :aria-haspopup="action.popup"
-        :aria-expanded="action.switcher ? switcher.expanded('start') : undefined"
-        :aria-controls="action.switcher ? workspaceSwitcherId : undefined"
+        :aria-expanded="
+          action.switcher ? switcher.expanded('start') : menu && action.popup === 'menu' ? menu.open : undefined
+        "
+        :aria-controls="
+          action.switcher ? workspaceSwitcherId : menu?.open && action.popup === 'menu' ? menu.id : undefined
+        "
         @click="action.run($event.currentTarget as HTMLElement)"
       >
         <AppIcon :name="action.icon" />

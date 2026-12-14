@@ -195,7 +195,7 @@ defineExpose({ reveal, focusCurrent })
       role="region"
       aria-labelledby="sidebar-heading-name-studio"
     >
-      <SidebarHeading area="studio" @add-prototype="addPrototype" />
+      <SidebarHeading area="studio" :menu="studioPanel?.addMenu" @add-prototype="addPrototype" />
       <StudioPanel ref="studioPanel" />
     </div>
     <div

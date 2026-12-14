@@ -221,7 +221,7 @@ test.describe('Session-Baum (sessions/42)', () => {
     await closed(['environment-ribbon', 'environment-explorer'])
     // Ribbon ausgeklappt.
     await ribbonToggle().click()
-    await expect(ribbonToggle()).toHaveAttribute('aria-expanded', 'true')
+    await expect(ribbonToggle()).toHaveAttribute('aria-label', 'Leiste einklappen')
     await closed(['environment-ribbon', 'environment-explorer'])
     // Seitenleiste eingeklappt, rechte Seitenleiste offen.
     await tab('explorer').click()
@@ -230,7 +230,7 @@ test.describe('Session-Baum (sessions/42)', () => {
     await expect(find('#environment-right-sidebar')).toBeVisible()
     await closed(['environment-ribbon', 'environment-right-sidebar'])
     await ribbonToggle().click()
-    await expect(ribbonToggle()).toHaveAttribute('aria-expanded', 'false')
+    await expect(ribbonToggle()).toHaveAttribute('aria-label', 'Leiste ausklappen')
     await closed(['environment-ribbon', 'environment-right-sidebar'])
     await find('.right-sidebar-toggle').click()
     await expect(find('#environment-right-sidebar')).not.toBeVisible()

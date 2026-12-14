@@ -133,10 +133,14 @@ describe('Kopfzeile: die Aktionen öffnen dasselbe wie vorher (app-rahmen/66)', 
     const wrapper = await panel('studio')
     const plus = heading(wrapper, 'studio').get('[data-action="plus"]')
     expect(plus.attributes('aria-haspopup')).toBe('menu')
+    expect(plus.attributes('aria-expanded')).toBe('false')
+    expect(plus.attributes('aria-controls')).toBeUndefined()
     await plus.trigger('click')
     await flushPromises()
     const menu = document.querySelector('[role="menu"]')
     expect(menu?.getAttribute('aria-label')).toBe('Prototyp hinzufügen')
+    expect(plus.attributes('aria-expanded')).toBe('true')
+    expect(plus.attributes('aria-controls')).toBe(menu?.id)
   })
 
   it('Dateien: „Alle zuklappen“ klappt den Baum des Explorers zu', async () => {

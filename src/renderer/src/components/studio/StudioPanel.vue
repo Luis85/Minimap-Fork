@@ -7,7 +7,7 @@
  * Ein Klick wählt (`studio.open`), ein Clickdummy wird dabei erst zum Prototyp.
  * Das Plus steht in der Kopfzeile des Bereichs (app-rahmen/66) und öffnet hier sein Menü.
  */
-import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
 import { menuEntries } from '../../../../shared/commands'
 import { studioAddCommands, studioMenuCommands } from '../../../../shared/studio-menu-commands'
 import { api } from '../../app/api'
@@ -43,6 +43,10 @@ function showAddMenu(button: HTMLElement): void {
   const box = button.getBoundingClientRect()
   showMenu(null, box.left, box.bottom + 4, button)
 }
+
+/** Offen und Id des Menüs am Plus, für `aria-expanded` und `aria-controls` in der Kopfzeile. */
+const addMenuId = useId()
+const addMenu = computed(() => ({ open: menu.value?.target === null, id: addMenuId }))
 
 function closeMenu(restoreFocus: boolean): void {
   menu.value = undefined
@@ -98,7 +102,7 @@ watch(
   () => void nextTick(focusList)
 )
 
-defineExpose({ focusList, showAddMenu })
+defineExpose({ focusList, showAddMenu, addMenu })
 </script>
 
 <template>
@@ -144,6 +148,7 @@ defineExpose({ focusList, showAddMenu })
     </div>
     <ContextMenu
       v-if="menu"
+      :id="menu.target === null ? addMenuId : undefined"
       :key="menu.id"
       :items="menuItems"
       :x="menu.x"

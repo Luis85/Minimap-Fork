@@ -24,7 +24,7 @@ const links = useSettingsLinks()
       </button>
     </li>
     <li>
-      <button type="button" class="button" data-link="workflow" @click="links.workflow()">
+      <button type="button" class="button" data-link="workflow" aria-haspopup="dialog" @click="links.workflow()">
         {{ t.workflow.config.title }}
       </button>
     </li>
