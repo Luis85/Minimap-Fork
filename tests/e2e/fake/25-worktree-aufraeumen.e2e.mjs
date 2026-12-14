@@ -139,7 +139,7 @@ nordlicht(({ openProject }) => {
       await find('button.confirm', dialog).click()
 
       await expect(find('dialog[open]')).not.toBeAttached()
-      await expect(find('.caption', panel)).toHaveText('0 Worktrees', { timeout: 30_000 })
+      await expect(find('.empty', panel)).toHaveText('Keine Worktrees', { timeout: 30_000 })
     })
 
     test('erkennt einen Squash-Merge und räumt ihn samt Branch auf (worktree-management/17)', async () => {
@@ -157,7 +157,7 @@ nordlicht(({ openProject }) => {
       await expect(find('h1', dialog)).toHaveText('aufraeumen-35 aufräumen?')
       await find('button.confirm', dialog).click()
       await expect(find('dialog[open]')).not.toBeAttached()
-      await expect(find('.caption', panel)).toHaveText('0 Worktrees', { timeout: 30_000 })
+      await expect(find('.empty', panel)).toHaveText('Keine Worktrees', { timeout: 30_000 })
     })
   })
 })

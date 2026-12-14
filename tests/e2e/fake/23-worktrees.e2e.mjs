@@ -127,7 +127,8 @@ nordlicht(({ openProject }) => {
       await openProject()
       await sidebarTab('worktrees').click()
       const panel = find('#sidebar-panel-worktrees')
-      await expect(find('.caption', panel)).toHaveText('1 Worktree')
+      // Die Kopfzeile heißt „Worktrees“; die Zeile mit der Anzahl gibt es nicht mehr (app-rahmen/66).
+      await expect(find('#sidebar-heading-worktrees')).toHaveText('Worktrees')
       const item = find(
         '//li[@data-worktree-item][.//*[contains(@class,"name")][normalize-space(.)="karte-12"]]',
         panel
