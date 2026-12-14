@@ -8,8 +8,10 @@
  * Tabstopp; Pfeil hoch und runter, Pos1 und Ende bewegen den Fokus über alle Knöpfe.
  * Was ein Klick auf einen Bereich tut, führt die Umgebung aus (`use-ribbon-areas.ts`);
  * öffnet der Hauptbereich die Seite eines anderen Bereichs, folgt der gewählte hier.
+ * Im schmalen Fenster (app-rahmen/68) steht es immer eingeklappt und ohne Knopf zum
+ * Ausklappen neben der Schublade; die gemerkte Einstellung bleibt unberührt.
  */
-import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onScopeDispose, ref, useTemplateRef, watch } from 'vue'
 import { appMenuKeys } from '../../../../shared/app-menu-commands'
 import { ariaKeys } from '../../../../shared/command-keys'
 import { ribbonAreas, type RibbonArea } from '../../../../shared/ribbon-areas'
@@ -20,6 +22,7 @@ import { useSidebarActions } from '../../composables/use-sidebar-actions'
 import { areaOfPage, followedArea, rovingTarget } from '../../frame/ribbon'
 import { isFullscreen } from '../../frame/workspace-view'
 import { useDocumentFocusStore } from '../../stores/document-focus'
+import { useDrawerStore } from '../../stores/drawer'
 import { useSidebarStore } from '../../stores/sidebar'
 import { useViewStore } from '../../stores/view'
 import AppIcon from '../ui/AppIcon.vue'
@@ -34,6 +37,7 @@ const t = useMessages()
 const sidebar = useSidebarStore()
 const mainView = useViewStore()
 const documentFocus = useDocumentFocusStore()
+const drawer = useDrawerStore()
 const actions = useSidebarActions()
 const nav = useTemplateRef('nav')
 
@@ -65,7 +69,8 @@ const items = computed(() =>
 )
 
 const current = computed(() => sidebar.areaOf(props.environmentPath))
-const expanded = computed(() => sidebar.ribbonExpanded)
+/** Im schmalen Fenster immer eingeklappt; gemerkt bleibt, was im breiten gilt. */
+const expanded = computed(() => sidebar.ribbonExpanded && !drawer.narrow)
 const onSettings = computed(() => mainView.page === 'settings')
 const toggleLabel = computed(() => (expanded.value ? t.value.sidebar.ribbon.collapse : t.value.sidebar.ribbon.expand))
 
@@ -83,6 +88,11 @@ function onKey(event: KeyboardEvent): void {
   event.preventDefault()
   all[target]?.focus()
 }
+
+// Schließt die über das Ribbon geöffnete Schublade, kehrt der Fokus zum gewählten Bereich zurück.
+onScopeDispose(
+  drawer.handleRibbonFocus(() => buttons()[ribbonAreas.findIndex(({ id }) => id === current.value)]?.focus())
+)
 
 function onFocusOut(event: FocusEvent): void {
   if (!nav.value?.contains(event.relatedTarget as Node | null)) focused.value = undefined
@@ -158,7 +168,7 @@ watch(shownArea, (shown) => {
           <span v-if="expanded" class="label truncate">{{ t.sidebar.ribbon.settings }}</span>
         </button>
       </li>
-      <li>
+      <li v-if="!drawer.narrow">
         <button
           id="ribbon-toggle"
           type="button"
@@ -258,13 +268,6 @@ ul {
 .label {
   flex: 1;
   min-width: 0;
-}
-
-/* Bis app-rahmen/68 regelt das schmale Fenster die Schublade ohne Ribbon. */
-@media (max-width: 760px) {
-  .ribbon {
-    display: none;
-  }
 }
 
 @media (forced-colors: active) {

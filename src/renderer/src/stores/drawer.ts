@@ -2,6 +2,27 @@ import { useDocumentFocusStore } from './document-focus'
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 
+/** Wer die Schublade geöffnet hat: der Knopf der Titelzeile oder das Ribbon (app-rahmen/68). */
+export type DrawerOpener = 'toggle' | 'ribbon'
+
+/**
+ * Ein Rückruf, den eine Komponente anmeldet, weil sie das DOM hält. Abmelden kann nur,
+ * wer ihn angemeldet hat; ein späterer bleibt stehen.
+ */
+function callbackSlot<T extends () => unknown>() {
+  let current: T | undefined
+  return {
+    register(handler: T): () => void {
+      current = handler
+      return () => {
+        if (current === handler) current = undefined
+      }
+    },
+    call: (): unknown => current?.(),
+    present: (): boolean => current !== undefined
+  }
+}
+
 /**
  * Die Seitenleiste als Schublade im schmalen Fenster (bis 760 px). Den Knopf
  * dafür trägt die Titelzeile (`TitleBar.vue`, in `App.vue`), die Schublade
@@ -14,6 +35,8 @@ export const useDrawerStore = defineStore('drawer', () => {
   /** Die Schublade soll offen sein; zu sehen ist sie nur im schmalen Fenster. */
   const open = ref(false)
   const visible = computed(() => narrow.value && open.value)
+  /** Dorthin kehrt der Fokus zurück, wenn Escape oder der Hintergrund die Schublade schließt. */
+  const opener = ref<DrawerOpener>('toggle')
   const rightColumnOpen = ref(false)
   const rightDrawerOpen = ref(false)
   const rightDrawerVisible = computed(() => narrow.value && rightDrawerOpen.value)
@@ -26,28 +49,22 @@ export const useDrawerStore = defineStore('drawer', () => {
    */
   const focusWorkspace = ref(false)
   /** Was der Knopf tut; die Umgebung meldet es an, weil sie den Fokus in den Baum setzt. */
-  let toggleHandler: (() => unknown) | undefined
+  const toggleHandler = callbackSlot<() => unknown>()
   /** Setzt den Fokus auf den Knopf; die Titelzeile meldet es an, sie hält den Knopf. */
-  let focusHandler: (() => void) | undefined
-  let rightFocusHandler: (() => void) | undefined
-
-  function handleToggle(handler: () => unknown): () => void {
-    toggleHandler = handler
-    return () => {
-      if (toggleHandler === handler) toggleHandler = undefined
-    }
-  }
-
-  function handleFocus(handler: () => void): () => void {
-    focusHandler = handler
-    return () => {
-      if (focusHandler === handler) focusHandler = undefined
-    }
-  }
+  const focusHandler = callbackSlot<() => void>()
+  /** Setzt den Fokus auf den gewählten Bereich; das Ribbon meldet es an (app-rahmen/68). */
+  const ribbonFocusHandler = callbackSlot<() => void>()
+  const rightFocusHandler = callbackSlot<() => void>()
 
   /** Der Knopf: öffnet die Schublade oder schließt sie. */
   function toggle(): void {
-    toggleHandler?.()
+    toggleHandler.call()
+  }
+
+  /** Öffnet die Schublade und merkt, wer sie geöffnet hat. */
+  function show(from: DrawerOpener): void {
+    opener.value = from
+    open.value = true
   }
 
   /** Schließt die offene Schublade; mit `focusWorkspace` geht der Fokus danach in den Arbeitsbereich. */
@@ -59,14 +76,16 @@ export const useDrawerStore = defineStore('drawer', () => {
 
   /** Der Fokus kehrt nach dem Schließen der Schublade zum Knopf zurück. */
   function focusToggle(): void {
-    focusHandler?.()
+    focusHandler.call()
   }
 
-  function handleRightFocus(handler: () => void): () => void {
-    rightFocusHandler = handler
-    return () => {
-      if (rightFocusHandler === handler) rightFocusHandler = undefined
-    }
+  /**
+   * Der Fokus kehrt nach dem Schließen dorthin zurück, wo die Schublade geöffnet wurde:
+   * an den gewählten Bereich im Ribbon oder, sonst und ohne Ribbon, an den Knopf.
+   */
+  function focusOpener(): void {
+    if (opener.value === 'ribbon' && ribbonFocusHandler.present()) ribbonFocusHandler.call()
+    else focusToggle()
   }
 
   function toggleRight(): void {
@@ -89,7 +108,7 @@ export const useDrawerStore = defineStore('drawer', () => {
   function closeRightDrawer(restoreFocus = false): void {
     if (!rightDrawerOpen.value) return
     rightDrawerOpen.value = false
-    if (restoreFocus) rightFocusHandler?.()
+    if (restoreFocus) rightFocusHandler.call()
   }
 
   return {
@@ -97,16 +116,20 @@ export const useDrawerStore = defineStore('drawer', () => {
     open,
     visible,
     focusWorkspace,
+    opener,
     close,
-    handleToggle,
-    handleFocus,
+    show,
+    handleToggle: toggleHandler.register,
+    handleFocus: focusHandler.register,
+    handleRibbonFocus: ribbonFocusHandler.register,
     toggle,
     focusToggle,
+    focusOpener,
     rightDrawerVisible,
     rightExpanded,
     toggleRight,
     revealRight,
     closeRightDrawer,
-    handleRightFocus
+    handleRightFocus: rightFocusHandler.register
   }
 })

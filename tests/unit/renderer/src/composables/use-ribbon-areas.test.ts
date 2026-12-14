@@ -15,6 +15,7 @@ describe('useRibbonAreas: Bereiche wählen (app-rahmen/65)', () => {
     const context = {
       folder: () => folder,
       reveal: vi.fn().mockResolvedValue(undefined),
+      toggle: vi.fn().mockResolvedValue(undefined),
       focusPanel: vi.fn().mockResolvedValue(undefined)
     }
     const navigate = vi.spyOn(useViewStore(), 'navigate').mockResolvedValue(true)
@@ -26,7 +27,8 @@ describe('useRibbonAreas: Bereiche wählen (app-rahmen/65)', () => {
     await areas.choose('inbox')
     expect(useSidebarStore().areaOf(folder)).toBe('inbox')
     expect(navigate).toHaveBeenCalledWith([{ type: 'park' }, { type: 'page', kind: 'inbox' }])
-    expect(context.reveal).toHaveBeenCalled()
+    // Über das Ribbon geöffnet: Im schmalen Fenster kehrt der Fokus beim Schließen dorthin zurück (app-rahmen/68).
+    expect(context.reveal).toHaveBeenCalledWith('ribbon')
     expect(context.focusPanel).not.toHaveBeenCalled()
   })
 
@@ -38,15 +40,13 @@ describe('useRibbonAreas: Bereiche wählen (app-rahmen/65)', () => {
     expect(context.reveal).toHaveBeenCalled()
   })
 
-  it('der gewählte Bereich klappt die Seitenleiste ein und wieder aus (Entscheidung 4)', async () => {
-    const { context, areas } = setup()
-    const sidebar = useSidebarStore()
-    sidebar.setArea(folder, 'sessions')
+  it('der gewählte Bereich klappt die Seitenleiste ein und aus, schmal die Schublade (Entscheidung 4, app-rahmen/68)', async () => {
+    const { context, navigate, areas } = setup()
+    useSidebarStore().setArea(folder, 'sessions')
     await areas.choose('sessions')
-    expect(sidebar.collapsed).toBe(true)
-    await areas.choose('sessions')
-    expect(sidebar.collapsed).toBe(false)
+    expect(context.toggle).toHaveBeenCalledOnce()
     expect(context.reveal).not.toHaveBeenCalled()
+    expect(navigate).not.toHaveBeenCalled()
   })
 
   it.each([
@@ -75,7 +75,7 @@ describe('useRibbonAreas: Bereiche wählen (app-rahmen/65)', () => {
     const { context, navigate, areas } = setup()
     await areas.show('worktrees', { overview: false, focus: true })
     expect(useSidebarStore().areaOf(folder)).toBe('worktrees')
-    expect(context.reveal).toHaveBeenCalledOnce()
+    expect(context.reveal).toHaveBeenCalledExactlyOnceWith()
     expect(context.focusPanel).toHaveBeenCalledOnce()
     await areas.show('inbox', { overview: true, focus: false })
     expect(navigate).toHaveBeenCalledWith([{ type: 'park' }, { type: 'page', kind: 'inbox' }])

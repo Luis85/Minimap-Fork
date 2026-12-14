@@ -2,6 +2,7 @@ import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
 import { useDocumentFocusStore } from '@src/renderer/src/stores/document-focus'
+import { useDrawerStore } from '@src/renderer/src/stores/drawer'
 import { useSettingsStore } from '@src/renderer/src/stores/settings'
 import { useSidebarStore } from '@src/renderer/src/stores/sidebar'
 import { useViewStore } from '@src/renderer/src/stores/view'
@@ -190,5 +191,33 @@ describe('AppRibbon: Grenzfälle', () => {
     const { wrapper } = await ribbon({ sidebarTabs: { [folder]: 'sessions' }, sidebarCollapsed: true })
     expect(useSidebarStore().collapsed).toBe(true)
     expect(wrapper.get('nav').isVisible()).toBe(true)
+  })
+})
+
+describe('AppRibbon: schmales Fenster (app-rahmen/68)', () => {
+  it('steht eingeklappt, auch wenn es ausgeklappt gemerkt ist; der Knopf zum Ausklappen fehlt', async () => {
+    const { wrapper, api } = await ribbon({ sidebarTabs: { [folder]: 'sessions' }, ribbonExpanded: true })
+    expect(wrapper.get('nav').classes()).toContain('open')
+    useDrawerStore().narrow = true
+    await flushPromises()
+    expect(wrapper.get('nav').classes()).not.toContain('open')
+    expect(wrapper.findAll('.label')).toHaveLength(0)
+    expect(wrapper.find('#ribbon-toggle').exists()).toBe(false)
+    expect(wrapper.find('#ribbon-settings').exists()).toBe(true)
+    // Die gemerkte Einstellung bleibt unberührt: Breit steht es wieder ausgeklappt.
+    expect(api.settings.set).not.toHaveBeenCalled()
+    expect(useSidebarStore().ribbonExpanded).toBe(true)
+    useDrawerStore().narrow = false
+    await flushPromises()
+    expect(wrapper.get('nav').classes()).toContain('open')
+  })
+
+  it('nimmt den Fokus am gewählten Bereich an, wenn die Schublade über das Ribbon geöffnet war', async () => {
+    const { wrapper } = await ribbon()
+    const drawer = useDrawerStore()
+    drawer.narrow = true
+    drawer.show('ribbon')
+    drawer.focusOpener()
+    expect(document.activeElement).toBe(wrapper.get('#ribbon-sessions').element)
   })
 })

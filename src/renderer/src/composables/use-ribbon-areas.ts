@@ -7,8 +7,10 @@ import { useSidebarActions } from './use-sidebar-actions'
 interface AreaContext {
   /** Der Ordner der Umgebung: Der Bereich ist je Ordner gemerkt. */
   folder(): string
-  /** Zeigt die Seitenleiste oder die Schublade (`use-sidebar-drawer.ts`). */
-  reveal(): Promise<void>
+  /** Zeigt die Seitenleiste oder die Schublade (`use-sidebar-drawer.ts`); `ribbon`: aus dem Ribbon geöffnet. */
+  reveal(from?: 'ribbon'): Promise<void>
+  /** Der gewählte Bereich im Ribbon: Seitenleiste ein- und ausklappen, schmal die Schublade. */
+  toggle(): Promise<void> | void
   /** Der Fokus in den Baum oder die Liste des gewählten Bereichs (`SidePanel.vue`). */
   focusPanel(): Promise<void> | undefined
 }
@@ -52,13 +54,15 @@ export function useRibbonAreas(context: AreaContext) {
   }
 
   /**
-   * Klick im Ribbon: Der gewählte Bereich klappt die Seitenleiste ein und aus (Entscheidung 4),
-   * ein anderer zeigt sich mit ausgeklappter Seitenleiste und seiner Übersicht.
+   * Klick im Ribbon: Der gewählte Bereich klappt die Seitenleiste ein und aus (Entscheidung 4,
+   * im schmalen Fenster die Schublade, app-rahmen/68), ein anderer zeigt sich mit
+   * ausgeklappter Seitenleiste oder offener Schublade und seiner Übersicht darunter.
    */
   async function choose(area: RibbonArea): Promise<void> {
     const choice = chooseArea(area, sidebar.areaOf(context.folder()))
-    if (choice.do === 'toggle') return sidebar.setCollapsed(!sidebar.collapsed)
-    await show(choice.area, { overview: choice.overview, focus: false, reveal: true })
+    if (choice.do === 'toggle') return context.toggle()
+    await show(choice.area, { overview: choice.overview, focus: false })
+    await context.reveal('ribbon')
   }
 
   return { show, choose }

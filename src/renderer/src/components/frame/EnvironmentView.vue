@@ -116,10 +116,15 @@ function focusWorkspace(): boolean {
   return !fullscreen.value || !!target
 }
 
-const { drawerVisible, sidebarClosed, sidebarStyle, dismissDrawer, toggleSidebar, revealSidebar, focusPanel } =
-  useSidebarDrawer(() => sidePanel.value ?? undefined, focusWorkspace)
-// Bereiche über Ribbon und „Gehe zu“ (app-rahmen/65).
-const areas = useRibbonAreas({ folder: () => props.environment.path, reveal: revealSidebar, focusPanel })
+const sidebarDrawer = useSidebarDrawer(() => sidePanel.value ?? undefined, focusWorkspace)
+const { drawerVisible, sidebarClosed, sidebarStyle, dismissDrawer, toggleSidebar } = sidebarDrawer
+// Bereiche über Ribbon und „Gehe zu“ (app-rahmen/65); schmal öffnet das Ribbon die Schublade (app-rahmen/68).
+const areas = useRibbonAreas({
+  folder: () => props.environment.path,
+  reveal: sidebarDrawer.revealSidebar,
+  toggle: sidebarDrawer.toggleFromRibbon,
+  focusPanel: sidebarDrawer.focusPanel
+})
 const anyDrawer = computed(() => drawerVisible.value || drawer.rightDrawerVisible)
 const drawerBlocksWorkspace = computed(() => anyDrawer.value && !drag.fromSidebar)
 const {
@@ -400,9 +405,10 @@ onBeforeUnmount(() => {
 }
 
 @media (max-width: 760px) {
+  /* Das Ribbon bleibt eingeklappt stehen (app-rahmen/68); die Seitenleiste wird zur Schublade. */
   .environment {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'workspace' 'status';
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: 'ribbon workspace' 'status status';
   }
 
   /* Ziehflächen kennen keinen z-index: Was über der Titelzeile liegen kann, zieht nie das Fenster. */
@@ -425,6 +431,12 @@ onBeforeUnmount(() => {
   .right-sidebar {
     width: var(--drawer-width, 252px);
     z-index: 41;
+  }
+
+  /* Schublade und Hintergrund liegen rechts vom Ribbon (44 px, AppRibbon.vue): Es bleibt bedienbar. */
+  .explorer,
+  .sidebar-scrim {
+    left: 44px;
   }
 
   .explorer {

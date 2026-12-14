@@ -13,6 +13,8 @@ const STEP = 16
 const BIG_STEP = 64
 /** Abstand zum Fensterrand, wenn die Seitenleiste als Schublade über dem Inhalt liegt. */
 const DRAWER_MARGIN = 24
+/** Das Ribbon steht im schmalen Fenster eingeklappt links neben der Schublade (`AppRibbon.vue`, app-rahmen/68). */
+const RIBBON_WIDTH = 44
 
 /** Höchstens die Hälfte des Fensters, nie mehr als 480 und nie unter dem Mindestwert. */
 export function maxWidthFor(windowWidth: number): number {
@@ -49,7 +51,7 @@ export function stepWidth(
   }
 }
 
-/** Als Schublade in einem schmalen Fenster: gemerkte Breite, aber mit Rand zum Fensterrand. */
+/** Als Schublade in einem schmalen Fenster: gemerkte Breite, rechts vom Ribbon und mit Rand zum Fensterrand. */
 export function drawerWidth(stored: number, windowWidth: number): number {
-  return Math.min(stored, windowWidth - DRAWER_MARGIN)
+  return Math.min(stored, windowWidth - RIBBON_WIDTH - DRAWER_MARGIN)
 }
