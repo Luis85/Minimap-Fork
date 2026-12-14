@@ -7,12 +7,17 @@ import { fileURLToPath } from 'node:url'
 import { installFakeClaude } from '../fake-claude/install.mjs'
 import { seedFixtures } from './fixtures/fixtures.mjs'
 import { emptyLoginHome } from '../../scripts/lib/login-home.mjs'
+import { e2eFiles } from '../../scripts/lib/e2e-plan.mjs'
 
 const screenshots = process.argv.includes('--screenshots')
 // `--real-only`: nur die zweite Stufe, etwa beim Arbeiten an ihr.
 const realOnly = process.argv.includes('--real-only')
 // `--stage=<name>`: nur diese Stufe (fake, real, sprache, englisch, latenz; latenz nur so).
 const only = process.argv.find((arg) => arg.startsWith('--stage='))?.slice('--stage='.length)
+// `--skip-stage=<name>[,<name>]`: diese Stufen nicht, etwa wenn parallel.mjs die erste in Teilen fährt.
+const skipped = (
+  process.argv.find((arg) => arg.startsWith('--skip-stage='))?.slice('--skip-stage='.length) ?? ''
+).split(',')
 // `--shard=<i>/<n>`: nur der i-te von n Teilen der Fälle (Playwright `--shard`), damit die CI die
 // Stufe auf parallele Jobs verteilt und keiner das Joblimit erreicht. Nur mit einer Stufe.
 const shard = process.argv.find((arg) => arg.startsWith('--shard='))?.slice('--shard='.length)
@@ -29,10 +34,14 @@ if (shard !== undefined) {
   }
 }
 const shardCount = shardParts ? Number(shardParts[2]) : 1
+// `--files=07,22b` (Anfänge der Dateinamen) oder `--kern`: nur diese Dateien der ersten Stufe,
+// für die schnelle Rückmeldung beim Arbeiten (scripts/lib/e2e-plan.mjs). Ohne `--stage` nur sie.
+const files = e2eFiles(process.argv)
 
 const artifacts = resolve(import.meta.dirname, '../../artifacts/e2e')
 await mkdir(artifacts, { recursive: true })
-process.env.MINIMAP_E2E_ARTIFACTS = await mkdtemp(join(artifacts, 'run-'))
+// Ein gemeinsamer Ordner, wenn `parallel.mjs` mehrere Läufe zugleich startet.
+process.env.MINIMAP_E2E_ARTIFACTS ??= await mkdtemp(join(artifacts, 'run-'))
 console.log(`E2E-Protokolle: ${process.env.MINIMAP_E2E_ARTIFACTS}`)
 process.env.MINIMAP_E2E_NODE = process.execPath
 delete process.env.ELECTRON_RENDERER_URL
@@ -89,11 +98,11 @@ const minimumPassed = { fake: 80, real: 2, sprache: 1, englisch: 1 }
  * Ein Teil von `--shard` trägt seinen Anteil an der Mindestzahl.
  */
 const minimumFor = (stage) =>
-  process.env.MINIMAP_E2E_GREP ? 1 : Math.max(1, Math.floor((minimumPassed[stage] ?? 1) / shardCount))
+  process.env.MINIMAP_E2E_GREP || files ? 1 : Math.max(1, Math.floor((minimumPassed[stage] ?? 1) / shardCount))
 
 /** Startet Playwright für eine Stufe in einem eigenen, temporären Testprofil. */
 async function runStage(stage, prepare) {
-  if (only && only !== stage) return
+  if ((only && only !== stage) || skipped.includes(stage) || (files && !only && stage !== 'fake')) return
   const root = await realpath(await mkdtemp(join(tmpdir(), `minimap-e2e-${stage}-`)))
   // Hierhin schreibt harness.mjs, was der Hauptprozess schickte und nicht zum Vertrag passte (technik/171).
   const mismatches = join(root, 'contract-mismatches.log')
@@ -108,14 +117,28 @@ async function runStage(stage, prepare) {
     const after = await prepare(root, env)
     const cli = fileURLToPath(import.meta.resolve('@playwright/test/cli'))
     const config = join(import.meta.dirname, 'playwright.config.mjs')
-    const command = [process.execPath, cli, 'test', '--config', config, ...(shard ? ['--shard', shard] : [])]
+    const command = [
+      process.execPath,
+      cli,
+      'test',
+      '--config',
+      config,
+      ...(shard ? ['--shard', shard] : []),
+      ...(stage === 'fake' ? (files ?? []) : [])
+    ]
     const [file, ...args] = display ? [...display, ...command] : command
     if (file === undefined) throw new Error('Kein Programm zum Starten der Suite.')
     const worker = spawn(file, args, { stdio: 'inherit', env })
     const [exitCode, signal] = await once(worker, 'close')
 
-    // Der JSON-Bericht entsteht erst, wenn Playwright samt Abbau der App fertig ist.
-    const { stats } = JSON.parse(await readFile(join(root, 'result.json'), 'utf8').catch(() => '{}'))
+    // Der JSON-Bericht entsteht erst, wenn Playwright samt Abbau der App fertig ist. Er bleibt
+    // bei den Protokollen: `scripts/measure/e2e-timings.mjs` liest daraus die Zeiten je Datei.
+    const report = await readFile(join(root, 'result.json'), 'utf8').catch(() => '{}')
+    await writeFile(
+      join(process.env.MINIMAP_E2E_ARTIFACTS ?? root, `${stage}${shardParts ? `-${shardParts[1]}` : ''}-result.json`),
+      report
+    )
+    const { stats } = JSON.parse(report)
     const passed = stats?.expected ?? 0
     const failed = (stats?.unexpected ?? 0) + (stats?.flaky ?? 0)
     const mismatched = (await readFile(mismatches, 'utf8').catch(() => '')).trim()

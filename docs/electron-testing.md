@@ -23,6 +23,8 @@ Spectron wurde 2022 offiziell eingestellt. [Spectron-Repository](https://github.
 | `npm run test:pty` | die PTY-Konformitätssuite gegen echtes node-pty (Linux, macOS und Windows x64), siehe „PTY-Konformitätssuite“. Nicht Teil von `check`, aber von `check:full` und CI |
 | `npm run test:web` | Rauchtest im Browser gegen `dev:web` mit Chromium und WebKit (`tests/web/`). Nicht Teil von `check`, aber von `check:full` und CI. Die Browser von Playwright liegen nicht in `npm ci`: einmal `npx playwright install chromium webkit` ausführen (unter Linux zusätzlich `npx playwright install-deps webkit` für die Systembibliotheken). Die E2E der Electron-App braucht sie nicht |
 | `npm run test:e2e` | baut die beiden Testbuilds und führt die vier Stufen der E2E aus |
+| `npm run test:e2e:kern` | baut die Testbuilds und führt nur den Kern der ersten Stufe aus, siehe „Schneller Weg“ |
+| `npm run test:e2e:parallel` | baut die Testbuilds und führt die ganze Suite in Teilen zugleich aus, siehe „Schneller Weg“ |
 | `npm run screenshots` | nur die erste Stufe, danach die sechs Bilder für das README |
 
 ## Stufen der E2E
@@ -41,6 +43,16 @@ In den Dateien unter `tests/e2e/fake/` (Rahmen `support/nordlicht.mjs`) beginnt 
 | `englisch` | ersetzt | ersetzt | mit `MINIMAP_LANGUAGE=en`: die Einrichtung eines Projekts schreibt deutsche Dateien, obwohl die App englisch ist (`setup-onboarding/05`); Startseite und Menü auf Englisch prüfen die Unit- und Komponententests |
 
 Die zweite Stufe kam mit Ticket `technik/22` dazu. Nur sie nutzt node-pty wirklich; die erste läuft mit einem nachgebauten `attach` (`terminal-fixture.cjs` (tests/e2e/fixtures)), das Ausgabe schreibt und Eingabe mitschreibt. Unter Linux und macOS läuft sie mit eigenem `HOME` (und `ZDOTDIR`) im Testordner, mit leeren Startdateien der Shell (`scripts/lib/login-home.mjs`): Die App sucht `claude` über eine Login-Shell, und mit den Profilen des Nutzers stünde dort sein echtes `claude` vor dem nachgebauten (`technik/46`). `run.mjs` setzt sonst `MINIMAP_LANGUAGE=de`, damit die Sprache des Rechners nicht mitspielt.
+
+### Schneller Weg
+
+Seriell braucht die Suite etwa 20 Minuten (Messung unter `.scratch/technik/research/e2e-messung.md`). Für die Rückmeldung beim Arbeiten gibt es drei kürzere Wege, alle nach `npm run build:e2e`:
+
+- `node tests/e2e/run.mjs --kern` (`npm run test:e2e:kern`): die Hauptwege, 40 Fälle in etwa drei Minuten. Die Liste steht als `KERN` in `scripts/lib/e2e-plan.mjs`.
+- `node tests/e2e/run.mjs --files=07,22b`: nur die Spec-Dateien unter `tests/e2e/fake/`, deren Name so beginnt. Ohne `--stage` läuft dann nur die erste Stufe, eine Mindestzahl an Fällen gilt nicht.
+- `node tests/e2e/parallel.mjs` (`npm run test:e2e:parallel`): die ganze Suite in etwa sieben Minuten. Die erste Stufe läuft in bis zu vier Teilen (`--shard`), jeder mit eigenem Profil und eigener App, daneben die übrigen Stufen nacheinander. Die Zahl der Teile richtet sich nach Kernen und freiem Speicher, `--jobs=<n>` legt sie fest. Alle Teile schreiben in einen Protokollordner; jede Zeile trägt ihren Teil davor. Weil sich mehrere Apps einen Bildschirm teilen, emuliert Chromium dabei den Fokus (`MINIMAP_E2E_FOCUS_EMULATION=1`, gesetzt in `tests/e2e/support/harness.mjs`). Der serielle Lauf prüft weiter mit echtem Fokus.
+
+Zeiten je Datei und Fall eines Laufs zeigt `node scripts/measure/e2e-timings.mjs [<run-ordner>]`, ohne Ordner für den letzten unter `artifacts/e2e/`. `run.mjs` legt dafür den Bericht von Playwright je Stufe und Teil als `<stufe>[-<teil>]-result.json` zu den Protokollen.
 
 ### Treiber
 
