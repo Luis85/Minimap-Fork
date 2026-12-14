@@ -184,14 +184,8 @@ async function startDirect() {
 }
 function submit(): void {
   if (startBlocked.value) return
-  if (direct.value) {
-    void startDirect()
-    return
-  }
-  if (native.value) {
-    void startAgent()
-    return
-  }
+  if (direct.value) return void startDirect()
+  if (native.value) return void startAgent()
   if (!ready.value || startup.sessionBlock || !folderSearch.value?.settle() || linkSearch.value?.settle() === false) {
     return
   }
