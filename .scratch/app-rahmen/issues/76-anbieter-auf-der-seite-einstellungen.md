@@ -62,3 +62,5 @@ Plan: [`specs/seitenleiste.md`](../specs/seitenleiste.md), Entscheidungen 19, 20
 - [ ] `npm run check` und `npm run quality:change` grün
 
 ## Comments
+
+- 2026-12-14: Die Vorgaben des Leiters zur Seite Einstellungen sind vom Produktverantwortlichen bestätigt, siehe Entscheidung 28 der Spezifikation.

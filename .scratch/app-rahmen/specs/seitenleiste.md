@@ -35,6 +35,7 @@ Eine schmale Symbolleiste ganz links, das **Ribbon**, wird die Hauptnavigation d
 25. **Geltung** (2026-12-14, Produktverantwortlicher): Die Seite gilt für alle Ordner, außer der Gruppe Dieser Ordner und der Liste der Bilder, die für den geöffneten Ordner gelten. Die Gruppe Anbieter trennt oben „Für alle Ordner“ und „Für diesen Ordner“ wie der Dialog; der Dialog hat dafür zwei Auswahlfelder nebeneinander (`ProviderDefaults.vue`), keinen Umschalter, und die Seite übernimmt sie so (76).
 26. **Gliederung in der Seitenleiste** (2026-12-14, Produktverantwortlicher): Solange die Seite Einstellungen steht, zeigt die Seitenleiste unter der Überschrift „Einstellungen“ (Regeln aus 6 und 12, 16 px-Linie) die Gruppen Allgemein, Dokumente, Anbieter und Dieser Ordner als Sprungziele; die sichtbare Gruppe ist markiert (`aria-current`, Beobachtung beim Rollen). Das ersetzt für diese Seite den Satz aus 65, dass der gewählte Bereich seine Seitenleiste behält (75).
 27. **Einstellungen unter „Gehe zu“** (2026-12-14, Vorgabe des Leiters, vom Produktverantwortlichen nicht eigens entschieden): Die Seite bekommt einen Befehl unter „Gehe zu“ ohne Kürzel und einen Eintrag in der Suche, passend zu Entscheidung 16 (75).
+28. **Regeln der Seite Einstellungen** (2026-12-14, Produktverantwortlicher, bestätigt die Vorgaben des Leiters): Ein Klick im Ribbon verlässt die Seite, ohne die Seitenleiste einzuklappen (75). Ein ungespeicherter Entwurf der Anbieter fällt beim Verlassen der Seite ohne Rückfrage weg, und das Zahnrad im Dialog „Neue Session“ schließt diesen Dialog, bevor es die Seite öffnet (76).
 
 ## Tickets
 
@@ -63,4 +64,4 @@ Reihenfolge: 64 baut nur um. Dann 65, das Ribbon ersetzt den Umschalter; ab hier
 - Studio hat keine Übersicht ohne gewählten Prototyp (Clickdummy, „Offen“). Die Überschrift führt zur Seite Studio; den Pfeil zurück bekommt Studio erst mit einer solchen Übersicht (66).
 - „Gruppieren“ des Rasters nach Anbieter, Art oder Status und der Status „Unbekannt“ fehlen im Filtermenü. 74 lässt „Gruppieren“ auf der Seite Sessions stehen; ob es bleibt, ist offen.
 - Das Wort „Bereich“ meint im Glossar die Ordner unter `.scratch/`. 64 klärt den Namen der Einträge im Ribbon im Glossar.
-- Vorgaben des Leiters zur Seite Einstellungen, vom Produktverantwortlichen nicht eigens entschieden: Ein Klick im Ribbon verlässt die Seite, ohne die Seitenleiste einzuklappen (75); ein ungespeicherter Entwurf der Anbieter fällt beim Verlassen der Seite ohne Rückfrage weg, und das Zahnrad im Dialog „Neue Session“ schließt diesen Dialog, bevor es die Seite öffnet (76).
+
