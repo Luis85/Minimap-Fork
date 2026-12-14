@@ -5,7 +5,7 @@
 // tests/unit/renderer/src/git-bar/.
 import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { expect, find, findAll, inPage, innerText, page, test, e2eRoot } from '../support/harness.mjs'
+import { expect, find, findAll, inPage, innerText, Key, keys, page, test, e2eRoot } from '../support/harness.mjs'
 import { host } from '../support/driver.mjs'
 import { project } from './support/shared.mjs'
 import { nordlicht } from './support/nordlicht.mjs'
@@ -96,6 +96,14 @@ nordlicht(({ openProject }) => {
       await find('.file-row', details).click()
       await expect(findAll('.git-diff tr.added')).toHaveCount(2)
       await expect(find('.git-diff tr.removed')).toContainText('alt', innerText)
+
+      // Der Diff liegt als Overlay über der Ansicht davor: Esc holt sie zurück, ein Klick zeigt ihn wieder.
+      await keys(Key.Escape)
+      await expect(find('.git-diff')).not.toBeAttached()
+      await find('.file-row', details).click()
+      await expect(findAll('.git-diff tr.added')).toHaveCount(2)
+      await find('.git-diff .close-pane').click()
+      await expect(find('.git-diff')).not.toBeAttached()
 
       // Das Branch-Menü ist breiter als die Leiste ganz rechts: Es bleibt trotzdem ganz im Fenster.
       await find('#environment-git-bar .branch-button').click()

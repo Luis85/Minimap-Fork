@@ -119,10 +119,10 @@ describe('GitBar (git/06)', () => {
     expect(wrapper.findAll('.commit .subject')).toHaveLength(4)
   })
 
-  it('ein Klick auf einen Commit zeigt seine Details; eine Datei öffnet ihren Diff im Feld', async () => {
+  it('ein Klick auf einen Commit zeigt seine Details; eine Datei zeigt ihren Diff als Overlay', async () => {
     const { wrapper } = await mountBar()
     const view = useViewStore()
-    const open = vi.spyOn(view, 'open').mockResolvedValue(true)
+    const open = vi.spyOn(view, 'showOverlay').mockResolvedValue(true)
     await wrapper.findAll('.commit-row')[2]!.trigger('click')
     await flushPromises()
     const details = wrapper.get('.details')

@@ -240,12 +240,15 @@ export const useViewStore = defineStore('view', () => {
 
   /**
    * Ob das Feld ein ✕ „Feld schließen“ hat: in einer Teilung immer, allein im
-   * Vollbild, wenn es etwas zeigt (es bleibt leer stehen), sonst eine Shell.
+   * Vollbild, wenn es etwas zeigt (es bleibt leer stehen), sonst eine Shell
+   * oder ein Overlay.
    */
   function canClosePane(pane: PaneId | undefined): boolean {
     if (pane === undefined) return false
     const content = contentOf(pane)
-    return isSplit.value || (view.value.kind === 'open' ? content !== undefined : content?.kind === 'shell')
+    const now = view.value
+    if (isSplit.value || (now.kind === 'detail' && now.under)) return true
+    return now.kind === 'open' ? content !== undefined : content?.kind === 'shell'
   }
 
   /** Das Feld mit der Session, als Terminal oder Leseansicht. */
@@ -350,6 +353,19 @@ export const useViewStore = defineStore('view', () => {
 
   function showDetail(content: Content): Promise<boolean> {
     return navigate({ type: 'detail', content })
+  }
+
+  /** Über dem Workspace mit dem ganzen Platz; ✕ oder Esc holen die Anordnung zurück (`openOverlay`). */
+  function showOverlay(content: Content): Promise<boolean> {
+    return navigate({ type: 'overlay', content })
+  }
+
+  /** Schließt das Overlay mit dem Feld `pane`; `true`, wenn es offen war (für Esc). */
+  function closeOverlay(pane: PaneId): boolean {
+    const now = view.value
+    if (now.kind !== 'detail' || !now.under || now.layout.active !== pane) return false
+    void navigate({ type: 'close-pane', pane: now.layout.active })
+    return true
   }
 
   /** Die Seite, an der ein neues Feld neben dem aktiven entsteht, auch in der behaltenen Anordnung; ohne Anordnung rechts. */
@@ -549,6 +565,8 @@ export const useViewStore = defineStore('view', () => {
     activateNeighbour,
     open,
     showDetail,
+    showOverlay,
+    closeOverlay,
     showFile,
     jumpOf,
     takeJump,

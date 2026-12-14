@@ -12,6 +12,7 @@ import { diffLinesOf, type DiffView } from '../../../../shared/git/diff-lines'
 import type { GitBarReason, GitDiffTarget } from '../../../../shared/git/git-bar'
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
+import { useOverlayEscape } from '../../composables/use-overlay-escape'
 import { usePaneHandle } from '../../composables/use-pane-handle'
 import { reportError } from '../../errors/report-error'
 import { shortHash } from '../../git-bar/commit-labels'
@@ -33,6 +34,7 @@ type DiffRead =
 const t = useMessages()
 const mainView = useViewStore()
 const handle = usePaneHandle(() => props.pane)
+useOverlayEscape(() => props.pane)
 const active = computed(() => mainView.isSplit && mainView.activePane === props.pane)
 const read = shallowRef<DiffRead>({ kind: 'reading' })
 const next = latest()

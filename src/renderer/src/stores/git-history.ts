@@ -86,7 +86,7 @@ export const useGitHistoryStore = defineStore('git-history', () => {
 
   /** Zeigt den Diff einer Datei im Feld (git/06). */
   function openDiff(target: GitDiffTarget): void {
-    void useViewStore().open({ kind: 'gitDiff', target })
+    void useViewStore().showOverlay({ kind: 'gitDiff', target })
   }
 
   /** „Hash kopieren“: in die Zwischenablage; `true`, wenn es ging. */

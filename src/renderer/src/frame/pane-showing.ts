@@ -37,17 +37,6 @@ export function paneShowing(layout: Layout, content: Content): Pane | undefined 
   return paneOfSession(layout, content.id)
 }
 
-/**
- * Das Feld, in dem ein neuer Diff der Git-Leiste den alten ersetzt: das aktive,
- * wenn es einen Diff zeigt, sonst das erste mit einem Diff. Gesperrte Felder
- * behalten ihren Diff.
- */
-export function diffPaneToReuse(layout: Layout): Pane | undefined {
-  const reusable = (pane: Pane): boolean => pane.content?.kind === 'gitDiff' && !pane.locked
-  const all = panes(layout)
-  return all.find((pane) => pane.id === layout.active && reusable(pane)) ?? all.find(reusable)
-}
-
 /** Ein freier Platz (leer, nicht gesperrt) in Lesereihenfolge, vom Ausgangsfeld bis zum Ende und dann ab dem Anfang. */
 export function freeSlot(layout: Layout, anchor = layout.active): Pane | undefined {
   const slots = panes(layout)

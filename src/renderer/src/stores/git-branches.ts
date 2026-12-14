@@ -71,7 +71,7 @@ export const useGitBranchesStore = defineStore('git-branches', () => {
 
   function openRemoteBranches(): void {
     void load()
-    void useViewStore().open({ kind: 'gitRemoteBranches' })
+    void useViewStore().showOverlay({ kind: 'gitRemoteBranches' })
   }
 
   /** Fragt bei laufenden Sessions im Hauptordner nach, bevor ein Wechsel Dateien ändert (I4). */

@@ -10,6 +10,7 @@ import { computed, onMounted } from 'vue'
 import type { PaneId } from '../../../../shared/pane'
 import type { RemoteBranchInfo } from '../../../../shared/git/branches'
 import { useMessages } from '../../composables/use-i18n'
+import { useOverlayEscape } from '../../composables/use-overlay-escape'
 import { usePaneHandle } from '../../composables/use-pane-handle'
 import { branchOutcomeText, trackingLocalBranch } from '../../git-bar/branch-rules'
 import { formatFetchedStand } from '../../git-bar/sync-rules'
@@ -34,6 +35,7 @@ const branches = useGitBranchesStore()
 const sync = useGitSyncStore()
 const actions = useGitActionsStore()
 const handle = usePaneHandle(() => props.pane)
+useOverlayEscape(() => props.pane)
 
 const active = computed(() => mainView.isSplit && mainView.activePane === props.pane)
 const busy = computed(() => !!actions.running)

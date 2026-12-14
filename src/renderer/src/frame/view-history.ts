@@ -38,7 +38,8 @@ export type View =
   | { kind: 'features'; epic?: string }
   | { kind: 'board'; feature: string; epic?: string }
   | { kind: 'open'; layout: Layout; via?: Via; restoreShares?: true }
-  | { kind: 'detail'; layout: Layout; via?: Via }
+  /** Mit `under` ein Overlay: Schließen führt zu dieser Ansicht zurück statt ins Raster. */
+  | { kind: 'detail'; layout: Layout; via?: Via; under?: View }
   | { kind: 'starting'; via?: Via }
 
 /** Wie viele Ansichten der Verlauf behält; die ältesten fallen heraus. */

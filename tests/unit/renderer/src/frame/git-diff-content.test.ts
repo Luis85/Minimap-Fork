@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { panes, single, split, type Content, type Layout } from '@src/renderer/src/frame/layout'
+import { single, split, type Content } from '@src/renderer/src/frame/layout'
 import { storable } from '@src/renderer/src/frame/layout-memory'
-import { gitDiffOf, layoutOf, next } from '@src/renderer/src/frame/main-view'
+import { gitDiffOf } from '@src/renderer/src/frame/main-view'
 import { paneFacts } from '@src/renderer/src/frame/pane-announcement'
 import { paneShowing } from '@src/renderer/src/frame/pane-showing'
-import type { View } from '@src/renderer/src/frame/view-history'
 import type { PaneId } from '@src/shared/pane'
 
 // Der Diff einer Datei aus der Git-Leiste in einem Feld (git/06): ein eigener Inhalt, nie gemerkt.
@@ -35,44 +34,5 @@ describe('Diff der Git-Leiste als Inhalt eines Feldes (git/06)', () => {
       title: 'x.md',
       status: ''
     })
-  })
-})
-
-// Ein Klick auf eine weitere Datei zeigt ihren Diff im schon offenen Diff-Feld, statt
-// für jede Datei ein neues Feld daneben zu legen.
-describe('Ein weiterer Diff aus der Git-Leiste', () => {
-  const p = (id: string) => id as PaneId
-  const view = (layout: Layout): View => ({ kind: 'open', layout })
-  const opened = (before: View, content: Content): Layout | undefined =>
-    layoutOf(next(before, { type: 'open', content, edge: 'right' }, p('p9')))
-  const contents = (layout: Layout | undefined) => layout && panes(layout).map(({ id, content }) => [id, content])
-
-  it('steht im schon offenen Diff-Feld statt in einem neuen daneben', () => {
-    const file: Content = { kind: 'file', path: 'a.md' }
-    const layout = split(single(p('p1'), file), p('p1'), 'right', p('p2'), diff('x.md'))
-    const after = opened(view({ ...layout, active: p('p1') }), diff('y.md'))
-    expect(contents(after)).toEqual([
-      ['p1', file],
-      ['p2', diff('y.md')]
-    ])
-    expect(after?.active).toBe('p2')
-  })
-
-  it('lässt ein gesperrtes Diff-Feld stehen und öffnet daneben', () => {
-    const after = opened(view(single(p('p1'), diff('x.md'), true)), diff('y.md'))
-    expect(contents(after)).toEqual([
-      ['p1', diff('x.md')],
-      ['p9', diff('y.md')]
-    ])
-  })
-
-  it('springt zu einem Diff, der schon in einem Feld steht', () => {
-    const layout = split(single(p('p1'), diff('x.md')), p('p1'), 'right', p('p2'), diff('y.md'))
-    const after = opened(view(layout), diff('x.md'))
-    expect(contents(after)).toEqual([
-      ['p1', diff('x.md')],
-      ['p2', diff('y.md')]
-    ])
-    expect(after?.active).toBe('p1')
   })
 })
