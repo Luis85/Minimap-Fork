@@ -1,5 +1,6 @@
 import { expect, it, vi } from 'vitest'
 import { createNativeFolders } from '@src/main/git/native-folders'
+import { pathPlatformFor } from '@src/shared/path-containment'
 import { routeSessions, type SessionsDependencies } from '@src/main/ipc/routes/sessions'
 import { createWindowScopes } from '@src/main/page/window-scope'
 import { checkedAttachId } from '@src/main/adapters/claude-cli'
@@ -13,7 +14,7 @@ import { folder, pageId, releaseNewSessionsOf, terminals } from '../sessions/new
 
 function setup() {
   const nativeSessions = createNativeFolders({
-    platform: 'win32',
+    platform: pathPlatformFor(process.platform),
     realPath: async (path) => path,
     directoryId: async () => 'A',
     linked: async () => [],

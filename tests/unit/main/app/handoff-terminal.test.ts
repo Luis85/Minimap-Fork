@@ -19,6 +19,7 @@ import { command, environment, files } from '../ipc/routes/shell-environment'
 import { absolutePath } from '@src/shared/brands'
 import { pendingBackground } from '@src/main/sessions/background-writer'
 import { createNativeFolders } from '@src/main/git/native-folders'
+import { pathPlatformFor } from '@src/shared/path-containment'
 import type { NewSessionDependencies } from '@src/main/sessions'
 
 function launch(options?: Partial<NewSessionDependencies>) {
@@ -307,7 +308,7 @@ it('hält die Arbeitskopie nach bestätigtem CLI-Start ohne volle Session-ID bis
   const { run, start, input, close } = launch({ holdBackground: hold, sessionIdOf: async () => undefined })
   const dispose = vi.fn()
   const folders = createNativeFolders({
-    platform: 'win32',
+    platform: pathPlatformFor(process.platform),
     realPath: async (path) => path,
     directoryId: async () => 'A',
     linked: async () => [],
