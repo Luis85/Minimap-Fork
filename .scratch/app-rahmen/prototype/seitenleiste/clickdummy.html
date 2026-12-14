@@ -160,8 +160,9 @@ button, input, select, textarea { font: inherit; }
   grid-template-areas: 'ribbon explorer workspace' 'status status status';
 }
 .environment.side-closed { --left-track: 0px; }
-.environment.has-ribbon { --ribbon-track: 45px; }
-.environment.has-ribbon.ribbon-open { --ribbon-track: 171px; }
+.environment { --ribbon-narrow: 54px; }
+.environment.has-ribbon { --ribbon-track: var(--ribbon-narrow); }
+.environment.has-ribbon.ribbon-open { --ribbon-track: 176px; }
 .sidebar-scrim { display: none; }
 .explorer { grid-area: explorer; position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--sidebar); border-right: 1px solid var(--line); scrollbar-color: transparent transparent; }
 .explorer:hover, .explorer:focus-within { scrollbar-color: #3c4656 transparent; }
@@ -287,6 +288,7 @@ button, input, select, textarea { font: inherit; }
 .prototype { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; min-width: 0; padding: 6px 8px; border-radius: var(--radius-s); cursor: pointer; }
 .prototype .pname { font-weight: 600; font-size: var(--text-m); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .prototype .pline { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--hidden); font-size: var(--text-s); white-space: nowrap; overflow: hidden; }
+.prototype .pline.psource { display: block; text-overflow: ellipsis; }
 .prototype .pline .ptitle { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
 /* Neu: Liste der Inhalte unter einem Ort (B, D) – Inbox, Workflows, Features, Felder. Zeilen wie der Session-Baum. */
@@ -295,8 +297,15 @@ button, input, select, textarea { font: inherit; }
 .place-list .row .meta { flex: none; color: var(--hidden); font-size: var(--text-s); }
 .place-list .row .meta.status-needs-you, .place-list .row .meta.status-running { color: var(--status-color); font-weight: 600; }
 .side-empty { margin: 0; padding: 18px 20px; color: var(--muted); font-size: var(--text-m); }
-.side-heading { display: flex; align-items: center; gap: 6px; flex-shrink: 0; min-height: 30px; padding: 0 12px 6px 20px; }
-.side-heading h2 { flex: 1; margin: 0; color: var(--muted); font-size: var(--text-s); font-weight: 600; }
+.side-heading { display: flex; align-items: center; gap: 2px; flex-shrink: 0; height: 36px; margin-bottom: 4px; padding: 0 8px 0 20px; }
+.side-heading h2 { flex: 1; min-width: 0; margin: 0; color: var(--muted); font-size: var(--text-s); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Neu für D: Dateisuche filtert den Baum. Feld wie .search-trigger (ExplorerSearchHeader.vue). */
+.search-row .file-filter { display: flex; flex: 1; align-items: center; gap: 8px; min-width: 0; min-height: 35px; padding: 0 8px; color: var(--muted); background: var(--inset); border: 1px solid var(--line); border-radius: var(--radius-m); }
+.search-row .file-filter:hover { border-color: var(--line-hover); }
+.search-row .file-filter:focus-within { border-color: var(--line-accent); }
+.search-row .file-filter input { flex: 1; min-width: 0; padding: 0; color: var(--text); background: none; border: 0; outline: none; }
+.search-row .file-filter input::placeholder { color: var(--muted); }
+.files .row .fpath { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--hidden); font-size: var(--text-s); }
 
 /* Neu für A: Linie zwischen den Zonen. */
 .zone-line { flex: none; height: 1px; margin: 2px 12px 10px; background: var(--line); }
@@ -311,24 +320,26 @@ button, input, select, textarea { font: inherit; }
 .needs-first .nf-kind { flex: none; color: var(--muted); font-size: var(--text-s); }
 .needs-first .nf-more { margin: 0; padding: 0 10px 2px; color: var(--muted); font-size: var(--text-s); }
 
-/* Neu für D: die Leiste ganz links (Ribbon). Gewählt mit der Fläche von `--selected`, nie mit einem Streifen. */
+/* Neu für D: die Leiste ganz links (Ribbon). Gewählt mit der Fläche von `--selected`, nie mit einem Streifen.
+   Hover und Fokus wie .icon-button und .view-row (buttons.css, SidebarViews.vue). */
 .ribbon { grid-area: ribbon; display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 8px 5px; background: var(--sidebar); border-right: 1px solid var(--line); overflow: hidden; }
 .ribbon ul { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
 .ribbon .ribbon-end { margin-top: auto; padding-top: 8px; }
-.ribbon-item { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; height: 34px; padding: 0 8px; color: var(--muted); background: none; border: 0; border-radius: var(--radius-m); font: inherit; font-size: var(--text-m); text-align: left; white-space: nowrap; cursor: pointer; }
+.ribbon-item { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; height: 36px; padding: 0 8px; color: var(--muted); background: none; border: 0; border-radius: var(--radius-m); font: inherit; font-size: var(--text-m); text-align: left; white-space: nowrap; cursor: pointer; }
 .ribbon-item:hover { color: var(--text); background: var(--hover); }
 .ribbon-item[aria-current] { color: var(--text); background: var(--selected); }
-.ribbon-item:focus-visible { outline-offset: -2px; }
+.ribbon-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .ribbon-item .ui-icon { width: 18px; height: 18px; }
-.ribbon-item .rlabel { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.ribbon-item .rword { flex: none; font-size: var(--text-s); }
-.ribbon-item .rbadge { position: absolute; top: 1px; right: 1px; min-width: 14px; color: var(--amber); font-size: var(--text-s); font-weight: 700; line-height: 1.2; text-align: center; font-variant-numeric: tabular-nums; }
-.ribbon-open .ribbon-item .rbadge { display: none; }
-.ribbon:not(.open) .rlabel, .ribbon:not(.open) .rword { display: none; }
-.ribbon .rsep { height: 1px; margin: 6px 4px; background: var(--line); }
-
 .ribbon-item .rtext { display: grid; flex: 1; min-width: 0; line-height: 1.25; }
-.ribbon.open .ribbon-item { height: auto; min-height: 34px; padding-block: 5px; }
+.ribbon-item .rlabel { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ribbon-item .rword { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--hidden); font-size: var(--text-s); }
+.ribbon-item .rword.status-word { color: var(--status-color); }
+/* Zahl rechts neben dem Symbol, nie darüber: Symbol 8–26 px, Zahl ab 30 px. */
+.ribbon-item .rbadge { position: absolute; top: 3px; right: 3px; min-width: 12px; color: var(--amber); font-size: var(--text-s); font-weight: 700; line-height: 1.2; text-align: center; font-variant-numeric: tabular-nums; }
+.ribbon-open .ribbon-item .rbadge { display: none; }
+.ribbon:not(.open) .rtext { display: none; }
+.ribbon.open .ribbon-item { height: 44px; }
+.ribbon .rsep { height: 1px; margin: 6px 4px; background: var(--line); }
 
 /* Hauptbereich: styles/pages.css */
 .page { display: flex; flex-direction: column; flex: 1; min-height: 0; min-width: 0; }
@@ -435,13 +446,15 @@ button, input, select, textarea { font: inherit; }
 /* Schmales Fenster (EnvironmentView.vue): Schublade statt Seitenleiste */
 @media (max-width: 760px) {
   .environment { grid-template-columns: var(--ribbon-track) minmax(0, 1fr); grid-template-areas: 'ribbon workspace' 'status status'; }
-  .environment.has-ribbon.ribbon-open { --ribbon-track: 45px; }
-  .ribbon.open .rlabel, .ribbon.open .rword { display: none; }
+  .environment.has-ribbon.ribbon-open { --ribbon-track: var(--ribbon-narrow); }
+  .ribbon.open .rtext { display: none; }
+  .ribbon.open .ribbon-item { height: 36px; }
   .ribbon-open .ribbon-item .rbadge { display: block; }
   .explorer, .sidebar-scrim { position: absolute; inset: 0 0 30px; z-index: 40; }
   .sidebar-scrim { background: var(--backdrop); border: 0; }
   .explorer { display: none; right: auto; width: 252px; z-index: 41; }
-  .has-ribbon .explorer, .has-ribbon .sidebar-scrim { left: 45px; }
+  .has-ribbon .explorer, .has-ribbon .sidebar-scrim { left: var(--ribbon-narrow); }
+  .ribbon .ribbon-toggle-li { display: none; }
   .environment.drawer-open .explorer { display: flex; }
   .environment.drawer-open .sidebar-scrim { display: block; }
   .folder-toggle .folder-branch { display: none; }
@@ -526,6 +539,8 @@ const W = {
   loose: 'Ohne Ticket',
   collapseAll: 'Alle zuklappen',
   searchFile: 'Datei suchen',
+  noFileMatch: 'Keine Datei passt.', // files.ts noMatch
+  newWorktree: 'Neuer Worktree', // sessionDialogs.ts worktree.new
   filters: 'Filtern', // provider-settings.ts filters
   newSessionWithOptions: 'Neue Session mit Optionen …',
   newFeature: 'Neues Feature …',
@@ -558,7 +573,8 @@ const W = {
   ribbonCollapse: 'Leiste einklappen',
   settings: 'Einstellungen',
   reply: 'Antworten',
-  felder: 'Felder'
+  felder: 'Felder',
+  featureCount: (n) => (n === 1 ? '1 Feature' : `${n} Features`)
 }
 const PLACE_ICON = { workspace: 'split', sessions: 'cards', backlog: 'board', inbox: 'inbox', workflows: 'workflow', files: 'folder', worktrees: 'branch', studio: 'studio' }
 
@@ -699,7 +715,7 @@ function buildData(kind, long) {
 }
 
 /* ---------- Zustand ---------- */
-const VARIANTS = { ist: 'Heute', a: 'A Zwei Zonen', b: 'B Orte oben', d: 'D Ribbon' }
+const VARIANTS = { d: 'D Ribbon (gewählt)', ist: 'Heute', a: 'A Zwei Zonen', b: 'B Orte oben' }
 const DEFAULT_TAB = { ist: 'sessions', a: 'sessions' }
 const STORE_KEY = 'minimap-clickdummy-seitenleiste'
 const DEFAULT_PANES = [{ kind: 'session', id: 's1' }, { kind: 'session', id: 's3' }]
@@ -712,12 +728,12 @@ let D
 function freshState() {
   const store = loadStore()
   return {
-    variant: 'a', c: false, data: 'real', emptyInbox: false, noWorkflows: false, long: false, dotOnly: false,
+    variant: 'd', c: false, data: 'real', emptyInbox: false, noWorkflows: false, long: false, dotOnly: false,
     place: { kind: 'workspace' }, history: [{ kind: 'workspace' }], at: 0,
     tab: { ist: store.tabIst || 'sessions', a: store.tabA || 'sessions' },
     placeB: store.placeB || 'workspace', area: store.area || 'workspace',
     ribbonOpen: !!store.ribbonOpen, sideClosed: false, drawer: false,
-    collapsed: new Set(), openFolds: new Set(), openDirs: new Set(['.scratch']), selectedFile: null,
+    collapsed: new Set(), openFolds: new Set(), openDirs: new Set(['.scratch']), selectedFile: null, fileQuery: '',
     studioOpen: [], studioSel: null, inboxSel: null, answered: new Set(), panes: DEFAULT_PANES.map((p) => ({ ...p })),
     panel: false, log: [], test: null, announce: ''
   }
@@ -739,11 +755,14 @@ function applyHash() {
   S.noWorkflows = empty.includes('workflows')
   if (h.get('tab') && S.variant !== 'b' && S.variant !== 'd') S.tab[S.variant === 'ist' ? 'ist' : 'a'] = h.get('tab')
   if (h.get('at')) { S.placeB = h.get('at'); S.area = h.get('at') }
+  if (h.get('q')) S.fileQuery = h.get('q')
   D = buildData(S.data, S.long)
   const place = h.get('place')
   if (place) {
     const [kind, id] = place.split(':')
     S.place = id ? { kind, id } : { kind }
+    /* Bereiche ohne eigene Seite: #place=files und #place=worktrees wählen nur den Bereich. */
+    if (!id && (kind === 'files' || kind === 'worktrees')) { S.place = { kind: 'workspace' }; S.area = kind; S.placeB = kind }
     if (kind === 'file') S.selectedFile = id
     if (kind === 'studio' && h.get('studio')) { S.studioSel = h.get('studio'); S.studioOpen = [h.get('studio')] }
     S.history = [S.place]
@@ -762,6 +781,7 @@ const inboxNeeds = () => inboxItems().filter((i) => i.needs && !S.answered.has(i
 const workflows = () => (S.noWorkflows ? [] : D.workflows)
 const runs = () => (S.noWorkflows ? [] : D.runs)
 const count = (status) => D.sessions.filter((s) => s.status === status).length
+const backlogFeatures = () => D.features.filter((ft) => ft.tickets > 0 || D.sessions.some((s) => s.feature === ft.id))
 const featureNeeds = () => D.sessions.filter((s) => s.status === 'needs-you' && s.feature).length
 const attentionTotal = () => count('needs-you') + inboxNeeds().length
 const raster = () => D.sessions.filter((s) => s.status !== 'ended')
@@ -777,18 +797,19 @@ function placeCount(key) {
     if (count('running')) return { text: W.running(count('running')), cls: 'status-running', word: true }
     return { text: String(raster().length) }
   }
-  if (key === 'backlog') return featureNeeds() ? { text: W.needsYou(featureNeeds()), cls: 'status-needs-you', n: featureNeeds(), word: true } : { text: String(D.features.length) }
+  /* Zählregel (14.12.2026): Amber nur bei dem, was du beantwortest – Sessions und Inbox. Das Feature Backlog zählt neutral. */
+  if (key === 'backlog') return { text: W.featureCount(backlogFeatures().length), neutral: true }
   if (key === 'inbox') {
     const needs = inboxNeeds().length
     if (needs) return { text: W.needsYou(needs), cls: 'status-needs-you', n: needs, word: true }
     const unread = inboxItems().filter((i) => i.unread && !S.answered.has(i.id)).length
-    return unread ? { text: W.unread(unread) } : null
+    return unread ? { text: W.unread(unread), neutral: true } : null
   }
-  if (key === 'workflows') return runs().length ? { text: W.running(runs().length), word: true } : null
+  if (key === 'workflows') return runs().length ? { text: W.running(runs().length), cls: 'status-running', word: true } : null
   if (key === 'worktrees') return { text: String(D.worktrees.length) }
   if (key === 'studio') {
     const open = PROTOTYPES.reduce((sum, p) => sum + p.open, 0)
-    return open ? { text: W.openNotes(open) } : { text: String(PROTOTYPES.length) }
+    return open ? { text: W.openNotes(open), neutral: true } : { text: String(PROTOTYPES.length) }
   }
   return null
 }
@@ -901,18 +922,39 @@ function fileRows(list = FILES, depth = 0, prefix = '', out = []) {
   }
   return out
 }
-function explorer() {
-  const rows = fileRows()
+/** Alle Dateien (ohne Ordner) mit Pfad, für die Suche. */
+function allFiles(list = FILES, prefix = '', out = []) {
+  for (const it of list) {
+    const path = prefix + it.name
+    if (it.dir) allFiles(it.children, `${path}/`, out)
+    else out.push({ name: it.name, path, folder: prefix.replace(/\/$/, '') })
+  }
+  return out
+}
+function fileHits() {
+  const q = S.fileQuery.trim().toLowerCase()
+  return q ? allFiles().filter((it) => it.name.toLowerCase().includes(q)) : null
+}
+function fileRowHtml(r, i, sel) {
+  const exp = r.dir && r.children.length ? S.openDirs.has(r.path) : undefined
+  const selected = r.path === S.selectedFile
+  return `<li role="treeitem" class="row side-row ${selected ? 'selected' : ''} ${r.name.startsWith('.') ? 'dotfile' : ''}" tabindex="${(sel < 0 && i === 0) || selected ? 0 : -1}" data-action="${r.dir ? 'toggle-dir' : 'open-file'}" data-path="${esc(r.path)}" data-fkey="file:${esc(r.path)}" data-label="${esc(r.name)}" aria-level="${r.depth + 1}" ${exp === undefined ? '' : `aria-expanded="${exp}"`} ${selected ? 'aria-selected="true"' : ''} style="--depth:${r.depth}"><span class="disclosure">${exp === undefined ? '' : icon(exp ? 'down' : 'right')}</span>${glyph(r.name, r.dir)}<bdi class="fname">${esc(r.name)}</bdi></li>`
+}
+function fileHitHtml(h, i, sel) {
+  const selected = h.path === S.selectedFile
+  return `<li role="treeitem" class="row side-row ${selected ? 'selected' : ''}" tabindex="${(sel < 0 && i === 0) || selected ? 0 : -1}" data-action="open-file" data-path="${esc(h.path)}" data-fkey="hit:${esc(h.path)}" data-label="${esc(h.path)}" aria-label="${esc(h.path)}" aria-level="1" style="--depth:0">${glyph(h.name, false)}<bdi class="fname">${esc(h.name)}</bdi><bdi class="fpath">${esc(h.folder)}</bdi></li>`
+}
+function fileList() {
+  const hits = fileHits()
+  if (hits && !hits.length) return `<div class="scroller" data-files><p class="side-empty">${W.noFileMatch}</p></div>`
+  const rows = hits || fileRows()
   const sel = rows.findIndex((r) => r.path === S.selectedFile)
-  return `<header><div class="search-row">
-      <button class="search-trigger" type="button" data-action="search" data-label="${W.searchFile}" aria-label="${W.searchFile}">${icon('search')}<span class="truncate">${W.searchFile}</span><kbd class="key-hint" aria-hidden="true">Strg+P</kbd></button>
-      <button class="icon-button square collapse" type="button" data-action="collapse-files" aria-label="${W.collapseAll}" title="${W.collapseAll}">${icon('collapse-all')}</button>
-    </div></header>
-    <div class="scroller"><ul class="tree files" role="tree" aria-label="Minimap" data-tree>${rows.map((r, i) => {
-      const exp = r.dir && r.children.length ? S.openDirs.has(r.path) : undefined
-      const selected = r.path === S.selectedFile
-      return `<li role="treeitem" class="row side-row ${selected ? 'selected' : ''} ${r.name.startsWith('.') ? 'dotfile' : ''}" tabindex="${(sel < 0 && i === 0) || selected ? 0 : -1}" data-action="${r.dir ? 'toggle-dir' : 'open-file'}" data-path="${esc(r.path)}" data-fkey="file:${esc(r.path)}" data-label="${esc(r.name)}" aria-level="${r.depth + 1}" ${exp === undefined ? '' : `aria-expanded="${exp}"`} ${selected ? 'aria-selected="true"' : ''} style="--depth:${r.depth}"><span class="disclosure">${exp === undefined ? '' : icon(exp ? 'down' : 'right')}</span>${glyph(r.name, r.dir)}<bdi class="fname">${esc(r.name)}</bdi></li>`
-    }).join('')}</ul></div>`
+  return `<div class="scroller" data-files><ul class="tree files" role="tree" aria-label="Minimap" data-tree>${rows.map((r, i) => (hits ? fileHitHtml(r, i, sel) : fileRowHtml(r, i, sel))).join('')}</ul></div>`
+}
+/** Kopf des Explorers: Suchfeld filtert den Baum (in allen Varianten); in D steht „Alle zuklappen“ im Kopf der Seitenleiste. */
+function explorer() {
+  const collapse = S.variant === 'd' ? '' : `<button class="icon-button square collapse" type="button" data-action="collapse-files" aria-label="${W.collapseAll}" title="${W.collapseAll}">${icon('collapse-all')}</button>`
+  return `<header><div class="search-row"><label class="file-filter">${icon('search')}<input type="search" data-fkey="file-filter" data-label="${W.searchFile}" aria-label="${W.searchFile}" placeholder="${W.searchFile}" value="${esc(S.fileQuery)}" autocomplete="off" spellcheck="false"><kbd class="key-hint" aria-hidden="true">Strg+P</kbd></label>${collapse}</div></header>${fileList()}`
 }
 
 /** Worktrees (WorktreeList.vue, WorktreeMainRow.vue, WorktreeItem.vue). */
@@ -944,7 +986,7 @@ function studioPanel(withHead = true) {
       const cur = S.place.kind === 'studio' && S.studioSel === p.id
       return `<li class="prototype side-row ${cur ? 'current' : ''}" tabindex="${i === 0 ? 0 : -1}" data-action="open-proto" data-id="${p.id}" data-fkey="proto:${p.id}" data-label="${esc(p.name)}" ${cur ? 'aria-current="true"' : ''}>
         <span class="pname">${esc(p.name)}</span>
-        <span class="pline">${esc(p.source)}</span>
+        <span class="pline psource">${esc(p.source)}</span>
         <span class="pline ${s ? statusCls(s.status) : ''}">${s ? `<span class="status-dot" aria-hidden="true"></span><span class="ptitle">${esc(s.title)}</span><span class="status-word">${W.status[s.status]}</span>` : `<span class="ptitle">${W.noSession}</span>`}${p.open ? `<span>${W.openNotes(p.open)}</span>` : ''}</span>
       </li>`
     }).join('')}</ul></div></div>`
@@ -969,9 +1011,13 @@ function featureMeta(ft) {
   if (run) return { meta: W.running(run), metaCls: 'status-running', order: 1 }
   return { meta: String(ft.tickets), order: 2 }
 }
+/** Seitenleiste: Features ohne Amber (Zählregel); eine laufende Session zeigt „läuft“ als Wort, sonst die Ticketzahl. */
+function backlogSideMeta(ft) {
+  const run = D.sessions.filter((s) => s.feature === ft.id && s.status === 'running').length
+  return run ? { meta: W.running(run), metaCls: 'status-running' } : { meta: String(ft.tickets) }
+}
 function backlogList() {
-  const list = D.features.filter((ft) => ft.tickets > 0 || D.sessions.some((s) => s.feature === ft.id))
-  return `<div class="scroller" data-list><ul class="place-list">${list.map((ft, i) => placeListRow({ action: 'open-feature', id: ft.id, label: ft.title, ...featureMeta(ft), current: S.place.kind === 'feature' && S.place.id === ft.id, first: i === 0 })).join('')}</ul></div>`
+  return `<div class="scroller" data-list><ul class="place-list">${backlogFeatures().map((ft, i) => placeListRow({ action: 'open-feature', id: ft.id, label: ft.title, ...backlogSideMeta(ft), current: S.place.kind === 'feature' && S.place.id === ft.id, first: i === 0 })).join('')}</ul></div>`
 }
 function inboxList() {
   const items = inboxItems()
@@ -989,7 +1035,7 @@ function workflowsList() {
   const rows = []
   workflows().forEach((wf, i) => {
     rows.push(placeListRow({ action: 'open-workflows', id: wf.id, label: wf.name, iconName: 'workflow', first: i === 0 }))
-    for (const r of runs().filter((x) => x.workflow === wf.id)) rows.push(placeListRow({ action: 'open-run', id: r.id, label: r.name, meta: W.runStates.running, depth: 1, current: S.place.kind === 'run' && S.place.id === r.id }))
+    for (const r of runs().filter((x) => x.workflow === wf.id)) rows.push(placeListRow({ action: 'open-run', id: r.id, label: r.name, meta: W.runStates.running, metaCls: 'status-running', depth: 2, current: S.place.kind === 'run' && S.place.id === r.id }))
   })
   return `<div class="scroller" data-list><ul class="place-list">${rows.join('')}</ul></div>`
 }
@@ -1090,32 +1136,50 @@ function sidebarB() {
 /* ---------- D „Ribbon“ ---------- */
 const D_AREAS = ['workspace', 'sessions', 'backlog', 'inbox', 'workflows', 'files', 'worktrees', 'studio']
 const areaLabel = (k) => (k === 'sessions' ? W.ribbonSessions : W.places[k])
+/** Kürzel je Bereich (Titel nur Name und Kürzel, kein Verhalten). */
+const AREA_KEYS = { files: ['Strg+Umschalt+E', 'Control+Shift+E'], sessions: ['Strg+Umschalt+S', 'Control+Shift+S'], backlog: ['Strg+Umschalt+F', 'Control+Shift+F'] }
+/** Ribbon-Zahl: nur Amber, nur Sessions und Inbox. Die Summe ist die Zahl in der Titelzeile. */
+function ribbonBadge(k) {
+  const c = placeCount(k)
+  return c && c.cls === 'status-needs-you' && (k === 'sessions' || k === 'inbox') ? c.n : 0
+}
 function ribbon() {
   const open = S.ribbonOpen && !narrow()
   const items = D_AREAS.map((k) => {
     const c = placeCount(k)
-    const word = c && c.word ? c : null
-    const badge = c && c.cls === 'status-needs-you' ? c.n : 0
+    const word = c && (c.word || c.neutral) ? c : null
+    const badge = ribbonBadge(k)
     const cur = S.area === k
+    const keys = AREA_KEYS[k]
     const aria = `${areaLabel(k)}${word ? `, ${word.text}` : ''}`
-    return `<li><button type="button" class="ribbon-item" data-action="area" data-key="${k}" data-fkey="rib:${k}" data-label="${esc(areaLabel(k))}" tabindex="${cur ? 0 : -1}" aria-label="${esc(aria)}" ${open ? '' : `title="${esc(areaLabel(k))}"`} ${cur ? 'aria-current="true"' : ''}>
+    return `<li><button type="button" class="ribbon-item" data-action="area" data-key="${k}" data-fkey="rib:${k}" data-label="${esc(areaLabel(k))}" tabindex="${cur ? 0 : -1}" aria-label="${esc(aria)}" title="${esc(areaLabel(k))}${keys ? ` (${keys[0]})` : ''}" ${keys ? `aria-keyshortcuts="${keys[1]}"` : ''} ${cur ? 'aria-current="true"' : ''}>
       ${icon(PLACE_ICON[k])}<span class="rtext"><span class="rlabel">${esc(areaLabel(k))}</span>${word ? `<span class="rword ${word.cls ? `status-word ${word.cls}` : ''}">${esc(word.text)}</span>` : ''}</span>
-      ${badge ? `<span class="rbadge" aria-hidden="true">${badge > 9 ? '9+' : badge}</span>` : ''}</button></li>`
+      ${badge ? `<span class="rbadge" data-n="${badge}" aria-hidden="true">${badge > 9 ? '9+' : badge}</span>` : ''}</button></li>`
   }).join('')
   const toggleLabel = open ? W.ribbonCollapse : W.ribbonExpand
   return `<nav class="ribbon ${open ? 'open' : ''}" aria-label="${W.ribbonLabel}" data-region="ribbon" data-roving>
     <ul>${items}</ul>
     <ul class="ribbon-end">
-      <li><button type="button" class="ribbon-item" data-action="settings" data-fkey="rib:settings" data-label="${W.settings}" tabindex="-1" aria-label="${W.settings}" ${open ? '' : `title="${W.settings}"`}>${icon('settings')}<span class="rtext"><span class="rlabel">${W.settings}</span></span></button></li>
-      <li><button type="button" class="ribbon-item" data-action="ribbon-toggle" data-fkey="rib:toggle" data-label="${toggleLabel}" tabindex="-1" aria-expanded="${open}" aria-label="${toggleLabel}" ${open ? '' : `title="${toggleLabel}"`} ${narrow() ? 'disabled' : ''}>${icon(open ? 'left' : 'right')}<span class="rtext"><span class="rlabel">${toggleLabel}</span></span></button></li>
+      <li><button type="button" class="ribbon-item" data-action="settings" data-fkey="rib:settings" data-label="${W.settings}" tabindex="-1" aria-label="${W.settings}" title="${W.settings}">${icon('settings')}<span class="rtext"><span class="rlabel">${W.settings}</span></span></button></li>
+      <li class="ribbon-toggle-li"><button type="button" class="ribbon-item" data-action="ribbon-toggle" data-fkey="rib:toggle" data-label="${toggleLabel}" tabindex="-1" aria-expanded="${open}" aria-label="${toggleLabel}" title="${toggleLabel}">${icon(open ? 'left' : 'right')}<span class="rtext"><span class="rlabel">${toggleLabel}</span></span></button></li>
     </ul></nav>`
+}
+/** Kopf jedes Bereichs: Name und höchstens seine Aktionen. */
+const AREA_ACTIONS = {
+  workspace: [['plus', 'workspace', W.workspaceSwitch, 'plus']],
+  sessions: [['plus', 'session', W.newSessionWithOptions, 'plus'], ['collapse-tree', '', W.collapseAll, 'collapse-all']],
+  backlog: [['plus', 'feature', W.newFeature, 'plus']],
+  inbox: [],
+  workflows: [['plus', 'workflow', W.newWorkflow, 'plus']],
+  files: [['collapse-files', '', W.collapseAll, 'collapse-all']],
+  worktrees: [['plus', 'worktree', W.newWorktree, 'plus']],
+  studio: [['plus', 'prototype', W.addPrototype, 'plus']]
 }
 function sidebarD() {
   const k = S.area
-  const p = PLUS[k]
-  const end = k === 'files' ? '' : k === 'sessions' ? collapseTreeButton.replace(' views-end', '') : ''
-  return `<div class="side-heading"><h2>${esc(areaLabel(k))}</h2>${k === 'worktrees' ? `<span class="count" style="color:var(--hidden);font-size:var(--text-s)">${D.worktrees.length}</span>` : ''}${p ? `<button type="button" class="icon-button square" data-action="plus" data-what="${p.what}" aria-label="${esc(p.label)}" title="${esc(p.label)}">${icon('plus')}</button>` : ''}${end}</div>
-    <div class="tab-panel" data-region="sidebar-content" role="region" aria-label="${esc(areaLabel(k))}">${contentFor(k)}</div>`
+  const actions = AREA_ACTIONS[k].map(([action, what, label, ic]) => `<button type="button" class="icon-button square" data-action="${action}" ${what ? `data-what="${what}"` : ''} data-fkey="head:${action}" aria-label="${esc(label)}" title="${esc(label)}">${icon(ic)}</button>`).join('')
+  return `<div class="side-heading"><h2 id="side-h">${esc(areaLabel(k))}</h2>${actions}</div>
+    <div class="tab-panel" data-region="sidebar-content" role="region" aria-labelledby="side-h">${contentFor(k)}</div>`
 }
 
 /* ==========================================================================
@@ -1352,17 +1416,20 @@ const ACTIONS = {
     if (HAS_PAGE[k]) navigate({ kind: HAS_PAGE[k] }, { syncPlace: false })
     focusReq = `[data-fkey="nav:${k}"]`
   },
+  /* Gewählter Bereich: Seitenleiste ein- und ausklappen (wie die Aktivitätsleiste in VS Code; schmal: Schublade).
+     Anderer Bereich: öffnen, seine Seite zeigen, falls es eine gibt, und die Seitenleiste ausklappen. */
   area(el) {
     const k = el.dataset.key
-    const onItsPage = !HAS_PAGE[k] || S.place.kind === HAS_PAGE[k]
-    if (!narrow() && S.area === k && onItsPage) { S.sideClosed = !S.sideClosed; log(SETTINGS, `sidebarOpen = ${!S.sideClosed}`) }
-    else {
+    if (S.area === k) {
+      if (narrow()) S.drawer = !S.drawer
+      else { S.sideClosed = !S.sideClosed; log(SETTINGS, `sidebarOpen = ${!S.sideClosed}`) }
+    } else {
       S.area = k
       saveStore({ area: k })
       log(SETTINGS, `sidebarArea["C:\\\\Projects\\\\Minimap"] = "${k}"`)
-      if (!narrow()) S.sideClosed = false
       if (HAS_PAGE[k]) navigate({ kind: HAS_PAGE[k] }, { syncPlace: false })
-      else if (narrow()) S.drawer = true
+      if (narrow()) S.drawer = true
+      else if (S.sideClosed) { S.sideClosed = false; log(SETTINGS, 'sidebarOpen = true') }
     }
     focusReq = `[data-fkey="rib:${k}"]`
   },
@@ -1403,14 +1470,14 @@ const ACTIONS = {
     announce('Antwort gesendet')
   },
   plus(el) {
-    const what = { workspace: 'Workspace wechseln', session: 'Dialog „Neue Session“', feature: 'Dialog „Neues Feature“', workflow: 'Neuer Workflow', prototype: 'Prototyp hinzufügen' }[el.dataset.what]
+    const what = { workspace: 'Workspace wechseln', session: 'Dialog „Neue Session“', feature: 'Dialog „Neues Feature“', workflow: 'Neuer Workflow', worktree: 'Dialog „Neuer Worktree“', prototype: 'Prototyp hinzufügen' }[el.dataset.what]
     log('—', `${what} würde öffnen`)
   },
   'sidebar-toggle'() {
     if (narrow()) { S.drawer = !S.drawer; focusReq = S.drawer ? '#environment-explorer [tabindex="0"], #environment-explorer button' : '[data-fkey="bar:sidebar"]' }
     else { S.sideClosed = !S.sideClosed; log(SETTINGS, `sidebarOpen = ${!S.sideClosed}`); focusReq = '[data-fkey="bar:sidebar"]' }
   },
-  'drawer-close'() { S.drawer = false; focusReq = '[data-fkey="bar:sidebar"]' },
+  'drawer-close'() { S.drawer = false; focusReq = S.variant === 'd' ? `[data-fkey="rib:${S.area}"]` : '[data-fkey="bar:sidebar"]' },
   back() { if (S.at > 0) { S.at--; S.place = S.history[S.at] } },
   forward() { if (S.at < S.history.length - 1) { S.at++; S.place = S.history[S.at] } },
   search() { log('—', 'Suche würde öffnen') },
@@ -1445,8 +1512,15 @@ function moveFocus(list, from, delta, home) {
   items[i].scrollIntoView({ block: 'nearest' })
   return items[i]
 }
+function showFiles() {
+  if (S.variant === 'ist' || S.variant === 'a') rememberTab(S.variant === 'ist' ? 'ist' : 'a', 'explorer')
+  else if (S.variant === 'b') S.placeB = 'files'
+  else S.area = 'files'
+  openSidebarIfHidden()
+}
 function shortcut(ev) {
   const mod = ev.ctrlKey || ev.metaKey
+  if (mod && !ev.shiftKey && !ev.altKey && ev.key.toLowerCase() === 'p') { showFiles(); focusReq = '[data-fkey="file-filter"]'; return true }
   if (!mod || !ev.shiftKey || ev.altKey) return false
   const k = ev.key.toLowerCase()
   if (k === 'e' || k === 's') {
@@ -1473,8 +1547,13 @@ document.addEventListener('keydown', (ev) => {
   if (S.test && !['Shift', 'Control', 'Alt', 'Meta'].includes(ev.key)) S.test.keys++
   if (shortcut(ev)) { ev.preventDefault(); render(); return }
   if (ev.altKey && (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight')) { ev.preventDefault(); ACTIONS[ev.key === 'ArrowLeft' ? 'back' : 'forward'](); render(); return }
-  if (ev.key === 'Escape' && S.drawer) { ACTIONS['drawer-close'](); render(); return }
   const t = ev.target
+  if (t instanceof HTMLInputElement && t.dataset.fkey === 'file-filter') {
+    if (ev.key === 'Escape' && S.fileQuery) { ev.preventDefault(); S.fileQuery = ''; focusReq = '[data-fkey="file-filter"]'; render(); return }
+    if (ev.key === 'ArrowDown') { ev.preventDefault(); app.querySelector('[data-files] [role="treeitem"]')?.focus(); return }
+    if (ev.key === 'Enter') { ev.preventDefault(); app.querySelector('[data-files] [role="treeitem"]')?.click(); return }
+  }
+  if (ev.key === 'Escape' && S.drawer) { ACTIONS['drawer-close'](); render(); return }
   if (!(t instanceof HTMLElement) || ev.ctrlKey || ev.metaKey || ev.altKey) return
   const tree = t.closest('[role="tree"]')
   if (tree && t.getAttribute('role') === 'treeitem') {
@@ -1515,6 +1594,14 @@ document.addEventListener('keydown', (ev) => {
   const nav = t.closest('nav.views')
   if (nav && (ev.key === 'ArrowDown' || ev.key === 'ArrowUp')) { ev.preventDefault(); moveFocus(nav.querySelectorAll('.view-row'), t, ev.key === 'ArrowDown' ? 1 : -1) }
 })
+/* Dateisuche: nur die Liste neu zeichnen, damit Feld und Cursor bleiben. */
+document.addEventListener('input', (ev) => {
+  const t = ev.target
+  if (!(t instanceof HTMLInputElement) || t.dataset.fkey !== 'file-filter') return
+  S.fileQuery = t.value
+  const list = app.querySelector('[data-files]')
+  if (list) list.outerHTML = fileList()
+})
 let wasNarrow = narrow()
 addEventListener('resize', () => { if (narrow() !== wasNarrow) { wasNarrow = narrow(); S.drawer = false; render() } })
 
@@ -1535,7 +1622,7 @@ function resetNavigation() {
   S.place = { kind: 'workspace' }; S.history = [S.place]; S.at = 0
   S.tab = { ist: 'sessions', a: 'sessions' }; S.placeB = 'workspace'; S.area = 'workspace'
   S.sideClosed = false; S.drawer = false; S.studioSel = null; S.studioOpen = []; S.inboxSel = null; S.selectedFile = null
-  S.openDirs = new Set(); S.collapsed = new Set(); S.openFolds = new Set(); S.panes = DEFAULT_PANES.map((p) => ({ ...p }))
+  S.fileQuery = ''; S.openDirs = new Set(); S.collapsed = new Set(); S.openFolds = new Set(); S.panes = DEFAULT_PANES.map((p) => ({ ...p }))
 }
 function startTest(n = 1) {
   S.test = { index: Math.max(0, Math.min(TASKS.length - 1, n - 1)), results: [], finished: false }

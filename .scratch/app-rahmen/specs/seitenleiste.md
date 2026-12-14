@@ -1,0 +1,20 @@
+# Ribbon und Seitenleiste (Entwurf)
+
+Eine schmale Symbolleiste ganz links, das **Ribbon**, wird die Hauptnavigation der App. Sie schaltet die Bereiche um, wie heute die Reiter der Seitenleiste. Die Seitenleiste daneben zeigt den Inhalt des gewählten Bereichs. Das Ribbon zeigt normalerweise nur Symbole und lässt sich auf Symbol und Beschriftung ausklappen. Vorbild ist das Ribbon von Obsidian, hier aber als Hauptnavigation.
+
+- Recherche: [`research/seitenleiste-links/dossier.md`](../research/seitenleiste-links/dossier.md) (ITER-01, 2026-12-14, Empfehlung research-more, Konfidenz medium).
+- Clickdummy: [`prototype/seitenleiste/`](../prototype/seitenleiste/README.md), Variante D.
+- Tickets: noch keine; sie entstehen, wenn der Clickdummy abgenommen ist.
+
+## Entscheidungen
+
+1. **Ribbon als Hauptnavigation** (2026-12-14, Produktverantwortlicher): Die Ribbonbar links der App ist die Hauptnavigation; über sie werden die Bereiche umgeschaltet. Normal Symbolleiste, ausklappbar auf Symbol plus Beschriftung. Gewählt aus den Varianten heute, A „Zwei Zonen“, B „Orte oben, Inhalt folgt dem Ort“ und D „Ribbon“ des Clickdummys; die anderen bleiben nur für den Vergleich im Testmodus (EXP-03).
+2. **Bereiche im Ribbon** (Stand Clickdummy): Workspace, Sessions, Feature Backlog, Inbox, Workflows, Dateien, Worktrees, Studio; unten Einstellungen und Ein-/Ausklappen.
+3. **Zählen** (Vorschlag im Clickdummy, zur Abnahme): „braucht dich“ in Amber zählt nur, was du beantwortest: Sessions und Inbox. Die Summe in der Titelzeile ist die Summe dieser Zähler. Workflows zeigen „n läuft“. Im Symbolmodus steht neben dem Symbol nur die Zahl; das Wort steht in der Titelzeile.
+4. **Klick auf den aktiven Bereich** (Vorschlag im Clickdummy, zur Abnahme): klappt die Seitenleiste ein oder aus, wie die Activity Bar von VS Code.
+
+## Offen
+
+- Gilt die Zahl neben dem Symbol mit dem Wort in der Titelzeile als „Status immer auch als Wort“ (DESIGN.md, Regel „The Word Beside the Colour“)? Die Recherche hatte eine reine Symbolspalte deshalb ausgeschlossen (F-069, F-095).
+- Nutzerbelege fehlen (F-121); Experimente EXP-01 bis EXP-08 der Recherche.
+- Abbildung der gemerkten Reiter (`sidebarTabs`) auf Bereiche und Kürzel je Bereich (A-20, A-22, EXP-05, EXP-08).
