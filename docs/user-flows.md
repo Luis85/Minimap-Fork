@@ -252,7 +252,7 @@ Die Kachel zeigt die Subagents einer Session mit Name und Subagent-Status (*läu
 
 ## 16a. Seitenleiste und Session-Baum
 
-1. Oben in der Seitenleiste schaltet **Explorer | Sessions** zwischen Datei-Baum und Session-Baum um; **Alle zuklappen** steht im Explorer rechts neben **Datei suchen**, bei den Sessions am Ende der Zeile **Inbox** über dem Baum. Den zuletzt gewählten Reiter merkt sich die Seitenleiste je Ordner, auch über einen Neustart. Cmd+Shift+E öffnet den Explorer, Cmd+Shift+S die Sessions, beide mit dem Fokus im Baum.
+1. Oben in der Seitenleiste schaltet **Explorer | Sessions** zwischen Datei-Baum und Session-Baum um; **Alle zuklappen** steht im Explorer oben rechts über dem Baum, bei den Sessions am Ende der Zeile **Inbox**. Den zuletzt gewählten Reiter merkt sich die Seitenleiste je Ordner, auch über einen Neustart. Cmd+Shift+E öffnet den Explorer, Cmd+Shift+S die Sessions, beide mit dem Fokus im Baum.
 2. Im Reiter **Sessions** stehen die Sessions des Ordners als Baum: Feature und Ticket als Überschriften (hat ein Feature nur ein Ticket, eine gemeinsame „Feature › Nummer Titel“), darunter die Sessions des Tickets; Sessions ohne Ticket unter **Ohne Ticket**. Eine Session, die eine andere mit `claude --bg` gestartet hat, trägt diese eingerückt unter sich. Archivierte Sessions fehlen; beendete der letzten sieben Tage ohne laufende Nachkommen stehen je Ebene in einer Zeile „n beendet“, die sich aufklappen lässt.
 3. Jede Session-Zeile zeigt den Titel und rechts den Status-Punkt; das Status-Wort steht im Tooltip (nach 500 ms, auch bei Tastaturfokus) mit Zahl der Subagents und letzter Nachricht. Überschriften tragen einen amber Punkt, wenn darunter eine Session dich braucht.
 4. Klick oder Enter auf eine Session öffnet sie im Vollbild, aus jeder Ansicht; die offene ist markiert. Im schmalen Fenster schließt sich danach die Schublade. Klick auf den Pfeil klappt, Klick auf einen Ticket-Titel öffnet das Ticket im Board. Lässt sich eine Session nicht öffnen, nennt die Zeile den Grund mit **Erneut versuchen**.
@@ -263,7 +263,7 @@ Die Kachel zeigt die Subagents einer Session mit Name und Subagent-Status (*läu
 
 ## 17. Datei suchen
 
-1. Lupe im Explorer oder Cmd+P öffnet die Suche der App mit dem Reiter **Dateien**: über alle Dateinamen der Umgebung, auch in `.git` und `node_modules`. Die Dateien liest sie bei jedem Öffnen neu. Über einem Dialog öffnet sie sich nicht. Unter **Alle** stehen höchstens fünf Dateien, **Alle Dateien** wechselt in den Reiter.
+1. Cmd+P, **Datei suchen …** im Menü **Datei** oder `/` im Explorer öffnet die Suche der App mit dem Reiter **Dateien**: über alle Dateinamen der Umgebung, auch in `.git` und `node_modules`. Die Dateien liest sie bei jedem Öffnen neu. Über einem Dialog öffnet sie sich nicht. Unter **Alle** stehen höchstens fünf Dateien, **Alle Dateien** wechselt in den Reiter.
 2. Die Suche findet Buchstaben in ihrer Reihenfolge, auch verteilt. Teile mit Leerzeichen dürfen in beliebiger Reihenfolge passen. Treffer im Dateinamen und an Wortanfängen stehen weiter oben. Treffer aus `.git` und `node_modules` stehen hinter allen anderen.
 3. Jeder Treffer zeigt den Dateinamen, rechts seinen Ordner. Pfeiltasten wählen, Enter oder Klick öffnet. Die Datei erscheint in der Vorschau, und der Baum klappt bis zu ihr auf und scrollt hin. Cmd+Enter (Cmd-Klick) öffnet sie daneben in einem neuen Feld. Enter, bevor Treffer da sind, öffnet den ersten, sobald er kommt.
 4. **Datei wählen** in einem leeren Feld öffnet dieselbe Suche; die gewählte Datei kommt in dieses Feld.

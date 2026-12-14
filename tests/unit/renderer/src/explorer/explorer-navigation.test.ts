@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   isDeleteKey,
   isMoveKey,
+  jumpsByTyping,
   leftTarget,
   nextSelectable,
   pageSize,
@@ -68,6 +69,15 @@ describe('Tippsuche im Baum (dateien/23)', () => {
     expect(ahead.typing()).toBe(true)
     wait(TYPE_AHEAD_MS + 1)
     expect(ahead.typing()).toBe(false)
+  })
+})
+
+describe('Welche Taste per Tippen springt (app-rahmen/63)', () => {
+  it('ein einzelnes Zeichen, auch ein Umlaut, aber nicht `/` und keine benannte Taste', () => {
+    expect(jumpsByTyping('p')).toBe(true)
+    expect(jumpsByTyping('ä')).toBe(true)
+    expect(jumpsByTyping('/')).toBe(false)
+    expect(jumpsByTyping('Enter')).toBe(false)
   })
 })
 

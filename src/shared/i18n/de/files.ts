@@ -8,8 +8,6 @@ export const files = {
   explorer: {
     title: 'Explorer',
     collapseAll: 'Alle zuklappen',
-    searchFile: 'Datei suchen',
-    searchFileShortcut: (shortcut: string) => `Datei suchen (${shortcut})`,
     readingFolders: 'Ordner werden gelesen …',
     /** Hinweis unter einem aufgeklappten Ordner. */
     note: { unreadable: 'Ordner nicht lesbar', empty: 'Ordner ist leer' },

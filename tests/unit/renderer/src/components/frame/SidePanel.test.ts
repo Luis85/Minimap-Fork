@@ -145,6 +145,29 @@ describe('SidePanel: `/` im Reiter „Work“ (suche/07, Q27)', () => {
   })
 })
 
+describe('SidePanel: `/` im Reiter „Files“ (app-rahmen/63)', () => {
+  const slash = (target: Element) => {
+    const event = new KeyboardEvent('keydown', { key: '/', bubbles: true, cancelable: true })
+    target.dispatchEvent(event)
+    return event
+  }
+
+  it('öffnet die Suche mit „Dateien“ von jeder Stelle des Reiters', async () => {
+    const wrapper = await panel()
+    const event = slash(wrapper.get('#sidebar-panel-explorer').element)
+    expect(event.defaultPrevented).toBe(true)
+    expect(useDialogsStore().open).toEqual({ kind: 'app-search', tab: 'files' })
+  })
+
+  it('nicht beim Tippen in einem Feld', async () => {
+    const wrapper = await panel()
+    const field = document.createElement('input')
+    wrapper.get('#sidebar-panel-explorer').element.append(field)
+    expect(slash(field).defaultPrevented).toBe(false)
+    expect(useDialogsStore().open).toBeUndefined()
+  })
+})
+
 describe('SidePanel: „Alle zuklappen“ im Reiter „Work“ (suche/07)', () => {
   it('steht am Ende der Zeile „Inbox“ statt in einer eigenen Zeile und klappt den Baum zu', async () => {
     const wrapper = await panel()
