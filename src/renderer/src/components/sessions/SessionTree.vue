@@ -347,12 +347,10 @@ defineExpose({ focusTree, collapseAll, reveal })
 
 <template>
   <div class="session-tree-panel">
-    <!-- Über dem Baum: „Alle Sessions“ und „Features“ der Seitenleiste (SidePanel.vue). -->
     <SessionFilters
       v-if="store.sessions?.length || shells.shells.length || filters.active"
       :terminal-providers="shells.agentIds"
     />
-    <slot name="above-tree" />
     <div class="scroller" @scroll="scrolled">
       <p v-if="failedId" id="session-tree-error" :key="failures" class="visually-hidden" role="alert">
         {{ t.sidebar.cannotOpen }} {{ t.sidebar.retryHint }}
@@ -418,6 +416,8 @@ defineExpose({ focusTree, collapseAll, reveal })
 
 <style scoped>
 .session-tree-panel {
+  /* Die Filter beginnen bündig mit der Kopfzeile bei 16 px (app-rahmen/66). */
+  --overview-padding: 16px;
   --sidebar-row-end: 4px;
   --sidebar-action-inset: 2px;
   display: flex;

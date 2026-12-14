@@ -61,7 +61,6 @@ export const sidebar = {
   /** Der Reiter „Worktrees“ (worktree-management/09, Spec „Anzeige und Verwaltung“). */
   worktreeList: {
     label: 'Worktrees',
-    count: (count: number) => (count === 1 ? '1 Worktree' : `${count} Worktrees`),
     mainFolder: 'Hauptordner',
     mainLabel: (branch: string, sessions: number) =>
       `Hauptordner${branch ? `, ${branch}` : ''}, ${sessions === 1 ? '1 Session' : `${sessions} Sessions`}`,
@@ -171,6 +170,10 @@ export const sidebar = {
         git: 'Die Vorbereitung ließ sich nicht starten.'
       }
     }
+  },
+  /** Die Kopfzeile je Bereich (app-rahmen/66): Mit offenem Eintrag führt der Name zurück zur Übersicht. */
+  heading: {
+    backTo: (area: string) => `Zurück zu ${area}`
   },
   nav: {
     allSessions: 'Alle Sessions',

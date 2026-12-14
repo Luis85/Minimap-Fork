@@ -4,9 +4,9 @@
  * den das Ribbon (AppRibbon.vue) gewählt hat. Sessions zeigt den Session-Baum, Dateien
  * den Explorer, Worktrees und Studio ihre Listen (WorktreeList.vue, StudioPanel.vue).
  * Workspace, Feature Backlog, Inbox und Workflows zeigen ihre Seite im Hauptbereich und
- * hier bis app-rahmen/70 und 71 nichts. „Alle zuklappen“ steht in Dateien neben „Datei
- * suchen“, in Sessions über dem Baum (suche/07), bis app-rahmen/66 beides in die
- * Kopfzeile zieht. Was Baum und Explorer auslösen, führt sie selbst aus
+ * hier bis app-rahmen/70 und 71 nur ihre Kopfzeile. Jeder Bereich beginnt mit seiner
+ * Kopfzeile (`SidebarHeading.vue`, app-rahmen/66): Name und Aktionen; die Region heißt
+ * nach ihr. Was Baum und Explorer auslösen, führt sie selbst aus
  * (`use-sidebar-actions.ts`, app-rahmen/51). Am rechten Rand lässt sich die Breite
  * ändern, außer im schmalen Fenster: Dort ist sie eine Schublade.
  */
@@ -20,11 +20,11 @@ import { useDialogsStore } from '../../stores/dialogs'
 import { useDrawerStore } from '../../stores/drawer'
 import { useExplorerStore } from '../../stores/explorer'
 import { useSidebarStore } from '../../stores/sidebar'
-import AppIcon from '../ui/AppIcon.vue'
 import FileExplorer from '../explorer/FileExplorer.vue'
 import SessionTree from '../sessions/SessionTree.vue'
 import WorktreeList from '../sessions/WorktreeList.vue'
 import StudioPanel from '../studio/StudioPanel.vue'
+import SidebarHeading from './SidebarHeading.vue'
 import SidebarResizer from './SidebarResizer.vue'
 import type { SessionId } from '../../../../shared/brands'
 
@@ -65,6 +65,11 @@ const focusers: Partial<Record<RibbonArea, () => void>> = {
   explorer: () => document.querySelector<HTMLElement>('#environment-explorer .scroller [role="tree"]')?.focus()
 }
 
+/** Das Plus im Studio öffnet das Menü der Liste (`StudioPanel.vue`). */
+function addPrototype(opener: HTMLElement): void {
+  studioPanel.value?.showAddMenu(opener)
+}
+
 function collapseAll(): void {
   if (area.value === 'explorer') explorer.collapseAll()
   else if (area.value === 'sessions') sessionTree.value?.collapseAll()
@@ -91,30 +96,20 @@ defineExpose({ reveal, focusCurrent })
       id="sidebar-panel-explorer"
       class="area-panel"
       role="region"
-      :aria-label="t.sidebar.ribbon.areas.explorer"
+      aria-labelledby="sidebar-heading-explorer"
     >
-      <FileExplorer :environment-name="environmentName" @open-file="actions.openedFile">
-        <template #beside-search>
-          <button
-            class="icon-button square collapse"
-            type="button"
-            :aria-label="t.sidebar.collapseAll"
-            :title="t.sidebar.collapseAll"
-            @click="collapseAll"
-          >
-            <AppIcon name="collapseAll" />
-          </button>
-        </template>
-      </FileExplorer>
+      <SidebarHeading area="explorer" @collapse="collapseAll" />
+      <FileExplorer :environment-name="environmentName" @open-file="actions.openedFile" />
     </div>
     <div
       v-show="area === 'sessions'"
       id="sidebar-panel-sessions"
       class="area-panel"
       role="region"
-      :aria-label="t.sidebar.ribbon.areas.sessions"
+      aria-labelledby="sidebar-heading-sessions"
       @keydown="slashSearch"
     >
+      <SidebarHeading area="sessions" @collapse="collapseAll" />
       <SessionTree
         ref="sessionTree"
         :current-id="currentId"
@@ -125,29 +120,16 @@ defineExpose({ reveal, focusCurrent })
         @new-ticket-session="actions.newTicketSession"
         @new-feature-session="actions.newFeatureSession"
         @new-session="actions.newSession"
-      >
-        <template #above-tree>
-          <div class="tree-tools">
-            <button
-              class="icon-button square collapse"
-              type="button"
-              :aria-label="t.sidebar.collapseAll"
-              :title="t.sidebar.collapseAll"
-              @click="collapseAll"
-            >
-              <AppIcon name="collapseAll" />
-            </button>
-          </div>
-        </template>
-      </SessionTree>
+      />
     </div>
     <div
       v-show="area === 'worktrees'"
       id="sidebar-panel-worktrees"
       class="area-panel"
       role="region"
-      :aria-label="t.sidebar.ribbon.areas.worktrees"
+      aria-labelledby="sidebar-heading-worktrees"
     >
+      <SidebarHeading area="worktrees" />
       <WorktreeList ref="worktreeList" @open-worktree="actions.openWorktree" @open-session="actions.open" />
     </div>
     <div
@@ -155,17 +137,21 @@ defineExpose({ reveal, focusCurrent })
       id="sidebar-panel-studio"
       class="area-panel"
       role="region"
-      :aria-label="t.sidebar.ribbon.areas.studio"
+      aria-labelledby="sidebar-heading-studio"
     >
+      <SidebarHeading area="studio" @add-prototype="addPrototype" />
       <StudioPanel ref="studioPanel" />
     </div>
     <div
       v-if="empty"
       :id="`sidebar-panel-${area}`"
+      :key="area"
       class="area-panel"
       role="region"
-      :aria-label="t.sidebar.ribbon.areas[area]"
-    ></div>
+      :aria-labelledby="`sidebar-heading-${area}`"
+    >
+      <SidebarHeading :area="area" />
+    </div>
     <SidebarResizer
       v-if="!drawer.narrow"
       :label="t.sidebar.resizer.label"
@@ -185,23 +171,5 @@ defineExpose({ reveal, focusCurrent })
   flex: 1;
   flex-direction: column;
   min-height: 0;
-  /* Bis zur Kopfzeile je Bereich (app-rahmen/66) etwas Luft unter der Titelzeile. */
-  padding-top: 10px;
-}
-
-/* „Alle zuklappen“ über dem Baum, rechts bündig mit dem Knopf in Dateien. */
-.tree-tools {
-  display: flex;
-  flex-shrink: 0;
-  justify-content: flex-end;
-  padding: 0 12px 4px;
-}
-
-.collapse {
-  border-radius: var(--radius-m);
-}
-
-.collapse:focus-visible {
-  outline-offset: -2px;
 }
 </style>

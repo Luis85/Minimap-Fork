@@ -25,8 +25,6 @@ interface AreaStep {
   reveal?: boolean
 }
 
-type OverviewArea = Exclude<RibbonArea, 'explorer' | 'worktrees'>
-
 /**
  * Bereiche wählen (app-rahmen/65): über das Ribbon (`choose`) und „Gehe zu“ (`show`,
  * Plan aus `go-commands.ts`). Gemerkt je Ordner in `sidebarTabs` (Store `sidebar.ts`).
@@ -35,20 +33,9 @@ export function useRibbonAreas(context: AreaContext) {
   const sidebar = useSidebarStore()
   const actions = useSidebarActions()
 
-  /** Je Bereich mit Übersicht, wie sie sich im Hauptbereich öffnet. */
-  const overviews: Record<OverviewArea, () => Promise<void> | void> = {
-    workspace: () => actions.workspace(),
-    sessions: () => actions.allSessions(),
-    // Auch aus dem Vollbild; die Anordnung bleibt dahinter behalten und fragt nichts.
-    features: () => actions.features(),
-    inbox: () => actions.inbox(),
-    workflows: () => actions.workflows(),
-    studio: () => actions.studio()
-  }
-
   async function show(area: RibbonArea, { overview, focus, reveal = focus }: AreaStep): Promise<void> {
     sidebar.setArea(context.folder(), area)
-    if (overview && area !== 'explorer' && area !== 'worktrees') await overviews[area]()
+    if (overview && area !== 'explorer' && area !== 'worktrees') await actions.overview(area)
     if (reveal) await context.reveal()
     if (focus) await context.focusPanel()
   }

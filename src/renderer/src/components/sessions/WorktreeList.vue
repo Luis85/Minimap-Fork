@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
- * Der Reiter „Worktrees“ der Seitenleiste (worktree-management/09, Spec
- * „Anzeige und Verwaltung“, wie im Clickdummy): die Anzahl, dann der
+ * Der Bereich „Worktrees“ der Seitenleiste (worktree-management/09, Spec
+ * „Anzeige und Verwaltung“, wie im Clickdummy): unter der Kopfzeile (app-rahmen/66,
+ * ohne die frühere Zeile mit der Anzahl, Clickdummy Variante D) der
  * Hauptordner als schmale Zeile (zählt nicht mit, ohne Menü, Q29), die
  * Worktrees neueste zuerst und darunter „Zusammengeführt (n)“. Ohne Git steht
  * „Kein Git“. Ein Suchfeld hat der Reiter nicht mehr (suche/07, Q14). Die Liste ist eine Tab-Stelle: ↑/↓, Pos1/Ende wandern, Enter
@@ -194,7 +195,6 @@ defineExpose({ focusList })
   <div class="worktree-list">
     <p v-if="store.support === 'none'" class="empty">{{ t.sidebar.worktreeList.noGit }}</p>
     <template v-else-if="store.support === 'git'">
-      <p class="caption">{{ t.sidebar.worktreeList.count(store.worktrees.length) }}</p>
       <div id="sidebar-worktree-list" ref="list" class="scroller" @keydown="onKeydown" @focusin="rememberFocus">
         <WorktreeMainRow
           :sessions="mainSessions"
@@ -246,15 +246,6 @@ defineExpose({ focusList })
   flex: 1;
   flex-direction: column;
   min-height: 0;
-}
-
-.caption {
-  flex-shrink: 0;
-  margin: 0;
-  padding: 2px 20px 8px;
-  color: var(--muted);
-  font-size: var(--text-s);
-  font-weight: 600;
 }
 
 .scroller {

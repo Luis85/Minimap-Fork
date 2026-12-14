@@ -1,3 +1,4 @@
+import type { RibbonArea } from '../../../shared/ribbon-areas'
 import type { Session } from '../../../shared/session'
 import { isFullscreen } from '../frame/workspace-view'
 import { useDragStore } from '../stores/drag'
@@ -39,6 +40,9 @@ export function useOpenSession(): (session: Session) => void {
   }
 }
 
+/** Die Bereiche mit Übersichtsseite im Hauptbereich; Dateien und Worktrees haben keine. */
+export type OverviewArea = Exclude<RibbonArea, 'explorer' | 'worktrees'>
+
 /** Nach einer Session oder Datei aus der Schublade geht der Fokus in den Arbeitsbereich. */
 const intoWorkspace = { focusWorkspace: true }
 /** „Alle Sessions“ und das Plus daneben: immer ins Raster, auch aus einem Board. */
@@ -76,7 +80,7 @@ export function useSidebarActions() {
     navigation.showFeatures()
   }
 
-  return {
+  const api = {
     open,
     openTicket,
     features,
@@ -170,4 +174,17 @@ export function useSidebarActions() {
       workflowDialogs.openNewFeature()
     }
   }
+
+  /** Je Bereich mit Übersicht, wie sie sich im Hauptbereich öffnet: aus dem Ribbon und aus der Kopfzeile. */
+  const overviews: Record<OverviewArea, () => Promise<void> | void> = {
+    workspace: () => api.workspace(),
+    sessions: () => api.allSessions(),
+    // Auch aus dem Vollbild; die Anordnung bleibt dahinter behalten und fragt nichts.
+    features: () => api.features(),
+    inbox: () => api.inbox(),
+    workflows: () => api.workflows(),
+    studio: () => api.studio()
+  }
+
+  return { ...api, overview: (area: OverviewArea) => overviews[area]() }
 }

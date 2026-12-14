@@ -42,7 +42,8 @@ describe('SidePanel: Inhalt des gewählten Ribbon-Bereichs (app-rahmen/65)', () 
     expect(wrapper.find('[role="tablist"]').exists()).toBe(false)
     expect(wrapper.find('nav.views').exists()).toBe(false)
     expect(shown(wrapper).map((one) => one.attributes('id'))).toEqual(['sidebar-panel-sessions'])
-    expect(wrapper.get('#sidebar-panel-sessions').attributes('aria-label')).toBe('Sessions')
+    expect(wrapper.get('#sidebar-panel-sessions').attributes('aria-labelledby')).toBe('sidebar-heading-sessions')
+    expect(wrapper.get('#sidebar-heading-sessions').text()).toBe('Sessions')
   })
 
   it.each([
@@ -51,7 +52,7 @@ describe('SidePanel: Inhalt des gewählten Ribbon-Bereichs (app-rahmen/65)', () 
     ['studio', 'Studio']
   ] as const)('ein gemerktes „%s“ öffnet %s', async (area, name) => {
     const wrapper = await panel(area)
-    expect(shown(wrapper).map((one) => one.attributes('aria-label'))).toEqual([name])
+    expect(shown(wrapper).map((one) => one.get('h2').text())).toEqual([name])
   })
 
   it.each([
@@ -59,13 +60,13 @@ describe('SidePanel: Inhalt des gewählten Ribbon-Bereichs (app-rahmen/65)', () 
     ['features', 'Feature Backlog'],
     ['inbox', 'Inbox'],
     ['workflows', 'Workflows']
-  ] as const)('„%s“ hat bis app-rahmen/70 und 71 eine leere Seitenleiste', async (area, name) => {
+  ] as const)('„%s“ hat bis app-rahmen/70 und 71 nur seine Kopfzeile', async (area, name) => {
     const wrapper = await panel(area)
     const [only] = shown(wrapper)
     expect(shown(wrapper)).toHaveLength(1)
     expect(only!.attributes('id')).toBe(`sidebar-panel-${area}`)
-    expect(only!.attributes('aria-label')).toBe(name)
-    expect(only!.element.children).toHaveLength(0)
+    expect(only!.get('h2').text()).toBe(name)
+    expect([...only!.element.children].map((child) => child.className)).toEqual(['sidebar-heading'])
   })
 
   it('Dateien: der Fokus geht in den Baum des Explorers, etwa beim Öffnen der Schublade', async () => {
@@ -110,7 +111,7 @@ describe('SidePanel: `/` im Bereich Sessions (suche/07, Q27)', () => {
 
   it('öffnet die Suche mit „Sessions“ von jeder Stelle des Bereichs, etwa von „Alle zuklappen“', async () => {
     const wrapper = await panel()
-    const event = slash(wrapper.get('#sidebar-panel-sessions .tree-tools button').element)
+    const event = slash(wrapper.get('#sidebar-panel-sessions .sidebar-heading [data-action="collapse"]').element)
     expect(event.defaultPrevented).toBe(true)
     expect(useDialogsStore().open).toEqual({ kind: 'app-search', tab: 'sessions' })
   })
@@ -125,7 +126,7 @@ describe('SidePanel: `/` im Bereich Sessions (suche/07, Q27)', () => {
 })
 
 describe('SidePanel: „Alle zuklappen“ im Bereich Sessions (suche/07)', () => {
-  it('steht über dem Baum, bis app-rahmen/66 es in die Kopfzeile nimmt, und klappt den Baum zu', async () => {
+  it('steht in der Kopfzeile (app-rahmen/66) und klappt den Baum zu', async () => {
     const wrapper = await panel()
     useSessionsStore().sessions = [
       {
@@ -138,11 +139,13 @@ describe('SidePanel: „Alle zuklappen“ im Bereich Sessions (suche/07)', () =>
       } as Session
     ]
     await flushPromises()
-    const collapse = wrapper.get('#sidebar-panel-sessions .tree-tools button.icon-button.square.collapse')
+    const collapse = wrapper.get(
+      '#sidebar-panel-sessions .sidebar-heading button.icon-button.square[data-action="collapse"]'
+    )
     expect(collapse.attributes('aria-label')).toBe('Alle zuklappen')
     expect(collapse.attributes('title')).toBe('Alle zuklappen')
-    expect(wrapper.findAll('#sidebar-panel-sessions button.collapse')).toHaveLength(1)
-    expect(wrapper.find('#sidebar-panel-sessions .tools').exists()).toBe(false)
+    expect(wrapper.findAll('#sidebar-panel-sessions [data-action="collapse"]')).toHaveLength(1)
+    expect(wrapper.find('#sidebar-panel-sessions .tree-tools').exists()).toBe(false)
 
     const group = '#sidebar-panel-sessions [data-key="f:loose"]'
     expect(wrapper.get(group).attributes('aria-expanded')).toBe('true')

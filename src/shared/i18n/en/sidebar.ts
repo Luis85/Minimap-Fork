@@ -57,7 +57,6 @@ export const sidebar: SidebarMessages = {
   sessions: 'Sessions',
   worktreeList: {
     label: 'Worktrees',
-    count: (count) => (count === 1 ? '1 worktree' : `${count} worktrees`),
     mainFolder: 'Main folder',
     mainLabel: (branch, sessions) =>
       `Main folder${branch ? `, ${branch}` : ''}, ${sessions === 1 ? '1 session' : `${sessions} sessions`}`,
@@ -158,6 +157,10 @@ export const sidebar: SidebarMessages = {
         git: 'Preparation could not be started.'
       }
     }
+  },
+  /** Die Kopfzeile je Bereich (app-rahmen/66): Mit offenem Eintrag führt der Name zurück zur Übersicht. */
+  heading: {
+    backTo: (area: string) => `Back to ${area}`
   },
   nav: {
     allSessions: 'All sessions',

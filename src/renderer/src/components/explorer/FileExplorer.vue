@@ -330,9 +330,7 @@ function showMenu(row: EntryRow): void {
 </script>
 
 <template>
-  <ExplorerSearchHeader>
-    <template #beside-search><slot name="beside-search" /></template>
-  </ExplorerSearchHeader>
+  <ExplorerSearchHeader />
   <div
     ref="scroller"
     class="scroller"

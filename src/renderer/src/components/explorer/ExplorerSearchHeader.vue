@@ -6,7 +6,7 @@ import { useDialogsStore } from '../../stores/dialogs'
 import { useExplorerStore } from '../../stores/explorer'
 import LoadingNotice from '../ui/LoadingNotice.vue'
 
-/** Kopf des Datei-Baums: „Datei suchen“, daneben ein Platz für die Seitenleiste, und solange gelesen wird, ein Ladehinweis. */
+/** Kopf des Datei-Baums: „Datei suchen“ und, solange gelesen wird, ein Ladehinweis. „Alle zuklappen“ steht in der Kopfzeile des Bereichs (app-rahmen/66). */
 const store = useExplorerStore()
 const dialogs = useDialogsStore()
 const t = useMessages()
@@ -31,8 +31,6 @@ const searchShortcut = shortcutsFor(api.host).command('file-search')
         <span class="truncate">{{ t.files.explorer.searchFile }}</span>
         <kbd class="key-hint" aria-hidden="true">{{ searchShortcut }}</kbd>
       </button>
-      <!-- Rechts neben der Suche: „Alle zuklappen“ der Seitenleiste (SidePanel.vue). -->
-      <slot name="beside-search" />
     </div>
     <LoadingNotice v-if="!store.complete" class="tree-loading" :label="t.files.explorer.readingFolders" />
   </header>
@@ -43,12 +41,12 @@ header {
   flex-shrink: 0;
 }
 
-/* Sieht aus wie ein Suchfeld, öffnet aber die Suche der App. */
+/* Sieht aus wie ein Suchfeld, öffnet aber die Suche der App. Bündig mit der Kopfzeile bei 16 px (app-rahmen/66). */
 .search-row {
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 0 12px 12px;
+  padding: 0 12px 12px 16px;
 }
 
 .search-trigger {
