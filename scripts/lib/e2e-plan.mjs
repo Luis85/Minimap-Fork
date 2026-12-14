@@ -158,18 +158,29 @@ function lastPart(prefix, previous, before, end) {
 }
 
 /**
- * Der Kern der ersten Stufe (`--kern`): die Hauptwege in wenigen Minuten, für die innere
- * Schleife der Agenten. Erstes Fenster, Raster und Session-Baum, Tippen in einer Session, Datei
- * speichern, Felder anordnen, Backlog.
+ * Der Kern der ersten Stufe (`--kern`): die Hauptwege in etwa drei Minuten, für die innere
+ * Schleife der Agenten. Das erste Fenster und je Job seine wichtigsten Journeys; gewählt nach
+ * den Zeiten eines ganzen Laufs (technik/218: etwa 140 s in den Fällen).
  */
 export const KERN = [
   'eigenschaften/erstes-fenster',
+  'jobs/01-projekt-aufnehmen/ordner-oeffnen',
   'jobs/02-sehen-wo-ich-gebraucht-werde/raster-ueberblicken',
   'jobs/02-sehen-wo-ich-gebraucht-werde/ueber-den-session-baum',
+  'jobs/03-mit-einer-session-arbeiten/neue-session-starten',
   'jobs/03-mit-einer-session-arbeiten/session-oeffnen-und-tippen',
   'jobs/04-projektdateien-lesen-und-aendern/datei-aendern-und-speichern',
+  'jobs/04-projektdateien-lesen-und-aendern/datei-ansehen',
+  'jobs/05-agenten-kontext-geben/datei-auf-die-session-ziehen',
   'jobs/06-nebeneinander-arbeiten/felder-anordnen',
-  'jobs/07-backlog-steuern/backlog-ueberblicken'
+  'jobs/06-nebeneinander-arbeiten/session-daneben-oeffnen',
+  'jobs/07-backlog-steuern/backlog-ueberblicken',
+  'jobs/07-backlog-steuern/ticket-weiterschieben',
+  'jobs/08-parallel-in-worktrees-arbeiten/session-im-eigenen-worktree',
+  'jobs/09-agenten-koordinieren/nachrichten-lesen',
+  'jobs/10-etwas-finden/session-suchen',
+  'jobs/11-eine-shell-nutzen/shell-oeffnen',
+  'jobs/12-nichts-verlieren/beendete-session-zurueckholen'
 ]
 
 /**
