@@ -95,6 +95,7 @@ export interface RouteDependencies {
   workflowCipher?: WorkflowCipher | undefined
   platform: HostPlatform
   cli: ClaudeCli
+  directTerminalFor?: NewSessionRouteDependencies['directTerminalFor']
   claudeStatus: Pick<ClaudeStatusKeeper, 'status' | 'recheck'>
   providersStatus: Pick<ProviderStatusKeeper, 'status' | 'recheck'>
   data: ClaudeData
@@ -214,7 +215,6 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
   const { platform, cli, claudeStatus, data, sessionIdOf, pty, terminals, sessions } = parts
   const { gitFiles, gitCli, files, watcher, registry, system, appData, appFiles, list, log, scopes } = parts
   const { scopeOf } = scopes
-  const host = platform.id
   const setupAllowed = setupPolicy(parts)
   const writers = writerQuestions(scopeOf)
   const checkout = { nativeSessions: parts.nativeSessions, system: { dialog: writers.dialog } }
@@ -222,6 +222,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
     holdBackground: list?.holdBackground,
     chatAllowed: setupAllowed,
     terminalAllowed: parts.policy?.terminal,
+    directTerminalFor: parts.directTerminalFor,
     platform,
     cli,
     data,
@@ -243,7 +244,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
     scopeOf,
     worktrees: parts.worktrees,
     direct: { ...parts, ...checkout },
-    pathPlatform: pathPlatformFor(host)
+    pathPlatform: pathPlatformFor(platform.id)
   }
   const jobs = scheduledChecks(parts)
   return disposeAll(
@@ -279,7 +280,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       ),
       routeNewSession(router, { ...newSessionParts, checkout }),
       routeExplorer(router, {
-        host,
+        host: platform.id,
         files,
         watcher,
         registry,
@@ -292,7 +293,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       }),
       routeGit(router, gitFiles, gitCli, registry, scopeOf, parts.branches, parts.checkouts, {
         worktrees: parts.worktrees,
-        platform: pathPlatformFor(host),
+        platform: pathPlatformFor(platform.id),
         shell: system.shell,
         sessions: list,
         terminals,
@@ -306,7 +307,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         gitFiles,
         pty,
         platform,
-        pathPlatform: pathPlatformFor(host),
+        pathPlatform: pathPlatformFor(platform.id),
         registry,
         scopeOf,
         checkouts: parts.checkouts,
@@ -316,7 +317,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         imageNetwork: parts.imageNetwork,
         settings: parts.settings,
         appData,
-        host,
+        host: platform.id,
         files,
         registry,
         system,
@@ -416,7 +417,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         registry,
         sessions: list,
         terminals,
-        platform: pathPlatformFor(host),
+        platform: pathPlatformFor(platform.id),
         tool: parts.studioTool,
         log
       }),

@@ -4,7 +4,9 @@
  */
 import type { Disposable } from '../ports/disposable'
 import { reserveSessionFolder, type SessionFolderUse } from './session-folder'
-import type { AbsolutePath, SessionId } from '../../shared/brands'
+import type { AgentProviderId } from '../../shared/agent-provider'
+import { sessionIdFrom, type AbsolutePath, type SessionId } from '../../shared/brands'
+import type { DirectTerminalSessions, TerminalCommand } from '../ports/agent-provider'
 import { Failed, failureOf, type Failure } from '../../shared/failure'
 import { messages } from '../../shared/i18n/current'
 import type { StartSessionResult } from '../../shared/session'
@@ -39,6 +41,10 @@ export interface NewSessionDependencies extends ManualWriter {
   terminalAllowed?: (root: string, cwd?: string, model?: string) => boolean
   /** Bei verwalteten Starts unmittelbar vor dem CLI-Aufruf erneut prüfen. */
   canLaunch?: () => Promise<boolean>
+  /** Direkter PTY-Start für Anbieter ohne Hintergrund-Attach. */
+  directTerminalFor?: ((providerId?: AgentProviderId) => DirectTerminalSessions | undefined) | undefined
+  /** Erzeugt eine eindeutige Session-ID für direkte PTY-Starts (Standard: UUID). */
+  createSessionId?: (() => SessionId) | undefined
   platform: Pick<HostPlatform, 'id'>
   cli: Pick<ClaudeCli, 'startInBackground'>
   data: Pick<ClaudeData, 'startedSessionId' | 'bypassDisclaimerAccepted'>
@@ -320,6 +326,29 @@ async function placeWithWorktree(
   return place
 }
 
+type StartedOutcome =
+  | { sessionId: SessionId; attachId: AttachId; cwd: AbsolutePath }
+  | { sessionId: SessionId; cwd: AbsolutePath; directCommand: { command: TerminalCommand; cwd: string } }
+  | { failure: Failure }
+
+async function launchDirect(
+  dependencies: Pick<NewSessionDependencies, 'canLaunch' | 'createSessionId'>,
+  direct: DirectTerminalSessions,
+  filled: StartInput,
+  cwd: AbsolutePath,
+  env: Readonly<Record<string, string>> | undefined,
+  progress: (phase: StartPhase) => void
+): Promise<StartedOutcome> {
+  if (dependencies.canLaunch && !(await dependencies.canLaunch()))
+    return { failure: { kind: 'gone', message: messages().failures.common.launchDenied } }
+  progress('launching')
+  const built = await direct.startCommand(filled, cwd, env)
+  if (!built.ok) return { failure: built.failure }
+  progress('discovering')
+  const sessionId = dependencies.createSessionId?.() ?? sessionIdFrom(globalThis.crypto.randomUUID())!
+  return { sessionId, cwd, directCommand: { command: built.value, cwd } }
+}
+
 async function start(
   dependencies: NewSessionDependencies,
   environmentPath: AbsolutePath,
@@ -327,7 +356,7 @@ async function start(
   progress: (phase: StartPhase) => void,
   viaTerminal: RunInTerminal | undefined,
   place: () => Promise<Place>
-): Promise<{ sessionId: SessionId; attachId: AttachId; cwd: AbsolutePath } | { failure: Failure }> {
+): Promise<StartedOutcome> {
   const { path: root, worktree } = await place()
   const cwd = await resolveFolder(dependencies.files, root, input.folder)
   if (!cwd) {
@@ -355,11 +384,14 @@ async function start(
       reservation = backgroundWriter(dependencies, cwd, lease)
       if (!allowed()) return denied()
     }
-    const started = await launch(dependencies, tool ? { ...filled, mcpConfig: tool.config } : filled, cwd, env, {
-      progress,
-      viaTerminal,
-      accepted: reservation?.accepted
-    })
+    const direct = dependencies.directTerminalFor?.(filled.providerId)
+    const started = direct
+      ? await launchDirect(dependencies, direct, filled, cwd, env, progress)
+      : await launch(dependencies, tool ? { ...filled, mcpConfig: tool.config } : filled, cwd, env, {
+          progress,
+          viaTerminal,
+          accepted: reservation?.accepted
+        })
     if ('failure' in started) return started
     tool?.bind(started.sessionId)
     bound = true
@@ -436,9 +468,13 @@ export function startNewSession(
           done()
           return startFailure(result.failure, notes)
         }
-        const { sessionId, attachId, cwd } = result
-        done({ id: sessionId, attachId, launch: { root: environmentPath, cwd, model: input.model } })
-        return { ok: true, sessionId }
+        const launchContext = { root: environmentPath, cwd: result.cwd, model: input.model }
+        if ('directCommand' in result) {
+          done({ id: result.sessionId, direct: true, directCommand: result.directCommand, launch: launchContext })
+          return { ok: true, sessionId: result.sessionId }
+        }
+        done({ id: result.sessionId, attachId: result.attachId, launch: launchContext })
+        return { ok: true, sessionId: result.sessionId }
       },
       (error: unknown): StartSessionResult => {
         // Auch bei der Frage nach den Befehlen: Der Start endet, nichts wartet auf die Antwort.

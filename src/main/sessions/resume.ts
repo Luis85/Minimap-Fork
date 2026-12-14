@@ -15,6 +15,7 @@ import { messages } from '../../shared/i18n/current'
 import type { Failure } from '../../shared/failure'
 import { worktreeEnvironment, type AgentWorktree } from '../../shared/git/worktree-agent'
 import { isFolder } from '../environment'
+import type { DirectTerminalSessions, TerminalCommand } from '../ports/agent-provider'
 import type { AttachId, ClaudeCli } from '../ports/claude-cli'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { Whereabouts } from './activity'
@@ -59,6 +60,8 @@ export interface ResumeDependencies extends SessionFolderUse, ManualWriter {
    * Session nimmt ihre gespeicherten Schalter mit; neue gäbe es nur als Kopie.
    */
   wake?: ((sessionId: SessionId) => Promise<void>) | undefined
+  /** Direkter PTY-Anbieter für Sessions ohne Hintergrund-Attach. */
+  directTerminalOf?: ((sessionId: SessionId) => Promise<DirectTerminalSessions | undefined>) | undefined
 }
 
 /** Was beim Anhängen nach dem Fortsetzen gilt. */
@@ -67,6 +70,8 @@ type ResumeClaim =
   | {
       /** Nur für eine gestoppte Session: `claude attach` mit dieser ID weckt sie. */
       attachId?: AttachId | undefined
+      /** Vorbereiteter direkter PTY-Befehl für Anbieter ohne Hintergrund-Attach. */
+      directCommand?: { command: TerminalCommand; cwd: string } | undefined
     }
 
 /**
@@ -144,9 +149,10 @@ async function continueSession(
   accepted?: ReturnType<typeof backgroundWriter>['accepted']
 ): Promise<ResumeClaim> {
   const { deps, environmentPath, sessionId, cwd } = context
+  const direct = await deps.directTerminalOf?.(sessionId)
   if (found.running) {
-    // Im Hintergrund genügt das Anhängen.
-    if (found.location === 'background') return {}
+    // Im Hintergrund genügt das Anhängen; direkte PTY-Anbieter übernehmen nie fremde laufende Sessions.
+    if (!direct && found.location === 'background') return {}
     return refused(
       'elsewhere',
       found.location === 'terminal' ? messages().failures.resume.inTerminal : messages().failures.resume.elsewhere
@@ -173,7 +179,12 @@ async function continueSession(
   const worktree = await deps.worktreeOf(environmentPath, cwd)
   const failure = await checkLaunch(deps, environmentPath, cwd)
   if (failure) return failure
-  return resumeInBackground(deps, sessionId, cwd, worktree && worktreeEnvironment(worktree), accepted)
+  const env = worktree && worktreeEnvironment(worktree)
+  if (direct) {
+    const built = await direct.resumeCommand(sessionId, cwd, env)
+    return built.ok ? { directCommand: { command: built.value, cwd } } : { failure: built.failure }
+  }
+  return resumeInBackground(deps, sessionId, cwd, env, accepted)
 }
 
 async function checkLaunch(deps: ResumeDependencies, root: AbsolutePath, cwd: AbsolutePath) {

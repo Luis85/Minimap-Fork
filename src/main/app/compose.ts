@@ -48,7 +48,7 @@ import { quitFlow, quitTimeouts } from './quit-flow'
 import { createLifecycle } from './lifecycle'
 import { quitsWhenAllClosed, showsStartOnActivate } from './window-lifecycle'
 import { folderLog, logUncaught, createStartReport, processStartClock } from '../diagnostics'
-import { sessionParts } from './session-parts'
+import { composeSessionParts } from './aggregate-sessions'
 import { failStart, type StartFailure } from './start-failure'
 import { createRouter } from '../ipc/router'
 import { withWorkflowActors } from './workflow-actors'
@@ -123,7 +123,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     () => claudeStatus.status(),
     loggedParts.agentProviders
   )
-  const { cli, data: claudeData, attach } = sessionParts(agentProvider.sessions, sessionPreferences)
+  const session = composeSessionParts(agentProvider, agentRegistry, sessionPreferences)
+  const { cli, data: claudeData, attach } = session
   const policy = createProviderPolicy(appData, pathPlatformFor(platform.id), agentProvider.id, preferences.enabled)
   // Angemeldet vor den Bereichen der Fenster: Die Liste endet rückwärts, die
   // Terminals darin enden so vor dem Port. Der Abbau beendet jedes Terminal (und
@@ -261,7 +262,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     scopeOf,
     terminals,
     worktrees,
-    wake: studioTool.wake
+    wake: studioTool.wake,
+    directTerminalOf: session.directTerminalOf
   })
   const nativeFolders = chats.nativeFoldersFor(pathPlatformFor(platform.id), worktrees, gitFiles, sessions, terminals)
   const chat = registeredChat(providers, nativeProvider.id, policy.allows)
@@ -309,6 +311,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       imageNetwork: parts.imageNetwork,
       platform,
       cli,
+      directTerminalFor: session.directTerminalFor,
       claudeStatus,
       providersStatus,
       data: claudeData,
