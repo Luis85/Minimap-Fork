@@ -5,6 +5,16 @@ import { expect, find, findAll, inPage, page, screenshot, switchTo, waitUntil, w
 import { host } from './driver.mjs'
 
 export const project = join(e2eRoot, projectName)
+/** `count` Sessions im Hintergrund für `agents.json`; `block` hält ihre IDs von denen anderer Prüfungen fern. */
+export const backgroundSessions = (count, block, prefix) =>
+  Array.from({ length: count }, (_, index) => ({
+    sessionId: `00000000-0000-4000-8000-00000000${block}${String(index).padStart(2, '0')}`,
+    id: `${prefix}${index}`,
+    kind: 'background',
+    status: 'idle',
+    cwd: project,
+    startedAt: Date.now()
+  }))
 export const projectCard = () => find(`button*=${projectName}`)
 export const sessionHeading = (title) => find(`h2=${title}`)
 /**

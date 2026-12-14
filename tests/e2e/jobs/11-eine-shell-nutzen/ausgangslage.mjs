@@ -5,6 +5,7 @@ import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { byRole, e2eRoot, exists, find, findAll, inPage, test, waitUntil } from '../../support/harness.mjs'
 import { host } from '../../support/driver.mjs'
+import { joinedBuffer } from '../../support/terminal-text.mjs'
 
 /** Der zweite Ordner für „Ordner öffnen …“. Er bleibt liegen: Die Liste der zuletzt geöffneten im Profil nennt ihn. */
 export const otherName = 'Westlicht'
@@ -25,19 +26,7 @@ export const newTerminal = () => byRole('button', 'Neues Terminal')
 export const kept = () => inPage(() => window.minimap.shell.kept())
 
 /** Der Puffer der Shell im Feld (sonst der ersten Kachel), umbrochene Zeilen wieder als eine. */
-export const bufferText = () =>
-  inPage(() => {
-    const element =
-      document.querySelector('.shell-pane .stage .host') ?? document.querySelector('.shell-terminal .host')
-    const buffer = element?.minimapTerminal?.buffer.active
-    if (!buffer) return ''
-    let text = ''
-    for (let row = 0; row < buffer.length; row += 1) {
-      const line = buffer.getLine(row)
-      text += `${line?.isWrapped ? '' : '\n'}${line?.translateToString(true) ?? ''}`
-    }
-    return text
-  })
+export const bufferText = () => joinedBuffer('.shell-pane .stage .host', '.shell-terminal .host')
 
 /**
  * Hängt die Hooks des Jobs an den umgebenden `describe`. Nach jeder Journey endet jede Shell des Fensters

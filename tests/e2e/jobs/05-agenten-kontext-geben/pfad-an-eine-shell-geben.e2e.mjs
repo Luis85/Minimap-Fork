@@ -1,9 +1,10 @@
 // Job 05 „Agenten Kontext geben“, Use Case 5 (job.md). Die Shell ist tests/e2e/fixtures/fake-shell.cjs
 // und zeigt, was ankommt; als unbekannte Shell schreibt sie unter Windows wie PowerShell, sonst wie POSIX.
 import { join } from 'node:path'
-import { byRole, expect, find, inPage, test } from '../../support/harness.mjs'
+import { byRole, expect, find, test } from '../../support/harness.mjs'
 import { isWindows, project } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
+import { joinedBuffer } from '../../support/terminal-text.mjs'
 
 /** Wie die Shell der E2E den Pfad bekommt: unter Windows wie PowerShell, sonst wie POSIX. */
 const quoted = (name) => (isWindows ? `"${join(project, name)}" ` : `'${join(project, name)}' `)
@@ -13,17 +14,7 @@ const stage = () => find('.shell-pane .stage')
 const shellInput = () => byRole('textbox', 'Terminal input', stage())
 
 /** Der Puffer der Shell; umbrochene Zeilen wieder als eine. */
-const bufferText = () =>
-  inPage(() => {
-    const buffer = document.querySelector('.shell-terminal .host')?.minimapTerminal?.buffer.active
-    if (!buffer) return ''
-    let text = ''
-    for (let row = 0; row < buffer.length; row += 1) {
-      const line = buffer.getLine(row)
-      text += `${line?.isWrapped ? '' : '\n'}${line?.translateToString(true) ?? ''}`
-    }
-    return text
-  })
+const bufferText = () => joinedBuffer('.shell-terminal .host')
 
 nordlicht(({ openProject }) => {
   test.describe('Agenten Kontext geben › Pfad an eine Shell geben', () => {

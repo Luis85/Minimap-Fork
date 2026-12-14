@@ -5,21 +5,10 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { e2eRoot, expect, find, findAll, inPage, pause, screenshot, test, waitUntil } from '../support/harness.mjs'
 import { host } from '../support/driver.mjs'
-import { backToGrid, isMac, project } from '../support/shared.mjs'
+import { backToGrid, backgroundSessions, isMac } from '../support/shared.mjs'
 import { nordlicht } from '../support/nordlicht.mjs'
 
 const agentsFile = join(e2eRoot, 'agents.json')
-
-/** `count` Sessions im Hintergrund; `block` hält ihre IDs von denen anderer Prüfungen fern. */
-const background = (count, block, prefix) =>
-  Array.from({ length: count }, (_, index) => ({
-    sessionId: `00000000-0000-4000-8000-00000000${block}${String(index).padStart(2, '0')}`,
-    id: `${prefix}${index}`,
-    kind: 'background',
-    status: 'idle',
-    cwd: project,
-    startedAt: Date.now()
-  }))
 
 /** Schreibt die Vorlage samt `sessions`; der Rahmen nordlicht() schreibt agents.json danach zurück. */
 let seeded
@@ -106,7 +95,7 @@ nordlicht(({ openProject }) => {
 
     test('Zwanzig Kacheln, darunter vier Shells, zeigen jede ihr Terminal in derselben Größe', async () => {
       await test.step('Sechzehn Sessions, Umgebung Nordlicht öffnen', async () => {
-        await run(background(16, '02', 'zwanzig'))
+        await run(backgroundSessions(16, '02', 'zwanzig'))
         await openProject()
         await expect.poll(async () => (await tiles()).length).toBe(16)
       })
@@ -146,7 +135,7 @@ nordlicht(({ openProject }) => {
 
     test('Zwanzig Sessions: der Hauptprozess hängt nicht, und 1200 × 800 zeigt zwei Spalten mit 80 Zeichen', async () => {
       await test.step('Drei Sessions, Umgebung Nordlicht öffnen', async () => {
-        await run(background(3, '03', 'raster'))
+        await run(backgroundSessions(3, '03', 'raster'))
         await openProject()
         await waitUntil(async () => (await findAll('article.has-live .host:not(.waiting)').count()) === 3, {
           timeout: 30_000,
@@ -159,7 +148,7 @@ nordlicht(({ openProject }) => {
       const delay =
         await test.step('Siebzehn Sessions kommen dazu: zwanzig zeigen ihr Terminal, der Hauptprozess wartet nie 500 ms', async () => {
           await host.measure.eventLoopDelay.start()
-          await run(background(20, '03', 'raster'))
+          await run(backgroundSessions(20, '03', 'raster'))
           await expect(findAll('article.has-live')).toHaveCount(20, { timeout: 30_000 })
           await waitUntil(async () => (await findAll('article.has-live .host:not(.waiting)').count()) === 20, {
             timeout: 90_000,
@@ -238,7 +227,7 @@ nordlicht(({ openProject }) => {
       })
       try {
         const first = await test.step('Zwanzig Sessions: jede PTY meldet dieselbe Größe im DOM', () =>
-          run(background(count, '03', 'echt-raster')).then(() => ptySize()))
+          run(backgroundSessions(count, '03', 'echt-raster')).then(() => ptySize()))
         await test.step('240 px breiter: jede PTY meldet die neue Größe', async () => {
           await host.window.resize(projectWindow, width + 240, height)
           expect(await ptySize(first)).not.toBe(first)

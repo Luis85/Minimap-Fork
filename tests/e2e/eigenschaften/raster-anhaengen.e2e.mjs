@@ -7,21 +7,10 @@ import { join } from 'node:path'
 import { projectName, sessionTitles } from '../fixtures/fixtures.mjs'
 import { byRole, e2eRoot, expect, findAll, inPage, innerText, pause, test, waitUntil } from '../support/harness.mjs'
 import { host } from '../support/driver.mjs'
-import { isWindows, project } from '../support/shared.mjs'
+import { backgroundSessions, isWindows } from '../support/shared.mjs'
 import { nordlicht } from '../support/nordlicht.mjs'
 
 const agentsFile = join(e2eRoot, 'agents.json')
-
-/** `count` Sessions im Hintergrund mit eigenen IDs; `block` hält sie von denen anderer Prüfungen fern. */
-const background = (count, block, prefix) =>
-  Array.from({ length: count }, (_, index) => ({
-    sessionId: `00000000-0000-4000-8000-00000000${block}${String(index).padStart(2, '0')}`,
-    id: `${prefix}${index}`,
-    kind: 'background',
-    status: 'idle',
-    cwd: project,
-    startedAt: Date.now()
-  }))
 
 /** Hängt Sessions an die Vorlage; der Rahmen nordlicht() schreibt agents.json danach zurück. */
 async function run(sessions) {
@@ -44,7 +33,7 @@ nordlicht(({ openProject }) => {
   test.describe('Eigenschaft › Raster beim Anhängen', () => {
     test('Zehn Sessions hängen an, und keine Kachel steht dabei leer', async () => {
       await test.step('Zehn Sessions im Hintergrund, Umgebung Nordlicht öffnen', async () => {
-        await run(background(10, '01', 'zehn'))
+        await run(backgroundSessions(10, '01', 'zehn'))
         await openProject()
         // Alle 100 ms: Jede Terminal-Fläche zeigt ihr Bild oder sagt, was geschieht (T1).
         await inPage(() => {
@@ -86,7 +75,7 @@ nordlicht(({ openProject }) => {
 
       const before =
         await test.step('Zehn Sessions, Umgebung Nordlicht öffnen: jede Kachel zeigt ihr Terminal', async () => {
-          await run(background(10, '04', 'ziehen'))
+          await run(backgroundSessions(10, '04', 'ziehen'))
           await openProject()
           await waitUntil(() => everyTileShown(10), {
             timeout: 30_000,
@@ -110,7 +99,7 @@ nordlicht(({ openProject }) => {
 
     test('Eine Kachel, die nach vorn rückt, behält mit allen anderen ihre Größe (U6)', async () => {
       // Dieselbe ID wie die beendete Session der Vorlage: Ihre Kachel steht zuerst hinten.
-      const live = { ...background(1, '00', 'vorn')[0], sessionId: '00000000-0000-4000-8000-000000000003' }
+      const live = { ...backgroundSessions(1, '00', 'vorn')[0], sessionId: '00000000-0000-4000-8000-000000000003' }
       /** Titel der sichtbaren Kacheln in ihrer Reihenfolge. */
       const shown = () =>
         inPage(() =>

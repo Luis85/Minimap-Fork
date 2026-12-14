@@ -2,10 +2,11 @@
 // Schutz bei Links aus der Ausgabe. Die Links schreibt das nachgebaute `claude attach`
 // (tests/e2e/fixtures/terminal-fixture.cjs); den Browser ersetzt `host.mockShell('openUrl')`. Ob ein
 // Pfad eine Datei ist, prüft der Hauptprozess echt.
-import { Key, byRole, exists, expect, find, inPage, keys, pointer, test } from '../../support/harness.mjs'
+import { Key, byRole, exists, expect, find, keys, pointer, test } from '../../support/harness.mjs'
 import { host } from '../../support/driver.mjs'
 import { preview, readmeShot } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
+import { textCenter } from '../../support/terminal-text.mjs'
 import { ausgangslage, openTile, sessionPane, sessionTitle, terminalInput } from './ausgangslage.mjs'
 
 const question = () => byRole('alertdialog', 'Link öffnen?')
@@ -13,25 +14,7 @@ const question = () => byRole('alertdialog', 'Link öffnen?')
 const handPointer = () => find('.xterm-cursor-pointer', sessionPane())
 
 /** Die Mitte eines Textes im Terminal der Session, in Koordinaten des Fensters. */
-const centerOf = (text) =>
-  inPage((wanted) => {
-    // Aus Puffer und Zellgröße gerechnet: Zeilen im DOM gibt es nur unter Windows, unter macOS zeichnet WebGL.
-    const host = document.querySelector('.pane:not(.preview) .host')
-    const terminal = host?.minimapTerminal
-    const cell = terminal?._core?._renderService?.dimensions?.css?.cell
-    const screen = host?.querySelector('.xterm-screen')?.getBoundingClientRect()
-    if (!terminal || !cell || !screen) return undefined
-    const buffer = terminal.buffer.active
-    for (let row = 0; row < terminal.rows; row += 1) {
-      const at = (buffer.getLine(buffer.viewportY + row)?.translateToString(true) ?? '').indexOf(wanted)
-      if (at < 0) continue
-      return {
-        x: Math.round(screen.x + (at + wanted.length / 2) * cell.width),
-        y: Math.round(screen.y + (row + 0.5) * cell.height)
-      }
-    }
-    return undefined
-  }, text)
+const centerOf = (text) => textCenter('.pane:not(.preview) .host', text)
 
 /**
  * Fährt über `text`, bis `shown` wahr ist (xterm meldet das Darüberfahren nur beim Wechsel der Zelle,

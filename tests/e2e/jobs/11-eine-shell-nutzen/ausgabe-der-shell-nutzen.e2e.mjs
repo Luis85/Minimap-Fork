@@ -5,6 +5,7 @@ import { Key, byRole, exists, expect, find, inPage, keys, pointer, test } from '
 import { host } from '../../support/driver.mjs'
 import { isMac, preview } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
+import { anchorState, selectWrappedLine, textCenter, writeTerminal } from '../../support/terminal-text.mjs'
 import { ausgangslage, bufferText, newTerminal, shellInput, shellPane } from './ausgangslage.mjs'
 
 const terminalHost = '.shell-pane .stage .host'
@@ -24,75 +25,16 @@ async function openShell(openProject) {
 }
 
 /** Schreibt Ausgabe in das Terminal der Shell im Feld, Stück für Stück. */
-const writeOutput = (...chunks) =>
-  inPage(
-    async ({ selector, chunks }) => {
-      const terminal = document.querySelector(selector)?.minimapTerminal
-      if (!terminal) throw new Error('Das Terminal fehlt.')
-      for (const chunk of chunks) await new Promise((done) => terminal.write(chunk, done))
-    },
-    { selector: terminalHost, chunks }
-  )
+const writeOutput = (...chunks) => writeTerminal(terminalHost, chunks)
 
 /** Wo der Anker relativ zum sichtbaren Ausschnitt steht; mit `seek` scrollt es vorher zu ihm. */
-const scrollState = (seek = false) =>
-  inPage(
-    ({ selector, anchor, seek }) => {
-      const terminal = document.querySelector(selector)?.minimapTerminal
-      const buffer = terminal?.buffer.active
-      if (!buffer) return null
-      let anchorRow = 0
-      while (anchorRow < buffer.length && buffer.getLine(anchorRow)?.translateToString(true) !== anchor) anchorRow += 1
-      if (seek && anchorRow < buffer.length) terminal.scrollToLine(anchorRow)
-      return {
-        cols: terminal.cols,
-        top: buffer.getLine(buffer.viewportY)?.translateToString(true),
-        scrolledBack: buffer.viewportY > 0 && buffer.viewportY < buffer.baseY,
-        anchorOffset: anchorRow < buffer.length ? anchorRow - buffer.viewportY : null
-      }
-    },
-    { selector: terminalHost, anchor, seek }
-  )
+const scrollState = (seek = false) => anchorState(terminalHost, anchor, seek)
 
 /** Wählt die lange Zeile im sichtbaren Ausschnitt aus, über alle ihre umgebrochenen Zeilen. */
-const selectLongLine = () =>
-  inPage((selector) => {
-    const terminal = document.querySelector(selector)?.minimapTerminal
-    const buffer = terminal?.buffer.active
-    for (let row = buffer?.viewportY ?? 0; buffer && row < buffer.viewportY + terminal.rows; row += 1) {
-      if (!buffer.getLine(row)?.translateToString(true).startsWith('Auswahl ')) continue
-      let last = row
-      while (buffer.getLine(last + 1)?.isWrapped) last += 1
-      terminal.focus()
-      terminal.selectLines(row, last)
-      return { rows: last - row + 1, selection: terminal.getSelection().trimEnd() }
-    }
-    return null
-  }, terminalHost)
+const selectLongLine = () => selectWrappedLine(terminalHost, 'Auswahl ')
 
 /** Die Mitte eines Textes im Terminal der Shell, in Koordinaten des Fensters. */
-const centerOf = (text) =>
-  inPage(
-    ({ selector, wanted }) => {
-      // Aus Puffer und Zellgröße gerechnet: Zeilen im DOM gibt es nur unter Windows, unter macOS zeichnet WebGL.
-      const element = document.querySelector(selector)
-      const terminal = element?.minimapTerminal
-      const cell = terminal?._core?._renderService?.dimensions?.css?.cell
-      const screen = element?.querySelector('.xterm-screen')?.getBoundingClientRect()
-      if (!terminal || !cell || !screen) return undefined
-      const buffer = terminal.buffer.active
-      for (let row = 0; row < terminal.rows; row += 1) {
-        const at = (buffer.getLine(buffer.viewportY + row)?.translateToString(true) ?? '').indexOf(wanted)
-        if (at < 0) continue
-        return {
-          x: Math.round(screen.x + (at + wanted.length / 2) * cell.width),
-          y: Math.round(screen.y + (row + 0.5) * cell.height)
-        }
-      }
-      return undefined
-    },
-    { selector: terminalHost, wanted: text }
-  )
+const centerOf = (text) => textCenter(terminalHost, text)
 
 // ohne Namen: Den Handzeiger über einem Link setzt xterm als Klasse, ohne zugänglichen Namen.
 const handPointer = () => find('.xterm-cursor-pointer', shellPane())
