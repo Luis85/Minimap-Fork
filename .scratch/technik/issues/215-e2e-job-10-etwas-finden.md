@@ -41,7 +41,7 @@ Kategorien: **1** Schritt einer Journey; **2** gehört nach unten, der Test ist 
 | 18-a „öffnet mit `/` im Baum, zeigt bei Enter die Datei und scrollt im Baum zu ihr“ | 18:60 | 1 | UC 1 „Die gefundene Datei steht in der Vorschau und markiert im Baum“; Verdrahtung von `/` auch `SidePanel.test.ts:139` |
 | 18-b „öffnet aus dem Menü mit „Dateien“; Strg+Enter öffnet die Datei daneben“ | 18:75 | | |
 | · „Datei suchen …“ im Menü öffnet mit „Dateien“, Enter öffnet | 18:77 | 1 | UC 1, Abzweig „Aus „Datei suchen …“ im Menü gewählt, steht die Datei in der Vorschau“ |
-| · Strg+Enter öffnet daneben | 18:88 | 3 | `AppSearch.files.test.ts:107` (Strg+Enter ruft `showFileBeside`), `tests/unit/renderer/src/stores/view.navigate.test.ts:163`; ist schon eine Datei offen, teilt auch Enter (`frame/main-view.ts`, `open`), darum sah die Journey den Unterschied nicht (Rot sehen) |
+| · Strg+Enter öffnet daneben | 18:88 | 3 | `AppSearch.files.test.ts:107` (Strg+Enter ruft `showFileBeside`), `tests/unit/renderer/src/stores/view.navigate.test.ts:163`; ist schon eine Datei offen, teilt auch Enter (`src/renderer/src/frame/main-view.ts`, `open`), darum sah die Journey den Unterschied nicht (Rot sehen) |
 | 18-c „öffnet sich nicht über einem Dialog“ | 18:95 | 3 | `tests/unit/renderer/src/stores/dialogs.test.ts:55` (über keinem Overlay) und `:64` (über einem Dialog nicht); der Weg aus dem Menü ist derselbe wie im Abzweig von UC 1 |
 | 18-d „liegt über dem Terminal, das Esc erst nach dem Schließen wieder bekommt“ | 18:111 | 1 | UC 3, Abzweig „Aus dem Terminal gesucht, bekommt die Session weder Strg+K noch das Esc der Suche“ (zusammen mit 32-d, dieselben Grenzen); geöffnet mit Strg+K statt über das Menü |
 | 32-a „auf der Startseite öffnet die Lupe die Suche mit nur „Alle“ und „Aktionen““ | 32-suche:37 | 3 | `AppSearch.test.ts:154` (Reiter, Platzhalter, nur „Ordner öffnen …“); Lupe auf der Startseite `TitleBar.test.ts:95`; Rückgabe des Fokus durch das `<dialog>`: UC 2 Schritt 6, UC 3 Abzweig Schritt 5 |
@@ -63,7 +63,7 @@ Kategorien: **1** Schritt einer Journey; **2** gehört nach unten, der Test ist 
 
 **Neustart (32-e):** Die Journey hat keinen Neustart. Sie lädt das Fenster neu, dann liest die Seite die Liste aus dem Hauptprozess wie ein neues Fenster; Schritt 4 prüft `recent-items.json` im Profil. Was der Hauptprozess beim Start aus der Datei liest, prüfen `tests/unit/main/environment/recent-items.test.ts:32` und `tests/unit/main/ipc/routes/recent.test.ts` mit echtem Dateisystem. Das spart einen Neustart im Budget der Stufe (wie technik/214 bei 41-a).
 
-**Kein `pause` mehr:** 18-c, 18-d und 32-d warteten eine feste Zeit, um zu zeigen, dass nichts geschieht. Der Abzweig von UC 3 schickt nach dem Schließen ein Esc und erwartet genau dieses eine in der Mitschrift.
+**Kein `pause` mehr:** 18-c, 18-d und 32-d warteten eine feste Zeit, um zu zeigen, dass nichts geschieht. Der Abzweig von UC 3 tippt nach dem Schließen „x“ und Esc ins Terminal und erwartet genau `x` und Esc in der Mitschrift; ein durchgerutschtes Strg+K oder Esc der Suche stünde davor.
 
 **Was in `tests/e2e/fake/` bleibt:** `22b-session-baum-menue.e2e.mjs` behält die Fälle für technik/212 und technik/211; nur 22b-d und die Importe `innerText` und `backToGrid` sind entfernt, der Kopfkommentar bleibt (technik/211 ändert dieselbe Datei). `18-datei-suchen`, `32-suche`, `32-suche-text`, `32b-suche-quellen` und `22-session-baum` sind gelöscht; `support/session-tree.mjs` bleibt, `support/workflow-board.mjs` nennt 32b nicht mehr.
 
@@ -96,5 +96,10 @@ Kategorie 2 kam nicht vor; neue Unit- oder Komponententests gibt es nicht.
 | Rot 3 | Eine Datei nach ihrem Namen öffnen | 0 | 0 | 3 | 3,9 min mit Warten auf die Sperre |
 | Grün | Etwas finden | 8 | 0 | 0 | 45 s |
 | Rest | Session-Baum (sessions/42), was in `22b` bleibt | 2 | 0 | 0 | 28 s |
+| Grün 2 | Etwas finden, nach Typprüfung, Format und dem Zeichen vor dem Esc (UC 3 Abzweig, Schritt 6) | 8 | 0 | 0 | 40 s |
 
 Journeys neu: 8. Alte Fälle entfernt: 16 (14 eigene, dazu 22-c und 22b-d von technik/208). `tests/e2e/run.mjs` (Mindestzahl), `shared.mjs`, `driver.mjs` und `fixtures.mjs` unverändert; geändert sind `tests/e2e/fake/22b-session-baum-menue.e2e.mjs` (nur 22b-d und zwei Importe entfernt) und der Kopfkommentar von `tests/e2e/support/workflow-board.mjs`. `tests/e2e/timings.json` nennt die gelöschten Dateien noch (technik/219). README-Bilder: Die eigenen Dateien machten keine.
+
+**Für technik/219 (nicht geändert, gemeinsame Werkzeuge):** `scripts/lib/e2e-affected.mjs` nennt die gelöschten Dateien noch (`INBOX`: `32-suche-text`, `32b`; `EXPLORER` und `SEARCH`: `18-`, `22-`, `32-`, `32b`), die Journeys unter `jobs/10-etwas-finden/` kennt es nicht. In `tests/e2e/support/session-tree.mjs` haben `childId`, `focusIn`, `transcriptOf`, `background` und `backToGrid` keinen Nutzer mehr; die Datei bleibt, solange technik/211 und technik/212 22b brauchen.
+
+**Offene Produktfrage:** `docs/user-flows.md` Ablauf 17, Punkt 3 liest sich, als öffne nur Cmd+Enter eine Datei daneben. Ist schon eine Datei offen, teilt auch Enter die Ansicht (`src/renderer/src/frame/main-view.ts`, `open`); das zeigte Rot 1. Entweder ist das gewollt und der Ablauf nennt es, oder Enter soll die Datei im Feld ersetzen.

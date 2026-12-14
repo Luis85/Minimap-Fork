@@ -123,9 +123,10 @@ nordlicht(({ openProject }) => {
         await expect(terminalInput()).toBeFocused()
       })
 
-      await test.step('Noch einmal Esc: die Session bekommt genau dieses eine Esc', async () => {
-        await keys(Key.Escape)
-        await expect.poll(() => received(attachId)).toBe('\x1b')
+      await test.step('„x“ und Esc im Terminal: die Session bekommt genau diese beiden Tasten', async () => {
+        // Ein Zeichen vor dem Esc: Kam Strg+K oder das Esc der Suche an, stünde es davor.
+        await keys('x', Key.Escape)
+        await expect.poll(() => received(attachId)).toBe('x\x1b')
       })
     })
   })

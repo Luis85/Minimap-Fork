@@ -97,7 +97,7 @@ Datei: `ueber-die-lupe-oeffnen.e2e.mjs`
 3. Strg+K als echter Tastendruck → das Feld der Suche hat die Tastatur.
 4. „nav“ tippen → `navigation.ts` unter den Treffern.
 5. Esc → die Suche ist zu, die Tastatur wieder im Terminal.
-6. Noch einmal Esc → die Mitschrift `eingabe-<attachId>` enthält genau dieses eine Esc.
+6. „x“ und Esc im Terminal → die Mitschrift `eingabe-<attachId>` enthält genau `x` und Esc (kein Strg+K, kein Esc der Suche davor).
 
 ## 4. Text in Dateien und Chats finden
 
