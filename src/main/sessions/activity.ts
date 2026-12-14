@@ -423,9 +423,17 @@ export function watchActivity(
     },
     async sessionIdOf(attachId: string) {
       // Nicht die laufende Abfrage: Sie kann älter als die Session sein.
+      const reconcile = sources.background?.discovery(attachId)
       const listed = await query(Date.now())
       // Auch das Anhängen danach darf keine ältere Abfrage mehr mitbenutzen.
       attachQuery = undefined
+      // Ein kurzer Auftrag kann vor dem nächsten Takt enden. Erst den frischen
+      // Stand sichtbar machen, dann die zugehörige Startreservierung abgeben.
+      if (reconcile && !disposed && latest?.snapshot === listed) {
+        sessions = listed
+        await reconcile(listed, () => list(true))
+        if (!disposed) changed()
+      }
       return byAttachId(listed).get(attachId)
     },
     detailsOf,

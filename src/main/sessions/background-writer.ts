@@ -16,15 +16,15 @@ export interface ManualWriter {
 
 /** Die kurze ID ist bereits ein Startbeleg, auch wenn die Abfrage der vollen ID später scheitert. */
 export function backgroundWriter(parts: ManualWriter, cwd: AbsolutePath, lease?: Disposable) {
-  let accepted: AttachId | undefined
   return {
     accepted(id: AttachId) {
-      accepted = id
+      if (!lease || !parts.holdBackground) return
+      parts.holdBackground({ attachId: id, cwd, lease })
+      lease = undefined
     },
     dispose() {
-      if (!lease) return
-      if (accepted && parts.holdBackground) parts.holdBackground({ attachId: accepted, cwd, lease })
-      else lease.dispose()
+      lease?.dispose()
+      lease = undefined
     }
   }
 }
@@ -35,8 +35,8 @@ export function pendingBackground() {
   function release(writer: PendingWriter) {
     if (pending.delete(writer)) writer.lease.dispose()
   }
-  function begin() {
-    const before = [...pending]
+  function begin(attachId?: string) {
+    const before = [...pending].filter((writer) => !attachId || writer.attachId === attachId)
     return async (live: Map<SessionId, TrackedActivity>, stopped: () => Promise<ListedAgent[]>) => {
       if (!before.length) return
       const missing: PendingWriter[] = []
@@ -54,7 +54,10 @@ export function pendingBackground() {
       }
     }
   }
-  return { hold: (writer: PendingWriter) => pending.add(writer), begin }
+  function discovery(id: string) {
+    return [...pending].some((writer) => writer.attachId === id) ? begin(id) : undefined
+  }
+  return { hold: (writer: PendingWriter) => pending.add(writer), begin, discovery }
 }
 
 function confirmedEnd(writer: PendingWriter, all: ListedAgent[]) {
