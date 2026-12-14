@@ -85,7 +85,7 @@ Die Session-Karten stehen oben, direkt unter „Zustand und Schritt“; Variante
 
 - Q53: Klick auf eine Datei öffnet sie; ± am Ende des Namens öffnet den Diff.
 - Q54: Suchfeld „Dateien filtern“ über beiden Dateilisten, Zahl „n von m“.
-- Q55: Commits klappen auf zu Nachricht (ohne Betreff) und Dateien; ± zeigt den Diff im Commit. Braucht eine weitere Ergänzung von ADR 0016.
+- Q55: Commits klappen auf zu Nachricht (ohne Betreff) und Dateien; ± zeigt den Diff im Commit. ADR 0016 ist dafür ergänzt.
 - Q56: Gelöschte Dateien stehen durchgestrichen, das Wort „gelöscht“ bleibt.
 
 ## Für den Clickdummy zu entscheiden (vor dem 2026-12-14)
