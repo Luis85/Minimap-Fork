@@ -287,6 +287,8 @@ button, input, select, textarea { font: inherit; }
 .file-line { gap: 4px; }
 .file-line .file-name { flex: 0 1 auto; min-width: 0; padding: 0; color: inherit; background: none; border: 0; font-family: var(--mono); font-size: var(--text-s); text-align: left; cursor: pointer; }
 .file-line .path { flex: 0 1 auto; }
+/* Neu (Q56): gelöschte Datei durchgestrichen, das Wort „gelöscht“ bleibt daneben. */
+.file-line.gone .path { text-decoration: line-through; color: var(--hidden); }
 .file-line .gap { flex: 1; }
 .file-line .word { margin-inline-start: 6px; }
 .diff-button { display: inline-grid; flex: none; place-items: center; width: 24px; height: 24px; padding: 0; color: var(--hidden); background: none; border: 0; border-radius: var(--radius-s); cursor: pointer; }
@@ -994,7 +996,7 @@ function fileRow(f, commit = null) {
   const name = `${f.from ? `<bdi>${esc(f.from)}</bdi><span class="rename-arrow" aria-hidden="true">→</span>` : ''}<bdi>${esc(f.path)}</bdi>`
   const nameEl = gone ? `<span class="path truncate">${name}</span>` : `<button type="button" class="path truncate file-name" data-file="${esc(f.path)}">${name}</button>`
   const diff = `<button type="button" class="diff-button" data-diff="${esc(f.path)}"${commit ? ` data-commit="${commit}"` : ''} aria-label="Diff von ${esc(f.path)}${commit ? ' in ' + commit : ''}" title="Diff">${icon('diff')}</button>`
-  return `<div class="file-row file-line${gone ? '' : ' openable'}"${gone ? '' : ` data-file="${esc(f.path)}"`}>${nameEl}${diff}<span class="gap"></span><span class="word">${esc(f.word)}</span>${f.staging ? `<span class="staging">${f.staging}</span>` : ''}${linesHtml(f)}</div>`
+  return `<div class="file-row file-line${gone ? ' gone' : ' openable'}"${gone ? '' : ` data-file="${esc(f.path)}"`}>${nameEl}${diff}<span class="gap"></span><span class="word">${esc(f.word)}</span>${f.staging ? `<span class="staging">${f.staging}</span>` : ''}${linesHtml(f)}</div>`
 }
 
 /* Alle lebenden Sessions als Kacheln gleich unter dem Block; „braucht dich“ zuerst, noch vor der Karte „Neue Session“,
