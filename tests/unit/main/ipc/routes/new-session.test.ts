@@ -37,3 +37,41 @@ it('sagt dem Dialog, ob es Befehle der Vorbereitung gibt (worktree-management/06
   expectsSetup.mockResolvedValueOnce(false)
   expect(await route.call(newSession.worktreeForm, {}, { id: 1 } as Page)).not.toHaveProperty('prepares')
 })
+
+it.each(['belegt', 'Umgebung gewechselt', 'Erlaubnis widerrufen'])(
+  'prüft die manuelle Belegung vor dem Terminalstart und gibt sie genau einmal frei (%s)',
+  async (fall) => {
+    let path = '/repo'
+    let allowed = true
+    const dispose = vi.fn()
+    const done = vi.fn()
+    const claimWriter = vi.fn(async () => {
+      if (fall === 'belegt') return { reason: 'busy' }
+      if (fall === 'Umgebung gewechselt') path = '/anderes'
+      if (fall === 'Erlaubnis widerrufen') allowed = false
+      return { value: { dispose } }
+    })
+    const dependencies = {
+      registry: { environmentOf: () => ({ path }) },
+      checkout: { nativeSessions: { claimWriter }, system: { dialog: { message: vi.fn() } } },
+      platform: { id: 'linux' },
+      files: { kind: async () => 'folder' },
+      terminalAllowed: () => allowed,
+      terminals: { beginStart: () => done }
+    } as unknown as NewSessionRouteDependencies
+    const route = routeHarness<Page>((router) => routeNewSession(router, dependencies))
+    const page = { id: 1, isDestroyed: () => false } as Page
+    const result = await route.call(
+      newSession.start,
+      {
+        requestId: 1,
+        request: { folder: '', name: '', prompt: '', remember: false }
+      },
+      page
+    )
+    expect(claimWriter).toHaveBeenCalledWith('/repo', '/repo', expect.objectContaining({ kind: 'terminal' }))
+    expect(result).toMatchObject({ ok: false, failure: { kind: allowed ? 'busy' : 'invalid-input' } })
+    expect(done).toHaveBeenCalledWith()
+    expect(dispose).toHaveBeenCalledTimes(fall === 'belegt' ? 0 : 1)
+  }
+)

@@ -155,7 +155,7 @@ Rules:
 - The No Drop Shadow Rule. Surfaces never cast shadows.
 Don't:
 - Don't use neon or "gamer" dark-mode styling: no glows, gradients or saturated colour on dark.
-- Don't make it look like a chat app: no message bubbles or avatars for sessions.
+- Keep session lists and tiles free of message bubbles and avatars. Inside an agent conversation, use right-aligned bubbles for the user's messages. Keep answers and tool results on the reading axis.
 - Don't add IDE clutter: no toolbars, tab strips or extra panels for their own sake.
 - Don't use a status hue as decoration, brand colour, column colour or ticket-state colour.
 - Don't mark a card or row with a coloured bar down one side; use the full frame, a tint of the ground, or a dot with a word.

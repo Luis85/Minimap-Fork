@@ -22,6 +22,9 @@ interface EnvironmentPage {
   page: Page
 }
 
+/** Zustimmung zum Schließen. Erst nach allen Rückfragen darf das Fenster Aufträge stoppen. */
+export type ClosePermission = true | { stop(): Promise<void | boolean> }
+
 export interface WindowRegistry {
   /** Die Umgebung, die die Seite zeigt. `null`: die Startseite oder kein Fenster der App. */
   environmentOf(page: Pick<Page, 'id'>): OpenEnvironment | null
@@ -36,11 +39,11 @@ export interface WindowRegistry {
   /** `null`, wenn das Fenster mit der Startseite nicht offen ist. */
   startPage(): Page | null
   /**
-   * Schließt das Fenster der Seite; es fragt dabei vielleicht nach. Mit
-   * `shellsAsked` fragt es nicht noch einmal nach Shells: Ein Wechsel der
+   * Schließt das Fenster der Seite. Mit `permission` fragt es nicht
+   * noch einmal nach Shells und Aufträgen. Ein Wechsel der
    * Umgebung hat das vor dem Öffnen getan (terminal/44, Entscheidung 18).
    */
-  closePage(pageId: number, options?: { shellsAsked?: boolean }): void
+  closePage(pageId: number, permission?: ClosePermission): void
   /** Fortschritt in Taskleiste und Titel des Fensters, etwa beim Beenden. `undefined` nimmt ihn weg. */
   setProgress(pageId: number, text: string | undefined): void
   /** Zeigt am Fenster und an der App, welche Sessions der Umgebung dich brauchen. */

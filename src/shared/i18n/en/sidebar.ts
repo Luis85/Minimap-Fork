@@ -36,7 +36,7 @@ export const sidebar: SidebarMessages = {
     noSessions: 'No running sessions available.',
     noTerminals: 'No terminals available.'
   },
-  tabs: { sessions: 'Work', explorer: 'Files', worktrees: 'Worktrees' },
+  tabs: { sessions: 'Work', explorer: 'Files', worktrees: 'Worktrees', studio: 'Studio' },
   sessions: 'Sessions',
   worktreeList: {
     label: 'Worktrees',

@@ -44,12 +44,14 @@ type Applied = { text: string } | { refused: RefusalReason }
 /**
  * Was eine Änderung über die Umgebung wissen muss. `reference`: der geprüfte
  * Pfad einer neuen Referenz, `null`, wenn er nach draußen zeigt.
- * `boardTickets`: alle Tickets des Boards. `featureSunset`: Ist das Feature
- * des Tickets eingestellt?
+ * `boardTickets`: alle Tickets des Boards, `boardDoneInMain` dazu
+ * `WorkflowSnapshot.doneInMain` für die Blocker (Q58). `featureSunset`: Ist
+ * das Feature des Tickets eingestellt?
  */
 export interface ChangeFacts {
   reference?: string | null | undefined
   boardTickets?: readonly Ticket[] | undefined
+  boardDoneInMain?: readonly string[] | undefined
   featureSunset?: boolean | undefined
 }
 
@@ -145,7 +147,8 @@ function resolveIfAllowed({ ticket, text, facts }: ChangeContext): Applied {
   const tickets = facts.boardTickets ?? []
   const refusal = closeRefusal(
     ticket,
-    tickets.map((one) => (one.path === ticket.path ? ticket : one))
+    tickets.map((one) => (one.path === ticket.path ? ticket : one)),
+    facts.boardDoneInMain ?? []
   )
   if (refusal) return { refused: refusal }
   return { text: resolveTicket(text, statusOf(ticket)) }

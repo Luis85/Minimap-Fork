@@ -7,7 +7,7 @@ import { gitEnvironment, spawnGit } from '@src/main/adapters/platform/git-launch
 import { cleanUpPreview } from '@src/main/git/worktree-cleanup'
 import { createWorktreeMemory } from '@src/main/git/worktree-memory'
 import { createWorktreeRemoval } from '@src/main/git/worktree-removal'
-import { fakeAppData } from '@tests/fakes/claude-data'
+import { fakeAppData } from '@tests/fakes/app-data'
 import { fakeWorktreeFiles } from '@tests/fakes/worktree-files'
 
 /** Eine eigene Git-Konfiguration, auch bei Aufruf aus einem Git-Hook. */

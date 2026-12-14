@@ -58,7 +58,7 @@ const query = computed(() => navigation.featureQuery.trim())
 const searching = computed(() => query.value !== '')
 
 /** Zähler je sichtbarem Feature, einmal gerechnet (`featureStats`). */
-const stats = computed(() => featureStats(visible.value, board.ticketsOf, board.tickets))
+const stats = computed(() => featureStats(visible.value, board.ticketsOf, board.tickets, board.doneInMain))
 
 /** Offene Tickets der sichtbaren Features, für die Kopfzeile. */
 const openTotal = computed(() => openTotalOf(stats.value))

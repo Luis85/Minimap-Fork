@@ -24,7 +24,9 @@ import PaneTerminal from '../terminal/PaneTerminal.vue'
 import ShellPane from '../terminal/ShellPane.vue'
 import ReadingView from '../sessions/ReadingView.vue'
 
+const NativeChat = defineAsyncComponent(() => import('../sessions/NativeChat.vue'))
 /** Ein leeres Feld lädt erst, wenn es eins gibt (Budget für den Einstieg, technik/142). */
+const RunMonitor = defineAsyncComponent(() => import('../workflows/monitor/RunMonitor.vue'))
 const EmptyPane = defineAsyncComponent(() => import('./EmptyPane.vue'))
 const EmptyDropZone = defineAsyncComponent(() => import('./EmptyDropZone.vue'))
 /** Die Worktree-Kopie eines Tickets (worktree-management/23) lädt erst, wenn es eine gibt. */
@@ -41,10 +43,18 @@ const terminal = useTemplateRef('terminal')
 
 const terminalId = computed(() => terminalOf(props.pane.content))
 const readingId = computed(() => readingOf(props.pane.content))
+const nativeSession = computed(() =>
+  props.sessions.find((item) => item.kind === 'native' && item.id === (terminalId.value ?? readingId.value))
+)
 const filePath = computed(() => fileOf(props.pane.content))
 const shellId = computed(() => shellOf(props.pane.content))
 const ticketCopy = computed(() => ticketCopyOf(props.pane.content))
 const worktreeFile = computed(() => worktreeFileOf(props.pane.content))
+function nativeTitle(session: Session) {
+  return session.title ?? session.model ?? session.cwd
+}
+const showPaneZones = computed(() => drag.zonesShown && drag.draggedPane !== props.pane.id)
+const showEmptyZone = computed(() => drag.centerShown && !props.pane.content && !props.pane.locked)
 /** Mehr als ein Feld und dieses hat die Tastatur: hervorgehoben. */
 const current = computed(() => mainView.isSplit && mainView.activePane === props.pane.id)
 /** Ein anderes Feld ist vergrößert: Dieses bleibt angehängt, ist aber unsichtbar und ohne Tastatur. */
@@ -129,6 +139,21 @@ function typeAhead(event: KeyboardEvent): void {
       @back="emit('back')"
       @close="terminals.closePane(pane.id)"
     />
+    <NativeChat
+      v-else-if="nativeSession"
+      :key="nativeSession.id"
+      :session-id="nativeSession.id"
+      :cwd="nativeSession.cwd"
+      :pane="pane.id"
+      :title="nativeTitle(nativeSession)"
+    />
+    <RunMonitor
+      v-else-if="pane.content?.kind === 'workflowRun'"
+      :run-id="pane.content.runId"
+      :active="hasKeys"
+      embedded
+      @close="terminals.closePane(pane.id)"
+    />
     <TicketCopyPreview
       v-else-if="ticketCopy"
       :key="`copy:${ticketCopy.worktree}:${ticketCopy.path}`"
@@ -187,8 +212,8 @@ function typeAhead(event: KeyboardEvent): void {
       @back="emit('back')"
     />
     <EmptyPane v-else :pane="pane.id" :unresolved="pane.unresolved" :class="{ current }" />
-    <PaneDropZones v-if="drag.zonesShown && drag.draggedPane !== pane.id" :pane="pane.id" />
-    <EmptyDropZone v-if="drag.centerShown && !pane.content && !pane.locked" :pane="pane.id" />
+    <PaneDropZones v-if="showPaneZones" :pane="pane.id" />
+    <EmptyDropZone v-if="showEmptyZone" :pane="pane.id" />
   </section>
 </template>
 

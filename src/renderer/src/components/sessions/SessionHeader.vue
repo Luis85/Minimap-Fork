@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, useTemplateRef } from 'vue'
+import { computed, useTemplateRef, defineAsyncComponent } from 'vue'
 import type { Session } from '../../../../shared/session'
 import { useMessages } from '../../composables/use-i18n'
 import { usePaneHandle } from '../../composables/use-pane-handle'
 import { useSessionOf } from '../../composables/use-session-of'
 import {
   hasFailed,
+  headerOrigin,
   isStarting,
   startStatusText,
   startTitle,
@@ -13,9 +14,11 @@ import {
   subagentTooltip
 } from '../../sessions/session-facts'
 import type { PaneId } from '../../../../shared/pane'
-import { endingStatus, originTitle, originWord, statusClass, statusHint } from '../../sessions/status'
+import { endingStatus, originTitle, statusClass, statusHint } from '../../sessions/status'
 import { useNoticesStore } from '../../stores/notices'
+import { providerLabel } from '../../sessions/session-identity'
 import { stopOption, useTerminalsStore } from '../../stores/terminals'
+import { useSessionsStore } from '../../stores/sessions'
 import { useViewStore } from '../../stores/view'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
 import { useWorktreesStore } from '../../stores/worktrees'
@@ -37,6 +40,7 @@ import type { SessionId } from '../../../../shared/brands'
  * Teilen, Vergrößern, Schließen) und ✕. Unter 330 px stehen Raster-Popup und
  * Vergrößern nur noch im ⋯-Menü.
  */
+const NativeTerminalLink = defineAsyncComponent(() => import('./NativeTerminalLink.vue'))
 const props = defineProps<{
   /** Ohne ID: die neue Session, solange sie startet. */
   sessionId?: SessionId | undefined
@@ -49,6 +53,7 @@ const props = defineProps<{
 defineEmits<{ 'take-over': [] }>()
 
 const terminals = useTerminalsStore()
+const inventory = useSessionsStore()
 
 const mainView = useViewStore()
 const notices = useNoticesStore()
@@ -75,10 +80,11 @@ const ending = computed(() => endingStatus(notices.stopPhaseOf(props.sessionId))
 const statusText = computed(
   () =>
     ending.value?.text ??
-    startStatusText(session.value?.status, build.value, {
+    (startStatusText(session.value?.status, build.value, {
       starting: starting.value,
       failed: failed.value
-    })
+    }) ||
+      inventory.statusFallback(props.sessionId))
 )
 /** Der gewünschte Name, sonst „Neue Session“, bleibt, bis die Session einen Titel hat. */
 const titleText = computed(() => startTitle(session.value, build.value, starting.value))
@@ -100,8 +106,8 @@ const statusTitle = computed(
  */
 const agentCount = computed(() => subagentCount(session.value?.subagents))
 const agentList = computed(() => subagentTooltip(session.value?.subagents))
-/** Im Worktree stehen Worktree und Branch an Stelle des Orts (Clickdummy worktree-management). */
-const originText = computed(() => (worktree.value ? '' : originWord(session.value ?? {})))
+/** Im Worktree stehen Worktree und Branch an Stelle des Orts, außer „automatisch“ (`headerOrigin`). */
+const originText = computed(() => headerOrigin(session.value ?? {}, !!worktree.value))
 /** Der Worktree der Session: Name, Zustand als Wort und Branch (worktree-management/08). */
 const worktree = computed(() => sessionWorktree(session.value, worktrees.worktrees, workflow.tickets))
 /** Ein Worktree, den Git noch nennt, hat eine Ansicht: Der Name führt zu ihr (worktree-management/22). */
@@ -109,7 +115,9 @@ const worktreePath = computed(() => {
   const path = session.value?.worktree
   return worktrees.worktrees.some((known) => known.path === path) ? path : undefined
 })
-/** Geteilt und dieses Feld hat die Tastatur: Die Kopfzeile ist hervorgehoben. */
+const showSplit = computed(() => !!props.sessionId || placeholderButtons.value)
+const showMenu = computed(() => props.pane !== undefined || !!session.value)
+/** Bei geteilter Ansicht hebt der Tastaturfokus dieses Feld hervor. */
 const active = computed(() => mainView.isSplit && props.pane !== undefined && mainView.activePane === props.pane)
 </script>
 
@@ -134,6 +142,7 @@ const active = computed(() => mainView.isSplit && props.pane !== undefined && ma
           <span class="status-word" :class="{ empty: !statusText, busy: !!ending }" :title="statusTitle"
             ><span v-if="ending" class="spinner small" aria-hidden="true"></span>{{ statusText }}</span
           >
+          <span v-if="session" class="fact">{{ providerLabel(session, t.providerSettings) }}</span>
           <SessionWorktree v-if="worktree" class="fact" :worktree="worktree" :path="worktreePath" />
           <span v-if="session?.model" class="fact model" :title="t.environment.sessionHeader.model">{{
             session.model
@@ -146,11 +155,12 @@ const active = computed(() => mainView.isSplit && props.pane !== undefined && ma
         </p>
       </div>
       <div class="actions">
+        <NativeTerminalLink :id="sessionId" />
         <button v-if="takeOver" type="button" class="button" @click="$emit('take-over')">
           {{ t.environment.sessionHeader.takeOver }}
         </button>
         <ResumeButton :session="session" />
-        <SplitSessionButton v-if="sessionId || placeholderButtons" :pane="pane" :disabled="!sessionId" />
+        <SplitSessionButton v-if="showSplit" :pane="pane" :disabled="!sessionId" />
         <MaximizeButton :pane="pane" />
         <!-- Bis die Session bekannt ist, steht ⋯ schon da, ausgegraut. -->
         <button
@@ -163,7 +173,7 @@ const active = computed(() => mainView.isSplit && props.pane !== undefined && ma
           <AppIcon name="more" />
         </button>
         <PaneMenu
-          v-else-if="pane !== undefined || session"
+          v-else-if="showMenu"
           ref="paneMenu"
           :pane="pane"
           :session="session"

@@ -20,8 +20,12 @@ const FAILURE_KINDS = [
   'bypass-disclaimer',
   /** `claude --bg` im Terminal der App hat ohne neue Session aufgehört, etwa nach einem Nein. */
   'ended-in-terminal',
+  /** Die Plattform hat sicher keinen Prozess gestartet. Anders als bei Verbindungsverlust darf die Belegung enden. */
+  'not-started',
   /** `claude` ist gescheitert oder hat etwas anderes getan als erwartet. */
   'cli-failed',
+  /** Erfolgreicher CLI-Aufruf ohne verwertbare Startbestätigung. */
+  'unclear-start',
   /** Die Eingabe passt nicht, etwa ein leerer Name. */
   'invalid-input',
   /** Gerade nicht: Die Session wird geändert oder ist beschäftigt. */

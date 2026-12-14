@@ -59,6 +59,12 @@ export function routeExplorer(router: AppRouter, parts: ExplorerParts): Disposab
         { canInsert, insertTitle, canOpenBeside, inPane, reload, paneLocked, paneLayout, newSession, newSessionFiles },
         sender
       ),
+    linkTarget: async (path, sender) => {
+      const root = environmentPathOf(sender)
+      if ((await files.kind(root, path)) === 'folder') return { kind: 'folder' as const, path }
+      const [file] = await existingFiles(files, root, [path], pathPlatformFor(parts.host))
+      return file ? { kind: 'file' as const, path: file } : null
+    },
     // Ohne Umgebung (das Fenster geht eben) gibt es keine Datei: nur `null`, kein Fehler.
     existingFiles: async (entries, sender) => {
       const environment = registry.environmentOf(sender)

@@ -18,6 +18,7 @@ import {
 } from '../support/harness.mjs'
 import { host } from '../support/driver.mjs'
 import {
+  confirmParallel,
   project,
   backToGrid,
   sidebarTab,
@@ -59,6 +60,7 @@ nordlicht(({ openProject }) => {
     try {
       await openProject()
       await find('button*=Neue Session').click()
+      await confirmParallel()
       // Der Rahmen steht sofort und sieht aus wie eine Session.
       await expect(find('.fullscreen:not(.hidden) .bar .status-word')).toHaveText('startet', innerText)
       await expectLive('Session wird gestartet …')
@@ -73,6 +75,7 @@ nordlicht(({ openProject }) => {
 
       // Ohne Bestätigung geht es gleich ins Terminal, auch vom Raster aus, im selben Rahmen.
       await expect(question()).toBeVisible()
+      await confirmParallel()
       await waitUntil(async () => (await shown()).includes('Vertraust du diesem Ordner?'))
       expect(await rectsOfSession()).toEqual(before)
       await expect(find('button=Befehl kopieren')).not.toBeAttached()
@@ -91,6 +94,7 @@ nordlicht(({ openProject }) => {
       await capture('start-gescheitert')
 
       await find('button=In Minimap bestätigen').click()
+      await confirmParallel()
       await waitUntil(async () => (await shown()).includes('Vertraust du diesem Ordner?'))
       await keys('j')
       // Die neue Session öffnet sich im selben Rahmen mit ihrem Terminal.

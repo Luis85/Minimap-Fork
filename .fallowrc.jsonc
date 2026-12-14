@@ -50,14 +50,35 @@
       "detection": { "type": "fileExists", "pattern": "package.json" },
       "toolingDependencies": [
         "vue",
+        "@lucide/vue",
+        "@tanstack/ai",
+        "@tanstack/ai-vue",
         "pinia",
         "@xterm/xterm",
         "@xterm/addon-fit",
         "@xterm/addon-web-links",
         "@xterm/addon-webgl",
         "@xyflow/vue",
+        "@codemirror/autocomplete",
+        "@codemirror/commands",
+        "@codemirror/lang-markdown",
+        "@codemirror/language",
+        "@codemirror/search",
+        "@codemirror/state",
+        "@codemirror/view",
         "shiki",
+        "fflate",
         "markdown-it",
+        "@mdit/plugin-dl",
+        "@mdit/plugin-mark",
+        "@mdit/plugin-footnote",
+        "@mdit/plugin-sup",
+        "@mdit/plugin-sub",
+        "@mdit/plugin-emoji",
+        "@mdit/plugin-tasklist",
+        "@mdit/plugin-tex",
+        "katex",
+        "ignore",
         "pele"
       ]
     }
@@ -274,6 +295,9 @@
     // Werkzeug der Agenten (Skills, Einstellungen, Worktrees), kein App-Code.
     ".claude/**",
     // Doku und GitHub-Pages-Seite sind kein App-Code.
-    "docs/**"
+    "docs/**",
+    // Stylesheets der HTML-Fixtures (fixtures/design-studio/kundenportal): Die Seiten laden sie per <link>,
+    // das fallow in HTML-Dateien außerhalb der Einstiege nicht verfolgt. Testdaten, kein App-Code.
+    "fixtures/**/*.css"
   ]
 }

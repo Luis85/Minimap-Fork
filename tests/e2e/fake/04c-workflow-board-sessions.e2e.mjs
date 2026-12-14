@@ -15,7 +15,7 @@ import {
   waitUntil
 } from '../support/harness.mjs'
 import { host } from '../support/driver.mjs'
-import { project, backToGrid, showFeatures } from './support/shared.mjs'
+import { confirmParallel, project, backToGrid, showFeatures } from './support/shared.mjs'
 import { nordlicht } from './support/nordlicht.mjs'
 import {
   agentsFile,
@@ -75,6 +75,7 @@ nordlicht(({ openProject }) => {
       await expect(find('dialog[open] h1')).toHaveText('Neues Ticket', innerText)
       await expect(find('dialog[open] input[type="text"]')).toHaveValue('Direkt')
       await find('button*=Anlegen + Ticket bearbeiten', find('dialog[open]')).click()
+      await confirmParallel()
       await expect(find('.terminal-frame .xterm-screen')).toBeVisible()
       await expect(find('h1=Alpha')).not.toBeVisible()
       await waitForFile(
@@ -193,7 +194,7 @@ nordlicht(({ openProject }) => {
         await expect(find('textarea', form)).toHaveValue('Bereite den Worktree vor, dann warte.')
         await expect(find('.ticket-preset', form)).not.toBeAttached()
         await expect(find('.caption=Startordner', form)).toBeVisible()
-        await expect(findAll('select', form).nth(0)).toBeVisible()
+        await expect(form.getByRole('combobox', { name: 'Modell', exact: true })).toBeVisible()
         await keys(Key.Escape)
         await expect(form).not.toBeAttached()
 
@@ -309,7 +310,9 @@ ${before}`
         await closeDetails()
         await find('button.main', card('02')).click()
         await find('button*=Trotzdem neue starten', question).click()
+        await confirmParallel()
         await expect(find('.start-terminal')).toBeVisible()
+        await confirmParallel()
         // Die nachgebaute CLI fragt nach dem Vertrauen: Nein. So bleibt das Ticket, wie es ist.
         await waitUntil(async () =>
           (await inPage(() => document.querySelector('.start-terminal .xterm-rows')?.textContent ?? '')).includes(

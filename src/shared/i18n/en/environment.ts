@@ -277,6 +277,7 @@ export const environment: EnvironmentMessages = {
   /** A shell: a terminal without Claude (terminal/42, term **Shell** in GLOSSARY.md). */
   shell: {
     newTerminal: 'New terminal',
+    agentOpen: 'Terminal open',
     rename: 'Rename terminal',
     name: 'Terminal name',
     /** Until the shell sets a title itself (terminal/47): “Terminal” and the folder name. */
