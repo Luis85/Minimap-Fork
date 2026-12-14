@@ -100,7 +100,7 @@ Job 03 statt Job 06 oder 11: Der Nutzer startet einen Agenten und tippt ihm (Job
 
 **Prüfung**
 
-- `npm run build:e2e`; E2E unter der Sperre: `--files=02,03,04,05,10,11,12,protokoll` 67 bestanden, 2 rot (die beiden oben); nach dem Fix `--files=04,10` 22 bestanden. Codex-Journey allein grün (18,8 s).
+- `npm run build:e2e`; E2E unter der Sperre, `--files=02,03,04,05,10,11,12,protokoll`: erster Lauf 67 bestanden, 2 rot (die beiden oben, danach `--files=04,10` 22 bestanden); zweiter Lauf am Ende 66 bestanden, 3 rot in Dateien ohne Änderung durch Teil A (`03-…/session-oeffnen-und-tippen.e2e.mjs:48`: Enter kam nicht in der Mitschrift an; `04-…/dateien-loeschen.e2e.mjs:38`: Rückfrage zum Papierkorb kam nicht; `11-…/ausgabe-der-shell-nutzen.e2e.mjs:68`: kein Zurückblättern), alle drei Dateien danach allein grün (8 bestanden). Ein Lauf ganz ohne Rot steht damit aus; grün ist jeder Fall in mindestens einem Lauf. `ausgabe-der-shell-nutzen:68` war in drei von fünf Läufen rot (Zwischenablage, Bildschirm war nachts womöglich gesperrt): beobachten. Codex-Journey allein und in beiden Läufen grün.
 - Rot gesehen: `src/main/adapters/codex/terminal.ts` übergab den Auftrag zerlegt (`['--', ...prompt.split(' ')]`): rot in Schritt 5 „Das Terminal von Codex: der Auftrag kam unverändert als ein Argument“; zurückgesetzt, neu gebaut, `src/` sauber.
 - Unit `node`, `dom`, `ssr` ganz: 1294 Dateien grün; `npm run check:fast -- feature/e2e-journeys`, `npx eslint tests/e2e scripts`, `npm run format` sauber.
 
