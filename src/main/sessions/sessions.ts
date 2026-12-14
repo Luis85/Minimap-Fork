@@ -142,7 +142,7 @@ export function createSessions({
   let jobs: Promise<{ close(): void }> | undefined
   let focusListener: Disposable | undefined
   let activity: ActivityWatch | undefined
-  const background = pendingBackground()
+  const background = pendingBackground(pathPlatform)
   /** Nach `dispose`: kein Zeitgeber und keine Abfrage mehr (technik/148). */
   let disposed = false
   /**

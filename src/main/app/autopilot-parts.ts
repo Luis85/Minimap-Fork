@@ -15,7 +15,7 @@ import { ticketClaim } from '../../shared/autopilot/queue'
 import { sessionLookup } from '../../shared/workflow/board'
 import type { Ticket } from '../../shared/workflow/model'
 import { autopilot as contract } from '../../shared/contract/autopilot'
-import { pathPlatformFor } from '../../shared/path-containment'
+import { pathPlatformFor, sameFolder, type PathPlatform } from '../../shared/path-containment'
 import { publish } from '../page/publish'
 import type { ScopeOf } from '../page/window-scope'
 import type { AppData } from '../ports/app-data'
@@ -93,14 +93,19 @@ type SharedParts = { nativeFolders: NativeFolders } & Omit<
   Omit<AutopilotParts, 'start' | 'board' | 'worktrees' | 'sessions' | 'activity'>
 
 /** Nur die aktuelle, erneut geprüfte Arbeitskopie darf einen weiteren Schreiber bekommen. */
-export async function reserveAutomaticFolder(folders: NativeFolders, root: AbsolutePath, cwd: AbsolutePath) {
+export async function reserveAutomaticFolder(
+  folders: NativeFolders,
+  root: AbsolutePath,
+  cwd: AbsolutePath,
+  platform: PathPlatform
+) {
   const list = await folders.list(root)
   if ('reason' in list) return
-  const folder = list.value.find((item) => item.path === cwd)
+  const folder = list.value.find((item) => sameFolder(item.path, cwd, platform))
   if (!folder || folder.busy) return
   const lease = await folders.claim(root, folder.key, true)
   if ('reason' in lease) return
-  if (lease.value.path === cwd) return lease.value
+  if (sameFolder(lease.value.path, cwd, platform)) return lease.value
   lease.value.dispose()
 }
 
@@ -108,7 +113,7 @@ export async function reserveAutomaticFolder(folders: NativeFolders, root: Absol
 interface AutopilotOwners {
   board: AutopilotParts['board'] & { state: UnattendedStartParts['board'] }
   sessions: AutopilotParts['sessions'] &
-    Pick<Sessions, 'sessionIdOfAttachId' | 'environmentSessions' | 'statusKnown' | 'onListed'>
+    Pick<Sessions, 'sessionIdOfAttachId' | 'environmentSessions' | 'statusKnown' | 'onListed' | 'holdBackground'>
   nativeSessions: Pick<NativeSessions, 'overview'>
   worktrees: AutopilotParts['worktrees'] & UnattendedStartParts['worktrees']
 }
@@ -162,10 +167,12 @@ export function autopilotWiring(
   const start = unattendedStartOf({
     ...shared,
     ticketAvailable: activity.ticketAvailable,
-    claimAutomationFolder: (root, cwd) => reserveAutomaticFolder(nativeFolders, root, cwd),
+    claimAutomationFolder: (root, cwd) =>
+      reserveAutomaticFolder(nativeFolders, root, cwd, pathPlatformFor(parts.platform.id)),
     board: board.state,
     worktrees,
     sessionIdOf: sessions.sessionIdOfAttachId,
+    holdBackground: sessions.holdBackground,
     markAutomatic: sessions.markAutomatic
   })
   expose?.(start)

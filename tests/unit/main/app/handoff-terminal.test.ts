@@ -303,7 +303,7 @@ it.each(['Quelle', 'Ziel', 'Konto', 'Ordner', 'Fenster'])(
 )
 
 it('hält die Arbeitskopie nach bestätigtem CLI-Start ohne volle Session-ID bis zum belegten Ende', async () => {
-  const background = pendingBackground()
+  const background = pendingBackground(pathPlatformFor(process.platform))
   const hold = vi.fn(background.hold)
   const { run, start, input, close } = launch({ holdBackground: hold, sessionIdOf: async () => undefined })
   const dispose = vi.fn()
@@ -347,6 +347,37 @@ it('hält die Arbeitskopie nach bestätigtem CLI-Start ohne volle Session-ID bis
     close()
   }
 })
+
+it.each(['Ausgabe fehlt', 'Kanal verloren'])(
+  'hält eine Übergabe ohne kurze ID auch bei fremden Endmeldungen (%s)',
+  async (scenario) => {
+    const pending = pendingBackground(pathPlatformFor(process.platform))
+    const holdBackground = vi.fn(pending.hold)
+    const { run, start, input, close } = launch({ holdBackground })
+    const dispose = vi.fn()
+    if (scenario === 'Ausgabe fehlt') run.mockResolvedValueOnce({ exitCode: 0, stdout: '', stderr: '' })
+    else run.mockRejectedValueOnce(Error('Verbindung weg'))
+    try {
+      const reply = await start(
+        folder,
+        folder,
+        input('claude'),
+        () => true,
+        () => ({ dispose }),
+        async () => true
+      )
+      expect(reply).toEqual({ reason: 'unclear' })
+      expect(holdBackground).toHaveBeenCalledOnce()
+      await pending.begin()(new Map(), async () => [
+        { sessionId: sid('fremd'), cwd: folder, kind: 'background', state: 'stopped' }
+      ])
+      expect(dispose).not.toHaveBeenCalled()
+      expect(run).toHaveBeenCalledOnce()
+    } finally {
+      close()
+    }
+  }
+)
 
 it('startet eine getrennte Claude-CLI mit manueller Freigabe und unverändertem Text', async () => {
   const { run, start, input, close } = launch()

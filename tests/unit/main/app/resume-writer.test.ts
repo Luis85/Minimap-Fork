@@ -83,30 +83,31 @@ function setup() {
 }
 
 it.each([
-  { fall: 'abgelehnt', outcome: 'failed', questions: 1, wakes: 0, launches: 0 },
-  { fall: 'bestätigt', outcome: 'resumed', questions: 1, wakes: 1, launches: 1 },
-  { fall: 'Umgebung gewechselt', outcome: 'failed', questions: 1, wakes: 0, launches: 0 },
-  { fall: 'gestoppt', outcome: 'resumed', questions: 1, wakes: 1, launches: 0 },
-  { fall: 'läuft bereits', outcome: 'resumed', questions: 0, wakes: 0, launches: 0 }
+  { scenario: 'abgelehnt', outcome: 'failed', questions: 1, wakes: 0, launches: 0 },
+  { scenario: 'bestätigt', outcome: 'resumed', questions: 1, wakes: 1, launches: 1 },
+  { scenario: 'Umgebung gewechselt', outcome: 'failed', questions: 1, wakes: 0, launches: 0 },
+  { scenario: 'gestoppt', outcome: 'resumed', questions: 1, wakes: 1, launches: 0 },
+  { scenario: 'läuft bereits', outcome: 'resumed', questions: 0, wakes: 0, launches: 0 }
 ])(
-  'fragt vor dem Wecken im Ordner der direkten PTY, nicht vor dem Anhängen ($fall)',
-  async ({ fall, outcome, questions, wakes, launches }) => {
+  'fragt vor dem Wecken im Ordner der direkten PTY, nicht vor dem Anhängen ($scenario)',
+  async ({ scenario, outcome, questions, wakes, launches }) => {
     const world = setup()
     const first = await world.direct()
     if ('reason' in first) throw Error(first.reason)
     try {
-      if (fall === 'läuft bereits') world.whereabouts.mockResolvedValue({ running: true, location: 'background' })
-      if (fall === 'gestoppt') world.whereabouts.mockResolvedValue({ running: false, stoppedAttachId: world.attachId })
+      if (scenario === 'läuft bereits') world.whereabouts.mockResolvedValue({ running: true, location: 'background' })
+      if (scenario === 'gestoppt')
+        world.whereabouts.mockResolvedValue({ running: false, stoppedAttachId: world.attachId })
       world.message.mockImplementationOnce(async () => {
-        if (fall === 'Umgebung gewechselt') world.environment.path = absolutePath('/andere')
-        return fall === 'abgelehnt' ? 0 : 1
+        if (scenario === 'Umgebung gewechselt') world.environment.path = absolutePath('/andere')
+        return scenario === 'abgelehnt' ? 0 : 1
       })
       expect(await world.resume()).toMatchObject({ outcome })
       expect(world.message).toHaveBeenCalledTimes(questions)
       expect(world.wake).toHaveBeenCalledTimes(wakes)
       expect(world.resumeInBackground).toHaveBeenCalledTimes(launches)
       first.value.dispose()
-      if (fall === 'bestätigt') {
+      if (scenario === 'bestätigt') {
         expect(world.holdBackground).toHaveBeenCalledOnce()
         expect(await world.direct()).toEqual({ reason: 'busy' })
       } else expect(await world.direct()).toHaveProperty('value')

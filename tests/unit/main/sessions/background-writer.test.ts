@@ -6,7 +6,7 @@ import { absolutePath } from '@src/shared/brands'
 import { sid } from '@tests/fakes/session-id'
 
 it('übernimmt einen kurz sichtbaren Start bereits bei der Ermittlung der Session-ID', async () => {
-  const background = pendingBackground()
+  const background = pendingBackground('posix')
   const dispose = vi.fn()
   const cwd = absolutePath('/repo')
   const attachId = checkedAttachId('kurz')
@@ -39,7 +39,7 @@ it('übernimmt einen kurz sichtbaren Start bereits bei der Ermittlung der Sessio
 
 it('übernimmt einen Start erst in die laufende Übersicht mit passender kurzer ID und passendem Ordner', async () => {
   vi.useFakeTimers()
-  const background = pendingBackground()
+  const background = pendingBackground('posix')
   const dispose = vi.fn()
   const cwd = absolutePath('/repo')
   const attachId = checkedAttachId('kurz')
@@ -74,3 +74,31 @@ it('übernimmt einen Start erst in die laufende Übersicht mit passender kurzer 
     vi.useRealTimers()
   }
 })
+
+it.each([
+  { platform: 'win32', stored: 'C:/Repo', reported: 'c:\\repo', releases: 1 },
+  { platform: 'win32', stored: 'C:/Repo', reported: 'C:/Other', releases: 0 },
+  { platform: 'posix', stored: '/Repo', reported: '/repo', releases: 0 },
+  { platform: 'posix', stored: '/Repo', reported: '/Repo', releases: 1 }
+] as const)(
+  'gleicht aktive und beendete Starts in $stored mit $reported ab',
+  async ({ platform, stored, reported, releases }) => {
+    const cwd = absolutePath(stored)
+    const attachId = checkedAttachId('kurz')
+    const background = pendingBackground(platform)
+    const live = vi.fn()
+    const ended = vi.fn()
+    background.hold({ attachId, cwd, lease: { dispose: live } })
+    const row = { attachId, cwd: absolutePath(reported), location: 'background' as const }
+    await background.begin()(new Map([[sid('start'), row]]), async () => [])
+    expect(live).toHaveBeenCalledTimes(releases)
+    background.hold({ attachId, cwd, lease: { dispose: ended } })
+    const stopped = async () => [
+      { sessionId: sid('start'), attachId, cwd: row.cwd, kind: 'background', state: 'stopped' }
+    ]
+    await background.begin()(new Map(), stopped)
+    await background.begin()(new Map(), stopped)
+    expect(ended).toHaveBeenCalledTimes(releases)
+    expect(live).toHaveBeenCalledTimes(releases)
+  }
+)

@@ -11,6 +11,10 @@ import { memoryFiles } from '@tests/fakes/memory-files'
 import { fakePage } from '@tests/fakes/page'
 import { fakeAppData } from '@tests/fakes/app-data'
 import { createNativeFolders } from '@src/main/git'
+import { pathPlatformFor } from '@src/shared/path-containment'
+import { pendingBackground } from '@src/main/sessions/background-writer'
+import { dependencies, folder, pageId, releaseNewSessionsOf } from '../sessions/new-session-fakes'
+import { sid } from '@tests/fakes/session-id'
 
 const environment = absolutePath('/work')
 const cwd = absolutePath('/checkout')
@@ -95,6 +99,81 @@ function setup() {
 }
 
 describe('Ausführer im Hauptprozess', () => {
+  it.each(['new', 'selected'])(
+    'hält die Belegung nach verlorener Startbestätigung auch im Workflow (%s)',
+    async (session) => {
+      const page = fakePage(pageId())
+      const platform = pathPlatformFor(process.platform)
+      const dispose = vi.fn()
+      const nativeSessions = createNativeFolders({
+        platform,
+        realPath: async (path) => path,
+        directoryId: async (path) => path,
+        linked: async () => [],
+        reserve: () => ({ dispose }),
+        occupied: async () => () => false
+      })
+      const background = pendingBackground(platform)
+      const hold = vi.fn(background.hold)
+      const run = vi.fn(async () => ({ stdout: 'backgrounded · kurz', stderr: '', exitCode: 0 }))
+      const deps = dependencies(run)
+      const id = sid('abc')
+      const parts = {
+        ...deps,
+        nativeSessions,
+        sessions: {
+          resume: {
+            ...deps,
+            reserveWorktreeShell: deps.worktrees.reserveWorktreeShell,
+            cwdInEnvironment: async () => folder,
+            inRemovedWorktree: () => false,
+            whereabouts: async () => ({ running: false }),
+            continuationOf: async () => undefined,
+            worktreeOf: async () => undefined,
+            holdStarting: vi.fn()
+          }
+        },
+        registry: { environmentOf: () => ({ path: folder }) },
+        policy: { automation: () => true },
+        scopes: { scopeOf: () => ({ alive: true }) },
+        system: { dialog: { message: async () => 1 } },
+        list: {
+          holdBackground: hold,
+          isInboxSession: async () => false,
+          environmentSessions: async () => [
+            { id, cwd: folder, location: 'nowhere', status: 'ended', lastActivity: 1, archived: false }
+          ]
+        }
+      } as unknown as RouteDependencies
+      const actors = withWorkflowActors(parts, fakeSetupShell(), { realPath: async (path) => path }).workflowActors
+      const node: WorkflowNode = {
+        ...shape,
+        id: 'send',
+        kind: 'prompt',
+        settings: { session, sessionName: id, prompt: 'Prüfe', completion: 'confirmation', rights: 'full' }
+      }
+      const input = { ...message(), node, page, environment: folder, stillAllowed: async () => true }
+      try {
+        const actor = actors?.executors.find((item) => item.available(node))
+        expect(await actor?.execute(input)).toMatchObject({ value: { kind: 'unknown' } })
+        expect(run).toHaveBeenCalledOnce()
+        expect(hold).toHaveBeenCalledOnce()
+        expect(dispose).not.toHaveBeenCalled()
+        expect(await nativeSessions.claimWriter(folder, folder, { kind: 'direct', confirm: async () => true })).toEqual(
+          { reason: 'busy' }
+        )
+        expect(await actor?.execute(input)).toMatchObject({ value: { kind: 'reject', blockedBy: 'checkout-busy' } })
+        expect(run).toHaveBeenCalledOnce()
+        const { attachId } = hold.mock.calls[0]![0]
+        await background.begin()(new Map(), async () => [
+          { sessionId: id, attachId, cwd: folder, kind: 'background', state: 'stopped' }
+        ])
+        expect(dispose).toHaveBeenCalledOnce()
+      } finally {
+        releaseNewSessionsOf(page)
+      }
+    }
+  )
   it.each([environment, cwd])(
     'blockiert schreibende Aufgaben vor der Wirkung in %s und lässt reine Nachrichten zu',
     async (folder) => {

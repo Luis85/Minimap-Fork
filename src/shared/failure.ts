@@ -22,6 +22,8 @@ const FAILURE_KINDS = [
   'ended-in-terminal',
   /** `claude` ist gescheitert oder hat etwas anderes getan als erwartet. */
   'cli-failed',
+  /** Erfolgreicher CLI-Aufruf ohne verwertbare Startbestätigung. */
+  'unclear-start',
   /** Die Eingabe passt nicht, etwa ein leerer Name. */
   'invalid-input',
   /** Gerade nicht: Die Session wird geändert oder ist beschäftigt. */

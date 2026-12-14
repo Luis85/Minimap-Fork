@@ -3,7 +3,7 @@ import { MAX_PROMPT } from '../../shared/contract/values'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { Page } from '../ports/page'
 import { publish } from '../page/publish'
-import type { StartInput } from '../sessions'
+import { lendWriter, type StartInput } from '../sessions'
 import type { StartSessionResult, ResumeSessionResult } from '../../shared/session'
 import type { PromptRequest } from '../workflows'
 import type { NativeFolders } from '../ports/native-folders'
@@ -84,10 +84,11 @@ async function existing(parts: Parts, request: PromptRequest, prompt: string, al
       reuse: id
     })
     if (hold && 'reason' in hold) return hold.reason === 'busy' ? { reason: 'checkout-busy' as const } : failed
+    const owner = hold && lendWriter(hold.value)
     try {
-      return await sendExisting(parts, request, session, prompt, current)
+      return await sendExisting(parts, { ...request, takeWriter: owner?.take }, session, prompt, current)
     } finally {
-      hold?.value.dispose()
+      owner?.dispose()
     }
   } finally {
     parts.terminals.endPrompt(id)

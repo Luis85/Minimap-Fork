@@ -1,4 +1,5 @@
-import type { ConfirmWriter } from '../../ports/native-folders'
+import type { AbsolutePath, SessionId } from '../../../shared/brands'
+import type { ConfirmWriter, NativeFolders } from '../../ports/native-folders'
 import type { DialogHost } from '../../ports/host-dialog'
 import type { Page } from '../../ports/page'
 import { messages } from '../../../shared/i18n/current'
@@ -41,5 +42,34 @@ export function confirmWriter(dialog: Pick<DialogHost, 'message'>, page: Page): 
       defaultId: 0
     })
     return choice === 1 && !page.isDestroyed() && !page.isLoading()
+  }
+}
+
+export interface ManualCheckout {
+  nativeSessions: Pick<NativeFolders, 'claimWriter'>
+  system: { dialog: Pick<DialogHost, 'message'> }
+}
+
+/** Auch nach der Rückfrage muss dieselbe Umgebung noch dem Fenster gehören. */
+export function manualReservation(
+  checkout: ManualCheckout,
+  root: AbsolutePath,
+  page: Page,
+  current: () => boolean,
+  label?: string,
+  reuse?: SessionId
+) {
+  return async (cwd: AbsolutePath) => {
+    if (!current()) return
+    const result = await checkout.nativeSessions.claimWriter(root, cwd, {
+      kind: 'terminal',
+      label,
+      ...(reuse && { reuse }),
+      confirm: confirmWriter(checkout.system.dialog, page)
+    })
+    if ('reason' in result) return
+    if (current()) return result.value
+    result.value.dispose()
+    return undefined
   }
 }

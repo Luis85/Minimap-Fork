@@ -1,5 +1,6 @@
 import type { AbsolutePath } from '../../shared/brands'
-import { sameFolder, containsPath, type PathPlatform } from '../../shared/path-containment'
+import { terminalOccupancy } from '../../shared/sessions/checkout-occupancy'
+import type { PathPlatform } from '../../shared/path-containment'
 import { createNativeFolders, type createWorktrees } from '../git'
 import type { Page } from '../ports/page'
 import type { DialogHost } from '../ports/host-dialog'
@@ -196,20 +197,13 @@ export function nativeFoldersFor(
       const active = await sessions.environmentSessions(root, { fresh: true })
       return (path, owner) => {
         // Der manuelle Terminalstart hat bereits beginStart durchlaufen.
-        if ((owner?.kind !== 'terminal' || owner.reuse) && terminals.isStartingIn(path)) return 'blocked'
-        const present = active.filter(
-          (item) =>
-            item.id !== owner?.reuse &&
-            (item.worktree ? sameFolder(item.worktree, path, platform) : containsPath(path, item.cwd, platform)) &&
-            (item.location !== 'nowhere' || terminals.isResuming(item.id))
-        )
-        if (present.some((item) => !item.location || terminals.isStopping(item.id) || terminals.isResuming(item.id)))
-          return 'blocked'
-        if (!present.length) return false
-        return {
-          ids: present.map((item) => item.id),
-          labels: present.map(({ id, title }) => (title ? `${title} (${id})` : id))
-        }
+        const starting = (owner?.kind !== 'terminal' || !!owner.reuse) && terminals.isStartingIn(path)
+        const rows = active.map((item) => ({
+          ...item,
+          resuming: terminals.isResuming(item.id),
+          stopping: terminals.isStopping(item.id)
+        }))
+        return terminalOccupancy(platform, path, rows, starting, owner?.reuse)
       }
     }
   })

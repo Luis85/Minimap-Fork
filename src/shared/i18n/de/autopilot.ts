@@ -73,6 +73,7 @@ export const autopilot = {
       'setup-approval': 'Befehle nicht zugelassen',
       'ticket-copy-failed': 'Ticket nicht im Worktree',
       'start-failed': 'Claude startete nicht',
+      'checkout-busy': 'Arbeitskopie belegt oder nicht verfügbar. Nach der Freigabe erneut starten.',
       'workspace-trust': 'Ordner nicht vertraut',
       'not-found': 'Session nicht gefunden',
       'link-failed': 'Eintrag ins Ticket gescheitert'

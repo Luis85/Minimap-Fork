@@ -15,6 +15,7 @@ const options = v.object({
   skill: v.optional(v.pipe(v.string(), v.regex(/^[a-zA-Z0-9._-]+$/u)))
 })
 export interface PromptRequest extends v.InferOutput<typeof options> {
+  takeWriter?: WorkflowExecution['takeWriter']
   environment: AbsolutePath
   cwd?: AbsolutePath | undefined
   page: Page
@@ -84,6 +85,7 @@ function preparedPrompt(input: WorkflowExecution, effect: TaskEffect): PromptReq
   if (!target) return undefined
   const reuse = permitsSessionReuse(node, effect)
   return {
+    ...(input.takeWriter && { takeWriter: input.takeWriter }),
     reuse: reuse
       ? { level: 'full', nodeId: node.id, runId: run.runId, invocationId: input.command.invocationId }
       : undefined,

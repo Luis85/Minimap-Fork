@@ -1,6 +1,8 @@
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import { stripVTControlCharacters } from '../../shared/terminal/vt-control'
-import { Failed, failureOf } from '../../shared/failure'
+import { Failed, failureOf, type Failure } from '../../shared/failure'
+import { uncertainLaunch } from '../../shared/sessions/background-writer'
+import { launchAttempt, type backgroundWriter } from './background-writer'
 import { messages } from '../../shared/i18n/current'
 import { timeOperation } from '../../shared/util/timing'
 import type { StartPhase } from '../../shared/session-progress'
@@ -40,7 +42,9 @@ async function confirmBypassDisclaimer(
     return await cli.startInBackground(input, cwd, env)
   } catch (error) {
     // Etwas anderes, etwa der Ordner: Der Start im Terminal fragt danach.
-    if (failureOf(error).kind !== 'bypass-disclaimer') return undefined
+    const failure = failureOf(error)
+    if (uncertainLaunch(failure)) throw error
+    if (failure.kind !== 'bypass-disclaimer') return undefined
   }
   const accepted = new AbortController()
   const timer = setInterval(() => {
@@ -73,6 +77,7 @@ async function runInTerminal(
   const { stdout, exitCode } = await run(args, cwd, undefined, env)
   const attachId = exitCode === 0 ? backgroundedAttachId(stdout, true) : undefined
   if (!attachId) {
+    if (exitCode === 0) throw new Failed('unclear-start', messages().failures.newSession.unclear)
     throw new Failed('ended-in-terminal', messages().failures.newSession.endedInTerminal(commandNames.start, exitCode))
   }
   return { attachId, output: stripVTControlCharacters(stdout) }
@@ -87,17 +92,28 @@ export async function launch(
     progress,
     viaTerminal,
     accepted
-  }: { progress: (phase: StartPhase) => void; viaTerminal: RunInTerminal | undefined; accepted: (id: AttachId) => void }
-): Promise<{ sessionId: SessionId; attachId: AttachId; cwd: AbsolutePath }> {
+  }: {
+    progress: (phase: StartPhase) => void
+    viaTerminal: RunInTerminal | undefined
+    accepted: ReturnType<typeof backgroundWriter>['accepted'] | undefined
+  }
+): Promise<{ sessionId: SessionId; attachId: AttachId; cwd: AbsolutePath } | { failure: Failure }> {
   const { platform, cli, data, sessionIdOf } = dependencies
   if (dependencies.canLaunch && !(await dependencies.canLaunch()))
-    throw new Failed('gone', messages().failures.common.launchDenied)
+    return { failure: { kind: 'gone', message: messages().failures.common.launchDenied } }
   progress('launching')
   const launchedAt = Date.now()
-  const { attachId, output } = await timeOperation('sessions:start.cli', () =>
-    viaTerminal ? runInTerminal(viaTerminal, dependencies, filled, cwd, env) : cli.startInBackground(filled, cwd, env)
+  const reply = await launchAttempt(
+    () =>
+      timeOperation('sessions:start.cli', () =>
+        viaTerminal
+          ? runInTerminal(viaTerminal, dependencies, filled, cwd, env)
+          : cli.startInBackground(filled, cwd, env)
+      ),
+    accepted
   )
-  accepted(attachId)
+  if ('failure' in reply) return reply
+  const { attachId, output } = reply
   // Die App führt jede Session unter ihrer vollen ID.
   const text = messages().failures.newSession
   progress('discovering')
@@ -112,6 +128,6 @@ export async function launch(
       throw new Failed('cli-failed', `${text.listFailed(attachId)}\n${String(error)}`)
     }
   )
-  if (!sessionId) throw new Failed('cli-failed', `${text.notListed(attachId)}\n${output}`)
+  if (!sessionId) return { failure: { kind: 'cli-failed', message: `${text.notListed(attachId)}\n${output}` } }
   return { sessionId, attachId, cwd }
 }

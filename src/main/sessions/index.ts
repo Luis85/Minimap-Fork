@@ -19,3 +19,4 @@ export { createNativeTeam } from './native-team'
 export { migrationPlan } from './migration-plan'
 
 export { verifyPreview } from './native-verification'
+export { lendWriter } from './background-writer'

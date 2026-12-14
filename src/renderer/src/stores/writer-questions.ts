@@ -1,18 +1,16 @@
 import { api } from '../app/api'
 import { useDialogsStore } from './dialogs'
-import { useWorktreesStore } from './worktrees'
 import { NEW_WORKTREE } from '../sessions/worktree-choice'
 import { m } from '../composables/use-i18n'
 
 /** Eine andere Arbeitskopie verlangt einen eigenen Start. Niemals den laufenden Auftrag umleiten. */
-export function followWriterQuestions() {
+export function followWriterQuestions(available: () => boolean) {
   const dialogs = useDialogsStore()
-  const worktrees = useWorktreesStore()
   return api.sessions.onWriterQuestion(({ requestId, message, detail }) => {
     dialogs.close('app-search')
     const text = m().nativeChat.writer
     const alternative =
-      worktrees.available && !dialogs.busy()
+      available() && !dialogs.busy()
         ? {
             label: text.separate,
             choose: () =>

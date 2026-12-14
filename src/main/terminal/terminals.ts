@@ -241,7 +241,7 @@ export function createTerminals({ scopeOf, ownership, worktreeRootsOf = () => []
   function beginResume(
     sessionId: SessionId,
     owner: Page,
-    run: () => Promise<{ attachId?: AttachId | undefined }>
+    run: () => Promise<{ attachId?: AttachId | undefined } | { failure: Failure }>
   ): Promise<ResumeSessionResult> {
     const failBusy = (): ResumeSessionResult => ({ outcome: 'failed', failure: detachIncomplete() })
     const scope = scopeOf(owner)
@@ -260,7 +260,10 @@ export function createTerminals({ scopeOf, ownership, worktreeRootsOf = () => []
       result,
       run: () =>
         void run().then(
-          ({ attachId }) => finish({ outcome: 'resumed' }, attachId),
+          (reply) =>
+            'failure' in reply
+              ? finish({ outcome: 'failed', failure: reply.failure })
+              : finish({ outcome: 'resumed' }, reply.attachId),
           (error: unknown) => finish({ outcome: 'failed', failure: failureOf(error) })
         ),
       cancel: () => finish(failBusy())

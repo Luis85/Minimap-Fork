@@ -17,6 +17,7 @@ import {
 } from '../workflows'
 import { serviceAction } from '../../shared/workflows/service'
 import { createWorkflowInteractive } from './workflow-interactive'
+import { lendWriter } from '../sessions'
 
 async function localMessage(parts: RouteDependencies, input: WorkflowExecution): Promise<WorkflowOutcome> {
   const action = serviceAction(input.node)
@@ -76,7 +77,7 @@ async function reserveStep(input: WorkflowExecution, parts: RouteDependencies) {
     const claim = await parts.nativeSessions.claimWriter(input.environment, input.cwd ?? input.environment, {
       kind: 'workflow',
       label: input.run.runId,
-      canShare: () => !input.signal?.aborted
+      canShare: () => input.node.kind !== 'prompt' && !input.signal?.aborted
     })
     return 'value' in claim ? claim.value : claim.reason === 'busy' ? 'checkout-busy' : undefined
   }
@@ -92,12 +93,13 @@ function guarded(executor: WorkflowExecutor, parts: RouteDependencies): Workflow
       if (hold === 'free') return executor.execute(input)
       if (hold === 'checkout-busy') return { value: { kind: 'reject', blockedBy: hold } }
       if (!hold) return { value: { kind: 'reject' } }
+      const owner = lendWriter(hold)
       try {
         if (input.signal?.aborted) return { value: { kind: 'reject' } }
         if (input.stillAllowed && !(await input.stillAllowed())) return { value: { kind: 'reject' } }
-        return await executor.execute(input)
+        return await executor.execute(input.node.kind === 'prompt' ? { ...input, takeWriter: owner.take } : input)
       } finally {
-        hold.dispose()
+        owner.dispose()
       }
     }
   }
@@ -113,8 +115,22 @@ export function withWorkflowActors(
   const { platform, cli, data, files, sessionIdOf, terminals, worktrees, list, scopes, registry } = parts
   const interactive = createWorkflowInteractive({
     claimWriter: (...args) => parts.nativeSessions.claimWriter(...args),
-    start: { platform, cli, data, files, sessionIdOf, terminals, worktrees, terminalAllowed: parts.policy.automation },
-    resume: { ...parts.sessions.resume, terminalAllowed: parts.policy.automation },
+    start: {
+      platform,
+      cli,
+      data,
+      files,
+      sessionIdOf,
+      terminals,
+      worktrees,
+      terminalAllowed: parts.policy.automation,
+      holdBackground: list?.holdBackground
+    },
+    resume: {
+      ...parts.sessions.resume,
+      terminalAllowed: parts.policy.automation,
+      holdBackground: list?.holdBackground
+    },
     dialog: parts.system.dialog,
     list,
     terminals,

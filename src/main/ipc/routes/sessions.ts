@@ -24,11 +24,10 @@ import type { AppRouter } from '../sender'
 import type { Disposable } from '../../ports/disposable'
 import { environmentPathIn, reportSessionProgress } from './window'
 import type { SessionId } from '../../../shared/brands'
-import type { NewSessionRouteDependencies } from './new-session'
-import { confirmWriter } from './confirm-writer'
+import { manualReservation, type ManualCheckout } from './confirm-writer'
 
 export interface SessionsDependencies {
-  checkout?: NewSessionRouteDependencies['checkout']
+  checkout?: ManualCheckout
   writerAnswer?: (id: number, confirmed: boolean, sender: Page) => void
   resume: ResumeDependencies
   stop: StopFromWindowDependencies
@@ -90,19 +89,7 @@ async function resumeFrom(
     ? {
         ...dependencies,
         canLaunch: async () => (!dependencies.canLaunch || (await dependencies.canLaunch())) && current(),
-        async reserveManual(cwd) {
-          if (!current()) return
-          const result = await checkout.nativeSessions.claimWriter(root, cwd, {
-            kind: 'terminal',
-            label: sessionId,
-            reuse: sessionId,
-            confirm: confirmWriter(checkout.system.dialog, asking)
-          })
-          if ('reason' in result) return
-          if (current()) return result.value
-          result.value.dispose()
-          return undefined
-        }
+        reserveManual: manualReservation(checkout, root, asking, current, sessionId, sessionId)
       }
     : dependencies
   const result = await resumeSession(guarded, root, sessionId, asking)

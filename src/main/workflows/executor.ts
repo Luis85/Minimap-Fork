@@ -4,9 +4,11 @@ import type { WorkflowUsage } from '../../shared/workflows/effects'
 import type { WorkflowRun } from '../../shared/workflows/journal'
 import type { WorkflowNode } from '../../shared/workflows/model'
 import type { Page } from '../ports/page'
+import type { Disposable } from '../ports/disposable'
 
 /** Nur im Hauptprozess. Die Geheimnisse sind ausschließlich für den freigegebenen Aufruf bestimmt. */
 export interface WorkflowExecution {
+  takeWriter?: (() => Promise<Disposable | undefined>) | undefined
   callChild?: ((input: WorkflowExecution) => Promise<WorkflowOutcome>) | undefined
   stillAllowed?: (() => Promise<boolean>) | undefined
   environment: AbsolutePath

@@ -1,3 +1,4 @@
+import { coveredByConsent, type Occupancy } from '../../shared/sessions/checkout-occupancy'
 import { createHash } from 'node:crypto'
 import { gitFolder } from '../../shared/git/worktrees'
 import type { AbsolutePath } from '../../shared/brands'
@@ -10,9 +11,7 @@ interface Sources extends Pick<WorktreeFiles, 'directoryId' | 'realPath'> {
   platform: PathPlatform
   linked(root: string): Promise<string[]>
   reserve(path: string): Disposable | undefined
-  occupied(
-    root: AbsolutePath
-  ): Promise<(path: string, owner?: CheckoutWriter) => false | 'blocked' | { ids: string[]; labels: string[] }>
+  occupied(root: AbsolutePath): Promise<(path: string, owner?: CheckoutWriter) => Occupancy>
 }
 
 // Nur der Hauptprozess führt einen Schlüssel wieder auf einen frisch geprüften Ordner zurück.
@@ -54,8 +53,7 @@ export function createNativeFolders(sources: Sources): NativeFolders {
     if (external) for (const label of external.labels) names.push({ kind: 'terminal', label })
     if (!(await owner.confirm(folder.path, names))) return busy
     const latest = await occupancy()
-    if (latest && (latest === 'blocked' || !external || latest.ids.some((id) => !external.ids.includes(id))))
-      return busy
+    if (!coveredByConsent(external, latest)) return busy
     if (writing(folder).some((item) => !previous.includes(item) || !item.owner.canShare?.())) return busy
     return take(root, folder, owner)
   }

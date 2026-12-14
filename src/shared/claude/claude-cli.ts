@@ -153,6 +153,7 @@ function withoutOsc(output: string): string {
 
 /** Warum `claude --bg` gescheitert ist, als Fehlerart aus `shared/failure.ts`. */
 export function backgroundFailure(name: string, { exitCode, stdout, stderr }: ShellResult, text: Messages): Failed {
+  if (exitCode === 0) return new Failed('unclear-start', text.failures.newSession.unclear)
   const output = stripVTControlCharacters([stderr.trim(), stdout.trim()].filter(Boolean).join('\n'))
   if (exitCode !== 0 && /^\s*Workspace not trusted\./m.test(output)) {
     return new Failed('workspace-trust', text.failures.newSession.workspaceTrust)

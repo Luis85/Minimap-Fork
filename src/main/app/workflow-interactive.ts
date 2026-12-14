@@ -35,9 +35,9 @@ export function createWorkflowInteractive(parts: Parts) {
     terminals: parts.terminals,
     scopeOf: parts.scopeOf,
     project: (page) => parts.registry.environmentOf(page)?.path,
-    start: ({ environment, page, signal, cwd, stillAllowed }, input) =>
+    start: ({ environment, page, signal, cwd, stillAllowed, takeWriter }, input) =>
       startNewSession(
-        { ...parts.start, canLaunch: stillAllowed },
+        { ...parts.start, canLaunch: stillAllowed, ...(takeWriter && { reserveManual: takeWriter }) },
         environment,
         input,
         page,
@@ -47,8 +47,13 @@ export function createWorkflowInteractive(parts: Parts) {
         undefined,
         signal
       ),
-    resume: ({ environment, page, stillAllowed }, id) =>
-      resumeSession({ ...parts.resume, canLaunch: stillAllowed }, environment, id, page)
+    resume: ({ environment, page, stillAllowed, takeWriter }, id) =>
+      resumeSession(
+        { ...parts.resume, canLaunch: stillAllowed, ...(takeWriter && { reserveManual: takeWriter }) },
+        environment,
+        id,
+        page
+      )
   })
   return createInteractiveExecutor(port)
 }

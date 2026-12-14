@@ -185,6 +185,7 @@ export type StartCause =
   | Exclude<UnattendedStartReason, 'no-window'>
   | 'setup-approval'
   | 'workspace-trust'
+  | 'checkout-busy'
   | 'not-found'
 
 export function startCause(
@@ -194,6 +195,8 @@ export function startCause(
   if (reason === 'prepare-failed' && failure === 'setup-approval') return 'setup-approval'
   if (reason !== 'start-failed') return reason
   if (failure === 'workspace-trust') return 'workspace-trust'
+  if (failure === 'busy') return 'checkout-busy'
+  if (failure === 'unclear-start') return 'not-found'
   return launched ? 'not-found' : reason
 }
 

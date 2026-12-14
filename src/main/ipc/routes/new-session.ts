@@ -31,9 +31,7 @@ import type { Disposable } from '../../ports/disposable'
 import type { CopyNote, StartPhase } from '../../../shared/session-progress'
 import { environmentPathIn, reportSessionProgress } from './window'
 import { startCancels } from './start-cancels'
-import type { NativeFolders } from '../../ports/native-folders'
-import type { DialogHost } from '../../ports/host-dialog'
-import { confirmWriter } from './confirm-writer'
+import { manualReservation, type ManualCheckout } from './confirm-writer'
 
 /** So oft geht die Ausgabe der Vorbereitung höchstens an die Seite. */
 const OUTPUT_EVERY_MS = 100
@@ -94,7 +92,7 @@ function dialogInput(
 }
 
 export interface NewSessionRouteDependencies extends NewSessionDependencies {
-  checkout?: { nativeSessions: Pick<NativeFolders, 'claimWriter'>; system: { dialog: Pick<DialogHost, 'message'> } }
+  checkout?: ManualCheckout
   chatAllowed?: (root: string, folder: string, providerId: string) => boolean
   platform: NewSessionDependencies['platform'] & Pick<HostPlatform, 'claudeTerminal' | 'shellVariables'>
   data: NewSessionDependencies['data'] & Pick<ClaudeData, 'settingsVariables' | 'claudeDefaults'>
@@ -129,18 +127,13 @@ function manualStart(
   if (!checkout) return parts
   return {
     ...parts,
-    async reserveManual(cwd) {
-      const result = await checkout.nativeSessions.claimWriter(root, cwd, {
-        kind: 'terminal',
-        label,
-        confirm: confirmWriter(checkout.system.dialog, page)
-      })
-      if ('reason' in result) return
-      if (!signal.aborted && !page.isDestroyed() && parts.registry.environmentOf(page)?.path === root)
-        return result.value
-      result.value.dispose()
-      return undefined
-    }
+    reserveManual: manualReservation(
+      checkout,
+      root,
+      page,
+      () => !signal.aborted && !page.isDestroyed() && parts.registry.environmentOf(page)?.path === root,
+      label
+    )
   }
 }
 

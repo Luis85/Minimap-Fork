@@ -1,3 +1,4 @@
+import { followWriterQuestions } from './writer-questions'
 import { defineStore } from 'pinia'
 import { computed, reactive, ref, shallowRef } from 'vue'
 import { api } from '../app/api'
@@ -101,6 +102,7 @@ export const useWorktreesStore = defineStore('worktrees', () => {
   /** Beginnt zu beobachten, einmal je Fenster; der Bereich der Umgebung meldet ab (technik/179). */
   const follow = followOnce(() => {
     const stops = [
+      followWriterQuestions(() => available.value),
       api.git.onWorktreeSupport((now) => (support.value = now)),
       api.git.onWorktrees((now) => (worktrees.value = now))
     ]

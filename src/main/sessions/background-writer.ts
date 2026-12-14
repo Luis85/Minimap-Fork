@@ -1,10 +1,13 @@
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { TrackedActivity } from '../../shared/sessions/listed-activity'
-import type { AttachId, ListedAgent } from '../ports/claude-cli'
+import type { AttachId, ListedAgent, Backgrounded } from '../ports/claude-cli'
 import type { Disposable } from '../ports/disposable'
+import type { PathPlatform } from '../../shared/path-containment'
+import { liveWriter, confirmedEnd, uncertainLaunch } from '../../shared/sessions/background-writer'
+import { failureOf, type Failure } from '../../shared/failure'
 
 interface PendingWriter {
-  attachId: AttachId
+  attachId: AttachId | undefined
   cwd: AbsolutePath
   lease: Disposable
 }
@@ -14,10 +17,25 @@ export interface ManualWriter {
   holdBackground?: (pending: PendingWriter) => () => void
 }
 
+/** Ist der Auftrag vielleicht angekommen, darf auch eine fehlende kurze ID den Ordner nicht freigeben. */
+export async function launchAttempt<T extends Backgrounded>(
+  run: () => Promise<T>,
+  accepted?: ReturnType<typeof backgroundWriter>['accepted']
+): Promise<(T & { removed: (() => void) | undefined }) | { failure: Failure }> {
+  try {
+    const reply = await run()
+    return { ...reply, removed: accepted?.(reply.attachId) }
+  } catch (error) {
+    const failure = failureOf(error)
+    if (uncertainLaunch(failure)) accepted?.(undefined)
+    return { failure }
+  }
+}
+
 /** Die kurze ID ist bereits ein Startbeleg, auch wenn die Abfrage der vollen ID später scheitert. */
 export function backgroundWriter(parts: ManualWriter, cwd: AbsolutePath, lease?: Disposable) {
   return {
-    accepted(id: AttachId) {
+    accepted(id: AttachId | undefined) {
       if (!lease || !parts.holdBackground) return
       const removed = parts.holdBackground({ attachId: id, cwd, lease })
       lease = undefined
@@ -31,7 +49,7 @@ export function backgroundWriter(parts: ManualWriter, cwd: AbsolutePath, lease?:
 }
 
 /** Nur Abfragen nach der Übernahme dürfen freigeben. Keine Freigabe durch bloßen Zeitablauf. */
-export function pendingBackground() {
+export function pendingBackground(platform: PathPlatform) {
   const pending = new Set<PendingWriter>()
   function release(writer: PendingWriter) {
     if (pending.delete(writer)) writer.lease.dispose()
@@ -41,17 +59,17 @@ export function pendingBackground() {
     return async (live: Map<SessionId, TrackedActivity>, stopped: () => Promise<ListedAgent[]>) => {
       if (!before.length) return
       const missing: PendingWriter[] = []
+      const current = [...live.values()]
       for (const writer of before) {
-        const rows = [...live.values()].filter((row) => row.attachId === writer.attachId)
-        const row = rows[0]
-        // Die gerade übernommene Übersicht schützt die Arbeitskopie ab jetzt regulär.
-        if (rows.length === 1 && row?.location === 'background' && row.cwd === writer.cwd) release(writer)
-        if (!rows.length) missing.push(writer)
+        if (!writer.attachId) continue
+        const state = liveWriter({ ...writer, attachId: writer.attachId }, current, platform)
+        if (state === 'visible') release(writer)
+        if (state === 'missing') missing.push(writer)
       }
       if (!missing.length) return
       const all = await stopped().catch(() => [])
       for (const writer of missing) {
-        if (confirmedEnd(writer, all)) release(writer)
+        if (writer.attachId && confirmedEnd({ ...writer, attachId: writer.attachId }, all, platform)) release(writer)
       }
     }
   }
@@ -65,15 +83,27 @@ export function pendingBackground() {
   return { hold, begin, discovery }
 }
 
-function confirmedEnd(writer: PendingWriter, all: ListedAgent[]) {
-  const matches = all.filter((row) => row.attachId === writer.attachId)
-  const row = matches[0]
-  return (
-    matches.length === 1 &&
-    row?.cwd === writer.cwd &&
-    row.kind === 'background' &&
-    (row.state === 'stopped' || row.state === 'failed' || row.state === 'done') &&
-    !row.pid &&
-    !row.status
-  )
+/** Der äußere Schritt hält weiter bis zu seinem Ende. Mit dem CLI-Start kommt ein zweiter
+ * Halter hinzu, der erst bei bestätigter Übernahme oder endgültiger Ablehnung freigibt. */
+export function lendWriter(lease: Disposable) {
+  let outer = true
+  let inner = false
+  return {
+    async take() {
+      if (inner || !outer) return undefined
+      inner = true
+      return {
+        dispose() {
+          if (!inner) return
+          inner = false
+          if (!outer) lease.dispose()
+        }
+      }
+    },
+    dispose() {
+      if (!outer) return
+      outer = false
+      if (!inner) lease.dispose()
+    }
+  }
 }

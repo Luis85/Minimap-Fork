@@ -48,7 +48,7 @@ import { ticketTarget } from '../../shared/workflow/write-plan'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { Disposable } from '../ports/disposable'
 import type { Page } from '../ports/page'
-import { startNewSession, type NewSessionDependencies, type StartInput } from '../sessions'
+import { lendWriter, startNewSession, type NewSessionDependencies, type StartInput } from '../sessions'
 import { writeTicket, type BoardWrite } from '../workflow'
 
 /** Was der Start ohne Klick braucht. Kommt aus dem Zusammenbau (app/compose.ts). */
@@ -390,6 +390,7 @@ async function launchInWorktree(
   if (!permitted(path)) return denied()
   const lease = await deps.claimAutomationFolder?.(environmentPath, gitFolder(path))
   if (deps.claimAutomationFolder && !lease) return { reason: 'start-failed', failure: 'busy', worktree: path }
+  const owner = lease && lendWriter(lease)
   try {
     if (!permitted(path)) return denied(path)
     if (place.prepare) {
@@ -397,9 +398,10 @@ async function launchInWorktree(
       if ('reason' in preparedPlace) return preparedPlace
     }
     if (!permitted(path)) return denied(path)
-    return await launchSession(deps, environmentPath, plan, settings, place)
+    const launchParts = owner ? { ...deps, reserveManual: owner.take } : deps
+    return await launchSession(launchParts, environmentPath, plan, settings, place)
   } finally {
-    lease?.dispose()
+    owner?.dispose()
   }
 }
 
