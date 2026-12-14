@@ -322,7 +322,9 @@ const active = computed(() => mainView.isSplit && props.pane !== undefined && ma
   }
   .facts .fact:not(.session-worktree),
   .facts .session-worktree.stateless,
-  .facts .session-worktree :deep(.worktree) {
+  .facts .session-worktree :deep(.worktree),
+  /* Mit dem Namen geht auch sein Chip, sonst bliebe ein leerer Rahmen stehen. */
+  .facts .session-worktree :deep(.worktree-link) {
     display: none;
   }
   .facts .session-worktree :deep(.worktree-state)::before {
