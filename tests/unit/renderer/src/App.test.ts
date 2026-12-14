@@ -177,6 +177,20 @@ describe('App', () => {
   })
 
   it.each([
+    ['auf der Startseite', null, false],
+    ['in einer Umgebung', folder, true]
+  ])(
+    'zieht die Linie unter der Titelzeile %s an einer Stelle über die ganze Breite (app-rahmen/67)',
+    async (_where, environment, fixed) => {
+      const { wrapper } = await mountApp(environment, ok)
+      const view = wrapper.get('.app-frame > .app-view')
+      expect(view.classes()).toContain('lined')
+      // Nur die Umgebung scrollt nie als Ganzes.
+      expect(view.classes().includes('fixed')).toBe(fixed)
+    }
+  )
+
+  it.each([
     ['auf der Startseite', null],
     ['in einer Umgebung', folder]
   ])(

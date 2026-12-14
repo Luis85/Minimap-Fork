@@ -322,7 +322,7 @@ onBeforeUnmount(() => {
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  /* Seamless mit der Titelzeile; zum Arbeitsbereich trennt eine Linie, die in der Titelzeile weiterläuft. */
+  /* Wie die Titelzeile; die Linie unter ihr (`.app-view.lined`) und die eigene senkrechte schließen den Rahmen. */
   background: var(--sidebar);
 }
 
@@ -365,9 +365,8 @@ onBeforeUnmount(() => {
   flex-direction: column;
   min-width: 0;
   min-height: 0;
+  /* Die Linie darüber zieht `.app-view.lined` (styles/layout.css) über die ganze Breite. */
   container-type: inline-size;
-  /* Die Linie unter der Titelzeile steht nur über dem Arbeitsbereich, nicht über der Seitenleiste. */
-  border-top: 1px solid var(--line);
 }
 
 .content {

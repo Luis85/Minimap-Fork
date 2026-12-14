@@ -72,7 +72,8 @@ onMounted(async () => {
   <!-- `data-claude`: der Stand der Prüfung, für die E2E (app-rahmen/32). -->
   <div class="app-frame" :data-claude="startup.claude?.state">
     <TitleBar :environment="view === 'environment' && environment ? environment : undefined" />
-    <div class="app-view" :class="view === 'environment' ? 'fixed' : 'lined'">
+    <!-- `lined`: die eine Linie unter der Titelzeile, in jeder Ansicht über die ganze Breite (app-rahmen/67). -->
+    <div class="app-view lined" :class="{ fixed: view === 'environment' }">
       <LoadingNotice v-if="view === 'loading'" class="checking" :label="t.environment.app.opening" />
       <EnvironmentView v-else-if="view === 'environment' && environment" :environment="environment" />
       <StartPage v-else />
