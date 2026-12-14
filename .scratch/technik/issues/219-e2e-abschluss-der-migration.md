@@ -23,7 +23,7 @@ Strategie: `docs/e2e-teststrategie.md`. Rezept: `docs/howto/e2e-journey.md`. Pla
 - [x] `docs/e2e-teststrategie.md` beschreibt den Ist-Zustand (kein „Zielbild“ mehr, keine Spalte „heute“).
 - [x] Der Abschnitt „Was die Suite prüft“ in `docs/electron-testing.md` ist durch einen Verweis auf die `job.md` der Jobs ersetzt.
 - [x] Der Skill `.claude/skills/testing/` nennt keine Übergangsregel mehr.
-- [ ] `npm run check` und `npm run test:e2e` laufen grün.
+- [x] `npm run check` und `npm run test:e2e` laufen grün.
 
 ## Comments
 
@@ -44,3 +44,7 @@ Strategie: `docs/e2e-teststrategie.md`. Rezept: `docs/howto/e2e-journey.md`. Pla
   - Fehlt: ein voller Lauf bei entsperrtem Bildschirm, am besten `npm run test:e2e:parallel`; deshalb bleiben die Kriterien mit grünem `test:e2e`/GREP-Lauf offen. Zusätzlich fehlt die CI-Messung je Shard (Windows, macOS) nach dem Push.
   - Produktbefund aus dem Review: Endet `claude attach` mit Grund vor dem ersten Bild und kommt der Exit später als 150 ms (`SETTLE_QUIET_MS`), zeigt die Kachel „„claude attach“ wurde beendet (Code 2).“ statt „Verbinden gescheitert“ (`TerminalPane.vue` `failWithScreen`). Die Fixture ist angepasst, das Produkt nicht.
   - Review-Fixes (Commits seit 764b3a852): Selektor-Regel auf `querySelector`/`locator`/`closest` erweitert, `isFixme` getestet, Ticket-Regex verschärft, Zeitrennen der Fixture, Zwischenablage-Sperre über parallele Teile (`scripts/lib/file-lock.mjs`, `tests/e2e/support/clipboard.mjs`), Ausgangsstand aus der Quelle (`tests/e2e/support/start-state.mjs`), Rasterfilter-Journey in Job 02, englische Bezeichner (`useStartState`), Doku. Gemeinsame Dateien geändert: `harness.mjs` (`atTestEnd`), `shared.mjs` (`copyContents`), `fixtures.mjs` (`seededAgents`).
+
+- 2026-12-14, Orchestrator, Lauf bei entsperrtem Bildschirm auf 2ea36d91e: `npm run test:e2e:parallel` grün (fake in 4 Teilen: 130 bestanden, 1 übersprungen; real 4, sprache 1, englisch 1 grün; 267 s). Unter Last einmal gescheitert, einzeln grün: `jobs/03-…/session-oeffnen-und-tippen.e2e.mjs:48` „Getipptes kommt in der Session an …“ (wackelt, beobachten). Alle Journeys mit Zwischenablage grün; rot gesehen mit zurückgenommenem `api.clipboard.writeText` (TerminalPane.vue, ShellTerminal.vue) und `readPaste` (TerminalPane.vue): 03 Ausgabe kopieren (:82), 03 Strg+V (:154), 11 Ausgabe der Shell (:118) scheitern am erwarteten Schritt. `npm run check` grün (s. o.).
+
+- 2026-12-14, Orchestrator: Offen bleibt nur die CI-Messung je Shard unter Windows und macOS; sie braucht einen Push. Darum bleibt das Ticket in der Bauspalte.

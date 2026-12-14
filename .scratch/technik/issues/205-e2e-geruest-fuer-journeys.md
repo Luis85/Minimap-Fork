@@ -14,7 +14,7 @@ Strategie: `docs/e2e-teststrategie.md`. Rezept: `docs/howto/e2e-journey.md`. Pla
 
 ## Abnahmekriterien
 
-- [ ] Die Hilfen aus `tests/e2e/fake/support/` liegen unter `tests/e2e/support/`, die alten Specs importieren von dort, und die Stufe `fake` läuft grün mit unveränderter Zahl bestandener Fälle.
+- [x] Die Hilfen aus `tests/e2e/fake/support/` liegen unter `tests/e2e/support/`, die alten Specs importieren von dort, und die Stufe `fake` läuft grün mit unveränderter Zahl bestandener Fälle.
 - [x] `tests/e2e/playwright.config.mjs` findet in der Stufe `fake` zusätzlich `tests/e2e/jobs/**/*.e2e.mjs` und `tests/e2e/eigenschaften/*.e2e.mjs`. Ein leerer Ordner ändert nichts.
 - [x] Journeys unter `tests/e2e/jobs/` haben 120 s Zeit, alte Fälle weiter 45 s.
 - [x] `byRole(rolle, name)` in `tests/e2e/support/harness.mjs` (auf `getByRole` aufgesetzt, im aktuellen Fenster oder in `within`) gibt es; `capture` aus `shared.mjs` heißt `readmeShot(name)` (wirkt nur mit `MINIMAP_E2E_SCREENSHOTS`). Beide haben einen Typ.
@@ -25,7 +25,7 @@ Strategie: `docs/e2e-teststrategie.md`. Rezept: `docs/howto/e2e-journey.md`. Pla
 - [x] `docs/adr/0022-e2e-prueft-journeys-nach-jobs.md` hält fest: E2E prüft Journeys nach Jobs; ausgeschlossen sind E2E als Ersatz für Coverage und Fälle ohne Grenze.
 - [ ] Der Grundwert der Laufzeit der Stufe `fake` je System und Shard, gemessen aus den letzten fünf grünen CI-Läufen von `electron-e2e.yml` auf `main`, steht im Abschnitt „Laufzeit und Stabilität“ der Strategie.
 - [x] `docs/howto/e2e-fall.md` und `docs/electron-testing.md` nennen die neuen Pfade unter `tests/e2e/support/`.
-- [ ] `npm run check` und `npm run test:e2e` laufen grün.
+- [x] `npm run check` und `npm run test:e2e` laufen grün.
 
 ## Comments
 
@@ -40,3 +40,7 @@ Strategie: `docs/e2e-teststrategie.md`. Rezept: `docs/howto/e2e-journey.md`. Pla
   - Fehlt: ein voller Lauf bei entsperrtem Bildschirm, am besten `npm run test:e2e:parallel`; deshalb bleiben die Kriterien mit grünem `test:e2e`/GREP-Lauf offen.
 
 - 2026-12-14, Orchestrator: Stufe real auf da3a35991: 4 bestanden, 0 übersprungen, 26 s.
+
+- 2026-12-14, Orchestrator, Lauf bei entsperrtem Bildschirm auf 2ea36d91e: `npm run test:e2e:parallel` grün (fake in 4 Teilen: 130 bestanden, 1 übersprungen; real 4, sprache 1, englisch 1 grün; 267 s). Unter Last einmal gescheitert, einzeln grün: `jobs/03-…/session-oeffnen-und-tippen.e2e.mjs:48` „Getipptes kommt in der Session an …“ (wackelt, beobachten). Alle Journeys mit Zwischenablage grün; rot gesehen mit zurückgenommenem `api.clipboard.writeText` (TerminalPane.vue, ShellTerminal.vue) und `readPaste` (TerminalPane.vue): 03 Ausgabe kopieren (:82), 03 Strg+V (:154), 11 Ausgabe der Shell (:118) scheitern am erwarteten Schritt. `npm run check` grün (s. o.).
+
+- 2026-12-14, Orchestrator: Offen bleibt nur der Grundwert aus fünf grünen CI-Läufen auf `main` (gemessen wurde aus PR-Läufen, s. o.); darum bleibt das Ticket in der Bauspalte. Nach dem Merge aus den ersten `main`-Läufen nachtragen.
