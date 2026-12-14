@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { session } from '@tests/unit/builders'
 import { mountWithApp } from '@tests/unit/mount'
 import { readableError } from '@src/renderer/src/errors/readable-error'
+import { useSessionFilters } from '@src/renderer/src/stores/session-filters'
 import { useSessionsStore } from '@src/renderer/src/stores/sessions'
 import { useTerminalsStore } from '@src/renderer/src/stores/terminals'
 import EndedList from '@src/renderer/src/components/sessions/EndedList.vue'
@@ -49,6 +50,27 @@ describe('EndedList', () => {
       session({ id: 'läuft', title: 'Läuft', location: 'app', status: 'free' })
     ])
     expect(wrapper.findAll('.name').map((name) => name.text())).toEqual(['Session neu', 'Session alt'])
+  })
+
+  it('übergeht den Statusfilter der Zähler und zeigt so viele wie „Beendet (n)“ (app-rahmen/74)', async () => {
+    const codex = { providerId: 'codex' } as const
+    const { wrapper } = mountList([
+      ended('a', codex),
+      ended('b'),
+      session({ id: 'c', location: 'app', status: 'needs-you' })
+    ])
+    const filters = useSessionFilters()
+    filters.selection.status = ['needs-you']
+    filters.selection.provider = 'codex'
+    await wrapper.vm.$nextTick()
+    expect(wrapper.findAll('.name').map((name) => name.text())).toEqual(['Session a'])
+    filters.selection.provider = ''
+    filters.selection.kind = 'terminal'
+    await wrapper.vm.$nextTick()
+    expect(wrapper.findAll('.name').map((name) => name.text())).toEqual(['Session a', 'Session b'])
+    filters.selection.kind = 'native'
+    await wrapper.vm.$nextTick()
+    expect(wrapper.get('.notice').text()).toBe('Keine Session passt zu den Filtern.')
   })
 
   it('zeigt Zeit und letzte Nachricht je Eintrag', () => {

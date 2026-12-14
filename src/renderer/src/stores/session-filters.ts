@@ -50,9 +50,15 @@ export const useSessionFilters = defineStore('session-filters', () => {
   })
   const accepts = (session: Parameters<typeof matchesSession>[0]) => matchesSession(session, selection.value)
   const acceptsShell = (shell: Parameters<typeof matchesShell>[0]) => matchesShell(shell, selection.value)
-  /** Nur Anbieter, Art und Konto: Danach zählen die Zähler der Seite Sessions (app-rahmen/74). */
+  /**
+   * Nur Anbieter, Art und Konto: Danach zählen die Zähler der Seite Sessions und „Beendet (n)“
+   * (app-rahmen/74). Die Listen Beendet und Archiv und die Auswahl der Felder filtern ebenso:
+   * Der Status gilt nur für Baum und Raster, sonst leerte ein Zählerklick dort die Liste.
+   */
   const acceptsIdentity = (session: Parameters<typeof matchesSession>[0]) =>
     matchesSession(session, { ...selection.value, status: [] })
+  const acceptsShellIdentity = (shell: Parameters<typeof matchesShell>[0]) =>
+    matchesShell(shell, { ...selection.value, status: [] })
   /** Hakt einen Status an oder ab; die anderen bleiben. */
   function toggleStatus(status: SessionStatus): void {
     const chosen = selection.value.status ?? []
@@ -77,6 +83,7 @@ export const useSessionFilters = defineStore('session-filters', () => {
     accepts,
     acceptsShell,
     acceptsIdentity,
+    acceptsShellIdentity,
     toggleStatus,
     pickStatus,
     clearStatus,
