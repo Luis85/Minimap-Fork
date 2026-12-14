@@ -1,3 +1,6 @@
+---
+stage: build
+---
 # 03: Gemini-Adapter — Verfügbarkeit, Auth, Modelle und lokale Konversationen
 
 **What to build:** Einen neuen Adapter unter `src/main/adapters/gemini-provider/` implementieren, der `AgentProvider` für `id: 'gemini'` bereitstellt und `agy`-Verfügbarkeit, Auth-Status, Modelle, gespeicherte Unterhaltungen sowie Transkripte passiv ausliest.
@@ -24,3 +27,5 @@
 - [ ] `npm run check` und `npm run quality:change` sind grün.
 
 ## Comments
+
+- Commits: `d0eacd5cc`, `0021272d9`, `337e265e4` — gebaut in Welle 2, Prüfung am Ende.
