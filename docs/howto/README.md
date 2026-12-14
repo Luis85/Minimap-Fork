@@ -15,5 +15,6 @@ Je Rezept die Dateien in der Reihenfolge, in der man sie ändert, mit einem Beis
 | [Feld am Ticket](feld-am-ticket.md) | 6 bis 10, dazu bis zu 17 mit Testdaten |
 | [Neues beobachtetes Ding](beobachtetes-ding.md) | 3 bis 5, meist 4 |
 | [Fixtures für eine neue Version von Claude Code](fixtures-neue-claude-version.md) | 1 Skript, dazu `expected/<version>.json` |
+| [Live-Prüfung der echten App](live-pruefung.md) | keine: prüft eine Änderung in der laufenden Dev-App |
 
 Vor dem Commit: `npm run format`, `npm run lint`, `npm run typecheck`, gezielte Tests mit `npx vitest run <pfad>`; vor der Prüfspalte `npm run check` und `npm run quality:change` (siehe `CLAUDE.md`).

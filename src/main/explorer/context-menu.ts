@@ -29,6 +29,7 @@ export async function showEntryMenu(
     insertTitle,
     canOpenBeside,
     inPane,
+    reload,
     paneLocked,
     paneLayout,
     newSession,
@@ -68,6 +69,7 @@ export async function showEntryMenu(
     'entry-terminal-here': () => answer(explorer.terminalChosen),
     // „Feld aktivieren“: derselbe Weg wie „In Session einfügen“.
     'entry-activate': () => answer(explorer.activateChosen),
+    'entry-reload': () => answer(explorer.reloadChosen),
     'entry-lock-pane': () => answer(explorer.paneLockChosen),
     'entry-move-pane': () => changeLayout('move'),
     'entry-balance-panes': () => changeLayout('balance'),
@@ -91,6 +93,7 @@ export async function showEntryMenu(
       insertTitle,
       canOpenBeside,
       inPane,
+      reload,
       paneLocked,
       paneLayout,
       newSession,

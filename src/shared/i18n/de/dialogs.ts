@@ -81,6 +81,7 @@ export const dialogs = {
     terminalHere: 'Terminal hier öffnen',
     /** Steht die Datei schon in einem Feld, macht dieser Eintrag es aktiv; die beiden „daneben“-Einträge sind dann aus (app-rahmen/39). */
     activatePane: 'Feld aktivieren',
+    reload: 'Neu laden',
     openBeside: 'Rechts daneben öffnen',
     openBelow: 'Darunter öffnen',
     openDefault: 'Im Standardprogramm öffnen',
