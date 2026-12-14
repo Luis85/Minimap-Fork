@@ -260,7 +260,9 @@ export const useTerminalsStore = defineStore('terminals', () => {
       })
     )
     for (const { id, archived, location } of sessions) {
-      if (location === 'background' && !archived) add(id)
+      // Beim Fortsetzen entscheidet `resume`, wann das Terminal entsteht: sonst
+      // hinge es versteckt neben der Leseansicht an und baute sich im Feld neu auf.
+      if (location === 'background' && !archived && !resuming.has(id)) add(id)
       // Läuft sie nirgends oder in einem fremden Terminal, zählt der Fehler
       // nicht mehr. Wechselt sie wieder in den Hintergrund, hängt sich die App
       // neu an.
