@@ -17,14 +17,20 @@ export const sessionId = (number) => `00000000-0000-4000-8000-${String(number).p
 export const childId = 'abcd1234-0000-4000-8000-000000000016'
 export const transcriptOf = (id) => join(transcripts, `${id}.jsonl`)
 
-export const tab = (name) => find(`#sidebar-tab-${name}`)
+/** Ein Bereich im Ribbon (app-rahmen/65). */
+export const tab = (name) => find(`#ribbon-${name}`)
+/** Wählt einen Bereich im Ribbon; ein Klick auf den schon gewählten klappte die Seitenleiste ein. */
+export async function choose(name) {
+  if ((await tab(name).getAttribute('aria-current')) !== 'true') await tab(name).click()
+  await expect(tab(name)).toHaveAttribute('aria-current', 'true')
+}
 export const aside = () => find('aside#environment-explorer')
 const treeRows = () => findAll('#session-tree li[role="treeitem"]')
 export const treeRow = (title) => find(`#session-tree li[aria-label^="${title}, "]`)
 export const separator = () => find('[role="separator"][aria-label="Breite der Seitenleiste"]')
 export const explorerRow = (name) => find(`[role="treeitem"]*=${name}`)
 export const labels = () => treeRows().evaluateAll((rows) => rows.map((row) => row.getAttribute('aria-label')))
-/** Der Fokus steht in diesem Baum (der Reiter-Baum selbst oder eine Zeile darin). */
+/** Der Fokus steht in diesem Baum (der Baum des Bereichs selbst oder eine Zeile darin). */
 export const focusIn = (panel) =>
   inPage((wanted) => !!document.activeElement?.closest(`#sidebar-panel-${wanted} [role="tree"]`), panel)
 
@@ -53,19 +59,18 @@ export const background = (id, attachId) => ({
   startedAt: Date.now()
 })
 
+/** Der Bereich Sessions über „Gehe zu“ (Strg+Umschalt+S): Die Seite im Hauptbereich bleibt, auch ein Vollbild. */
 export async function showSessions() {
-  await tab('sessions').click()
-  await expect(tab('sessions')).toHaveAttribute('aria-selected', 'true')
+  if ((await tab('sessions').getAttribute('aria-current')) !== 'true') await goTo('go-sessions')
+  else if (!(await aside().isVisible())) await tab('sessions').click()
+  await expect(tab('sessions')).toHaveAttribute('aria-current', 'true')
   await expect(find('#session-tree')).toBeVisible()
 }
 
-/** Die Einträge „Alle Sessions“ und „Features“ über dem Session-Baum. */
-export const viewRow = (name) => find(`button.view-row*=${name}`, find('#sidebar-panel-sessions nav.views'))
-
-/** Zurück ins Raster über „Alle Sessions“, damit der nächste Fall von dort ausgeht. */
+/** Zurück ins Raster über den Bereich Sessions im Ribbon, damit der nächste Fall von dort ausgeht. */
 export async function backToGrid() {
-  await showSessions()
-  await viewRow('Alle Sessions').click()
+  await choose('explorer')
+  await tab('sessions').click()
   await expect(find('h1=Sessions')).toBeVisible()
 }
 

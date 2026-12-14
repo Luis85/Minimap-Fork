@@ -23,6 +23,7 @@ import {
   backToGrid,
   background,
   childId,
+  choose,
   explorerRow,
   focusIn,
   goTo,
@@ -62,26 +63,26 @@ test.describe('Session-Baum (sessions/42)', () => {
     await rm(transcriptOf(childId), { force: true })
   })
 
-  test('wechselt per Klick, Menü und Tastatur zwischen Explorer und Sessions und merkt den Reiter', async () => {
+  test('wechselt per Ribbon, Menü und Tastatur zwischen Dateien und Sessions und merkt den Bereich', async () => {
     await expect(aside()).toHaveAttribute('aria-label', 'Seitenleiste')
-    await expect(tab('explorer')).toHaveAttribute('aria-selected', 'true')
+    await expect(tab('explorer')).toHaveAttribute('aria-current', 'true')
     await expect(explorerRow('README.md')).toBeVisible()
     await expect(find('#session-tree')).not.toBeVisible()
 
-    await tab('sessions').click()
-    await expect(tab('sessions')).toHaveAttribute('aria-selected', 'true')
+    await choose('sessions')
+    await expect(tab('sessions')).toHaveAttribute('aria-current', 'true')
     await expect(find('#session-tree')).toBeVisible()
     await expect(explorerRow('README.md')).not.toBeVisible()
 
     // Strg+Umschalt+E: der Explorer, der Fokus in seinem Baum.
     await goTo('go-explorer')
-    await expect(tab('explorer')).toHaveAttribute('aria-selected', 'true')
+    await expect(tab('explorer')).toHaveAttribute('aria-current', 'true')
     await expect(explorerRow('README.md')).toBeVisible()
     await waitUntil(() => focusIn('explorer'), { timeoutMsg: 'Der Fokus steht nicht im Explorer.' })
 
     // Strg+Umschalt+S: die Sessions, der Fokus auf einer Zeile; Pfeiltasten gehen weiter.
     await goTo('go-sessions')
-    await expect(tab('sessions')).toHaveAttribute('aria-selected', 'true')
+    await expect(tab('sessions')).toHaveAttribute('aria-current', 'true')
     await waitUntil(() => focusIn('sessions'), { timeoutMsg: 'Der Fokus steht nicht im Session-Baum.' })
     const focusedLabel = () => inPage(() => document.activeElement?.getAttribute('aria-label'))
     const first = await focusedLabel()
@@ -96,14 +97,45 @@ test.describe('Session-Baum (sessions/42)', () => {
     await keys(Key.ArrowUp)
     await waitUntil(async () => (await focusedLabel()) === first, { timeoutMsg: 'Pfeil nach oben kam nicht zurück.' })
 
-    // Der Reiter gilt je Ordner und bleibt über einen Neustart.
+    // Der Bereich gilt je Ordner und bleibt über einen Neustart.
     await restartApp()
     await openProject()
-    await expect(tab('sessions')).toHaveAttribute('aria-selected', 'true')
+    await expect(tab('sessions')).toHaveAttribute('aria-current', 'true')
     await expect(find('#session-tree')).toBeVisible()
-    // Der Reiter bleibt im Profil: Den Explorer wieder einstellen, damit die Fälle danach nicht betroffen sind.
-    await tab('explorer').click()
-    await expect(tab('explorer')).toHaveAttribute('aria-selected', 'true')
+    // Der Bereich bleibt im Profil: Dateien wieder einstellen, damit die Fälle danach nicht betroffen sind.
+    await choose('explorer')
+    await expect(tab('explorer')).toHaveAttribute('aria-current', 'true')
+  })
+
+  test('Ribbon: wählt einen Bereich per Tastatur und klappt die Seitenleiste über den gewählten ein und aus (app-rahmen/65)', async () => {
+    const focusedId = () => inPage(() => document.activeElement?.id)
+    await choose('explorer')
+    // Ein Tabstopp im Ribbon; Pfeil runter geht zu Worktrees, Enter wählt.
+    await tab('explorer').focus()
+    await keys(Key.ArrowDown)
+    await waitUntil(async () => (await focusedId()) === 'ribbon-worktrees', {
+      timeoutMsg: 'Pfeil nach unten erreicht Worktrees nicht.'
+    })
+    await keys(Key.Enter)
+    await expect(tab('worktrees')).toHaveAttribute('aria-current', 'true')
+    await expect(find('#sidebar-panel-worktrees')).toBeVisible()
+    // Pos1 und Ende erreichen auch Einstellungen und Ein-/Ausklappen.
+    await keys(Key.End)
+    await waitUntil(async () => (await focusedId()) === 'ribbon-toggle', {
+      timeoutMsg: 'Ende erreicht den Knopf nicht.'
+    })
+    await keys(Key.ArrowUp)
+    await waitUntil(async () => (await focusedId()) === 'ribbon-settings', {
+      timeoutMsg: 'Pfeil nach oben erreicht Einstellungen nicht.'
+    })
+    // Der gewählte Bereich klappt die Seitenleiste ein, Leertaste klappt sie wieder aus.
+    await tab('worktrees').focus()
+    await keys(Key.Enter)
+    await expect(aside()).not.toBeVisible()
+    await expect(find('nav.ribbon')).toBeVisible()
+    await keys(Key.Space)
+    await expect(aside()).toBeVisible()
+    await choose('explorer')
   })
 
   test('zeigt die Sessions als Baum, fasst Beendete zusammen und öffnet eine Session im Vollbild', async () => {
@@ -135,8 +167,8 @@ test.describe('Session-Baum (sessions/42)', () => {
     await expect(treeRow(sessionTitles.finished)).toHaveAttribute('aria-level', '2')
     await treeRow(sessionTitles.finished).click()
     await expect(find('.terminal-frame .xterm-screen')).toBeVisible()
-    // Im Vollbild ist keine der beiden Übersichten über dem Baum die aktuelle.
-    await expect(find('#sidebar-panel-sessions .view-row[aria-current]')).not.toBeAttached()
+    // Eine Session im Vollbild gehört zu keinem Bereich: Sessions bleibt gewählt (app-rahmen/65).
+    await expect(tab('sessions')).toHaveAttribute('aria-current', 'true')
     await expect(treeRow(sessionTitles.finished)).toHaveAttribute('aria-current', 'true')
     await expect(treeRow(sessionTitles.active)).not.toHaveAttribute('aria-current', /.*/)
     await backToGrid()
@@ -146,7 +178,7 @@ test.describe('Session-Baum (sessions/42)', () => {
     const appSearch = () => find('dialog.app-search')
     const field = () => find('input[role="combobox"]', appSearch())
     await showSessions()
-    // Der Reiter hat kein Suchfeld mehr (Q14).
+    // Der Bereich hat kein Suchfeld mehr (Q14).
     await expect(find('#sidebar-panel-sessions input[type="search"]')).not.toBeAttached()
     await goTo('go-sessions')
     await waitUntil(() => focusIn('sessions'), { timeoutMsg: 'Der Fokus steht nicht im Session-Baum.' })

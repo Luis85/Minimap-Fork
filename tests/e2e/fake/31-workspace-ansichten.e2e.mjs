@@ -18,7 +18,7 @@ import {
   waitUntil
 } from '../support/harness.mjs'
 import { nordlicht } from './support/nordlicht.mjs'
-import { goTo, project, sidebarTab } from './support/shared.mjs'
+import { goTo, project } from './support/shared.mjs'
 
 const libraryFile = join(e2eRoot, 'profile', 'workspace-library.json')
 const original = 'workspace-ursprung.txt'
@@ -39,10 +39,9 @@ const keptShells = () => inPage(async () => (await window.minimap.shell.kept()).
 async function openPicker() {
   const overviewButton = find('button.workspace-options')
   if (await overviewButton.isVisible()) await overviewButton.click()
-  else {
-    await sidebarTab('sessions').click()
-    await find('[data-workspace-side]').click()
-  }
+  // Das Plus über dem Session-Baum gibt es seit dem Ribbon nicht mehr (app-rahmen/65); bis app-rahmen/66
+  // es in die Kopfzeile von Workspace bringt, geht der Umschalter über sein Kürzel.
+  else await keys(process.platform === 'darwin' ? Key.Meta : Key.Control, Key.Shift, 'l')
   await expect(find('input[type="search"]', picker())).toBeFocused()
 }
 

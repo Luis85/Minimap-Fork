@@ -34,10 +34,10 @@ import {
   sessionId,
   settingsFile,
   showSessions,
+  choose,
   tab,
   treeMenu,
-  treeRow,
-  viewRow
+  treeRow
 } from './support/session-tree.mjs'
 
 test.describe('Session-Baum (sessions/42)', () => {
@@ -129,51 +129,41 @@ test.describe('Session-Baum (sessions/42)', () => {
     await expect(find('#session-tree li.kind-ticket')).not.toBeAttached({ timeout: 20_000 })
   })
 
-  test('„Alle Sessions“ und „Features“ über dem Baum führen ins Raster und zu den Features und nennen, was dich braucht', async () => {
+  test('Sessions und Feature Backlog im Ribbon führen ins Raster und zu den Features (app-rahmen/65)', async () => {
     await showSessions()
-    const all = viewRow('Alle Sessions')
-    const features = viewRow('Feature Backlog')
-    await expect(all).toHaveAttribute('aria-current', 'page')
-    await expect(features).not.toHaveAttribute('aria-current', /.*/)
     try {
-      // Am Ticket hängt die wartende Session: „Features“ nennt das statt der Zahl der Features.
       await seedTicket(sessionId(1))
-      await expect(features).toHaveAttribute('aria-label', 'Feature Backlog: 1 Ticket braucht dich', {
-        timeout: 20_000
-      })
-      await expect(find('.count.status-needs-you', features)).toHaveText('1 braucht dich', innerText)
-
-      await features.click()
+      await tab('features').click()
       await expect(find('h1#features-title')).toBeVisible()
-      await expect(features).toHaveAttribute('aria-current', 'page')
-      await expect(all).not.toHaveAttribute('aria-current', /.*/)
-      // Auch im Board eines Features ist „Features“ der aktuelle Ort.
-      await find('button.feature-row*=Baum').click()
+      await expect(tab('features')).toHaveAttribute('aria-current', 'true')
+      await expect(tab('sessions')).not.toHaveAttribute('aria-current', /.*/)
+      // Auch im Board eines Features bleibt Feature Backlog der gewählte Bereich.
+      await find('button.feature-row*=Baum').click({ timeout: 20_000 })
       await expect(find('h1=Baum')).toBeVisible()
-      await expect(features).toHaveAttribute('aria-current', 'page')
+      await expect(tab('features')).toHaveAttribute('aria-current', 'true')
 
-      // „Alle Sessions“ schließt das Board und zeigt das Raster.
-      await all.click()
+      // Sessions schließt das Board und zeigt das Raster mit dem Baum.
+      await tab('sessions').click()
       await expect(find('h1=Sessions')).toBeVisible()
       await expect(find('.board-page')).not.toBeAttached()
-      await expect(all).toHaveAttribute('aria-current', 'page')
+      await expect(tab('sessions')).toHaveAttribute('aria-current', 'true')
+      await expect(find('#session-tree')).toBeVisible()
     } finally {
       await rm(scratch, { recursive: true, force: true })
     }
-    await expect(features).not.toHaveAttribute('aria-label', /braucht dich/, { timeout: 20_000 })
     await expect(find('#session-tree li.kind-ticket')).not.toBeAttached({ timeout: 20_000 })
   })
 
   test('Strg+F öffnet die Suche mit „Sessions“; im Feature Backlog fokussiert es den Filter der Seite, aus der Seitenleiste die Suche (suche/07, Q13)', async () => {
     const ctrlF = () => keys(process.platform === 'darwin' ? Key.Meta : Key.Control, 'f')
     const appSearch = () => find('dialog.app-search')
-    // Aus dem Raster, mit dem Explorer offen: die Suche unter „Sessions“; der Reiter bleibt.
-    await tab('explorer').click()
+    // Aus dem Raster, mit Dateien offen: die Suche unter „Sessions“; der Bereich bleibt.
+    await choose('explorer')
     await find('h1=Sessions').click()
     await ctrlF()
     await expect(appSearch()).toBeVisible()
     await expect(find('[role="tab"][aria-selected="true"]', appSearch())).toHaveText('Sessions', innerText)
-    await expect(tab('explorer')).toHaveAttribute('aria-selected', 'true')
+    await expect(tab('explorer')).toHaveAttribute('aria-current', 'true')
     await keys(Key.Escape)
     await expect(appSearch()).not.toBeAttached()
 
@@ -189,7 +179,7 @@ test.describe('Session-Baum (sessions/42)', () => {
       await heading.click()
       await ctrlF()
       await expect(featureSearch).toBeFocused()
-      await tab('explorer').click()
+      await choose('explorer')
       await ctrlF()
       await expect(appSearch()).toBeVisible()
       await expect(find('[role="tab"][aria-selected="true"]', appSearch())).toHaveText('Sessions', innerText)

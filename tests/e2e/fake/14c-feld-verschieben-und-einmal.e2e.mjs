@@ -392,8 +392,8 @@ nordlicht(({ openProject }) => {
         await fileRow('README.md').click()
         await expect(find('.item-detail .file-preview h1')).toContainText('README', innerText)
         await expect(fields()).toHaveCount(2)
-        await sidebarTab('sessions').click()
-        await find('button*=Workspace').click()
+        // „Gehe zu → Workspace“ wählt den Bereich und stellt die Anordnung wieder her (app-rahmen/65).
+        await goTo('workspace')
         await sidebarTab('explorer').click()
         await expect(find('section.field:nth-of-type(2) .file-preview h1')).toContainText(second, innerText)
 

@@ -8,7 +8,7 @@ import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { projectName } from '../fixtures/fixtures.mjs'
 import { expect, find, test, e2eRoot } from '../support/harness.mjs'
-import { project } from './support/shared.mjs'
+import { project, sidebarTab } from './support/shared.mjs'
 import { nordlicht } from './support/nordlicht.mjs'
 
 nordlicht(({ openProject }) => {
@@ -116,7 +116,7 @@ nordlicht(({ openProject }) => {
       // Erst voraus: So merkt sich Minimap, dass der Branch Commits hatte.
       await writeFile(answersFile, JSON.stringify(answers(2)))
       await openProject()
-      await find('#sidebar-tab-worktrees').click()
+      await sidebarTab('worktrees').click()
       const panel = find('#sidebar-panel-worktrees')
       const item = find(
         '//li[@data-worktree-item][.//*[contains(@class,"name")][normalize-space(.)="aufraeumen-35"]]',
@@ -145,7 +145,7 @@ nordlicht(({ openProject }) => {
     test('erkennt einen Squash-Merge und räumt ihn samt Branch auf (worktree-management/17)', async () => {
       await writeFile(answersFile, JSON.stringify(answers(2, true)))
       await openProject()
-      await find('#sidebar-tab-worktrees').click()
+      await sidebarTab('worktrees').click()
       const panel = find('#sidebar-panel-worktrees')
       const item = find(
         '//li[@data-worktree-item][.//*[contains(@class,"name")][normalize-space(.)="aufraeumen-35"]]',

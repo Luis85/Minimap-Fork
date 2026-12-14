@@ -12,7 +12,7 @@ import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { projectName } from '../fixtures/fixtures.mjs'
 import { Key, expect, find, holdKey, inPage, keys, releaseKey, test, waitUntil, e2eRoot } from '../support/harness.mjs'
-import { backToGrid, project } from './support/shared.mjs'
+import { backToGrid, project, sidebarTab } from './support/shared.mjs'
 import { nordlicht } from './support/nordlicht.mjs'
 
 nordlicht(({ openProject }) => {
@@ -122,10 +122,10 @@ nordlicht(({ openProject }) => {
       await expect(find('.worktree-branch', bar)).toHaveText(branch)
     })
 
-    test('öffnet aus dem Reiter „Worktrees“ die Ansicht des Worktrees und seine Session', async () => {
+    test('öffnet aus dem Bereich Worktrees die Ansicht des Worktrees und seine Session', async () => {
       await writeFile(answersFile, JSON.stringify(answers()))
       await openProject()
-      await find('#sidebar-tab-worktrees').click()
+      await sidebarTab('worktrees').click()
       const panel = find('#sidebar-panel-worktrees')
       await expect(find('.caption', panel)).toHaveText('1 Worktree')
       const item = find(
@@ -187,7 +187,7 @@ nordlicht(({ openProject }) => {
         ])
       )
       await openProject()
-      await find('#sidebar-tab-worktrees').click()
+      await sidebarTab('worktrees').click()
       await find('//li[@data-worktree-item][.//*[contains(@class,"name")][normalize-space(.)="karte-12"]]').click()
       await expect(find('.worktree-top h1')).toHaveText('karte-12')
 
@@ -215,7 +215,7 @@ nordlicht(({ openProject }) => {
         ])
       )
       await openProject()
-      await find('#sidebar-tab-worktrees').click()
+      await sidebarTab('worktrees').click()
       const panel = find('#sidebar-panel-worktrees')
       const item = find(
         '//li[@data-worktree-item][.//*[contains(@class,"name")][normalize-space(.)="karte-12"]]',
@@ -254,7 +254,7 @@ nordlicht(({ openProject }) => {
     test('„Neue Session“ in einem Worktree mit laufender Session fragt erst (worktree-management/05)', async () => {
       await writeFile(answersFile, JSON.stringify(answers()))
       await openProject()
-      await find('#sidebar-tab-worktrees').click()
+      await sidebarTab('worktrees').click()
       await find('//li[@data-worktree-item][.//*[contains(@class,"name")][normalize-space(.)="karte-12"]]').click()
       await expect(find('.worktree-top h1')).toHaveText('karte-12')
       // Erst wenn die Liste die laufende Session kennt, kann der Start nach ihr fragen.
