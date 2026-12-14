@@ -64,4 +64,3 @@ Reihenfolge: 64 baut nur um. Dann 65, das Ribbon ersetzt den Umschalter; ab hier
 - Studio hat keine Übersicht ohne gewählten Prototyp (Clickdummy, „Offen“). Die Überschrift führt zur Seite Studio; den Pfeil zurück bekommt Studio erst mit einer solchen Übersicht (66).
 - „Gruppieren“ des Rasters nach Anbieter, Art oder Status und der Status „Unbekannt“ fehlen im Filtermenü. 74 lässt „Gruppieren“ auf der Seite Sessions stehen; ob es bleibt, ist offen.
 - Das Wort „Bereich“ meint im Glossar die Ordner unter `.scratch/`. 64 klärt den Namen der Einträge im Ribbon im Glossar.
-
