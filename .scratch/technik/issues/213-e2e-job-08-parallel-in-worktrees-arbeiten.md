@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 213: E2E Job 08 „Parallel in Worktrees arbeiten“ als Journeys
 
 **What to build:** Die Fälle aus 23-worktrees, 24-board-worktrees, 25-worktree-aufraeumen unter `tests/e2e/fake/` werden zu Journeys in `tests/e2e/jobs/08-parallel-in-worktrees-arbeiten/`, nach unten verschoben oder gestrichen.
@@ -118,3 +122,5 @@ Gemeinsame Dateien: keine geändert (`shared.mjs`, `driver.mjs`, `fixtures.mjs`,
 - Nach dem Nachschärfen (Knopf „Neue Session“ per Anfang des Namens, Board-Ansicht und „Nur offene“ in Use Case 4 je Journey gesetzt, Aufräumen der Worktrees zuletzt, Prompt der Zusammenführung ohne Absatz): 8 bestanden, 0 übersprungen, 0 gescheitert, 1,0 min.
 
 **Offen für technik/219:** `tests/unit/scripts/e2e-affected.test.ts` scheitert schon vor diesem Ticket (04b, 04c, 08 gelöscht von technik/210 und 212); mit den gelöschten Worktree-Dateien kommt der Fall „nimmt beim Bereich den längsten passenden Pfad“ dazu. `scripts/lib/e2e-affected.mjs` ordnet Worktree-Quellen bis dahin keiner Spec mehr zu (`--affected` fährt für sie nichts).
+
+- 2026-12-14, Orchestrator: gebaut in Welle 3, Prüfung am Ende. Commits e6804a2f6 bis 7e1faebe1. Gezielt 8/8 grün, je Journey rot gesehen. Journeys +8, alte Fälle -16 (fake/05, 23, 24, 25-worktree gelöscht). tests/unit/scripts/e2e-affected.test.ts ist seit den Löschungen von 210, 212 und 213 rot (4 von 18); geht an technik/218 (--affected kennt jobs/ nicht).
