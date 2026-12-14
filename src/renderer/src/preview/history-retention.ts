@@ -6,7 +6,7 @@
  */
 import type { SettingValue } from '../../../shared/settings'
 
-export type HistoryPolicy = SettingValue<'markdownHistory'>
+type HistoryPolicy = SettingValue<'markdownHistory'>
 
 const samePolicy = (a: HistoryPolicy, b: HistoryPolicy): boolean =>
   a.enabled === b.enabled && a.days === b.days && a.perFile === b.perFile && a.mib === b.mib

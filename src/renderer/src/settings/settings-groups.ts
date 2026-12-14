@@ -19,7 +19,7 @@ export type SettingsGroup = (typeof SETTINGS_GROUPS)[number]
 export const settingsGroupId = (group: SettingsGroup): string => `settings-${group}`
 
 /** Wo der Abschnitt einer Gruppe beginnt, in Pixeln vom oberen Rand des Scrollbereichs. */
-export interface GroupTop {
+interface GroupTop {
   group: SettingsGroup
   top: number
 }
