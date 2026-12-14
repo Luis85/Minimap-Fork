@@ -25,6 +25,7 @@ const shellPane = () => find('.shell-pane')
 /** Der Puffer des Terminals der Shell; umbrochene Zeilen wieder als eine. */
 const shellText = () =>
   inPage(() => {
+    // ohne Namen: Der Puffer von xterm hängt an einem Element ohne Namen.
     const buffer = document.querySelector('.shell-terminal .host')?.minimapTerminal?.buffer.active
     if (!buffer) return ''
     let text = ''

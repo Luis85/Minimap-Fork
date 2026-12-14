@@ -22,7 +22,9 @@ const headerCount = () => find('.fullscreen:not(.hidden) header.bar .subagent-co
 /** Das Terminal der Kachel: seine Größe und ob es noch dasselbe Element ist (beim ersten Aufruf markiert). */
 const terminalState = () =>
   inPage(() => {
+    // ohne Namen: Das Element des Terminals hat keinen Namen.
     const host = document.querySelector('.pane .host')
+    // ohne Namen: Der Bildschirm von xterm hat keinen Namen.
     const screen = host.querySelector('.xterm-screen')
     const same = !!screen.minimapSeen
     screen.minimapSeen = true
@@ -83,7 +85,9 @@ nordlicht(({ openProject }) => {
         expect(await terminalState()).toEqual({ ...before, same: true })
         // Die Fußzeile mit Herkunft und Subagents bleibt in der Kachel.
         const overflow = await inPage(() => {
+          // ohne Namen: Gemessen wird die Kachel mit Live-Zeile, sie hat keinen Namen.
           const card = document.querySelector('article.has-live')
+          // ohne Namen: Die Fußzeile der Kachel hat keine Rolle.
           return card.querySelector('.tile-meta').getBoundingClientRect().bottom - card.getBoundingClientRect().bottom
         })
         expect(overflow).toBeLessThanOrEqual(0)
@@ -97,6 +101,7 @@ nordlicht(({ openProject }) => {
       await test.step('Im Vollbild steht keine eigene Zeile zwischen Kopfzeile und Terminal', async () => {
         const layout = await inPage(() => {
           const box = (selector) => document.querySelector(selector).getBoundingClientRect()
+          // ohne Namen: Der Rahmen des Vollbild-Terminals hat keinen Namen.
           const frame = document.querySelector('.fullscreen:not(.hidden) .terminal-frame')
           const gap = frame.getBoundingClientRect().top - box('.fullscreen:not(.hidden) header.bar').bottom
           return {

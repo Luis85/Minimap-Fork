@@ -118,6 +118,7 @@ nordlicht(({ openProject }) => {
                 const tile = [...document.querySelectorAll('article')].find((article) =>
                   article.querySelector(`[aria-label="Session öffnen: ${title}"]`)
                 )
+                // ohne Namen: Ob xterm zeichnet, zeigen nur seine Klassen.
                 return !!tile?.querySelector('.host:not(.waiting) .xterm-screen') && !tile.querySelector('.surface')
               }),
             running.map(({ name }) => name)
@@ -138,6 +139,7 @@ nordlicht(({ openProject }) => {
             window.minimapNotices = 0
             let shown = false
             const observer = new MutationObserver(() => {
+              // ohne Namen: Der Stapel der Hinweise hat keine Rolle, der Beobachter braucht das Element.
               const now = !!document.querySelector('.operation-stack .window-notice')?.textContent?.includes(notice)
               if (now && !shown) window.minimapNotices += 1
               shown = now

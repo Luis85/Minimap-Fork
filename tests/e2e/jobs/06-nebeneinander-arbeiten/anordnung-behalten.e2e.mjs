@@ -61,6 +61,7 @@ nordlicht(({ openProject, restartAndOpenProject }) => {
       await test.step('„ neu“ ans Ende tippen', async () => {
         await editorIn(fields().nth(1)).click()
         await inPage(() => {
+          // ohne Namen: Das Textfeld im aktiven Feld hat keinen Namen.
           const field = document.querySelector('section.active textarea')
           field.setSelectionRange(field.value.length, field.value.length)
         })

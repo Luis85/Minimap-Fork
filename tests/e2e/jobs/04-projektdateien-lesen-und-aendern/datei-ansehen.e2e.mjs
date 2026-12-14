@@ -158,7 +158,7 @@ nordlicht(({ openProject }) => {
       })
 
       await test.step('Den Fokus hinter die Schublade setzen: er bleibt im Explorer, der Rest ist inert', async () => {
-        // Was inert ist, steht nicht im Baum der Zugänglichkeit: „Neue Session“ nur über seine Klasse.
+        // ohne Namen: Was inert ist, steht nicht im Baum der Zugänglichkeit: „Neue Session“ nur über seine Klasse.
         await inPage(() => document.querySelector('.new-session')?.focus())
         await expect(explorerTree()).toBeFocused()
       })

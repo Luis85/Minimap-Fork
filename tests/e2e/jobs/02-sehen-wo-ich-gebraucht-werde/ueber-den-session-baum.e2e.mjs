@@ -22,6 +22,7 @@ const row = (title) => byRole('treeitem', new RegExp(`^${title}, `))
 const tab = (name) => byRole('tab', name)
 /** Der Fokus steht im Baum des Reiters (`sessions` oder `explorer`). */
 const focusIn = (panel) =>
+  // ohne Namen: Der Reiter des Baums ist nur über seine ID zu unterscheiden.
   inPage((wanted) => !!document.activeElement?.closest(`#sidebar-panel-${wanted} [role="tree"]`), panel)
 const focusedLabel = () => inPage(() => document.activeElement?.getAttribute('aria-label') ?? null)
 // ohne Namen: Die Einträge über dem Baum stehen in einer Navigation ohne eigenen Namen.
@@ -182,6 +183,7 @@ nordlicht(({ openProject }) => {
       await test.step('„Baumkind“ steht direkt unter der wartenden, eine Ebene tiefer', async () => {
         const placement = () =>
           inPage((title) => {
+            // ohne Namen: Die Reihenfolge der Zeilen steht nur im DOM des Session-Baums.
             const rows = [...document.querySelectorAll('#session-tree li[role="treeitem"]')]
             const at = rows.findIndex((one) => one.getAttribute('aria-label')?.startsWith(`${title}, `))
             const child = rows[at + 1]

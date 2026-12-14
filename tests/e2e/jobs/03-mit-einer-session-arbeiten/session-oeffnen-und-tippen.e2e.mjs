@@ -24,6 +24,7 @@ const colorInTile = (title) =>
     const tile = [...document.querySelectorAll('article')].find((article) =>
       article.querySelector(`[aria-label="Session öffnen: ${title}"]`)
     )
+    // ohne Namen: Der Puffer von xterm hängt an einem Element ohne Namen.
     const buffer = tile?.querySelector('.host')?.minimapTerminal?.buffer.active
     for (let row = 0; buffer && row < buffer.length; row += 1) {
       const line = buffer.getLine(row)
@@ -135,6 +136,7 @@ nordlicht(({ openProject }) => {
 
         await test.step('Claude Code schaltet den Mausmodus ein', async () => {
           await expect
+            // ohne Namen: Den Mausmodus zeigt nur eine Klasse von xterm.
             .poll(() => inPage(() => !!document.querySelector('.fullscreen:not(.hidden) .xterm.enable-mouse-events')))
             .toBe(true)
         })
@@ -164,6 +166,7 @@ nordlicht(({ openProject }) => {
         await test.step('Umschalt+Ziehen über „Farbe“, Rechtsklick daneben kopiert die Markierung', async () => {
           const row = await inPage(() => {
             const rect = document
+              // ohne Namen: xterm-Zeilen haben keinen Namen.
               .querySelector('.fullscreen:not(.hidden) .xterm-rows > div > span')
               .getBoundingClientRect()
             return {

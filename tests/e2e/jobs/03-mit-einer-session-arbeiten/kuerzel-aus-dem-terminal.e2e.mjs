@@ -21,7 +21,9 @@ const terminalScreen = () => find('.pane:not(.preview) .xterm-screen')
 const focusIn = () =>
   inPage(() => {
     const active = document.activeElement
+    // ohne Namen: Der Session-Baum ist nur über seine ID vom Explorer zu unterscheiden.
     if (active?.closest('#session-tree')) return 'Session-Baum'
+    // ohne Namen: Der Reiter des Baums ist nur über seine ID zu unterscheiden.
     if (active?.closest('#sidebar-panel-explorer [role="tree"]')) return 'Explorer'
     return active?.className ?? ''
   })

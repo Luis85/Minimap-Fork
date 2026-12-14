@@ -13,6 +13,7 @@ const setupDialog = () => byRole('dialog', 'Projekt einrichten')
 const ticket = () => join(folder(freshName), '.scratch', 'erste-schritte', 'issues', '01-einrichtung-pruefen.md')
 // ohne Namen: Das Startterminal und die Zeilen von xterm haben keinen zugänglichen Namen.
 const startTerminal = () => find('.start-terminal')
+// ohne Namen: xterm-Zeilen haben keinen Namen.
 const startTerminalText = () => inPage(() => document.querySelector('.start-terminal .xterm-rows')?.textContent ?? '')
 // ohne Namen: Das Terminal der Session im Vollbild hat keinen zugänglichen Namen.
 const sessionTerminal = () => find('.terminal-frame .xterm-screen')

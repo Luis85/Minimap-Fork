@@ -21,7 +21,9 @@ const fieldWith = (text) => fields().filter({ hasText: text })
 const sessionField = () => fields().filter({ has: sessionTerminal() })
 const handle = (field) => find('header[data-pane-handle]', field)
 /** Eine Marke am Element des Terminals überlebt nur, wenn es sich nicht neu aufbaut. */
+// ohne Namen: Die Marke hängt am Element von xterm, das keinen Namen hat.
 const markTerminal = () => inPage(() => (document.querySelector('.pane:not(.preview) .host').dataset.e2e = 'gleich'))
+// ohne Namen: Die Marke hängt am Element von xterm, das keinen Namen hat.
 const terminalMarked = () => inPage(() => document.querySelector('.pane:not(.preview) .host')?.dataset.e2e === 'gleich')
 
 nordlicht(({ openProject }) => {

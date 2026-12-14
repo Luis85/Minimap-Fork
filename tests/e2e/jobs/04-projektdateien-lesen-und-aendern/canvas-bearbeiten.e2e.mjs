@@ -24,6 +24,7 @@ const styleBar = () => find('.canvas-bars select')
 /** Die Mitte eines Knotens in Koordinaten des Fensters. */
 const nodeCenter = (id) =>
   inPage((nodeId) => {
+    // ohne Namen: Knoten und Griffe von Vue Flow haben keinen Namen.
     const box = document.querySelector(`.vue-flow__node[data-id="${nodeId}"]`).getBoundingClientRect()
     return { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) }
   }, id)
@@ -34,6 +35,7 @@ const nodeCenter = (id) =>
  */
 const freeSpot = (room = false) =>
   inPage((room) => {
+    // ohne Namen: Die Fläche von Vue Flow hat keinen Namen.
     const box = document.querySelector('.vue-flow__pane').getBoundingClientRect()
     const cx = box.x + box.width / 2
     const cy = box.y + box.height / 2
@@ -56,6 +58,7 @@ const freeSpot = (room = false) =>
 /** Die Mitte von `nodeId`, oder die nächste Stelle, an der der Knoten obenauf liegt. */
 const topmostPoint = (nodeId) =>
   inPage((nodeId) => {
+    // ohne Namen: Knoten und Griffe von Vue Flow haben keinen Namen.
     const box = document.querySelector(`.vue-flow__node[data-id="${nodeId}"]`).getBoundingClientRect()
     const cx = box.x + box.width / 2
     const cy = box.y + box.height / 2
@@ -65,6 +68,7 @@ const topmostPoint = (nodeId) =>
         for (const sy of [-1, 0, 1]) points.push([cx + sx * step * box.width, cy + sy * step * box.height])
     }
     const top = points.find(
+      // ohne Namen: Knoten und Griffe von Vue Flow haben keinen Namen.
       ([x, y]) => document.elementFromPoint(x, y)?.closest('.vue-flow__node')?.dataset.id === nodeId
     )
     return top && { x: Math.round(top[0]), y: Math.round(top[1]) }
@@ -74,6 +78,7 @@ const topmostPoint = (nodeId) =>
 const rightHandle = (id) =>
   inPage((nodeId) => {
     const box = document
+      // ohne Namen: Knoten und Griffe von Vue Flow haben keinen Namen.
       .querySelector(`.vue-flow__node[data-id="${nodeId}"] .vue-flow__handle-right`)
       .getBoundingClientRect()
     return { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) }
