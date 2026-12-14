@@ -55,8 +55,7 @@ import { disposeAll } from '../../lifecycle'
 import { routeEnvironments } from './environments'
 import { routeExplorer } from './explorer'
 import { routeGit } from './git'
-import { routeGitActions } from './git-actions'
-import { routeGitBar } from './git-bar'
+import { routeGitBarAreas } from './git-bar-routes'
 import { routeInbox } from './inbox'
 import { routeInboxExchange } from './inbox-exchange'
 import { routeInboxArtifacts } from './inbox-artifacts'
@@ -301,7 +300,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         setupAllowed,
         previews: parts.previews
       }),
-      routeGitActions(router, {
+      ...routeGitBarAreas(router, {
         gitCli,
         gitFiles,
         pty,
@@ -311,15 +310,6 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         scopeOf,
         checkouts: parts.checkouts,
         sessions: list
-      }),
-      // Die Git-Leiste liest nur (git/06, ADR 0022); neue Dateien liest sie nur innerhalb des Checkouts ohne Verknüpfung.
-      routeGitBar(router, registry, {
-        cli: gitCli,
-        files: gitFiles,
-        platform: pathPlatformFor(host),
-        readText: (target, maxBytes) => gitFiles.readTextLimited?.(target, maxBytes) ?? Promise.resolve(undefined),
-        readInside: (root, relative, maxBytes) =>
-          gitFiles.readTextInside?.(root, relative, maxBytes) ?? Promise.resolve(undefined)
       }),
       routePreview(router, {
         imageNetwork: parts.imageNetwork,

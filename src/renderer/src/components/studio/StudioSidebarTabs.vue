@@ -42,7 +42,7 @@ function keydown(event: KeyboardEvent): void {
       </button>
     </div>
   </div>
-  <StudioNotesColumn v-if="store.inSidebar && store.sidebarTab === 'notes'" in-sidebar />
+  <StudioNotesColumn v-if="store.notesInSidebar" in-sidebar />
 </template>
 
 <style scoped>
