@@ -67,6 +67,7 @@ export const useEntryMenuStore = defineStore('entryMenu', () => {
         sessionFiles: { path: string; mention: string }[]
         pane?: PaneId | undefined
         movePane?: (() => void) | undefined
+        reload?: (() => void) | undefined
         restoreCount: number
       }
     | undefined
@@ -88,16 +89,19 @@ export const useEntryMenuStore = defineStore('entryMenu', () => {
       sessionFiles = [],
       inPane = false,
       pane,
-      movePane
+      movePane,
+      reload
     }: {
       targets?: string[]
       sessionFiles?: { path: string; mention: string }[]
       inPane?: boolean
       pane?: PaneId | undefined
       movePane?: () => void
+      /** „Neu laden“: nur im Kopfmenü der Vorschau, die die Datei zeigt. */
+      reload?: () => void
     } = {}
   ): void {
-    entryMenu = { path, mention, targets, sessionFiles, pane, movePane, restoreCount: view.restorations }
+    entryMenu = { path, mention, targets, sessionFiles, pane, movePane, reload, restoreCount: view.restorations }
     const target = insertTargetId.value
     const canInsert = mention !== undefined && target !== undefined
     const paneLayout = movePane && filePaneLayout(path, pane)
@@ -107,6 +111,7 @@ export const useEntryMenuStore = defineStore('entryMenu', () => {
       ...(canInsert && target !== undefined ? { insertTitle: insertTitle(target) } : {}),
       canOpenBeside,
       ...(inPane ? { inPane } : {}),
+      ...(reload ? { reload: true } : {}),
       ...(paneLayout && { paneLayout }),
       ...(pane !== undefined && view.paneOfFile(path) === pane ? { paneLocked: view.isPaneLocked(pane) } : {}),
       newSession: sessionFiles.length > 0,
@@ -171,6 +176,13 @@ export const useEntryMenuStore = defineStore('entryMenu', () => {
     if (pane !== undefined && view.paneOfFile(path) === pane) view.setPaneLocked(pane, !view.isPaneLocked(pane))
   }
 
+  /** „Neu laden“: Die Vorschau, deren Menü es war, liest ihre Datei neu. */
+  function entryReloadChosen(path: string): void {
+    const reload = entryMenu?.path === path ? entryMenu.reload : undefined
+    entryMenu = undefined
+    reload?.()
+  }
+
   function filePaneLayout(path: string, pane: PaneId | undefined): 'free' | undefined {
     if (pane === undefined || !view.isSplit || view.view.kind !== 'open' || view.paneOfFile(path) !== pane) return
     return 'free'
@@ -192,6 +204,7 @@ export const useEntryMenuStore = defineStore('entryMenu', () => {
     api.explorer.onBesideChosen(entryBesideChosen),
     api.explorer.onActivateChosen(entryActivateChosen),
     api.explorer.onPaneLockChosen(entryPaneLockChosen),
+    api.explorer.onReloadChosen(entryReloadChosen),
     api.explorer.onPaneLayoutChosen(entryPaneLayoutChosen),
     api.explorer.onNewSessionChosen(entryNewSessionChosen)
   ])

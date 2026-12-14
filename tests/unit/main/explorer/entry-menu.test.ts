@@ -65,6 +65,22 @@ describe('Rechtsklick-Menü eines Eintrags, als Daten ohne Electron (technik/169
     expect(labels({}).join()).not.toContain('Terminal hier öffnen')
   })
 
+  it('bietet „Neu laden“ nur im Kopfmenü der Vorschau an', () => {
+    expect(labels({ reload: true, canOpenBeside: false })).toEqual([
+      'In Session einfügen',
+      'Neu laden',
+      'Rechts daneben öffnen',
+      'Darunter öffnen',
+      'Im Standardprogramm öffnen',
+      'Im Datei-Explorer zeigen',
+      'Pfad kopieren',
+      '',
+      'Löschen …'
+    ])
+    expect(labels({ reload: true }, 'en')).toContain('Reload')
+    expect(labels({}).join()).not.toContain('Neu laden')
+  })
+
   it('nennt die aktive Session, in die eingefügt wird (app-rahmen/39)', () => {
     expect(labels({ insertTitle: 'Startseite entwerfen' })[0]).toBe('In „Startseite entwerfen“ einfügen')
     expect(labels({ insertTitle: 'Startseite entwerfen' }, 'en')[0]).toBe('Insert into “Startseite entwerfen”')

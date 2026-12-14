@@ -76,6 +76,7 @@ export const explorer = {
       canInsert: v.boolean(),
       insertTitle: v.optional(v.pipe(v.string(), v.maxLength(MAX_INSERT_TITLE))),
       canOpenBeside: v.boolean(),
+      reload: v.optional(v.boolean()),
       paneLocked: v.optional(v.boolean()),
       paneLayout: v.optional(v.picklist(['free'])),
       inPane: v.optional(v.boolean()),
@@ -88,6 +89,8 @@ export const explorer = {
   /** „Feld aktivieren“: Die Datei steht schon in einem Feld (`inPane`). */
   activateChosen: event('explorer.activate-chosen', v.string()),
   paneLockChosen: event('explorer.pane-lock-chosen', v.string()),
+  /** „Neu laden“ im Kopfmenü der Vorschau (`reload`). */
+  reloadChosen: event('explorer.reload-chosen', v.string()),
   paneLayoutChosen: event(
     'explorer.pane-layout-chosen',
     v.object({ path: v.string(), action: v.picklist(['move', 'balance']) })
