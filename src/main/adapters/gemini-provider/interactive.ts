@@ -133,9 +133,9 @@ export function createGeminiDirectTerminal(
         ([sessionId, record]) =>
           !knownIds.has(sessionId) && record.cwd !== undefined && cwdMatches(cwd, record.cwd, pathPlatform)
       )
-      candidates.sort(
-        ([, a], [, b]) => (b.lastTimestamp ?? b.firstTimestamp ?? 0) - (a.lastTimestamp ?? a.firstTimestamp ?? 0)
-      )
+      const recordTime = (record: { lastTimestamp?: number | undefined; firstTimestamp?: number | undefined }) =>
+        record.lastTimestamp ?? record.firstTimestamp ?? 0
+      candidates.sort(([, a], [, b]) => recordTime(b) - recordTime(a))
       return candidates[0]?.[0]
     }
   }

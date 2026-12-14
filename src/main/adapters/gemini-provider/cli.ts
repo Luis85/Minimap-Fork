@@ -122,12 +122,15 @@ function exitCodeOf(error: unknown): number | undefined {
   return isRecord(error) && typeof error['code'] === 'number' ? error['code'] : undefined
 }
 
-function toCliRunOutput(error: ExecFileException | null, stdout: string, stderr: string): GeminiCliRunOutput {
-  if (!error) return { ok: true, stdout, stderr, exitCode: 0 }
+function toCliRunError(error: ExecFileException, stdout: string, stderr: string): GeminiCliRunOutput {
   const exitCode = exitCodeOf(error)
   if (exitCode !== undefined && !error.killed) return { ok: true, stdout, stderr, exitCode }
   const code = error.killed ? 'ETIMEDOUT' : errorCodeOf(error)
   return { ok: false, ...(code ? { code } : {}), message: error.message }
+}
+
+function toCliRunOutput(error: ExecFileException | null, stdout: string, stderr: string): GeminiCliRunOutput {
+  return error ? toCliRunError(error, stdout, stderr) : { ok: true, stdout, stderr, exitCode: 0 }
 }
 
 function runAgyCommand(

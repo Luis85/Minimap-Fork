@@ -249,19 +249,21 @@ function watchDirectDiscovery(
   let done = false
   let probing = false
   let lastProbe = 0
+  const canProbe = (force: boolean, now: number): boolean =>
+    !done && !probing && (force || now - lastProbe >= DISCOVERY_INTERVAL_MS)
+  const accept = (found: SessionId | undefined): void => {
+    if (done || !found || found === placeholderId) return
+    done = true
+    dataListener.dispose()
+    onDiscovered(found)
+  }
   const probe = (force: boolean): void => {
-    if (done || probing) return
     const now = Date.now()
-    if (!force && now - lastProbe < DISCOVERY_INTERVAL_MS) return
+    if (!canProbe(force, now)) return
     lastProbe = now
     probing = true
     void discover()
-      .then((found) => {
-        if (done || !found || found === placeholderId) return
-        done = true
-        dataListener.dispose()
-        onDiscovered(found)
-      })
+      .then(accept)
       .catch(() => {})
       .finally(() => {
         probing = false
