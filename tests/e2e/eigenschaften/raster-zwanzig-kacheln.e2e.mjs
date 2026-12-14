@@ -13,7 +13,7 @@ const agentsFile = join(e2eRoot, 'agents.json')
 /** `count` Sessions im Hintergrund; `block` hält ihre IDs von denen anderer Prüfungen fern. */
 const background = (count, block, prefix) =>
   Array.from({ length: count }, (_, index) => ({
-    sessionId: `00000000-0000-4000-8000-0000000${block}${String(index).padStart(2, '0')}`,
+    sessionId: `00000000-0000-4000-8000-00000000${block}${String(index).padStart(2, '0')}`,
     id: `${prefix}${index}`,
     kind: 'background',
     status: 'idle',

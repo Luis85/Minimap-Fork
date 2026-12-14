@@ -5,7 +5,7 @@
 import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { projectName, sessionTitles } from '../fixtures/fixtures.mjs'
-import { e2eRoot, expect, findAll, inPage, pause, test, waitUntil } from '../support/harness.mjs'
+import { byRole, e2eRoot, expect, findAll, inPage, innerText, pause, test, waitUntil } from '../support/harness.mjs'
 import { host } from '../support/driver.mjs'
 import { isWindows, project } from '../support/shared.mjs'
 import { nordlicht } from '../support/nordlicht.mjs'
@@ -15,7 +15,7 @@ const agentsFile = join(e2eRoot, 'agents.json')
 /** `count` Sessions im Hintergrund mit eigenen IDs; `block` hält sie von denen anderer Prüfungen fern. */
 const background = (count, block, prefix) =>
   Array.from({ length: count }, (_, index) => ({
-    sessionId: `00000000-0000-4000-8000-0000000${block}${String(index).padStart(2, '0')}`,
+    sessionId: `00000000-0000-4000-8000-00000000${block}${String(index).padStart(2, '0')}`,
     id: `${prefix}${index}`,
     kind: 'background',
     status: 'idle',
@@ -31,12 +31,14 @@ async function run(sessions) {
 }
 
 /** Ob jede Kachel mit Terminal ihr Bild zeigt und keine mehr wartet. */
-const everyTileShown = () =>
-  inPage(() =>
-    [...document.querySelectorAll('article.has-live')].every(
-      (tile) => tile.querySelector('.host:not(.waiting) .xterm-screen') && !tile.querySelector('.surface')
+const everyTileShown = (count) =>
+  inPage((count) => {
+    const tiles = [...document.querySelectorAll('article.has-live')]
+    return (
+      tiles.length === count &&
+      tiles.every((tile) => tile.querySelector('.host:not(.waiting) .xterm-screen') && !tile.querySelector('.surface'))
     )
-  )
+  }, count)
 
 nordlicht(({ openProject }) => {
   test.describe('Eigenschaft › Raster beim Anhängen', () => {
@@ -61,8 +63,11 @@ nordlicht(({ openProject }) => {
       })
 
       await test.step('Am Ende zeigt jede Kachel ihr Terminal; unter Windows warten einige erst', async () => {
-        await waitUntil(everyTileShown, { timeout: 30_000, timeoutMsg: 'Nicht jede Kachel zeigt ihr Terminal.' })
-        expect(await everyTileShown()).toBe(true)
+        await waitUntil(() => everyTileShown(10), {
+          timeout: 30_000,
+          timeoutMsg: 'Nicht jede Kachel zeigt ihr Terminal.'
+        })
+        expect(await everyTileShown(10)).toBe(true)
       })
 
       await test.step('Keine Kachel stand je leer, ohne Bild und ohne Schritt', async () => {
@@ -83,7 +88,10 @@ nordlicht(({ openProject }) => {
         await test.step('Zehn Sessions, Umgebung Nordlicht öffnen: jede Kachel zeigt ihr Terminal', async () => {
           await run(background(10, '04', 'ziehen'))
           await openProject()
-          await waitUntil(everyTileShown, { timeout: 30_000, timeoutMsg: 'Nicht jede Kachel zeigt ihr Terminal.' })
+          await waitUntil(() => everyTileShown(10), {
+            timeout: 30_000,
+            timeoutMsg: 'Nicht jede Kachel zeigt ihr Terminal.'
+          })
           await expect(findAll('article.has-live')).toHaveCount(10)
           await pause(500)
           return fits()
@@ -121,6 +129,8 @@ nordlicht(({ openProject }) => {
           const before = await run([live])
           await openProject()
           await expect(findAll('article.has-live')).toHaveCount(1)
+          // Erst wenn jede Kachel ihren Status hat, sortiert das Raster nach ihm.
+          await expect(byRole('list', 'Sessions je Status')).toContainText('1 frei', innerText)
           await expect.poll(shown).toHaveLength(3)
           return before
         })

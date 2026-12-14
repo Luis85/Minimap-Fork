@@ -185,7 +185,8 @@ nordlicht(({ openProject }) => {
         // Dieselbe Datei im aktiven Feld (app-rahmen/39): auch dann schließt die Schublade.
         await sidebarToggle().click()
         await expect(explorerTree()).toBeFocused()
-        await fileRow('README.md').click()
+        // Die offene Datei trägt im Namen ihrer Zeile einen Zusatz.
+        await byRole('treeitem', /^README\.md/).click()
         await expect(sidebarToggle()).toHaveAttribute('aria-expanded', 'false')
         await expect(preview()).toBeFocused()
       })
