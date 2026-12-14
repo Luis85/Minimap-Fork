@@ -54,7 +54,7 @@ Eine schmale Symbolleiste ganz links, das **Ribbon**, wird die Hauptnavigation d
 | [75](../issues/75-seite-einstellungen.md) | Seite Einstellungen: Allgemein, Dokumente, Dieser Ordner, Gliederung, Gehe zu | 65, 66 |
 | [76](../issues/76-anbieter-auf-der-seite-einstellungen.md) | Anbieter auf der Seite Einstellungen; Dialog und Zahnrad entfallen | 75 |
 
-Reihenfolge: 64 baut nur um. Dann 65, das Ribbon ersetzt den Umschalter; ab hier zeigen Workspace, Feature Backlog, Inbox und Workflows bis 70 und 71 nur ihre Seite im Hauptbereich und eine leere Seitenleiste, und „Einstellungen“ öffnet bis 75 eine leere Seite. Danach laufen 66, 67, 68 und 69 parallel, nach 66 dann 70, 71, 72 und 75 parallel, nach 72 zuletzt 73 und 74, nach 75 dann 75. Der Umbau geht als Ganzes nach `main`, nicht Ticket für Ticket, weil die Zwischenstände nach 65 unvollständig sind. Wer ein Verhalten eines späteren Tickets braucht, wartet auf dieses Ticket; die Kriterien stehen jeweils dort.
+Reihenfolge: 64 baut nur um. Dann 65, das Ribbon ersetzt den Umschalter; ab hier zeigen Workspace, Feature Backlog, Inbox und Workflows bis 70 und 71 nur ihre Seite im Hauptbereich und eine leere Seitenleiste, und „Einstellungen“ öffnet bis 75 eine leere Seite. Danach laufen 66, 67, 68 und 69 parallel, nach 66 dann 70, 71, 72 und 75 parallel, nach 72 zuletzt 73 und 74, nach 75 dann 76. Der Umbau geht als Ganzes nach `main`, nicht Ticket für Ticket, weil die Zwischenstände nach 65 unvollständig sind. Wer ein Verhalten eines späteren Tickets braucht, wartet auf dieses Ticket; die Kriterien stehen jeweils dort.
 
 ## Offen
 

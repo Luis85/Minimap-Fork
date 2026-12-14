@@ -6,7 +6,7 @@ references:
 
 # 75: Seite Einstellungen
 
-**What to build:** Der Knopf „Einstellungen“ unten im Ribbon öffnet im Hauptbereich die Seite „Einstellungen“ mit den Gruppen Allgemein (Sprache, Automatisch speichern), Dokumente (Lesedarstellung, Lokale Historie, Freigaben externer Bilder) und Dieser Ordner (Verweise auf Inbox, Autopilot und Workflow). Solange sie steht, zeigt die Seitenleiste die Gliederung der Gruppen. Die Gruppe Anbieter baut 75.
+**What to build:** Der Knopf „Einstellungen“ unten im Ribbon öffnet im Hauptbereich die Seite „Einstellungen“ mit den Gruppen Allgemein (Sprache, Automatisch speichern), Dokumente (Lesedarstellung, Lokale Historie, Freigaben externer Bilder) und Dieser Ordner (Verweise auf Inbox, Autopilot und Workflow). Solange sie steht, zeigt die Seitenleiste die Gliederung der Gruppen. Die Gruppe Anbieter baut 76.
 
 **Type:** task
 

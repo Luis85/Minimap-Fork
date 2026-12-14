@@ -30,7 +30,7 @@ Plan: [`specs/seitenleiste.md`](../specs/seitenleiste.md), Entscheidungen 7, 9 u
 2. **Zählen (rein, ohne Vue):** Je Eintrag die Zahl der Sessions, die zu allen anderen gesetzten Gruppen passen und zu diesem Eintrag; die eigene Gruppe bleibt außen vor; „Alle“ zählt mit den anderen Gruppen (Entscheidung 10, facettiert). Gruppen Anbieter, Art und Konto erscheinen nur mit mindestens zwei vorkommenden Werten; beim Konto zählt „Unbekannt“ (ohne Kontonummer) mit. Ein gesetzter Wert einer Gruppe, die ausgeblendet wird, fällt weg.
 3. **Knopf** in der Kopfzeile zwischen Plus und Alle zuklappen: Trichter-Symbol, `aria-haspopup="menu"`, `aria-expanded`; gesetzt in Akzentfarbe, Name „Filtern, Filter aktiv“.
 4. **Menü** (eigene Komponente, etwa `SessionFilterMenu.vue`):
-   - Reihenfolge Status, Anbieter, Art, Konto; Gruppe „Anzeige“ kommt mit 72.
+   - Reihenfolge Status, Anbieter, Art, Konto; Gruppe „Anzeige“ kommt mit 73.
    - Status als `menuitemcheckbox` (braucht dich, läuft, frei, beendet); Anbieter, Art, Konto als `menuitemradio` mit „Alle“ zuerst; je Eintrag die Zahl.
    - Bei gesetztem Filter „Filter löschen“ am Ende.
    - Tastatur: Enter, Leertaste oder Pfeil runter öffnen; Pfeile laufen über alle Gruppen und überspringen Überschriften und Linien; Leertaste und Enter haken an; Escape und Tab schließen und geben den Fokus an den Knopf; ein Klick daneben schließt.
