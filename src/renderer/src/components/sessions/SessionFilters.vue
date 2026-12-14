@@ -4,7 +4,7 @@ import { sessionStatuses } from '../../../../shared/session'
 import { useSessionFilters } from '../../stores/session-filters'
 import { useSessionsStore } from '../../stores/sessions'
 import { useMessages } from '../../composables/use-i18n'
-import { providerOf, providerName } from '../../sessions/session-identity'
+import { providerOf, providerName, type StatusChoice } from '../../sessions/session-identity'
 
 const props = defineProps<{ grouping?: boolean; terminalProviders?: readonly string[] }>()
 const filters = useSessionFilters()
@@ -14,6 +14,13 @@ const words = computed(() => t.value.providerSettings)
 const providers = computed(
   () => new Set([...(sessions.sessions ?? []).map(providerOf), ...(props.terminalProviders ?? [])])
 )
+/** Das Auswahlfeld zeigt den Status, wenn genau einer gewählt ist, sonst „Alle“, und setzt genau einen (app-rahmen/72). */
+const status = computed({
+  get: () => (filters.selection.status?.length === 1 ? filters.selection.status[0]! : ''),
+  set: (value: StatusChoice | '') => {
+    filters.selection.status = value ? [value] : []
+  }
+})
 const accounts = computed(
   () => new Set((sessions.sessions ?? []).flatMap((row) => (row.accountNumber ? [row.accountNumber] : [])))
 )
@@ -47,10 +54,10 @@ const accounts = computed(
       >
       <label
         >{{ words.state
-        }}<select v-model="filters.selection.status">
+        }}<select v-model="status">
           <option value="">{{ words.all }}</option>
-          <option v-for="status in sessionStatuses" :key="status" :value="status">
-            {{ t.status.session[status] }}
+          <option v-for="one in sessionStatuses" :key="one" :value="one">
+            {{ t.status.session[one] }}
           </option>
           <option value="unknown">{{ words.unknown }}</option>
         </select></label

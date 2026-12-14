@@ -90,6 +90,8 @@ export interface TreeInput<S extends TreeSession> {
   shells?: readonly TreeShell[] | undefined
   /** Jetzt, in Millisekunden. */
   now: number
+  /** `false`: Beendete stehen gleich in der Ebene, ohne Zeile „n beendet“ (Filter „beendet“, app-rahmen/72). */
+  foldEnded?: boolean
 }
 
 /** So lange bleibt eine beendete Session im Baum. Mit laufenden Nachkommen länger. */
@@ -127,6 +129,11 @@ function shownSessions<S extends TreeSession>(input: TreeInput<S>, parentOf: Map
   return active.filter((session) => keep.has(session))
 }
 
+/** Die Sessions, die der ungefilterte Baum zeigt; das Menü „Filtern“ zählt sie (app-rahmen/72). */
+export function sessionsInTree<S extends TreeSession>(sessions: readonly S[], now: number): S[] {
+  return shownSessions({ sessions, now, tickets: [], features: [], titleOf: () => '' }, parents(sessions))
+}
+
 /** Die Eltern je Session (heutige ID), ohne Kreise und ohne archivierte. */
 function parents<S extends TreeSession>(sessions: readonly S[]): Map<string, S> {
   const find = sessionLookup(sessions.filter((session) => !session.archived))
@@ -157,13 +164,14 @@ const hasLive = (node: SessionNode): boolean =>
  * die Reihenfolge. Beendete ohne laufende Nachkommen fassen sich zu einer Zeile
  * zusammen, die am Ende steht.
  */
-function fold<S extends TreeSession>(nodes: SessionNode<S>[], parentKey: string): TreeNode<S>[] {
+function fold<S extends TreeSession>(nodes: SessionNode<S>[], parentKey: string, folds = true): TreeNode<S>[] {
   const sorted = nodes
     .map((node) => ({ node, rank: activityRank(node) }))
     .sort((a, b) => a.rank - b.rank)
     .map(({ node }) => node)
   const live = sorted.filter(hasLive)
   const ended = sorted.filter((node) => !hasLive(node))
+  if (!folds) return [...live, ...ended]
   return ended.length ? [...live, { kind: 'fold', key: `fold:${parentKey}`, children: ended }] : live
 }
 
@@ -176,7 +184,8 @@ interface Context<S extends TreeSession> {
 function sessionNode<S extends TreeSession>(session: S, context: Context<S>): SessionNode<S> {
   const key = `s:${session.id}`
   const kids = (context.childrenOf.get(session.id) ?? []).map((child) => sessionNode(child, context))
-  return { kind: 'session', key, session, title: context.input.titleOf(session), children: fold(kids, key) }
+  const children = fold(kids, key, context.input.foldEnded)
+  return { kind: 'session', key, session, title: context.input.titleOf(session), children }
 }
 
 function sessionNodes<S extends TreeSession>(
@@ -186,7 +195,8 @@ function sessionNodes<S extends TreeSession>(
 ): TreeNode<S>[] {
   return fold(
     list.map((session) => sessionNode(session, context)),
-    parentKey
+    parentKey,
+    context.input.foldEnded
   )
 }
 

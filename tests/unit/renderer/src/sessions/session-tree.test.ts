@@ -80,6 +80,14 @@ describe('Gruppen im Session-Baum', () => {
     expect(outline(tree)).toEqual(['loose:f:loose', '  fold:fold:f:loose', '    session:s:app'])
   })
 
+  it('mit dem Filter „beendet“ stehen Beendete ohne Zeile „n beendet“ hinter den laufenden (app-rahmen/72)', () => {
+    const tree = build({
+      sessions: [session('alt', { status: 'ended', lastActivity: NOW - 1000 }), session('neu', { status: 'running' })],
+      foldEnded: false
+    })
+    expect(outline(tree)).toEqual(['loose:f:loose', '  session:s:neu', '  session:s:alt'])
+  })
+
   it('„In anderer App“ zeigt „braucht dich“ und faltet Beendete unter eigenem Schlüssel', () => {
     const tree = build({
       sessions: [

@@ -23,7 +23,9 @@ export function useSessionNodes(terminalRows: () => TreeInput<Session>['shells']
         features: board.features,
         titleOf,
         shells: terminalRows(),
-        now: now.value
+        now: now.value,
+        // Wer „beendet“ wählt, sieht die beendeten gleich, ohne Zeile „n beendet“ (app-rahmen/72).
+        foldEnded: !filters.selection.status?.includes('ended')
       },
       { loose: t.value.sidebar.loose, hosted: t.value.sidebar.hosted, terminals: t.value.sidebar.shells.group }
     )
