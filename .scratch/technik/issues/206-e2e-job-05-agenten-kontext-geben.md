@@ -84,3 +84,7 @@ Kategorien: **1** Schritt einer Journey; **2** gehört nach unten, der Test ist 
 - `30-ziehen-in-shell.e2e.mjs` behält nur 30-c (Job 06, technik/211), mit `bufferText`, `fileRow`, `settle`, `newShell`; `quoted` und `backToGrid` fallen.
 
 Übergaben an technik/209 (12-e, 12-g) und technik/211 (30-c) stehen noch aus; sie kommen nach der Freigabe in deren `## Comments`.
+
+### Freigabe (14. Dezember 2026)
+
+Der Nutzer hat `job.md` am 14. Dezember 2026 freigegeben und die vier Empfehlungen angenommen: „Neue Session mit Datei…“ bleibt in Job 05; Use Case 4 endet im Dialog „Neue Session“; Menü und Strg+V sind eigene Use Cases; die Shell bleibt in Job 05.
