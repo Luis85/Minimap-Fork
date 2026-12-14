@@ -75,6 +75,7 @@ Gezeigt wird nur diese Bildschirmfamilie: die Seitenleiste mit dem Reiter „Wor
 - Q54: Suchfeld „Dateien filtern“ über „Geänderte Dateien“ und „Offene Änderungen“; Zahl „n von m“. Zum Ausprobieren: `#stress&worktree=long`, dann „i18n“ eingeben.
 
 - Q55: Commits klappen auf zu Nachricht und Dateien; ± zeigt den Diff in diesem Commit (`&diff=<pfad>&commit=<kurz>`). Direkt aufgeklappt: `#worktree=done&open=3999791`.
+- Q56: Gelöschte Dateien durchgestrichen, das Wort „gelöscht“ bleibt (`#worktree=done`).
 
 ## Selbst entschieden (für die Review)
 

@@ -81,6 +81,13 @@ Konfliktvorschau, PR- und CI-Status, Remote-Vergleich und `fetch`, Knöpfe, die 
 
 Die Session-Karten stehen oben, direkt unter „Zustand und Schritt“; Variante B entfällt (Q47). Die Abschnitte lassen sich zuklappen (Q48). Ein Klick auf eine Datei öffnet ihren Diff (Q49). Damit gilt der Diff je Datei nicht mehr als „nicht im Umfang“, braucht aber eine Ergänzung von ADR 0016.
 
+## Runde 3 (PO, 2026-12-14)
+
+- Q53: Klick auf eine Datei öffnet sie; ± am Ende des Namens öffnet den Diff.
+- Q54: Suchfeld „Dateien filtern“ über beiden Dateilisten, Zahl „n von m“.
+- Q55: Commits klappen auf zu Nachricht (ohne Betreff) und Dateien; ± zeigt den Diff im Commit. Braucht eine weitere Ergänzung von ADR 0016.
+- Q56: Gelöschte Dateien stehen durchgestrichen, das Wort „gelöscht“ bleibt.
+
 ## Für den Clickdummy zu entscheiden (vor dem 2026-12-14)
 
 1. **Schritt-Tabelle** (A-17): Stimmt die Zuordnung, besonders „n Commits voraus · Ticket offen“ ohne hervorgehobenen Schritt?

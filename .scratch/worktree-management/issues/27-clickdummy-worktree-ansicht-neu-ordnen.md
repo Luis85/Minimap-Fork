@@ -34,3 +34,5 @@ Plan: [spec.md](../spec.md), Abschnitt „Neuordnung der Ansicht“ (Q43–Q46);
 **2026-12-14:** PO: `--green-bg` ist in Ordnung (Q50), leere Abschnitte zu (Q51, eingebaut), Wörter und Wegfall von Faktenzeile und Statuszählern in Ordnung (Q52).
 
 **2026-12-14:** Vom PO abgenommen. Umsetzung in den Tickets 28–33.
+
+**2026-12-14, Runde 3 nach Abnahme:** Klick öffnet die Datei, ± den Diff (Q53); Suchfeld „Dateien filtern“ im Stil der App (Q54); Commits zum Aufklappen mit Nachricht und Dateien (Q55, neues Ticket 34); gelöschte Dateien durchgestrichen (Q56). Karte „Neue Session“ mit Abstand unten wie in der App (nur Clickdummy).
