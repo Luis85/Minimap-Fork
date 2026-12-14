@@ -17,6 +17,8 @@ Keine weiteren Dateien.
 
 ## 1. Datei auf die Session ziehen
 
+Datei: `datei-auf-die-session-ziehen.e2e.mjs`
+
 - **Auslöser:** Eintrag aus dem Explorer auf das Terminal einer Session im Vollbild ziehen.
 - **Ergebnis:** `@pfad ` steht in der Eingabe der Session, nicht abgeschickt; die Tastatur ist im Terminal.
 - **Grenzen:** Ziehen im Fenster, Fokus, IPC, PTY (nachgebautes `attach`).
@@ -25,12 +27,14 @@ Keine weiteren Dateien.
 
 1. Umgebung Nordlicht öffnen → Kachel „Startseite entwerfen“ zeigt ihr Terminal.
 2. `README.md` auf die Kachel im Raster ziehen → das Raster bleibt, keine Session öffnet sich.
-3. Kachel öffnen → Vollbild mit dem Terminal der Session, „Bereit.“.
+3. Kachel öffnen → Vollbild mit dem Terminal der Session.
 4. `README.md` aufs Terminal ziehen → die Tastatur ist im Terminal.
 5. Ordner `docs` aufs Terminal ziehen → die Tastatur ist im Terminal.
 6. Mitschrift `eingabe-<attachId>` → genau `@README.md ` und `@docs `, je als Eingefügtes, ohne Enter (auch: nichts aus Schritt 2).
 
 ## 2. Datei über das Menü in die Session einfügen
+
+Datei: `datei-ueber-das-menue-einfuegen.e2e.mjs`
 
 - **Auslöser:** Rechtsklick auf einen Eintrag im Explorer, „In „<Session>“ einfügen“.
 - **Ergebnis:** `@pfad ` steht in der Eingabe der Session, nicht abgeschickt; die Tastatur ist im Terminal.
@@ -45,6 +49,8 @@ Keine weiteren Dateien.
 
 ## 3. Dateien und Bild aus der Zwischenablage einfügen (nur Windows)
 
+Datei: `aus-der-zwischenablage-einfuegen.e2e.mjs`
+
 - **Auslöser:** Strg+V im Terminal der Session; in der Zwischenablage liegen Dateien aus dem Datei-Explorer oder ein Bild.
 - **Ergebnis:** Dateien stehen als volle Pfade in der Eingabe; ein Bild liest Claude Code selbst (Alt+V).
 - **Grenzen:** Zwischenablage von Windows (über .NET gesetzt), Hauptprozess, PTY.
@@ -57,6 +63,8 @@ Keine weiteren Dateien.
 
 ## 4. Neue Session mit Datei starten
 
+Datei: `neue-session-mit-datei.e2e.mjs`
+
 - **Auslöser:** Rechtsklick auf eine Datei im Explorer, „Neue Session mit Datei…“.
 - **Ergebnis:** Der Dialog „Neue Session“ hat `@pfad` in der ersten Nachricht.
 - **Grenzen:** Kontextmenü des Systems (Hauptprozess), IPC, Dialoge im Fenster.
@@ -67,9 +75,11 @@ Keine weiteren Dateien.
 2. Rechtsklick auf `README.md` → Menü mit „Neue Session mit Datei…“.
 3. Eintrag wählen → „Neue Session mit Vorlage“, „Mit der Datei README.md“, „Keine Vorlage“ gewählt, Prompt `@README.md `.
 4. „Recherche ohne Ticket“ wählen → Prompt beginnt mit `/research @README.md`.
-5. „Weiter“ → Dialog „Neue Session“, „Erste Nachricht“ beginnt mit `/research @README.md`, „Startordner“ wählbar.
+5. „Weiter“ → Dialog „Neue Session“, „Erste Nachricht“ beginnt mit `/research @README.md`, „Startordner“ bedienbar.
 
 ## 5. Pfad an eine Shell geben
+
+Datei: `pfad-an-eine-shell-geben.e2e.mjs`
 
 - **Auslöser:** Eintrag aus dem Explorer auf eine Shell im Feld ziehen.
 - **Ergebnis:** Der absolute Pfad in der Schreibweise der Shell steht in der Eingabezeile, mit Leerzeichen dahinter, ohne Enter; die Tastatur ist in der Shell.

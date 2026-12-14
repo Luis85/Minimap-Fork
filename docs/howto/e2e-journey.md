@@ -2,7 +2,7 @@
 
 Für Fälle eines Jobs, der noch nicht nach `tests/e2e/jobs/` umgezogen ist, gilt weiter [E2E-Fall](e2e-fall.md). Was eine Journey ist und wann sie sich lohnt: [e2e-teststrategie.md](../e2e-teststrategie.md). Stufen, Läufer und Fehlersuche: [electron-testing.md](../electron-testing.md).
 
-Beispiel: die Pilot-Journey aus technik/206 (Job 05, wird hier eingetragen). Bis dahin zeigt `tests/e2e/fake/19-umbenennen.e2e.mjs` die Mechanik: Treiber, Mitschrift der PTY, Aufräumen.
+Beispiel: [`tests/e2e/jobs/05-agenten-kontext-geben/datei-auf-die-session-ziehen.e2e.mjs`](../../tests/e2e/jobs/05-agenten-kontext-geben/datei-auf-die-session-ziehen.e2e.mjs), Journey „Datei und Ordner stehen als @pfad in der Eingabe der Session, ohne Enter“ (Pilot technik/206), mit `job.md` und `ausgangslage.mjs` im selben Ordner.
 
 ## Schritte
 

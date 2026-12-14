@@ -88,3 +88,19 @@ Kategorien: **1** Schritt einer Journey; **2** gehört nach unten, der Test ist 
 ### Freigabe (14. Dezember 2026)
 
 Der Nutzer hat `job.md` am 14. Dezember 2026 freigegeben und die vier Empfehlungen angenommen: „Neue Session mit Datei…“ bleibt in Job 05; Use Case 4 endet im Dialog „Neue Session“; Menü und Strg+V sind eigene Use Cases; die Shell bleibt in Job 05.
+
+### Rot sehen (14. Dezember 2026)
+
+Je Journey eine Wirkung im Produkt kurz zurückgenommen, mit `npm run build:e2e` gebaut, `MINIMAP_E2E_GREP='Agenten Kontext geben'` gelaufen, danach `src/` zurückgesetzt (`git status` unter `src/` leer).
+
+| Journey | Zurückgenommen | Scheiternder Schritt |
+| --- | --- | --- |
+| UC 1 „Datei und Ordner stehen als @pfad in der Eingabe der Session, ohne Enter“ (6 Schritte) | `insert(text)` in `composables/use-terminal-drop.ts` | 4 „README.md aufs Terminal ziehen“ (`toBeFocused`) |
+| UC 2 „README.md steht über „In „Startseite entwerfen“ einfügen“ in der Eingabe der Session“ (4) | `insertText(…)` in `entryInsertChosen`, `stores/entry-menu.ts` | 4 „Mitschrift: @README.md als Eingefügtes, ohne Enter“ |
+| UC 3 „Kopiertes Bild und kopierte Dateien kommen mit Strg+V bei der Session an“ (3, nur Windows) | `api.terminal.write` für ein Bild in `TerminalPane.vue` | 2 „Bild in die Zwischenablage legen, Strg+V“ |
+| UC 4 „Die Datei steht als @pfad in der ersten Nachricht der neuen Session“ (5) | `mention` in `entryNewSessionChosen`, `stores/entry-menu.ts` | 3 „„Neue Session mit Datei…“ wählen“ (Prompt) |
+| UC 5 „Datei und Ordner stehen als absolute Pfade in der Eingabezeile der Shell“ (5) | `terminal.paste(text)` in `ShellTerminal.vue` | 5 „Puffer der Shell: beide Pfade in einer Eingabezeile“ |
+
+Die vier Tests der Kategorie 2 waren mit zurückgenommener Wirkung rot: `EdgeDropZones.test.ts` (Ordner am äußeren Rand), `stores/terminals.test.ts` (Einfügen ohne Erwähnung gesperrt), `ShellTerminal.drop.test.ts` (Ordner auf der Kachel), `TerminalPasteNotice.test.ts` (Hinweis „Nichts zum Einfügen“).
+
+Geänderte gemeinsame Datei: `tests/e2e/run.mjs` (`minimumPassed.fake`). `shared.mjs`, `driver.mjs` und `fixtures.mjs` bleiben unverändert.
