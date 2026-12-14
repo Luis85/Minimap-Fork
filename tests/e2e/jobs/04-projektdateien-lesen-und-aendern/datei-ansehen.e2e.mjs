@@ -141,7 +141,7 @@ nordlicht(({ openProject }) => {
       })
     })
 
-    // Übernommen aus tests/e2e/fake/02-umgebung-und-sessions, Fall 02-b (technik/208 → 210 → 218). Der Fokus
+    // Übernommen aus dem alten Fall 02-umgebung-und-sessions, Fall 02-b (technik/208 → 210 → 218). Der Fokus
     // nach Zurück aus einer Liste steht in EnvironmentView.keys.test.ts („Listen statt des Rasters“).
     test('Im schmalen Fenster ist der Explorer eine Schublade: der Fokus bleibt in ihr und geht mit der Datei in die Vorschau', async () => {
       await test.step('Umgebung Nordlicht öffnen, Fenster schmal (650 px)', async () => {

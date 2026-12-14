@@ -2,7 +2,7 @@
 // Die Datei läuft als erste des Laufs mit dem ersten Fenster: Playwright fährt die Specs alphabetisch
 // nach Pfad, `eigenschaften/` vor `jobs/`, und keine andere Eigenschaft sortiert vor diesem Namen
 // (`stageSpecs` in scripts/lib/e2e-plan.mjs, geprüft in tests/unit/scripts/e2e-plan.test.ts).
-// Übernommen aus tests/e2e/fake/01-erster-start (technik/207, 218).
+// Übernommen aus dem alten Fall 01-erster-start (technik/207, 218).
 import { expect, inPage, test } from '../support/harness.mjs'
 import { host } from '../support/driver.mjs'
 import { isMac } from '../support/shared.mjs'

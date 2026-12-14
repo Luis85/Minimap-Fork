@@ -80,7 +80,7 @@ nordlicht(({ openProject }) => {
       })
     })
 
-    // Übernommen aus tests/e2e/fake/05b-raster-anhaengen-und-last (Feinschliff 25, suche/07, technik/218). Das
+    // Übernommen aus dem alten Fall 05b-raster-anhaengen-und-last (Feinschliff 25, suche/07, technik/218). Das
     // nachgebaute `attach` für `zoegert…` schickt kein Bild, bis es `eingabe-<attachId>-los` gibt (terminal-fixture.cjs).
     test('Hängt das Terminal hinter der offenen Suche fertig an, bleibt die Tastatur in der Suche', async () => {
       const held = 'zoegert10'

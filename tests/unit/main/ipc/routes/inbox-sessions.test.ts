@@ -1,6 +1,6 @@
 /**
  * Die kurzlebigen Sessions der Inbox gehören dem Zusteller: Ein Fenster setzt sie nicht fort und
- * hängt sich nicht an sie an. Früher E2E (tests/e2e/fake/43-agent-inbox-verlauf), nach unten
+ * hängt sich nicht an sie an. Früher E2E (alter Fall 43-agent-inbox-verlauf), nach unten
  * gezogen mit technik/214.
  */
 import { describe, expect, it, vi } from 'vitest'

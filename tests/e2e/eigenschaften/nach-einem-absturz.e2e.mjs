@@ -1,6 +1,6 @@
 // Eigenschaft: Nach einem Absturz des Hauptprozesses liegt ein Bericht in der Ablage von Crashpad, in
 // einem Ordner, den `pruneCrashReports` aufräumt (technik/183, 188). Den Absturz löst der Treiber aus,
-// kein Nutzer. Übernommen aus tests/e2e/fake/24-absturzberichte (technik/217, 218).
+// kein Nutzer. Übernommen aus dem alten Fall 24-absturzberichte (technik/217, 218).
 import { readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { e2eRoot, expect, restartApp, test, waitUntil } from '../support/harness.mjs'

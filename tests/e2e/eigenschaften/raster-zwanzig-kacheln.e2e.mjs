@@ -1,6 +1,6 @@
 // Eigenschaft: Mit zwanzig Kacheln, darunter Shells, zeigt jede ihr Terminal in derselben Größe, unter
 // macOS mit WebGL (ADR 0003), und das Raster bleibt in 1920 × 1080 und 1200 × 800 lesbar, ohne dass der
-// Hauptprozess hängt. Übernommen aus tests/e2e/fake/05c-raster-zwanzig-kacheln (terminal/42, technik/218).
+// Hauptprozess hängt. Übernommen aus dem alten Fall 05c-raster-zwanzig-kacheln (terminal/42, technik/218).
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { e2eRoot, expect, find, findAll, inPage, pause, screenshot, test, waitUntil } from '../support/harness.mjs'

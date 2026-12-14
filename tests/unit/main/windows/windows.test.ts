@@ -83,7 +83,7 @@ describe('Umgebungs-Fenster', () => {
     )
   })
 
-  // Früher E2E (tests/e2e/fake/09-diagnose-und-menue, „schaltet ohne Neustart auf Englisch“), nach unten gezogen mit technik/218.
+  // Früher E2E (alter Fall 09-diagnose-und-menue, „schaltet ohne Neustart auf Englisch“), nach unten gezogen mit technik/218.
   it('öffnet ein neues Fenster in der Sprache, die gerade gewählt ist: die Seite kennt sie vom ersten Bild an', () => {
     windows.showEnvironmentWindow(environment)
     chosenLanguage.mockReturnValue('en')

@@ -1,6 +1,6 @@
 // Eigenschaft: Geben drei Sessions zugleich je 5 MB aus, kommt jede Flut bis zum Ende, und eine vierte
 // Session gibt dabei jedes Echo zurück. Die Messwerte (MESSUNG08) stehen in der Ausgabe. Übernommen aus
-// tests/e2e/fake/05b-raster-anhaengen-und-last (technik/218).
+// dem alten Fall 05b-raster-anhaengen-und-last (technik/218).
 import { readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { projectName } from '../fixtures/fixtures.mjs'

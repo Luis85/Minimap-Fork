@@ -1,6 +1,6 @@
 // Eigenschaft: Was beim Start, im Betrieb und bei einem Absturz der Oberfläche geschieht, steht im
 // Protokoll des Hauptprozesses und in der Diagnoseaufzeichnung; nach einem Absturz holt „Neu laden“ die
-// Oberfläche zurück. Übernommen aus tests/e2e/fake/09-diagnose-und-menue (technik/151, Feinschliff 19, technik/218).
+// Oberfläche zurück. Übernommen aus dem alten Fall 09-diagnose-und-menue (technik/151, Feinschliff 19, technik/218).
 import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { projectName, sessionTitles } from '../fixtures/fixtures.mjs'

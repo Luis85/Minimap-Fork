@@ -1,6 +1,6 @@
 // Eigenschaft: Die Oberfläche lädt nur aus ihrem eigenen Ordner über app:// mit der CSP als Kopfzeile
 // und hat kein Recht, das nicht über die Brücke des Preloads geht. Übernommen aus
-// tests/e2e/fake/23-app-schema (technik/181) und 09-diagnose-und-menue (technik/218).
+// dem alten Fall 23-app-schema (technik/181) und 09-diagnose-und-menue (technik/218).
 import { expect, find, inPage, test, waitUntil } from '../support/harness.mjs'
 import { host } from '../support/driver.mjs'
 

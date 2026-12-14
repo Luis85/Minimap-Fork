@@ -1,6 +1,6 @@
 // Eigenschaft: Das Raster hält viele Sessions aus: Zehn hängen an, ohne dass eine Kachel leer steht,
 // Ziehen am Fensterrand rechnet die Kacheln erst am Ende neu, und eine Kachel, die nach vorn rückt,
-// ändert keine Größe. Übernommen aus tests/e2e/fake/05b-raster-anhaengen-und-last und
+// ändert keine Größe. Übernommen aus dem alten Fall 05b-raster-anhaengen-und-last und
 // 05c-raster-zwanzig-kacheln (technik/218).
 import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'

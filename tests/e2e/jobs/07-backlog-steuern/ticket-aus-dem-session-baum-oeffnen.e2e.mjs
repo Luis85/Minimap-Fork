@@ -1,4 +1,4 @@
-// Job 07 „Backlog steuern“, Use Case 8 (job.md). Übernommen aus tests/e2e/fake/22b-session-baum-menue,
+// Job 07 „Backlog steuern“, Use Case 8 (job.md). Übernommen aus dem alten Fall 22b-session-baum-menue,
 // Fall 22b-b (technik/208 → 212 → 218). Das Ticket nennt seine Session im Frontmatter (`sessions:`);
 // der Hauptprozess liest es aus `.scratch/` und meldet es über den Dateiwächter.
 import { writeFile } from 'node:fs/promises'

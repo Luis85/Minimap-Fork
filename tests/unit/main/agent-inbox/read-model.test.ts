@@ -255,7 +255,7 @@ describe('Dateien und Wächter der Inbox', () => {
     }, waitForOptions)
   })
 
-  // Früher E2E (tests/e2e/fake/45-agent-inbox-haertung), nach unten gezogen mit technik/214.
+  // Früher E2E (alter Fall 45-agent-inbox-haertung), nach unten gezogen mit technik/214.
   it('lässt einen Chat-Ordner aus, der als Verknüpfung nach außen zeigt', async () => {
     const foreignId = '9c4eedad-4d24-42b7-a205-d609c7c24b78'
     const outside = join(temp, 'fremd', foreignId)
