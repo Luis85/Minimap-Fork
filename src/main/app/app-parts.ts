@@ -85,5 +85,6 @@ export interface AppParts extends InboxPorts, StudioAppParts {
 /** Was `AppParts.logged` mit dem Protokoll baut. */
 interface LoggedParts extends SystemHost {
   agentProvider: AgentProvider & { sessions: AgentSessions }
+  agentProviders?: readonly AgentProvider[]
   sessionPreferences: SessionPreferences
 }

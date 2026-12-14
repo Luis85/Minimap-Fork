@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+export { createAgentProviderRegistry, type AgentProviderRegistry } from './agent-registry'
 export { createProviderPreferences, type ProviderPreferencesPort, type ResolveExecutable } from './preferences'
 export { createProviderPolicy, type ProviderPolicy } from './policy'
 import { nativeCapabilities, permittedNativeProfiles } from '../../shared/sessions/native-provider'
