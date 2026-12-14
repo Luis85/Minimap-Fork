@@ -11,7 +11,6 @@ export const root = e2eRoot
 const project = join(root, projectName)
 const transcripts = join(root, 'claude', 'projects', project.replace(/[^a-zA-Z0-9]/g, '-'))
 export const agentsFile = join(root, 'agents.json')
-export const settingsFile = join(root, 'profile', 'settings.json')
 export const scratch = join(project, '.scratch', 'baum')
 export const sessionId = (number) => `00000000-0000-4000-8000-${String(number).padStart(12, '0')}`
 /** Die gestartete Session: Ihre ID beginnt anders als die der Vorlage, denn die kurze ID im Transkript muss sie eindeutig nennen. */
@@ -19,9 +18,7 @@ export const childId = 'abcd1234-0000-4000-8000-000000000016'
 export const transcriptOf = (id) => join(transcripts, `${id}.jsonl`)
 
 export const tab = (name) => find(`#sidebar-tab-${name}`)
-export const aside = () => find('aside#environment-explorer')
 export const treeRow = (title) => find(`#session-tree li[aria-label^="${title}, "]`)
-export const separator = () => find('[role="separator"][aria-label="Breite der Seitenleiste"]')
 /** Der Fokus steht in diesem Baum (der Reiter-Baum selbst oder eine Zeile darin). */
 export const focusIn = (panel) =>
   inPage((wanted) => !!document.activeElement?.closest(`#sidebar-panel-${wanted} [role="tree"]`), panel)

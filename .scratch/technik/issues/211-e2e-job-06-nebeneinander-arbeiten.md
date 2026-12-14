@@ -38,3 +38,148 @@ Ein Fall aus `tests/e2e/fake/22b-session-baum-menue.e2e.mjs` gehört zu Job 06 (
 - „ändert die Breite der Seitenleiste mit Maus und Tastatur; Breite und Reiter „Sessions“ bleiben über einen Neustart“, `22b-session-baum-menue.e2e.mjs:134`
 
 Hilfen: `tests/e2e/support/session-tree.mjs`. Die Datei enthält daneben Fälle für technik/212 und technik/215.
+
+### Bestandstabelle (14. Dezember 2026)
+
+Kategorien: **1** Schritt einer Journey; **2** gehört nach unten, der Test ist neu geschrieben (vor dem Löschen einmal rot gesehen); **3** gestrichen, eine Journey oder ein bestehender Test prüft dasselbe (Datei:Zeile selbst nachgesehen). Use Cases und Journeys: `tests/e2e/jobs/06-nebeneinander-arbeiten/job.md` (UC 1 bis 6, J1 bis J11). Unit-Pfade ohne Vorsilbe liegen unter `tests/unit/renderer/src/`. Teile eines zusammengesetzten Falls stehen mit „·“.
+
+**`14-datei-neben-vollbild.e2e.mjs`**
+
+| Fall | Datei:Zeile | Kat. | Ziel |
+| --- | --- | --- | --- |
+| 14-a „fügt über das Menü in die aktive Session ein, auch wenn ein Feld mit Datei aktiv ist“ | 14:97 | 3 | `terminal/insert-target.test.ts:36`, `stores/terminals.sessions.test.ts:316`; Menü und Ziehen aufs Terminal als Grenze: Job 05, UC 2 und UC 1 |
+| 14-b „zeigt beim Ziehen an den Rand eine Vorschau und lässt das Vollbild bei Abbruch, wie es war“ | 14:127 | | |
+| · Vorschau „Rechts öffnen“, noch ein Feld | | 1 | UC 1 J1 „README.md steht neben der Session …“, Schritt 2 |
+| · Zone verlassen, Abbruch | | 3 | `components/frame/EdgeDropZones.test.ts:87`, `:108`; `stores/view.test.ts:24` |
+| 14-c „öffnet die Datei beim Loslassen, hält genau eine Hälfte aktiv und schreibt nur dorthin“ | 14:164 | | |
+| · Loslassen, Tastatur nur an die aktive Hälfte, kein Pfad im Terminal | | 1 | J1, Schritte 3 bis 5 und 10 |
+| · vier Randzonen auch geteilt | | 3 | `components/frame/EdgeDropZones.test.ts:47` |
+| · Dateisuche öffnet neben der aktiven Session | | 3 | `stores/terminals.once.test.ts:96` |
+| 14-d „behält mit ◀ Raster die Teilung hinter dem Raster und lässt die Session angehängt“ | 14:215 | 1 | J1, Schritte 8 und 9 |
+| 14-e „verschiebt den Teiler bis zur Mindestbreite von 240 px und beginnt jede Teilung bei 50/50“ | 14:233 | | |
+| · Teiler ziehen, Tastatur bleibt in der Session | | 1 | J1, Schritte 6 und 7 |
+| · Mindestbreite, Home und Pfeile, neue Teilung 50/50 | | 3 | `components/frame/SplitDivider.test.ts:31`, `:59`, `:78`; `stores/view.test.ts:85`, `:105` |
+| 14-f „teilt auch Datei + Datei“ | 14:335 | 3 | UC 4 J6 und UC 5 J8 (Datei neben Datei); `stores/view.test.ts:36` |
+
+**`14b-felder-teilen-und-vergroessern.e2e.mjs`**
+
+| Fall | Datei:Zeile | Kat. | Ziel |
+| --- | --- | --- | --- |
+| 14b-a „teilt in zwei Richtungen zu drei Feldern; ✕ gibt den Platz an den Nachbarn“ | 14b:83 | | |
+| · „Rechts daneben öffnen“, „Darunter öffnen“, waagerechter Teiler | | 1 | UC 3 J5 „Drei Felder entstehen über das Menü …“, Schritte 2 bis 4 |
+| · ✕ gibt den Platz an den Nachbarn; das letzte Feld bleibt leer | | 3 | `frame/layout.test.ts:115`; `frame/main-view.advance.test.ts:58`; J8 Schritt 11 |
+| 14b-b „ein leeres Feld bietet Session, neue Session, neues Terminal und Datei; Abbrechen lässt es leer“ | 14b:131 | 3 | `components/frame/EmptyPane.test.ts:22`, `:52`; `components/sessions/SessionPicker.test.ts:338`; `components/search/AppSearch.files.test.ts:143`; „Datei wählen“ als Weg: J7 Schritt 3 |
+| 14b-c „teilt … bis 13 Felder: Mindestgröße, der Hauptbereich rollt, das neue Feld ist zu sehen“ | 14b:166 | | |
+| · keine Grenze, Mindestgröße, Rollen | | 3 | `stores/view.test.ts:209`; `sessions/split-view.panes.test.ts:11`, `:56` |
+| · das neue Feld ist zu sehen | | 2 neu | `components/frame/LayoutArea.test.ts`, describe „das aktive Feld kommt ins Bild …“ |
+| 14b-d „am äußeren Rand: Spalte über die ganze Höhe, Zeile über die ganze Breite“ | 14b:195 | 3 | `frame/layout.test.ts:282`, `:290`; `components/frame/EdgeDropZones.test.ts:230`; `stores/drag.new.test.ts:139` |
+| 14b-e „Kürzel und Knopf vergrößern das aktive Feld und stellen die Anordnung samt Teilerlage wieder her“ | 14b:276 | | |
+| · Kürzel über das Menü, wiederherstellen | | 1 | J5, Schritte 8 und 9 |
+| · Knopf, Teilerlage | | 3 | `components/frame/LayoutArea.test.ts:196`; `stores/view.test.ts:245` |
+| 14b-f „das Terminal im vergrößerten Feld passt seine Größe an und bleibt angehängt“ | 14b:306 | 3 | `composables/use-xterm.test.ts:122`, `:141`; angehängt nach Vergrößern: J5 Schritt 11 |
+
+**`14c-feld-verschieben-und-einmal.e2e.mjs`**
+
+| Fall | Datei:Zeile | Kat. | Ziel |
+| --- | --- | --- | --- |
+| 14c-a „Kopfzeile auf die Randzone eines Feldes ziehen: Das Feld wandert, der alte Platz geht an den Nachbarn“ | 14c:112 | 1 | J5, Schritte 5 und 6; Nachbar: `frame/layout.test.ts:380` |
+| 14c-b „an den äußeren Rand: Spalte …, Zeile …“ | 14c:146 | 3 | `stores/terminals.sessions.test.ts:466`; `frame/layout.test.ts:406` |
+| 14c-c „Loslassen in der Mitte eines Feldes, am eigenen Platz oder außerhalb ändert nichts“ | 14c:173 | 3 | `stores/terminals.sessions.test.ts:473`; `frame/layout.test.ts:423`; `sessions/split-view.panes.test.ts:78` |
+| 14c-d „die Knöpfe der Kopfzeile starten kein Ziehen“ | 14c:202 | 3 | `components/frame/EmptyPane.test.ts:120` |
+| 14c-e „der Griff hat einen Namen; mit einem Feld gibt es keinen“ | 14c:216 | 3 | `components/frame/EmptyPane.test.ts:111`, `:144` |
+| 14c-f „Ziehen aus einem vergrößerten Feld stellt zuerst die Anordnung wieder her“ | 14c:235 | 3 | `stores/terminals.sessions.test.ts:483` |
+| 14c-g „eine Session im Terminal wandert, ohne sich neu aufzubauen“ | 14c:255 | 1 | J5, Schritt 6 (Marke am Element des Terminals) und Schritt 11 |
+| 14c-h „Explorer: Eine Datei im Feld trägt „im Feld“, geht nur aufs Terminal und öffnet sich nicht zweimal“ | 14c:375 | | |
+| · „· im Feld“ an der Zeile | | 1 | J5, Schritt 3 |
+| · „Feld aktivieren“, „daneben“ gesperrt, kein zweites Öffnen | | 3 | `tests/unit/main/explorer/entry-menu.test.ts:146`; `stores/terminals.once.test.ts:51`, `:133` |
+| · Klick zeigt die Detailansicht, Dateisuche öffnet daneben | | 3 | `stores/view.test.ts:323`; `stores/terminals.once.test.ts:96` |
+| 14c-i „Session-Baum: Eine Session im Feld trägt „im Feld“ und bleibt klickbar; freie Sessions lassen sich an den Rand ziehen“ | 14c:423 | | |
+| · „im Feld“ im Namen, ziehbar | | 2 neu | `components/sessions/SessionTree.link.test.ts`, describe „eine Session im Feld“ |
+| · freie Session an den Rand, fremde als Leseansicht, äußerer Rand | | 3 | `stores/terminals.once.test.ts:221`; `stores/terminals.sessions.test.ts:154`, `:466` |
+
+**`14d-anordnung-merken.e2e.mjs`**
+
+| Fall | Datei:Zeile | Kat. | Ziel |
+| --- | --- | --- | --- |
+| 14d-a „Zurück zum Raster fragt nicht; „Workspace öffnen“ bringt … unverändert zurück“ | 14d:64 | | |
+| · Raster ohne Rückfrage, Miniatur, `layouts.json`, Fenster schließen fragt, Speichern | | 1 | UC 4 J6 „Felder, Teiler und Ungespeichertes stehen nach dem Raster unverändert wieder da“ |
+| · „Alle Sessions“, Beenden der App fragt, Kachel daneben | | 3 | `components/frame/EnvironmentView.drawer.test.ts:73`; `stores/leave-guards.test.ts:82`, `:90`; `tests/unit/main/windows/leave.test.ts:42`; `components/frame/EnvironmentView.keys.test.ts:83` |
+| 14d-b „eine geänderte Canvas fragt beim Zurück zum Raster nicht und steht unverändert wieder da“ | 14d:155 | 3 | `stores/terminals.test.ts:320`; Weg über das Raster: J6 |
+| 14d-c „eine Kachel öffnet die Detailansicht; der Workspace bleibt bis nach dem Neustart erhalten“ | 14d:202 | 1 | UC 4 J7 „Anordnung, Breite und Reiter der Seitenleiste stehen nach dem Neustart wieder da“; Detailansicht: `components/frame/EnvironmentView.keys.test.ts:83`; leere Felder: `frame/layout-memory.test.ts:69` |
+| 14d-d „die Dateisuche öffnet ein neues Feld rechts neben dem aktiven; ist es zu schmal, darunter“ | 14d:283 | 3 | `stores/terminals.once.test.ts:96`, `:121`; `sessions/split-view.panes.test.ts:105` |
+
+**`14e-felder-per-tastatur.e2e.mjs`**
+
+| Fall | Datei:Zeile | Kat. | Ziel |
+| --- | --- | --- | --- |
+| 14e-a „Nachbarfeld in jede Richtung mit Ansage …; das Kürzel schließt das aktive Feld“ | 14e:42 | 1 | J5, Schritte 7 und 10; alle Richtungen: `components/frame/LayoutArea.test.ts:95`, `stores/view.neighbour.test.ts:21` |
+| 14e-b „das neu aktive Feld wird ins Bild gerollt, wenn der Hauptbereich rollt“ | 14e:67 | 2 neu | `components/frame/LayoutArea.test.ts`, describe „das aktive Feld kommt ins Bild …“ |
+| 14e-c „sperrt ein Dateifeld im Menü und entsperrt es mit dem Schloss“ | 14e:99 | 3 | `components/frame/EmptyPane.test.ts:83`; `stores/terminals.explorer.test.ts:26` |
+| 14e-d „Esc schließt nie ein Feld: vergrößert stellt es die Anordnung wieder her, dann … ins Raster“ | 14e:122 | | |
+| · Esc stellt wieder her, drei Felder bleiben | | 1 | J5, Schritt 9 |
+| · zweites Esc ins Raster ohne Rückfrage | | 3 | `components/preview/FilePreview.maximized.test.ts:13`; `stores/view.navigate.test.ts:76` |
+
+**`14f-zurueck-und-vor.e2e.mjs`**
+
+| Fall | Datei:Zeile | Kat. | Ziel |
+| --- | --- | --- | --- |
+| 14f-a „Teilen, Öffnen und Schließen ergeben je einen Eintrag; Zurück stellt drei Schritte … wieder her …“ | 14f:76 | | |
+| · Zurück hebt Vergrößern auf, Vor, `layouts.json` | | 1 | UC 5 J8 „Zurück und Vor stellen Anordnungen her, ohne Ungespeichertes zu verlieren“ |
+| · Aktivieren und Teiler zählen nicht, gleiche Anteile | | 3 | `frame/view-history.test.ts:151`, `:166`; `stores/view.test.ts:153` |
+| 14f-b „verliert beim Zurück und Vor keine Änderungen …, erst ✕ am Feld fragt“ | 14f:155 | 1 | J8, Schritte 3, 6 bis 8 und 11 |
+| 14f-c „eine Datei, die es nicht mehr gibt, fällt beim Wiederherstellen weg …“ | 14f:213 | 1 | UC 5 J9 „Eine gelöschte Datei fällt beim Zurück weg, ihr Nachbar bekommt den Platz“ |
+| 14f-d „rollt der Hauptbereich, ist das aktive Feld nach dem Wiederherstellen im Bild“ | 14f:248 | 2 neu | `components/frame/LayoutArea.test.ts`, Fall „auch nach Zurück oder Vor …“ |
+
+**`16-popup-ziehen.e2e.mjs`**
+
+| Fall | Datei:Zeile | Kat. | Ziel |
+| --- | --- | --- | --- |
+| 16-a „graut die offene Session aus und lässt sie nicht ziehen“ | 16:114 | 3 | `components/sessions/SessionPicker.test.ts:236`; J3 Schritt 2 |
+| 16-b „teilt zwei Sessions; der Session-Baum zeigt eine davon in der Detailansicht“ | 16:127 | | |
+| · Karte an den Rand, Tastatur ins neue Feld, ✕, die andere Session bleibt angehängt | | 1 | UC 2 J3 „Die zweite Session läuft im Feld daneben und bekommt die Tastatur“ |
+| · Detailansicht aus dem Baum, beide ausgegraut | | 3 | `components/frame/EnvironmentView.drawer.test.ts:221`; `components/sessions/SessionPicker.test.ts:236` |
+| 16-c „teilt Datei + Session und öffnet eine Session außerhalb des Hintergrunds als Leseansicht“ | 16:197 | 3 | `stores/terminals.sessions.test.ts:154`; „Workspace öffnen“: J1 Schritt 9 |
+| 16-d „wählt im Popup eine Seite des Feldes, aus dem es kam, auch unten“ | 16:234 | 3 | `components/sessions/SessionPicker.test.ts:164`, `:178`; unten als Weg: J4 Schritt 7 |
+
+**`29-daneben-neu.e2e.mjs`**
+
+| Fall | Datei:Zeile | Kat. | Ziel |
+| --- | --- | --- | --- |
+| 29-a „„Daneben“ öffnet ein bestehendes Terminal, ohne einen zweiten Prozess zu starten“ | 29:20 | 1 | UC 2 J4 „Ein Terminal daneben läuft ohne zweiten Prozess, ein neues kommt darunter“, Schritte 1 bis 6 |
+| 29-b „„Neues Terminal“ aus „Daneben“: mit Pfeiltaste unter das Feld, gezogen an den linken Rand“ | 29:44 | | |
+| · Karten vorn, ↓ legt die neue Shell darunter | | 1 | J4, Schritte 4, 7 und 8 |
+| · Karte an den Rand gezogen | | 3 | `stores/drag.new.test.ts:139`; `components/sessions/SessionPicker.test.ts:164` |
+
+**`31-workspace-ansichten.e2e.mjs`**
+
+| Fall | Datei:Zeile | Kat. | Ziel |
+| --- | --- | --- | --- |
+| 31-a „Vorlage legt Plätze an, nimmt Inhalte auf und wächst ohne Feldgrenze“ | 31:151 | | |
+| · Vorlage anlegen, drei leere Plätze, Datei und Shell | | 1 | UC 6 J10, Schritte 1 bis 4 |
+| · volle Vorlage wächst, „Leer öffnen“ mit „Entwurf ersetzen“, neue Session im Feld | | 3 | `stores/workspace-presets.test.ts:45`; `components/frame/WorkspaceSwitcher.test.ts:88`, `:121`; `components/frame/EmptyPane.test.ts:63` |
+| 31-b „Zwei Namen, eigene Teiler und Fokus, dieselbe Shell und eine unabhängige Arbeitsanordnung“ | 31:203 | 1 | UC 6 J10 „Zwei Ansichten stellen Felder, Teiler und aktives Feld wieder her, mit derselben Shell“ und J11 „Eine Ansicht übersteht den Neustart, ihr Terminal steht als Lücke da“ |
+| 31-c „Abbruch beim zweiten Dateientwurf bewahrt auch den ersten“ | 31:248 | 3 | `stores/view.navigate.test.ts:192`; `stores/editing.test.ts:124` |
+| 31-d „Feldmenü, Ziel und gleichmäßige Verteilung sind per Tastatur erreichbar“ | 31:274 | 3 | `components/frame/PaneMenu.test.ts:20`, `:40`, `:55` |
+
+Die Bilder der Abnahme (`MINIMAP_WORKSPACE_LAYOUT_SHOTS`, Hilfe `shot` in 31) fallen weg; README-Bilder machten die Dateien keine.
+
+**Übergeben von anderen Tickets**
+
+| Fall | Datei:Zeile | Kat. | Ziel |
+| --- | --- | --- | --- |
+| 30-c „am Rand des Feldes öffnet eine Datei daneben, die Shell bekommt nichts“ (von technik/206) | 30:35 | 1 | UC 1 J2 „README.md öffnet sich am Rand einer Shell daneben, die Shell bekommt nichts“ |
+| 22b-g „ändert die Breite der Seitenleiste mit Maus und Tastatur; Breite und Reiter … bleiben über einen Neustart“ (von technik/208) | 22b:134 | | |
+| · Maus, Neustart, Reiter | | 1 | UC 4 J7, Schritte 4 und 8 |
+| · Pfeil und Enter | | 3 | `frame/sidebar-width.test.ts:18`, `:38`; `stores/sidebar.test.ts:42`, `:149` |
+
+Gelöscht: die neun eigenen Dateien und `30-ziehen-in-shell.e2e.mjs` ganz, aus `22b-session-baum-menue.e2e.mjs` nur 22b-g (der Kopfkommentar nennt den Rest). Mit ihnen fallen `tests/e2e/support/workspace-fields.mjs` (nur 14 bis 14f nutzten es) und in `tests/e2e/support/session-tree.mjs` die Exporte `settingsFile`, `aside` und `separator` (nur 22b-g nutzte sie). `shared.mjs`, `driver.mjs`, `fixtures.mjs` und `run.mjs` bleiben unverändert.
+
+**Neue Tests der Kategorie 2** (je einmal rot mit zurückgenommener Wirkung, dann grün):
+
+- `components/sessions/SessionTree.link.test.ts`, „trägt „im Feld“ im Namen der Zeile und bleibt ziehbar …“: rot ohne `sidebar.canDock(…)` in `draggableRow` (`composables/use-session-tree-drag.ts`).
+- `components/frame/LayoutArea.test.ts`, „ein per Kürzel aktiv gewordenes und ein neu geteiltes Feld rollen „nearest“ ins Bild“ und „auch nach Zurück oder Vor …“: rot ohne `scrollIntoView` im `watch` von `LayoutArea.vue`.
+
+**Entscheidungen beim Schneiden**
+
+- „Fenster schließen fragt bei ungespeicherter Datei“ bleibt als Schritt in J6 (Job 06): Es geht um Ungespeichertes, das hinter dem Raster in seinem Feld bleibt; Beenden der App (Job 12) prüfen die Unit-Tests darunter.
+- Leseansicht daneben (16-c), Sperren (14e-c), Canvas (14d-b) und die Varianten des Verschiebens gehören nach unten: Sie überqueren keine andere Grenze als die Journeys.
