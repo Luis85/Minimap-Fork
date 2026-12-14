@@ -7,7 +7,6 @@
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
-import { useDomEvent } from '../../composables/use-dom-event'
 import { activeFilterWords, fittedCount } from '../../sessions/session-filter-menu'
 import { useSessionFilters } from '../../stores/session-filters'
 import AppIcon from '../ui/AppIcon.vue'
@@ -25,18 +24,27 @@ const visible = useTemplateRef('visible')
 const shown = ref(Number.POSITIVE_INFINITY)
 const more = computed(() => Math.max(0, values.value.length - shown.value))
 
-/** Misst, wie viele Werte ganz hineinpassen (von allen abwärts, mindestens einer). */
+/**
+ * Misst, wie viele Werte ganz hineinpassen (von allen abwärts, mindestens einer). Gemessen
+ * wird an einer unsichtbaren Kopie des Texts in derselben Breite, nicht am Knoten, den Vue hält.
+ */
 async function fit(): Promise<void> {
   shown.value = Number.POSITIVE_INFINITY
   await nextTick()
   const span = visible.value
-  if (!span) return
+  if (!span?.parentElement) return
+  const probe = span.cloneNode(false) as HTMLElement
+  probe.setAttribute('aria-hidden', 'true')
+  Object.assign(probe.style, { position: 'absolute', visibility: 'hidden', width: `${span.clientWidth}px` })
+  span.parentElement.append(probe)
   shown.value = fittedCount(values.value.length, (count) => {
-    span.textContent = text(count)
-    return span.scrollWidth <= span.clientWidth
+    probe.textContent = text(count)
+    return probe.scrollWidth <= probe.clientWidth
   })
+  probe.remove()
 }
 
+// Die Zeile ändert ihre Breite mit dem Fenster und der Seitenleiste; ohne ResizeObserver misst der Chip nur bei neuen Werten.
 let observer: ResizeObserver | undefined
 watch(values, () => void fit())
 onMounted(() => {
@@ -46,7 +54,6 @@ onMounted(() => {
   observer.observe(line.value)
 })
 onBeforeUnmount(() => observer?.disconnect())
-useDomEvent('window', 'resize', () => void fit())
 
 async function clearAll(): Promise<void> {
   filters.clear()
