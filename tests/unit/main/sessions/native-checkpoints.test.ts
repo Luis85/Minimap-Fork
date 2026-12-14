@@ -67,8 +67,38 @@ it.each([true, false])(
 )
 
 it('prüft beim Schließen auch eine noch ausstehende Sicherung vor Ablauf der Frist', async () => {
-  const { registry } = await setup()
+  const { registry, complete } = await setup()
+  const first = registry.historyRevision(root)
+  expect(first).not.toBe('')
   expect(registry.flushHistory()).toBe(false)
+  expect(registry.historyRevision()).toBe(first)
+  expect(registry.historyRevision(absolutePath('/anders'))).toBe('')
+  complete()
+  expect(registry.historyRevision()).not.toBe(first)
   expect(registry.overview.list(root).sessions[0]?.historyUnsaved).toBe(true)
+  registry.dispose()
+})
+
+it('verwirft beim fehlgeschlagenen Öffnen auch die ungesicherte Abschlussmeldung', async () => {
+  const data = nativeAppData()
+  vi.spyOn(data, 'update').mockImplementation(() => {
+    throw Error('voll')
+  })
+  const registry = createNativeSessions(data, fakeNativeProvider(), fakeNativeFolders())
+  expect(await registry.open(root)).toEqual({ reason: 'storage' })
+  expect(registry.overview.list(root).sessions).toEqual([])
+  expect(registry.outstanding()).toBe(false)
+  expect(registry.flushHistory()).toBe(true)
+  registry.dispose()
+})
+
+it('lässt beim Zurückrollen die ungesicherte Antwort eines anderen Chats erhalten', async () => {
+  const { registry, complete } = await setup()
+  complete()
+  const before = registry.historyRevision(root)
+  expect(await registry.open(root)).toEqual({ reason: 'storage' })
+  expect(registry.historyRevision(root)).toBe(before)
+  expect(registry.flushHistory(root)).toBe(false)
+  expect(registry.overview.list(root).sessions).toHaveLength(1)
   registry.dispose()
 })

@@ -184,8 +184,10 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const settings = createSettings({ appData, broadcast: (entry, value) => broadcast(entry, value), log })
   const language = createLanguage(settings, () => shell.preferredLanguages())
   // Erst beim Schließen oder Wechseln gelesen; `registry` steht dann längst (terminal/44).
-  const mayCloseShells = (page: Page) =>
-    chats.closeNativeWindow(page, registry, nativeSessions, terminals, quit, dialog, scopeOf)
+  const mayCloseShells = (page: Page, closing = false) =>
+    chats.closeNativeWindow(page, registry, nativeSessions, terminals, quit, dialog, scopeOf, (root) =>
+      historyGuard.closing(page, root, closing)
+    )
   const windows = parts.windows({
     // Der Rahmen der Fenster hängt vom System ab (app-rahmen/28).
     host: platform.id,
@@ -195,7 +197,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     dialog,
     scopeOf,
     leave,
-    mayCloseShells,
+    mayCloseShells: (page) => mayCloseShells(page, true),
     onEnvironmentOpen,
     log,
     workAreas: () => shell.workAreas(),
@@ -287,6 +289,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
 
   const chat = registeredChat(providers, nativeProvider.id, policy.allows)
   const nativeSessions = own(chats.nativeRegistry(chat, appData, nativeFolders, files, ownership, parts.native))
+  const historyGuard = chats.nativeHistoryGuard(nativeSessions, registry, dialog)
   const preview = own(chats.nativePreview(parts, appData, scopeOf, log, pty, nativeFolders, guests))
 
   // Claude Code wird im Hintergrund geprüft; kein Fenster wartet darauf (app-rahmen/32).
@@ -396,17 +399,19 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const quitting = quitFlow(
     { on, quit: shell.quit.bind(shell) },
     {
-      ask: async () =>
-        (await quit.mayQuit({
-          ...actions.stop,
-          openSessions: sessions.openWindowSessions,
-          runningShells: () => runningShells(terminals),
-          runningNative: nativeSessions.runningCount,
-          runningInboxTurns: inboxDelivery.runningCount,
-          dialog,
-          windows: registry,
-          log
-        })) && chats.finishNativeChats(nativeSessions, registry.focusedPage(), dialog),
+      ask: () =>
+        historyGuard.ask(
+          quit.mayQuit({
+            ...actions.stop,
+            openSessions: sessions.openWindowSessions,
+            runningShells: () => runningShells(terminals),
+            runningNative: nativeSessions.runningCount,
+            runningInboxTurns: inboxDelivery.runningCount,
+            dialog,
+            windows: registry,
+            log
+          })
+        ),
       // Ohne Umgebung und ohne Stoppen gibt es nichts zu fragen; dann hält nichts das Beenden an.
       quiet: () =>
         registry.environmentPages().length === 0 &&
@@ -474,7 +479,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
 
   // Mit bestätigter Hintergrundzustellung bleibt die App im Statusbereich, auf macOS sonst im Dock.
   on('window-all-closed', () => {
-    if (!inboxBackground.active() && quitsWhenAllClosed(platform.id)) quitting.request()
+    const quitNow = !inboxBackground.active() && quitsWhenAllClosed(platform.id)
+    historyGuard.lastWindowClosed(quitNow ? quitting.request : undefined)
   })
   return lifecycle
 }

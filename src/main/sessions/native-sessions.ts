@@ -71,7 +71,7 @@ export function createNativeSessions(
   let loaded: NativeReply<Registry> | undefined
   let disposed = false
 
-  const { save, flushHistory, outstanding, unsaved } = nativeCheckpoints(write, (root) => overview.changed(root))
+  const { save, discard, unsaved, ...history } = nativeCheckpoints(write, (root) => overview.changed(root))
   function write(): NativeReply<true> {
     if (!loaded || 'reason' in loaded || disposed) return { reason: 'storage' }
     return saveNative(
@@ -323,8 +323,10 @@ export function createNativeSessions(
     all.set(id, item)
     const saved = save()
     if ('reason' in saved) {
-      await item.close()
       all.delete(id)
+      await item.close()
+      discard(item.entry)
+      item.dispose()
       return saved
     }
     overview.changed(root)
@@ -379,7 +381,7 @@ export function createNativeSessions(
     if (runningCount()) return stop()
   }
   function dispose() {
-    flushHistory()
+    history.flushHistory()
     disposed = true
     if (loaded && 'value' in loaded) for (const item of loaded.value.values()) item.dispose()
   }
@@ -388,8 +390,7 @@ export function createNativeSessions(
     shutdown,
     stop,
     runningCount,
-    flushHistory,
-    outstanding,
+    ...history,
     canProbe: (root: AbsolutePath, id: NativeSnapshot['providerId']) => !!providerFor(id) && accessFor(id)(root, root),
     overview,
     providerFor,

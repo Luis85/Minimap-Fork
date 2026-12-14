@@ -117,7 +117,8 @@ export async function closeNativeWindow(
   terminals: ReturnType<typeof createTerminals>,
   quit: Quit,
   dialog: DialogHost,
-  scopeOf: ScopeOf
+  scopeOf: ScopeOf,
+  confirmSave: (root: AbsolutePath) => Promise<boolean>
 ) {
   const count = await runningShells(terminals, page)
   return allowClose(
@@ -126,17 +127,56 @@ export async function closeNativeWindow(
     native,
     count,
     (runs) => quit.askCloseWindow(page, count, { dialog, scopeOf, windows }, runs),
-    (root) => confirmHistory(page, dialog, native.flushHistory(root))
+    confirmSave
   )
 }
 
-export async function finishNativeChats(
-  native: Pick<ReturnType<typeof nativeRegistry>, 'stop' | 'flushHistory'>,
-  page: Page | null,
+/** Nur das unmittelbar vom letzten Fenster ausgelöste Beenden darf dessen Entscheidung übernehmen. */
+export function nativeHistoryGuard(
+  native: Pick<ReturnType<typeof nativeRegistry>, 'stop' | 'flushHistory' | 'historyRevision'>,
+  windows: Pick<WindowRegistry, 'pages' | 'focusedPage'>,
   dialog: Pick<DialogHost, 'message'>
 ) {
-  await native.stop()
-  return confirmHistory(page, dialog, native.flushHistory())
+  let accepted: string | undefined
+  let immediate: string | undefined
+
+  async function confirm(page: Page | null, root?: AbsolutePath, prior?: string, closing = false) {
+    if (native.flushHistory(root)) return true
+    const revision = native.historyRevision(root)
+    if (!(await confirmHistory(page, dialog, revision === prior))) return false
+    // Während der Rückfrage kann noch ein weiterer Textteil angekommen sein.
+    const current = native.historyRevision(root)
+    if (current !== revision) return !current
+    if (closing && windows.pages().length === 1) accepted = revision
+    return true
+  }
+
+  function lastWindowClosed(request?: () => void) {
+    immediate = accepted
+    accepted = undefined
+    try {
+      request?.()
+    } finally {
+      immediate = undefined
+    }
+  }
+
+  async function ask(mayQuit: Promise<boolean>) {
+    const prior = immediate
+    immediate = undefined
+    if (!(await mayQuit)) return false
+    await native.stop()
+    return confirm(windows.focusedPage(), undefined, prior)
+  }
+
+  return {
+    ask,
+    lastWindowClosed,
+    closing(page: Page, root: AbsolutePath, closing: boolean) {
+      accepted = undefined
+      return confirm(page, root, undefined, closing)
+    }
+  }
 }
 
 export function nativeFoldersFor(
