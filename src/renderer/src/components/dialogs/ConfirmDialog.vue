@@ -52,14 +52,19 @@ function alternative() {
       das eigentlich dem Terminal galt, richtet nichts an. Ja braucht dann einen Klick oder Tab.
     -->
     <div class="actions">
-      <button type="button" class="button quiet cancel" :autofocus="!!props.question.destructive" @click="close">
+      <button
+        type="button"
+        class="button quiet cancel"
+        :autofocus="!!props.question.destructive || !!props.question.preferCancel"
+        @click="close"
+      >
         {{ props.question.cancel ?? t.sessionDialogs.cancel }} <kbd>Esc</kbd>
       </button>
       <button
         type="button"
         class="button confirm"
         :class="props.question.destructive ? 'danger' : 'primary'"
-        :autofocus="!props.question.destructive"
+        :autofocus="!props.question.destructive && !props.question.preferCancel"
         @click="answer(() => emit('answer', true))"
       >
         {{ props.question.action }}

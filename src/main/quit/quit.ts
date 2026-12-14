@@ -19,7 +19,7 @@ import type { WindowRegistry } from '../ports/window-registry'
 export type QuitDependencies = StopDependencies &
   QuitQuestionHost & {
     /** Die Rückfragen, mit ihrem Zustand aus dem Zusammenbau. */
-    leave: Pick<Leave, 'askToLeave'>
+    leave: Pick<Leave, 'askToLeave' | 'stillAllowed'>
     quitQuestion: Pick<QuitQuestions, 'askQuit'>
     /** Die Sessions aller offenen Umgebungs-Fenster. */
     openSessions(): Promise<Session[]>
@@ -91,9 +91,12 @@ async function stopAll(deps: QuitDependencies, sessions: Session[]): Promise<boo
  * Jedes Fenster mit ungespeicherten Änderungen fragt selbst nach, eines nach
  * dem anderen. Bricht der Nutzer in einem ab, bleibt die App offen.
  */
-async function noUnsavedChanges({ dialog, windows, scopeOf, leave }: QuitDependencies): Promise<boolean> {
+async function noUnsavedChanges(
+  { dialog, windows, scopeOf, leave }: QuitDependencies,
+  transition: symbol
+): Promise<boolean> {
   for (const { page } of windows.environmentPages()) {
-    if (!(await leave.askToLeave(page, dialog, scopeOf))) return false
+    if (!(await leave.askToLeave(page, dialog, scopeOf, transition))) return false
   }
   return true
 }
@@ -101,7 +104,13 @@ async function noUnsavedChanges({ dialog, windows, scopeOf, leave }: QuitDepende
 /** `true`: Die App darf sich beenden. `false`: Sie bleibt offen. */
 export async function mayQuit(deps: QuitDependencies): Promise<boolean> {
   // Zuerst die Dateien: Ein „Abbrechen“ dort lässt auch die Sessions in Ruhe.
-  if (!(await noUnsavedChanges(deps))) return false
+  const transition = Symbol()
+  if (!(await noUnsavedChanges(deps, transition))) return false
+  const valid = () => deps.windows.environmentPages().every(({ page }) => deps.leave.stillAllowed(page, transition))
+  return (await finishQuit(deps, valid)) && valid()
+}
+
+async function finishQuit(deps: QuitDependencies, valid: () => boolean): Promise<boolean> {
   // Sonst endete die App vielleicht vor einem schon verlangten `claude stop`.
   // Scheitert es, bleibt sie offen; die Meldung kommt vom Fenster.
   if (!(await deps.terminals.stopsSucceeded())) return false
@@ -125,6 +134,6 @@ export async function mayQuit(deps: QuitDependencies): Promise<boolean> {
     : turns
       ? deps.quitQuestion.askQuit(running.length, deps, shells, turns)
       : deps.quitQuestion.askQuit(running.length, deps, shells))
-  if (choice === 'stop') return stopAll(deps, running)
+  if (choice === 'stop') return valid() && stopAll(deps, running)
   return choice === 'keep'
 }

@@ -11,7 +11,7 @@ const windows = {
   setProgress: vi.fn()
 }
 const host = fakeSystemHost()
-const leave = { askToLeave: vi.fn(async (_page: unknown) => true) }
+const leave = { stillAllowed: vi.fn(() => true), askToLeave: vi.fn(async (_page: unknown) => true) }
 const question = {
   askQuit: vi.fn(
     async (_count: number, _host: unknown, _shells?: number): Promise<'keep' | 'stop' | 'cancel'> => 'keep'
@@ -171,4 +171,16 @@ describe('Die Rückfrage beim Beenden der App', () => {
     expect(question.askQuit).not.toHaveBeenCalled()
     expect(log.error).toHaveBeenCalledWith('Laufende Sessions vor dem Beenden lesen', expect.any(Error))
   })
+})
+
+it('bricht nach Widerruf eines Fensters während der gemeinsamen Rückfrage vor dem Beenden ab', async () => {
+  sessions = [running('a')]
+  windows.environmentPages.mockReturnValue([{ page: 'p1' }, { page: 'p2' }])
+  question.askQuit.mockImplementationOnce(async () => {
+    leave.stillAllowed.mockReturnValueOnce(false)
+    return 'stop'
+  })
+  expect(await ask()).toBe(false)
+  expect(leave.askToLeave).toHaveBeenCalledTimes(2)
+  expect(stop.stopRunning).not.toHaveBeenCalled()
 })

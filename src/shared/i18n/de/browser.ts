@@ -9,6 +9,11 @@ export const browser = {
     body: 'Der Entwurf konnte lokal nicht gespeichert werden. Bei Abbruch bleiben Tab und Eingabe geöffnet.',
     action: 'Erneut versuchen'
   },
+  draftLeave: {
+    body: 'Der Studio-Kommentar konnte nicht gesichert werden. Beim Verwerfen gehen nur ungesicherte Änderungen beim Schließen verloren. Die letzte gespeicherte Fassung bleibt erhalten.',
+    keep: 'Weiterbearbeiten',
+    discard: 'Ungesicherte Änderungen verwerfen'
+  },
   newTab: 'Neuer Tab',
   closeTab: 'Tab schließen',
   /** Ein neunter Tab (S14). */

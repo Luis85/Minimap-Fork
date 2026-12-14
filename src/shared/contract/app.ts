@@ -198,7 +198,9 @@ export const app = {
    * nicht angemeldet ist, hat nichts zu verlieren.
    */
   leaveRequested: event('app.leave-requested', v.number()),
-  /** Die Antwort auf `leaveRequested`: Darf das Fenster schließen? */
+  /** Das Studio wartet auf die Entscheidung. Keine parallele native Rückfrage. */
+  checkingLeave: message('app.checking-leave', { in: v.object({ requestId }) }),
+  /** Bei neuer Eingabe darf das Fenster seine vorherige Zustimmung widerrufen. */
   answerLeave: message('app.answer-leave', {
     in: v.object({
       requestId,

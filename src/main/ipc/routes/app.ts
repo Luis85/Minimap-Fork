@@ -45,7 +45,7 @@ export interface AppRouteDependencies {
   scopes: Pick<WindowScopes, 'rateLimitPerPage' | 'scopeOf'>
   shell: Pick<ShellHost, 'openUrl'>
   /** Die Rückfragen mit ihrem Zustand aus dem Zusammenbau (technik/170). */
-  leave: Pick<Leave, 'answerLeave'>
+  leave: Pick<Leave, 'answerLeave' | 'checkingLeave'>
   quit: Pick<Quit, 'quitAnswerReceived'>
   language: Pick<AppLanguage, 'chosenLanguage'>
   /** Die Anordnung je Umgebung (app-rahmen/43). */
@@ -107,6 +107,7 @@ export function routeApp(router: AppRouter, dependencies: AppRouteDependencies):
     },
     reportError: (report, sender) => reportUiError(errorsOf(sender), report),
     reportStart: (report, sender) => dependencies.startReport.rendered(sender.id, report),
+    checkingLeave: ({ requestId }, sender) => dependencies.leave.checkingLeave(requestId, sender),
     answerLeave: ({ requestId, allowed, drafts }, sender) =>
       dependencies.leave.answerLeave(requestId, allowed, sender, drafts),
     openExternal: ({ url }, sender) =>
