@@ -49,14 +49,6 @@ export const keyCatalog = {
   // Rollen von Electron: Verhalten und Kürzel bringt Electron mit, darum nicht im Register.
   'close-window': { area: 'general', keys: ['Mod+W'], title: (m) => m.menu.file.close, windows: both },
   quit: { area: 'general', keys: ['Command+Q'], title: (m) => m.menu.app.quit, windows: both, hosts: ['darwin'] },
-  // Die Übersicht selbst (Ticket 04): `?` bleibt hier; das Kürzel mit Modifier zieht als Befehl ins Register,
-  // dann fällt es hier weg, und die Zeile bleibt eine (gleiche Aktion, gleicher Ort).
-  'key-overview': {
-    area: 'general',
-    keys: ['?', { darwin: 'Command+/', other: 'F1' }],
-    title: (m) => m.keyOverview.title,
-    windows: both
-  },
   // Die Suche, Dateiauswahl und Dialoge (`docs/user-flows.md`, „Tastenkürzel“).
   'search-choose': {
     area: 'search',

@@ -95,6 +95,9 @@ export const commandPlaces: CommandPlaces = {
   'provider-third': { area: 'general' },
   'git-commit': { area: 'general', where: where('commitMessage') },
   'recent-forget': { area: 'general', where: where('recentFolders'), windows: 'start' },
+  // `?` vor dem Kürzel des Menüs: Beide sind eine Zeile, `?` zuerst.
+  'key-overview-question-mark': { area: 'general', windows: 'both' },
+  'key-overview': { area: 'general' },
   'app-search': { area: 'search', windows: 'both' },
   'file-search': { area: 'search' },
   'sessions-search': { area: 'search' },

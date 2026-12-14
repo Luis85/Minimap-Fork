@@ -300,6 +300,9 @@ export const uiCommands = {
   'link-beside': { title: (m) => m.files.markdown.openBeside },
   'link-background': { title: (m) => m.files.markdown.openBackground },
   'workspace-switcher': { title: (m) => m.workspace.switch, keys: 'Mod+Shift+L', scope: 'window' },
+  // Die Übersicht der Tastenkürzel (hotkeys-anzeigen/04), auch auf der Startseite; nicht beim Tippen in einem
+  // Feld, Editor oder Terminal (`questionMarkOpens`). Das Kürzel mit Zusatztaste steht im App-Menü (`key-overview`).
+  'key-overview-question-mark': { title: (m) => m.keyOverview.title, keys: '?', scope: 'window' },
   'folder-recent': { title: (m) => m.environment.titleBar.folder.recent },
   'board-new-ticket': { title: (m) => m.workflow.board.newTicket, keys: 'N', scope: 'board' },
   'board-filter': { title: (m) => m.workflow.board.search, keys: '/', scope: 'board' },

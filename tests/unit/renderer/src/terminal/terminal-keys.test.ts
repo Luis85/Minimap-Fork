@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { menuFunctionKeys } from '@src/shared/app-menu-commands'
 import {
   droppedPathsText,
   keepsRightButton,
@@ -113,6 +114,22 @@ describe('Tasten im Terminal unter Windows', () => {
     expect(keyActionOf(key({ type: 'keyup', key: 'ArrowLeft', ctrlKey: true, altKey: true }), false)).toEqual({
       kind: 'pass'
     })
+  })
+
+  it('lässt F1 für die Übersicht der Tastenkürzel zum Menü durch, ohne Escape-Folge an claude (hotkeys-anzeigen/04)', () => {
+    // Aus dem Register: F1 ist die einzige Funktionstaste des Menüs; unter macOS gilt Cmd+/.
+    expect([...menuFunctionKeys('win32')]).toEqual(['F1'])
+    expect([...menuFunctionKeys('linux')]).toEqual(['F1'])
+    expect([...menuFunctionKeys('darwin')]).toEqual([])
+    expect(keyActionOf(key({ key: 'F1' }), false)).toEqual({ kind: 'menu' })
+    // Mit Zusatztaste und andere Funktionstasten bleiben bei claude; das Loslassen geht an xterm.js.
+    for (const modifier of ['ctrlKey', 'altKey', 'shiftKey'] as const) {
+      expect(keyActionOf(key({ key: 'F1', [modifier]: true }), false)).toEqual({ kind: 'pass' })
+    }
+    expect(keyActionOf(key({ key: 'F2' }), false)).toEqual({ kind: 'pass' })
+    expect(keyActionOf(key({ type: 'keyup', key: 'F1' }), false)).toEqual({ kind: 'pass' })
+    // `?` ist ein Zeichen für claude.
+    expect(keyActionOf(key({ key: '?', shiftKey: true }), false)).toEqual({ kind: 'pass' })
   })
 
   it('lässt Strg+Umschalt+W und +M für das Menü durch, Strg+W bleibt bei claude', () => {
