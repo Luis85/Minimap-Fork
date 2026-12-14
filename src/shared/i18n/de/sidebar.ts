@@ -53,7 +53,9 @@ export const sidebar = {
     },
     settings: 'Einstellungen',
     expand: 'Leiste ausklappen',
-    collapse: 'Leiste einklappen'
+    collapse: 'Leiste einklappen',
+    /** Unter „Feature Backlog“ im ausgeklappten Ribbon, neutral (app-rahmen/69). */
+    features: (count: number) => (count === 1 ? '1 Feature' : `${count} Features`)
   },
   sessions: 'Sessions',
   /** Der Reiter „Worktrees“ (worktree-management/09, Spec „Anzeige und Verwaltung“). */

@@ -51,7 +51,8 @@ export const sidebar: SidebarMessages = {
     },
     settings: 'Settings',
     expand: 'Expand bar',
-    collapse: 'Collapse bar'
+    collapse: 'Collapse bar',
+    features: (count) => (count === 1 ? '1 feature' : `${count} features`)
   },
   sessions: 'Sessions',
   worktreeList: {
