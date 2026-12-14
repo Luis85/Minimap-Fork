@@ -115,7 +115,7 @@ export const studio = {
   remove: request('studio.remove', { in: v.object({ id: prototypeId, version }), out: writeResult }),
   /** Ordnet eine Session zu (`null`: keine); lokal in den App-Daten (N14). */
   assign: request('studio.assign', {
-    in: v.object({ id: prototypeId, session: v.nullable(sessionId) }),
+    in: v.object({ id: prototypeId, session: v.nullable(sessionId), expected: v.optional(v.nullable(sessionId)) }),
     out: writeResult
   }),
   /** Wogegen die Quelle gilt (S12), für die Vorschau. */

@@ -6,6 +6,8 @@ import type { FakeApi } from '../../../fake-api'
 import { useNewSessionStore } from '@src/renderer/src/stores/new-session'
 import { useStudioStore } from '@src/renderer/src/stores/studio'
 import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
+import { dialogRequest } from '@src/renderer/src/sessions/dialog-preset'
+import { useTerminalsStore } from '@src/renderer/src/stores/terminals'
 import { sid } from '@tests/fakes/session-id'
 
 let api: FakeApi
@@ -16,7 +18,7 @@ beforeEach(() => {
 })
 
 const prototype = 'pr-01m9k00000000000aa'
-const request = { name: 'Liste', prompt: 'Arbeite am Prototyp' } as never
+const request = { folder: '', name: 'Liste', prompt: 'Arbeite am Prototyp' }
 
 describe('Neue Session aus dem Studio (design-studio/08, Q8)', () => {
   it('meldet nur einen gelungenen Start, mit Session und Auftrag', async () => {
@@ -34,22 +36,22 @@ describe('Neue Session aus dem Studio (design-studio/08, Q8)', () => {
   it('ordnet die Session dem Prototyp zu, dessen Dialog sie startete', async () => {
     const studio = useStudioStore()
     studio.follow()
-    studio.expectStart(prototype, request)
+    const sent = dialogRequest(request, { ...request, prototype })
     api.newSession.start.mockResolvedValue({ ok: true, sessionId: sid('neu') })
-    await useNewSessionStore().startNewSession(request)
+    await useNewSessionStore().startNewSession(sent)
     await flushPromises()
-    expect(api.studio.assign).toHaveBeenCalledWith({ id: prototype, session: 'neu' })
+    expect(api.studio.assign).toHaveBeenCalledWith({ id: prototype, expected: null, session: 'neu' })
   })
 
   it('fängt nach einem gescheiterten Start keinen anderen Start', async () => {
     const studio = useStudioStore()
     const newSessions = useNewSessionStore()
     studio.follow()
-    studio.expectStart(prototype, request)
+    const sent = dialogRequest(request, { ...request, prototype })
     api.newSession.start.mockResolvedValueOnce({ ok: false, failure: { kind: 'cli-failed', message: 'nein' } })
-    await newSessions.startNewSession(request)
+    await newSessions.startNewSession(sent)
     api.newSession.start.mockResolvedValueOnce({ ok: true, sessionId: sid('andere') })
-    await newSessions.startNewSession({ name: 'Ticket', prompt: '/implement' } as never)
+    await newSessions.startNewSession(request)
     await flushPromises()
     expect(api.studio.assign).not.toHaveBeenCalled()
   })
@@ -82,19 +84,87 @@ describe('„Prototyp erstellen“ (design-studio/08, Q8)', () => {
     studio.follow()
     studio.createWithSession()
     const preset = dialogs.open?.kind === 'new-session' ? dialogs.open.preset : undefined
-    const sent = { name: preset!.name, prompt: preset!.prompt } as never
-    // Wie `startFromDialog`: Marke setzen, Dialog schließen, starten.
-    studio.expectStart(preset?.prototype, sent)
+    const sent = dialogRequest({ folder: '', name: preset!.name, prompt: preset!.prompt }, preset)
     dialogs.close('new-session')
     api.newSession.start.mockResolvedValueOnce({ ok: false, failure: { kind: 'cli-failed', message: 'nein' } })
     await newSessions.startNewSession(sent)
     await flushPromises()
     expect(api.studio.create).not.toHaveBeenCalled()
     api.newSession.start.mockResolvedValueOnce({ ok: true, sessionId: sid('neu') })
-    await newSessions.startNewSession(sent)
+    await newSessions.retryNewSession()
     await flushPromises()
     expect(api.studio.create).toHaveBeenCalledWith({ id: preset?.prototype, name: 'Prototyp', source: null })
-    expect(api.studio.assign).toHaveBeenCalledWith({ id: preset?.prototype, session: 'neu' })
+    expect(api.studio.assign).toHaveBeenCalledWith({ id: preset?.prototype, expected: null, session: 'neu' })
     expect(studio.selected).toBe(preset?.prototype)
   })
+})
+
+it('behält den Auftrag über die Terminalfrage und startet bei doppelter Bestätigung nur einmal', async () => {
+  const studio = useStudioStore()
+  studio.follow()
+  const sessions = useNewSessionStore()
+  const sent = dialogRequest(request, { ...request, prototype })
+  api.newSession.start.mockResolvedValueOnce({ ok: false, failure: { kind: 'workspace-trust', message: 'Vertrauen?' } })
+  await sessions.startNewSession(sent)
+  expect(api.studio.assign).not.toHaveBeenCalled()
+  expect(useTerminalsStore().newSession?.request?.studioLaunch?.id).toBe(sent.studioLaunch!.id)
+  api.newSession.start.mockResolvedValue({ ok: true, sessionId: sid('neu') })
+  sessions.startInTerminal({ cols: 80, rows: 24 })
+  sessions.startInTerminal({ cols: 80, rows: 24 })
+  await flushPromises()
+  expect(api.newSession.start).toHaveBeenCalledTimes(2)
+  expect(api.newSession.start.mock.calls[1]![0].request).toEqual({ ...request, studio: true })
+  expect(api.studio.assign).toHaveBeenCalledExactlyOnceWith({ id: prototype, expected: null, session: 'neu' })
+})
+
+it('unterscheidet gleiche Eingaben und repariert nur die fehlgeschlagene Zuordnung', async () => {
+  const studio = useStudioStore()
+  studio.follow()
+  const sessions = useNewSessionStore()
+  const first = dialogRequest(request, { ...request, prototype, createPrototype: true })
+  const other = 'pr-01m9k00000000000ab'
+  const second = dialogRequest(request, { ...request, prototype: other })
+  expect(second.studioLaunch!.id).not.toBe(first.studioLaunch!.id)
+  api.newSession.start
+    .mockResolvedValueOnce({ ok: true, sessionId: sid('eins') })
+    .mockResolvedValueOnce({ ok: true, sessionId: sid('zwei') })
+  api.studio.create.mockResolvedValue({ ok: true })
+  api.studio.assign.mockResolvedValueOnce({ reason: 'failed' })
+  await sessions.startNewSession(first)
+  await flushPromises()
+  await sessions.startNewSession(second)
+  await flushPromises()
+  expect(api.studio.assign.mock.calls.map(([item]) => item)).toEqual([
+    { id: prototype, expected: null, session: 'eins' },
+    { id: other, expected: null, session: 'zwei' }
+  ])
+  const id = first.studioLaunch!.id
+  expect(studio.repairs.get(id)?.session).toBe('eins')
+  await Promise.all([studio.retryLink(id), studio.retryLink(id)])
+  expect(studio.repairs.size).toBe(0)
+  expect(api.newSession.start).toHaveBeenCalledTimes(2)
+  expect(api.studio.create).toHaveBeenCalledTimes(1)
+  expect(api.studio.assign).toHaveBeenCalledTimes(3)
+  expect(api.studio.assign).toHaveBeenLastCalledWith({ id: prototype, expected: null, session: 'eins' })
+})
+
+it('verwirft nach neuer Zuordnung die ältere Reparatur desselben Prototyps', async () => {
+  const studio = useStudioStore()
+  studio.follow()
+  const sessions = useNewSessionStore()
+  const first = dialogRequest(request, { ...request, prototype })
+  const second = dialogRequest(request, { ...request, prototype })
+  api.studio.assign.mockResolvedValueOnce({ reason: 'failed' })
+  api.newSession.start
+    .mockResolvedValueOnce({ ok: true, sessionId: sid('eins') })
+    .mockResolvedValueOnce({ ok: true, sessionId: sid('zwei') })
+  await sessions.startNewSession(first)
+  await flushPromises()
+  const id = first.studioLaunch!.id
+  expect(studio.repairs.has(id)).toBe(true)
+  await sessions.startNewSession(second)
+  await flushPromises()
+  await studio.retryLink(id)
+  expect(api.studio.assign).toHaveBeenCalledTimes(2)
+  expect(studio.repairs.has(id)).toBe(false)
 })

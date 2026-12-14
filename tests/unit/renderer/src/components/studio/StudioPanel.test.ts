@@ -1,6 +1,9 @@
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
+import StudioAssignDialog from '@src/renderer/src/components/studio/StudioAssignDialog.vue'
 import StudioPanel from '@src/renderer/src/components/studio/StudioPanel.vue'
+import { useNewSessionStore } from '@src/renderer/src/stores/new-session'
+import { dialogRequest } from '@src/renderer/src/sessions/dialog-preset'
 import { useSessionsStore } from '@src/renderer/src/stores/sessions'
 import { useStudioStore } from '@src/renderer/src/stores/studio'
 import type { StudioSnapshot } from '@src/shared/studio/model'
@@ -160,4 +163,41 @@ describe('Tastatur im Reiter „Studio“', () => {
     await wrapper.find('[data-studio-prototype]').trigger('keydown', { key: 'ContextMenu' })
     expect(document.querySelectorAll('[role="menuitem"]').length).toBeGreaterThan(0)
   })
+})
+
+it('sperrt eine native Session vor dem Zuordnen und erklärt den Grund', async () => {
+  const { wrapper, api } = mountWithApp(StudioAssignDialog, {
+    props: { prototypeId: studioSnapshot.prototypes[0]!.id },
+    attach: true
+  })
+  mounted = wrapper
+  useSessionsStore().sessions = [session({ id: 's-1', kind: 'native', providerId: 'claude' }), session({ id: 's-2' })]
+  await flushPromises()
+  expect(wrapper.findAll('input')[0]!.attributes('disabled')).toBeDefined()
+  expect(wrapper.text()).toContain('Studio-Rückmeldungen')
+  await wrapper.get('form').trigger('submit')
+  expect(api.studio.assign).not.toHaveBeenCalled()
+  api.studio.assign.mockResolvedValue({ ok: true })
+  await wrapper.findAll('input')[1]!.setValue()
+  await wrapper.get('form').trigger('submit')
+  expect(api.studio.assign).toHaveBeenCalledExactlyOnceWith({ id: studioSnapshot.prototypes[0]!.id, session: 's-2' })
+})
+
+it('repariert das Anlegen über das Studio, ohne den gestarteten Prozess zu wiederholen', async () => {
+  const { wrapper, api } = await panel()
+  const studio = useStudioStore()
+  studio.follow()
+  const prototype = 'pr-01m9k00000000000ac'
+  const form = { folder: '', name: 'Neu', prompt: 'Start' }
+  api.newSession.start.mockResolvedValue({ ok: true, sessionId: sid('neu') })
+  api.studio.create.mockResolvedValueOnce({ reason: 'failed' }).mockResolvedValueOnce({ ok: true })
+  api.studio.assign.mockResolvedValue({ ok: true })
+  await useNewSessionStore().startNewSession(dialogRequest(form, { ...form, prototype, createPrototype: true }))
+  await flushPromises()
+  expect(api.studio.assign).not.toHaveBeenCalled()
+  await wrapper.get('[data-retry-assignment]').trigger('click')
+  await flushPromises()
+  expect(api.newSession.start).toHaveBeenCalledTimes(1)
+  expect(api.studio.assign).toHaveBeenCalledExactlyOnceWith({ id: prototype, expected: null, session: 'neu' })
+  expect(wrapper.find('[data-retry-assignment]').exists()).toBe(false)
 })

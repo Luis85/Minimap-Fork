@@ -8,11 +8,11 @@ import { promptForWorktree } from '../../../shared/git/worktree-agent'
 import { preselectWorktree, sessionInWorktree } from '../../../shared/git/worktree-preselect'
 import { worktreeName, type WorktreeSupport, type WorktreeView } from '../../../shared/git/worktrees'
 import type { SessionId } from '../../../shared/brands'
-import type { NewSessionRequest, WorktreeRequest } from '../../../shared/new-session'
+import type { WorktreeRequest } from '../../../shared/new-session'
 import { sessionLookup } from '../../../shared/workflow/board'
 import { followOnce } from '../composables/use-followers'
 import { currentLanguage, m } from '../composables/use-i18n'
-import type { SessionLink } from '../sessions/dialog-preset'
+import type { LaunchRequest, SessionLink } from '../sessions/dialog-preset'
 import { mergeRequest } from '../sessions/worktree-merge'
 import { reportError } from '../errors/report-error'
 import { pathPlatformFor } from '../../../shared/path-containment'
@@ -42,7 +42,7 @@ import { useTerminalsStore } from './terminals'
 export interface WorktreeBusyQuestion {
   path: string
   sessionId: string
-  request: NewSessionRequest
+  request: LaunchRequest
   ticket?: SessionLink | undefined
   /** Wofür „Neuen Worktree“ einen anlegt. */
   subject: StartSubject
@@ -343,11 +343,7 @@ export const useWorktreesStore = defineStore('worktrees', () => {
    * Aufbau zeigt ab dem Klick „Worktree wird angelegt“; darin liest er Basis und
    * Namen und mit `rest` den übrigen Auftrag. Geht kein neuer, scheitert der Schritt.
    */
-  function startInNew(
-    subject: StartSubject,
-    rest: () => Promise<NewSessionRequest>,
-    ticket?: SessionLink
-  ): Promise<void> {
+  function startInNew(subject: StartSubject, rest: () => Promise<LaunchRequest>, ticket?: SessionLink): Promise<void> {
     return useNewSessionStore().startPrepared(async () => {
       const worktree = await newWorktree(subject)
       if (typeof worktree === 'string') return { failure: { kind: 'invalid-input', message: worktree } }
@@ -356,7 +352,7 @@ export const useWorktreesStore = defineStore('worktrees', () => {
   }
 
   /** Der Auftrag mit dem Absatz für den Agenten, an einer Stelle für alle Einstiege (Q24). */
-  function withParagraph(request: NewSessionRequest, subject: StartSubject, shown?: string): NewSessionRequest {
+  function withParagraph(request: LaunchRequest, subject: StartSubject, shown?: string): LaunchRequest {
     const prompt = promptForWorktree(request.prompt, {
       inWorktree: request.worktree !== undefined,
       ticket: subject.ticket,
@@ -373,7 +369,7 @@ export const useWorktreesStore = defineStore('worktrees', () => {
    * Vorschau bekommt der Auftrag hier den Absatz für den Agenten (`paragraph`).
    */
   async function start(
-    request: NewSessionRequest,
+    request: LaunchRequest,
     ticket?: SessionLink,
     subject: StartSubject = {},
     paragraph: ParagraphMode = 'append'

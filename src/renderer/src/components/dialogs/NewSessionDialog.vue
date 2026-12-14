@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref, useTemplateRef, watch } from 'vue'
+import { supportsStudioStart } from '../../../../shared/studio/session-target'
 import { acceptsTemplate, templateProfile } from '../../../../shared/workflow/template-agent'
 import { type Effort, type Model, type NewSessionRequest, type PermissionMode } from '../../../../shared/new-session'
 import { api } from '../../app/api'
@@ -123,7 +124,11 @@ const confirmLabel = computed(() => {
 })
 const confirmed = ref(false)
 watch([kind, () => input.permissionMode, () => agent.value?.profile], () => (confirmed.value = false))
-const incompatible = computed(() => {
+const studioBlocked = computed(
+  () => !!props.preset?.prototype && !!selected.value && !supportsStudioStart(selected.value)
+)
+const incompatible = computed(() => studioBlocked.value || templateIncompatible.value)
+const templateIncompatible = computed(() => {
   if (!requirement || !selected.value) return false
   if (!acceptsTemplate(requirement, selected.value)) return true
   if (requirement.mode !== 'configured' || native.value) return false
@@ -199,7 +204,11 @@ const startLabel = computed(() => {
 })
 
 const targetStatus = computed(() =>
-  startHint.value ? startHint.value + ' · ' + t.value.sessionDialogs.newSession.native.alternative : status.value
+  studioBlocked.value
+    ? t.value.studio.reasons['unsupported-session']
+    : startHint.value
+      ? startHint.value + ' · ' + t.value.sessionDialogs.newSession.native.alternative
+      : status.value
 )
 
 function keydown(event: KeyboardEvent): void {
@@ -289,7 +298,7 @@ function keydown(event: KeyboardEvent): void {
       <SessionStartApproval
         v-model="confirmed"
         v-else
-        :incompatible="incompatible"
+        :incompatible="templateIncompatible"
         :label="confirmLabel"
         :invalid="invalidTerminal"
       />

@@ -54,6 +54,8 @@ export const studio: StudioMessages = {
     cancel: 'Cancel'
   },
   start: {
+    pending: 'Session started. Studio assignment pending.',
+    retry: 'Retry assignment',
     createName: 'Prototype',
     prompt: (name, source) => `Work on the prototype “${name}” (${source}).`
   },
@@ -276,6 +278,7 @@ export const studio: StudioMessages = {
     exists: 'Already exists',
     'newer-version': 'Saved by a newer version',
     locked: 'Locked',
+    'unsupported-session': 'Studio feedback requires a Claude Code background terminal session.',
     'invalid-source': 'Source rejected',
     other: 'Not saved'
   }

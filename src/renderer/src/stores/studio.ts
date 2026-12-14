@@ -1,8 +1,9 @@
 import { defineStore } from 'pinia'
-import { computed, ref, shallowRef, watch } from 'vue'
+import { computed, ref, shallowRef, shallowReactive, watch } from 'vue'
 import type { SessionId } from '../../../shared/brands'
 import type { StudioWriteResult } from '../../../shared/contract/studio'
-import type { NewSessionRequest } from '../../../shared/new-session'
+import type { LaunchRequest, StudioLaunch } from '../sessions/dialog-preset'
+import { receivesStudioFeedback } from '../../../shared/studio/session-target'
 import { sessionByAnyId } from '../../../shared/session'
 import { areaOfSource, clickdummyAt, clickdummyName, type Clickdummy } from '../../../shared/studio/clickdummy'
 import { STUDIO_ID_RANDOM_BYTES, studioId } from '../../../shared/studio/ids'
@@ -26,6 +27,7 @@ import { useSessionsStore } from './sessions'
 import { useSidebarStore } from './sidebar'
 import { useWorkflowTemplatesStore } from './workflow-templates'
 
+type Assignment = StudioLaunch & { session: SessionId; expected: SessionId | null }
 type Editable = Extract<StudioEntry, { kind: 'editable' }>
 
 /** Der Dialog des Reiters, den gerade einer zeigt. */
@@ -55,15 +57,9 @@ export const useStudioStore = defineStore('studio', () => {
   const dialog = ref<StudioDialog>()
   /** Je Clickdummy oder Datei die ID, mit der er angelegt wird: ein zweiter Klick bekommt `exists` (S7). */
   const pathIds = new Map<string, string>()
-  /**
-   * Der Prototyp, dessen Session der Dialog „Neue Session“ gerade startet (Q8), mit dem Auftrag
-   * des Dialogs: Zugeordnet wird nur der Start mit genau diesem Namen und Prompt. Ein gescheiterter
-   * oder abgebrochener Start lässt so keine Marke zurück, die einen späteren Start fängt.
-   */
-  /** Die IDs aus „Prototyp erstellen“, deren Datei erst nach dem Start der Session entsteht. */
-  const toCreate = new Set<string>()
-  let pendingStart: { prototype: string; name: string; prompt: string } | undefined
-
+  const repairs = shallowReactive(new Map<string, Assignment>())
+  const handled = new Set<string>()
+  const linking = shallowReactive(new Set<string>())
   const prototypes = computed(() => snapshot.value.prototypes)
   const editable = computed(() => prototypes.value.filter((entry): entry is Editable => entry.kind === 'editable'))
 
@@ -238,8 +234,7 @@ export const useStudioStore = defineStore('studio', () => {
    */
   function createWithSession(): void {
     const id = newId()
-    toCreate.add(id)
-    useNewSessionStore().openDialog({ ...clickdummyPreset(), prototype: id })
+    useNewSessionStore().openDialog({ ...clickdummyPreset(), prototype: id, createPrototype: true })
   }
 
   /** Name und Prompt der Vorlage „Clickdummy“ am Einstieg `prototype`: die Datei-Vorlage mit dieser ID, sonst die eingebaute. */
@@ -256,30 +251,69 @@ export const useStudioStore = defineStore('studio', () => {
     if (entry) useNewSessionStore().openDialog({ ...sessionPresetFor(entry), prototype: id })
   }
 
-  /** Der Dialog „Neue Session“ startet: für diesen Prototyp, oder für keinen (`undefined`). */
-  function expectStart(prototype: string | undefined, request: Pick<NewSessionRequest, 'name' | 'prompt'>): void {
-    pendingStart = prototype ? { prototype, name: request.name, prompt: request.prompt } : undefined
+  /** Die bestätigte Session bleibt an genau einem Startauftrag, auch bei gleicher Eingabe. */
+  function launched(session: SessionId, request: LaunchRequest | undefined): void {
+    const intent = request?.studioLaunch
+    if (!intent || handled.has(intent.id)) return
+    handled.add(intent.id)
+    const expected = editable.value.find((entry) => entry.id === intent.prototype)?.session ?? null
+    void linkStarted({ ...intent, session, expected })
   }
 
-  function launched(sessionId: SessionId, request: NewSessionRequest | undefined): void {
-    const pending = pendingStart
-    if (!pending || request?.name !== pending.name || request.prompt !== pending.prompt) return
-    pendingStart = undefined
-    void assignLaunched(pending.prototype, sessionId)
-  }
-
-  /** Nach dem Start: erst jetzt anlegen, wenn „Prototyp erstellen“ ihn wollte, dann zuordnen. */
-  async function assignLaunched(id: string, sessionId: SessionId): Promise<void> {
-    if (toCreate.delete(id)) {
-      if (!(await create(id, m().studio.start.createName, null))) return
-      open(id, null)
+  async function linkStarted(job: Assignment): Promise<void> {
+    const { id, prototype, session } = job
+    if (linking.has(id)) return
+    linking.add(id)
+    try {
+      if (job.create && (await create(prototype, m().studio.start.createName, null))) {
+        if (!handled.has(id)) return
+        job.create = false
+        open(prototype, null)
+      }
+      const linked = !job.create && (await writeAssignment(prototype, session, job.expected))
+      if (!handled.has(id)) return
+      if (linked) repairs.delete(id)
+      else {
+        repairs.set(id, job)
+        useNoticesStore().show({
+          kind: 'window',
+          tone: 'error',
+          text: m().studio.start.pending,
+          detail: useNoticesStore().notice?.detail,
+          ttl: NOTICE_TTL.window
+        })
+      }
+    } finally {
+      linking.delete(id)
     }
-    await assign(id, sessionId)
+  }
+
+  function retryLink(id: string): Promise<void> | undefined {
+    const repair = repairs.get(id)
+    if (repair) return linkStarted(repair)
+    return undefined
   }
 
   async function assign(id: string, session: SessionId | null): Promise<boolean> {
-    const result = await api.studio.assign({ id, session }).catch(requestFailed('Session zuordnen'))
-    return result !== false && report(result)
+    if (session) {
+      const target = sessionByAnyId([...(useSessionsStore().sessions ?? [])], session)
+      if (!target || !receivesStudioFeedback(target)) return report({ reason: 'unsupported-session' })
+    }
+    return (await writeAssignment(id, session)) === true
+  }
+
+  async function writeAssignment(
+    id: string,
+    session: SessionId | null,
+    expected?: SessionId | null
+  ): Promise<boolean | 'changed'> {
+    const result = await api.studio
+      .assign({ id, session, ...(expected !== undefined && { expected }) })
+      .catch(requestFailed('Session zuordnen'))
+    if (!result) return false
+    if (!report(result)) return 'reason' in result && result.reason === 'changed' ? 'changed' : false
+    for (const [key, job] of repairs) if (job.prototype === id) repairs.delete(key)
+    return true
   }
 
   function showAssign(id: string): void {
@@ -306,6 +340,11 @@ export const useStudioStore = defineStore('studio', () => {
     const stops = [
       api.studio.onSnapshot(apply),
       useNewSessionStore().onSessionLaunched(launched),
+      () => {
+        handled.clear()
+        repairs.clear()
+        linking.clear()
+      },
       // „Im Studio öffnen“ im Menü einer HTML-Datei im Explorer.
       api.explorer.onStudioChosen((path) => void openFile(path))
     ]
@@ -331,7 +370,9 @@ export const useStudioStore = defineStore('studio', () => {
     saveDevUrl,
     createWithSession,
     newSessionFor,
-    expectStart,
+    repairs,
+    retryLink,
+    linking,
     assign,
     showAssign,
     remove,

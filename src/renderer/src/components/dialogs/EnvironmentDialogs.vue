@@ -31,7 +31,7 @@ import StudioAssignDialog from '../studio/StudioAssignDialog.vue'
 import StudioDevUrlDialog from '../studio/StudioDevUrlDialog.vue'
 import TemplatePicker from '../workflow/TemplatePicker.vue'
 import type { NewSessionRequest } from '../../../../shared/new-session'
-import { presetSubject, templatePreset, type SessionLink } from '../../sessions/dialog-preset'
+import { dialogRequest, presetSubject, templatePreset, type SessionLink } from '../../sessions/dialog-preset'
 
 const ShellRenameDialog = defineAsyncComponent(() => import('./ShellRenameDialog.vue'))
 const SessionPreferences = defineAsyncComponent(() => import('./SessionPreferences.vue'))
@@ -89,9 +89,9 @@ function startFromDialog(request: NewSessionRequest, link?: SessionLink): void {
   const subject = presetSubject(preset)
   // Aus dem Studio: Nach dem Start gehört die Session zum Prototyp (design-studio/08, Q8)
   // und bekommt beim ersten Start das Werkzeug `report_result` (design-studio/24).
-  studio.expectStart(preset?.prototype, request)
+  const launch = dialogRequest(request, preset)
   dialogs.close('new-session')
-  void worktrees.start(preset?.prototype ? { ...request, studio: true } : request, link, subject, 'shown')
+  void worktrees.start(launch, link, subject, 'shown')
 }
 </script>
 

@@ -6,6 +6,7 @@
  * Die Zuordnung liegt lokal in den App-Daten (N14).
  */
 import { computed, ref } from 'vue'
+import { receivesStudioFeedback } from '../../../../shared/studio/session-target'
 import type { SessionId } from '../../../../shared/brands'
 import { useMessages } from '../../composables/use-i18n'
 import { sessionStatusWord, statusClass, titleOf } from '../../sessions/status'
@@ -27,12 +28,17 @@ const workflow = useWorkflowStateStore()
 const entry = computed(() => studio.prototypes.find(({ id }) => id === props.prototypeId))
 const sessions = computed(() => (sessionsStore.sessions ?? []).filter(({ archived }) => !archived))
 const choice = ref<SessionId | undefined>(
-  entry.value && suggestedSession(entry.value, sessions.value, workflow.features, workflow.tickets)
+  entry.value &&
+    suggestedSession(entry.value, sessions.value.filter(receivesStudioFeedback), workflow.features, workflow.tickets)
 )
 const pending = ref(false)
+const canAssign = computed(
+  () =>
+    !pending.value && sessions.value.some((session) => session.id === choice.value && receivesStudioFeedback(session))
+)
 
 async function submit(): Promise<void> {
-  if (!choice.value || pending.value) return
+  if (!choice.value || !canAssign.value) return
   pending.value = true
   const done = await studio.assign(props.prototypeId, choice.value)
   pending.value = false
@@ -66,9 +72,18 @@ function cancel(): void {
         <ul v-else class="choices" role="radiogroup" :aria-labelledby="'studio-assign-title'">
           <li v-for="session in sessions" :key="session.id">
             <label class="choice" :class="statusClass(session.status)">
-              <input v-model="choice" type="radio" name="studio-assign" :value="session.id" />
+              <input
+                v-model="choice"
+                type="radio"
+                name="studio-assign"
+                :value="session.id"
+                :disabled="pending || !receivesStudioFeedback(session)"
+              />
               <span class="title">{{ titleOf(session) }}</span>
-              <span class="status"
+              <small v-if="!receivesStudioFeedback(session)" class="unavailable">{{
+                t.studio.reasons['unsupported-session']
+              }}</small>
+              <span v-else class="status"
                 ><span class="status-dot" aria-hidden="true"></span>{{ sessionStatusWord(session.status) }}</span
               >
             </label>
@@ -79,7 +94,7 @@ function cancel(): void {
         <button type="button" class="button quiet" :disabled="pending" @click="cancel">
           {{ t.studio.assign.cancel }} <kbd>Esc</kbd>
         </button>
-        <button type="submit" class="button primary" :disabled="!choice || pending">
+        <button type="submit" class="button primary" :disabled="!canAssign">
           {{ t.studio.assign.assign }} <kbd>Enter</kbd>
         </button>
       </div>
@@ -119,6 +134,11 @@ function cancel(): void {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.unavailable {
+  grid-column: 2/-1;
+  color: var(--muted);
 }
 
 .status {

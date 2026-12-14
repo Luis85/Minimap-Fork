@@ -1,5 +1,5 @@
-import type { Effort, Model, NewSessionRequest, PermissionMode } from '../../../shared/new-session'
-import type { DialogPreset, SessionLink } from './dialog-preset'
+import type { Effort, Model, PermissionMode } from '../../../shared/new-session'
+import type { LaunchRequest, DialogPreset, SessionLink } from './dialog-preset'
 
 /** Die Eingaben des Dialogs; `''` steht in jeder Auswahl für „Standard“. */
 export interface NewSessionInput {
@@ -37,7 +37,7 @@ export function optionSummary(
 }
 
 /** Der Start: leere Wahl heißt „nicht gesetzt“ (`undefined`). */
-export function startRequest(input: NewSessionInput): NewSessionRequest {
+export function startRequest(input: NewSessionInput): LaunchRequest {
   return {
     folder: input.folder,
     model: input.model || undefined,
@@ -54,9 +54,9 @@ export function startRequest(input: NewSessionInput): NewSessionRequest {
  * Worktree, statt einen zweiten anzulegen (worktree-management/04).
  */
 export function retryRequest(
-  request: NewSessionRequest | undefined,
+  request: LaunchRequest | undefined,
   result: { ok: boolean; worktree?: string | undefined }
-): NewSessionRequest | undefined {
+): LaunchRequest | undefined {
   if (result.ok || !request || result.worktree === undefined) return request
   return { ...request, worktree: { kind: 'existing', path: result.worktree } }
 }
@@ -66,10 +66,7 @@ export function retryRequest(
  * oder ohne zugelassene Befehle der Vorbereitung (Q34). Nur für eine Anfrage,
  * die schon im Worktree startet (`retryRequest`); sonst bleibt sie, wie sie ist.
  */
-export function withSetup(
-  request: NewSessionRequest | undefined,
-  setup: string[] | undefined
-): NewSessionRequest | undefined {
+export function withSetup(request: LaunchRequest | undefined, setup: string[] | undefined): LaunchRequest | undefined {
   if (request?.worktree?.kind !== 'existing') return request
   const { path } = request.worktree
   return { ...request, worktree: setup === undefined ? { kind: 'existing', path } : { kind: 'existing', path, setup } }

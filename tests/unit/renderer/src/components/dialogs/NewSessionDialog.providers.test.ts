@@ -427,3 +427,27 @@ it.each([
   expect(startButton(wrapper).attributes('disabled')).toBeDefined()
   wrapper.unmount()
 })
+
+it.each([targets.chat, targets.claudeChat, targets.direct])(
+  'sperrt das bevorzugte Studio-Ziel $instanceId $kind ohne Wechsel',
+  async (target) => {
+    const { wrapper, api } = await mountDialog(
+      { name: 'Studio', prompt: 'Probe', prototype: 'pr-01m9k00000000000aa' },
+      { providers: { ...providers, preferences: async () => ({ value: { ...initial, folder: target } }) } }
+    )
+    expect(wrapper.get<HTMLSelectElement>('select.session-provider').element.value).toBe(target.instanceId)
+    expect(startButton(wrapper).attributes('disabled')).toBeDefined()
+    expect(wrapper.text()).toContain('Studio-Rückmeldungen')
+    await wrapper.get('dialog').trigger('keydown', { key: 'Enter', ctrlKey: true })
+    expect(wrapper.emitted('start')).toBeUndefined()
+    expect(api.native.open).not.toHaveBeenCalled()
+    expect(api.shell.startAgent).not.toHaveBeenCalled()
+    expect(api.newSession.start).not.toHaveBeenCalled()
+    await wrapper.get('select.session-provider').setValue('claude')
+    await wrapper.get('select.session-kind').setValue('terminal')
+    await flushPromises()
+    await startButton(wrapper).trigger('click')
+    expect(wrapper.emitted('start')).toHaveLength(1)
+    wrapper.unmount()
+  }
+)

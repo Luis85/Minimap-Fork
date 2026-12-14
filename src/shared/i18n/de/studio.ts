@@ -62,6 +62,8 @@ export const studio = {
     cancel: 'Abbrechen'
   },
   start: {
+    pending: 'Session gestartet. Zuordnung im Studio ausstehend.',
+    retry: 'Zuordnung erneut versuchen',
     createName: 'Prototyp',
     prompt: (name: string, source: string) => `Arbeite am Prototyp „${name}“ (${source}).`
   },
@@ -296,6 +298,7 @@ export const studio = {
     exists: 'Gibt es schon',
     'newer-version': 'Mit neuerer Version gespeichert',
     locked: 'Gesperrt',
+    'unsupported-session': 'Studio-Rückmeldungen benötigen eine Claude-Code-Session im Hintergrundterminal.',
     'invalid-source': 'Quelle abgewiesen',
     other: 'Nicht gespeichert'
   } satisfies Partial<Record<StudioWriteReason, string>> & { other: string }

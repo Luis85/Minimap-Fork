@@ -1,3 +1,4 @@
+import type { NewSessionRequest } from '../../../shared/new-session'
 import type { ProviderTarget } from '../../../shared/sessions/provider-offer'
 import type { TemplateAgent } from '../../../shared/workflow/template-agent'
 
@@ -51,6 +52,7 @@ export interface DialogPreset {
   worktree?: string | undefined
   /** Der Prototyp, dem die Session nach dem Start zugeordnet wird (design-studio/08, Q8). */
   prototype?: string | undefined
+  createPrototype?: true
 }
 export function templatePreset(agent: TemplateAgent | undefined) {
   return agent ? { agent, ...(agent.mode !== 'portable' && { templateTarget: agent.target }) } : {}
@@ -65,4 +67,26 @@ export function presetSubject(preset: DialogPreset | undefined): { ticket?: stri
     ...(ticket !== undefined && { ticket }),
     ...(feature !== undefined && { feature })
   }
+}
+
+/** Bleibt bei der Rückfrage und bei neuen Versuchen erhalten, auch wenn der Prompt sich ändert. */
+export interface StudioLaunch {
+  id: string
+  prototype: string
+  create: boolean
+}
+
+export type LaunchRequest = NewSessionRequest & { studioLaunch?: StudioLaunch }
+
+export function dialogRequest(request: NewSessionRequest, preset?: DialogPreset): LaunchRequest {
+  if (!preset?.prototype) return request
+  const studioLaunch = { id: crypto.randomUUID(), prototype: preset.prototype, create: !!preset.createPrototype }
+  return { ...request, studio: true, studioLaunch }
+}
+
+/** Nur der Werkzeugwunsch geht über IPC. Die Zuordnung gehört diesem Fenster. */
+export function terminalRequest(request: LaunchRequest | undefined): NewSessionRequest | undefined {
+  if (!request?.studioLaunch) return request
+  const { studioLaunch: _launch, ...rest } = request
+  return rest
 }

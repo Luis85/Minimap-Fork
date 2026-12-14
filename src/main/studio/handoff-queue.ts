@@ -33,6 +33,7 @@ import {
   type HandoffWords,
   type ResultWay
 } from '../../shared/studio/handoff'
+import { receivesStudioFeedback } from '../../shared/studio/session-target'
 import { fileSourceRoot } from '../../shared/studio/source-root'
 import type { TerminalScreen } from '../../shared/terminal'
 import { poll } from '../../shared/util/follow'
@@ -48,7 +49,8 @@ interface HandoffTerminal {
   write(data: string): boolean
 }
 
-type SessionFacts = Pick<Session, 'id' | 'replaces' | 'cwd' | 'worktree' | 'worktreeRemoved'>
+type SessionFacts = Pick<Session, 'id' | 'replaces' | 'cwd' | 'worktree' | 'worktreeRemoved' | 'kind' | 'providerId'> &
+  Partial<Pick<Session, 'archived'>>
 
 export interface HandoffQueueParts {
   files: EnvironmentFiles
@@ -275,14 +277,21 @@ export function createHandoffQueue(parts: HandoffQueueParts) {
     return creating.has(id) ? { ok: true, state: 'waiting' } : undefined
   }
 
-  async function create(
-    environment: AbsolutePath,
-    request: HandoffRequest,
-    sessionId: SessionId
-  ): Promise<HandoffResult> {
-    const session = await sessionNow(environment, sessionId)
-    if (!session) return { reason: 'no-session' }
-    if (waitingFor(environment, session.id, request.id)) return { reason: 'queued' }
+  async function recipient(environment: AbsolutePath, id: SessionId, requestId: string) {
+    const session = await sessionNow(environment, id)
+    if (!session) return { reason: 'no-session' } as const
+    if (!receivesStudioFeedback(session)) return { reason: 'unsupported-session' } as const
+    if (waitingFor(environment, session.id, requestId)) return { reason: 'queued' } as const
+    return session
+  }
+
+  /** Mit Werkzeug schreibt der Hauptprozess das Ergebnis, sonst der Agent (S8). */
+  function deliveryWords(via: ResultWay | undefined): HandoffWords {
+    const words = parts.words()
+    return via?.kind === 'tool' ? { ...words, resultHint: words.toolHint } : words
+  }
+
+  async function freezeForSession(environment: AbsolutePath, request: HandoffRequest, session: SessionFacts) {
     // Der Arbeitsordner der Session: ihr Worktree, sonst der Ordner des Fensters (Spike 07 §5).
     const { root, where } = fileSourceRoot(environment, session)
     const workFolder = where === 'session' ? gitFolder(root) : environment
@@ -290,14 +299,25 @@ export function createHandoffQueue(parts: HandoffQueueParts) {
     const earlier = unjournaled.get(request.id)
     const createdAt = earlier?.createdAt ?? parts.now().toISOString()
     const via = parts.resultWay?.(session.id)
-    const words = parts.words()
     const written = await freezeHandoff(parts.files, environment, workFolder, request, {
       createdAt,
-      // S8: nur einer schreibt in die Datei; mit Werkzeug der Hauptprozess, nicht der Agent.
-      words: via?.kind === 'tool' ? { ...words, resultHint: words.toolHint } : words,
+      words: deliveryWords(via),
       adopt: earlier?.workFolder === workFolder
     })
     if ('reason' in written) return written
+    return { path, where, via, createdAt, workFolder }
+  }
+
+  async function create(
+    environment: AbsolutePath,
+    request: HandoffRequest,
+    sessionId: SessionId
+  ): Promise<HandoffResult> {
+    const session = await recipient(environment, sessionId, request.id)
+    if ('reason' in session) return session
+    const frozen = await freezeForSession(environment, request, session)
+    if ('reason' in frozen) return frozen
+    const { path, where, via, createdAt, workFolder } = frozen
     const notes = request.items.map(({ note }) => note)
     const record: HandoffRecord = {
       id: request.id,
