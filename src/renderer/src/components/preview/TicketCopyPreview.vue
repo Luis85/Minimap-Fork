@@ -126,7 +126,7 @@ onBeforeUnmount(() => {
         <PaneCloseButton
           :pane="pane"
           :show-close="split || mainView.canClosePane(pane)"
-          class="quiet square close"
+          class="close"
           @close="emit('close')"
         />
       </div>

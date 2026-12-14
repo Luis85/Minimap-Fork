@@ -1,22 +1,10 @@
 // Seitenleiste mit Session-Baum (sessions/42): Reiter, Baum, `/` für die Suche (suche/07), Ticket-Überschriften,
-// „gestartet aus“ und die Breite. Eigene App, eigenes Fenster; die Logik des Baums prüft
+// „gestartet aus“ und die Breite. Beginnt mit der Startseite als einzigem Fenster (`onlyStartPage`); die Logik des Baums prüft
 // tests/unit/renderer/src/sessions/session-tree.test.ts, hier nur die Wege durch die echte Oberfläche.
 import { appendFile, readFile, rm, utimes, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { sessionTitles } from '../fixtures/fixtures.mjs'
-import { startTitle, windowTitles } from './support/shared.mjs'
-import {
-  Key,
-  ensureClaude,
-  expect,
-  find,
-  inPage,
-  innerText,
-  keys,
-  restartApp,
-  test,
-  waitUntil
-} from '../support/harness.mjs'
+import { Key, ensureClaude, expect, find, inPage, innerText, keys, test, waitUntil } from '../support/harness.mjs'
 import {
   agentsFile,
   aside,
@@ -37,7 +25,8 @@ import {
   tab,
   transcriptOf,
   transcripts,
-  treeRow
+  treeRow,
+  onlyStartPage
 } from './support/session-tree.mjs'
 
 test.describe('Session-Baum (sessions/42)', () => {
@@ -46,8 +35,7 @@ test.describe('Session-Baum (sessions/42)', () => {
   test.beforeAll(async () => {
     seededAgents = await readFile(agentsFile, 'utf8')
     await rm(join(root, 'claude-fehlt'), { force: true })
-    // Bei gefilterten Läufen kann die vorige Datei eine Umgebung offen lassen (technik/174).
-    if (!(await windowTitles()).includes(startTitle)) await restartApp()
+    await onlyStartPage()
     await ensureClaude()
     await openProject()
   })
@@ -62,7 +50,7 @@ test.describe('Session-Baum (sessions/42)', () => {
     await rm(transcriptOf(childId), { force: true })
   })
 
-  test('wechselt per Klick, Menü und Tastatur zwischen Explorer und Sessions und merkt den Reiter', async () => {
+  test('wechselt per Klick, Menü und Tastatur zwischen Explorer und Sessions', async () => {
     await expect(aside()).toHaveAttribute('aria-label', 'Seitenleiste')
     await expect(tab('explorer')).toHaveAttribute('aria-selected', 'true')
     await expect(explorerRow('README.md')).toBeVisible()
@@ -96,11 +84,7 @@ test.describe('Session-Baum (sessions/42)', () => {
     await keys(Key.ArrowUp)
     await waitUntil(async () => (await focusedLabel()) === first, { timeoutMsg: 'Pfeil nach oben kam nicht zurück.' })
 
-    // Der Reiter gilt je Ordner und bleibt über einen Neustart.
-    await restartApp()
-    await openProject()
-    await expect(tab('sessions')).toHaveAttribute('aria-selected', 'true')
-    await expect(find('#session-tree')).toBeVisible()
+    // Dass der Reiter einen Neustart übersteht, prüft 22b mit der Breite im selben Neustart (technik/201).
     // Der Reiter bleibt im Profil: Den Explorer wieder einstellen, damit die Fälle danach nicht betroffen sind.
     await tab('explorer').click()
     await expect(tab('explorer')).toHaveAttribute('aria-selected', 'true')

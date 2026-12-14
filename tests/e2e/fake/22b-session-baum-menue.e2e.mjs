@@ -37,7 +37,8 @@ import {
   tab,
   treeMenu,
   treeRow,
-  viewRow
+  viewRow,
+  onlyStartPage
 } from './support/session-tree.mjs'
 
 test.describe('Session-Baum (sessions/42)', () => {
@@ -47,8 +48,7 @@ test.describe('Session-Baum (sessions/42)', () => {
     seededAgents = await readFile(agentsFile, 'utf8')
     await rm(join(root, 'claude-fehlt'), { force: true })
     await ensureClaude()
-    // Die Datei davor (22-session-baum) ließ das Fenster der Umgebung offen; nach dem Neustart steht die Startseite da.
-    await restartApp()
+    await onlyStartPage()
     await openProject()
   })
 
@@ -297,9 +297,12 @@ test.describe('Session-Baum (sessions/42)', () => {
     await expect(row).not.toHaveAttribute('aria-describedby', /session-tree-error/)
   })
 
-  test('ändert die Breite der Seitenleiste mit Maus und Tastatur und merkt sie über einen Neustart', async () => {
+  // Ein Neustart für zwei gemerkte Zustände: die Breite und den Reiter „Sessions“ (technik/201).
+  test('ändert die Breite der Seitenleiste mit Maus und Tastatur; Breite und Reiter „Sessions“ bleiben über einen Neustart', async () => {
     const widthOf = async () => Math.round((await aside().boundingBox()).width)
     const saved = async () => JSON.parse(await readFile(settingsFile, 'utf8').catch(() => '{}')).sidebarWidth
+    // Der Reiter gilt je Ordner und bleibt im Profil.
+    await showSessions()
     await expect(separator()).toBeVisible()
     expect(await widthOf()).toBe(252)
 
@@ -317,7 +320,15 @@ test.describe('Session-Baum (sessions/42)', () => {
 
     await restartApp()
     await openProject()
-    await waitUntil(async () => (await widthOf()) === 332, { timeoutMsg: 'Die Breite blieb nach dem Neustart nicht.' })
+    await test.step('Der Reiter „Sessions“ bleibt nach dem Neustart', async () => {
+      await expect(tab('sessions')).toHaveAttribute('aria-selected', 'true')
+      await expect(find('#session-tree')).toBeVisible()
+    })
+    await test.step('Die Breite bleibt nach dem Neustart', () =>
+      waitUntil(async () => (await widthOf()) === 332, { timeoutMsg: 'Die Breite blieb nach dem Neustart nicht.' }))
+    // Der Reiter bleibt im Profil: Den Explorer wieder einstellen, damit die Fälle danach nicht betroffen sind.
+    await tab('explorer').click()
+    await expect(tab('explorer')).toHaveAttribute('aria-selected', 'true')
 
     // Pfeil nach rechts: 16 px; Enter: die Voreinstellung.
     await separator().focus()

@@ -26,6 +26,8 @@ export interface EntryMenuOffer {
    * „Darunter öffnen“ sind aus.
    */
   inPane?: boolean | undefined
+  /** „Neu laden“ steht im Menü: nur im Kopfmenü der Vorschau einer Datei. */
+  reload?: boolean | undefined
   /** Sperre des Feldes; nur im Menü der Vorschau, die das Feld zeigt. */
   paneLocked?: boolean | undefined
   /** Geteilter Workspace im Kopfmenü der Datei. */
@@ -63,6 +65,8 @@ export const entryMenuCommands = {
   // Auch ohne Claude Code (Entscheidung 4).
   'entry-terminal-here': { title: (m) => m.dialogs.entryMenu.terminalHere, visible: (s) => !!s.folder },
   'entry-activate': { title: (m) => m.dialogs.entryMenu.activatePane, visible: (s) => !!s.inPane },
+  // Liest die Datei der Vorschau sofort neu, ohne auf den nächsten Blick des Wächters zu warten.
+  'entry-reload': { title: (m) => m.dialogs.entryMenu.reload, visible: (s) => !!s.reload },
   'entry-lock-pane': {
     title: (m, s) => (s.paneLocked ? m.environment.pane.unlock : m.environment.pane.lock),
     visible: (s) => s.paneLocked !== undefined
