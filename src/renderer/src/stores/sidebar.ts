@@ -99,7 +99,7 @@ export const useSidebarStore = defineStore('sidebar', () => {
   /** Merkt den Bereich eines Ordners sofort, auch über einen Neustart. */
   function setArea(folder: string, area: RibbonArea): void {
     if (areas.value[folder] === area) return
-    settings.set('sidebarTabs', { ...areas.value, [folder]: area })
+    settings.setEntry('sidebarTabs', folder, area)
   }
 
   /** Klappt das Ribbon auf Symbol und Beschriftung aus oder wieder ein und merkt es. */

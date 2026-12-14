@@ -39,7 +39,7 @@ export const useSessionFilters = defineStore('session-filters', () => {
     set: (value) => {
       const folder = environment.environment?.path
       if (!folder) groupingHere.value = value
-      else settings.set('sessionTreeGrouping', { ...settings.values.sessionTreeGrouping, [folder]: value })
+      else settings.setEntry('sessionTreeGrouping', folder, value)
     }
   })
   /** Das Menü „Filtern“ ist offen; Knopf in der Kopfzeile und Chip öffnen es. */
