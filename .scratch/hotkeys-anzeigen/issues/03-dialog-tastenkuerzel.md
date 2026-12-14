@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 03: Dialog „Tastenkürzel“
 
 **What to build:** Der modale Dialog, der die Bereiche aus 02 einspaltig mit Filter zeigt, im Rahmen der Suche und so wie im Clickdummy.
@@ -23,3 +27,4 @@
 ## Comments
 
 - Vorlage: `prototype/uebersicht/clickdummy.html` (`#open`, `#q=shift`, `#q=zzz`, `#open&lang=en&host=linux`). Entscheidungen: `spec.md`, „Inhalt und Anordnung“.
+- Gebaut in Welle 2 (93b079e19, 9297a0eaf, 3562137a1, f975b31f1), Prüfung am Ende. `check:fast` grün; live bei 1280/1030/700 px in Deutsch und Englisch angesehen (Writer, Screenshots unter /tmp/hk03-live/). Store-API für 04: `openKeyOverview()`, `toggleKeyOverview()` in `stores/dialogs.ts`.
