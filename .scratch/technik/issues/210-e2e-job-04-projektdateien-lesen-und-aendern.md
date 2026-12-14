@@ -23,3 +23,98 @@ Strategie: `docs/e2e-teststrategie.md`. Rezept: `docs/howto/e2e-journey.md`. Pla
 - [ ] `MINIMAP_E2E_GREP='Projektdateien lesen und ändern' npm run test:e2e -- --stage=fake` und `npm run check` laufen grün.
 
 ## Comments
+
+### Bestandstabelle (14. Dezember 2026)
+
+Kategorien: **1** Schritt einer Journey; **2 neu** gehört nach unten, Test neu geschrieben (rot gesehen, dann grün); **3** gestrichen, eine Journey oder ein bestehender Test prüft dasselbe (Datei:Zeile selbst nachgesehen); **4** gestrichen ohne Test darunter (Verlust genannt). Use Cases und Journeys: `tests/e2e/jobs/04-projektdateien-lesen-und-aendern/job.md`. Tests unter `tests/unit/`, Pfade ab dort. Teilfälle zusammengesetzter `test(…)` als Teilzeilen.
+
+**`03-explorer-loeschen.e2e.mjs`** (gelöscht)
+
+| Fall | Datei:Zeile | Kat. | Ziel |
+| --- | --- | --- | --- |
+| 03-a „aktualisiert den Explorer und öffnet den Dialog für eine neue Session“ | 03:47 | | |
+| · neue Datei von außen erscheint, gelöschte verschwindet | 03:52 | 1 | UC 1 „README und Code stehen in der Vorschau …“, Schritte 3 und 4 |
+| · „Alle zuklappen“ im Reiter Dateien | 03:60 | 2 neu | `renderer/src/components/frame/SidePanel.test.ts`, describe „„Alle zuklappen“ im Reiter „Dateien“ (technik/210)“; Wirkung im Explorer: `FileExplorer.test.ts:101` |
+| · „Neue Session“ mit Alt öffnet den Dialog | 03:63 | 2 neu | `renderer/src/components/sessions/NewSessionCard.test.ts`, describe „„Neue Session“ mit Alt (technik/210)“ |
+| · README-Bild `neue-session` | 03:72 | anderer Job | Job 03, UC 1 „Vor dem ersten Bild Getipptes …“, Schritt 2 „Mit Optionen“ (derselbe Dialog, leer); eine Zeile in der vorhandenen Datei, siehe Abweichungen |
+| 03-b „springt im Baum per Tippen, mit „Alle zuklappen“ über dem Baum und ohne Fußleiste (dateien/23)“ | 03:77 | | |
+| · keine Fußleiste, kein Suchfeld, kein Ordnerwechsel im Explorer | 03:79 | 3 | `FileExplorer.test.ts:170`, `:175`; `EnvironmentView.ssr.test.ts:43` |
+| · „Alle zuklappen“ über dem Baum, nur im Reiter Dateien | 03:83 | 3 | `FileExplorer.test.ts:175`; der neue Test in `SidePanel.test.ts` (Knopf im Platz über dem Baum, `v-show` des Reiters) |
+| · Tippen springt, Pause beginnt ein neues Wort, erste Taste nach dem Laden | 03:98 | 3 | `FileExplorer.test.ts:212`; `renderer/src/explorer/explorer-navigation.test.ts:30`, `:35`; `FileExplorer.selection.test.ts:221` |
+| · Bild auf und ab | 03:113 | 3 | `FileExplorer.test.ts:229`; `explorer-navigation.test.ts:96` |
+| 03-c „löscht über „Löschen …“ im Menü und eine Mehrfachauswahl mit Entf in den Papierkorb (dateien/24)“ | 03:126 | | |
+| · „Löschen …“ im Menü, Rückfrage nennt Eintrag | 03:150 | 1 | UC 4 „Gelöschte Einträge liegen im Papierkorb, die offene Ansicht schließt sich“, Schritte 2 bis 5 |
+| · Esc in der Rückfrage löscht nichts | 03:157 | 3 | `renderer/src/components/dialogs/AskDialog.test.ts:45`; `renderer/src/stores/deleting.test.ts:137` (ohne Ja bleibt die Datei) |
+| · Cursor geht auf den nächsten Eintrag | 03:167 | 3 | `FileExplorer.selection.test.ts:103` |
+| · Umschalt-Klick, Esc, Umschalt+Pfeil, Strg/Cmd-Klick | 03:174 | 3 | `FileExplorer.selection.test.ts:27`, `:38`, `:46`, `:56`; Strg-Klick als Schritt 7 von UC 4 |
+| · zwei mit Entf, Rückfrage „2 Einträge …“, Vorschau schließt | 03:190 | 1 | UC 4, Schritte 6 bis 10 |
+| · „Offen in Minimap“ in der Rückfrage | 03:193 | 3 | `deleting.test.ts:122` |
+| · ungespeicherte Änderungen: „Trotzdem löschen“, „Abbrechen“ vorgewählt | 03:204 | 3 | `deleting.test.ts:68`; `AskDialog.test.ts:34` |
+| 03-d „löscht einen aufgeklappten Ordner mit offener Datei, fragt ohne Papierkorb eigens und warnt vor .minimap (dateien/24)“ | 03:234 | | |
+| · Ordner mit offener Datei: eine Rückfrage, die sie nennt | 03:261 | 3 | `deleting.test.ts:122`; dieselben Grenzen wie UC 4, Schritte 8 bis 10 |
+| · Canvas mit Ungeschriebenem: „Trotzdem löschen“, schreibt sich nicht neu | 03:274 | 3 | `deleting.test.ts:68`; `renderer/src/composables/use-canvas-document.states.test.ts:27` |
+| · ohne Papierkorb: zweite Frage, Abbrechen, Endgültig löschen | 03:308 | 1 | UC 4 (Abzweig) „Ohne Papierkorb fragt die App eigens; erst „Endgültig löschen“ löscht“ |
+| · `.minimap`: Warnung, Hinweis mit Grund des Ports, nicht EACCES | 03:324 | 1 | UC 4 (Abzweig) „Was sich nicht löschen lässt, nennt ein Hinweis mit Grund; vor .minimap warnt die Rückfrage“ |
+
+**`08-vorschau-und-canvas.e2e.mjs`** (gelöscht)
+
+| Fall | Datei:Zeile | Kat. | Ziel |
+| --- | --- | --- | --- |
+| 08-a „zeigt Markdown und Code in der Vorschau und führt zurück ins Raster“ | 08:30 | 1 | UC 1 „README und Code stehen in der Vorschau …“, Schritte 5 bis 8 („Gerendert“ zurück: `FilePreview.test.ts:177`) |
+| 08-b „Canvas: öffnen, verschieben, von außen ändern“ | 08:72 | 1 | UC 3 „Verschobener Knoten, neuer Textknoten und Kante stehen in plan.canvas …“, Schritte 1, 2, 6, 7 |
+| 08-c „Canvas: mehrere Dateiknoten zeigen alle ihre Vorschau (technik/122)“ | 08:109 | 3 | `renderer/src/components/canvas/CanvasView.test.ts:144` (Oberfläche); `main/explorer/canvas-watch.test.ts:88` (Hauptprozess meldet je Datei); die Grenze Canvas–Hauptprozess überquert UC 3 |
+| 08-d „Canvas: Doppelklick legt einen Textknoten mit Fokus an, Ziehen vom Griff legt eine Kante an“ | 08:138 | | |
+| · Doppelklick, Fokus, Text in der Datei | 08:165 | 1 | UC 3, Schritte 3 und 4 |
+| · Kante vom Griff | 08:178 | 1 | UC 3, Schritt 5 |
+| · Ende der Kante umhängen | 08:224 | 3 | `CanvasView.test.ts:228`; `renderer/src/canvas/interaction.test.ts:301` |
+| 08-e „nutzt für Markdown die ganze Breite, auch schmal und mit Front Matter“ | 08:259 | 1 | UC 1 (Abzweig) „Breites Markdown füllt die Vorschau auch im schmalen Fenster …“, Schritte 1 bis 4; Front Matter auch `renderer/src/preview/frontmatter.test.ts:81` |
+| 08-f „bricht lange Inhalte in Markdown-Tabellen um“ | 08:327 | 1 | UC 1 (Abzweig), Schritt 5 |
+
+**`10-vorschau-code.e2e.mjs`** (gelöscht)
+
+| Fall | Datei:Zeile | Kat. | Ziel |
+| --- | --- | --- | --- |
+| 10-a „nummeriert die Zeilen in Code und Text, aber nicht in gerendertem Markdown“ | 10:20 | | |
+| · Nummern in Text und Code, keine im gerenderten Markdown, im Quelltext schon | 10:35 | 3 | `renderer/src/components/preview/FilePreview.test.ts:163`, `:170`, `:177` |
+| · kopiert ohne Nummern (Zwischenablage) | 10:38 | 1 | UC 1 „README und Code …“, Schritt 9 |
+| · letzte Nummer auf Höhe der letzten Zeile; Spalte bleibt beim waagerechten Rollen stehen | 10:44 | 4 | Reine Darstellung (CSS `position: sticky`, gleiche Zeilenhöhe), happy-dom misst nicht; Größen von Textfeld und Darstellung: `FilePreviewContent.test.ts:64`. Verlust: dass die Spalte beim Rollen stehen bleibt und die Nummern auf Zeilenhöhe liegen, prüft nichts mehr |
+| · Code-Blöcke im gerenderten Markdown ohne Nummern, ohne Lesebreite | 10:76 | 3 | `FilePreview.test.ts:177`; `renderer/src/components/preview/MarkdownView.test.ts:8`; Breite: UC 1 (Abzweig), Schritt 3 |
+| 10-b „führt aus Markdown und SVG nichts aus und bleibt in der App“ | 10:107 | 1 | UC 5 (Abzweig) „Markdown und SVG führen nichts aus und holen nichts aus dem Netz; nur der Netzlink geht an den Browser“ |
+
+**`11-datei-bearbeiten.e2e.mjs`** (behält nur 11-f und 11-g)
+
+| Fall | Datei:Zeile | Kat. | Ziel |
+| --- | --- | --- | --- |
+| 11-a „ändert Text direkt in der Vorschau, zeigt ein * und speichert mit Cmd+S“ | 11:107 | 1 | UC 2 „Die Änderung steht nach „Speichern“ in der Datei …“, Schritte 1 bis 4; Farben und Nummern beim Tippen `FilePreview.test.ts:163`; * nach Rückgängig von Hand `renderer/src/composables/use-edit-model.test.ts:290` |
+| 11-b „hält die Schreibmarke beim Tippen im sichtbaren Teil und die Nummern auf Höhe der Zeilen“ | 11:137 | 4 | Das Textfeld wächst mit dem Text (`FilePreviewContent.test.ts:64`, `renderer/src/preview/line-count.test.ts:26`); dass der Browser die Schreibmarke ins Bild rollt, prüft nichts mehr (Verlust, kein eigener Code dafür) |
+| 11-c „schreibt nur in das aktive Feld“ | 11:168 | 3 | `FilePreview.test.ts:321`; `renderer/src/preview/file-view.test.ts:225`; das Menü „Datei › Speichern“ überquert UC 2 |
+| 11-d „macht Eingaben rückgängig, stellt sie wieder her und kopiert ohne Zeilennummern“ | 11:198 | 3 | Rückgängig im Textfeld ist der Browser; * danach `use-edit-model.test.ts:290`; kopieren ohne Nummern UC 1, Schritt 9 |
+| 11-e „fragt, wenn eine Datei mit Änderungen die Detailansicht verlässt; „Abbrechen“ lässt alles, wie es war“ | 11:235 | | |
+| · Esc fragt, „Speichern“ schreibt | 11:244, 11:269 | 1 | UC 2, Schritte 5 bis 8 |
+| · „Abbrechen“, Esc im Dialog, „Verwerfen“ | 11:246 | 3 | `renderer/src/stores/editing.test.ts:76`, `:87`, `:97`; `renderer/src/stores/view.navigate.test.ts:50` |
+| · andere Datei an derselben Stelle fragt | 11:257 | 3 | `editing.test.ts:106` (Rückfrage beim Verlassen ist eine, gleich welcher Auslöser); mit Anordnung fragt es nicht: `renderer/src/stores/terminals.editing.test.ts:90` |
+| 11-f „fragt beim Wechseln der Umgebung, bevor das alte Fenster sich schließt“ | 11:281 | anderer Job | Job 12 „Nichts verlieren“, technik/217 (Übergabe dort); bleibt in der Datei |
+| 11-g „fragt beim Schließen des Fensters und beim Beenden der App“ | 11:310 | anderer Job | Job 12, technik/217; bleibt in der Datei |
+| 11-h „lädt ohne * still nach“ | 11:340 | 1 | UC 2 (Abzweig) „Ohne * lädt die Datei still nach …“, Schritt 3 |
+| 11-i „behält beim stillen Nachladen Auswahl und Scrollstand“ | 11:353 | 1 | UC 2 (Abzweig), Schritte 2 bis 4; Kürzen der Auswahl `FilePreview.test.ts:346` |
+
+**`13-links-absichern.e2e.mjs`** (gelöscht)
+
+| Fall | Datei:Zeile | Kat. | Ziel |
+| --- | --- | --- | --- |
+| 13-a „fragt vor einem Link, dessen Text ein anderes Ziel nennt, und öffnet einen ehrlichen direkt“ | 13:93 | anderer Job (1) | Job 03, UC 8 „Vor einem Link, dessen Text ein anderes Ziel nennt, fragt die App; ein ehrlicher öffnet direkt“ (`jobs/03-mit-einer-session-arbeiten/links-aus-der-ausgabe-oeffnen.e2e.mjs`, neu), mit README-Bild `link-rueckfrage` |
+| 13-b „öffnet einen Dateipfad aus der Ausgabe im Feld daneben und zeigt ihn im Explorer (terminal/59)“ | 13:176 | anderer Job (1) | Job 03, UC 8 (Abzweig) „Ein Dateipfad aus der Ausgabe öffnet die Datei im Feld daneben und zeigt sie im Explorer“; fehlender Pfad kein Link: `renderer/src/terminal/file-links.test.ts:76` |
+| 13-c „springt beim Klick auf pfad:zeile:spalte und pfad:zeile zu dieser Stelle im Editor (terminal/60)“ | 13:224 | 3 | `renderer/src/terminal/path-candidates.test.ts:30`; `renderer/src/components/terminal/TerminalPane.test.ts:305`; `renderer/src/components/preview/FilePreview.jump.test.ts:33`, `:44`, `:56`; Grenze PTY → Datei im Feld: UC 8 (Abzweig) in Job 03 |
+| 13-d „fragt vor „Im Standardprogramm öffnen“ bei einer .bat, „Im Ordner zeigen“ ist die Vorgabe“ | 13:293 | 1 | UC 6 „Eine .bat startet erst nach „Öffnen“; die Vorgabe zeigt sie nur im Ordner“; Text und Knöpfe auch `main/explorer/open-entry.test.ts:84` |
+
+**`23-html-vorschau.e2e.mjs`** (gelöscht)
+
+| Fall | Datei:Zeile | Kat. | Ziel |
+| --- | --- | --- | --- |
+| 23-a „rendert eine HTML-Datei abgeschottet: Skripte laufen, nichts erreicht das Netz, Links gehen über die Leiste“ | 23:123 | 1 | UC 5 „Eine HTML-Datei läuft abgeschottet: nichts erreicht das Netz, Links gehen erst über die Leiste an den Browser“ |
+| 23-b „eine Endlosschleife in der Datei hält die App nicht auf“ | 23:203 | 1 | UC 5 (Abzweig) „Eine Endlosschleife in einer HTML-Datei hält die App nicht auf“ |
+| 23-c „zeigt eine HTML-Datei über 20 MB nicht gerendert, aber den Anfang des Quelltexts“ | 23:221 | 3 | `renderer/src/components/preview/FilePreview.html.test.ts:70`; `main/explorer/preview.test.ts:82`; `renderer/src/preview/html-mode.test.ts:26` |
+
+**Was in `tests/e2e/fake/` stehen bleibt:** `11-datei-bearbeiten.e2e.mjs` nur 11-f und 11-g (Job 12, technik/217), mit `editor`, `mark`, `dialog`, `choose`, `read`, `typeAtEnd`, `make`, `leaveDiscarding`. Gelöscht: `03-explorer-loeschen`, `08-vorschau-und-canvas`, `10-vorschau-code`, `13-links-absichern`, `23-html-vorschau`.
+
+**Neu, über die alten Fälle hinaus:** Schritte 5 bis 9 des Abzweigs von UC 2 (mit `*` eine Änderung von außen, Speichern fragt mit „Überschreiben“). Die Job-Story verspricht „ohne fremde Änderungen zu überschreiben“, und keine E2E prüfte das; darunter `FilePreview.test.ts:367`, `editing.test.ts:23`, `use-edit-model.test.ts:246`.

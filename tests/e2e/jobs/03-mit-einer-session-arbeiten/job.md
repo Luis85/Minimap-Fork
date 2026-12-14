@@ -25,7 +25,7 @@ Datei: `neue-session-starten.e2e.mjs`
 ### Journey: Vor dem ersten Bild Getipptes kommt als Eingefügtes in der neuen Session an
 
 1. Umgebung Nordlicht öffnen → „Neue Session“ bedienbar.
-2. „Mit Optionen“ → Feld „Erste Nachricht“.
+2. „Mit Optionen“ → Feld „Erste Nachricht“ (README-Bild `neue-session`).
 3. „langsamer Start“, „Starten“ → Schritte „Aufbau der Session“.
 4. „früh“ tippen → „Schon getippt: früh“.
 5. Auf die Schritte klicken, „ klick“ tippen → „Schon getippt: früh klick“ (README-Bild `start-erstes-bild`).
@@ -184,3 +184,31 @@ Datei: `session-beenden.e2e.mjs`
 5. „Beenden“ (Windows: bestätigen) → „Claude Code beendet die Session“.
 6. „Session beendet“, keine Meldung des Systems.
 7. `agents.json` → ohne die Session.
+
+## 8. Links aus der Ausgabe öffnen
+
+Datei: `links-aus-der-ausgabe-oeffnen.e2e.mjs` (übernommen von technik/210, Fall 13-links-absichern)
+
+- **Auslöser:** Klick auf einen Link oder Dateipfad in der Ausgabe der Session.
+- **Ergebnis:** Nennt der Text ein anderes Ziel als den Link, fragt die App, bevor der Browser öffnet; ein ehrlicher Link öffnet direkt; ein Dateipfad öffnet die Datei im Feld daneben.
+- **Grenzen:** PTY (Ausgabe von `attach` mit OSC 8), Hauptprozess (Browser über `host.mockShell('openUrl')`, Prüfung des Pfads im Dateisystem), Fokus.
+
+### Journey: Vor einem Link, dessen Text ein anderes Ziel nennt, fragt die App; ein ehrlicher öffnet direkt
+
+1. Umgebung Nordlicht öffnen, Kachel „Startseite entwerfen“ öffnen → das Terminal.
+2. Über „docs.example.com/hilfe“ fahren → daneben `https://evil.example.net/x`.
+3. Klicken → Rückfrage „Link öffnen?“, „Abbrechen“ vorgewählt (README-Bild `link-rueckfrage`).
+4. Die Rückfrage zeigt `https://evil.example.net/x`.
+5. Esc → die Tastatur im Terminal.
+6. Nichts ging an den Browser.
+7. Noch einmal, „Im Browser öffnen“ → der Browser bekommt `https://evil.example.net/x`.
+8. `https://example.com/gleich` klicken → öffnet ohne Rückfrage.
+
+### Journey (Abzweig): Ein Dateipfad aus der Ausgabe öffnet die Datei im Feld daneben und zeigt sie im Explorer
+
+1. Umgebung Nordlicht öffnen, Reiter „Dateien“, Kachel öffnen → das Terminal.
+2. Über `src/navigation.ts` fahren → Handzeiger, kein Tooltip.
+3. Klicken → `src/navigation.ts` im Feld daneben.
+4. Das Terminal der Session bleibt sichtbar.
+5. Der Explorer zeigt `navigation.ts` gewählt.
+6. Nichts ging an den Browser.

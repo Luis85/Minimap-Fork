@@ -22,3 +22,7 @@ Strategie: `docs/e2e-teststrategie.md`. Rezept: `docs/howto/e2e-journey.md`. Pla
 - [ ] `MINIMAP_E2E_GREP='Nichts verlieren' npm run test:e2e -- --stage=fake` und `npm run check` laufen grün.
 
 ## Comments
+
+- 2026-12-14, Übergabe von technik/210: Zwei Fälle aus `tests/e2e/fake/11-datei-bearbeiten.e2e.mjs` gehören zu Job 12 „Nichts verlieren“ (ungespeicherte Änderungen beim Schließen und Wechseln), nicht zu Job 04. Sie bleiben in der Datei stehen, bis dieses Ticket sie übernimmt; die Datei enthält nur noch sie und ihre Hilfen.
+  - „fragt beim Wechseln der Umgebung, bevor das alte Fenster sich schließt“, `11-datei-bearbeiten.e2e.mjs:69` (vorher 11:281)
+  - „fragt beim Schließen des Fensters und beim Beenden der App“, `11-datei-bearbeiten.e2e.mjs:98` (vorher 11:310)

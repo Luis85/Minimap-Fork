@@ -28,6 +28,8 @@ nordlicht(({ openProject }) => {
       await test.step('„Mit Optionen“', async () => {
         await byRole('button', 'Mit Optionen').click()
         await expect(byRole('textbox', /^Erste Nachricht/)).toBeVisible()
+        // Das README-Bild des Dialogs, noch leer (bis technik/210 im Fall 03-explorer-loeschen).
+        await readmeShot('neue-session')
       })
 
       await test.step('Erste Nachricht „langsamer Start“, „Starten“', async () => {

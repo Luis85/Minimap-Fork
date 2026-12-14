@@ -1,4 +1,5 @@
 import { flushPromises } from '@vue/test-utils'
+import type { Component } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
 import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
@@ -19,7 +20,7 @@ afterEach(() => {
   mounted = undefined
 })
 
-async function panel(fileExplorer: unknown = true) {
+async function panel(fileExplorer: boolean | Component = true) {
   const { wrapper } = mountWithApp(SidePanel, {
     props: { environmentName: 'demo', environmentPath: '/projekte/demo' },
     api: {
