@@ -20,6 +20,10 @@ Für „Gehe zu“ (`menu: 'go'`) statt 1 und 3: `go('name', abschnitt, tasten)`
 
 1. und 2. wie oben, ohne `window`. 3. Handler in der Tabelle `commands` in `src/main/menu/menu.ts`; sie ist vollständig getypt (`Required<Handlers<MainCommandId, MenuContext>>`), ein fehlender Handler scheitert beim Übersetzen. Ein Eintrag mit Häkchen oder Untermenü bekommt dazu seine Angaben in `extras` in `src/main/adapters/electron/menu-template.ts`.
 
+## Übersicht der Tastenkürzel
+
+Ein Befehl mit Taste braucht einen Platz in der Übersicht: Eintrag in `commandPlaces` in `src/shared/key-overview.ts` (Rezept [Kürzel in der Übersicht](kuerzel-in-der-uebersicht.md)); sonst scheitern Typprüfung oder Test.
+
 ## Tests
 
 - `tests/unit/shared/commands.test.ts`: Kürzel je System, jede Taste trifft ihren Befehl, keine zwei Befehle eines Bereichs teilen eine Taste, kein Kürzel der Oberfläche nimmt eine Taste des App-Menüs.
