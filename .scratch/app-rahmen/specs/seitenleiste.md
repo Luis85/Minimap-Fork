@@ -16,6 +16,7 @@ Eine schmale Symbolleiste ganz links, das **Ribbon**, wird die Hauptnavigation d
 6. **Bündige Überschriften** (2026-12-14, Produktverantwortlicher): Überschrift und Inhalt jedes Bereichs der Seitenleiste beginnen auf derselben Linie, 16 px vom Rand.
 7. **Filter als Menü** (2026-12-14, Produktverantwortlicher): Im Bereich Sessions wird „Filtern“ ein Symbolknopf in der Kopfzeile, der ein Menü öffnet; ein gesetzter Filter steht als Wort unter der Kopfzeile.
 8. **Gruppiert oder ohne Gruppierung** (2026-12-14, Produktverantwortlicher): Die Sessions lassen sich gruppiert (Feature › Ticket › Session) oder als flache Liste zeigen, gemerkt. Vorschlag im Clickdummy, zur Abnahme: als Gruppe „Anzeige“ im Filtermenü, wie heute „Gruppieren“ in `SessionFilters.vue`; die flache Liste sortiert braucht dich, läuft, frei, dann nach Zeit, beendete gefaltet am Ende.
+9. **Filter nach Anbieter, Art und Konto** (2026-12-14, Produktverantwortlicher): Das Filtermenü enthält auch die Filter der App aus `SessionFilters.vue`: Anbieter (Claude Code, Codex), Art (Terminal, Chat) und Konto (nur bei Chat-Sessions), je Einzelwahl mit „Alle“. Vorschlag im Clickdummy, zur Abnahme: Reihenfolge Status, Anbieter, Art, Konto, Anzeige; Anzahl je Eintrag; ein langes Menü rollt.
 
 ## Offen
 

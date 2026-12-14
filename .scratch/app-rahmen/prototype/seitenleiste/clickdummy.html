@@ -250,6 +250,8 @@ button, input, select, textarea { font: inherit; }
 .chip-button:hover { color: var(--accent); border-color: var(--line-hover); }
 .chip-button:focus-visible { outline-offset: 1px; }
 .filter-line .chip-button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* „+n“ bleibt stehen, wenn die Werte gekürzt werden. */
+.filter-line .chip-button .chip-more { flex: none; margin-left: 4px; overflow: visible; }
 .filter-line .icon-button { width: 22px; height: 22px; }
 .filter-line .icon-button .ui-icon { width: 14px; height: 14px; }
 
@@ -258,7 +260,7 @@ button, input, select, textarea { font: inherit; }
    Abweichung: dritte Spalte für die Zahl je Status.
    Position: im Prototyp per Skript unter dem Knopf statt mit anchor(). */
 .menu { position: fixed; z-index: 60; display: flex; flex-direction: column; width: max-content; min-width: 220px; max-width: min(320px, calc(100vw - 24px)); padding: 4px; box-sizing: border-box; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-m); }
-.menu-items { display: flex; flex-direction: column; }
+.menu-items { display: flex; flex-direction: column; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
 .menu-item { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; align-items: center; gap: 8px; width: 100%; min-height: 32px; padding: 0 10px 0 8px; font: inherit; font-size: var(--text-m); color: var(--text); text-align: left; background: transparent; border: 0; border-radius: var(--radius-s); cursor: pointer; }
 .menu-item:hover, .menu-item:focus-visible { background: var(--hover); }
 .menu-item:focus-visible { outline-offset: -2px; }
@@ -581,6 +583,17 @@ const W = {
   filtered: 'Filter aktiv', // provider-settings.ts filtered
   clearFilters: 'Filter löschen', // provider-settings.ts clear
   statusGroup: 'Status', // provider-settings.ts state
+  /* Anbieter, Art und Konto wie SessionFilters.vue; Wörter aus provider-settings.ts (provider, kind, account, all, unknown, claude, codex, terminal, native). */
+  providerGroup: 'Anbieter',
+  kindGroup: 'Art',
+  accountGroup: 'Konto',
+  all: 'Alle',
+  unknown: 'Unbekannt',
+  providerName: { claude: 'Claude Code', codex: 'Codex' },
+  kindName: { terminal: 'Terminal', native: 'Chat' },
+  accountName: (n) => (n === -1 ? 'Unbekannt' : `Konto ${n}`),
+  // Neu (README): im Chip, weil „Unbekannt“ allein offen lässt, wofür
+  accountChip: (n) => (n === -1 ? 'Konto unbekannt' : `Konto ${n}`),
   noFilterMatch: 'Keine Sessions mit diesem Status.', // environment.ts noMatches
   inField: 'im Feld', // sidebar.ts inField
   // Neu (README): Anzeige des Baums
@@ -646,15 +659,15 @@ const LONG = {
 
 /* Sessions des kleinen Datensatzes: erfunden, an echten Tickets. */
 const BASE_SESSIONS = [
-  { id: 's1', title: 'Seitenleiste Klick-Dummy', status: 'running', feature: 'app-rahmen', ticket: null, worktree: 'w-side', origin: 'App' },
-  { id: 's2', title: 'Workspace-Abnahme', status: 'needs-you', feature: 'app-rahmen', ticket: ['61', 'Workspace-Abnahme'], worktree: null, origin: 'App', wait: 'wartet auf deine Erlaubnis' },
-  { id: 's3', title: 'Dienstdiagnose', status: 'running', feature: 'native-agent-sessions', ticket: ['45', 'Dienstdiagnose'], worktree: 'w-nas', origin: 'App' },
-  { id: 's4', title: 'PR-Abschluss', status: 'free', feature: 'native-agent-sessions', ticket: ['42', 'PR-Abschluss'], worktree: 'w-nas', origin: 'CLI' },
-  { id: 's5', title: 'Session im Epic', status: 'needs-you', feature: 'workflow-board', ticket: ['57', 'Session im Epic'], worktree: null, origin: 'App', wait: 'wartet auf deine Eingabe' },
-  { id: 's6', title: 'Board liest gezielt', status: 'ended', feature: 'workflow-board', ticket: ['54', 'Board liest gezielt'], worktree: null, origin: 'App' },
-  { id: 's7', title: 'Stabilisierung Welle A', status: 'running', feature: null, ticket: null, worktree: 'w-codex', origin: 'CLI' },
-  { id: 's8', title: 'Kopieren sichtbar', status: 'free', feature: 'worktree-management', ticket: ['25', 'Kopieren sichtbar'], worktree: null, origin: 'VS Code' },
-  { id: 's9', title: 'Zustände und Wortwahl', status: 'ended', feature: 'worktree-management', ticket: ['24', 'Zustände und Wortwahl'], worktree: null, origin: 'App' }
+  { id: 's1', title: 'Seitenleiste Klick-Dummy', status: 'running', feature: 'app-rahmen', ticket: null, worktree: 'w-side', origin: 'App', provider: 'claude', kind: 'terminal' },
+  { id: 's2', title: 'Workspace-Abnahme', status: 'needs-you', feature: 'app-rahmen', ticket: ['61', 'Workspace-Abnahme'], worktree: null, origin: 'App', provider: 'claude', kind: 'terminal', wait: 'wartet auf deine Erlaubnis' },
+  { id: 's3', title: 'Dienstdiagnose', status: 'running', feature: 'native-agent-sessions', ticket: ['45', 'Dienstdiagnose'], worktree: 'w-nas', origin: 'App', provider: 'codex', kind: 'native', account: 1 },
+  { id: 's4', title: 'PR-Abschluss', status: 'free', feature: 'native-agent-sessions', ticket: ['42', 'PR-Abschluss'], worktree: 'w-nas', origin: 'CLI', provider: 'claude', kind: 'terminal' },
+  { id: 's5', title: 'Session im Epic', status: 'needs-you', feature: 'workflow-board', ticket: ['57', 'Session im Epic'], worktree: null, origin: 'App', provider: 'claude', kind: 'native', account: 2, wait: 'wartet auf deine Eingabe' },
+  { id: 's6', title: 'Board liest gezielt', status: 'ended', feature: 'workflow-board', ticket: ['54', 'Board liest gezielt'], worktree: null, origin: 'App', provider: 'codex', kind: 'native', account: 1 },
+  { id: 's7', title: 'Stabilisierung Welle A', status: 'running', feature: null, ticket: null, worktree: 'w-codex', origin: 'App', provider: 'codex', kind: 'terminal' },
+  { id: 's8', title: 'Kopieren sichtbar', status: 'free', feature: 'worktree-management', ticket: ['25', 'Kopieren sichtbar'], worktree: null, origin: 'VS Code', provider: 'claude', kind: 'terminal' },
+  { id: 's9', title: 'Zustände und Wortwahl', status: 'ended', feature: 'worktree-management', ticket: ['24', 'Zustände und Wortwahl'], worktree: null, origin: 'App', provider: 'claude', kind: 'terminal' }
 ]
 const TICKET_POOL = ['Vorlagen ohne Feldgrenze', 'Workspace-Umschalter', 'Markdown-Übergabe', 'Markdown nachprüfen', 'Markdown-Schreibgrenze', 'Dienste', 'Projektbefehle',
   'Shell-Start beim Schließen widerrufen', 'Fehlender Exit-Code bei ConPTY', 'Verknüpfen im Dialog „Neue Session“', 'Veraltete Statusereignisse verwerfen',
@@ -726,6 +739,12 @@ const FILE_TEXT = {
 /* ---------- Datensätze ---------- */
 /** Letzte Aktivität in Minuten (erfunden), für „Ohne Gruppierung“. */
 const BASE_AGO = { s1: 2, s2: 6, s3: 1, s4: 35, s5: 14, s6: 310, s7: 3, s8: 95, s9: 1500 }
+/** Anbieter, Art und Konto der erzeugten Sessions: Konto nur bei Chat (native-overview.ts), je Nummer ein Anbieter und ein Konto.
+    CLI und VS Code als Herkunft nur bei Claude Code im Terminal (originOfEntrypoint liest das Transkript von Claude Code). */
+const GEN_IDENTITY = [
+  { provider: 'claude', kind: 'terminal' }, { provider: 'codex', kind: 'native', account: 1 }, { provider: 'claude', kind: 'terminal' },
+  { provider: 'claude', kind: 'native', account: 2 }, { provider: 'codex', kind: 'terminal' }
+]
 function buildData(kind, long) {
   const sessions = BASE_SESSIONS.map((s) => ({ ...s, ago: BASE_AGO[s.id] }))
   let worktrees = BASE_WORKTREES.map((w) => ({ ...w }))
@@ -742,7 +761,7 @@ function buildData(kind, long) {
     const max = Math.max(1, AREAS.find((a) => a.id === feature)?.tickets ?? 60)
     const num = String(1 + ((i * 13) % max))
     const title = loose ? LOOSE_POOL[i % LOOSE_POOL.length] : (i % 3 === 0 ? `Review ${num}` : t)
-    sessions.push({ id: `g${i}`, title, status: STATUS_CYCLE[i % 10], feature, ticket: loose || i % 5 === 1 ? null : [num, t], worktree: null, origin: ['App', 'CLI', 'VS Code'][i % 3], wait: 'wartet auf deine Erlaubnis', ago: 4 + ((i * 37) % 600) })
+    sessions.push({ id: `g${i}`, title, status: STATUS_CYCLE[i % 10], feature, ticket: loose || i % 5 === 1 ? null : [num, t], worktree: null, ...GEN_IDENTITY[i % 5], origin: GEN_IDENTITY[i % 5].provider === 'claude' && GEN_IDENTITY[i % 5].kind === 'terminal' ? ['App', 'CLI', 'VS Code'][i % 3] : 'App', wait: 'wartet auf deine Erlaubnis', ago: 4 + ((i * 37) % 600) })
   }
   if (kind !== 'real') {
     worktrees = worktrees.concat(EXTRA_WORKTREES.slice(0, kind === '10' ? 0 : kind === '30' ? 1 : 4))
@@ -783,7 +802,7 @@ function freshState() {
     studioOpen: [], studioSel: null, inboxSel: null, answered: new Set(), panes: DEFAULT_PANES.map((p) => ({ ...p })),
     panel: false, log: [], test: null, announce: '',
     /* Sessions in D: Filter nach Status (leer = alle, gilt nur für dieses Fenster), Anzeige (gemerkt), offenes Menü. */
-    statusFilter: new Set(), grouping: store.grouping === 'flat' ? 'flat' : 'grouped', menu: null
+    statusFilter: new Set(), sel: { provider: '', kind: '', account: 0 }, grouping: store.grouping === 'flat' ? 'flat' : 'grouped', menu: null
   }
 }
 const STATUS_ORDER = ['needs-you', 'running', 'free', 'ended']
@@ -806,7 +825,14 @@ function applyHash() {
   if (h.get('at')) { S.placeB = h.get('at'); S.area = h.get('at') }
   if (h.get('q')) S.fileQuery = h.get('q')
   if (h.has('group')) S.grouping = h.get('group') === 'flat' ? 'flat' : 'grouped'
-  if (h.get('filter')) S.statusFilter = new Set(h.get('filter').split(',').filter((st) => STATUS_ORDER.includes(st)))
+  /* filter=needs-you,running (Status) und provider:codex, kind:native|terminal, account:1|unknown (je eine Auswahl). */
+  for (const token of (h.get('filter') || '').split(',').filter(Boolean)) {
+    const [k, v] = token.includes(':') ? token.split(':') : ['status', token]
+    if (k === 'status' && STATUS_ORDER.includes(v)) S.statusFilter.add(v)
+    if (k === 'provider' && W.providerName[v]) S.sel.provider = v
+    if (k === 'kind' && W.kindName[v]) S.sel.kind = v
+    if (k === 'account' && (v === 'unknown' || Number(v) > 0)) S.sel.account = v === 'unknown' ? -1 : Number(v)
+  }
   if (h.get('menu') === 'filter') S.menu = 'filter'
   D = buildData(S.data, S.long)
   const place = h.get('place')
@@ -902,9 +928,13 @@ const byRank = (list) => list.map((s, i) => [s, i]).sort((a, b) => rank(a[0]) - 
 const byRecency = (list) => [...list].sort((a, b) => rank(a) - rank(b) || a.ago - b.ago)
 /** Filter nach Status (leer = alle). Wer „beendet“ wählt, sieht die beendeten gleich, ohne Zeile „n beendet“. */
 /* Filter und Anzeige gibt es nur in D; Heute, A und B bleiben wie die App. */
-const filtering = () => S.variant === 'd' && S.statusFilter.size > 0
+const filtering = () => S.variant === 'd' && (S.statusFilter.size > 0 || !!S.sel.provider || !!S.sel.kind || !!S.sel.account)
 const flatView = () => S.variant === 'd' && S.grouping === 'flat'
-const visibleSessions = () => (filtering() ? D.sessions.filter((s) => S.statusFilter.has(s.status)) : D.sessions)
+/** Wie session-identity.ts (matchesSession): alle gesetzten Teile müssen passen; Konto -1 = Session ohne Kontonummer. */
+const accountOf = (s) => s.account ?? -1
+const matches = (s, sel = S.sel, status = S.statusFilter) =>
+  (!sel.provider || s.provider === sel.provider) && (!sel.kind || s.kind === sel.kind) && (!sel.account || accountOf(s) === sel.account) && (!status.size || status.has(s.status))
+const visibleSessions = () => (filtering() ? D.sessions.filter((s) => matches(s)) : D.sessions)
 const foldEnded = () => !(filtering() && S.statusFilter.has('ended'))
 function pushSessions(rows, list, depth, parent, order = byRank) {
   const live = foldEnded() ? list.filter((x) => x.status !== 'ended') : list
@@ -990,20 +1020,59 @@ function treeRow(row, first) {
   const chevSlot = flatView() && row.kind === 'session' && row.depth === 0 ? '' : `<span class="chevron">${chev}</span>`
   return `<li role="treeitem" class="${cls}" tabindex="${current || first ? 0 : -1}" ${action} data-fkey="tree:${esc(row.key)}" data-label="${esc(label)}" aria-label="${esc(label)}" aria-level="${row.depth + 1}" ${row.expanded === undefined ? '' : `aria-expanded="${row.expanded}"`} ${current ? 'aria-current="page"' : ''} style="--depth:${row.depth}">${chevSlot}<span class="rtitle">${title}</span>${word}${dot}</li>`
 }
+/** Chip: so viele Werte, wie ganz hineinpassen (mindestens einer), der Rest als „+n“. */
+function fitChip() {
+  const chip = app.querySelector('.filter-line .chip-button')
+  if (!chip) return
+  const [span, more] = chip.querySelectorAll('span')
+  const values = activeFilterWords()
+  for (let k = values.length; k >= 1; k--) {
+    span.textContent = `${W.filtered}: ${values.slice(0, k).join(', ')}`
+    more.hidden = k === values.length
+    more.textContent = k === values.length ? '' : `+${values.length - k}`
+    if (span.scrollWidth <= span.clientWidth) return
+  }
+}
+/** Gesetzte Werte in der Reihenfolge des Menüs. */
+function activeFilterWords() {
+  return [
+    ...STATUS_ORDER.filter((st) => S.statusFilter.has(st)).map((st) => W.status[st]),
+    S.sel.provider && W.providerName[S.sel.provider],
+    S.sel.kind && W.kindName[S.sel.kind],
+    S.sel.account && W.accountChip(S.sel.account)
+  ].filter(Boolean)
+}
+/** Gruppen Anbieter, Art, Konto wie SessionFilters.vue: Anbieter aus den Daten, Art immer Terminal und Chat,
+    Konto nur, wenn eine Session eine Kontonummer hat oder eins gewählt ist; je Gruppe „Alle“ zuerst, Konto mit „Unbekannt“ vor den Nummern. */
+function identityGroups() {
+  const providers = [...new Set(D.sessions.map((s) => s.provider))].sort((a, b) => Object.keys(W.providerName).indexOf(a) - Object.keys(W.providerName).indexOf(b))
+  const accounts = [...new Set(D.sessions.flatMap((s) => (s.account ? [s.account] : [])))].sort((a, b) => a - b)
+  const groups = [
+    { key: 'provider', label: W.providerGroup, values: providers.map((v) => [v, W.providerName[v], (s) => s.provider === v]) },
+    { key: 'kind', label: W.kindGroup, values: ['terminal', 'native'].map((v) => [v, W.kindName[v], (s) => s.kind === v]) }
+  ]
+  if (accounts.length || S.sel.account) groups.push({ key: 'account', label: W.accountGroup, values: [[-1, W.accountName(-1), (s) => accountOf(s) === -1], ...accounts.map((n) => [n, W.accountName(n), (s) => accountOf(s) === n])] })
+  return groups
+}
 /** D: Zeile unter dem Kopf, nur wenn ein Filter gesetzt ist. Der Chip öffnet das Menü, das Kreuz löscht. */
 function filterLine() {
   if (!filtering()) return ''
-  const words = STATUS_ORDER.filter((st) => S.statusFilter.has(st)).map((st) => W.status[st]).join(', ')
-  const text = `${W.filtered}: ${words}`
-  return `<div class="filter-line"><button type="button" class="chip-button" data-action="menu-toggle" data-fkey="filter-chip" aria-haspopup="menu" aria-expanded="${S.menu === 'filter'}" title="${esc(text)}"><span>${esc(text)}</span></button><button type="button" class="icon-button" data-action="filter-clear" data-fkey="filter-clear" aria-label="${W.clearFilters}" title="${W.clearFilters}">${icon('close')}</button></div>`
+  const values = activeFilterWords()
+  /* Alle Werte; passt es nicht, nimmt fitChip() nach dem Zeichnen hinten Werte in „+n“. Der volle Text steht im Namen des Chips. */
+  const text = `${W.filtered}: ${values.join(', ')}`
+  const more = '<span class="chip-more" hidden></span>'
+  const full = `${W.filtered}: ${values.join(', ')}`
+  return `<div class="filter-line"><button type="button" class="chip-button" data-action="menu-toggle" data-fkey="filter-chip" aria-haspopup="menu" aria-expanded="${S.menu === 'filter'}" aria-label="${esc(full)}" title="${esc(full)}"><span>${esc(text)}</span>${more}</button><button type="button" class="icon-button" data-action="filter-clear" data-fkey="filter-clear" aria-label="${W.clearFilters}" title="${W.clearFilters}">${icon('close')}</button></div>`
 }
-/** Menü „Filtern“ (D): Status als menuitemcheckbox, Anzeige als menuitemradio. */
+/** Menü „Filtern“ (D): Status als menuitemcheckbox; Anbieter, Art, Konto und Anzeige als menuitemradio (je eine Auswahl wie die Auswahlfelder der App). */
 function filterMenu() {
   if (S.menu !== 'filter') return ''
   const n = (st) => D.sessions.filter((s) => s.status === st).length
   const item = (role, key, checked, word, count = '') => `<button type="button" role="${role}" class="menu-item" tabindex="-1" data-action="menu-pick" data-pick="${key}" data-fkey="menu:${key}" aria-checked="${checked}">${checked ? icon('check', 'mark') : '<span class="mark" aria-hidden="true"></span>'}<span class="item-word">${esc(word)}</span>${count !== '' ? `<span class="item-count" aria-hidden="true">${count}</span>` : '<span></span>'}</button>`
   return `<div class="menu" id="filter-menu" data-menu><div class="menu-items" role="menu" aria-label="${W.filters}">
     <div role="group" aria-labelledby="mg-status"><strong id="mg-status">${W.statusGroup}</strong>${STATUS_ORDER.map((st) => item('menuitemcheckbox', `status:${st}`, S.statusFilter.has(st), W.status[st], n(st))).join('')}</div>
+    ${identityGroups().map((g) => `<div class="separator" role="separator"></div>
+    <div role="group" aria-labelledby="mg-${g.key}"><strong id="mg-${g.key}">${g.label}</strong>${item('menuitemradio', `${g.key}:all`, !S.sel[g.key], W.all, D.sessions.length)}${g.values.map(([v, word, test]) => item('menuitemradio', `${g.key}:${v}`, S.sel[g.key] === v, word, D.sessions.filter(test).length)).join('')}</div>`).join('')}
     <div class="separator" role="separator"></div>
     <div role="group" aria-labelledby="mg-display"><strong id="mg-display">${W.display}</strong>${['grouped', 'flat'].map((g) => item('menuitemradio', `group:${g}`, S.grouping === g, W.grouping[g])).join('')}</div>
     ${filtering() ? `<div class="separator" role="separator"></div><button type="button" role="menuitem" class="menu-item" tabindex="-1" data-action="menu-pick" data-pick="clear" data-fkey="menu:clear"><span class="mark" aria-hidden="true"></span><span class="item-word">${W.clearFilters}</span><span></span></button>` : ''}
@@ -1402,7 +1471,7 @@ function pageSession(id) {
   if (!s) return pageSessions()
   const w = s.worktree ? wtById(s.worktree) : null
   return `<section class="page" aria-labelledby="page-h" data-region="main"><div class="preview-bar"><div style="display:grid;gap:2px;min-width:0"><h1 class="preview-name" id="page-h" tabindex="-1"><span class="pn">${esc(s.title)}</span></h1>
-    <span class="preview-facts">${statusLabel(s.status)}<span>${esc(s.origin)}</span>${s.feature ? `<span class="truncate">${esc(featureTitle(s.feature))}${s.ticket ? ` › ${s.ticket[0]} ${esc(s.ticket[1])}` : ''}</span>` : `<span>${W.loose}</span>`}${w ? `<span class="truncate">${icon('branch', 'small')} ${esc(w.branch)}</span>` : ''}</span></div></div>
+    <span class="preview-facts">${statusLabel(s.status)}<span>${esc(s.origin)}</span><span>${W.providerName[s.provider]} · ${W.kindName[s.kind]}${s.account ? ` · ${W.accountName(s.account)}` : ''}</span>${s.feature ? `<span class="truncate">${esc(featureTitle(s.feature))}${s.ticket ? ` › ${s.ticket[0]} ${esc(s.ticket[1])}` : ''}</span>` : `<span>${W.loose}</span>`}${w ? `<span class="truncate">${icon('branch', 'small')} ${esc(w.branch)}</span>` : ''}</span></div></div>
     <div class="term" style="padding:16px 20px">${termLines(s)}</div></section>`
 }
 function pageWorktree(id) {
@@ -1481,6 +1550,7 @@ function render() {
   const active = document.activeElement
   const prev = active && app.contains(active) && active.dataset.fkey ? `[data-fkey="${CSS.escape(active.dataset.fkey)}"]` : null
   const scrolls = [...app.querySelectorAll('.scroller, .body')].map((el) => el.scrollTop)
+  const menuScroll = app.querySelector('[data-menu] .menu-items')?.scrollTop ?? 0
   const isNarrow = narrow()
   if (S.variant !== 'd' || S.area !== 'sessions' || (isNarrow ? !S.drawer : S.sideClosed)) S.menu = null
   const cls = ['environment', S.variant === 'd' ? 'has-ribbon' : '', S.variant === 'd' && S.ribbonOpen ? 'ribbon-open' : '', !isNarrow && S.sideClosed ? 'side-closed' : '', isNarrow && S.drawer ? 'drawer-open' : ''].join(' ')
@@ -1490,7 +1560,10 @@ function render() {
     <aside id="environment-explorer" class="explorer" aria-label="${W.sidebar}" ${isNarrow && !S.drawer ? 'hidden' : ''}><div class="side-panel">${sidebar()}</div></aside>
     <main class="workspace" id="workspace">${mainPage()}</main>
     ${statusBar()}</div>`
+  fitChip()
   placeMenu()
+  const menuItems = app.querySelector('[data-menu] .menu-items')
+  if (menuItems) menuItems.scrollTop = menuScroll
   /* Ohne Gruppierung: Feature › Ticket nur, wenn es in die Zeile passt; sonst entfällt es ganz. */
   app.querySelectorAll('[data-tree] .rtitle').forEach((t) => { const hint = t.querySelector('.where-hint'); if (hint && t.scrollWidth > t.clientWidth) hint.hidden = true })
   if (!focusReq || focusReq.includes('menu') || focusReq.includes('filter')) [...app.querySelectorAll('.scroller, .body')].forEach((el, i) => { if (scrolls[i] !== undefined) el.scrollTop = scrolls[i] })
@@ -1613,17 +1686,20 @@ const ACTIONS = {
   'menu-pick'(el) {
     const [kind, value] = el.dataset.pick.split(':')
     if (kind === 'status') S.statusFilter.has(value) ? S.statusFilter.delete(value) : S.statusFilter.add(value)
+    if (kind === 'provider' || kind === 'kind') S.sel[kind] = value === 'all' ? '' : value
+    if (kind === 'account') S.sel.account = value === 'all' ? 0 : Number(value)
     if (kind === 'group' && S.grouping !== value) {
       S.grouping = value
       saveStore({ grouping: value })
       log(SETTINGS, `sessionTreeGrouping["C:\\\\Projects\\\\Minimap"] = "${value}"`)
     }
-    if (kind === 'clear') { S.statusFilter.clear(); focusReq = '[data-fkey="menu:status:needs-you"]'; return }
+    if (kind === 'clear') { clearFilters(); focusReq = '[data-fkey="menu:status:needs-you"]'; return }
     focusReq = `[data-fkey="menu:${el.dataset.pick}"]`
   },
-  'filter-clear'() { S.statusFilter.clear(); S.menu = null; focusReq = '[data-fkey="head:menu-toggle"]' },
+  'filter-clear'() { clearFilters(); S.menu = null; focusReq = '[data-fkey="head:menu-toggle"]' },
   noop() {}
 }
+function clearFilters() { S.statusFilter.clear(); S.sel = { provider: '', kind: '', account: 0 } }
 /** Schließt das Menü; mit Fokus zurück auf den Knopf, aus dem es kam (Escape, Tab, erneuter Klick). */
 function closeMenu(restore) {
   S.menu = null
@@ -1637,6 +1713,8 @@ function placeMenu() {
   const from = (S.menuFrom && app.querySelector(`[data-fkey="${S.menuFrom}"]`)) || app.querySelector('[data-fkey="head:menu-toggle"]')
   if (!from) return
   const r = from.getBoundingClientRect()
+  /* Lang: höchstens bis 8 px über den Fensterrand, dann scrollt die Liste. */
+  m.style.maxHeight = `${Math.max(200, innerHeight - r.bottom - 12)}px`
   /* Nie über die Ribbon: frühestens an der Kante der Seitenleiste. */
   const edge = (app.querySelector('#environment-explorer')?.getBoundingClientRect().left ?? 0) + 4
   const left = from.dataset.fkey === 'filter-chip' ? r.left : r.right - m.offsetWidth
@@ -1798,7 +1876,7 @@ function resetNavigation() {
   S.tab = { ist: 'sessions', a: 'sessions' }; S.placeB = 'workspace'; S.area = 'workspace'
   S.sideClosed = false; S.drawer = false; S.studioSel = null; S.studioOpen = []; S.inboxSel = null; S.selectedFile = null
   S.fileQuery = ''; S.openDirs = new Set(); S.collapsed = new Set(); S.openFolds = new Set(); S.panes = DEFAULT_PANES.map((p) => ({ ...p }))
-  S.statusFilter = new Set(); S.menu = null
+  S.statusFilter = new Set(); S.sel = { provider: '', kind: '', account: 0 }; S.menu = null
 }
 function startTest(n = 1) {
   S.test = { index: Math.max(0, Math.min(TASKS.length - 1, n - 1)), results: [], finished: false }
@@ -1875,7 +1953,7 @@ function syncHash() {
   if (S.long && S.data !== '60') h.set('long', '1')
   if (S.dotOnly) h.set('dot', '1')
   if (S.grouping === 'flat') h.set('group', 'flat')
-  if (filtering()) h.set('filter', STATUS_ORDER.filter((st) => S.statusFilter.has(st)).join(','))
+  if (filtering()) h.set('filter', [...STATUS_ORDER.filter((st) => S.statusFilter.has(st)), ...['provider', 'kind'].filter((k) => S.sel[k]).map((k) => `${k}:${S.sel[k]}`), ...(S.sel.account ? [`account:${S.sel.account === -1 ? 'unknown' : S.sel.account}`] : [])].join(','))
   history.replaceState(null, '', `#${h.toString()}`)
 }
 panel.addEventListener('change', (ev) => {
