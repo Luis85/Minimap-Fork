@@ -82,6 +82,12 @@ describe('SidePanel: Reiter „Worktrees“ (worktree-management/09)', () => {
     expect(tabs[0]!.attributes('aria-selected')).toBe('true')
   })
 
+  // Aus dem E2E-Fall „zeigt die Kürzel in den Tooltips“ (technik/209).
+  it('der Reiter „Work“ nennt im Tooltip sein Kürzel', async () => {
+    const wrapper = await panel()
+    expect(wrapper.get('#sidebar-tab-sessions').attributes('title')).toBe('Work (Ctrl+Shift+S)')
+  })
+
   it('dritter Reiter ohne Kürzel; ein Eintrag meldet die Ansicht des Worktrees', async () => {
     const wrapper = await panel()
     const tab = wrapper.get('#sidebar-tab-worktrees')
