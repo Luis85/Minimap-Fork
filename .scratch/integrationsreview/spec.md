@@ -5,9 +5,13 @@ description: "Prüfung der sechs zusammengeführten Bereiche, ihrer Übergänge 
 
 # Integrationsreview
 
-## 14. Dezember 2026 · Welle B
+## 14. Dezember 2026 · Welle C und Nachprüfung der Welle B
 
-[Korrekturen und erneute Abnahme](specs/welle-b-nachpruefung.md) · [Umsetzung und Prüfung von IR-06 bis IR-09](specs/welle-b-pruefung.md). Alle vier Tickets liegen zur Abnahme vor. Welle C und M15–M17 bleiben angehalten.
+[Umsetzung, Nachweise und Grenzen](specs/welle-c-pruefung.md) · [Messwerte](specs/welle-c-messwerte.md) · [Prozessende](specs/welle-c-r01.md) · [Git](specs/welle-c-r02.md) · [Terminal](specs/welle-c-r03.md). IR-07 und IR-09 sind abgenommen. IR-06, IR-08, IR-10, IR-15 und IR-16 liegen zur Prüfung vor. Alle 19 CI-Prüfungen auf `ff2e04914` bestanden. Die unabhängige Freigabeprüfung steht aus. M15–M17 bleiben angehalten.
+
+## 14. Dezember 2026 · Erster Stand der Welle B
+
+[Korrekturen und erneute Abnahme](specs/welle-b-nachpruefung.md) · [Umsetzung und Prüfung von IR-06 bis IR-09](specs/welle-b-pruefung.md). Die vier Tickets lagen zunächst zur Abnahme vor.
 
 ## 14. Dezember 2026 · Nachprüfung der Welle A
 
