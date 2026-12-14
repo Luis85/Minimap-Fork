@@ -13,6 +13,7 @@
  */
 import { computed, ref, useId, useTemplateRef } from 'vue'
 import type { SideListGroup, SideListRow } from '../../frame/sidebar-lists'
+import { placeListView } from '../../frame/sidebar-place-view'
 import { focusNextEntry } from '../../menus/roving-focus'
 import AppIcon from '../ui/AppIcon.vue'
 
@@ -29,19 +30,15 @@ const emit = defineEmits<{ open: [key: string] }>()
 const list = useTemplateRef('list')
 const id = useId()
 
-/** Die Abschnitte; ohne `groups` ein Abschnitt ohne Überschrift, benannt nach `label`. */
-const shown = computed<readonly SideListGroup[]>(() => props.groups ?? [{ key: 'all', rows: [...(props.rows ?? [])] }])
-const allRows = computed(() => shown.value.flatMap((group) => group.rows))
-
-/** Die eine Tab-Stelle: zuletzt fokussiert, sonst der offene Eintrag, sonst der erste. */
+/** Zuletzt fokussiert: trägt die eine Tab-Stelle, solange es den Eintrag gibt (`frame/sidebar-place-view.ts`). */
 const focusedKey = ref<string>()
-const activeKey = computed(() => {
-  const keys = allRows.value.map(({ key }) => key)
-  const current = allRows.value.find((row) => row.current)?.key
-  return [focusedKey.value, current].find((key) => key !== undefined && keys.includes(key)) ?? keys[0]
-})
-
-const spoken = (row: SideListRow): string => [row.title, row.spokenMeta ?? row.meta].filter(Boolean).join(', ')
+/** Die Abschnitte mit allem, was das Template bindet; leer ohne eine Zeile. */
+const shown = computed(() =>
+  placeListView(
+    { rows: props.rows, groups: props.groups },
+    { id, label: props.label, focusedKey: focusedKey.value, currentToken: props.currentToken }
+  )
+)
 
 const items = (): HTMLElement[] => [...(list.value?.querySelectorAll<HTMLElement>('li[data-key]') ?? [])]
 
@@ -71,36 +68,22 @@ defineExpose({ focusList })
 
 <template>
   <div ref="list" class="scroller" @keydown="onKeydown" @focusin="rememberFocus">
-    <p v-if="!allRows.length" class="side-empty">{{ empty }}</p>
-    <template v-for="group in allRows.length ? shown : []" :key="group.key">
-      <h3
-        v-if="group.heading"
-        :id="`${id}-${group.key}`"
-        class="side-section"
-        :class="group.tone && `status-${group.tone}`"
-      >
-        {{ group.heading }}
+    <p v-if="!shown.length" class="side-empty">{{ empty }}</p>
+    <template v-for="group in shown" :key="group.key">
+      <h3 v-if="group.heading" :id="group.heading.id" class="side-section" :class="group.heading.class">
+        {{ group.heading.text }}
       </h3>
-      <ul
-        class="side-items"
-        :aria-label="group.heading ? undefined : label"
-        :aria-labelledby="group.heading ? `${id}-${group.key}` : undefined"
-      >
+      <ul class="side-items" v-bind="group.list">
         <li
           v-for="row in group.rows"
           :key="row.key"
           class="row side-row"
-          :class="{ current: row.current }"
-          :style="row.depth ? { '--depth': row.depth } : undefined"
-          :tabindex="row.key === activeKey ? 0 : -1"
-          :data-key="row.key"
-          :aria-label="spoken(row)"
-          :aria-current="row.current ? (currentToken ?? 'true') : undefined"
+          v-bind="row.attrs"
           @click="emit('open', row.key)"
         >
           <AppIcon v-if="row.icon" :name="row.icon" class="small" />
           <span class="title">{{ row.title }}</span>
-          <span v-if="row.meta" class="meta" :class="row.tone && `status-${row.tone}`">{{ row.meta }}</span>
+          <span v-if="row.meta" class="meta" :class="row.metaClass">{{ row.meta }}</span>
         </li>
       </ul>
     </template>
