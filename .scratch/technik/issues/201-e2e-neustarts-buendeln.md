@@ -57,3 +57,5 @@ Mindestens acht Dateien rufen `restartApp` (07, 09, 22, 22b, 24, 31, 32, 45), da
     - `npm run check:fast` grün: Typecheck, oxlint, 6 Dateien mit 75 Tests.
     - `npx oxfmt` auf beide Dateien angewendet.
     - `npm run check` lief auf Anweisung nicht, ebenso wenig `quality:change`.
+
+**2026-12-14, Prüfung (Orchestrator):** `npm run check` grün (873 Testdateien, 9631 Tests bestanden, 36 übersprungen), `npm run quality:change` ohne neuen Befund (Commit 3fb219f3f).

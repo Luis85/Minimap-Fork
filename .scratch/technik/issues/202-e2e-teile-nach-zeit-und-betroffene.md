@@ -18,7 +18,7 @@ Im parallelen Lauf braucht der längste Teil 6:44, der kürzeste 3:38. Ausgeglic
 
 - [x] Die Teile werden aus den zuletzt gemessenen Zeiten gebildet; ohne Messung gilt die heutige Teilung.
 - [x] Eine Zuordnung von Bereichen unter `src/` zu Spec-Dateien liefert für einen Diff die betroffenen Dateien; ohne Treffer läuft der Kern.
-- [ ] Unit-Tests für Teilung und Zuordnung; Laufzeit vorher und nachher gemessen.
+- [x] Unit-Tests für Teilung und Zuordnung; Laufzeit vorher und nachher gemessen.
 
 ## Comments
 
@@ -31,3 +31,7 @@ Im parallelen Lauf braucht der längste Teil 6:44, der kürzeste 3:38. Ausgeglic
 - **Unit-Tests:** `tests/unit/scripts/e2e-plan.test.ts` (Teilung zusammenhängend und ausgeglichen, Reihenfolge wie Playwright, mehr Teile als Dateien, fehlende Zeiten, ganze Namen, Berichtsnamen), `e2e-timings.test.ts` (Eintragen, Median), neu `e2e-affected.test.ts` (Bereiche, längster Pfad, Spec selbst, Rückfall auf die ganze Stufe, Kern; jeder Anfang in `AREAS` passt auf eine vorhandene Spec).
 - **Geprüft:** `npm run format`, `npx tsc -p tsconfig.scripts.json --noEmit`, `npx tsc --noEmit -p tests/e2e/tsconfig.e2e.json`, `npm run check:fast` (grün) und `npm run quality:change` (ohne neuen Befund aus diesem Ticket; übrig bleiben `vue-eslint-parser` und zwei CRAP-Befunde in `src/renderer/src/stores/entry-menu.ts` aus anderen Änderungen, mit geschätzter Abdeckung). `npm run check` und E2E liefen in dieser Sitzung nicht, auf Anweisung des Orchestrators.
 - **Offen:** Das dritte Kriterium bleibt offen, bis die Laufzeit des parallelen Laufs vorher und nachher gemessen ist. Neue Grenzen zwischen den Teilen können Abhängigkeiten zwischen Spec-Dateien sichtbar machen, die die Teilung nach Fällen bisher verdeckte; ein E2E-Lauf mit den neuen Teilen steht aus.
+
+**2026-12-14, Prüfung (Orchestrator):** `npm run check` grün (873 Testdateien, 9631 Tests bestanden, 36 übersprungen), `npm run quality:change` ohne neuen Befund (Commit 3fb219f3f).
+
+**2026-12-14, Messung (Orchestrator):** Vier parallele Läufe mit den Teilen nach Zeit (22 Kerne, 37 GB frei), Wandzeit samt einzelnem Wiederholen: 410, 388, 407 und 414 s; die Teile selbst 356–377 s. Vorher mit `--shard`: 405 s grün, 421 s rot, 460 s samt Wiederholen. Die Teile laufen jetzt gleich lang (geschätzt 243–267 s in Fällen), unter Last bringt das aber nur wenig Wandzeit, weil jeder Teil langsamer wird. Jeder Lauf war grün, aber nur mit einzelnem Wiederholen: in drei von vier `05b › suche/07` (Ursache technik/203), dazu wechselnd `16-popup-ziehen`, `28-shell-oeffnen`, `17-subagents`. Ein Versuch, die Teile um 8 s versetzt zu starten, verschob die Ausfälle nur und kostete 20 s; verworfen.

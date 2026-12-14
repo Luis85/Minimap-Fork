@@ -72,3 +72,5 @@ Befehle und Ergebnisse:
 - `npm run check` nicht gelaufen (Auftrag: nur schnelle Prüfungen, andere Agenten im selben Checkout); vor dem Schließen noch nötig.
 
 **2026-12-14, Nachtrag (Orchestrator):** Menüteil von `22b-session-baum-menue` bleibt in der E2E. Er ist schon ein Durchgang je Weg (Rechtsklick und Umschalt+F10 bis Esc mit Fokus zurück; „Ticket öffnen“ bis ins Board, das über den Hauptprozess liest); die Einträge je Zeilenart prüfen schon `SessionTree.*.test.ts`. Ein weiteres Verschieben spart dort kaum Zeit.
+
+**2026-12-14, Prüfung (Orchestrator):** `npm run check` grün (873 Testdateien, 9631 Tests bestanden, 36 übersprungen), `npm run quality:change` ohne neuen Befund (Commit 3fb219f3f).
