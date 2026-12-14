@@ -17,5 +17,6 @@
 - [ ] Je Beleg bleibt die Herkunft nachvollziehbar. Ein vom umsetzenden Agenten gemeldeter Test bleibt als solcher erkennbar, auch wenn Minimap den Bericht einliest (Q13, Q35).
 - [ ] Unit-Tests für Leser und Schreiber mit Aufzeichnungen unter `fixtures/workflow/`; bestehende Tickets ohne Beleg lesen sich unverändert.
 - [ ] Beim Grilling und Anlegen des Tickets schlägt der Agent pro Kriterium eine Prüfung mit erwartetem Ergebnis vor. Der Plan bleibt vom späteren Ergebnis unterscheidbar (Q34).
+- [ ] Bei der Planung schlägt die Session passend zum Risiko Prüfungen vor. Der Nutzer kann den Umfang ändern. Kritische Funktionen können eine unabhängige Review und menschliche Bestätigung erfordern (Q40).
 
 ## Comments

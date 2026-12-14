@@ -11,8 +11,8 @@
 ## Abnahmekriterien
 
 - [ ] Ein Eintrag unter „Zu prüfen“ öffnet direkt die Prüfseite im Hauptbereich (Q23). Abnehmen und Zurückgeben sind aus der Prüfung der Kriterien, Änderungen und Notizen erreichbar, solange das Ticket in der Prüfspalte steht. Die regulären Ticket-Details bleiben unverändert.
-- [ ] Je Kriterium ein Stand als Wort: „aktuell“ (Beleg am Commit des Worktrees, keine offenen Änderungen), „veraltet“ (der Worktree hat einen anderen Commit als der Beleg oder offene Änderungen, Q12), „ohne Beleg“, „unbekannt“ (Ticket ohne Worktree, Q11, oder Commit nicht lesbar). Farbe nur zusätzlich zum Wort.
-- [ ] Auf der Prüfseite die Zählung („5 von 6 belegt, 1 veraltet“) und die Änderungen des Tickets („12 Dateien, +340 −88“), ein Klick öffnet sie in „Änderungen prüfen“; ohne Worktree „Kein Worktree“, ohne bekannte Basis „Basis unbekannt“, keine Zahl.
+- [ ] Je Beleg ein Stand als Wort, bei fehlendem Beleg ein entsprechender Hinweis: „aktuell“ (Beleg am Commit des Worktrees, keine offenen Änderungen), „veraltet“ (der Worktree hat einen anderen Commit als der Beleg oder offene Änderungen, Q12), „ohne Beleg“, „unbekannt“ (Ticket ohne Worktree, Q11, oder Commit nicht lesbar). Farbe nur zusätzlich zum Wort.
+- [ ] Auf der Prüfseite die Zählung („4 nachgewiesen, 1 gemeldet, 1 Klärungsbedarf“) und die Änderungen des Tickets („12 Dateien, +340 −88“), ein Klick öffnet sie in „Änderungen prüfen“; ohne Worktree „Kein Worktree“, ohne bekannte Basis „Basis unbekannt“, keine Zahl.
 - [ ] Das jüngste Urteil einer Review-Session (`Review: abnehmen` oder `Review: zurückgeben` unter `## Comments`, Q14) steht oben als Wort, mit Datum und Begründung im Tooltip.
 - [ ] Die offenen Prüfnotizen des Tickets (`aenderungen-pruefen/05`) stehen als Liste mit Datei und Zeile.
 - [ ] Der Stand wird beim Öffnen und bei Meldungen des Worktree-Beobachters neu bestimmt, nie in einem eigenen Abstand; die Entscheidung liegt als reine Funktion in `src/shared/`.
@@ -24,5 +24,7 @@
 - [ ] Der bei Umsetzungsbeginn festgehaltene Auftrag umfasst Kriterien, Designentscheidungen und verknüpfte Prototypen. Die Prüfseite zeigt auch entfernte Anforderungen und macht Änderungen gegenüber diesem Stand erkennbar (Q33).
 - [ ] Die Prüfseite zeigt die Herkunft der Belege nach Q35. Abweichungen, ungeprüfte Kriterien und offene Rückfragen sind zuerst sichtbar. Erfolgreich nachgewiesene Kriterien bleiben aufklappbar (Q36).
 - [ ] Für UI-Tickets lassen sich freigegebener Entwurf und Umsetzung im gleichen Zustand und bei gleicher Fenstergröße vergleichen. Der Studio-Prüftab bleibt für die interaktive Prüfung erreichbar (Q37).
+- [ ] Die Prüfseite unterscheidet „Nachgewiesen“, „Gemeldet“ und „Klärungsbedarf“ (Q38). Ein aktueller Agentenbericht allein bleibt „Gemeldet“. Eine fehlgeschlagene oder widersprüchliche Prüfung bleibt sichtbar, auch wenn ein anderer Beleg Erfolg meldet.
+- [ ] Nur „Nachgewiesen“ ist anfangs zusammengefasst. Die Zählung trennt die drei Zustände und stimmt mit den aufklappbaren Kriterien überein (Q36, Q38).
 
 ## Comments

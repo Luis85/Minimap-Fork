@@ -10,7 +10,7 @@ Agenten liefern schnell, aber ob ein Ergebnis stimmt, kostet den Menschen am mei
 
 Seit 2026-12-14 ist der Bereich ein Feature des Epics **Prüfen und Abnehmen** und dort der führende Bereich: Grilling und Clickdummy für das ganze Epic stehen hier (Tickets 01 und 02). Die Ansicht der Änderungen (G03, G04) ist in den Bereich [Änderungen prüfen](../aenderungen-pruefen/spec.md) gezogen, die Übersicht über alles, was auf eine Prüfung wartet, in die [Prüfliste](../pruefliste/spec.md).
 
-Stand 2026-12-15. Nach dem [ersten Grilling](issues/01-umfang-klaeren.md) und sieben Runden am [Clickdummy](issues/02-clickdummy-prueffluss.md) sind Q33–Q37 zum Auftrag und zur Prüfung vereinbart. Die Abnahme des Clickdummys steht aus.
+Stand 2026-12-15. Nach dem [ersten Grilling](issues/01-umfang-klaeren.md) und sieben Runden am [Clickdummy](issues/02-clickdummy-prueffluss.md) sind Q33–Q42 zu Auftrag, Prüfung und Vertrauen vereinbart. Die Abnahme des Clickdummys steht aus.
 
 ## Das Epic auf einen Blick
 
@@ -29,14 +29,14 @@ Stand 2026-12-15. Nach dem [ersten Grilling](issues/01-umfang-klaeren.md) und si
 **Woran wir merken, dass es wirkt** (Q8):
 
 - Im Clickdummy-Test (Ticket 02) entscheiden mindestens 4 von 5 Teilnehmenden über ein Ticket, ohne die App zu verlassen, und finden eine absichtlich eingebaute fehlerhafte Änderung.
-- Nach vier Wochen eigener Nutzung ein Rückblick als Kommentar in Ticket 01. Keine eigene Messung in der App.
+- Nach vier Wochen eigener Nutzung ein Rückblick als Kommentar in Ticket 01. Die optionale lokale Auswertung nach Q42 ergänzt diesen Rückblick.
 
 ## Dieser Bereich: Abnahme mit Belegen
 
 1. **Beleg je Kriterium im Ticket** (03). Die umsetzende Session schreibt unter jedes abgehakte Kriterium, womit sie es geprüft hat, als eingerückte Zeile `  - Beleg: <art> · <text> · <commit>`. Der Beleg steht im Ticket, also versioniert und für das Team sichtbar; die Vorlage „Umsetzen“ verlangt ihn. Fehlt er, heißt es „ohne Beleg“, nie „erledigt“.
-2. **Eigene Prüfseite** (04). Für Tickets in einer Prüfspalte: jedes Kriterium mit Beleg darunter und dem Stand links als Wort („aktuell“, „veraltet“, „ohne Beleg“), dazu die Zusammenfassung der Änderungen mit Absprung in die Diff-Ansicht.
+2. **Eigene Prüfseite** (04). Links am Kriterium steht „Nachgewiesen“, „Gemeldet“ oder „Klärungsbedarf“. Darunter stehen die Belege mit Herkunft und Stand. Die Zusammenfassung der Änderungen öffnet den Diff.
 3. **Abnehmen und Zurückgeben** (05). „Abnehmen“ setzt `resolved`; „Zurückgeben …“ verlangt einen Grund, schreibt ihn mit den Prüfnotizen datiert unter `## Comments`, schiebt das Ticket in die Bauspalte und bietet eine neue Session mit der Vorlage „Nacharbeit“ an.
-4. **Review gibt ein Urteil** (06). Die Vorlage „Review“ schließt kein Ticket mehr, sondern schreibt ein Urteil unter `## Comments`; ebenso die Regeln in `docs/agents/issue-tracker.md` dieses Repos und der Einrichtung.
+4. **Review gibt ein Urteil** (06). Die Review liefert ein Urteil für `## Comments`. Eine unabhängige Review prüft ohne eigene Schreibrechte am Ticket und am Code (Q39).
 
 ### Invarianten
 
@@ -56,7 +56,7 @@ Herleitung und Wortlaut in [01](issues/01-umfang-klaeren.md) unter „Comments�
 - **Q2** Den Zeilen-Diff zeigt Minimap selbst, nur lesend, mit neuem ADR neben ADR 0016 und der Git-Leiste aus ADR 0022 (`aenderungen-pruefen/01`). Kein Stage, kein Commit, kein Verwerfen von Hunks; der Absprung nach außen bleibt „Mit dem Programm des Systems öffnen“.
 - **Q6** Kein Begriff **Lauf** im ersten Schritt; alles hängt am Ticket und seinem Worktree.
 - **Q7** Durch Q35 abgelöst. Die Prüfseite zeigt, wer einen Beleg erhoben hat.
-- **Q8** Erfolgsmaß: Clickdummy-Test, siehe oben; keine Messung in der App, Rückblick nach vier Wochen.
+- **Q8** Erfolgsmaß: Clickdummy-Test, siehe oben; Rückblick nach vier Wochen. Q42 erweitert die ursprüngliche Entscheidung gegen eine Messung in der App.
 - **Q20** Die Bau-Tickets warten auf die Abnahme des Clickdummys (02) durch den Nutzer. Der Test mit fünf Personen läuft daneben, fließt als Korrektur ein und blockiert nicht.
 
 **Belege**
@@ -117,6 +117,14 @@ Herleitung und Wortlaut in [01](issues/01-umfang-klaeren.md) unter „Comments�
 - **Q35** Die Herkunft ist je Beleg nachvollziehbar. Minimap unterscheidet die umsetzende Session, einen unabhängigen Review-Agenten, eine automatisierte Prüfung durch Minimap und eine menschliche Bestätigung. Es gibt keinen pauschalen Vertrauenswert. Ersetzt Q7 und erweitert Q13.
 - **Q36** Beim Öffnen der Abnahme stehen die Punkte im Vordergrund, die menschliche Aufmerksamkeit benötigen. Dazu gehören Abweichungen, fehlende Prüfungen und offene Rückfragen. Erfolgreich nachgewiesene Kriterien sind zusammengefasst und jederzeit aufklappbar. Der Mensch entscheidet weiterhin über das Ticket (Q4).
 - **Q37** Bei UI-Tickets dient die abgenommene Version des Clickdummys als Referenz. Entwurf und Umsetzung lassen sich im selben Zustand und bei gleicher Fenstergröße vergleichen. Die Umsetzung lässt sich im [Studio-Prüftab](../design-studio/spec.md) interaktiv prüfen. Die bestehende Freigabe des Prüftabs gilt weiterhin.
+
+### Grilling, Runde 9 · Aussagekraft der Nachweise (2026-12-15)
+
+- **Q38** Ein Kriterium ist **Nachgewiesen**, wenn eine nachvollziehbare Prüfung das erwartete Ergebnis für den vereinbarten Stand bestätigt. **Gemeldet** heißt, dass die umsetzende Session Erfolg meldet, aber eine unabhängige Bestätigung fehlt. **Klärungsbedarf** gilt bei fehlender Prüfung, Fehlschlag, veraltetem Stand oder Widerspruch. Nur „Nachgewiesen“ wird standardmäßig zusammengefasst (Q36). „Aktuell“ beschreibt weiterhin den Stand eines einzelnen Belegs (Q12). Ein aktueller Beleg kann einen Fehler zeigen.
+- **Q39** Eine unabhängige [Review-Session](issues/09-unabhaengige-review.md) kann nach der Umsetzung automatisch starten. Der Start ist konfigurierbar. Die neue Session prüft anhand des ursprünglichen Auftrags, der Kriterien, der tatsächlichen Änderungen und der freigegebenen Werkzeuge. Sie bildet ihr erstes Urteil ohne die Bewertung der umsetzenden Session. Sie verändert weder Umsetzung noch Ticket und schließt es nie. Das Urteil bleibt der menschlichen Entscheidung zugeordnet (Q4, Q14).
+- **Q40** Bei der Planung schlägt die Session die Prüftiefe entsprechend dem Risiko vor. Der Nutzer kann sie jederzeit anpassen. Beispiele sind ein inhaltlicher Vergleich für Dokumentation, visueller Vergleich und Interaktion für UI, Tests und Grenzfälle für Geschäftslogik, Integrität und Wiederherstellung für Migrationen sowie unabhängige Review und menschliche Bestätigung bei kritischen Funktionen.
+- **Q41** Der Nutzer kann eine Prüfung direkt am Kriterium [wiederholen](issues/10-pruefung-wiederholen.md). Minimap nutzt Workflow und Studio mit ihren bestehenden Freigaben.
+- **Q42** Eine [optionale lokale Auswertung](issues/11-lokaler-rueckblick.md) erfasst spätere Beanstandungen, zusätzliche Review-Funde, manuelle Wiederholungen und wieder geöffnete Tickets. Diese Erfahrungen dürfen Prüfempfehlungen verbessern. Es gibt weder eine pauschale Agentennote noch eine automatische Lockerung vereinbarter Anforderungen. Ergänzt Q8.
 
 ## Kandidaten aus der Recherche vom 2026-12-10
 
