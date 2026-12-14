@@ -12,6 +12,7 @@ import {
   createInboxThreadWriter,
   watchInboxAttention
 } from '../agent-inbox'
+import { inboxProviderId, type InboxProvider } from '../../shared/agent-inbox/model'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import { readInboxCheckout } from '../git'
 import type { AppFiles } from '../host'
@@ -29,7 +30,7 @@ import type { Logger } from '../ports/logger'
 import type { Sessions } from '../sessions'
 import type { Terminals } from '../terminal'
 import { appAutopilotQuestions } from './inbox-autopilot'
-import type { ProviderPolicy } from '../providers'
+import type { AgentProviderRegistry, ProviderPolicy } from '../providers'
 import { inboxTurnContext } from './inbox-turn-context'
 
 import type { AppData } from '../ports/app-data'
@@ -47,6 +48,7 @@ type Parts = {
   log: Logger
   appFiles: AppFiles
   agentProvider: AgentProvider
+  agentRegistry?: AgentProviderRegistry | undefined
   platform: PlatformId
   terminals: Pick<Terminals, 'isAttached' | 'withBackgroundLease'>
   /** Vor dem Fortsetzen einer gestoppten Session: neues Token für das Studio-Werkzeug (design-studio/24). */
@@ -132,14 +134,22 @@ export function createAppInbox(
     turnContext.templateOf,
     readDelivery
   )
+  const wrapTurns = (provider: AgentProvider): AgentProvider =>
+    provider.turns ? { ...provider, turns: parts.policy.turns(provider.turns, provider.id) } : provider
+  const providerFor = parts.agentRegistry
+    ? (kind: InboxProvider) => {
+        const id = inboxProviderId(kind)
+        const found = id ? parts.agentRegistry?.get(id) : undefined
+        return found ? wrapTurns(found) : undefined
+      }
+    : undefined
   const inboxDelivery = createInboxDelivery({
     ...(dispatch ? { dispatch } : {}),
     ...(managed ? { managed } : {}),
     openJournal: inboxCoordinator?.openDelivery ?? openJournal,
     watchInbox: inbox.subscribe,
-    provider: agentProvider.turns
-      ? { ...agentProvider, turns: parts.policy.turns(agentProvider.turns) }
-      : agentProvider,
+    provider: wrapTurns(agentProvider),
+    ...(providerFor ? { providerFor } : {}),
     ...turnContext,
     sessionBusy: async (id) => terminals.isAttached(id) || Boolean(await sessions().listedAfresh(id)),
     now: Date.now,

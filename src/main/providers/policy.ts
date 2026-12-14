@@ -42,10 +42,10 @@ export function createProviderPolicy(
     allows(root, { instanceId: backgroundId, kind: 'terminal', model }, cwd)
   const automation = (root: string, cwd = root, model?: string) =>
     allows(root, { instanceId: backgroundId, kind: 'terminal', autonomous: true, model }, cwd)
-  function turns(provider: AgentTurns): AgentTurns {
+  function turns(provider: AgentTurns, instanceId = backgroundId): AgentTurns {
     return {
       async *startTurn(input, signal) {
-        if (!allows(input.cwd, { instanceId: backgroundId, kind: 'turn', model: input.model, autonomous: true })) {
+        if (!allows(input.cwd, { instanceId, kind: 'turn', model: input.model, autonomous: true })) {
           yield { kind: 'failure', reason: 'permission-required' }
           return
         }

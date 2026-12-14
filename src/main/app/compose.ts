@@ -149,7 +149,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     // Erst bei einem Start oder Anhängen gefragt; die Worktrees entstehen weiter unten.
     worktreeRootsOf: (environmentPath) => worktrees.rootsOf(environmentPath)
   })
-  const inboxParts = { files, watcher, log, gitFiles, appFiles, agentProvider, terminals, gitCli }
+  const inboxParts = { files, watcher, log, gitFiles, appFiles, agentProvider, agentRegistry, terminals, gitCli }
   const { routes, onEnvironmentOpen } = composeInbox(
     parts,
     { ...inboxParts, platform: platform.id, data: appData, policy, wake: (id) => studioTool.wake(id) },
