@@ -4,19 +4,19 @@ references:
   - .scratch/app-rahmen/prototype/seitenleiste/README.md
 ---
 
-# 67: Schmales Fenster: Ribbon bleibt, Seitenleiste als Schublade
+# 68: Schmales Fenster: Ribbon bleibt, Seitenleiste als Schublade
 
 **What to build:** Unter 760 px bleibt das Ribbon eingeklappt stehen, und die Seitenleiste wird zur Schublade über dem Hauptbereich: Ein Bereich öffnet sie, der gewählte schließt sie, Escape schließt sie und gibt den Fokus an das Ribbon zurück.
 
 **Type:** task
 
-**Blocked by:** 64
+**Blocked by:** 65
 
 **Status:** ready-for-agent
 
 ## Ausgangslage
 
-Plan: [`specs/seitenleiste.md`](../specs/seitenleiste.md), Entscheidungen 1 und 4; README des Clickdummys, „Zum Durchklicken“ 7. Stand nach 64:
+Plan: [`specs/seitenleiste.md`](../specs/seitenleiste.md), Entscheidungen 1 und 4; README des Clickdummys, „Zum Durchklicken“ 7. Stand nach 65:
 
 - Die Schublade regeln `stores/drawer.ts` (`narrow`, `open`, `visible`, `focusToggle`, `close({ focusWorkspace })`) und `composables/use-sidebar-drawer.ts` (`matchMedia('(max-width: 760px)')`, `toggleSidebar`, Escape über `useWindowKey` im Erfassen, Fokus beim Schließen an den Knopf der Titelzeile über `drawer.focusToggle()`).
 - Den Knopf trägt die Titelzeile (`TitleBar.vue`, `sidebar-toggle`, `aria-expanded`); bei offener Schublade ist der Hauptbereich `inert` (`EnvironmentView.vue`, `drawerBlocksWorkspace`), ein Klick auf den Hintergrund (`sidebar-scrim`) schließt.

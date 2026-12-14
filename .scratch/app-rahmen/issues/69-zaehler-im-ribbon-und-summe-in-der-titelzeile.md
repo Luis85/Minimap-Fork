@@ -4,13 +4,13 @@ references:
   - .scratch/app-rahmen/prototype/seitenleiste/README.md
 ---
 
-# 68: Zähler im Ribbon und Summe in der Titelzeile
+# 69: Zähler im Ribbon und Summe in der Titelzeile
 
 **What to build:** Sessions und Inbox tragen im Ribbon eine amberfarbene Zahl auf der oberen rechten Ecke ihres Symbols, nur für das, was dich braucht; die Titelzeile zeigt die Summe als Wort. Ausgeklappt steht unter jedem Namen sein Zähler als Wort.
 
 **Type:** task
 
-**Blocked by:** 64
+**Blocked by:** 65
 
 **Status:** ready-for-agent
 
@@ -19,7 +19,7 @@ references:
 Plan: [`specs/seitenleiste.md`](../specs/seitenleiste.md), Entscheidungen 3, 5, 10 (letzter Satz) und 13; Clickdummy `placeCount`, `ribbonBadge`, `ribbon()` in [`clickdummy.html`](../prototype/seitenleiste/clickdummy.html), README „Entscheidungen“ 2. Stand 2026-12-14:
 
 - Die Titelzeile zeigt schon die Summe: `components/frame/TitleAttention.vue` liest `total` aus `stores/inbox-attention.ts`, das ist die Zahl der Einträge der Inbox, die dich brauchen (`items`), plus die Zahl der nicht archivierten Sessions mit Status `needs-you`. Text `t.workflow.needsYou.count(n)` mit `status-needs-you status-word`.
-- `SidebarViews.vue` (in 64 entfallen) zeigte beim Feature Backlog „n braucht dich“ in Amber aus `stores/workflow-sessions.ts` (`needsYouTotal`), bei der Inbox `attention.items.length` in Amber oder `inbox.openCount`, bei Alle Sessions die Zahl im Raster, bei Workflows die Läufe darunter (`stores/workflow-runs.ts`, `active`).
+- `SidebarViews.vue` (in 65 entfallen) zeigte beim Feature Backlog „n braucht dich“ in Amber aus `stores/workflow-sessions.ts` (`needsYouTotal`), bei der Inbox `attention.items.length` in Amber oder `inbox.openCount`, bei Alle Sessions die Zahl im Raster, bei Workflows die Läufe darunter (`stores/workflow-runs.ts`, `active`).
 - Zähler sind heute für Vorleser still (F-097).
 
 ## Was gebaut wird
@@ -27,7 +27,7 @@ Plan: [`specs/seitenleiste.md`](../specs/seitenleiste.md), Entscheidungen 3, 5, 
 1. **Zählregel als eine Funktion** (rein, ohne Vue), aus der Ribbon und Titelzeile lesen, damit die Summe immer stimmt:
    - Sessions: Zahl der Sessions, die dich brauchen (dieselbe Menge wie in `inbox-attention.ts`).
    - Inbox: Zahl der Einträge, die dich brauchen (`items`).
-   - Titelzeile: Summe dieser beiden; die Filter aus 71 wirken nicht darauf.
+   - Titelzeile: Summe dieser beiden; die Filter aus 72 wirken nicht darauf.
 2. **Eingeklappt:** Nur Sessions und Inbox zeigen eine Zahl, amber, auf der oberen rechten Ecke des Symbols, ab 10 als „9+“; die Leiste wird nicht breiter (Entscheidung 5). Die Zahl ist für Vorleser verborgen; der Name des Knopfs trägt das Wort („Sessions, 2 brauchen dich“).
 3. **Ausgeklappt:** unter dem Namen das Wort, alle Zeilen gleich hoch:
    - Sessions: „n braucht dich“ in Amber, sonst „n läuft“ in Blau, sonst die Zahl im Raster

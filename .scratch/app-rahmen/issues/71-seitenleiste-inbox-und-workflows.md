@@ -4,23 +4,23 @@ references:
   - .scratch/app-rahmen/prototype/seitenleiste/README.md
 ---
 
-# 70: Seitenleiste für Inbox und Workflows
+# 71: Seitenleiste für Inbox und Workflows
 
 **What to build:** Im Bereich Inbox zeigt die Seitenleiste die Einträge, getrennt in „Braucht dich“ und die übrigen; im Bereich Workflows die Workflows mit ihren laufenden Läufen darunter. Ein Klick öffnet den Eintrag im Hauptbereich.
 
 **Type:** task
 
-**Blocked by:** 65
+**Blocked by:** 66
 
 **Status:** ready-for-agent
 
 ## Ausgangslage
 
-Plan: [`specs/seitenleiste.md`](../specs/seitenleiste.md), Entscheidung 3; Clickdummy D: `inboxList`, `workflowsList`, `placeListRow` in [`clickdummy.html`](../prototype/seitenleiste/clickdummy.html). Stand nach 64 und 65:
+Plan: [`specs/seitenleiste.md`](../specs/seitenleiste.md), Entscheidung 3; Clickdummy D: `inboxList`, `workflowsList`, `placeListRow` in [`clickdummy.html`](../prototype/seitenleiste/clickdummy.html). Stand nach 65 und 66:
 
-- Inbox und Workflows zeigen seit 64 nur Kopfzeile und eine leere Seitenleiste.
+- Inbox und Workflows zeigen seit 65 nur Kopfzeile und eine leere Seitenleiste.
 - Inbox: die Zeilen liefert `stores/inbox.ts` (`rows`, `openCount`), was dich braucht `stores/inbox-attention.ts` (`items`, `visit(item)` öffnet die Seite Inbox mit diesem Eintrag). Die Seite liegt unter `components/agent-inbox/`; der Katalog hat „Alles erledigt“ und „n neu“ (`src/shared/i18n/de/inbox.ts`).
-- Workflows: laufende Läufe in `stores/workflow-runs.ts` (`active`, je Lauf `definition.name` und Zustand); `SidebarViews.vue` zeigte bis 64 bis zu drei davon und öffnete sie mit `mainView.navigate({ type: 'workflows', run })`. Die Seite ist `components/workflows/WorkflowsView.vue`, die Liste der Workflows `WorkflowLibrary.vue`. Leerer Zustand: „Noch keine Workflows in diesem Projekt.“
+- Workflows: laufende Läufe in `stores/workflow-runs.ts` (`active`, je Lauf `definition.name` und Zustand); `SidebarViews.vue` zeigte bis 65 bis zu drei davon und öffnete sie mit `mainView.navigate({ type: 'workflows', run })`. Die Seite ist `components/workflows/WorkflowsView.vue`, die Liste der Workflows `WorkflowLibrary.vue`. Leerer Zustand: „Noch keine Workflows in diesem Projekt.“
 
 ## Was gebaut wird
 

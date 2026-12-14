@@ -4,24 +4,24 @@ references:
   - .scratch/app-rahmen/prototype/seitenleiste/README.md
 ---
 
-# 72: Sessions: gruppiert oder ohne Gruppierung
+# 73: Sessions: gruppiert oder ohne Gruppierung
 
 **What to build:** Im Filtermenü wählt die Gruppe „Anzeige“ zwischen „Gruppiert“ (Feature › Ticket › Session wie heute) und „Ohne Gruppierung“, einer flachen Liste nach Status und Zeit. Die Wahl bleibt je Ordner gemerkt.
 
 **Type:** task
 
-**Blocked by:** 71
+**Blocked by:** 72
 
 **Status:** ready-for-agent
 
 ## Ausgangslage
 
-Plan: [`specs/seitenleiste.md`](../specs/seitenleiste.md), Entscheidung 8; README des Clickdummys, „Entscheidungen“ 6, „Offen“ (252 px); Clickdummy `sessionWhere`, `flatView`, `sessionTree` in [`clickdummy.html`](../prototype/seitenleiste/clickdummy.html). Stand nach 71:
+Plan: [`specs/seitenleiste.md`](../specs/seitenleiste.md), Entscheidung 8; README des Clickdummys, „Entscheidungen“ 6, „Offen“ (252 px); Clickdummy `sessionWhere`, `flatView`, `sessionTree` in [`clickdummy.html`](../prototype/seitenleiste/clickdummy.html). Stand nach 72:
 
 - Der Baum entsteht in `sessions/session-tree.ts` (`visibleRows`, Knoten `feature`, `ticket`, `session`, `shell`, Gruppe „Terminals“), gezeichnet von `components/sessions/SessionTree.vue` und `SessionTreeRow.vue`; zugeklappte Zeilen gemerkt in `sessionTreeCollapsed` (`stores/session-tree-collapsed.ts`). Je Ebene steht braucht dich vor läuft vor frei; beendete fasst „n beendet“ zusammen. Hinter dem Titel steht leise „· im Feld“ (`in-field-label`).
 - `filters.group` in `stores/session-filters.ts` (`default`, `provider`, `kind`, `status`) gruppiert nur Raster und Liste, nicht den Baum, und gilt nur im Fenster. Die Wahl hier ist eine andere: nur der Baum, gemerkt.
 - Einstellungen je Ordner: `perFolder(…)` in `src/shared/settings.ts`, Rezept `docs/howto/gespeicherte-einstellung.md`.
-- Das Menü aus 71 hat Platz für eine letzte Gruppe.
+- Das Menü aus 72 hat Platz für eine letzte Gruppe.
 
 ## Was gebaut wird
 
@@ -34,7 +34,7 @@ Plan: [`specs/seitenleiste.md`](../specs/seitenleiste.md), Entscheidung 8; READM
 ## Abnahmekriterien
 
 - [ ] Die Wahl ist je Ordner gemerkt, auch über einen Neustart; ein fremder Wert fällt auf „Gruppiert“ (Unit-Test Einstellung und Store)
-- [ ] Die flache Ordnung ist eine reine Funktion mit Unit-Tests: Statusfolge, jüngste zuerst, beendete am Ende, Terminals danach, Filter aus 71 wirken
+- [ ] Die flache Ordnung ist eine reine Funktion mit Unit-Tests: Statusfolge, jüngste zuerst, beendete am Ende, Terminals danach, Filter aus 72 wirken
 - [ ] „Anzeige“ steht im Menü immer, als `menuitemradio`, ohne Zahl, und setzt keinen Filter (Unit-Test)
 - [ ] Ohne Gruppierung: keine leere Pfeilspalte, „Feature › Ticketnummer“ nur, wenn es ganz passt (Unit-Test über das Messen oder eine Klasse; E2E-Fall bei 252 px Breite)
 - [ ] Mod+Shift+A deckt die Session in beiden Anzeigen auf; Tastatur im Baum wie vorher (Unit-Test)

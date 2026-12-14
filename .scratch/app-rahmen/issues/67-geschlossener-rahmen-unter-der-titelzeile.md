@@ -4,29 +4,29 @@ references:
   - .scratch/app-rahmen/prototype/seitenleiste/README.md
 ---
 
-# 66: Geschlossener Rahmen unter der Titelzeile
+# 67: Geschlossener Rahmen unter der Titelzeile
 
 **What to build:** Unter der Titelzeile läuft eine Linie über die ganze Fensterbreite, und die senkrechten Linien rechts von Ribbon und Seitenleiste beginnen an ihr, in jedem Zustand.
 
 **Type:** task
 
-**Blocked by:** 64
+**Blocked by:** 65
 
 **Status:** ready-for-agent
 
 ## Ausgangslage
 
-Plan: [`specs/seitenleiste.md`](../specs/seitenleiste.md), Entscheidung 11; README des Clickdummys, „Entscheidungen“ 12. Stand nach 64:
+Plan: [`specs/seitenleiste.md`](../specs/seitenleiste.md), Entscheidung 11; README des Clickdummys, „Entscheidungen“ 12. Stand nach 65:
 
 - Die Titelzeile (`components/frame/TitleBar.vue`) hat keine eigene Linie; sie hat die Farbe der Seitenleiste (`background: var(--sidebar)`), die Seitenleiste geht nahtlos in sie über.
 - Die waagerechte Linie zieht nur der Arbeitsbereich: `.workspace { border-top: 1px solid var(--line) }` in `components/frame/EnvironmentView.vue`. Die rechte Linie der Seitenleiste (`.explorer { border-right }`) stößt von unten auf sie; die rechte Seitenleiste hat `border-left`.
 - Ohne Seitenleiste zieht `.app-view.lined` in `styles/layout.css` die Linie über die ganze Breite.
-- Mit dem Ribbon aus 64 kommt eine zweite senkrechte Linie dazu, die oben ins Leere liefe.
+- Mit dem Ribbon aus 65 kommt eine zweite senkrechte Linie dazu, die oben ins Leere liefe.
 
 ## Was gebaut wird
 
 - Eine Linie unter der Titelzeile über die ganze Breite des Umgebungsfensters, an einer Stelle gezogen. Die Linie über dem Arbeitsbereich entfällt, sie wäre doppelt.
-- Die senkrechten Linien von Ribbon (eingeklappt und ausgeklappt), Seitenleiste und rechter Seitenleiste beginnen an dieser Linie: mit offener und eingeklappter Seitenleiste, im Studio unter 1440 px, mit offener Schublade unter 760 px (die Schublade selbst kommt mit 67, die Linie gilt auch dort).
+- Die senkrechten Linien von Ribbon (eingeklappt und ausgeklappt), Seitenleiste und rechter Seitenleiste beginnen an dieser Linie: mit offener und eingeklappter Seitenleiste, im Studio unter 1440 px, mit offener Schublade unter 760 px (die Schublade selbst kommt mit 68, die Linie gilt auch dort).
 - Startseite und Fenster ohne Umgebung bleiben wie heute.
 
 ## Abnahmekriterien

@@ -4,7 +4,7 @@ references:
   - .scratch/app-rahmen/prototype/seitenleiste/README.md
 ---
 
-# 63: Bereiche als Modell, ohne sichtbare Änderung
+# 64: Bereiche als Modell, ohne sichtbare Änderung
 
 **What to build:** Aus den vier Reitern der Seitenleiste (`SidebarTab`) werden die acht Bereiche des Ribbons als ein Modell in `src/shared`, mit „Gehe zu“-Befehl je Bereich. Gemerkte Reiter gelten ohne Verlust weiter; für den Nutzer ändert sich noch nichts.
 
@@ -24,9 +24,9 @@ Plan: [`specs/seitenleiste.md`](../specs/seitenleiste.md), Entscheidungen 2, 14 
 
 ## Was gebaut wird
 
-1. **Modell in `src/shared`:** eine Liste der Bereiche in der Reihenfolge des Ribbons, mit IDs, die die alten Werte behalten: `workspace`, `sessions`, `features`, `inbox`, `workflows`, `explorer` (Dateien), `worktrees`, `studio`. Je Bereich, ob er eine Übersichtsseite im Hauptbereich hat (Workspace, Sessions, Feature Backlog, Inbox, Workflows, Studio) und welchen „Gehe zu“-Befehl. `SidebarTab` geht darin auf oder wird ein Alias, bis 64 den Umschalter abbaut.
+1. **Modell in `src/shared`:** eine Liste der Bereiche in der Reihenfolge des Ribbons, mit IDs, die die alten Werte behalten: `workspace`, `sessions`, `features`, `inbox`, `workflows`, `explorer` (Dateien), `worktrees`, `studio`. Je Bereich, ob er eine Übersichtsseite im Hauptbereich hat (Workspace, Sessions, Feature Backlog, Inbox, Workflows, Studio) und welchen „Gehe zu“-Befehl. `SidebarTab` geht darin auf oder wird ein Alias, bis 65 den Umschalter abbaut.
 2. **Gemerkter Bereich:** `sidebarTabs` bleibt der Schlüssel; das Schema nimmt alle acht Werte an. Alte Werte bleiben gültig und bedeuten dasselbe (`sessions`, der frühere Reiter „Work“, ist der Bereich Sessions; `studio` der Bereich Studio). Die Vorgabe bleibt in diesem Ticket `explorer`.
-3. **Befehle:** `go-explorer`, `go-sessions` und `go-features` behalten ID und Kürzel; Mod+Shift+A (`go-nextNeedsYou`) und Mod+Shift+G (`go-backToGrid`) bleiben ebenso. Neu unter „Gehe zu“, ohne Kürzel: Workspace, Inbox, Workflows, Worktrees, Studio (Katalog de und en). Sie bekommen auch später keins (Entscheidung 16); erreichbar sind sie über „Gehe zu“ und die Suche, die die Befehle des Registers findet. `go(…)` lässt dafür ein Kürzel weg. `planGo` wählt den Bereich statt `tab: 'explorer' | 'sessions'`; bis 64 zeigen die neuen Befehle die Seite des Bereichs (Workspace, Inbox, Workflows, Studio) oder den Reiter (Worktrees, Studio).
+3. **Befehle:** `go-explorer`, `go-sessions` und `go-features` behalten ID und Kürzel; Mod+Shift+A (`go-nextNeedsYou`) und Mod+Shift+G (`go-backToGrid`) bleiben ebenso. Neu unter „Gehe zu“, ohne Kürzel: Workspace, Inbox, Workflows, Worktrees, Studio (Katalog de und en). Sie bekommen auch später keins (Entscheidung 16); erreichbar sind sie über „Gehe zu“ und die Suche, die die Befehle des Registers findet. `go(…)` lässt dafür ein Kürzel weg. `planGo` wählt den Bereich statt `tab: 'explorer' | 'sessions'`; bis 65 zeigen die neuen Befehle die Seite des Bereichs (Workspace, Inbox, Workflows, Studio) oder den Reiter (Worktrees, Studio).
 4. **Glossar:** Eintrag **Ribbon** mit seinen Einträgen; der Doppelsinn von „Bereich“ ist aufgelöst (entweder ein eigenes Wort für die Einträge im Ribbon oder eine angepasste _Avoid_-Zeile bei **Feature**), Skill `domain-modeling`.
 
 ## Abnahmekriterien

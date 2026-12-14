@@ -4,19 +4,19 @@ references:
   - .scratch/app-rahmen/prototype/seitenleiste/README.md
 ---
 
-# 73: Sessions-Seite filtert mit
+# 74: Sessions-Seite filtert mit
 
 **What to build:** Die Seite Sessions folgt dem Filter der Seitenleiste ganz: Kacheln, die Zeile „n brauchen dich · n frei · n laufen“ und „Beendet (n)“ zählen nur, was passt, darunter steht „Filter aktiv: …“ mit Kreuz. Passt nichts, stehen der passende Satz und „Filter löschen“.
 
 **Type:** task
 
-**Blocked by:** 71
+**Blocked by:** 72
 
 **Status:** ready-for-agent
 
 ## Ausgangslage
 
-Plan: [`specs/seitenleiste.md`](../specs/seitenleiste.md), Entscheidungen 10 und 18; README des Clickdummys, „Entscheidungen“ 8 und 11, „Offen“ (Zähler, Gruppieren); Clickdummy `pageSessions` in [`clickdummy.html`](../prototype/seitenleiste/clickdummy.html). Stand nach 71:
+Plan: [`specs/seitenleiste.md`](../specs/seitenleiste.md), Entscheidungen 10 und 18; README des Clickdummys, „Entscheidungen“ 8 und 11, „Offen“ (Zähler, Gruppieren); Clickdummy `pageSessions` in [`clickdummy.html`](../prototype/seitenleiste/clickdummy.html). Stand nach 72:
 
 - `components/sessions/SessionOverview.vue`: Kacheln folgen schon `filters.accepts` (`tileHidden`), die Zähler nicht: `statusCounts(store.sessions, rasterShown)` in `sessions/status-filter.ts` zählt alle; „Beendet (n)“ in `RasterTop` ebenso.
 - Es gibt einen zweiten Statusfilter: Ein Klick auf einen Zähler filtert das Raster nach diesem Status (`composables/use-status-filter.ts`, `toggledFilter`, `filterAfterCounts`, Escape hebt auf, „Alle zeigen“ setzt den Fokus zurück an den Zähler, F14).
@@ -25,8 +25,8 @@ Plan: [`specs/seitenleiste.md`](../specs/seitenleiste.md), Entscheidungen 10 und
 
 ## Was gebaut wird
 
-1. **Zähler:** Die Zeile „n brauchen dich · n frei · n laufen“ und „Beendet (n)“ zählen nur Sessions, die zu Anbieter, Art und Konto passen. Ribbon und Titelzeile zählen weiter alle (68).
-2. **Ein Statusfilter:** Ein Klick auf einen Zähler setzt den gemeinsamen Status aus 71 auf genau diesen Status, ein zweiter Klick hebt ihn auf; Seitenleiste und Seite zeigen dasselbe. Escape und „Alle zeigen“ verhalten sich wie heute (F14). So entschieden (Entscheidung 18).
+1. **Zähler:** Die Zeile „n brauchen dich · n frei · n laufen“ und „Beendet (n)“ zählen nur Sessions, die zu Anbieter, Art und Konto passen. Ribbon und Titelzeile zählen weiter alle (69).
+2. **Ein Statusfilter:** Ein Klick auf einen Zähler setzt den gemeinsamen Status aus 72 auf genau diesen Status, ein zweiter Klick hebt ihn auf; Seitenleiste und Seite zeigen dasselbe. Escape und „Alle zeigen“ verhalten sich wie heute (F14). So entschieden (Entscheidung 18).
 3. **Zeile „Filter aktiv: …“** an der Stelle der Filter in `SessionFilters.vue`: dieselben Werte wie der Chip der Seitenleiste, Kreuz löscht alle Filter. Die Filterfelder von `SessionFilters.vue` fallen auf dieser Seite weg; „Gruppieren“ bleibt (Spec, Offen).
 4. **Leerer Treffer:** Passt nichts, steht „Keine Sessions mit diesem Status.“, wenn nur der Status gesetzt ist, sonst „Keine Session passt zu den Filtern.“, je mit „Filter löschen“.
 

@@ -4,13 +4,13 @@ references:
   - .scratch/app-rahmen/prototype/seitenleiste/README.md
 ---
 
-# 64: Ribbon als Hauptnavigation
+# 65: Ribbon als Hauptnavigation
 
 **What to build:** Links neben der Seitenleiste steht das Ribbon mit den acht Bereichen und unten dem Knopf „Einstellungen“, 44 px breit, ausklappbar auf Symbol und Beschriftung. Es ersetzt den Umschalter „Work | Dateien | Worktrees | Studio“ und die Zeilen über dem Session-Baum; ein Bereich wechselt den Inhalt der Seitenleiste und zeigt seine Seite im Hauptbereich.
 
 **Type:** task
 
-**Blocked by:** 63
+**Blocked by:** 64
 
 **Status:** ready-for-agent
 
@@ -30,7 +30,7 @@ Plan: [`specs/seitenleiste.md`](../specs/seitenleiste.md), Entscheidungen 1, 2, 
 ## Was gebaut wird
 
 1. **Ribbon** als eigene Komponente (etwa `components/frame/AppRibbon.vue`), links von der Seitenleiste, eigene Spalte im Raster von `EnvironmentView.vue`:
-   - `nav` mit Namen „Bereiche“, die acht Bereiche aus 63 als Knöpfe mit Symbol, `aria-current="true"` am gewählten, Name im Tooltip und, wo es eins gibt, das Kürzel (`aria-keyshortcuts`); nur Dateien, Sessions und Feature Backlog haben eins (Entscheidung 16).
+   - `nav` mit Namen „Bereiche“, die acht Bereiche aus 64 als Knöpfe mit Symbol, `aria-current="true"` am gewählten, Name im Tooltip und, wo es eins gibt, das Kürzel (`aria-keyshortcuts`); nur Dateien, Sessions und Feature Backlog haben eins (Entscheidung 16).
    - Unten, abgesetzt von den Bereichen: „Einstellungen“ (Symbol `settings`) und Ein-/Ausklappen.
    - Eingeklappt 44 px, Symbol mittig; ausgeklappt Symbol und Beschriftung, alle Zeilen gleich hoch. Ein-/Ausklappen unten im Ribbon, gemerkt als neue Einstellung (etwa `ribbonExpanded`, für alle Ordner).
    - Tastatur: ein Tabstopp; Pfeil hoch und runter, Pos1 und Ende mit rovendem Tabindex über alle Knöpfe, auch Einstellungen und Ein-/Ausklappen (wie `.ribbon-item` im Clickdummy); Enter und Leertaste wählen.
@@ -39,8 +39,8 @@ Plan: [`specs/seitenleiste.md`](../specs/seitenleiste.md), Entscheidungen 1, 2, 
    - Der gewählte Bereich: klappt die Seitenleiste ein und wieder aus (Entscheidung 4), gemerkt wie heute über `sidebarCollapsed`.
    - Öffnet der Hauptbereich eine Seite eines anderen Bereichs mit Seite (etwa über „Gehe zu“, Suche oder Zurück), folgt der gewählte Bereich, solange der gewählte selbst eine Seite hat (`syncPlaceFromPage` im Clickdummy). Dateien und Worktrees bleiben stehen.
    - Gemerkt je Ordner in `sidebarTabs`; ohne gemerkten Wert jetzt Workspace.
-3. **Seitenleiste:** Umschalter und `SidebarViews.vue` fallen weg. Sessions zeigt den Baum, Dateien den Explorer, Worktrees und Studio ihre Listen. Workspace, Feature Backlog, Inbox und Workflows haben bis 69 und 70 eine leere Seitenleiste. Die Plus-Knöpfe der alten Zeilen kommen mit 65 in die Kopfzeile.
-4. **Knopf „Einstellungen“** (Entscheidung 15): öffnet im Hauptbereich die Seite „Einstellungen“. Dieses Ticket legt sie nur an: Name `settings` in `simplePages` (`frame/pages.ts`), Komponente in `MainPages.vue` mit der Überschrift `h1` „Einstellungen“ und sonst leer; den Inhalt baut 74. Solange die Seite steht, trägt der Knopf `aria-current="page"`; der gewählte Bereich behält `aria-current="true"` und seine Seitenleiste (bis 74 dort die Gliederung der Seite zeigt). Der Knopf klappt die Seitenleiste nicht ein oder aus. Das Zahnrad der Titelzeile bleibt in diesem Ticket, wie es ist; es entfällt mit 75.
+3. **Seitenleiste:** Umschalter und `SidebarViews.vue` fallen weg. Sessions zeigt den Baum, Dateien den Explorer, Worktrees und Studio ihre Listen. Workspace, Feature Backlog, Inbox und Workflows haben bis 70 und 71 eine leere Seitenleiste. Die Plus-Knöpfe der alten Zeilen kommen mit 66 in die Kopfzeile.
+4. **Knopf „Einstellungen“** (Entscheidung 15): öffnet im Hauptbereich die Seite „Einstellungen“. Dieses Ticket legt sie nur an: Name `settings` in `simplePages` (`frame/pages.ts`), Komponente in `MainPages.vue` mit der Überschrift `h1` „Einstellungen“ und sonst leer; den Inhalt baut 74. Solange die Seite steht, trägt der Knopf `aria-current="page"`; der gewählte Bereich behält `aria-current="true"` und seine Seitenleiste (bis 75 dort die Gliederung der Seite zeigt). Der Knopf klappt die Seitenleiste nicht ein oder aus. Das Zahnrad der Titelzeile bleibt in diesem Ticket, wie es ist; es entfällt mit 75.
 5. **Grenzfälle:** Das Ribbon bleibt, wenn die Seitenleiste eingeklappt ist und wenn das Studio sie unter 1440 px einklappt. Im Fokusmodus verschwindet es mit der Seitenleiste. Das schmale Fenster regelt 67.
 6. **Doku:** `docs/user-flows.md` 16a und Tastentabelle, `GLOSSARY.md` (**Session-Baum**, **Feature Backlog**: „Reiter“ wird Bereich im Ribbon, „Work“ heißt „Sessions“).
 

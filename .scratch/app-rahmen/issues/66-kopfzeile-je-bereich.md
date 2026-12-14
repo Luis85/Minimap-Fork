@@ -4,21 +4,21 @@ references:
   - .scratch/app-rahmen/prototype/seitenleiste/README.md
 ---
 
-# 65: Kopfzeile je Bereich mit Weg zur Übersicht
+# 66: Kopfzeile je Bereich mit Weg zur Übersicht
 
 **What to build:** Jeder Bereich hat oben in der Seitenleiste eine Kopfzeile mit seinem Namen und höchstens seinen Aktionen, bündig 16 px vom Rand mit dem Inhalt darunter. Bei Bereichen mit Übersichtsseite ist der Name ein leiser Knopf zur Übersicht, mit `aria-current` und, bei offenem Eintrag, dem Pfeil zurück davor; die Seiten von Feature und Lauf verlieren dafür ihren eigenen Link zurück.
 
 **Type:** task
 
-**Blocked by:** 64
+**Blocked by:** 65
 
 **Status:** ready-for-agent
 
 ## Ausgangslage
 
-Plan: [`specs/seitenleiste.md`](../specs/seitenleiste.md), Entscheidungen 6, 12 und 17; Clickdummy D: `AREA_ACTIONS`, `headingD`, `showsOverview`, `showsDetail` in [`clickdummy.html`](../prototype/seitenleiste/clickdummy.html), README „Entscheidungen“ 13 und 14. Stand nach 64:
+Plan: [`specs/seitenleiste.md`](../specs/seitenleiste.md), Entscheidungen 6, 12 und 17; Clickdummy D: `AREA_ACTIONS`, `headingD`, `showsOverview`, `showsDetail` in [`clickdummy.html`](../prototype/seitenleiste/clickdummy.html), README „Entscheidungen“ 13 und 14. Stand nach 65:
 
-- Aktionen stehen heute an verschiedenen Stellen: „Alle zuklappen“ im Explorer neben „Datei suchen“ (Slot `beside-search` in `FileExplorer.vue` über `ExplorerSearchHeader.vue`), bei Sessions am Ende der Zeile „Inbox“ (in 64 mit `SidebarViews.vue` entfallen); das Plus für Workspace (Umschalter, `stores/workspace-switcher.ts`), „Neue Session mit Optionen …“, „Neues Feature …“ und „Neuer Workflow“ hingen an den Zeilen von `SidebarViews.vue` (`use-sidebar-actions.ts`).
+- Aktionen stehen heute an verschiedenen Stellen: „Alle zuklappen“ im Explorer neben „Datei suchen“ (Slot `beside-search` in `FileExplorer.vue` über `ExplorerSearchHeader.vue`), bei Sessions am Ende der Zeile „Inbox“ (in 65 mit `SidebarViews.vue` entfallen); das Plus für Workspace (Umschalter, `stores/workspace-switcher.ts`), „Neue Session mit Optionen …“, „Neues Feature …“ und „Neuer Workflow“ hingen an den Zeilen von `SidebarViews.vue` (`use-sidebar-actions.ts`).
 - `components/studio/StudioPanel.vue` hat eine eigene Kopfzeile (`h2` „Studio“ und Plus mit Menü), `components/sessions/WorktreeList.vue` eine Zeile „n Worktrees“ ohne Aktion.
 - Das Muster für den Rückweg ist `.back-link` (`styles/buttons.css`, `styles/pages.css`, `FeatureEpicHeader.vue`): Pfeil und Name des Ziels.
 - Eigene Links zurück auf den Seiten (Stand 2026-12-14):
@@ -36,7 +36,7 @@ Plan: [`specs/seitenleiste.md`](../specs/seitenleiste.md), Entscheidungen 6, 12 
 1. **Kopfzeile** als eine Komponente für alle Bereiche (etwa `components/frame/SidebarHeading.vue`): `h2` mit dem Namen, rechts die Aktionen als `icon-button square`. Name und Inhalt beginnen bei 16 px (Entscheidung 6); die Bäume und Listen der Bereiche rücken dafür auf diese Linie.
 2. **Aktionen je Bereich** (Clickdummy `AREA_ACTIONS`):
    - Workspace: Plus (Umschalter der Workspaces)
-   - Sessions: Plus („Neue Session mit Optionen …“), Platz für Filtern (kommt mit 71), Alle zuklappen
+   - Sessions: Plus („Neue Session mit Optionen …“), Platz für Filtern (kommt mit 72), Alle zuklappen
    - Feature Backlog: Plus („Neues Feature …“)
    - Inbox: keine
    - Workflows: Plus („Neuer Workflow“)
@@ -46,7 +46,7 @@ Plan: [`specs/seitenleiste.md`](../specs/seitenleiste.md), Entscheidungen 6, 12 
 3. **Name als Weg zur Übersicht** bei Sessions, Feature Backlog, Inbox, Workflows und Studio: ein leiser Knopf wie `.back-link`, Fläche bei Hover, Fokusring, `aria-current="page"`, solange die Übersicht im Hauptbereich steht. Workspace, Dateien und Worktrees: Name bleibt Text.
 4. **Pfeil zurück:** Ist eine Session, ein Feature oder ein Lauf des Bereichs offen, steht vor dem Namen der Pfeil, der Knopf heißt dann „← Sessions“ (für Vorleser „Zurück zu Sessions“ oder wie `.back-link` heute). Studio bekommt den Pfeil erst mit einer Übersicht ohne gewählten Prototyp (Spec, Offen). Die Inbox zeigt Liste und Nachricht auf einer Seite und braucht ihn nicht.
 5. **Rückweg nur in der Seitenleiste** (Entscheidung 17): Die Links zurück auf den Seiten von Feature (Board und Epic) und Workflow oder Lauf entfallen, aus der Liste oben: „← Feature Backlog“ und „← <Epic>“ in `WorkflowBoard.vue`, „← Feature Backlog“ in `FeatureEpicHeader.vue`, „← Workflows“ in `WorkflowHeading.vue` (nur bei gewähltem Workflow; der Link der Bibliothek ins Raster bleibt) und „Zur Bibliothek“ in `RunBar.vue` auf der Seite (im Feld bleibt „Schließen“). Katalogwörter, die danach niemand mehr nutzt (`workflow.board.back`, `backTitle`, `backToEpic`, `workflows.monitor.return`, je de und en), fallen weg. Zurück ins Epic geht dann über Zurück der Titelzeile.
-6. **Seitenleiste eingeklappt** (auch im Fokusmodus und bei geschlossener Schublade, 67): Die Seite hat dann keinen Link zurück. Es bleiben Zurück der Titelzeile (Alt+←, ein Schritt im Verlauf, nicht die Übersicht), das Ribbon (Klick auf den gewählten Bereich klappt die Seitenleiste aus, dann der Pfeil) und „Gehe zu“ mit Mod+Shift+F für das Feature Backlog. Ein eigener Rückweg im Hauptbereich kommt nicht dazu.
+6. **Seitenleiste eingeklappt** (auch im Fokusmodus und bei geschlossener Schublade, 68): Die Seite hat dann keinen Link zurück. Es bleiben Zurück der Titelzeile (Alt+←, ein Schritt im Verlauf, nicht die Übersicht), das Ribbon (Klick auf den gewählten Bereich klappt die Seitenleiste aus, dann der Pfeil) und „Gehe zu“ mit Mod+Shift+F für das Feature Backlog. Ein eigener Rückweg im Hauptbereich kommt nicht dazu.
 
 ## Abnahmekriterien
 

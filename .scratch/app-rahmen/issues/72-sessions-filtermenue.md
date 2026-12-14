@@ -4,13 +4,13 @@ references:
   - .scratch/app-rahmen/prototype/seitenleiste/README.md
 ---
 
-# 71: Sessions: Filtermenü als Symbolknopf
+# 72: Sessions: Filtermenü als Symbolknopf
 
 **What to build:** Im Bereich Sessions wird „Filtern“ ein Symbolknopf in der Kopfzeile, der ein Menü öffnet: Status mit vier Häkchen, dann Anbieter, Art und Konto mit je einer Wahl, je Eintrag die passende Anzahl. Ein gesetzter Filter steht als Chip unter der Kopfzeile und wirkt auf den Baum.
 
 **Type:** task
 
-**Blocked by:** 65
+**Blocked by:** 66
 
 **Status:** ready-for-agent
 
@@ -37,12 +37,12 @@ Plan: [`specs/seitenleiste.md`](../specs/seitenleiste.md), Entscheidungen 7, 9 u
    - Höher als der Platz bis zum Fensterrand: Die Liste rollt im Menü.
 5. **Chip** unter der Kopfzeile auf der Linie bei 16 px: „Filter aktiv: …“ mit den Werten in der Reihenfolge des Menüs, so viele wie ganz hineinpassen, Rest „+n“; der volle Text im Namen; Kreuz löscht alle Filter. Für Konto ohne Nummer „Konto unbekannt“.
 6. **Baum:** `SessionFilters.vue` über dem Baum entfällt. Wer „beendet“ wählt, sieht die beendeten gleich, ohne Zeile „n beendet“. Passt nichts: „Keine Sessions mit diesem Status.“, wenn nur der Status gesetzt ist, sonst „Keine Session passt zu den Filtern.“ (neu), je mit „Filter löschen“.
-7. Ribbon und Titelzeile zählen weiter ungefiltert (68).
+7. Ribbon und Titelzeile zählen weiter ungefiltert (69).
 
 ## Abnahmekriterien
 
 - [ ] `matchesSession` mit mehreren Status, facettierte Zahlen und das Ausblenden von Gruppen unter zwei Werten sind reine Funktionen mit Unit-Tests (Fälle aus dem Clickdummy: 9 und 60 Sessions, nur Claude Code im Terminal, Wert einer ausgeblendeten Gruppe fällt weg)
-- [ ] Das Menü zeigt Status, Anbieter, Art, Konto in dieser Reihenfolge mit Zahl je Eintrag; mit nur Claude Code im Terminal stehen nur Status (und ab 72 Anzeige) (Unit-Test)
+- [ ] Das Menü zeigt Status, Anbieter, Art, Konto in dieser Reihenfolge mit Zahl je Eintrag; mit nur Claude Code im Terminal stehen nur Status (und ab 73 Anzeige) (Unit-Test)
 - [ ] Tastatur und Rollen wie oben: `menuitemcheckbox`, `menuitemradio`, Pfeile über Gruppen, Escape und Tab geben den Fokus an den Knopf, Klick daneben schließt (Unit-Test; E2E-Fall „Filter per Tastatur setzen und löschen“)
 - [ ] Gesetzter Filter: Symbol in Akzentfarbe, Name mit „Filter aktiv“, Chip mit Werten und „+n“, Kreuz löscht (Unit-Test)
 - [ ] Der Baum zeigt nur passende Sessions; „beendet“ zeigt die beendeten ohne Sammelzeile; leerer Treffer mit dem passenden Satz und „Filter löschen“ (Unit-Test in `SessionTree.test.ts` oder neuem Test)

@@ -1,16 +1,16 @@
 ---
 references:
   - .scratch/app-rahmen/specs/seitenleiste.md
-  - .scratch/app-rahmen/issues/74-seite-einstellungen.md
+  - .scratch/app-rahmen/issues/75-seite-einstellungen.md
 ---
 
-# 75: Anbieter auf der Seite Einstellungen
+# 76: Anbieter auf der Seite Einstellungen
 
 **What to build:** Die Felder des Dialogs „Anbieter“ ziehen als Gruppe „Anbieter“ auf die Seite Einstellungen, mit Speichern, Prüfung auf Änderungen aus einem anderen Fenster und Rückfrage beim Abschalten wie im Dialog. Der Dialog und das Zahnrad der Titelzeile entfallen; jede Stelle, die heute den Dialog öffnet, öffnet die Seite bei der Gruppe Anbieter.
 
 **Type:** task
 
-**Blocked by:** 74
+**Blocked by:** 75
 
 **Status:** ready-for-agent
 
@@ -38,11 +38,11 @@ Plan: [`specs/seitenleiste.md`](../specs/seitenleiste.md), Entscheidungen 19, 20
 
 ## Was gebaut wird
 
-1. **Gruppe „Anbieter“** (`providers`) auf der Seite aus 74, zwischen Dokumente und Dieser Ordner, mit `h2` „Anbieter“ (`providerSettings.title`), auch in der Gliederung der Seitenleiste. Die Gruppe enthält alles aus dem Dialog außer `notice` und „Überspringen“: oben die Vorgaben mit „Für alle Ordner“ und „Für diesen Ordner“ wie in `ProviderDefaults.vue` (Entscheidung 25), dann Tastenkürzel, Installationen mit Verbindungen und Diagnose, Regeln für diesen Ordner. Die Logik von Laden, Entwurf und Speichern zieht aus `SessionPreferences.vue` in ein Composable (etwa `composables/use-provider-draft.ts`), die Abschnitte bleiben Komponenten.
+1. **Gruppe „Anbieter“** (`providers`) auf der Seite aus 75, zwischen Dokumente und Dieser Ordner, mit `h2` „Anbieter“ (`providerSettings.title`), auch in der Gliederung der Seitenleiste. Die Gruppe enthält alles aus dem Dialog außer `notice` und „Überspringen“: oben die Vorgaben mit „Für alle Ordner“ und „Für diesen Ordner“ wie in `ProviderDefaults.vue` (Entscheidung 25), dann Tastenkürzel, Installationen mit Verbindungen und Diagnose, Regeln für diesen Ordner. Die Logik von Laden, Entwurf und Speichern zieht aus `SessionPreferences.vue` in ein Composable (etwa `composables/use-provider-draft.ts`), die Abschnitte bleiben Komponenten.
 2. **Speichern** wie im Dialog: „Speichern“ am Ende der Gruppe, Rückfrage beim Abschalten mit `confirmation`, `confirm` und Abbrechen, `confirm-disable` des Hauptprozesses führt zur selben Rückfrage, `stale` und `invalid-options` als `role="alert"`. Nach dem Speichern bleibt die Seite stehen, der Entwurf wird mit dem gespeicherten Stand neu angelegt. `stale` bekommt einen neuen Text für die Seite (de und en, ohne „Dialog“) und daneben „Neu laden“ (vorhandenes Wort, etwa `browser.reload`), das den Entwurf neu lädt.
 3. **Ungespeicherter Entwurf:** Verlässt der Nutzer die Seite, fällt der Entwurf ohne Rückfrage weg, wie heute „Überspringen“ (Vorgabe des Leiters, die Antworten sagen dazu nichts).
 4. **Dialog entfällt:** `SessionPreferences.vue` und alles, was nur er nutzt, fallen weg, ebenso die Katalogwörter `notice` und `skip`, wenn sie sonst niemand nutzt (fallow). `ProviderDefaults.vue`, `ProviderConnections.vue`, `ProviderExecutable.vue`, `ProviderDiagnostics.vue` und `provider-preferences.css` ziehen zur Seite (etwa nach `components/settings/`) oder bleiben, wo sie sind; kein toter Code.
-5. **Neue Ziele der Stellen** (Entscheidung 19), alle über den Sprung aus 74 mit `providers`:
+5. **Neue Ziele der Stellen** (Entscheidung 19), alle über den Sprung aus 75 mit `providers`:
    - `OverviewTop.vue`, `ProviderQuickStart.vue`, Aktion `settings` in `EnvironmentDialogs.vue`: öffnen die Seite bei Anbieter.
    - `SessionTargetChoice.vue`: schließt den Dialog „Neue Session“ wie Abbrechen und öffnet die Seite bei Anbieter (Vorgabe des Leiters, die Antworten sagen dazu nichts); `reload` und `@reload` in `NewSessionDialog.vue` fallen weg, wenn sie sonst niemand braucht.
    - Kein Knopf trägt mehr `aria-haspopup="dialog"` für dieses Ziel. Der Wert `settings` in `providerActions` bleibt (gespeicherte Belegungen gelten weiter) und heißt im Auswahlfeld weiter „Anbieter“.
