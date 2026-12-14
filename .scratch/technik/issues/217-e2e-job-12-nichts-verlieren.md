@@ -33,3 +33,71 @@ Die Datei enthält daneben nur noch einen Fall für technik/210; sind beide eing
 - 2026-12-14, Übergabe von technik/210: Zwei Fälle aus `tests/e2e/fake/11-datei-bearbeiten.e2e.mjs` gehören zu Job 12 „Nichts verlieren“ (ungespeicherte Änderungen beim Schließen und Wechseln), nicht zu Job 04. Sie bleiben in der Datei stehen, bis dieses Ticket sie übernimmt; die Datei enthält nur noch sie und ihre Hilfen.
   - „fragt beim Wechseln der Umgebung, bevor das alte Fenster sich schließt“, `11-datei-bearbeiten.e2e.mjs:69` (vorher 11:281)
   - „fragt beim Schließen des Fensters und beim Beenden der App“, `11-datei-bearbeiten.e2e.mjs:98` (vorher 11:310)
+
+### Bestandstabelle (14. Dezember 2026)
+
+Kategorien: **1** Schritt einer Journey; **2** gehört nach unten, Test neu geschrieben (vor dem Löschen, je einmal rot gesehen); **3** gestrichen, ein bestehender Test oder eine Journey prüft dasselbe (Datei:Zeile selbst nachgesehen). Use Cases und Journeys: `tests/e2e/jobs/12-nichts-verlieren/job.md`. Fälle zusammengesetzter `test(…)` stehen als Teilzeilen.
+
+**`06-rueckfragen.e2e.mjs`** (gelöscht)
+
+| Fall | Datei:Zeile | Kat. | Ziel |
+| --- | --- | --- | --- |
+| 06-a „erklärt jede Berechtigung im Dialog und zeigt die gemerkte Wahl auf der Karte“ | 06:23 | | Job 03 „Neue Session starten“; keine Grenze, die nicht unten geprüft ist, darum keine Journey dort |
+| · sieben Berechtigungen, Erklärung mit Wert für `claude` | 06:30 | 3 | `tests/unit/renderer/src/components/dialogs/NewSessionDialog.test.ts:26` |
+| · Modelle beim Namen (Opus, Sonnet) | 06:47 | 3 | `tests/unit/renderer/src/sessions/new-session-options.test.ts:22` |
+| · Bild `16-neue-session-de` (`assetShot`) | 06:50 | 3 | Ticketbild, kein README-Bild; entfällt |
+| · Start mit Opus und plan: Wahl gemerkt | 06:51 | 3 | `tests/unit/main/sessions/new-session-choices.test.ts:79`; Start aus dem Dialog: Journey Job 03 UC 1 |
+| · Karte zeigt `opus · plan`, „Zurücksetzen“ nimmt es weg | 06:59 | 2 neu | `tests/unit/renderer/src/components/sessions/NewSessionCard.test.ts`, describe „gemerkte Wahl“: „zeigt die gemerkte Wahl kurz unter „Neue Session“ …“ |
+| · „Zurücksetzen“ nur bei abweichender Wahl, vergisst sie | 06:62 | 3 | `NewSessionDialog.test.ts:56`; `new-session-choices.test.ts:133` |
+| 06-b „zeigt ein gescheitertes Beenden als Hinweis im Fenster, ohne Dialog des Systems“ | 06:125 | | Job 03 „Session beenden“ (Fehlerfall) |
+| · Hinweis „… ließ sich nicht beenden.“ mit Ausgabe, ohne Meldung des Systems | 06:131 | 3 | `tests/unit/main/quit/stop-from-window.test.ts:216` (`showNotice`, nicht `dialog`); ohne Meldung des Systems beim Erfolg: Journey Job 03 UC 7, Schritt 6 |
+| · Darstellung im Stapel, „Schließen“ | 06:133 | 2 neu | `tests/unit/renderer/src/components/frame/OperationStack.test.ts`: „zeigt ein gescheitertes Beenden mit der Ausgabe von claude; „Schließen“ …“ |
+| 06-c „setzt eine eben beendete Session über „Fortsetzen“ im Hinweis fort“ | 06:144 | | |
+| · ■ auf der Kachel, „Session beendet“ | 06:148 | 1 | UC 3 „„Fortsetzen“ im Hinweis hängt die eben beendete Session wieder an“, Schritt 2 |
+| · Hinweis bleibt unter der Maus über 5 s (`pause(5600)`) | 06:153 | 2 neu | `OperationStack.test.ts`: „hält „Session beendet“ mit „Fortsetzen“, solange die Maus darauf liegt …“; Logik: `tests/unit/renderer/src/stores/notices.test.ts:50` |
+| · „Fortsetzen“: neues `attach` | 06:156 | 1 | UC 3, Schritte 3 bis 5 |
+| 06-d „öffnet die Rückfrage „Beenden“ mit Fokus auf „Abbrechen“; Enter beendet nicht“ (nur Windows) | 06:173 | 3 | `tests/unit/renderer/src/components/dialogs/ConfirmDialog.test.ts:33` (Fokus auf „Abbrechen“, rot, `Esc`); Abbrechen lässt laufen: `tests/unit/main/quit/stop.test.ts:186`; Rückfrage im Fenster und „Abbrechen“: Journey Job 03 UC 7, Schritte 3 und 4 |
+
+**`24-absturzberichte.e2e.mjs`** (bleibt)
+
+| Fall | Datei:Zeile | Kat. | Ziel |
+| --- | --- | --- | --- |
+| 24-a „legt nach einem Absturz des Hauptprozesses einen Bericht in der Ablage von Crashpad ab“ | 24:29 | anderer Job | Eigenschaft ohne Auslöser durch den Nutzer (`host.process.crashMain()`), technik/218 (Übergabe dort); bleibt in `fake/24` |
+
+**Übergeben von technik/208 und technik/210**
+
+| Fall | Datei:Zeile | Kat. | Ziel |
+| --- | --- | --- | --- |
+| 02-d „schließt mit Esc nur die Rückfrage zum Beenden, die Leseansicht bleibt (app-rahmen/34)“ | 02:61 | 1 | UC 2 „Esc schließt nur die Rückfrage; App, Leseansicht und Session bleiben“ |
+| 11-f „fragt beim Wechseln der Umgebung, bevor das alte Fenster sich schließt“ | 11:69 | 1 | UC 1, Abzweig „Beim Wechseln der Umgebung fragt das alte Fenster; „Verwerfen“ schließt es, die Datei bleibt“ |
+| 11-g „fragt beim Schließen des Fensters und beim Beenden der App“ | 11:98 | 1 | UC 1 „Die Rückfrage hält Fenster und App offen; „Verwerfen“ schließt, die Datei bleibt, wie sie war“ |
+
+**Entscheidungen**
+
+- 06-a, 06-b und 06-d gehören nach der Job-Story zu Job 03 (Session starten, beenden), nicht zu „Nichts verlieren“. Was sie über die Journeys von Job 03 hinaus prüfen, ist Darstellung oder Zustand ohne eigene Grenze; darum nach unten statt einer neuen Journey in `jobs/03-…`.
+- 06-c bleibt in Job 12: „Fortsetzen“ gleich nach dem Beenden holt laufende Arbeit zurück, die man versehentlich beendet hat.
+- 11-g endete unter Windows ohne Prüfung an der Grenze (die App endet mit dem letzten Fenster). Die Journey öffnet darum vor „Verwerfen“ die Startseite als zweites Fenster und prüft auf allen Systemen Zahl der Fenster und Datei auf der Platte.
+- Ein wirkliches Beenden der App mit „Im Hintergrund weiterlaufen lassen“ prüft keine Journey; es bräuchte einen Neustart der App und war auch vorher kein E2E-Fall (unten: `tests/unit/main/quit/quit-question.test.ts`).
+
+**Was in `tests/e2e/fake/` stehen bleibt:** `24-absturzberichte.e2e.mjs` unverändert (technik/218); `02-umgebung-und-sessions.e2e.mjs` nur noch 02-b (Job 04, technik/210 bzw. 218), ohne die Hilfen für 02-d. Gelöscht: `06-rueckfragen.e2e.mjs`, `11-datei-bearbeiten.e2e.mjs`.
+
+### Rot sehen (14. Dezember 2026, Windows)
+
+Je Journey eine Wirkung im Produkt kurz zurückgenommen, `npm run build:e2e`, `MINIMAP_E2E_GREP='Nichts verlieren'` gelaufen, danach `src/` zurückgesetzt (`git status` unter `src/` leer).
+
+| Journey | Zurückgenommen | Scheiternder Schritt |
+| --- | --- | --- |
+| UC 1 „Die Rückfrage hält Fenster und App offen; „Verwerfen“ schließt, die Datei bleibt, wie sie war“ (9 Schritte) | `leave.askToLeave` in `noUnsavedChanges`, `src/main/quit/quit.ts` | 5 „Minimap beenden: die Rückfrage“ |
+| UC 1 Abzweig „Beim Wechseln der Umgebung fragt das alte Fenster …“ (7) | Rückfrage im `close` des Fensters übersprungen, wenn es der Wechsel schließt (`shellsAsked`), `src/main/windows/windows.ts` | 3 „Datei › Ordner öffnen …, andere-umgebung: das neue Fenster ist da, das alte fragt“ |
+| UC 2 „Esc schließt nur die Rückfrage; App, Leseansicht und Session bleiben“ (6) | Esc antwortet `keep` statt `cancel` (`@close` in `QuitQuestionDialog.vue`) | 4 „Esc: die Rückfrage ist weg“ (die App endet) |
+| UC 3 „„Fortsetzen“ im Hinweis hängt die eben beendete Session wieder an“ (5) | `terminals.resume` in `undoStop`, `stores/session-menu.ts` | 5 „Das Terminal der fortgesetzten Session hängt wieder an (PTY)“ |
+
+Ein erster Versuch für UC 2 (`defaultPrevented` in `preview/escape.ts` übergangen) ließ die Journey grün: Die Rückfrage nimmt Esc schon über den Stapel der Overlays, bevor die Leseansicht es sieht. Die beiden neuen Komponententests waren mit zurückgenommener Wirkung rot (`choiceSummary` in `NewSessionCard.vue`; `.notice-detail` und `@mouseenter` in `OperationStack.vue`).
+
+Gemeinsame Dateien (`shared.mjs`, `driver.mjs`, `fixtures.mjs`, `run.mjs`) bleiben unverändert.
+
+### E2E-Läufe (14. Dezember 2026, Windows)
+
+- `MINIMAP_E2E_GREP='Nichts verlieren' node tests/e2e/run.mjs --stage=fake`: 4 bestanden, 0 übersprungen, 0 gescheitert, 40 s, alle Journeys nacheinander in einem Profil (erster grüner Lauf vor „Rot sehen“: 4/0/0, 38 s).
+- Verbleibender Fall in `fake/02` (`MINIMAP_E2E_GREP='schmalen Explorer'`): 1 bestanden, 15 s.
+- Journeys neu: 4. Alte Fälle entfernt: 7 (06-a bis 06-d, 02-d, 11-f, 11-g). `minimumPassed.fake` setzt der Orchestrator nach dem Merge.
