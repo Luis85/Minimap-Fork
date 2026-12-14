@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 211: E2E Job 06 „Nebeneinander arbeiten“ als Journeys
 
 **What to build:** Die Fälle aus 14-datei-neben-vollbild, 14b bis 14f, 16-popup-ziehen, 29-daneben-neu, 31-workspace-ansichten unter `tests/e2e/fake/` werden zu Journeys in `tests/e2e/jobs/06-nebeneinander-arbeiten/`, nach unten verschoben oder gestrichen.
@@ -221,3 +225,5 @@ Zahlen für `minimumPassed` (`run.mjs` unverändert): 11 Journeys neu, 45 alte F
 Im Lauf stehen Zeilen `[main:error] Session anhängen: Error: Keine kurze ID für …`: Sie kommen aus dem Anhängen der Beispiel-Sessions im Fake und lassen keinen Schritt scheitern.
 
 **Offen für technik/218 (Liste der Spec-Namen):** `tests/unit/scripts/e2e-affected.test.ts` ist schon auf der Basis `3bd73e9b8` rot (zwei Fälle: Bereich `workflow` nennt 04b und 04c nicht mehr; neun Anfänge in `AREAS` ohne Spec-Datei: `12-`, `19-`, `07-`, `17-`, `20-`, `21-`, `04b`, `04c`, `15-`). 211 fügt zehn hinzu: `14-`, `14b` bis `14f`, `16-`, `29-`, `30-`, `31-workspace` (`scripts/lib/e2e-affected.mjs`, Bereiche `FRAME`, `PREVIEW`, `EXPLORER`, `TERMINAL` und `stores/workspace`). Ebenso nennt `KERN` in `scripts/lib/e2e-plan.mjs` `14b`; `--kern` läuft weiter, wählt dafür aber keine Datei mehr. `tests/e2e/timings.json` nennt die gelöschten Dateien noch (das Werkzeug lässt sie beim nächsten `--write` fallen). Wie bei den Jobs vor 211 (deren neun Anfänge stehen noch) hier nicht geändert, weil 210 und 214 dieselben Listen zugleich berühren; `jobs/` kennt die Zuordnung ohnehin nicht (Kommentar in technik/205).
+
+- 2026-12-14, Orchestrator: gebaut in Welle 3, Prüfung am Ende. Commits f4ae9d37d bis 550bb7068. Gezielt 11/11 grün, je Journey rot gesehen. Journeys +11, alte Fälle -45 (inkl. 30-c und 22b-g). AREAS in scripts/lib/e2e-affected.mjs, KERN in e2e-plan.mjs (14b) und timings.json nennen gelöschte Dateien; geht an technik/218.
