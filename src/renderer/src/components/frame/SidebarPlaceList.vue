@@ -8,7 +8,7 @@
  */
 import { computed, ref, useTemplateRef } from 'vue'
 import type { SideListRow } from '../../frame/sidebar-lists'
-import { nextEntryIndex } from '../../start/start-page'
+import { focusNextEntry } from '../../start/start-page'
 import AppIcon from '../ui/AppIcon.vue'
 
 const props = defineProps<{ rows: readonly SideListRow[]; label: string; empty: string }>()
@@ -41,11 +41,7 @@ function onKeydown(event: KeyboardEvent): void {
     emit('open', item.dataset['key']!)
     return
   }
-  const all = items()
-  const to = nextEntryIndex(event.key, all.indexOf(item), all.length)
-  if (to === undefined) return
-  event.preventDefault()
-  all[to]?.focus()
+  focusNextEntry(event, items(), item)
 }
 
 /** Der Fokus auf die Tab-Stelle der Liste, etwa beim Öffnen der Schublade. */

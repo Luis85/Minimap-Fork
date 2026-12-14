@@ -20,7 +20,7 @@ import { ticketDone } from '../../../../shared/git/worktree-preselect'
 import { sessionsIn, worktreeSections } from '../../sessions/worktree-list'
 import { useWorktreeOffers } from '../../composables/use-worktree-offers'
 import { heldLabels, heldOf, worktreeMenuState } from '../../sessions/worktree-offers'
-import { nextEntryIndex } from '../../start/start-page'
+import { focusNextEntry } from '../../start/start-page'
 import { useGitBranchStore } from '../../stores/git-branch'
 import { useSessionsStore } from '../../stores/sessions'
 import { useViewStore } from '../../stores/view'
@@ -116,11 +116,7 @@ function onKeydown(event: KeyboardEvent): void {
 }
 
 function moveFrom(item: HTMLElement, event: KeyboardEvent): void {
-  const all = items()
-  const to = nextEntryIndex(event.key, all.indexOf(item), all.length)
-  if (to === undefined) return
-  event.preventDefault()
-  all[to]?.focus()
+  focusNextEntry(event, items(), item)
 }
 
 /** Das Menü am Eintrag; der Hauptordner hat keins (Q29). */

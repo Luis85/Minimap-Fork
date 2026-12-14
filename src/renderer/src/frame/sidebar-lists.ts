@@ -12,10 +12,10 @@ import type { Content, Pane } from './layout'
 import { paneFacts, type PaneFacts } from './pane-announcement'
 
 /** Die Statusfarbe am Wort rechts; beendet hat keine. */
-export type SideListTone = Exclude<SessionStatus, 'ended'>
+type SideListTone = Exclude<SessionStatus, 'ended'>
 
 /** Ein Symbol nach `AppIcon` vor dem Titel. */
-export type SideListIcon = 'terminal' | 'file' | 'workflow' | 'panel'
+type SideListIcon = 'terminal' | 'file' | 'workflow' | 'panel'
 
 /** Eine Zeile einer Liste der Seitenleiste. */
 export interface SideListRow {

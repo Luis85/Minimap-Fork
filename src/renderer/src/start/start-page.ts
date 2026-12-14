@@ -58,6 +58,14 @@ export function nextEntryIndex(key: string, index: number, count: number): numbe
   return Math.max(0, Math.min(next, count - 1))
 }
 
+/** ↑/↓, Pos1/Ende in einer Liste mit einer Tab-Stelle: der Fokus auf den Eintrag, zu dem die Taste führt. */
+export function focusNextEntry(event: KeyboardEvent, entries: readonly HTMLElement[], from: HTMLElement): void {
+  const to = nextEntryIndex(event.key, entries.indexOf(from), entries.length)
+  if (to === undefined) return
+  event.preventDefault()
+  entries[to]?.focus()
+}
+
 /** Nach dem Entfernen bekommt der Eintrag an derselben Stelle den Fokus, beim letzten der davor. */
 export const indexAfterForget = (index: number, count: number): number => Math.min(index, count - 1)
 
