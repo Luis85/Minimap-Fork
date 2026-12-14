@@ -1,7 +1,9 @@
+import type { AgentProviderId } from '../../../shared/agent-provider'
 import type { SessionId } from '../../../shared/brands'
-import type { NewSessionRequest } from '../../../shared/new-session'
+import type { NewSessionRequest, SessionModel } from '../../../shared/new-session'
 import type { ProviderTarget } from '../../../shared/sessions/provider-offer'
 import type { TemplateAgent } from '../../../shared/workflow/template-agent'
+import type { SessionTemplate } from '../../../shared/workflow/templates'
 
 /** Welches Ticket eine neue Session bekommt und in welche Spalte es dabei wechselt. */
 export interface TicketLink {
@@ -28,6 +30,8 @@ export interface DialogPreset {
   agent?: TemplateAgent | undefined
   target?: ProviderTarget | undefined
   templateTarget?: ProviderTarget | undefined
+  provider?: AgentProviderId | undefined
+  model?: SessionModel | undefined
   name: string
   prompt: string
   ticket?: {
@@ -57,8 +61,16 @@ export interface DialogPreset {
   expectedSession?: SessionId | null
   createPrototype?: true
 }
-export function templatePreset(agent: TemplateAgent | undefined) {
-  return agent ? { agent, ...(agent.mode !== 'portable' && { templateTarget: agent.target }) } : {}
+export function templatePreset(
+  source: Pick<SessionTemplate, 'agent' | 'provider' | 'model'> | undefined
+): Pick<DialogPreset, 'agent' | 'templateTarget' | 'provider' | 'model'> {
+  if (!source) return {}
+  const { agent, provider, model } = source
+  return {
+    ...(agent ? { agent, ...(agent.mode !== 'portable' && { templateTarget: agent.target }) } : {}),
+    ...(provider === undefined ? {} : { provider }),
+    ...(model === undefined ? {} : { model })
+  }
 }
 
 /** Woran die Session im Dialog hängt, für den Schalter „Worktree“ (worktree-management/05). */

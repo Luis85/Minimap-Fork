@@ -10,12 +10,14 @@ import {
   isProviderBlocked,
   optionSummary as summarize,
   providerAvailability,
+  resolveInitialProvider,
   type NewSessionInput
 } from '../sessions/new-session-form'
 import { readableError, type ReadableError } from '../errors/readable-error'
 import { reportError } from '../errors/report-error'
 import { useEnvironmentStore } from '../stores/environment'
 import { useNewSessionStore } from '../stores/new-session'
+import { useSettingsStore } from '../stores/settings'
 import { useStartupStore } from '../stores/startup'
 import type { DialogPreset } from '../sessions/dialog-preset'
 
@@ -33,6 +35,7 @@ export function useTerminalDraft(
   const ready = ref(false)
   const failure = ref<ReadableError>()
   const environments = useEnvironmentStore()
+  const settings = useSettingsStore()
   const startup = useStartupStore()
   /**
    * Mit Ticket-Vorgabe zählen Ticket und Auftrag: Anbieter, Modell, Aufwand und
@@ -44,7 +47,13 @@ export function useTerminalDraft(
   /** Werte für `claude` und `agy`, in jeder Sprache gleich; nur die Beschriftung folgt ihr. */
   const options = computed(() => {
     const all = newSessionOptions(t.value, defaults.value)
-    if (input.providerId === 'gemini' || !offer.value || !('value' in offer.value) || direct.value) return all
+    if (input.providerId === 'gemini') {
+      const custom = preset?.model
+      const hasCustom =
+        custom && !models.some((item) => item === custom) && !all.geminiModels.some((item) => item.value === custom)
+      return hasCustom ? { ...all, geminiModels: [...all.geminiModels, { value: custom, label: custom }] } : all
+    }
+    if (!offer.value || !('value' in offer.value) || direct.value) return all
     const offeredModels = offer.value.value.options.models
     const model = offeredModels.find((item) => item.id === input.model)
     return {
@@ -87,14 +96,20 @@ export function useTerminalDraft(
   async function load(): Promise<void> {
     const [form, environment] = await Promise.all([api.newSession.form(), environments.load()])
     environmentName.value = environment?.name ?? ''
-    input.providerId = form.choices.providerId ?? DEFAULT_PROVIDER_ID
+    input.providerId = resolveInitialProvider({
+      presetProvider: preset?.provider,
+      defaultProvider: settings.values.defaultProvider,
+      providers: startup.providers,
+      stateOf: (id) => providerAvailability(id, startup.providerState(id), startup.sessionBlock)
+    })
     input.folder = form.choices.folder
+    const preferredModel = preset?.model ?? form.choices.model
     if (input.providerId === 'gemini') {
-      input.model = form.choices.model ?? ''
+      input.model = preferredModel && !models.some((model) => model === preferredModel) ? preferredModel : ''
       input.mode = form.choices.mode ?? ''
       input.permissionMode = ''
     } else {
-      input.model = models.find((model) => model === form.choices.model) ?? ''
+      input.model = models.find((model) => model === preferredModel) ?? ''
       input.permissionMode = form.choices.permissionMode ?? ''
       input.mode = ''
     }

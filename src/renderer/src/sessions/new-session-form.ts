@@ -2,6 +2,7 @@ import {
   DEFAULT_PROVIDER_ID,
   type AgentProviderId,
   type GeminiMode,
+  type ProviderCheckEntry,
   type ProviderCheckState
 } from '../../../shared/agent-provider'
 import type { Effort, Model, PermissionMode, SessionModel } from '../../../shared/new-session'
@@ -55,6 +56,27 @@ export function providerAvailability(
 /** Ein Anbieter blockiert den Start nur, wenn er ausdrücklich nicht bereit ist. */
 export function isProviderBlocked(state: ProviderCheckState | undefined): boolean {
   return state === 'checking' || state === 'signed-out' || state === 'unavailable'
+}
+
+/**
+ * Wählt den anfänglichen Anbieter im Dialog „Neue Session“ (gemini-integration/06):
+ * 1. `presetProvider`, falls gesetzt und verfügbar (oder Status noch unbekannt),
+ * 2. `defaultProvider` aus den App-Einstellungen, falls verfügbar (oder Status noch unbekannt),
+ * 3. erster verfügbarer Anbieter (`state === 'ready'`), sonst `DEFAULT_PROVIDER_ID`.
+ */
+export function resolveInitialProvider(options: {
+  presetProvider?: AgentProviderId | undefined
+  defaultProvider: AgentProviderId
+  providers: readonly ProviderCheckEntry[]
+  stateOf: (id: AgentProviderId) => ProviderCheckState | undefined
+}): AgentProviderId {
+  const usable = (id: AgentProviderId): boolean => {
+    const state = options.stateOf(id)
+    return state === undefined || state === 'ready'
+  }
+  if (options.presetProvider && usable(options.presetProvider)) return options.presetProvider
+  if (usable(options.defaultProvider)) return options.defaultProvider
+  return options.providers.find((entry) => entry.state === 'ready')?.id ?? DEFAULT_PROVIDER_ID
 }
 
 /** Die eingeklappte Zeile: Anbieter und je Einstellung der Name der Wahl, ohne Wahl „Standard“. */

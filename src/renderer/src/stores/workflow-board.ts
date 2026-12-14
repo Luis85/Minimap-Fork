@@ -213,7 +213,7 @@ export const useWorkflowBoardStore = defineStore('workflow', () => {
     const phase = boardSessions.phaseOf(found)
     newSessions.openDialog({
       name: sessionName(found),
-      ...templatePreset(template.agent),
+      ...templatePreset(template),
       prompt,
       feature: found.feature,
       ticket: {
@@ -346,7 +346,7 @@ export const useWorkflowBoardStore = defineStore('workflow', () => {
       })
       // „Mit Optionen…“: derselbe Prompt und dieselbe Verknüpfung, Ordner und Modell im Dialog.
       if (feature.choice?.withOptions || template.agent)
-        return newSessions.openDialog({ name: feature.title, prompt, link: ticket, ...templatePreset(template.agent) })
+        return newSessions.openDialog({ name: feature.title, prompt, link: ticket, ...templatePreset(template) })
       await newSessions.startNewSession({ ...choices, folder: '', name: feature.title, prompt }, ticket)
     } catch (error) {
       reportError('Session zum Feature starten', error)
@@ -374,7 +374,7 @@ export const useWorkflowBoardStore = defineStore('workflow', () => {
           prompt,
           link,
           feature: owner.id,
-          ...templatePreset(template.agent)
+          ...templatePreset(template)
         })
       // Den Worktree legt der Schalter neben „▶ Neue Session“ fest (worktree-management/05).
       await useWorktreesStore().startAt(
@@ -403,7 +403,7 @@ export const useWorkflowBoardStore = defineStore('workflow', () => {
     try {
       const prompt = workflowTemplates.promptOf(choice ?? { template }, { kind: 'epic', epic })
       if (choice?.withOptions || template.agent)
-        return newSessions.openDialog({ name: epic.title, prompt, ...templatePreset(template.agent) })
+        return newSessions.openDialog({ name: epic.title, prompt, ...templatePreset(template) })
       const { choices } = await api.newSession.form()
       await newSessions.startNewSession({ ...choices, folder: '', name: epic.title, prompt })
     } catch (error) {

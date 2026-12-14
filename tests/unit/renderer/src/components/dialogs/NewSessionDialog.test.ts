@@ -1,6 +1,7 @@
 import { flushPromises } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 import { describe, expect, it } from 'vitest'
+import { useSettingsStore } from '@src/renderer/src/stores/settings'
 import { useStartupStore } from '@src/renderer/src/stores/startup'
 import { mountDialog, startButton, ticketPreset } from './new-session-dialog-fakes'
 
@@ -259,6 +260,10 @@ describe('NewSessionDialog', () => {
       const { wrapper } = await mountDialog(undefined, {}, pinia)
       expect(wrapper.get('button[data-provider="claude"]').text()).toContain('nicht installiert')
       expect(wrapper.get('button[data-provider="gemini"]').text()).toContain('bereit')
+      // Standard-Anbieter Claude ist nicht verfügbar -> automatischer Fallback auf Gemini.
+      expect(startButton(wrapper).attributes('disabled')).toBeUndefined()
+
+      await wrapper.get('button[data-provider="claude"]').trigger('click')
       expect(startButton(wrapper).attributes('disabled')).toBeDefined()
 
       await wrapper.get('button[data-provider="gemini"]').trigger('click')
@@ -285,6 +290,51 @@ describe('NewSessionDialog', () => {
       expect(wrapper.get('button[data-provider="gemini"]').text()).toContain('Anmeldung nötig')
       expect(wrapper.get('.provider-hint').text()).toContain('agy login')
       expect(startButton(wrapper).attributes('disabled')).toBeDefined()
+      wrapper.unmount()
+    })
+
+    it('wählt den globalen Standard-Anbieter aus den Einstellungen vor', async () => {
+      const pinia = createPinia()
+      const settings = useSettingsStore(pinia)
+      settings.values = { ...settings.values, defaultProvider: 'gemini' }
+      const startup = useStartupStore(pinia)
+      startup.providersStatus = {
+        state: 'ok',
+        anyReady: true,
+        providers: [
+          { id: 'claude', state: 'ready' },
+          { id: 'gemini', state: 'ready' }
+        ]
+      }
+      const { wrapper } = await mountDialog(undefined, {}, pinia)
+      await startButton(wrapper).trigger('click')
+      expect(wrapper.emitted('start')![0]![0]).toMatchObject({ providerId: 'gemini' })
+      wrapper.unmount()
+    })
+
+    it('füllt Anbieter und Modell aus einer Vorlage vor und lässt sie im Dialog überschreiben', async () => {
+      const pinia = createPinia()
+      const startup = useStartupStore(pinia)
+      startup.providersStatus = {
+        state: 'ok',
+        anyReady: true,
+        providers: [
+          { id: 'claude', state: 'ready' },
+          { id: 'gemini', state: 'ready' }
+        ]
+      }
+      const { wrapper } = await mountDialog(
+        { name: 'Review', prompt: 'Prüfen', provider: 'gemini', model: 'gemini-4-neon-high' },
+        {},
+        pinia
+      )
+      expect((wrapper.findAll('#new-session-options select')[0]!.element as HTMLSelectElement).value).toBe(
+        'gemini-4-neon-high'
+      )
+      await wrapper.get('button[data-provider="claude"]').trigger('click')
+      await wrapper.findAll('#new-session-options select')[0]!.setValue('sonnet')
+      await startButton(wrapper).trigger('click')
+      expect(wrapper.emitted('start')![0]![0]).toMatchObject({ providerId: 'claude', model: 'sonnet' })
       wrapper.unmount()
     })
   })
