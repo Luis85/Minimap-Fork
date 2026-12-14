@@ -1,7 +1,7 @@
 // Job 08 „Parallel in Worktrees arbeiten“, Use Case 4 (job.md).
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { byRole, expect, find, page, test } from '../../support/harness.mjs'
+import { byRole, expect, find, inPage, page, test } from '../../support/harness.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { project } from '../../support/shared.mjs'
 import {
@@ -43,6 +43,14 @@ async function seedTickets() {
   await put(ticketIn(worktree, '05-fuenf.md'), ticketText('05: Fünf'))
 }
 
+/** Über die App wie ein Klick: Der Hauptprozess liest `settings.json` nur einmal (app-rahmen/50). */
+const setSettings = (values) =>
+  inPage(
+    (changes) =>
+      Promise.all(Object.entries(changes).map(([key, value]) => window.minimap.settings.set({ key, value }))),
+    values
+  )
+
 /** Feature Backlog über den Reiter „Work“, dann das Board Alpha. */
 async function openBoard() {
   await byRole('tab', 'Work').click()
@@ -53,6 +61,18 @@ async function openBoard() {
 nordlicht(({ openProject }) => {
   test.describe('Parallel in Worktrees arbeiten › Tickets aus Worktrees im Board sehen', () => {
     ausgangslage()
+    // Eine Journey davor kann Liste oder „Nur offene“ gewählt haben; die Einstellungen gelten für alle Fenster.
+    let settingsBefore
+    test.beforeEach(async () => {
+      settingsBefore = await inPage(() => window.minimap.settings.all())
+      await setSettings({ workflowOpenOnly: false, workflowLayout: 'board' })
+    })
+    test.afterEach(async () => {
+      await setSettings({
+        workflowOpenOnly: settingsBefore.workflowOpenOnly,
+        workflowLayout: settingsBefore.workflowLayout
+      })
+    })
 
     test('Abhaken schreibt in die Fassung aus dem Worktree, und „Als Datei öffnen“ zeigt sie nur lesend', async () => {
       await test.step('Umgebung Nordlicht öffnen, Board Alpha', async () => {

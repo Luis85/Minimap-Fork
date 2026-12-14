@@ -127,11 +127,11 @@ export function ausgangslage() {
   test.afterEach(async () => {
     await writeFile(agentsFile, agents)
     await rm(answersFile, { force: true })
-    // Ein Terminal, das eben noch im Worktree lief, hält den Ordner unter Windows kurz fest.
-    await rm(worktreesDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
     await rm(gitDir, { recursive: true, force: true })
     await rm(scratch, { recursive: true, force: true })
     await rm(minimapDir, { recursive: true, force: true })
+    // Ein Terminal, das eben noch im Worktree lief, hält den Ordner unter Windows kurz fest.
+    await rm(worktreesDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
   })
 
   /** Eine Session, die in `folder` im Hintergrund läuft; vor `openProject()` aufrufen. Ohne Transkript nennt sie ihr Name. */
@@ -185,7 +185,8 @@ export const buildSteps = () => byRole('list', 'Aufbau der Session')
 export async function openNewSessionDialog() {
   await holdKey(Key.Alt)
   try {
-    await byRole('button', 'Neue Session', main()).click()
+    // Der Name trägt die gemerkte Wahl des Schnellstarts, wenn sie vom Standard abweicht.
+    await byRole('button', /^Neue Session/, main()).click()
   } finally {
     await releaseKey(Key.Alt)
   }

@@ -40,26 +40,26 @@ Kategorien: **1** Schritt einer Journey; **2** nach unten, Test neu geschrieben 
 | Fall | Datei:Zeile | Kat. | Ziel |
 | --- | --- | --- | --- |
 | 23-a „zeigt den Worktree auf der Kachel und Zustand und Branch in der Kopfzeile“ | 23:108 | | |
-| · Kachel nennt `karte-12` | 23:112 | 1 | UC 2 „Kachel, Reiter, Ansicht und Kopf der Session nennen den Worktree …“, Schritt 1 |
-| · Name direkt nach dem Status, Fußzeile ohne Worktree | 23:115 | 3 | `tests/unit/renderer/src/components/sessions/SessionTile.test.ts:41` |
+| · Kachel nennt `karte-12` | 23:113 | 1 | UC 2 „Kachel, Reiter, Ansicht und Kopf der Session nennen den Worktree …“, Schritt 1 |
+| · Name direkt nach dem Status, Fußzeile ohne Worktree | 23:115 | 3 | `tests/unit/renderer/src/components/sessions/SessionTile.test.ts:41` (Reihenfolge in `.facts`, Fußzeile ohne Worktree ab Zeile 55) |
 | · Kopfzeile: Name, „2 Commits voraus“ | 23:120 | 1 | UC 2, Schritt 8 |
 | · Kopfzeile: Branch | 23:122 | 3 | `tests/unit/renderer/src/components/sessions/SessionHeader.test.ts:62`, `:82` |
 | 23-b „öffnet aus dem Reiter „Worktrees“ die Ansicht des Worktrees und seine Session“ | 23:125 | 1 | UC 2, Schritte 2, 3, 6, 7 („1 Worktree“ als Zahl: `WorktreeList.test.ts:77`) |
 | 23-c „der Worktree im Kopf der Session führt in seine Ansicht, „Alle Sessions“ zurück“ | 23:147 | 1 | UC 2, Schritte 9 und 10 (Pfad im Kopf: `EnvironmentView.worktrees.test.ts:259`) |
 | 23-d „die Ansicht des Worktrees zeigt Commits, geänderte und offene Dateien“ | 23:159 | | |
-| · Commit „Karte: erste Fassung“, geänderte Datei | 23:192 | 1 | UC 2, Schritte 4 und 5 |
-| · Kurz-Hash, Wort „geändert“, „Keine Änderungen“ | 23:193 | 3 | `tests/unit/renderer/src/components/sessions/WorktreeDetails.test.ts:80`, `:104` |
-| · Kopf: Commit, „1 Commit zurück“, Ordner | 23:199 | 3 | `WorktreeDetails.test.ts:170`; Zahl zurück: `tests/unit/main/git/worktree-watch.behind.test.ts:55` |
-| 23-e „„Zusammenführen …“ startet die Vorlage „Worktree zusammenführen“ im Worktree“ | 23:207 | 1 | UC 3 „Eine Session mit der Vorlage „Worktree zusammenführen“ arbeitet im Worktree, neben der laufenden“ (Fokus auf der Vorlage, kein „merge nicht selbst“: `WorktreeMergePicker.test.ts:29`; kein „Neuen Worktree“ bei `offersNew: false`: `tests/unit/renderer/src/stores/worktrees.test.ts:294`) |
+| · Commit „Karte: erste Fassung“, geänderte Datei | 23:195 | 1 | UC 2, Schritte 4 und 5 |
+| · Kurz-Hash, Wort „geändert“, „Keine Änderungen“ | 23:196 | 3 | `tests/unit/renderer/src/components/sessions/WorktreeDetails.test.ts:80`, `:104` |
+| · Kopf: Commit, „1 Commit zurück“, Ordner | 23:201 | 3 | `WorktreeDetails.test.ts:170`; Zahl zurück: `tests/unit/main/git/worktree-watch.behind.test.ts:55` |
+| 23-e „„Zusammenführen …“ startet die Vorlage „Worktree zusammenführen“ im Worktree“ | 23:207 | 1 | UC 3 „Eine Session mit der Vorlage „Worktree zusammenführen“ arbeitet im Worktree, neben der laufenden“ (Vorlage vorgewählt und gefüllt: `WorktreeMergePicker.test.ts:29`; kein „merge nicht selbst“: UC 3, Schritt 4; Rückfrage ohne „Neuen Worktree“ nach „Zusammenführen …“ (`offersNew: false`): `tests/unit/renderer/src/stores/worktrees.test.ts:284`; der Fokus auf der gewählten Vorlage wird nicht mehr geprüft) |
 | 23-f „„Neue Session“ in einem Worktree mit laufender Session fragt erst“ | 23:254 | | |
-| · Rückfrage mit Session und Worktree | 23:264 | 3 | `tests/unit/renderer/src/components/frame/EnvironmentView.worktrees.test.ts:299`; dieselben Grenzen wie UC 3, Schritt 5 |
+| · Rückfrage mit Session und Worktree | 23:265 | 3 | `tests/unit/renderer/src/components/frame/EnvironmentView.worktrees.test.ts:299`; dieselben Grenzen wie UC 3, Schritt 5 |
 | · „Zur Session wechseln“ öffnet die laufende, startet nichts | 23:267 | 2 neu | `tests/unit/renderer/src/stores/worktrees.test.ts:220` „„Zur Session wechseln“ öffnet die laufende Session im Worktree und startet keine“ (`answerBusy('open')` hatte keinen Test) |
 | 23-g „startet eine Session in einem neuen Worktree und zeigt ihn auf der Kachel“ | 23:272 | 1 | UC 1 „Die Session arbeitet in einem neuen Worktree neben dem Ordner, und ihre Kachel nennt ihn“, Schritte 1–3, 5, 7 |
 | 23-h „hängt mit einem Worktree den Absatz für den Agenten sichtbar an den Auftrag“ | 23:334 | | |
-| · Absatz am Auftrag | 23:362 | 1 | UC 1, Schritt 4 |
-| · „Keiner“ nimmt ihn wieder weg | 23:366 | 3 | `tests/unit/renderer/src/components/dialogs/NewSessionDialog.worktrees.test.ts:210` |
+| · Absatz am Auftrag | 23:364 | 1 | UC 1, Schritt 4 |
+| · „Keiner“ nimmt ihn wieder weg | 23:368 | 3 | `tests/unit/renderer/src/components/dialogs/NewSessionDialog.worktrees.test.ts:210` |
 | 23-i „ein gescheiterter Schritt der Vorbereitung: Ausgabe, „Trotzdem starten“, der Worktree bleibt“ | 23:372 | 1 | UC 1, Abzweig „Ein gescheiterter Befehl der Vorbereitung zeigt seine Ausgabe, und die Session startet trotzdem im Worktree“ („Nichts zu kopieren“: `tests/unit/main/git/prepare-worktree.test.ts:145`; „Abbrechen“ daneben, Ausgabe aufgeklappt: `StartSteps.test.ts:216`) |
-| 23-j „Befehle aus dem Repo laufen erst nach Zustimmung; „Ohne Vorbereitung starten“ startet ohne sie (Q34)“ | 23:417 | 3 | Frage vor den Befehlen: UC 1 Abzweig, Schritt 3, und `prepare-worktree.test.ts:225`; Knöpfe und Herkunft: `StartSteps.test.ts:234`; „Ohne Vorbereitung starten“: `tests/unit/renderer/src/stores/new-session.worktrees.test.ts:182` |
+| 23-j „Befehle aus dem Repo laufen erst nach Zustimmung; „Ohne Vorbereitung starten“ startet ohne sie (Q34)“ | 23:417 | 3 | Frage vor den Befehlen: UC 1 Abzweig, Schritt 3, und `prepare-worktree.test.ts:225`; Knöpfe: `StartSteps.test.ts:234`; Herkunft `.minimap/worktree.json`: `StartSteps.cancel.test.ts:89`; „Ohne Vorbereitung starten“: `tests/unit/renderer/src/stores/new-session.worktrees.test.ts:168` |
 | 23-k „der Schalter „Worktree“ an der Karte startet ohne Dialog in einem neuen Worktree“ | 23:451 | 3 | Vertrauen im Terminal des Starts im neuen Worktree: UC 1, Schritt 6; Schalter: `tests/unit/renderer/src/components/sessions/NewSessionCard.test.ts:85`; Start ohne Dialog: `worktrees.test.ts:232` |
 
 **`24-board-worktrees.e2e.mjs`**
@@ -67,10 +67,10 @@ Kategorien: **1** Schritt einer Journey; **2** nach unten, Test neu geschrieben 
 | Fall | Datei:Zeile | Kat. | Ziel |
 | --- | --- | --- | --- |
 | 24-a „zeigt die Fassung aus dem Worktree, schreibt dorthin und gilt nach dem Aufräumen wieder dem Hauptordner“ | 24:71 | | |
-| · Fassung und Hinweis aus dem Worktree, neues Ticket ebenso, das übrige ohne | 24:78 | 1 | UC 4 „Abhaken schreibt in die Fassung aus dem Worktree, und „Als Datei öffnen“ zeigt sie nur lesend“, Schritte 1–3 |
-| · Tooltip „im Worktree alpha-02“ | 24:80 | 3 | `tests/unit/renderer/src/components/workflow/WorkflowBoard.ssr.test.ts:219` |
-| · Abhaken schreibt in den Worktree, Hauptordner bleibt | 24:85 | 1 | UC 4, Schritte 5 und 6 |
-| · nach dem Aufräumen gilt der Hauptordner | 24:94 | 1 | UC 4, Abzweig „Ist der Worktree aufgeräumt, zeigt das Board wieder die Tickets des Hauptordners“ |
+| · Fassung und Hinweis aus dem Worktree, neues Ticket ebenso, das übrige ohne | 24:79 | 1 | UC 4 „Abhaken schreibt in die Fassung aus dem Worktree, und „Als Datei öffnen“ zeigt sie nur lesend“, Schritte 1–3 |
+| · Tooltip „im Worktree alpha-02“ | 24:81 | 3 | `tests/unit/renderer/src/components/workflow/WorkflowBoard.ssr.test.ts:219` |
+| · Abhaken schreibt in den Worktree, Hauptordner bleibt | 24:88 | 1 | UC 4, Schritte 5 und 6 |
+| · nach dem Aufräumen gilt der Hauptordner | 24:96 | 1 | UC 4, Abzweig „Ist der Worktree aufgeräumt, zeigt das Board wieder die Tickets des Hauptordners“ |
 | 24-b „Ticket-Details nennen den Worktree; „Datei öffnen“ zeigt die Kopie nur lesend in der Vorschau“ | 24:103 | 1 | UC 4, Schritte 4, 7–9 (Kopf der Vorschau: `TicketCopyPreview.test.ts:54`) |
 
 **`25-worktree-aufraeumen.e2e.mjs`**
@@ -113,4 +113,8 @@ Gemeinsame Dateien: keine geändert (`shared.mjs`, `driver.mjs`, `fixtures.mjs`,
 
 - Vorher, alte Fälle (`--files=05-raster,23-worktrees,24-board,25-worktree-aufraeumen`): 16 bestanden, 0 übersprungen, 0 gescheitert, 1,3 min.
 - `MINIMAP_E2E_GREP='Parallel in Worktrees arbeiten' node tests/e2e/run.mjs --stage=fake`, nach dem Zurücksetzen von `src/` neu gebaut: 8 bestanden, 0 übersprungen, 0 gescheitert, 1,1 min, alle Journeys nacheinander in einem Profil.
+- Zwischenläufe beim Schreiben (Namen und Reihenfolge der Schritte nachgezogen): 5 bestanden / 3 gescheitert (2,1 min), 6 / 2 (2,1 min), 8 / 0 (1,1 min).
 - Rot: 8 von 8 gescheitert (erster Lauf), 2 von 2 (zweiter Lauf, nur UC 4), je am Schritt aus der Tabelle oben.
+- Nach dem Nachschärfen (Knopf „Neue Session“ per Anfang des Namens, Board-Ansicht und „Nur offene“ in Use Case 4 je Journey gesetzt, Aufräumen der Worktrees zuletzt, Prompt der Zusammenführung ohne Absatz): 8 bestanden, 0 übersprungen, 0 gescheitert, 1,0 min.
+
+**Offen für technik/219:** `tests/unit/scripts/e2e-affected.test.ts` scheitert schon vor diesem Ticket (04b, 04c, 08 gelöscht von technik/210 und 212); mit den gelöschten Worktree-Dateien kommt der Fall „nimmt beim Bereich den längsten passenden Pfad“ dazu. `scripts/lib/e2e-affected.mjs` ordnet Worktree-Quellen bis dahin keiner Spec mehr zu (`--affected` fährt für sie nichts).

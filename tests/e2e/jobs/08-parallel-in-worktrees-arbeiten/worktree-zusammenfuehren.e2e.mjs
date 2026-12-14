@@ -57,7 +57,8 @@ nordlicht(({ openProject }) => {
 
       await test.step('Der Auftrag nennt Worktree, Branch und Basis', async () => {
         await expect(byRole('textbox', 'Prompt', picker())).toHaveValue(
-          /^Führe den Worktree karte-12 zusammen\.[\s\S]*\nBranch: minimap\/board\/12-karte\nBasis: main\n/
+          // Ohne den Absatz „… merge nicht selbst“: Zusammenführen soll der Agent hier gerade.
+          /^(?![\s\S]*merge nicht selbst)Führe den Worktree karte-12 zusammen\.[\s\S]*\nBranch: minimap\/board\/12-karte\nBasis: main\n/
         )
       })
 
