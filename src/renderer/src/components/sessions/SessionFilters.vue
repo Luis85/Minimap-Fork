@@ -10,7 +10,8 @@ const props = defineProps<{ grouping?: boolean; terminalProviders?: readonly str
 const filters = useSessionFilters()
 const sessions = useSessionsStore()
 const t = useMessages()
-const words = computed(() => t.value.providerSettings)
+const words = computed(() => t.value.sessionFilters)
+const labels = computed(() => t.value.providerSettings)
 const providers = computed(
   () => new Set([...(sessions.sessions ?? []).map(providerOf), ...(props.terminalProviders ?? [])])
 )
@@ -34,23 +35,23 @@ const accounts = computed(
         >{{ words.provider
         }}<select v-model="filters.selection.provider">
           <option value="">{{ words.all }}</option>
-          <option v-for="id in providers" :key="id" :value="id">{{ providerName(id, words) }}</option>
+          <option v-for="id in providers" :key="id" :value="id">{{ providerName(id, labels) }}</option>
         </select></label
       >
       <label
         >{{ words.kind
         }}<select v-model="filters.selection.kind">
           <option value="">{{ words.all }}</option>
-          <option value="terminal">{{ words.terminal }}</option>
-          <option value="native">{{ words.native }}</option>
+          <option value="terminal">{{ labels.terminal }}</option>
+          <option value="native">{{ labels.native }}</option>
         </select></label
       >
       <label v-if="accounts.size || filters.selection.account"
         >{{ words.account
         }}<select v-model="filters.selection.account">
           <option :value="0">{{ words.all }}</option>
-          <option :value="-1">{{ words.unknown }}</option>
-          <option v-for="number in accounts" :key="number" :value="number">{{ words.account }} {{ number }}</option>
+          <option :value="-1">{{ labels.unknown }}</option>
+          <option v-for="number in accounts" :key="number" :value="number">{{ words.accountNumber(number) }}</option>
         </select></label
       >
       <GroupingSelect v-if="grouping" />

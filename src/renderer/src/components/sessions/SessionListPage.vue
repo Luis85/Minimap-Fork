@@ -59,7 +59,7 @@ const state = computed(() => listState(!!store.failure && !props.sessions?.lengt
       </div>
       <LoadingNotice v-if="state === 'loading'" class="notice" :label="t.sessionDialogs.lists.loading" />
       <p v-else-if="state === 'empty'" class="notice">{{ empty }}</p>
-      <p v-else-if="!rows.length" class="notice">{{ t.providerSettings.noFilterMatches }}</p>
+      <p v-else-if="!rows.length" class="notice">{{ t.sessionFilters.noMatches }}</p>
       <ul v-else>
         <li v-for="session in rows" :key="session.id">
           <slot :session="session" />

@@ -3,8 +3,9 @@
  * Eine Liste der Seitenleiste unter einem Bereich mit Seite (app-rahmen/70, Clickdummy
  * Variante D, `placeListRow`): je Eintrag Symbol, Titel und rechts ein Wort oder eine
  * Zahl, bündig auf der Linie bei 16 px. Die Liste ist ein Tabstopp: ↑/↓, Pos1 und Ende
- * wandern, Enter oder ein Klick öffnet. Vorleser hören Titel und Wort. Leer steht nur
- * ein Wort, kein Hinweissatz. Die Zeilen kommen aus `frame/sidebar-lists.ts`.
+ * wandern, Enter oder ein Klick öffnet. Vorleser hören Titel und Wort. Leer steht, was
+ * der Bereich mitgibt (`empty`): meist ein Wort; Workflows behalten den Satz ihrer Seite
+ * (app-rahmen/71). Die Zeilen kommen aus `frame/sidebar-lists.ts`.
  *
  * Statt `rows` nimmt sie auch Abschnitte (`groups`) mit Überschrift, etwa „Braucht dich“
  * in der Inbox, und Zeilen mit Einzug (`depth`), etwa Läufe unter ihrem Workflow

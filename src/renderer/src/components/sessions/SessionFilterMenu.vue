@@ -37,7 +37,7 @@ const filters = useSessionFilters()
 const sessions = useSessionsStore()
 const now = useNow()
 const t = useMessages()
-const words = computed(() => t.value.providerSettings)
+const words = computed(() => t.value.sessionFilters)
 const menuId = useId()
 
 const root = ref<HTMLElement>()
@@ -111,7 +111,7 @@ const sections = computed(() => {
   ]
 })
 
-const label = computed(() => (filters.active ? `${words.value.filters}, ${words.value.filtered}` : words.value.filters))
+const label = computed(() => words.value.button(filters.active))
 
 function choose(key: IdentityKey, value: string | number): void {
   Object.assign(filters.selection, { [key]: value })

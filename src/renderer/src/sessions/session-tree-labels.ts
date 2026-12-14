@@ -40,9 +40,8 @@ function shellLabel(node: ShellNode, facts: TreeLabelFacts): string {
 }
 
 /** Ohne Gruppierung (app-rahmen/73): „Feature › Ticketnummer“ oder nur das Feature. */
-export function placeWord(where: SessionPlace | undefined): string {
-  if (!where) return ''
-  return where.ticket ? `${where.feature} › ${where.ticket}` : where.feature
+export function placeWord(where: SessionPlace | undefined, words: Messages): string {
+  return where ? words.sidebar.place(where.feature, where.ticket) : ''
 }
 
 function sessionLabel(node: Extract<TreeNode, { kind: 'session' }>, facts: TreeLabelFacts): string {
@@ -53,7 +52,7 @@ function sessionLabel(node: Extract<TreeNode, { kind: 'session' }>, facts: TreeL
   return [
     node.title,
     sessionStatusWord(session.status),
-    placeWord(node.where),
+    placeWord(node.where, facts.words),
     waitingWord(session),
     count ? words.subagents(count) : '',
     placed,

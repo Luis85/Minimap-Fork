@@ -146,11 +146,12 @@ export const statusWord = (status: StatusChoice, words: Messages): string =>
 /** Das Wort eines Eintrags im Menü; `chip` nennt beim Konto ohne Nummer „Konto unbekannt“. */
 export function entryWord(key: IdentityKey, value: IdentityValue, words: Messages, chip = false): string {
   const labels = words.providerSettings
-  if (value === ALL[key]) return labels.all
+  const filterWords = words.sessionFilters
+  if (value === ALL[key]) return filterWords.all
   if (key === 'provider') return providerName(String(value), labels)
   if (key === 'kind') return labels[value === 'native' ? 'native' : 'terminal']
-  if (value === -1) return chip ? labels.accountUnknown : labels.unknown
-  return `${labels.account} ${value}`
+  if (value === -1) return chip ? filterWords.accountUnknown : labels.unknown
+  return filterWords.accountNumber(Number(value))
 }
 
 /** Die gesetzten Werte in der Reihenfolge des Menüs, für den Chip „Filter aktiv: …“. */

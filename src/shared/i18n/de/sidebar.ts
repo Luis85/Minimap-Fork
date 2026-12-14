@@ -41,6 +41,8 @@ export const sidebar = {
   /** Das Ribbon links der Seitenleiste (app-rahmen/65): Bereiche, Einstellungen, Ein- und Ausklappen. */
   ribbon: {
     label: 'Bereiche',
+    /** Der Name eines Bereichs für Vorleser, mit dem Wort seines Zählers (app-rahmen/69). */
+    areaLabel: (name: string, count: string) => `${name}, ${count}`,
     areas: {
       workspace: 'Workspace',
       sessions: 'Sessions',
@@ -207,6 +209,8 @@ export const sidebar = {
   subagents: (count: number) => (count === 1 ? '1 Subagent' : `${count} Subagents`),
   /** Hinter dem Titel einer Session, die schon in einem Feld der Anordnung steht (app-rahmen/39). */
   inField: 'im Feld',
+  /** Ohne Gruppierung (app-rahmen/73): „Feature › Ticketnummer“ oder nur das Feature. */
+  place: (feature: string, ticket?: string) => (ticket ? `${feature} › ${ticket}` : feature),
   /** Hinter Session oder „n beendet“, solange sie archiviert bzw. fortgesetzt wird. */
   archiving: 'wird archiviert …',
   resuming: 'wird fortgesetzt …',

@@ -94,7 +94,7 @@ function areaEntry(id: RibbonArea, command: (typeof ribbonAreas)[number]['comman
     id: `ribbon-${id}`,
     icon: ICONS[id],
     name,
-    label: count?.spoken ? `${name}, ${count.text}` : name,
+    label: count?.spoken ? t.value.sidebar.ribbon.areaLabel(name, count.text) : name,
     title: keys ? shortcut.titled(name, command) : name,
     keys: keys ? ariaKeys(keys) : undefined,
     current: current.value === id ? 'true' : undefined,

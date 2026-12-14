@@ -15,7 +15,7 @@ const filters = useSessionFilters()
 const t = useMessages()
 const sentence = computed(() =>
   identityFiltered(filters.selection)
-    ? t.value.providerSettings.noFilterMatches
+    ? t.value.sessionFilters.noMatches
     : t.value.environment.view.sessionsLayout.noMatches
 )
 const button = useTemplateRef('button')
@@ -33,7 +33,7 @@ defineExpose({ focus: () => button.value?.focus() })
   <div class="filter-no-match" role="status">
     <p>{{ sentence }}</p>
     <button ref="button" type="button" class="button" @click="clearFilters">
-      {{ t.providerSettings.clear }}
+      {{ t.sessionFilters.clear }}
     </button>
   </div>
 </template>

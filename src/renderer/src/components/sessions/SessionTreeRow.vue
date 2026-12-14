@@ -121,7 +121,7 @@ const sessionSuffix = computed(() => {
 })
 
 /** Ohne Gruppierung: wo die Session gruppiert hinge („Feature › 12“). */
-const whereText = computed(() => (node.value.kind === 'session' ? placeWord(node.value.where) : ''))
+const whereText = computed(() => (node.value.kind === 'session' ? placeWord(node.value.where, t.value) : ''))
 /** Eine Session ohne Zeile darüber braucht keine Pfeilspalte; das gibt es nur ohne Gruppierung. */
 const chevronColumn = computed(() => !(node.value.kind === 'session' && props.row.depth === 0))
 useHintFit(useTemplateRef<HTMLElement>('title'), useTemplateRef<HTMLElement>('where'), () => [

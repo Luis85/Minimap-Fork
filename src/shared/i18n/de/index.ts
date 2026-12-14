@@ -37,6 +37,7 @@ import { nativeReferences } from './native-references'
 import { sessionDialogs } from './sessionDialogs'
 import { setup } from './setup'
 import { settingsPage } from './settings-page'
+import { sessionFilters } from './session-filters'
 import { sidebar } from './sidebar'
 import { start } from './start'
 import { studio } from './studio'
@@ -104,6 +105,7 @@ export const de = {
   setup,
   sidebar,
   settingsPage,
+  sessionFilters,
   studio,
   search,
   autopilot

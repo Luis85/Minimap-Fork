@@ -16,8 +16,8 @@ import GroupingSelect from './GroupingSelect.vue'
 const emit = defineEmits<{ cleared: [] }>()
 const filters = useSessionFilters()
 const t = useMessages()
-const words = computed(() => t.value.providerSettings)
-const text = computed(() => `${words.value.filtered}: ${activeFilterWords(filters.selection, t.value).join(', ')}`)
+const words = computed(() => t.value.sessionFilters)
+const text = computed(() => words.value.activeLine(activeFilterWords(filters.selection, t.value)))
 
 async function clearAll(): Promise<void> {
   filters.clear()

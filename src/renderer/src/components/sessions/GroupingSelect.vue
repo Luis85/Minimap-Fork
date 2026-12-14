@@ -6,7 +6,7 @@ import { useSessionFilters } from '../../stores/session-filters'
 
 const filters = useSessionFilters()
 const t = useMessages()
-const words = computed(() => t.value.providerSettings)
+const words = computed(() => t.value.sessionFilters)
 </script>
 
 <template>

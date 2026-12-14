@@ -14,9 +14,9 @@ import AppIcon from '../ui/AppIcon.vue'
 
 const filters = useSessionFilters()
 const t = useMessages()
-const words = computed(() => t.value.providerSettings)
+const words = computed(() => t.value.sessionFilters)
 const values = computed(() => activeFilterWords(filters.selection, t.value))
-const text = (shown: number): string => `${words.value.filtered}: ${values.value.slice(0, shown).join(', ')}`
+const text = (shown: number): string => words.value.activeLine(values.value.slice(0, shown))
 const full = computed(() => text(values.value.length))
 
 const line = useTemplateRef('line')
