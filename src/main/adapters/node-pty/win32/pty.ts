@@ -19,6 +19,7 @@ import type { Logger } from '../../../ports/logger'
 import type { PtyExit, PtyPort, PtyProcess, PtyProcessEnd } from '../../../ports/pty'
 import { openFailedPty, ptyHandle, unstartedPty } from '../handle'
 import { helperRestarts } from './helper-restarts'
+import { helperExits } from './helper-exits'
 import helperPath from './process?modulePath'
 import type { PtyMessage, PtyRequest } from './host'
 
@@ -26,6 +27,7 @@ import type { PtyMessage, PtyRequest } from './host'
 interface Terminal {
   exited: boolean
   containedPid?: number
+  lost(): void
   data(text: string): void
   finish(exit: PtyExit, processEnd?: PtyProcessEnd): void
   started(): void
@@ -71,17 +73,6 @@ function slot<T>() {
   }
 }
 
-/** Eine wiederverwendete PID oder verweigerter Zugriff sind kein Nachweis. */
-function containedRootExited(pid: number | undefined): boolean {
-  if (pid === undefined) return false
-  try {
-    process.kill(pid, 0)
-    return false
-  } catch (error) {
-    return (error as NodeJS.ErrnoException).code === 'ESRCH'
-  }
-}
-
 /** Der Prebuild im Repository, vom Ordner des Repositorys aus. */
 const PREBUILD = ['native', 'job-object', 'prebuilds', 'win32-x64', 'job_object.node']
 
@@ -106,6 +97,7 @@ export function jobObjectAddon(
 export function windowsPty(log: Logger, addon?: string): PtyPort {
   let helper: Helper | undefined
   const restarts = helperRestarts()
+  const pending = helperExits()
   const blocked: PtyExit = { kind: 'host-lost', restartBlocked: true }
   /** Offene Fragen nach Prozessen, nach ihrer Nummer. */
   const asked = new Map<number, (processes: readonly PtyProcess[] | undefined) => void>()
@@ -155,6 +147,7 @@ export function windowsPty(log: Logger, addon?: string): PtyPort {
   }
 
   function handleMessage(current: Helper, message: PtyMessage): void {
+    if (helper !== current) return
     if (message.kind === 'hello') hello(message)
     else if (message.kind === 'fatal') {
       log.error('ConPTY-Helfer: Ausnahme', message.stack)
@@ -174,8 +167,10 @@ export function windowsPty(log: Logger, addon?: string): PtyPort {
     if (message.kind === 'started') {
       current.failedOpens = 0
       terminal.started()
-    } else if (message.kind === 'contained') terminal.containedPid = message.pid
-    else if (message.kind === 'data') terminal.data(message.data)
+    } else if (message.kind === 'contained') {
+      if (Number.isSafeInteger(message.pid) && message.pid > 0 && message.pid <= 0x7fffffff)
+        terminal.containedPid ??= message.pid
+    } else if (message.kind === 'data') terminal.data(message.data)
     else if (message.kind === 'open-failed') openFailed(current, terminal, message.error, message.processEnd)
     else terminal.finish(observedExit(message))
   }
@@ -212,8 +207,12 @@ export function windowsPty(log: Logger, addon?: string): PtyPort {
     const lost = [...current.terminals.values()]
     current.terminals.clear()
     for (const terminal of lost) {
-      const processEnd = helperExited && containedRootExited(terminal.containedPid) ? 'root-exited' : undefined
-      terminal.finish(exit, processEnd)
+      terminal.lost()
+      if (helperExited && terminal.containedPid) {
+        pending.observe(terminal.containedPid, (confirmed) =>
+          terminal.finish(exit, confirmed ? 'root-exited' : undefined)
+        )
+      } else terminal.finish(exit)
     }
     return lost.length
   }
@@ -296,6 +295,10 @@ export function windowsPty(log: Logger, addon?: string): PtyPort {
           clearTimeout(starting)
           markStarted(true)
         },
+        lost() {
+          clearTimeout(starting)
+          markStarted(false)
+        },
         finish(exit, processEnd) {
           if (terminal.exited) return
           terminal.exited = true
@@ -309,7 +312,7 @@ export function windowsPty(log: Logger, addon?: string): PtyPort {
       terminals.set(id, terminal)
 
       function send(message: PtyRequest): void {
-        if (!terminal.exited) child.postMessage(message)
+        if (!terminal.exited && helper === current) child.postMessage(message)
       }
 
       let closed = false
@@ -380,6 +383,7 @@ export function windowsPty(log: Logger, addon?: string): PtyPort {
      */
     shutdown() {
       stopping = true
+      pending.shutdown()
       for (const answer of [...asked.values()]) answer(undefined)
       if (helper) finishAll(helper, { kind: 'host-lost' })
       // utilityProcess.kill() kann das Ende unter Last um Sekunden verzögern.
