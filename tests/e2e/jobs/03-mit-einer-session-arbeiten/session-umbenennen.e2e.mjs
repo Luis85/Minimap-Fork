@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { Key, byRole, e2eRoot, expect, find, keys, test } from '../../support/harness.mjs'
 import { backToGrid, project } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
-import { ausgangslage, openTile, received, sessionId, sessionTitle, terminalInput, tileOf } from './ausgangslage.mjs'
+import { useStartState, openTile, received, sessionId, sessionTitle, terminalInput, tileOf } from './ausgangslage.mjs'
 
 const attachId = 'eingabe03'
 const call = join(e2eRoot, `${attachId}.json`)
@@ -21,7 +21,7 @@ async function enterName(name) {
 
 nordlicht(({ openProject }) => {
   test.describe('Mit einer Session arbeiten › Session umbenennen', () => {
-    const { runInBackground } = ausgangslage()
+    const { runInBackground } = useStartState()
     let history
     test.beforeAll(async () => {
       history = await readFile(transcript, 'utf8')

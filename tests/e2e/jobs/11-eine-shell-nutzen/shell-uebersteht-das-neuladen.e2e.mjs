@@ -5,7 +5,7 @@ import { Key, byRole, expect, inPage, keys, page, test } from '../../support/har
 import { backToGrid } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import {
-  ausgangslage,
+  useStartState,
   bufferText,
   kept,
   newTerminal,
@@ -38,7 +38,7 @@ const tileHeading = () =>
 
 nordlicht(({ openProject }) => {
   test.describe('Eine Shell nutzen › Shell übersteht das Neuladen', () => {
-    ausgangslage()
+    useStartState()
 
     test('Die benannte Shell läuft durch das Neuladen weiter, ohne Rückfrage und ohne Lücke in der Ausgabe', async () => {
       let shellId

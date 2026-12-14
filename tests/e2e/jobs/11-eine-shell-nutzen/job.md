@@ -136,7 +136,7 @@ Datei: `ausgabe-der-shell-nutzen.e2e.mjs` (Fälle übernommen von technik/209)
 - **Ergebnis:** Weitere Ausgabe zieht nicht ans Ende; die umgebrochene Zeile kommt ganz in die Zwischenablage. Ein Web-Link öffnet im Browser, ein Dateipfad bleibt Text.
 - **Grenzen:** Fenstergröße, Zwischenablage des Systems; im Abzweig der Browser (`openExternal` im Hauptprozess).
 
-### Journey: Lange Ausgabe bleibt beim Lesen stehen, die umgebrochene Zeile kommt ganz in die Zwischenablage
+### Journey: Lange Ausgabe bleibt in der Shell beim Lesen stehen, die umgebrochene Zeile kommt ganz in die Zwischenablage
 
 1. Umgebung Nordlicht öffnen, „Neues Terminal“ (Fenster 1030 × 800) → die Tastatur ist in der Shell.
 2. Lange Ausgabe mit Unicode, zu „Anker 1120“ scrollen → der Anker steht oben.

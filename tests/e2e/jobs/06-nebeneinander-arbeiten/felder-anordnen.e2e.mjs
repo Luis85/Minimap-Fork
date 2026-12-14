@@ -4,7 +4,7 @@ import { Key, byRole, expect, find, inPage, keys, releaseInput, test } from '../
 import { chooseInEntryMenu, goTo, liveText, menuOf, restoreMenus } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import {
-  ausgangslage,
+  useStartState,
   dragAndHold,
   fields,
   fileRow,
@@ -26,7 +26,7 @@ const terminalMarked = () => inPage(() => document.querySelector('.pane:not(.pre
 
 nordlicht(({ openProject }) => {
   test.describe('Nebeneinander arbeiten › Felder teilen, verschieben und wechseln', () => {
-    const { runInBackground, attachStarted } = ausgangslage()
+    const { runInBackground, attachStarted } = useStartState()
     test.afterEach(() => restoreMenus())
 
     test('Drei Felder entstehen über das Menü, die Session wandert mit ihrem Terminal', async () => {

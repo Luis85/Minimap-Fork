@@ -8,7 +8,7 @@ import { expect, find, inPage, test } from '../../support/harness.mjs'
 import { host } from '../../support/driver.mjs'
 import { isWindows, liveText, withDialogs } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
-import { ausgangslage, openTile, received, sessionTitle, terminalInput } from './ausgangslage.mjs'
+import { useStartState, openTile, received, sessionTitle, terminalInput } from './ausgangslage.mjs'
 
 const attachId = 'kuerzel03'
 const press = (keyCode, modifiers) => host.window.pressKey(projectName, keyCode, modifiers)
@@ -33,7 +33,7 @@ async function intoTerminal() {
 
 nordlicht(({ openProject }) => {
   test.describe('Mit einer Session arbeiten › Aus dem Terminal mit Kürzeln weiter', () => {
-    const { runInBackground, attachStarted } = ausgangslage()
+    const { runInBackground, attachStarted } = useStartState()
 
     ;(isWindows ? test : test.skip)(
       'Jedes Kürzel führt aus dem Terminal zum Ziel, die Session bekommt keins',

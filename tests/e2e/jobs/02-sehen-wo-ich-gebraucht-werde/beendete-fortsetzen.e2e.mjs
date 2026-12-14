@@ -4,14 +4,14 @@
 import { sessionTitles } from '../../fixtures/fixtures.mjs'
 import { byRole, expect, find, innerText, page, test } from '../../support/harness.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
-import { ausgangslage, background, sessionId } from './ausgangslage.mjs'
+import { useStartState, background, sessionId } from './ausgangslage.mjs'
 
 const ended = () => byRole('button', /^Beendet \(/)
 const failure = () => find('[role="alert"][data-failure-kind]')
 
 nordlicht(({ openProject }) => {
   test.describe('Sehen, wo ich gebraucht werde › Beendete Session fortsetzen', () => {
-    const { run } = ausgangslage()
+    const { run } = useStartState()
 
     test('Fortsetzen nennt den Grund von Claude Code; läuft die Session, steht sie wieder im Raster', async () => {
       await test.step('Umgebung öffnen, „Beendet (1)“: die beendete Session', async () => {

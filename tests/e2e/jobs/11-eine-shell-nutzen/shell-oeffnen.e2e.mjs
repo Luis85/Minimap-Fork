@@ -5,13 +5,13 @@ import { Key, byRole, expect, keys, test } from '../../support/harness.mjs'
 import { projectName } from '../../fixtures/fixtures.mjs'
 import { backToGrid, chooseInEntryMenu, menuOf, project, readmeShot, restoreMenus } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
-import { ausgangslage, bufferText, kept, newTerminal, shellInput, shellTile, tileOf } from './ausgangslage.mjs'
+import { useStartState, bufferText, kept, newTerminal, shellInput, shellTile, tileOf } from './ausgangslage.mjs'
 
 const title = `Terminal · ${projectName}`
 
 nordlicht(({ openProject }) => {
   test.describe('Eine Shell nutzen › Shell öffnen', () => {
-    ausgangslage()
+    useStartState()
     // Das Rechtsklick-Menü des Explorers fängt der Treiber ab; danach wieder das echte.
     test.afterEach(() => restoreMenus())
 

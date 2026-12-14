@@ -1,9 +1,8 @@
 // Job 06 „Nebeneinander arbeiten“, Use Case 6 (job.md). Vorlagen und Ansichten stehen in
 // `workspace-library.json` im Profil; die Shells sind `tests/e2e/fixtures/fake-shell.cjs`.
-import { rm } from 'node:fs/promises'
 import { Key, byRole, expect, find, findAll, inPage, keys, page, test } from '../../support/harness.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
-import { ausgangslage, editorIn, keptShells, libraryFile, note, openWorkspace, second } from './ausgangslage.mjs'
+import { useStartState, editorIn, keptShells, note, openWorkspace, second } from './ausgangslage.mjs'
 
 const preset = 'Review-Aufteilung'
 const wideView = 'Review breit'
@@ -82,16 +81,7 @@ async function openShell(index) {
 
 nordlicht(({ openProject, restartAndOpenProject, startPage }) => {
   test.describe('Nebeneinander arbeiten › Anordnung als Vorlage und Ansicht speichern', () => {
-    ausgangslage()
-    // Die Bibliothek liest die Umgebung beim Öffnen; ohne Fenster lässt sie sich löschen.
-    test.beforeEach(async () => {
-      await startPage()
-      await rm(libraryFile, { force: true })
-    })
-    test.afterAll(async () => {
-      await startPage()
-      await rm(libraryFile, { force: true })
-    })
+    useStartState({ startPage })
 
     test('Zwei Ansichten stellen Felder, Teiler und aktives Feld wieder her, mit derselben Shell', async () => {
       test.setTimeout(120_000)

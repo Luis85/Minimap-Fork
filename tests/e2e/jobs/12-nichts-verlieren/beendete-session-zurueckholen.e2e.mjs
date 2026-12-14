@@ -4,7 +4,7 @@
 import { byRole, expect, findAll, test } from '../../support/harness.mjs'
 import { isWindows } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
-import { attachRunning, attachStarted, ausgangslage } from './ausgangslage.mjs'
+import { attachRunning, attachStarted, useStartState } from './ausgangslage.mjs'
 
 const title = 'Rückgängig-Probe'
 const sessionId = '00000000-0000-4000-8000-000000000016'
@@ -15,7 +15,7 @@ const resume = () => byRole('button', 'Fortsetzen', operations())
 
 nordlicht(({ openProject }) => {
   test.describe('Nichts verlieren › Eben beendete Session zurückholen', () => {
-    const { runInBackground, forget } = ausgangslage()
+    const { runInBackground, forget } = useStartState()
 
     test('„Fortsetzen“ im Hinweis hängt die eben beendete Session wieder an', async () => {
       forget('weiter16')

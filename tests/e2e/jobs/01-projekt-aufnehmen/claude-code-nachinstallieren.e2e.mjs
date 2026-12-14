@@ -3,9 +3,10 @@
 // Ende der App, darum startet die Journey die App ohne `claude` neu. Die Zwischenablage ist echt.
 import { byRole, expect, page, restartApp, test } from '../../support/harness.mjs'
 import { host } from '../../support/driver.mjs'
+import { holdClipboard } from '../../support/clipboard.mjs'
 import { assetShot, isWindows } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
-import { claudeAusgangslage } from './ausgangslage.mjs'
+import { useMissingClaude } from './ausgangslage.mjs'
 
 const command = isWindows ? 'irm https://claude.ai/install.ps1 | iex' : 'curl -fsSL https://claude.ai/install.sh | bash'
 const warning = () => byRole('button', 'Claude Code nicht verfügbar')
@@ -13,9 +14,10 @@ const troubleshoot = () => byRole('dialog', 'Claude Code ist nicht bereit')
 
 nordlicht(({ start, startPage }) => {
   test.describe('Projekt aufnehmen › Claude Code nachinstallieren', () => {
-    const { withoutClaude, installClaude } = claudeAusgangslage()
+    const { withoutClaude, installClaude } = useMissingClaude()
 
     test('Die Fehlerbehebung kopiert den Befehl zum Installieren, danach verschwindet die Warnung', async () => {
+      await holdClipboard()
       await test.step('Minimap ohne Claude Code starten', async () => {
         await startPage()
         await withoutClaude()

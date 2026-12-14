@@ -6,7 +6,7 @@ import { Key, byRole, e2eRoot, expect, inPage, keys, pause, test } from '../../s
 import { goTo, isMac } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import {
-  ausgangslage,
+  useStartState,
   searchDialog,
   searchField,
   searchTab,
@@ -23,7 +23,7 @@ const focusInSessionTree = () =>
 
 nordlicht(({ openProject }) => {
   test.describe('Etwas finden › Eine Session aus der Seitenleiste suchen', () => {
-    const { runInBackground, attachStarted } = ausgangslage()
+    const { runInBackground, attachStarted } = useStartState()
 
     test('Die gesuchte Session öffnet sich im Vollbild und ist im Baum markiert', async () => {
       test.setTimeout(120_000)

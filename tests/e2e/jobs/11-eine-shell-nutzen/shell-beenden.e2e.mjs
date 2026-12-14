@@ -5,7 +5,7 @@ import { projectName } from '../../fixtures/fixtures.mjs'
 import { backToGrid } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import {
-  ausgangslage,
+  useStartState,
   bufferText,
   kept,
   newTerminal,
@@ -30,7 +30,7 @@ async function openShell(openProject) {
 
 nordlicht(({ openProject }) => {
   test.describe('Eine Shell nutzen › Shell beenden', () => {
-    ausgangslage()
+    useStartState()
 
     test('✕ schließt nur das Feld, „Terminal schließen“ beendet die Shell', async () => {
       await test.step('Umgebung Nordlicht öffnen, „Neues Terminal“', async () => {

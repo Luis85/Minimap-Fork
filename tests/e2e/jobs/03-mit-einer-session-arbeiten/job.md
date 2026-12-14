@@ -10,7 +10,7 @@ Aus Nordlicht (`seedFixtures`): Umgebung Nordlicht, die beendete Session „Star
 
 `ausgangslage.mjs` legt zusätzlich an:
 
-- **Sessions im Hintergrund:** „Startseite entwerfen“ oder eine eigene Session mit Namen als `background`, `idle` in `agents.json`, je Journey mit eigener `attachId`. Ihr Anfang wählt das Verhalten des nachgebauten `claude attach` (`tests/e2e/fixtures/terminal-fixture.cjs`): `scheitert…`, `kaputt…`, `echt…`, `maus…`, `eingabe…` (`fake-claude-prompt.cjs`), sonst ein Prompt mit farbiger Zeile. `beforeAll` liest `agents.json`, `afterEach` schreibt sie zurück.
+- **Sessions im Hintergrund:** „Startseite entwerfen“ oder eine eigene Session mit Namen als `background`, `idle` in `agents.json`, je Journey mit eigener `attachId`. Ihr Anfang wählt das Verhalten des nachgebauten `claude attach` (`tests/e2e/fixtures/terminal-fixture.cjs`): `scheitert…`, `kaputt…`, `echt…`, `maus…`, `eingabe…` (`fake-claude-prompt.cjs`), sonst ein Prompt mit farbiger Zeile. `afterEach` schreibt `agents.json` der Vorlage zurück (aus `seedFixtures`, nicht von der Platte).
 - **Zwischenablage** (Use Cases 2 unter Windows und 4): `beforeEach` liest, `afterEach` stellt zurück; die Ansicht (`host.viewport`) setzt `afterEach` immer zurück. Die Größe des Fensters stellt der Abzweig „Nach einer Größenänderung …“ in seinem `afterEach` wieder her.
 - **Transkript** von „Startseite entwerfen“ (Use Case 6): `beforeAll` liest, `afterEach` schreibt es zurück und löscht den Aufruf `eingabe03.json`.
 
@@ -130,7 +130,7 @@ Datei: `wenn-das-anhaengen-scheitert.e2e.mjs`
 2. „Erneut versuchen“ auf der Kachel → `attach` startet neu.
 3. Das Raster bleibt → die Kachel meldet wieder den Fehler.
 4. Kachel öffnen → der Grund aus `attach` am Schritt.
-5. Ohne „Attaching…“, mit „Später erneut versuchen.“ (README-Bild `anhaengen-gescheitert`).
+5. Ohne „Attaching“, unter dem Grund die Meldung der App mit „(Code 2)“ (README-Bild `anhaengen-gescheitert`).
 6. „Erneut versuchen“ am Schritt → `attach` startet neu.
 7. Wieder Grund und „Erneut versuchen“.
 

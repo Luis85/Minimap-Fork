@@ -6,7 +6,7 @@ import { byRole, expect, inPage, innerText, page, test } from '../../support/har
 import { host } from '../../support/driver.mjs'
 import { backToGrid, copyContents, project, readmeShot } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
-import { ausgangslage, sessionId, transcriptOf } from './ausgangslage.mjs'
+import { useStartState, sessionId, transcriptOf } from './ausgangslage.mjs'
 
 const history = () => page().getByLabel('Verlauf', { exact: true })
 const ended = () => byRole('button', /^Beendet \(1\)/)
@@ -15,7 +15,7 @@ const entry = (title) => byRole('button', new RegExp(`^${title}`), page().getByR
 
 nordlicht(({ openProject }) => {
   test.describe('Sehen, wo ich gebraucht werde › Nachlesen, was eine beendete Session getan hat', () => {
-    ausgangslage()
+    useStartState()
 
     test('Der Verlauf der beendeten Session steht als Markdown da, ihr Link geht an den Browser', async () => {
       await test.step('Umgebung öffnen: „Beendet (1)“', async () => {

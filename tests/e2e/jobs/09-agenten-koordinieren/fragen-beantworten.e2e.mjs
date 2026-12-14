@@ -4,7 +4,7 @@ import { byRole, expect, find, test } from '../../support/harness.mjs'
 import { host } from '../../support/driver.mjs'
 import { owner, qaAgent } from '../../support/inbox-fixture.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
-import { ausgangslage, chatText, writeProfile } from './ausgangslage.mjs'
+import { useStartState, chatText, writeProfile } from './ausgangslage.mjs'
 
 const author = 'agent:inbox-question-author'
 const reviewer = 'agent:inbox-question-reviewer'
@@ -24,7 +24,7 @@ function decision(state, thread, body, from, options) {
 
 nordlicht(({ openProject }) => {
   test.describe('Agenten koordinieren › Fragen der Agenten beantworten', () => {
-    const state = ausgangslage()
+    const state = useStartState()
 
     test('Entscheidung, Weitergabe und Erledigung liegen als Nachrichten im Chat', async () => {
       let thread

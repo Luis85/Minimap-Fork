@@ -5,6 +5,7 @@ import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { byRole, e2eRoot, exists, find, findAll, inPage, test, waitUntil } from '../../support/harness.mjs'
 import { host } from '../../support/driver.mjs'
+import { holdClipboard } from '../../support/clipboard.mjs'
 import { joinedBuffer } from '../../support/terminal-text.mjs'
 
 /** Der zweite Ordner für „Ordner öffnen …“. Er bleibt liegen: Die Liste der zuletzt geöffneten im Profil nennt ihn. */
@@ -32,18 +33,12 @@ export const bufferText = () => joinedBuffer('.shell-pane .stage .host', '.shell
  * Hängt die Hooks des Jobs an den umgebenden `describe`. Nach jeder Journey endet jede Shell des Fensters
  * (^C, dann `exit`): Ein laufendes Programm ließe sonst das Schließen des Fensters im Rahmen `nordlicht()`
  * fragen. Steht nach einer gescheiterten Journey noch eine Rückfrage offen, wählt es vorher „Abbrechen“.
- * Dazu Zwischenablage und Fenstergröße zurück und, auf Wunsch, der Ordner `Westlicht`.
+ * Dazu die Fenstergröße zurück und, auf Wunsch, die Zwischenablage (`holdClipboard`) und der Ordner `Westlicht`.
  */
-export function ausgangslage({ clipboard = false, westlicht = false } = {}) {
-  let clipboardBefore
+export function useStartState({ clipboard = false, westlicht = false } = {}) {
   if (westlicht) test.beforeAll(() => mkdir(other, { recursive: true }))
-  if (clipboard) {
-    test.beforeEach(async () => {
-      clipboardBefore = await host.clipboard.read()
-    })
-  }
+  if (clipboard) test.beforeEach(() => holdClipboard())
   test.afterEach(async () => {
-    if (clipboard) await host.clipboard.write(clipboardBefore)
     await host.viewport.clear()
     // Scheiterte eine Journey an einer offenen Rückfrage, beendete der Rahmen sonst mit ihr die App.
     const cancel = byRole('button', 'Abbrechen Esc', byRole('alertdialog', /Terminal/))

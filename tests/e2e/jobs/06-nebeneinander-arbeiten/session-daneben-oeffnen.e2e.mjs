@@ -6,7 +6,7 @@ import { backToGrid, goTo } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import {
   activeField,
-  ausgangslage,
+  useStartState,
   closeField,
   dragToEdge,
   fields,
@@ -28,7 +28,7 @@ const shellPane = (within) => find('.shell-pane', within)
 
 nordlicht(({ openProject }) => {
   test.describe('Nebeneinander arbeiten › Session oder Terminal daneben öffnen', () => {
-    const { runInBackground, attachStarted } = ausgangslage()
+    const { runInBackground, attachStarted } = useStartState()
 
     test('Die zweite Session läuft im Feld daneben und bekommt die Tastatur', async () => {
       test.setTimeout(120_000)

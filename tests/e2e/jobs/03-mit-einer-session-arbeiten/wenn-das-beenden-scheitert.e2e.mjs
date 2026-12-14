@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { byRole, e2eRoot, expect, test } from '../../support/harness.mjs'
 import { isWindows, withDialogs } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
-import { ausgangslage, tileOf } from './ausgangslage.mjs'
+import { useStartState, tileOf } from './ausgangslage.mjs'
 
 const attachId = 'stopfehler17'
 const title = 'Beenden scheitert'
@@ -15,12 +15,12 @@ const operations = () => byRole('complementary', 'Session-Vorgänge')
 
 nordlicht(({ openProject }) => {
   test.describe('Mit einer Session arbeiten › Wenn das Beenden scheitert', () => {
-    const { runInBackground, attachStarted } = ausgangslage()
+    const { runInBackground, attachStarted } = useStartState()
 
     test('Der Grund von Claude Code steht als Hinweis im Fenster, die Session läuft weiter', async () => {
       await withDialogs(async ({ message }) => {
         await test.step('Umgebung Nordlicht öffnen: die Kachel „Beenden scheitert“ hat ihr Terminal', async () => {
-          await runInBackground({ attachId, id: '00000000-0000-4000-8000-000000000017', name: title })
+          await runInBackground({ attachId, sessionId: '00000000-0000-4000-8000-000000000017', name: title })
           await openProject()
           // Erst mit angehängtem Terminal fragt die App unter Windows vor dem Trennen.
           await attachStarted(attachId)

@@ -5,7 +5,7 @@ import { byRole, expect, innerText, test } from '../../support/harness.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { readmeShot } from '../../support/shared.mjs'
 import {
-  ausgangslage,
+  useStartState,
   board,
   cardTitle,
   column,
@@ -20,7 +20,7 @@ const backToBacklog = (feature) => byRole('button', 'Feature Backlog', board(fea
 
 nordlicht(({ openProject }) => {
   test.describe('Backlog steuern › Backlog überblicken', () => {
-    ausgangslage()
+    useStartState()
 
     test('Die Tickets aus .scratch stehen in ihren Spalten, und „Nur offene“ und die Liste gelten in jedem Board', async () => {
       await test.step('Umgebung Nordlicht öffnen, „Feature Backlog“ wählen', async () => {

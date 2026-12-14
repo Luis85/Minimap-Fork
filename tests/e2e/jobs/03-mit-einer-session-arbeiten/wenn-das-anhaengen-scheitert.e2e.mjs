@@ -8,7 +8,7 @@ import { isWindows, readmeShot } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import {
   attachRunning,
-  ausgangslage,
+  useStartState,
   forgetReceived,
   openTile,
   sessionTitle,
@@ -18,12 +18,12 @@ import {
   tileOf
 } from './ausgangslage.mjs'
 
-const reason = 'Fehler: keine Verbindung zur Session.'
+const reason = 'Fehler: keine Verbindung, später erneut versuchen…'
 const notice = 'Verbindung zu den Terminals war kurz weg'
 
 nordlicht(({ openProject }) => {
   test.describe('Mit einer Session arbeiten › Wenn das Anhängen scheitert', () => {
-    const { runInBackground, attachStarted } = ausgangslage()
+    const { runInBackground, attachStarted } = useStartState()
 
     test('Kachel und Vollbild nennen den Grund; „Erneut versuchen“ hängt neu an', async () => {
       const attachId = 'scheitert03'
@@ -51,7 +51,7 @@ nordlicht(({ openProject }) => {
       })
 
       await test.step('Der Grund aus attach steht am Schritt, ohne „Attaching…“', async () => {
-        await expect(startSteps()).toContainText('Später erneut versuchen.')
+        await expect(startSteps()).toContainText('(Code 2)')
         await expect(startSteps()).not.toContainText('Attaching')
         await readmeShot('anhaengen-gescheitert')
       })
@@ -105,7 +105,7 @@ nordlicht(({ openProject }) => {
       async () => {
         const running = ['helfer0', 'helfer1', 'helfer2'].map((attachId, index) => ({
           attachId,
-          id: `00000000-0000-4000-8000-00000000030${index}`,
+          sessionId: `00000000-0000-4000-8000-00000000030${index}`,
           name: `Helfer ${index}`
         }))
         const allRunning = async () =>

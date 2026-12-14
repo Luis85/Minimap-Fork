@@ -6,7 +6,7 @@ import { nordlicht } from '../../support/nordlicht.mjs'
 import { project } from '../../support/shared.mjs'
 import {
   answerGit,
-  ausgangslage,
+  useStartState,
   folderExists,
   gitPath,
   repoWithWorktree,
@@ -68,7 +68,7 @@ const question = () => byRole('alertdialog', `${name} aufräumen?`)
 
 nordlicht(({ openProject }) => {
   test.describe('Parallel in Worktrees arbeiten › Einen zusammengeführten Worktree aufräumen', () => {
-    ausgangslage()
+    useStartState()
 
     // Der Beobachter fragt git alle fünf bis zwanzig Sekunden; erst voraus, dann zusammengeführt.
     test('Nach der Rückfrage sind Worktree und Ordner weg', async () => {

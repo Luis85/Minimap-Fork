@@ -8,7 +8,7 @@ import { byRole, expect, find, findAll, inPage, page, settleBlockedNavigation, t
 import { host } from '../../support/driver.mjs'
 import { coloredCode, preview } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
-import { ausgangslage, fileRow, inProject, showFiles } from './ausgangslage.mjs'
+import { useStartState, fileRow, inProject, showFiles } from './ausgangslage.mjs'
 
 /**
  * Eine Seite, die alles versucht, was der abgeschottete Rahmen nicht darf (Spec `html-vorschau`
@@ -128,7 +128,7 @@ async function frameAnswers() {
 
 nordlicht(({ openProject }) => {
   test.describe('Projektdateien lesen und ändern › Fremde Inhalte ansehen', () => {
-    const { make, mockShell, releaseAfter } = ausgangslage()
+    const { make, mockShell, releaseAfter } = useStartState()
 
     test('Eine HTML-Datei läuft abgeschottet: nichts erreicht das Netz, Links gehen erst über die Leiste an den Browser', async () => {
       let listener

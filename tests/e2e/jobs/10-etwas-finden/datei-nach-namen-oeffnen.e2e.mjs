@@ -6,7 +6,15 @@ import { projectName } from '../../fixtures/fixtures.mjs'
 import { Key, byRole, e2eRoot, expect, keys, page, test } from '../../support/harness.mjs'
 import { host } from '../../support/driver.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
-import { ausgangslage, lupe, searchDialog, searchField, searchTab, selectedHit, sidebarTab } from './ausgangslage.mjs'
+import {
+  useStartState,
+  searchButton,
+  searchDialog,
+  searchField,
+  searchTab,
+  selectedHit,
+  sidebarTab
+} from './ausgangslage.mjs'
 
 const fileRow = (name) => byRole('treeitem', name)
 /** Die markierte Zeile des Baums; der Baum zeigt nur die Zeilen, die zu sehen sind. */
@@ -18,7 +26,7 @@ const recentFile = join(e2eRoot, 'profile', 'recent-items.json')
 
 nordlicht(({ openProject }) => {
   test.describe('Etwas finden › Eine Datei nach ihrem Namen öffnen', () => {
-    const { make } = ausgangslage()
+    const { make } = useStartState()
 
     /** 150 Dateien in `viele/`, damit der Baum zur gefundenen scrollen muss, dazu `viele/zuletzt-ziel.txt`. */
     const seedMany = () =>
@@ -115,11 +123,11 @@ nordlicht(({ openProject }) => {
 
       await test.step('Fenster neu laden: die Seite liest das Profil wie ein neues Fenster', async () => {
         await page().reload()
-        await expect(lupe()).toBeVisible()
+        await expect(searchButton()).toBeVisible()
       })
 
       await test.step('Lupe: unter „Dateien“ zuerst README.md, dann Konzept.md', async () => {
-        await lupe().click()
+        await searchButton().click()
         await expect(searchField()).toBeFocused()
         const files = byRole('group', 'Dateien', searchDialog()).getByRole('option')
         await expect(files.nth(0)).toHaveText(/^README\.md/)

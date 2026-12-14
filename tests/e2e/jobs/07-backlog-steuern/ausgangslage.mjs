@@ -6,6 +6,9 @@ import { dirname, join } from 'node:path'
 import { byRole, e2eRoot, expect, find, inPage, keys, test, waitUntil } from '../../support/harness.mjs'
 import { host } from '../../support/driver.mjs'
 import { project } from '../../support/shared.mjs'
+import { setSettings } from '../../support/start-state.mjs'
+
+export { agentsFile } from '../../support/start-state.mjs'
 
 export const scratch = join(project, '.scratch')
 /** Die geteilte Workflow-Konfiguration des Ordners. */
@@ -14,7 +17,6 @@ const minimapDir = join(project, '.minimap')
 export const featuresDir = join(project, 'docs', 'features')
 /** Die lokale Workflow-Konfiguration im Profil. */
 export const localConfig = join(e2eRoot, 'profile', 'workflow.json')
-export const agentsFile = join(e2eRoot, 'agents.json')
 export const ticket = (name) => join(scratch, 'alpha', 'issues', name)
 export const readTicket = (name) => readFile(ticket(name), 'utf8')
 /** Die Einstellungen der App auf der Platte. */
@@ -23,7 +25,7 @@ export const readSettings = async () =>
 
 /** Was die Journeys an Einstellungen ändern; `afterEach` setzt sie zurück. */
 const settingKeys = ['workflowOpenOnly', 'workflowLayout', 'workflowTicketSession', 'workflowBugSession']
-export const zwei =
+export const ticketTwo =
   '# 02: Zwei\n\n**What to build:** Baut auf Eins auf.\n\n**Blocked by:** 01\n\n' +
   '**Status:** ready-for-agent — mit Kommentar\n\n## Abnahmekriterien\n\n- [ ] a\n- [ ] b\n\n## Comments\n'
 
@@ -37,17 +39,8 @@ async function seedAlpha() {
     ticket('01-eins.md'),
     '# 01: Eins\n\n**What to build:** Grundlage.\n\n**Status:** resolved\n\n- [x] fertig\n'
   )
-  await writeFile(ticket('02-zwei.md'), zwei)
+  await writeFile(ticket('02-zwei.md'), ticketTwo)
   await writeFile(ticket('03-drei.md'), '# 03: Drei\n\n**Blocked by:** 09\n\n**Status:** needs-info\n')
-}
-
-/** Über die App wie ein Klick: Der Hauptprozess liest `settings.json` nur einmal (app-rahmen/50). */
-function setSettings(values) {
-  return inPage(
-    (changes) =>
-      Promise.all(Object.entries(changes).map(([key, value]) => window.minimap.settings.set({ key, value }))),
-    values
-  )
 }
 
 /**
@@ -60,7 +53,7 @@ export async function startsWithoutQuestion() {
 }
 
 /** Hängt die Hooks des Jobs an den umgebenden `describe`. */
-export function ausgangslage() {
+export function useStartState() {
   let settingsBefore
   test.beforeEach(async () => {
     await seedAlpha()

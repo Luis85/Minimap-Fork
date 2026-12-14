@@ -1,14 +1,14 @@
 // Job 07 „Backlog steuern“, Use Case 5 (job.md).
 import { byRole, expect, find, test } from '../../support/harness.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
-import { ausgangslage, cardTitle, details, fileMatches, openBoard, ticket } from './ausgangslage.mjs'
+import { useStartState, cardTitle, details, fileMatches, openBoard, ticket } from './ausgangslage.mjs'
 
 const references = () => byRole('region', 'Dateireferenzen', details())
 const file = ticket('02-zwei.md')
 
 nordlicht(({ openProject }) => {
   test.describe('Backlog steuern › Datei an ein Ticket hängen', () => {
-    ausgangslage()
+    useStartState()
 
     test('README.md hängt als Referenz am Ticket und öffnet sich in der Vorschau', async () => {
       await test.step('Umgebung Nordlicht öffnen, Board Alpha, Reiter „Dateien“', async () => {

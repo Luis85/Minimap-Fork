@@ -4,7 +4,7 @@ import { nordlicht } from '../../support/nordlicht.mjs'
 import { backToGrid, lockTicket } from '../../support/shared.mjs'
 import {
   answerTrust,
-  ausgangslage,
+  useStartState,
   board,
   column,
   details,
@@ -30,7 +30,7 @@ async function newTicketWithSession(title) {
 
 nordlicht(({ openProject }) => {
   test.describe('Backlog steuern › Ticket anlegen', () => {
-    ausgangslage()
+    useStartState()
 
     // `claude --bg` gelingt hier ohne Terminal: Der erste Auftrag „langsamer Start“ (tests/fakes/platform.ts).
     test('Das neue Ticket liegt in issues/, und die gestartete Session hängt daran', async () => {

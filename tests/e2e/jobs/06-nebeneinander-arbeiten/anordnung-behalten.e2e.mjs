@@ -10,7 +10,7 @@ import { nordlicht } from '../../support/nordlicht.mjs'
 import {
   activeField,
   askDialog,
-  ausgangslage,
+  useStartState,
   divider,
   editorIn,
   fields,
@@ -31,7 +31,7 @@ const tileOf = (title) => findAll('article').filter({ has: openTile(title) })
 
 nordlicht(({ openProject, restartAndOpenProject }) => {
   test.describe('Nebeneinander arbeiten › Die Anordnung behalten', () => {
-    ausgangslage()
+    useStartState()
     test.afterEach(async () => {
       await restoreMenus()
       // Die Breite der Seitenleiste bleibt im Profil: Enter am Trenner stellt die Voreinstellung wieder her.

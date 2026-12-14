@@ -3,31 +3,17 @@
 // (tests/e2e/fixtures/terminal-fixture.cjs) schreibt jede Eingabe in `eingabe-<attachId>`; der Anfang
 // der attachId wählt sein Verhalten (`scheitert…`, `kaputt…`, `echt…`, `maus…`, sonst ein Prompt).
 // Wie in Job 05 (`jobs/05-agenten-kontext-geben/ausgangslage.mjs`), dazu Zwischenablage und Ansicht.
-import { readFile, rm, writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
 import { sessionTitles } from '../../fixtures/fixtures.mjs'
-import { byRole, e2eRoot, find, findAll, inPage, test, waitUntil } from '../../support/harness.mjs'
+import { byRole, find, findAll, inPage, test } from '../../support/harness.mjs'
 import { host } from '../../support/driver.mjs'
-import { project } from '../../support/shared.mjs'
+import { holdClipboard } from '../../support/clipboard.mjs'
+import { attachStarted, finishedSessionId, restoreAgents, runInBackground } from '../../support/start-state.mjs'
 
-const agentsFile = join(e2eRoot, 'agents.json')
+export { attachRunning, forgetReceived, pasted, received } from '../../support/start-state.mjs'
+
 /** Die beendete Session aus Nordlicht (`seedFixtures`); sie läuft je Journey im Hintergrund. */
 export const sessionTitle = sessionTitles.finished
-export const sessionId = '00000000-0000-4000-8000-000000000003'
-
-/** Was in der PTY der Session ankam, wie es `claude attach` las. */
-export const received = (attachId) => readFile(join(e2eRoot, `eingabe-${attachId}`), 'utf8')
-/** Ob das nachgebaute `attach` gerade läuft: Es legt die Mitschrift bei jedem Start neu an. */
-export const attachRunning = (attachId) =>
-  received(attachId).then(
-    () => true,
-    () => false
-  )
-/** Löscht die Mitschrift; so zeigt der nächste Start von `attach` sich, und `kaputt…` endet. */
-export const forgetReceived = (attachId) => rm(join(e2eRoot, `eingabe-${attachId}`), { force: true })
-
-/** Text als Eingefügtes (Bracketed Paste), wie das Terminal es schickt. */
-export const pasted = (text) => `\x1b[200~${text}\x1b[201~`
+export const sessionId = finishedSessionId
 
 /** Die Kachel einer Session im Raster, am Knopf mit ihrem Namen erkannt. */
 export const tileOf = (title) => findAll('article').filter({ has: openTile(title) })
@@ -70,44 +56,14 @@ export const terminalText = (title) =>
   }, title ?? null)
 
 /**
- * Hängt die Hooks des Jobs an den umgebenden `describe`: `agents.json` lesen und nach jeder Journey
- * zurückschreiben, dazu auf Wunsch die Zwischenablage; die Ansicht (`host.viewport`) immer.
+ * Hängt die Hooks des Jobs an den umgebenden `describe`: `agents.json` der Vorlage nach jeder Journey
+ * zurück, dazu auf Wunsch die Zwischenablage (`holdClipboard`); die Ansicht (`host.viewport`) immer.
  */
-export function ausgangslage({ clipboard = false } = {}) {
-  let agents
-  let clipboardBefore
-  test.beforeAll(async () => {
-    agents = await readFile(agentsFile, 'utf8')
-  })
-  test.beforeEach(async () => {
-    if (clipboard) clipboardBefore = await host.clipboard.read()
-  })
+export function useStartState({ clipboard = false } = {}) {
+  if (clipboard) test.beforeEach(() => holdClipboard())
   test.afterEach(async () => {
-    await writeFile(agentsFile, agents)
-    if (clipboard) await host.clipboard.write(clipboardBefore)
+    await restoreAgents()
     await host.viewport.clear()
   })
-
-  /** Sessions laufen für diese Journey im Hintergrund; vor `openProject()` aufrufen. */
-  async function runInBackground(...running) {
-    const entries = running.map((one) => {
-      const { attachId, id = sessionId, name } = typeof one === 'string' ? { attachId: one } : one
-      return {
-        sessionId: id,
-        id: attachId,
-        name,
-        kind: 'background',
-        status: 'idle',
-        cwd: project,
-        startedAt: Date.now()
-      }
-    })
-    await writeFile(agentsFile, JSON.stringify([...JSON.parse(agents), ...entries]))
-  }
-
-  /** Sobald es die Mitschrift gibt, läuft das nachgebaute `attach`. */
-  const attachStarted = (attachId) =>
-    waitUntil(() => attachRunning(attachId), { timeoutMsg: `Das nachgebaute attach für ${attachId} startete nicht.` })
-
   return { runInBackground, attachStarted }
 }

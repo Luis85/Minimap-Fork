@@ -14,7 +14,7 @@ import {
   withDialogs
 } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
-import { ausgangslage, folder } from './ausgangslage.mjs'
+import { useStartState, folder } from './ausgangslage.mjs'
 
 const otherName = 'Suedlicht'
 const cannotOpen = 'Dieser Ordner lässt sich nicht öffnen.'
@@ -23,7 +23,7 @@ const notice = (role) => page().getByRole(role).filter({ hasText: cannotOpen })
 
 nordlicht(({ openProject, start, startPage, switchToProjectWindow }) => {
   test.describe('Projekt aufnehmen › Ordner öffnen', () => {
-    ausgangslage({ folders: [otherName] })
+    useStartState({ folders: [otherName] })
 
     test('Der gewählte Ordner öffnet sich im eigenen Fenster und ersetzt das bisherige', async () => {
       await test.step('Startseite', async () => {

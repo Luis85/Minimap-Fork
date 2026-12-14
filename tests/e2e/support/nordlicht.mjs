@@ -1,4 +1,4 @@
-import { readFile, rm, writeFile } from 'node:fs/promises'
+import { rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { projectName } from '../fixtures/fixtures.mjs'
 import {
@@ -18,6 +18,7 @@ import {
   e2eRoot
 } from './harness.mjs'
 import { host } from './driver.mjs'
+import { restoreAgents, seededAgentsText } from './start-state.mjs'
 import {
   projectCard,
   startTitle,
@@ -42,11 +43,8 @@ export function nordlicht(define) {
      * (codebase-quality/57 und 59).
      */
     let keptWindow
-    /** Die Liste der Sessions, wie die Vorlage sie anlegt. */
-    let seededAgents
 
     test.beforeAll(async () => {
-      seededAgents = await readFile(join(e2eRoot, 'agents.json'), 'utf8')
       // Lief der Fall „Erster Start ohne claude“ nicht, etwa mit `--grep`, steht noch dessen Seite da.
       await rm(join(e2eRoot, 'claude-fehlt'), { force: true })
       await ensureClaude()
@@ -82,7 +80,7 @@ export function nordlicht(define) {
     test.afterEach(async () => {
       // Bricht Playwright einen Fall wegen der Zeit ab, läuft dessen `finally` nicht mehr rechtzeitig:
       // Seine Sessions blieben sonst in der Liste, und die Fälle danach griffen deren Kacheln.
-      await writeFile(join(e2eRoot, 'agents.json'), seededAgents)
+      await restoreAgents()
       keptWindow = await reusableProjectWindow()
       if (keptWindow) {
         try {
@@ -125,7 +123,7 @@ export function nordlicht(define) {
      */
     async function waitForSeededActivity() {
       const seeded = JSON.stringify(
-        JSON.parse(seededAgents)
+        JSON.parse(seededAgentsText())
           .map(({ sessionId }) => sessionId)
           .sort()
       )

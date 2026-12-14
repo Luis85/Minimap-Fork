@@ -5,8 +5,10 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { byRole, e2eRoot, inPage, keys, test, waitUntil } from '../../support/harness.mjs'
 import { project } from '../../support/shared.mjs'
+import { restoreAgents, runInBackground as runSessions } from '../../support/start-state.mjs'
 
-const agentsFile = join(e2eRoot, 'agents.json')
+export { attachRunning, attachStarted } from '../../support/start-state.mjs'
+
 const transcriptFolder = join(e2eRoot, 'claude', 'projects', project.replace(/[^a-zA-Z0-9]/g, '-'))
 
 export const fileRow = (name) => byRole('treeitem', name)
@@ -18,13 +20,6 @@ export const unsavedQuestion = (name) => byRole('dialog', `„${name}“ hat ung
 export const showFiles = () => byRole('tab', 'Dateien').click()
 const inProject = (name) => join(project, name)
 export const read = (name) => readFile(inProject(name), 'utf8')
-/** Was in der PTY einer Session ankam, wie es das nachgebaute `claude attach` las. */
-const received = (attachId) => readFile(join(e2eRoot, `eingabe-${attachId}`), 'utf8')
-export const attachRunning = (attachId) =>
-  received(attachId).then(
-    () => true,
-    () => false
-  )
 
 /** Setzt die Schreibmarke ans Ende des Textes und tippt. */
 export async function typeAtEnd(text) {
@@ -39,16 +34,12 @@ export async function typeAtEnd(text) {
  * Hängt die Hooks des Jobs an den umgebenden `describe` und gibt zurück, womit eine Journey ihre
  * Ausgangslage anlegt. Alles davon räumt `afterEach` auf.
  */
-export function ausgangslage() {
-  let agents
+export function useStartState() {
   /** Pfade, die `afterEach` löscht (Dateien, Ordner, Transkripte, Mitschriften). */
   const created = new Set()
 
-  test.beforeAll(async () => {
-    agents = await readFile(agentsFile, 'utf8')
-  })
   test.afterEach(async () => {
-    await writeFile(agentsFile, agents)
+    await restoreAgents()
     await Promise.all([...created].map((path) => rm(path, { recursive: true, force: true })))
     created.clear()
   })
@@ -72,16 +63,12 @@ export function ausgangslage() {
    * bekommt die Session ein Transkript mit diesem Namen, wie Claude Code es schreibt.
    */
   async function runInBackground(...running) {
-    const entries = []
-    for (const { sessionId, attachId, status = 'idle', title } of running) {
+    for (const { sessionId, attachId, title } of running) {
       created.add(join(e2eRoot, `eingabe-${attachId}`))
-      entries.push({ sessionId, id: attachId, kind: 'background', status, cwd: project, startedAt: Date.now() })
       if (title) await writeTranscript(sessionId, title)
     }
     // Eine Session der Vorlage mit derselben ID läuft für diese Journey anders: Ihr Eintrag weicht.
-    const ids = new Set(entries.map(({ sessionId }) => sessionId))
-    const seeded = JSON.parse(agents).filter(({ sessionId }) => !ids.has(sessionId))
-    await writeFile(agentsFile, JSON.stringify([...seeded, ...entries]))
+    await runSessions(...running.map(({ sessionId, attachId, status }) => ({ sessionId, attachId, status })))
   }
 
   async function writeTranscript(sessionId, title) {
@@ -105,10 +92,6 @@ export function ausgangslage() {
 
   return { make, makeFolder, runInBackground, forget }
 }
-
-/** Sobald es die Mitschrift gibt, läuft das nachgebaute `attach` der Session. */
-export const attachStarted = (attachId) =>
-  waitUntil(() => attachRunning(attachId), { timeoutMsg: `Das nachgebaute attach für ${attachId} startete nicht.` })
 
 /**
  * Der Hauptprozess liest `agents.json` nur alle 2 s; erst wenn er die Session laufen sieht, fragt

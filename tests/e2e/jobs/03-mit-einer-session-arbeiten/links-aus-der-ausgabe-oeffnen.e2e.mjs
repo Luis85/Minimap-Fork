@@ -7,7 +7,7 @@ import { host } from '../../support/driver.mjs'
 import { preview, readmeShot } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { textCenter } from '../../support/terminal-text.mjs'
-import { ausgangslage, openTile, sessionPane, sessionTitle, terminalInput } from './ausgangslage.mjs'
+import { useStartState, openTile, sessionPane, sessionTitle, terminalInput } from './ausgangslage.mjs'
 
 const question = () => byRole('alertdialog', 'Link öffnen?')
 // ohne Namen: Den Handzeiger über einem Dateilink setzt xterm als Klasse, ohne zugänglichen Namen.
@@ -47,7 +47,7 @@ async function clickAt(point) {
 
 nordlicht(({ openProject }) => {
   test.describe('Mit einer Session arbeiten › Links aus der Ausgabe öffnen', () => {
-    const { runInBackground, attachStarted } = ausgangslage()
+    const { runInBackground, attachStarted } = useStartState()
     let external
     test.beforeEach(async () => {
       external = await host.mockShell('openUrl')

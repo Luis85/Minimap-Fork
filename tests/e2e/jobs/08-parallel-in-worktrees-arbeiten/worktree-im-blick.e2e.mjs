@@ -6,7 +6,7 @@ import { nordlicht } from '../../support/nordlicht.mjs'
 import { project } from '../../support/shared.mjs'
 import {
   answerGit,
-  ausgangslage,
+  useStartState,
   gitDir,
   main,
   repoWithWorktree,
@@ -53,7 +53,7 @@ const statusBar = () => page().getByRole('contentinfo')
 
 nordlicht(({ openProject }) => {
   test.describe('Parallel in Worktrees arbeiten › Sehen, wie weit ein Worktree ist', () => {
-    const { runInBackground } = ausgangslage()
+    const { runInBackground } = useStartState()
 
     // Antworten von git aus `git-antworten.json`; die Session im Worktree kommt von außen, über agents.json.
     test('Kachel, Reiter, Ansicht und Kopf der Session nennen den Worktree mit Zustand, Commits und Dateien', async () => {

@@ -4,8 +4,8 @@ import { mkdir, readFile, rm, stat, utimes, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { byRole, e2eRoot, exists, expect, test } from '../../support/harness.mjs'
 import { project } from '../../support/shared.mjs'
+import { restoreAgents, runAgents } from '../../support/start-state.mjs'
 
-const agentsFile = join(e2eRoot, 'agents.json')
 export const transcripts = join(e2eRoot, 'claude', 'projects', project.replace(/[^a-zA-Z0-9]/g, '-'))
 export const sessionId = (number) => `00000000-0000-4000-8000-${String(number).padStart(12, '0')}`
 export const transcriptOf = (id) => join(transcripts, `${id}.jsonl`)
@@ -33,16 +33,14 @@ export const background = (id, attachId, status = 'idle') => ({
 export const line = (id, entry) => `${JSON.stringify({ sessionId: id, cwd: project, ...entry })}\n`
 
 /**
- * Hängt die Hooks des Jobs an den umgebenden `describe`: liest `agents.json` und die Transkripte, die
- * Journeys ändern, und schreibt sie nach jeder Journey zurück, samt Zeitstempel; löscht Subagents,
+ * Hängt die Hooks des Jobs an den umgebenden `describe`: schreibt nach jeder Journey `agents.json` der
+ * Vorlage zurück und die Transkripte, die Journeys ändern, wie `beforeAll` sie las, samt Zeitstempel; löscht Subagents,
  * Ticket und gestartete Session. Die Seitenleiste steht danach wieder auf „Dateien“ (der Reiter
  * bleibt je Ordner im Profil, die Fälle danach erwarten den Explorer).
  */
-export function ausgangslage() {
-  let agents
+export function useStartState() {
   const saved = new Map()
   test.beforeAll(async () => {
-    agents = await readFile(agentsFile, 'utf8')
     for (const id of touched) {
       const file = transcriptOf(id)
       const { atime, mtime } = await stat(file)
@@ -50,7 +48,7 @@ export function ausgangslage() {
     }
   })
   test.afterEach(async () => {
-    await writeFile(agentsFile, agents)
+    await restoreAgents()
     for (const [file, { text, atime, mtime }] of saved) {
       await writeFile(file, text)
       await utimes(file, atime, mtime)
@@ -65,13 +63,13 @@ export function ausgangslage() {
     }
   })
 
-  /** Diese Sessions laufen zusätzlich, wie `claude agents` sie meldet; vor `openProject()` oder mitten in der Journey. */
-  const run = (...extra) => writeFile(agentsFile, JSON.stringify([...JSON.parse(agents), ...extra]))
-  /** Wie `run`, nur ohne die Session `id` der Vorlage. */
-  const runInstead = (id, ...extra) =>
-    writeFile(agentsFile, JSON.stringify([...JSON.parse(agents).filter((agent) => agent.sessionId !== id), ...extra]))
+  /**
+   * Diese Sessions laufen zusätzlich, wie `claude agents` sie meldet; vor `openProject()` oder mitten
+   * in der Journey. Ein Eintrag der Vorlage mit derselben ID weicht.
+   */
+  const run = runAgents
 
-  return { run, runInstead }
+  return { run }
 }
 
 /** Ein Feature „Baum“ mit Ticket 01, an dem die Session `linked` hängt. */

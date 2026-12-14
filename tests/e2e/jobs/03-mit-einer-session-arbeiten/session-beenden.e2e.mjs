@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { byRole, e2eRoot, expect, test } from '../../support/harness.mjs'
 import { isWindows, withDialogs } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
-import { ausgangslage, openTile, sessionTitle, terminalInput } from './ausgangslage.mjs'
+import { useStartState, openTile, sessionTitle, terminalInput } from './ausgangslage.mjs'
 
 const attachId = 'beenden03'
 const more = () => byRole('button', 'Weitere Aktionen')
@@ -16,7 +16,7 @@ const operations = () => byRole('complementary', 'Session-Vorgänge')
 
 nordlicht(({ openProject }) => {
   test.describe('Mit einer Session arbeiten › Session beenden', () => {
-    const { runInBackground, attachStarted } = ausgangslage()
+    const { runInBackground, attachStarted } = useStartState()
 
     test('Die Session ist beendet, Fortschritt und Ergebnis stehen im Fenster', async () => {
       await withDialogs(async ({ message }) => {

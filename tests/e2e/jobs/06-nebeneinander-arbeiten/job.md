@@ -10,9 +10,9 @@ Aus Nordlicht (`seedFixtures`): Umgebung Nordlicht mit `README.md` und `docs/Kon
 
 `ausgangslage.mjs` legt zusätzlich an:
 
-- **Sessions im Hintergrund:** „Startseite entwerfen“ (`…0003`) und, wo eine Journey zwei braucht, „Navigation abstimmen“ (`…0001`) als `background`, `idle` in `agents.json`, je Journey mit eigener `attachId`. `beforeAll` liest `agents.json`, `afterEach` schreibt sie zurück.
+- **Sessions im Hintergrund:** „Startseite entwerfen“ (`…0003`) und, wo eine Journey zwei braucht, „Navigation abstimmen“ (`…0001`) als `background`, `idle` in `agents.json`, je Journey mit eigener `attachId`. `afterEach` schreibt `agents.json` der Vorlage zurück (aus `seedFixtures`, nicht von der Platte).
 - **Dateien:** `zweite-notiz.md` („zwei“), `dritte-notiz.md` („drei“) und `notiz.txt` („notiz“) im Projekt; `afterEach` schreibt sie zurück, `afterAll` löscht sie.
-- **Profil:** `settings.json` (Breite der Seitenleiste, Reiter) und `workspace-library.json` (Vorlagen und Ansichten) liest `beforeAll`; `afterEach` schreibt sie zurück oder löscht sie. `layouts.json` setzt der Rahmen `nordlicht()` zurück.
+- **Profil:** Breite und Reiter der Seitenleiste (`settings.json`) setzt `afterEach` auf die Vorlage zurück (keine gewählt): über die App, denn der Hauptprozess liest die Datei nur einmal, und in die Datei für den nächsten Start. `workspace-library.json` (Vorlagen und Ansichten) löscht Use Case 6 vor jeder Journey und am Ende, ohne Fenster der Umgebung. `layouts.json` setzt der Rahmen `nordlicht()` zurück.
 
 ## 1. Datei neben ein Terminal ziehen
 

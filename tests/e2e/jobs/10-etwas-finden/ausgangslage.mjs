@@ -1,12 +1,15 @@
 // Ausgangslage für Job 10 „Etwas finden“ (job.md): Nordlicht und dazu, je Journey, Dateien, ein Ticket,
 // ein Chat oder eine Session im Hintergrund. `afterEach` stellt alles zurück, auch nach einem Abbruch.
-import { cp, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
+import { cp, mkdir, rm, stat, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { Key, byRole, e2eRoot, exists, expect, keys, test, waitUntil } from '../../support/harness.mjs'
+import { sessionTitles } from '../../fixtures/fixtures.mjs'
+import { Key, byRole, exists, expect, keys, test } from '../../support/harness.mjs'
 import { project } from '../../support/shared.mjs'
+import { attachStarted, restoreAgents, runInBackground } from '../../support/start-state.mjs'
 
-const agentsFile = join(e2eRoot, 'agents.json')
+export { received } from '../../support/start-state.mjs'
+
 const inProject = (path) => join(project, ...path.split('/'))
 
 /** Der Chat „Projektübergabe“ aus `fixtures/agent-inbox`. */
@@ -16,11 +19,7 @@ const chatFixture = fileURLToPath(new URL(`../../../../fixtures/agent-inbox/${ch
 const chatFolder = `.minimap/chats/${chatId}`
 
 /** Die beendete Session aus Nordlicht (`seedFixtures`), die eine Journey im Hintergrund laufen lässt. */
-export const sessionTitle = 'Startseite entwerfen'
-const sessionId = '00000000-0000-4000-8000-000000000003'
-
-/** Was in der PTY der Session ankam, wie es das nachgebaute `claude attach` las. */
-export const received = (attachId) => readFile(join(e2eRoot, `eingabe-${attachId}`), 'utf8')
+export const sessionTitle = sessionTitles.finished
 
 // Die Suche und ihre Teile, wie der Nutzer sie sieht. Die Reiter „Dateien“ und „Sessions“ gibt es
 // auch in der Seitenleiste: Alles der Suche steht darum im Dialog.
@@ -32,7 +31,7 @@ export const hit = (start) => byRole('option', start, searchDialog())
 /** Der markierte Treffer, am Anfang seines Namens erkannt. */
 export const selectedHit = (start) => searchDialog().getByRole('option', { name: start, selected: true }).first()
 /** Die Lupe in der Titelzeile. */
-export const lupe = () => byRole('button', 'Suchen')
+export const searchButton = () => byRole('button', 'Suchen')
 /** Die Seitenleiste, am Reiter erkannt: „Dateien“ oder „Work“. */
 export const sidebarTab = (name) => byRole('tab', name)
 
@@ -41,17 +40,12 @@ export const sidebarTab = (name) => byRole('tab', name)
  * Ausgangslage herstellt. `afterEach` schreibt `agents.json` zurück, löscht, was `make` und `seedChat`
  * anlegten, und stellt die Seitenleiste wieder auf „Dateien“ (der Reiter bleibt je Ordner im Profil).
  */
-export function ausgangslage() {
-  let agents
+export function useStartState() {
   /** Pfade, die `afterEach` löscht: jeweils der oberste Ordner, den es vorher nicht gab. */
   const created = new Set()
 
-  test.beforeAll(async () => {
-    agents = await readFile(agentsFile, 'utf8')
-  })
-
   test.afterEach(async () => {
-    await writeFile(agentsFile, agents)
+    await restoreAgents()
     await Promise.all([...created].map((path) => rm(inProject(path), { recursive: true, force: true })))
     created.clear()
     // Eine Journey, die mit offener Suche endet oder abbrach: Die Suche liegt modal über der Seitenleiste.
@@ -92,23 +86,6 @@ export function ausgangslage() {
     await cp(chatFixture, inProject(chatFolder), { recursive: true })
     for (const [name, content] of Object.entries(extra)) await writeFile(join(inProject(chatFolder), name), content)
   }
-
-  /** Die Session „Startseite entwerfen“ läuft für diese Journey im Hintergrund; vor `openProject()` aufrufen. */
-  async function runInBackground(attachId) {
-    const agent = { sessionId, id: attachId, kind: 'background', status: 'idle', cwd: project, startedAt: Date.now() }
-    await writeFile(agentsFile, JSON.stringify([...JSON.parse(agents), agent]))
-  }
-
-  /** Sobald es die Mitschrift gibt, läuft das nachgebaute `attach`. */
-  const attachStarted = (attachId) =>
-    waitUntil(
-      () =>
-        received(attachId).then(
-          () => true,
-          () => false
-        ),
-      { timeoutMsg: `Das nachgebaute attach für ${attachId} startete nicht.` }
-    )
 
   return { make, track, seedChat, runInBackground, attachStarted }
 }

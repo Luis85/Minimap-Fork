@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process'
 import { Key, byRole, expect, find, keys, test } from '../../support/harness.mjs'
 import { isWindows } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
-import { ausgangslage, pasted, received, sessionTitle } from './ausgangslage.mjs'
+import { useStartState, pasted, received, sessionTitle } from './ausgangslage.mjs'
 
 const attachId = 'ablage05'
 // ohne Namen: Das Feld der Session im Vollbild hat keinen zugänglichen Namen, nur ihr Terminal.
@@ -26,7 +26,7 @@ const paths = pasted('"C:\\Ordner mit Leerzeichen\\a.txt" C:\\b.txt ')
 
 nordlicht(({ openProject }) => {
   test.describe('Agenten Kontext geben › Dateien und Bild aus der Zwischenablage einfügen', () => {
-    const { runInBackground, attachStarted } = ausgangslage({ clipboard: isWindows })
+    const { runInBackground, attachStarted } = useStartState({ clipboard: isWindows })
 
     ;(isWindows ? test : test.skip)(
       'Kopiertes Bild und kopierte Dateien kommen mit Strg+V bei der Session an',

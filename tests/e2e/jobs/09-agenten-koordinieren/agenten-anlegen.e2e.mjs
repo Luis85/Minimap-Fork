@@ -4,7 +4,7 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { byRole, expect, find, test } from '../../support/harness.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
-import { agentRoot, ausgangslage, inboxNav, openInbox } from './ausgangslage.mjs'
+import { agentRoot, useStartState, inboxNav, openInbox } from './ausgangslage.mjs'
 
 // Der Dialog heißt wie sein Schritt („Agenten“, „Agent anlegen“, der Name des Agenten); fest ist nur der Bezug.
 const dialog = () => find('dialog[aria-labelledby="inbox-profile-title"]')
@@ -21,7 +21,7 @@ async function createProfile(name) {
 
 nordlicht(({ openProject }) => {
   test.describe('Agenten koordinieren › Agenten einrichten', () => {
-    ausgangslage()
+    useStartState()
 
     test('Die neuen Agenten liegen als Profile in .minimap/agents, und die Umbenennung behält die ID', async () => {
       await test.step('Umgebung Nordlicht öffnen, Inbox, Reiter „Agenten“', async () => {

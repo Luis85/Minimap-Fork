@@ -5,7 +5,7 @@
 import { byRole, expect, test } from '../../support/harness.mjs'
 import { owner } from '../../support/inbox-fixture.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
-import { ausgangslage, chatRow, chatText, conversation, openChat, openInbox, writeProfile } from './ausgangslage.mjs'
+import { useStartState, chatRow, chatText, conversation, openChat, openInbox, writeProfile } from './ausgangslage.mjs'
 
 const relay = 'agent:e2e-inbox-relay'
 const reviewer = 'agent:e2e-inbox-review'
@@ -17,7 +17,7 @@ const delivery = (agent) => byRole('button', new RegExp(`^an ${agent}`))
 
 nordlicht(({ openProject }) => {
   test.describe('Agenten koordinieren › Agenten geben Arbeit weiter', () => {
-    const state = ausgangslage()
+    const state = useStartState()
 
     /** Ein neuer Chat mit einer ersten Nachricht, wie ihn Mensch oder Agent von außen anlegen. */
     async function chat(title, from, to, body, fields = {}) {

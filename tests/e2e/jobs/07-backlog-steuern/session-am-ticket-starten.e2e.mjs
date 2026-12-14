@@ -5,14 +5,14 @@ import { nordlicht } from '../../support/nordlicht.mjs'
 import { backToGrid, project } from '../../support/shared.mjs'
 import {
   agentsFile,
-  ausgangslage,
+  useStartState,
   board,
   column,
   fileMatches,
   openBoard,
   ticket,
   ticketChip,
-  zwei
+  ticketTwo
 } from './ausgangslage.mjs'
 
 const file = ticket('02-zwei.md')
@@ -30,7 +30,7 @@ const live = {
 
 nordlicht(({ openProject }) => {
   test.describe('Backlog steuern › Session an einem Ticket starten', () => {
-    ausgangslage()
+    useStartState()
 
     // `claude --bg` gelingt ohne Terminal mit dem Auftrag „langsamer Start“ (tests/fakes/platform.ts).
     test('Die Session startet mit eigenem Auftrag am Ticket, und das Ticket rückt nach „Bauen“', async () => {
@@ -76,7 +76,7 @@ nordlicht(({ openProject }) => {
 
     // Die laufende Session kommt von außen: ein Eintrag in agents.json, wie `claude agents` ihn meldet.
     test('Läuft schon eine Session am Ticket, führt die Rückfrage zu ihr und Zurück wieder ins Board', async () => {
-      const linked = `---\nsessions: ["${live.sessionId}"]\n---\n${zwei}`
+      const linked = `---\nsessions: ["${live.sessionId}"]\n---\n${ticketTwo}`
       await test.step('Session am Ticket laufen lassen, Board Alpha öffnen', async () => {
         const agents = JSON.parse(await readFile(agentsFile, 'utf8'))
         await writeFile(agentsFile, JSON.stringify([...agents, { ...live, cwd: project, startedAt: Date.now() }]))

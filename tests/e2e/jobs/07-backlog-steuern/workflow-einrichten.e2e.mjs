@@ -6,7 +6,7 @@ import { host } from '../../support/driver.mjs'
 import { expectWindows, showStartPage, startTitle } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import {
-  ausgangslage,
+  useStartState,
   backlog,
   column,
   featureRow,
@@ -20,7 +20,7 @@ const dialog = () => byRole('dialog', 'Workflow konfigurieren')
 
 nordlicht(({ openProject, start }) => {
   test.describe('Backlog steuern › Workflow einrichten', () => {
-    ausgangslage()
+    useStartState()
 
     test('Tickets aus dem eigenen Basisordner stehen in der umbenannten Spalte, auch nach dem Wiederöffnen', async () => {
       await test.step('Umgebung Nordlicht öffnen, im Feature Backlog „Workflow konfigurieren“', async () => {
