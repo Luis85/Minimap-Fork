@@ -361,12 +361,13 @@ AltGr-Zeichen und Akzent-Tasten fasst die App nicht an. Unter macOS gelten Cmd+C
 
 ## Tastenkürzel
 
-Die Kürzel aus dem Menü stehen auch in den Tooltips der Knöpfe. Sie kommen aus dem Befehls-Register (`src/shared/app-menu-commands.ts`, `src/shared/commands.ts`).
+Alle Kürzel zeigt die App selbst: **Hilfe → Tastenkürzel**, Cmd+/ (Windows und Linux: F1) oder `?` öffnen eine Übersicht nach Bereichen mit Filter, im Fenster der Startseite nur mit den Kürzeln, die dort gelten. Die Kürzel aus dem Menü stehen auch in den Tooltips der Knöpfe. Sie kommen aus dem Befehls-Register (`src/shared/app-menu-commands.ts`, `src/shared/commands.ts`).
 
 | macOS | Windows | Menü | Wo | Wirkung |
 | --- | --- | --- | --- | --- |
 | Cmd+N | Ctrl+N | Datei | Umgebungsfenster | Neue Session per Schnellstart |
 | Cmd+Shift+N | Ctrl+Shift+N | Datei | Umgebungsfenster, auch aus dem Terminal | Dialog „Neue Session“ |
+| Ctrl+Shift+T | Ctrl+Shift+T | Datei | Umgebungsfenster, auch aus dem Terminal | Neues Terminal (auch unter macOS mit Ctrl) |
 | Cmd+K | Ctrl+K | – | Jedes Fenster, auch aus dem Terminal | Suche mit dem Reiter **Alle** |
 | Cmd+P | Ctrl+P | Datei | Umgebungsfenster | Suche mit dem Reiter **Dateien** |
 | Cmd+F | Ctrl+F | – | Umgebungsfenster, auch aus dem Terminal | Suche mit dem Reiter **Sessions**; auf Board, Feature Backlog und Inbox der Filter der Seite |
@@ -374,6 +375,9 @@ Die Kürzel aus dem Menü stehen auch in den Tooltips der Knöpfe. Sie kommen au
 | Cmd+S | Ctrl+S | Datei | Umgebungsfenster | Datei der aktiven Hälfte speichern |
 | Cmd+Shift+R | Ctrl+Shift+R | Gehe zu | Umgebungsfenster, auch aus dem Terminal | Zurück zum Raster (bis git/06 Cmd+Shift+G) |
 | Cmd+Shift+G | Ctrl+Shift+G | Ansicht | Umgebungsfenster, auch aus dem Terminal | Git-Leiste öffnen und schließen (git/06, G6) |
+| Cmd+Shift+F | Ctrl+Shift+F | Gehe zu | Umgebungsfenster, auch aus dem Terminal | Feature Backlog |
+| Cmd+[, Cmd+] | Alt+←, Alt+→ | – | Umgebungsfenster | Zurück und Vor im Verlauf der Ansichten |
+| Cmd+Shift+L | Ctrl+Shift+L | – | Umgebungsfenster | Workspace wechseln |
 | Cmd+Shift+E | Ctrl+Shift+E | Gehe zu | Umgebungsfenster, auch aus dem Terminal | Seitenleiste: Reiter **Explorer**, Fokus in den Baum; im schmalen Fenster öffnet die Schublade |
 | Cmd+Shift+S | Ctrl+Shift+S | Gehe zu | Umgebungsfenster, auch aus dem Terminal | Seitenleiste: Reiter **Sessions**, Fokus in den Session-Baum; im schmalen Fenster öffnet die Schublade. Ersetzt „Session wechseln“ |
 | Cmd+Shift+A | Ctrl+Shift+A | Gehe zu | Umgebungsfenster, auch aus dem Terminal | Nächste Session, die dich braucht, reihum in der Folge des Rasters; ist der Reiter **Sessions** offen, klappt der Baum bis zu ihr auf |
@@ -382,6 +386,9 @@ Die Kürzel aus dem Menü stehen auch in den Tooltips der Knöpfe. Sie kommen au
 | Cmd+Shift+M | Ctrl+Shift+M | Gehe zu | Umgebungsfenster, auch aus dem Terminal | Aktives Feld vorübergehend vergrößern und zurück |
 | Cmd+Shift+W | Ctrl+Shift+W | Gehe zu | Umgebungsfenster, auch aus dem Terminal | Aktives Feld schließen, bei ungespeicherten Änderungen mit Rückfrage |
 | Cmd+Alt+Pfeil | Ctrl+Alt+Pfeil | Gehe zu | Umgebungsfenster, auch aus dem Terminal | Nachbarfeld in Pfeilrichtung aktiv machen; ein vergrößertes Feld stellt die Anordnung zuerst wieder her; die App sagt das neue Feld an („Feld 2 von 4: Titel, Status“) |
+| Cmd+0, Cmd+Plus, Cmd+- | Ctrl+0, Ctrl+Plus, Ctrl+- | Ansicht | Jedes Fenster | Originalgröße, Vergrößern, Verkleinern |
+| Cmd+/ | F1 | Hilfe | Jedes Fenster, auch aus dem Terminal | Übersicht **Tastenkürzel** öffnen und wieder schließen; nicht über einem anderen Dialog, Popup oder Menü |
+| `?` | `?` | – | Jedes Fenster, nicht beim Tippen in Textfeld, Editor oder Terminal | Übersicht **Tastenkürzel** öffnen; dort und in ihrem Filter bleibt `?` ein Zeichen, im Terminal für `claude` |
 | Cmd+W | Ctrl+W | Datei | Jedes Fenster; unter Windows nicht aus dem Terminal | Fenster schließen |
 | Cmd+Q | – | Minimap | App | App beenden, bei laufenden Sessions mit Rückfrage |
 | Alt-Klick auf **Neue Session** | Alt-Klick | – | Raster | Dialog „Neue Session“ |
@@ -390,6 +397,9 @@ Die Kürzel aus dem Menü stehen auch in den Tooltips der Knöpfe. Sie kommen au
 | Umschalt+F10, Kontextmenü-Taste | dieselben | – | Explorer | Menü des Eintrags |
 | `/` | `/` | – | Session-Baum | Suche mit dem Reiter **Sessions** |
 | `/` | `/` | – | Board | Fokus in den Filter des Boards |
+| N | N | – | Board | Neues Ticket |
+| Alt+←, Alt+→ | Alt+←, Alt+→ | – | Board, Fokus auf einem Ticket | Ticket eine Spalte zurück oder weiter |
+| Entf | Entf | – | Startseite, zuletzt geöffnet | Ordner aus der Liste entfernen, mit „Rückgängig“ |
 | Pfeiltasten, Enter | dieselben | – | Suche, Dateiauswahl, Startordner im Dialog | Treffer wählen und öffnen |
 | Cmd+Enter | Ctrl+Enter | – | Suche | Session, Datei oder Terminal daneben in einem neuen Feld öffnen |
 | Ctrl+Tab, Ctrl+Shift+Tab | dieselben | – | Suche | Nächster und voriger Reiter |
@@ -399,4 +409,4 @@ Die Kürzel aus dem Menü stehen auch in den Tooltips der Knöpfe. Sie kommen au
 
 Im Fenster der Startseite sind **Neue Session**, **Datei suchen**, **Speichern** und alles unter **Gehe zu** aus.
 
-Im Vollbild-Terminal gehen die übrigen Tasten an `claude`, auch Esc, Ctrl+N, Ctrl+P, Ctrl+S, Ctrl+O und Ctrl+W. Unter Windows nimmt Ctrl+Shift mit einem Buchstaben aus der Tabelle `claude` nichts weg: Das Terminal schickt dafür dasselbe Zeichen wie für Ctrl mit dem Buchstaben, und das bleibt bei `claude`. Darum öffnet unter Windows Ctrl+Shift+O den Ordner, denn Ctrl+O zeigt in Claude Code das Transcript.
+Im Vollbild-Terminal gehen die übrigen Tasten an `claude`, auch Esc, `?`, Ctrl+N, Ctrl+P, Ctrl+S, Ctrl+O und Ctrl+W. F1 geht unter Windows und Linux nicht an `claude`, sondern öffnet die Übersicht; Ctrl+/ bleibt bei `claude` (das Terminal schickt dafür Ctrl+_, in Claude Code „Rückgängig“). Unter Windows nimmt Ctrl+Shift mit einem Buchstaben aus der Tabelle `claude` nichts weg: Das Terminal schickt dafür dasselbe Zeichen wie für Ctrl mit dem Buchstaben, und das bleibt bei `claude`. Darum öffnet unter Windows Ctrl+Shift+O den Ordner, denn Ctrl+O zeigt in Claude Code das Transcript.

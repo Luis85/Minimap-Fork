@@ -6,7 +6,7 @@ Beispiele: „Datei suchen“ (`file-search`, ans Fenster, ausgeführt in `src/r
 
 ## Tasten
 
-Eine Schreibweise: Accelerator von Electron, `Mod` ist Cmd unter macOS und Strg sonst (`'Mod+Shift+G'`). Unterscheiden sich die Systeme mehr, je System: `{ darwin: 'Command+O', other: 'Control+Shift+O' }`. Unter Windows und Linux Strg+Umschalt, wo Strg allein `claude` gehört (Kommentar oben in `src/shared/app-menu-commands.ts`); `menuLettersWithCtrlShift` gibt diese Buchstaben dem Terminal, ohne dass man etwas einträgt. `scope: 'app'` für Kürzel des App-Menüs. Tooltips nehmen das Kürzel aus `shortcutsFor(host).command(kennung)` in `src/renderer/src/menus/shortcuts.ts`.
+Eine Schreibweise: Accelerator von Electron, `Mod` ist Cmd unter macOS und Strg sonst (`'Mod+Shift+G'`). Unterscheiden sich die Systeme mehr, je System: `{ darwin: 'Command+O', other: 'Control+Shift+O' }`. Unter Windows und Linux Strg+Umschalt, wo Strg allein `claude` gehört (Kommentar oben in `src/shared/app-menu-commands.ts`); `menuLettersWithCtrlShift` gibt diese Buchstaben dem Terminal, ohne dass man etwas einträgt; ebenso `menuFunctionKeys` eine Funktionstaste ohne Zusatztaste (F1 für die Übersicht der Tastenkürzel), die xterm.js sonst als Escape-Folge an `claude` schickte. Strg+/ meiden: Das Terminal schickt dafür Strg+_, in Claude Code „Rückgängig“. `scope: 'app'` für Kürzel des App-Menüs. Tooltips nehmen das Kürzel aus `shortcutsFor(host).command(kennung)` in `src/renderer/src/menus/shortcuts.ts`.
 
 ## Weg ans Fenster (`window: true`), in dieser Reihenfolge
 
