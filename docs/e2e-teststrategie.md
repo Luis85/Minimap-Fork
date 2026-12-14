@@ -63,6 +63,7 @@ Der Katalog ist aus [PRODUCT.md](../PRODUCT.md) („Product Purpose“, „Opera
 | [11](../tests/e2e/jobs/11-eine-shell-nutzen/job.md) | Eine Shell nutzen | Wenn ich selbst einen Befehl ausführen will, will ich eine Shell im Projekt öffnen. | Shell öffnen; beenden; übersteht das Neuladen; laufendes Programm nicht verlieren; Ausgabe nutzen |
 | [12](../tests/e2e/jobs/12-nichts-verlieren/job.md) | Nichts verlieren | Wenn ich ein Fenster oder die App schließe, will ich, dass laufende Arbeit und ungespeicherte Änderungen erhalten bleiben. | Ungespeichertes beim Schließen; beenden, während Sessions laufen; eben beendete Session zurückholen |
 | [13](../tests/e2e/jobs/13-aenderungen-nachvollziehen/job.md) | Änderungen nachvollziehen | Wenn Agenten etwas geändert haben, will ich sehen, was sich geändert hat und von wem, damit ich es prüfen kann. | Sehen, was sich geändert hat (Git-Leiste); einen Commit prüfen |
+| [14](../tests/e2e/jobs/14-ablaeufe-fuer-agenten-entwerfen/job.md) | Abläufe für Agenten entwerfen | Wenn Agenten eine Arbeit immer gleich erledigen sollen, will ich den Ablauf einmal entwerfen, durchspielen und freigeben, damit jeder Lauf ihm folgt. | Ablauf entwerfen und durchspielen; Ablauf freigeben und ausführen |
 
 **Schutz** ist kein eigener Job, sondern eine Eigenschaft der Wege. Dass Links und Programme aus dem Projekt nachfragen und die HTML-Vorschau abgeschottet ist, prüfen Journeys in den Jobs 03 und 04.
 

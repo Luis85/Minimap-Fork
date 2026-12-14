@@ -34,6 +34,7 @@ const TERMINAL = [J03, 'jobs/05-', 'jobs/11-', 'eigenschaften/raster', 'eigensch
 const WORKFLOW = ['jobs/07-', 'jobs/08-parallel-in-worktrees-arbeiten/tickets', 'eigenschaften/workflow-board']
 const FRAME = [J06]
 const GIT = [J13]
+const WORKFLOWS = ['jobs/14-']
 
 /**
  * Bereiche der Oberfläche → Anfänge der Spec-Pfade relativ zu tests/e2e/ (Job-Ordner, Use Cases,
@@ -43,6 +44,12 @@ const GIT = [J13]
  * @type {readonly (readonly [string, readonly string[]])[]}
  */
 export const AREAS = [
+  [`${RENDERER}workflows/`, WORKFLOWS],
+  [`${COMPONENTS}workflows/`, WORKFLOWS],
+  [`${RENDERER}stores/workflows`, WORKFLOWS],
+  [`${RENDERER}stores/workflow-runs`, WORKFLOWS],
+  [`${RENDERER}stores/workflow-assistant`, WORKFLOWS],
+  [`${RENDERER}composables/use-workflow-`, WORKFLOWS],
   [`${RENDERER}stores/git-branch`, [J13, 'jobs/08-parallel-in-worktrees-arbeiten/worktree-im-blick']],
   [`${RENDERER}stores/git-checkout`, [J13, 'jobs/08-parallel-in-worktrees-arbeiten/worktree-im-blick']],
   [`${COMPONENTS}git-bar/`, GIT],
