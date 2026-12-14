@@ -142,7 +142,7 @@ Ohne Session mit Status *läuft* endet die App ohne Rückfrage. Sessions mit and
 4. Über der Session stehen **Raster** und der Session-Wechsel. Bei ausreichend Platz führen bis zu zwei benannte Schnellwechsel direkt zu anderen Sessions. Wartende Sessions stehen zuerst. **Sessions** zeigt, wie viele andere Sessions gerade deine Aufmerksamkeit brauchen. Im Menü sind die Sessions nach Status gruppiert und bei wartenden Sessions steht die letzte Nachricht. Der Wechsel bleibt auch in der Leseansicht und Datei-Vorschau verfügbar.
 5. Die Session-Kopfzeile zeigt Titel, Status, Modell, Ort, Subagents und die verfügbaren Aktionen. Das Terminal darunter behält seine eigene Darstellung.
 6. Scheitert das Anhängen vor dem ersten Bild, steht die Meldung am Schritt, mit **Erneut versuchen**. Später steht sie im Terminal: „Öffnen nicht möglich: …“ oder „„claude attach“ wurde beendet (Code n).“
-7. Bricht die Verbindung ab (unter Windows, wenn ein PTY-Helfer endet), steht im Terminal „Die Terminalverbindung ist abgebrochen.“ Die App verbindet jedes Terminal einmal von selbst neu und sagt einmal je Fenster: „Die Verbindung zu den Terminals war kurz weg. Minimap verbindet sie neu, die Sessions liefen weiter.“ Klappt das nicht, bietet das Vollbild **Neu verbinden**.
+7. Bricht die Verbindung ab (unter Windows, wenn der PTY-Helfer endet), steht im Terminal „Die Terminalverbindung ist abgebrochen.“ Die App verbindet jedes Terminal einmal von selbst neu und sagt einmal je Fenster: „Die Verbindung zu den Terminals war kurz weg. Minimap verbindet sie neu, die Sessions liefen weiter.“ Klappt das nicht, bietet das Vollbild **Neu verbinden**.
 
 ## 7. Leseansicht
 

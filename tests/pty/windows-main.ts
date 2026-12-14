@@ -41,8 +41,7 @@ async function adapter() {
   const ready = new Promise<Record<string, unknown>>((resolve) => {
     markReady = resolve
   })
-  // Ein Helfer: Die Konformität gilt je Helfer, und `crashHelper` beendet genau diesen (technik/204).
-  current = windowsPty({ info: (_, details) => markReady(details), error: console.error }, addon, 1)
+  current = windowsPty({ info: (_, details) => markReady(details), error: console.error }, addon)
   current.warmUp()
   const limit = setTimeout(() => markReady({ error: 'Kein hello des Helfers' }), 20_000)
   const info = await ready

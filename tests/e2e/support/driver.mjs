@@ -485,15 +485,12 @@ export const host = {
 
   /** Hilfsprozesse der App. */
   process: {
-    /**
-     * Beendet jeden Hilfsprozess mit diesem Namen (`app.getAppMetrics`), etwa alle PTY-Helfer
-     * (technik/204). Liefert, ob es einen gab.
-     */
+    /** Beendet den Hilfsprozess mit diesem Namen (`app.getAppMetrics`). Liefert, ob es ihn gab. */
     kill: (name) =>
       main((electron, name) => {
-        const helpers = electron.app.getAppMetrics().filter((metric) => metric.name === name)
-        for (const helper of helpers) process.kill(helper.pid)
-        return helpers.length > 0
+        const helper = electron.app.getAppMetrics().find((metric) => metric.name === name)
+        if (helper) process.kill(helper.pid)
+        return !!helper
       }, name),
 
     /**

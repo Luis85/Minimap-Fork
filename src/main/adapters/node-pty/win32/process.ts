@@ -15,7 +15,7 @@ declare global {
 }
 
 /**
- * Ein Helfer für Terminals unter Windows (`pty.ts` startet bis zu drei). Der erste läuft ab
+ * Der Helfer für alle Terminals unter Windows (`pty.ts`). Er läuft ab
  * dem Start der App. node-pty ist nicht für mehrere Threads gebaut; ein eigener
  * Prozess ist der erprobte Weg (VS Code: `ptyHostMain.ts`).
  */

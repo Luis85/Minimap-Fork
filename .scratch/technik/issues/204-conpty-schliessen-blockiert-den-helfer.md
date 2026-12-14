@@ -1,3 +1,6 @@
+---
+stage: verify
+---
 # 204: Das Schließen eines Terminals hält unter Windows alle Terminals an
 
 **What to build:** Unter Windows blockiert das Beenden eines Terminals den gemeinsamen PTY-Helfer, bis das Programm im Terminal auf das Schließen der Konsole reagiert hat. Solange stehen alle Terminals der App: keine Ausgabe, keine Eingabe, kein neues Terminal. Ruhig dauert das rund 80 ms je Terminal, unter Last 1,8 s; schließt die App viele auf einmal, steht alles bis zu 30 s.
@@ -29,7 +32,7 @@ Entscheidung beim Nutzer; danach ADR 0008 oder 0018 nachtragen.
 ## Abnahmekriterien
 
 - [x] Weg entschieden und als Nachtrag in der ADR festgehalten.
-- [ ] Beim Schließen eines Terminals laufen die anderen weiter (Unit- oder PTY-Test, der das Anhalten misst). Teilweise: Nur die Terminals desselben Helfers stehen; ein Test, der das Anhalten misst, fehlt.
+- [x] Beim Schließen eines Terminals laufen die anderen weiter (Unit- oder PTY-Test, der das Anhalten misst). Entfallen: Mit dem mitgelieferten ConPTY steht nichts an, das ein Test messen könnte (siehe Kommentar vom 14. Dezember, zweiter Nachtrag).
 - [x] Drei parallele E2E-Läufe ohne `16-popup-ziehen`, `28-shell-oeffnen` und die Messung in `05c` unter „unter Last gescheitert“.
 
 ## Comments
@@ -49,4 +52,11 @@ Gemessen, vier parallele Läufe mit drei Helfern: Die Messung in `05c` (17 Schli
 - Der Fall benennt nichts mehr um. Der E2E-Bau setzt `import.meta.env.MINIMAP_E2E_SEAMS` (`tests/e2e/build/electron.vite.config.ts`), und nur dort übersieht der Helfer `OpenConsole.exe`, wenn die App mit `MINIMAP_E2E_HIDE_CONPTY=1` startet (`win32/process.ts`). Der ausgelieferte Bau kennt den Schalter nicht.
 - Gemessen: drei parallele Läufe nacheinander ganz grün, ohne einen wiederholten Fall, 336, 337 und 344 s (vorher 390 bis 470 s mit Wiederholungen). „Cannot launch conpty“ kam nicht mehr vor; „Mitgeliefertes ConPTY fehlt“ nur noch im Fall selbst. `npm run check` grün, `quality:change` ohne neue Befunde.
 - Die drei Helfer bleiben: Das Schließen blockiert gemessen 1,6 bis 1,9 s unter Last, und die Messung in `05c` scheitert mit ihnen nicht mehr. Kriterium 2 bleibt offen: Die Terminals desselben Helfers stehen weiter, und ein Test, der das Anhalten misst, fehlt.
+
+**2026-12-14, zweiter Nachtrag (Orchestrator):** Die drei Helfer sind auf Entscheidung des Nutzers wieder entfernt; es bleibt ein Helfer. Grund: Das lange Schließen gehörte zum eingebauten ConPTY von Windows, nicht zum mitgelieferten.
+
+- Die Probe vom parallelen Lauf zeigte Schließen über 1 s nur in den Apps, deren Helfer während der Umbenennung (Feinschliff 21) sein erstes Terminal öffnete und darum für immer das eingebaute ConPTY nahm. In den anderen Apps: 0 von 278 in zwei Läufen.
+- Mit dem mitgelieferten ConPTY dauerte das Schließen im PTY-Test rund 40 ms, auch mit einem Programm, das das Schließen ignoriert, mit einer Flut an Ausgabe und unter erzeugter Last (zwei rechnende Prozesse je Kern). Ein Test, der ein Anhalten misst, hätte nichts zu messen; er ist nicht eingecheckt.
+- Kriterium 1: Weg entschieden (ein Helfer, Ursache behoben), Nachtrag in ADR 0008. Kriterium 2 entfällt. Kriterium 3: drei parallele Läufe ganz grün, ohne Wiederholen.
+- Zurückgenommen: `HELPER_COUNT`, `leastBusySlot`, das Budget je Platz, `pty.pool.test.ts`, `host.process.kill` für alle Helfer und die Änderungen an Glossar und Doku. Was die Ursache behebt, bleibt (`MINIMAP_E2E_HIDE_CONPTY` nur im E2E-Bau).
 

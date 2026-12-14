@@ -1,6 +1,6 @@
 /**
- * PTY unter Windows: Die Terminals laufen in wenigen gemeinsamen Helfern
- * (`process.ts`, je ein `utilityProcess`; ADR 0008 mit Nachtrag technik/204). ConPTY lädt native Bibliotheken, und
+ * PTY unter Windows: Alle Terminals laufen in einem gemeinsamen Helfer
+ * (`process.ts`, ein `utilityProcess`). ConPTY lädt native Bibliotheken, und
  * node-pty ist nicht für mehrere Threads gebaut; ein eigener Prozess ist der
  * erprobte Weg (VS Code: `ptyHostMain.ts`).
  *
@@ -33,8 +33,6 @@ interface Terminal {
 
 /** Ein laufender Helfer und die Terminals, die zu ihm gehören. */
 interface Helper {
-  /** Sein Platz unter den Helfern. */
-  slot: number
   child: UtilityProcess
   terminals: Map<number, Terminal>
   /** Terminals, die in Folge nicht aufgingen; ein gelungener Start setzt sie zurück. */
@@ -56,21 +54,6 @@ const STDERR_TAIL = 2_000
 
 /** Eine Nachricht, die zu einem Terminal gehört. */
 type TerminalMessage = Extract<PtyMessage, { id: number }>
-
-/**
- * So viele Helfer höchstens. Das Schließen einer Pseudokonsole hält ihren Helfer an, bis das
- * Programm darin reagiert hat (unter Last gemessen 1,8 s), und mit ihm alle seine Terminals
- * (technik/204). Mehrere Helfer teilen das auf; jeder kostet rund 40 MB.
- */
-const HELPER_COUNT = 3
-
-/**
- * Der Platz für das nächste Terminal: der Helfer mit den wenigsten Terminals, bei
- * Gleichstand der vordere. Ein Platz ohne laufenden Helfer zählt mit null.
- */
-export function leastBusySlot(terminals: readonly number[]): number {
-  return terminals.reduce((best, count, slot) => (count < terminals[best]! ? slot : best), 0)
-}
 
 /** So lange wartet `PtyHandle.processes` auf den Helfer. */
 export const PROCESSES_LIMIT_MS = 2_000
@@ -119,20 +102,13 @@ export function jobObjectAddon(
   return candidates.find(exists) ?? candidates[0]!
 }
 
-/**
- * `addon`: der Pfad zum Addon des Job-Objekts (`jobObjectAddon`); ohne ihn laufen die Terminals wie vor terminal/25.
- * `helperCount`: wie viele Helfer höchstens (`HELPER_COUNT`); sie starten erst, wenn ein Terminal sie braucht.
- */
-export function windowsPty(log: Logger, addon?: string, helperCount = HELPER_COUNT): PtyPort {
-  const helpers: (Helper | undefined)[] = Array.from({ length: Math.max(1, helperCount) }, () => undefined)
+/** `addon`: der Pfad zum Addon des Job-Objekts (`jobObjectAddon`); ohne ihn laufen die Terminals wie vor terminal/25. */
+export function windowsPty(log: Logger, addon?: string): PtyPort {
+  let helper: Helper | undefined
   const restarts = helperRestarts()
   const blocked: PtyExit = { kind: 'host-lost', restartBlocked: true }
-  /** Offene Fragen nach Prozessen, nach ihrer Nummer, mit dem Helfer, der antworten soll. */
-  const asked = new Map<number, { helper: Helper; answer: (processes: readonly PtyProcess[] | undefined) => void }>()
-  /** Beantwortet die offenen Fragen, an `of` oder an alle, mit „unbekannt“. */
-  function forgetAsked(of?: Helper): void {
-    for (const open of [...asked.values()]) if (!of || open.helper === of) open.answer(undefined)
-  }
+  /** Offene Fragen nach Prozessen, nach ihrer Nummer. */
+  const asked = new Map<number, (processes: readonly PtyProcess[] | undefined) => void>()
   let nextRequest = 0
   let stopping = false
   let nextId = 0
@@ -149,7 +125,7 @@ export function windowsPty(log: Logger, addon?: string, helperCount = HELPER_COU
     helper: Helper
     terminal: Terminal
   }): Promise<readonly PtyProcess[] | undefined> {
-    if (known.terminal.exited || helpers[known.helper.slot] !== known.helper) return Promise.resolve(undefined)
+    if (known.terminal.exited || helper !== known.helper) return Promise.resolve(undefined)
     const request = ++nextRequest
     return new Promise((resolve) => {
       const limit = setTimeout(() => answer(undefined), PROCESSES_LIMIT_MS)
@@ -158,7 +134,7 @@ export function windowsPty(log: Logger, addon?: string, helperCount = HELPER_COU
         asked.delete(request)
         resolve(processes)
       }
-      asked.set(request, { helper: known.helper, answer })
+      asked.set(request, answer)
       try {
         known.helper.child.postMessage({ kind: 'processes', id: known.id, request } satisfies PtyRequest)
       } catch {
@@ -183,7 +159,7 @@ export function windowsPty(log: Logger, addon?: string, helperCount = HELPER_COU
     else if (message.kind === 'fatal') {
       log.error('ConPTY-Helfer: Ausnahme', message.stack)
     } else if (message.kind === 'processes') {
-      asked.get(message.request)?.answer(message.processes)
+      asked.get(message.request)?.(message.processes)
     } else if (message.kind === 'conpty-missing') {
       if (!reportedMissingConpty)
         log.error('Mitgeliefertes ConPTY fehlt, Terminals laufen mit dem eingebauten', message.path)
@@ -240,25 +216,24 @@ export function windowsPty(log: Logger, addon?: string, helperCount = HELPER_COU
     return lost.length
   }
 
-  function runningHelper(slot: number): Helper | { reason: 'blocked' } | { reason: 'fork'; error: unknown } {
+  function runningHelper(): Helper | { reason: 'blocked' } | { reason: 'fork'; error: unknown } {
     if (stopping || restarts.blocked) return { reason: 'blocked' }
-    const running = helpers[slot]
-    if (running) return running
-    restarts.starting(Date.now(), slot)
+    if (helper) return helper
+    restarts.starting(Date.now())
     try {
-      return startHelper(slot)
+      return startHelper()
     } catch (error) {
       restarts.lost(Date.now())
       return restarts.blocked ? { reason: 'blocked' } : { reason: 'fork', error }
     }
   }
 
-  function warmUp(slot = 0): void {
-    const result = runningHelper(slot)
+  function warmUp(): void {
+    const result = runningHelper()
     if ('reason' in result && result.reason === 'fork') log.error('ConPTY-Helfer starten', result.error)
   }
 
-  function startHelper(slot: number): Helper {
+  function startHelper(): Helper {
     // stderr lesen: Stürzt der Helfer ab, steht das Ende davon im Protokoll. stdout
     // liest niemand; eine Leitung dafür könnte volllaufen und den Helfer anhalten.
     const child = utilityProcess.fork(helperPath, addon ? [addon] : [], {
@@ -266,21 +241,21 @@ export function windowsPty(log: Logger, addon?: string, helperCount = HELPER_COU
       stdio: ['ignore', 'ignore', 'pipe']
     })
     const startedAt = Date.now()
-    const current: Helper = { slot, child, terminals: new Map(), failedOpens: 0 }
-    helpers[slot] = current
+    const current: Helper = { child, terminals: new Map(), failedOpens: 0 }
+    helper = current
     let stderr = ''
     child.stderr?.on('data', (chunk: Buffer) => {
       stderr = (stderr + chunk.toString()).slice(-STDERR_TAIL)
     })
     child.on('message', (message: PtyMessage) => handleMessage(current, message))
     child.on('exit', (code) => {
-      if (helpers[slot] !== current) return
-      helpers[slot] = undefined
+      if (helper !== current) return
+      helper = undefined
       const now = Date.now()
       restarts.lost(now)
-      // Wer diesen Helfer nach Prozessen fragt, bekommt keine Antwort mehr.
-      forgetAsked(current)
-      if (now - startedAt >= RESTART_COOLDOWN_MS) warmUp(slot)
+      // Wer nach Prozessen fragt, bekommt keine Antwort mehr.
+      for (const answer of [...asked.values()]) answer(undefined)
+      if (now - startedAt >= RESTART_COOLDOWN_MS) warmUp()
       // Alle Terminals dieses Helfers enden. Die Sessions gehören Claude Code und laufen weiter.
       // Kein Herzschlag nötig: `utilityProcess` meldet sein Ende.
       const lost = finishAll(current, restarts.blocked ? blocked : { kind: 'host-lost' }, true)
@@ -292,7 +267,7 @@ export function windowsPty(log: Logger, addon?: string, helperCount = HELPER_COU
 
   return {
     spawn(request) {
-      const current = runningHelper(leastBusySlot(helpers.map((running) => running?.terminals.size ?? 0)))
+      const current = runningHelper()
       if ('reason' in current)
         return current.reason === 'blocked'
           ? unstartedPty(blocked, log, 'never-started')
@@ -403,20 +378,17 @@ export function windowsPty(log: Logger, addon?: string, helperCount = HELPER_COU
      */
     shutdown() {
       stopping = true
-      forgetAsked()
-      for (const [slot, running] of helpers.entries()) {
-        if (!running) continue
-        finishAll(running, { kind: 'host-lost' })
-        // utilityProcess.kill() kann das Ende unter Last um Sekunden verzögern.
-        // Vorher nur die Jobs beenden lassen. KILL_ON_JOB_CLOSE bleibt der Rückhalt.
-        try {
-          running.child.postMessage({ kind: 'shutdown' } satisfies PtyRequest)
-        } catch {
-          // Die Leitung kann schon geschlossen sein.
-        }
-        running.child.kill()
-        helpers[slot] = undefined
+      for (const answer of [...asked.values()]) answer(undefined)
+      if (helper) finishAll(helper, { kind: 'host-lost' })
+      // utilityProcess.kill() kann das Ende unter Last um Sekunden verzögern.
+      // Vorher nur die Jobs beenden lassen. KILL_ON_JOB_CLOSE bleibt der Rückhalt.
+      try {
+        helper?.child.postMessage({ kind: 'shutdown' } satisfies PtyRequest)
+      } catch {
+        // Die Leitung kann schon geschlossen sein.
       }
+      helper?.child.kill()
+      helper = undefined
     }
   }
 }
