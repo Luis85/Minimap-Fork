@@ -20,3 +20,5 @@ Strategie: `docs/e2e-teststrategie.md`. Rezept: `docs/howto/e2e-journey.md`. Pla
 - [ ] `npm run test:e2e -- --stage=fake` und `npm run check` laufen grün.
 
 ## Comments
+
+- 2026-12-14, übergeben von technik/212: `tests/e2e/fake/04-workflow-board.e2e.mjs:47`, Fall „hält Filter, Liste, Details und schmales Fenster in ihrem Platz (workflow-board/28, 46)“. Maße des Workflow-Boards im echten Fenster (Schalter „Nur offene“ springt nicht, Liste neben den Details bei 1200 px ohne seitliches Rollen, Aktionen bei 1200 × 800 in einer Zeile, 640 px ohne Überlauf). happy-dom misst kein Layout, darum kein Komponententest; einen eigenen Auslöser hat der Fall nicht. Er gehört zu den Eigenschaften; die Datei behält nur ihn und braucht `tests/e2e/support/workflow-board.mjs` (`card`, `closeDetails`, `details`, `useBoardTickets`).
