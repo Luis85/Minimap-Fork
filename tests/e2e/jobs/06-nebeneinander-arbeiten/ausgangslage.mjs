@@ -59,6 +59,7 @@ export const editorIn = (field) => byRole('textbox', 'Text der Datei', field)
 /** Die Lage des Hauptbereichs, damit eine Stelle am Rand messbar ist. */
 export const contentBox = () =>
   inPage(() => {
+    // ohne Namen: Der Inhaltsbereich hat keine Rolle, gemessen wird seine Box.
     const { x, y, width, height } = document.querySelector('.content').getBoundingClientRect()
     return { x: Math.round(x), y: Math.round(y), width: Math.round(width), height: Math.round(height) }
   })

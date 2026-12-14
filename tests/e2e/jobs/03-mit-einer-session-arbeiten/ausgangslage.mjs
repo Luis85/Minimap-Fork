@@ -49,7 +49,9 @@ export const terminalSize = (title) =>
       ? [...document.querySelectorAll('article')].find((tile) =>
           tile.querySelector(`[aria-label="Session öffnen: ${title}"]`)
         )
-      : document.querySelector('.fullscreen:not(.hidden) .terminal-frame')
+      : // ohne Namen: Der Rahmen des Vollbild-Terminals hat keinen Namen.
+        document.querySelector('.fullscreen:not(.hidden) .terminal-frame')
+    // ohne Namen: Der Puffer von xterm hängt an einem Element ohne Namen.
     const terminal = root?.querySelector('.host')?.minimapTerminal
     return terminal ? { cols: terminal.cols, rows: terminal.rows } : null
   }, title ?? null)
@@ -61,7 +63,9 @@ export const terminalText = (title) =>
       ? [...document.querySelectorAll('article')].find((tile) =>
           tile.querySelector(`[aria-label="Session öffnen: ${title}"]`)
         )
-      : document.querySelector('.fullscreen:not(.hidden) .terminal-frame')
+      : // ohne Namen: Der Rahmen des Vollbild-Terminals hat keinen Namen.
+        document.querySelector('.fullscreen:not(.hidden) .terminal-frame')
+    // ohne Namen: Der Puffer von xterm hängt an einem Element ohne Namen.
     const buffer = root?.querySelector('.host')?.minimapTerminal?.buffer.active
     if (!buffer) return ''
     const lines = []

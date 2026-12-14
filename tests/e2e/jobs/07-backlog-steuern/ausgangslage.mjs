@@ -125,7 +125,7 @@ export async function fileMatches(path, check) {
 export async function answerTrust(key) {
   await waitUntil(
     async () =>
-      // Das Terminal des Starts hat keinen zugänglichen Namen; der Text steht nur in den Zeilen von xterm.
+      // ohne Namen: Das Terminal des Starts hat keinen zugänglichen Namen; der Text steht nur in den Zeilen von xterm.
       (await inPage(() => document.querySelector('.start-terminal .xterm-rows')?.textContent ?? '')).includes(
         'Vertraust du diesem Ordner?'
       ),
