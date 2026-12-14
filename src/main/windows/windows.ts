@@ -21,7 +21,7 @@ import type { AbsolutePath } from '../../shared/brands'
 import type { Disposable } from '../ports/disposable'
 import type { Page } from '../ports/page'
 import type { ScopeOf } from '../page/window-scope'
-import type { OpenEnvironment, WindowRegistry } from '../ports/window-registry'
+import type { ClosePermission, OpenEnvironment, WindowRegistry } from '../ports/window-registry'
 import { createAttention } from './attention-window'
 import { createWindowTitles } from './window-title'
 import type { AppWindow, Rectangle, WindowHost, WindowState, ZoomStep } from '../ports/app-windows'
@@ -37,12 +37,9 @@ export interface WindowParts {
   dialog: Pick<DialogHost, 'message'>
   scopeOf: ScopeOf
   /** Die Rückfrage vor dem Schließen; ihren Zustand baut der Zusammenbau (`createLeave`). */
-  leave: Pick<Leave, 'askToLeave'>
-  /**
-   * Nach der Frage nach ungespeicherten Änderungen: `true`, wenn das Fenster schließen darf,
-   * obwohl in seinen Shells Programme laufen; ohne solche ohne Frage (terminal/44).
-   */
-  mayCloseShells(page: Page): Promise<boolean>
+  leave: Pick<Leave, 'askToLeave' | 'closed'>
+  /** Fragt nach laufenden Shells und Aufträgen (terminal/44). */
+  mayCloseShells(page: Page): Promise<ClosePermission | false>
   /** Der Zusteller übersteht das Neuladen einer Seite, solange das Fenster offen bleibt. */
   onEnvironmentOpen?(root: AbsolutePath): Disposable
   log: Logger
@@ -80,36 +77,40 @@ export function createWindows(
   /** Offene Umgebungs-Fenster, nach dem Pfad der Umgebung. */
   const environmentWindows = new Map<string, { window: AppWindow; environment: OpenEnvironment }>()
 
-  /** Seiten, deren Shells schon gefragt sind, nach ihrer `id`: Das nächste Schließen fragt nicht noch einmal danach. */
-  const shellsAsked = new Set<number>()
+  /** Beim Wechsel schon eingeholte Zustimmung, nur für das nächste Schließen. */
+  const permissions = new Map<number, ClosePermission>()
 
   /**
    * Schließt sich ein Umgebungs-Fenster, fragt es vorher bei ungespeicherten
    * Änderungen nach, danach bei Shells, in denen ein Programm läuft (terminal/44).
    * Bis es antwortet, bleibt das Fenster offen. „Abbrechen“ lässt es offen.
    * Ein Wechsel der Umgebung fragt nach den Shells schon vor dem Öffnen
-   * (Entscheidung 18) und schließt dann mit `shellsAsked` (`closePage`).
+   * (Entscheidung 18) und übergibt die Zustimmung an `closePage`.
    */
-  function askBeforeClosing(window: AppWindow): void {
+  function askBeforeClosing(window: AppWindow, root: AbsolutePath): void {
+    const pageId = window.page.id
     let confirmed = false
     let asking = false
+    window.on('closed', () => leave.closed(pageId, confirmed || quitting() ? root : undefined))
+
+    async function closeIfAllowed(prior: ClosePermission | undefined) {
+      if (!(await leave.askToLeave(window.page, dialog, scopeOf)) || window.isDestroyed()) return
+      const permission = prior ?? (await mayCloseShells(window.page))
+      if (!permission || window.isDestroyed()) return
+      if (permission !== true && (await permission.stop()) === false) return
+      if (window.isDestroyed()) return
+      confirmed = true
+      window.close()
+    }
     window.on('close', (event) => {
       if (quitting() || confirmed) return
       event.preventDefault()
       // Gilt nur für dieses eine Schließen, auch wenn schon eine Frage aussteht; ein abgelehntes fragt beim nächsten Mal wieder.
-      const skipShells = shellsAsked.delete(window.page.id)
+      const prior = permissions.get(window.page.id)
+      permissions.delete(window.page.id)
       if (asking) return
       asking = true
-      void leave
-        .askToLeave(window.page, dialog, scopeOf)
-        .then((allowed) => {
-          if (!allowed || window.isDestroyed()) return
-          return (skipShells ? Promise.resolve(true) : mayCloseShells(window.page)).then((shellsAllowed) => {
-            if (!shellsAllowed || window.isDestroyed()) return
-            confirmed = true
-            window.close()
-          })
-        })
+      void closeIfAllowed(prior)
         .catch((error: unknown) => log.error('Fenster schließen', error))
         .finally(() => (asking = false))
     })
@@ -202,7 +203,7 @@ export function createWindows(
     const state = windowStateOf(appData, environment.path, workAreas(), log)
     const window = createWindow(windowTitle(environment.name, 0), state)
     rememberWindowState(appData, environment.path, window, log)
-    askBeforeClosing(window)
+    askBeforeClosing(window, environment.path)
     environmentWindows.set(environment.path, { window, environment })
     const inbox = onEnvironmentOpen?.(environment.path)
     window.on('closed', () => {
@@ -258,10 +259,10 @@ export function createWindows(
       return startWindow?.page ?? null
     },
 
-    closePage(pageId, { shellsAsked: asked = false } = {}) {
+    closePage(pageId, permission) {
       const window = native.ofPage({ id: pageId })
       if (!window) return
-      if (asked) shellsAsked.add(pageId)
+      if (permission) permissions.set(pageId, permission)
       window.close()
     },
 

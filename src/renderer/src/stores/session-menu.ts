@@ -102,6 +102,7 @@ export const useSessionMenuStore = defineStore('sessionMenu', () => {
   /** Das Menü einer Session nach dem heutigen Stand. */
   function entries(session: Session, place: SessionMenuState['place']): MenuEntry<SessionMenuCommandId>[] {
     const state: SessionMenuState = {
+      native: session.kind === 'native',
       place,
       openable: canOpen(session) || terminals.openIds.includes(session.id),
       // Nur, was in keinem Feld steht (app-rahmen/39).
@@ -111,7 +112,11 @@ export const useSessionMenuStore = defineStore('sessionMenu', () => {
       ended: session.location === 'nowhere',
       resuming: terminals.resuming.has(session.id),
       // Aus einem entfernten Worktree nur lesbar (worktree-management/11).
-      startBlocked: session.worktreeRemoved ? m().environment.worktree.removed : startup.sessionBlockText,
+      startBlocked: session.worktreeRemoved
+        ? m().environment.worktree.removed
+        : session.kind === 'native'
+          ? undefined
+          : startup.sessionBlockText,
       stop: stopOption(session),
       stopping: notices.pendingStops.has(session.id),
       ticket: !!ticketOf(session),

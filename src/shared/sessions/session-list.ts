@@ -110,6 +110,7 @@ interface SummaryOfTranscript {
   lastMessage?: string | undefined
   recentMessages?: string[] | undefined
   continuedIn?: string | undefined
+  lastTurnInterrupted?: true | undefined
 }
 
 /**

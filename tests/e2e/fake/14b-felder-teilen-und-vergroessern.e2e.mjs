@@ -8,7 +8,6 @@ import {
   inPage,
   innerText,
   keys,
-  pause,
   pointer,
   releaseInput,
   test,
@@ -56,8 +55,30 @@ nordlicht(({ openProject }) => {
     const near = (a, b) => Math.abs(a - b) <= 2
 
     /** Zieht `row` an den äußeren Rand des Hauptbereichs, 10 px vor der Kante, und bleibt dort. */
-    async function dragToOuterEdge(row, side) {
+    async function dragToOuterEdge(row, side, duration = 0) {
       const { area } = await layoutBoxes()
+      await inPage(() => {
+        window.edgeTrace = []
+        const trace = (event) => {
+          window.edgeTrace.push([
+            event.type,
+            event.clientX,
+            event.clientY,
+            event.target?.className,
+            !!document.querySelector('.outer-edges'),
+            document.activeElement?.tagName
+          ])
+        }
+        const types = ['dragstart', 'dragenter', 'dragover', 'dragend', 'drop', 'pointerdown', 'pointercancel']
+        for (const type of types) document.addEventListener(type, trace, true)
+        document.addEventListener(
+          'dragend',
+          () => {
+            for (const type of types) document.removeEventListener(type, trace, true)
+          },
+          { once: true }
+        )
+      })
       const at = {
         right: [area.x + area.width - 10, area.y + area.height / 2],
         bottom: [area.x + area.width / 2, area.y + area.height - 10]
@@ -66,8 +87,28 @@ nordlicht(({ openProject }) => {
       await pointer.down()
       await pointer.moveBy(12, 0)
       // Gleich die erste Bewegung an den Rand trifft den Streifen, auch beim ersten Ziehen.
-      await pointer.move(Math.round(at[0]), Math.round(at[1]))
-      await pause(150)
+      await pointer.move(Math.round(at[0]), Math.round(at[1]), { duration })
+      try {
+        await expect(find(`.edge-target[data-target="outer-${side}"]`)).toBeVisible()
+      } finally {
+        console.log(
+          'IR16',
+          JSON.stringify({
+            side,
+            duration,
+            area,
+            at,
+            actual: await inPage(() => ({
+              scale: window.devicePixelRatio,
+              focus: document.hasFocus(),
+              trace: window.edgeTrace,
+              outer: document.querySelector('.outer.right')?.getBoundingClientRect().toJSON(),
+              target: document.querySelector('.edge-target')?.getAttribute('data-target'),
+              area: document.querySelector('.arrangement')?.getBoundingClientRect().toJSON()
+            }))
+          })
+        )
+      }
     }
 
     test.beforeAll(async () => {
@@ -137,7 +178,7 @@ nordlicht(({ openProject }) => {
       await expect(find('h1=Leeres Feld', empty())).toBeVisible()
       await expect(findAll('.choices button', empty())).toHaveText([
         'Session oder Terminal wählen',
-        'Neue Session',
+        'Neue Terminal-Session',
         'Neues Terminal',
         'Datei wählen'
       ])
@@ -200,7 +241,6 @@ nordlicht(({ openProject }) => {
 
       // Rechts außen: Vorschau und Spalte über die ganze Höhe, die Hälfte der Breite.
       await dragToOuterEdge(fileRow(second), 'right')
-      await expect(find('.edge-target[data-target="outer-right"]')).toBeVisible()
       await expect(fields()).toHaveCount(2)
       await releaseInput()
       await expect(fields()).toHaveCount(3)
@@ -210,9 +250,16 @@ nordlicht(({ openProject }) => {
       expect(near(column.x + column.width, now.area.x + now.area.width)).toBe(true)
       expect(near(column.width * 2, now.area.width)).toBe(true)
 
+      // Eine abgebrochene Geste verändert weder Teilung noch aktives Feld.
+      const before = await layoutBoxes()
+      await dragToOuterEdge(fileRow(third), 'right', 240)
+      await keys(Key.Escape)
+      await releaseInput()
+      await expect(find('.edge-target')).not.toBeAttached()
+      expect(await layoutBoxes()).toEqual(before)
       // Unten außen: eine Zeile über die ganze Breite.
       await dragToOuterEdge(fileRow(third), 'bottom')
-      await expect(find('.edge-target[data-target="outer-bottom"]')).toBeVisible()
+      await expect(fields()).toHaveCount(3)
       await releaseInput()
       await expect(fields()).toHaveCount(4)
       now = await layoutBoxes()

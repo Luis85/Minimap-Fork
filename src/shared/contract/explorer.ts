@@ -47,6 +47,11 @@ const deleteOutcomes = schemaOf<DeleteOutcome[]>()(
 )
 
 export const explorer = {
+  linkTarget: request('explorer.link-target', {
+    in: entry,
+    reads: true,
+    out: v.nullable(v.object({ path: v.string(), kind: v.picklist(['folder', 'file']) }))
+  }),
   /**
    * Die Ordner, die der Explorer gerade zeigt, relativ zur Umgebung. Für jeden
    * neuen kommt sein Inhalt über `listing`, danach bei jeder Änderung. Dort
@@ -96,6 +101,8 @@ export const explorer = {
   newSessionChosen: event('explorer.new-session-chosen', v.string()),
   /** „Terminal hier öffnen“ an einem Ordner (terminal/46): sein Pfad relativ zur Umgebung. */
   terminalChosen: event('explorer.terminal-chosen', v.string()),
+  /** „Im Studio öffnen“ an einer HTML-Datei (design-studio/08): ihr Pfad relativ zur Umgebung. */
+  studioChosen: event('explorer.studio-chosen', v.string()),
   /** „Löschen …“ im Menü: Was gelöscht wird und die Rückfrage dazu bestimmt die Oberfläche. */
   deleteChosen: event('explorer.delete-chosen', v.string()),
   /**

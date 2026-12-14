@@ -21,6 +21,30 @@ import { fakeShell, host, parts, run, settle, started, useComposeFolder } from '
 useComposeFolder()
 
 describe('compose: Protokoll und Rechte', () => {
+  it('überlässt ausschließlich registrierte Browser-Gäste ihrer Quellprüfung', async () => {
+    const { shell, emit } = fakeShell()
+    const given = parts()
+    const browser = given.browserHost()
+    given.browserHost = () => browser
+    const registered = new Set<number>()
+    vi.spyOn(browser, 'isGuest').mockImplementation((page) => registered.has(page.id))
+    const composed = compose(given, shell)
+    await settle()
+    const page = createFakeWebContents({ url: 'http://localhost:5173/' })
+    emit('web-contents-created', {}, page)
+    const attempt = () => {
+      const event = { url: 'http://localhost:5173/test', isMainFrame: false, preventDefault: vi.fn() }
+      page.emit('will-navigate', event)
+      page.emit('will-frame-navigate', event)
+      return event.preventDefault
+    }
+    expect(attempt()).toHaveBeenCalledTimes(2)
+    registered.add(page.id)
+    expect(attempt()).not.toHaveBeenCalled()
+    registered.delete(page.id)
+    expect(attempt()).toHaveBeenCalledTimes(2)
+    composed.dispose()
+  })
   it('reicht sein Protokoll an die Routen: Fehler landen in der Datei im Ordner der Protokolle (technik/147)', async () => {
     const { shell, send } = fakeShell()
     const printed = vi.spyOn(console, 'error').mockImplementation(() => {})

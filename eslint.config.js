@@ -41,7 +41,7 @@ export const domEventFile = 'src/renderer/src/composables/use-dom-event.ts'
  */
 export const commandKeysFile = 'src/renderer/src/composables/use-keys.ts'
 export const ownWindowKeys = [
-  'src/renderer/src/components/canvas/CanvasView.vue',
+  'src/renderer/src/composables/use-canvas-keys.ts',
   'src/renderer/src/components/sessions/SessionPicker.vue',
   'src/renderer/src/components/preview/FilePreview.vue',
   'src/renderer/src/components/preview/TicketCopyPreview.vue',
@@ -77,12 +77,19 @@ export const allowedModules = {
     tests: true,
     message: 'Das Agent SDK ist nur über ClaudeData erreichbar (src/main/adapters/claude-data).'
   },
-  tanstackAi: {
-    patterns: { regex: '^@tanstack/ai(?:-|/|$)' },
-    source: '^@tanstack\\x2fai(?:-|\\x2f|$)',
+  tanstackProvider: {
+    patterns: { regex: '^@tanstack/ai(?:-(?!vue$)|/)' },
+    source: '^@tanstack\\x2fai(?:-(?!vue$)|\\x2f)',
     allowed: ['src/main/adapters/tanstack-ai/**'],
     tests: true,
-    message: 'TanStack AI ist nur in seinem Adapter (src/main/adapters/tanstack-ai) erreichbar.'
+    message: 'TanStack AI für Anbieter bleibt hinter seinem Adapter.'
+  },
+  tanstackAi: {
+    patterns: { regex: '^@tanstack/ai(?:-vue)?$' },
+    source: '^@tanstack\\x2fai(?:-vue)?$',
+    allowed: ['src/main/adapters/tanstack-ai/**', 'src/renderer/src/composables/use-native-stream.ts'],
+    tests: true,
+    message: 'TanStack AI ist nur im Anbieter-Adapter und im Anzeigeadapter für native Sessions erreichbar.'
   },
   claudeFiles: {
     patterns: ['**/adapters/claude-data/*'],
@@ -166,9 +173,22 @@ export const allowedModules = {
   adapters: {
     patterns: { group: ['**/adapters', '**/adapters/**'], allowTypeImports: true },
     in: ['src/main/**'],
-    allowed: ['src/main/adapters/**', 'src/main/app/**', 'src/main/ipc/**', 'src/main/ports/**'],
+    allowed: [
+      'src/main/adapters/**',
+      'src/main/app/**',
+      'src/main/ipc/**',
+      'src/main/ports/**',
+      'src/main/providers/**'
+    ],
     message:
       'Der Hauptprozess importiert aus adapters/ nur Typen. Sonst gilt der Port aus src/main/ports; der Zusammenbau (src/main/app) reicht den Adapter weiter.'
+  },
+  // Das gemeinsame Register braucht auch für Typen ausschließlich den Port.
+  providerAdapters: {
+    patterns: ['**/adapters', '**/adapters/**'],
+    source: '\\x2fadapters(?:\\x2f|$)',
+    in: ['src/main/providers/**'],
+    message: 'Das Anbieterregister kennt nur Ports. Der Zusammenbau reicht die Implementierung weiter.'
   },
   // Schichten der Oberfläche (technik/143). Den Einstieg main.ts importiert niemand (fallow). Komponenten sind nur
   // .vue-Dateien: Ein .ts unter components/ gilt als reines Modul, wie in .fallowrc.jsonc (codebase-quality/80).
@@ -222,6 +242,11 @@ export const nodeGlobalNames =
  * `rules` schaltet ganze Regeln ohne eigene Meldung ein, etwa `vue/no-v-html`.
  */
 const allowedCalls = {
+  providerAccess: {
+    selectors: ['Literal[value=/^(claude|claude-code|codex)$/i]'],
+    in: ['src/main/providers/**', 'src/main/sessions/**', 'src/shared/sessions/**'],
+    message: 'Der gemeinsame Zugriff entscheidet über Fähigkeiten. Anbieternamen gehören in den Zusammenbau.'
+  },
   // Nur der Zusammenbau, die IPC-Schicht und die Hülle der App nehmen Anfragen der Oberfläche an.
   ipcMain: {
     selectors: [

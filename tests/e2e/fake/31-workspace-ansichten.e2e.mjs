@@ -18,7 +18,7 @@ import {
   waitUntil
 } from '../support/harness.mjs'
 import { nordlicht } from './support/nordlicht.mjs'
-import { goTo, project, sidebarTab } from './support/shared.mjs'
+import { confirmParallel, goTo, project, sidebarTab } from './support/shared.mjs'
 
 const libraryFile = join(e2eRoot, 'profile', 'workspace-library.json')
 const original = 'workspace-ursprung.txt'
@@ -226,6 +226,8 @@ nordlicht(({ openProject, startPage }) => {
     expect(await keptShells()).toEqual(allShells)
 
     await find('button.new-session-here', field(0)).click()
+    await confirmParallel()
+    await confirmParallel()
     await waitUntil(async () =>
       inPage(() =>
         document.querySelector('.start-terminal .xterm-rows')?.textContent?.includes('Vertraust du diesem Ordner?')

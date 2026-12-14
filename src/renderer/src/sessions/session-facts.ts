@@ -92,10 +92,26 @@ export function tileSurface(input: {
  * Auf vielen Kacheln wäre der Strich nur Rauschen (sessions/40). Leer auch bei
  * einer startenden Session. Die Kopfzeile nimmt `originWord` mit „–“.
  */
-export function tileOrigin(session: Pick<Session, 'origin' | 'location'>, provisional: boolean): string {
+export function tileOrigin(
+  session: Pick<Session, 'origin' | 'location'> & Partial<Pick<Session, 'automatic'>>,
+  provisional: boolean
+): string {
   // Dieselbe Bedingung wie in `originWord`: Ohne sie sagte es nur „unbekannt“.
-  if (provisional || (!session.origin && session.location !== 'background')) return ''
+  if (provisional || (!session.origin && session.location !== 'background' && !session.automatic)) return ''
   return originWord(session)
+}
+
+/**
+ * Die Herkunft in der Kopfzeile, „–“, wenn sich nichts sagen lässt. Im Worktree
+ * stehen Worktree und Branch an ihrer Stelle (Clickdummy worktree-management);
+ * eine Session des Autopiloten behält dort den Zusatz „automatisch“ (always-on-agents/06).
+ */
+export function headerOrigin(
+  session: Pick<Session, 'origin' | 'location'> & Partial<Pick<Session, 'automatic'>>,
+  inWorktree: boolean
+): string {
+  if (!inWorktree) return originWord(session)
+  return session.automatic ? m().status.originAutomatic : ''
 }
 
 /**
@@ -106,10 +122,11 @@ export function tileOrigin(session: Pick<Session, 'origin' | 'location'>, provis
  * über dem Raster einmal für alle (Q4). `undefined`: nichts zu sagen.
  */
 export function tileSummary(
-  session: Pick<Session, 'location' | 'hostApp' | 'recentMessages'>
+  session: Pick<Session, 'kind' | 'location' | 'hostApp' | 'recentMessages'>
 ): { kind: 'elsewhere' | 'transcript'; note?: string; text: string } | undefined {
   const words = m().environment.tile
   const messages = session.recentMessages?.join('\n') ?? ''
+  if (session.kind === 'native') return { kind: 'transcript', text: messages }
   if (session.location === 'app') return { kind: 'elsewhere', note: words.otherWindow, text: messages }
   if (session.hostApp) return { kind: 'elsewhere', note: words.runsInHostApp(session.hostApp), text: messages }
   if (session.location === 'terminal') return { kind: 'elsewhere', note: words.inTerminal, text: messages }

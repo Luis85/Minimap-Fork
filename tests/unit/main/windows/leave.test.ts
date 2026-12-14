@@ -1,3 +1,4 @@
+import { absolutePath } from '@src/shared/brands'
 import { EventEmitter } from 'node:events'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { app as appContract } from '@src/shared/contract/app'
@@ -152,4 +153,33 @@ describe('Fenster schließen: Rückfrage an die Oberfläche', () => {
       vi.useRealTimers()
     }
   })
+})
+
+it('verwirft nur die bestätigte Revision beim tatsächlichen Schließen des Fensters', async () => {
+  const discard = vi.fn()
+  const leave = createLeave(discard)
+  const contents = createFakeWebContents()
+  const page = asContents(contents)
+  const drafts = [{ path: 'Plan.md', revision: 'eins' }]
+  const answer = leave.askToLeave(page, host.dialog, scopes.scopeOf)
+  leave.answerLeave(requestId(contents), true, page, drafts)
+  expect(await answer).toBe(true)
+  expect(discard).not.toHaveBeenCalled()
+  leave.closed(page.id, absolutePath('/projekt'))
+  expect(discard).toHaveBeenCalledWith('/projekt', drafts[0])
+})
+
+it('übernimmt nach einem Abbruch keine Löschung in die nächste Rückfrage', async () => {
+  const discard = vi.fn()
+  const leave = createLeave(discard)
+  const contents = createFakeWebContents()
+  const page = asContents(contents)
+  const answer = leave.askToLeave(page, host.dialog, scopes.scopeOf)
+  leave.answerLeave(requestId(contents), true, page, [{ path: 'Plan.md', revision: 'eins' }])
+  expect(await answer).toBe(true)
+  const again = leave.askToLeave(page, host.dialog, scopes.scopeOf)
+  leave.answerLeave(requestId(contents), true, page)
+  expect(await again).toBe(true)
+  leave.closed(page.id, absolutePath('/projekt'))
+  expect(discard).not.toHaveBeenCalled()
 })

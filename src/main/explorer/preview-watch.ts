@@ -14,12 +14,13 @@ import type { AbsolutePath, EntryPath } from '../../shared/brands'
 import type { Page } from '../ports/page'
 import { preview as contract } from '../../shared/contract/preview'
 import { publish } from '../page/publish'
-import { isHtmlFile, type FilePreview, type PreviewUpdate } from '../../shared/explorer'
+import { isMarkdownName, isHtmlFile, type FilePreview, type PreviewUpdate } from '../../shared/explorer'
 import { framed } from '../../shared/preview-frame'
 import type { PaneId } from '../../shared/pane'
 import { timeOperation } from '../../shared/util/timing'
 import { previewImages, readPreview, type PreviewRead } from './preview'
 import type { ImageResources } from '../page/image-resources'
+import { renamedMarkdown } from './renamed-markdown'
 import type { PreviewTickets, TicketTarget } from './preview-tickets'
 import { poll } from '../../shared/util/follow'
 import type { Logger } from '../ports/logger'
@@ -56,21 +57,40 @@ export function watchPreview(
   log: Pick<Logger, 'error'>,
   checkMs = CHECK_MS
 ): () => void {
-  const poller = poll<{ state: string; stamp: number }>({
+  let previousIdentity: string | undefined
+  let retryingRename = false
+  const markdown = isMarkdownName(entry)
+  const poller = poll<{ state: string; stamp: number; identity?: string; writable?: boolean }>({
     // Vor dem Lesen: Was sich währenddessen ändert, fällt beim nächsten Mal auf.
     // Während die App selbst schreibt, bliebe ein Lesen vielleicht halb.
     async look() {
       const { busy, stamp } = files.writing(environmentPath)
-      return busy ? undefined : { state: await stateOf(files, environmentPath, entry), stamp }
+      if (busy) return undefined
+      const found = await files.stat(environmentPath, entry)
+      return 'reason' in found
+        ? { state: found.reason, stamp }
+        : { state: found.stamp, stamp, identity: found.identity, writable: found.writable }
     },
-    same: (previous, next) => previous.state === next.state,
-    async apply({ stamp }, live) {
+    same: (previous, next) => previous.state === next.state && previous.writable === next.writable,
+    async apply({ stamp, identity, writable }, live) {
       const preview = await timeOperation('explorer.preview', () => readPreview(files, environmentPath, entry))
+      const lost = markdown && preview.kind === 'unavailable' && preview.reason === 'missing' && previousIdentity
+      // Bei einer Umbenennung zwischen stat und Lesen den Stand einmal neu prüfen.
+      // Bleibt die Datei unlesbar, muss der Zeitgeber wieder zur Ruhe kommen.
+      if (lost && identity === lost && !retryingRename) {
+        retryingRename = true
+        return false
+      }
+      retryingRename = false
+      const movedTo = lost ? await renamedMarkdown(files, environmentPath, entry, lost) : undefined
       // Hat die App dabei geschrieben, gilt dieses Lesen nicht. Der Stand
       // ändert sich dann ohnehin: Beim nächsten Mal wird neu gelesen.
       const writing = files.writing(environmentPath)
       if (writing.busy || writing.stamp !== stamp) return false
-      if (live()) show(preview)
+      previousIdentity = preview.kind === 'text' ? identity : undefined
+      if (!live()) return true
+      if (preview.kind === 'text' && writable === false && markdown) show({ ...preview, readOnly: true })
+      else show(movedTo && preview.kind === 'unavailable' ? { ...preview, movedTo } : preview)
       return true
     },
     ms: checkMs,

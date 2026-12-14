@@ -5,15 +5,38 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
   it('Vorgaben: alles aus, ohne Wahl, Board, Sprache des Systems, Angebot der Einrichtung an', () => {
     expect(settingDefaults()).toEqual({
       autoSave: false,
+      markdownImageAccess: {},
+      markdownPositions: {},
+      markdownHistory: { enabled: true, days: 30, perFile: 50, mib: 250 },
+      markdownFolds: {},
+      markdownSelection: true,
+      markdownLinkPreview: true,
+      markdownShortCode: true,
+      markdownShare: 50,
+      markdownMode: 'read',
+      markdownDoubleClick: true,
+      markdownReader: {
+        font: 'sans',
+        size: 15,
+        leading: 'workspace',
+        width: 'full',
+        metadata: false,
+        theme: 'minimap'
+      },
       language: 'system',
       sidebarWidth: null,
       rightSidebarWidth: null,
       sidebarCollapsed: false,
       sidebarTabs: {},
+      nativeCompanions: {},
+      preferredSessionKind: 'terminal',
+      providerActions: {},
+      recentSessionTemplates: [],
       sessionsLayout: 'cards',
       backlogCollapsed: {},
       sessionTreeCollapsed: {},
       workflowOpenOnly: false,
+      workflowLibraryLayout: 'gallery',
       workflowLayout: 'board',
       workflowTicketSession: undefined,
       workflowBugSession: undefined,
@@ -21,6 +44,26 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
       setupOffered: [],
       setupAutoOffer: true
     })
+  })
+
+  it('behält gültige Faltungen, wenn ein anderer Dateieintrag beschädigt ist', () => {
+    const { values } = readSettings({ markdownFolds: { plan: ['ziel'], alt: false } })
+    expect(values.markdownFolds).toEqual({ plan: ['ziel'] })
+  })
+
+  it.each([
+    { size: 12 },
+    { size: 23 },
+    { size: 15.5 },
+    { width: 'breit' },
+    { font: 'url()' },
+    { leading: 2 },
+    { metadata: 'ja' }
+  ])('verwirft ungültige Leserwerte %j', (invalid) => {
+    const defaults = settingDefaults()
+    const result = readSettings({ markdownReader: { ...defaults.markdownReader, ...invalid } })
+    expect(result.invalid).toEqual(['markdownReader'])
+    expect(result.values.markdownReader).toEqual(defaults.markdownReader)
   })
 
   it('jede Vorgabe ist ein neues Objekt: Ändern an einer Stelle ändert keine andere', () => {

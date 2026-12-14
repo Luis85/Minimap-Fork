@@ -106,3 +106,17 @@ describe('„Neues Terminal“ für die gezeigte Ansicht (worktree-management/22
     expect(starts()).toEqual([worktree])
   })
 })
+
+it('öffnet neben dem Chat das Terminal in genau der gewählten Arbeitskopie', () => {
+  const side = useRightSidebarStore()
+  side.createChatShell('/unknown')
+  expect(shells.shells).toHaveLength(0)
+  useEnvironmentStore().environment = { name: 'Projekt', path: '/repo' }
+  side.createChatShell('/repo')
+  expect(shells.byId(side.shellId!)?.worktree).toBeUndefined()
+  const first = side.shellId
+  side.createChatShell('/worktrees/task')
+  expect(side.shellId).not.toBe(first)
+  expect(shells.byId(side.shellId!)?.worktree).toBe('/worktrees/task')
+  expect(shells.shells).toHaveLength(2)
+})

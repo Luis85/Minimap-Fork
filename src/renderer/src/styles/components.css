@@ -145,6 +145,27 @@
   }
 }
 
+/*
+ * Eine Liste der Seitenleiste in Abschnitten, mit Überschrift je Abschnitt: Worktrees
+ * (WorktreeList.vue) und Studio (StudioPanel.vue).
+ */
+.side-items {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+  margin: 0;
+  padding: 0 8px 12px;
+  list-style: none;
+}
+
+.side-section {
+  margin: 12px 0 4px;
+  padding: 0 20px;
+  color: var(--muted);
+  font-size: var(--text-s);
+  font-weight: 600;
+}
+
 .checking {
   justify-content: center;
   padding: 64px 24px;
@@ -226,6 +247,21 @@
 .menu-shortcut {
   color: var(--muted);
   font: var(--text-s) var(--sans);
+}
+
+/*
+ * Die aufgeklappte Ausgabe eines Schritts in Mono: im Aufbau einer Session
+ * (sessions/StartSteps.vue) und unter „Hängengeblieben“ im Dialog „Autopilot“.
+ * Fläche, Abstände und Höhe setzt jede Stelle selbst.
+ */
+.output-block {
+  padding: 8px 10px;
+  overflow: auto;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  font: var(--text-s) / 1.5 var(--mono);
+  white-space: pre-wrap;
 }
 
 /*

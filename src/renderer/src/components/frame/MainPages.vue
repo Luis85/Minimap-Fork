@@ -30,9 +30,22 @@ const WorkflowView = defineAsyncComponent({
   delay: PAGE_LOADING_DELAY_MS
 })
 
+// Das Studio (design-studio/09) gehört erst beim Öffnen zum geladenen Code.
+const StudioView = defineAsyncComponent({
+  loader: () => import('../browser/StudioView.vue'),
+  loadingComponent: PageLoading,
+  delay: PAGE_LOADING_DELAY_MS
+})
+
 // Die Inbox gehört erst beim Öffnen zum geladenen Code.
 const InboxView = defineAsyncComponent({
   loader: () => import('../agent-inbox/InboxView.vue'),
+  loadingComponent: PageLoading,
+  delay: PAGE_LOADING_DELAY_MS
+})
+
+const WorkflowsView = defineAsyncComponent({
+  loader: () => import('../workflows/WorkflowsView.vue'),
   loadingComponent: PageLoading,
   delay: PAGE_LOADING_DELAY_MS
 })
@@ -48,16 +61,20 @@ const components: Record<PageKind, Component> = {
   archive: ArchiveList,
   ended: EndedList,
   inbox: InboxView,
+  workflows: WorkflowsView,
+  studio: StudioView,
   features: WorkflowView,
   board: WorkflowView
 }
 
 /** Die Seite, auch das Board unter einem Vollbild. */
 const page = computed<PageKind | undefined>(() => mainView.page ?? viaOf(mainView.view)?.kind)
-/** Das Board braucht die Umgebung; die anderen Seiten nichts. */
-const pageProps = computed(() =>
-  page.value === 'features' || page.value === 'board' ? { environmentPath: props.environmentPath } : {}
-)
+/** Board und Workflows brauchen die Umgebung, das Studio, ob es verdeckt ist (die native View); die anderen Seiten nichts. */
+const pageProps = computed(() => {
+  if (page.value === 'features' || page.value === 'board' || page.value === 'workflows')
+    return { environmentPath: props.environmentPath }
+  return page.value === 'studio' ? { hidden: props.hidden } : {}
+})
 
 /** Zeigt sich eine Seite ohne Angaben, auch per Zurück und Vor, bekommt ihre Überschrift den Fokus. */
 watch(

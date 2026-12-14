@@ -34,14 +34,15 @@ function shellTargetOf(id: string): HTMLElement | undefined {
 </script>
 
 <template>
-  <!-- Dasselbe Terminal zieht zwischen Kachel, Feld und Seitenleiste um. -->
+  <!-- Dasselbe Terminal zieht zwischen Kachel, Feld und Seitenleiste um. Folgt die Leiste dem Tab
+       des Studios, nimmt ihr Terminal die Tastatur nicht von selbst; ein Klick hinein gibt sie ihm. -->
   <div class="parking" inert>
     <TerminalPane
       v-for="id in terminals.openIds"
       :key="`${id}#${terminals.attempts.get(id) ?? 0}`"
       :session-id="id"
       :fullscreen="view.paneOfTerminal(id) !== undefined || sidebar.terminalId === id"
-      :sidebar-active="sidebar.terminalId === id ? drawer.rightExpanded : undefined"
+      :sidebar-active="sidebar.terminalId === id ? drawer.rightExpanded && !sidebar.followsTab : undefined"
       :target="targetOf(id)"
     />
     <ShellTerminal

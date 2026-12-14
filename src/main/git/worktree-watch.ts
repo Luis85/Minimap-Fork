@@ -9,10 +9,8 @@
  * Ordner eines Worktrees gibt, sagt ein Blick aufs Dateisystem, nicht Git. Die Ordner der Worktrees hält das Objekt für die
  * Zuordnung der Sessions (`rootsOf`) bereit, sofort und ohne `git`.
  */
-import { gitAvailability } from '../../shared/git/git-availability'
 import type { WorktreeEntry } from '../../shared/git/worktree-output'
 import { ownerOfBranch, type WorktreeOwner, type WorktreeSupport, type WorktreeView } from '../../shared/git/worktrees'
-import type { ViewWithChanges } from '../../shared/workflow/worktree-tickets'
 import { sameFolder, type PathPlatform } from '../../shared/path-containment'
 import { git } from '../../shared/contract/git'
 import { poll } from '../../shared/util/follow'
@@ -29,6 +27,8 @@ import { createWorktreeUse } from './worktree-use'
 import { createWorktreeMemory, type WorktreeMemory } from './worktree-memory'
 import {
   committedIn,
+  linkedFolders,
+  worktreesAvailable,
   listOf,
   NOT_MAIN,
   behindOf,
@@ -42,6 +42,8 @@ import { createWorktree, worktreeForm, type NewWorktreeResult } from './new-work
 import { worktreeLocation } from '../../shared/git/new-worktree'
 import { withExtras } from './worktree-view-extras'
 import { agentWorktree } from './agent-worktree'
+import { ticketWorktree } from './ticket-worktree'
+import { createWorktreeViews } from './worktree-views'
 import { worktreeDetails, worktreeFileInside, worktreeFileToOpen } from './worktree-details'
 import { cleanUpPreview, removeEntries, removeEntriesPreview } from './worktree-cleanup'
 import { createWorktreeRemoval } from './worktree-removal'
@@ -212,13 +214,6 @@ async function featureCommits(
 
 const sameLooks = (a: WorktreeLook, b: WorktreeLook): boolean => JSON.stringify(a) === JSON.stringify(b)
 
-/** Taugt `git` für Worktrees in diesem Ordner? Fehlt der Ordner, startet kein `git`. */
-async function usable(environmentPath: string, { cli, files }: Pick<WorktreeSources, 'cli' | 'files'>) {
-  if ((await files.kind(environmentPath)) !== 'directory') return false
-  const [version, head] = await Promise.all([cli.version(), cli.head(environmentPath)])
-  return gitAvailability(version, head) === 'present'
-}
-
 interface WorktreeWatch {
   /** Gleich nachsehen, nicht erst im nächsten Abstand. */
   now(): void
@@ -295,7 +290,7 @@ export function watchWorktrees(
   }
   function check(): void {
     retry = undefined
-    void usable(environmentPath, sources)
+    void worktreesAvailable(environmentPath, sources)
       .catch((error: unknown) => {
         sources.log.error('worktrees.usable', error)
         return false
@@ -321,6 +316,7 @@ export function watchWorktrees(
 
 /** Was `createWorktrees` von außen braucht. */
 interface WorktreesParts extends WorktreeSources {
+  previousWriter?: ((path: string) => Promise<boolean>) | undefined
   appData: AppData
   /** Der Ort der Worktrees aus „Workflow konfigurieren“ (worktree-management/05). */
   locationOf?: (environmentPath: string) => Promise<string>
@@ -359,7 +355,7 @@ export function createWorktrees({ appData, rootsChanged, ...parts }: WorktreesPa
   }
   const memory = createWorktreeMemory(appData, sources.log, sources.platform)
   const use = createWorktreeUse(sources.platform, sources.files.realPath)
-  const removalSources = { ...sources, reserveCleanup: use.reserveCleanup }
+  const removalSources = { ...sources, previousWriter: parts.previousWriter, reserveCleanup: use.reserveCleanup }
   const { noteCreated, discardCancelled, ...removal } = createWorktreeRemoval(removalSources, memory, changed)
   const windows = new WindowPart<WorktreesOfWindow>()
   /** Die Ordner je Beobachter; je Umgebung gelten die aller ihrer Fenster. */
@@ -371,35 +367,8 @@ export function createWorktrees({ appData, rootsChanged, ...parts }: WorktreesPa
    * während der Beobachter noch nachsieht.
    */
   const fresh = new Map<string, string[]>()
-  /** Die zuletzt gemeldeten Worktrees je Beobachter mit den Pfaden aus `git status`, für das Board (worktree-management/12). */
-  const shown = new Map<WorktreesOfWindow, { environmentPath: string; views: ViewWithChanges[] }>()
-  /** Wer erfährt, dass sich die gemeldeten Worktrees einer Umgebung geändert haben. */
-  const viewListeners = new Set<(environmentPath: string) => void>()
-
-  /**
-   * Die zuletzt gemeldeten Worktrees der Umgebung, aus allen ihren Fenstern, mit
-   * den Pfaden, die `git status` darin nennt; leer ohne Fenster.
-   */
-  function viewsOf(environmentPath: string): readonly ViewWithChanges[] {
-    const seen = new Map<string, ViewWithChanges>()
-    for (const entry of shown.values()) {
-      if (entry.environmentPath !== environmentPath) continue
-      for (const view of entry.views) if (!seen.has(view.path)) seen.set(view.path, view)
-    }
-    return [...seen.values()]
-  }
-
-  function setViews(owner: WorktreesOfWindow, environmentPath: string, views: ViewWithChanges[] | undefined): void {
-    if (views) shown.set(owner, { environmentPath, views })
-    else if (!shown.delete(owner)) return
-    for (const listener of viewListeners) listener(environmentPath)
-  }
-
-  /** Meldet jede Änderung der Worktrees einer Umgebung, auch wenn ihr letztes Fenster sie nicht mehr beobachtet. */
-  function onViewsChanged(listener: (environmentPath: string) => void): Disposable {
-    viewListeners.add(listener)
-    return { dispose: () => viewListeners.delete(listener) }
-  }
+  /** Die zuletzt gemeldeten Worktrees je Beobachter, für Board und Autopilot (`worktree-views.ts`). */
+  const { viewsOf, hasViews, setViews, onViewsChanged } = createWorktreeViews<WorktreesOfWindow>()
 
   function rootsOf(environmentPath: string): readonly string[] {
     const paths = [...watched.values()].flatMap((entry) =>
@@ -481,6 +450,24 @@ export function createWorktrees({ appData, rootsChanged, ...parts }: WorktreesPa
     return created
   }
 
+  /**
+   * Der Worktree, der dem Ticket gehört (always-on-agents/03), aus einem frischen
+   * `git worktree list`. Gilt sofort als Ordner der Umgebung wie ein gerade
+   * angelegter: Der Start darin prüft `rootsOf`, und nach einem Neustart hat
+   * vielleicht noch kein Beobachter gelistet.
+   */
+  async function worktreeOfTicket(
+    environmentPath: string,
+    ticket: string
+  ): Promise<Awaited<ReturnType<typeof ticketWorktree>>> {
+    const found = await ticketWorktree(environmentPath, ticket, sources, memory)
+    if (typeof found !== 'string' || rootsOf(environmentPath).some((path) => sameFolder(path, found, sources.platform)))
+      return found
+    fresh.set(environmentPath, [...(fresh.get(environmentPath) ?? []), found])
+    rootsChanged()
+    return found
+  }
+
   /** Nach Aufräumen oder Entfernen: Sessions neu zuordnen, die Beobachter sehen gleich nach. */
   function changed(environmentPath: string): void {
     rootsChanged()
@@ -499,7 +486,9 @@ export function createWorktrees({ appData, rootsChanged, ...parts }: WorktreesPa
 
   return {
     rootsOf,
+    ...(parts.previousWriter && { previousWriter: parts.previousWriter }),
     reserveShellFolder: use.reserveShellFolder,
+    linkedFolders: (root: string) => linkedFolders(root, sources),
     reserveWorktreeShell: use.reserveWorktreeShell,
     show,
     sessionsChanged,
@@ -517,7 +506,9 @@ export function createWorktrees({ appData, rootsChanged, ...parts }: WorktreesPa
     /** Was der Agent über einen Worktree erfährt, mit seinem Port-Block (worktree-management/07). */
     agentWorktreeOf: (environmentPath: string, worktreePath: string) =>
       agentWorktree(environmentPath, worktreePath, sources, memory),
+    ticketWorktree: worktreeOfTicket,
     viewsOf,
+    hasViews,
     onViewsChanged,
     /** Was die Ansicht des Worktrees `path` (oder mit `null` des Hauptordners) zeigt (worktree-management/16). */
     details: (environmentPath: string, path: string | null) => worktreeDetails(environmentPath, path, sources, memory),

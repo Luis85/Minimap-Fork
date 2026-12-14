@@ -1,3 +1,4 @@
+import { useFileJumps } from '../composables/use-file-jumps'
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
 import type { PaneId } from '../../../shared/pane'
@@ -41,15 +42,10 @@ import { createViewTransitions, type WorkspaceHistory } from '../frame/view-tran
 import type { LineTarget } from '../preview/line-target'
 import type { View } from '../frame/view-history'
 import { arrange, sideFor } from '../sessions/split-view'
-import { useLeaveGuardsStore } from './leave-guards'
+import { useNavigationGuards } from './leave-guards'
 import type { SessionId } from '../../../shared/brands'
 
 export type { DropTarget } from '../frame/edge-drop'
-
-/** Ein Sprung zur Zeile (terminal/60), der auf die Vorschau seines Feldes wartet: für diese Datei, einmal. */
-interface Jump extends LineTarget {
-  path: string
-}
 
 /** Was sich im Hauptbereich geändert hat: die Ansicht vorher und nachher und die Inhalte, die die Anordnung verlassen haben. */
 export interface ViewChange {
@@ -71,7 +67,6 @@ export interface ViewChange {
  * zählt dieser Store hoch.
  */
 export const useViewStore = defineStore('view', () => {
-  const guards = useLeaveGuardsStore()
   const view = shallowRef<View>({ kind: 'grid' })
   /** Über dieser Randzone schwebt gerade etwas, das man zieht. Noch ist nichts geteilt. */
   const hovering = ref<DropTarget>()
@@ -111,7 +106,7 @@ export const useViewStore = defineStore('view', () => {
    * Schreibmarke: nicht im Inhalt des Feldes und nicht in `View`, also weder
    * im Verlauf noch in `layouts.json`, und kein Wechsel der Ansicht.
    */
-  const jumps = shallowRef<ReadonlyMap<PaneId, Jump>>(new Map())
+  const { queueJump, jumpOf, takeJump, dropStaleJumps } = useFileJumps()
   /** Wer nach jedem Wechsel Eintritt und Austritt behandelt (Terminals, Board, Verlauf). */
   const listeners = new Set<(change: ViewChange) => void>()
 
@@ -130,7 +125,7 @@ export const useViewStore = defineStore('view', () => {
     maximized.value = after.maximized
     paneCount = after.paneCount
     if (!workspaceHistory && after.view === before.view && after.parked === before.parked) return
-    dropStaleJumps()
+    dropStaleJumps(retainedPanes.value)
     const change = {
       before: before.view,
       after: after.view,
@@ -144,7 +139,7 @@ export const useViewStore = defineStore('view', () => {
   const { navigate, switchWorkspace } = createViewTransitions({
     frameNow,
     commit,
-    guards,
+    guards: useNavigationGuards(),
     restored: () => {
       restorations.value += 1
     },
@@ -378,34 +373,7 @@ export const useViewStore = defineStore('view', () => {
   /** Das Feld, das die Datei zeigt (zuerst das aktive), springt zu `target`. */
   function jumpTo(path: string, target: LineTarget): void {
     const pane = activeFile.value === path ? activePane.value : paneOfFile(path)
-    if (pane !== undefined) jumps.value = new Map(jumps.value).set(pane, { ...target, path })
-  }
-
-  /** Der Sprung, der im Feld auf seine Vorschau wartet. */
-  function jumpOf(pane: PaneId): Jump | undefined {
-    return jumps.value.get(pane)
-  }
-
-  /**
-   * Sprünge, deren Feld gegangen ist oder eine andere Datei zeigt, verfallen:
-   * Sonst spränge die Datei später, wieder geladen, zu einer alten Zeile.
-   */
-  function dropStaleJumps(): void {
-    if (!jumps.value.size) return
-    const shown = new Map(retainedPanes.value.map(({ id, content }) => [id, content]))
-    const kept = [...jumps.value].filter(([pane, { path }]) => {
-      const content = shown.get(pane)
-      return content?.kind === 'file' && content.path === path
-    })
-    if (kept.length < jumps.value.size) jumps.value = new Map(kept)
-  }
-
-  /** Die Vorschau hat den Sprung ausgeführt oder verworfen: Er gilt nur einmal. */
-  function takeJump(pane: PaneId, jump: Jump): void {
-    if (jumps.value.get(pane) !== jump) return
-    const rest = new Map(jumps.value)
-    rest.delete(pane)
-    jumps.value = rest
+    if (pane !== undefined) queueJump(pane, path, target)
   }
 
   /**
@@ -550,6 +518,7 @@ export const useViewStore = defineStore('view', () => {
     open,
     showDetail,
     showFile,
+    queueJump,
     jumpOf,
     takeJump,
     showFileBeside,

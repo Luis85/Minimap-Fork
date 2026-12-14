@@ -9,6 +9,9 @@
  * Ausgabe und das Ergebnis (terminal/29).
  */
 import { newSession } from '../../shared/contract/new-session'
+import { terminalLaunchFailure } from '../../shared/sessions/background-writer'
+import { messages } from '../../shared/i18n/current'
+import type { Failure } from '../../shared/failure'
 import { exitCodeOfPty, type StartTerminalData, type StartTerminalExit, type TerminalSize } from '../../shared/terminal'
 import { startFilter, steadyCursor } from '../../shared/terminal/terminal-output'
 import { publish } from '../page/publish'
@@ -44,7 +47,7 @@ export function runInStartTerminal(
   terminals: Pick<Terminals, 'openStartTerminal' | 'stopStartTerminal'>,
   stop?: AbortSignal,
   env?: Readonly<Record<string, string>>
-): Promise<ShellResult> {
+): Promise<ShellResult & { failure?: Failure }> {
   if (owner.isDestroyed()) return Promise.resolve({ stdout: '', stderr: '', exitCode: 1 })
   return new Promise((resolve) => {
     let done = false
@@ -82,7 +85,13 @@ export function runInStartTerminal(
           if (exit) {
             publish(owner, newSession.terminalExit, { requestId, exit } satisfies StartTerminalExit)
           }
-          resolve({ stdout: collected, stderr: '', exitCode: exit ? exitCodeOfPty(exit) : 1 })
+          const failure = terminalLaunchFailure(exit, messages().failures)
+          resolve({
+            stdout: collected,
+            stderr: '',
+            exitCode: exit ? exitCodeOfPty(exit) : 1,
+            ...(failure && { failure })
+          })
         }
       }
     })

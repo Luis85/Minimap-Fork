@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { dragSet } from '@src/renderer/src/canvas/interaction'
 import type { CanvasDoc, CanvasNode } from '@src/shared/canvas/model'
 import { createDragSession } from '@src/renderer/src/canvas/drag'
 
@@ -18,45 +19,51 @@ const doc: CanvasDoc = {
   edges: []
 }
 
+const nodes = doc.nodes.map((n) => at(n.id, n.x, n.y))
+const session = () => createDragSession((ids) => dragSet(doc, ids))
+
 describe('createDragSession', () => {
   it('beginnt nicht ohne Dokument, ohne Bearbeitbarkeit oder ohne Knoten', () => {
-    const s = createDragSession()
+    const s = session()
     expect(s.start(undefined, { nodes: [at('in', 50, 60)] }, true)).toBeUndefined()
-    expect(s.start(doc, { nodes: [at('in', 50, 60)] }, false)).toBeUndefined()
-    expect(s.start(doc, { nodes: [] }, true)).toBeUndefined()
+    expect(s.start(nodes, { nodes: [at('in', 50, 60)] }, false)).toBeUndefined()
+    expect(s.start(nodes, { nodes: [] }, true)).toBeUndefined()
+    expect(s.start(nodes, { nodes: [at('weg', 0, 0)] }, true)).toBeUndefined()
     expect(s.stop({ nodes: [] })).toBeUndefined()
   })
   it('nimmt den Knoten des Ereignisses als Hauptknoten, sonst den ersten', () => {
-    const s = createDragSession()
-    expect(s.start(doc, { nodes: [at('in', 50, 60), at('out', 900, 900)], node: at('out', 900, 900) }, true)).toEqual({
-      primary: 'out'
-    })
-    expect(s.start(doc, { nodes: [at('in', 50, 60)] }, true)).toEqual({ primary: 'in' })
+    const s = session()
+    expect(s.start(nodes, { nodes: [at('in', 50, 60), at('out', 900, 900)], node: at('out', 900, 900) }, true)).toEqual(
+      {
+        primary: 'out'
+      }
+    )
+    expect(s.start(nodes, { nodes: [at('in', 50, 60)] }, true)).toEqual({ primary: 'in' })
   })
   it('schiebt mit einer Gruppe ihren Inhalt mit, den Vue Flow nicht bewegt', () => {
-    const s = createDragSession()
-    s.start(doc, { nodes: [at('g', 0, 0)] }, true)
+    const s = session()
+    s.start(nodes, { nodes: [at('g', 0, 0)] }, true)
     expect(s.move({ nodes: [at('g', 30, -10)] })).toEqual([at('in', 80, 50)])
   })
   it('bewegt gewählte Knoten nicht doppelt', () => {
-    const s = createDragSession()
-    s.start(doc, { nodes: [at('g', 0, 0), at('in', 50, 60)] }, true)
+    const s = session()
+    s.start(nodes, { nodes: [at('g', 0, 0), at('in', 50, 60)] }, true)
     expect(s.move({ nodes: [at('g', 5, 5), at('in', 55, 65)] })).toEqual([])
   })
   it('bewegt ohne Sitzung nichts', () => {
-    expect(createDragSession().move({ nodes: [at('g', 5, 5)] })).toEqual([])
+    expect(session().move({ nodes: [at('g', 5, 5)] })).toEqual([])
   })
   it('meldet am Ende alle Knoten und den Weg, oder keinen Weg bei Stillstand', () => {
-    const s = createDragSession()
-    s.start(doc, { nodes: [at('g', 0, 0)] }, true)
+    const s = session()
+    s.start(nodes, { nodes: [at('g', 0, 0)] }, true)
     expect(s.stop({ nodes: [at('g', 30, -10)] })).toEqual({ ids: ['g', 'in'], delta: { dx: 30, dy: -10 } })
-    s.start(doc, { nodes: [at('g', 0, 0)] }, true)
+    s.start(nodes, { nodes: [at('g', 0, 0)] }, true)
     expect(s.stop({ nodes: [at('g', 0, 0)] })).toEqual({ ids: ['g', 'in'], delta: undefined })
     expect(s.stop({ nodes: [at('g', 0, 0)] })).toBeUndefined()
   })
   it('hat am Ende ohne Knoten im Ereignis keinen Weg', () => {
-    const s = createDragSession()
-    s.start(doc, { nodes: [at('in', 50, 60)] }, true)
+    const s = session()
+    s.start(nodes, { nodes: [at('in', 50, 60)] }, true)
     expect(s.stop({ nodes: [] })).toEqual({ ids: ['in'], delta: undefined })
   })
 })

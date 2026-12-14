@@ -19,18 +19,17 @@ export function electronDialog(windowOfPage: (page: Page) => BaseWindow | null):
       return (await shown).response
     },
 
-    async chooseFolder(page) {
-      const options: OpenDialogOptions = { properties: ['openDirectory', 'createDirectory'] }
-      const parent = windowOf(page)
-      const { canceled, filePaths } = await (parent
-        ? dialog.showOpenDialog(parent, options)
-        : dialog.showOpenDialog(options))
-      const [path] = filePaths
-      return !canceled && path ? path : null
-    },
+    chooseExecutable: (page) => choose(windowOf(page), { properties: ['openFile'] }),
+    chooseFolder: (page) => choose(windowOf(page), { properties: ['openDirectory', 'createDirectory'] }),
 
     fatal(title, detail) {
       dialog.showErrorBox(title, detail)
     }
   }
+}
+async function choose(parent: BaseWindow | null, options: OpenDialogOptions) {
+  const { canceled, filePaths } = await (parent
+    ? dialog.showOpenDialog(parent, options)
+    : dialog.showOpenDialog(options))
+  return canceled ? null : (filePaths[0] ?? null)
 }
