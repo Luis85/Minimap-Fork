@@ -306,6 +306,18 @@ _Avoid_: Bootstrap, Container, Composition Root (im deutschen Text)
 Alles, was eine geladene Seite eines Fensters im Hauptprozess belegt: Terminals, Datei-Wächter, Vorschau, die Dateiliste der Suche, Reservierungen beim Starten und Fortsetzen. Schließt das Fenster, lädt es neu oder stürzt die Seite ab, endet der Bereich und mit ihm alles darin; nur die Shells überstehen das Neuladen und gehören dann dem neuen Bereich. Im Code `WindowScope`.
 _Avoid_: Fenster-Kontext, Session (die ist etwas anderes)
 
+**Job** (der E2E-Suite):
+Eine Aufgabe, für die ein Entwickler Minimap einsetzt, als Job-Story „Wenn …, will ich …, damit …“, etwa „Mit einer Session arbeiten“. Zwölf Jobs bilden den Katalog in `docs/e2e-teststrategie.md`; je Job ein Ordner `tests/e2e/jobs/<NN>-<job>/` mit `job.md`. Ein Job hängt nicht an Ansichten oder Tickets. Siehe ADR 0022.
+_Avoid_: Feature, Bereich (der ist ein Ordner unter `.scratch/`), Auftrag (das ist der Hintergrund-Job von Claude Code)
+
+**Use Case** (der E2E-Suite):
+Ein abgegrenzter Weg, einen *Job* zu erledigen, mit Auslöser und Ergebnis. Im Code eine Datei `<use-case>.e2e.mjs` mit `test.describe('<Job> › <Use Case>')`.
+_Avoid_: Szenario, Fall
+
+**Journey**:
+Ein Durchlauf eines *Use Case* mit fester Ausgangslage, vom Auslöser des Nutzers bis zum sichtbaren Ergebnis, über mindestens eine echte Grenze (Fenster, IPC, Dateisystem, PTY). Im Code ein `test(…)`, benannt nach dem Ergebnis, mit höchstens zwölf `test.step`. Was keine Grenze überquert, ist keine Journey, sondern ein Unit- oder Komponententest.
+_Avoid_: E2E-Fall (so heißen die alten Tests unter `tests/e2e/fake/`), Flow, Szenario
+
 **Kurze ID**:
 Die ID, unter der Claude Code eine Session im Hintergrund für `claude attach`, `stop` und `rm` führt, etwa `0b2bcfa8`. Die volle ID (`SessionId`) nennen Transkripte und `claude agents`; die kurze nur Sessions im Hintergrund. Im Code `AttachId`, geprüft nur im Adapter `adapters/claude-cli/`.
 _Avoid_: Attach-ID, Job-ID

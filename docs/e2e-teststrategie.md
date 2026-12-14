@@ -1,6 +1,6 @@
 # E2E-Teststrategie: Jobs, Use Cases, Journeys
 
-Stand: 14. Dezember 2026, nach der Grilling-Session vom selben Tag. **Zielbild, Migration läuft** (Plan [`.scratch/technik/specs/e2e-journeys.md`](../.scratch/technik/specs/e2e-journeys.md), technik/205 bis 219). Bis ein Job umgezogen ist, gelten für seine Fälle unter `tests/e2e/fake/` der alte Aufbau ([electron-testing.md](electron-testing.md)) und das Rezept [E2E-Fall](howto/e2e-fall.md). Neue Journeys schreibt man nach dem Rezept [E2E-Journey](howto/e2e-journey.md), sobald das Gerüst (technik/205) steht.
+Stand: 14. Dezember 2026, nach der Grilling-Session vom selben Tag. **Zielbild, Migration läuft** (Plan [`.scratch/technik/specs/e2e-journeys.md`](../.scratch/technik/specs/e2e-journeys.md), technik/205 bis 219). Bis ein Job umgezogen ist, gelten für seine Fälle unter `tests/e2e/fake/` der alte Aufbau ([electron-testing.md](electron-testing.md)) und das Rezept [E2E-Fall](howto/e2e-fall.md). Neue Journeys schreibt man nach dem Rezept [E2E-Journey](howto/e2e-journey.md); das Gerüst steht seit technik/205.
 
 ## Ziel
 
@@ -9,7 +9,7 @@ Die E2E-Suite prüft, ob Minimap die Aufgaben seiner Nutzer erledigt. Sie testet
 1. **Funktion:** Kommt der Nutzer vom Auslöser zu dem Ergebnis, das er wollte?
 2. **Integration:** Spielen Oberfläche, Vertrag, Hauptprozess, Ports und Betriebssystem dabei zusammen?
 
-Die Abdeckung des Codes (Coverage, CRAP, Mutationen) bleibt Sache der Unit- und Komponententests (`npm test`, [ADR 0010](adr/0010-komponententests-mit-happy-dom.md)). E2E misst keine Coverage und gleicht fehlende Coverage nicht aus (ADR 0022, kommt mit technik/205).
+Die Abdeckung des Codes (Coverage, CRAP, Mutationen) bleibt Sache der Unit- und Komponententests (`npm test`, [ADR 0010](adr/0010-komponententests-mit-happy-dom.md)). E2E misst keine Coverage und gleicht fehlende Coverage nicht aus ([ADR 0022](adr/0022-e2e-prueft-journeys-nach-jobs.md)).
 
 ## Begriffe
 
@@ -20,7 +20,7 @@ Die Abdeckung des Codes (Coverage, CRAP, Mutationen) bleibt Sache der Unit- und 
 | **Journey** | Ein Durchlauf eines Use Case mit fester Ausgangslage, vom Auslöser bis zum sichtbaren Ergebnis. | ein `test(…)`, benannt nach dem Ergebnis |
 | **Schritt** | Eine Handlung des Nutzers und das, was er danach sieht. | ein `test.step(…)` mit mindestens einem `expect` |
 
-Die Stufen (`fake`, `real`, `sprache`, `englisch`) bilden eine zweite, unabhängige Achse. Sie sagen, *womit* eine Journey läuft (ersetzte oder echte Plattform, Sprache), nicht *was* sie prüft. Die Begriffe stehen auch im [Glossar](../GLOSSARY.md) unter „Für Entwickler“ (kommt mit technik/205).
+Die Stufen (`fake`, `real`, `sprache`, `englisch`) bilden eine zweite, unabhängige Achse. Sie sagen, *womit* eine Journey läuft (ersetzte oder echte Plattform, Sprache), nicht *was* sie prüft. Die Begriffe stehen auch im [Glossar](../GLOSSARY.md) unter „Für Entwickler“.
 
 ## Was eine Journey verdient
 
@@ -85,14 +85,19 @@ Die Stufe `fake` ersetzt Plattform und Claude Code (`tests/fakes/`, `tests/e2e/f
 
 - Kein `pause` und kein festes Warten, sondern `expect(…)` (bis 10 s) und `waitUntil(…)`.
 - `retries: 0` bleibt. Eine Journey, die zweimal in zehn Läufen scheitert, kommt in `test.fixme`, mit Ticketnummer im Kommentar darüber. Eine ESLint-Regel prüft die Nummer.
-- Budget: Die Stufe `fake` dauert am Ende je System und Shard höchstens 10 % länger als der Grundwert, den technik/205 aus den letzten CI-Läufen misst. Grundwert: *wird mit technik/205 eingetragen*.
+- Budget: Die Stufe `fake` dauert am Ende je System und Shard höchstens 10 % länger als der Grundwert, den technik/205 aus den letzten CI-Läufen misst. Grundwert (technik/205): Dauer des Schritts „Prüfe Electron und erzeuge README-Screenshots“ (`run.mjs --screenshots --shard=<i>/3`, also die Stufe `fake` ohne Bau und Installation) im Workflow `electron-e2e.yml`, Median aus den fünf letzten grünen Läufen vom 14. Dezember 2026 (49238666390, 49241850013, 49248967691, 49255943532, 49274939481). Auf `main` gab es keinen grünen Lauf, der Workflow läuft dort nur von Hand; gemessen sind darum Läufe aus Pull Requests gegen `main`. technik/219 misst auf dieselbe Weise nach.
+
+  | System | Teil 1/3 | Teil 2/3 | Teil 3/3 |
+  | --- | --- | --- | --- |
+  | Windows | 4,5 min | 3,1 min | 3,1 min |
+  | macOS | 4,9 min | 3,2 min | 3,8 min |
 
 ## Mechanik
 
 | Heute | Danach |
 | --- | --- |
 | `fakeSpecs` in `tests/e2e/playwright.config.mjs` findet nur `fake/*.e2e.mjs` | dazu `jobs/**/*.e2e.mjs` und `eigenschaften/*.e2e.mjs`; `fake/` fällt mit technik/219 weg |
-| Hilfen unter `tests/e2e/fake/support/` | unter `tests/e2e/support/` (technik/205) |
+| Hilfen unter `tests/e2e/fake/support/` | unter `tests/e2e/support/` (erledigt mit technik/205) |
 | `minimumPassed.fake = 80` in `tests/e2e/run.mjs` | Untergrenze mit Puffer: jedes Ticket eines Jobs setzt sie auf 90 % der im Lauf bestandenen Fälle und Journeys (plattformabhängig übersprungene Fälle, ungleiche Shards); technik/219 setzt die endgültige |
 | drei Teile je System in CI (`--shard=<i>/3`) | bleibt; Playwright teilt nach Dateien |
 | Rahmen `nordlicht()` mit festem Titel der Gruppe | Rahmen bleibt, die Titel darunter sind `<Job> › <Use Case>` |

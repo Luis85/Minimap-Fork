@@ -1,6 +1,6 @@
 # E2E-Journey
 
-**Gilt, sobald das Gerüst steht (technik/205).** Bis dahin, und für Fälle eines Jobs, der noch nicht umgezogen ist, gilt [E2E-Fall](e2e-fall.md). Was eine Journey ist und wann sie sich lohnt: [e2e-teststrategie.md](../e2e-teststrategie.md). Stufen, Läufer und Fehlersuche: [electron-testing.md](../electron-testing.md).
+Für Fälle eines Jobs, der noch nicht nach `tests/e2e/jobs/` umgezogen ist, gilt weiter [E2E-Fall](e2e-fall.md). Was eine Journey ist und wann sie sich lohnt: [e2e-teststrategie.md](../e2e-teststrategie.md). Stufen, Läufer und Fehlersuche: [electron-testing.md](../electron-testing.md).
 
 Beispiel: die Pilot-Journey aus technik/206 (Job 05, wird hier eingetragen). Bis dahin zeigt `tests/e2e/fake/19-umbenennen.e2e.mjs` die Mechanik: Treiber, Mitschrift der PTY, Aufräumen.
 
