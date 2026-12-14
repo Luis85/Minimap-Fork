@@ -54,6 +54,9 @@ jobs:
         if: matrix.platform == 'windows'
       - run: npm run format:check
       - run: npm run typecheck
+        # Auf macOS erschöpft bereits die Typprüfung den Standard-Heap von Node 24.
+        env:
+          NODE_OPTIONS: ${{ runner.os == 'macOS' && '--max-old-space-size=4096' || '' }}
       - run: npm run lint
         # Auf macOS erreicht ESLint mit den TypeScript-Projekten die 2-GiB-Grenze von Node 24.
         env:
