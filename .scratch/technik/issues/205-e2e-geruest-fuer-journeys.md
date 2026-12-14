@@ -20,7 +20,7 @@ Strategie: `docs/e2e-teststrategie.md`. Rezept: `docs/howto/e2e-journey.md`. Pla
 - [x] `byRole(rolle, name)` in `tests/e2e/support/harness.mjs` (auf `getByRole` aufgesetzt, im aktuellen Fenster oder in `within`) gibt es; `capture` aus `shared.mjs` heißt `readmeShot(name)` (wirkt nur mit `MINIMAP_E2E_SCREENSHOTS`). Beide haben einen Typ.
 - [x] Eine ESLint-Regel für `tests/e2e/jobs/**` meldet CSS- oder XPath-Selektoren ohne den Kommentar `// ohne Namen: …` in der Zeile darüber. Ein Regeltest unter `tests/lint/` prüft einen Treffer und einen erlaubten Fall.
 - [x] Eine ESLint-Regel für `tests/e2e/**` meldet `test.fixme` ohne Ticketnummer (`<bereich>/<NN>`) im Kommentar darüber, mit Regeltest unter `tests/lint/`.
-- [ ] Die Fälle in `tests/e2e/real/start.e2e.mjs` heißen `<Job> › <Use Case>` und gliedern sich in `test.step` nach der Strategie. Die Stufe `real` bleibt grün.
+- [x] Die Fälle in `tests/e2e/real/start.e2e.mjs` heißen `<Job> › <Use Case>` und gliedern sich in `test.step` nach der Strategie. Die Stufe `real` bleibt grün.
 - [x] `GLOSSARY.md` hat unter „Für Entwickler“ die Einträge **Job**, **Use Case** und **Journey**.
 - [x] `docs/adr/0022-e2e-prueft-journeys-nach-jobs.md` hält fest: E2E prüft Journeys nach Jobs; ausgeschlossen sind E2E als Ersatz für Coverage und Fälle ohne Grenze.
 - [ ] Der Grundwert der Laufzeit der Stufe `fake` je System und Shard, gemessen aus den letzten fünf grünen CI-Läufen von `electron-e2e.yml` auf `main`, steht im Abschnitt „Laufzeit und Stabilität“ der Strategie.
@@ -38,3 +38,5 @@ Strategie: `docs/e2e-teststrategie.md`. Rezept: `docs/howto/e2e-journey.md`. Pla
   - Voller Fake-Lauf (Windows, Bildschirm gesperrt): 123 bestanden, 1 übersprungen, 8 gescheitert, 16,9 min, Untergrenze 117 erfüllt. 7 Fehler sind die Journeys mit Zwischenablage (01 nachinstallieren, 02 beendete-nachlesen, 03 ausgabe-lesen und Strg+V, 04 datei-ansehen, 05 Zwischenablage, 11 ausgabe-der-shell): bei gesperrtem Bildschirm ist die Zwischenablage für alle Prozesse unerreichbar. 1 Fehler `04/dateien-loeschen:76` (Entf erreichte den Explorer nicht), im Lauf von Job 04 allein grün (12 bestanden, nur datei-ansehen an der Zwischenablage gescheitert): wackelig, beobachten.
   - Offen außerdem: „Grundwert aus main“ ist aus PR-Läufen gemessen, Abweichung begründet; „Stufe `real` bleibt grün“ nicht gelaufen.
   - Fehlt: ein voller Lauf bei entsperrtem Bildschirm, am besten `npm run test:e2e:parallel`; deshalb bleiben die Kriterien mit grünem `test:e2e`/GREP-Lauf offen.
+
+- 2026-12-14, Orchestrator: Stufe real auf da3a35991: 4 bestanden, 0 übersprungen, 26 s.

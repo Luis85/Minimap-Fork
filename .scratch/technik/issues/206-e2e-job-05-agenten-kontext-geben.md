@@ -18,7 +18,7 @@ Pilot: Nach Schritt 2 des Rezepts (`job.md` mit Use Cases) hält das Ticket an, 
 
 ## Abnahmekriterien
 
-- [ ] Der Nutzer hat `job.md` mit den Use Cases freigegeben (Datum unter `## Comments`).
+- [x] Der Nutzer hat `job.md` mit den Use Cases freigegeben (Datum unter `## Comments`).
 - [x] `tests/e2e/jobs/05-agenten-kontext-geben/job.md` enthält die Job-Story, die Use Cases mit Auslöser und Ergebnis und je Use Case die Titel seiner Journeys.
 - [x] Unter `## Comments` steht die Bestandstabelle: jeder Fall der eigenen Dateien → 1 (Journey), 2 (nach unten) oder 3 (streichen) → Ziel. Fälle, die zu einem anderen Job gehören, liegen als Journey in dessen Ordner, wenn es ihn schon gibt; sonst bleiben sie unter `tests/e2e/fake/` stehen, und der Kommentar im Ticket dieses Jobs nennt sie als seine Fälle.
 - [x] Jeder Use Case hat eine Journey für den Hauptweg, höchstens drei Abzweige über eine andere Grenze, jede Journey höchstens zwölf Schritte mit je einem `expect`.
