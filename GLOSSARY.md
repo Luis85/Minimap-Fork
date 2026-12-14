@@ -145,7 +145,7 @@ _Avoid_: Gruppe, Themenfeld, Vorhaben, Projekt; Epic als Ordner unter `.scratch/
 _English_: Epic
 
 **Feature Backlog**:
-Die Seite mit allen Features und Epics eines Ordners, erreichbar über den gleichnamigen Reiter der Seitenleiste. Sie zeigt die Abschnitte **Epics** (je Epic eine Karte mit Stand und den Features, die dich brauchen oder laufen) und **Weitere Features** (Features ohne Epic), beide einklappbar; ein Klick auf ein Feature öffnet sein *Workflow-Board*. Früher hieß die Seite „Features“.
+Die Seite mit allen Features und Epics eines Ordners, erreichbar über den gleichnamigen **Ribbon-Bereich**. Sie zeigt die Abschnitte **Epics** (je Epic eine Karte mit Stand und den Features, die dich brauchen oder laufen) und **Weitere Features** (Features ohne Epic), beide einklappbar; ein Klick auf ein Feature öffnet sein *Workflow-Board*. Früher hieß die Seite „Features“.
 _Avoid_: Features (als Name der Seite), Übersicht (im sichtbaren Text), Backlog (allein)
 _English_: Feature Backlog
 
@@ -155,7 +155,7 @@ _Avoid_: Issue (in der Oberfläche), Karte (das ist nur seine Darstellung im Boa
 _English_: Ticket
 
 **Session-Baum**:
-Der Reiter **Sessions** der Seitenleiste: die Sessions des Ordners unter Feature und Ticket, gestartete unter ihrer startenden Session, beendete je Ebene zu „n beendet“ zusammengefasst. Sessions am Feature selbst (`sessions:` in seiner `spec.md`) stehen direkt unter seiner Überschrift vor den Tickets; hängt eine Session an Ticket und Feature, steht sie beim Ticket. Jede oberste Session lässt sich auf eine Feature- oder Ticket-Zeile ziehen und hängt danach nur noch dort; auf „Ohne Ticket“ gezogen ist sie gelöst. Dasselbe über „Verknüpfen …“ bzw. „Verknüpfung ändern …“ im Kontextmenü und neben dem Chip an Kachel und Kopf; eine neue Session schon beim Start über „Verknüpfen mit“ im Dialog „Neue Session“. Daneben der Reiter **Explorer**.
+Der Inhalt der Seitenleiste im **Ribbon-Bereich** Sessions (früher Reiter „Work“): die Sessions des Ordners unter Feature und Ticket, gestartete unter ihrer startenden Session, beendete je Ebene zu „n beendet“ zusammengefasst. Sessions am Feature selbst (`sessions:` in seiner `spec.md`) stehen direkt unter seiner Überschrift vor den Tickets; hängt eine Session an Ticket und Feature, steht sie beim Ticket. Jede oberste Session lässt sich auf eine Feature- oder Ticket-Zeile ziehen und hängt danach nur noch dort; auf „Ohne Ticket“ gezogen ist sie gelöst. Dasselbe über „Verknüpfen …“ bzw. „Verknüpfung ändern …“ im Kontextmenü und neben dem Chip an Kachel und Kopf; eine neue Session schon beim Start über „Verknüpfen mit“ im Dialog „Neue Session“. Daneben der Bereich des Ribbons **Dateien** mit dem Explorer.
 _Avoid_: Session-Liste, Sidebar (in der Oberfläche heißt sie „Seitenleiste“)
 _English_: Session tree
 
@@ -257,11 +257,11 @@ _Avoid_: Kopfzeile (so hieß die frühere Leiste der Umgebung), Header, Titellei
 _English_: title bar
 
 **Ribbon** (_English_: ribbon):
-Die schmale Leiste links in jedem Umgebungsfenster, die Hauptnavigation: je **Ribbon-Bereich** ein Symbol, unten Einstellungen und Ein-/Ausklappen; ausgeklappt mit Beschriftung. Ein Klick wählt den Bereich, ein Klick auf den gewählten klappt die Seitenleiste ein oder aus. Plan in `.scratch/app-rahmen/specs/seitenleiste.md`; bis app-rahmen/65 schaltet noch der Umschalter oben in der Seitenleiste.
+Die schmale Leiste links in jedem Umgebungsfenster, die Hauptnavigation: je **Ribbon-Bereich** ein Symbol, unten Einstellungen und Ein-/Ausklappen; ausgeklappt mit Beschriftung. Ein Klick wählt den Bereich, ein Klick auf den gewählten klappt die Seitenleiste ein oder aus. Unten öffnet **Einstellungen** die gleichnamige Seite im Hauptbereich. Das Ausklappen gilt für alle Ordner (`ribbonExpanded`). Plan in `.scratch/app-rahmen/specs/seitenleiste.md`.
 _Avoid_: Activity Bar, Symbolleiste, Navigationsleiste
 
 **Ribbon-Bereich** (_English_: ribbon area):
-Ein Eintrag des Ribbons, in dieser Reihenfolge: Workspace, Sessions, Feature Backlog, Inbox, Workflows, Dateien, Worktrees, Studio. Jeder hat seinen Inhalt in der Seitenleiste und einen Befehl unter „Gehe zu“; alle außer Dateien und Worktrees haben eine Übersichtsseite im Hauptbereich. Die Seitenleiste merkt sich den gewählten je Ordner (`sidebarTabs`). Im Code `RibbonArea` (`src/shared/ribbon-areas.ts`). Wo der Ribbon gemeint ist, darf es kurz „Bereich des Ribbons“ heißen, nie „Bereich“ allein: Das ist ein Ordner unter `.scratch/` (siehe *Feature*).
+Ein Eintrag des Ribbons, in dieser Reihenfolge: Workspace, Sessions, Feature Backlog, Inbox, Workflows, Dateien, Worktrees, Studio. Jeder hat seinen Inhalt in der Seitenleiste und einen Befehl unter „Gehe zu“; alle außer Dateien und Worktrees haben eine Übersichtsseite im Hauptbereich. Die Seitenleiste merkt sich den gewählten je Ordner (`sidebarTabs`), ohne gemerkten gilt Workspace. Öffnet der Hauptbereich die Übersicht eines anderen Bereichs, etwa über „Gehe zu“, die Suche oder Zurück, folgt der gewählte, außer Dateien oder Worktrees sind gewählt. Im Code `RibbonArea` (`src/shared/ribbon-areas.ts`). Wo der Ribbon gemeint ist, darf es kurz „Bereich des Ribbons“ heißen, nie „Bereich“ allein: Das ist ein Ordner unter `.scratch/` (siehe *Feature*).
 _Avoid_: Bereich (allein), Reiter (so hießen die vier Einträge des früheren Umschalters), Tab, Ort
 
 **Suche** (_English_: Search):
