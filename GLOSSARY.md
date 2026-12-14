@@ -135,7 +135,7 @@ _English_: Merge
 **Feature**:
 Ein Ordner im Basisordner des Workflows (Standard `.scratch/`) mit `spec.md`, `map.md` oder `issues/`. Sein Name kommt aus dem Titel der `spec.md`, sonst aus dem Ordnernamen. Im Code `Feature` (`src/shared/workflow/`).
 In diesem Repo ist jedes Feature ein **Bereich** (_English_: area): ein Ordner je Teil des Produkts, etwa `sessions` oder `workflow-board`. Ein Plan für eine größere Arbeit ist kein eigenes Feature, sondern liegt im Bereich unter `specs/`; neue Tickets kommen in den Bereich, den sie ändern. Welche Bereiche es gibt, sagen die Ordner unter `.scratch/` selbst.
-_Avoid_: Vorhaben, Projekt; „Epic“ für ein einzelnes Feature (siehe *Epic*); „Bereich“ für etwas anderes als einen solchen Ordner (siehe *Fenster-Bereich*)
+_Avoid_: Vorhaben, Projekt; „Epic“ für ein einzelnes Feature (siehe *Epic*); „Bereich“ allein für etwas anderes als einen solchen Ordner (siehe *Fenster-Bereich*, *Ribbon-Bereich*)
 _English_: Feature; in diesem Repo area
 
 **Epic**:
@@ -255,6 +255,14 @@ _Avoid_: Split, geteilte Ansicht, Layout im Deutschen
 Die oberste Zeile jedes Fensters (40 px), die Minimap selbst zeichnet, statt Titelleiste und Menüleiste des Systems: Menü (☰, nicht unter macOS), Knopf der Seitenleiste, Zurück und Vor, Umschalter des Ordners, „Projekt einrichten …“, die Lupe der Suche, der Knopf der rechten Seitenleiste und die Fensterknöpfe des Systems (`titleBarOverlay`; unter macOS die Ampel). Freie Stellen sind Ziehfläche. Entscheidung in ADR 0012, im Code `TitleBar.vue`.
 _Avoid_: Kopfzeile (so hieß die frühere Leiste der Umgebung), Header, Titelleiste (die des Systems)
 _English_: title bar
+
+**Ribbon** (_English_: ribbon):
+Die schmale Leiste links in jedem Umgebungsfenster, die Hauptnavigation: je **Ribbon-Bereich** ein Symbol, unten Einstellungen und Ein-/Ausklappen; ausgeklappt mit Beschriftung. Ein Klick wählt den Bereich, ein Klick auf den gewählten klappt die Seitenleiste ein oder aus. Plan in `.scratch/app-rahmen/specs/seitenleiste.md`; bis app-rahmen/65 schaltet noch der Umschalter oben in der Seitenleiste.
+_Avoid_: Activity Bar, Symbolleiste, Navigationsleiste
+
+**Ribbon-Bereich** (_English_: ribbon area):
+Ein Eintrag des Ribbons, in dieser Reihenfolge: Workspace, Sessions, Feature Backlog, Inbox, Workflows, Dateien, Worktrees, Studio. Jeder hat seinen Inhalt in der Seitenleiste und einen Befehl unter „Gehe zu“; alle außer Dateien und Worktrees haben eine Übersichtsseite im Hauptbereich. Die Seitenleiste merkt sich den gewählten je Ordner (`sidebarTabs`). Im Code `RibbonArea` (`src/shared/ribbon-areas.ts`). Wo der Ribbon gemeint ist, darf es kurz „Bereich des Ribbons“ heißen, nie „Bereich“ allein: Das ist ein Ordner unter `.scratch/` (siehe *Feature*).
+_Avoid_: Bereich (allein), Reiter (so hießen die vier Einträge des früheren Umschalters), Tab, Ort
 
 **Suche** (_English_: Search):
 Das Overlay für die ganze App, geöffnet mit Mod+K oder der Lupe in der Titelzeile: findet Sessions, Tickets, Dateien, Aktionen, Chats und Text im offenen Ordner und führt Befehle aus. Mod+F öffnet sie mit „Sessions“, `/` im Session-Baum ebenso; die Seitenleiste hat kein eigenes Suchfeld mehr. Filter auf Board, Feature Backlog und Inbox sind keine Suche, sie grenzen eine Ansicht ein; dort fokussiert Mod+F den Filter. Plan in `.scratch/suche/specs/app-suche.md`.
