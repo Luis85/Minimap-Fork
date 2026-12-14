@@ -121,8 +121,9 @@ nordlicht(({ openProject }) => {
         expect(await keptShells()).toEqual([shell])
       })
 
-      await test.step('„Daneben“, „Neues Terminal“ wählen, ↓', async () => {
-        await beside(fields().first()).click()
+      await test.step('„Daneben“ an der Shell, „Neues Terminal“ wählen, ↓', async () => {
+        // Im halb so breiten Feld der Markdown-Datei steckt „Daneben“ im Menü des Feldes (dateien/38).
+        await beside(activeField()).click()
         await newCard('shell').click()
         await keys(Key.ArrowDown)
         await expect(fields()).toHaveCount(3)
