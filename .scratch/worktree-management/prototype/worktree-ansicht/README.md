@@ -74,6 +74,8 @@ Gezeigt wird nur diese Bildschirmfamilie: die Seitenleiste mit dem Reiter „Wor
 - Q53: Klick auf eine Datei öffnet sie (`&file=<pfad>`, Vorschau mit „Diff“ als Nebenaktion); das Zeichen ± am Ende des Namens öffnet den Diff (`&diff=<pfad>`, mit „Datei öffnen“).
 - Q54: Suchfeld „Dateien filtern“ über „Geänderte Dateien“ und „Offene Änderungen“; Zahl „n von m“. Zum Ausprobieren: `#stress&worktree=long`, dann „i18n“ eingeben.
 
+- Q55: Commits klappen auf zu Nachricht und Dateien; ± zeigt den Diff in diesem Commit (`&diff=<pfad>&commit=<kurz>`). Direkt aufgeklappt: `#worktree=done&open=3999791`.
+
 ## Selbst entschieden (für die Review)
 
 - **Reihenfolge der Faktenwörter:** Fortschritt (n Commits voraus, sauber oder zusammengeführt), offene Änderungen, Ticket, n Commits zurück, nicht vorbereitet. Das folgt der IA und STORY-01 („3 Commits voraus · Ticket erledigt · 2 Commits zurück“). Der Katalog hat heute „Ticket erledigt · n Commits voraus“. Das müsste sich beim Umsetzen ändern.

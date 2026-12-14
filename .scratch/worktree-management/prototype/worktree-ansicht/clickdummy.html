@@ -264,6 +264,14 @@ button, input, select, textarea { font: inherit; }
 .commit-row .subject { flex: 1; min-width: 0; white-space: nowrap; }
 .commit-row .author { flex: 0 1 auto; max-width: 30%; color: var(--muted); white-space: nowrap; }
 .commit-row .when { flex: none; color: var(--hidden); font-size: var(--text-s); }
+/* Neu (Q55): Commit zum Aufklappen; Pfeil wie .section-toggle, Fläche wie .file-row.openable. */
+.commit-toggle { width: 100%; padding: 0 8px 0 2px; gap: 8px; color: var(--text); background: none; border: 0; border-radius: var(--radius-s); font: inherit; font-size: var(--text-m); text-align: left; cursor: pointer; }
+.commit-toggle:hover { background: var(--hover); }
+.commit-toggle .chev { flex: none; width: 12px; height: 12px; color: var(--hidden); transition: transform 120ms ease; }
+.commit-toggle[aria-expanded='true'] .chev { transform: rotate(90deg); }
+.commit-body { margin: 2px 0 10px 22px; padding-left: 12px; border-left: 1px solid var(--line); }
+.commit-message { margin: 4px 0 8px 8px; color: var(--muted); font: var(--text-s)/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.commit-files { margin: 0; padding: 0; list-style: none; }
 
 /* Dateien (sessions/WorktreeFileRow.vue) */
 .file-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 28px; padding: 0 8px; color: var(--muted); background: none; border: 0; border-radius: var(--radius-s); font: inherit; font-size: var(--text-m); text-align: left; }
@@ -620,8 +628,20 @@ const WORDS = ['geändert', 'neu', 'geändert', 'gelöscht', 'geändert', 'umben
 function hashOf(seed, i) { let h = 2166136261; for (const c of seed + ':' + i) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h >>> 0).toString(16).padStart(8, '0').slice(0, 7) }
 function commitsOf(w) {
   const prefix = w.owner ? `${w.owner.feature}${w.owner.number ? '/' + w.owner.number : ''}` : w.name
-  return Array.from({ length: w.commits }, (_, i) => ({ hash: hashOf(w.id, i), subject: `${prefix}: ${SUBJECTS[i % SUBJECTS.length]}`, author: i % 3 ? 'Claude' : 'Kim Weber', when: WHEN[Math.min(WHEN.length - 1, Math.floor(i / 3))] }))
+  /* Q55: Nachricht und betroffene Dateien je Commit, erfunden aus den Dateien des Branches. */
+  const files = filesOf(w)
+  return Array.from({ length: w.commits }, (_, i) => ({
+    hash: hashOf(w.id, i), subject: `${prefix}: ${SUBJECTS[i % SUBJECTS.length]}`, author: i % 3 ? 'Claude' : 'Kim Weber', when: WHEN[Math.min(WHEN.length - 1, Math.floor(i / 3))],
+    body: BODIES[i % BODIES.length],
+    files: files.length ? Array.from({ length: Math.min(files.length, 1 + (i % 4)) }, (_, k) => files[(i * 2 + k) % files.length]) : [],
+  }))
 }
+const BODIES = [
+  ['Der Zustand kommt jetzt über einen eigenen Port, damit die Ansicht ihn ohne Git-Aufruf im Renderer bekommt.', '', 'Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>'],
+  [],
+  ['Deckt „n Commits zurück“ und eine Basis ohne Commits ab.', '', '- worktrees.test.ts: zwei neue Fälle', '- Aufzeichnung in fixtures/git/worktree.json ergänzt'],
+  ['Neue Wörter: „Ticket offen“, „Ticket in Prüfung“, „Basis von n Worktrees“.'],
+]
 function filesOf(w) {
   return Array.from({ length: w.files }, (_, i) => {
     const word = WORDS[i % WORDS.length]
@@ -703,6 +723,8 @@ function resetState(keep) {
     expanded: {},
     diff: null,
     mode: 'diff',
+    diffCommit: null,
+    openCommits: {},
     filter: {},
     menu: null,
     dialog: null,
@@ -953,18 +975,25 @@ function listSection(key, heading, items, total, cap, empty, row) {
     ${field}${list}
     ${more > 0 ? `<button type="button" class="more" data-expand="${key}">und ${more} weitere</button>` : ''}</div></section>`
 }
+/* Q55: Ein Commit klappt auf zu seiner Nachricht und den Dateien, die er geändert hat. */
 function commitRow(c) {
-  return `<div class="commit-row"><span class="hash">${c.hash}</span><span class="subject truncate">${esc(c.subject)}</span><span class="author truncate">${esc(c.author)}</span><time class="when">${esc(c.when)}</time></div>`
+  const open = !!S.openCommits[c.hash]
+  const head = `<button type="button" class="commit-row commit-toggle" data-commit-toggle="${c.hash}" aria-expanded="${open}" aria-controls="c-${c.hash}">${icon('right', 'ui-icon chev')}<span class="hash">${c.hash}</span><span class="subject truncate">${esc(c.subject)}</span><span class="author truncate">${esc(c.author)}</span><time class="when">${esc(c.when)}</time></button>`
+  if (!open) return head
+  /* Der Betreff steht schon in der Zeile; aufgeklappt folgt nur der Rest der Nachricht. */
+  const message = c.body.length ? `<p class="commit-message">${esc(c.body.join('\n'))}</p>` : ''
+  const files = c.files.length ? `<ul class="commit-files">${c.files.map((f) => `<li>${fileRow(f, c.hash)}</li>`).join('')}</ul>` : ''
+  return `${head}<div class="commit-body" id="c-${c.hash}">${message}${files}</div>`
 }
 function linesHtml(f) {
   return f.binary ? '<span class="lines">binär</span>' : `<span class="lines" aria-label="${f.added} hinzugefügt, ${f.deleted} entfernt"><span class="added">+${f.added}</span> <span class="deleted">−${f.deleted}</span></span>`
 }
 /* Q53: Ein Klick auf die Zeile öffnet die Datei (gelöschte nicht), das Zeichen am Ende des Namens ihren Diff. */
-function fileRow(f) {
+function fileRow(f, commit = null) {
   const gone = f.word === 'gelöscht'
   const name = `${f.from ? `<bdi>${esc(f.from)}</bdi><span class="rename-arrow" aria-hidden="true">→</span>` : ''}<bdi>${esc(f.path)}</bdi>`
   const nameEl = gone ? `<span class="path truncate">${name}</span>` : `<button type="button" class="path truncate file-name" data-file="${esc(f.path)}">${name}</button>`
-  const diff = `<button type="button" class="diff-button" data-diff="${esc(f.path)}" aria-label="Diff von ${esc(f.path)}" title="Diff">${icon('diff')}</button>`
+  const diff = `<button type="button" class="diff-button" data-diff="${esc(f.path)}"${commit ? ` data-commit="${commit}"` : ''} aria-label="Diff von ${esc(f.path)}${commit ? ' in ' + commit : ''}" title="Diff">${icon('diff')}</button>`
   return `<div class="file-row file-line${gone ? '' : ' openable'}"${gone ? '' : ` data-file="${esc(f.path)}"`}>${nameEl}${diff}<span class="gap"></span><span class="word">${esc(f.word)}</span>${f.staging ? `<span class="staging">${f.staging}</span>` : ''}${linesHtml(f)}</div>`
 }
 
@@ -1004,7 +1033,7 @@ function fileOf(path) {
 function diffHtml(f) {
   const w = wtById(S.selected)
   const back = w ? w.name : 'Hauptordner'
-  const compare = f.src === 'c' ? `<bdi class="mono compare">${esc(w.branch)} ← ${esc(w.base)}</bdi>` : '<span class="compare">Offene Änderungen</span>'
+  const compare = S.diffCommit ? `<span class="mono compare">Commit ${esc(S.diffCommit)}</span>` : f.src === 'c' ? `<bdi class="mono compare">${esc(w.branch)} ← ${esc(w.base)}</bdi>` : '<span class="compare">Offene Änderungen</span>'
   const lines = f.binary ? '' : `<span class="added">+${f.added}</span><span class="deleted">−${f.deleted}</span>`
   const name = `${f.from ? `<bdi>${esc(f.from)}</bdi><span class="rename-arrow" aria-hidden="true">→</span>` : ''}<bdi>${esc(f.path)}</bdi>`
   const gone = f.word === 'gelöscht'
@@ -1185,13 +1214,14 @@ document.addEventListener('click', (event) => {
   const d = t.dataset
   if (t.getAttribute('aria-disabled') === 'true') return
   if (d.tab) { S.tab = d.tab; renderSidebar(); return }
-  if (d.jump) { S.selected = d.jump; S.expanded = {}; S.filter = {}; for (const k in emptyOpen) delete emptyOpen[k]; S.diff = null; writeHash(); render(); return }
+  if (d.jump) { S.selected = d.jump; S.expanded = {}; S.filter = {}; S.openCommits = {}; S.diffCommit = null; for (const k in emptyOpen) delete emptyOpen[k]; S.diff = null; writeHash(); render(); return }
   if (d.section) { toggleSection(d.section, d.count === '' ? null : Number(d.count)); renderWorkspace(); document.querySelector(`[data-section="${d.section}"]`)?.focus(); return }
   if (d.menuFor) { event.stopPropagation(); openMenu(d.menuFor, t); return }
   if (d.menu) { closeMenu(false); act(d.menu, d.wt); return }
   if (d.expand) { S.expanded[d.expand] = true; renderWorkspace(); return }
-  if (d.file) { S.diff = d.file; S.mode = 'file'; writeHash(); renderWorkspace(); $('.preview-name')?.focus({ preventScroll: true }); return }
-  if (d.diff) { S.diff = d.diff; S.mode = 'diff'; writeHash(); renderWorkspace(); $('.preview-name')?.focus({ preventScroll: true }); return }
+  if (d.file) { S.diff = d.file; S.diffCommit = null; S.mode = 'file'; writeHash(); renderWorkspace(); $('.preview-name')?.focus({ preventScroll: true }); return }
+  if (d.commitToggle) { S.openCommits[d.commitToggle] = !S.openCommits[d.commitToggle]; renderWorkspace(); document.querySelector(`[data-commit-toggle="${d.commitToggle}"]`)?.focus(); return }
+  if (d.diff) { S.diff = d.diff; S.diffCommit = d.commit || null; S.mode = 'diff'; writeHash(); renderWorkspace(); $('.preview-name')?.focus({ preventScroll: true }); return }
   if (d.open) { const s = S.sessions.find((x) => x.id === d.open); log('ansicht', `öffnet die Session „${s.title}“ im Feld`); return }
   if (d.item) { select(d.item); writeHash(); return }
   switch (d.act) {
@@ -1272,6 +1302,7 @@ function writeHash() {
   if (S.stress) parts.push('stress')
   parts.push(`worktree=${S.selected}`)
   if (S.diff) parts.push((S.mode === 'file' ? 'file=' : 'diff=') + encodeURIComponent(S.diff).replace(/%2F/g, '/'))
+  if (S.diff && S.diffCommit && S.mode === 'diff') parts.push('commit=' + S.diffCommit)
   if (!$('#proto-panel').hidden) parts.push('panel')
   writing = true
   history.replaceState(null, '', '#' + parts.join('&'))
@@ -1286,6 +1317,8 @@ function applyHash() {
   if (opts.worktree) S.selected = opts.worktree === 'main' || wtById(opts.worktree) ? opts.worktree : 'main'
   if (opts.diff) { S.diff = opts.diff; S.mode = 'diff' }
   if (opts.file) { S.diff = opts.file; S.mode = 'file' }
+  if (opts.commit && opts.diff) S.diffCommit = opts.commit
+  if (opts.open) S.openCommits[opts.open] = true
   closeDialog()
   render()
   setPanel(!!opts.panel)
