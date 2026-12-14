@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 210: E2E Job 04 „Projektdateien lesen und ändern“ als Journeys
 
 **What to build:** Die Fälle aus 03-explorer-loeschen, 08-vorschau-und-canvas, 10-vorschau-code, 11-datei-bearbeiten, 13-links-absichern, 23-html-vorschau unter `tests/e2e/fake/` werden zu Journeys in `tests/e2e/jobs/04-projektdateien-lesen-und-aendern/`, nach unten verschoben oder gestrichen.
@@ -172,3 +176,5 @@ Erster Versuch für 04/4 (Hauptweg): `mainView.closeDeletedFiles` abgeschaltet b
 | 8 | Neue Session starten, `--screenshots --shard=1/1`, nach dem Zurückbauen | 2 / 0 / 0, `neue-session.png` (1 von 6) | 26 s |
 
 Der Bildschirm dieses Rechners war während aller Läufe gesperrt (`LogonUI` läuft); dann erreicht kein Prozess die Zwischenablage von Windows. Der Schritt „Ganze Vorschau kopieren“ (04/1) und die Kopier-Schritte in Job 03 scheitern hier deshalb; die Journey ist nicht umgebaut. Der Schritt ist auf diesem Rechner also nicht grün gesehen; die Kopier-Schritte in Job 03 scheitern im selben Lauf gleich.
+
+- 2026-12-14, Orchestrator: gebaut in Welle 3, Prüfung am Ende. Commits 9c5819cb8 bis 95f4b83a9. Gezielt 11 von 12 grün; UC 1 Schritt 9 (Zwischenablage) scheiterte bei gesperrtem Bildschirm, Nachweis im Gesamtlauf offen. Journeys +14 (davon 2 in Job 03), alte Fälle -26; 11-f und 11-g an technik/217. Der übergebene Fall 02-b aus technik/208 kam nach dem Start dieses Tickets und bleibt für technik/218.
