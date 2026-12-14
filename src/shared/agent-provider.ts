@@ -16,7 +16,7 @@ export const GEMINI_MODES = ['auto', 'accept-edits', 'plan'] as const
 export type GeminiMode = (typeof GEMINI_MODES)[number]
 export const geminiModeSchema = v.picklist(GEMINI_MODES)
 
-export const providerCheckStateSchema = v.picklist(['checking', 'ready', 'signed-out', 'unavailable'])
+const providerCheckStateSchema = v.picklist(['checking', 'ready', 'signed-out', 'unavailable'])
 export type ProviderCheckState = v.InferOutput<typeof providerCheckStateSchema>
 
 export const providerCheckEntrySchema = v.object({

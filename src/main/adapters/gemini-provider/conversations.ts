@@ -11,7 +11,7 @@ import type { PlatformId } from '../../ports/host-platform'
 import { stripAnsiAndSpinner } from './cli'
 import { readGeminiHistory } from './history'
 
-export interface ConversationListEntry {
+interface ConversationListEntry {
   sessionId: SessionId
   status: 'active' | 'idle' | 'unknown'
   title?: string | undefined
@@ -27,28 +27,34 @@ function parseModifiedTimestamp(text: string): number | undefined {
   return Number.isFinite(ms) ? ms : undefined
 }
 
+function parseConversationStatus(raw: string | undefined): ConversationListEntry['status'] {
+  const lower = raw?.toLowerCase()
+  if (lower === 'active' || lower === 'idle') return lower
+  return 'unknown'
+}
+
+function parseConversationRow(rawLine: string): ConversationListEntry | undefined {
+  const line = rawLine.trim()
+  if (!line || line.startsWith('Saved conversations:') || line.startsWith('ID ')) return undefined
+  const match = CONVERSATION_ROW_PATTERN.exec(line)
+  const sessionId = match ? sessionIdFrom(match[1]) : undefined
+  if (!match || !sessionId) return undefined
+  const rawTitle = match[5]?.trim()
+  const title = rawTitle && rawTitle !== '(untitled)' ? rawTitle : undefined
+  const modifiedAt = match[3] ? parseModifiedTimestamp(match[3]) : undefined
+  return {
+    sessionId,
+    status: parseConversationStatus(match[4]),
+    ...(title ? { title } : {}),
+    ...(modifiedAt !== undefined ? { modifiedAt } : {})
+  }
+}
+
 export function parseConversationsList(stdout: string): Map<SessionId, ConversationListEntry> {
   const result = new Map<SessionId, ConversationListEntry>()
-  const cleaned = stripAnsiAndSpinner(stdout)
-  for (const rawLine of cleaned.split('\n')) {
-    const line = rawLine.trim()
-    if (!line || line.startsWith('Saved conversations:') || line.startsWith('ID ')) continue
-    const match = CONVERSATION_ROW_PATTERN.exec(line)
-    if (!match) continue
-    const sessionId = sessionIdFrom(match[1])
-    if (!sessionId) continue
-    const rawStatus = match[4]?.toLowerCase()
-    const status: ConversationListEntry['status'] =
-      rawStatus === 'active' ? 'active' : rawStatus === 'idle' ? 'idle' : 'unknown'
-    const rawTitle = match[5]?.trim()
-    const title = rawTitle && rawTitle !== '(untitled)' ? rawTitle : undefined
-    const modifiedAt = match[3] ? parseModifiedTimestamp(match[3]) : undefined
-    result.set(sessionId, {
-      sessionId,
-      status,
-      ...(title ? { title } : {}),
-      ...(modifiedAt !== undefined ? { modifiedAt } : {})
-    })
+  for (const rawLine of stripAnsiAndSpinner(stdout).split('\n')) {
+    const entry = parseConversationRow(rawLine)
+    if (entry) result.set(entry.sessionId, entry)
   }
   return result
 }

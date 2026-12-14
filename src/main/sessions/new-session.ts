@@ -349,6 +349,37 @@ async function launchDirect(
   return { sessionId, cwd, directCommand: { command: built.value, cwd } }
 }
 
+function prepareStartInput(
+  input: StartInput,
+  worktree: Place['worktree'],
+  literalPrompt: boolean | undefined
+): StartInput {
+  if (input.prompt === undefined || literalPrompt) return input
+  return { ...input, prompt: fillWorktreePlaceholders(input.prompt, worktree) }
+}
+
+function launchPrepared(
+  dependencies: NewSessionDependencies,
+  filled: StartInput,
+  cwd: AbsolutePath,
+  env: Readonly<Record<string, string>> | undefined,
+  options: {
+    toolConfig?: string | undefined
+    progress: (phase: StartPhase) => void
+    viaTerminal: RunInTerminal | undefined
+    accepted?: ReturnType<typeof backgroundWriter>['accepted'] | undefined
+  }
+): Promise<StartedOutcome> {
+  const direct = dependencies.directTerminalFor?.(filled.providerId)
+  if (direct) return launchDirect(dependencies, direct, filled, cwd, env, options.progress)
+  const launchInput = options.toolConfig ? { ...filled, mcpConfig: options.toolConfig } : filled
+  return launch(dependencies, launchInput, cwd, env, {
+    progress: options.progress,
+    viaTerminal: options.viaTerminal,
+    accepted: options.accepted
+  })
+}
+
 async function start(
   dependencies: NewSessionDependencies,
   environmentPath: AbsolutePath,
@@ -369,10 +400,7 @@ async function start(
   if (!allowed()) return denied()
   // Was der Agent über seinen Worktree erfährt: Platzhalter jeder Vorlage, ohne Worktree leer, und die Variablen.
   const env = worktree && worktreeEnvironment(worktree)
-  const filled: StartInput =
-    input.prompt === undefined || dependencies.literalPrompt
-      ? input
-      : { ...input, prompt: fillWorktreePlaceholders(input.prompt, worktree) }
+  const filled = prepareStartInput(input, worktree, dependencies.literalPrompt)
   // Aus dem Studio: das Werkzeug `report_result` nur bei diesem ersten Start (design-studio/24).
   const tool = input.studio ? await dependencies.studioTool?.start(environmentPath, root) : undefined
   let reservation: ReturnType<typeof backgroundWriter> | undefined
@@ -384,14 +412,12 @@ async function start(
       reservation = backgroundWriter(dependencies, cwd, lease)
       if (!allowed()) return denied()
     }
-    const direct = dependencies.directTerminalFor?.(filled.providerId)
-    const started = direct
-      ? await launchDirect(dependencies, direct, filled, cwd, env, progress)
-      : await launch(dependencies, tool ? { ...filled, mcpConfig: tool.config } : filled, cwd, env, {
-          progress,
-          viaTerminal,
-          accepted: reservation?.accepted
-        })
+    const started = await launchPrepared(dependencies, filled, cwd, env, {
+      toolConfig: tool?.config,
+      progress,
+      viaTerminal,
+      accepted: reservation?.accepted
+    })
     if ('failure' in started) return started
     tool?.bind(started.sessionId)
     bound = true

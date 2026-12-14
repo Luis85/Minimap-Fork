@@ -14,7 +14,7 @@ const historyLineSchema = v.object({
   conversationId: v.optional(v.string())
 })
 
-export interface GeminiHistoryRecord {
+interface GeminiHistoryRecord {
   conversationId: SessionId
   cwd?: AbsolutePath | undefined
   firstPrompt?: string | undefined
@@ -49,30 +49,32 @@ function mergeRecord(existing: GeminiHistoryRecord | undefined, next: GeminiHist
   }
 }
 
+function parseHistoryLine(rawLine: string): GeminiHistoryRecord | undefined {
+  const trimmed = rawLine.trim()
+  if (!trimmed) return undefined
+  const parsed = v.safeParse(historyLineSchema, parseJsonSafe(trimmed))
+  if (!parsed.success) return undefined
+  const conversationId = sessionIdFrom(parsed.output.conversationId)
+  if (!conversationId) return undefined
+
+  const workspace = parsed.output.workspace?.trim()
+  const display = parsed.output.display?.trim()
+  const rawTimestamp = parsed.output.timestamp
+  const timestamp = typeof rawTimestamp === 'number' && Number.isFinite(rawTimestamp) ? rawTimestamp : undefined
+
+  return {
+    conversationId,
+    ...(workspace ? { cwd: absolutePath(workspace) } : {}),
+    ...(display ? { firstPrompt: display } : {}),
+    ...(timestamp !== undefined ? { firstTimestamp: timestamp, lastTimestamp: timestamp } : {})
+  }
+}
+
 export function parseHistoryJsonl(content: string): Map<SessionId, GeminiHistoryRecord> {
   const byId = new Map<SessionId, GeminiHistoryRecord>()
   for (const rawLine of content.split('\n')) {
-    const trimmed = rawLine.trim()
-    if (!trimmed) continue
-    const parsed = v.safeParse(historyLineSchema, parseJsonSafe(trimmed))
-    if (!parsed.success) continue
-    const conversationId = sessionIdFrom(parsed.output.conversationId)
-    if (!conversationId) continue
-
-    const workspace = parsed.output.workspace?.trim()
-    const display = parsed.output.display?.trim()
-    const timestamp =
-      typeof parsed.output.timestamp === 'number' && Number.isFinite(parsed.output.timestamp)
-        ? parsed.output.timestamp
-        : undefined
-
-    const record: GeminiHistoryRecord = {
-      conversationId,
-      ...(workspace ? { cwd: absolutePath(workspace) } : {}),
-      ...(display ? { firstPrompt: display } : {}),
-      ...(timestamp !== undefined ? { firstTimestamp: timestamp, lastTimestamp: timestamp } : {})
-    }
-    byId.set(conversationId, mergeRecord(byId.get(conversationId), record))
+    const record = parseHistoryLine(rawLine)
+    if (record) byId.set(record.conversationId, mergeRecord(byId.get(record.conversationId), record))
   }
   return byId
 }

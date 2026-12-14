@@ -12,9 +12,10 @@ import {
   type TurnInput
 } from '../../../shared/agent-provider'
 import type { AgentTurns } from '../../ports/agent-provider'
-import { GeminiTurnOutput, type GeminiPrintResult } from './turn-output'
+import { DECISION_JSON, formatTurnPrompt, streamTurnEvents } from '../turn-stream'
+import { GeminiTurnOutput, type GeminiPrintOutput } from './turn-output'
 
-export type { GeminiPrintResult } from './turn-output'
+export type { GeminiPrintOutput } from './turn-output'
 
 export interface GeminiPrintOptions {
   cwd: string
@@ -27,40 +28,17 @@ export type GeminiPrintRunner = (
   args: readonly string[],
   options: GeminiPrintOptions,
   onStdout: (chunk: string) => void
-) => Promise<GeminiPrintResult>
+) => Promise<GeminiPrintOutput>
 
-export interface GeminiTurnsDeps {
+interface GeminiTurnsDeps {
   findBinary: () => Promise<string | undefined>
   authStatus: () => Promise<ProviderAuthStatus>
   print?: GeminiPrintRunner | undefined
   now?: (() => number) | undefined
 }
 
-const MAX_PROMPT_BYTES = 64 * 1024
 const MAX_STDERR_CHARS = 16 * 1024
 const KILL_GRACE_MS = 1_500
-
-const decisionJson = JSON.stringify({
-  type: 'object',
-  properties: {
-    kind: { enum: ['reply', 'no_reply', 'delegate', 'request_human'] },
-    body: { type: 'string', maxLength: 60000 },
-    targets: {
-      type: 'array',
-      minItems: 2,
-      maxItems: 99,
-      items: { type: 'string', pattern: '^agent:[a-z0-9]+(?:-[a-z0-9]+)*$' }
-    },
-    target: { type: 'string', pattern: '^agent:[a-z0-9]+(?:-[a-z0-9]+)*$' }
-  },
-  required: ['kind'],
-  additionalProperties: false
-})
-
-const providerContext = [
-  'Return a structured decision: reply, no_reply, delegate, or request_human.',
-  'reply and request_human require a body. delegate requires a body and a target from the allowed recipients.'
-].join(' ')
 
 function modeFlags(profile: CapabilityProfile): readonly string[] {
   if (profile === 'read-only') return ['--mode', 'plan']
@@ -68,17 +46,15 @@ function modeFlags(profile: CapabilityProfile): readonly string[] {
   return ['--mode', 'auto', '--dangerously-skip-permissions']
 }
 
-export function buildGeminiTurnArgs(input: TurnInput, now: number): string[] {
+function buildGeminiTurnArgs(input: TurnInput, now: number): string[] {
   const remainingSeconds = Math.max(1, Math.ceil((input.deadline - now) / 1000))
-  const prompt = Buffer.from(providerContext + '\n\n' + input.prompt, 'utf8')
-    .subarray(0, MAX_PROMPT_BYTES)
-    .toString('utf8')
+  const prompt = formatTurnPrompt(input.prompt)
 
   const args: string[] = [
     '--output-format',
     'stream-json',
     '--disable-slash-commands',
-    `--json-schema=${decisionJson}`,
+    `--json-schema=${DECISION_JSON}`,
     ...modeFlags(input.capabilityProfile),
     '--print-timeout',
     `${remainingSeconds}s`
@@ -113,12 +89,12 @@ function terminateChild(child: ChildProcess): NodeJS.Timeout {
   return force
 }
 
-export function spawnAgyPrint(
+function spawnAgyPrint(
   binary: string,
   args: readonly string[],
   options: GeminiPrintOptions,
   onStdout: (chunk: string) => void
-): Promise<GeminiPrintResult> {
+): Promise<GeminiPrintOutput> {
   if (options.signal.aborted) return Promise.resolve({ reason: 'canceled' })
   const remainingMs = options.deadline - Date.now()
   if (remainingMs <= 0) return Promise.resolve({ reason: 'timeout' })
@@ -130,7 +106,7 @@ export function spawnAgyPrint(
     let stderr = ''
     let forceKill: NodeJS.Timeout | undefined
 
-    const finish = (result: GeminiPrintResult) => {
+    const finish = (result: GeminiPrintOutput) => {
       if (settled) return
       settled = true
       clearTimeout(deadlineTimer)
@@ -187,42 +163,11 @@ async function* streamTurn(
   args: readonly string[],
   options: GeminiPrintOptions
 ): AsyncGenerator<TurnEvent> {
-  const events: TurnEvent[] = []
-  const stop = new AbortController()
-  let wake: (() => void) | undefined
-  const output = new GeminiTurnOutput(input.session, (event) => {
-    events.push(event)
-    wake?.()
+  yield* streamTurnEvents(options.signal, async (signal, emit) => {
+    const output = new GeminiTurnOutput(input.session, emit)
+    const result = await print(binary, args, { ...options, signal }, (chunk) => output.read(chunk))
+    return output.end(result)
   })
-  const finished = print(
-    binary,
-    args,
-    { ...options, signal: AbortSignal.any([options.signal, stop.signal]) },
-    (chunk) => output.read(chunk)
-  )
-    .then((result) => output.end(result))
-    .catch((): TurnEvent => ({ kind: 'failure', reason: 'unclear' }))
-    .then((terminal) => {
-      events.push(terminal)
-      wake?.()
-    })
-
-  try {
-    for (;;) {
-      const event = events.shift()
-      if (!event) {
-        await new Promise<void>((ready) => {
-          wake = ready
-        })
-        continue
-      }
-      yield event
-      if (event.kind === 'result' || event.kind === 'failure') break
-    }
-  } finally {
-    stop.abort()
-    await finished
-  }
 }
 
 export function geminiTurns(deps: GeminiTurnsDeps): AgentTurns {

@@ -35,7 +35,7 @@ export function emptyNewSessionInput(preset?: Pick<DialogPreset, 'name' | 'promp
 }
 
 /** Eine Einstellung der eingeklappten Zeile: welche, und der Name der Wahl. */
-export interface OptionSummaryItem {
+interface OptionSummaryItem {
   key: 'provider' | 'model' | 'effort' | 'permissionMode' | 'mode'
   value: string
 }
@@ -180,4 +180,22 @@ export function isStartShortcut(
 ): { matches: boolean; start: boolean } {
   const matches = event.key === 'Enter' && !!event[modifier]
   return { matches, start: matches && !event.repeat && !event.isComposing }
+}
+
+/** Ob der Start-Knopf im Dialog „Neue Session“ aktuell gesperrt ist. */
+export function isStartBlocked(state: {
+  incompatible: boolean
+  unconfirmed: boolean
+  mode: 'native' | 'direct' | 'terminal'
+  available: boolean
+  nativeBlocked: boolean
+  directBlocked: boolean
+  providerId: AgentProviderId
+  terminalBlocked: boolean
+}): boolean {
+  if (state.incompatible || state.unconfirmed) return true
+  if (state.mode === 'native') return !state.available || state.nativeBlocked
+  if (state.mode === 'direct') return !state.available || state.directBlocked
+  if (state.providerId === 'gemini') return state.terminalBlocked
+  return !state.available || state.terminalBlocked
 }

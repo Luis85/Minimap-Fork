@@ -21,11 +21,22 @@ const icon = computed(() => providerIcon(props.providerId))
 </script>
 
 <template>
-  <span v-if="compact" class="provider-icon" :class="icon.tone" role="img" :aria-label="label" :title="label">{{
-    icon.glyph
-  }}</span>
+  <span
+    v-if="compact"
+    class="provider-icon"
+    :class="{ claude: icon.tone === 'claude', gemini: icon.tone === 'gemini' }"
+    role="img"
+    :aria-label="label"
+    :title="label"
+    >{{ icon.glyph }}</span
+  >
   <span v-else class="provider-badge" :title="label">
-    <span class="provider-icon" :class="icon.tone" aria-hidden="true">{{ icon.glyph }}</span>
+    <span
+      class="provider-icon"
+      :class="{ claude: icon.tone === 'claude', gemini: icon.tone === 'gemini' }"
+      aria-hidden="true"
+      >{{ icon.glyph }}</span
+    >
     <span class="provider-name">{{ label }}</span>
   </span>
 </template>

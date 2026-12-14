@@ -7,7 +7,7 @@ import {
   findAgyBinary,
   parseModelsOutput,
   stripAnsiAndSpinner,
-  type GeminiCliRunResult
+  type GeminiCliRunOutput
 } from '@src/main/adapters/gemini-provider/cli'
 import type { HostPlatform } from '@src/main/ports/host-platform'
 
@@ -59,7 +59,7 @@ describe('gemini-provider CLI', () => {
   })
 
   it('meldet authStatus als signed-in bei Exit-Code 0', async () => {
-    const run = vi.fn(async (): Promise<GeminiCliRunResult> => ({
+    const run = vi.fn(async (): Promise<GeminiCliRunOutput> => ({
       ok: true,
       stdout: 'Signed in as dev@example.com (Google OAuth).\n',
       stderr: '',

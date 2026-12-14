@@ -143,6 +143,32 @@ async function resumeInFolder(context: ResumeContext): Promise<ResumeClaim> {
   }
 }
 
+function claimRunning(found: Extract<Whereabouts, { running: true }>, hasDirect: boolean): ResumeClaim {
+  // Im Hintergrund genügt das Anhängen; direkte PTY-Anbieter übernehmen nie fremde laufende Sessions.
+  if (!hasDirect && found.location === 'background') return {}
+  return refused(
+    'elsewhere',
+    found.location === 'terminal' ? messages().failures.resume.inTerminal : messages().failures.resume.elsewhere
+  )
+}
+
+async function launchResumed(
+  context: ResumeContext,
+  direct: Awaited<ReturnType<NonNullable<ResumeDependencies['directTerminalOf']>>>,
+  accepted?: ReturnType<typeof backgroundWriter>['accepted']
+): Promise<ResumeClaim> {
+  const { deps, environmentPath, sessionId, cwd } = context
+  const worktree = await deps.worktreeOf(environmentPath, cwd)
+  const failure = await checkLaunch(deps, environmentPath, cwd)
+  if (failure) return failure
+  const env = worktree && worktreeEnvironment(worktree)
+  if (direct) {
+    const built = await direct.resumeCommand(sessionId, cwd, env)
+    return built.ok ? { directCommand: { command: built.value, cwd } } : { failure: built.failure }
+  }
+  return resumeInBackground(deps, sessionId, cwd, env, accepted)
+}
+
 async function continueSession(
   context: ResumeContext,
   found: Whereabouts,
@@ -150,14 +176,7 @@ async function continueSession(
 ): Promise<ResumeClaim> {
   const { deps, environmentPath, sessionId, cwd } = context
   const direct = await deps.directTerminalOf?.(sessionId)
-  if (found.running) {
-    // Im Hintergrund genügt das Anhängen; direkte PTY-Anbieter übernehmen nie fremde laufende Sessions.
-    if (!direct && found.location === 'background') return {}
-    return refused(
-      'elsewhere',
-      found.location === 'terminal' ? messages().failures.resume.inTerminal : messages().failures.resume.elsewhere
-    )
-  }
+  if (found.running) return claimRunning(found, !!direct)
   // Läuft sie unter einer neuen ID, entstünde aus der alten eine zweite. Die
   // Liste eines Fensters kann dafür noch zu alt sein. Erst nach der Abfrage
   // oben: So fällt auch ein `/bg` auf, das bis dahin kam.
@@ -176,15 +195,7 @@ async function continueSession(
     deps.holdStarting(found.stoppedAttachId, sessionId)
     return { attachId: found.stoppedAttachId }
   }
-  const worktree = await deps.worktreeOf(environmentPath, cwd)
-  const failure = await checkLaunch(deps, environmentPath, cwd)
-  if (failure) return failure
-  const env = worktree && worktreeEnvironment(worktree)
-  if (direct) {
-    const built = await direct.resumeCommand(sessionId, cwd, env)
-    return built.ok ? { directCommand: { command: built.value, cwd } } : { failure: built.failure }
-  }
-  return resumeInBackground(deps, sessionId, cwd, env, accepted)
+  return launchResumed(context, direct, accepted)
 }
 
 async function checkLaunch(deps: ResumeDependencies, root: AbsolutePath, cwd: AbsolutePath) {

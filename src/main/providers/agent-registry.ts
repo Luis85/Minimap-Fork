@@ -22,7 +22,7 @@ export function createAgentProviderRegistry(
     if (!byId.has(provider.id)) byId.set(provider.id, provider)
   }
   const ordered = [...byId.values()]
-  if (!ordered.length) throw new Error('Mindestens ein AgentProvider ist erforderlich.')
+  if (!ordered.length) throw new Error('empty')
 
   const defaultProvider = (): AgentProvider => byId.get(defaultId) ?? ordered[0]!
 

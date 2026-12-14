@@ -6,7 +6,13 @@ import type { NewSessionRequest } from '../../../../shared/new-session'
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
 import { useTerminalDraft } from '../../composables/use-terminal-draft'
-import { emptyNewSessionInput, isStartShortcut, startRequest, ticketLinkFor } from '../../sessions/new-session-form'
+import {
+  emptyNewSessionInput,
+  isStartBlocked,
+  isStartShortcut,
+  startRequest,
+  ticketLinkFor
+} from '../../sessions/new-session-form'
 import { shortcutsFor } from '../../menus/shortcuts'
 import AppIcon from '../ui/AppIcon.vue'
 import ErrorDetails from '../ui/ErrorDetails.vue'
@@ -128,13 +134,18 @@ const templateIncompatible = computed(() => {
   if (requirement.mode !== 'configured' || native.value) return false
   return direct.value || input.model !== requirement.model || (input.effort || null) !== requirement.effort
 })
-const startBlocked = computed(() => {
-  if (incompatible.value || (requirement && !confirmed.value)) return true
-  if (native.value) return !available.value || chatBlocked.value || !agent.value?.canStart
-  if (direct.value) return !available.value || directPending.value || directLink.value
-  if (input.providerId === 'gemini') return !ready.value || selectedProviderBlocked.value || invalidChoice.value
-  return !available.value || !ready.value || selectedProviderBlocked.value || invalidChoice.value
-})
+const startBlocked = computed(() =>
+  isStartBlocked({
+    incompatible: incompatible.value,
+    unconfirmed: !!requirement && !confirmed.value,
+    mode: native.value ? 'native' : direct.value ? 'direct' : 'terminal',
+    available: available.value,
+    nativeBlocked: chatBlocked.value || !agent.value?.canStart,
+    directBlocked: directPending.value || directLink.value,
+    providerId: input.providerId,
+    terminalBlocked: !ready.value || selectedProviderBlocked.value || invalidChoice.value
+  })
+)
 
 // Auch wenn nach dem Start erst die Übersicht erneut geladen werden muss, gilt die ursprüngliche Zuordnung.
 let agentTicket: SessionLink | undefined

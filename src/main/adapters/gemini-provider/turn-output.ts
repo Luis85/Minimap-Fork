@@ -5,11 +5,12 @@
  */
 import * as v from 'valibot'
 import { turnDecisionSchema, type TurnEvent, type TurnFailureReason } from '../../../shared/agent-provider'
-import { sessionIdSchema, type SessionId } from '../../../shared/brands'
+import { sessionIdSchema } from '../../../shared/brands'
 import { stripVTControlCharacters } from '../../../shared/terminal/vt-control'
 import { parsedJson } from '../../../shared/workflow/repo-config'
+import { TurnOutputBase } from '../turn-stream'
 
-export type GeminiPrintResult =
+export type GeminiPrintOutput =
   | { exitCode: number; stderr: string }
   | { reason: 'not-installed' | 'timeout' | 'canceled' | 'failed' }
 
@@ -36,56 +37,13 @@ const resultEvent = v.object({ event: v.literal('result'), result: resultPayload
 
 type GeminiResultPayload = v.InferOutput<typeof resultPayload>
 
-const MAX_LINE = 512 * 1024
-const MAX_TEXT = 64 * 1024
-const MAX_DIAGNOSTIC = 8192
-
 const failure = (reason: TurnFailureReason): TurnEvent => ({ kind: 'failure', reason })
 
-export class GeminiTurnOutput {
-  private remaining = ''
-  private diagnostic = ''
-  private emittedText = 0
-  private sawExecution = false
-  private bound = false
-  private invalid = false
+export class GeminiTurnOutput extends TurnOutputBase {
   private final: GeminiResultPayload | undefined
 
-  private readonly session: { kind: 'new' | 'resume'; id: SessionId }
-  private readonly emit: (event: TurnEvent) => void
-
-  constructor(session: { kind: 'new' | 'resume'; id: SessionId }, emit: (event: TurnEvent) => void) {
-    this.session = session
-    this.emit = emit
-  }
-
   read(chunk: string): void {
-    const lines = (this.remaining + chunk).split('\n')
-    this.remaining = lines.pop() ?? ''
-    if (this.remaining.length > MAX_LINE) {
-      this.invalid = true
-      this.remaining = ''
-    }
-    for (const line of lines) this.line(line.trim())
-  }
-
-  private line(line: string): void {
-    if (!line) return
-    if (line.length > MAX_LINE) {
-      this.invalid = true
-      return
-    }
-    const value = parsedJson(line)
-    const header = v.safeParse(envelope, value)
-    if (!header.success) {
-      this.rememberDiagnostic(line)
-      return
-    }
-    this.decode(header.output.event, value)
-  }
-
-  private rememberDiagnostic(line: string): void {
-    this.diagnostic = (this.diagnostic + line + '\n').slice(-MAX_DIAGNOSTIC)
+    this.reader.readJson(chunk, envelope, (header, value) => this.decode(header.event, value))
   }
 
   private decode(event: string, value: unknown): void {
@@ -120,11 +78,7 @@ export class GeminiTurnOutput {
     const read = v.safeParse(stepUpdateEvent, value)
     if (!read.success || this.invalid) return
     const { text_delta, usage } = read.output.step_update
-    if (text_delta) {
-      const text = text_delta.slice(0, MAX_TEXT - this.emittedText)
-      this.emittedText += text.length
-      if (text) this.emit({ kind: 'text-delta', text })
-    }
+    if (text_delta) this.emitTextDelta(text_delta)
     if (usage) {
       this.emit({ kind: 'usage', inputTokens: usage.input_tokens, outputTokens: usage.output_tokens })
     }
@@ -139,10 +93,10 @@ export class GeminiTurnOutput {
     this.final = read.output.result
   }
 
-  end(result: GeminiPrintResult): TurnEvent {
-    this.line(this.remaining.trim())
+  end(result: GeminiPrintOutput): TurnEvent {
+    this.reader.flushJson(envelope, (header, value) => this.decode(header.event, value))
     if ('reason' in result) return failure(result.reason)
-    if (this.invalid) return failure('invalid-result')
+    if (this.invalid || this.reader.invalid) return failure('invalid-result')
     if (result.exitCode !== 0 || (this.final && this.final.status !== 'SUCCESS')) return this.exitFailure(result)
     return this.success()
   }
@@ -161,9 +115,9 @@ export class GeminiTurnOutput {
     return { kind: 'result', decision }
   }
 
-  private exitFailure(result: Extract<GeminiPrintResult, { exitCode: number }>): TurnEvent {
+  private exitFailure(result: Extract<GeminiPrintOutput, { exitCode: number }>): TurnEvent {
     const combined = stripVTControlCharacters(
-      [result.stderr, this.diagnostic, this.final?.error ?? '', this.final?.response ?? ''].join('\n')
+      [result.stderr, this.reader.diagnostic, this.final?.error ?? '', this.final?.response ?? ''].join('\n')
     )
     if (this.sessionMissing(combined)) return failure('session-not-found')
     const reason = classifyFailure(combined) ?? (this.sawExecution || this.bound ? 'unclear' : 'failed')

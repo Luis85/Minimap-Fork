@@ -29,9 +29,9 @@ const transcriptLineSchema = v.object({
 
 type ParsedTranscriptLine = v.InferOutput<typeof transcriptLineSchema>
 
-export type TranscriptActivityStatus = 'needs-you' | 'running' | 'ready'
+type TranscriptActivityStatus = 'needs-you' | 'running' | 'ready'
 
-export interface InspectedTranscript {
+interface InspectedTranscript {
   summary: TranscriptSummary
   status?: TranscriptActivityStatus | undefined
   lastModified?: number | undefined
@@ -82,23 +82,23 @@ function parseLines(content: string): ParsedTranscriptLine[] {
   return lines
 }
 
-export function parseTranscriptEntries(content: string): HistoryEntry[] {
-  const entries: HistoryEntry[] = []
-  for (const line of parseLines(content)) {
-    if (line.type === 'USER_INPUT') {
-      const text = stripUserRequestTags(line.content ?? '')
-      if (text) entries.push({ kind: 'message', role: 'user', text })
-      continue
-    }
-    if (line.type === 'PLANNER_RESPONSE') {
-      const text = line.content?.trim() ?? ''
-      if (text) entries.push({ kind: 'message', role: 'assistant', text })
-      for (const name of parseToolNames(line.tool_calls)) {
-        entries.push({ kind: 'tool', name, subagent: false })
-      }
-    }
+function entriesFromLine(line: ParsedTranscriptLine): HistoryEntry[] {
+  if (line.type === 'USER_INPUT') {
+    const text = stripUserRequestTags(line.content ?? '')
+    return text ? [{ kind: 'message', role: 'user', text }] : []
   }
-  return entries
+  if (line.type !== 'PLANNER_RESPONSE') return []
+  const result: HistoryEntry[] = []
+  const text = line.content?.trim() ?? ''
+  if (text) result.push({ kind: 'message', role: 'assistant', text })
+  for (const name of parseToolNames(line.tool_calls)) {
+    result.push({ kind: 'tool', name, subagent: false })
+  }
+  return result
+}
+
+export function parseTranscriptEntries(content: string): HistoryEntry[] {
+  return parseLines(content).flatMap(entriesFromLine)
 }
 
 function detectStatus(line: ParsedTranscriptLine): TranscriptActivityStatus | undefined {
@@ -110,44 +110,57 @@ function detectStatus(line: ParsedTranscriptLine): TranscriptActivityStatus | un
   return 'ready'
 }
 
+interface TranscriptInspectionState {
+  model: string | undefined
+  status: TranscriptActivityStatus | undefined
+  lastModified: number | undefined
+  messages: string[]
+}
+
+function updateLastModified(current: number | undefined, createdAt: string | undefined): number | undefined {
+  if (!createdAt) return current
+  const parsedMs = Date.parse(createdAt)
+  return Number.isFinite(parsedMs) ? Math.max(current ?? 0, parsedMs) : current
+}
+
+function applyTranscriptLine(state: TranscriptInspectionState, line: ParsedTranscriptLine): void {
+  state.lastModified = updateLastModified(state.lastModified, line.created_at)
+  if (line.type === 'USER_INPUT') {
+    const text = stripUserRequestTags(line.content ?? '')
+    if (text) state.messages.push(text)
+    state.status = detectStatus(line)
+    return
+  }
+  if (line.type !== 'PLANNER_RESPONSE') return
+  const model = line.model?.trim()
+  if (model) state.model = model
+  const text = line.content?.trim() ?? ''
+  if (text) state.messages.push(text)
+  state.status = detectStatus(line)
+}
+
 export function inspectTranscript(content: string): InspectedTranscript {
   const lines = parseLines(content)
-  let model: string | undefined
-  let status: TranscriptActivityStatus | undefined
-  let lastModified: number | undefined
-  const messages: string[] = []
-
-  for (const line of lines) {
-    if (line.created_at) {
-      const parsedMs = Date.parse(line.created_at)
-      if (Number.isFinite(parsedMs)) lastModified = Math.max(lastModified ?? 0, parsedMs)
-    }
-    if (line.type === 'USER_INPUT') {
-      const text = stripUserRequestTags(line.content ?? '')
-      if (text) messages.push(text)
-      status = detectStatus(line)
-      continue
-    }
-    if (line.type === 'PLANNER_RESPONSE') {
-      if (line.model?.trim()) model = line.model.trim()
-      const text = line.content?.trim() ?? ''
-      if (text) messages.push(text)
-      status = detectStatus(line)
-    }
+  const state: TranscriptInspectionState = {
+    model: undefined,
+    status: undefined,
+    lastModified: undefined,
+    messages: []
   }
+  for (const line of lines) applyTranscriptLine(state, line)
 
-  const recentMessages = messages.slice(-RECENT_MESSAGES_LIMIT)
+  const recentMessages = state.messages.slice(-RECENT_MESSAGES_LIMIT)
   const lastMessage = recentMessages.at(-1)
   const summary: TranscriptSummary = {
-    ...(model ? { model } : {}),
+    ...(state.model ? { model: state.model } : {}),
     ...(lastMessage ? { lastMessage } : {}),
     ...(recentMessages.length > 0 ? { recentMessages } : {}),
     ...(lines.length > 0 ? { origin: 'cli' } : {})
   }
   return {
     summary,
-    ...(status ? { status } : {}),
-    ...(lastModified !== undefined ? { lastModified } : {})
+    ...(state.status ? { status: state.status } : {}),
+    ...(state.lastModified !== undefined ? { lastModified: state.lastModified } : {})
   }
 }
 

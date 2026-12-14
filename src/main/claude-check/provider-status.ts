@@ -14,6 +14,7 @@ import {
 } from '../../shared/agent-provider'
 import type { ClaudeStatus } from '../../shared/claude-check'
 import type { AgentProvider } from '../ports/agent-provider'
+import { createStatusKeeper } from './status-keeper'
 
 export interface ProviderStatusKeeper {
   /** Der Stand jetzt. Vor dem ersten `start` gilt die Prüfung als laufend und beginnt. */
@@ -24,7 +25,7 @@ export interface ProviderStatusKeeper {
   recheck(): Promise<ProvidersCheckStatus>
 }
 
-export interface ProviderStatusOptions {
+interface ProviderStatusOptions {
   providers: readonly AgentProvider[]
   checkClaude: () => Promise<ClaudeStatus>
   changed: (status: ProvidersCheckStatus) => void
@@ -50,14 +51,6 @@ export function providerStatusKeeper(options: ProviderStatusOptions): ProviderSt
     return parsed.success ? [{ id: parsed.output, provider }] : []
   })
 
-  let current: ProvidersCheckStatus | undefined
-  let running: Promise<ProvidersCheckStatus> | undefined
-
-  function set(next: ProvidersCheckStatus): void {
-    current = next
-    changed(next)
-  }
-
   async function checkOne({
     id,
     provider
@@ -78,38 +71,17 @@ export function providerStatusKeeper(options: ProviderStatusOptions): ProviderSt
     }
   }
 
-  function run(): Promise<ProvidersCheckStatus> {
-    set({
+  return createStatusKeeper({
+    checking: () => ({
       state: 'checking',
       providers: known.map(({ id }) => ({ id, state: 'checking' })),
       anyReady: false
-    })
-    const started = Promise.all(known.map(checkOne)).then((entries): ProvidersCheckStatus => {
+    }),
+    run: async () => {
+      const entries = await Promise.all(known.map(checkOne))
       const anyReady = entries.some((entry) => entry.state === 'ready')
-      const next: ProvidersCheckStatus = {
-        state: anyReady ? 'ok' : 'unavailable',
-        providers: entries,
-        anyReady
-      }
-      running = undefined
-      set(next)
-      return next
-    })
-    running = started
-    return started
-  }
-
-  return {
-    status() {
-      if (!current) void run()
-      return current!
+      return { state: anyReady ? 'ok' : 'unavailable', providers: entries, anyReady }
     },
-    start() {
-      if (!current) void run()
-    },
-    recheck() {
-      if (running) return running
-      return run()
-    }
-  }
+    changed
+  })
 }

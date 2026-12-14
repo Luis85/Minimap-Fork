@@ -17,7 +17,7 @@ import { inspectTranscript } from './transcript'
 type SessionEnv = Readonly<Record<string, string>>
 type BaseEnv = Readonly<Record<string, string | undefined>>
 
-const NOT_INSTALLED_MESSAGE = 'Antigravity CLI (agy) nicht gefunden.'
+const NOT_INSTALLED_MESSAGE = 'Antigravity CLI (agy) not found.'
 
 function mergeEnvironment(env?: SessionEnv, baseEnv: BaseEnv = process.env): Record<string, string | undefined> {
   return { ...baseEnv, ...(env ?? {}) }

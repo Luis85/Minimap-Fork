@@ -139,7 +139,7 @@ export type InboxAnswer = {
   decision: Exclude<TurnDecision, { kind: 'no_reply' }>
 }
 
-export type DeliveryTurnProvider = Pick<AgentProvider, 'turns' | 'authStatus'>
+type DeliveryTurnProvider = Pick<AgentProvider, 'turns' | 'authStatus'>
 
 export interface DeliveryRuntime {
   managed?: ManagedInbox

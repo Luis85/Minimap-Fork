@@ -1,6 +1,12 @@
 import { computed, ref, onMounted, watch, type Ref } from 'vue'
 import { DEFAULT_PROVIDER_ID } from '../../../shared/agent-provider'
-import { efforts, models, type ClaudeDefaults, type FolderList } from '../../../shared/new-session'
+import {
+  efforts,
+  models,
+  type ClaudeDefaults,
+  type FolderList,
+  type NewSessionChoices
+} from '../../../shared/new-session'
 import type { ProviderOffer } from '../../../shared/sessions/provider-offer'
 import { targets, sameTarget } from '../../../shared/provider-settings'
 import { api } from '../app/api'
@@ -20,6 +26,31 @@ import { useNewSessionStore } from '../stores/new-session'
 import { useSettingsStore } from '../stores/settings'
 import { useStartupStore } from '../stores/startup'
 import type { DialogPreset } from '../sessions/dialog-preset'
+
+function applyProviderChoices(
+  input: NewSessionInput,
+  choices: NewSessionChoices,
+  preferredModel: string | undefined
+): void {
+  if (input.providerId === 'gemini') {
+    input.model = preferredModel && !models.some((model) => model === preferredModel) ? preferredModel : ''
+    input.mode = choices.mode ?? ''
+    input.permissionMode = ''
+    return
+  }
+  input.model = models.find((model) => model === preferredModel) ?? ''
+  input.permissionMode = choices.permissionMode ?? ''
+  input.mode = ''
+}
+
+function applyAgentPreset(input: NewSessionInput, agent: NonNullable<DialogPreset['agent']>): void {
+  input.providerId = DEFAULT_PROVIDER_ID
+  input.permissionMode = 'manual'
+  if (agent.mode === 'configured' && sameTarget(agent.target, targets.background)) {
+    input.model = models.find((model) => model === agent.model) ?? ''
+    input.effort = efforts.find((effort) => effort === agent.effort) ?? ''
+  }
+}
 
 export function useTerminalDraft(
   input: NewSessionInput,
@@ -103,26 +134,9 @@ export function useTerminalDraft(
       stateOf: (id) => providerAvailability(id, startup.providerState(id), startup.sessionBlock)
     })
     input.folder = form.choices.folder
-    const preferredModel = preset?.model ?? form.choices.model
-    if (input.providerId === 'gemini') {
-      input.model = preferredModel && !models.some((model) => model === preferredModel) ? preferredModel : ''
-      input.mode = form.choices.mode ?? ''
-      input.permissionMode = ''
-    } else {
-      input.model = models.find((model) => model === preferredModel) ?? ''
-      input.permissionMode = form.choices.permissionMode ?? ''
-      input.mode = ''
-    }
+    applyProviderChoices(input, form.choices, preset?.model ?? form.choices.model)
     input.effort = form.choices.effort ?? ''
-    if (preset?.agent) {
-      input.providerId = DEFAULT_PROVIDER_ID
-      input.permissionMode = 'manual'
-      const config = preset.agent
-      if (config.mode === 'configured' && sameTarget(config.target, targets.background)) {
-        input.model = models.find((model) => model === config.model) ?? ''
-        input.effort = efforts.find((effort) => effort === config.effort) ?? ''
-      }
-    }
+    if (preset?.agent) applyAgentPreset(input, preset.agent)
     ready.value = true
   }
 

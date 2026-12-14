@@ -9,6 +9,7 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import type { ProviderAuthStatus } from '../../../shared/agent-provider'
 import type { ShellResult } from '../../../shared/sessions/provider-io'
+import { stripVTControlCharacters } from '../../../shared/terminal/vt-control'
 import type { HostPlatform, PlatformId } from '../../ports/host-platform'
 
 export interface GeminiModel {
@@ -16,18 +17,18 @@ export interface GeminiModel {
   label: string
 }
 
-export type GeminiCliRunResult =
+export type GeminiCliRunOutput =
   | { ok: true; stdout: string; stderr: string; exitCode: number }
   | { ok: false; code?: string; message: string }
 
 export interface GeminiCliDeps {
   findBinary?: () => Promise<string | undefined>
-  run?: (binary: string, args: readonly string[], options?: { timeoutMs?: number }) => Promise<GeminiCliRunResult>
+  run?: (binary: string, args: readonly string[], options?: { timeoutMs?: number }) => Promise<GeminiCliRunOutput>
   dataDir?: () => string
   homeDir?: () => string
 }
 
-export interface GeminiCli {
+interface GeminiCli {
   resolveBinary(): Promise<string | undefined>
   authStatus(): Promise<ProviderAuthStatus>
   listModels(): Promise<GeminiModel[]>
@@ -39,8 +40,6 @@ export interface GeminiCli {
 
 const DEFAULT_TIMEOUT_MS = 10_000
 const LIST_TIMEOUT_MS = 15_000
-// oxlint-disable-next-line no-control-regex
-const ANSI_PATTERN = /\u001b\[[0-9;?]*[ -/]*[@-~]|\u001b\][^\u0007]*\u0007/g
 const MODEL_LINE_PATTERN = /^([a-z0-9._-]+)\s{2,}(.+)$/i
 
 export function defaultGeminiDataDir(home = homedir()): string {
@@ -48,7 +47,7 @@ export function defaultGeminiDataDir(home = homedir()): string {
 }
 
 export function stripAnsiAndSpinner(text: string): string {
-  const withoutAnsi = text.replace(ANSI_PATTERN, '')
+  const withoutAnsi = stripVTControlCharacters(text)
   return withoutAnsi
     .split('\n')
     .map((line) => {
@@ -126,11 +125,11 @@ function exitCodeOf(error: unknown): number | undefined {
   return typeof code === 'number' ? code : undefined
 }
 
-export function runAgyCommand(
+function runAgyCommand(
   binary: string,
   args: readonly string[],
   options: { timeoutMs?: number } = {}
-): Promise<GeminiCliRunResult> {
+): Promise<GeminiCliRunOutput> {
   const timeout = options.timeoutMs ?? DEFAULT_TIMEOUT_MS
   return new Promise((resolve) => {
     execFile(binary, [...args], { timeout, windowsHide: true, maxBuffer: 4 * 1024 * 1024 }, (error, stdout, stderr) => {
@@ -157,10 +156,10 @@ export function createGeminiCli(
   const resolveBinary = deps.findBinary ?? (() => findAgyBinary(platform, home()))
   const run = deps.run ?? runAgyCommand
 
-  async function exec(args: readonly string[], timeoutMs: number): Promise<GeminiCliRunResult | undefined> {
+  async function exec(args: readonly string[], timeoutMs: number): Promise<GeminiCliRunOutput | undefined> {
     const binary = await resolveBinary().catch(() => undefined)
     if (!binary) return undefined
-    return run(binary, args, { timeoutMs }).catch((error: unknown): GeminiCliRunResult => ({
+    return run(binary, args, { timeoutMs }).catch((error: unknown): GeminiCliRunOutput => ({
       ok: false,
       message: error instanceof Error ? error.message : String(error)
     }))
@@ -198,13 +197,13 @@ export function createGeminiCli(
 
     async probeList(): Promise<ShellResult> {
       const result = await exec(['conversations', 'list', '--limit', '1'], DEFAULT_TIMEOUT_MS)
-      if (!result) return { stdout: '', stderr: 'agy nicht gefunden', exitCode: 127 }
+      if (!result) return { stdout: '', stderr: 'agy not found', exitCode: 127 }
       if (!result.ok) return { stdout: '', stderr: result.message, exitCode: 1 }
       return { stdout: result.stdout, stderr: result.stderr, exitCode: result.exitCode }
     },
 
     async probeAttach(): Promise<ShellResult> {
-      return { stdout: '', stderr: 'attach wird von agy nicht unterstützt', exitCode: 1 }
+      return { stdout: '', stderr: 'attach is not supported by agy', exitCode: 1 }
     }
   }
 }

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   geminiTurns,
   type GeminiPrintOptions,
-  type GeminiPrintResult,
+  type GeminiPrintOutput,
   type GeminiPrintRunner
 } from '@src/main/adapters/gemini-provider/turns'
 import type { ProviderAuthStatus, TurnEvent, TurnInput } from '@src/shared/agent-provider'
@@ -203,7 +203,7 @@ describe('geminiTurns', () => {
     expect(eventsUnavailable).toEqual([{ kind: 'failure', reason: 'not-installed' }])
 
     const enoent = createHarness({
-      print: async (): Promise<GeminiPrintResult> => ({ reason: 'not-installed' })
+      print: async (): Promise<GeminiPrintOutput> => ({ reason: 'not-installed' })
     })
     const eventsEnoent = await collect(enoent.turns.startTurn(turnInput(), new AbortController().signal))
     expect(eventsEnoent).toEqual([{ kind: 'started' }, { kind: 'failure', reason: 'not-installed' }])
