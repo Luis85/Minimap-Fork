@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 214: E2E Job 09 „Agenten koordinieren“ als Journeys
 
 **What to build:** Die Fälle aus 40 bis 46 (agent-inbox-*) unter `tests/e2e/fake/` werden zu Journeys in `tests/e2e/jobs/09-agenten-koordinieren/`, nach unten verschoben oder gestrichen.
@@ -102,3 +106,5 @@ Zwei Läufe mit zurückgenommenen Produktzeilen (`npm run build:e2e`, danach `gi
 | Grün | Agenten koordinieren | 12 | 0 | 0 | 1,6 min |
 
 Journeys neu: 12. Alte Fälle entfernt: 15 (10 Dateien `tests/e2e/fake/40` bis `46-agent-inbox-*`). `tests/e2e/run.mjs` (Mindestzahl), `shared.mjs`, `driver.mjs`, `fixtures.mjs`, `support/inbox-fixture.mjs` und `support/inbox-role.mjs` unverändert; `tests/e2e/timings.json` nennt die alten Dateien noch (gemeinsame Datei, nicht angefasst).
+
+- 2026-12-14, Orchestrator: gebaut in Welle 3, Prüfung am Ende. Commits 7c154ed71 und d88263605. Gezielt 12/12 grün, je Journey rot gesehen. Journeys +12, alte Fälle -15 (fake/40 bis 46 gelöscht). tests/e2e/timings.json nennt die gelöschten Dateien noch (technik/219).
