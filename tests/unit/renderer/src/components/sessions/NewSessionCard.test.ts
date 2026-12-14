@@ -188,3 +188,22 @@ describe('NewSessionCard: „Neue Session“ mit Alt (technik/210)', () => {
     expect(api.newSession.start).not.toHaveBeenCalled()
   })
 })
+
+describe('NewSessionCard: gemerkte Wahl (Feinschliff 16, U10)', () => {
+  it('zeigt die gemerkte Wahl kurz unter „Neue Session“ und nimmt sie weg, sobald sie vergessen ist', async () => {
+    const { wrapper, api } = mountWithApp(NewSessionCard, {
+      stubs: { TemplateSplitButton: true },
+      api: {
+        app: { claudeStatus: () => Promise.resolve({ state: 'ok' }) },
+        newSession: { choices: () => Promise.resolve({ folder: '', model: 'opus', permissionMode: 'plan' }) }
+      }
+    })
+    useStartupStore().follow()
+    await flushPromises()
+    expect(wrapper.get('button.new-session .quick-choices').text()).toBe('opus · plan')
+    // „Zurücksetzen“ im Dialog vergisst die Wahl; der Hauptprozess meldet den neuen Stand.
+    api.emit('newSession.choicesChanged', { folder: '' })
+    await flushPromises()
+    expect(wrapper.find('.quick-choices').exists()).toBe(false)
+  })
+})
