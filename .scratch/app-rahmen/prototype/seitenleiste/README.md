@@ -93,7 +93,6 @@ Ohne Adresse: D. `#v=d`, `#v=d&ribbon=open`, `#v=d&data=60`, `#v=d&data=60&ribbo
 - Die Seite Feature Backlog zeigt je Feature weiter „n braucht dich“ in Amber wie die App heute (FeatureRow.vue); ob die Zählregel auch dort gilt, ist nicht entschieden.
 - Die Symbole von Workspace (geteiltes Fenster) und Feature Backlog (Spalten) sehen sich ähnlich.
 - Die Studio-Seite zeigt ohne gewählten Prototyp eine Liste, damit A und B das Studio ohne Leiste erreichen; in der App gibt es diese Liste noch nicht.
-- Feature und Lauf haben im Hauptbereich schon „← Feature Backlog“ und „← Workflows“; mit Entscheidung 14 steht der Rückweg dort zweimal. Ob die Seite ihren Link behält, ist offen.
 - Mit Entscheidung 12 weicht D vom nahtlosen Übergang der Seitenleiste in die Titelzeile ab; Heute, A und B bleiben wie die App.
 - Ob Strg+P, Strg+Umschalt+S, E und A in Edge bei der App ankommen, ist nicht geprüft.
 - In der App folgen heute nur die Kacheln dem Filter; die Zähler über dem Raster (`statusCounts` in `SessionOverview.vue`) und „Beendet (n)“ zählen alle. Entscheidung 8 ändert das; ob die App es so übernimmt, ist beim Bauen zu klären.

@@ -4,7 +4,7 @@ Eine schmale Symbolleiste ganz links, das **Ribbon**, wird die Hauptnavigation d
 
 - Recherche: [`research/seitenleiste-links/dossier.md`](../research/seitenleiste-links/dossier.md) (ITER-01, 2026-12-14, Empfehlung research-more, Konfidenz medium).
 - Clickdummy: [`prototype/seitenleiste/`](../prototype/seitenleiste/README.md), Variante D, abgenommen am 2026-12-14.
-- Tickets: 63 bis 73, siehe [Tickets](#tickets).
+- Tickets: 63 bis 74, siehe [Tickets](#tickets).
 
 ## Entscheidungen
 
@@ -22,6 +22,10 @@ Eine schmale Symbolleiste ganz links, das **Ribbon**, wird die Hauptnavigation d
 12. **Überschrift führt zur Übersicht** (2026-12-14, Produktverantwortlicher): Die Überschrift eines Bereichs mit eigener Übersichtsseite (Sessions, Feature Backlog, Inbox, Workflows, Studio) ist klickbar und öffnet die Übersicht, markiert mit `aria-current` solange sie offen ist. Ist eine Session (oder ein Feature, Lauf, Prototyp) geöffnet, steht vor dem Namen ein Pfeil zurück („← Sessions“), wie `.back-link` der App. (2026-12-14, abgenommen mit dem Clickdummy)
 13. **Zahl am Symbol, Wort in der Titelzeile** (2026-12-14, abgenommen mit dem Clickdummy): Die Zahl auf dem Symbol zusammen mit dem Wort in der Titelzeile („3 brauchen dich“) und im Namen des Knopfs gilt als „Status immer auch als Wort“ (DESIGN.md, Regel „The Word Beside the Colour“). Die Recherche hatte eine reine Symbolspalte deshalb ausgeschlossen (F-069, F-095); das Wort steht jetzt in der Titelzeile, im ausgeklappten Ribbon unter dem Namen und für Vorleser im Namen des Knopfs.
 14. **Gemerkter Bereich ohne Umbenennen** (2026-12-14, beim Schneiden der Tickets): Der Bereich je Ordner bleibt im Schlüssel `sidebarTabs`, die alten Werte `explorer` (Dateien), `sessions`, `worktrees` und `studio` behalten ihre Bedeutung; neue Werte kommen dazu. So geht kein gemerkter Reiter verloren, und keine Liste mit Ordnerpfaden bleibt liegen (F-091, F-098). Die Befehle `go-explorer`, `go-sessions` und `go-features` behalten ID und Kürzel (F-107).
+15. **Einstellungen als Seite** (2026-12-14, Produktverantwortlicher): Der Knopf „Einstellungen“ unten im Ribbon öffnet im Hauptbereich eine neue Seite „Einstellungen“, Teil dieses Plans. Sie zeigt die Einstellungen, die der Nutzer heute an verschiedenen Stellen ändert; innerer Zustand wie Breiten, `sidebarTabs` oder eingeklappte Zeilen erscheint nicht. 64 legt Knopf und leere Seite an, 74 füllt sie.
+16. **Keine neuen Kürzel** (2026-12-14, Produktverantwortlicher): Workspace, Inbox, Workflows, Worktrees und Studio bekommen kein Kürzel; sie sind über „Gehe zu“ und die Suche erreichbar. Mod+Shift+E, S, F, A und G bleiben, wie sie sind.
+17. **Rückweg nur in der Seitenleiste** (2026-12-14, Produktverantwortlicher): Die Seiten von Feature und Lauf verlieren ihren eigenen Link zurück („← Feature Backlog“, „← Workflows“); der Weg zurück ist allein der Pfeil in der Kopfzeile der Seitenleiste (Entscheidung 12). Ist die Seitenleiste eingeklappt, bleiben Zurück in der Titelzeile (Alt+←) und das Ribbon (65).
+18. **Ein Statusfilter** (2026-12-14, Produktverantwortlicher): Die Zähler über dem Raster und der Status im Filtermenü sind ein Filter. Ein Klick auf einen Zähler setzt den gemeinsamen Statusfilter auf genau diesen Status, wie in 73 beschrieben.
 
 ## Tickets
 
@@ -38,17 +42,15 @@ Eine schmale Symbolleiste ganz links, das **Ribbon**, wird die Hauptnavigation d
 | [71](../issues/71-sessions-filtermenue.md) | Sessions: Filtermenü als Symbolknopf | 65 |
 | [72](../issues/72-sessions-gruppiert-oder-ohne-gruppierung.md) | Sessions: gruppiert oder ohne Gruppierung | 71 |
 | [73](../issues/73-sessions-seite-filtert-mit.md) | Sessions-Seite filtert mit | 71 |
+| [74](../issues/74-seite-einstellungen.md) | Seite Einstellungen (needs-triage, offene Fragen im Ticket) | 64 |
 
-Reihenfolge: 63 baut nur um. Dann 64, das Ribbon ersetzt den Umschalter; ab hier zeigen Workspace, Feature Backlog, Inbox und Workflows bis 69 und 70 nur ihre Seite im Hauptbereich und eine leere Seitenleiste. Danach laufen 65, 66, 67 und 68 parallel, nach 65 dann 69, 70 und 71 parallel, nach 71 zuletzt 72 und 73. Der Umbau geht als Ganzes nach `main`, nicht Ticket für Ticket, weil die Zwischenstände nach 64 unvollständig sind. Wer ein Verhalten eines späteren Tickets braucht, wartet auf dieses Ticket; die Kriterien stehen jeweils dort.
+Reihenfolge: 63 baut nur um. Dann 64, das Ribbon ersetzt den Umschalter; ab hier zeigen Workspace, Feature Backlog, Inbox und Workflows bis 69 und 70 nur ihre Seite im Hauptbereich und eine leere Seitenleiste, und „Einstellungen“ öffnet bis 74 eine leere Seite. Danach laufen 65, 66, 67, 68 und 74 parallel (74 erst, wenn seine offenen Fragen beantwortet sind), nach 65 dann 69, 70 und 71 parallel, nach 71 zuletzt 72 und 73. Der Umbau geht als Ganzes nach `main`, nicht Ticket für Ticket, weil die Zwischenstände nach 64 unvollständig sind. Wer ein Verhalten eines späteren Tickets braucht, wartet auf dieses Ticket; die Kriterien stehen jeweils dort.
 
 ## Offen
 
 - Nutzerbelege fehlen (F-121); Experimente EXP-01 bis EXP-08 der Recherche. Kein Ticket deckt sie ab.
-- Kürzel für Workspace, Inbox, Workflows, Worktrees und Studio (A-22, EXP-08): 63 legt für sie Befehle unter „Gehe zu“ ohne Kürzel an; welche Tasten sie bekommen, ist nicht entschieden.
-- Ziel des Knopfs „Einstellungen“ unten im Ribbon: Die App hat keine Seite für Einstellungen (`frame/pages.ts`). Bis das entschieden ist, fehlt der Knopf (64).
+- Inhalt der Seite Einstellungen: welche Gruppen und Bedienelemente, ob sie die Dialoge „Anbieter“ und „Lesedarstellung“ ersetzt oder ergänzt, was aus dem Zahnrad der Titelzeile wird. Die Fragen stehen in 74 unter „Offene Fragen“.
 - Plus „Neuer Worktree“ in der Kopfzeile von Worktrees: Die App kennt einen neuen Worktree nur im Dialog „Neue Session“. Bis das entschieden ist, hat Worktrees keine Aktion in der Kopfzeile (65).
 - Studio hat keine Übersicht ohne gewählten Prototyp (Clickdummy, „Offen“). Die Überschrift führt zur Seite Studio; den Pfeil zurück bekommt Studio erst mit einer solchen Übersicht (65).
-- Feature und Lauf haben im Hauptbereich schon „← Feature Backlog“ und „← Workflows“; mit Entscheidung 12 steht der Rückweg zweimal. Ob die Seite ihren Link behält, ist offen; 65 lässt ihn stehen.
 - „Gruppieren“ des Rasters nach Anbieter, Art oder Status und der Status „Unbekannt“ fehlen im Filtermenü. 73 lässt „Gruppieren“ auf der Seite Sessions stehen; ob es bleibt, ist offen.
-- Zwei Statusfilter: die Zähler über dem Raster (`status-filter.ts`, je Fenster, ein Status) und der Status in `stores/session-filters.ts`. 73 legt sie zusammen: Ein Klick auf einen Zähler setzt den gemeinsamen Statusfilter auf diesen einen Status. Ob das so bleiben soll, prüft der Produktverantwortliche an 73.
 - Das Wort „Bereich“ meint im Glossar die Ordner unter `.scratch/`. 63 klärt den Namen der Einträge im Ribbon im Glossar.
