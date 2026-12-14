@@ -2,7 +2,7 @@
  * Katalog der Kürzel, die keine Befehle des Registers sind (hotkeys-anzeigen/02):
  * Tasten, die nur an einem Ort gelten (Raster, Baum, Suche, Leseansicht), die
  * Rollen von Electron (Fenster schließen, beenden) und die Terminal-Tasten unter
- * Windows (`docs/user-flows.md`, Abschnitt 22). Er ist nur für die Übersicht der
+ * Windows und Linux (`docs/user-flows.md`, Abschnitt 22). Er ist nur für die Übersicht der
  * Tastenkürzel da: Die Handler bleiben, wo sie sind, und lesen nichts von hier.
  *
  * Ein neues Kürzel mit Modifier, das überall gilt, ist ein Befehl im Register
@@ -10,7 +10,7 @@
  * (Rezept `docs/howto/kuerzel-in-der-uebersicht.md`).
  *
  * Tasten in der Schreibweise des Registers (`command-keys.ts`); dazu `Click` und
- * `Drag` für Maus-Gesten, die Namen stehen je Sprache unter `keyOverview.keys`.
+ * `Drag` und `RightClick` für Maus-Gesten, die Namen stehen je Sprache unter `keyOverview.keys`.
  */
 import type { KeySpec } from './command-keys'
 import type { HostInfo } from './host'
@@ -43,7 +43,8 @@ export interface KeyCatalogEntry {
 }
 
 const both = 'both' satisfies KeyWindows
-const windowsOnly = ['win32'] as const satisfies readonly PlatformId[]
+/** Wo `terminalKeysFor` die Tasten des Terminals einhängt: überall außer macOS. */
+const ctrlTerminal = ['win32', 'linux'] as const satisfies readonly PlatformId[]
 
 export const keyCatalog = {
   // Rollen von Electron: Verhalten und Kürzel bringt Electron mit, darum nicht im Register.
@@ -99,35 +100,41 @@ export const keyCatalog = {
     title: (m) => m.search.openSessions,
     where: (m) => m.keyOverview.where.sessionTree
   },
-  // Terminal unter Windows (`docs/user-flows.md`, Abschnitt 22); unter macOS gelten Cmd+C und Cmd+V wie überall.
+  // Terminal unter Windows und Linux (`docs/user-flows.md`, Abschnitt 22); unter macOS gelten Cmd+C und Cmd+V wie überall.
   'terminal-paste': {
     area: 'terminal',
     keys: ['Control+V'],
     title: (m) => m.keyOverview.actions.paste,
-    hosts: windowsOnly
+    hosts: ctrlTerminal
   },
   'terminal-copy': {
     area: 'terminal',
     keys: ['Control+C'],
     title: (m) => m.keyOverview.actions.copy,
-    hosts: windowsOnly
+    hosts: ctrlTerminal
   },
   'terminal-copy-only': {
     area: 'terminal',
     keys: ['Control+Shift+C'],
     title: (m) => m.keyOverview.actions.copyOnly,
-    hosts: windowsOnly
+    hosts: ctrlTerminal
   },
   'terminal-new-line': {
     area: 'terminal',
     keys: ['Shift+Enter'],
     title: (m) => m.keyOverview.actions.newLine,
-    hosts: windowsOnly
+    hosts: ctrlTerminal
   },
   'terminal-select': {
     area: 'terminal',
     keys: ['Shift+Drag'],
     title: (m) => m.keyOverview.actions.selectText,
-    hosts: windowsOnly
+    hosts: ctrlTerminal
+  },
+  'terminal-right-click': {
+    area: 'terminal',
+    keys: ['RightClick'],
+    title: (m) => m.keyOverview.actions.copyOrPaste,
+    hosts: ctrlTerminal
   }
 } as const satisfies Record<string, KeyCatalogEntry>

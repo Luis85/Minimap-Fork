@@ -42,11 +42,17 @@ describe('Übersicht der Tastenkürzel: Bereiche (hotkeys-anzeigen/02)', () => {
       overview('win32')
         .find(({ id }) => id === 'terminal')
         ?.rows.map(({ keys }) => keys)
-    ).toEqual([['Ctrl+V'], ['Ctrl+C'], ['Ctrl+Shift+C'], ['Shift+Enter'], ['Shift+Ziehen']])
+    ).toEqual([['Ctrl+V'], ['Ctrl+C'], ['Ctrl+Shift+C'], ['Shift+Enter'], ['Shift+Ziehen'], ['Rechtsklick']])
   })
 
-  it('unter Linux ohne Terminal-Tasten', () => {
-    expect(areaIds(overview('linux'))).not.toContain('terminal')
+  it('unter Linux mit denselben Terminal-Tasten wie unter Windows', () => {
+    expect(areaIds(overview('linux')).at(-1)).toBe('terminal')
+    expect(rowsIn(overview('linux'), 'terminal')).toEqual(rowsIn(overview('win32'), 'terminal'))
+    expect(rowOf(overview('linux'), 'terminal-right-click')?.action).toBe('Markierung kopieren, sonst einfügen')
+    expect(rowOf(overview('linux', 'environment', en), 'terminal-right-click')).toMatchObject({
+      action: 'Copy selection, otherwise paste',
+      keys: ['Right-click']
+    })
   })
 
   it('die Überschriften kommen aus dem Katalog der Sprache', () => {

@@ -13,7 +13,7 @@ Titel und Tasten nimmt die Übersicht aus dem Register: Ein geänderter Titel od
 
 ## Ortsgebundenes Kürzel: in den Katalog
 
-Eine Taste, die nur an einem Ort gilt und kein Befehl ist (Pfeiltasten im Raster, `/` im Session-Baum, Esc in der Leseansicht, Terminal-Tasten unter Windows, Rollen von Electron wie Cmd+Q), ist ein Eintrag in `keyCatalog` in `src/shared/key-catalog.ts`:
+Eine Taste, die nur an einem Ort gilt und kein Befehl ist (Pfeiltasten im Raster, `/` im Session-Baum, Esc in der Leseansicht, Terminal-Tasten unter Windows und Linux, Rollen von Electron wie Cmd+Q), ist ein Eintrag in `keyCatalog` in `src/shared/key-catalog.ts`:
 
 1. `area`, `keys` (Schreibweise des Registers, `Mod` für Cmd bzw. Strg, je System `{ darwin, other }`; `Click` und `Drag` für die Maus), `title`, wo nötig `where`, `windows`, `hosts` (nur diese Systeme) und `series` (Tasten als Reihe statt „oder“).
 2. Texte unter `keyOverview.actions` bzw. `keyOverview.where` in `src/shared/i18n/de/key-overview.ts` und `en/`; ein vorhandener Text aus dem Katalog geht auch (`m.menu.file.close`). Ein neuer Name einer Taste, der je Sprache anders heißt (Pos1, Leertaste), kommt unter `keyOverview.keys`.

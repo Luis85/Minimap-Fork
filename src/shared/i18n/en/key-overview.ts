@@ -37,7 +37,8 @@ export const keyOverview: KeyOverviewMessages = {
     copy: 'Copy, otherwise to claude',
     copyOnly: 'Copy only',
     newLine: 'New line',
-    selectText: 'Select text'
+    selectText: 'Select text',
+    copyOrPaste: 'Copy selection, otherwise paste'
   },
   where: {
     readingView: 'reading view, preview',
@@ -59,6 +60,7 @@ export const keyOverview: KeyOverviewMessages = {
     Space: 'Space',
     Click: 'Click',
     Drag: 'Drag',
+    RightClick: 'Right-click',
     Escape: 'Esc',
     Delete: 'Delete',
     ContextMenu: 'Menu key'

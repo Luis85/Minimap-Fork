@@ -346,7 +346,7 @@ Im Vollbild-Terminal gelten unter Windows die Tasten von Windows Terminal und VS
 - Rechtsklick kopiert eine Markierung, ohne Markierung fügt er ein.
 - Dateien und Ordner aus dem Datei-Explorer von Windows aufs Terminal ziehen fügt ihre Pfade ein (siehe 19).
 
-AltGr-Zeichen und Akzent-Tasten fasst die App nicht an. Unter macOS gelten Cmd+C und Cmd+V.
+Unter Linux gelten dieselben Tasten; ein Bild aus der Zwischenablage liest Claude Code dort mit Strg+V. AltGr-Zeichen und Akzent-Tasten fasst die App nicht an. Unter macOS gelten Cmd+C und Cmd+V.
 
 F1 öffnet im Terminal einer Claude-Session die Übersicht **Tastenkürzel**. Im Terminal einer reinen Shell bleibt F1 bei der Shell (etwa die Hilfe der PowerShell); dort öffnen **Hilfe → Tastenkürzel** und `?` außerhalb des Terminals die Übersicht.
 

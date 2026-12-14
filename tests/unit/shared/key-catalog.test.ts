@@ -35,9 +35,9 @@ describe('Katalog der ortsgebundenen Kürzel (hotkeys-anzeigen/02)', () => {
     expect(acceleratorOf(keyCatalog['close-window'].keys[0], 'win32')).toBe('Control+W')
   })
 
-  it('die Terminal-Tasten gelten nur unter Windows, Cmd+Q nur unter macOS', () => {
+  it('die Terminal-Tasten gelten unter Windows und Linux, Cmd+Q nur unter macOS', () => {
     for (const [id, entry] of entries.filter(([, entry]) => entry.area === 'terminal'))
-      expect(entry.hosts, id).toEqual(['win32'])
+      expect(entry.hosts, id).toEqual(['win32', 'linux'])
     expect(keyCatalog.quit.hosts).toEqual(['darwin'])
   })
 

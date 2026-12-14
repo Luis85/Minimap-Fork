@@ -44,7 +44,8 @@ export const keyOverview = {
     copy: 'Kopieren, sonst an claude',
     copyOnly: 'Nur kopieren',
     newLine: 'Neue Zeile',
-    selectText: 'Text markieren'
+    selectText: 'Text markieren',
+    copyOrPaste: 'Markierung kopieren, sonst einfügen'
   },
   /** Der Ort, an dem ein Kürzel gilt, wenn die Überschrift ihn nicht schon nennt. */
   where: {
@@ -68,6 +69,7 @@ export const keyOverview = {
     Space: 'Leertaste',
     Click: 'Klick',
     Drag: 'Ziehen',
+    RightClick: 'Rechtsklick',
     Escape: 'Esc',
     Delete: 'Entf',
     ContextMenu: 'Menütaste'
