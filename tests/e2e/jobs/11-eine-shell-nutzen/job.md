@@ -91,8 +91,9 @@ Datei: `shell-uebersteht-das-neuladen.e2e.mjs`
 7. Puffer → die Ausgabe von vorher, das Programm schreibt weiter, keine Zeile fehlt.
 8. → keine Rückfrage zum laufenden Programm.
 9. Kachel öffnen → die Tastatur ist in der Shell.
-10. Strg+C → `WARTEN ENDE` und `TICKEN ENDE`.
-11. Zurück zum Raster, „Neues Terminal“ → Hauptprozess: die alte Shell und eine neue mit dem Vorsatz der neuen Seite (`…-1`).
+10. Strg+C → `WARTEN ENDE`, sobald der Kindprozess geschlossen ist.
+11. Noch einmal Strg+C → `TICKEN ENDE`.
+12. Zurück zum Raster, „Neues Terminal“ → Hauptprozess: die alte Shell und eine neue mit dem Vorsatz der neuen Seite (`…-1`).
 
 ## 4. Laufendes Programm nicht verlieren
 
