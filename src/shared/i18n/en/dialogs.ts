@@ -70,6 +70,7 @@ export const dialogs: DialogsMessages = {
     terminalHere: 'Open Terminal Here',
     /** When the file already stands in a pane, this entry activates it and the two “beside” entries are off (app-rahmen/39). */
     activatePane: 'Activate Pane',
+    reload: 'Reload',
     openBeside: 'Open to the Right',
     openBelow: 'Open Below',
     openDefault: 'Open in Default App',

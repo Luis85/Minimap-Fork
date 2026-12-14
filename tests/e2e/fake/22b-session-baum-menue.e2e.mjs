@@ -37,7 +37,9 @@ import {
   choose,
   tab,
   treeMenu,
-  treeRow
+  treeRow,
+  viewRow,
+  onlyStartPage
 } from './support/session-tree.mjs'
 
 test.describe('Session-Baum (sessions/42)', () => {
@@ -47,8 +49,7 @@ test.describe('Session-Baum (sessions/42)', () => {
     seededAgents = await readFile(agentsFile, 'utf8')
     await rm(join(root, 'claude-fehlt'), { force: true })
     await ensureClaude()
-    // Die Datei davor (22-session-baum) ließ das Fenster der Umgebung offen; nach dem Neustart steht die Startseite da.
-    await restartApp()
+    await onlyStartPage()
     await openProject()
   })
 
@@ -287,9 +288,12 @@ test.describe('Session-Baum (sessions/42)', () => {
     await expect(row).not.toHaveAttribute('aria-describedby', /session-tree-error/)
   })
 
-  test('ändert die Breite der Seitenleiste mit Maus und Tastatur und merkt sie über einen Neustart', async () => {
+  // Ein Neustart für zwei gemerkte Zustände: die Breite und den Bereich „Sessions“ (technik/201).
+  test('ändert die Breite der Seitenleiste mit Maus und Tastatur; Breite und Bereich „Sessions“ bleiben über einen Neustart', async () => {
     const widthOf = async () => Math.round((await aside().boundingBox()).width)
     const saved = async () => JSON.parse(await readFile(settingsFile, 'utf8').catch(() => '{}')).sidebarWidth
+    // Der Bereich gilt je Ordner und bleibt im Profil.
+    await showSessions()
     await expect(separator()).toBeVisible()
     expect(await widthOf()).toBe(252)
 
@@ -307,7 +311,14 @@ test.describe('Session-Baum (sessions/42)', () => {
 
     await restartApp()
     await openProject()
-    await waitUntil(async () => (await widthOf()) === 332, { timeoutMsg: 'Die Breite blieb nach dem Neustart nicht.' })
+    await test.step('Der Bereich „Sessions“ bleibt nach dem Neustart', async () => {
+      await expect(tab('sessions')).toHaveAttribute('aria-current', 'true')
+      await expect(find('#session-tree')).toBeVisible()
+    })
+    await test.step('Die Breite bleibt nach dem Neustart', () =>
+      waitUntil(async () => (await widthOf()) === 332, { timeoutMsg: 'Die Breite blieb nach dem Neustart nicht.' }))
+    // Der Bereich bleibt im Profil: Dateien wieder einstellen, damit die Fälle danach nicht betroffen sind.
+    await choose('explorer')
 
     // Pfeil nach rechts: 16 px; Enter: die Voreinstellung.
     await separator().focus()

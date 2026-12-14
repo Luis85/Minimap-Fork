@@ -1,7 +1,18 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { projectName } from '../../fixtures/fixtures.mjs'
-import { expect, find, findAll, inPage, switchTo, waitUntil, windows, e2eRoot } from '../../support/harness.mjs'
+import {
+  expect,
+  find,
+  findAll,
+  inPage,
+  restartApp,
+  switchTo,
+  waitUntil,
+  windows,
+  e2eRoot
+} from '../../support/harness.mjs'
+import { expectWindows, showStartPage, startTitle, windowTitles } from './shared.mjs'
 import { host } from '../../support/driver.mjs'
 
 // Hilfen der Fälle zum Session-Baum (22-session-baum, 22b-session-baum-menue).
@@ -103,3 +114,21 @@ export const menuEntries = () =>
     items.map((item) => item.querySelector('span').textContent.trim())
   )
 export const focusedKey = () => inPage(() => document.activeElement?.getAttribute('data-key'))
+
+/**
+ * Die Startseite als einziges Fenster, ohne Neustart (technik/201): Die Datei davor lässt oft das
+ * Fenster einer Umgebung offen; Datei → Startseite holt sie, die übrigen Fenster gehen zu. Klappt
+ * das nicht, startet die App neu wie früher.
+ */
+export async function onlyStartPage() {
+  try {
+    if (!(await windowTitles()).includes(startTitle)) await showStartPage()
+    await host.window.closeAllExcept(startTitle)
+    await expectWindows(startTitle)
+    await switchTo(await waitUntil(() => windows().length === 1 && windows()[0]))
+    await expect(find('h1=Startseite')).toBeVisible()
+  } catch (error) {
+    console.warn(`Startseite ohne Neustart nicht erreicht: ${error instanceof Error ? error.message : error}`)
+    await restartApp()
+  }
+}

@@ -57,6 +57,10 @@ async function launch() {
     timeout: 30_000
   })
   forwardLogs(app)
+  if (process.env.MINIMAP_E2E_FOCUS_EMULATION === '1') {
+    app.windows().forEach(emulateFocus)
+    app.on('window', emulateFocus)
+  }
   session.app = app
   await fixWindowSize(app)
   // Ein neuer Windows-Renderer brauchte unter Last bis zu 60 s (codebase-quality/60).
@@ -448,6 +452,22 @@ export async function fromCenter(locator, { x = 0, y = 0 } = {}) {
 }
 
 const cdpSessions = new WeakMap()
+
+/**
+ * Laufen mehrere Apps zugleich auf einem Bildschirm (tests/e2e/parallel.mjs), nehmen sie
+ * sich gegenseitig den Fokus des Systems, und Tasten oder Fokusprüfungen gehen ins Leere.
+ * Mit `MINIMAP_E2E_FOCUS_EMULATION=1` hält Chromium jedes Fenster für fokussiert. Die
+ * Emulation gilt, solange die CDP-Sitzung lebt; `cdp()` benutzt dieselbe weiter.
+ */
+async function emulateFocus(target) {
+  try {
+    const client = await target.context().newCDPSession(target)
+    cdpSessions.set(target, client)
+    await client.send('Emulation.setFocusEmulationEnabled', { enabled: true })
+  } catch (error) {
+    console.warn('Fokus-Emulation nicht gesetzt', error instanceof Error ? error.message : error)
+  }
+}
 
 /** Sendet ein CDP-Kommando an das aktuelle Fenster (früher `browser.sendCommand`). */
 export async function cdp(method, params = {}) {

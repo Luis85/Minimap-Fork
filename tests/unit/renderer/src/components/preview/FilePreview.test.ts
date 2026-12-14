@@ -57,6 +57,21 @@ describe('FilePreview', () => {
   })
 
   describe('Kopfzeile und Umschalter', () => {
+    it('„Neu laden“ im Kopfmenü lässt die Datei sofort neu lesen und zeigt den neuen Stand', async () => {
+      const { wrapper, api, area } = await open(text('eins'))
+      const scope = effectScope()
+      scope.run(() => useEntryMenuStore().follow())
+      await wrapper.get('button.more').trigger('click')
+      expect(api.explorer.showMenu).toHaveBeenLastCalledWith(expect.objectContaining({ reload: true }))
+      api.preview.show.mockClear()
+      api.emit('explorer.reloadChosen', 'docs/notiz.txt')
+      expect(api.preview.show).toHaveBeenCalledWith({ slot: 'p1', path: 'docs/notiz.txt' })
+      api.emit('preview.update', { slot: 'p1', path: 'docs/notiz.txt', preview: text('zwei', 'h2') })
+      await flushPromises()
+      expect(area().value).toBe('zwei')
+      scope.stop()
+    })
+
     it('verschiebt die Datei über das vorhandene Kopfmenü im selben Feld', async () => {
       const { wrapper, api } = await open(text('x'))
       const view = useViewStore()

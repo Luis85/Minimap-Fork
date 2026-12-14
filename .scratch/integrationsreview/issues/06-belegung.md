@@ -55,3 +55,7 @@ Fehlgeschlagene Läufe von `npm run check` während der Integration:
 - Qualität, Exit 1 · `tests/unit/main/adapters/codex/ownership.test.ts:6 → src/main/sessions/index.ts (test-adapters → main)`. Den Registry-Fall in die App-Tests verschoben.
 
 Danach bestanden `npm run check`, `npm run quality:change -- --base abb81a62a` und alle 19 GitHub-Prüfungen auf `ff2e04914`. [Protokoll, Erstläufe und Grenzen](../specs/welle-c-pruefung.md). Zur gemeinsamen Abnahme offen.
+
+14.12.2026 · Nachweis eines vorherigen nativen Schreibers über die physische Arbeitskopie ergänzt. Bekannte Startverweigerungen geben frei, ungeklärte Annahmen bleiben geschützt. [Nachweise und Grenzen](../specs/abschluss-b-c.md). Erneut zur Abnahme vorgelegt.
+
+Erster Gesamtlauf von `npm run check` (Exit 1) nach 12.722 bestandenen Tests bei `fallow health`. Ausgabe `src/main/adapters/platform/claude-print-process.ts:261 port.on("message")` · `1 Funktionen über einer Schwelle, Deckel 0: Es kam etwas hinzu.` Die erste Änderungsprüfung mit dieser Abdeckung meldete `30.0 ! CRAP (0% tested)`. Der neue Test `windows-print-worker.test.ts` übt den Rückkanal des Workers mit einem echten Kindprozess aus. Danach bestanden `npm run check` und beide Änderungsprüfungen.
