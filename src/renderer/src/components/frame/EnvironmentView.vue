@@ -433,10 +433,10 @@ onBeforeUnmount(() => {
     z-index: 41;
   }
 
-  /* Schublade und Hintergrund liegen rechts vom Ribbon (44 px, AppRibbon.vue): Es bleibt bedienbar. */
+  /* Schublade und Hintergrund liegen rechts vom eingeklappten Ribbon (AppRibbon.vue): Es bleibt bedienbar. */
   .explorer,
   .sidebar-scrim {
-    left: 44px;
+    left: var(--ribbon-width);
   }
 
   .explorer {

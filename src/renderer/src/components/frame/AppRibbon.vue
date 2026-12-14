@@ -220,13 +220,13 @@ watch(shownArea, (shown) => {
 </template>
 
 <style scoped>
-/* Eingeklappt 44 px (Entscheidung 5), ausgeklappt mit Beschriftung (Clickdummy: 176 px). */
+/* Eingeklappt 44 px (Entscheidung 5), ausgeklappt mit Beschriftung (Clickdummy: 176 px); beide Werte aus `frame/sidebar-width.ts`. */
 .ribbon {
   grid-area: ribbon;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  width: 44px;
+  width: var(--ribbon-width);
   min-height: 0;
   padding: 8px 5px;
   overflow: hidden;
@@ -235,7 +235,7 @@ watch(shownArea, (shown) => {
 }
 
 .ribbon.open {
-  width: 176px;
+  width: var(--ribbon-open-width);
 }
 
 ul {

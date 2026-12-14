@@ -13,6 +13,7 @@ import type { Session } from '@src/shared/session'
 import { session } from '@tests/unit/builders'
 import AppRibbon from '@src/renderer/src/components/frame/AppRibbon.vue'
 import TitleAttention from '@src/renderer/src/components/frame/TitleAttention.vue'
+import { RIBBON_WIDTH } from '@src/renderer/src/frame/sidebar-width'
 
 const folder = '/projekte/demo'
 const mounted: VueWrapper[] = []
@@ -71,7 +72,9 @@ describe('AppRibbon: Zahl auf dem Symbol, eingeklappt (app-rahmen/69)', () => {
     const { wrapper } = await frame()
     const source = (await import('@src/renderer/src/components/frame/AppRibbon.vue?raw')).default
     const button = (await import('@src/renderer/src/components/frame/RibbonButton.vue?raw')).default
-    expect(source).toMatch(/\.ribbon \{[^}]*width: 44px;/)
+    // Die 44 px kommen aus `RIBBON_WIDTH` (`frame/sidebar-width.ts`) über `--ribbon-width`.
+    expect(source).toMatch(/\.ribbon \{[^}]*width: var\(--ribbon-width\);/)
+    expect(RIBBON_WIDTH).toBe(44)
     expect(button).toMatch(/\.badge \{\s*position: absolute;/)
     expect(button).toMatch(/\.ribbon-item \{\s*position: relative;/)
     expect(badge(wrapper, 'sessions').element.parentElement?.id).toBe('ribbon-sessions')

@@ -13,8 +13,13 @@ const STEP = 16
 const BIG_STEP = 64
 /** Abstand zum Fensterrand, wenn die Seitenleiste als Schublade über dem Inhalt liegt. */
 const DRAWER_MARGIN = 24
-/** Das Ribbon steht im schmalen Fenster eingeklappt links neben der Schublade (`AppRibbon.vue`, app-rahmen/68). */
-const RIBBON_WIDTH = 44
+/**
+ * Das Ribbon eingeklappt und ausgeklappt (`AppRibbon.vue`, Entscheidung 5). Die Umgebung gibt
+ * beide als `--ribbon-width` und `--ribbon-open-width` an ihr CSS (`use-sidebar-drawer.ts`); im
+ * schmalen Fenster steht es eingeklappt links neben der Schublade (app-rahmen/68).
+ */
+export const RIBBON_WIDTH = 44
+export const RIBBON_OPEN_WIDTH = 176
 
 /** Höchstens die Hälfte des Fensters, nie mehr als 480 und nie unter dem Mindestwert. */
 export function maxWidthFor(windowWidth: number): number {

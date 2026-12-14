@@ -1,5 +1,5 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, watch } from 'vue'
-import { drawerWidth } from '../frame/sidebar-width'
+import { drawerWidth, RIBBON_OPEN_WIDTH, RIBBON_WIDTH } from '../frame/sidebar-width'
 import { closesDrawerOn } from '../frame/workspace-view'
 import { useDocumentFocusStore } from '../stores/document-focus'
 import { useDrawerStore, type DrawerOpener } from '../stores/drawer'
@@ -30,8 +30,10 @@ export function useSidebarDrawer(panel: () => SidebarPanel | undefined, focusWor
   const drawerVisible = computed(() => drawer.visible)
   /** Im breiten Fenster eingeklappt: keine Spalte, der Arbeitsbereich hat die volle Breite (app-rahmen/31). */
   const sidebarClosed = computed(() => focus.active || (!drawer.narrow && sidebar.collapsed))
-  /** Die Breite der Seitenleiste; die Schublade höchstens bis 24 px vor den Rand. */
+  /** Die Breite der Seitenleiste; die Schublade höchstens bis 24 px vor den Rand. Dazu die Breiten des Ribbons. */
   const sidebarStyle = computed(() => ({
+    '--ribbon-width': `${RIBBON_WIDTH}px`,
+    '--ribbon-open-width': `${RIBBON_OPEN_WIDTH}px`,
     '--sidebar-width': `${sidebar.shown}px`,
     '--right-sidebar-width': `${sidebar.right.shown}px`,
     '--drawer-width': `${drawerWidth(sidebar.width, sidebar.windowWidth)}px`
