@@ -18,7 +18,7 @@ Beispiel: [`tests/e2e/jobs/05-agenten-kontext-geben/datei-auf-die-session-ziehen
 ## Werkzeuge
 
 - **Finden:** `byRole(rolle, name)` und sichtbarer Text (`find('button=Speichern')`) aus `tests/e2e/support/harness.mjs`. CSS-Klassen und XPath sind nur erlaubt, wo es keinen zugänglichen Namen gibt, und dann mit dem Kommentar `// ohne Namen: <warum>`. Texte stammen aus dem deutschen Katalog (`src/shared/i18n/de/`), denn `run.mjs` setzt `MINIMAP_LANGUAGE=de`.
-- **Warten:** `expect(…)` (bis 10 s) und `waitUntil(…)`. Ein `pause` gibt es nicht.
+- **Warten:** `expect(…)` (bis 10 s) und `waitUntil(…)` auf einen Zustand. `pause` nur mit einem Kommentar darüber, warum kein Zustand zum Warten taugt.
 - **Wege durch die App** (Kachel öffnen, zurück ins Raster): `tests/e2e/support/shared.mjs`. Ein Weg, den zwei Jobs brauchen, gehört dorthin.
 - **Terminal lesen und schreiben** (Ausgabe am Eingang des Renderers, Puffer als Text, Scrollstand, Auswahl, Lage eines Textes): `tests/e2e/support/terminal-text.mjs`, je Aufruf mit dem Selektor des Terminals.
 - **Hauptprozess** (Menü, Kontextmenü, Dialoge des Systems, Zwischenablage, Fenster): `host.*` aus `tests/e2e/support/driver.mjs`. Fehlt ein Aufruf, bekommt der Treiber einen benannten dazu: die Funktion in `driver.mjs`, ihr Typ in `host.d.ts`. Ein Ticket, das `driver.mjs`, `shared.mjs` oder `fixtures.mjs` ändert, nennt das unter `## Comments`.
