@@ -318,19 +318,8 @@ nordlicht(({ openProject }) => {
       await rm(join(project, second), { force: true })
     })
 
-    test('mit einem Feld gibt es keinen Knopf, und das Kürzel tut nichts', async () => {
-      await openProject()
-      await fileRow('README.md').click()
-      await expect(fields()).toHaveCount(1)
-      await expect(find('button.maximize-pane')).not.toBeAttached()
-      await goTo('maximize')
-      const {
-        fields: [only]
-      } = await arrangement()
-      expect(only.hidden).toBe(false)
-      await expect(find('button.maximize-pane')).not.toBeAttached()
-    })
-
+    // Ein Feld ohne Knopf, Esc in einer Datei und Teilen im vergrößerten Feld prüfen
+    // LayoutArea.test.ts und FilePreview.maximized.test.ts (technik/200).
     test('Kürzel und Knopf vergrößern das aktive Feld und stellen die Anordnung samt Teilerlage wieder her', async () => {
       await openTwoFields()
       const before = await arrangement()
@@ -358,20 +347,6 @@ nordlicht(({ openProject }) => {
       await maximizeButton(active).click()
       expect(sameBox((await arrangement()).fields[1], before.area)).toBe(true)
       await maximizeButton(active).click()
-      expect(await arrangement()).toEqual(before)
-    })
-
-    test('Esc in einer Datei stellt die Anordnung wieder her, ohne ein Feld zu schließen', async () => {
-      await openTwoFields()
-      const before = await arrangement()
-      await goTo('maximize')
-      await expect(find('section.field.active button.maximize-pane')).toHaveAttribute(
-        'aria-label',
-        'Anordnung wiederherstellen'
-      )
-      await keys(Key.Escape)
-      await expect(find('section.field.active button.maximize-pane')).toHaveAttribute('aria-label', 'Vergrößern')
-      await expect(fields()).toHaveCount(2)
       expect(await arrangement()).toEqual(before)
     })
 
@@ -417,19 +392,5 @@ nordlicht(({ openProject }) => {
       })
       expect(await arrangement()).toEqual(boxBefore)
     }
-
-    test('Teilen hebt das Vergrößern auf', async () => {
-      await openTwoFields()
-      await goTo('maximize')
-      await goTo('splitDown')
-      await expect(fields()).toHaveCount(3)
-      await expect(find('h1=Leeres Feld')).toBeVisible()
-      const { fields: boxes } = await arrangement()
-      expect(boxes.some(({ hidden }) => hidden)).toBe(false)
-      const labels = await inPage(() =>
-        [...document.querySelectorAll('button.maximize-pane')].map((button) => button.getAttribute('aria-label'))
-      )
-      expect(labels).toEqual(['Vergrößern', 'Vergrößern', 'Vergrößern'])
-    })
   })
 })

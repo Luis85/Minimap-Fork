@@ -40,7 +40,7 @@ const props = defineProps<{
   active: boolean
   sharedToolbar?: boolean
 }>()
-const emit = defineEmits<{ leave: [how: 'back' | 'close'] }>()
+const emit = defineEmits<{ leave: [how: 'back' | 'close']; reload: [] }>()
 /** Bei Markdown und HTML: der Quelltext statt der Darstellung. */
 const showSource = defineModel<boolean>('showSource', { required: true })
 
@@ -132,13 +132,8 @@ onBeforeUnmount(() => {
           <SplitSessionButton class="split-action" :pane="pane" />
           <MaximizeButton :pane="pane" />
           <div v-if="markdown" class="compact-pane"><PaneMenu :pane="pane" icon="panel" /></div>
-          <FilePaneMenu :path="path" :pane="pane" />
-          <PaneCloseButton
-            :pane="pane"
-            :show-close="showClose"
-            class="quiet square close"
-            @close="emit('leave', 'close')"
-          />
+          <FilePaneMenu :path="path" :pane="pane" @reload="emit('reload')" />
+          <PaneCloseButton :pane="pane" :show-close="showClose" class="close" @close="emit('leave', 'close')" />
         </template>
       </div>
     </div>
@@ -210,8 +205,8 @@ onBeforeUnmount(() => {
   font-size: var(--text-s);
 }
 
-/* Gegen das Polster der Zeile: Schließen bleibt quadratisch (.square). */
-.preview-actions .close {
+/* Gegen das Polster der Zeile: Die Knöpfe nur mit Symbol bleiben quadratisch (.square). */
+.preview-actions .square {
   padding: 0;
 }
 

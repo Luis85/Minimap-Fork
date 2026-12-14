@@ -281,6 +281,15 @@ function leave(how: 'back' | 'close' = leaveKind(props.split)): void {
   else emit('back')
 }
 
+/**
+ * „Neu laden“ im Menü der Kopfzeile: Der Hauptprozess liest die Datei sofort
+ * neu und meldet sie wie jede Änderung (`received`). Ungespeicherte Änderungen
+ * bleiben; weicht die Datei ab, fragt die Leiste wie bei einer Änderung von außen.
+ */
+function reload(): void {
+  api.preview.show({ slot: props.pane, path: props.path })
+}
+
 function onKeydown(event: KeyboardEvent): void {
   // Liegt ein Overlay über dieser Ansicht, gehört Esc ihm (`useWindowKey`). Esc
   // schließt nie ein Feld (app-rahmen/41): Es führt zurück zum Raster.
@@ -350,6 +359,7 @@ onBeforeUnmount(() => {
       :active="active"
       :shared-toolbar="sharedToolbar"
       @leave="leave"
+      @reload="reload"
     >
       <template #document-actions>
         <DocumentActions

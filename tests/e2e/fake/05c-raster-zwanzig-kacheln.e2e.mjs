@@ -282,18 +282,7 @@ nordlicht(({ openProject }) => {
       await keys(Key.Space)
       await expect(filter('braucht dich')).toHaveAttribute('aria-pressed', 'false')
       expect(await shown()).toEqual(all)
-      // „Alle zeigen“ erscheint nur mit Filter; Esc im Raster hebt ihn auf (app-rahmen/21, F14).
-      await expect(find('.counts .show-all')).not.toBeAttached()
-      await keys(Key.Enter)
-      await expect(find('.counts .show-all')).toBeVisible()
-      await keys(Key.Escape)
-      await expect(filter('braucht dich')).toHaveAttribute('aria-pressed', 'false')
-      await expect(filter('braucht dich')).toBeFocused()
-      expect(await shown()).toEqual(all)
-      await keys(Key.Enter)
-      await find('.counts .show-all button').click()
-      await expect(filter('braucht dich')).toHaveAttribute('aria-pressed', 'false')
-      expect(await shown()).toEqual(all)
+      // „Alle zeigen“, Esc im Raster und der Fokus danach: EnvironmentView.test.ts (technik/200).
       // Das Terminal der ausgeblendeten Kachel blieb dasselbe.
       expect(await inPage(() => !!document.querySelector('article.has-live .xterm-screen')?.minimapSeen)).toBe(true)
 

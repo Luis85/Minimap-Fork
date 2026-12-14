@@ -5,6 +5,10 @@ description: "Prüfung der sechs zusammengeführten Bereiche, ihrer Übergänge 
 
 # Integrationsreview
 
+## 14. Dezember 2026 · IR-06, R-01 und IR-10 zur Nachprüfung
+
+[Letzte Korrekturen und Gegenproben](specs/abschluss-b-c.md). IR-06 und IR-10 bleiben in der Prüfspalte. Die unabhängige Freigabeprüfung steht aus und M15–M17 bleiben angehalten.
+
 ## 14. Dezember 2026 · Gemeinsame Abnahme B und C
 
 Auf `0e53c159d` wurden IR-08, IR-15 und IR-16 geschlossen. IR-07 und IR-09 bleiben geschlossen. Die Risikoprüfungen [R-02](specs/welle-c-r02.md) und [R-03](specs/welle-c-r03.md) sowie die Aufteilung der Windows-CI sind abgenommen. IR-06 mit R-01 und IR-10 bleiben für die letzte Korrektur offen. M15–M17 bleiben angehalten.
