@@ -35,7 +35,7 @@ import { createSettings } from '../settings'
 import { createTerminals } from '../terminal'
 import { messages } from '../../shared/i18n/current'
 import * as chats from './native-lifecycle'
-import { composeProviders, registeredChat } from './provider-registry'
+import { composeProviders, composeStartupStatus, registeredChat } from './provider-registry'
 import { createProviderPolicy, createSessionOwnership } from '../providers'
 import { targets } from '../../shared/provider-settings'
 import { pathPlatformFor } from '../../shared/path-containment'
@@ -48,8 +48,6 @@ import { quitFlow, quitTimeouts } from './quit-flow'
 import { createLifecycle } from './lifecycle'
 import { quitsWhenAllClosed, showsStartOnActivate } from './window-lifecycle'
 import { folderLog, logUncaught, createStartReport, processStartClock } from '../diagnostics'
-import { checkClaude, createClaudeReady, claudeStatusKeeper } from '../claude-check'
-import { app as appContract } from '../../shared/contract/app'
 import { sessionParts } from './session-parts'
 import { failStart, type StartFailure } from './start-failure'
 import { createRouter } from '../ipc/router'
@@ -110,18 +108,20 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const on = <E extends keyof AppShellEvents>(event: E, listener: AppShellEvents[E]): void =>
     void own(shell.on(event, listener))
   own(logUncaught(process, log))
-  const { agentProvider: background, sessionPreferences, dialog, shell: systemShell, clipboard } = logged(log)
+  const loggedParts = logged(log)
+  const { agentProvider: background, sessionPreferences, dialog, shell: systemShell, clipboard } = loggedParts
   failure.report = (reason) =>
     dialog.fatal(messages().dialogs.appStart.failed, messages().dialogs.appStart.detail(reason, appFiles.logFolder()))
   const appData = parts.appData(appFiles.file, log)
-  const { preferences, providers, agentProvider, nativeProvider, previousWriter } = composeProviders(
+  const { preferences, providers, agentProvider, agentRegistry, nativeProvider, previousWriter } = composeProviders(
     parts,
     background,
     appData,
     appFiles,
     own,
     () => (settings.get('preferredSessionKind') === 'native' ? targets.chat : targets.background),
-    () => claudeStatus.status()
+    () => claudeStatus.status(),
+    loggedParts.agentProviders
   )
   const { cli, data: claudeData, attach } = sessionParts(agentProvider.sessions, sessionPreferences)
   const policy = createProviderPolicy(appData, pathPlatformFor(platform.id), agentProvider.id, preferences.enabled)
@@ -214,7 +214,6 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     windows: { show: windows.showEnvironmentWindow, showRecent: windows.updateStartWindow },
     mayCloseShells
   })
-  const claudeReady = createClaudeReady()
   const diagnostics = parts.diagnostics(appFiles, log)
   // Vor `ready`; die Berichte bleiben auf dem Rechner (technik/183).
   diagnostics.startCrashReports()
@@ -292,15 +291,9 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const historyGuard = chats.nativeHistoryGuard(nativeSessions, registry, dialog)
   const preview = own(chats.nativePreview(parts, appData, scopeOf, log, pty, nativeFolders, guests))
 
-  // Claude Code wird im Hintergrund geprüft; kein Fenster wartet darauf (app-rahmen/32).
-  const claudeStatus = claudeStatusKeeper(
-    () => checkClaude(platform, cli, log),
-    (status) => {
-      claudeReady.set(status.state === 'ok')
-      broadcast(appContract.claudeStatusChanged, status)
-    },
-    (error) => log.error('Claude Code prüfen', error)
-  )
+  // Anbieter werden im Hintergrund geprüft; kein Fenster wartet darauf (app-rahmen/32, gemini-integration/02).
+  const startupStatus = composeStartupStatus({ platform, cli, log, agentRegistry, broadcast })
+  const { claudeReady, claudeStatus, providersStatus } = startupStatus
 
   /** Alle Anfragen der Oberfläche laufen über den Vertrag (`shared/contract`). */
   const router = createRouter(shell.ipc, fromAppWindow(windows), log.error, (sender, error) =>
@@ -317,6 +310,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       platform,
       cli,
       claudeStatus,
+      providersStatus,
       data: claudeData,
       sessionIdOf: sessions.sessionIdOfAttachId,
       pty,
@@ -468,8 +462,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       )
       windows.showStartWindow()
       startReport.window(registry.startPage()?.id)
-      // Nach dem ersten Fenster: Es lädt seine Projekte, während `claude` antwortet.
-      claudeStatus.start()
+      // Nach dem ersten Fenster: Es lädt seine Projekte, während die Anbieter antworten.
+      startupStatus.start()
       // Erst nach „bereit“: Wer die App ohne Fenster aktiviert (macOS), bekommt die Startseite.
       on('activate', () => {
         if (!quitting.isQuitting() && showsStartOnActivate(registry.pages().length)) windows.showStartWindow()

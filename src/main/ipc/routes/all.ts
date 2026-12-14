@@ -17,7 +17,7 @@ import type {
 } from '../../agent-inbox'
 import type { CanvasWatch, ExplorerWatch, FileSearch, PreviewWatch, TextSearches } from '../../explorer'
 import type { BranchWatch, GitCheckoutWatch, SetupApprovals, WorktreePreparation, Worktrees } from '../../git'
-import type { ClaudeReady, ClaudeStatusKeeper } from '../../claude-check'
+import type { ClaudeReady, ClaudeStatusKeeper, ProviderStatusKeeper } from '../../claude-check'
 import type { AppLanguage } from '../../i18n'
 import type { EnvironmentOpener } from '../../environment'
 import type { WorkflowCipher } from '../../ports/workflow-cipher'
@@ -96,6 +96,7 @@ export interface RouteDependencies {
   platform: HostPlatform
   cli: ClaudeCli
   claudeStatus: Pick<ClaudeStatusKeeper, 'status' | 'recheck'>
+  providersStatus: Pick<ProviderStatusKeeper, 'status' | 'recheck'>
   data: ClaudeData
   sessionIdOf: NewSessionRouteDependencies['sessionIdOf']
   pty: PtyPort

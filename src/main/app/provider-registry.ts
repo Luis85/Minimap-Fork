@@ -1,7 +1,12 @@
 import { efforts, models } from '../../shared/new-session'
 import { messages } from '../../shared/i18n/current'
+import { app as appContract } from '../../shared/contract/app'
 import type { ClaudeStatus } from '../../shared/claude-check'
+import { checkClaude, claudeStatusKeeper, createClaudeReady, providerStatusKeeper } from '../claude-check'
 import type { AgentProvider, AgentSessions } from '../ports/agent-provider'
+import type { ClaudeCli } from '../ports/claude-cli'
+import type { HostPlatform } from '../ports/host-platform'
+import type { Logger } from '../ports/logger'
 import type { NativeAgentProvider } from '../ports/native-agent-provider'
 import type { ProviderInstance } from '../ports/provider-instance'
 import type { AppParts } from './app-parts'
@@ -9,9 +14,12 @@ import type { AppFiles } from '../host'
 import type { AppData } from '../ports/app-data'
 import type { createLifecycle } from './lifecycle'
 import type { ProviderTarget } from '../../shared/sessions/provider-offer'
+import type { Broadcast } from '../page/publish'
 import {
+  createAgentProviderRegistry,
   createProviderPreferences,
   createProviderRegistry,
+  type AgentProviderRegistry,
   type ProviderRegistry,
   type ProviderPolicy
 } from '../providers'
@@ -98,7 +106,8 @@ export function composeProviders(
   appFiles: AppFiles,
   own: ReturnType<typeof createLifecycle>['own'],
   fallback: () => ProviderTarget,
-  status: () => ClaudeStatus
+  status: () => ClaudeStatus,
+  configuredProviders?: readonly AgentProvider[]
 ) {
   const preferences = createProviderPreferences(appData, fallback, () => providers.targets('all'), parts.resolveCodex)
   const owners = parts.native.owners?.(appFiles)
@@ -112,5 +121,52 @@ export function composeProviders(
     parts.native.claude && own(parts.native.claude(owners))
   )
   const agentProvider = backgroundProvider(providers, background.id)
-  return { preferences, providers, agentProvider, nativeProvider, previousWriter: owners?.occupied }
+  const agentRegistry = createAgentProviderRegistry([
+    agentProvider,
+    ...(configuredProviders ?? []).filter((provider) => provider.id !== agentProvider.id)
+  ])
+  return { preferences, providers, agentProvider, agentRegistry, nativeProvider, previousWriter: owners?.occupied }
+}
+
+/** Verbindet die bisherige Claude-Prüfung mit der anbieteragnostischen Startprüfung (gemini-integration/02). */
+export function composeStartupStatus(parts: {
+  platform: HostPlatform
+  cli: ClaudeCli
+  log: Logger
+  agentRegistry: AgentProviderRegistry
+  broadcast: Broadcast
+}) {
+  const { platform, cli, log, agentRegistry, broadcast } = parts
+  const claudeReady = createClaudeReady()
+  let claudeOk = false
+  let anyProviderReady = false
+  const updateReady = (): void => claudeReady.set(claudeOk || anyProviderReady)
+  const claudeStatus = claudeStatusKeeper(
+    () => checkClaude(platform, cli, log),
+    (status) => {
+      claudeOk = status.state === 'ok'
+      updateReady()
+      broadcast(appContract.claudeStatusChanged, status)
+    },
+    (error) => log.error('Claude Code prüfen', error)
+  )
+  const providersStatus = providerStatusKeeper({
+    providers: agentRegistry.list(),
+    checkClaude: () => claudeStatus.recheck(),
+    changed: (status) => {
+      anyProviderReady = status.anyReady
+      updateReady()
+      broadcast(appContract.providersStatusChanged, status)
+    },
+    onError: (error) => log.error('Anbieter prüfen', error)
+  })
+  return {
+    claudeReady,
+    claudeStatus,
+    providersStatus,
+    start() {
+      claudeStatus.start()
+      providersStatus.start()
+    }
+  }
 }

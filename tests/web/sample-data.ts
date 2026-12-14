@@ -373,6 +373,13 @@ export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de
   let revision = 0
   answer(app.claudeStatus, same({ state: 'ok' }))
   answer(app.recheckClaude, same({ state: 'ok' }))
+  const okProviders = {
+    state: 'ok' as const,
+    providers: [{ id: 'claude' as const, state: 'ready' as const }],
+    anyReady: true
+  }
+  answer(app.providersStatus, same(okProviders))
+  answer(app.recheckProviders, same(okProviders))
   answer(clipboard.writeImage, (bytes) => ({ ok: bytes.length > 8 && bytes[0] === 137 && bytes[1] === 80 }))
   answer(clipboard.writeText, same({ ok: true }))
   answer(app.environment, same(view === 'start' ? null : environment))

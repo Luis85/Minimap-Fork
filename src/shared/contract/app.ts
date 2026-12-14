@@ -6,6 +6,7 @@ import {
   type WindowCommandId
 } from '../app-menu-commands'
 import { draftReference } from '../markdown-draft'
+import { providersCheckStatusSchema, type ProvidersCheckStatus } from '../agent-provider'
 import type { ClaudeStatus } from '../claude-check'
 import type { Environment } from '../environment'
 import type { Language } from '../i18n'
@@ -109,6 +110,22 @@ export const app = {
   recheckClaude: request('app.recheck-claude', { in: none, out: claudeStatus }),
   /** Der Stand der Prüfung hat sich geändert. Geht an alle Fenster. */
   claudeStatusChanged: event('app.claude-status-changed', claudeStatus),
+  /** Status aller registrierten KI-Anbieter (claude, gemini, …). */
+  providersStatus: request('app.providers-status', {
+    in: none,
+    out: schemaOf<ProvidersCheckStatus>()(providersCheckStatusSchema),
+    reads: true
+  }),
+  /** Prüft alle registrierten KI-Anbieter erneut. */
+  recheckProviders: request('app.recheck-providers', {
+    in: none,
+    out: schemaOf<ProvidersCheckStatus>()(providersCheckStatusSchema)
+  }),
+  /** Der Status der KI-Anbieter hat sich geändert. Geht an alle Fenster. */
+  providersStatusChanged: event(
+    'app.providers-status-changed',
+    schemaOf<ProvidersCheckStatus>()(providersCheckStatusSchema)
+  ),
   /** Umgebung dieses Fensters. `null` im Fenster mit der Startseite. */
   environment: request('app.environment', { in: none, out: v.nullable(environment), reads: true }),
   /** Öffnet die Startseite oder holt ihr Fenster nach vorn. */

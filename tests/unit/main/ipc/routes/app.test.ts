@@ -19,6 +19,7 @@ const log = { error: vi.fn(), info: vi.fn(), uiError: vi.fn() }
 /** Was der Zusammenbau den Routen gibt; hier zählen nur Links und Menü. */
 const dependencies = (windows: AppRouteDependencies['windows']): AppRouteDependencies => ({
   claude: { status: vi.fn(), recheck: vi.fn() },
+  providersStatus: { status: vi.fn(), recheck: vi.fn() },
   windows,
   commands: { run: vi.fn(), recording: vi.fn(() => false) },
   registry: { environmentOf: vi.fn(), focusPage: vi.fn() },

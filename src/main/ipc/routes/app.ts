@@ -1,6 +1,6 @@
 /** Anfragen, die zum Fenster und zur App gehören. */
 import { app } from '../../../shared/contract/app'
-import type { ClaudeStatusKeeper } from '../../claude-check'
+import type { ClaudeStatusKeeper, ProviderStatusKeeper } from '../../claude-check'
 import type { AppLanguage } from '../../i18n'
 import {
   LINKS_PER_WINDOW,
@@ -37,6 +37,7 @@ export interface AppWindowShell {
 /** Was die Routen der App brauchen. Kommt aus dem Zusammenbau (`app/compose.ts`). */
 export interface AppRouteDependencies {
   claude: Pick<ClaudeStatusKeeper, 'status' | 'recheck'>
+  providersStatus: Pick<ProviderStatusKeeper, 'status' | 'recheck'>
   windows: AppWindowShell
   /** Befehle des App-Menüs aus der Suche (suche/02). */
   commands: AppCommands
@@ -72,6 +73,8 @@ export function routeApp(router: AppRouter, dependencies: AppRouteDependencies):
   return router.area(app, {
     claudeStatus: () => claude.status(),
     recheckClaude: () => claude.recheck(),
+    providersStatus: () => dependencies.providersStatus.status(),
+    recheckProviders: () => dependencies.providersStatus.recheck(),
     environment: (_input, sender) => registry.environmentOf(sender),
     showStartPage: () => windows.showStartPage(),
     language: () => language.chosenLanguage(),
