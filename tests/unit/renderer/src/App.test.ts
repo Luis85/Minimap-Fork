@@ -195,6 +195,24 @@ describe('App', () => {
     15_000
   )
 
+  it.each([
+    ['auf der Startseite nur mit ihren Kürzeln', null, false],
+    ['in einer Umgebung mit allen Bereichen', folder, true]
+  ])(
+    'zeigt die Übersicht der Tastenkürzel %s (hotkeys-anzeigen/03)',
+    async (_where, environment, withGrid) => {
+      const { wrapper } = await mountApp(environment, ok, { attach: true })
+      expect(useDialogsStore().openKeyOverview()).toBe(true)
+      await vi.waitFor(() => expect(wrapper.find('dialog.key-overview').exists()).toBe(true), 10_000)
+      expect(wrapper.find('#key-area-general').exists()).toBe(true)
+      expect(wrapper.find('#key-area-grid').exists()).toBe(withGrid)
+      await wrapper.get('dialog.key-overview button.close').trigger('click')
+      expect(useDialogsStore().open).toBeUndefined()
+      expect(wrapper.find('dialog.key-overview').exists()).toBe(false)
+    },
+    15_000
+  )
+
   it('hört auf Hinweise des Hauptprozesses von Anfang an', async () => {
     const { api } = await mountApp(null, ok)
     expect(api.app.onNotice).toHaveBeenCalledTimes(1)

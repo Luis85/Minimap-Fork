@@ -24,6 +24,8 @@ import { receiveNotice } from './frame/window-notices'
 const EnvironmentView = defineAsyncComponent(() => import('./components/frame/EnvironmentView.vue'))
 // Die Suche erst beim ersten Öffnen (Budget des Einstiegs).
 const AppSearch = defineAsyncComponent(() => import('./components/search/AppSearch.vue'))
+// Die Übersicht der Tastenkürzel ebenso (hotkeys-anzeigen/03).
+const KeyOverviewDialog = defineAsyncComponent(() => import('./components/dialogs/KeyOverviewDialog.vue'))
 const ClaudeTroubleshootDialog = defineAsyncComponent(() => import('./components/dialogs/ClaudeTroubleshootDialog.vue'))
 const QuitQuestionDialog = defineAsyncComponent(() => import('./components/dialogs/QuitQuestionDialog.vue'))
 
@@ -87,6 +89,12 @@ onMounted(async () => {
     @close="startup.closeTroubleshooting()"
   />
   <AppSearch v-if="searchTab" :tab="searchTab" @close="dialogs.close('app-search')" />
+  <!-- Die Übersicht in jedem Fenster; auf der Startseite nur mit den Kürzeln, die dort gelten (hotkeys-anzeigen/03). -->
+  <KeyOverviewDialog
+    v-if="dialogs.open?.kind === 'key-overview'"
+    :window-kind="view === 'environment' ? 'environment' : 'start'"
+    @close="dialogs.close('key-overview')"
+  />
   <QuitQuestionDialog v-if="quitQuestion" :key="quitQuestion.requestId" :question="quitQuestion" @answer="answerQuit" />
   <!-- Der eine Live-Bereich des Fensters: Schritte, Abschluss und Fehler (T17). -->
   <p id="live-region" class="visually-hidden" role="status">{{ liveText }}</p>
