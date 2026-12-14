@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 212: E2E Job 07 „Backlog steuern“ als Journeys
 
 **What to build:** Die Fälle aus 04-workflow-board, 04b-workflow-board-features, 04c-workflow-board-sessions unter `tests/e2e/fake/` werden zu Journeys in `tests/e2e/jobs/07-backlog-steuern/`, nach unten verschoben oder gestrichen.
@@ -179,3 +183,5 @@ Neu ohne alten Fall: UC 6, Hauptweg „Die Session startet mit eigenem Auftrag a
 **Geteilte Dateien:** `shared.mjs`, `driver.mjs`, `fixtures.mjs` und `harness.mjs` unverändert. `tests/e2e/support/workflow-board.mjs`: nicht mehr genutzte Hilfen entfernt, `ticket` nicht mehr exportiert; bleibt für `fake/04` und `fake/32b`.
 
 **Entscheidungen:** Die Ansichten der Seitenleiste stehen im Reiter „Work“; die Hilfe `openBacklog` wählt ihn. Ein Ticket ohne Frontmatter bekommt beim Verschieben `---\nstage: build\n---\n` und eine Leerzeile danach; die Journey prüft, dass der Rest Zeichen für Zeichen bleibt. Der Hinweis zur gescheiterten Verknüpfung wird im Kopf der Session als `status` „Die Verknüpfung mit Alpha #04 ist gescheitert. Die Session läuft weiter.“ geprüft, nicht als Absatz im Raster.
+
+- 2026-12-14, Orchestrator: gebaut in Welle 3, Prüfung am Ende. Commits 8f68f89b8 bis 6c082f166. Gezielt 11/11 grün, je Journey rot gesehen. Journeys +11, alte Fälle -6, ein Restfall in fake/04 an technik/218.
