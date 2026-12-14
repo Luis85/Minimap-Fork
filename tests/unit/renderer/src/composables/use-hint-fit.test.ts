@@ -7,7 +7,9 @@ import { provideHintFit, useHintFit } from '@src/renderer/src/composables/use-hi
 class FakeResizeObserver {
   static all: FakeResizeObserver[] = []
   readonly targets = new Set<Element>()
-  constructor(private readonly callback: ResizeObserverCallback) {
+  private readonly callback: ResizeObserverCallback
+  constructor(callback: ResizeObserverCallback) {
+    this.callback = callback
     FakeResizeObserver.all.push(this)
   }
   observe(target: Element): void {

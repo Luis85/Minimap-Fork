@@ -18,6 +18,7 @@ const stored: ProviderPreferences = {
 }
 
 type Reply = { value: ProviderPreferences } | { reason: 'stale' | 'confirm-disable' | 'invalid-options' }
+type LoadReply = { value: ProviderPreferences } | { reason: 'storage' }
 
 let unmount: (() => void) | undefined
 afterEach(() => {
@@ -27,11 +28,11 @@ afterEach(() => {
 
 /** Das Composable in einer Komponente; `preferences` und `savePreferences` der Fake-API steuern Laden und Speichern. */
 async function draft(
-  options: { stored?: Partial<ProviderPreferences>; replies?: Reply[]; load?: () => Promise<unknown> } = {}
+  options: { stored?: Partial<ProviderPreferences>; replies?: Reply[]; load?: () => Promise<LoadReply> } = {}
 ) {
   const value = { ...stored, ...options.stored }
   const replies = [...(options.replies ?? [])]
-  const preferences = vi.fn(options.load ?? (async () => ({ value })))
+  const preferences = vi.fn(options.load ?? (async (): Promise<LoadReply> => ({ value })))
   const savePreferences = vi.fn(
     async ({ expected: _expected, confirm: _confirm, ...input }: Record<string, unknown>) =>
       replies.shift() ?? { value: { ...stored, ...input, last: null, file: null } }
@@ -64,7 +65,7 @@ describe('useProviderDraft: Entwurf der Gruppe Anbieter (app-rahmen/76)', () => 
   })
 
   it('scheitert das Laden, steht „failed“ und kein Entwurf', async () => {
-    const { draft: entry, problem } = await draft({ load: async () => ({ reason: 'unreadable' }) })
+    const { draft: entry, problem } = await draft({ load: async () => ({ reason: 'storage' }) })
     expect(entry.value).toBeUndefined()
     expect(problem.value).toBe('failed')
   })
