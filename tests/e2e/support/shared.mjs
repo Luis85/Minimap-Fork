@@ -24,7 +24,7 @@ export const sessionHeading = (title) => find(`h2=${title}`)
  */
 export const goTo = (command) => host.menu.clickIdOnPage(`go-${command}`, page())
 /**
- * „Zurück zu den Sessions“ (Strg+Umschalt+G): aus dem Vollbild dorthin, wo es geöffnet wurde,
+ * „Zurück zu den Sessions“ (Strg+Umschalt+R): aus dem Vollbild dorthin, wo es geöffnet wurde,
  * sonst ins Raster. Die Leiste mit dem Knopf über dem Vollbild gibt es nicht mehr.
  */
 export const backToGrid = () => goTo('backToGrid')
@@ -319,3 +319,10 @@ export async function expectGrid() {
 }
 
 export const copyWholePreview = () => copyContents('[aria-label="Inhalt der Datei"]')
+
+/** Nur für bewusst parallele Starts neben den laufenden Sessions der Vorlage. */
+export async function confirmParallel() {
+  const question = find('dialog.writer-question[open]')
+  await expect(find('button.cancel', question)).toBeFocused()
+  await find('button=Einmal parallel starten', question).click()
+}

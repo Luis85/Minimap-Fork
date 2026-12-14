@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { watchWorktrees } from '@src/main/git/worktree-watch'
 import { createWorktreeMemory } from '@src/main/git/worktree-memory'
-import type { AppData } from '@src/main/ports/app-data'
 import type { WorktreeFiles } from '@src/main/ports/git-files'
 import type { GitRun } from '@src/main/ports/git-cli'
 import type { WorktreeSupport, WorktreeView } from '@src/shared/git/worktrees'
+import { fakeAppData } from '../../../fakes/app-data'
 import { fakeGitCli, gitOutput } from '../../../fakes/git-cli'
 import { CLEAN, commands, folders, HEAD, listing, MAIN_HEAD, settle, VERSION } from './worktree-watch-fakes'
 
@@ -14,7 +14,7 @@ const DIRTY = gitOutput('# branch.oid abc\0# branch.head x\0? neu.txt\0')
 
 function memoryData(stored: unknown = undefined) {
   const setKey = vi.fn()
-  const appData = { read: () => stored, setKey, update: vi.fn() } as unknown as AppData
+  const appData = fakeAppData({ read: () => stored, setKey })
   return { memory: createWorktreeMemory(appData, { error: vi.fn() }, 'posix'), setKey }
 }
 

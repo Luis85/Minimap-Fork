@@ -150,9 +150,9 @@ if (process.platform === 'linux') {
  * verschoben), gilt nicht als Erfolg. Bewusst unter dem Ist, damit einzelne Fälle dazukommen oder
  * wegfallen dürfen: Fake 90 % der Journeys und Eigenschaften, abgerundet (technik/219: 131 Fälle, davon
  * 117), als Puffer für plattformabhängig übersprungene Fälle (vier nur unter Windows, einer nur unter
- * Linux) und ungleiche Teile; Real 4, davon einer nur unter Windows.
+ * Linux) und ungleiche Teile; Real ~80 % von 31 Fällen, davon drei nur unter Windows.
  */
-const minimumPassed = { fake: 117, real: 2, sprache: 1, englisch: 1 }
+const minimumPassed = { fake: 117, real: 25, sprache: 1, englisch: 1 }
 /**
  * Mit MINIMAP_E2E_GREP läuft absichtlich nur ein Teil; dann genügt ein bestandener Fall.
  * Ein Teil von `--shard` trägt seinen Anteil an der Mindestzahl.

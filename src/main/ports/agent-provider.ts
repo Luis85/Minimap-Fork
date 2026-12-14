@@ -51,7 +51,9 @@ export interface InboxBackgroundControl {
 export interface AgentSessions {
   readonly inboxBackground?: InboxBackgroundControl
   listAgents(options?: SessionListingOptions): Promise<SessionResult<ListedAgent[]>>
+  /** `env` ergänzt die Variablen der Plattform um die des Worktrees. */
   startInBackground(input: StartInput, cwd: string, env?: SessionEnv): Promise<SessionResult<Backgrounded>>
+  /** `copy`: Die Session lief schon und die CLI hat stattdessen eine Kopie gestartet. */
   resumeInBackground(
     sessionId: SessionId,
     cwd: string,

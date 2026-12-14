@@ -34,6 +34,18 @@ const isRealApi = (id: string | undefined): boolean => normalize(id ?? '') === n
 // Worktrees anderer Sessions liegen im Projektordner und haben eigene Tests.
 const exclude = [...configDefaults.exclude, '.claude/worktrees/**', '**/*.pty.test.ts']
 
+// Auf Windows-Runnern konkurrierten diese Tests um Dateizugriffe und Prozessstarts.
+// Dieselbe Liste trennt sie aus dem parallelen Lauf ab und führt sie einzeln aus.
+const ioSuites = [
+  'adapters/sqlite/conformance',
+  'agent-inbox/claims',
+  'agent-inbox/delivery-crash',
+  'agent-inbox/publication',
+  'agent-inbox/thread-writer',
+  'app/session-migration',
+  'ipc/routes/studio'
+].map((suite) => `tests/unit/main/${suite}.test.ts`)
+
 function testWorkerLimit(value: string | undefined): number | undefined {
   if (value === undefined) return undefined
   const limit = Number(value)
@@ -47,6 +59,7 @@ export default defineConfig({
   // Die PTY-Suite importiert nur resolveAlias und liest das Worker-Limit darum nicht.
   get test(): InlineConfig {
     const maxWorkers = testWorkerLimit(process.env['MINIMAP_TEST_WORKERS'])
+    const serial = process.env['MINIMAP_SERIAL_IO'] === '1' ? ioSuites : []
     return {
       ...(maxWorkers === undefined ? {} : { maxWorkers }),
       // Ein vergessenes `.only` lässt den Lauf scheitern, auch ohne gesetztes CI.
@@ -62,9 +75,24 @@ export default defineConfig({
             name: 'node',
             environment: 'node',
             include: ['tests/**/*.test.ts'],
-            exclude: [...exclude, 'tests/unit/renderer/**', 'tests/lint/**']
+            exclude: [...exclude, 'tests/unit/renderer/**', 'tests/lint/**', ...serial]
           }
         },
+        ...(serial.length
+          ? [
+              {
+                resolve: resolveAlias,
+                test: {
+                  name: 'node-io',
+                  environment: 'node',
+                  include: serial,
+                  exclude,
+                  sequence: { groupOrder: 1 },
+                  maxWorkers: 1
+                }
+              }
+            ]
+          : []),
         {
           // Regeln für den Quelltext (tests/lint/): Sie starten ESLint und dauern lange, darum ein
           // eigenes Projekt. `check:fast` lässt es aus, `npm test` und `check` führen es aus

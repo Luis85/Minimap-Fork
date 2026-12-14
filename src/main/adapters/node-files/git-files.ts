@@ -4,9 +4,11 @@
 import { constants } from 'node:fs'
 import { copyFile, lstat, mkdir, readdir, readFile, realpath, stat } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
-import { containsPath } from '../../../shared/path-containment'
+import { absolutePath } from '../../../shared/brands'
+import { containsPath, isRelativeInside } from '../../../shared/path-containment'
 import type { FileCopy, GitFiles, PlainCopy, PreparationFiles, WorktreeFiles } from '../../ports/git-files'
 import { pathPlatform } from '../platform'
+import { readTextAt } from './read'
 
 /** Größer ist keine Datei, die die Vorbereitung steuert. */
 const CONFIG_LIMIT = 256 * 1024
@@ -64,6 +66,37 @@ export const nodeGitFiles: GitFiles & WorktreeFiles & PreparationFiles = {
     } catch {
       return undefined
     }
+  },
+  async mtime(file) {
+    try {
+      const info = await stat(file)
+      return info.isFile() ? Math.floor(info.mtimeMs) : undefined
+    } catch {
+      return undefined
+    }
+  },
+  async directoryId(entry) {
+    try {
+      const info = await lstat(entry, { bigint: true })
+      if (!info.isDirectory() || info.isSymbolicLink()) return undefined
+      return [info.dev, info.ino, info.birthtimeNs].join(':')
+    } catch {
+      return undefined
+    }
+  },
+  readTextLimited(file, maxBytes) {
+    return readTextAt(absolutePath(file), maxBytes)
+  },
+  async readTextInside(root, relative, maxBytes) {
+    if (!isRelativeInside(relative) || relative.endsWith('/')) return undefined
+    const target = join(root, relative)
+    try {
+      const [realRoot, realDir] = await Promise.all([realpath(root), realpath(dirname(target))])
+      if (!containsPath(realRoot, realDir, pathPlatform)) return undefined
+    } catch {
+      return undefined
+    }
+    return readTextAt(absolutePath(target), maxBytes)
   },
   async realPath(entry) {
     try {

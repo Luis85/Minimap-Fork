@@ -29,8 +29,8 @@ const label = computed(() =>
     v-if="session && shown"
     type="button"
     class="button resume"
-    :disabled="resuming || !!startup.sessionBlock"
-    :title="startup.sessionBlockText"
+    :disabled="resuming || (session.kind !== 'native' && !!startup.sessionBlock)"
+    :title="session.kind === 'native' ? undefined : startup.sessionBlockText"
     :aria-label="label"
     @click="terminals.resume(session.id)"
   >

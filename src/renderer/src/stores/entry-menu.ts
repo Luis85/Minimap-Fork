@@ -49,13 +49,35 @@ export const useEntryMenuStore = defineStore('entryMenu', () => {
     insert(text)
     return true
   }
+  const prompts = shallowReactive(new Map<SessionId, (text: string) => boolean>())
+  const handoffTargets = computed(() =>
+    (sessions.sessions ?? [])
+      .filter(
+        (session) =>
+          !session.archived && !session.worktreeRemoved && session.status === 'free' && prompts.has(session.id)
+      )
+      .map(({ id }) => ({ id, title: insertTitle(id) }))
+  )
+
+  function insertPrompt(id: SessionId, text: string) {
+    return handoffTargets.value.some((item) => item.id === id) && prompts.get(id)?.(text) === true
+  }
+
   /** Das Terminal der Session nimmt Eingaben an. */
-  function setInsertable(sessionId: SessionId, insert: (text: string) => void): void {
+  function setInsertable(
+    sessionId: SessionId,
+    insert: (text: string) => void,
+    prompt?: (text: string) => boolean
+  ): void {
+    if (prompt) prompts.set(sessionId, prompt)
+    else prompts.delete(sessionId)
     insertables.set(sessionId, insert)
   }
   /** Es nimmt keine mehr an. Nur wenn noch `insert` eingetragen ist, nicht das eines anderen. */
   function clearInsertable(sessionId: SessionId, insert: (text: string) => void): void {
-    if (insertables.get(sessionId) === insert) insertables.delete(sessionId)
+    if (insertables.get(sessionId) !== insert) return
+    prompts.delete(sessionId)
+    insertables.delete(sessionId)
   }
 
   /** Das zuletzt gezeigte Menü eines Eintrags, mit dem, was es einfügen würde. */
@@ -210,6 +232,8 @@ export const useEntryMenuStore = defineStore('entryMenu', () => {
   ])
 
   return {
+    handoffTargets,
+    insertPrompt,
     insertText,
     setInsertable,
     clearInsertable,

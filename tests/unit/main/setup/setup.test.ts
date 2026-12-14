@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readFile, readdir, realpath, rm, symlink, writeFile } f
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { SECTION_START, SETUP_PATH } from '@src/shared/setup/model'
+import { SECTION_START, SETUP_PATH, type SetupPlanItem } from '@src/shared/setup/model'
 import { REPO_CONFIG_PATH } from '@src/shared/workflow/model'
 import { setupHash } from '@src/shared/text-shape'
 import { sha256OfText } from '@src/main/adapters/node-hash'
@@ -338,16 +338,21 @@ it('kennt den Abschnitt am Kennzeichen', () => {
 })
 
 describe('Startvorlagen (session-templates/04)', () => {
-  it('legt die Startvorlagen an und lässt eine vorhandene unverändert', async () => {
-    const seeder = sessionTemplateSeeder(environmentFiles, 'de')
-    const plan = await planSetup(environmentFiles, environment, undefined, { ...context, sessionTemplates: seeder })
-    const templates = plan.kind === 'ready' ? plan.items.filter(({ kind }) => kind === 'template') : []
-    expect(templates.length).toBeGreaterThan(0)
-    const [first, ...rest] = templates
-    const own = '---\nname: Eigene\n---\nmein Prompt\n'
-    await mkdir(join(environment, '.minimap', 'templates'), { recursive: true })
-    await writeFile(join(environment, ...first!.path.split('/')), own)
+  const seeder = sessionTemplateSeeder(environmentFiles, 'de')
+  const own = '---\nname: Eigene\n---\nmein Prompt\n'
+  let templates: SetupPlanItem[]
 
+  // Die Vorschau gehört zur Vorbereitung. Die Einrichtung prüft alle Dateien selbst noch einmal.
+  beforeEach(async () => {
+    const plan = await planSetup(environmentFiles, environment, undefined, { ...context, sessionTemplates: seeder })
+    templates = plan.kind === 'ready' ? plan.items.filter(({ kind }) => kind === 'template') : []
+    expect(templates.length).toBeGreaterThan(0)
+    await mkdir(join(environment, '.minimap', 'templates'), { recursive: true })
+    await writeFile(join(environment, ...templates[0]!.path.split('/')), own)
+  })
+
+  it('legt die Startvorlagen an und lässt eine vorhandene unverändert', async () => {
+    const [first, ...rest] = templates
     const result = await runSetup(environmentFiles, environment, undefined, { ...context, sessionTemplates: seeder })
     expect(result.kind).toBe('done')
     expect(await read(first!.path)).toBe(own)

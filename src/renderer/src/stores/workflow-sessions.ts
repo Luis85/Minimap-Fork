@@ -57,7 +57,14 @@ export const useWorkflowSessionsStore = defineStore('workflow-sessions', () => {
   function nextStart(ticket: Ticket): NextStart | undefined {
     const settings = state.config
     if (!settings) return undefined
-    return nextStartOf(ticket, state.tickets, settings, findSession.value, state.isSunset(ticket.feature))
+    return nextStartOf(
+      ticket,
+      state.tickets,
+      state.doneInMain,
+      settings,
+      findSession.value,
+      state.isSunset(ticket.feature)
+    )
   }
   /** Was eine Session mit dem Ticket täte. */
   const phaseOf = (ticket: Ticket): SessionPhase => sessionPhase(ticket, state.config)

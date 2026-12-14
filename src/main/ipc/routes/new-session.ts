@@ -1,11 +1,13 @@
 /** Anfragen des Bereichs Neue Session. */
 import type { AbsolutePath } from '../../../shared/brands'
+import { messages } from '../../../shared/i18n/current'
 import { newSession } from '../../../shared/contract/new-session'
 import type { NewSessionForm, NewSessionRequest, WorktreeForm } from '../../../shared/new-session'
 import type { AppData } from '../../ports/app-data'
 import type { WindowRegistry } from '../../ports/window-registry'
 import { listFolders, resolveFolder } from '../../environment'
 import {
+  provisionChatWorktree,
   startNewSession,
   type NewSessionDependencies,
   type RunInTerminal,
@@ -29,6 +31,7 @@ import type { Disposable } from '../../ports/disposable'
 import type { CopyNote, StartPhase } from '../../../shared/session-progress'
 import { environmentPathIn, reportSessionProgress } from './window'
 import { startCancels } from './start-cancels'
+import { manualReservation, type ManualCheckout } from './confirm-writer'
 
 /** So oft geht die Ausgabe der Vorbereitung höchstens an die Seite. */
 const OUTPUT_EVERY_MS = 100
@@ -75,6 +78,7 @@ function dialogInput(
   sender: Page
 ): StartInput {
   const choices = toChoices(request)
+  if (request.remember === false) return { ...choices, name: request.name, prompt: request.prompt }
   try {
     rememberChoices(appData, environmentPath, choices)
     void announceChoices(appData, files, sender, environmentPath).catch((error: unknown) =>
@@ -84,10 +88,12 @@ function dialogInput(
     // Der Start geht vor.
     log.error('Wahl für den Schnellstart merken', error)
   }
-  return { ...choices, name: request.name, prompt: request.prompt }
+  return { ...choices, name: request.name, prompt: request.prompt, ...(request.studio && { studio: true }) }
 }
 
 export interface NewSessionRouteDependencies extends NewSessionDependencies {
+  checkout?: ManualCheckout
+  chatAllowed?: (root: string, folder: string, providerId: string) => boolean
   platform: NewSessionDependencies['platform'] & Pick<HostPlatform, 'claudeTerminal' | 'shellVariables'>
   data: NewSessionDependencies['data'] & Pick<ClaudeData, 'settingsVariables' | 'claudeDefaults'>
   pty: PtyPort
@@ -110,6 +116,27 @@ export interface NewSessionRouteDependencies extends NewSessionDependencies {
   }
 }
 
+function manualStart(
+  parts: NewSessionRouteDependencies,
+  root: AbsolutePath,
+  page: Page,
+  signal: AbortSignal,
+  label?: string
+): NewSessionDependencies {
+  const { checkout } = parts
+  if (!checkout) return parts
+  return {
+    ...parts,
+    reserveManual: manualReservation(
+      checkout,
+      root,
+      page,
+      () => !signal.aborted && !page.isDestroyed() && parts.registry.environmentOf(page)?.path === root,
+      label
+    )
+  }
+}
+
 export function routeNewSession(router: AppRouter, dependencies: NewSessionRouteDependencies): Disposable {
   const { platform, data, files, pty, terminals, appData, log } = dependencies
   const environmentPathOf = environmentPathIn(dependencies.registry)
@@ -118,6 +145,33 @@ export function routeNewSession(router: AppRouter, dependencies: NewSessionRoute
   let shellVariables: Promise<Record<string, string | undefined>> | undefined
   const cancels = startCancels()
   return router.area(newSession, {
+    provision: async ({ worktree, providerId, requestId }, sender) => {
+      const root = environmentPathOf(sender)
+      const permitted = (path: string) =>
+        !sender.isDestroyed() &&
+        dependencies.registry.environmentOf(sender)?.path === root &&
+        path === worktree.expected.path &&
+        !!dependencies.chatAllowed?.(root, path, providerId)
+      if (!permitted(worktree.expected.path))
+        return { ok: false, failure: { kind: 'invalid-input', message: messages().failures.common.executionDenied } }
+      const running = cancels.begin(sender, requestId)
+      try {
+        const form = await dependencies.worktrees.form(root, { ticket: worktree.ticket, feature: worktree.feature })
+        if (!form.bases.includes(worktree.base) || !permitted(worktree.expected.path) || running.signal.aborted)
+          return {
+            ok: false,
+            failure: {
+              kind: 'invalid-input',
+              message: messages().failures.newSession.worktreeFailed(
+                messages().failures.newSession.worktreeReasons.unavailable
+              )
+            }
+          }
+        return await provisionChatWorktree(dependencies, root, worktree, sender, running.signal, permitted)
+      } finally {
+        running.end()
+      }
+    },
     start: ({ request, requestId, terminal }, sender) =>
       timeOperation('sessions:start', async () => {
         const path = environmentPathOf(sender)
@@ -140,7 +194,7 @@ export function routeNewSession(router: AppRouter, dependencies: NewSessionRoute
         }
         const running = cancels.begin(sender, requestId)
         return startNewSession(
-          dependencies,
+          manualStart(dependencies, path, sender, running.signal, request?.name),
           path,
           input,
           sender,

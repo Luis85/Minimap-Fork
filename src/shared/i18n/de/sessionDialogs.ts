@@ -6,9 +6,81 @@ export const sessionDialogs = {
   closeDialog: 'Dialog schließen',
   cancel: 'Abbrechen',
   newSession: {
+    native: {
+      failed: 'Die Agenten-Session konnte nicht gespeichert werden.',
+      options: 'Optionen',
+      kind: 'Session-Art',
+      native: 'Agenten-Session',
+      terminal: 'Terminal-Session',
+      newTerminalSession: 'Neue Terminal-Session',
+      preference: 'Bevorzugte Session-Art',
+      settings: 'Einstellungen',
+      save: 'Speichern',
+      nativeDescription:
+        'Wähle im Chat Claude Code mit deiner lokalen Anmeldung oder Codex. Codex benötigt Windows x64, eine kompatible Codex CLI und ein ChatGPT-Konto mit Codex-Zugang.',
+      terminalDescription: 'Du arbeitest im Terminal mit Claude Code. Dafür muss Claude Code installiert sein.',
+      alternative: 'Du kannst unter „Session-Art“ eine Agenten-Session wählen.',
+      chooseFolder: 'Arbeitsordner wählen',
+      missingFolder: 'Der gewählte Worktree ist nicht verfügbar. Wähle einen vorhandenen Arbeitsordner.',
+      folderUnavailable:
+        'Der Arbeitsordner ist nicht verfügbar. Prüfe, ob er noch vorhanden ist, und versuche es erneut.',
+      description: 'Die Vorauswahl gilt in allen Fenstern und Ordnern. Beim Start kannst du sie ändern.',
+      provider: 'Anbieter',
+      codex: 'Codex',
+      claude: {
+        name: 'Claude Code',
+        billing:
+          'Claude Code verwendet dein bestehendes Abo. Anmeldung und Kontowahl erfolgen in der Claude Code CLI. Die Abrechnung übernimmt Anthropic. Die Session startet mit „Nur lesen“. Im Chat kannst du Dateiänderungen einzeln freigeben und Anfragen für Shell-Befehle separat einschalten.',
+        ready: 'Claude Code ist bereit.',
+        signingIn: 'Schließe die Anmeldung in Claude Code ab und prüfe erneut.',
+        login: 'Melde dich in Claude Code mit dem gewünschten Konto an und prüfe erneut.',
+        missing: 'Installiere die Claude Code CLI und prüfe erneut.',
+        incompatible:
+          'Diese Claude Code CLI unterstützt die Agenten-Session nicht. Prüfe, ob ein Update verfügbar ist.',
+        unavailable: 'Prüfe, ob Claude Code im Terminal startet, und versuche es erneut.',
+        quota: 'Das Nutzungslimit ist erreicht. Prüfe dein Konto in Claude Code.'
+      },
+      folder: 'Arbeitsordner',
+      model: 'Modell',
+      ready: 'Angemeldet',
+      checking: 'Verbindung wird geprüft …',
+      signIn: 'Im Browser anmelden',
+      signingIn: 'Anmeldung im Browser abschließen',
+      cancel: 'Anmeldung abbrechen',
+      retry: 'Erneut prüfen',
+      missing: 'Installiere die Codex CLI und prüfe die Verbindung erneut.',
+      unavailable: 'Codex ist nicht erreichbar. Prüfe deine Verbindung oder wähle eine Terminal-Session.',
+      quota: 'Das Codex-Kontingent ist ausgeschöpft. Prüfe deinen Tarif oder versuche es später erneut.',
+      noAccess: 'Dieses Konto hat keinen Codex-Zugang. Melde dich mit einem anderen Konto an.',
+      expired: 'Die Anmeldung ist abgelaufen. Melde dich erneut an.',
+      revoked: 'Der Zugriff wurde widerrufen. Melde dich erneut an.',
+      login: 'Melde dich mit einem ChatGPT-Konto mit Codex-Zugang an.',
+      incompatible:
+        'Codex-Chat benötigt Windows x64 und ein kompatibles App-Server-Protokoll. Prüfe die Installation unter Anbieter → Lokale Diagnose.',
+      openSession: 'Session öffnen',
+      overviewFailed:
+        'Die Session wurde gestartet. Die Übersicht konnte nicht geladen werden. Versuche erneut, die Session zu öffnen.',
+      startFailed: 'Die Agenten-Session konnte nicht gestartet werden. Prüfe die Verbindung und versuche es erneut.',
+      readOnly: 'Nur lesen',
+      busy: 'Belegt',
+      resumeFailed: 'Die Session konnte nicht fortgesetzt werden. Prüfe dein Konto und den Arbeitsordner.'
+    },
     title: 'Neue Session',
     folder: 'Startordner',
     /** Wo die Session arbeitet (worktree-management/04): kein, ein neuer oder ein vorhandener Worktree. */
+    chatWorktree: {
+      create: 'Worktree anlegen',
+      creating: 'Worktree wird angelegt und vorbereitet …',
+      stop: 'Vorbereitung abbrechen',
+      back: 'Anderen Ordner wählen',
+      prepare: 'Vorbereitung erneut versuchen',
+      approve: 'Vorbereitung zulassen und ausführen',
+      use: 'Ohne Vorbereitung verwenden',
+      setup: 'Prüfe die Befehle, bevor du sie für dieses Projekt zulässt.',
+      failure: 'Prüfe die Worktree-Liste vor einem neuen Versuch. Es wurde kein Chat gestartet.',
+      missing: 'Das Ticket konnte nicht kopiert werden. Prüfe den Auftrag vor dem Start.',
+      ready: 'Diesen Worktree verwenden'
+    },
     worktree: {
       label: 'Worktree',
       none: 'Keiner',

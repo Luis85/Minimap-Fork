@@ -6,7 +6,14 @@
 import type { GitFacts } from '../../shared/git/git-location'
 
 /** Der Zugriff auf die Dateien außerhalb der App. */
-export type GitFiles = GitFacts
+export interface GitFiles extends GitFacts {
+  /** Änderungszeit einer Datei in Millisekunden (z. B. `FETCH_HEAD`, I7); nichts, wenn sie fehlt. */
+  mtime?(path: string): Promise<number | undefined>
+  /** Eine Textdatei bis `maxBytes`, ohne Verknüpfung am Ende (git/06, git-integration/08). */
+  readTextLimited?(file: string, maxBytes: number): Promise<string | undefined>
+  /** Eine Textdatei innerhalb von `root` bis `maxBytes`; folgt keiner Verknüpfung aus `root` hinaus und keiner am Ende. */
+  readTextInside?(root: string, relative: string, maxBytes: number): Promise<string | undefined>
+}
 
 /**
  * Für die Worktrees einer Umgebung (worktree-management/08): dazu der echte
@@ -16,6 +23,8 @@ export type GitFiles = GitFacts
 export interface WorktreeFiles extends Pick<GitFacts, 'kind'> {
   /** Der Pfad ohne Verknüpfungen; nichts, wenn es ihn nicht gibt. */
   realPath(path: string): Promise<string | undefined>
+  /** Die Identität desselben Ordners bleibt über Umbenennungen seiner Dateien erhalten. */
+  directoryId(path: string): Promise<string | undefined>
   /**
    * Kopiert eine Datei in den Worktree `root`, etwa die Datei des Tickets in
    * einen neuen Worktree (worktree-management/04); legt fehlende Ordner an und

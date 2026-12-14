@@ -53,6 +53,8 @@ export type WorktreeRequest =
       ticket?: string | undefined
       feature?: string | undefined
       short: string
+      /** Nur nach expliziter Vorschau für einen Chat. Keine automatische Umbenennung. */
+      expected?: { branch: string; path: string }
       /** Der Aufbau zeigt „Worktree wird vorbereitet“ (aus `WorktreeForm.prepares`, worktree-management/06). */
       prepares?: boolean | undefined
     }
@@ -69,9 +71,13 @@ export type WorktreeRequest =
 
 /** Eine Eingabe im Dialog. Name und erste Nachricht merkt sich die App nie. */
 export interface NewSessionRequest extends NewSessionChoices {
+  /** Automatisch gesetzte Startoptionen gelten nur für diese eine Übergabe. */
+  remember?: false | undefined
   name: string
   prompt: string
   worktree?: WorktreeRequest | undefined
+  /** Das Studio startet die Session für einen Prototyp: Sie bekommt das Werkzeug `report_result` (design-studio/24). */
+  studio?: true | undefined
 }
 
 /**

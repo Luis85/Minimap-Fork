@@ -16,7 +16,7 @@ import {
   emptyDeliverySnapshot
 } from '@src/main/agent-inbox'
 import { routeHarness } from '@tests/support/route-harness'
-import { fakeAppData } from '@tests/fakes/claude-data'
+import { fakeAppData } from '@tests/fakes/app-data'
 import { fakePage } from '@tests/fakes/page'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { fakeFileWatcher } from '@tests/fakes/file-watcher'

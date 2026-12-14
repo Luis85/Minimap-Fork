@@ -1,0 +1,14 @@
+/*
+ * Gemeinsame Regeln für die Teile der Git-Leiste: einzeilige Monospace-Eingaben
+ * in den Dialogen (GitNewBranchDialog.vue, GitRemoteDialog.vue).
+ */
+.git-mono-input {
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 8px;
+  color: var(--text);
+  background: var(--inset);
+  border: 1px solid var(--field-line);
+  border-radius: var(--radius-m);
+  font: var(--text-m) var(--mono);
+}

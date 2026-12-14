@@ -4,18 +4,25 @@
  * entscheidet `src/shared/git/` (`worktree-output.ts`, `git-availability.ts`,
  * `checkout-status.ts`). Umgesetzt in `adapters/git-cli/` auf der Plattform.
  *
- * Kein Commit, kein Merge, kein Push, kein Rebase, kein Schreiben der
- * Konfiguration; ein neuer Befehl braucht ein neues ADR. `repo` ist immer der
- * Hauptordner (Arbeitsordner des Aufrufs), ein Worktree nur Argument: So bleibt
- * der Arbeitsordner ein Ordner, den es gibt, auch wenn ein Worktree fehlt. Nur
- * `status` und `listIgnored` laufen im Ordner, über den sie etwas sagen (`folder`).
+ * Schreibende Befehle nur die der Git-Leiste aus ADR 0022 (Git-Leiste,
+ * `git-write.ts`) und die lokalen Workflow-Aktionen nach ADR 0021 und 0022
+ * (bestätigter Commit); kein Push oder Schreiben der Konfiguration. Ein neuer
+ * Befehl braucht ein neues ADR. `repo` ist für die Worktree-Verwaltung und die
+ * Git-Leiste der Hauptordner (Arbeitsordner des Aufrufs), ein Worktree nur
+ * Argument: So bleibt der Arbeitsordner ein Ordner, den es gibt, auch wenn ein
+ * Worktree fehlt. Die lokalen Aktionen des Workflows laufen dagegen in der
+ * ausgewählten Arbeitskopie. `status` und `listIgnored` laufen im Ordner, über
+ * den sie etwas sagen (`folder`).
  * Die Ansicht eines Worktrees (worktree-management/16) liest nur: `commitLog`,
  * `changedFiles`, dazu `countCommits` in beide Richtungen und `status`. Den
  * Squash-Merge erkennen `committedPaths` (über alles, `.`) und `sameContent`
- * (worktree-management/17).
+ * (worktree-management/17). Die Git-Leiste (git/06, ADR 0022) liest nur, mit
+ * den Befehlen aus `GitBarCli`; was sie bedeuten, entscheiden `history.ts`,
+ * `commit-details.ts`, `working-changes.ts` und `diff-lines.ts`.
  */
 import type { GitRunReason } from '../../shared/git/git-availability'
 import type { ShellResult } from './claude-cli'
+import type { GitWriteCommands } from './git-write'
 
 /** Ein Exit-Code ungleich 0 ist ein Ergebnis, kein Grund. */
 export type GitRun = ShellResult | { reason: GitRunReason }
@@ -27,13 +34,79 @@ interface NewWorktree {
   base: string
 }
 
-export interface GitCli {
+/**
+ * Was die Git-Leiste liest (git/06, ADR 0022): nur Lesebefehle mit
+ * `--no-optional-locks`, ohne Fetch, ohne Programm aus der Konfiguration
+ * (`--no-ext-diff --no-textconv`), immer im Hauptordner `repo`. Ein Commit
+ * nur als voller Hash, eine Datei nur als Pfad nach `--` mit `--literal-pathspecs`.
+ */
+export interface GitBarCli {
+  /**
+   * `git log --first-parent --no-color --no-show-signature -z --max-count=<count> --format=<HISTORY_FORMAT> HEAD --`:
+   * die Linie des aktuellen Branches, neueste zuerst.
+   */
+  history(repo: string, count: number): Promise<GitRun>
+  /**
+   * `git log --no-color --no-show-signature -z --max-count=<MAX_MERGED_COMMITS> --format=<HISTORY_FORMAT> <base>..<merged> --`:
+   * die Commits, die ein Merge hereinholte (`base` sein erster, `merged` sein zweiter Elter).
+   */
+  mergedCommits(repo: string, base: string, merged: string): Promise<GitRun>
+  /** `git show -s --no-color --no-show-signature -z --format=<MESSAGE_FORMAT> <hash> --`: Nachricht, Autor, Zeit. */
+  commitMessage(repo: string, hash: string): Promise<GitRun>
+  /**
+   * `git show --no-color --no-ext-diff --no-textconv -m --first-parent -z --raw --numstat -M --format= <hash> --`:
+   * die Dateien des Commits gegen seinen ersten Elter, die Wurzel gegen nichts.
+   */
+  commitFiles(repo: string, hash: string): Promise<GitRun>
+  /**
+   * `git --literal-pathspecs show --no-color --no-ext-diff --no-textconv -m --first-parent -M --format= <hash> -- <paths…>`:
+   * der Diff einer Datei des Commits; bei Umbenennung beide Pfade.
+   */
+  commitPatch(repo: string, hash: string, paths: readonly string[]): Promise<GitRun>
+  /** `git diff [--cached] --no-color --no-ext-diff --no-textconv -z --raw --numstat -M --`: die Zeilen je Datei im Arbeitsordner. */
+  workingFiles(repo: string, staged: boolean): Promise<GitRun>
+  /** `git --literal-pathspecs diff [--cached] --no-color --no-ext-diff --no-textconv -M -- <paths…>`: der Diff einer Datei im Arbeitsordner. */
+  workingPatch(repo: string, staged: boolean, paths: readonly string[]): Promise<GitRun>
+  /** `git diff --cached --no-color --no-ext-diff --no-textconv -M --`: der gesamte vorgemerkte Diff für den Nachrichtenvorschlag (git-integration/07). */
+  stagedDiff(repo: string): Promise<GitRun>
+  /** `git stash list -z --no-color --format=<STASH_LIST_FORMAT>`: die Stashes, neueste zuerst (git-integration/10). */
+  stashList(repo: string): Promise<GitRun>
+  /**
+   * `git stash show --no-color --no-ext-diff --no-textconv -z --raw --numstat -M <hash>`:
+   * die verfolgten Dateien eines Stashes; die nicht verfolgten liest `commitFiles`
+   * an seinem dritten Elter, den Diff einer Datei `commitPatch`.
+   */
+  stashFiles(repo: string, hash: string): Promise<GitRun>
+  /** `git for-each-ref --sort=-committerdate --format=<LOCAL_BRANCHES_FORMAT> refs/heads`: lokale Branches mit Upstream, Stand und Worktree (git-integration/11). */
+  localBranches(repo: string): Promise<GitRun>
+  /** `git for-each-ref --sort=-committerdate --format=<REMOTE_BRANCHES_FORMAT> refs/remotes/origin`: Branches auf origin (git-integration/11). */
+  remoteBranches(repo: string): Promise<GitRun>
+}
+
+/** SHA-256 über den vollständigen Indexvergleich gegen den genannten Elternstand. */
+export interface ConfirmedIndex {
+  branch: string
+  head: string
+  stamp: string
+}
+
+export interface GitCli extends GitWriteCommands, GitBarCli {
+  /** ADR 0021. Konfiguration mit externen Treibern, Hooks oder umgelenkten Arbeitsordnern sperrt den Zugriff. */
+  workflowSafe(repo: string): Promise<GitRun>
+  workflowTip(repo: string, branch: string): Promise<GitRun>
+  workflowIndex(repo: string, head: string): Promise<GitRun>
+  workflowCommit(repo: string, message: string, index: ConfirmedIndex, allowed: () => Promise<boolean>): Promise<GitRun>
+  workflowMerge(repo: string, hash: string): Promise<GitRun>
+  workflowRebase(repo: string, hash: string): Promise<GitRun>
   /** `git --version`. */
   version(): Promise<GitRun>
   /** `git --no-optional-locks status --porcelain=v2 --branch -z` im Ordner. Bei Entfernung immer mit `--untracked-files=all`. */
   status(folder: string, purpose?: 'removal'): Promise<GitRun>
   /** `git rev-parse --verify --quiet HEAD`: der Commit von `HEAD`; Exit 1 ohne Commit, 128 ohne Repo. */
   head(repo: string): Promise<GitRun>
+  /** Nur für den expliziten Markdown-Vergleich (ADR 0020). */
+  headEntry(repo: string, path: string): Promise<GitRun>
+  readBlob(repo: string, object: string): Promise<GitRun>
   /** `git symbolic-ref --quiet --short HEAD`: der ausgecheckte Branch, die Basis eines neuen Worktrees; Exit 1 ohne Branch. */
   currentBranch(repo: string): Promise<GitRun>
   /** `git for-each-ref --format=%(refname) refs/heads`: die lokalen Branches, zur Wahl der Basis. */

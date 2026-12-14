@@ -9,7 +9,7 @@ import type {
   TerminalScreenRequest
 } from '../terminal'
 import { event, message, none, request, schemaOf } from './define'
-import { failure, index, MAX_CELLS, requestId, sessionId, size, terminalText } from './values'
+import { backgroundSessionId, failure, index, MAX_CELLS, requestId, sessionId, size, terminalText } from './values'
 
 /** Eine Zeile des Bildschirms: höchstens so viele Zeichen, wie Zellen darin Platz haben, mit Luft für breite Zeichen. */
 const screenText = v.pipe(v.string(), v.maxLength(MAX_CELLS * 4))
@@ -66,7 +66,11 @@ export const terminal = {
    * darum vorher dort anmelden. `attached: false` heißt: Ein anderes Fenster hat sie
    * schon offen. Scheitert es (`busy`, `elsewhere`), steht der Grund im Ergebnis.
    */
-  attach: request('terminal.attach', { in: v.object({ sessionId, size, connection }), out: attachResult, reads: true }),
+  attach: request('terminal.attach', {
+    in: v.object({ sessionId: backgroundSessionId, size, connection }),
+    out: attachResult,
+    reads: true
+  }),
   write: message('terminal.write', { in: v.object({ sessionId, data: terminalText }), reads: true }),
   resize: message('terminal.resize', { in: v.object({ sessionId, size }), reads: true }),
   /**

@@ -19,6 +19,14 @@ function mountQuestion(question: ConfirmQuestion = stop) {
 }
 
 describe('ConfirmDialog (app-rahmen/52)', () => {
+  it('lehnt paralleles Schreiben bei der Alternative genau einmal ab', async () => {
+    const choose = vi.fn()
+    const { wrapper, answers } = mountQuestion({ ...stop, alternative: { label: 'Eigener Worktree', choose } })
+    await wrapper.get('button.alternative').trigger('click')
+    expect(answers()).toEqual([[false]])
+    expect(choose).toHaveBeenCalledOnce()
+    wrapper.unmount()
+  })
   it('öffnet sich modal als Rückfrage mit Frage, Erklärung und Kennung', () => {
     const { wrapper } = mountQuestion()
     const dialog = wrapper.get('dialog')

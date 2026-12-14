@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { fakeAppData } from '@tests/fakes/claude-data'
+import { fakeAppData } from '@tests/fakes/app-data'
 import { absolutePath } from '@src/shared/brands'
 import type { InboxSnapshot } from '@src/shared/agent-inbox/model'
 import type { InboxTrayActions } from '@src/main/ports/inbox-tray'

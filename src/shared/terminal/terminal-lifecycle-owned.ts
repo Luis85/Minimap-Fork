@@ -174,14 +174,20 @@ const back = ({ away: _away, ...shell }: Shell): Shell => shell
  * ist keine Session. Gibt es die Nummer schon, öffnet die neue Seite sie nach
  * dem Neuladen wieder (`reopenShell`).
  */
-export function openShell(state: Lifecycle, { owner, shellId, size, connection }: Of<'shell-open'>): LifecycleStep {
+export function openShell(
+  state: Lifecycle,
+  { owner, shellId, size, connection, awaitView }: Of<'shell-open'>
+): LifecycleStep {
   const known = liveShell(state, owner, shellId)
   if (known !== undefined) return reopenShell(state, known, size, connection)
   const pty = state.nextId
-  const shell: Shell = { owner, shellId, started: false }
+  const shell: Shell = { owner, shellId, started: false, ...(awaitView && { away: true as const }) }
+  const effects: LifecycleEffect[] = [{ kind: 'spawn', pty, size }]
+  // Bis die Kachel steht, geht die erste Ausgabe durch denselben Puffer wie beim Neuladen.
+  if (awaitView) effects.push({ kind: 'set-timer', pty, timer: 'reconnect', ms: RECONNECT_WITHIN_MS })
   return {
     state: withOwned({ ...state, nextId: pty + 1 }, 'shells', pty, shell),
-    effects: [{ kind: 'spawn', pty, size }]
+    effects
   }
 }
 

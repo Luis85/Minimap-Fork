@@ -106,6 +106,7 @@ describe('Rückfrage beim Schließen', () => {
     window.emit('close', closeEvent())
     await vi.waitFor(() => expect(window.close).toHaveBeenCalledOnce())
     expect(mayCloseShells).toHaveBeenCalledExactlyOnceWith(window.webContents)
+    expect(leave.closed).toHaveBeenCalledExactlyOnceWith(window.webContents.id, environment.path)
   })
 
   it('lässt das Fenster offen, wenn die Rückfrage nach den Shells abgelehnt wird, und fragt danach wieder', async () => {
@@ -119,6 +120,7 @@ describe('Rückfrage beim Schließen', () => {
     expect(window.close).not.toHaveBeenCalled()
     window.emit('close', closeEvent())
     await vi.waitFor(() => expect(mayCloseShells).toHaveBeenCalledTimes(2))
+    expect(leave.closed).not.toHaveBeenCalled()
   })
 
   it('fragt nicht nach Shells, wenn schon die Frage nach ungespeicherten Änderungen abgelehnt wurde', async () => {
@@ -147,38 +149,45 @@ describe('Rückfrage beim Schließen', () => {
     expect(window.isDestroyed()).toBe(false)
   })
 
-  it('`closePage` mit `shellsAsked` fragt nach ungespeicherten Änderungen, nicht noch einmal nach Shells (Entscheidung 18)', async () => {
+  it('stoppt beim Wechsel erst nach Zustimmung zu ungespeicherten Änderungen, ohne erneut nach Shells zu fragen', async () => {
     leave.askToLeave.mockResolvedValue(true)
+    const stop = vi.fn(async () => {})
     const window = openWindow(environment)
     window.close.mockImplementationOnce(() => void window.emit('close', closeEvent()))
-    windows.registry.closePage(window.webContents.id, { shellsAsked: true })
+    windows.registry.closePage(window.webContents.id, { stop })
     await vi.waitFor(() => expect(window.close).toHaveBeenCalledTimes(2))
+    expect(stop).toHaveBeenCalledOnce()
+    expect(leave.closed).toHaveBeenCalledExactlyOnceWith(window.webContents.id, environment.path)
     expect(leave.askToLeave).toHaveBeenCalledOnce()
     expect(mayCloseShells).not.toHaveBeenCalled()
   })
 
-  it('gilt `shellsAsked` nur einmal: Nach „Abbrechen“ fragt das nächste Schließen wieder nach Shells', async () => {
+  it('lässt beim Abbruch wegen ungespeicherter Änderungen Aufträge laufen und fragt beim nächsten Schließen erneut', async () => {
     leave.askToLeave.mockResolvedValueOnce(false).mockResolvedValue(true)
+    const stop = vi.fn(async () => {})
     mayCloseShells.mockResolvedValue(false)
     const window = openWindow(environment)
     window.close.mockImplementationOnce(() => void window.emit('close', closeEvent()))
-    windows.registry.closePage(window.webContents.id, { shellsAsked: true })
+    windows.registry.closePage(window.webContents.id, { stop })
     await vi.waitFor(() => expect(leave.askToLeave).toHaveBeenCalledOnce())
     await Promise.resolve()
     await Promise.resolve()
     expect(mayCloseShells).not.toHaveBeenCalled()
+    expect(stop).not.toHaveBeenCalled()
+    expect(leave.closed).not.toHaveBeenCalled()
+    expect(window.close).toHaveBeenCalledOnce()
     window.emit('close', closeEvent())
     await vi.waitFor(() => expect(mayCloseShells).toHaveBeenCalledExactlyOnceWith(window.webContents))
   })
 
-  it('`shellsAsked` bleibt nicht hängen, wenn schon eine Frage aussteht: Das nächste Schließen fragt nach Shells', async () => {
+  it('verwirft die Zustimmung bei einer offenen Frage und fragt beim nächsten Schließen nach Shells', async () => {
     let answer: (allowed: boolean) => void = () => {}
     leave.askToLeave.mockReturnValueOnce(new Promise<boolean>((resolve) => (answer = resolve))).mockResolvedValue(true)
     mayCloseShells.mockResolvedValue(false)
     const window = openWindow(environment)
     window.emit('close', closeEvent())
     window.close.mockImplementationOnce(() => void window.emit('close', closeEvent()))
-    windows.registry.closePage(window.webContents.id, { shellsAsked: true })
+    windows.registry.closePage(window.webContents.id, true)
     answer(false)
     await vi.waitFor(() => expect(leave.askToLeave).toHaveBeenCalledOnce())
     await Promise.resolve()
@@ -202,6 +211,9 @@ describe('Rückfrage beim Schließen', () => {
     quitting = true
     const event = closeEvent()
     window.emit('close', event)
+    expect(leave.closed).not.toHaveBeenCalled()
+    window.emit('closed')
+    expect(leave.closed).toHaveBeenCalledExactlyOnceWith(window.webContents.id, environment.path)
     expect(event.preventDefault).not.toHaveBeenCalled()
     expect(leave.askToLeave).not.toHaveBeenCalled()
     expect(mayCloseShells).not.toHaveBeenCalled()

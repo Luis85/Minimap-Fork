@@ -9,6 +9,9 @@
  * Zielspalte je Einstieg.
  */
 import { childEntry, ROOT_ENTRY } from '../brands'
+import * as v from 'valibot'
+import { templateAgent, type TemplateAgent } from './template-agent'
+import { parsedJson } from './repo-config'
 import type { FileProblem } from '../file-problem'
 import { toLf } from '../text-shape'
 import { MAX_PROMPT_TEMPLATE } from './config'
@@ -23,8 +26,13 @@ import { isReservedName } from './paths'
  * (Knopf „Neue Session“ im Board eines Features), `epic-session` (Menü einer
  * Epic-Karte, workflow-board/57) und `session` (Session ohne
  * Feature: „Neue Session“ im Session-Raster und „Neue Session mit Datei…“ im
- * Explorer, session-templates/07 und 08) und `worktree` („Zusammenführen …“
- * an einem Worktree, worktree-management/10).
+ * Explorer, session-templates/07 und 08), `worktree` („Zusammenführen …“
+ * an einem Worktree, worktree-management/10) und `prototype` („Prototyp
+ * erstellen“ im Studio, design-studio/08: nur dort, nicht in den Auswahlen
+ * für `session`).
+ * Dazu die Einstiege des Autopiloten (always-on-agents/05),
+ * `auto-ticket` für Aufgaben und `auto-bug-ticket` für Bugs. Sie stehen
+ * zuletzt, damit die übrigen in Dateien und im Reiter „Vorlagen“ ihre Folge behalten.
  */
 export const templateEntries = [
   'ticket',
@@ -35,7 +43,10 @@ export const templateEntries = [
   'feature-session',
   'epic-session',
   'session',
-  'worktree'
+  'worktree',
+  'prototype',
+  'auto-ticket',
+  'auto-bug-ticket'
 ] as const
 export type TemplateEntry = (typeof templateEntries)[number]
 
@@ -47,13 +58,14 @@ export type TemplateEntry = (typeof templateEntries)[number]
  */
 const explicitDefaultEntries: readonly TemplateEntry[] = ['session']
 
-/** Der Einstieg einer Ticket-Karte: `bug-ticket` für den Typ `bug`, sonst `ticket`. */
+/** Der Einstieg einer Ticket-Karte: `bug-ticket` für den Typ `bug`, sonst `ticket`; nie einer des Autopiloten. */
 export function ticketEntry(ticket: { type: string }): 'ticket' | 'bug-ticket' {
   return ticket.type === 'bug' ? 'bug-ticket' : 'ticket'
 }
 
-/** Woher eine Vorlage kommt: aus dem Repository, aus dem Benutzerdatenordner oder eingebaut. */
-export type TemplateOrigin = 'repo' | 'local' | 'builtin'
+/** Woher eine Vorlage kommt: aus dem Repository, aus dem Benutzerdatenordner oder eingebaut; in der Folge des Reiters „Vorlagen“. */
+export const templateOrigins = ['repo', 'local', 'builtin'] as const
+export type TemplateOrigin = (typeof templateOrigins)[number]
 /** Was als Datei liegt. */
 export type TemplateFileOrigin = Exclude<TemplateOrigin, 'builtin'>
 
@@ -74,6 +86,7 @@ const MAX_COLUMN_ID = 40
 export const MAX_TEMPLATES = 200
 
 export interface SessionTemplate {
+  agent?: TemplateAgent | undefined
   /** Der Dateiname ohne `.md`. Lokal und Repo gelten bei gleicher ID als dieselbe Vorlage. */
   id: string
   origin: TemplateOrigin
@@ -98,7 +111,7 @@ export interface SessionTemplate {
 /** Was in einer Vorlagen-Datei steht: alles außer ID, Herkunft und Kennzeichen. */
 export type TemplateContent = Pick<
   SessionTemplate,
-  'name' | 'description' | 'entries' | 'defaults' | 'target' | 'prompt'
+  'name' | 'description' | 'entries' | 'defaults' | 'target' | 'prompt' | 'agent'
 >
 
 /** Eine Datei, die nicht taugt und darum fehlt: ihr Ordner und Name. */
@@ -208,7 +221,20 @@ export function parseTemplate(id: string, origin: TemplateOrigin, markdown: stri
   const name = (textField(frontmatter, 'name') ?? '').trim().slice(0, MAX_TEMPLATE_NAME) || id
   const description = (textField(frontmatter, 'description') ?? '').trim().slice(0, MAX_TEMPLATE_DESCRIPTION)
   const target = targetOf(frontmatter)
-  return { id, origin, name, description, entries, defaults, ...(target === undefined ? {} : { target }), prompt }
+  const raw = frontmatterField(frontmatter, 'agent')
+  const agent = raw === undefined ? undefined : v.safeParse(templateAgent, parsedJson(scalar(raw)))
+  if (agent && !agent.success) return undefined
+  return {
+    id,
+    origin,
+    name,
+    description,
+    entries,
+    defaults,
+    ...(target === undefined ? {} : { target }),
+    ...(agent && { agent: agent.output }),
+    prompt
+  }
 }
 
 const quoted = (text: string): string => JSON.stringify(text)
@@ -236,7 +262,8 @@ export function serializeTemplate(template: TemplateContent): string {
       'default',
       entriesOf(template.defaults).filter((entry) => entries.includes(entry))
     ),
-    ...(template.target === undefined ? [] : [`target: ${quoted(template.target)}`])
+    ...(template.target === undefined ? [] : [`target: ${quoted(template.target)}`]),
+    ...(template.agent ? ['agent: ' + JSON.stringify(template.agent)] : [])
   ]
   const prompt = cleanPrompt(template.prompt)
   return `---\n${lines.join('\n')}\n---\n\n${prompt ? `${prompt}\n` : ''}`
