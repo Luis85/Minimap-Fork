@@ -1,4 +1,5 @@
 ---
+stage: build
 references:
   - .scratch/app-rahmen/specs/seitenleiste.md
   - .scratch/app-rahmen/prototype/seitenleiste/README.md
@@ -42,3 +43,4 @@ Plan: [`specs/seitenleiste.md`](../specs/seitenleiste.md), Entscheidungen 1 und 
 - [ ] `npm run check` und `npm run quality:change` grün
 
 ## Comments
+- 2026-12-14: gebaut in Welle 3 auf `feature/app-rahmen-seitenleiste` (e39d04460, 2bb8eaebb, 9f2a6b46b), Prüfung am Ende. Fokus bleibt beim Öffnen am Ribbon-Knopf (Ticket und Clickdummy D).
