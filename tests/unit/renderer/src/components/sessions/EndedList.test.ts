@@ -24,7 +24,7 @@ describe('EndedList', () => {
   // Aus dem E2E-Fall „zeigt die Kürzel in den Tooltips“ (technik/209).
   it('der Knopf zurück nennt im Tooltip das Kürzel zum Raster', () => {
     const { wrapper } = mountList([])
-    expect(wrapper.get('button.back').attributes('title')).toBe('Zurück zu den Sessions (Ctrl+Shift+G)')
+    expect(wrapper.get('button.back').attributes('title')).toBe('Zurück zu den Sessions (Ctrl+Shift+R)')
   })
 
   it('zeigt „wird geladen“, solange es keine Liste gibt', () => {

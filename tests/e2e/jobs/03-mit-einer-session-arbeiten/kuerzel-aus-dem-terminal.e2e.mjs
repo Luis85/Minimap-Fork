@@ -49,8 +49,8 @@ nordlicht(({ openProject }) => {
             await expect(terminalInput()).toBeFocused()
           })
 
-          await test.step('Strg+Umschalt+G', async () => {
-            await press('G', ctrlShift)
+          await test.step('Strg+Umschalt+R', async () => {
+            await press('R', ctrlShift)
             await expect(find('h1=Sessions')).toBeVisible()
           })
 

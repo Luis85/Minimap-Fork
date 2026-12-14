@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path'
 import { projectName } from '../../fixtures/fixtures.mjs'
 import { byRole, test } from '../../support/harness.mjs'
 import { host } from '../../support/driver.mjs'
-import { project, restoreMenus } from '../../support/shared.mjs'
+import { preview, project, restoreMenus } from '../../support/shared.mjs'
 
 /** Der Pfad einer Datei der Umgebung, relativ angegeben wie im Explorer (`docs/Konzept.md`). */
 export const inProject = (path) => join(project, ...path.split('/'))
@@ -18,6 +18,11 @@ export const onDisk = (path) =>
   )
 
 export const fileRow = (name) => byRole('treeitem', name)
+/**
+ * Eine Überschrift im gelesenen Markdown. Sie trägt Knöpfe zum Umschalten und für Aktionen, die ihr Name
+ * mitnennt („Nordlicht Abschnitt „Nordlicht“ umschalten …“); erkannt wird sie am Anfang.
+ */
+export const previewHeading = (text) => byRole('heading', new RegExp(`^${text}(?: |$)`), preview())
 export const editor = () => byRole('textbox', 'Text der Datei')
 export const unsavedMark = () => byRole('img', 'Ungespeicherte Änderungen')
 /** Eine Rückfrage im Fenster, am Text ihrer Überschrift erkannt. */

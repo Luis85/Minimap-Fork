@@ -1,10 +1,19 @@
 // Job 03 „Mit einer Session arbeiten“, Use Case 1 (job.md). `claude --bg` ist nachgebaut
 // (tests/fakes/platform.ts): „langsamer Start“ legt die Session `langsam` an; ohne Prompt scheitert der
 // Start am Vertrauen, und das Terminal im Rahmen fragt wie Claude Code (tests/e2e/fixtures/fake-claude-bg.cjs).
+// Neben den laufenden Sessions der Vorlage fragt die App vor jedem Start eines Schreibers im Ordner nach.
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { byRole, e2eRoot, expect, find, inPage, keys, test } from '../../support/harness.mjs'
-import { backToGrid, expectLive, liveText, readmeShot, timesAnnounced } from '../../support/shared.mjs'
+import {
+  backToGrid,
+  confirmParallel,
+  expectLive,
+  liveText,
+  readmeShot,
+  timesAnnounced,
+  writerQuestion
+} from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { useStartState, pasted, received, startSteps, terminalInput } from './ausgangslage.mjs'
 
@@ -33,9 +42,14 @@ nordlicht(({ openProject }) => {
         await readmeShot('neue-session')
       })
 
-      await test.step('Erste Nachricht „langsamer Start“, „Starten“', async () => {
+      await test.step('Erste Nachricht „langsamer Start“, „Starten“: die Rückfrage zum zweiten Schreiber', async () => {
         await byRole('textbox', /^Erste Nachricht/).fill('langsamer Start')
         await byRole('button', /^Starten/).click()
+        await expect(writerQuestion()).toBeVisible()
+      })
+
+      await test.step('„Einmal parallel starten“: die Schritte des Aufbaus', async () => {
+        await confirmParallel()
         await expect(startSteps()).toBeVisible()
       })
 
@@ -68,8 +82,13 @@ nordlicht(({ openProject }) => {
         await expect(newSession()).toBeEnabled()
       })
 
-      await test.step('„Neue Session“', async () => {
+      await test.step('„Neue Session“: die Rückfrage zum zweiten Schreiber', async () => {
         await newSession().click()
+        await expect(writerQuestion()).toBeVisible()
+      })
+
+      await test.step('„Einmal parallel starten“: „Startordner geprüft“', async () => {
+        await confirmParallel()
         await expect(startSteps()).toContainText('Startordner geprüft')
         await readmeShot('start-schritte')
       })
@@ -79,7 +98,9 @@ nordlicht(({ openProject }) => {
         await expect(find('article*=Session wird gestartet …')).toBeVisible()
       })
 
-      await test.step('Claude Code fragt im Rahmen nach dem Vertrauen', async () => {
+      await test.step('Claude Code soll im Rahmen starten: nach der Rückfrage fragt es nach dem Vertrauen', async () => {
+        await expect(writerQuestion()).toBeVisible({ timeout: 15_000 })
+        await confirmParallel()
         await expect.poll(question, { timeout: 15_000 }).toContain('Vertraust du diesem Ordner?')
       })
 
@@ -94,8 +115,10 @@ nordlicht(({ openProject }) => {
         await readmeShot('start-gescheitert')
       })
 
-      await test.step('„In Minimap bestätigen“', async () => {
+      await test.step('„In Minimap bestätigen“, nach der Rückfrage „Einmal parallel starten“', async () => {
         await byRole('button', 'In Minimap bestätigen', startSteps()).click()
+        await expect(writerQuestion()).toBeVisible()
+        await confirmParallel()
         await expect.poll(question).toContain('Vertraust du diesem Ordner?')
       })
 

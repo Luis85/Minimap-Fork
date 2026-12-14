@@ -133,13 +133,14 @@ Datei: `beendete-fortsetzen.e2e.mjs`
 
 - **Auslöser:** „Fortsetzen“ in „Beendet“.
 - **Ergebnis:** Scheitert es, nennt die Meldung den Grund von Claude Code; läuft die Session, verschwindet sie aus „Beendet“ und steht im Raster.
-- **Grenzen:** Start von `claude --bg --resume` (Ersatz für Claude Code), IPC mit der Art des Fehlers, `agents.json`.
+- **Grenzen:** Rückfrage des Hauptprozesses vor einem zweiten Schreiber, Start von `claude --bg --resume` (Ersatz für Claude Code), IPC mit der Art des Fehlers, `agents.json`.
 
 ### Journey: Fortsetzen nennt den Grund von Claude Code; läuft die Session, steht sie wieder im Raster
 
 1. Umgebung öffnen, „Beendet (1)“ → die beendete Session.
-2. „Fortsetzen“ → Meldung der Art `workspace-trust`.
-3. → „Claude Code verlangt eine Bestätigung für diesen Ordner.“, nicht „Das hat nicht geklappt“.
-4. Die Session läuft im Hintergrund → „Keine beendeten Sessions.“
-5. Zurück → ihre Kachel im Raster.
-6. → „Beendet (0)“ gesperrt.
+2. „Fortsetzen“ → Rückfrage „Ein anderer Auftrag kann diese Dateien ändern“ (die Vorlage hat laufende Sessions im Ordner).
+3. „Einmal parallel starten“ → Meldung der Art `workspace-trust`.
+4. → „Claude Code verlangt eine Bestätigung für diesen Ordner.“, nicht „Das hat nicht geklappt“.
+5. Die Session läuft im Hintergrund → „Keine beendeten Sessions.“
+6. Zurück → ihre Kachel im Raster.
+7. → „Beendet (0)“ gesperrt.

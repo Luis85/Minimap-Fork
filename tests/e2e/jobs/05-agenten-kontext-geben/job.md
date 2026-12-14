@@ -75,7 +75,7 @@ Datei: `neue-session-mit-datei.e2e.mjs`
 2. Rechtsklick auf `README.md` → Menü mit „Neue Session mit Datei…“.
 3. Eintrag wählen → „Neue Session mit Vorlage“, „Mit der Datei README.md“, „Keine Vorlage“ gewählt, Prompt `@README.md `.
 4. „Recherche ohne Ticket“ wählen → Prompt beginnt mit `/research @README.md`.
-5. „Weiter“ → Dialog „Neue Session“, „Erste Nachricht“ beginnt mit `/research @README.md`, „Startordner“ bedienbar.
+5. „Weiter“ → Dialog „Neue Session“, „Erste Nachricht“ beginnt mit `/research @README.md`, „Startordner“ bedienbar, „Modell“ zur Wahl.
 
 ## 5. Pfad an eine Shell geben
 

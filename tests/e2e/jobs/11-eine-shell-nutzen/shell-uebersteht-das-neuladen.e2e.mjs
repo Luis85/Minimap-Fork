@@ -103,7 +103,13 @@ nordlicht(({ openProject }) => {
         await expect(shellInput()).toBeFocused()
       })
 
-      await test.step('Strg+C hält beide Programme an', async () => {
+      await test.step('Strg+C beendet das Kindprogramm von `warten`', async () => {
+        // Die Shell meldet das Ende erst, wenn der Kindprozess wirklich geschlossen ist; `ticken` läuft weiter.
+        await keys(Key.Ctrl, 'c')
+        await expect.poll(bufferText).toContain('WARTEN ENDE')
+      })
+
+      await test.step('Noch einmal Strg+C hält `ticken` an', async () => {
         await keys(Key.Ctrl, 'c')
         await expect.poll(bufferText).toMatch(/WARTEN ENDE[\s\S]*TICKEN ENDE/)
       })
