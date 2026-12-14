@@ -48,8 +48,16 @@ export interface InboxBackgroundControl {
   ): Promise<InboxBackgroundResult<{ attachId: AttachId; copy: boolean }>>
 }
 
+export interface DirectTerminalSessions {
+  startCommand(input: StartInput, cwd: string, env?: SessionEnv): Promise<SessionResult<TerminalCommand>>
+  resumeCommand(sessionId: SessionId, cwd: string, env?: SessionEnv): Promise<SessionResult<TerminalCommand>>
+  /** Sucht nach dem Start einer direkten PTY-Session die neu entstandene Session-ID für `cwd`. */
+  discoverStartedSession?(cwd: string, knownIds: ReadonlySet<SessionId>): Promise<SessionId | undefined>
+}
+
 export interface AgentSessions {
   readonly inboxBackground?: InboxBackgroundControl
+  readonly directTerminal?: DirectTerminalSessions
   listAgents(options?: SessionListingOptions): Promise<SessionResult<ListedAgent[]>>
   /** `env` ergänzt die Variablen der Plattform um die des Worktrees. */
   startInBackground(input: StartInput, cwd: string, env?: SessionEnv): Promise<SessionResult<Backgrounded>>

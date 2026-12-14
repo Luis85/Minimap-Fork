@@ -11,6 +11,7 @@ import type { FileWatcher } from '../../ports/file-watcher'
 import type { HostPlatform } from '../../ports/host-platform'
 import { createGeminiCli, defaultGeminiDataDir, findAgyBinary, type GeminiCliDeps, type GeminiModel } from './cli'
 import { listGeminiSessions } from './conversations'
+import { createGeminiDirectTerminal, listGeminiAgents } from './interactive'
 import { watchGeminiTranscripts } from './transcript'
 import { geminiTurns, type GeminiPrintRunner } from './turns'
 
@@ -88,7 +89,8 @@ export function geminiProvider(
     listModels: () => cli.listModels(),
     turns,
     sessions: {
-      listAgents: async () => ({ ok: true, value: [] }),
+      directTerminal: createGeminiDirectTerminal(() => cli.resolveBinary(), resolveDataDir, platform.id),
+      listAgents: () => fromSession(() => listGeminiAgents(resolveDataDir(), () => cli.listConversationsRaw())),
       startInBackground: async () => NOT_SUPPORTED_FAILURE,
       resumeInBackground: async () => NOT_SUPPORTED_FAILURE,
       attach: () => NOT_SUPPORTED_FAILURE,

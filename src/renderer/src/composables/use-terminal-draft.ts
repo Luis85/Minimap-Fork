@@ -64,7 +64,7 @@ export function useTerminalDraft(
     const [form, environment] = await Promise.all([api.newSession.form(), environments.load()])
     environmentName.value = environment?.name ?? ''
     input.folder = form.choices.folder
-    input.model = form.choices.model ?? ''
+    input.model = models.find((model) => model === form.choices.model) ?? ''
     input.effort = form.choices.effort ?? ''
     input.permissionMode = form.choices.permissionMode ?? ''
     if (preset?.agent) {

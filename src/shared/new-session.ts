@@ -1,4 +1,5 @@
 /** Was der Dialog „Neue Session“ zur Wahl stellt und was er zurückgibt. */
+import * as v from 'valibot'
 import { efforts, type AgentProviderId, type GeminiMode } from './agent-provider'
 import type { WorktreeUnavailable } from './git/new-worktree'
 
@@ -19,6 +20,14 @@ export type Model = keyof typeof modelAliases
 /** In der Reihenfolge des Dialogs. */
 export const models = Object.keys(modelAliases) as readonly Model[]
 
+/** Erlaubt sowohl Claude-Aliase als auch vollständige Modell-IDs mit Bindestrich (z. B. Gemini). */
+export const sessionModelSchema = v.union([
+  v.picklist(models),
+  v.pipe(v.string(), v.nonEmpty(), v.maxLength(120), v.regex(/^[a-zA-Z0-9]+-[a-zA-Z0-9._-]+$/))
+])
+
+export type SessionModel = string
+
 export { efforts }
 
 /** In der Reihenfolge des Dialogs: `bypassPermissions` steht unten. */
@@ -35,7 +44,7 @@ export interface NewSessionChoices {
   /** Startordner, relativ zur Umgebung. `''` ist die Umgebung selbst. */
   folder: string
   providerId?: AgentProviderId | undefined
-  model?: Model | undefined
+  model?: SessionModel | undefined
   effort?: Effort | undefined
   permissionMode?: PermissionMode | undefined
   mode?: GeminiMode | undefined

@@ -28,6 +28,7 @@ export interface GeminiCliDeps {
 }
 
 export interface GeminiCli {
+  resolveBinary(): Promise<string | undefined>
   authStatus(): Promise<ProviderAuthStatus>
   listModels(): Promise<GeminiModel[]>
   version(): Promise<string | undefined>
@@ -166,6 +167,7 @@ export function createGeminiCli(
   }
 
   return {
+    resolveBinary: () => resolveBinary().catch(() => undefined),
     async authStatus(): Promise<ProviderAuthStatus> {
       const result = await exec(['login', '--status'], DEFAULT_TIMEOUT_MS)
       if (!result) return 'unavailable'
