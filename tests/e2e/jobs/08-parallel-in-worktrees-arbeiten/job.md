@@ -90,9 +90,10 @@ Datei: `worktree-zusammenfuehren.e2e.mjs`
 3. „Zusammenführen …“ → „Session mit Vorlage starten“, „Worktree zusammenführen“ gewählt.
 4. → Der Prompt nennt Worktree, `Branch: minimap/board/12-karte` und `Basis: main`.
 5. „Session starten“ → Rückfrage „In karte-12 läuft schon eine Session“.
-6. „Trotzdem hier starten“ → die Rückfrage ist zu.
-7. Claude Code fragt im Terminal nach dem Vertrauen, „j“ → der Kopf nennt „Worktree karte-12“.
-8. `agents.json` → die neue Session startete in `Nordlicht.worktrees/karte-12`.
+6. „Trotzdem hier starten“ → die Rückfrage ist zu; die Rückfrage „Ein anderer Auftrag kann diese Dateien ändern“ steht da (die Wahl des Ordners gilt nicht als Zustimmung).
+7. „Einmal parallel starten“, auch für den Start im Terminal → keine Rückfrage mehr.
+8. Claude Code fragt im Terminal nach dem Vertrauen, „j“ → der Kopf nennt „Worktree karte-12“.
+9. `agents.json` → die neue Session startete in `Nordlicht.worktrees/karte-12`.
 
 ## 4. Tickets aus Worktrees im Board sehen
 
@@ -112,7 +113,7 @@ Datei: `tickets-im-worktree.e2e.mjs`
 6. Datei im Hauptordner → unverändert.
 7. „Als Datei öffnen“ → die Kopie „02: Zwei im Worktree“.
 8. → kein Textfeld: Die Kopie lässt sich nicht bearbeiten.
-9. → Die Kopie zeigt `[x] a`, den Stand der Datei im Worktree.
+9. → Die Kopie zeigt Kriterium a abgehakt und b offen, den Stand der Datei im Worktree.
 
 ### Journey (Abzweig): Ist der Worktree aufgeräumt, zeigt das Board wieder die Tickets des Hauptordners
 

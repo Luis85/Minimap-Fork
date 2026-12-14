@@ -1,7 +1,19 @@
 import { chmod, mkdir, readdir, readFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { projectName, sessionTitles } from '../fixtures/fixtures.mjs'
-import { expect, find, findAll, inPage, page, screenshot, switchTo, waitUntil, windows, e2eRoot } from './harness.mjs'
+import {
+  byRole,
+  expect,
+  find,
+  findAll,
+  inPage,
+  page,
+  screenshot,
+  switchTo,
+  waitUntil,
+  windows,
+  e2eRoot
+} from './harness.mjs'
 import { host } from './driver.mjs'
 import { holdClipboard } from './clipboard.mjs'
 
@@ -320,9 +332,16 @@ export async function expectGrid() {
 
 export const copyWholePreview = () => copyContents('[aria-label="Inhalt der Datei"]')
 
-/** Nur für bewusst parallele Starts neben den laufenden Sessions der Vorlage. */
+/**
+ * Rückfrage des Hauptprozesses vor einem Start neben einer laufenden Session im selben Ordner.
+ * Die Wahl des Ordners gilt nicht als Zustimmung.
+ */
+export const writerQuestion = () => byRole('alertdialog', 'Ein anderer Auftrag kann diese Dateien ändern')
+
+/** Nur für bewusst parallele Starts neben den laufenden Sessions der Vorlage; der Fokus liegt auf dem Abbruch. */
 export async function confirmParallel() {
-  const question = find('dialog.writer-question[open]')
+  const question = writerQuestion()
+  // „Abbrechen“ oder „Zurück zur Ordnerwahl“, je nachdem, woher der Start kam.
   await expect(find('button.cancel', question)).toBeFocused()
   await find('button=Einmal parallel starten', question).click()
 }

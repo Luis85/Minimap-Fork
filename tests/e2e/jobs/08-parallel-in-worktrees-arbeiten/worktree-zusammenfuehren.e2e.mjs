@@ -2,7 +2,7 @@
 import { join } from 'node:path'
 import { byRole, expect, test } from '../../support/harness.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
-import { project } from '../../support/shared.mjs'
+import { confirmParallel, project, writerQuestion } from '../../support/shared.mjs'
 import {
   answerGit,
   answerTrust,
@@ -70,6 +70,15 @@ nordlicht(({ openProject }) => {
       await test.step('„Trotzdem hier starten“', async () => {
         await byRole('button', 'Trotzdem hier starten', busy()).click()
         await expect(busy()).not.toBeAttached()
+        // Die Wahl des Ordners gilt nicht als Zustimmung: Der Hauptprozess fragt nach dem parallelen Schreiber.
+        await expect(writerQuestion()).toBeVisible()
+      })
+
+      await test.step('„Einmal parallel starten“, auch für den Start im Terminal', async () => {
+        await confirmParallel()
+        // Das nachgebaute `claude --bg` verlangt nach dem ersten Versuch einen Start im Terminal, der wieder fragt.
+        await confirmParallel()
+        await expect(writerQuestion()).not.toBeAttached()
       })
 
       await test.step('Claude Code fragt im Terminal nach dem Vertrauen, „j“', async () => {

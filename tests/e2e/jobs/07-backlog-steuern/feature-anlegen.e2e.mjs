@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { byRole, expect, find, test } from '../../support/harness.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
-import { backToGrid } from '../../support/shared.mjs'
+import { backToGrid, confirmParallel, writerQuestion } from '../../support/shared.mjs'
 import { answerTrust, useStartState, backlog, column, openBacklog, scratch, ticketChip } from './ausgangslage.mjs'
 
 const dialog = () => byRole('dialog', 'Neues Feature')
@@ -31,6 +31,16 @@ nordlicht(({ openProject }) => {
         // Der Knopf heißt nach der Standard-Vorlage des Einstiegs (session-templates/05).
         await find('button*=Anlegen + Feature klären', dialog()).click()
         await expect(dialog()).not.toBeAttached()
+        // Im Ordner läuft schon die Terminal-Session aus Nordlicht; der Hauptprozess fragt vor dem Start.
+        await expect(writerQuestion()).toContainText('Terminal-Session')
+        await expect(byRole('button', /^Abbrechen/, writerQuestion())).toBeFocused()
+      })
+
+      await test.step('„Einmal parallel starten“, auch für den Start im Terminal', async () => {
+        await confirmParallel()
+        // Die nachgebaute CLI verlangt nach dem ersten Versuch einen Start im Terminal, der wieder fragt.
+        await confirmParallel()
+        await expect(writerQuestion()).not.toBeAttached()
       })
 
       await test.step('Dem Ordner vertrauen', async () => {
