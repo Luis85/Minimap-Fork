@@ -18,7 +18,8 @@ import {
 
 const toggle = () => find('#sidebar-panel-sessions .sidebar-heading [data-action="filter"]')
 const menu = () => find('#sidebar-panel-sessions [role="menu"]')
-const displayItem = (word) => find(`#sidebar-panel-sessions [data-group="display"] [role="menuitemradio"]*=${word}`)
+const displayItem = (word) =>
+  find(`[role="menuitemradio"]*=${word}`, find('#sidebar-panel-sessions [data-group="display"]'))
 /** Die gemerkten Anzeigen je Ordner; im Profil der Tests steht nur dieser Ordner. */
 const savedGrouping = async () =>
   Object.values(JSON.parse(await readFile(settingsFile, 'utf8').catch(() => '{}')).sessionTreeGrouping ?? {})
