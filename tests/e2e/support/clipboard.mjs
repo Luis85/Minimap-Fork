@@ -9,6 +9,8 @@ import { host } from './driver.mjs'
 
 /** Für alle Teile und Läufe auf diesem Rechner dieselbe Datei; jeder Teil hat sein eigenes Testprofil. */
 const lockFile = join(tmpdir(), 'minimap-e2e-zwischenablage.lock')
+/** So lange wartet ein Fall höchstens auf die Sperre; die Zeit kommt vorher zur Zeit des Falls dazu. */
+const maxWaitMs = 90_000
 let held = false
 
 /**
@@ -18,11 +20,14 @@ let held = false
  */
 export async function holdClipboard() {
   if (held) return
-  const waited = Date.now()
-  const release = await acquireLock(lockFile)
-  held = true
   const info = test.info()
-  if (info.timeout > 0) info.setTimeout(info.timeout + (Date.now() - waited))
+  const timeout = info.timeout
+  // Sonst zählte das Warten selbst gegen die Zeit des Falls, und er endete ohne Grund.
+  if (timeout > 0) info.setTimeout(timeout + maxWaitMs)
+  const waitedSince = Date.now()
+  const release = await acquireLock(lockFile, { timeoutMs: maxWaitMs })
+  held = true
+  if (timeout > 0) info.setTimeout(timeout + (Date.now() - waitedSince))
   const before = await host.clipboard.read().catch(() => '')
   atTestEnd(async () => {
     try {
