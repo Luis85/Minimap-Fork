@@ -1,0 +1,81 @@
+// Job 10 „Etwas finden“, Use Case 2 (job.md). „Gehe zu › Sessions“ läuft über das Menü der App im
+// Hauptprozess; die Session öffnet sich mit dem nachgebauten `claude attach` (terminal-fixture.cjs).
+import { Key, byRole, expect, inPage, keys, test } from '../../support/harness.mjs'
+import { goTo, isMac } from '../../support/shared.mjs'
+import { nordlicht } from '../../support/nordlicht.mjs'
+import {
+  ausgangslage,
+  searchDialog,
+  searchField,
+  searchTab,
+  selectedHit,
+  sessionTitle,
+  sidebarTab
+} from './ausgangslage.mjs'
+
+const attachId = 'suche10b'
+const row = (title) => byRole('treeitem', new RegExp(`^${title}, `))
+/** Der Fokus steht im Session-Baum (der Baum selbst oder eine Zeile darin). */
+const focusInSessionTree = () =>
+  inPage(() => !!document.activeElement?.closest('#sidebar-panel-sessions [role="tree"]'))
+
+nordlicht(({ openProject }) => {
+  test.describe('Etwas finden › Eine Session aus der Seitenleiste suchen', () => {
+    const { runInBackground, attachStarted } = ausgangslage()
+
+    test('Die gesuchte Session öffnet sich im Vollbild und ist im Baum markiert', async () => {
+      test.setTimeout(120_000)
+      await test.step('Umgebung Nordlicht öffnen, Reiter „Dateien“', async () => {
+        await runInBackground(attachId)
+        await openProject()
+        await sidebarTab('Dateien').click()
+        await attachStarted(attachId)
+        await expect(byRole('treeitem', 'README.md')).toBeVisible()
+      })
+
+      await test.step('Strg+F im Raster: die Suche mit dem Reiter „Sessions“', async () => {
+        await byRole('heading', 'Sessions').click()
+        await keys(isMac ? Key.Meta : Key.Control, 'f')
+        await expect(searchTab('Sessions')).toHaveAttribute('aria-selected', 'true')
+      })
+
+      await test.step('Esc: die Suche schließt, die Seitenleiste bleibt bei „Dateien“', async () => {
+        await keys(Key.Escape)
+        await expect(searchDialog()).not.toBeAttached()
+        await expect(sidebarTab('Dateien')).toHaveAttribute('aria-selected', 'true')
+      })
+
+      await test.step('Gehe zu › Sessions: der Fokus im Session-Baum', async () => {
+        await goTo('sessions')
+        await expect.poll(focusInSessionTree).toBe(true)
+      })
+
+      await test.step('`/` im Baum: die Suche mit dem Reiter „Sessions“', async () => {
+        await keys('/')
+        await expect(searchTab('Sessions')).toHaveAttribute('aria-selected', 'true')
+      })
+
+      await test.step('Esc: der Fokus kehrt in den Session-Baum zurück', async () => {
+        await keys(Key.Escape)
+        await expect(searchDialog()).not.toBeAttached()
+        await expect.poll(focusInSessionTree).toBe(true)
+      })
+
+      await test.step('`/` und „startseite“: die Session ist markiert', async () => {
+        await keys('/')
+        await expect(searchField()).toBeFocused()
+        await keys('startseite')
+        await expect(selectedHit(new RegExp(`^${sessionTitle}`))).toBeVisible()
+      })
+
+      await test.step('Enter: das Terminal der Session im Vollbild', async () => {
+        await keys(Key.Enter)
+        await expect(byRole('textbox', 'Terminal input')).toBeAttached()
+      })
+
+      await test.step('Im Baum ist die offene Session markiert', async () => {
+        await expect(row(sessionTitle)).toHaveAttribute('aria-current', 'true')
+      })
+    })
+  })
+})
