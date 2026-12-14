@@ -63,6 +63,12 @@ Gezeigt wird nur diese Bildschirmfamilie: die Seitenleiste mit dem Reiter „Wor
 - `&dialog=merge|clean-up|remove-worktree|remove-entry`: öffnet die Rückfrage direkt, etwa `#worktree=merged&dialog=clean-up`.
 - `#tab=sessions` oder `#tab=explorer` wechselt den Reiter. Ohne Angabe ist „Worktrees“ offen.
 
+## Entschieden vom PO (Runde 2)
+
+- Q50: `--green-bg` für hinzugefügte Zeilen ist in Ordnung.
+- Q51: Leere Abschnitte (0) stehen zugeklappt; Aufklappen wird nicht gemerkt.
+- Q52: „Ticket offen“, „Ticket in Prüfung“, „Basis von n Worktrees“ kommen in den Katalog; Faktenzeile und Statuszähler entfallen.
+
 ## Selbst entschieden (für die Review)
 
 - **Reihenfolge der Faktenwörter:** Fortschritt (n Commits voraus, sauber oder zusammengeführt), offene Änderungen, Ticket, n Commits zurück, nicht vorbereitet. Das folgt der IA und STORY-01 („3 Commits voraus · Ticket erledigt · 2 Commits zurück“). Der Katalog hat heute „Ticket erledigt · n Commits voraus“. Das müsste sich beim Umsetzen ändern.

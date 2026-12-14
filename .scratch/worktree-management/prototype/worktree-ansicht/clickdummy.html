@@ -690,13 +690,17 @@ function liveIn(id) { return S.sessions.filter((s) => s.wt === id && s.status !=
 function plural(n, one, many) { return n === 1 ? one : many }
 function worktreePath(w) { return `../Minimap.worktrees/${w.name}` }
 function log(file, text) { S.log.unshift({ file, text }); renderLog() }
-/* Auf- und zugeklappte Abschnitte, gemerkt in localStorage; „n beendet“ ist zu Beginn zu. */
+/* Auf- und zugeklappte Abschnitte, gemerkt in localStorage; „n beendet“ ist zu Beginn zu.
+   Leere Abschnitte (0) sind immer zu (Q51); aufgeklappt bleiben sie nur bis zum nächsten Worktree, nicht gemerkt. */
 const SECTIONS_KEY = 'minimap-clickdummy-worktree-ansicht-sections'
-function sectionOpen(key) {
+const emptyOpen = {}
+function sectionOpen(key, count) {
+  if (count === 0) return !!emptyOpen[key]
   try { const v = JSON.parse(localStorage.getItem(SECTIONS_KEY) || '{}')[key]; if (typeof v === 'boolean') return v } catch {}
   return key !== 'ended'
 }
-function toggleSection(key) {
+function toggleSection(key, count) {
+  if (count === 0) { emptyOpen[key] = !emptyOpen[key]; return }
   let v = {}
   try { v = JSON.parse(localStorage.getItem(SECTIONS_KEY) || '{}') } catch {}
   v[key] = !sectionOpen(key)
@@ -898,14 +902,14 @@ function mainHtml() {
 }
 
 function toggleHtml(key, heading, count) {
-  const open = sectionOpen(key)
-  return `<h2 id="h-${key}"><button type="button" class="section-toggle" data-section="${key}" aria-expanded="${open}" aria-controls="b-${key}">${icon('right', 'ui-icon chev')}<span>${heading}</span>${count === null ? '' : `<span class="count">${count}</span>`}</button></h2>`
+  const open = sectionOpen(key, count)
+  return `<h2 id="h-${key}"><button type="button" class="section-toggle" data-section="${key}" data-count="${count ?? ''}" aria-expanded="${open}" aria-controls="b-${key}">${icon('right', 'ui-icon chev')}<span>${heading}</span>${count === null ? '' : `<span class="count">${count}</span>`}</button></h2>`
 }
 function listSection(key, heading, items, total, cap, empty, row) {
   const expanded = S.expanded[key]
   const shown = expanded ? items : items.slice(0, cap)
   const more = total - shown.length
-  return `<section aria-labelledby="h-${key}">${toggleHtml(key, heading, total)}<div id="b-${key}"${sectionOpen(key) ? '' : ' hidden'}>
+  return `<section aria-labelledby="h-${key}">${toggleHtml(key, heading, total)}<div id="b-${key}"${sectionOpen(key, total) ? '' : ' hidden'}>
     ${items.length ? `<ul>${shown.map((x) => `<li>${row(x)}</li>`).join('')}</ul>` : `<p class="empty">${empty}</p>`}
     ${more > 0 ? `<button type="button" class="more" data-expand="${key}">und ${more} weitere</button>` : ''}</div></section>`
 }
@@ -1114,8 +1118,8 @@ document.addEventListener('click', (event) => {
   const d = t.dataset
   if (t.getAttribute('aria-disabled') === 'true') return
   if (d.tab) { S.tab = d.tab; renderSidebar(); return }
-  if (d.jump) { S.selected = d.jump; S.expanded = {}; S.diff = null; writeHash(); render(); return }
-  if (d.section) { toggleSection(d.section); renderWorkspace(); document.querySelector(`[data-section="${d.section}"]`)?.focus(); return }
+  if (d.jump) { S.selected = d.jump; S.expanded = {}; for (const k in emptyOpen) delete emptyOpen[k]; S.diff = null; writeHash(); render(); return }
+  if (d.section) { toggleSection(d.section, d.count === '' ? null : Number(d.count)); renderWorkspace(); document.querySelector(`[data-section="${d.section}"]`)?.focus(); return }
   if (d.menuFor) { event.stopPropagation(); openMenu(d.menuFor, t); return }
   if (d.menu) { closeMenu(false); act(d.menu, d.wt); return }
   if (d.expand) { S.expanded[d.expand] = true; renderWorkspace(); return }
