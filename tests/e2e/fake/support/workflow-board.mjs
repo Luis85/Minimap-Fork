@@ -41,7 +41,8 @@ export const closeDetails = async () => {
 export const backToFeatures = async () => {
   await closeDetails()
   const back = find('#sidebar-heading-features button.heading-link')
-  if (!(await back.isDisplayed())) await sidebarTab('features').click()
+  // Ein Playwright-Locator: `isVisible()` statt `isDisplayed()` aus WebdriverIO.
+  if (!(await back.isVisible())) await sidebarTab('features').click()
   if ((await back.getAttribute('aria-current')) !== 'page') await back.click()
   await expect(back).toHaveAttribute('aria-current', 'page')
 }
