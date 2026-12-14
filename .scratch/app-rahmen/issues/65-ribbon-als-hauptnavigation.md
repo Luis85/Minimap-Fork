@@ -61,3 +61,4 @@ Plan: [`specs/seitenleiste.md`](../specs/seitenleiste.md), Entscheidungen 1, 2, 
 
 ## Comments
 - 2026-12-14: gebaut in Welle 2 auf `feature/app-rahmen-seitenleiste` (5d3be7991, e417d9672, 0b692cc2e, 740364046), Prüfung am Ende. Breite 44 px und mittiges Symbol nur in E2E oder per Bild prüfbar; Workspace folgt bewusst keiner Seite (siehe Bericht).
+- 2026-12-14, Entscheidung des Nutzers: Mit dem Ribbon zeigt das Raster zwei Spalten erst ab 1244 px Fensterbreite (vorher 1200 px). Kachelgröße (sessions/33) und Breite der Seitenleiste bleiben; der E2E-Fall 05c misst bei 1244 × 800.

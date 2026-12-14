@@ -1,4 +1,5 @@
 ---
+stage: build
 references:
   - .scratch/app-rahmen/specs/seitenleiste.md
   - .scratch/app-rahmen/prototype/seitenleiste/README.md
@@ -62,3 +63,4 @@ Plan: [`specs/seitenleiste.md`](../specs/seitenleiste.md), Entscheidungen 6, 12 
 - [ ] `npm run check` und `npm run quality:change` grün
 
 ## Comments
+- 2026-12-14: gebaut in Welle 3 auf `feature/app-rahmen-seitenleiste` (bbffb07fc, f4521f946, 352bb29fa), Prüfung am Ende. Offene Details selbst entschieden (Pfeil auch bei gewähltem Workflow und offenem Epic; Zeile „n Worktrees“ entfällt wie in Variante D); 16-px-Linie nur per E2E 22c geprüft.
