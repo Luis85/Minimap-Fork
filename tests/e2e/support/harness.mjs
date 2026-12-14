@@ -530,6 +530,19 @@ export function findAll(text, within) {
 }
 
 /**
+ * Das erste Element mit dieser Rolle und diesem zugänglichen Namen im aktuellen Fenster oder in
+ * `within`, wie der Nutzer es sieht (Playwright `getByRole`, Name genau). In Journeys der Weg,
+ * Elemente zu finden (docs/e2e-teststrategie.md).
+ * @param {Parameters<import('@playwright/test').Page['getByRole']>[0]} role
+ * @param {string | RegExp} name
+ * @param {import('@playwright/test').Locator} [within]
+ * @returns {import('@playwright/test').Locator}
+ */
+export function byRole(role, name, within) {
+  return (within ?? page()).getByRole(role, { name, exact: true }).first()
+}
+
+/**
  * Option für `toHaveText` und `toContainText`: vergleicht den sichtbaren Text
  * (innerText) wie früher WebdriverIO, nicht textContent.
  */
@@ -575,6 +588,10 @@ async function centerOf(locator) {
 // ---------------------------------------------------------------------------
 // Testgerüst: eine App je Worker, Fehlerbild und gesehene Texte je Fall
 
+/** Journeys nach Jobs (tests/e2e/jobs/) haben 120 s statt der 45 s eines alten Falls (playwright.config.mjs). */
+const journey = /[\\/]e2e[\\/]jobs[\\/]/
+const journeyTimeout = 120_000
+
 export const test = base.extend(
   /** @type {*} */ ({
     minimapApp: [
@@ -594,6 +611,7 @@ export const test = base.extend(
     minimapTest: [
       // oxlint-disable-next-line no-empty-pattern -- Playwright liest die Fixture-Abhängigkeiten aus dem Muster.
       async ({}, use, testInfo) => {
+        if (journey.test(testInfo.file)) testInfo.setTimeout(journeyTimeout)
         if (process.env.MINIMAP_E2E_SEEN) await watchTexts(session.app).catch(() => {})
         await use()
         if (process.env.MINIMAP_E2E_SEEN) await saveTexts(session.app, stage, testInfo.title).catch(() => {})

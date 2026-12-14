@@ -7,11 +7,17 @@ const root = process.env.MINIMAP_E2E_ROOT
 if (!root) throw new Error('Starte die Suite mit npm run test:e2e.')
 const stage = process.env.MINIMAP_E2E_STAGE ?? 'fake'
 const timedInbox = process.env.MINIMAP_E2E_INBOX_BENCH === '1' && ['win32', 'darwin'].includes(process.platform)
-const fakeSpecs = /[\\/]e2e[\\/]fake[\\/][^\\/]+\.e2e\.mjs$/
+// Die alten Fälle unter fake/ (bis technik/219), Journeys nach Jobs unter jobs/<NN>-<job>/ und
+// Eigenschaften ohne Auslöser unter eigenschaften/ (docs/e2e-teststrategie.md).
+const fakeSpecs = [
+  /[\\/]e2e[\\/]fake[\\/][^\\/]+\.e2e\.mjs$/,
+  /[\\/]e2e[\\/]jobs[\\/].+\.e2e\.mjs$/,
+  /[\\/]e2e[\\/]eigenschaften[\\/][^\\/]+\.e2e\.mjs$/
+]
 /** Welche Specs zu welcher Stufe gehören. Die Sprach-Stufen laufen ohne festgenagelte Sprache (Feinschliff 21). */
 const specs = {
   fake: timedInbox
-    ? [fakeSpecs, /[\\/]e2e[\\/]messen[\\/]inbox[\\/]agent-inbox-(?:last|ansichten)\.e2e\.mjs$/]
+    ? [...fakeSpecs, /[\\/]e2e[\\/]messen[\\/]inbox[\\/]agent-inbox-(?:last|ansichten)\.e2e\.mjs$/]
     : fakeSpecs,
   real: /[\\/]e2e[\\/]real[\\/][^\\/]+\.e2e\.mjs$/,
   sprache: /[\\/]e2e[\\/]sprache[\\/]gemerkt\.e2e\.mjs$/,
@@ -35,6 +41,7 @@ export default defineConfig({
   // Ein vergessenes `test.only` lässt den Lauf scheitern.
   forbidOnly: true,
   retries: 0,
+  // Ein alter Fall hat 45 s, eine Journey unter jobs/ 120 s (setzt `minimapTest` in support/harness.mjs).
   timeout: 45_000,
   expect: { timeout: 10_000 },
   outputDir: join(process.env.MINIMAP_E2E_ARTIFACTS ?? join(root, 'artifacts'), 'playwright'),
