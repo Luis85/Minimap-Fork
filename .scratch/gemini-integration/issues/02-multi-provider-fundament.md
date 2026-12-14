@@ -1,0 +1,25 @@
+# 02: Multi-Provider-Fundament — Provider-Registry, Vertrag und anbieteragnostischer Startup-Check
+
+**What to build:** Den Hauptprozess, den IPC-Vertrag und die Startprüfung von einem einzelnen Claude-Provider auf eine erweiterbare Provider-Registry umstellen, sodass Minimap mehrere Anbieter (beginnend mit `claude` und `gemini`) parallel führen kann.
+
+**Type:** task
+
+**Blocked by:** 01
+
+**Status:** ready-for-agent
+
+## Beschreibung
+
+- Einführung einer zentralen Provider-ID (`AgentProviderId`, z. B. `'claude' | 'gemini'`, validiert per Valibot-Schema in `src/shared/agent-provider.ts`) und einer Provider-Registry im Hauptprozess (`src/main/app/compose.ts`), über die Sessions, Agent-Inbox und Startup-Prüfung den passenden `AgentProvider` auflösen.
+- Erweiterung von Session-Metadaten, `NewSessionRequest` (inkl. anbieterspezifischer Start-Optionen) und IPC-Vertrag um `providerId` (mit Rückwärtskompatibilität für bestehende gespeicherte Claude-Sessions ohne `providerId`).
+- Umbau des bisherigen `claude-check` (`src/main/claude-check/`) zu einer anbieteragnostischen Verfügbarkeitsprüfung: Jeder registrierte Anbieter meldet seinen Status (`ready`, `signed-out`, `unavailable` usw.); Minimap blockiert nicht mehr, wenn Claude fehlt, solange mindestens ein anderer Anbieter bereit ist.
+
+## Abnahmekriterien
+
+- [ ] Hauptprozess nutzt eine Provider-Registry statt eines einzelnen fest verdrahteten Providers; bestehende Claude-Funktionalität bleibt unverändert.
+- [ ] `providerId` ist per Valibot-Schema im Vertrag, in `NewSessionRequest` und im Session-Modell verankert; bestehende Claude-Daten ohne Feld fallen sauber auf `'claude'` zurück.
+- [ ] Die Startprüfung liefert den Status je Anbieter und erlaubt das Arbeiten in Minimap, sobald mindestens ein Anbieter bereit ist (z. B. nur Gemini ohne installiertes Claude).
+- [ ] Unit-Tests decken Registry, Schema-Fallbacks und Multi-Provider-Startup-Status ab.
+- [ ] `npm run check` und `npm run quality:change` sind grün.
+
+## Comments

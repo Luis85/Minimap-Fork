@@ -1,0 +1,26 @@
+# 03: Gemini-Adapter — Verfügbarkeit, Auth, Modelle und lokale Konversationen
+
+**What to build:** Einen neuen Adapter unter `src/main/adapters/gemini-provider/` implementieren, der `AgentProvider` für `id: 'gemini'` bereitstellt und `agy`-Verfügbarkeit, Auth-Status, Modelle, gespeicherte Unterhaltungen sowie Transkripte passiv ausliest.
+
+**Type:** task
+
+**Blocked by:** 01, 02
+
+**Status:** ready-for-agent
+
+## Beschreibung
+
+- Adapter unter `src/main/adapters/gemini-provider/` gemäß `docs/architecture.md` (nur Ports und `shared` importieren, Ergebnisse als `SessionResult`/`Refused` statt Exceptions, Valibot-Schemas für alle CLI-Ausgaben und JSONL-Dateien).
+- Implementiert `authStatus()`, Modell-Abfrage (`agy models`), Auflisten gespeicherter Unterhaltungen (`listSessions`) mit Zuordnung zum Arbeitsordner (`cwd`), sowie `TranscriptIndex` / `SessionMetadata` für Verlauf (Leseansicht), Änderungsbeobachtung und Status-Erkennung.
+- Grundsatz „zurückhaltend gegenüber `agy`“: keine Änderungen an `~/.gemini/antigravity-cli/settings.json`, keine Hooks oder Plugins installieren.
+
+## Abnahmekriterien
+
+- [ ] `src/main/adapters/gemini-provider/` implementiert `AgentProvider` (`id: 'gemini'`) und ist in der Provider-Registry registriert.
+- [ ] `authStatus()` unterscheidet zuverlässig `signed-in`, `signed-out` und `unavailable` (inkl. fehlender `agy`-Binary).
+- [ ] Gespeicherte Antigravity-Unterhaltungen werden pro Ordner (`cwd`) erkannt, gelistet und ihr Verlauf ist in der Leseansicht lesbar.
+- [ ] Ungültige oder unvollständige CLI-/Transkript-Ausgaben werden per Valibot abgefangen und führen zu stabilen Fallbacks ohne Exceptions.
+- [ ] Keine Schreibzugriffe auf die `agy`-Konfiguration oder Hooks; Unit-Tests mit Fakes/Fixtures decken alle Pfade ab.
+- [ ] `npm run check` und `npm run quality:change` sind grün.
+
+## Comments
