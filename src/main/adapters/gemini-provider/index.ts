@@ -5,19 +5,26 @@
  */
 import { homedir } from 'node:os'
 import { failureOf } from '../../../shared/failure'
-import type { AgentProvider, AgentSessions, SessionResult } from '../../ports/agent-provider'
+import type { AgentProvider, AgentSessions, AgentTurns, SessionResult } from '../../ports/agent-provider'
 import type { DesktopArchive, SessionMetadata } from '../../ports/agent-session-data'
 import type { FileWatcher } from '../../ports/file-watcher'
 import type { HostPlatform } from '../../ports/host-platform'
-import { createGeminiCli, defaultGeminiDataDir, type GeminiCliDeps, type GeminiModel } from './cli'
+import { createGeminiCli, defaultGeminiDataDir, findAgyBinary, type GeminiCliDeps, type GeminiModel } from './cli'
 import { listGeminiSessions } from './conversations'
 import { watchGeminiTranscripts } from './transcript'
+import { geminiTurns, type GeminiPrintRunner } from './turns'
 
 export type { GeminiCliDeps, GeminiModel } from './cli'
+export type { GeminiPrintOptions, GeminiPrintResult, GeminiPrintRunner } from './turns'
+
+export interface GeminiProviderDeps extends GeminiCliDeps {
+  print?: GeminiPrintRunner | undefined
+}
 
 export interface GeminiProvider extends AgentProvider {
   readonly id: 'gemini'
   readonly sessions: AgentSessions
+  readonly turns: AgentTurns
   listModels(): Promise<GeminiModel[]>
 }
 
@@ -45,10 +52,17 @@ const EMPTY_DESKTOP_ARCHIVE: DesktopArchive = {
 export function geminiProvider(
   platform: Pick<HostPlatform, 'id' | 'shellVariables'>,
   watcher: FileWatcher,
-  deps: GeminiCliDeps = {}
+  deps: GeminiProviderDeps = {}
 ): GeminiProvider {
   const cli = createGeminiCli(platform, deps)
-  const resolveDataDir = deps.dataDir ?? (() => defaultGeminiDataDir(deps.homeDir ? deps.homeDir() : homedir()))
+  const home = deps.homeDir ?? homedir
+  const resolveBinary = deps.findBinary ?? (() => findAgyBinary(platform, home()))
+  const resolveDataDir = deps.dataDir ?? (() => defaultGeminiDataDir(home()))
+  const turns = geminiTurns({
+    findBinary: resolveBinary,
+    authStatus: () => cli.authStatus(),
+    print: deps.print
+  })
 
   const loadSessions = () => listGeminiSessions(resolveDataDir(), () => cli.listConversationsRaw())
 
@@ -72,6 +86,7 @@ export function geminiProvider(
     id: 'gemini',
     authStatus: () => cli.authStatus(),
     listModels: () => cli.listModels(),
+    turns,
     sessions: {
       listAgents: async () => ({ ok: true, value: [] }),
       startInBackground: async () => NOT_SUPPORTED_FAILURE,
