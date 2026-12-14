@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 references:
   - .scratch/app-rahmen/specs/seitenleiste.md
   - .scratch/app-rahmen/prototype/seitenleiste/README.md
@@ -35,12 +35,13 @@ Plan: [`specs/seitenleiste.md`](../specs/seitenleiste.md), Entscheidungen 1 und 
 
 ## Abnahmekriterien
 
-- [ ] Unter 760 px steht das Ribbon eingeklappt, auch wenn es breit ausgeklappt gemerkt ist; der Knopf zum Ausklappen fehlt (Unit-Test)
-- [ ] Bereich klicken öffnet die Schublade mit dem Inhalt dieses Bereichs; den gewählten Bereich klicken schließt sie (Unit-Test in `EnvironmentView.drawer.test.ts` oder neuem Test)
-- [ ] Escape schließt die Schublade, der Fokus steht danach auf dem gewählten Bereich im Ribbon; über den Knopf der Titelzeile geöffnet geht er wie heute an den Knopf (Unit-Test)
-- [ ] Bei offener Schublade ist der Hauptbereich `inert`, das Ribbon nicht (Unit-Test)
-- [ ] E2E-Fall im schmalen Fenster: Bereich öffnen, Eintrag öffnen, Escape, Fokus am Ribbon
-- [ ] `npm run check` und `npm run quality:change` grün
+- [x] Unter 760 px steht das Ribbon eingeklappt, auch wenn es breit ausgeklappt gemerkt ist; der Knopf zum Ausklappen fehlt (Unit-Test)
+- [x] Bereich klicken öffnet die Schublade mit dem Inhalt dieses Bereichs; den gewählten Bereich klicken schließt sie (Unit-Test in `EnvironmentView.drawer.test.ts` oder neuem Test)
+- [x] Escape schließt die Schublade, der Fokus steht danach auf dem gewählten Bereich im Ribbon; über den Knopf der Titelzeile geöffnet geht er wie heute an den Knopf (Unit-Test)
+- [x] Bei offener Schublade ist der Hauptbereich `inert`, das Ribbon nicht (Unit-Test)
+- [x] E2E-Fall im schmalen Fenster: Bereich öffnen, Eintrag öffnen, Escape, Fokus am Ribbon
+- [x] `npm run check` und `npm run quality:change` grün
 
 ## Comments
 - 2026-12-14: gebaut in Welle 3 auf `feature/app-rahmen-seitenleiste` (e39d04460, 2bb8eaebb, 9f2a6b46b), Prüfung am Ende. Fokus bleibt beim Öffnen am Ribbon-Knopf (Ticket und Clickdummy D).
+- 2026-12-14: Prüfung des Ganzen auf `feature/app-rahmen-seitenleiste` (nach Zusammenführen der Basis `feature/native-agent-sessions`): CI 49323744454/49323750121 grün (Typprüfung, ESLint, Unit-Tests, fallow mit Abdeckung, E2E fake/real/sprache auf Windows und macOS); `npm run quality:change -- --base origin/feature/native-agent-sessions` ohne neuen Fund. Drei Reviews (Spezifikation, Zusammenspiel, Standards), P0/P1 behoben. Von Hand prüfen: Bildschirm gegen Clickdummy Variante D, schmales Fenster, Tastaturwege.

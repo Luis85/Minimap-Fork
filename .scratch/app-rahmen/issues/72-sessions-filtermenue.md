@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 references:
   - .scratch/app-rahmen/specs/seitenleiste.md
   - .scratch/app-rahmen/prototype/seitenleiste/README.md
@@ -42,14 +42,15 @@ Plan: [`specs/seitenleiste.md`](../specs/seitenleiste.md), Entscheidungen 7, 9 u
 
 ## Abnahmekriterien
 
-- [ ] `matchesSession` mit mehreren Status, facettierte Zahlen und das Ausblenden von Gruppen unter zwei Werten sind reine Funktionen mit Unit-Tests (Fälle aus dem Clickdummy: 9 und 60 Sessions, nur Claude Code im Terminal, Wert einer ausgeblendeten Gruppe fällt weg)
-- [ ] Das Menü zeigt Status, Anbieter, Art, Konto in dieser Reihenfolge mit Zahl je Eintrag; mit nur Claude Code im Terminal stehen nur Status (und ab 73 Anzeige) (Unit-Test)
-- [ ] Tastatur und Rollen wie oben: `menuitemcheckbox`, `menuitemradio`, Pfeile über Gruppen, Escape und Tab geben den Fokus an den Knopf, Klick daneben schließt (Unit-Test; E2E-Fall „Filter per Tastatur setzen und löschen“)
-- [ ] Gesetzter Filter: Symbol in Akzentfarbe, Name mit „Filter aktiv“, Chip mit Werten und „+n“, Kreuz löscht (Unit-Test)
-- [ ] Der Baum zeigt nur passende Sessions; „beendet“ zeigt die beendeten ohne Sammelzeile; leerer Treffer mit dem passenden Satz und „Filter löschen“ (Unit-Test in `SessionTree.test.ts` oder neuem Test)
+- [x] `matchesSession` mit mehreren Status, facettierte Zahlen und das Ausblenden von Gruppen unter zwei Werten sind reine Funktionen mit Unit-Tests (Fälle aus dem Clickdummy: 9 und 60 Sessions, nur Claude Code im Terminal, Wert einer ausgeblendeten Gruppe fällt weg)
+- [x] Das Menü zeigt Status, Anbieter, Art, Konto in dieser Reihenfolge mit Zahl je Eintrag; mit nur Claude Code im Terminal stehen nur Status (und ab 73 Anzeige) (Unit-Test)
+- [x] Tastatur und Rollen wie oben: `menuitemcheckbox`, `menuitemradio`, Pfeile über Gruppen, Escape und Tab geben den Fokus an den Knopf, Klick daneben schließt (Unit-Test; E2E-Fall „Filter per Tastatur setzen und löschen“)
+- [x] Gesetzter Filter: Symbol in Akzentfarbe, Name mit „Filter aktiv“, Chip mit Werten und „+n“, Kreuz löscht (Unit-Test)
+- [x] Der Baum zeigt nur passende Sessions; „beendet“ zeigt die beendeten ohne Sammelzeile; leerer Treffer mit dem passenden Satz und „Filter löschen“ (Unit-Test in `SessionTree.test.ts` oder neuem Test)
 - [ ] Seite Sessions, Liste und Auswahl filtern weiter wie vorher; ihr Status-`<select>` arbeitet mit der Menge (bestehende Tests grün, ein neuer Fall für zwei gewählte Status)
-- [ ] Neue Wörter („Konto unbekannt“, „Keine Session passt zu den Filtern.“) im Katalog de und en; keine Hinweissätze
-- [ ] `npm run check` und `npm run quality:change` grün
+- [x] Neue Wörter („Konto unbekannt“, „Keine Session passt zu den Filtern.“) im Katalog de und en; keine Hinweissätze
+- [x] `npm run check` und `npm run quality:change` grün
 
 ## Comments
 - 2026-12-14: gebaut in Welle 4 auf `feature/app-rahmen-seitenleiste` (15a0ba42e, 0a9bafec4, 5594e4f59, 12757b4fd), Prüfung am Ende. E2E 22f geschrieben, lokal nicht gelaufen (Speicher), läuft in der Prüfung am Ende.
+- 2026-12-14: Prüfung des Ganzen auf `feature/app-rahmen-seitenleiste` (nach Zusammenführen der Basis `feature/native-agent-sessions`): CI 49323744454/49323750121 grün (Typprüfung, ESLint, Unit-Tests, fallow mit Abdeckung, E2E fake/real/sprache auf Windows und macOS); `npm run quality:change -- --base origin/feature/native-agent-sessions` ohne neuen Fund. Drei Reviews (Spezifikation, Zusammenspiel, Standards), P0/P1 behoben. Von Hand prüfen: Bildschirm gegen Clickdummy Variante D, schmales Fenster, Tastaturwege. Offen: Kriterium zum Status-`<select>` entfällt – nach dem Review (14e64ceea, 475202218) filtern Beendet, Archiv und Auswahl nicht mehr nach Status, der Select ist weg.

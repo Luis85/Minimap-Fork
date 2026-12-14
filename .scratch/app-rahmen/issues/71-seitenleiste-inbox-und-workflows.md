@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 references:
   - .scratch/app-rahmen/specs/seitenleiste.md
   - .scratch/app-rahmen/prototype/seitenleiste/README.md
@@ -31,12 +31,13 @@ Plan: [`specs/seitenleiste.md`](../specs/seitenleiste.md), Entscheidung 3; Click
 
 ## Abnahmekriterien
 
-- [ ] Inbox zeigt „Braucht dich“ zuerst, dann die übrigen; ein Klick öffnet die Seite mit diesem Eintrag; beantwortet rückt der Eintrag aus „Braucht dich“ (Unit-Test)
-- [ ] Workflows zeigt alle Workflows mit ihren laufenden Läufen; ein Klick öffnet Workflow oder Lauf, der offene Lauf trägt `aria-current` (Unit-Test)
-- [ ] Tastatur in beiden Listen: ein Tabstopp, Pfeile, Pos1, Ende, Enter; Statuswörter stehen als Wort, nie nur als Farbe (Unit-Test)
-- [ ] Leere Zustände mit den Sätzen aus dem Katalog; neue Wörter in de und en
-- [ ] E2E-Fall: Inbox im Ribbon wählen, Eintrag in der Seitenleiste öffnen (`tests/e2e/fake/support/inbox-fixture.mjs`)
-- [ ] `npm run check` und `npm run quality:change` grün
+- [x] Inbox zeigt „Braucht dich“ zuerst, dann die übrigen; ein Klick öffnet die Seite mit diesem Eintrag; beantwortet rückt der Eintrag aus „Braucht dich“ (Unit-Test)
+- [x] Workflows zeigt alle Workflows mit ihren laufenden Läufen; ein Klick öffnet Workflow oder Lauf, der offene Lauf trägt `aria-current` (Unit-Test)
+- [x] Tastatur in beiden Listen: ein Tabstopp, Pfeile, Pos1, Ende, Enter; Statuswörter stehen als Wort, nie nur als Farbe (Unit-Test)
+- [x] Leere Zustände mit den Sätzen aus dem Katalog; neue Wörter in de und en
+- [x] E2E-Fall: Inbox im Ribbon wählen, Eintrag in der Seitenleiste öffnen (`tests/e2e/fake/support/inbox-fixture.mjs`)
+- [x] `npm run check` und `npm run quality:change` grün
 
 ## Comments
 - 2026-12-14: gebaut in Welle 4 auf `feature/app-rahmen-seitenleiste` (c6593e86f, ae4fdcb50, 2389a42d7), Prüfung am Ende. E2E 22e lokal grün; Workflow-Bibliothek lädt beim Sichtbarwerden neu (keine Änderungsereignisse).
+- 2026-12-14: Prüfung des Ganzen auf `feature/app-rahmen-seitenleiste` (nach Zusammenführen der Basis `feature/native-agent-sessions`): CI 49323744454/49323750121 grün (Typprüfung, ESLint, Unit-Tests, fallow mit Abdeckung, E2E fake/real/sprache auf Windows und macOS); `npm run quality:change -- --base origin/feature/native-agent-sessions` ohne neuen Fund. Drei Reviews (Spezifikation, Zusammenspiel, Standards), P0/P1 behoben. Von Hand prüfen: Bildschirm gegen Clickdummy Variante D, schmales Fenster, Tastaturwege.

@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 references:
   - .scratch/app-rahmen/specs/seitenleiste.md
   - .scratch/app-rahmen/prototype/seitenleiste/README.md
@@ -34,14 +34,15 @@ Plan: [`specs/seitenleiste.md`](../specs/seitenleiste.md), Entscheidung 8; READM
 
 ## Abnahmekriterien
 
-- [ ] Die Wahl ist je Ordner gemerkt, auch über einen Neustart; ein fremder Wert fällt auf „Gruppiert“ (Unit-Test Einstellung und Store)
-- [ ] Die flache Ordnung ist eine reine Funktion mit Unit-Tests: Statusfolge, jüngste zuerst, beendete am Ende, Terminals danach, Filter aus 72 wirken
-- [ ] „Anzeige“ steht im Menü immer, als `menuitemradio`, ohne Zahl, und setzt keinen Filter (Unit-Test)
-- [ ] Ohne Gruppierung: keine leere Pfeilspalte, „Feature › Ticketnummer“ nur, wenn es ganz passt (Unit-Test über das Messen oder eine Klasse; E2E-Fall bei 252 px Breite)
-- [ ] Mod+Shift+A deckt die Session in beiden Anzeigen auf; Tastatur im Baum wie vorher (Unit-Test)
-- [ ] „Anzeige“, „Gruppiert“, „Ohne Gruppierung“ im Katalog de und en
-- [ ] `npm run check` und `npm run quality:change` grün
+- [x] Die Wahl ist je Ordner gemerkt, auch über einen Neustart; ein fremder Wert fällt auf „Gruppiert“ (Unit-Test Einstellung und Store)
+- [x] Die flache Ordnung ist eine reine Funktion mit Unit-Tests: Statusfolge, jüngste zuerst, beendete am Ende, Terminals danach, Filter aus 72 wirken
+- [x] „Anzeige“ steht im Menü immer, als `menuitemradio`, ohne Zahl, und setzt keinen Filter (Unit-Test)
+- [x] Ohne Gruppierung: keine leere Pfeilspalte, „Feature › Ticketnummer“ nur, wenn es ganz passt (Unit-Test über das Messen oder eine Klasse; E2E-Fall bei 252 px Breite)
+- [x] Mod+Shift+A deckt die Session in beiden Anzeigen auf; Tastatur im Baum wie vorher (Unit-Test)
+- [x] „Anzeige“, „Gruppiert“, „Ohne Gruppierung“ im Katalog de und en
+- [x] `npm run check` und `npm run quality:change` grün
 
 ## Comments
 - 2026-12-14: gebaut in Welle 5 auf `feature/app-rahmen-seitenleiste` (aace73245, b315d868c, 4fff0dab8, c218d43fb), Prüfung am Ende. Flache Liste ordnet braucht dich, läuft, frei (Entscheidung 8); der gruppierte Baum ordnet weiter braucht dich, frei, läuft. E2E 22h nicht lokal gelaufen.
 - 2026-12-14, Entscheidung des Nutzers: Beide Reihenfolgen bleiben. Ohne Gruppierung ordnet nach Entscheidung 8 (braucht dich, läuft, frei); der gruppierte Baum und die Rasterkacheln behalten `sessionRank` (braucht dich, frei, läuft).
+- 2026-12-14: Prüfung des Ganzen auf `feature/app-rahmen-seitenleiste` (nach Zusammenführen der Basis `feature/native-agent-sessions`): CI 49323744454/49323750121 grün (Typprüfung, ESLint, Unit-Tests, fallow mit Abdeckung, E2E fake/real/sprache auf Windows und macOS); `npm run quality:change -- --base origin/feature/native-agent-sessions` ohne neuen Fund. Drei Reviews (Spezifikation, Zusammenspiel, Standards), P0/P1 behoben. Von Hand prüfen: Bildschirm gegen Clickdummy Variante D, schmales Fenster, Tastaturwege.

@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 references:
   - .scratch/app-rahmen/specs/seitenleiste.md
   - .scratch/app-rahmen/prototype/seitenleiste/README.md
@@ -51,16 +51,17 @@ Plan: [`specs/seitenleiste.md`](../specs/seitenleiste.md), Entscheidungen 6, 12 
 
 ## Abnahmekriterien
 
-- [ ] Jeder der acht Bereiche hat eine Kopfzeile mit Namen als `h2` und genau den Aktionen der Liste oben; die Seitenleiste ist als Region nach der Überschrift benannt (Unit-Test je Bereich)
-- [ ] Überschrift und erste Zeile des Inhalts beginnen in allen Bereichen bei 16 px vom linken Rand der Seitenleiste (Unit- oder E2E-Test über die berechnete Lage, mindestens Sessions, Dateien, Worktrees, Studio)
-- [ ] Bei Sessions, Feature Backlog, Inbox, Workflows und Studio öffnet ein Klick auf den Namen (oder Tab und Enter) die Übersicht; solange sie steht, trägt der Knopf `aria-current="page"` (Unit-Test)
-- [ ] Mit offener Session, offenem Feature oder offenem Lauf steht der Pfeil vor dem Namen, und der Knopf führt zur Übersicht des Bereichs (Unit-Test)
-- [ ] Board, Epic-Seite, gewählter Workflow und Lauf auf der Seite Workflows haben keinen eigenen Link zurück mehr; die Bibliothek behält ihren Link ins Raster, der Lauf im Feld „Schließen“ (Unit-Tests angepasst: `FeatureList.epics.test.ts`, `FeatureList.epics.ssr.test.ts`, `FeatureList.test.ts` und die Tests, die `WorkflowBoard.vue`, `WorkflowHeading.vue` oder `RunBar.vue` einhängen)
-- [ ] Ohne die Links bleibt kein toter Code und kein ungenutztes Katalogwort (fallow); `backToFeatures` in `tests/e2e/fake/support/workflow-board.mjs` geht über die Kopfzeile der Seitenleiste, die E2E mit ihm laufen grün
-- [ ] Bei eingeklappter Seitenleiste führt Alt+← vom Board einen Schritt im Verlauf zurück wie vorher (bestehende Tests von `use-view-history` grün)
-- [ ] „Alle zuklappen“ in Dateien und Sessions wirkt wie vorher; Plus in Workspace, Sessions, Feature Backlog, Workflows und Studio öffnet dasselbe wie vorher die Zeilen von `SidebarViews.vue` und `StudioPanel.vue` (Unit-Test, bestehende Tests angepasst)
-- [ ] Alle Namen und Tooltips aus dem Katalog de und en
-- [ ] `npm run check` und `npm run quality:change` grün
+- [x] Jeder der acht Bereiche hat eine Kopfzeile mit Namen als `h2` und genau den Aktionen der Liste oben; die Seitenleiste ist als Region nach der Überschrift benannt (Unit-Test je Bereich)
+- [x] Überschrift und erste Zeile des Inhalts beginnen in allen Bereichen bei 16 px vom linken Rand der Seitenleiste (Unit- oder E2E-Test über die berechnete Lage, mindestens Sessions, Dateien, Worktrees, Studio)
+- [x] Bei Sessions, Feature Backlog, Inbox, Workflows und Studio öffnet ein Klick auf den Namen (oder Tab und Enter) die Übersicht; solange sie steht, trägt der Knopf `aria-current="page"` (Unit-Test)
+- [x] Mit offener Session, offenem Feature oder offenem Lauf steht der Pfeil vor dem Namen, und der Knopf führt zur Übersicht des Bereichs (Unit-Test)
+- [x] Board, Epic-Seite, gewählter Workflow und Lauf auf der Seite Workflows haben keinen eigenen Link zurück mehr; die Bibliothek behält ihren Link ins Raster, der Lauf im Feld „Schließen“ (Unit-Tests angepasst: `FeatureList.epics.test.ts`, `FeatureList.epics.ssr.test.ts`, `FeatureList.test.ts` und die Tests, die `WorkflowBoard.vue`, `WorkflowHeading.vue` oder `RunBar.vue` einhängen)
+- [x] Ohne die Links bleibt kein toter Code und kein ungenutztes Katalogwort (fallow); `backToFeatures` in `tests/e2e/fake/support/workflow-board.mjs` geht über die Kopfzeile der Seitenleiste, die E2E mit ihm laufen grün
+- [x] Bei eingeklappter Seitenleiste führt Alt+← vom Board einen Schritt im Verlauf zurück wie vorher (bestehende Tests von `use-view-history` grün)
+- [x] „Alle zuklappen“ in Dateien und Sessions wirkt wie vorher; Plus in Workspace, Sessions, Feature Backlog, Workflows und Studio öffnet dasselbe wie vorher die Zeilen von `SidebarViews.vue` und `StudioPanel.vue` (Unit-Test, bestehende Tests angepasst)
+- [x] Alle Namen und Tooltips aus dem Katalog de und en
+- [x] `npm run check` und `npm run quality:change` grün
 
 ## Comments
 - 2026-12-14: gebaut in Welle 3 auf `feature/app-rahmen-seitenleiste` (bbffb07fc, f4521f946, 352bb29fa), Prüfung am Ende. Offene Details selbst entschieden (Pfeil auch bei gewähltem Workflow und offenem Epic; Zeile „n Worktrees“ entfällt wie in Variante D); 16-px-Linie nur per E2E 22c geprüft.
+- 2026-12-14: Prüfung des Ganzen auf `feature/app-rahmen-seitenleiste` (nach Zusammenführen der Basis `feature/native-agent-sessions`): CI 49323744454/49323750121 grün (Typprüfung, ESLint, Unit-Tests, fallow mit Abdeckung, E2E fake/real/sprache auf Windows und macOS); `npm run quality:change -- --base origin/feature/native-agent-sessions` ohne neuen Fund. Drei Reviews (Spezifikation, Zusammenspiel, Standards), P0/P1 behoben. Von Hand prüfen: Bildschirm gegen Clickdummy Variante D, schmales Fenster, Tastaturwege.

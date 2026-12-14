@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 references:
   - .scratch/app-rahmen/specs/seitenleiste.md
   - .scratch/app-rahmen/prototype/seitenleiste/README.md
@@ -32,11 +32,12 @@ Plan: [`specs/seitenleiste.md`](../specs/seitenleiste.md), Entscheidung 11; READ
 
 ## Abnahmekriterien
 
-- [ ] Die Linie unter der Titelzeile reicht über die ganze Breite; über dem Arbeitsbereich steht keine zweite (Unit-Test der Klassen oder E2E-Test über die berechneten Ränder)
-- [ ] Ribbon eingeklappt und ausgeklappt, Seitenleiste offen und eingeklappt, rechte Seitenleiste offen: Jede senkrechte Linie beginnt an der Linie unter der Titelzeile, ohne Lücke und ohne Überstand (E2E-Fall mit Bildschirmfoto oder Messung der Rahmen)
-- [ ] Im hohen Kontrast (`forced-colors: active`) bleibt die Linie sichtbar
-- [ ] Startseite unverändert (bestehende Tests grün)
-- [ ] `npm run check` und `npm run quality:change` grün
+- [x] Die Linie unter der Titelzeile reicht über die ganze Breite; über dem Arbeitsbereich steht keine zweite (Unit-Test der Klassen oder E2E-Test über die berechneten Ränder)
+- [x] Ribbon eingeklappt und ausgeklappt, Seitenleiste offen und eingeklappt, rechte Seitenleiste offen: Jede senkrechte Linie beginnt an der Linie unter der Titelzeile, ohne Lücke und ohne Überstand (E2E-Fall mit Bildschirmfoto oder Messung der Rahmen)
+- [x] Im hohen Kontrast (`forced-colors: active`) bleibt die Linie sichtbar
+- [x] Startseite unverändert (bestehende Tests grün)
+- [x] `npm run check` und `npm run quality:change` grün
 
 ## Comments
 - 2026-12-14: gebaut in Welle 3 auf `feature/app-rahmen-seitenleiste` (0ddfccd47, 5068a768a), Prüfung am Ende. Die Messung der Linien steht im E2E-Fall „Rahmen“ in `22-session-baum`.
+- 2026-12-14: Prüfung des Ganzen auf `feature/app-rahmen-seitenleiste` (nach Zusammenführen der Basis `feature/native-agent-sessions`): CI 49323744454/49323750121 grün (Typprüfung, ESLint, Unit-Tests, fallow mit Abdeckung, E2E fake/real/sprache auf Windows und macOS); `npm run quality:change -- --base origin/feature/native-agent-sessions` ohne neuen Fund. Drei Reviews (Spezifikation, Zusammenspiel, Standards), P0/P1 behoben. Von Hand prüfen: Bildschirm gegen Clickdummy Variante D, schmales Fenster, Tastaturwege.

@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 references:
   - .scratch/app-rahmen/specs/seitenleiste.md
   - .scratch/app-rahmen/prototype/seitenleiste/README.md
@@ -40,13 +40,14 @@ Plan: [`specs/seitenleiste.md`](../specs/seitenleiste.md), Entscheidungen 3, 5, 
 
 ## Abnahmekriterien
 
-- [ ] Die Zählregel ist eine reine Funktion mit Unit-Tests: Sessions und Inbox amber, Summe gleich Titelzeile, archivierte Sessions zählen nicht, 0 zeigt nichts, ab 10 „9+“
-- [ ] Ribbon eingeklappt: Zahl auf der Ecke nur bei Sessions und Inbox, Breite bleibt 44 px (Unit-Test); Ribbon ausgeklappt: Wörter wie in der Liste oben, Feature Backlog ohne Amber (Unit-Test)
-- [ ] Die Zahl in der Titelzeile ist immer die Summe der Zahlen im Ribbon, auch nach einer Antwort in der Inbox und nach dem Archivieren einer Session (Unit-Test)
-- [ ] Vorleser hören am Knopf Name und Wort; die Zahl auf der Ecke ist `aria-hidden` (Unit-Test)
-- [ ] Neue Wörter („n Features“, „n neu“ falls nicht vorhanden) im Katalog de und en, mit Einzahl und Mehrzahl
-- [ ] DESIGN.md nennt die Ausnahme
-- [ ] `npm run check` und `npm run quality:change` grün
+- [x] Die Zählregel ist eine reine Funktion mit Unit-Tests: Sessions und Inbox amber, Summe gleich Titelzeile, archivierte Sessions zählen nicht, 0 zeigt nichts, ab 10 „9+“
+- [x] Ribbon eingeklappt: Zahl auf der Ecke nur bei Sessions und Inbox, Breite bleibt 44 px (Unit-Test); Ribbon ausgeklappt: Wörter wie in der Liste oben, Feature Backlog ohne Amber (Unit-Test)
+- [x] Die Zahl in der Titelzeile ist immer die Summe der Zahlen im Ribbon, auch nach einer Antwort in der Inbox und nach dem Archivieren einer Session (Unit-Test)
+- [x] Vorleser hören am Knopf Name und Wort; die Zahl auf der Ecke ist `aria-hidden` (Unit-Test)
+- [x] Neue Wörter („n Features“, „n neu“ falls nicht vorhanden) im Katalog de und en, mit Einzahl und Mehrzahl
+- [x] DESIGN.md nennt die Ausnahme
+- [x] `npm run check` und `npm run quality:change` grün
 
 ## Comments
 - 2026-12-14: gebaut in Welle 3 auf `feature/app-rahmen-seitenleiste` (64fceec24, bd7ff07b3, 882824836), Prüfung am Ende. Zahlen auch für Workspace, Worktrees und Studio wie im Ticket, 0 ausgeblendet; „9+“ im schmalen Fenster von Hand ansehen.
+- 2026-12-14: Prüfung des Ganzen auf `feature/app-rahmen-seitenleiste` (nach Zusammenführen der Basis `feature/native-agent-sessions`): CI 49323744454/49323750121 grün (Typprüfung, ESLint, Unit-Tests, fallow mit Abdeckung, E2E fake/real/sprache auf Windows und macOS); `npm run quality:change -- --base origin/feature/native-agent-sessions` ohne neuen Fund. Drei Reviews (Spezifikation, Zusammenspiel, Standards), P0/P1 behoben. Von Hand prüfen: Bildschirm gegen Clickdummy Variante D, schmales Fenster, Tastaturwege.

@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 references:
   - .scratch/app-rahmen/specs/seitenleiste.md
   - .scratch/app-rahmen/prototype/seitenleiste/README.md
@@ -32,14 +32,15 @@ Plan: [`specs/seitenleiste.md`](../specs/seitenleiste.md), Entscheidungen 2, 14 
 
 ## Abnahmekriterien
 
-- [ ] Ein Modul in `src/shared` nennt die acht Bereiche in der Reihenfolge des Ribbons mit Übersichtsseite und Befehl; Unit-Test für Reihenfolge und Zuordnung
-- [ ] `settings.json` mit `sidebarTabs` je Ordner auf `explorer`, `sessions`, `worktrees` und `studio` liest sich unverändert (Unit-Test mit `fixtures/app-settings/settings-2026-12.json` oder einer neuen Fixture), die neuen Werte werden angenommen, ein fremder Wert fällt nur für seinen Ordner auf die Vorgabe (Unit-Test in `tests/unit/shared/settings.test.ts`)
-- [ ] Der Schlüssel `sidebarTabs` und die Befehls-IDs `go-explorer`, `go-sessions`, `go-features` bestehen unverändert; Mod+Shift+E, S und F tun dasselbe wie vorher (Unit-Test in `tests/unit/renderer/src/frame/go-commands.test.ts`)
-- [ ] „Gehe zu“ hat je einen Eintrag für Workspace, Inbox, Workflows, Worktrees und Studio, ohne Kürzel, mit Titel in de und en; der Hauptprozess baut das Menü daraus (bestehende Tests des Menüs grün)
-- [ ] Die Suche findet die fünf neuen Befehle unter ihrem Titel (Unit-Test der Quelle `search/sources/actions.ts`)
-- [ ] Sichtbar ändert sich nichts außer den neuen Einträgen unter „Gehe zu“: `SidePanel.test.ts`, `sidebar.test.ts`, `EnvironmentView.*.test.ts` und die E2E mit `sidebarTab(…)` (`tests/e2e/fake/support/shared.mjs`) bleiben grün
-- [ ] `GLOSSARY.md` hat einen Eintrag **Ribbon**, und „Bereich“ ist eindeutig
-- [ ] `npm run check` und `npm run quality:change` grün
+- [x] Ein Modul in `src/shared` nennt die acht Bereiche in der Reihenfolge des Ribbons mit Übersichtsseite und Befehl; Unit-Test für Reihenfolge und Zuordnung
+- [x] `settings.json` mit `sidebarTabs` je Ordner auf `explorer`, `sessions`, `worktrees` und `studio` liest sich unverändert (Unit-Test mit `fixtures/app-settings/settings-2026-12.json` oder einer neuen Fixture), die neuen Werte werden angenommen, ein fremder Wert fällt nur für seinen Ordner auf die Vorgabe (Unit-Test in `tests/unit/shared/settings.test.ts`)
+- [x] Der Schlüssel `sidebarTabs` und die Befehls-IDs `go-explorer`, `go-sessions`, `go-features` bestehen unverändert; Mod+Shift+E, S und F tun dasselbe wie vorher (Unit-Test in `tests/unit/renderer/src/frame/go-commands.test.ts`)
+- [x] „Gehe zu“ hat je einen Eintrag für Workspace, Inbox, Workflows, Worktrees und Studio, ohne Kürzel, mit Titel in de und en; der Hauptprozess baut das Menü daraus (bestehende Tests des Menüs grün)
+- [x] Die Suche findet die fünf neuen Befehle unter ihrem Titel (Unit-Test der Quelle `search/sources/actions.ts`)
+- [x] Sichtbar ändert sich nichts außer den neuen Einträgen unter „Gehe zu“: `SidePanel.test.ts`, `sidebar.test.ts`, `EnvironmentView.*.test.ts` und die E2E mit `sidebarTab(…)` (`tests/e2e/fake/support/shared.mjs`) bleiben grün
+- [x] `GLOSSARY.md` hat einen Eintrag **Ribbon**, und „Bereich“ ist eindeutig
+- [x] `npm run check` und `npm run quality:change` grün
 
 ## Comments
 - 2026-12-14: gebaut in Welle 1 auf `feature/app-rahmen-seitenleiste` (3550d72ec, dd3abeb36), Prüfung am Ende. Offen bis zum Schluss: E2E mit `sidebarTab(…)`, `npm run check` und `quality:change`.
+- 2026-12-14: Prüfung des Ganzen auf `feature/app-rahmen-seitenleiste` (nach Zusammenführen der Basis `feature/native-agent-sessions`): CI 49323744454/49323750121 grün (Typprüfung, ESLint, Unit-Tests, fallow mit Abdeckung, E2E fake/real/sprache auf Windows und macOS); `npm run quality:change -- --base origin/feature/native-agent-sessions` ohne neuen Fund. Drei Reviews (Spezifikation, Zusammenspiel, Standards), P0/P1 behoben. Von Hand prüfen: Bildschirm gegen Clickdummy Variante D, schmales Fenster, Tastaturwege.

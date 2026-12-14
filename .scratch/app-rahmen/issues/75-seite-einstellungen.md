@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 references:
   - .scratch/app-rahmen/specs/seitenleiste.md
   - .scratch/app-rahmen/prototype/seitenleiste/README.md
@@ -71,23 +71,24 @@ Plan: [`specs/seitenleiste.md`](../specs/seitenleiste.md), Entscheidungen 2, 6, 
 
 ## Abnahmekriterien
 
-- [ ] Die Seite zeigt Allgemein, Dokumente und Dieser Ordner mit den Einstellungen aus „Was gebaut wird“ und keinen Schlüssel aus den Zeilen „nein“ der Tabelle (Unit-Test der Komponente)
-- [ ] Sprache auf der Seite geht über `setLanguageSetting`: Menü wird neu gebaut, `languageChanged` geht an alle Fenster, die Seite folgt einer Wahl im Menü (Unit-Test der Route und der Komponente)
-- [ ] Automatisch speichern auf der Seite setzt `autoSave`, das Häkchen im Menü folgt; eine Wahl im Menü zeigt die Seite (Unit-Test der Komponente, Test von `menu.ts` im Hauptprozess für `settings.onSet('autoSave')`)
-- [ ] Eine Änderung in Dokumente wirkt wie dieselbe Änderung im Dialog „Lesedarstellung“ oder in „Lokale Historie“ und bleibt über einen Neustart; beide Stellen nutzen dieselbe Komponente; `DocumentHistory.vue` folgt einem auf der Seite geänderten `markdownHistory` (Unit-Tests)
-- [ ] Die Liste der Bilder zeigt die Hosts des geöffneten Ordners mit „Erlaubt“ oder „Blockiert“; „Entfernen“ löscht den Host, der letzte den Ordner aus `markdownImageAccess`; ohne Einträge der Leertext (Unit-Test)
-- [ ] Die drei Links in Dieser Ordner öffnen Inbox auf dem Reiter Einstellungen, den Autopiloten auf dem Reiter `settings` und „Workflow konfigurieren“; der Autopilot ohne Angabe öffnet weiter auf `tickets` (Unit-Tests, bestehende Tests von `AutopilotDialog.vue` grün)
-- [ ] Ein Sprung zu einer Gruppe rollt zu ihr und setzt den Fokus auf ihr `h2`; ohne Gruppe bekommt das `h1` den Fokus; Zurück und Vor kennen nur die Seite (Unit-Test, `tests/unit/renderer/src/frame/pages.test.ts`)
-- [ ] Solange die Seite steht, zeigt die Seitenleiste Kopfzeile „Einstellungen“ und die Gliederung; die sichtbare Gruppe trägt `aria-current="location"`; nach Verlassen der Seite zeigt die Seitenleiste wieder den gewählten Bereich, der Ribbon-Knopf des Bereichs behält `aria-current="true"` (Unit-Test, angepasster Test aus 65)
-- [ ] „Gehe zu“ hat „Einstellungen“ ohne Kürzel; die Suche findet den Befehl unter seinem Titel mit Symbol `settings` (Unit-Test von `app-menu-commands` und `search/sources/actions.ts`, bestehende Tests des Menüs grün)
+- [x] Die Seite zeigt Allgemein, Dokumente und Dieser Ordner mit den Einstellungen aus „Was gebaut wird“ und keinen Schlüssel aus den Zeilen „nein“ der Tabelle (Unit-Test der Komponente)
+- [x] Sprache auf der Seite geht über `setLanguageSetting`: Menü wird neu gebaut, `languageChanged` geht an alle Fenster, die Seite folgt einer Wahl im Menü (Unit-Test der Route und der Komponente)
+- [x] Automatisch speichern auf der Seite setzt `autoSave`, das Häkchen im Menü folgt; eine Wahl im Menü zeigt die Seite (Unit-Test der Komponente, Test von `menu.ts` im Hauptprozess für `settings.onSet('autoSave')`)
+- [x] Eine Änderung in Dokumente wirkt wie dieselbe Änderung im Dialog „Lesedarstellung“ oder in „Lokale Historie“ und bleibt über einen Neustart; beide Stellen nutzen dieselbe Komponente; `DocumentHistory.vue` folgt einem auf der Seite geänderten `markdownHistory` (Unit-Tests)
+- [x] Die Liste der Bilder zeigt die Hosts des geöffneten Ordners mit „Erlaubt“ oder „Blockiert“; „Entfernen“ löscht den Host, der letzte den Ordner aus `markdownImageAccess`; ohne Einträge der Leertext (Unit-Test)
+- [x] Die drei Links in Dieser Ordner öffnen Inbox auf dem Reiter Einstellungen, den Autopiloten auf dem Reiter `settings` und „Workflow konfigurieren“; der Autopilot ohne Angabe öffnet weiter auf `tickets` (Unit-Tests, bestehende Tests von `AutopilotDialog.vue` grün)
+- [x] Ein Sprung zu einer Gruppe rollt zu ihr und setzt den Fokus auf ihr `h2`; ohne Gruppe bekommt das `h1` den Fokus; Zurück und Vor kennen nur die Seite (Unit-Test, `tests/unit/renderer/src/frame/pages.test.ts`)
+- [x] Solange die Seite steht, zeigt die Seitenleiste Kopfzeile „Einstellungen“ und die Gliederung; die sichtbare Gruppe trägt `aria-current="location"`; nach Verlassen der Seite zeigt die Seitenleiste wieder den gewählten Bereich, der Ribbon-Knopf des Bereichs behält `aria-current="true"` (Unit-Test, angepasster Test aus 65)
+- [x] „Gehe zu“ hat „Einstellungen“ ohne Kürzel; die Suche findet den Befehl unter seinem Titel mit Symbol `settings` (Unit-Test von `app-menu-commands` und `search/sources/actions.ts`, bestehende Tests des Menüs grün)
 - [ ] Tastatur: Tab erreicht jedes Feld der Seite und jeden Link der Gliederung ohne Falle; Enter auf einem Link der Gliederung springt zur Gruppe (Unit-Test der Rollen und Attribute)
-- [ ] Alle Texte aus dem Katalog de und en, vorhandene Wörter wiederverwendet (`language.menu`, `menu` `autoSave`, die Wörter von `ReaderButton.vue` und `files.history`, `markdown-history.ts` `title`, `inbox-delivery.ts` „Inbox-Einstellungen“, `workflow/settings.ts` „Workflow konfigurieren“)
-- [ ] E2E in der Stufe `sprache` (`tests/e2e/sprache/`, läuft ohne `MINIMAP_LANGUAGE`; die Stufe `fake` nagelt die Sprache fest): Einstellungen im Ribbon öffnen, Sprache auf English stellen, Oberfläche und Häkchen im Menü folgen, nach Neustart gilt English
-- [ ] E2E in `tests/e2e/fake/`: Einstellungen über „Gehe zu“ öffnen, per Gliederung zu Dokumente springen, Automatisch speichern umschalten, das Häkchen im Menü folgt
-- [ ] `docs/user-flows.md` beschreibt die Seite
-- [ ] `npm run check` und `npm run quality:change` grün
+- [x] Alle Texte aus dem Katalog de und en, vorhandene Wörter wiederverwendet (`language.menu`, `menu` `autoSave`, die Wörter von `ReaderButton.vue` und `files.history`, `markdown-history.ts` `title`, `inbox-delivery.ts` „Inbox-Einstellungen“, `workflow/settings.ts` „Workflow konfigurieren“)
+- [x] E2E in der Stufe `sprache` (`tests/e2e/sprache/`, läuft ohne `MINIMAP_LANGUAGE`; die Stufe `fake` nagelt die Sprache fest): Einstellungen im Ribbon öffnen, Sprache auf English stellen, Oberfläche und Häkchen im Menü folgen, nach Neustart gilt English
+- [x] E2E in `tests/e2e/fake/`: Einstellungen über „Gehe zu“ öffnen, per Gliederung zu Dokumente springen, Automatisch speichern umschalten, das Häkchen im Menü folgt
+- [x] `docs/user-flows.md` beschreibt die Seite
+- [x] `npm run check` und `npm run quality:change` grün
 
 ## Comments
 
 - 2026-12-14: Die Vorgaben des Leiters zur Seite Einstellungen sind vom Produktverantwortlichen bestätigt, siehe Entscheidung 28 der Spezifikation.
 - 2026-12-14: gebaut in Welle 4 auf `feature/app-rahmen-seitenleiste` (aed31636f, 7d4d93375, 459330a96, 9bf375b53, a9bb547a9), Prüfung am Ende. E2E 22g und sprache/einstellungen geschrieben, lokal nicht gelaufen (Speicher); Tastatur von Hand prüfen.
+- 2026-12-14: Prüfung des Ganzen auf `feature/app-rahmen-seitenleiste` (nach Zusammenführen der Basis `feature/native-agent-sessions`): CI 49323744454/49323750121 grün (Typprüfung, ESLint, Unit-Tests, fallow mit Abdeckung, E2E fake/real/sprache auf Windows und macOS); `npm run quality:change -- --base origin/feature/native-agent-sessions` ohne neuen Fund. Drei Reviews (Spezifikation, Zusammenspiel, Standards), P0/P1 behoben. Von Hand prüfen: Bildschirm gegen Clickdummy Variante D, schmales Fenster, Tastaturwege. Offen: Gliederung ist eine Liste mit einem Tabstopp (Pfeiltasten), keine Links; Tab erreicht nicht jeden Eintrag (Review P2-S5, berührt die gemeinsamen Zeilenstile).

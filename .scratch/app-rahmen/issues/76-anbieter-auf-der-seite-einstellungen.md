@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 references:
   - .scratch/app-rahmen/specs/seitenleiste.md
   - .scratch/app-rahmen/issues/75-seite-einstellungen.md
@@ -52,17 +52,18 @@ Plan: [`specs/seitenleiste.md`](../specs/seitenleiste.md), Entscheidungen 19, 20
 
 ## Abnahmekriterien
 
-- [ ] Die Gruppe Anbieter zeigt Vorgaben (Für alle Ordner, Für diesen Ordner, Letzte Auswahl merken), Tastenkürzel, Installationen mit Verbindungen und Diagnose und Regeln für diesen Ordner, ohne `notice`; sie steht in der Gliederung zwischen Dokumente und Dieser Ordner (Unit-Test)
-- [ ] Speichern schreibt `ProviderPreferences` und `providerActions`; Abschalten einer Installation oder von `direct` fragt vorher, `confirm-disable` des Hauptprozesses führt zur Rückfrage, `stale` zeigt den neuen Text und „Neu laden“ lädt den Entwurf neu (Unit-Tests, aus `SessionPreferences.test.ts` übernommen)
-- [ ] `OverviewTop.vue`, `ProviderQuickStart.vue`, `SessionTargetChoice.vue` und die Schnellstart-Aktion `settings` öffnen die Seite mit Fokus auf `h2` „Anbieter“; aus „Neue Session“ schließt sich der Dialog vorher (Unit-Tests, `EnvironmentView.keys.test.ts` angepasst)
-- [ ] `SessionPreferences.vue` und das Zahnrad der Titelzeile sind entfernt, ohne toten Code und ohne ungenutztes Katalogwort (fallow); `TitleBar.test.ts`, `NewSessionDialog.native.test.ts` und `tests/web/native-overview.web.mjs`, `native-worktree.web.mjs` gehen über die Seite
-- [ ] Tastatur: Tab erreicht jedes Feld der Gruppe und Speichern; die Rückfrage ist mit Tastatur bestätig- und abbrechbar, der Fokus geht danach an einen sinnvollen Ort (Unit-Test der Rollen und Attribute)
-- [ ] Alle Texte aus dem Katalog de und en, vorhandene Wörter aus `provider-settings.ts` wiederverwendet; neu nur der Text für `stale` auf der Seite
-- [ ] E2E in `tests/e2e/fake/`: Seite über „Einstellungen“ im Ribbon öffnen, Vorgabe „Für alle Ordner“ ändern, speichern, „Neue Session“ zeigt die neue Vorgabe; der Knopf über dem Raster springt zur Gruppe Anbieter
-- [ ] `docs/` nennt weder Dialog „Anbieter“ noch Zahnrad der Titelzeile
-- [ ] `npm run check` und `npm run quality:change` grün
+- [x] Die Gruppe Anbieter zeigt Vorgaben (Für alle Ordner, Für diesen Ordner, Letzte Auswahl merken), Tastenkürzel, Installationen mit Verbindungen und Diagnose und Regeln für diesen Ordner, ohne `notice`; sie steht in der Gliederung zwischen Dokumente und Dieser Ordner (Unit-Test)
+- [x] Speichern schreibt `ProviderPreferences` und `providerActions`; Abschalten einer Installation oder von `direct` fragt vorher, `confirm-disable` des Hauptprozesses führt zur Rückfrage, `stale` zeigt den neuen Text und „Neu laden“ lädt den Entwurf neu (Unit-Tests, aus `SessionPreferences.test.ts` übernommen)
+- [x] `OverviewTop.vue`, `ProviderQuickStart.vue`, `SessionTargetChoice.vue` und die Schnellstart-Aktion `settings` öffnen die Seite mit Fokus auf `h2` „Anbieter“; aus „Neue Session“ schließt sich der Dialog vorher (Unit-Tests, `EnvironmentView.keys.test.ts` angepasst)
+- [x] `SessionPreferences.vue` und das Zahnrad der Titelzeile sind entfernt, ohne toten Code und ohne ungenutztes Katalogwort (fallow); `TitleBar.test.ts`, `NewSessionDialog.native.test.ts` und `tests/web/native-overview.web.mjs`, `native-worktree.web.mjs` gehen über die Seite
+- [x] Tastatur: Tab erreicht jedes Feld der Gruppe und Speichern; die Rückfrage ist mit Tastatur bestätig- und abbrechbar, der Fokus geht danach an einen sinnvollen Ort (Unit-Test der Rollen und Attribute)
+- [x] Alle Texte aus dem Katalog de und en, vorhandene Wörter aus `provider-settings.ts` wiederverwendet; neu nur der Text für `stale` auf der Seite
+- [x] E2E in `tests/e2e/fake/`: Seite über „Einstellungen“ im Ribbon öffnen, Vorgabe „Für alle Ordner“ ändern, speichern, „Neue Session“ zeigt die neue Vorgabe; der Knopf über dem Raster springt zur Gruppe Anbieter
+- [x] `docs/` nennt weder Dialog „Anbieter“ noch Zahnrad der Titelzeile
+- [x] `npm run check` und `npm run quality:change` grün
 
 ## Comments
 
 - 2026-12-14: Die Vorgaben des Leiters zur Seite Einstellungen sind vom Produktverantwortlichen bestätigt, siehe Entscheidung 28 der Spezifikation.
 - 2026-12-14: gebaut in Welle 5 auf `feature/app-rahmen-seitenleiste` (1057a8536, 415112496, 0b44bca2a), Prüfung am Ende. Nach dem Speichern bleibt die Seite und zeigt „Gespeichert“; E2E 22j nicht lokal gelaufen.
+- 2026-12-14: Prüfung des Ganzen auf `feature/app-rahmen-seitenleiste` (nach Zusammenführen der Basis `feature/native-agent-sessions`): CI 49323744454/49323750121 grün (Typprüfung, ESLint, Unit-Tests, fallow mit Abdeckung, E2E fake/real/sprache auf Windows und macOS); `npm run quality:change -- --base origin/feature/native-agent-sessions` ohne neuen Fund. Drei Reviews (Spezifikation, Zusammenspiel, Standards), P0/P1 behoben. Von Hand prüfen: Bildschirm gegen Clickdummy Variante D, schmales Fenster, Tastaturwege.

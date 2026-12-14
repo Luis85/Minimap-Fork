@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 references:
   - .scratch/app-rahmen/specs/seitenleiste.md
   - .scratch/app-rahmen/prototype/seitenleiste/README.md
@@ -32,12 +32,13 @@ Plan: [`specs/seitenleiste.md`](../specs/seitenleiste.md), Entscheidung 3 (Zähl
 
 ## Abnahmekriterien
 
-- [ ] Workspace listet die Felder der Anordnung mit Titel und Statuswort; ein Klick macht das Feld aktiv und zeigt die Anordnung (Unit-Test)
-- [ ] Feature Backlog listet die sichtbaren Features mit „n läuft“ oder Ticketzahl, ohne Amber; ein Klick öffnet das Board, das offene Feature trägt `aria-current` (Unit-Test)
-- [ ] Tastatur in beiden Listen: ein Tabstopp, Pfeile, Pos1, Ende, Enter; Vorleser hören Titel und Statuswort (Unit-Test)
-- [ ] Leere Zustände ohne Hinweissatz; Wörter aus dem Katalog de und en
-- [ ] E2E-Fall: Feature Backlog im Ribbon wählen, Feature in der Seitenleiste öffnen
-- [ ] `npm run check` und `npm run quality:change` grün
+- [x] Workspace listet die Felder der Anordnung mit Titel und Statuswort; ein Klick macht das Feld aktiv und zeigt die Anordnung (Unit-Test)
+- [x] Feature Backlog listet die sichtbaren Features mit „n läuft“ oder Ticketzahl, ohne Amber; ein Klick öffnet das Board, das offene Feature trägt `aria-current` (Unit-Test)
+- [x] Tastatur in beiden Listen: ein Tabstopp, Pfeile, Pos1, Ende, Enter; Vorleser hören Titel und Statuswort (Unit-Test)
+- [x] Leere Zustände ohne Hinweissatz; Wörter aus dem Katalog de und en
+- [x] E2E-Fall: Feature Backlog im Ribbon wählen, Feature in der Seitenleiste öffnen
+- [x] `npm run check` und `npm run quality:change` grün
 
 ## Comments
 - 2026-12-14: gebaut in Welle 4 auf `feature/app-rahmen-seitenleiste` (3184d237c, ae8f7afb1, f02052119), Prüfung am Ende. E2E 22d lokal grün; Felder ohne aria-current wie im Clickdummy.
+- 2026-12-14: Prüfung des Ganzen auf `feature/app-rahmen-seitenleiste` (nach Zusammenführen der Basis `feature/native-agent-sessions`): CI 49323744454/49323750121 grün (Typprüfung, ESLint, Unit-Tests, fallow mit Abdeckung, E2E fake/real/sprache auf Windows und macOS); `npm run quality:change -- --base origin/feature/native-agent-sessions` ohne neuen Fund. Drei Reviews (Spezifikation, Zusammenspiel, Standards), P0/P1 behoben. Von Hand prüfen: Bildschirm gegen Clickdummy Variante D, schmales Fenster, Tastaturwege.

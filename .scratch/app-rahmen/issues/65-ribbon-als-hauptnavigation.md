@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 references:
   - .scratch/app-rahmen/specs/seitenleiste.md
   - .scratch/app-rahmen/prototype/seitenleiste/README.md
@@ -47,18 +47,19 @@ Plan: [`specs/seitenleiste.md`](../specs/seitenleiste.md), Entscheidungen 1, 2, 
 
 ## Abnahmekriterien
 
-- [ ] Das Ribbon zeigt die acht Bereiche in der Reihenfolge der Spec, darunter Einstellungen und Ein-/Ausklappen, eingeklappt 44 px breit mit mittigem Symbol, ausgeklappt mit Beschriftung; der Zustand bleibt über einen Neustart (Unit-Test der Komponente und des Stores)
-- [ ] „Einstellungen“ öffnet die Seite `settings` im Hauptbereich (Überschrift „Einstellungen“, bekommt den Fokus); solange sie steht, trägt der Knopf `aria-current="page"`, der gewählte Bereich und die Seitenleiste bleiben; Zurück und Vor kennen die Seite (Unit-Test der Komponente und `tests/unit/renderer/src/frame/pages.test.ts`)
-- [ ] Klick auf einen anderen Bereich wechselt den Inhalt der Seitenleiste, klappt sie aus und zeigt seine Übersichtsseite, wo es eine gibt; Klick auf den gewählten Bereich klappt die Seitenleiste ein und aus (Unit-Test)
+- [x] Das Ribbon zeigt die acht Bereiche in der Reihenfolge der Spec, darunter Einstellungen und Ein-/Ausklappen, eingeklappt 44 px breit mit mittigem Symbol, ausgeklappt mit Beschriftung; der Zustand bleibt über einen Neustart (Unit-Test der Komponente und des Stores)
+- [x] „Einstellungen“ öffnet die Seite `settings` im Hauptbereich (Überschrift „Einstellungen“, bekommt den Fokus); solange sie steht, trägt der Knopf `aria-current="page"`, der gewählte Bereich und die Seitenleiste bleiben; Zurück und Vor kennen die Seite (Unit-Test der Komponente und `tests/unit/renderer/src/frame/pages.test.ts`)
+- [x] Klick auf einen anderen Bereich wechselt den Inhalt der Seitenleiste, klappt sie aus und zeigt seine Übersichtsseite, wo es eine gibt; Klick auf den gewählten Bereich klappt die Seitenleiste ein und aus (Unit-Test)
 - [ ] Der Bereich folgt einer Seite, die anders geöffnet wurde (Mod+Shift+F, Zurück, Suche), außer Dateien und Worktrees sind gewählt (Unit-Test)
-- [ ] Der Bereich ist je Ordner gemerkt; ein gemerktes `explorer`, `sessions`, `worktrees` oder `studio` öffnet Dateien, Sessions, Worktrees oder Studio (Unit-Test)
-- [ ] Tastatur: ein Tabstopp, Pfeil hoch und runter, Pos1 und Ende über alle Knöpfe einschließlich Einstellungen und Ein-/Ausklappen, Enter und Leertaste; Vorleser hören Name, „aktuell“ und das Kürzel, wo es eins gibt (Unit-Test der Rollen und Attribute)
-- [ ] Umschalter und `SidebarViews.vue` sind entfernt, ohne toten Code (fallow); `SidePanel.vue`, `EnvironmentView.vue` bleiben unter `max-lines`
-- [ ] Alle Texte im Katalog de und en („Bereiche“, „Einstellungen“, „Leiste ausklappen“, „Leiste einklappen“), keine erklärenden Hinweissätze
-- [ ] Der Helfer `sidebarTab` in `tests/e2e/fake/support/shared.mjs` geht über das Ribbon; die 15 E2E-Dateien, die ihn nutzen, laufen grün; ein neuer E2E-Fall wählt einen Bereich per Tastatur und klappt die Seitenleiste über den gewählten Bereich ein und aus
-- [ ] `docs/user-flows.md` und `GLOSSARY.md` beschreiben Ribbon und Bereiche statt Reiter
-- [ ] `npm run check` und `npm run quality:change` grün
+- [x] Der Bereich ist je Ordner gemerkt; ein gemerktes `explorer`, `sessions`, `worktrees` oder `studio` öffnet Dateien, Sessions, Worktrees oder Studio (Unit-Test)
+- [x] Tastatur: ein Tabstopp, Pfeil hoch und runter, Pos1 und Ende über alle Knöpfe einschließlich Einstellungen und Ein-/Ausklappen, Enter und Leertaste; Vorleser hören Name, „aktuell“ und das Kürzel, wo es eins gibt (Unit-Test der Rollen und Attribute)
+- [x] Umschalter und `SidebarViews.vue` sind entfernt, ohne toten Code (fallow); `SidePanel.vue`, `EnvironmentView.vue` bleiben unter `max-lines`
+- [x] Alle Texte im Katalog de und en („Bereiche“, „Einstellungen“, „Leiste ausklappen“, „Leiste einklappen“), keine erklärenden Hinweissätze
+- [x] Der Helfer `sidebarTab` in `tests/e2e/fake/support/shared.mjs` geht über das Ribbon; die 15 E2E-Dateien, die ihn nutzen, laufen grün; ein neuer E2E-Fall wählt einen Bereich per Tastatur und klappt die Seitenleiste über den gewählten Bereich ein und aus
+- [x] `docs/user-flows.md` und `GLOSSARY.md` beschreiben Ribbon und Bereiche statt Reiter
+- [x] `npm run check` und `npm run quality:change` grün
 
 ## Comments
 - 2026-12-14: gebaut in Welle 2 auf `feature/app-rahmen-seitenleiste` (5d3be7991, e417d9672, 0b692cc2e, 740364046), Prüfung am Ende. Breite 44 px und mittiges Symbol nur in E2E oder per Bild prüfbar; Workspace folgt bewusst keiner Seite (siehe Bericht).
 - 2026-12-14, Entscheidung des Nutzers: Mit dem Ribbon zeigt das Raster zwei Spalten erst ab 1244 px Fensterbreite (vorher 1200 px). Kachelgröße (sessions/33) und Breite der Seitenleiste bleiben; der E2E-Fall 05c misst bei 1244 × 800.
+- 2026-12-14: Prüfung des Ganzen auf `feature/app-rahmen-seitenleiste` (nach Zusammenführen der Basis `feature/native-agent-sessions`): CI 49323744454/49323750121 grün (Typprüfung, ESLint, Unit-Tests, fallow mit Abdeckung, E2E fake/real/sprache auf Windows und macOS); `npm run quality:change -- --base origin/feature/native-agent-sessions` ohne neuen Fund. Drei Reviews (Spezifikation, Zusammenspiel, Standards), P0/P1 behoben. Von Hand prüfen: Bildschirm gegen Clickdummy Variante D, schmales Fenster, Tastaturwege. Offen: Kriterium „Der Bereich folgt einer Seite“ nur teilweise – Workspace folgt bewusst keiner Seite (siehe Kommentar des Baus); bitte entscheiden.

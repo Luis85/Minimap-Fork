@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 references:
   - .scratch/app-rahmen/specs/seitenleiste.md
   - .scratch/app-rahmen/prototype/seitenleiste/README.md
@@ -33,15 +33,16 @@ Plan: [`specs/seitenleiste.md`](../specs/seitenleiste.md), Entscheidungen 10 und
 
 ## Abnahmekriterien
 
-- [ ] Mit gesetztem Anbieter, Art oder Konto zählen Zeile und „Beendet (n)“ nur passende Sessions; Ribbon und Titelzeile zählen alle (Unit-Test für `statusCounts` mit Filter und für die Seite)
-- [ ] Klick auf einen Zähler setzt den gemeinsamen Statusfilter; das Häkchen im Menü der Seitenleiste folgt; Escape und „Alle zeigen“ wie vorher, mit Fokus am Zähler (Unit-Test; bestehende Tests zu F14 grün oder angepasst)
-- [ ] „Filter aktiv: …“ mit Werten und Kreuz steht unter den Zählern, solange ein Filter gesetzt ist; das Kreuz löscht alle (Unit-Test)
-- [ ] Leerer Treffer mit dem passenden Satz und „Filter löschen“ (Unit-Test)
-- [ ] „Gruppieren“ wirkt auf der Seite wie vorher (bestehende Tests grün)
+- [x] Mit gesetztem Anbieter, Art oder Konto zählen Zeile und „Beendet (n)“ nur passende Sessions; Ribbon und Titelzeile zählen alle (Unit-Test für `statusCounts` mit Filter und für die Seite)
+- [x] Klick auf einen Zähler setzt den gemeinsamen Statusfilter; das Häkchen im Menü der Seitenleiste folgt; Escape und „Alle zeigen“ wie vorher, mit Fokus am Zähler (Unit-Test; bestehende Tests zu F14 grün oder angepasst)
+- [x] „Filter aktiv: …“ mit Werten und Kreuz steht unter den Zählern, solange ein Filter gesetzt ist; das Kreuz löscht alle (Unit-Test)
+- [x] Leerer Treffer mit dem passenden Satz und „Filter löschen“ (Unit-Test)
+- [x] „Gruppieren“ wirkt auf der Seite wie vorher (bestehende Tests grün)
 - [ ] E2E-Fall: Filter in der Seitenleiste setzen, Seite Sessions zeigt passende Kacheln, Zahlen und die Zeile; Kreuz löscht
-- [ ] Wörter aus dem Katalog de und en
-- [ ] `npm run check` und `npm run quality:change` grün
+- [x] Wörter aus dem Katalog de und en
+- [x] `npm run check` und `npm run quality:change` grün
 
 ## Comments
 - 2026-12-14: gebaut in Welle 5 auf `feature/app-rahmen-seitenleiste` (36aefbd20, dade1205d), Prüfung am Ende. Selbstaufhebung des Statusfilters entfällt bewusst (der leere Treffer mit „Filter löschen“ übernimmt); E2E 22i nicht lokal gelaufen.
 - 2026-12-14, Entscheidung des Nutzers: Die Selbstaufhebung bleibt weg (Entscheidung 29 der Spezifikation).
+- 2026-12-14: Prüfung des Ganzen auf `feature/app-rahmen-seitenleiste` (nach Zusammenführen der Basis `feature/native-agent-sessions`): CI 49323744454/49323750121 grün (Typprüfung, ESLint, Unit-Tests, fallow mit Abdeckung, E2E fake/real/sprache auf Windows und macOS); `npm run quality:change -- --base origin/feature/native-agent-sessions` ohne neuen Fund. Drei Reviews (Spezifikation, Zusammenspiel, Standards), P0/P1 behoben. Von Hand prüfen: Bildschirm gegen Clickdummy Variante D, schmales Fenster, Tastaturwege. Offen: Der E2E-Fall 22i prüft nur den Statusfilter; die Testumgebung hat nur Claude-Terminal-Sessions, Anbieter/Art/Konto deckt der Unit-Test `SessionOverview.filters.test.ts` ab.
