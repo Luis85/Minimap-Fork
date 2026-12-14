@@ -79,11 +79,13 @@ export type Performers<E extends { kind: string }> = {
   [K in E['kind']]: (effect: Extract<E, { kind: K }>, spawn?: Spawn) => void
 }
 
-/** Die Session, wie `claude attach` sie startet. */
+/** Die Session, wie `claude attach` oder ein direkter PTY-Befehl sie startet. */
 export interface AttachTarget {
   permission?: () => import('../../shared/failure').Failure | undefined
   id: SessionId
-  attachId: AttachId
+  attachId?: AttachId | undefined
+  /** Direkter Befehl für Anbieter ohne Hintergrund-Attach. */
+  command?: TerminalCommand | undefined
   cwd: string
 }
 
@@ -244,7 +246,7 @@ export function openAttachPty(
   let command: TerminalCommand
   let env: Record<string, string>
   try {
-    command = attachSession(session.attachId)
+    command = session.command ?? attachSession(session.attachId!)
     env = ptyEnvironment(command.env)
   } catch (error) {
     // Bis hier entstand kein Prozess. Nur die Schreibfreigabe dieser PTY ist wieder frei.
@@ -258,7 +260,7 @@ export function openAttachPty(
     env,
     cols: size.cols,
     rows: size.rows,
-    tree: 'descendants'
+    tree: session.command ? 'session' : 'descendants'
   })
   const cursor = steadyCursor((data) => {
     publish(owner, terminal.data, { sessionId: session.id, data, ...(connection !== undefined && { connection }) })

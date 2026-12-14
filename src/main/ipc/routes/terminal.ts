@@ -45,13 +45,23 @@ function attach(
       live = current?.attachId ? current : await sessions.listedAfresh(sessionId)
       return live?.attachId ?? data.liveJobAttachId(sessionId)
     },
-    async check({ attachId, own, launch }) {
+    async check({ attachId, direct, own, launch }) {
       if (await sessions.isInboxSession?.(sessionId)) return notInBackground()
       // Erst nach dem Warten: Das Fenster kann inzwischen zu sein.
       const environment = environmentOfAsking()
       // Vor der Fehlermeldung: Ein anderes Fenster kann schneller gewesen sein.
       const owner = terminals.terminalOwner(sessionId)
       if (owner && owner.id !== asking.id) return false
+      if (direct) {
+        if (!environment) return notInBackground()
+        const root = environment.path
+        if (launch && launch.root !== root) return notInBackground()
+        const prepared = terminals.takeDirectCommand?.(sessionId, asking)
+        if (!prepared) return notInBackground()
+        const permission = () =>
+          attachFailure(dependencies.terminalAllowed, environmentOfAsking()?.path, root, prepared.cwd, launch?.model)
+        return permission() ?? { id: sessionId, command: prepared.command, cwd: prepared.cwd, permission }
+      }
       if (!environment || !attachId) {
         // Mit dem, was die App dazu wusste: Der Fehler lässt sich sonst nicht nachvollziehen.
         const reason = new Error(
@@ -105,7 +115,8 @@ export interface TerminalDependencies {
     | 'resizeTerminal'
     | 'detachTerminal'
     | 'terminalScreenReceived'
-  >
+  > &
+    Partial<Pick<Terminals, 'takeDirectCommand'>>
   log: Logger
 }
 
