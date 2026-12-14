@@ -10,6 +10,8 @@
 
 ## Abnahmekriterien
 
+- [ ] Die Prüfung und die Git-Leiste verwenden denselben Feldkopf aus `GitDiffPane.vue` mit `pane-bar.css` und dieselbe `GitDiffTable.vue` (Q21). Gleiche Hunks zeigen dieselben Nummern, Zeichen, Farben und Bezeichnungen für Screenreader. Prüfnotizen und aufklappbare Abschnitte ergänzen die Tabelle, ohne die Git-Leiste zu verändern.
+
 - [ ] Der Diff zeigt Zeilennummern alt und neu, `+` und `−` als Zeichen vor der Zeile (Farbe nur zusätzlich) und eingeklappte unveränderte Abschnitte mit „n Zeilen“ zum Aufklappen.
 - [ ] Im Kopf: Pfad, Art als Wort („geändert“, „neu“, „gelöscht“, „umbenannt: alt → neu“), Zeilen dazu und weg, „Datei n von m“ mit Vor und Zurück (auch per Tastatur), Umschalter „Diff | Datei“.
 - [ ] „Gesehen“ je Datei, lokal gemerkt am Inhalt des Diffs; ändert sich der Diff, fällt die Markierung weg. Die Liste zeigt „n von m gesehen“.

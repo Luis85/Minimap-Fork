@@ -8,14 +8,14 @@ epic: "pruefen-und-abnehmen"
 
 Ein Feature des Epics **Prüfen und Abnehmen**; Konzept und Invarianten des Epics stehen in [Verified Delivery](../verified-delivery/spec.md), dort auch Grilling (01) und Clickdummy (02).
 
-Heute zeigt die Worktree-Ansicht (`worktree-management/16`) Commits und geänderte Dateien mit Zeilenzahlen; den Zeilen-Diff sieht der Nutzer nur in einem anderen Werkzeug. Nutzer weichen genau dafür auf externe Diff-Werkzeuge aus (Research UP-0003, vier Quellen) und wünschen eine gemeinsame Diff-Prüfung aller Änderungen (FR-0008, 59 Reaktionen); alle sechs geprüften Wettbewerber haben eine Diff-Ansicht (GAP-0002). Dieser Bereich schließt die Lücke so klein wie möglich: lesen und anmerken, nicht bedienen.
+Heute zeigt die Worktree-Ansicht (`worktree-management/16`) Commits und geänderte Dateien mit Zeilenzahlen; die Git-Leiste zeigt bereits Zeilen-Diffs für den Hauptordner ([ADR 0022](../../docs/adr/0022-git-leiste-liest-und-schreibt.md)). Im Prüffluss fehlt der Vergleich des Ticket-Worktrees seit seiner Abzweigung. Nutzer weichen genau dafür auf externe Diff-Werkzeuge aus (Research UP-0003, vier Quellen) und wünschen eine gemeinsame Diff-Prüfung aller Änderungen (FR-0008, 59 Reaktionen); alle sechs geprüften Wettbewerber haben eine Diff-Ansicht (GAP-0002). Dieser Bereich schließt die Lücke so klein wie möglich: lesen und anmerken, nicht bedienen.
 
 Stand: Grilling vom 2026-12-14 abgeschlossen ([verified-delivery/01](../verified-delivery/issues/01-umfang-klaeren.md)); Entscheidungen unten. Der Bau wartet auf die Abnahme des Clickdummys ([verified-delivery/02](../verified-delivery/issues/02-clickdummy-prueffluss.md)).
 
 ## Lösung
 
 1. **Grenze zuerst** (01). Ein neues ADR erlaubt `git diff` für einen neuen Zweck: Änderungen eines Worktrees zum Prüfen zeigen, nur lesend. Kein Stage, kein Commit, kein Verwerfen von Hunks, kein Merge. `PRODUCT.md` nennt die Ausnahme.
-2. **Diff einer Datei** (02). Ein Befehl am Port `GitCli` liefert den Diff einer Datei seit der Abzweigung (`<basis>...<branch>`) und den der offenen Änderungen; ein Leser in `src/shared/git/` macht daraus Hunks mit geschlossenen Gründen („zu groß“, „binär“, „nicht lesbar“).
+2. **Diff einer Datei** (02). Ein Befehl am Port `GitCli` liefert den Diff einer Datei seit der Abzweigung (`<basis>...<branch>`) und den der offenen Änderungen; der vorhandene Leser `diffLinesOf` in `src/shared/git/diff-lines.ts` liefert die Hunks. Die Route meldet Fehler mit geschlossenen Gründen („zu groß“, „binär“, „nicht lesbar“).
 3. **Diff-Ansicht im Feld** (03). Ein Klick auf eine Datei in „Geänderte Dateien“ oder „Offene Änderungen“ öffnet den Diff im Feld der Vorschau, mit Umschalter „Diff | Datei“, Zeilennummern, `+`/`−` als Zeichen (nicht nur Farbe), „Datei n von m“ mit Vor und Zurück und „gesehen“ je Datei.
 4. **Änderungen eines Tickets** (04). Aus dem Abschnitt „Abnahme“ eines Tickets (`verified-delivery/04`) öffnet sich dieselbe Liste für den Worktree des Tickets. Nur Tickets mit Worktree; ohne Worktree oder bekannte Basis sagt die Ansicht „Kein Worktree“ bzw. „Basis unbekannt“ und täuscht keine Vollständigkeit vor.
 5. **Prüfnotizen** (05). An eine Zeile oder einen Bereich eine kurze Notiz schreiben. Notizen liegen lokal im Benutzerdatenordner, bis „Zurückgeben …“ (`verified-delivery/05`) sie ins Ticket schreibt; ändert sich die Zeile im Diff, steht die Notiz auf „veraltet“.
@@ -30,6 +30,8 @@ Seite-an-Seite-Ansicht, Syntaxhervorhebung über die der Vorschau hinaus, Diff z
 - **Q11** Nur Tickets und Sessions mit Worktree. Im Hauptordner gibt es keine Basis, gegen die sich die Änderungen eines Tickets abgrenzen ließen.
 - **Q19** Prüfnotizen liegen bis „Zurückgeben …“ nur im Benutzerdatenordner; erst dann schreibt Minimap sie ins Ticket, und nie von selbst an eine Session.
 - **Q10** **Prüfnotiz** ist ein eigener Begriff, getrennt von der **Rückmeldung** im Studio, die einen eigenen Review-Status hat.
+
+- **Q21** Git-Leiste und Prüffluss teilen sich Kopfzeile, Diff-Tabelle und Parser. Die Herkunft nennt den Stand des Worktrees oder „Arbeitsordner“. Navigation, Gesehen und Prüfnotizen ergänzen die Ansicht für Tickets.
 
 ## Verwandt
 

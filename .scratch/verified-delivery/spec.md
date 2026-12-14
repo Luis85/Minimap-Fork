@@ -24,7 +24,7 @@ Stand: Grilling vom 2026-12-14 abgeschlossen ([01](issues/01-umfang-klaeren.md),
 | Verstehen | Was hat sich geändert? | [Änderungen prüfen](../aenderungen-pruefen/spec.md) | Worktree-Ansicht (`worktree-management/16`), Vorschau im Feld |
 | Entscheiden | Ist es belegt, nehme ich es ab? | Verified Delivery (dieser Bereich) | Ticket-Details, Abnahmekriterien, Vorlage „Umsetzen“ |
 
-**Was bewusst nicht dabei ist** (später oder nie): Annehmen oder Verwerfen einzelner Hunks, Commit, Merge, Push oder PR aus Minimap (ADR 0016 bleibt: Zusammenführen tut der Nutzer oder eine Session); CI- und PR-Status ([GitHub](../github/spec.md)); ein eigener Begriff **Lauf** (G06); die Abnahme von Oberflächen im gerenderten Zustand (UP-0018, gehört zum [Studio](../design-studio/spec.md), Prüftab); Integration am Ziel-SHA (G08); Verfolgbarkeit über Tickets hinweg (G12).
+**Was bewusst nicht dabei ist** (später oder nie): Annehmen oder Verwerfen einzelner Hunks, Commit, Merge, Push oder PR aus dem Prüffluss (ADR 0016 bleibt: Zusammenführen tut der Nutzer oder eine Session); CI- und PR-Status ([GitHub](../github/spec.md)); ein eigener Begriff **Lauf** (G06); die Abnahme von Oberflächen im gerenderten Zustand (UP-0018, gehört zum [Studio](../design-studio/spec.md), Prüftab); Integration am Ziel-SHA (G08); Verfolgbarkeit über Tickets hinweg (G12).
 
 **Woran wir merken, dass es wirkt** (Q8):
 
@@ -53,7 +53,7 @@ Herleitung und Wortlaut in [01](issues/01-umfang-klaeren.md) unter „Comments�
 **Epic**
 
 - **Q1** Es bleibt bei drei Features: Prüfliste, Änderungen prüfen, Verified Delivery.
-- **Q2** Den Zeilen-Diff zeigt Minimap selbst, nur lesend, mit neuem ADR neben ADR 0016 (`aenderungen-pruefen/01`). Kein Stage, kein Commit, kein Verwerfen von Hunks; der Absprung nach außen bleibt „Mit dem Programm des Systems öffnen“.
+- **Q2** Den Zeilen-Diff zeigt Minimap selbst, nur lesend, mit neuem ADR neben ADR 0016 und der Git-Leiste aus ADR 0022 (`aenderungen-pruefen/01`). Kein Stage, kein Commit, kein Verwerfen von Hunks; der Absprung nach außen bleibt „Mit dem Programm des Systems öffnen“.
 - **Q6** Kein Begriff **Lauf** im ersten Schritt; alles hängt am Ticket und seinem Worktree.
 - **Q7** Keine Anzeige, ob eine andere Session als die umsetzende geprüft hat (Kandidat für später).
 - **Q8** Erfolgsmaß: Clickdummy-Test, siehe oben; keine Messung in der App, Rückblick nach vier Wochen.
@@ -79,6 +79,10 @@ Herleitung und Wortlaut in [01](issues/01-umfang-klaeren.md) unter „Comments�
 - **Q5** Der Session-Status bleibt bei vier Wörtern; „zur Prüfung“ ist ein Chip, abgeleitet vom Ticket in der Prüfspalte.
 - **Q11** Änderungen und der Stand der Belege nur für Tickets mit Worktree; sonst „Kein Worktree“ und „unbekannt“.
 - **Q17**, **Q18**, **Q19**: siehe [Prüfliste](../pruefliste/spec.md) und [Änderungen prüfen](../aenderungen-pruefen/spec.md).
+
+### Clickdummy, Runde 2
+
+- **Q21** Die Prüfung eines Tickets nutzt dieselbe Diff-Ansicht wie die Git-Leiste. Dateiliste, Gesehen und Prüfnotizen ergänzen sie im Prüffluss. Die Git-Aktionen des Hauptordners bleiben in der Git-Leiste. Siehe [Änderungen prüfen](../aenderungen-pruefen/spec.md).
 
 ## Kandidaten aus der Recherche vom 2026-12-10
 

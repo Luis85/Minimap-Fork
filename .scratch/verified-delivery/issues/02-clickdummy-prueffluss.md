@@ -17,4 +17,5 @@
 - [ ] Der Test mit fünf Personen ist vorbereitet: Aufgaben, eine absichtlich eingebaute fehlerhafte Änderung und die Regel „mindestens 4 von 5 entscheiden, ohne die App zu verlassen, und finden sie“ (Q8). Er blockiert den Bau nicht; seine Ergebnisse kommen, sobald er lief, unter `## Comments` und als Korrektur in die Tickets.
 
 ## Comments
+- 2026-12-14, Runde 2: [Abnahme und Rückgabe](../prototype/prueffluss/README.md) durchgeklickt. Diff mit der Git-Leiste abgeglichen (Q21). Die Abnahme durch den Nutzer steht aus.
 - 2026-12-14, Runde 1: [Clickdummy](../prototype/prueffluss/clickdummy.html), Anleitung und Fragen an die Runde im [README](../prototype/prueffluss/README.md). Befund nebenbei: In diesem Repo stehen 290 offene Tickets in „Verify“, alle ohne Belege.
