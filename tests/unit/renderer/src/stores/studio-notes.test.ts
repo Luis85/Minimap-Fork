@@ -196,7 +196,7 @@ describe('Rückmeldungen in der Oberfläche (design-studio/15)', () => {
     request('area')
     await flushPromises()
     expect(store.draftNote).toMatchObject({ area: { x: 0, y: 10, scrollY: 0 }, captureId: 'cp-01m9k00000000000aa' })
-    store.cancel()
+    await store.cancel()
     expect(fakeApi().browser.discardCapture).toHaveBeenCalledWith({ captureId: 'cp-01m9k00000000000aa' })
     expect(store.draft).toBeNull()
   })
@@ -211,7 +211,7 @@ describe('Rückmeldungen in der Oberfläche (design-studio/15)', () => {
     expect(store.columnClosed).toBe(false)
     expect(fakeApi().browser.discardCapture).not.toHaveBeenCalled()
     expect(store.draft).toEqual(draft)
-    store.cancel()
+    await store.cancel()
     store.edit(known)
     expect(store.draftNote?.id).toBe(known)
   })
@@ -377,7 +377,7 @@ it('verwirft nach dem Schließen des letzten Tabs nur die Aufnahme des Entwurfs'
   notes.setText('Probe')
   await tabs.closeTab(tabs.activeId!)
   expect(fakeApi().browser.discardCapture).not.toHaveBeenCalled()
-  notes.cancel()
+  await notes.cancel()
   expect(fakeApi().browser.discardCapture).toHaveBeenCalledExactlyOnceWith({ captureId: 'cp-01m9k00000000000aa' })
   expect(fakeApi().browser.save).toHaveBeenLastCalledWith({ tabs: [], active: 0, draft: null })
 })
@@ -422,3 +422,47 @@ it.each(['geschlossen', 'andere Route', 'unbekannt'])(
     expect(tabs.active).toMatchObject({ source: dev, prototypeId: proto })
   }
 )
+
+it('behält beim gescheiterten Verwerfen Entwurf und Aufnahme bis zur Bestätigung', async () => {
+  const notes = useStudioNotesStore()
+  const tabs = useBrowserTabsStore()
+  request('area')
+  await flushPromises()
+  notes.setText('Behalten')
+  const before = notes.draft
+  fakeApi().answer(browser.save, () => false)
+  await notes.cancel()
+  expect(notes.draft).toEqual(before)
+  expect(fakeApi().browser.discardCapture).not.toHaveBeenCalled()
+  let finish!: (value: boolean) => void
+  const pending = new Promise<boolean>((resolve) => {
+    finish = resolve
+  })
+  fakeApi().answer(browser.save, () => pending)
+  const retry = notes.cancel()
+  await notes.cancel()
+  await notes.save()
+  expect(fakeApi().studioNotes.create).not.toHaveBeenCalled()
+  expect(fakeApi().browser.discardCapture).not.toHaveBeenCalled()
+  tabs.setViewport({ preset: 'mobile' })
+  finish(true)
+  await retry
+  await flushPromises()
+  expect(notes.draft).toBeNull()
+  expect(fakeApi().browser.save.mock.calls.at(-1)?.[0].draft).toBeNull()
+  expect(fakeApi().browser.discardCapture).toHaveBeenCalledExactlyOnceWith({ captureId: 'cp-01m9k00000000000aa' })
+})
+
+it('verwirft während des Anlegens keine Aufnahme', async () => {
+  const notes = useStudioNotesStore()
+  request('area')
+  await flushPromises()
+  notes.setText('Anlegen')
+  fakeApi().answer(studioNotes.create, () => ({ ok: true, version: 'v', revision: 1 }))
+  const pending = notes.save()
+  await notes.cancel()
+  await pending
+  expect(fakeApi().studioNotes.create).toHaveBeenCalledTimes(1)
+  expect(fakeApi().browser.discardCapture).not.toHaveBeenCalled()
+  expect(notes.draft).toBeNull()
+})

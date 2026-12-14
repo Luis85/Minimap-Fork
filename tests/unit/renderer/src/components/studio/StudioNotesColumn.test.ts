@@ -7,6 +7,7 @@ import { useDrawerStore } from '@src/renderer/src/stores/drawer'
 import { useSidebarStore } from '@src/renderer/src/stores/sidebar'
 import { useStudioNotesStore } from '@src/renderer/src/stores/studio-notes'
 import { useStudioAnchoringStore } from '@src/renderer/src/stores/studio-anchoring'
+import { browser } from '@src/shared/contract/browser'
 import { emptyGuest } from '@src/shared/browser'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { emptyNotes, type NoteEntry } from '@src/shared/studio/note'
@@ -263,4 +264,17 @@ describe('Rechte Leiste mit Reitern bei 1030 px (N6)', () => {
     expect(wrapper.find('[data-notes-scope]').exists()).toBe(true)
     expect(wrapper.find('.column-head').exists()).toBe(false)
   })
+})
+
+it('zeigt beim gescheiterten Verwerfen den Fehler und bietet einen neuen Versuch an', async () => {
+  const { wrapper, api } = await mountColumn()
+  await wrapper.findAll('[data-note-row]')[0]!.trigger('click')
+  api.answer(browser.save, () => false)
+  await wrapper.get('textarea').trigger('keydown', { key: 'Escape' })
+  await flushPromises()
+  expect(wrapper.get('[role="alert"]').text()).toContain('nicht verworfen')
+  api.answer(browser.save, () => true)
+  await wrapper.get('[data-note-discard]').trigger('click')
+  await flushPromises()
+  expect(wrapper.find('[data-note-editor]').exists()).toBe(false)
 })

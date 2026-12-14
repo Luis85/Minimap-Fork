@@ -22,9 +22,8 @@ import {
   storedTab,
   type BrowserTab
 } from '../browser/tabs'
-import type { GuestFrame } from '../browser/viewport'
-import { m } from '../composables/use-i18n'
-import { useDialogsStore } from './dialogs'
+import { sameViewport, type GuestFrame } from '../browser/viewport'
+import { createDraftPersistence } from '../composables/use-studio-draft'
 import { useViewStore } from './view'
 import { followOnce } from '../composables/use-followers'
 
@@ -50,8 +49,9 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
   const limited = ref(false)
   const mode = ref<BrowserMode>('browse')
   const draft = shallowRef<CommentDraft | null>(null)
-  const unsaved = ref(false)
-  let generationOfSave = 0
+  const { unsaved, persist, protectDraft, discardDraft, resetPersistence } = createDraftPersistence(draft, (value) =>
+    api.browser.save(stored(value))
+  )
   /**
    * Der Rahmen der Seite je Tab, wie die Gastfläche ihn zuletzt gerechnet hat
    * (design-studio/12): Layoutgröße und Maßstab für die Markierungen (13, 14).
@@ -66,7 +66,13 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
   let restoring: Promise<void> | undefined
 
   const active = computed(() => tabs.value.find((tab) => tab.id === activeId.value))
-  const atDraft = computed(() => !!draft.value && showsOrigin(active.value, draft.value.tab))
+  const atDraft = computed(
+    () =>
+      !!draft.value &&
+      !!active.value &&
+      showsOrigin(active.value, draft.value.tab) &&
+      sameViewport(active.value.viewport, draft.value.tab.viewport)
+  )
   /** Der Rahmen des aktiven Tabs; `scale` rechnet zwischen Rahmen (CSS-Pixel der App) und Seite um. */
   const activeFrame = computed(() => (activeId.value ? frames.value.get(activeId.value) : undefined))
 
@@ -77,7 +83,7 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
   }
 
   /** Nur Tabs mit Quelle kommen zurück; ein leerer Tab ist nach dem Neustart nichts wert, ein Prüftab auch nicht. */
-  function stored(): StoredBrowserTabs {
+  function stored(value: CommentDraft | null): StoredBrowserTabs {
     const kept = tabs.value.filter((tab) => tab.source && !tab.check)
     return {
       tabs: kept.map((tab) => storedTab(tab)!),
@@ -85,28 +91,8 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
         kept.findIndex((tab) => tab.id === activeId.value),
         0
       ),
-      draft: draft.value
+      draft: value
     }
-  }
-
-  async function persist(): Promise<boolean> {
-    const generation = ++generationOfSave
-    const saved = await api.browser.save(stored()).catch(() => false)
-    if (generation === generationOfSave) unsaved.value = !saved && !!draft.value
-    return saved
-  }
-
-  /** Erst die bestätigte Fassung darf den Tab verlassen. Bei späterer Eingabe erneut sichern. */
-  async function protectDraft(): Promise<boolean> {
-    while (draft.value) {
-      const current = draft.value
-      const saved = await persist()
-      if (!draft.value) return false
-      if (current !== draft.value) continue
-      if (saved) return true
-      if (!(await useDialogsStore().confirm(m().browser.draftFailure))) return false
-    }
-    return true
   }
 
   /** Das Ergebnis eines Ladens: ein Grund bleibt am Tab, bis ein neues Dokument kommt. */
@@ -369,7 +355,9 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
 
   async function resumeDraft(): Promise<void> {
     const resume = draft.value?.tab
-    if (resume) await openTab(resume.source, { ...resume, resume })
+    if (!resume) return
+    if (active.value?.opened && showsOrigin(active.value, resume)) return setViewport(resume.viewport)
+    await openTab(resume.source, { ...resume, resume })
   }
 
   function onGuest(guest: GuestState): void {
@@ -412,8 +400,7 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
     limited.value = false
     mode.value = 'browse'
     draft.value = null
-    generationOfSave++
-    unsaved.value = false
+    resetPersistence()
     returnTo = undefined
     restoring = undefined
   }
@@ -441,6 +428,7 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
     unsaved,
     atDraft,
     resumeDraft,
+    discardDraft,
     follow,
     restore,
     activate,

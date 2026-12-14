@@ -125,6 +125,8 @@ export const studio: StudioMessages = {
       chars: (count) => `${count} / 2,000`,
       save: 'Save',
       cancel: 'Discard',
+      discardFailed: 'Draft not discarded. The local change could not be saved.',
+      retryDiscard: 'Retry discard',
       areaAt: (width, height, x, y) => `Area ${width} × ${height} at ${x}, ${y}`,
       changed: (revision) => `Changed in the meantime · r${revision}`,
       loadCurrent: 'Load current version',

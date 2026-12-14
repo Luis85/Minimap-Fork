@@ -49,6 +49,7 @@ const viewport = computed(() => {
   return preset ? `${words[preset]} · ${text}` : text
 })
 const reason = computed(() => {
+  if (store.discardFailed) return words.value.editor.discardFailed
   const why = store.problem
   if (!why) return undefined
   const reasons: Partial<Record<string, string>> = t.value.studio.reasons
@@ -70,7 +71,7 @@ function keydown(event: KeyboardEvent): void {
   } else if (event.key === 'Escape') {
     event.preventDefault()
     event.stopPropagation()
-    store.cancel()
+    void store.cancel()
   }
 }
 </script>
@@ -93,6 +94,7 @@ function keydown(event: KeyboardEvent): void {
       ref="field"
       class="comment-field"
       :value="text"
+      :readonly="store.saving"
       :maxlength="MAX_COMMENT"
       :aria-label="words.editor.comment"
       :placeholder="words.editor.comment"
@@ -102,13 +104,17 @@ function keydown(event: KeyboardEvent): void {
     <span v-if="reason" class="reason" role="alert" data-note-problem>{{ reason }}</span>
     <span class="chars">{{ words.editor.chars(text.length) }}</span>
     <div v-if="editing" class="actions">
-      <button type="button" class="button" @click="store.setReview(editing.id, nextReview)">
+      <button type="button" class="button" :disabled="store.saving" @click="store.setReview(editing.id, nextReview)">
         {{ nextReview === 'open' ? words.reopen : words.resolve }}
       </button>
-      <button type="button" class="button" @click="store.remove(editing.id)">{{ words.delete }}</button>
+      <button type="button" class="button" :disabled="store.saving" @click="store.remove(editing.id)">
+        {{ words.delete }}
+      </button>
     </div>
     <div class="actions end">
-      <button type="button" class="button" @click="store.cancel()">{{ words.editor.cancel }}</button>
+      <button type="button" class="button" :disabled="store.saving" data-note-discard @click="store.cancel()">
+        {{ store.discardFailed ? words.editor.retryDiscard : words.editor.cancel }}
+      </button>
       <button
         type="button"
         class="button"

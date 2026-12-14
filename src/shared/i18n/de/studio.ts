@@ -135,6 +135,8 @@ export const studio = {
       chars: (count: number) => `${count} / 2.000`,
       save: 'Speichern',
       cancel: 'Verwerfen',
+      discardFailed: 'Entwurf nicht verworfen. Die lokale Änderung konnte nicht gespeichert werden.',
+      retryDiscard: 'Erneut verwerfen',
       areaAt: (width: number, height: number, x: number, y: number) => `Bereich ${width} × ${height} bei ${x}, ${y}`,
       changed: (revision: number) => `Inzwischen geändert · r${revision}`,
       loadCurrent: 'Aktuellen Stand laden',
