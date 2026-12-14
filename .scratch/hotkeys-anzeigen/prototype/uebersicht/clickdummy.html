@@ -157,7 +157,7 @@ dialog.keys.two { --keys-width: 880px; }
   </div>
 </div>
 
-<dialog class="keys two" id="keys" aria-labelledby="keys-title"></dialog>
+<dialog class="keys one" id="keys" aria-labelledby="keys-title"></dialog>
 
 <aside class="proto-panel" id="proto-panel" aria-label="Prototyp-Steuerung" hidden>
   <header><strong>Clickdummy Tastenkürzel</strong>
@@ -178,11 +178,11 @@ dialog.keys.two { --keys-width: 880px; }
     </div>
     <h2>Anordnung</h2>
     <div class="proto-row" id="opt-cols">
-      <label><input type="radio" name="cols" value="two" checked> Zwei Spalten (880 px)</label>
-      <label><input type="radio" name="cols" value="one"> Eine Spalte (600 px)</label>
+      <label><input type="radio" name="cols" value="two"> Zwei Spalten (880 px)</label>
+      <label><input type="radio" name="cols" value="one" checked> Eine Spalte (600 px)</label>
     </div>
     <div class="proto-row">
-      <label><input type="checkbox" id="opt-where"> Ort als zweite Angabe in der Zeile</label>
+      <label><input type="checkbox" id="opt-where" checked> Ort als zweite Angabe in der Zeile</label>
     </div>
     <div class="proto-row"><button type="button" class="button" id="proto-reset">Zurücksetzen</button></div>
     <h2>Was passiert ist</h2>
@@ -269,7 +269,7 @@ const WORDS = {
 }
 
 /* ---------- Zustand ---------- */
-const S = { host: 'darwin', lang: 'de', cols: 'two', where: false, query: '', log: [] }
+const S = { host: 'darwin', lang: 'de', cols: 'one', where: true, query: '', log: [] }
 
 /* Wie keyLabel() in src/shared/command-keys.ts: Mod → Cmd/Ctrl, Control → Ctrl, Command → Cmd. */
 function label(spec) {
@@ -396,7 +396,7 @@ function syncControls() {
   document.getElementById('opt-where').checked = S.where
 }
 document.getElementById('proto-reset').addEventListener('click', () => {
-  Object.assign(S, { host: 'darwin', lang: 'de', cols: 'two', where: false, query: '', log: [] })
+  Object.assign(S, { host: 'darwin', lang: 'de', cols: 'one', where: true, query: '', log: [] })
   syncControls(); termText.textContent = ''; if (dlg.open) closeKeys()
   document.getElementById('proto-log').innerHTML = '<li>Noch nichts.</li>'
 })
@@ -406,7 +406,7 @@ const hash = new URLSearchParams(location.hash.slice(1))
 if (hash.get('host')) S.host = hash.get('host')
 if (hash.get('lang')) S.lang = hash.get('lang')
 if (hash.get('cols')) S.cols = hash.get('cols')
-if (hash.has('where')) S.where = true
+if (hash.has('where')) S.where = hash.get('where') !== '0'
 syncControls()
 if (hash.has('panel')) setPanel(true)
 if (hash.has('open') || hash.has('q')) { openKeys('Adresse'); if (hash.get('q')) { S.query = hash.get('q'); document.getElementById('keys-q').value = S.query; renderDialog({ keepFocus: true }) } }

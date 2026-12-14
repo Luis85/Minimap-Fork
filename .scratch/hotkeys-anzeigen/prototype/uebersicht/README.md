@@ -11,6 +11,6 @@ Zum Durchklicken:
 3. „Hilfe“ in der Titelzeile steht für das Menü Hilfe → Tastenkürzel.
 4. Im Filter tippen: nach Aktion („speichern“), Bereich („board“) oder Taste („shift+r“, „cmd+k“). Esc leert zuerst den Filter, dann schließt es; ↑/↓ rollen die Liste.
 
-Die Leiste **Prototyp** oben rechts schaltet System (macOS, Windows mit Terminal-Abschnitt, Linux), Sprache, eine oder zwei Spalten und „Ort als zweite Angabe“ (etwa „Esc · Leseansicht, Vorschau“), und zeigt, was passiert ist.
+Die Leiste **Prototyp** oben rechts schaltet System (macOS, Windows mit Terminal-Abschnitt, Linux), Sprache, eine Spalte (gewählt) oder zwei und „Ort als zweite Angabe“ (gewählt, an) (etwa „Esc · Leseansicht, Vorschau“), und zeigt, was passiert ist.
 
-Direkt in einen Zustand springen: `#open`, `#open&host=win32`, `#open&host=win32&cols=one`, `#q=shift`, `#q=zzz` (keine Treffer), `#open&lang=en&host=linux&where`, `&panel` öffnet die Leiste.
+Direkt in einen Zustand springen: `#open`, `#open&host=win32`, `#open&cols=two&where=0` (verworfene Variante), `#q=shift`, `#q=zzz` (keine Treffer), `#open&lang=en&host=linux&where`, `&panel` öffnet die Leiste.
