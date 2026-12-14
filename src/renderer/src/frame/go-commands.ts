@@ -45,6 +45,8 @@ type GoPlan =
   | { do: 'backToGrid' }
   /** Ein Ribbon-Bereich wählen (app-rahmen/64, 65) und zeigen, was er unter „Gehe zu“ mitbringt. */
   | ({ do: 'area'; area: RibbonArea } & AreaStep)
+  /** Die Seite „Einstellungen“ (app-rahmen/75, Entscheidung 27). */
+  | { do: 'settings' }
   /** Öffnet die Session, im Vollbild über die gemeinsame Leiste, sonst über das Raster. */
   | { do: 'openSession'; session: Session }
   /** Ein Hinweis statt einer Aktion; `notice` ist der Schlüssel in `environment.view`. */
@@ -120,6 +122,8 @@ export function planGo(command: GoCommand, state: GoState): GoPlan {
   switch (command) {
     case 'backToGrid':
       return { do: 'backToGrid' }
+    case 'settings':
+      return { do: 'settings' }
     case 'nextNeedsYou': {
       const next = nextNeedingYou(state.sessions, state.currentId, state.canOpen)
       return next ? { do: 'openSession', session: next } : { do: 'notice', notice: 'noneNeedsYou' }

@@ -64,6 +64,12 @@ describe('Ribbon: Klick auf einen Bereich (Entscheidung 4)', () => {
     expect(chooseArea('worktrees', 'explorer')).toEqual({ do: 'show', area: 'worktrees', overview: false })
   })
 
+  it('auf der Seite Einstellungen verlässt jeder Bereich die Seite, auch der gewählte, ohne einzuklappen (Entscheidung 28)', () => {
+    expect(chooseArea('sessions', 'sessions', true)).toEqual({ do: 'show', area: 'sessions', overview: true })
+    expect(chooseArea('features', 'sessions', true)).toEqual({ do: 'show', area: 'features', overview: true })
+    expect(chooseArea('explorer', 'explorer', true)).toEqual({ do: 'show', area: 'explorer', overview: false })
+  })
+
   it('Übersichten haben alle außer Dateien und Worktrees', () => {
     expect(RIBBON_AREAS.filter((area) => !hasOverview(area))).toEqual(['explorer', 'worktrees'])
   })

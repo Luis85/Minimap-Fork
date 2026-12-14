@@ -8,6 +8,8 @@
  * zurück davor, solange ein Eintrag offen ist (`frame/sidebar-heading.ts`). Die
  * Aktionen je Bereich wie `AREA_ACTIONS` im Clickdummy; „Alle zuklappen“ in Sessions und
  * das Plus im Studio meldet die Kopfzeile, weil Baum und Menü der Seitenleiste gehören.
+ * Über der Gliederung der Seite Einstellungen (`area="settings"`, app-rahmen/75) steht nur
+ * der Name als Text, ohne Aktionen.
  */
 import { computed } from 'vue'
 import type { RibbonArea } from '../../../../shared/ribbon-areas'
@@ -21,7 +23,8 @@ import { useWorkspaceSwitcherStore, workspaceSwitcherId } from '../../stores/wor
 import AppIcon from '../ui/AppIcon.vue'
 import SessionFilterMenu from '../sessions/SessionFilterMenu.vue'
 
-const props = defineProps<{ area: RibbonArea }>()
+/** Ein Ribbon-Bereich oder die Gliederung der Seite Einstellungen (`settings`, app-rahmen/75): Name als Text, keine Aktionen. */
+const props = defineProps<{ area: RibbonArea | 'settings' }>()
 const emit = defineEmits<{ collapse: []; 'add-prototype': [opener: HTMLElement] }>()
 
 const t = useMessages()
@@ -62,7 +65,7 @@ const plus = (label: string, run: HeadingAction['run'], more: Partial<HeadingAct
 })
 
 /** Die Aktionen je Bereich, in dieser Reihenfolge; in Sessions Filtern zwischen Plus und Alle zuklappen. */
-const AREA_ACTIONS: Record<RibbonArea, () => HeadingSlot[]> = {
+const AREA_ACTIONS: Record<RibbonArea | 'settings', () => HeadingSlot[]> = {
   workspace: () => [
     plus(t.value.workspace.switch, (opener) => switcher.show(opener, 'start'), { popup: 'dialog', switcher: true })
   ],
@@ -79,13 +82,17 @@ const AREA_ACTIONS: Record<RibbonArea, () => HeadingSlot[]> = {
   explorer: () => [collapse()],
   // Kein Plus, bis „Neuer Worktree“ als eigene Aktion entschieden ist (Spec, Offen).
   worktrees: () => [],
-  studio: () => [plus(t.value.studio.add, (opener) => emit('add-prototype', opener), { popup: 'menu' })]
+  studio: () => [plus(t.value.studio.add, (opener) => emit('add-prototype', opener), { popup: 'menu' })],
+  settings: () => []
 }
 const buttons = computed(() => AREA_ACTIONS[props.area]())
 
-const name = computed(() => t.value.sidebar.ribbon.areas[props.area])
+const name = computed(() =>
+  props.area === 'settings' ? t.value.sidebar.ribbon.settings : t.value.sidebar.ribbon.areas[props.area]
+)
 const link = computed(() => {
   const view = mainView.view
+  if (props.area === 'settings') return undefined
   return headingLink(props.area, {
     kind: view.kind,
     epic: mainView.epic,

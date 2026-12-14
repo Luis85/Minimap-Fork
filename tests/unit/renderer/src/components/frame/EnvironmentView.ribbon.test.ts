@@ -1,5 +1,7 @@
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { effectScope } from 'vue'
+import { useSidebarActions } from '@src/renderer/src/composables/use-sidebar-actions'
 import { useSidebarStore } from '@src/renderer/src/stores/sidebar'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { useViewHistoryStore } from '@src/renderer/src/stores/view-history'
@@ -75,7 +77,7 @@ describe('EnvironmentView: Seite „Einstellungen“ (app-rahmen/65, Entscheidun
     expect(heading.text()).toBe('Einstellungen')
     expect(document.activeElement).toBe(heading.element)
     expect(wrapper.get('#ribbon-settings').attributes('aria-current')).toBe('page')
-    // Der gewählte Bereich und seine Seitenleiste bleiben.
+    // Der gewählte Bereich bleibt gewählt; die Seitenleiste zeigt die Gliederung (app-rahmen/75).
     expect(wrapper.get('#ribbon-sessions').attributes('aria-current')).toBe('true')
     expect(closed(wrapper)).toBe(false)
 
@@ -87,5 +89,51 @@ describe('EnvironmentView: Seite „Einstellungen“ (app-rahmen/65, Entscheidun
     await history.forward()
     await flushPromises()
     expect(useViewStore().page).toBe('settings')
+  })
+})
+
+describe('EnvironmentView: Ribbon auf der Seite Einstellungen (app-rahmen/75, Entscheidung 28)', () => {
+  it('ein Klick auf den gewählten Bereich verlässt die Seite und zeigt ihn, ohne die Seitenleiste einzuklappen', async () => {
+    const { wrapper } = await view()
+    await click(wrapper, '#ribbon-sessions')
+    await click(wrapper, '#ribbon-settings')
+    expect(useViewStore().page).toBe('settings')
+    await click(wrapper, '#ribbon-sessions')
+    expect(useViewStore().page).toBeUndefined()
+    expect(useViewStore().view.kind).toBe('grid')
+    expect(closed(wrapper)).toBe(false)
+    expect(wrapper.get('#ribbon-sessions').attributes('aria-current')).toBe('true')
+  })
+
+  it('ein Bereich ohne Übersicht verlässt die Seite ebenso; der Hauptbereich geht ins Raster', async () => {
+    const { wrapper } = await view()
+    await click(wrapper, '#ribbon-settings')
+    await click(wrapper, '#ribbon-explorer')
+    expect(useViewStore().page).toBeUndefined()
+    expect(useSidebarStore().areaOf(environment.path)).toBe('explorer')
+    expect(closed(wrapper)).toBe(false)
+  })
+
+  it('„Gehe zu → Einstellungen“ öffnet die Seite mit Fokus auf der Überschrift (Entscheidung 27)', async () => {
+    const { wrapper, api } = await view()
+    api.emit('app.commandRequested', 'go-settings')
+    await flushPromises()
+    expect(useViewStore().page).toBe('settings')
+    expect(document.activeElement).toBe(wrapper.get('.settings-page h1').element)
+  })
+
+  it('ein Sprung zu einer Gruppe öffnet die Seite mit Fokus auf deren h2 statt des h1; der Verlauf kennt nur die Seite', async () => {
+    const { wrapper } = await view()
+    const actions = effectScope().run(() => useSidebarActions())!
+    await actions.settings('documents')
+    await flushPromises()
+    expect(useViewStore().page).toBe('settings')
+    expect(document.activeElement).toBe(wrapper.get('#settings-documents-heading').element)
+    await actions.settings('folder')
+    await flushPromises()
+    expect(document.activeElement).toBe(wrapper.get('#settings-folder-heading').element)
+    await useViewHistoryStore().back()
+    await flushPromises()
+    expect(useViewStore().page).toBeUndefined()
   })
 })

@@ -20,6 +20,8 @@ const props = defineProps<{
   groups?: readonly SideListGroup[]
   label: string
   empty: string
+  /** Was `aria-current` am offenen Eintrag sagt; die Gliederung der Einstellungen nennt `location` (app-rahmen/75). */
+  currentToken?: 'true' | 'location'
 }>()
 const emit = defineEmits<{ open: [key: string] }>()
 
@@ -92,7 +94,7 @@ defineExpose({ focusList })
           :tabindex="row.key === activeKey ? 0 : -1"
           :data-key="row.key"
           :aria-label="spoken(row)"
-          :aria-current="row.current ? 'true' : undefined"
+          :aria-current="row.current ? (currentToken ?? 'true') : undefined"
           @click="emit('open', row.key)"
         >
           <AppIcon v-if="row.icon" :name="row.icon" class="small" />

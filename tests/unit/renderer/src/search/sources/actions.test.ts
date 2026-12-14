@@ -97,6 +97,19 @@ describe('Quelle „Aktionen“ aus dem Befehlsregister (suche/02, Q3)', () => {
     }
   )
 
+  it.each([
+    ['de', 'Einstellungen'],
+    ['en', 'Settings']
+  ] as const)(
+    'findet „Gehe zu → Einstellungen“ unter seinem Titel mit Symbol settings (%s, app-rahmen/75)',
+    (lang, title) => {
+      const { actions } = source({ messages: messagesFor(lang) })
+      const hit = actions.search(title, signal).find((one) => one.id === 'go-settings')
+      expect(hit).toEqual(expect.objectContaining({ id: 'go-settings', icon: 'settings', keys: undefined }))
+      expect(hit!.parts.map(({ text }) => text).join('')).toBe(title)
+    }
+  )
+
   it('findet unscharf und markiert den Treffer', () => {
     const { actions } = source()
     const hits = actions.search('teil', signal)

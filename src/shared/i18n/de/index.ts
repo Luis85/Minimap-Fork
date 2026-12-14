@@ -36,6 +36,7 @@ import { nativeGit } from './native-git'
 import { nativeReferences } from './native-references'
 import { sessionDialogs } from './sessionDialogs'
 import { setup } from './setup'
+import { settingsPage } from './settings-page'
 import { sidebar } from './sidebar'
 import { start } from './start'
 import { studio } from './studio'
@@ -102,6 +103,7 @@ export const de = {
   workspace,
   setup,
   sidebar,
+  settingsPage,
   studio,
   search,
   autopilot

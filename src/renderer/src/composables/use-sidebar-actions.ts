@@ -7,6 +7,8 @@ import { useInboxAttentionStore } from '../stores/inbox-attention'
 import { useInboxChatOpenStore } from '../stores/inbox-chat-open'
 import { useNewSessionStore } from '../stores/new-session'
 import { useRecentItemsStore } from '../stores/recent-items'
+import { useSettingsPageStore } from '../stores/settings-page'
+import type { SettingsGroup } from '../settings/settings-groups'
 import { useSessionsStore } from '../stores/sessions'
 import { useTerminalsStore } from '../stores/terminals'
 import { useViewStore } from '../stores/view'
@@ -71,6 +73,7 @@ export function useSidebarActions() {
   const quickStartHere = useQuickStartHere()
   const attention = useInboxAttentionStore()
   const chatOpen = useInboxChatOpenStore()
+  const settingsPage = useSettingsPageStore()
   const { openSession: open, focus: focusItem } = useItemDetail()
 
   /** Ein Ticket aus dem Baum im Board, auch aus dem Vollbild. */
@@ -106,11 +109,25 @@ export function useSidebarActions() {
       drag.closePicker()
       await mainView.navigate([{ type: 'park' }, { type: 'page', kind: 'studio' }])
     },
-    /** Die Seite „Einstellungen“ aus dem Ribbon (app-rahmen/65, Entscheidung 15). */
-    async settings(): Promise<void> {
+    /**
+     * Die Seite „Einstellungen“ aus dem Ribbon und „Gehe zu“ (app-rahmen/65, 75); mit `group`
+     * rollt sie zu dieser Gruppe und gibt ihrem `h2` den Fokus. Steht die Seite schon, ist der
+     * Sprung kein neuer Schritt für Zurück und Vor.
+     */
+    async settings(group?: SettingsGroup): Promise<void> {
       drawer.close()
       drag.closePicker()
-      await mainView.navigate([{ type: 'park' }, { type: 'page', kind: 'settings' }])
+      const shown =
+        mainView.page === 'settings' ||
+        (await mainView.navigate([{ type: 'park' }, { type: 'page', kind: 'settings' }]))
+      if (shown && group) settingsPage.jumpTo(group)
+    },
+    /**
+     * Ein Bereich ohne Übersicht (Dateien, Worktrees) aus dem Ribbon verlässt die Seite
+     * Einstellungen (Entscheidung 28): zurück zur Anordnung, sonst ins Raster.
+     */
+    async leaveSettings(): Promise<void> {
+      if (mainView.page === 'settings') await mainView.navigate([{ type: 'grid' }, { type: 'unpark' }])
     },
     /** „Daneben öffnen“ im Baum: rechts neben dem aktiven Feld; ohne Anordnung wie ein Klick. */
     openBeside(session: Session): void {

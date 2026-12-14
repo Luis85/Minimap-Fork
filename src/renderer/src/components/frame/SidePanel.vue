@@ -7,7 +7,8 @@
  * hier ihre Einträge (`SidebarWorkspaceList.vue`, `SidebarFeatureList.vue`, app-rahmen/70;
  * `SidebarInboxList.vue`, `SidebarWorkflowList.vue`, app-rahmen/71). Jeder Bereich beginnt mit seiner
  * Kopfzeile (`SidebarHeading.vue`, app-rahmen/66): Name und Aktionen; die Region heißt
- * nach ihr. Was Baum und Explorer auslösen, führt sie selbst aus
+ * nach ihr. Solange die Seite Einstellungen steht, zeigt sie deren Gliederung
+ * (`SettingsOutline.vue`, app-rahmen/75). Was Baum und Explorer auslösen, führt sie selbst aus
  * (`use-sidebar-actions.ts`, app-rahmen/51). Am rechten Rand lässt sich die Breite
  * ändern, außer im schmalen Fenster: Dort ist sie eine Schublade.
  */
@@ -21,9 +22,11 @@ import { useDialogsStore } from '../../stores/dialogs'
 import { useDrawerStore } from '../../stores/drawer'
 import { useExplorerStore } from '../../stores/explorer'
 import { useSidebarStore } from '../../stores/sidebar'
+import { useViewStore } from '../../stores/view'
 import FileExplorer from '../explorer/FileExplorer.vue'
 import SessionTree from '../sessions/SessionTree.vue'
 import WorktreeList from '../sessions/WorktreeList.vue'
+import SettingsOutline from '../settings/SettingsOutline.vue'
 import StudioPanel from '../studio/StudioPanel.vue'
 import SidebarFeatureList from './SidebarFeatureList.vue'
 import SidebarHeading from './SidebarHeading.vue'
@@ -45,6 +48,7 @@ const sidebar = useSidebarStore()
 const drawer = useDrawerStore()
 const actions = useSidebarActions()
 const dialogs = useDialogsStore()
+const mainView = useViewStore()
 
 /** `/` im Bereich Sessions (suche/07, Q27); der Baum nimmt die Taste an seinen Zeilen schon selbst. */
 function slashSearch(event: KeyboardEvent): void {
@@ -60,9 +64,15 @@ const workspaceList = useTemplateRef('workspaceList')
 const featureList = useTemplateRef('featureList')
 const inboxList = useTemplateRef('inboxList')
 const workflowList = useTemplateRef('workflowList')
+const settingsOutline = useTemplateRef('settingsOutline')
 
 /** Der gewählte Bereich dieses Ordners, über einen Neustart hinweg (Store `sidebar.ts`). */
 const area = computed<RibbonArea>(() => sidebar.areaOf(props.environmentPath))
+/**
+ * Was die Seitenleiste zeigt: Solange die Seite Einstellungen steht, deren Gliederung
+ * (Entscheidung 26), sonst den gewählten Bereich; der bleibt gemerkt und kehrt danach zurück.
+ */
+const shown = computed<RibbonArea | 'settings'>(() => (mainView.page === 'settings' ? 'settings' : area.value))
 /** Je Bereich, wie der Fokus in seinen Baum oder seine Liste kommt. */
 const focusers: Record<RibbonArea, () => void> = {
   sessions: () => sessionTree.value?.focusTree(),
@@ -93,7 +103,8 @@ function reveal(sessionId: SessionId): void {
 /** Der Fokus in den Baum des gewählten Bereichs, etwa beim Öffnen der Schublade. */
 async function focusCurrent(): Promise<void> {
   await nextTick()
-  focusers[area.value]()
+  if (shown.value === 'settings') settingsOutline.value?.focusList()
+  else focusers[area.value]()
 }
 
 defineExpose({ reveal, focusCurrent })
@@ -102,7 +113,7 @@ defineExpose({ reveal, focusCurrent })
 <template>
   <div class="side-panel">
     <div
-      v-show="area === 'explorer'"
+      v-show="shown === 'explorer'"
       id="sidebar-panel-explorer"
       class="area-panel"
       role="region"
@@ -112,7 +123,7 @@ defineExpose({ reveal, focusCurrent })
       <FileExplorer :environment-name="environmentName" @open-file="actions.openedFile" />
     </div>
     <div
-      v-show="area === 'workspace'"
+      v-show="shown === 'workspace'"
       id="sidebar-panel-workspace"
       class="area-panel"
       role="region"
@@ -122,7 +133,7 @@ defineExpose({ reveal, focusCurrent })
       <SidebarWorkspaceList ref="workspaceList" />
     </div>
     <div
-      v-show="area === 'sessions'"
+      v-show="shown === 'sessions'"
       id="sidebar-panel-sessions"
       class="area-panel"
       role="region"
@@ -143,7 +154,7 @@ defineExpose({ reveal, focusCurrent })
       />
     </div>
     <div
-      v-show="area === 'features'"
+      v-show="shown === 'features'"
       id="sidebar-panel-features"
       class="area-panel"
       role="region"
@@ -153,7 +164,7 @@ defineExpose({ reveal, focusCurrent })
       <SidebarFeatureList ref="featureList" />
     </div>
     <div
-      v-show="area === 'worktrees'"
+      v-show="shown === 'worktrees'"
       id="sidebar-panel-worktrees"
       class="area-panel"
       role="region"
@@ -163,7 +174,7 @@ defineExpose({ reveal, focusCurrent })
       <WorktreeList ref="worktreeList" @open-worktree="actions.openWorktree" @open-session="actions.open" />
     </div>
     <div
-      v-show="area === 'studio'"
+      v-show="shown === 'studio'"
       id="sidebar-panel-studio"
       class="area-panel"
       role="region"
@@ -173,7 +184,7 @@ defineExpose({ reveal, focusCurrent })
       <StudioPanel ref="studioPanel" />
     </div>
     <div
-      v-show="area === 'inbox'"
+      v-show="shown === 'inbox'"
       id="sidebar-panel-inbox"
       class="area-panel"
       role="region"
@@ -183,14 +194,24 @@ defineExpose({ reveal, focusCurrent })
       <SidebarInboxList ref="inboxList" />
     </div>
     <div
-      v-show="area === 'workflows'"
+      v-show="shown === 'workflows'"
       id="sidebar-panel-workflows"
       class="area-panel"
       role="region"
       aria-labelledby="sidebar-heading-workflows"
     >
       <SidebarHeading area="workflows" />
-      <SidebarWorkflowList ref="workflowList" :shown="area === 'workflows'" />
+      <SidebarWorkflowList ref="workflowList" :shown="shown === 'workflows'" />
+    </div>
+    <div
+      v-show="shown === 'settings'"
+      id="sidebar-panel-settings"
+      class="area-panel"
+      role="region"
+      aria-labelledby="sidebar-heading-settings"
+    >
+      <SidebarHeading area="settings" />
+      <SettingsOutline ref="settingsOutline" />
     </div>
     <SidebarResizer
       v-if="!drawer.narrow"

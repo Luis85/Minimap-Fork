@@ -153,6 +153,8 @@ export const appMenuCommands = {
   'go-workflows': go('workflows', 'areas'),
   'go-worktrees': go('worktrees', 'areas'),
   'go-studio': go('studio', 'areas'),
+  // Die Seite Einstellungen (app-rahmen/75, Entscheidung 27): ohne Kürzel, wie die Bereiche ohne.
+  'go-settings': go('settings', 'areas'),
   // Das aktive Feld teilen und vergrößern (app-rahmen/38, 42): dieselben Tasten wie im ⋯-Menü des Feldes.
   'go-splitRight': go('splitRight', 'pane', paneMenuCommands['pane-split-right'].keys),
   'go-splitDown': go('splitDown', 'pane', paneMenuCommands['pane-split-down'].keys),

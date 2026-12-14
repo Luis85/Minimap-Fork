@@ -17,6 +17,7 @@ describe('Einträge, die das Menü der App nachschaltet (technik/140)', () => {
       'go-paneRight',
       'go-paneUp',
       'go-sessions',
+      'go-settings',
       'go-splitDown',
       'go-splitRight',
       'go-studio',

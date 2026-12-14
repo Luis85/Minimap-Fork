@@ -1,0 +1,13 @@
+/** Die Seite „Einstellungen“ (app-rahmen/75); die Überschrift ist `sidebar.ribbon.settings`. */
+export const settingsPage = {
+  /** Die Gruppen der Seite und der Gliederung; „Anbieter“ kommt mit app-rahmen/76. */
+  groups: { general: 'Allgemein', documents: 'Dokumente', folder: 'Dieser Ordner' },
+  images: 'Freigaben externer Bilder',
+  decisions: { allow: 'Erlaubt', block: 'Blockiert' },
+  remove: 'Entfernen',
+  removeHost: (host: string) => `Freigabe für ${host} entfernen`,
+  noImages: 'Keine Freigaben',
+  autopilot: 'Autopilot-Einstellungen'
+}
+
+export type SettingsPageMessages = typeof settingsPage

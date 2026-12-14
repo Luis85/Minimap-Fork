@@ -11,6 +11,7 @@ import { useOverlaysStore } from './overlays'
 import type { SessionId } from '../../../shared/brands'
 import type { PaneId } from '../../../shared/pane'
 import type { SearchTab } from '../search/app-search'
+import type { AutopilotTab } from '../autopilot/autopilot-dialog'
 
 /** Die Dialoge des Workflow-Boards (`workflow-dialogs.ts`); `epic` sind die zu Epics (workflow-board/50). */
 export type BoardDialog =
@@ -46,8 +47,11 @@ type OpenDialog =
   /** „Neue Session mit Datei…“ (session-templates/08): die Auswahl der Vorlagen, danach „Neue Session“. */
   | { kind: 'file-session'; paths: string[]; mention: string }
   | { kind: 'board'; dialog: BoardDialog }
-  /** Der Dialog „Autopilot“ aus dem Kopf von „Sessions“ (always-on-agents/08). */
-  | { kind: 'autopilot' }
+  /**
+   * Der Dialog „Autopilot“ aus dem Kopf von „Sessions“ (always-on-agents/08); mit `tab` auf
+   * diesem Reiter, etwa `settings` von der Seite Einstellungen (app-rahmen/75), sonst `tickets`.
+   */
+  | { kind: 'autopilot'; tab?: AutopilotTab | undefined }
 
 /**
  * Das leere Feld, aus dem „Datei wählen“ die Suche öffnete; `owner`: die

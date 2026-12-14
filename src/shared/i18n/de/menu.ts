@@ -46,6 +46,7 @@ export const menu = {
     workflows: 'Workflows',
     worktrees: 'Worktrees',
     studio: 'Studio',
+    settings: 'Einstellungen',
     splitRight: 'Rechts teilen',
     splitDown: 'Unten teilen',
     maximize: 'Feld vergrößern oder wiederherstellen',

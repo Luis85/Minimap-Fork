@@ -35,6 +35,7 @@ export const menu: MenuMessages = {
     workflows: 'Workflows',
     worktrees: 'Worktrees',
     studio: 'Studio',
+    settings: 'Settings',
     splitRight: 'Split Right',
     splitDown: 'Split Down',
     maximize: 'Maximize or Restore Pane',

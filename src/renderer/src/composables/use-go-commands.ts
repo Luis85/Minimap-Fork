@@ -9,7 +9,7 @@ import { useOverlaysStore } from '../stores/overlays'
 import { useTerminalsStore } from '../stores/terminals'
 import { useViewStore } from '../stores/view'
 import { useMessages } from './use-i18n'
-import { useOpenSession } from './use-sidebar-actions'
+import { useOpenSession, useSidebarActions } from './use-sidebar-actions'
 import type { SessionId } from '../../../shared/brands'
 
 /** Der Schritt, den `planGo` nennt. */
@@ -44,6 +44,7 @@ export function useGoCommands(context: GoContext): ReturnType<typeof goHandlers>
   const overlays = useOverlaysStore()
   const notices = useNoticesStore()
   const t = useMessages()
+  const actions = useSidebarActions()
 
   /** Teilen, Vergrößern, Schließen und Nachbarfeld wählen am aktiven Feld (aus `planGo`). */
   function goInPane(action: PaneAction): void {
@@ -67,6 +68,7 @@ export function useGoCommands(context: GoContext): ReturnType<typeof goHandlers>
       drag.closePicker()
       void context.showArea(area, { overview, focus })
     },
+    settings: () => void actions.settings(),
     openSession: (plan) => {
       // „Nächste Session, die dich braucht“: öffnen und im Baum aufdecken.
       openSession(plan.session)

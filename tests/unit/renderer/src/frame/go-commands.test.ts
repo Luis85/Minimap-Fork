@@ -36,12 +36,24 @@ describe('Gehe zu: Befehle aus dem Menü und über Kürzel', () => {
     expect(planGo('studio', state())).toEqual({ do: 'area', area: 'studio', overview: true, focus: true })
   })
 
+  it('„Einstellungen“ öffnet die Seite Einstellungen; kein Ribbon-Bereich (app-rahmen/75)', () => {
+    expect(planGo('settings', state())).toEqual({ do: 'settings' })
+    expect(planGo('settings', state({ covered: true }))).toEqual({ do: 'nothing' })
+  })
+
   it('IDs und Kürzel von Explorer, Sessions und Feature Backlog bleiben; die neuen Bereiche haben keins', () => {
     expect(appMenuKeys('win32', 'go-explorer')).toBe('Control+Shift+E')
     expect(appMenuKeys('win32', 'go-sessions')).toBe('Control+Shift+S')
     expect(appMenuKeys('win32', 'go-features')).toBe('Control+Shift+F')
     expect(appMenuKeys('darwin', 'go-explorer')).toBe('Command+Shift+E')
-    for (const id of ['go-workspace', 'go-inbox', 'go-workflows', 'go-worktrees', 'go-studio'] as const) {
+    for (const id of [
+      'go-workspace',
+      'go-inbox',
+      'go-workflows',
+      'go-worktrees',
+      'go-studio',
+      'go-settings'
+    ] as const) {
       expect(appMenuKeys('win32', id)).toBe('')
       expect(appMenuKeys('darwin', id)).toBe('')
     }

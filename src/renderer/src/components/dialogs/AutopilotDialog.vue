@@ -30,6 +30,7 @@ import AutopilotSubtitle from './AutopilotSubtitle.vue'
 import AutopilotTickets from './AutopilotTickets.vue'
 import './autopilot-dialog.css'
 
+const props = defineProps<{ tab?: AutopilotTab | undefined }>()
 const emit = defineEmits<{ close: [] }>()
 
 const autopilot = useAutopilotStore()
@@ -37,7 +38,8 @@ const board = useWorkflowStateStore()
 const templates = useWorkflowTemplatesStore()
 const t = useMessages()
 
-const tab = ref<AutopilotTab>('tickets')
+// Ohne Angabe auf „Tickets“; von der Seite Einstellungen auf „Einstellungen“ (app-rahmen/75).
+const tab = ref<AutopilotTab>(props.tab ?? 'tickets')
 const draft = shallowRef<AutopilotDraft>()
 const busy = ref(false)
 const failure = ref<string>()

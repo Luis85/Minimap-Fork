@@ -76,6 +76,7 @@ const ICONS: Partial<Record<AppMenuCommandId | UiCommandId, SearchIcon>> = {
   'go-workflows': 'play',
   'go-worktrees': 'branch',
   'go-studio': 'code',
+  'go-settings': 'settings',
   'go-splitRight': 'panel',
   'go-splitDown': 'panel',
   'go-maximize': 'panel',

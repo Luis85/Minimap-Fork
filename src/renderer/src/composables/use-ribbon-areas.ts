@@ -1,6 +1,7 @@
 import type { RibbonArea } from '../../../shared/ribbon-areas'
 import { chooseArea } from '../frame/ribbon'
 import { useSidebarStore } from '../stores/sidebar'
+import { useViewStore } from '../stores/view'
 import { useSidebarActions } from './use-sidebar-actions'
 
 /** Was das Wählen eines Bereichs von der Umgebung braucht (`EnvironmentView.vue`). */
@@ -32,10 +33,13 @@ interface AreaStep {
 export function useRibbonAreas(context: AreaContext) {
   const sidebar = useSidebarStore()
   const actions = useSidebarActions()
+  const mainView = useViewStore()
 
   async function show(area: RibbonArea, { overview, focus, reveal = focus }: AreaStep): Promise<void> {
     sidebar.setArea(context.folder(), area)
     if (overview && area !== 'explorer' && area !== 'worktrees') await actions.overview(area)
+    // Ohne Übersicht, die sie ablöst, verlässt der Bereich die Seite Einstellungen (Entscheidung 28).
+    else await actions.leaveSettings()
     if (reveal) await context.reveal()
     if (focus) await context.focusPanel()
   }
@@ -43,10 +47,11 @@ export function useRibbonAreas(context: AreaContext) {
   /**
    * Klick im Ribbon: Der gewählte Bereich klappt die Seitenleiste ein und aus (Entscheidung 4,
    * im schmalen Fenster die Schublade, app-rahmen/68), ein anderer zeigt sich mit
-   * ausgeklappter Seitenleiste oder offener Schublade und seiner Übersicht darunter.
+   * ausgeklappter Seitenleiste oder offener Schublade und seiner Übersicht darunter. Steht
+   * die Seite Einstellungen, verlässt jeder Bereich sie, auch der gewählte (Entscheidung 28).
    */
   async function choose(area: RibbonArea): Promise<void> {
-    const choice = chooseArea(area, sidebar.areaOf(context.folder()))
+    const choice = chooseArea(area, sidebar.areaOf(context.folder()), mainView.page === 'settings')
     if (choice.do === 'toggle') return context.toggle()
     await show(choice.area, { overview: choice.overview, focus: false })
     await context.reveal('ribbon')

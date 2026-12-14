@@ -57,8 +57,12 @@ type RibbonChoice =
   /** Ein anderer: wählen, Seitenleiste ausklappen und, wo es eine gibt, seine Übersicht zeigen. */
   | { do: 'show'; area: RibbonArea; overview: boolean }
 
-export function chooseArea(area: RibbonArea, current: RibbonArea): RibbonChoice {
-  return area === current ? { do: 'toggle' } : { do: 'show', area, overview: hasOverview(area) }
+/**
+ * Steht die Seite Einstellungen (`onSettings`), zeigt sich jeder Bereich, auch der gewählte,
+ * ohne die Seitenleiste einzuklappen (Entscheidung 28); `use-ribbon-areas.ts` verlässt die Seite.
+ */
+export function chooseArea(area: RibbonArea, current: RibbonArea, onSettings = false): RibbonChoice {
+  return area === current && !onSettings ? { do: 'toggle' } : { do: 'show', area, overview: hasOverview(area) }
 }
 
 /** Wohin Pfeil hoch und runter, Pos1 und Ende den Fokus im Ribbon bewegen; `undefined`: keine solche Taste. */
