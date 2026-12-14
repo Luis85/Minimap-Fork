@@ -63,6 +63,8 @@ export const providerSettings = {
   codexLogin: 'codex login',
   claudeInstall: 'npm install -g @anthropic-ai/claude-code',
   claude: 'Claude Code',
+  claudeShort: 'Claude',
+  gemini: 'Gemini',
   codex: 'Codex',
   active: 'Enabled',
   inactive: 'Disabled',
