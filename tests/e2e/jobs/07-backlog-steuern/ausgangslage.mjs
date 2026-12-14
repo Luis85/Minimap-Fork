@@ -1,12 +1,13 @@
 // Ausgangslage für Job 07 „Backlog steuern“ (job.md): Nordlicht und dazu das Feature Alpha unter `.scratch/`
 // mit drei Tickets im alten Format, frisch vor jeder Journey. Was eine Journey an Einstellungen, Konfiguration
 // oder Dateien außerhalb von `.scratch/` ändert, stellt `afterEach` zurück.
-import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, readdir, realpath, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
+import { projectName } from '../../fixtures/fixtures.mjs'
 import { byRole, e2eRoot, expect, find, inPage, keys, test, waitUntil } from '../../support/harness.mjs'
 import { host } from '../../support/driver.mjs'
 import { project } from '../../support/shared.mjs'
-import { setSettings } from '../../support/start-state.mjs'
+import { restoreAgents, setSettings } from '../../support/start-state.mjs'
 
 export { agentsFile } from '../../support/start-state.mjs'
 
@@ -130,3 +131,105 @@ export async function answerTrust(key) {
 /** Temporäre Dateien, die neben den Tickets liegen blieben. */
 export const leftovers = async () =>
   (await readdir(dirname(ticket('02-zwei.md')))).filter((name) => name.endsWith('.tmp'))
+
+/** Antworten von git für den Autopilot (`git-antworten.json` im Testprofil, tests/fakes/platform.ts). */
+const answersFile = join(e2eRoot, 'git-antworten.json')
+/** Neben dem Ordner legt Minimap die Worktrees an; der des Tickets #02 heißt `alpha-02`. */
+const worktreesDir = join(e2eRoot, `${projectName}.worktrees`)
+export const autopilotWorktree = join(worktreesDir, 'alpha-02')
+/** Die Session, die das Ersatzteil von `claude --bg` für den Autopilot startet. */
+export const autopilotSession = '00000000-0000-4000-8000-000000000030'
+/** Wie Git Ordner nennt: unter Windows mit `/`. */
+const gitPath = (path) => path.replaceAll('\\', '/')
+const head = 'd'.repeat(40)
+
+/** Ein Repo auf `main` ohne Worktrees; #02 ist nicht committet, darum kopiert Minimap es in den neuen Worktree. */
+const freshRepo = () => [
+  { args: ['--version'], stdout: 'git version 2.48.1\n' },
+  { args: ['rev-parse', '--verify', '--quiet', 'HEAD'], cwd: project, stdout: `${head}\n` },
+  { args: ['symbolic-ref', '--quiet', '--short', 'HEAD'], cwd: project, stdout: 'main\n' },
+  { args: ['for-each-ref', '--format=%(refname)', 'refs/heads'], cwd: project, stdout: 'refs/heads/main\n' },
+  {
+    args: ['-c', 'core.longpaths=true', 'worktree', 'list', '--porcelain'],
+    cwd: project,
+    stdout: `worktree ${gitPath(project)}\nHEAD ${head}\nbranch refs/heads/main\n\n`
+  },
+  {
+    args: ['-c', 'core.longpaths=true', 'worktree', 'add', '--no-track', '--lock', '-b', '*', '--', '*', 'main'],
+    cwd: project,
+    stdout: '',
+    addsWorktree: true
+  },
+  {
+    args: ['--no-optional-locks', 'status', '--porcelain=v2', '--branch', '-z'],
+    stdout: `# branch.oid ${head}\0# branch.head main\0? .scratch/alpha/issues/02-zwei.md\0`
+  },
+  { args: ['rev-list', '--count', '*', '--'], cwd: project, stdout: '0\n' }
+]
+
+/** Die App-Daten des Autopilots: Schalter je Ordner und Verlauf der Läufe. */
+const autopilotFiles = async () => {
+  const userData = await host.paths.userData()
+  return { config: join(userData, 'autopilot.json'), runs: join(userData, 'autopilot-runs.json') }
+}
+/** Der Schlüssel des Ordners in den App-Daten (`folderKey`): unter Windows mit `/` und klein. */
+const folderKey = async () => {
+  const path = await realpath(project)
+  return process.platform === 'win32' ? gitPath(path).toLowerCase() : path
+}
+
+/** Der gespeicherte Schalter des Autopilots für Nordlicht. */
+export async function autopilotSavedOn() {
+  const text = await readFile((await autopilotFiles()).config, 'utf8').catch(() => '{}')
+  return JSON.parse(text)[await folderKey()]?.config?.on
+}
+
+/** Schaltet den Autopilot für Nordlicht ein, wie ein früherer „Einschalten“; vor `openProject()` aufrufen. */
+export async function autopilotOn() {
+  const config = {
+    trigger: 'ready',
+    scope: { kind: 'all' },
+    on: true,
+    concurrency: 1,
+    templates: { 'auto-ticket': 'autopilot-ersatz' }
+  }
+  await writeFile((await autopilotFiles()).config, JSON.stringify({ [await folderKey()]: { config } }))
+}
+
+/** Die Läufe des Autopilots für Nordlicht, wie der Verlauf sie hält. */
+export async function autopilotRuns() {
+  const text = await readFile((await autopilotFiles()).runs, 'utf8').catch(() => '{}')
+  return JSON.parse(text)[await folderKey()] ?? []
+}
+
+/**
+ * Hooks für die Journeys des Autopilots, nach `useStartState()`: git antwortet, und die Vorlage des Einstiegs
+ * `auto-ticket` lässt das Ersatzteil von `claude --bg` sofort starten. `startPage` (aus `nordlicht()`) schließt
+ * vorher das Fenster der Umgebung: Beide Journeys starten dieselbe Session im selben Worktree, und erst mit dem
+ * Fenster endet die Reservierung der Arbeitskopie. `afterEach` schaltet den Autopilot aus, sonst holte er im
+ * selben Hauptprozess in der nächsten Journey wieder #02.
+ */
+export function useAutopilot(startPage) {
+  test.beforeEach(async () => {
+    await startPage()
+    await writeFile(answersFile, JSON.stringify(freshRepo()))
+    await mkdir(join(minimapDir, 'templates'), { recursive: true })
+    await writeFile(
+      join(minimapDir, 'templates', 'autopilot-ersatz.md'),
+      '---\nname: "Autopilot-Ersatz"\nentries:\n  - auto-ticket\ndefault:\n  - auto-ticket\n---\n\nAutopilot-Ersatz für {{datei}}\n'
+    )
+  })
+  test.afterEach(async () => {
+    await inPage(async () => {
+      const config = await window.minimap.autopilot.config()
+      await window.minimap.autopilot.saveConfig({ ...config, on: false })
+    }).catch(() => {})
+    const { config, runs } = await autopilotFiles()
+    await rm(config, { force: true })
+    await rm(runs, { force: true })
+    await restoreAgents()
+    await rm(answersFile, { force: true })
+    // Ein Terminal, das eben noch im Worktree lief, hält den Ordner unter Windows kurz fest.
+    await rm(worktreesDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+  })
+}
