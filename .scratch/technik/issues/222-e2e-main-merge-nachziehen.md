@@ -48,7 +48,7 @@ Zeilen der alten Dateien: Stand e6ab7522e (Basis des Merges), je Hunk der Anfang
 | 07:233 | Je Helfer: Verlauf `['erstes', 'ESRCH']`, neue PID, Mitschrift leer; `console.log`; `clearTrace` im `finally` | 07-d | `wenn-das-anhaengen-scheitert.e2e.mjs:169` (alle drei Behauptungen); `console.log` und `shownAt` nicht übertragen (Diagnose) |
 | 08:34 | Quelltext mit CodeMirror (`.cm-content`), zurück über „Lesen“ | 08-a → Job 04 UC 1, Schritte 5 bis 8 („Gerendert“ zurück: Unit) | nichts zu tun: der Schritt „Quelltext“ (`04-…/datei-ansehen.e2e.mjs:90`) prüfte schon vor dem Merge nur den Text `# Nordlicht`, nicht die Farbe; „Lesen“ prüft `tests/unit/renderer/src/components/preview/FilePreview.test.ts:103` (von main angepasst, grün) |
 | 08:295 | Absatzbreite an `p[data-source-block]` | 08-e → Job 04 UC 1, Abzweig „Breites Markdown …“ | `datei-ansehen.e2e.mjs:22` (`markdownWidths`, Schritt `:126`) |
-| 10:98 | Zeilennummern im Quelltext: `.cm-lineNumbers` | 10-a → gestrichen (`FilePreview.test.ts:163`, `:170`, `:177`) | nichts zu tun: die Unit-Tests sind von main angepasst und grün |
+| 10:98 | Zeilennummern im Quelltext: `.cm-lineNumbers` | 10-a → gestrichen (`FilePreview.test.ts:175`, `:182`, `:189`) | nichts zu tun: die Unit-Tests sind von main angepasst und grün |
 | 10:115 | `[Ausweg](../ausserhalb.md)` in `Fremd.md` | 10-b → Job 04 UC 5, Abzweig „Markdown und SVG …“ | `04-…/fremde-inhalte-ansehen.e2e.mjs:231` |
 | 10:131 | Lokale Links wechseln das Feld, verlassen nie das Fenster (dateien/59): „Dateilink“ zeigt README, nichts an den Browser; „Ausweg“ bleibt | 10-b | `fremde-inhalte-ansehen.e2e.mjs:252`, `:258`, `:265` (drei Schritte statt einem) |
 | 12:286 | Combobox „Modell“ im Dialog „Neue Session“ | 12-c → Job 05 UC 4, Schritte 4 und 5 | `05-…/neue-session-mit-datei.e2e.mjs:41` (Schritt „Weiter“, „Modell“ war in der Journey bisher nicht geprüft) |
@@ -70,7 +70,7 @@ Zeilen der alten Dateien: Stand e6ab7522e (Basis des Merges), je Hunk der Anfang
 | `jobs/02-…/beendete-fortsetzen.e2e.mjs:16` | Rückfrage zum zweiten Schreiber vor dem Fortsetzen (main), sie verdeckte die Meldung | Schritt mit `writerQuestion`, dann `confirmParallel` |
 | `jobs/03-…/kuerzel-aus-dem-terminal.e2e.mjs:40` | Zurück ins Raster ist jetzt Strg+Umschalt+R; G öffnete die Git-Leiste, die im Profil offen blieb | R |
 | `jobs/03-…/neue-session-starten.e2e.mjs:23`, `:65` | Rückfrage zum zweiten Schreiber nach „Starten“, „Neue Session“, vor der Frage nach dem Vertrauen und nach „In Minimap bestätigen“ | je ein Schritt bzw. eine Rückfrage im Schritt |
-| `jobs/03-…/session-umbenennen.e2e.mjs:34` | Folge von `kuerzel…`: die dort per G geöffnete Git-Leiste blieb offen, das Terminal wurde schmaler, die Kopfzeile der nachgebauten Eingabe brach um, und die App sah keine leere Eingabe („Die Eingabe der Session ist nicht leer …“) | keiner nötig; mit R bleibt die Leiste zu (allein und im Lauf grün) |
+| `jobs/03-…/session-umbenennen.e2e.mjs:34` | vermutlich Folge von `kuerzel…` (nicht einzeln belegt): die dort per G geöffnete Git-Leiste blieb offen, das Terminal wurde schmaler, die Kopfzeile der nachgebauten Eingabe brach um, und die App sah keine leere Eingabe („Die Eingabe der Session ist nicht leer …“) | keiner nötig; mit R bleibt die Leiste zu; danach allein und im ganzen Lauf grün |
 | `jobs/04-…/datei-ansehen.e2e.mjs:61`, `:112`; `fremde-inhalte-ansehen.e2e.mjs:285` | Überschriften im gelesenen Markdown tragen Knöpfe, ihr zugänglicher Name ist „Nordlicht Abschnitt „Nordlicht“ umschalten Aktionen für „Nordlicht““ | `previewHeading` in `04-…/ausgangslage.mjs` erkennt die Überschrift am Anfang des Namens |
 | `jobs/04-…/fremde-inhalte-ansehen.e2e.mjs:218` | „Dateilink“ öffnet jetzt README.md im Feld (dateien/59), „Netzlink“ stand nicht mehr da | Hunk 10:131 übertragen (drei Schritte) |
 | `jobs/11-…/shell-uebersteht-das-neuladen.e2e.mjs:44` | `fake-shell.cjs` (main, A-F6): ^C beendet zuerst nur `warten` und meldet `WARTEN ENDE` erst nach `close`; `ticken` läuft weiter | zwei Schritte: Strg+C → `WARTEN ENDE`, noch einmal → `TICKEN ENDE` |
@@ -94,8 +94,8 @@ Job 03 statt Job 06 oder 11: Der Nutzer startet einen Agenten und tippt ihm (Job
 
 | Fall | Ursache | Fix |
 | --- | --- | --- |
-| `jobs/04-…/fremde-inhalte-ansehen.e2e.mjs:218`, Schritt „Datei ändert sich …“ (`:270`) | Über dem gelesenen Markdown steht jetzt die Lesezeit („3 Wörter · 1 Min. Lesezeit“), `toHaveText` sah sie mit | `toContainText` |
-| `jobs/10-…/ueber-die-lupe-oeffnen.e2e.mjs:40` | `EPERM` beim `rm` im `afterEach` (`.scratch/ziel/issues`): Unter Windows hält der Dateiwächter den Ordner kurz | `10-…/ausgangslage.mjs`: `rm` mit `maxRetries` |
+| `jobs/04-…/fremde-inhalte-ansehen.e2e.mjs:218`, Schritt „Datei ändert sich …“ (`:270`) | Über dem gelesenen Markdown steht jetzt die Lesezeit („3 Wörter · 1 Min. Lesezeit“), `toHaveText` sah sie mit | `toContainText`, dazu `not.toContainText('Netzlink')` |
+| `jobs/10-…/ueber-die-lupe-oeffnen.e2e.mjs:40` | `EPERM` beim `rm` im `afterEach` (`.scratch/ziel/issues`), vermutlich hält die App den Ordner unter Windows kurz offen (nicht belegt) | `10-…/ausgangslage.mjs`: `rm` mit `maxRetries` |
 | `jobs/11-…/ausgabe-der-shell-nutzen.e2e.mjs:68` (im ersten Lauf: Anker 3 statt höchstens 2) | einmal rot, danach grün; kein Bezug zum Merge erkennbar | nicht geändert, beobachten |
 
 **Prüfung**

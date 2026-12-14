@@ -46,7 +46,7 @@ export function useStartState() {
 
   test.afterEach(async () => {
     await restoreAgents()
-    // Unter Windows hält der Dateiwächter der App einen eben gelesenen Ordner kurz fest (EPERM): erneut versuchen.
+    // Unter Windows meldet `rm` dabei gelegentlich EPERM, vermutlich hält die App den Ordner kurz offen: erneut versuchen.
     await Promise.all(
       [...created].map((path) => rm(inProject(path), { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }))
     )
