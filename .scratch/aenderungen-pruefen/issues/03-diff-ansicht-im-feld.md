@@ -19,5 +19,6 @@
 - [ ] Unit-Tests für die Komponente und die reine Aufbereitung; ein E2E-Fall in den Worktree-Fällen.
 - [ ] Auf schmalen Flächen startet die Dateiliste eingeklappt (Q25). „Dateien“ öffnet sie. Position und beide Navigationsknöpfe bleiben auch bei geschlossener Liste sichtbar.
 - [ ] „Gesehen“ erhält Tastaturfokus und Leseposition. Beim Dateiwechsel bleibt der Fokus in der Navigation.
+- [ ] „Dateien filtern …“ durchsucht Dateinamen und Pfade einschließlich alter Namen bei Umbenennung. Die Suche ignoriert Großschreibung. Die Liste zeigt Trefferzahl und Leerzustand, die Navigation durchläuft nur Treffer. Esc leert die Suche (Q28).
 
 ## Comments

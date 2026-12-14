@@ -102,6 +102,14 @@ Herleitung und Wortlaut in [01](issues/01-umfang-klaeren.md) unter „Comments�
 - **Q26** Der Auftrag steht immer offen über den Kriterien. Jede Zeile beginnt links mit dem Belegstatus als Wort. Rechts davon steht das Kriterium, der zugehörige Beleg direkt darunter. Noch nicht abgehakte Kriterien heißen zusätzlich „Offen“.
 - **Q27** Ein eigener Reiter „Runbook“ gibt je Ticket eine Übersicht über alle Schritte bis zur Auslieferung, einschließlich Pull Requests, Befehlen, Deployments und manuellen Schritten ([07](issues/07-runbook.md)). Das Runbook beschreibt Schritte. Eine automatische Ausführung, eine Anbindung an einen Anbieter und die Art der Speicherung sind damit noch nicht entschieden.
 
+### Clickdummy, Runde 7
+
+- **Q28** Im Dateibereich von „Änderungen“ filtert ein Suchfeld nach Dateiname und Pfad. Die Treffer bestimmen die Reihenfolge der Dateinavigation. Die Zähler im Reiter haben dieselbe Grundlinie wie der Name.
+- **Q29** „Prüfnotizen“ erlaubt Notizen für das gesamte Ticket, auch ohne Worktree. Die Ansicht zeigt zuerst Ticketnotizen und dann Zeilennotizen nach Datei. Mehrzeiliger Text und lange Pfade bleiben vollständig zugänglich.
+- **Q30** Die erste gespeicherte Prüfnotiz legt in der Inbox einen Chat für dieses Ticket an. Alle weiteren Prüfnotizen desselben Tickets gehören in denselben Chat. Ein Button öffnet ihn in der rechten Seitenleiste. Das Ticket bleibt im Hauptbereich. Siehe [08](issues/08-pruefchat.md).
+- **Q31** Ein Notizeintrag im Chat erzeugt keine Zustellung und aktiviert keinen Agenten. Erst „Senden“ im Chat adressiert einen Agenten. Entwürfe bleiben bis zum Speichern oder zur bestätigten Übernahme lokal.
+- **Q32** Die Rückgabe verknüpft den ganzen Chat als Kontext. Die Auswahl der einzelnen Notiztexte für den Kommentar bleibt unabhängig davon möglich. Der Verweis umfasst den Verlauf mit Korrekturen und früheren Fassungen. Im Entwurf wird die Chat-Verknüpfung beim Abwählen einer Notiz ebenfalls abgewählt und kann bewusst wieder gesetzt werden. Die Nacharbeit erhält den Verweis, wenn er im Rückgabekommentar steht.
+
 ## Kandidaten aus der Recherche vom 2026-12-10
 
 | Research-ID | Bedarf | Wohin |

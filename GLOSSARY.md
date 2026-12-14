@@ -290,7 +290,7 @@ Der Abschnitt „Zu prüfen“ ganz oben im *Feature Backlog*: alle Tickets eine
 _Avoid_: Review-Queue, Inbox, Warteschlange
 
 **Prüfnotiz** (_English_: Review note):
-Eine Notiz des Nutzers an einer Zeile oder einem Bereich im Diff von „Änderungen prüfen“. Sie liegt lokal im Benutzerdatenordner, bis „Zurückgeben …“ sie ins Ticket schreibt, und steht auf „veraltet“, wenn sich die Zeilen ändern. Nicht zu verwechseln mit der *Rückmeldung* im Studio. Plan in `.scratch/aenderungen-pruefen/spec.md`.
+Eine Notiz zum ganzen Ticket, zu einer Zeile oder zu einem Bereich im Diff. Gespeicherte Notizen gehören zum gemeinsamen *Chat* des Tickets. Erst „Senden“ erzeugt eine *Zustellung*. „Zurückgeben …“ schreibt die ausgewählten Notizen ins Ticket und kann den Chat verknüpfen. Ändert sich die zugehörige Zeile, steht die Notiz auf „veraltet“. Nicht zu verwechseln mit der *Rückmeldung* im Studio. Plan in `.scratch/aenderungen-pruefen/spec.md`.
 _Avoid_: Kommentar (allein), Review-Kommentar, Annotation
 
 **Prüftab** (_English_: Check tab):

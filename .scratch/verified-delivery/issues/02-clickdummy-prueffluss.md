@@ -17,8 +17,10 @@
 - [ ] Der Test mit fünf Personen ist vorbereitet: Aufgaben, eine absichtlich eingebaute fehlerhafte Änderung und die Regel „mindestens 4 von 5 entscheiden, ohne die App zu verlassen, und finden sie“ (Q8). Er blockiert den Bau nicht; seine Ergebnisse kommen, sobald er lief, unter `## Comments` und als Korrektur in die Tickets.
 - [ ] Der Clickdummy zeigt vorausgewählte Notizentwürfe bei der Rückgabe und die einklappbare Dateiliste mit sichtbarer Navigation auf schmalen Flächen (Q24, Q25).
 - [ ] Der Auftrag bleibt offen über den Kriterien, der Beleg steht unter dem Kriterium, der Stand links (Q26). Der Reiter „Runbook“ zeigt den Weg bis zur Auslieferung (Q27).
+- [ ] Der Entwurf zeigt Dateisuche, ausgerichtete Zähler, Ticketnotizen, den gemeinsamen Chat rechts und die Rückgabe mit Chat-Verweis (Q28–Q32).
 
 ## Comments
+- 2026-12-14, Runde 7: Unabhängige Bewertung von `6ec2d880c` mit 34/40 für den Prüffluss und separat 29/40 für das Runbook. Anschließend [Suche](../prototype/prueffluss/clickdummy.html#ticket=aenderungen-pruefen/03&diff=0&files&path=DiffView), Ticketnotizen und [Chat](../prototype/prueffluss/clickdummy.html#ticket=aenderungen-pruefen/03&notes&chat) ergänzt.
 - 2026-12-14, Runde 6: Unabhängige Folgereview des bisherigen Standes mit 26/40 gegenüber 23/40. Anschließend die Abnahme überarbeitet und das [Runbook](../prototype/prueffluss/clickdummy.html#ticket=aenderungen-pruefen/03&runbook) ergänzt.
 - 2026-12-14, Runde 5: Review und Feinschliff. Entwürfe im Rückgabedialog und eingeklappte Dateiliste auf schmalen Flächen (Q24, Q25).
 - 2026-12-14, Runde 4: Direkter Einstieg aus „Zu prüfen“ in die [Prüfseite](../prototype/prueffluss/clickdummy.html#ticket=aenderungen-pruefen/03) (Q23). Die drei Reiter sind ein Entwurf.

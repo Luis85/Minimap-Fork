@@ -20,5 +20,6 @@
 - [ ] Veraltete, fehlende und unbekannte Belege sind in der Zusammenfassung getrennt gezählt. Tickets ohne Kriterien zeigen „Keine Abnahmekriterien“.
 - [ ] Der Auftrag bleibt über den Kriterien aufgeklappt. Der Stand ist links am Kriterium ausgerichtet, jeder Beleg direkt darunter. Nicht abgehakte Kriterien zeigen zusätzlich „Offen“. Text und Belege bleiben auch bei schmalen Fenstern vollständig lesbar (Q26).
 - [ ] Der Reiter „Runbook“ führt zur Übersicht der Auslieferung aus [07](07-runbook.md).
+- [ ] Im Reiter „Änderungen“ liegen Beschriftung sowie Anzahl der Dateien und Zeilen auf einer Grundlinie. Der Reiterwechsel verschiebt die Leiste nicht (Q28).
 
 ## Comments

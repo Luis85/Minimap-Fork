@@ -1,6 +1,6 @@
 # Prüffluss ausprobieren
 
-[Clickdummy öffnen](clickdummy.html). Die Datei läuft direkt in einem Desktop-Browser. Sie nutzt den Grundstock des [Epics-Clickdummys](../../../workflow-board/prototype/epics/clickdummy.html) (Farben, Schriften, Knöpfe, Dialoge, Feature-Zeilen) und das CSS von `WorktreeFileRow.vue`, `SidebarViews.vue`, `SessionTile.vue`, `TileFacts.vue`, `TicketLink.vue` sowie den Feldkopf aus `frame/pane-bar.css` und die Diff-Stile aus `git-bar/GitDiffPane.vue` und `GitDiffTable.vue`. Grundlage sind die Entscheidungen Q1–Q27 in [`../../spec.md`](../../spec.md) und die Tickets der Bereiche `verified-delivery`, `aenderungen-pruefen` und `pruefliste`.
+[Clickdummy öffnen](clickdummy.html). Die Datei läuft direkt in einem Desktop-Browser. Sie nutzt den Grundstock des [Epics-Clickdummys](../../../workflow-board/prototype/epics/clickdummy.html) (Farben, Schriften, Knöpfe, Dialoge, Feature-Zeilen) und das CSS von `WorktreeFileRow.vue`, `SidebarViews.vue`, `SessionTile.vue`, `TileFacts.vue`, `TicketLink.vue` sowie den Feldkopf aus `frame/pane-bar.css` und die Diff-Stile aus `git-bar/GitDiffPane.vue` und `GitDiffTable.vue`. Grundlage sind die Entscheidungen Q1–Q32 in [`../../spec.md`](../../spec.md) und die Tickets der Bereiche `verified-delivery`, `aenderungen-pruefen` und `pruefliste`.
 
 **Echt:** die Titel und Kriterien der fünf Tickets (zwei echte aus `sessions` und `worktree-management`, drei aus diesem Epic) und im Datensatz „Dieses Repo“ alle 290 offenen Tickets, die am 14.12.2026 in „Verify“ standen, mit Wartezeit seit ihrem letzten Commit. **Erfunden:** Belege, Diffs, Worktrees, Sessions und das Review-Urteil. Nichts wird gespeichert.
 
@@ -15,6 +15,14 @@
 Die Leiste **Prototyp** oben rechts schaltet die Daten („Dieses Repo“, „Nichts zu prüfen“) und die Randfälle für #03 (neuer Commit, offene Änderungen, ohne Review, ohne Worktree, Basis unbekannt, veraltete Prüfnotiz, eine Session braucht dich) und zeigt, was in welche Datei geschrieben würde.
 
 Direkt in einen Zustand springen (auch für Bildschirmfotos): `#real` (290 Tickets), `#empty`, `#view=sessions`, `#ticket=aenderungen-pruefen/03`, `#ticket=aenderungen-pruefen/03&diff=0`, `#ticket=aenderungen-pruefen/03&diff=3&note=12` (Prüfnotiz im Entwurf), `#ticket=aenderungen-pruefen/03&diff=12` (zu groß), `#ticket=aenderungen-pruefen/03&dialog=return`, `#ticket=aenderungen-pruefen/03&dialog=accept`, `#ticket=aenderungen-pruefen/03&commit`, `#ticket=aenderungen-pruefen/03&open&diff=14`, `#ticket=aenderungen-pruefen/03&nowt`, `#ticket=sessions/54`, `&panel` öffnet die Leiste.
+
+## Runde 7 ausprobieren
+
+- [Dateisuche](clickdummy.html#ticket=aenderungen-pruefen/03&diff=0&open&files&path=DiffView) – „DiffView“ findet drei Einträge einschließlich der offenen Änderung. „styles/code.css“ findet den alten Dateinamen. Enter öffnet den ersten Treffer, Esc leert das Feld. Der angezeigte Diff bleibt bis zur Auswahl stehen.
+- [Ticket ohne Worktree](clickdummy.html#ticket=sessions/54&notes) – „Ticketnotiz hinzufügen“, Text eingeben, Strg+Enter. Beim ersten Speichern entsteht ein eigener Chat. Abbrechen speichert nichts.
+- [Prüfnotizen und Chat](clickdummy.html#ticket=aenderungen-pruefen/03&notes&chat) – „Chat“ neben einer Notiz springt zum zugehörigen Eintrag. Der Dateiverweis führt zur Zeile zurück. Änderungen und Löschungen ergänzen den Verlauf. Die Inbox links listet die Prüfchats der Demo.
+- [Rückgabe](clickdummy.html#ticket=aenderungen-pruefen/03&dialog=return) – eine Notiz abwählen. Der Verweis auf den gesamten Verlauf wird mit abgewählt und lässt sich einzeln wieder setzen. Das Protokoll zeigt den Kommentar mit ausgewählten Notizen und gegebenenfalls dem Chat-Verweis.
+- Die Inbox ist simuliert. „Senden“ zeigt eine wartende Zustellung. „Prototyp“ → „Antwort simulieren“ erzeugt im geöffneten Chat eine Beispielantwort. Es werden keine echten Agenten aktiviert, Dateien geschrieben oder Nachrichten verschickt. Beim Neuladen gehen Änderungen verloren.
 
 ## Runde 6 ausprobieren
 
