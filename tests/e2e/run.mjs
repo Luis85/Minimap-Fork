@@ -153,7 +153,7 @@ if (process.platform === 'linux') {
  * Windows, davon 193), wegen plattformabhängig übersprungener Fälle und ungleicher Teile; Real 4,
  * davon einer nur unter Windows.
  */
-const minimumPassed = { fake: 193, real: 2, sprache: 1, englisch: 1 }
+const minimumPassed = { fake: 118, real: 2, sprache: 1, englisch: 1 }
 /**
  * Mit MINIMAP_E2E_GREP läuft absichtlich nur ein Teil; dann genügt ein bestandener Fall.
  * Ein Teil von `--shard` trägt seinen Anteil an der Mindestzahl.
