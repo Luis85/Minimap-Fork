@@ -1,0 +1,20 @@
+# 03: Diff-Ansicht im Feld
+
+**What to build:** Ein Klick auf eine Datei in „Geänderte Dateien“ oder „Offene Änderungen“ der Worktree-Ansicht öffnet ihren Diff im Feld der Vorschau, mit Umschalter „Diff | Datei“, Navigation durch die Dateien und „gesehen“ je Datei.
+
+**Type:** task
+
+**Blocked by:** 02, verified-delivery/02
+
+**Status:** needs-triage
+
+## Abnahmekriterien
+
+- [ ] Der Diff zeigt Zeilennummern alt und neu, `+` und `−` als Zeichen vor der Zeile (Farbe nur zusätzlich) und eingeklappte unveränderte Abschnitte mit „n Zeilen“ zum Aufklappen.
+- [ ] Im Kopf: Pfad, Art als Wort („geändert“, „neu“, „gelöscht“, „umbenannt: alt → neu“), Zeilen dazu und weg, „Datei n von m“ mit Vor und Zurück (auch per Tastatur), Umschalter „Diff | Datei“.
+- [ ] „Gesehen“ je Datei, lokal gemerkt am Inhalt des Diffs; ändert sich der Diff, fällt die Markierung weg. Die Liste zeigt „n von m gesehen“.
+- [ ] Gründe als Wort ohne erklärende Sätze („Zu groß“, „Binärdatei“, „Nicht lesbar“, „Basis unbekannt“), beim Lesen „Wird gelesen …“ mit Kreis.
+- [ ] Bedienbar mit Tastatur und Screenreader (Zeilenart wird vorgelesen); UI-Texte nur aus dem Katalog (de, en).
+- [ ] Unit-Tests für die Komponente und die reine Aufbereitung; ein E2E-Fall in den Worktree-Fällen.
+
+## Comments
