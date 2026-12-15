@@ -8,7 +8,7 @@ stage: verify
 
 **Type:** task
 
-**Status:** claimed
+**Status:** resolved
 
 ## Abnahmekriterien
 
@@ -33,3 +33,5 @@ stage: verify
 ```
 
 Danach Zustandsanzeige und Git-Ersatz vereinfacht und sieben Warnungsfälle ergänzt. Auf `1c0224397` bestanden `npm run check` und `npm run quality:change` gegen ae49e8c39 und a59cd3420. Beide Browser und die serielle Electron-Gesamtprüfung bestanden. [Erstläufe, Gegenproben und Grenzen](../specs/welle-1.md). Zur gemeinsamen Prüfung vorgelegt.
+
+15.12.2026 · Nach gemeinsamer Abnahme ausdrücklich geschlossen. [Prüfung der Welle 1](../specs/welle-1.md), Quellstand `1c0224397`. Die Ausnahme gilt nur für den manuell bestätigten Versuch.
