@@ -85,8 +85,8 @@
       { "from": "settings", "allow": ["page"] },
       { "from": "i18n", "allow": ["settings"] },
       { "from": "workflow", "allow": ["lifecycle", "page"] },
-      { "from": "workflows", "allow": [] },
-      { "from": "studio", "allow": ["page"] },
+      { "from": "workflows", "allow": ["providers"] },
+      { "from": "studio", "allow": ["page", "providers"] },
       // Board und Einrichtung nichts aus dem Explorer (technik/71): Auflösen und Lesen gehen über den Port.
       { "from": "setup", "allow": ["workflow"] },
       { "from": "terminal", "allow": ["page", "providers", "rename"] },
