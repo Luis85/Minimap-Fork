@@ -2120,6 +2120,127 @@ hr {
   }
 }
 
+.launch {
+  max-width: 740px;
+  margin: clamp(28px, 14vh, 165px) auto;
+  padding: 24px;
+  gap: 20px;
+}
+.launch h1 {
+  font-size: var(--text-display);
+  line-height: 1.2;
+}
+.launch textarea {
+  font-size: var(--text-l);
+  resize: vertical;
+  min-height: 110px;
+}
+.launch .box {
+  background: var(--sidebar);
+}
+.launch .button {
+  white-space: normal;
+  text-align: left;
+}
+.lab {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(295px, 32%);
+  gap: 30px;
+  max-width: 1240px;
+  margin: auto;
+  padding: 30px;
+}
+.lab h1 {
+  line-height: 1.35;
+  max-width: 55ch;
+}
+.lab,
+.launch {
+  overflow-wrap: anywhere;
+}
+.lab aside {
+  border-left: 1px solid var(--line);
+  padding-left: 22px;
+}
+.lab aside .row {
+  gap: 4px;
+}
+.lab aside .button {
+  padding-inline: 9px;
+  white-space: normal;
+}
+.lab fieldset {
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-m);
+  padding: 12px;
+  gap: 9px;
+  margin: 0;
+}
+.lab legend {
+  color: var(--muted);
+  font-size: var(--text-m);
+}
+.stage {
+  background: radial-gradient(var(--line) 1px, transparent 1.3px) center/20px 20px var(--inset);
+  border: 1px solid var(--line);
+  min-height: 360px;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  border-radius: var(--radius-m);
+}
+.stage .box {
+  width: min(100%, 510px);
+  min-width: 0;
+}
+.stage .button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.testrow {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  gap: 8px;
+}
+.lab select {
+  max-width: 100%;
+}
+@media (max-width: 980px) {
+  .lab {
+    padding: 16px;
+    gap: 16px;
+  }
+  .lab aside {
+    padding-left: 12px;
+  }
+  .stage {
+    padding: 10px;
+  }
+  .stage .box {
+    padding: 12px;
+  }
+  .lab aside .button {
+    padding-inline: 6px;
+  }
+}
+@media (max-width: 740px) {
+  .lab {
+    grid-template-columns: 1fr;
+  }
+  .lab aside {
+    padding-left: 0;
+    border-left: none;
+  }
+  .stage {
+    min-height: 220px;
+  }
+  .launch {
+    margin: 12px auto;
+  }
+  .launch h1 {
+    font-size: var(--text-l);
+  }
+}
 </style>
 <body><div id="app"></div><dialog id="dialog"></dialog><dialog id="panel"></dialog><div role="status" id="announce"></div>
 <script>
@@ -2200,6 +2321,371 @@ const exampleSteps = [
   'Speichern, verwerfen oder abbrechen',
   'Abbrechen · Text und Ansicht bleiben erhalten'
 ]
+// Ideation im Clickdummy. Die Szenarien laufen ausschließlich lokal.
+const scenarios = [
+  {
+    title: 'Datei verlassen',
+    idea: 'Ich möchte eine geänderte Datei verlassen, ohne meinen Entwurf zu verlieren.',
+    question: 'Wann stört die Rückfrage und wann schützt sie vor Verlust?',
+    task: 'Wechsle die Session und kehre zu deiner Notiz zurück.',
+    choices: ['Rückfrage', 'Entwurf automatisch merken'],
+    risk: 'Was passiert, wenn sich die Datei inzwischen extern geändert hat?',
+    source: 'User Flows · Datei bearbeiten, Abschnitt 18a',
+    labels: ['Session wechseln', 'Zurück zur Datei']
+  },
+  {
+    title: 'Ticket übernehmen',
+    idea: 'Ich möchte im Team sofort sehen, wer gerade welches Ticket bearbeitet.',
+    question: 'Reicht die sichtbare Belegung, um Doppelarbeit zu verhindern?',
+    task: 'Übernimm ein Ticket und wechsle zur zweiten Person.',
+    choices: ['Alle Tickets', 'Nur freie Tickets'],
+    risk: 'Was sieht die zweite Person, wenn der Stand veraltet ist?',
+    source: 'Beispielszenario · Zwei Personen, drei Tickets',
+    labels: ['Übernehmen', 'Freigeben']
+  },
+  {
+    title: 'Schnellerfassung',
+    idea: 'Ich möchte spontane Ideen direkt beim Arbeiten sammeln.',
+    question: 'Welche Angaben braucht es wirklich beim ersten Erfassen?',
+    task: 'Halte einen Gedanken fest und ergänze einen zweiten.',
+    choices: ['Mit Bestätigung', 'Sofort einfügen'],
+    risk: 'Wie erkennst du eine doppelt erfasste Idee?',
+    source: 'Freier Entwurf · Erfassung als Beispielmuster',
+    labels: ['Erfassen', 'Verwerfen']
+  }
+]
+function labState() {
+  return {
+    text: '',
+    research: true,
+    rounds: [],
+    current: 0,
+    tab: 'feedback',
+    draft: '',
+    runs: {},
+    custom: '',
+    choice: 0,
+    kind: -1
+  }
+}
+function openIdea(s, idea, kind) {
+  const l = s.lab
+  const k = kind ?? (/datei|entwurf|speicher/i.test(idea) ? 0 : /team|ticket|zuweis/i.test(idea) ? 1 : 2)
+  l.rounds.push({
+    idea,
+    k,
+    mode: 0,
+    caption: scenarios[k].labels[0],
+    research: l.research,
+    parent: null,
+    comment: '',
+    target: ''
+  })
+  l.current = l.rounds.length - 1
+  prepare(l)
+}
+function suggestChange(text) {
+  const l = S.lab
+  const r = l.rounds[l.current]
+  const rules = [
+    [/mit rückfrage|nachfragen|erst fragen/i, /ohne rückfrage|kein dialog|automatisch|direkt wechseln/i],
+    [/alle tickets|alle anzeigen/i, /nur freie|belegte ausblenden/i],
+    [/mit bestätigung|erst bestätigen/i, /ohne bestätigung|sofort|direkt einfügen/i]
+  ]
+  const mode = rules[r.k].findIndex((pattern) => pattern.test(text))
+  if (mode >= 0) {
+    l.choice = mode
+    $('#revise input[value="' + mode + '"]').checked = true
+  }
+  const label = text.match(/(?:button|aktion|beschriftung)[^„"]{0,30}[„"]([^“"]{1,35})[“"]/i)
+  if (label) {
+    l.custom = label[1]
+    $('#caption').value = l.custom
+  }
+}
+function prepare(l) {
+  const r = l.rounds[l.current]
+  l.choice = r.mode
+  l.custom = r.caption
+  l.draft = r.pending || ''
+  l.tab = 'feedback'
+  l.target = 'Gesamter Ablauf'
+  if (!l.runs[l.current]) restart(l)
+}
+function restart(l) {
+  l.runs[l.current] = {
+    state: 'start',
+    note: 'Rückmeldung für das nächste Review',
+    saved: '',
+    person: 0,
+    owners: [null, 0, null],
+    entries: [],
+    entry: ''
+  }
+}
+function startView() {
+  const l = S.lab
+  return `<main><div class="launch stack"><div class="row">${face(S.active)}<small>${esc(actor().name)} · ${esc(actor().role)}</small></div>
+ <h1>Was möchtest du ausprobieren?</h1>
+ <form id="ideaForm" class="stack box"><textarea aria-label="Feature-Idee" id="ideaText" maxlength="400" required rows="3" placeholder="Meine Idee …">${esc(l.text)}</textarea>
+ <div class="row wrap"><select id="pattern" aria-label="Interaktionsmuster"><option value="-1">Muster automatisch wählen</option>${options(
+   scenarios.map((s) => s.title),
+   l.kind
+ )}</select><label class="row"><input type="checkbox" id="research" ${l.research ? 'checked' : ''}>Feature Research starten · simuliert</label><div class="spacer"></div><button class="button primary">${icon('send')} Clickdummy starten</button></div></form>
+ <div class="row wrap"><small>Beispiele</small>${scenarios.map((v, i) => button('demo:' + i, v.title, '', '')).join('')}</div>
+ ${
+   l.rounds.length
+     ? '<hr><h3>Zuletzt ausprobiert</h3>' +
+       l.rounds
+         .map((r, j) =>
+           button('round:' + j, '#' + (j + 1) + ' · ' + r.idea.slice(0, 42) + ' · ' + scenarios[r.k].choices[r.mode])
+         )
+         .reverse()
+         .join('')
+     : ''
+ }
+ </div></main>`
+}
+function sampleApp(r, u) {
+  const b = (op, caption, disabled = false) => button('test:' + op, caption, '', '', disabled)
+  if (r.k === 0) {
+    if (u.state === 'away')
+      return (
+        '<h2>Session · Review</h2><p class="green">' +
+        (u.saved ? 'Entwurf gemerkt' : 'Datei geschlossen') +
+        '</p>' +
+        b('return', 'Zurück zur Datei')
+      )
+    if (u.state === 'confirm')
+      return (
+        '<h2>Änderungen an Notizen.md?</h2><p>' +
+        esc(u.note) +
+        '</p><div class="row wrap">' +
+        b('keep', 'Entwurf merken') +
+        b('drop', 'Verwerfen') +
+        b('cancel', 'Abbrechen') +
+        '</div>'
+      )
+    return (
+      '<h2>Notizen.md</h2><label>Ungespeicherte Änderungen<textarea id="demoNote" rows="4">' +
+      esc(u.note) +
+      '</textarea></label><div class="row wrap">' +
+      b('switch', r.caption) +
+      (u.state === 'restored' ? '<small class="green">Entwurf wiederhergestellt</small>' : '') +
+      '</div>'
+    )
+  }
+  if (r.k === 1) {
+    const names = ['Mira', 'Jan']
+    return (
+      '<div class="row wrap"><h2>Teamboard</h2><div class="spacer"></div><select id="demoPerson" aria-label="Perspektive">' +
+      options(names, u.person) +
+      '</select></div>' +
+      ['Anmeldung prüfen', 'Suche verfeinern', 'Navigation skizzieren']
+        .map((name, i) => {
+          const who = u.owners[i],
+            mine = who === u.person
+          if (r.mode && who !== null && !mine) return ''
+          return (
+            '<div class="row wrap testrow"><div class="spacer"><b>' +
+            name +
+            '</b><br><small class="' +
+            (who === null ? '' : 'blue') +
+            '">' +
+            (who === null ? 'Frei' : 'In Arbeit bei ' + names[who]) +
+            '</small></div>' +
+            b(i, mine ? 'Freigeben' : r.caption, !mine && who !== null) +
+            '</div>'
+          )
+        })
+        .join('') +
+      (r.mode
+        ? '<small>' +
+          u.owners.filter((x) => x !== null && x !== u.person).length +
+          ' fremde Belegungen ausgeblendet</small>'
+        : '')
+    )
+  }
+  return (
+    '<h2>Ideen sammeln</h2>' +
+    (u.state === 'confirm'
+      ? '<p>' + esc(u.entry) + '</p><div class="row">' + b('keep', 'Übernehmen') + b('cancel', 'Zurück') + '</div>'
+      : '<form class="row wrap" id="capture"><input id="demoEntry" aria-label="Gedanke" class="spacer" maxlength="140" required placeholder="Ein Gedanke …" value="' +
+        esc(u.entry) +
+        '"><button class="button">' +
+        esc(r.caption) +
+        '</button></form>') +
+    u.entries
+      .map(
+        (v, i) =>
+          '<div class="row testrow"><span class="spacer">' +
+          esc(v) +
+          '</span>' +
+          tool('test:' + i, 'Entfernen', 'trash') +
+          '</div>'
+      )
+      .join('')
+  )
+}
+function ideation() {
+  const l = S.lab,
+    r = l.rounds[l.current]
+  if (l.start || !r) return startView()
+  const spec = scenarios[r.k],
+    u = l.runs[l.current],
+    num = l.current + 1
+  const tabs = ['Feedback', 'Research', 'Verlauf']
+    .map((v, i) => button('labtab:' + i, v, '', l.tab === ['feedback', 'research', 'history'][i] ? 'on' : 'quiet'))
+    .join('')
+  const feedback = `<form class="stack" id="revise"><label>Feedback zu<select id="target">${['Gesamter Ablauf', 'Aktion', 'Ergebnis'].map((t) => '<option ' + (l.target === t ? 'selected' : '') + '>' + t + '</option>').join('')}</select></label>
+ <textarea id="thought" aria-label="Feedback" rows="3" maxlength="400" placeholder="Was möchtest du ändern?">${esc(l.draft)}</textarea>
+ <fieldset class="stack"><legend>Nächster Versuch</legend>${spec.choices.map((v, i) => '<label class="row"><input name="proposal" type="radio" value="' + i + '" ' + (l.choice === i ? 'checked' : '') + '>' + v + '</label>').join('')}</fieldset>
+ <label>Beschriftung der Aktion<input id="caption" required maxlength="35" value="${esc(l.custom)}"></label><button class="button primary">Neue Version testen</button></form>`
+  const research = r.research
+    ? `<small>Rechercheentwurf · simuliert</small><h3>Offene Frage</h3><p>${spec.question}</p><h3>Gegenprobe</h3><p>${spec.risk}</p><small>${spec.source}</small>${button('brief', 'Research-Auftrag öffnen', '', '')}`
+    : button('researchNow', 'Feature Research starten', '', '')
+  const history = l.rounds
+    .map(
+      (v, i) =>
+        `<div class="stack testrow">${button('round:' + i, '#' + (i + 1) + ' · ' + scenarios[v.k].choices[v.mode], '', i === l.current ? 'on' : '')}<small>${v.parent === null ? esc(v.idea) : 'Aus #' + (v.parent + 1) + ' · ' + esc(v.target)}</small><p>${esc(v.comment)}</p></div>`
+    )
+    .reverse()
+    .join('')
+  return `<nav><b>Ideation</b>${button('newIdea', 'Neue Idee', 'plus')}<div class="spacer"></div><small>Lokale Simulation</small>${button('brief', 'Research-Auftrag')}</nav>
+ <main><div class="lab"><div class="stack"><h1>${esc(r.idea)}</h1>
+ <div class="row wrap"><select id="roundPicker" aria-label="Versuch">${options(
+   l.rounds.map((v, i) => '#' + (i + 1) + ' · ' + scenarios[v.k].choices[v.mode]),
+   l.current
+ )}</select><div class="spacer"></div>${button('restart', 'Neu spielen', 'undo')}</div>
+ <div class="stage"><div class="box stack">${sampleApp(r, u)}</div></div>
+ <div class="row">${face(S.active)}<span>${spec.task}</span></div>
+ ${r.comment ? '<div class="testrow"><small>Feedback aus #' + (r.parent + 1) + ' · ' + esc(r.target) + '</small><p>' + esc(r.comment) + '</p></div>' : ''}</div>
+ <aside class="stack"><div class="row wrap">${tabs}</div>${l.tab === 'feedback' ? feedback : l.tab === 'research' ? research : history}</aside></div></main>`
+}
+function labAction(op, arg) {
+  const l = S.lab,
+    r = l.rounds[l.current],
+    u = l.runs[l.current]
+  if (op === 'ideas') {
+    S.view = 'ideas'
+  } else if (op === 'demo') {
+    openIdea(S, scenarios[+arg].idea, +arg)
+    l.start = false
+  } else if (op === 'newIdea') {
+    l.start = true
+    l.kind = -1
+    l.text = ''
+  } else if (op === 'round') {
+    l.current = +arg
+    l.start = false
+    prepare(l)
+  } else if (op === 'labtab') l.tab = ['feedback', 'research', 'history'][+arg]
+  else if (op === 'restart') restart(l)
+  else if (op === 'researchNow') {
+    r.research = true
+    log('Research · ' + r.idea)
+  } else if (op === 'brief') {
+    const spec = scenarios[r.k]
+    const trail = []
+    for (let j = l.current; j !== null; j = l.rounds[j].parent) {
+      const v = l.rounds[j]
+      trail.unshift(
+        '#' +
+          (j + 1) +
+          ' · ' +
+          spec.choices[v.mode] +
+          ' · ' +
+          v.caption +
+          (v.comment ? '\n' + v.target + ' · ' + v.comment : '')
+      )
+    }
+    const text = [
+      'Bitte nutze feature-discovery-research für folgende Idee.',
+      r.idea,
+      'Prüffrage: ' + spec.question,
+      'Gegenprobe: ' + spec.risk,
+      'Prototypen und Feedback (Simulation):',
+      ...trail,
+      l.draft ? 'Offenes Feedback: ' + l.draft : '',
+      'Vergleiche den heutigen Ablauf mit diesen Entwürfen. Trenne Beobachtungen von Annahmen. Schlage den nächsten klickbaren Versuch vor.'
+    ].join('\n\n')
+    modal(
+      'Research-Auftrag',
+      '<textarea id="brief" aria-label="Research-Auftrag" readonly rows="13">' +
+        esc(text) +
+        '</textarea>' +
+        button('copyBrief', 'Kopieren', '', 'primary')
+    )
+    return true
+  } else if (op === 'copyBrief') {
+    const el = $('#brief')
+    el.select()
+    if (document.execCommand('copy')) {
+      $('#dialog').close()
+      tell('Auftrag kopiert')
+    } else el.focus()
+    return true
+  } else if (op === 'test') {
+    if (r.k === 0) {
+      if (arg === 'switch' && !r.mode) u.state = 'confirm'
+      else if (arg === 'cancel') u.state = 'start'
+      else if (arg === 'return') {
+        u.state = u.saved ? 'restored' : 'start'
+        u.note = u.saved
+      } else {
+        u.saved = arg === 'drop' ? '' : u.note
+        u.state = 'away'
+      }
+    } else if (r.k === 1) {
+      u.owners[arg] = u.owners[arg] === null ? u.person : null
+    } else if (arg === 'cancel') u.state = 'start'
+    else if (arg === 'keep') {
+      u.entries.unshift(u.entry)
+      u.entry = ''
+      u.state = 'start'
+    } else u.entries.splice(+arg, 1)
+  } else return false
+  redraw()
+  if (l.start) $('#ideaText')?.focus()
+  return true
+}
+function labSubmit(id) {
+  const l = S.lab,
+    r = l.rounds[l.current],
+    u = l.runs[l.current]
+  if (id === 'ideaForm') {
+    if (!l.text.trim()) return
+    openIdea(S, l.text.trim(), l.kind < 0 ? undefined : l.kind)
+    l.start = false
+  } else if (id === 'capture') {
+    if (!u.entry.trim()) return
+    if (!r.mode) u.state = 'confirm'
+    else {
+      u.entries.unshift(u.entry)
+      u.entry = ''
+    }
+  } else if (id === 'revise') {
+    if (!l.custom.trim()) return
+    if (l.choice === r.mode && l.custom.trim() === r.caption) {
+      tell('Ablauf oder Beschriftung für den nächsten Versuch ändern')
+      return
+    }
+    r.pending = ''
+    l.rounds.push({
+      ...r,
+      mode: l.choice,
+      caption: l.custom.trim(),
+      comment: l.draft.trim(),
+      target: l.target,
+      parent: l.current
+    })
+    l.current = l.rounds.length - 1
+    prepare(l)
+  } else return
+  log('Ideation · ' + (l.current + 1))
+  redraw()
+}
+
 function init(hash) {
   const h = new URLSearchParams(hash.replace(/^#/, ''))
   const actors = Array.from({ length: h.has('stress') ? 27 : 3 }, (_, i) => ({
@@ -2214,7 +2700,8 @@ function init(hash) {
     actors,
     active: 0,
     edit: 0,
-    view: h.has('actors') ? 'actors' : 'board',
+    view: h.has('actors') ? 'actors' : (!hash || h.has('idee') || h.has('testen') || h.has('research')) ? 'ideas' : 'board',
+    lab:labState(),
     notes: [],
     pick: [],
     history: [],
@@ -2259,6 +2746,8 @@ function init(hash) {
       s.version = 2
     }
   }
+  if (h.has('testen')||h.has('research')) openIdea(s,scenarios[0].idea,0)
+  if (h.has('research')) s.lab.tab='research'
   return s
 }
 function seed(s, stress = false) {
@@ -2293,8 +2782,9 @@ function remember() {
 }
 function redraw(fit = false) {
   $('#app').innerHTML =
-    '<header><strong>Minimap</strong><span class="sub hide">Feature /</span><b class="hide">Dateien</b><div class="spacer"></div>' +
+    '<header><strong>Minimap</strong>' + (S.view === 'ideas' ? '<span class="sub hide">Produktstudio</span>' : '<span class="sub hide">Feature /</span><b class="hide">Dateien</b>') + '<div class="spacer"></div>' +
     [
+      ['ideas','Ideation','pen'],
       ['actors', 'Actors', 'people'],
       ['board', 'Whiteboard', 'board'],
       ['flow', 'User Flow', 'flow']
@@ -2304,7 +2794,8 @@ function redraw(fit = false) {
     '<div class="spacer"></div>' +
     button('panel', 'Prototyp') +
     '</header>' +
-    { actors: library, board: board, flow: flow }[S.view]()
+    { ideas: ideation, actors: library, board: board, flow: flow }[S.view]()
+  if ($('#ideaText'))$('#ideaText').focus()
   if (S.view === 'board') {
     if (fit) fitBoard()
     else position()
@@ -2753,6 +3244,7 @@ function panel() {
     tool('close', 'Schließen', 'close') +
     '</div><p>Lokale Simulation. Kein Modell, kein Mikrofon, keine Projektdateien.</p><small>Notizen anklicken, mit Umschalt mehrfach auswählen. Doppelklick zum Bearbeiten. Freie Fläche ziehen oder mit dem Mausrad zoomen.</small><h3>Szenarien · startet neu</h3>' +
     Object.entries({
+      idee:'Idee eingeben', testen:'Clickdummy ausprobieren', research:'Rechercheentwurf',
       leer: 'Leeres Whiteboard',
       beispiel: 'Datei verlassen',
       vorschlag: 'Actor-Vorschlag',
@@ -2765,7 +3257,7 @@ function panel() {
     })
       .map(([k, v]) => button('scene:' + k, v, '', ''))
       .join('') +
-    button('scene:leer', 'Zurücksetzen', 'undo') +
+    button('scene:idee', 'Zurücksetzen', 'undo') +
     '<hr><h3>Simulierte Änderungen</h3><small>Fiktive Ziele im Feature · board.canvas und flow.md, globales Profil · actor.json</small>' +
     S.log.map((t) => '<div>' + esc(t) + '</div>').join('') +
     '</div>'
@@ -2804,6 +3296,7 @@ function action(cmd) {
     n = Number(arg),
     sel = picked(),
     p = S.proposal
+  if(labAction(op,arg))return
   switch (op) {
     case 'saved':
     case 'discarded':
@@ -3121,6 +3614,15 @@ document.addEventListener('click', (e) => {
   if (btn) action(btn.dataset.act)
 })
 document.addEventListener('input', (e) => {
+  const l=S.lab,u=l.runs[l.current]
+  const prop={ideaText:'text',thought:'draft',caption:'custom'}[e.target.id]
+  if(prop)l[prop]=e.target.value
+  if(e.target.id==='thought'){
+    l.rounds[l.current].pending=l.draft
+    suggestChange(l.draft)
+  }
+  if(e.target.id==='demoNote')u.note=e.target.value
+  if(e.target.id==='demoEntry')u.entry=e.target.value
   if (e.target.id === 'filter') {
     S.query = e.target.value
     $('.list').innerHTML = list()
@@ -3129,7 +3631,13 @@ document.addEventListener('input', (e) => {
 })
 document.addEventListener('change', (e) => {
   const v = +e.target.value
+  if(e.target.name==='proposal')S.lab.choice=v
   switch (e.target.id) {
+    case 'pattern':S.lab.kind=v;return
+    case 'roundPicker':labAction('round',v);return
+    case 'target':S.lab.target=e.target.value;return
+    case 'research':S.lab.research=e.target.checked;return
+    case 'demoPerson':S.lab.runs[S.lab.current].person=v;break
     case 'mode':
       actor().mode = v
       log('Modus · ' + modes[v])
@@ -3148,6 +3656,7 @@ document.addEventListener('change', (e) => {
 })
 document.addEventListener('submit', (e) => {
   e.preventDefault()
+  labSubmit(e.target.id)
   if (e.target.id === 'profile') save(true)
   if (e.target.id === 'prompt' && !S.proposal && !S.issue && !S.muted) {
     if (!S.input.trim()) {
@@ -3163,6 +3672,7 @@ document.addEventListener('submit', (e) => {
   }
 })
 document.addEventListener('keydown', (e) => {
+  if(e.target.id==='ideaText'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('#ideaForm').requestSubmit();return}
   if (document.querySelector('dialog[open]') || !$('#board') || e.target.matches('input,select,textarea')) return
   if (e.key === 'Escape') action('clear')
   if (e.target.dataset.note && ['Enter', ' '].includes(e.key)) {

@@ -1,10 +1,20 @@
 # Produktstudio ausprobieren
 
-[Leeres Whiteboard](clickdummy.html) · [Actor-Bibliothek](clickdummy.html#actors) · [Vorschlag am Board](clickdummy.html#vorschlag) · [Variantenvergleich](clickdummy.html#vergleich) · [Abnahme](clickdummy.html#abnahme)
+[Idee eingeben](clickdummy.html) · [Sofort ausprobieren](clickdummy.html#testen) · [Rechercheentwurf](clickdummy.html#research) · [Leeres Whiteboard](clickdummy.html#leer) · [Actor-Bibliothek](clickdummy.html#actors) · [Vorschlag am Board](clickdummy.html#vorschlag) · [Variantenvergleich](clickdummy.html#vergleich) · [Abnahme](clickdummy.html#abnahme)
 
-Erste Entwurfsrunde zum [Produktstudio](../../../../docs/produktstudio.md). Die HTML-Datei läuft direkt im Desktop-Browser. Bei einem Neustart, beim Wechsel des Szenarios und beim Neuladen gehen die Änderungen verloren. Die Schriften kommen aus dem Repository.
+Zweite Entwurfsrunde zum [Produktstudio](../../../../docs/produktstudio.md). Die HTML-Datei läuft direkt im Desktop-Browser. Bei einem Neustart, beim Wechsel des Szenarios über „Prototyp“ und beim Neuladen gehen die Änderungen verloren. Die Schriften kommen aus dem Repository.
 
-## Ein Rundgang
+## In einer Minute von der Idee zur zweiten Version
+
+1. Öffne **Datei verlassen** direkt auf der Startseite. Alternativ eine Idee eingeben und Enter drücken. Umschalt+Enter erzeugt eine neue Zeile.
+2. Ändere den Text in der Datei und wähle **Session wechseln**. Spiele die Rückfrage durch.
+3. Gib als Feedback „Bitte ohne Rückfrage wechseln. Button „Weiter““ ein. Prüfe die vorgeschlagene Auswahl und die neue Beschriftung. Mit **Neue Version testen** startest du direkt in den geänderten Ablauf.
+4. Wechsle zurück zur Datei. Vergleiche beide Wege über **Verlauf**. Du kannst einen früheren Versuch öffnen und von dort weiterarbeiten.
+5. Unter **Research** findest du eine Prüffrage und eine Gegenprobe. **Research-Auftrag** stellt Idee, Feedback und die Vorgänger der aktuellen Version zum Kopieren zusammen.
+
+Die drei lokalen Muster sind Dateiwechsel, Ticketübernahme und Schnellerfassung. Die automatische Wahl und die Feedbackvorschläge reagieren auf Schlüsselwörter wie „ohne Rückfrage“, „nur freie“ oder „sofort“. Die Auswahl ist manuell änderbar. Freie Ideen ohne erkannten Bezug verwenden die Schnellerfassung. Forschung und KI-Generierung werden simuliert. Der Auftrag wird weder verschickt noch automatisch ausgeführt. Die Versuche sind vom separaten Whiteboard-Beispiel unabhängig.
+
+## Vertiefung am Whiteboard
 
 1. Öffne **Actors**. Passe Alex an oder erstelle mit **Aus Vorlage** einen Actor. Wähle **Co-Design** und **Am Board einsetzen**.
 2. Wähle auf dem leeren Board **Datei verlassen**. Ziehe eine Notiz an eine andere Stelle. Mit Doppelklick bearbeitest du sie. **N** öffnet eine neue Notiz. Umschalt und Klick wählen mehrere aus. Ziehe die freie Fläche zum Verschieben und drehe das Mausrad zum Zoomen.

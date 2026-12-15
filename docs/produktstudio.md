@@ -2,13 +2,21 @@
 
 **Zielbild aus der Discovery · 15. Dezember 2026**
 
-[Clickdummy der ersten Runde und Rundgang](../.scratch/design-studio/prototype/produktstudio/README.md)
+[Clickdummy und Rundgang durch die zweite Runde](../.scratch/design-studio/prototype/produktstudio/README.md)
 
 Dieser Entwurf beschreibt die gewünschte Zusammenarbeit. Der [Forschungsstand](produktstudio-research.md) zeigt, welche Teile es bereits gibt, welche Annahmen offen sind und was wir zuerst prüfen wollen.
 
 „Produktstudio“ bezeichnet hier die gesamte Produktidee. Das [Studio](../.scratch/design-studio/spec.md) bleibt der Ort, an dem Teams Prototypen öffnen, kommentieren und prüfen. Das Whiteboard liefert den gewählten Entwurf und die Gründe dafür.
 
 Wer ein Feature verantwortet, soll eine Idee erklären, beim Sprechen skizzieren und die fertige Interaktion selbst ausprobieren können. Die Person trifft die gestalterischen Entscheidungen. Ihr KI-Team arbeitet sie aus und übernimmt die technische Umsetzung. Für die kreative Leitung soll an keiner Stelle ein Blick in den Code nötig sein.
+
+## Der kürzeste Weg zur zweiten Version
+
+Die Person beschreibt eine Feature-Idee und startet den ersten spielbaren Entwurf. Die Recherche kann parallel beginnen. Für den Einstieg muss sie weder ein Team zusammenstellen noch ein Board vorbereiten. Einen Actor, eine Arbeitsfläche oder eine formale Spezifikation richtet sie bei Bedarf später ein.
+
+Beim Ausprobieren bleibt das Feedback neben der Interaktion sichtbar. Die Person benennt die störende Stelle, prüft die vorgeschlagene Änderung und probiert sie direkt aus. Jede Runde hält den Ausgangsstand, die Rückmeldung und die Änderung zusammen. Ein früherer Stand bleibt als Ausgangspunkt für eine Alternative erreichbar.
+
+Die Recherche soll vor allem die nächste ausprobierbare Frage liefern. In der Discovery messen wir zusätzlich die Zeit von der Idee bis zur ersten eigenen Handlung und vom Feedback bis zum geänderten Verhalten. Der aktuelle Clickdummy simuliert diesen Weg mit drei vorbereiteten Mustern.
 
 ## Ein konkreter Weg durch das Studio
 
