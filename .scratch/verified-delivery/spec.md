@@ -181,7 +181,7 @@ Eine manuelle Bestätigung erfordert eine ausdrücklich beschriftete Aktion (Q60
 
 ### Runde 21 · Ticketentscheidung und Dateiprüfung
 
-- **Q68** Im Reiter „Abnahme“ stehen „Zurückgeben …“ und „Abnehmen“ in einer eigenen Zeile unter den offenen Punkten vor den aufklappbaren Abschnitten. In den übrigen Reitern bleiben die Ticketaktionen im Kopf erreichbar. Im Diff heißt die Ticketaktion „Ticket abnehmen“.
+- **Q68** Im Reiter „Abnahme“ stehen „Zurückgeben …“ und „Abnehmen“ in einer eigenen Zeile unter den offenen Punkten vor den aufklappbaren Abschnitten. Nachtrag vom 15.12.2026 nach der Abnahme des Prototyps. Auch in Änderungen, Prüfnotizen und Runbook stehen die Ticketaktionen in einer eigenen Zeile unterhalb des Inhalts. Die Titelleiste bleibt in allen Reitern frei von Aktionsknöpfen. Das gilt auch für das Ergebnis und „Nächstes Ticket“. Im Diff heißt die Ticketaktion „Ticket abnehmen“.
 - **Q69** Im eingebetteten und im vollständigen Diff steht „Datei akzeptieren“ als primäre Aktion neben dem gleich hohen Umschalter „Diff | Datei“. „Akzeptiert“ mit Rücknahmesymbol nimmt die Entscheidung zurück. Die Akzeptanz ist an Ticket, Datei und Inhalt gebunden. Bei geändertem Inhalt ist die Datei wieder offen. Die Dateiprüfung bestätigt weder das Ticket noch ein Kriterium.
 
 ### Runde 22 · Dateifolge und Reiter

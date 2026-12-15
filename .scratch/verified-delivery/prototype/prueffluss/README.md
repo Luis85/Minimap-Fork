@@ -27,6 +27,10 @@
 - **Tastatur** – J oder → vor, K oder ← zurück, Esc schließt zuerst den eingebetteten Diff, pausiert sonst die Führung und setzt sie in der Pause fort. Strg+Enter bzw. Cmd+Enter speichert eine Notiz. Ein Dialog wird zuerst geschlossen.
 - **Grenzen der Simulation** – der persönliche Verlauf, die Serie, Markierungen und Chatbeiträge bleiben im aktuellen Tab bis zum Neuladen. Der Wechsel über „Prototyp“ lädt ein neues Beispiel. Für die Filterdemo sind alle Kriterien von Prüfliste #01 als bestanden simuliert. Alle vier Tickets mit Worktree haben Beispieldiffs. Die drei zusätzlich illustrierten Tickets verwenden kleine Ausschnitte mit neu berechneten Summen. Die Führung löst keine Agentenarbeit aus.
 
+## Ticketentscheidung in den vier Reitern
+
+Nachtrag zum Referenzcommit (Q68). Unter „Abnahme“ steht die Entscheidungszeile unter den offenen Punkten und vor den aufklappbaren Abschnitten. In Änderungen, Prüfnotizen und Runbook folgt sie unter dem Inhalt. Der Titel bleibt in jedem Reiter frei von Aktionen.
+
 ## Zum Durchklicken
 
 1. **Prüfliste:** Feature Backlog, Abschnitt „Zu prüfen“, die älteste Wartezeit zuerst; je Zeile Stand der Belege als Wort, Änderungen und Review-Urteil. Die Seitenleiste zeigt „5 zu prüfen“ an „Feature Backlog“.

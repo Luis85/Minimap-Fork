@@ -22,7 +22,7 @@ Plan: [Prüfen und Abnehmen](../spec.md), Q4, Q16, Q19, Q22, Q24, Q64, Q68, Q69.
 - [ ] Fehlen alle Kriterien, nennt die Bestätigung das ausdrücklich. Sie zählt offene Prüfnotizen und Entwürfe. Die Bestätigung nennt den Commit und die Zahl offener Änderungen, sofern bekannt. Bei Warnungen liegt der erste Fokus auf „Abbrechen“.
 - [ ] Nach der Rückgabe zeigt das Ergebnis, ob die Nacharbeit gestartet wurde.
 - [ ] Zeilennotizen mit gleicher Nummer auf beiden Seiten des Diffs im Dialog und im Rückgabekommentar durch alt/neu unterscheiden. Für ausgewählte Kontextnotizen Bezug und Stand angeben.
-- [ ] Im Reiter „Abnahme“ folgt die Entscheidungszeile auf die offenen Punkte. Danach kommen die aufklappbaren Abschnitte. Die Ticketaktionen sind auch aus den übrigen Reitern erreichbar. „Ticket abnehmen“ und „Datei akzeptieren“ im Diff wirken unabhängig voneinander (Q68, Q69).
+- [ ] Im Reiter „Abnahme“ folgt die Entscheidungszeile auf die offenen Punkte. Danach kommen die aufklappbaren Abschnitte. Änderungen, Prüfnotizen und Runbook zeigen die Ticketaktionen in einer eigenen Zeile unter dem Inhalt. Kein Aktionsknopf in der Titelleiste, auch nach der Entscheidung. Komponententests prüfen alle vier Reiter. „Ticket abnehmen“ und „Datei akzeptieren“ im Diff wirken unabhängig voneinander (Q68, Q69).
 - [ ] Das Ergebnis nennt geschlossenen Status, Zeit, Stand und beim Schließen offene Punkte. Der Eintrag verschwindet aus der Prüfliste. Ein Fehler oder eine veraltete Dateifassung lässt die Eingaben bestehen.
 - [ ] E2E mit Fake-Session prüft Abbruch, Konflikt, Rückgabe mit und ohne Start sowie Fehler nach erfolgreichem Schreiben. Kein doppelter Start bei wiederholtem Klick.
 
