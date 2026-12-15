@@ -93,7 +93,8 @@ export interface AppData {
    * Liest die Datei (`undefined`, wenn es sie nicht gibt oder sie kein JSON enthält), ruft `change`
    * mit dem Inhalt auf und ersetzt die Datei durch das Ergebnis, in einem Zug.
    * `undefined` als Ergebnis von `change` schreibt keinen neuen Inhalt. Eine Datei mit neuerer
-   * `version` bleibt unverändert; `change` läuft dann nicht.
+   * `version` bleibt unverändert; `change` läuft dann nicht. Mit `onCorrupt: 'preserve'` gilt
+   * das auch für beschädigte Dateien, die sonst zur Sicherung umbenannt werden.
    */
-  update(file: AppFile, change: (current: unknown) => unknown): void
+  update(file: AppFile, change: (current: unknown) => unknown, options?: { onCorrupt: 'preserve' }): void
 }

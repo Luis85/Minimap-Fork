@@ -38,12 +38,16 @@ export function accessResearchPool(data: AppData, path: AbsolutePath, draft?: Re
   notes.unshift({ ...draft, id: randomUUID(), createdAt: new Date().toISOString() })
   let saved = false
   try {
-    data.update(file, (current) => {
-      // Bei einem zwischenzeitlichen Austausch den fremden Stand unangetastet lassen.
-      if (!isDeepStrictEqual(current, read.value)) return undefined
-      saved = true
-      return parsed.output
-    })
+    data.update(
+      file,
+      (current) => {
+        // Bei einem zwischenzeitlichen Austausch den fremden Stand unangetastet lassen.
+        if (!isDeepStrictEqual(current, read.value)) return undefined
+        saved = true
+        return parsed.output
+      },
+      { onCorrupt: 'preserve' }
+    )
   } catch {
     return { reason: 'failed' }
   }
