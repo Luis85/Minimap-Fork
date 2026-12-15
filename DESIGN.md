@@ -148,7 +148,7 @@ Radius: s 4px, m 7px, l 12px, round 999px
 North Star: "The Night Control Room"
 Rules:
 - The Colour Is State Rule. Amber, blue, green and gray mean the four session statuses everywhere and nothing else: amber *needs you*, blue *running*, green *ready*, gray *ended*.
-- The Word Beside the Colour Rule. A status colour never appears alone: the status word (*needs you*, *running*, *ready*, *ended*) is always on screen with it, and frames and dots are a second signal, not the first.
+- The Word Beside the Colour Rule. A status colour never appears alone: the status word (*needs you*, *running*, *ready*, *ended*) is always on screen with it, and frames and dots are a second signal, not the first. One exception (app-rahmen/69, spec decision 13): in the collapsed Ribbon, Sessions and Inbox carry only an amber number on the top-right corner of their icon. That counts as the word because the same total stands as a word in the title bar (*3 need you*), the expanded Ribbon shows the word under each name, and each button's accessible name carries it (*Sessions, 2 need you*); the number itself is `aria-hidden`.
 - The One Light Rule. Each view has at most one primary (pale blue) button.
 - The Twelve Pixel Floor Rule. No text is smaller than 12px (U25).
 - The Weight, Not Size Rule. Hierarchy steps between 400 for text, 600-670 for labels, buttons and card titles, and 700 for headings, and between `muted` and `text`.

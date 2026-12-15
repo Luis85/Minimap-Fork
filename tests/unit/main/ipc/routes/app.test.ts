@@ -6,6 +6,8 @@ import { fakeSystemHost } from '../../../fake-system-host'
 import { routeHarness } from '@tests/support/route-harness'
 import { createWindowScopes } from '@src/main/page/window-scope'
 import { routeApp, type AppRouteDependencies } from '@src/main/ipc/routes/app'
+import { createLanguage } from '@src/main/i18n'
+import type { LanguageSetting } from '@src/shared/i18n'
 
 const host = fakeSystemHost()
 const openExternal = host.shell.openUrl
@@ -26,7 +28,7 @@ const dependencies = (windows: AppRouteDependencies['windows']): AppRouteDepende
   shell: host.shell,
   leave: { answerLeave: vi.fn() },
   quit: { quitAnswerReceived: vi.fn() },
-  language: { chosenLanguage: vi.fn() },
+  language: { chosenLanguage: vi.fn(), setLanguageSetting: vi.fn() },
   layouts: { remembered: vi.fn(), writer: vi.fn() },
   workspaceLibrary: { read: vi.fn(), change: vi.fn() },
   files: { kind: vi.fn() },
@@ -163,6 +165,26 @@ it('führt einen Befehl aus der Suche im Hauptprozess aus, nur mit bekannter Ken
     [sender, 'open-folder'],
     [sender, 'go-features']
   ])
+})
+
+it('stellt die Sprache von der Seite Einstellungen über setLanguageSetting um, wie das Menü (app-rahmen/75)', () => {
+  let stored: LanguageSetting = 'system'
+  const language = createLanguage(
+    { get: () => stored, set: (_key: string, value: unknown) => void (stored = value as LanguageSetting) } as never,
+    () => ['de-DE']
+  )
+  const changed = vi.fn()
+  // Darauf baut `menu.ts` das Menü neu und schickt `languageChanged` an alle Fenster.
+  language.onLanguageChanged(changed)
+  const deps = { ...dependencies({ showStartPage: vi.fn(), showMenu: vi.fn() }), language }
+  const route = routeHarness<WebContents>((router) => routeApp(router, deps))
+
+  route.send(app.setLanguage, 'en', page())
+  expect(stored).toBe('en')
+  expect(changed).toHaveBeenCalledOnce()
+  route.send(app.setLanguage, 'fr' as never, page())
+  expect(stored).toBe('en')
+  expect(changed).toHaveBeenCalledOnce()
 })
 
 it('sagt der Suche, ob eine Aufzeichnung läuft (suche/02)', async () => {

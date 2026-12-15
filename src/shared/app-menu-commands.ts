@@ -59,10 +59,17 @@ const go = (
   title(m: Messages): string
   readonly window: true
   readonly keys: KeySpec
-} => ({
+} => ({ ...goArea(command, section), keys, scope: 'app' })
+
+/**
+ * Ein Eintrag unter „Gehe zu“ ohne Kürzel: die Ribbon-Bereiche außer Sessions, Feature Backlog
+ * und Dateien (app-rahmen/64, Entscheidung 16).
+ */
+const goArea = (
+  command: GoCommand,
+  section: string
+): Omit<AppMenuCommand, 'title'> & { title(m: Messages): string; readonly window: true } => ({
   title: (m) => m.menu.go[command],
-  keys,
-  scope: 'app',
   enabled: inEnvironment,
   menu: 'go',
   section,
@@ -158,10 +165,18 @@ export const appMenuCommands = {
   language: { title: (m) => m.language.menu, menu: 'view', section: 'language' },
   'go-backToGrid': go('backToGrid', 'view', 'Mod+Shift+R'),
   'go-features': go('features', 'view', 'Mod+Shift+F'),
-  // Die Reiter der Seitenleiste (sessions/42); Strg+Umschalt+S war „Session wechseln“.
+  // Die Bereiche Dateien und Sessions des Ribbons (früher Reiter der Seitenleiste, sessions/42); Strg+Umschalt+S war „Session wechseln“.
   'go-explorer': go('explorer', 'view', 'Mod+Shift+E'),
   'go-sessions': go('sessions', 'view', 'Mod+Shift+S'),
   'go-nextNeedsYou': go('nextNeedsYou', 'view', 'Mod+Shift+A'),
+  // Die übrigen Ribbon-Bereiche in seiner Reihenfolge (`ribbon-areas.ts`); kein Kürzel, auch später nicht.
+  'go-workspace': goArea('workspace', 'areas'),
+  'go-inbox': goArea('inbox', 'areas'),
+  'go-workflows': goArea('workflows', 'areas'),
+  'go-worktrees': goArea('worktrees', 'areas'),
+  'go-studio': goArea('studio', 'areas'),
+  // Die Seite Einstellungen (app-rahmen/75, Entscheidung 27): ohne Kürzel, wie die Bereiche ohne.
+  'go-settings': goArea('settings', 'areas'),
   // Das aktive Feld teilen und vergrößern (app-rahmen/38, 42): dieselben Tasten wie im ⋯-Menü des Feldes.
   'go-splitRight': go('splitRight', 'pane', paneMenuCommands['pane-split-right'].keys),
   'go-splitDown': go('splitDown', 'pane', paneMenuCommands['pane-split-down'].keys),

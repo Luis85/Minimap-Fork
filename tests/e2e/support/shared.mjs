@@ -40,8 +40,29 @@ export const goTo = (command) => host.menu.clickIdOnPage(`go-${command}`, page()
  * sonst ins Raster. Die Leiste mit dem Knopf über dem Vollbild gibt es nicht mehr.
  */
 export const backToGrid = () => goTo('backToGrid')
-/** „Gehe zu → Feature Backlog“, wie der Eintrag „Feature Backlog“ über dem Session-Baum. */
+/** „Gehe zu → Feature Backlog“, wie der Bereich Feature Backlog im Ribbon. */
 export const showFeatures = () => goTo('features')
+/** Der Knopf zurück ins Raster auf den Seiten „Beendet“ und „Archiv“. */
+export const listBack = () => find('.session-list button.back')
+/** Ein Bereich im Ribbon (app-rahmen/65). */
+export const ribbonArea = (name) => find(`#ribbon-${name}`)
+/**
+ * Zeigt einen Bereich in der Seitenleiste, über das Ribbon. Er gilt je Ordner: Wer
+ * „Sessions“ wählt, stellt danach Dateien (`explorer`) wieder ein. `click()` klappt die
+ * Seitenleiste nie ein: Ist der Bereich schon gewählt, klickt es nur, wenn sie eingeklappt
+ * ist. Sessions geht über „Gehe zu“ (Strg+Umschalt+S): Das Ribbon zeigte dazu die Seite
+ * Sessions und verließe das Vollbild, in dem viele Fälle den Baum brauchen.
+ */
+export const sidebarTab = (name) => ({
+  async click() {
+    const button = ribbonArea(name)
+    if ((await button.getAttribute('aria-current')) === 'true') {
+      if (!(await find('aside#environment-explorer').isVisible())) await button.click()
+    } else if (name === 'sessions') await goTo('sessions')
+    else await button.click()
+    await expect(button).toHaveAttribute('aria-current', 'true')
+  }
+})
 /** Eine Zeile im Session-Baum der Seitenleiste. */
 export const treeRow = (title) => find(`#session-tree li[aria-label^="${title}, "]`)
 /** Der Live-Bereich des Fensters (T17). Versteckt, deshalb über textContent. */

@@ -17,10 +17,10 @@ describe('Anbieter und Art im gemischten Bestand', () => {
   it('trennt Anbieter, Konto, Art und unbekannten Status', () => {
     expect(providerLabel(a, words)).toBe(words.background)
     expect(providerLabel(b, words)).toBe(words.chat)
-    expect(matchesSession(b, { provider: 'codex', kind: 'native', account: 2, status: 'free' })).toBe(true)
+    expect(matchesSession(b, { provider: 'codex', kind: 'native', account: 2, status: ['free'] })).toBe(true)
     expect(matchesSession(c, { account: 2 })).toBe(false)
     expect(matchesSession(a, { provider: 'codex' })).toBe(false)
-    expect(matchesSession({}, { status: 'unknown' })).toBe(true)
+    expect(matchesSession({}, { status: ['unknown'] })).toBe(true)
     expect(matchesSession(b, { kind: 'terminal' })).toBe(false)
   })
 })

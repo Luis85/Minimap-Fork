@@ -17,7 +17,7 @@ const specs = {
     ? [...fakeSpecs, /[\\/]e2e[\\/]messen[\\/]inbox[\\/]agent-inbox-(?:last|ansichten)\.e2e\.mjs$/]
     : fakeSpecs,
   real: /[\\/]e2e[\\/]real[\\/][^\\/]+\.e2e\.mjs$/,
-  sprache: /[\\/]e2e[\\/]sprache[\\/]gemerkt\.e2e\.mjs$/,
+  sprache: /[\\/]e2e[\\/]sprache[\\/](?:einstellungen|gemerkt)\.e2e\.mjs$/,
   englisch: /[\\/]e2e[\\/]sprache[\\/]englisch\.e2e\.mjs$/,
   // Messung der Eingabe-Latenz, nur auf Verlangen (terminal/62).
   latenz: /[\\/]e2e[\\/]messen[\\/][^\\/]+\.e2e\.mjs$/

@@ -180,6 +180,20 @@
   color: var(--accent);
 }
 
+/* Die Fläche eines Menüs an einem Knopf (`TicketStatusMenu.vue`, `SessionFilterMenu.vue`); Lage und Ebene setzt jedes selbst. */
+.popup-menu {
+  display: flex;
+  flex-direction: column;
+  width: max-content;
+  min-width: 220px;
+  max-width: min(320px, calc(100vw - 24px));
+  padding: 4px;
+  box-sizing: border-box;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-m);
+}
+
 /*
  * Einträge der kleinen Menüs an einem Knopf: „Neues Ticket ▾“ im Board und das
  * Statuswort in den Details. Aufbau und Abstände setzt jedes Menü selbst.

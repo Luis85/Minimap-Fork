@@ -3,7 +3,7 @@ import { link, mkdir, rm, unlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { stringify } from 'yaml'
 import { expect, find, inPage, waitUntil } from './harness.mjs'
-import { project } from './shared.mjs'
+import { goTo, project } from './shared.mjs'
 
 export const owner = 'human:owner'
 export const qaAgent = 'agent:inbox-qa-reviewer'
@@ -105,9 +105,9 @@ export function waitForInboxFixture(threadId, messageId) {
   )
 }
 
+/** Die Inbox über „Gehe zu“: wählt den Bereich im Ribbon und zeigt die Seite (app-rahmen/65). */
 export async function showInbox() {
-  await find('#sidebar-tab-sessions').click()
-  await find('button.view-row*=Inbox').click()
+  await goTo('inbox')
 }
 
 // Tab, Filter und die einspaltige Ansicht überleben einen Fensterwechsel.

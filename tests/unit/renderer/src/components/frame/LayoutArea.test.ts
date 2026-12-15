@@ -65,7 +65,7 @@ async function mountArea(layout: Layout, sessions: Session[] = []) {
   await flushPromises()
   const go = useGoCommands({
     backToGrid: () => Promise.resolve(),
-    showSidebarTab: () => Promise.resolve(),
+    showArea: () => Promise.resolve(),
     reveal: () => {},
     sessions: () => sessions,
     currentId: () => undefined

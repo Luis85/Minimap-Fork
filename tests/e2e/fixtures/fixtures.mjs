@@ -105,7 +105,9 @@ export async function seedFixtures(root) {
     writeFile(join(cwd, 'plan.canvas'), canvasPlan),
     writeJson(join(profile, 'environments.json'), [{ path: cwd, openedAt: firstMessageAt }]),
     // Der Dialog „Projekt einrichten“ geht hier nicht von selbst auf; die Fälle dazu schalten es ein.
-    writeJson(join(profile, 'settings.json'), { setupAutoOffer: false })
+    // Die Fälle gehen von Dateien in der Seitenleiste aus, wie vor dem Ribbon; ohne gemerkten
+    // Bereich stünde dort jetzt Workspace (app-rahmen/65).
+    writeJson(join(profile, 'settings.json'), { setupAutoOffer: false, sidebarTabs: { [cwd]: 'explorer' } })
   ])
 
   for (const [index, { title, prompt, between, reply, archived }] of sessions.entries()) {

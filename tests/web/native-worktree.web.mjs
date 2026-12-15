@@ -2,11 +2,12 @@ import { test, expect } from '@playwright/test'
 for (const provider of ['claude', 'codex']) {
   test('Neue Arbeitskopie freigeben und im Chat öffnen · ' + provider, async ({ page }) => {
     await page.goto('/?view=mixed&tree=1')
-    await page.locator('.title-bar .provider-settings').click()
-    const settings = page.locator('dialog.preferences')
+    await page.locator('#ribbon-settings').click()
+    const settings = page.locator('#settings-providers')
     await settings.locator('select').first().selectOption({ label: 'Codex · Chat' })
     await settings.locator('button.save').click()
-    await expect(settings).not.toBeVisible()
+    await expect(settings.locator('.saved')).toBeVisible()
+    await page.locator('.history-back').click()
     await page.locator('button.new-session').first().click()
     const modal = page.locator('.new-session-dialog')
     await modal.locator('input[type=text]').first().fill('Arbeitskopie')

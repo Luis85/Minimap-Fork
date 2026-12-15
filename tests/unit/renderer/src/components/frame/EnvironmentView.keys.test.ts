@@ -51,6 +51,16 @@ describe('EnvironmentView: Tastatur im Raster (sessions/40)', () => {
     expect(useDialogsStore().open).toMatchObject({ kind: 'new-session', preset: { target: targets.chat } })
   })
 
+  it('ein Kürzel mit der Aktion „Anbieter“ öffnet die Seite Einstellungen mit Fokus auf der Gruppe (app-rahmen/76)', async () => {
+    const { wrapper } = await view()
+    useSettingsStore().set('providerActions', { 'provider-first': 'settings' })
+    expect(press(wrapper.element, 'F6', { ctrlKey: true }).defaultPrevented).toBe(true)
+    await flushPromises()
+    expect(useDialogsStore().open).toBeFalsy()
+    expect(useViewStore().page).toBe('settings')
+    expect(document.activeElement).toBe(wrapper.get('#settings-providers-heading').element)
+  })
+
   it('Pfeile, Pos1 und Ende führen von Kachel zu Kachel; mit Umschalt geschieht nichts', async () => {
     const { wrapper } = await view()
     const targets = () => [

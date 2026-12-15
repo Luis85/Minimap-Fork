@@ -6,6 +6,7 @@
  */
 import { useTemplateRef } from 'vue'
 import type { SessionStatus } from '../../../../shared/session'
+import type { StatusChoice } from '../../sessions/session-identity'
 import OverviewTop from './OverviewTop.vue'
 import WorktreeTop from './WorktreeTop.vue'
 import './overview-top.css'
@@ -17,7 +18,8 @@ defineProps<{
   tableMode: boolean
   counts: { status: SessionStatus; count: number | undefined }[]
   showCounts: boolean
-  statusFilter: SessionStatus | undefined
+  /** Der gewählte Status aus Zählern und Menü „Filtern“ (app-rahmen/74). */
+  statusFilter: readonly StatusChoice[]
 }>()
 const emit = defineEmits<{
   list: [kind: 'archive' | 'ended']

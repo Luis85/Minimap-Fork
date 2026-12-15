@@ -47,7 +47,7 @@ export interface AppRouteDependencies {
   /** Die Rückfragen mit ihrem Zustand aus dem Zusammenbau (technik/170). */
   leave: Pick<Leave, 'answerLeave'>
   quit: Pick<Quit, 'quitAnswerReceived'>
-  language: Pick<AppLanguage, 'chosenLanguage'>
+  language: Pick<AppLanguage, 'chosenLanguage' | 'setLanguageSetting'>
   /** Die Anordnung je Umgebung (app-rahmen/43). */
   layouts: LayoutStore
   workspaceLibrary: WorkspaceLibraryStore
@@ -75,6 +75,7 @@ export function routeApp(router: AppRouter, dependencies: AppRouteDependencies):
     environment: (_input, sender) => registry.environmentOf(sender),
     showStartPage: () => windows.showStartPage(),
     language: () => language.chosenLanguage(),
+    setLanguage: (setting) => language.setLanguageSetting(setting),
     layout: async (_input, sender) => {
       const environment = registry.environmentOf(sender)
       if (!environment) return 'unavailable'
