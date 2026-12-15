@@ -24,6 +24,7 @@ import AppIcon from '../ui/AppIcon.vue'
 import BoardWorktreeHint from './BoardWorktreeHint.vue'
 import { useTicketNextStep } from '../../composables/use-ticket-next-step'
 import { detailsKey, ticketAccess } from '../../workflow/ticket-view'
+import BugLinks from './BugLinks.vue'
 import TicketBrief from './TicketBrief.vue'
 import TicketComments from './TicketComments.vue'
 import TicketConfirmDialog from './TicketConfirmDialog.vue'
@@ -207,6 +208,7 @@ function keydown(event: KeyboardEvent): void {
       <!-- Was als Nächstes zu entscheiden ist: Spalte, Status, Blocker, Sessions. -->
       <TicketFields :ticket="ticket" :read-only="closed" :busy="busy" />
 
+      <BugLinks :ticket="ticket" />
       <TicketBrief :ticket="ticket" />
 
       <TicketCriteria v-model:draft="newCriterion" :ticket="ticket" :read-only="closed" :busy="busy" />

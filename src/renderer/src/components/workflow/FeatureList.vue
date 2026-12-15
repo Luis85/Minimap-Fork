@@ -40,6 +40,7 @@ import {
 } from '../../workflow/feature-list'
 import FeatureFilters from './FeatureFilters.vue'
 import FeatureProblems from './FeatureProblems.vue'
+import BugLinks from './BugLinks.vue'
 import ReviewList from './ReviewList.vue'
 import PlainFeatureList from './PlainFeatureList.vue'
 
@@ -177,6 +178,7 @@ useKeys({
           :unreadable-count="board.snapshot.unreadable.length"
         />
         <ReviewList v-if="!openCard && !searching" :environment-path="environmentPath" />
+        <BugLinks v-if="!openCard && !searching" />
         <FeatureFilters
           v-if="filterable"
           ref="search"

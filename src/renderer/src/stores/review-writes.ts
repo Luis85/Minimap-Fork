@@ -18,5 +18,8 @@ export const useReviewWritesStore = defineStore('review-writes', () => {
   function changePointEvidence(input: Parameters<typeof api.workflow.changePointEvidence>[0]) {
     return api.workflow.changePointEvidence(input)
   }
-  return { changePointEvidence, chooseExtra, saveFileReview, saveRunbook, changeReviewNotes }
+  function reportBug(input: Parameters<typeof api.workflow.reportBug>[0]) {
+    return api.workflow.reportBug(input)
+  }
+  return { changePointEvidence, reportBug, chooseExtra, saveFileReview, saveRunbook, changeReviewNotes }
 })
