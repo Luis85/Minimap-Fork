@@ -46,9 +46,22 @@ const acceptFirst = computed(
   () =>
     props.tab === 'overview' && props.decision.next === 'accept' && !props.notes.notes.some((n) => n.status !== 'done')
 )
+/** Ein Abschluss ohne Dialog darf nur für den beim Klick sichtbaren Stand gelten. */
+async function tryQuick(seen: ReturnType<typeof quickRequest>) {
+  const current = quickRequest(props, independent.state)
+  if (!seen || !current || JSON.stringify(seen) !== JSON.stringify(current)) {
+    inconclusive.value = !!seen
+    return false
+  }
+  const saved = await store.quick(seen, reviewStand(props))
+  inconclusive.value = !saved
+  return saved
+}
+
 async function open(kind: 'accept' | 'return') {
   if (busy.value || dialog.value) return
   preparing.value = true
+  const seen = kind === 'accept' ? quickRequest(props, independent.state) : undefined
   const notes = props.notes
   let ready = await notes.flush()
   const editing = notes.editor
@@ -57,19 +70,9 @@ async function open(kind: 'accept' | 'return') {
   if (ready || !editing) ready = await notes.reload()
   failed.value = !ready
   inconclusive.value = false
-  if (ready && kind === 'accept') {
-    const input = quickRequest(props, independent.state)
-    if (input) {
-      const saved = await store.quick(input, reviewStand(props))
-      if (saved) {
-        preparing.value = false
-        return
-      }
-      inconclusive.value = true
-    }
-  }
+  const saved = ready && kind === 'accept' && (await tryQuick(seen))
   preparing.value = false
-  if (ready) dialog.value = kind
+  if (ready && !saved) dialog.value = kind
 }
 </script>
 <template>

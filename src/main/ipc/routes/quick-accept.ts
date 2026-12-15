@@ -141,6 +141,7 @@ async function verified(state: Verification, notes: Notes) {
   if (!(await chatClear(state)) || !runsClear(state) || parts.reviewBusy?.(board.environmentPath, ticket.path))
     return false
   const after = await parts.returnSources?.trees.details(board.environmentPath, input.worktree)
+  if (parts.reviewBusy?.(board.environmentPath, ticket.path)) return false
   return (
     !!after?.ok &&
     after.head === input.head &&
