@@ -9,6 +9,7 @@ import { openBoard, ticket } from './workflow-fixture'
 import { useWorkflowNavigationStore } from '@src/renderer/src/stores/workflow-navigation'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import TicketReview from '@src/renderer/src/components/workflow/TicketReview.vue'
+import TicketDetails from '@src/renderer/src/components/workflow/TicketDetails.vue'
 import ReviewPage from '@src/renderer/src/components/workflow/ReviewPage.vue'
 
 const item = ticket('02', {
@@ -109,6 +110,60 @@ it('trennt bestätigte Kriterien von der Dateiannahme und öffnet die zuletzt ge
   await wrapper.get('details button').trigger('click')
   await flushPromises()
   expect(wrapper.text()).toContain(file.path)
+})
+it('bietet den direkten Einstieg nur für die Prüfspalte an', async () => {
+  const api = setup()
+  api.workflow.existing.mockResolvedValue({})
+  const { wrapper } = mountWithApp(TicketDetails, { api })
+  close = () => wrapper.unmount()
+  const other = ticket('03')
+  const state = openBoard({ tickets: [item, other], ticketPath: other.path })
+  await flushPromises()
+  expect(wrapper.find('.review-link').exists()).toBe(false)
+  state.ticketPath = item.path
+  await flushPromises()
+  expect(wrapper.get('.review-link').text()).toBe('Prüfen')
+  await wrapper.get('.review-link').trigger('click')
+  expect(useViewStore().view).toEqual({ kind: 'review', path: item.path })
+})
+it('zieht nach einer Worktree-Meldung das neue Urteil heran und gruppiert denselben Grund einmal', async () => {
+  const api = createFakeApi()
+  api.answer(workflow.assignment, () => ({ original: null, current: null }))
+  let head = 'abcd'.repeat(10)
+  api.answer(git.worktreeDetails, () => ({
+    ok: true,
+    locked: false,
+    head,
+    ahead: 1,
+    behind: 0,
+    commits: [],
+    files: [],
+    fileCount: 0,
+    uncommitted: []
+  }))
+  const checked = item.criteria[1]!
+  const current = { ...item, comments: '', criteria: [checked, { ...checked, label: 'Sortierung' }] }
+  const { wrapper } = mountWithApp(TicketReview, { api, language: 'en', props: { ticket: current } })
+  close = () => wrapper.unmount()
+  const store = useWorktreesStore()
+  const tree = {
+    path: '/w',
+    owner: { kind: 'ticket', feature: 'alpha', number: '02' },
+    base: 'main',
+    branch: 'neu',
+    state: null,
+    since: 10
+  } as const
+  store.worktrees = [tree]
+  await flushPromises()
+  expect(wrapper.text()).toContain('2 reported')
+  head = 'b'.repeat(40)
+  store.worktrees = [{ ...tree, head }]
+  await flushPromises()
+  expect(wrapper.text()).toContain('2 need clarification')
+  expect(wrapper.findAll('.finding')).toHaveLength(1)
+  expect(wrapper.get('.primary').text()).toBe('Compare revisions')
+  expect(wrapper.findAll('[data-criterion]')).toHaveLength(2)
 })
 it('öffnet per Ticket-ID, beendet eine leere Auswahl und behält den Pfad im Verlauf', async () => {
   const { wrapper } = mountWithApp(ReviewPage, { api: setup() })
