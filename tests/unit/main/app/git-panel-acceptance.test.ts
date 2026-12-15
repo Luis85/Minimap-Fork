@@ -1,7 +1,7 @@
 import { it, expect, vi } from 'vitest'
 import { join } from 'node:path'
 import { readFile, writeFile, stat } from 'node:fs/promises'
-import { readBranches } from '@src/main/git/git-bar'
+import { readWorkingState, readBranches } from '@src/main/git/git-bar'
 import { setup, slow } from './git-panel-fixture'
 
 const waiting =
@@ -158,3 +158,16 @@ it(
     expect(await git('config', 'branch.main.merge')).toBe('refs/heads/stable')
   }
 )
+
+it('liest bei einem externen Merge die tatsächliche erste Zeile statt des Upstream-Namens', slow, async (ctx) => {
+  const { start, git, cwd, sources } = await setup(ctx)
+  await start()
+  await git('switch', '-c', 'seite')
+  await writeFile(join(cwd, 'a'), 'Seite')
+  await git('commit', '-qam', 'Seite')
+  await git('switch', 'main')
+  await writeFile(join(cwd, 'a'), 'Lokal')
+  await git('commit', '-qam', 'Lokal')
+  await expect(git('merge', 'seite', '-m', 'Zwei Zweige')).rejects.toThrow()
+  expect(await readWorkingState(cwd, sources)).toMatchObject({ ok: true, mergeSubject: 'Zwei Zweige' })
+})

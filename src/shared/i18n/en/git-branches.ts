@@ -25,7 +25,7 @@ export const gitBranches: GitBranchesMessages = {
     title: 'Apply stash again?',
     body: (index: number, label: string, branch: string) =>
       `Apply “${label}” (stash@{${index}}) on “${branch}”? After a successful apply the stash will be removed.`,
-    action: 'Apply'
+    action: 'Apply and drop'
   },
   create: {
     title: 'New branch',

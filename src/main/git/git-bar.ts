@@ -47,24 +47,27 @@ const PARALLEL_MERGES = 4
 /** Der Grund zu einem Lauf, der nichts Lesbares brachte: Git fehlt, oder es sagte etwas anderes. */
 const reasonOf = (run: GitRun): GitBarReason => ('reason' in run && run.reason === 'missing' ? 'missing' : 'git')
 
-/** Der oberste Ordner des Checkouts der Umgebung; nichts außerhalb eines Repos. */
-async function topOf(environment: string, files: GitFiles, platform: PathPlatform): Promise<string | undefined> {
-  return (await locateGit(environment, files, pathRulesFor(platform)).catch(() => undefined))?.folder
-}
-
 /** Startet `read` im obersten Ordner; ohne Repo `no-repo`. */
 async function inCheckout<T>(
   environment: string,
   { files, platform }: Pick<GitBarSources, 'files' | 'platform'>,
-  read: (top: string) => Promise<Answer<T>>
+  read: (top: string, gitDir: string | undefined) => Promise<Answer<T>>
 ): Promise<Answer<T>> {
-  const top = await topOf(environment, files, platform)
-  return top === undefined ? { ok: false, reason: 'no-repo' } : read(top)
+  const location = await locateGit(environment, files, pathRulesFor(platform)).catch(() => undefined)
+  return location ? read(location.folder, location.gitDir) : { ok: false, reason: 'no-repo' }
+}
+
+/** Beim extern gestarteten Merge ist der Upstream nicht unbedingt der zusammengeführte Branch. */
+async function mergeSubject(sources: GitBarSources, gitDir: string | undefined) {
+  if (!gitDir || !sources.files.readTextInside) return
+  if ((await sources.files.kind(pathRulesFor(sources.platform).join(gitDir, 'MERGE_HEAD'))) !== 'file') return
+  const message = await sources.files.readTextInside(gitDir, 'MERGE_MSG', 65536)
+  return message?.split(/\r?\n/, 1)[0]?.trim()
 }
 
 /** Branch, Upstream und die Dateien im Arbeitsordner mit ihren Zeilen. */
 export function readWorkingState(environment: string, sources: GitBarSources): Promise<Answer<WorkingState>> {
-  return inCheckout<WorkingState>(environment, sources, async (top) => {
+  return inCheckout<WorkingState>(environment, sources, async (top, gitDir) => {
     const [status, staged, unstaged] = await Promise.all([
       sources.cli.status(top, 'removal'),
       sources.cli.workingFiles(top, true),
@@ -73,6 +76,8 @@ export function readWorkingState(environment: string, sources: GitBarSources): P
     if ('reason' in status || status.exitCode !== 0) return { ok: false, reason: reasonOf(status) }
     const state = workingStateOf(status.stdout, staged, unstaged)
     if (!state) return { ok: false, reason: 'git' }
+    const subject = await mergeSubject(sources, gitDir)
+    if (subject) state.mergeSubject = subject
     const review = await commitReviewOf(top, sources.files, sources.platform, state, status.stdout)
     if (!review) return { ok: true, ...state }
     if (state.upstream) {

@@ -23,7 +23,7 @@ export const gitBranches = {
     title: 'Stash wieder anwenden?',
     body: (index: number, label: string, branch: string) =>
       `„${label}“ (stash@{${index}}) auf „${branch}“ wieder anwenden? Nach erfolgreicher Anwendung wird der Stash entfernt.`,
-    action: 'Anwenden'
+    action: 'Anwenden und entfernen'
   },
   create: {
     title: 'Neuer Branch',

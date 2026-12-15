@@ -27,6 +27,7 @@ const failed = v.object({ ok: v.literal(false), reason: v.picklist(GIT_BAR_REASO
 
 const workingState = schemaOf<WorkingState>()(
   v.object({
+    mergeSubject: v.exactOptional(v.string()),
     review: v.exactOptional(commitReview),
     head: v.nullable(v.string()),
     branch: v.nullable(v.string()),

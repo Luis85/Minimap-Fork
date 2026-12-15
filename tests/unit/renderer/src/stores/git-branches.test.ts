@@ -138,7 +138,7 @@ describe('Branch-Store der Git-Leiste (git-integration/11)', () => {
     const pending = store.switchBranch('main')
     await flushPromises()
     expect(dialogs.question?.title).toBe('Stash wieder anwenden?')
-    expect(dialogs.question?.action).toBe('Anwenden')
+    expect(dialogs.question?.action).toBe('Anwenden und entfernen')
     dialogs.answer(true)
 
     expect(await pending).toEqual({ ok: true })
