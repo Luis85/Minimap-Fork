@@ -35,16 +35,17 @@ interface Turn {
   page: Page
   id: string
   revision: number
+  critique: boolean
   signal: AbortSignal
   current: () => boolean
 }
 
 async function ask(parts: Parts, data: AppData, turn: Turn) {
-  const { path, page, id, revision, signal, current } = turn
+  const { path, page, id, revision, critique, signal, current } = turn
   const provider = parts.provider
   if (!provider?.turns) return unavailable
   const store = interviewStore(data, path)
-  const access = store.authorize(id, provider.id, revision, false)
+  const access = store.authorize(id, provider.id, revision, false, critique)
   if ('reason' in access) return access
   if (!access.approved) {
     const labels = messages().studio.interviewConsent
@@ -58,10 +59,17 @@ async function ask(parts: Parts, data: AppData, turn: Turn) {
     })
     if (!current()) return cancelled
     if (decision !== 1) return { reason: 'denied' } as const
-    const approved = store.authorize(id, provider.id, revision, true)
+    const approved = store.authorize(id, provider.id, revision, true, critique)
     if ('reason' in approved) return approved
   }
-  const result = await interviewTurn({ provider, lease: parts.lease }, path, access.talk, access.initiative, signal)
+  const result = await interviewTurn(
+    { provider, lease: parts.lease },
+    path,
+    access.talk,
+    access.initiative,
+    signal,
+    critique
+  )
   return current() ? result : cancelled
 }
 
@@ -80,7 +88,7 @@ export function routeInterviews(router: AppRouter, parts: Parts, data: AppData) 
       const path = match(page, request.environment)
       return path ? interviewStore(data, path).save(request) : unavailable
     },
-    async ask({ environment, id, revision }, page) {
+    async ask({ environment, id, revision, critique = false }, page) {
       const path = match(page, environment)
       const scope = parts.scopeOf(page)
       if (!path || !scope.alive) return unavailable
@@ -90,7 +98,7 @@ export function routeInterviews(router: AppRouter, parts: Parts, data: AppData) 
       const current = () => scope.alive && !stop.signal.aborted && match(page, environment) === path
       running.set(id, stop)
       try {
-        return await ask(parts, data, { path, page, id, revision, signal: stop.signal, current })
+        return await ask(parts, data, { path, page, id, revision, critique, signal: stop.signal, current })
       } finally {
         running.delete(id)
       }

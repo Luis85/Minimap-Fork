@@ -150,3 +150,17 @@ it('unterbindet Parallelaufrufe und verwirft die Antwort nach dem Schließen', a
   finish.resolve()
   expect(await pending).toEqual({ reason: 'cancelled' })
 })
+
+it('prüft den Entwurf auf Nachfrage mit derselben Freigabe und ohne ungesendete Antwort', async () => {
+  const app = setup()
+  await app.save()
+  await app.ask()
+  const critique = (revision: number) =>
+    app.call(interviews.ask, { id, environment: app.environment, revision, critique: true }, page)
+  expect(await critique(1)).toEqual({ reason: 'invalid' })
+  await app.save({ ...state, interviews: [{ ...talk, pending: false }] }, 1)
+  expect(await critique(2)).toEqual({ reply: response })
+  expect(app.message).toHaveBeenCalledOnce()
+  expect(app.calls[1]).toContain('Explicit critique request')
+  expect(app.calls[1]).not.toContain(talk.unsent)
+})
