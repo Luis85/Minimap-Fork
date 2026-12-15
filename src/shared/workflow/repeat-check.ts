@@ -59,7 +59,9 @@ export function repeatOutcome(status: WorkflowRun['checkpoints'][number]['state'
     case 'paused':
     case 'waiting':
       return 'running'
-    default:
+    case 'blocked':
+    case 'failed':
+    case 'rejected':
       return 'failed'
   }
 }
