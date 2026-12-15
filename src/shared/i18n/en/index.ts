@@ -38,6 +38,8 @@ import { nativeGit } from './native-git'
 import { nativeReferences } from './native-references'
 import { sessionDialogs } from './sessionDialogs'
 import { setup } from './setup'
+import { settingsPage } from './settings-page'
+import { sessionFilters } from './session-filters'
 import { sidebar } from './sidebar'
 import { start } from './start'
 import { studio } from './studio'
@@ -46,6 +48,7 @@ import { workflow } from './workflow'
 import { workflows } from './workflows'
 import { workspace } from './workspace'
 import { search } from './search'
+import { keyOverview } from './key-overview'
 
 const inboxMessages = {
   inbox,
@@ -105,7 +108,10 @@ export const en: Messages = {
   workspace,
   setup,
   sidebar,
+  settingsPage,
+  sessionFilters,
   studio,
   search,
+  keyOverview,
   autopilot
 }

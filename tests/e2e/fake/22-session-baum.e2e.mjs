@@ -4,6 +4,7 @@
 import { appendFile, readFile, rm, utimes, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { sessionTitles } from '../fixtures/fixtures.mjs'
+import { host } from '../support/driver.mjs'
 import { Key, ensureClaude, expect, find, inPage, innerText, keys, test, waitUntil } from '../support/harness.mjs'
 import {
   agentsFile,
@@ -11,6 +12,7 @@ import {
   backToGrid,
   background,
   childId,
+  choose,
   explorerRow,
   focusIn,
   goTo,
@@ -50,26 +52,26 @@ test.describe('Session-Baum (sessions/42)', () => {
     await rm(transcriptOf(childId), { force: true })
   })
 
-  test('wechselt per Klick, Menü und Tastatur zwischen Explorer und Sessions', async () => {
+  test('wechselt per Ribbon, Menü und Tastatur zwischen Dateien und Sessions', async () => {
     await expect(aside()).toHaveAttribute('aria-label', 'Seitenleiste')
-    await expect(tab('explorer')).toHaveAttribute('aria-selected', 'true')
+    await expect(tab('explorer')).toHaveAttribute('aria-current', 'true')
     await expect(explorerRow('README.md')).toBeVisible()
     await expect(find('#session-tree')).not.toBeVisible()
 
-    await tab('sessions').click()
-    await expect(tab('sessions')).toHaveAttribute('aria-selected', 'true')
+    await choose('sessions')
+    await expect(tab('sessions')).toHaveAttribute('aria-current', 'true')
     await expect(find('#session-tree')).toBeVisible()
     await expect(explorerRow('README.md')).not.toBeVisible()
 
     // Strg+Umschalt+E: der Explorer, der Fokus in seinem Baum.
     await goTo('go-explorer')
-    await expect(tab('explorer')).toHaveAttribute('aria-selected', 'true')
+    await expect(tab('explorer')).toHaveAttribute('aria-current', 'true')
     await expect(explorerRow('README.md')).toBeVisible()
     await waitUntil(() => focusIn('explorer'), { timeoutMsg: 'Der Fokus steht nicht im Explorer.' })
 
     // Strg+Umschalt+S: die Sessions, der Fokus auf einer Zeile; Pfeiltasten gehen weiter.
     await goTo('go-sessions')
-    await expect(tab('sessions')).toHaveAttribute('aria-selected', 'true')
+    await expect(tab('sessions')).toHaveAttribute('aria-current', 'true')
     await waitUntil(() => focusIn('sessions'), { timeoutMsg: 'Der Fokus steht nicht im Session-Baum.' })
     const focusedLabel = () => inPage(() => document.activeElement?.getAttribute('aria-label'))
     const first = await focusedLabel()
@@ -84,10 +86,167 @@ test.describe('Session-Baum (sessions/42)', () => {
     await keys(Key.ArrowUp)
     await waitUntil(async () => (await focusedLabel()) === first, { timeoutMsg: 'Pfeil nach oben kam nicht zurück.' })
 
-    // Dass der Reiter einen Neustart übersteht, prüft 22b mit der Breite im selben Neustart (technik/201).
-    // Der Reiter bleibt im Profil: Den Explorer wieder einstellen, damit die Fälle danach nicht betroffen sind.
+    // Dass der Bereich einen Neustart übersteht, prüft 22b mit der Breite im selben Neustart (technik/201).
+    // Der Bereich bleibt im Profil: Dateien wieder einstellen, damit die Fälle danach nicht betroffen sind.
+    await choose('explorer')
+    await expect(tab('explorer')).toHaveAttribute('aria-current', 'true')
+  })
+
+  test('Ribbon: wählt einen Bereich per Tastatur und klappt die Seitenleiste über den gewählten ein und aus (app-rahmen/65)', async () => {
+    const focusedId = () => inPage(() => document.activeElement?.id)
+    await choose('explorer')
+    // Ein Tabstopp im Ribbon; Pfeil runter geht zu Worktrees, Enter wählt.
+    await tab('explorer').focus()
+    await keys(Key.ArrowDown)
+    await waitUntil(async () => (await focusedId()) === 'ribbon-worktrees', {
+      timeoutMsg: 'Pfeil nach unten erreicht Worktrees nicht.'
+    })
+    await keys(Key.Enter)
+    await expect(tab('worktrees')).toHaveAttribute('aria-current', 'true')
+    await expect(find('#sidebar-panel-worktrees')).toBeVisible()
+    // Pos1 und Ende erreichen auch Einstellungen und Ein-/Ausklappen.
+    await keys(Key.End)
+    await waitUntil(async () => (await focusedId()) === 'ribbon-toggle', {
+      timeoutMsg: 'Ende erreicht den Knopf nicht.'
+    })
+    await keys(Key.ArrowUp)
+    await waitUntil(async () => (await focusedId()) === 'ribbon-settings', {
+      timeoutMsg: 'Pfeil nach oben erreicht Einstellungen nicht.'
+    })
+    // Der gewählte Bereich klappt die Seitenleiste ein, Leertaste klappt sie wieder aus.
+    await tab('worktrees').focus()
+    await keys(Key.Enter)
+    await expect(aside()).not.toBeVisible()
+    await expect(find('nav.ribbon')).toBeVisible()
+    await keys(Key.Space)
+    await expect(aside()).toBeVisible()
+    await choose('explorer')
+  })
+
+  test('schmales Fenster: das Ribbon bleibt, ein Bereich öffnet die Schublade, Escape gibt den Fokus ans Ribbon (app-rahmen/68)', async () => {
+    const focusedId = () => inPage(() => document.activeElement?.id)
+    await choose('explorer')
+    try {
+      await host.viewport.set(700, 700)
+      await expect(aside()).not.toBeVisible()
+      // Eingeklappt und ohne Knopf zum Ausklappen.
+      await expect(find('nav.ribbon')).toBeVisible()
+      await expect(find('#ribbon-toggle')).not.toBeAttached()
+      // Der gewählte Bereich öffnet die Schublade; ein Eintrag darin öffnet sich und schließt sie.
+      await tab('explorer').click()
+      await expect(aside()).toBeVisible()
+      await explorerRow('README.md').click()
+      await expect(aside()).not.toBeVisible()
+      await expect(find('.file-preview [aria-label="Inhalt der Datei"]')).toBeFocused()
+      // Ein anderer Bereich öffnet sie mit seinem Inhalt, Escape schließt sie, der Fokus steht am Ribbon.
+      await tab('sessions').click()
+      await expect(aside()).toBeVisible()
+      await expect(find('#session-tree')).toBeVisible()
+      await expect(find('main.workspace')).toHaveAttribute('inert', /.*/)
+      await keys(Key.Escape)
+      await expect(aside()).not.toBeVisible()
+      await waitUntil(async () => (await focusedId()) === 'ribbon-sessions', {
+        timeoutMsg: 'Nach Escape steht der Fokus nicht am Bereich im Ribbon.'
+      })
+      // Der gewählte Bereich öffnet sie wieder und schließt sie.
+      await tab('sessions').click()
+      await expect(aside()).toBeVisible()
+      await tab('sessions').click()
+      await expect(aside()).not.toBeVisible()
+    } finally {
+      await host.viewport.clear()
+    }
+    await expect(aside()).toBeVisible()
+    await choose('explorer')
+  })
+
+  test('Rahmen: Die Linie unter der Titelzeile reicht über die ganze Breite, jede senkrechte Linie beginnt an ihr (app-rahmen/67)', async () => {
+    // Unterkante der Linie, Fensterbreite, Ränder des Arbeitsbereichs und Oberkante jeder sichtbaren senkrechten Linie.
+    const frame = () =>
+      inPage(() => {
+        const view = document.querySelector('.app-view')
+        const line = getComputedStyle(view)
+        const workspace = getComputedStyle(document.querySelector('.workspace'))
+        const columns = ['nav.ribbon', '#environment-explorer', '#environment-right-sidebar']
+          .map((selector) => document.querySelector(selector))
+          .filter((column) => column && column.getClientRects().length > 0)
+          .map((column) => {
+            const style = getComputedStyle(column)
+            const width = Math.max(parseFloat(style.borderRightWidth), parseFloat(style.borderLeftWidth))
+            return { id: column.id || column.className, top: column.getBoundingClientRect().top, width }
+          })
+        return {
+          lineBottom: view.getBoundingClientRect().top + parseFloat(line.borderTopWidth),
+          lineWidth: parseFloat(line.borderTopWidth),
+          lineStyle: line.borderTopStyle,
+          lineSpan: Math.round(view.getBoundingClientRect().width),
+          windowWidth: document.documentElement.clientWidth,
+          workspaceTop: parseFloat(workspace.borderTopWidth),
+          columns
+        }
+      })
+    const closed = async (expected) => {
+      const measured = await frame()
+      expect(measured.lineWidth).toBe(1)
+      expect(measured.lineStyle).toBe('solid')
+      expect(measured.lineSpan).toBe(measured.windowWidth)
+      // Über dem Arbeitsbereich steht keine zweite Linie.
+      expect(measured.workspaceTop).toBe(0)
+      expect(measured.columns.map((column) => column.id).sort()).toEqual([...expected].sort())
+      for (const column of measured.columns) {
+        // Ohne Lücke und ohne Überstand: Die Spalte beginnt genau unter der Linie und hat ihre eigene.
+        expect(column.top, column.id).toBe(measured.lineBottom)
+        expect(column.width, column.id).toBe(1)
+      }
+    }
+    const ribbonToggle = () => find('#ribbon-toggle')
+    await choose('explorer')
+    await expect(aside()).toBeVisible()
+    await closed(['environment-ribbon', 'environment-explorer'])
+    // Ribbon ausgeklappt.
+    await ribbonToggle().click()
+    await expect(ribbonToggle()).toHaveAttribute('aria-label', 'Leiste einklappen')
+    await closed(['environment-ribbon', 'environment-explorer'])
+    // Seitenleiste eingeklappt, rechte Seitenleiste offen.
     await tab('explorer').click()
-    await expect(tab('explorer')).toHaveAttribute('aria-selected', 'true')
+    await expect(aside()).not.toBeVisible()
+    await find('.right-sidebar-toggle').click()
+    await expect(find('#environment-right-sidebar')).toBeVisible()
+    await closed(['environment-ribbon', 'environment-right-sidebar'])
+    await ribbonToggle().click()
+    await expect(ribbonToggle()).toHaveAttribute('aria-label', 'Leiste ausklappen')
+    await closed(['environment-ribbon', 'environment-right-sidebar'])
+    await find('.right-sidebar-toggle').click()
+    await expect(find('#environment-right-sidebar')).not.toBeVisible()
+    await tab('explorer').click()
+    await expect(aside()).toBeVisible()
+
+    // Im hohen Kontrast bleibt die Linie stehen.
+    try {
+      await host.media.emulate({ forcedColors: 'active' })
+      await closed(['environment-ribbon', 'environment-explorer'])
+      expect(
+        await inPage(() => getComputedStyle(document.querySelector('.app-view')).borderTopColor !== 'rgba(0, 0, 0, 0)')
+      ).toBe(true)
+    } finally {
+      await host.media.emulate({ forcedColors: null })
+    }
+
+    // Im schmalen Fenster beginnen das Ribbon (eingeklappt, app-rahmen/68) und die Schublade an der Linie.
+    try {
+      await host.viewport.set(700, 700)
+      await find('.sidebar-toggle').click()
+      await expect(aside()).toBeVisible()
+      const measured = await frame()
+      expect(measured.lineSpan).toBe(measured.windowWidth)
+      expect(measured.columns.map((column) => column.id).sort()).toEqual(['environment-explorer', 'environment-ribbon'])
+      for (const column of measured.columns) expect(column.top, column.id).toBe(measured.lineBottom)
+      await find('.sidebar-toggle').click()
+      await expect(aside()).not.toBeVisible()
+    } finally {
+      await host.viewport.clear()
+    }
+    await expect(aside()).toBeVisible()
   })
 
   test('zeigt die Sessions als Baum, fasst Beendete zusammen und öffnet eine Session im Vollbild', async () => {
@@ -119,8 +278,8 @@ test.describe('Session-Baum (sessions/42)', () => {
     await expect(treeRow(sessionTitles.finished)).toHaveAttribute('aria-level', '2')
     await treeRow(sessionTitles.finished).click()
     await expect(find('.terminal-frame .xterm-screen')).toBeVisible()
-    // Im Vollbild ist keine der beiden Übersichten über dem Baum die aktuelle.
-    await expect(find('#sidebar-panel-sessions .view-row[aria-current]')).not.toBeAttached()
+    // Eine Session im Vollbild gehört zu keinem Bereich: Sessions bleibt gewählt (app-rahmen/65).
+    await expect(tab('sessions')).toHaveAttribute('aria-current', 'true')
     await expect(treeRow(sessionTitles.finished)).toHaveAttribute('aria-current', 'true')
     await expect(treeRow(sessionTitles.active)).not.toHaveAttribute('aria-current', /.*/)
     await backToGrid()
@@ -130,7 +289,7 @@ test.describe('Session-Baum (sessions/42)', () => {
     const appSearch = () => find('dialog.app-search')
     const field = () => find('input[role="combobox"]', appSearch())
     await showSessions()
-    // Der Reiter hat kein Suchfeld mehr (Q14).
+    // Der Bereich hat kein Suchfeld mehr (Q14).
     await expect(find('#sidebar-panel-sessions input[type="search"]')).not.toBeAttached()
     await goTo('go-sessions')
     await waitUntil(() => focusIn('sessions'), { timeoutMsg: 'Der Fokus steht nicht im Session-Baum.' })

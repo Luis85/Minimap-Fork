@@ -5,6 +5,8 @@ import { interviewState, type InterviewFailure, type InterviewActor } from '../.
 import { m } from '../composables/use-i18n'
 import { api } from '../app/api'
 import { mergeNotes, begin, emptyState, receive, respond } from '../studio/interview'
+import { useSidebarStore } from './sidebar'
+import { useDrawerStore } from './drawer'
 import { useEnvironmentStore } from './environment'
 import { useViewStore } from './view'
 
@@ -69,6 +71,12 @@ export const useInterviewsStore = defineStore('interviews', () => {
     const ticket = generation
     if (!(await useViewStore().navigate([{ type: 'park' }, { type: 'page', kind: 'studio' }])) || ticket !== generation)
       return
+    if (!path.value) return
+    const sidebar = useSidebarStore()
+    const drawer = useDrawerStore()
+    sidebar.setArea(path.value, 'studio')
+    if (drawer.narrow) drawer.close()
+    else if (sidebar.collapsed) sidebar.setCollapsed(false)
     visible.value = true
     await load()
     if (ticket !== generation) return

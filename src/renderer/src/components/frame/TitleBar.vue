@@ -43,8 +43,6 @@ const interviews = useInterviewsStore()
 const t = useMessages()
 // Erst im Projekt braucht der Zähler die Inbox- und Session-Stores.
 const TitleAttention = defineAsyncComponent(() => import('./TitleAttention.vue'))
-const SessionPreferences = defineAsyncComponent(() => import('../dialogs/SessionPreferences.vue'))
-const preferences = ref(false)
 const drawer = useDrawerStore()
 const focus = useDocumentFocusStore()
 const sidebar = useSidebarStore()
@@ -182,17 +180,6 @@ if (!mac) {
       <ProjectSetup :environment-name="environment.name" />
       <button
         type="button"
-        class="bar-button provider-settings"
-        :aria-label="t.providerSettings.title"
-        :title="t.providerSettings.title"
-        aria-haspopup="dialog"
-        :inert="drawerOpen"
-        @click="preferences = true"
-      >
-        <AppIcon name="settings" />
-      </button>
-      <button
-        type="button"
         class="bar-button"
         data-ideate-global
         :title="t.studio.interview.open"
@@ -202,7 +189,6 @@ if (!mac) {
       >
         <AppIcon name="chat" />
       </button>
-      <SessionPreferences v-if="preferences" @close="preferences = false" />
     </div>
     <!-- Die Suche (suche/02): direkt vor der rechten Seitenleiste, auch auf der Startseite. -->
     <button

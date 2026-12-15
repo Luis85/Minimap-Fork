@@ -1,0 +1,40 @@
+<script setup lang="ts">
+/**
+ * Gruppe „Allgemein“ der Seite Einstellungen (app-rahmen/75), für alle Ordner: Sprache und
+ * Automatisch speichern. Beide folgen auch der Wahl im Menü (Entscheidung 21).
+ */
+import { computed } from 'vue'
+import { LANGUAGES, languageNames, type LanguageSetting } from '../../../../shared/i18n'
+import { useMessages } from '../../composables/use-i18n'
+import { useSettingsStore } from '../../stores/settings'
+
+const t = useMessages()
+const settings = useSettingsStore()
+
+/** Die Sprache geht über den Hauptprozess, wie im Menü (`settings.setLanguage`). */
+const language = computed({
+  get: () => settings.values.language,
+  set: (value: LanguageSetting) => settings.setLanguage(value)
+})
+const autoSave = computed({
+  get: () => settings.values.autoSave,
+  set: (value: boolean) => settings.set('autoSave', value)
+})
+/** Die Namen der Sprachen stehen in ihrer eigenen Sprache. */
+const languages = computed(() => [
+  { value: 'system' as const, label: t.value.language.system },
+  ...LANGUAGES.map((value) => ({ value, label: languageNames[value] }))
+])
+</script>
+
+<template>
+  <div class="settings-fields">
+    <label
+      >{{ t.language.menu }}
+      <select v-model="language" name="language">
+        <option v-for="option in languages" :key="option.value" :value="option.value">{{ option.label }}</option>
+      </select>
+    </label>
+    <label class="check"><input v-model="autoSave" type="checkbox" name="auto-save" />{{ t.menu.file.autoSave }}</label>
+  </div>
+</template>

@@ -14,7 +14,7 @@ import {
   waitUntil
 } from '../support/harness.mjs'
 import { host } from '../support/driver.mjs'
-import { explorerRow, showFeatures, lockTicket, capture } from './support/shared.mjs'
+import { explorerRow, sidebarTab, showFeatures, lockTicket, capture } from './support/shared.mjs'
 import { nordlicht } from './support/nordlicht.mjs'
 import {
   backToFeatures,
@@ -261,6 +261,8 @@ nordlicht(({ openProject }) => {
       await expect(find('.ticket-id=#02', find('section.column*=Bauen'))).toBeVisible()
 
       // Eine Datei aus dem Explorer aufs Ticket ziehen, eine zweite als Pfad, der fehlt.
+      // „Gehe zu → Feature Backlog“ wählte den Bereich Feature Backlog (app-rahmen/65): zurück zu Dateien, das Ticket bleibt offen.
+      await sidebarTab('explorer').click()
       await explorerRow('README.md').dragTo(find('.dropzone', details()))
       await waitForFile(ticket('02-zwei.md'), (text) => text.includes('references: ["README.md"]'), 'Referenz fehlt')
       // Dieselbe Datei per Tastatur über die Dateiauswahl: kein zweiter Eintrag.

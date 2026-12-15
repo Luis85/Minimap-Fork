@@ -33,14 +33,14 @@ watch([target, selected], async ([next, doc], [previous, before]) => {
   focus()
 })
 const editorKey = computed(() => store.base?.file ?? '')
+/** Die Bibliothek führt zurück ins Raster; ein gewählter Workflow über die Kopfzeile der Seitenleiste (app-rahmen/66). */
 function back() {
-  if (selected.value) void go()
-  else emit('back')
+  emit('back')
 }
 </script>
 <template>
-  <RunMonitor v-if="target?.run" :key="target.run" :run-id="target.run" active @close="go()" />
-  <section v-else class="page has-back workflows">
+  <RunMonitor v-if="target?.run" :key="target.run" :run-id="target.run" active />
+  <section v-else class="page workflows" :class="{ 'has-back': !selected }">
     <WorkflowHeading ref="pageHeader" :library="library" @back="back" @import="transfer = 'import'" />
     <WorkflowEditor
       v-if="selected"

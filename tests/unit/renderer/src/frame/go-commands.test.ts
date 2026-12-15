@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { appMenuKeys } from '@src/shared/app-menu-commands'
 import type { Session } from '@src/shared/session'
 import { nextNeedingYou, planGo, type GoState } from '@src/renderer/src/frame/go-commands'
 import { session as buildSession } from '@tests/unit/builders'
@@ -20,9 +21,42 @@ const state = (more: Partial<GoState> = {}): GoState => ({
 describe('Gehe zu: Befehle aus dem Menü und über Kürzel', () => {
   it('„Zurück zu den Sessions“, „Features“ und „Session wechseln“ führen aus, was ihr Name sagt', () => {
     expect(planGo('backToGrid', state())).toEqual({ do: 'backToGrid' })
-    expect(planGo('features', state())).toEqual({ do: 'features' })
-    expect(planGo('explorer', state())).toEqual({ do: 'sidebarTab', tab: 'explorer' })
-    expect(planGo('sessions', state())).toEqual({ do: 'sidebarTab', tab: 'sessions' })
+    // Strg+Umschalt+F, E und S wählen ihren Bereich im Ribbon (app-rahmen/65): das Feature
+    // Backlog mit seiner Seite, Dateien und Sessions mit dem Fokus im Baum, ohne die Seite zu wechseln.
+    expect(planGo('features', state())).toEqual({ do: 'area', area: 'features', overview: true, focus: false })
+    expect(planGo('explorer', state())).toEqual({ do: 'area', area: 'explorer', overview: false, focus: true })
+    expect(planGo('sessions', state())).toEqual({ do: 'area', area: 'sessions', overview: false, focus: true })
+  })
+
+  it('die übrigen Ribbon-Bereiche wählen sich und zeigen ihre Seite oder ihre Liste (app-rahmen/65)', () => {
+    expect(planGo('workspace', state())).toEqual({ do: 'area', area: 'workspace', overview: true, focus: false })
+    expect(planGo('inbox', state())).toEqual({ do: 'area', area: 'inbox', overview: true, focus: false })
+    expect(planGo('workflows', state())).toEqual({ do: 'area', area: 'workflows', overview: true, focus: false })
+    expect(planGo('worktrees', state())).toEqual({ do: 'area', area: 'worktrees', overview: false, focus: true })
+    expect(planGo('studio', state())).toEqual({ do: 'area', area: 'studio', overview: true, focus: true })
+  })
+
+  it('„Einstellungen“ öffnet die Seite Einstellungen; kein Ribbon-Bereich (app-rahmen/75)', () => {
+    expect(planGo('settings', state())).toEqual({ do: 'settings' })
+    expect(planGo('settings', state({ covered: true }))).toEqual({ do: 'nothing' })
+  })
+
+  it('IDs und Kürzel von Explorer, Sessions und Feature Backlog bleiben; die neuen Bereiche haben keins', () => {
+    expect(appMenuKeys('win32', 'go-explorer')).toBe('Control+Shift+E')
+    expect(appMenuKeys('win32', 'go-sessions')).toBe('Control+Shift+S')
+    expect(appMenuKeys('win32', 'go-features')).toBe('Control+Shift+F')
+    expect(appMenuKeys('darwin', 'go-explorer')).toBe('Command+Shift+E')
+    for (const id of [
+      'go-workspace',
+      'go-inbox',
+      'go-workflows',
+      'go-worktrees',
+      'go-studio',
+      'go-settings'
+    ] as const) {
+      expect(appMenuKeys('win32', id)).toBe('')
+      expect(appMenuKeys('darwin', id)).toBe('')
+    }
   })
 
   it('ein Dialog oder die Suche behält die Tastatur: nichts geschieht', () => {
@@ -31,6 +65,11 @@ describe('Gehe zu: Befehle aus dem Menü und über Kürzel', () => {
       'features',
       'explorer',
       'sessions',
+      'workspace',
+      'inbox',
+      'workflows',
+      'worktrees',
+      'studio',
       'nextNeedsYou',
       'splitRight',
       'splitDown',

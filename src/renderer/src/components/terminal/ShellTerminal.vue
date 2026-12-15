@@ -65,8 +65,8 @@ const { terminal, openLive, fit, useWebgl, bindKeys } = useXterm(host, {
   addons: () => [new WebLinksAddon((_event, url) => api.app.openExternal({ url }))],
   resized: () => fits.request(props.fullscreen)
 })
-/** Kopieren und Einfügen mit Strg unter Windows und Linux, wie im Terminal einer Session. */
-const keys = terminalKeysFor(api.host)
+/** Kopieren und Einfügen mit Strg unter Windows und Linux, wie im Terminal einer Session; F1 bleibt bei der Shell. */
+const keys = terminalKeysFor(api.host, 'shell')
 const sizing = terminalSizingFor(api.host)
 const fits = fitScheduler(fit, sizing)
 /** Neue Größen gehen gebremst an die PTY, wie bei den Sessions. */

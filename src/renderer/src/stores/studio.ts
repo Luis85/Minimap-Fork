@@ -146,10 +146,10 @@ export const useStudioStore = defineStore('studio', () => {
     return true
   }
 
-  /** Merkt den Reiter „Studio“ für die Seitenleiste dieser Umgebung. */
+  /** Wählt den Bereich Studio im Ribbon dieser Umgebung (app-rahmen/65). */
   function chooseTab(): void {
     const environment = useEnvironmentStore().environment
-    if (environment) useSidebarStore().setTab(environment.path, 'studio')
+    if (environment) useSidebarStore().setArea(environment.path, 'studio')
   }
 
   /** Öffnet einen Prototyp von außen (Explorer, Board); der Reiter „Studio“ steht dann bereit. */

@@ -33,6 +33,38 @@ describe('Store der Einstellungen (app-rahmen/50)', () => {
     expect(settings.values.sidebarWidth).toBe(300)
   })
 
+  it('ein Eintrag je Ordner vor der Antwort löscht die anderen Ordner nicht, er kommt hinzu', async () => {
+    let answer: (values: ReturnType<typeof settingDefaults>) => void = () => {}
+    api.settings.all.mockReturnValue(new Promise((resolve) => (answer = resolve)))
+    const settings = useSettingsStore()
+    settings.follow()
+    settings.setEntry('sidebarTabs', '/b', 'explorer')
+    settings.setEntry('sessionTreeGrouping', '/b', 'flat')
+    expect(settings.values.sidebarTabs).toEqual({ '/b': 'explorer' })
+    expect(api.settings.set).not.toHaveBeenCalled()
+    answer({
+      ...settingDefaults(),
+      sidebarTabs: { '/a': 'inbox', '/b': 'sessions' },
+      sessionTreeGrouping: { '/a': 'flat' }
+    })
+    await vi.waitFor(() => expect(settings.values.sidebarTabs).toEqual({ '/a': 'inbox', '/b': 'explorer' }))
+    expect(settings.values.sessionTreeGrouping).toEqual({ '/a': 'flat', '/b': 'flat' })
+    expect(api.settings.set).toHaveBeenCalledWith({ key: 'sidebarTabs', value: { '/a': 'inbox', '/b': 'explorer' } })
+    expect(api.settings.set).toHaveBeenCalledWith({ key: 'sessionTreeGrouping', value: { '/a': 'flat', '/b': 'flat' } })
+    // Nach der Antwort geht ein Eintrag gleich an den Hauptprozess, mit den übrigen Ordnern.
+    settings.setEntry('sidebarTabs', '/c', 'studio')
+    expect(api.settings.set).toHaveBeenLastCalledWith({
+      key: 'sidebarTabs',
+      value: { '/a': 'inbox', '/b': 'explorer', '/c': 'studio' }
+    })
+  })
+
+  it('ein Eintrag je Ordner geht ohne Laden gleich an den Hauptprozess', () => {
+    const settings = useSettingsStore()
+    settings.setEntry('sidebarTabs', '/a', 'inbox')
+    expect(api.settings.set).toHaveBeenCalledExactlyOnceWith({ key: 'sidebarTabs', value: { '/a': 'inbox' } })
+  })
+
   it('schickt jedes Setzen an den Hauptprozess und zeigt es sofort', () => {
     const settings = useSettingsStore()
     settings.set('sidebarCollapsed', true)

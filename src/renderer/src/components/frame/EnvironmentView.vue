@@ -1,15 +1,5 @@
 <script setup lang="ts">
-import {
-  computed,
-  defineAsyncComponent,
-  nextTick,
-  onBeforeUnmount,
-  onMounted,
-  ref,
-  shallowReactive,
-  useTemplateRef,
-  watch
-} from 'vue'
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import type { Environment } from '../../../../shared/environment'
 import { useMessages } from '../../composables/use-i18n'
 import { useDomEvent } from '../../composables/use-dom-event'
@@ -17,8 +7,10 @@ import { useEnvironmentFollowers } from '../../composables/use-environment-follo
 import { useGoCommands } from '../../composables/use-go-commands'
 import { useNewTerminalKey } from '../../composables/use-new-terminal-key'
 import { useQuickStartHere } from '../../composables/use-quick-start-here'
+import { useRibbonAreas } from '../../composables/use-ribbon-areas'
 import { useSessionSearchKey } from '../../composables/use-session-search-key'
 import { useSidebarDrawer } from '../../composables/use-sidebar-drawer'
+import { useTerminalSlots } from '../../composables/use-terminal-slots'
 import { useViewHistory } from '../../composables/use-view-history'
 import { useWorkspaceSidebarDrop } from '../../composables/use-workspace-sidebar-drop'
 import { useWorkspaceSwitcherKey } from '../../composables/use-workspace-switcher'
@@ -39,6 +31,7 @@ import { useWorkflowNavigationStore } from '../../stores/workflow-navigation'
 import { useWorkspaceLibraryStore } from '../../stores/workspace-library'
 import { useWorkspaceSwitcherStore } from '../../stores/workspace-switcher'
 import EnvironmentDialogs from '../dialogs/EnvironmentDialogs.vue'
+import AppRibbon from './AppRibbon.vue'
 import EnvironmentStatusBar from './EnvironmentStatusBar.vue'
 import GitBar from '../git-bar/GitBar.vue'
 import DropPreview from './DropPreview.vue'
@@ -93,17 +86,7 @@ watch(
   { flush: 'sync' }
 )
 
-/** Nach der ID der Session die Stelle auf ihrer Kachel für das Terminal (`SessionTile.vue`). */
-const tileSlots = shallowReactive(new Map<string, HTMLElement>())
-/** Nach der ID des Feldes die Stelle für sein Terminal (`LayoutPane.vue`). */
-const paneStages = shallowReactive(new Map<string, HTMLElement>())
-function setSlot(slots: Map<string, HTMLElement>, key: string, slot: HTMLElement | undefined): void {
-  if (slot) slots.set(key, slot)
-  else slots.delete(key)
-}
-
-/** Nach der Nummer der Shell die Stelle auf ihrer Kachel (`ShellTile.vue`, terminal/42). */
-const shellSlots = shallowReactive(new Map<string, HTMLElement>())
+const { tileSlots, paneStages, shellSlots, setSlot } = useTerminalSlots()
 
 // Auch beim Verlassen des Vollbilds: Ein gescheitertes Terminal ist dann weg,
 // und die App versucht es einmal neu. Erst nach dem Zeichnen, sonst behielte
@@ -118,6 +101,8 @@ watch(
 
 /** Etwas anderes füllt den Hauptbereich statt Raster oder Archiv. */
 const fullscreen = computed(() => isFullscreen(mainView))
+const overviewHidden = computed(() => fullscreen.value || !!mainView.page)
+const showLayout = computed(() => !!(mainView.arrangement || mainView.detail))
 /** Die Session des aktiven Feldes, im Session-Baum hervorgehoben. */
 const activeContextSessionId = computed(() => mainView.activeTerminal ?? mainView.activeReading)
 
@@ -131,16 +116,22 @@ function focusWorkspace(): boolean {
   const target = fullscreen.value ? (activePane(true) ?? (mainView.detail ? activePane() : undefined)) : undefined
   target?.focus({ preventScroll: true })
   // Eine Seite setzt den Fokus selbst auf ihre Überschrift (`MainPages.vue`).
-  if (!fullscreen.value && !mainView.page) overview.value?.restoreFocus()
+  if (!overviewHidden.value) overview.value?.restoreFocus()
   return !fullscreen.value || !!target
 }
 
-const { drawerVisible, sidebarClosed, sidebarStyle, dismissDrawer, toggleSidebar, showSidebarTab } = useSidebarDrawer(
-  () => sidePanel.value ?? undefined,
-  focusWorkspace
-)
+const sidebarDrawer = useSidebarDrawer(() => sidePanel.value ?? undefined, focusWorkspace)
+const { drawerVisible, sidebarClosed, sidebarStyle, dismissDrawer, toggleSidebar } = sidebarDrawer
+// Bereiche über Ribbon und „Gehe zu“ (app-rahmen/65); schmal öffnet das Ribbon die Schublade (app-rahmen/68).
+const areas = useRibbonAreas({
+  folder: () => props.environment.path,
+  reveal: sidebarDrawer.revealSidebar,
+  toggle: sidebarDrawer.toggleFromRibbon,
+  focusPanel: sidebarDrawer.focusPanel
+})
 const anyDrawer = computed(() => drawerVisible.value || drawer.rightDrawerVisible)
 const drawerBlocksWorkspace = computed(() => anyDrawer.value && !drag.fromSidebar)
+const statusBarInert = computed(() => anyDrawer.value || drag.picker === 'open')
 const {
   hovered: workspaceDropShown,
   over: overWorkspace,
@@ -170,7 +161,7 @@ async function focusActiveWorkspace(): Promise<void> {
 async function backToGrid(): Promise<void> {
   await mainView.navigate(fullscreen.value ? { type: 'park' } : { type: 'grid' })
   await nextTick()
-  if (fullscreen.value || mainView.page || newSessionOpen.value || drawerVisible.value) return
+  if (overviewHidden.value || newSessionOpen.value || drawerVisible.value) return
   overview.value?.restoreFocus()
 }
 
@@ -201,7 +192,7 @@ useEnvironmentFollowers({
   'git-bar-toggle': () => gitBar.toggle(),
   ...useGoCommands({
     backToGrid,
-    showSidebarTab,
+    showArea: areas.show,
     reveal: (sessionId) => sidePanel.value?.reveal(sessionId),
     sessions: () => overview.value?.tileSessions() ?? [],
     currentId: () => activeContextSessionId.value
@@ -232,6 +223,7 @@ onBeforeUnmount(() => {
       type="button"
       @click="dismissDrawer"
     ></button>
+    <AppRibbon :environment-path="environment.path" :choose="areas.choose" :inert="drag.picker === 'open'" />
     <aside
       v-show="!sidebarClosed"
       id="environment-explorer"
@@ -259,7 +251,7 @@ onBeforeUnmount(() => {
       <div ref="content" class="content">
         <SessionOverview
           ref="overview"
-          :hidden="fullscreen || !!mainView.page"
+          :hidden="overviewHidden"
           :environment-path="environment.path"
           @open-layout="openArrangement"
           @slot="(id, slot) => setSlot(tileSlots, id, slot)"
@@ -271,7 +263,7 @@ onBeforeUnmount(() => {
         <StartingSessionPane :sessions="sessions" />
         <!-- Auch hinter dem Raster: Die Anordnung bleibt mit allem darin erhalten (app-rahmen/43). -->
         <LayoutArea
-          v-if="mainView.arrangement || mainView.detail"
+          v-if="showLayout"
           :sessions="sessions"
           :inert="drag.picker === 'open'"
           @back="backToGrid"
@@ -308,164 +300,9 @@ onBeforeUnmount(() => {
     </aside>
     <GitBar v-if="gitBar.open" :inert="drag.picker === 'open'" />
     <RightSidebarDrop />
-    <EnvironmentStatusBar :path="environment.path" :inert="anyDrawer || drag.picker === 'open'" />
+    <EnvironmentStatusBar :path="environment.path" :inert="statusBarInert" />
     <OperationStack />
   </div>
 </template>
 
-<style scoped>
-/* Unter der Titelzeile (TitleBar.vue in App.vue): Seitenleiste, Arbeitsbereich, Fußzeile. */
-.environment {
-  --side-width: var(--sidebar-width, 252px);
-  --left-track: var(--side-width);
-  --right-track: 0px;
-  --git-track: 0px;
-  position: relative;
-  display: grid;
-  /* Siehe `.app-view.fixed` in styles/layout.css: Nichts in der Umgebung schiebt den Rahmen. */
-  overflow: clip;
-  grid-template-columns: var(--left-track) minmax(0, 1fr) var(--right-track) var(--git-track);
-  grid-template-rows: minmax(0, 1fr) 30px;
-  grid-template-areas: 'explorer workspace right git' 'status status status status';
-  height: 100%;
-}
-
-.sidebar-scrim {
-  display: none;
-}
-
-.explorer,
-.right-sidebar {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-  /* Seamless mit der Titelzeile; zum Arbeitsbereich trennt eine Linie, die in der Titelzeile weiterläuft. */
-  background: var(--sidebar);
-}
-
-.explorer {
-  grid-area: explorer;
-  border-right: 1px solid var(--line);
-}
-
-.right-sidebar {
-  grid-area: right;
-  border-left: 1px solid var(--line);
-}
-
-.environment.right-open {
-  --right-track: var(--right-sidebar-width, 252px);
-}
-
-/* Die Git-Leiste ganz rechts, unabhängig vom Lesefenster (git/06, G1). */
-.environment.git-open {
-  --git-track: var(--git-bar-width, 320px);
-}
-
-/*
- * Die Scrollleisten von Explorer und Session-Baum zeigen sich erst, wenn die Maus über der Seitenleiste
- * steht oder der Fokus in ihr ist. Unsichtbar statt weg: Der Platz bleibt, nichts verrutscht.
- */
-.explorer {
-  scrollbar-color: transparent transparent;
-}
-
-.explorer:hover,
-.explorer:focus-within {
-  /* Wieder die Farbe der Seite (styles/tokens.css). */
-  scrollbar-color: inherit;
-}
-
-/* Im breiten Fenster eingeklappt: keine Spalte, der Arbeitsbereich nimmt die volle Breite. */
-.environment.side-closed {
-  --left-track: 0px;
-}
-
-.workspace {
-  grid-area: workspace;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-  container-type: inline-size;
-  /* Die Linie unter der Titelzeile steht nur über dem Arbeitsbereich, nicht über der Seitenleiste. */
-  border-top: 1px solid var(--line);
-}
-
-.content {
-  --header-height: 62px;
-  /* Rand des Rahmens (2 × 8px) und Innenabstand (2 × 12px); der Rahmen hat keine Linie. */
-  --terminal-frame-inset: 40px;
-  flex: 1;
-  position: relative;
-  display: grid;
-  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
-  min-height: 0;
-  /* Daraus berechnen die Terminals ihre Größe. */
-  container-type: size;
-}
-
-/* Alle Ansichten liegen übereinander. */
-.content > * {
-  grid-area: 1 / 1;
-}
-
-.workspace-sidebar-drop {
-  inset: 0;
-  z-index: 20;
-}
-
-/* `.fullscreen` ist die Wurzel von PaneTerminal.vue; sie trägt auch den Scope dieser Datei. */
-.fullscreen {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-}
-
-@media (max-width: 760px) {
-  .environment,
-  .environment.git-open {
-    --git-track: 0px;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'workspace' 'status';
-  }
-
-  /* Ziehflächen kennen keinen z-index: Was über der Titelzeile liegen kann, zieht nie das Fenster. */
-  .explorer,
-  .right-sidebar,
-  .sidebar-scrim {
-    position: absolute;
-    inset: 0 0 30px;
-    z-index: 40;
-    -webkit-app-region: no-drag;
-  }
-
-  .sidebar-scrim {
-    display: block;
-    background: var(--backdrop);
-    border: 0;
-  }
-
-  .explorer,
-  .right-sidebar {
-    width: var(--drawer-width, 252px);
-    z-index: 41;
-  }
-
-  .explorer {
-    display: none;
-    right: auto;
-  }
-
-  .right-sidebar {
-    left: auto;
-    width: var(--right-sidebar-width, 252px);
-  }
-
-  .explorer.drawer-open {
-    display: flex;
-  }
-}
-</style>
+<style scoped src="./environment-view.css"></style>

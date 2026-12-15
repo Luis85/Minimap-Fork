@@ -7,7 +7,6 @@ import { useDragStore } from '@src/renderer/src/stores/drag'
 import { useNoticesStore } from '@src/renderer/src/stores/notices'
 import { useTerminalsStore } from '@src/renderer/src/stores/terminals'
 import { useViewStore } from '@src/renderer/src/stores/view'
-import { useWorkflowNavigationStore } from '@src/renderer/src/stores/workflow-navigation'
 import { useMessages } from '@src/renderer/src/composables/use-i18n'
 
 vi.mock('@src/renderer/src/frame/go-commands', async (original) => {
@@ -27,7 +26,7 @@ describe('useGoCommands: führt den Schritt aus planGo aus', () => {
     vi.mocked(planGo).mockReturnValue(plan)
     const context = {
       backToGrid: vi.fn().mockResolvedValue(undefined),
-      showSidebarTab: vi.fn().mockResolvedValue(undefined),
+      showArea: vi.fn().mockResolvedValue(undefined),
       reveal: vi.fn(),
       sessions: () => [],
       currentId: () => undefined
@@ -51,18 +50,17 @@ describe('useGoCommands: führt den Schritt aus planGo aus', () => {
     expect(context.backToGrid).toHaveBeenCalled()
   })
 
-  it('zeigt die Features und schließt die Auswahl', () => {
-    const { closePicker, handlers } = setup({ do: 'features' })
-    const showFeatures = vi.spyOn(useWorkflowNavigationStore(), 'showFeatures').mockImplementation(() => {})
+  it('wählt den Ribbon-Bereich mit dem, was der Plan nennt, und schließt die Auswahl (app-rahmen/65)', () => {
+    const { context, closePicker, handlers } = setup({ do: 'area', area: 'features', overview: true, focus: false })
     handlers['go-backToGrid']()
     expect(closePicker).toHaveBeenCalled()
-    expect(showFeatures).toHaveBeenCalled()
+    expect(context.showArea).toHaveBeenCalledWith('features', { overview: true, focus: false })
   })
 
-  it('zeigt den Reiter der Seitenleiste', () => {
-    const { context, handlers } = setup({ do: 'sidebarTab', tab: 'explorer' })
+  it('Dateien: der Bereich mit dem Fokus im Baum', () => {
+    const { context, handlers } = setup({ do: 'area', area: 'explorer', overview: false, focus: true })
     handlers['go-backToGrid']()
-    expect(context.showSidebarTab).toHaveBeenCalledWith('explorer')
+    expect(context.showArea).toHaveBeenCalledWith('explorer', { overview: false, focus: true })
   })
 
   it('öffnet die Session und deckt sie im Baum auf', () => {

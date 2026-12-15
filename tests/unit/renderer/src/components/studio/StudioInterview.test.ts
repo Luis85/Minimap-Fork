@@ -1,9 +1,12 @@
 import { m } from '@src/renderer/src/composables/use-i18n'
 import { begin, receive, respond, discuss, revisePending } from '@src/renderer/src/studio/interview'
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import StudioInterview from '@src/renderer/src/components/studio/StudioInterview.vue'
 import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
+import { useViewStore } from '@src/renderer/src/stores/view'
+import { useSidebarStore } from '@src/renderer/src/stores/sidebar'
+import { useDrawerStore } from '@src/renderer/src/stores/drawer'
 import { useInterviewsStore } from '@src/renderer/src/stores/interviews'
 import { contract } from '@src/shared/contract'
 import { mountWithApp } from '@tests/unit/mount'
@@ -200,4 +203,25 @@ it('überspringt inzwischen ergänzte Themen und lässt die Vormerkung bei einer
   expect(t.choices).toEqual([])
   expect(t.question).toBe('Welches Problem möchtest du lösen?')
   expect(t.turns).toEqual([{ role: 'user', text: 'Idee' }])
+})
+
+it('wechselt erst nach erfolgreicher Navigation ins Studio und lässt die schmale Schublade zu', async () => {
+  const { interviews } = await setup()
+  const sidebar = useSidebarStore()
+  const drawer = useDrawerStore()
+  drawer.narrow = true
+  const before = sidebar.areaOf('/a')
+  const navigate = vi.spyOn(useViewStore(), 'navigate').mockResolvedValueOnce(false).mockResolvedValue(true)
+  await interviews.open()
+  expect(sidebar.areaOf('/a')).toBe(before)
+  expect(interviews.visible).toBe(false)
+  await interviews.open()
+  expect(sidebar.areaOf('/a')).toBe('studio')
+  expect(drawer.visible).toBe(false)
+  expect(interviews.visible).toBe(true)
+  drawer.narrow = false
+  sidebar.setCollapsed(true)
+  await interviews.open()
+  expect(sidebar.collapsed).toBe(false)
+  navigate.mockRestore()
 })

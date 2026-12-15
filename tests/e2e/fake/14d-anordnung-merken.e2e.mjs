@@ -15,7 +15,16 @@ import {
   e2eRoot
 } from '../support/harness.mjs'
 import { host } from '../support/driver.mjs'
-import { project, backToGrid, goTo, sidebarTab, menuOf, chooseInEntryMenu, restoreMenus } from './support/shared.mjs'
+import {
+  project,
+  backToGrid,
+  goTo,
+  ribbonArea,
+  sidebarTab,
+  menuOf,
+  chooseInEntryMenu,
+  restoreMenus
+} from './support/shared.mjs'
 import { nordlicht } from './support/nordlicht.mjs'
 import { expectNoResizeError, openInWorkspace, watchResizeError } from './support/workspace-fields.mjs'
 
@@ -124,10 +133,10 @@ nordlicht(({ openProject, restartAndOpenProject }) => {
       await expect(editor()).toHaveValue('notiz neu')
       await expect(find('section.field:nth-of-type(2) .file-preview')).toHaveAttribute('data-e2e', 'gleich')
 
-      // „Alle Sessions“ über dem Session-Baum geht denselben Weg.
-      await sidebarTab('sessions').click()
+      // Der Bereich Sessions im Ribbon zeigt das Raster auf demselben Weg (app-rahmen/65).
+      await sidebarTab('explorer').click()
       try {
-        await find('button*=Alle Sessions').click()
+        await ribbonArea('sessions').click()
         await expect(openLayout()).toBeVisible()
         await expect(askDialog()).not.toBeAttached()
       } finally {

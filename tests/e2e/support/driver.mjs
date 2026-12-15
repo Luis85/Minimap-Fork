@@ -204,6 +204,9 @@ export const host = {
     /** Ob der Eintrag mit dieser ID wählbar ist. */
     enabled: (id) => main((electron, id) => electron.Menu.getApplicationMenu().getMenuItemById(id).enabled, id),
 
+    /** Ob der Eintrag mit dieser ID einen Haken trägt; `undefined`, wenn es ihn nicht gibt. */
+    checked: (id) => main((electron, id) => electron.Menu.getApplicationMenu()?.getMenuItemById(id)?.checked, id),
+
     /** Wählt den Auswahl-Eintrag (`radio`) mit dieser Beschriftung, etwa unter „Ansicht → Sprache“. */
     chooseRadio: (label) =>
       main((electron, wanted) => {
@@ -474,9 +477,9 @@ export const host = {
     }
   },
 
-  /** Medienmerkmale der Seite des aktuellen Fensters (Playwright `emulateMedia`). */
+  /** Medienmerkmale der Seite des aktuellen Fensters (Playwright `emulateMedia`); fehlende bleiben, wie sie sind. */
   media: {
-    emulate: ({ reducedMotion }) => page().emulateMedia({ reducedMotion })
+    emulate: (options) => page().emulateMedia(options)
   },
 
   /** `MINIMAP_LANGUAGE` im Hauptprozess, die feste Sprache der Suite. */

@@ -13,7 +13,7 @@ const w = computed(() => messages.value.studio.interview)
 const items = computed(() => store.state.interviews)
 const activeFolder = computed(() => {
   const path = env.environment?.path
-  return path && sidebar.tabOf(path) === 'studio' ? path : undefined
+  return path && sidebar.areaOf(path) === 'studio' ? path : undefined
 })
 watch(
   activeFolder,
