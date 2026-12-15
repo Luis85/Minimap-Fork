@@ -7,7 +7,7 @@
  * Die Regeln stehen in `src/shared/git/`; hier nur, was die Oberfläche zeigt.
  * Reine Funktionen.
  */
-import { heldBy, type Held, type WorktreeOffers, type WorktreeStep } from '../../../shared/git/worktree-step'
+import { heldBy, type Held, type WorktreeOffers, type WorktreeStepId } from '../../../shared/git/worktree-step'
 import type { WorktreeView } from '../../../shared/git/worktrees'
 import type { MenuEntry, WorktreeMenuCommandId, WorktreeMenuState } from '../../../shared/commands'
 import { m } from '../composables/use-i18n'
@@ -108,13 +108,13 @@ function stepFirst(
  */
 export function splitStep(
   entries: MenuEntry<WorktreeMenuCommandId>[],
-  step: WorktreeStep | undefined,
+  step: WorktreeStepId | undefined,
   offers: WorktreeOffers
 ): WorktreeActions {
-  const first = entries.find(({ id }) => id === step?.id)
+  const first = entries.find(({ id }) => id === step)
   return {
     entries: stepFirst(entries, first),
     step: first,
-    tools: entries.filter(({ id, enabled }) => id !== step?.id && (enabled || heldOf(id, offers) !== ''))
+    tools: entries.filter(({ id, enabled }) => id !== step && (enabled || heldOf(id, offers) !== ''))
   }
 }

@@ -119,9 +119,7 @@
           "commits": 2
         }
       ],
-      "step": {
-        "id": "worktree-merge"
-      }
+      "step": "worktree-merge"
     },
     {
       "name": "Commits voraus, Ticket in Prüfung: zusammenführen (Q46)",
@@ -142,9 +140,7 @@
           "progress": "review"
         }
       ],
-      "step": {
-        "id": "worktree-merge"
-      }
+      "step": "worktree-merge"
     },
     {
       "name": "eine laufende Session sperrt das Zusammenführen nicht: Der Start fragt (Q12)",
@@ -168,9 +164,7 @@
           "progress": "review"
         }
       ],
-      "step": {
-        "id": "worktree-merge"
-      }
+      "step": "worktree-merge"
     },
     {
       "name": "offene Änderungen verdecken die Commits voraus nicht; kein Schritt, auch bei erledigtem Ticket",
@@ -236,9 +230,7 @@
           "kind": "unprepared"
         }
       ],
-      "step": {
-        "id": "worktree-prepare"
-      }
+      "step": "worktree-prepare"
     },
     {
       "name": "nicht vorbereitet geht vor zusammenführen",
@@ -263,9 +255,7 @@
           "kind": "unprepared"
         }
       ],
-      "step": {
-        "id": "worktree-prepare"
-      }
+      "step": "worktree-prepare"
     },
     {
       "name": "vorbereiten sperrt auch eine freie Session",
@@ -288,12 +278,10 @@
           "kind": "unprepared"
         }
       ],
-      "step": {
-        "id": "worktree-prepare",
-        "held": {
-          "sessions": 2,
-          "terminals": 1
-        }
+      "step": "worktree-prepare",
+      "held": {
+        "sessions": 2,
+        "terminals": 1
       }
     },
     {
@@ -310,9 +298,7 @@
           "kind": "merged"
         }
       ],
-      "step": {
-        "id": "worktree-clean-up"
-      }
+      "step": "worktree-clean-up"
     },
     {
       "name": "zusammengeführt (Squash): aufräumen",
@@ -327,9 +313,7 @@
           "kind": "merged-squash"
         }
       ],
-      "step": {
-        "id": "worktree-clean-up"
-      }
+      "step": "worktree-clean-up"
     },
     {
       "name": "eine laufende Session sperrt das Aufräumen, eine freie nicht",
@@ -347,12 +331,10 @@
           "kind": "merged"
         }
       ],
-      "step": {
-        "id": "worktree-clean-up",
-        "held": {
-          "sessions": 1,
-          "terminals": 0
-        }
+      "step": "worktree-clean-up",
+      "held": {
+        "sessions": 1,
+        "terminals": 0
       }
     },
     {
@@ -370,9 +352,7 @@
           "kind": "merged"
         }
       ],
-      "step": {
-        "id": "worktree-clean-up"
-      }
+      "step": "worktree-clean-up"
     },
     {
       "name": "ein offenes Terminal sperrt das Aufräumen",
@@ -387,12 +367,10 @@
           "kind": "merged"
         }
       ],
-      "step": {
-        "id": "worktree-clean-up",
-        "held": {
-          "sessions": 0,
-          "terminals": 1
-        }
+      "step": "worktree-clean-up",
+      "held": {
+        "sessions": 0,
+        "terminals": 1
       }
     },
     {
@@ -415,9 +393,7 @@
           "branch": "feature-x"
         }
       ],
-      "step": {
-        "id": "worktree-remove"
-      }
+      "step": "worktree-remove"
     },
     {
       "name": "zusammengeführt neben der Basis, gesperrt",
@@ -443,12 +419,10 @@
           "branch": null
         }
       ],
-      "step": {
-        "id": "worktree-remove",
-        "held": {
-          "sessions": 1,
-          "terminals": 0
-        }
+      "step": "worktree-remove",
+      "held": {
+        "sessions": 1,
+        "terminals": 0
       }
     },
     {
@@ -490,9 +464,7 @@
           "kind": "merged"
         }
       ],
-      "step": {
-        "id": "worktree-remove"
-      }
+      "step": "worktree-remove"
     },
     {
       "name": "zusammengeführt, aber nicht vorbereitet: wie im Clickdummy zuerst vorbereiten",
@@ -510,9 +482,7 @@
           "kind": "unprepared"
         }
       ],
-      "step": {
-        "id": "worktree-prepare"
-      }
+      "step": "worktree-prepare"
     },
     {
       "name": "fehlt: Eintrag entfernen",
@@ -529,9 +499,7 @@
           "kind": "missing"
         }
       ],
-      "step": {
-        "id": "worktree-remove-entry"
-      }
+      "step": "worktree-remove-entry"
     },
     {
       "name": "fehlt, fremd gesperrt: kein Schritt",
@@ -567,13 +535,11 @@
           "kind": "locked-elsewhere"
         }
       ],
-      "step": {
-        "id": "worktree-clean-up",
-        "held": {
-          "sessions": 0,
-          "terminals": 0,
-          "lockedByOther": true
-        }
+      "step": "worktree-clean-up",
+      "held": {
+        "sessions": 0,
+        "terminals": 0,
+        "lockedByOther": true
       }
     },
     {
@@ -595,13 +561,11 @@
           "kind": "locked-elsewhere"
         }
       ],
-      "step": {
-        "id": "worktree-clean-up",
-        "held": {
-          "sessions": 1,
-          "terminals": 0,
-          "lockedByOther": true
-        }
+      "step": "worktree-clean-up",
+      "held": {
+        "sessions": 1,
+        "terminals": 0,
+        "lockedByOther": true
       }
     },
     {
@@ -628,13 +592,11 @@
           "kind": "locked-elsewhere"
         }
       ],
-      "step": {
-        "id": "worktree-remove",
-        "held": {
-          "sessions": 0,
-          "terminals": 0,
-          "lockedByOther": true
-        }
+      "step": "worktree-remove",
+      "held": {
+        "sessions": 0,
+        "terminals": 0,
+        "lockedByOther": true
       }
     },
     {
@@ -665,9 +627,7 @@
           "kind": "locked-elsewhere"
         }
       ],
-      "step": {
-        "id": "worktree-merge"
-      }
+      "step": "worktree-merge"
     },
     {
       "name": "offene Änderungen, fremd gesperrt: nur das Wort",
@@ -707,9 +667,7 @@
           "kind": "locked-elsewhere"
         }
       ],
-      "step": {
-        "id": "worktree-prepare"
-      }
+      "step": "worktree-prepare"
     }
   ]
 }
