@@ -5,7 +5,7 @@ import { join } from 'node:path'
 const hash = (text) => createHash('sha256').update(text).digest('hex')
 
 /** Gleiche Festlegungen wie der saubere Worktree in 24, mit einem abgeschlossenen Lauf im Profil. */
-export function seriesProof(environment, path, text) {
+function seriesProof(environment, path, text) {
   const head = 'b'.repeat(40)
   const spec = '# Alpha\n'
   const original = {

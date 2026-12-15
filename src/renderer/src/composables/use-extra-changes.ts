@@ -10,9 +10,6 @@ import type { Assignment } from '../../../shared/workflow/assignment'
 import { extraChanges, type ExtraChoice, type ExtraScope } from '../../../shared/workflow/extra-changes'
 
 type Target = Pick<ExtraChoice, 'path' | 'source'>
-export type ExtraChange = ReturnType<typeof extraChanges>['items'][number] & {
-  decision: ExtraChoice['decision'] | undefined
-}
 
 async function stampOf(scope: ExtraScope, file: Target) {
   const patch = await api.git.worktreeDiff({ path: scope.worktree, file: file.path, source: file.source })

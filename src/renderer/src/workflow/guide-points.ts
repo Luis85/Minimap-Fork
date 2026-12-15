@@ -2,7 +2,7 @@ import type { Ticket } from '../../../shared/workflow/model'
 import type { ReviewNote } from '../../../shared/workflow/review-notes'
 import type { ReviewOverview } from '../../../shared/workflow/review-overview'
 import { isFullHash } from '../../../shared/git/history'
-import type { ExtraChange } from '../composables/use-extra-changes'
+import type { ExtraChange } from '../../../shared/workflow/extra-changes'
 import { m } from '../composables/use-i18n'
 
 type Row = ReviewOverview['open'][number]

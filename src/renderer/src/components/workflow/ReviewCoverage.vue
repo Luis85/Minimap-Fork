@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, useTemplateRef } from 'vue'
 import type { Ticket } from '../../../../shared/workflow/model'
-import type { ExtraChange } from '../../composables/use-extra-changes'
+import type { ExtraChange } from '../../../../shared/workflow/extra-changes'
 import type { useReviewOverview } from '../../composables/use-review-overview'
 import { useMessages } from '../../composables/use-i18n'
 import BugLinks from './BugLinks.vue'

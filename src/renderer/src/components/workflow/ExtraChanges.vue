@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { ExtraChanges, ExtraChange } from '../../composables/use-extra-changes'
+import type { ExtraChange } from '../../../../shared/workflow/extra-changes'
+import type { ExtraChanges } from '../../composables/use-extra-changes'
 import { fileKey } from '../../git-bar/file-acceptance'
 import { useMessages } from '../../composables/use-i18n'
 const props = defineProps<{ extras: ExtraChanges }>()

@@ -2,7 +2,7 @@
 import { computed, onMounted, useTemplateRef, watch } from 'vue'
 import type { GuidedReview } from '../../composables/use-guided-review'
 import type { RepeatChecks } from '../../composables/use-repeat-checks'
-import type { ReviewContext } from '../../workflow/review-actions'
+import type { ReviewContext } from '../../composables/use-review-actions'
 import BugLinks from './BugLinks.vue'
 import GuideSummary from './GuideSummary.vue'
 import { useMessages } from '../../composables/use-i18n'

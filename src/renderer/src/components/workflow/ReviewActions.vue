@@ -2,11 +2,11 @@
 import { computed, ref, watch } from 'vue'
 import { columnOf, isReviewColumn, isArchived, isClosed } from '../../../../shared/workflow/board'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
-import { useIndependentReviewStore } from '../../stores/independent-review'
+import { useReviewActions, type ReviewContext } from '../../composables/use-review-actions'
 import { useReviewActionsStore } from '../../stores/review-actions'
 import { useMessages } from '../../composables/use-i18n'
 import ReviewReceipt from './ReviewReceipt.vue'
-import { quickRequest, reviewStand, type ReviewContext } from '../../workflow/review-actions'
+import { reviewStand } from '../../workflow/review-actions'
 import ReviewDecisionDialog from './ReviewDecisionDialog.vue'
 
 // Der geteilte Reiterkontext enthält auch Navigation für die geführte Prüfung.
@@ -40,15 +40,14 @@ watch(
   },
   { immediate: true }
 )
-const independent = useIndependentReviewStore()
-const running = computed(() => props.decision.reasons.includes('running') || independent.state?.state === 'running')
+const { running, quickRequest } = useReviewActions(props)
 const acceptFirst = computed(
   () =>
     props.tab === 'overview' && props.decision.next === 'accept' && !props.notes.notes.some((n) => n.status !== 'done')
 )
 /** Ein Abschluss ohne Dialog darf nur für den beim Klick sichtbaren Stand gelten. */
 async function tryQuick(seen: ReturnType<typeof quickRequest>) {
-  const current = quickRequest(props, independent.state)
+  const current = quickRequest()
   if (!seen || !current || JSON.stringify(seen) !== JSON.stringify(current)) {
     inconclusive.value = !!seen
     return false
@@ -70,7 +69,7 @@ async function prepareNotes() {
 async function open(kind: 'accept' | 'return') {
   if (busy.value || dialog.value) return
   preparing.value = true
-  const seen = kind === 'accept' ? quickRequest(props, independent.state) : undefined
+  const seen = kind === 'accept' ? quickRequest() : undefined
   const ready = await prepareNotes()
   failed.value = !ready
   inconclusive.value = false

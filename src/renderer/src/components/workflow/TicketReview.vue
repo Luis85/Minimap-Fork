@@ -4,7 +4,7 @@ import { computed, nextTick, onMounted, ref, useTemplateRef, watch, shallowRef }
 import type { Ticket } from '../../../../shared/workflow/model'
 import type { ReviewOptions } from '../../../../shared/workflow/review-overview'
 import { useMessages } from '../../composables/use-i18n'
-import type { ExtraChange } from '../../composables/use-extra-changes'
+import type { ExtraChange } from '../../../../shared/workflow/extra-changes'
 import ReviewCoverage from './ReviewCoverage.vue'
 import { useReviewOverview } from '../../composables/use-review-overview'
 import TicketChanges from '../git-bar/TicketChanges.vue'

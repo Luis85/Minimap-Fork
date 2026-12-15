@@ -68,3 +68,7 @@ export function extraChanges(
     .map((file) => ({ ...file, explanation: explanations.get(file.path) }))
   return { items, suggestions }
 }
+
+export type ExtraChange = ReturnType<typeof extraChanges>['items'][number] & {
+  decision: ExtraChoice['decision'] | undefined
+}

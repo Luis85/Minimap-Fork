@@ -8,7 +8,11 @@ const t = useMessages()
 onMounted(() => void chat.list())
 </script>
 <template>
-  <details v-if="chat.paths.length" class="review-threads" open>
+  <p v-if="chat.unavailable" class="review-threads" role="status">
+    {{ t.workflow.reviewChat.unavailable }}
+    <button type="button" class="button quiet" @click="chat.list()">{{ t.workflow.reviewChat.retry }}</button>
+  </p>
+  <details v-else-if="chat.paths.length" class="review-threads" open>
     <summary>{{ t.workflow.reviewChat.list }} · {{ chat.paths.length }}</summary>
     <div v-for="path in chat.paths" :key="path" class="row">
       <button class="button quiet" type="button" @click="chat.open(path)">{{ path }}</button>

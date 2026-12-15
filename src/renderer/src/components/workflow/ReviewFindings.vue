@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import type { Ticket } from '../../../../shared/workflow/model'
 import type { ReviewOverview } from '../../../../shared/workflow/review-overview'
-import type { ExtraChange } from '../../composables/use-extra-changes'
+import type { ExtraChange } from '../../../../shared/workflow/extra-changes'
 import { useReviewChatStore } from '../../stores/review-chat'
 import type { useReviewOverview } from '../../composables/use-review-overview'
 import { useMessages } from '../../composables/use-i18n'

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { GuidedReview } from '../../composables/use-guided-review'
-import type { ReviewContext } from '../../workflow/review-actions'
+import type { ReviewContext } from '../../composables/use-review-actions'
 import { manualCount } from '../../workflow/guide-points'
 import { useMessages } from '../../composables/use-i18n'
 const props = defineProps<{ guide: GuidedReview; decision: ReviewContext['decision'] }>()

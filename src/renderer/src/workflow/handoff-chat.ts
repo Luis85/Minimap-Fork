@@ -9,7 +9,7 @@ export function commentLink(comment: string) {
   const marker = /\[[^\]\n]+\]\(minimap-review:([a-f0-9-]{36})\)\s*$/.exec(comment)
   return marker ? { text: comment.slice(0, marker.index), id: marker[1]! } : { text: comment, id: undefined }
 }
-export function archivedChat(entry: ReturnSnapshot) {
+function archivedChat(entry: ReturnSnapshot) {
   const link = entry.action.handoff?.chat
   const chat = entry.chat
   if (!link || !chat?.messages || chat.pending || link.ticket !== entry.ticket.path) return
