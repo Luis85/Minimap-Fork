@@ -145,7 +145,7 @@ function entries() {
 }
 function sidebar() {
   return (
-    '<aside class="interactionList"><div class="stack"><h2>Interaktionen</h2>' +
+    '<aside class="interactionList"><div class="stack"><h2>Entscheidungen</h2>' +
     '<input type="search" data-key="search" aria-label="Suche" placeholder="Titel oder Session suchen" value="' +
     esc(s.search) +
     '"><select aria-label="Status" data-key="filter">' +
@@ -159,7 +159,7 @@ function sidebar() {
     '</select></div><div id="entries">' +
     entries() +
     '</div>' +
-    btn('templates', icon('grid') + 'Vorlagen', 'quiet templateButton') +
+    btn('templates', icon('grid') + 'Komponenten', 'quiet templateButton') +
     '</aside>'
   )
 }
@@ -174,7 +174,7 @@ function chat() {
     (isTerminal
       ? terminal()
       : '<small>Agenten-Session · Claude</small><p>' + examples[s.id].reply + '</p>' + transcript(s.id)) +
-    area('msg' + s.id, isTerminal ? 'Hinweis zur Interaktion' : 'Nachricht an Claude') +
+    area('msg' + s.id, isTerminal ? 'Hinweis an den Agenten' : 'Nachricht an Claude') +
     btn('message', isTerminal ? 'Hinweis senden' : 'Nachricht senden') +
     '</div></aside>'
   )
@@ -236,13 +236,13 @@ function render(keep = false) {
   const [name, origin] = items[s.id]
   const total = pending().length
   const top = saved
-    ? '<div class="bar">Vorlagentest ' + btn('return', 'Zur Bibliothek', 'push') + '</div>'
+    ? '<div class="bar">Komponentenvorschau ' + btn('return', 'Zu den Komponenten', 'push') + '</div>'
     : s.focus
       ? ''
       : '<div class="bar"><span class="mark">' +
         icon('split') +
         '</span><strong>Minimap</strong><span class="muted"> / &nbsp; ' +
-        (session ? 'Sessions' : s.page === 'settings' ? 'Einstellungen' : 'Interaktionen') +
+        (session ? 'Sessions' : s.page === 'settings' ? 'Einstellungen' : 'Entscheidungen') +
         '</span><span class="push tiny ' +
         (total ? 'wait' : '') +
         '">' +
@@ -257,7 +257,7 @@ function render(keep = false) {
       '">' +
       [
         ['session', 'Sessions', 'session'],
-        ['home', 'Interaktionen', 'chat'],
+        ['home', 'Entscheidungen', 'chat'],
         ['settings', 'Einstellungen', 'settings'],
         ['expand', s.expanded ? 'Einklappen' : 'Ausklappen', 'split']
       ]
@@ -273,7 +273,7 @@ function render(keep = false) {
               t +
               (count ? ', ' + total + ' offen' : '') +
               '"' +
-              (s.page === id ? ' aria-current="page"' : '')
+              (s.page === id || (s.page === 'templates' && id === 'home') ? ' aria-current="page"' : '')
           )
         })
         .join('') +
@@ -317,7 +317,7 @@ function render(keep = false) {
         ? nativeSession()
         : terminal()
       : s.page === 'templates'
-        ? '<div>' + btn('fromTemplates', '← Interaktionen', 'quiet') + '</div>' + library()
+        ? '<div>' + btn('fromTemplates', '← Entscheidungen', 'quiet') + '</div>' + library()
         : settings()
   $('#app').innerHTML =
     top +

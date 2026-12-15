@@ -74,7 +74,11 @@ function sessionHeader() {
       ? ''
       : '<div class="segments">' +
         btn('conversation', terminal ? 'Terminal' : 'Gespräch', s.term ? 'active' : 'quiet') +
-        btn('open', 'Interaktion' + (needsReply(i) ? ' (1)' : ''), !s.term ? 'active' : 'quiet') +
+        btn(
+          'open',
+          i === 3 ? 'Übersicht' : 'Entscheidung' + (needsReply(i) ? ' (1)' : ''),
+          !s.term ? 'active' : 'quiet'
+        ) +
         '</div>') +
     '</header>'
   )
@@ -105,14 +109,18 @@ function resultLine(i) {
   if (event.kind === 'Abgelehnt') return 'Die Frage wurde abgelehnt.'
   return event.kind + ' · ' + Object.values(event.data).map(esc).join(' · ')
 }
+function openLabel(i) {
+  if (i === 3) return 'Übersicht öffnen'
+  return done(i) ? 'Antwort ansehen' : 'Entscheidung öffnen'
+}
 function interactionCard(i) {
   const waiting = needsReply(i)
   if (waiting && s.deferred[i])
-    return '<div class="row">Zurückgestellt · ' + items[i][0] + btn('open', 'Interaktion öffnen', 'push') + '</div>'
+    return '<div class="row">Zurückgestellt · ' + items[i][0] + btn('open', openLabel(i), 'push') + '</div>'
   return (
     '<section class="stack ' +
     (waiting ? 'decision' : 'box') +
-    '"><small>Interaktion · ' +
+    '"><small>Entscheidung · ' +
     status(i) +
     '</small><h2>' +
     items[i][0] +
@@ -120,7 +128,7 @@ function interactionCard(i) {
     (done(i) ? '<p>' + resultLine(i) + '</p>' : '') +
     '<div class="row">' +
     (waiting ? btn('laterNative', 'Später', 'quiet') : '') +
-    btn('open', done(i) ? 'Antwort ansehen' : 'Interaktion öffnen', waiting ? 'primary push' : 'push') +
+    btn('open', openLabel(i), waiting ? 'primary push' : 'push') +
     '</div></section>'
   )
 }
@@ -183,14 +191,15 @@ function terminal(i = s.id) {
     [...interactionTargets].find(([, id]) => id === i)[0] +
     '">' +
     items[i][0] +
-    (done(i) ? ' · Antwort ansehen' : ' · Interaktion öffnen') +
+    ' · ' +
+    openLabel(i) +
     '</a>' +
     '<br>  ' +
     tool +
     '</div>' +
     s.chat[i].map((e) => '<div class="cmd">❯ ' + esc(e.text) + '</div><div>● ' + e.reply + '</div>').join('') +
     (waiting
-      ? '<div class="waiting">● braucht dich · Antwort über „Interaktion“</div>'
+      ? '<div class="waiting">● braucht dich · Antwort über „Entscheidung“</div>'
       : '<div class="cmd">❯ <span class="cursor"></span></div>') +
     '</div>'
   )
@@ -200,7 +209,7 @@ function terminalAction() {
     '<div class="actions"><strong class="grow">' +
     items[s.id][0] +
     '</strong>' +
-    btn('open', done(s.id) ? 'Antwort ansehen' : 'Interaktion öffnen', needsReply(s.id) ? 'primary' : '') +
+    btn('open', openLabel(s.id), needsReply(s.id) ? 'primary' : '') +
     '</div>'
   )
 }

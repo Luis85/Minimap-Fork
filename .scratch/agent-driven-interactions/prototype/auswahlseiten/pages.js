@@ -1,9 +1,9 @@
 // Lokale Beispieldaten für die gemeinsame Designprüfung.
 const items = [
-  ['Release planen', 'Produktplanung', 'Grilling', 'list'],
-  ['Navigation vergleichen', 'Frontend', 'Vergleich', 'split'],
-  ['Benachrichtigungen', 'Desktop', 'Konfiguration', 'settings'],
-  ['Architektur erkunden', 'Technik', 'Information', 'tree']
+  ['Release planen', 'Produktplanung', 'Fragerunde', 'list'],
+  ['Navigation vergleichen', 'Frontend', 'Variantenvergleich', 'split'],
+  ['Benachrichtigungen', 'Desktop', 'Konfigurator', 'settings'],
+  ['Architektur erkunden', 'Technik', 'Interaktives Diagramm', 'tree']
 ]
 const nodes = [
   [
@@ -244,7 +244,10 @@ function receipt() {
 }
 function library() {
   return (
-      header('Vorlagen', 'Agenten nutzen diese Vorlagen, um dir Fragen zu stellen oder Varianten zu zeigen.') +
+    header(
+      'Komponenten',
+      'Mit diesen Bausteinen stellen dir Agenten Fragen, zeigen Varianten oder erklären Zusammenhänge.'
+    ) +
     '<div class="grid">' +
     items
       .map(
@@ -256,7 +259,7 @@ function library() {
           '</h2><p>' +
           item[0] +
           '</p>' +
-          btn('template:' + i, 'Vorlage ausprobieren') +
+          btn('template:' + i, 'Beispiel ausprobieren') +
           '</section>'
       )
       .join('') +
@@ -265,7 +268,7 @@ function library() {
 }
 function settings() {
   return (
-    header('Interaktionen', 'Einstellungen für diese Simulation · Minimap') +
+    header('Entscheidungen', 'Einstellungen für diese Simulation · Minimap') +
     '<section class="box"><h2>Verhalten</h2>' +
     check('auto', 'Neue Fragen in der aktiven Session öffnen') +
     check('test', 'Entwürfe vor Veröffentlichung prüfen') +

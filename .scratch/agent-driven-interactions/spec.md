@@ -10,7 +10,7 @@ Ein Agent kann drei Navigationsentwürfe zeigen. Du markierst die Seitenleiste d
 
 ## Pläne
 
-- [Interaktionen in Minimap](specs/auswahlseiten.md) mit [80 bestätigten Entscheidungen](specs/entscheidungen.md) und [Bedienkonzept](specs/bedienung.md)
+- [Entscheidungen in Minimap](specs/auswahlseiten.md) mit [80 bestätigten Entscheidungen](specs/entscheidungen.md) und [Bedienkonzept](specs/bedienung.md)
 - [Architektur](specs/architektur.md), [MCP- und SDK-Vertrag](specs/vertrag.md), [Sicherheitsmodell](specs/sicherheit.md) und [Webrecherche](research/auswahlseiten/vergleich.md)
 - [Umsetzung in sieben Phasen](specs/umsetzung.md) mit einzeln prüfbaren Tickets
 - [Native Agenten-Sessions](specs/native-sessions.md) mit vorhandenen Antwortwegen, Grenzen und Prüffällen

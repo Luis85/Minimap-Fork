@@ -10,7 +10,7 @@ Im Gespräch bleibt für jede offene Aufgabe ein klarer Einstieg. Eine einfache 
 | --- | --- | --- |
 | Native Frage mit Auswahl | Bestehende Frage im Gespräch, optional größere Auswahlzeilen | NativeAnswer mit decision reply und exakt einem erlaubten Wert |
 | Native Frage ohne vorgegebene Auswahl | Bestehendes Textfeld | reply mit validiertem Text |
-| Agent bietet eine HTML-Seite an | Verweis mit Titel, Status und „Interaktion öffnen“ im Gespräch | Bestätigtes Ereignis über den Interaktionscontroller an den gebundenen MCP-Aufruf |
+| Agent bietet eine HTML-Seite an | Verweis mit Titel, Status und „Entscheidung öffnen“ im Gespräch | Bestätigtes Ereignis über den Interaktionscontroller an den gebundenen MCP-Aufruf |
 | Nutzer möchte eine Darstellung | „Interaktiv darstellen“ über den vorhandenen Nachrichtenweg | Agent erstellt bei ausgewiesener Fähigkeit eine Seite, andernfalls bleibt die Rückfrage im Gespräch |
 | Datei oder Befehl | Bestehende App-Freigabe mit Details | Ausschließlich native Prüfung für approve oder deny |
 

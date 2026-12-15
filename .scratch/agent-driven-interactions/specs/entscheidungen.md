@@ -72,7 +72,7 @@ Alle achtzig Empfehlungen wurden in neun Runden vom Nutzer bestätigt. Die Formu
 
 ## Bedienung
 
-- **Q51** Ribbon „Interaktionen“ zählt ausstehende Entscheidungen ohne Informationsseiten.
+- **Q51** Ribbon „Entscheidungen“ zählt ausstehende Entscheidungen ohne Informationsseiten.
 - **Q52** Einklappbare, durchsuchbare Liste und große Inhaltsfläche.
 - **Q53** App kontrolliert Kopf, Status, Version, Aktionen, Vorschau und Fußbereich.
 - **Q54** Agent schlägt Beschriftung und Typ der Hauptaktion vor. Rechte bleiben separat.
@@ -106,5 +106,5 @@ Alle achtzig Empfehlungen wurden in neun Runden vom Nutzer bestätigt. Die Formu
 - **Q76** Sieben einzeln überprüfbare Phasen mit durchgehenden Qualitätsanforderungen.
 - **Q77** Phase 1 weist die komplette Strecke mit echtem Claude in isolierter Testumgebung nach.
 - **Q78** Vor der Umsetzung einen zusammenhängenden Clickdummy bauen und gemeinsam prüfen.
-- **Q79** Board Agent Driven Interactions, UI Interaktionen / Interactions, Server und Skill minimap-interactions, SDK minimap.
+- **Q79** Board Agent Driven Interactions, UI Entscheidungen / Decisions, Katalog Komponenten / Components, Server und Skill minimap-interactions, SDK minimap.
 - **Q80** Verbindliche Spezifikation, Protokoll, Recherche, Technik, UX, Plan, Tickets und Prototyp anlegen.

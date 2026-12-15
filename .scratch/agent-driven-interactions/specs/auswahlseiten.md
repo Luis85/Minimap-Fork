@@ -1,4 +1,4 @@
-# Interaktionen in Minimap
+# Entscheidungen in Minimap
 
 Verbindlicher Produktumfang gemäß [Q1–Q80](entscheidungen.md). Dieser Plan ersetzt die frühere Skizze einer einzelnen Auswahlfrage.
 

@@ -1,10 +1,10 @@
-# Bedienkonzept · Interaktionen / Interactions
+# Bedienkonzept · Entscheidungen / Decisions
 
 ## Einstieg und Rückkehr
 
 Der Ribbon zählt in dieser Umgebung alle offenen Entscheidungen, unabhängig von der Anzahl Sessions. „Später“ klappt ein, die Frage zählt weiter. Informationsseiten, abgelaufene Fragen und bereits abgegebene Antworten zählen nicht. „Zustellung ausstehend“ hat eine eigene Anzeige. Der Sessionstatus „braucht dich“ bleibt erhalten, solange mindestens ein Grund besteht. Die übrigen drei Sessionstatus folgen den bestehenden Regeln.
 
-Der Sessionreiter „Interaktion“ zeigt bei mehreren Fragen zuerst die kompakte Auswahl. Eine neue Seite darf nur bei aktiver Session ohne Texteingabe, Auswahl oder offenen Dialog in den Vordergrund. Nie den Betriebssystemfokus stehlen. Der Wechsel zurück zum Terminal erhält den Entwurf. Die Kommunikationsleiste benutzt denselben Sessionkanal. Bei fehlendem Schreibrecht zeigt sie den Grund.
+Der Sessionreiter „Entscheidung“ zeigt bei mehreren Fragen zuerst die kompakte Auswahl. Eine neue Seite darf nur bei aktiver Session ohne Texteingabe, Auswahl oder offenen Dialog in den Vordergrund. Nie den Betriebssystemfokus stehlen. Der Wechsel zurück zum Terminal erhält den Entwurf. Die Kommunikationsleiste benutzt denselben Sessionkanal. Bei fehlendem Schreibrecht zeigt sie den Grund.
 
 ## Direktlink in der Terminal-Session
 
@@ -14,9 +14,9 @@ Für die Umsetzung den [Terminal-Linkhandler](../../../src/renderer/src/composab
 
 ## Übersicht und Rahmen
 
-Eine Session behält ihren Typ. In der Agenten-Session wechselt man zwischen Gespräch und Interaktion, in der Terminal-Session zwischen Terminal und Interaktion. Der Sessionkopf bleibt erhalten. Der Sessionname in der Interaktionsübersicht führt zur Quelle. Die native Frage ohne HTML bleibt im Gespräch und zählt nicht als Interaktionsseite.
+Eine Session behält ihren Typ. In der Agenten-Session wechselt man zwischen Gespräch und Entscheidung, in der Terminal-Session zwischen Terminal und Entscheidung. Bei reinen Informationsseiten heißt der Reiter „Übersicht“. Der Sessionkopf bleibt erhalten. Der Sessionname im Bereich „Entscheidungen“ führt zur Quelle. Die native Frage ohne HTML bleibt im Gespräch und zählt nicht als Interaktionsseite.
 
-Agenten verwenden Vorlagen, um Fragen und Vergleiche anzubieten. Nutzer öffnen in erster Linie die angebotenen Interaktionen. „Vorlagen“ steht deshalb als dezente Schaltfläche ganz unten im Sidepanel, nach allen Listeneinträgen. Die Kopfzeile bleibt frei davon.
+Im Bereich „Entscheidungen“ sehen Nutzer, welche Antworten noch ausstehen. Agenten verwenden interaktive Komponenten für Fragen, Vergleiche und Erklärungen. Eine Vorlage kann mehrere Komponenten kombinieren. „Komponenten“ (englisch „Components“) steht deshalb als dezente Schaltfläche ganz unten im Sidepanel, nach allen Listeneinträgen. Die Kopfzeile bleibt frei davon.
 
 An jeder Grilling-Frage öffnet „Kommentar“ ein Eingabefeld direkt an der Frage. „Fertig“ und Escape klappen den lokalen Entwurf zur bearbeitbaren Textvorschau ein. Erst der Versand der Runde übermittelt die Anmerkung.
 
