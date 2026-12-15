@@ -7,6 +7,7 @@ import { openBoard, ticket } from './workflow-fixture'
 import { useWorkflowNavigationStore } from '@src/renderer/src/stores/workflow-navigation'
 import ReviewPage from '@src/renderer/src/components/workflow/ReviewPage.vue'
 import { useIndependentReviewStore } from '@src/renderer/src/stores/independent-review'
+import { useWorkflowRunsStore } from '@src/renderer/src/stores/workflow-runs'
 import { useWorkflowStateStore } from '@src/renderer/src/stores/workflow-state'
 import { sid } from '@tests/fakes/session-id'
 let close: () => void
@@ -43,6 +44,18 @@ it('hält die Entscheidung in allen vier Reitern unter dem Inhalt und sperrt die
   }
   expect(wrapper.findAll('.review-tabs button')).toHaveLength(4)
   useIndependentReviewStore().state = { state: 'running', enabled: true, head: null, report: null }
+  await flushPromises()
+  expect(wrapper.get('.accept-ticket').attributes('disabled')).toBeDefined()
+  expect(api.workflow.decide).not.toHaveBeenCalled()
+})
+it('sperrt die Abnahme während der Vormerkung nur am betroffenen Ticket', async () => {
+  const { wrapper, api } = await show()
+  const runs = useWorkflowRunsStore()
+  const entry = { path: current.path, hash: current.hash, index: 0, state: 'pending' as const }
+  runs.background = [{ ...entry, path: 'anderes Ticket' }]
+  await flushPromises()
+  expect(wrapper.get('.accept-ticket').attributes('disabled')).toBeUndefined()
+  runs.background = [entry]
   await flushPromises()
   expect(wrapper.get('.accept-ticket').attributes('disabled')).toBeDefined()
   expect(api.workflow.decide).not.toHaveBeenCalled()

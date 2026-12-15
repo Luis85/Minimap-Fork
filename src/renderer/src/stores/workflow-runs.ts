@@ -12,10 +12,11 @@ import type {
   CatchUp
 } from '../../../shared/contract/workflow-runs'
 import type { EffectPlan } from '../../../shared/workflows/effects'
-import type { RepeatInput } from '../../../shared/workflow/repeat-check'
+import type { RepeatInput, BackgroundStatus } from '../../../shared/workflow/repeat-check'
 
 export const useWorkflowRunsStore = defineStore('workflow-runs', () => {
   const items = shallowRef<MonitoredRun[]>([])
+  const background = shallowRef<BackgroundStatus[]>([])
   const busy = ref(false)
   const problem = ref<RunReason>()
   const plan = shallowRef<EffectPlan>()
@@ -50,6 +51,7 @@ export const useWorkflowRunsStore = defineStore('workflow-runs', () => {
     try {
       const result = await api.workflowRuns.list()
       if (generation !== ticket) return
+      background.value = 'items' in result ? (result.background ?? []) : []
       if ('reason' in result) {
         items.value = []
         problem.value = result.reason
@@ -134,6 +136,7 @@ export const useWorkflowRunsStore = defineStore('workflow-runs', () => {
     return !!response && 'ok' in response
   }
   return {
+    background,
     async repeat(input: RepeatInput) {
       try {
         const answer = await api.workflowRuns.repeat(input)
