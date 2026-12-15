@@ -3,11 +3,17 @@ import { computed } from 'vue'
 import type { Ticket } from '../../../../shared/workflow/model'
 import { worktreeName } from '../../../../shared/git/worktrees'
 import { useTicketChanges, type TicketChanges } from '../../composables/use-ticket-changes'
+import type { TicketNotes } from '../../composables/use-ticket-notes'
 import { useMessages } from '../../composables/use-i18n'
 import { reviewFiles, type ReviewFile } from '../../git-bar/review-files'
 import WorktreeReview from './WorktreeReview.vue'
 
-const props = defineProps<{ ticket: Ticket; changes?: TicketChanges; initial?: Pick<ReviewFile, 'path' | 'source'> }>()
+const props = defineProps<{
+  ticket: Ticket
+  notes?: TicketNotes
+  changes?: TicketChanges
+  initial?: Pick<ReviewFile, 'path' | 'source'>
+}>()
 const emit = defineEmits<{ select: [file: ReviewFile] }>()
 const t = useMessages()
 const state = props.changes ?? useTicketChanges(() => props.ticket)
@@ -28,6 +34,7 @@ const choice = computed({ get: () => state.selected?.path ?? '', set: state.sele
       v-if="state.selected && state.details && hasFiles && state.review.ready"
       :key="JSON.stringify([ticket.path, state.selected.path])"
       :review="state.review"
+      :notes="notes"
       :worktree="state.selected.path"
       :details="state.details"
       v-bind="initial ? { initial } : {}"

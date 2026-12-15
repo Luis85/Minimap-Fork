@@ -1,0 +1,60 @@
+import { computed, ref, watch, type Ref } from 'vue'
+import { lineAnchor } from '../workflow/ticket-notes'
+import type { ReviewLine } from '../git-bar/review-files'
+import type { useWorktreeReview } from './use-worktree-review'
+import type { TicketNotes } from './use-ticket-notes'
+
+export function useLineNotes(
+  model: ReturnType<typeof useWorktreeReview>,
+  notes: TicketNotes | undefined,
+  area: Readonly<Ref<HTMLElement | null>>
+) {
+  const { current, view } = model
+  const rows = computed(() => view.value?.hunks.flatMap((hunk) => hunk.lines) ?? [])
+  const indexes = computed(() => new Map(rows.value.map((row, i) => [row, i])))
+  const active = ref(0)
+  const first = ref(0)
+  const revision = computed(() => current.value?.source + ':' + (view.value?.stamp ?? model.head.value))
+  watch(rows, (lines) => {
+    active.value = first.value = 0
+    if (current.value && notes && view.value) notes.patches.set(current.value.source + ':' + current.value.path, lines)
+  })
+  const index = (row: ReviewLine) => indexes.value.get(row) ?? 0
+  const selected = (row: ReviewLine) =>
+    index(row) >= Math.min(first.value, active.value) && index(row) <= Math.max(first.value, active.value)
+  function open(from: number, to: number) {
+    const file = current.value
+    const row = rows.value[from]
+    if (!file || !row) return
+    const side = row.new === null ? 'old' : 'new'
+    const anchor = lineAnchor(file.path, rows.value.slice(Math.min(from, to), Math.max(from, to) + 1), side)
+    if (anchor) notes?.open(anchor, revision.value)
+  }
+  function click(row: ReviewLine) {
+    active.value = first.value = index(row)
+    open(first.value, active.value)
+  }
+  function move(event: KeyboardEvent, direction: number) {
+    const at = active.value + direction
+    const target = area.value?.querySelector<HTMLButtonElement>('[data-note-row="' + at + '"]')
+    if (!target) return
+    active.value = at
+    if (!event.shiftKey) first.value = at
+    target.focus()
+  }
+  function range() {
+    if (!notes) return
+    const selection = window.getSelection()
+    if (selection && !selection.isCollapsed && selection.rangeCount) {
+      const range = selection.getRangeAt(0)
+      const buttons = Array.from(area.value?.querySelectorAll<HTMLButtonElement>('[data-note-row]') ?? [])
+      const picked = buttons.filter((button) => range.intersectsNode(button.closest('tr')!))
+      if (picked.length) {
+        open(Number(picked[0]!.dataset['noteRow']), Number(picked.at(-1)!.dataset['noteRow']))
+        return
+      }
+    }
+    open(first.value, active.value)
+  }
+  return { index, selected, click, active, move, range }
+}
