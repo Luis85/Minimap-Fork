@@ -1,8 +1,10 @@
-# Whiteboards · Runde 4
+# Whiteboards · Runde 5
 
 [Clickdummy öffnen](clickdummy.html) oder die Datei im Desktop-Browser öffnen. Keine Installation. Der Rahmen übernimmt die Ribbon-Anordnung aus PR 65 und die Stile aus Minimap. Nur Whiteboards ist aktiv. Die Beispiele sind erfunden. Neu laden verwirft Änderungen. Nur der Aufklappzustand der Gruppen bleibt lokal gemerkt.
 
 ## Rundgang
+
+Im Kachelmenü [nach „Persönlich“ kopieren](clickdummy.html#copy) oder [nach „Projekt“ verschieben](clickdummy.html#personal&move). Namen und Zielgruppe wählen. Die Simulation öffnet das Zielboard. Zum Prüfen den Speicherbereich oben wechseln. Für einen Namenskonflikt dieselbe Kachel erneut kopieren. Anheftungen und Reihenfolge bleiben im Ausgangsbereich.
 
 Im Kopf zwischen [Projekt](clickdummy.html) und [Persönlich](clickdummy.html#personal) wechseln. Über den Umschalter bleiben Änderungen je Bereich erhalten. Über die Direktlinks startet die Simulation neu. Ein gleichnamiges Board in beiden Bereichen anlegen, bearbeiten und Suche, Archiv sowie Vorlagen vergleichen. Die Zielpfade im Dialog sind Beispiele.
 

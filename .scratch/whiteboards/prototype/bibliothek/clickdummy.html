@@ -1847,16 +1847,16 @@ function gallery() {
               : 'Noch keine Whiteboards') +
         '</p>'
 }
-function pathTo(id) {
+function pathTo(id, space = S) {
   const path = []
-  while (S.groups[id]) {
+  while (space.groups[id]) {
     path.unshift(+id)
-    id = S.parents[id]
+    id = space.parents[id]
   }
   return path
 }
-function groupName(id) {
-  return pathTo(id).map(i => S.groups[i]).join(' / ')
+function groupName(id, space = S) {
+  return pathTo(id, space).map(i => space.groups[i]).join(' / ')
 }
 function children(parent) {
   return S.parents.flatMap((p, i) => p === parent && S.groups[i] ? [i] : [])
@@ -2016,11 +2016,46 @@ const input = (name) =>
   '<label>Name<input name="name" required pattern=".*\\S.*" maxlength="120" value="' +
   esc(name) +
   '"></label>'
-function groups(i, parent = false, excluded = -1) {
+function groups(i, parent = false, excluded = -1, space = S) {
   return (parent ? '<label>Übergeordnete Gruppe<select name="parent"><option value="-1">Oberste Ebene</option>' : '<label>Gruppe<select name="group"><option value="-1">Ohne Gruppe</option>') +
-    S.groups.map((g,k) => g && !pathTo(k).includes(excluded)
-      ? '<option value="' + k + '" ' + (i == k ? 'selected' : '') + '>' + esc(groupName(k)) + '</option>'
+    space.groups.map((g,k) => g && !pathTo(k, space).includes(excluded)
+      ? '<option value="' + k + '" ' + (i == k ? 'selected' : '') + '>' + esc(groupName(k, space)) + '</option>'
       : '').join('') + '</select></label>'
+}
+function destination() {
+  return S.space === 'personal' ? 'project' : 'personal'
+}
+function transfer(board, moving) {
+  const target = spaces.get(destination())
+  const verb = moving ? 'Verschieben' : 'Kopieren'
+  const route = labels[S.space] + ' → ' + labels[target.space]
+  modal(
+    'Whiteboard ' + verb.toLowerCase(),
+    '<p>' + route + '</p><p class="sub">' + locations[target.space] + '</p>' +
+      input(board.name) + groups(-1, false, -1, target) +
+      (moving ? '<p>„' + esc(board.name) + '“ wird aus „' + labels[S.space] + '“ entfernt.</p>' : ''),
+    verb,
+    f => {
+      const name = f.get('name').trim()
+      if (target.items.some(b => !b.tpl && b.name.toLowerCase() === name.toLowerCase())) return invalid()
+      const group = +f.get('group')
+      const next = { ...structuredClone(board), name, group, id: ++target.id }
+      target.items.push(next)
+      const line = verb + ' · ' + route + ' · ' + board.name + ' → ' + name
+      if (moving) {
+        S.items = S.items.filter(b => b !== board)
+        for (const pins of S.pins.values()) pins.delete(board.id)
+        for (const [g, ids] of S.orders) S.orders.set(g, ids.filter(id => id !== board.id))
+      }
+      S.log.unshift(line)
+      switchSpace(target.space)
+      S.group = group === -1 ? 'all' : String(group)
+      S.query = ''
+      S.open = next.id
+      reveal(S.group)
+      done(line)
+    },
+  )
 }
 function create(tpl, source) {
   const templates = list('tpl')
@@ -2218,6 +2253,9 @@ function act(action) {
           done('Gruppe auflösen')
         },
       )
+    case 'duplicate':
+    case 'relocate':
+      return transfer(x, a === 'relocate')
     case 'menu':
       return modal(
         x.name,
@@ -2233,6 +2271,8 @@ function act(action) {
                 item('Nach vorne', 'up', idx === 0) +
                 item('Nach hinten', 'down', idx === peers.length - 1) +
                 item('Name und Gruppe', 'edit') +
+                item('Nach „' + labels[destination()] + '“ kopieren …', 'duplicate') +
+                item('Nach „' + labels[destination()] + '“ verschieben …', 'relocate') +
                 item('Als Vorlage sichern', 'copy') +
                 item('Archivieren', 'archive'),
       )
@@ -2319,6 +2359,7 @@ function start() {
   dlg.close()
   let h = new URLSearchParams(location.hash.slice(1))
   spaces.clear()
+  switchSpace(h.has('personal') ? 'project' : 'personal')
   switchSpace(h.has('personal') ? 'personal' : 'project')
   seed(['stress', 'missing', 'archived', 'empty'].find((m) => h.has(m)))
   if (h.has('group') && S.groups[h.get('group')]) {
@@ -2331,6 +2372,8 @@ function start() {
   S.query = h.get('search') || ''
   render()
   if (h.has('new')) act('new')
+  if (h.has('copy') && find(1)) act('duplicate:1')
+  if (h.has('move') && find(1)) act('relocate:1')
   if (h.has('panel')) act('panel')
 }
 window.onhashchange = start
