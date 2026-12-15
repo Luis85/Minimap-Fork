@@ -126,6 +126,15 @@ export const useResearchPoolStore = defineStore('research-pool', () => {
     selected.value = result.notes[0]
   }
 
+  async function verifyQuote(value: string) {
+    const environment = path.value
+    const note = selected.value
+    if (!environment || note?.kind !== 'interview' || !note.text.includes(value)) return false
+    const result = await api.researchPool.list({ environment }).catch(failed)
+    if ('reason' in result || selected.value !== note || environment !== path.value) return false
+    const current = result.notes.find((item) => item.id === note.id)
+    return current?.kind === 'interview' && current.text === note.text && current.source === note.source
+  }
   async function saveInsight(text: string, noteIds: string[]) {
     const environment = path.value
     if (!environment || pending.value) return
@@ -141,6 +150,7 @@ export const useResearchPoolStore = defineStore('research-pool', () => {
   }
   return {
     insights,
+    verifyQuote,
     saveInsight,
     visible,
     notes,

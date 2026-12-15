@@ -3,6 +3,7 @@ import { computed, nextTick, ref, onMounted, useTemplateRef, watch } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useResearchPoolStore } from '../../stores/research-pool'
 import ResearchNoteEditor from './ResearchNoteEditor.vue'
+import ResearchQuote from './ResearchQuote.vue'
 import ResearchAssignments from './ResearchAssignments.vue'
 import StudioPersonas from './StudioPersonas.vue'
 import { usePersonasStore } from '../../stores/personas'
@@ -101,7 +102,7 @@ async function cancel(): Promise<void> {
         </button>
         <span class="quiet">{{ words.kinds[pool.selected.kind] }}</span>
         <h3>{{ pool.selected.source }}</h3>
-        <p>{{ pool.selected.text }}</p>
+        <ResearchQuote :key="pool.selected.id" :note="pool.selected" />
         <small class="quiet">{{ words.identifier }} {{ pool.selected.id }}</small>
         <ResearchAssignments :ids="pool.selected.personaIds ?? []" />
       </article>
@@ -150,14 +151,9 @@ article {
   justify-self: start;
   margin-bottom: 12px;
 }
-article p,
 article h3 {
   user-select: text;
   white-space: pre-wrap;
-}
-article p {
-  margin: 8px 0 16px;
-  line-height: 1.6;
 }
 article small {
   border-top: 1px solid var(--line);

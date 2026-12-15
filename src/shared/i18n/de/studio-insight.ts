@@ -1,4 +1,9 @@
 export const insight = {
+  quote: 'Originalzitat prüfen',
+  disclosure:
+    'Bei späterer Freigabe erhält der KI-Anbieter dieses Zitat. Es wird mit der Version im Projekt gespeichert.',
+  quoteError: 'Quelle oder Ziel nicht mehr aktuell oder zu wenig Platz im Feedback.',
+
   heading: 'Erkenntnisse',
   new: 'Erkenntnis festhalten',
   originals: 'Originale',

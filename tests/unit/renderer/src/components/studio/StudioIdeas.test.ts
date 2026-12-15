@@ -345,3 +345,81 @@ it('übernimmt nur den bestätigten eigenen Text und startet erst nach dem Sende
     feedback: 'Vorher\n' + text
   })
 })
+
+const quote = 'Änderung\nübernehmen'
+const source = 'GeheimA ' + quote + ' GeheimB'
+async function quoteCase(kind: 'interview' | 'observation' = 'interview') {
+  const { wrapper, api, submit, input, click } = await setup()
+  useEnvironmentStore().environment = { name: 'Test', path: '/test' }
+  const note = { id: first.id, kind, createdAt: first.createdAt, text: source, source: 'B-05' }
+  api.answer(contract.personas.list, () => ({ items: [], problems: [] }))
+  api.answer(contract.researchPool.list, () => ({ notes: [note] }))
+  await flushPromises()
+  await click('open')
+  await submit(idea)
+  api.answer(contract.ideation.history, () => ({ versions: [first] }))
+  await input().setValue('Vorher')
+  const press = async (key: string) => {
+    await wrapper.get('[data-' + key + ']').trigger('click')
+    await flushPromises()
+  }
+  await press('research-open')
+  await press('research-note')
+  const select = async (start: number, length: number) => {
+    const node = wrapper.get('[data-quote-body]').element.firstChild!
+    const range = document.createRange()
+    range.setStart(node, start)
+    range.setEnd(node, start + length)
+    const selection = document.getSelection()!
+    selection.removeAllRanges()
+    selection.addRange(range)
+    document.dispatchEvent(new Event('selectionchange'))
+    await flushPromises()
+  }
+  return { wrapper, press, api, input, click, select, note }
+}
+
+it('begrenzt die Übergabe auf den bestätigten Interviewausschnitt und lässt ihn vor dem Senden entfernen', async () => {
+  const { wrapper, press, api, input, click, select, note } = await quoteCase()
+  await select(7, 1)
+  expect(wrapper.find('[data-transfer-open]').exists()).toBe(false)
+  await select(8, quote.length)
+  await press('transfer-open')
+  const preview = wrapper.get('[data-transfer-preview]')
+  expect(preview.text()).toContain('Anbieter')
+  expect(preview.text()).toContain(idea)
+  expect(preview.get('p').element.textContent).toBe(quote)
+  await press('transfer-cancel')
+  expect(useStudioIdeasStore().draft).toBe('Vorher')
+  await select(8, quote.length)
+  await press('transfer-open')
+  api.researchPool.list.mockResolvedValueOnce({ notes: [{ ...note, text: 'Anders' }] })
+  await press('transfer-confirm')
+  expect(useStudioIdeasStore().draft).toBe('Vorher')
+  await press('transfer-confirm')
+  expect(input().element.value).toBe('Vorher\n' + quote)
+  expect(api.ideation.start).toHaveBeenCalledTimes(1)
+  await input().setValue('Vorher')
+  await click('submit')
+  expect(api.ideation.start).toHaveBeenLastCalledWith({ idea, parent: first.id, research: false, feedback: 'Vorher' })
+})
+
+it('bietet für eine Beobachtung kein Originalzitat an', async () => {
+  const { select, wrapper } = await quoteCase('observation')
+  await select(8, quote.length)
+  expect(wrapper.find('[data-transfer-open]').exists()).toBe(false)
+})
+
+it('sendet nach Freigabe ausschließlich den markierten Originalwortlaut als Ergänzung', async () => {
+  const { press, api, click, select } = await quoteCase()
+  await select(8, quote.length)
+  await press('transfer-open')
+  await press('transfer-confirm')
+  await click('submit')
+  expect(api.ideation.start).toHaveBeenLastCalledWith({
+    idea,
+    parent: first.id,
+    research: false,
+    feedback: 'Vorher\n' + quote
+  })
+})
