@@ -73,6 +73,8 @@ export const sidebar: SidebarMessages = {
       terminals: (count) => (count === 1 ? '1 terminal open' : `${count} terminals open`)
     },
     tools: 'Tools',
+    trail: 'Way back',
+    stepChanged: (name, step) => `${name}: ${step ?? 'no step'}`,
     menu: {
       openFolder: { darwin: 'Open in Finder', win32: 'Open in Explorer', linux: 'Open in file manager' },
       openTerminal: 'Open in terminal',

@@ -142,6 +142,39 @@ describe('Reiter „Worktrees“ (worktree-management/09)', () => {
   })
 })
 
+describe('Rollen im Reiter „Worktrees“ (worktree-management/33)', () => {
+  it('ein benannter Baum mit den Zeilen als Einträge einer Ebene, „Zusammengeführt (n)“ als benannte Gruppe', async () => {
+    const { wrapper } = await list()
+    const tree = wrapper.get('[role="tree"]')
+    expect(tree.attributes('aria-label')).toBe('Worktrees')
+    const rows = tree.findAll('[role="treeitem"]')
+    expect(rows.map((row) => row.attributes('aria-label')?.split(',')[0])).toEqual([
+      'Hauptordner',
+      'board-12',
+      'alt',
+      'fertig'
+    ])
+    expect(rows.every((row) => row.attributes('aria-level') === '1')).toBe(true)
+    expect(wrapper.findAll('[data-worktree-item]')).toHaveLength(rows.length)
+    const group = tree.get('[role="group"]')
+    expect(group.findAll('[role="treeitem"]')).toHaveLength(1)
+    expect(wrapper.get(`#${group.attributes('aria-labelledby')}`).text()).toBe('Zusammengeführt (1)')
+  })
+
+  it('zwischen Baum und Zeile steht nur, was ein Baum enthalten darf', async () => {
+    const { wrapper } = await list()
+    const tree = wrapper.get('[role="tree"]').element
+    const between = [...tree.querySelectorAll('*')].filter((one) => !one.closest('[role="treeitem"]'))
+    expect(between.map((one) => one.getAttribute('role'))).toEqual(['none', 'none', 'none', 'group'])
+  })
+
+  it('„Keine Worktrees“ steht neben dem Baum, nicht darin', async () => {
+    const { wrapper } = await list({ worktrees: [] })
+    expect(wrapper.get('.empty').text()).toBe('Keine Worktrees')
+    expect(wrapper.get('[role="tree"]').find('.empty').exists()).toBe(false)
+  })
+})
+
 describe('Tastatur im Reiter „Worktrees“', () => {
   it('eine Tab-Stelle; ↑/↓, Pos1 und Ende wandern, Enter öffnet', async () => {
     const { wrapper } = await list()

@@ -10,6 +10,7 @@
  */
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useItemDetail } from '../../composables/use-item-detail'
+import { useStepAnnouncer } from '../../composables/use-step-announcer'
 import { newSessionWorktreeOf } from '../../composables/use-quick-start-here'
 import InboxAttentionLinks from '../agent-inbox/InboxAttentionLinks.vue'
 import { gridKeyOf, nextTile } from '../../sessions/grid-navigation'
@@ -47,7 +48,7 @@ import { useSessionFilters } from '../../stores/session-filters'
 import { sortedSessions } from '../../sessions/session-identity'
 import type { SessionId } from '../../../../shared/brands'
 
-defineProps<{ hidden: boolean; environmentPath: string }>()
+const props = defineProps<{ hidden: boolean; environmentPath: string }>()
 const emit = defineEmits<{
   /** Aus der Ansicht eines Worktrees ins ganze Raster („◀“ in WorktreeTop.vue). */
   /** „Workspace öffnen“ (app-rahmen/43): Die Umgebung setzt den Fokus in ihr Feld. */
@@ -92,6 +93,10 @@ const arranged = computed(() =>
 
 /** Der gezeigte Worktree oder Hauptordner; ohne ihn das ganze Raster (worktree-management/09). */
 const worktreeShown = computed(() => mainView.worktree)
+useStepAnnouncer(
+  () => worktreeShown.value,
+  () => props.hidden
+)
 /** Die Kacheln aller Worktrees, gruppiert; in der Ansicht eines Worktrees immer nach Status: „braucht dich“ zuerst (worktree-management/29). */
 const tiles = computed(() =>
   sortedSessions(arranged.value, worktreeShown.value ? 'default' : filters.group, (tile) => tile.session)

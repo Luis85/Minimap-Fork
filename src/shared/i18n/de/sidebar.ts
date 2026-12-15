@@ -80,6 +80,10 @@ export const sidebar = {
     },
     /** Die leisen Aktionen neben dem Schritt im Kopf der Ansicht (worktree-management/28), nur vorgelesen. */
     tools: 'Werkzeuge',
+    /** Der Name der Navigation „Alle Sessions › Name“ (worktree-management/33), nur vorgelesen. */
+    trail: 'Rückweg',
+    /** Angesagt, wenn der Schritt des offenen Worktrees wechselt; ohne `step` ist keiner dran (worktree-management/33). */
+    stepChanged: (name: string, step: string | undefined) => `${name}: ${step ?? 'kein Schritt'}`,
     menu: {
       openFolder: { darwin: 'Im Finder öffnen', win32: 'Im Explorer öffnen', linux: 'Im Dateimanager öffnen' },
       openTerminal: 'Im Terminal öffnen',

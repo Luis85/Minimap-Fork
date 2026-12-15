@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Der Kopf über dem Raster in der Ansicht eines Worktrees (worktree-management/09,
- * Q28, neu geordnet in 28): der Rückweg „Alle Sessions › Name“, der Name, darunter
+ * Q28, neu geordnet in 28): der Rückweg „Alle Sessions › Name“ (benannte `nav`, 33), der Name, darunter
  * der Zustand in Faktenwörtern mit Besitzer und `Branch ← Basis` (WorktreeMeta.vue)
  * und der eine Schritt mit den Werkzeugen (WorktreeActions.vue). Der Hauptordner
  * ist ein eigenes Objekt (31): seine Zeile (MainFolderMeta.vue) und nur die Werkzeuge.
@@ -38,13 +38,13 @@ defineExpose({ focusHeading: () => heading.value?.focus({ preventScroll: true })
 
 <template>
   <div class="top raster-top worktree-top">
-    <p class="trail">
+    <nav class="trail" :aria-label="t.sidebar.worktreeList.trail">
       <button type="button" class="text-button all-sessions" @click="actions.allSessions()">
         {{ t.sidebar.nav.allSessions }}
       </button>
       <span class="separator" aria-hidden="true">›</span>
       <bdi class="truncate">{{ name }}</bdi>
-    </p>
+    </nav>
     <div class="overview-title">
       <h1 ref="heading" tabindex="-1" class="page-title inline-content">
         <AppIcon :name="path === null ? 'folder' : 'branch'" />

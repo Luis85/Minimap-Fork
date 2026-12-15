@@ -84,6 +84,8 @@ function menuFromPointer(event: MouseEvent): void {
 
 <template>
   <li
+    role="treeitem"
+    aria-level="1"
     class="worktree-item side-row"
     :class="{ current }"
     :tabindex="active ? 0 : -1"
