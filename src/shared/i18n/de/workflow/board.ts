@@ -142,6 +142,8 @@ export const board = {
     label: 'Tickets je Zustand'
   },
   board: {
+    assignmentFailed:
+      'Der ursprüngliche Auftrag konnte nicht gesichert werden. Prüfe den Ticketstand und den lokalen Speicher.',
     back: 'Feature Backlog',
     backTitle: 'Zurück zum Feature Backlog',
     backToEpic: (title: string) => `Zurück ins Epic „${title}“`,

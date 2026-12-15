@@ -12,6 +12,7 @@ import * as steps from '../sessions/start-steps'
 import { terminalRequest, type LaunchRequest, type DialogPreset, type SessionLink } from '../sessions/dialog-preset'
 import { failedStart, progressUpdate } from './new-session-outcome'
 import { createStartFollowUps } from './new-session-follow-ups'
+import { useWorkflowStateStore } from './workflow-state'
 import { useDialogsStore } from './dialogs'
 import { useDrawerStore } from './drawer'
 import { useNoticesStore } from './notices'
@@ -188,15 +189,31 @@ export const useNewSessionStore = defineStore('newSession', () => {
 
   /** Eine gestartete Session behält Aufbau und Ticket, auch wenn ihr Ziel inzwischen belegt ist. */
   async function launch(state: NewSessionState, terminal?: TerminalSize, target?: BackgroundTarget): Promise<void> {
-    const result = await api.newSession
-      .start({ request: terminalRequest(state.request), requestId: state.requestId, terminal })
-      .catch((error: unknown) => ({ ok: false as const, failure: readableFailure(error) }))
+    const result = await launchRequest(state, terminal, target)
     const current = terminals.newSession?.requestId === state.requestId ? terminals.newSession : state
     if (!result.ok) {
       if (target) return backgroundFailed(current, result, target)
       return fullscreenFailed(current, result, terminal)
     }
-    const { sessionId } = result
+    completeStart(current, result.sessionId, target)
+  }
+
+  async function launchRequest(
+    state: NewSessionState,
+    terminal?: TerminalSize,
+    target?: BackgroundTarget
+  ): Promise<StartSessionResult> {
+    if (state.ticket && 'path' in state.ticket) {
+      if (!(await useWorkflowStateStore().beginAssignment(state.ticket.path)))
+        return { ok: false, failure: { kind: 'invalid-input', message: m().workflow.board.assignmentFailed } }
+      if (!target && (terminals.newSession?.requestId !== state.requestId || terminals.newSession.build.cancelling))
+        return { ok: false, failure: { kind: 'worktree-cancelled', message: m().start.steps.cancelled.worktree } }
+    }
+    return api.newSession
+      .start({ request: terminalRequest(state.request), requestId: state.requestId, terminal })
+      .catch((error: unknown) => ({ ok: false as const, failure: readableFailure(error) }))
+  }
+  function completeStart(current: NewSessionState, sessionId: SessionId, target?: BackgroundTarget) {
     void providerSettings.remember(targets.background)
     // Ein schon angehängtes Terminal setzt seine Schritte fort.
     terminals.builds.set(

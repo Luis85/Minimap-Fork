@@ -1,0 +1,79 @@
+import { createSerially } from '@src/main/workflow/board'
+import { createWorkflowReader } from '@src/main/workflow/read'
+import { config } from '../autopilot/start-ticket-world'
+import { createHash } from 'node:crypto'
+import { expect, it } from 'vitest'
+import fixture from '@fixtures/workflow/assignment.json'
+import { absolutePath } from '@src/shared/brands'
+import { readTicket } from '@src/shared/workflow/markdown'
+import { relativePath } from '@src/shared/workflow/paths'
+import { compareAssignment } from '@src/shared/workflow/assignment'
+import { createAssignments } from '@src/main/workflow/assignment'
+import { memoryAppData } from '@tests/fakes/app-data'
+import { memoryFiles } from '@tests/fakes/memory-files'
+
+const root = absolutePath('/app')
+const entry = relativePath(fixture.path)!
+const ticket = (text: string) => readTicket(entry, text, createHash('sha256').update(text).digest('hex'))!
+const original = ticket(fixture.original)
+const changed = ticket(fixture.changed)
+const head = 'a'.repeat(40)
+function setup() {
+  const { appData } = memoryAppData()
+  const files = memoryFiles({ [entry]: fixture.original, [fixture.spec]: '# Login\nPIN' })
+  return createAssignments(files, appData, { head: async () => ({ stdout: head, stderr: '', exitCode: 0 }) })
+}
+it('behält beim zweiten Start und nach zwei Nacharbeiten den ersten Auftrag samt fehlendem Prototyp', async () => {
+  const store = setup()
+  expect(store.read(root, entry)).toBeNull()
+  await store.capture(root, root, original)
+  const saved = store.read(root, entry)
+  expect(saved).toMatchObject({
+    commit: head,
+    criteria: ['Login', 'Logout'],
+    sources: [
+      { path: fixture.spec, text: '# Login\nPIN' },
+      { path: 'prototype.html', hash: null }
+    ]
+  })
+  for (const next of [original, changed, changed]) await store.capture(root, root, next)
+  expect(store.read(root, entry)).toEqual(saved)
+  expect(store.read(absolutePath('/other'), entry)).toBeNull()
+})
+it('trennt Ergänzungen, Entfernungen und Änderungen und meldet doppelte Überschriften', async () => {
+  const store = setup()
+  await store.capture(root, root, original)
+  const saved = store.read(root, entry)!
+  const next = { ...saved, criteria: changed.criteria.map((item) => item.label), sections: changed.sections }
+  const changes = compareAssignment(saved, next)
+  expect(changes).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ kind: 'added', after: 'Hilfe' }),
+      expect.objectContaining({ kind: 'removed', before: 'Logout' }),
+      expect.objectContaining({ kind: 'changed', before: 'PIN', after: 'Passwort' })
+    ])
+  )
+  expect(compareAssignment(saved, { ...next, sections: [...changed.sections, ...changed.sections] })).toContainEqual(
+    expect.objectContaining({ kind: 'ambiguous' })
+  )
+  const clean = { ...saved, sources: [] }
+  expect(compareAssignment(clean, clean)).toEqual([])
+  expect(compareAssignment(clean, { ...clean, criteria: ['Login', 'Hilfe'] })).toEqual([
+    { field: 'criteria/1', kind: 'changed', before: 'Logout', after: 'Hilfe' }
+  ])
+})
+it('vergleicht den Boardstand vor dem Start und legt beim Lesen kein Original an', async () => {
+  const state = { readWorkflow: createWorkflowReader(), serially: createSerially() }
+  const store = setup()
+  const view = () => store.view(state, root, config, entry)
+  const { original, current } = await view()
+  expect(original).toBeNull()
+  expect(await store.begin(state, root, config, entry, 'veraltet')).toBe(false)
+  expect(await store.begin(state, root, config, entry, current!.hash)).toBe(true)
+  expect((await view()).original?.hash).toBe(current?.hash)
+})
+it('datiert bei einem Altticket mit abgehakten Kriterien nichts zurück', async () => {
+  const store = setup()
+  await store.capture(root, root, changed)
+  expect(store.read(root, entry)).toBeNull()
+})

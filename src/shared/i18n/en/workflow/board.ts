@@ -138,6 +138,7 @@ export const board: Pick<
     label: 'Tickets by state'
   },
   board: {
+    assignmentFailed: 'Could not save the original assignment. Check the ticket revision and local storage.',
     back: 'Feature Backlog',
     backTitle: 'Back to the Feature Backlog',
     backToEpic: (title) => `Back to epic "${title}"`,
