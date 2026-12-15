@@ -80,7 +80,8 @@ function back(): void {
 
 // Zurück zur Ansicht, gleich auf welchem Weg (◀, ✕, Esc): Die Datei in der Liste bekommt den Fokus.
 onBeforeUnmount(() => {
-  if (mainView.worktree?.path === props.target.worktree) files.returnTo = props.target
+  const now = mainView.view
+  if (now.kind === 'worktree' && now.path === props.target.worktree) files.returnTo = props.target
 })
 </script>
 

@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { single, split, type Content } from '@src/renderer/src/frame/layout'
 import { storable } from '@src/renderer/src/frame/layout-memory'
-import { gitDiffOf, overviewWorktreeOf, worktreeDiffOf } from '@src/renderer/src/frame/main-view'
+import { gitDiffOf, overviewWorktreeOf, worktreeDiffOf, worktreeHereOf } from '@src/renderer/src/frame/main-view'
 import { paneFacts } from '@src/renderer/src/frame/pane-announcement'
 import { paneShowing } from '@src/renderer/src/frame/pane-showing'
+import type { View } from '@src/renderer/src/frame/view-history'
 import type { PaneId } from '@src/shared/pane'
+import { sid } from '@tests/fakes/session-id'
 
 // Der Diff einer Datei aus der Git-Leiste in einem Feld (git/06): ein eigener Inhalt, nie gemerkt.
 const HASH = 'a'.repeat(40)
@@ -69,5 +71,27 @@ describe('Diff aus der Ansicht eines Worktrees als Inhalt eines Feldes (worktree
     expect(overviewWorktreeOf({ kind: 'detail', layout, under: worktree })).toEqual({ path: null })
     expect(overviewWorktreeOf({ kind: 'detail', layout })).toBeUndefined()
     expect(overviewWorktreeOf({ kind: 'grid' })).toBeUndefined()
+  })
+
+  it('gezeigt ist ein Worktree auch unter seinem eigenen Diff, unter nichts anderem', () => {
+    const worktree = { kind: 'worktree' as const, path: '/wt' }
+    const over = (content: Content, under: View = worktree): View => ({
+      kind: 'detail',
+      layout: single('p1' as PaneId, content),
+      under
+    })
+    expect(worktreeHereOf(worktree)).toEqual({ path: '/wt' })
+    expect(worktreeHereOf(over(inWorktree('x.md')))).toEqual({ path: '/wt' })
+    expect(worktreeHereOf(over(inWorktree('x.md', null), { ...worktree, path: null }))).toEqual({ path: null })
+
+    const file: Content = { kind: 'file', path: 'x.md' }
+    for (const content of [file, diff('x.md'), working, { kind: 'session', id: sid('a'), reading: false } as const])
+      expect(worktreeHereOf(over(content))).toBeUndefined()
+    // Aus der Vorschau geöffnet oder in einem Feld der Anordnung: wie heute im Hauptordner.
+    const arrangement = { kind: 'open' as const, layout: single('p2' as PaneId, file) }
+    expect(worktreeHereOf(over(inWorktree('x.md'), arrangement))).toBeUndefined()
+    expect(worktreeHereOf({ kind: 'open', layout: single('p1' as PaneId, inWorktree('x.md')) })).toBeUndefined()
+    expect(worktreeHereOf(over(inWorktree('x.md'), { kind: 'grid' }))).toBeUndefined()
+    expect(worktreeHereOf({ kind: 'board', feature: 'f' })).toBeUndefined()
   })
 })
