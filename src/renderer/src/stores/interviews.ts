@@ -1,0 +1,153 @@
+import { defineStore } from 'pinia'
+import { computed, ref, toRaw, watch } from 'vue'
+import type { InterviewFailure, InterviewActor } from '../../../shared/contract/interviews'
+import { api } from '../app/api'
+import { begin, emptyState, receive, respond } from '../studio/interview'
+import { useEnvironmentStore } from './environment'
+import { useViewStore } from './view'
+
+function failed(): InterviewFailure {
+  return { reason: 'failed' }
+}
+
+export const useInterviewsStore = defineStore('interviews', () => {
+  const env = useEnvironmentStore()
+  const path = computed(() => env.environment?.path)
+  const state = ref(emptyState())
+  const selected = ref('')
+  const current = computed(() => state.value.interviews.find((item) => item.id === selected.value))
+  const actor = ref<InterviewActor>('alex')
+  const visible = ref(false)
+  const loaded = ref(false)
+  const busy = ref('')
+  const first = ref('')
+  const error = ref<InterviewFailure['reason']>()
+  const saveError = ref<InterviewFailure['reason']>()
+  let revision = 0
+  let generation = 0
+  let writes = Promise.resolve(true)
+  let loading: Promise<void> | undefined
+  function reset() {
+    ++generation
+    writes = Promise.resolve(true)
+    state.value = emptyState()
+    selected.value = ''
+    busy.value = ''
+    first.value = ''
+    actor.value = 'alex'
+    loaded.value = false
+    loading = undefined
+    error.value = undefined
+    saveError.value = undefined
+    visible.value = false
+  }
+  watch(path, reset, { flush: 'sync' })
+
+  async function read(environment: string, ticket: number) {
+    error.value = undefined
+    const data = await api.interviews.load({ environment }).catch(failed)
+    if (generation !== ticket) return
+    loading = undefined
+    if ('reason' in data) {
+      error.value = data.reason
+      return
+    }
+    state.value = data.state
+    revision = data.revision
+    actor.value = data.state.defaultActor
+    loaded.value = true
+  }
+  async function load() {
+    if (!loaded.value && path.value) {
+      loading ??= read(path.value, generation)
+      await loading
+    }
+  }
+  async function open(id = '') {
+    const ticket = generation
+    if (!(await useViewStore().navigate([{ type: 'park' }, { type: 'page', kind: 'studio' }])) || ticket !== generation)
+      return
+    visible.value = true
+    await load()
+    if (ticket !== generation) return
+    select(id)
+  }
+  function select(id = '') {
+    selected.value = id
+    actor.value = state.value.defaultActor
+    if (loaded.value) error.value = undefined
+  }
+  function persist() {
+    const ticket = generation
+    const environment = path.value
+    writes = writes.then(async () => {
+      if (ticket !== generation || !loaded.value || !environment) return false
+      const result = await api.interviews
+        .save({ environment, revision, state: structuredClone(toRaw(state.value)) })
+        .catch(failed)
+      if (ticket !== generation) return false
+      if ('reason' in result) {
+        saveError.value = result.reason
+        return false
+      }
+      revision = result.revision
+      saveError.value = undefined
+      return true
+    })
+    return writes
+  }
+  async function ask() {
+    const t = current.value
+    const environment = path.value
+    if (!environment || !t?.pending || busy.value) return
+    const ticket = generation
+    busy.value = t.id
+    error.value = undefined
+    if (!(await persist())) {
+      if (ticket === generation) busy.value = ''
+      return
+    }
+    const result = await api.interviews.ask({ environment, id: t.id, revision }).catch(failed)
+    if (ticket !== generation) return
+    busy.value = ''
+    if ('reason' in result) {
+      if (selected.value === t.id) error.value = result.reason
+      return
+    }
+    receive(t, result.reply)
+    await persist()
+  }
+  async function send() {
+    const text = (current.value?.unsent ?? first.value).trim()
+    if (!loaded.value || !text || busy.value || current.value?.pending) return
+    if (!current.value) {
+      const t = begin(actor.value)
+      state.value.interviews.unshift(t)
+      selected.value = t.id
+      first.value = ''
+    }
+    const t = current.value
+    if (!t) return
+    if (!t.deep && t.question) t.turns.push({ role: 'actor', text: t.question })
+    respond(t, text)
+    if (t.pending) await ask()
+    else await persist()
+  }
+  return {
+    visible,
+    state,
+    first,
+    actor,
+    loaded,
+    current,
+    busy,
+    error,
+    saveError,
+    load,
+    select,
+    open,
+    persist,
+    send,
+    ask
+  }
+})

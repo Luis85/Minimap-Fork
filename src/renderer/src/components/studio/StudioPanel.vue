@@ -10,6 +10,7 @@ import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { menuEntries } from '../../../../shared/commands'
 import { studioAddCommands, studioMenuCommands } from '../../../../shared/studio-menu-commands'
 import { api } from '../../app/api'
+import { useInterviewsStore } from '../../stores/interviews'
 import { useMessages } from '../../composables/use-i18n'
 import { focusMenuOpener } from '../../composables/use-menu-focus'
 import { toMenuItems, type MenuItem } from '../../menus/menu-items'
@@ -25,6 +26,7 @@ import AppIcon from '../ui/AppIcon.vue'
 import ContextMenu from '../ui/ContextMenu.vue'
 import StudioPrototypeRow from './StudioPrototypeRow.vue'
 
+const interviews = useInterviewsStore()
 const t = useMessages()
 const studio = useStudioStore()
 const ideas = useStudioIdeasStore()
@@ -118,6 +120,9 @@ defineExpose({ focusList })
   <StudioResearch v-if="pool.visible" class="studio-panel" @back="leaveResearch" />
   <StudioIdeas v-else-if="ideas.visible" class="studio-panel" />
   <div v-else class="studio-panel">
+    <button type="button" class="button quiet" data-ideate-studio @click="interviews.open()">
+      <AppIcon name="chat" />{{ t.studio.interview.open }}
+    </button>
     <div class="entries">
       <button type="button" class="button" data-idea-open @click="ideas.show()">
         {{ ideaLabel }}
