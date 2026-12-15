@@ -1277,6 +1277,13 @@ small.check-hint {
   padding-block:14px; border-bottom:1px solid var(--line);
 }
 .ticket-decision .button { min-height:34px; }
+.review-page > .ticket-decision {
+  flex:none; border-top:1px solid var(--line); border-bottom:0;
+  padding-inline:var(--page-inline); background:var(--base);
+}
+.review-page > .ticket-decision .result { width:100%; }
+.ticket-decision .result strong { margin-right:auto; }
+.review-page > .empty-review { flex:1; }
 @container workflow (max-width: 460px) {
   .ticket-decision { padding-block:10px; }
   .ticket-decision .button { flex:1 1 auto; }
@@ -2582,7 +2589,7 @@ function reviewDecisions(t,s,d) {
       ${newMessages ? `<button class="inline-link" data-linked-chat>${plural(newMessages,'neue Antwort','neue Antworten')}</button>` : ''}
       ${d.ready.length && !d.stale && !d.unavailable ? '<button class="inline-link" data-jump-notes>Zu den Prüfnotizen</button>' : ''}
     </div>` : ''}
-    ${active ? `<div class="ticket-decision" role="group" aria-label="Ticketentscheidung">${reviewActions(t)}</div>` : ''}
+    ${active ? ticketDecision(t) : ''}
     ${open.length ? `<details class="fold-block"><summary>${open.length} Kriterien einzeln ansehen</summary>${list(open)}</details>` : ''}
     ${passed.length ? `<details class="fold-block passed" ${S.allProofs?'open':''}><summary>${plural(passed.length,'nachgewiesene Anforderung','nachgewiesene Anforderungen')}</summary>${list(passed)}</details>` : ''}
     ${t.main || round || details ? `<details class="fold-block more-checks"><summary>${t.main?'Prüfplan, Dateien und weitere Nachweise':(details?'Dateiprüfung · '+(details-pendingFiles().length)+' von '+details+' akzeptiert':'')+(round?(details?' · ':'')+'Prüfverlauf':'')}</summary>
@@ -2743,7 +2750,7 @@ function refreshReview() {
     if (focused) app.querySelector('.check-feedback')?.focus({preventScroll:true})
     return
   }
-  const current = app.querySelector('.review-page .title-row .actions')
+  const current = app.querySelector('.review-page > .ticket-decision')
   if (current) current.innerHTML = reviewActions(t)
   const area = app.querySelector('.review-page > .body:has(.review-content .exceptions)')
   if (!area) return
@@ -2990,6 +2997,9 @@ function stepForm(edit) {
   requireCommand()
 }
 
+function ticketDecision(t) {
+  return `<div class="ticket-decision" role="group" aria-label="Ticketentscheidung">${reviewActions(t)}</div>`
+}
 function reviewActions(t) {
   const col = columnOf(t)
   const active = col === 'verify'
@@ -3020,7 +3030,7 @@ function reviewPage(t) {
         <span class="sep">/</span> ${esc(featureTitle(t.feature))}</nav>
       </div>
       <div class="title-row"><div class="heading"><h1 id="ticket-title" tabindex="-1"><span class="ticket-number">#${esc(t.num)}</span> ${esc(titleOf(t))}</h1></div>
-        ${!active || current!=='overview' ? `<div class="actions">${reviewActions(t)}</div>` : ''}</div>
+      </div>
       <div class="review-meta">
         ${active ? `<span>Verify · seit ${waited(t.wait)}</span>` : ''}
         ${wt ? `<span>${icon('branch')} ${esc(wt.name)} <code>${esc(wt.head)}</code></span>` : ''}
@@ -3037,6 +3047,7 @@ function reviewPage(t) {
       ${S.chats[t.id] ? `<button class="chat-toggle" data-ticket-chat aria-controls="review-chat" aria-expanded="${S.chat === t.id}">${icon('note')} Chat</button>` : ''}
     </nav>
     ${content}
+    ${!active || current!=='overview' ? ticketDecision(t) : ''}
   </div></div>`
 }
 
