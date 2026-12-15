@@ -1,3 +1,6 @@
+import { api } from '../app/api'
+import { reportError } from '../errors/report-error'
+import type { DiscardReceipt } from '../../../shared/git/git-actions'
 import { defineStore } from 'pinia'
 import { computed, shallowRef } from 'vue'
 import type { GitAction } from '../../../shared/git/git-actions'
@@ -9,6 +12,7 @@ import { useGitWorkingStore } from './git-working'
 
 /** Die offene Rückfrage zum Verwerfen mit den gewählten Dateien, Sessions (I4) und einem eventuellen Grund. */
 interface PendingDiscard extends DiscardSelection {
+  proof?: string
   sessions: FolderSession[]
   error?: string | undefined
 }
@@ -23,6 +27,13 @@ export const useGitDiscardStore = defineStore('git-discard', () => {
   const working = useGitWorkingStore()
 
   const pending = shallowRef<PendingDiscard>()
+  const receipt = shallowRef<DiscardReceipt>()
+  function copyFolder() {
+    if (receipt.value)
+      void api.clipboard
+        .writeText(receipt.value.folder)
+        .catch((error: unknown) => reportError('Sicherungsordner kopieren', error))
+  }
   const busy = computed(() => actions.running !== undefined)
 
   /** Bereitet die Rückfrage vor und liest laufende Sessions im Hauptordner (I4). */
@@ -31,20 +42,36 @@ export const useGitDiscardStore = defineStore('git-discard', () => {
     const selection = discardSelection(rows)
     if (selection.rows.length === 0) return false
     const action: GitAction = { kind: 'discard', tracked: selection.tracked, untracked: selection.untracked }
-    const sessions = selection.untracked.length ? [] : await actions.preflight(action)
+    const sessions = await actions.preflight(action)
     if (!sessions) return false
     if (actions.running) return false
-    pending.value = { ...selection, sessions }
+    const proof = selection.untracked.length
+      ? await api.gitActions
+          .discardPreview({ tracked: selection.tracked, untracked: selection.untracked })
+          .catch(() => null)
+      : null
+    if (actions.running) return false
+    pending.value = { ...selection, sessions, ...(proof && { proof }) }
     return true
   }
 
   /** Führt das bestätigte Verwerfen aus und lädt „Änderungen“ neu; bei Fehler bleibt der Dialog mit dem Grund offen. */
   async function confirm(): Promise<boolean> {
     const current = pending.value
-    if (!current || current.untracked.length || actions.running) return false
+    if (!current || (current.untracked.length && !current.proof) || actions.running) return false
     pending.value = { ...current, error: undefined }
-    const result = await actions.run({ kind: 'discard', tracked: current.tracked, untracked: current.untracked })
+    const result = await actions.run({
+      kind: 'discard',
+      tracked: current.tracked,
+      untracked: current.untracked,
+      ...(current.proof && { proof: current.proof })
+    })
     void working.load()
+    if (result.discard) {
+      receipt.value = result.discard
+      pending.value = undefined
+      return result.ok
+    }
     if (result.ok) {
       pending.value = undefined
       return true
@@ -60,5 +87,5 @@ export const useGitDiscardStore = defineStore('git-discard', () => {
     if (!actions.running) pending.value = undefined
   }
 
-  return { pending, busy, request, confirm, cancel }
+  return { receipt, copyFolder, pending, busy, request, confirm, cancel }
 })

@@ -1,3 +1,6 @@
+import { actionResources } from './action-resources'
+import { stashStamp } from './panel-stash'
+import { qualifyRemote } from './panel-delete'
 /**
  * Was die Git-Leiste liest (git/06, ADR 0022): Änderungen im Arbeitsordner,
  * die Linie des aktuellen Branches mit dem, was ihre Merges hereinholten, die
@@ -162,8 +165,13 @@ export function readPatch(
 /** Die Stashes, neueste zuerst (git-integration/10). */
 export function readStashes(environment: string, sources: GitBarSources): Promise<Answer<{ stashes: Stash[] }>> {
   return inCheckout<{ stashes: Stash[] }>(environment, sources, async (top) => {
+    const target = await actionResources(sources.files, pathRulesFor(sources.platform), sources.platform).resolve(top)
     const run = await sources.cli.stashList(top)
     const stashes = stashListOf(run)
+    if (stashes?.length && typeof target !== 'string' && !('reason' in run)) {
+      const proof = stashStamp(target, run.stdout)
+      for (const item of stashes) item.proof = proof
+    }
     return stashes ? { ok: true, stashes } : { ok: false, reason: reasonOf(run) }
   })
 }
@@ -222,6 +230,10 @@ export function readBranches(environment: string, sources: GitBarSources): Promi
     if (!local) return { ok: false, reason: reasonOf(localRun) }
     const remote = remoteBranchesOf(remoteRun)
     if (!remote) return { ok: false, reason: reasonOf(remoteRun) }
+    if (remote.remote.some((b) => b.tip)) {
+      const target = await actionResources(sources.files, pathRulesFor(sources.platform), sources.platform).resolve(top)
+      if (typeof target !== 'string') await qualifyRemote(sources, target, remote)
+    }
     return { ok: true, local, remote: remote.remote, defaultRemote: remote.defaultRemote }
   })
 }

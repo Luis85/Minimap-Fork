@@ -1,3 +1,4 @@
+import type { RemoteBranchInfo } from '../../../shared/git/branches'
 import { defineStore } from 'pinia'
 import { ref, shallowRef } from 'vue'
 import type { BranchesInfo, LocalBranch } from '../../../shared/git/branches'
@@ -87,7 +88,7 @@ export const useGitBranchesStore = defineStore('git-branches', () => {
       action: texts.action,
       name: 'git-branch-restore-stash'
     })
-    if (confirmed) await stashes.apply(found)
+    if (confirmed) await stashes.apply(found, 'stash-pop')
   }
 
   /** Wechselt per `switch` oder `track`; bei `local-changes` mit „Stashen & wechseln“ (I11, I24). */
@@ -198,6 +199,20 @@ export const useGitBranchesStore = defineStore('git-branches', () => {
   }
 
   /** Fetch über `useGitSyncStore()` und danach Remote-Branches neu lesen. */
+  async function deleteRemote(row: RemoteBranchInfo) {
+    if (!row.proof || !row.tip) return
+    outcome.value = undefined
+    const result = await useGitActionsStore().run({
+      kind: 'delete-remote-branch',
+      remote: 'origin',
+      branch: row.name,
+      proof: row.proof,
+      tip: row.tip
+    })
+    if (!result.ok && result.reason !== 'cancelled')
+      outcome.value = { reason: result.reason, gitMessage: result.gitMessage }
+    await Promise.all([load(), useGitWorkingStore().load(), useGitHistoryStore().load()])
+  }
   async function fetchRemote(): Promise<boolean> {
     const ok = await useGitSyncStore().fetch()
     await load()
@@ -220,6 +235,7 @@ export const useGitBranchesStore = defineStore('git-branches', () => {
     checkoutRemote,
     createBranch,
     deleteBranch,
+    deleteRemote,
     fetchRemote,
     clearOutcome
   }

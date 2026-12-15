@@ -32,6 +32,7 @@ export interface GitWriteCommands {
   /** `git stash push -u [-m <nachricht>]` (I11, I15). */
   stashPush(repo: string, message?: string): Promise<WriteRun>
   /** Wendet ausschließlich das identifizierte Stash-Objekt an. */
+  stashDrop(repo: string, index: number): Promise<WriteRun>
   stashApply(repo: string, hash: string): Promise<WriteRun>
   /** `git merge --abort` bzw. `git rebase --abort` (I9); nur nach Rückfrage. */
   abortOperation(repo: string, operation: OpenOperation): Promise<WriteRun>

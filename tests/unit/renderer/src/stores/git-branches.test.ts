@@ -125,6 +125,7 @@ describe('Branch-Store der Git-Leiste (git-integration/11)', () => {
           hash: HASH,
           untracked: null,
           branch: 'main',
+          proof: 'a'.repeat(64),
           message: 'Minimap: Wechsel von main',
           time: 1_700_000_000_000
         }
@@ -143,7 +144,7 @@ describe('Branch-Store der Git-Leiste (git-integration/11)', () => {
     expect(await pending).toEqual({ ok: true })
     expect(api.gitActions.run.mock.calls.map(([{ action }]) => action)).toEqual([
       { kind: 'switch', branch: 'main' },
-      { kind: 'stash-apply', index: 0, hash: HASH }
+      { kind: 'stash-pop', proof: 'a'.repeat(64), index: 0, hash: HASH }
     ])
   })
 

@@ -22,7 +22,7 @@ export const gitBranches = {
   restoreStash: {
     title: 'Stash wieder anwenden?',
     body: (index: number, label: string, branch: string) =>
-      `„${label}“ (stash@{${index}}) auf „${branch}“ wieder anwenden? Der Stash bleibt erhalten.`,
+      `„${label}“ (stash@{${index}}) auf „${branch}“ wieder anwenden? Nach erfolgreicher Anwendung wird der Stash entfernt.`,
     action: 'Anwenden'
   },
   create: {
@@ -58,8 +58,10 @@ export const gitBranches = {
     checkout: 'Auschecken',
     delete: 'Löschen',
     defaultLocked: 'Standard-Branch von origin',
-    deleteUnavailable:
-      'Minimap kann den Standard-Branch beim Löschen nicht sicher schützen. Lösche Branches direkt beim Git-Anbieter.'
+    deleteTitle: (branch: string) => 'origin/' + branch + ' löschen?',
+    deleteBody: (tip: string) =>
+      'Der Remote-Branch mit Stand ' + tip + ' wird gelöscht. Lokale Branches bleiben, ihr Upstream-Ziel entfällt.',
+    deleteUnavailable: 'Standardbranch beim Löschen nicht sicher geschützt. Beim Git-Anbieter löschen.'
   },
   outcome: (word: string) => `Branch: ${word}`
 }

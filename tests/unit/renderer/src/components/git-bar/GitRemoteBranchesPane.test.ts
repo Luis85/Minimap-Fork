@@ -16,7 +16,7 @@ afterEach(() => {
   unmount = undefined
 })
 
-function mountPane(defaultRemote: string | null = 'main') {
+function mountPane(defaultRemote: string | null = 'main', qualified = false) {
   const api = createFakeApi()
   api.answer(contract.gitBar.branches, () => ({
     ok: true,
@@ -34,7 +34,13 @@ function mountPane(defaultRemote: string | null = 'main') {
     ],
     remote: [
       { name: 'main', time: 1_700_000_000_000, author: 'Ada', subject: 'Start' },
-      { name: 'feature/remote', time: 1_700_000_100_000, author: 'Grace', subject: 'Neu' }
+      {
+        ...(qualified && { tip: HASH, proof: 'a'.repeat(64) }),
+        name: 'feature/remote',
+        time: 1_700_000_100_000,
+        author: 'Grace',
+        subject: 'Neu'
+      }
     ]
   }))
   api.answer(contract.gitBar.syncInfo, () => ({
@@ -102,12 +108,28 @@ describe('GitRemoteBranchesPane (git-integration/11)', () => {
     })
   })
 
+  it('übergibt nur das geprüfte Ziel samt Spitze', async () => {
+    const { wrapper, api } = mountPane('main', true)
+    await flushPromises()
+    await wrapper.get('[data-remote-branch="feature/remote"] [data-action="delete"]').trigger('click')
+    await flushPromises()
+    expect(api.gitBar.history).toHaveBeenCalled()
+    expect(api.gitActions.run.mock.calls[0]?.[0].action).toEqual({
+      kind: 'delete-remote-branch',
+      remote: 'origin',
+      branch: 'feature/remote',
+      tip: HASH,
+      proof: 'a'.repeat(64)
+    })
+  })
   it.each([null, 'anderer'])(
     'P1-C: bei unbekanntem oder veraltetem Standardbranch (%s) keine Löschung',
     async (name) => {
       const { wrapper, api } = mountPane(name)
       await flushPromises()
-      expect(wrapper.text()).toContain('direkt beim Git-Anbieter')
+      expect(wrapper.get('[data-remote-branch="feature/remote"] [data-action="delete"]').attributes('title')).toContain(
+        'Git-Anbieter'
+      )
       for (const button of wrapper.findAll('[data-action="delete"]')) {
         expect(button.attributes('disabled')).toBeDefined()
         await button.trigger('click')

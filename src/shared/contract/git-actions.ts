@@ -50,11 +50,21 @@ const action = schemaOf<GitAction>()(
     v.object({ kind: v.literal('create-branch'), branch: name }),
     v.object({ kind: v.literal('track'), ...remoteBranch }),
     v.object({ kind: v.literal('delete-branch'), branch: name, force: v.exactOptional(v.boolean()) }),
-    v.object({ kind: v.literal('discard'), tracked: paths, untracked: paths }),
+    v.object({ kind: v.literal('discard'), tracked: paths, untracked: paths, proof: v.exactOptional(digest) }),
     v.object({ kind: v.literal('stash-push'), message: v.exactOptional(text) }),
     v.object({ kind: v.literal('stash-apply'), index: stash, hash: v.exactOptional(name) }),
-    v.object({ kind: v.literal('stash-pop'), index: stash }),
-    v.object({ kind: v.literal('stash-drop'), index: stash }),
+    v.object({
+      kind: v.literal('stash-pop'),
+      index: stash,
+      hash: v.exactOptional(name),
+      proof: v.exactOptional(digest)
+    }),
+    v.object({
+      kind: v.literal('stash-drop'),
+      index: stash,
+      hash: v.exactOptional(name),
+      proof: v.exactOptional(digest)
+    }),
     v.object({ kind: v.literal('abort'), operation }),
     v.object({ kind: v.literal('continue'), operation }),
     v.object({ kind: v.literal('fetch') }),
@@ -62,19 +72,28 @@ const action = schemaOf<GitAction>()(
     v.object({ kind: v.literal('push'), source: v.exactOptional(commitReview) }),
     v.object({ kind: v.literal('push-upstream'), source: v.exactOptional(commitReview), ...remoteBranch }),
     v.object({ kind: v.literal('force-push') }),
-    v.object({ kind: v.literal('delete-remote-branch'), ...remoteBranch })
+    v.object({
+      kind: v.literal('delete-remote-branch'),
+      ...remoteBranch,
+      proof: v.exactOptional(digest),
+      tip: v.exactOptional(name)
+    })
   ])
 )
 
+const receipt = v.exactOptional(
+  v.object({ folder: v.string(), saved: paths, restored: paths, remaining: v.array(v.string()) })
+)
 const result = schemaOf<GitActionOutcome>()(
   v.variant('ok', [
-    v.object({ ok: v.literal(true), commit: v.exactOptional(name) }),
+    v.object({ ok: v.literal(true), commit: v.exactOptional(name), discard: receipt }),
     v.object({
       ok: v.literal(false),
       reason: v.picklist(GIT_ACTION_REASONS),
       gitMessage: v.exactOptional(v.string()),
       commitKept: v.exactOptional(v.literal(true)),
-      changed: v.exactOptional(name)
+      changed: v.exactOptional(name),
+      discard: receipt
     })
   ])
 )
@@ -94,6 +113,11 @@ const folderSessions = schemaOf<FolderSession[]>()(
 const runOf = v.object({ requestId })
 
 export const gitActions = {
+  discardPreview: request('git-actions.discard-preview', {
+    in: v.object({ tracked: paths, untracked: paths }),
+    out: v.nullable(digest),
+    reads: true
+  }),
   publishing: event('git-actions.publishing', v.object({ requestId, force: v.boolean() })),
   question: event(
     'git-actions.question',

@@ -39,6 +39,10 @@ export const gitActions = {
     'Git-Aktion angehalten. Die Belegung des Arbeitsordners konnte nicht geprüft werden. Bitte erneut versuchen.',
   reasons: {
     'changed-commit': 'Der Commit enthält unerwartete Änderungen. Prüfe den Verlauf vor dem Push.',
+    'applied-kept': 'Angewendet, Stash behalten. Nicht erneut anwenden.',
+    'applied-uncertain': 'Angewendet. Stash-Liste prüfen. Nicht erneut anwenden.',
+    partial: 'Verwerfen unvollständig. Dateiliste prüfen.',
+    'remote-unsupported': 'Standardbranch lässt sich nicht sperren. Remote prüfen.',
     tracking: 'Push gelungen. Upstream konnte nicht gesetzt werden.',
     refused: 'Abgelehnt',
     busy: 'Läuft schon',

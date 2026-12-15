@@ -1,6 +1,8 @@
 {
   "comment": "Argumente der schreibenden Git-Befehle (ADR 0022, git-integration/04). `command` ist ein Name aus `writeArgs`, `args` seine Parameter; bei `visible` die Aktion für `visibleArgs`. `expected: null`: Der Befehl startet nicht.",
   "write": [
+    { "name": "Bestätigten Stash entfernen", "command": "stashDrop", "args": [2], "expected": ["--no-replace-objects", "stash", "drop", "stash@{2}"] },
+    { "name": "Kein negativer Listenplatz", "command": "stashDrop", "args": [-1], "expected": null },
     { "name": "vormerken, wörtlich nach --", "command": "stage", "args": [["src/a.ts", "st*"]], "expected": ["--literal-pathspecs", "add", "--", "src/a.ts", "st*"] },
     { "name": "Datei mit führendem Strich bleibt Pfad", "command": "stage", "args": [["-rf"]], "expected": ["--literal-pathspecs", "add", "--", "-rf"] },
     { "name": "vormerken ohne Datei startet nicht", "command": "stage", "args": [[]], "expected": null },

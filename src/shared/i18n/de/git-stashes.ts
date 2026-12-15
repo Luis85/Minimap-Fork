@@ -22,8 +22,8 @@ export const gitStashes = {
   apply: 'Anwenden',
   pop: 'Anwenden und entfernen',
   drop: 'Löschen …',
-  removalUnavailable:
-    'Entfernen ist gesperrt. Ändert sich die Liste, könnte Git den falschen Stash löschen. Anwenden behält den Stash.',
+  dropTitle: (index: number) => 'stash@{' + index + '} endgültig löschen?',
+  dropAction: 'Stash löschen',
   refused: 'Stash konnte nicht überprüft werden. Bitte erneut auswählen.',
   /** Die Sessions in der Rückfrage (I4), etwa „1 Session arbeitet in diesem Ordner: Leiste bauen“. */
   sessionsNamed: (sentence: string, names: string) => `${sentence}: ${names}`,

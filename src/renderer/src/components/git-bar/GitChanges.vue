@@ -14,6 +14,7 @@ import { useMessages } from '../../composables/use-i18n'
 import { operationHeading } from '../../git-bar/conflict-rules'
 import { changeGroups } from '../../git-bar/file-rows'
 import { stashOutcomeText } from '../../git-bar/stash-rows'
+import { useGitDiscardStore } from '../../stores/git-discard'
 import { useGitActionsStore } from '../../stores/git-actions'
 import { useGitCheckoutStore } from '../../stores/git-checkout'
 import { useGitStashesStore } from '../../stores/git-stashes'
@@ -23,6 +24,7 @@ import GitChangeGroup from './GitChangeGroup.vue'
 import GitDiscardDialog from './GitDiscardDialog.vue'
 import GitStashCreateDialog from './GitStashCreateDialog.vue'
 
+const discard = useGitDiscardStore()
 const props = defineProps<{ state: WorkingState; shownDiff: GitDiffTarget | undefined }>()
 const emit = defineEmits<{ open: [target: GitDiffTarget] }>()
 
@@ -112,6 +114,24 @@ const lists = computed(() =>
       </button>
       <slot name="actions"></slot>
     </template>
+    <div v-if="discard.receipt" class="recovery" role="status">
+      <p v-for="group in ['saved', 'restored', 'remaining'] as const" :key="group">
+        <template v-if="discard.receipt[group].length"
+          >{{ t.gitDiscard[group] }} · {{ discard.receipt[group].join(', ') }}</template
+        >
+      </p>
+      <p>{{ t.gitDiscard.recover }}</p>
+      <code>{{ discard.receipt.folder }}</code>
+      <button class="button small quiet" type="button" @click="discard.copyFolder()">{{ t.gitDiscard.copy }}</button>
+      <button
+        class="button small quiet"
+        type="button"
+        :aria-label="t.gitDiscard.close"
+        @click="discard.receipt = undefined"
+      >
+        ×
+      </button>
+    </div>
     <p v-if="operationText" class="operation">{{ operationText }}</p>
     <p v-if="showClean" class="clean">{{ t.gitBar.changes.clean }}</p>
     <GitChangeGroup
@@ -142,6 +162,17 @@ const lists = computed(() =>
 </template>
 
 <style scoped>
+.recovery code {
+  display: block;
+  margin-block: 4px;
+  user-select: text;
+}
+.recovery {
+  overflow-wrap: anywhere;
+  padding: 8px;
+  max-height: 12rem;
+  overflow: auto;
+}
 .operation {
   display: flex;
   align-items: center;

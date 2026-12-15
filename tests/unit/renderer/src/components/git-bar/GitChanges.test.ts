@@ -143,7 +143,7 @@ describe('GitChanges (git-integration/05)', () => {
     expect(clean.wrapper.find('.clean').exists()).toBe(false)
   })
 
-  it('Verwerfen steht nur unter „Geändert“ (Datei und Kopf), sperrt eine gemischte Auswahl (I4, I5, I17)', async () => {
+  it('Verwerfen steht nur unter „Geändert“ (Datei und Kopf), bestätigt eine geprüfte gemischte Auswahl (I4, I5, I17)', async () => {
     const { wrapper, api } = mountChanges()
     api.answer(contract.gitActions.sessionsInFolder, () => [{ id: sid('s1'), title: 'Agent 1', status: 'running' }])
 
@@ -157,6 +157,13 @@ describe('GitChanges (git-integration/05)', () => {
     expect(fileDiscards).toHaveLength(2)
     expect(fileDiscards[0]!.attributes('aria-label')).toBe('Verwerfen …')
 
+    const proof = 'a'.repeat(64)
+    api.answer(contract.gitActions.discardPreview, () => proof)
+    api.answer(contract.gitActions.run, () => ({
+      ok: false,
+      reason: 'partial',
+      discard: { folder: '/repo/.git/recovery', saved: ['frisch.txt'], restored: [], remaining: ['halb.ts'] }
+    }))
     await groupDiscard.trigger('click')
     await flushPromises()
 
@@ -164,14 +171,16 @@ describe('GitChanges (git-integration/05)', () => {
     expect(dialog.get('h1').text()).toBe('2 Änderungen verwerfen?')
     expect(dialog.text()).toContain('halb.ts')
     expect(dialog.text()).toContain('frisch.txt')
-    expect(dialog.get('.untracked-warning').text()).toContain('Verwerfen gesperrt')
-    expect(dialog.get('.confirm').attributes('disabled')).toBeDefined()
+    expect(dialog.get('.untracked-warning').text()).toContain('Sicherungsordner')
+    expect(dialog.get('.confirm').attributes('disabled')).toBeUndefined()
     expect(ranActions(api)).toEqual([])
 
     await dialog.get('.confirm').trigger('click')
     await flushPromises()
 
-    expect(ranActions(api)).toEqual([])
-    expect(api.gitBar.workingState).not.toHaveBeenCalled()
+    expect(ranActions(api)).toEqual([{ kind: 'discard', tracked: ['halb.ts'], untracked: ['frisch.txt'], proof }])
+    expect(wrapper.find('.discard-dialog').exists()).toBe(false)
+    expect(wrapper.get('.recovery').text()).toContain('frisch.txt')
+    expect(wrapper.get('.recovery').text()).toContain('halb.ts')
   })
 })

@@ -40,12 +40,12 @@ export type GitAction =
   | ({ kind: 'track' } & RemoteBranch)
   /** `force`: `branch -D` nach deutlicher Rückfrage (I5). */
   | { kind: 'delete-branch'; branch: string; force?: boolean }
-  /** Nur verfolgte Dateien. Anfragen mit untracked werden vollständig abgelehnt. */
-  | { kind: 'discard'; tracked: string[]; untracked: string[] }
+  /** Gemischte Auswahlen brauchen die geprüfte Fassung aus der Vorschau. */
+  | { kind: 'discard'; tracked: string[]; untracked: string[]; proof?: string }
   | { kind: 'stash-push'; message?: string }
   | ({ kind: 'stash-apply'; hash?: string } & StashAt)
-  | ({ kind: 'stash-pop' } & StashAt)
-  | ({ kind: 'stash-drop' } & StashAt)
+  | ({ kind: 'stash-pop'; hash?: string; proof?: string } & StashAt)
+  | ({ kind: 'stash-drop'; hash?: string; proof?: string } & StashAt)
   | { kind: 'abort'; operation: OpenOperation }
   | { kind: 'continue'; operation: OpenOperation }
   | { kind: 'fetch' }
@@ -56,7 +56,7 @@ export type GitAction =
   /** Nur für frühere Aufträge. Der Hauptprozess verweigert Force Push ohne gebundene Freigabe. */
   | { kind: 'force-push' }
   /** Frühere Remote-Löschaufträge werden im Hauptprozess verweigert (I19). */
-  | ({ kind: 'delete-remote-branch' } & RemoteBranch)
+  | ({ kind: 'delete-remote-branch'; proof?: string; tip?: string } & RemoteBranch)
 
 export type GitActionKind = GitAction['kind']
 
@@ -138,12 +138,29 @@ export const GIT_ACTION_REASONS = [
   'cancelled',
   'uncertain',
   'changed-commit',
-  'tracking'
+  'tracking',
+  'applied-kept',
+  'applied-uncertain',
+  'partial',
+  'remote-unsupported'
 ] as const
 
 export type GitActionReason = (typeof GIT_ACTION_REASONS)[number]
 
 /** Wie eine Aktion endete; bei `failed` und `rejected` mit Git's erster Zeile, nur zum Zeigen. */
+export interface DiscardReceipt {
+  folder: string
+  saved: string[]
+  restored: string[]
+  remaining: string[]
+}
 export type GitActionOutcome =
-  | { ok: true; commit?: string }
-  | { ok: false; reason: GitActionReason; gitMessage?: string; commitKept?: true; changed?: string }
+  | { ok: true; commit?: string; discard?: DiscardReceipt }
+  | {
+      ok: false
+      reason: GitActionReason
+      gitMessage?: string
+      commitKept?: true
+      changed?: string
+      discard?: DiscardReceipt
+    }

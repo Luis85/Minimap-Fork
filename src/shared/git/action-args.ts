@@ -64,6 +64,10 @@ export const writeArgs = {
     message === undefined
       ? ['stash', 'push', '-u']
       : withMessage(message, (text) => ['stash', 'push', '-u', '-m', text]),
+  stashDrop: (index: number) =>
+    Number.isSafeInteger(index) && index >= 0
+      ? ['--no-replace-objects', 'stash', 'drop', 'stash@{' + index + '}']
+      : undefined,
   stashApply: (hash: string) =>
     typeof hash === 'string' && isFullHash(hash) ? ['--no-replace-objects', 'stash', 'apply', hash] : undefined,
   abortOperation: (operation: OpenOperation) => [operation, '--abort'],

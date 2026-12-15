@@ -172,7 +172,19 @@ describe('GitStashes in der Git-Leiste (git-integration/10)', () => {
     expect(wrapper.find('.stash-create-dialog').exists()).toBe(false)
   })
 
-  it('Anwenden zeigt Konflikt als Wort; Pop und Löschen können keine Aktion auslösen', async () => {
+  it.each([
+    ['stash-pop', 1],
+    ['stash-drop', 2]
+  ] as const)('bindet %s an den gezeigten Stand', async (kind, index) => {
+    const proof = 'a'.repeat(64)
+    const { wrapper, api } = await mountBarWithStashes({ stashes: [{ ...stashesFixture[0]!, proof }] })
+    await wrapper.get('.stash-row').trigger('click')
+    await flushPromises()
+    await wrapper.findAll('.stash-actions button')[index]!.trigger('click')
+    await flushPromises()
+    expect(api.gitActions.run.mock.calls[0]?.[0].action).toEqual({ kind, index: 0, hash: HASH_A, proof })
+  })
+  it('Anwenden zeigt Konflikt als Wort; Pop und Löschen ohne Nachweis können keine Aktion auslösen', async () => {
     const { wrapper, api } = await mountBarWithStashes()
     await wrapper.get('.stash-row').trigger('click')
     await flushPromises()
@@ -185,7 +197,7 @@ describe('GitStashes in der Git-Leiste (git-integration/10)', () => {
     expect(wrapper.get('.outcome').text()).toContain('Stash: Konflikte')
     expect(wrapper.get('.outcome').text()).toContain('CONFLICT in src/a.ts')
 
-    expect(wrapper.text()).toContain('Entfernen ist gesperrt')
+    expect(wrapper.text()).toContain('Stash konnte nicht überprüft werden')
     for (const button of actionButtons.slice(1)) {
       expect(button.attributes('disabled')).toBeDefined()
       await button.trigger('click')

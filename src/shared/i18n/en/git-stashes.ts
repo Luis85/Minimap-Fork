@@ -22,8 +22,8 @@ export const gitStashes: typeof German = {
   apply: 'Apply',
   pop: 'Apply and remove',
   drop: 'Delete …',
-  removalUnavailable:
-    'Removal is disabled because Git could delete the wrong stash if the list changes. Applying keeps the stash.',
+  dropTitle: (index: number) => 'Permanently delete stash@{' + index + '}?',
+  dropAction: 'Delete stash',
   refused: 'Could not verify the stash. Select it again.',
   sessionsNamed: (sentence, names) => `${sentence}: ${names}`,
   unnamedSession: 'Untitled session',

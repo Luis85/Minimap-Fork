@@ -88,9 +88,11 @@ const commitDetails = schemaOf<CommitDetails>()(
   })
 )
 
+const proof = v.exactOptional(v.pipe(v.string(), v.regex(/^[a-f0-9]{64}$/)))
 const stash = schemaOf<Stash>()(
   v.object({
     index: count,
+    proof,
     hash,
     untracked: v.nullable(hash),
     branch: v.nullable(v.string()),
@@ -120,6 +122,8 @@ const localBranch = schemaOf<LocalBranch>()(
 
 const remoteBranch = schemaOf<RemoteBranchInfo>()(
   v.object({
+    proof,
+    tip: v.exactOptional(hash),
     name: v.string(),
     time,
     author: v.string(),

@@ -3,7 +3,7 @@
  * Tabelle der Remote-Branches auf `origin` in einem Feld (git-integration/11,
  * I6, I18, I19, I25): zeigt Stand des letzten Fetch, den lokalen Branch, der
  * ihm folgt, den letzten Commit mit Autor, „Auschecken“ (`git switch --track`,
- * wenn es keinen lokalen gibt), „Löschen“ (bis zur sicheren Prüfung gesperrt) und „Fetch“.
+ * wenn es keinen lokalen gibt), „Löschen“ (nur bei überprüfbarem Schutz des Standardbranches) und „Fetch“.
  */
 import { computed, onMounted } from 'vue'
 import type { PaneId } from '../../../../shared/pane'
@@ -47,7 +47,11 @@ const rows = computed(() =>
       localName: local?.name,
       showCheckout: !local,
       commitInfo: commitSummary(remote),
-      deleteTitle: isDefault ? t.value.gitBranches.remote.defaultLocked : t.value.gitBranches.remote.deleteUnavailable
+      deleteTitle: isDefault
+        ? t.value.gitBranches.remote.defaultLocked
+        : remote.proof
+          ? t.value.gitBranches.remote.deleteTitle(remote.name)
+          : t.value.gitBranches.remote.deleteUnavailable
     }
   })
 )
@@ -95,7 +99,6 @@ function checkout(name: string): void {
     <GitRunBar v-if="!bar.open" />
 
     <div class="content">
-      <p class="muted">{{ t.gitBranches.remote.deleteUnavailable }}</p>
       <GitOutcomeBanner
         v-if="branchOutcome"
         class="pane-outcome"
@@ -139,9 +142,10 @@ function checkout(name: string): void {
                   type="button"
                   class="button small quiet"
                   data-action="delete"
-                  disabled
+                  :disabled="busy || !row.remote.proof || row.remote.name === info?.defaultRemote"
+                  @click="branches.deleteRemote(row.remote)"
                   :title="row.deleteTitle"
-                  :aria-label="t.gitBranches.remote.deleteUnavailable"
+                  :aria-label="row.deleteTitle"
                 >
                   {{ t.gitBranches.remote.delete }}
                 </button>

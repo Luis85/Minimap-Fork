@@ -29,18 +29,18 @@ interface StashOutcome {
 /**
  * „Stashes“ in der Git-Leiste (git-integration/10, I15): Liste der Stashes,
  * geöffneter Stash mit seinen Dateien, und die schreibenden Aktionen Anlegen,
- * Anwenden. Pop und Drop bleiben gesperrt, weil Git nur nach Listenplatz entfernt.
+ * Anwenden, Pop und Drop. Zur Auswahl gehört auch die angezeigte Liste.
  */
 export const useGitStashesStore = defineStore('git-stashes', () => {
   const read = shallowRef<StashesRead>({ kind: 'reading' })
-  const selected = shallowRef<{ hash: string; index: number; read: StashFilesRead }>()
+  const selected = shallowRef<{ hash: string; index: number; proof?: string; read: StashFilesRead }>()
   const outcome = shallowRef<StashOutcome>()
   const nextList = latest()
   const nextFiles = latest()
 
-  function isSelected(stash: Pick<Stash, 'hash' | 'index'>): boolean {
+  function isSelected(stash: Pick<Stash, 'hash' | 'index' | 'proof'>): boolean {
     const current = selected.value
-    return current?.hash === stash.hash && current.index === stash.index
+    return current?.hash === stash.hash && current.index === stash.index && current.proof === stash.proof
   }
 
   /** Liest die Stashes neu; der alte Stand bleibt bis zur Antwort. */
@@ -63,13 +63,18 @@ export const useGitStashesStore = defineStore('git-stashes', () => {
   }
 
   /** Öffnet die Dateien eines Stashes oder schließt sie, wenn er schon offen ist. */
-  async function toggleStash(stash: Pick<Stash, 'hash' | 'index' | 'untracked'>): Promise<void> {
+  async function toggleStash(stash: Pick<Stash, 'hash' | 'index' | 'untracked' | 'proof'>): Promise<void> {
     const current = nextFiles()
     if (isSelected(stash)) {
       selected.value = undefined
       return
     }
-    selected.value = { hash: stash.hash, index: stash.index, read: { kind: 'reading' } }
+    selected.value = {
+      hash: stash.hash,
+      index: stash.index,
+      ...(stash.proof && { proof: stash.proof }),
+      read: { kind: 'reading' }
+    }
     let answer: StashFilesRead
     try {
       const result = await api.gitBar.stashFiles({ hash: stash.hash, untracked: stash.untracked })
@@ -80,7 +85,13 @@ export const useGitStashesStore = defineStore('git-stashes', () => {
       reportError('Dateien eines Stashes lesen', error)
       answer = { kind: 'failed', reason: 'git' }
     }
-    if (current()) selected.value = { hash: stash.hash, index: stash.index, read: answer }
+    if (current())
+      selected.value = {
+        hash: stash.hash,
+        index: stash.index,
+        ...(stash.proof && { proof: stash.proof }),
+        read: answer
+      }
   }
 
   /** Legt einen Stash mit optionaler Nachricht an (`stash push -u`). */
@@ -102,23 +113,35 @@ export const useGitStashesStore = defineStore('git-stashes', () => {
   }
 
   /** Der Listenplatz allein kann inzwischen eine andere Änderung bezeichnen. */
-  async function apply(stash: Stash): Promise<GitActionOutcome> {
+  async function apply(
+    stash: Stash,
+    kind: 'stash-apply' | 'stash-pop' | 'stash-drop' = 'stash-apply'
+  ): Promise<GitActionOutcome> {
     const actions = useGitActionsStore()
-    const action = { kind: 'stash-apply', index: stash.index, hash: stash.hash } as const
-    if (!(await actions.preflight(action))) return { ok: false, reason: 'cancelled' }
+    const action: GitAction = {
+      kind,
+      index: stash.index,
+      hash: stash.hash,
+      ...(kind !== 'stash-apply' && stash.proof && { proof: stash.proof })
+    }
+    if (kind !== 'stash-drop' && !(await actions.preflight(action))) return { ok: false, reason: 'cancelled' }
     outcome.value = undefined
     const result = await actions.run(action)
     if (!result.ok && result.reason === 'cancelled') return result
     if (!result.ok) {
       outcome.value = { reason: result.reason, gitMessage: result.gitMessage }
-      if (result.reason === 'refused') {
+      if (kind === 'stash-apply' && result.reason === 'refused') {
         nextFiles()
         selected.value = undefined
         void load()
       }
     }
-    if (result.ok || result.reason === 'conflict') {
-      void Promise.all([load(), useGitWorkingStore().load()])
+    if (kind !== 'stash-apply') {
+      nextFiles()
+      selected.value = undefined
+    }
+    if (kind !== 'stash-apply' || result.ok || result.reason === 'conflict') {
+      await Promise.all([load(), useGitWorkingStore().load()])
     }
     return result
   }

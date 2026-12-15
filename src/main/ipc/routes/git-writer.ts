@@ -13,9 +13,9 @@ function operation(action: GitAction) {
   if (action.kind === 'switch') return words.switch(action.branch)
   if (action.kind === 'track') return words.switch(action.remote + '/' + action.branch)
   if (action.kind === 'pull') return words.pull(action.mode)
-  if (action.kind === 'stash-apply') return words.apply(action.index)
+  if (action.kind === 'stash-apply' || action.kind === 'stash-pop') return words.apply(action.index)
   if (action.kind === 'stash-push') return words.stash
-  if (action.kind === 'discard') return words.discard(action.tracked.length)
+  if (action.kind === 'discard') return words.discard(action.tracked.length + action.untracked.length)
   if (action.kind === 'abort') return words.abort(action.operation)
   if (action.kind === 'continue') return words.continue(action.operation)
   return messages().nativeChat.writer.git

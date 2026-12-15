@@ -14,6 +14,7 @@ import ModalDialog from '../ui/ModalDialog.vue'
 const t = useMessages()
 const discard = useGitDiscardStore()
 const pending = computed(() => discard.pending)
+const blocked = computed(() => discard.busy || !!(pending.value?.untracked.length && !pending.value.proof))
 const title = computed(() => (pending.value ? discardTitle(pending.value.rows) : ''))
 const sessionsLine = computed(() => (pending.value ? discardSessionsText(pending.value.sessions) : undefined))
 
@@ -58,7 +59,9 @@ function confirmDiscard(): void {
       </dd>
       <template v-if="pending.untracked.length > 0">
         <dt>{{ t.gitDiscard.untrackedLabel }}</dt>
-        <dd class="untracked-warning">{{ t.gitDiscard.untrackedBlocked }}</dd>
+        <dd class="untracked-warning">
+          {{ pending.proof ? t.gitDiscard.recovery(pending.untracked.length) : t.gitDiscard.untrackedBlocked }}
+        </dd>
       </template>
       <template v-if="sessionsLine">
         <dt>{{ t.gitDiscard.sessionsLabel }}</dt>
@@ -71,12 +74,7 @@ function confirmDiscard(): void {
       <button type="button" class="button quiet cancel" autofocus :disabled="discard.busy" @click="close">
         {{ t.sessionDialogs.cancel }} <kbd>Esc</kbd>
       </button>
-      <button
-        type="button"
-        class="button danger confirm"
-        :disabled="discard.busy || pending.untracked.length > 0"
-        @click="confirmDiscard"
-      >
+      <button type="button" class="button danger confirm" :disabled="blocked" @click="confirmDiscard">
         {{ discard.busy ? t.gitDiscard.running : t.gitDiscard.action }}
       </button>
     </div>

@@ -1,3 +1,5 @@
+import { fileStamp, recoveryFolder, secureFile } from './recoverable-discard'
+import { bareHead } from './bare-head'
 /**
  * Adapter zum Port `ports/git-files.ts`: Dateien außerhalb der App mit `node:fs`.
  */
@@ -53,6 +55,10 @@ async function nearestExisting(folder: string): Promise<string> {
 
 export const nodeGitFiles: GitFiles & WorktreeFiles & PreparationFiles = {
   acquireIndex,
+  fileStamp,
+  recoveryFolder,
+  secureFile,
+  bareHead,
   async kind(entry) {
     try {
       const info = await stat(entry)

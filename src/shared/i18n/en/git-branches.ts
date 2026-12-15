@@ -24,7 +24,7 @@ export const gitBranches: GitBranchesMessages = {
   restoreStash: {
     title: 'Apply stash again?',
     body: (index: number, label: string, branch: string) =>
-      `Apply “${label}” (stash@{${index}}) on “${branch}”? The stash will be kept.`,
+      `Apply “${label}” (stash@{${index}}) on “${branch}”? After a successful apply the stash will be removed.`,
     action: 'Apply'
   },
   create: {
@@ -60,8 +60,10 @@ export const gitBranches: GitBranchesMessages = {
     checkout: 'Checkout',
     delete: 'Delete',
     defaultLocked: 'Default branch of origin',
-    deleteUnavailable:
-      'Minimap cannot guarantee the default branch stays protected during deletion. Delete branches on your Git host.'
+    deleteTitle: (branch: string) => 'Delete origin/' + branch + '?',
+    deleteBody: (tip: string) =>
+      'The remote branch at ' + tip + ' will be deleted. Local branches stay, but lose their upstream target.',
+    deleteUnavailable: 'Cannot protect the default branch during deletion. Delete on your Git host.'
   },
   outcome: (word: string) => `Branch: ${word}`
 }

@@ -34,6 +34,10 @@ export const gitActions: typeof German = {
   unknownOccupancy: 'Git action stopped. Could not check who is using the working folder. Please try again.',
   reasons: {
     'changed-commit': 'The commit differs from the review. Check history before pushing.',
+    'applied-kept': 'Applied. Stash kept. Do not apply again.',
+    'applied-uncertain': 'Applied. Check the stash list before continuing. Do not apply again.',
+    partial: 'Discard incomplete. Check the file list.',
+    'remote-unsupported': 'Cannot lock the default branch. Check the remote.',
     tracking: 'Push succeeded. The upstream could not be set.',
     refused: 'Refused',
     busy: 'Already running',

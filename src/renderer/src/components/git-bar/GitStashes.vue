@@ -6,7 +6,8 @@
  * Aktionen und die Dateien mit Diff im Feld. Ein Scheitern (etwa Konflikte)
  * steht als Wort darüber.
  */
-import { computed } from 'vue'
+import { computed, nextTick, useTemplateRef } from 'vue'
+import type { Stash } from '../../../../shared/git/stashes'
 import type { GitDiffTarget } from '../../../../shared/git/git-bar'
 import { useMessages } from '../../composables/use-i18n'
 import { stashBranchLabel, stashLabel, stashOutcomeText } from '../../git-bar/stash-rows'
@@ -26,6 +27,16 @@ const stashes = useGitStashesStore()
 const actions = useGitActionsStore()
 
 const list = computed(() => (stashes.read.kind === 'read' ? stashes.read.stashes : undefined))
+const empty = useTemplateRef<HTMLParagraphElement>('empty')
+const rows = useTemplateRef<HTMLUListElement>('rows')
+async function remove(stash: Stash, kind: 'stash-pop' | 'stash-drop') {
+  const result = await stashes.apply(stash, kind)
+  if (!result.ok && result.reason === 'cancelled') return
+  await nextTick()
+  const buttons = rows.value?.querySelectorAll<HTMLButtonElement>('.stash-row')
+  if (buttons?.length) buttons[Math.min(stash.index, buttons.length - 1)]?.focus()
+  else empty.value?.focus()
+}
 const count = computed(() => (list.value && list.value.length > 0 ? list.value.length : undefined))
 const stashOutcome = computed(() => {
   const now = stashes.outcome
@@ -50,8 +61,8 @@ const stashOutcome = computed(() => {
     />
     <LoadingNotice v-if="stashes.read.kind === 'reading'" class="loading" :label="t.gitBar.loading" />
     <p v-else-if="stashes.read.kind === 'failed'" class="empty">{{ t.gitBar.reasons[stashes.read.reason] }}</p>
-    <p v-else-if="list && list.length === 0" class="empty">{{ t.gitStashes.none }}</p>
-    <ul v-else-if="list" class="stashes">
+    <p v-else-if="list && list.length === 0" ref="empty" tabindex="-1" class="empty">{{ t.gitStashes.none }}</p>
+    <ul v-else-if="list" ref="rows" tabindex="-1" class="stashes">
       <li v-for="stash in list" :key="`${stash.index}:${stash.hash}`" class="stash-item">
         <button
           type="button"
@@ -76,6 +87,8 @@ const stashOutcome = computed(() => {
           :busy="!!actions.running"
           @open="emit('open', $event)"
           @apply="stashes.apply(stash)"
+          @pop="remove(stash, 'stash-pop')"
+          @drop="remove(stash, 'stash-drop')"
         />
       </li>
     </ul>

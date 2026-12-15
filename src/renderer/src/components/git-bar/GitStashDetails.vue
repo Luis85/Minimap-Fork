@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Details eines geöffneten Stashes unter seiner Zeile (git-integration/10, I15):
- * Anwenden, Hinweis zur gesperrten Entfernung und die Dateien des
+ * Anwenden, Pop und Löschen und die Dateien des
  * Stashes; ein Klick auf eine Datei öffnet ihren Diff im Feld.
  */
 import { computed } from 'vue'
@@ -22,6 +22,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   open: [target: GitDiffTarget]
   apply: []
+  pop: []
+  drop: []
 }>()
 
 const t = useMessages()
@@ -40,14 +42,19 @@ const moreFilesText = computed(() =>
       <button type="button" class="button small quiet" :disabled="busy" @click="emit('apply')">
         {{ t.gitStashes.apply }}
       </button>
-      <button type="button" class="button small quiet" disabled>
+      <button type="button" class="button small quiet" :disabled="busy || !stash.proof" @click="emit('pop')">
         {{ t.gitStashes.pop }}
       </button>
-      <button type="button" class="button small quiet danger-text" disabled>
+      <button
+        type="button"
+        class="button small quiet danger-text"
+        :disabled="busy || !stash.proof"
+        @click="emit('drop')"
+      >
         {{ t.gitStashes.drop }}
       </button>
     </div>
-    <p class="failed">{{ t.gitStashes.removalUnavailable }}</p>
+    <p v-if="!stash.proof" class="failed">{{ t.gitStashes.refused }}</p>
     <LoadingNotice v-if="read.kind === 'reading'" :label="t.gitBar.loading" />
     <p v-else-if="read.kind === 'failed'" class="failed">{{ t.gitBar.reasons[read.reason] }}</p>
     <GitDetailsFiles

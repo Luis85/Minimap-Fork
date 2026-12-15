@@ -92,6 +92,10 @@ export function routeGitActions(
       }
       return inspectRepository(installation, registry.environmentOf(sender)?.path, gitFiles, gitCli, pathPlatform)
     },
+    discardPreview: (selection, sender) => {
+      const folder = registry.environmentOf(sender)?.path
+      return folder ? actions.previewDiscard(folder, selection) : null
+    },
     run: async ({ requestId, action }, sender) => {
       const environment = registry.environmentOf(sender)
       if (!environment) return { ok: false, reason: 'missing' }

@@ -1,3 +1,6 @@
+import { removeStash } from './panel-stash'
+import { deleteRemote } from './panel-delete'
+import { preview, discardFiles, type Selection } from './panel-discard'
 /**
  * Die schreibenden Aktionen der Git-Leiste (ADR 0022, git-integration/04).
  * Höchstens eine je Ordner zugleich: Eine zweite, während die erste läuft,
@@ -99,10 +102,11 @@ const NEEDS_UPSTREAM: readonly GitAction['kind'][] = ['pull', 'push']
 
 /** Alte Anfragen bereits vor der Ordnerwahl und jeder Rückfrage ablehnen. */
 function unsupported(action: GitAction) {
-  if (action.kind === 'discard') return action.untracked.length > 0
+  if (action.kind === 'discard') return action.untracked.length > 0 && !action.proof
+  if (action.kind === 'stash-pop' || action.kind === 'stash-drop') return !action.hash || !action.proof
+  if (action.kind === 'delete-remote-branch') return !action.tip || !action.proof
   if (action.kind === 'stash-apply') return !action.hash
-  const blocked: readonly GitAction['kind'][] = ['force-push', 'delete-remote-branch', 'stash-pop', 'stash-drop']
-  return blocked.includes(action.kind)
+  return action.kind === 'force-push'
 }
 
 export function createGitActions(parts: GitActionParts) {
@@ -171,7 +175,8 @@ export function createGitActions(parts: GitActionParts) {
       confirm: (question) => (current() && caller.confirm ? caller.confirm(question) : Promise.resolve(false)),
       async launch(args, verify, indexFile) {
         if (!current()) return { reason: 'cancelled' }
-        if (args[0] === 'push') caller.publishing?.(args.some((arg) => arg.startsWith('--force-with-lease=')))
+        if (args[0] === 'push' && !args.some((arg) => arg.startsWith(':refs/heads/')))
+          caller.publishing?.(args.some((arg) => arg.startsWith('--force-with-lease=')))
         const run = runVisibleGit(parts.visible, target.root, args, {
           output: (text) => {
             if (current()) caller.output(text)
@@ -223,6 +228,9 @@ export function createGitActions(parts: GitActionParts) {
 
   function dispatch(action: GitAction, request: Request, run: PanelRun) {
     if (action.kind === 'amend' || (action.kind === 'commit' && action.manual)) return panelCommit(run, action)
+    if (action.kind === 'stash-pop' || action.kind === 'stash-drop') return removeStash(run, action)
+    if (action.kind === 'delete-remote-branch') return deleteRemote(run, action)
+    if (action.kind === 'discard' && action.untracked.length) return discardFiles(run, action)
     if (isVisibleAction(action)) return visible(run, action, request)
     return quiet(run.target.root, action, request, run.validate)
   }
@@ -282,6 +290,11 @@ export function createGitActions(parts: GitActionParts) {
   }
 
   return {
+    async previewDiscard(folder: string, selection: Selection) {
+      const target = await resources.resolve(folder)
+      if (typeof target === 'string') return null
+      return (await preview({ ...parts, target }, selection))?.proof ?? null
+    },
     run,
     input: (page: number, requestId: number, data: string): void => terminal(page, requestId)?.input(data),
     resize: (page: number, requestId: number, cols: number, rows: number): void =>

@@ -14,6 +14,7 @@ export const WRITE_COMMANDS = {
   restoreFiles: true,
   stashPush: true,
   stashApply: true,
+  stashDrop: true,
   abortOperation: true,
   continueOperation: true
 } satisfies Record<keyof GitWriteCommands, true>
