@@ -28,7 +28,7 @@ export interface Waiting {
 export interface Attached {
   /** Dieselbe ID wie der Schlüssel, als Marke: `Object.keys` kennt nur `string`. */
   readonly sessionId: SessionId
-  readonly attachId: AttachId
+  readonly attachId?: AttachId | undefined
   readonly pty: number
   /** Die `id` des Fensters, das das Terminal zeigt. */
   readonly owner: number
@@ -37,7 +37,7 @@ export interface Attached {
 
 export interface Detached {
   readonly sessionId: SessionId
-  readonly attachId: AttachId
+  readonly attachId?: AttachId | undefined
   /**
    * Nachfolgende IDs derselben Session nach `/clear`. Claude Code beendet
    * dabei das alte `claude attach` nicht (terminal/28).
@@ -105,7 +105,7 @@ export type LifecycleEvent =
   | {
       readonly type: 'attach'
       readonly sessionId: SessionId
-      readonly attachId: AttachId
+      readonly attachId?: AttachId | undefined
       readonly owner: number
       readonly size: TerminalSize
     }

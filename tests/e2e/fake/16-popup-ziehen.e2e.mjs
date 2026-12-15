@@ -15,7 +15,7 @@ import {
   waitUntil,
   e2eRoot
 } from '../support/harness.mjs'
-import { project, backToGrid, sidebarTab, treeRow } from './support/shared.mjs'
+import { project, backToGrid, ribbonArea, sidebarTab, treeRow } from './support/shared.mjs'
 import { nordlicht } from './support/nordlicht.mjs'
 
 nordlicht(({ openProject }) => {
@@ -165,7 +165,7 @@ nordlicht(({ openProject }) => {
         await keys('k')
         await waitUntil(async () => (await received('popup03')).includes('k'))
         expect(await received('popup01')).not.toContain('k')
-        await find('button*=Workspace').click()
+        await ribbonArea('workspace').click()
         expect(await rects()).toEqual(split)
         await expect(fields().nth(1)).toHaveClass(/\bactive\b/)
       } finally {

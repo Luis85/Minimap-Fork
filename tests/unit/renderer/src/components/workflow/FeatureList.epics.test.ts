@@ -55,13 +55,15 @@ describe('FeatureList mit Epics: Bedienung', () => {
     expect(wrapper.find('button.epic-card').exists()).toBe(false)
   })
 
-  it('führt vom Epic mit dem Weg „Feature Backlog“ zurück nach oben', async () => {
+  it('das Epic hat keinen eigenen Weg zurück; die Kopfzeile der Seitenleiste führt nach oben (app-rahmen/66)', async () => {
     const { wrapper, workflow } = await mountList()
     useWorkflowNavigationStore().showEpic('welt')
     await flushPromises()
-    const back = wrapper.get('button.back')
-    expect(back.text()).toBe('Feature Backlog')
-    await back.trigger('click')
+    expect(wrapper.find('button.back').exists()).toBe(false)
+    expect(wrapper.find('.back-link').exists()).toBe(false)
+    // Der Name „Feature Backlog“ in der Kopfzeile ruft dasselbe wie „Gehe zu“ (`showFeatures`).
+    useWorkflowNavigationStore().showFeatures()
+    await flushPromises()
     expect(workflow.epicId).toBeUndefined()
     expect(wrapper.get('h1').text()).toBe('Feature Backlog')
     expect(cards(wrapper)).toHaveLength(8)
@@ -142,20 +144,20 @@ describe('Board aus einem Epic', () => {
     return { ...result, workflow }
   }
 
-  it('hat aus einem Epic geöffnet „← <Epic>“ als Rückweg, sonst „← Feature Backlog“', async () => {
-    const { wrapper, workflow } = mountBoard()
+  it('hat keinen eigenen Rückweg, weder ins Epic noch ins Feature Backlog (app-rahmen/66, Entscheidung 17)', async () => {
+    const { wrapper } = mountBoard()
     useWorkflowNavigationStore().showEpic('steuerung')
     useWorkflowNavigationStore().showBoard('gamepad')
     await flushPromises()
-    const back = wrapper.get('button.back')
-    expect(back.text()).toBe('Steuerung')
-    await back.trigger('click')
-    expect(workflow.view).toBe('features')
-    expect(workflow.epicId).toBe('steuerung')
+    // Das Epic bleibt bekannt: Zurück der Titelzeile führt dorthin.
+    expect(useWorkflowNavigationStore().backEpic?.id).toBe('steuerung')
+    expect(wrapper.find('button.back').exists()).toBe(false)
+    expect(wrapper.find('.back-link').exists()).toBe(false)
+    expect(wrapper.get('section.board-page').classes()).not.toContain('has-back')
 
     useWorkflowNavigationStore().showFeatures()
     useWorkflowNavigationStore().showBoard('ideen')
     await flushPromises()
-    expect(wrapper.get('button.back').text()).toBe('Feature Backlog')
+    expect(wrapper.find('.back-link').exists()).toBe(false)
   })
 })

@@ -15,8 +15,7 @@ nordlicht(({ openProject }) => {
     await copyFile(fixture, draft)
     try {
       await openProject()
-      await sidebarTab('sessions').click()
-      await find('.view-row:has-text("Workflows")').click()
+      await sidebarTab('workflows').click()
       await find('.entry-open[title="E2E Review"]').click()
       await find('[data-action=publish]').click()
       await find('.workflow-action [type=submit]').click()

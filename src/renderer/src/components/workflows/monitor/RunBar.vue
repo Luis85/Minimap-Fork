@@ -25,7 +25,8 @@ const word = computed(() => {
 </script>
 <template>
   <div class="bar">
-    <button class="button quiet" type="button" @click="$emit('close')">{{ embedded ? l.close : l.return }}</button>
+    <!-- Auf der Seite Workflows geht es über die Kopfzeile der Seitenleiste zurück (app-rahmen/66); im Feld bleibt „Schließen“. -->
+    <button v-if="embedded" class="button quiet" type="button" @click="$emit('close')">{{ l.close }}</button>
     <template v-if="run && point">
       <strong>{{ run.definition.name }} · {{ l.source }} {{ run.definition.version }}</strong>
       <span class="status" role="status" :data-state="state">{{ word }}</span>

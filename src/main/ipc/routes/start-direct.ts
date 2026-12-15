@@ -75,7 +75,7 @@ export async function startDirect(
   if (!root) return { reason: 'no-environment' }
   const scope = scopeOf(page)
   const terminal = direct?.providers.resolve(input.instanceId)?.terminal
-  if (!scope.alive || !direct || terminal?.strategy !== 'direct') return unavailable
+  if (!scope.alive || !direct || terminal?.strategy !== 'direct' || terminal.sessions) return unavailable
   const choose = destination(parts, root, input, handoff)
   const cwd = await choose().catch(() => undefined)
   if (!cwd) return missing

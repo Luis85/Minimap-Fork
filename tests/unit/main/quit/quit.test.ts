@@ -37,7 +37,10 @@ const log = { error: vi.fn(), info: vi.fn() }
 
 let sessions: Session[]
 /** Die Rückfrage, der erste Schritt im Ablauf beim Beenden (`app/quit-flow.ts`, dort die Fälle mit zweitem Beenden). */
-const ask = (openSessions: () => Promise<Session[]> = async () => sessions): Promise<boolean> =>
+const ask = (
+  openSessions: () => Promise<Session[]> = async () => sessions,
+  isDirectTerminal?: (id: string) => boolean
+): Promise<boolean> =>
   mayQuit({
     openSessions,
     runningShells,
@@ -47,7 +50,7 @@ const ask = (openSessions: () => Promise<Session[]> = async () => sessions): Pro
     log,
     leave,
     quitQuestion: question,
-    terminals: { stopsSucceeded: stop.stopsSucceeded }
+    terminals: { stopsSucceeded: stop.stopsSucceeded, ...(isDirectTerminal && { isDirectTerminal }) }
   } as never)
 
 beforeEach(() => {
@@ -170,6 +173,16 @@ describe('Die Rückfrage beim Beenden der App', () => {
     expect(await ask(vi.fn().mockRejectedValue(new Error('x')))).toBe(true)
     expect(question.askQuit).not.toHaveBeenCalled()
     expect(log.error).toHaveBeenCalledWith('Laufende Sessions vor dem Beenden lesen', expect.any(Error))
+  })
+
+  it('zählt offene direkte App-Terminals (z. B. Gemini) beim Beenden mit und stoppt sie bei „Beenden“', async () => {
+    sessions = [buildSession({ id: 'gemini-direct', status: 'free', location: 'app' })]
+    question.askQuit.mockResolvedValue('stop')
+    stop.stopRunning.mockResolvedValue({ ok: true, stopped: true })
+    expect(await ask(undefined, (id) => id === 'gemini-direct')).toBe(true)
+    expect(question.askQuit).toHaveBeenCalledWith(1, expect.anything(), 0)
+    expect(stop.stopRunning).toHaveBeenCalledWith(expect.anything(), 'gemini-direct')
+    expect(stop.runningOf).not.toHaveBeenCalled()
   })
 })
 

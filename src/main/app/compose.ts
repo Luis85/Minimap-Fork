@@ -35,9 +35,7 @@ import { createSettings } from '../settings'
 import { createTerminals } from '../terminal'
 import { messages } from '../../shared/i18n/current'
 import * as chats from './native-lifecycle'
-import { composeProviders, registeredChat } from './provider-registry'
-import { createSessionOwnership } from '../providers'
-import { targets } from '../../shared/provider-settings'
+import { composeProviders, automaticTurns, composeStartupStatus, registeredChat } from './provider-registry'
 import { pathPlatformFor } from '../../shared/path-containment'
 import { createLayoutStore, createLeave, createWorkspaceLibrary } from '../windows'
 import type { AppShell, AppShellEvents } from '../ports/app-shell'
@@ -48,9 +46,6 @@ import { quitFlow, quitTimeouts } from './quit-flow'
 import { createLifecycle } from './lifecycle'
 import { quitsWhenAllClosed, showsStartOnActivate } from './window-lifecycle'
 import { folderLog, logUncaught, createStartReport, processStartClock } from '../diagnostics'
-import { checkClaude, createClaudeReady, claudeStatusKeeper } from '../claude-check'
-import { app as appContract } from '../../shared/contract/app'
-import { sessionParts } from './session-parts'
 import { failStart, type StartFailure } from './start-failure'
 import { createRouter } from '../ipc/router'
 import { withWorkflowActors } from './workflow-actors'
@@ -110,20 +105,22 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const on = <E extends keyof AppShellEvents>(event: E, listener: AppShellEvents[E]): void =>
     void own(shell.on(event, listener))
   own(logUncaught(process, log))
-  const { agentProvider: background, sessionPreferences, dialog, shell: systemShell, clipboard } = logged(log)
+  const loggedParts = logged(log)
+  const { dialog, shell: systemShell, clipboard } = loggedParts
   failure.report = (reason) =>
     dialog.fatal(messages().dialogs.appStart.failed, messages().dialogs.appStart.detail(reason, appFiles.logFolder()))
   const appData = parts.appData(appFiles.file, log)
-  const { preferences, providers, agentProvider, nativeProvider, previousWriter, policy } = composeProviders(
-    parts,
-    background,
-    appData,
-    appFiles,
-    own,
-    () => (settings.get('preferredSessionKind') === 'native' ? targets.chat : targets.background),
-    () => claudeStatus.status()
-  )
-  const { cli, data: claudeData, attach } = sessionParts(agentProvider.sessions, sessionPreferences)
+  const { preferences, providers, agentProvider, nativeProvider, previousWriter, ownership, session, policy } =
+    composeProviders(
+      parts,
+      loggedParts,
+      appData,
+      appFiles,
+      own,
+      () => settings,
+      () => claudeStatus.status()
+    )
+  const { cli, data: claudeData, attach } = session
   // Angemeldet vor den Bereichen der Fenster: Die Liste endet rückwärts, die
   // Terminals darin enden so vor dem Port. Der Abbau beendet jedes Terminal (und
   // unter Windows den Helfer).
@@ -138,7 +135,6 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const studio = createAppStudio({ own, parts, appFiles, files, watcher, log, appData, scopeOf, platform, cli }, later)
   const { browser, studioTool, guests } = studio
   // Die Terminals und der Zugang zu den Sessions: ein Zustand für alle Fenster (sessions/48).
-  const ownership = createSessionOwnership()
   const terminals = createTerminals({
     ownership,
     attachSession: attach,
@@ -148,7 +144,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     // Erst bei einem Start oder Anhängen gefragt; die Worktrees entstehen weiter unten.
     worktreeRootsOf: (environmentPath) => worktrees.rootsOf(environmentPath)
   })
-  const inboxParts = { files, watcher, log, gitFiles, appFiles, agentProvider, terminals, gitCli }
+  const inboxParts = { files, watcher, log, gitFiles, appFiles, agentProvider, providers, terminals, gitCli }
   const { routes, onEnvironmentOpen } = composeInbox(
     parts,
     { ...inboxParts, platform: platform.id, data: appData, policy, wake: (id) => studioTool.wake(id) },
@@ -213,7 +209,6 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     windows: { show: windows.showEnvironmentWindow, showRecent: windows.updateStartWindow },
     mayCloseShells
   })
-  const claudeReady = createClaudeReady()
   const diagnostics = parts.diagnostics(appFiles, log)
   // Vor `ready`; die Berichte bleiben auf dem Rechner (technik/183).
   diagnostics.startCrashReports()
@@ -231,7 +226,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   // Ändern sich die Worktrees einer Umgebung, liest ihr Board neu und beobachtet deren Ticket-Ordner.
   own(worktrees.onViewsChanged((environmentPath) => board.watch.worktreesChanged(environmentPath)))
   const sessions = createSessions({
-    enabled: () => preferences.active(background.id),
+    enabled: () => providers.agents().some(({ id }) => preferences.active(id)),
     platform,
     cli,
     data: claudeData,
@@ -261,7 +256,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     scopeOf,
     terminals,
     worktrees,
-    wake: studioTool.wake
+    wake: studioTool.wake,
+    directTerminalOf: session.directTerminalOf
   })
   const nativeFolders = chats.nativeFoldersFor(pathPlatformFor(platform.id), worktrees, gitFiles, sessions, terminals)
   const chat = registeredChat(providers, nativeProvider.id, policy.allows)
@@ -272,6 +268,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       {
         platform,
         cli,
+        ...automaticTurns(providers, policy, ownership, own),
         data: claudeData,
         files,
         terminals,
@@ -291,15 +288,9 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const historyGuard = chats.nativeHistoryGuard(nativeSessions, registry, dialog)
   const preview = own(chats.nativePreview(parts, appData, scopeOf, log, pty, nativeFolders, guests))
 
-  // Claude Code wird im Hintergrund geprüft; kein Fenster wartet darauf (app-rahmen/32).
-  const claudeStatus = claudeStatusKeeper(
-    () => checkClaude(platform, cli, log),
-    (status) => {
-      claudeReady.set(status.state === 'ok')
-      broadcast(appContract.claudeStatusChanged, status)
-    },
-    (error) => log.error('Claude Code prüfen', error)
-  )
+  // Anbieter werden im Hintergrund geprüft; kein Fenster wartet darauf (app-rahmen/32, gemini-integration/02).
+  const startupStatus = composeStartupStatus({ platform, cli, log, providers, broadcast })
+  const { claudeReady, claudeStatus, providersStatus } = startupStatus
 
   /** Alle Anfragen der Oberfläche laufen über den Vertrag (`shared/contract`). */
   const router = createRouter(shell.ipc, fromAppWindow(windows), log.error, (sender, error) =>
@@ -315,7 +306,9 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       imageNetwork: parts.imageNetwork,
       platform,
       cli,
+      directTerminalFor: session.directTerminalFor,
       claudeStatus,
+      providersStatus,
       data: claudeData,
       sessionIdOf: sessions.sessionIdOfAttachId,
       pty,
@@ -467,8 +460,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       )
       windows.showStartWindow()
       startReport.window(registry.startPage()?.id)
-      // Nach dem ersten Fenster: Es lädt seine Projekte, während `claude` antwortet.
-      claudeStatus.start()
+      // Nach dem ersten Fenster: Es lädt seine Projekte, während die Anbieter antworten.
+      startupStatus.start()
       // Erst nach „bereit“: Wer die App ohne Fenster aktiviert (macOS), bekommt die Startseite.
       on('activate', () => {
         if (!quitting.isQuitting() && showsStartOnActivate(registry.pages().length)) windows.showStartWindow()

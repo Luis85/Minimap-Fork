@@ -1,3 +1,4 @@
+import { sampleProviders } from './sample-providers'
 import { reviewVersion } from '../../src/renderer/src/preview/review-anchor'
 import { toLf } from '../../src/shared/text-shape'
 import { sampleHandoff } from './sample-handoff'
@@ -24,26 +25,23 @@ import technical from '../../fixtures/markdown/technical.md?raw'
 import edges from '../../fixtures/markdown/edges.md?raw'
 import { staticSvg } from '../../src/shared/diagram-file'
 import { contract } from '../../src/shared/contract'
-import * as v from 'valibot'
-import { preferences, targets, sameTarget, type ProviderPreferences } from '../../src/shared/provider-settings'
-import { models, efforts } from '../../src/shared/new-session'
 import type { Environment, RecentEnvironment } from '../../src/shared/environment'
 import type { ExplorerEntry, ExplorerListing, PreviewUpdate } from '../../src/shared/explorer'
 import { messagesFor } from '../../src/shared/i18n'
 import type { Session } from '../../src/shared/session'
-import { settingDefaults } from '../../src/shared/settings'
+import { sampleFolder, sampleSettings } from './sample-settings'
 import type { SetupStatus } from '../../src/shared/setup/model'
 import { defaultConfig } from '../../src/shared/workflow/config'
 import type { Feature, Ticket, WorkflowConfigState, WorkflowSnapshot } from '../../src/shared/workflow/model'
 import { defaultBoardPrompts, defaultFeaturePrompts, defaultPrompts } from '../../src/shared/workflow/prompt'
-import { createFakeTransport, type FakeTransport } from '../support/fake-transport'
+import { createFakeTransport } from '../support/fake-transport'
 import { entryPath } from '../../src/shared/brands'
 import { sid } from '../fakes/session-id'
 
 /** Welche Ansicht das Fenster zeigt: die Umgebung oder die Startseite ohne Umgebung. */
 export type WebView = 'environment' | 'start'
 
-const environment: Environment = { name: 'Nordlicht', path: '/beispiel/nordlicht' }
+const environment: Environment = { name: 'Nordlicht', path: sampleFolder }
 const recent: RecentEnvironment[] = [
   { ...environment, openedAt: Date.UTC(2026, 11, 8, 8, 0) },
   { name: 'Werkstatt', path: '/beispiel/werkstatt', openedAt: Date.UTC(2026, 11, 1, 8, 0) }
@@ -274,73 +272,6 @@ function later(run: () => void): void {
   setTimeout(run, 0)
 }
 
-/** Wie im echten Profil überlebt nur die ausdrücklich gespeicherte Wahl das Neuladen. */
-function sampleProviders({ answer }: FakeTransport) {
-  const { providers, shell } = contract
-  const key = 'sample-provider-preferences'
-  const read = v.safeParse(preferences, JSON.parse(globalThis.sessionStorage?.getItem(key) ?? 'null'))
-  let value: ProviderPreferences = read.success
-    ? read.output
-    : {
-        primary: targets.background,
-        direct: false,
-        remember: false,
-        folder: null,
-        policy: null,
-        last: null,
-        file: null,
-        disabled: []
-      }
-  function save(next: ProviderPreferences) {
-    value = next
-    globalThis.sessionStorage?.setItem(key, JSON.stringify(value))
-    return { value }
-  }
-  answer(providers.targets, () => Object.values(targets))
-  answer(providers.preferences, () => ({ value }))
-  answer(providers.savePreferences, ({ confirm: _confirm, expected: _expected, ...input }) =>
-    save({ ...value, ...input })
-  )
-  answer(providers.remember, (target) => save({ ...value, last: value.remember ? target : null }))
-  answer(providers.executable, (action) => {
-    const file = action === 'reset' ? null : 'C:/Programme/Codex/codex.exe'
-    if (action !== 'test') save({ ...value, file })
-    return { value: file }
-  })
-  answer(providers.offer, ({ instanceId, kind }) => {
-    const target = { instanceId, kind }
-    if (sameTarget(target, targets.direct) && !value.direct) return { reason: 'unavailable' }
-    const options = sameTarget(target, targets.background)
-      ? models.map((id) => ({ id, efforts: [...efforts], defaultEffort: null }))
-      : []
-    return {
-      value: {
-        target,
-        state: 'ready',
-        actions: ['start'],
-        options: {
-          models:
-            kind === 'native'
-              ? [
-                  {
-                    id: sameTarget(target, targets.claudeChat) ? 'claude-demo' : 'demo',
-                    efforts: [],
-                    defaultEffort: null
-                  }
-                ]
-              : options,
-          profiles: kind === 'native' ? ['read-only'] : []
-        }
-      }
-    }
-  })
-  answer(shell.startAgent, ({ instanceId }) =>
-    value.direct
-      ? { value: { shellId: 'agent-demo', agent: instanceId, folder: environment.path } }
-      : { reason: 'unavailable' }
-  )
-}
-
 function sampleMarkdown(mib: number): string {
   const title = '# Lastprobe\n\n'
   const line = 'An der Bruecke liegt der Pegel zwischen 20 und 35 cm. '
@@ -350,7 +281,7 @@ function sampleMarkdown(mib: number): string {
 
 export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de') {
   const fake = createFakeTransport({ host: { id: 'linux' }, language })
-  sampleProviders(fake)
+  sampleProviders(fake, environment.path)
   const { answer, emit } = fake
   const {
     app,
@@ -377,11 +308,21 @@ export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de
     repository: view === 'start' ? 'unchecked' : 'ready'
   }))
   answer(app.recheckClaude, same({ state: 'ok' }))
+  const okProviders = {
+    state: 'ok' as const,
+    providers: [
+      { id: 'claude' as const, state: 'ready' as const },
+      { id: 'gemini' as const, state: 'ready' as const }
+    ],
+    anyReady: true
+  }
+  answer(app.providersStatus, same(okProviders))
+  answer(app.recheckProviders, same(okProviders))
   answer(clipboard.writeImage, (bytes) => ({ ok: bytes.length > 8 && bytes[0] === 137 && bytes[1] === 80 }))
   answer(clipboard.writeText, same({ ok: true }))
   answer(app.environment, same(view === 'start' ? null : environment))
   answer(app.language, same(language))
-  answer(settings.all, settingDefaults)
+  answer(settings.all, sampleSettings)
   answer(contract.inbox.viewMemory, initialMemory)
   answer(contract.inbox.deferrals, () => ({ revision: 0, entries: {} }))
   answer(contract.inbox.list, () => ({ revision: 1, baseline: 1, threads: [], profiles: [], diagnostics: [] }))

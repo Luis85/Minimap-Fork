@@ -14,8 +14,23 @@ describe('affectedSpecs', () => {
         '04-workflow-board.e2e.mjs',
         '04b-workflow-board-features.e2e.mjs',
         '04c-workflow-board-sessions.e2e.mjs',
+        '22d-seitenleiste-listen.e2e.mjs',
         '24-board-worktrees.e2e.mjs'
       ]
+    })
+  })
+
+  it('nimmt für den Rahmen alle Specs der Seitenleiste mit (app-rahmen/64–76)', () => {
+    const selection = affectedSpecs(['src/renderer/src/frame/ribbon.ts'], specs)
+    const sidebar = specs.filter((name) => name.startsWith('22'))
+    expect(sidebar.length).toBeGreaterThan(2)
+    expect(selection).toMatchObject({ scope: 'files', files: expect.arrayContaining(sidebar) })
+  })
+
+  it('nimmt für die Git-Leiste ihre Spec (git/06)', () => {
+    expect(affectedSpecs(['src/renderer/src/components/git-bar/GitBar.vue'], specs)).toEqual({
+      scope: 'files',
+      files: ['47-git-leiste.e2e.mjs']
     })
   })
 

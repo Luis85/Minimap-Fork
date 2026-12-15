@@ -68,6 +68,11 @@ describe('Tasten im Baum der Sessions', () => {
     expect(treeKey(press('😀'), rows, 's1', calm)).toEqual({ kind: 'type', key: '😀' })
   })
 
+  it('`?` tippt nicht, es öffnet die Übersicht der Tastenkürzel (hotkeys-anzeigen)', () => {
+    expect(treeKey(press('?'), rows, 's1', calm)).toBeUndefined()
+    expect(treeKey(press('?'), rows, 's1', { typing: true })).toBeUndefined()
+  })
+
   it('ein Leerzeichen gehört nur mitten im Tippen zum Titel, sonst tut es nichts', () => {
     expect(treeKey(press(' '), rows, 's1', { typing: true })).toEqual({ kind: 'type', key: ' ' })
     expect(treeKey(press(' '), rows, 's1', calm)).toEqual({ kind: 'stay' })

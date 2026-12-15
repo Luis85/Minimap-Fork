@@ -40,14 +40,14 @@ export function createProviderPolicy(
   const permitted = (root: string, use: ProviderUse, cwd = root) =>
     (!enabled || enabled(use)) && rules(root, cwd).every((rule) => permitsProvider(rule, use))
   const allows = (root: string, use: ProviderUse, cwd = root) => developmentReady() && permitted(root, use, cwd)
-  const terminal = (root: string, cwd = root, model?: string) =>
-    allows(root, { instanceId: backgroundId, kind: 'terminal', model }, cwd)
-  const automation = (root: string, cwd = root, model?: string) =>
-    allows(root, { instanceId: backgroundId, kind: 'terminal', autonomous: true, model }, cwd)
-  function turns(provider: AgentTurns): AgentTurns {
+  const terminal = (root: string, cwd = root, model?: string, instanceId = backgroundId) =>
+    allows(root, { instanceId, kind: 'terminal', model }, cwd)
+  const automation = (root: string, cwd = root, model?: string, instanceId = backgroundId) =>
+    allows(root, { instanceId, kind: instanceId === backgroundId ? 'terminal' : 'turn', autonomous: true, model }, cwd)
+  function turns(provider: AgentTurns, instanceId = backgroundId): AgentTurns {
     return {
       async *startTurn(input, signal) {
-        if (!allows(input.cwd, { instanceId: backgroundId, kind: 'turn', model: input.model, autonomous: true })) {
+        if (!allows(input.cwd, { instanceId, kind: 'turn', model: input.model, autonomous: true })) {
           yield { kind: 'failure', reason: 'permission-required' }
           return
         }
@@ -72,13 +72,13 @@ export function createProviderPolicy(
   return {
     allows,
     terminal,
-    attach(root: string, cwd?: string, model?: string) {
+    attach(root: string, cwd?: string, model?: string, instanceId?: string) {
       if (!cwd) {
         const policies = data.readChecked(APP_FILES.providerPolicy)
         if (!policies.ok || Object.keys(policies.value ?? {}).length) return false
       }
-      // Das bloße Wiederanbinden an laufende Arbeit bleibt auch bei defektem Git möglich.
-      return permitted(root, { instanceId: backgroundId, kind: 'terminal', model }, cwd)
+      // Laufende Arbeit darf auch bei defektem Git wieder angebunden werden.
+      return permitted(root, { instanceId: instanceId ?? backgroundId, kind: 'terminal', model }, cwd)
     },
     automation,
     turns,

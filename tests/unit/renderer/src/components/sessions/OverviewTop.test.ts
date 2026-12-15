@@ -6,7 +6,7 @@ import { mountWithApp } from '@tests/unit/mount'
 describe('OverviewTop', () => {
   it('der Knopf „Autopilot“ steht vor „Beendet“, der Zustand als Wort (always-on-agents/08)', async () => {
     const { wrapper } = mountWithApp(OverviewTop, {
-      props: { tableMode: false, counts: [], showCounts: false, statusFilter: undefined }
+      props: { tableMode: false, counts: [], showCounts: false, statusFilter: [] }
     })
     useAutopilotStore().view = {
       known: true,

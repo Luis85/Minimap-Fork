@@ -15,10 +15,11 @@
  * `UnattendedStartReason`, der Worktree bleibt (Q14).
  */
 import { targetRefusal, triggerColumn } from '../../shared/autopilot/config'
-import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath, type SessionId } from '../../shared/brands'
+import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../shared/brands'
 import {
   autopilotEntryOf,
   autopilotPermissionMode,
+  autopilotStartInput,
   autopilotTemplate,
   keptAffected,
   keptOutput,
@@ -49,10 +50,13 @@ import type { EnvironmentFiles } from '../ports/environment-files'
 import type { Disposable } from '../ports/disposable'
 import type { Page } from '../ports/page'
 import { lendWriter, startNewSession, type NewSessionDependencies, type StartInput } from '../sessions'
-import { writeTicket, type BoardWrite } from '../workflow'
+import { DEFAULT_PROVIDER_ID } from '../../shared/agent-provider'
+import { linkStarted } from './link-started'
+import type { BoardWrite } from '../workflow'
 
+import { ticketTurn, type TicketTurns } from './ticket-turn'
 /** Was der Start ohne Klick braucht. Kommt aus dem Zusammenbau (app/compose.ts). */
-export interface UnattendedStartDependencies extends NewSessionDependencies {
+export interface UnattendedStartDependencies extends NewSessionDependencies, TicketTurns {
   /** Verknüpfungen auch beim erneuten Start und nach der Vorbereitung prüfen. */
   ticketAvailable?: (root: AbsolutePath, ticket: Ticket, verify?: () => Promise<boolean>) => Promise<boolean>
   /** Dieselbe Schreibreservierung wie im nativen Chat, vor der Vorbereitung und bis zur Verknüpfung. */
@@ -205,7 +209,7 @@ async function planStart(
     needed,
     config,
     owner,
-    input: startInput(ticket, prompt, settings),
+    input: autopilotStartInput(sessionName(ticket), prompt, settings),
     stage
   }
 }
@@ -231,11 +235,6 @@ function staysInTrigger(
   const trigger = triggerColumn(wanted, config)
   if (trigger.kind === 'none' || columnOf(ticket, config) !== trigger.column) return false
   return stage === undefined || targetRefusal(template, trigger, config) !== undefined
-}
-
-/** Der Auftrag für den Start, mit Modell und Aufwand aus den Einstellungen, wenn gesetzt. */
-function startInput(ticket: Ticket, prompt: string, { model, effort }: AutopilotStartSettings): StartPlan['input'] {
-  return { folder: '', name: sessionName(ticket), prompt, ...(model && { model }), ...(effort && { effort }) }
 }
 
 /**
@@ -331,7 +330,7 @@ async function findWorktree(
   ticketPath: string,
   settings: TicketStartSettings
 ) {
-  if (deps.terminalAllowed && !deps.terminalAllowed(root, root, settings.model)) return denied()
+  if (deps.terminalAllowed && !deps.terminalAllowed(root, root, settings.model, settings.provider)) return denied()
   const relative = relativePath(ticketPath)
   const found = relative === undefined ? undefined : await deps.worktrees.ticketWorktree(root, relative)
   // Fehlt sein Ordner oder ist Git nicht lesbar, keinen zweiten Worktree anlegen (Q12, Q77, Q84).
@@ -364,7 +363,7 @@ export async function startTicketUnattended(
     !sameFolder(environmentPath, folder, pathPlatformFor(deps.platform.id)) &&
     !plan.owner.isDestroyed() &&
     deps.ownerOf(environmentPath)?.id === plan.owner.id &&
-    (deps.terminalAllowed?.(environmentPath, folder, settings.model) ?? true)
+    (deps.terminalAllowed?.(environmentPath, folder, settings.model, settings.provider) ?? true)
   const place = existing === undefined ? await newWorktree(deps, environmentPath, plan, permitted) : { path: existing }
   if ('reason' in place) return place
   return launchInWorktree(deps, environmentPath, plan, settings, {
@@ -437,7 +436,6 @@ async function launchSession(
   const missing = await intoWorktree(deps.files, environmentPath, folder, plan.needed)
   const affected = keptAffected(missing)
   if (affected) return { reason: 'ticket-copy-failed', worktree: place.path, affected }
-  const permissionMode = autopilotPermissionMode(settings.permissionMode, await autoHidden(deps, place.path))
   // Lief `claude --bg` schon, sucht die App nur noch die Session: Sie kann trotzdem laufen.
   const progress = { launched: false, verified: false }
   let refusal: StartFailure | undefined
@@ -455,6 +453,12 @@ async function launchSession(
     const available = await (deps.ticketAvailable?.(environmentPath, plan.ticket, verify) ?? verify())
     return allowed && available && progress.verified && place.permitted(place.path)
   }
+  if (settings.provider && settings.provider !== DEFAULT_PROVIDER_ID) {
+    const sessionId = await ticketTurn(deps, folder, plan.entry, plan.input, canLaunch)
+    if (!sessionId) return { reason: 'start-failed', failure: 'cli-failed', worktree: place.path }
+    return linkStarted(deps, environmentPath, plan, sessionId, place.path)
+  }
+  const permissionMode = autopilotPermissionMode(settings.permissionMode, await autoHidden(deps, place.path))
   const started = await startNewSession(
     { ...deps, canLaunch },
     environmentPath,
@@ -479,10 +483,7 @@ async function launchSession(
       ...(progress.launched && { launched: true as const })
     }
   }
-  const session = { sessionId: started.sessionId, worktree: place.path }
-  return (await linked(deps, environmentPath, plan, session))
-    ? session
-    : { reason: 'link-failed', ...session, launched: true }
+  return linkStarted(deps, environmentPath, plan, started.sessionId, place.path)
 }
 
 /**
@@ -493,37 +494,4 @@ async function launchSession(
 function toolOutput(message: string): string {
   const lineBreak = message.indexOf('\n')
   return lineBreak < 0 ? '' : message.slice(lineBreak + 1).trim()
-}
-
-/**
- * Schreibt `stage` und `sessions:` in die Kopie des Tickets im Worktree, nie
- * in den Hauptordner (Q11, Q12); ohne `hash`: auf dem Stand, den es dort liest.
- * `false`, wenn das nicht gelang, auch nach einem Wurf: Die Session läuft dann,
- * aber das Ticket steht weiter in der Auslöserspalte (Q76).
- */
-async function linked(
-  deps: UnattendedStartDependencies,
-  environmentPath: AbsolutePath,
-  plan: StartPlan,
-  { sessionId, worktree }: { sessionId: SessionId; worktree: string }
-): Promise<boolean> {
-  const write: BoardWrite = {
-    state: deps.board,
-    files: deps.files,
-    environmentPath,
-    config: plan.config,
-    language: deps.language()
-  }
-  try {
-    const result = await writeTicket(
-      write,
-      plan.entry,
-      undefined,
-      { kind: 'linkSession', sessionId, stage: plan.stage },
-      gitFolder(worktree)
-    )
-    return result.kind === 'saved'
-  } catch {
-    return false
-  }
 }

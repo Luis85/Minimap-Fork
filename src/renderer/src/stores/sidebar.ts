@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, reactive, ref, watch } from 'vue'
-import type { SidebarTab } from '../../../shared/contract/app'
+import { DEFAULT_RIBBON_AREA, type RibbonArea } from '../../../shared/ribbon-areas'
 import { DEFAULT_WIDTH, drawerWidth, MAX_ABS_WIDTH, MIN_WIDTH, maxWidthFor, shownWidth } from '../frame/sidebar-width'
 import { useDomEvent } from '../composables/use-dom-event'
 import { followOnce } from '../composables/use-followers'
@@ -31,8 +31,10 @@ export const useSidebarStore = defineStore('sidebar', () => {
   const collapsed = computed(() =>
     leftCollapsed(settings.values.sidebarCollapsed, studioFolds.value, studioToggled.value)
   )
-  /** Der gewählte Reiter je Ordner; was der Nutzer nicht gewählt hat, ist der Explorer. */
-  const tabs = computed(() => settings.values.sidebarTabs)
+  /** Der gewählte Ribbon-Bereich je Ordner (Schlüssel aus der Zeit der Reiter, Entscheidung 14). */
+  const areas = computed(() => settings.values.sidebarTabs)
+  /** Das Ribbon mit Symbol und Beschriftung, für alle Ordner (app-rahmen/65). */
+  const ribbonExpanded = computed(() => settings.values.ribbonExpanded)
   function widthControl(
     key: 'sidebarWidth' | 'rightSidebarWidth',
     displayed: (width: number) => number,
@@ -89,14 +91,20 @@ export const useSidebarStore = defineStore('sidebar', () => {
     return []
   })
 
-  /** Der Reiter eines Ordners; ohne gemerkten der Explorer. */
-  function tabOf(folder: string): SidebarTab {
-    return tabs.value[folder] ?? 'explorer'
+  /** Der Ribbon-Bereich eines Ordners; ohne gemerkten Workspace (app-rahmen/65). */
+  function areaOf(folder: string): RibbonArea {
+    return areas.value[folder] ?? DEFAULT_RIBBON_AREA
   }
 
-  /** Merkt den Reiter eines Ordners sofort, auch über einen Neustart. */
-  function setTab(folder: string, tab: SidebarTab): void {
-    settings.set('sidebarTabs', { ...tabs.value, [folder]: tab })
+  /** Merkt den Bereich eines Ordners sofort, auch über einen Neustart. */
+  function setArea(folder: string, area: RibbonArea): void {
+    if (areas.value[folder] === area) return
+    settings.setEntry('sidebarTabs', folder, area)
+  }
+
+  /** Klappt das Ribbon auf Symbol und Beschriftung aus oder wieder ein und merkt es. */
+  function setRibbonExpanded(next: boolean): void {
+    settings.set('ribbonExpanded', next)
   }
 
   /** Klappt die Seitenleiste ein oder aus und merkt es; im Studio unter 1440 px nur für diesen Aufenthalt. */
@@ -105,5 +113,17 @@ export const useSidebarStore = defineStore('sidebar', () => {
     else settings.set('sidebarCollapsed', next)
   }
 
-  return { ...left, right, rightMax, collapsed, setCollapsed, tabOf, setTab, windowWidth, follow }
+  return {
+    ...left,
+    right,
+    rightMax,
+    collapsed,
+    setCollapsed,
+    areaOf,
+    setArea,
+    ribbonExpanded,
+    setRibbonExpanded,
+    windowWidth,
+    follow
+  }
 })

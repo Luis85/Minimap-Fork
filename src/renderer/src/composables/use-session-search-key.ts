@@ -4,8 +4,16 @@ import { usePageFiltersStore } from '../stores/page-filters'
 import { useViewStore } from '../stores/view'
 import { useKeys } from './use-keys'
 
-/** Die Seitenleiste; liegt der Fokus in ihr, gilt Strg+F immer der Suche mit „Sessions“. */
-const SIDEBAR = '#environment-explorer'
+/**
+ * Seitenleiste und Ribbon (app-rahmen/65); liegt der Fokus in einem von beiden, gilt Strg+F
+ * immer der Suche mit „Sessions“. Das Ribbon zählt mit: Wer dort einen Bereich wählt, behält
+ * den Fokus im Ribbon, wie früher an den Reitern in der Seitenleiste.
+ */
+const LEFT_FRAME = '#environment-ribbon, #environment-explorer'
+
+/** Liegt das Ziel des Tastendrucks in Ribbon oder Seitenleiste? */
+export const inLeftFrame = (target: EventTarget | null): boolean =>
+  target instanceof Element && target.closest(LEFT_FRAME) !== null
 
 /**
  * Strg+F öffnet die Suche mit „Sessions“ (suche/07, Q13), im Erfassen vor dem Terminal.
@@ -24,7 +32,7 @@ export function useSessionSearchKey(): void {
         if (target instanceof Element && target.closest('.cm-editor,.document-find')) return false
         if (target instanceof Element && target.closest('.file-preview')?.querySelector('article[data-profile="file"]'))
           return false
-        const inSidebar = target instanceof Element && target.closest(SIDEBAR) !== null
+        const inSidebar = inLeftFrame(target)
         const page = mainView.page
         if (pageFilterTakesKey({ page, filterShown: filters.has(page), inSidebar })) return false
         return dialogs.openAppSearch('sessions')

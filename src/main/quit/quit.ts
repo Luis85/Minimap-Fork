@@ -6,6 +6,7 @@
  * läuft: Sie enden mit der App, die Rückfrage nennt sie im Titel (terminal/44). Alles andere läuft im Hintergrund weiter (F-3). Gefragt
  * wird in einem Fenster (app-rahmen/27, siehe quit-question.ts).
  */
+import type { SessionId } from '../../shared/brands'
 import { failureOf, type Failure } from '../../shared/failure'
 import { runsInBackground, type Session } from '../../shared/session'
 import { sessionTitle } from '../../shared/session-title'
@@ -31,14 +32,20 @@ export type QuitDependencies = StopDependencies &
     log: Pick<Logger, 'error'>
   }
 
-/** Nur was im Raster steht und im Hintergrund läuft, ob angehängt oder nicht. */
-function countsForQuit({ archived, status, location }: Session): boolean {
-  return !archived && status === 'running' && runsInBackground(location)
+/** Nur was im Raster steht und im Hintergrund läuft, oder als direktes App-Terminal offen ist. */
+function countsForQuit(
+  { id, archived, status, location }: Session,
+  isDirect: (sessionId: SessionId) => boolean
+): boolean {
+  if (archived) return false
+  if (isDirect(id) && location === 'app') return status !== 'ended'
+  return status === 'running' && runsInBackground(location)
 }
 
 /** Nach der ID, auch wenn zwei Fenster dieselbe Session zeigen. */
 async function runningSessions(deps: QuitDependencies): Promise<Session[]> {
-  const counted = (await deps.openSessions()).filter(countsForQuit)
+  const isDirect = (sessionId: SessionId): boolean => deps.terminals.isDirectTerminal?.(sessionId) ?? false
+  const counted = (await deps.openSessions()).filter((session) => countsForQuit(session, isDirect))
   return [...new Map(counted.map((session) => [session.id, session])).values()]
 }
 
@@ -69,6 +76,11 @@ async function stopAll(deps: QuitDependencies, sessions: Session[]): Promise<boo
         failures.push(messages().dialogs.quit.stopFailedItem(title, failure.message))
       }
       try {
+        if (deps.terminals.isDirectTerminal?.(session.id)) {
+          const result = await stopRunning(deps, session.id)
+          if (!result.ok) failed(result.failure)
+          return
+        }
         const running = await runningOf(deps, session.id)
         const result = running && (await stopRunning(deps, running.id))
         if (result && !result.ok) failed(result.failure)
