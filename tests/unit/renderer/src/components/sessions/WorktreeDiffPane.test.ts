@@ -70,6 +70,13 @@ describe('WorktreeDiffPane: der Diff einer Datei (worktree-management/30)', () =
     expect(cells('tr.removed')).toEqual(['2', '', '−entfernt', 'zwei'])
   })
 
+  it('der Rückweg steht in einer benannten Navigation (worktree-management/33)', async () => {
+    const { wrapper } = await mountPane(() => diff())
+    const trail = wrapper.get('header nav')
+    expect(trail.attributes('aria-label')).toBe('Rückweg')
+    expect(trail.findAll('button').map((one) => one.classes('back'))).toEqual([true])
+  })
+
   it('Umbenennung `alt → neu`; ohne Branch der Commit kurz', async () => {
     const { wrapper, facts } = await mountPane(() =>
       diff({ change: 'renamed', from: 'src/alt.ts', range: { base: 'main', tip: 'f'.repeat(40) } })

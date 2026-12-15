@@ -85,9 +85,11 @@ onBeforeUnmount(() => {
 <template>
   <div class="pane-shell worktree-diff">
     <header class="bar" :class="{ 'active-pane': active }" v-bind="handle">
-      <button type="button" class="button back" @click="back">
-        <span aria-hidden="true">◀</span> <bdi class="truncate">{{ worktree }}</bdi>
-      </button>
+      <nav class="trail" :aria-label="t.sidebar.worktreeList.trail">
+        <button type="button" class="button back" @click="back">
+          <span aria-hidden="true">◀</span> <bdi class="truncate">{{ worktree }}</bdi>
+        </button>
+      </nav>
       <div class="identity">
         <h1 class="title truncate" :class="{ gone: answer?.change === 'deleted' }">
           <template v-if="answer?.from"><bdi>{{ answer.from }}</bdi><span class="rename-arrow">→</span></template
@@ -117,12 +119,18 @@ onBeforeUnmount(() => {
   container-type: inline-size;
 }
 
+.trail {
+  display: flex;
+  flex: 0 1 auto;
+  min-width: 48px;
+  max-width: 30%;
+}
+
 .back {
   display: inline-flex;
   flex: 0 1 auto;
   gap: 6px;
-  min-width: 48px;
-  max-width: 30%;
+  min-width: 0;
 }
 
 .identity {
