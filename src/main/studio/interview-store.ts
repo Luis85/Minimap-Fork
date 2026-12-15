@@ -92,7 +92,8 @@ export function interviewStore(data: AppData, path: AbsolutePath) {
     id: string,
     provider: string,
     revision: number,
-    approve: boolean
+    approve: boolean,
+    critique: boolean
   ):
     | {
         talk: InterviewState['interviews'][number]
@@ -105,7 +106,8 @@ export function interviewStore(data: AppData, path: AbsolutePath) {
     const { own, original, folders } = result
     if (own.revision !== revision) return { reason: 'conflict' } as const
     const talk = own.state.interviews.find((t) => t.id === id)
-    if (!talk?.pending || talk.turns.at(-1)?.role !== 'user') return { reason: 'invalid' } as const
+    if (!talk || !talk.turns.length || talk.pending === critique) return { reason: 'invalid' }
+    if (!critique && talk.turns.at(-1)?.role !== 'user') return { reason: 'invalid' }
     if (approve) {
       own.grants[id] = provider
       const written = writeFolder(data, original, folders)
