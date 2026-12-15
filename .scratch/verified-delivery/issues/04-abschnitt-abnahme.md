@@ -2,7 +2,7 @@
 
 **What to build:** Eine eigene Ticketansicht im Hauptbereich zeigt Auftrag, priorisierte Befunde und den Worktree-Diff. Sie nutzt das Prüfmodell aus 27 und den Urteil-Leser aus 06.
 
-Plan: [Prüfen und Abnehmen](../spec.md), Q11, Q14, Q23, Q26, Q28, Q36, Q49, Q53, Q54, Q65, Q71, Q77. [Übergabe und Prüfwege](../../verified-delivery/specs/uebergabe.md).
+Plan: [Prüfen und Abnehmen](../spec.md), Q11, Q14, Q23, Q26, Q28, Q36, Q49, Q53, Q54, Q65, Q71, Q77, Q78. [Übergabe und Prüfwege](../../verified-delivery/specs/uebergabe.md).
 
 **Type:** task
 
@@ -24,7 +24,7 @@ Plan: [Prüfen und Abnehmen](../spec.md), Q11, Q14, Q23, Q26, Q28, Q36, Q49, Q53
 - [ ] Auf der Abnahmeseite ist genau eine zum Zustand passende Handlung hervorgehoben (Q53). Bei einer offenen Abweichung, ausstehenden Antwort oder ungeklärten Korrektur bleibt „Abnehmen“ nachrangig.
 - [ ] Gemeinsame Ursachen sind gebündelt. Die einzelnen Befunde bleiben vollständig erreichbar. Der Balken ist eine Anzeige, die Tastatur erreicht die nächste Handlung ohne einen Tabstopp pro Kriterium (Q54).
 - [ ] Zunächst die Reiter Abnahme und Änderungen einbinden. Der gemeinsame Reiterrahmen nimmt später Notizen, Runbook und den Link zur Führung auf. Kein funktionsloser Platzhalter.
-- [ ] Die Dateiprüfung zeigt den unabhängigen Akzeptanzzähler aus aenderungen-pruefen/06. Die letzte Datei ist über einen einheitlichen Link erreichbar.
+- [ ] Die Dateiprüfung zeigt den unabhängigen Akzeptanzzähler aus aenderungen-pruefen/06. Die letzte Datei ist über einen einheitlichen Link erreichbar. Keine zusätzliche Erklärung des Buttons „Datei akzeptieren“.
 - [ ] Komponententests prüfen Statusreihenfolge und Fokus bei mehreren Befunden. Für noch nicht eingebaute Aktionen den nächsten verfügbaren Prüfweg anbieten.
 - [ ] Die Übersicht verwendet das Modell aus 27. Je Befund führt eine Aktion zur verfügbaren Quelle. Der einheitliche Inhaltsrahmen hält die Reiter bei gleichbleibender Breite positionsstabil.
 

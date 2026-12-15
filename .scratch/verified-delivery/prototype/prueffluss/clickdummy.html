@@ -1121,7 +1121,6 @@ small.check-hint {
 .audit-links, .compare-tools, .note-state, .proof-facts dt { color: var(--muted); font-size: var(--text-m); }
 
 .audit-links { gap: 4px 18px; }
-.audit-links .reading-hint { flex-basis:100%; line-height:1.5; }
 .check-feedback { align-items:center; flex-wrap:wrap; }
 .check-feedback > div { flex:1 1 190px; }
 .check-feedback .button { margin-left:auto; }
@@ -1535,8 +1534,7 @@ small.check-hint {
   <div class="proto-body">
     <h2>Prüffluss · #03</h2>
     <div class="demo-states"><button class="button" data-scenario="guide=1">Geführte Prüfung</button><button class="button" data-scenario="series">Prüfserie</button><button class="button" data-scenario="">Erstprüfung</button><button class="button" data-scenario="incident">Unerwartete Zustellung</button><button class="button" data-scenario="diff=0&files&topics">Nach Anforderung</button><button class="button" data-scenario="again&diff=0&unseen&files">Weiterprüfen</button><button class="button" data-scenario="commit&open">Veralteter Stand</button><button class="button" data-scenario="checking">Prüfungen laufen</button><button class="button" data-scenario="drift">Auftrag geändert</button><button class="button" data-scenario="compare">Entwurfsvergleich</button><button class="button" data-scenario="waiting">Rückfrage offen</button><button class="button" data-scenario="again">Wiederprüfung</button><button class="button" data-scenario="ready">Alles nachgewiesen</button></div>
-    <p>Simulierte Prüfungen und Freigaben. Der Wechsel lädt das Beispiel neu.</p>
-    <p>Fünf Tickets aus diesem Repo (zwei echte, drei aus dem Epic selbst), Belege, Diffs und Sessions erfunden. Nichts wird gespeichert.</p>
+    <p>Simulierte Prüfungen, Diffs und Sessions. Beim Wechsel gehen Änderungen verloren.</p>
     <h2>Daten</h2>
     <div class="proto-row">
       <label class="toggle"><input type="checkbox" data-opt="real"> Dieses Repo: alle Tickets in „Verify“</label>
@@ -2231,7 +2229,7 @@ function readingLink(t) {
   const remaining = pendingFiles()
   const changed = remaining.filter((f)=>fileAcceptance(f)==='changed').length
   const destination=S.reading[t.id]?'Zuletzt gelesene Datei öffnen':'Erste offene Datei öffnen'
-  return `<span class="reading-hint">„Datei akzeptieren“ gilt für die aktuelle Dateiversion. Über das Ticket entscheidest du separat.${changed?' '+changed+' erneut geändert.':''}</span>
+  return `${changed?`<span>${changed} erneut geändert</span>`:''}
     ${remaining.length || S.reading[t.id] ? `<button class="inline-link resume-link" data-resume>${destination} ${icon('arrow')}</button>` : ''}
     <button class="inline-link" data-jump-file="0">Alle Änderungen anzeigen</button>`
 }
@@ -2271,8 +2269,7 @@ function guardDialog(t) {
   const failed = state==='failed'
   const known = failed || state==='ok'
   const observed = !known ? 'Kein aktuelles Ergebnis' : failed ? '1 Zustellung an Review' : '0 Zustellungen'
-  inspection('Schutzbedingung', `<p class="question">Beim Speichern einer Prüfnotiz entsteht keine Agentenzustellung.</p>
-    <dl class="proof-facts"><dt>Aktion</dt><dd>Zeilennotiz speichern</dd>
+  inspection('Schutzbedingung', `<dl class="proof-facts"><dt>Aktion</dt><dd>Zeilennotiz speichern</dd>
     <dt>Erwartet</dt><dd>1 Chat · 0 Zustellungen</dd>
     <dt>Beobachtet</dt><dd>${known?'1 Chat · ':''}${observed}</dd>
     <dt>Quelle</dt><dd>Inbox-Journal · Prüfprofil</dd>
@@ -2292,7 +2289,7 @@ function testChangeDialog(t) {
     <div class="test-change">${corrected
       ? `<code class="removed">− it.todo('liest die Art der Zeile vor')</code><code class="added">+ it('liest die Art der Zeile vor', …)</code>`
       : `<code class="removed">− it('liest die Art der Zeile vor', …)</code><code class="added">+ it.todo('liest die Art der Zeile vor')</code>`}</div>
-    <p class="detail">${corrected?'Nacharbeit · Die Prüfung wurde wieder aktiviert.':'Test ausgesetzt · Die letzte Ausführung hat diese Erwartung übersprungen.'}</p>
+    <p class="detail">${corrected?'Test wieder aktiv':'Test ausgesetzt'}</p>
     <p class="question"><strong>file-diff.test.ts</strong> · Obergrenze</p>
     <p class="detail">${corrected?'5.001 Zeilen · „Zu groß“ geprüft':'Kein Test für 5.001 Zeilen in dieser Datei'}</p>`,
     (columnOf(t)==='verify' ? noteButton(contextRef(t,'Test · DiffView.test.ts','test')) : '') + buttons +
@@ -2521,7 +2518,7 @@ function correctionInfo(n) {
   if (n.id === 'n1') return ['Dateimodus bleibt beim Wechsel erhalten', 'Vorher „Diff“ · jetzt „Datei“', 'Vergleichen']
   if (n.id === 'n2') return ['Grenzfall für 5.001 Zeilen ergänzt', 'Erwartet und beobachtet · „Zu groß“', 'Test ansehen']
   if (n.finding === 'guard') return ['Notiz ohne Zustellung gespeichert', 'Vorher 1 Zustellung · jetzt 0', 'Protokoll prüfen']
-  if (n.finding === 'test') return ['Test der Zeilenart wieder aktiv', 'Die Prüfung wurde zuvor übersprungen.', 'Test ansehen']
+  if (n.finding === 'test') return ['Test der Zeilenart wieder aktiv', 'Zuvor übersprungen', 'Test ansehen']
   if (n.scope) return ['Lockdatei aus dem Diff entfernt', 'package-lock.json', 'Änderung prüfen']
   return [n.text, 'Korrektur gemeldet · Beleg offen', 'Notiz prüfen']
 }
@@ -2549,10 +2546,10 @@ function reviewDecisions(t,s,d) {
   const open = rows.filter((_,i)=>s.states[i]!=='ok' && (grouped || s.states[i]==='stale'))
   const decisions = []
   if (active) {
-    if (d.guard==='failed') decisions.push(issueRow('Verstoß','Beim Speichern einer Notiz wurde ein Agent angesprochen.',
+    if (d.guard==='failed') decisions.push(issueRow('Verstoß','Unerwartete Zustellung beim Speichern',
       'Erwartet 0 · beobachtet 1 Zustellung',button('guard','data-guard','Protokoll prüfen')))
     if (changedBrief(t)) decisions.push(issueRow('Auftrag','1 geändert · 1 hinzugefügt · 1 entfernt','Abweichung vom vereinbarten Stand',button('brief','data-brief','Auftrag vergleichen')))
-    if (d.unavailable) decisions.push(issueRow('Unbekannt','Kein verlässlicher Vergleich möglich','Die Kriterien bleiben einzeln einsehbar.'))
+    if (d.unavailable) decisions.push(issueRow('Unbekannt','Kein verlässlicher Vergleich möglich',''))
     else if (d.stale) decisions.push(issueRow('Veraltet',plural(d.stale,'Nachweis bezieht sich auf den früheren Stand','Nachweise beziehen sich auf den früheren Stand'),
       `Geprüft ${esc(priorHead(s))} · jetzt ${wt.head}${wt.open?' · offene Änderungen':''}`,button('stale','data-stand','Stand vergleichen')))
     if (d.guard==='unknown' && !d.unavailable && !d.stale) decisions.push(issueRow('Ungeprüft','Speichern ohne Zustellung','',button('guard','data-repeat-guard','Erneut prüfen')))
@@ -2609,7 +2606,7 @@ function acceptedSummary(t) {
   if (!receipt || columnOf(t)!=='closed') return ''
   return `<section class="accepted-summary" tabindex="-1" role="status">${icon('check')}
     <div><h2>Ticket #${esc(t.num)} abgenommen und geschlossen</h2>
-      <p>Du hast um ${esc(receipt.time)} Uhr ${receipt.head?'den Stand '+esc(receipt.head):'das Ticket'} abgenommen. Das Ticket wurde aus „Zu prüfen“ entfernt.</p>
+      <p>${esc(receipt.time)} Uhr${receipt.head?' · Stand '+esc(receipt.head):''} · Aus „Zu prüfen“ entfernt</p>
       ${receipt.parts.length?`<details><summary>Offene Punkte bei der Abnahme</summary><ul>${receipt.parts.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`:''}
     </div></section>`
 }
@@ -2691,7 +2688,7 @@ function retryFeedback(t) {
   const label=running ? (n===1?'Eine Prüfung läuft …':n+' automatische Prüfungen laufen …') :
     outdated ? 'Prüfstand geändert' : passed+' von '+n+' Prüfungen bestanden'
   const detail=running ? 'Stand '+run.head+' · '+(n===1?'Kriterium ':'Kriterien ')+run.indices.map(i=>i+1).join(', ') :
-    outdated ? 'Bitte den aktuellen Stand erneut vergleichen.' :
+    outdated ? 'Erneuter Vergleich erforderlich' :
     'Stand '+run.head+' · '+(s.total===s.ok?'Alle Kriterien nachgewiesen':plural(s.total-s.ok,'Kriterium noch offen','Kriterien noch offen'))
   return `<div class="check-feedback${done?' success':''}" role="status" tabindex="-1">
     ${running?'<progress aria-label="Prüfungen laufen"></progress>':icon(done?'check':'warning')}
@@ -2704,11 +2701,10 @@ function standDialog(t) {
   const checks = proofSummary(t)
   const stale = checks.states.flatMap((st,i)=>st==='stale'?[i]:[])
   const automated = automaticStale(t,checks)
-  const body = `<p class="question">${plural(stale.length,'Nachweis stammt','Nachweise stammen')} aus einem früheren Stand. Für die Abnahme zählt der aktuelle Stand.</p>
+  const body = `<p class="question">${plural(stale.length,'veralteter Nachweis','veraltete Nachweise')}</p>
     <dl class="proof-facts"><dt>Bisher geprüft</dt><dd><code>${esc(priorHead(checks))}</code></dd>
     <dt>Aktueller Stand</dt><dd>${esc(wt.head)}</dd><dt>Offene Änderungen</dt><dd>${wt.open}</dd>
     <dt>Betroffen</dt><dd>${stale.map(i=>'Kriterium '+(i+1)+(checks.proofs[i].name?' · '+esc(checks.proofs[i].name):'')).join('<br>')}</dd></dl>
-    ${!wt.open && automated.length?`<p class="detail">Minimap wiederholt ${plural(automated.length,'automatische Prüfung','automatische Prüfungen')} für <code>${esc(wt.head)}</code>. Die übrigen Kriterien bleiben unverändert.</p>`:''}
     ${wt.open ? '<p class="detail">Erneute Prüfung nach Abschluss der offenen Änderungen</p>' : ''}
     ${t.main && stale.includes(5) ? '<p class="detail">Manuell zu prüfen · Bedienbarkeit mit Tastatur und Screenreader</p>' : ''}`
   const file = wt.open ? allFiles().findIndex(f=>f.open) : 0
@@ -3724,7 +3720,7 @@ function guidePage(t) {
         <div><span>Umsetzung · nächste Datei</span><strong><b>Diff</b> Datei</strong></div>
       </div>` : ''}
       ${item.id==='stale' && S.retries[t.id] && (item.resolved || item.kind==='Prüfung läuft') ? '' : `<dl class="guide-facts"><dt>${item.id==='stale'?'Bisher geprüft':item.kind==='Korrektur'?'Prüfnotiz':'Vereinbart'}</dt><dd>${esc(item.want)}</dd>
-        <dt>${item.resolved?'Stand':'Beobachtet'}</dt><dd>${item.resolved?'In der aktuellen Prüfung nicht mehr offen.':
+        <dt>${item.resolved?'Stand':'Beobachtet'}</dt><dd>${item.resolved?'Geklärt':
           item.found==='Kein Beleg' && (g.confirmed[item.id] || evidenceCount(t,item.id)) ? '' : esc(item.found)}
           ${g.confirmed[item.id]?'<strong>Manuell bestätigt</strong>':''}${evidence.text?`<div>${esc(evidence.text)}</div>`:''}${attachmentLinks(evidence.files)}</dd></dl>`}
       <div class="guide-evidence">${item.action}
@@ -3738,7 +3734,7 @@ function guidePage(t) {
         ${remaining.length ? `<p class="guide-counts">${remaining.map(esc).join(' · ')}</p>` : checks.manual ? '' : `<p>Alle ${checks.total} Kriterien nachgewiesen.</p>`}
       `}
       ${item ? `
-      ${confirming && pos+1===length ? '<small class="guide-end-hint">Danach folgt die Entscheidung über das Ticket.</small>' : ''}
+      ${confirming && pos+1===length ? '<small class="guide-end-hint">Letzter Prüfpunkt · danach Entscheidung</small>' : ''}
       <div class="guide-actions">
         ${flagged ? act('data-guide-retract','Beanstandung zurücknehmen') : active ?
           act('data-guide-flag','Beanstanden')+act('data-guide-mark="later"','Später prüfen') : ''}
@@ -3765,7 +3761,7 @@ function uploadField() {
     ${act('data-pick-files',icon('plus')+' Dateien auswählen')}
     <span>Dateien ablegen oder Screenshot mit Strg+V oder ⌘V einfügen</span>
     <div data-uploads aria-live="polite"></div>
-  </div><small class="source-caption">Demo · Dateien bleiben nur bis zum Neuladen in diesem Tab.</small>`
+  </div><small class="source-caption">Demo · Anhänge gehen beim Neuladen verloren.</small>`
 }
 function attachFiles(box,files,update=()=>{}) {
   const zone=box.querySelector('.upload-zone'), input=zone.querySelector('input')
@@ -3873,13 +3869,12 @@ function reportBug(t,item) {
   const box=dialog({
     title:'Bug melden',
     body:`<div class="source-caption">Eigenes Ticket im Feature Backlog · ${esc(featureTitle(t.feature))} · #${esc(t.num)} · ${esc(item.title)} · ${esc(head)}</div>
-      <p class="detail">Der Bug bleibt mit dem Ticket verknüpft und der Prüfpunkt wird beanstandet.</p>
       <label class="field"><span class="caption">Titel</span><input autofocus required name="title" placeholder="Fehler kurz beschreiben"></label>
       <label class="field"><span class="caption">Beobachtet</span><textarea rows="2" required name="actual">${esc(evidence.text)}</textarea></label>
       <label class="field"><span class="caption">Erwartet</span><textarea rows="2" name="expected">${esc(item.want)}</textarea></label>
       <label class="field"><span class="caption">Schritte zum Reproduzieren (optional)</span><textarea rows="2" name="steps"></textarea></label>
       ${uploadField()}`,
-    actions:cancelBtn+'<button type="submit" class="button primary">Bug-Ticket anlegen</button>',
+    actions:cancelBtn+'<button type="submit" class="button primary">Bug anlegen und beanstanden</button>',
     onSubmit(form) {
       const data=new FormData(form)
       for (const field of ['title','actual']) if (!data.get(field).trim()) {form.elements[field].focus();return false}
@@ -4754,7 +4749,7 @@ function returnDialog() {
     const files=chosen.filter(x=>x.file).map(x=>x.file)
     dlg.querySelector('.handoff-preview').innerHTML=chosen.length ?
       chosen.filter(x=>!x.file).map(x=>`<div><small>${esc(x.label)}</small><p>${esc(x.bug?x.bug.actual:x.text)}</p></div>`).join('')+attachmentLinks(files)
-      : '<small>Keine weiteren Inhalte ausgewählt.</small>'
+      : '<small>Keine Auswahl</small>'
   }
   reason.oninput=()=>{automatic=false;submit.disabled=!reason.value.trim();reason.dataset.automatic='false'}
   form.elements.session.onchange=update
@@ -4867,7 +4862,7 @@ function runChecks(t, indices, independent = false, retry = false) {
 }
 function scopeDialog(t) {
   inspection('Änderung ohne Zuordnung', `<p class="question"><code>package-lock.json</code> · +1204 −311</p>
-    <p class="detail">Umsetzung · Beim Installieren der Testwerkzeuge wurde die Lockdatei neu erzeugt. Die Versionsänderungen waren nicht Teil des Auftrags.</p>`,
+    <p class="detail">Lockdatei bei der Installation der Testwerkzeuge neu erzeugt · Versionsänderungen außerhalb des Auftrags</p>`,
     act('data-jump-file="12"','Zum Diff') + act('data-flag-scope','Beanstanden') + act('data-allow-scope','Änderung akzeptieren'))
 }
 function historyDialog(t) {
