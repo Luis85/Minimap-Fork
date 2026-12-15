@@ -67,6 +67,25 @@ export const gitBar = {
     files: (count: number) => (count === 1 ? '1 Datei' : `${count} Dateien`),
     moreFiles: (count: number) => `+${count} weitere`
   },
+  review: {
+    files: 'Dateien',
+    file: 'Datei',
+    prev: 'Vorherige Datei',
+    next: 'Nächste Datei',
+    open: 'Datei öffnen',
+    diff: 'Diff',
+    reason: {
+      'too-large': 'Zu groß',
+      binary: 'Binärdatei',
+      unreadable: 'Nicht lesbar',
+      'unknown-worktree': 'Worktree unbekannt',
+      'unknown-base': 'Basis unbekannt'
+    },
+    position: (at: number, n: number) => 'Datei ' + at + ' von ' + n,
+    old: (n: number) => 'Alte Zeile ' + n,
+    new: (n: number) => 'Neue Zeile ' + n,
+    lines: (n: number) => n + ' ' + (n === 1 ? 'Zeile' : 'Zeilen')
+  },
   diff: {
     working: 'Arbeitsordner',
     staged: 'vorgemerkt',

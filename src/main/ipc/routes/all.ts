@@ -122,6 +122,7 @@ export interface RouteDependencies {
     | 'locationFolderOf'
     | 'details'
     | 'diff'
+    | 'reviewText'
     | 'fileIn'
     | 'fileForPreview'
     | 'cleanUpPreview'

@@ -21,7 +21,7 @@ import { containsPath, isRelativeInside } from '../../shared/path-containment'
 import type { GitCli } from '../ports/git-cli'
 import { findWorktree, type CleanUpSources } from './worktree-cleanup'
 import type { WorktreeDiffRequest } from '../../shared/git/worktree-diff'
-import { readWorktreeDiff, type ReviewSnapshot } from './worktree-diff'
+import { readWorktreeText, readWorktreeDiff, type ReviewSnapshot } from './worktree-diff'
 import type { WorktreeMemory } from './worktree-memory'
 
 type WorktreeDetailsResult = ({ ok: true } & WorktreeDetails) | { ok: false; reason: WorktreeDetailsReason }
@@ -140,6 +140,9 @@ export function createWorktreeReview(
         known.set(root, snapshot)
         reviews.set(repo, known)
       })
+    },
+    reviewText(repo: string, input: WorktreeDiffRequest) {
+      return readWorktreeText(input, reviews.get(repo)?.get(input.path), sources.files)
     },
     diff(repo: string, input: WorktreeDiffRequest) {
       return readWorktreeDiff(repo, input, reviews.get(repo)?.get(input.path), sources)

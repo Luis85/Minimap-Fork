@@ -41,6 +41,7 @@ const EmptyDropZone = defineAsyncComponent(() => import('./EmptyDropZone.vue'))
 /** Die Worktree-Kopie eines Tickets (worktree-management/23) lädt erst, wenn es eine gibt. */
 const TicketCopyPreview = defineAsyncComponent(() => import('../preview/TicketCopyPreview.vue'))
 /** Der Diff aus der Git-Leiste (git/06) lädt erst, wenn es einen gibt. */
+const WorktreeReview = defineAsyncComponent(() => import('../git-bar/WorktreeReview.vue'))
 const GitDiffPane = defineAsyncComponent(() => import('../git-bar/GitDiffPane.vue'))
 /** Die Tabelle der Remote-Branches (git-integration/11) lädt erst, wenn sie offen ist. */
 const GitRemoteBranchesPane = defineAsyncComponent(() => import('../git-bar/GitRemoteBranchesPane.vue'))
@@ -202,6 +203,14 @@ function typeAhead(event: KeyboardEvent): void {
       :active="hasKeys"
       embedded
       @close="terminals.closePane(pane.id)"
+    />
+    <WorktreeReview
+      v-else-if="worktreeFile?.review"
+      :key="JSON.stringify(worktreeFile)"
+      :pane="pane.id"
+      :worktree="worktreeFile.worktree"
+      :initial="{ path: worktreeFile.path, source: worktreeFile.review }"
+      :class="{ current }"
     />
     <TicketCopyPreview
       v-else-if="worktreePreview"

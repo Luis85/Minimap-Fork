@@ -63,8 +63,12 @@ describe('createWorktrees', () => {
     expect(await worktrees.diff('/other', input)).toEqual(unknown)
     expect(readReviewFile).not.toHaveBeenCalled()
     expect(await worktrees.diff('/repo', input)).toHaveProperty('hunks.0.lines.0.text', 'neu')
+    expect(await worktrees.reviewText('/repo', { ...input, file: 'other' })).toEqual({ reason: 'unreadable' })
+    readReviewFile.mockClear()
+    expect(await worktrees.reviewText('/repo', input)).toEqual({ text: 'neu' })
     scopes.endScopeOf(sender)
     expect(await worktrees.diff('/repo', input)).toEqual(unknown)
+    expect(await worktrees.reviewText('/repo', input)).toEqual(unknown)
     expect(readReviewFile).toHaveBeenCalledTimes(1)
   })
 

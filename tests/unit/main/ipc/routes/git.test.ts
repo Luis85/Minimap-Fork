@@ -27,6 +27,7 @@ let page: Page
 const worktrees = {
   show: vi.fn(),
   rootsOf: () => ['/repo.worktrees/a'],
+  reviewText: async () => ({ text: 'x' }),
   diff: vi.fn(async () => ({ binary: false, hunks: [] })),
   details: vi.fn(async () => ({ ok: false as const, reason: 'git' as const })),
   fileIn: async (_environment: string, path: string, file: string) =>
@@ -165,9 +166,9 @@ it('watchWorktrees beobachtet die Worktrees der Umgebung des Fensters', () => {
   expect(worktrees.show).toHaveBeenCalledWith('/repo', sender, scopes.scopeOf)
 })
 
-describe('openFolder (worktree-management/09)', () => {
-  const route = () => routeHarness<Page>((router) => routeWith(router, fakeGitCli()))
+const route = () => routeHarness<Page>((router) => routeWith(router, fakeGitCli()))
 
+describe('openFolder (worktree-management/09)', () => {
   it('öffnet einen Worktree und den Hauptordner der Umgebung im Dateimanager', async () => {
     page = pageWith(10)
     shell.openPath.mockClear()
@@ -191,12 +192,11 @@ describe('openFolder (worktree-management/09)', () => {
 })
 
 describe('Ansicht eines Worktrees (worktree-management/16)', () => {
-  const route = () => routeHarness<Page>((router) => routeWith(router, fakeGitCli()))
-
   it('liefert den Prüfdiff nur in der Umgebung des Fensters', async () => {
     page = pageWith(19)
     const input = { path: '/repo.worktrees/a', file: 'f', source: 'open' as const }
     expect(await route().call(git.worktreeDiff, input, page)).toEqual({ binary: false, hunks: [] })
+    expect(await route().call(git.worktreeText, input, page)).toEqual({ text: 'x' })
     expect(worktrees.diff).toHaveBeenCalledWith('/repo', input)
     const none = routeHarness<Page>((router) => routeWith(router, fakeGitCli(), { environmentOf: () => null }))
     expect(await none.call(git.worktreeDiff, input, page)).toEqual({ reason: 'unknown-worktree' })
@@ -392,8 +392,6 @@ describe('Aufräumen und Eintrag entfernen (worktree-management/11)', () => {
 })
 
 describe('„Vorbereiten“ (worktree-management/20)', () => {
-  const route = () => routeHarness<Page>((router) => routeWith(router, fakeGitCli()))
-
   it('prüft beim erneuten Vorbereiten Anbieter, Ordner und Branch', async () => {
     page = pageWith(33)
     const allowed = vi.fn(() => false)

@@ -15,6 +15,7 @@ import { useWorktreeDetails } from '../../composables/use-worktree-details'
 import { committedRows, uncommittedRows, type FileRow } from '../../sessions/worktree-details'
 import { useWorktreeDetailsStore } from '../../stores/worktree-details'
 import { useWorktreesStore } from '../../stores/worktrees'
+import { useViewStore } from '../../stores/view'
 import WorktreeCommitList from './WorktreeCommitList.vue'
 import WorktreeFileList from './WorktreeFileList.vue'
 import './worktree-details.css'
@@ -50,6 +51,11 @@ const uncommitted = computed(
   () => details.value?.uncommitted && uncommittedRows(details.value.uncommitted, place.value)
 )
 
+const main = useViewStore()
+function review(row: FileRow, source: 'committed' | 'open') {
+  if (props.path) void main.open({ kind: 'worktreeFile', path: row.path, worktree: props.path, review: source })
+}
+
 function open(row: FileRow): void {
   if (row.target) void store.openFile(row.target)
 }
@@ -70,6 +76,8 @@ function open(row: FileRow): void {
       <WorktreeFileList
         v-if="ranged"
         :heading="words.files"
+        review
+        @review="review($event, 'committed')"
         :rows="committed ?? undefined"
         :total="details.fileCount"
         @open="open"
@@ -77,6 +85,8 @@ function open(row: FileRow): void {
       <WorktreeFileList
         v-if="!missing"
         :heading="words.uncommitted"
+        :review="path !== null"
+        @review="review($event, 'open')"
         :rows="uncommitted ?? undefined"
         :total="details.uncommitted?.length ?? 0"
         @open="open"

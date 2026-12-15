@@ -119,12 +119,23 @@ describe('Ansicht eines Worktrees: was passiert ist (worktree-management/16)', (
     expect(texts(wrapper, 'h2')).toEqual(['Commits2', 'Geänderte Dateien2'])
   })
 
-  it('Programmcode neben dem Ordner öffnet nur lesend in einem Feld, nie mit dem System; eine gelöschte ist kein Knopf', async () => {
+  it('öffnet auch gelöschte Dateien im Diff und behält die eigene Vorschau für Programmcode', async () => {
     const { wrapper, api } = await open(() => details())
     const rows = wrapper.findAll('.file-row')
-    expect(rows.map((row) => row.element.tagName)).toEqual(['BUTTON', 'SPAN', 'BUTTON'])
+    expect(rows.map((row) => row.element.tagName)).toEqual(['BUTTON', 'BUTTON', 'BUTTON'])
     const opened = vi.spyOn(useViewStore(), 'open').mockResolvedValue(true)
     await rows[0]!.trigger('click')
+    expect(opened).toHaveBeenCalledWith({
+      kind: 'worktreeFile',
+      path: 'src/karte.ts',
+      worktree: PATH,
+      review: 'committed'
+    })
+    await rows[1]!.trigger('click')
+    expect(opened).toHaveBeenCalledWith({ kind: 'worktreeFile', path: 'weg.txt', worktree: PATH, review: 'committed' })
+    await rows[2]!.trigger('click')
+    expect(opened).toHaveBeenCalledWith({ kind: 'worktreeFile', path: 'neu.txt', worktree: PATH, review: 'open' })
+    await wrapper.get('.open-original').trigger('click')
     await flushPromises()
     expect(opened).toHaveBeenCalledWith({ kind: 'worktreeFile', path: 'src/karte.ts', worktree: PATH })
     expect(api.git.openWorktreeFile).not.toHaveBeenCalled()
