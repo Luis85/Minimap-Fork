@@ -13,7 +13,17 @@ const workflow = v.object({
       with: v.optional(v.record(v.string(), v.unknown())),
       'runs-on': v.optional(v.unknown()),
       strategy: v.optional(v.object({ 'fail-fast': v.optional(v.boolean()), matrix: v.unknown() })),
-      steps: v.optional(v.array(v.object({ run: v.optional(v.string()), if: v.optional(v.unknown()) })), [])
+      steps: v.optional(
+        v.array(
+          v.object({
+            run: v.optional(v.string()),
+            uses: v.optional(v.string()),
+            with: v.optional(v.record(v.string(), v.unknown())),
+            if: v.optional(v.unknown())
+          })
+        ),
+        []
+      )
     })
   )
 })
@@ -37,7 +47,6 @@ describe('Schnellprüfung als erstes Tor (technik/225)', () => {
 
   it('prüft Format, oxlint, fallow ohne Coverage und Typen, die billigen Schritte zuerst', () => {
     expect(runs(jobsOf('schnellpruefung.yml')).map(([, run]) => run)).toEqual([
-      'npm ci',
       'npm run format:check',
       'npx oxlint',
       'npm run quality:static',
@@ -108,10 +117,43 @@ describe('macOS entlastet, WebKit nur auf macOS (technik/227)', () => {
   })
 
   it('startet unter Windows kein WebKit', () => {
-    const web = (jobs['windows-web']?.steps ?? []).flatMap(({ run }) => (run ? [run] : []))
-    expect(web.filter((run) => run.includes('playwright') || run.includes('test:web'))).toEqual([
-      'npx playwright install chromium',
+    const steps = jobs['windows-web']?.steps ?? []
+    expect(steps.find(({ uses }) => uses === './.github/actions/setup')?.with).toEqual({ browsers: 'chromium' })
+    expect(steps.flatMap(({ run }) => (run?.includes('test:web') ? [run] : []))).toEqual([
       'npm run test:web -- --project=chromium'
     ])
+  })
+})
+
+describe('Setup sparen (technik/228)', () => {
+  const platform = jobsOf('electron-e2e-plattform.yml')
+
+  it('baut die Testbuilds einmal je System; Teile und weitere Stufen laden das Artefakt', () => {
+    expect(runs(platform).filter(([, run]) => run.includes('build:e2e'))).toEqual([['build', 'npm run build:e2e']])
+    expect(needsOf(platform['electron']?.needs)).toEqual(['build'])
+    for (const job of ['electron', 'electron-stages'])
+      expect(
+        platform[job]?.steps.map(({ uses }) => uses),
+        job
+      ).toContain('actions/download-artifact@v7')
+  })
+
+  it('richtet jeden Job über die gemeinsame Aktion ein, mit npm ci nur dort', () => {
+    for (const name of ['checks.yml', 'electron-e2e.yml', 'electron-e2e-plattform.yml', 'schnellpruefung.yml']) {
+      const jobs = jobsOf(name)
+      expect(runs(jobs).filter(([, run]) => run.includes('npm ci') || run.includes('native:job-object'))).toEqual([])
+      for (const [job, { steps, uses }] of Object.entries(jobs))
+        if (!uses && job !== 'screenshots')
+          expect(
+            steps.map((step) => step.uses),
+            `${name} ${job}`
+          ).toContain('./.github/actions/setup')
+    }
+  })
+
+  it('legt Electron und die Browser von Playwright in ausdrücklich gesetzte Ordner', () => {
+    const action = readFileSync(new URL('../../../.github/actions/setup/action.yml', import.meta.url), 'utf8')
+    expect(action).toContain('echo "electron_config_cache=$RUNNER_TEMP/electron-cache" >> "$GITHUB_ENV"')
+    expect(action).toContain('echo "PLAYWRIGHT_BROWSERS_PATH=$RUNNER_TEMP/ms-playwright" >> "$GITHUB_ENV"')
   })
 })

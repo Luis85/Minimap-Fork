@@ -53,16 +53,14 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      # npm ci, unter Windows das Addon (der PTY-Test lädt den frischen Bau aus dem Prebuild-Ordner, terminal/58), auf
+      # macOS unter Node 24 die Browser für den Rauchtest; Electron, Addon und Browser aus dem Cache.
+      - uses: ./.github/actions/setup
         with:
           # Ohne `node` in der Matrix ist der Wert leer, dann gilt .nvmrc.
           node-version: ${{ matrix.node }}
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      # Der PTY-Test lädt den frischen Bau aus dem Prebuild-Ordner (terminal/58).
-      - run: npm run native:job-object
-        if: matrix.platform == 'windows'
+          job-object: ${{ matrix.platform == 'windows' }}
+          browsers: ${{ matrix.full && matrix.platform == 'macos' && 'chromium webkit' || '' }}
       # Formatprüfung, oxlint, fallow ohne Coverage und die Typprüfung unter Node 24 stehen in der Schnellprüfung.
       - run: npm run typecheck
         if: ${{ !matrix.full }}
@@ -91,9 +89,7 @@ jobs:
       # Echtes node-pty (technik/103); unter Windows überspringt die Suite die Linux- und macOS-Fälle.
       - run: npm run test:pty
         if: matrix.full
-      # Rauchtest im Browser: Chromium und WebKit kommen nicht mit npm ci, siehe docs/electron-testing.md.
-      - run: npx playwright install chromium webkit
-        if: matrix.full && matrix.platform == 'macos'
+      # Rauchtest im Browser: Chromium und WebKit kommen nicht mit npm ci, sondern aus dem Schritt setup.
       - run: npm run test:web
         if: matrix.full && matrix.platform == 'macos'
 
@@ -110,10 +106,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      - uses: ./.github/actions/setup
         with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      - run: npx playwright install chromium
+          browsers: chromium
       - run: npm run test:web -- --project=chromium

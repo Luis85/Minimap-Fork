@@ -3,7 +3,8 @@ name: Electron E2E je System
 # Die Electron-E2E eines Systems, aufgerufen von electron-e2e.yml je für macOS und Windows (technik/226). Ein eigener
 # Workflow je System, damit die Folgejobs nur auf die Teile ihres Systems warten: `needs` wartet auf die ganze Matrix
 # eines Jobs, und `fail-fast` bricht die ganze Matrix ab.
-# Die Fake-Stufe läuft in drei Teilen mit `fail-fast: true`: Ein roter Teil bricht die anderen ab. Die weiteren Stufen,
+# Zuerst baut der Job build die Testbuilds einmal (technik/228). Die Fake-Stufe läuft danach in drei Teilen, geteilt
+# nach den Zeiten in tests/e2e/timings.json, mit `fail-fast: true`: Ein roter Teil bricht die anderen ab. Die weiteren Stufen,
 # die README-Screenshots und das Paket starten nur nach drei grünen Teilen (kein `!cancelled()`).
 # Die Wartezeit auf einen Runner zählt zu `timeout-minutes`: Ein macOS-Job, der hinter den Jobs aus checks.yml wartete,
 # brach nach 15 Minuten ohne Runner ab. Unter macOS haben die Jobs darum 35 Minuten (`timeout`); die Laufzeit der
@@ -34,8 +35,38 @@ permissions:
   contents: read
 
 jobs:
+  # Einmal je System: die Testbuilds (`npm run build:e2e`: out-e2e/, out-e2e-real/) und unter Windows das Addon für
+  # das Job-Objekt, das die App zur Laufzeit aus native/job-object/prebuilds/ lädt. Das Artefakt hat seine Wurzel im
+  # Arbeitsordner (gemeinsamer Elternordner der Pfade); die Shards und die weiteren Stufen laden es dorthin.
+  # Electron und node_modules bringt jeder Job selbst mit (setup).
+  build:
+    name: Testbuild
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: ${{ inputs.timeout }}
+    env:
+      TZ: Etc/UTC
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          job-object: ${{ inputs.platform == 'windows' }}
+      - run: npm run build:e2e
+        timeout-minutes: 3
+      - uses: actions/upload-artifact@v7
+        with:
+          name: e2e-build-${{ inputs.platform }}
+          path: |
+            out-e2e/
+            out-e2e-real/
+            native/job-object/prebuilds/
+          if-no-files-found: error
+          retention-days: 3
+
   electron:
     name: Electron (${{ matrix.shard }}/3)
+    needs: build
     strategy:
       fail-fast: true
       matrix:
@@ -48,17 +79,11 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      # Testbuild und Addon kommen aus dem Job build, nicht aus einem eigenen Bau.
+      - uses: ./.github/actions/setup
+      - uses: actions/download-artifact@v7
         with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-        timeout-minutes: 5
-      - run: npm run native:job-object
-        if: inputs.platform == 'windows'
-        timeout-minutes: 3
-      - run: npm run build:e2e
-        timeout-minutes: 3
+          name: e2e-build-${{ inputs.platform }}
       - name: Prüfe Electron und erzeuge README-Screenshots
         timeout-minutes: 12
         run: node tests/e2e/run.mjs --screenshots --shard=${{ matrix.shard }}/3
@@ -90,18 +115,11 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-        timeout-minutes: 5
-      - run: npm run native:job-object
-        if: inputs.platform == 'windows'
-        timeout-minutes: 3
+      - uses: ./.github/actions/setup
       - id: build
-        run: npm run build:e2e
-        timeout-minutes: 3
+        uses: actions/download-artifact@v7
+        with:
+          name: e2e-build-${{ inputs.platform }}
       - name: Prüfe die Stufe real
         run: node tests/e2e/run.mjs --stage=real
         # Mit den Gästen des Design Studios (design-studio/10–14) rund 30 Fälle, auf macOS über 5 Minuten.
@@ -166,15 +184,9 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      - uses: ./.github/actions/setup
         with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-        timeout-minutes: 5
-      - run: npm run native:job-object
-        if: inputs.platform == 'windows'
-        timeout-minutes: 3
+          job-object: ${{ inputs.platform == 'windows' }}
       - run: npm run build:${{ inputs.package }}
         timeout-minutes: 10
       - name: Starte das Paket
