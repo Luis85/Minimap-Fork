@@ -1,3 +1,7 @@
+import { useDrawerStore } from '@src/renderer/src/stores/drawer'
+import { useSidebarStore } from '@src/renderer/src/stores/sidebar'
+import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
+import { useStudioIdeasStore } from '@src/renderer/src/stores/studio-ideas'
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, expect, it } from 'vitest'
 import { contract } from '@src/shared/contract'
@@ -45,6 +49,7 @@ async function setup(versions: IdeaVersion[] = []) {
 
 it('öffnet beide Stände, auch bei laufender Recherche, und folgt dem aktiven Tab', async () => {
   const { wrapper, api, submit, rows } = await setup()
+  useSidebarStore().windowWidth = 1024
   let finish!: (result: { insights: string[] }) => void
   api.answer(
     contract.ideation.research,
@@ -59,6 +64,8 @@ it('öffnet beide Stände, auch bei laufender Recherche, und folgt dem aktiven T
   expect(wrapper.get('[data-idea-research-status]').text()).toContain('läuft')
   const tabs = useBrowserTabsStore()
   expect(tabs.active?.source).toEqual({ kind: 'file', path: first.path })
+  expect(useSidebarStore().collapsed).toBe(false)
+  expect(useDrawerStore().rightExpanded).toBe(false)
   await submit(second.feedback)
   expect(api.ideation.start).toHaveBeenLastCalledWith({
     idea,
@@ -170,4 +177,74 @@ it('verwirft ein Ergebnis aus der vorigen Umgebung', async () => {
   await flushPromises()
   expect(api.ideation.cancel).toHaveBeenCalledExactlyOnceWith({ id: first.id })
   expect(api.studio.create).not.toHaveBeenCalled()
+})
+
+it('behält Auswahl und Feedback am Tablimit, der neue Stand bleibt im Verlauf', async () => {
+  const { submit, rows, input } = await setup()
+  await submit(idea)
+  const tabs = useBrowserTabsStore()
+  for (let n = 1; n < 8; n++) await tabs.newTab()
+  await tabs.activate(tabs.tabs[0]!.id)
+  await submit(second.feedback)
+  expect(tabs.limited).toBe(true)
+  expect(rows()).toHaveLength(2)
+  expect(rows()[0]!.attributes('aria-current')).toBe('true')
+  expect(input().element.value).toBe(second.feedback)
+})
+
+it('lässt die Auswahl beim Abbruch der Entwurfssicherung am aktiven Tab', async () => {
+  const { api, rows, input } = await setup([second, first])
+  for (const row of rows()) {
+    await row.trigger('click')
+    await flushPromises()
+  }
+  await input().setValue('Stand zwei')
+  api.answer(contract.browser.save, () => false)
+  useBrowserTabsStore().setDraft('Text')
+  await rows()[0]!.trigger('click')
+  await flushPromises()
+  useDialogsStore().answer(false)
+  await flushPromises()
+  expect(rows()[1]!.attributes('aria-current')).toBe('true')
+  expect(input().element.value).toBe('Stand zwei')
+})
+
+it.each(['Fehler', 'Abbruch'])('folgt nach %s dem Tabwechsel und bewahrt das ursprüngliche Feedback', async (kind) => {
+  const { api, rows, input, submit, click } = await setup([second, first])
+  for (const row of rows()) {
+    await row.trigger('click')
+    await flushPromises()
+  }
+  let fail!: (result: { reason: 'failed' }) => void
+  api.ideation.generate.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        fail = resolve
+      })
+  )
+  await submit('Text für zwei')
+  const tabs = useBrowserTabsStore()
+  await tabs.activate(tabs.tabs[0]!.id)
+  if (kind === 'Abbruch') await click('cancel')
+  fail({ reason: 'failed' })
+  await flushPromises()
+  expect(rows()[0]!.attributes('aria-current')).toBe('true')
+  await tabs.activate(tabs.tabs[1]!.id)
+  expect(input().element.value).toBe('Text für zwei')
+})
+
+it('sendet Feedback zu einer fehlenden Version niemals als neue Idee', async () => {
+  const { api, rows, input } = await setup([first])
+  await rows()[0]!.trigger('click')
+  await flushPromises()
+  await input().setValue('Rückmeldung')
+  api.answer(contract.ideation.history, () => ({ versions: [] }))
+  const store = useStudioIdeasStore()
+  await store.show()
+  await store.submit()
+  expect(api.ideation.start).not.toHaveBeenCalled()
+  expect(store.error).toBe('missing')
+  api.answer(contract.ideation.history, () => ({ versions: [first] }))
+  await store.show()
+  expect(store.draft).toBe('Rückmeldung')
 })
