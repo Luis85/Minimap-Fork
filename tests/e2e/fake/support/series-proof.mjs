@@ -16,6 +16,7 @@ function seriesProof(environment, path, text) {
     title: 'Geführt',
     description: '',
     criteria: ['Farbe'],
+    plans: [{ kind: 'standard', expectation: 'Blau', reference: { kind: 'workflow', id: 'check', version: 'v1' } }],
     sections: [],
     commit: head,
     sources: [{ path: '.scratch/alpha/spec.md', text: spec, hash: hash(spec) }]
