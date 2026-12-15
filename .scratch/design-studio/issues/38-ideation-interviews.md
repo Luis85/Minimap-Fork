@@ -1,0 +1,25 @@
+# 38: Direkt im Ideation-Chat beginnen und ein Interview lokal fortsetzen
+
+**What to build:** Mit der ersten gesendeten Nachricht startet das Interview. Die Person kann den Feature-Entwurf parallel bearbeiten und ihr Gespräch im selben Projekt nach einem Neustart fortsetzen.
+
+**Type:** task
+
+**Status:** ready-for-agent
+
+Plan: [I1, I2, I3, I6, I7](../spec.md) · [Grenze zum Feature](../specs/ideation-interview.md) · [Startseite](../prototype/produktstudio-gesamt/clickdummy.html#ideas)
+
+Dieser erste Schnitt endet bei der prüfbaren Definition vor dem Research-Start. App-Daten pro Fensterumgebung verwenden. Für Antworten den bestehenden schreibgeschützten Modellzugang mit expliziter Freigabe und eindeutiger Reservierung nutzen. Kein Schreibzugriff auf bestehende Sessions. Die bestehende Studio-Aktion aus Ticket 28 bleibt verfügbar.
+
+## Abnahmekriterien
+
+- [ ] Die Ideation-Seite öffnet den Chat mit Eingabefokus. Die Aktion „Idee ausarbeiten“ im Feature Backlog und die globale Aktion öffnen denselben Einstieg. Ein leerer Aufruf und Leerzeichen hinterlassen keine Session.
+- [ ] Das erste Senden erzeugt genau eine lokale Unterhaltung mit bearbeitbarem Entwurf. Der Actor stellt je Antwort eine Frage. Der Verlauf und die bearbeitbare Definition mit Problem, Zielgruppe, gewünschtem Ergebnis, Annahmen und offenen Fragen sind gleichzeitig zugänglich.
+- [ ] Manuelle Korrekturen verändern den Chatverlauf nicht. Ein verspäteter Vorschlag überschreibt kein inzwischen manuell geändertes Feld. Bei abgewiesenem oder fehlgeschlagenem Modellaufruf bleibt die Nachricht für einen erneuten Versuch erhalten.
+- [ ] „Interview fortsetzen“ stellt nach dem Neustart Verlauf, bearbeiteten Entwurf und noch nicht gesendete Antwort wieder her. Mehrere Gespräche und Projektordner bleiben getrennt. Auch ein verspätetes Ergebnis wechselt nicht das Ziel.
+- [ ] Vor dem ausdrücklichen Research-Start gibt es keine neue Feature-Datei, keinen Research-Auftrag und keinen Clickdummy. Eine nicht gesendete Antwort fehlt in der Definition und in Modellaufrufen.
+- [ ] Hover, Fokus und Mausklick verändern die Chat-Eingabe optisch nicht. Der Textcursor bleibt sichtbar. Senden per Tastatur, Zeilenumbruch und Tastaturbedienung der Aktionen sind möglich.
+- [ ] Deutsche und englische Katalogtexte, Tests der lokalen Ablage und Komponententests sowie ein Electron-Test mit Ersatzanbieter belegen den Einstieg und das Wiederaufnehmen nach Neustart.
+
+## Comments
+
+15.12.2026 · Übergabe an den Autopilot nach der Ideation-Runde. Technische Basis ist der bestehende Projektstand mit Ticket 28. Übernahme in die Feature Research und Ausführung von `ui-clickdummy` sind eigene Arbeitsschritte.

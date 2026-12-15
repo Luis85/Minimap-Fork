@@ -1,8 +1,25 @@
 # Produktstudio · gemeinsamer Clickdummy
 
-[Bei Mira starten](clickdummy.html) · [KI-Vorschläge](clickdummy.html#entwurf) · [Beispielvergleich v1 und v2](clickdummy.html#freigabe) · [Eigene Idee](clickdummy.html#idee)
+[Ideation öffnen](clickdummy.html#ideas) · [Feature Backlog](clickdummy.html#backlog) · [Wiederholbarer Test](clickdummy.html#testplan) · [Mira](clickdummy.html#persona) · [KI-Vorschläge](clickdummy.html#entwurf) · [Vergleich v1 und v2](clickdummy.html#freigabe)
 
-Die Datei läuft direkt im Desktop-Browser. Wähle zum Wechseln die obere Navigation. Daten bleiben innerhalb der geöffneten Seite erhalten. Neuladen und die Szenarien unter „Prototyp“ starten neu. Alle Beispieldaten sind erfunden. Bitte keine echten Interviewdaten eingeben.
+Die Datei läuft direkt im Desktop-Browser. Alle Beispieldaten sind erfunden. Bitte keine echten Interviewdaten eingeben. Ab dem ersten Senden speichert der Clickdummy Interviews, offene Antworten, Entwürfe und simulierte Research-Stände im lokalen Browserspeicher je Beispielprojekt. Die Auswahl „Minimap“ oder „Nordlicht“ simuliert den Ordnerwechsel. Unter „Prototyp“ lassen sich die Interviewdaten des aktuellen Beispiels löschen. Ohne verfügbaren Browserspeicher bleiben sie nur im Tab. Die übrigen Ansichten starten beim Neuladen neu.
+
+## Von der Idee zum ersten User Flow
+
+1. Schreib direkt in den Chat oder wähle eine Beispielsituation. Enter sendet, Umschalt+Enter fügt einen Zeilenumbruch ein. Erst die erste gesendete Nachricht startet die Refinement-Session.
+2. Beantworte die nächste Frage. Passe rechts den Entwurf an. Der Chat behält den Wortlaut deiner Antworten. Kehre über „Ideation“ auf die Startseite zurück und öffne das Gespräch unter „Interview fortsetzen“. Auch nach dem Neuladen ist eine noch nicht gesendete Antwort vorhanden.
+3. Öffne den Feature Backlog. Der Entwurf zählt noch nicht als Feature. „Idee ausarbeiten“ führt hier und aus der Kopfzeile in den Chat.
+4. Wähle im Gespräch „Feature Research starten“. Prüfe den Auftrag für `feature-discovery-research`. Abbrechen legt nichts an. Wenn Features existieren, wähle ein vorgeschlagenes Ziel oder ausdrücklich „Neues Feature anlegen“. Eine weitere Research-Runde am selben Feature behält die Feature-ID. Im Feature Backlog öffnet die Karte den letzten Stand. Über die Auswahl „Research-Runde“ erreichst du die bisherigen Fassungen.
+5. Passe den vorgeschlagenen ersten User Flow an. Ändere einen Schritt, sortiere ihn mit dem Pfeil nach oben oder ergänze einen weiteren. Wähle Erkenntnisse für den Entwurf aus oder ergänze einen eigenen Befund aus einem Dossier samt Quelle. „Übergabe prüfen“ zeigt den konkreten Auftrag für `ui-clickdummy`.
+6. Kopiere den Auftrag für die echte Zusammenarbeit oder bestätige die simulierte Übergabe. Das lokale Muster ist vorbereitet. Über „Als User Flow öffnen“ steht die freigegebene Schrittfolge im Editor.
+
+## Ticket 35 · Test ohne sichtbares Vorergebnis
+
+1. Öffne [die Journey](clickdummy.html#journey) und wähle am Schritt „Bestätigung abwarten“ den Testplan. Alternativ übergibt „Testplan vorbereiten“ aus dem Wareneingangs-Entwurf die Aufgabe. Der bestehende freie Test ist weiterhin über „Frei testen“ erreichbar.
+2. Wähle „Doppelte Zustellung“ und A. Starte, scanne einmal und warte auf die Antwort. Schließe ab. Wähle „Nur Variante auf C ändern“ und wiederhole denselben Ablauf. Ausgangsmenge und erwartete Menge bleiben gleich.
+3. Wähle „Zweiter Tastendruck“ und fünf Sekunden. Vergleiche A und D. Die zweite Betätigung bleibt möglich und erhält ihre eigene Scan-ID. Ausschließlich der sichtbare Wartestatus ändert sich.
+4. Über „Testplan weitergeben“ den Plan kopieren. In einem zweiten Fenster [Testplan](clickdummy.html#testplan) öffnen und unter „Testplan einfügen“ einsetzen. Frühere Ergebnisse werden nicht mitkopiert. Beim Wiederholen im selben Fenster erscheinen frühere vergleichbare Läufe erst nach dem Abschluss.
+5. Notiere fehlende Angaben als Lücke im Protokoll. Nur „Beobachtung festhalten“ schreibt ausdrücklich beobachtetes Verhalten in den Pool. Bei einem importierten Plan erfolgt keine automatische Zuordnung zu einer nur gleichnamigen Persona.
 
 ## Ein Rundgang in sechs Schritten
 
@@ -30,6 +47,6 @@ Oben rechts „Prototyp“ öffnen, Beobachtung festhalten und weiterklicken. De
 
 Die KI-Empfehlungen und der erkannte Widerspruch sind für Mira vorbereitet. Eigene Personas lassen sich mit eigenen Quellen, Bewertungen, Entwürfen und Versionen pflegen. Das Beispiel modelliert eine zentrale Annahme je Persona. Die Vertrauensstufe wird begründet und von Hand bestätigt. Belegzahlen sind keine statistische Sicherheit.
 
-Die Vorschau verwendet vier vorbereitete Interaktionsmuster. Der Scan in der Ideation hat eine manuell ausgelöste Antwort. Der Usability-Test hat einstellbare Verzögerungen. Die beiden Kundenportal-Ansichten sind eigenständige Prüfbeispiele. Es gibt keine Modellaufrufe, keine echte Synchronisation, keine dauerhafte Ablage und keine automatische Übertragung an ein Projekt.
+Die Vorschau verwendet vier vorbereitete Interaktionsmuster. Der Scan in der Ideation hat eine manuell ausgelöste Antwort. Der Usability-Test hat einstellbare Verzögerungen. Die beiden Kundenportal-Ansichten sind eigenständige Prüfbeispiele. Es gibt keine Modellaufrufe, echte Synchronisation, externe Recherche oder automatische Übertragung an ein Projekt. Der gemeinsame Clickdummy ersetzt die beiden Projekt-Skills nicht.
 
 Der Gesamtentwurf führt die lokalen Vorlagen [Produktstudio](../produktstudio/README.md), [Akteure](../akteure/README.md) und [Studio](../design-studio/README.md) zusammen. Die bisherigen Dateien bleiben als Vergleichsstände erhalten.

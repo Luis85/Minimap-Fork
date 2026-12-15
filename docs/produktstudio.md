@@ -10,7 +10,13 @@ Dieser Entwurf beschreibt die gewünschte Zusammenarbeit. Der [Forschungsstand](
 
 Wer ein Feature verantwortet, soll eine Idee erklären, beim Sprechen skizzieren und die fertige Interaktion selbst ausprobieren können. Die Person trifft die gestalterischen Entscheidungen. Ihr KI-Team arbeitet sie aus und übernimmt die technische Umsetzung. Für die kreative Leitung soll an keiner Stelle ein Blick in den Code nötig sein.
 
-## User Flow 01 · Von der Idee zur zweiten spielbaren Version
+## Neuer Einstieg im gemeinsamen Clickdummy
+
+Die [Ideation](../.scratch/design-studio/prototype/produktstudio-gesamt/clickdummy.html#ideas) beginnt im Chat. Erst die erste Nachricht eröffnet das Interview. Der Actor stellt eine Frage nach der anderen. Gleichzeitig entsteht eine bearbeitbare Feature-Definition. Unter „Interview fortsetzen“ lässt sich die Arbeit wieder aufnehmen.
+
+Erst wenn die Person den Research-Auftrag bestätigt, wird aus dem Entwurf ein Feature. Auf die Research folgt ein Vorschlag für den ersten User Flow. Die Person passt die Schritte an und gibt die Übergabe an `ui-clickdummy` frei. Im [Clickdummy](../.scratch/design-studio/prototype/produktstudio-gesamt/README.md) sind beide Skill-Aufträge kopierbar. Die Rückmeldungen der KI und die Ergebnisse der Skills sind simuliert.
+
+## Bisheriger App-Flow 01 · Von der Idee zur zweiten spielbaren Version
 
 **Erste Priorität für die Umsetzung** · [Studio-Ticket 28](../.scratch/design-studio/issues/28-idee-bis-zur-zweiten-version.md)
 

@@ -1,0 +1,42 @@
+# Ideation · vom Gespräch zur freigegebenen Übergabe
+
+Entwurfsstand 15.12.2026 · [I1–I8](../spec.md) · [Gemeinsamer Clickdummy](../prototype/produktstudio-gesamt/clickdummy.html#ideas)
+
+## Fachliche Grenzen
+
+| Zustand | Was existiert? | Was löst den Übergang aus? |
+|---|---|---|
+| Offene Eingabe | Ein leeres Chatfeld für die Idee | Erste nicht leere Nachricht senden |
+| Feature-Refinement | Lokale Session, Wortlaut, editierbare Definition und ungesendete Antwort | Die Person bestätigt den Start der Feature Research |
+| Feature Research | Feature, geprüfte Definition und Research-Runde | Der Actor schlägt anhand der Ergebnisse einen User Flow vor |
+| Freigabe | Bearbeitbare Schritte und ausgewählte Erkenntnisse | Die Person bestätigt den vollständigen Auftrag an den Clickdummy-Skill |
+| Iteration | Spielbarer Stand mit Bezug zum verwendeten User Flow | Ausprobieren, Feedback und nächste Version |
+
+Die lokale Session ist vor dem ersten Research-Start keine Backlog-Karte. „Interview fortsetzen“ öffnet dieselbe Unterhaltung im selben Projekt. Nach dem Start ist die Unterhaltung über das Feature erreichbar. Eine erneute Research erzeugt eine weitere Runde am vorhandenen Feature. Die Grundlage einer früheren Runde bleibt lesbar.
+
+Zur ersten Nachricht gehören zwei Prüfungen. Leerer Text einschließlich Leerzeichen erzeugt nichts. Das erste Senden legt Gespräch und Entwurf zusammen an. Ab diesem Zeitpunkt wird auch die noch nicht gesendete nächste Antwort lokal je Projektordner aufbewahrt. Sie erscheint weder im Research-Auftrag noch im Feature-Entwurf, solange sie ungesendet ist.
+
+Besteht ein passendes Feature, zeigt der Clickdummy Kandidaten nach Titelähnlichkeit. Die Person entscheidet, ob sie einen früheren Eintrag weiterführt oder einen neuen anlegt. Die Vorschau des Auftrags nennt das gewählte Ziel. Beim Weiterführen können verschiedene Interviews zu verschiedenen Research-Runden desselben Features gehören.
+
+## Zwei Übergaben
+
+**Vom Interview an [feature-discovery-research](../../../.claude/skills/feature-discovery-research/SKILL.md).** Die Person prüft die Definition einschließlich Problem, Zielgruppe, gewünschtem Ergebnis, Annahmen und offenen Fragen. Die Research erhält den bestätigten Stand. Sie unterscheidet den Lösungsvorschlag von der zugrunde liegenden Aufgabe und prüft Gegenbeispiele. Offene Felder bleiben als solche erkennbar. Unversendete Nachrichten und private Forschungsnotizen gehören nicht automatisch zum Auftrag.
+
+**Von der Research an [ui-clickdummy](../../../.claude/skills/ui-clickdummy/SKILL.md).** Der Actor schlägt einen konkreten Weg von einer Ausgangslage zu einem beobachtbaren Ergebnis vor. Die Person überarbeitet die Schritte und wählt Erkenntnisse. Die Vorschau enthält Definition, maßgebliche Reihenfolge und ausgewählte Hinweise. Eine Änderung nach Freigabe verändert die freigegebene Übergabe nicht nachträglich.
+
+## Prüfung im Clickdummy
+
+- Die erste Eingabe ist unmittelbar erreichbar. Eine leere Eingabe, der Wechsel zu einem anderen Werkzeug oder das Öffnen des Backlogs legen keine Session an.
+- Nach der ersten Antwort entsteht ein lokaler Entwurf. Die Person kann eine Angabe ändern, eine Frage offenlassen und nach einem Neustart weiterarbeiten.
+- Die Abbruchprobe vor beiden Übergaben lässt den zuletzt bestätigten Stand bestehen. In der Simulation sind die Aufträge kopierbar. Der Prototyp führt die Skills nicht selbst aus.
+- Das Beispiel „Wareneingang“ führt vom ersten Flow in den [Testplan](../prototype/produktstudio-gesamt/clickdummy.html#testplan). Erwartung und Ausgangslage sind vorab bekannt. Frühere Ergebnisse bleiben während des Durchlaufs verborgen.
+
+## Product Discovery nach Ticket 35
+
+Für die nächste Runde liegt der Schwerpunkt auf dem Einstieg. Als Probe dienen zwei ähnliche Ideen zum Wareneingang. Die Person unterbricht das erste Interview mit einer offenen Antwort, prüft den Feature Backlog und setzt die Unterhaltung wieder fort. Sie wählt beim zweiten Interview zwischen der Weiterführung und einem neuen Feature. Wir prüfen, wann ihr klar wird, welche Daten bereits gespeichert sind und was die erste Research auslöst.
+
+Die beiden neuen Einstiege und das lokale Fortsetzen lassen sich separat vom echten Skill-Aufruf umsetzen. Der [erste Bauauftrag](../issues/38-ideation-interviews.md) reicht bis zum geprüften Entwurf. Die Übergabe selbst braucht noch eine Entscheidung.
+
+## Noch zu klären
+
+Was sieht die Person bei einem Fehler zwischen Anlegen und erfolgreichem Research-Start? Ein erneuter Versuch darf keine zweite Feature-Karte erzeugen. Zu klären bleibt, wie ein unvollständiger Start im Backlog erkennbar ist und welche Aktion ihn fortsetzt.

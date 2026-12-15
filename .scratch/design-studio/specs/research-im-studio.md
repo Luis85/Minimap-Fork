@@ -45,7 +45,7 @@ Der Stand [a092c22d9](../prototype/akteure/README.md) und R1–R6 bilden die Ref
 | Während der Umsetzung | Versuch mit der kreativen Leitung | Entscheidung und nächster Zuschnitt |
 |---|---|---|
 | 29–30 | [34 · Gegenbelege](../issues/34-gegenbelege-im-clickdummy.md). Mira wartet auf den Ton. Eine zweite Beobachtung zeigt, dass sie auch bei hörbarem Ton zweimal scannt. | Gehört der Unterschied zur Person, zur Situation oder zur Hypothese? Daraus ein Ticket für den kleinsten nachvollziehbaren Umgang mit Gegenbelegen ableiten. |
-| 31 | [35 · Journey und Test](../issues/35-journey-zum-test.md). Eine doppelte Meldung und zwei bewusste Scans haben dasselbe sichtbare Ergebnis. | Welche Angaben müssen am Schritt stehen, damit eine andere Person den Versuch wiederholen kann? Daraus Journey und Testprotokoll getrennt schneiden. |
+| 29, vorgezogen | [35 · Journey und Test](../issues/35-journey-zum-test.md). Eine doppelte Meldung und zwei bewusste Scans haben dasselbe sichtbare Ergebnis. | A13 trennt Testplan und Ergebnis. Die zweite Person erprobt, welche Angaben ihr noch fehlen. Danach Journey und Testprotokoll getrennt schneiden. |
 | 32–33 | Den Weg vom Befund zum freigegebenen Feedback in der App und im Clickdummy mit demselben Beispiel vergleichen. | Festhalten, welche Texte die Person vor dem Absenden erwartet hat. Nur beobachtete Lücken als Änderungsauftrag formulieren. |
 
 ## Kontinuierliche Übergabe

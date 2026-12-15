@@ -27,3 +27,7 @@ Für das Speichern den AppData-Port und den Fensterkontext nutzen. Vergleich fü
 ## Comments
 
 15.12.2026 · Übergabe an den Autopilot nach Prüfung von Umfang, Abhängigkeiten und Abnahmekriterien. Referenz für den Entwurf ist der Clickdummy bei `a092c22d9`.
+
+15.12.2026 · Umsetzung im Branch von PR #71. Der Research-Pool liegt im lokalen App-Profil, getrennt nach geöffnetem Ordner. Der Hauptprozess prüft den Fensterkontext und vor dem Schreiben nochmals den gelesenen Stand. Keine Zuordnung zu Personas vor Ticket 31. Der separate Ideation-Entwurf gehört zur Discovery.
+
+Gezielt 89 Tests bestanden, darunter IPC, Vertrag, Ablage und Rückkehr zur aktiven Version. Live-Prüfung mit eigenem Testordner bei 1030 und 1280 Pixeln, danach beendet. Fall 72 prüft Tastatur, Marker im Profil, unveränderte Projektdateien, Feedbackentwurf, Neustart und Filter. Im ersten Testaufbau fehlte nach dem Neustart die ID im Selektor, weil der Dialoghelfer keinen Rückgabewert weiterreicht. Nach Korrektur bestanden 71 und 72 zusammen und danach die gesamte Electron-Stufe mit Ersatzanbieter (232 bestanden, einer übersprungen). Die direkte Prüfung eines ausbleibenden Modellaufrufs erfolgt im Routentest.

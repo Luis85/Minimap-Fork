@@ -32,6 +32,22 @@ Die folgenden Entscheidungen gehören zum [Domänenentwurf](../../docs/produktst
 - **A10** Eine Persona entwickelt sich anhand ihrer Quellen weiter. Die KI darf Gegenbelege und alternative Erklärungen vorschlagen. Die Person bewertet die Aussage und entscheidet über die Freigabe. Frühere Stände bleiben vergleichbar und lassen sich als neuer Entwurf aufgreifen.
 - **A11** Im Projekt teilen wir freigegebene Persona-Stände, den Vertrauensgrad und den Entscheidungsgrund. Rohnotizen und ihre Zuordnung zu den einzelnen Ständen bleiben lokal in der jeweiligen Umgebung. Der Freigabeschritt kennzeichnet den geteilten Wortlaut. Die Simulation einer Persona ist kein Beleg.
 - **A12** Die [gemeinsame Arbeitsfläche](prototype/produktstudio-gesamt/README.md) ist der Einstieg für weitere Clickdummy-Runden. Die bisherigen Einzelstände bleiben als Referenz für bereits zugeschnittene Tickets erhalten.
+- **A13** Ein wiederholbarer Test übernimmt Aufgabe, Persona-Version, Variante und die geplanten Ereignisse. Technische Beteiligte, Schritt, Ausgangslage, erwartete Menge und Antwortzeit gehören zum Versuchsaufbau. Vorherige Ergebnisse sind während des eigenen Durchlaufs ausgeblendet. Der geteilte Testplan enthält weder Ergebnisse noch Forschungsnotizen.
+
+## Ideation · nächste Entwurfsrunde
+
+Für den gemeinsamen Clickdummy gelten die folgenden Entscheidungen. Sie entwickeln den bisherigen Einstieg P1/P2 weiter. Die Implementierung von Ticket 29 bleibt auf den lokalen Research-Pool begrenzt.
+
+- **I1** Die Ideation-Startseite bietet sofort den Chat. „Idee ausarbeiten“ im Feature Backlog und die globale Aktion öffnen denselben Einstieg. Erst die erste gesendete Nachricht legt eine Refinement-Session mit Arbeitsentwurf an. Der leere Chat bleibt folgenlos.
+- **I2** „Interview fortsetzen“ steht unter der Eingabe. Gesprächsverlauf, editierbarer Entwurf und noch nicht gesendete Antwort bleiben lokal je Projektordner erhalten. Ein Entwurf ist kein Feature im Backlog.
+- **I3** Der Actor interviewt die Person schrittweise. Der gleichzeitig bearbeitbare Entwurf trennt Idee, Problem, Zielgruppe, gewünschtes Ergebnis, bisherigen Ablauf, Annahmen, offene Fragen und den gewünschten ersten Nutzerweg. Der Wortlaut des Gesprächs bleibt beim Bearbeiten der Definition erhalten.
+- **I4** Nur der ausdrückliche Start von „Feature Research“ legt das Feature an und beginnt dessen Lebenszyklus. Grundlage ist die geprüfte Fassung des Entwurfs. Der Prozess orientiert sich an `feature-discovery-research`. Eine weitere Research-Runde desselben Features erhält eine neue Fassung.
+- **I5** Der Actor schlägt auf Grundlage der Research einen konkreten ersten User Flow vor. Die Person ändert Schritte und Reihenfolge, wählt Erkenntnisse, prüft den Auftrag und gibt die Übergabe an `ui-clickdummy` ausdrücklich frei. Eine spätere Änderung am Interview ändert keinen bereits freigegebenen Auftrag.
+- **I6** Chat-Eingaben im Clickdummy bleiben bei Hover, Tastaturfokus und gedrückter Maustaste unverändert. Nur der blinkende Textcursor zeigt die aktive Eingabe. Schaltflächen und gewöhnliche Formulare behalten ihre Fokusmarkierung.
+- **I7** Das lokale Interview umfasst Gesprächsverlauf, bearbeitete Definition und die noch nicht gesendete Antwort. Der Projektordner trennt die Daten auch nach dem Neustart. Die erste ungesendete Idee erzeugt noch keine Session.
+- **I8** Beim Research-Start schlägt Minimap ein passendes bestehendes Feature vor. Die Person entscheidet ausdrücklich zwischen Weiterführen und Neuanlage. Eine weitere Research am vorhandenen Feature erhält dessen Identität und bisherige Stände.
+
+[Rundgang durch die Ideation](prototype/produktstudio-gesamt/README.md) · [Entscheidungen und offene Fragen](specs/ideation-interview.md)
 
 ## Pläne
 
