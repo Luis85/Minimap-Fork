@@ -5,9 +5,10 @@
  * einem Suchfeld, sobald sie Einträge hat (30, Q54), und je Datei einer Zeile
  * (WorktreeFileRow.vue). Kommt man aus dem Diff einer Datei zurück, hat sie den Fokus.
  */
-import { computed, nextTick, ref, useTemplateRef, watch, type ComponentPublicInstance } from 'vue'
+import { computed, ref, useTemplateRef, type ComponentPublicInstance } from 'vue'
 import { sameWorktreeDiff } from '../../../../shared/git/worktree-diff'
 import { useMessages } from '../../composables/use-i18n'
+import { useReturnFocus } from '../../composables/use-return-focus'
 import { filteredRows, SHOWN_FILES, type FileRow } from '../../sessions/worktree-details'
 import { useWorktreeFilesStore } from '../../stores/worktree-files'
 import WorktreeFileRow from './WorktreeFileRow.vue'
@@ -34,32 +35,15 @@ const expanded = ref(false)
 const filtering = computed(() => files.filters[props.section].trim() !== '')
 const shown = computed(() => props.rows && filteredRows(props.rows, files.filters[props.section]))
 
-/** Die Datei dieser Liste, aus deren Diff es gerade zurückgeht, sobald die Liste zu sehen ist. */
-const returning = computed(() => {
-  const target = props.hidden ? undefined : files.returnTo
-  return target && props.rows?.find(({ diff }) => diff && sameWorktreeDiff(diff, target))?.path
+// Ist die Datei weggefiltert oder die Liste zugeklappt, geht der Fokus auf ihre Überschrift.
+useReturnFocus({
+  root: () => root.value?.$el,
+  hidden: () => props.hidden,
+  owns: (target) => !!props.rows?.some(({ diff }) => diff && sameWorktreeDiff(diff, target)),
+  rows: () => shown.value ?? [],
+  expanded,
+  fallback: (element) => [element.querySelector<HTMLElement>('.section-toggle')]
 })
-
-/** Der Fokus auf die Datei; ist sie weggefiltert oder die Liste zugeklappt, auf ihre Überschrift. */
-async function focusFile(path: string): Promise<void> {
-  const index = shown.value?.findIndex((row) => row.path === path) ?? -1
-  if (index >= SHOWN_FILES) expanded.value = true
-  await nextTick()
-  const list: HTMLElement | undefined = root.value?.$el
-  if (index >= 0) list?.querySelectorAll('.file-row')[index]?.querySelector('button')?.focus()
-  if (document.activeElement === document.body) list?.querySelector<HTMLElement>('.section-toggle')?.focus()
-}
-
-watch(
-  returning,
-  (path) => {
-    if (path === undefined) return
-    files.returnTo = undefined
-    // Wer den Fokus schon woanders hat, behält ihn.
-    if (document.activeElement === document.body) void focusFile(path)
-  },
-  { immediate: true, flush: 'post' }
-)
 </script>
 
 <template>

@@ -5,7 +5,12 @@
  * Funktionen; die Texte kommen in der Sprache der App.
  */
 import type { CommittedFile, UncommittedFile } from '../../../shared/git/worktree-details'
-import type { WorktreeComparison, WorktreeDiff, WorktreeDiffTarget } from '../../../shared/git/worktree-diff'
+import {
+  commitOf,
+  type WorktreeComparison,
+  type WorktreeDiff,
+  type WorktreeDiffTarget
+} from '../../../shared/git/worktree-diff'
 import { startsProgram } from '../../../shared/explorer/explorer-open'
 import { entryInside, type PathPlatform } from '../../../shared/path-containment'
 import { m } from '../composables/use-i18n'
@@ -50,10 +55,19 @@ export function fileTarget(
 
 const COMMIT = /^[0-9a-f]{40,64}$/
 
-/** Womit ein Diff verglichen wird: `Branch ← Basis` (ohne Branch der Commit, kurz) oder „Offene Änderungen“. */
+/** Womit ein Diff verglichen wird: `Branch ← Basis` (ohne Branch der Commit, kurz), „Offene Änderungen“ oder „Commit <kurz>“. */
 export function comparisonLabel({ comparison }: WorktreeDiffTarget, range: WorktreeDiff['range']): string {
-  if (comparison.kind === 'uncommitted') return m().environment.worktree.details.uncommitted
+  const words = m().environment.worktree.details
+  if (comparison.kind === 'uncommitted') return words.uncommitted
+  if (comparison.kind === 'commit') return words.commit(shortHash(comparison.hash))
   return range ? `${COMMIT.test(range.tip) ? shortHash(range.tip) : range.tip} ← ${range.base}` : ''
+}
+
+/** „Diff von <Pfad>“, der Name von ±; in einem Commit mit ihm, denn dieselbe Datei steht dort noch einmal. */
+export function diffLabel({ path, comparison }: WorktreeDiffTarget): string {
+  const hash = commitOf(comparison)
+  const words = m().environment.worktree.details
+  return hash === null ? words.diffOf(path) : words.diffInCommit(path, shortHash(hash))
 }
 
 /** Eine Zeile einer Liste von Dateien: Pfad, bei Umbenennung der alte, Art als Wort, Zeilen. */
@@ -74,7 +88,7 @@ export interface FileRow {
 }
 
 /** Wo die Dateien liegen: die Umgebung, der Worktree (`null` der Hauptordner) und das System. */
-interface Place {
+export interface Place {
   environmentPath: string
   worktree: string | null
   platform: PathPlatform
@@ -99,17 +113,17 @@ function rowOf(
   }
 }
 
-export function committedRows(files: readonly CommittedFile[], place: Place): FileRow[] {
+/** Committete Dateien: die des Branches oder, mit `comparison`, die eines Commits. */
+export function committedRows(
+  files: readonly CommittedFile[],
+  place: Place,
+  comparison: WorktreeComparison = { kind: 'branch' }
+): FileRow[] {
   return files.map((file) =>
-    rowOf(
-      file,
-      place,
-      { kind: 'branch' },
-      {
-        staging: '',
-        lines: file.added === null || file.deleted === null ? 'binary' : { added: file.added, deleted: file.deleted }
-      }
-    )
+    rowOf(file, place, comparison, {
+      staging: '',
+      lines: file.added === null || file.deleted === null ? 'binary' : { added: file.added, deleted: file.deleted }
+    })
   )
 }
 

@@ -4,7 +4,8 @@
  * (worktree-management/30, Q49): Rückweg zur Ansicht, Pfad, Art als Wort, Zeilen
  * dazu und weg und womit verglichen wird; „Datei öffnen“ leise daneben. Darunter
  * die Zeilen wie in der Git-Leiste (DiffBody.vue). Nur lesend; neu gelesen wird
- * bei jeder Meldung des Beobachters, solange das Feld zu sehen ist.
+ * bei jeder Meldung des Beobachters, solange das Feld zu sehen ist. Ein Commit
+ * ändert sich nicht: Sein Diff (34) wird nur einmal gelesen.
  */
 import { computed, onBeforeUnmount, watch } from 'vue'
 import { worktreeName } from '../../../../shared/git/worktrees'
@@ -42,10 +43,11 @@ const { load, answer, view, counts, truncated, reason } = useDiffRead(
 )
 /** Als Feld der Anordnung bleibt es hinter dem Raster stehen; dort liest es nicht. */
 const visible = computed(() => mainView.panes.some(({ id }) => id === props.pane))
+const inCommit = props.target.comparison.kind === 'commit'
 watch(
-  [visible, ...useWorktreeReports()],
+  [visible, ...(inCommit ? [] : useWorktreeReports())],
   ([now]) => {
-    if (now) void load()
+    if (now && !(inCommit && answer.value)) void load()
   },
   { immediate: true }
 )

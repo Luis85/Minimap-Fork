@@ -16,6 +16,8 @@ const WORKTREE = '/repo.worktrees/karte'
 const committed: WorktreeDiffTarget = { worktree: WORKTREE, comparison: { kind: 'branch' }, path: 'src/neu.ts' }
 const open: WorktreeDiffTarget = { ...committed, comparison: { kind: 'uncommitted' } }
 
+const inCommit: WorktreeDiffTarget = { ...committed, comparison: { kind: 'commit', hash: 'b'.repeat(40) } }
+
 const diff = (changes: Partial<WorktreeDiff> = {}): WorktreeDiff => ({
   patch: '@@ -1,2 +1,2 @@\n eins\n-zwei\n+ZWEI\n',
   truncated: false,
@@ -125,6 +127,18 @@ describe('WorktreeDiffPane: der Diff einer Datei (worktree-management/30)', () =
     unmount?.()
     const gone = await mountPane(() => diff({ change: 'deleted' }))
     expect(gone.wrapper.find('.open-file').exists()).toBe(false)
+  })
+
+  it('in einem Commit: „Commit <kurz>“, einmal gelesen, nicht bei Meldungen des Beobachters (34)', async () => {
+    const { api, view, facts } = await mountPane(() => diff({ range: null }), inCommit)
+    expect(facts()).toEqual(['geändert', '+12 −3', 'Commit bbbbbbbb'])
+    useWorktreesStore().worktrees = []
+    await flushPromises()
+    await view.navigate({ type: 'grid' })
+    await flushPromises()
+    await view.showOverlay({ kind: 'worktreeDiff', target: inCommit })
+    await flushPromises()
+    expect(api.git.worktreeDiff).toHaveBeenCalledTimes(1)
   })
 
   it('liest bei jeder Meldung des Beobachters neu, nicht hinter dem Raster; der Stand bleibt bis zur Antwort', async () => {
