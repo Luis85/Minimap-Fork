@@ -23,3 +23,5 @@ Plan: [spec.md](../spec.md), Abschnitt „Neuordnung der Ansicht (Recherche und 
 - [ ] Unit-Tests für Rollen und Namen.
 
 ## Comments
+
+**2026-12-15:** Gebaut in Welle 3 (10e3542c9), Prüfung am Ende. Der Reiter ist ein `tree` mit `treeitem`. Offen: die `nav` im Kopf des Diffs, sobald Ticket 30 übernommen ist. Im Menü ⋯ bleiben Einträge gesperrt ohne Grund, die nicht durch Sessions oder Terminals gesperrt sind (Q38).
