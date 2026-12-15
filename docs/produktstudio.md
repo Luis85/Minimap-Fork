@@ -12,6 +12,10 @@ Wer ein Feature verantwortet, soll eine Idee erklären, beim Sprechen skizzieren
 
 ## Neuer Einstieg im gemeinsamen Clickdummy
 
+Das Ribbon aus PR #65 wechselt den App-Bereich. Links im Studio stehen Ideation und aktive Interviews oben, dann Features mit ihren Werkzeugen und darunter die vorhandenen Prototypen. Der Chat gehört zum geöffneten Projekt.
+
+Der Pfeil neben dem Namen öffnet die Actor-Auswahl. Ein Haken zeigt, wer das nächste Interview führt. Der Stern wählt diesen Actor und speichert ihn als Projektstandard. Ein Klick auf eine andere Zeile wechselt den Actor nur für die aktuelle Auswahl. Laufende Interviews behalten ihren Actor.
+
 Die [Ideation](../.scratch/design-studio/prototype/produktstudio-gesamt/clickdummy.html#ideas) beginnt im Chat. Erst die erste Nachricht eröffnet das Interview. Der Actor stellt eine Frage nach der anderen. Gleichzeitig entsteht eine bearbeitbare Feature-Definition. Unter „Interview fortsetzen“ lässt sich die Arbeit wieder aufnehmen.
 
 Erst wenn die Person den Research-Auftrag bestätigt, wird aus dem Entwurf ein Feature. Auf die Research folgt ein Vorschlag für den ersten User Flow. Die Person passt die Schritte an und gibt die Übergabe an `ui-clickdummy` frei. Im [Clickdummy](../.scratch/design-studio/prototype/produktstudio-gesamt/README.md) sind beide Skill-Aufträge kopierbar. Die Rückmeldungen der KI und die Ergebnisse der Skills sind simuliert.

@@ -2,7 +2,11 @@
 
 [Ideation öffnen](clickdummy.html#ideas) · [Feature Backlog](clickdummy.html#backlog) · [Wiederholbarer Test](clickdummy.html#testplan) · [Mira](clickdummy.html#persona) · [KI-Vorschläge](clickdummy.html#entwurf) · [Vergleich v1 und v2](clickdummy.html#freigabe)
 
-Die Datei läuft direkt im Desktop-Browser. Alle Beispieldaten sind erfunden. Bitte keine echten Interviewdaten eingeben. Ab dem ersten Senden speichert der Clickdummy Interviews, offene Antworten, Entwürfe und simulierte Research-Stände im lokalen Browserspeicher je Beispielprojekt. Die Auswahl „Minimap“ oder „Nordlicht“ simuliert den Ordnerwechsel. Unter „Prototyp“ lassen sich die Interviewdaten des aktuellen Beispiels löschen. Ohne verfügbaren Browserspeicher bleiben sie nur im Tab. Die übrigen Ansichten starten beim Neuladen neu.
+Die Datei läuft direkt im Desktop-Browser. Alle Beispieldaten sind erfunden. Bitte keine echten Interviewdaten eingeben. Ab dem ersten Senden speichert der Clickdummy Interviews, offene Antworten, Entwürfe und simulierte Research-Stände im lokalen Browserspeicher je Beispielprojekt. Ein [zweites Beispielprojekt](clickdummy.html?projekt=nordlicht#ideas) simuliert den Ordnerwechsel. Unter „Prototyp“ lassen sich die Interviewdaten des aktuellen Beispiels löschen. Ohne verfügbaren Browserspeicher bleiben sie nur im Tab. Die übrigen Ansichten starten beim Neuladen neu.
+
+Das Ribbon aus PR #65 wechselt den App-Bereich. Links im Studio stehen Ideation und aktive Interviews oben, dann Features mit ihren Werkzeugen und darunter die vorhandenen Prototypen. Der Chat gehört zum geöffneten Projekt.
+
+Der Pfeil neben dem Namen öffnet die Actor-Auswahl. Ein Haken zeigt, wer das nächste Interview führt. Der Stern wählt diesen Actor und speichert ihn als Projektstandard. Ein Klick auf eine andere Zeile wechselt den Actor nur für die aktuelle Auswahl. Laufende Interviews behalten ihren Actor.
 
 ## Von der Idee zum ersten User Flow
 

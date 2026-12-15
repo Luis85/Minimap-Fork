@@ -12,6 +12,10 @@ Entwurfsstand 15.12.2026 · [I1–I8](../spec.md) · [Gemeinsamer Clickdummy](..
 | Freigabe | Bearbeitbare Schritte und ausgewählte Erkenntnisse | Die Person bestätigt den vollständigen Auftrag an den Clickdummy-Skill |
 | Iteration | Spielbarer Stand mit Bezug zum verwendeten User Flow | Ausprobieren, Feedback und nächste Version |
 
+Das Ribbon aus PR #65 wechselt den App-Bereich. Links im Studio stehen Ideation und aktive Interviews oben, dann Features mit ihren Werkzeugen und darunter die vorhandenen Prototypen. Der Chat gehört zum geöffneten Projekt.
+
+Der Pfeil neben dem Namen öffnet die Actor-Auswahl. Ein Haken zeigt, wer das nächste Interview führt. Der Stern wählt diesen Actor und speichert ihn als Projektstandard. Ein Klick auf eine andere Zeile wechselt den Actor nur für die aktuelle Auswahl. Laufende Interviews behalten ihren Actor.
+
 Die lokale Session ist vor dem ersten Research-Start keine Backlog-Karte. „Interview fortsetzen“ öffnet dieselbe Unterhaltung im selben Projekt. Nach dem Start ist die Unterhaltung über das Feature erreichbar. Eine erneute Research erzeugt eine weitere Runde am vorhandenen Feature. Die Grundlage einer früheren Runde bleibt lesbar.
 
 Zur ersten Nachricht gehören zwei Prüfungen. Leerer Text einschließlich Leerzeichen erzeugt nichts. Das erste Senden legt Gespräch und Entwurf zusammen an. Ab diesem Zeitpunkt wird auch die noch nicht gesendete nächste Antwort lokal je Projektordner aufbewahrt. Sie erscheint weder im Research-Auftrag noch im Feature-Entwurf, solange sie ungesendet ist.

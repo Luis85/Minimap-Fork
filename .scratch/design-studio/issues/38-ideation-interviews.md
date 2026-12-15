@@ -6,13 +6,14 @@
 
 **Status:** ready-for-agent
 
-Plan: [I1, I2, I3, I6, I7](../spec.md) · [Grenze zum Feature](../specs/ideation-interview.md) · [Startseite](../prototype/produktstudio-gesamt/clickdummy.html#ideas)
+Plan: [I1, I2, I3, I6, I7, I10](../spec.md) · [Grenze zum Feature](../specs/ideation-interview.md) · [Startseite](../prototype/produktstudio-gesamt/clickdummy.html#ideas)
 
 Dieser erste Schnitt endet bei der prüfbaren Definition vor dem Research-Start. App-Daten pro Fensterumgebung verwenden. Für Antworten den bestehenden schreibgeschützten Modellzugang mit expliziter Freigabe und eindeutiger Reservierung nutzen. Kein Schreibzugriff auf bestehende Sessions. Die bestehende Studio-Aktion aus Ticket 28 bleibt verfügbar.
 
 ## Abnahmekriterien
 
 - [ ] Die Ideation-Seite öffnet den Chat mit Eingabefokus. Die Aktion „Idee ausarbeiten“ im Feature Backlog und die globale Aktion öffnen denselben Einstieg. Ein leerer Aufruf und Leerzeichen hinterlassen keine Session.
+- [ ] Der Chat übernimmt das Projekt ohne Projektwahl, Zusatzbeschriftung oder Trennlinie unter der Eingabe. Über den Chevron am Namen lässt sich der Actor per Maus und Tastatur wechseln. Der Projektstandard bleibt nach Neustart erhalten. Fortgesetzte Gespräche behalten ihren bisherigen Actor.
 - [ ] Das erste Senden erzeugt genau eine lokale Unterhaltung mit bearbeitbarem Entwurf. Der Actor stellt je Antwort eine Frage. Der Verlauf und die bearbeitbare Definition mit Problem, Zielgruppe, gewünschtem Ergebnis, Annahmen und offenen Fragen sind gleichzeitig zugänglich.
 - [ ] Manuelle Korrekturen verändern den Chatverlauf nicht. Ein verspäteter Vorschlag überschreibt kein inzwischen manuell geändertes Feld. Bei abgewiesenem oder fehlgeschlagenem Modellaufruf bleibt die Nachricht für einen erneuten Versuch erhalten.
 - [ ] „Interview fortsetzen“ stellt nach dem Neustart Verlauf, bearbeiteten Entwurf und noch nicht gesendete Antwort wieder her. Mehrere Gespräche und Projektordner bleiben getrennt. Auch ein verspätetes Ergebnis wechselt nicht das Ziel.

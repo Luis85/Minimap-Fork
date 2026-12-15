@@ -46,6 +46,8 @@ Für den gemeinsamen Clickdummy gelten die folgenden Entscheidungen. Sie entwick
 - **I6** Chat-Eingaben im Clickdummy bleiben bei Hover, Tastaturfokus und gedrückter Maustaste unverändert. Nur der blinkende Textcursor zeigt die aktive Eingabe. Schaltflächen und gewöhnliche Formulare behalten ihre Fokusmarkierung.
 - **I7** Das lokale Interview umfasst Gesprächsverlauf, bearbeitete Definition und die noch nicht gesendete Antwort. Der Projektordner trennt die Daten auch nach dem Neustart. Die erste ungesendete Idee erzeugt noch keine Session.
 - **I8** Beim Research-Start schlägt Minimap ein passendes bestehendes Feature vor. Die Person entscheidet ausdrücklich zwischen Weiterführen und Neuanlage. Eine weitere Research am vorhandenen Feature erhält dessen Identität und bisherige Stände.
+- **I9** Das Studio nutzt das App-Ribbon aus PR #65. Das linke Panel führt von Ideation und aktiven Interviews über die Features mit ihren Werkzeugen zu den vorhandenen Prototypen.
+- **I10** Der Projektkontext steht fest. Der Chevron am Actor-Namen öffnet die Auswahl. Der Haken zeigt die aktuelle Auswahl, der Stern setzt den Projektstandard. Bereits begonnene Interviews behalten ihren Actor.
 
 [Rundgang durch die Ideation](prototype/produktstudio-gesamt/README.md) · [Entscheidungen und offene Fragen](specs/ideation-interview.md)
 
