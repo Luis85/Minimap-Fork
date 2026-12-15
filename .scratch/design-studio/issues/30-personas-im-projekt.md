@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 30: Personas im Projekt anlegen und bearbeiten
 
 **What to build:** Im Research-Bereich eine Persona mit Ziel und Arbeitsbedingungen anlegen und auf einem zweiten Rechner aus demselben Projekt öffnen.
@@ -24,3 +28,5 @@ Für die Projektdateien das Muster aus `src/main/studio/write.ts` nutzen. In die
 ## Comments
 
 15.12.2026 · Übergabe an den Autopilot nach Prüfung von Umfang, Abhängigkeiten und Abnahmekriterien. Referenz für den Entwurf ist der Clickdummy bei `a092c22d9`.
+
+15.12.2026 · `826884159`, `9d60077a5`, `d392bddc8` · gebaut in Welle 1, Prüfung am Ende.
