@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, useTemplateRef, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, useTemplateRef, watch } from 'vue'
 import type { Session } from '../../../../shared/session'
 import { useItemDetail } from '../../composables/use-item-detail'
 import { useMessages } from '../../composables/use-i18n'
@@ -18,6 +18,8 @@ import StudioSidebarCard from '../studio/StudioSidebarCard.vue'
 import AppIcon from '../ui/AppIcon.vue'
 import RightSidebarEmpty from './RightSidebarEmpty.vue'
 
+const NativeChat = defineAsyncComponent(() => import('../sessions/NativeChat.vue'))
+
 const props = defineProps<{ sessions: Session[] }>()
 const sidebar = useRightSidebarStore()
 const drawer = useDrawerStore()
@@ -33,6 +35,8 @@ const empty = useTemplateRef('empty')
 const session = computed(() => props.sessions.find(({ id }) => id === sidebar.sessionId))
 const shell = computed(() => (sidebar.shellId ? shells.byId(sidebar.shellId) : undefined))
 const reading = computed(() => session.value && !sidebar.terminalId)
+/** Eine native Session hat kein Terminal-Protokoll: Sie zeigt ihren Chat statt der Lesesicht, wie im Feld. */
+const nativeSession = computed(() => (session.value?.kind === 'native' ? session.value : undefined))
 const title = computed(() => {
   if (shell.value) return shells.titleOf(shell.value.id)
   const id = sidebar.sessionId
@@ -115,8 +119,16 @@ defineExpose({ stage })
         </button>
       </div>
     </div>
+    <NativeChat
+      v-if="nativeSession"
+      :key="nativeSession.id"
+      class="sidebar-reading"
+      :session-id="nativeSession.id"
+      :cwd="nativeSession.cwd"
+      :title="nativeSession.title ?? nativeSession.model ?? nativeSession.cwd"
+    />
     <ReadingView
-      v-if="reading && session"
+      v-else-if="reading && session"
       :key="session.id"
       class="sidebar-reading"
       :session-id="session.id"
