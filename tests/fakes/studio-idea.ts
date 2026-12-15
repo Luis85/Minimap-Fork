@@ -2,34 +2,7 @@ const insight = 'Gegenprobe mit zwei Dateien'
 
 /** Antwort der Ersatz-CLI. Erst der Kontext aus v1 und der ergänzten Rückmeldung ergibt v2. */
 export function studioDecision(stdin: string) {
-  if (stdin.includes('Minimap: studio-interview')) {
-    const follow = stdin.includes('Welche Richtung möchtest du verfolgen?')
-    const audience = stdin.includes('Was ist heute das Problem?')
-    const question = audience
-      ? 'Wer erlebt das Problem?'
-      : follow
-        ? 'Was ist heute das Problem?'
-        : 'Welche Richtung möchtest du verfolgen?'
-    const key = audience ? 'audience' : follow ? 'problem' : 'direction'
-    const body = JSON.stringify({
-      text: follow ? '' : 'Vielleicht geht die Idee beim Wechsel verloren.',
-      question,
-      key,
-      choices: follow ? [] : ['Direkt notieren', 'Später sortieren'],
-      notes: stdin.includes('Explicit critique request')
-        ? [
-            {
-              key: 'idea',
-              kind: 'blind',
-              text: 'Was passiert bei einer Unterbrechung?',
-              question: 'Wie findest du die Idee wieder?',
-              hidden: false
-            }
-          ]
-        : []
-    })
-    return { kind: 'reply', body }
-  }
+  if (stdin.includes('Minimap: studio-interview')) return { kind: 'reply', body: interviewBody(stdin) }
   if (!stdin.includes('Datei verlassen')) return undefined
   if (stdin.includes('Minimap: studio-research')) {
     return { kind: 'reply', body: JSON.stringify({ insights: [insight] }) }
@@ -37,6 +10,32 @@ export function studioDecision(stdin: string) {
   if (!stdin.includes('Minimap: studio-clickdummy')) return undefined
   const keepDraft = stdin.includes('Dateiwechsel v1') && stdin.includes('ohne Rückfrage wechseln')
   return { kind: 'reply', body: editor(keepDraft) }
+}
+
+const direction = 'Welche Richtung möchtest du verfolgen?'
+const problem = 'Was ist heute das Problem?'
+
+function nextTopic(stdin: string, follow: boolean) {
+  if (stdin.includes(problem)) return { question: 'Wer erlebt das Problem?', key: 'audience' }
+  if (follow) return { question: problem, key: 'problem' }
+  return { question: direction, key: 'direction' }
+}
+
+function interviewBody(stdin: string) {
+  const follow = stdin.includes(direction)
+  const note = {
+    key: 'idea',
+    kind: 'blind',
+    text: 'Was passiert bei einer Unterbrechung?',
+    question: 'Wie findest du die Idee wieder?',
+    hidden: false
+  }
+  return JSON.stringify({
+    text: follow ? '' : 'Vielleicht geht die Idee beim Wechsel verloren.',
+    ...nextTopic(stdin, follow),
+    choices: follow ? [] : ['Direkt notieren', 'Später sortieren'],
+    notes: stdin.includes('Explicit critique request') ? [note] : []
+  })
 }
 
 function editor(keepDraft: boolean) {
