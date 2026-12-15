@@ -86,11 +86,6 @@ interface Words {
   prompt: string
 }
 
-/** Abweichungen bleiben Berichte, bis der Mensch darüber entscheidet. */
-const explainChanges: Record<Language, string> = {
-  de: 'Begründe unter ## Comments jede Änderung ohne Zuordnung zum ursprünglichen Auftrag oder einer übergebenen Prüfnotiz je Datei mit `- Zusatzänderung: <Pfad relativ zum Projekt> · <Begründung>`. Nicht umgesetzte Ideen separat als `- Vorschlag: <Text>`.',
-  en: 'Under ## Comments explain every change outside the original assignment and handed-off review notes, one line per file: `- Zusatzänderung: <project-relative path> · <reason>`. Record unimplemented ideas separately as `- Vorschlag: <text>`.'
-}
 /** Die Texte der sechs Startvorlagen, je Sprache. Namen und Beschreibungen stehen im Katalog der Oberfläche. */
 const starters: Record<
   Language,
@@ -332,7 +327,7 @@ function autoWords(language: Language, id: AutoId): Words {
       parts.steps.join('\n'),
       parts.red,
       parts.report,
-      explainChanges[language]
+      messagesFor(language).workflow.delivery.explainChanges
     ].join('\n\n')
   }
 }
@@ -395,7 +390,7 @@ export function builtinTemplates(language: Language, source: BuiltinSource, adop
     make('grilling', own.grilling, ['ticket', 'new-feature']),
     make(
       'umsetzen',
-      { prompt: own.umsetzen.prompt + '\n\n' + explainChanges[language] },
+      { prompt: own.umsetzen.prompt + '\n\n' + messagesFor(language).workflow.delivery.explainChanges },
       ['ticket', 'new-ticket'],
       [],
       review?.id
