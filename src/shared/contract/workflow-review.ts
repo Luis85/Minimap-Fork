@@ -7,12 +7,20 @@ import { returnHistory, reviewSelection } from '../workflow/return-history'
 import { evidenceReply, assetReply, assetRequest, changeEvidence } from '../workflow/point-evidence'
 import { bugRequest, bugReply } from '../workflow/review-bug'
 import { assignment } from '../workflow/assignment'
+import { identifier, nativeSessionId } from '../sessions/native-values'
 import { independentState } from '../workflow/independent-review'
 import { reviewNoteChange, reviewNotesReply } from '../workflow/review-notes'
 import { event, none, request } from './define'
 import { filledPath, filledEntry } from './values'
 import { ticket, ticketWriteResult, text } from './workflow-values'
 
+const adoption = v.strictObject({
+  path: filledEntry,
+  hash: text(128),
+  sessionId: nativeSessionId,
+  revision: identifier
+})
+export type ReviewAdoption = v.InferOutput<typeof adoption>
 const token = v.pipe(v.string(), v.uuid())
 const quick = v.object({
   path: filledEntry,
@@ -56,6 +64,7 @@ export const reviewRequests = {
     }),
     out: v.object({ write: ticketWriteResult, handedOff: v.boolean() })
   }),
+  adoptReview: request('workflow.adopt-review', { in: adoption, out: ticketWriteResult }),
   independentReview: request('workflow.independent-review', { in: filledPath, out: independentState, reads: true }),
   setIndependentReview: request('workflow.set-independent-review', { in: v.boolean(), out: v.boolean() }),
   independentReviewChanged: event('workflow.independent-review-changed', v.string()),

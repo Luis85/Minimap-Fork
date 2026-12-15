@@ -73,7 +73,7 @@ export interface WorkflowParts {
   automaticReview?:
     | {
         set(root: AbsolutePath, on: boolean): boolean
-        read(root: AbsolutePath, path: string): Promise<IndependentState>
+        read(root: AbsolutePath, path: string, expectedHash?: string): Promise<IndependentState>
       }
     | undefined
   inboxCoordinator?: Pick<InboxCoordinator, 'reviewRoot'> | undefined

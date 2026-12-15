@@ -331,3 +331,33 @@ it('prüft veraltete Zeilen beim direkten Einstieg in den Notizreiter', async ()
   expect(wrapper.get('.review-notes').text()).toContain('veraltet')
   expect(wrapper.get('.review-notes').text()).toContain('Bitte prüfen')
 })
+
+it('übernimmt die datierte Empfehlung erst beim ausdrücklichen Klick und meldet veraltete Fassungen', async () => {
+  const api = setup()
+  const sessionId = sessionIdFrom('00000000-0000-4000-8000-000000000001')!
+  const revision = 'd'.repeat(64)
+  api.answer(workflow.independentReview, () => ({
+    enabled: true,
+    head: 'a'.repeat(40),
+    state: 'complete',
+    report: {
+      sessionId,
+      revision,
+      observations: ['Farbe'],
+      unchecked: [],
+      verdict: { date: '2026-12-15', verdict: 'return', reason: 'Rot' }
+    }
+  }))
+  const { wrapper } = mountWithApp(TicketReview, { api, props: { ticket: item } })
+  close = () => wrapper.unmount()
+  await flushPromises()
+  const section = wrapper.get('.independent-review')
+  expect(section.text()).toContain('2026-12-15')
+  api.answer(workflow.adoptReview, () => ({ kind: 'refused', reason: 'gone' }))
+  expect(api.workflow.adoptReview).not.toHaveBeenCalled()
+  await section.get('button').trigger('click')
+  await flushPromises()
+  expect(api.workflow.adoptReview).toHaveBeenCalledWith({ path: item.path, hash: item.hash, sessionId, revision })
+  expect(section.get('[role=alert]').text()).toContain('Empfehlung')
+  expect(api.workflow.decide).not.toHaveBeenCalled()
+})

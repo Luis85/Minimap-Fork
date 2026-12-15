@@ -1,3 +1,4 @@
+import { sid } from '@tests/fakes/session-id'
 import { it, expect, vi } from 'vitest'
 import { absolutePath, entryPath } from '@src/shared/brands'
 import { workflow } from '@src/shared/contract/workflow'
@@ -167,3 +168,37 @@ it.each(['review', 'critical'])('verweigert die Schnellabnahme ohne unabhängige
   finish()
   expect(await route.call(workflow.quickAccept, request, sender)).toEqual({ reason: 'confirm' })
 })
+
+it.each(['accept', 'return'] as const)(
+  'übernimmt nur das aktuelle unabhängige Urteil als datierten Kommentar (%s)',
+  async (verdict) => {
+    const { route, request, parts, sender, files } = setup()
+    const sessionId = sid('00000000-0000-4000-8000-000000000001')
+    const revision = 'c'.repeat(64)
+    const input = { path, hash: request.hash, sessionId, revision }
+    const adopt = () => route.call(workflow.adoptReview, input, sender)
+    expect(await adopt()).toMatchObject({ kind: 'refused' })
+    parts.automaticReview!.read = async () => ({
+      enabled: true,
+      state: 'complete',
+      head,
+      report: {
+        sessionId,
+        revision,
+        observations: ['Farbe'],
+        unchecked: [],
+        verdict: { date: '2026-12-15', verdict, reason: 'Blau' }
+      }
+    })
+    expect(await route.call(workflow.adoptReview, { ...input, revision: 'alt' }, sender)).toMatchObject({
+      kind: 'refused'
+    })
+    expect(await files.readText(root, path)).toMatchObject({ text: template })
+    expect(await adopt()).toMatchObject({ kind: 'saved', ticket: { status: 'ready-for-agent', stage: 'verify' } })
+    const expected = verdict === 'accept' ? 'abnehmen' : 'zurückgeben'
+    expect(await files.readText(root, path)).toMatchObject({
+      text: template + '\n## Comments\n\n- 2026-12-15, Review: ' + expected + ' — Blau\n'
+    })
+    expect(await adopt()).toMatchObject({ kind: 'changed' })
+  }
+)

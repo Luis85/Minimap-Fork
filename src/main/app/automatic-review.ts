@@ -55,7 +55,7 @@ export function createAutomaticReview({ appData, review, material, notify, findi
     }
   }
 
-  async function read(root: AbsolutePath, path: string): Promise<IndependentState> {
+  async function read(root: AbsolutePath, path: string, expectedHash?: string): Promise<IndependentState> {
     const id = key(root, path)
     const state = { ...empty, enabled: enabled(root) }
     if (running.has(id)) return { ...state, state: 'running' }
@@ -64,6 +64,7 @@ export function createAutomaticReview({ appData, review, material, notify, findi
     const saved = v.safeParse(stored, data.value?.[id])
     if (!saved.success) return state
     const { head, hash, revision, report } = saved.output
+    if (expectedHash !== undefined && hash !== expectedHash) return { ...state, state: 'stale' }
     if (!report || report.revision !== revision) return { ...state, head, state: 'incomplete' }
     const current = last.get(root)?.get(path)
     const live = current?.hash === hash && (await material(root, current))?.revision === revision
