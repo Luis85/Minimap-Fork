@@ -10,7 +10,7 @@ Agenten liefern schnell, aber ob ein Ergebnis stimmt, kostet den Menschen am mei
 
 Seit 2026-12-14 ist der Bereich ein Feature des Epics **Prüfen und Abnehmen** und dort der führende Bereich: Grilling und Clickdummy für das ganze Epic stehen hier (Tickets 01 und 02). Die Ansicht der Änderungen (G03, G04) ist in den Bereich [Änderungen prüfen](../aenderungen-pruefen/spec.md) gezogen, die Übersicht über alles, was auf eine Prüfung wartet, in die [Prüfliste](../pruefliste/spec.md).
 
-Stand 2026-12-15. Die Entscheidungen Q1–Q54 bilden die Grundlage für den [Clickdummy](issues/02-clickdummy-prueffluss.md). Runde 12 erprobt die Ergebnisse der [Nutzerforschung](research/nutzerabnahme/bericht.md). Runde 13 ordnet die Prüfung nach der nächsten Entscheidung. Die Abnahme des Clickdummys steht aus.
+Stand 2026-12-15. Die Entscheidungen Q1–Q57 bilden die Grundlage für den [Clickdummy](issues/02-clickdummy-prueffluss.md). Runde 12 erprobt die Ergebnisse der [Nutzerforschung](research/nutzerabnahme/bericht.md). Runde 13 ordnet die Prüfung nach der nächsten Entscheidung. Runde 14 ergänzt eine geführte Prüfung, eine Prüfserie und Notizen am Befund. Die Abnahme des Clickdummys steht aus.
 
 ## Das Epic auf einen Blick
 
@@ -148,6 +148,14 @@ Herleitung und Wortlaut in [01](issues/01-umfang-klaeren.md) unter „Comments�
 - **Q54** Direkt sichtbar sind der Auftrag, das Review-Urteil, offene Entscheidungen und relevante Abweichungen. Die Abnahme fasst erfolgreiche Nachweise, den Prüfplan, die persönliche Dateisichtung und optionale Vorschläge hinter aufklappbaren Überschriften zusammen. Ein gemeinsamer Grund für veraltete Belege erscheint einmal. Jede einzelne Prüfung bleibt erreichbar. Der Fortschrittsbalken zeigt den Stand ohne zusätzliche Tabstopps.
 
 Bei mehreren gleichzeitigen Befunden erprobt der Entwurf die Reihenfolge Schutzverstoß, geänderter Auftrag, fehlender oder veralteter Stand, offene Rückfrage, laufende Prüfung, Korrekturen und weitere Befunde. Die übrigen offenen Punkte bleiben sichtbar. Die Reihenfolge ist ein Vorschlag für den Nutzertest.
+
+### Clickdummy, Runde 14 · Geführt prüfen (2026-12-15)
+
+- **Q55** Neben der bestehenden Detailansicht gibt es eine geführte Prüfung. Sie stellt jeweils einen offenen Punkt mit Erwartung, Beobachtung und direktem Zugriff auf den Beleg dar. Die Person kann ihn sichten, beanstanden oder zurückstellen und zwischen Führung und Details wechseln. Die Sichtung eines Punkts ändert die Beleglage nicht. Die Entscheidung über das Ticket erfolgt gesondert (Q4, Q52).
+- **Q56** Die Prüfliste bietet eine Serie mit Auswahl nach Prüfbedarf, Nacharbeit, vollständigen Nachweisen, Epic oder Feature. Die Person kann pausieren und fortsetzen. Nach jeder bewussten Ticketentscheidung folgt das nächste Ticket. Eine gemeinsame Freigabe mehrerer Tickets gibt es nicht.
+- **Q57** Eine Prüfnotiz kann sich zusätzlich auf ein Kriterium, Testergebnis, UI-Element, einen markierten Bereich oder einen Runbook-Schritt beziehen. Die Prüfung übernimmt den Bezug und die Fassung. Der gemeinsame Chat und die Rückgabe erhalten diesen Kontext (Q30–Q32).
+
+Im Entwurf bedeutet „Geprüft und weiter“ eine persönliche Sichtung. „Beanstanden“ speichert eine Notiz und geht zum nächsten Punkt. Bei der Erprobung prüfen, ob diese Unterscheidung klar ist und ob der Nutzer nach einer Unterbrechung denselben Bezug wiederfindet.
 
 ## Runde 12 · Was wir mit Nutzern prüfen wollen
 

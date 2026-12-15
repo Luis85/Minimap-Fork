@@ -30,5 +30,7 @@
 - [ ] Die Übersicht entsteht aus demselben Prüfstand wie die Kriterienliste. Von Befunden, zusätzlichen Änderungen und Rückfragen gelangt man zum passenden Detail (Q49).
 - [ ] Auf der Abnahmeseite ist genau eine zum Zustand passende Handlung hervorgehoben (Q53). Bei einer offenen Abweichung, ausstehenden Antwort oder ungeklärten Korrektur bleibt „Abnehmen“ nachrangig.
 - [ ] Gemeinsame Ursachen sind gebündelt. Die einzelnen Befunde bleiben vollständig erreichbar. Der Balken ist eine Anzeige, die Tastatur erreicht die nächste Handlung ohne einen Tabstopp pro Kriterium (Q54).
+- [ ] „Geführt prüfen“ zeigt jeweils einen offenen Befund mit Erwartung, Beobachtung und passender Prüfung. Wechsel zur Detailansicht und zurück erhält den Punkt. Eine Sichtung kann einen fehlenden Nachweis nicht ersetzen (Q55).
+- [ ] Die abschließende Übersicht zeigt zurückgestellte und beanstandete Punkte. Erst die explizite Entscheidung über das Ticket schließt es oder gibt es zurück.
 
 ## Comments

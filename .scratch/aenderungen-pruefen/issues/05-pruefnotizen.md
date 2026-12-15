@@ -22,5 +22,6 @@
 - [ ] Ticketnotizen stehen vor den nach Datei gruppierten Zeilennotizen. Pfade und Texte brechen um, Absätze bleiben erhalten. Die letzte Notiz ist auch in kleinen Fenstern ganz erreichbar.
 - [ ] Prüfnotizen unterscheiden „Offen“, „Übergeben“, „In Bearbeitung“, „Bereit zur Prüfung“ und „Erledigt“. Eine Korrekturmeldung des Agenten führt zu „Bereit zur Prüfung“. Nur der Mensch bestätigt die Erledigung einzeln oder gesammelt (Q45).
 - [ ] Ein veralteter Zeilenbezug ändert den Bearbeitungsstand der Notiz nicht. Der ursprüngliche Bezug bleibt für die Wiederprüfung erhalten (Q43, Q45).
+- [ ] Auch Kriterien, Testergebnisse, UI-Elemente, Bereiche im visuellen Vergleich und Runbook-Schritte lassen sich mit einer Prüfnotiz und dem zugehörigen Stand verbinden (Q57). Die Rückgabe nennt den Bezug. Ein veralteter Bezug führt nicht still zur neuen Fassung.
 
 ## Comments

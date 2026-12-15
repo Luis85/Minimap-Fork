@@ -28,6 +28,10 @@ Prüfliste über mehrere Ordner, Zuweisung an Personen im Team, Fristen, Systemm
 - **Q18** „Zu prüfen“ ist jedes Ticket, dessen Spalte nach `columnOf` (`src/shared/workflow/board.ts`) eine Prüfspalte ist, auch `ready-for-human` ohne `stage`, wenn der Status dorthin zeigt. Die Prüfliste zeigt genau das, was das Board in Prüfspalten zeigt.
 - **Q10** **Prüfliste** steht im Glossar.
 
+### Prüfserie (Q56)
+
+Über „Prüfung starten“ lässt sich eine Auswahl für die geführte Abnahme treffen. Ein direkter Klick auf eine Zeile öffnet weiterhin die Detailansicht (Q23). Siehe [geführte Prüfung](../verified-delivery/spec.md#clickdummy-runde-14--geführt-prüfen-2026-12-15).
+
 ## Verwandt
 
 - [Verified Delivery](../verified-delivery/spec.md): Prüfseite, Abnehmen und Zurückgeben.

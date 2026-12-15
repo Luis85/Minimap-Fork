@@ -1255,6 +1255,93 @@ small.check-hint {
   .review-page .review-criteria li { padding-block: 7px; }
 }
 
+/* Runde 14 · Serie, geführte Prüfung und Notizen am Befund */
+.series-entry, .guide-head, .guide-nav, .guide-position, .guide-actions, .guide-evidence, .capture-tools {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+}
+.section-head .series-entry { margin-inline-start: auto; }
+.guide-head { width: 100%; color: var(--muted); font-size: var(--text-m); }
+.guide-head .crumbs { margin-right: auto; }
+.guide-head .button, .series-entry.button, .series-entry .button, .capture-tools .button {
+  min-height: 28px; padding: 3px 8px; font-size: var(--text-m);
+}
+.guide-head [data-guide-start] { color: var(--accent); }
+.guide-last, .source-caption, .series-preview { font-size: var(--text-m); color: var(--muted); overflow-wrap: anywhere; }
+.series-filters { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
+.series-filters select { min-width: 0; width: 100%; }
+.series-preview { padding: 12px; background: var(--inset); border: 1px solid var(--line); border-radius: var(--radius-m); }
+.series-preview b { color: var(--text); }
+.series-preview ol { margin: 8px 0 0; padding-left: 20px; }
+.series-preview li { padding: 4px; }
+.guided > header { border-bottom: 1px solid var(--line); }
+.guided > .body { padding-top: clamp(18px, 5vh, 60px); }
+.guide-sheet { width: min(100%, 790px); margin-inline: auto; padding-bottom: 16px; }
+.guide-position { font-size: var(--text-m); color: var(--muted); gap: 14px; }
+.guide-position b { color: var(--text); }
+.guide-nav { margin-left: auto; gap: 4px; }
+.guide-nav .button { min-height: 30px; padding: 6px; }
+.guide-meter { display: flex; gap: 4px; margin: 8px 0 24px; }
+.guide-meter span { flex: 1; background: var(--line-strong); height: 5px; border-radius: var(--radius-s); }
+.guide-meter .seen { background: var(--muted); }
+.guide-meter .flag { background: var(--red); }
+.guide-meter .here { background: var(--accent); }
+.guide-sheet h2 { font-size: var(--text-l); line-height: 1.45; margin: 0 0 16px; overflow-wrap: anywhere; }
+.guide-sheet h2:focus { outline: none; }
+.guide-facts { margin: 0; display: grid; grid-template-columns: max-content minmax(0,1fr); align-items: baseline; gap: 14px 22px; background: var(--surface); padding: 18px; border: 1px solid var(--line); border-radius: var(--radius-m); }
+.guide-facts dt { color: var(--muted); font-size: var(--text-m); }
+.guide-facts dd { margin: 0; line-height: 1.55; overflow-wrap: anywhere; white-space: pre-wrap; }
+.guide-evidence { margin: 14px 0 22px; }
+.guide-actions { border-top: 1px solid var(--line); padding-top: 16px; }
+.guide-actions .primary { margin-left: auto; }
+.guide-summary { list-style: none; margin: 0; padding: 0; }
+.series-outcome, .guide-summary button { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; width: 100%; border: 0; border-bottom: 1px solid var(--line); text-align: left; padding: 12px 8px; background: transparent; color: var(--text); font: inherit; overflow-wrap: anywhere; cursor: pointer; }
+.series-outcome:hover, .guide-summary button:hover { background: var(--hover); }
+.series-outcome b, .guide-summary b { flex: none; font-size: var(--text-m); font-weight: 500; color: var(--muted); }
+.guide-counts { color: var(--muted); font-size: var(--text-m); overflow-wrap: anywhere; margin: 18px 0; }
+.notes-body .note-origin { display: flex; width: fit-content; max-width: 100%; text-align: left; font-size: var(--text-m); white-space: normal; margin-bottom: 5px; }
+.note-origin .ui-icon { flex-shrink: 0; }
+.capture-tools { padding-top: 12px; }
+.preview-sample.sample-target { position: relative; }
+.sample-target.picking { cursor: crosshair; touch-action: none; user-select: none; }
+.sample-target.picking > * { pointer-events: none; }
+.capture-box { position: absolute; pointer-events: none; border: 2px solid var(--accent); background: color-mix(in srgb,var(--accent) 15%, transparent); }
+@container workflow (max-width: 620px) {
+  .guide-facts { grid-template-columns: minmax(0,1fr); gap: 5px; padding: 12px; }
+  .guide-facts dd+dt { margin-top: 8px; }
+  .guided .guide-actions .button { padding: 5px 8px; font-size: var(--text-m); }
+  .guide-actions .primary { margin-left: 0; }
+  .guide-position { gap: 7px; }
+}
+.guide-example { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin-bottom: 12px; }
+.guide-example > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; border: 1px solid var(--line); background: var(--sidebar); padding: 14px; border-radius: var(--radius-m); font-size: var(--text-m); color: var(--muted); }
+.guide-example strong { font-weight: 400; background: var(--inset); padding: 6px; border-radius: var(--radius-s); }
+.guide-example b { background: var(--selected); color: var(--text); padding: 4px 8px; border-radius: var(--radius-s); }
+.guide-example > div:last-child b { background: var(--red-bg); color: var(--red); }
+.noted-element { outline: 2px solid var(--accent); outline-offset: 3px; }
+.guide-sheet .button { min-height: 32px; }
+.guide-actions { position: sticky; bottom: -18px; background: var(--base); padding-bottom: 12px; }
+.guide-example strong { white-space: nowrap; }
+.guide-nav .quiet { font-size: var(--text-m); }
+@container workflow (max-width: 430px) {
+  .guide-nav { margin-left: 0; }
+  .guide-actions { gap: 5px; }
+  .guide-actions .button { padding-inline: 5px; }
+  .guide-example > div { align-content: space-between; }
+}
+@media (max-height: 580px) {
+  .guide-sheet h2 { margin-bottom: 8px; }
+  .guide-actions { padding-block: 6px; bottom: -8px; }
+  .guide-example { gap: 6px; margin-bottom: 6px; }
+  .guided .guide-facts { grid-template-columns: max-content minmax(0,1fr); gap: 6px 12px; }
+  .guided .guide-facts dd+dt { margin-top: 0; }
+}
+@media (max-height: 680px) {
+  .guided > .body { padding-top: 12px; }
+  .guide-meter { margin-bottom: 12px; }
+  .guide-facts { gap: 6px 12px; padding: 10px 12px; }
+  .guide-example > div { padding: 6px 10px; }
+  .guide-evidence { margin-block: 10px; }
+}
 </style>
 </head>
 <body>
@@ -1300,7 +1387,7 @@ small.check-hint {
   </header>
   <div class="proto-body">
     <h2>Prüffluss · #03</h2>
-    <div class="demo-states"><button class="button" data-scenario="">Erstprüfung</button><button class="button" data-scenario="incident">Unerwartete Zustellung</button><button class="button" data-scenario="diff=0&files&topics">Nach Anforderung</button><button class="button" data-scenario="again&diff=0&unseen&files">Weiterprüfen</button><button class="button" data-scenario="commit&open">Veralteter Stand</button><button class="button" data-scenario="checking">Prüfungen laufen</button><button class="button" data-scenario="drift">Auftrag geändert</button><button class="button" data-scenario="compare">Entwurfsvergleich</button><button class="button" data-scenario="waiting">Rückfrage offen</button><button class="button" data-scenario="again">Wiederprüfung</button><button class="button" data-scenario="ready">Alles nachgewiesen</button></div>
+    <div class="demo-states"><button class="button" data-scenario="guide=1">Geführte Prüfung</button><button class="button" data-scenario="series">Prüfserie</button><button class="button" data-scenario="">Erstprüfung</button><button class="button" data-scenario="incident">Unerwartete Zustellung</button><button class="button" data-scenario="diff=0&files&topics">Nach Anforderung</button><button class="button" data-scenario="again&diff=0&unseen&files">Weiterprüfen</button><button class="button" data-scenario="commit&open">Veralteter Stand</button><button class="button" data-scenario="checking">Prüfungen laufen</button><button class="button" data-scenario="drift">Auftrag geändert</button><button class="button" data-scenario="compare">Entwurfsvergleich</button><button class="button" data-scenario="waiting">Rückfrage offen</button><button class="button" data-scenario="again">Wiederprüfung</button><button class="button" data-scenario="ready">Alles nachgewiesen</button></div>
     <p>Simulierte Prüfungen und Freigaben. Der Wechsel lädt das Beispiel neu.</p>
     <p>Fünf Tickets aus diesem Repo (zwei echte, drei aus dem Epic selbst), Belege, Diffs und Sessions erfunden. Nichts wird gespeichert.</p>
     <h2>Daten</h2>
@@ -1662,6 +1749,7 @@ const clone = (v) => JSON.parse(JSON.stringify(v))
 let S
 function reset() {
   S = {
+    guided:false, series:null, guides:{}, contextDrafts:{},
     view: 'backlog', ticket: null, diff: null, mode: 'diff', panel: false,
     opts: Object.fromEntries(OPT_KEYS.map((k) => [k, false])),
     expanded: false, collapsed: [], notes: clone(NOTES0), seen: {}, byTopic: false, topic: null, unseenOnly: false, incident: false, suggestion: 'new', guardRunning: false,
@@ -1737,6 +1825,7 @@ function changedBrief(t) { return t.main && S.drift && !S.agreed }
 function proofFor(t, i) {
   const wt = worktreeOf(t)
   const key = t.id + ':' + i
+  if (t.id==='pruefliste/01') return {state:'ok',source:'Minimap',text:'Prüfliste · Test bestanden',sha:wt.head}
   if (!t.main) {
     const b = t.belege === 'gen' ? genBelege(i + 1, wt.head, t.stale ?? [])[i][0] : null
     return { state: !b ? 'missing' : b.sha === wt.head ? 'reported' : 'stale', source: b ? 'Umsetzung' : 'Kein Beleg', text: b?.text ?? '', sha: b?.sha }
@@ -1956,6 +2045,7 @@ function guardDialog(t) {
       <li>Notiz gespeichert · FilePreview.vue:54</li><li>Eintrag im bestehenden Ticket-Chat</li>
       <li>${failed?'Zustellung #17 an Review · ohne Sendeaktion':'Warteschlange unverändert · kein Agent gestartet'}</li>
     </ol></details>` : ''}`,
+    (columnOf(t)==='verify' ? noteButton(contextRef(t,'Schutzbedingung · Zustellung','guard')) : '') +
     (known && columnOf(t)==='verify' ? act('data-repeat-guard','Erneut prüfen') : '') +
     (failed && columnOf(t)==='verify' ? act('data-finding="guard"','Beanstanden') : ''))
 }
@@ -1969,7 +2059,7 @@ function testChangeDialog(t) {
     <p class="detail">${corrected?'Nacharbeit · Die Prüfung wurde wieder aktiviert.':'Test ausgesetzt · Die letzte Ausführung hat diese Erwartung übersprungen.'}</p>
     <p class="question"><strong>file-diff.test.ts</strong> · Obergrenze</p>
     <p class="detail">${corrected?'5.001 Zeilen · „Zu groß“ geprüft':'Kein Test für 5.001 Zeilen in dieser Datei'}</p>`,
-    buttons +
+    (columnOf(t)==='verify' ? noteButton(contextRef(t,'Test · DiffView.test.ts','test')) : '') + buttons +
     (!corrected && columnOf(t)==='verify' ? act('data-finding="test"','Beanstanden') : ''))
 }
 function flagFinding(t, type) {
@@ -2091,11 +2181,13 @@ function reviewRow(t) {
 function section(id, title, count, body) {
   const collapsed = S.collapsed.includes(id)
   return `<section class="section ${collapsed ? 'collapsed' : ''}">
-    <div class="section-head"><h2><button type="button" class="section-toggle" data-collapse="${id}" aria-expanded="${!collapsed}">${icon('right', 'chev')} ${esc(title)} <span class="count">${count}</span></button></h2></div>
+    <div class="section-head"><h2><button type="button" class="section-toggle" data-collapse="${id}" aria-expanded="${!collapsed}">${icon('right', 'chev')} ${esc(title)} <span class="count">${count}</span></button></h2>${id==='review' && count ? seriesEntry() : ''}</div>
     ${collapsed ? '' : body}
   </section>`
 }
 
+const EPIC_NAMES = {"agentic-development": "Agentic Development", "pruefen-und-abnehmen": "Prüfen und Abnehmen", "early-access-release": "Early-Access-Release", "feature-backlog": "Feature Backlog", "integrations": "Integrations", "releasing-and-publishing": "Releasing and publishing"}
+const EPIC_BY_FEATURE = {"aenderungen-pruefen": "pruefen-und-abnehmen", "agent-and-session-organization": "agentic-development", "agent-inbox": "agentic-development", "always-on-agents": "agentic-development", "design-studio": "agentic-development", "dreaming-and-agentic-improvement": "agentic-development", "git": "integrations", "git-integration": "early-access-release", "github": "integrations", "live-prototyping-and-designing": "agentic-development", "pruefliste": "pruefen-und-abnehmen", "release": "early-access-release", "release-workflow": "releasing-and-publishing", "setup-onboarding": "early-access-release", "updates": "releasing-and-publishing", "verified-delivery": "pruefen-und-abnehmen", "workflow-board": "feature-backlog", "worktree-management": "agentic-development"}
 const SHOWN = 8
 function reviewSection() {
   const list = reviewList()
@@ -2305,6 +2397,13 @@ function confirmNotes(t, id) {
   if (!items.length || columnOf(t)!=='verify') return
   S.confirmed = {ticket:t.id, ids:items.map(n=>n.id)}
   for (const n of items) n.state='done'
+  if (S.guided) {
+    const guide=S.guides[t.id]
+    if (items.some(n=>guide.steps[guide.index]?.id==='fix-'+n.id)) guide.index++
+    render()
+    app.querySelector('#guide-title')?.focus()
+    return
+  }
   render()
   const next = app.querySelector('[data-correction], [data-resolve]:not([data-resolve="all"])')
   const target = next ?? app.querySelector('[data-undo-confirm]') ?? app.querySelector('[data-review=overview]')
@@ -2352,6 +2451,11 @@ function reviewAction(t,d,close) {
     confirmNotes(t,d.resolve)
   } else if ('undoConfirm' in d && S.confirmed?.ticket===t.id) {
     for (const n of ticketNotes(t)) if (S.confirmed.ids.includes(n.id)) n.state='ready'
+    if (S.guided) {
+      const guide = S.guides[t.id]
+      const index = guide.steps.findIndex(item=>S.confirmed.ids.some(id=>item.id==='fix-'+id))
+      if (index!==-1) guide.index=index
+    }
     S.confirmed=null
     render()
     app.querySelector('[data-correction], [data-resolve]:not([data-resolve="all"])')?.focus()
@@ -2361,6 +2465,10 @@ function reviewAction(t,d,close) {
 function refreshReview() {
   if (S.view!=='review' || !S.ticket) return
   const t = ticketById(S.ticket)
+  if (S.guided) {
+    app.innerHTML=guidePage(t)
+    return
+  }
   const current = app.querySelector('.review-page .title-row .actions')
   if (!current) return
   current.innerHTML = reviewActions(t)
@@ -2409,12 +2517,13 @@ function continueReading() {
 }
 
 function noteAddress(n, full = false) {
+  if (n.context) return n.context.label+' · '+n.context.head
   if (n.ticket) return 'Gesamtes Ticket'
   return `${full ? n.file : n.file.split('/').pop()}:${n.line} (${noteSide(n.kind)})`
 }
 function ticketNoteEditor(draft) {
   return `<form class="ticket-note-editor" id="ticket-note-editor">
-    <label class="field"><span>Gesamtes Ticket · Entwurf</span>
+    <label class="field"><span>${esc(noteAddress(draft))} · Entwurf</span>
       <textarea name="text" rows="3" required aria-label="Prüfnotiz für das gesamte Ticket">${esc(draft.text)}</textarea>
     </label>
     <div class="actions">
@@ -2434,7 +2543,7 @@ function reviewNotes(notes, available) {
   }
   const editable = columnOf(ticketById(S.ticket)) === 'verify'
   const ticketRows = general.map((n) => `<li class="ticket-note">
-    <span class="note-text">${esc(n.text)}${n.draft ? ' · Entwurf' : noteAction(n)}</span>
+    <span class="note-text">${n.context ? `<button class="inline-link note-origin" data-context-source="${n.id}">${esc(noteAddress(n))} ${icon('arrow')}</button>` : ''}${esc(n.text)}${n.draft ? ' · Entwurf' : noteAction(n)}</span>
     <div class="actions">${n.draft ? '' : chatButton(n)}
       ${editable && noteState(n)==='open' ? `<button type="button" class="button quiet" data-edit-ticket-note="${n.id}" ${draft ? 'disabled' : ''}>Bearbeiten</button>
       <button type="button" class="button quiet danger-text" data-delete-ticket-note="${n.id}">Löschen</button>` : ''}</div>
@@ -2458,7 +2567,7 @@ function reviewNotes(notes, available) {
     ${editable && S.confirmed?.ticket===S.ticket ? undoConfirmation() : ''}
     ${editable && notes.some((n)=>n.state==='ready') ? `<div class="batch">${act('data-resolve="all"','Alle Korrekturen bestätigen')}</div>` : ''}
     ${draft ? ticketNoteEditor(draft) : ''}
-    ${ticketRows ? `<section class="note-group"><h3>${icon('ticket')} Gesamtes Ticket</h3><ul>${ticketRows}</ul></section>` : ''}
+    ${ticketRows ? `<section class="note-group"><h3>${icon('ticket')} Ticket und Prüfungen</h3><ul>${ticketRows}</ul></section>` : ''}
     ${files}
     ${!notes.length && !draft ? '<p class="no-notes">Keine Prüfnotizen</p>' : ''}
   </div></div>`
@@ -2516,6 +2625,7 @@ function stepInfo(step, index) {
     ${step.detail ? `<p>${esc(step.detail)}</p>` : ''}
     ${step.command ? `<code>${esc(step.command)}</code>` : ''}
     <div class="run-actions">
+      ${columnOf(ticketById(S.ticket))==='verify' ? noteButton(contextRef(ticketById(S.ticket),'Runbook · '+step.name,'run-'+index)) : ''}
       <label class="field"><span class="caption">Status · manuell</span><select data-step-status>${select}</select></label>
       ${step.command ? '<button class="button" data-copy-command>Befehl kopieren</button>' : ''}
       <button class="button" data-edit-step>Bearbeiten</button>
@@ -2631,8 +2741,10 @@ function reviewPage(t) {
     : current === 'runbook' ? runbookPage(t) : reviewOverview(t)
   return `<div class="workflow"><div class="workflow-page with-back review-page">
     <header>
-      <nav class="crumbs"><button class="button quiet" data-nav="backlog">${icon('back')} Feature Backlog</button>
+      <div class="guide-head"><nav class="crumbs"><button class="button quiet" data-nav="backlog">${icon('back')} Feature Backlog</button>
         <span class="sep">/</span> ${esc(featureTitle(t.feature))}</nav>
+        ${active ? `<button class="button quiet" data-guide-start>${inSeries()?'Zur Serie':S.guides[t.id]?'Geführt fortsetzen':'Geführt prüfen'} ${icon('right')}</button>` : ''}
+      </div>
       <div class="title-row"><div class="heading"><h1 id="ticket-title" tabindex="-1"><span class="ticket-number">#${esc(t.num)}</span> ${esc(titleOf(t))}</h1></div>
         <div class="actions">${actions}</div></div>
       <div class="review-meta">
@@ -2988,9 +3100,14 @@ function render() {
     ? `#${esc(ticketById(S.undo.ticket).num)} abgenommen · ${act('data-undo','Rückgängig')}` : ''
   document.getElementById('side').innerHTML = sideNav()
   renderChat()
+  if (S.view === 'finished') { app.innerHTML = finishPage(); return syncHash() }
   if (S.view === 'sessions') { app.innerHTML = sessionsPage(); return syncHash() }
   if (S.view === 'review' && S.ticket) {
     const t = ticketById(S.ticket)
+    if (S.guided && columnOf(t)==='verify') {
+      app.innerHTML=guidePage(t)
+      return syncHash()
+    }
     app.innerHTML = reviewPage(t)
 
     applyFileFilter()
@@ -3008,6 +3125,7 @@ function syncHash() {
   if (S.view === 'sessions') p.set('view', 'sessions')
   if (S.view === 'review' && S.ticket) {
     p.set('ticket', S.ticket)
+    if (S.guided) p.set('guide',String(guideOf(ticketById(S.ticket)).index+1))
     if (S.incident && S.ticket===mainId) p.set('incident','')
     if (S.clean && S.ticket===mainId) p.set('ready','')
     if (S.drift && S.ticket===mainId) p.set('drift','')
@@ -3063,11 +3181,412 @@ function refreshDiff(focus) {
   document.getElementById('diff-files').scrollTop = filesTop
   app.querySelector(focus)?.focus({ preventScroll: true })
 }
-function openTicket(id) {
+function openTicket(id,guided=false) {
+  S.guided=guided
   if (S.view === 'backlog') S.backlogTop = app.querySelector('.body').scrollTop
   Object.assign(S, { view: 'review', ticket: id, chat: null, diff: null, byTopic:false, topic:null, unseenOnly:false, notesTop: 0, fileQuery: '', editing: null, mode: 'diff', allProofs: false, notesOpen: false, bookOpen: false, currentStep: -1, stepQuery: '', pending: false })
   render()
   document.getElementById('ticket-title')?.focus({ preventScroll: true })
+}
+
+/* Prüfserie im aktuellen Tab. Die Auswahl ist fest, die Befunde bleiben aktuell. */
+function inSeries() {
+  return S.series && S.series.active && S.series.ids[S.series.index] === S.ticket
+}
+function seriesEntry() {
+  const batch = S.series
+  if (batch?.ids.some(id => columnOf(ticketById(id)) === 'verify')) {
+    return `<div class="series-entry">${act('data-series-setup','Neue Auswahl')}${act('data-resume-series','Prüfung fortsetzen')}</div>`
+  }
+  return '<button class="button compact series-entry" data-series-setup>Prüfung starten '+icon('arrow')+'</button>'
+}
+function seriesSetup() {
+  const list = reviewList()
+  const items = list.map(t => ({
+    t, ready:!concerns(t).length, again:!!lastRound(t),
+    epic:EPIC_BY_FEATURE[t.feature] || '', text:[t.feature,featureTitle(t.feature),titleOf(t),'#'+t.num].join(' ').toLowerCase()
+  }))
+  const options = (values, label) => [...new Set(values.filter(Boolean))]
+    .sort((a,b)=>label(a).localeCompare(label(b),'de'))
+    .map(v => `<option value="${esc(v)}">${esc(label(v))}</option>`).join('')
+  let selected = []
+  const dlg = dialog({
+    title:'Prüfserie zusammenstellen',
+    body:`<label class="field"><span class="caption">Ticket oder Feature</span><input autofocus type="search" name="query" placeholder="Titel, Nummer oder Feature …"></label>
+      <label class="field"><span class="caption">Auswahl</span><select name="scope">
+        <option value="all">Alle Tickets</option><option value="attention">Entscheidungen erforderlich</option>
+        <option value="ready">Bereit zur Abnahme</option><option value="again">Nacharbeit eingetroffen</option>
+      </select></label>
+      <div class="series-filters"><label class="field"><span class="caption">Epic</span><select name="epic"><option value="">Alle Epics</option>${options(items.map(x=>x.epic),id=>EPIC_NAMES[id]??id)}</select></label>
+      <label class="field"><span class="caption">Feature</span><select name="feature"><option value="">Alle Features</option>${options(items.map(x=>x.t.feature),featureTitle)}</select></label></div>
+      <div class="series-preview" aria-live="polite"></div>`,
+    actions:cancelBtn+'<button type="submit" class="button primary">Serie starten</button>',
+    onSubmit() {
+      if (!selected.length) return false
+      S.series = { ids:selected.map(t=>t.id), index:0, active:true }
+      enterGuided(selected[0].id)
+    }
+  })
+  const fields = dlg.querySelector('form').elements
+  function update() {
+    const q = fields.query.value.trim().toLowerCase()
+    const features = new Set(items.filter(x=>!fields.epic.value || fields.epic.value===x.epic).map(x=>x.t.feature))
+    for (const option of fields.feature.options) option.hidden=!!option.value && !features.has(option.value)
+    if (!features.has(fields.feature.value)) fields.feature.value=''
+    const mode = fields.scope.value
+    selected = items.filter(x =>
+      (!fields.epic.value || fields.epic.value===x.epic) &&
+      (!fields.feature.value || fields.feature.value===x.t.feature) && x.text.includes(q) &&
+      (mode==='all' || (mode==='attention' && !x.ready) || (mode==='ready' && x.ready) || (mode==='again' && x.again))
+    ).map(x=>x.t)
+    dlg.querySelector('[type=submit]').disabled = !selected.length
+    dlg.querySelector('.series-preview').innerHTML = selected.length
+      ? `<b>${plural(selected.length,'Ticket','Tickets')}</b> · längste Wartezeit zuerst
+        <ol>${selected.slice(0,4).map(t=>`<li>#${esc(t.num)} ${esc(titleOf(t))}</li>`).join('')}</ol>
+        ${selected.length>4 ? 'und '+(selected.length-4)+' weitere' : ''}`
+      : 'Keine passenden Tickets'
+  }
+  dlg.addEventListener('input',update)
+  update()
+}
+function enterGuided(id) {
+  openTicket(id,true)
+  app.querySelector('#guide-title')?.focus({preventScroll:true})
+}
+function advanceSeries(t) {
+  const batch = S.series
+  S.guided=false
+  if (!inSeries() || t.id!==S.ticket) return false
+  batch.last = {id:t.id, state:columnOf(t)}
+  batch.index = batch.ids.findIndex((id,i)=>i>batch.index && columnOf(ticketById(id))==='verify')
+  if (batch.index>=0) enterGuided(batch.ids[batch.index])
+  else {
+    batch.active=false
+    S.view='finished'
+    S.ticket=null
+    S.chat=null
+    render()
+  }
+  return true
+}
+function finishPage() {
+  const batch=S.series
+  const accepted=batch.ids.filter(id=>S.moved[id]==='closed').length
+  const returned=batch.ids.filter(id=>S.moved[id]==='build').length
+  return `<div class="workflow"><div class="workflow-page with-back">
+    <header><nav class="crumbs">${act('data-nav="backlog"',icon('back')+' Feature Backlog')}</nav>
+      <h1 id="ticket-title" tabindex="-1">Prüfserie abgeschlossen</h1></header>
+    <div class="body"><p>${accepted} abgenommen · ${returned} zurückgegeben</p>
+      <ul class="review-list">${batch.ids.map(id=>{
+        const t=ticketById(id)
+        return `<li><button class="series-outcome" data-open-ticket="${esc(id)}"><span>${esc(featureTitle(t.feature))} · #${esc(t.num)} ${esc(titleOf(t))}</span><b>${S.moved[id]==='closed'?'Abgenommen':'Zurückgegeben'}</b></button></li>`
+      }).join('')}</ul></div></div></div>`
+}
+function guideTasks(t) {
+  const s=proofSummary(t), d=decisionFor(t,s), tasks=[]
+  const add=(id,kind,title,want,found,action,ref)=>tasks.push({id,kind,title,want,found,action,ref})
+  if (d.guard==='failed') add('guard','Schutzbedingung','Notiz speichern, ohne zu senden','0 neue Zustellungen','1 unerwartete Zustellung an Review',act('data-guard','Protokoll prüfen'),'Schutzbedingung · Zustellung')
+  if (changedBrief(t)) add('brief','Auftrag','Änderungen am Auftrag prüfen','Freigegebener Entwurf v1','1 geändert · 1 hinzugefügt · 1 entfernt',act('data-brief','Auftrag vergleichen'),'Auftragsstand v1')
+  if (d.stale) add('stale','Prüfstand','Frühere Nachweise prüfen',HEAD,plural(d.stale,'veralteter Nachweis','veraltete Nachweise'),act('data-stand','Stand vergleichen'),'Prüfstand')
+  if (d.pending.length) add('chat','Rückfrage',pendingText(t),'Antwort vor der Entscheidung',d.pending[0].text,act('data-linked-chat','Chat öffnen'),'Offene Rückfrage')
+  if (d.unavailable) add('unknown','Prüfstand',changesOf(t).word ?? 'Stand unbekannt',
+    SMALL_TEXT[t.id]?.b ?? titleOf(t),s.total ? s.total+' Kriterien · kein verlässlicher Vergleich möglich' : 'Keine Abnahmekriterien',
+    act('data-guide-details','Kriterien ansehen'),'Prüfstand')
+  for (const n of d.ready) {
+    const [title,detail,action]=correctionInfo(n)
+    add('fix-'+n.id,'Korrektur',title,n.text,detail,act('data-correction="'+n.id+'"',action),noteAddress(n))
+  }
+  const criteria=criteriaOf(t)
+  if (!d.unavailable) s.states.forEach((state,i)=>{
+    if (['ok','unknown','stale'].includes(state)) return
+    const b=s.proofs[i]
+    const action = !t.main ? '' : i===2 && state==='failed' ? act('data-compare','Entwurf vergleichen')
+      : i===6 && !fixed(t) ? act('data-test-change','Teständerung öffnen') : act('data-proof="'+i+'"','Prüfung öffnen')
+    const name=b.name ?? 'Kriterium '+(i+1)
+    add('c'+i,statusLabels[state],b.expected ?? name,criteria[i].label,b.text || 'Kein Beleg',action,'Kriterium '+(i+1)+' · '+name)
+  })
+  if (outside(t)) add('scope','Zusatzänderung','package-lock.json','Änderungen innerhalb des Auftrags','Keiner Anforderung zugeordnet',act('data-scope','Begründung ansehen'),'Zusatzänderung · package-lock.json')
+  if (t.main && S.depth===2 && S.manual!==worktreeOf(t)?.head) add('risk','Manuell','Fachliche Prüfung','Bestätigung des aktuellen Stands','Bestätigung steht aus',act('data-confirm-risk','Fachlich bestätigen'),'Fachliche Prüfung')
+  if (openNotes(t).some(n=>noteState(n)!=='ready' && !n.context)) add('notes','Rückmeldungen','Offene Prüfnotizen','Rückmeldungen vor der Entscheidung sichten',openNotes(t).map(n=>n.text).join('\n'),act('data-jump-notes','Notizen ansehen'),'Prüfnotizen')
+  return tasks
+}
+function guideOf(t) {
+  const work=guideTasks(t)
+  const g=S.guides[t.id] ??= {index:0, steps:[], marks:{}}
+  for (const item of work) {
+    const i=g.steps.findIndex(old=>old.id===item.id)
+    if(i===-1) g.steps.push(item)
+    else g.steps[i]=item
+  }
+  for(const item of g.steps) {
+    item.resolved=!work.some(x=>x.id===item.id)
+    if(item.resolved) item.action=''
+  }
+  return g
+}
+function guidePage(t) {
+  const g=guideOf(t), length=g.steps.length
+  const pos=g.index, item=g.steps[pos], batch=inSeries()?S.series:null
+  const marks={seen:'Gesichtet',later:'Zurückgestellt',flag:'Beanstandet'}
+  const active=item && !item.resolved
+  const progress=g.steps.map((x,i)=>`<span class="${i===pos?'here':x.resolved?'seen':g.marks[x.id]??''}"></span>`).join('')
+  const remaining=concerns(t)
+  const outcome=batch?.last
+  const demo = item?.id==='c2' && !item.resolved && item.kind==='Abweichung'
+  const noteCount = item ? ticketNotes(t).filter(n=>n.context?.key===item.id).length : 0
+  const context=item ? contextRef(t,item.ref,item.id) : null
+  return `<div class="workflow"><div class="workflow-page with-back review-page guided">
+    <header>
+      <div class="guide-head"><nav class="crumbs"><button class="button quiet" data-guide-pause>${icon('back')} Feature Backlog</button>
+        <span class="sep">/</span> ${esc(featureTitle(t.feature))}</nav>
+        <span>${batch?'Ticket '+(batch.index+1)+' von '+batch.ids.length:'Geführte Prüfung'}</span>
+        ${act('data-guide-pause','Pausieren')}</div>
+      <div class="title-row"><div class="heading"><h1 id="ticket-title" tabindex="-1"><span class="ticket-number">#${esc(t.num)}</span> ${esc(titleOf(t))}</h1></div>
+      ${act('data-guide-details','Detailansicht')}</div>
+      ${outcome ? `<span class="guide-last">${esc(featureTitle(ticketById(outcome.id).feature))} · #${esc(ticketById(outcome.id).num)} ${outcome.state==='closed'?'abgenommen':'zurückgegeben'}</span>` : ''}
+    </header>
+    <div class="body"><section class="guide-sheet">
+      ${S.confirmed?.ticket===t.id ? undoConfirmation() : ''}
+      ${item ? `<div class="guide-position"><b>Punkt ${pos+1} von ${length}</b><span>${item.resolved?'Erneut geprüft':marks[g.marks[item.id]] ?? item.kind}</span>
+        <div class="guide-nav"><button type="button" class="button quiet" data-guide-index="${length}">Übersicht</button><button class="button" aria-label="Voriger Punkt" data-guide-move="-1" ${pos?'':'disabled'}>${icon('left')}</button>
+        <button class="button" aria-label="Nächster Punkt" data-guide-move="1">${icon('right')}</button></div>
+      </div>
+      <div class="guide-meter">${progress}</div>
+      <h2 tabindex="-1" id="guide-title">${esc(item.title)}</h2>
+      ${demo ? `<div class="guide-example">
+        <div><span>Entwurf · nächste Datei</span><strong>Diff <b>Datei</b></strong></div>
+        <div><span>Umsetzung · nächste Datei</span><strong><b>Diff</b> Datei</strong></div>
+      </div>` : ''}
+      <dl class="guide-facts"><dt>${item.kind==='Korrektur'?'Prüfnotiz':'Vereinbart'}</dt><dd>${esc(demo?'Der gewählte Modus bleibt auch beim Wechsel mit den Pfeiltasten erhalten.':item.want)}</dd>
+        <dt>${item.resolved?'Stand':'Beobachtet'}</dt><dd>${item.resolved?'In der aktuellen Prüfung nicht mehr offen.':esc(item.found)}</dd></dl>
+      <div class="guide-evidence">${item.action}
+        ${active ? noteButton(context,'Prüfnotiz') : ''}
+        ${noteCount ? act('data-jump-notes',plural(noteCount,'Notiz öffnen','Notizen öffnen')) : ''}
+      </div>
+      <div class="guide-actions">
+        ${active ? act('data-guide-flag','Beanstanden') + act('data-guide-mark="later"','Später prüfen') : ''}
+        <button class="button primary" data-guide-mark="seen">${pos+1===length?'Zur Entscheidung':'Geprüft und weiter'} ${icon('arrow')}</button>
+      </div>` :
+      `<h2 tabindex="-1" id="guide-title">${remaining.length?'Entscheidung zum Ticket':'Bereit zur Abnahme'}</h2>
+        ${length ? `<ul class="guide-summary">${g.steps.map((x,i)=>`<li><button data-guide-index="${i}"><span>${esc(x.title)}</span><b>${x.resolved?'Erneut geprüft':marks[g.marks[x.id]]??'Nicht gesichtet'}</b></button></li>`).join('')}</ul>` : ''}
+        ${remaining.length ? `<p class="guide-counts">${remaining.map(esc).join(' · ')}</p>` : `<p>Alle ${proofSummary(t).total} Kriterien nachgewiesen.</p>`}
+        <div class="guide-actions">
+          ${length ? act('data-guide-index="0"','Punkte ansehen') : ''}
+          ${batch && batch.index+1<batch.ids.length ? act('data-guide-skip','Ticket zurückstellen') : ''}
+          <button class="button${remaining.length?' primary':''}" data-dialog="return">Zurückgeben …</button>
+          <button class="button${remaining.length?'':' primary'}" data-dialog="accept">Abnehmen</button>
+        </div>`}
+    </section></div></div></div>`
+}
+
+/* Kontext bleibt an der ursprünglichen Fassung, auch nach einer Korrektur. */
+function contextRef(t,label,key) {
+  return {label,key,head:worktreeOf(t)?.head ?? 'Stand unbekannt'}
+}
+function noteButton(ref,label='Prüfnotiz') {
+  return `<button type="button" class="button compact" data-context="${esc(ref.key)}" data-label="${esc(ref.label)}">${icon('note')} ${label}</button>`
+}
+function annotate(ref,flag=false) {
+  const t=ticketById(S.ticket)
+  if (columnOf(t)!=='verify') return
+  const draftKey=[t.id,ref.head,ref.key,ref.label].join('|')
+  const previous = S.contextDrafts[draftKey] ?? ''
+  const box=dialog({
+    title:flag?'Beanstandung festhalten':'Prüfnotiz hinzufügen',
+    body:`<div class="source-caption">${esc(ref.label)}<br><code>#${esc(t.num)} · ${esc(ref.head)}</code></div>
+      <label class="field"><span class="caption">${flag?'Was muss sich ändern?':'Prüfnotiz'}</span>
+        <textarea name="body" rows="4" required autofocus>${esc(previous)}</textarea></label>`,
+    actions:cancelBtn+`<button class="button primary" type="submit" ${previous.trim()?'':'disabled'}>${flag?'Speichern und weiter':'Speichern'}</button>`,
+    onSubmit(form) {
+      const text=form.elements.body.value.trim()
+      if (!text) return false
+      const n={ticket:t.id,id:'n'+crypto.randomUUID(),context:ref,text,when:'jetzt'}
+      S.notes.push(n)
+      delete S.contextDrafts[draftKey]
+      recordNote(t.id,n,'Prüfnotiz')
+      if (flag) markPoint(t,'flag')
+      else {
+        if (!S.guided) {
+          rememberReading()
+          S.notesOpen=true; S.diff=null; S.bookOpen=false
+        }
+        render()
+        app.querySelector('[data-context-id="'+n.id+'"]')?.scrollIntoView({block:'nearest'})
+      }
+    }
+  })
+  const field=box.querySelector('textarea')
+  field.oninput=()=>{
+    S.contextDrafts[draftKey]=field.value
+    box.querySelector('[type=submit]').disabled=!field.value.trim()
+  }
+  field.onkeydown=e=>{
+    if ((e.ctrlKey || e.metaKey) && e.key==='Enter') {e.preventDefault();field.form.requestSubmit()}
+  }
+}
+function contextSource(t,n) {
+  const ref=n.context
+  if (!ref) return
+  if (ref.head!==(worktreeOf(t)?.head ?? 'Stand unbekannt')) {
+    inspection('Ursprünglicher Bezug',`<p class="question">${esc(ref.label)}</p><p class="detail">${esc(ref.head)} · früherer Stand</p><p class="review-text">${esc(n.text)}</p>`,lastRound(t)?act('data-history','Prüfstände'):'')
+    return
+  }
+  if (/^c\d+$/.test(ref.key)) { proofDialog(t,+ref.key.slice(1));return }
+  if (ref.key.startsWith('run-')) {
+    S.currentStep=+ref.key.slice(4)
+    S.stepQuery='';S.pending=false;S.notesOpen=false;S.bookOpen=true;S.diff=null;render()
+    return
+  }
+  if (ref.capture) {
+    compareDialog(t,ref.capture.mode)
+    Object.assign(S.comparison,ref.capture)
+    drawCompare(document.querySelector('dialog'),t)
+    return
+  }
+  if (ref.key==='test') {testChangeDialog(t);return}
+  if (ref.key==='guard') {guardDialog(t);return}
+  if (ref.key==='brief') {briefDialog(t);return}
+  if (ref.key==='scope' && outside(t)) {scopeDialog(t);return}
+  if (ref.key==='chat' && S.chats[t.id]) {showChat(t.id,n.id);return}
+  inspection('Bezug der Prüfnotiz',`<p class="question">${esc(ref.label)}</p><p class="detail">${esc(ref.head)}</p><p class="review-text">${esc(n.text)}</p>`)
+}
+function markPoint(t,mark) {
+  const g=guideOf(t)
+  const item=g.steps[g.index]
+  if (!item) return
+  if (g.marks[item.id]!=='flag' || mark==='flag') g.marks[item.id]=mark
+  g.index++
+  render()
+  app.querySelector('#guide-title')?.focus({preventScroll:true})
+}
+function pauseGuide() {
+  if (inSeries()) S.series.active=false
+  else if (!S.series || !S.series.ids.some(id=>columnOf(ticketById(id))==='verify')) {
+    S.series={ids:[S.ticket],index:0,active:false}
+  }
+  S.guided=false
+  Object.assign(S,{ view:'backlog',ticket:null,chat:null,diff:null,editing:null })
+  render()
+  app.querySelector('[data-resume-series], [data-series-setup]')?.focus({preventScroll:true})
+}
+function guideAction(d,el) {
+  if ('seriesSetup' in d) { seriesSetup(); return true }
+  if ('resumeSeries' in d) {
+    const b=S.series
+    if (!b.ids[b.index] || S.moved[b.ids[b.index]]) b.index=b.ids.findIndex(id=>columnOf(ticketById(id))==='verify')
+    if (b.index>=0) { b.active=true; enterGuided(b.ids[b.index]) }
+    return true
+  }
+  if (!S.ticket) return false
+  const t=ticketById(S.ticket)
+  if ('guideSkip' in d && inSeries()) {
+    const b = S.series
+    b.ids.push(...b.ids.splice(b.index,1))
+    b.last=null
+    enterGuided(b.ids[b.index])
+    return true
+  }
+  if ('guideStart' in d) {
+    rememberReading()
+    S.guided=true; S.notesOpen=false; S.diff=null; S.bookOpen=false
+    render()
+    app.querySelector('#guide-title')?.focus({preventScroll:true})
+  } else if ('guideDetails' in d) {
+    S.guided=false
+    render()
+    document.querySelector('#ticket-title')?.focus()
+  } else if ('guidePause' in d) pauseGuide()
+  else if ('guideMove' in d || 'guideIndex' in d) {
+    const g=guideOf(t)
+    g.index=Math.max(0,Math.min(g.steps.length,d.guideMove?g.index+Number(d.guideMove):Number(d.guideIndex)))
+    render()
+    app.querySelector('#guide-title')?.focus({preventScroll:true})
+  } else if ('guideMark' in d) markPoint(t,d.guideMark)
+  else if ('guideFlag' in d) {
+    const g=guideOf(t), item=g.steps[g.index]
+    annotate(contextRef(t,item.ref,item.id),true)
+  } else if ('context' in d) {
+    const ref=contextRef(t,d.label,d.context)
+    if (d.context==='capture') {
+      ref.capture={...clone(S.comparison),picking:false}
+      const area=ref.capture.area
+      ref.label='Dateivorschau · '+FILES[ref.capture.current].path.split('/').pop()+' · '+(ref.capture.element ? 'Ansichtsschalter' : area ? 'Bereich '+area.join(' / ')+' %' : 'Ansicht '+(ref.capture.actual==='file'?'Datei':'Diff'))
+    }
+    el.closest('dialog')?.querySelector('[data-x]').click()
+    annotate(ref)
+  } else if ('contextSource' in d) {
+    contextSource(t,S.notes.find(n=>n.id===d.contextSource))
+  } else if ('pickElement' in d) {
+    Object.assign(S.comparison,{picking:false,area:null,element:!S.comparison.element})
+    drawCompare(el.closest('dialog'),t)
+    document.querySelector('[data-context=capture]').focus()
+  } else if ('pickArea' in d) {
+    S.comparison.element=false
+    S.comparison.picking=!S.comparison.picking
+    drawCompare(el.closest('dialog'),t)
+  } else return false
+  return true
+}
+function bindCapture(box,t) {
+  const c=S.comparison
+  const stage=box.querySelector('#compare-stage')
+  if (columnOf(t)!=='verify') return
+  const target=stage.querySelector('.sample-pair .preview-sample:last-child') ?? stage.querySelector('.preview-sample')
+  target.classList.add('sample-target')
+  const controls=document.createElement('div')
+  controls.className='capture-tools'
+  controls.innerHTML=act('data-pick-element','Ansichtsschalter markieren')+
+    act('data-pick-area',c.picking?'Auswahl abbrechen':'Bereich markieren')+
+    noteButton(contextRef(t,'Dateivorschau','capture'),c.element?'Element kommentieren':c.area?'Bereich kommentieren':'Ansicht kommentieren')
+  stage.append(controls)
+  const mark=document.createElement('span')
+  mark.className='capture-box'
+  mark.hidden=true
+  target.append(mark)
+  const paint=([x,y,w,h])=>{
+    mark.hidden=false
+    Object.assign(mark.style,{left:x+'%',top:y+'%',width:w+'%',height:h+'%'})
+  }
+  if (c.element) target.querySelector('.segmented').classList.add('noted-element')
+  if (c.area) paint(c.area)
+  if (!c.picking) return
+  target.classList.add('picking')
+  target.querySelectorAll('button').forEach(button=>button.disabled=true)
+  target.tabIndex=0
+  target.setAttribute('aria-label','Bereich wählen. Pfeile verschieben, Enter übernimmt.')
+  const point=e=>{
+    const rect=target.getBoundingClientRect()
+    return [Math.round(100*(e.clientX-rect.left)/rect.width),Math.round(100*(e.clientY-rect.top)/rect.height)].map(x=>Math.max(0,Math.min(100,x)))
+  }
+  let from, area=c.area ?? [30,30,40,22]
+  const finish=()=>{
+    c.area=area;c.picking=false
+    drawCompare(box,t)
+    box.querySelector('[data-context=capture]').focus()
+  }
+  target.onpointerdown=e=>{from=point(e);target.setPointerCapture(e.pointerId)}
+  target.onpointermove=e=>{
+    if (!from) return
+    const [x,y]=point(e)
+    area=[Math.min(from[0],x),Math.min(from[1],y),Math.abs(x-from[0]),Math.abs(y-from[1])]
+    paint(area)
+  }
+  target.onpointerup=e=>{
+    const [x,y]=point(e)
+    if (!from || area[2]<3 || area[3]<3 || (from[0]===x && from[1]===y)) area=[Math.max(0,Math.min(76,x-12)),Math.max(0,Math.min(84,y-8)),24,16]
+    finish()
+  }
+  target.onkeydown=e=>{
+    if(e.key==='Enter'){e.preventDefault();finish();return}
+    const step={ArrowLeft:[-4,0],ArrowRight:[4,0],ArrowUp:[0,-4],ArrowDown:[0,4]}[e.key]
+    if(!step) return
+    e.preventDefault()
+    area=[...area]
+    for(let i=0;i<2;i++) area[i]=Math.max(0,Math.min(100-area[i+2],area[i]+step[i]))
+    paint(area)
+  }
+  paint(area)
+  target.focus()
 }
 
 /* ---------- Klicks ---------- */
@@ -3075,6 +3594,11 @@ document.addEventListener('click', (e) => {
   const el = e.target.closest('button')
   if (!el) return
   const d = el.dataset
+  if (guideAction(d,el)) return
+  if (S.guided && ('jumpNotes' in d || 'jumpFile' in d || 'flagScope' in d || 'finding' in d)) {
+    S.guided=false
+    render()
+  }
   if (checkAction(d,el)) return
   if ('chatClose' in d) { showChat(null); return }
   if ('chatList' in d || d.nav === 'inbox') { showChat('list'); return }
@@ -3084,12 +3608,14 @@ document.addEventListener('click', (e) => {
   if ('linkedChat' in d || d.chatNote) { showChat(S.ticket, d.chatNote); return }
   if ('chatTicket' in d || d.chatSource) {
     const id = S.chat
+    S.guided=false
     if (S.ticket !== id) openTicket(id)
     showChat(null)
     Object.assign(S, { notesOpen: true, diff: null, bookOpen: false, editing: null })
     render()
     const note = d.chatSource && S.notes.find((n) => n.id === d.chatSource)
     if (note?.file && changesOf(ticketById(id)).files) app.querySelector(`[data-goto-note="${note.id}"]`)?.click()
+    else if (note?.context) contextSource(ticketById(id),note)
     else if (note) app.querySelector(`[data-chat-note="${note.id}"]`)?.focus()
     else app.querySelector('[data-review=notes]')?.focus()
     return
@@ -3097,6 +3623,8 @@ document.addEventListener('click', (e) => {
   if (d.nav) {
     if (!['backlog', 'sessions'].includes(d.nav)) return
     const id = S.ticket
+    S.guided=false
+    if (S.series) S.series.active=false
     rememberReading()
     Object.assign(S, { view: d.nav, chat: null, ticket: null, diff: null, editing: null })
     render()
@@ -3206,7 +3734,7 @@ document.addEventListener('click', (e) => {
   }
   if ('addTicketNote' in d || d.editTicketNote) {
     const saved = S.notes.find((n) => n.id === d.editTicketNote)
-    S.drafts.push({ id: saved?.id ?? 'n' + crypto.randomUUID(), original: saved?.id, ticket: S.ticket, draft: true, text: saved?.text ?? '' })
+    S.drafts.push({ id: saved?.id ?? 'n' + crypto.randomUUID(), original: saved?.id, context:saved?.context, ticket: S.ticket, draft: true, text: saved?.text ?? '' })
     render()
     app.querySelector('#ticket-note-editor textarea').focus()
     return
@@ -3221,6 +3749,10 @@ document.addEventListener('click', (e) => {
       onSubmit() {
         recordNote(S.ticket, { ...note, text: 'Prüfnotiz entfernt' }, 'Änderung')
         S.notes = S.notes.filter((n) => n.id !== note.id)
+        const guide=S.guides[S.ticket]
+        if (note.context && guide && !S.notes.some(n=>n.ticket===S.ticket && n.context?.key===note.context.key)) {
+          delete guide.marks[note.context.key]
+        }
         render()
       }
     })
@@ -3376,6 +3908,18 @@ document.addEventListener('keydown', (e) => {
     lines[next]?.focus()
     return
   }
+  if (S.guided && !S.panel && !S.chat && !e.altKey && !e.ctrlKey && !e.metaKey && !e.target.matches('input,textarea,select')) {
+    if (e.key==='Escape') { e.preventDefault(); pauseGuide(); return }
+    if (['j','k','ArrowLeft','ArrowRight'].includes(e.key)) {
+      e.preventDefault()
+      const delta=['j','ArrowRight'].includes(e.key)?1:-1
+      const guide=S.guides[S.ticket]
+      if (guide && guide.index+delta>=0 && guide.index+delta<=guide.steps.length) {
+        guideAction({guideMove:String(delta)},e.target)
+      }
+      return
+    }
+  }
   if (e.target.closest('#ticket-note-editor')) {
     if (e.key === 'Escape') { e.preventDefault(); finishTicketNote(false) }
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); finishTicketNote(true) }
@@ -3424,7 +3968,7 @@ function dialog({ title, body, choice = '', actions, narrow = false, onSubmit })
   const close = () => {
     dlg.close()
     dlg.remove()
-    const fallback = app.querySelector('.run-step[aria-current]') ?? document.getElementById('ticket-title')
+    const fallback = app.querySelector('#guide-title, .run-step[aria-current]') ?? document.getElementById('ticket-title')
     const destination = trigger.isConnected && trigger !== document.body ? trigger : fallback
     destination?.focus({ preventScroll: true })
   }
@@ -3485,6 +4029,7 @@ function returnDialog() {
       logWrite(ticketFile(t), `<span class="add">+ stage: build</span>\n…\n## Comments\n${lines.map((l) => `<span class="add">+ ${l}</span>`).join('\n')}`)
       S.returned[t.id] = `<b>2026-12-14, Zurückgegeben</b> — ${esc(reason)}${comment}`
       snapshot(t,reason,chosen)
+      delete S.guides[t.id]
       S.drafts = S.drafts.filter((n) => !selected.includes(n.id))
       S.moved[t.id] = 'build'; S.diff = null; S.notesOpen = false; S.bookOpen = false; S.editing = null
       S.rework[t.id] = form.session.checked
@@ -3492,7 +4037,7 @@ function returnDialog() {
         for (const n of S.notes) if (selected.includes(n.id)) n.state='working'
       }
       if (form.session.checked) logWrite('Session', `Neue Session mit Vorlage „Nacharbeit“ am Ticket ${esc(t.feature)}/${t.num},\nim Worktree ${esc(worktreeOf(t)?.name ?? '–')}${S.linked[t.id] ? '\nKontext: Inbox-Chat zum Ticket' : ''}`)
-      render()
+      if (!advanceSeries(t)) render()
     }
   })
   if (S.returnDraft?.id===t.id) {
@@ -3579,7 +4124,8 @@ function proofDialog(t,i) {
       <dt>Prüfung</dt><dd>${esc(b.method)}</dd>
       <dt>Prüfstand</dt><dd><code>${esc(b.sha ?? 'Unbekannt')}</code></dd>
       ${b.carried ? '<dt>Übernommen</dt><dd>Prüfung und betroffene Dateien unverändert</dd>' : ''}
-    </dl>`, (changesOf(t).files ? act('data-jump-file="'+b.file+'"','Zum Diff') : '') +
+    </dl>`, (columnOf(t)==='verify' ? noteButton(contextRef(t,'Kriterium '+(i+1)+' · '+b.name,'c'+i)) : '') +
+    (changesOf(t).files ? act('data-jump-file="'+b.file+'"','Zum Diff') : '') +
     (i===2 ? act('data-compare','Vergleichen') : '') +
     (i===6 && changesOf(t).files ? act('data-test-change','Teständerung') : '') +
     ((i!==6 || fixed(t)) && !['running','unknown'].includes(b.state) && !worktreeOf(t)?.open ? act('data-repeat="'+i+'"',i === 5 ? 'Manuell prüfen' : 'Prüfung wiederholen') : ''))
@@ -3662,6 +4208,7 @@ function drawCompare(box,t) {
       <span class="sample-result">${changed ? 'Abweichung · Erwartet Datei, angezeigt Diff' : 'Ansicht stimmt überein'}</span>
       <div class="actions">${act('data-sample-reset','Zurücksetzen')}${act('data-sample-next','Nächste Datei ↓')}</div>
     </div>`
+  bindCapture(box,t)
 }
 
 function snapshot(t,reason,chosen) {
@@ -3720,8 +4267,9 @@ function quickAccept(t,quick) {
   const previous = S.moved[t.id]
   logWrite(ticketFile(t), '<span class="add">+ resolved_from: "ready-for-agent"\n+ **Status:** resolved</span>')
   S.moved[t.id]='closed'; S.diff=null; S.notesOpen=false; S.bookOpen=false; S.chat=null; S.editing=null
-  if (quick) S.undo = {ticket:t.id, previous}
   if (quick) {
+    S.undo = {ticket:t.id, previous}
+    S.undoInSeries = inSeries()
     const token = S.undo
     setTimeout(()=>{
       if (S.undo !== token) return
@@ -3730,14 +4278,14 @@ function quickAccept(t,quick) {
       document.querySelector('[data-undo]')?.remove()
     },15000)
   }
-  render()
+  if (!advanceSeries(t)) render()
 }
 function checkAction(d,el) {
   const t = S.ticket && ticketById(S.ticket)
   const close = () => document.querySelector('#dialog-root [data-x]')?.click()
   if ('scenario' in d) {
     const name = d.scenario
-    location.hash='ticket=aenderungen-pruefen/03'+(name ? '&'+name : '')
+    location.hash = name==='series' ? 'series' : 'ticket=aenderungen-pruefen/03'+(name ? '&'+name : '')
     location.reload()
     return true
   }
@@ -3747,7 +4295,12 @@ function checkAction(d,el) {
     S.undo=null
     track('undo')
     logWrite(ticketFile(ticketById(id)), 'Abnahme rückgängig · Verify')
-    openTicket(id)
+    if (S.undoInSeries && S.series?.ids.includes(id)) {
+      S.series.index=S.series.ids.indexOf(id)
+      S.series.active=true
+      S.series.last=null
+      enterGuided(id)
+    } else openTicket(id)
     return true
   }
   if (!t) return false
@@ -3755,6 +4308,7 @@ function checkAction(d,el) {
   if ('layout' in d || 'sampleNext' in d || 'sampleReset' in d || 'sampleMode' in d) {
     const c=S.comparison
     if (d.layout) c.mode=d.layout
+    c.area=null; c.picking=false; c.element=false
     if (d.sampleMode) c.view=c.actual=d.sampleMode
     if ('sampleReset' in d) { c.current=0; c.view=c.actual='file' }
     if ('sampleNext' in d) {
@@ -3876,6 +4430,13 @@ if (S.ticket && hash.has('diff')) S.diff = Math.max(0, Math.min(parseInt(hash.ge
 if (hash.get('mode') === 'file') S.mode = 'file'
 if (hash.get('note') && S.diff !== null) { const f = allFiles()[S.diff]; beginDraft({ file: f.path, line: +hash.get('note'), kind: 'add', text: '' }) }
 syncOpts(); renderLog(); render()
+if (hash.has('guide') && S.ticket) {
+  S.guided=true
+  const g=guideOf(ticketById(S.ticket))
+  g.index=Math.max(0,Math.min(g.steps.length,parseInt(hash.get('guide'),10)-1 || 0))
+  render()
+}
+if (hash.has('series')) seriesSetup()
 if (hash.has('panel')) setPanel(true)
 if (S.ticket && hash.get('dialog') === 'return') returnDialog()
 if (S.ticket && hash.get('dialog') === 'accept') acceptDialog(true)
