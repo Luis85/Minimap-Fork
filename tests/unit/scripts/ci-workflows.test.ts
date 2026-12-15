@@ -77,7 +77,7 @@ describe('Electron-E2E in CI (technik/226)', () => {
     expect(runs(platform).filter(([, run]) => run.startsWith('node tests/e2e/run.mjs'))).toEqual([
       [
         'electron',
-        "node tests/e2e/run.mjs ${{ inputs.screenshots && '--screenshots' || '' }} --shard=${{ matrix.shard }}/3"
+        "node tests/e2e/run.mjs ${{ inputs.screenshots && '--screenshots' || '--stage=fake' }} --shard=${{ matrix.shard }}/3"
       ],
       ['electron-stages', 'node tests/e2e/run.mjs --stage=real'],
       ['electron-stages', 'node tests/e2e/run.mjs --stage=sprache'],

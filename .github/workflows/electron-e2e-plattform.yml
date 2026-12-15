@@ -96,7 +96,7 @@ jobs:
           name: e2e-build-${{ inputs.platform }}
       - name: Prüfe Electron
         timeout-minutes: 12
-        run: node tests/e2e/run.mjs ${{ inputs.screenshots && '--screenshots' || '' }} --shard=${{ matrix.shard }}/3
+        run: node tests/e2e/run.mjs ${{ inputs.screenshots && '--screenshots' || '--stage=fake' }} --shard=${{ matrix.shard }}/3
         env:
           MINIMAP_SCREENSHOT_OUTPUT_DIR: ${{ runner.temp }}/minimap-readme-screenshots
       # Jeder Teil lädt die Bilder hoch, die in seinen Fällen entstanden; der Job screenshots fügt sie zusammen.
