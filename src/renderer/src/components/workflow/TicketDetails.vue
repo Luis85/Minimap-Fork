@@ -9,6 +9,7 @@
  * Kommentare. Unten eine Zeile Aktionen mit dem, was sie bewirken (`TicketFooter`).
  */
 import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
+import { columnOf, isReviewColumn } from '../../../../shared/workflow/board'
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
 import { shortcutsFor } from '../../menus/shortcuts'
@@ -167,6 +168,14 @@ function keydown(event: KeyboardEvent): void {
     </p>
 
     <div class="tools">
+      <button
+        v-if="board.config && isReviewColumn(columnOf(ticket, board.config), board.config)"
+        class="button quiet review-link"
+        type="button"
+        @click="navigation.openReview(ticket.path)"
+      >
+        {{ t.workflow.review.open }}
+      </button>
       <button
         type="button"
         class="button quiet open-file"
@@ -376,7 +385,7 @@ h2:focus {
 }
 
 /* Ein leiser Knopf: das Symbol bündig mit dem Titel darüber. */
-.tools .open-file {
+.tools .open-file:first-child {
   margin-left: -12px;
 }
 

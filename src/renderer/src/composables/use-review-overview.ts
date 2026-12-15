@@ -1,0 +1,44 @@
+import { computed, shallowRef, watch } from 'vue'
+import { useWorkflowSessionsStore } from '../stores/workflow-sessions'
+import { api } from '../app/api'
+import { compareAssignment } from '../../../shared/workflow/assignment'
+import { reviewOverview, type ReviewOptions } from '../../../shared/workflow/review-overview'
+import type { Ticket } from '../../../shared/workflow/model'
+import { useTicketChanges } from './use-ticket-changes'
+
+type AssignmentView = Awaited<ReturnType<typeof api.workflow.assignment>>
+export function useReviewOverview(props: { ticket: Ticket; options?: ReviewOptions | undefined }) {
+  const sessions = useWorkflowSessionsStore()
+  const waiting = computed(() => {
+    const running = sessions.runningSessionOf(props.ticket)
+    return running?.status === 'needs-you' ? running : undefined
+  })
+  const changes = useTicketChanges(() => props.ticket)
+  const scope = shallowRef<AssignmentView>()
+  watch(
+    [() => props.ticket.path, () => props.ticket.hash, () => changes.selected] as const,
+    async ([path], _, cleanup) => {
+      let live = true
+      cleanup(() => {
+        live = false
+      })
+      scope.value = undefined
+      const result = await api.workflow.assignment(path).catch(() => undefined)
+      if (live) scope.value = result ?? { original: null, current: null }
+    },
+    { immediate: true }
+  )
+  const differences = computed(() => {
+    const value = scope.value
+    return value?.original && value.current ? compareAssignment(value.original, value.current) : []
+  })
+  const model = computed(() =>
+    reviewOverview(
+      props.ticket,
+      changes.details ?? null,
+      differences.value.length > 0,
+      waiting.value ? { ...props.options, findings: [...(props.options?.findings ?? []), 'question'] } : props.options
+    )
+  )
+  return { scope, differences, model, changes, waiting }
+}

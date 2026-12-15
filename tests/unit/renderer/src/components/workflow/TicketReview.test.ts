@@ -1,0 +1,125 @@
+import { flushPromises } from '@vue/test-utils'
+import { afterEach, it, expect } from 'vitest'
+import { mountWithApp } from '@tests/unit/mount'
+import { createFakeApi } from '@tests/unit/fake-api'
+import { git } from '@src/shared/contract/git'
+import { useWorktreesStore } from '@src/renderer/src/stores/worktrees'
+import { workflow } from '@src/shared/contract/workflow'
+import { openBoard, ticket } from './workflow-fixture'
+import { useWorkflowNavigationStore } from '@src/renderer/src/stores/workflow-navigation'
+import { useViewStore } from '@src/renderer/src/stores/view'
+import TicketReview from '@src/renderer/src/components/workflow/TicketReview.vue'
+import ReviewPage from '@src/renderer/src/components/workflow/ReviewPage.vue'
+
+const item = ticket('02', {
+  stage: 'verify',
+  description: 'Daten abrufen',
+  comments: '- 2026-12-15, Review: zurückgeben — Fehler',
+  criteria: [
+    { label: 'Suche', checked: false },
+    {
+      label: 'Filter',
+      checked: true,
+      evidence: [{ kind: 'test', source: 'implementer', text: 'Filtertest', commit: 'abcd' }]
+    }
+  ]
+})
+let close: () => void
+afterEach(() => close?.())
+function setup() {
+  const api = createFakeApi()
+  const original = {
+    format: 1 as const,
+    path: item.path,
+    hash: 'old',
+    startedAt: 10,
+    title: item.title,
+    description: item.description,
+    commit: 'abcd',
+    criteria: ['Suche', 'Filter', 'Druck'],
+    sections: [{ heading: 'Design', body: 'Liste' }],
+    sources: [{ path: 'demo.html', text: 'Entwurf', hash: 'abc' }]
+  }
+  api.answer(workflow.assignment, () => ({ original, current: { ...original, criteria: ['Suche', 'Filter'] } }))
+  return api
+}
+it('zeigt Abweichungen vor weiteren Befunden und fokussiert den Auftragsvergleich', async () => {
+  const { wrapper } = mountWithApp(TicketReview, { attach: true, api: setup(), props: { ticket: item } })
+  close = () => wrapper.unmount()
+  await flushPromises()
+  expect(wrapper.text()).toContain('Daten abrufen')
+  expect(wrapper.text()).toContain('Filtertest')
+  expect(wrapper.text()).toContain('Offen')
+  expect(wrapper.get('.verdict').attributes('title')).toContain('2026-12-15')
+  expect(wrapper.findAll('.primary')).toHaveLength(1)
+  expect(wrapper.get('.primary').text()).toContain('Auftrag vergleichen')
+  await wrapper.get('.primary').trigger('click')
+  expect(document.activeElement).toBe(wrapper.get('.original summary').element)
+  expect(wrapper.get('.original').text()).toContain('Druck')
+  expect(wrapper.get('.original').text()).toContain('demo.html')
+  expect(wrapper.get('.original').text()).toContain('Liste')
+  expect(wrapper.find('header button').exists()).toBe(false)
+  await wrapper.get('.changes-tab').trigger('click')
+  expect(wrapper.text()).toContain('Kein Worktree')
+})
+it('trennt bestätigte Kriterien von der Dateiannahme und öffnet die zuletzt gelesene Datei', async () => {
+  const api = setup()
+  const head = 'abcd'.repeat(10)
+  const file = { path: 'a.ts', source: 'committed' as const, stamp: 'c'.repeat(64) }
+  api.answer(git.worktreeDetails, () => ({
+    ok: true,
+    locked: false,
+    head,
+    ahead: 1,
+    behind: 0,
+    commits: [],
+    files: [{ path: file.path, from: null, added: 3, deleted: 1, change: 'modified' }],
+    fileCount: 1,
+    uncommitted: []
+  }))
+  api.answer(git.fileReview, () => ({
+    accepted: [file],
+    position: { ...file, scroll: 0, fileMode: false, query: '', filter: 'all', group: 'file' }
+  }))
+  api.answer(git.worktreeDiff, () => ({ stamp: file.stamp, hunks: [], binary: false }))
+  api.answer(git.worktreeText, () => ({ text: 'A' }))
+  api.answer(git.saveFileReview, () => true)
+  const verified = { label: 'Geprüft', checked: true }
+  const options = {
+    checks: new Map([[verified, [{ source: 'human' as const, outcome: 'passed' as const, text: 'ok', commit: head }]]])
+  }
+  const current = { ...item, criteria: [...item.criteria, verified] }
+  const { wrapper } = mountWithApp(TicketReview, { api, props: { ticket: current, options } })
+  close = () => wrapper.unmount()
+  useWorktreesStore().worktrees = [
+    {
+      path: '/w',
+      owner: { kind: 'ticket', feature: 'alpha', number: '02' },
+      base: 'main',
+      branch: 'neu',
+      state: null,
+      since: 10
+    }
+  ]
+  await flushPromises()
+  expect(wrapper.text()).toContain('1 nachgewiesen, 1 gemeldet, 1 Klärungsbedarf')
+  expect(wrapper.get('.proofs').attributes('open')).toBeUndefined()
+  expect(wrapper.text()).toContain('1 von 1 akzeptiert')
+  expect(wrapper.get('.changes-tab').text()).toContain('1 Datei, +3 −1')
+  await wrapper.get('details button').trigger('click')
+  await flushPromises()
+  expect(wrapper.text()).toContain(file.path)
+})
+it('öffnet per Ticket-ID, beendet eine leere Auswahl und behält den Pfad im Verlauf', async () => {
+  const { wrapper } = mountWithApp(ReviewPage, { api: setup() })
+  close = () => wrapper.unmount()
+  const board = openBoard({ tickets: [item] })
+  const view = useViewStore()
+  useWorkflowNavigationStore().openReview('alpha/02')
+  await flushPromises()
+  expect(view.view).toEqual({ kind: 'review', path: item.path })
+  expect(wrapper.get('h1').text()).toContain(item.title)
+  board.snapshot = { ...board.snapshot!, tickets: [] }
+  await flushPromises()
+  expect(view.page).toBe('features')
+})

@@ -66,6 +66,7 @@ export type ViewEvent =
   | { type: 'worktree'; path: string | null }
   /** Eine Seite ohne Angaben statt des Rasters (`pages.ts`). */
   | { type: 'page'; kind: SimplePage }
+  | { type: 'review'; path: string }
   | ({ type: 'workflows' } & WorkflowTarget)
   /**
    * Features oder Board: unter einem Vollbild bleiben sie darunter liegen.
@@ -240,6 +241,8 @@ export function next(view: View, event: ViewEvent, id: PaneId): View {
       return { kind: 'grid' }
     case 'page':
       return { kind: event.kind }
+    case 'review':
+      return { kind: 'review', path: event.path }
     case 'workflows': {
       const { type, ...target } = event
       return { kind: type, ...target }
