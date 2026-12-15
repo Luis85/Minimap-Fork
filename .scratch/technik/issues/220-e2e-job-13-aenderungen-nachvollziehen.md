@@ -16,11 +16,11 @@ Strategie: `docs/e2e-teststrategie.md`. Rezept: `docs/howto/e2e-journey.md`. Pla
 
 ## Abnahmekriterien
 
-- [ ] `tests/e2e/jobs/13-aenderungen-nachvollziehen/job.md` enthält die Job-Story, die Use Cases mit Auslöser und Ergebnis und je Use Case die Titel seiner Journeys; der Job-Katalog in `docs/e2e-teststrategie.md` hat die Zeile 13.
-- [ ] Unter `## Comments` steht die Bestandstabelle: jeder Fall der Datei → 1, 2 oder 3 → Ziel.
-- [ ] Jeder Use Case hat eine Journey für den Hauptweg, höchstens drei Abzweige über eine andere Grenze, jede Journey höchstens zwölf Schritte mit je einem `expect`; Selektoren nach Namen.
-- [ ] Für jede Journey ist „Rot sehen“ gemacht; der scheiternde Schritt steht in der Tabelle.
-- [ ] `tests/e2e/zu-migrieren/47-git-leiste.e2e.mjs` ist gelöscht; `AREAS` in `scripts/lib/e2e-affected.mjs` führt die Git-Leiste zum Job 13.
+- [x] `tests/e2e/jobs/13-aenderungen-nachvollziehen/job.md` enthält die Job-Story, die Use Cases mit Auslöser und Ergebnis und je Use Case die Titel seiner Journeys; der Job-Katalog in `docs/e2e-teststrategie.md` hat die Zeile 13.
+- [x] Unter `## Comments` steht die Bestandstabelle: jeder Fall der Datei → 1, 2 oder 3 → Ziel.
+- [x] Jeder Use Case hat eine Journey für den Hauptweg, höchstens drei Abzweige über eine andere Grenze, jede Journey höchstens zwölf Schritte mit je einem `expect`; Selektoren nach Namen.
+- [x] Für jede Journey ist „Rot sehen“ gemacht; der scheiternde Schritt steht in der Tabelle.
+- [x] `tests/e2e/zu-migrieren/47-git-leiste.e2e.mjs` ist gelöscht; `AREAS` in `scripts/lib/e2e-affected.mjs` führt die Git-Leiste zum Job 13.
 - [ ] `MINIMAP_E2E_GREP='Änderungen nachvollziehen' npm run test:e2e -- --stage=fake` und `npm run check` laufen grün.
 
 ## Comments
@@ -40,3 +40,5 @@ Strategie: `docs/e2e-teststrategie.md`. Rezept: `docs/howto/e2e-journey.md`. Pla
   | Menü `git-bar-toggle` schließt die Leiste | 1 | `git-leiste-oeffnen.e2e.mjs`, Abzweig „Das Menü „Git-Leiste“ öffnet und schließt die Leiste“ (Menü des Hauptprozesses) | Befehl `git-bar-toggle` in `EnvironmentView.vue` auf `undefined` → scheitert an Schritt 2 „„Git-Leiste“ im Menü wählen“ |
 
   Use Cases in `job.md`: 1 „Sehen, was sich geändert hat“ (Hauptweg + 1 Abzweig), 2 „Einen Commit prüfen“ (Hauptweg). Neu gegenüber dem Fall: `afterEach` setzt `gitBar` in den Einstellungen zurück, weil die Leiste „offen“ je Ordner im geteilten Profil merkt; der Abzweig prüft in Schritt 1, dass die Leiste zu ist. `shared.mjs`, `driver.mjs`, `run.mjs` unverändert. `minimumPassed.fake` nicht nachgezogen (+3 Journeys; `zu-migrieren/` zählte nicht mit): Sache des Orchestrators. Nichts gestrichen: Die zwei Kandidaten (zweiter Klick, ✕) blieben als Schritte 7–8, weil kein Komponententest den Klick auf „Feld schließen“ eines Overlays deckt.
+
+- 2026-12-15, Orchestrator, Stand 24ac7fdac (main gemergt, technik/220–222 gemergt): `npm run test:e2e:parallel` grün ohne Wiederholung (fake 139 bestanden, 1 übersprungen; real 31, sprache 1, englisch 1; 466 s). `quality:change -- --base origin/main` ohne Befund. `npm run check`: Tests grün (13423), scheitert nur in `fallow health` an `src/renderer/src/components/frame/EnvironmentView.vue:224` (Template, kognitiv 16), Datei gegenüber origin/main unverändert, also aus main. Darum bleibt das Kriterium mit `npm run check` offen.

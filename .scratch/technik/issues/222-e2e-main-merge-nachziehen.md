@@ -16,8 +16,8 @@ Diffs von main an den gelöschten Specs: `git diff e6ab7522e origin/main -- test
 
 ## Abnahmekriterien
 
-- [ ] Jeder Hunk von main an `tests/e2e/fake/` ist zugeordnet: übertragen in eine Journey, einen Unit-Test oder eine Hilfe unter `tests/e2e/support/`, oder bewusst nicht übertragen (etwa Diagnose-Ausgaben); die Tabelle steht unter `## Comments`.
-- [ ] Die Autopilot-Fälle sind Journeys in Job 07, der Codex-Fall eine Journey in Job 03, mit Bestandstabelle und „Rot sehen“; ihre Dateien unter `tests/e2e/zu-migrieren/` sind gelöscht, der Ordner auch.
+- [x] Jeder Hunk von main an `tests/e2e/fake/` ist zugeordnet: übertragen in eine Journey, einen Unit-Test oder eine Hilfe unter `tests/e2e/support/`, oder bewusst nicht übertragen (etwa Diagnose-Ausgaben); die Tabelle steht unter `## Comments`.
+- [x] Die Autopilot-Fälle sind Journeys in Job 07, der Codex-Fall eine Journey in Job 03, mit Bestandstabelle und „Rot sehen“; ihre Dateien unter `tests/e2e/zu-migrieren/` sind gelöscht, der Ordner auch.
 - [ ] `npm run test:e2e:parallel` und `npm run check` laufen grün; `minimumPassed` und `tests/e2e/timings.json` passen zur neuen Zahl der Fälle.
 
 ## Comments
@@ -187,3 +187,5 @@ Job 03 statt Job 06 oder 11: Der Nutzer startet einen Agenten und tippt ihm (Job
 - `tests/e2e/support/shared.mjs`: neu `writerQuestion()` (Rückfrage nach Rolle und Titel), Import `byRole`. `confirmParallel` unverändert.
 - Produkt (gemeldet, nicht geändert): Der zugängliche Name einer Überschrift im gelesenen Markdown enthält die Namen ihrer Knöpfe („Nordlicht Abschnitt „Nordlicht“ umschalten Aktionen für „Nordlicht““). Ein Screenreader liest die Überschrift so mit; die Knöpfe gehören neben, nicht in die Überschrift.
 - `eigenschaften/protokoll-und-diagnose.e2e.mjs:32` scheitert nur unter Last (Frist für den Trace); im Lauf allein grün.
+
+- 2026-12-15, Orchestrator, Stand 24ac7fdac (main gemergt, technik/220–222 gemergt): `npm run test:e2e:parallel` grün ohne Wiederholung (fake 139 bestanden, 1 übersprungen; real 31, sprache 1, englisch 1; 466 s). `quality:change -- --base origin/main` ohne Befund. `npm run check`: Tests grün (13423), scheitert nur in `fallow health` an `src/renderer/src/components/frame/EnvironmentView.vue:224` (Template, kognitiv 16), Datei gegenüber origin/main unverändert, also aus main. Darum bleibt das Kriterium mit `npm run check` offen.

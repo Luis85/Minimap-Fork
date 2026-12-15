@@ -16,11 +16,11 @@ Strategie: `docs/e2e-teststrategie.md`. Rezept: `docs/howto/e2e-journey.md`. Pla
 
 ## Abnahmekriterien
 
-- [ ] `tests/e2e/jobs/14-ablaeufe-fuer-agenten-entwerfen/job.md` enthält die Job-Story, die Use Cases mit Auslöser und Ergebnis und je Use Case die Titel seiner Journeys; der Job-Katalog in `docs/e2e-teststrategie.md` hat die Zeile 14.
-- [ ] Unter `## Comments` steht die Bestandstabelle: jeder Fall der Dateien → 1, 2 oder 3 → Ziel.
-- [ ] Jeder Use Case hat eine Journey für den Hauptweg, höchstens drei Abzweige über eine andere Grenze, jede Journey höchstens zwölf Schritte mit je einem `expect`; Selektoren nach Namen.
-- [ ] Für jede Journey ist „Rot sehen“ gemacht; der scheiternde Schritt steht in der Tabelle.
-- [ ] Beide Dateien unter `tests/e2e/zu-migrieren/` sind gelöscht; `AREAS` in `scripts/lib/e2e-affected.mjs` führt die Workflows zum Job 14.
+- [x] `tests/e2e/jobs/14-ablaeufe-fuer-agenten-entwerfen/job.md` enthält die Job-Story, die Use Cases mit Auslöser und Ergebnis und je Use Case die Titel seiner Journeys; der Job-Katalog in `docs/e2e-teststrategie.md` hat die Zeile 14.
+- [x] Unter `## Comments` steht die Bestandstabelle: jeder Fall der Dateien → 1, 2 oder 3 → Ziel.
+- [x] Jeder Use Case hat eine Journey für den Hauptweg, höchstens drei Abzweige über eine andere Grenze, jede Journey höchstens zwölf Schritte mit je einem `expect`; Selektoren nach Namen.
+- [x] Für jede Journey ist „Rot sehen“ gemacht; der scheiternde Schritt steht in der Tabelle.
+- [x] Beide Dateien unter `tests/e2e/zu-migrieren/` sind gelöscht; `AREAS` in `scripts/lib/e2e-affected.mjs` führt die Workflows zum Job 14.
 - [ ] `MINIMAP_E2E_GREP='Abläufe für Agenten entwerfen' npm run test:e2e -- --stage=fake` und `npm run check` laufen grün.
 
 ## Comments
@@ -56,3 +56,5 @@ Kategorien: **1** Schritt einer Journey; **2** gehört nach unten, der Test ist 
 Danach `git checkout -- src`, `git status` unter `src/` sauber.
 
 Hinweise für den Orchestrator: `tests/e2e/support/shared.mjs`, `driver.mjs`, `run.mjs` und `fixtures.mjs` sind unverändert. `minimumPassed.fake` in `tests/e2e/run.mjs` zählt zwei Journeys mehr (die Fälle unter `zu-migrieren/` zählten nicht); Katalogzeile 14 in `docs/e2e-teststrategie.md` und `AREAS` in `scripts/lib/e2e-affected.mjs` trägt der Orchestrator nach.
+
+- 2026-12-15, Orchestrator, Stand 24ac7fdac (main gemergt, technik/220–222 gemergt): `npm run test:e2e:parallel` grün ohne Wiederholung (fake 139 bestanden, 1 übersprungen; real 31, sprache 1, englisch 1; 466 s). `quality:change -- --base origin/main` ohne Befund. `npm run check`: Tests grün (13423), scheitert nur in `fallow health` an `src/renderer/src/components/frame/EnvironmentView.vue:224` (Template, kognitiv 16), Datei gegenüber origin/main unverändert, also aus main. Darum bleibt das Kriterium mit `npm run check` offen.
