@@ -15,6 +15,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Erstes Tor (technik/225): Format, oxlint, fallow ohne Coverage und Typprüfung auf Linux. Alle übrigen Jobs warten darauf.
+  schnellpruefung:
+    name: Schnellprüfung
+    uses: ./.github/workflows/schnellpruefung.yml
+
   # Am Stück liefen Typprüfung, Unit-Tests und die Fake-Stufe über das 15-Minuten-Limit.
   # Die Fake-Stufe läuft in drei Teilen. Danach starten die Unit-Tests und die weiteren
   # Electron-Stufen auch bei Fehlern in der Fake-Stufe (`!cancelled()`).
@@ -26,7 +31,7 @@ jobs:
   # 35 Minuten; die Laufzeit der Prüfung begrenzen die Limits der Schritte.
   unit:
     name: Typprüfung und Unit-Tests (${{ matrix.platform }})
-    needs: electron
+    needs: [schnellpruefung, electron]
     if: ${{ !cancelled() }}
     strategy:
       fail-fast: false
@@ -65,6 +70,7 @@ jobs:
 
   electron:
     name: Electron (${{ matrix.platform }}, ${{ matrix.shard }}/3)
+    needs: schnellpruefung
     strategy:
       fail-fast: false
       matrix:
@@ -116,7 +122,7 @@ jobs:
 
   electron-stages:
     name: Weitere Electron-Stufen (${{ matrix.platform }})
-    needs: electron
+    needs: [schnellpruefung, electron]
     if: ${{ !cancelled() }}
     strategy:
       fail-fast: false
@@ -170,7 +176,7 @@ jobs:
   # Alle sechs README-Bilder je System beisammen, wie früher aus einem Lauf.
   screenshots:
     name: README-Screenshots (${{ matrix.platform }})
-    needs: electron
+    needs: [schnellpruefung, electron]
     strategy:
       fail-fast: false
       matrix:
@@ -206,6 +212,7 @@ jobs:
   # frischem Profil, nachgebautem `claude` und angehängtem Terminal (smoke-*-package.mjs).
   windows-package:
     name: Paket für Windows x64
+    needs: schnellpruefung
     runs-on: windows-2025
     timeout-minutes: 20
     steps:
@@ -228,6 +235,7 @@ jobs:
 
   linux-package:
     name: Paket für Linux x64
+    needs: schnellpruefung
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -255,7 +263,7 @@ jobs:
   # Fake-Stufe: Sonst wartete ein sechster macOS-Job ohne Runner (siehe oben), darum auch 35 Minuten.
   macos-package:
     name: Paket für macOS arm64
-    needs: electron
+    needs: [schnellpruefung, electron]
     if: ${{ !cancelled() }}
     runs-on: macos-15
     timeout-minutes: 35

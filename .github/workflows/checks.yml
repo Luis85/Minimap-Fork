@@ -1,7 +1,8 @@
 name: Prüfungen
 
-# Typprüfung, ESLint, Unit-Tests, PTY-Konformität, Rauchtest im Browser und fallow auf beiden Systemen, für jeden Pull Request und
-# jeden Push auf main. E2E läuft getrennt in electron-e2e.yml. Node kommt aus .nvmrc (24); ein weiterer Lauf
+# Zuerst die Schnellprüfung (schnellpruefung.yml: Format, oxlint, fallow ohne Coverage, Typprüfung), danach ESLint,
+# Unit-Tests, fallow mit Coverage, PTY-Konformität und Rauchtest im Browser auf beiden Systemen, für jeden Pull Request
+# und jeden Push auf main. E2E läuft getrennt in electron-e2e.yml. Node kommt aus .nvmrc (24); ein weiterer Lauf
 # unter macOS prüft Node 26, die zweite Version aus `engines` in package.json.
 # Push nur auf main: Sonst lief jeder Push auf einen Branch mit Pull Request doppelt (push und pull_request),
 # und die gleichzeitigen macOS-Jobs warteten ohne Runner bis zum Timeout.
@@ -20,8 +21,13 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  schnellpruefung:
+    name: Schnellprüfung
+    uses: ./.github/workflows/schnellpruefung.yml
+
   checks:
     name: Typprüfung, ESLint, Unit-Tests und fallow (${{ matrix.platform }}${{ matrix.node && format(', Node {0}', matrix.node) || '' }})
+    needs: schnellpruefung
     strategy:
       fail-fast: false
       matrix:
@@ -52,12 +58,12 @@ jobs:
       # Der PTY-Test lädt den frischen Bau aus dem Prebuild-Ordner (terminal/58).
       - run: npm run native:job-object
         if: matrix.platform == 'windows'
-      - run: npm run format:check
+      # Formatprüfung, oxlint und fallow ohne Coverage stehen in der Schnellprüfung.
       - run: npm run typecheck
         # Auf macOS erschöpft bereits die Typprüfung den Standard-Heap von Node 24.
         env:
-          NODE_OPTIONS: ${{ runner.os == 'macOS' && '--max-old-space-size=4096' || '' }}
-      - run: npm run lint
+          NODE_OPTIONS: --max-old-space-size=4096
+      - run: npm run lint:eslint
         # Auf macOS erreicht ESLint mit den TypeScript-Projekten die 2-GiB-Grenze von Node 24.
         env:
           NODE_OPTIONS: --max-old-space-size=4096
@@ -69,9 +75,9 @@ jobs:
       # Budget des Einstiegs am gebauten Paket (codebase-quality/74).
       - run: npm run build
       - run: npm run budget
-      # Blockierend (scripts/quality/quality.mjs): toter Code, Kreise, Grenzen, Duplikate und jede Funktion über
-      # einer Schwelle für Komplexität oder CRAP lassen den Schritt fehlschlagen. Lange Dateien prüft ESLint.
-      - run: npm run quality
+      # Blockierend (scripts/quality/quality.mjs --health): jede Funktion über einer Schwelle für Komplexität oder
+      # CRAP, gemessen mit der Coverage aus npm test. Den Rest von fallow prüft die Schnellprüfung.
+      - run: npm run quality:health
       # Echtes node-pty (technik/103); unter Windows überspringt die Suite die Linux- und macOS-Fälle.
       - run: npm run test:pty
       # Rauchtest im Browser: Chromium und WebKit kommen nicht mit npm ci, siehe docs/electron-testing.md.
@@ -84,6 +90,7 @@ jobs:
   # bis zur Jobgrenze. Beide Browser laufen mit eigener Installation am gleichen Stand.
   windows-web:
     name: Browser (Windows, Chromium und WebKit)
+    needs: schnellpruefung
     runs-on: windows-2025
     timeout-minutes: 25
     env:

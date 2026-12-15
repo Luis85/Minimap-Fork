@@ -40,7 +40,7 @@ describe('Electron-E2E in CI', () => {
       ]
     })
     expect(jobs['electron-stages']).toMatchObject({
-      needs: 'electron',
+      needs: ['schnellpruefung', 'electron'],
       'runs-on': '${{ matrix.runner }}'
     })
   })
