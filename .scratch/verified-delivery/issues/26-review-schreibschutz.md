@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 26: Technischen Schreibschutz für Review durchsetzen
 
 **What to build:** Eine prüfbare Startbedingung für die unabhängige Review bereitstellen. Ein Prompt allein genügt nicht.
@@ -20,3 +24,4 @@ Plan: [Prüfen und Abnehmen](../spec.md), Q4, Q39, Q74. [Übergabe und Prüfwege
 ## Comments
 
 - 2026-12-15 · Übergabe an den Autopilot nach Nutzerfreigabe. Die Blocker gelten bis zum Abschluss im Hauptordner.
+- 2026-12-15 · 897cf7886 · gebaut in Welle 3, Prüfung am Ende.

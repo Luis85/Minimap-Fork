@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 13: Gültigkeit je Beleg bestimmen
 
 **What to build:** Unveränderte Grundlagen erlauben die Weiterverwendung früherer Prüfungen. Bei unklarer Abhängigkeit bleibt die bisherige Veraltungsregel wirksam (Q46).
@@ -21,3 +25,4 @@ Plan: [Prüfen und Abnehmen](../spec.md), Q12, Q33, Q46. [Übergabe und Prüfweg
 ## Comments
 
 - 2026-12-15 · Übergabe an den Autopilot nach Nutzerfreigabe. Die Blocker gelten bis zum Abschluss im Hauptordner.
+- 2026-12-15 · a02d89eba · gebaut in Welle 3, Prüfung am Ende.

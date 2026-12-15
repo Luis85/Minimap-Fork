@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 03: Diff-Ansicht im Feld
 
 **What to build:** Den lesenden Worktree-Diff im Vorschaufeld mit der Git-Leiste teilen. Dateiwechsel und aufklappbare Abschnitte funktionieren ohne Ticket.
@@ -26,3 +30,4 @@ Plan: [Prüfen und Abnehmen](../../verified-delivery/spec.md), [Bereich](../spec
 - 2026-12-15 · Manuelle Gegenprobe mit Screenreader an einer gelöschten und einer hinzugefügten Zeile. Die Ticketakzeptanz folgt in 06.
 
 - 2026-12-15 · Übergabe an den Autopilot nach Nutzerfreigabe. Die Blocker gelten bis zum Abschluss im Hauptordner.
+- 2026-12-15 · c63de75aa, 9ca7e02a2 · gebaut in Welle 3, Prüfung am Ende.
