@@ -34,8 +34,8 @@ it('schreibt den letzten Rückgabeauftrag mit Alt- und Neuzeilen in einem Schrit
     '## Comments',
     '2026-12-15',
     'Beheben',
-    'x.ts:2 (alt) — Falsch',
-    'x.ts:2 (neu) — Falsch'
+    'x.ts:2 (alt) — Falsch · a@1',
+    'x.ts:2 (neu) — Falsch · b@1'
   ])
     expect(result.text).toContain(label)
 })

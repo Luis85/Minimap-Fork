@@ -23,6 +23,7 @@ function focus(index = 0) {
 }
 async function confirm(index?: number) {
   const id = index === undefined ? undefined : props.state.ready[index]?.note.id
+  if (index !== undefined && !id) return
   if (await props.state.confirm(id)) {
     await nextTick()
     focus(index)
