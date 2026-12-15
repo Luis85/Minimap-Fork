@@ -204,7 +204,7 @@ function menuFromPointer(event: MouseEvent): void {
 /* Bricht zwischen den Angaben um; der Punkt bleibt am Wort davor. Nur was allein zu breit ist, bricht in sich. */
 .facts {
   flex-wrap: wrap;
-  column-gap: 4px;
+  gap: 0 4px;
 }
 
 .fact {
