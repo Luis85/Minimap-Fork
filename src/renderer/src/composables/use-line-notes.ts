@@ -1,4 +1,4 @@
-import { computed, ref, watch, type Ref } from 'vue'
+import { computed, ref, watch, nextTick, type Ref } from 'vue'
 import { lineAnchor } from '../workflow/ticket-notes'
 import type { ReviewLine } from '../git-bar/review-files'
 import type { useWorktreeReview } from './use-worktree-review'
@@ -18,6 +18,26 @@ export function useLineNotes(
   watch(rows, (lines) => {
     active.value = first.value = 0
     if (current.value && notes && view.value) notes.patches.set(current.value.source + ':' + current.value.path, lines)
+  })
+  watch([rows, () => notes?.origin] as const, async ([lines, note]) => {
+    if (!notes || !note || !view.value || note.anchor.kind !== 'lines') return
+    const anchor = note.anchor
+    if (current.value?.path !== anchor.path || revision.value !== note.revision) {
+      notes.originMissing = true
+      notes.origin = undefined
+      return
+    }
+    const at = lines.findIndex((row) => row[anchor.side] === anchor.start)
+    if (at < 0 || lines[at]?.text !== anchor.text.split('\n')[0]) {
+      notes.originMissing = true
+      notes.origin = undefined
+      return
+    }
+    model.fileMode.value = false
+    active.value = first.value = at
+    notes.origin = undefined
+    await nextTick()
+    area.value?.querySelector<HTMLButtonElement>('[data-note-row="' + at + '"]')?.focus()
   })
   const index = (row: ReviewLine) => indexes.value.get(row) ?? 0
   const selected = (row: ReviewLine) =>

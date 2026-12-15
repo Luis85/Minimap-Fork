@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useReviewChatStore } from '../../stores/review-chat'
 import { useMessages } from '../../composables/use-i18n'
 import type { TicketNotes } from '../../composables/use-ticket-notes'
 import { anchorName, noteGroups } from '../../workflow/ticket-notes'
@@ -7,7 +8,8 @@ import ReviewTabHeader from './ReviewTabHeader.vue'
 import './review-tab.css'
 import ReviewNoteEditor from './ReviewNoteEditor.vue'
 import ReviewNoteStatus from './ReviewNoteStatus.vue'
-const props = defineProps<{ model: TicketNotes }>()
+const props = defineProps<{ model: TicketNotes; path?: string }>()
+const chat = useReviewChatStore()
 const t = useMessages()
 const words = computed(() => t.value.workflow.ticketNotes)
 const groups = computed(() => noteGroups(props.model.notes))
@@ -29,7 +31,7 @@ const groups = computed(() => noteGroups(props.model.notes))
     <p v-else-if="!groups.length && !model.editor">{{ words.empty }}</p>
     <section v-for="[path, items] in groups" :key="path">
       <h3 v-if="path"><bdi>{{ path }}</bdi></h3>
-      <article v-for="note in items" :key="note.id">
+      <article v-for="note in items" :key="note.id" :data-note-id="note.id" tabindex="-1">
         <div class="meta">
           <bdi>{{ anchorName(note.anchor) }}</bdi>
           <span v-if="note.kind === 'objection'">{{ words.objection }}</span>
@@ -37,6 +39,14 @@ const groups = computed(() => noteGroups(props.model.notes))
         </div>
         <p class="note-text">{{ note.text }}</p>
         <div class="actions">
+          <button
+            v-if="path && note.kind !== 'draft'"
+            type="button"
+            class="note-chat"
+            @click="chat.open(path, note.id + ':' + note.version)"
+          >
+            {{ t.workflow.reviewChat.chat }}
+          </button>
           <button type="button" class="edit-note" @click="model.edit(note)">{{ words.edit }}</button>
           <button type="button" class="remove-note" @click="model.remove(note)">
             {{ note.kind === 'draft' ? words.discard : words.remove }}

@@ -27,6 +27,7 @@ import { isSimplePage } from '../../frame/pages'
 import { activePaneElement } from '../../frame/pane-element'
 import { useDialogsStore } from '../../stores/dialogs'
 import { useDragStore } from '../../stores/drag'
+import { useReviewChatStore } from '../../stores/review-chat'
 import { useDrawerStore } from '../../stores/drawer'
 import { useGitBarStore } from '../../stores/git-bar'
 import { useNewSessionStore } from '../../stores/new-session'
@@ -67,6 +68,8 @@ const shells = useShellsStore()
 const dialogs = useDialogsStore()
 const drag = useDragStore()
 const drawer = useDrawerStore()
+const reviewChat = useReviewChatStore()
+const ReviewChat = defineAsyncComponent(() => import('../workflow/ReviewChat.vue'))
 const mainView = useViewStore()
 const newSessions = useNewSessionStore()
 const navigation = useWorkflowNavigationStore()
@@ -296,8 +299,13 @@ onBeforeUnmount(() => {
       :aria-label="t.sidebar.rightLabel"
       :inert="drag.picker === 'open'"
     >
-      <StudioSidebarTabs />
-      <RightSidebarContent v-show="!studioNotes.notesInSidebar" ref="rightSidebar" :sessions="sessions" />
+      <ReviewChat v-if="reviewChat.selected" />
+      <StudioSidebarTabs v-if="!reviewChat.selected" />
+      <RightSidebarContent
+        v-show="!studioNotes.notesInSidebar && !reviewChat.selected"
+        ref="rightSidebar"
+        :sessions="sessions"
+      />
       <SidebarResizer
         v-if="drawer.rightExpanded"
         right

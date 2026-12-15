@@ -1,5 +1,6 @@
 import type { Messages } from '../../de'
 export const review: Messages['workflow']['review'] = {
+  showQuestion: 'Open question',
   showSession: 'Open session',
   open: 'Review',
   overview: 'Acceptance',
