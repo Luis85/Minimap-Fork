@@ -1,7 +1,5 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, shallowRef, useTemplateRef, watch } from 'vue'
-import { menuEntries, workspaceMenuCommands } from '../../../../shared/commands'
-import { api } from '../../app/api'
 import { useDomEvent } from '../../composables/use-dom-event'
 import { currentLocale, useMessages } from '../../composables/use-i18n'
 import { useKeys } from '../../composables/use-keys'
@@ -15,7 +13,6 @@ import {
   type WorkspacePickerEntry,
   type WorkspacePickerGroup
 } from '../../frame/workspace-switcher'
-import { toMenuItems } from '../../menus/menu-items'
 import { useLayoutMemoryStore } from '../../stores/layout-memory'
 import { useViewStore } from '../../stores/view'
 import { useWorkspaceLibraryStore } from '../../stores/workspace-library'
@@ -35,7 +32,7 @@ const main = useViewStore()
 const memory = useLayoutMemoryStore()
 const library = useWorkspaceLibraryStore()
 const ui = useWorkspaceSwitcherStore()
-const { name, apply, applyLayout, error, cancel, select, choosePreset, openPreset, askName, submit, remove } =
+const { name, apply, applyLayout, error, cancel, select, choosePreset, openPreset, askName, submit, entryMenu } =
   useWorkspacePickerActions(() => emit('opened'))
 
 const search = useTemplateRef('search')
@@ -133,12 +130,7 @@ function closeMenu(focus: boolean): void {
 const menuItems = computed(() => {
   const entry = menu.value?.entry
   if (!entry) return []
-  return toMenuItems(menuEntries(workspaceMenuCommands, t.value, entry.kind, api.host.id), {
-    'workspace-edit': () => askName('edit', entry, library.presets.find(({ id }) => id === entry.id)?.layout),
-    'workspace-rename': () => askName('rename', entry),
-    'workspace-duplicate': () => askName('duplicate', entry),
-    'workspace-remove': () => void remove(entry)
-  })
+  return entryMenu(entry)
 })
 
 function rowAction(event: KeyboardEvent, index: number): boolean {

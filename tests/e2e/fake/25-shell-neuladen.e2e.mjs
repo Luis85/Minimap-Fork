@@ -69,7 +69,7 @@ nordlicht(({ openProject }) => {
     await expect(tile.locator('.in-layout')).toBeVisible()
     const kept = await inPage(() => window.minimap.shell.kept())
     expect(kept).toHaveLength(1)
-    await sidebarTab('sessions').click()
+    await sidebarTab('workspace').click()
     await expect(treeRow(name)).toBeVisible()
 
     // Der Darstellungswechsel behält das Terminal der Kachel und macht die Shell in der Tabelle erreichbar.

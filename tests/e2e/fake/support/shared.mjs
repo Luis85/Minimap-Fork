@@ -39,19 +39,33 @@ export const ribbonArea = (name) => find(`#ribbon-${name}`)
  * Zeigt einen Bereich in der Seitenleiste, über das Ribbon. Er gilt je Ordner: Wer
  * „Sessions“ wählt, stellt danach Dateien (`explorer`) wieder ein. `click()` klappt die
  * Seitenleiste nie ein: Ist der Bereich schon gewählt, klickt es nur, wenn sie eingeklappt
- * ist. Sessions geht über „Gehe zu“ (Strg+Umschalt+S): Das Ribbon zeigte dazu die Seite
- * Sessions und verließe das Vollbild, in dem viele Fälle den Baum brauchen.
+ * ist. Workspace geht über „Gehe zu › Sessions“ (Strg+Umschalt+S): Das Ribbon zeigte dazu die
+ * Anordnung und verließe das Raster oder Vollbild, in dem viele Fälle den Session-Baum brauchen.
  */
 export const sidebarTab = (name) => ({
   async click() {
     const button = ribbonArea(name)
     if ((await button.getAttribute('aria-current')) === 'true') {
       if (!(await find('aside#environment-explorer').isVisible())) await button.click()
-    } else if (name === 'sessions') await goTo('sessions')
+    } else if (name === 'workspace') await goTo('sessions')
     else await button.click()
     await expect(button).toHaveAttribute('aria-current', 'true')
   }
 })
+/**
+ * „Alle Sessions“ über den Namen des Abschnitts Sessions in der Seitenleiste des Workspace,
+ * seit der eigene Bereich Sessions im Workspace aufgegangen ist.
+ */
+export async function allSessions() {
+  const link = find('#sidebar-heading-sessions button.heading-link')
+  // Auf der Seite Einstellungen oder eingeklappt ist der Abschnitt nicht zu sehen: Workspace im Ribbon zeigt ihn.
+  if (!(await link.isVisible())) await ribbonArea('workspace').click()
+  await expect(link).toBeVisible()
+  if ((await link.getAttribute('aria-current')) !== 'page') await link.click()
+  await expect(find('h1=Sessions')).toBeVisible()
+}
+/** Die Arbeitsanordnung in der Liste der Workspaces: Ein Klick zeigt sie wieder im Hauptbereich. */
+export const currentWorkspaceRow = () => find('#sidebar-panel-workspace li[data-key="workspace:current"]')
 /** Eine Zeile im Session-Baum der Seitenleiste. */
 export const treeRow = (title) => find(`#session-tree li[aria-label^="${title}, "]`)
 /** Lage und Größe von Kopfzeile und Terminal-Rahmen der Session im Vollbild. */

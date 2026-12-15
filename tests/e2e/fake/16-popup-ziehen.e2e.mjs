@@ -15,7 +15,7 @@ import {
   waitUntil,
   e2eRoot
 } from '../support/harness.mjs'
-import { project, backToGrid, ribbonArea, sidebarTab, treeRow } from './support/shared.mjs'
+import { project, backToGrid, currentWorkspaceRow, sidebarTab, treeRow } from './support/shared.mjs'
 import { nordlicht } from './support/nordlicht.mjs'
 
 nordlicht(({ openProject }) => {
@@ -157,7 +157,7 @@ nordlicht(({ openProject }) => {
       await waitUntil(async () => (await received('popup01')).includes('x'))
       expect(await received('popup03')).toBe('')
       // Dieselbe Session erscheint allein und behält ihr Terminal.
-      await sidebarTab('sessions').click()
+      await sidebarTab('workspace').click()
       try {
         await treeRow(sessionTitles.finished).click({ force: true })
         await expect(find('.item-detail .pane')).toBeVisible()
@@ -165,7 +165,7 @@ nordlicht(({ openProject }) => {
         await keys('k')
         await waitUntil(async () => (await received('popup03')).includes('k'))
         expect(await received('popup01')).not.toContain('k')
-        await ribbonArea('workspace').click()
+        await currentWorkspaceRow().click()
         expect(await rects()).toEqual(split)
         await expect(fields().nth(1)).toHaveClass(/\bactive\b/)
       } finally {

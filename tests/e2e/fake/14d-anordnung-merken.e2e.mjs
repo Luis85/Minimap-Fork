@@ -19,7 +19,7 @@ import {
   project,
   backToGrid,
   goTo,
-  ribbonArea,
+  allSessions,
   sidebarTab,
   menuOf,
   chooseInEntryMenu,
@@ -133,10 +133,10 @@ nordlicht(({ openProject, restartAndOpenProject }) => {
       await expect(editor()).toHaveValue('notiz neu')
       await expect(find('section.field:nth-of-type(2) .file-preview')).toHaveAttribute('data-e2e', 'gleich')
 
-      // Der Bereich Sessions im Ribbon zeigt das Raster auf demselben Weg (app-rahmen/65).
+      // „Sessions“ in der Seitenleiste des Workspace zeigt das Raster auf demselben Weg (app-rahmen/65).
       await sidebarTab('explorer').click()
       try {
-        await ribbonArea('sessions').click()
+        await allSessions()
         await expect(openLayout()).toBeVisible()
         await expect(askDialog()).not.toBeAttached()
       } finally {

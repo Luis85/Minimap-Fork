@@ -94,7 +94,7 @@ nordlicht(({ openProject }) => {
     await expect(collapse).toHaveAttribute('aria-label', 'Alle zuklappen')
     await expect(find('#environment-explorer .switch-folder')).not.toBeAttached()
     // Nur im Bereich Dateien.
-    await sidebarTab('sessions').click()
+    await sidebarTab('workspace').click()
     await expect(collapse).not.toBeVisible()
     await sidebarTab('explorer').click()
     await expect(collapse).toBeVisible()

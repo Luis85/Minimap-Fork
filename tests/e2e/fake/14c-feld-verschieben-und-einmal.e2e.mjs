@@ -17,8 +17,8 @@ import {
 import {
   project,
   goTo,
-  ribbonArea,
   sidebarTab,
+  currentWorkspaceRow,
   treeRow,
   menuOf,
   chooseInEntryMenu,
@@ -435,7 +435,7 @@ nordlicht(({ openProject }) => {
       await tileOf(sessionTitles.finished).click()
       await expect(find('.pane:not(.preview) .host')).toBeVisible()
       await attachStarted('popup03')
-      await sidebarTab('sessions').click()
+      await sidebarTab('workspace').click()
       try {
         const inField = treeRow(sessionTitles.finished)
         await expect(inField).not.toHaveAttribute('aria-disabled', 'true')
@@ -463,10 +463,9 @@ nordlicht(({ openProject }) => {
         await inField.click()
         await expect(find('.item-detail .pane')).toBeVisible()
         await expect(fields()).toHaveCount(2)
-        await ribbonArea('workspace').click()
+        // „Aktuelle Anordnung“ in der Seitenleiste zeigt die Anordnung wieder; der Session-Baum bleibt darunter.
+        await currentWorkspaceRow().click()
         await expect(fields().nth(1)).toHaveClass(/\bactive\b/)
-        // Der Bereich Workspace hat (bis app-rahmen/70) keinen Baum: zurück zu Sessions, die Anordnung bleibt.
-        await sidebarTab('sessions').click()
         await expect(fields()).toHaveCount(2)
 
         // Die Session aus dem fremden Terminal an den äußeren Rand: eine neue Zeile über die ganze Breite.

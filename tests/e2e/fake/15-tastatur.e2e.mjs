@@ -96,10 +96,10 @@ nordlicht(({ openProject }) => {
           await expect(find('h1=Sessions')).toBeVisible()
           await expect(find('.pane:not(.preview) .host')).not.toBeVisible()
 
-          // Strg+Umschalt+S: der Bereich Sessions im Ribbon, der Fokus im Baum (sessions/42, app-rahmen/65).
+          // Strg+Umschalt+S: der Workspace im Ribbon, der Fokus in seinem Session-Baum (sessions/42, app-rahmen/65).
           await backToTerminal()
           await press('S', ctrlShift)
-          await expect(find('#ribbon-sessions')).toHaveAttribute('aria-current', 'true')
+          await expect(find('#ribbon-workspace')).toHaveAttribute('aria-current', 'true')
           await waitUntil(() => inPage(() => !!document.activeElement?.closest('#session-tree')), {
             timeoutMsg: 'Der Fokus steht nicht im Session-Baum.'
           })
@@ -206,11 +206,11 @@ nordlicht(({ openProject }) => {
         `Klick oder ${mod}+N startet sofort, Alt+Klick oder ${mod}+Shift+N öffnet die Optionen`
       )
       await tile().click()
-      // Das Kürzel Strg+Umschalt+S gehört dem Bereich Sessions im Ribbon (sessions/42, app-rahmen/65).
-      await expect(find('#ribbon-sessions')).toHaveAttribute('title', `Sessions (${mod}+Shift+S)`)
-      await expect(find('#ribbon-sessions')).toHaveAttribute(
+      // Das Ribbon nennt die Kürzel seiner Bereiche, etwa Strg+Umschalt+E für Dateien (app-rahmen/65).
+      await expect(find('#ribbon-explorer')).toHaveAttribute('title', `Dateien (${mod}+Shift+E)`)
+      await expect(find('#ribbon-explorer')).toHaveAttribute(
         'aria-keyshortcuts',
-        isMac ? 'Meta+Shift+S' : 'Control+Shift+S'
+        isMac ? 'Meta+Shift+E' : 'Control+Shift+E'
       )
       await expect(find('#ribbon-inbox')).not.toHaveAttribute('aria-keyshortcuts', /.*/)
       // Strg+Umschalt+D teilt rechts, Strg+Umschalt+U unten (app-rahmen/38); das ⋯-Menü nennt die Kürzel.

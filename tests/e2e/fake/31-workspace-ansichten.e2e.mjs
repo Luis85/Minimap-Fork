@@ -33,7 +33,7 @@ const question = () => find('dialog.ask-dialog')
 const fields = () => findAll('.arrangement:not(.away) section.field')
 const field = (index) => fields().nth(index)
 const fileEditor = (index) => find('textarea[aria-label="Text der Datei"]', field(index))
-const currentName = () => find('.statusbar .workspace-context')
+const currentName = () => find('#sidebar-panel-workspace .workspace-current')
 const keptShells = () => inPage(async () => (await window.minimap.shell.kept()).map(({ shellId }) => shellId))
 
 async function openPicker() {

@@ -48,7 +48,6 @@ const nav = useTemplateRef('nav')
 /** Je Bereich sein Symbol (Clickdummy `PLACE_ICON`). */
 const ICONS = {
   workspace: 'split',
-  sessions: 'cards',
   features: 'board',
   inbox: 'inbox',
   workflows: 'workflow',

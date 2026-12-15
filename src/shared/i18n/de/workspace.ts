@@ -1,5 +1,7 @@
 export const workspace = {
   switch: 'Workspace wechseln',
+  switchFrom: (name: string) => `Workspace: ${name}, wechseln`,
+  add: 'Neuer Workspace …',
   menu: 'Workspace-Menü öffnen',
   title: 'Anordnungen',
   search: 'Anordnungen suchen …',

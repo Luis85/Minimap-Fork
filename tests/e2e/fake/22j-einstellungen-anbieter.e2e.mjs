@@ -3,6 +3,7 @@
 // zeigt die neue Vorgabe. Das Zahnrad über dem Raster springt zur Gruppe. Rückfrage, stale und Tastatur prüfen
 // tests/unit/renderer/src/components/settings/SettingsProviders.test.ts.
 import { Key, expect, find, inPage, keys, restartApp, test } from '../support/harness.mjs'
+import { allSessions } from './support/shared.mjs'
 import { choose, openProject } from './support/session-tree.mjs'
 
 const group = () => find('#settings-providers')
@@ -45,8 +46,8 @@ test.describe('Anbieter auf der Seite Einstellungen (app-rahmen/76)', () => {
     // Nach dem Speichern bleibt die Seite stehen.
     await expect(find('.settings-page')).toBeVisible()
 
-    // Ein Klick auf Sessions im Ribbon verlässt die Seite ins Raster.
-    await find('#ribbon-sessions').click()
+    // „Sessions“ in der Seitenleiste des Workspace verlässt die Seite ins Raster.
+    await allSessions()
     await expect(find('button*=Beendet (')).toBeVisible()
     await find('.new-actions > button.new-options').click()
     const dialog = find('dialog.new-session-dialog')
@@ -64,7 +65,7 @@ test.describe('Anbieter auf der Seite Einstellungen (app-rahmen/76)', () => {
     await expect(find('#settings-providers-heading')).toBeFocused()
     await expect(find('#sidebar-panel-settings li[data-key="providers"]')).toHaveAttribute('aria-current', 'location')
     await expect(find('dialog.preferences')).toHaveCount(0)
-    await find('#ribbon-sessions').click()
+    await allSessions()
     await expect(find('button*=Beendet (')).toBeVisible()
   })
 })

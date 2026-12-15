@@ -326,7 +326,7 @@ nordlicht(({ openProject }) => {
       await find('button.open-session', tile).click()
       await expect(find('header.bar h1')).toHaveText(name, innerText)
       // Der Session-Baum der Seitenleiste nennt sie genauso, als die offene Session.
-      await sidebarTab('sessions').click()
+      await sidebarTab('workspace').click()
       await expect(treeRow(name)).toBeVisible()
       await expect(treeRow(name)).toHaveAttribute('aria-current', 'true')
       await sidebarTab('explorer').click()

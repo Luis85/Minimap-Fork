@@ -70,18 +70,20 @@ export const background = (id, attachId) => ({
   startedAt: Date.now()
 })
 
-/** Der Bereich Sessions über „Gehe zu“ (Strg+Umschalt+S): Die Seite im Hauptbereich bleibt, auch ein Vollbild. */
+/** Der Session-Baum im Workspace über „Gehe zu › Sessions“ (Strg+Umschalt+S): Die Seite im Hauptbereich bleibt, auch ein Vollbild. */
 export async function showSessions() {
-  if ((await tab('sessions').getAttribute('aria-current')) !== 'true') await goTo('go-sessions')
-  else if (!(await aside().isVisible())) await tab('sessions').click()
-  await expect(tab('sessions')).toHaveAttribute('aria-current', 'true')
+  if ((await tab('workspace').getAttribute('aria-current')) !== 'true') await goTo('go-sessions')
+  else if (!(await aside().isVisible())) await tab('workspace').click()
+  await expect(tab('workspace')).toHaveAttribute('aria-current', 'true')
   await expect(find('#session-tree')).toBeVisible()
 }
 
-/** Zurück ins Raster über den Bereich Sessions im Ribbon, damit der nächste Fall von dort ausgeht. */
+/** Zurück ins Raster über den Abschnitt Sessions im Workspace, damit der nächste Fall von dort ausgeht. */
 export async function backToGrid() {
   await choose('explorer')
-  await tab('sessions').click()
+  await showSessions()
+  const link = find('#sidebar-heading-sessions button.heading-link')
+  if ((await link.getAttribute('aria-current')) !== 'page') await link.click()
   await expect(find('h1=Sessions')).toBeVisible()
 }
 

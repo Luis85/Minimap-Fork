@@ -152,7 +152,8 @@ describe('Breite der Seitenleiste im Speicher der Oberfläche (session-baum-seit
     const sidebar = useSidebarStore()
     follow(sidebar)
     await vi.advanceTimersByTimeAsync(0)
-    expect(sidebar.areaOf('/projekte/a')).toBe('sessions')
+    // Das frühere „sessions“ liest sich als Workspace, mit dem Session-Baum darin.
+    expect(sidebar.areaOf('/projekte/a')).toBe('workspace')
     // Ohne gemerkten Bereich gilt jetzt Workspace (app-rahmen/65).
     expect(sidebar.areaOf('/projekte/b')).toBe('workspace')
     sidebar.setArea('/projekte/b', 'inbox')
@@ -171,8 +172,14 @@ describe('Breite der Seitenleiste im Speicher der Oberfläche (session-baum-seit
     follow(restarted)
     await vi.advanceTimersByTimeAsync(0)
     expect(restarted.areaOf('/projekte/b')).toBe('inbox')
+    // Wählt man im Ordner mit dem früheren „sessions“ den Workspace, wird er so gemerkt.
+    restarted.setArea('/projekte/a', 'workspace')
+    expect(api.settings.set).toHaveBeenLastCalledWith({
+      key: 'sidebarTabs',
+      value: { '/projekte/a': 'workspace', '/projekte/b': 'inbox' }
+    })
   })
-  it('die alten Werte der Reiter öffnen Dateien, Sessions, Worktrees und Studio (Entscheidung 14)', async () => {
+  it('die alten Werte der Reiter öffnen Dateien, Workspace (früher Sessions), Worktrees und Studio (Entscheidung 14)', async () => {
     stored({
       sidebarTabs: {
         '/projekte/a': 'explorer',
@@ -186,7 +193,7 @@ describe('Breite der Seitenleiste im Speicher der Oberfläche (session-baum-seit
     await vi.advanceTimersByTimeAsync(0)
     expect(['a', 'b', 'c', 'd'].map((name) => sidebar.areaOf(`/projekte/${name}`))).toEqual([
       'explorer',
-      'sessions',
+      'workspace',
       'worktrees',
       'studio'
     ])

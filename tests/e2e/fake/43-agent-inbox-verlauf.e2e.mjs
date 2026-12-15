@@ -120,7 +120,7 @@ nordlicht(({ openProject }) => {
       expect(await inPage((session) => window.minimap.inbox.transcript(session), before.sessions[0].id)).toEqual({
         reason: 'missing'
       })
-      await sidebarTab('sessions').click()
+      await sidebarTab('workspace').click()
       await expect(treeRow(title)).not.toBeAttached()
 
       await selectInboxMessages()

@@ -175,6 +175,8 @@ export const sidebar = {
   },
   /** Die Listen unter Workspace und Feature Backlog (app-rahmen/70); leer ohne Hinweissatz. */
   lists: {
+    workspaces: 'Workspaces',
+    unsaved: 'ungespeichert',
     panes: 'Felder der Anordnung',
     noPanes: 'Keine Felder',
     features: 'Features',

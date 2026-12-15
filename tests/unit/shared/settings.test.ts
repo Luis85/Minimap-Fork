@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { readSettings, settingDefaults } from '@src/shared/settings'
-import { RIBBON_AREAS } from '@src/shared/ribbon-areas'
+import { STORED_RIBBON_AREAS } from '@src/shared/ribbon-areas'
 import sidebarTabs from '../../../fixtures/app-settings/sidebar-tabs-2026-12.json'
 
 describe('Liste der Einstellungen (app-rahmen/50)', () => {
@@ -103,8 +103,8 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
       expect(invalid).toEqual([])
     })
 
-    it('nimmt jeden der acht Ribbon-Bereiche an', () => {
-      const stored = Object.fromEntries(RIBBON_AREAS.map((area) => [`/projekte/${area}`, area]))
+    it('nimmt jeden der sieben Ribbon-Bereiche und das frühere „sessions“ an', () => {
+      const stored = Object.fromEntries(STORED_RIBBON_AREAS.map((area) => [`/projekte/${area}`, area]))
       expect(readSettings({ sidebarTabs: stored }).values.sidebarTabs).toEqual(stored)
     })
   })

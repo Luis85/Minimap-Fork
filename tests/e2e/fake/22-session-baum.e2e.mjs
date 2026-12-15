@@ -58,8 +58,8 @@ test.describe('Session-Baum (sessions/42)', () => {
     await expect(explorerRow('README.md')).toBeVisible()
     await expect(find('#session-tree')).not.toBeVisible()
 
-    await choose('sessions')
-    await expect(tab('sessions')).toHaveAttribute('aria-current', 'true')
+    await choose('workspace')
+    await expect(tab('workspace')).toHaveAttribute('aria-current', 'true')
     await expect(find('#session-tree')).toBeVisible()
     await expect(explorerRow('README.md')).not.toBeVisible()
 
@@ -71,7 +71,7 @@ test.describe('Session-Baum (sessions/42)', () => {
 
     // Strg+Umschalt+S: die Sessions, der Fokus auf einer Zeile; Pfeiltasten gehen weiter.
     await goTo('go-sessions')
-    await expect(tab('sessions')).toHaveAttribute('aria-current', 'true')
+    await expect(tab('workspace')).toHaveAttribute('aria-current', 'true')
     await waitUntil(() => focusIn('sessions'), { timeoutMsg: 'Der Fokus steht nicht im Session-Baum.' })
     const focusedLabel = () => inPage(() => document.activeElement?.getAttribute('aria-label'))
     const first = await focusedLabel()
@@ -139,19 +139,19 @@ test.describe('Session-Baum (sessions/42)', () => {
       await expect(aside()).not.toBeVisible()
       await expect(find('.file-preview [aria-label="Inhalt der Datei"]')).toBeFocused()
       // Ein anderer Bereich öffnet sie mit seinem Inhalt, Escape schließt sie, der Fokus steht am Ribbon.
-      await tab('sessions').click()
+      await tab('workspace').click()
       await expect(aside()).toBeVisible()
       await expect(find('#session-tree')).toBeVisible()
       await expect(find('main.workspace')).toHaveAttribute('inert', /.*/)
       await keys(Key.Escape)
       await expect(aside()).not.toBeVisible()
-      await waitUntil(async () => (await focusedId()) === 'ribbon-sessions', {
+      await waitUntil(async () => (await focusedId()) === 'ribbon-workspace', {
         timeoutMsg: 'Nach Escape steht der Fokus nicht am Bereich im Ribbon.'
       })
       // Der gewählte Bereich öffnet sie wieder und schließt sie.
-      await tab('sessions').click()
+      await tab('workspace').click()
       await expect(aside()).toBeVisible()
-      await tab('sessions').click()
+      await tab('workspace').click()
       await expect(aside()).not.toBeVisible()
     } finally {
       await host.viewport.clear()
@@ -279,7 +279,7 @@ test.describe('Session-Baum (sessions/42)', () => {
     await treeRow(sessionTitles.finished).click()
     await expect(find('.terminal-frame .xterm-screen')).toBeVisible()
     // Eine Session im Vollbild gehört zu keinem Bereich: Sessions bleibt gewählt (app-rahmen/65).
-    await expect(tab('sessions')).toHaveAttribute('aria-current', 'true')
+    await expect(tab('workspace')).toHaveAttribute('aria-current', 'true')
     await expect(treeRow(sessionTitles.finished)).toHaveAttribute('aria-current', 'true')
     await expect(treeRow(sessionTitles.active)).not.toHaveAttribute('aria-current', /.*/)
     await backToGrid()

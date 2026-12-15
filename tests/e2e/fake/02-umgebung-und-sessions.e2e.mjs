@@ -356,7 +356,7 @@ nordlicht(({ openProject, start, startPage }) => {
       await keys(Key.Escape)
       await expect(picker).not.toBeAttached()
       // Zur wartenden Session über den Session-Baum der Seitenleiste; die beendete steht dort nicht offen.
-      await sidebarTab('sessions').click()
+      await sidebarTab('workspace').click()
       await expect(treeRow(sessionTitles.review)).toBeVisible()
       await expect(treeRow(sessionTitles.finished)).not.toBeAttached()
       await treeRow(sessionTitles.review).click()

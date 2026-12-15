@@ -161,6 +161,8 @@ export const sidebar: SidebarMessages = {
   },
   /** Die Listen unter Workspace und Feature Backlog (app-rahmen/70); leer ohne Hinweissatz. */
   lists: {
+    workspaces: 'Workspaces',
+    unsaved: 'unsaved',
     panes: 'Panes of the layout',
     noPanes: 'No panes',
     features: 'Features',

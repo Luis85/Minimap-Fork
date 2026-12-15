@@ -129,24 +129,25 @@ test.describe('Session-Baum (sessions/42)', () => {
     await expect(find('#session-tree li.kind-ticket')).not.toBeAttached({ timeout: 20_000 })
   })
 
-  test('Sessions und Feature Backlog im Ribbon führen ins Raster und zu den Features (app-rahmen/65)', async () => {
+  test('„Sessions“ im Workspace und Feature Backlog im Ribbon führen ins Raster und zu den Features (app-rahmen/65)', async () => {
     await showSessions()
     try {
       await seedTicket(sessionId(1))
       await tab('features').click()
       await expect(find('h1#features-title')).toBeVisible()
       await expect(tab('features')).toHaveAttribute('aria-current', 'true')
-      await expect(tab('sessions')).not.toHaveAttribute('aria-current', /.*/)
+      await expect(tab('workspace')).not.toHaveAttribute('aria-current', /.*/)
       // Auch im Board eines Features bleibt Feature Backlog der gewählte Bereich.
       await find('button.feature-row*=Baum').click({ timeout: 20_000 })
       await expect(find('h1=Baum')).toBeVisible()
       await expect(tab('features')).toHaveAttribute('aria-current', 'true')
 
-      // Sessions schließt das Board und zeigt das Raster mit dem Baum.
-      await tab('sessions').click()
+      // „Sessions“ im Workspace schließt das Board und zeigt das Raster mit dem Baum.
+      await tab('workspace').click()
+      await find('#sidebar-heading-sessions button.heading-link').click()
       await expect(find('h1=Sessions')).toBeVisible()
       await expect(find('.board-page')).not.toBeAttached()
-      await expect(tab('sessions')).toHaveAttribute('aria-current', 'true')
+      await expect(tab('workspace')).toHaveAttribute('aria-current', 'true')
       await expect(find('#session-tree')).toBeVisible()
     } finally {
       await rm(scratch, { recursive: true, force: true })
@@ -310,8 +311,8 @@ test.describe('Session-Baum (sessions/42)', () => {
 
     await restartApp()
     await openProject()
-    await test.step('Der Bereich „Sessions“ bleibt nach dem Neustart', async () => {
-      await expect(tab('sessions')).toHaveAttribute('aria-current', 'true')
+    await test.step('Der Workspace mit dem Session-Baum bleibt nach dem Neustart', async () => {
+      await expect(tab('workspace')).toHaveAttribute('aria-current', 'true')
       await expect(find('#session-tree')).toBeVisible()
     })
     await test.step('Die Breite bleibt nach dem Neustart', () =>
