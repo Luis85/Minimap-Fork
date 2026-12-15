@@ -123,6 +123,13 @@ export function workspaces(parts: Sources) {
     return await allocate(input, key)
   }
 
+  async function cleanRevision(environment: AbsolutePath, head: string) {
+    const status = await cli.status(environment)
+    if ('reason' in status || status.exitCode !== 0) return false
+    const current = uncommittedOf(status.stdout)
+    return current?.head === head && !current.files.length
+  }
+
   const prepareWorkspace: PrepareWorkspace = async (input) => {
     const { environment, run, node } = input
     if (!needsFolder(input)) return { cwd: environment }
@@ -130,11 +137,7 @@ export function workspaces(parts: Sources) {
     if (!branch) return changed
     const action = gitAction(node)
     if (!branch.length && workflowIsolation(run.definition, node) === 'workspace') {
-      if (run.review) {
-        const status = await cli.status(environment)
-        const current = 'reason' in status || status.exitCode !== 0 ? undefined : uncommittedOf(status.stdout)
-        if (current?.head !== run.review.head || current.files.length) return changed
-      }
+      if (run.review && !(await cleanRevision(environment, run.review.head))) return changed
       return action?.operation === 'cleanup' ? changed : { cwd: environment }
     }
     try {

@@ -24,6 +24,11 @@ function agreed(original: ReturnType<Parts['original']>, item: Ticket, index: nu
   return before && point?.plan && original?.criteria[index] === point.label && planLine(before) === planLine(point.plan)
 }
 
+function markFailure(group: BackgroundStatus[], reason: string) {
+  const state = reason === 'denied' || reason === 'changed' ? reason : 'unavailable'
+  for (const row of group) row.state = state
+}
+
 /** Die Vormerkung endet mit der Übergabe ans Laufjournal. Ohne passenden
  * ursprünglichen Auftrag bleibt eine Prüfung manuell erreichbar. */
 export function backgroundChecks(parts: Parts) {
@@ -47,11 +52,9 @@ export function backgroundChecks(parts: Parts) {
           root,
           status(root).filter((row) => !group.includes(row))
         )
-      else
-        for (const row of group)
-          row.state = result.reason === 'denied' ? 'denied' : result.reason === 'changed' ? 'changed' : 'unavailable'
+      else markFailure(group, result.reason)
     } catch {
-      for (const row of group) row.state = 'unavailable'
+      markFailure(group, 'unavailable')
     } finally {
       parts.changed(root)
     }

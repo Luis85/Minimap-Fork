@@ -82,10 +82,7 @@ function supersedesReport(entry: Assessed) {
   return entry.source === 'automation' && entry.runId && entry.outcome === 'passed' && entry.status === 'current'
 }
 
-function evaluate(criterion: Criterion, evidence: Assessed[]) {
-  const reasons = new Set<Reason>()
-  if (!criterion.checked) reasons.add('open')
-  if (!evidence.length) reasons.add('missing')
+function evidenceReasons(evidence: Assessed[], reasons: Set<Reason>) {
   const repeated = evidence.some(supersedesReport)
   for (const { status, outcome } of evidence) {
     // Frühere Meldungen bleiben sichtbar. Eine aktuelle Wiederholung ersetzt
@@ -95,6 +92,14 @@ function evaluate(criterion: Criterion, evidence: Assessed[]) {
   }
   const passed = evidence.some(({ outcome }) => outcome === 'passed')
   if (passed && reasons.has('failed')) reasons.add('conflict')
+  return passed
+}
+
+function evaluate(criterion: Criterion, evidence: Assessed[]) {
+  const reasons = new Set<Reason>()
+  if (!criterion.checked) reasons.add('open')
+  if (!evidence.length) reasons.add('missing')
+  const passed = evidenceReasons(evidence, reasons)
   const verdict: Verdict = reasons.size ? 'attention' : passed ? 'verified' : 'reported'
   if (verdict === 'reported') reasons.add('reported')
   return { criterion, evidence, verdict, reasons: [...reasons] }
