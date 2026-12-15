@@ -5,10 +5,13 @@ name: Prüfungen
 # unter macOS prüft Node 26, die zweite Version aus `engines` in package.json.
 # Push nur auf main: Sonst lief jeder Push auf einen Branch mit Pull Request doppelt (push und pull_request),
 # und die gleichzeitigen macOS-Jobs warteten ohne Runner bis zum Timeout.
+# Bei Entwürfen läuft nur der Job `entwurf` (Format, Typprüfung, ESLint, Unit-Tests unter Linux); die Jobs für
+# macOS und Windows starten erst, wenn der Pull Request bereit ist (`ready_for_review`).
 on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 
 permissions:
@@ -20,6 +23,30 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Grundprüfungen für Entwürfe: ein Linux-Runner statt der macOS- und Windows-Matrix.
+  entwurf:
+    name: Grundprüfungen (Entwurf, Linux)
+    if: github.event_name == 'pull_request' && github.event.pull_request.draft
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      TZ: Etc/UTC
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run typecheck
+      - run: npm run lint
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
+      - run: npm test
+
   checks:
     name: Typprüfung, ESLint, Unit-Tests und fallow (${{ matrix.platform }}${{ matrix.node && format(', Node {0}', matrix.node) || '' }})
     strategy:
@@ -33,6 +60,8 @@ jobs:
           - platform: macos
             runner: macos-15
             node: 26
+    # Bei Entwürfen nicht, siehe Job `entwurf`.
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ${{ matrix.runner }}
     # Beide macOS-Läufe erreichten beim PTY-Test die 25-Minuten-Grenze, noch vor den Browsern.
     timeout-minutes: ${{ matrix.platform == 'macos' && 45 || 25 }}
@@ -84,6 +113,7 @@ jobs:
   # bis zur Jobgrenze. Beide Browser laufen mit eigener Installation am gleichen Stand.
   windows-web:
     name: Browser (Windows, Chromium und WebKit)
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: windows-2025
     timeout-minutes: 25
     env:
