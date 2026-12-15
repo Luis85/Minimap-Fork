@@ -1635,7 +1635,10 @@ dialog select{max-width:100%;min-width:0}
 @container(max-width:720px){.canvas-bars .name{max-width:110px}.canvas-bars .props{order:3;margin-left:52px}.canvas-bars{row-gap:5px}.canvas-bars .right{margin-left:auto}}
 @container(max-width:540px){.canvas-bars .props small{display:none}.canvas-bars .props{gap:2px}.canvas-bars .props button{font-size:12px;padding-inline:4px}}
 .context{display:contents}
-.drawing:has(+.jobs) .right{display:none}
+.drawing:has(+.jobs) .right{display:flex}
+.canvas-bars [data-a="talk:toggle"][aria-pressed=true]{background:var(--selected);color:var(--accent)}
+.canvas-bars [data-a="talk:toggle"]{position:relative}
+.canvas-bars [data-a="talk:toggle"].waiting:after{content:'';position:absolute;right:2px;top:2px;width:6px;height:6px;background:var(--accent);border-radius:50%}
 .drawing:has(+.jobs) .props{margin-left:0;order:0}
 @media(max-width:850px){
   .drawing:has(+.jobs) .canvas-bars{right:262px}
@@ -2417,6 +2420,81 @@ dialog:has(.studio-sheet){width:min(580px,96vw)}
 .wall .studio-ref .cut{font-size:14px;white-space:normal;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow-wrap:anywhere;line-height:1.28}
 .wall .studio-ref{font-size:13px}
 .wall .node .studio-ref{grid-template-rows:auto auto;align-content:space-between;padding:6px 11px 12px}
+.chat-dock{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:3;display:grid;gap:6px;padding:9px 10px 7px;width:min(588px,calc(100% - 406px));background:var(--sidebar);border:1px solid var(--line-strong,var(--line));border-radius:14px;box-shadow:0 6px 20px #0002}
+.chat-dock:focus-within{border-color:color-mix(in srgb,var(--accent) 58%,var(--line))}
+
+.chat-line{display:flex;align-items:center;gap:4px;min-width:0}
+.chat-dock .chat-scope{color:var(--accent);font-size:12px;padding:4px 7px;white-space:nowrap;align-self:start;background:color-mix(in srgb,var(--accent) 9%,transparent);border-radius:6px}
+.chat-dock #board-prompt{width:0;min-width:0;flex:1;background:none;border:0;outline:0;box-shadow:none;padding:3px 6px;resize:none;min-height:26px;line-height:20px;font:inherit;max-height:92px;color:var(--text)}
+.chat-fill{flex:1}
+.chat-dock button{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:4px 6px;min-height:26px;font-size:12px;white-space:nowrap}
+.chat-dock .icon-button,.chat-dock .send-chat{width:28px;height:28px;flex:none;border-radius:7px;color:var(--muted)}
+.chat-dock .send-chat{background:var(--accent);color:var(--base)}
+.chat-dock .send-chat:disabled{background:var(--hover);color:var(--muted)}
+.chat-dock .chat-who,.chat-dock .chat-how{color:var(--text)}
+.chat-dock .chat-sim{padding-right:7px}
+@container(max-width:780px){.chat-dock .chat-sim{display:none}}
+.drawing:has(.canvas-draft) .overview{z-index:1}
+.drawing .draft-overlay{z-index:3}
+.drawing:has(.canvas-draft) .chat-dock{z-index:4}
+.chat-who .ui-icon,.chat-how .ui-icon{width:12px;height:12px;color:var(--muted)}
+.actor-dot{display:inline-grid;place-items:center;background:var(--stage-teal);color:var(--base);width:19px;height:19px;font-style:normal;font-weight:650;font-size:11px;border-radius:50%}
+.actor-1{background:var(--stage-violet)}.actor-2{background:var(--stage-orchid)}
+.chat-history{overflow:auto;max-height:55vh}
+.chat-history section{border-top:1px solid var(--line);padding:10px 0}
+.chat-history p,.canvas-draft p{white-space:pre-wrap;overflow-wrap:anywhere;margin:5px 0}
+.draft-overlay,.draft-links{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden}
+.draft-overlay{z-index:2}
+.draft-links path{stroke:var(--accent);stroke-width:1.5;stroke-dasharray:4 5;fill:none;opacity:.72}
+.canvas-draft{position:absolute;pointer-events:auto;background:var(--sidebar);border:1px dashed var(--accent);padding:12px 14px;box-shadow:0 4px 14px #0003;border-radius:12px;width:min(280px,calc(100% - 60px))}
+.canvas-draft header,.canvas-draft>div{display:flex;align-items:center;gap:7px}
+.canvas-draft header{color:var(--accent)}.canvas-draft header small{margin-left:auto}
+.canvas-draft p{max-height:min(132px,22vh);overflow:auto;font-size:14px;line-height:1.45}
+.canvas-draft>div{margin-top:11px}
+.actor-pointer{position:absolute;display:flex;align-items:center;gap:5px;font-size:12px;top:-32px;right:2px;color:var(--accent);padding:3px 8px;background:var(--sidebar);border-radius:6px}
+.actor-pointer .ui-icon{fill:var(--accent);stroke:var(--sidebar);width:20px;height:20px}
+.drawing:has(.chat-dock:not(.folded)) .canvas-feedback{bottom:116px;left:50%;transform:translateX(-50%);pointer-events:none}
+.drawing:not(:has(.overview)) .chat-dock:not(.folded){width:min(588px,calc(100% - 52px))}
+@container(max-width:920px){.drawing:has(.overview) .chat-dock:not(.folded){left:16px;transform:none;width:calc(100% - 226px)}}
+@container(max-width:690px){.drawing .chat-dock:not(.folded),.drawing:has(.overview) .chat-dock:not(.folded){width:calc(100% - 24px);left:12px;transform:none;bottom:10px}.drawing:has(.chat-dock:not(.folded)) .overview{bottom:112px;width:126px;height:82px}.chat-sim{display:none}}
+@container(max-width:430px){.chat-dock button{padding:3px;gap:3px}.chat-dock .chat-sim,.chat-dock .chat-who .ui-icon,.chat-dock .chat-how .ui-icon{display:none}.chat-line{gap:1px}}
+@media(max-width:850px){.drawing:has(+.jobs) .chat-dock:not(.folded){left:10px;bottom:10px;transform:none;width:calc(100% - 312px)}.drawing:has(+.jobs) .chat-sim{display:none}.drawing:has(+.jobs) .overview{bottom:112px}.drawing:has(+.jobs) .canvas-bars .name{display:none}.drawing:has(+.jobs) .canvas-bars .tools span{display:none}.drawing:has(+.jobs) .chat-dock button{padding:3px;gap:3px}}
+@media(max-width:650px){.drawing:has(+.jobs) .chat-dock:not(.folded){display:none}}
+.jobs.detail-pane{width:292px;max-width:85vw;padding:0;display:flex;flex-direction:column;overflow:hidden}
+.detail-top{display:flex;align-items:center;gap:8px;min-height:50px;border-bottom:1px solid var(--line);padding:0 12px 0 16px}
+.detail-top strong{flex:1;font-size:14px}
+.detail-top>.ui-icon,.detail-action>.ui-icon{color:var(--muted)}
+.inspector-body{overflow:auto;min-height:0;padding:0 16px 18px;font-size:13px;scrollbar-width:thin}
+.detail-pane .inspector-body section{padding:14px 0}
+.detail-title>div{display:flex;align-items:center;gap:6px;color:var(--accent);font-size:12px}
+.detail-title strong{display:-webkit-box;overflow:hidden;-webkit-line-clamp:4;-webkit-box-orient:vertical;font-size:16px;line-height:1.4;margin-top:8px}
+.detail-pane .inspector-body h3{margin:0 0 9px;color:var(--muted);font-size:12px;font-weight:600;letter-spacing:.01em}
+.detail-pane .inspector-body .edge-form h3{margin-top:16px}
+.detail-action{display:flex;gap:8px;width:100%;text-align:left;align-items:center;min-height:33px;padding:5px 3px}
+.detail-action span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.detail-action .ui-icon:last-child{width:13px;height:13px}
+.detail-action:hover{background:var(--hover)}
+.detail-geometry{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.detail-geometry label{display:flex;align-items:center;gap:4px;padding:0 3px 0 9px;background:var(--surface);border:1px solid var(--line);border-radius:6px;color:var(--muted);font-size:12px;margin:0}
+.detail-geometry label:focus-within{border-color:var(--accent)}
+.detail-geometry input{width:0;flex:1;min-width:0;background:none;color:var(--text);font-variant-numeric:tabular-nums;text-align:right;padding:6px 0;border:none;outline:0;box-shadow:none}
+.detail-geometry .button{grid-column:span 2;margin:0}
+.detail-geometry button[hidden]{display:none}
+.detail-pane .frame-options{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0}
+.detail-pane .frame-options button{margin:0;font-size:12px}
+.detail-pane .edge-form label{margin:9px 0}
+.detail-tones,.detail-format{display:flex;align-items:center;gap:6px;margin:6px 0}
+.detail-tones button{padding:4px;width:31px;height:31px;border-radius:50%;border:1px solid transparent}
+.detail-tones button[aria-pressed=true]{border-color:var(--accent)}
+.detail-tones i{width:100%;height:100%;display:block;border-radius:50%;background:var(--tone)}
+.detail-format button{min-width:30px;height:30px;border-radius:6px;background:var(--surface)}
+.detail-pane .detail-format .format{font-size:14px}
+.detail-geometry label{min-width:0}
+.detail-geometry input{height:30px}
+.detail-pane .edge-fields{gap:7px}
+.detail-pane select{max-width:100%}
+.detail-pane .connection{font-size:13px;padding:6px 3px}
+@media(max-width:850px){.drawing:has(+.detail-pane) .canvas-bars{right:302px}.drawing:has(+.detail-pane) .overview{right:300px}}
 </style>
 <div id="app"></div><dialog class="modal-dialog"></dialog>
 <script data-library="markdown-it 15.0.3">
@@ -2541,6 +2619,9 @@ const uiIcons = {
   magnet: 'M3 3h4v8a3 3 0 0 0 6 0V3h4v8a7 7 0 0 1-14 0zM3 7h4m6 0h4',
   star: 'M10 2.5l2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.6-4.8 2.6.9-5.4-3.9-3.8 5.4-.8Z',
   folder: 'M2.5 15.5v-10a1 1 0 0 1 1-1h4l2 2h7a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1Z',
+  mic: 'M7 5a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM4 9a6 6 0 0 0 12 0M10 15v3M7 18h6',
+  sendUp: 'M10 16V4M4 10l6-6 6 6',
+  pointerMark: 'M2 2l15 7-6 2-2 6z',
   history: 'M3 10a7 7 0 1 1 1.1 3.8M3 5.5V10h4.5M10 6v4l2.5 1.5',
   archive: 'M3 4h14v4H3zM4.5 8v7.5a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V8m-7 3h3',
   plus: 'M10 4v12M4 10h12',
@@ -4407,7 +4488,11 @@ function extras(b) {
       )
     }
   }
-  menu.push(menuEntry('spark', 'Agent', 'inspect:agent'), menuEntry('history', 'Aufträge', 'jobs'))
+  menu.push(
+    menuEntry('chat', 'Chat öffnen', 'inspect:agent'),
+    menuEntry('spark', 'Projektauftrag vorbereiten …', 'tool:agent'),
+    menuEntry('history', 'Aufträge', 'jobs'),
+  )
   if (!b.tpl) menu.push(menuEntry('layers', 'Als Vorlage sichern …', 'copy:' + b.id))
   menu.push(null, menuEntry('settings', 'Ansicht anpassen …', 'customize'))
   return menu
@@ -4461,6 +4546,21 @@ function anchored(action, anchor) {
     return true
   }
   const options = {
+    actorPick: () => [
+      ...boardPeople.map(([name, role], i) =>
+        menuEntry('chat', name + ' · ' + role, 'talk:person:' + i),
+      ),
+      null,
+      menuEntry('settings', 'Darstellung und Perspektive …', 'talk:profile'),
+    ],
+    modePick: () =>
+      collaboration.map((m, i) =>
+        menuEntry(
+          ['chat', 'rename', 'layers', 'spark'][i],
+          m + (i === boardChat(b).mode ? ' · aktiv' : ''),
+          'talk:mode:' + i,
+        ),
+      ),
     blockMenu: () =>
       ['Absatz', 'Überschrift 1', 'Überschrift 2', 'Überschrift 3'].map((title, i) =>
         menuEntry('typeText', title, 'block:' + i),
@@ -4471,7 +4571,7 @@ function anchored(action, anchor) {
       ),
     agentMenu: () => [
       ...(inStudio(b) ? [menuEntry('spark', 'Actor hinzuziehen …', 'studio:actor')] : []),
-      menuEntry('spark', 'Agent öffnen', 'inspect:agent'),
+      menuEntry('spark', 'Projektauftrag vorbereiten …', 'tool:agent'),
       menuEntry('history', 'Aufträge', 'jobs'),
     ],
     objectMenu: () => objectEntries(b),
@@ -4913,7 +5013,14 @@ function sideWidth(next) {
   if (bar)
     for (const [attr, value] of Object.entries({ min: 200, max, now: width }))
       bar.setAttribute('aria-value' + attr, value)
-  if (S.open) paint(find(S.open))
+  if (S.open) {
+    const b = find(S.open),
+      v = viewState(b)
+    if (pending(b) && $('.canvas-draft')) locateDraft(b)
+    else if (S.panel && b.notes[v.selected] && selection(v).length === 1)
+      frameBox(b, box(b.notes[v.selected]), Math.min(1, v.zoom))
+    else paint(b)
+  }
   return width
 }
 function bindSide() {
@@ -7051,7 +7158,7 @@ function nodeCard(n, i, v) {
             ? frameHeading(n, i)
             : (kind === 'shape' ? shapeSvg(n.form || 'pill') : '') +
               '<div class="handle"><span>⠿ ' +
-              esc(head) +
+              esc(n.actorName ? n.actorName + ' · ' + n.actorMode : head) +
               '</span>' +
               btn(
                 '···',
@@ -7174,6 +7281,7 @@ function properties(b) {
           ? action('rename', 'Gruppentitel ändern', 'renameGroup') +
             symbolButton('board', 'Rahmen und Hintergrund', 'surfaceMenu', 'aria-haspopup="dialog"')
           : '') +
+        (!b.tpl ? action('chat', 'Im Chat besprechen', 'inspect:agent') : '') +
         action('expand', 'Auswahl einpassen', 'fitSelection') +
         action('trash', grouped ? 'Gruppe entfernen …' : 'Auswahl entfernen', 'removeSelection') +
         action('close', 'Auswahl aufheben', 'clearSelection') +
@@ -7514,7 +7622,7 @@ function objectEntries(b) {
     i = v.selected,
     n = b.notes[i]
   const details = menuEntry('panel', 'Details öffnen', 'inspect:details')
-  const agent = menuEntry('spark', 'Agent öffnen', 'inspect:agent')
+  const agent = menuEntry('chat', 'Im Chat besprechen', 'inspect:agent')
   if (v.edge != null && b.edges[v.edge]) {
     const list = [
       menuEntry('rename', 'Beschriftung …', 'caption'),
@@ -7581,7 +7689,7 @@ function objectEntries(b) {
     )
   else if (n.ref == null) list.push(menuEntry('duplicate', 'Duplizieren', 'copyCard'))
   else if (mediaNode(n)) list.push(menuEntry('duplicate', 'Duplizieren', 'copyCard'))
-  else if (workerKey(n)) list.push(menuEntry('chat', 'Session öffnen', 'inspect:agent'))
+  else if (workerKey(n)) list.push(menuEntry('chat', 'Session öffnen', 'inspect:session'))
   else
     list.push(
       menuEntry(
@@ -7981,101 +8089,230 @@ document.addEventListener('pointermove', (e) => {
 })
 
 function detailBody(b) {
-  const ids = selection(viewState(b))
-  if (ids.length > 1)
-    return (
-      '<h3>' +
-      ids.length +
-      ' ausgewählt</h3>' +
-      ids
-        .map((i) => btn(esc(b.notes[i].text || 'Karte ' + (i + 1)), 'jump:' + i, 'connection'))
-        .join('')
-    )
-  const k = viewState(b).edge
-  if (k != null && b.edges[k]) return editEdge(b, k)
   const v = viewState(b),
-    n = b.notes[v.selected]
-  const pair = (a, z) => '<dt>' + a + '</dt><dd>' + z + '</dd>'
+    ids = selection(v),
+    i = v.selected,
+    n = b.notes[i]
+  const action = (glyph, name, cmd) =>
+    btn(icon(glyph) + '<span>' + esc(name) + '</span>' + icon('right'), cmd, 'detail-action')
+  const block = (name, body) => '<section><h3>' + esc(name) + '</h3>' + body + '</section>'
+  const title = (glyph, type, name) =>
+    '<section class="detail-title"><div>' +
+    icon(glyph) +
+    '<span>' +
+    esc(type) +
+    '</span></div><strong>' +
+    esc(name) +
+    '</strong></section>'
+  const membersList = (items) =>
+    items.map((k) => action('right', liveText(b.notes[k]) || 'Ohne Titel', 'jump:' + k)).join('')
+  if (v.edge != null && b.edges[v.edge]) return editEdge(b, v.edge)
+  if (ids.length > 1) {
+    const group = isNodeGroup(b, ids)
+    return (
+      title(
+        'layers',
+        group ? 'Gruppe' : 'Mehrfachauswahl',
+        group ? n.groupStack.at(-1).title || 'Ohne Titel' : ids.length + ' Elemente',
+      ) +
+      block(
+        'Auswahl',
+        (group
+          ? action('rename', 'Titel ändern', 'renameGroup') +
+            action('expand', 'Gruppengröße', 'groupDimensions') +
+            action('board', 'Rahmen und Hintergrund', 'groupStyle')
+          : action('layers', 'Gruppieren', 'groupNodes')) +
+          action('expand', 'Auswahl einpassen', 'fitSelection') +
+          (inStudio(b)
+            ? action('relation', 'User-Flow erstellen', 'studio:flow') +
+              action('board', 'Fokusboard erstellen', 'studio:focus')
+            : ''),
+      ) +
+      block('Elemente · ' + ids.length, membersList(ids))
+    )
+  }
   if (!n)
     return (
-      '<h3>Whiteboard</h3><b>' +
-      esc(b.name) +
-      '</b><dl>' +
-      pair('Bereich', labels[S.space]) +
-      pair('Karten', b.notes.length) +
-      pair('Pfeile', b.edges.length) +
-      pair('Freihandlinien', b.lines.length) +
-      '</dl>' +
-      edgeList(b)
+      title('board', labels[S.space], b.name) +
+      block(
+        'Inhalt',
+        '<dl><dt>Elemente</dt><dd>' +
+          b.notes.length +
+          '</dd><dt>Verbindungen</dt><dd>' +
+          b.edges.length +
+          '</dd><dt>Freihandlinien</dt><dd>' +
+          b.lines.length +
+          '</dd></dl>',
+      ) +
+      block(
+        'Navigation',
+        action('magnet', 'Ausrichten', 'snapSettings') +
+          action('history', 'Lesezeichen', 'bookmarks'),
+      ) +
+      (b.edges.length ? '<section>' + edgeList(b) + '</section>' : '')
     )
+  const frame = n.kind === 'frame',
+    name = liveText(n) || frameNames[n.frameType] || 'Ohne Titel'
+  const type = n.actorName
+    ? 'Notiz von ' + n.actorName
+    : n.artifact
+      ? studios()[n.artifact]?.type || 'Studio'
+      : frame
+        ? frameNames[n.frameType] || 'Rahmen'
+        : n.c4
+          ? c4Name(n)
+          : n.ref != null
+            ? references[n.ref][0]
+            : tools[n.kind || 'text']
+  const field = (key, label, value, min) =>
+    '<label>' +
+    label +
+    '<input aria-label="' +
+    label +
+    '" type="number" step="1" ' +
+    (min ? 'min="' + Math.ceil(min) + '"' : '') +
+    ' name="' +
+    key +
+    '" value="' +
+    Math.round(value) +
+    '" required></label>'
+  const [x, y, w, h] = box(n),
+    s = n.size || 1,
+    [mw, mh] = limits(n)
+  const geometry =
+    '<form class="detail-geometry" data-uid="' +
+    n.uid +
+    '">' +
+    field('x', 'X', x) +
+    field('y', 'Y', y) +
+    (n.folded ? '' : field('w', 'Breite', w, mw * s) + field('h', 'Höhe', h, mh * s)) +
+    '<button type="submit" class="button" hidden>Übernehmen</button></form>'
+  let links = ''
+  if (n.artifact)
+    links =
+      action('link', 'Stand und Herkunft', 'studio:open') +
+      (type === 'User-Flow' ? action('relation', 'Schritte anzeigen', 'studio:steps') : '')
+  else if (workerKey(n)) links = action('chat', 'Session öffnen', 'inspect:session')
+  else if (mediaNode(n)) links = action('image', 'Bild ersetzen', 'replaceImage')
+  else if (n.ref != null)
+    links = action(
+      'link',
+      'Quelle öffnen',
+      n.ref === 0 ? 'ticket:' + ticketFor(n) : 'source:' + n.ref,
+    )
+  else
+    links = action(
+      'rename',
+      frame ? 'Titel ändern' : n.c4 ? 'Architektur bearbeiten' : 'Text bearbeiten',
+      'editCard',
+    )
+  if (frame) links += action('expand', 'Rahmentyp ändern', 'frameTypes')
+  if (frame) links += action('board', 'Rahmen und Hintergrund', 'surfaceMenu')
+  if (n.ref == null && !frame && !n.c4) links += action('swap', 'Typ ändern', 'kindMenu')
+  const tones = mediaNode(n)
+    ? ''
+    : block(
+        'Darstellung',
+        (freeText(n) ? '<div class="detail-format">' + textFormat(b, i) + '</div>' : '') +
+          '<div class="detail-tones">' +
+          inks
+            .map((ink, k) =>
+              btn(
+                '<i style="--tone:var(' + ink + ')"></i>',
+                'ink:' + k,
+                '',
+                'title="' +
+                  inkNames[k] +
+                  '" aria-label="' +
+                  inkNames[k] +
+                  '" aria-pressed="' +
+                  (k === (n.color || 0)) +
+                  '"',
+              ),
+            )
+            .join('') +
+          '</div>',
+      )
+  const edges = edgeList(b, i)
   return (
-    '<h3>' +
-    (n.ref == null ? tools[n.kind || 'text'] : references[n.ref][0]) +
-    '</h3><p>' +
-    esc(liveText(n) || 'Leere Karte') +
-    '</p><dl>' +
-    pair('Position', Math.round(n.x * 9) + ' / ' + Math.round(n.y * 6)) +
-    pair('Verbindungen', b.edges.filter((edge) => edge.slice(0, 2).includes(v.selected)).length) +
-    '</dl>' +
-    edgeList(b, v.selected) +
-    (n.kind === 'frame' ? frameOptions(b, n) : '') +
-    (n.ref != null
-      ? btn(
-          'Quelle öffnen',
-          workerKey(n)
-            ? 'worker:' + workerKey(n)
-            : n.ref === 0
-              ? 'ticket:' + ticketFor(n)
-              : 'source:' + n.ref,
-          'button',
-        )
-      : '')
+    title(
+      frame
+        ? frameIcons[n.frameType] || 'expand'
+        : n.ref != null
+          ? 'link'
+          : kindIcons[n.kind] || 'board',
+      type,
+      name,
+    ) +
+    block('Position und Größe', geometry) +
+    tones +
+    block('Bearbeiten', links) +
+    (frame ? block('Rahmen', frameOptions(b, n)) : '') +
+    (edges ? '<section>' + edges + '</section>' : '')
   )
 }
 function inspector(b) {
   if (!S.panel) return ''
-  const agent = S.panel === 'agent',
-    v = viewState(b)
-  const jobs = (S.jobs || [])
-    .map(
-      (j) =>
-        '<section><b>' +
-        esc(j.action) +
-        '</b><small>' +
-        esc(j.state) +
-        '</small><p>' +
-        esc(j.target) +
-        '</p></section>',
-    )
-    .join('')
-  const body =
-    agent && selection(v).length === 1 && workerKey(b.notes[v.selected])
-      ? workerPanel(b, b.notes[v.selected])
-      : agent
-        ? '<h3>Agent · Simulation</h3><p>' +
-          esc(
-            selection(v).length > 1
-              ? selection(v).length + ' ausgewählte Karten'
-              : b.notes[v.selected]
-                ? liveText(b.notes[v.selected])
-                : b.name,
-          ) +
-          '</p>' +
-          btn('Auftrag vorbereiten', 'tool:agent', 'button primary') +
-          '<h3>Aufträge</h3>' +
-          (jobs || '<small>Keine Aufträge</small>')
-        : detailBody(b)
+  const v = viewState(b),
+    n = b.notes[v.selected]
+  const session = S.panel === 'agent' && selection(v).length === 1 && workerKey(n)
   return (
-    '<div class="jobs"><div class="row"><div class="segmented" role="group" aria-label="Inspektor">' +
-    btn('Details', 'tab:details', '', 'aria-pressed="' + !agent + '"') +
-    btn('Agent', 'tab:agent', '', 'aria-pressed="' + agent + '"') +
-    '</div>' +
-    btn('×', 'inspect:close', '', 'aria-label="Inspektor schließen"') +
+    '<div class="jobs detail-pane" role="complementary" aria-label="Details"><div class="detail-top">' +
+    icon('panel') +
+    '<strong>' +
+    (session ? 'Session' : 'Details') +
+    '</strong>' +
+    symbolButton('close', 'Details schließen', 'inspect:close') +
     '</div><div class="inspector-body">' +
-    body +
+    (session ? workerPanel(b, n) : detailBody(b)) +
     '</div></div>'
   )
 }
+document.addEventListener('input', (e) => {
+  const form = e.target.closest('.detail-geometry')
+  if (form) form.querySelector('button').hidden = false
+})
+document.addEventListener('submit', (e) => {
+  const form = e.target
+  if (!form.matches('.detail-geometry')) return
+  e.preventDefault()
+  const b = find(S.open),
+    v = viewState(b),
+    n = b.notes[v.selected]
+  if (n?.uid !== form.dataset.uid) return
+  const f = new FormData(form),
+    [x, y, w, h] = box(n)
+  historyPoint(b)
+  if (+f.get('x') !== Math.round(x) || +f.get('y') !== Math.round(y))
+    moveGroup(
+      groupSnapshot(b, n),
+      n.x + (+f.get('x') - Math.round(x)) / 9,
+      n.y + (+f.get('y') - Math.round(y)) / 6,
+    )
+  if (!n.folded) {
+    if (+f.get('w') !== Math.round(w)) n.w = +f.get('w') / (n.size || 1)
+    if (+f.get('h') !== Math.round(h)) n.h = +f.get('h') / (n.size || 1)
+  }
+  refresh(b)
+})
+function jobHistory() {
+  modal(
+    'Aufträge',
+    (S.jobs || [])
+      .map(
+        (j) =>
+          '<section><b>' +
+          esc(j.action) +
+          '</b><small>' +
+          esc(j.state) +
+          '</small><p>' +
+          esc(j.target) +
+          '</p></section>',
+      )
+      .join('') || '<p>Keine Aufträge</p>',
+  )
+}
+
 const portSides = { left: 'links', right: 'rechts', top: 'oben', bottom: 'unten' }
 function handles() {
   const names = {
@@ -8649,6 +8886,7 @@ function selectCards(b, ids) {
     el.setAttribute('aria-current', String(picked))
   })
   $('.context').innerHTML = properties(b)
+  if ($('.chat-scope') && !pending(b)) $('.chat-scope').textContent = chatScope(b).title
   placeBar(b)
   if (S.panel) $('.jobs').outerHTML = inspector(b)
 }
@@ -9178,7 +9416,7 @@ function frameOptions(b, f) {
     option('＋ 20 %', 'frame:grow', (f.size || 1) >= 3) +
     option('Unterrahmen', 'frame:child') +
     option('Präsentieren', 'frame:play') +
-    option('Agent', 'frame:agent') +
+    option('Im Chat besprechen', 'frame:agent') +
     (S.space === 'project' && !b.tpl ? option('Sessions', 'crew') : '') +
     '</div><h3>Automatisch anordnen</h3><div class="frame-options">' +
     option('Reihe', 'frame:row', !count) +
@@ -9195,11 +9433,7 @@ function frameAction(id) {
   if (!id) return modal(f.text || frameNames[f.frameType] || 'Rahmen', frameOptions(b, f))
   dlg.close()
   if (id === 'play') return present(b, f)
-  if (id === 'agent') {
-    if (S.panel) S.panel = 'agent'
-    refresh(b)
-    return toolAction('tool', 'agent')
-  }
+  if (id === 'agent') return focusChat(b)
   historyPoint(b)
   const ancestors = frameParents(b, f)
   if (id === 'fold') f.folded = !f.folded
@@ -9312,7 +9546,10 @@ function box(n) {
 }
 function area() {
   const wall = $('.wall')
-  return [wall.clientWidth - (S.panel && innerWidth <= 850 ? 252 : 0), wall.clientHeight]
+  return [
+    wall.clientWidth - (S.panel && innerWidth <= 850 ? Math.min(292, innerWidth * 0.85) : 0),
+    wall.clientHeight,
+  ]
 }
 function bounds(b, includeGroups = true) {
   let x = Infinity,
@@ -9360,6 +9597,7 @@ function paint(b) {
     wall.append(index)
   }
   wall.firstElementChild.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(' + z + ')'
+  positionDraft(b)
   placeBar(b)
   const step = 24 * z * 2 ** Math.max(0, Math.ceil(Math.log2(0.65 / z)))
   wall.style.backgroundSize = step + 'px ' + step + 'px'
@@ -9450,8 +9688,9 @@ function zoomAt(b, zoom, cx = area()[0] / 2, cy = area()[1] / 2) {
 }
 function frameBox(b, [x, y, bw, bh], max = 1) {
   const [w, h] = area()
-  const bottom = navigation(b).map ? 145 : 20
-  const z = Math.max(0.01, Math.min(max, (w - 100) / bw, (h - 260) / bh))
+  const chatOpen = !b.tpl && !boardChat(b).fold
+  const bottom = navigation(b).map ? (w < 700 && chatOpen ? 216 : 145) : chatOpen ? 114 : 20
+  const z = Math.max(0.01, Math.min(max, (w - 100) / bw, (h - Math.max(260, bottom + 110)) / bh))
   camera(b, x + bw / 2 - (w + 60) / 2 / z, y + bh / 2 - (h + 108 - bottom) / 2 / z, z)
 }
 function jumpList(b, query = '') {
@@ -10115,7 +10354,7 @@ function boardPage(b) {
     const available =
       innerWidth -
       (innerWidth <= 850 || S.wide ? 60 : 60 + Number(localStorage.getItem('wb.width') || 252)) -
-      (S.panel ? 252 : 0)
+      (S.panel ? 292 : 0)
     const extent = Math.max(740, ...b.notes.map((n) => n.x * 9 + 200))
     v.zoom = Math.min(1, Math.max(0.7, Math.floor((available / extent) * 10) / 10))
   }
@@ -10150,8 +10389,14 @@ function boardPage(b) {
     '<div class="context">' +
     properties(b) +
     '</div><div class="tools right">' +
-    (enabled('agent')
-      ? symbolButton('spark', 'Agentenaktionen', 'agentMenu', 'aria-haspopup="menu"')
+    (!b.tpl
+      ? symbolButton(
+          'spark',
+          boardChat(b).fold ? 'Chat einblenden' : 'Chat ausblenden',
+          'talk:toggle',
+          'aria-pressed="' + !boardChat(b).fold + '"',
+          pending(b) && boardChat(b).fold ? 'waiting' : '',
+        )
       : '') +
     symbolButton('more', 'Weitere Aktionen', 'extras', 'aria-haspopup="menu"') +
     '</div></div>' +
@@ -10159,6 +10404,8 @@ function boardPage(b) {
     '<div class="body">' +
     editor(b) +
     '</div>' +
+    composer(b) +
+    proposalMarkup(b) +
     (navigation(b).map ? '<div class="overview" aria-label="Minimap" role="img"></div>' : '') +
     '</div>' +
     panel +
@@ -10182,7 +10429,6 @@ function boardPage(b) {
           : '')
       : '') +
     (enabled('jobs') ? btn('Aufträge · ' + jobs.length, 'agentMenu') : '') +
-    (S.panel ? symbolButton('more', 'Weitere Aktionen', 'extras', 'aria-haspopup="menu"') : '') +
     symbolButton('settings', 'Ansicht anpassen', 'customize') +
     '<div class="zoom">' +
     btn(
@@ -10257,7 +10503,6 @@ function projectAction(b, task, cards, instruction) {
       }
       S.jobs ??= []
       S.jobs.unshift({ action, target, state })
-      if (S.panel) S.panel = 'agent'
       S.log.unshift('Simulation · ' + action)
       dlg.close()
       refresh(b)
@@ -11334,84 +11579,426 @@ function templateInsert(b) {
 const pending = (b) => S.proposals?.[profile + '-' + b.id]
 const boardStamp = (b) =>
   JSON.stringify([b.notes, b.edges, b.lines, b.notes.filter((n) => n.artifact).map(revision)])
-function boardActor(b, ids) {
-  const modes = ['Zuhören', 'Mitschreiben', 'Co-Design', 'Kritisch prüfen']
-  const context = ids.map((i) => liveText(b.notes[i]))
+// Gespräch und Vorschau gehören zum Profil, nie zur Canvas-Datei.
+const boardPeople = [
+  ['Alex', 'Product Designer'],
+  ['Robin', 'Software Architect'],
+  ['Sam', 'UX Researcher'],
+]
+const collaboration = ['Zuhören', 'Mitschreiben', 'Co-Design', 'Kritisch prüfen']
+const chatKey = (b) => profile + '-' + b.id
+function boardChat(b) {
+  S.chats ??= {}
+  return (S.chats[chatKey(b)] ??= {
+    actor: 0,
+    mode: 0,
+    look: 1,
+    draft: '',
+    history: [],
+    persona: false,
+  })
+}
+function chatScope(b) {
+  const v = viewState(b),
+    ids = selection(v),
+    edge = b.edges[v.edge]
+  const frame = ids.length === 1 && b.notes[ids[0]]?.kind === 'frame'
+  const chosen = edge ? edge.slice(0, 2) : ids.length ? ids : b.notes.map((_, i) => i)
+  const group = new Set(chosen.map((i) => b.notes[i]).filter(Boolean))
+  if (!edge)
+    for (const n of group) if (n.kind === 'frame') for (const c of members(b, n)) group.add(c)
+  const scope = boardChat(b).scope
+  const items = scope ? b.notes.filter((n) => scope.includes(n.uid)) : [...group]
+  const title = scope
+    ? items.length + ' im Kontext'
+    : edge
+      ? 'Verbindung'
+      : frame
+        ? 'Rahmen · ' + items.length
+        : ids.length
+          ? ids.length + ' ausgewählt'
+          : b.notes.length
+            ? 'Ganzes Board'
+            : 'Leeres Board'
+  return { items, title }
+}
+function chatControl(glyph, label, id, attr = '') {
+  return symbolButton(glyph, label, 'talk:' + id, 'type="button" ' + attr)
+}
+function composer(b) {
+  if (b.tpl) return ''
+  const c = boardChat(b),
+    p = pending(b),
+    a = boardPeople[c.actor][0],
+    disabled = p || b.arch ? 'disabled' : ''
+  if (c.fold) return ''
+  return (
+    '<form class="chat-dock" aria-label="Board-Chat"><div class="chat-line">' +
+    btn(
+      esc(p?.title || chatScope(b).title),
+      'talk:scope',
+      'chat-scope',
+      'type="button" title="Kontext prüfen" ' + disabled,
+    ) +
+    '<textarea rows="1" id="board-prompt" maxlength="1600" aria-label="Auftrag" placeholder="' +
+    (p ? 'Vorschlag prüfen …' : 'Mit ' + a + ' arbeiten …') +
+    '" ' +
+    disabled +
+    '>' +
+    esc(c.draft) +
+    '</textarea>' +
+    (p ? btn('Zum Vorschlag', 'talk:locate', 'button', 'type="button"') : '') +
+    '</div><div class="chat-line controls">' +
+    btn(
+      '<span class="actor-dot actor-' + c.actor + '">' + a[0] + '</span>' + a + icon('down'),
+      'actorPick',
+      'chat-who',
+      'type="button" title="Actor auswählen" aria-haspopup="menu" ' + disabled,
+    ) +
+    btn(
+      collaboration[c.mode] + icon('down'),
+      'modePick',
+      'chat-how',
+      'type="button" title="Zusammenarbeit" aria-haspopup="menu" ' + disabled,
+    ) +
+    '<span class="chat-fill"></span><small class="chat-sim">Simulation</small>' +
+    chatControl('history', 'Gesprächsverlauf', 'history') +
+    chatControl('mic', 'Sprache simulieren', 'voice', disabled) +
+    (!p ? chatControl('down', 'Chat ausblenden', 'fold') : '') +
+    '<button type="submit" class="send-chat" aria-label="Senden" title="Senden · Enter" ' +
+    (disabled || (!c.draft.trim() ? 'disabled' : '')) +
+    '>' +
+    icon('sendUp') +
+    '</button></div></form>'
+  )
+}
+function chatScopeDialog(b) {
+  const { items } = chatScope(b)
   modal(
-    'Actor hinzuziehen',
-    '<small>Simulation · Keine Modellanfrage</small><label>Actor<select name="actor">' +
-      options(Object.fromEntries(Object.entries(S.crew).map(([k, a]) => [k, a.name]))) +
-      '</select></label><label>Modus<select name="mode">' +
-      options(Object.fromEntries(modes.map((m) => [m, m]))) +
-      '</select></label><label>Perspektive<select name="persona"><option>Ohne Persona</option><option>Lea · simuliert</option></select></label><p>' +
-      esc(context.join(' · ') || 'Kein Boardinhalt ausgewählt') +
-      '</p><label>Auftrag oder eigene Notiz<input name="prompt" required></label>',
-    'Vorschau',
+    'Kontext prüfen',
+    '<p>Nur markierte Elemente gehören zu diesem Gesprächsbeitrag.</p>' +
+      b.notes
+        .map(
+          (n, i) =>
+            '<label class="choice"><input type="checkbox" name="scope" value="' +
+            i +
+            '" ' +
+            (items.includes(n) ? 'checked' : '') +
+            '>' +
+            esc(liveText(n) || frameNames[n.frameType] || 'Ohne Titel') +
+            '</label>',
+        )
+        .join('') +
+      btn('Automatisch der Auswahl folgen', 'talk:auto', 'button', 'type="button"'),
+    'Auswahl verwenden',
     (f) => {
-      const actor = f.get('actor'),
-        mode = f.get('mode'),
-        prompt = f.get('prompt').trim()
-      const note =
-        mode === 'Kritisch prüfen'
-          ? 'Was passiert bei einem Fehler? ' + prompt
-          : mode === 'Co-Design'
-            ? 'Variante B · ' + prompt
-            : prompt
-      S.proposals ??= {}
-      S.proposals[profile + '-' + b.id] = {
-        actor,
-        name: S.crew[actor].name,
-        mode,
-        persona: f.get('persona'),
-        base: boardStamp(b),
-        context,
-        note,
-      }
-      reviewActor(b)
-    },
-  )
-}
-function reviewActor(b) {
-  const p = pending(b)
-  if (!p) return
-  const current = () =>
-    p.base === boardStamp(b) &&
-    S.crew[p.actor]?.name === p.name &&
-    S.crew[p.actor]?.state !== 'paused' &&
-    inStudio(b) &&
-    !b.arch
-  const listening = p.mode === 'Zuhören',
-    allowed = current() && !listening
-  modal(
-    'Vorschlag · Simulation',
-    '<p>' +
-      esc([p.name, p.mode, p.persona].join(' · ')) +
-      '</p><small>' +
-      esc(p.context.join(' · ') || 'Ohne Boardinhalt') +
-      '</small><p>' +
-      esc((listening ? 'Keine Änderung · ' : 'Neue Haftnotiz · ') + p.note) +
-      '</p>' +
-      (!current()
-        ? '<p role="alert">Ausgangsstand oder Zugriff geändert. Erneut auswählen und prüfen.</p>'
-        : '') +
-      studioButton('Verwerfen', 'discard'),
-    allowed ? 'Übernehmen' : '',
-    () => {
-      if (!allowed || !current()) return reviewActor(b)
-      delete S.proposals[profile + '-' + b.id]
+      boardChat(b).scope = f.getAll('scope').map((i) => b.notes[i].uid)
       dlg.close()
-      insertSource(b, {
-        id: 'actor:proposal',
-        data: {
-          kind: 'sticky',
-          actorNote: true,
-          color: 4,
-          text: p.note + '\n— ' + p.name + ' · ' + p.mode + ' · ' + p.persona,
-        },
-      })
+      focusChat(b)
     },
   )
 }
+function focusChat(b) {
+  if (b.tpl) return toolAction('tool', 'agent')
+  boardChat(b).fold = false
+  if (innerWidth <= 650) S.panel = false
+  refresh(b)
+  if (pending(b)) return locateDraft(b)
+  $('#board-prompt')?.focus({ preventScroll: true })
+}
+function actorOptions(b) {
+  const c = boardChat(b),
+    a = boardPeople[c.actor]
+  modal(
+    a[0] + ' · ' + a[1],
+    '<label>Auf dem Whiteboard<select name="look">' +
+      options(['Nur Name', 'Cursor', 'Cursor und Avatar'], String(c.look)) +
+      '</select></label><label>Perspektive<select name="persona">' +
+      options(['Ohne Persona', 'Lea · simuliert'], c.persona ? '1' : '0') +
+      '</select></label><small>Lokale Simulation. Es wird keine Sitzung gestartet.</small>',
+    'Übernehmen',
+    (f) => {
+      c.look = +f.get('look')
+      c.persona = f.get('persona') === '1'
+      dlg.close()
+      focusChat(b)
+    },
+  )
+}
+function chatHistory(b) {
+  const c = boardChat(b)
+  modal(
+    'Gespräch · ' + b.name,
+    '<div class="chat-history">' +
+      (c.history
+        .map(
+          ([by, text]) =>
+            '<section><small>' + esc(by) + '</small><p>' + esc(text) + '</p></section>',
+        )
+        .join('') || '<p>Noch keine Beiträge auf diesem Board.</p>') +
+      '</div>',
+  )
+  const log = dlg.querySelector('.chat-history')
+  log.scrollTop = log.scrollHeight
+}
+function proposalCurrent(b, p) {
+  return (
+    !b.arch &&
+    !b.tpl &&
+    p.base === boardStamp(b) &&
+    boardChat(b).actor === p.actor &&
+    boardChat(b).mode === p.mode
+  )
+}
+function proposalMarkup(b) {
+  const p = pending(b)
+  if (!p || boardChat(b).fold) return ''
+  const c = boardChat(b),
+    ready = proposalCurrent(b, p)
+  return (
+    '<div class="draft-overlay"><svg class="draft-links" aria-hidden="true"></svg><section class="canvas-draft" aria-label="Vorschlag">' +
+    (c.look
+      ? '<span class="actor-pointer">' +
+        icon('pointerMark') +
+        (c.look === 2 ? '<i class="actor-dot actor-' + p.actor + '">' + p.name[0] + '</i>' : '') +
+        esc(p.name) +
+        '</span>'
+      : '') +
+    '<header>' +
+    icon('spark') +
+    '<b>' +
+    (ready ? 'Vorschlag' : 'Stand geändert') +
+    '</b><small>' +
+    esc(p.name) +
+    '</small></header><p>' +
+    esc(p.note) +
+    '</p><small>' +
+    esc(collaboration[p.mode] + ' · ' + p.title + (p.persona ? ' · Lea simuliert' : '')) +
+    '</small>' +
+    '<div>' +
+    btn(
+      ready ? 'Übernehmen' : 'Neu prüfen',
+      ready ? 'talk:apply' : 'talk:retry',
+      'button primary',
+    ) +
+    btn('Verwerfen', 'talk:reject', 'button') +
+    '</div></section></div>'
+  )
+}
+function positionDraft(b) {
+  const p = pending(b),
+    el = $('.canvas-draft')
+  if (!p || !el) return
+  const v = viewState(b),
+    left = (p.x - v.x) * v.zoom,
+    top = (p.y - v.y) * v.zoom
+  el.style.left = left + 'px'
+  el.style.top = top + 'px'
+  const paths = $('.draft-links'),
+    cx = left + el.offsetWidth / 2
+  paths.innerHTML = b.notes
+    .filter((n) => p.ids.includes(n.uid) && !concealed(b, n))
+    .slice(0, 12)
+    .map((n) => {
+      const [x, y, w, h] = box(n),
+        sx = (x + w / 2 - v.x) * v.zoom,
+        sy = (y + h - v.y) * v.zoom,
+        mid = (top + sy) / 2
+      return (
+        '<path d="M' +
+        sx +
+        ' ' +
+        sy +
+        ' C' +
+        sx +
+        ' ' +
+        mid +
+        ' ' +
+        cx +
+        ' ' +
+        mid +
+        ' ' +
+        cx +
+        ' ' +
+        top +
+        '"/>'
+      )
+    })
+    .join('')
+}
+function locateDraft(b) {
+  const p = pending(b),
+    el = $('.canvas-draft')
+  if (!p || !el) return
+  const v = viewState(b),
+    [w, h] = area(),
+    z = v.zoom
+  const cx = Math.max(68, (w - el.offsetWidth + 48) / 2),
+    cy = Math.max(82, h - el.offsetHeight - 138)
+  camera(b, p.x - cx / z, p.y - cy / z, z)
+}
+function sendChat(b) {
+  const c = boardChat(b),
+    request = c.draft.trim()
+  if (pending(b) || b.arch || !request) return
+  const { items, title } = chatScope(b),
+    name = boardPeople[c.actor][0]
+  c.history.push(['Du · ' + title, request])
+  c.draft = ''
+  delete c.scope
+  if (!c.mode) {
+    c.history.push([name, 'Gehört · Keine Änderung am Board'])
+    focusChat(b)
+    return feedback(name + ' hört zu · Im Gespräch gespeichert')
+  }
+  const example = items.some(
+    (n) => n.artifact === 'leave' || n.text === 'Was passiert beim Abbrechen?',
+  )
+  const note =
+    c.mode === 1
+      ? request
+      : c.mode === 3
+        ? example
+          ? 'Was passiert bei einer externen Änderung?'
+          : 'Was könnte hier schiefgehen? ' + request
+        : example && !c.persona
+          ? 'Beim Abbrechen bleiben Text und Ansicht erhalten.'
+          : (c.persona
+              ? 'Aus Leas Sicht · '
+              : ['Alternative erproben · ', 'Voraussetzung prüfen · ', 'Offene Frage klären · '][
+                  c.actor
+                ]) + request
+  const v = viewState(b)
+  const [x, y, w, h] = items.length
+    ? bounds({ notes: items, lines: [] })
+    : [v.x + 120, v.y + 90, 290, 0]
+  let top = y + h + 50 / v.zoom
+  const left = x + w / 2 - 140 / v.zoom
+  for (const n of [...b.notes].sort((a, z) => a.y - z.y)) {
+    const [a, t, width, height] = box(n)
+    if (left < a + width && left + 300 / v.zoom > a && top < t + height && top + 200 / v.zoom > t)
+      top = t + height + 44 / v.zoom
+  }
+  S.proposals ??= {}
+  S.proposals[chatKey(b)] = {
+    actor: c.actor,
+    mode: c.mode,
+    name,
+    note,
+    request,
+    title,
+    persona: c.persona,
+    ids: items.map((n) => n.uid),
+    base: boardStamp(b),
+    x: left,
+    y: top,
+  }
+  c.history.push([name + ' · ' + collaboration[c.mode] + ' · Vorschlag', note])
+  Object.assign(v, { selected: null, many: [], edge: null, source: null, mode: '' })
+  refresh(b)
+  locateDraft(b)
+}
+function chatAction(cmd, value) {
+  const b = find(S.open),
+    c = boardChat(b),
+    p = pending(b)
+  if (cmd === 'history') return chatHistory(b)
+  if (cmd === 'locate') return locateDraft(b)
+  if (cmd === 'toggle' || cmd === 'fold') {
+    c.fold = cmd === 'fold' || !c.fold
+    if (!c.fold) return focusChat(b)
+    refresh(b)
+    return $('[data-a="talk:toggle"]').focus({ preventScroll: true })
+  }
+  if (cmd === 'apply' || cmd === 'reject' || cmd === 'retry') {
+    if (!p) return
+    if (cmd === 'apply' && !proposalCurrent(b, p)) return refresh(b)
+    delete S.proposals[chatKey(b)]
+    if (cmd === 'retry') {
+      c.draft = p.request
+      delete c.scope
+      focusChat(b)
+      return feedback('Kontext erneut wählen und senden')
+    }
+    c.history.push([p.name, cmd === 'apply' ? 'Übernommen' : 'Verworfen'])
+    if (cmd === 'reject') return refresh(b)
+    const v = viewState(b)
+    historyPoint(b)
+    v.selected =
+      b.notes.push({
+        kind: 'sticky',
+        color: 4,
+        actorNote: true,
+        actorName: p.name,
+        actorMode: collaboration[p.mode],
+        persona: p.persona,
+        text: p.note,
+        x: p.x / 9,
+        y: p.y / 6,
+        w: 258,
+        h: 150,
+        uid: crypto.randomUUID(),
+      }) - 1
+    Object.assign(v, { edge: null, mode: '', many: [] })
+    refresh(b)
+    frameBox(b, box(b.notes[v.selected]), Math.min(1, v.zoom))
+    return feedback('Notiz von ' + p.name + ' übernommen')
+  }
+  if (p) return locateDraft(b)
+  if (cmd === 'scope') return chatScopeDialog(b)
+  if (cmd === 'auto') {
+    delete c.scope
+    dlg.close()
+  }
+  if (cmd === 'person') c.actor = +value
+  if (cmd === 'mode') c.mode = +value
+  if (cmd === 'profile') return actorOptions(b)
+  if (cmd === 'voice')
+    return modal(
+      'Sprache simulieren',
+      '<label>Transkript<textarea name="speech" required rows="3">' +
+        esc(c.draft || 'Was passiert beim Abbrechen?') +
+        '</textarea></label><small>Kein Mikrofonzugriff</small>',
+      'In Eingabe übernehmen',
+      (f) => {
+        c.draft = f.get('speech')
+        dlg.close()
+        focusChat(b)
+      },
+    )
+  focusChat(b)
+}
+document.addEventListener('submit', (e) => {
+  if (e.target.matches('.chat-dock')) {
+    e.preventDefault()
+    sendChat(find(S.open))
+  }
+})
+document.addEventListener('input', (e) => {
+  if (e.target.id !== 'board-prompt') return
+  const field = e.target
+  boardChat(find(S.open)).draft = field.value
+  field.form.querySelector('.send-chat').disabled = !field.value.trim()
+  field.style.height = 'auto'
+  field.style.height = Math.min(92, field.scrollHeight) + 'px'
+})
+document.addEventListener(
+  'keydown',
+  (e) => {
+    if (!e.target.closest('.chat-dock,.canvas-draft')) return
+    if (e.key === 'Escape') {
+      e.preventDefault()
+      e.stopImmediatePropagation()
+      $('.wall').focus({ preventScroll: true })
+    }
+    if (e.target.id === 'board-prompt' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+      e.preventDefault()
+      e.target.form.requestSubmit()
+    }
+  },
+  true,
+)
+
 function placeSteps(b, n) {
   const r = revision(n),
     [x, y, , height] = bounds(b)
@@ -11617,9 +12204,9 @@ function studioAction(cmd, arg) {
     case 'share':
       return shareStructure(b)
     case 'actor':
-      return boardActor(b, ids)
+      return focusChat(b)
     case 'review':
-      return reviewActor(b)
+      return focusChat(b)
     case 'discard':
       delete S.proposals[profile + '-' + b.id]
       dlg.close()
@@ -11657,6 +12244,7 @@ function studioAction(cmd, arg) {
   }
 }
 function act(action) {
+  if (action.startsWith('talk:')) return chatAction(...action.split(':').slice(1))
   if (action.startsWith('studio:')) return studioAction(...action.split(':').slice(1))
   if (action.startsWith('setFrame:')) {
     const b = find(S.open),
@@ -11828,7 +12416,9 @@ function act(action) {
     case 'inspect':
     case 'tab':
     case 'jobs': {
-      const next = a === 'jobs' ? 'agent' : id
+      if (a === 'jobs') return jobHistory()
+      if (id === 'agent') return focusChat(find(S.open))
+      const next = id === 'session' ? 'agent' : id
       S.panel = next === 'close' || (a !== 'tab' && S.panel === next) ? false : next
       S.drawer = false
       return refresh(find(S.open))
@@ -12153,6 +12743,10 @@ document.oninput = (e) => {
     }
     x.notes[el.dataset.k].text = el.value
     if (S.panel) $('.jobs').outerHTML = inspector(x)
+    if (pending(x) && $('.draft-overlay')) {
+      $('.draft-overlay').outerHTML = proposalMarkup(x)
+      positionDraft(x)
+    }
     let line = x.name + '.canvas bearbeiten'
     if (S.log[0] !== line) S.log.unshift(line)
   }
@@ -12305,6 +12899,50 @@ function start() {
     graph(b)
     render()
     frameBox(b, bounds(b), 1.2)
+  }
+  if (
+    (h.has('chat') ||
+      h.has('vorschlag') ||
+      h.has('konflikt') ||
+      h.has('inspektor') ||
+      h.has('leer')) &&
+    find(1)
+  ) {
+    const b = find(1)
+    S.open = 1
+    S.panel = h.has('inspektor') ? 'details' : false
+    b.name = 'Datei verlassen'
+    b.lines = []
+    b.edges = []
+    b.notes = h.has('leer')
+      ? []
+      : [
+          'Ich wechsle in eine andere Session.',
+          'Die Datei ist noch nicht gespeichert.',
+          'Was passiert beim Abbrechen?',
+        ].map((text, i) => ({
+          kind: 'sticky',
+          color: [1, 2, 4][i],
+          text,
+          x: 12 + i * 28,
+          y: 28,
+          w: 208,
+          h: 130,
+        }))
+    graph(b)
+    render()
+    if (b.notes.length) {
+      frameBox(b, bounds(b), 1)
+      selectCards(b, h.has('inspektor') ? [1] : [0, 1, 2])
+    }
+    if (h.has('vorschlag') || h.has('konflikt')) {
+      Object.assign(boardChat(b), { mode: 2, draft: 'Was soll beim Abbrechen erhalten bleiben?' })
+      sendChat(b)
+      if (h.has('konflikt')) {
+        b.notes[1].text = 'Die Datei wurde extern geändert.'
+        refresh(b)
+      }
+    }
   }
   if (h.has('frames') && find(1)) {
     const b = find(1)

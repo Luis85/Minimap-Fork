@@ -15,7 +15,7 @@ epic: "whiteboards"
 
 5. Der Agent soll Inhalte analysieren, Diagramme und Layouts vorschlagen, Tickets anlegen, Sessions starten, Projektdateien bearbeiten und das Board als visuellen Arbeitsauftrag verwenden können.
 6. Die Zeichenfläche füllt den gesamten verfügbaren Arbeitsbereich ohne Innenabstand. Ihr Hintergrund reicht an Kopf- und Fußzeile sowie an die geöffneten Seitenleisten. Werkzeuge liegen darüber.
-7. Links schwebt die vertikale Werkzeugleiste. Die Eigenschaften erscheinen unmittelbar über der Auswahl. Der optionale Inspektor rechts wechselt zwischen Details und Agent.
+7. Links schwebt die vertikale Werkzeugleiste. Die Schnellaktionen erscheinen unmittelbar über der Auswahl. Der optionale Inspektor rechts zeigt Eigenschaften und Aktionen der Auswahl. Gespräche mit Actors laufen am unteren Rand der Zeichenfläche.
 8. Zur Navigation gehören Verschieben, Zoomen, Einpassen, eine ausblendbare Minimap, benannte Ansichten, Lesezeichen, Elementsuche und eine Liste der Rahmen mit direktem Sprung.
 9. Rahmen bilden verschachtelbare Arbeitsbereiche. Inhalte lassen sich gemeinsam verschieben, skalieren, ein- und ausklappen, automatisch anordnen, präsentieren und als Agentenauftrag auswählen.
 10. Verbindungen können „blockiert“, „implementiert“, „gehört zu“ oder „hängt ab von“ ausdrücken. Typ, Richtung und freie Beschriftung bleiben getrennt. Normale Pfeile bleiben möglich. Der Agent kann die Beziehungen der ausgewählten Elemente auswerten.
@@ -43,6 +43,9 @@ epic: "whiteboards"
 
 31. Rahmen können neutral oder als Terminal, Desktop und Browser dargestellt werden. Ein Wechsel der Fensterleiste lässt den Inhalt an seinem Ort. Die Leiste ist eine visuelle Hilfe für Entwürfe. Der Editor startet keine Anwendung.
 32. Auf Projektboards bündelt „Studio“ die Arbeit am Feature. Freie Boards bleiben ohne Zuordnung nutzbar. Auswahl, Fokusboard, verknüpfte Flow-Versionen und Abnahme sind im [Studio-Beispiel](../whiteboards/prototype/bibliothek/clickdummy.html#studio) durchspielbar.
+
+33. Der Sparkle-Button oben rechts schaltet den Chat ein und aus. Entwurf, Verlauf und ein offener Vorschlag bleiben pro Profil und Board erhalten. Die Sichtbarkeit des Detailpanels ist unabhängig. Ein Actor hört zunächst zu. Vor dem Senden zeigt der Composer Empfänger, Modus und bearbeitbaren Kontext.
+34. Im [Board-Chat](../whiteboards/prototype/bibliothek/clickdummy.html#chat) erscheint ein [Vorschlag](../whiteboards/prototype/bibliothek/clickdummy.html#vorschlag) direkt bei den Bezugsobjekten. Erst die Übernahme ändert das Board. Bei [geändertem Stand](../whiteboards/prototype/bibliothek/clickdummy.html#konflikt) führt „Neu prüfen“ mit dem ursprünglichen Auftrag zurück zur Kontextwahl.
 
 ## Bedienung
 

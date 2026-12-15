@@ -14,7 +14,8 @@
 - [ ] Werkzeuge schweben über der Fläche. Zoom und Einpassen verändern nur den Ausschnitt. Die Bibliothek behält ihre Seitenabstände.
 - [ ] Die Zeichenwerkzeuge sind links vertikal angeordnet. Direkt über der Auswahl wechseln die Schnellaktionen mit dem Elementtyp. Ein Klick auf die freie Fläche hebt die Auswahl auf.
 - [ ] Die rechte Leiste öffnet nur nach expliziter Wahl im Kontextmenü. Anklicken und Verbinden lassen sie geschlossen.
-- [ ] Der Inspektor rechts lässt sich öffnen, zwischen Details und Agent umschalten und wieder schließen. Die ausgewählte Karte bleibt sichtbar und ist für den Agentenauftrag vorausgewählt.
+- [ ] Der Inspektor zeigt je nach Auswahl Board, Mehrfachauswahl, Gruppe, Element oder Verbindung. Position und Größe lassen sich numerisch bearbeiten. Farben, Typ und weitere Aktionen passen zur Auswahl. Die ausgewählte Karte bleibt sichtbar.
+- [ ] Der Sparkle-Button bleibt oben rechts erreichbar und schaltet den Chat am unteren Rand ein und aus. Die Schaltfläche zeigt den Zustand an. Eine geschlossene Eingabe belegt keinen Platz auf dem Canvas.
 - [ ] Bei 700, 1030 und 1280 Pixeln bleiben Werkzeuge erreichbar und der Hintergrund ist auch mit geöffneten Aufträgen durchgehend.
 - [ ] Dateivorschau und Workflow-Editor bleiben bedienbar.
 

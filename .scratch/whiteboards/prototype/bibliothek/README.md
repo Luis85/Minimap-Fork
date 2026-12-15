@@ -1,4 +1,13 @@
-# Whiteboards · Runde 22
+# Whiteboards · Runde 23
+
+## Chat und Details
+
+[Mit drei Notizen starten](clickdummy.html#chat) oder [ein leeres Board öffnen](clickdummy.html#leer). Oben rechts schaltet der Sparkle-Button den Chat ein und aus. Ein Entwurf und ein offener Vorschlag bleiben bis zum Neuladen erhalten. Der Kontext folgt der Auswahl. Über die Kontextangabe lässt sich die Auswahl für einen Beitrag einschränken.
+
+- Über den Namen Alex, Robin oder Sam wählen. Die Einstellungen bieten Cursor, Avatar und eine simulierte Persona-Perspektive. Enter sendet, Umschalt+Enter erzeugt eine neue Zeile. Das Mikrofon simuliert ein Transkript.
+- „Zuhören“ speichert nur einen Gesprächsbeitrag. „Mitschreiben“, „Co-Design“ und „Kritisch prüfen“ zeigen [einen Vorschlag am Board](clickdummy.html#vorschlag). Übernehmen erzeugt eine Notiz mit Urheber. Verwerfen lässt das Board unverändert.
+- Bei [geändertem Stand](clickdummy.html#konflikt) stellt „Neu prüfen“ die Eingabe wieder her. Kontext prüfen und erneut senden. Der Verlauf ist über das Uhrsymbol erreichbar.
+- [Details ausprobieren](clickdummy.html#inspektor). Position, Größe und Farbe ändern und anschließend einen Rahmen, eine Verbindung oder mehrere Elemente auswählen. Der Inspektor folgt der Auswahl.
 
 ## Fenster und Produktstudio
 
@@ -10,7 +19,7 @@
 2. A2 öffnen und „Schritte auf dem Board zeigen“ wählen. Der Fehlerpfad zweigt von der Entscheidung ab. Den Schritt „Abbrechen“ doppelklicken und ein Prüfticket erstellen. Über die Quelle des Tickets die Beobachtung dokumentieren. Erst nach bestandenem Test ist die separate Freigabe wählbar.
 3. Unten mehrere Texte mit Umschalt auswählen. Über „Studio“ einen eigenen Flow erstellen, die Schritte ordnen oder ein Fokusboard anlegen. Beim Fokusboard bleiben freie Inhalte Kopien. Für Studio-Objekte kann man zwischen gemeinsamem Stand und unabhängiger Kopie wählen. „Studio“ führt zur Auswahl zurück.
 4. Über „Inhalt“ und den Filter „Studio“ weitere Objekte platzieren. „Studio“ bietet außerdem eine Vorschau für simulierte Interviewpassagen und das Einfügen einer Vorlage. „Struktur als Vorlage teilen“ speichert nur neutrale Platzhalter und Verbindungen in der simulierten Bibliothek.
-5. Auch auf einem leeren Projektboard „Studio“ und „Actor hinzuziehen“ wählen. „Zuhören“ schreibt nichts. Bei „Co-Design“ die Vorschau mit Escape schließen, das Board ändern und „Vorschlag prüfen“ öffnen. Die veraltete Änderung kann nicht übernommen werden.
+5. Über „Studio“ und „Actor hinzuziehen“ die Eingabe am unteren Rand fokussieren. Während ein Vorschlag offen ist, eine Notiz verschieben und den geänderten Stand prüfen.
 
 ## Gruppieren, Text und Lesezeichen
 
@@ -44,7 +53,7 @@ Links „Form“ wählen und auf „C4“ wechseln. Elemente auf die Fläche zie
 
 [Bedienbeispiel öffnen](clickdummy.html#bedienung). Die mittlere Karte ist ausgewählt. Die vier Punkte markieren die Anschlüsse. Die Hilfe steht unten unter „?“.
 
-Die schwebende Leiste an der Auswahl wechselt zwischen Karten, Rahmen und Verbindungen. Über das erste Symbol den Typ wechseln. Eine Form hat zusätzlich einen Knopf mit ihrem Umriss. Bei Pfeilen stehen Beziehung, Beschriftung, Richtung, Linie, Farbe und Entfernen direkt bereit. Rechtsklick oder „…“ öffnet das Kontextmenü. Erst die Wahl von „Details öffnen“ oder „Agent öffnen“ blendet den Inspektor ein. Die Leiste erscheint über dem Element und weicht bei Platzmangel aus. Stark verkleinert führt ein Klick zuerst in die Detailansicht.
+Die schwebende Leiste an der Auswahl wechselt zwischen Karten, Rahmen und Verbindungen. Über das erste Symbol den Typ wechseln. Eine Form hat zusätzlich einen Knopf mit ihrem Umriss. Bei Pfeilen stehen Beziehung, Beschriftung, Richtung, Linie, Farbe und Entfernen direkt bereit. Rechtsklick oder „…“ öffnet das Kontextmenü. Erst die Wahl von „Details öffnen“ oder „Session öffnen“ blendet den Inspektor ein. Die Leiste erscheint über dem Element und weicht bei Platzmangel aus. Stark verkleinert führt ein Klick zuerst in die Detailansicht.
 
 [Formpalette öffnen](clickdummy.html#formen). Einen Umriss auf die Fläche ziehen oder erst den Umriss und dann die gewünschte Stelle anklicken. Die Pfeiltasten wechseln innerhalb der Palette, Enter platziert in der Mitte. Escape bricht ab. Unter „Ausrichten“ unten Hilfslinien, Objektfang und Rasterfang einzeln einstellen. Alt deaktiviert das Einrasten für die Dauer der Bewegung.
 
@@ -66,7 +75,7 @@ In der Kopfzeile suchen oder über das Plus ein Whiteboard, eine Gruppe oder ein
 
 Der Pin oben rechts auf der Kachel wirkt direkt in der aktuellen Ansicht. Stift und Kopiersymbol öffnen Bearbeiten und Duplizieren. Rechtsklick, „…“ oder Umschalt+F10 öffnen dasselbe Menü. Mit den Pfeiltasten navigieren und mit Escape schließen.
 
-„Ansicht anpassen“ steht unten in der Seitenleiste. Integrationen sind im Editor standardmäßig unter „…“ rechts oben erreichbar. Bei offenem Inspektor steht das Menü in der Fußzeile. Dort dauerhaft eingeblendete Integrationen sind direkt anwählbar. Offene Inbox-Rückfragen bleiben sichtbar. Ausgeblendete Werkzeuge stehen unter „…“ in der Zeichenpalette.
+„Ansicht anpassen“ steht unten in der Seitenleiste. Integrationen sind im Editor standardmäßig unter „…“ rechts oben erreichbar. Das Menü bleibt bei offenem Inspektor oben rechts. Dort dauerhaft eingeblendete Integrationen sind direkt anwählbar. Offene Inbox-Rückfragen bleiben sichtbar. Ausgeblendete Werkzeuge stehen unter „…“ in der Zeichenpalette.
 
 ## Vorlagen
 
@@ -111,11 +120,11 @@ Die Simulation enthält einen eingebetteten Stand des Epics Whiteboards mit drei
 
 [Beispiel mit vier Beziehungen öffnen](clickdummy.html#relations). Auf eine Linie oder ihre Beschriftung klicken und die Iconleiste ausprobieren. Rechtsklick → „Details öffnen“ bietet zusätzlich die einzelnen Anschlüsse und ihre Darstellung. Neue Pfeile beginnen ohne Beziehung. Bei einer ausgewählten Karte listet „Details“ die Verbindungen auf.
 
-Mit ausgewählter Verbindung zu „Agent“ wechseln, „Auftrag vorbereiten“ und „Beziehungen auswerten“ wählen. Beide Endpunkte sind vorausgewählt. Die Simulation nennt direkte Voraussetzungen anhand von „blockiert“ und „hängt ab von“. Sie verändert keine Tickets und fragt keine echten Agenten an.
+Mit ausgewählter Verbindung oben rechts „…“, „Projektauftrag vorbereiten“ und „Beziehungen auswerten“ wählen. Beide Endpunkte sind vorausgewählt. Die Simulation nennt direkte Voraussetzungen anhand von „blockiert“ und „hängt ab von“. Sie verändert keine Tickets und fragt keine echten Agenten an.
 
 ## Rahmen
 
-[Release planen mit Unterrahmen öffnen](clickdummy.html#frames). Am Kopf ziehen oder mit dem Pfeil einklappen. Das Ebenensymbol öffnet Skalierung, automatische Anordnung, Unterrahmen, Präsentation und Agent. Die gleichen Aktionen stehen im Inspektor unter „Details“. Eine Karte gehört zum Rahmen, wenn sie vollständig darin liegt.
+[Release planen mit Unterrahmen öffnen](clickdummy.html#frames). Am Kopf ziehen oder mit dem Pfeil einklappen. Das Ebenensymbol öffnet Skalierung, automatische Anordnung, Unterrahmen, Präsentation und „Im Chat besprechen“. Die gleichen Aktionen stehen im Inspektor unter „Details“. Eine Karte gehört zum Rahmen, wenn sie vollständig darin liegt.
 
 In der Präsentation mit den Pfeiltasten zwischen „Release planen“, „Vorbereitung“ und „Rückblick“ wechseln. Escape kehrt zum Board zurück. Beim Agentenauftrag die Auswahl prüfen. Der verbundene Rahmen „Rückblick“ bleibt beim Auftrag für „Release planen“ außen vor.
 
@@ -127,13 +136,13 @@ In der Präsentation mit den Pfeiltasten zwischen „Release planen“, „Vorbe
 
 Unter „Gehe zu“ den Ausschnitt als Ansicht speichern. Einen Rahmen suchen und anspringen. Über den Stern ein Lesezeichen setzen, die Karte verschieben und das Lesezeichen erneut öffnen. Die Ansicht bleibt am gespeicherten Ort, das Lesezeichen folgt der Karte. Beide bleiben nur bis zum Neuladen im simulierten Profil.
 
-Die Fläche füllt den Arbeitsbereich. Oben links die Seitenleiste umschalten, rechts über [Aufträge](clickdummy.html#editor&jobs) die Ergebnisse einblenden. Im Projekt unter „Agent“ eine Auswahl anordnen oder Ticket, Session, Dateiänderung und visuellen Auftrag simulieren. Die Vorschau zeigt Kontext und Ziel. Projektaktionen erzeugen ausschließlich Einträge im simulierten Auftragsverlauf.
+Die Fläche füllt den Arbeitsbereich. Oben links die Seitenleiste umschalten, rechts über [Aufträge](clickdummy.html#editor&jobs) die Ergebnisse einblenden. Im Projekt unter „Projektauftrag vorbereiten“ eine Auswahl anordnen oder Ticket, Session, Dateiänderung und visuellen Auftrag simulieren. Die Vorschau zeigt Kontext und Ziel. Projektaktionen erzeugen ausschließlich Einträge im simulierten Auftragsverlauf.
 
 [Release planen öffnen](clickdummy.html#editor). Links ein Werkzeug wählen. Karten an der Kopfzeile ziehen und oben die Farbe oder Form wechseln. Für einen Pfeil zuerst Start und dann Ziel anklicken. Den Stift zum Zeichnen einschalten und durch erneutes Anklicken ausschalten. Mit ↶ die letzte Änderung zurücknehmen.
 
-[Details einer Haftnotiz](clickdummy.html#editor&details) öffnen. Rechts zwischen „Details“ und „Agent“ wechseln. „Auftrag vorbereiten“ übernimmt die Auswahl in den Dialog. Mit Escape den Inspektor schließen. Auf schmalen Fenstern liegt er über der Zeichenfläche.
+[Details einer Haftnotiz](clickdummy.html#inspektor) öffnen. Escape schließt den Inspektor. Über „Im Chat besprechen“ im Kontextmenü wird die Auswahl zum Kontext für den nächsten Beitrag.
 
-Über „+ Inhalt“ eine Quelle auswählen. Eine verknüpfte Karte auswählen und ihre Quelle über das Linksymbol aufrufen. Unter „Agent“ Karten und Auftrag wählen. Die Vorschau abbrechen oder als Haftnotiz übernehmen.
+Über „+ Inhalt“ eine Quelle auswählen. Eine verknüpfte Karte auswählen und ihre Quelle über das Linksymbol aufrufen. Unter „Projektauftrag vorbereiten“ Karten und Auftrag wählen. Die Vorschau abbrechen oder als Haftnotiz übernehmen.
 
 ## Rundgang
 
