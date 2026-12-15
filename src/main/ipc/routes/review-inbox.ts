@@ -1,5 +1,11 @@
-import { projectReviewThread, type ReviewThreadQuery } from '../../../shared/agent-inbox/review-thread'
-import type { InboxCoordinator } from '../../agent-inbox'
+import {
+  projectReviewThread,
+  type ReviewQuestion,
+  type ReviewThread,
+  type ReviewThreadQuery
+} from '../../../shared/agent-inbox/review-thread'
+import type { NewChatInput, SendChatMessage, ChatWriteResult } from '../../../shared/agent-inbox/chat-writes'
+import { reviewLinks, type InboxCoordinator } from '../../agent-inbox'
 import type { AppData } from '../../ports/app-data'
 import type { Page } from '../../ports/page'
 import type { WindowRegistry } from '../../ports/window-registry'
@@ -22,16 +28,43 @@ export async function reviewBinding(sender: Page, registry: Registry, coordinato
   }
 }
 
-export function reviewInboxRoutes(registry: Registry, data?: AppData, coordinator?: Coordinator) {
+function linked(
+  environment: string,
+  path: string,
+  source: ReturnType<typeof projectReviewThread>,
+  record: ReturnType<ReturnType<typeof reviewLinks>['read']>
+): ReviewThread | undefined {
+  if (!record) return source
+  const { threadId, chatId, pending } = record
+  return { reference: { environment, ticket: path, threadId }, events: source?.events ?? [], chatId, pending }
+}
+export function reviewInboxRoutes(
+  registry: Registry,
+  data?: AppData,
+  coordinator?: Coordinator,
+  post?: (input: NewChatInput | SendChatMessage, sender: Page) => Promise<ChatWriteResult>
+) {
   const notes = data && createReviewNotes(data)
   return {
+    async askReview(question: ReviewQuestion, sender: Page) {
+      const binding = coordinator && (await reviewBinding(sender, registry, coordinator))
+      if (!binding || !notes || !data || !post) return unavailable
+      const state = notes.read(binding.root, question.path)
+      if ('reason' in state) return unavailable
+      return reviewLinks(data, binding.id).send(question, state.journal[0]?.note.id, (input) => post(input, sender))
+    },
     async reviewThreads(_input: unknown, sender: Page) {
       const binding = coordinator && (await reviewBinding(sender, registry, coordinator))
       if (!binding || !notes) return unavailable
       const result = notes.journals(binding.root)
       if ('reason' in result) return unavailable
-      const threads = result.entries.flatMap(
-        ({ path, journal }) => projectReviewThread(binding.id, path, journal) ?? []
+      const links = data && reviewLinks(data, binding.id).all()
+      if (!links) return unavailable
+      const journals = new Map(result.entries.map((entry) => [entry.path, entry.journal]))
+      const threads = [...new Set([...journals.keys(), ...links.keys()])].flatMap(
+        (path) =>
+          linked(binding.id, path, projectReviewThread(binding.id, path, journals.get(path) ?? []), links.get(path)) ??
+          []
       )
       return { threads }
     },
@@ -41,7 +74,9 @@ export function reviewInboxRoutes(registry: Registry, data?: AppData, coordinato
       if (reference && (reference.environment !== binding.id || reference.ticket !== path)) return unavailable
       const state = notes.read(binding.root, path)
       if ('reason' in state) return unavailable
-      const thread = projectReviewThread(binding.id, path, state.journal)
+      const links = data && reviewLinks(data, binding.id).all()
+      if (!links) return unavailable
+      const thread = linked(binding.id, path, projectReviewThread(binding.id, path, state.journal), links.get(path))
       if (reference && reference.threadId !== thread?.reference.threadId) return unavailable
       return thread ? { thread } : { reason: 'missing' as const }
     }

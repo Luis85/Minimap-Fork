@@ -135,7 +135,7 @@ export function routeInbox(
   const views = inboxViewRoutes(rootOf, registry, appData)
   return router.area(inbox, {
     ...views,
-    ...reviewInboxRoutes(registry, appData, coordinator),
+    ...reviewInboxRoutes(registry, appData, coordinator, post),
     async reviewRoles({ decision }, sender) {
       const context = registry.environmentOf(sender)?.path
       const failed = { reason: 'unavailable' } as const
