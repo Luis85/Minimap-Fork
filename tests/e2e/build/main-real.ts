@@ -4,6 +4,7 @@
 // Shell sind die echten, aber für den Treiber ersetzbar (technik/84).
 // Das Profil muss vor app.whenReady() gesetzt sein.
 import './profile'
+import { observableBrowserHost } from './browser-host'
 import { compose } from '../../../src/main/app/compose'
 import { hostParts, hostShell } from '../../../src/main/app/host-parts'
 import { replaceableSystemHost } from '../../fakes/system-host'
@@ -12,12 +13,7 @@ const parts = hostParts()
 compose(
   {
     ...parts,
-    // Für den Treiber (`host.browser`, design-studio/10): der echte Browser-Host, abgelegt.
-    browserHost: (log, consoleLine) => {
-      const browserHost = parts.browserHost(log, consoleLine)
-      ;(globalThis as { __minimapBrowserHost?: unknown }).__minimapBrowserHost = browserHost
-      return browserHost
-    },
+    browserHost: observableBrowserHost(parts.browserHost),
     logged: (log) => ({ ...parts.logged(log), ...replaceableSystemHost(log) })
   },
   hostShell

@@ -3,6 +3,7 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { isAbsolute, join, resolve } from 'node:path'
 import { setTimeout as pause } from 'node:timers/promises'
 import { fakeAutopilotPrint, visibleFakeAgents } from './autopilot-questions'
+import { studioDecision } from './studio-idea'
 import type { ClaudePrintResult, ShellResult } from '../../src/main/ports/claude-cli'
 import type { HostPlatform } from '../../src/main/ports/host-platform'
 
@@ -206,7 +207,7 @@ function inboxDecision(args: readonly string[], stdin: string, reply: boolean) {
   return reply ? { kind: 'reply', body: 'Antwort der Ersatz-CLI' } : { kind: 'no_reply' }
 }
 
-async function printInboxTurn(
+async function printTurn(
   args: readonly string[],
   stdin: string,
   signal: AbortSignal,
@@ -228,7 +229,7 @@ async function printInboxTurn(
       subtype: 'success',
       session_id: sessionId,
       is_error: false,
-      structured_output: inboxDecision(args, stdin, mode !== undefined)
+      structured_output: studioDecision(stdin) ?? inboxDecision(args, stdin, mode !== undefined)
     }) + '\n'
   )
   return { exitCode: 0, stderr: '' }
@@ -259,7 +260,7 @@ export const platform: HostPlatform = {
       stdout(JSON.stringify({ loggedIn: true, authMethod: 'claude.ai', apiProvider: 'firstParty' }))
       return { exitCode: 0, stderr: '' }
     }
-    return printInboxTurn(args, stdin, signal, stdout)
+    return printTurn(args, stdin, signal, stdout)
   },
   claudeTerminal([command, attachId]) {
     const node = process.env['MINIMAP_E2E_NODE']
