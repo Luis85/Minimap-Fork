@@ -18,9 +18,9 @@ const ticket = (text: string) => readTicket(entry, text, createHash('sha256').up
 const original = ticket(fixture.original)
 const changed = ticket(fixture.changed)
 const head = 'a'.repeat(40)
-function setup() {
+function setup(text = fixture.original) {
   const { appData } = memoryAppData()
-  const files = memoryFiles({ [entry]: fixture.original, [fixture.spec]: '# Login\nPIN' })
+  const files = memoryFiles({ [entry]: text, [fixture.spec]: '# Login\nPIN' })
   return createAssignments(files, appData, { head: async () => ({ stdout: head, stderr: '', exitCode: 0 }) })
 }
 it('behält beim zweiten Start und nach zwei Nacharbeiten den ersten Auftrag samt fehlendem Prototyp', async () => {
@@ -87,4 +87,16 @@ it('datiert bei einem Altticket mit abgehakten Kriterien nichts zurück', async 
   const store = setup()
   await store.capture(root, root, changed)
   expect(store.read(root, entry)).toBeNull()
+})
+it('sichert den Auftrag auch nach einer Planungssession in der eigenen Bereit-Spalte', async () => {
+  const text = fixture.original.replace(
+    'references:',
+    'stage: geplant\nsessions: ["00000000-0000-4000-8000-000000000001"]\nreferences:'
+  )
+  const store = setup(text)
+  const state = { readWorkflow: createWorkflowReader(), serially: createSerially() }
+  const plan = { ...config, mapping: { ...config.mapping, 'ready-for-agent': 'geplant' } }
+  expect(ticket(text).sessions).toHaveLength(1)
+  expect(await store.begin(state, root, plan, entry, ticket(text).hash)).toBe(true)
+  expect(store.read(root, entry)?.hash).toBe(ticket(text).hash)
 })

@@ -77,11 +77,15 @@ export function createAssignments(files: EnvironmentFiles, data: AppData, git: P
     }
   }
 
-  async function capture(environment: AbsolutePath, base: AbsolutePath, ticket: Ticket) {
+  async function capture(environment: AbsolutePath, base: AbsolutePath, ticket: Ticket, config?: WorkflowConfig) {
     try {
       if (read(environment, ticket.path)) return true
       // Ein bereits bearbeitetes Altticket erhält keinen erfundenen Umsetzungsbeginn.
-      if (ticket.criteria.some((item) => item.checked) || (ticket.sessions.length > 0 && ticket.stage !== ''))
+      const planned = ticket.status === 'ready-for-agent' && ticket.stage === config?.mapping['ready-for-agent']
+      if (
+        ticket.criteria.some((item) => item.checked || item.evidence?.length) ||
+        (ticket.sessions.length > 0 && ticket.stage !== '' && !planned)
+      )
         return true
       const key = keyOf(environment, ticket.path)
       const original = await snapshot(base, ticket)
@@ -118,7 +122,7 @@ export function createAssignments(files: EnvironmentFiles, data: AppData, git: P
   ) {
     const selected = await resolve(state, environment, config, path)
     if (!selected || selected.ticket.hash !== hash) return false
-    return !isImplementation(selected.ticket, config) || capture(environment, selected.base, selected.ticket)
+    return !isImplementation(selected.ticket, config) || capture(environment, selected.base, selected.ticket, config)
   }
   async function view(state: BoardState, environment: AbsolutePath, config: WorkflowConfig, path: string) {
     const selected = await resolve(state, environment, config, path)
