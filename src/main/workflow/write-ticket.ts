@@ -17,7 +17,6 @@ import { folderSlug } from '../../shared/workflow/new-markdown'
 import {
   type CreateResult,
   type Ticket,
-  type TicketChange,
   type TicketImage,
   type TicketWriteResult,
   type WorkflowConfig
@@ -86,7 +85,7 @@ export async function updateTicket(
   write: BoardWrite,
   path: EntryPath,
   hash: string,
-  change: TicketChange
+  change: Change
 ): Promise<TicketWriteResult> {
   const entry = ticketTarget(write.config.root, path)
   if (!entry) return { kind: 'refused', reason: 'outside' }

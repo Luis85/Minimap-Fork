@@ -51,10 +51,12 @@ describe('eingebauter Satz', () => {
     expect(byId(set, 'umsetzen').prompt).toMatch(/ {2}- Beleg: .* · .* · <commit>/)
   })
 
-  it.each(languages)('hat in %s achtzehn Vorlagen mit stabilen IDs und Herkunft builtin', (language) => {
+  it.each(languages)('hat in %s neunzehn Vorlagen mit stabilen IDs und Herkunft builtin', (language) => {
     const set = builtinTemplates(language, config)
     expect(set.map(({ id }) => id)).toEqual([...builtinTemplateIds])
-    expect(set).toHaveLength(18)
+    expect(set).toHaveLength(19)
+    expect(byId(set, 'nacharbeit').entries).toEqual(['ticket'])
+    expect(byId(set, 'nacharbeit').prompt).toContain('## Comments')
     expect(
       set.every(({ origin, name, description, prompt }) => origin === 'builtin' && name && description && prompt)
     ).toBe(true)

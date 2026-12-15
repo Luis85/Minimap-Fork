@@ -1,4 +1,5 @@
 /** Texte: siehe ../../index.ts. Abschnitt `workflow`, nach Bereichen geteilt. */
+import { delivery } from './delivery'
 import { ticketNotes } from './ticket-notes'
 import { reviewList } from './review-list'
 import { review } from './review'
@@ -10,6 +11,7 @@ import { settings } from './settings'
 import { session } from './session'
 
 export const workflow = {
+  delivery,
   ticketNotes,
   reviewList,
   review,

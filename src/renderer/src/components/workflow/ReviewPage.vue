@@ -4,6 +4,7 @@ import { useWorkflowStateStore } from '../../stores/workflow-state'
 import { useViewStore } from '../../stores/view'
 import { useRunbook } from '../../composables/use-runbook'
 import RunbookPanel from './RunbookPanel.vue'
+import ReviewActions from './ReviewActions.vue'
 import ReviewNotesPanel from './ReviewNotesPanel.vue'
 import TicketReview from './TicketReview.vue'
 const view = useViewStore()
@@ -21,6 +22,7 @@ watch(
 </script>
 <template>
   <TicketReview v-if="ticket" :key="ticket.path" :ticket="ticket"
+    ><template #actions="context"><ReviewActions v-bind="context" /></template
     ><template #notes="{ notes }"><ReviewNotesPanel :model="notes" /></template
     ><template #runbook="{ notes }"><RunbookPanel :model="book" :notes="notes" /></template
   ></TicketReview>
