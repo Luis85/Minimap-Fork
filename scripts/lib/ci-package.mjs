@@ -4,7 +4,8 @@
 
 const SEMVER = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/
 const SHA = /^[0-9A-Za-z]{1,40}$/
-const FLAGS = new Set(['--version', '--run', '--sha', '--out'])
+const FLAGS = new Set(['--version', '--sha', '--out'])
+const COMMIT = /^[0-9a-f]{7,40}$/i
 
 /** Je System: was electron-builder baut, woran das Paket in dist/ zu erkennen ist und wie es abgelegt heißt. */
 const TARGETS = {
@@ -33,17 +34,22 @@ export function ciVersion(packageVersion, runNumber) {
   return { version: `${packageVersion}-ci.${Number(runNumber)}` }
 }
 
-/**
- * Liest `--version <v> | --run <n>`, `--sha <kurzer SHA>` und `[--out <Ordner>]`.
- * Mit `--run` kommt die Version aus `packageVersion` und der Laufnummer.
- */
-export function parseCiArgs(argv, packageVersion) {
+/** Die Ausgaben des Jobs `version` für `$GITHUB_OUTPUT`: Version des Test-Builds und kurzer SHA (7 Zeichen). */
+export function ciOutputs(packageVersion, runNumber, commit) {
+  const version = ciVersion(packageVersion, runNumber)
+  if ('problem' in version) return version
+  if (!COMMIT.test(commit ?? '')) return { problem: `Der Commit ist kein SHA: ${commit}` }
+  return { text: `version=${version.version}\nsha=${commit.slice(0, 7)}\n` }
+}
+
+/** Liest `--version <v>`, `--sha <kurzer SHA>` und `[--out <Ordner>]`. */
+export function parseCiArgs(argv) {
   const flags = readFlags(argv)
   if ('problem' in flags) return flags
-  const version = versionFrom(flags, packageVersion)
-  if ('problem' in version) return version
+  if (!SEMVER.test(flags['--version'] ?? ''))
+    return { problem: `Die Version fehlt oder ist kein SemVer: ${flags['--version']}` }
   if (!SHA.test(flags['--sha'] ?? '')) return { problem: `Der kurze SHA fehlt oder ist ungültig: ${flags['--sha']}` }
-  return { version: version.version, sha: flags['--sha'], out: flags['--out'] ?? 'artifacts/pakete' }
+  return { version: flags['--version'], sha: flags['--sha'], out: flags['--out'] ?? 'artifacts/pakete' }
 }
 
 function readFlags(argv) {
@@ -55,14 +61,6 @@ function readFlags(argv) {
     flags[flag] = value
   }
   return flags
-}
-
-function versionFrom(flags, packageVersion) {
-  const given = flags['--version']
-  if ((given === undefined) === (flags['--run'] === undefined))
-    return { problem: 'Genau eins von --version <Version> und --run <Laufnummer> angeben.' }
-  if (given === undefined) return ciVersion(packageVersion, flags['--run'])
-  return SEMVER.test(given) ? { version: given } : { problem: `Die Version ist kein SemVer: ${given}` }
 }
 
 /** Die Argumente für electron-builder: nur das Paket zum Installieren, Version nur für den Bau, nichts veröffentlichen. */

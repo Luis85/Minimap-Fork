@@ -2,9 +2,8 @@
 // ab und prüft, was Nutzer bekommen (release-workflow/02, Entscheidungen 4 bis 7).
 // Läuft nach `npm ci`, unter Windows nach `npm run native:job-object`.
 //
-// node scripts/package/ci-package.mjs (--run <Laufnummer> | --version <Version>) --sha <kurzer SHA> [--out <Ordner>]
-//   --run      Laufnummer des Workflows; die Version wird `<Version aus package.json>-ci.<Laufnummer>`
-//   --version  die Version des Pakets genau so (etwa für einen Lauf von Hand: 0.1.0-ci.0)
+// node scripts/package/ci-package.mjs --version <Version> --sha <kurzer SHA> [--out <Ordner>]
+//   --version  die Version des Pakets; im Workflow aus ci-version.mjs, von Hand etwa 0.1.0-ci.0
 //   --sha      kurzer Commit-SHA für den Dateinamen
 //   --out      Ordner für das Paket, Standard artifacts/pakete
 //
@@ -12,7 +11,7 @@
 //   Windows: NSIS-Installer x64  → Minimap-Setup-<Version>-<SHA>-x64.exe, still installiert, geprüft, deinstalliert
 //   macOS:   .zip für arm64      → Minimap-<Version>-<SHA>-arm64-mac.zip, mit ditto entpackt, geprüft, gestartet
 //   Linux:   AppImage x64        → Minimap-<Version>-<SHA>-x86_64.AppImage, entpackt geprüft, als AppImage gestartet
-import { copyFileSync, mkdirSync, readdirSync, readFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, readdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { builderArgs, builtPackage, packageFileName, parseCiArgs } from '../lib/ci-package.mjs'
 import { ciFail, npmRun, packageScript, step } from '../lib/ci-steps.mjs'
@@ -20,8 +19,7 @@ import { verifyPackage } from '../lib/ci-verify.mjs'
 
 const root = resolve(import.meta.dirname, '..', '..')
 const { platform } = process
-const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
-const options = parseCiArgs(process.argv.slice(2), manifest.version)
+const options = parseCiArgs(process.argv.slice(2))
 if ('problem' in options) ciFail(options.problem)
 const args = builderArgs(platform, options.version)
 if (!args) ciFail(`Für ${platform} baut der Workflow kein Paket.`)

@@ -1,6 +1,13 @@
 // Der Paketbau im Workflow (release-workflow/02): Version, Aufruf, Name und Fund des Pakets, ohne Bau.
 import { describe, expect, it } from 'vitest'
-import { builderArgs, builtPackage, ciVersion, packageFileName, parseCiArgs } from '../../../scripts/lib/ci-package.mjs'
+import {
+  builderArgs,
+  builtPackage,
+  ciOutputs,
+  ciVersion,
+  packageFileName,
+  parseCiArgs
+} from '../../../scripts/lib/ci-package.mjs'
 
 describe('ciVersion', () => {
   it('hängt die Laufnummer an die Version aus package.json', () => {
@@ -22,49 +29,46 @@ describe('ciVersion', () => {
   })
 })
 
+describe('ciOutputs', () => {
+  it('gibt Version und kurzen SHA für $GITHUB_OUTPUT aus', () => {
+    expect(ciOutputs('0.1.0', '12', 'abc1234def5678')).toEqual({ text: 'version=0.1.0-ci.12\nsha=abc1234\n' })
+  })
+
+  it('reicht die Meldung einer falschen Laufnummer durch und weist einen falschen Commit zurück', () => {
+    expect(ciOutputs('0.1.0', 'x', 'abc1234')).toEqual({ problem: expect.stringContaining('Laufnummer') })
+    expect(ciOutputs('0.1.0', '1', undefined)).toEqual({ problem: expect.stringContaining('Commit') })
+    expect(ciOutputs('0.1.0', '1', 'main')).toEqual({ problem: expect.stringContaining('Commit') })
+  })
+})
+
 describe('parseCiArgs', () => {
   it('nimmt Version, kurzen SHA und Zielordner', () => {
-    expect(parseCiArgs(['--version', '0.1.0-ci.3', '--sha', 'abc1234', '--out', 'x/y'], '0.1.0')).toEqual({
+    expect(parseCiArgs(['--version', '0.1.0-ci.3', '--sha', 'abc1234', '--out', 'x/y'])).toEqual({
       version: '0.1.0-ci.3',
       sha: 'abc1234',
       out: 'x/y'
     })
   })
 
-  it('rechnet die Version aus der Laufnummer und nimmt den Standardordner', () => {
-    expect(parseCiArgs(['--run', '42', '--sha', 'abc1234'], '0.1.0')).toEqual({
-      version: '0.1.0-ci.42',
-      sha: 'abc1234',
-      out: 'artifacts/pakete'
-    })
+  it('nimmt ohne --out den Standardordner', () => {
+    expect(parseCiArgs(['--version', '0.1.0-ci.3', '--sha', 'abc1234'])).toMatchObject({ out: 'artifacts/pakete' })
   })
 
-  it('verlangt genau eins von --version und --run', () => {
-    expect(parseCiArgs(['--sha', 'abc'], '0.1.0')).toEqual({ problem: expect.stringContaining('--version') })
-    expect(parseCiArgs(['--version', '0.1.0-ci.1', '--run', '1', '--sha', 'abc'], '0.1.0')).toEqual({
-      problem: expect.stringContaining('--version')
-    })
-  })
-
-  it('reicht die Meldung einer falschen Laufnummer durch', () => {
-    expect(parseCiArgs(['--run', 'x', '--sha', 'abc'], '0.1.0')).toEqual({
-      problem: expect.stringContaining('Laufnummer')
-    })
-  })
-
-  it('weist eine Version und einen SHA zurück, die nicht in einen Dateinamen passen', () => {
-    expect(parseCiArgs(['--version', '0.1.0 ci', '--sha', 'abc'], '0.1.0')).toEqual({
+  it('weist eine Version und einen SHA zurück, die fehlen oder nicht in einen Dateinamen passen', () => {
+    expect(parseCiArgs(['--sha', 'abc'])).toEqual({ problem: expect.stringContaining('Version') })
+    expect(parseCiArgs(['--version', '0.1.0 ci', '--sha', 'abc'])).toEqual({
       problem: expect.stringContaining('Version')
     })
-    expect(parseCiArgs(['--version', '0.1.0-ci.1', '--sha', 'ab/c'], '0.1.0')).toEqual({
+    expect(parseCiArgs(['--version', '0.1.0-ci.1', '--sha', 'ab/c'])).toEqual({
       problem: expect.stringContaining('SHA')
     })
-    expect(parseCiArgs(['--version', '0.1.0-ci.1'], '0.1.0')).toEqual({ problem: expect.stringContaining('SHA') })
+    expect(parseCiArgs(['--version', '0.1.0-ci.1'])).toEqual({ problem: expect.stringContaining('SHA') })
   })
 
-  it('weist unbekannte und leere Angaben zurück', () => {
-    expect(parseCiArgs(['--sha', 'abc', '--fast'], '0.1.0')).toEqual({ problem: expect.stringContaining('--fast') })
-    expect(parseCiArgs(['--sha'], '0.1.0')).toEqual({ problem: expect.stringContaining('--sha') })
+  it('weist unbekannte und leere Angaben zurück, auch das frühere --run', () => {
+    expect(parseCiArgs(['--sha', 'abc', '--fast'])).toEqual({ problem: expect.stringContaining('--fast') })
+    expect(parseCiArgs(['--run', '3'])).toEqual({ problem: expect.stringContaining('--run') })
+    expect(parseCiArgs(['--sha'])).toEqual({ problem: expect.stringContaining('--sha') })
   })
 })
 
