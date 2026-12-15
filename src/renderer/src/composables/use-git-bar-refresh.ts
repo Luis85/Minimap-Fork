@@ -5,6 +5,7 @@
  * Darum die sichtbare Liste regelmäßig nachlesen. Kein Fetch. Beim Schließen verfällt der Stand.
  */
 import { onBeforeUnmount, onMounted, watch } from 'vue'
+import { api } from '../app/api'
 import { useGitBarStore } from '../stores/git-bar'
 import { useGitBranchStore } from '../stores/git-branch'
 import { useGitBranchesStore } from '../stores/git-branches'
@@ -45,6 +46,7 @@ export function useGitBarRefresh(): void {
   })
 
   onMounted(reload)
+  onBeforeUnmount(api.gitActions.onInstallationChanged(reload))
   watch([() => checkout.checkout, () => branch.branch], reload)
   useDomEvent('window', 'focus', reload)
   onBeforeUnmount(() => {

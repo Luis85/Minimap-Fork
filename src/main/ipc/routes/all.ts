@@ -302,7 +302,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         previews: parts.previews
       }),
       ...routeGitBarAreas(router, {
-        authorize: gitWriterAuthorization(parts.nativeSessions, system.dialog),
+        authorize: gitWriterAuthorization(parts.nativeSessions, system.dialog, gitCli),
         gitCli,
         gitFiles,
         pty,

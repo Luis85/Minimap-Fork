@@ -53,6 +53,37 @@ function setup(overrides: Partial<GitActionsRouteParts> = {}) {
 }
 
 describe('Route git-actions (git-integration/04)', () => {
+  it('liest beim erneuten Prüfen den Versionsstand und das Repository des Absenders', async () => {
+    const installation = { state: 'ready', file: '/git', version: '2.45.0' } as const
+    const check = vi.fn(async () => installation)
+    const { route, page, elsewhere } = setup({
+      platform: { gitTerminal: async () => undefined, gitSupport: { check, ready: () => true } },
+      gitCli: fakeGitCli({ head: gitOutput('', 1) })
+    })
+    expect(await route.call(gitActions.requirement, { refresh: true }, page)).toEqual({
+      installation,
+      repository: 'no-commits'
+    })
+    expect(check).toHaveBeenCalledWith(true)
+    expect(await route.call(gitActions.requirement, { refresh: false }, elsewhere)).toEqual({
+      installation,
+      repository: 'unchecked'
+    })
+  })
+
+  it('eine fehlende Vorschau überstimmt niemals die verbindliche Belegung', async () => {
+    const gitCli = fakeGitCli({ switchBranch: gitOutput('') })
+    const { route, page } = setup({
+      gitCli,
+      sessions: { environmentSessions: vi.fn().mockRejectedValue(new Error('Vorschau fehlt')) },
+      authorize: async () => 'busy'
+    })
+    expect(await route.call(gitActions.sessionsInFolder, undefined, page)).toBe('preview-unavailable')
+    expect(await route.call(gitActions.run, { requestId: 1, action: { kind: 'switch', branch: 'neu' } }, page)).toEqual(
+      { ok: false, reason: 'busy' }
+    )
+    expect(gitCli.calls).toEqual([])
+  })
   it('führt die Aktion im Hauptordner des Fensters aus und liest danach jedes Fenster des Ordners neu', async () => {
     const { route, page, other, checkouts } = setup()
     expect(await route.call(gitActions.run, { requestId: 1, action: { kind: 'stage', paths: ['m'] } }, page)).toEqual({

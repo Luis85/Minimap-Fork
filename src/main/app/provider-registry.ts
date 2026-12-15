@@ -1,3 +1,4 @@
+import { pathPlatformFor } from '../../shared/path-containment'
 import { efforts, models } from '../../shared/new-session'
 import { messages } from '../../shared/i18n/current'
 import type { ClaudeStatus } from '../../shared/claude-check'
@@ -10,6 +11,7 @@ import type { AppData } from '../ports/app-data'
 import type { createLifecycle } from './lifecycle'
 import type { ProviderTarget } from '../../shared/sessions/provider-offer'
 import {
+  createProviderPolicy,
   createProviderPreferences,
   createProviderRegistry,
   type ProviderRegistry,
@@ -92,7 +94,7 @@ export function appProviders(
 }
 
 export function composeProviders(
-  parts: Pick<AppParts, 'native' | 'resolveCodex' | 'directTerminal'>,
+  parts: Pick<AppParts, 'native' | 'resolveCodex' | 'directTerminal' | 'platform'>,
   background: AgentProvider & { sessions: AgentSessions },
   appData: AppData,
   appFiles: AppFiles,
@@ -112,5 +114,14 @@ export function composeProviders(
     parts.native.claude && own(parts.native.claude(owners))
   )
   const agentProvider = backgroundProvider(providers, background.id)
-  return { preferences, providers, agentProvider, nativeProvider, previousWriter: owners?.occupied }
+  const { platform } = parts
+  void platform.gitSupport?.check()
+  const policy = createProviderPolicy(
+    appData,
+    pathPlatformFor(platform.id),
+    agentProvider.id,
+    preferences.enabled,
+    platform.gitSupport?.ready
+  )
+  return { preferences, providers, agentProvider, nativeProvider, policy, previousWriter: owners?.occupied }
 }

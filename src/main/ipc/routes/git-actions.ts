@@ -4,7 +4,13 @@ import { gitActions } from '../../../shared/contract/git-actions'
 import { needsSessionGuard } from '../../../shared/git/git-actions'
 import { sessionsInMainFolder } from '../../../shared/git/main-folder-sessions'
 import { sameFolder, type PathPlatform } from '../../../shared/path-containment'
-import { createCommitSuggest, createGitActions, type GitAuthorization, type GitCheckoutWatch } from '../../git'
+import {
+  createCommitSuggest,
+  createGitActions,
+  inspectRepository,
+  type GitAuthorization,
+  type GitCheckoutWatch
+} from '../../git'
 import { publish } from '../../page/publish'
 import { WindowPart, type ScopeOf } from '../../page/window-scope'
 import type { Disposable } from '../../ports/disposable'
@@ -22,7 +28,7 @@ export interface GitActionsRouteParts {
   gitCli: GitCli
   gitFiles: GitFiles
   pty: Pick<PtyPort, 'spawn'>
-  platform: Pick<HostPlatform, 'gitTerminal' | 'printClaude'>
+  platform: Pick<HostPlatform, 'gitTerminal' | 'printClaude' | 'gitSupport'>
   pathPlatform: PathPlatform
   registry: Pick<WindowRegistry, 'environmentOf' | 'environmentPages'>
   scopeOf: ScopeOf
@@ -74,6 +80,14 @@ export function routeGitActions(
     }))
   }
   const route = router.area(gitActions, {
+    requirement: async ({ refresh }, sender) => {
+      const installation = (await platform.gitSupport?.check(refresh)) ?? {
+        state: 'unusable' as const,
+        file: null,
+        version: null
+      }
+      return inspectRepository(installation, registry.environmentOf(sender)?.path, gitFiles, gitCli, pathPlatform)
+    },
     run: async ({ requestId, action }, sender) => {
       const environment = registry.environmentOf(sender)
       if (!environment) return { ok: false, reason: 'missing' }
@@ -95,7 +109,10 @@ export function routeGitActions(
     sessionsInFolder: async (_input, sender) => {
       const environment = registry.environmentOf(sender)
       if (!environment) return null
-      const current = await sessions.environmentSessions(environment.path, { fresh: true })
+      const current = await sessions.environmentSessions(environment.path, { fresh: true }).catch(() => undefined)
+      // Nur die ergänzende Liste ist entbehrlich. Der Schreiber muss im Main
+      // weiterhin die vollständige, aktuelle Reservierung erhalten.
+      if (!current) return 'preview-unavailable'
       if (current.some((item) => !item.worktree && !item.location && item.status !== 'ended')) return null
       return sessionsInMainFolder(current)
     },

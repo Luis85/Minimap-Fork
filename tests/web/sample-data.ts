@@ -372,6 +372,10 @@ export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de
   /** Der Zähler der Stände, wie ihn der Hauptprozess mitgibt (technik/149). */
   let revision = 0
   answer(app.claudeStatus, same({ state: 'ok' }))
+  answer(contract.gitActions.requirement, () => ({
+    installation: { state: 'ready', file: '/usr/bin/git', version: '2.48.1' },
+    repository: view === 'start' ? 'unchecked' : 'ready'
+  }))
   answer(app.recheckClaude, same({ state: 'ok' }))
   answer(clipboard.writeImage, (bytes) => ({ ok: bytes.length > 8 && bytes[0] === 137 && bytes[1] === 80 }))
   answer(clipboard.writeText, same({ ok: true }))

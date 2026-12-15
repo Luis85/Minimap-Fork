@@ -10,6 +10,7 @@ import { COMMIT_SUGGEST_REASONS, type CommitSuggestOutcome } from '../git/commit
 import { GIT_ACTION_REASONS, type GitAction, type GitActionOutcome } from '../git/git-actions'
 import type { CommitReview } from '../git/working-changes'
 import type { FolderSession } from '../git/main-folder-sessions'
+import { gitInstallation, gitRequirement } from '../git/git-requirement'
 import { sessionStatuses } from '../session'
 import { event, message, none, nothing, request, schemaOf } from './define'
 import { requestId, sessionId } from './values'
@@ -74,6 +75,12 @@ const folderSessions = schemaOf<FolderSession[]>()(
 const runOf = v.object({ requestId })
 
 export const gitActions = {
+  installationChanged: event('git-actions.installation-changed', gitInstallation),
+  requirement: request('git-actions.requirement', {
+    in: v.object({ refresh: v.boolean() }),
+    out: gitRequirement,
+    reads: true
+  }),
   /**
    * Führt eine Aktion im Hauptordner aus und wartet auf ihr Ende. Höchstens
    * eine je Ordner zugleich (sonst `busy`); danach kommt der Zustand des
@@ -106,7 +113,7 @@ export const gitActions = {
    */
   sessionsInFolder: request('git-actions.sessions-in-folder', {
     in: none,
-    out: v.nullable(folderSessions),
+    out: v.nullable(v.union([folderSessions, v.literal('preview-unavailable')])),
     reads: true
   }),
   /** Schlägt über `claude -p` eine Commit-Nachricht aus dem vorgemerkten Diff im Hauptordner vor (git-integration/07, I10). */

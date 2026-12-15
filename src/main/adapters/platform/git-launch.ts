@@ -64,23 +64,31 @@ export function isFile(path: string): boolean {
  * `runGit` einer Plattform: Wo `git` liegt, wird einmal gesucht und gemerkt.
  * Fehlt es beim Start (deinstalliert, verschoben), sucht der nächste Aufruf neu.
  */
-export function gitRunner<Launch>(
-  find: () => Launch | undefined | Promise<Launch | undefined>,
+export function gitRunner<Launch extends string | { file: string }>(
+  find: (refresh?: boolean) => Launch | undefined | Promise<Launch | undefined>,
   run: (
     launch: Launch,
     args: readonly string[],
     options: { cwd?: string; timeoutMs: number; signal?: AbortSignal | undefined }
   ) => Promise<GitRun>
 ): HostPlatform['runGit'] {
-  let known: Launch | undefined
+  let pending: Promise<Launch | undefined> | undefined
   return async (args, options) => {
-    known ??= await find()
-    if (known === undefined) return { reason: 'missing' }
-    const launch = known
+    if (options.refresh) pending = undefined
+    const lookup = (pending ??= Promise.resolve(find(options.refresh)))
+    const launch = await lookup.catch(() => undefined)
+    if (launch === undefined) {
+      if (pending === lookup) pending = undefined
+      return { reason: 'missing' }
+    }
+    const file = typeof launch === 'string' ? launch : launch.file
+    options.inspect?.(file)
+    if (options.expectedFile && options.expectedFile !== file) return { reason: 'missing' }
     const guard = options.beforeStart
     if (guard && (!(await guard.validate()) || !guard.current())) return { reason: 'refused' }
+    if (options.expectedFile && pending !== lookup) return { reason: 'refused' }
     const result = await run(launch, args, options)
-    if ('reason' in result && result.reason === 'missing') known = undefined
+    if ('reason' in result && result.reason === 'missing' && pending === lookup) pending = undefined
     return result
   }
 }

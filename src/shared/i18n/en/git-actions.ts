@@ -1,6 +1,36 @@
 import type { gitActions as German } from '../de/git-actions'
 
 export const gitActions: typeof German = {
+  operations: {
+    switch: (branch) => `Switch to “${branch}”?`,
+    pull: (mode) => `Pull (${mode})?`,
+    apply: (index) => `Apply stash ${index}?`,
+    stash: 'Stash changes?',
+    discard: (count) => (count === 1 ? 'Discard changes to one file?' : `Discard changes to ${count} files?`),
+    abort: (operation) => `Abort ${operation}?`,
+    continue: (operation) => `Continue ${operation}?`
+  },
+  previewUnavailable: {
+    title: 'Session list unavailable',
+    body: 'Minimap cannot preview the sessions here. The working folder will still be checked before the action runs.',
+    action: 'Continue once'
+  },
+  installation: {
+    ready: 'Git ready',
+    missing: 'Git not found',
+    'too-old': 'Git too old',
+    unusable: 'Git cannot run',
+    failed: 'Git check failed',
+    check: 'Recheck',
+    checking: 'Checking Git…',
+    required: (minimum) => `Git ${minimum} or newer is required for development. Existing work remains accessible.`,
+    install:
+      'Install or update Git from git-scm.com and make sure git is on your PATH. Restart Minimap after changing PATH.',
+    'no-repo': 'Folder without a Git repository',
+    'no-commits': 'Repository without a first commit',
+    untrusted: 'Git does not trust this repository. Check ownership and permissions.',
+    unavailable: 'Repository unavailable'
+  },
   unknownOccupancy: 'Git action stopped. Could not check who is using the working folder. Please try again.',
   reasons: {
     refused: 'Refused',

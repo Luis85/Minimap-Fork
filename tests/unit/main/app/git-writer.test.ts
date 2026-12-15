@@ -7,6 +7,7 @@ import { fakePage } from '@tests/fakes/page'
 import { fakePtyPort } from '@tests/fakes/pty'
 import { fakeGitCli, gitOutput } from '@tests/fakes/git-cli'
 import type { Occupancy } from '@src/shared/sessions/checkout-occupancy'
+import type { GitAction } from '@src/shared/git/git-actions'
 
 const root = absolutePath('/repo')
 const sub = absolutePath('/repo/src')
@@ -24,13 +25,13 @@ function fixture() {
     occupied
   })
   const message = vi.fn(async () => 0)
-  const authorize = gitWriterAuthorization(folders, { message })
   const page = fakePage(7)
   const cli = fakeGitCli({
     switchBranch: gitOutput(''),
     status: gitOutput('# branch.oid abc\0# branch.head main\0# branch.ab +0 -0\0')
   })
   const ptys = fakePtyPort()
+  const authorize = gitWriterAuthorization(folders, { message }, cli)
   const actions = createGitActions({
     cli,
     files: {
@@ -65,6 +66,27 @@ function fixture() {
     }
   }
 }
+
+const manualCases: [GitAction, string][] = [
+  [{ kind: 'track', remote: 'origin', branch: 'neu' }, 'origin/neu'],
+  [{ kind: 'pull', mode: 'ff-only' }, 'ff-only'],
+  [{ kind: 'stash-apply', index: 2, hash: 'a'.repeat(40) }, 'Stash 2'],
+  [{ kind: 'stash-push' }, 'Stash legen'],
+  [{ kind: 'discard', tracked: ['a', 'b'], untracked: [] }, '2 Dateien'],
+  [{ kind: 'abort', operation: 'merge' }, 'merge abbrechen'],
+  [{ kind: 'continue', operation: 'rebase' }, 'rebase fortsetzen']
+]
+
+it.each(manualCases)('die manuelle Ausnahme nennt den konkreten Schritt %j', async (step, word) => {
+  const { folders, authorize, caller, page, message } = fixture()
+  await folders.claimWriter(root, root, { kind: 'chat', label: 'Agent', canShare: () => true })
+  expect(await authorize(root, root, step, caller, page)).toBe('cancelled')
+  expect(message).toHaveBeenCalledOnce()
+  expect(message).toHaveBeenCalledWith(
+    page,
+    expect.objectContaining({ message: expect.stringContaining(word), cancelId: 0, defaultId: 0 })
+  )
+})
 
 it('P1-D: Austausch während der letzten Belegungsabfrage sperrt auch den vorbereiteten Pull', async () => {
   const { actions, caller, authorize, page, occupied, replace, ptys } = fixture()
@@ -108,6 +130,25 @@ it('P1-A: die teilbare Arbeit darf bis zum Start nicht in den Stopp wechseln', a
     return gitOutput(root)
   }
   expect(await run()).toHaveProperty('ok', false)
+  expect(cli.calls).toEqual([])
+})
+
+it('bindet eine manuelle Zustimmung an die angezeigte Aktion und den Checkout-Stand', async () => {
+  const { folders, cli, message, run, page } = fixture()
+  await folders.claimWriter(root, root, { kind: 'direct', label: 'Dokumentation', canShare: () => true })
+  message.mockImplementationOnce(async () => {
+    cli.status = async () => gitOutput('# branch.oid def\0# branch.head anders\0')
+    return 1
+  })
+  expect(await run()).toEqual({ ok: false, reason: 'refused' })
+  expect(message).toHaveBeenCalledWith(
+    page,
+    expect.objectContaining({
+      message: expect.stringContaining('thema'),
+      detail: expect.stringContaining('Dokumentation'),
+      defaultId: 0
+    })
+  )
   expect(cli.calls).toEqual([])
 })
 

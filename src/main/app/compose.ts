@@ -36,7 +36,7 @@ import { createTerminals } from '../terminal'
 import { messages } from '../../shared/i18n/current'
 import * as chats from './native-lifecycle'
 import { composeProviders, registeredChat } from './provider-registry'
-import { createProviderPolicy, createSessionOwnership } from '../providers'
+import { createSessionOwnership } from '../providers'
 import { targets } from '../../shared/provider-settings'
 import { pathPlatformFor } from '../../shared/path-containment'
 import { createLayoutStore, createLeave, createWorkspaceLibrary } from '../windows'
@@ -114,7 +114,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   failure.report = (reason) =>
     dialog.fatal(messages().dialogs.appStart.failed, messages().dialogs.appStart.detail(reason, appFiles.logFolder()))
   const appData = parts.appData(appFiles.file, log)
-  const { preferences, providers, agentProvider, nativeProvider, previousWriter } = composeProviders(
+  const { preferences, providers, agentProvider, nativeProvider, previousWriter, policy } = composeProviders(
     parts,
     background,
     appData,
@@ -124,7 +124,6 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     () => claudeStatus.status()
   )
   const { cli, data: claudeData, attach } = sessionParts(agentProvider.sessions, sessionPreferences)
-  const policy = createProviderPolicy(appData, pathPlatformFor(platform.id), agentProvider.id, preferences.enabled)
   // Angemeldet vor den Bereichen der Fenster: Die Liste endet rückwärts, die
   // Terminals darin enden so vor dem Port. Der Abbau beendet jedes Terminal (und
   // unter Windows den Helfer).

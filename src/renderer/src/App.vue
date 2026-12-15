@@ -24,6 +24,7 @@ import { receiveNotice } from './frame/window-notices'
 const EnvironmentView = defineAsyncComponent(() => import('./components/frame/EnvironmentView.vue'))
 // Die Suche erst beim ersten Öffnen (Budget des Einstiegs).
 const AppSearch = defineAsyncComponent(() => import('./components/search/AppSearch.vue'))
+const GitRequirement = defineAsyncComponent(() => import('./components/setup/GitRequirement.vue'))
 const ClaudeTroubleshootDialog = defineAsyncComponent(() => import('./components/dialogs/ClaudeTroubleshootDialog.vue'))
 const QuitQuestionDialog = defineAsyncComponent(() => import('./components/dialogs/QuitQuestionDialog.vue'))
 
@@ -72,6 +73,7 @@ onMounted(async () => {
   <!-- `data-claude`: der Stand der Prüfung, für die E2E (app-rahmen/32). -->
   <div class="app-frame" :data-claude="startup.claude?.state">
     <TitleBar :environment="view === 'environment' && environment ? environment : undefined" />
+    <GitRequirement v-if="view !== 'loading'" :key="environment?.path ?? 'start'" :project="!!environment" />
     <div class="app-view" :class="view === 'environment' ? 'fixed' : 'lined'">
       <LoadingNotice v-if="view === 'loading'" class="checking" :label="t.environment.app.opening" />
       <EnvironmentView v-else-if="view === 'environment' && environment" :environment="environment" />

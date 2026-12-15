@@ -7,6 +7,7 @@ import { followOnce } from '../composables/use-followers'
 import { m } from '../composables/use-i18n'
 import { NOTICE_TTL, useNoticesStore } from './notices'
 import { reportError } from '../errors/report-error'
+import { useDialogsStore } from './dialogs'
 
 /** So viel Ausgabe eines sichtbaren Laufs hält der Store; das Terminal zeigt sie beim Aufklappen. */
 const KEPT_OUTPUT_CHARS = 200_000
@@ -95,6 +96,15 @@ export const useGitActionsStore = defineStore('gitActions', () => {
     const notices = useNoticesStore()
     try {
       const sessions = await api.gitActions.sessionsInFolder()
+      if (sessions === 'preview-unavailable') {
+        const words = m().gitActions.previewUnavailable
+        const proceed = await useDialogsStore().confirm({
+          ...words,
+          name: 'git-preview-unavailable',
+          preferCancel: true
+        })
+        return proceed ? [] : undefined
+      }
       if (sessions) return sessions
     } catch (error) {
       reportError('Sessions im Ordner lesen', error)

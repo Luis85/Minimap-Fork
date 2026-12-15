@@ -5,9 +5,14 @@
  */
 import type { ClaudeProcess, ShellResult } from './claude-cli'
 import type { GitRun } from './git-cli'
+import type { GitInstallation } from '../../shared/git/git-requirement'
 
 /** Wie `git` laufen soll. */
 interface GitRunOptions {
+  /** Die Versionsprüfung liest den tatsächlich verwendeten Programmpfad. */
+  inspect?: (file: string) => void
+  refresh?: boolean
+  expectedFile?: string
   /** Gilt nur bis zum Start. Eine schon begonnene Änderung darf sich abschließen. */
   beforeStart?: { current(): boolean; validate(): Promise<boolean> }
   cwd?: string
@@ -34,6 +39,11 @@ export interface ShellCommand {
 }
 
 export interface HostPlatform extends ClaudeProcess {
+  gitSupport?: {
+    check(refresh?: boolean): Promise<GitInstallation>
+    ready(): boolean
+    onChange?(listener: (status: GitInstallation) => void): { dispose(): void }
+  }
   /** Für die wenigen Stellen, die je System anders aussehen, etwa das Menü. */
   readonly id: PlatformId
   /** Prüft, ob Claude Code in der Benutzerumgebung erreichbar ist. */

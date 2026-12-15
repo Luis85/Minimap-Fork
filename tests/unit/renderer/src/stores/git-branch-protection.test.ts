@@ -3,6 +3,8 @@ import { expect, it } from 'vitest'
 import { useGitBranchesStore } from '@src/renderer/src/stores/git-branches'
 import { useNoticesStore } from '@src/renderer/src/stores/notices'
 import { fakeApi } from '../../../api-module'
+import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
+import { flushPromises } from '@vue/test-utils'
 
 function setup() {
   setActivePinia(createPinia())
@@ -19,6 +21,21 @@ it('P1-A: Keine Freigabe zum Wechseln, wenn sich die Belegung nicht ermitteln lÃ
   await store.switchBranch('neben')
   expect(api.gitActions.run).not.toHaveBeenCalled()
   expect(useNoticesStore().items[0]).toMatchObject({ tone: 'error', text: expect.stringContaining('Belegung') })
+})
+
+it('nur die fehlende Vorschau erlaubt nach RÃ¼ckfrage genau einen Versuch', async () => {
+  const { api, store } = setup()
+  api.gitActions.sessionsInFolder.mockResolvedValue('preview-unavailable')
+  const dialogs = useDialogsStore()
+  for (const answer of [false, true, false]) {
+    const pending = store.switchBranch('neben')
+    await flushPromises()
+    expect(dialogs.question).toMatchObject({ name: 'git-preview-unavailable', preferCancel: true })
+    dialogs.answer(answer)
+    await pending
+  }
+  expect(api.gitActions.run).toHaveBeenCalledTimes(1)
+  expect(api.gitActions.run).toHaveBeenCalledWith({ requestId: 1, action: { kind: 'switch', branch: 'neben' } })
 })
 
 it('P1-A: Unbekannte Belegung vom Hauptprozess blockiert und meldet den Grund', async () => {
