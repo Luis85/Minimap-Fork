@@ -1,0 +1,33 @@
+import * as v from 'valibot'
+import { APP_FILES, type AppData } from '../ports/app-data'
+import { personaDraft, type PersonaDraft } from '../../shared/contract/personas'
+const archive = v.strictObject({ entries: v.array(v.strictObject({ path: v.string(), draft: personaDraft })) })
+export function localDraft(data: AppData, path: string, id: string, draft?: PersonaDraft | null) {
+  const file = APP_FILES.personaDrafts
+  const failed = { reason: 'failed' } as const
+  const read = data.readChecked(file)
+  if (!read.ok) return failed
+  const parsed = v.safeParse(archive, read.value ?? { entries: [] })
+  if (!parsed.success) return failed
+  const entries = parsed.output.entries
+  const index = entries.findIndex((e) => e.path === path && e.draft.profile.id === id)
+  if (draft === undefined) return { draft: entries[index]?.draft ?? null }
+  if (draft && draft.profile.id !== id) return failed
+  if (index >= 0) entries.splice(index, 1)
+  if (draft) entries.push({ path, draft })
+  try {
+    let saved = false
+    data.update(
+      file,
+      () => {
+        saved = true
+        return { entries }
+      },
+      { onCorrupt: 'preserve' }
+    )
+    if (saved) return { draft }
+  } catch {
+    return failed
+  }
+  return failed
+}

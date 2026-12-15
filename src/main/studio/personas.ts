@@ -1,7 +1,11 @@
+import { randomUUID } from 'node:crypto'
 import * as v from 'valibot'
 import { childEntry, type AbsolutePath } from '../../shared/brands'
 import {
   personaProfile,
+  personaRevision,
+  type PersonaRevision,
+  type PersonaRelease,
   type PersonaList,
   type PersonaProfile,
   type PersonaSave,
@@ -11,13 +15,40 @@ import type { EnvironmentFiles } from '../ports/environment-files'
 import { STUDIO_FOLDER } from './read'
 
 const folder = childEntry(STUDIO_FOLDER, 'personas')
-const stored = v.pipe(v.string(), v.parseJson(), v.strictObject({ schema: v.literal(1), ...personaProfile.entries }))
-
-function parseProfile(text: string, name: string): PersonaProfile | undefined {
+const limit = 4 * 1024 * 1024
+const stored = v.pipe(
+  v.string(),
+  v.parseJson(),
+  v.union([
+    v.strictObject({ schema: v.literal(1), ...personaProfile.entries }),
+    v.strictObject({
+      schema: v.literal(2),
+      id: personaProfile.entries.id,
+      history: v.pipe(v.array(personaRevision), v.minLength(1))
+    })
+  ])
+)
+function initial(profile: PersonaProfile): PersonaRevision {
+  return { profile, id: profile.id, origin: null, assumption: '', confidence: 'open', rationale: '' }
+}
+function validHistory(id: string, history: PersonaRevision[]) {
+  const seen = new Set<string>()
+  for (const entry of history) {
+    if (entry.profile.id !== id || seen.has(entry.id)) return false
+    if (seen.size === 0) {
+      if (entry.origin !== null) return false
+    } else if (!entry.origin || !seen.has(entry.origin) || !entry.rationale.trim()) return false
+    seen.add(entry.id)
+  }
+  return true
+}
+function parseHistory(text: string, name: string) {
   const result = v.safeParse(stored, text)
-  if (!result.success || result.output.id + '.json' !== name) return undefined
-  const { id, name: display, role, goal, conditions } = result.output
-  return { id, name: display, role, goal, conditions }
+  if (!result.success || result.output.id + '.json' !== name) return
+  const data = result.output
+  if (data.schema === 2) return validHistory(data.id, data.history) ? data.history : undefined
+  const { id, name: display, role, goal, conditions } = data
+  return [initial({ id, name: display, role, goal, conditions })]
 }
 
 export async function listPersonas(files: EnvironmentFiles, environment: AbsolutePath): Promise<PersonaList> {
@@ -35,11 +66,12 @@ export async function listPersonas(files: EnvironmentFiles, environment: Absolut
       problems.push(name)
       continue
     }
-    const read = await files.readText(environment, entry, { maxBytes: 131072 })
+    const read = await files.readText(environment, entry, { maxBytes: limit })
     if (!('reason' in read)) {
-      const profile = parseProfile(read.text, name)
+      const history = parseHistory(read.text, name)
+      const profile = history?.at(-1)?.profile
       if (profile) {
-        items.push({ profile, version: read.version })
+        items.push({ profile, history, version: read.version })
         continue
       }
     }
@@ -52,7 +84,8 @@ export async function savePersona(
   files: EnvironmentFiles,
   environment: AbsolutePath,
   profile: PersonaProfile,
-  version: string | null
+  version: string | null,
+  release?: PersonaRelease
 ): Promise<PersonaSave> {
   if (!v.is(personaProfile, profile)) return { reason: 'failed' }
   const name = profile.id + '.json'
@@ -63,13 +96,21 @@ export async function savePersona(
     const made = await files.makeFolder(environment, folder, { parents: true })
     if (typeof made === 'object') return made
     const created = await files.createExclusive(environment, entry, text)
-    return 'reason' in created ? created : { profile, version: created.version }
+    return 'reason' in created ? created : { profile, history: [initial(profile)], version: created.version }
   }
-  // Auch bei passender Prüfsumme keine fremde oder neuere Datei umschreiben.
-  const changed = await files.update(environment, entry, (old) => (parseProfile(old, name) ? text : undefined), {
+  if (!release?.rationale.trim()) return { reason: 'changed' }
+  const read = await files.readText(environment, entry, { maxBytes: limit })
+  if ('reason' in read) return read
+  if (read.version !== version) return { reason: 'changed' }
+  const history = parseHistory(read.text, name)
+  if (!history?.some((h) => h.id === release.origin)) return { reason: 'changed' }
+  history.push({ id: randomUUID(), profile, ...release })
+  const next = JSON.stringify({ schema: 2, id: profile.id, history }, null, 2) + '\n'
+  if (Buffer.byteLength(next) > limit) return { reason: 'failed' }
+  const changed = await files.update(environment, entry, (old) => (old === read.text ? next : undefined), {
     expect: { version }
   })
   if ('reason' in changed) return changed
-  if (changed.text !== text) return { reason: 'changed' }
-  return { profile, version: changed.version }
+  if (changed.text !== next) return { reason: 'changed' }
+  return { profile, version: changed.version, history }
 }

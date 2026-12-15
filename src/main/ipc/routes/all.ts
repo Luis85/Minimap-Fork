@@ -332,7 +332,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       routeWorkflowAssistant(router, assistants),
       routeInterviews(router, assistants, appData),
       routeIdeation(router, assistants),
-      routePersonas(router, files, registry),
+      routePersonas(router, files, registry, appData),
       routeResearchPool(router, appData, registry),
       routeCanvas(router, files, registry, scopeOf, log, parts.canvases),
       routeSearch(router, files, registry, scopeOf, log, parts.searches, parts.texts),
