@@ -92,13 +92,42 @@ it('verweigert fremde Notizen und veraltete Fassungen, übergibt nur ausgewählt
     path,
     hash: files.hash.sha256OfText(next),
     notes: current.notes,
-    action: { kind: 'return' as const, task: 'Neu', selected: [] }
+    action: {
+      kind: 'return' as const,
+      task: 'Neu',
+      selected: [],
+      handoff: {
+        bugs: [],
+        proofs: [],
+        assets: [],
+        chat: {
+          environment: id,
+          ticket: path,
+          threadId: notes[0]!.id,
+          eventKeys: current.journal.map((entry) => entry.key),
+          messageIds: [uid(1)]
+        }
+      }
+    }
   }
+  const wrong = { ...batch.action.handoff.chat, threadId: uid(7) }
+  expect(
+    await route.call(
+      workflow.decide,
+      { ...batch, action: { ...batch.action, handoff: { ...batch.action.handoff, chat: wrong } } },
+      sender
+    )
+  ).toMatchObject({ write: { kind: 'refused' } })
   const both = await Promise.all([
     route.call(workflow.decide, batch, sender),
     route.call(workflow.decide, batch, sender)
   ])
   expect(both.filter((item) => item.write.kind === 'saved')).toHaveLength(1)
+  const linked = await files.readText(root, path)
+  if ('reason' in linked) throw Error(linked.reason)
+  expect(linked.text).toContain('(minimap-review:')
+  expect(linked.text).not.toContain('Bitte nachsehen.')
+  expect(linked.text).not.toContain('/test/')
   inbox.threads[0]!.messages.push(message(4))
   expect(await history()).toMatchObject({
     entries: [

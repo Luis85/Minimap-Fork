@@ -45,7 +45,7 @@ function references(scope: Handoff | undefined, language: Language, id?: string)
   const proofs = scope.proofs.map(
     (proof) => words.proof + ' · ' + proof.anchorKey + ' · ' + proof.revision + ' — ' + proof.text
   )
-  const assets = scope.assets.map((file) => '[' + file.name.replace(/[\[\]\\]/g, '') + '](' + file.src + ')')
+  const assets = scope.assets.map((file) => '[' + file.name.replace(/[[\]\\]/g, '') + '](' + file.src + ')')
   const link = scope.chat && id ? ['[' + words.chat + '](minimap-review:' + id + ')'] : []
   return [...bugs, ...proofs, ...assets, ...link]
 }

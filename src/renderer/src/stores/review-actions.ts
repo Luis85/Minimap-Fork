@@ -1,5 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, shallowReactive } from 'vue'
+import { commentItems } from '../workflow/workflow-notices'
+import { readHandoffChat } from '../workflow/handoff-chat'
 import { sessionName } from '../../../shared/workflow/prompt'
 import type { Ticket } from '../../../shared/workflow/model'
 import type { DecisionAction } from '../../../shared/workflow/review-write'
@@ -20,7 +22,8 @@ interface Submission {
   stand: string
   warnings: string[]
 }
-interface Receipt {
+export interface Receipt {
+  comment?: string | undefined
   kind: DecisionAction['kind']
   time: number
   stand: string
@@ -35,12 +38,17 @@ export const useReviewActionsStore = defineStore('review-actions', () => {
   const busy = ref(new Set<string>())
   // Eigene IDs für den stillen Start ohne Startfeld und ohne weiteren Dialog.
   let requestId = Number.MIN_SAFE_INTEGER
-  async function startRework(ticket: Ticket): Promise<Receipt['session']> {
+  async function startRework(ticket: Ticket, linkedChat: boolean): Promise<Receipt['session']> {
     const template = templates.builtinTemplates.find((entry) => entry.id === 'nacharbeit')
     if (!template) return 'failed'
     try {
       const choices = await api.newSession.choices()
-      const prompt = templates.fillTemplate(template.prompt, templates.ticketSubject(ticket))
+      let prompt = templates.fillTemplate(template.prompt, templates.ticketSubject(ticket))
+      if (linkedChat) {
+        const chat = await readHandoffChat(ticket)
+        if (!chat) return 'failed'
+        prompt += '\n\n' + m().workflow.handoff.context + '\n' + JSON.stringify(chat)
+      }
       const worktree = ticket.worktree ? { kind: 'existing' as const, path: ticket.worktree } : undefined
       const result = await api.newSession.start({
         requestId: ++requestId,
@@ -81,6 +89,7 @@ export const useReviewActionsStore = defineStore('review-actions', () => {
       const start = input.start && action.kind === 'return' && handedOff
       const receipt: Receipt = {
         kind: action.kind,
+        comment: action.kind === 'return' ? commentItems(write.ticket.comments).at(-1) : undefined,
         time: Date.now(),
         stand,
         warnings,
@@ -89,7 +98,11 @@ export const useReviewActionsStore = defineStore('review-actions', () => {
       }
       receipts.set(path, receipt)
       writes.replaceTicket(write.ticket)
-      if (start) receipts.set(path, { ...receipt, session: await startRework(write.ticket) })
+      if (start)
+        receipts.set(path, {
+          ...receipt,
+          session: await startRework(write.ticket, action.kind === 'return' && !!action.handoff?.chat)
+        })
       return undefined
     } catch {
       return delivery.failed
