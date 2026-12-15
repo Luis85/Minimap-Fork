@@ -7,8 +7,7 @@ export function studioDecision(stdin: string) {
     return { kind: 'reply', body: JSON.stringify({ insights: [insight] }) }
   }
   if (!stdin.includes('Minimap: studio-clickdummy')) return undefined
-  const keepDraft =
-    stdin.includes('Dateiwechsel v1') && stdin.includes('ohne Rückfrage wechseln') && stdin.includes(insight)
+  const keepDraft = stdin.includes('Dateiwechsel v1') && stdin.includes('ohne Rückfrage wechseln')
   return { kind: 'reply', body: editor(keepDraft) }
 }
 

@@ -25,7 +25,7 @@ function designPrompt({ idea, feedback }: IdeaRequest, previous?: string) {
     'Minimap: studio-clickdummy',
     context,
     'The reply body is one complete offline HTML5 document under 40000 UTF-8 bytes, starting with <!doctype html><html> and ending with </body></html>. Include a head with charset UTF-8, inline CSS, real accessible controls and exactly one plain <script> before </body> with addEventListener handlers.',
-    'Design a polished responsive working prototype of the feature itself. Start at the central decision with realistic fictional data. Make the primary action visibly change state. Allow trying again and revisiting prior views. Preserve in-memory changes across views. Use inline UI instead of browser dialogs.',
+    'Design a polished responsive working prototype of the feature itself. Start at the central decision with realistic fictional data. Make the primary action visibly change state. Allow trying again and revisiting prior views. For unsaved edits, ask before leaving unless the user requested a different behavior. When keeping drafts, restore the actual edited text on return. Use inline UI instead of browser dialogs.',
     'No URLs, resource attributes (src, href, action), imports, navigation, storage APIs, network, frames or dynamic code execution. Escape untrusted text for its context. Use textContent for user data.',
     previous === undefined
       ? 'Build the first playable version.'
@@ -75,7 +75,7 @@ export async function generateIdea(
 ): Promise<{ html: string } | IdeaFailure> {
   const response = await readOnlyReply(ports, environment, 'studio-clickdummy', designPrompt(request, previous), signal)
   if ('reason' in response) return response
-  const result = v.safeParse(documentSchema, response.body, { abortEarly: true })
+  const result = v.safeParse(documentSchema, response.body.trim(), { abortEarly: true })
   return result.success && result.output !== previous?.trim() ? { html: result.output } : invalid
 }
 
