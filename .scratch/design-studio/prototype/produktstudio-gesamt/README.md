@@ -20,7 +20,7 @@ Die Anmerkungen starten eingeklappt. Öffne den Kurztext rechts, wähle „Ausbl
 
 ## Auf eine Änderung reagieren
 
-Antworte auf die Frage zur Zielgruppe mit „Produktteam“. Beginne eine Antwort zum gewünschten Ergebnis. Ändere rechts die Zielgruppe zu „Support-Mitarbeitende im Kundengespräch“ und verlasse das Feld. Wähle am Hinweis „Im Chat vertiefen“. Sende deine angefangene Antwort. Antworte auf die Rückfrage mit „Einen ähnlichen Fall öffnen“. Rechts kannst du den Vorschlag zum gewünschten Ergebnis bearbeiten, übernehmen oder verwerfen.
+Antworte auf die Frage zur Zielgruppe mit „Produktteam“. Beginne eine Antwort zum gewünschten Ergebnis. Klicke rechts auf „Zielgruppe“, trage im Dialog „Support-Mitarbeitende im Kundengespräch“ ein und speichere. Wähle am Hinweis „Im Chat vertiefen“. Sende deine angefangene Antwort. Antworte auf die Rückfrage mit „Einen ähnlichen Fall öffnen“. Rechts kannst du den Vorschlag zum gewünschten Ergebnis bearbeiten, übernehmen oder verwerfen.
 
 ## Von der Idee zum ersten User Flow
 

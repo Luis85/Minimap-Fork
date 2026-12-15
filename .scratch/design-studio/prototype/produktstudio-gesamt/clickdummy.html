@@ -2709,12 +2709,11 @@ body{height:100dvh;overflow:hidden;font-size:var(--text-base);display:flex;flex-
 #work .nextQuestion{margin-top:22px;display:grid;gap:8px}
 #work .nextQuestion p{font-size:var(--text-l);font-weight:550}
 #work .talkInput{background:var(--surface);border:1px solid var(--field-line);padding:12px;border-radius:var(--radius-l)}
-#work #designInput,#work .summaryField{outline:none;box-shadow:none;caret-color:currentColor;transition:none}
+#work #designInput{outline:none;box-shadow:none;caret-color:currentColor;transition:none}
 #work #talkText{padding:3px 4px;border:0;background:transparent;font-size:var(--text-l);line-height:1.55;display:block;width:100%;resize:vertical;min-height:80px;max-height:24vh;outline:none;box-shadow:none;caret-color:currentColor;transition:none}
 #work .talkLink{background:transparent;display:flex;align-items:center;text-align:left;justify-content:space-between;padding:12px 4px;border:0;border-bottom:1px solid var(--line);gap:12px}
 #work .talkLink small{flex:none}
 #work .talkLink:hover{background:var(--hover)}
-#work .summaryField{resize:vertical;field-sizing:content;min-height:36px;max-height:155px}
 #work .talkSummary .button{white-space:normal}
 #work #dialog:has(#brief){width:min(720px,94vw)}
 @media(max-width:850px){#work .conversation{grid-template-columns:minmax(0,1.2fr) minmax(250px,1fr)}#work .talkSummary{padding:14px}#work .talkFoot{bottom:-14px}}
@@ -3014,11 +3013,16 @@ h2 {
 #work .conversation .talkSummary{display:flex;flex-direction:column;min-width:0;gap:20px}
 #work .draftHead{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
 #work .draftPaper{flex:1}
-#center #work .draftPaper textarea.summaryField{display:block;width:100%;background:transparent;border:none;border-radius:3px;resize:none;min-height:0;max-height:none;padding:0;line-height:1.55;font-size:var(--text-base);field-sizing:content}
-#center #work .draftPaper textarea[data-key=title]{font-size:var(--text-xl,20px);font-weight:600;line-height:1.3}
-#center #work .draftPaper textarea:focus-visible{outline:1px solid var(--line-strong);outline-offset:4px}
 #work .draftPart{display:grid;gap:6px;margin:21px 0;min-width:0}
-#work .draftPart>span{font-size:var(--text-m);font-weight:550}
+#work .draftPaper h3{margin:0;min-width:0}
+#center #work .sectionHeading{display:inline-flex;align-items:center;gap:7px;max-width:100%;text-align:left;color:var(--muted);background:none;border:0;padding:0;line-height:1.45;font-weight:550;font-size:var(--text-m);overflow-wrap:anywhere;cursor:pointer}
+#center #work .sectionHeading[data-key=title]{font-size:var(--text-xl,20px);color:var(--text);line-height:1.3}
+#center #work .sectionHeading svg{width:14px;height:14px;flex:none;color:var(--muted)}
+#center #work .sectionHeading:is(:hover,:focus-visible),#center #work .sectionHeading:is(:hover,:focus-visible) svg{color:var(--accent)}
+#work .draftPart p,#work .proposalText{margin:0;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;font-size:var(--text-base)}
+#work #dialog:has(.sectionEditor){width:min(590px,92vw);padding:22px}
+#work #dialog:has(.sectionEditor) .stack{gap:18px}
+#work .sectionEditor textarea{width:100%;line-height:1.6;font-size:var(--text-base);padding:14px;min-height:min(190px,32vh);max-height:52vh;resize:vertical}
 #work .talkSummary .talkFoot{border:0}
 @keyframes draftUpdate{0%,45%{box-shadow:-3px 0 var(--accent);background:var(--selected)}100%{background:transparent;box-shadow:-3px 0 transparent}}
 #work .recentEdit{animation:draftUpdate 2.4s ease-out;border-radius:3px;padding:6px 8px;margin:15px -8px}
@@ -3042,7 +3046,6 @@ h2 {
 #work .editHint .button,#work .hiddenRow .button{font-size:var(--text-m);min-height:28px;padding:4px 7px}
 #work .editHint [data-act^="deepen"],#work .hiddenRow .button,#work .signalNote [data-act=discussSignal]{color:var(--accent)}
 #work .proposalNote{margin-top:12px}
-#work #suggestionText{display:block;width:100%;margin:8px 0;field-sizing:content;line-height:1.5}
 #work .trade{display:grid;gap:2px;margin:10px 0}
 #work .trade span{color:var(--muted)}
 #center #work #sectionMenu{position:fixed;inset:auto;margin:0;padding:5px;border:0;border-radius:9px;color:var(--text);background:var(--surface);box-shadow:0 6px 24px #0005,0 0 0 1px var(--line);max-height:calc(100vh - 32px);overflow:auto}
@@ -6418,7 +6421,7 @@ const workspace = ((root) => {
       t.seen = (t.seen || []).filter(id=>id!==key)
     } else t.showEdits = true
     redraw()
-    const note = signal ? $('#signalPlace .signalNote') : root.querySelector('[data-key="'+key+'"]')?.closest('label')?.nextElementSibling
+    const note = signal ? $('#signalPlace .signalNote') : root.querySelector('[data-key="'+key+'"]')?.closest('.draftPart')?.nextElementSibling
     if (note?.matches('.editHint:not(.proposalNote)')) {
       note.querySelector('summary').focus()
       note.scrollIntoView({block:'center'})
@@ -6762,7 +6765,7 @@ const workspace = ((root) => {
   function updateHint(t,el) {
     const key = el.dataset.key
     if (!promptsByEdit[key]) return
-    const part = el.closest('label')
+    const part = el.closest('.draftPart')
     if (part.nextElementSibling?.matches('.editHint:not(.proposalNote)')) part.nextElementSibling.remove()
     part.insertAdjacentHTML('afterend',editHint(t,key))
   }
@@ -6771,7 +6774,8 @@ const workspace = ((root) => {
     if (s?.key !== key) return ''
     const label = draftFields.find(([k])=>k===key)[1]
     return annotation(t,'proposalNote','Änderungsvorschlag',s.text,`<strong>Vorschlag für „${label}“</strong>
-      <textarea id="suggestionText" aria-label="Vorschlag bearbeiten" rows="2">${esc(s.text)}</textarea>
+      <p class="proposalText">${esc(s.text)}</p>
+      ${button('editSection:suggestion','Bearbeiten','pen')}
       ${button('acceptEdit',t.values[key]?.trim() ? 'Als Ergänzung übernehmen' : 'Übernehmen','','primary',!s.text.trim())}
       ${button('rejectEdit','Verwerfen')}`)
   }
@@ -6857,15 +6861,64 @@ const workspace = ((root) => {
   function interviewOptions(t) {
     return t.signal ? signals[t.signal].choices : t.exploring && !t.deep ? opening(t).choices : []
   }
+  function draftHeading(key,label) {
+    return `<h3><button type="button" class="sectionHeading" data-key="${key}" data-act="editSection:${key}" aria-haspopup="dialog" title="Bearbeiten">${esc(label)}${icon('pen')}</button></h3>`
+  }
+  function editSection(t,key,adding=false) {
+    const suggested = key === 'suggestion'
+    const title = key === 'title'
+    const label = suggested ? 'Änderungsvorschlag' : title ? 'Arbeitstitel' : draftFields.find(([k])=>k===key)[1]
+    const before = suggested ? t.suggestion.text : t.values[key] || ''
+    const editor = title ? `<input value="${esc(before)}" required name="value" aria-label="${label}">` :
+      `<textarea required name="value" aria-label="${label}" rows="8" placeholder="Hier schreiben …">${esc(before)}</textarea>`
+    modal(label, '<div class="sectionEditor">'+editor+'</div>', adding ? 'Hinzufügen' : 'Speichern', ({value}) => {
+      if (suggested) {
+        t.suggestion.text = value
+        const note = root.querySelector('.proposalNote')
+        note.querySelector('.notePreview').textContent = notePreview(value)
+        note.querySelector('.proposalText').textContent = value
+        saveTalks()
+        return
+      }
+      if (value === before) return
+      if (!initiativeOf(t)) {
+        delete t.showEdits
+        delete t.requested
+      }
+      if (promptsByEdit[key] && before.trim() && t.suggestion?.key !== key) {
+        t.edits ??= {}
+        if (!t.edits[key]) t.edits[key] = before
+      }
+      t.values[key] = value
+      if (t.deferSignal !== detectSignal(t.values)) delete t.deferSignal
+      if (t.requested !== detectSignal(t.values)) delete t.requested
+      saveTalks()
+      if (title || key === 'idea') nav('ideas')
+      const pane = root.querySelector('.talkSummary')
+      const scroll = pane.scrollTop
+      freshSection = key
+      pane.outerHTML = draftDocument(t)
+      freshSection = ''
+      root.querySelector('.talkSummary').scrollTop = scroll
+      const heading = root.querySelector('[data-key="'+key+'"]')
+      heading.focus({preventScroll:true})
+      heading.scrollIntoView({block:'nearest'})
+    })
+    const dialog = $('#dialog')
+    const editorInput = dialog.querySelector('[name=value]')
+    const submit = dialog.querySelector('.primary')
+    editorInput.oninput = () => { submit.disabled = !editorInput.value.trim() }
+    editorInput.oninput()
+    editorInput.setSelectionRange(before.length,before.length)
+  }
   function draftDocument(t) {
-    const field = ([k,label]) => `<label class="draftPart ${freshSection === k ? 'recentEdit' : ''}"><span>${label}</span>
-      <textarea class="summaryField" data-key="${k}" rows="1" placeholder="Ergänzen …">${esc(t.values[k] || '')}</textarea></label>`
-    const missing = draftFields.filter(([k]) => !t.values[k]?.trim() && k !== 'idea' && k !== t.newPart)
+    const field = ([k,label]) => `<section class="draftPart ${freshSection === k ? 'recentEdit' : ''}">${draftHeading(k,label)}<p>${esc(t.values[k] || '')}</p></section>`
+    const missing = draftFields.filter(([k]) => !t.values[k]?.trim() && k !== 'idea')
     return `<aside class="talkSummary"><div class="draftHead"><h2>Feature-Entwurf</h2><small id="saveStatus">${esc(saveLabel())}</small></div>
-      <div class="draftPaper"><textarea rows="1" aria-label="Arbeitstitel" placeholder="Titel ergänzen" class="summaryField" data-key="title">${esc(t.values.title || '')}</textarea>
+      <div class="draftPaper">${draftHeading('title',t.values.title || 'Titel ergänzen')}
       ${draftFields.map(part => {
         const k = part[0]
-        return (k === 'idea' || k === t.newPart || t.values[k]?.trim() ? field(part) + editHint(t,k) : '') + proposalNote(t,k)
+        return (k === 'idea' || t.values[k]?.trim() ? field(part) + editHint(t,k) : '') + proposalNote(t,k)
       }).join('')}
       <div id="signalPlace">${signalNote(t)}</div>
       ${sectionPicker(missing)}${archived(t)}</div>
@@ -7160,17 +7213,13 @@ const workspace = ((root) => {
         input.focus()
         return true
       }
-      case 'addSection': {
+      case 'addSection':
         $('#sectionMenu').hidePopover()
-        t.newPart = arg
-        const pane = root.querySelector('.talkSummary')
-        pane.outerHTML = draftDocument(t)
-        delete t.newPart
-        const input = root.querySelector('[data-key="'+arg+'"]')
-        input.focus()
-        input.scrollIntoView({block:'center'})
+        editSection(t,arg,true)
         return true
-      }
+      case 'editSection':
+        editSection(t,arg)
+        return true
       case 'restoreNote':
         restoreNote(t,arg)
         return true
@@ -7178,7 +7227,7 @@ const workspace = ((root) => {
         t.requested = detectSignal(t.values)
         if (t.hiddenNotes?.includes(t.requested)) t.requested = ""
         t.showEdits = true
-        root.querySelectorAll('.draftPart textarea').forEach(el => updateHint(t,el))
+        root.querySelectorAll('.draftPart .sectionHeading').forEach(el => updateHint(t,el))
         const hint = root.querySelector('.editHint:not(.proposalNote)')
         if (!t.requested && hint) {
           hint.scrollIntoView({block:'center'})
@@ -7381,25 +7430,6 @@ const workspace = ((root) => {
       const action = $('[data-act=discussSignal]')
       if (action && !t.deferSignal) action.textContent = t.unsent.trim() ? 'Nach Antwort vertiefen' : 'Im Chat vertiefen'
     }
-    if (el.id === 'suggestionText') {
-      t.suggestion.text = el.value
-      el.closest('.proposalNote').querySelector('.notePreview').textContent = notePreview(el.value)
-      $('[data-act=acceptEdit]').disabled = !el.value.trim()
-    }
-    if (el.dataset.key) {
-      if (!initiativeOf(t)) {
-        delete t.showEdits
-        delete t.requested
-      }
-      const key = el.dataset.key
-      if (promptsByEdit[key] && t.suggestion?.key !== key) {
-        t.edits ??= {}
-        if (!t.edits[key] && el.defaultValue.trim()) t.edits[key] = el.defaultValue
-        if (!el.value.trim() && t.queued === key) delete t.queued
-      }
-      t.values[key] = el.value
-      if (el.dataset.key === 'title' || el.dataset.key === 'idea') nav('ideas')
-    }
     if (el.dataset.flow !== undefined) t.outputs[t.result].steps[+el.dataset.flow] = el.value
     if (el.id === 'designInput') t.outputs[t.result].notes = el.value
     saveTalks()
@@ -7415,15 +7445,6 @@ const workspace = ((root) => {
       t = currentTalk()
     if (el.name === 'initiative') $('#initiativeHelp').textContent = initiativeHelp[+el.value]
     if (!t) return
-    if (el.dataset.key) {
-      if (!initiativeOf(t)) root.querySelectorAll('.editHint:not(.proposalNote):not(.signalNote)').forEach(note=>note.remove())
-      updateHint(t,el)
-      if (!el.defaultValue.trim()) el.defaultValue = el.value
-      if (t.deferSignal !== detectSignal(t.values)) delete t.deferSignal
-      if (t.requested !== detectSignal(t.values)) delete t.requested
-      refreshSignal(t)
-      saveTalks()
-    }
     if (el.dataset.use !== undefined) t.outputs[t.result].checks[+el.dataset.use] = el.checked
     if (el.id === 'skillKind') t.outputs[t.result].kind = +el.value
     if (el.id === 'researchRound') {

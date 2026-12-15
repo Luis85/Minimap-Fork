@@ -4,13 +4,13 @@ Entwurfsstand 15.12.2026 · [I1–I8](../spec.md) · [Gemeinsamer Clickdummy](..
 
 ## Nach dem ersten Senden
 
-Die Unterhaltung beginnt mit der tatsächlich gesendeten Idee. Daneben entsteht ein direkt editierbares Dokument. Die erste Hypothese des Actors bleibt im Gespräch. Mehrere vorgeschlagene Richtungen lassen sich an- und abwählen, im Composer umformulieren und durch eigene Beobachtungen ergänzen. Auch eine komplett eigene Antwort ist möglich. Erst das Senden übernimmt die gemeinsame Antwort in den Entwurf. Die nächste Frage vertieft eine konkrete Situation.
+Die Unterhaltung beginnt mit der tatsächlich gesendeten Idee. Daneben entsteht ein abschnittsweise editierbares Dokument. Die erste Hypothese des Actors bleibt im Gespräch. Mehrere vorgeschlagene Richtungen lassen sich an- und abwählen, im Composer umformulieren und durch eigene Beobachtungen ergänzen. Auch eine komplett eigene Antwort ist möglich. Erst das Senden übernimmt die gemeinsame Antwort in den Entwurf. Die nächste Frage vertieft eine konkrete Situation.
 
 Nur ausgearbeitete Abschnitte erscheinen. Die jüngste Ergänzung wird kurz hervorgehoben. Über „Abschnitt ergänzen“ kann die Person vorgreifen. Bereits beantwortete Themen überspringt das Interview. Manuelle Korrekturen bleiben vom Gesprächsverlauf getrennt. Die Übergabe enthält den bearbeiteten Stand.
 
 ## Wenn sich der Entwurf im Gespräch ändert
 
-Der angezeigte Wortlaut einer Frage bleibt erhalten. Änderungen am Dokument gelten sofort für die weitere Arbeit. Nach dem Verlassen eines geänderten Abschnitts kann der Actor dort eine Rückfrage anbieten. Ein Titelwechsel, geänderte Zeichensetzung oder Leerzeichen lösen im Beispiel keinen Hinweis aus.
+Der angezeigte Wortlaut einer Frage bleibt erhalten. Änderungen am Dokument gelten sofort für die weitere Arbeit. Nach dem Speichern eines geänderten Abschnitts kann der Actor dort eine Rückfrage anbieten. Ein Titelwechsel, geänderte Zeichensetzung oder Leerzeichen lösen im Beispiel keinen Hinweis aus.
 
 „Im Chat vertiefen“ öffnet die Rückfrage. Ist eine Antwort angefangen, werden Frage und Eingabe bis zum Senden beibehalten. Die Vormerkung lässt sich aufheben. Ohne Wahl läuft das Interview mit dem aktualisierten Kontext weiter.
 
@@ -34,7 +34,7 @@ Der Clickdummy zeigt jeweils einen regelbasierten Befund. Er deckt die schnelle 
 
 Hinweise, Rückfragen und Änderungsvorschläge sind zunächst eingeklappt. Neben Avatar und Pfeil stehen genau zwei Zeilen. Die erste nennt den Typ, die zweite zeigt bis zu fünf Wörter des Inhalts und bei Kürzung „…“. Einklappen hält den Hinweis am Dokument. „Ausblenden“ legt ihn für dieses Interview unter „Ausgeblendet“ ab. Dort sind Anzahl, Inhalt und „Wieder einblenden“ verfügbar. Ein inzwischen unpassender Hinweis bleibt dort lesbar. Das Verwerfen eines Änderungsvorschlags bleibt eine eigene Entscheidung.
 
-„Abschnitt ergänzen“ öffnet ein Menü der fehlenden Abschnitte. Die Wahl fügt den Abschnitt an der passenden Stelle der Definition ein und setzt den Cursor in das Textfeld. Pfeiltasten wechseln im Menü, Escape schließt es.
+„Abschnitt ergänzen“ öffnet ein Menü der fehlenden Abschnitte. Die Auswahl öffnet einen Dialog. Erst „Hinzufügen“ fügt den Abschnitt an der passenden Stelle ein. Die Seitenleiste zeigt Lesetext. Ein Klick auf Titel oder Abschnittsüberschrift öffnet den Editor. „Speichern“ übernimmt den Text, Abbrechen oder Escape verwirft die Änderung. Auch Actor-Vorschläge haben einen eigenen Bearbeitungsdialog. Pfeiltasten wechseln im Menü, Escape schließt es.
 
 ## Fachliche Grenzen
 
