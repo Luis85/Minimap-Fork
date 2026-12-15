@@ -61,8 +61,8 @@ async function currentReview(parts: Options, environment: AbsolutePath, input: R
   if (!board) return false
   const config = await workflowConfigOf(parts, environment)
   const snapshot = await board.read(environment, config.root)
-  const item = snapshot.tickets.find((t) => t.path === input.path)
-  if (!item || !isReviewColumn(columnOf(item, config), config)) return false
+  const item = snapshot.tickets.find((t) => t.path === input.path && isReviewColumn(columnOf(t, config), config))
+  if (!item) return false
   if (!validRequest(item, input)) return false
   return (await reviewHead(parts, environment, item)) === input.head
 }
