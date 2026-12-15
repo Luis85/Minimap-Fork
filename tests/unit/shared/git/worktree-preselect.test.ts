@@ -5,7 +5,7 @@ import {
   preselectWorktree,
   sessionInWorktree,
   ticketWorktreeAmong,
-  ticketProgress,
+  ticketProgressLookup,
   type WorktreeSubject
 } from '@src/shared/git/worktree-preselect'
 import { defaultConfig } from '@src/shared/workflow/config'
@@ -97,10 +97,23 @@ describe('Wie weit das Ticket des Worktrees ist (worktree-management/24, 28, Q17
     ['Worktree eines Features', { kind: 'feature', feature: 'board' } as const, undefined],
     ['ohne Besitzer', { kind: 'none' } as const, undefined]
   ])('%s', (_name, owner, progress) => {
-    expect(ticketProgress(owner, tickets, config)).toBe(progress)
+    expect(ticketProgressLookup(tickets, config)(owner)).toBe(progress)
   })
 
   it('ohne Konfiguration ist keine Spalte eine Prüfspalte', () => {
-    expect(ticketProgress({ kind: 'ticket', feature: 'board', number: '07' }, tickets, undefined)).toBe('open')
+    expect(ticketProgressLookup(tickets, undefined)({ kind: 'ticket', feature: 'board', number: '07' })).toBe('open')
+  })
+
+  it('unter gleichen Schlüsseln zählt das erste Ticket, auch ein archiviertes', () => {
+    const owner = { kind: 'ticket', feature: 'board', number: '4' } as const
+    const [done, , archived] = tickets
+    const same = { ...archived!, feature: 'Board', number: '004' }
+    expect(ticketProgressLookup([done!, same], config)(owner)).toBe('done')
+    expect(ticketProgressLookup([same, done!], config)(owner)).toBeUndefined()
+  })
+
+  it('ohne lesbare Nummer gehört ein Ticket niemandem', () => {
+    const odd = { ...tickets[0]!, number: 'x' }
+    expect(ticketProgressLookup([odd], config)({ kind: 'ticket', feature: 'board', number: 'x' })).toBeUndefined()
   })
 })

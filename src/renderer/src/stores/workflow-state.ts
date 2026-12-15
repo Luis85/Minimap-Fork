@@ -9,8 +9,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
 import type { SaveConfigResult } from '../../../shared/contract/workflow'
-import { ticketProgress, type TicketProgress } from '../../../shared/git/worktree-preselect'
-import type { WorktreeOwner } from '../../../shared/git/worktrees'
+import { ticketProgressLookup } from '../../../shared/git/worktree-preselect'
 import { moveRefusal, restorableTickets, statusColumn, type MoveRefusal } from '../../../shared/workflow/board'
 import type {
   ConfigSource,
@@ -85,8 +84,7 @@ export const useWorkflowStateStore = defineStore('workflow-state', () => {
   }
 
   /** Wie weit das Ticket ist, dem ein Worktree gehört: offen, in Prüfung oder erledigt (worktree-management/28). */
-  const ticketProgressOf = (owner: WorktreeOwner): TicketProgress | undefined =>
-    ticketProgress(owner, tickets.value, config.value)
+  const ticketProgressOf = computed(() => ticketProgressLookup(tickets.value, config.value))
 
   /** Ein eingestelltes Feature bekommt keine neue Arbeit: keine Session, kein neues Ticket. */
   const isSunset = (id: string | undefined): boolean => !!features.value.find((one) => one.id === id)?.sunset
