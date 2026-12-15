@@ -4,7 +4,7 @@
  * auf eine Datei führt, und wie viel eine lange Liste zuerst zeigt. Reine
  * Funktionen; die Texte kommen in der Sprache der App.
  */
-import type { CommittedFile, UncommittedFile, WorktreeDetails } from '../../../shared/git/worktree-details'
+import type { CommittedFile, UncommittedFile } from '../../../shared/git/worktree-details'
 import { startsProgram } from '../../../shared/explorer/explorer-open'
 import { entryInside, type PathPlatform } from '../../../shared/path-containment'
 import { m } from '../composables/use-i18n'
@@ -111,20 +111,4 @@ export function cappedList<T>(
   const shown = expanded ? list : list.slice(0, cap)
   const beyond = Math.max(0, total - list.length)
   return { shown, more: list.length - shown.length, beyond: shown.length === list.length ? beyond : 0 }
-}
-
-/** Die Angaben im Kopf: Commit, wann der neueste Commit des Branches war, zurück, gesperrt. */
-export function headFacts(details: WorktreeDetails): {
-  head: string
-  lastCommit: number | undefined
-  behind: string
-  locked: string
-} {
-  const words = m().environment.worktree.details
-  return {
-    head: details.head ? shortHash(details.head) : '',
-    lastCommit: details.commits?.[0]?.time,
-    behind: details.behind ? m().environment.worktree.states.behind(details.behind) : '',
-    locked: details.locked ? words.locked : ''
-  }
 }

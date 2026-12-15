@@ -172,7 +172,9 @@ export const environment = {
        */
       mergedInto: (base: string) => `zusammengeführt in ${base}`,
       mainFolderOn: (branch: string | null) =>
-        branch === null ? 'Hauptordner ohne Branch' : `Hauptordner auf ${branch}`
+        branch === null ? 'Hauptordner ohne Branch' : `Hauptordner auf ${branch}`,
+      /** Der Hauptordner steht auf dem Branch, von dem so viele Worktrees abzweigen (worktree-management/31, Q52). */
+      baseOf: (count: number) => (count === 1 ? 'Basis von 1 Worktree' : `Basis von ${count} Worktrees`)
     },
     /** Ort einer Session, deren Worktree aufgeräumt oder entfernt ist (worktree-management/11, Q18). */
     removed: 'Worktree entfernt',
@@ -209,7 +211,6 @@ export const environment = {
       >,
       binary: 'binär',
       lines: (added: number, deleted: number) => `${added} hinzugefügt, ${deleted} entfernt`,
-      locked: 'gesperrt',
       openFailed: 'Die Datei ließ sich nicht öffnen.'
     }
   },

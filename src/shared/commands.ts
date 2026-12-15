@@ -23,7 +23,12 @@ import type { StudioAddCommandId, StudioMenuCommandId } from './studio-menu-comm
 export type { Command, Group } from './command-types'
 export { paneMenuCommands } from './pane-menu-commands'
 // Das Menü ⋯ eines Worktrees steht in einer eigenen Datei (worktree-management/20, sonst zu viele Zeilen).
-export { worktreeMenuCommands, type WorktreeMenuCommandId, type WorktreeMenuState } from './worktree-menu-commands'
+export {
+  mainFolderCommands,
+  worktreeMenuCommands,
+  type WorktreeMenuCommandId,
+  type WorktreeMenuState
+} from './worktree-menu-commands'
 
 type PlatformId = HostInfo['id']
 

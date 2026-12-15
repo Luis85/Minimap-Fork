@@ -202,13 +202,9 @@ watch(
   }
 )
 
-/** Was das Raster zeigt: alle laufenden Sessions oder die des gezeigten Worktrees. */
-const rasterShown = computed(() =>
-  worktreeShown.value && store.inRaster ? sessionsIn(store.inRaster, worktreeShown.value.path) : store.inRaster
-)
-/** Je Status die Zahl der Sessions, die zu Anbieter, Art und Konto passen; ohne bekannten Stand fehlt sie (`status-filter.ts`). */
-const counts = computed(() => statusCounts(store.sessions, rasterShown.value, filters.acceptsIdentity))
-const showCounts = computed(() => countsShown(rasterShown.value, counts.value))
+/** Über dem ganzen Raster je Status die Zahl der Sessions, die zu Anbieter, Art und Konto passen; ohne bekannten Stand fehlt sie (`status-filter.ts`). */
+const counts = computed(() => statusCounts(store.sessions, store.inRaster, filters.acceptsIdentity))
+const showCounts = computed(() => countsShown(store.inRaster, counts.value))
 const visibleTiles = computed(() => tiles.value.filter(({ session }) => !tileHidden(session)))
 const visibleShells = computed(() =>
   shells.shells.filter(

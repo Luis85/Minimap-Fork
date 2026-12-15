@@ -193,9 +193,7 @@ describe('EnvironmentView: Ansicht eines Worktrees (worktree-management/09)', ()
   it('„Im Terminal öffnen“ im Kopf des Hauptordners öffnet die Shell im Hauptordner', async () => {
     const { wrapper, open } = await view()
     await open(null)
-    const terminal = wrapper
-      .findAll('.worktree-top .list-buttons button')
-      .find((one) => one.text() === 'Im Terminal öffnen')!
+    const terminal = wrapper.findAll('.worktree-top .tools button').find((one) => one.text() === 'Im Terminal öffnen')!
     await terminal.trigger('click')
     expect(useShellsStore().shells).toEqual([{ id: '1', state: 'open', connected: false }])
   })
@@ -439,10 +437,12 @@ describe('EnvironmentView: Ansicht eines Worktrees (worktree-management/09)', ()
     await open(null)
     const top = wrapper.get('.worktree-top')
     expect(top.get('h1').text()).toBe('Hauptordner')
-    expect(top.get('.meta').text()).toBe('main')
-    expect(top.findAll('.list-buttons button').map((button) => button.text())).toEqual([
+    expect(top.findAll('.meta > :not(.separator)').map((part) => part.text())).toEqual(['main', 'Basis von 1 Worktree'])
+    expect(top.find('.button.primary').exists()).toBe(false)
+    expect(top.findAll('.tools button').map((button) => button.text())).toEqual([
       'Im Explorer öffnen',
-      'Im Terminal öffnen'
+      'Im Terminal öffnen',
+      'Pfad kopieren'
     ])
     expect(visibleTiles()).toEqual(['Im Hauptordner'])
     expect(wrapper.find('.raster .new-card .new-options').exists()).toBe(true)

@@ -70,6 +70,26 @@ export function worktreeStateText(worktree: StateFactsView, ticket?: TicketProgr
 }
 
 /**
+ * Die Wörter des Hauptordners neben seinem Branch (worktree-management/31, Q52):
+ * „Basis von n Worktrees“, wenn welche von `branch` abzweigen, dann „offene
+ * Änderungen“ oder „sauber“. `changes`: die Zahl der offenen Änderungen; fehlt sie
+ * (noch nicht gelesen, nicht lesbar), steht kein Wort da, nie „sauber“.
+ */
+export function mainFolderWords(
+  branch: string | null,
+  worktrees: readonly Pick<WorktreeView, 'base'>[],
+  changes: number | undefined
+): string[] {
+  const words = m().environment.worktree.states
+  // Ohne Branch ist er von nichts die Basis; auch `base` ist `null`, wenn keine bekannt ist.
+  const based = branch ? worktrees.filter(({ base }) => base === branch).length : 0
+  return [
+    ...(based ? [words.baseOf(based)] : []),
+    ...(changes === undefined ? [] : [changes ? words.dirty : words.clean])
+  ]
+}
+
+/**
  * Der Name des Worktrees auf der Kachel; ist er entfernt, „Worktree entfernt“
  * (worktree-management/11, Q18); leer im Hauptordner und ohne Git.
  */

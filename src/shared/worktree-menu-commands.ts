@@ -91,4 +91,11 @@ export const worktreeMenuCommands = {
   }
 } as const satisfies Group<string, WorktreeMenuState>
 
+/** Die Werkzeuge des Hauptordners (worktree-management/31): Er hat keinen Schritt und ist nie aufzuräumen. */
+export const mainFolderCommands = {
+  'worktree-open-folder': worktreeMenuCommands['worktree-open-folder'],
+  'worktree-open-terminal': worktreeMenuCommands['worktree-open-terminal'],
+  'worktree-copy-path': worktreeMenuCommands['worktree-copy-path']
+} as const satisfies Group<string, WorktreeMenuState>
+
 export type WorktreeMenuCommandId = keyof typeof worktreeMenuCommands
