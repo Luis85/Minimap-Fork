@@ -188,9 +188,6 @@ nordlicht(({ openProject }) => {
       const content = await prepareGuide('- [x] Farbe\n  - Prüfung: standard · Blau · workflow:check@v1')
       const beta = join(scratch, 'beta', 'issues', '01-fremd.md')
       const last = join(scratch, 'beta', 'issues', '02-ziel.md')
-      await put(join(scratch, 'beta', 'spec.md'), '# Beta\n')
-      await put(beta, '# 01: Fremd\n\n**Status:** ready-for-human\n')
-      await put(last, '# 02: Ziel\n\n**Status:** ready-for-human\n')
       await withSeriesProof(
         join(e2eRoot, 'profile'),
         project,
@@ -200,6 +197,10 @@ nordlicht(({ openProject }) => {
           await openProject()
           await showFeatures()
           await expect(find('button.review-row*=Geführt')).toBeVisible()
+          // Die lokale Wartezeit von Alpha beginnt vor den Einträgen aus Beta.
+          await put(join(scratch, 'beta', 'spec.md'), '# Beta\n')
+          await put(beta, '# 01: Fremd\n\n**Status:** ready-for-human\n')
+          await put(last, '# 02: Ziel\n\n**Status:** ready-for-human\n')
           await expect(find('button.review-row*=Ziel')).toBeVisible()
           await find('.series-entry button').click()
           const query = find('dialog[open] [name=query]')

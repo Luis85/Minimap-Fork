@@ -36,8 +36,9 @@ nordlicht(({ openProject }) => {
     useBoardTickets()
     for (const linked of [true, false]) {
       test('stellt die Rückgabe mit Bug, Beleg und Entwurf zusammen · Chat ' + linked, async () => {
-        const source = ticket('04-umfang.md')
-        const path = '.scratch/alpha/issues/04-umfang.md'
+        const file = linked ? '04-umfang-mit-chat.md' : '04-umfang-ohne-chat.md'
+        const source = ticket(file)
+        const path = '.scratch/alpha/issues/' + file
         const original = '---\nstage: verify\n---\n# 04: Umfang\n\n**Status:** ready-for-agent\n\n- [x] Farbe\n'
         await writeFile(source, original)
         await openProject()
@@ -61,7 +62,7 @@ nordlicht(({ openProject }) => {
         await find('dialog[open] [type=submit]').click()
         await expect(find('.bug-link')).toBeVisible()
         await find('.guide-details').click()
-        await find('.review-tabs button*=Prüfnotizen').click()
+        await find('button*=Prüfnotizen', find('.review-tabs')).click()
         await find('.add-note').click()
         await find('.note-editor textarea').fill('Nur lokal')
         await find('.save-note').click()
