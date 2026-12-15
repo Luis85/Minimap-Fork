@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 16: Prüfplan je Kriterium festlegen
 
 **What to build:** Vorschläge, Prüftiefe und erwartetes Ergebnis getrennt von tatsächlichen Belegen im Ticket bearbeiten und lesen.
@@ -20,3 +24,4 @@ Plan: [Prüfen und Abnehmen](../spec.md), Q34, Q40, Q41. [Übergabe und Prüfweg
 ## Comments
 
 - 2026-12-15 · Übergabe an den Autopilot nach Nutzerfreigabe. Die Blocker gelten bis zum Abschluss im Hauptordner.
+- 2026-12-15 · c98fd9bff · gebaut in Welle 2, Prüfung am Ende.

@@ -1,5 +1,7 @@
 /** Vertrag für den Bereich Git. */
 import * as v from 'valibot'
+import { REVIEW_REASONS, type WorktreeDiffRequest } from '../git/worktree-diff'
+import type { DiffView } from '../git/diff-lines'
 import { markdownPath } from '../markdown-draft'
 import { markdownHead } from '../git/markdown-object'
 import { CHECKOUT_OPERATIONS, type CheckoutStatus } from '../git/checkout-status'
@@ -146,7 +148,33 @@ const prepareAgainAnswer = schemaOf<PrepareAgainAnswer>()(
   ])
 )
 
+const reviewView = schemaOf<DiffView>()(
+  v.object({
+    binary: v.boolean(),
+    hunks: v.array(
+      v.object({
+        header: v.string(),
+        lines: v.array(
+          v.object({
+            kind: v.picklist(['added', 'removed', 'context']),
+            old: lines,
+            new: lines,
+            text: v.string()
+          })
+        )
+      })
+    )
+  })
+)
+
 export const git = {
+  worktreeDiff: request('git.worktree-diff', {
+    in: schemaOf<WorktreeDiffRequest>()(
+      v.object({ path: worktreePath.entries.path, file: filledPath, source: v.picklist(['committed', 'open']) })
+    ),
+    out: v.union([reviewView, v.object({ reason: v.picklist(REVIEW_REASONS) })]),
+    reads: true
+  }),
   markdownHead: request('git.markdown-head', { in: markdownPath, out: markdownHead, reads: true }),
   /**
    * Ab jetzt meldet `branch` den Git-Branch der Umgebung dieses Fensters, sofort

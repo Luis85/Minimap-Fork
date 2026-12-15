@@ -130,6 +130,21 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
   const { files, appData, registry } = parts
   const environmentPathOf = environmentPathIn(registry)
   return router.area(workflow, {
+    assignment: async (path, sender) => {
+      const root = environmentPathOf(sender)
+      const state = parts.board.state
+      return (
+        state.assignments?.view(state, root, await workflowConfigOf(parts, root), path) ?? {
+          original: null,
+          current: null
+        }
+      )
+    },
+    beginAssignment: async ({ path, hash }, sender) => {
+      const root = environmentPathOf(sender)
+      const state = parts.board.state
+      return state.assignments?.begin(state, root, await workflowConfigOf(parts, root), path, hash) ?? false
+    },
     show: async (_input, sender) => {
       const environment = registry.environmentOf(sender)
       if (environment)

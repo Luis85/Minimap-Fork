@@ -3,12 +3,14 @@
  */
 import { constants } from 'node:fs'
 import { copyFile, lstat, mkdir, readdir, readFile, realpath, stat } from 'node:fs/promises'
-import { dirname, join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import { absolutePath } from '../../../shared/brands'
 import { containsPath, isRelativeInside } from '../../../shared/path-containment'
 import type { FileCopy, GitFiles, PlainCopy, PreparationFiles, WorktreeFiles } from '../../ports/git-files'
 import { pathPlatform } from '../platform'
-import { readTextAt } from './read'
+import { decodeText } from '../../../shared/text-shape'
+import { reviewPath } from '../../../shared/git/worktree-diff'
+import { readTextAt, readBytesAt } from './read'
 
 /** Größer ist keine Datei, die die Vorbereitung steuert. */
 const CONFIG_LIMIT = 256 * 1024
@@ -97,6 +99,26 @@ export const nodeGitFiles: GitFiles & WorktreeFiles & PreparationFiles = {
       return undefined
     }
     return readTextAt(absolutePath(target), maxBytes)
+  },
+  async readReviewFile(root, relative, maxBytes) {
+    const refused = { reason: 'unreadable' } as const
+    if (!reviewPath(relative)) return refused
+    const target = join(root, relative)
+    try {
+      const [realRoot, realDir] = await Promise.all([realpath(root), realpath(dirname(target))])
+      if (
+        !containsPath(realRoot, realDir, pathPlatform) ||
+        !containsPath(realRoot, join(realDir, basename(target)), pathPlatform)
+      )
+        return refused
+      const read = await readBytesAt(join(realDir, basename(target)), maxBytes)
+      if (read.kind === 'tooLarge') return { reason: 'too-large' }
+      if (read.kind !== 'bytes') return refused
+      const text = decodeText(read.data)
+      return text === undefined ? { reason: 'binary' } : { text }
+    } catch {
+      return refused
+    }
   },
   async realPath(entry) {
     try {

@@ -138,11 +138,22 @@ export const board: Pick<
     label: 'Tickets by state'
   },
   board: {
+    assignmentFailed: 'Could not save the original assignment. Check the ticket revision and local storage.',
     back: 'Feature Backlog',
     backTitle: 'Back to the Feature Backlog',
     backToEpic: (title) => `Back to epic "${title}"`,
     newTicket: 'New ticket',
     newBug: 'New bug',
+    reviewDecision: {
+      current: 'current',
+      stale: 'outdated',
+      missing: 'no evidence',
+      unknown: 'unknown',
+      verified: 'Verified',
+      reported: 'Reported',
+      attention: 'Needs clarification',
+      empty: 'No acceptance criteria'
+    },
     search: 'Search tickets',
     openOnly: 'Open only',
     layout: 'View',

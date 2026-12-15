@@ -142,11 +142,23 @@ export const board = {
     label: 'Tickets je Zustand'
   },
   board: {
+    assignmentFailed:
+      'Der ursprüngliche Auftrag konnte nicht gesichert werden. Prüfe den Ticketstand und den lokalen Speicher.',
     back: 'Feature Backlog',
     backTitle: 'Zurück zum Feature Backlog',
     backToEpic: (title: string) => `Zurück ins Epic „${title}“`,
     newTicket: 'Neues Ticket',
     newBug: 'Neuer Bug',
+    reviewDecision: {
+      current: 'aktuell',
+      stale: 'veraltet',
+      missing: 'ohne Beleg',
+      unknown: 'unbekannt',
+      verified: 'Nachgewiesen',
+      reported: 'Gemeldet',
+      attention: 'Klärungsbedarf',
+      empty: 'Keine Abnahmekriterien'
+    },
     search: 'Tickets suchen',
     openOnly: 'Nur offene',
     layout: 'Ansicht',

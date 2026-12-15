@@ -39,7 +39,7 @@ import { CHECK_RED_LINE } from '../autopilot/check-red'
 import { messagesFor, type Language } from '../i18n'
 import { reviewColumn } from './board'
 import type { WorkflowConfig } from './model'
-import { defaultBoardPrompts, defaultFeaturePrompts, defaultPrompts } from './prompt'
+import { defaultBoardPrompts, defaultFeaturePrompts, defaultPrompts, planningTasks, reviewTasks } from './prompt'
 import type { SessionTemplate, TemplateEntry } from './templates'
 
 /** Was der eingebaute Satz von der Workflow-Konfiguration braucht. */
@@ -97,15 +97,17 @@ const starters: Record<
     },
     grilling: {
       prompt:
-        '/grilling {{ticket}}\n\nLies zuerst CLAUDE.md und docs/agents/issue-tracker.md. Ziehe {{spezifikation}} heran.\n\nFrag mich, immer nur eine Frage auf einmal. Halte jede Entscheidung in der Spezifikation fest und offene Fragen unter „Comments“ im Ticket.'
+        '/grilling {{ticket}}\n\nLies zuerst CLAUDE.md und docs/agents/issue-tracker.md. Ziehe {{spezifikation}} heran.\n\nFrag mich, immer nur eine Frage auf einmal. Halte jede Entscheidung in der Spezifikation fest und offene Fragen unter „Comments“ im Ticket.' +
+        planningTasks.de
     },
     umsetzen: {
       prompt:
-        '/tdd Setze {{datei}} um.\n\nLies zuerst CLAUDE.md und docs/agents/issue-tracker.md. Ziehe {{spezifikation}} heran.\n\n{{referenzen}}{{auftrag}}\n\nBerichte über Ergebnis, Prüfungen und offene Entscheidungen. Ergänze Abweichungen unter „Comments“.'
+        '/tdd Setze {{datei}} um.\n\nLies zuerst CLAUDE.md und docs/agents/issue-tracker.md. Ziehe {{spezifikation}} heran.\n\n{{referenzen}}{{auftrag}}\n\nSchreibe unter jedes abgehakte Kriterium einen Beleg im Format `  - Beleg: <art> · <text> · <commit>` mit dem Commit, auf dem du geprüft hast.\n\nBerichte über Ergebnis, Prüfungen und offene Entscheidungen. Ergänze Abweichungen unter „Comments“.'
     },
     review: {
       prompt:
-        '/code-review Prüfe die Arbeit zu {{datei}} gegen {{spezifikation}}.\n\nLies zuerst CLAUDE.md und docs/agents/issue-tracker.md, Abschnitt zur Nachprüfung. Prüfe jedes abgehakte Kriterium selbst, statt dem Haken zu glauben. Stimmt alles, schließ das Ticket; sonst halte unter „Comments“ fest, was fehlt, und gib es zurück zum Bauen.'
+        '/code-review Prüfe die Arbeit zu {{datei}} gegen {{spezifikation}}.\n\nLies zuerst CLAUDE.md und docs/agents/issue-tracker.md, Abschnitt zur Nachprüfung. ' +
+        reviewTasks.de
     },
     'bug-diagnose': {
       prompt:
@@ -123,15 +125,17 @@ const starters: Record<
     },
     grilling: {
       prompt:
-        '/grilling {{ticket}}\n\nRead CLAUDE.md and docs/agents/issue-tracker.md first. Use {{spec}}.\n\nAsk me one question at a time. Record every decision in the spec and open questions under "Comments" in the ticket.'
+        '/grilling {{ticket}}\n\nRead CLAUDE.md and docs/agents/issue-tracker.md first. Use {{spec}}.\n\nAsk me one question at a time. Record every decision in the spec and open questions under "Comments" in the ticket.' +
+        planningTasks.en
     },
     umsetzen: {
       prompt:
-        '/tdd Implement {{file}}.\n\nRead CLAUDE.md and docs/agents/issue-tracker.md first. Use {{spec}}.\n\n{{references}}{{task}}\n\nReport the result, the checks you ran and open decisions. Add deviations under "Comments".'
+        '/tdd Implement {{file}}.\n\nRead CLAUDE.md and docs/agents/issue-tracker.md first. Use {{spec}}.\n\n{{references}}{{task}}\n\nUnder each ticked criterion, record evidence as `  - Beleg: <art> · <text> · <commit>` with the commit you checked.\n\nReport the result, the checks you ran and open decisions. Add deviations under "Comments".'
     },
     review: {
       prompt:
-        '/code-review Review the work for {{file}} against {{spec}}.\n\nRead CLAUDE.md and docs/agents/issue-tracker.md first, the part on reviewing. Verify every ticked criterion yourself instead of trusting the tick. If everything holds, close the ticket; otherwise record under "Comments" what is missing and send it back to build.'
+        '/code-review Review the work for {{file}} against {{spec}}.\n\nRead CLAUDE.md and docs/agents/issue-tracker.md first, the part on reviewing. ' +
+        reviewTasks.en
     },
     'bug-diagnose': {
       prompt:
@@ -153,7 +157,8 @@ const free: Record<Language, Record<FreeId, Words>> = {
   de: {
     'idee-zu-feature': {
       prompt:
-        'Ich habe eine Idee, die wir zuerst gemeinsam ausarbeiten. Lies zuerst CLAUDE.md und docs/agents/issue-tracker.md.\n\nFrag mich nach Ziel, Nutzern, Umfang, Grenzen und offenen Fragen, immer nur eine Frage auf einmal. Wenn das Bild klar ist, schlag mir vor, zu welchem Bereich unter .scratch/ die Idee gehört oder ob sie einen neuen braucht, und welche Tickets daraus werden. Lege nach meiner Zustimmung Feature, spec.md und Tickets nach docs/agents/issue-tracker.md an.\n\nWarte auf meine nächste Nachricht mit der Idee.'
+        'Ich habe eine Idee, die wir zuerst gemeinsam ausarbeiten. Lies zuerst CLAUDE.md und docs/agents/issue-tracker.md.\n\nFrag mich nach Ziel, Nutzern, Umfang, Grenzen und offenen Fragen, immer nur eine Frage auf einmal. Wenn das Bild klar ist, schlag mir vor, zu welchem Bereich unter .scratch/ die Idee gehört oder ob sie einen neuen braucht, und welche Tickets daraus werden. Lege nach meiner Zustimmung Feature, spec.md und Tickets nach docs/agents/issue-tracker.md an.\n\nWarte auf meine nächste Nachricht mit der Idee.' +
+        planningTasks.de
     },
     'worktree-vorbereiten': {
       prompt:
@@ -161,7 +166,8 @@ const free: Record<Language, Record<FreeId, Words>> = {
     },
     'grilling-ohne-ticket': {
       prompt:
-        '/grilling {{datei}}\n\nLies zuerst CLAUDE.md und docs/agents/issue-tracker.md. Es gibt noch kein Ticket: Frag mich zuerst, worum es geht.\n\nFrag mich, immer nur eine Frage auf einmal. Fasse am Ende Entscheidungen und offene Fragen zusammen und schlag vor, wo wir sie festhalten.'
+        '/grilling {{datei}}\n\nLies zuerst CLAUDE.md und docs/agents/issue-tracker.md. Es gibt noch kein Ticket: Frag mich zuerst, worum es geht.\n\nFrag mich, immer nur eine Frage auf einmal. Fasse am Ende Entscheidungen und offene Fragen zusammen und schlag vor, wo wir sie festhalten.' +
+        planningTasks.de
     },
     'recherche-ohne-ticket': {
       prompt:
@@ -176,7 +182,8 @@ const free: Record<Language, Record<FreeId, Words>> = {
   en: {
     'idee-zu-feature': {
       prompt:
-        'I have an idea that we will work out together first. Read CLAUDE.md and docs/agents/issue-tracker.md first.\n\nAsk me about the goal, users, scope, limits and open questions, one question at a time. Once the picture is clear, propose which area under .scratch/ the idea belongs to or whether it needs a new one, and which tickets come out of it. After I agree, create the feature, spec.md and tickets following docs/agents/issue-tracker.md.\n\nWait for my next message with the idea.'
+        'I have an idea that we will work out together first. Read CLAUDE.md and docs/agents/issue-tracker.md first.\n\nAsk me about the goal, users, scope, limits and open questions, one question at a time. Once the picture is clear, propose which area under .scratch/ the idea belongs to or whether it needs a new one, and which tickets come out of it. After I agree, create the feature, spec.md and tickets following docs/agents/issue-tracker.md.\n\nWait for my next message with the idea.' +
+        planningTasks.en
     },
     'worktree-vorbereiten': {
       prompt:
@@ -184,7 +191,8 @@ const free: Record<Language, Record<FreeId, Words>> = {
     },
     'grilling-ohne-ticket': {
       prompt:
-        '/grilling {{file}}\n\nRead CLAUDE.md and docs/agents/issue-tracker.md first. There is no ticket yet: first ask me what it is about.\n\nAsk me one question at a time. At the end, sum up the decisions and open questions and propose where to record them.'
+        '/grilling {{file}}\n\nRead CLAUDE.md and docs/agents/issue-tracker.md first. There is no ticket yet: first ask me what it is about.\n\nAsk me one question at a time. At the end, sum up the decisions and open questions and propose where to record them.' +
+        planningTasks.en
     },
     'recherche-ohne-ticket': {
       prompt:
