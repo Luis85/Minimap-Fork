@@ -4,7 +4,7 @@ import { commentItems } from '../workflow/workflow-notices'
 import { readHandoffChat } from '../workflow/handoff-chat'
 import { quickActions } from './quick-accept'
 import { sessionName } from '../../../shared/workflow/prompt'
-import type { Ticket } from '../../../shared/workflow/model'
+import type { Ticket, TicketWriteResult } from '../../../shared/workflow/model'
 import type { DecisionAction } from '../../../shared/workflow/review-write'
 import type { ReviewSelection } from '../../../shared/workflow/return-history'
 import type { ReviewNote } from '../../../shared/workflow/review-notes'
@@ -64,8 +64,41 @@ export const useReviewActionsStore = defineStore('review-actions', () => {
     }
   }
 
+  function refusal(write: Exclude<TicketWriteResult, { kind: 'saved' }>) {
+    const { delivery, ticket: labels } = m().workflow
+    if (write.kind === 'changed') {
+      if (write.ticket) writes.replaceTicket(write.ticket)
+      return labels.conflict
+    }
+    if (write.kind === 'failed') return labels.writeFailed(fileProblemMessage(write))
+
+    if (write.reason === 'gone') return delivery.overlap
+    if (write.reason === 'limit') return delivery.large
+    return labels.refused[write.reason]
+  }
+  async function record(input: Submission, ticket: Ticket, handedOff: boolean) {
+    const { action, stand, warnings } = input
+    const { path } = ticket
+    const start = input.start && action.kind === 'return' && handedOff
+    const receipt: Receipt = {
+      kind: action.kind,
+      comment: action.kind === 'return' ? commentItems(ticket.comments).at(-1) : undefined,
+      time: Date.now(),
+      stand,
+      warnings,
+      handedOff,
+      session: start ? 'pending' : 'none'
+    }
+    receipts.set(path, receipt)
+    writes.replaceTicket(ticket)
+    if (start)
+      receipts.set(path, {
+        ...receipt,
+        session: await startRework(ticket, action.kind === 'return' && !!action.handoff?.chat)
+      })
+  }
   async function submit(input: Submission) {
-    const { ticket, action, notes, stand, warnings } = input
+    const { ticket, action, notes } = input
     const { path, hash } = ticket
     const { delivery, ticket: labels } = m().workflow
     if (busy.value.has(path) || writes.isBusy(path)) return labels.saving
@@ -78,33 +111,8 @@ export const useReviewActionsStore = defineStore('review-actions', () => {
         action,
         notes: notes.map(({ id, version }) => ({ id, version }))
       })
-      if (write.kind === 'changed') {
-        if (write.ticket) writes.replaceTicket(write.ticket)
-        return labels.conflict
-      }
-      if (write.kind === 'failed') return labels.writeFailed(fileProblemMessage(write))
-      if (write.kind === 'refused') {
-        if (write.reason === 'gone') return delivery.overlap
-        if (write.reason === 'limit') return delivery.large
-        return labels.refused[write.reason]
-      }
-      const start = input.start && action.kind === 'return' && handedOff
-      const receipt: Receipt = {
-        kind: action.kind,
-        comment: action.kind === 'return' ? commentItems(write.ticket.comments).at(-1) : undefined,
-        time: Date.now(),
-        stand,
-        warnings,
-        handedOff,
-        session: start ? 'pending' : 'none'
-      }
-      receipts.set(path, receipt)
-      writes.replaceTicket(write.ticket)
-      if (start)
-        receipts.set(path, {
-          ...receipt,
-          session: await startRework(write.ticket, action.kind === 'return' && !!action.handoff?.chat)
-        })
+      if (write.kind !== 'saved') return refusal(write)
+      await record(input, write.ticket, handedOff)
       return undefined
     } catch {
       return delivery.failed

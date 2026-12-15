@@ -74,6 +74,15 @@ const cancelLabel = computed(() => (waiting.value ? t.value.workflow.reviewChat.
 const confirmLabel = computed(() =>
   waiting.value ? t.value.workflow.reviewChat.continue + ' · ' + confirm.value : confirm.value
 )
+async function showFailure(context: ReviewContext, failure: string) {
+  message.value = failure
+  await nextTick()
+  ticket.value = context.ticket
+  if (failure === words.value.overlap) {
+    await context.notes.reload()
+    handoff.reconcile()
+  }
+}
 async function submit() {
   if (blocked.value) return
   const context = props.context
@@ -98,13 +107,7 @@ async function submit() {
       warnings: warnings.value
     })
     if (failure) {
-      message.value = failure
-      await nextTick()
-      ticket.value = context.ticket
-      if (failure === words.value.overlap) {
-        await context.notes.reload()
-        handoff.reconcile()
-      }
+      await showFailure(context, failure)
       return
     }
     if (returning) {

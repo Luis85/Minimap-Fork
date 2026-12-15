@@ -11,12 +11,12 @@
 import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
 import { useRunbook } from '../../composables/use-runbook'
 import RunbookPanel from './RunbookPanel.vue'
-import { isClosed, columnOf, isReviewColumn } from '../../../../shared/workflow/board'
+import { isClosed } from '../../../../shared/workflow/board'
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
 import { shortcutsFor } from '../../menus/shortcuts'
 import { useOverlaysStore } from '../../stores/overlays'
-import { useWorkflowBoardStore } from '../../stores/workflow-board'
+import TicketTools from './TicketTools.vue'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
 import { useWorkflowNavigationStore } from '../../stores/workflow-navigation'
 import { useWorkflowWritesStore } from '../../stores/workflow-writes'
@@ -38,7 +38,6 @@ import './ticket-sections.css'
 const board = useWorkflowStateStore()
 const navigation = useWorkflowNavigationStore()
 const writes = useWorkflowWritesStore()
-const workflowBoard = useWorkflowBoardStore()
 const t = useMessages()
 const shortcut = shortcutsFor(api.host)
 const panel = useTemplateRef('panel')
@@ -173,34 +172,7 @@ function keydown(event: KeyboardEvent): void {
       >
     </p>
 
-    <div class="tools">
-      <button
-        v-if="isClosed(ticket)"
-        type="button"
-        class="button quiet runbook-link"
-        :aria-expanded="showBook"
-        @click="showBook = !showBook"
-      >
-        {{ t.workflow.runbook.title }}
-      </button>
-      <button
-        v-if="board.config && isReviewColumn(columnOf(ticket, board.config), board.config)"
-        class="button quiet review-link"
-        type="button"
-        @click="navigation.openReview(ticket.path)"
-      >
-        {{ t.workflow.review.open }}
-      </button>
-      <button
-        type="button"
-        class="button quiet open-file"
-        :title="t.workflow.ticket.openFile(ticket.path)"
-        @click="workflowBoard.openTicketFile(ticket)"
-      >
-        <AppIcon name="file" /> {{ t.workflow.ticket.openAsFile }}
-      </button>
-    </div>
-
+    <TicketTools v-model="showBook" :ticket="ticket" />
     <TicketNotices :ticket="ticket" :busy="busy" />
 
     <div ref="panel" class="panel-body">
@@ -393,17 +365,6 @@ h2:focus {
 .read-only strong {
   color: var(--text);
   font-weight: 600;
-}
-
-/* Unter dem Kopf: die Ticketdatei selbst, in der Vorschau. */
-.tools {
-  padding: 0 20px 12px;
-  border-bottom: 1px solid var(--line);
-}
-
-/* Ein leiser Knopf: das Symbol bündig mit dem Titel darüber. */
-.tools .open-file:first-child {
-  margin-left: -12px;
 }
 
 .panel-body {

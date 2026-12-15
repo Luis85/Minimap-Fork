@@ -58,16 +58,20 @@ async function tryQuick(seen: ReturnType<typeof quickRequest>) {
   return saved
 }
 
-async function open(kind: 'accept' | 'return') {
-  if (busy.value || dialog.value) return
-  preparing.value = true
-  const seen = kind === 'accept' ? quickRequest(props, independent.state) : undefined
+async function prepareNotes() {
   const notes = props.notes
   let ready = await notes.flush()
   const editing = notes.editor
   if (ready && editing?.existing && editing.existing.kind !== 'draft' && editing.text !== editing.existing.text)
     ready = await notes.save()
   if (ready || !editing) ready = await notes.reload()
+  return ready
+}
+async function open(kind: 'accept' | 'return') {
+  if (busy.value || dialog.value) return
+  preparing.value = true
+  const seen = kind === 'accept' ? quickRequest(props, independent.state) : undefined
+  const ready = await prepareNotes()
   failed.value = !ready
   inconclusive.value = false
   const saved = ready && kind === 'accept' && (await tryQuick(seen))

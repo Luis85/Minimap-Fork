@@ -11,6 +11,7 @@ import { correctionRows } from '../../../shared/workflow/recheck'
 import { repeatOptions, repetitions, runningReview } from '../../../shared/workflow/repeat-check'
 import { reviewOverview } from '../../../shared/workflow/review-overview'
 import type { ReviewNote } from '../../../shared/workflow/review-notes'
+import type { CommittedFile } from '../../../shared/git/worktree-details'
 import type { Ticket } from '../../../shared/workflow/model'
 import type { Page } from '../../ports/page'
 import {
@@ -65,7 +66,8 @@ async function historyClear(state: Verification, notes: ReviewNote[]) {
   return (await changedSinceReturn(parts.returnSources, board.environmentPath, last, input.head)) !== null
 }
 
-async function scopeClear({ parts, board, input, ticket }: Verification, original: Assignment, notes: ReviewNote[]) {
+async function scopeClear(state: Verification, original: Assignment, notes: ReviewNote[]) {
+  const { parts, board, input } = state
   const sources = parts.returnSources
   if (!sources) return false
   const { worktree, head } = input
@@ -73,8 +75,21 @@ async function scopeClear({ parts, board, input, ticket }: Verification, origina
   const details = await sources.trees.details(environment, worktree)
   if (!details.ok || details.head !== head || details.uncommitted?.length !== 0 || 'reason' in changeSummary(details))
     return false
+  return extrasClear(state, details.files ?? [], original, notes)
+}
+
+async function extrasClear(
+  { parts, board, ticket, input }: Verification,
+  files: CommittedFile[],
+  original: Assignment,
+  notes: ReviewNote[]
+) {
+  const { worktree, head } = input
+  const environment = board.environmentPath
+  const sources = parts.returnSources
+  if (!sources) return false
   const extra = extraChanges(
-    (details.files ?? []).map((file) => ({ ...file, source: 'committed' as const })),
+    files.map((file) => ({ ...file, source: 'committed' as const })),
     original,
     notes,
     ticket.comments
@@ -122,6 +137,11 @@ async function prerequisites(state: Verification) {
   if (ticketSessionState(ticket, lookup) === 'needs-you') return
   const candidates = ticketWorktrees(ticket, parts.returnSources.trees.viewsOf(environment), lookup)
   if (candidates.length !== 1 || candidates[0]?.path !== input.worktree || !candidates[0].base) return
+  return checkedAssignment(state)
+}
+
+async function checkedAssignment({ parts, board, ticket, input }: Verification) {
+  const environment = board.environmentPath
   const assignment = await board.state.assignments?.view(board.state, environment, board.config, ticket.path)
   if (!assignment?.original || !assignment.current || compareAssignment(assignment.original, assignment.current).length)
     return
@@ -132,23 +152,31 @@ async function prerequisites(state: Verification) {
 /** Die Oberfläche liefert nur den gesehenen Stand. Unmittelbar vor dem
  * versionierten Schreiben prüft der Hauptprozess die Belege und Quellen neu. */
 async function verified(state: Verification, notes: Notes) {
-  const { parts, root, ticket, board, sender, input } = state
+  const { root, ticket } = state
   const initial = notes.read(root, ticket.path)
   if ('reason' in initial || initial.notes.some((n) => n.status !== 'done')) return false
   const original = await prerequisites(state)
   if (!original || !(await historyClear(state, initial.notes)) || !(await scopeClear(state, original, initial.notes)))
     return false
-  if (!(await chatClear(state)) || !runsClear(state) || parts.reviewBusy?.(board.environmentPath, ticket.path))
-    return false
+  if (!(await outcomesClear(state))) return false
+  return stillCurrent(state)
+}
+
+async function outcomesClear(state: Verification) {
+  return (
+    (await chatClear(state)) &&
+    !!runsClear(state) &&
+    !state.parts.reviewBusy?.(state.board.environmentPath, state.ticket.path)
+  )
+}
+function currentWindow({ sender, parts, board }: Verification) {
+  return !sender.isDestroyed() && parts.registry.environmentOf(sender)?.path === board.environmentPath
+}
+async function stillCurrent(state: Verification) {
+  const { parts, board, ticket, input } = state
   const after = await parts.returnSources?.trees.details(board.environmentPath, input.worktree)
   if (parts.reviewBusy?.(board.environmentPath, ticket.path)) return false
-  return (
-    !!after?.ok &&
-    after.head === input.head &&
-    after.uncommitted?.length === 0 &&
-    !sender.isDestroyed() &&
-    parts.registry.environmentOf(sender)?.path === board.environmentPath
-  )
+  return !!after?.ok && after.head === input.head && after.uncommitted?.length === 0 && currentWindow(state)
 }
 
 export function quickRoutes(
