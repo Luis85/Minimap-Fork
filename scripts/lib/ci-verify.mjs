@@ -9,11 +9,12 @@ import { verifyWindows } from './ci-verify-win.mjs'
 /** macOS: entpacken wie nach dem Herunterladen, nur ohne Download-Markierung (Gatekeeper prüft man von Hand). */
 function verifyMac(zip) {
   const dir = mkdtempSync(join(tmpdir(), 'minimap-zip-'))
+  // Ein scheiternder Schritt endet mit process.exit; aufgeräumt wird trotzdem.
+  process.once('exit', () => rmSync(dir, { recursive: true, force: true }))
   step('Zip entpacken (ditto, ohne Download-Markierung)', '/usr/bin/ditto', ['-x', '-k', zip, dir])
   const app = join(dir, 'Minimap.app')
   packageScript('Entpackte App prüfen', 'check-mac-package.mjs', [app])
   packageScript('Entpackte App starten', 'smoke-mac-package.mjs', [app])
-  rmSync(dir, { recursive: true, force: true })
 }
 
 /** Linux: Prüfen am entpackten Inhalt, Starten über das AppImage selbst. */

@@ -26,6 +26,8 @@ if (extracted && 'problem' in extracted) {
   console.error(extracted.problem)
   process.exit(1)
 }
+// Der entpackte Ordner geht auch, wenn die Prüfung scheitert.
+if (extracted) process.once('exit', extracted.remove)
 const unpacked = extracted?.root ?? given
 const resources = join(unpacked, 'resources')
 const nodePty = join(resources, 'app.asar.unpacked', 'node_modules', 'node-pty')
@@ -65,7 +67,6 @@ try {
 } catch {
   problems.push(`${appImage} fehlt oder ist nicht ausführbar`)
 }
-extracted?.remove()
 
 if (problems.length) {
   for (const problem of problems) console.error(problem)
