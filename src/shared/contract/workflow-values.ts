@@ -3,6 +3,7 @@
  * Grenze, das gelesene Ticket und was die Schreiber über Tickets und Features melden.
  */
 import * as v from 'valibot'
+import { reportedEvidence } from '../workflow/evidence'
 import {
   type CreateResult,
   type FeatureEditResult,
@@ -27,7 +28,9 @@ export const ticket = v.object({
   statusText: v.string(),
   stage: v.string(),
   blockedBy: v.array(v.string()),
-  criteria: v.array(v.object({ checked: v.boolean(), label: v.string() })),
+  criteria: v.array(
+    v.object({ checked: v.boolean(), label: v.string(), evidence: v.optional(v.array(reportedEvidence)) })
+  ),
   references: v.array(v.string()),
   sessions: v.array(sessionId),
   archivedFrom: v.string(),

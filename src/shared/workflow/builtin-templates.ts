@@ -101,7 +101,7 @@ const starters: Record<
     },
     umsetzen: {
       prompt:
-        '/tdd Setze {{datei}} um.\n\nLies zuerst CLAUDE.md und docs/agents/issue-tracker.md. Ziehe {{spezifikation}} heran.\n\n{{referenzen}}{{auftrag}}\n\nBerichte über Ergebnis, Prüfungen und offene Entscheidungen. Ergänze Abweichungen unter „Comments“.'
+        '/tdd Setze {{datei}} um.\n\nLies zuerst CLAUDE.md und docs/agents/issue-tracker.md. Ziehe {{spezifikation}} heran.\n\n{{referenzen}}{{auftrag}}\n\nSchreibe unter jedes abgehakte Kriterium einen Beleg im Format `  - Beleg: <art> · <text> · <commit>` mit dem Commit, auf dem du geprüft hast.\n\nBerichte über Ergebnis, Prüfungen und offene Entscheidungen. Ergänze Abweichungen unter „Comments“.'
     },
     review: {
       prompt:
@@ -127,7 +127,7 @@ const starters: Record<
     },
     umsetzen: {
       prompt:
-        '/tdd Implement {{file}}.\n\nRead CLAUDE.md and docs/agents/issue-tracker.md first. Use {{spec}}.\n\n{{references}}{{task}}\n\nReport the result, the checks you ran and open decisions. Add deviations under "Comments".'
+        '/tdd Implement {{file}}.\n\nRead CLAUDE.md and docs/agents/issue-tracker.md first. Use {{spec}}.\n\n{{references}}{{task}}\n\nUnder each ticked criterion, record evidence as `  - Beleg: <art> · <text> · <commit>` with the commit you checked.\n\nReport the result, the checks you ran and open decisions. Add deviations under "Comments".'
     },
     review: {
       prompt:

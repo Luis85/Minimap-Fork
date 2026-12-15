@@ -4,6 +4,8 @@
  */
 import { childEntry, ROOT_ENTRY, sessionIdFrom, type EntryPath, type SessionId } from '../brands'
 import type { FileProblem } from '../file-problem'
+import type { InferOutput } from 'valibot'
+import type { reportedEvidence } from './evidence'
 
 /** Die Status des lokalen Trackers (docs/agents/triage-labels.md), dazu `claimed` und `resolved`. */
 export const triageStatuses = [
@@ -144,6 +146,7 @@ export interface TicketSection {
 export interface Criterion {
   checked: boolean
   label: string
+  evidence?: InferOutput<typeof reportedEvidence>[] | undefined
 }
 
 export interface Ticket {
