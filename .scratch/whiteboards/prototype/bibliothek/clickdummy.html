@@ -1743,6 +1743,14 @@ dialog.modal-dialog:has(.bl-actions,.changes,.drafts){width:min(560px,96vw)}
 @media(max-width:980px){.statusbar .optional{display:none}.statusbar{gap:3px}}
 @media(max-width:850px){.drawing:has(+.jobs) .props{margin-left:50px;order:3}}
 .jobs .transcript p{white-space:pre-wrap}
+
+.rule-box,.route-row{margin-top:8px;padding:10px 0;border-top:1px solid var(--line);font-size:13px}
+.rule-box .button,.route-row .button{margin:8px 6px 0 0}
+.rule-state{display:block;color:var(--muted);margin:4px 0}
+.gate[hidden],.next-job[hidden]{display:none}
+.rule-info{font-size:13px;color:var(--muted)}
+.statusbar .attention{color:var(--amber)}
+@media(max-width:850px){.statusbar:has(.handoff-list) .zoom{gap:2px}.handoff-list{font-size:12px}}
 </style>
 <div id="app"></div><dialog class="modal-dialog"></dialog>
 <script>
@@ -1878,6 +1886,257 @@ function demoCrew() {
   }
 }
 const workerKey = (n) => n?.session || (n?.ref === 1 ? 'navigation' : null)
+const handoffModes = { manual: 'Manuell', review: 'Halbautomatisch', auto: 'Automatisch' }
+function routeFor(b, k) {
+  const edge = b.edges[k]
+  if (!edge) return
+  const [a, z, m] = edge
+  if (!['blocks', 'depends'].includes(m?.type)) return
+  const [i, j] = m.type === 'blocks' ? [a, z] : [z, a]
+  const from = workerKey(b.notes[i]),
+    to = workerKey(b.notes[j])
+  if (!from || !to || from === to) return
+  const source = S.crew[from],
+    target = S.crew[to]
+  m.routeId ??= crypto.randomUUID()
+  const key = b.id + '/' + to + '/' + m.routeId
+  const rule = source.rules?.[key] || {
+    mode: 'manual',
+    condition: 'done',
+    prompt: '',
+    approval: false,
+  }
+  return { from, to, source, target, rule, key, k }
+}
+function routes(b) {
+  const seen = new Set()
+  return b.edges
+    .map((_, k) => routeFor(b, k))
+    .filter((r) => {
+      if (!r || seen.has(r.from + '/' + r.to)) return false
+      seen.add(r.from + '/' + r.to)
+      return true
+    })
+}
+function ruleState(r) {
+  if (r.source.delivered?.includes(r.to)) return 'Übergeben'
+  if (r.source.state !== 'done') return 'Wartet auf Abschluss'
+  if (r.rule.condition === 'passed' && r.source.check !== 'passed') return 'Prüfung offen'
+  if (r.rule.rejected) return 'Abgelehnt'
+  if (r.rule.mode === 'manual') return 'Manuell bereit'
+  if (r.rule.mode === 'review' || r.rule.approval) return 'Freigabe nötig'
+  return 'Bereit'
+}
+function ruleBadge(r) {
+  return (
+    '<small class="rule-state">' + handoffModes[r.rule.mode] + ' · ' + ruleState(r) + '</small>'
+  )
+}
+function routePanel(b, k) {
+  const r = routeFor(b, k)
+  if (!r) return ''
+  return (
+    '<section class="rule-box"><b>Übergabe</b>' +
+    ruleBadge(r) +
+    actionButton('Regel bearbeiten', 'rule:' + k) +
+    (ruleState(r) === 'Freigabe nötig' ? actionButton('Prüfen', 'approve:' + k) : '') +
+    '</section>'
+  )
+}
+function crewRules(b, key) {
+  const links = routes(b).filter((r) => r.from === key || r.to === key)
+  if (!links.length) return ''
+  return (
+    '<h3>Übergaben</h3>' +
+    links
+      .map(
+        (r) =>
+          '<div class="rule-box"><b>' +
+          esc(r.source.name) +
+          ' → ' +
+          esc(r.target.name) +
+          '</b>' +
+          ruleBadge(r) +
+          actionButton('Regel', 'rule:' + r.k) +
+          (ruleState(r) === 'Freigabe nötig' ? actionButton('Prüfen', 'approve:' + r.k) : '') +
+          '</div>',
+      )
+      .join('')
+  )
+}
+function approvals(b) {
+  return routes(b).filter((r) => ruleState(r) === 'Freigabe nötig')
+}
+function inboxCount(b) {
+  return approvals(b).length + b.notes.filter((n) => S.crew[workerKey(n)]?.state === 'ask').length
+}
+function deliverResult(r, text, job) {
+  if (r.source.delivered?.includes(r.to)) return
+  r.target.log.push('Von ' + r.source.name + ': ' + text)
+  if (job) r.target.log.push('Folgeauftrag: ' + job)
+  r.source.log.push('Übergeben an ' + r.target.name)
+  r.source.delivered ??= []
+  r.source.delivered.push(r.to)
+  S.log.unshift('Inbox · ' + r.source.name + ' → ' + r.target.name)
+}
+function dispatch(b, to) {
+  const incoming = routes(b).filter((r) => r.to === to)
+  if (!incoming.length) return
+  const target = S.crew[to]
+  if (target.state === 'done') return
+  for (const r of incoming) {
+    if (ruleState(r) === 'Bereit') deliverResult(r, r.source.result, r.rule.prompt || target.task)
+  }
+  if (
+    target.state !== 'ready' ||
+    incoming.some((r) => r.rule.mode === 'manual' || ruleState(r) !== 'Übergeben')
+  )
+    return
+  target.state = 'running'
+  target.log.push('Gestartet · Alle Voraussetzungen erfüllt')
+  S.log.unshift('Session gestartet · ' + target.name)
+}
+function ruleDialog(b, k) {
+  const r = routeFor(b, k)
+  if (!r) return
+  const { rule, source, target } = r
+  const title = source.name + ' → ' + target.name
+  if (ruleState(r) === 'Übergeben')
+    return modal(title, ruleBadge(r) + '<p>' + esc(source.result) + '</p>')
+  modal(
+    'Übergabe einrichten',
+    '<p>' +
+      esc(title) +
+      '</p><small>Lokale Simulation</small>' +
+      '<label>Modus<select name="mode">' +
+      options(handoffModes, rule.mode) +
+      '</select></label>' +
+      '<label>Voraussetzung<select name="condition">' +
+      options(
+        { done: 'Abgeschlossen', passed: 'Abgeschlossen und Prüfung bestanden' },
+        rule.condition,
+      ) +
+      '</select></label>' +
+      '<div class="next-job"><label>Folgeauftrag<textarea name="prompt" rows="3">' +
+      esc(rule.prompt || target.task) +
+      '</textarea></label>' +
+      '<label class="choice gate"><input type="checkbox" name="gate" ' +
+      (rule.approval ? 'checked' : '') +
+      '>Vor der Übergabe freigeben</label></div>' +
+      '<p class="rule-info"></p>',
+    'Regel speichern',
+    (f) => {
+      const mode = f.get('mode'),
+        condition = f.get('condition')
+      const next = {
+        mode,
+        condition,
+        prompt: mode === 'manual' ? '' : f.get('prompt').trim(),
+        approval: mode === 'auto' && f.has('gate'),
+      }
+      const commit = () => {
+        source.rules ??= {}
+        source.rules[r.key] = next
+        S.log.unshift('Übergabe · ' + title + ' · ' + handoffModes[mode])
+        if (source.state === 'done') dispatch(b, r.to)
+        dlg.close()
+        refresh(b)
+      }
+      if (mode === 'auto' && !next.approval) {
+        return modal(
+          'Automatik bestätigen',
+          '<small>Simulation</small><p>' +
+            esc(title) +
+            '</p><h3>Bei Abschluss' +
+            (condition === 'passed' ? ' mit bestandener Prüfung' : '') +
+            '</h3><p>Ergebnis übergeben und ' +
+            esc(target.name) +
+            ' starten, sobald alle Voraussetzungen erfüllt sind.</p><h3>Folgeauftrag</h3><p class="proposal">' +
+            esc(next.prompt || target.task) +
+            '</p>',
+          'Aktivieren',
+          commit,
+        )
+      }
+      commit()
+    },
+  )
+  const form = dlg.querySelector('form')
+  function update() {
+    const mode = form.elements.mode.value
+    $('.next-job').hidden = mode === 'manual'
+    $('.gate').hidden = mode !== 'auto'
+    $('.rule-info').textContent =
+      mode === 'manual'
+        ? 'Ergebnis selbst übergeben und Folgesession separat starten.'
+        : mode === 'review' || form.elements.gate.checked
+          ? 'Die Inbox wartet auf deine Freigabe. Danach startet die Folgesession, sobald alle Voraussetzungen erfüllt sind.'
+          : 'Ergebnis und Folgeauftrag werden automatisch übergeben.'
+  }
+  form.onchange = update
+  update()
+}
+function reviewDelivery(b, k) {
+  const r = routeFor(b, k)
+  if (!r || ruleState(r) !== 'Freigabe nötig') return
+  modal(
+    'Übergabe prüfen',
+    '<small>Simulation</small><p>' +
+      esc(r.source.name) +
+      ' → ' +
+      esc(r.target.name) +
+      '</p>' +
+      '<label>Ergebnis<textarea required rows="3" name="result">' +
+      esc(r.source.result) +
+      '</textarea></label>' +
+      '<label>Folgeauftrag<textarea required rows="3" name="prompt">' +
+      esc(r.rule.prompt || r.target.task) +
+      '</textarea></label>' +
+      actionButton('Ablehnen', 'reject:' + k),
+    'Freigeben',
+    (f) => {
+      if (ruleState(r) !== 'Freigabe nötig') return
+      const result = f.get('result').trim(),
+        prompt = f.get('prompt').trim()
+      if (!result || !prompt) return
+      deliverResult(r, result, prompt)
+      dispatch(b, r.to)
+      selectWorker(b, r.to)
+    },
+  )
+}
+function deliveryAction(a, id) {
+  const b = find(S.open),
+    k = +id
+  if (a === 'rule') return ruleDialog(b, k)
+  if (a === 'approve') return reviewDelivery(b, k)
+  if (a === 'reject') {
+    const r = routeFor(b, k)
+    r.rule.rejected = true
+    S.log.unshift('Übergabe abgelehnt · ' + r.target.name)
+    dlg.close()
+    refresh(b)
+    return
+  }
+  const list = routes(b)
+  modal(
+    'Übergaben · Simulation',
+    list
+      .map(
+        (r) =>
+          '<section class="route-row"><b>' +
+          esc(r.source.name) +
+          ' → ' +
+          esc(r.target.name) +
+          '</b>' +
+          ruleBadge(r) +
+          actionButton('Regel bearbeiten', 'rule:' + r.k) +
+          (ruleState(r) === 'Freigabe nötig' ? actionButton('Prüfen', 'approve:' + r.k) : '') +
+          '</section>',
+      )
+      .join('') || '<p>Keine verbundenen Sessions</p>',
+  )
+}
 function blockers(b, n) {
   const index = b.notes.indexOf(n),
     names = []
@@ -1887,6 +2146,11 @@ function blockers(b, n) {
     if (source == null) continue
     const other = S.crew[workerKey(b.notes[source])]
     if (other && other.state !== 'done') names.push(other.name)
+    else if (other) {
+      const r = routes(b).find((item) => item.source === other && item.to === workerKey(n))
+      if (r && !['Manuell bereit', 'Übergeben'].includes(ruleState(r)))
+        names.push(other.name + ' · ' + ruleState(r))
+    }
   }
   return [...new Set(names)]
 }
@@ -1960,7 +2224,8 @@ function workerPanel(b, n) {
       : '') +
     '<div class="crew-controls">' +
     (result
-      ? control('Ergebnis übergeben', 'handoff', 'primary')
+      ? control('Ergebnis übergeben', 'handoff', 'primary') +
+        (s.check === 'open' ? control('Prüfung bestätigen', 'pass') : '')
       : answer
         ? control('Antworten', 'send', 'primary')
         : state === 'waiting'
@@ -1969,7 +2234,8 @@ function workerPanel(b, n) {
             (state === 'running'
               ? control('Pausieren', 'pause') + control('Abschließen', 'finish')
               : control(state === 'paused' ? 'Fortsetzen' : 'Starten', 'resume', 'primary'))) +
-    '</div>'
+    '</div>' +
+    crewRules(b, key)
   )
 }
 function workerNode(id) {
@@ -2020,7 +2286,22 @@ function crewAction(a, key) {
       .join('')
     return modal(
       a === 'inbox' ? 'Inbox · Simulation' : 'Sessions · Simulation',
-      rows || '<p>Keine offenen Rückfragen</p>',
+      (a === 'inbox'
+        ? approvals(b)
+            .map(
+              (r) =>
+                '<div class="crew-row"><b>' +
+                esc(r.source.name) +
+                ' → ' +
+                esc(r.target.name) +
+                '</b><span class="attention">Freigabe nötig</span><p>' +
+                esc(r.rule.prompt || r.target.task) +
+                '</p>' +
+                actionButton('Prüfen', 'approve:' + r.k) +
+                '</div>',
+            )
+            .join('')
+        : '') + rows || '<p>Keine offenen Rückfragen</p>',
     )
   }
   if (a === 'insertWorker') {
@@ -2113,30 +2394,58 @@ function crewAction(a, key) {
   }
   if (a === 'pause' && state === 'running') s.state = 'paused'
   if (a === 'resume' && ['ready', 'paused'].includes(state)) s.state = 'running'
+  if (a === 'pass' && state === 'done') {
+    return modal(
+      'Prüfung bestanden?',
+      '<p>' + esc(s.name) + '</p><small>Simulation</small>',
+      'Bestätigen',
+      () => {
+        s.check = 'passed'
+        for (const r of routes(b).filter((item) => item.from === key)) dispatch(b, r.to)
+        selectWorker(b, key)
+      },
+    )
+  }
   if (a === 'finish' && state === 'running') {
     return modal(
       'Session abschließen',
       '<label>Ergebnis<textarea name="result" rows="4" required>' +
         esc(s.steps.at(-1) || s.log.at(-1)) +
-        '</textarea></label>',
+        '</textarea></label><label>Prüfung<select name="check"><option value="open">Offen</option><option value="passed">Bestanden</option></select></label>' +
+        crewRules(b, key).replace(/<button[^>]*>.*?<\/button>/g, ''),
       'Abschließen',
       (f) => {
         s.result = f.get('result').trim()
         if (!s.result) return
         s.state = 'done'
+        s.check = f.get('check')
         s.log.push(s.result)
+        for (const r of routes(b).filter((item) => item.from === key)) dispatch(b, r.to)
         selectWorker(b, key)
       },
     )
   }
   if (a === 'handoff' && state === 'done') {
-    const recipients = sessions.filter(
-      (n) => workerKey(n) !== key && S.crew[workerKey(n)].state !== 'done',
-    ).sort((a,z)=>Number(isSuccessor(z))-Number(isSuccessor(a)))
-    function isSuccessor(target){
-      const start=b.notes.indexOf(node),end=b.notes.indexOf(target)
-      return b.edges.some(([a,z,m])=>m?.type==='blocks'&&a===start&&z===end ||
-        m?.type==='depends'&&a===end&&z===start)
+    const recipients = sessions
+      .filter((n) => {
+        const to = workerKey(n),
+          r = routes(b).find((item) => item.from === key && item.to === to)
+        return (
+          to !== key &&
+          S.crew[to].state !== 'done' &&
+          !s.delivered?.includes(to) &&
+          (!r || ruleState(r) === 'Manuell bereit')
+        )
+      })
+      .sort((a, z) => Number(isSuccessor(z)) - Number(isSuccessor(a)))
+    function isSuccessor(target) {
+      const start = b.notes.indexOf(node),
+        end = b.notes.indexOf(target)
+      return b.edges.some(
+        ([a, z, m]) =>
+          (m?.type === 'blocks' && a === start && z === end) ||
+          (m?.type === 'depends' && a === end && z === start),
+      )
     }
     if (!recipients.length)
       return modal('Ergebnis übergeben', '<p>Keine weitere offene Session auf dem Board.</p>')
@@ -2178,7 +2487,7 @@ function crewAction(a, key) {
             target.log.push('Von ' + s.name + ': ' + text)
             s.log.push('Übergeben an ' + target.name)
             s.delivered ??= []
-            if(!s.delivered.includes(to))s.delivered.push(to)
+            if (!s.delivered.includes(to)) s.delivered.push(to)
             S.log.unshift('Inbox · ' + s.name + ' → ' + target.name)
             selectWorker(b, to)
           },
@@ -2798,6 +3107,14 @@ const snapshot = {
         "whiteboard-canvas/15"
       ],
       "body": "Aufgaben aus Karten oder Tickets zuweisen, Voraussetzungen zwischen Sessions zeigen und ausgewählte Ergebnisse an die nächste Session übergeben."
+    },
+    "whiteboard-canvas/17": {
+      "title": "Übergaben je Verbindung steuern",
+      "status": "needs-triage",
+      "blocks": [
+        "whiteboard-canvas/16"
+      ],
+      "body": "Bei „blockiert“ und „hängt ab von“ zwischen Sessions den Übergabemodus, die Voraussetzung, den Folgeauftrag und die Freigabe einstellen. Die Ausführung an die bestehenden Workflow- und Inbox-Funktionen anbinden."
     },
     "whiteboard-vorlagen/01": {
       "title": "Vorlagen verwalten",
@@ -3455,6 +3772,7 @@ function editEdge(b, k) {
     endpoint(a, 'Von') +
     field('Beziehung', 'type', relations) +
     endpoint(z, 'Nach') +
+    routePanel(b, k) +
     btn('⇅ Richtung umkehren', 'reverseEdge:' + k, 'button', 'type="button"') +
     '<label>Beschriftung<input name="label" maxlength="100" value="' +
     esc(m.label || '') +
@@ -3489,7 +3807,7 @@ function edgeAction(action, k) {
       v.edge = null
     } else {
       const [a, z, m = {}] = b.edges[k]
-      b.edges[k] = [z, a, { ...m, from: m.to, to: m.from }]
+      b.edges[k] = [z, a, { ...m, routeId: undefined, from: m.to, to: m.from }]
     }
   }
   refresh(b)
@@ -3502,7 +3820,10 @@ function changeEdge(form) {
     form.dataset.dirty = '1'
     $('[data-a="undo"]').disabled = false
   }
-  b.edges[k][2] = Object.fromEntries(new FormData(form))
+  const previous = b.edges[k][2]
+  b.edges[k][2] = { ...previous, ...Object.fromEntries(new FormData(form)) }
+  if(previous?.type !== b.edges[k][2].type) delete b.edges[k][2].routeId
+  if (document.activeElement?.name === 'type') return refresh(b)
   $('.wall .paths g').innerHTML = lines(b)
   paint(b)
 }
@@ -3550,10 +3871,22 @@ function connector(b, [a, z, m = {}], k, mini) {
   if (mini) return path
   const source = workerKey(m.type === 'depends' ? t : f)
   const target = workerKey(m.type === 'depends' ? f : t)
-  const complete = source && target && ['blocks','depends'].includes(m.type) && S.crew[source].state==='done'
-  const relation = complete
-    ? S.crew[source].delivered?.includes(target) ? 'Ergebnis übergeben' : 'Voraussetzung erfüllt'
-    : m.type !== 'plain' && relations[m.type]
+  const complete =
+    source && target && ['blocks', 'depends'].includes(m.type) && S.crew[source].state === 'done'
+  const handoff =
+    S.editor?.board === b && source && target && ['blocks', 'depends'].includes(m.type)
+      ? routeFor(b, k)
+      : null
+  const relation =
+    handoff && handoff.rule.mode !== 'manual'
+      ? complete
+        ? ruleState(handoff)
+        : handoffModes[handoff.rule.mode]
+      : complete
+        ? S.crew[source].delivered?.includes(target)
+          ? 'Ergebnis übergeben'
+          : 'Voraussetzung erfüllt'
+        : m.type !== 'plain' && relations[m.type]
   const tag = [relation, m.label].filter(Boolean).join(' · ')
   const short = tag.length > 25 ? tag.slice(0, 24) + '…' : tag
   const width = short.length * 7 + 14
@@ -4684,12 +5017,9 @@ function boardPage(b) {
     (S.space === 'project' && !b.tpl ? btn('Backlog', 'backlog') : '') +
     (S.space === 'project' && !b.tpl
       ? btn('Sessions', 'crew') +
-        btn(
-          'Inbox · ' + b.notes.filter((n) => S.crew[workerKey(n)]?.state === 'ask').length,
-          'inbox',
-          b.notes.some((n) => S.crew[workerKey(n)]?.state === 'ask') ? 'attention' : '',
-        )
+        btn('Inbox · ' + inboxCount(b), 'inbox', inboxCount(b) ? 'attention' : '')
       : '') +
+    (routes(b).length ? btn('Übergaben', 'deliveries', 'handoff-list') : '') +
     btn('Aufträge · ' + jobs.length, 'jobs', 'optional') +
     '<div class="zoom">' +
     btn('Gehe zu', 'navigate') +
@@ -5015,6 +5345,8 @@ function move(x, y) {
   done(title() + ' · Reihenfolge · ' + x.name)
 }
 function act(action) {
+  if (/^(deliveries|rule|approve|reject)(:|$)/.test(action))
+    return deliveryAction(...action.split(':'))
   let [a, id] = action.split(':'),
     x = find(id),
     g = S.group,
@@ -5031,6 +5363,7 @@ function act(action) {
       'resume',
       'pause',
       'finish',
+      'pass',
       'handoff',
       'dependencies',
     ].includes(a)
@@ -5440,7 +5773,7 @@ function start() {
       frameBox(b, box(b.notes[0]), 1.2)
     }
   }
-  if (h.has('sessions') && find(1)) {
+  if ((h.has('sessions') || h.has('uebergabe') || h.has('parallel')) && find(1)) {
     const b = find(1)
     S.open = 1
     b.name = 'Release · Team'
@@ -5462,6 +5795,25 @@ function start() {
       [2, 3, { type: 'blocks' }],
       [1, 4, { type: 'implements', assignment: true }],
     ]
+    if (h.has('uebergabe') || h.has('parallel')) {
+      S.crew.build.rules = {
+        [routeFor(b,0).key]: {
+          mode: 'review',
+          condition: 'done',
+          prompt: 'Inspektor in drei Fensterbreiten abnehmen.',
+        },
+      }
+      if (h.has('parallel')) {
+        b.edges.push([1, 3, { type: 'blocks' }])
+        S.crew.design.rules = {
+          [routeFor(b,2).key]: {
+            mode: 'auto',
+            condition: 'passed',
+            prompt: 'Auch die Tastaturbedienung prüfen.',
+          },
+        }
+      }
+    }
     viewState(b).selected = 1
     render()
     frameBox(b, box(b.notes[0]), 1.2)

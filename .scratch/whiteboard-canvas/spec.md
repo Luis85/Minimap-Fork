@@ -21,8 +21,11 @@ epic: "whiteboards"
 10. Verbindungen können „blockiert“, „implementiert“, „gehört zu“ oder „hängt ab von“ ausdrücken. Typ, Richtung und freie Beschriftung bleiben getrennt. Normale Pfeile bleiben möglich. Der Agent kann die Beziehungen der ausgewählten Elemente auswerten.
 11. Ganze Epics, Features und einzelne Tickets lassen sich visualisieren. Verknüpfte Tickets und Abhängigkeiten sind in beiden Richtungen bearbeitbar. Aus Whiteboard-Elementen können neue Backlog-Strukturen entstehen. Vor der Übernahme ins Backlog steht eine Änderungsvorschau.
 12. Ein Rahmen kann mehrere Agenten-Sessions enthalten. Karten zeigen Agent, Aufgabe, Status und letzte Ausgabe. Der Inspektor bietet Eingabe und Steuerung. Aufgaben, Abhängigkeiten, Rückfragen und Ergebnisübergaben nutzen Sessions, Inbox und Workflows.
+13. Die Übergabe ist je gerichteter Session-Abhängigkeit konfigurierbar. Manuell werden Ergebnis und Start einzeln ausgelöst. Halbautomatisch wartet der vorbereitete Folgeauftrag auf Freigabe. Automatische Übergaben können zusätzlich eine Bedingung oder eine Freigabe verlangen.
 
 ## Im Entwurf zu prüfen
+
+Neue Verbindungen beginnen im Entwurf manuell. Regeln sind lokal. Eine Automatik ohne Einzelfreigabe verlangt eine Bestätigung beim Einrichten. Als Voraussetzungen stehen Abschluss und Abschluss mit bestandener Prüfung zur Wahl. Bei mehreren Eingängen wartet der Start auf alle Voraussetzungen. Ein manueller Eingang belässt den Start bei der Person. Ablehnen verhindert die Übergabe, bis die Regel erneut bestätigt wird.
 
 Eine Ansicht merkt sich im Entwurf Position und Zoom. Ein Lesezeichen folgt einem Element an seine aktuelle Position. Beide sind zunächst persönlich. Die Rahmenübersicht folgt dem Boardinhalt.
 
@@ -64,5 +67,6 @@ Die gemeinsame Bedienung wird wiederverwendet. BPMN, Ausführung und Überwachun
 - [14 · Backlog aus Karten entwerfen](issues/14-backlog-entwurf.md)
 - [15 · Sessions im Rahmen bedienen](issues/15-sessionkarten.md)
 - [16 · Aufgaben verteilen und Ergebnisse übergeben](issues/16-uebergaben.md)
+- [17 · Übergaben je Verbindung steuern](issues/17-uebergaberegeln.md)
 
 [Editor im Clickdummy](../whiteboards/prototype/bibliothek/clickdummy.html#editor)
