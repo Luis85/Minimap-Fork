@@ -14,6 +14,8 @@ import { useMessages } from '../../composables/use-i18n'
 import { focusMenuOpener } from '../../composables/use-menu-focus'
 import { toMenuItems, type MenuItem } from '../../menus/menu-items'
 import { useSessionsStore } from '../../stores/sessions'
+import { useStudioIdeasStore } from '../../stores/studio-ideas'
+import StudioIdeas from './StudioIdeas.vue'
 import { useStudioStore } from '../../stores/studio'
 import { studioRow } from '../../studio/studio-rows'
 import AppIcon from '../ui/AppIcon.vue'
@@ -22,6 +24,7 @@ import StudioPrototypeRow from './StudioPrototypeRow.vue'
 
 const t = useMessages()
 const studio = useStudioStore()
+const ideas = useStudioIdeasStore()
 const sessions = useSessionsStore()
 const list = useTemplateRef('list')
 
@@ -103,70 +106,76 @@ defineExpose({ focusList })
 
 <template>
   <div class="studio-panel">
-    <div class="head">
-      <h2 class="heading">{{ t.studio.heading }}</h2>
-      <button
-        type="button"
-        class="icon-button square"
-        :aria-label="t.studio.add"
-        :title="t.studio.add"
-        aria-haspopup="menu"
-        @click="showAddMenu"
-      >
-        <AppIcon name="plus" />
+    <StudioIdeas v-if="ideas.visible" />
+    <template v-else>
+      <button type="button" class="button idea-entry" data-idea-open @click="ideas.show()">
+        {{ ideas.pending ? t.studio.ideas.running : t.studio.ideas.heading }}
       </button>
-    </div>
-    <div ref="list" class="scroller" @keydown="onKeydown">
-      <div v-for="[key, job] in studio.repairs" :key="key" class="problem" role="status">
-        <p>{{ t.studio.start.pending }} {{ job.session }}</p>
+      <div class="head">
+        <h2 class="heading">{{ t.studio.heading }}</h2>
         <button
           type="button"
-          class="button"
-          :disabled="studio.linking.has(key)"
-          data-retry-assignment
-          @click="studio.retryLink(key)"
+          class="icon-button square"
+          :aria-label="t.studio.add"
+          :title="t.studio.add"
+          aria-haspopup="menu"
+          @click="showAddMenu"
         >
-          {{ t.studio.start.retry }}
+          <AppIcon name="plus" />
         </button>
       </div>
-      <p v-if="!rows.length && !unset.length" class="empty">{{ t.studio.empty }}</p>
-      <ul v-if="rows.length" class="side-items" :aria-label="t.studio.heading">
-        <StudioPrototypeRow
-          v-for="row in rows"
-          :key="row.id"
-          :row="row"
-          :current="studio.selected === row.id"
-          @open="studio.open(row.id)"
-          @menu="(x, y, opener) => showMenu(row.id, x, y, opener)"
-        />
-      </ul>
-      <template v-if="unset.length">
-        <h3 id="studio-unset" class="side-section">{{ t.studio.unset(unset.length) }}</h3>
-        <ul class="side-items" aria-labelledby="studio-unset">
-          <li
-            v-for="clickdummy in unset"
-            :key="clickdummy.path"
-            class="unset"
-            tabindex="0"
-            data-studio-unset
-            @click="studio.openUnset(clickdummy)"
-            @keydown.enter.prevent="studio.openUnset(clickdummy)"
+      <div ref="list" class="scroller" @keydown="onKeydown">
+        <div v-for="[key, job] in studio.repairs" :key="key" class="problem" role="status">
+          <p>{{ t.studio.start.pending }} {{ job.session }}</p>
+          <button
+            type="button"
+            class="button"
+            :disabled="studio.linking.has(key)"
+            data-retry-assignment
+            @click="studio.retryLink(key)"
           >
-            <span class="name">{{ clickdummy.area }} · {{ clickdummy.topic }}</span>
-            <span class="path" :title="clickdummy.path">{{ clickdummy.path }}</span>
-          </li>
+            {{ t.studio.start.retry }}
+          </button>
+        </div>
+        <p v-if="!rows.length && !unset.length" class="empty">{{ t.studio.empty }}</p>
+        <ul v-if="rows.length" class="side-items" :aria-label="t.studio.heading">
+          <StudioPrototypeRow
+            v-for="row in rows"
+            :key="row.id"
+            :row="row"
+            :current="studio.selected === row.id"
+            @open="studio.open(row.id)"
+            @menu="(x, y, opener) => showMenu(row.id, x, y, opener)"
+          />
         </ul>
-      </template>
-      <template v-if="problems.length">
-        <h3 id="studio-problems" class="side-section">{{ t.studio.problems(problems.length) }}</h3>
-        <ul class="side-items" aria-labelledby="studio-problems">
-          <li v-for="problem in problems" :key="problem.file" class="problem">
-            <span class="path" :title="problem.file">{{ problem.file }}</span>
-            <span class="reason">{{ t.studio.problem[problem.reason] }}</span>
-          </li>
-        </ul>
-      </template>
-    </div>
+        <template v-if="unset.length">
+          <h3 id="studio-unset" class="side-section">{{ t.studio.unset(unset.length) }}</h3>
+          <ul class="side-items" aria-labelledby="studio-unset">
+            <li
+              v-for="clickdummy in unset"
+              :key="clickdummy.path"
+              class="unset"
+              tabindex="0"
+              data-studio-unset
+              @click="studio.openUnset(clickdummy)"
+              @keydown.enter.prevent="studio.openUnset(clickdummy)"
+            >
+              <span class="name">{{ clickdummy.area }} · {{ clickdummy.topic }}</span>
+              <span class="path" :title="clickdummy.path">{{ clickdummy.path }}</span>
+            </li>
+          </ul>
+        </template>
+        <template v-if="problems.length">
+          <h3 id="studio-problems" class="side-section">{{ t.studio.problems(problems.length) }}</h3>
+          <ul class="side-items" aria-labelledby="studio-problems">
+            <li v-for="problem in problems" :key="problem.file" class="problem">
+              <span class="path" :title="problem.file">{{ problem.file }}</span>
+              <span class="reason">{{ t.studio.problem[problem.reason] }}</span>
+            </li>
+          </ul>
+        </template>
+      </div>
+    </template>
     <ContextMenu
       v-if="menu"
       :key="menu.id"
@@ -187,6 +196,9 @@ defineExpose({ focusList })
   min-height: 0;
 }
 
+.idea-entry {
+  margin: 4px 12px 12px;
+}
 .head {
   display: flex;
   flex-shrink: 0;

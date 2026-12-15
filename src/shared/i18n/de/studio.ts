@@ -8,6 +8,47 @@ import type { StudioRefusal } from '../../studio/studio-refusal'
 import type { ApprovalEnd, ApproveReason, CHECK_OFF_REASONS, CheckScope } from '../../studio/check-tab'
 
 export const studio = {
+  ideas: {
+    heading: 'Idee ausprobieren',
+    close: 'Zurück zu Prototypen',
+    idea: 'Deine Idee',
+    placeholder: 'Was soll jemand ausprobieren können?',
+    feedback: 'Was soll sich ändern?',
+    next: 'Nächste Version erstellen',
+    create: 'Clickdummy erstellen',
+    fresh: 'Neue Idee',
+    retry: 'Erneut versuchen',
+    cancel: 'Abbrechen',
+    running: 'Entwurf entsteht …',
+    waiting: 'Warte auf Freigabe …',
+    history: 'Verlauf',
+    research: 'Annahmen parallel mit KI prüfen',
+    off: 'Recherche aus',
+    add: 'Ins Feedback übernehmen',
+    stop: 'Recherche abbrechen',
+    status: {
+      done: 'Recherche abgeschlossen',
+      running: 'Recherche läuft',
+      cancelled: 'Recherche abgebrochen',
+      failed: 'Recherche fehlgeschlagen'
+    },
+    error: {
+      auth: 'Anmeldung erforderlich',
+      denied: 'Nicht freigegeben',
+      cancelled: 'Abgebrochen',
+      failed: 'Erstellung fehlgeschlagen',
+      storage: 'Speichern fehlgeschlagen',
+      busy: 'Ein Entwurf wird bereits erstellt',
+      missing: 'Ausgangsversion fehlt',
+      sensitive: 'Vertrauliche Angaben entfernen',
+      invalid: 'Ungültiger Entwurf oder ungültige Eingabe',
+      unavailable: 'Modell nicht verfügbar'
+    },
+    prototype: (n: number, idea: string) => `v${n} · ${idea.replace(/\s+/gu, ' ')}`,
+    version: (n: number) => `Version ${n}`,
+    change: (from: number, to: number) => `v${from} → v${to}`,
+    historyFailed: 'Verlauf nicht verfügbar'
+  },
   heading: 'Prototypen',
   add: 'Prototyp hinzufügen',
   empty: 'Keine Prototypen',

@@ -1,6 +1,47 @@
 import type { StudioMessages } from '../de/studio'
 
 export const studio: StudioMessages = {
+  ideas: {
+    heading: 'Try an idea',
+    close: 'Back to prototypes',
+    idea: 'Your idea',
+    placeholder: 'What should someone be able to try?',
+    feedback: 'What should change?',
+    next: 'Create next version',
+    create: 'Create prototype',
+    fresh: 'New idea',
+    retry: 'Try again',
+    cancel: 'Cancel',
+    running: 'Creating prototype…',
+    waiting: 'Waiting for approval…',
+    history: 'History',
+    research: 'Check assumptions with AI in parallel',
+    off: 'Research off',
+    add: 'Add to feedback',
+    stop: 'Cancel research',
+    status: {
+      done: 'Research complete',
+      running: 'Research in progress',
+      cancelled: 'Research cancelled',
+      failed: 'Research failed'
+    },
+    error: {
+      auth: 'Sign-in required',
+      denied: 'Approval declined',
+      cancelled: 'Cancelled',
+      failed: 'Generation failed',
+      storage: 'Could not save',
+      busy: 'Another prototype is in progress',
+      missing: 'Original version missing',
+      sensitive: 'Remove sensitive information',
+      invalid: 'Invalid prototype or input',
+      unavailable: 'Model unavailable'
+    },
+    prototype: (n, idea) => `v${n} · ${idea.replace(/\s+/gu, ' ')}`,
+    version: (n) => `Version ${n}`,
+    change: (from, to) => `v${from} → v${to}`,
+    historyFailed: 'History unavailable'
+  },
   heading: 'Prototypes',
   add: 'Add prototype',
   empty: 'No prototypes',

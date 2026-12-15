@@ -11,6 +11,7 @@ import { useMessages } from '../../composables/use-i18n'
 import { useKeys } from '../../composables/use-keys'
 import { useBrowserMarkingStore } from '../../stores/browser-marking'
 import { useBrowserTabsStore } from '../../stores/browser-tabs'
+import { useStudioIdeasStore } from '../../stores/studio-ideas'
 import { useStudioStore } from '../../stores/studio'
 import { useStudioHandoffsStore } from '../../stores/studio-handoffs'
 import NoteMarkers from './NoteMarkers.vue'
@@ -28,6 +29,7 @@ defineEmits<{ back: [] }>()
 const store = useBrowserTabsStore()
 const marking = useBrowserMarkingStore()
 const studio = useStudioStore()
+const ideas = useStudioIdeasStore()
 const notes = useStudioNotesStore()
 const handoffs = useStudioHandoffsStore()
 const reopenNotes = computed(() => notes.columnClosed && notes.placement === 'column' && !!store.active?.prototypeId)
@@ -101,7 +103,18 @@ useKeys({ 'studio-escape': () => !props.hidden && marking.escape() })
       <div class="state-card">
         <h2>{{ t.browser.empty.title }}</h2>
         <div class="row-buttons">
-          <button type="button" class="button primary open-prototype" @click="studio.showList()">
+          <button
+            type="button"
+            class="button primary"
+            data-idea-open
+            @click="
+              studio.showList();
+              ideas.show()
+            "
+          >
+            {{ t.studio.ideas.heading }}
+          </button>
+          <button type="button" class="button open-prototype" @click="studio.showList()">
             {{ t.browser.empty.open }}
           </button>
           <button type="button" class="button create-prototype" @click="studio.createWithSession()">
