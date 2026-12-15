@@ -186,7 +186,7 @@ describe('watchWorktrees', () => {
     expect(most).toBe(4)
   })
 
-  it('fehlt der Ordner eines fremd gesperrten Eintrags, sagt die Sicht das; eigene und offene nicht', async () => {
+  it('einen fremd gesperrten Eintrag nennt die Sicht, mit und ohne Ordner; eigene und offene nicht', async () => {
     const { memory } = memoryData({ '/repo': { '/repo.worktrees/eigen': { owner: { kind: 'none' } } } })
     const cli = fakeGitCli({
       version: VERSION,
@@ -205,7 +205,7 @@ describe('watchWorktrees', () => {
       ['/repo.worktrees/fremd', true],
       ['/repo.worktrees/eigen', undefined],
       ['/repo.worktrees/offen', undefined],
-      ['/repo.worktrees/da', undefined]
+      ['/repo.worktrees/da', true]
     ])
   })
 

@@ -550,6 +550,166 @@
         }
       ],
       "step": null
+    },
+    {
+      "name": "zusammengeführt, fremd gesperrt: Aufräumen gesperrt",
+      "view": {
+        "state": {
+          "kind": "merged"
+        },
+        "lockedByOther": true
+      },
+      "facts": [
+        {
+          "kind": "merged"
+        },
+        {
+          "kind": "locked-elsewhere"
+        }
+      ],
+      "step": {
+        "id": "worktree-clean-up",
+        "held": {
+          "sessions": 0,
+          "terminals": 0,
+          "lockedByOther": true
+        }
+      }
+    },
+    {
+      "name": "zusammengeführt, fremd gesperrt und eine Session läuft: beide Gründe",
+      "view": {
+        "state": {
+          "kind": "merged"
+        },
+        "lockedByOther": true
+      },
+      "sessions": [
+        "running"
+      ],
+      "facts": [
+        {
+          "kind": "merged"
+        },
+        {
+          "kind": "locked-elsewhere"
+        }
+      ],
+      "step": {
+        "id": "worktree-clean-up",
+        "held": {
+          "sessions": 1,
+          "terminals": 0,
+          "lockedByOther": true
+        }
+      }
+    },
+    {
+      "name": "zusammengeführt neben der Basis, fremd gesperrt: Entfernen gesperrt",
+      "view": {
+        "state": {
+          "kind": "merged"
+        },
+        "offBase": {
+          "mainBranch": "feature-x"
+        },
+        "lockedByOther": true
+      },
+      "facts": [
+        {
+          "kind": "merged-into",
+          "base": "main"
+        },
+        {
+          "kind": "main-folder-on",
+          "branch": "feature-x"
+        },
+        {
+          "kind": "locked-elsewhere"
+        }
+      ],
+      "step": {
+        "id": "worktree-remove",
+        "held": {
+          "sessions": 0,
+          "terminals": 0,
+          "lockedByOther": true
+        }
+      }
+    },
+    {
+      "name": "Commits voraus, Ticket erledigt, fremd gesperrt: Zusammenführen geht",
+      "view": {
+        "state": {
+          "kind": "ahead",
+          "commits": 2
+        },
+        "behind": 1,
+        "lockedByOther": true
+      },
+      "ticket": "done",
+      "facts": [
+        {
+          "kind": "ahead",
+          "commits": 2
+        },
+        {
+          "kind": "ticket",
+          "progress": "done"
+        },
+        {
+          "kind": "behind",
+          "commits": 1
+        },
+        {
+          "kind": "locked-elsewhere"
+        }
+      ],
+      "step": {
+        "id": "worktree-merge"
+      }
+    },
+    {
+      "name": "offene Änderungen, fremd gesperrt: nur das Wort",
+      "view": {
+        "state": {
+          "kind": "dirty"
+        },
+        "lockedByOther": true
+      },
+      "facts": [
+        {
+          "kind": "dirty"
+        },
+        {
+          "kind": "locked-elsewhere"
+        }
+      ],
+      "step": null
+    },
+    {
+      "name": "nicht vorbereitet, fremd gesperrt: Vorbereiten geht, es entfernt nichts",
+      "view": {
+        "state": {
+          "kind": "clean"
+        },
+        "unprepared": true,
+        "lockedByOther": true
+      },
+      "facts": [
+        {
+          "kind": "clean"
+        },
+        {
+          "kind": "unprepared"
+        },
+        {
+          "kind": "locked-elsewhere"
+        }
+      ],
+      "step": {
+        "id": "worktree-prepare"
+      }
     }
   ]
 }

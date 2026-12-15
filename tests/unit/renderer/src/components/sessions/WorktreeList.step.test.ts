@@ -182,4 +182,10 @@ describe('Zustand im Reiter (worktree-management/24, 28)', () => {
     expect(item.findAll('.state.missing').map((one) => one.text())).toEqual(['fehlt'])
     expect(word()).toBeUndefined()
   })
+
+  it('zusammengeführt mit fremder Sperre: das Wort bei den Angaben und als Grund am Schritt', async () => {
+    const { facts, word } = await row({ ...done, lockedByOther: true })
+    expect(facts()).toEqual(['zusammengeführt', 'fremd gesperrt'])
+    expect(word()).toBe('Aufräumen · fremd gesperrt')
+  })
 })

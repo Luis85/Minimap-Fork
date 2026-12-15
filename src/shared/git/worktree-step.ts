@@ -22,6 +22,8 @@ export interface WorktreeOffers {
   prepare: 'offered' | 'blocked' | 'none'
   /** Was den Worktree hält; `ending` nennt die Rückfrage unter „Wird beendet“. */
   holds: WorktreeHolds
+  /** Fremd gesperrt: hält Aufräumen und Entfernen, nicht „Vorbereiten“. */
+  lockedByOther: boolean
 }
 
 /**
@@ -30,16 +32,18 @@ export interface WorktreeOffers {
  * Sessions, die im Raster stehen (`running`), und den offenen Terminals darin.
  */
 export function worktreeOffers(
-  worktree: Pick<WorktreeView, 'state' | 'offBase' | 'unprepared' | 'branch'>,
+  worktree: Pick<WorktreeView, 'state' | 'offBase' | 'unprepared' | 'branch' | 'lockedByOther'>,
   running: readonly HeldSession[],
   openShells: number
 ): WorktreeOffers {
   const holds = worktreeHolds(running, openShells)
-  const facts = { baseCheckedOut: !worktree.offBase, ...holds }
+  const lockedByOther = worktree.lockedByOther === true
+  const facts = { baseCheckedOut: !worktree.offBase, ...holds, lockedByOther }
   return {
     cleanUp: cleanUpOffer(worktree.state, facts),
     remove: removeOffer(worktree.state, { ...facts, detached: worktree.branch === null }),
     holds,
+    lockedByOther,
     prepare: prepareOffer(worktree, holds)
   }
 }
@@ -58,8 +62,8 @@ type WorktreeStepId = Extract<
   'worktree-prepare' | 'worktree-merge' | 'worktree-clean-up' | 'worktree-remove' | 'worktree-remove-entry'
 >
 
-/** Warum eine Aktion gesperrt ist: so viele Sessions und Terminals halten den Worktree. */
-type Held = Pick<WorktreeHolds, 'sessions' | 'terminals'>
+/** Warum eine Aktion gesperrt ist: so viele Sessions und Terminals halten den Worktree, oder eine fremde Sperre. */
+export type Held = Pick<WorktreeHolds, 'sessions' | 'terminals'> & { lockedByOther?: true }
 
 export interface WorktreeStep {
   id: WorktreeStepId
@@ -71,15 +75,19 @@ export interface WorktreeStep {
  * Was die Aktion `id` sperrt; `undefined`, wenn sie nicht gesperrt ist. „Vorbereiten“
  * sperren auch freie Sessions: Es fragt nicht und beendet nichts.
  */
-export function heldBy(id: string, { cleanUp, remove, prepare, holds }: WorktreeOffers): Held | undefined {
+export function heldBy(
+  id: string,
+  { cleanUp, remove, prepare, holds, lockedByOther }: WorktreeOffers
+): Held | undefined {
   const offer = new Map<string, string>([
     ['worktree-clean-up', cleanUp],
     ['worktree-remove', remove],
     ['worktree-prepare', prepare]
   ]).get(id)
   if (offer !== 'blocked') return undefined
-  const free = id === 'worktree-prepare' ? holds.ending.length : 0
-  return { sessions: holds.sessions + free, terminals: holds.terminals }
+  const { sessions, terminals } = holds
+  if (id === 'worktree-prepare') return { sessions: sessions + holds.ending.length, terminals }
+  return { sessions, terminals, ...(lockedByOther && { lockedByOther }) }
 }
 
 /** Nach der Vorbereitung: aufräumen, entfernen (Basis nicht im Hauptordner), zusammenführen oder nichts. */
