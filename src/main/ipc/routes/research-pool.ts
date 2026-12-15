@@ -1,6 +1,7 @@
 import {
   researchPool,
   type ResearchLink,
+  type InsightDraft,
   type ResearchDraft,
   type ResearchResult
 } from '../../../shared/contract/research-pool'
@@ -16,7 +17,7 @@ export function routeResearchPool(
   data: AppData,
   registry: Pick<WindowRegistry, 'environmentOf'>
 ): Disposable {
-  function access(sender: Page, expected: string, draft?: ResearchDraft | ResearchLink): ResearchResult {
+  function access(sender: Page, expected: string, draft?: ResearchDraft | ResearchLink | InsightDraft): ResearchResult {
     const path = registry.environmentOf(sender)?.path
     if (!path || path !== expected) return { reason: 'unavailable' }
     return accessResearchPool(data, path, draft)
@@ -25,6 +26,7 @@ export function routeResearchPool(
   return router.area(researchPool, {
     list: ({ environment }, sender) => access(sender, environment),
     create: ({ environment, ...draft }, sender) => access(sender, environment, draft),
+    insight: ({ environment, ...draft }, sender) => access(sender, environment, draft),
     link: ({ environment, ...link }, sender) => access(sender, environment, link)
   })
 }

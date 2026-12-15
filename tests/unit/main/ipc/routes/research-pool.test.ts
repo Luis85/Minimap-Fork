@@ -179,3 +179,20 @@ it('verknüpft B-02 ohne Kopien je Profil und löst jede Zuordnung getrennt', as
   expect(await link(jan, false)).toEqual({ notes: [{ ...note, personaIds: [] }] })
   expect(await readFile(file, 'utf8')).toBe(content)
 })
+
+it('hält Erkenntnisse mit lokalen Quellen über einen Neustart getrennt vom Projekt', async () => {
+  const { call } = setup()
+  const result = await call(researchPool.create, { environment, ...draft }, page)
+  if ('reason' in result || !result.notes[0]) throw new Error('Notiz fehlt')
+  const noteIds = [result.notes[0].id]
+  const input = { environment, noteIds, text: 'Bestätigung fehlt' }
+  const saved = await call(researchPool.insight, input, page)
+  expect(saved).toMatchObject({ notes: result.notes, insights: [{ noteIds, text: input.text }] })
+  await expect(call(researchPool.insight, { ...input, text: ' ' }, page)).rejects.toThrow()
+  await expect(call(researchPool.insight, { ...input, noteIds: [...noteIds, ...noteIds] }, page)).rejects.toThrow()
+  expect(await call(researchPool.insight, { ...input, noteIds: [crypto.randomUUID()] }, page)).toEqual({
+    reason: 'failed'
+  })
+  expect(await setup().call(researchPool.list, { environment }, page)).toEqual(saved)
+  expect(await readdir(environment)).toEqual([])
+})

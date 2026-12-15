@@ -61,6 +61,35 @@ export const useStudioIdeasStore = defineStore('studio-ideas', () => {
     const source = tabs.active?.source
     return source?.kind === 'file' ? source.path : undefined
   })
+  const feedbackTarget = computed(() => {
+    const row = listed.value
+    if (!row || pending.value || tabs.active?.problem || path.value !== row.version.path) return
+    return {
+      id: row.version.id,
+      idea: row.version.idea,
+      number: row.number,
+      environment: env.environment?.path,
+      tab: tabs.active
+    }
+  })
+  function confirmVersion(versions: IdeaVersion[], id: string) {
+    return versions.some((row) => row.id === id && row.path === path.value)
+  }
+  async function appendFeedback(
+    target: NonNullable<typeof feedbackTarget.value>,
+    text: string,
+    valid: () => boolean = () => true
+  ) {
+    const value = [draft.value, text].filter(Boolean).join('\n')
+    if (!text.trim() || value.length > 4000 || feedbackTarget.value !== target) return false
+    const before = draft.value
+    const result = await api.ideation.history().catch(failed)
+    if ('reason' in result || !confirmVersion(result.versions, target.id)) return false
+    if (!valid() || feedbackTarget.value !== target || draft.value !== before) return false
+    draft.value = value
+    visible.value = true
+    return true
+  }
   let initialPath: string | undefined
   function followTab(): void {
     const match = versions.value.find((item) => item.path === path.value)
@@ -216,6 +245,8 @@ export const useStudioIdeasStore = defineStore('studio-ideas', () => {
   )
 
   return {
+    feedbackTarget,
+    appendFeedback,
     visible,
     rows,
     current,

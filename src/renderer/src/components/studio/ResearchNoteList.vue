@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useResearchPoolStore } from '../../stores/research-pool'
 import { usePersonasStore } from '../../stores/personas'
+import ResearchInsights from './ResearchInsights.vue'
 import AppIcon from '../ui/AppIcon.vue'
 
 defineEmits<{ start: [] }>()
@@ -12,7 +13,7 @@ const t = useMessages()
 const words = computed(() => t.value.studio.pool)
 </script>
 <template>
-  <p v-if="pool.pending" role="status">{{ words.loading }}</p>
+  <p v-if="pool.pending && !pool.notes.length" role="status">{{ words.loading }}</p>
   <template v-else-if="pool.error">
     <p role="alert" data-research-error><strong>{{ words.readError }}</strong> {{ words.error[pool.error] }}</p>
     <button type="button" class="button" data-research-retry @click="pool.show()">{{ words.retry }}</button>
@@ -22,10 +23,11 @@ const words = computed(() => t.value.studio.pool)
       <h3>{{ words.empty }}</h3>
       <p class="quiet">{{ words.local }}</p>
     </template>
-    <button type="button" class="button primary" data-research-new @click="$emit('start')">
+    <button type="button" class="button primary" data-research-new :disabled="pool.pending" @click="$emit('start')">
       <AppIcon name="plus" />{{ words.add }}
     </button>
     <template v-if="pool.notes.length">
+      <ResearchInsights />
       <div class="actions">
         <strong role="status">{{
           pool.filter === 'unassigned' ? words.unassignedCount(pool.filtered.length) : words.count(pool.filtered.length)
