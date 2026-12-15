@@ -1,4 +1,5 @@
 import { computed, shallowRef, watch } from 'vue'
+import { useReviewChatStore } from '../stores/review-chat'
 import { useWorkflowSessionsStore } from '../stores/workflow-sessions'
 import { api } from '../app/api'
 import { compareAssignment } from '../../../shared/workflow/assignment'
@@ -16,6 +17,8 @@ export function useReviewOverview(
   notesOpen: () => boolean
 ) {
   const sessions = useWorkflowSessionsStore()
+  const chats = useReviewChatStore()
+  const question = computed(() => chats.waiting(props.ticket.path)[0])
   const waiting = computed(() => {
     const running = sessions.runningSessionOf(props.ticket)
     return running?.status === 'needs-you' ? running : undefined
@@ -47,7 +50,7 @@ export function useReviewOverview(
   const extras = useExtraChanges(() => props.ticket, scope, changes, notes)
   const options = computed<ReviewOptions>(() => {
     const findings = [...(repeats.options.findings ?? [])]
-    if (waiting.value) findings.push('question')
+    if (waiting.value || question.value) findings.push('question')
     if (extras.open.length) findings.push('unassigned')
     return { ...repeats.options, findings }
   })
@@ -59,5 +62,5 @@ export function useReviewOverview(
     const confirmed = withConfirmations(options.value, guide, props.ticket, changes.details?.head ?? null)
     return reviewOverview(props.ticket, changes.details ?? null, differences.value.length > 0, confirmed)
   })
-  return { scope, differences, model, changes, waiting, extras, notes, repeats, guide }
+  return { scope, differences, model, changes, waiting, question, extras, notes, repeats, guide }
 }

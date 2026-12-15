@@ -13,7 +13,21 @@ export const reviewEvent = v.pipe(
   v.strictObject({ kind: v.literal('review'), ...journalEntry.entries }),
   v.check((entry) => v.is(journalEntry, entry))
 )
-const thread = v.object({ reference, events: v.pipe(v.array(reviewEvent), v.nonEmpty()) })
+export const reviewQuestion = v.strictObject({
+  path: ticket,
+  recipient: v.pipe(v.string(), v.regex(/^agent:[a-z0-9]+(?:-[a-z0-9]+)*$/)),
+  body: v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(65536)),
+  requestId: inboxIdSchema,
+  reference: v.optional(reference)
+})
+export type ReviewQuestion = v.InferOutput<typeof reviewQuestion>
+const thread = v.object({
+  reference,
+  events: v.array(reviewEvent),
+  chatId: v.optional(inboxIdSchema),
+  pending: v.optional(reviewQuestion)
+})
+export type ReviewThread = v.InferOutput<typeof thread>
 const unavailable = v.object({ reason: v.literal('unavailable') })
 export const reviewThreadsReply = v.union([v.object({ threads: v.array(thread) }), unavailable])
 export const reviewThreadReply = v.union([

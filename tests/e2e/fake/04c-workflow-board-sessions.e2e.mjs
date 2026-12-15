@@ -16,6 +16,7 @@ import {
 } from '../support/harness.mjs'
 import { host } from '../support/driver.mjs'
 import { confirmParallel, project, backToGrid, showFeatures } from './support/shared.mjs'
+import { inboxFixture, qaAgent, openInbox, snapshot } from './support/inbox-fixture.mjs'
 import { nordlicht } from './support/nordlicht.mjs'
 import {
   agentsFile,
@@ -33,6 +34,50 @@ import {
 nordlicht(({ openProject }) => {
   test.describe('Workflow-Board (workflow-board/09)', () => {
     useBoardTickets()
+
+    test('behält Prüfnotiz, Frage und Textauswahl beim Wechsel zwischen Rückgabe und Prüfchat', async () => {
+      const files = inboxFixture()
+      try {
+        await files.profile(qaAgent, undefined, { activation: 'manual' })
+        await writeFile(
+          ticket('04-rueckfrage.md'),
+          '---\nstage: verify\n---\n# 04: Rückfrage\n\n**Status:** ready-for-agent\n'
+        )
+        await openProject()
+        await showFeatures()
+        await find('button.review-row*=Rückfrage').click()
+        await find('.review-tabs button*=Prüfnotizen').click()
+        await find('button.add-note').click()
+        await find('.note-editor textarea').fill('Position prüfen')
+        await find('.save-note').click()
+        await find('.note-chat').click()
+        await expect(find('.review-chat [data-event]')).toBeFocused()
+        const before = (await snapshot()).threads.length
+        await find('.review-chat select').selectOption({ value: qaAgent })
+        await find('.review-chat textarea').fill('Welche Position gilt?')
+        await find('.review-chat button[type="submit"]').click()
+        await expect(find('.review-chat')).toContainText('Antwort ausstehend')
+        expect((await snapshot()).threads).toHaveLength(before + 1)
+        await find('.close-review-chat').click()
+        await find('button.return-ticket').click()
+        await find('textarea.rework-task').fill('Bitte korrigieren')
+        await find('textarea.rework-task').evaluate((area) => area.setSelectionRange(2, 5))
+        await find('.waiting-review button').click()
+        await expect(find('.review-chat [data-event]:focus')).toContainText('Welche Position gilt?')
+        await find('.close-review-chat').click()
+        await expect(find('textarea.rework-task')).toHaveValue('Bitte korrigieren')
+        await expect(find('textarea.rework-task')).toBeFocused()
+        expect(await find('textarea.rework-task').evaluate((area) => [area.selectionStart, area.selectionEnd])).toEqual(
+          [2, 5]
+        )
+        await find('.cancel-decision').click()
+        await openInbox()
+        await find('.review-threads .waiting-review button').click()
+        await expect(find('.review-chat')).toContainText('Position prüfen')
+      } finally {
+        await files.cleanup()
+      }
+    })
 
     test('gibt erst nach bestätigtem Schreiben zurück und startet höchstens eine neue Nacharbeit', async () => {
       const agents = await readFile(agentsFile, 'utf8')
