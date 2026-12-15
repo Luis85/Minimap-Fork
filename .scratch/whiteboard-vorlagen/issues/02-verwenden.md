@@ -10,6 +10,8 @@
 
 ## Abnahmekriterien
 
+- [ ] Eine statische Vorlage zeigt nur Name, Gruppe, Vorlage und Vorschau. „Erstellen“ öffnet das Board unmittelbar.
+- [ ] Auch bei einer Arbeitsvorlage bleibt der Arbeitsablauf zunächst aus. Ohne ausdrückliche Auswahl entstehen weder Rollen noch Tickets oder Sessions.
 - [ ] Die Kopie hat einen eigenen Namen und lässt sich unabhängig bearbeiten.
 - [ ] Fehlende Vorlagen führen zu einer neuen Auswahl ohne Datenverlust.
 

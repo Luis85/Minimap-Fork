@@ -1751,6 +1751,16 @@ dialog.modal-dialog:has(.bl-actions,.changes,.drafts){width:min(560px,96vw)}
 .rule-info{font-size:13px;color:var(--muted)}
 .statusbar .attention{color:var(--amber)}
 @media(max-width:850px){.statusbar:has(.handoff-list) .zoom{gap:2px}.handoff-list{font-size:12px}}
+
+.role{margin-bottom:6px}
+.role summary{font-weight:550}
+.role summary small{float:right;font-weight:400}
+.role label{margin:10px 0}
+.role input,.role select,.work-target input,.work-target select{min-width:0;width:100%}
+.work-target[hidden]{display:none}
+#sample .choice{margin:12px 0 0}
+dialog.modal-dialog:has(.role) form footer{position:sticky;bottom:-22px;background:var(--surface);padding:10px 0}
+dialog.modal-dialog:has(.role) summary{list-style-position:inside}
 </style>
 <div id="app"></div><dialog class="modal-dialog"></dialog>
 <script>
@@ -1792,6 +1802,7 @@ function changeProfile() {
       ),
     },
   )
+  for (const board of project.items) graph(board)
   project.profiles.delete(profile)
   project.query = ''
   project.open = 0
@@ -2579,8 +2590,8 @@ function seed(mode = '') {
       group: [0, 0, 0, 1, 2, -1, 1, -1, -1][i],
 
       tpl: i >= 6,
-      layout: i % 4,
-      notes: samples[i].split('|').map((text, k) => ({ text, ...position(i % 4, k) })),
+      layout: i === 8 ? 1 : i % 4,
+      notes: samples[i].split('|').map((text, k) => ({ text, ...position(i === 8 ? 1 : i % 4, k) })),
     })
   }
   if (S.space === 'personal') {
@@ -2610,6 +2621,7 @@ function seed(mode = '') {
     S.parents = []
   }
   if (S.space === 'project') {
+    S.items[8].work = starter()
     const b = S.items[0]
     b.notes = [
       { kind: 'link', ref: 0, text: 'Whiteboards #04', x: 3, y: 7 },
@@ -2769,7 +2781,9 @@ function tile(x) {
         '<b class="cut">' +
         esc(x.name) +
         '</b><small class="cut">' +
-        (x.tpl ? x.notes.length + ' Karten' : esc(groupName(x.group) || 'Ohne Gruppe')) +
+        (x.tpl
+          ? x.notes.length + ' Karten' + (x.work ? ' · Arbeitsablauf optional' : '')
+          : esc(groupName(x.group) || 'Ohne Gruppe')) +
         '</small>',
       'open:' + x.id,
       '',
@@ -3133,6 +3147,25 @@ const snapshot = {
         "whiteboard-canvas/02"
       ],
       "body": "Beim Erstellen zwischen leerer Canvas und einer Vorschau aus der Vorlagenbibliothek wählen."
+    },
+    "whiteboard-vorlagen/03": {
+      "title": "Arbeitsablauf an einer Vorlage einrichten",
+      "status": "needs-triage",
+      "blocks": [
+        "whiteboard-vorlagen/01",
+        "whiteboard-canvas/17"
+      ],
+      "body": "Über das Vorlagenmenü einen optionalen Arbeitsablauf ergänzen, bearbeiten oder unabhängig vom Layout entfernen."
+    },
+    "whiteboard-vorlagen/04": {
+      "title": "Arbeitsvorlage prüfen und anwenden",
+      "status": "needs-triage",
+      "blocks": [
+        "whiteboard-vorlagen/02",
+        "whiteboard-vorlagen/03",
+        "whiteboard-canvas/14"
+      ],
+      "body": "Einen vorbereiteten Ablauf beim Erstellen bewusst hinzunehmen, anpassen und vor der Übernahme prüfen."
     }
   }
 }
@@ -3653,6 +3686,8 @@ const references = [
 ]
 const inks = ['--muted', '--stage-teal', '--stage-violet', '--stage-orchid', '--stage-moss']
 function graph(b) {
+  for (const n of b.notes)
+    if (n.session && n.role && !S.crew[n.session]) S.crew[n.session] = freshRole(n.role)
   for (const n of b.notes) n.uid ??= crypto.randomUUID()
   b.edges ??= b.layout === 1 ? [] : b.notes.slice(1).map((_, i) => [i, i + 1])
   b.lines ??= []
@@ -3822,7 +3857,7 @@ function changeEdge(form) {
   }
   const previous = b.edges[k][2]
   b.edges[k][2] = { ...previous, ...Object.fromEntries(new FormData(form)) }
-  if(previous?.type !== b.edges[k][2].type) delete b.edges[k][2].routeId
+  if (previous?.type !== b.edges[k][2].type) delete b.edges[k][2].routeId
   if (document.activeElement?.name === 'type') return refresh(b)
   $('.wall .paths g').innerHTML = lines(b)
   paint(b)
@@ -4962,6 +4997,7 @@ document.addEventListener('pointerdown', (e) => {
 })
 
 function boardPage(b) {
+  graph(b)
   const v = viewState(b)
   if (!v.manualZoom) {
     const available = innerWidth - (innerWidth <= 850 || S.wide ? 60 : 284) - (S.panel ? 252 : 0)
@@ -5246,6 +5282,9 @@ function transfer(board, moving) {
         return invalid()
       const group = +f.get('group')
       const next = { ...structuredClone(board), name, group, id: ++target.id }
+      for (const n of next.notes)
+        if (n.session && n.role && !target.crew[n.session])
+          target.crew[n.session] = freshRole(n.role)
       target.items.push(next)
       const line = verb + ' · ' + route + ' · ' + board.name + ' → ' + name
       if (moving) {
@@ -5269,15 +5308,352 @@ function transfer(board, moving) {
     },
   )
 }
+function starter() {
+  return {
+    topic: '',
+    roles: [
+      { name: 'Planung', provider: 'Claude Code', task: 'Anforderungen für {{Thema}} klären' },
+      {
+        name: 'Umsetzung',
+        provider: 'Codex',
+        task: '{{Thema}} umsetzen',
+        mode: 'review',
+        check: 'done',
+      },
+      {
+        name: 'Abnahme',
+        provider: 'Claude Code',
+        task: '{{Thema}} prüfen',
+        mode: 'manual',
+        check: 'passed',
+      },
+    ],
+    tickets: false,
+    epic: '',
+    feature: '{{Thema}}',
+  }
+}
+function layoutCopy(base) {
+  if (!base) return { notes: [], edges: [], lines: [], layout: 0 }
+  const doc = graph(structuredClone(base))
+  for (const n of doc.notes) {
+    if (n.ref != null) {
+      n.kind = 'text'
+      n.text = n.text || references[n.ref]?.[0] || ''
+    }
+    for (const k of ['uid', 'ref', 'session', 'role', 'ticket', 'epicId', 'featureId']) delete n[k]
+  }
+  for (const [, , m] of doc.edges)
+    if (m) {
+      delete m.routeId
+      delete m.assignment
+    }
+  return { notes: doc.notes, edges: doc.edges, lines: doc.lines, layout: base.layout || 0 }
+}
+function saveBoard(board) {
+  S.items.push(board)
+  S.open = board.id
+  S.query = ''
+  S.panel = false
+  if (!board.tpl && !list().includes(board)) S.group = 'all'
+  done(locations[S.space] + (board.tpl ? 'Vorlagen/' : '') + board.name + '.canvas anlegen')
+  if (board.notes.length) frameBox(board, bounds(board), 1)
+}
+function workForm(base, board, initial, editing = false) {
+  const draft = structuredClone(initial || base.work || starter())
+  const providers = { 'Claude Code': 'Claude Code', Codex: 'Codex' }
+  const field = (label, key, value) =>
+    '<label>' + label + '<input required name="' + key + '" value="' + esc(value) + '"></label>'
+  const select = (label, key, items, value) =>
+    '<label>' + label + '<select name="' + key + '">' + options(items, value) + '</select></label>'
+  function draw(open = -1) {
+    const sections = draft.roles
+      .map(
+        (role, i) =>
+          '<details class="role" ' +
+          (i === open ? 'open' : '') +
+          '><summary>' +
+          (i + 1) +
+          ' · ' +
+          esc(role.name) +
+          '<small>' +
+          esc(role.provider) +
+          '</small></summary>' +
+          field('Rolle', 'role' + i, role.name) +
+          select('Agent', 'provider' + i, providers, role.provider) +
+          '<label>Aufgabe<textarea name="task' +
+          i +
+          '" rows="2" required>' +
+          esc(role.task) +
+          '</textarea></label>' +
+          (i
+            ? select(
+                'Übergabe von ' + esc(draft.roles[i - 1].name),
+                'mode' + i,
+                handoffModes,
+                role.mode,
+              ) +
+              select(
+                'Voraussetzung',
+                'check' + i,
+                { done: 'Abgeschlossen', passed: 'Prüfung bestanden' },
+                role.check,
+              )
+            : '') +
+          (draft.roles.length > 1 ? actionButton('Rolle entfernen', 'removeRole:' + i) : '') +
+          '</details>',
+      )
+      .join('')
+    modal(
+      editing ? 'Arbeitsvorlage einrichten' : 'Arbeitsablauf anpassen',
+      '<p class="sub">' +
+        esc(base.name) +
+        '</p>' +
+        (editing ? '' : field('Thema', 'topic', draft.topic || board.name)) +
+        '<h3>Rollen und Aufgaben</h3>' +
+        sections +
+        actionButton('＋ Rolle', 'addRole') +
+        (S.space === 'project'
+          ? '<label class="choice"><input type="checkbox" name="tickets" ' +
+            (draft.tickets ? 'checked' : '') +
+            '>Backlog mit Tickets anlegen</label>' +
+            '<div class="work-target">' +
+            select('Epic', 'epic', { '': 'Neues Epic', ...catalog().epics }, draft.epic) +
+            field('Feature', 'feature', draft.feature) +
+            '</div>'
+          : '') +
+        '<p class="draft-error" role="alert"></p>',
+      editing ? 'Speichern' : 'Vorschau',
+      () => {
+        collect()
+        if (
+          draft.roles.some((r) => !r.name || !r.task) ||
+          (!editing && !draft.topic) ||
+          (draft.tickets && !draft.feature)
+        ) {
+          $('.draft-error').textContent = 'Bitte alle Felder ausfüllen.'
+          return
+        }
+        if (editing) {
+          base.work = draft
+          done('Arbeitsvorlage · ' + base.name)
+          return
+        }
+        workPreview(base, board, draft)
+      },
+    )
+    const form = dlg.querySelector('form')
+    if (!editing) {
+      const back = form.querySelector('footer [data-a="close"]')
+      back.textContent = 'Zurück'
+      back.onclick = event => {
+        event.preventDefault()
+        event.stopPropagation()
+        create(false,base)
+        const simple = dlg.querySelector('form')
+        simple.elements.namedItem('name').value = board.name
+        simple.elements.group.value = String(board.group)
+      }
+    }
+    form.addEventListener(
+      'invalid',
+      (e) => {
+        const section = e.target.closest('details')
+        if (section) section.open = true
+      },
+      true,
+    )
+    const target = form.querySelector('.work-target')
+    if (target) {
+      const toggle = () => {
+        target.hidden = !form.elements.tickets.checked
+        target.querySelector('input').disabled = target.hidden
+      }
+      form.elements.tickets.onchange = toggle
+      toggle()
+    }
+    function collect() {
+      const data = new FormData(form)
+      if (!editing) draft.topic = data.get('topic').trim()
+      draft.tickets = data.has('tickets')
+      draft.epic = data.get('epic') || ''
+      draft.feature = data.get('feature')?.trim() || '{{Thema}}'
+      draft.roles.forEach((role, i) =>
+        Object.assign(role, {
+          name: data.get('role' + i).trim(),
+          task: data.get('task' + i).trim(),
+          provider: data.get('provider' + i),
+          mode: data.get('mode' + i) || 'manual',
+          check: data.get('check' + i) || 'done',
+        }),
+      )
+    }
+    form.querySelectorAll('[data-a^="removeRole:"],[data-a="addRole"]').forEach(
+      (button) =>
+        (button.onclick = (e) => {
+          e.preventDefault()
+          e.stopPropagation()
+          collect()
+          if (button.dataset.a === 'addRole')
+            draft.roles.push({
+              name: 'Neue Rolle',
+              provider: 'Codex',
+              task: '{{Thema}} bearbeiten',
+              mode: 'manual',
+              check: 'done',
+            })
+          else draft.roles.splice(+button.dataset.a.split(':')[1], 1)
+          draw(button.dataset.a === 'addRole' ? draft.roles.length - 1 : -1)
+        }),
+    )
+  }
+  draw()
+}
+function workPreview(base, board, draft) {
+  const fill = (text) =>
+    text.replaceAll('{{Thema}}', () => draft.topic).replaceAll('{{Name}}', () => board.name)
+  const roles = draft.roles.map((r) => ({ ...r, name: fill(r.name), task: fill(r.task) }))
+  const db = structuredClone(catalog())
+  const feature = fill(draft.feature)
+  let epic = draft.epic,
+    key
+  const changes = []
+  if (draft.tickets) {
+    if (!epic) {
+      if (Object.values(db.epics).includes(draft.topic)) {
+        $('.draft-error').textContent =
+          'Dieses Epic existiert bereits. Bitte in der Liste auswählen.'
+        return
+      }
+      epic = crypto.randomUUID()
+      db.epics[epic] = draft.topic
+      changes.push('＋ Epic · ' + draft.topic)
+    } else changes.push('Epic · ' + db.epics[epic])
+    key = Object.keys(db.features).find(
+      (k) => db.features[k].epic === epic && db.features[k].title === feature,
+    )
+    if (!key) {
+      const slug =
+        feature
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-|-$/g, '') || 'feature'
+      key = slug
+      let i = 2
+      while (db.features[key]) key = slug + '-' + i++
+      db.features[key] = { epic, title: feature }
+      changes.push('＋ Feature · ' + feature)
+    } else changes.push('Feature · ' + feature)
+  }
+  roles.forEach((role, i) => {
+    if (draft.tickets) {
+      role.ticket = nextTicket(db, key)
+      db.tickets[role.ticket] = {
+        title: role.task,
+        body: role.task,
+        status: 'needs-triage',
+        blocks: i ? [roles[i - 1].ticket] : [],
+      }
+    }
+    changes.push(
+      (i
+        ? '→ ' + handoffModes[role.mode] + (role.check === 'passed' ? ' nach Prüfung' : '') + '\n'
+        : '') +
+        role.name +
+        ' · ' +
+        role.provider +
+        '\n' +
+        role.task +
+        (role.ticket
+          ? '\n＋ ' + role.ticket + (i ? ' · blockiert durch ' + roles[i - 1].ticket : '')
+          : ''),
+    )
+  })
+  modal(
+    'Vorschau · ' + board.name,
+    '<small>Simulation · Kein automatischer Start</small>' +
+      (roles.some((r,i)=>i && r.mode==='auto') ? '<p>Automatische Übergaben erfordern zunächst eine Freigabe.</p>' : '') +
+      '<div class="changes">' +
+      changes.map((c) => '<p>' + esc(c) + '</p>').join('') +
+      '</div>' +
+      actionButton('Anpassen', 'adjustWork'),
+    'Whiteboard erstellen',
+    () => {
+      board.notes.forEach((n) => (n.text = fill(n.text)))
+      const [x, y, w, h] = bounds(board)
+      const top = board.notes.length ? y + h + 90 : 100,
+        left = board.notes.length ? x : 100
+      board.notes.push({
+        kind: 'frame',
+        text: draft.topic,
+        x: left / 9,
+        y: top / 6,
+        w: roles.length * 405 - 110,
+        h: draft.tickets ? 525 : 290,
+        color: 2,
+      })
+      let last, previousTicket
+      for (const [i, role] of roles.entries()) {
+        const id = crypto.randomUUID()
+        const def = { name: role.name, agent: role.provider, task: role.task }
+        S.crew[id] = freshRole(def)
+        const pos = left + 26 + 405 * i
+        const index =
+          board.notes.push({ ...workerNode(id), role: def, x: pos / 9, y: (top + 92) / 6 }) - 1
+        if (i) {
+          const edge = board.edges.push([last, index, { type: 'blocks' }]) - 1
+          const r = routeFor(board, edge)
+          r.source.rules = {
+            [r.key]: {
+              mode: role.mode,
+              condition: role.check,
+              prompt: role.task,
+              approval: role.mode === 'auto',
+            },
+          }
+        }
+        if (role.ticket) {
+          const t =
+            board.notes.push({
+              kind: 'link',
+              ref: 0,
+              ticket: role.ticket,
+              text: role.task,
+              x: (pos + 27) / 9,
+              y: (top + 372) / 6,
+            }) - 1
+          board.edges.push([index, t, { type: 'implements', assignment: true }])
+          if (i) board.edges.push([previousTicket, t, { type: 'blocks' }])
+          previousTicket = t
+        }
+        last = index
+      }
+      if (draft.tickets) S.tracker = db
+      S.id = board.id
+      saveBoard(board)
+    },
+  )
+  dlg.querySelector('[data-a="adjustWork"]').onclick = (e) => {
+    e.preventDefault()
+    e.stopPropagation()
+    workForm(base, board, draft)
+  }
+}
+function freshRole(def) {
+  return {
+    ...def,
+    state: 'ready',
+    log: ['Aufgabe vorbereitet.'],
+    steps: ['Bearbeitung simuliert.'],
+  }
+}
+
 function create(tpl, source) {
   const templates = list('tpl')
   modal(
-    tpl ? 'Neue Vorlage' : 'Neues Whiteboard',
+    tpl ? (source ? 'Als Vorlage sichern' : 'Neue Vorlage') : 'Neues Whiteboard',
     '<p class="sub">' +
       labels[S.space] +
-      ' · ' +
-      locations[S.space] +
-      (tpl ? 'Vorlagen/' : '') +
       '</p>' +
       input(source?.name || '') +
       (tpl
@@ -5297,34 +5673,40 @@ function create(tpl, source) {
             )
             .join('') +
           '</select></label><div id="sample"></div>'),
-    'Erstellen',
+    tpl ? 'Sichern' : 'Erstellen',
     (f) => {
       const base = tpl ? source : find(f.get('tpl')),
         name = f.get('name').trim()
       if (S.items.some((x) => x.tpl === tpl && x.name.toLowerCase() === name.toLowerCase()))
         return invalid()
-      const x = {
-        id: ++S.id,
+      const board = {
+        id: S.id + 1,
         name,
         group: tpl ? -1 : +f.get('group'),
-
         tpl,
-        notes: structuredClone(base?.notes || []),
-        edges: structuredClone(base ? graph(base).edges : []),
-        lines: structuredClone(base?.lines || []),
-        layout: base?.layout || 0,
+        ...layoutCopy(base),
       }
-      S.items.push(x)
-      S.open = x.id
-      S.query = ''
-      if (!tpl && !list().includes(x)) S.group = 'all'
-      done(locations[S.space] + (tpl ? 'Vorlagen/' : '') + name + '.canvas anlegen')
+      if (!tpl && base?.work && f.has('workflow')) return workForm(base, board)
+      S.id = board.id
+      saveBoard(board)
     },
   )
   if (!tpl) {
     const select = dlg.querySelector('[name=tpl]')
-    select.onchange = () =>
-      ($('#sample').innerHTML = select.value ? preview(find(select.value)) : '')
+    const primary = dlg.querySelector('.primary')
+    select.onchange = () => {
+      const t = find(select.value)
+      primary.textContent = 'Erstellen'
+      $('#sample').innerHTML = t
+        ? preview(t) +
+          (t.work
+            ? '<label class="choice"><input type="checkbox" name="workflow">Arbeitsablauf hinzufügen</label>'
+            : '')
+        : ''
+      const check = dlg.querySelector('[name=workflow]')
+      if (check)
+        check.onchange = () => (primary.textContent = check.checked ? 'Weiter' : 'Erstellen')
+    }
     select.onchange()
   }
 }
@@ -5503,6 +5885,18 @@ function act(action) {
     case 'zoom':
     case 'undo':
       return toolAction(a, id)
+    case 'work':
+      return workForm(x, null, x.work, true)
+    case 'removeWork':
+      return modal(
+        'Arbeitsablauf entfernen?',
+        '<p>Das Layout bleibt erhalten.</p>',
+        'Entfernen',
+        () => {
+          delete x.work
+          done('Arbeitsablauf entfernt')
+        },
+      )
     case 'new':
     case 'template':
     case 'copy':
@@ -5563,6 +5957,8 @@ function act(action) {
             ? '<p>Datei fehlt</p>' + item('Archivieren', 'archive')
             : x.tpl
               ? item('Verwenden', 'new') +
+                item(x.work ? 'Arbeitsablauf bearbeiten' : 'Arbeitsvorlage einrichten', 'work') +
+                (x.work ? item('Arbeitsablauf entfernen', 'removeWork') : '') +
                 item('Umbenennen', 'edit') +
                 item('Vorlage entfernen', 'delete')
               : item(pinned(x) ? 'Loslösen' : 'Anheften', 'pin') +
@@ -5797,7 +6193,7 @@ function start() {
     ]
     if (h.has('uebergabe') || h.has('parallel')) {
       S.crew.build.rules = {
-        [routeFor(b,0).key]: {
+        [routeFor(b, 0).key]: {
           mode: 'review',
           condition: 'done',
           prompt: 'Inspektor in drei Fensterbreiten abnehmen.',
@@ -5806,7 +6202,7 @@ function start() {
       if (h.has('parallel')) {
         b.edges.push([1, 3, { type: 'blocks' }])
         S.crew.design.rules = {
-          [routeFor(b,2).key]: {
+          [routeFor(b, 2).key]: {
             mode: 'auto',
             condition: 'passed',
             prompt: 'Auch die Tastaturbedienung prüfen.',
@@ -5841,6 +6237,8 @@ function start() {
   if (h.has('details') && S.open) act('detail:3')
   if (h.has('jobs') && S.open) act('jobs')
   if (h.has('new')) act('new')
+  if (h.has('layout') && find(7)) create(false, find(7))
+  if (h.has('arbeitsvorlage') && find(9)) create(false, find(9))
   if (h.has('copy') && find(1)) act('duplicate:1')
   if (h.has('move') && find(1)) act('relocate:1')
   if (h.has('panel')) act('panel')

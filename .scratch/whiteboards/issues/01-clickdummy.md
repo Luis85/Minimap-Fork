@@ -10,6 +10,7 @@ description: "Bibliothek, Canvas und Vorlagen im Ribbon gemeinsam durchspielen u
 
 ## Abnahmekriterien
 
+- [ ] Eine Layoutvorlage und der optionale Arbeitsablauf sind getrennt erprobt. Der Standardweg bleibt ohne zusätzliche Konfiguration nutzbar.
 - [ ] Übergabemodi, Freigabe, Ablehnung und der Start nach mehreren Voraussetzungen sind erprobt.
 - [ ] Sessionkarten, Rückfragen, Aufgabenzuweisung, Abhängigkeiten und Ergebnisübergaben sind im gemeinsamen Rahmen erprobt.
 - [ ] Backlog als Rahmen anzeigen, Ticketänderungen und Blocker prüfen und aus Karten neue Strukturen entwerfen.

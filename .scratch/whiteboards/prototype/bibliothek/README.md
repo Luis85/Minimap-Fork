@@ -1,4 +1,10 @@
-# Whiteboards · Runde 15
+# Whiteboards · Runde 16
+
+## Vorlagen
+
+[Entscheidungsbaum](clickdummy.html#layout) direkt erstellen. Auch [Projektstart](clickdummy.html#arbeitsvorlage) öffnet standardmäßig nur das Layout. „Arbeitsablauf hinzufügen“ ist freiwillig. Erst dann folgen Thema, aufklappbare Rollen und die Vorschau. „Zurück“ erhält Name und Gruppe. „Anpassen“ kehrt aus der Vorschau zur Konfiguration zurück.
+
+Unter [Vorlagen](clickdummy.html#templates) über das Kachelmenü einen Ablauf einrichten, bearbeiten oder entfernen. Die Platzhalter `{{Thema}}` und `{{Name}}` werden beim Anwenden des Ablaufs ersetzt. Die Simulation zeigt eine lineare Abfolge und optional ein Feature mit einem Ticket je Rolle. Sie startet keine Session. Beim einfachen Kopieren werden Verknüpfungen zu Textkarten.
 
 ## Übergaben
 
@@ -20,7 +26,7 @@ Zum Vergleich unter „Regel bearbeiten“ den Modus „Automatisch“ einstelle
 
 [Gesamtes Epic](clickdummy.html#epic) · [Bibliothek mit Blockern](clickdummy.html#backlog) · [Entwurf aus Karten](clickdummy.html#entwurf)
 
-Die Simulation enthält einen eingebetteten Stand des Epics Whiteboards mit drei Features und 26 Tickets. Sie liest und schreibt zur Laufzeit keine Projektdateien. Ein neuer Direktlink lädt den Ausgangsstand.
+Die Simulation enthält einen eingebetteten Stand des Epics Whiteboards mit drei Features und 28 Tickets. Sie liest und schreibt zur Laufzeit keine Projektdateien. Ein neuer Direktlink lädt den Ausgangsstand.
 
 1. Das Epic öffnen. Unten „Backlog“ wählen, ein Feature aufklappen und über „Zum Feature“ auf den Rahmen zoomen. Bestehende Tickets werden beim Einfügen übersprungen.
 2. Eine Ticketkarte öffnen. Titel, Beschreibung, Status oder Blocker ändern. Die Vorschau abbrechen oder übernehmen. „Backlog“ bietet auch „Neues Ticket“.
