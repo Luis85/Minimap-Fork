@@ -4,6 +4,7 @@ import type { CheckTabState } from '../studio/check-tab'
 import type { WorkflowRun } from '../workflows/journal'
 import type { ReviewOptions } from './review-overview'
 import type { Ticket } from './model'
+import { planLine } from './check-plan'
 
 const name = v.pipe(v.string(), v.nonEmpty(), v.maxLength(128))
 export const repeatSchema = v.strictObject({
@@ -15,6 +16,27 @@ export const repeatSchema = v.strictObject({
   version: name
 })
 export type RepeatInput = v.InferOutput<typeof repeatSchema>
+export const backgroundStatus = v.object({
+  path: v.string(),
+  hash: v.string(),
+  index: v.pipe(v.number(), v.safeInteger(), v.minValue(0)),
+  state: v.picklist(['pending', 'denied', 'changed', 'unavailable'])
+})
+export type BackgroundStatus = v.InferOutput<typeof backgroundStatus>
+
+/** Mehrere Kriterien können dieselbe Prüfung verlangen. Nur der identische
+ * Plan einschließlich Erwartung und Prüftiefe teilt sich den Lauf. */
+export function planIndexes(ticket: Ticket, index: number) {
+  const plan = ticket.criteria[index]?.plan
+  if (plan?.reference.kind !== 'workflow') return []
+  const line = planLine(plan)
+  return ticket.criteria.flatMap((item, i) => (item.plan && planLine(item.plan) === line ? [i] : []))
+}
+
+export function runningReview(run: WorkflowRun, path: string) {
+  const point = run.checkpoints.at(-1)
+  return run.review?.path === path && !!point && repeatOutcome(point.state.status) === 'running'
+}
 export function repeatInput(ticket: Ticket, index: number, head: string | null | undefined): RepeatInput | undefined {
   const ref = ticket.criteria[index]?.plan?.reference
   if (ref?.kind !== 'workflow' || !head || !isFullHash(head)) return
@@ -57,7 +79,10 @@ export function repetitions(ticket: Ticket, items: readonly { run: WorkflowRun }
     if (!input || !point || run.source || byIndex.has(input.index)) continue
     if (run.approved?.id !== input.id || run.approved.version !== input.version) continue
     if (!matches(ticket, input)) continue
-    byIndex.set(input.index, { input, runId: run.runId, outcome: repeatOutcome(point.state.status) })
+    for (const index of planIndexes(ticket, input.index)) {
+      if (!byIndex.has(index))
+        byIndex.set(index, { input: { ...input, index }, runId: run.runId, outcome: repeatOutcome(point.state.status) })
+    }
   }
   return byIndex
 }

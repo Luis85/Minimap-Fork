@@ -9,6 +9,8 @@ import { formatTime } from '../../util/format'
 import type { ReviewContext } from '../../workflow/review-actions'
 import ReviewDecisionDialog from './ReviewDecisionDialog.vue'
 
+// Der geteilte Reiterkontext enthält auch Navigation für die geführte Prüfung.
+defineOptions({ inheritAttrs: false })
 const props = defineProps<ReviewContext>()
 const state = useWorkflowStateStore()
 const store = useReviewActionsStore()

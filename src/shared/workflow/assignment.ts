@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+import { checkPlan } from './check-plan'
 
 const source = v.object({ path: v.string(), hash: v.nullable(v.string()), text: v.nullable(v.string()) })
 export const assignment = v.object({
@@ -10,6 +11,7 @@ export const assignment = v.object({
   title: v.string(),
   description: v.string(),
   criteria: v.array(v.string()),
+  plans: v.optional(v.array(v.nullable(checkPlan))),
   sections: v.array(v.object({ heading: v.string(), body: v.string() })),
   sources: v.array(source)
 })

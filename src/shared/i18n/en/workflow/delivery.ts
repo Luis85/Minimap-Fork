@@ -1,5 +1,7 @@
 import type { Messages } from '../../de'
 export const delivery: Messages['workflow']['delivery'] = {
+  reworkPrompt: (column: string) =>
+    `Address the latest return comment under ## Comments in {{file}}. Check each correction, renew the evidence with the commit and move the ticket back to the review column ${column}. Leave it open.`,
   giveBack: 'Return…',
   returnTitle: 'Return',
   accepted: 'Accepted · closed',

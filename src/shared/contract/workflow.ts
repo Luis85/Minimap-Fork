@@ -1,6 +1,7 @@
 /** Vertrag für den Bereich Workflow-Board (.scratch/workflow-board/specs/ai-workflow.md). */
 import * as v from 'valibot'
 import { runbookState, runbookReply } from '../workflow/runbook'
+import { extraScope, extraChoice, extraChoices } from '../workflow/extra-changes'
 import { decisionAction, noteVersions } from '../workflow/review-write'
 import { assignment } from '../workflow/assignment'
 import { independentState } from '../workflow/independent-review'
@@ -248,6 +249,11 @@ const storeInRepoResult = schemaOf<StoreInRepoResult>()(
 )
 
 export const workflow = {
+  extraChoices: request('workflow.extra-choices', { in: extraScope, out: extraChoices, reads: true }),
+  chooseExtra: request('workflow.choose-extra', {
+    in: v.object({ ...extraScope.entries, choice: extraChoice }),
+    out: v.boolean()
+  }),
   decide: request('workflow.decide', {
     in: v.object({ path: filledEntry, hash: text(128), notes: noteVersions, action: decisionAction }),
     out: v.object({ write: ticketWriteResult, handedOff: v.boolean() })
