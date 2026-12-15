@@ -80,6 +80,12 @@ export function useRunbook(ticket: () => Ticket | undefined) {
     const path = ticket()?.path
     if (path && !busy.value) return apply(() => api.workflow.runbook(path))
   }
+  async function reveal(id: string) {
+    if (!(await load()) || !steps.value.some((step) => step.id === id)) return false
+    reset()
+    choose(id)
+    return true
+  }
   let mounted = false
   function start() {
     mounted = true
@@ -138,6 +144,7 @@ export function useRunbook(ticket: () => Ticket | undefined) {
     visible,
     selected,
     choose,
+    reveal,
     setDraft,
     search,
     showPending,

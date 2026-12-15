@@ -3,7 +3,7 @@ import { readCheckPlan } from '@src/shared/workflow/check-plan'
 import { it, expect } from 'vitest'
 import { reviewOverview } from '@src/shared/workflow/review-overview'
 import { ticket } from '@tests/unit/builders'
-import { manualKey, guidePoints } from '@src/renderer/src/workflow/guide-points'
+import { manualKey, guidePoints, correctionCriterion } from '@src/renderer/src/workflow/guide-points'
 const head = 'a'.repeat(40)
 const criterion = { label: 'Zeigt Daten', checked: true }
 const item = ticket({ criteria: [criterion] })
@@ -59,4 +59,14 @@ it('bestätigt kritische Workflows erst nach Lauf und unabhängiger Review', () 
   expect(key({ independent })).toBeUndefined()
   expect(key({ checks })).toBeUndefined()
   expect(key({ checks, independent })).toBeTruthy()
+})
+
+it('ordnet geänderte Positionen nur bei eindeutigem vollständigem Kriterium zu', () => {
+  const first = { label: 'Erster · Punkt', checked: false }
+  const next = { label: 'Zweiter', checked: false }
+  const key = '#1 · Erster · Punkt'
+  expect(correctionCriterion(key, [next, first])).toBe(1)
+  expect(correctionCriterion(key, [first, first])).toBeUndefined()
+  expect(correctionCriterion(key, [next])).toBeUndefined()
+  expect(correctionCriterion('Zweiter', [next])).toBeUndefined()
 })

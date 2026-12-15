@@ -34,6 +34,15 @@ export function manualKey(row: Row, head: string | null) {
   return JSON.stringify([head, row.index, criterion, evidence])
 }
 
+// Die Nummer beschreibt den früheren Stand. Eine gekürzte oder
+// mehrdeutige Beschriftung erlaubt keinen Rückschluss auf den neuen Punkt.
+export function correctionCriterion(key: string, criteria: Ticket['criteria']) {
+  if (key.length >= 4096 || !/^#[1-9]\d* · /.test(key)) return
+  const label = key.slice(key.indexOf(' · ') + 3)
+  const found = criteria.flatMap((item, i) => (item.label === label ? [i] : []))
+  return found.length === 1 ? found[0] : undefined
+}
+
 function criterionPoint(row: Row, head: string | null, revision: string): GuidePoint {
   const { guide, board } = m().workflow
   const { index, criterion, evidence } = row
