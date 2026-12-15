@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path'
 import { projectName } from '../../fixtures/fixtures.mjs'
 import { byRole, e2eRoot, expect, find, inPage, keys, test, waitUntil } from '../../support/harness.mjs'
 import { host } from '../../support/driver.mjs'
-import { project } from '../../support/shared.mjs'
+import { project, sidebarTab } from '../../support/shared.mjs'
 import { restoreAgents, setSettings } from '../../support/start-state.mjs'
 
 export { agentsFile } from '../../support/start-state.mjs'
@@ -25,7 +25,7 @@ export const readSettings = async () =>
   JSON.parse(await readFile(join(await host.paths.userData(), 'settings.json'), 'utf8'))
 
 /** Was die Journeys an Einstellungen ändern; `afterEach` setzt sie zurück. */
-const settingKeys = ['workflowOpenOnly', 'workflowLayout', 'workflowTicketSession', 'workflowBugSession']
+const settingKeys = ['workflowOpenOnly', 'workflowLayout', 'workflowTicketSession', 'workflowBugSession', 'sidebarTabs']
 export const ticketTwo =
   '# 02: Zwei\n\n**What to build:** Baut auf Eins auf.\n\n**Blocked by:** 01\n\n' +
   '**Status:** ready-for-agent — mit Kommentar\n\n## Abnahmekriterien\n\n- [ ] a\n- [ ] b\n\n## Comments\n'
@@ -60,7 +60,8 @@ export function useStartState() {
     await seedAlpha()
     // Die Einstellungen gelten für alle Fenster; ein Fall davor kann Liste oder „Nur offene“ gewählt haben.
     settingsBefore = await inPage(() => window.minimap.settings.all())
-    await setSettings({ workflowOpenOnly: false, workflowLayout: 'board' })
+    // Der Bereich der Seitenleiste gilt je Ordner und bleibt im Profil: jede Journey beginnt bei der Vorgabe.
+    await setSettings({ workflowOpenOnly: false, workflowLayout: 'board', sidebarTabs: {} })
   })
   test.afterEach(async () => {
     await setSettings(Object.fromEntries(settingKeys.map((key) => [key, settingsBefore[key]])))
@@ -73,7 +74,17 @@ export function useStartState() {
   })
 }
 
-export const backlog = () => byRole('region', 'Feature Backlog')
+const main = () => byRole('main', 'Hauptbereich')
+/** Die Übersicht Feature Backlog im Hauptbereich; in der Seitenleiste heißt der Bereich ebenso. */
+export const backlog = () => byRole('region', 'Feature Backlog', main())
+/** Der Bereich Feature Backlog der Seitenleiste mit der Liste der Features (app-rahmen/70). */
+export const sidebarFeatures = () => byRole('region', 'Feature Backlog', byRole('complementary', 'Seitenleiste'))
+/** Die Zeile eines Features in der Seitenleiste; ihr Name nennt dahinter die Zahl der Tickets. */
+export const sidebarFeature = (title) => byRole('listitem', new RegExp(`^${title}, `), sidebarFeatures())
+/** Aus einem Board zurück: der Name in der Kopfzeile des Bereichs (app-rahmen/66). */
+export const backToBacklog = () => byRole('button', 'Zurück zu Feature Backlog', sidebarFeatures())
+/** Der Name in der Kopfzeile, ob er „Zurück zu …“ heißt oder die stehende Übersicht nennt. */
+const backlogLink = () => byRole('button', /Feature Backlog$/, sidebarFeatures())
 /** Die Zeile eines Features im Feature Backlog. */
 export const featureRow = (title) => find(`button*=${title}`, backlog())
 /** Das Board eines Features, benannt nach seinem Titel. */
@@ -87,10 +98,12 @@ export const details = () => byRole('complementary', 'Ticket-Details')
 export const ticketChip = (number, feature = 'Alpha') =>
   byRole('button', `Ticket #${number} aus ${feature} im Board öffnen`)
 
-/** Das Feature Backlog über die Seitenleiste; die Ansichten stehen im Reiter „Work“. */
+/** Das Feature Backlog über den Bereich im Ribbon; er zeigt die Übersicht im Hauptbereich. */
 export async function openBacklog() {
-  await byRole('tab', 'Work').click()
-  await find('button*=Feature Backlog', byRole('navigation', 'Ansichten')).click()
+  await sidebarTab('features').click()
+  // Ist der Bereich schon gewählt, zeigt erst der Name in seiner Kopfzeile die Übersicht.
+  await expect(backlogLink()).toBeVisible()
+  if ((await backlogLink().getAttribute('aria-current')) !== 'page') await backlogLink().click()
   await expect(backlog()).toBeVisible()
 }
 

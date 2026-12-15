@@ -6,17 +6,18 @@ import { nordlicht } from '../../support/nordlicht.mjs'
 import { readmeShot } from '../../support/shared.mjs'
 import {
   useStartState,
+  backToBacklog,
   board,
   cardTitle,
   column,
   featureRow,
   openBacklog,
   readSettings,
-  scratch
+  scratch,
+  sidebarFeature
 } from './ausgangslage.mjs'
 
 const openOnly = (feature) => byRole('checkbox', 'Nur offene', board(feature))
-const backToBacklog = (feature) => byRole('button', 'Feature Backlog', board(feature))
 
 nordlicht(({ openProject }) => {
   test.describe('Backlog steuern › Backlog überblicken', () => {
@@ -27,6 +28,9 @@ nordlicht(({ openProject }) => {
         await openProject()
         await openBacklog()
         await expect(featureRow('Alpha')).toContainText(/2 offen[\s\S]*1 blockiert[\s\S]*1 geschlossen/, innerText)
+        // Die Seitenleiste listet das Feature mit der Zahl seiner Tickets; offen ist noch keins.
+        await expect(sidebarFeature('Alpha')).toHaveAccessibleName('Alpha, 3 Tickets')
+        await expect(sidebarFeature('Alpha')).not.toHaveAttribute('aria-current')
         await readmeShot('workflow-features')
       })
 
@@ -47,7 +51,7 @@ nordlicht(({ openProject }) => {
         await writeFile(join(scratch, 'gamma', 'spec.md'), '---\ndescription: "Zweites Feature."\n---\n# Gamma\n')
         // Ohne Tickets zeigt ein Board keine Filter: Gamma bekommt eins.
         await writeFile(join(scratch, 'gamma', 'issues', '01-g.md'), '# 01: G\n\n**Status:** ready-for-agent\n')
-        await backToBacklog('Alpha').click()
+        await backToBacklog().click()
         await expect(featureRow('Gamma')).toBeVisible()
       })
 
@@ -61,9 +65,10 @@ nordlicht(({ openProject }) => {
         await expect(byRole('table', 'Tickets als Liste', board('Gamma'))).toBeVisible()
       })
 
-      await test.step('Zurück zu Alpha', async () => {
-        await backToBacklog('Gamma').click()
-        await featureRow('Alpha').click()
+      await test.step('Alpha in der Seitenleiste öffnen', async () => {
+        await sidebarFeature('Alpha').click()
+        await expect(sidebarFeature('Alpha')).toHaveAttribute('aria-current', 'true')
+        await expect(sidebarFeature('Gamma')).not.toHaveAttribute('aria-current')
         // Kopfzeile und die zwei offenen Tickets, in der Reihenfolge der Spalten.
         await expect(byRole('table', 'Tickets als Liste', board('Alpha')).getByRole('row')).toHaveText([
           /Nr\./,

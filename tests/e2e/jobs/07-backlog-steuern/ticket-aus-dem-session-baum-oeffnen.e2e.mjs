@@ -4,7 +4,7 @@
 import { writeFile } from 'node:fs/promises'
 import { sessionTitles } from '../../fixtures/fixtures.mjs'
 import { byRole, expect, test } from '../../support/harness.mjs'
-import { goTo } from '../../support/shared.mjs'
+import { goTo, ribbonArea, sidebarTab } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { useStartState, board, details, ticket, ticketTwo } from './ausgangslage.mjs'
 
@@ -14,7 +14,7 @@ const heading = () => byRole('treeitem', /^Alpha, Ticket 02 Zwei/)
 const sessionRow = () => byRole('treeitem', new RegExp(`^${sessionTitles.active}, `))
 const ticketDetails = () => byRole('heading', '#02 Zwei', details())
 
-/** Zurück ins Raster; der Reiter „Work“ bleibt, der Baum steht weiter da. */
+/** Zurück ins Raster; der Bereich Sessions folgt der Seite, der Baum steht wieder da. */
 async function backToGrid() {
   await goTo('backToGrid')
   await expect(byRole('heading', 'Sessions')).toBeVisible()
@@ -26,10 +26,10 @@ nordlicht(({ openProject }) => {
     useStartState()
 
     test('Titel und „Ticket öffnen“ führen aus dem Session-Baum zu den Details des Tickets im Board', async () => {
-      await test.step('Ticket „Zwei“ nennt die laufende Session, Umgebung Nordlicht öffnen, Reiter „Work“', async () => {
+      await test.step('Ticket „Zwei“ nennt die laufende Session, Umgebung Nordlicht öffnen, Bereich „Sessions“', async () => {
         await writeFile(ticket('02-zwei.md'), `---\nsessions: ["${running}"]\n---\n${ticketTwo}`)
         await openProject()
-        await byRole('tab', 'Work').click()
+        await sidebarTab('sessions').click()
         await expect(heading()).toBeVisible({ timeout: 20_000 })
       })
 
@@ -38,14 +38,16 @@ nordlicht(({ openProject }) => {
         await heading().locator('.ticket-title').click()
         await expect(board()).toBeVisible()
         await expect(ticketDetails()).toBeVisible()
+        // Die Seitenleiste folgt dem Board in den Bereich Feature Backlog (app-rahmen/65).
+        await expect(ribbonArea('features')).toHaveAttribute('aria-current', 'true')
       })
 
-      await test.step('Die Überschrift bleibt dabei aufgeklappt', async () => {
+      await test.step('Gehe zu › Zurück zu den Sessions: der Baum steht wieder da, die Überschrift aufgeklappt', async () => {
+        await backToGrid()
         await expect(heading()).toHaveAttribute('aria-expanded', 'true')
       })
 
-      await test.step('Gehe zu › Zurück zu den Sessions, Rechtsklick auf die Überschrift: „Ticket öffnen“ steht vorn im Menü', async () => {
-        await backToGrid()
+      await test.step('Rechtsklick auf die Überschrift: „Ticket öffnen“ steht vorn im Menü', async () => {
         await heading().click({ button: 'right' })
         await expect(byRole('menu', /^Aktionen für „Alpha, Ticket 02 Zwei/)).toBeVisible()
         await expect(byRole('menu', /^Aktionen für/).getByRole('menuitem')).toHaveText([

@@ -1,6 +1,7 @@
 // Job 07 „Backlog steuern“, Use Case 5 (job.md).
 import { byRole, expect, find, test } from '../../support/harness.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
+import { sidebarTab } from '../../support/shared.mjs'
 import { useStartState, cardTitle, details, fileMatches, openBoard, ticket } from './ausgangslage.mjs'
 
 const references = () => byRole('region', 'Dateireferenzen', details())
@@ -11,11 +12,11 @@ nordlicht(({ openProject }) => {
     useStartState()
 
     test('README.md hängt als Referenz am Ticket und öffnet sich in der Vorschau', async () => {
-      await test.step('Umgebung Nordlicht öffnen, Board Alpha, Reiter „Dateien“', async () => {
+      await test.step('Umgebung Nordlicht öffnen, Board Alpha, Bereich „Dateien“', async () => {
         await openProject()
         await openBoard()
-        // Das Feature Backlog steht im Reiter „Work“, der Explorer unter „Dateien“.
-        await byRole('tab', 'Dateien').click()
+        // Das Board bleibt im Hauptbereich stehen, die Seitenleiste zeigt den Explorer.
+        await sidebarTab('explorer').click()
         await expect(byRole('treeitem', 'README.md')).toBeVisible()
       })
 

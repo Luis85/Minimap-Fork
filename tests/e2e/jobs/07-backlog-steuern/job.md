@@ -11,7 +11,7 @@ Aus Nordlicht (`seedFixtures`): Umgebung Nordlicht mit `README.md`, die beendete
 `ausgangslage.mjs` legt vor jeder Journey neu an:
 
 - **Feature Alpha** unter `.scratch/alpha/` mit `spec.md` (Beschreibung „Erstes Feature.“) und drei Tickets im alten Format ohne Frontmatter: `01-eins.md` (resolved), `02-zwei.md` (ready-for-agent „— mit Kommentar“, blockiert durch #01, Kriterien a und b), `03-drei.md` (needs-info, blockiert durch #09, das es nicht gibt). In der Vorgabe der Spalten: #01 in „Geschlossen“, #02 in „Bereit“, #03 in „Klären“.
-- **Einstellungen:** „Nur offene“ aus, Ansicht „Board“. `afterEach` setzt `workflowOpenOnly`, `workflowLayout`, `workflowTicketSession` und `workflowBugSession` auf den Stand davor zurück (über die App, der Hauptprozess liest `settings.json` nur einmal).
+- **Einstellungen:** „Nur offene“ aus, Ansicht „Board“, kein gemerkter Bereich der Seitenleiste (`sidebarTabs`). `afterEach` setzt `workflowOpenOnly`, `workflowLayout`, `workflowTicketSession`, `workflowBugSession` und `sidebarTabs` auf den Stand davor zurück (über die App, der Hauptprozess liest `settings.json` nur einmal).
 - `afterEach` löscht `docs/features/` und die lokale Workflow-Konfiguration im Profil (`profile/workflow.json`); `afterAll` löscht `.scratch/` und `.minimap/`.
 
 Einzelne Journeys ergänzen: `sessions:` mit der laufenden Session im Frontmatter von `02-zwei.md` (Use Case 8), `.minimap/workflow.json` mit dem ersten Auftrag „langsamer Start“ (`claude --bg` gelingt dann ohne Terminal), eine laufende Session in `agents.json` (der Rahmen `nordlicht()` schreibt sie zurück), `docs/features/gamma/`.
@@ -20,19 +20,19 @@ Einzelne Journeys ergänzen: `sessions:` mit der laufenden Session im Frontmatte
 
 Datei: `backlog-ueberblicken.e2e.mjs`
 
-- **Auslöser:** „Feature Backlog“ in der Seitenleiste, ein Feature öffnen, Filter und Ansicht wählen.
-- **Ergebnis:** Die Tickets aus `.scratch/` stehen in ihren Spalten; „Nur offene“ und „Liste“ gelten in jedem Board und stehen in den Einstellungen.
+- **Auslöser:** „Feature Backlog“ im Ribbon, ein Feature in der Übersicht oder in der Liste der Seitenleiste öffnen, Filter und Ansicht wählen (die Liste der Seitenleiste übernommen aus dem Fall 22d-seitenleiste-listen, app-rahmen/70).
+- **Ergebnis:** Die Tickets aus `.scratch/` stehen in ihren Spalten; die Seitenleiste listet die Features mit der Zahl ihrer Tickets und hebt das offene hervor; „Nur offene“ und „Liste“ gelten in jedem Board und stehen in den Einstellungen.
 - **Grenzen:** Dateisystem und Dateiwächter (Feature von außen), IPC, `settings.json` im Hauptprozess.
 
 ### Journey: Die Tickets aus .scratch stehen in ihren Spalten, und „Nur offene“ und die Liste gelten in jedem Board
 
-1. Umgebung Nordlicht öffnen, „Feature Backlog“ wählen → Zeile Alpha mit „2 offen“, „1 blockiert“, „1 geschlossen“ (README-Bild `workflow-features`).
+1. Umgebung Nordlicht öffnen, „Feature Backlog“ im Ribbon → Zeile Alpha mit „2 offen“, „1 blockiert“, „1 geschlossen“ (README-Bild `workflow-features`); in der Seitenleiste „Alpha, 3 Tickets“, nicht als offen markiert.
 2. Feature Alpha öffnen → „Zwei“ in der Spalte „Bereit“.
 3. „Nur offene“ einschalten → „2 von 3 Tickets · 1 geschlossen ausgeblendet“.
-4. Feature Gamma von außen in `.scratch/` anlegen, zurück ins Feature Backlog → Zeile Gamma.
+4. Feature Gamma von außen in `.scratch/` anlegen, „Zurück zu Feature Backlog“ in der Kopfzeile der Seitenleiste → Zeile Gamma.
 5. Feature Gamma öffnen → „Nur offene“ ist an.
 6. Ansicht „Liste“ wählen → Tabelle „Tickets als Liste“.
-7. Zurück zu Alpha → Liste mit #03 und #02, in der Reihenfolge der Spalten, ohne #01.
+7. Alpha in der Seitenleiste öffnen → Alpha als offen markiert (`aria-current`), Gamma nicht; Liste mit #03 und #02, in der Reihenfolge der Spalten, ohne #01.
 8. `settings.json` → `workflowOpenOnly: true`, `workflowLayout: "list"`.
 
 ## 2. Feature anlegen
@@ -131,7 +131,7 @@ Datei: `datei-an-ticket-haengen.e2e.mjs`
 
 ### Journey: README.md hängt als Referenz am Ticket und öffnet sich in der Vorschau
 
-1. Umgebung Nordlicht öffnen, Board Alpha, Reiter „Dateien“ → `README.md` im Explorer.
+1. Umgebung Nordlicht öffnen, Board Alpha, Bereich „Dateien“ im Ribbon → `README.md` im Explorer.
 2. Ticket „Zwei“ öffnen → „0 verknüpft“.
 3. `README.md` aufs Ticket ziehen → „1 verknüpft“.
 4. `02-zwei.md` → `references: ["README.md"]`.
@@ -190,16 +190,16 @@ Datei: `workflow-einrichten.e2e.mjs`
 
 Datei: `ticket-aus-dem-session-baum-oeffnen.e2e.mjs` (übernommen von technik/218, Fall 22b-b aus dem alten Fall 22b-session-baum-menue)
 
-- **Auslöser:** Im Session-Baum (Reiter „Work“) Klick auf den Titel eines Tickets, „Ticket öffnen“ im Menü des Tickets oder seiner Session.
+- **Auslöser:** Im Session-Baum (Bereich „Sessions“) Klick auf den Titel eines Tickets, „Ticket öffnen“ im Menü des Tickets oder seiner Session.
 - **Ergebnis:** Das Board des Features zeigt die Details des Tickets.
 - **Grenzen:** Dateisystem und Dateiwächter (`sessions:` im Ticket unter `.scratch/`), Sessions aus dem Hauptprozess, Menü „Gehe zu“ im Hauptprozess.
 
 ### Journey: Titel und „Ticket öffnen“ führen aus dem Session-Baum zu den Details des Tickets im Board
 
-1. `02-zwei.md` nennt die laufende Session „Dateiliste überarbeiten“, Umgebung Nordlicht öffnen, Reiter „Work“ → Überschrift „Alpha › 02 Zwei“ im Baum.
-2. Titel der Überschrift anklicken → Board Alpha mit den Details „#02 Zwei“.
-3. → die Überschrift bleibt aufgeklappt.
-4. **Gehe zu › Zurück zu den Sessions**, Rechtsklick auf die Überschrift → Menü „Ticket öffnen“, „Neue Session hier starten“, „Zuklappen“.
+1. `02-zwei.md` nennt die laufende Session „Dateiliste überarbeiten“, Umgebung Nordlicht öffnen, Bereich „Sessions“ → Überschrift „Alpha › 02 Zwei“ im Baum.
+2. Titel der Überschrift anklicken → Board Alpha mit den Details „#02 Zwei“; das Ribbon zeigt den Bereich Feature Backlog.
+3. **Gehe zu › Zurück zu den Sessions** → der Baum steht wieder da, die Überschrift bleibt aufgeklappt.
+4. Rechtsklick auf die Überschrift → Menü „Ticket öffnen“, „Neue Session hier starten“, „Zuklappen“.
 5. „Ticket öffnen“ → die Details „#02 Zwei“.
 6. Zurück zu den Sessions, Rechtsklick auf die Session → „Ticket öffnen“ im Menü.
 7. „Ticket öffnen“ → die Details „#02 Zwei“.
