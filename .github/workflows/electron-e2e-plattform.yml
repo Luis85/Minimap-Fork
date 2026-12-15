@@ -185,8 +185,11 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
-        with:
-          job-object: ${{ inputs.platform == 'windows' }}
+      # Immer neu gebaut, nicht aus dem Cache: check-win-package.mjs vergleicht das Addon im Paket unter GitHub Actions
+      # mit native/job-object/build/Release/, das nur ein Bau anlegt (ADR 0018).
+      - run: npm run native:job-object
+        if: inputs.platform == 'windows'
+        timeout-minutes: 3
       - run: npm run build:${{ inputs.package }}
         timeout-minutes: 10
       - name: Starte das Paket

@@ -141,7 +141,11 @@ describe('Setup sparen (technik/228)', () => {
   it('richtet jeden Job über die gemeinsame Aktion ein, mit npm ci nur dort', () => {
     for (const name of ['checks.yml', 'electron-e2e.yml', 'electron-e2e-plattform.yml', 'schnellpruefung.yml']) {
       const jobs = jobsOf(name)
-      expect(runs(jobs).filter(([, run]) => run.includes('npm ci') || run.includes('native:job-object'))).toEqual([])
+      // Nur das Paket baut das Addon selbst: check-win-package.mjs vergleicht mit build/Release/.
+      const own = runs(jobs).filter(
+        ([job, run]) => run.includes('npm ci') || (run.includes('native:job-object') && job !== 'package')
+      )
+      expect(own).toEqual([])
       for (const [job, { steps, uses }] of Object.entries(jobs))
         if (!uses && job !== 'screenshots')
           expect(
