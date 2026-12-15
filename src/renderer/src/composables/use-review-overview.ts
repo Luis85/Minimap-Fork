@@ -4,10 +4,15 @@ import { api } from '../app/api'
 import { compareAssignment } from '../../../shared/workflow/assignment'
 import { reviewOverview, type ReviewOptions } from '../../../shared/workflow/review-overview'
 import type { Ticket } from '../../../shared/workflow/model'
+import { useTicketNotes } from './use-ticket-notes'
+import { useExtraChanges } from './use-extra-changes'
 import { useTicketChanges } from './use-ticket-changes'
 
 type AssignmentView = Awaited<ReturnType<typeof api.workflow.assignment>>
-export function useReviewOverview(props: { ticket: Ticket; options?: ReviewOptions | undefined }) {
+export function useReviewOverview(
+  props: { ticket: Ticket; options?: ReviewOptions | undefined },
+  notesOpen: () => boolean
+) {
   const sessions = useWorkflowSessionsStore()
   const waiting = computed(() => {
     const running = sessions.runningSessionOf(props.ticket)
@@ -32,13 +37,19 @@ export function useReviewOverview(props: { ticket: Ticket; options?: ReviewOptio
     const value = scope.value
     return value?.original && value.current ? compareAssignment(value.original, value.current) : []
   })
-  const model = computed(() =>
-    reviewOverview(
-      props.ticket,
-      changes.details ?? null,
-      differences.value.length > 0,
-      waiting.value ? { ...props.options, findings: [...(props.options?.findings ?? []), 'question'] } : props.options
-    )
+  const notes = useTicketNotes(
+    () => props.ticket,
+    () => (notesOpen() ? changes : undefined)
   )
-  return { scope, differences, model, changes, waiting }
+  const extras = useExtraChanges(() => props.ticket, scope, changes, notes)
+  const options = computed<ReviewOptions>(() => {
+    const findings = [...(props.options?.findings ?? [])]
+    if (waiting.value) findings.push('question')
+    if (extras.open.length) findings.push('unassigned')
+    return { ...props.options, findings }
+  })
+  const model = computed(() =>
+    reviewOverview(props.ticket, changes.details ?? null, differences.value.length > 0, options.value)
+  )
+  return { scope, differences, model, changes, waiting, extras, notes }
 }

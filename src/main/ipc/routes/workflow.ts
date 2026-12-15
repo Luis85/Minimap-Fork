@@ -15,6 +15,7 @@ import type { RootProblem } from '../../../shared/workflow/model'
 import { mergeTemplates, type TemplateFileOrigin } from '../../../shared/workflow/templates'
 import {
   saveWorkflowConfig,
+  extraDecisions,
   createReviewNotes,
   runbookFor,
   storedWorkflowEntry,
@@ -152,7 +153,10 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
     const config = await workflowConfigOf(parts, environment)
     return runbookFor(files, parts.board.state, environment, config.root, path)
   }
+  const extras = extraDecisions(appData)
   return router.area(workflow, {
+    extraChoices: (scope, sender) => extras.list(environmentPathOf(sender), scope),
+    chooseExtra: (input, sender) => extras.choose(environmentPathOf(sender), input, input.choice),
     independentReview: (path, sender) =>
       parts.automaticReview?.read(environmentPathOf(sender), path) ?? {
         enabled: false,
