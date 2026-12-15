@@ -4,6 +4,7 @@
  * Checklisten-Zeilen und die `##`-Abschnitte davor.
  */
 import type { Criterion, TicketSection } from './model'
+import { readCheckPlan, planLine, type CheckPlan } from './check-plan'
 import { readEvidence } from './evidence'
 
 /** Ein Abschnitt für Kommentare: Was darin steht, gehört nicht zu den Angaben des Tickets. */
@@ -73,6 +74,7 @@ export function criterionBlock(body: string, match: RegExpMatchArray) {
   let end = match.index! + match[0].length
   const indent = /^[ \t]*/.exec(match[0])![0] + '  - '
   const evidence: NonNullable<Criterion['evidence']> = []
+  const plans: { start: number; end: number; value: CheckPlan | undefined }[] = []
   while (body.startsWith('\n' + indent, end)) {
     const start = end + 1 + indent.length
     const newline = body.indexOf('\n', start)
@@ -81,17 +83,35 @@ export function criterionBlock(body: string, match: RegExpMatchArray) {
     if (line.startsWith('Beleg:')) {
       const report = readEvidence(line.slice('Beleg:'.length))
       if (report) evidence.push(report)
-    } else if (!line.startsWith('Prüfung:')) break
+    } else if (line.startsWith('Prüfung:'))
+      plans.push({ start: end, end: until, value: readCheckPlan(line.slice('Prüfung:'.length)) })
+    else break
     end = until
   }
-  return { end, evidence }
+  return { end, evidence, indent, plans }
 }
 
 export function criteriaOf(body: string): Criterion[] {
   return criterionMatches(body).map((match) => {
-    const { evidence } = criterionBlock(body, match)
-    return { checked: match[2] !== ' ', label: (match[4] ?? '').trim(), ...(evidence.length && { evidence }) }
+    const { evidence, plans } = criterionBlock(body, match)
+    const plan = plans.length === 1 ? plans[0]?.value : undefined
+    return {
+      checked: match[2] !== ' ',
+      label: (match[4] ?? '').trim(),
+      ...(evidence.length && { evidence }),
+      ...(plan && { plan })
+    }
   })
+}
+
+/** Ersetzt nur die Planzeile. Mehrdeutige Altstände werden erst beim ausdrücklichen Speichern bereinigt. */
+export function replacePlan(body: string, index: number, plan: CheckPlan | null): string {
+  const match = criterionMatches(body)[index]
+  if (match?.index === undefined) return body
+  const { indent, plans } = criterionBlock(body, match)
+  const at = plans[0]?.start ?? match.index + match[0].length
+  for (const { start, end } of plans.reverse()) body = body.slice(0, start) + body.slice(end)
+  return plan ? body.slice(0, at) + '\n' + indent + planLine(plan) + body.slice(at) : body
 }
 
 /** Ersetzt die Zeile des Kriteriums `index`; `line` bekommt die gefundene Zeile. */

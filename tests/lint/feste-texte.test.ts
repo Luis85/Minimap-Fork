@@ -24,6 +24,7 @@ const allowed: { file: string; text: string; why: string }[] = [
     text: 'http://localhost:5173/',
     why: 'Beispieladresse im Feld, kein Satz (design-studio/08)'
   },
+  { file: '**/check-plan.ts', text: 'Prüfung:', why: 'Kennzeichen des Prüfplans in einer Ticketdatei' },
   { file: '**/ticket-body.ts', text: 'Prüfung:', why: 'Kennzeichen im Markdown des Tickets, kein Oberflächentext' },
   { file: '**/studio-handoffs.ts', text: 'Auftrag zurückhalten', why: 'Log: Name der Anfrage im Protokoll' },
   { file: '**/studio-notes.ts', text: 'Löschen', why: 'Log: Name der Anfrage im Protokoll' },
@@ -85,7 +86,8 @@ const allowed: { file: string; text: string; why: string }[] = [
     'die Dokumentation zum Feature',
     'Wir beginnen das Feature',
     'Prüfe nach, was umgesetzt wurde',
-    'Review: zurückgeben'
+    'Review: zurückgeben',
+    'Prüfung: <Art>'
   ].map((text) => ({
     file: '**/prompt.ts',
     text,

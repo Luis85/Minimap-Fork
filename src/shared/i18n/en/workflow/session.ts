@@ -136,6 +136,7 @@ export const session: Pick<
   change: {
     stage: (column) => `move to "${column}"`,
     criterion: (label, checked) => (checked ? `check criterion "${label}"` : `uncheck criterion "${label}"`),
+    criterionPlan: (label) => `edit check plan for "${label}"`,
     addCriterion: (label) => `add criterion "${label}"`,
     removeCriterion: (label) => `remove criterion "${label}"`,
     resolve: 'close the ticket',

@@ -84,6 +84,15 @@ The board adds these to a ticket's frontmatter. Leave them as they are, and keep
 
 Because of that precedence, the board does not move a ticket that is `needs-triage` or `needs-info` to another column: a triage (or setting the status by hand) moves it by changing the status. New tickets start as `needs-triage` without `stage`.
 
+### Check plan per criterion
+
+When grilling or drafting tickets, propose a check and expected outcome for each criterion. Agree on depth with me based on risk. Use standard for the planned check, review to add independent review and critical to require human confirmation as well. Add one line directly below the criterion in the form `  - Prüfung: <Art> · <Erwartung> · <Referenz>`. The reference is manual, studio or workflow:ID@Version. Never include a command. A plan grants no permission and counts as no evidence. Keep the two leading spaces. Compare the content for documentation, test interactions for interfaces and verify recovery for migrations. Adjust the depth at the user’s request.
+
+```md
+- [ ] Dialog opens
+  - Prüfung: standard · Focus is in the first field · studio
+```
+
 ### Evidence for acceptance criteria
 
 Under each ticked criterion, add one or more lines in the form `  - Beleg: <art> · <text> · <commit>`. Keep the two leading spaces and the German keywords in every language. Use `test`, `befehl` (command), `screenshot`, `commit` or `manuell` (manual). Give the command and its result briefly. Keep long logs out of the ticket. Include the full or abbreviated hash of the commit you checked. Only `manuell` may omit the last separator and hash. Screenshots follow the image rules below. Each line records a report from the implementing session and carries no independent confirmation.
