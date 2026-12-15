@@ -73,6 +73,8 @@ nordlicht(({ openProject }) => {
         await expect(find('.conversation[aria-label="Projektübergabe"]')).toBeVisible()
         // Die Inbox merkt sich die offene Unterhaltung; sonst bleibt die Liste für fake/40 verborgen.
         await find('.conversation button[aria-label="Zurück zur Liste"]').click()
+        // Der gemerkte Filter „Braucht dich“ blendet den gelesenen Chat aus.
+        await find('button*=Alle', find('.inbox .filter-options')).click()
         await expect(find('.chat-item*=Projektübergabe')).toBeVisible()
         await backToGrid()
       } finally {
