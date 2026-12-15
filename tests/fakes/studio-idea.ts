@@ -16,7 +16,17 @@ export function studioDecision(stdin: string) {
       question,
       key,
       choices: follow ? [] : ['Direkt notieren', 'Später sortieren'],
-      notes: []
+      notes: stdin.includes('Explicit critique request')
+        ? [
+            {
+              key: 'idea',
+              kind: 'blind',
+              text: 'Was passiert bei einer Unterbrechung?',
+              question: 'Wie findest du die Idee wieder?',
+              hidden: false
+            }
+          ]
+        : []
     })
     return { kind: 'reply', body }
   }

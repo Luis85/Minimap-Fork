@@ -88,7 +88,7 @@ export const interviews = {
     out: v.union([v.strictObject({ revision }), refused])
   }),
   ask: request('interviews.ask', {
-    in: v.strictObject({ ...scope, id, revision }),
+    in: v.strictObject({ ...scope, id, revision, critique: v.optional(v.boolean()) }),
     out: v.union([v.strictObject({ reply: interviewReply }), refused])
   }),
   cancel: request('interviews.cancel', { in: v.strictObject({ ...scope, id }), out: nothing })
