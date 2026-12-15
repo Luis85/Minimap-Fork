@@ -1,5 +1,7 @@
 # Prüffluss ausprobieren
 
+**Abgenommen am 15.12.2026** · Runde 23 · Referenzcommit `1107a36f1` in PR #68.
+
 [Clickdummy öffnen](clickdummy.html). Die Datei läuft direkt in einem Desktop-Browser. Sie nutzt den Grundstock des [Epics-Clickdummys](../../../workflow-board/prototype/epics/clickdummy.html) (Farben, Schriften, Knöpfe, Dialoge, Feature-Zeilen) und das CSS von `WorktreeFileRow.vue`, `SidebarViews.vue`, `SessionTile.vue`, `TileFacts.vue`, `TicketLink.vue` sowie den Feldkopf aus `frame/pane-bar.css` und die Diff-Stile aus `git-bar/GitDiffPane.vue` und `GitDiffTable.vue`. Grundlage sind die Entscheidungen Q1–Q71 in [`../../spec.md`](../../spec.md) und die Tickets der Bereiche `verified-delivery`, `aenderungen-pruefen` und `pruefliste`.
 
 **Echt:** die Titel und Kriterien der fünf Tickets (zwei echte aus `sessions` und `worktree-management`, drei aus diesem Epic) und im Datensatz „Dieses Repo“ alle 290 offenen Tickets, die am 14.12.2026 in „Verify“ standen, mit Wartezeit seit ihrem letzten Commit. **Erfunden:** Belege, Diffs, Worktrees, Sessions und das Review-Urteil. Nichts wird gespeichert.

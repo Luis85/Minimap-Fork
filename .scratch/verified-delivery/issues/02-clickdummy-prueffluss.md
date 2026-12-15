@@ -30,7 +30,8 @@
 - [ ] Belege und Anhänge lassen sich je Prüfpunkt hinzufügen und entfernen. Ein Bugreport erzeugt ein eigenes verknüpftes Ticket im Backlog (Q61, Q62).
 
 ## Comments
-- 2026-12-15, Runde 23: [Akzeptierte Datei](../prototype/prueffluss/clickdummy.html#ticket=verified-delivery/03&diff=0&files) bleibt geöffnet. Der nächste Schritt ist eine eigene Aktion (Q70).
+
+- 2026-12-15 · Der Nutzer hat den Clickdummy nach Runde 23 in PR #68 ausdrücklich abgenommen. Der Stand `1107a36f1` ist für die Umsetzung freigegeben (Q20). Der Test mit fünf Personen bleibt eine separate Aufgabe.- 2026-12-15, Runde 23: [Akzeptierte Datei](../prototype/prueffluss/clickdummy.html#ticket=verified-delivery/03&diff=0&files) bleibt geöffnet. Der nächste Schritt ist eine eigene Aktion (Q70).
 - 2026-12-15, Runde 22: [Dateifolge](../prototype/prueffluss/clickdummy.html#ticket=verified-delivery/03&diff=1), Einstieg in die Führung und [Wechsel zwischen Prüfnotizen und Runbook](../prototype/prueffluss/clickdummy.html#ticket=verified-delivery/03&runbook) in Edge geprüft (Q70, Q71).
 - 2026-12-15, Runde 21: [Ticketentscheidung](../prototype/prueffluss/clickdummy.html#ticket=verified-delivery/03) und [Dateiprüfung](../prototype/prueffluss/clickdummy.html#ticket=verified-delivery/03&diff=1) getrennt prüfen (Q68, Q69).
 - 2026-12-15, Runde 20: [Erfüllt bei #16](../prototype/prueffluss/clickdummy.html#ticket=worktree-management/16&guide=1) und [Nacharbeitsauftrag bei #03](../prototype/prueffluss/clickdummy.html#ticket=aenderungen-pruefen/03&handoff&dialog=return). Auswahl, Rücknahme, Entwurf, Chatwechsel und Rückgabekommentar geprüft (Q66, Q67).
