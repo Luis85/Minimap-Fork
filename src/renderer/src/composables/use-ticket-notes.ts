@@ -3,6 +3,7 @@ import type { TicketChanges } from './use-ticket-changes'
 import type { ReviewLine } from '../git-bar/review-files'
 import type { Ticket } from '../../../shared/workflow/model'
 import type { ReviewNote, ReviewNoteChange, ReviewNotes } from '../../../shared/workflow/review-notes'
+import { useReviewWritesStore } from '../stores/review-writes'
 import { api } from '../app/api'
 import { staleReviewAnchor } from '../../../shared/workflow/review-notes'
 import { draftKey, lineAnchor } from '../workflow/ticket-notes'
@@ -17,14 +18,13 @@ const empty = (): ReviewNotes => ({ notes: [], journal: [] })
 
 /** Eigene Warteschlange pro Ticket. Eine weitere Eingabe folgt der vom Hauptprozess vergebenen Version. */
 function noteSession(path: string) {
+  const writes = useReviewWritesStore()
   const state = shallowRef(empty())
   const error = ref<'changed' | 'unavailable' | 'invalid'>()
   let pending = Promise.resolve(true)
   async function run(change?: ReviewNoteChange) {
     try {
-      const reply = change
-        ? await api.workflow.changeReviewNotes({ path, change })
-        : await api.workflow.reviewNotes(path)
+      const reply = change ? await writes.changeReviewNotes({ path, change }) : await api.workflow.reviewNotes(path)
       if (!reply) return false
       if ('reason' in reply) {
         error.value = reply.reason

@@ -28,7 +28,15 @@ async function object() {
     <form v-if="flag" @submit.prevent="guide.object(guide.observation)" @keydown.esc.stop.prevent="flag = false">
       <label
         >{{ words.observed
-        }}<textarea ref="input" v-model="guide.observation" class="observation" required rows="3" maxlength="50000" />
+        }}<textarea
+          ref="input"
+          :value="guide.observation"
+          @input="guide.setObservation(($event.target as HTMLTextAreaElement).value)"
+          class="observation"
+          required
+          rows="3"
+          maxlength="50000"
+        />
       </label>
       <div class="actions">
         <button class="button quiet" type="button" @click="flag = false">{{ t.workflow.cancel }}</button>

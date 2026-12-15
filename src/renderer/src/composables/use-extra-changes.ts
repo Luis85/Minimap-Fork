@@ -1,4 +1,5 @@
 import { computed, reactive, ref, shallowRef, watch, type Ref } from 'vue'
+import { useReviewWritesStore } from '../stores/review-writes'
 import { api } from '../app/api'
 import { fileKey } from '../git-bar/file-acceptance'
 import { reviewFiles } from '../git-bar/review-files'
@@ -24,6 +25,7 @@ export function useExtraChanges(
   changes: TicketChanges,
   notes: TicketNotes
 ) {
+  const writes = useReviewWritesStore()
   const report = computed(() =>
     extraChanges(
       changes.details ? reviewFiles(changes.details) : [],
@@ -95,7 +97,7 @@ export function useExtraChanges(
         return false
       }
       const choice = { path: file.path, source: file.source, stamp, decision }
-      const saved = await api.workflow.chooseExtra({ ...snapshot, choice })
+      const saved = await writes.chooseExtra({ ...snapshot, choice })
       if (snapshot !== scope.value) return false
       if (!saved) {
         failed.value = true

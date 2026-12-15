@@ -1,4 +1,5 @@
 import { computed, reactive, ref, shallowRef, watch } from 'vue'
+import { useReviewWritesStore } from '../stores/review-writes'
 import { api } from '../app/api'
 import type { Ticket } from '../../../shared/workflow/model'
 import type { RunbookStep, RunbookReply } from '../../../shared/workflow/runbook'
@@ -8,6 +9,7 @@ type Failure = Extract<RunbookReply, { reason: string }>['reason']
 
 /** Bleibt am Ticket, auch wenn gerade ein anderer Reiter sichtbar ist. */
 export function useRunbook(ticket: () => Ticket | undefined) {
+  const writes = useReviewWritesStore()
   const steps = shallowRef<RunbookStep[]>([])
   const query = ref('')
   const pending = ref(false)
@@ -39,6 +41,15 @@ export function useRunbook(ticket: () => Ticket | undefined) {
   )
   function choose(id: string) {
     picked.value = id
+  }
+  function setDraft(step?: RunbookStep) {
+    draft.value = step
+  }
+  function search(text: string) {
+    query.value = text
+  }
+  function showPending(value: boolean) {
+    pending.value = value
   }
   function reset() {
     query.value = ''
@@ -109,7 +120,7 @@ export function useRunbook(ticket: () => Ticket | undefined) {
     const updated = steps.value.slice()
     const at = updated.findIndex((s) => s.id === step.id)
     updated[at < 0 ? updated.length : at] = { ...step }
-    if (await apply(() => api.workflow.saveRunbook({ path, version: version.value, steps: updated }))) {
+    if (await apply(() => writes.saveRunbook({ path, version: version.value, steps: updated }))) {
       if (draft.value) reset()
       draft.value = undefined
       choose(step.id)
@@ -127,6 +138,9 @@ export function useRunbook(ticket: () => Ticket | undefined) {
     visible,
     selected,
     choose,
+    setDraft,
+    search,
+    showPending,
     reset,
     start,
     load,
