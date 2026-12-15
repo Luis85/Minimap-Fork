@@ -72,6 +72,7 @@ export function createAssignments(files: EnvironmentFiles, data: AppData, git: P
       commit,
       sections,
       criteria: ticket.criteria.map((item) => item.label),
+      plans: ticket.criteria.map((item) => item.plan ?? null),
       sources: await sourcesOf(files, base, ticket)
     }
   }

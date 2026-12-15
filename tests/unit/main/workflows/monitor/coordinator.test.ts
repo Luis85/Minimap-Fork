@@ -129,9 +129,59 @@ it('wiederholt nur eine bereits freigegebene Fassung und bindet das Journal an d
     ]
   })
   expect(repetitions(point, list()).get(0)).toEqual({ input, runId, outcome: 'passed' })
+  expect(repetitions({ ...point, criteria: [...point.criteria, ...point.criteria] }, list()).get(1)).toEqual({
+    input: { ...input, index: 1 },
+    runId,
+    outcome: 'passed'
+  })
   const file = list()[0]!.run.approved!.file
   await monitor.revoke(file)
   expect(await monitor.repeat(input, async () => true)).toEqual({ reason: 'denied' })
+  expect(list()).toHaveLength(2)
+})
+
+it('belegt die automatische Wiederholung nur einmal über parallele Meldungen und einen Neustart', async () => {
+  const actor: WorkflowExecutor = { available: () => true, execute: async () => ({ value: { kind: 'complete' } }) }
+  const { monitor, start, state, list } = setup([actor])
+  const input = { ...version, path: '.scratch/demo/issues/01-test.md', index: 0, hash: 'v1', head: 'a'.repeat(40) }
+  await start()
+  await vi.waitFor(() => expect(state()?.status).toBe('completed'))
+  const repeat = () => monitor.repeat(input, async () => true, undefined, true)
+  const [a, b] = await Promise.all([repeat(), repeat()])
+  expect(value(a).runId).toBe(value(b).runId)
+  await vi.waitFor(() => expect(state()?.status).toBe('completed'))
+  const restarted = setup([actor])
+  expect(await restarted.monitor.repeat(input, async () => true, undefined, true)).toEqual(a)
+  expect(list()).toHaveLength(2)
+  expect(
+    await restarted.monitor.repeat({ ...input, head: 'b'.repeat(40) }, async () => true, undefined, true)
+  ).not.toEqual(a)
+  await vi.waitFor(() => expect(state()?.status).toBe('completed'))
+  expect(list()).toHaveLength(3)
+})
+
+it('prüft den Widerruf unmittelbar nach der Standprüfung und lässt einen Abbruch bestehen', async () => {
+  const { monitor, start, state, list } = setup([
+    { available: () => true, execute: async () => ({ value: { kind: 'ask', questionId: 'q' } }) }
+  ])
+  const input = { ...version, path: '.scratch/demo/issues/01-test.md', index: 0, hash: 'v1', head: 'a'.repeat(40) }
+  await start()
+  await vi.waitFor(() => expect(state()?.status).toBe('waiting'))
+  const result = value(await monitor.repeat(input, async () => true, undefined, true))
+  await vi.waitFor(() => expect(state()?.status).toBe('waiting'))
+  value(monitor.control({ kind: 'cancel', runId: result.runId, sequence: list()[0]!.run.checkpoints.length }))
+  expect(await monitor.repeat(input, async () => true, undefined, true)).toEqual(result)
+  expect(state()?.status).toBe('cancelled')
+  const revoked = await monitor.repeat(
+    { ...input, head: 'c'.repeat(40) },
+    async () => {
+      await monitor.revoke('snapshot')
+      return true
+    },
+    undefined,
+    true
+  )
+  expect(revoked).toEqual({ reason: 'denied' })
   expect(list()).toHaveLength(2)
 })
 

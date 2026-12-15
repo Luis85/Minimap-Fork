@@ -233,6 +233,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
     pathPlatform: pathPlatformFor(host)
   }
   const jobs = scheduledChecks(parts)
+  const runRoutes = routeWorkflowRuns(router, parts)
   return disposeAll(
     [
       routeApp(router, { ...parts, claude: claudeStatus, shell: system.shell }),
@@ -337,9 +338,10 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         parts.inboxAccess,
         parts.inboxBackground
       ),
-      routeWorkflowRuns(router, parts),
+      runRoutes,
       routeWorkflows(router, files, registry),
       routeWorkflow(router, {
+        reviewBusy: runRoutes.reviewBusy,
         automaticReview: parts.automaticReview,
         inboxCoordinator: parts.inboxCoordinator,
         files,

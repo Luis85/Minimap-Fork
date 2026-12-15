@@ -17,6 +17,7 @@ it('verweigert fremde Notizen und veraltete Fassungen, übergibt nur ausgewählt
   const { appData } = memoryAppData()
   const sender = fakePage(2)
   const parts = {
+    reviewBusy: () => true,
     files,
     appData,
     registry: { environmentOf: () => ({ path: root, name: 'Test' }) },
@@ -36,6 +37,9 @@ it('verweigert fremde Notizen und veraltete Fassungen, übergibt nur ausgewählt
   const call = (hash: string, selected: string[]) =>
     route.call(workflow.decide, { path, hash, notes, action: { kind: 'return', task: 'Beheben', selected } }, sender)
   const hash = files.hash.sha256OfText(text)
+  expect(await route.call(workflow.decide, { path, hash, notes, action: { kind: 'accept' } }, sender)).toMatchObject({
+    write: { kind: 'refused' }
+  })
   expect(await call('alt', [notes[0]!.id])).toMatchObject({ write: { kind: 'changed' } })
   expect(await call(hash, [crypto.randomUUID()])).toMatchObject({ write: { kind: 'refused' } })
   expect(await call(hash, [notes[0]!.id])).toMatchObject({
