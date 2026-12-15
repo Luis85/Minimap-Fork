@@ -11,6 +11,8 @@ export const providerSettings = {
   shellSummary: 'Erst fragen · Dateiänderungen und Shell-Befehle',
   confirmTerminal: 'Terminalrechte für diese Vorlage bestätigen. Es gilt keine Lesesperre.',
   quick: 'Schnellstart',
+  // Die Tasten Cmd+F6 bis Cmd+F8: je ein Platz, belegt unter Anbieter → Tastenkürzel.
+  quickSlots: { first: 'Schnellstart 1', second: 'Schnellstart 2', third: 'Schnellstart 3' },
   shortcuts: 'Tastenkürzel',
   unset: 'Nicht belegt',
   recent: 'Zuletzt gewählte Vorlagen',

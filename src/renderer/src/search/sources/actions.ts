@@ -88,7 +88,9 @@ const ICONS: Partial<Record<AppMenuCommandId | UiCommandId, SearchIcon>> = {
   'diagnostics-folder': 'folder',
   'diagnostics-crash-folder': 'folder',
   'diagnostics-devtools': 'code',
-  'workspace-switcher': 'cards'
+  'workspace-switcher': 'cards',
+  // Kein Symbol einer Tastatur im Satz: die Übersicht als Liste.
+  'key-overview': 'list'
 }
 
 interface Action {

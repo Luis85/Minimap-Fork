@@ -79,6 +79,10 @@ describe('Welche Taste per Tippen springt (app-rahmen/63)', () => {
     expect(jumpsByTyping('/')).toBe(false)
     expect(jumpsByTyping('Enter')).toBe(false)
   })
+
+  it('`?` springt nicht, es öffnet die Übersicht der Tastenkürzel (hotkeys-anzeigen)', () => {
+    expect(jumpsByTyping('?')).toBe(false)
+  })
 })
 
 describe('Bild auf und ab im Baum (dateien/23)', () => {

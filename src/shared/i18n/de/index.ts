@@ -47,6 +47,7 @@ import { workflow } from './workflow'
 import { workflows } from './workflows'
 import { workspace } from './workspace'
 import { search } from './search'
+import { keyOverview } from './key-overview'
 
 const inboxMessages = {
   inbox,
@@ -110,6 +111,7 @@ export const de = {
   sessionFilters,
   studio,
   search,
+  keyOverview,
   autopilot
 }
 

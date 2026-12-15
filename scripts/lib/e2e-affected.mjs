@@ -13,8 +13,24 @@ const SESSIONS = ['02-', '05-', '05b', '05c', '06-', '07-', '16-', '17-', '22', 
 const WORKTREES = ['23-worktrees', '24-board', '25-worktree']
 const SETUP = ['20-']
 const START = ['01-', '02-', '21-']
-const TERMINAL = ['05-', '05b', '05c', '07-', '12-', '25-shell', '26-', '27-', '28-', '29-', '30-', '31-shell', '69-']
+const TERMINAL = [
+  '05-',
+  '05b',
+  '05c',
+  '07-',
+  '12-',
+  '25-shell',
+  '26-',
+  '27-',
+  '28-',
+  '29-',
+  '30-',
+  '31-shell',
+  '69-',
+  '71-'
+]
 const WORKFLOW = ['04-', '04b', '04c', '22d', '24-board']
+const KEY_OVERVIEW = ['71-']
 // Seitenleiste mit Ribbon, Kopfzeile und Listen der Bereiche (app-rahmen/64–76): alle 22er.
 // Die Git-Leiste am rechten Rand (git/06); ihre Stores teilt sie mit der Statusleiste, die fahren die ganze Stufe.
 const GIT = ['47-git-leiste']
@@ -63,6 +79,8 @@ export const AREAS = [
   [`${RENDERER}workflow/`, WORKFLOW],
   [`${COMPONENTS}workflow/`, WORKFLOW],
   [`${RENDERER}stores/workflow`, WORKFLOW],
+  [`${COMPONENTS}dialogs/KeyOverview`, KEY_OVERVIEW],
+  [`${RENDERER}menus/key-overview`, KEY_OVERVIEW],
   [`${RENDERER}frame/`, FRAME],
   [`${COMPONENTS}frame/`, FRAME],
   [`${RENDERER}stores/layout-memory`, FRAME],

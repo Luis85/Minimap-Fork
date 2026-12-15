@@ -96,7 +96,7 @@ Durchgezogene Pfeile wechseln die Ansicht. Gestrichelte Pfeile öffnen einen Dia
 ## 2. Startseite und Umgebung öffnen
 
 1. Die Startseite zeigt einen Satz zur App, **Ordner öffnen** und darunter **Zuletzt geöffnet**, die neueste Umgebung zuerst. Braucht dich in einem Ordner eine Session, ist seine Karte gelb hervorgehoben und neben der Überschrift steht „1 Ordner braucht dich“ bzw. „N Ordner brauchen dich“. Ohne Einträge sagt ein leerer Kasten, was hier erscheinen wird und wie (Knopf oder Kürzel). Hinweise, Fehler und „Rückgängig“ stehen über der Liste.
-   Mit Pfeil hoch/runter, Pos1 und Ende gehst du durch die Karten; Entf (unter macOS auch ⌫) entfernt die fokussierte Karte aus der Liste, mit „Rückgängig“.
+   Mit Pfeil hoch/runter, Pos1 und Ende gehst du durch die Karten; Entf (unter macOS ⌫) entfernt die fokussierte Karte aus der Liste, mit „Rückgängig“.
 2. Jede Karte zeigt Name, Pfad, Zahl der Sessions, einen zusammengefassten Status und wann du die Umgebung zuletzt geöffnet hast. Zahl und Status aktualisieren sich live.
 3. Ein Klick auf eine Karte oder die Wahl eines Ordners über **Ordner öffnen** öffnet die Umgebung in einem eigenen Fenster. Die Startseite schließt sich danach.
 4. Ist die Umgebung schon in einem Fenster offen, kommt dieses Fenster nach vorn. Ein zweites gibt es nicht.
@@ -302,6 +302,7 @@ Die Kachel zeigt die Subagents einer Session mit Name und Subagent-Status (*läu
 5. **Verlassen mit ungespeicherten Änderungen:** Bei Esc, **◀ Raster**, einer anderen Datei oder Session in derselben Hälfte, ✕, **Neue Session**, Umgebung wechseln oder schließen, Fenster schließen und Cmd+Q fragt die App: **Speichern**, **Verwerfen**, **Abbrechen** (Esc im Dialog = Abbrechen). Speichern geht erst weiter, wenn es gelang. Mehrere geänderte Dateien fragt die App nacheinander. Bei Cmd+Q kommt diese Rückfrage vor der zu den laufenden Sessions. Ohne ungespeicherte Änderungen fragt die App nie.
 6. **Datei ändert sich von außen:** Ohne `*` lädt die Vorschau still nach. Mit `*` bleibt der eigene Text, und ein Hinweis „Die Datei wurde außerhalb geändert.“ bietet **Neu laden** und **Meine Fassung behalten**. Speichern über eine geänderte Datei fragt mit **Überschreiben** nach. Wird die Datei gelöscht oder unbearbeitbar, bleibt der Text, und ein Hinweis sagt es; Speichern legt eine gelöschte Datei neu an.
 7. **Datei › Automatisch speichern** (aus, solange man es nicht einschaltet; gilt für die ganze App und bleibt über den Neustart): Eine Sekunde nach der letzten Eingabe speichert die App von selbst, beim Verlassen sofort und ohne Rückfrage. Scheitert es, kommt eine Meldung, und beim Verlassen fragt die App doch. Bei einer Änderung von außen pausiert es, bis man im Hinweis gewählt hat.
+8. Cmd+/ öffnet unter macOS auch im **Quelltext** einer Markdown-Datei die Übersicht **Tastenkürzel**; „Kommentar umschalten“ liegt dort darum nicht mehr auf Cmd+/. Unter Windows und Linux bleibt Ctrl+/ dort „Kommentar umschalten“, die Übersicht liegt auf F1.
 
 ## 19. Datei oder Ordner ins Terminal ziehen
 
@@ -358,7 +359,9 @@ Im Vollbild-Terminal gelten unter Windows die Tasten von Windows Terminal und VS
 - Rechtsklick kopiert eine Markierung, ohne Markierung fügt er ein.
 - Dateien und Ordner aus dem Datei-Explorer von Windows aufs Terminal ziehen fügt ihre Pfade ein (siehe 19).
 
-AltGr-Zeichen und Akzent-Tasten fasst die App nicht an. Unter macOS gelten Cmd+C und Cmd+V.
+Unter Linux gelten dieselben Tasten; ein Bild aus der Zwischenablage liest Claude Code dort mit Strg+V. AltGr-Zeichen und Akzent-Tasten fasst die App nicht an. Unter macOS gelten Cmd+C und Cmd+V.
+
+F1 öffnet im Terminal einer Claude-Session die Übersicht **Tastenkürzel**. Im Terminal einer reinen Shell bleibt F1 bei der Shell (etwa die Hilfe der PowerShell); dort öffnen **Hilfe → Tastenkürzel** und `?` außerhalb des Terminals die Übersicht.
 
 ## Aktionen nach Ort
 
@@ -373,12 +376,13 @@ AltGr-Zeichen und Akzent-Tasten fasst die App nicht an. Unter macOS gelten Cmd+C
 
 ## Tastenkürzel
 
-Die Kürzel aus dem Menü stehen auch in den Tooltips der Knöpfe. Sie kommen aus dem Befehls-Register (`src/shared/app-menu-commands.ts`, `src/shared/commands.ts`).
+Alle Kürzel zeigt die App selbst: **Hilfe → Tastenkürzel**, Cmd+/ (Windows und Linux: F1) oder `?` öffnen eine Übersicht nach Bereichen mit Filter, im Fenster der Startseite nur mit den Kürzeln, die dort gelten. Die Kürzel aus dem Menü stehen auch in den Tooltips der Knöpfe. Sie kommen aus dem Befehls-Register (`src/shared/app-menu-commands.ts`, `src/shared/commands.ts`).
 
 | macOS | Windows | Menü | Wo | Wirkung |
 | --- | --- | --- | --- | --- |
 | Cmd+N | Ctrl+N | Datei | Umgebungsfenster | Neue Session per Schnellstart |
 | Cmd+Shift+N | Ctrl+Shift+N | Datei | Umgebungsfenster, auch aus dem Terminal | Dialog „Neue Session“ |
+| Ctrl+Shift+T | Ctrl+Shift+T | Datei | Umgebungsfenster, auch aus dem Terminal | Neues Terminal (auch unter macOS mit Ctrl) |
 | Cmd+K | Ctrl+K | – | Jedes Fenster, auch aus dem Terminal | Suche mit dem Reiter **Alle** |
 | Cmd+P | Ctrl+P | Datei | Umgebungsfenster | Suche mit dem Reiter **Dateien** |
 | Cmd+F | Ctrl+F | – | Umgebungsfenster, auch aus dem Terminal | Suche mit dem Reiter **Sessions**; auf Board, Feature Backlog und Inbox der Filter der Seite |
@@ -386,6 +390,9 @@ Die Kürzel aus dem Menü stehen auch in den Tooltips der Knöpfe. Sie kommen au
 | Cmd+S | Ctrl+S | Datei | Umgebungsfenster | Datei der aktiven Hälfte speichern |
 | Cmd+Shift+R | Ctrl+Shift+R | Gehe zu | Umgebungsfenster, auch aus dem Terminal | Zurück zum Raster (bis git/06 Cmd+Shift+G) |
 | Cmd+Shift+G | Ctrl+Shift+G | Ansicht | Umgebungsfenster, auch aus dem Terminal | Git-Leiste öffnen und schließen (git/06, G6) |
+| Cmd+Shift+F | Ctrl+Shift+F | Gehe zu | Umgebungsfenster, auch aus dem Terminal | Feature Backlog |
+| Cmd+[, Cmd+] | Alt+←, Alt+→ | – | Umgebungsfenster | Zurück und Vor im Verlauf der Ansichten |
+| Cmd+Shift+L | Ctrl+Shift+L | – | Umgebungsfenster | Workspace wechseln |
 | Cmd+Shift+E | Ctrl+Shift+E | Gehe zu | Umgebungsfenster, auch aus dem Terminal | Ribbon: Bereich **Dateien**, Fokus in den Baum; im schmalen Fenster öffnet die Schublade |
 | Cmd+Shift+S | Ctrl+Shift+S | Gehe zu | Umgebungsfenster, auch aus dem Terminal | Ribbon: Bereich **Sessions**, Fokus in den Session-Baum, die Seite im Hauptbereich bleibt; im schmalen Fenster öffnet die Schublade. Ersetzt „Session wechseln“ |
 | Cmd+Shift+A | Ctrl+Shift+A | Gehe zu | Umgebungsfenster, auch aus dem Terminal | Nächste Session, die dich braucht, reihum in der Folge des Rasters; ist der Bereich **Sessions** gewählt, klappt der Baum bis zu ihr auf |
@@ -394,6 +401,9 @@ Die Kürzel aus dem Menü stehen auch in den Tooltips der Knöpfe. Sie kommen au
 | Cmd+Shift+M | Ctrl+Shift+M | Gehe zu | Umgebungsfenster, auch aus dem Terminal | Aktives Feld vorübergehend vergrößern und zurück |
 | Cmd+Shift+W | Ctrl+Shift+W | Gehe zu | Umgebungsfenster, auch aus dem Terminal | Aktives Feld schließen, bei ungespeicherten Änderungen mit Rückfrage |
 | Cmd+Alt+Pfeil | Ctrl+Alt+Pfeil | Gehe zu | Umgebungsfenster, auch aus dem Terminal | Nachbarfeld in Pfeilrichtung aktiv machen; ein vergrößertes Feld stellt die Anordnung zuerst wieder her; die App sagt das neue Feld an („Feld 2 von 4: Titel, Status“) |
+| Cmd+0, Cmd+Plus, Cmd+- | Ctrl+0, Ctrl+Plus, Ctrl+- | Ansicht | Jedes Fenster | Originalgröße, Vergrößern, Verkleinern |
+| Cmd+/ | F1 | Hilfe | Jedes Fenster, auch aus dem Terminal; F1 nicht aus einer reinen Shell | Übersicht **Tastenkürzel** öffnen und wieder schließen; nicht über einem anderen Dialog, Popup oder Menü |
+| `?` | `?` | – | Jedes Fenster, nicht beim Tippen in Textfeld, Editor oder Terminal | Übersicht **Tastenkürzel** öffnen; dort und in ihrem Filter bleibt `?` ein Zeichen, im Terminal für `claude` |
 | Cmd+W | Ctrl+W | Datei | Jedes Fenster; unter Windows nicht aus dem Terminal | Fenster schließen |
 | Cmd+Q | – | Minimap | App | App beenden, bei laufenden Sessions mit Rückfrage |
 | Alt-Klick auf **Neue Session** | Alt-Klick | – | Raster | Dialog „Neue Session“ |
@@ -403,6 +413,9 @@ Die Kürzel aus dem Menü stehen auch in den Tooltips der Knöpfe. Sie kommen au
 | Umschalt+F10, Kontextmenü-Taste | dieselben | – | Explorer | Menü des Eintrags |
 | `/` | `/` | – | Session-Baum | Suche mit dem Reiter **Sessions** |
 | `/` | `/` | – | Board | Fokus in den Filter des Boards |
+| N | N | – | Board | Neues Ticket |
+| Alt+←, Alt+→ | Alt+←, Alt+→ | – | Board, Fokus auf einem Ticket | Ticket eine Spalte zurück oder weiter |
+| ⌫ | Entf | – | Startseite, zuletzt geöffnet | Ordner aus der Liste entfernen, mit „Rückgängig“ |
 | Pfeiltasten, Enter | dieselben | – | Suche, Dateiauswahl, Startordner im Dialog | Treffer wählen und öffnen |
 | Cmd+Enter | Ctrl+Enter | – | Suche | Session, Datei oder Terminal daneben in einem neuen Feld öffnen |
 | Ctrl+Tab, Ctrl+Shift+Tab | dieselben | – | Suche | Nächster und voriger Reiter |
@@ -412,4 +425,4 @@ Die Kürzel aus dem Menü stehen auch in den Tooltips der Knöpfe. Sie kommen au
 
 Im Fenster der Startseite sind **Neue Session**, **Datei suchen**, **Speichern** und alles unter **Gehe zu** aus.
 
-Im Vollbild-Terminal gehen die übrigen Tasten an `claude`, auch Esc, Ctrl+N, Ctrl+P, Ctrl+S, Ctrl+O und Ctrl+W. Unter Windows nimmt Ctrl+Shift mit einem Buchstaben aus der Tabelle `claude` nichts weg: Das Terminal schickt dafür dasselbe Zeichen wie für Ctrl mit dem Buchstaben, und das bleibt bei `claude`. Darum öffnet unter Windows Ctrl+Shift+O den Ordner, denn Ctrl+O zeigt in Claude Code das Transcript.
+Im Vollbild-Terminal gehen die übrigen Tasten an `claude`, auch Esc, `?`, Ctrl+N, Ctrl+P, Ctrl+S, Ctrl+O und Ctrl+W. F1 geht unter Windows und Linux nicht an `claude`, sondern öffnet die Übersicht (im Terminal einer reinen Shell bleibt F1 bei der Shell); Ctrl+/ bleibt bei `claude` (das Terminal schickt dafür Ctrl+_, in Claude Code „Rückgängig“). Unter Windows nimmt Ctrl+Shift mit einem Buchstaben aus der Tabelle `claude` nichts weg: Das Terminal schickt dafür dasselbe Zeichen wie für Ctrl mit dem Buchstaben, und das bleibt bei `claude`. Darum öffnet unter Windows Ctrl+Shift+O den Ordner, denn Ctrl+O zeigt in Claude Code das Transcript.
