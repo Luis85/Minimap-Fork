@@ -4,11 +4,19 @@
 
 [Gemeinsamer Clickdummy](../.scratch/design-studio/prototype/produktstudio-gesamt/clickdummy.html) · [Rundgang](../.scratch/design-studio/prototype/produktstudio-gesamt/README.md) · [Frühere Ideation-Runde](../.scratch/design-studio/prototype/produktstudio/README.md)
 
-Dieser Entwurf beschreibt die gewünschte Zusammenarbeit. Der [Forschungsstand](produktstudio-research.md) dokumentiert die erste Untersuchung. Der folgende Einstieg beschreibt die Umsetzung von Ticket 28 im Entwicklungszweig. Das gemeinsame Whiteboard und das persistente Team bleiben Zielbild.
+Dieser Entwurf beschreibt die gewünschte Zusammenarbeit. Der [Forschungsstand](produktstudio-research.md) dokumentiert die erste Untersuchung. Der Entwicklungszweig enthält einen Intervieweinstieg und den direkten Weg zum spielbaren Entwurf. Das gemeinsame Whiteboard und das persistente Team bleiben Zielbild.
 
 „Produktstudio“ bezeichnet hier die gesamte Produktidee. Das [Studio](../.scratch/design-studio/spec.md) bleibt der Ort, an dem Teams Prototypen öffnen, kommentieren und prüfen. Das Whiteboard liefert den gewählten Entwurf und die Gründe dafür.
 
 Wer ein Feature verantwortet, soll eine Idee erklären, beim Sprechen skizzieren und die fertige Interaktion selbst ausprobieren können. Die Person trifft die gestalterischen Entscheidungen. Ihr KI-Team arbeitet sie aus und übernimmt die technische Umsetzung. Für die kreative Leitung soll an keiner Stelle ein Blick in den Code nötig sein.
+
+## Im Projekt eine Idee ausarbeiten
+
+1. Wähle **Idee ausarbeiten** in der Titelleiste, im Feature Backlog oder im Studio. Im Menü am Actor-Namen wählst du Alex, Robin oder Sam. Der Stern setzt den Projektstandard.
+2. Sende die Idee. Damit beginnt ein lokales Interview im aktuellen Projektordner. Die erste Modellantwort erfordert eine Freigabe. Sie gilt für dieses Interview beim selben Anbieter, auch für weitere gesendete Antworten. Bei Ablehnung bleibt dein Text lokal. Über **Erneut versuchen** kannst du dich später entscheiden.
+3. Kombiniere Richtungen oder schreibe frei. Im Feature-Entwurf öffnet die Abschnittsüberschrift einen Dialog. **Speichern** übernimmt den Text, **Abbrechen** behält den bisherigen Stand. Die Unterhaltung bleibt im Wortlaut erhalten.
+4. Über **Eigeninitiative im Interview** stellst du je Actor ein, ob du eine Einschätzung anforderst oder Hinweise mit oder ohne ausgearbeitete Alternativen erhältst. Öffne eine Anmerkung und wähle selbst, was du im Chat vertiefen möchtest. Eine angefangene Antwort bleibt erhalten. Du kannst einen Änderungsvorschlag bearbeiten, übernehmen oder verwerfen.
+5. Kehre über **Interview fortsetzen** oder die Liste aktiver Interviews zurück. Der Entwurf, der Gesprächsverlauf und die ungesendete Antwort liegen im lokalen Profil. Aus dem Interview entsteht noch kein Eintrag im Feature Backlog. Die Research-Übergabe kannst du im gemeinsamen Clickdummy erproben.
 
 ## Neuer Einstieg im gemeinsamen Clickdummy
 
@@ -48,9 +56,23 @@ Im Studio öffnet **Research** die lokale Notizsammlung des Projektordners. Das 
 
 1. **Notiz anlegen** wählen, Interview oder Beobachtung auswählen und Quelle oder Fallkürzel sowie den Wortlaut erfassen.
 2. Speichern und den vollständigen Text mit seiner Kennung prüfen. Zwei wortgleiche Eingaben sind getrennte Notizen.
-3. Zur Liste zurückkehren oder später im selben Projekt erneut **Research** öffnen. Bis zur Umsetzung der Persona-Zuordnungen enthält „Ohne Persona“ alle Notizen.
+3. Zur Liste zurückkehren oder später im selben Projekt erneut **Research** öffnen. „Ohne Persona“ zeigt die Notizen, denen noch kein Profil zugeordnet ist.
 
 Die Datei `research-pool.json` liegt im lokalen Minimap-Profil. Der Pool trennt die Daten nach Projektordner. Die App legt beim Erfassen keine Projektdateien an und beauftragt kein Modell. Das Feld „Quelle“ ist kein Auftrag zum Abruf einer Webseite. Bei einem Schreibfehler bleibt der Text zur Korrektur oder zum erneuten Versuch im Formular.
+
+### Mit Personas arbeiten
+
+Lege unter **Research → Personas** ein Profil mit Name, Rolle, Ziel und Arbeitsbedingungen an. Die geteilte Datei liegt unter `.minimap/studio/personas/<id>.json`. Ein Umbenennen ändert die Kennung nicht. Du kannst eine Notiz direkt am Profil anlegen oder im Pool mehreren Personas zuordnen. Das Lösen der letzten Zuordnung erhält die Notiz.
+
+Wenn du ein bestehendes Profil bearbeitest, bleibt die aktive Fassung bis zur Freigabe unverändert. Prüfe vor dem Freigeben auch den Wortlaut der Annahme, den Vertrauensgrad und den Entscheidungsgrund. Diese Inhalte gelangen ins Projekt. Schreibe keine vertraulichen Rohdaten in diese Felder. Vergleiche frühere Fassungen oder greife eine als neuen Entwurf auf. Die Freigabe legt einen weiteren Stand an.
+
+Zu einer Annahme kannst du eine zugeordnete Notiz als **Stützt**, **Widerspricht** oder **Kontext** einordnen. Vergleiche die Bezüge je Fassung. Zuordnung, lokale Einschätzung und Testidee bleiben in deinem Profil. Eine zusätzliche Quelle verändert den freigegebenen Vertrauensgrad nicht automatisch.
+
+### Erkenntnisse in eine Version übernehmen
+
+Öffne eine spielbare Version, wechsle zu **Research** und wähle Notizen für eine eigene Erkenntnis. **Übernahme prüfen** zeigt den Text und die Zielversion. **Ins Feedback übernehmen** ergänzt das vorhandene Feedback. Erst die separate Freigabe der nächsten Version sendet das bearbeitete Feedback an den Anbieter. Der gesamte Text einschließlich Zeilenumbruch darf höchstens 4.000 Zeichen lang sein.
+
+Für ein **Originalzitat** markiere den gewünschten Wortlaut innerhalb einer einzelnen Interviewnotiz. Prüfe den Ausschnitt und das Ziel vor der Übernahme. Du kannst ihn im Feedback wieder entfernen. Bei Freigabe erhält der Anbieter den verbliebenen Inhalt und die App legt ihn mit der Version im Projekt ab. Für Beobachtungen ist diese Aktion nicht verfügbar.
 
 ## Ein konkreter Weg durch das Studio
 
