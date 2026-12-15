@@ -93,6 +93,10 @@ export const review: Messages['workflow']['review'] = {
   count: (n, m, k) => n + ' verified, ' + m + ' reported, ' + k + ' need clarification',
   difference: { added: 'Added', removed: 'Removed', changed: 'Changed', ambiguous: 'Ambiguous match' },
   reason: {
+    workflowRequired: 'Successful workflow run required',
+    independentReturn: 'Independent review recommends returning the ticket',
+    independentRequired: 'Independent approval required',
+    humanRequired: 'Human confirmation required',
     protection: 'Protection violation',
     changedScope: 'Assignment changed',
     stale: 'Outdated evidence',

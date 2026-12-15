@@ -1,5 +1,5 @@
 import * as v from 'valibot'
-import { checkPlan } from './check-plan'
+import { checkPlan, planLine } from './check-plan'
 
 const source = v.object({ path: v.string(), hash: v.nullable(v.string()), text: v.nullable(v.string()) })
 export const assignment = v.object({
@@ -71,12 +71,18 @@ function criteria(left: string[], right: string[]): Difference[] {
 
 /** Haken, Belege und Session-Verknüpfungen ändern den vereinbarten Auftrag nicht. */
 export function compareAssignment(before: Assignment, after: Assignment): Difference[] {
+  const plans = (value: Assignment): Pair[] =>
+    value.criteria.flatMap((label, index): Pair[] => {
+      const plan = value.plans?.[index]
+      return plan ? [[label, planLine(plan)]] : []
+    })
   const sections = (value: Assignment): Pair[] => value.sections.map(({ heading, body }) => [heading, body])
   const sources = (value: Assignment): Pair[] => value.sources.map(({ path, hash }) => [path, hash])
   return [
     ...change('title', before.title, after.title),
     ...change('description', before.description, after.description),
     ...criteria(before.criteria, after.criteria),
+    ...comparePairs('plan', plans(before), plans(after)),
     ...comparePairs('section', sections(before), sections(after)),
     ...comparePairs('source', sources(before), sources(after))
   ]

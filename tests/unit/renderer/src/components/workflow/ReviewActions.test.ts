@@ -144,3 +144,24 @@ it('behält den Auftrag nach einem Konflikt, startet nach erfolgreicher Wiederho
   })
   expect(wrapper.text()).toContain('Nacharbeit gestartet')
 })
+
+it('nennt die unabhängige Rückgabe auch im Abnahmedialog', async () => {
+  const { wrapper } = await show()
+  useIndependentReviewStore().state = {
+    enabled: true,
+    head: 'a'.repeat(40),
+    state: 'complete',
+    report: {
+      sessionId: sid('00000000-0000-4000-8000-000000000001'),
+      revision: 'd'.repeat(64),
+      observations: ['Eingabe'],
+      unchecked: [],
+      verdict: { date: '2026-12-15', verdict: 'return', reason: 'Fokus fehlt' }
+    }
+  }
+  await flushPromises()
+  expect(wrapper.get('.return-ticket').classes()).toContain('primary')
+  await wrapper.get('.accept-ticket').trigger('click')
+  await flushPromises()
+  expect(wrapper.get('dialog').text()).toContain('Unabhängige Review empfiehlt Rückgabe')
+})

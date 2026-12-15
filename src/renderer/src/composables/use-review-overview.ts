@@ -1,4 +1,5 @@
 import { computed, shallowRef, watch } from 'vue'
+import { useIndependentReviewStore } from '../stores/independent-review'
 import { useReviewChatStore } from '../stores/review-chat'
 import { useWorkflowSessionsStore } from '../stores/workflow-sessions'
 import { api } from '../app/api'
@@ -18,6 +19,8 @@ export function useReviewOverview(
   notesOpen: () => boolean,
   mode: 'review' | 'preview' = 'review'
 ) {
+  const independent = useIndependentReviewStore()
+  const preview = shallowRef<ReviewOptions['independent']>()
   const sessions = useWorkflowSessionsStore()
   const chats = useReviewChatStore()
   const question = computed(() => chats.waiting(props.ticket.path)[0])
@@ -36,6 +39,12 @@ export function useReviewOverview(
         live = false
       })
       scope.value = undefined
+      if (mode === 'preview') {
+        preview.value = undefined
+        const report = await api.workflow.independentReview(path).catch(() => undefined)
+        if (!live) return
+        preview.value = report
+      }
       const result = await api.workflow.assignment(path).catch(() => undefined)
       if (live) scope.value = result ?? { original: null, current: null }
     },
@@ -58,7 +67,7 @@ export function useReviewOverview(
     if (extras.open.length) findings.push('unassigned')
     if (recheck.ready.length || recheck.open.length) findings.push('correction')
     if (unresolvedRevision.value) findings.push('unknown')
-    return { ...repeats.options, findings }
+    return { ...repeats.options, independent: mode === 'preview' ? preview.value : independent.state, findings }
   })
   const original = computed(() =>
     reviewOverview(props.ticket, changes.details ?? null, differences.value.length > 0, options.value)

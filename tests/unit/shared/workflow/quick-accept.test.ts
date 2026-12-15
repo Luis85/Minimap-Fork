@@ -1,3 +1,4 @@
+import { sid } from '@tests/fakes/session-id'
 import { it, expect } from 'vitest'
 import { readCheckPlan } from '@src/shared/workflow/check-plan'
 import { reviewDecision } from '@src/shared/workflow/review-decision'
@@ -29,4 +30,39 @@ it('verlangt ausschließlich eindeutige aktuelle automatische Nachweise', () => 
     expect(
       quickRuns(reviewDecision([criterion], clean, { checks: new Map([[criterion, [pass, entry]]]) }))
     ).toBeUndefined()
+})
+
+const accepted = {
+  enabled: true,
+  head,
+  state: 'complete' as const,
+  report: {
+    sessionId: sid('00000000-0000-4000-8000-000000000001'),
+    revision: 'a'.repeat(64),
+    observations: ['OK'],
+    unchecked: Array<string>(),
+    verdict: { date: '2026-12-15', verdict: 'accept' as const, reason: 'OK' }
+  }
+}
+it('verlangt je nach Prüftiefe ein vollständiges aktuelles Urteil und eine menschliche Bestätigung', () => {
+  const review = { ...criterion, plan: readCheckPlan('review · Prüfen · workflow:check@v1') }
+  const critical = { ...criterion, plan: readCheckPlan('critical · Prüfen · workflow:check@v1') }
+  const checks = new Map([
+    [review, [pass]],
+    [critical, [pass]]
+  ])
+  const decision = (independent = accepted) => reviewDecision([review], clean, { checks, independent })
+  expect(quickRuns(decision())).toEqual(['one'])
+  expect(quickRuns(decision({ ...accepted, head: 'e'.repeat(40) }))).toBeUndefined()
+  expect(quickRuns(decision({ ...accepted, report: { ...accepted.report, unchecked: ['Fokus'] } }))).toBeUndefined()
+  const pending = reviewDecision([critical], clean, { checks, independent: accepted })
+  expect(pending.reasons).toContain('humanRequired')
+  expect(quickRuns(pending)).toBeUndefined()
+  const human = { ...pass, source: 'human' as const }
+  const confirmed = reviewDecision([critical], clean, {
+    checks: new Map([[critical, [pass, human]]]),
+    independent: accepted
+  })
+  expect(confirmed.next).toBe('accept')
+  expect(quickRuns(confirmed)).toBeUndefined()
 })

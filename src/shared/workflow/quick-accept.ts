@@ -1,5 +1,5 @@
 import type { ReviewOverview } from './review-overview'
-import type { IndependentState } from './independent-review'
+import { independentAccepted, type IndependentState } from './independent-review'
 
 /** Eine Schnellabnahme ist an genau die angezeigten erfolgreichen Workflow-Läufe gebunden. */
 export function quickRuns(decision: ReviewOverview['decision']): string[] | undefined {
@@ -26,10 +26,5 @@ export function quickRuns(decision: ReviewOverview['decision']): string[] | unde
 export function independentClear(state: IndependentState | undefined | null, head: string) {
   if (!state) return false
   if (!state.enabled && state.state === 'idle' && !state.report) return true
-  return (
-    state.state === 'complete' &&
-    state.head === head &&
-    state.report?.verdict.verdict === 'accept' &&
-    !state.report.unchecked.length
-  )
+  return independentAccepted(state, head)
 }

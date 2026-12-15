@@ -1,4 +1,5 @@
 /** Gemeinsame Auswertung für Prüfliste, Prüfseite und Entscheidung (Q35, Q38, Q53). */
+import { independentAccepted, type IndependentState } from './independent-review'
 import { isFullHash } from '../git/history'
 import type { WorktreeDetails } from '../git/worktree-details'
 import type { Criterion } from './model'
@@ -30,6 +31,10 @@ const actions = {
   unknown: 'compareRevision',
   question: 'openChat',
   running: 'showProgress',
+  independentReturn: 'return',
+  independentRequired: 'inspect',
+  workflowRequired: 'inspect',
+  humanRequired: 'inspect',
   correction: 'showCorrection',
   unassigned: 'inspect',
   failed: 'inspect',
@@ -44,6 +49,7 @@ type Reason = keyof typeof actions
 const priority = Object.keys(actions)
 
 interface Options {
+  independent?: IndependentState | undefined
   /** Schlüssel ist das konkrete Kriterium dieser Ticketfassung, nicht sein Text oder die Position. */
   checks?: ReadonlyMap<Criterion, readonly Check[]>
   /** Je ursprünglichem Beleg eine unabhängige Messung der relevanten Eingaben (Q46). */
@@ -95,11 +101,24 @@ function evidenceReasons(evidence: Assessed[], reasons: Set<Reason>) {
   return passed
 }
 
-function evaluate(criterion: Criterion, evidence: Assessed[]) {
+function depthReasons(criterion: Criterion, evidence: Assessed[], reviewed: boolean, reasons: Set<Reason>) {
+  const depth = criterion.plan?.kind
+  if (!depth || depth === 'standard') return
+  if (!reviewed) reasons.add('independentRequired')
+  if (criterion.plan?.reference.kind === 'workflow' && !evidence.some(supersedesReport)) reasons.add('workflowRequired')
+  if (
+    depth === 'critical' &&
+    !evidence.some((e) => e.source === 'human' && e.outcome === 'passed' && e.status === 'current')
+  )
+    reasons.add('humanRequired')
+}
+
+function evaluate(criterion: Criterion, evidence: Assessed[], reviewed: boolean) {
   const reasons = new Set<Reason>()
   if (!criterion.checked) reasons.add('open')
   if (!evidence.length) reasons.add('missing')
   const passed = evidenceReasons(evidence, reasons)
+  depthReasons(criterion, evidence, reviewed, reasons)
   const verdict: Verdict = reasons.size ? 'attention' : passed ? 'verified' : 'reported'
   if (verdict === 'reported') reasons.add('reported')
   return { criterion, evidence, verdict, reasons: [...reasons] }
@@ -110,10 +129,15 @@ export function reviewDecision(criteria: readonly Criterion[], tree: Revision, o
   const counts = { verified: 0, reported: 0, attention: 0 }
   const evidenceCounts = { current: 0, stale: 0, unknown: 0, missing: 0 }
   const findings = new Set(options.findings)
+  const independent = options.independent
+  const reviewed = independentAccepted(independent, tree?.head)
+  if (independent?.state === 'running') findings.add('running')
+  if (independent?.report?.verdict.verdict === 'return' && independent.state !== 'stale')
+    findings.add('independentReturn')
   if (!criteria.length) findings.add('empty')
   const rows = criteria.map((criterion) => {
     const evidence = assess(criterion, tree, options)
-    const row = evaluate(criterion, evidence)
+    const row = evaluate(criterion, evidence, reviewed)
     counts[row.verdict]++
     if (!evidence.length) evidenceCounts.missing++
     for (const { status } of evidence) evidenceCounts[status]++

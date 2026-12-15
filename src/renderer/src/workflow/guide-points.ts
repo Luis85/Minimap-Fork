@@ -21,13 +21,16 @@ export interface GuidePoint {
   confirmation?: string | undefined
 }
 
-/** Nur ein ausdrücklich manuell prüfbarer oder bislang unbelegter Punkt am sauberen Stand. */
+function canConfirm({ criterion, evidence, reasons }: Row) {
+  if (criterion.plan?.kind === 'critical' && reasons.length === 1 && reasons[0] === 'humanRequired') return true
+  if (criterion.plan && criterion.plan.reference.kind !== 'manual') return false
+  if (reasons.some((reason) => !['missing', 'reported', 'humanRequired'].includes(reason))) return false
+  return !evidence.some((entry) => 'kind' in entry && entry.kind === 'test')
+}
+/** Die menschliche Bestätigung darf keine vorgeschriebene Prüfung ersetzen. */
 export function manualKey(row: Row, head: string | null) {
-  const { criterion, evidence, reasons } = row
-  if (!head || !isFullHash(head) || !criterion.checked || row.verdict === 'verified') return
-  if (criterion.plan && criterion.plan.reference.kind !== 'manual') return
-  if (reasons.some((reason) => reason !== 'missing' && reason !== 'reported')) return
-  if (evidence.some((entry) => 'kind' in entry && entry.kind === 'test')) return
+  const { criterion, evidence } = row
+  if (!head || !isFullHash(head) || !criterion.checked || row.verdict === 'verified' || !canConfirm(row)) return
   return JSON.stringify([head, row.index, criterion, evidence])
 }
 
