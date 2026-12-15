@@ -94,6 +94,7 @@ export const AREAS = [
   [`${RENDERER}stores/workflow`, WORKFLOW],
   [`${COMPONENTS}dialogs/KeyOverview`, KEY_OVERVIEW],
   [`${RENDERER}menus/key-overview`, KEY_OVERVIEW],
+  [`${RENDERER}terminal/terminal-keys`, [...TERMINAL, ...KEY_OVERVIEW]],
   [`${RENDERER}frame/`, FRAME],
   [`${COMPONENTS}frame/`, FRAME],
   [`${RENDERER}stores/layout-memory`, FRAME],
