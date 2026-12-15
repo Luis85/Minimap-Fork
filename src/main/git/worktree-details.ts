@@ -24,6 +24,9 @@ import type { WorktreeMemory } from './worktree-memory'
 
 type WorktreeDetailsResult = ({ ok: true } & WorktreeDetails) | { ok: false; reason: WorktreeDetailsReason }
 
+/** Ohne Basis oder Spitze gibt es nichts dazwischen. */
+const NO_RANGE = { ahead: null, commits: null, files: null, fileCount: 0 } as const
+
 /** Was `git status` im Ordner sagt; `undefined`, wenn nichts Lesbares. */
 async function statusIn(folder: string, cli: GitCli) {
   const run = await cli.status(folder)
@@ -36,10 +39,7 @@ async function mainFolderDetails(environmentPath: string, cli: GitCli): Promise<
   if (!status) return { ok: false, reason: 'git' }
   return {
     ok: true,
-    ahead: null,
-    commits: null,
-    files: null,
-    fileCount: 0,
+    ...NO_RANGE,
     uncommitted: status.files
   }
 }
@@ -69,7 +69,7 @@ export function rangeOf(
 
 /** Was zwischen Basis und Branch steht, aus dem Hauptordner; ohne Basis oder Spitze nichts davon. */
 async function readRange(environmentPath: string, range: { base: string; tip: string } | undefined, cli: GitCli) {
-  if (!range) return { commits: null, files: null, fileCount: 0, ahead: null }
+  if (!range) return NO_RANGE
   const { base, tip } = range
   const [log, diff, ahead] = await Promise.all([
     cli.commitLog(environmentPath, base, tip),
