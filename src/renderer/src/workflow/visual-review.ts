@@ -10,6 +10,7 @@ export interface VisualFrame {
   stamp: string
 }
 interface Scope {
+  revision?: string
   address?: string
   path: string
   hash: string
@@ -45,6 +46,7 @@ export function visualAnchor(scope: Scope, before: VisualFrame, after: VisualFra
     scope.path + '@' + scope.hash,
     scope.address?.split(/[?#]/, 1)[0],
     scope.head,
+    scope.revision !== scope.head ? scope.revision : undefined,
     before.stamp,
     after.stamp,
     after.width + '×' + after.height,

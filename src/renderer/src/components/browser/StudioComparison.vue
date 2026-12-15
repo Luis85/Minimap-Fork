@@ -13,6 +13,12 @@ const mode = ref<(typeof modes)[number]>('side')
 const split = ref(50)
 const left = useTemplateRef('left')
 const right = useTemplateRef('right')
+const controls = useTemplateRef('controls')
+function move(index: number, delta: number) {
+  const next = (index + delta + modes.length) % modes.length
+  mode.value = modes[next]!
+  controls.value?.[next]?.focus()
+}
 function draw(canvas: HTMLCanvasElement | null, pixels: Uint8ClampedArray, width: number, height: number) {
   if (!canvas) return
   canvas.width = width
@@ -31,12 +37,16 @@ watchEffect(() => {
   <section class="comparison" v-if="review.pair && review.target" :aria-label="words.compare">
     <div class="tools">
       <button
-        v-for="name in modes"
+        v-for="(name, index) in modes"
+        ref="controls"
         :key="name"
         class="button"
         type="button"
         :aria-pressed="mode === name"
         @click="mode = name"
+        @keydown.left.prevent="move(index, -1)"
+        @keydown.right.prevent="move(index, 1)"
+        @keydown.esc.stop.prevent="review.back()"
       >
         {{ words[name] }}
       </button>
@@ -46,7 +56,7 @@ watchEffect(() => {
         v-if="review.pair.anchor"
         type="button"
         class="button"
-        @click="notes.open(review.pair.anchor, review.target.head)"
+        @click="notes.open(review.pair.anchor, review.target.revision)"
       >
         {{ words.note }}
       </button>
@@ -54,7 +64,7 @@ watchEffect(() => {
     <ReviewNoteEditor :model="notes" />
     <div class="legend">
       <span>{{ words.design }} · {{ review.target.hash.slice(0, 8) }}</span
-      ><span>{{ words.result }} · {{ review.target.head.slice(0, 8) }}</span>
+      ><span>{{ words.result }} · {{ review.target.revision.slice(0, 8) }}</span>
     </div>
     <input v-if="mode === 'overlay'" :aria-label="words.split" type="range" min="0" max="100" v-model.number="split" />
     <div class="frames" :class="mode">

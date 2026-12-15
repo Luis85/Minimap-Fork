@@ -19,7 +19,7 @@ import { useVisualReviewStore } from '../stores/visual-review'
 
 export function useRepeatChecks(
   props: { ticket: Ticket; options?: ReviewOptions | undefined },
-  changes: Pick<TicketChanges, 'details' | 'selected'>
+  changes: Pick<TicketChanges, 'details' | 'selected'> & Partial<Pick<TicketChanges, 'fingerprint'>>
 ) {
   const runs = useWorkflowRunsStore()
   const view = useViewStore()
@@ -111,7 +111,14 @@ export function useRepeatChecks(
       if (generation === request) localErrors.set(index, 'unavailable')
     }
   }
-  const compare = (index: number) => useVisualReviewStore().begin(props.ticket, index)
+  const compare = (index: number) =>
+    useVisualReviewStore().begin(
+      props.ticket,
+      index,
+      changes.selected
+        ? { worktree: changes.selected.path, head: changes.details?.head ?? null, fingerprint: changes.fingerprint }
+        : undefined
+    )
   return reactive({ options, results, running, repeat, open, head, errors, compare })
 }
 export type RepeatChecks = ReturnType<typeof useRepeatChecks>

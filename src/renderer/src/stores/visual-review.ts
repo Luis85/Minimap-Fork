@@ -3,6 +3,8 @@ import { computed, ref, shallowRef, watch } from 'vue'
 import type { Ticket } from '../../../shared/workflow/model'
 import type { ReviewNote } from '../../../shared/workflow/review-notes'
 import { isFullHash } from '../../../shared/git/history'
+import type { ReviewSelection } from '../../../shared/workflow/return-history'
+import { withOpenLines } from '../composables/use-ticket-changes'
 import { studioTarget } from '../../../shared/workflow/repeat-check'
 import { api } from '../app/api'
 import { compareFrames, decodeFrame, visualAnchor, visualTarget, type VisualFrame } from '../workflow/visual-review'
@@ -14,6 +16,8 @@ import { useEnvironmentStore } from './environment'
 import { addressOf } from '../../../shared/browser'
 
 interface Target {
+  selection: ReviewSelection
+  revision: string
   ticket: Ticket
   index: number
   path: string
@@ -66,21 +70,52 @@ export const useVisualReviewStore = defineStore('visual-review', () => {
     }
   )
 
-  async function resolve(ticket: Ticket) {
+  async function matchesFile(id: string, path: string, worktree: string) {
+    const resolved = await api.studio.resolveSource({ id })
+    return (
+      !('reason' in resolved) &&
+      resolved.kind === 'file' &&
+      resolved.where === 'session' &&
+      resolved.root === worktree &&
+      resolved.path === path
+    )
+  }
+  async function resolve(ticket: Ticket, selection?: ReviewSelection) {
     const approval = await api.studioCheck.show()
     const checkTab = studioTarget(approval, ticket.sessions, Date.now())
     const check = tabs.tabs.find((tab) => tab.id === checkTab && tab.check && !tab.chat)
     if (!checkTab || !check?.source) return { reason: 'denied' } as const
-    const [design, assignment] = await Promise.all([
+    // Eine registrierte URL allein belegt nicht, aus welchem Worktree
+    // der Server liefert. Der interaktive Prüftab bleibt davon unabhängig.
+    if (!selection || !check.prototypeId || check.source.kind !== 'file') return { reason: 'source' } as const
+    const [design, assignment, resolved] = await Promise.all([
       api.workflow.reviewDesign(ticket.path),
-      api.workflow.assignment(ticket.path)
+      api.workflow.assignment(ticket.path),
+      matchesFile(check.prototypeId, check.source.path, selection.worktree)
     ])
-    const head = assignment.current?.commit
+    if (!resolved) return { reason: 'source' } as const
+    const { head } = selection
     if (!design || !head || !isFullHash(head) || assignment.current?.hash !== ticket.hash)
       return { reason: 'source' } as const
-    return { ...design, head, checkTab, address: addressOf(check.source) }
+    if (!(await sameVersion(selection))) return { reason: 'stale' } as const
+    return {
+      ...design,
+      head,
+      checkTab,
+      address: addressOf(check.source),
+      selection,
+      revision: selection.fingerprint ?? head
+    }
   }
-  async function begin(ticket: Ticket, point: number) {
+  async function sameVersion({ head, worktree, fingerprint }: ReviewSelection) {
+    const details = await api.git.worktreeDetails({ path: worktree })
+    if (!details.ok || details.head !== head || !details.uncommitted) return false
+    if (!details.uncommitted.length) return !fingerprint
+    if (!fingerprint) return false
+    const measured = await withOpenLines(worktree, details, () => true)
+    return measured?.fingerprint === fingerprint && !('reason' in measured.total)
+  }
+  async function begin(ticket: Ticket, point: number, selection?: ReviewSelection) {
     if (busy.value) return
     const plan = ticket.criteria[point]?.plan
     if (plan?.reference.kind !== 'studio') return
@@ -88,7 +123,7 @@ export const useVisualReviewStore = defineStore('visual-review', () => {
     reset()
     index.value = point
     try {
-      const source = await resolve(ticket)
+      const source = await resolve(ticket, selection)
       if ('reason' in source) {
         issue.value = source.reason
         return
@@ -117,7 +152,7 @@ export const useVisualReviewStore = defineStore('visual-review', () => {
   }
 
   async function validate(active: Target) {
-    const current = await resolve(active.ticket)
+    const current = await resolve(active.ticket, active.selection)
     if ('reason' in current) return current.reason
     if (
       current.checkTab !== active.checkTab ||
@@ -138,6 +173,26 @@ export const useVisualReviewStore = defineStore('visual-review', () => {
     if (node) return visualAnchor(active, first, last, node.box, node.anchor.role + ' ' + node.anchor.name)
     return
   }
+  function stillVisible(active: Target, seen: NonNullable<typeof marking.page>) {
+    const tab = tabs.active
+    return (
+      seen === marking.page &&
+      seen.tabId === tabId.value &&
+      !tab?.newVersion &&
+      !tab?.problem &&
+      tab?.guest?.documentEpoch === seen.documentEpoch &&
+      target.value === active
+    )
+  }
+  async function showResult(active: Target, frame: VisualFrame) {
+    before.value = frame
+    tabs.setMode('browse')
+    await tabs.activate(active.checkTab)
+    if (!here.value) return
+    tabs.setViewport({ preset: 'custom', width: frame.width, height: frame.height })
+    const loaded = await tabs.reload()
+    if (!loaded || 'reason' in loaded) issue.value = 'source'
+  }
   async function take() {
     const active = target.value
     if (!active || !here.value || busy.value) return
@@ -155,20 +210,12 @@ export const useVisualReviewStore = defineStore('visual-review', () => {
       const frame = await decodeFrame(seen.image, seen.viewport, seen.scroll)
       issue.value = await validate(active)
       if (issue.value) return
-      if (
-        !frame ||
-        seen !== marking.page ||
-        tabs.active?.guest?.documentEpoch !== seen.documentEpoch ||
-        target.value !== active
-      ) {
+      if (!frame || !stillVisible(active, seen)) {
         issue.value = 'stale'
         return
       }
       if (!before.value) {
-        before.value = frame
-        tabs.setMode('browse')
-        await tabs.activate(active.checkTab)
-        if (here.value) tabs.setViewport({ preset: 'custom', width: frame.width, height: frame.height })
+        await showResult(active, frame)
         return
       }
       const diff = compareFrames(before.value, frame)
