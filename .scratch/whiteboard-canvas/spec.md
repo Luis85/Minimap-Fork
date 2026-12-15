@@ -13,11 +13,16 @@ epic: "whiteboards"
 3. Neue Whiteboards entstehen im ausgewählten Speicherbereich. Bestehende Canvas-Dateien der Umgebung bleiben am ursprünglichen Ort und sind über „Projekt“ erreichbar.
 4. Der Editor wird ein visueller Arbeitsbereich mit Freihandzeichnung, Formen, Haftnotizen, Pfeilen, Farben und Rahmen. Tickets, Sessions, Markdown, Dateien und Bilder erhalten verknüpfte Vorschauen. Agenten können bei der Arbeit am Board helfen.
 
+5. Der Agent soll Inhalte analysieren, Diagramme und Layouts vorschlagen, Tickets anlegen, Sessions starten, Projektdateien bearbeiten und das Board als visuellen Arbeitsauftrag verwenden können.
+6. Die Zeichenfläche füllt den gesamten verfügbaren Arbeitsbereich ohne Innenabstand. Ihr Hintergrund reicht an Kopf- und Fußzeile sowie an die geöffneten Seitenleisten. Werkzeuge liegen darüber.
+
 ## Im Entwurf zu prüfen
 
 Der Clickdummy zeigt eine explizite Kartenauswahl und eine Vorschau vor der Übernahme. Offen sind der Umfang der Agentenrechte, das Verhalten von Rahmen beim Verschieben und die abwärtskompatible Ablage zusätzlicher Zeichenelemente.
 
 ## Bestand und Abgrenzung
+
+Die [Bestandsprüfung auf main](specs/bestand.md) zeigt die vorhandenen Editorfunktionen und die verbleibenden Erweiterungen.
 
 Die ursprünglichen Tickets behalten Nummer, Prüfstand und Blocker. Die folgenden Verweise bündeln die Vorarbeiten.
 
@@ -40,5 +45,7 @@ Die gemeinsame Bedienung wird wiederverwendet. BPMN, Ausführung und Überwachun
 - [03 · Zeichnen und strukturieren](issues/03-zeichnen.md)
 - [04 · Minimap-Inhalte verknüpfen](issues/04-verknuepfungen.md)
 - [05 · Mit einem Agenten am Whiteboard arbeiten](issues/05-agent.md)
+- [06 · Projektaktionen aus dem Whiteboard](issues/06-projektaktionen.md)
+- [07 · Zeichenfläche bis an den App-Rahmen](issues/07-zeichenflaeche.md)
 
 [Editor im Clickdummy](../whiteboards/prototype/bibliothek/clickdummy.html#editor)

@@ -8,7 +8,7 @@ epic: "whiteboards"
 
 ## Entscheidungen
 
-1. Whiteboards erhält in [PR 65](https://github.com/MichaelKayos/Minimap/pull/65) einen eigenen Ribbon-Eintrag mit Übersichtsseite. Grundlage ist der Stand 4364c6c2c.
+1. Whiteboards erhält einen eigenen Ribbon-Eintrag mit Übersichtsseite. Grundlage ist [PR 65](https://github.com/MichaelKayos/Minimap/pull/65), mit 6c1711875 in main übernommen.
 2. Die Übersicht zeigt Vorschaukacheln und die Seitenleiste die Gruppen.
 3. Die Reihenfolge ist manuell. Einzelne Whiteboards lassen sich anheften.
 4. [Canvas](../whiteboard-canvas/spec.md) bleibt der Editor. [Vorlagen](../whiteboard-vorlagen/spec.md) sind ein eigener Teil des Epics.

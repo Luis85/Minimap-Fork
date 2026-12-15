@@ -1592,6 +1592,29 @@ footer{margin-top:20px}
 dialog select{max-width:100%;min-width:0}
 .fold{display:none}
 @media(max-width:850px){#app{grid-template-columns:auto 0 minmax(0,1fr)}aside{display:none}aside.show{display:block;position:fixed;inset:40px auto 0 44px;width:220px;z-index:3}.fold{display:block}.page>header{padding-inline:16px}.page>.body{padding-inline:16px}}
+/* Whiteboards: Rahmen aus environment-view.css, Werkzeugleiste wie CanvasSurface.vue */
+#app.editing{grid-template-rows:40px minmax(0,1fr) 30px;grid-template-areas:"top top top" "ribbon side page" "status status status"}
+#app.editing.wide{grid-template-columns:44px 0 minmax(0,1fr)}
+.editing.wide aside{display:none}
+.editing aside{grid-area:side}
+.workspace-board{grid-area:page;position:relative;display:flex;min-width:0;min-height:0}
+.drawing{position:relative;flex:1;min-width:0;overflow:hidden;background:var(--base)}
+.drawing>.body{position:absolute;inset:0;overflow:auto;padding:0;scrollbar-width:none;scrollbar-gutter:auto}
+.drawing .wall{background-color:var(--base);background-size:24px 24px;min-width:max(1200px,100%);min-height:max(1000px,100%)}
+.canvas-bars{position:absolute;top:10px;right:10px;left:10px;display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap;z-index:2;pointer-events:none}
+.canvas-bars .tools{pointer-events:auto;margin:0;gap:1px}
+.canvas-bars button{padding:5px 7px;min-height:30px}
+.canvas-bars .name{margin:0;max-width:180px;padding:0 6px;font-size:13px;font-weight:600}
+.statusbar{grid-area:status;display:flex;gap:12px;align-items:center;padding:0 10px;background:var(--sidebar);color:var(--muted);font-size:12px;border-top:1px solid var(--line)}
+.statusbar .zoom{margin-left:auto;display:flex;align-items:center;gap:6px}
+.statusbar button{padding:3px 7px}
+.jobs{width:252px;border-left:1px solid var(--line);background:var(--sidebar);padding:12px;overflow:auto;overflow-wrap:anywhere}
+.jobs h2{flex:1}
+.jobs section{padding:14px 0;border-bottom:1px solid var(--line)}
+.jobs p,.proposal{white-space:pre-wrap;overflow-wrap:anywhere}
+.jobs small{display:block;margin:4px 0}
+#app.editing aside.show{bottom:30px}
+@media(max-width:850px){.jobs{position:absolute;right:0;top:0;bottom:0;z-index:4}.canvas-bars{gap:4px}.canvas-bars button{padding:4px 6px}}
 </style>
 <div id="app"></div><dialog class="modal-dialog"></dialog>
 <script>
@@ -1610,7 +1633,7 @@ function spaceId(space) {
 function changeProfile() {
   const view = S.space
   const project = spaces.get('project')
-  const local = ['pins', 'orders', 'log', 'fold', 'collapsed']
+  const local = ['pins', 'orders', 'log', 'fold', 'collapsed', 'jobs']
   project.profiles.set(profile, Object.fromEntries(local.map((k) => [k, project[k]])))
   profile = profile === 'Ich' ? 'Alex' : 'Ich'
   switchSpace('personal')
@@ -1618,6 +1641,7 @@ function changeProfile() {
   Object.assign(
     project,
     project.profiles.get(profile) ?? {
+      jobs: [],
       pins: new Map([['all', new Set([4])]]),
       orders: new Map(),
       log: [],
@@ -1635,6 +1659,7 @@ function changeProfile() {
   project.query = ''
   project.open = 0
   project.editor = null
+  project.panel = false
   switchSpace(view)
 }
 function preferences() {
@@ -1677,6 +1702,9 @@ function btn(name, action, cl = '', attrs = '') {
 function seed(mode = '') {
   Object.assign(S, {
     mode,
+    jobs: [],
+    panel: false,
+    wide: false,
     editor: null,
     updates: {},
     group: 'all',
@@ -1777,6 +1805,7 @@ function seed(mode = '') {
       [1, 4],
     ]
   }
+  for (const board of S.items) for (const n of board.notes) n.y += 12
   if (mode === 'stress')
     for (let i = 0; i < 42; i++)
       S.items.push({
@@ -2058,9 +2087,9 @@ function graph(b) {
 }
 function viewState(b) {
   if (S.editor?.board !== b) {
-    const available = innerWidth - (innerWidth <= 850 ? 100 : 365)
-    const extent = Math.max(740, ...b.notes.map(n => n.x * 9 + 200))
-    const zoom = Math.min(1, Math.max(0.5, Math.floor(available / extent * 10) / 10))
+    const available = innerWidth - (innerWidth <= 850 || S.wide ? 60 : 284)
+    const extent = Math.max(740, ...b.notes.map((n) => n.x * 9 + 200))
+    const zoom = Math.min(1, Math.max(0.5, Math.floor((available / extent) * 10) / 10))
     S.editor = { board: b, mode: '', source: null, zoom, undo: [] }
   }
   return S.editor
@@ -2168,11 +2197,6 @@ function toolbar(b) {
       )
       .join('') +
     btn('↶', 'undo', '', 'aria-label="Rückgängig" ' + (v.undo.length ? '' : 'disabled')) +
-    btn('−', 'zoom:-1', '', 'aria-label="Verkleinern"') +
-    '<small>' +
-    Math.round(v.zoom * 100) +
-    ' %</small>' +
-    btn('＋', 'zoom:1', '', 'aria-label="Vergrößern"') +
     (v.mode === 'edge'
       ? '<small>' + (v.source == null ? 'Start wählen' : 'Ziel wählen') + '</small>'
       : '') +
@@ -2185,15 +2209,15 @@ function editor(b) {
   return (
     '<div class="wall paper ' +
     v.mode +
-    '" style="height:' +
-    Math.max(1000, ...b.notes.map((n) => n.y * 6 + 300)) +
+    '" style="width:' + Math.ceil(innerWidth / v.zoom) + 'px;height:' +
+    Math.max(1000, innerHeight / v.zoom, ...b.notes.map((n) => n.y * 6 + 300)) +
     'px;zoom:' +
     v.zoom +
-    '"><svg class="paths" width="100%" height="100%"><defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="var(--muted)"/></marker></defs><g>' +
+    '"><div style="position:absolute;inset:0"><svg class="paths" width="100%" height="100%"><defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="var(--muted)"/></marker></defs><g>' +
     lines(b) +
     '</g></svg>' +
     b.notes.map((n, i) => nodeCard(n, i, v)).join('') +
-    '</div>'
+    '</div></div>'
   )
 }
 function refresh(b, index) {
@@ -2211,7 +2235,7 @@ function refresh(b, index) {
 function addCard(b, kind, text = '', ref = null) {
   historyPoint(b)
   let k = 0
-  const pos = (i) => ({ x: 3 + (i % 3) * 29, y: 4 + Math.floor(i / 3) * 23 })
+  const pos = (i) => ({ x: 3 + (i % 3) * 29, y: 18 + Math.floor(i / 3) * 23 })
   while (b.notes.some((n) => Math.abs(n.x - pos(k).x) < 22 && Math.abs(n.y - pos(k).y) < 19)) k++
   b.notes.push({ ...pos(k), kind, text, ref, color: kind === 'sticky' ? 4 : 0 })
   dlg.close()
@@ -2253,7 +2277,7 @@ function toolAction(action, id) {
   v.mode = ''
   v.source = null
   if (action === 'tool') {
-    if (previous && ['link','agent'].includes(id)) refresh(b)
+    if (previous && ['link', 'agent'].includes(id)) refresh(b)
     if (id === 'link')
       return modal(
         'Mit Minimap verknüpfen',
@@ -2279,7 +2303,11 @@ function toolAction(action, id) {
               '</label>',
           )
           .join('') +
-          '<label>Auftrag<select name="task"><option>Zusammenfassen</option><option>Offene Fragen sammeln</option></select></label>',
+          '<label>Auftrag<select name="task"><option>Zusammenfassen</option><option>Offene Fragen sammeln</option><option value="layout">Auswahl anordnen</option>' +
+          (S.space === 'project' && !b.tpl
+            ? '<option value="ticket">Ticket erstellen</option><option value="session">Neue Session starten</option><option value="file">Projektdatei ergänzen</option><option value="job">Whiteboard als Auftrag</option>'
+            : '') +
+          '</select></label><label>Anweisung<textarea name="instruction" rows="2"></textarea></label>',
         'Vorschau',
         (f) => {
           const cards = f.getAll('cards').map((k) => liveText(b.notes[k]) || 'Karte ' + (+k + 1))
@@ -2287,6 +2315,11 @@ function toolAction(action, id) {
             return modal('Keine Karte ausgewählt', '', 'Zur Auswahl', () =>
               toolAction('tool', 'agent'),
             )
+          const task = f.get('task')
+          if (['layout', 'ticket', 'session', 'file', 'job'].includes(task)) {
+            cards.indices = f.getAll('cards').map(Number)
+            return projectAction(b, task, cards, f.get('instruction'))
+          }
           const proposal =
             f.get('task') === 'Zusammenfassen'
               ? 'Überblick: ' + cards.join(' · ')
@@ -2328,7 +2361,7 @@ document.addEventListener('pointerdown', (e) => {
   const drawing = v.mode === 'pen'
   if (!drawing && (!e.target.closest('.handle') || e.target.closest('button'))) return
   e.preventDefault()
-  const rect = wall.getBoundingClientRect()
+  const rect = wall.firstElementChild.getBoundingClientRect()
   const point = (ev) =>
     [(ev.clientX - rect.left) / v.zoom, (ev.clientY - rect.top) / v.zoom].join(',')
   const n = b.notes[i],
@@ -2352,9 +2385,105 @@ document.addEventListener('pointerdown', (e) => {
   }
 })
 
+function boardPage(b) {
+  const v = viewState(b)
+  const jobs = S.jobs || []
+  const panel = S.panel
+    ? '<div class="jobs"><div class="row"><h2>Aufträge</h2>' +
+      btn('×', 'jobs', '', 'aria-label="Aufträge schließen"') +
+      '</div><small>Simulation</small>' +
+      (jobs
+        .map(
+          (j) =>
+            '<section><b>' +
+            esc(j.action) +
+            '</b><small>' +
+            esc(j.state) +
+            '</small><p>' +
+            esc(j.target) +
+            '</p></section>',
+        )
+        .join('') || '<h3>Keine Aufträge</h3>') +
+      '</div>'
+    : ''
+  const controls =
+    '<div class="tools">' +
+    btn('←', 'back', '', 'aria-label="Zurück zur Bibliothek"') +
+    btn('☰', 'side', '', 'aria-label="Seitenleiste umschalten"') +
+    '<h1 class="name cut" title="' +
+    esc(b.name) +
+    '">' +
+    esc(b.name) +
+    '</h1></div>'
+  return (
+    '<main class="workspace-board"><div class="drawing"><div class="canvas-bars">' +
+    controls +
+    toolbar(b) +
+    '</div><div class="body">' +
+    editor(b) +
+    '</div></div>' +
+    panel +
+    '</main>' +
+    '<div class="statusbar"><span class="cut">' +
+    labels[S.space] +
+    ' / ' +
+    esc(b.name) +
+    '</span>' +
+    (b.tpl ? btn('Verwenden', 'new:' + b.id) : btn('Als Vorlage sichern', 'copy:' + b.id)) +
+    btn('Aufträge · ' + jobs.length, 'jobs') +
+    '<div class="zoom">' +
+    btn('−', 'zoom:-1', '', 'aria-label="Verkleinern"') +
+    Math.round(v.zoom * 100) +
+    ' %' +
+    btn('＋', 'zoom:1', '', 'aria-label="Vergrößern"') +
+    '</div></div>'
+  )
+}
+function projectAction(b, task, cards, instruction) {
+  const subject = instruction.trim() || cards[0]
+  const actions = {
+    ticket: ['Ticket erstellen', '.scratch/whiteboards/issues/ · ' + subject, 'Entwurf erstellt'],
+    session: ['Neue Session starten', 'Neue Session · ' + subject, 'Start simuliert'],
+    file: ['Projektdatei ergänzen', 'README.md\n+ ' + subject, 'Änderung simuliert'],
+    job: [
+      'Whiteboard als Auftrag',
+      'Neue Session · ' + b.name + '\n' + subject,
+      'Auftrag simuliert',
+    ],
+    layout: ['Auswahl anordnen', cards.length === 1 ? 'Eine Karte ausrichten' : cards.length + ' Karten im Raster', 'Angeordnet'],
+  }
+  const [action, target, state] = actions[task]
+  const context = cards.map((c) => '• ' + c).join('\n')
+  modal(
+    action + ' · Vorschau',
+    '<small>Simulation · ' +
+      labels[S.space] +
+      '</small><h3>Auswahl</h3><p class="proposal">' +
+      esc(context) +
+      '</p><h3>Ziel und Änderung</h3><p class="proposal">' +
+      esc(target) +
+      '</p>',
+    task === 'layout' ? 'Anordnen' : 'Simulieren',
+    () => {
+      if (task === 'layout') {
+        historyPoint(b)
+        cards.indices.forEach((index, k) =>
+          Object.assign(b.notes[index], { x: 3 + (k % 3) * 29, y: 18 + Math.floor(k / 3) * 24 }),
+        )
+      }
+      S.jobs ??= []
+      S.jobs.unshift({ action, target, state })
+      S.panel = true
+      S.log.unshift('Simulation · ' + action)
+      dlg.close()
+      refresh(b)
+    },
+  )
+}
 function render() {
   let x = find(S.open),
     t = S.group === 'tpl'
+  $('#app').className = x ? 'editing' + (S.wide && innerWidth > 850 ? ' wide' : '') : ''
   $('#app').innerHTML =
     '<div class="top"><b>Minimap</b> / Whiteboards ' +
     picker() +
@@ -2398,18 +2527,17 @@ function render() {
     btn('＋', 'addgroup', '', 'aria-label="Neue Gruppe"') +
     '</div>' +
     (!S.fold ? tree() + nav(-1, 'Ohne Gruppe') : '') +
-    '</aside><main class="page"><header>' +
-    (x ? btn('← ' + esc(title()), 'back', 'back-link') : crumbs()) +
-    '<div class="title-row"><div class="row">' +
-    btn('☰', 'drawer', 'fold', 'aria-label="Gruppen anzeigen"') +
-    '<h1 class="page-title">' +
-    esc(x ? x.name : title()) +
-    '</h1></div><div class="actions">' +
+    '</aside>' +
     (x
-      ? !x.tpl
-        ? btn('Als Vorlage sichern', 'copy:' + x.id, 'button')
-        : btn('Verwenden', 'new:' + x.id, 'button primary')
-      : (+S.group >= 0
+      ? boardPage(x)
+      : '<main class="page"><header>' +
+        crumbs() +
+        '<div class="title-row"><div class="row">' +
+        btn('☰', 'drawer', 'fold', 'aria-label="Gruppen anzeigen"') +
+        '<h1 class="page-title">' +
+        esc(title()) +
+        '</h1></div><div class="actions">' +
+        (+S.group >= 0
           ? btn('＋ Untergruppe', 'subgroup', 'button') +
             btn('Gruppe bearbeiten', 'editgroup', 'button')
           : '') +
@@ -2419,18 +2547,16 @@ function render() {
               t ? '＋ Neue Vorlage' : '＋ Neues Whiteboard',
               t ? 'template' : 'new',
               'button primary',
-            ))) +
-    '</div></div>' +
-    (x
-      ? toolbar(x)
-      : '<input id="query" type="search" aria-label="Suche" placeholder="' +
-        (t ? 'Vorlagen' : 'Whiteboards') +
-        ' suchen" value="' +
-        esc(S.query) +
-        '">') +
-    '</header><div class="body">' +
-    (x ? editor(x) : gallery()) +
-    '</div></main>'
+            )) +
+        '</div></div>' +
+        ('<input id="query" type="search" aria-label="Suche" placeholder="' +
+          (t ? 'Vorlagen' : 'Whiteboards') +
+          ' suchen" value="' +
+          esc(S.query) +
+          '">') +
+        '</header><div class="body">' +
+        gallery() +
+        '</div></main>')
 }
 function modal(heading, body, ok = '', submit) {
   dlg.classList.toggle('panel', heading === 'Prototyp')
@@ -2617,6 +2743,15 @@ function act(action) {
   switch (a) {
     case 'close':
       return dlg.close()
+    case 'side':
+      if (innerWidth <= 850) {
+        S.drawer = !S.drawer
+        S.wide = false
+      } else S.wide = !S.wide
+      return refresh(find(S.open))
+    case 'jobs':
+      S.panel = !S.panel
+      return refresh(find(S.open))
     case 'space':
       switchSpace(id)
       break
@@ -2813,7 +2948,7 @@ document.onclick = (e) => {
     act(b.dataset.a)
   }
 }
-document.addEventListener('focusout', e => {
+document.addEventListener('focusout', (e) => {
   if (e.target.matches('.note')) delete e.target.dataset.edited
 })
 document.oninput = (e) => {
@@ -2877,6 +3012,7 @@ function start() {
     S.open = 1
     render()
   }
+  if (h.has('jobs') && S.open) act('jobs')
   if (h.has('new')) act('new')
   if (h.has('copy') && find(1)) act('duplicate:1')
   if (h.has('move') && find(1)) act('relocate:1')

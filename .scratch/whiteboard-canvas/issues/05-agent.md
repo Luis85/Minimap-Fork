@@ -10,6 +10,7 @@
 
 ## Abnahmekriterien
 
+- [ ] Aus der Auswahl lassen sich Diagramme, Gruppen, Verbindungen und Layouts als Vorschlag erzeugen.
 - [ ] Vor dem Senden sind Auftrag, Empfänger und Umfang sichtbar. Nur bestätigte Inhalte werden übergeben.
 - [ ] Vorschläge lassen sich prüfen, verwerfen, übernehmen und rückgängig machen. Geänderte Karten werden nicht still überschrieben.
 - [ ] Fehler und Abbruch erhalten den Boardstand. Keine laufende Session erhält einen zweiten schreibenden Prozess.

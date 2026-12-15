@@ -1,6 +1,6 @@
 # 03: Zeichnen und strukturieren
 
-**What to build:** Den Canvas-Editor um Haftnotizen, Formen, Rahmen, Farben, gerichtete Pfeile und Freihandlinien erweitern.
+**What to build:** Haftnotizen und Freihandlinien ergänzen. Rahmen auf Basis der bestehenden Gruppenknoten prüfen. Formen, Farben und Pfeile aus der vorhandenen Stilleiste nutzen.
 
 **Type:** task
 

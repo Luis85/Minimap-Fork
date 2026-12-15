@@ -1,6 +1,6 @@
 # 04: Minimap-Inhalte verknüpfen
 
-**What to build:** Tickets, Sessions, Markdown, Dateien und Bilder als verknüpfte Karten mit Vorschau einsetzen.
+**What to build:** Tickets und Sessions als verknüpfte Karten ergänzen. Die vorhandenen Dateiknoten mit Vorschau für Markdown, Text und Bilder in die gemeinsame Auswahl aufnehmen.
 
 **Type:** task
 

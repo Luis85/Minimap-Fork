@@ -10,6 +10,7 @@ description: "Bibliothek, Canvas und Vorlagen im Ribbon gemeinsam durchspielen u
 
 ## Abnahmekriterien
 
+- [ ] Die randlose Zeichenfläche und die Vorschau der Projektaktionen sind besprochen.
 - [ ] Zeichenwerkzeuge, verknüpfte Vorschauen und der Umgang mit Agentenvorschlägen sind im [Editor](../prototype/bibliothek/clickdummy.html#editor) besprochen.
 - [ ] Zwei Teamansichten zeigen dieselben Projektinhalte und unterschiedliche persönliche Priorisierungen.
 - [ ] Der Wechsel zwischen „Persönlich“ und „Projekt“ ist mit gleichnamigen Whiteboards erprobt.
