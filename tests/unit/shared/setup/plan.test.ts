@@ -13,6 +13,7 @@ import {
 
 it.each(['de', 'en'] as const)('erklärt in %s das Urteil der schreibgeschützten Review', (language) => {
   const tracker = builtinTemplates['issue-tracker'].text[language]
+  expect(tracker).toContain('  - Prüfung: <Art> · <Erwartung> · <Referenz>')
   expect(tracker).toContain('Review: abnehmen —')
   expect(tracker).toContain('Review: zurückgeben —')
   expect(tracker).toContain(language === 'de' ? 'schreibgeschützt' : 'read-only')
@@ -200,7 +201,7 @@ describe('setup.json', () => {
         'GLOSSARY.md': { template: 'glossary', templateVersion: 1, source: 'builtin', mode: 'skipped' },
         'docs/agents/issue-tracker.md': {
           template: 'issue-tracker',
-          templateVersion: 2,
+          templateVersion: 3,
           source: 'builtin',
           mode: 'file',
           hash: hashText(templates['issue-tracker'].text)

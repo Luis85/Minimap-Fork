@@ -82,6 +82,15 @@ Das Board ergänzt diese Felder im Frontmatter eines Tickets. Lass sie, wie sie 
 
 Wegen dieses Vorrangs verschiebt das Board ein Ticket mit `needs-triage` oder `needs-info` nicht in eine andere Spalte: Eine Triage (oder der von Hand gesetzte Status) verschiebt es, indem sie den Status ändert. Neue Tickets beginnen als `needs-triage` ohne `stage`.
 
+### Prüfplan je Kriterium
+
+Schlage beim Grilling und beim Anlegen von Tickets für jedes Kriterium eine Prüfung mit erwartetem Ergebnis vor. Stimme die Prüftiefe mit mir nach Risiko ab. Nutze standard für die vereinbarte Prüfung, review zusätzlich für eine unabhängige Review und critical zusätzlich für eine menschliche Bestätigung. Schreibe direkt unter das Kriterium eine eigene Zeile `  - Prüfung: <Art> · <Erwartung> · <Referenz>`. Referenz ist manual, studio oder workflow:ID@Version. Keine Befehle, keine Freigabe und kein Beleg. Rücke die Zeile mit zwei Leerzeichen ein. Bei Texten reicht oft ein Vergleich, bei Oberflächen prüfe auch die Bedienung, bei Migrationen die Wiederherstellung. Passe die Prüftiefe auf Wunsch an.
+
+```md
+- [ ] Dialog öffnet sich
+  - Prüfung: standard · Fokus liegt im ersten Feld · studio
+```
+
 ### Belege zu Abnahmekriterien
 
 Schreibe direkt unter jedes abgehakte Kriterium eine oder mehrere Zeilen der Form `  - Beleg: <art> · <text> · <commit>`. Rücke jede Zeile mit zwei Leerzeichen ein. Die Arten sind `test`, `befehl`, `screenshot`, `commit` und `manuell`. Nenne kurz Befehl und Ergebnis. Lange Logs bleiben außerhalb des Tickets. Gib den vollständigen oder gekürzten Hash des geprüften Commits an. Nur bei `manuell` dürfen der letzte Trenner und der Hash entfallen. Für Screenshots gelten die Bildregeln unten. Jede Zeile gilt als Meldung der umsetzenden Session. Eine unabhängige Bestätigung lässt sich daraus nicht ableiten.

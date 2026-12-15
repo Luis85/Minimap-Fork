@@ -27,6 +27,15 @@ const languages: Language[] = ['de', 'en']
 const byId = (set: SessionTemplate[], id: string): SessionTemplate => set.find((template) => template.id === id)!
 
 describe('eingebauter Satz', () => {
+  it.each(languages)('plant in %s Prüfungen beim Grilling und Anlegen', (language) => {
+    const set = builtinTemplates(language, config)
+    for (const prompt of [
+      defaultFeaturePrompts[language],
+      ...['grilling', 'idee-zu-feature', 'grilling-ohne-ticket'].map((id) => byId(set, id).prompt)
+    ])
+      expect(prompt).toContain('  - Prüfung: <Art> · <Erwartung> · <Referenz>')
+  })
+
   it.each(languages)('fordert in %s ein Urteil zur Übernahme ohne Schreibauftrag an', (language) => {
     const review = byId(builtinTemplates(language, config), 'review')
     expect(review.target).toBeUndefined()
@@ -39,7 +48,7 @@ describe('eingebauter Satz', () => {
 
   it.each(languages)('fordert in %s einen Beleg mit Commit beim Umsetzen an', (language) => {
     const set = builtinTemplates(language, config)
-    expect(byId(set, 'umsetzen').prompt).toMatch(/  - Beleg: .* · .* · <commit>/)
+    expect(byId(set, 'umsetzen').prompt).toMatch(/ {2}- Beleg: .* · .* · <commit>/)
   })
 
   it.each(languages)('hat in %s achtzehn Vorlagen mit stabilen IDs und Herkunft builtin', (language) => {

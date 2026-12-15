@@ -3,6 +3,7 @@
  * Grenze, das gelesene Ticket und was die Schreiber über Tickets und Features melden.
  */
 import * as v from 'valibot'
+import { checkPlan } from '../workflow/check-plan'
 import { reportedEvidence } from '../workflow/evidence'
 import {
   type CreateResult,
@@ -29,7 +30,12 @@ export const ticket = v.object({
   stage: v.string(),
   blockedBy: v.array(v.string()),
   criteria: v.array(
-    v.object({ checked: v.boolean(), label: v.string(), evidence: v.optional(v.array(reportedEvidence)) })
+    v.object({
+      checked: v.boolean(),
+      label: v.string(),
+      plan: v.optional(checkPlan),
+      evidence: v.optional(v.array(reportedEvidence))
+    })
   ),
   references: v.array(v.string()),
   sessions: v.array(sessionId),

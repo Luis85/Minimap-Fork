@@ -1,5 +1,6 @@
 /** Vertrag für den Bereich Workflow-Board (.scratch/workflow-board/specs/ai-workflow.md). */
 import * as v from 'valibot'
+import { checkPlan } from '../workflow/check-plan'
 import type { FileProblem } from '../file-problem'
 import {
   isEpicId,
@@ -104,7 +105,12 @@ const change = schemaOf<TicketChange>()(
   v.variant('kind', [
     v.object({ kind: v.literal('stage'), stage: columnId }),
     v.object({ kind: v.literal('criterion'), index, label: criterionLabel, checked: v.boolean() }),
-    v.object({ kind: v.literal('addCriterion'), label: v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(500)) }),
+    v.object({ kind: v.literal('criterionPlan'), index, label: criterionLabel, plan: v.nullable(checkPlan) }),
+    v.object({
+      kind: v.literal('addCriterion'),
+      plan: v.optional(checkPlan),
+      label: v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(500))
+    }),
     v.object({ kind: v.literal('removeCriterion'), index, label: criterionLabel }),
     v.object({ kind: v.literal('resolve') }),
     v.object({ kind: v.literal('reopen') }),

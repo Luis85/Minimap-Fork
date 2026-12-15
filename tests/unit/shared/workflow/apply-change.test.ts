@@ -63,6 +63,7 @@ describe('applyTicketChange', () => {
       'addReference',
       'archive',
       'criterion',
+      'criterionPlan',
       'linkSession',
       'removeCriterion',
       'removeReference',

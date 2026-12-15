@@ -8,12 +8,14 @@
 import { splitHead } from '../frontmatter'
 import { markdownShape, stripBom, toLf } from '../text-shape'
 import { sessionIdsIn, type Feature, type Ticket } from './model'
-import { headingText } from './new-markdown'
+import type { CheckPlan } from './check-plan'
+import { criterionMarkdown, headingText } from './new-markdown'
 import {
   COMMENTS_HEADING,
   criteriaOf,
   criterionBlock,
   criterionMatches,
+  replacePlan,
   replaceCriterion,
   sectionsOf,
   ticketPart
@@ -279,6 +281,10 @@ export function setCriterion(markdown: string, index: number, checked: boolean):
   })
 }
 
+export function setCriterionPlan(markdown: string, index: number, plan: CheckPlan | null): string {
+  return editBody(markdown, (body, head) => head + replacePlan(body, index, plan))
+}
+
 /** Entfernt das Kriterium an der Stelle `index`. */
 export function removeCriterion(markdown: string, index: number): string {
   return edit(markdown, (text) => {
@@ -308,8 +314,8 @@ function commentsHeading(body: string): RegExpExecArray | null {
  * Hängt ein Kriterium an die letzte Checkliste an. Ohne Checkliste entsteht
  * der Abschnitt `heading` vor „## Comments“ oder am Ende.
  */
-export function addCriterion(markdown: string, label: string, heading: string): string {
-  const line = `- [ ] ${label.replace(/\s+/g, ' ').trim()}`
+export function addCriterion(markdown: string, label: string, heading: string, plan?: CheckPlan): string {
+  const line = criterionMarkdown({ label, plan })
   return editBody(markdown, (body, head) => {
     const last = criterionMatches(body).at(-1)
     if (last?.index !== undefined) {

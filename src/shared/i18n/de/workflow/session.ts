@@ -127,6 +127,7 @@ export const session = {
     stage: (column: string) => `nach „${column}“ verschieben`,
     criterion: (label: string, checked: boolean) =>
       checked ? `Kriterium „${label}“ abhaken` : `Haken bei „${label}“ entfernen`,
+    criterionPlan: (label: string) => `Prüfplan für „${label}“ ändern`,
     addCriterion: (label: string) => `Kriterium „${label}“ hinzufügen`,
     removeCriterion: (label: string) => `Kriterium „${label}“ entfernen`,
     resolve: 'Ticket schließen',
