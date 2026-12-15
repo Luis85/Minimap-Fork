@@ -68,7 +68,6 @@ const dialogs = useDialogsStore()
 const drag = useDragStore()
 const drawer = useDrawerStore()
 const mainView = useViewStore()
-const newSessions = useNewSessionStore()
 const navigation = useWorkflowNavigationStore()
 const workspaceSwitcher = useWorkspaceSwitcherStore()
 const workspace = useWorkspaceLibraryStore()
@@ -141,9 +140,7 @@ const { drawerVisible, sidebarClosed, sidebarStyle, dismissDrawer, toggleSidebar
 )
 const anyDrawer = computed(() => drawerVisible.value || drawer.rightDrawerVisible)
 const drawerBlocksWorkspace = computed(() => anyDrawer.value && !drag.fromSidebar)
-/** Solange die Auswahl einer Session offen ist, ruht alles dahinter. */
-const behindPicker = computed(() => drag.picker === 'open')
-const statusInert = computed(() => anyDrawer.value || behindPicker.value)
+const statusInert = computed(() => anyDrawer.value || drag.pickerBlocks)
 const {
   hovered: workspaceDropShown,
   over: overWorkspace,
@@ -198,7 +195,7 @@ useDomEvent('window', 'drop', () => drag.fileDragEnded())
 // Die Shells vom Neuladen kommen zurück (terminal/48); neue tragen den Vorsatz der Seite und warten nicht darauf.
 onMounted(() => void shells.restore())
 // Menü und Kürzel „Neue Session“ starten wie die Karte: in der gezeigten Ansicht, im Raster nach dem Schalter.
-newSessions.onQuickStart(useQuickStartHere())
+useNewSessionStore().onQuickStart(useQuickStartHere())
 useEnvironmentFollowers({
   'sidebar-toggle': () => void toggleSidebar(),
   'git-bar-toggle': () => gitBar.toggle(),
@@ -241,7 +238,7 @@ onBeforeUnmount(() => {
       class="explorer"
       :class="{ 'drawer-open': drawerVisible }"
       :aria-label="t.sidebar.label"
-      :inert="behindPicker"
+      :inert="drag.pickerBlocks"
       tabindex="-1"
     >
       <SidePanel
@@ -276,7 +273,7 @@ onBeforeUnmount(() => {
         <LayoutArea
           v-if="mainView.arrangement || mainView.detail"
           :sessions="sessions"
-          :inert="behindPicker"
+          :inert="drag.pickerBlocks"
           @back="backToGrid"
           @stage="(pane, stage) => setSlot(paneStages, pane, stage)"
         />
@@ -297,7 +294,7 @@ onBeforeUnmount(() => {
       id="environment-right-sidebar"
       class="right-sidebar"
       :aria-label="t.sidebar.rightLabel"
-      :inert="behindPicker"
+      :inert="drag.pickerBlocks"
     >
       <StudioSidebarTabs />
       <RightSidebarContent v-show="!studioNotes.notesInSidebar" ref="rightSidebar" :sessions="sessions" />
@@ -309,7 +306,7 @@ onBeforeUnmount(() => {
         :value-text="t.sidebar.resizer.value"
       />
     </aside>
-    <GitBar v-if="gitBar.open" :inert="behindPicker" />
+    <GitBar v-if="gitBar.open" :inert="drag.pickerBlocks" />
     <RightSidebarDrop />
     <EnvironmentStatusBar :path="environment.path" :inert="statusInert" />
     <OperationStack />

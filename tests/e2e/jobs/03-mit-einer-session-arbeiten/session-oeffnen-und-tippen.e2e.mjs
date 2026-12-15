@@ -13,6 +13,7 @@ import {
   pasted,
   received,
   sessionPane,
+  startSteps,
   sessionTitle,
   terminalInput,
   terminalSize,
@@ -64,6 +65,9 @@ nordlicht(({ openProject }) => {
       await test.step('Kachel öffnen', async () => {
         await openTile(sessionTitle).click()
         await expect.poll(() => terminalSize()).toEqual(inTile)
+        // Erst mit dem ersten Bild geht Getipptes als Tastatur durch, vorher kommt es als Eingefügtes an.
+        await expect.poll(() => terminalText()).toContain('Farbe')
+        await expect(startSteps()).toHaveCount(0)
       })
 
       await test.step('„weiter bitte“ tippen, Enter', async () => {
