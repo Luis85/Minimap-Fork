@@ -6,6 +6,18 @@ epic: "early-access-release"
 
 # Git Integration
 
+## Wiederherstellung nach PR #56 · 15. Dezember 2026
+
+Die Bedienung von PR #56 bleibt das Produktziel. [Welle 1](specs/welle-1.md) betrifft die [Git-Voraussetzung](issues/12-git-voraussetzung.md) und [manuelle Freigaben](issues/13-manuelle-freigaben.md). Die Freigabe weiterer Funktionen erfolgt separat.
+
+- **D23** · Git ab 2.45 ist vorläufig Voraussetzung für neue Entwicklungsarbeit. Normale Ordner und Wiederherstellung bleiben möglich.
+- **D24–D26** · Für manuelle Commits sind native Hooks und Signatur vorgesehen. Unerwartete Inhalte vor dem Push erneut bestätigen. Commit & Push und Force Push mit expliziter Lease gehören in Welle 2. Die strengeren Vorgaben für die Automatik bleiben erhalten.
+- **D27** · Neue Dateien einzeln und wiederherstellbar verwerfen. Ein ausgetauschter Ordner darf keine weiteren Dateien verlieren.
+- **D28** · Für manuelles Stash Pop und Drop ist das verbleibende Risiko des nativen Git-Befehls ausdrücklich akzeptiert. Die endgültige Identitätsprüfung unmittelbar vor der Wirkung ist Pflicht. Stimmen Repository, Listenplatz und bestätigtes Objekt nicht mehr überein, abbrechen und neu wählen lassen. Bei einem Konflikt den Eintrag erhalten. Die Zustimmung gilt weder für die Automatik noch für andere Löschvorgänge. Umsetzung in Welle 3.
+- **D29** · Der Standardbranch des Remotes bleibt geschützt. Die Lease allein sichert nur den Stand der Referenz.
+
+M15–M17 bleiben angehalten.
+
 Erweitert die Git-Leiste aus [git/06](../git/issues/06-git-leiste-mit-verlauf.md) (eigene Leiste ganz rechts, nur lesend; Entscheidungen G1–G5 in [`../git/spec.md`](../git/spec.md)). Grilling in Ticket [01](issues/01-initial-concept.md).
 
 ## Entscheidungen
