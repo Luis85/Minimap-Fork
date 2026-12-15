@@ -3025,7 +3025,10 @@ h2 {
 #work .editHint,#work .hiddenNotes{margin:-7px 0 18px;font-size:var(--text-m);line-height:1.5;overflow-wrap:anywhere}
 #work .editHint summary,#work .hiddenNotes summary,#center #work .sectionTrigger,#center #work #sectionMenu button{display:flex;align-items:center;text-align:left;gap:8px;list-style:none;padding:7px 8px;cursor:pointer;background:transparent;color:var(--muted);border:0;border-radius:6px;font-size:var(--text-m);font-weight:400;line-height:1.45}
 #work .editHint summary{color:var(--accent);margin-inline:-6px}
-#work .editHint summary span{flex:1}
+#work .editHint summary .noteText{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;min-width:0;flex:1}
+#work .editHint .noteType,#work .editHint .notePreview{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#work .editHint .noteType{font-weight:550;font-size:var(--text-s)}
+#work .editHint .notePreview{color:var(--text)}
 #work .editHint .avatar{width:21px;height:21px;flex:none}
 #work .draftPaper summary:hover,#center #work .sectionTrigger:hover,#center #work #sectionMenu button:hover,#center #work #sectionMenu button:focus-visible{background:var(--hover);color:var(--text)}
 #work .draftPaper summary .ui-icon,#work .sectionTrigger .ui-icon,#work #sectionMenu .ui-icon{width:16px;height:16px;flex:none;color:var(--muted)}
@@ -6378,8 +6381,12 @@ const workspace = ((root) => {
       return `<div class="trade"><b>${choice}</b><span>+ ${pro}</span><span>− ${con}</span></div>`
     }).join('')
   }
-  function annotation(t,kind,title,body) {
-    return `<details class="editHint ${kind}" data-kind="${kind === 'signalNote' ? signalFor(t) : kind}"><summary>${face(t.actor)}<span>${title}</span>${glyph('down')}</summary>
+  function notePreview(text) {
+    const words = text.trim().split(/\s+/)
+    return words.slice(0,5).join(' ') + (words.length > 5 ? '…' : '')
+  }
+  function annotation(t,kind,type,text,body) {
+    return `<details class="editHint ${kind}" data-kind="${kind === 'signalNote' ? signalFor(t) : kind}"><summary>${face(t.actor)}<span class="noteText"><span class="noteType">${esc(type)}</span><span class="notePreview">${esc(notePreview(text))}</span></span>${glyph('down')}</summary>
       <div class="noteBody"><small>${esc(t.speaker)}</small>${body}</div></details>`
   }
   function archived(t) {
@@ -6452,7 +6459,8 @@ const workspace = ((root) => {
     const id = signalFor(t)
     if (!id || !(t.requested === id || initiativeOf(t) > 0 || t.deferSignal === id)) return ''
     const s = signals[id]
-    return annotation(t,'signalNote',s.title,`<p>${s.text}</p>
+    const type = {conflict:'Zielkonflikt',blind:'Blinder Fleck',alternative:'Alternative'}[s.type]
+    return annotation(t,'signalNote',type,s.text,`<strong>${s.title}</strong><p>${s.text}</p>
       ${initiativeOf(t) === 2 ? alternatives(id) : ''}
       ${button('discussSignal',t.deferSignal ? 'Vormerkung aufheben' : t.unsent.trim() ? 'Nach Antwort vertiefen' : 'Im Chat vertiefen','','quiet',false)}${button('dismissSignal','Ausblenden')}`)
   }
@@ -6747,7 +6755,7 @@ const workspace = ((root) => {
     const compact = text => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'')
     if (compact(t.values[key]) === compact(t.edits[key]) || t.suggestion?.key === key) return ''
     const queued = t.queued === key
-    return annotation(t,'editNote',queued ? 'Nach deiner Antwort' : promptsByEdit[key][0],`<p>${promptsByEdit[key][1]}</p>
+    return annotation(t,'editNote',queued ? 'Rückfrage · vorgemerkt' : 'Rückfrage',promptsByEdit[key][1],`<p>${promptsByEdit[key][1]}</p>
       ${queued ? '' : button('deepen:'+key,'Im Chat vertiefen','','quiet',!!t.deep || !!t.queued || !!t.suggestion || !!t.signal || !!t.deferSignal)}
       ${button('dismissEdit:'+key,queued ? 'Vormerkung aufheben' : 'Ausblenden')}`)
   }
@@ -6762,7 +6770,7 @@ const workspace = ((root) => {
     const s = t.suggestion
     if (s?.key !== key) return ''
     const label = draftFields.find(([k])=>k===key)[1]
-    return annotation(t,'proposalNote','Vorschlag für „'+label+'“',`
+    return annotation(t,'proposalNote','Änderungsvorschlag',s.text,`<strong>Vorschlag für „${label}“</strong>
       <textarea id="suggestionText" aria-label="Vorschlag bearbeiten" rows="2">${esc(s.text)}</textarea>
       ${button('acceptEdit',t.values[key]?.trim() ? 'Als Ergänzung übernehmen' : 'Übernehmen','','primary',!s.text.trim())}
       ${button('rejectEdit','Verwerfen')}`)
@@ -7375,6 +7383,7 @@ const workspace = ((root) => {
     }
     if (el.id === 'suggestionText') {
       t.suggestion.text = el.value
+      el.closest('.proposalNote').querySelector('.notePreview').textContent = notePreview(el.value)
       $('[data-act=acceptEdit]').disabled = !el.value.trim()
     }
     if (el.dataset.key) {

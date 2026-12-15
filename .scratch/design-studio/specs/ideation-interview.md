@@ -32,7 +32,7 @@ Der Clickdummy zeigt jeweils einen regelbasierten Befund. Er deckt die schnelle 
 
 ## Anmerkungen und Abschnitte
 
-Hinweise, Rückfragen und Änderungsvorschläge sind zunächst eingeklappt. Avatar, Kurztext und Pfeil zeigen, was sich öffnen lässt. Einklappen hält den Hinweis am Dokument. „Ausblenden“ legt ihn für dieses Interview unter „Ausgeblendet“ ab. Dort sind Anzahl, Inhalt und „Wieder einblenden“ verfügbar. Ein inzwischen unpassender Hinweis bleibt dort lesbar. Das Verwerfen eines Änderungsvorschlags bleibt eine eigene Entscheidung.
+Hinweise, Rückfragen und Änderungsvorschläge sind zunächst eingeklappt. Neben Avatar und Pfeil stehen genau zwei Zeilen. Die erste nennt den Typ, die zweite zeigt bis zu fünf Wörter des Inhalts und bei Kürzung „…“. Einklappen hält den Hinweis am Dokument. „Ausblenden“ legt ihn für dieses Interview unter „Ausgeblendet“ ab. Dort sind Anzahl, Inhalt und „Wieder einblenden“ verfügbar. Ein inzwischen unpassender Hinweis bleibt dort lesbar. Das Verwerfen eines Änderungsvorschlags bleibt eine eigene Entscheidung.
 
 „Abschnitt ergänzen“ öffnet ein Menü der fehlenden Abschnitte. Die Wahl fügt den Abschnitt an der passenden Stelle der Definition ein und setzt den Cursor in das Textfeld. Pfeiltasten wechseln im Menü, Escape schließt es.
 
