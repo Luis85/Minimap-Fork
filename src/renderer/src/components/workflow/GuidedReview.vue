@@ -59,7 +59,7 @@ function key(event: KeyboardEvent) {
     class="body guided"
     :inert="guide.paused"
     @keydown="key"
-    @scroll="guide.scroll = body?.scrollTop ?? 0"
+    @scroll="guide.rememberScroll(body?.scrollTop ?? 0)"
   >
     <section class="guide-sheet" :class="{ expanded: guide.diff }">
       <div class="guide-position">

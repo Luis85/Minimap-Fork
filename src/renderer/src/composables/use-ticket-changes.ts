@@ -23,7 +23,8 @@ function summaryLabel(summary: Summary) {
       return environment.worktree.details.reading
     case 'incomplete':
       return words.incomplete
-    default:
+    case 'unknown-base':
+    case 'unreadable':
       return words.reason[summary.reason]
   }
 }
