@@ -7,6 +7,7 @@ import { autopilot } from './autopilot'
 import { canvas } from './canvas'
 import { workflowAssistant } from './workflow-assistant'
 import { ideation } from './ideation'
+import { researchPool } from './research-pool'
 import { clipboard } from './clipboard'
 import { entriesOf, type ApiOf } from './define'
 import { environments } from './environments'
@@ -56,6 +57,7 @@ export const contract = {
   search,
   workflowAssistant,
   ideation,
+  researchPool,
   clipboard,
   git,
   gitActions,

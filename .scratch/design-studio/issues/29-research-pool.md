@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 29: Forschungsnotizen im lokalen Pool sammeln
 
 **What to build:** Im Studio eine Interviewaussage oder Beobachtung ohne vorbereitete Persona erfassen und später im selben Ordner wiederfinden.
@@ -6,7 +10,7 @@
 
 **Status:** ready-for-agent
 
-Plan: [Research im Studio](../specs/research-im-studio.md) · [Entscheidungen](../spec.md) A5, A6, A8 · R1, R2, R6 · [Klickweg](../prototype/akteure/clickdummy.html#pool)
+Plan: [Research im Studio](../specs/research-im-studio.md) · [Entscheidungen](../spec.md) A5, A6, A8 · R1, R2, R6 · [Klickweg](../prototype/produktstudio-gesamt/clickdummy.html#pool)
 
 Für das Speichern den AppData-Port und den Fensterkontext nutzen. Vergleich für getrennte Umgebungen in `src/main/studio/assignments.ts`. Kein Vorgriff auf Clustering oder KI.
 
