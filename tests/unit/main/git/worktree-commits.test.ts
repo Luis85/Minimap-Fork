@@ -275,6 +275,18 @@ describe('Der Diff einer Datei in einem Commit', () => {
     ).toEqual([])
   })
 
+  it('ist der Commit noch nicht gelesen, liest ein fremder Pfad nur dessen Liste, nie einen Diff', async () => {
+    const { details, diffIn, started } = setup()
+    await details('/repo', KARTE)
+    const calls = await started(async () => {
+      expect(await diffIn('../geheim.txt')).toEqual(unlisted)
+    })
+    expect(calls).toEqual([
+      { command: 'branchCommitMessage', args: ['/repo', HASH] },
+      { command: 'branchCommitFiles', args: ['/repo', HASH] }
+    ])
+  })
+
   it('sagt Git zum Diff nichts Lesbares, ist es `git`', async () => {
     const { details, diffIn } = setup(undefined, { fileDiff: { reason: 'timeout' } })
     await details('/repo', KARTE)
