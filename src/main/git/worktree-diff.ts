@@ -8,7 +8,12 @@
  */
 import { addedFilePatch, BINARY_PATCH, cappedPatch, MAX_DIFF_LINES, MAX_PATCH_BYTES } from '../../shared/git/diff-lines'
 import type { GitPatch } from '../../shared/git/git-bar'
-import { changedFilesOf, MAX_DETAIL_FILES } from '../../shared/git/worktree-details'
+import {
+  changedFilesOf,
+  MAX_DETAIL_FILES,
+  type CommittedFile,
+  type UncommittedFile
+} from '../../shared/git/worktree-details'
 import type { WorktreeDiff, WorktreeDiffReason, WorktreeDiffTarget } from '../../shared/git/worktree-diff'
 import type { WorktreeEntry } from '../../shared/git/worktree-output'
 import type { GitRun } from '../ports/git-cli'
@@ -27,6 +32,10 @@ const refuse = (reason: WorktreeDiffReason): Refused => ({ ok: false, reason })
 const patchOf = (run: GitRun): GitPatch | undefined =>
   'reason' in run || run.exitCode !== 0 ? undefined : cappedPatch(run.stdout, MAX_DIFF_LINES)
 
+/** Bei einer Umbenennung beide Pfade, sonst sähe Git nur eine neue Datei; eine Kopie ist neu, ihre Vorlage zählt nicht. */
+const pathsOf = ({ path, from, change }: Pick<CommittedFile | UncommittedFile, 'path' | 'from' | 'change'>) =>
+  change === 'renamed' && from !== null ? [path, from] : [path]
+
 /** Eine committete Datei: der Branch gegen seine Abzweigung, im Hauptordner. */
 async function branchDiff(
   environmentPath: string,
@@ -42,8 +51,8 @@ async function branchDiff(
   if (!listed) return refuse('git')
   const file = listed.slice(0, MAX_DETAIL_FILES).find((one) => one.path === path)
   if (!file) return refuse('unlisted')
-  const paths = file.from === null ? [file.path] : [file.path, file.from]
-  const patch = patchOf(await cli.fileDiff(environmentPath, { base: range.base, branch: range.tip }, paths))
+  const against = { base: range.base, branch: range.tip }
+  const patch = patchOf(await cli.fileDiff(environmentPath, against, pathsOf(file)))
   if (!patch) return refuse('git')
   const { change, from, added, deleted } = file
   return { ok: true, ...patch, change, from, lines: { added, deleted }, range }
@@ -68,7 +77,7 @@ async function uncommittedDiff(folder: string, path: string, sources: CleanUpSou
   const untracked = file.change === 'untracked'
   const patch = untracked
     ? await untrackedPatch(folder, file.path, sources.files)
-    : patchOf(await sources.cli.fileDiff(folder, 'HEAD', [file.path]))
+    : patchOf(await sources.cli.fileDiff(folder, 'HEAD', pathsOf(file)))
   if (!patch) return refuse(untracked ? 'unreadable' : 'git')
   return { ok: true, ...patch, change: file.change, from: file.from, lines: null, range: null }
 }

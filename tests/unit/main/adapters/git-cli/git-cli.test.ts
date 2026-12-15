@@ -120,9 +120,9 @@ describe('gitCliOn: Befehle für Worktrees (ADR 0016)', () => {
       [...fileDiff, '-M', 'main...minimap/feat/01-a', '--', '-neu[1].md', 'alt.md']
     ],
     [
-      'fileDiff offen: gegen HEAD im Ordner',
-      (cli) => cli.fileDiff('/repo', 'HEAD', ['src/a b.ts']),
-      [...fileDiff, 'HEAD', '--', 'src/a b.ts']
+      'fileDiff offen: gegen HEAD im Ordner, bei Umbenennung beide Pfade',
+      (cli) => cli.fileDiff('/repo', 'HEAD', ['src/a b.ts', 'alt.ts']),
+      [...fileDiff, '-M', 'HEAD', '--', 'src/a b.ts', 'alt.ts']
     ],
     [
       'isMerged',

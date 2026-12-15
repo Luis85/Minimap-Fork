@@ -152,9 +152,9 @@ export interface GitCli extends GitWriteCommands, GitBarCli {
   /**
    * Der Diff einer Datei aus der Ansicht eines Worktrees, nur lesend (worktree-management/30):
    * `git --literal-pathspecs diff --no-color --no-ext-diff --no-textconv -M <base>...<branch> -- <paths…>`
-   * im Hauptordner, bei Umbenennung beide Pfade; mit `'HEAD'`
-   * `git --literal-pathspecs diff --no-color --no-ext-diff --no-textconv HEAD -- <path>`
-   * im Ordner `folder`, über den er etwas sagt. Ohne Pfad startet kein `git`.
+   * im Hauptordner; mit `'HEAD'`
+   * `git --literal-pathspecs diff --no-color --no-ext-diff --no-textconv -M HEAD -- <paths…>`
+   * im Ordner `folder`, über den er etwas sagt. Bei Umbenennung beide Pfade; ohne Pfad startet kein `git`.
    */
   fileDiff(folder: string, against: FileDiffRange | 'HEAD', paths: readonly string[]): Promise<GitRun>
   /** `git merge-base --is-ancestor -- <branch> <base>`: Exit 0, wenn die Basis den Branch enthält. */

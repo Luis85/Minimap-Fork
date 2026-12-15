@@ -85,6 +85,20 @@ describe('worktreeDiff: eine offene Änderung', () => {
     expect(files.reads).toEqual([])
   })
 
+  it('gibt bei einer vorgemerkten Umbenennung beide Pfade, den alten aus der eigenen Liste', async () => {
+    const { diff, diffCalls } = setup()
+    expect(await diff('bild2.bin', uncommitted)).toMatchObject({ ok: true, change: 'renamed', from: 'bild.bin' })
+    expect(diffCalls()).toEqual([[WORKTREE, 'HEAD', ['bild2.bin', 'bild.bin']]])
+  })
+
+  it('eine Kopie ist neu: Ihre Vorlage kommt nicht in den Diff', async () => {
+    const zero = '0'.repeat(40)
+    const copied = `2 C. N... 100644 100644 100644 ${zero} ${zero} C100 kopie.txt\0vorlage.txt\0`
+    const { diff, diffCalls } = setup({ status: gitOutput(`# branch.oid ${'f'.repeat(40)}\0${copied}`) })
+    expect(await diff('kopie.txt', uncommitted)).toMatchObject({ ok: true, change: 'added' })
+    expect(diffCalls()).toEqual([[WORKTREE, 'HEAD', ['kopie.txt']]])
+  })
+
   it('geht auch im Hauptordner, dort ohne Vergleich mit einer Basis', async () => {
     const { diff, diffCalls } = setup()
     expect(await diff('alt.txt', uncommitted, null)).toMatchObject({ ok: true, change: 'deleted' })
