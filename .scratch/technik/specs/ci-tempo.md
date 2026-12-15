@@ -22,7 +22,7 @@ Entschieden am 15. Dezember 2026 (Q1–Q9, Grilling in der Session zu PR #73). Z
 3. **Früher abbrechen:** `fail-fast: true` für die Electron-Shards. Folgejobs ohne `!cancelled()`, mit `needs` nur auf die Shards der eigenen Plattform.
 4. **macOS entlasten:** Node 26 läuft nur Typprüfung und `npm test`. Lint, fallow, PTY und `test:web` laufen nur unter Node 24.
 5. **WebKit nur auf macOS:** Unter Windows läuft `test:web` nur mit Chromium.
-6. **Retries bleiben 0** in E2E und Web. Ein bestätigter Flake kommt mit Ticket in Quarantäne (`test.fixme`). Ursachen-Tickets für die bekannten Flakes.
+6. **Retries bleiben 0** in E2E und Web. Ein Fall, der in zehn Läufen mindestens zweimal scheitert, kommt mit Ticket in Quarantäne (`test.fixme`; Schwelle entschieden am 15.12.2026). Ursachen-Tickets für die bekannten Flakes.
 7. **Setup sparen:**
    - Caches für den Windows-Addon, Electron und die Playwright-Browser.
    - `build:e2e` einmal je Plattform, als Artefakt an die Shards.

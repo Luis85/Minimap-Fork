@@ -25,3 +25,4 @@ stage: build
 - `scripts/lib/flakes.mjs` (Tests: `tests/unit/scripts/flakes.test.ts`, Workflow: `flakes-workflow.test.ts`), Aufruf `scripts/measure/flakes.mjs`: Tabelle in `$GITHUB_STEP_SUMMARY`, JSON im Artefakt `flakes-<system>`. Ein fehlender oder leerer Bericht zählt als Durchgang ohne Bericht, nicht als grün.
 - Ursachen-Ticket: technik/231.
 - Offen, Kriterium 3: `docs/e2e-teststrategie.md` und `.claude/skills/testing/SKILL.md` gibt es auf `main` noch nicht (sie kommen mit dem E2E-Branch, technik/205 ff.). Flake-Liste und Quarantäne stehen darum vorerst in `docs/electron-testing.md` („Flakes und Quarantäne“). Nach dem Zusammenführen gehören je ein kurzer Absatz in beide Dateien; die Regel `e2e/fixme-with-ticket` kommt ebenfalls erst mit technik/205.
+- 2026-12-15 (Nutzer): Schwelle der Quarantäne: zwei Fehler in zehn Läufen (wie `docs/e2e-teststrategie.md`), nicht schon ein Fehler in der Liste. In `docs/electron-testing.md` übernommen.
