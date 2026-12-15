@@ -121,9 +121,10 @@ jobs:
           cache: npm
       - run: npm ci
         timeout-minutes: 5
-      # Das AppImage braucht FUSE 2 zum Einhängen; Ubuntu 24.04 bringt es nicht mit.
-      - name: Installiere libfuse2t64
-        run: sudo apt-get update && sudo apt-get install -y libfuse2t64
+      # Das AppImage hängt sich über FUSE ein: Die statische Laufzeit von electron-builder 27 nutzt
+      # fusermount3 (fuse3); libfuse2t64 deckt ältere Laufzeiten ab.
+      - name: Installiere FUSE
+        run: sudo apt-get update && sudo apt-get install -y fuse3 libfuse2t64
         timeout-minutes: 3
       # Ubuntu 24.04 sperrt unprivilegierte User-Namespaces per AppArmor; ohne sie startet die
       # Sandbox von Chromium nicht. Die App läuft weiter mit Sandbox, nicht mit --no-sandbox.
