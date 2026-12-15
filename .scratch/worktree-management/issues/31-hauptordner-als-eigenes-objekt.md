@@ -22,3 +22,5 @@ Plan: [spec.md](../spec.md), Abschnitt „Neuordnung der Ansicht (Recherche und 
 - [ ] Unit-Tests; E2E angepasst.
 
 ## Comments
+
+**2026-12-15:** Gebaut in Welle 3 (d3225d056), Prüfung am Ende. Ohne offene Änderungen steht „sauber“ da, wie im Clickdummy; nicht gelesen oder nicht lesbar: kein Wort.
