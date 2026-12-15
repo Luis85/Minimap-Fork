@@ -10,6 +10,7 @@ description: "Bibliothek, Canvas und Vorlagen im Ribbon gemeinsam durchspielen u
 
 ## Abnahmekriterien
 
+- [ ] Beziehungstypen, Richtung und Auswertung innerhalb der Auswahl sind besprochen.
 - [ ] Verschachtelte Rahmen mit automatischer Anordnung, Präsentationsmodus und Agentenauswahl sind besprochen.
 - [ ] Minimap, Einpassen und Sprünge über Ansichten, Rahmen und Lesezeichen sind auf einem großen Whiteboard besprochen.
 - [ ] Die randlose Zeichenfläche und die Vorschau der Projektaktionen sind besprochen.

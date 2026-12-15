@@ -18,6 +18,7 @@ epic: "whiteboards"
 7. Links schwebt die vertikale Werkzeugleiste. Oben erscheinen Eigenschaften der aktuellen Auswahl. Der optionale Inspektor rechts wechselt zwischen Details und Agent.
 8. Zur Navigation gehören Verschieben, Zoomen, Einpassen, eine ausblendbare Minimap, benannte Ansichten, Lesezeichen, Elementsuche und eine Liste der Rahmen mit direktem Sprung.
 9. Rahmen bilden verschachtelbare Arbeitsbereiche. Inhalte lassen sich gemeinsam verschieben, skalieren, ein- und ausklappen, automatisch anordnen, präsentieren und als Agentenauftrag auswählen.
+10. Verbindungen können „blockiert“, „implementiert“, „gehört zu“ oder „hängt ab von“ ausdrücken. Typ, Richtung und freie Beschriftung bleiben getrennt. Normale Pfeile bleiben möglich. Der Agent kann die Beziehungen der ausgewählten Elemente auswerten.
 
 ## Im Entwurf zu prüfen
 
@@ -55,5 +56,6 @@ Die gemeinsame Bedienung wird wiederverwendet. BPMN, Ausführung und Überwachun
 - [08 · Auf großen Whiteboards navigieren](issues/08-navigation.md)
 - [09 · Verschachtelte Rahmen bearbeiten](issues/09-rahmen.md)
 - [10 · Rahmen präsentieren](issues/10-praesentieren.md)
+- [11 · Beziehungen zwischen Karten](issues/11-beziehungen.md)
 
 [Editor im Clickdummy](../whiteboards/prototype/bibliothek/clickdummy.html#editor)

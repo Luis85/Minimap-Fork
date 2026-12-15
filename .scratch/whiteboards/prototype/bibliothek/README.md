@@ -1,4 +1,10 @@
-# Whiteboards · Runde 11
+# Whiteboards · Runde 12
+
+## Beziehungen
+
+[Beispiel mit vier Beziehungen öffnen](clickdummy.html#relations). Auf eine Linie oder ihre Beschriftung klicken. Im Inspektor Typ, Richtung, Text, Anschlüsse und Darstellung ändern. Neue Pfeile beginnen ohne Beziehung. Bei einer ausgewählten Karte listet „Details“ die Verbindungen auf.
+
+Mit ausgewählter Verbindung zu „Agent“ wechseln, „Auftrag vorbereiten“ und „Beziehungen auswerten“ wählen. Beide Endpunkte sind vorausgewählt. Die Simulation nennt direkte Voraussetzungen anhand von „blockiert“ und „hängt ab von“. Sie verändert keine Tickets und fragt keine echten Agenten an.
 
 ## Rahmen
 
