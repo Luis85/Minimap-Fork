@@ -2,6 +2,7 @@ import { computed, reactive, ref, shallowRef, watch } from 'vue'
 import type { Ticket } from '../../../shared/workflow/model'
 import type { WorktreeDetails } from '../../../shared/git/worktree-details'
 import type { FileReview, ReviewPosition } from '../../../shared/git/file-review'
+import { useReviewWritesStore } from '../stores/review-writes'
 import { api } from '../app/api'
 import { reviewFiles, type ReviewFile } from '../git-bar/review-files'
 import { fileKey, criterionIndex, type FileStatus } from '../git-bar/file-acceptance'
@@ -29,6 +30,7 @@ export function useFileAcceptance(
   path: () => string | undefined,
   details: () => WorktreeDetails | undefined
 ) {
+  const writes = useReviewWritesStore()
   const ready = ref(false)
   const files = computed(() => {
     const data = details()
@@ -88,7 +90,7 @@ export function useFileAcceptance(
   function save() {
     if (!ready.value) return
     const state = { accepted: [...accepted.values()].map((entry) => ({ ...entry })), position: position.value }
-    void api.git.saveFileReview({ ...scope.value, state }).then(
+    void writes.saveFileReview({ ...scope.value, state }).then(
       (ok) => {
         failed.value = ok === false
       },

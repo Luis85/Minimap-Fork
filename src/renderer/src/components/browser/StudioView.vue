@@ -16,6 +16,9 @@ import { useStudioHandoffsStore } from '../../stores/studio-handoffs'
 import NoteMarkers from './NoteMarkers.vue'
 import { useStudioNotesStore } from '../../stores/studio-notes'
 import BrowserModeBar from './BrowserModeBar.vue'
+import StudioComparison from './StudioComparison.vue'
+import CompareBar from './CompareBar.vue'
+import { useVisualReviewStore } from '../../stores/visual-review'
 import BrowserNavBar from './BrowserNavBar.vue'
 import BrowserTabBar from './BrowserTabBar.vue'
 import StudioDraftActions from './StudioDraftActions.vue'
@@ -26,6 +29,7 @@ import StudioNotesColumn from '../studio/StudioNotesColumn.vue'
 const props = withDefaults(defineProps<{ hidden?: boolean }>(), { hidden: false })
 defineEmits<{ back: [] }>()
 const store = useBrowserTabsStore()
+const comparison = useVisualReviewStore()
 const marking = useBrowserMarkingStore()
 const studio = useStudioStore()
 const notes = useStudioNotesStore()
@@ -68,7 +72,9 @@ useKeys({ 'studio-escape': () => !props.hidden && marking.escape() })
     <h1 id="studio-title" class="visually-hidden">{{ t.browser.heading }}</h1>
     <BrowserTabBar @new-tab="newTab" />
     <StudioDraftActions />
-    <template v-if="store.active">
+    <CompareBar />
+    <StudioComparison v-if="comparison.pair && comparison.here" />
+    <template v-else-if="store.active">
       <BrowserNavBar ref="nav">
         <button v-if="reopenNotes" type="button" class="button notes-toggle" @click="notes.columnClosed = false">
           {{ t.studio.notes.heading(notes.count) }}

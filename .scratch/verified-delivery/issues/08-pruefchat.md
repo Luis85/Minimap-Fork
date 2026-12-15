@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 08: Ein Inbox-Chat für alle Prüfnotizen eines Tickets
 
 **What to build:** Den gemeinsamen Ticket-Chat in der rechten Seitenleiste öffnen, Rückfragen ausdrücklich senden und zur ursprünglichen Notiz zurückkehren.
@@ -28,3 +32,4 @@ Plan: [Prüfen und Abnehmen](../spec.md), Q30, Q31, Q32, Q45, Q51, Q57, Q76. [Ü
 - 2026-12-15 · Das lokale Journal ohne Zustellung gehört zu 20. Die Übergabe des Chatverweises an die Nacharbeit gehört zu 22.
 
 - 2026-12-15 · Übergabe an den Autopilot nach Nutzerfreigabe. Die Blocker gelten bis zum Abschluss im Hauptordner.
+- 2026-12-15 · 64609dd8e, 991d30b50, f16fc09d2 · gebaut in Welle 9, Prüfung am Ende.

@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 17: Geführte Einzelprüfung und manuelles Urteil
 
 **What to build:** Das Prüfmodell Punkt für Punkt mit direktem Diff bedienen. Manuelle Bestätigung, Beanstandung und Zurückstellen sind getrennte Urteile.
@@ -27,3 +31,4 @@ Plan: [Prüfen und Abnehmen](../spec.md), Q55, Q56, Q58, Q59, Q60, Q64, Q66, Q71
 ## Comments
 
 - 2026-12-15 · Übergabe an den Autopilot nach Nutzerfreigabe. Die Blocker gelten bis zum Abschluss im Hauptordner.
+- 2026-12-15 · 58c85fbc5, d79a2a775, 5e8c2b882 · gebaut in Welle 9, Prüfung am Ende.

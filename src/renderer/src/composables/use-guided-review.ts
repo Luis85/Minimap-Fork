@@ -46,12 +46,10 @@ export function useGuidedReview({ ticket, original, changes, extras, notes }: In
     )
   )
   const diff = computed(() => state.value.diff)
-  const scroll = computed({
-    get: () => state.value.scroll,
-    set: (n: number) => {
-      state.value.scroll = n
-    }
-  })
+  const scroll = computed(() => state.value.scroll)
+  function rememberScroll(top: number) {
+    state.value.scroll = top
+  }
   const started = computed(() => state.value.started)
   function key(point: GuidePoint) {
     return JSON.stringify([
@@ -142,12 +140,10 @@ export function useGuidedReview({ ticket, original, changes, extras, notes }: In
     if (!active.value || paused.value) resume()
     else pause()
   }
-  const observation = computed({
-    get: () => (current.value ? (state.value.objections.get(key(current.value)) ?? '') : ''),
-    set: (text: string) => {
-      if (current.value) state.value.objections.set(key(current.value), text)
-    }
-  })
+  const observation = computed(() => (current.value ? (state.value.objections.get(key(current.value)) ?? '') : ''))
+  function setObservation(text: string) {
+    if (current.value) state.value.objections.set(key(current.value), text)
+  }
   watch(
     () => ticket().path,
     () => {
@@ -171,6 +167,8 @@ export function useGuidedReview({ ticket, original, changes, extras, notes }: In
     mark,
     objection,
     observation,
+    setObservation,
+    rememberScroll,
     go,
     move,
     judge,

@@ -6,6 +6,7 @@ import { git } from '@src/shared/contract/git'
 import { useWorktreesStore } from '@src/renderer/src/stores/worktrees'
 import { workflow } from '@src/shared/contract/workflow'
 import { workflowRuns } from '@src/shared/contract/workflow-runs'
+import { studioCheck } from '@src/shared/contract/studio-check'
 import { readCheckPlan } from '@src/shared/workflow/check-plan'
 import { sessionIdFrom } from '@src/shared/brands'
 import { openBoard, ticket } from './workflow-fixture'
@@ -197,6 +198,20 @@ it('vergleicht frühere Stände, wiederholt nur den festen Plan und zeigt die fe
   expect(wrapper.text()).toContain('Freigabe fehlt')
 })
 
+it('lässt beim visuellen Vergleich ohne Freigabe den Prüfpunkt und seine Belege unverändert', async () => {
+  const api = setup()
+  api.answer(studioCheck.show, () => null)
+  const plan = readCheckPlan('standard · Dialog · studio')!
+  const current = { ...item, criteria: [{ checked: true, label: 'Dialog', plan }] }
+  const { wrapper } = mountWithApp(TicketReview, { api, props: { ticket: current } })
+  close = () => wrapper.unmount()
+  await flushPromises()
+  await wrapper.get('button.compare-design').trigger('click')
+  await flushPromises()
+  expect(wrapper.text()).toContain('Freigabe fehlt')
+  expect(wrapper.text()).toContain('0 nachgewiesen')
+  expect(api.browser.openTab).not.toHaveBeenCalled()
+})
 it('bietet den direkten Einstieg nur für die Prüfspalte an', async () => {
   const api = setup()
   api.workflow.existing.mockResolvedValue({})

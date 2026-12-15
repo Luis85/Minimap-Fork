@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 21: Prüfstand bei Rückgabe sichern
 
 **What to build:** Den ursprünglichen Auftrag und jede Rückgabe separat und unveränderlich für die Wiederprüfung festhalten.
@@ -20,3 +24,4 @@ Plan: [Prüfen und Abnehmen](../spec.md), Q33, Q43, Q45, Q76. [Übergabe und Pr�
 ## Comments
 
 - 2026-12-15 · Übergabe an den Autopilot nach Nutzerfreigabe. Die Blocker gelten bis zum Abschluss im Hauptordner.
+- 2026-12-15 · 44dc4d155, c7bdc380a, 9d0611873 · gebaut in Welle 9, Prüfung am Ende.

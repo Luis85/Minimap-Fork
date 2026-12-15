@@ -40,6 +40,17 @@ it('behält beim zweiten Start und nach zwei Nacharbeiten den ersten Auftrag sam
   expect(store.read(root, entry)).toEqual(saved)
   expect(store.read(absolutePath('/other'), entry)).toBeNull()
 })
+it('gibt ausschließlich die unveränderte HTML-Referenz des Auftrags für das Studio zurück', async () => {
+  const { appData } = memoryAppData()
+  const path = relativePath('prototype.html')!
+  const files = memoryFiles({ [entry]: fixture.original, [path]: '<button>Dialog</button>' })
+  const store = createAssignments(files, appData, { head: async () => ({ stdout: head, stderr: '', exitCode: 0 }) })
+  expect(await store.design(root, entry)).toBeNull()
+  await store.capture(root, root, original)
+  expect(await store.design(root, entry)).toMatchObject({ path })
+  await files.update(root, path, () => '<button>Neu</button>')
+  expect(await store.design(root, entry)).toBeNull()
+})
 it('trennt Ergänzungen, Entfernungen und Änderungen und meldet doppelte Überschriften', async () => {
   const store = setup()
   await store.capture(root, root, original)

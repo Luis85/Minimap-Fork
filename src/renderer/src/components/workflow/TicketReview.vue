@@ -142,7 +142,7 @@ function visit(group: Group) {
     case 'showCriteria':
     case 'inspect':
       return content.value?.querySelector<HTMLElement>('[data-criterion="' + group.rows[0]?.index + '"]')?.focus()
-    default:
+    case 'inspectTicket':
       return nav.openTicket(props.ticket.path)
   }
 }

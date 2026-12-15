@@ -165,7 +165,7 @@ export function createPointEvidence(
     const value = await files.readBytes(found.base, entry, item.size)
     if ('reason' in value || createHash('sha256').update(value.data).digest('hex') !== item.hash) return changed
     if ((sniffImageType(value.data) ?? null) !== item.mime) return invalid
-    return { data: value.data }
+    return { data: new Uint8Array(value.data) }
   }
   return { read, change, asset }
 }

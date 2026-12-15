@@ -19,6 +19,7 @@ nordlicht(({ openProject }) => {
     const branch = 'minimap/alpha/02-zwei'
     const scratch = join(project, '.scratch')
     const minimapDir = join(project, '.minimap')
+    // Eigener Ticketpfad: 04c startet eine Umsetzung und behält deren Originalauftrag im Profil.
     const ticketIn = (base, name) => join(base, '.scratch', 'alpha', 'issues', name)
     /** Wie Git Ordner nennt: unter Windows mit `/`. */
     const gitPath = (path) => path.replaceAll('\\', '/')
@@ -53,11 +54,11 @@ nordlicht(({ openProject }) => {
       await rm(minimapDir, { recursive: true, force: true })
       for (const base of [project, worktree]) {
         await put(join(base, '.scratch', 'alpha', 'spec.md'), '# Alpha\n')
-        await put(ticketIn(base, '02-zwei.md'), ticketText('02: Zwei'))
+        await put(ticketIn(base, '02-zwei-worktree.md'), ticketText('02: Zwei'))
         await put(ticketIn(base, '03-drei.md'), ticketText('03: Drei'))
       }
       // Im Worktree geändert und neu angelegt.
-      await put(ticketIn(worktree, '02-zwei.md'), ticketText('02: Zwei im Worktree'))
+      await put(ticketIn(worktree, '02-zwei-worktree.md'), ticketText('02: Zwei im Worktree'))
       await put(ticketIn(worktree, '05-fuenf.md'), ticketText('05: Fünf'))
     })
 
@@ -86,10 +87,13 @@ nordlicht(({ openProject }) => {
       await find('.card-title', card('02')).evaluate((element) => element.focus())
       await keys(Key.Enter)
       await find('.criteria li:nth-child(1) input', details()).click()
-      await waitUntil(async () => (await readFile(ticketIn(worktree, '02-zwei.md'), 'utf8')).includes('- [x] a'), {
-        timeoutMsg: 'Das Kriterium fehlt im Worktree'
-      })
-      expect(await readFile(ticketIn(project, '02-zwei.md'), 'utf8')).toBe(ticketText('02: Zwei'))
+      await waitUntil(
+        async () => (await readFile(ticketIn(worktree, '02-zwei-worktree.md'), 'utf8')).includes('- [x] a'),
+        {
+          timeoutMsg: 'Das Kriterium fehlt im Worktree'
+        }
+      )
+      expect(await readFile(ticketIn(project, '02-zwei-worktree.md'), 'utf8')).toBe(ticketText('02: Zwei'))
       await keys(Key.Escape)
 
       // Aufgeräumt: Git nennt den Worktree nicht mehr. Beim nächsten Blick (alle fünf bis zwanzig Sekunden) gilt der Hauptordner.
@@ -101,7 +105,7 @@ nordlicht(({ openProject }) => {
 
     test('prüft das Ticket im Hauptbereich mit dem Vergleich seines Worktrees', async () => {
       const content = '---\nstage: verify\n---\n' + ticketText('02: Zwei im Worktree')
-      await put(ticketIn(worktree, '02-zwei.md'), content)
+      await put(ticketIn(worktree, '02-zwei-worktree.md'), content)
       const file = 'src/summe.ts'
       await put(join(worktree, file), 'neu\n')
       const range = 'main...' + branch
@@ -144,12 +148,12 @@ nordlicht(({ openProject }) => {
       await keys(Key.Escape)
       await expect(find('.guided .ticket-changes')).not.toBeAttached()
       await expect(find('.guide-position')).toHaveText(/Punkt 1/)
-      expect(await readFile(ticketIn(worktree, '02-zwei.md'), 'utf8')).toBe(content)
+      expect(await readFile(ticketIn(worktree, '02-zwei-worktree.md'), 'utf8')).toBe(content)
     })
 
     async function guide(criteria) {
       const content = '---\nstage: verify\n---\n' + ticketText('02: Geführt').replace('- [ ] a\n- [ ] b', criteria)
-      await put(ticketIn(worktree, '02-zwei.md'), content)
+      await put(ticketIn(worktree, '02-zwei-worktree.md'), content)
       await writeFile(
         answersFile,
         JSON.stringify([
@@ -238,7 +242,7 @@ nordlicht(({ openProject }) => {
       await find('button.open-file', details()).click()
 
       const copy = () => find('.ticket-copy')
-      await expect(find('h1.name', copy())).toHaveText('02-zwei.md', innerText)
+      await expect(find('h1.name', copy())).toHaveText('02-zwei-worktree.md', innerText)
       await expect(find('.bar .in-worktree', copy())).toHaveText(/im Worktree\s+alpha-02/, innerText)
       await expect(find('.markdown', copy())).toHaveText(/Zwei im Worktree/, innerText)
       await expect(find('textarea', copy())).not.toBeAttached()
