@@ -102,6 +102,12 @@ export function useGuidedReview({ ticket, original, changes, extras, notes }: In
     if (result !== 'seen' || mark(point) === 'pending') state.value.marks.set(key(point), result)
     advance()
   }
+  function rememberObjection(point: GuidePoint, advanceAfter: boolean) {
+    const id = key(point)
+    state.value.marks.delete(id)
+    state.value.objections.delete(id)
+    if (advanceAfter && current.value?.id === point.id) advance()
+  }
   async function object(text: string, advanceAfter = true) {
     const point = current.value
     if (!point || busy.value || paused.value || !text.trim() || objection(point)) return false
@@ -112,11 +118,7 @@ export function useGuidedReview({ ticket, original, changes, extras, notes }: In
     })
     busy.value = false
     failed.value = !saved
-    if (saved) {
-      state.value.marks.delete(key(point))
-      state.value.objections.delete(key(point))
-      if (advanceAfter && current.value?.id === point.id) advance()
-    }
+    if (saved) rememberObjection(point, advanceAfter)
     return saved
   }
   async function withdraw() {

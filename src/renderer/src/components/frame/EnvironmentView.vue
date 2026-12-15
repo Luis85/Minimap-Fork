@@ -27,13 +27,11 @@ import { isSimplePage } from '../../frame/pages'
 import { activePaneElement } from '../../frame/pane-element'
 import { useDialogsStore } from '../../stores/dialogs'
 import { useDragStore } from '../../stores/drag'
-import { useReviewChatStore } from '../../stores/review-chat'
 import { useDrawerStore } from '../../stores/drawer'
 import { useGitBarStore } from '../../stores/git-bar'
 import { useNewSessionStore } from '../../stores/new-session'
 import { useSessionsStore } from '../../stores/sessions'
 import { useShellsStore } from '../../stores/shells'
-import { useStudioNotesStore } from '../../stores/studio-notes'
 import { useTerminalsStore } from '../../stores/terminals'
 import { useViewStore } from '../../stores/view'
 import { useWorkflowNavigationStore } from '../../stores/workflow-navigation'
@@ -47,10 +45,9 @@ import EnvironmentTerminals from './EnvironmentTerminals.vue'
 import LayoutArea from './LayoutArea.vue'
 import MainPages from './MainPages.vue'
 import OperationStack from './OperationStack.vue'
+import EnvironmentRightSidebar from './EnvironmentRightSidebar.vue'
 import RightSidebarContent from './RightSidebarContent.vue'
 import RightSidebarDrop from './RightSidebarDrop.vue'
-import StudioSidebarTabs from '../studio/StudioSidebarTabs.vue'
-import SidebarResizer from './SidebarResizer.vue'
 import SessionOverview from '../sessions/SessionOverview.vue'
 import SidePanel from './SidePanel.vue'
 import StartingSessionPane from './StartingSessionPane.vue'
@@ -63,13 +60,10 @@ const props = defineProps<{ environment: Environment }>()
 
 const store = useSessionsStore()
 const terminals = useTerminalsStore()
-const studioNotes = useStudioNotesStore()
 const shells = useShellsStore()
 const dialogs = useDialogsStore()
 const drag = useDragStore()
 const drawer = useDrawerStore()
-const reviewChat = useReviewChatStore()
-const ReviewChat = defineAsyncComponent(() => import('../workflow/ReviewChat.vue'))
 const mainView = useViewStore()
 const newSessions = useNewSessionStore()
 const navigation = useWorkflowNavigationStore()
@@ -299,20 +293,7 @@ onBeforeUnmount(() => {
       :aria-label="t.sidebar.rightLabel"
       :inert="drag.picker === 'open'"
     >
-      <ReviewChat v-if="reviewChat.selected" />
-      <StudioSidebarTabs v-if="!reviewChat.selected" />
-      <!-- Der Inhalt hat mehrere mögliche Wurzeln. Nur den gemeinsamen Rahmen
-           ausblenden, damit ein eingebettetes Terminal eingehängt bleibt. -->
-      <div v-show="!studioNotes.notesInSidebar && !reviewChat.selected" class="sidebar-body">
-        <RightSidebarContent ref="rightSidebar" :sessions="sessions" />
-      </div>
-      <SidebarResizer
-        v-if="drawer.rightExpanded"
-        right
-        :label="t.sidebar.resizer.rightLabel"
-        :title="t.sidebar.resizer.title"
-        :value-text="t.sidebar.resizer.value"
-      />
+      <EnvironmentRightSidebar><RightSidebarContent ref="rightSidebar" :sessions="sessions" /></EnvironmentRightSidebar>
     </aside>
     <GitBar v-if="gitBar.open" :inert="drag.picker === 'open'" />
     <RightSidebarDrop />
@@ -361,10 +342,6 @@ onBeforeUnmount(() => {
 .right-sidebar {
   grid-area: right;
   border-left: 1px solid var(--line);
-}
-
-.sidebar-body {
-  display: contents;
 }
 
 .environment.right-open {

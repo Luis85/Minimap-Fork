@@ -70,6 +70,27 @@ function finding(ticket: Ticket, reason: Reason, revision: string, observed: str
   }
 }
 
+function additionalPoint(ticket: Ticket, revision: string, extra: ExtraChange): GuidePoint {
+  const { extraChanges, guide } = m().workflow
+  return {
+    ...finding(ticket, 'unassigned', revision, extra.explanation ?? extraChanges.missing),
+    extra,
+    id: 'unassigned:' + extra.source + ':' + extra.path,
+    title: extra.path,
+    expected: guide.outside,
+    anchor: { kind: 'test', key: extra.path }
+  }
+}
+
+function findings(ticket: Ticket, overview: ReviewOverview, revision: string, extras: ExtraChange[]) {
+  return overview.groups.flatMap(({ reason, rows }): GuidePoint[] => {
+    if (rows.length || reason === 'empty') return []
+    if (reason === 'unassigned' && extras.length) return extras.map((extra) => additionalPoint(ticket, revision, extra))
+    const observed = reason === 'correction' ? (overview.verdict?.reason ?? '') : m().workflow.review.reason[reason]
+    return [finding(ticket, reason, revision, observed)]
+  })
+}
+
 export function guidePoints(
   ticket: Ticket,
   overview: ReviewOverview,
@@ -77,32 +98,9 @@ export function guidePoints(
   extras: ExtraChange[],
   unavailable?: string
 ) {
-  const { guide, extraChanges } = m().workflow
+  const { guide } = m().workflow
   const revision = (head ?? 'unknown') + ':' + ticket.hash
-  const points: GuidePoint[] = []
-  for (const group of overview.groups) {
-    const { reason } = group
-    if (group.rows.length || reason === 'empty') continue
-    if (reason === 'unassigned' && extras.length) {
-      for (const extra of extras)
-        points.push({
-          ...finding(ticket, reason, revision, extra.explanation ?? extraChanges.missing),
-          extra,
-          id: reason + ':' + extra.source + ':' + extra.path,
-          title: extra.path,
-          expected: guide.outside,
-          anchor: { kind: 'test', key: extra.path }
-        })
-    } else
-      points.push(
-        finding(
-          ticket,
-          reason,
-          revision,
-          reason === 'correction' ? (overview.verdict?.reason ?? '') : m().workflow.review.reason[reason]
-        )
-      )
-  }
+  const points = findings(ticket, overview, revision, extras)
   if (unavailable && overview.open.length) {
     points.push({
       ...finding(ticket, 'unknown', revision, guide.open(overview.open.length)),
