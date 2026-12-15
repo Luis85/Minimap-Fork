@@ -20,7 +20,10 @@ onMounted(() => heading.value?.focus())
     <header><h1 ref="heading" class="page-title" tabindex="-1">{{ labels.finished }}</h1></header>
     <QuickUndo />
     <div class="body">
-      <p>{{ labels.accept }} · {{ accepted }} &nbsp; {{ labels.return }} · {{ series.outcomes.length - accepted }}</p>
+      <p class="totals">
+        <span>{{ labels.accept }} · {{ accepted }}</span>
+        <span>{{ labels.return }} · {{ series.outcomes.length - accepted }}</span>
+      </p>
       <ul>
         <li v-for="{ ticket, kind } in series.outcomes" :key="ticket.path">
           <button class="series-outcome" type="button" @click="series.inspect(ticket.path)">
@@ -37,6 +40,11 @@ onMounted(() => heading.value?.focus())
   </section>
 </template>
 <style scoped>
+.totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
 ul {
   list-style: none;
   padding: 0;
