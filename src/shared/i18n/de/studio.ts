@@ -16,6 +16,20 @@ export const studio = {
     allow: 'Einmal erlauben',
     cancel: 'Abbrechen'
   },
+  personas: {
+    heading: 'Personas',
+    empty: 'Noch keine Personas',
+    add: 'Persona anlegen',
+    edit: 'Bearbeiten',
+    shared: 'Dieses Profil wird als Projektdatei gespeichert.',
+    name: 'Name',
+    role: 'Rolle',
+    goal: 'Ziel',
+    conditions: 'Arbeitsbedingungen',
+    problems: 'Nicht lesbare Profile',
+    conflict:
+      'Das Profil hat sich geändert. Deine Eingabe bleibt hier sichtbar. Mit Abbrechen lädst du den aktuellen Stand.'
+  },
   pool: {
     entry: 'Research',
     heading: 'Research-Pool',

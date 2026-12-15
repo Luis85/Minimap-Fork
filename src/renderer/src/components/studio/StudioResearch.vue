@@ -1,12 +1,16 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, ref, onMounted, useTemplateRef, watch } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useResearchPoolStore } from '../../stores/research-pool'
+import StudioPersonas from './StudioPersonas.vue'
+import { usePersonasStore } from '../../stores/personas'
 import ResearchNoteList from './ResearchNoteList.vue'
 import AppIcon from '../ui/AppIcon.vue'
 
 defineEmits<{ back: [] }>()
 const pool = useResearchPoolStore()
+const personas = usePersonasStore()
+const showPersonas = ref(false)
 const t = useMessages()
 const words = computed(() => t.value.studio.pool)
 const back = useTemplateRef('back')
@@ -45,7 +49,7 @@ async function cancel(): Promise<void> {
         ref="back"
         class="icon-button"
         type="button"
-        :disabled="!!pool.draft && pool.pending"
+        :disabled="(!!pool.draft && pool.pending) || (showPersonas && personas.pending)"
         :aria-label="words.back"
         :title="words.back"
         data-research-back
@@ -53,10 +57,21 @@ async function cancel(): Promise<void> {
       >
         <AppIcon name="back" />
       </button>
-      <h2>{{ words.heading }}</h2>
+      <h2>{{ showPersonas ? t.studio.personas.heading : words.heading }}</h2>
+      <button
+        v-if="!pool.draft"
+        class="button"
+        type="button"
+        data-persona-open
+        :disabled="showPersonas && personas.pending"
+        @click="showPersonas = !showPersonas"
+      >
+        {{ showPersonas ? words.heading : t.studio.personas.heading }}
+      </button>
     </header>
     <div ref="content" class="content">
-      <form v-if="pool.draft" @submit.prevent="pool.save()" @keydown.esc.stop.prevent="!pool.pending && cancel()">
+      <StudioPersonas v-if="showPersonas" />
+      <form v-else-if="pool.draft" @submit.prevent="pool.save()" @keydown.esc.stop.prevent="!pool.pending && cancel()">
         <label
           >{{ words.kind }}
           <select ref="kind" v-model="pool.draft.kind" data-research-kind :disabled="pool.pending">
@@ -109,6 +124,7 @@ header,
   gap: 6px;
 }
 header {
+  flex-wrap: wrap;
   padding: 0 12px 6px;
 }
 .actions {
