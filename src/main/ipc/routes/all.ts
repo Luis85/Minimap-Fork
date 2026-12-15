@@ -343,6 +343,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       routeWorkflows(router, files, registry),
       routeWorkflow(router, {
         returnSources: {
+          git: gitCli,
           trees: parts.worktrees,
           sessions: (root) => list.environmentSessions(root),
           inbox: parts.inbox

@@ -73,6 +73,22 @@ it('erlaubt dem Agenten eine Korrekturmeldung und nur dem Menschen den gemeinsam
   expect(change(confirm).notes.map((item) => item.status)).toEqual(['done', 'done'])
 })
 
+it('nimmt nur die jüngste Bestätigung nach einem Neustart zurück und lässt frühere Erledigungen stehen', () => {
+  for (let i = 0; i < 3; i++) change({ kind: 'create', note: { ...note, kind: 'objection', text: String(i) } })
+  const saved = restart().read(root, path)
+  if ('reason' in saved) throw Error(saved.reason)
+  const sent = change({ kind: 'handoff', targets: saved.notes })
+  const ready = change({ kind: 'correct', targets: sent.notes }, 'agent')
+  const one = change({ kind: 'confirm', targets: [ready.notes[0]!] })
+  const all = change({ kind: 'confirm', targets: one.notes.slice(1) })
+  const undo = { kind: 'undoConfirm' as const, targets: all.notes.slice(1) }
+  expect(restart().change(root, path, undo, 'agent')).toEqual({ reason: 'invalid' })
+  expect(restart().change(root, path, { ...undo, targets: all.notes }, 'human')).toEqual({ reason: 'changed' })
+  const undone = change(undo)
+  expect(undone.notes.map((item) => item.status)).toEqual(['done', 'ready', 'ready'])
+  expect(undone.lastConfirmation).toBeUndefined()
+  expect(restart().change(root, path, undo, 'human')).toEqual({ reason: 'changed' })
+})
 it('behält beim Korrigieren der Notiz beide Seiten und den ursprünglichen Zeilentext', () => {
   const anchor = { kind: 'lines', path: 'x.ts', start: 3, end: 4, side: 'old', text: 'a\nb' } as const
   const left = change({ kind: 'create', note: { ...note, anchor } }).notes[0]!
