@@ -61,6 +61,25 @@ export const gitBar: GitBarMessages = {
     files: (count: number) => (count === 1 ? '1 file' : `${count} files`),
     moreFiles: (count: number) => `+${count} more`
   },
+  review: {
+    files: 'Files',
+    file: 'File',
+    prev: 'Previous file',
+    next: 'Next file',
+    open: 'Open file',
+    diff: 'Diff',
+    reason: {
+      'too-large': 'Too large',
+      binary: 'Binary file',
+      unreadable: 'Unreadable',
+      'unknown-worktree': 'Unknown worktree',
+      'unknown-base': 'Unknown base'
+    },
+    position: (at: number, n: number) => 'File ' + at + ' of ' + n,
+    old: (n: number) => 'Old line ' + n,
+    new: (n: number) => 'New line ' + n,
+    lines: (n: number) => n + ' ' + (n === 1 ? 'line' : 'lines')
+  },
   diff: {
     working: 'Working folder',
     staged: 'staged',

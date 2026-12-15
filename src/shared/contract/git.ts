@@ -167,11 +167,17 @@ const reviewView = schemaOf<DiffView>()(
   })
 )
 
+const reviewRequest = schemaOf<WorktreeDiffRequest>()(
+  v.object({ path: worktreePath.entries.path, file: filledPath, source: v.picklist(['committed', 'open']) })
+)
 export const git = {
+  worktreeText: request('git.worktree-text', {
+    in: reviewRequest,
+    out: v.union([v.object({ text: v.string() }), v.object({ reason: v.picklist(REVIEW_REASONS) })]),
+    reads: true
+  }),
   worktreeDiff: request('git.worktree-diff', {
-    in: schemaOf<WorktreeDiffRequest>()(
-      v.object({ path: worktreePath.entries.path, file: filledPath, source: v.picklist(['committed', 'open']) })
-    ),
+    in: reviewRequest,
     out: v.union([reviewView, v.object({ reason: v.picklist(REVIEW_REASONS) })]),
     reads: true
   }),

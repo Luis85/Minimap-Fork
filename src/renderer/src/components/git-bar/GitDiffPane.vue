@@ -13,16 +13,13 @@ import type { GitBarReason, GitDiffTarget } from '../../../../shared/git/git-bar
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
 import { useOverlayEscape } from '../../composables/use-overlay-escape'
-import { usePaneHandle } from '../../composables/use-pane-handle'
 import { reportError } from '../../errors/report-error'
 import { shortHash } from '../../git-bar/commit-labels'
 import { splitPath } from '../../git-bar/file-rows'
 import { latest } from '../../util/latest'
-import { useViewStore } from '../../stores/view'
 import LoadingNotice from '../ui/LoadingNotice.vue'
-import PaneActions from '../frame/PaneActions.vue'
+import GitDiffHeader from './GitDiffHeader.vue'
 import GitDiffTable from './GitDiffTable.vue'
-import '../frame/pane-bar.css'
 
 const props = defineProps<{ pane: PaneId; target: GitDiffTarget }>()
 
@@ -32,10 +29,7 @@ type DiffRead =
   | { kind: 'failed'; reason: GitBarReason }
 
 const t = useMessages()
-const mainView = useViewStore()
-const handle = usePaneHandle(() => props.pane)
 useOverlayEscape(() => props.pane)
-const active = computed(() => mainView.isSplit && mainView.activePane === props.pane)
 const read = shallowRef<DiffRead>({ kind: 'reading' })
 const next = latest()
 
@@ -99,17 +93,7 @@ watch(
 
 <template>
   <div class="pane-shell git-diff">
-    <header class="bar" :class="{ 'active-pane': active }" v-bind="handle">
-      <div class="identity">
-        <h1 class="title truncate">
-          <bdi>{{ parts.name }}</bdi>
-        </h1>
-        <p class="facts truncate">
-          <span v-for="fact in facts" :key="fact" class="fact mono">{{ fact }}</span>
-        </p>
-      </div>
-      <PaneActions :pane="pane" />
-    </header>
+    <GitDiffHeader :pane="pane" :title="parts.name" :facts="facts" />
     <div class="diff" tabindex="0" :aria-label="target.path">
       <LoadingNotice v-if="read.kind === 'reading'" class="placeholder" :label="t.gitBar.loading" />
       <p v-else-if="placeholderText" class="placeholder">{{ placeholderText }}</p>
