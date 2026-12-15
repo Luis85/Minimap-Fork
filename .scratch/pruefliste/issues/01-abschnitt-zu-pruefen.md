@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 01: Abschnitt „Zu prüfen“ im Feature Backlog
 
 **What to build:** Das Feature Backlog zeigt ganz oben den Abschnitt „Zu prüfen“ mit allen Tickets des Ordners in einer Prüfspalte, die älteste zuerst; ein Klick öffnet direkt die Prüfseite.
@@ -24,3 +28,4 @@ Plan: [Prüfen und Abnehmen](../../verified-delivery/spec.md), [Bereich](../spec
 ## Comments
 
 - 2026-12-15 · Übergabe an den Autopilot nach Nutzerfreigabe. Die Blocker gelten bis zum Abschluss im Hauptordner.
+- 2026-12-15 · d973ca187, 6b21ef663 · gebaut in Welle 7, Prüfung am Ende.

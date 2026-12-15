@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 09: Unabhängige Review nach der Umsetzung
 
 **What to build:** Eine eigene Session prüft den gelieferten Stand anhand des ursprünglichen Auftrags und gibt dem Menschen ein Urteil (Q39).
@@ -23,3 +27,4 @@ Plan: [Prüfen und Abnehmen](../spec.md), Q4, Q14, Q33, Q35, Q39, Q74. [Übergab
 ## Comments
 
 - 2026-12-15 · Übergabe an den Autopilot nach Nutzerfreigabe. Die Blocker gelten bis zum Abschluss im Hauptordner.
+- 2026-12-15 · 6cc7c03cd · gebaut in Welle 7, Prüfung am Ende.

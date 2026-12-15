@@ -20,7 +20,10 @@ import type { AppRouter } from '../sender'
 import { environmentPathIn } from './window'
 import { workflowConfigOf, type Board } from '../../workflow'
 import type { Worktrees } from '../../git'
-import { repeatInput, type RepeatInput } from '../../../shared/workflow/repeat-check'
+import { planIndexes, repeatInput, runningReview, type RepeatInput } from '../../../shared/workflow/repeat-check'
+import type { Ticket } from '../../../shared/workflow/model'
+import { columnOf, isReviewColumn } from '../../../shared/workflow/board'
+import { backgroundChecks } from './background-checks'
 
 export interface RunActors {
   prepareWorkspace?: PrepareWorkspace | undefined
@@ -38,19 +41,31 @@ interface Options {
   workflowActors?: RunActors | undefined
 }
 
+async function reviewHead(parts: Options, environment: AbsolutePath, item: Ticket) {
+  const { worktrees } = parts
+  if (!worktrees) return
+  const path = item.worktree ?? (await worktrees.ticketWorktree(environment, item.path))
+  if (typeof path !== 'string') return
+  const details = await worktrees.details(environment, path)
+  return details.ok && details.uncommitted?.length === 0 ? (details.head ?? undefined) : undefined
+}
+
 async function currentReview(parts: Options, environment: AbsolutePath, input: RepeatInput) {
   const { board, worktrees } = parts
   if (!board || !worktrees) return false
   const config = await workflowConfigOf(parts, environment)
   const snapshot = await board.read(environment, config.root)
   const item = snapshot.tickets.find((t) => t.path === input.path)
-  if (!item || item.hash !== input.hash) return false
+  if (!item || item.hash !== input.hash || !isReviewColumn(columnOf(item, config), config)) return false
   const bound = repeatInput(item, input.index, input.head)
-  if (!bound || bound.id !== input.id || bound.version !== input.version) return false
-  const path = item.worktree ?? (await worktrees.ticketWorktree(environment, item.path))
-  if (typeof path !== 'string') return false
-  const details = await worktrees.details(environment, path)
-  return details.ok && details.head === input.head && details.uncommitted?.length === 0
+  if (
+    !bound ||
+    bound.id !== input.id ||
+    bound.version !== input.version ||
+    planIndexes(item, input.index)[0] !== input.index
+  )
+    return false
+  return (await reviewHead(parts, environment, item)) === input.head
 }
 
 export function routeWorkflowRuns(router: AppRouter, parts: Options) {
@@ -96,19 +111,41 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
     )
     return local
   }
+  function live(root: AbsolutePath, sender: Page) {
+    return !closed && !sender.isDestroyed() && parts.registry.environmentOf(sender)?.path === root
+  }
+  async function repeat(root: AbsolutePath, sender: Page, input: RepeatInput, automatic = false) {
+    if (!live(root, sender)) return { reason: 'changed' as const }
+    return monitor(sender).repeat(
+      input,
+      async () => (await currentReview(parts, root, input)) && live(root, sender),
+      sender,
+      automatic
+    )
+  }
+  const checks = backgroundChecks({
+    original: (root, ticket) => parts.board?.state.assignments?.read(root, ticket),
+    head: (root, item) => reviewHead(parts, root, item),
+    start: (root, page, input) => repeat(root, page, input, true),
+    changed(root) {
+      for (const { page, environment } of parts.registry.environmentPages()) {
+        if (environment.path === root) publish(page, workflowRuns.changed, 'review')
+      }
+    }
+  })
+  const board = parts.board
+  const watch = board?.watch?.onSnapshot?.((root, page, snapshot) => {
+    if (snapshot.problem) return
+    void board.state
+      .serially('background-checks:' + root, async () => {
+        const config = await workflowConfigOf(parts, root)
+        if (config.root !== snapshot.root || !live(root, page)) return
+        void checks.observe(root, page, snapshot.tickets, config).catch(() => undefined)
+      })
+      .catch(() => undefined)
+  })
   const routes = router.area(workflowRuns, {
-    repeat: (input, sender) => {
-      const root = path(sender)
-      return monitor(sender).repeat(
-        input,
-        async () =>
-          (await currentReview(parts, root, input)) &&
-          !closed &&
-          !sender.isDestroyed() &&
-          parts.registry.environmentOf(sender)?.path === root,
-        sender
-      )
-    },
+    repeat: (input, sender) => repeat(path(sender), sender, input),
     triggers: (_, sender) => monitor(sender).triggers.status(),
     activate: (input, sender) => monitor(sender).triggers.activate(input),
     deactivate: (input, sender) => monitor(sender).triggers.deactivate(input.file),
@@ -116,7 +153,9 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
     list: async (_, sender) => {
       const local = monitor(sender)
       await local.ready
-      return local.list()
+      const result = local.list()
+      const background = checks.status(path(sender))
+      return 'items' in result && background.length ? { ...result, background } : result
     },
     preview: (input, sender) => monitor(sender).preview(input),
     testService: (input, sender) => monitor(sender).testService(input, sender),
@@ -126,8 +165,14 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
     saveSecret: (input, sender) => monitor(sender).saveSecret(input.name, input.value)
   })
   return {
+    reviewBusy(root: AbsolutePath, ticket: string) {
+      if (checks.busy(root, ticket)) return true
+      const list = monitors.get(root)?.list()
+      return !!list && 'items' in list && list.items.some(({ run }) => runningReview(run, ticket))
+    },
     dispose() {
       closed = true
+      watch?.dispose()
       for (const timer of polls) timer.close()
       routes.dispose()
     }

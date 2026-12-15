@@ -108,6 +108,9 @@ const needsYou = computed(() => boardSessions.needsYouTotal)
         <span v-if="needsYou" class="count status-needs-you status-word">{{
           t.workflow.needsYou.count(needsYou)
         }}</span>
+        <span v-else-if="board.reviewTickets.length" class="count">{{
+          t.workflow.reviewList.count(board.reviewTickets.length)
+        }}</span>
         <span v-else-if="board.features.length" class="count">{{ featureCount }}</span>
       </button>
       <button

@@ -1,5 +1,5 @@
 import { createServiceTests } from './service-tests'
-import type { RepeatInput } from '../../../shared/workflow/repeat-check'
+import { runningReview, type RepeatInput } from '../../../shared/workflow/repeat-check'
 import { createTriggers, assigned } from '../triggers'
 import { createActivations } from '../triggers/storage'
 import { automaticQuestion, waitExecutor } from '../triggers/wait'
@@ -149,9 +149,25 @@ export function createRunMonitor(parts: Parts) {
     return delivery.accept(runs.start(doc.definition, crypto.randomUUID(), fields, undefined, ready.plan), page)
   }
 
+  function existing(input: RepeatInput, automatic: boolean): Changed | undefined {
+    const journal = runs.list()
+    if ('reason' in journal) return journal
+    for (const run of journal.runs.reverse()) {
+      if (run.source || !run.review) continue
+      if (!sameCheck(run.review, input)) continue
+      if (automatic || runningReview(run, input.path)) return { runId: run.runId }
+    }
+    return
+  }
+
   /** Eine Wiederholung darf nie selbst Freigaben erteilen. Nach der letzten
    * asynchronen Prüfung den aktuellen Stand der lokalen Rechte lesen. */
-  async function repeat(input: RepeatInput, current: () => Promise<boolean>, page?: Page): Promise<Changed> {
+  async function repeat(
+    input: RepeatInput,
+    current: () => Promise<boolean>,
+    page?: Page,
+    automatic = false
+  ): Promise<Changed> {
     const { id, version } = input
     const readyPlan = await preview({ id, version })
     if ('reason' in readyPlan) return readyPlan
@@ -165,6 +181,9 @@ export function createRunMonitor(parts: Parts) {
     if (sensitive(fields, secrets.contains)) return { reason: 'sensitive' }
     if (!(await current())) return { reason: 'changed' }
     if (!policy.granted(plan)) return { reason: 'denied' }
+    // Lesen und Reservieren im selben synchronen Abschnitt, auch über Fenster hinweg.
+    const known = existing(input, automatic)
+    if (known) return known
     return delivery.accept(
       runs.start(doc.definition, crypto.randomUUID(), fields, undefined, plan, undefined, undefined, input),
       page
@@ -235,4 +254,15 @@ export function createRunMonitor(parts: Parts) {
     saveSecret,
     revoke: policy.revoke
   }
+}
+
+function sameCheck(left: RepeatInput, right: RepeatInput) {
+  return (
+    left.path === right.path &&
+    left.hash === right.hash &&
+    left.index === right.index &&
+    left.id === right.id &&
+    left.version === right.version &&
+    left.head === right.head
+  )
 }

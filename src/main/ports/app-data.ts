@@ -26,6 +26,7 @@ export const APP_FILES = {
   workspaceLibrary: 'workspace-library.json',
   worktrees: 'worktrees.json',
   worktreeSetup: 'worktree-setup.json',
+  extraChoices: 'extra-choices.json',
   fileReviews: 'file-reviews.json',
   reviewCompletions: 'review-completions.json',
   markdownDrafts: 'markdown-drafts.json',

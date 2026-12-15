@@ -1,3 +1,4 @@
+import type { ExtraChange, ExtraChanges } from '../composables/use-extra-changes'
 import type { ReviewOverview } from '../../../shared/workflow/review-overview'
 import type { Ticket } from '../../../shared/workflow/model'
 import type { ReviewNote } from '../../../shared/workflow/review-notes'
@@ -11,6 +12,8 @@ export interface ReviewContext {
   changes: TicketChanges
   notes: TicketNotes
   tab: string
+  extras?: ExtraChanges
+  openDiff?: (item: ExtraChange) => void
 }
 
 export function reviewStand({ changes }: ReviewContext) {
