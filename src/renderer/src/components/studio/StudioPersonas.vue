@@ -6,7 +6,7 @@ import { usePersonasStore } from '../../stores/personas'
 import { useEnvironmentStore } from '../../stores/environment'
 import PersonaVersions from './PersonaVersions.vue'
 import PersonaEditor from './PersonaEditor.vue'
-import AppIcon from '../ui/AppIcon.vue'
+import PersonaList from './PersonaList.vue'
 
 import { useResearchPoolStore } from '../../stores/research-pool'
 defineEmits<{ notes: [id: string, create: boolean] }>()
@@ -81,29 +81,10 @@ watch(
   </article>
   <p v-else-if="store.pending" role="status">{{ common.loading }}</p>
   <button v-else-if="error" type="button" class="button" @click="store.load()">{{ common.retry }}</button>
-  <template v-else>
-    <p v-if="!store.items.length">{{ words.empty }}</p>
-    <button type="button" class="button primary" data-persona-new @click="store.edit()">
-      <AppIcon name="plus" />{{ words.add }}
-    </button>
-    <ul class="side-items">
-      <li v-for="item in store.items" :key="item.profile.id">
-        <button type="button" class="person" :data-persona-row="item.profile.id" @click="store.selected = item">
-          <strong>{{ item.profile.name }}</strong>
-          <span>{{ item.profile.role }}</span>
-          <span class="quiet">{{ item.profile.id }}</span>
-        </button>
-      </li>
-    </ul>
-    <details v-if="store.problems.length">
-      <summary>{{ words.problems }} ({{ store.problems.length }})</summary>
-      <p v-for="name in store.problems" :key="name">{{ name }}</p>
-    </details>
-  </template>
+  <PersonaList v-else />
 </template>
 <style scoped>
-article,
-.person {
+article {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 6px;
@@ -126,20 +107,6 @@ dt,
 .quiet {
   color: var(--muted);
   font-size: var(--text-s);
-}
-.person {
-  width: 100%;
-  text-align: left;
-  background: transparent;
-  color: inherit;
-  border: 0;
-  border-radius: var(--radius-m);
-  padding: 8px;
-  gap: 2px;
-  white-space: normal;
-}
-.person:hover {
-  background: var(--hover);
 }
 .text-button {
   justify-self: start;

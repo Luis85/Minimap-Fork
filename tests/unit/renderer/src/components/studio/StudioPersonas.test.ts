@@ -22,6 +22,7 @@ async function setup() {
   const env = useEnvironmentStore()
   env.environment = { path: '/A', name: 'A' }
   api.answer(contract.researchPool.list, () => ({ notes: [] }))
+  api.answer(contract.personas.evidence, () => ({ versions: {} }))
   api.answer(contract.personas.local, ({ draft }) => ({ draft: draft ?? null }))
   api.answer(contract.personas.list, () => ({ items: [], problems: [] }))
   const field = (name: string) => wrapper.get<HTMLInputElement>('[data-persona-' + name + ']')
@@ -93,4 +94,27 @@ it('ignoriert verspätete Ergebnisse beim Ordnerwechsel', async () => {
   finish()
   await flushPromises()
   expect(wrapper.text()).not.toContain('Mira')
+})
+
+it('übernimmt die lokale Bewertung aus der Ausgangsversion und verwirft nur die Änderung', async () => {
+  const { api, click, field, wrapper } = await setup()
+  api.personas.list.mockResolvedValueOnce({ items: [item], problems: [] })
+  const note = 'ad116cb8-f0b6-4048-a693-1213bedf74a2'
+  const original = { links: { [note]: 'contradicts' as const }, assessment: 'Prüfen', experiment: 'Testidee' }
+  api.personas.evidence.mockResolvedValueOnce({ versions: { [profile.id]: original } })
+  await click('open')
+  await click('row')
+  expect(wrapper.text()).toContain('Quelle fehlt')
+  await click('edit')
+  expect(field('confidence').element.value).toBe('open')
+  expect(field('relation').element.value).toBe('contradicts')
+  await field('relation').setValue('')
+  await flushPromises()
+  expect(api.personas.local).toHaveBeenCalledWith(
+    expect.objectContaining({ draft: expect.objectContaining({ evidence: { ...original, links: {} } }) })
+  )
+  await click('cancel')
+  await click('edit')
+  expect(field('relation').element.value).toBe('contradicts')
+  expect(api.personas.save).not.toHaveBeenCalled()
 })

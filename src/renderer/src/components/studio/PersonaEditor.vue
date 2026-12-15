@@ -2,34 +2,16 @@
 import { computed } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { usePersonasStore } from '../../stores/personas'
+import PersonaSources from './PersonaSources.vue'
 const store = usePersonasStore()
 const t = useMessages()
 const words = computed(() => t.value.studio.personas)
 const common = computed(() => t.value.studio.pool)
-const fields = ['name', 'role', 'goal', 'conditions'] as const
+import PersonaFields from './PersonaFields.vue'
 </script>
 <template>
   <form v-if="store.draft" @submit.prevent="store.save()" @keydown.esc.stop.prevent="store.cancel()">
-    <label v-for="field in fields" :key="field">
-      {{ words[field] }}
-      <input
-        v-if="field === 'name' || field === 'role'"
-        v-model="store.draft[field]"
-        v-bind="{ ['data-persona-' + field]: '' }"
-        required
-        maxlength="4000"
-        :disabled="store.pending"
-      />
-      <textarea
-        v-else
-        v-model="store.draft[field]"
-        v-bind="{ ['data-persona-' + field]: '' }"
-        rows="3"
-        required
-        maxlength="4000"
-        :disabled="store.pending"
-      />
-    </label>
+    <PersonaFields />
     <template v-if="store.release">
       <label
         >{{ words.assumption
@@ -57,6 +39,7 @@ const fields = ['name', 'role', 'goal', 'conditions'] as const
         />
       </label>
       <p class="quiet">{{ words.preview }}</p>
+      <PersonaSources v-if="store.local" :value="store.local" editing />
     </template>
     <p v-else class="quiet">{{ words.shared }}</p>
     <div class="actions">

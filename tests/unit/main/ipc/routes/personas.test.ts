@@ -1,3 +1,4 @@
+import { researchPool } from '@src/shared/contract/research-pool'
 import { createAppData } from '@src/main/adapters/app-data'
 import { mkdtemp, realpath, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -146,4 +147,41 @@ it('behält Entwürfe im App-Profil, auch nach einem Konflikt', async () => {
   expect(await local('A')()).toEqual({ draft: edit })
   await local('A')(null)
   expect(await local('A')()).toEqual({ draft: null })
+})
+
+it('verknüpft B-05 erst nach Freigabe und ausschließlich im ersten App-Profil', async () => {
+  const saved = await setup().save()
+  if ('reason' in saved) throw new Error('Profil fehlt')
+  function client(root: string) {
+    return allRoutes({
+      files: environmentFiles,
+      appData: createAppData((name) => join(environment, root + name)),
+      registry: { environmentOf: () => ({ name: 'Test', path: environment }) }
+    }).call
+  }
+  const a = client('A')
+  const pool = await a(
+    researchPool.create,
+    { environment, kind: 'observation', source: 'B-05', text: 'Privater Wortlaut', personaId: id },
+    page
+  )
+  if ('reason' in pool || !pool.notes[0]) throw new Error('Quelle fehlt')
+  const note = pool.notes[0].id
+  const release = { origin: id, assumption: 'Braucht Zeit', confidence: 'low' as const, rationale: 'Test' }
+  const evidence = {
+    links: { [note]: 'contradicts' as const },
+    assessment: 'Private Bewertung',
+    experiment: 'Privater Versuch'
+  }
+  const send = (version: string) => a(personas.save, { environment, version, profile, release, evidence }, page)
+  const result = await send(saved.version)
+  if ('reason' in result || !result.history?.[1]) throw new Error('Stand fehlt')
+  const revision = result.history[1].id
+  expect(await send(saved.version)).toEqual({ reason: 'changed' })
+  const load = (root: string) => client(root)(personas.evidence, { environment, id }, page)
+  expect(await load('A')).toEqual({ versions: { [revision]: evidence } })
+  expect(await load('B')).toEqual({ versions: {} })
+  const text = await readFile(join(folder, id + '.json'), 'utf8')
+  for (const marker of [note, 'B-05', 'Privat', 'contradicts']) expect(text).not.toContain(marker)
+  expect(await a(researchPool.list, { environment }, page)).toEqual(pool)
 })

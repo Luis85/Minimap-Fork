@@ -23,7 +23,14 @@ export const personaRevision = v.strictObject({
   confidence,
   rationale: optionalText
 })
+export const personaEvidence = v.strictObject({
+  links: v.record(id, v.picklist(['supports', 'contradicts', 'context'])),
+  assessment: optionalText,
+  experiment: optionalText
+})
+export type PersonaEvidence = v.InferOutput<typeof personaEvidence>
 export const personaDraft = v.strictObject({
+  evidence: v.exactOptional(personaEvidence),
   version: v.string(),
   profile: v.strictObject({ id, name: optionalText, role: optionalText, goal: optionalText, conditions: optionalText }),
   origin: id,
@@ -37,6 +44,7 @@ export type PersonaRelease = v.InferOutput<typeof release>
 const item = v.strictObject({
   profile: personaProfile,
   version: v.string(),
+  evidenceLost: v.exactOptional(v.boolean()),
   history: v.optional(v.array(personaRevision))
 })
 const reason = v.picklist([...FILE_REASONS, 'unavailable'])
@@ -46,7 +54,7 @@ export type PersonaItem = v.InferOutput<typeof item>
 export type PersonaFailure = Refused<FileReason | 'unavailable'>
 export type PersonaList = { items: PersonaItem[]; problems: string[] } | PersonaFailure
 export type PersonaSave =
-  | { profile: PersonaProfile; version: string; history?: PersonaRevision[] | undefined }
+  | { profile: PersonaProfile; evidenceLost?: boolean; version: string; history?: PersonaRevision[] | undefined }
   | PersonaFailure
 const scope = { environment: filledPath }
 export const personas = {
@@ -59,12 +67,18 @@ export const personas = {
     in: v.strictObject({ ...scope, id, draft: v.optional(v.nullable(personaDraft)) }),
     out: v.union([v.object({ draft: v.nullable(personaDraft) }), refusal])
   }),
+  evidence: request('personas.evidence', {
+    in: v.strictObject({ ...scope, id }),
+    out: v.union([v.object({ versions: v.record(id, personaEvidence) }), refusal]),
+    reads: true
+  }),
   save: request('personas.save', {
     in: v.strictObject({
       ...scope,
       profile: personaProfile,
       version: v.nullable(v.string()),
-      release: v.optional(release)
+      release: v.optional(release),
+      evidence: v.exactOptional(personaEvidence)
     }),
     out: schemaOf<PersonaSave>()(v.union([item, refusal]))
   })

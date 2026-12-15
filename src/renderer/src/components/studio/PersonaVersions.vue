@@ -3,6 +3,8 @@ import { computed, ref } from 'vue'
 import type { PersonaRevision } from '../../../../shared/contract/personas'
 import { useMessages } from '../../composables/use-i18n'
 import { usePersonasStore } from '../../stores/personas'
+import PersonaRange from './PersonaRange.vue'
+import PersonaSources from './PersonaSources.vue'
 const props = defineProps<{ history: PersonaRevision[] }>()
 const store = usePersonasStore()
 const t = useMessages()
@@ -41,23 +43,12 @@ const comparison = computed(() => {
     <small v-if="base">{{ words.base }} · v{{ base }}</small>
     <p v-if="current.assumption">{{ words.assumption }} · {{ current.assumption }}</p>
     <p v-if="current.rationale">{{ words.rationale }} · {{ current.rationale }}</p>
+    <p v-if="store.selected?.evidenceLost" role="alert">{{ words.lost }}</p>
+    <PersonaSources :value="store.versions[current.id]" />
   </section>
   <details v-if="history.length > 1">
     <summary data-persona-compare>{{ words.compare }}</summary>
-    <div class="versions">
-      <label
-        >{{ words.from
-        }}<select v-model="left" data-persona-from>
-          <option v-for="(row, i) in history" :key="row.id" :value="i">v{{ i + 1 }}</option>
-        </select></label
-      >
-      <label
-        >{{ words.to
-        }}<select v-model="right" data-persona-to>
-          <option v-for="(row, i) in history" :key="row.id" :value="i">v{{ i + 1 }}</option>
-        </select></label
-      >
-    </div>
+    <PersonaRange v-model:left="left" v-model:right="right" :history="history" />
     <button
       type="button"
       class="button"
@@ -67,6 +58,10 @@ const comparison = computed(() => {
     >
       {{ words.restore }} · v{{ left + 1 }}
     </button>
+    <div v-for="(index, side) in [left, right]" :key="side">
+      <strong>v{{ index + 1 }}</strong>
+      <PersonaSources :value="store.versions[history[index]?.id ?? '']" />
+    </div>
     <dl v-for="row in comparison" :key="row.label" :class="{ changed: row.changed }">
       <dt>{{ row.label }}</dt>
       <dd>v{{ left + 1 }} · {{ row.before || '—' }}</dd>
@@ -75,18 +70,9 @@ const comparison = computed(() => {
   </details>
 </template>
 <style scoped>
-section,
-label {
+section {
   display: grid;
   gap: 4px;
-}
-.versions {
-  display: flex;
-  gap: 12px;
-  margin: 10px 0;
-}
-label {
-  flex: 1;
 }
 small,
 dt,
