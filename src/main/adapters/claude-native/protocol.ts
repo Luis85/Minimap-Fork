@@ -45,7 +45,8 @@ async function probe(print: Print, signal: AbortSignal, flag: '--version' | '--h
 export async function inspectClaude(
   print: Print | undefined,
   available: () => Promise<boolean>,
-  signal: AbortSignal
+  signal: AbortSignal,
+  sealed = false
 ): Promise<RuntimeReport> {
   if (!print) return blockedRuntime('not-installed')
   try {
@@ -58,6 +59,11 @@ export async function inspectClaude(
     if (major !== 2 || !minor || (minor === 1 && Number(patch) < 346)) return blockedRuntime('incompatible', version)
     const help = await probe(print, signal, '--help')
     if ('reason' in help) return blockedRuntime(help.reason, version)
+    if (
+      sealed &&
+      (version !== qualified || !help.value.match(/--[A-Za-z][A-Za-z-]*/g)?.includes('--no-session-persistence'))
+    )
+      return blockedRuntime('incompatible', version)
     if (!qualifiedFlags(help.value)) return blockedRuntime('incompatible', version)
     return { version, protocol: version === qualified ? 'approval' : 'read-only', reason: null }
   } catch {
