@@ -7,7 +7,7 @@
  * Teile, die es dann nicht gibt. Gelesen wird beim Öffnen und bei jeder
  * Meldung eines Beobachters (`use-worktree-details.ts`).
  */
-import { computed, watch } from 'vue'
+import { computed, nextTick, watch } from 'vue'
 import { pathPlatformFor } from '../../../../shared/path-containment'
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
@@ -45,6 +45,16 @@ useWorktreeDetails(() => ({ path: props.path, hidden: props.hidden }))
 
 const read = computed(() => store.readOf(props.path))
 const details = computed(() => (read.value?.kind === 'read' ? read.value.details : undefined))
+// Steht die Datei, aus deren Diff es zurückging, in keiner Liste mehr, holt sie den Fokus auch später nicht.
+watch(
+  [() => !props.hidden && !!details.value, () => files.returnTo],
+  async ([listed]) => {
+    if (!listed) return
+    await nextTick()
+    files.returnTo = undefined
+  },
+  { immediate: true, flush: 'post' }
+)
 const view = computed(() => worktrees.worktrees.find((one) => one.path === props.path))
 /** Commits und Dateien nur bei einem Worktree mit Basis. */
 const ranged = computed(() => props.path !== null && !!view.value?.base)

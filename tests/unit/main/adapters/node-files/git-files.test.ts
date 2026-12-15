@@ -2,6 +2,7 @@ import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from 'node:
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { tryFileSymlink } from '@tests/file-symlink'
 import { nodeGitFiles } from '@src/main/adapters/node-files/git-files'
 
 describe('nodeGitFiles.copyFile: die Datei des Tickets in einen Worktree (worktree-management/04)', () => {
@@ -152,8 +153,14 @@ describe('nodeGitFiles.readStartInside: der Anfang einer nicht verfolgten Datei 
       expect(await read(relative), relative).toBeUndefined()
   })
 
-  it.skipIf(process.platform === 'win32')('folgt keinem Verweis am Ende', async () => {
-    await symlink(join(elsewhere, 'geheim.txt'), join(worktree, 'link.txt'))
+  it('folgt keinem Verweis auf einen Ordner am Ende', async () => {
+    await symlink(elsewhere, join(worktree, 'ordner'), 'junction')
+    expect(await read('ordner')).toBeUndefined()
+  })
+
+  it('folgt keinem Verweis auf eine Datei am Ende', async (context) => {
+    if (!(await tryFileSymlink(join(elsewhere, 'geheim.txt'), join(worktree, 'link.txt'))))
+      return context.skip('Windows erlaubt hier keine Verweise auf Dateien')
     expect(await read('link.txt')).toBeUndefined()
   })
 })

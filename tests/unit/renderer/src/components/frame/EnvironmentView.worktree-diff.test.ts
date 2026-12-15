@@ -9,6 +9,7 @@ import { useSidebarActions } from '@src/renderer/src/composables/use-sidebar-act
 import EnvironmentView from '@src/renderer/src/components/frame/EnvironmentView.vue'
 import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
 import { useViewStore } from '@src/renderer/src/stores/view'
+import { useWorktreeFilesStore } from '@src/renderer/src/stores/worktree-files'
 
 // Der Weg Liste → Diff → Liste in der ganzen Umgebung (worktree-management/30, Q49, Q53, Q54).
 
@@ -151,6 +152,7 @@ describe('EnvironmentView: Diff einer Datei aus der Ansicht eines Worktrees (wor
     await click(wrapper.get('.worktree-diff [data-closes-pane]'))
     expect(list().findAll('.file-row')).toHaveLength(1)
     expect(list().get('.count').text()).toBe('1 von 25')
+    expect(focused()).toBe('src/f24.ts')
   })
 
   it('der Filter gilt nur bis zum Wechsel des Worktrees', async () => {
@@ -183,6 +185,19 @@ describe('EnvironmentView: Diff einer Datei aus der Ansicht eines Worktrees (wor
     await click(wrapper.get('button.back'))
     expect(useViewStore().view).toEqual({ kind: 'worktree', path: null })
     expect(focused()).toBe('offen.md')
+  })
+
+  it('steht die Datei nicht mehr in der Liste, holt sie den Fokus auch später nicht', async () => {
+    const { wrapper, open, click } = await view()
+    await open(PATH)
+    await useViewStore().showOverlay({
+      kind: 'worktreeDiff',
+      target: { worktree: PATH, comparison: { kind: 'branch' }, path: 'src/weg.ts' }
+    })
+    await vi.dynamicImportSettled()
+    await flushPromises()
+    await click(wrapper.get('button.back'))
+    expect(useWorktreeFilesStore().returnTo).toBeUndefined()
   })
 
   it('verschwindet der Worktree hinter dem Diff, bleibt der Diff stehen; danach folgt das ganze Raster', async () => {

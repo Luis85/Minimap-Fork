@@ -70,7 +70,7 @@ describe('worktreeDiff: eine committete Datei', () => {
 
 describe('worktreeDiff: eine offene Änderung', () => {
   it('vergleicht im Ordner des Worktrees mit HEAD', async () => {
-    const { diff, diffCalls } = setup()
+    const { diff, diffCalls, files } = setup()
     expect(await diff('bleibt.txt', uncommitted)).toEqual({
       ok: true,
       patch: PATCH,
@@ -81,6 +81,8 @@ describe('worktreeDiff: eine offene Änderung', () => {
       range: null
     })
     expect(diffCalls()).toEqual([[WORKTREE, 'HEAD', ['bleibt.txt']]])
+    // Eine verfolgte Datei liest nur git, nie Minimap selbst.
+    expect(files.reads).toEqual([])
   })
 
   it('geht auch im Hauptordner, dort ohne Vergleich mit einer Basis', async () => {
