@@ -3,6 +3,7 @@ import * as v from 'valibot'
 import { runbookState, runbookReply } from '../workflow/runbook'
 import { extraScope, extraChoice, extraChoices } from '../workflow/extra-changes'
 import { decisionAction, noteVersions } from '../workflow/review-write'
+import { evidenceReply, assetReply, assetRequest, changeEvidence } from '../workflow/point-evidence'
 import { assignment } from '../workflow/assignment'
 import { independentState } from '../workflow/independent-review'
 import { reviewNoteChange, reviewNotesReply } from '../workflow/review-notes'
@@ -249,6 +250,9 @@ const storeInRepoResult = schemaOf<StoreInRepoResult>()(
 )
 
 export const workflow = {
+  pointEvidence: request('workflow.point-evidence', { in: filledPath, out: evidenceReply, reads: true }),
+  pointAsset: request('workflow.point-asset', { in: assetRequest, out: assetReply, reads: true }),
+  changePointEvidence: request('workflow.change-point-evidence', { in: changeEvidence, out: evidenceReply }),
   extraChoices: request('workflow.extra-choices', { in: extraScope, out: extraChoices, reads: true }),
   chooseExtra: request('workflow.choose-extra', {
     in: v.object({ ...extraScope.entries, choice: extraChoice }),

@@ -15,6 +15,7 @@ export const APP_FILES = {
   assignments: 'workflow-assignments.json',
   independentReviews: 'independent-reviews.json',
   reviewChatLinks: 'review-chat-links.json',
+  pointEvidence: 'point-evidence.json',
   reviewNotes: 'workflow-review-notes.json',
   workflowWorkspaces: 'workflow-workspaces.json',
   workflowPolicy: 'workflow-policy.json',
