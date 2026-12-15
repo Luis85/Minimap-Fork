@@ -4,6 +4,8 @@ import * as v from 'valibot'
 import type { AbsolutePath } from '../../shared/brands'
 import {
   researchNote,
+  researchInsight,
+  type InsightDraft,
   type ResearchLink,
   type ResearchNote,
   type ResearchDraft,
@@ -14,6 +16,7 @@ import { APP_FILES, type AppData } from '../ports/app-data'
 
 const collection = v.strictObject({
   path: filledPath,
+  insights: v.exactOptional(v.array(researchInsight)),
   notes: v.pipe(
     v.array(researchNote),
     v.check((notes) => new Set(notes.map((note) => note.id)).size === notes.length)
@@ -48,11 +51,24 @@ function apply(notes: ResearchNote[], change: ResearchDraft | ResearchLink) {
   return true
 }
 
+type Collection = v.InferOutput<typeof collection>
+function changePool(own: Collection, draft: ResearchDraft | ResearchLink | InsightDraft) {
+  if (!('noteIds' in draft)) return apply(own.notes, draft)
+  const ids = new Set(own.notes.map((note) => note.id))
+  if (!draft.noteIds.every((id) => ids.has(id))) return false
+  own.insights ??= []
+  own.insights.unshift({ ...draft, id: randomUUID() })
+  return true
+}
+function snapshot({ notes, insights }: Collection) {
+  return insights ? { notes, insights } : { notes }
+}
+
 /** Nur eine fehlende Datei ist ein leerer Pool. Vor dem Schreiben alle Umgebungen prüfen. */
 export function accessResearchPool(
   data: AppData,
   path: AbsolutePath,
-  draft?: ResearchDraft | ResearchLink
+  draft?: ResearchDraft | ResearchLink | InsightDraft
 ): ResearchResult {
   const read = data.readChecked(file)
   if (!read.ok) return { reason: reasons[read.reason] }
@@ -60,12 +76,10 @@ export function accessResearchPool(
   if (!parsed.success) return { reason: 'corrupt' }
 
   const { environments } = parsed.output
-  const own = environments.find((item) => item.path === path)
-  const notes = own?.notes ?? []
-  if (!draft) return { notes }
-
-  if (!own) environments.push({ path, notes })
-  if (!apply(notes, draft)) return { reason: 'failed' }
+  const own = environments.find((item) => item.path === path) ?? { path, notes: [] }
+  if (!draft) return snapshot(own)
+  if (!environments.includes(own)) environments.push(own)
+  if (!changePool(own, draft)) return { reason: 'failed' }
   let saved = false
   try {
     data.update(
@@ -81,5 +95,5 @@ export function accessResearchPool(
   } catch {
     return { reason: 'failed' }
   }
-  return saved ? { notes } : { reason: 'failed' }
+  return saved ? snapshot(own) : { reason: 'failed' }
 }

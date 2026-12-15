@@ -268,3 +268,80 @@ it('kehrt aus dem Research-Pool zum Feedback am aktiven Stand zurück', async ()
   expect(useStudioIdeasStore().current?.version.id).toBe(first.id)
   expect(tabs.active).toBe(active)
 })
+
+it('bindet die Übernahme an die offene Version und zählt den Zeilenumbruch mit', async () => {
+  const { api, submit } = await setup()
+  await submit(idea)
+  api.answer(contract.ideation.history, () => ({ versions: [first] }))
+  const store = useStudioIdeasStore()
+  const target = store.feedbackTarget
+  if (!target) throw new Error('Version fehlt')
+  store.draft = 'x'.repeat(3998)
+  expect(await store.appendFeedback(target, 'xx')).toBe(false)
+  expect(await store.appendFeedback(target, 'y')).toBe(true)
+  expect(store.draft).toBe('x'.repeat(3998) + '\ny')
+  store.draft = 'Entwurf'
+  store.pending = true
+  expect(await store.appendFeedback(target, 'z')).toBe(false)
+  store.pending = false
+  store.select()
+  expect(await store.appendFeedback(target, 'z')).toBe(false)
+  store.select(first.id)
+  api.answer(contract.ideation.history, () => ({ versions: [] }))
+  expect(await store.appendFeedback(target, 'z')).toBe(false)
+  expect(store.draft).toBe('Entwurf')
+  expect(api.ideation.start).toHaveBeenCalledTimes(1)
+})
+
+it('übernimmt nur den bestätigten eigenen Text und startet erst nach dem Senden', async () => {
+  const { wrapper, api, submit, input, click } = await setup()
+  useEnvironmentStore().environment = { name: 'Test', path: '/test' }
+  const note = {
+    id: first.id,
+    kind: 'observation' as const,
+    createdAt: first.createdAt,
+    text: 'Privater Marker',
+    source: 'B-02'
+  }
+  const text = 'Bestätigung deutlicher zeigen'
+  api.answer(contract.personas.list, () => ({ items: [], problems: [] }))
+  api.answer(contract.researchPool.list, () => ({ notes: [note] }))
+  api.answer(contract.researchPool.insight, () => ({
+    notes: [note],
+    insights: [{ id: second.id, text, noteIds: [note.id] }]
+  }))
+  await flushPromises()
+  await click('open')
+  await submit(idea)
+  api.answer(contract.ideation.history, () => ({ versions: [first] }))
+  await input().setValue('Vorher')
+  const press = async (key: string) => {
+    await wrapper.get('[data-' + key + ']').trigger('click')
+    await flushPromises()
+  }
+  await press('research-open')
+  await press('insight-new')
+  await wrapper.get('[data-insight-source]').setValue(true)
+  await wrapper.get('[data-insight-text]').setValue(text)
+  await wrapper.get('.insights form').trigger('submit')
+  await flushPromises()
+  expect(api.researchPool.insight).toHaveBeenCalledWith({ environment: '/test', text, noteIds: [note.id] })
+  await press('transfer-open')
+  const preview = wrapper.get('[data-transfer-preview]').text()
+  expect(preview).toContain(idea)
+  expect(preview).toContain(text)
+  expect(preview).not.toContain(note.text)
+  await press('transfer-cancel')
+  expect(useStudioIdeasStore().draft).toBe('Vorher')
+  await press('transfer-open')
+  await press('transfer-confirm')
+  expect(input().element.value).toBe('Vorher\n' + text)
+  expect(api.ideation.start).toHaveBeenCalledTimes(1)
+  await click('submit')
+  expect(api.ideation.start).toHaveBeenLastCalledWith({
+    idea,
+    parent: first.id,
+    research: false,
+    feedback: 'Vorher\n' + text
+  })
+})
