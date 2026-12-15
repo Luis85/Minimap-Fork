@@ -65,12 +65,12 @@ jobs:
         timeout-minutes: 5
       - run: npm run native:job-object
         timeout-minutes: 3
+      # pwsh, nicht bash: In Git Bash stünde dessen GNU-tar vor dem bsdtar aus System32.
       - name: Baue, installiere und starte das Paket
-        shell: bash
         env:
           VERSION: ${{ needs.version.outputs.version }}
           SHA: ${{ needs.version.outputs.sha }}
-        run: node scripts/package/ci-package.mjs --version "$VERSION" --sha "$SHA" --out artifacts/pakete
+        run: node scripts/package/ci-package.mjs --version "$env:VERSION" --sha "$env:SHA" --out artifacts/pakete
         timeout-minutes: 20
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
