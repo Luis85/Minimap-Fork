@@ -73,6 +73,7 @@ export const sidebar: SidebarMessages = {
       sessions: (count) => (count === 1 ? '1 session running' : `${count} sessions running`),
       terminals: (count) => (count === 1 ? '1 terminal open' : `${count} terminals open`)
     },
+    tools: 'Tools',
     menu: {
       openFolder: { darwin: 'Open in Finder', win32: 'Open in Explorer', linux: 'Open in file manager' },
       openTerminal: 'Open in terminal',

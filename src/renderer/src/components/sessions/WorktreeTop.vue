@@ -1,16 +1,11 @@
 <script setup lang="ts">
 /**
  * Der Kopf über dem Raster in der Ansicht eines Worktrees (worktree-management/09,
- * Q28, wie im Clickdummy): der Name, darunter Zustand · Besitzer · `Branch ← Basis`,
- * darunter Commit, Zeit, Abstand zur Basis und Ordner (WorktreeFacts.vue,
- * worktree-management/16), die Aktionen und die Zähler der Status. Beim Hauptordner (Q29) nur der Branch,
- * ohne „Zusammenführen …“ und „Aufräumen“. Fehlt der Ordner, ist Öffnen gesperrt;
- * „Zusammenführen …“ fehlt dann wie bei „zusammengeführt“, wie im Clickdummy.
- * Darüber der Rückweg „Alle Sessions › Name“ ins ganze Raster (worktree-management/22).
- * Ist das Ticket erledigt und hat der Worktree Commits voraus, ist „Zusammenführen …“
- * hervorgehoben, ohne Primärknopf (höchstens einer je Ansicht); fehlt der Ordner,
- * bietet der Kopf „Eintrag entfernen …“, außer bei fremder Sperre (worktree-management/24).
- * Bei „nicht vorbereitet“ „Vorbereiten“, gesperrt mit dem Wort, was ihn hält (worktree-management/20).
+ * Q28, neu geordnet in 28): der Rückweg „Alle Sessions › Name“, der Name, darunter
+ * der Zustand in Faktenwörtern mit Besitzer und `Branch ← Basis` (WorktreeMeta.vue)
+ * und der eine Schritt mit den Werkzeugen (WorktreeActions.vue). Der Hauptordner
+ * (Q29) hat keinen Schritt: nur Branch, Commit und Ordner (WorktreeFacts.vue),
+ * Öffnen und die Zähler der Status.
  * Abstände und Breite des Kopfs kommen aus `.raster-top` (styles/pages.css), wie bei OverviewTop.vue.
  */
 import { computed, onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
@@ -20,15 +15,11 @@ import type { StatusChoice } from '../../sessions/session-identity'
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
 import { useSidebarActions } from '../../composables/use-sidebar-actions'
-import { useWorktreeOffers } from '../../composables/use-worktree-offers'
-import { menuEntries, mergeable, worktreeMenuCommands, type WorktreeMenuCommandId } from '../../../../shared/commands'
-import { headerActions, heldLabels, mergeNext, worktreeMenuState } from '../../sessions/worktree-offers'
 import { useGitBranchStore } from '../../stores/git-branch'
-import { useWorkflowStateStore } from '../../stores/workflow-state'
 import { useWorktreesStore } from '../../stores/worktrees'
-import { useWorktreePreparationStore } from '../../stores/worktree-preparation'
 import AppIcon from '../ui/AppIcon.vue'
 import StatusCounts from './StatusCounts.vue'
+import WorktreeActions from './WorktreeActions.vue'
 import WorktreeFacts from './WorktreeFacts.vue'
 import WorktreeMeta from './WorktreeMeta.vue'
 
@@ -46,46 +37,13 @@ const emit = defineEmits<{ toggle: [status: SessionStatus]; showAll: [] }>()
 
 const t = useMessages()
 const store = useWorktreesStore()
-const preparation = useWorktreePreparationStore()
-const offersOf = useWorktreeOffers()
 const gitBranch = useGitBranchStore()
-const workflow = useWorkflowStateStore()
 const heading = useTemplateRef('heading')
 const actions = useSidebarActions()
 
 const worktree = computed(() => store.worktrees.find(({ path }) => path === props.path))
 const name = computed(() => (props.path === null ? t.value.sidebar.worktreeList.mainFolder : worktreeName(props.path)))
-const missing = computed(() => worktree.value?.state?.kind === 'missing')
 const branch = computed(() => (props.path === null ? (gitBranch.branch ?? '') : (worktree.value?.branch ?? '')))
-/** Ein fehlender oder schon zusammengeführter Worktree hat nichts zusammenzuführen. */
-const showMerge = computed(
-  () => props.path !== null && mergeable({ missing: missing.value, merged: worktree.value?.state?.kind === 'merged' })
-)
-/**
- * „Vorbereiten“, „Aufräumen“, „Worktree entfernen …“ und „Eintrag entfernen …“
- * (worktree-management/11, 17, 18, 20, 24): dieselben Einträge wie im Menü ⋯,
- * mit dem Wort, warum einer gesperrt ist; ruhiger als dort (`headerActions`).
- */
-const actionsOf = computed(() => {
-  const known = worktree.value
-  if (!known || props.path === null) return []
-  const offers = offersOf(known)
-  const state = worktreeMenuState(known, offers, store.offers, api.host.id)
-  return headerActions(heldLabels(menuEntries(worktreeMenuCommands, t.value, state, api.host.id), offers), offers)
-})
-/** Ticket erledigt, Commits nicht zusammengeführt (Q17): „Zusammenführen …“ ist der nächste Schritt. */
-const mergeIsNext = computed(() => !!worktree.value && mergeNext(worktree.value, workflow.tickets))
-const folder = computed(() => props.path ?? props.environmentPath)
-
-/** Was ein Knopf aus `actionsOf` tut, wie im Menü ⋯ (WorktreeList.vue). */
-function run(id: WorktreeMenuCommandId): void {
-  const path = props.path
-  if (path === null) return
-  if (id === 'worktree-prepare') void preparation.open(path)
-  else if (id === 'worktree-clean-up') store.cleanUp(path)
-  else if (id === 'worktree-remove') store.removeWorktree(path)
-  else if (id === 'worktree-remove-entry') store.removeEntry(path)
-}
 
 // Der Branch des Hauptordners kommt vom selben Beobachter wie in der Statusleiste.
 let releaseBranch: (() => void) | undefined
@@ -110,44 +68,27 @@ defineExpose({ focusHeading: () => heading.value?.focus({ preventScroll: true })
         <AppIcon :name="path === null ? 'folder' : 'branch'" />
         <bdi class="truncate">{{ name }}</bdi>
       </h1>
-      <div class="list-buttons">
-        <button
-          v-if="showMerge && path !== null"
-          type="button"
-          class="button"
-          :class="{ emphasised: mergeIsNext }"
-          :disabled="!store.offers.merge"
-          @click="store.merge(path)"
-        >
-          {{ t.sidebar.worktreeList.menu.merge }}
-        </button>
-        <button type="button" class="button open-folder" :disabled="missing" @click="store.openFolder(folder)">
+      <div v-if="path === null" class="list-buttons">
+        <button type="button" class="button open-folder" @click="store.openFolder(environmentPath)">
           {{ t.sidebar.worktreeList.menu.openFolder[api.host.id] }}
         </button>
-        <button type="button" class="button" :disabled="missing || !store.offers.shell" @click="store.openShell(path)">
+        <button type="button" class="button" :disabled="!store.offers.shell" @click="store.openShell(null)">
           {{ t.sidebar.worktreeList.menu.openTerminal }}
-        </button>
-        <button
-          v-for="action in actionsOf"
-          :key="action.id"
-          type="button"
-          class="button"
-          :disabled="!action.enabled"
-          @click="run(action.id)"
-        >
-          {{ action.label }}
         </button>
       </div>
     </div>
-    <WorktreeMeta :worktree="worktree" :branch="branch" />
-    <WorktreeFacts :path="path" :folder="folder" />
-    <StatusCounts
-      v-if="showCounts"
-      :counts="counts"
-      :status-filter="statusFilter"
-      @toggle="(status) => emit('toggle', status)"
-      @show-all="emit('showAll')"
-    />
+    <WorktreeMeta :main="path === null" :worktree="worktree" :branch="branch" />
+    <WorktreeActions v-if="path !== null" :path="path" :worktree="worktree" />
+    <template v-else>
+      <WorktreeFacts :path="null" :folder="environmentPath" />
+      <StatusCounts
+        v-if="showCounts"
+        :counts="counts"
+        :status-filter="statusFilter"
+        @toggle="(status) => emit('toggle', status)"
+        @show-all="emit('showAll')"
+      />
+    </template>
   </div>
 </template>
 

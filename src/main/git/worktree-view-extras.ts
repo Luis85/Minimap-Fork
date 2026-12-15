@@ -1,7 +1,7 @@
 /**
  * Was ein Blick des Beobachters (`worktree-watch.ts`) einer Sicht auf einen
  * Worktree über Zustand und Besitzer hinaus mitgibt, jede Angabe nur, wenn sie
- * gilt: „Basis n neuer“ (worktree-management/24), der Commit (16), ob der
+ * gilt: „n Commits zurück“ (worktree-management/24), der Commit (16), ob der
  * Hauptordner auf der Basis steht (18), die fremde Sperre (24) und „nicht
  * vorbereitet“ (20). Aus worktree-watch.ts, dort wären es zu viele Zeilen.
  */

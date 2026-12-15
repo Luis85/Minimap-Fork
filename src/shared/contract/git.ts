@@ -47,7 +47,7 @@ const worktrees = schemaOf<WorktreeView[]>()(
       state: v.nullable(
         v.variant('kind', [
           v.object({ kind: v.literal('clean') }),
-          v.object({ kind: v.literal('dirty') }),
+          v.object({ kind: v.literal('dirty'), commits: v.exactOptional(count) }),
           v.object({ kind: v.literal('ahead'), commits: count }),
           v.object({ kind: v.literal('merged'), squash: v.exactOptional(v.literal(true)) }),
           v.object({ kind: v.literal('missing') })

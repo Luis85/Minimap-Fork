@@ -41,8 +41,8 @@ export interface WorktreeMenuState {
 
 const present = (s: Pick<WorktreeMenuState, 'missing'>): boolean => !s.missing
 
-/** Es gibt etwas zusammenzuführen: Der Ordner ist da und nicht schon zusammengeführt. Menü ⋯ und Kopf der Ansicht. */
-export const mergeable = (s: Pick<WorktreeMenuState, 'missing' | 'merged'>): boolean => present(s) && !s.merged
+/** Es gibt etwas zusammenzuführen: Der Ordner ist da und nicht schon zusammengeführt. */
+const mergeable = (s: Pick<WorktreeMenuState, 'missing' | 'merged'>): boolean => present(s) && !s.merged
 
 export const worktreeMenuCommands = {
   'worktree-open-folder': {

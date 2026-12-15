@@ -9,6 +9,7 @@
  */
 import { computed } from 'vue'
 import { worktreeName, type WorktreeView } from '../../../../shared/git/worktrees'
+import type { TicketProgress } from '../../../../shared/git/worktree-preselect'
 import type { Session } from '../../../../shared/session'
 import { useMessages } from '../../composables/use-i18n'
 import { sessionStatusWord, statusClass, titleOf } from '../../sessions/status'
@@ -31,8 +32,8 @@ const props = defineProps<{
   offerCleanUp: boolean
   /** Was Aufräumen sperrt, als Wort: Dann steht der Knopf gesperrt mit „Aufräumen · 1 Session läuft“ (worktree-management/18). */
   cleanUpHeld?: string
-  /** Sein Ticket ist im Board geschlossen (worktree-management/24, Q17). */
-  ticketDone?: boolean
+  /** Wie weit sein Ticket im Board ist (worktree-management/28). */
+  ticket?: TicketProgress | undefined
 }>()
 const emit = defineEmits<{
   open: []
@@ -44,7 +45,7 @@ const emit = defineEmits<{
 const t = useMessages()
 
 const name = computed(() => worktreeName(props.worktree.path))
-const state = computed(() => worktreeStateText(props.worktree, props.ticketDone))
+const state = computed(() => worktreeStateText(props.worktree, props.ticket))
 const owner = computed(() => ownerParts(props.worktree.owner, props.featureTitle))
 const ownerText = computed(() =>
   owner.value

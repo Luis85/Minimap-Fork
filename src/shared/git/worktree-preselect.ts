@@ -7,8 +7,8 @@
  * Worktree schon eine Session, fragt Minimap zuerst. Reine Funktionen; Fälle
  * in `fixtures/git/worktree-preselect.json`.
  */
-import { isClosed, isLiveSession } from '../workflow/board'
-import type { Ticket } from '../workflow/model'
+import { columnOf, isClosed, isLiveSession, isOpenWork, isReviewColumn } from '../workflow/board'
+import type { Ticket, WorkflowConfig } from '../workflow/model'
 import { sessionStatuses, type Session } from '../session'
 import { compareText } from '../util/compare'
 import { slugOf } from './new-worktree'
@@ -80,19 +80,28 @@ function ownsFeature(owner: WorktreeOwner, feature: string): boolean {
   return owner.kind === 'feature' && sameFeature(owner.feature, feature)
 }
 
+/** Wie weit das Ticket eines Worktrees ist: offen, in einer Prüfspalte oder geschlossen. */
+export type TicketProgress = 'open' | 'review' | 'done'
+
 /**
- * Ist das Ticket, dem der Worktree gehört, im Board geschlossen
- * (worktree-management/24, Q17)? Das Board zeigt schon die Fassung aus dem
- * Worktree (worktree-management/12). Dieselbe Zuordnung wie die Vorauswahl
+ * Wie weit das Ticket, dem der Worktree gehört, im Board ist
+ * (worktree-management/24, 28, Q17, Q46). Das Board zeigt schon die Fassung aus
+ * dem Worktree (worktree-management/12). Dieselbe Zuordnung wie die Vorauswahl
  * (`ownsTicket`): das Feature über seinen Slug, die Nummer als Zahl („4“ ist
- * „04“); archiviert zählt nicht. Ohne Ticket als Besitzer nie.
+ * „04“). `undefined` ohne Ticket als Besitzer, bei einem, das das Board nicht
+ * kennt, und bei archivierten und `wontfix`: Die sind weder offen noch erledigt.
+ * Ohne `config` ist keine Spalte eine Prüfspalte.
  */
-export function ticketDone(
+export function ticketProgress(
   owner: WorktreeOwner,
-  tickets: readonly Pick<Ticket, 'feature' | 'number' | 'status'>[]
-): boolean {
+  tickets: readonly Pick<Ticket, 'feature' | 'number' | 'status' | 'stage'>[],
+  config: WorkflowConfig | undefined
+): TicketProgress | undefined {
   const own = tickets.find((ticket) => ownsTicket(owner, ticket))
-  return !!own && isClosed(own)
+  if (!own) return undefined
+  if (isClosed(own)) return 'done'
+  if (!isOpenWork(own)) return undefined
+  return config && isReviewColumn(columnOf(own, config), config) ? 'review' : 'open'
 }
 
 /** Fehlt der Ordner oder ist er zusammengeführt (auch mit Squash), steht ein Worktree nicht zur Wahl. */

@@ -124,7 +124,7 @@ export function headFacts(details: WorktreeDetails): {
   return {
     head: details.head ? shortHash(details.head) : '',
     lastCommit: details.commits?.[0]?.time,
-    behind: details.behind ? words.behind(details.behind) : '',
+    behind: details.behind ? m().environment.worktree.states.behind(details.behind) : '',
     locked: details.locked ? words.locked : ''
   }
 }

@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest'
 import {
   sessionWorktree,
   tileWorktree,
+  worktreeFactWords,
   worktreeStateText,
   worktreeStateWord
 } from '@src/renderer/src/sessions/worktree-facts'
+import type { TicketProgress } from '@src/shared/git/worktree-preselect'
 import type { WorktreeView } from '@src/shared/git/worktrees'
 
 describe('Zustand eines Worktrees als Wort (Q11)', () => {
@@ -22,59 +24,44 @@ describe('Zustand eines Worktrees als Wort (Q11)', () => {
   })
 })
 
-describe('Zustand mit Ticket, Basis und Sperre (worktree-management/24)', () => {
+describe('Faktenwörter in fester Reihenfolge (worktree-management/28, Q46, Q52)', () => {
   const ahead = { kind: 'ahead', commits: 3 } as const
+  type View = Parameters<typeof worktreeStateText>[0]
 
-  it.each([
-    ['Ticket erledigt und Commits voraus', { state: ahead }, true, 'Ticket erledigt · 3 Commits voraus'],
+  it.each<[string, View, TicketProgress | undefined, string]>([
+    ['Ticket erledigt', { state: ahead }, 'done', '3 Commits voraus · Ticket erledigt'],
+    ['Ticket in Prüfung', { state: { kind: 'ahead', commits: 1 } }, 'review', '1 Commit voraus · Ticket in Prüfung'],
+    ['Ticket offen', { state: ahead }, 'open', '3 Commits voraus · Ticket offen'],
+    ['ohne Ticket', { state: ahead }, undefined, '3 Commits voraus'],
+    ['sauber', { state: { kind: 'clean' } }, 'done', 'sauber · Ticket erledigt'],
     [
-      'Ticket erledigt, ein Commit',
-      { state: { kind: 'ahead', commits: 1 } as const },
-      true,
-      'Ticket erledigt · 1 Commit voraus'
-    ],
-    ['Ticket offen', { state: ahead }, false, '3 Commits voraus'],
-    ['Ticket erledigt, aber nichts voraus', { state: { kind: 'clean' } as const }, true, 'sauber'],
-    ['Ticket erledigt, offene Änderungen gehen vor', { state: { kind: 'dirty' } as const }, true, 'offene Änderungen'],
-    [
-      'Basis weitergelaufen neben Commits voraus',
-      { state: ahead, behind: 4 },
-      false,
-      '3 Commits voraus · Basis 4 neuer'
+      'nur offene Änderungen',
+      { state: { kind: 'dirty' }, behind: 2 },
+      undefined,
+      'offene Änderungen · 2 Commits zurück'
     ],
     [
-      'Ticket erledigt und Basis weitergelaufen',
-      { state: ahead, behind: 1 },
-      true,
-      'Ticket erledigt · 3 Commits voraus · Basis 1 neuer'
+      'alles zugleich',
+      { state: { kind: 'dirty', commits: 5 }, behind: 1, unprepared: true },
+      'open',
+      '5 Commits voraus · offene Änderungen · Ticket offen · 1 Commit zurück · nicht vorbereitet'
     ],
-    ['Basis weitergelaufen, sauber', { state: { kind: 'clean' } as const, behind: 2 }, false, 'sauber · Basis 2 neuer'],
-    [
-      'Basis weitergelaufen, offene Änderungen',
-      { state: { kind: 'dirty' } as const, behind: 2 },
-      false,
-      'offene Änderungen · Basis 2 neuer'
-    ],
-    [
-      'zusammengeführt: die Basis ist immer neuer, kein Zusatz',
-      { state: { kind: 'merged' } as const, behind: 2 },
-      false,
-      'zusammengeführt'
-    ],
-    ['fehlt: kein Zusatz', { state: { kind: 'missing' } as const, behind: 2 }, false, 'fehlt'],
-    [
-      'fehlt mit fremder Sperre',
-      { state: { kind: 'missing' } as const, lockedByOther: true as const },
-      false,
-      'fehlt · fremd gesperrt'
-    ],
-    ['nicht festgestellt', { state: null, behind: 2 }, true, '']
-  ])('%s', (_name, view, ticketDone, text) => {
-    expect(worktreeStateText(view, ticketDone)).toBe(text)
+    ['zusammengeführt: kein Ticket, kein Abstand', { state: { kind: 'merged' }, behind: 2 }, 'done', 'zusammengeführt'],
+    ['Squash', { state: { kind: 'merged', squash: true } }, undefined, 'zusammengeführt (Squash)'],
+    ['fehlt: kein Zusatz', { state: { kind: 'missing' }, behind: 2 }, 'done', 'fehlt'],
+    ['fremde Sperre', { state: { kind: 'missing' }, lockedByOther: true }, undefined, 'fehlt · fremd gesperrt'],
+    ['nicht festgestellt', { state: null, behind: 2 }, 'done', 'Zustand unbekannt']
+  ])('%s', (_name, view, ticket, text) => {
+    expect(worktreeStateText(view, ticket)).toBe(text)
   })
 
-  it('ohne Angabe zum Ticket wie offen', () => {
-    expect(worktreeStateText({ state: ahead })).toBe('3 Commits voraus')
+  it('einzeln, damit eine Zeile zwischen ihnen umbricht; vor dem ersten Lesen „Zustand unbekannt“', () => {
+    expect(worktreeFactWords({ state: ahead, behind: 2 }, 'done')).toEqual([
+      { kind: 'ahead', text: '3 Commits voraus' },
+      { kind: 'ticket', text: 'Ticket erledigt' },
+      { kind: 'behind', text: '2 Commits zurück' }
+    ])
+    expect(worktreeFactWords(undefined)).toEqual([{ kind: 'unknown', text: 'Zustand unbekannt' }])
   })
 })
 
@@ -119,14 +106,20 @@ describe('Worktree einer Session', () => {
       state: { kind: 'ahead', commits: 2 },
       behind: 3
     }
-    const tickets = [{ feature: 'a', number: '02', status: 'resolved' }]
-    expect(sessionWorktree({ worktree: '/repo.worktrees/a' }, [ahead], tickets)?.state).toBe(
-      'Ticket erledigt · 2 Commits voraus · Basis 3 neuer'
+    expect(sessionWorktree({ worktree: '/repo.worktrees/a' }, [ahead], () => 'done')?.state).toBe(
+      '2 Commits voraus · Ticket erledigt · 3 Commits zurück'
     )
-    expect(sessionWorktree({ worktree: '/repo.worktrees/a' }, [ahead])?.state).toBe('2 Commits voraus · Basis 3 neuer')
+    // Ein offenes Ticket nennt die Kopfzeile nicht: Ihr Ticket-Chip steht daneben.
+    expect(sessionWorktree({ worktree: '/repo.worktrees/a' }, [ahead], () => 'open')?.state).toBe(
+      '2 Commits voraus · 3 Commits zurück'
+    )
+    expect(sessionWorktree({ worktree: '/repo.worktrees/a' }, [ahead])?.state).toBe(
+      '2 Commits voraus · 3 Commits zurück'
+    )
   })
 
   it('noch ohne Stand der Worktrees nur der Name', () => {
+    expect(sessionWorktree({ worktree: '/repo.worktrees/a' }, [{ ...view, state: null }])?.state).toBe('')
     expect(sessionWorktree({ worktree: '/repo.worktrees/a' }, [])).toEqual({ name: 'a', state: '', branch: '' })
   })
 })
@@ -156,10 +149,10 @@ describe('„zusammengeführt in <basis> · Hauptordner auf <branch>“ im selbe
 })
 
 describe('„nicht vorbereitet“ im selben Zustandstext: Reiter, Kopf der Ansicht, Kopfzeile (worktree-management/20)', () => {
-  it('steht hinter dem Zustand und hinter „Basis n neuer“', () => {
+  it('steht hinter dem Zustand und hinter „n Commits zurück“', () => {
     expect(worktreeStateText({ state: { kind: 'clean' }, unprepared: true })).toBe('sauber · nicht vorbereitet')
     expect(worktreeStateText({ state: { kind: 'ahead', commits: 2 }, behind: 3, unprepared: true })).toBe(
-      '2 Commits voraus · Basis 3 neuer · nicht vorbereitet'
+      '2 Commits voraus · 3 Commits zurück · nicht vorbereitet'
     )
     expect(
       worktreeStateText({ state: { kind: 'merged' }, base: 'main', offBase: { mainBranch: 'x' }, unprepared: true })
@@ -168,7 +161,7 @@ describe('„nicht vorbereitet“ im selben Zustandstext: Reiter, Kopf der Ansic
 
   it('nicht bei „fehlt“ und nicht, solange der Zustand nicht feststeht', () => {
     expect(worktreeStateText({ state: { kind: 'missing' }, unprepared: true })).toBe('fehlt')
-    expect(worktreeStateText({ state: null, unprepared: true })).toBe('')
+    expect(worktreeStateText({ state: null, unprepared: true })).toBe('Zustand unbekannt')
   })
 
   it('auch in der Kopfzeile der Session', () => {

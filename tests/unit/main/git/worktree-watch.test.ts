@@ -102,7 +102,8 @@ describe('watchWorktrees', () => {
         branch: 'minimap/board/12-karte',
         base: 'main',
         owner: { kind: 'ticket', feature: 'board', number: '12' },
-        state: { kind: 'dirty' },
+        // „offene Änderungen“ verdeckt die Commits voraus nicht (worktree-management/28).
+        state: { kind: 'dirty', commits: 2 },
         since: SEEN,
         // Der Commit kommt mit: Ein neuer Commit ist eine neue Meldung (worktree-management/16).
         head: 'b'.repeat(40)
@@ -128,7 +129,7 @@ describe('watchWorktrees', () => {
     ])
     // Kein git im fehlenden Ordner.
     expect(cli.statusCalls).toEqual(['/repo.worktrees/board-12', '/repo.worktrees/idle'])
-    // Voraus und, in die andere Richtung, „Basis n neuer“ (worktree-management/24).
+    // Voraus und, in die andere Richtung, „n Commits zurück“ (worktree-management/24).
     const counted = cli.calls.filter(({ command }) => command === 'countCommits').map(({ args }) => args)
     expect(counted).toHaveLength(4)
     expect(counted).toEqual(
@@ -329,7 +330,7 @@ describe('watchWorktrees', () => {
       times: { checkMs: 5, recheckMs: 60_000 }
     })
     await vi.waitFor(() => expect(commands(cli, 'listWorktrees')).toBeGreaterThan(2))
-    // Je einmal voraus und „Basis n neuer“ (worktree-management/24).
+    // Je einmal voraus und „n Commits zurück“ (worktree-management/24).
     expect(commands(cli, 'countCommits')).toBe(2)
     head = 'c'.repeat(40)
     await vi.waitFor(() => expect(commands(cli, 'countCommits')).toBe(4))

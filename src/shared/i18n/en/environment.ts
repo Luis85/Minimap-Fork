@@ -128,17 +128,18 @@ export const environment: EnvironmentMessages = {
       clean: 'clean',
       dirty: 'uncommitted changes',
       ahead: (count) => (count === 1 ? '1 commit ahead' : `${count} commits ahead`),
-      ticketDone: (count) => (count === 1 ? 'Ticket done · 1 commit ahead' : `Ticket done · ${count} commits ahead`),
-      baseAhead: (count) => `base ${count} ahead`,
+      ticket: { open: 'Ticket open', review: 'Ticket in review', done: 'Ticket done' },
+      behind: (count) => (count === 1 ? '1 commit behind' : `${count} commits behind`),
       merged: 'merged',
       mergedSquash: 'merged (squash)',
       missing: 'missing',
-      missingLockedElsewhere: 'missing · locked elsewhere',
-      unprepared: 'not prepared'
+      lockedElsewhere: 'locked elsewhere',
+      unprepared: 'not prepared',
+      unknown: 'State unknown',
+      mergedInto: (base) => `merged into ${base}`,
+      mainFolderOn: (branch) => (branch === null ? 'main folder without branch' : `main folder on ${branch}`)
     },
     removed: 'Worktree removed',
-    mergedElsewhere: (base, mainBranch) =>
-      `merged into ${base} · ${mainBranch === null ? 'main folder without branch' : `main folder on ${mainBranch}`}`,
     view: {
       ended: (count) => `${count} ended`
     },
@@ -163,7 +164,6 @@ export const environment: EnvironmentMessages = {
       staging: { staged: 'staged', partly: 'partly staged' },
       binary: 'binary',
       lines: (added, deleted) => `${added} added, ${deleted} removed`,
-      behind: (count) => (count === 1 ? '1 commit behind' : `${count} commits behind`),
       locked: 'locked',
       openFailed: 'The file could not be opened.'
     }

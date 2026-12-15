@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { menuEntries, mergeable, worktreeMenuCommands } from '@src/shared/commands'
+import { menuEntries, worktreeMenuCommands } from '@src/shared/commands'
 import { messagesFor } from '@src/shared/i18n'
 import {
-  headerActions,
   heldLabels,
   heldOf,
   heldWord,
-  mergeNext,
   withHeld,
-  worktreeMenuState,
-  worktreeOffers
+  splitStep,
+  worktreeMenuState
 } from '@src/renderer/src/sessions/worktree-offers'
+import type { TicketProgress } from '@src/shared/git/worktree-preselect'
+import { worktreeOffers, worktreeStep } from '@src/shared/git/worktree-step'
 import type { WorktreeState } from '@src/shared/git/worktrees'
 import { sids } from '@tests/fakes/session-id'
 import { session } from '../../../builders'
@@ -30,7 +30,9 @@ const needsYou = session({ id: 'fragt', status: 'needs-you', location: 'backgrou
 
 describe('Aufräumen anbieten (Q17, Q38)', () => {
   it('zusammengeführt, Hauptordner auf der Basis, nichts läuft: Knopf', () => {
-    expect(worktreeOffers(merged(), [], 0)).toMatchObject({ cleanUp: 'offered', held: '' })
+    const offers = worktreeOffers(merged(), [], 0)
+    expect(offers.cleanUp).toBe('offered')
+    expect(heldOf('worktree-clean-up', offers)).toBe('')
   })
 
   it('eine freie Session sperrt nicht; die Rückfrage beendet sie', () => {
@@ -40,12 +42,13 @@ describe('Aufräumen anbieten (Q17, Q38)', () => {
   })
 
   it('arbeitende oder fragende Sessions und offene Terminals sperren, mit Wort', () => {
-    expect(worktreeOffers(merged(), [working], 0)).toMatchObject({ cleanUp: 'blocked', held: '1 Session läuft' })
-    expect(worktreeOffers(merged(), [working, needsYou, free], 2)).toMatchObject({
-      cleanUp: 'blocked',
-      held: '2 Sessions laufen · 2 Terminals offen'
-    })
-    expect(worktreeOffers(merged(), [], 1).held).toBe('1 Terminal offen')
+    const held = (running: (typeof free)[], shells: number) => {
+      const offers = worktreeOffers(merged(), running, shells)
+      return [offers.cleanUp, heldOf('worktree-clean-up', offers)]
+    }
+    expect(held([working], 0)).toEqual(['blocked', '1 Session läuft'])
+    expect(held([working, needsYou, free], 2)).toEqual(['blocked', '2 Sessions laufen · 2 Terminals offen'])
+    expect(held([], 1)).toEqual(['blocked', '1 Terminal offen'])
   })
 
   it('Hauptordner auf anderem Branch: kein „Aufräumen“, dafür „Worktree entfernen …“ (Q39)', () => {
@@ -105,20 +108,19 @@ describe('„Vorbereiten“ anbieten (worktree-management/20)', () => {
   const unprepared = (state: WorktreeState = { kind: 'clean' }) => ({ ...view(state), unprepared: true as const })
 
   it('nur bei „nicht vorbereitet“ mit Ordner, und nur, wenn nichts ihn hält', () => {
-    expect(worktreeOffers(unprepared(), [], 0)).toMatchObject({ prepare: 'offered', prepareHeld: '' })
+    const offers = worktreeOffers(unprepared(), [], 0)
+    expect([offers.prepare, heldOf('worktree-prepare', offers)]).toEqual(['offered', ''])
     expect(worktreeOffers(view({ kind: 'clean' }), [], 0).prepare).toBe('none')
     expect(worktreeOffers(unprepared({ kind: 'missing' }), [], 0).prepare).toBe('none')
   })
 
   it('jede Session, auch eine freie, und jedes Terminal sperren, mit Wort', () => {
-    expect(worktreeOffers(unprepared(), [free], 0)).toMatchObject({
-      prepare: 'blocked',
-      prepareHeld: '1 Session läuft'
-    })
-    expect(worktreeOffers(unprepared(), [working, free], 1)).toMatchObject({
-      prepare: 'blocked',
-      prepareHeld: '2 Sessions laufen · 1 Terminal offen'
-    })
+    const held = (running: (typeof free)[], shells: number) => {
+      const offers = worktreeOffers(unprepared(), running, shells)
+      return [offers.prepare, heldOf('worktree-prepare', offers)]
+    }
+    expect(held([free], 0)).toEqual(['blocked', '1 Session läuft'])
+    expect(held([working, free], 1)).toEqual(['blocked', '2 Sessions laufen · 1 Terminal offen'])
   })
 
   it('gesperrt nennt der Eintrag im Menü ⋯, warum', () => {
@@ -176,37 +178,49 @@ describe('Eine Regel für Menü ⋯, Reiter und Kopf der Ansicht (worktree-manag
     })
   })
 
-  it('der Kopf zeigt dieselben Einträge, ruhiger: nichts stumm Gesperrtes, gesperrtes Entfernen nur statt „Aufräumen“', () => {
-    const heads = (worktree: Parameters<typeof entriesOf>[0], running = [] as (typeof free)[], shells = 0) => {
+  describe('Schritt und Werkzeuge im Kopf (worktree-management/28)', () => {
+    /** Der Kopf: der Schritt, dahinter die Werkzeuge. */
+    const head = (
+      worktree: Parameters<typeof entriesOf>[0],
+      ticket?: TicketProgress,
+      running = [] as (typeof free)[],
+      shells = 0
+    ) => {
       const { entries, offers } = entriesOf(worktree, running, shells)
-      return labels(headerActions(entries, offers))
+      const { step, tools } = splitStep(entries, worktreeStep(worktree, offers, ticket), offers)
+      return [step?.label, ...labels(tools)]
     }
-    expect(heads(view({ kind: 'clean' }))).toEqual(['Worktree entfernen …'])
-    expect(heads(view({ kind: 'clean' }), [working])).toEqual([])
-    expect(heads(merged(), [working])).toEqual(['Aufräumen · 1 Session läuft'])
-    expect(heads(merged('feature-x'), [], 1)).toEqual(['Worktree entfernen … · 1 Terminal offen'])
-    // Eine freie Session hält nur „Vorbereiten“ (`heldAtAll`), nicht das Entfernen.
-    expect(heads({ ...view({ kind: 'clean' }), unprepared: true }, [free])).toEqual([
-      'Vorbereiten · 1 Session läuft',
-      'Worktree entfernen …'
-    ])
-    expect(heads(view({ kind: 'missing' }))).toEqual(['Eintrag entfernen …'])
-  })
-})
+    const open = ['Im Explorer öffnen', 'Im Terminal öffnen']
 
-describe('„Zusammenführen …“ im Kopf (worktree-management/24, Q17)', () => {
-  const ticket = { kind: 'ticket', feature: 'board', number: '12' } as const
-  const tickets = [{ feature: 'board', number: '12', status: 'resolved' }]
+    it('dieselben Einträge wie im Menü ⋯, der Schritt nur einmal', () => {
+      const ahead = view({ kind: 'ahead', commits: 2 })
+      expect(head(ahead, 'done')).toEqual(['Zusammenführen …', ...open, 'Pfad kopieren', 'Worktree entfernen …'])
+      expect(head(ahead, 'open')).toEqual([
+        undefined,
+        ...open,
+        'Pfad kopieren',
+        'Zusammenführen …',
+        'Worktree entfernen …'
+      ])
+      expect(head({ ...view({ kind: 'clean' }), unprepared: true }, undefined, [free])).toEqual([
+        'Vorbereiten · 1 Session läuft',
+        ...open,
+        'Pfad kopieren',
+        'Zusammenführen …',
+        // Eine freie Session hält nur „Vorbereiten“ (`heldAtAll`), nicht das Entfernen.
+        'Worktree entfernen …'
+      ])
+    })
 
-  it('ist der nächste Schritt nur mit erledigtem Ticket und Commits voraus', () => {
-    expect(mergeNext({ state: { kind: 'ahead', commits: 2 }, owner: ticket }, tickets)).toBe(true)
-    expect(mergeNext({ state: { kind: 'clean' }, owner: ticket }, tickets)).toBe(false)
-    expect(mergeNext({ state: { kind: 'ahead', commits: 2 }, owner: ticket }, [])).toBe(false)
-  })
-
-  it('steht da, solange es etwas zusammenzuführen gibt; dieselbe Regel wie im Menü ⋯', () => {
-    expect(mergeable({ missing: false, merged: false })).toBe(true)
-    expect(mergeable({ missing: true, merged: false })).toBe(false)
-    expect(mergeable({ missing: false, merged: true })).toBe(false)
+    it('gesperrt steht nur da, was ein Wort dazu hat', () => {
+      expect(head(merged(), undefined, [working])).toEqual(['Aufräumen · 1 Session läuft', ...open, 'Pfad kopieren'])
+      expect(head(merged('feature-x'), undefined, [], 1)).toEqual([
+        'Worktree entfernen … · 1 Terminal offen',
+        ...open,
+        'Pfad kopieren'
+      ])
+      expect(head(view({ kind: 'clean' }), undefined, [working]).at(-1)).toBe('Worktree entfernen … · 1 Session läuft')
+      expect(head(view({ kind: 'missing' }))).toEqual(['Eintrag entfernen …', 'Pfad kopieren'])
+    })
   })
 })

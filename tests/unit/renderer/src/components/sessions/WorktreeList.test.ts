@@ -346,7 +346,7 @@ describe('Aufräumen und Eintrag entfernen (worktree-management/11)', () => {
 })
 
 describe('Zustand im Reiter (worktree-management/24)', () => {
-  it('Ticket im Board geschlossen: „Ticket erledigt · n Commits voraus“, dazu „Basis n neuer“', async () => {
+  it('Ticket im Board geschlossen: „n Commits voraus · Ticket erledigt“, dazu „n Commits zurück“', async () => {
     const { wrapper } = await list({ worktrees: [{ ...board, behind: 4 }] })
     useWorkflowStateStore().snapshot = snapshot({
       tickets: [
@@ -354,7 +354,7 @@ describe('Zustand im Reiter (worktree-management/24)', () => {
       ]
     })
     await flushPromises()
-    expect(wrapper.get('.worktree-item .state').text()).toBe('Ticket erledigt · 2 Commits voraus · Basis 4 neuer')
+    expect(wrapper.get('.worktree-item .state').text()).toBe('2 Commits voraus · Ticket erledigt · 4 Commits zurück')
   })
 
   it('fehlt mit fremder Sperre: „fehlt · fremd gesperrt“', async () => {

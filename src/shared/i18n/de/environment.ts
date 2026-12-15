@@ -1,5 +1,6 @@
 /** Texte: siehe ../index.ts. Abschnitt `environment`: Hauptansicht einer Umgebung. */
 import type { Staging, UncommittedChange, WorktreeDetailsReason } from '../../git/worktree-details'
+import type { TicketProgress } from '../../git/worktree-preselect'
 import type { CheckoutOperation } from '../../git/checkout-status'
 import type { HostApp } from '../../session'
 
@@ -148,28 +149,33 @@ export const environment = {
       clean: 'sauber',
       dirty: 'offene Änderungen',
       ahead: (count: number) => (count === 1 ? '1 Commit voraus' : `${count} Commits voraus`),
-      /** Das Ticket des Worktrees ist im Board geschlossen, seine Commits nicht zusammengeführt (worktree-management/24, Q17). */
-      ticketDone: (count: number) =>
-        count === 1 ? 'Ticket erledigt · 1 Commit voraus' : `Ticket erledigt · ${count} Commits voraus`,
-      /** Die Basis ist seit der Abzweigung weitergelaufen (worktree-management/24). */
-      baseAhead: (count: number) => `Basis ${count} neuer`,
+      /** Das Ticket des Worktrees im Board: offen, in einer Prüfspalte oder geschlossen (worktree-management/28, Q46, Q52). */
+      ticket: { open: 'Ticket offen', review: 'Ticket in Prüfung', done: 'Ticket erledigt' } satisfies Record<
+        TicketProgress,
+        string
+      >,
+      /** Die Basis ist seit der Abzweigung weitergelaufen: das eine Wort für den Abstand zu ihr (Q52). */
+      behind: (count: number) => (count === 1 ? '1 Commit zurück' : `${count} Commits zurück`),
       merged: 'zusammengeführt',
       /** Commits voraus, deren Inhalt in der Basis steckt (worktree-management/17, Q37). */
       mergedSquash: 'zusammengeführt (Squash)',
       missing: 'fehlt',
       /** Der Ordner fehlt, und eine fremde Sperre hält den Eintrag (worktree-management/24). */
-      missingLockedElsewhere: 'fehlt · fremd gesperrt',
+      lockedElsewhere: 'fremd gesperrt',
       /** Die Vorbereitung lief nicht bis zum Ende (worktree-management/20); hinter dem Zustand. */
-      unprepared: 'nicht vorbereitet'
+      unprepared: 'nicht vorbereitet',
+      /** Noch nicht gelesen, oder Git sagte nichts Lesbares (worktree-management/28). */
+      unknown: 'Zustand unbekannt',
+      /**
+       * Zusammengeführt, aber der Hauptordner steht nicht auf der Basis (worktree-management/18, Q39):
+       * statt „Aufräumen“ gibt es dann „Worktree entfernen …“. `null`: Hauptordner ohne Branch.
+       */
+      mergedInto: (base: string) => `zusammengeführt in ${base}`,
+      mainFolderOn: (branch: string | null) =>
+        branch === null ? 'Hauptordner ohne Branch' : `Hauptordner auf ${branch}`
     },
     /** Ort einer Session, deren Worktree aufgeräumt oder entfernt ist (worktree-management/11, Q18). */
     removed: 'Worktree entfernt',
-    /**
-     * Zusammengeführt, aber der Hauptordner steht nicht auf der Basis (worktree-management/18, Q39):
-     * statt „Aufräumen“ gibt es dann „Worktree entfernen …“. `mainBranch` `null`: Hauptordner ohne Branch.
-     */
-    mergedElsewhere: (base: string, mainBranch: string | null) =>
-      `zusammengeführt in ${base} · ${mainBranch === null ? 'Hauptordner ohne Branch' : `Hauptordner auf ${mainBranch}`}`,
     /** Die Ansicht eines Worktrees oder des Hauptordners in der Arbeitsfläche (worktree-management/09, Q28, Q29). */
     view: {
       ended: (count: number) => `${count} beendet`
@@ -203,7 +209,6 @@ export const environment = {
       >,
       binary: 'binär',
       lines: (added: number, deleted: number) => `${added} hinzugefügt, ${deleted} entfernt`,
-      behind: (count: number) => (count === 1 ? '1 Commit zurück' : `${count} Commits zurück`),
       locked: 'gesperrt',
       openFailed: 'Die Datei ließ sich nicht öffnen.'
     }

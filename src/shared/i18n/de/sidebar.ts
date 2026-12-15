@@ -79,6 +79,8 @@ export const sidebar = {
       sessions: (count: number) => (count === 1 ? '1 Session läuft' : `${count} Sessions laufen`),
       terminals: (count: number) => (count === 1 ? '1 Terminal offen' : `${count} Terminals offen`)
     },
+    /** Die leisen Aktionen neben dem Schritt im Kopf der Ansicht (worktree-management/28), nur vorgelesen. */
+    tools: 'Werkzeuge',
     menu: {
       openFolder: { darwin: 'Im Finder öffnen', win32: 'Im Explorer öffnen', linux: 'Im Dateimanager öffnen' },
       openTerminal: 'Im Terminal öffnen',
