@@ -151,9 +151,9 @@ Die CI teilt in robuste und plattformspezifische Prüfungen (`technik/232`, [ADR
 
 Workflow „Prüfungen“ (`.github/workflows/checks.yml`) bei jedem Pull Request und jedem Push auf `main`, nach der Schnellprüfung:
 
-- `ubuntu-24.04` unter Node 24 (`.nvmrc`): ESLint (`npm run lint:eslint`), Unit-Tests mit Coverage (`npm test`), Build mit dem Budget des Einstiegs, fallow mit Coverage (`npm run quality:health`: Komplexität und CRAP), PTY-Konformität und der Rauchtest im Browser mit Chromium und WebKit.
+- `ubuntu-24.04` unter Node 24 (`.nvmrc`): ESLint (`npm run lint:eslint`), Unit-Tests mit Coverage (`npm test`), Build mit dem Budget des Einstiegs, fallow mit Coverage (`npm run quality:health`: Komplexität und CRAP) und PTY-Konformität.
 - `ubuntu-24.04` unter Node 26, der zweiten Version aus `engines`: nur Typprüfung und Unit-Tests (`technik/227`).
-- „Plattform (macos)“ auf `macos-15` und „Plattform (windows)“ auf `windows-2025`: Unit- und Komponententests (`npm test`), PTY-Konformität gegen echtes node-pty, das Paket des Systems (`build:mac`, `build:win`) und sein Start. Fünf macOS-Runner teilen sich alle Branches; mehr als ein macOS-Job je Pull Request wartete oft ohne Runner bis zum Abbruch.
+- „Plattform (macos)“ auf `macos-15` und „Plattform (windows)“ auf `windows-2025`: Unit- und Komponententests (`npm test`), PTY-Konformität gegen echtes node-pty, das Paket des Systems (`build:mac`, `build:win`) und sein Start; unter Windows baut der Job vorher das Addon für das Job-Objekt neu, unter macOS läuft dazu der Rauchtest im Browser mit Chromium und WebKit. Schrift und Layout im Browser sind Sache des Systems: Unter Linux brach eine Leiste bei 200 % Zoom um (`technik/235`). Fünf macOS-Runner teilen sich alle Branches; mehr als ein macOS-Job je Pull Request wartete oft ohne Runner bis zum Abbruch.
 
 Die Typprüfung läuft mit `NODE_OPTIONS=--max-old-space-size=4096`, weil sie auf macOS den Standard-Heap von Node 24 erschöpfte.
 

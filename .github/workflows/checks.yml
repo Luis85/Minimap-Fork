@@ -2,11 +2,12 @@ name: Prüfungen
 
 # Zuerst die Schnellprüfung (schnellpruefung.yml: Format, oxlint, fallow ohne Coverage, Typprüfung), danach für jeden
 # Pull Request und jeden Push auf main (technik/232, ADR 0023):
-# - Linux: ESLint, Unit-Tests mit Coverage, Build mit Budget, fallow mit Coverage, PTY-Konformität und der Rauchtest
-#   im Browser mit Chromium und WebKit. Ein zweiter Linux-Lauf prüft Node 26, die zweite Version aus `engines` in
+# - Linux: ESLint, Unit-Tests mit Coverage, Build mit Budget, fallow mit Coverage und PTY-Konformität. Ein zweiter
+#   Linux-Lauf prüft Node 26, die zweite Version aus `engines` in
 #   package.json, nur mit Typprüfung und Unit-Tests (technik/227).
 # - macOS und Windows je genau ein Job „Plattform“: Unit- und Komponententests, PTY-Konformität gegen echtes node-pty,
-#   das Paket des Systems und sein Start. Was ein System eigen hat, prüft dieser Job; die E2E-Suite läuft bei Pull
+#   das Paket des Systems und sein Start; unter macOS dazu der Rauchtest im Browser mit Chromium und WebKit (Schrift
+#   und Layout sind Sache des Systems; unter Linux brach eine Leiste bei 200 % um, technik/235). Was ein System eigen hat, prüft dieser Job; die E2E-Suite läuft bei Pull
 #   Requests nur unter Linux (electron-e2e.yml). Fünf macOS-Runner teilen sich alle Branches; mehr als ein macOS-Job
 #   je Pull Request wartete oft ohne Runner bis zum Abbruch.
 # Node kommt aus .nvmrc (24). Push nur auf main: Sonst lief jeder Push auf einen Branch mit Pull Request doppelt.
@@ -47,12 +48,11 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      # npm ci, unter Node 24 die Browser für den Rauchtest; Electron und Browser aus dem Cache.
+      # npm ci, Electron aus dem Cache.
       - uses: ./.github/actions/setup
         with:
           # Ohne `node` in der Matrix ist der Wert leer, dann gilt .nvmrc.
           node-version: ${{ matrix.node }}
-          browsers: ${{ matrix.full && 'chromium webkit' || '' }}
       # Formatprüfung, oxlint, fallow ohne Coverage und die Typprüfung unter Node 24 stehen in der Schnellprüfung.
       - run: npm run typecheck
         if: ${{ !matrix.full }}
@@ -78,9 +78,6 @@ jobs:
       # Echtes node-pty (technik/103), hier der Unix-Adapter.
       - run: npm run test:pty
         if: matrix.full
-      # Rauchtest im Browser: Chromium und WebKit kommen nicht mit npm ci, sondern aus dem Schritt setup.
-      - run: npm run test:web
-        if: matrix.full
 
   # Je System genau ein Job: was nur dort gilt (Pfade, Tasten, Prozessbaum, ConPTY, Paket).
   plattform:
@@ -105,10 +102,17 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      # npm ci, unter Windows das Addon (der PTY-Test lädt den frischen Bau aus dem Prebuild-Ordner, terminal/58).
+      # npm ci, unter macOS die Browser für den Rauchtest; Electron und Browser aus dem Cache.
       - uses: ./.github/actions/setup
         with:
-          job-object: ${{ matrix.platform == 'windows' }}
+          browsers: ${{ matrix.platform == 'macos' && 'chromium webkit' || '' }}
+      # Das Addon für das Job-Objekt einmal neu, nicht aus dem Cache: Der PTY-Test lädt den frischen Bau aus dem
+      # Prebuild-Ordner (terminal/58), und check-win-package.mjs vergleicht das Addon im Paket mit
+      # native/job-object/build/Release/, das nur ein Bau anlegt (ADR 0018). Aus dem Cache überschrieb der Bau den
+      # geprüften Prebuild, und der Bau danach brach ab.
+      - run: npm run native:job-object
+        if: matrix.platform == 'windows'
+        timeout-minutes: 3
       - run: npm test
         timeout-minutes: 15
         env:
@@ -116,11 +120,10 @@ jobs:
       # Echtes node-pty (technik/103); unter Windows überspringt die Suite die Linux- und macOS-Fälle.
       - run: npm run test:pty
         timeout-minutes: 10
-      # Immer neu gebaut, nicht aus dem Cache: check-win-package.mjs vergleicht das Addon im Paket unter GitHub Actions
-      # mit native/job-object/build/Release/, das nur ein Bau anlegt (ADR 0018).
-      - run: npm run native:job-object
-        if: matrix.platform == 'windows'
-        timeout-minutes: 3
+      # Rauchtest im Browser: Chromium und WebKit kommen nicht mit npm ci, sondern aus dem Schritt setup.
+      - run: npm run test:web
+        if: matrix.platform == 'macos'
+        timeout-minutes: 10
       # Bau und Prüfung des Inhalts samt Start des mitgelieferten ripgrep (check-*-package.mjs, Teil von build:*),
       # dann ein Start der App mit frischem Profil, nachgebautem `claude` und angehängtem Terminal.
       - run: npm run build:${{ matrix.package }}

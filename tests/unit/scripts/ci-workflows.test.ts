@@ -112,7 +112,7 @@ describe('E2E bei Pull Requests nur unter Linux (technik/232)', () => {
     for (const system of ['linux', 'windows']) expect(e2e[system]?.with?.['screenshots'], system).toBeUndefined()
   })
 
-  it('prüft ESLint, Coverage, fallow, PTY und den Browser unter Linux, Node 26 nur mit Typen und Unit-Tests', () => {
+  it('prüft ESLint, Coverage, fallow und PTY unter Linux, Node 26 nur mit Typen und Unit-Tests', () => {
     expect(checks['checks']?.['runs-on']).toBe('ubuntu-24.04')
     const matrix = v.parse(
       v.object({ include: v.array(v.object({ node: v.optional(v.number()), full: v.boolean() })) }),
@@ -125,16 +125,17 @@ describe('E2E bei Pull Requests nur unter Linux (technik/232)', () => {
     }
   })
 
-  it('hat je Pull Request unter macOS und Windows genau einen Job: Unit, PTY und Paket', () => {
+  it('hat je Pull Request unter macOS und Windows genau einen Job: Addon, Unit, PTY, Browser unter macOS und Paket', () => {
     const matrix = v.parse(
       v.object({ include: v.array(v.object({ platform: v.string(), runner: v.string(), package: v.string() })) }),
       checks['plattform']?.strategy?.matrix
     )
     expect(matrix.include.map(({ platform }) => platform)).toEqual(['macos', 'windows'])
     expect(runs({ plattform: checks['plattform']! }).map(([, run]) => run)).toEqual([
+      'npm run native:job-object',
       'npm test',
       'npm run test:pty',
-      'npm run native:job-object',
+      'npm run test:web',
       'npm run build:${{ matrix.package }}',
       'node scripts/package/smoke-${{ matrix.package }}-package.mjs'
     ])

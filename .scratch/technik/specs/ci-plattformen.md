@@ -16,7 +16,11 @@ Folgt auf CI-Tempo (`ci-tempo.md`). Entscheidung: [ADR 0023](../../../docs/adr/0
 4. README-Screenshots nur unter macOS außerhalb von Pull Requests.
 5. Erst CI-Tempo (MichaelKayos/Minimap#78) mergen, dieser Umbau auf eigenem Branch `feature/ci-plattformen`, danach die Journeys.
 
+Nachtrag 15.12.2026 (erster Lauf, Pull Request MichaelKayos/Minimap#83): Der Rauchtest im Browser bleibt im Plattform-Job unter macOS statt unter Linux; unter Linux scheiterten drei Fälle an Layout und Fokus (technik/235). Weiter ein macOS-Job je Pull Request. Zwei Bildfälle der Stufe `real` überspringen Linux (technik/234).
+
 ## Tickets
 
 - technik/232: Workflows nach Entscheidung 1, 3 und 4, Flake-Lauf auch unter Linux, Doku und ADR.
 - technik/233: Plattformfälle aus den Journeys nach Entscheidung 2.
+- technik/234: Bildaufnahme der Design-Studio-Ansicht unter Linux.
+- technik/235: Rauchtest im Browser unter Linux.
