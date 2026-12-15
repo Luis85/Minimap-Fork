@@ -69,6 +69,13 @@ function setup(data = memoryAppData()) {
 }
 
 describe('lokaler Ticket-Chat', () => {
+  it('behält eine ausdrücklich gesendete Frage bei unerreichbarem Agenten im Prüfchat', async () => {
+    const { call, elect } = setup()
+    const question = { path, recipient: 'agent:review', body: 'Was fehlt?', requestId: uid(42) }
+    expect(await call(inbox.askReview, question, first)).toHaveProperty('reason')
+    expect(elect).toHaveBeenCalledOnce()
+    expect(await call(inbox.reviewThread, { path }, first)).toMatchObject({ thread: { pending: question } })
+  })
   it('führt parallele Notizen zweier Worktrees auch offline ohne Agenten, Empfänger oder Wächter zusammen', async () => {
     const { call, data, elect, subscribe } = setup()
     const input = { path }

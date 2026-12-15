@@ -1,3 +1,4 @@
+import type { CheckPlan } from '../../../shared/workflow/check-plan'
 import { computed, reactive, watch } from 'vue'
 import { useRuleBasis } from './use-rule-basis'
 import {
@@ -88,25 +89,36 @@ export function useRepeatChecks(
         )
     }
   }
+  async function openStudio(index: number, request: number) {
+    const state = await api.studioCheck.show()
+    if (request !== generation) return
+    const tab = studioTarget(state, props.ticket.sessions, Date.now())
+    if (!tab || !tabs.tabs.some((item) => item.check && item.id === tab)) return localErrors.set(index, 'denied')
+    await view.navigate([{ type: 'park' }, { type: 'page', kind: 'studio' }])
+    await tabs.activate(tab)
+  }
+  async function openWorkflow(index: number, request: number, ref: { id: string; version: string }) {
+    const doc = await api.workflows.version({ id: ref.id, version: ref.version })
+    if (request !== generation) return
+    if ('reason' in doc || !sameVersion(doc.definition, ref)) return localErrors.set(index, 'changed')
+    await view.navigate({ type: 'workflows', definition: doc.file })
+  }
+  function sameVersion(a: { id: string; version?: string | undefined }, b: { id: string; version: string }) {
+    return a.id === b.id && a.version === b.version
+  }
   async function open(index: number) {
     const ref = props.ticket.criteria[index]?.plan?.reference
+    if (ref) await openReference(index, ref)
+  }
+  async function navigateToCheck(index: number, request: number, ref: CheckPlan['reference']) {
+    if (ref.kind === 'studio') await openStudio(index, request)
+    if (ref.kind === 'workflow') await openWorkflow(index, request, ref)
+  }
+  async function openReference(index: number, ref: CheckPlan['reference']) {
     const request = generation
     localErrors.delete(index)
     try {
-      if (ref?.kind === 'studio') {
-        const state = await api.studioCheck.show()
-        if (request !== generation) return
-        const tab = studioTarget(state, props.ticket.sessions, Date.now())
-        if (!tab || !tabs.tabs.some((item) => item.check && item.id === tab)) return localErrors.set(index, 'denied')
-        await view.navigate([{ type: 'park' }, { type: 'page', kind: 'studio' }])
-        await tabs.activate(tab)
-      } else if (ref?.kind === 'workflow') {
-        const doc = await api.workflows.version({ id: ref.id, version: ref.version })
-        if (request !== generation) return
-        if ('reason' in doc || doc.definition.id !== ref.id || doc.definition.version !== ref.version)
-          return localErrors.set(index, 'changed')
-        await view.navigate({ type: 'workflows', definition: doc.file })
-      }
+      await navigateToCheck(index, request, ref)
     } catch {
       if (generation === request) localErrors.set(index, 'unavailable')
     }

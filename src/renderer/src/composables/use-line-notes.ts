@@ -4,6 +4,11 @@ import type { ReviewLine } from '../git-bar/review-files'
 import type { useWorktreeReview } from './use-worktree-review'
 import type { TicketNotes } from './use-ticket-notes'
 
+type Origin = NonNullable<TicketNotes['origin']>
+function locate(lines: ReviewLine[], anchor: Extract<Origin['anchor'], { kind: 'lines' }>) {
+  const at = lines.findIndex((row) => row[anchor.side] === anchor.start)
+  return at >= 0 && lines[at]?.text === anchor.text.split('\n')[0] ? at : -1
+}
 export function useLineNotes(
   model: ReturnType<typeof useWorktreeReview>,
   notes: TicketNotes | undefined,
@@ -19,26 +24,28 @@ export function useLineNotes(
     active.value = first.value = 0
     if (current.value && notes && view.value) notes.patches.set(current.value.source + ':' + current.value.path, lines)
   })
-  watch([rows, () => notes?.origin] as const, async ([lines, note]) => {
-    if (!notes || !note || !view.value || note.anchor.kind !== 'lines') return
-    const anchor = note.anchor
-    if (current.value?.path !== anchor.path || revision.value !== note.revision) {
-      notes.originMissing = true
+  function originRow(lines: ReviewLine[], anchor: Extract<Origin['anchor'], { kind: 'lines' }>, stamp: string) {
+    if (current.value?.path !== anchor.path || revision.value !== stamp) return -1
+    return locate(lines, anchor)
+  }
+  if (notes)
+    watch([rows, () => notes.origin] as const, async ([lines, note]) => {
+      if (!note || !view.value || note.anchor.kind !== 'lines') return
+      const at = originRow(lines, note.anchor, note.revision)
+      if (at < 0) {
+        notes.originMissing = true
+        notes.origin = undefined
+        return
+      }
+      model.fileMode.value = false
+      active.value = first.value = at
       notes.origin = undefined
-      return
-    }
-    const at = lines.findIndex((row) => row[anchor.side] === anchor.start)
-    if (at < 0 || lines[at]?.text !== anchor.text.split('\n')[0]) {
-      notes.originMissing = true
-      notes.origin = undefined
-      return
-    }
-    model.fileMode.value = false
-    active.value = first.value = at
-    notes.origin = undefined
+      await focusRow(at)
+    })
+  async function focusRow(at: number) {
     await nextTick()
     area.value?.querySelector<HTMLButtonElement>('[data-note-row="' + at + '"]')?.focus()
-  })
+  }
   const index = (row: ReviewLine) => indexes.value.get(row) ?? 0
   const selected = (row: ReviewLine) =>
     index(row) >= Math.min(first.value, active.value) && index(row) <= Math.max(first.value, active.value)

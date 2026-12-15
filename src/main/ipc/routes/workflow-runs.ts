@@ -20,7 +20,7 @@ import type { AppRouter } from '../sender'
 import { environmentPathIn } from './window'
 import { workflowConfigOf, type Board } from '../../workflow'
 import type { Worktrees } from '../../git'
-import { planIndexes, repeatInput, runningReview, type RepeatInput } from '../../../shared/workflow/repeat-check'
+import { planIndexes, matchesRepeat, runningReview, type RepeatInput } from '../../../shared/workflow/repeat-check'
 import type { Ticket } from '../../../shared/workflow/model'
 import { columnOf, isReviewColumn } from '../../../shared/workflow/board'
 import { backgroundChecks } from './background-checks'
@@ -41,30 +41,29 @@ interface Options {
   workflowActors?: RunActors | undefined
 }
 
+function cleanHead(details: Awaited<ReturnType<Worktrees['details']>>) {
+  if (!details.ok || details.uncommitted?.length !== 0) return
+  return details.head
+}
 async function reviewHead(parts: Options, environment: AbsolutePath, item: Ticket) {
   const { worktrees } = parts
   if (!worktrees) return
   const path = item.worktree ?? (await worktrees.ticketWorktree(environment, item.path))
   if (typeof path !== 'string') return
-  const details = await worktrees.details(environment, path)
-  return details.ok && details.uncommitted?.length === 0 ? (details.head ?? undefined) : undefined
+  return cleanHead(await worktrees.details(environment, path))
 }
 
+function validRequest(item: Ticket, input: RepeatInput) {
+  return matchesRepeat(item, input) && planIndexes(item, input.index)[0] === input.index
+}
 async function currentReview(parts: Options, environment: AbsolutePath, input: RepeatInput) {
-  const { board, worktrees } = parts
-  if (!board || !worktrees) return false
+  const { board } = parts
+  if (!board) return false
   const config = await workflowConfigOf(parts, environment)
   const snapshot = await board.read(environment, config.root)
   const item = snapshot.tickets.find((t) => t.path === input.path)
-  if (!item || item.hash !== input.hash || !isReviewColumn(columnOf(item, config), config)) return false
-  const bound = repeatInput(item, input.index, input.head)
-  if (
-    !bound ||
-    bound.id !== input.id ||
-    bound.version !== input.version ||
-    planIndexes(item, input.index)[0] !== input.index
-  )
-    return false
+  if (!item || !isReviewColumn(columnOf(item, config), config)) return false
+  if (!validRequest(item, input)) return false
   return (await reviewHead(parts, environment, item)) === input.head
 }
 
@@ -126,7 +125,7 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
   }
   const checks = backgroundChecks({
     original: (root, ticket) => parts.board?.state.assignments?.read(root, ticket),
-    head: (root, item) => reviewHead(parts, root, item),
+    head: async (root, item) => (await reviewHead(parts, root, item)) ?? undefined,
     start: (root, page, input) => repeat(root, page, input, true),
     changed(root) {
       for (const { page, environment } of parts.registry.environmentPages()) {

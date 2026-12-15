@@ -80,7 +80,7 @@ export function repetitions(ticket: Ticket, items: readonly { run: WorkflowRun }
     const point = run.checkpoints.at(-1)
     if (!input || !point || run.source || byIndex.has(input.index)) continue
     if (run.approved?.id !== input.id || run.approved.version !== input.version) continue
-    if (!matches(ticket, input)) continue
+    if (!matchesRepeat(ticket, input)) continue
     for (const index of planIndexes(ticket, input.index)) {
       if (!byIndex.has(index))
         byIndex.set(index, { input: { ...input, index }, runId: run.runId, outcome: repeatOutcome(point.state.status) })
@@ -88,7 +88,7 @@ export function repetitions(ticket: Ticket, items: readonly { run: WorkflowRun }
   }
   return byIndex
 }
-function matches(ticket: Ticket, input: RepeatInput) {
+export function matchesRepeat(ticket: Ticket, input: RepeatInput) {
   const ref = repeatInput(ticket, input.index, input.head)
   return (
     ref && ref.path === input.path && ref.hash === input.hash && ref.id === input.id && ref.version === input.version
@@ -102,7 +102,7 @@ export function repeatOptions(
 ): ReviewOptions {
   const checks = new Map(options.checks)
   for (const { input, outcome, runId } of results) {
-    if (!matches(ticket, input)) continue
+    if (!matchesRepeat(ticket, input)) continue
     const item = ticket.criteria[input.index]!
     checks.set(item, [
       ...(checks.get(item) ?? []),

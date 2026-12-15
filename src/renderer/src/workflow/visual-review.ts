@@ -59,17 +59,21 @@ export function visualAnchor(scope: Scope, before: VisualFrame, after: VisualFra
   return { kind: element ? ('element' as const) : ('region' as const), key }
 }
 
+function validSize(width: number, height: number) {
+  return width > 0 && height > 0 && width * height <= 8_000_000
+}
+
 export async function decodeFrame(
   url: string,
   viewport: { width: number; height: number },
   scroll: { x: number; y: number }
 ): Promise<VisualFrame | undefined> {
+  const { width, height } = viewport
+  if (!validSize(width, height)) return
   const image = new Image()
   image.src = url
   await image.decode()
   const canvas = document.createElement('canvas')
-  const { width, height } = viewport
-  if (!width || !height || width * height > 8_000_000) return
   canvas.width = width
   canvas.height = height
   const ctx = canvas.getContext('2d')

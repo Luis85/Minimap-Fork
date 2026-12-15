@@ -136,10 +136,9 @@ function noteSession(path: string) {
 }
 
 function referencedLines(rows: ReviewLine[], file: string, notes: ReviewNote[]) {
+  const anchors = notes.flatMap(({ anchor }) => (anchor.kind === 'lines' && anchor.path === file ? [anchor] : []))
   return rows.filter((row) =>
-    notes.some((note) => {
-      const anchor = note.anchor
-      if (anchor.kind !== 'lines' || anchor.path !== file) return false
+    anchors.some((anchor) => {
       const n = row[anchor.side]
       return n !== null && n >= anchor.start && n <= anchor.end
     })

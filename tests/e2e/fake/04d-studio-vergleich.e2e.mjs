@@ -34,13 +34,15 @@ nordlicht(({ openProject }) => {
           }),
         tabId
       )
-      const shot = await inPage(async (id) => {
-        const view = await window.minimap.browser.freeze({ tabId: id })
-        if ('reason' in view) return false
-        window.minimap.browser.thaw({ tabId: id })
-        return view.jpeg.length > 0
-      }, tabId)
-      expect(shot).toBe(true)
+      // Nach dem Platzieren kann die erste Aufnahme noch vor dem ersten Bild liegen.
+      const shot = () =>
+        inPage(async (id) => {
+          const view = await window.minimap.browser.freeze({ tabId: id })
+          if ('reason' in view) return view.reason
+          window.minimap.browser.thaw({ tabId: id })
+          return view.jpeg.length > 0
+        }, tabId)
+      await expect.poll(shot).toBe(true)
       await inPage((id) => window.minimap.browser.reportBounds({ tabId: id, generation: 2, shown: false }), tabId)
       await showFeatures()
       await find('button.review-row*=Dialogvergleich').click()

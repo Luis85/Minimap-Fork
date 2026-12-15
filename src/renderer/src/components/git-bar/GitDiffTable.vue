@@ -6,6 +6,7 @@
 import type { DiffView } from '../../../../shared/git/diff-lines'
 import { useMessages } from '../../composables/use-i18n'
 
+import GitDiffNumbers from './GitDiffNumbers.vue'
 import { computed, ref } from 'vue'
 import type { ReviewLine } from '../../git-bar/review-files'
 const props = defineProps<{ view: DiffView; gaps?: ReviewLine[][] }>()
@@ -22,10 +23,6 @@ function toggle(at: number) {
 }
 
 const t = useMessages()
-
-function lineLabel(side: 'old' | 'new', number: number | null) {
-  return number === null ? undefined : t.value.gitBar.review[side](number)
-}
 
 function markOf(kind: 'added' | 'removed' | 'context'): { symbol: string; label: string } | undefined {
   if (kind === 'added') return { symbol: '＋', label: t.value.gitBar.diff.added }
@@ -45,8 +42,7 @@ function markOf(kind: 'added' | 'removed' | 'context'): { symbol: string; label:
         </td>
       </tr>
       <tr v-for="line in expanded.has(at) ? hunk.gap : []" :key="'context' + line.new" class="context">
-        <td class="number" :aria-label="lineLabel('old', line.old)">{{ line.old }}</td>
-        <td class="number" :aria-label="lineLabel('new', line.new)">{{ line.new }}</td>
+        <GitDiffNumbers :line="line" />
         <td class="mark"></td>
         <td class="text">{{ line.text }}</td>
       </tr>
@@ -57,8 +53,7 @@ function markOf(kind: 'added' | 'removed' | 'context'): { symbol: string; label:
         <td class="text">{{ hunk.header }}</td>
       </tr>
       <tr v-for="(line, row) in hunk.lines" :key="row" :class="line.kind">
-        <td class="number" :aria-label="lineLabel('old', line.old)">{{ line.old }}</td>
-        <td class="number" :aria-label="lineLabel('new', line.new)">{{ line.new }}</td>
+        <GitDiffNumbers :line="line" />
         <td class="mark">
           <template v-if="markOf(line.kind)">
             <span aria-hidden="true">{{ markOf(line.kind)!.symbol }}</span>
@@ -96,13 +91,13 @@ table {
   border-collapse: collapse;
 }
 
-td {
+table :deep(td) {
   padding: 0 10px;
   white-space: pre;
   vertical-align: top;
 }
 
-.number {
+table :deep(.number) {
   width: 1%;
   min-width: 46px;
   color: var(--hidden);

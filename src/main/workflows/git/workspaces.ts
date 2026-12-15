@@ -51,8 +51,12 @@ function save(data: Sources['data'], key: string, value: Checkout | null) {
   return written
 }
 
+function output(run: GitRun) {
+  return !('reason' in run) && run.exitCode === 0 ? run.stdout : undefined
+}
+
 export function text(run: GitRun) {
-  return !('reason' in run) && run.exitCode === 0 ? run.stdout.trim() : undefined
+  return output(run)?.trim()
 }
 export async function safe(cli: GitCli, repo: string) {
   const result = await cli.workflowSafe(repo)
@@ -124,9 +128,9 @@ export function workspaces(parts: Sources) {
   }
 
   async function cleanRevision(environment: AbsolutePath, head: string) {
-    const status = await cli.status(environment)
-    if ('reason' in status || status.exitCode !== 0) return false
-    const current = uncommittedOf(status.stdout)
+    const status = output(await cli.status(environment))
+    if (status === undefined) return false
+    const current = uncommittedOf(status)
     return current?.head === head && !current.files.length
   }
 

@@ -74,14 +74,16 @@ export const useReviewChatStore = defineStore('review-chat', () => {
       if (!visible) selected.value = undefined
     }
   )
+  function requestFor(path: string, recipient: string, body: string) {
+    const last = sending.get(path)
+    return last?.body === body && last.recipient === recipient ? last.requestId : crypto.randomUUID()
+  }
+
   async function send(path: string, recipient: string, body: string) {
     if (!recipient || !body.trim() || busy.value.has(path)) return false
     const row = rows.get(path)
     const draft = drafts.get(path)
-    const last = sending.get(path)
-    const requestId =
-      row?.pending?.requestId ??
-      (last?.body === body && last.recipient === recipient ? last.requestId : crypto.randomUUID())
+    const requestId = row?.pending?.requestId ?? requestFor(path, recipient, body)
     sending.set(path, { body, recipient, requestId })
     busy.value.add(path)
     try {

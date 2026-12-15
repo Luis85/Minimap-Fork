@@ -42,6 +42,8 @@ it('verweigert fremde Notizen und veraltete Fassungen, übergibt nur ausgewählt
     route.call(workflow.decide, { path, hash, notes, action: { kind: 'return', task: 'Beheben', selected } }, sender)
   const hash = files.hash.sha256OfText(text)
   const history = () => route.call(workflow.returnHistory, path, sender)
+  const unknown = { path, id: crypto.randomUUID(), head: 'a'.repeat(40) }
+  expect(await route.call(workflow.recheckFiles, unknown, sender)).toBeNull()
   expect(await route.call(workflow.decide, { path, hash, notes, action: { kind: 'accept' } }, sender)).toMatchObject({
     write: { kind: 'refused' }
   })
