@@ -112,12 +112,8 @@ button, input, select, textarea { font: inherit; }
   font-size: var(--text-m); color: var(--muted);
 }
 .title-bar .folder { color: var(--text); font-weight: 600; }
-.title-bar .tabs { display: flex; gap: 2px; margin-inline-start: 12px; }
-.title-bar .tab { padding: 3px 10px; border-radius: var(--radius-m); }
-.title-bar .tab.current { color: var(--text); background: var(--hover); }
 .title-bar .spacer { flex: 1; }
 #undo-slot .button { min-height: 28px; padding: 2px 8px; margin-right: 8px; font-size: var(--text-s); }
-.title-bar .proto-toggle { min-height: 28px; padding: 2px 10px; font-size: var(--text-s); }
 
 .app-view { position: relative; flex: 1; min-height: 0; display: flex; }
 
@@ -453,25 +449,59 @@ details.choice-group-wrap[open] > summary .chev { transform: rotate(90deg); }
 /* Tokens, die der Grundstock oben nicht hat (styles/tokens.css) */
 :root { --frame-blue: #5876ad; --frame-green: #5a8872; --sidebar-row-end: 8px; --sidebar-action-inset: 2px; --red-line: #704849; }
 
-/* Rahmen mit Seitenleiste (EnvironmentView.vue, vereinfacht): 252 px links, rechts der Hauptbereich */
-.app-view { display: grid; grid-template-columns: 252px minmax(0, 1fr); }
-.side { display: flex; flex-direction: column; min-height: 0; padding-top: 10px; background: var(--sidebar); border-right: 1px solid var(--line); }
-.side .side-note { margin: 10px 16px 0; color: var(--hidden); font-size: var(--text-s); }
-.main { position: relative; display: flex; min-width: 0; min-height: 0; }
-
-/* Seitenleiste (SidebarViews.vue) */
-.views { display: flex; flex-direction: column; flex-shrink: 0; padding: 0 var(--sidebar-row-end) 8px 8px; overflow: hidden; }
-.view-line { display: flex; align-items: center; gap: 2px; margin-bottom: 1px; padding-inline-end: var(--sidebar-action-inset); border-radius: var(--radius-s); }
-.view-line:hover { background: var(--hover); }
-.view-line:has(> .view-row[aria-current='page']) { background: var(--selected); }
-.view-row { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; min-height: 30px; padding: 0 8px; color: var(--text); background: none; border: 0; border-radius: var(--radius-s); font: inherit; font-size: var(--text-m); text-align: left; cursor: pointer; }
-.view-row:focus-visible { outline-offset: -2px; }
-.view-row .name { flex: 1; min-width: 0; }
-.view-row .count { flex: none; color: var(--hidden); font-size: var(--text-s); font-variant-numeric: tabular-nums; }
-.view-row .count.status-needs-you { display: inline-flex; align-items: center; gap: 4px; color: var(--status-color); }
-/* NEU: „n zu prüfen“ ist kein Session-Status, also ohne Farbe; das Wort hebt es nur über die bloße Zahl. */
-.view-row .count.to-review { color: var(--muted); }
-
+/* AppRibbon und Bereichsleiste wie in EnvironmentView */
+.app-view { display:grid; grid-template-columns:auto auto minmax(0,1fr); }
+.main { position:relative; display:flex; min-width:0; min-height:0; }
+.title-bar { flex:none; height:41px; padding:0 6px; gap:2px; }
+.title-bar .folder { display:flex; align-items:center; gap:8px; margin-left:14px; font-size:14px; }
+.folder .logo { width:18px; height:18px; }
+.logo-ground { fill:#222b3a; }
+.logo-line { stroke:var(--muted); }
+.app-frame > .frame-footer { box-sizing:border-box; min-height:0; margin:0; display:flex; flex:none; height:30px; gap:6px; padding:0 10px 0 16px; align-items:center; background:var(--sidebar); font-size:var(--text-s); color:var(--muted); border-top:1px solid var(--line); }
+.frame-footer .ui-icon { width:13px; height:13px; }
+.frame-footer .proto-toggle { margin-left:auto; min-height:26px; padding:2px 8px; font-size:12px; }
+.frame-key { border:0; display:flex; align-items:center; justify-content:center; width:32px; height:32px; border-radius:var(--radius-s); background:none; color:var(--muted); padding:0; }
+button.frame-key,button.area-row { cursor:pointer; }
+button.frame-key:hover,button.area-row:hover { background:var(--hover); color:var(--text); }
+.ribbon { display:flex; flex-direction:column; gap:2px; width:44px; padding:8px 5px; background:var(--sidebar); border-right:1px solid var(--line); overflow:auto; }
+.ribbon .frame-key { flex:none; width:100%; min-height:36px; border-radius:7px; }
+.ribbon .ui-icon { width:17px; height:17px; }
+.ribbon .frame-key[aria-current],.ribbon [aria-expanded=true] { color:var(--text); background:var(--selected); }
+.ribbon .ribbon-settings { margin-top:auto; }
+.ribbon.open { width:176px; }
+.ribbon.open .frame-key { justify-content:flex-start; padding:6px 8px; gap:8px; font-size:13px; height:auto; text-align:left; }
+.ribbon small { display:block; font-size:12px; color:var(--muted); }
+.ribbon:not(.open) .frame-key span { display:none; }
+.ribbon:not(.open) .ribbon-toggle svg { transform:rotate(180deg); }
+.side { display:flex; flex-direction:column; width:252px; min-height:0; background:var(--sidebar); border-right:1px solid var(--line); }
+.app-view.folded .side { display:none; }
+.app-view.folded { grid-template-columns:auto minmax(0,1fr); }
+.area-title { display:flex; align-items:center; flex:none; padding:2px 8px 2px 16px; height:38px; color:var(--muted); font-size:12px; }
+.area-title .frame-key { margin-left:auto; }
+.area-title button { display:flex; align-items:center; gap:4px; background:none; color:inherit; border:none; padding:0; cursor:pointer; }
+.area-title button:hover { color:var(--text); }
+.area-list { padding:2px 8px 8px; overflow:auto; }
+.area-row { width:100%; display:flex; align-items:center; gap:6px; min-height:32px; padding:5px 8px; text-align:left; border:none; border-radius:4px; background:none; color:var(--text); font-size:13px; }
+.area-row span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.area-row small { margin-left:auto; color:var(--muted); font-size:12px; }
+.area-row[aria-current] { background:var(--selected); }
+.app-view:has(.review-chat:not([hidden])) { grid-template-columns:auto auto minmax(0,1fr) clamp(340px,28vw,430px); }
+.app-view.folded:has(.review-chat:not([hidden])) { grid-template-columns:auto minmax(0,1fr) clamp(340px,28vw,430px); }
+@media (max-width:1260px) {
+  .app-view:has(.review-chat:not([hidden])) .side { display:none; }
+  .app-view:has(.review-chat:not([hidden])) { grid-template-columns:auto minmax(0,1fr) 350px; }
+}
+@media (max-width:900px) {
+  .app-view:has(.review-chat:not([hidden])),.app-view.folded:has(.review-chat:not([hidden])) { grid-template-columns:auto minmax(0,1fr); }
+  .app-view:not(.folded) .side { position:absolute; inset:0 auto 0 44px; z-index:7; }
+  .app-view:has(.ribbon.open) .side { left:176px; }
+  .app-view { grid-template-columns:auto minmax(0,1fr); }
+  .review-chat:not([hidden]) { position:absolute; z-index:8; inset:0 0 0 auto; width:min(390px,100%); }
+}
+.backlog-find { display:block; margin-top:20px; width:min(360px,100%); padding:7px 9px; background:var(--inset); color:var(--text); border:1px solid var(--field-line); border-radius:var(--radius-m); font:inherit; font-size:13px; }
+.backlog-find::placeholder { color:var(--muted); }
+.backlog-empty + .section, .backlog-results { margin-top:12px; }
+.backlog-results[hidden],.epic-card[hidden] { display:none; }
 /* ---------- Prüfliste (NEU, pruefliste/01) ---------- */
 .review-list { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; border: 1px solid var(--line); border-radius: var(--radius-m); overflow: hidden; }
 .review-list li + li { border-top: 1px solid var(--line); }
@@ -503,10 +533,10 @@ details.choice-group-wrap[open] > summary .chev { transform: rotate(90deg); }
 /* Eigene Prüfseite (verified-delivery/04). Rahmen wie Feature Backlog. */
 .review-page { min-width: 0; }
 .review-page > header { flex: none; }
-.review-page .crumbs { color: var(--muted); font-size: var(--text-m); }
+.review-page .crumbs { color: var(--muted); font-size: var(--text-base); }
 .review-page .title-row { align-items: center; }
-.review-page .ticket-number { color: var(--muted); font-weight: 500; }
-.review-page .review-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 5px; color: var(--muted); font-size: var(--text-s); }
+.review-page .ticket-number { color: var(--muted); font-weight: inherit; }
+.review-page .review-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; color: var(--muted); font-size: var(--text-s); }
 .review-meta span { display: inline-flex; gap: 5px; align-items: center; }
 .review-meta code, .evidence code, .review-note code { font: var(--text-s) var(--mono); }
 .review-tabs { display: flex; flex: none; gap: 24px; padding: 0 var(--page-inline); border-bottom: 1px solid var(--line); overflow-x: auto; }
@@ -558,7 +588,7 @@ details.choice-group-wrap[open] > summary .chev { transform: rotate(90deg); }
 .proof-entry .source { color: var(--muted); font-weight: 600; font-size: var(--text-s); }
 .proof-entry code { color: var(--hidden); }
 /* Auf flachen Fenstern zuerst die Abstände verkleinern, nicht den Text. */
-@media (max-height: 820px) {
+@media (max-height: 700px) {
   .workflow .review-page > header { padding-block: 6px; }
   .review-page .review-tabs button { padding-block: 7px; }
   .review-page .review-context { padding-top: 12px; margin-bottom: 0; }
@@ -567,7 +597,7 @@ details.choice-group-wrap[open] > summary .chev { transform: rotate(90deg); }
   .criterion-copy p { line-height: 20px; }
   .criterion-copy .evidence { margin-top: 2px; }
 }
-@container workflow (max-width: 880px) {
+@container workflow (max-width: 900px) {
   .review-context:has(.brief + .review-verdict) { grid-template-columns: minmax(0, 1fr); }
   .review-context { margin-bottom: 2px; }
   @media (min-height: 821px) { .review-criteria li { padding-block: 9px; } }
@@ -1050,18 +1080,12 @@ small.check-hint {
   .diff-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
   .diff-files { max-height: min(220px, 26vh); border-right: 0; border-bottom: 1px solid var(--line); }
 }
-@media (max-width: 900px) {
-  .app-view { grid-template-columns: minmax(0, 1fr); }
-  .side { display: none; }
-}
-
 /* Gegen Regeln des Grundstocks (Übersicht), die hier nicht gelten sollen */
 .tile > .heading { flex: none; min-width: 0; }
 .workflow-page { flex: 1; }
 
 /* Prüfchat rechts. Kopf und Verlauf aus InboxConversation.vue, Nachrichten
    aus InboxMessageRow.vue, Eingabe aus InboxComposer.vue, auf den Chat begrenzt. */
-.app-view:has(.review-chat:not([hidden])) { grid-template-columns: 252px minmax(0, 1fr) clamp(340px, 28vw, 430px); }
 .review-chat { min-width: 0; min-height: 0; background: var(--sidebar); border-left: 1px solid var(--line); }
 .review-chat:not([hidden]) { display: flex; flex-direction: column; }
 .review-tabs .chat-toggle { align-items: center; gap: 5px; margin-left: auto; }
@@ -1097,14 +1121,6 @@ small.check-hint {
 .note-group .line-note { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
 .note-group .line-note .chat-link { margin-right: 6px; }
 .note-group .line-note .review-note { min-width: 0; }
-@media (max-width: 1210px) {
-  .app-view:has(.review-chat:not([hidden])) { grid-template-columns: minmax(0,1fr) 350px; }
-  .app-view:has(.review-chat:not([hidden])) .side { display: none; }
-}
-@media (max-width: 880px) {
-  .app-view:has(.review-chat:not([hidden])) { grid-template-columns: minmax(0,1fr); }
-  .review-chat:not([hidden]) { position: absolute; z-index: 8; inset: 0 0 0 auto; width: min(390px,100%); }
-}
 @container workflow (max-width: 790px) {
   .review-tabs { flex-wrap: wrap; column-gap: 12px; row-gap: 0; }
   .review-tabs button { gap: 5px; }
@@ -1130,12 +1146,6 @@ small.check-hint {
 .audit-links .button:hover:not(:disabled) { background:none; }
 .inline-link:hover, .audit-links button:hover { color: var(--accent); text-decoration: underline; }
 .audit-links .ui-icon { width: 14px; height: 14px; }
-.audit-meter { display: flex; gap: 3px; margin: 9px 0; }
-.audit-meter i { flex: 1; background: var(--line-strong); height: 5px; border-radius: var(--radius-s); }
-.audit-meter .ok { background: var(--accent); }
-.audit-meter .running { background: var(--blue); }
-.audit-meter .failed { background: var(--red); }
-.audit-meter .reported { background: var(--muted); }
 .review-page .compact, .note-state button, .demo-states .button, .wide .actions button { padding: 4px 9px; font-size: var(--text-m); min-height: 30px; }
 .review-criteria li { grid-template-columns: 121px minmax(0,1fr) auto; gap: 8px 14px; padding-block: 14px; }
 .review-criteria .failed { color: var(--red); font-weight: 600; }
@@ -1290,7 +1300,7 @@ small.check-hint {
 .decision-heading h2 { margin: 0; font-size: var(--text-l); line-height: 1.4; color: var(--text); }
 .decision-heading .guard-failure { color: var(--red); }
 .decision-heading .button { margin-left: auto; }
-.review-page .audit-meter { margin: 10px 0 2px; }
+.review-meta progress { width:98px; height:6px; accent-color:var(--green); }
 .review-page details.fold-block { margin: 0; border-bottom: 1px solid var(--line); }
 .review-page .fold-block > summary { padding: 12px 0; }
 .review-page .fold-block > summary:hover { color: var(--text); }
@@ -1337,7 +1347,7 @@ small.check-hint {
 .guide-head .button, .series-entry.button, .series-entry .button, .capture-tools .button {
   min-height: 28px; padding: 3px 8px; font-size: var(--text-m);
 }
-.review-tabs [data-guide-start] { margin-left:auto; color:var(--accent); align-items:center; gap:4px; font-size:var(--text-m); }
+.review-tabs [data-guide-start] { margin-left:auto; color:var(--accent); align-items:center; gap:4px; font:inherit; }
 .review-tabs [data-guide-start]:hover { color:var(--text); text-decoration:underline; text-underline-offset:3px; }
 .review-tabs [data-guide-start] + .chat-toggle { margin-left:0; }
 @container workflow (max-width: 550px) {
@@ -1509,21 +1519,50 @@ small.check-hint {
     <symbol id="i-note" viewBox="0 0 20 20"><path d="M4 4h12v9l-3 3H4V4Zm9 12v-3h3M7 8h6M7 11h4"/></symbol>
     <symbol id="i-archive" viewBox="0 0 20 20"><path d="M3 4h14v3H3V4Zm1 3v9h12V7M8 10h4"/></symbol>
     <symbol id="i-ticket" viewBox="0 0 20 20"><path d="M3 6h14v3a1.5 1.5 0 0 0 0 3v3H3v-3a1.5 1.5 0 0 0 0-3V6Z"/></symbol>
+<symbol id="i-ribbon-workspace" viewBox="0 0 20 20"><path d="M4 3.5h12a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-11a1 1 0 0 1 1-1ZM10 3.5v13"></path></symbol>
+<symbol id="i-ribbon-sessions" viewBox="0 0 20 20"><path d="M3.5 3.5h5v5h-5zm8 0h5v5h-5zm-8 8h5v5h-5zm8 0h5v5h-5z"></path></symbol>
+<symbol id="i-ribbon-features" viewBox="0 0 20 20"><path d="M4.5 3h11a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM7.5 3v14m5-14v14"></path></symbol>
+<symbol id="i-ribbon-inbox" viewBox="0 0 20 20"><path d="M3 11.5 5 4.5h10l2 7v4a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-4Zm0 0h4l1 2h4l1-2h4"></path></symbol>
+<symbol id="i-ribbon-workflows" viewBox="0 0 20 20"><path d="M3.5 4h5v4h-5zM11.5 12h5v4h-5zM6 8v2.5a1.5 1.5 0 0 0 1.5 1.5h4"></path></symbol>
+<symbol id="i-ribbon-explorer" viewBox="0 0 20 20"><path d="M2.5 15.5v-10a1 1 0 0 1 1-1h4l2 2h7a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1Z"></path></symbol>
+<symbol id="i-ribbon-worktrees" viewBox="0 0 20 20"><path d="M6 2.5a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6ZM6 13.9a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6ZM14 5.5a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6ZM6 6.1v7.8M14 9.1v.4a2.5 2.5 0 0 1-2.5 2.5H9a3 3 0 0 0-3 3"></path></symbol>
+<symbol id="i-ribbon-studio" viewBox="0 0 20 20"><path d="M3 4h14v9.5H3zM7.5 16.5h5M10 13.5v3M7 9.5l2-2 1.5 1.5 2.5-2.5"></path></symbol>
+<symbol id="i-ribbon-settings" viewBox="0 0 20 20"><path d="M3 5h14M3 10h14M3 15h14M7 3v4m6 1v4m-5 1v4"></path></symbol>
+<symbol id="i-ribbon-toggle" viewBox="0 0 20 20"><path d="m12 5-5 5 5 5"></path></symbol>
+<symbol id="i-bar-menu" viewBox="0 0 20 20"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13"></path></symbol>
+<symbol id="i-bar-leftpanel" viewBox="0 0 20 20"><path d="M4.5 3.5h11a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2ZM7 4v12"></path></symbol>
+<symbol id="i-bar-previous" viewBox="0 0 20 20"><path d="M16 10H4m5 5-5-5 5-5"></path></symbol>
+<symbol id="i-bar-next" viewBox="0 0 20 20"><path d="M4 10h11m-5-5 5 5-5 5"></path></symbol>
+<symbol id="i-bar-project" viewBox="0 0 512 512"><rect class="logo-ground" width="512" height="512" rx="120"></rect><g fill="none" stroke-linecap="round" stroke-width="46"><path class="logo-line" d="M110 104h196"></path><path d="M160 218h170" stroke="var(--accent)"></path><path d="M160 294h214" stroke="var(--amber)"></path><path class="logo-line" d="M110 408h236"></path></g><rect x="84" y="164" width="344" height="184" rx="44" fill="var(--accent)" fill-opacity="0.12" stroke="var(--accent)" stroke-width="24"></rect></symbol>
+<symbol id="i-bar-search" viewBox="0 0 20 20"><path d="M8.5 3.8a4.7 4.7 0 1 0 0 9.4 4.7 4.7 0 0 0 0-9.4ZM12 12l4 4"></path></symbol>
+<symbol id="i-bar-rightpanel" viewBox="0 0 20 20"><path d="M4.5 3.5h11a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2ZM7 4v12"></path></symbol>
+<symbol id="i-bar-config" viewBox="0 0 20 20"><path d="M3 5h14M3 10h14M3 15h14M7 3v4m6 1v4m-5 1v4"></path></symbol>
+<symbol id="i-bar-epic" viewBox="0 0 20 20"><path d="m10 3 7 4-7 4-7-4 7-4ZM3 10l7 4 7-4"></path></symbol>
   </defs>
 </svg>
 
 <div class="app-frame">
   <div class="title-bar">
-    <span class="folder">Minimap</span>
+    <span class="frame-key"  title="Menü" aria-label="Menü"><svg class="ui-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-bar-menu"/></svg></span>
+    <button class="frame-key" data-fold aria-controls="side" title="Seitenleiste umschalten" aria-label="Seitenleiste umschalten"><svg class="ui-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-bar-leftpanel"/></svg></button>
+    <button class="frame-key" data-previous data-nav="backlog" title="Zurück zur Prüfliste" aria-label="Zurück zur Prüfliste"><svg class="ui-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-bar-previous"/></svg></button>
+    <span class="frame-key" style="opacity:.4" title="Vor" aria-label="Vor"><svg class="ui-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-bar-next"/></svg></span>
+    <span class="folder"><svg class="logo"><use href="#i-bar-project"/></svg>Minimap<svg class="ui-icon" fill="none" stroke="var(--muted)" stroke-width="1.45"><use href="#i-down"/></svg></span>
     <span class="spacer"></span>
     <span id="undo-slot" role="status"></span>
-    <button type="button" class="button quiet proto-toggle" id="proto-toggle" aria-expanded="false" aria-controls="proto-panel">Prototyp</button>
+    <button class="frame-key" data-find title="Suchen" aria-label="Suchen"><svg class="ui-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-bar-search"/></svg></button>
+    <button class="frame-key" data-panel-chat title="Rechte Seitenleiste" aria-label="Rechte Seitenleiste"><svg class="ui-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-bar-rightpanel"/></svg></button>
   </div>
   <main class="app-view">
+    <nav class="ribbon" id="environment-ribbon" aria-label="Bereiche"></nav>
     <aside class="side" id="side"></aside>
     <div class="main" id="app"></div>
     <aside class="review-chat" id="review-chat" aria-label="Inbox" hidden></aside>
   </main>
+  <footer class="frame-footer">
+    <svg class="ui-icon" fill="none" stroke="currentColor" stroke-width="1.45"><use href="#i-ribbon-explorer"/></svg>C:\Projects\Minimap
+    <button type="button" class="button quiet proto-toggle" id="proto-toggle" aria-expanded="false" aria-controls="proto-panel">Prototyp</button>
+  </footer>
 </div>
 
 <aside class="proto-panel" id="proto-panel" aria-label="Prototyp-Steuerung" hidden>
@@ -2374,23 +2413,76 @@ function staleLabel() { return '<span class="proof-word stale">Veraltet</span>' 
 function noteStale(n) { return S.opts.stale && n.id === 'n1' }
 
 /* ---------- Bausteine ---------- */
-function sideNav() {
+const frame = document.querySelector('.app-view')
+const ribbon = document.getElementById('environment-ribbon')
+frame.classList.toggle('folded', matchMedia('(max-width:900px)').matches)
+function frameNav() {
   const count = reviewList().length
-  const needs = S.opts.needs ? 1 : 0
-  /* Wer dich braucht, geht vor: „braucht dich“ (amber) steht statt „zu prüfen“, wie heute an „Features“. */
-  const backlogCount = needs
-    ? `<span class="count status-needs-you status-word">braucht dich</span>`
-    : count
-      ? `<span class="count to-review">${count} zu prüfen</span>`
-      : `<span class="count">28</span>`
-  const line = (view, name, count) => `<div class="view-line"><button type="button" class="view-row" data-nav="${view}" ${S.view === view || (view === 'backlog' && S.view === 'review') ? 'aria-current="page"' : ''}><span class="name">${name}</span>${count}</button></div>`
-  return `<nav class="views" aria-label="Ansichten">
-    ${line('workspace', 'Workspace', '<span class="count">2</span>')}
-    ${line('sessions', 'Alle Sessions', `<span class="count">${SESSIONS0.length + needs}</span>`)}
-    ${line('backlog', 'Feature Backlog', backlogCount)}
-    ${line('inbox', 'Inbox', '')}
-  </nav>`
+  const label = S.opts.needs ? 'braucht dich' : count ? count+' zu prüfen' : ''
+  const open = ribbon.classList.contains('open')
+  const entries = [
+    ['workspace','Workspace'], ['sessions','Sessions',SESSIONS0.length], ['features','Feature Backlog',label],
+    ['inbox','Inbox'], ['workflows','Workflows'], ['explorer','Dateien'], ['worktrees','Worktrees'],
+    ['studio','Studio'], ['settings','Einstellungen'], ['toggle',open?'Leiste einklappen':'Leiste ausklappen']
+  ]
+  ribbon.innerHTML = entries.map(([id,name,word])=>{
+    const nav = {sessions:'sessions',features:'backlog',inbox:'inbox'}[id]
+    const tag = nav || id==='toggle' ? 'button' : 'span'
+    const selected = id===(S.view==='sessions'?'sessions':'features')
+    const action = nav ? 'data-nav="'+nav+'"' : id==='toggle'?'data-ribbon-toggle':''
+    const title = name+(word?' · '+word:'')
+    return `<${tag} class="frame-key ribbon-${id}" ${action} title="${title}" aria-label="${title}" ${selected?'aria-current="page"':''}>${icon('ribbon-'+id)}<span>${name}${word?'<small>'+word+'</small>':''}</span></${tag}>`
+  }).join('')
+  const folded = frame.classList.contains('folded')
+  document.querySelector('[data-fold]').setAttribute('aria-expanded',String(!folded))
+  const back = S.view==='review'||S.view==='finished'
+  const previous = document.querySelector('[data-previous]')
+  previous.disabled = !back
+  previous.style.opacity = back?'1':'.4'
+  document.getElementById('side').innerHTML = sideNav(back)
 }
+
+function sideNav(back) {
+  const sessions = S.view==='sessions'
+  const tickets = reviewList()
+  const heading = sessions?'Sessions':back?`<button data-nav="backlog">${icon('back')} Feature Backlog</button>`:'Feature Backlog'
+  const rows = sessions ? SESSIONS0.map(s=>[s.title,tickets.some(t=>t.id===s.ticket)?s.ticket:null]) : [...new Set(tickets.map(t=>t.feature))]
+    .sort((a,b)=>featureTitle(a).localeCompare(featureTitle(b),'de'))
+    .map(f=>[featureTitle(f),null,f])
+  return `<div class="area-title">${heading}<span class="frame-key">${icon('plus')}</span></div>
+    <div class="area-list">${rows.map(([name,ticket,f])=>{
+      const list = f ? tickets.filter(t=>t.feature===f) : []
+      const action = ticket ? 'data-open-ticket="'+esc(ticket)+'"' : f ? 'data-area="'+esc(f)+'"' : ''
+      const tag = action?'button':'div'
+      return `<${tag} class="area-row" ${action} ${f && S.ticket?.startsWith(f+'/')?'aria-current="page"':''}><span>${esc(name)}</span>${list.length?'<small>'+list.length+'</small>':''}</${tag}>`
+    }).join('')}</div>`
+}
+function searchBacklog(query) {
+  const term=query.trim().toLocaleLowerCase('de')
+  const found = term ? reviewList().filter(t=>[featureTitle(t.feature),titleOf(t),'#'+t.num].join(' ').toLocaleLowerCase('de').includes(term)) : []
+  const results = app.querySelector('.backlog-results')
+  results.innerHTML = found.map(reviewRow).join('')
+  results.hidden = !found.length
+  let epics = 0
+  for (const card of app.querySelectorAll('.epic-card')) {
+    card.closest('li').hidden=!card.textContent.toLocaleLowerCase('de').includes(term)
+    if (!card.closest('li').hidden) epics++
+  }
+  app.querySelector('.backlog-empty').hidden = !term || epics>0 || found.length>0
+}
+document.addEventListener('input',e=>{ if(e.target.matches('.backlog-find')) searchBacklog(e.target.value) })
+document.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='f'&&app.querySelector('.backlog-find')&&!document.querySelector('dialog[open]')){
+    e.preventDefault()
+    app.querySelector('.backlog-find').select()
+  }
+})
+ribbon.addEventListener('keydown',e=>{
+  if(!['ArrowUp','ArrowDown'].includes(e.key))return
+  const keys=[...ribbon.querySelectorAll('button')]
+  e.preventDefault()
+  keys[(keys.indexOf(e.target)+(e.key==='ArrowDown'?1:-1)+keys.length)%keys.length].focus()
+})
 
 function reviewRow(t) {
   const s = proofSummary(t)
@@ -2441,8 +2533,8 @@ function reviewSection() {
 
 function epicsStub() {
   const epic = (title, desc, state) => `<li><div class="epic-card" role="presentation"><div class="epic-head">
-    <span class="epic-glyph">${icon('ticket')}</span>
-    <span class="label"><span class="epic-title"><strong>${esc(title)}</strong></span><span class="description">${esc(desc)}</span></span>
+    <span class="epic-glyph">${icon('bar-epic')}</span>
+    <span class="label"><span class="epic-title"><strong>${esc(title)}</strong> <small>Epic</small></span><span class="description">${esc(desc)}</span></span>
     <span class="epic-state">${esc(state)}</span><span></span></div></div></li>`
   return section('epics', 'Epics', 6, `<ul class="feature-list">
     ${epic('Prüfen und Abnehmen', 'Agentenarbeit in Minimap prüfen und abnehmen: sehen, was zu prüfen ist, was sich geändert hat und was belegt ist.', '3 Features · 2 von 13 Tickets geschlossen')}
@@ -2454,9 +2546,10 @@ function epicsStub() {
 /* ---------- Seiten ---------- */
 function backlogPage() {
   return `<div class="workflow"><div class="workflow-page">
-    <header><div class="title-row"><div class="heading"><h1 id="page-title" tabindex="-1">Feature Backlog</h1></div>
-    <div class="actions"><button type="button" class="button">${icon('plus')} Neues Epic</button><button type="button" class="button">${icon('plus')} Neues Feature</button></div></div></header>
-    <div class="body">${reviewSection()}${bugSection()}${epicsStub()}</div>
+    <header><div class="title-row"><div class="heading"><h1 id="page-title" tabindex="-1">Feature Backlog</h1>
+    <p class="meta"><code>.scratch/</code> · 6 Epics · ${Object.keys(FEATURE_TITLES).length} Features · ${reviewList().length} zu prüfen</p></div>
+    <div class="actions"><button type="button" class="button quiet">${icon('bar-epic')} Neues Epic</button><button type="button" class="button">${icon('plus')} Neues Feature</button></div></div></header>
+    <div class="body">${reviewSection()}${bugSection()}<input type="search" class="backlog-find" aria-label="Features und Epics suchen" placeholder="Features und Epics suchen"><ul class="review-list backlog-results" hidden></ul><p class="backlog-empty" role="status" hidden>Keine Treffer</p>${epicsStub()}</div>
   </div></div>`
 }
 
@@ -2573,10 +2666,9 @@ function reviewDecisions(t,s,d) {
   const newMessages = round ? newAnswers(t) : 0
   return `<section class="exceptions" aria-label="Entscheidung">
     <div class="decision-heading" role="status"><h2 class="${d.guard==='failed'?'guard-failure':''}">${heading}</h2>
-      ${s.total ? `<span>${s.ok} von ${s.total} ${s.manual?'geprüft · '+s.manual+' manuell':'nachgewiesen'}</span>` : ''}
+      ${s.manual ? `<span>${s.manual} manuell bestätigt</span>` : ''}
       ${d.primary==='work' ? button('work','data-finish-work','Nacharbeit simulieren') : ''}
     </div>
-    ${s.total ? `<div class="audit-meter" aria-hidden="true">${s.states.map(st=>`<i class="${st}"></i>`).join('')}</div>` : ''}
     ${bugLinks(t)}
     ${decisions.length ? list(decisions) : ''}
     ${S.confirmed?.ticket===t.id && active ? undoConfirmation() : ''}
@@ -3010,25 +3102,25 @@ function reviewActions(t) {
        ${next ? `<button class="button" data-open-ticket="${esc(next.id)}">Nächstes Ticket ${icon('arrow')}</button>` : ''}</div>`
 }
 function reviewPage(t) {
+  const summary = proofSummary(t)
   const wt = worktreeOf(t)
   const ch = changesOf(t)
   const notes = openNotes(t)
   const active = columnOf(t)==='verify'
   const current = S.diff !== null ? 'changes' : S.notesOpen ? 'notes' : S.bookOpen ? 'runbook' : 'overview'
   const tab = (id, label) => `<button data-review="${id}" ${current === id ? 'aria-current="page"' : ''}>${label}</button>`
-  const delta = ch.files ? `<span class="amount">${ch.files}</span><span class="delta"><span class="added">+${ch.add}</span> <span class="deleted">−${ch.del}</span></span>` : ''
+  const delta = ch.files ? `<span class="amount">${ch.files}</span><span class="delta"><span class="added">+${ch.add}</span> <span class="deleted">−${ch.del}</span></span>` : ch.word ? `<span class="amount">${esc(ch.word)}</span>` : ''
   const content = current === 'changes' ? diffPane(t)
     : current === 'notes' ? reviewNotes(ticketNotes(t), !!ch.files)
     : current === 'runbook' ? runbookPage(t) : reviewOverview(t)
-  return `<div class="workflow"><div class="workflow-page with-back review-page">
+  return `<div class="workflow"><div class="workflow-page review-page">
     <header>
-      <div class="guide-head"><nav class="crumbs"><button class="button quiet" data-nav="backlog">${icon('back')} Feature Backlog</button>
-        <span class="sep">/</span> ${esc(featureTitle(t.feature))}</nav>
+      <div class="guide-head"><nav class="crumbs">${esc(t.feature)} / Ticket prüfen</nav>
       </div>
       <div class="title-row"><div class="heading"><h1 id="ticket-title" tabindex="-1"><span class="ticket-number">#${esc(t.num)}</span> ${esc(titleOf(t))}</h1></div>
       </div>
       <div class="review-meta">
-        ${active ? `<span>Verify · seit ${waited(t.wait)}</span>` : ''}
+        ${active ? `<span>${summary.ok} nachgewiesen, ${summary.reported} gemeldet, ${summary.issues} Klärungsbedarf</span><progress aria-label="Nachgewiesen" value="${summary.ok}" max="${summary.total||1}"></progress>` : ''}
         ${wt ? `<span>${icon('branch')} ${esc(wt.name)} <code>${esc(wt.head)}</code></span>` : ''}
         ${wt?.open ? `<span>${plural(wt.open, 'offene Änderung', 'offene Änderungen')}</span>` : ''}
         ${ch.word ? `<span>${esc(ch.word)}</span>` : ''}
@@ -3037,9 +3129,9 @@ function reviewPage(t) {
     <nav class="review-tabs" aria-label="Ticket prüfen">
       ${tab('overview', 'Abnahme')}
       ${tab('changes', '<span>Änderungen</span>' + delta)}
-      ${tab('notes', `Prüfnotizen <span class="amount">${notes.length}</span>`)}
+      ${tab('notes', notes.length ? `Prüfnotizen <span class="amount">${notes.length}</span>` : 'Prüfnotizen')}
       ${tab('runbook', 'Runbook')}
-      ${active ? `<button data-guide-start>${S.guides[t.id] && current==='changes' ? icon('back')+' Zurück zur Prüfung' : (inSeries()?'Zur Serie':S.guides[t.id]?'Geführt fortsetzen':'Geführt prüfen')+' '+icon('right')}</button>` : ''}
+      ${active ? `<button data-guide-start>${S.guides[t.id] && current==='changes' ? icon('back')+' Zurück zur Prüfung' : (inSeries()?'Zur Serie':S.guides[t.id]?'Fortsetzen':'Geführt prüfen')}</button>` : ''}
       ${S.chats[t.id] ? `<button class="chat-toggle" data-ticket-chat aria-controls="review-chat" aria-expanded="${S.chat === t.id}">${icon('note')} Chat</button>` : ''}
     </nav>
     ${content}
@@ -3282,7 +3374,7 @@ function sessionsPage() {
 /* ---------- Rendern ---------- */
 /* Pro Ticket ein Chat. Notizen erzeugen keine Zustellung. */
 const chatPane = document.getElementById('review-chat')
-const overlayChat = matchMedia('(max-width: 880px)')
+const overlayChat = matchMedia('(max-width: 900px)')
 function chatLayout() {
   app.inert = overlayChat.matches && !chatPane.hidden
 }
@@ -3320,6 +3412,7 @@ function chatTimeline(t, thread) {
 }
 function renderChat() {
   const id = S.chat
+  for(const key of document.querySelectorAll('[data-panel-chat],.ribbon-inbox')) key.setAttribute('aria-expanded',String(!!id))
   chatPane.hidden = !id
   document.querySelector('[data-answer-chat]').disabled = !S.chats[id]?.messages.some((m) => m.agent && !m.answered)
   chatLayout()
@@ -3393,7 +3486,7 @@ function render() {
   const away = S.undo && (S.view !== 'review' || S.undo.ticket !== S.ticket)
   document.getElementById('undo-slot').innerHTML = away
     ? `#${esc(ticketById(S.undo.ticket).num)} abgenommen · ${act('data-undo','Rückgängig')}` : ''
-  document.getElementById('side').innerHTML = sideNav()
+  frameNav()
   renderChat()
   if (S.view === 'finished') { app.innerHTML = finishPage(); return syncHash() }
   if (S.view === 'sessions') { app.innerHTML = sessionsPage(); return syncHash() }
@@ -3497,7 +3590,7 @@ function seriesEntry() {
   if (batch?.ids.some(id => columnOf(ticketById(id)) === 'verify')) {
     return `<div class="series-entry">${act('data-series-setup','Neue Auswahl')}${act('data-resume-series','Prüfung fortsetzen')}</div>`
   }
-  return '<button class="button compact series-entry" data-series-setup>Prüfung starten '+icon('arrow')+'</button>'
+  return '<button class="button quiet series-entry" data-series-setup>Prüfung starten</button>'
 }
 function seriesSetup() {
   const list = reviewList()
@@ -3686,10 +3779,9 @@ function guidePage(t) {
   const demo = item?.id==='c2' && !item.resolved && item.kind==='Abweichung'
   const noteCount = item ? ticketNotes(t).filter(n=>n.context?.key===item.id).length : 0
   const context=item ? contextRef(t,item.ref,item.id) : null
-  return `<div class="workflow"><div class="workflow-page with-back review-page guided">
+  return `<div class="workflow"><div class="workflow-page review-page guided">
     <header>
-      <div class="guide-head"><nav class="crumbs"><button class="button quiet" data-nav="backlog">${icon('back')} Feature Backlog</button>
-        <span class="sep">/</span> ${esc(featureTitle(t.feature))}</nav>
+      <div class="guide-head"><nav class="crumbs">${esc(t.feature)} / Ticket prüfen</nav>
         <div class="guide-session"><span role="status" data-guide-status>${batch?'Ticket '+(batch.index+1)+' von '+batch.ids.length:'Geführte Prüfung'}</span>
         ${act('data-guide-pause','Pausieren')}</div></div>
       <div class="title-row"><div class="heading"><h1 id="ticket-title" tabindex="-1"><span class="ticket-number">#${esc(t.num)}</span> ${esc(titleOf(t))}</h1></div>
@@ -4188,6 +4280,36 @@ document.addEventListener('click', (e) => {
   const el = e.target.closest('button')
   if (!el) return
   const d = el.dataset
+  if ('fold' in d) {
+    if (S.chat && frame.clientWidth<=1260) showChat(null)
+    frame.classList.toggle('folded')
+    frameNav()
+    return
+  }
+  if ('ribbonToggle' in d) { ribbon.classList.toggle('open'); frameNav(); ribbon.querySelector('[data-ribbon-toggle]').focus(); return }
+  if ('panelChat' in d) { showChat(S.chat ? null : S.chats[S.ticket] ? S.ticket : 'list'); return }
+  if (d.area || 'find' in d) {
+    if (frame.clientWidth<=900) frame.classList.add('folded')
+    if (d.area) {
+      const tickets = reviewList().filter(t=>t.feature===d.area)
+      if (tickets.length===1) {
+        if (S.guided) leaveGuide()
+        rememberReading()
+        openTicket(tickets[0].id)
+        return
+      }
+    }
+    if (S.view!=='backlog') ribbon.querySelector('[data-nav=backlog]').click()
+    if (S.chat) showChat(null)
+    const field = app.querySelector('.backlog-find')
+    if (d.area && field) {
+      field.value = featureTitle(d.area)
+      searchBacklog(field.value)
+    }
+    field?.focus()
+    field?.scrollIntoView({block:'center'})
+    return
+  }
   if (d.bugId) { showBug(S.bugs.find(b=>b.id===d.bugId)); return }
   if (guideAction(d,el)) return
   if (S.guided && ('jumpNotes' in d || 'flagScope' in d || 'finding' in d)) {
@@ -4218,6 +4340,7 @@ document.addEventListener('click', (e) => {
   if (d.nav) {
     if (!['backlog', 'sessions'].includes(d.nav)) return
     const id = S.ticket
+    if (frame.clientWidth<=900) frame.classList.add('folded')
     if (S.guided) leaveGuide()
     S.guided=false
     if (S.series) S.series.active=false
@@ -4228,7 +4351,12 @@ document.addEventListener('click', (e) => {
     else if (d.nav === 'backlog' && id) app.querySelector(`[data-open-ticket="${CSS.escape(id)}"]`)?.focus({ preventScroll: true })
     return
   }
-  if (d.openTicket) { rememberReading(); openTicket(d.openTicket); return }
+  if (d.openTicket) {
+    if (frame.clientWidth<=900) frame.classList.add('folded')
+    rememberReading()
+    openTicket(d.openTicket)
+    return
+  }
   if (d.collapse || 'expand' in d) {
     const id = d.collapse
     S.backlogTop = app.querySelector('.body').scrollTop
