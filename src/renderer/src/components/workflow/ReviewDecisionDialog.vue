@@ -3,6 +3,7 @@ import { useReviewChatStore } from '../../stores/review-chat'
 import ReviewWaiting from './ReviewWaiting.vue'
 import { computed, ref, shallowRef, nextTick, watch, onBeforeUnmount, useTemplateRef } from 'vue'
 import { useMessages, currentLanguage } from '../../composables/use-i18n'
+import { manualCount } from '../../workflow/guide-points'
 import { useReviewActionsStore } from '../../stores/review-actions'
 import { acceptanceWarnings, reviewStand, type ReviewContext } from '../../workflow/review-actions'
 import { noteLabel } from '../../../../shared/workflow/review-write'
@@ -44,6 +45,7 @@ const ticket = shallowRef(props.context.ticket)
 const stand = ref(reviewStand(props.context))
 const options = computed(() => props.context.notes.notes.filter((note) => note.status !== 'done'))
 const selected = ref(props.context.notes.selection.map((note) => note.id))
+const manual = computed(() => manualCount(props.context.decision))
 const warnings = computed(() => acceptanceWarnings(props.context.decision, options.value))
 const blocked = computed(() => committing.value || (returning ? !task.value.trim() : props.running))
 const title = computed(() =>
@@ -100,6 +102,7 @@ async function submit() {
     <div class="decision-body">
       <strong>#{{ ticket.number }} {{ ticket.title }}</strong>
       <div class="stand">{{ words.stand }} · {{ stand }}</div>
+      <div v-if="manual" class="manual-count">{{ t.workflow.guide.manual(manual, context.decision.rows.length) }}</div>
       <ReviewWaiting :path="ticket.path" @open="openQuestion" />
       <template v-if="returning">
         <label class="field"

@@ -1,0 +1,122 @@
+import type { Ticket } from '../../../shared/workflow/model'
+import type { ReviewNote } from '../../../shared/workflow/review-notes'
+import type { ReviewOverview } from '../../../shared/workflow/review-overview'
+import { isFullHash } from '../../../shared/git/history'
+import type { ExtraChange } from '../composables/use-extra-changes'
+import { m } from '../composables/use-i18n'
+
+type Row = ReviewOverview['open'][number]
+type Reason = ReviewOverview['decision']['reasons'][number]
+export interface GuidePoint {
+  id: string
+  revision: string
+  title: string
+  expected: string
+  observed: string
+  anchor: Extract<ReviewNote['anchor'], { key: string }>
+  reason: Reason
+  index?: number
+  row?: Row
+  extra?: ExtraChange
+  confirmation?: string | undefined
+}
+
+/** Nur ein ausdrücklich manuell prüfbarer oder bislang unbelegter Punkt am sauberen Stand. */
+export function manualKey(row: Row, head: string | null) {
+  const { criterion, evidence, reasons } = row
+  if (!head || !isFullHash(head) || !criterion.checked || row.verdict === 'verified') return
+  if (criterion.plan && criterion.plan.reference.kind !== 'manual') return
+  if (reasons.some((reason) => reason !== 'missing' && reason !== 'reported')) return
+  if (evidence.some((entry) => 'kind' in entry && entry.kind === 'test')) return
+  return JSON.stringify([head, row.index, criterion, evidence])
+}
+
+function criterionPoint(row: Row, head: string | null, revision: string): GuidePoint {
+  const { guide, board } = m().workflow
+  const { index, criterion, evidence } = row
+  const reason = row.reasons[0] ?? 'missing'
+  const title = guide.criterion(index + 1)
+  const id = 'criterion:' + index
+  const expected = criterion.plan?.expectation ?? criterion.label
+  const observed = evidence.map((entry) => entry.text).join('\n') || board.reviewDecision.missing
+  const kind = criterion.plan?.reference.kind
+  return {
+    id,
+    index,
+    row,
+    reason,
+    title,
+    expected,
+    observed,
+    revision,
+    confirmation: manualKey(row, head),
+    anchor: {
+      kind: kind === 'workflow' ? 'test' : 'criterion',
+      key: ('#' + (index + 1) + ' · ' + criterion.label).slice(0, 4096)
+    }
+  }
+}
+
+function finding(ticket: Ticket, reason: Reason, revision: string, observed: string): GuidePoint {
+  const title = m().workflow.review.reason[reason]
+  return {
+    id: reason,
+    title,
+    reason,
+    revision,
+    expected: ticket.description || ticket.title,
+    observed,
+    anchor: { kind: 'test', key: reason }
+  }
+}
+
+export function guidePoints(
+  ticket: Ticket,
+  overview: ReviewOverview,
+  head: string | null,
+  extras: ExtraChange[],
+  unavailable?: string
+) {
+  const { guide, extraChanges } = m().workflow
+  const revision = (head ?? 'unknown') + ':' + ticket.hash
+  const points: GuidePoint[] = []
+  for (const group of overview.groups) {
+    const { reason } = group
+    if (group.rows.length || reason === 'empty') continue
+    if (reason === 'unassigned' && extras.length) {
+      for (const extra of extras)
+        points.push({
+          ...finding(ticket, reason, revision, extra.explanation ?? extraChanges.missing),
+          extra,
+          id: reason + ':' + extra.source + ':' + extra.path,
+          title: extra.path,
+          expected: guide.outside,
+          anchor: { kind: 'test', key: extra.path }
+        })
+    } else
+      points.push(
+        finding(
+          ticket,
+          reason,
+          revision,
+          reason === 'correction' ? (overview.verdict?.reason ?? '') : m().workflow.review.reason[reason]
+        )
+      )
+  }
+  if (unavailable && overview.open.length) {
+    points.push({
+      ...finding(ticket, 'unknown', revision, guide.open(overview.open.length)),
+      title: unavailable,
+      id: 'stand'
+    })
+  } else for (const row of overview.open) points.push(criterionPoint(row, head, revision))
+  return points
+}
+
+export function manualCount(decision: ReviewOverview['decision']) {
+  return decision.rows.filter(
+    (row) =>
+      row.verdict === 'verified' &&
+      row.evidence.some((item) => item.source === 'human' && item.status === 'current' && item.outcome === 'passed')
+  ).length
+}

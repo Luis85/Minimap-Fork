@@ -8,6 +8,7 @@ import type { Ticket } from '../../../shared/workflow/model'
 import { useTicketNotes } from './use-ticket-notes'
 import { useExtraChanges } from './use-extra-changes'
 import { useTicketChanges } from './use-ticket-changes'
+import { useGuidedReview, withConfirmations } from './use-guided-review'
 import { useRepeatChecks } from './use-repeat-checks'
 
 type AssignmentView = Awaited<ReturnType<typeof api.workflow.assignment>>
@@ -53,8 +54,13 @@ export function useReviewOverview(
     if (extras.open.length) findings.push('unassigned')
     return { ...repeats.options, findings }
   })
-  const model = computed(() =>
+  const original = computed(() =>
     reviewOverview(props.ticket, changes.details ?? null, differences.value.length > 0, options.value)
   )
-  return { scope, differences, model, changes, waiting, question, extras, notes, repeats }
+  const guide = useGuidedReview({ ticket: () => props.ticket, original, changes, extras, notes })
+  const model = computed(() => {
+    const confirmed = withConfirmations(options.value, guide, props.ticket, changes.details?.head ?? null)
+    return reviewOverview(props.ticket, changes.details ?? null, differences.value.length > 0, confirmed)
+  })
+  return { scope, differences, model, changes, waiting, question, extras, notes, repeats, guide }
 }
