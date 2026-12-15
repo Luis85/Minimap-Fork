@@ -161,6 +161,28 @@ describe('WorktreeTop: Zustand und Schritt (worktree-management/24, 28)', () => 
     await button.trigger('click')
     expect(useWorktreesStore().cleaning).toBeUndefined()
   })
+
+  it('auch ein gesperrtes Werkzeug bleibt in der Tab-Folge und nennt den Grund (worktree-management/33)', async () => {
+    const { wrapper } = await top(worktree())
+    useShellsStore().shells = [{ id: 'sh1', state: 'open', worktree: PATH } as never]
+    await flushPromises()
+    const held = wrapper.findAll('.tools button').filter((button) => button.attributes('aria-disabled') === 'true')
+    expect(held.map((button) => button.text())).toEqual(['Worktree entfernen … · 1 Terminal offen'])
+    expect(held[0]!.attributes('disabled')).toBeUndefined()
+    expect(held[0]!.attributes('tabindex')).toBeUndefined()
+    await held[0]!.trigger('click')
+    expect(useWorktreesStore().removingWorktree).toBeUndefined()
+  })
+
+  it('der Rückweg ist eine benannte Navigation, auch beim Hauptordner (worktree-management/33)', async () => {
+    for (const path of [PATH, null]) {
+      const { wrapper } = await top(worktree(), {}, path)
+      const nav = wrapper.get('nav')
+      expect(nav.attributes('aria-label')).toBe('Rückweg')
+      expect(nav.get('button').text()).toBe('Alle Sessions')
+      wrapper.unmount()
+    }
+  })
 })
 
 describe('WorktreeTop: „nicht vorbereitet“ und „Vorbereiten“ (worktree-management/20)', () => {

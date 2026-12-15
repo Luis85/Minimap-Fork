@@ -7,7 +7,9 @@
  * Worktrees neueste zuerst und darunter „Zusammengeführt (n)“. Ohne Git steht
  * „Kein Git“. Ein Suchfeld hat der Reiter nicht mehr (suche/07, Q14). Die Liste ist eine Tab-Stelle: ↑/↓, Pos1/Ende wandern, Enter
  * öffnet die Ansicht, Umschalt+F10 oder die Kontextmenü-Taste das Menü ⋯,
- * ebenso Rechtsklick (Q30).
+ * ebenso Rechtsklick (Q30). Für Vorleser ein Baum mit einer Ebene wie im
+ * Session-Baum (worktree-management/33): Seine Einträge dürfen, anders als
+ * `option`, Knöpfe enthalten.
  */
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
 import { worktreeName } from '../../../../shared/git/worktrees'
@@ -49,12 +51,12 @@ const MAIN = '\0main'
 const groups = computed(() => {
   const { open, merged } = worktreeSections(store.worktrees)
   return [
-    { id: 'worktrees-open', heading: '', worktrees: open, aria: { 'aria-label': t.value.sidebar.worktreeList.label } },
+    { id: 'worktrees-open', heading: '', worktrees: open, aria: { role: 'none' } },
     {
       id: 'worktrees-merged',
       heading: t.value.sidebar.worktreeList.merged(merged.length),
       worktrees: merged,
-      aria: { 'aria-labelledby': 'worktrees-merged' }
+      aria: { role: 'group', 'aria-labelledby': 'worktrees-merged' }
     }
   ].filter(({ worktrees }) => worktrees.length)
 })
@@ -165,33 +167,42 @@ defineExpose({ focusList })
   <div class="worktree-list">
     <p v-if="store.support === 'none'" class="empty">{{ t.sidebar.worktreeList.noGit }}</p>
     <template v-else-if="store.support === 'git'">
-      <div id="sidebar-worktree-list" ref="list" class="scroller" @keydown="onKeydown" @focusin="rememberFocus">
-        <WorktreeMainRow
-          :sessions="mainSessions"
-          :active="activeKey === MAIN"
-          :current="currentKey === MAIN"
-          @open="open(MAIN)"
-        />
+      <div class="scroller">
+        <div
+          id="sidebar-worktree-list"
+          ref="list"
+          role="tree"
+          :aria-label="t.sidebar.worktreeList.label"
+          @keydown="onKeydown"
+          @focusin="rememberFocus"
+        >
+          <WorktreeMainRow
+            :sessions="mainSessions"
+            :active="activeKey === MAIN"
+            :current="currentKey === MAIN"
+            @open="open(MAIN)"
+          />
+          <template v-for="group in groups" :key="group.id">
+            <h3 v-if="group.heading" :id="group.id" role="none" class="side-section">{{ group.heading }}</h3>
+            <ul class="side-items" v-bind="group.aria">
+              <WorktreeItem
+                v-for="worktree in group.worktrees"
+                :key="worktree.path"
+                :worktree="worktree"
+                :sessions="sessionsOf(worktree.path)"
+                :feature-title="featureTitle"
+                :active="activeKey === worktree.path"
+                :current="currentKey === worktree.path"
+                :step="steps.get(worktree.path)"
+                :ticket="workflow.ticketProgressOf(worktree.owner)"
+                @open="open(worktree.path)"
+                @open-session="emit('open-session', $event)"
+                @menu="(x, y, opener) => showMenu(worktree.path, x, y, opener)"
+              />
+            </ul>
+          </template>
+        </div>
         <p v-if="!store.worktrees.length" class="empty">{{ t.sidebar.worktreeList.none }}</p>
-        <template v-for="group in groups" :key="group.id">
-          <h3 v-if="group.heading" :id="group.id" class="side-section">{{ group.heading }}</h3>
-          <ul class="side-items" v-bind="group.aria">
-            <WorktreeItem
-              v-for="worktree in group.worktrees"
-              :key="worktree.path"
-              :worktree="worktree"
-              :sessions="sessionsOf(worktree.path)"
-              :feature-title="featureTitle"
-              :active="activeKey === worktree.path"
-              :current="currentKey === worktree.path"
-              :step="steps.get(worktree.path)"
-              :ticket="workflow.ticketProgressOf(worktree.owner)"
-              @open="open(worktree.path)"
-              @open-session="emit('open-session', $event)"
-              @menu="(x, y, opener) => showMenu(worktree.path, x, y, opener)"
-            />
-          </ul>
-        </template>
       </div>
     </template>
     <ContextMenu
