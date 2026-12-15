@@ -1,6 +1,6 @@
 # Kern und Client
 
-Plan zu [ADR 0023](../../../docs/adr/0023-ein-vertrag-ueber-jede-verbindung-kein-daemon.md), entschieden im Grilling vom 15. Dezember 2026 (Q1–Q23 im ADR). Schließen in den Tray: [ADR 0024](../../../docs/adr/0024-schliessen-legt-das-fenster-in-den-tray.md), Tickets app-rahmen/77–81. Research: [Zusammenfassung](../research/kern-und-client/zusammenfassung.md) (PR #49, Rex, herdr).
+Plan zu [ADR 0023](../../../docs/adr/0023-ein-vertrag-ueber-jede-verbindung-kein-daemon.md), entschieden im Grilling vom 15. Dezember 2026 (Q1–Q23 im ADR). Schließen in den Tray: [ADR 0024](../../../docs/adr/0024-schliessen-legt-das-fenster-in-den-tray.md), Tickets app-rahmen/78–81. Research: [Zusammenfassung](../research/kern-und-client/zusammenfassung.md) (PR #49, Rex, herdr).
 
 **Ziel.** Der Vertrag geht über jede Verbindung, nicht nur über ein Fenster: zuerst für den Erweiterungs-Host aus PR #49 (Bereich `erweiterungen`, Ticket 12), später vielleicht für einen lokalen Client wie die CLI. Der Kern bleibt im Hauptprozess von Electron; kein eigener Kern-Prozess, kein Daemon.
 
@@ -18,7 +18,7 @@ Plan zu [ADR 0023](../../../docs/adr/0023-ein-vertrag-ueber-jede-verbindung-kein
 | 210 | [Spike: `dev:web` gegen das echte Backend](../issues/210-spike-dev-web-echtes-backend.md) | 207 | nein |
 | 211 | [Lokaler Socket mit Token](../issues/211-lokaler-socket-mit-token.md) | 207, 209 | nein |
 
-**Reihenfolge (Q22):** erweiterungen/02 (Spike aus PR #49) → 205 → 206 → erweiterungen/03–05 → 207 → 208 → erweiterungen/12. Der Tray (app-rahmen/77–81) läuft daneben. 209 hat keine Eile; 210 ruht, 211 wartet auf 209 (Q16).
+**Reihenfolge (Q22):** erweiterungen/02 (Spike aus PR #49) → 205 → 206 → erweiterungen/03–05 → 207 → 208 → erweiterungen/12. Der Tray (app-rahmen/78–81) läuft daneben. 209 hat keine Eile; 210 ruht, 211 wartet auf 209 (Q16).
 
 **Für PR #49 (Bereich `erweiterungen`, noch nicht in `main`):** Q20 dort sagt „per MessagePort zum Erweiterungs-Host“; entschieden ist der Weg über den Hauptprozess (ADR 0023, Q14). Jeder Aufruf der API v1 nennt seinen Ordner statt „aktiver Ordner“ (Q15). erweiterungen/12 bekommt `**Blocked by:** technik/208`, erweiterungen/03 `technik/206`, sobald der PR gemergt ist.
 

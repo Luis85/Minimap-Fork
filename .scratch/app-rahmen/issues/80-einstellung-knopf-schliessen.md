@@ -6,7 +6,7 @@
 
 **Blocked by:** 79
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [ADR 0024](../../../docs/adr/0024-schliessen-legt-das-fenster-in-den-tray.md).
 

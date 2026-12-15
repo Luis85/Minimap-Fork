@@ -17,4 +17,4 @@ Plan: [spec.md](../spec.md), Q10 (später).
 
 ## Comments
 
-2026-12-15: Entschieden im Grilling zu ADR 0023/0024: Schließen verbirgt das Fenster, ein Tray hält die App; ein verborgenes Fenster zählt als offener Ordner, der Autopilot beobachtet weiter. Umsetzung in [app-rahmen/77–81](../../app-rahmen/spec.md), siehe [ADR 0024](../../../docs/adr/0024-schliessen-legt-das-fenster-in-den-tray.md). Ein Ordner ohne Fenster wird weiter nicht beobachtet.
+2026-12-15: Entschieden im Grilling zu ADR 0023/0024: Schließen verbirgt das Fenster, ein Tray hält die App; ein verborgenes Fenster zählt als offener Ordner, der Autopilot beobachtet weiter. Umsetzung in [app-rahmen/78–81](../../app-rahmen/spec.md), siehe [ADR 0024](../../../docs/adr/0024-schliessen-legt-das-fenster-in-den-tray.md). Ein Ordner ohne Fenster wird weiter nicht beobachtet.
