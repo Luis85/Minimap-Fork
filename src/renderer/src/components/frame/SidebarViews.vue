@@ -178,7 +178,6 @@ const needsYou = computed(() => boardSessions.needsYouTotal)
   padding: 0 var(--sidebar-row-end) 8px 8px;
   overflow: hidden;
   scrollbar-gutter: stable;
-  scrollbar-width: thin;
 }
 
 .view-line {

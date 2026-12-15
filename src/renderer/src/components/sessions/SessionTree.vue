@@ -431,7 +431,6 @@ defineExpose({ focusTree, collapseAll, reveal })
   min-height: 0;
   overflow: auto;
   scrollbar-gutter: stable;
-  scrollbar-width: thin;
 }
 
 ul {
