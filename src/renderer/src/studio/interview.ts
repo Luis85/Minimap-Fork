@@ -49,6 +49,7 @@ function append(t: Interview, key: InterviewKey, text: string): void {
   t.values[key] = [t.values[key], text].filter(Boolean).join('\n')
 }
 export function respond(t: Interview, text: string): void {
+  if (!t.deep && t.question) t.turns.push({ role: 'actor', text: t.question })
   t.turns.push({ role: 'user', text })
   t.unsent = ''
   if (t.deep) {
@@ -81,13 +82,16 @@ export function discuss(t: Interview, note: InterviewNote): void {
   if (t.unsent.trim() || t.pending) t.queued = note
   else deepen(t, note)
 }
+export function mergeNotes(t: Interview, notes: InterviewNote[]) {
+  for (const note of notes) if (!t.notes.some((n) => n.text === note.text)) t.notes.push(note)
+}
 export function receive(t: Interview, reply: InterviewReply): void {
   t.pending = false
   if (reply.text.trim()) t.turns.push({ role: 'actor', text: reply.text })
   t.question = reply.question
   t.choices = reply.choices
   t.key = reply.key
-  for (const note of reply.notes) if (!t.notes.some((n) => n.text === note.text)) t.notes.push(note)
+  mergeNotes(t, reply.notes)
   if (t.queued) {
     deepen(t, t.queued)
     t.queued = null

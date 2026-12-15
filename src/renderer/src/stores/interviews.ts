@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { safeParse } from 'valibot'
 import { interviewState, type InterviewFailure, type InterviewActor } from '../../../shared/contract/interviews'
 import { api } from '../app/api'
-import { begin, emptyState, receive, respond } from '../studio/interview'
+import { mergeNotes, begin, emptyState, receive, respond } from '../studio/interview'
 import { useEnvironmentStore } from './environment'
 import { useViewStore } from './view'
 
@@ -100,17 +100,20 @@ export const useInterviewsStore = defineStore('interviews', () => {
     })
     return writes
   }
+  async function prepare(id: string, ticket: number) {
+    busy.value = id
+    error.value = undefined
+    const saved = await persist()
+    if (ticket !== generation) return false
+    if (!saved) busy.value = ''
+    return saved
+  }
   async function request(critique: boolean) {
     const t = current.value
     const environment = path.value
     if (!environment || !t || t.pending === critique || busy.value) return
     const ticket = generation
-    busy.value = t.id
-    error.value = undefined
-    if (!(await persist())) {
-      if (ticket === generation) busy.value = ''
-      return
-    }
+    if (!(await prepare(t.id, ticket))) return
     const result = await api.interviews.ask({ environment, id: t.id, revision, critique }).catch(failed)
     if (ticket !== generation) return
     busy.value = ''
@@ -118,25 +121,26 @@ export const useInterviewsStore = defineStore('interviews', () => {
       if (selected.value === t.id) error.value = result.reason
       return
     }
-    if (critique) {
-      for (const note of result.reply.notes) if (!t.notes.some((n) => n.text === note.text)) t.notes.push(note)
-    } else receive(t, result.reply)
+    if (critique) mergeNotes(t, result.reply.notes)
+    else receive(t, result.reply)
     await persist()
   }
   const ask = () => request(false)
   const critique = () => request(true)
-  async function send() {
-    const text = (current.value?.unsent ?? first.value).trim()
-    if (!loaded.value || !text || busy.value || current.value?.pending) return
+  function ensureInterview() {
     if (!current.value) {
       const t = begin(actor.value)
       state.value.interviews.unshift(t)
       selected.value = t.id
       first.value = ''
     }
-    const t = current.value
+    return current.value
+  }
+  async function send() {
+    const text = (current.value?.unsent ?? first.value).trim()
+    if (!loaded.value || !text || busy.value || current.value?.pending) return
+    const t = ensureInterview()
     if (!t) return
-    if (!t.deep && t.question) t.turns.push({ role: 'actor', text: t.question })
     respond(t, text)
     if (t.pending) await ask()
     else await persist()
