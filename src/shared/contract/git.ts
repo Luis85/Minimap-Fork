@@ -1,6 +1,7 @@
 /** Vertrag für den Bereich Git. */
 import * as v from 'valibot'
 import { REVIEW_REASONS, type WorktreeDiffRequest } from '../git/worktree-diff'
+import { fileReview, patchStamp, reviewScope } from '../git/file-review'
 import type { DiffView } from '../git/diff-lines'
 import { markdownPath } from '../markdown-draft'
 import { markdownHead } from '../git/markdown-object'
@@ -148,8 +149,9 @@ const prepareAgainAnswer = schemaOf<PrepareAgainAnswer>()(
   ])
 )
 
-const reviewView = schemaOf<DiffView>()(
+const reviewView = schemaOf<DiffView & { stamp?: string }>()(
   v.object({
+    stamp: v.exactOptional(patchStamp),
     binary: v.boolean(),
     hunks: v.array(
       v.object({
@@ -171,6 +173,11 @@ const reviewRequest = schemaOf<WorktreeDiffRequest>()(
   v.object({ path: worktreePath.entries.path, file: filledPath, source: v.picklist(['committed', 'open']) })
 )
 export const git = {
+  fileReview: request('git.file-review', { in: reviewScope, out: v.nullable(fileReview), reads: true }),
+  saveFileReview: request('git.save-file-review', {
+    in: v.object({ ...reviewScope.entries, state: fileReview }),
+    out: v.boolean()
+  }),
   worktreeText: request('git.worktree-text', {
     in: reviewRequest,
     out: v.union([v.object({ text: v.string() }), v.object({ reason: v.picklist(REVIEW_REASONS) })]),

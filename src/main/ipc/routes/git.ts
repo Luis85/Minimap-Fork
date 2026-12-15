@@ -1,6 +1,7 @@
 /** Anfragen des Bereichs Git. */
 import { git } from '../../../shared/contract/git'
 import {
+  fileReviews,
   readMarkdownHead,
   createPrepareAgain,
   type BranchWatch,
@@ -12,6 +13,7 @@ import {
 import type { PathPlatform } from '../../../shared/path-containment'
 import { publish } from '../../page/publish'
 import { startCancels } from './start-cancels'
+import type { AppData } from '../../ports/app-data'
 import type { GitCli } from '../../ports/git-cli'
 import type { GitFiles } from '../../ports/git-files'
 import type { ShellHost } from '../../ports/host-shell'
@@ -27,7 +29,8 @@ import type { PreviewWatch } from '../../explorer'
 import { gitFolder } from '../../../shared/git/worktrees'
 
 /** Was die Anfragen zu den Worktrees brauchen (worktree-management/08, 09, 11, 17, 18). */
-interface WorktreeRouteParts {
+export interface WorktreeRouteParts {
+  appData: AppData
   setupAllowed?: (root: string, folder: string, providerId?: string) => boolean
   worktrees: Pick<
     Worktrees,
@@ -71,7 +74,18 @@ export function routeGit(
   scopeOf: ScopeOf,
   branches: BranchWatch,
   checkouts: GitCheckoutWatch,
-  { worktrees, platform, shell, sessions, terminals, stop, approvals, previews, setupAllowed }: WorktreeRouteParts
+  {
+    appData,
+    worktrees,
+    platform,
+    shell,
+    sessions,
+    terminals,
+    stop,
+    approvals,
+    previews,
+    setupAllowed
+  }: WorktreeRouteParts
 ): Disposable {
   // Was einen Worktree hält und wie Minimap eine freie Session darin beendet (worktree-management/18).
   const activity = { sessions, terminals, end: (sessionId: SessionId) => stopIfFree(stop, sessionId) }
@@ -91,7 +105,16 @@ export function routeGit(
       isStartingIn: (folder: string) => terminals.isStartingIn(folder) || prepareAgain.isPreparing(folder)
     }
   }
+  const reviews = fileReviews(appData)
   return router.area(git, {
+    fileReview: (scope, sender) => {
+      const root = registry.environmentOf(sender)?.path
+      return root ? reviews.read(root, scope) : null
+    },
+    saveFileReview: (change, sender) => {
+      const root = registry.environmentOf(sender)?.path
+      return !!root && reviews.save(root, change)
+    },
     markdownHead: (path, sender) => {
       const root = registry.environmentOf(sender)?.path
       return root ? readMarkdownHead(gitFiles, gitCli, root, path) : { reason: 'noRepository' as const }
