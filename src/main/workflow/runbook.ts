@@ -65,5 +65,6 @@ export async function runbookFor(
   if ((await files.kind(base, ticket)) !== 'file') return refused
   const folder = relativePath(ticket.slice(0, ticket.lastIndexOf('/')) + '/runbooks')
   if (!folder) return refused
-  return bookAt(files, base, folder, childEntry(folder, location.number + '.json'))
+  const entry = childEntry(folder, location.number + '.json')
+  return entry ? bookAt(files, base, folder, entry) : refused
 }
