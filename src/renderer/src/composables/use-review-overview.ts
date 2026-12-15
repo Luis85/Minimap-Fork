@@ -51,12 +51,13 @@ export function useReviewOverview(
   )
   const recheck = useRecheck(() => props.ticket, notes, changes, mode)
   const extras = useExtraChanges(() => props.ticket, scope, changes, notes)
+  const unresolvedRevision = computed(() => recheck.unavailable || (recheck.latest && !recheck.files))
   const options = computed<ReviewOptions>(() => {
     const findings = [...(repeats.options.findings ?? [])]
     if (waiting.value || question.value) findings.push('question')
     if (extras.open.length) findings.push('unassigned')
     if (recheck.ready.length || recheck.open.length) findings.push('correction')
-    if (recheck.unavailable || (recheck.latest && !recheck.files)) findings.push('unknown')
+    if (unresolvedRevision.value) findings.push('unknown')
     return { ...repeats.options, findings }
   })
   const original = computed(() =>

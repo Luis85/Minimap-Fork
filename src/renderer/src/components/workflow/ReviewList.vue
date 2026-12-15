@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, nextTick, onMounted, useTemplateRef } from 'vue'
+import { computed, nextTick, onMounted, useTemplateRef } from 'vue'
 import { reviewColumn } from '../../../../shared/workflow/board'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
 import { useWorkflowNavigationStore } from '../../stores/workflow-navigation'
@@ -8,17 +8,18 @@ import { useMessages } from '../../composables/use-i18n'
 import BacklogSection from './BacklogSection.vue'
 import ReviewRow from './ReviewRow.vue'
 
-import SeriesSetup from './SeriesSetup.vue'
-import { useReviewSeriesStore } from '../../stores/review-series'
+import SeriesEntry from './SeriesEntry.vue'
 const props = defineProps<{ environmentPath?: string | undefined }>()
-const selecting = ref(false)
-const series = useReviewSeriesStore()
-const labels = computed(() => words.value.workflow.reviewSeries)
 const board = useWorkflowStateStore()
 const navigation = useWorkflowNavigationStore()
 const sections = useBacklogSectionsStore()
 const words = useMessages()
 const list = useTemplateRef('list')
+const nextLabel = computed(() =>
+  sections.reviewExpanded
+    ? words.value.workflow.reviewList.less
+    : words.value.workflow.reviewList.more(board.reviewTickets.length - limit)
+)
 const available = computed(() => board.config && reviewColumn(board.config))
 const open = computed(() => !sections.collapsedOf(props.environmentPath).includes('review'))
 const titles = computed(() => new Map(board.features.map((item) => [item.id, item.title])))
@@ -45,6 +46,7 @@ onMounted(async () => {
   <BacklogSection
     v-if="available"
     class="review-section"
+    :class="{ collapsed: !open }"
     id="review"
     :title="words.workflow.reviewList.title"
     :count="board.reviewTickets.length"
@@ -52,17 +54,7 @@ onMounted(async () => {
     :attention="{ needsYou: 0, running: 0 }"
     @toggle="sections.toggle(environmentPath, 'review')"
   >
-    <template #entry>
-      <div class="series-entry" v-if="board.reviewTickets.length">
-        <button type="button" class="button quiet" @click="selecting = true">
-          {{ series.current ? labels.choose : labels.start }}
-        </button>
-        <button type="button" v-if="series.current" class="button quiet" @click="series.resume()">
-          {{ labels.resume }}
-        </button>
-      </div>
-      <SeriesSetup v-if="selecting" @close="selecting = false" />
-    </template>
+    <template #entry> <SeriesEntry /> </template>
     <template v-if="open">
       <p v-if="!shown.length">{{ words.workflow.reviewList.empty }}</p>
       <ul v-else ref="list" class="review-list">
@@ -81,22 +73,12 @@ onMounted(async () => {
         type="button"
         @click="sections.reviewExpanded = !sections.reviewExpanded"
       >
-        {{
-          sections.reviewExpanded
-            ? words.workflow.reviewList.less
-            : words.workflow.reviewList.more(board.reviewTickets.length - limit)
-        }}
+        {{ nextLabel }}
       </button>
     </template>
   </BacklogSection>
 </template>
 <style scoped>
-.series-entry {
-  margin-inline-start: auto;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
 .review-section {
   margin-bottom: 20px;
 }
