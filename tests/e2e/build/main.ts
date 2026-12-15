@@ -3,6 +3,7 @@
 // Dialoge, Shell und Dateiprüfung kann der Treiber ersetzen; dazu bekommt er den Start ohne Klick.
 // Das Profil muss vor app.whenReady() gesetzt sein.
 import './profile'
+import { observableBrowserHost } from './browser-host'
 import { resolve } from 'node:path'
 import { claudeTurns } from '../../../src/main/adapters/claude-provider/turns'
 import { claudeTurnSettings } from '../../../src/main/adapters/claude-provider/turn-settings'
@@ -26,6 +27,7 @@ const turns = claudeTurns(platform.printClaude.bind(platform), {
 compose(
   {
     ...parts,
+    browserHost: observableBrowserHost(parts.browserHost),
     files,
     directTerminal(settings) {
       // Dieselbe Argumentaufbereitung wie in der App, ohne Suche nach einer echten Installation.
