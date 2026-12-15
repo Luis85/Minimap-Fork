@@ -2,6 +2,10 @@
 
 Abgleich vom 15. Dezember 2026 mit der Session „Feature-User-Flows konzipieren“, [PR 71](https://github.com/MichaelKayos/Minimap/pull/71), Stand c680dfdef. Die Anforderungen sind abgestimmt. Die technische Aufteilung unten ist ein Vorschlag. Die beiden Clickdummys haben noch keinen gemeinsamen Speicher.
 
+## Stand im Clickdummy
+
+Das [Beispiel mit Terminal, Desktop und Browser](../../whiteboards/prototype/bibliothek/clickdummy.html#studio) simuliert die Übergänge auf einer gemeinsamen Fläche. Die [Anleitung](../../whiteboards/prototype/bibliothek/README.md) beschreibt den Prüfweg. Die Projektobjekte leben nur im Speicher des Clickdummys. Er liest weder Interviews noch echte Sitzungen. Die Actor-Prüfung arbeitet mit simulierten Zuständen. Die Freigabe schreibt ausschließlich ins simulierte Prüfticket. Ein externer Vorlagenaustausch, produktive Rechteprüfung und gemeinsamer Dateizugriff mit dem Studio bleiben offen.
+
 ## Gemeinsamer Ablauf
 
 Ein Interview kann ohne Feature oder Board beginnen. Erst nach ausdrücklichem Start der Recherche darf der entsprechende Studio-Ablauf ein Feature anlegen. Der kurze Weg von einer Idee über einen Clickdummy und Feedback zur nächsten Version bleibt möglich. Weder ein formaler Flow noch ein Actor oder ein Board ist dafür Pflicht.

@@ -1,4 +1,16 @@
-# Whiteboards · Runde 21
+# Whiteboards · Runde 22
+
+## Fenster und Produktstudio
+
+[Fensterrahmen ausprobieren](clickdummy.html#rahmentypen). In der linken Leiste „Rahmen“ öffnen. Eine Vorschau auf die Fläche ziehen oder erst den Typ und dann die Position anklicken. Die Eingabetaste platziert den Rahmen mittig. Das erste Symbol über dem gewählten Rahmen wechselt zwischen Rahmen, Terminal, Desktop und Browser. Die Fenster sind Attrappen.
+
+[Studio-Beispiel öffnen](clickdummy.html#studio). Beide Links führen zur selben Übungsfläche. Alle Änderungen bleiben in der Simulation bis zum Neuladen.
+
+1. Im Desktop die Karte „Datei verlassen“ doppelklicken. Über „Nächste Version“ einen Schritt ändern und A3 veröffentlichen. Im Browser bleibt A2 fixiert.
+2. A2 öffnen und „Schritte auf dem Board zeigen“ wählen. Der Fehlerpfad zweigt von der Entscheidung ab. Den Schritt „Abbrechen“ doppelklicken und ein Prüfticket erstellen. Über die Quelle des Tickets die Beobachtung dokumentieren. Erst nach bestandenem Test ist die separate Freigabe wählbar.
+3. Unten mehrere Texte mit Umschalt auswählen. Über „Studio“ einen eigenen Flow erstellen, die Schritte ordnen oder ein Fokusboard anlegen. Beim Fokusboard bleiben freie Inhalte Kopien. Für Studio-Objekte kann man zwischen gemeinsamem Stand und unabhängiger Kopie wählen. „Studio“ führt zur Auswahl zurück.
+4. Über „Inhalt“ und den Filter „Studio“ weitere Objekte platzieren. „Studio“ bietet außerdem eine Vorschau für simulierte Interviewpassagen und das Einfügen einer Vorlage. „Struktur als Vorlage teilen“ speichert nur neutrale Platzhalter und Verbindungen in der simulierten Bibliothek.
+5. Auch auf einem leeren Projektboard „Studio“ und „Actor hinzuziehen“ wählen. „Zuhören“ schreibt nichts. Bei „Co-Design“ die Vorschau mit Escape schließen, das Board ändern und „Vorschlag prüfen“ öffnen. Die veraltete Änderung kann nicht übernommen werden.
 
 ## Gruppieren, Text und Lesezeichen
 

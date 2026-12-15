@@ -41,6 +41,9 @@ epic: "whiteboards"
 29. Ein Klick auf ein Mitglied wählt nur dieses Element. Am Titel wählt und bewegt man die ganze Gruppe. Ziehen am aktiven Auswahlrand bewegt sie ebenfalls. Die acht Griffe und „Gruppengröße“ ändern nur die Begrenzung. Positionen, Maße, Abstände und Verbindungen der Mitglieder bleiben unverändert. Auch außerhalb der verkleinerten Begrenzung bleiben die Elemente Teil der Gruppe. Rahmenstil, Rahmenfarbe und Hintergrundfarbe sind unabhängig einstellbar.
 30. Beim Entfernen fragt der Editor, ob nur die Gruppe oder auch der Inhalt vom Board entfernt werden soll. „Nur Gruppe entfernen“ ist vorausgewählt. Das gilt entsprechend für Rahmen. „Gruppierung aufheben“ behält die Elemente immer.
 
+31. Rahmen können neutral oder als Terminal, Desktop und Browser dargestellt werden. Ein Wechsel der Fensterleiste lässt den Inhalt an seinem Ort. Die Leiste ist eine visuelle Hilfe für Entwürfe. Der Editor startet keine Anwendung.
+32. Auf Projektboards bündelt „Studio“ die Arbeit am Feature. Freie Boards bleiben ohne Zuordnung nutzbar. Auswahl, Fokusboard, verknüpfte Flow-Versionen und Abnahme sind im [Studio-Beispiel](../whiteboards/prototype/bibliothek/clickdummy.html#studio) durchspielbar.
+
 ## Bedienung
 
 [Maus und Tastatur ausprobieren](../whiteboards/prototype/bibliothek/clickdummy.html#bedienung) · [Webrecherche und Abgleich mit dem Vue-Editor](research/bedienung/webrecherche.md) · [Impeccable-Review des Ausgangsstands](research/bedienung/impeccable.md)

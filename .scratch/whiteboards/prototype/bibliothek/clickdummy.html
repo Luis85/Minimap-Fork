@@ -2387,6 +2387,36 @@ article.has-tags .card-meta{margin:4px 12px 0;line-height:18px}
 .wall.resizing .node-group-name{visibility:hidden}
 .quick-bar .group-action .ui-icon{flex:none}
 @container(max-width:600px){.quick-bar:has([data-a="ungroupNodes"]) small{display:none}}
+.context-menu .frame-sample{width:80px;height:48px;display:block}
+.world>.paths{z-index:1}
+.node.frame.window-frame{border:1px solid color-mix(in srgb,var(--ink) 49%,var(--line));border-radius:10px;background:var(--surface);box-shadow:0 3px 12px #15243b12}
+.node.frame.window-frame .frame-heading{border-radius:9px 9px 0 0;background:color-mix(in srgb,var(--ink) 10%,var(--surface));border-bottom:1px solid var(--line);gap:8px;font-size:13px;justify-content:start;padding:3px 6px}
+.window-frame .frame-heading .cut{flex:1}
+.window-frame .frame-heading>.ui-icon{flex:none;width:16px;height:16px}
+.node.frame.terminal-frame .frame-heading{background:#242b36;color:#edf2fa;border-color:#39424f;font-family:Consolas,monospace}
+.wall .node.frame.terminal-frame .frame-heading button{color:inherit}
+.wall .node.frame.terminal-frame .frame-heading button:hover{background:#ffffff24}
+.window-lights{width:7px;height:7px;background:#ed817a;border-radius:50%;box-shadow:12px 0 #e7b961,24px 0 #6abe94;margin:0 28px 0 1px;flex:none}
+.browser-frame .frame-heading .cut{padding:3px 11px!important;border-radius:12px;background:var(--surface);font-size:12px;font-weight:400}
+.desktop-frame .frame-heading .cut{text-align:center}
+.window-frame.folded .window-lights{display:none}
+.wall .node.frame.window-frame.folded .frame-heading{border-radius:9px}
+.canvas-bars .studio-launch{display:inline-flex;align-items:center;gap:5px;flex-shrink:0}
+@container(max-width:740px){.studio-launch span{display:none}}
+dialog:has(.studio-sheet){width:min(580px,96vw)}
+.studio-sheet li{margin:8px 0;overflow-wrap:anywhere}
+.studio-sheet li small{display:block;color:var(--muted)}
+.studio-actions{display:flex;flex-wrap:wrap;gap:6px}
+.flow-row{display:grid;grid-template-columns:30% minmax(0,1fr) repeat(3,28px);gap:4px;align-items:center;margin-bottom:6px}
+.flow-row textarea{resize:vertical;min-height:56px;font:inherit;line-height:1.35}.flow-row textarea,.flow-row select{min-width:0;width:100%}
+.flow-row button{padding:4px}
+.studio-preview{position:relative;overflow:hidden}
+.studio-preview svg{max-height:160px}
+.wall .node .studio-ref{display:grid;align-content:start;text-align:left;gap:4px;padding:4px 10px;overflow:hidden}
+.studio-ref small{color:var(--muted)}
+.wall .studio-ref .cut{font-size:14px;white-space:normal;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow-wrap:anywhere;line-height:1.28}
+.wall .studio-ref{font-size:13px}
+.wall .node .studio-ref{grid-template-rows:auto auto;align-content:space-between;padding:6px 11px 12px}
 </style>
 <div id="app"></div><dialog class="modal-dialog"></dialog>
 <script data-library="markdown-it 15.0.3">
@@ -2536,6 +2566,8 @@ const uiIcons = {
   save: 'M4 3.5h10l2.5 2.5v10.5H4zM7 3.5v4.8h6V3.5m-6 13v-5h6v5',
   rename: 'M4 13.5v2.8h2.8l8.4-8.4-2.8-2.8L4 13.5Zm7-7 2.8 2.8m-1.4-4.2 1.5-1.5 2.8 2.8-1.5 1.5',
   play: 'm7 4 8.5 6L7 16z',
+  browserWindow: 'M2 3h16v14H2zM2 8h16M5 5.5h.2M8 5.5h.2M11 5.5h.2',
+  desktopWindow: 'M2 3h16v11H2zM7 17h6M10 14v3',
   terminal: 'M3 4.5h14v11H3zm3 3 2 2-2 2m4 0h3',
   app: 'M3 4.5h14v11H3zm0 3h14',
   appPlus: 'M10 4.5H3v11h14v-5M3 7.5h7m4-3h6m-3-3v6',
@@ -4399,12 +4431,24 @@ function anchored(action, anchor) {
     showCardMenu(anchor.closest('article'))
     return true
   }
+  if (a === 'studioMenu') {
+    studioMenu(b, anchor)
+    return true
+  }
   if (action === 'tool:link' || a === 'addContent') {
     sourcePicker(anchor)
     return true
   }
   if (a === 'changeShape' || a === 'kindMenu') {
     compactTypes(anchor, a === 'changeShape')
+    return true
+  }
+  if (action === 'tool:frame') {
+    paletteShapes(anchor, false, 'frames')
+    return true
+  }
+  if (action === 'frameTypes') {
+    frameTypesMenu(anchor)
     return true
   }
   if (action === 'tool:shape') {
@@ -4426,6 +4470,7 @@ function anchored(action, anchor) {
         menuEntry('alignment', ['Linksbündig', 'Zentriert', 'Rechtsbündig'][i], 'align:' + key),
       ),
     agentMenu: () => [
+      ...(inStudio(b) ? [menuEntry('spark', 'Actor hinzuziehen …', 'studio:actor')] : []),
       menuEntry('spark', 'Agent öffnen', 'inspect:agent'),
       menuEntry('history', 'Aufträge', 'jobs'),
     ],
@@ -4503,6 +4548,9 @@ function cloneBoard(x) {
       if (S.items.some((item) => !item.tpl && item.name.toLowerCase() === name.toLowerCase()))
         return invalid()
       const clone = { ...structuredClone(x), id: ++S.id, name, group: +f.get('group') }
+      delete clone.origin
+      delete clone.originIds
+      delete clone.featureKey
       saveBoard(clone)
     },
   )
@@ -5561,6 +5609,12 @@ function editTicket(b, id) {
     (fresh
       ? '<label>Feature<select name="feature">' + options(db.features) + '</select></label>'
       : '') +
+      (t.trace
+        ? studioButton(
+            'Abnahme · ' + t.trace.pinVersion + ' · ' + (t.trace.tests.at(-1)?.result || 'Offen'),
+            'test:' + id,
+          )
+        : '') +
       input(t.title).replace('Name<input', 'Titel<input') +
       '<label>Beschreibung<textarea rows="3" name="body">' +
       esc(t.body) +
@@ -5592,6 +5646,7 @@ function editTicket(b, id) {
       const key = fresh ? nextTicket(db, f.get('feature')) : id
       const next = structuredClone(db)
       const task = {
+        ...t,
         title: f.get('name').trim(),
         body: f.get('body').trim(),
         status: f.get('status') || 'needs-triage',
@@ -5781,6 +5836,7 @@ const references = [
   ['Markdown', 'README.md', 'Installation und erste Schritte', 'Entwurf', 'Aktualisiert'],
   ['Datei', 'workflow.json', 'Spalten und Epics', 'Gespeichert', 'Geändert'],
   ['Bild', 'Entwurf.svg', 'Navigation', 'Version 1', 'Version 2'],
+  ['Studio', 'Projektstudio', 'Verknüpfung', 'Aktuell', 'Fixiert'],
 ]
 const inks = ['--muted', '--stage-teal', '--stage-violet', '--stage-orchid', '--stage-moss']
 function graph(b) {
@@ -5803,6 +5859,7 @@ function historyPoint(b) {
   if (v.undo.length > 30) v.undo.shift()
 }
 function liveText(n) {
+  if (n.artifact) return artifactLabel(n)
   if (workerKey(n)) {
     const worker = S.crew[workerKey(n)]
     return worker.name + ' · ' + crewStatus[workerState(find(S.open) || { notes: [] }, n)]
@@ -6075,6 +6132,28 @@ function lines(b, mini = false) {
   )
 }
 function refBody(n) {
+  if (n.artifact) {
+    const r = revision(n),
+      type = studios()[n.artifact]?.type,
+      step = r?.steps.find((s) => s.id === n.stepId)
+    return btn(
+      '<b class="cut">' +
+        esc(step?.text || r?.name || 'Stand fehlt') +
+        '</b><small>' +
+        esc(
+          r
+            ? r.version +
+                ' · ' +
+                (n.pinVersion ? 'Fixiert' : 'Aktuell') +
+                ' · ' +
+                (step?.kind || (type === 'User-Flow' ? r.steps.length + ' Schritte' : type))
+            : 'Quelle prüfen',
+        ) +
+        '</small>',
+      'studio:open',
+      'ref studio-ref',
+    )
+  }
   if (n.session) return workerCard(n)
   if (workerKey(n))
     return btn(
@@ -6566,6 +6645,19 @@ function sourceItems(b) {
         Object.values(db.features).filter((f) => f.epic === id).length + ' Features',
       )
   }
+  if (project)
+    for (const [id, obj] of Object.entries(studios())) {
+      const latest = obj.versions.at(-1)
+      add(
+        'studio:' + id,
+        'Studio',
+        'layers',
+        latest.name,
+        obj.type + ' · ' + obj.feature + ' · ' + latest.version + ' · Aktuell',
+        latest.steps.map((s) => s.text).join(' → '),
+        artifactNode(id),
+      )
+    }
   for (const i of [2, 3]) {
     const [kind, name, detail] = references[i]
     add(
@@ -6908,11 +7000,14 @@ function nodeCard(n, i, v) {
     (v.source === i || selection(v).includes(i) ? ' picked' : '') +
     ' ' +
     (n.form || '') +
+    (kind === 'frame' && frameNames[n.frameType] && n.frameType !== 'plainFrame'
+      ? ' window-frame ' + n.frameType.replace('Frame', '-frame')
+      : '') +
     (n.folded ? ' folded' : '') +
     '" data-index="' +
     i +
     '" role="group" tabindex="0" aria-label="' +
-    esc(head + ' · ' + (n.text || 'Leere Karte')) +
+    esc(head + ' · ' + (n.text || frameNames[n.frameType] || 'Leere Karte')) +
     '" style="--s:' +
     (n.size || 1) +
     ';left:' +
@@ -7039,7 +7134,7 @@ function properties(b) {
   if (v.mode) {
     const label =
       v.mode === 'place'
-        ? (shapeNames[v.placing] || c4Types[v.placing]) + ' platzieren'
+        ? (frameNames[v.placing] || shapeNames[v.placing] || c4Types[v.placing]) + ' platzieren'
         : v.mode === 'hand'
           ? 'Hand'
           : v.mode === 'pen'
@@ -7118,8 +7213,14 @@ function properties(b) {
     : n.ref === 0
       ? 'ticket:' + ticketFor(n)
       : 'source:' + n.ref
-  const type =
-    editable && !frame
+  const type = frame
+    ? symbolButton(
+        frameIcons[n.frameType] || 'expand',
+        'Rahmentyp ändern · ' + (frameNames[n.frameType] || 'Rahmen'),
+        'frameTypes',
+        'aria-haspopup="menu"',
+      )
+    : editable && !frame
       ? symbolButton(
           kind === 'shape' ? 'swap' : kindIcons[kind] || 'typeText',
           'Typ ändern · ' + kindNames[kind],
@@ -7131,6 +7232,9 @@ function properties(b) {
   const divider = '<span class="quick-divider"></span>'
   return bar(
     type +
+      (n.artifact && studios()[n.artifact]?.type === 'User-Flow'
+        ? action('relation', 'Schritte auf dem Board zeigen', 'studio:steps')
+        : '') +
       (freeText(n) ? textFormat(b, i) : '') +
       (editable
         ? action('rename', frame ? 'Rahmentitel ändern' : 'Text bearbeiten (F2)', 'editCard')
@@ -7440,6 +7544,12 @@ function objectEntries(b) {
             menuEntry('board', 'Rahmen und Hintergrund …', 'groupStyle'),
           ]
         : []),
+      ...(inStudio(b)
+        ? [
+            menuEntry('relation', 'User-Flow aus Auswahl …', 'studio:flow'),
+            menuEntry('board', 'Fokusboard erstellen …', 'studio:focus'),
+          ]
+        : []),
       menuEntry('expand', 'Auswahl einpassen', 'fitSelection'),
       details,
       agent,
@@ -7464,7 +7574,11 @@ function objectEntries(b) {
       ),
     )
   if (!n.folded) list.push(menuEntry('expand', 'Größe ändern …', 'dimensions:' + i))
-  if (n.kind === 'frame') list.push(menuEntry('layers', 'Rahmenaktionen …', 'frameMenu'))
+  if (n.kind === 'frame')
+    list.push(
+      menuEntry('expand', 'Rahmentyp ändern …', 'frameTypes'),
+      menuEntry('layers', 'Rahmenaktionen …', 'frameMenu'),
+    )
   else if (n.ref == null) list.push(menuEntry('duplicate', 'Duplizieren', 'copyCard'))
   else if (mediaNode(n)) list.push(menuEntry('duplicate', 'Duplizieren', 'copyCard'))
   else if (workerKey(n)) list.push(menuEntry('chat', 'Session öffnen', 'inspect:agent'))
@@ -7543,7 +7657,7 @@ function canvasMenu(target, point) {
         [
           menuEntry('typeText', 'Text hier einfügen', 'insertHere:text'),
           menuEntry('typeSticky', 'Haftnotiz hier einfügen', 'insertHere:sticky'),
-          menuEntry('expand', 'Rahmen hier erstellen', 'insertHere:frame'),
+          menuEntry('expand', 'Rahmen hier erstellen …', 'frameHere'),
           null,
           menuEntry('link', 'Projektinhalt einfügen …', 'insertHere:project'),
         ],
@@ -7574,6 +7688,56 @@ document.addEventListener('keydown', (e) => {
   }
 })
 
+const frameNames = {
+  plainFrame: 'Rahmen',
+  terminalFrame: 'Terminal',
+  desktopFrame: 'Desktop',
+  browserFrame: 'Browser',
+}
+const frameIcons = {
+  plainFrame: 'expand',
+  terminalFrame: 'terminal',
+  desktopFrame: 'desktopWindow',
+  browserFrame: 'browserWindow',
+}
+function frameSample(type) {
+  const basic = type === 'plainFrame'
+  const head = type === 'terminalFrame' ? '#303844' : 'currentColor'
+  return (
+    '<svg class="frame-sample" viewBox="0 0 80 48" fill="none" aria-hidden="true"><rect x="1" y="1" width="78" height="46" rx="5" stroke="currentColor" ' +
+    (basic ? 'stroke-dasharray="4 3"' : '') +
+    '/>' +
+    (basic
+      ? ''
+      : '<path d="M1 12V6Q1 1 6 1H74Q79 1 79 6V12Z" fill="' +
+        head +
+        '" opacity="' +
+        (type === 'terminalFrame' ? 1 : 0.14) +
+        '"/><circle cx="7" cy="7" r="1.6" fill="#db786b"/><circle cx="12" cy="7" r="1.6" fill="#d2a555"/><circle cx="17" cy="7" r="1.6" fill="#68ae88"/>') +
+    (type === 'browserFrame'
+      ? '<rect x="23" y="4" width="49" height="6" rx="3" fill="var(--surface)"/><path d="M10 22h42M10 28h59M10 34h35" stroke="currentColor" opacity=".45"/>'
+      : type === 'desktopFrame'
+        ? '<path d="M19 13v33M1 13h78M6 20h8m-8 5h8m-8 5h8" stroke="currentColor" opacity=".45"/>'
+        : type === 'terminalFrame'
+          ? '<path d="m9 20 5 4-5 4m9 0h8" stroke="currentColor" stroke-width="2"/>'
+          : '') +
+    '</svg>'
+  )
+}
+function frameTypesMenu(anchor) {
+  const n = find(S.open).notes[S.editor.selected]
+  popup(
+    anchor,
+    Object.entries(frameNames).map(([id, label]) =>
+      menuEntry(
+        frameIcons[id],
+        label + ((n.frameType || 'plainFrame') === id ? ' · aktiv' : ''),
+        'setFrame:' + id,
+      ),
+    ),
+    'Rahmentyp',
+  )
+}
 const shapeNames = {
   rectangle: 'Rechteck',
   pill: 'Kapsel',
@@ -7606,27 +7770,43 @@ function paletteShapes(anchor, convert = false, family = 'basic') {
   const panel = document.createElement('div')
   panel.className = 'context-menu shapes-menu'
   panel.setAttribute('role', 'menu')
-  panel.setAttribute('aria-label', convert ? 'Form wechseln' : 'Formen')
-  panel.innerHTML =
-    '<div class="family segmented"><button type="button" aria-pressed="' +
-    (family === 'basic') +
-    '">Grundformen</button><button type="button" aria-pressed="' +
-    (family === 'c4') +
-    '">C4</button></div>' +
-    Object.entries(family === 'basic' ? shapeNames : c4Types)
-      .map(
-        ([id, name]) =>
-          '<button type="button" class="' +
-          (family === 'c4' ? 'c4-choice' : '') +
-          '" role="menuitem" data-shape="' +
-          id +
-          '">' +
-          (family === 'c4' ? c4Glyph(id) : shapeSvg(id)) +
-          '<span>' +
-          name +
-          '</span></button>',
-      )
-      .join('')
+  const frames = family === 'frames'
+  panel.setAttribute(
+    'aria-label',
+    frames ? 'Rahmentyp wählen' : convert ? 'Form wechseln' : 'Formen',
+  )
+  panel.innerHTML = frames
+    ? Object.entries(frameNames)
+        .map(
+          ([id, name]) =>
+            '<button type="button" role="menuitem" data-shape="' +
+            id +
+            '">' +
+            frameSample(id) +
+            '<span>' +
+            name +
+            '</span></button>',
+        )
+        .join('')
+    : '<div class="family segmented"><button type="button" aria-pressed="' +
+      (family === 'basic') +
+      '">Grundformen</button><button type="button" aria-pressed="' +
+      (family === 'c4') +
+      '">C4</button></div>' +
+      Object.entries(family === 'basic' ? shapeNames : c4Types)
+        .map(
+          ([id, name]) =>
+            '<button type="button" class="' +
+            (family === 'c4' ? 'c4-choice' : '') +
+            '" role="menuitem" data-shape="' +
+            id +
+            '">' +
+            (family === 'c4' ? c4Glyph(id) : shapeSvg(id)) +
+            '<span>' +
+            name +
+            '</span></button>',
+        )
+        .join('')
   document.body.append(panel)
   const r = anchor.getBoundingClientRect()
   panel.style.left =
@@ -7680,7 +7860,7 @@ function paletteShapes(anchor, convert = false, family = 'basic') {
       e.preventDefault()
       return closeMenu(true)
     }
-    if (e.key.toLowerCase() === 'c') {
+    if (!frames && e.key.toLowerCase() === 'c') {
       e.preventDefault()
       return paletteShapes(anchor, false, family === 'c4' ? 'basic' : 'c4')
     }
@@ -7742,7 +7922,8 @@ function placeShape(type, cx, cy, free, commit) {
   )
     return
   const arch = c4Types[type] ? c4Node(type) : null
-  const size = arch ? frameSize(arch) : [188, 108]
+  const frame = frameNames[type] ? { kind: 'frame', frameType: type, w: 450, h: 260 } : null
+  const size = frame || arch ? frameSize(frame || arch) : [188, 108]
   const x = v.x + (cx - r.left) / v.zoom - size[0] / 2,
     y = v.y + (cy - r.top) / v.zoom - size[1] / 2
   const model = {
@@ -7759,11 +7940,11 @@ function placeShape(type, cx, cy, free, commit) {
     ghost.style.left = (a - v.x) * v.zoom + 'px'
     ghost.style.top = (c - v.y) * v.zoom + 'px'
     ghost.style.transform = 'scale(' + v.zoom + ')'
-    if (arch) {
+    if (arch || frame) {
       ghost.classList.add('source-ghost')
       ghost.style.width = size[0] + 'px'
       ghost.style.height = size[1] + 'px'
-      ghost.textContent = c4Types[type]
+      ghost.textContent = frameNames[type] || c4Types[type]
     } else ghost.innerHTML = shapeSvg(type)
     wall.append(ghost)
     return
@@ -7772,7 +7953,7 @@ function placeShape(type, cx, cy, free, commit) {
   b.notes.push({
     uid: crypto.randomUUID(),
     kind: 'shape',
-    form: type,
+    ...(frame || { form: type }),
     text: '',
     color: 0,
     ...(arch || {}),
@@ -8198,7 +8379,8 @@ function nodeGroupLabels(b) {
     .join('')
 }
 function frameHeading(n, i) {
-  const name = n.text || 'Rahmen'
+  const name = n.text || frameNames[n.frameType] || 'Rahmen'
+  const styled = frameNames[n.frameType] && n.frameType !== 'plainFrame'
   return (
     '<div class="handle frame-heading">' +
     btn(
@@ -8214,6 +8396,9 @@ function frameHeading(n, i) {
         (n.folded ? ' aufklappen' : ' einklappen') +
         '"',
     ) +
+    (styled
+      ? '<i class="window-lights" aria-hidden="true"></i>' + icon(frameIcons[n.frameType])
+      : '') +
     '<span class="cut">' +
     esc(name) +
     '</span>' +
@@ -8221,12 +8406,15 @@ function frameHeading(n, i) {
     '</div>'
   )
 }
+function defaultFrameBorder(n) {
+  return n.frameType && n.frameType !== 'plainFrame' ? 'solid' : 'dashed'
+}
 function textSurface(n) {
   const fill =
     n.background == null
       ? 'transparent'
       : 'color-mix(in srgb,var(' + inks[n.background] + ') 18%,var(--surface))'
-  const style = n.kind === 'frame' && n.border === undefined ? 'dashed' : n.border
+  const style = n.kind === 'frame' && n.border === undefined ? defaultFrameBorder(n) : n.border
   const border = style
     ? '1px ' + style + ' var(' + inks[n.borderColor ?? n.color ?? 0] + ')'
     : 'none'
@@ -8278,7 +8466,7 @@ function decorateText(b, anchor) {
     '<label>Rahmen<select name="border">' +
     options(
       { none: 'Ohne', solid: 'Durchgezogen', dashed: 'Gestrichelt', dotted: 'Gepunktet' },
-      n.border || (n.kind === 'frame' && n.border === undefined ? 'dashed' : 'none'),
+      n.border || (n.kind === 'frame' && n.border === undefined ? defaultFrameBorder(n) : 'none'),
     ) +
     '</select></label>' +
     '<div role="group" aria-label="Rahmenfarbe" class="tones border-tones">' +
@@ -8465,6 +8653,7 @@ function selectCards(b, ids) {
   if (S.panel) $('.jobs').outerHTML = inspector(b)
 }
 function beginEditing(b, i, select = false) {
+  if (b.notes[i]?.artifact) return artifactDialog(b, b.notes[i])
   if (b.notes[i]?.c4) return editArchitecture(b, i)
   if (b.notes[i]?.kind === 'frame') return renameSelection(b, b.notes[i])
   if (mediaNode(b.notes[i] || {})) return
@@ -9003,7 +9192,7 @@ function frameAction(id) {
     v = viewState(b),
     f = b.notes[v.selected]
   if (f?.kind !== 'frame') return
-  if (!id) return modal(f.text || 'Rahmen', frameOptions(b, f))
+  if (!id) return modal(f.text || frameNames[f.frameType] || 'Rahmen', frameOptions(b, f))
   dlg.close()
   if (id === 'play') return present(b, f)
   if (id === 'agent') {
@@ -9089,7 +9278,7 @@ function present(b, f) {
       '</g></svg>' +
       slide.notes.map((n, i) => nodeCard(n, i, {})).join('') +
       '</div></div><div class="bar"><b class="cut">' +
-      esc(current.text || 'Rahmen') +
+      esc(current.text || frameNames[current.frameType] || 'Rahmen') +
       '</b><small>' +
       (index + 1) +
       ' / ' +
@@ -9158,7 +9347,7 @@ function paint(b) {
       .map((n, i) =>
         n.kind === 'frame' && !concealed(b, n)
           ? btn(
-              esc(n.text || 'Rahmen') +
+              esc(n.text || frameNames[n.frameType] || 'Rahmen') +
                 ' · ' +
                 members(b, n).filter((item) => item.kind !== 'frame').length,
               'focusFrame:' + i,
@@ -9513,6 +9702,7 @@ function toolAction(action, id) {
   }
   if (action === 'undo') v.selected = null
   if (action === 'source') {
+    if (i === 5) return studioAction('open')
     const r = references[i]
     return modal(
       r[1],
@@ -9766,7 +9956,8 @@ document.addEventListener('pointerdown', (e) => {
 document.addEventListener('dblclick', (e) => {
   const wall = e.target.closest('.wall')
   if (e.target.closest('.node-group-name')) return renameSelection(find(S.open))
-  if (!wall || e.target.closest('button,.wire-group,.node.editing') || dlg.open) return
+  if (!wall || e.target.closest('button:not(.studio-ref),.wire-group,.node.editing') || dlg.open)
+    return
   const b = find(S.open),
     v = viewState(b)
   if (v.mode || S.spaceHeld) return
@@ -9944,6 +10135,14 @@ function boardPage(b) {
       'add-content',
       'title="Projektinhalt einfügen (I)" aria-label="Projektinhalt einfügen" aria-haspopup="dialog"',
     ) +
+    (inStudio(b)
+      ? btn(
+          icon('layers') + '<span>Studio</span>',
+          'studioMenu',
+          'studio-launch',
+          'aria-label="Produktstudio" title="Produktstudio" aria-haspopup="menu"',
+        )
+      : '') +
     '</div>'
   return (
     '<main class="workspace-board"><div class="drawing"><div class="canvas-bars">' +
@@ -10237,6 +10436,12 @@ function transfer(board, moving) {
         return invalid()
       const group = +f.get('group')
       const next = { ...structuredClone(board), name, group, id: ++target.id }
+      delete next.origin
+      delete next.originIds
+      delete next.featureKey
+      for (const [i, n] of next.notes.entries())
+        if (n.artifact || n.actorNote || catalog().tickets[n.ticket]?.trace)
+          next.notes[i] = neutralNode(n)
       for (const n of next.notes)
         if (n.session && n.role && !target.crew[n.session])
           target.crew[n.session] = freshRole(n.role)
@@ -10288,9 +10493,15 @@ function starter() {
     feature: '{{Thema}}',
   }
 }
+function neutralNode(n) {
+  return { kind: 'text', x: n.x, y: n.y, w: n.w, h: n.h, text: 'Studio-Inhalt auswählen' }
+}
 function layoutCopy(base) {
   if (!base) return { notes: [], edges: [], lines: [], layout: 0 }
   const doc = graph(structuredClone(base))
+  doc.notes = doc.notes.map((n) =>
+    n.artifact || n.actorNote || catalog().tickets[n.ticket]?.trace ? neutralNode(n) : n,
+  )
   for (const n of doc.notes) {
     if (mediaNode(n)) {
       n.kind = 'image'
@@ -10694,12 +10905,786 @@ function move(x, y) {
   S.orders.set(S.group, order)
   done(title() + ' · Reihenfolge · ' + x.name)
 }
+// Gemeinsame Objekte liegen im simulierten Projekt, Positionen auf dem Board.
+const inStudio = (b) => S.space === 'project' && !b.tpl
+const stepTypes = ['Schritt', 'Entscheidung', 'Systemreaktion', 'Fehlerpfad']
+const studioButton = (title, cmd) => btn(esc(title), 'studio:' + cmd, 'button', 'type="button"')
+const studios = () =>
+  (S.artifacts ??= {
+    leave: {
+      type: 'User-Flow',
+      feature: 'Dateien',
+      versions: [
+        {
+          version: 'A1',
+          name: 'Datei verlassen',
+          steps: [{ id: 'close', kind: 'Schritt', text: 'Datei schließen' }],
+        },
+        {
+          version: 'A2',
+          name: 'Datei verlassen',
+          steps: [
+            { id: 'close', kind: 'Schritt', text: 'Datei schließen' },
+            { id: 'confirm', kind: 'Entscheidung', text: 'Änderungen speichern?' },
+            {
+              id: 'cancel',
+              kind: 'Systemreaktion',
+              text: 'Abbrechen · Text und Ansicht bleiben erhalten',
+            },
+            { id: 'conflict', kind: 'Fehlerpfad', text: 'Externe Änderung melden' },
+          ],
+        },
+      ],
+    },
+    persona: {
+      type: 'Persona',
+      feature: 'Dateien',
+      versions: [
+        {
+          version: '1',
+          name: 'Lea · Entwicklerin',
+          steps: [{ id: 'task', kind: 'Ziel', text: 'Ungespeicherte Arbeit schützen' }],
+        },
+      ],
+    },
+    evidence: {
+      type: 'Erkenntnis',
+      feature: 'Dateien',
+      versions: [
+        {
+          version: '1',
+          name: 'Verlust von Entwürfen',
+          steps: [
+            { id: 'note', kind: 'Simulation', text: 'Der Rückweg nach Abbrechen ist unklar.' },
+          ],
+        },
+      ],
+    },
+    attempt: {
+      type: 'Versuch',
+      feature: 'Dateien',
+      versions: [
+        {
+          version: 'B1',
+          name: 'Entwurf behalten',
+          steps: [{ id: 'test', kind: 'Alternative', text: 'Bei externer Änderung prüfen' }],
+        },
+      ],
+    },
+  })
+const revision = (n) => {
+  const obj = studios()[n.artifact]
+  return n.pinVersion ? obj?.versions.find((v) => v.version === n.pinVersion) : obj?.versions.at(-1)
+}
+const artifactNode = (id, pinVersion) => ({
+  kind: 'link',
+  ref: 5,
+  artifact: id,
+  pinVersion,
+  text: revision({ artifact: id, pinVersion })?.name || 'Quelle fehlt',
+  w: 246,
+  h: 126,
+  color: 2,
+})
+function artifactLabel(n) {
+  const r = revision(n)
+  return r
+    ? (r.steps.find((s) => s.id === n.stepId)?.text || r.name) +
+        ' · ' +
+        r.version +
+        ' · ' +
+        (n.pinVersion ? 'Fixiert' : 'Aktuell')
+    : 'Stand fehlt'
+}
+function studioMenu(b, anchor) {
+  const ids = selection(viewState(b)),
+    n = b.notes[ids[0]]
+  const entries = []
+  if (b.origin) entries.push(menuEntry('board', 'Zurück zur Auswahl', 'studio:return'))
+  for (const child of S.items.filter((x) => x.origin === b.id))
+    entries.push(menuEntry('board', child.name, 'studio:go:' + child.id))
+  if (ids.length) {
+    if (ids.length === 1 && n.artifact)
+      entries.push(menuEntry('link', 'Stand und Abnahme …', 'studio:open'))
+    entries.push(
+      menuEntry('relation', 'User-Flow aus Auswahl …', 'studio:flow'),
+      menuEntry('board', 'Fokusboard erstellen …', 'studio:focus'),
+      null,
+    )
+  }
+  entries.push(
+    menuEntry('link', 'Studio-Inhalt einfügen …', 'studio:picker'),
+    menuEntry('rename', 'Interviewausschnitt …', 'studio:quote'),
+    null,
+    menuEntry('layers', 'Vorlage einfügen …', 'studio:template'),
+    menuEntry('board', 'Struktur als Vorlage teilen …', 'studio:share'),
+    null,
+    menuEntry('spark', 'Actor hinzuziehen …', 'studio:actor'),
+  )
+  if (pending(b)) entries.push(menuEntry('history', 'Vorschlag prüfen …', 'studio:review'))
+  entries.push(
+    null,
+    menuEntry(
+      'board',
+      b.featureKey ? 'Feature · ' + b.featureKey : 'Mit Feature verbinden …',
+      'studio:feature',
+    ),
+  )
+  popup(anchor, entries, 'Produktstudio')
+}
+function goStudio(id, uids = []) {
+  const b = find(id)
+  if (!b) return modal('Board fehlt', '<p>Das Ziel ist nicht mehr verfügbar.</p>')
+  dlg.close()
+  S.open = b.id
+  S.panel = false
+  render()
+  const ids = b.notes.flatMap((n, i) => (uids.includes(n.uid) ? [i] : []))
+  selectCards(b, ids)
+  if (b.notes.length)
+    frameBox(b, bounds(ids.length ? { notes: ids.map((i) => b.notes[i]), lines: [] } : b), 1)
+}
+function focusDraft(b, ids) {
+  const chosen = new Set(ids.map((i) => b.notes[i]))
+  for (const n of chosen) if (n.kind === 'frame') for (const c of members(b, n)) chosen.add(c)
+  const selected = b.notes.filter((n) => chosen.has(n)),
+    shared = selected.filter((n) => n.artifact)
+  modal(
+    'Fokusboard erstellen',
+    input(b.name + ' · Fokus') +
+      '<p>' +
+      selected.length +
+      ' Elemente mit Rückweg zur Auswahl. Freie Elemente werden kopiert.</p>' +
+      (shared.length
+        ? '<label>Studio-Objekte<select name="copy"><option value="">Gemeinsam nutzen</option><option value="yes">Als unabhängigen Stand kopieren</option></select></label>'
+        : ''),
+    'Erstellen',
+    (f) => {
+      const name = f.get('name').trim()
+      if (S.items.some((x) => x.name === name)) return invalid()
+      const notes = structuredClone(selected),
+        copies = new Map()
+      for (const n of notes) {
+        n.uid = crypto.randomUUID()
+        if (n.groupStack)
+          n.groupStack = n.groupStack.filter((g) =>
+            notes.some((o) => o !== n && o.groupStack?.some((h) => h.id === g.id)),
+          )
+        if (n.artifact && f.get('copy') && revision(n)) {
+          const key = n.artifact + '/' + revision(n).version
+          if (!copies.has(key)) {
+            const id = crypto.randomUUID()
+            copies.set(key, id)
+            studios()[id] = { ...studios()[n.artifact], versions: [structuredClone(revision(n))] }
+          }
+          n.artifact = copies.get(key)
+          delete n.pinVersion
+          delete n.reason
+        }
+      }
+      const edges = b.edges.flatMap(([i, j, m]) =>
+        chosen.has(b.notes[i]) && chosen.has(b.notes[j])
+          ? [[selected.indexOf(b.notes[i]), selected.indexOf(b.notes[j]), structuredClone(m)]]
+          : [],
+      )
+      const lines = structuredClone(
+        b.lines.filter((line) =>
+          selected.some((n) => n.kind === 'frame' && framePaths(b, n).includes(line)),
+        ),
+      )
+      saveBoard({
+        id: ++S.id,
+        origin: b.id,
+        originIds: selected.map((n) => n.uid),
+        featureKey: b.featureKey,
+        name,
+        group: b.group,
+        tpl: false,
+        layout: 0,
+        notes,
+        edges,
+        lines,
+      })
+    },
+  )
+}
+function flowDraft(b, ids, n) {
+  const base = n && revision(n),
+    obj = n && studios()[n.artifact]
+  if (n && (!base || n.pinVersion)) return
+  const steps = base
+    ? structuredClone(base.steps)
+    : ids.map((i) => ({
+        id: crypto.randomUUID(),
+        kind: 'Schritt',
+        text: liveText(b.notes[i]) || 'Neuer Schritt',
+        source: b.notes[i].uid,
+      }))
+  const row = (s) =>
+    '<div class="flow-row" data-step="' +
+    s.id +
+    '"><select aria-label="Schritttyp">' +
+    options(Object.fromEntries(stepTypes.map((k) => [k, k])), s.kind) +
+    '</select><textarea aria-label="Schritt" required rows="2">' +
+    esc(s.text) +
+    '</textarea><button type="button" aria-label="Nach oben">↑</button><button type="button" aria-label="Nach unten">↓</button><button type="button" aria-label="Entfernen">×</button></div>'
+  const version = base ? 'A' + (Number(base.version.slice(1)) + 1) : 'A1'
+  modal(
+    'User-Flow · ' + version,
+    '<div class="studio-sheet"><label>Feature<input name="feature" required value="' +
+      esc(obj?.feature || b.featureKey || b.name) +
+      '" ' +
+      (obj ? 'readonly' : '') +
+      '></label><label>Ziel<input name="goal" required value="' +
+      esc(base?.name || '') +
+      '"></label><h3>Reihenfolge</h3><div class="flow-list">' +
+      steps.map(row).join('') +
+      '</div><button type="button" class="button add-step">+ Schritt</button></div>',
+    base ? 'Stand veröffentlichen' : 'Flow erstellen',
+    (f) => {
+      const ordered = [...dlg.querySelectorAll('.flow-row')].map((el) => ({
+        id: el.dataset.step,
+        source: steps.find((s) => s.id === el.dataset.step)?.source,
+        kind: el.querySelector('select').value,
+        text: el.querySelector('textarea').value.trim(),
+      }))
+      const id = n?.artifact || crypto.randomUUID()
+      const art = (studios()[id] ??= {
+        type: 'User-Flow',
+        feature: f.get('feature').trim(),
+        versions: [],
+      })
+      art.versions.push({ name: f.get('goal').trim(), steps: ordered, version })
+      dlg.close()
+      if (!base) insertSource(b, { id: 'studio:' + id, data: artifactNode(id) })
+      else refresh(b)
+      feedback(version + ' · ' + art.feature)
+    },
+  )
+  const list = dlg.querySelector('.flow-list')
+  dlg.querySelector('.add-step').onclick = () =>
+    list.insertAdjacentHTML(
+      'beforeend',
+      row({ id: crypto.randomUUID(), kind: 'Schritt', text: '' }),
+    )
+  list.onclick = (e) => {
+    const el = e.target.closest('.flow-row')
+    if (!el) return
+    if (e.target.textContent === '↑' && el.previousElementSibling)
+      list.insertBefore(el, el.previousElementSibling)
+    if (e.target.textContent === '↓' && el.nextElementSibling)
+      list.insertBefore(el.nextElementSibling, el)
+    if (e.target.textContent === '×' && list.children.length > 1) el.remove()
+  }
+}
+function artifactDialog(b, n) {
+  const obj = studios()[n.artifact],
+    r = revision(n)
+  if (!r) return modal('Stand fehlt', '<p>Diese Version ist nicht verfügbar.</p>')
+  const flow = obj.type === 'User-Flow'
+  modal(
+    r.name,
+    '<div class="studio-sheet"><small>' +
+      esc(
+        obj.feature +
+          ' · ' +
+          obj.type +
+          ' · ' +
+          r.version +
+          (n.pinVersion ? ' · Fixiert' : ' · Aktuell'),
+      ) +
+      '</small><ol>' +
+      r.steps
+        .map((s) => '<li><small>' + esc(s.kind) + '</small> ' + esc(s.text) + '</li>')
+        .join('') +
+      '</ol>' +
+      (n.reason ? '<p>' + esc(n.reason) + '</p>' : '') +
+      '<div class="studio-actions">' +
+      (n.stepId
+        ? ''
+        : n.pinVersion
+          ? studioButton('Aktuellen Stand zeigen', 'live')
+          : studioButton('Version fixieren', 'pin')) +
+      (flow ? studioButton('Schritte auf dem Board zeigen', 'steps') : '') +
+      (flow
+        ? n.pinVersion
+          ? studioButton('Schritt abnehmen', 'accept')
+          : studioButton('Nächste Version', 'revise')
+        : '') +
+      studioButton('Weitere Platzierung', 'again') +
+      '</div></div>',
+  )
+}
+function acceptFlow(b, n) {
+  const r = revision(n),
+    db = catalog()
+  if (!r || !n.pinVersion) return
+  const records = Object.entries(db.tickets).filter(
+    ([, t]) => t.trace?.artifact === n.artifact && t.trace.pinVersion === n.pinVersion,
+  )
+  modal(
+    'Abnahme · ' + r.version,
+    '<p>' +
+      esc(r.name + ' · ' + (n.reason || 'Fixiert')) +
+      '</p>' +
+      records
+        .map(([id, t]) => '<p>' + studioButton(id + ' · ' + t.title, 'test:' + id) + '</p>')
+        .join('') +
+      '<label>Schritt<select name="step">' +
+      options(Object.fromEntries(r.steps.map((s) => [s.id, s.text])), n.stepId) +
+      '</select></label><label>Backlog-Feature<select name="feature">' +
+      options(db.features, 'whiteboard-canvas') +
+      '</select></label>',
+    'Prüfticket erstellen',
+    (f) => {
+      const step = r.steps.find((s) => s.id === f.get('step')),
+        id = nextTicket(db, f.get('feature'))
+      const title = r.version + ' · ' + step.text
+      db.tickets[id] = {
+        title,
+        body: r.name + ' · ' + step.text + '\n' + (n.reason || ''),
+        status: 'needs-triage',
+        blocks: [],
+        trace: { artifact: n.artifact, pinVersion: r.version, step: step.id, tests: [] },
+      }
+      dlg.close()
+      insertSource(b, {
+        id: 'ticket:' + id,
+        data: { kind: 'link', ref: 0, text: title, ticket: id },
+      })
+    },
+  )
+}
+function flowTest(b, id) {
+  const t = catalog().tickets[id],
+    trace = t.trace,
+    r = revision(trace),
+    step = r?.steps.find((s) => s.id === trace.step)
+  if (!step) return modal('Schritt fehlt', '<p>Abnahme gesperrt.</p>')
+  const passed = trace.tests.at(-1)?.result === 'Bestanden'
+  modal(
+    'Prüfung · ' + trace.pinVersion,
+    '<p>' +
+      esc(r.name + ' · ' + step.text) +
+      '</p>' +
+      trace.tests
+        .map((test) => '<p>' + esc(test.result + ' · ' + test.by + ' · ' + test.note) + '</p>')
+        .join('') +
+      '<label>Ergebnis<select name="result"><option>Abweichung</option><option>Bestanden</option>' +
+      (passed ? '<option>Freigegeben</option>' : '') +
+      '</select></label><label>Beobachtung<input name="note" required></label>',
+    'Dokumentieren',
+    (f) => {
+      trace.tests.push({ result: f.get('result'), note: f.get('note'), by: profile })
+      editTicket(b, id)
+    },
+  )
+}
+function templateInsert(b) {
+  const templates = list('tpl').filter((t) => !t.arch)
+  if (!templates.length)
+    return modal('Keine Vorlagen', '<p>Lege zuerst eine Vorlage in der Bibliothek an.</p>')
+  modal(
+    'Vorlage einfügen',
+    '<label>Vorlage<select name="tpl">' +
+      options(Object.fromEntries(templates.map((t) => [t.id, t.name]))) +
+      '</select></label><div class="studio-preview"></div><small>Rechts neben den vorhandenen Elementen. Ohne Aufträge oder Sitzungen.</small>',
+    'Einfügen',
+    (f) => {
+      const doc = layoutCopy(find(f.get('tpl'))),
+        start = b.notes.length
+      const [x, y, w] = start ? bounds(b) : [0, 0, -48],
+        [left, top] = bounds(doc)
+      const dx = x + w + 48 - left,
+        dy = y - top
+      historyPoint(b)
+      const remap = new Map()
+      for (const n of doc.notes) {
+        n.x += dx / 9
+        n.y += dy / 6
+        for (const g of n.groupStack || []) {
+          if (!remap.has(g.id)) remap.set(g.id, crypto.randomUUID())
+          g.id = remap.get(g.id)
+        }
+      }
+      b.notes.push(...doc.notes)
+      b.edges.push(...doc.edges.map(([i, j, m]) => [i + start, j + start, m]))
+      b.lines.push(
+        ...doc.lines.map((line) =>
+          line.map((point) => {
+            const [a, c] = point.split(',').map(Number)
+            return a + dx + ',' + (c + dy)
+          }),
+        ),
+      )
+      dlg.close()
+      refresh(b)
+      if (doc.notes.length) frameBox(b, bounds(doc), 1)
+    },
+  )
+  const select = dlg.querySelector('select')
+  select.onchange = () => {
+    const t = find(select.value)
+    dlg.querySelector('.studio-preview').innerHTML =
+      preview(t) + '<p>' + t.notes.length + ' Elemente</p>'
+    dlg.querySelector('.primary').disabled = !t.notes.length
+  }
+  select.onchange()
+}
+const pending = (b) => S.proposals?.[profile + '-' + b.id]
+const boardStamp = (b) =>
+  JSON.stringify([b.notes, b.edges, b.lines, b.notes.filter((n) => n.artifact).map(revision)])
+function boardActor(b, ids) {
+  const modes = ['Zuhören', 'Mitschreiben', 'Co-Design', 'Kritisch prüfen']
+  const context = ids.map((i) => liveText(b.notes[i]))
+  modal(
+    'Actor hinzuziehen',
+    '<small>Simulation · Keine Modellanfrage</small><label>Actor<select name="actor">' +
+      options(Object.fromEntries(Object.entries(S.crew).map(([k, a]) => [k, a.name]))) +
+      '</select></label><label>Modus<select name="mode">' +
+      options(Object.fromEntries(modes.map((m) => [m, m]))) +
+      '</select></label><label>Perspektive<select name="persona"><option>Ohne Persona</option><option>Lea · simuliert</option></select></label><p>' +
+      esc(context.join(' · ') || 'Kein Boardinhalt ausgewählt') +
+      '</p><label>Auftrag oder eigene Notiz<input name="prompt" required></label>',
+    'Vorschau',
+    (f) => {
+      const actor = f.get('actor'),
+        mode = f.get('mode'),
+        prompt = f.get('prompt').trim()
+      const note =
+        mode === 'Kritisch prüfen'
+          ? 'Was passiert bei einem Fehler? ' + prompt
+          : mode === 'Co-Design'
+            ? 'Variante B · ' + prompt
+            : prompt
+      S.proposals ??= {}
+      S.proposals[profile + '-' + b.id] = {
+        actor,
+        name: S.crew[actor].name,
+        mode,
+        persona: f.get('persona'),
+        base: boardStamp(b),
+        context,
+        note,
+      }
+      reviewActor(b)
+    },
+  )
+}
+function reviewActor(b) {
+  const p = pending(b)
+  if (!p) return
+  const current = () =>
+    p.base === boardStamp(b) &&
+    S.crew[p.actor]?.name === p.name &&
+    S.crew[p.actor]?.state !== 'paused' &&
+    inStudio(b) &&
+    !b.arch
+  const listening = p.mode === 'Zuhören',
+    allowed = current() && !listening
+  modal(
+    'Vorschlag · Simulation',
+    '<p>' +
+      esc([p.name, p.mode, p.persona].join(' · ')) +
+      '</p><small>' +
+      esc(p.context.join(' · ') || 'Ohne Boardinhalt') +
+      '</small><p>' +
+      esc((listening ? 'Keine Änderung · ' : 'Neue Haftnotiz · ') + p.note) +
+      '</p>' +
+      (!current()
+        ? '<p role="alert">Ausgangsstand oder Zugriff geändert. Erneut auswählen und prüfen.</p>'
+        : '') +
+      studioButton('Verwerfen', 'discard'),
+    allowed ? 'Übernehmen' : '',
+    () => {
+      if (!allowed || !current()) return reviewActor(b)
+      delete S.proposals[profile + '-' + b.id]
+      dlg.close()
+      insertSource(b, {
+        id: 'actor:proposal',
+        data: {
+          kind: 'sticky',
+          actorNote: true,
+          color: 4,
+          text: p.note + '\n— ' + p.name + ' · ' + p.mode + ' · ' + p.persona,
+        },
+      })
+    },
+  )
+}
+function placeSteps(b, n) {
+  const r = revision(n),
+    [x, y, , height] = bounds(b)
+  if (!r) return modal('Stand fehlt', '')
+  const start = b.notes.length
+  const frame = {
+    kind: 'frame',
+    text: r.name + ' · ' + r.version,
+    x: x / 9,
+    y: (y + height + 140) / 6,
+    color: 2,
+  }
+  const nodes = [],
+    links = []
+  let previous = -1,
+    decision = -1,
+    column = 0,
+    rows = 0
+  r.steps.forEach((s, i) => {
+    const branch = s.kind === 'Fehlerpfad' && decision >= 0
+    const parent = branch ? decision : previous
+    if (!branch) {
+      previous = i
+      column++
+    } else rows++
+    if (s.kind === 'Entscheidung') {
+      decision = i
+      rows = 0
+    }
+    const col = branch ? nodes[parent].col + 1 : column
+    nodes.push({
+      ...artifactNode(n.artifact, r.version),
+      reason: n.reason,
+      stepId: s.id,
+      text: s.text,
+      color: [0, 2, 1, 3][stepTypes.indexOf(s.kind)] || 0,
+      col,
+      x: frame.x + (25 + (col - 1) * 310) / 9,
+      y: frame.y + 11 + (branch ? rows * 27 : 0),
+    })
+    if (parent >= 0)
+      links.push([
+        start + 1 + parent,
+        start + 1 + i,
+        branch
+          ? { type: 'plain', style: 'dash', path: 'square', from: 'bottom', to: 'left' }
+          : { type: 'plain' },
+      ])
+  })
+  frame.w = Math.max(...nodes.map((o) => o.col)) * 310
+  frame.h = Math.max(...nodes.map((o) => (o.y - frame.y) * 6)) + 156
+  nodes.forEach((o) => delete o.col)
+  historyPoint(b)
+  b.notes.push(frame, ...nodes)
+  b.edges.push(...links)
+  dlg.close()
+  Object.assign(viewState(b), { selected: start, many: [], edge: null })
+  refresh(b)
+  frameBox(b, box(frame), 1)
+}
+function quoteDraft(b) {
+  const parts = ['Ich wollte nur zur Datei zurück.', 'Nach Abbrechen war mein Entwurf weg.']
+  modal(
+    'Interview · Simulation',
+    '<p>Nur der ausgewählte Satz wird auf das Projektboard übernommen.</p><label>Passage<select name="quote">' +
+      options(Object.fromEntries(parts.map((s, i) => [i, s]))) +
+      '</select></label><p class="quote-preview"></p>',
+    'Ausschnitt einfügen',
+    (f) => {
+      const text = parts[+f.get('quote')],
+        id = crypto.randomUUID()
+      studios()[id] = {
+        type: 'Zitat · Simulation',
+        feature: b.featureKey || b.name,
+        versions: [
+          { version: '1', name: text, steps: [{ id: 'quote', kind: 'Simulation', text }] },
+        ],
+      }
+      dlg.close()
+      insertSource(b, { id: 'studio:' + id, data: artifactNode(id, '1') })
+    },
+  )
+  const select = dlg.querySelector('select')
+  select.onchange = () =>
+    (dlg.querySelector('.quote-preview').textContent =
+      '„' + parts[+select.value] + '“ · Simulation')
+  select.onchange()
+}
+// Nur Geometrie und neutrale Platzhalter dürfen ins Austauschformat.
+function structureOnly(b) {
+  const doc = graph(structuredClone(b))
+  const notes = doc.notes.map((n) => {
+    const kind =
+      ['frame', 'sticky', 'text', 'shape'].includes(n.kind) && !n.artifact && !n.session
+        ? n.kind
+        : 'text'
+    const item = {
+      kind,
+      x: n.x,
+      y: n.y,
+      w: n.w,
+      h: n.h,
+      size: n.size,
+      color: n.color,
+      background: n.background,
+      border: n.border,
+      borderColor: n.borderColor,
+      text: kind === 'frame' ? '' : 'Platzhalter',
+    }
+    if (kind === 'frame' && frameNames[n.frameType]) item.frameType = n.frameType
+    if (kind === 'shape' && shapeNames[n.form]) item.form = n.form
+    return item
+  })
+  return { notes, edges: doc.edges.map(([a, z]) => [a, z]), lines: [], layout: 0 }
+}
+function shareStructure(b) {
+  const doc = structureOnly(b)
+  modal(
+    'Struktur teilen',
+    '<p>' +
+      doc.notes.length +
+      ' Platzhalter und ' +
+      doc.edges.length +
+      ' Verbindungen. Texte, Bilder, Freihandlinien, Projektbezüge und Freigaben bleiben zurück.</p><label>Vorlagenname<input name="name" required value="Fenster und Ablauf"></label><small>Simulation innerhalb der Projektbibliothek</small>',
+    'Als Vorlage sichern',
+    (f) => {
+      const name = f.get('name').trim()
+      if (S.items.some((t) => t.tpl && t.name === name)) return invalid()
+      S.items.push({
+        ...doc,
+        id: ++S.id,
+        name,
+        group: -1,
+        tpl: true,
+        tags: [],
+        category: '',
+        folder: -1,
+      })
+      dlg.close()
+      feedback('Vorlage gespeichert · ' + name)
+    },
+  )
+}
+function studioAction(cmd, arg) {
+  const b = find(S.open),
+    v = viewState(b),
+    ids = selection(v),
+    n = b.notes[v.selected]
+  if (!inStudio(b)) return
+  switch (cmd) {
+    case 'go':
+      return goStudio(+arg)
+    case 'return':
+      return goStudio(b.origin, b.originIds)
+    case 'focus':
+      return focusDraft(b, ids)
+    case 'flow':
+      return flowDraft(b, ids)
+    case 'open':
+      return artifactDialog(b, n)
+    case 'again':
+      dlg.close()
+      return insertSource(b, {
+        id: 'studio:' + n.artifact,
+        data: { ...artifactNode(n.artifact, n.pinVersion), reason: n.reason, stepId: n.stepId },
+      })
+    case 'revise':
+      return flowDraft(b, [], n)
+    case 'accept':
+      return acceptFlow(b, n)
+    case 'test':
+      return flowTest(b, arg)
+    case 'live':
+      historyPoint(b)
+      delete n.pinVersion
+      delete n.reason
+      dlg.close()
+      return refresh(b)
+    case 'pin': {
+      const obj = studios()[n.artifact]
+      return modal(
+        'Version fixieren',
+        '<label>Stand<select name="version">' +
+          options(
+            Object.fromEntries(obj.versions.map((v) => [v.version, v.version + ' · ' + v.name])),
+            revision(n).version,
+          ) +
+          '</select></label><label>Begründung<input name="reason" required></label>',
+        'Fixieren',
+        (f) => {
+          historyPoint(b)
+          n.pinVersion = f.get('version')
+          n.reason = f.get('reason')
+          dlg.close()
+          refresh(b)
+        },
+      )
+    }
+    case 'steps':
+      return placeSteps(b, n)
+    case 'quote':
+      return quoteDraft(b)
+    case 'share':
+      return shareStructure(b)
+    case 'actor':
+      return boardActor(b, ids)
+    case 'review':
+      return reviewActor(b)
+    case 'discard':
+      delete S.proposals[profile + '-' + b.id]
+      dlg.close()
+      return refresh(b)
+    case 'template':
+      return templateInsert(b)
+    case 'picker':
+      sourcePicker($('[data-a=addContent]'))
+      return [...document.querySelectorAll('.source-filters button')]
+        .find((el) => el.textContent === 'Studio')
+        ?.click()
+    case 'feature': {
+      const main = S.items.find((x) => x.featureKey === b.featureKey && x.featureKey && !x.origin)
+      if (main && main !== b) return goStudio(main.id)
+      const features = Object.fromEntries(
+        Object.entries(catalog().features).map(([id, f]) => [id, f.title]),
+      )
+      features.Dateien = 'Dateien'
+      return modal(
+        'Hauptboard am Feature',
+        '<label>Feature<select name="feature">' +
+          options(features, b.featureKey) +
+          '</select></label><p>Bestehende Hauptboards werden direkt geöffnet.</p>',
+        'Verbinden oder öffnen',
+        (f) => {
+          const feature = f.get('feature'),
+            other = S.items.find((x) => x.featureKey === feature && !x.origin)
+          if (other) return goStudio(other.id)
+          b.featureKey = feature
+          dlg.close()
+          refresh(b)
+        },
+      )
+    }
+  }
+}
 function act(action) {
+  if (action.startsWith('studio:')) return studioAction(...action.split(':').slice(1))
+  if (action.startsWith('setFrame:')) {
+    const b = find(S.open),
+      n = b.notes[S.editor.selected],
+      type = action.split(':')[1]
+    if (n?.kind !== 'frame' || !frameNames[type] || type === (n.frameType || 'plainFrame')) return
+    historyPoint(b)
+    n.frameType = type
+    return refresh(b)
+  }
   if (action === 'groupStyle')
     return decorateText(find(S.open), $('.quick-bar [data-a=surfaceMenu]'))
   if (action === 'groupDimensions') return groupDimensions(find(S.open))
   if (action === 'renameGroup') return renameSelection(find(S.open))
   if (action === 'bookmarks') return bookmarkDialog(find(S.open))
+  if (action === 'frameHere') {
+    const v = S.editor,
+      wall = $('.wall'),
+      r = wall.getBoundingClientRect()
+    return popup(
+      wall,
+      Object.entries(frameNames).map(([id, label]) =>
+        menuEntry(frameIcons[id], label, 'insertHere:' + id),
+      ),
+      'Rahmentyp',
+      { x: r.left + (S.insertPoint.x - v.x) * v.zoom, y: r.top + (S.insertPoint.y - v.y) * v.zoom },
+    )
+  }
   if (action.startsWith('insertHere:')) {
     const kind = action.split(':')[1]
     const { x, y } = S.insertPoint
@@ -10708,9 +11693,15 @@ function act(action) {
       v = viewState(b)
     historyPoint(b)
     v.selected =
-      b.notes.push({ kind, text: '', x: x / 9, y: y / 6, color: kind === 'sticky' ? 4 : 0 }) - 1
+      b.notes.push({
+        ...(frameNames[kind] ? { kind: 'frame', frameType: kind } : { kind }),
+        text: '',
+        x: x / 9,
+        y: y / 6,
+        color: kind === 'sticky' ? 4 : 0,
+      }) - 1
     v.many = []
-    refresh(b, v.selected)
+    refresh(b, frameNames[kind] ? undefined : v.selected)
     return
   }
   if (action === 'dismissSources') return closeMenu(true)
@@ -11104,6 +12095,12 @@ document.onclick = (e) => {
       closeMenu()
       return sourcePicker(origin)
     }
+    if (inMenu && b.dataset.a === 'tool:frame') return paletteShapes(S.anchor, false, 'frames')
+    if (inMenu && b.dataset.a === 'frameTypes') {
+      const origin = S.anchor
+      closeMenu()
+      return frameTypesMenu($('.quick-bar [data-a=frameTypes]') || origin)
+    }
     if (inMenu && b.dataset.a === 'tool:shape') {
       const origin = S.anchor
       closeMenu()
@@ -11230,6 +12227,84 @@ function start() {
     $('.jump-action').innerHTML = bookmarkShortcut(b)
     nav.views.push({ name: 'Start', x: 0, y: 0, zoom: viewState(b).zoom })
     paint(b)
+  }
+  if ((h.has('rahmentypen') || h.has('studio')) && find(1)) {
+    const b = find(1)
+    S.open = 1
+    S.panel = false
+    b.name = 'Dateien · Änderungen sichern'
+    b.featureKey = 'Dateien'
+    b.lines = []
+    b.edges = []
+    b.notes = [
+      {
+        kind: 'frame',
+        frameType: 'terminalFrame',
+        text: 'Projekt starten',
+        x: 8,
+        y: 16,
+        w: 320,
+        h: 266,
+      },
+      {
+        kind: 'text',
+        x: 11,
+        y: 29,
+        w: 270,
+        text: '**~/minimap**\n\n`npm run dev`\n\nServer bereit · Port 5173',
+      },
+      {
+        kind: 'frame',
+        frameType: 'desktopFrame',
+        text: 'Minimap',
+        x: 48,
+        y: 16,
+        w: 320,
+        h: 266,
+        color: 2,
+      },
+      { kind: 'text', text: '**README.md** · Geändert', x: 51, y: 25, w: 273 },
+      { ...artifactNode('leave'), x: 52, y: 34 },
+      {
+        kind: 'frame',
+        frameType: 'browserFrame',
+        text: 'localhost:5173',
+        x: 88,
+        y: 16,
+        w: 320,
+        h: 266,
+        color: 1,
+      },
+      { kind: 'text', text: '**Vorschau** · Abnahme', x: 91, y: 25, w: 275 },
+      { ...artifactNode('leave', 'A2'), reason: 'B offen bei externer Änderung', x: 92, y: 34 },
+      { kind: 'text', text: '## Datei verlassen', x: 8, y: 2, w: 680 },
+      {
+        kind: 'text',
+        text: 'Speichern anbieten',
+        x: 11,
+        y: 72,
+        w: 245,
+        border: 'solid',
+        background: 2,
+      },
+      { kind: 'text', text: 'Abbrechen', x: 52, y: 72, w: 245, border: 'solid', background: 2 },
+      {
+        kind: 'text',
+        text: 'Entwurf erhalten',
+        x: 92,
+        y: 72,
+        w: 245,
+        border: 'solid',
+        background: 1,
+      },
+    ]
+    b.edges = [
+      [9, 10],
+      [10, 11],
+    ]
+    graph(b)
+    render()
+    frameBox(b, bounds(b), 1.2)
   }
   if (h.has('frames') && find(1)) {
     const b = find(1)
