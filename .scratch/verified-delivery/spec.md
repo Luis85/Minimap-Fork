@@ -10,7 +10,7 @@ Agenten liefern schnell, aber ob ein Ergebnis stimmt, kostet den Menschen am mei
 
 Seit 2026-12-14 ist der Bereich ein Feature des Epics **Prüfen und Abnehmen** und dort der führende Bereich: Grilling und Clickdummy für das ganze Epic stehen hier (Tickets 01 und 02). Die Ansicht der Änderungen (G03, G04) ist in den Bereich [Änderungen prüfen](../aenderungen-pruefen/spec.md) gezogen, die Übersicht über alles, was auf eine Prüfung wartet, in die [Prüfliste](../pruefliste/spec.md).
 
-Stand 2026-12-15. Die Entscheidungen Q1–Q57 bilden die Grundlage für den [Clickdummy](issues/02-clickdummy-prueffluss.md). Runde 12 erprobt die Ergebnisse der [Nutzerforschung](research/nutzerabnahme/bericht.md). Runde 13 ordnet die Prüfung nach der nächsten Entscheidung. Runde 14 ergänzt eine geführte Prüfung, eine Prüfserie und Notizen am Befund. Die Abnahme des Clickdummys steht aus.
+Stand 2026-12-15. Die Entscheidungen Q1–Q59 bilden die Grundlage für den [Clickdummy](issues/02-clickdummy-prueffluss.md). Runde 12 erprobt die Ergebnisse der [Nutzerforschung](research/nutzerabnahme/bericht.md). Runde 13 ordnet die Prüfung nach der nächsten Entscheidung. Runde 14 ergänzt eine geführte Prüfung, eine Prüfserie und Notizen am Befund. Die Abnahme des Clickdummys steht aus.
 
 ## Das Epic auf einen Blick
 
@@ -156,6 +156,11 @@ Bei mehreren gleichzeitigen Befunden erprobt der Entwurf die Reihenfolge Schutzv
 - **Q57** Eine Prüfnotiz kann sich zusätzlich auf ein Kriterium, Testergebnis, UI-Element, einen markierten Bereich oder einen Runbook-Schritt beziehen. Die Prüfung übernimmt den Bezug und die Fassung. Der gemeinsame Chat und die Rückgabe erhalten diesen Kontext (Q30–Q32).
 
 Im Entwurf bedeutet „Geprüft und weiter“ eine persönliche Sichtung. „Beanstanden“ speichert eine Notiz und geht zum nächsten Punkt. Bei der Erprobung prüfen, ob diese Unterscheidung klar ist und ob der Nutzer nach einer Unterbrechung denselben Bezug wiederfindet.
+
+### Clickdummy, Runde 15 · Orientierung in der geführten Prüfung
+
+- **Q58** Die Pfeile und die entsprechenden Tasten navigieren zwischen Prüfpunkten. Am letzten Punkt ist der rechte Pfeil deaktiviert. „Zur Entscheidung“ öffnet den Abschluss. Die Übersicht bleibt auch vorher erreichbar. Die Entscheidung behält die Navigation am gleichen Ort. „Zurück zu Punkt …“ führt zum zuletzt besuchten Punkt. Bei Tickets ohne Prüfpunkte entfällt die Punktnavigation.
+- **Q59** Auf jedem Punkt und in der Entscheidung zeigt der Kopf die Dateizahl und hinzugefügte sowie entfernte Zeilen des Tickets. Das Statusfeld öffnet den Diff. „Zurück zur Prüfung“ erhält Ticket, Punkt oder Entscheidung und die Serie. Bei fehlendem Worktree oder unbekannter Basis steht der Grund anstelle einer erfundenen Zahl (Q11).
 
 ## Runde 12 · Was wir mit Nutzern prüfen wollen
 

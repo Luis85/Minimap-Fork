@@ -510,7 +510,6 @@ details.choice-group-wrap[open] > summary .chev { transform: rotate(90deg); }
 .review-meta span { display: inline-flex; gap: 5px; align-items: center; }
 .review-meta code, .evidence code, .review-note code { font: var(--text-s) var(--mono); }
 .review-tabs { display: flex; flex: none; gap: 24px; padding: 0 var(--page-inline); border-bottom: 1px solid var(--line); overflow-x: auto; }
-.review-tabs .sample-unavailable { align-self: center; white-space: nowrap; color: var(--muted); font-size: var(--text-s); }
 .review-tabs button { display: flex; gap: 8px; align-items: baseline; white-space: nowrap; padding: 10px 0; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted); cursor: pointer; font: inherit; font-weight: 550; }
 .review-tabs button:hover { color: var(--text); }
 .review-tabs [aria-current] { color: var(--text); border-color: var(--accent); }
@@ -1322,8 +1321,26 @@ small.check-hint {
 .guide-actions { position: sticky; bottom: -18px; background: var(--base); padding-bottom: 12px; }
 .guide-example strong { white-space: nowrap; }
 .guide-nav .quiet { font-size: var(--text-m); }
+.guide-links, .guide-unavailable { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.guide-links .guide-changes, .guide-unavailable { color: var(--muted); font-size: var(--text-m); font-variant-numeric: tabular-nums; }
+.guide-links .guide-changes { align-items: baseline; gap: 7px; color: var(--text); white-space: nowrap; }
+.guide-changes .ui-icon { align-self: center; color: var(--muted); }
+.guide-changes .ui-icon:last-child { color: var(--accent); }
+.guide-nav .button { white-space: nowrap; }
+.guide-position { min-height: 32px; }
+@container workflow (max-width: 760px) {
+  .guide-links { width: 100%; justify-content: space-between; }
+  .guide-links .button { min-height: 29px; font-size: var(--text-m); padding: 4px 7px; }
+  .guided .title-row { gap: 6px; }
+}
+@container workflow (max-width: 460px) {
+  .guide-position { display: grid; grid-template-columns: minmax(0,1fr) auto; min-height: 44px; gap: 2px 6px; }
+  .guide-position .guide-nav { grid-column: 2; grid-row: 1 / 3; }
+  .guide-position > span { grid-column: 1; }
+  .guide-position .guide-nav .button { padding: 4px; }
+}
 @container workflow (max-width: 430px) {
-  .guide-nav { margin-left: 0; }
+  .guide-nav { margin-left: auto; }
   .guide-actions { gap: 5px; }
   .guide-actions .button { padding-inline: 5px; }
   .guide-example > div { align-content: space-between; }
@@ -1727,10 +1744,10 @@ function genBelege(n, sha, staleIdx = []) {
 }
 const SMALL = [
   { id: 'sessions/54', feature: 'sessions', num: '54', wait: 4 * 24 * 60 + 200, worktree: null, belege: 'none' },
-  { id: 'worktree-management/16', feature: 'worktree-management', num: '16', wait: 3 * 24 * 60 + 90, worktree: { name: 'worktree-ansicht', head: '91ce4d0' }, belege: 'none', files: 21, add: 1180, del: 96 },
-  { id: 'verified-delivery/03', feature: 'verified-delivery', num: '03', wait: 26 * 60, worktree: { name: 'beleg-je-kriterium', head: 'e4410b9' }, belege: 'gen', stale: [1, 4], files: 9, add: 412, del: 37 },
+  { id: 'worktree-management/16', feature: 'worktree-management', num: '16', wait: 3 * 24 * 60 + 90, worktree: { name: 'worktree-ansicht', head: '91ce4d0' }, belege: 'none' },
+  { id: 'verified-delivery/03', feature: 'verified-delivery', num: '03', wait: 26 * 60, worktree: { name: 'beleg-je-kriterium', head: 'e4410b9' }, belege: 'gen', stale: [1, 4] },
   { id: 'aenderungen-pruefen/03', feature: 'aenderungen-pruefen', num: '03', wait: 4 * 60 + 10, worktree: { name: 'diff-ansicht', head: HEAD }, belege: 'main', main: true },
-  { id: 'pruefliste/01', feature: 'pruefliste', num: '01', wait: 2 * 60 + 5, worktree: { name: 'zu-pruefen', head: 'f07a3e2' }, belege: 'gen', files: 7, add: 288, del: 12 }
+  { id: 'pruefliste/01', feature: 'pruefliste', num: '01', wait: 2 * 60 + 5, worktree: { name: 'zu-pruefen', head: 'f07a3e2' }, belege: 'gen' }
 ]
 const SESSIONS0 = [
   { title: 'Diff-Ansicht bauen', status: 'free', wt: 'diff-ansicht', model: 'Opus 5.5', when: 'vor 4 Std.', msg: 'Ticket #03 ist in „Verify“. Alle Kriterien abgehakt, Belege unter den Kriterien.', ticket: 'aenderungen-pruefen/03' },
@@ -1756,7 +1773,7 @@ function reset() {
     folds: [], drafts: [], editing: null,
     clean:false, drift:false, agreed:false, auto:true, depth:1, manual:false, local:false, events:[],
     repeated:{}, reviewChecks:{}, busy:{}, rounds:{}, revised:{}, undo:null, allProofs:false, scopeAccepted:false,
-    chats: {}, chat: null, linked: {}, fileQuery: '', books: {}, bookOpen: false, currentStep: -1, stepQuery: '', pending: false,
+    reading: {}, chats: {}, chat: null, linked: {}, fileQuery: '', books: {}, bookOpen: false, currentStep: -1, stepQuery: '', pending: false,
     backlogTop: 0, notesOpen: false, filesHidden: null, moved: {}, rework: {}, returned: {}, log: []
   }
   for (const i of [1,2]) {
@@ -1808,7 +1825,7 @@ function pendingOf(t) { return S.chats[t.id]?.messages.filter((m) => m.agent && 
 function lastRound(t) { return S.rounds[t.id]?.at(-1) }
 function changedFiles(t) {
   const prior = lastRound(t)?.files ?? []
-  const current = allFiles()
+  const current = allFiles(t)
   const changed = current.flatMap((f,i)=>{
     const baseline = prior.find((p)=>p.path===f.path && p.open===f.open)
     return !baseline || baseline.diff!==f.diff ? [{path:f.path,index:i}] : []
@@ -1915,21 +1932,75 @@ function verdictOf(t) {
   return { word:'zurückgeben', reason:'Beim Dateiwechsel springt die Ansicht auf „Diff“ zurück.', when:'vor 25 Min.' }
 }
 function changesOf(t) {
-  const wt = worktreeOf(t)
-  if (!wt) return { word: 'Kein Worktree' }
+  if (!worktreeOf(t)) return { word: 'Kein Worktree' }
   if (t.main && S.opts.nobase) return { word: 'Basis unbekannt' }
-  if (t.main) {
-    const files = allFiles()
-    return { files: files.length, add: files.reduce((s, f) => s + f.add, 0), del: files.reduce((s, f) => s + f.del, 0) }
+  const files = allFiles(t)
+  if (!files.length) return { word: 'Keine Änderungen' }
+  return {
+    files: files.length,
+    add: files.reduce((total,file)=>total+file.add,0),
+    del: files.reduce((total,file)=>total+file.del,0)
   }
-  return { files: t.files, add: t.add, del: t.del }
 }
 function lineCounts(f) {
   if (f.reason) return { add: f.add ?? 0, del: f.del ?? 0 }
   const lines = f.diff.split('\n')
   return { add: lines.filter((l) => l.startsWith('+')).length, del: lines.filter((l) => l.startsWith('-')).length }
 }
-function allFiles() {
+/* Kleine Beispieldiffs für die übrigen Tickets. Die Anzeige zählt immer die Diff-Zeilen. */
+const exampleDiffs = {
+  'worktree-management/16': [
+    { path: 'src/renderer/src/components/worktrees/WorktreeDetails.vue', kind: 'geändert', diff: `@@ -23,3 +23,6 @@
+ <template>
+-  <p>{{ worktree.name }}</p>
++  <WorktreeHeader :worktree="worktree" />
++  <CommitList :commits="details.commits" />
++  <ChangedFiles :files="details.changed" />
++  <OpenChanges :files="details.open" />
+ </template>` },
+    { path: 'src/shared/git/worktree-details.ts', kind: 'geändert', diff: `@@ -5,3 +5,6 @@
+ export interface WorktreeDetails {
+   branch: string
++  commits: Commit[]
++  changed: FileChange[]
++  open: FileChange[]
+ }` }
+  ],
+  'verified-delivery/03': [
+    { path: 'src/shared/workflow/ticket-body.ts', kind: 'geändert', diff: `@@ -29,3 +29,4 @@
+ function readCriterion(line: string, children: string[]) {
+-  return parseCriterion(line)
++  const proofs = children.flatMap(readProof)
++  return { ...parseCriterion(line), proofs }
+ }` },
+    { path: 'src/shared/workflow/proof.ts', kind: 'neu', diff: `@@ -0,0 +1,5 @@
++export interface Proof {
++  kind: ProofKind
++  text: string
++  commit?: string
++}` },
+    { path: 'tests/unit/shared/workflow/ticket-body.test.ts', kind: 'geändert', diff: `@@ -42,1 +42,4 @@
+ describe('Belege', () => {
++  it('ignoriert ungültige Zeilen', () => {
++    expect(readProof('')).toEqual([])
++  })` }
+  ],
+  'pruefliste/01': [
+    { path: 'src/renderer/src/components/workflow/FeatureList.vue', kind: 'geändert', diff: `@@ -13,3 +13,4 @@
+ <template>
++  <ReviewList :tickets="pending" />
+   <EpicList :items="epics" />
+ </template>` },
+    { path: 'src/shared/workflow/review-list.ts', kind: 'neu', diff: `@@ -0,0 +1,5 @@
++export function reviewList(tickets: Ticket[]) {
++  return tickets
++    .filter(ticket => ticket.stage === 'verify')
++    .sort((a, b) => a.since - b.since)
++}` }
+  ]
+}
+function allFiles(t=ticketById(S.ticket)) {
+  if (!t?.main) return (exampleDiffs[t?.id] ?? []).map(f=>({...f,...lineCounts(f)}))
   const list = FILES.map((f) => ({ ...f, ...lineCounts(f) }))
   if (fixed(mainTicket())) {
     list[0].diff = list[0].diff.replace("mode.value = props.diff ? 'diff' : 'rendered'", "if (!props.diff) mode.value = 'rendered'")
@@ -1966,7 +2037,7 @@ function fileVersion(file) {
 function seen(file) { return readingState(file)==='seen' }
 function unseen() { return allFiles().filter((file)=>!seen(file)) }
 function groupedFiles(files) {
-  if (!S.byTopic) return [
+  if (!S.byTopic || S.ticket!==mainId) return [
     ['Geänderte Dateien', files.filter((f)=>!f.open)],
     ['Offene Änderungen', files.filter((f)=>f.open)]
   ]
@@ -1984,7 +2055,7 @@ function openFiles({index,unseenOnly=false,topic=null,byTopic=false}) {
 }
 function fileListTools() {
   return `<div class="file-lens">
-    <select aria-label="Dateien gruppieren" data-grouping>
+    <select aria-label="Dateien gruppieren" data-grouping ${S.ticket===mainId?'':'hidden'}>
       <option value="files" ${!S.byTopic?'selected':''}>Nach Datei</option>
       <option value="topic" ${S.byTopic?'selected':''}>Nach Anforderung</option>
     </select>
@@ -1993,7 +2064,7 @@ function fileListTools() {
   </div>`
 }
 function readingLink(t) {
-  if (!t.main || !changesOf(t).files) return ''
+  if (!changesOf(t).files) return ''
   const remaining = unseen()
   const changed = remaining.filter((f)=>readingState(f)==='changed').length
   return `<button class="inline-link resume-link" data-resume>${remaining.length ? 'Weiterprüfen' : 'Letzte Datei'}${icon('arrow')}</button>
@@ -2084,8 +2155,8 @@ function suggestion(t) {
   </section>`
 }
 function researchAction(t,d,close) {
+  if ('resume' in d) { continueReading(); return true }
   if (!t.main) return false
-  if ('resume' in d) continueReading()
   else if ('changedFile' in d) {
     const changed = allFiles().flatMap((f,i)=>readingState(f)==='changed'?[i]:[])
     openFiles({index:changed.find((i)=>i>S.diff) ?? changed[0] ?? 0,unseenOnly:true})
@@ -2130,13 +2201,13 @@ function researchAction(t,d,close) {
 }
 
 function ticketNotes(t) {
-  const belongs = (n) => n.ticket ? n.ticket === t.id : t.main
+  const belongs = (n) => (n.ticket ?? n.owner ?? mainId) === t.id
   const drafts = S.drafts.filter((n) =>
     belongs(n) && n.text.trim() && !S.notes.some((saved) => saved.id === n.id && saved.text === n.text)
   )
   return [...drafts, ...S.notes.filter((n) => belongs(n) && !drafts.some((d) => d.id === n.id))]
 }
-function notesFor(f) { return S.notes.filter((n) => n.file === f.path && !f.open) }
+function notesFor(f) { return S.notes.filter((n) => (n.owner ?? mainId) === S.ticket && n.file === f.path && !f.open) }
 function staleLabel() { return '<span class="proof-word stale">Veraltet</span>' }
 function noteStale(n) { return S.opts.stale && n.id === 'n1' }
 
@@ -2335,7 +2406,7 @@ function reviewDecisions(t,s,d) {
   }
   const recheck = round && active
   const heading = d.primary==='accept' && recheck ? 'Alle Korrekturen bestätigt' : d.title
-  const details = t.main && changesOf(t).files
+  const details = changesOf(t).files
   const newMessages = round ? newAnswers(t) : 0
   return `<section class="exceptions" aria-label="Entscheidung">
     <div class="decision-heading" role="status"><h2 class="${d.guard==='failed'?'guard-failure':''}">${heading}</h2>
@@ -2353,7 +2424,7 @@ function reviewDecisions(t,s,d) {
     </div>` : ''}
     ${open.length ? `<details class="fold-block"><summary>${open.length} Kriterien einzeln ansehen</summary>${list(open)}</details>` : ''}
     ${passed.length ? `<details class="fold-block passed" ${S.allProofs?'open':''}><summary>${plural(passed.length,'nachgewiesene Anforderung','nachgewiesene Anforderungen')}</summary>${list(passed)}</details>` : ''}
-    ${t.main || round ? `<details class="fold-block more-checks"><summary>Prüfplan, Dateien und weitere Nachweise</summary>
+    ${t.main || round || details ? `<details class="fold-block more-checks"><summary>${t.main?'Prüfplan, Dateien und weitere Nachweise':'Dateien und Prüfstände'}</summary>
       <div class="audit-links">
         ${t.main ? act('data-plan','Prüfplan') + act('data-brief','Auftragsstand') : ''}
         ${details ? readingLink(t) + act('data-jump-file="0"','Alle Dateien') : ''}
@@ -2490,14 +2561,14 @@ function rememberReading() {
   if (!view || S.diff===null) return
   const f=allFiles()[S.diff]
   if (!f) return
-  S.reading = {
+  S.reading[S.ticket] = {
     key:fileKey(f), version:fileVersion(f), index:S.diff, mode:S.mode, byTopic:S.byTopic,
     topic:S.topic, fileQuery:S.fileQuery, unseenOnly:S.unseenOnly, filesHidden:S.filesHidden,
     x:view.scrollLeft,y:view.scrollTop, list:app.querySelector('#diff-files').scrollTop
   }
 }
 function continueReading() {
-  const position=S.reading
+  const position=S.reading[S.ticket]
   const files=allFiles()
   const index=position ? files.findIndex(file=>fileKey(file)===position.key) : -1
   if (index<0) {
@@ -2743,7 +2814,7 @@ function reviewPage(t) {
     <header>
       <div class="guide-head"><nav class="crumbs"><button class="button quiet" data-nav="backlog">${icon('back')} Feature Backlog</button>
         <span class="sep">/</span> ${esc(featureTitle(t.feature))}</nav>
-        ${active ? `<button class="button quiet" data-guide-start>${inSeries()?'Zur Serie':S.guides[t.id]?'Geführt fortsetzen':'Geführt prüfen'} ${icon('right')}</button>` : ''}
+        ${active ? `<button class="button quiet" data-guide-start>${S.guides[t.id] && current==='changes' ? icon('back')+' Zurück zur Prüfung' : (inSeries()?'Zur Serie':S.guides[t.id]?'Geführt fortsetzen':'Geführt prüfen')+' '+icon('right')}</button>` : ''}
       </div>
       <div class="title-row"><div class="heading"><h1 id="ticket-title" tabindex="-1"><span class="ticket-number">#${esc(t.num)}</span> ${esc(titleOf(t))}</h1></div>
         <div class="actions">${actions}</div></div>
@@ -2756,9 +2827,7 @@ function reviewPage(t) {
     </header>
     <nav class="review-tabs" aria-label="Ticket prüfen">
       ${tab('overview', 'Abnahme')}
-      ${ch.files && !t.main
-        ? `<span class="sample-unavailable">Änderungen ${delta} · Keine Vorschau</span>`
-        : tab('changes', '<span>Änderungen</span>' + delta)}
+      ${tab('changes', '<span>Änderungen</span>' + delta)}
       ${tab('notes', `Prüfnotizen <span class="amount">${notes.length}</span>`)}
       ${tab('runbook', 'Runbook')}
       ${S.chats[t.id] ? `<button class="chat-toggle" data-ticket-chat aria-controls="review-chat" aria-expanded="${S.chat === t.id}">${icon('note')} Chat</button>` : ''}
@@ -2900,10 +2969,10 @@ function applyFileFilter() {
   app.querySelector('[data-files] .file-filter-flag').hidden = !searching
 }
 function diffPane(t) {
-  const files = allFiles()
+  const files = allFiles(t)
   const hidden = filesHidden()
-  if (!t.main || !worktreeOf(t) || S.opts.nobase) {
-    return `<p class="empty-review">${changesOf(t).word ?? 'Kein Beispiel-Diff'}</p>`
+  if (!files.length || !worktreeOf(t) || (t.main && S.opts.nobase)) {
+    return `<p class="empty-review">${changesOf(t).word ?? 'Keine Änderungen'}</p>`
   }
   const idx = Math.min(S.diff ?? 0, files.length - 1)
   S.diff = idx
@@ -3313,20 +3382,38 @@ function guideTasks(t) {
 function guideOf(t) {
   const work=guideTasks(t)
   const g=S.guides[t.id] ??= {index:0, steps:[], marks:{}}
+  // Ein neuer Befund im Diff darf die geöffnete Entscheidung nicht verdrängen.
+  const keepSummary = g.atDecision && g.index===g.steps.length
   for (const item of work) {
     const i=g.steps.findIndex(old=>old.id===item.id)
-    if(i===-1) g.steps.push(item)
-    else g.steps[i]=item
+    if (i===-1) g.steps.push(item)
+    else {
+      if (g.steps[i].found!==item.found && g.marks[item.id]==='seen') delete g.marks[item.id]
+      g.steps[i]=item
+    }
   }
   for(const item of g.steps) {
     item.resolved=!work.some(x=>x.id===item.id)
     if(item.resolved) item.action=''
   }
+  if (keepSummary) g.index=g.steps.length
   return g
+}
+function guideChanges(t) {
+  const ch=changesOf(t)
+  if (ch.word) return `<span class="guide-unavailable">${icon('file')}${esc(ch.word)}</span>`
+  return `<button class="button guide-changes" type="button" data-guide-diff
+    aria-label="Diff öffnen · ${plural(ch.files,'Datei','Dateien')} · ${ch.add} Zeilen hinzugefügt, ${ch.del} entfernt">
+    ${icon('file')}Diff · ${plural(ch.files,'Datei','Dateien')}
+    <span class="added">+${ch.add}</span><span class="deleted">−${ch.del}</span>${icon('right')}
+  </button>`
 }
 function guidePage(t) {
   const g=guideOf(t), length=g.steps.length
   const pos=g.index, item=g.steps[pos], batch=inSeries()?S.series:null
+  g.atDecision=!item
+  if (item) g.lastPoint=pos
+  const back=g.lastPoint ?? length-1
   const marks={seen:'Gesichtet',later:'Zurückgestellt',flag:'Beanstandet'}
   const active=item && !item.resolved
   const progress=g.steps.map((x,i)=>`<span class="${i===pos?'here':x.resolved?'seen':g.marks[x.id]??''}"></span>`).join('')
@@ -3342,16 +3429,22 @@ function guidePage(t) {
         <span>${batch?'Ticket '+(batch.index+1)+' von '+batch.ids.length:'Geführte Prüfung'}</span>
         ${act('data-guide-pause','Pausieren')}</div>
       <div class="title-row"><div class="heading"><h1 id="ticket-title" tabindex="-1"><span class="ticket-number">#${esc(t.num)}</span> ${esc(titleOf(t))}</h1></div>
-      ${act('data-guide-details','Detailansicht')}</div>
+      <div class="guide-links">${guideChanges(t)}${act('data-guide-details','Detailansicht')}</div></div>
       ${outcome ? `<span class="guide-last">${esc(featureTitle(ticketById(outcome.id).feature))} · #${esc(ticketById(outcome.id).num)} ${outcome.state==='closed'?'abgenommen':'zurückgegeben'}</span>` : ''}
     </header>
     <div class="body"><section class="guide-sheet">
-      ${S.confirmed?.ticket===t.id ? undoConfirmation() : ''}
-      ${item ? `<div class="guide-position"><b>Punkt ${pos+1} von ${length}</b><span>${item.resolved?'Erneut geprüft':marks[g.marks[item.id]] ?? item.kind}</span>
-        <div class="guide-nav"><button type="button" class="button quiet" data-guide-index="${length}">Übersicht</button><button class="button" aria-label="Voriger Punkt" data-guide-move="-1" ${pos?'':'disabled'}>${icon('left')}</button>
-        <button class="button" aria-label="Nächster Punkt" data-guide-move="1">${icon('right')}</button></div>
+      ${length ? `<div class="guide-position">
+        <b>${item ? 'Punkt '+(pos+1)+' von '+length : 'Entscheidung'}</b>
+        ${item ? `<span>${item.resolved?'Erneut geprüft':marks[g.marks[item.id]] ?? item.kind}</span>` : ''}
+        <nav class="guide-nav" aria-label="Prüfpunkte">
+          ${item ? `<button type="button" class="button quiet" data-guide-index="${length}">Übersicht</button>` : ''}
+          <button type="button" class="button" aria-label="${item?'Voriger Punkt':'Zurück zu Punkt '+(back+1)}" data-guide-move="-1" ${item && pos===0?'disabled':''}>${item?'':'Zurück zu Punkt '+(back+1)}${icon('left')}</button>
+          <button type="button" class="button" aria-label="Nächster Punkt" data-guide-move="1" ${pos+1>=length?'disabled':''}>${icon('right')}</button>
+        </nav>
       </div>
-      <div class="guide-meter">${progress}</div>
+      <div class="guide-meter" aria-hidden="true">${progress}</div>` : ''}
+      ${S.confirmed?.ticket===t.id ? undoConfirmation() : ''}
+      ${item ? `
       <h2 tabindex="-1" id="guide-title">${esc(item.title)}</h2>
       ${demo ? `<div class="guide-example">
         <div><span>Entwurf · nächste Datei</span><strong>Diff <b>Datei</b></strong></div>
@@ -3371,7 +3464,6 @@ function guidePage(t) {
         ${length ? `<ul class="guide-summary">${g.steps.map((x,i)=>`<li><button data-guide-index="${i}"><span>${esc(x.title)}</span><b>${x.resolved?'Erneut geprüft':marks[g.marks[x.id]]??'Nicht gesichtet'}</b></button></li>`).join('')}</ul>` : ''}
         ${remaining.length ? `<p class="guide-counts">${remaining.map(esc).join(' · ')}</p>` : `<p>Alle ${proofSummary(t).total} Kriterien nachgewiesen.</p>`}
         <div class="guide-actions">
-          ${length ? act('data-guide-index="0"','Punkte ansehen') : ''}
           ${batch && batch.index+1<batch.ids.length ? act('data-guide-skip','Ticket zurückstellen') : ''}
           <button class="button${remaining.length?' primary':''}" data-dialog="return">Zurückgeben …</button>
           <button class="button${remaining.length?'':' primary'}" data-dialog="accept">Abnehmen</button>
@@ -3486,7 +3578,17 @@ function guideAction(d,el) {
     enterGuided(b.ids[b.index])
     return true
   }
-  if ('guideStart' in d) {
+  if ('guideDiff' in d) {
+    S.guided=false
+    const saved=S.reading[S.ticket]
+    if (saved) continueReading()
+    else openFiles({index:0})
+    if (S.mode!=='diff') {
+      S.mode='diff'
+      render()
+    }
+    app.querySelector('#diff-view')?.focus({preventScroll:true})
+  } else if ('guideStart' in d) {
     rememberReading()
     S.guided=true; S.notesOpen=false; S.diff=null; S.bookOpen=false
     render()
@@ -3498,7 +3600,13 @@ function guideAction(d,el) {
   } else if ('guidePause' in d) pauseGuide()
   else if ('guideMove' in d || 'guideIndex' in d) {
     const g=guideOf(t)
-    g.index=Math.max(0,Math.min(g.steps.length,d.guideMove?g.index+Number(d.guideMove):Number(d.guideIndex)))
+    if (d.guideMove) {
+      const next = g.index===g.steps.length && d.guideMove==='-1'
+        ? g.lastPoint ?? g.steps.length-1
+        : g.index+Number(d.guideMove)
+      if (next<0 || next>=g.steps.length) return true
+      g.index=next
+    } else g.index=Number(d.guideIndex)
     render()
     app.querySelector('#guide-title')?.focus({preventScroll:true})
   } else if ('guideMark' in d) markPoint(t,d.guideMark)
@@ -3650,7 +3758,7 @@ document.addEventListener('click', (e) => {
     if (el.hasAttribute('aria-current')) return
     rememberReading()
     if (S.notesOpen) S.notesTop = app.querySelector('.notes-body').scrollTop
-    if (d.review==='changes' && S.ticket===mainId && S.reading && changesOf(mainTicket()).files) {
+    if (d.review==='changes' && S.reading[S.ticket] && changesOf(ticketById(S.ticket)).files) {
       continueReading()
       return
     }
@@ -3715,7 +3823,7 @@ document.addEventListener('click', (e) => {
   }
   if (d.fold) { S.folds.push(d.fold); refreshDiff('#diff-view'); return }
   if (d.addNote) {
-    editDraft({ file: allFiles()[S.diff].path, line: +d.addNote, kind: d.kind, text: '' })
+    editDraft({ owner:S.ticket, file: allFiles()[S.diff].path, line: +d.addNote, kind: d.kind, text: '' })
     return
   }
   if ('cancelNote' in d) { endDraft(); return }
@@ -3913,10 +4021,7 @@ document.addEventListener('keydown', (e) => {
     if (['j','k','ArrowLeft','ArrowRight'].includes(e.key)) {
       e.preventDefault()
       const delta=['j','ArrowRight'].includes(e.key)?1:-1
-      const guide=S.guides[S.ticket]
-      if (guide && guide.index+delta>=0 && guide.index+delta<=guide.steps.length) {
-        guideAction({guideMove:String(delta)},e.target)
-      }
+      app.querySelector(`[data-guide-move="${delta}"]:enabled`)?.click()
       return
     }
   }
@@ -4215,7 +4320,7 @@ function snapshot(t,reason,chosen) {
   const chat = S.chats[t.id]?.messages ?? []
   S.confirmed=null
   const round = clone({head: worktreeOf(t)?.head ?? 'unbekannt', reason, criteria: criteriaOf(t),
-    checks:proofSummary(t), guard:t.main ? guardState(t) : null, notes:ticketNotes(t), files:t.main && changesOf(t).files ? allFiles() : [],
+    checks:proofSummary(t), guard:t.main ? guardState(t) : null, notes:ticketNotes(t), files:changesOf(t).files ? allFiles(t) : [],
     messages:chat.length, chat, selected:chosen.map((n)=>n.id)})
   ;(S.rounds[t.id] ??= []).push(round)
   for (const n of chosen) {
@@ -4426,9 +4531,9 @@ S.allProofs = hash.has('proofs')
 S.fileQuery = hash.get('path') ?? ''
 if (hash.has('files')) S.filesHidden = false
 if (hash.has('code')) S.filesHidden = true
-if (S.ticket && hash.has('diff')) S.diff = Math.max(0, Math.min(parseInt(hash.get('diff'), 10) || 0, allFiles().length - 1))
+if (S.ticket && hash.has('diff') && !hash.has('guide')) S.diff = Math.max(0, Math.min(parseInt(hash.get('diff'), 10) || 0, allFiles().length - 1))
 if (hash.get('mode') === 'file') S.mode = 'file'
-if (hash.get('note') && S.diff !== null) { const f = allFiles()[S.diff]; beginDraft({ file: f.path, line: +hash.get('note'), kind: 'add', text: '' }) }
+if (hash.get('note') && S.diff !== null && allFiles()[S.diff]) { const f = allFiles()[S.diff]; beginDraft({ owner:S.ticket, file: f.path, line: +hash.get('note'), kind: 'add', text: '' }) }
 syncOpts(); renderLog(); render()
 if (hash.has('guide') && S.ticket) {
   S.guided=true
