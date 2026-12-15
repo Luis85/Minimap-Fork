@@ -16,7 +16,6 @@ import './worktree-meta.css'
 const props = defineProps<{
   /** Der Worktree; fehlt er, ist er noch nicht gelesen. */
   worktree: WorktreeView | undefined
-  branch: string
 }>()
 
 const t = useMessages()
@@ -30,6 +29,7 @@ const owner = computed(() =>
     ? ownerParts(props.worktree.owner, (id) => workflow.features.find((one) => one.id === id)?.title)
     : undefined
 )
+const branch = computed(() => props.worktree?.branch ?? '')
 const base = computed(() => props.worktree?.base ?? '')
 </script>
 
