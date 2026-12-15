@@ -16,7 +16,7 @@ Stand: Grilling vom 2026-12-14 abgeschlossen ([verified-delivery/01](../verified
 
 1. **Grenze zuerst** (01). Ein neues ADR erlaubt `git diff` für einen neuen Zweck: Änderungen eines Worktrees zum Prüfen zeigen, nur lesend. Kein Stage, kein Commit, kein Verwerfen von Hunks, kein Merge. `PRODUCT.md` nennt die Ausnahme.
 2. **Diff einer Datei** (02). Ein Befehl am Port `GitCli` liefert den Diff einer Datei seit der Abzweigung (`<basis>...<branch>`) und den der offenen Änderungen; der vorhandene Leser `diffLinesOf` in `src/shared/git/diff-lines.ts` liefert die Hunks. Die Route meldet Fehler mit geschlossenen Gründen („zu groß“, „binär“, „nicht lesbar“).
-3. **Diff-Ansicht im Feld** (03). Ein Klick auf eine Datei in „Geänderte Dateien“ oder „Offene Änderungen“ öffnet den Diff im Feld der Vorschau, mit Umschalter „Diff | Datei“, Zeilennummern, `+`/`−` als Zeichen (nicht nur Farbe), „Datei n von m“ mit Vor und Zurück und „gesehen“ je Datei.
+3. **Diff-Ansicht im Feld** (03). Ein Klick auf eine Datei in „Geänderte Dateien“ oder „Offene Änderungen“ öffnet den Diff im Feld der Vorschau, mit Umschalter „Diff | Datei“, Zeilennummern, `+`/`−` als Zeichen (nicht nur Farbe), „Datei n von m“ mit Vor und Zurück und „Datei akzeptieren“ je Datei.
 4. **Änderungen eines Tickets** (04). Auf der Prüfseite eines Tickets (`verified-delivery/04`) öffnet sich dieselbe Liste für den Worktree des Tickets. Nur Tickets mit Worktree; ohne Worktree oder bekannte Basis sagt die Ansicht „Kein Worktree“ bzw. „Basis unbekannt“ und täuscht keine Vollständigkeit vor.
 5. **Prüfnotizen** (05). Eine Prüfnotiz bezieht sich auf ein Ticket, eine Zeile oder einen Bereich. Gespeicherte Notizen erscheinen im gemeinsamen Chat des Tickets (Q30). Ändert sich die zugehörige Zeile im Diff, steht die Notiz auf „veraltet“.
 
@@ -31,7 +31,7 @@ Seite-an-Seite-Ansicht, Syntaxhervorhebung über die der Vorschau hinaus, Diff z
 - **Q19** Erst „Zurückgeben …“ schreibt die ausgewählten Notizen ins Ticket. Q30–Q32 erweitern die bisher rein lokale Ablage um den Inbox-Chat, ohne selbständige Zustellung.
 - **Q10** **Prüfnotiz** ist ein eigener Begriff, getrennt von der **Rückmeldung** im Studio, die einen eigenen Review-Status hat.
 
-- **Q21** Git-Leiste und Prüffluss teilen sich Kopfzeile, Diff-Tabelle und Parser. Die Herkunft nennt den Stand des Worktrees oder „Arbeitsordner“. Navigation, Gesehen und Prüfnotizen ergänzen die Ansicht für Tickets.
+- **Q21** Git-Leiste und Prüffluss teilen sich Kopfzeile, Diff-Tabelle und Parser. Die Herkunft nennt den Stand des Worktrees oder „Arbeitsordner“. Navigation, „Datei akzeptieren“ und Prüfnotizen ergänzen die Ansicht für Tickets.
 
 - **Q24** Notizentwürfe bleiben beim Wechsel der Datei oder Ansicht erhalten. „Zurückgeben“ kennzeichnet sie und wählt sie vor.
 - **Q25** Der Diff beginnt auf schmalen Flächen mit eingeklappter Dateiliste und sichtbarer Navigation.

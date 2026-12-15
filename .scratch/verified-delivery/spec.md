@@ -10,7 +10,7 @@ Agenten liefern schnell, aber ob ein Ergebnis stimmt, kostet den Menschen am mei
 
 Seit 2026-12-14 ist der Bereich ein Feature des Epics **Prüfen und Abnehmen** und dort der führende Bereich: Grilling und Clickdummy für das ganze Epic stehen hier (Tickets 01 und 02). Die Ansicht der Änderungen (G03, G04) ist in den Bereich [Änderungen prüfen](../aenderungen-pruefen/spec.md) gezogen, die Übersicht über alles, was auf eine Prüfung wartet, in die [Prüfliste](../pruefliste/spec.md).
 
-Stand 2026-12-15. Die Entscheidungen Q1–Q67 bilden die Grundlage für den [Clickdummy](issues/02-clickdummy-prueffluss.md). Runde 12 erprobt die Ergebnisse der [Nutzerforschung](research/nutzerabnahme/bericht.md). Runde 13 ordnet die Prüfung nach der nächsten Entscheidung. Runde 14 ergänzt eine geführte Prüfung, eine Prüfserie und Notizen am Befund. Die Abnahme des Clickdummys steht aus.
+Stand 2026-12-15. Die Entscheidungen Q1–Q69 bilden die Grundlage für den [Clickdummy](issues/02-clickdummy-prueffluss.md). Runde 12 erprobt die Ergebnisse der [Nutzerforschung](research/nutzerabnahme/bericht.md). Runde 13 ordnet die Prüfung nach der nächsten Entscheidung. Runde 14 ergänzt eine geführte Prüfung, eine Prüfserie und Notizen am Befund. Die Abnahme des Clickdummys steht aus.
 
 ## Das Epic auf einen Blick
 
@@ -82,7 +82,7 @@ Herleitung und Wortlaut in [01](issues/01-umfang-klaeren.md) unter „Comments�
 
 ### Clickdummy, Runde 2
 
-- **Q21** Die Prüfung eines Tickets nutzt dieselbe Diff-Ansicht wie die Git-Leiste. Dateiliste, Gesehen und Prüfnotizen ergänzen sie im Prüffluss. Die Git-Aktionen des Hauptordners bleiben in der Git-Leiste. Siehe [Änderungen prüfen](../aenderungen-pruefen/spec.md).
+- **Q21** Die Prüfung eines Tickets nutzt dieselbe Diff-Ansicht wie die Git-Leiste. Dateiliste, „Datei akzeptieren“ und Prüfnotizen ergänzen sie im Prüffluss. Die Git-Aktionen des Hauptordners bleiben in der Git-Leiste. Siehe [Änderungen prüfen](../aenderungen-pruefen/spec.md).
 
 ### Clickdummy, Runde 3
 
@@ -145,7 +145,7 @@ Herleitung und Wortlaut in [01](issues/01-umfang-klaeren.md) unter „Comments�
 ### Clickdummy, Runde 13 · Entscheidungen in den Vordergrund (2026-12-15)
 
 - **Q53** Der aktuelle Zustand bestimmt die hervorgehobene Handlung auf der Abnahmeseite. Abweichungen führen zum Vergleich, ein geänderter Stand zum Standvergleich und den zulässigen erneuten Prüfungen. Bei ausstehender Antwort führt der Weg zum Chat, bei Nacharbeit zur nächsten Korrektur. Ein Schutzverstoß hebt „Zurückgeben …“ hervor. „Abnehmen“ erhält erst bei vollständiger Klärung Vorrang (Q52). Beide Entscheidungen bleiben für den Menschen erreichbar.
-- **Q54** Direkt sichtbar sind der Auftrag, das Review-Urteil, offene Entscheidungen und relevante Abweichungen. Die Abnahme fasst erfolgreiche Nachweise, den Prüfplan, die persönliche Dateisichtung und optionale Vorschläge hinter aufklappbaren Überschriften zusammen. Ein gemeinsamer Grund für veraltete Belege erscheint einmal. Jede einzelne Prüfung bleibt erreichbar. Der Fortschrittsbalken zeigt den Stand ohne zusätzliche Tabstopps.
+- **Q54** Direkt sichtbar sind der Auftrag, das Review-Urteil, offene Entscheidungen und relevante Abweichungen. Die Abnahme fasst erfolgreiche Nachweise, den Prüfplan, die persönliche Dateiprüfung und optionale Vorschläge hinter aufklappbaren Überschriften zusammen. Ein gemeinsamer Grund für veraltete Belege erscheint einmal. Jede einzelne Prüfung bleibt erreichbar. Der Fortschrittsbalken zeigt den Stand ohne zusätzliche Tabstopps.
 
 Bei mehreren gleichzeitigen Befunden erprobt der Entwurf die Reihenfolge Schutzverstoß, geänderter Auftrag, fehlender oder veralteter Stand, offene Rückfrage, laufende Prüfung, Korrekturen und weitere Befunde. Die übrigen offenen Punkte bleiben sichtbar. Die Reihenfolge ist ein Vorschlag für den Nutzertest.
 
@@ -172,12 +172,17 @@ Eine manuelle Bestätigung erfordert eine ausdrücklich beschriftete Aktion (Q60
 
 - **Q63** „Stand vergleichen“ zeigt die Herkunft der veralteten Nachweise, den aktuellen Stand und die betroffenen Kriterien. Der Start nennt die Zahl der automatischen Prüfungen. Die Prüfung zeigt Fortschritt und Ergebnis je Stand, getrennt von noch offenen Kriterien. Während der Prüfung ist die Abnahme deaktiviert. Eine veränderte Fassung erhält kein positives Ergebnis für den vorherigen Stand.
 - **Q64** Die Einzelabnahme führt zur geschlossenen Ticketansicht. Sie nennt Ticket, Zeitpunkt, Stand und die Entfernung aus „Zu prüfen“. Bei bewusster Abnahme trotz offener Punkte bleiben diese einsehbar. Die schnelle Abnahme bietet weiterhin „Rückgängig“. In einer Serie bleibt die Rückmeldung beim nächsten Ticket und in der Bilanz erhalten.
-- **Q65** Die Dateisichtung ist der persönliche Lesefortschritt im Diff. Ihr Zähler ist unabhängig von der Bestätigung der Kriterien. Nur bei vorhandenem Verlauf darauf verweisen. Wenn ein Filter die zuletzt geöffnete Datei ausblenden würde, zeigt der Wiedereinstieg die Datei in der vollständigen Liste.
+- **Q65** Die Dateiprüfung zählt ausdrücklich akzeptierte Dateiversionen im Diff. Ihr Zähler ist unabhängig von der Bestätigung der Kriterien. Nur bei vorhandenem Verlauf darauf verweisen. Wenn ein Filter die zuletzt geöffnete Datei ausblenden würde, zeigt der Wiedereinstieg die Datei in der vollständigen Liste.
 
 ### Runde 20 · Urteil und Nacharbeitsauftrag
 
 - **Q66** „Erfüllt“ bestätigt ein manuell prüfbares Kriterium und führt unmittelbar zum nächsten Prüfpunkt. Am letzten Punkt kündigt ein Hinweis die Entscheidung an. Pfeile ändern kein Urteil. Ausgesetzte Tests, unklare Stände und Abweichungen lassen sich nicht manuell grün markieren. „Beanstandung zurücknehmen“ bewahrt die Notiz und die Verknüpfung eines separat gemeldeten Bugs. Beide sind danach optional für die Übergabe.
 - **Q67** „Zurückgeben“ stellt den Nacharbeitsauftrag im selben Dialog zusammen. Beanstandungen, verknüpfte Bugs, zugehörige Belege und nicht leere Notizentwürfe sind vorausgewählt. Allgemeine Prüfnotizen lassen sich über „Umfang anpassen“ ergänzen. Der Auftrag ist editierbar. Ein manuell bearbeiteter Text bleibt bei Änderungen der Auswahl und einem Wechsel zum Chat erhalten. Der gesamte Inbox-Chat ist eine bewusste Zusatzoption und wird bei Abwahl wieder deaktiviert (Q32). Die Session mit Vorlage „Nacharbeit“ bleibt im Beispiel vorausgewählt. Die Schaltfläche nennt den Sessionstart ausdrücklich. Der Rückgabekommentar enthält die ausgewählten Inhalte, der Prüfverlauf den damaligen Stand.
+
+### Runde 21 · Ticketentscheidung und Dateiprüfung
+
+- **Q68** Im Reiter „Abnahme“ stehen „Zurückgeben …“ und „Abnehmen“ in einer eigenen Zeile unter den offenen Punkten vor den aufklappbaren Abschnitten. In den übrigen Reitern bleiben die Ticketaktionen im Kopf erreichbar. Im Diff heißt die Ticketaktion „Ticket abnehmen“.
+- **Q69** Im eingebetteten und im vollständigen Diff steht „Datei akzeptieren“ als primäre Aktion neben dem gleich hohen Umschalter „Diff | Datei“. „Akzeptiert“ mit Rücknahmesymbol nimmt die Entscheidung zurück. Die Akzeptanz ist an Ticket, Datei und Inhalt gebunden. Bei geändertem Inhalt ist die Datei wieder offen. Die Dateiprüfung bestätigt weder das Ticket noch ein Kriterium.
 
 ## Runde 12 · Was wir mit Nutzern prüfen wollen
 
@@ -187,7 +192,7 @@ Die [Auswertung von 27 öffentlichen Beiträgen und neun Studien](research/nutze
 |---|---|---|
 | Was muss trotz der Änderung weiter funktionieren? | Eine Schutzbedingung nennt Handlung, Erwartung und beobachtete Nebenwirkung. Beispiel: Beim Speichern einer Prüfnotiz darf keine Zustellung entstehen. | U05–U11, Q31, Q34 |
 | Hat sich der Maßstab geändert? | Geänderte Tests und ihre früheren Erwartungen im Zusammenhang mit dem Kriterium öffnen. Eine geänderte Testdatei allein ist kein Fehler. | U08, U09, Q33, Q38 |
-| Wo war ich? | „Zuletzt gelesene Datei öffnen“ führt zum persönlichen Lesestand. Gesehen bezieht sich auf die konkrete Fassung. Der letzte Stand der Rückgabe und der ursprüngliche Auftrag bleiben getrennt. | U23–U27, Q43–Q46 |
+| Wo war ich? | „Zuletzt gelesene Datei öffnen“ führt zum persönlichen Lesestand. „Datei akzeptieren“ bezieht sich auf die konkrete Fassung. Der letzte Stand der Rückgabe und der ursprüngliche Auftrag bleiben getrennt. | U23–U27, Q43–Q46 |
 | Welche Teile gehören zusammen? | Zwischen vollständiger Dateiliste und Gruppierung nach Anforderung wechseln. Beim Sprung vom Kriterium zum Diff bleiben die übrigen betroffenen Dateien erreichbar. | S1, U04, U12–U16, Q21 |
 | Wann ist die Nacharbeit abgeschlossen? | Ein zusätzlicher Vorschlag kann zur späteren Betrachtung vorgemerkt werden. Er erweitert den Auftrag erst durch eine bewusste Entscheidung. Eine beobachtete Abweichung bleibt davon unberührt. | U03, U26, S9, Q47 |
 

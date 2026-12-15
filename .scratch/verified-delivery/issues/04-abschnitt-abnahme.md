@@ -37,7 +37,8 @@
 - [ ] Manuelle Bestätigungen zählen in Prüfung und Entscheidung für denselben Stand. Navigation bestätigt nichts (Q60).
 - [ ] Belege und Anhänge lassen sich je Prüfpunkt hinzufügen und entfernen. Ein Bugreport erzeugt ein eigenes verknüpftes Ticket im Backlog (Q61, Q62).
 - [ ] Der Standvergleich benennt betroffene Kriterien und zeigt laufende und abgeschlossene Wiederholungen getrennt vom Gesamtfortschritt (Q63).
-- [ ] Der Abschluss benennt Status, Stand und offene Punkte. Die Dateisichtung erklärt ihren eigenen Zähler und zeigt die zuletzt geöffnete Datei auch nach Filterwechsel (Q64, Q65).
+- [ ] Der Abschluss benennt Status, Stand und offene Punkte. Die Dateiprüfung erklärt ihren eigenen Zähler und zeigt die zuletzt geöffnete Datei auch nach Filterwechsel (Q64, Q65).
 - [ ] „Erfüllt“ bestätigt und führt weiter. Manuelle Bestätigung bleibt von reiner Navigation getrennt. Zurücknehmen einer Beanstandung bewahrt Notizen und Bugverweise (Q66).
+- [ ] Im Reiter „Abnahme“ folgt die Entscheidungszeile auf die offenen Punkte. Danach kommen die aufklappbaren Abschnitte. Das Akzeptieren einer Datei ist von dieser Entscheidung unabhängig (Q68, Q69).
 
 ## Comments
