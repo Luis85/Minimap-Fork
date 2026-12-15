@@ -10,9 +10,14 @@ import type { UncommittedChange } from './worktree-details'
 /**
  * Womit verglichen wird, zugleich die Liste, aus der die Datei stammt: `branch`
  * der Branch seit der Abzweigung von der Basis („Geänderte Dateien“),
- * `uncommitted` die Arbeitskopie gegen `HEAD` („Offene Änderungen“).
+ * `uncommitted` die Arbeitskopie gegen `HEAD` („Offene Änderungen“), `commit`
+ * ein Commit der Liste gegen seinen ersten Elter (34), mit vollem Hash.
  */
-export type WorktreeComparison = { kind: 'branch' } | { kind: 'uncommitted' }
+export type WorktreeComparison = { kind: 'branch' } | { kind: 'uncommitted' } | { kind: 'commit'; hash: string }
+
+/** Der Commit eines Vergleichs; `null`, wenn er keinen einzelnen meint. */
+export const commitOf = (comparison: WorktreeComparison): string | null =>
+  comparison.kind === 'commit' ? comparison.hash : null
 
 /** Eine Datei einer Liste der Ansicht. Den alten Pfad und die Art kennt nur der Hauptprozess, aus seiner eigenen Liste. */
 export interface WorktreeDiffTarget {
@@ -24,11 +29,14 @@ export interface WorktreeDiffTarget {
 
 /** Ob zwei Ziele denselben Diff meinen. */
 export const sameWorktreeDiff = (a: WorktreeDiffTarget, b: WorktreeDiffTarget): boolean =>
-  a.worktree === b.worktree && a.comparison.kind === b.comparison.kind && a.path === b.path
+  a.worktree === b.worktree &&
+  a.comparison.kind === b.comparison.kind &&
+  commitOf(a.comparison) === commitOf(b.comparison) &&
+  a.path === b.path
 
 /**
  * Warum es keinen Diff gibt: `unknown` kein Worktree der Umgebung, `unlisted`
- * die Datei steht nicht (mehr) in der Liste, `unreadable` eine nicht verfolgte
+ * die Datei oder ihr Commit steht nicht (mehr) in der Liste, `unreadable` eine nicht verfolgte
  * Datei ließ sich nicht lesen oder führt aus dem Worktree hinaus, `git` Git
  * sagte nichts Lesbares.
  */

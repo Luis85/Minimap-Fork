@@ -72,6 +72,22 @@ export interface WorktreeDetails {
   uncommitted: UncommittedFile[] | null
 }
 
+/**
+ * Was ein aufgeklappter Commit der Liste zeigt (worktree-management/34): der Rest
+ * der Nachricht ohne die erste Zeile und seine Dateien gegen den ersten Elter,
+ * höchstens `MAX_DETAIL_FILES`; `fileCount` zählt alle.
+ */
+export interface WorktreeCommit {
+  body: string
+  files: CommittedFile[]
+  fileCount: number
+}
+
+/** Warum nicht: `unknown` keine Umgebung, `unlisted` der Commit steht nicht in der Liste, `git` Git sagte nichts Lesbares. */
+export const WORKTREE_COMMIT_REASONS = ['unknown', 'unlisted', 'git'] as const
+
+export type WorktreeCommitReason = (typeof WORKTREE_COMMIT_REASONS)[number]
+
 /** Warum es keine Ansicht gibt: `unknown` kein Worktree der Umgebung, `git` Git sagte nichts Lesbares. */
 export const WORKTREE_DETAILS_REASONS = ['unknown', 'git'] as const
 

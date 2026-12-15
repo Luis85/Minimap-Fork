@@ -285,6 +285,7 @@ describe('createApi', () => {
       'watchBranch',
       'watchCheckout',
       'watchWorktrees',
+      'worktreeCommit',
       'worktreeDetails',
       'worktreeDiff'
     ])

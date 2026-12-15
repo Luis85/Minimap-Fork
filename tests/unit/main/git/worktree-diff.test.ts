@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import table from '@fixtures/git/worktree-details.json'
 import lineTable from '@fixtures/git/diff-lines.json'
+import { createWorktreeCommits } from '@src/main/git/worktree-commits'
 import { worktreeDiff } from '@src/main/git/worktree-diff'
 import type { GitRun } from '@src/main/ports/git-cli'
 import { diffLinesOf, MAX_DIFF_LINES } from '@src/shared/git/diff-lines'
@@ -35,7 +36,7 @@ function setup(answers: Parameters<typeof fakeGitCli>[0] = {}, base: string | nu
   return {
     files,
     diff: (path: string, comparison: WorktreeComparison, worktree: string | null = WORKTREE) =>
-      worktreeDiff('/repo', { worktree, comparison, path }, sources, memory as never),
+      worktreeDiff('/repo', { worktree, comparison, path }, sources, memory as never, createWorktreeCommits(cli)),
     diffCalls: () => cli.calls.filter(({ command }) => command === 'fileDiff').map(({ args }) => args)
   }
 }

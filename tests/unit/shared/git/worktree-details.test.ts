@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import table from '@fixtures/git/worktree-details.json'
+import { commitBodyOf } from '@src/shared/git/commit-details'
 import type { GitAnswer } from '@src/shared/git/git-availability'
 import { changedFilesOf, commitLogOf, uncommittedOf } from '@src/shared/git/worktree-details'
 
@@ -12,6 +13,12 @@ describe('Commits des Branches aus `git log -z` (fixtures/git)', () => {
 describe('Committete Dateien aus `git diff -z --raw --numstat` (fixtures/git)', () => {
   it.each(table.changedFiles)('$name', ({ run, expected }) => {
     expect(changedFilesOf(run as GitAnswer) ?? null).toEqual(expected)
+  })
+})
+
+describe('Nachricht ohne Betreff aus `git log -1 --format=%B` (fixtures/git)', () => {
+  it.each(table.commitBodies)('$name', ({ run, expected }) => {
+    expect(commitBodyOf(run as GitAnswer) ?? null).toBe(expected)
   })
 })
 

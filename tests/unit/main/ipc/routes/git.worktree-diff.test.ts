@@ -11,9 +11,10 @@ import { routeHarness } from '@tests/support/route-harness'
 
 type RouteGit = Parameters<typeof routeGit>
 
-/** Die Route mit einer Umgebung je Fenster (oder keiner); `diff` ist die Antwort des Hauptprozesses. */
+/** Die Route mit einer Umgebung je Fenster (oder keiner); `diff` und `commitContent` antworten für den Hauptprozess. */
 function setup(environment: string | undefined) {
   const diff = vi.fn(async () => ({ ok: false as const, reason: 'unlisted' as const }))
+  const commitContent = vi.fn(async () => ({ ok: true as const, body: 'Warum', files: [], fileCount: 0 }))
   const scopes = createWindowScopes(vi.fn())
   const registry = { environmentOf: () => environment && { name: 'repo', path: absolutePath(environment) } }
   const checkouts = createCheckoutWatch()
@@ -26,11 +27,16 @@ function setup(environment: string | undefined) {
       scopes.scopeOf,
       createBranchWatch(checkouts),
       checkouts,
-      { worktrees: { diff }, platform: 'posix' } as unknown as RouteGit[7]
+      { worktrees: { diff, commitContent }, platform: 'posix' } as unknown as RouteGit[7]
     )
   )
   const page = { id: 1 } as unknown as Page
-  return { diff, ask: (target: WorktreeDiffTarget) => route.call(git.worktreeDiff, target, page) }
+  return {
+    diff,
+    commitContent,
+    ask: (target: WorktreeDiffTarget) => route.call(git.worktreeDiff, target, page),
+    askCommit: (worktree: string, hash: string) => route.call(git.worktreeCommit, { worktree, hash }, page)
+  }
 }
 
 const target: WorktreeDiffTarget = {
@@ -59,6 +65,33 @@ it('ohne Umgebung gibt es keinen Diff', async () => {
 it('nimmt keinen leeren Pfad und keinen unbekannten Vergleich an', async () => {
   const { diff, ask } = setup('/repo')
   await expect(ask({ ...target, path: '' })).rejects.toThrow()
+  await expect(ask({ ...target, comparison: { kind: 'stash' } } as never)).rejects.toThrow()
   await expect(ask({ ...target, comparison: { kind: 'commit' } } as never)).rejects.toThrow()
   expect(diff).not.toHaveBeenCalled()
+})
+
+const HASH = 'b'.repeat(40)
+const noHash = ['', 'HEAD', 'main', 'b'.repeat(8), 'B'.repeat(40), `${HASH}^`, `${HASH}..main`, `-${HASH}`]
+
+it('ein Commit geht nur mit vollem Hash durch, als Diff und als Inhalt (worktree-management/34)', async () => {
+  const { diff, commitContent, ask, askCommit } = setup('/repo')
+  for (const hash of noHash) {
+    await expect(ask({ ...target, comparison: { kind: 'commit', hash } })).rejects.toThrow()
+    await expect(askCommit('/repo.worktrees/a', hash)).rejects.toThrow()
+  }
+  await expect(askCommit('', HASH)).rejects.toThrow()
+  expect(diff).not.toHaveBeenCalled()
+  expect(commitContent).not.toHaveBeenCalled()
+  const inCommit: WorktreeDiffTarget = { ...target, comparison: { kind: 'commit', hash: HASH } }
+  await ask(inCommit)
+  expect(diff).toHaveBeenCalledWith('/repo', inCommit)
+})
+
+it('worktreeCommit fragt für die Umgebung des Fensters; ohne Umgebung `unknown`', async () => {
+  const { commitContent, askCommit } = setup('/repo')
+  expect(await askCommit('/repo.worktrees/a', HASH)).toEqual({ ok: true, body: 'Warum', files: [], fileCount: 0 })
+  expect(commitContent).toHaveBeenCalledWith('/repo', '/repo.worktrees/a', HASH)
+  const none = setup(undefined)
+  expect(await none.askCommit('/repo.worktrees/a', HASH)).toEqual({ ok: false, reason: 'unknown' })
+  expect(none.commitContent).not.toHaveBeenCalled()
 })

@@ -11,12 +11,14 @@ import {
   FILE_CHANGES,
   STAGINGS,
   UNCOMMITTED_CHANGES,
+  WORKTREE_COMMIT_REASONS,
   WORKTREE_DETAILS_REASONS,
+  type WorktreeCommit,
   type WorktreeDetails
 } from '../git/worktree-details'
 import { WORKTREE_DIFF_REASONS, type WorktreeDiff, type WorktreeDiffTarget } from '../git/worktree-diff'
 import { PREPARE_AGAIN_REASONS, type PrepareAgainAnswer } from '../git/worktree-preparation'
-import { filledEntry, filledPath, paneId, requestId, sessionId } from './values'
+import { filledEntry, filledPath, fullHash, paneId, requestId, sessionId } from './values'
 import { event, message, none, nothing, request, schemaOf } from './define'
 
 const count = v.pipe(v.number(), v.integer(), v.minValue(0))
@@ -68,6 +70,15 @@ const lines = v.nullable(count)
 /** Pfad und, bei Umbenennung und Kopie, der alte Pfad einer Datei in der Ansicht eines Worktrees. */
 const filePaths = { path: v.string(), from: v.nullable(v.string()) }
 
+const committedFiles = v.array(
+  v.object({
+    ...filePaths,
+    change: v.picklist(FILE_CHANGES),
+    added: lines,
+    deleted: lines
+  })
+)
+
 /** Was die Ansicht eines Worktrees zeigt (worktree-management/16). */
 const details = schemaOf<WorktreeDetails>()(
   v.object({
@@ -80,16 +91,7 @@ const details = schemaOf<WorktreeDetails>()(
         v.object({ hash: v.string(), author: v.string(), time: v.pipe(v.number(), v.minValue(0)), subject: v.string() })
       )
     ),
-    files: v.nullable(
-      v.array(
-        v.object({
-          ...filePaths,
-          change: v.picklist(FILE_CHANGES),
-          added: lines,
-          deleted: lines
-        })
-      )
-    ),
+    files: v.nullable(committedFiles),
     fileCount: count,
     uncommitted: v.nullable(
       v.array(
@@ -103,13 +105,17 @@ const details = schemaOf<WorktreeDetails>()(
   })
 )
 
+/** Was ein aufgeklappter Commit der Liste zeigt (worktree-management/34). */
+const commit = schemaOf<WorktreeCommit>()(v.object({ body: v.string(), files: committedFiles, fileCount: count }))
+
 /** Welcher Diff: eine Datei aus einer Liste der Ansicht (worktree-management/30). */
 const diffTarget = schemaOf<WorktreeDiffTarget>()(
   v.object({
     worktree: v.nullable(filledPath),
     comparison: v.variant('kind', [
       v.object({ kind: v.literal('branch') }),
-      v.object({ kind: v.literal('uncommitted') })
+      v.object({ kind: v.literal('uncommitted') }),
+      v.object({ kind: v.literal('commit'), hash: fullHash })
     ]),
     path: filledPath
   })
@@ -224,9 +230,22 @@ export const git = {
     reads: true
   }),
   /**
-   * Der Diff einer Datei aus „Geänderte Dateien“ oder „Offene Änderungen“
-   * (worktree-management/30), nur lesend. Der Hauptprozess liest seine Liste
-   * frisch und nimmt nur Pfade daraus. Die Gründe: `WORKTREE_DIFF_REASONS`.
+   * Nachricht und Dateien eines Commits aus der Liste der Ansicht
+   * (worktree-management/34), nur lesend, je Hash einmal gelesen. Der
+   * Hauptprozess nimmt nur Hashes, die er selbst für diesen Worktree nannte.
+   */
+  worktreeCommit: request('git.worktree-commit', {
+    in: v.object({ worktree: filledPath, hash: fullHash }),
+    out: v.variant('ok', [
+      v.object({ ok: v.literal(true), ...commit.entries }),
+      v.object({ ok: v.literal(false), reason: v.picklist(WORKTREE_COMMIT_REASONS) })
+    ]),
+    reads: true
+  }),
+  /**
+   * Der Diff einer Datei aus „Geänderte Dateien“, „Offene Änderungen“
+   * (worktree-management/30) oder einem Commit (34), nur lesend. Der Hauptprozess
+   * nimmt nur Pfade aus seiner eigenen Liste. Die Gründe: `WORKTREE_DIFF_REASONS`.
    */
   worktreeDiff: request('git.worktree-diff', {
     in: diffTarget,
