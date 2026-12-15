@@ -138,7 +138,7 @@ defineExpose({ focusList, showAddMenu, addMenu })
         {{ t.studio.pool.entry }}
       </button>
     </div>
-    <h2 class="heading">{{ t.studio.heading }}</h2>
+    <h3 class="heading">{{ t.studio.heading }}</h3>
     <div ref="list" class="scroller" @keydown="onKeydown">
       <div v-for="[key, job] in studio.repairs" :key="key" class="problem" role="status">
         <p>{{ t.studio.start.pending }} {{ job.session }}</p>

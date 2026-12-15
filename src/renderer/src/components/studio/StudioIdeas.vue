@@ -25,7 +25,7 @@ onMounted(() => input.value?.focus())
 <template>
   <section class="ideas" :aria-label="words.heading">
     <header>
-      <h2>{{ words.heading }}</h2>
+      <h3>{{ words.heading }}</h3>
       <button class="text-button" type="button" data-research-open @click="pool.show()">
         {{ t.studio.pool.entry }}
       </button>

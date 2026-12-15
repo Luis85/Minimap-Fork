@@ -48,7 +48,7 @@ watch(
     >
       {{ common.list }}
     </button>
-    <h3>{{ store.selected.profile.name }}</h3>
+    <h4>{{ store.selected.profile.name }}</h4>
     <span class="quiet">{{ common.identifier }} {{ store.selected.profile.id }}</span>
     <dl>
       <template v-for="field in fields" :key="field">
@@ -89,14 +89,14 @@ article {
   grid-template-columns: minmax(0, 1fr);
   gap: 6px;
 }
-h3,
+h4,
 p,
 dl,
 dd {
   margin: 0;
 }
 dd,
-h3 {
+h4 {
   white-space: pre-wrap;
   user-select: text;
 }

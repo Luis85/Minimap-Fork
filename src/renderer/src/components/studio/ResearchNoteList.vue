@@ -25,7 +25,7 @@ const count = computed(() => {
   </template>
   <template v-else>
     <template v-if="!pool.notes.length">
-      <h3>{{ words.empty }}</h3>
+      <h4>{{ words.empty }}</h4>
       <p class="quiet">{{ words.local }}</p>
     </template>
     <button type="button" class="button primary" data-research-new :disabled="pool.pending" @click="$emit('start')">
@@ -66,7 +66,7 @@ const count = computed(() => {
 select {
   max-width: 100%;
 }
-h3,
+h4,
 p {
   margin: 0;
   font-size: inherit;

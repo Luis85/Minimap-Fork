@@ -9,9 +9,9 @@ const words = computed(() => t.value.studio.ideas)
 </script>
 <template>
   <section v-if="store.rows.length || store.historyError" class="history">
-    <h3>{{ words.history }}</h3>
+    <h4>{{ words.history }}</h4>
     <button v-if="store.historyError" type="button" class="text-button" @click="store.show()">
-      {{ words.historyFailed }} Â· {{ words.retry }}
+      {{ words.historyFailed }} · {{ words.retry }}
     </button>
     <button
       v-for="row in store.rows"

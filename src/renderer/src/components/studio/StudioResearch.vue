@@ -74,7 +74,7 @@ async function cancel(): Promise<void> {
       >
         <AppIcon name="back" />
       </button>
-      <h2>{{ showPersonas ? t.studio.personas.heading : words.heading }}</h2>
+      <h3>{{ showPersonas ? t.studio.personas.heading : words.heading }}</h3>
       <button
         v-if="!pool.draft"
         class="button"
@@ -101,7 +101,7 @@ async function cancel(): Promise<void> {
           {{ words.list }}
         </button>
         <span class="quiet">{{ words.kinds[pool.selected.kind] }}</span>
-        <h3>{{ pool.selected.source }}</h3>
+        <h4>{{ pool.selected.source }}</h4>
         <ResearchQuote :key="pool.selected.id" :note="pool.selected" />
         <small class="quiet">{{ words.identifier }} {{ pool.selected.id }}</small>
         <ResearchAssignments :ids="pool.selected.personaIds ?? []" />
@@ -122,8 +122,8 @@ header {
   flex-wrap: wrap;
   padding: 0 12px 6px;
 }
-h2,
 h3,
+h4,
 p {
   margin: 0;
   font-size: inherit;
@@ -151,7 +151,7 @@ article {
   justify-self: start;
   margin-bottom: 12px;
 }
-article h3 {
+article h4 {
   user-select: text;
   white-space: pre-wrap;
 }

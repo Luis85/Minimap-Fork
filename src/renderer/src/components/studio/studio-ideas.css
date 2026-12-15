@@ -18,8 +18,8 @@ header,
 header {
   padding: 0 12px 6px 16px;
 }
-h2,
 h3,
+h4,
 p {
   margin: 0;
   font-size: inherit;
@@ -60,7 +60,7 @@ textarea {
   font-size: var(--text-s);
 }
 .quiet,
-.history h3,
+.history h4,
 .version strong {
   color: var(--muted);
   font-size: var(--text-s);

@@ -25,7 +25,7 @@ watch(
 </script>
 <template>
   <section v-if="items.length" class="active-interviews" :aria-label="w.active">
-    <h2>{{ w.active }} <span>{{ items.length }}</span></h2>
+    <h3>{{ w.active }} <span>{{ items.length }}</span></h3>
     <div class="list">
       <button
         v-for="item in items"
@@ -48,7 +48,7 @@ watch(
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
 }
-h2 {
+h3 {
   display: flex;
   justify-content: space-between;
   margin: 0 8px 5px;
