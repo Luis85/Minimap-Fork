@@ -33,6 +33,6 @@
 - [ ] „Geführt prüfen“ zeigt jeweils einen offenen Befund mit Erwartung, Beobachtung und passender Prüfung. Wechsel zur Detailansicht und zurück erhält den Punkt. Eine Sichtung kann einen fehlenden Nachweis nicht ersetzen (Q55).
 - [ ] Die abschließende Übersicht zeigt zurückgestellte und beanstandete Punkte. Erst die explizite Entscheidung über das Ticket schließt es oder gibt es zurück.
 - [ ] Pfeile, J und K bleiben innerhalb der Prüfpunkte. Zur Entscheidung führt eine beschriftete Aktion. Auf der Entscheidung bleibt die Pfeilleiste am selben Ort und führt zum letzten besuchten Punkt. Das gilt auch bei nur einem Punkt (Q58).
-- [ ] Jeder Schritt und die Entscheidung zeigen dieselben Datei- und Zeilenzahlen wie „Änderungen“. Ein Klick öffnet den Diff. Der Rückweg bewahrt Position, Notizen und Serie. Ohne belastbare Zahlen steht der Grund im Kopf (Q59).
+- [ ] Jeder Schritt und die Entscheidung zeigen dieselben Datei- und Zeilenzahlen wie „Änderungen“. Ein Klick öffnet den Diff direkt unter dem Prüfpunkt oder der Entscheidung. Schließen bewahrt Position, Notizen und Serie. Ohne belastbare Zahlen steht der Grund im Kopf (Q59).
 
 ## Comments

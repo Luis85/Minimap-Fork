@@ -160,7 +160,7 @@ Im Entwurf bedeutet „Geprüft und weiter“ eine persönliche Sichtung. „Bea
 ### Clickdummy, Runde 15 · Orientierung in der geführten Prüfung
 
 - **Q58** Die Pfeile und die entsprechenden Tasten navigieren zwischen Prüfpunkten. Am letzten Punkt ist der rechte Pfeil deaktiviert. „Zur Entscheidung“ öffnet am letzten Prüfpunkt den Abschluss. Die Pfeilleiste enthält keinen zusätzlichen Link zur Übersicht. Die Entscheidung behält die Navigation am gleichen Ort. „Zurück zu Punkt …“ führt zum zuletzt besuchten Punkt. Bei Tickets ohne Prüfpunkte entfällt die Punktnavigation.
-- **Q59** Auf jedem Punkt und in der Entscheidung zeigt der Kopf die Dateizahl und hinzugefügte sowie entfernte Zeilen des Tickets. Das Statusfeld öffnet den Diff. „Zurück zur Prüfung“ erhält Ticket, Punkt oder Entscheidung und die Serie. Bei fehlendem Worktree oder unbekannter Basis steht der Grund anstelle einer erfundenen Zahl (Q11).
+- **Q59** Auf jedem Punkt und in der Entscheidung zeigt der Kopf die Dateizahl und hinzugefügte sowie entfernte Zeilen des Tickets. Das Statusfeld und Dateilinks aus Nachweisen öffnen den Diff im geführten Ablauf unter dem Titel. Fortschritt, Navigation und Aktionen bleiben erhalten. „Diff schließen“, ein erneuter Klick auf das Feld oder Escape zeigen wieder den Punkt oder die Entscheidung. Beim Weitergehen klappt der Diff ein. Die Leseposition bleibt pro Ticket erhalten. Bei fehlendem Worktree oder unbekannter Basis steht der Grund anstelle einer erfundenen Zahl (Q11).
 
 ## Runde 12 · Was wir mit Nutzern prüfen wollen
 

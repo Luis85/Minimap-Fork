@@ -7,7 +7,7 @@
 ## Runde 15 · Orientierung und Diff
 
 - [Letzter Punkt bei #03](clickdummy.html#ticket=aenderungen-pruefen/03&guide=5) – der rechte Pfeil ist deaktiviert. Über „Zur Entscheidung“ zur Übersicht wechseln. „Zurück zu Punkt 5“, ← oder K führen zurück. In der Pfeilleiste gibt es keinen separaten Sprung zur Übersicht.
-- [Datei- und Zeilenzahlen](clickdummy.html#ticket=aenderungen-pruefen/03&guide=2) – auf das Diff-Feld im Kopf klicken, eine Datei wechseln und über „Zurück zur Prüfung“ zum selben Punkt zurückgehen. Das Feld bleibt auch in der Entscheidung sichtbar. Die Zahlen beziehen sich auf alle Dateien des Tickets, unabhängig vom Dateifilter.
+- [Datei- und Zeilenzahlen](clickdummy.html#ticket=aenderungen-pruefen/03&guide=2) – auf das Diff-Feld im Kopf klicken, eine Datei wechseln und mit „Diff schließen“ oder Escape zum Vergleich zurückkehren. [Eingebetteten Diff direkt öffnen](clickdummy.html#ticket=verified-delivery/03&guide=2&diff=0). Das Feld bleibt auch in der Entscheidung sichtbar. Die Zahlen beziehen sich auf alle Dateien des Tickets, unabhängig vom Dateifilter.
 - [Ein einzelner Prüfpunkt ohne Worktree](clickdummy.html#ticket=sessions/54&guide=1) und [unbekannte Basis](clickdummy.html#ticket=aenderungen-pruefen/03&nobase&guide=1) – hier fehlt eine belastbare Vergleichsgrundlage. [Ticket mit vollständigen Nachweisen](clickdummy.html#ticket=pruefliste/01&guide=1) – direkter Einstieg in die Entscheidung mit Diff und ohne leere Pfeilleiste.
 
 ## Runde 14 · Einzelprüfung, Serie und Notizen am Befund

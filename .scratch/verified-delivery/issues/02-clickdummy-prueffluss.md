@@ -28,6 +28,7 @@
 - [ ] Die geführte Prüfung zeigt das Änderungsvolumen und den direkten Weg zum Diff. Der letzte Pfeil führt nicht zur Entscheidung. Der Rückweg bleibt auf der Entscheidung sichtbar (Q58, Q59).
 
 ## Comments
+- 2026-12-15, Runde 16: [Diff im Prüfpunkt](../prototype/prueffluss/clickdummy.html#ticket=verified-delivery/03&guide=2&diff=0). Statusfeld und Dateilinks öffnen die Änderungen innerhalb der geführten Prüfung.
 - 2026-12-15, Runde 15: [Ein Prüfpunkt](../prototype/prueffluss/clickdummy.html#ticket=sessions/54&guide=1), [letzter Punkt mit Diff](../prototype/prueffluss/clickdummy.html#ticket=aenderungen-pruefen/03&guide=5). Navigation, Rücksprung zum Punkt und Wechsel in den Diff in Edge durchgeklickt.
 - 2026-12-15, Runde 14: [Einzelprüfung](../prototype/prueffluss/clickdummy.html#ticket=aenderungen-pruefen/03&guide=1), [Serie](../prototype/prueffluss/clickdummy.html#series) und Notizen an Belegen, Vergleichsausschnitten und Runbook-Schritten erproben. Die Nutzerabnahme steht aus.
 - 2026-12-15, Runde 13: [Erstprüfung](../prototype/prueffluss/clickdummy.html#ticket=aenderungen-pruefen/03) und [Wiederprüfung](../prototype/prueffluss/clickdummy.html#ticket=aenderungen-pruefen/03&again) nach Q53/Q54 überarbeitet. Bei 1366 × 768 braucht der Weg vom fokussierten Reiter „Abnahme“ zu „Vergleichen“ in der Erstprüfung 7 statt 25 Tab-Schritte. Der Test mit Menschen steht aus.
