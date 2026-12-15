@@ -14,7 +14,6 @@ import SessionStartFolder from './SessionStartFolder.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
 import LinkSearch from '../sessions/LinkSearch.vue'
 import TicketPreset from '../sessions/TicketPreset.vue'
-import { useWorkflowStateStore } from '../../stores/workflow-state'
 import { useNewSessionStore } from '../../stores/new-session'
 import { useStartupStore } from '../../stores/startup'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
@@ -151,7 +150,7 @@ async function startAgent() {
     assignmentFailed.value = false
     const current = agent.value
     preparing.value = true
-    const secured = await useWorkflowStateStore().beginAssignment(agentTicket.path)
+    const secured = await board.beginAssignment(agentTicket.path)
     preparing.value = false
     if (!secured) {
       assignmentFailed.value = true
