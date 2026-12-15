@@ -177,3 +177,27 @@ it('veröffentlicht nach einem Schreibfehler keine Rückgabe und holt nur einen 
     entries: [{ ticket: { hash: input.hash } }]
   })
 })
+
+it('bezieht den Ordner der Prüfnotizen ausschließlich vom aufrufenden Fenster', async () => {
+  const east = fakePage(10)
+  const west = fakePage(11)
+  const parts = {
+    appData: memoryAppData().appData,
+    registry: {
+      environmentOf: (page: Page) => ({ name: 'Projekt', path: absolutePath(page === east ? '/ost' : '/west') })
+    }
+  } as unknown as WorkflowParts
+  const route = routeHarness<Page>((router) => routeWorkflow(router, parts))
+  const path = '.scratch/board/issues/12-karte.md'
+  const state = await route.call(
+    workflow.changeReviewNotes,
+    {
+      path,
+      change: { kind: 'create', note: { kind: 'note', anchor: { kind: 'ticket' }, text: 'Prüfen', revision: 'v1' } }
+    },
+    east
+  )
+  expect(state).toMatchObject({ notes: [{ text: 'Prüfen' }] })
+  expect(await route.call(workflow.reviewNotes, path, east)).toEqual(state)
+  expect(await route.call(workflow.reviewNotes, path, west)).toEqual({ notes: [], journal: [] })
+})

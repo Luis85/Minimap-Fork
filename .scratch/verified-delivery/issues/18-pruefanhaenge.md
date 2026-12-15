@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 18: Belege und Dateien an Prüfpunkten
 
 **What to build:** Alle angehängten Dateien unmittelbar unter issues/assets/ ablegen. Die Prüfung verwaltet Bezug, Vorschau und Auswahl.
@@ -20,3 +24,4 @@ Plan: [Prüfen und Abnehmen](../spec.md), Q3, Q19, Q57, Q61, Q73. [Übergabe und
 ## Comments
 
 - 2026-12-15 · Übergabe an den Autopilot nach Nutzerfreigabe. Die Blocker gelten bis zum Abschluss im Hauptordner.
+- 2026-12-15 · f0bf4680e, bb7066cd6, b683982a4 · gebaut in Welle 10, Prüfung am Ende.

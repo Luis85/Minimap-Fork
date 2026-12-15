@@ -301,11 +301,11 @@ onBeforeUnmount(() => {
     >
       <ReviewChat v-if="reviewChat.selected" />
       <StudioSidebarTabs v-if="!reviewChat.selected" />
-      <RightSidebarContent
-        v-show="!studioNotes.notesInSidebar && !reviewChat.selected"
-        ref="rightSidebar"
-        :sessions="sessions"
-      />
+      <!-- Der Inhalt hat mehrere mögliche Wurzeln. Nur den gemeinsamen Rahmen
+           ausblenden, damit ein eingebettetes Terminal eingehängt bleibt. -->
+      <div v-show="!studioNotes.notesInSidebar && !reviewChat.selected" class="sidebar-body">
+        <RightSidebarContent ref="rightSidebar" :sessions="sessions" />
+      </div>
       <SidebarResizer
         v-if="drawer.rightExpanded"
         right
@@ -361,6 +361,10 @@ onBeforeUnmount(() => {
 .right-sidebar {
   grid-area: right;
   border-left: 1px solid var(--line);
+}
+
+.sidebar-body {
+  display: contents;
 }
 
 .environment.right-open {

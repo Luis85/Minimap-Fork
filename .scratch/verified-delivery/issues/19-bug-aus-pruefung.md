@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 19: Verknüpften Bug aus einem Prüfpunkt erstellen
 
 **What to build:** Aus der Führung ein separates Bug-Ticket mit reproduzierbarem Bezug zum Original anlegen.
@@ -21,3 +25,4 @@ Plan: [Prüfen und Abnehmen](../spec.md), Q61, Q62, Q66, Q73. [Übergabe und Pr�
 ## Comments
 
 - 2026-12-15 · Übergabe an den Autopilot nach Nutzerfreigabe. Die Blocker gelten bis zum Abschluss im Hauptordner.
+- 2026-12-15 · 925191523, 034713c88, fac134082 · gebaut in Welle 11, Prüfung am Ende.

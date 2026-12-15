@@ -52,6 +52,26 @@ async function nearestExisting(folder: string): Promise<string> {
   }
 }
 
+/** Den kanonischen Elternordner prüfen und genau dort öffnen. Das letzte Glied
+ * bleibt unaufgelöst, damit readBytesAt eine Verknüpfung am Dateinamen verweigert. */
+async function textInside(root: string, relative: string, maxBytes: number) {
+  const refused = { reason: 'unreadable' } as const
+  if (!isRelativeInside(relative) || relative.endsWith('/')) return refused
+  const path = join(root, relative)
+  try {
+    const [base, parent] = await Promise.all([realpath(root), realpath(dirname(path))])
+    const target = join(parent, basename(path))
+    if (!containsPath(base, parent, pathPlatform) || !containsPath(base, target, pathPlatform)) return refused
+    const read = await readBytesAt(target, maxBytes)
+    if (read.kind === 'tooLarge') return { reason: 'too-large' } as const
+    if (read.kind !== 'bytes') return refused
+    const text = decodeText(read.data)
+    return text === undefined ? ({ reason: 'binary' } as const) : { text }
+  } catch {
+    return refused
+  }
+}
+
 export const nodeGitFiles: GitFiles & WorktreeFiles & PreparationFiles = {
   async kind(entry) {
     try {
@@ -90,35 +110,12 @@ export const nodeGitFiles: GitFiles & WorktreeFiles & PreparationFiles = {
     return readTextAt(absolutePath(file), maxBytes)
   },
   async readTextInside(root, relative, maxBytes) {
-    if (!isRelativeInside(relative) || relative.endsWith('/')) return undefined
-    const target = join(root, relative)
-    try {
-      const [realRoot, realDir] = await Promise.all([realpath(root), realpath(dirname(target))])
-      if (!containsPath(realRoot, realDir, pathPlatform)) return undefined
-    } catch {
-      return undefined
-    }
-    return readTextAt(absolutePath(target), maxBytes)
+    const read = await textInside(root, relative, maxBytes)
+    return 'text' in read ? read.text : undefined
   },
   async readReviewFile(root, relative, maxBytes) {
-    const refused = { reason: 'unreadable' } as const
-    if (!reviewPath(relative)) return refused
-    const target = join(root, relative)
-    try {
-      const [realRoot, realDir] = await Promise.all([realpath(root), realpath(dirname(target))])
-      if (
-        !containsPath(realRoot, realDir, pathPlatform) ||
-        !containsPath(realRoot, join(realDir, basename(target)), pathPlatform)
-      )
-        return refused
-      const read = await readBytesAt(join(realDir, basename(target)), maxBytes)
-      if (read.kind === 'tooLarge') return { reason: 'too-large' }
-      if (read.kind !== 'bytes') return refused
-      const text = decodeText(read.data)
-      return text === undefined ? { reason: 'binary' } : { text }
-    } catch {
-      return refused
-    }
+    if (!reviewPath(relative)) return { reason: 'unreadable' }
+    return textInside(root, relative, maxBytes)
   },
   async realPath(entry) {
     try {

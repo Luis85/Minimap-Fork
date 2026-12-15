@@ -45,6 +45,29 @@ it('öffnet die konkrete Notiz ohne Zustellung und sendet nur nach Empfängerwah
   expect(wrapper.get<HTMLTextAreaElement>('textarea').element.value).toBe('Warum?')
   expect(wrapper.get('[role=alert]').text()).toBeTruthy()
 })
+it('öffnet bei Ticket- und Zeilennotizen den Ticket-Chat mit genau der gewählten Fassung', async () => {
+  const api = createFakeApi()
+  const item = ticket('01', { stage: 'verify' })
+  const general = { ...note, id: uid(4), anchor: { kind: 'ticket' as const } }
+  api.workflow.reviewNotes.mockResolvedValue({ notes: [general, note], journal: thread.events })
+  const { wrapper } = mountWithApp(ReviewPage, { api, attach: true })
+  close = () => wrapper.unmount()
+  openBoard({ tickets: [item] })
+  useWorkflowNavigationStore().openReview(item.path)
+  await flushPromises()
+  await wrapper
+    .findAll('.review-tabs button')
+    .find((button) => button.text() === 'Prüfnotizen')!
+    .trigger('click')
+  await flushPromises()
+  const chat = useReviewChatStore()
+  for (const entry of [general, note]) {
+    await wrapper.get('[data-note-id="' + entry.id + '"] .note-chat').trigger('click')
+    expect(chat.selected).toEqual({ path: item.path, key: entry.id + ':1' })
+    chat.close()
+  }
+  expect(api.inbox.askReview).not.toHaveBeenCalled()
+})
 it('springt vom Chat zur ursprünglichen alten Zeile der Prüfnotiz zurück, ohne eine Nachricht zu senden', async () => {
   const api = createFakeApi()
   const item = ticket('01', { stage: 'verify' })
