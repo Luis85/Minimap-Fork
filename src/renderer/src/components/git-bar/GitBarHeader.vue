@@ -29,7 +29,9 @@ watch(
   async (visible) => {
     if (!visible) return
     await nextTick()
-    if (drawer.rightDrawerVisible) closeButton.value?.focus({ preventScroll: true })
+    const button = closeButton.value
+    if (!drawer.rightDrawerVisible || !button || button.closest('.git-bar')?.contains(document.activeElement)) return
+    button.focus({ preventScroll: true })
   },
   { immediate: true, flush: 'post' }
 )
