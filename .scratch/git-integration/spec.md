@@ -6,6 +6,10 @@ epic: "early-access-release"
 
 # Git Integration
 
+## Welle 2 · Manuelle Commits und Veröffentlichung
+
+[Commit und Amend](issues/14-commit-amend.md), [Push-Ziele](issues/15-push-ziel.md) und [Commit & Push sowie Force Push](issues/16-publizieren.md) setzen D24–D26 um. [Gegenproben und Ergebnisse](specs/welle-2.md) und [ADR 0025](../../docs/adr/0025-manuell-committen-und-pushen.md). Stash-Entfernung, unversioniertes Verwerfen und Remote-Löschung bleiben in Welle 3.
+
 ## Wiederherstellung nach PR #56 · 15. Dezember 2026
 
 Die Bedienung von PR #56 bleibt das Produktziel. [Welle 1](specs/welle-1.md) betrifft die [Git-Voraussetzung](issues/12-git-voraussetzung.md) und [manuelle Freigaben](issues/13-manuelle-freigaben.md). Die Freigabe weiterer Funktionen erfolgt separat.

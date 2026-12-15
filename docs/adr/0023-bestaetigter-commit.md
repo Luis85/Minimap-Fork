@@ -1,4 +1,4 @@
-# Bestätigten Git-Baum in Workflow, Chat und Git-Leiste übernehmen
+# Bestätigten Git-Baum in Workflow und Chat übernehmen
 
 Ergänzt [lokale Workflow-Aktionen](0021-git-aktionen-in-workflows.md) und [Veröffentlichung aus dem Chat](0021-chat-git-und-github.md). Eine zweite Freigabe für paralleles Arbeiten macht den Index veränderlich. Auch ein externer Editor kann ihn zwischen dem letzten Vergleich und `git commit` ändern.
 
@@ -16,10 +16,14 @@ Nach der Freigabe verwenden Chat und Workflow dieselbe Operation. `write-tree` l
 - Projekte mit eigenen Hooks, gesetztem `core.hooksPath`, verpflichtender Signatur (`commit.gpgSign`) oder laufenden Integrationsoperationen benötigen den normalen Git-Weg im Terminal. Für verwaltete Commits sind Hooks und Signatur deaktiviert. Das gilt auch bei ausdrücklich erlaubter Parallelität.
 - Die Operation schützt den bestätigten Baum und die Zielreferenz. Sie sperrt keine anderen Programme und kann keine verlorene Antwort als Beleg für ein Scheitern werten.
 
-## Ergänzung vom 15. Dezember 2026
+## Stand der Stabilisierung vor der Wiederherstellung der Git-Leiste
 
 Nach der Zusammenführung von PR #34 und #56 trugen zwei Entscheidungen die Nummer 0022. Die [Git-Leiste](0022-git-leiste-liest-und-schreibt.md) behält diese Nummer. Der bestätigte Baum ist ADR 0023.
 
 Auch die Leiste übergibt den Stand, den der Nutzer beim Klick auf Commit sieht. Die Arbeitskopie und das Git-Verzeichnis sind über ihre Verzeichnisidentitäten gebunden. Aus den angezeigten Vormerkungen entsteht der Vergleich für den gemeinsamen Port. Bei einem geänderten Index, einer anderen Referenz oder ungeklärten Richtlinien erfolgt keine unbestätigte Veröffentlichung. Die Leiste behält die Nachricht bei Ablehnung. Bei verlorener Antwort vor einem erneuten Versuch den tatsächlichen Branch prüfen.
 
 Für einen ersten Commit ohne Elternstand, Amend und Projekte mit nicht unterstützten Vorgaben bleibt der normale Git-Weg im Terminal. Push ist eine eigene Entscheidung. Die Leiste kann ein späteres Push-Ziel nicht allein aus dem zuvor erstellten Commit ableiten.
+
+## Ergänzung aus Welle 2
+
+Für interaktive Commits der Git-Leiste gilt [ADR 0025](0025-manuell-committen-und-pushen.md). Der strengere Weg für Chat und Workflow bleibt unverändert.

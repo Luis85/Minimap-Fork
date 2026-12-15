@@ -17,11 +17,11 @@ Erweitert [ADR 0016](0016-git-nur-fuer-worktrees.md) und [ADR 0017](0017-git-sta
 *Schreiben*, je auf Klick des Nutzers, nie von selbst:
 
 - **Vormerken und zurücknehmen** ganzer Dateien: `add -- <datei>` und `restore --staged -- <datei>`. Teile einer Datei nicht (I10). `add` merkt auch eine Konfliktdatei als gelöst vor (I23).
-- **Commit** folgt [ADR 0023](0023-bestaetigter-commit.md). Der geprüfte Baum und der erwartete Elternstand sind verbindlich (I3, I10). Commit und Push bleiben getrennt.
-- **Amend** bleibt dem Terminal vorbehalten. Die Leiste unterstützt noch keine sichere Ersetzung der bestätigten Historie.
+- **Commit** führt in der Leiste den nativen Git-Weg aus. Der letzte vorgemerkte Stand, die Arbeitskopie und der Branch werden geprüft. Bei „Commit & Push“ bleiben beide Ergebnisse getrennt nachvollziehbar. Siehe [ADR 0025](0025-manuell-committen-und-pushen.md).
+- **Amend** mit expliziter Nachricht oder mit `--no-edit`. Vor dem Umschreiben einer veröffentlichten oder unklaren Spitze fragt Minimap nach.
 - **Fetch:** `fetch`. Grund: den Stand des Remotes sehen (I7).
 - **Pull:** erst `pull --ff-only`. Geht das nicht, wählt der Nutzer `pull --no-rebase` (Merge) oder `pull --rebase`, nur mit dem Upstream des aktuellen Branches (I8). Bei Konflikten: `merge --abort` oder `merge --continue` bzw. `rebase --abort` oder `rebase --continue` (I9). Grund: Ein Pull auseinandergelaufener Branches ist ohne Merge oder Rebase nicht zu Ende zu bringen.
-- **Push** mit expliziter, nicht leerer Quell- und Zielreferenz für den gleichnamigen Branch, beim ersten Push mit `-u`. `for-each-ref` nennt den aktuellen Branch sowie Upstream und Push-Remote. Ein abweichender Push-Remote oder anders benannter Upstream verlangt den Terminalweg. Implizite Löschaufträge aus `remote.*.push` dürfen nicht ausgeführt werden. Die Leiste sperrt Force Push und Remote-Löschungen. Eine frühere Zustimmung bindet weder die aktuelle Remote-Spitze noch einen gleichzeitig geänderten Standardbranch (I19, I22).
+- **Push** veröffentlicht eine konkrete Commit-ID an einer einzelnen Zielreferenz. Für den ersten Push folgt die Upstream-Verknüpfung nach bestätigtem Erfolg. Ein abgelehnter Push kann nach Prüfung und Bestätigung mit einer expliziten Lease wiederholt werden. Die Remote-Löschung bleibt gesperrt (I19).
 - **Branch wechseln:** `switch <branch>`. `switch -c <name>` legt einen neuen an. `switch --track <remote>/<branch>` checkt einen Remote-Branch aus (I25). Ein Branch, der in einem Worktree ausgecheckt ist, bleibt gesperrt (I12).
 - **Branch löschen:** `branch -d` für zusammengeführte Branches, `branch -D` für Branches mit nicht zusammengeführten Commits, jeweils nach Rückfrage, die bei `-D` nennt, was verloren geht (I5, I19).
 - **Verwerfen** nur für verfolgte Dateien mit wörtlichen Pfaden nach Rückfrage. Nicht verfolgte Dateien und gemischte Aufträge werden vor jeder Wirkung abgewiesen. Ein neuer Ordner am selben Pfad könnte weitere Dateien enthalten.
