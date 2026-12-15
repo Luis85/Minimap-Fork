@@ -121,7 +121,7 @@ onScopeDispose(
         <PaneActions :pane="pane" />
       </div>
     </header>
-    <DiffBody :label="target.path" :view="view" :truncated="truncated" :failure="failure" />
+    <DiffBody :label="target.path" :view="view" :truncated="truncated" :failure="failure" :words="words.diffWords" />
   </div>
 </template>
 

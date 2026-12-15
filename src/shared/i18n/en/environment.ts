@@ -177,6 +177,7 @@ export const environment: EnvironmentMessages = {
       commit: (hash) => `Commit ${hash}`,
       commitFailed: { unknown: 'Unknown worktree', unlisted: 'No longer listed', git: 'Git unreadable' },
       openFile: 'Open file',
+      diffWords: { binary: 'Binary file', empty: 'Unchanged', truncated: 'Truncated' },
       diffFailed: {
         unknown: 'Unknown worktree',
         unlisted: 'No longer changed',

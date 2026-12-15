@@ -235,6 +235,8 @@ export const environment = {
         git: 'Git nicht lesbar'
       } satisfies Record<WorktreeCommitReason, string>,
       openFile: 'Datei öffnen',
+      /** Statt der Zeilen eines Diffs oder darunter, je ein Wort. */
+      diffWords: { binary: 'Binärdatei', empty: 'Unverändert', truncated: 'Gekürzt' },
       diffFailed: {
         unknown: 'Worktree unbekannt',
         unlisted: 'Keine Änderung mehr',

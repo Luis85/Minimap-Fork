@@ -71,7 +71,7 @@ watch(
       </div>
       <PaneActions :pane="pane" />
     </header>
-    <DiffBody :label="target.path" :view="view" :truncated="truncated" :failure="failure" />
+    <DiffBody :label="target.path" :view="view" :truncated="truncated" :failure="failure" :words="t.gitBar.diff" />
   </div>
 </template>
 

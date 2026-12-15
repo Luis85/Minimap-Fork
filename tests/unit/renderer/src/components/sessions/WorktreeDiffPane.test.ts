@@ -95,15 +95,15 @@ describe('WorktreeDiffPane: der Diff einer Datei (worktree-management/30)', () =
     unmount?.()
     const cut = await mountPane(() => diff({ lines: null, range: null, truncated: true }), open)
     expect(cut.facts()).toEqual(['geändert', 'Offene Änderungen'])
-    expect(cut.wrapper.text()).toContain('Der Diff ist gekürzt.')
+    expect(cut.wrapper.text()).toMatch(/Gekürzt$/)
   })
 
   it('eine Binärdatei, ein Diff ohne Zeilen und jeder Grund als Wort', async () => {
     const binary = await mountPane(() => diff({ patch: 'Binary files a/x and b/x differ\n', lines: null }))
-    expect(binary.wrapper.get('.diff').text()).toBe('Binäre Datei, kein Diff.')
+    expect(binary.wrapper.get('.diff').text()).toBe('Binärdatei')
     expect(binary.facts()).toEqual(['geändert', 'minimap/karte ← main'])
     unmount?.()
-    expect((await mountPane(() => diff({ patch: '' }))).wrapper.get('.diff').text()).toBe('Keine Änderung im Inhalt.')
+    expect((await mountPane(() => diff({ patch: '' }))).wrapper.get('.diff').text()).toBe('Unverändert')
     const words = {
       unknown: 'Worktree unbekannt',
       unlisted: 'Keine Änderung mehr',

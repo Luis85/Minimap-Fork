@@ -18,13 +18,15 @@ const props = defineProps<{
   truncated: boolean
   /** Warum es keinen Diff gibt, als Wort. */
   failure: string | undefined
+  /** Was statt der Zeilen oder unter ihnen steht, in den Worten des Feldes. */
+  words: { binary: string; empty: string; truncated: string }
 }>()
 
 const t = useMessages()
 const placeholder = computed(() => {
   if (props.failure !== undefined) return props.failure
-  if (props.view?.binary) return t.value.gitBar.diff.binary
-  if (props.view?.hunks.length === 0) return t.value.gitBar.diff.empty
+  if (props.view?.binary) return props.words.binary
+  if (props.view?.hunks.length === 0) return props.words.empty
   return undefined
 })
 </script>
@@ -34,7 +36,7 @@ const placeholder = computed(() => {
     <p v-if="placeholder" class="placeholder">{{ placeholder }}</p>
     <LoadingNotice v-else-if="!view" class="placeholder" :label="t.gitBar.loading" />
     <DiffTable v-else :view="view" />
-    <p v-if="truncated" class="placeholder">{{ t.gitBar.diff.truncated }}</p>
+    <p v-if="truncated" class="placeholder">{{ words.truncated }}</p>
   </div>
 </template>
 
