@@ -10,6 +10,7 @@ import WorktreeFileRow from './WorktreeFileRow.vue'
 import WorktreeListSection from './WorktreeListSection.vue'
 
 defineProps<{
+  section: 'files' | 'uncommitted'
   heading: string
   /** `undefined`: Git sagte dazu nichts Lesbares. */
   rows: FileRow[] | undefined
@@ -24,6 +25,7 @@ const t = useMessages()
 <template>
   <WorktreeListSection
     class="worktree-files"
+    :section="section"
     :heading="heading"
     :items="rows"
     :total="total"

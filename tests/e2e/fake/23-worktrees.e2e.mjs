@@ -199,7 +199,19 @@ nordlicht(({ openProject }) => {
       await expect(find('.commit-row .hash', details)).toHaveText('bbbbbbbb')
       await expect(find('.worktree-files .path', details)).toHaveText('src/karte.ts')
       await expect(find('.worktree-files .word', details)).toHaveText('geändert')
+      // „Offene Änderungen“ ist leer und steht zu, aufklappen geht (worktree-management/29).
+      const uncommitted = find('//button[contains(@class,"section-toggle")][contains(.,"Offene Änderungen")]', details)
+      await expect(uncommitted).toHaveAttribute('aria-expanded', 'false')
+      await uncommitted.click()
+      await expect(find('.worktree-files .empty', details)).toBeVisible()
       await expect(find('.worktree-files .empty', details)).toHaveText('Keine Änderungen')
+      const commits = find('.worktree-commits .section-toggle', details)
+      await expect(commits).toHaveAttribute('aria-expanded', 'true')
+      await commits.click()
+      await expect(find('.commit-row .subject', details)).not.toBeVisible()
+      // Der Stand ist gemerkt: wieder auf, für die Fälle danach.
+      await commits.click()
+      await expect(find('.commit-row .subject', details)).toBeVisible()
       // Der Kopf: Faktenwörter, kein Schritt, leise die Werkzeuge; ohne Commit und Ordner (worktree-management/28).
       const top = find('.worktree-top')
       await expect(find('.meta', top)).toHaveText(

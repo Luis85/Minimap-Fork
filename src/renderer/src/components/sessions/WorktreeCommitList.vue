@@ -22,6 +22,7 @@ const t = useMessages()
 <template>
   <WorktreeListSection
     class="worktree-commits"
+    section="commits"
     :heading="t.environment.worktree.details.commits"
     :items="commits"
     :total="total"

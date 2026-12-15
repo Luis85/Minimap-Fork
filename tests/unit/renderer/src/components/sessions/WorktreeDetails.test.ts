@@ -104,6 +104,13 @@ describe('Ansicht eines Worktrees: was passiert ist (worktree-management/16)', (
   it('leer sagt es kurz; was Git nicht lesbar sagte, als Wort', async () => {
     const { wrapper } = await open(() => details({ commits: [], ahead: 0, files: [], fileCount: 0, uncommitted: null }))
     expect(texts(wrapper, '.empty')).toEqual(['Keine Commits', 'Keine Änderungen', 'nicht lesbar'])
+    // Leer steht zu; was nicht lesbar ist, bleibt offen, sonst fehlte das Wort (worktree-management/29).
+    expect(texts(wrapper, 'h2')).toEqual(['Commits0', 'Geänderte Dateien0', 'Offene Änderungen'])
+    expect(wrapper.findAll('.section-toggle').map((one) => one.attributes('aria-expanded'))).toEqual([
+      'false',
+      'false',
+      'true'
+    ])
   })
 
   it('der Hauptordner zeigt nur die offenen Änderungen', async () => {
