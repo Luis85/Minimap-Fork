@@ -186,7 +186,7 @@ Eine manuelle Bestätigung erfordert eine ausdrücklich beschriftete Aktion (Q60
 
 ### Runde 22 · Dateifolge und Reiter
 
-- **Q70** Nach „Datei akzeptieren“ öffnet sich im vollständigen und eingebetteten Diff die nächste noch nicht akzeptierte Datei der aktuellen Suche und Gruppierung. Nach der letzten Datei geht es bei Bedarf am Anfang weiter. Ohne offenen Treffer bleibt die aktuelle Datei sichtbar. „Rückgängig“ widerruft die letzte Akzeptanz und öffnet die vorige Datei. Zurücknehmen löst keinen weiteren Sprung aus. Der Prüfpunkt bleibt erhalten.
+- **Q70** Nach „Datei akzeptieren“ bleiben Datei, Scrollposition und Prüfpunkt erhalten. „Akzeptiert“ nimmt die Bestätigung wieder zurück. Nur „Nächste offene Datei“ springt gezielt zur nächsten noch nicht akzeptierten Datei in der aktuellen Suche und Gruppierung, bei Bedarf wieder zum Anfang. Ohne offenen Treffer entfällt die Aktion. Dies gilt für den vollständigen und den eingebetteten Diff.
 - **Q71** „Geführt prüfen“ steht als Link in der Reiterleiste. Prüfnotizen und Runbook teilen Inhaltsbreite, Abstände und die Position der Aktion zum Hinzufügen. Das Runbook zeigt Fortschritt und Filter über der Schrittliste. Details stehen bei ausreichendem Platz rechts, sonst unter dem ausgewählten Schritt.
 
 ## Runde 12 · Was wir mit Nutzern prüfen wollen

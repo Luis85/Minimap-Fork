@@ -855,9 +855,10 @@ details.choice-group-wrap[open] > summary .chev { transform: rotate(90deg); }
 .diff-pane { container-name: diffpane; }
 .diff-pane .bar { height: auto; border-radius: 0; }
 .diff-pane .identity { flex: 1; }
-.diff-pane .file-undo { font-size:var(--text-m); padding:4px 6px; gap:4px; }
+.diff-pane .next-open { font-size:var(--text-m); padding:4px 8px; gap:4px; color:var(--accent); }
+.diff-pane .next-open[hidden] { display:none; }
 @container diffpane (max-width: 540px) {
-  .file-undo span { display:none; }
+  .next-open .long-label { display:none; }
 }
 .diff-pane .truncate { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .diff-pane .folder { flex: 1 1 auto; min-width: 0; max-width: max-content; }
@@ -1892,7 +1893,7 @@ function reset() {
     guided:false, series:null, guides:{}, contextDrafts:{}, evidence:{}, bugs:[],
     view: 'backlog', ticket: null, diff: null, mode: 'diff', panel: false,
     opts: Object.fromEntries(OPT_KEYS.map((k) => [k, false])),
-    expanded: false, collapsed: [], notes: clone(NOTES0), acceptedFiles: {}, fileUndo:null, byTopic: false, topic: null, pendingFilesOnly: false, incident: false, suggestion: 'new', guardRunning: false,
+    expanded: false, collapsed: [], notes: clone(NOTES0), acceptedFiles: {}, byTopic: false, topic: null, pendingFilesOnly: false, incident: false, suggestion: 'new', guardRunning: false,
     folds: [], drafts: [], editing: null,
     clean:false, drift:false, agreed:false, auto:true, depth:1, manual:false, local:false, events:[],
     repeated:{}, reviewChecks:{}, busy:{}, retries:{}, accepted:{}, rounds:{}, revised:{}, undo:null, allProofs:false, scopeAccepted:false,
@@ -3163,6 +3164,7 @@ function applyFileFilter() {
     group.hidden = !visible
     group.querySelector('.count').textContent = visible
   }
+  app.querySelector('[data-next-open]').hidden=!fileAccepted(allFiles()[S.diff]) || nextOpenFile(indices)===undefined
   const complete=S.pendingFilesOnly && !pendingFiles().length
   panel.querySelector('[data-results]').textContent = searching && !complete ? count + ' Treffer' : ''
   panel.querySelector('[data-empty-files]').textContent = complete ? 'Alle Dateien akzeptiert.' : 'Keine passenden Dateien'
@@ -3209,7 +3211,10 @@ function diffPane(t) {
           ${facts.map((item) => `<span class="fact mono">${esc(item)}</span>`).join('')}
         </p>
       </div>
-      ${fileUndoButton(files,idx)}
+      <button type="button" class="button next-open" data-next-open hidden
+        aria-label="Nächste offene Datei" title="Nächste offene Datei">
+        <span>Nächste<span class="long-label"> offene Datei</span></span>${icon('arrow')}
+      </button>
       ${S.guided ? '<button class="button" type="button" data-guide-close-diff title="Diff schließen (Esc)">Diff schließen</button>' : ''}
     </header>
     <div class="preview-actions">
@@ -3222,7 +3227,7 @@ function diffPane(t) {
         <div class="segmented" role="group" aria-label="Ansicht"><button type="button" data-mode="diff" aria-pressed="${!showFile}">Diff</button><button type="button" data-mode="file" aria-pressed="${showFile}" ${f.reason || f.kind === 'gelöscht' ? 'disabled' : ''}>Datei</button></div>
         <button type="button" data-accept-file class="button accept-file${accepted?'':' primary'}"
           aria-pressed="${accepted}" aria-label="${accepted?'Akzeptiert, zum Zurücknehmen klicken':'Datei akzeptieren'}"
-          title="${accepted?'Akzeptanz dieser Dateiversion zurücknehmen':'Datei akzeptieren und zur nächsten offenen Datei wechseln'}">
+          title="${accepted?'Akzeptanz dieser Dateiversion zurücknehmen':'Diese Dateiversion akzeptieren'}">
           ${icon('check')}${accepted?'Akzeptiert '+icon('undo','undo-file'):'Datei akzeptieren'}
         </button>
         </div>
@@ -3468,7 +3473,6 @@ function refreshDiff(focus) {
   app.querySelector(focus)?.focus({ preventScroll: true })
 }
 function openTicket(id,guided=false) {
-  S.fileUndo=null
   S.bookTop=null
   S.guided=guided
   if (S.view === 'backlog') S.backlogTop = app.querySelector('.body').scrollTop
@@ -4236,7 +4240,6 @@ document.addEventListener('click', (e) => {
   if (d.review) {
     if (el.hasAttribute('aria-current')) return
     rememberReading()
-    S.fileUndo=null
     if (S.notesOpen) S.notesTop = app.querySelector('.notes-body').scrollTop
     if (S.bookOpen) S.bookTop = app.querySelector('.run-list').scrollTop
     if (d.review==='changes' && S.reading[S.ticket] && changesOf(ticketById(S.ticket)).files) {
@@ -4303,9 +4306,9 @@ document.addEventListener('click', (e) => {
     return
   }
   if ('acceptFile' in d) { toggleFileAcceptance(); return }
-  if ('undoFile' in d) {
-    const index=+d.undoFile
-    delete S.acceptedFiles[acceptanceKey(allFiles()[index])]
+  if ('nextOpen' in d) {
+    const index=nextOpenFile()
+    if (index===undefined) return
     selectFile(index)
     app.querySelector('[data-accept-file]')?.focus({preventScroll:true})
     return
@@ -4466,35 +4469,20 @@ function endDraft() {
   refreshDiff(`[data-add-note="${line}"][data-kind="${kind}"]`)
 }
 function toggleFileAcceptance() {
-  const files=allFiles(), index=S.diff, file=files[index], key=acceptanceKey(file)
-  S.fileUndo=null
-  if (fileAccepted(file)) {
-    delete S.acceptedFiles[key]
-  } else {
-    // Die aktuelle Zeile kann beim Akzeptieren aus der gefilterten Liste verschwinden.
-    const order=matchingFiles(), start=order.indexOf(index)+1
-    S.acceptedFiles[key]=fileVersion(file)
-    const next=order.slice(start).concat(order.slice(0,start)).find(i=>!fileAccepted(files[i]))
-    if (next!==undefined) {
-      selectFile(next,index)
-      app.querySelector('[data-accept-file]')?.focus({preventScroll:true})
-      return
-    }
-  }
+  const file=allFiles()[S.diff], key=acceptanceKey(file)
+  if (fileAccepted(file)) delete S.acceptedFiles[key]
+  else S.acceptedFiles[key]=fileVersion(file)
   refreshDiff('[data-accept-file]')
 }
-function fileUndoButton(files,index) {
-  const undo=S.fileUndo
-  if (!undo || undo.ticket!==S.ticket || undo.next!==index) return ''
-  const previous=files[undo.index]
-  if (!previous || !fileAccepted(previous) || fileKey(previous)!==undo.key) return ''
-  const name=esc(previous.path.split('/').pop())
-  return `<button type="button" class="button quiet file-undo" data-undo-file="${undo.index}"
-    title="${name} · Akzeptanz zurücknehmen" aria-label="Akzeptanz von ${name} zurücknehmen">
-    ${icon('undo')}<span>Rückgängig</span></button>`
+function nextOpenFile(matches=matchingFiles()) {
+  // Auch wenn der Filter die akzeptierte Datei ausblendet, zählt ihre Position.
+  const files=allFiles()
+  const order=groupedFiles(files).flatMap(([,items])=>items.map(file=>files.indexOf(file)))
+  const start=order.indexOf(S.diff)+1
+  const candidates=new Set(matches)
+  return order.slice(start).concat(order.slice(0,start)).find(i=>candidates.has(i) && !fileAccepted(files[i]))
 }
-function selectFile(index,previous=null) {
-  S.fileUndo=previous===null ? null : {ticket:S.ticket,index:previous,key:fileKey(allFiles()[previous]),next:index}
+function selectFile(index) {
   S.diff = index
   const f = allFiles()[index]
   S.editing = f.open ? null : S.drafts.findLast((n) => n.file === f.path) ?? null
