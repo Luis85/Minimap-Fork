@@ -34,8 +34,9 @@ export const useResearchPoolStore = defineStore('research-pool', () => {
   }
 
   async function show(): Promise<void> {
-    reset()
     visible.value = true
+    if (draft.value) return
+    reset()
     const environment = path.value
     if (!environment) {
       error.value = 'unavailable'
@@ -58,7 +59,10 @@ export const useResearchPoolStore = defineStore('research-pool', () => {
   watch(
     path,
     () => {
-      if (visible.value) void show()
+      if (visible.value) {
+        draft.value = undefined
+        void show()
+      } else reset()
     },
     { flush: 'sync' }
   )
