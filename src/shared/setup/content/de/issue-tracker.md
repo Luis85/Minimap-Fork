@@ -121,7 +121,7 @@ Minimap schreibt diese Datei am Ende von „Projekt einrichten …“. Solange e
 
 ## Tickets abschließen
 
-Ein Ticket umzusetzen, auch über `/implement`, endet im Nachprüfen, nicht im Schließen. Eine Review-Session oder der Nutzer schließt es nach der Prüfung. Aktualisiere die Ticket-Datei im selben Commit wie die Arbeit oder in einem Folge-Commit.
+Ein Ticket umzusetzen, auch über `/implement`, endet im Nachprüfen, nicht im Schließen. Eine Review-Session gibt ein Urteil ab. Nur der Nutzer schließt das Ticket. Aktualisiere die Ticket-Datei im selben Commit wie die Arbeit oder in einem Folge-Commit.
 
 Beim Umsetzen:
 
@@ -130,13 +130,12 @@ Beim Umsetzen:
 - Sonst behalte Status und Spalte und notiere unter `## Comments`, was fehlt und warum.
 - Notiere Abweichungen, bekannte Grenzen und alles Ungeprüfte unter `## Comments`. Ein abgehaktes Kriterium verdeckt sie nicht.
 
-Beim Nachprüfen (ein Ticket in der Spalte zum Nachprüfen):
+Beim Nachprüfen prüfst du den Commit und jedes abgehakte Kriterium anhand seines Belegs selbst. Lass das Ticket in der Prüfspalte. Ändere weder Code noch Ticket, Haken, Status oder `stage`. Gib für `## Comments` eine Zeile mit heutigem Datum (JJJJ-MM-TT) und Begründung zurück.
 
-- Prüfe den Commit zum Ticket und jedes abgehakte Kriterium selbst, statt dem Haken zu vertrauen.
-- Alles stimmt: Setze `**Status:** resolved`.
-- Sonst nimm die Haken der Kriterien zurück, die nicht stimmen, notiere unter `## Comments`, was fehlt, und schick das Ticket zum Bauen zurück, indem du `stage` auf die ID der Bau-Spalte setzt.
+- `- <Datum>, Review: abnehmen — <Begründung>`
+- `- <Datum>, Review: zurückgeben — <Begründung>`
 
-Hat die Konfiguration des Boards keine Spalte zum Nachprüfen, schließt die umsetzende Session das Ticket selbst: alle Kriterien abgehakt, `**Status:** resolved` gesetzt.
+Die unabhängige Review bleibt schreibgeschützt. Der Nutzer kann die Zeile ohne zusätzliche Schreibrechte für die Session in `## Comments` übernehmen. Die letzte gültige Zeile zählt. Nur der Nutzer entscheidet, ob er abnimmt oder zurückgibt. Auch ohne Prüfspalte bleibt das Ticket bis zur Entscheidung offen.
 
 `resolved` ist der einzige Status für „fertig“; verwende nicht `done`. Wegfindungs-Tickets (`research`, `prototype`, `grilling`) schließen sich weiterhin selbst, siehe „Wegfindung“.
 

@@ -41,7 +41,8 @@ export const session = {
       clarify: 'Diese Session fragt dich nach den fehlenden Angaben und setzt das Ticket nicht um.',
       human: 'Diese Session begleitet dich; umsetzen wirst du das Ticket selbst.',
       build: 'Diese Session setzt das Ticket um und prüft die Abnahmekriterien.',
-      review: 'Diese Session prüft nach, was umgesetzt wurde, und schließt das Ticket oder gibt es zurück.'
+      review:
+        'Die Session prüft Kriterien und Belege und gibt ein Urteil ab. Du entscheidest, ob du das Ticket schließt.'
     } satisfies Record<SessionPhase, string>
   },
   // Status als Wörter; der Tracker-Wert steht im Tooltip und in den Details.

@@ -84,7 +84,8 @@ const allowed: { file: string; text: string; why: string }[] = [
     'Das Ticket ist für',
     'die Dokumentation zum Feature',
     'Wir beginnen das Feature',
-    'Prüfe nach, was umgesetzt wurde'
+    'Prüfe nach, was umgesetzt wurde',
+    'Review: zurückgeben'
   ].map((text) => ({
     file: '**/prompt.ts',
     text,
@@ -163,11 +164,6 @@ const allowed: { file: string; text: string; why: string }[] = [
     file: '**/prompt.ts',
     text: 'Hake danach jedes erfüllte',
     why: 'Text für claude: Bau-Auftrag endet in „Nachprüfen“ (workflow-board/40)'
-  },
-  {
-    file: '**/prompt.ts',
-    text: 'Zurück heißt: Setze im Frontmatter',
-    why: 'Text für claude: Nachprüfen gibt nach „Bauen“ zurück (workflow-board/40)'
   },
   // Der Absatz über den Worktree steht in der ersten Nachricht an `claude`, deutsch oder englisch (Q24).
   ...['Du arbeitest im Worktree', 'ohne Branch', 'Committe auf diesem Branch', 'Dein Ticket liegt im Worktree'].map(
