@@ -29,6 +29,7 @@ export function quietUninstall(entry) {
   const call = entry.values.QuietUninstallString ?? entry.values.UninstallString ?? ''
   const [, program, rest = ''] = /^"([^"]+)"\s*(.*)$/.exec(call) ?? []
   if (!program) return { problem: `Der Eintrag ${entry.key} nennt kein Programm zum Deinstallieren.` }
+  // Argumente ohne Anführungszeichen genügen: electron-builder schreibt heute `/currentuser /S`.
   const args = rest.split(/\s+/).filter(Boolean)
   return { program, args: args.includes('/S') ? args : [...args, '/S'], dir: win32.dirname(program) }
 }
