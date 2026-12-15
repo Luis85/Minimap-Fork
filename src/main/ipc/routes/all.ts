@@ -121,6 +121,7 @@ export interface RouteDependencies {
     | 'agentWorktreeOf'
     | 'locationFolderOf'
     | 'details'
+    | 'diff'
     | 'fileIn'
     | 'fileForPreview'
     | 'cleanUpPreview'

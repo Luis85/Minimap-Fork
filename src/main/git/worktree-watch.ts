@@ -44,7 +44,7 @@ import { withExtras } from './worktree-view-extras'
 import { agentWorktree } from './agent-worktree'
 import { ticketWorktree } from './ticket-worktree'
 import { createWorktreeViews } from './worktree-views'
-import { worktreeDetails, worktreeFileInside, worktreeFileToOpen } from './worktree-details'
+import { createWorktreeReview, worktreeFileInside, worktreeFileToOpen } from './worktree-details'
 import { cleanUpPreview, removeEntries, removeEntriesPreview } from './worktree-cleanup'
 import { createWorktreeRemoval } from './worktree-removal'
 import { followReflog } from './worktree-triggers'
@@ -377,6 +377,8 @@ export function createWorktrees({ appData, rootsChanged, ...parts }: WorktreesPa
     return [...new Set([...paths, ...(fresh.get(environmentPath) ?? [])])]
   }
 
+  const { details, diff, forget } = createWorktreeReview(sources, memory, rootsOf)
+
   function setRoots(owner: WorktreesOfWindow, environmentPath: string, paths: string[] | undefined): void {
     const before = rootsOf(environmentPath)
     if (paths) watched.set(owner, { environmentPath, paths })
@@ -388,6 +390,7 @@ export function createWorktrees({ appData, rootsChanged, ...parts }: WorktreesPa
     if (waiting.length) fresh.set(environmentPath, waiting)
     else fresh.delete(environmentPath)
     const after = rootsOf(environmentPath)
+    forget(environmentPath, after)
     if (before.length !== after.length || before.some((path, index) => path !== after[index])) rootsChanged()
   }
 
@@ -511,7 +514,8 @@ export function createWorktrees({ appData, rootsChanged, ...parts }: WorktreesPa
     hasViews,
     onViewsChanged,
     /** Was die Ansicht des Worktrees `path` (oder mit `null` des Hauptordners) zeigt (worktree-management/16). */
-    details: (environmentPath: string, path: string | null) => worktreeDetails(environmentPath, path, sources, memory),
+    details,
+    diff,
     /**
      * Die Datei `file` im Worktree `path` zum Öffnen mit dem Programm des Systems,
      * nur wenn das Fenster den Worktree kennt (`worktreeFileToOpen`); sonst nichts.

@@ -91,6 +91,10 @@ export interface ConfirmedIndex {
 }
 
 export interface GitCli extends GitWriteCommands, GitBarCli {
+  /** Prüfdiff seit der Abzweigung im Hauptordner, bei Umbenennung mit beiden Pfaden (ADR 0023). */
+  branchPatch(repo: string, base: string, branch: string, paths: readonly string[]): Promise<GitRun>
+  /** Offene Änderungen im Worktree gegen HEAD, einschließlich vorgemerkter Änderungen. */
+  openPatch(folder: string, paths: readonly string[]): Promise<GitRun>
   /** ADR 0021. Konfiguration mit externen Treibern, Hooks oder umgelenkten Arbeitsordnern sperrt den Zugriff. */
   workflowSafe(repo: string): Promise<GitRun>
   workflowTip(repo: string, branch: string): Promise<GitRun>

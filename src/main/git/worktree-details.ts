@@ -20,6 +20,8 @@ import { startsProgram } from '../../shared/explorer/explorer-open'
 import { containsPath, isRelativeInside } from '../../shared/path-containment'
 import type { GitCli } from '../ports/git-cli'
 import { findWorktree, type CleanUpSources } from './worktree-cleanup'
+import type { WorktreeDiffRequest } from '../../shared/git/worktree-diff'
+import { readWorktreeDiff, type ReviewSnapshot } from './worktree-diff'
 import type { WorktreeMemory } from './worktree-memory'
 
 type WorktreeDetailsResult = ({ ok: true } & WorktreeDetails) | { ok: false; reason: WorktreeDetailsReason }
@@ -91,7 +93,8 @@ export async function worktreeDetails(
   environmentPath: string,
   path: string | null,
   sources: CleanUpSources,
-  memory: Pick<WorktreeMemory, 'recall' | 'isOwn'>
+  memory: Pick<WorktreeMemory, 'recall' | 'isOwn'>,
+  remember?: (path: string, snapshot: ReviewSnapshot) => void
 ): Promise<WorktreeDetailsResult> {
   const { cli } = sources
   if (path === null) return mainFolderDetails(environmentPath, cli)
@@ -99,10 +102,18 @@ export async function worktreeDetails(
   if ('reason' in found) return { ok: false, reason: found.reason }
   const { main, entry } = found
   const base = memory.recall(environmentPath, entry.path, entry.branch).base ?? main?.branch
-  const [uncommitted, range] = await Promise.all([
+  const [uncommitted, range, id] = await Promise.all([
     uncommittedIn(entry.path, sources),
-    readRange(environmentPath, rangeOf(base, entry), cli)
+    readRange(environmentPath, rangeOf(base, entry), cli),
+    remember ? sources.files.directoryId(entry.path) : undefined
   ])
+  remember?.(entry.path, {
+    base: base ?? null,
+    branch: entry.branch ?? entry.head,
+    files: range.files,
+    uncommitted,
+    id
+  })
   return {
     ok: true,
     head: entry.head,
@@ -110,6 +121,35 @@ export async function worktreeDetails(
     locked: entry.locked && !memory.isOwn(environmentPath, entry.path),
     ...range,
     uncommitted
+  }
+}
+
+/** Nur die zuletzt angefragte Liste je beobachtetem Worktree gibt seine Dateien frei.
+ * So braucht der direkte Zugriff auf eine neue Datei keinen eigenen Git-Aufruf. */
+export function createWorktreeReview(
+  sources: CleanUpSources,
+  memory: WorktreeMemory,
+  rootsOf: (repo: string) => readonly string[]
+) {
+  const reviews = new Map<string, Map<string, ReviewSnapshot>>()
+  return {
+    details(repo: string, path: string | null) {
+      return worktreeDetails(repo, path, sources, memory, (root, snapshot) => {
+        if (!rootsOf(repo).includes(root)) return
+        const known = reviews.get(repo) ?? new Map<string, ReviewSnapshot>()
+        known.set(root, snapshot)
+        reviews.set(repo, known)
+      })
+    },
+    diff(repo: string, input: WorktreeDiffRequest) {
+      return readWorktreeDiff(repo, input, reviews.get(repo)?.get(input.path), sources)
+    },
+    forget(repo: string, paths: readonly string[]) {
+      const known = reviews.get(repo)
+      if (!known) return
+      for (const path of known.keys()) if (!paths.includes(path)) known.delete(path)
+      if (!known.size) reviews.delete(repo)
+    }
   }
 }
 
