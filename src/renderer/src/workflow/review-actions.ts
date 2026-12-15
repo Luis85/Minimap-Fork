@@ -13,7 +13,7 @@ export interface ReviewContext {
   notes: TicketNotes
   tab: string
   extras?: ExtraChanges | undefined
-  openDiff?: (item: ExtraChange) => void
+  openDiff?: ((item: ExtraChange) => void) | undefined
 }
 
 export function reviewStand({ changes }: ReviewContext) {
