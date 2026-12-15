@@ -10,7 +10,7 @@ Agenten liefern schnell, aber ob ein Ergebnis stimmt, kostet den Menschen am mei
 
 Seit 2026-12-14 ist der Bereich ein Feature des Epics **Prüfen und Abnehmen** und dort der führende Bereich: Grilling und Clickdummy für das ganze Epic stehen hier (Tickets 01 und 02). Die Ansicht der Änderungen (G03, G04) ist in den Bereich [Änderungen prüfen](../aenderungen-pruefen/spec.md) gezogen, die Übersicht über alles, was auf eine Prüfung wartet, in die [Prüfliste](../pruefliste/spec.md).
 
-Stand 2026-12-15. Nach dem [ersten Grilling](issues/01-umfang-klaeren.md) und sieben Runden am [Clickdummy](issues/02-clickdummy-prueffluss.md) sind Q33–Q47 zu Auftrag, Prüfung, Vertrauen und Wiederprüfung vereinbart. Die Abnahme des Clickdummys steht aus.
+Stand 2026-12-15. Nach dem [ersten Grilling](issues/01-umfang-klaeren.md) und sieben Runden am [Clickdummy](issues/02-clickdummy-prueffluss.md) sind Q33–Q52 zu Auftrag, Prüfung, Vertrauen, Wiederprüfung und Abnahme vereinbart. Die Abnahme des Clickdummys steht aus.
 
 ## Das Epic auf einen Blick
 
@@ -133,6 +133,14 @@ Herleitung und Wortlaut in [01](issues/01-umfang-klaeren.md) unter „Comments�
 - **Q45** Jede Prüfnotiz bleibt im gemeinsamen Ticket-Chat nachvollziehbar. „Offen“ bezeichnet eine erstellte Notiz, „Übergeben“ eine in die Rückgabe aufgenommene Notiz und „In Bearbeitung“ die Arbeit daran. Meldet der Agent eine Korrektur, steht die Notiz auf „Bereit zur Prüfung“. Erst der Mensch setzt sie einzeln oder gesammelt auf „Erledigt“. Ein veralteter Zeilenbezug ist davon unabhängig.
 - **Q46** Minimap beurteilt die [Gültigkeit je Beleg](issues/13-belege-weiterverwenden.md). Nur wenn die relevanten Grundlagen zuverlässig unverändert sind, darf ein früherer Beleg weitergelten. Bei unklaren Abhängigkeiten gilt Q12. Eine Übernahme ist keine erneute Prüfung.
 - **Q47** [Änderungen ohne Zuordnung](issues/14-aenderungen-ohne-zuordnung.md) zu einer ursprünglichen Anforderung oder einer Prüfnotiz werden hervorgehoben. Der Agent soll sie begründen. Der Mensch entscheidet, ob sie akzeptabel sind.
+
+### Grilling, Runde 11 · Abnahme mit wenig Aufwand (2026-12-15)
+
+- **Q48** Vor der menschlichen Abnahme führt Minimap die vereinbarten und bereits freigegebenen Prüfungen im Hintergrund aus. Ausstehende Prüfungen bleiben sichtbar. Die Freigaben von Workflow und Studio sowie die Konfiguration der unabhängigen Review gelten weiterhin.
+- **Q49** Die Übersicht am Anfang der Abnahme wird aus den Prüfdaten gebildet. Sie nennt nachgewiesene Kriterien, Abweichungen, nicht zugeordnete Änderungen, offene Rückfragen und den Umfang der Änderungen. Von jedem Befund führt ein direkter Weg zur Quelle.
+- **Q50** Die visuelle Prüfung bietet „Nebeneinander“, „Überlagerung“ mit verschiebbarem Regler und „Unterschiede“ mit hervorgehobenen Abweichungen. Der Prüftab macht die Umsetzung interaktiv zugänglich (Q37).
+- **Q51** Vor Abnahme und Rückgabe zeigt Minimap ausstehende Antworten mit Empfänger und Wartezeit. Der Nutzer kann abwarten, die Frage öffnen oder bewusst trotzdem entscheiden. Eine spätere Antwort gehört zur damaligen Prüfung und verändert die abgeschickte Rückgabe nicht.
+- **Q52** Ein Klick auf „Abnehmen“ genügt, wenn alle vereinbarten Prüfungen erfolgreich, alle Kriterien nachgewiesen und weder unbestätigte Zusatzänderungen noch offene Beanstandungen oder Rückfragen vorhanden sind. Die Abnahme lässt sich kurzzeitig rückgängig machen. Bei Abweichungen bleibt die bewusste Bestätigung erhalten. Nur ein Mensch schließt das Ticket (Q4).
 
 ## Kandidaten aus der Recherche vom 2026-12-10
 

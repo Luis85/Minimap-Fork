@@ -27,5 +27,6 @@
 - [ ] Die Prüfseite unterscheidet „Nachgewiesen“, „Gemeldet“ und „Klärungsbedarf“ (Q38). Ein aktueller Agentenbericht allein bleibt „Gemeldet“. Eine fehlgeschlagene oder widersprüchliche Prüfung bleibt sichtbar, auch wenn ein anderer Beleg Erfolg meldet.
 - [ ] Nur „Nachgewiesen“ ist anfangs zusammengefasst. Die Zählung trennt die drei Zustände und stimmt mit den aufklappbaren Kriterien überein (Q36, Q38).
 - [ ] Nach einer Rückgabe führt der Einstieg direkt zur [Wiederprüfung](12-wiederpruefung.md). Der ursprüngliche Auftrag bleibt zugänglich (Q43, Q44).
+- [ ] Die Übersicht entsteht aus demselben Prüfstand wie die Kriterienliste. Von Befunden, zusätzlichen Änderungen und Rückfragen gelangt man zum passenden Detail (Q49).
 
 ## Comments

@@ -18,6 +18,7 @@
 - [ ] Bei fehlender Inbox oder einem Schreibfehler bleibt die Notiz erhalten. Ein fehlender Chat-Verweis wird nicht als erfolgreich gespeichert angezeigt.
 - [ ] UI-Texte in de und en. Tests prüfen Trennung nach Ticket, Zuordnung über Neustarts, die ausbleibende Aktivierung beim Speichern und den Rückweg zur Notiz. Ein E2E-Fall nutzt die Fake-Inbox.
 - [ ] Der Chat zeigt den Bearbeitungsstand je Prüfnotiz getrennt vom Zustellstatus. Antworten nach der Rückgabe bleiben vom damaligen Chatstand unterscheidbar. Sie ändern den bereits übergebenen Auftrag nicht nachträglich (Q43–Q45).
+- [ ] Ausstehende Rückfragen zeigen Empfänger und Wartezeit in der Inbox sowie vor Abnahme und Rückgabe. Später eingegangene Antworten bleiben der ursprünglichen Prüfung zugeordnet (Q51).
 
 ## Comments
 

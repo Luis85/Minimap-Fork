@@ -21,5 +21,7 @@
 - [ ] Nach der Rückgabe zeigt das Ergebnis, ob die Nacharbeit gestartet wurde.
 - [ ] Die Rückgabe bietet den gesamten Inbox-Chat als Kontext an (Q32, [08](08-pruefchat.md)). Ausgewählte Notiztexte und der Verweis auf den Verlauf sind gesondert sichtbar. Der Verweis bleibt aus dem Ticket erreichbar.
 - [ ] Bei erfolgreicher Rückgabe bleiben der Prüfstand und die übergebenen Notizen für die Wiederprüfung erhalten. Nur ausgewählte Notizen wechseln auf „Übergeben“. Abbrechen oder ein gescheiterter Schreibvorgang erzeugt keine erfolgreiche Rückgabe (Q43, Q45).
+- [ ] Vor beiden Entscheidungen sind noch ausstehende Antworten sichtbar. Frage öffnen, abwarten oder bewusst fortfahren ist möglich. Der Entwurf der Rückgabe übersteht den Wechsel (Q51).
+- [ ] Bei vollständig nachgewiesener Arbeit ohne ausstehende Prüfungen, Beanstandungen, Rückfragen oder ungeklärte Zusatzänderungen genügt ein Klick. Die Aktion lässt sich zeitlich begrenzt rückgängig machen, auch nach dem Wechsel zum nächsten Ticket. Bei Abweichungen bleibt die Rückfrage (Q52).
 
 ## Comments

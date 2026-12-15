@@ -22,8 +22,10 @@
 - [ ] Ein UI-Beispiel zeigt den abgenommenen Entwurf und die Umsetzung im gleichen Zustand bei gleicher Fenstergröße sowie den Weg zum Prüftab (Q37).
 - [ ] Die Demo lässt „Gemeldet“ und „Klärungsbedarf“ sichtbar und fasst nur „Nachgewiesen“ zusammen. Sie zeigt die Herkunft der Gegenprüfung und den Einstieg zur Wiederholung am Kriterium (Q38, Q39, Q41).
 - [ ] Die Demo zeigt eine Rückgabe und die anschließende Wiederprüfung mit neuer Agentenantwort, einer gemeldeten Korrektur, einer weiterhin offenen Notiz, unterschiedlich betroffenen Belegen und einer Änderung ohne Zuordnung (Q43–Q47).
+- [ ] Die Demo zeigt Hintergrundprüfungen, die datenbasierte Übersicht, drei Vergleichsansichten und den interaktiven Prüftab, die offene Rückfrage vor beiden Entscheidungen sowie die schnelle Abnahme mit Rückgängig (Q48–Q52).
 
 ## Comments
+- 2026-12-15, Q33–Q52: [Erstprüfung](../prototype/prueffluss/clickdummy.html#ticket=aenderungen-pruefen/03), [Wiederprüfung](../prototype/prueffluss/clickdummy.html#ticket=aenderungen-pruefen/03&again) und [schnelle Abnahme](../prototype/prueffluss/clickdummy.html#ticket=aenderungen-pruefen/03&ready) sind im Clickdummy verbunden. Die Abnahme des Entwurfs steht aus.
 - 2026-12-14, Runde 7: Unabhängige Bewertung von `6ec2d880c` mit 34/40 für den Prüffluss und separat 29/40 für das Runbook. Anschließend [Suche](../prototype/prueffluss/clickdummy.html#ticket=aenderungen-pruefen/03&diff=0&files&path=DiffView), Ticketnotizen und [Chat](../prototype/prueffluss/clickdummy.html#ticket=aenderungen-pruefen/03&notes&chat) ergänzt.
 - 2026-12-14, Runde 6: Unabhängige Folgereview des bisherigen Standes mit 26/40 gegenüber 23/40. Anschließend die Abnahme überarbeitet und das [Runbook](../prototype/prueffluss/clickdummy.html#ticket=aenderungen-pruefen/03&runbook) ergänzt.
 - 2026-12-14, Runde 5: Review und Feinschliff. Entwürfe im Rückgabedialog und eingeklappte Dateiliste auf schmalen Flächen (Q24, Q25).

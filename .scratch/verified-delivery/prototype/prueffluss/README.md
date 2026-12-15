@@ -1,20 +1,31 @@
 # Prüffluss ausprobieren
 
-[Clickdummy öffnen](clickdummy.html). Die Datei läuft direkt in einem Desktop-Browser. Sie nutzt den Grundstock des [Epics-Clickdummys](../../../workflow-board/prototype/epics/clickdummy.html) (Farben, Schriften, Knöpfe, Dialoge, Feature-Zeilen) und das CSS von `WorktreeFileRow.vue`, `SidebarViews.vue`, `SessionTile.vue`, `TileFacts.vue`, `TicketLink.vue` sowie den Feldkopf aus `frame/pane-bar.css` und die Diff-Stile aus `git-bar/GitDiffPane.vue` und `GitDiffTable.vue`. Grundlage sind die Entscheidungen Q1–Q32 in [`../../spec.md`](../../spec.md) und die Tickets der Bereiche `verified-delivery`, `aenderungen-pruefen` und `pruefliste`.
+[Clickdummy öffnen](clickdummy.html). Die Datei läuft direkt in einem Desktop-Browser. Sie nutzt den Grundstock des [Epics-Clickdummys](../../../workflow-board/prototype/epics/clickdummy.html) (Farben, Schriften, Knöpfe, Dialoge, Feature-Zeilen) und das CSS von `WorktreeFileRow.vue`, `SidebarViews.vue`, `SessionTile.vue`, `TileFacts.vue`, `TicketLink.vue` sowie den Feldkopf aus `frame/pane-bar.css` und die Diff-Stile aus `git-bar/GitDiffPane.vue` und `GitDiffTable.vue`. Grundlage sind die Entscheidungen Q1–Q52 in [`../../spec.md`](../../spec.md) und die Tickets der Bereiche `verified-delivery`, `aenderungen-pruefen` und `pruefliste`.
 
 **Echt:** die Titel und Kriterien der fünf Tickets (zwei echte aus `sessions` und `worktree-management`, drei aus diesem Epic) und im Datensatz „Dieses Repo“ alle 290 offenen Tickets, die am 14.12.2026 in „Verify“ standen, mit Wartezeit seit ihrem letzten Commit. **Erfunden:** Belege, Diffs, Worktrees, Sessions und das Review-Urteil. Nichts wird gespeichert.
 
 ## Zum Durchklicken
 
 1. **Prüfliste:** Feature Backlog, Abschnitt „Zu prüfen“, die älteste Wartezeit zuerst; je Zeile Stand der Belege als Wort, Änderungen und Review-Urteil. Die Seitenleiste zeigt „5 zu prüfen“ an „Feature Backlog“.
-2. **Abnahme** – Eine Zeile öffnet die Prüfseite direkt im Hauptbereich. Bei [#03 Diff-Ansicht im Feld](clickdummy.html#ticket=aenderungen-pruefen/03) stehen Auftrag, Review und Kriterien mit Belegen zusammen. [Klärungsbedarf](clickdummy.html#ticket=aenderungen-pruefen/03&gaps) zeigt nur offene Kriterien und solche mit fehlendem, veraltetem oder unbekanntem Beleg.
+2. **Abnahme** – Eine Zeile öffnet die Prüfseite direkt im Hauptbereich. Bei [#03 Diff-Ansicht im Feld](clickdummy.html#ticket=aenderungen-pruefen/03) stehen Auftrag, Review und Kriterien mit Belegen zusammen. Die Ausnahmeansicht zeigt die Abweichung und die reine Erfolgsmeldung sofort. [Alle Belege](clickdummy.html#ticket=aenderungen-pruefen/03&proofs) öffnet auch die nachgewiesenen Kriterien.
 3. **Änderungen und Prüfnotizen** – [Änderungen](clickdummy.html#ticket=aenderungen-pruefen/03&diff=0) zeigt den Git-Diff über die verfügbare Breite. Die Dateiliste, ↑/↓ und Alt+↑/↓ wechseln die Datei. Über das Plus am Zeilenrand eine Notiz anlegen, mit Strg+Enter speichern oder mit Esc abbrechen. [Prüfnotizen](clickdummy.html#ticket=aenderungen-pruefen/03&notes) führt zur jeweiligen Zeile. Nur #03 hat vollständige Beispiel-Diffs.
-4. **Entscheiden:** „Abnehmen“ fragt nach und nennt, was fehlt; „Zurückgeben …“ verlangt einen Grund, übernimmt die ausgewählten Prüfnotizen und bietet „Danach Session starten“ mit der Vorlage „Nacharbeit“ an. Danach steht das Ticket in „Build“ bzw. „Closed“, die Prüfliste ist um eins kürzer.
+4. **Entscheiden:** „Abnehmen“ fragt bei Abweichungen nach, bei vollständig geprüfter Arbeit schließt ein Klick mit Rückgängig-Option. „Zurückgeben …“ verlangt einen Grund, übernimmt die ausgewählten Prüfnotizen und bietet „Danach Session starten“ mit der Vorlage „Nacharbeit“ an. Danach steht das Ticket in „Build“ bzw. „Closed“, die Prüfliste ist um eins kürzer.
 5. **Sessions:** „Alle Sessions“; Sessions, deren Ticket in „Verify“ steht, tragen den Chip „zur Prüfung“ (beendete nicht). Der Chip öffnet das Ticket.
 
 Die Leiste **Prototyp** oben rechts schaltet die Daten („Dieses Repo“, „Nichts zu prüfen“) und die Randfälle für #03 (neuer Commit, offene Änderungen, ohne Review, ohne Worktree, Basis unbekannt, veraltete Prüfnotiz, eine Session braucht dich) und zeigt, was in welche Datei geschrieben würde.
 
 Direkt in einen Zustand springen (auch für Bildschirmfotos): `#real` (290 Tickets), `#empty`, `#view=sessions`, `#ticket=aenderungen-pruefen/03`, `#ticket=aenderungen-pruefen/03&diff=0`, `#ticket=aenderungen-pruefen/03&diff=3&note=12` (Prüfnotiz im Entwurf), `#ticket=aenderungen-pruefen/03&diff=12` (zu groß), `#ticket=aenderungen-pruefen/03&dialog=return`, `#ticket=aenderungen-pruefen/03&dialog=accept`, `#ticket=aenderungen-pruefen/03&commit`, `#ticket=aenderungen-pruefen/03&open&diff=14`, `#ticket=aenderungen-pruefen/03&nowt`, `#ticket=sessions/54`, `&panel` öffnet die Leiste.
+
+## Runden 8–11 · Vom Auftrag zur Wiederprüfung
+
+Die vollständige Strecke zeigt Ticket #03 mit allen zehn Kriterien aus `.scratch/aenderungen-pruefen/issues/03-diff-ansicht-im-feld.md`. Die Ansicht „Prototyp“ bietet dieselben Einstiegspunkte. Ein Wechsel des Beispiels lädt die Seite neu. Die Prüfungen, Prüftab-Freigabe, Agenten, Commitstände, Zeiten und Korrekturen sind simuliert. Der Entwurfsvergleich verwendet zwei gerenderte Ausschnitte der Dateivorschau. Es gibt keine echte Bildanalyse. Prüfstände, Chat und optionale Auswertung bestehen nur im aktuellen Tab.
+
+1. [Erstprüfung](clickdummy.html#ticket=aenderungen-pruefen/03) – Acht Kriterien sind eingeklappt. Eine Abweichung und eine Agentenmeldung bleiben offen. „Prüfplan“ zeigt die Erwartungen, die Prüftiefe, die Konfiguration der Gegenprüfung und die optionale lokale Auswertung. „Prüfung öffnen“ führt zum Einzelbeleg. „Prüfen“ wiederholt den Grenztest.
+2. [Geänderter Auftrag](clickdummy.html#ticket=aenderungen-pruefen/03&drift) – „Auftrag geändert“ mit dem Ausgangsstand vergleichen. Nach Bestätigung die geänderten Anforderungen neu prüfen. Über „1 ohne Zuordnung“ die Änderung an der Lockdatei prüfen, akzeptieren oder beanstanden.
+3. [Laufende Prüfungen](clickdummy.html#ticket=aenderungen-pruefen/03&checking) – Vier Ergebnisse treffen nach kurzer Zeit ein. [Vergleich](clickdummy.html#ticket=aenderungen-pruefen/03&compare) – die drei Modi wechseln. Im Prüftab „Zurücksetzen“, „Datei“ und „Nächste Datei“ wählen. Die Umsetzung springt auf „Diff“, der Entwurf behält „Datei“ bei.
+4. [Offene Rückfrage](clickdummy.html#ticket=aenderungen-pruefen/03&waiting) – „Abnehmen“ oder „Zurückgeben …“ öffnen. Aus dem Dialog in den Chat springen. Über „Prototyp“ eine Antwort simulieren oder trotz ausstehender Antwort fortfahren.
+5. „Zurückgeben …“ mit Grund bestätigen. „Nacharbeit simulieren“ bringt das Ticket zurück in die Prüfspalte. Die [Wiederprüfung](clickdummy.html#ticket=aenderungen-pruefen/03&again) zeigt den alten Stand, neue Antworten, Änderungen und übernommene Belege. „Korrekturen prüfen“ öffnet die Notizen. Einzeln oder gesammelt bestätigen. Der frühere Rückgabestand bleibt unter „Rückgabe“ abrufbar.
+6. [Vollständig nachgewiesen](clickdummy.html#ticket=aenderungen-pruefen/03&ready) – „Abnehmen“ schließt sofort. Für diesen Entwurf bleibt „Rückgängig“ 15 Sekunden verfügbar, auch nach dem Wechsel zum nächsten Ticket. [Gegenprobe mit Rückfrage](clickdummy.html#ticket=aenderungen-pruefen/03&ready&waiting) zeigt trotz zehn Nachweisen die Bestätigung.
 
 ## Runde 7 ausprobieren
 
@@ -35,7 +46,7 @@ Direkt in einen Zustand springen (auch für Bildschirmfotos): `#real` (290 Ticke
 
 - [Entwurf](clickdummy.html#ticket=aenderungen-pruefen/03&diff=3&note=12) – Text eingeben, mit Alt+↓ die Datei wechseln und zu „Zurückgeben …“ gehen. Der Entwurf steht vorausgewählt oben. Abwählen und im Protokoll kontrollieren, dass der Text fehlt. Entwürfe bestehen nur im aktuellen Tab bis zum Neuladen.
 - [Kleines Fenster](clickdummy.html#ticket=aenderungen-pruefen/03&diff=0) – bis einschließlich 820 px Feldbreite ist die Dateiliste anfangs eingeklappt. `&files` öffnet sie, `&code` schließt sie unabhängig von der Breite.
-- [Geänderter Stand](clickdummy.html#ticket=aenderungen-pruefen/03&commit&open) – fünf veraltete Belege und ein fehlender. [Ticket ohne Kriterien](clickdummy.html#real&ticket=codebase-quality/17) – die Abnahme nennt die Lücke ausdrücklich. Enter auf „Abbrechen“ lässt das Ticket offen.
+- [Geänderter Stand](clickdummy.html#ticket=aenderungen-pruefen/03&commit&open) – geänderter Commit und offene Änderungen. [Ticket ohne Kriterien](clickdummy.html#real&ticket=codebase-quality/17) – die Abnahme nennt die Lücke ausdrücklich. Enter auf „Abbrechen“ lässt das Ticket offen.
 
 ## Entwurf der Prüfseite in Runde 4
 
