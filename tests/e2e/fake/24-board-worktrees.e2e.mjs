@@ -99,6 +99,48 @@ nordlicht(({ openProject }) => {
       await expect(card('05')).not.toBeAttached()
     })
 
+    test('prüft das Ticket im Hauptbereich mit dem Vergleich seines Worktrees', async () => {
+      const content = '---\nstage: verify\n---\n' + ticketText('02: Zwei im Worktree')
+      await put(ticketIn(worktree, '02-zwei.md'), content)
+      const file = 'src/summe.ts'
+      await put(join(worktree, file), 'neu\n')
+      const range = 'main...' + branch
+      const flags = ['diff', '--no-color', '--no-ext-diff', '--no-textconv']
+      await writeFile(
+        answersFile,
+        JSON.stringify([
+          ...answers(true),
+          {
+            args: ['--no-optional-locks', 'status', '--porcelain=v2', '--branch', '-z'],
+            cwd: gitPath(worktree),
+            stdout: '# branch.oid ' + 'b'.repeat(40) + '\0# branch.head ' + branch + '\0'
+          },
+          {
+            args: [...flags, '-z', '--raw', '--numstat', '-M', range, '--'],
+            cwd: project,
+            stdout: ':100644 100644 1111111 2222222 M\0' + file + '\0' + '1\t1\t' + file + '\0'
+          },
+          {
+            args: ['--literal-pathspecs', ...flags, '-M', range, '--', file],
+            cwd: project,
+            stdout: '@@ -1 +1 @@\n-alt\n+neu\n'
+          }
+        ])
+      )
+      await openProject()
+      await showFeatures()
+      await find('button.feature-row*=Alpha').click()
+      await expect(find('.in-worktree', card('02'))).toBeVisible()
+      await find('.card-title', card('02')).evaluate((element) => element.focus())
+      await keys(Key.Enter)
+      await find('button.review-link', details()).click()
+      await expect(find('.review-page h1')).toHaveText(/Zwei im Worktree/)
+      await expect(find('.changes-tab')).toHaveText(/1 Datei, \+1 −1/)
+      await find('.changes-tab').click()
+      await expect(find('.review .added .text')).toHaveText('neu')
+      expect(await readFile(ticketIn(worktree, '02-zwei.md'), 'utf8')).toBe(content)
+    })
+
     // worktree-management/23: Die Details nennen den Worktree, und „Datei öffnen“ zeigt die Kopie in der Vorschau.
     test('Ticket-Details nennen den Worktree; „Datei öffnen“ zeigt die Kopie nur lesend in der Vorschau', async () => {
       await writeFile(answersFile, JSON.stringify(answers(true)))
