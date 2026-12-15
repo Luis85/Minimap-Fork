@@ -2,12 +2,16 @@
 import { computed } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { usePersonasStore } from '../../stores/personas'
+import PersonaFields from './PersonaFields.vue'
 import PersonaSources from './PersonaSources.vue'
 const store = usePersonasStore()
 const t = useMessages()
 const words = computed(() => t.value.studio.personas)
 const common = computed(() => t.value.studio.pool)
-import PersonaFields from './PersonaFields.vue'
+const saveLabel = computed(() =>
+  store.pending ? common.value.saving : store.release ? words.value.publish : common.value.save
+)
+const cancelLabel = computed(() => (store.release ? words.value.discard : common.value.cancel))
 </script>
 <template>
   <form v-if="store.draft" @submit.prevent="store.save()" @keydown.esc.stop.prevent="store.cancel()">
@@ -44,10 +48,10 @@ import PersonaFields from './PersonaFields.vue'
     <p v-else class="quiet">{{ words.shared }}</p>
     <div class="actions">
       <button type="submit" class="button primary" :disabled="!store.canSave" data-persona-save>
-        {{ store.pending ? common.saving : store.release ? words.publish : common.save }}
+        {{ saveLabel }}
       </button>
       <button type="button" class="button" :disabled="store.pending" data-persona-cancel @click="store.cancel()">
-        {{ store.release ? words.discard : common.cancel }}
+        {{ cancelLabel }}
       </button>
     </div>
   </form>

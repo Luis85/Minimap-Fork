@@ -140,20 +140,19 @@ export const usePersonasStore = defineStore('personas', () => {
     resume(item, revision, saved)
   }
   function resume(item: PersonaItem, revision: PersonaRevision, saved: PersonaDraft | null) {
-    base = saved?.version ?? item.version
-    draft.value = { ...(saved ?? revision).profile }
+    const source = saved ?? revision
+    base = saved ? saved.version : item.version
+    draft.value = { ...source.profile }
     release.value = {
-      origin: saved?.origin ?? revision.id,
-      assumption: (saved ?? revision).assumption,
-      confidence: (saved ?? revision).confidence,
-      rationale: saved?.rationale ?? ''
+      origin: saved ? saved.origin : revision.id,
+      assumption: source.assumption,
+      confidence: source.confidence,
+      rationale: saved ? saved.rationale : ''
     }
     const previous = saved ? saved.evidence : versions.value[revision.id]
-    local.value = {
-      assessment: previous?.assessment ?? '',
-      experiment: previous?.experiment ?? '',
-      links: { ...previous?.links }
-    }
+    local.value = previous
+      ? { ...previous, links: { ...previous.links } }
+      : { assessment: '', experiment: '', links: {} }
     if (item.version !== base) error.value = 'changed'
   }
   function keep(remove = false) {

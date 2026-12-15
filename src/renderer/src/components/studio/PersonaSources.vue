@@ -16,6 +16,7 @@ const rows = computed(() => {
   if (persona && props.editing) {
     for (const n of pool.notes) if (n.personaIds?.includes(persona)) ids.add(n.id)
   }
+  const assigned = (ids?: string[]) => !props.editing || (persona && ids?.includes(persona))
   const notes = new Map(pool.notes.map((n) => [n.id, n]))
   return [...ids].map((id) => {
     const note = notes.get(id)
@@ -24,7 +25,7 @@ const rows = computed(() => {
       id,
       source: note?.source ?? w.value.missing,
       text: note?.text ?? id,
-      missing: !note || (props.editing && !note.personaIds?.includes(persona ?? '')),
+      missing: !note || !assigned(note.personaIds),
       relation: relation ?? '',
       label: relation ? w.value.relations[relation] : w.value.clear
     }

@@ -40,7 +40,12 @@ const comparison = computed(() => {
     second = fields(b)
   const keys = ['name', 'role', 'goal', 'conditions', 'assumption', 'confidence', 'rationale'] as const
   return keys
-    .map((k) => ({ label: words.value[k], before: first[k], after: second[k], changed: first[k] !== second[k] }))
+    .map((k) => ({
+      label: words.value[k],
+      before: first[k] || '—',
+      after: second[k] || '—',
+      changed: first[k] !== second[k]
+    }))
     .sort((x, y) => Number(y.changed) - Number(x.changed))
 })
 </script>
@@ -63,8 +68,8 @@ const comparison = computed(() => {
     </div>
     <dl v-for="row in comparison" :key="row.label" :class="{ changed: row.changed }">
       <dt>{{ row.label }}</dt>
-      <dd>v{{ left + 1 }} · {{ row.before || '—' }}</dd>
-      <dd>v{{ right + 1 }} · {{ row.after || '—' }}</dd>
+      <dd>v{{ left + 1 }} · {{ row.before }}</dd>
+      <dd>v{{ right + 1 }} · {{ row.after }}</dd>
     </dl>
   </details>
 </template>

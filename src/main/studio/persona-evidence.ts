@@ -1,3 +1,4 @@
+import { readArchive } from './persona-archive'
 import * as v from 'valibot'
 import { personaEvidence, personaProfile, type PersonaEvidence, type PersonaSave } from '../../shared/contract/personas'
 import type { AbsolutePath } from '../../shared/brands'
@@ -18,12 +19,10 @@ const archive = v.strictObject({
 const file = APP_FILES.personaEvidence
 const failed = { reason: 'failed' } as const
 export function readEvidence(data: AppData, path: AbsolutePath, persona: string) {
-  const read = data.readChecked(file)
-  if (!read.ok) return failed
-  const parsed = v.safeParse(archive, read.value ?? { entries: [] })
-  if (!parsed.success) return failed
+  const read = readArchive(data, file, archive)
+  if (!read) return failed
   const versions: Record<string, PersonaEvidence> = {}
-  for (const row of parsed.output.entries) {
+  for (const row of read.archive.entries) {
     if (row.path === path && row.persona === persona) versions[row.revision] = row.evidence
   }
   return { versions }
