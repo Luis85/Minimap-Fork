@@ -26,6 +26,7 @@ nordlicht(({ openProject, restartAndOpenProject }) => {
     const folder = join(project, '.minimap', 'studio', 'personas')
     const names = await readdir(folder)
     expect(names).toHaveLength(1)
+    if (!names[0]) throw new Error('Persona-Datei fehlt')
     const file = join(folder, names[0])
     const saved = JSON.parse(await readFile(file, 'utf8'))
     expect(saved.name).toBe('Mira')

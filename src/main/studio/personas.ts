@@ -30,7 +30,12 @@ export async function listPersonas(files: EnvironmentFiles, environment: Absolut
     .map((e) => e.name)
     .sort()
   for (const name of names) {
-    const read = await files.readText(environment, childEntry(folder, name), { maxBytes: 131072 })
+    const entry = childEntry(folder, name)
+    if (!entry) {
+      problems.push(name)
+      continue
+    }
+    const read = await files.readText(environment, entry, { maxBytes: 131072 })
     if (!('reason' in read)) {
       const profile = parseProfile(read.text, name)
       if (profile) {
@@ -52,6 +57,7 @@ export async function savePersona(
   if (!v.is(personaProfile, profile)) return { reason: 'failed' }
   const name = profile.id + '.json'
   const entry = childEntry(folder, name)
+  if (!entry) return { reason: 'failed' }
   const text = JSON.stringify({ schema: 1, ...profile }, null, 2) + '\n'
   if (version === null) {
     const made = await files.makeFolder(environment, folder, { parents: true })
