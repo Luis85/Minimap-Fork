@@ -16,6 +16,8 @@ const WORKTREE = '/repo.worktrees/karte'
 const committed: WorktreeDiffTarget = { worktree: WORKTREE, comparison: { kind: 'branch' }, path: 'src/neu.ts' }
 const open: WorktreeDiffTarget = { ...committed, comparison: { kind: 'uncommitted' } }
 
+const inCommit: WorktreeDiffTarget = { ...committed, comparison: { kind: 'commit', hash: 'b'.repeat(40) } }
+
 const diff = (changes: Partial<WorktreeDiff> = {}): WorktreeDiff => ({
   patch: '@@ -1,2 +1,2 @@\n eins\n-zwei\n+ZWEI\n',
   truncated: false,
@@ -70,6 +72,13 @@ describe('WorktreeDiffPane: der Diff einer Datei (worktree-management/30)', () =
     expect(cells('tr.removed')).toEqual(['2', '', '−entfernt', 'zwei'])
   })
 
+  it('der Rückweg steht in einer benannten Navigation (worktree-management/33)', async () => {
+    const { wrapper } = await mountPane(() => diff())
+    const trail = wrapper.get('header nav')
+    expect(trail.attributes('aria-label')).toBe('Rückweg')
+    expect(trail.findAll('button').map((one) => one.classes('back'))).toEqual([true])
+  })
+
   it('Umbenennung `alt → neu`; ohne Branch der Commit kurz', async () => {
     const { wrapper, facts } = await mountPane(() =>
       diff({ change: 'renamed', from: 'src/alt.ts', range: { base: 'main', tip: 'f'.repeat(40) } })
@@ -118,6 +127,18 @@ describe('WorktreeDiffPane: der Diff einer Datei (worktree-management/30)', () =
     unmount?.()
     const gone = await mountPane(() => diff({ change: 'deleted' }))
     expect(gone.wrapper.find('.open-file').exists()).toBe(false)
+  })
+
+  it('in einem Commit: „Commit <kurz>“, einmal gelesen, nicht bei Meldungen des Beobachters (34)', async () => {
+    const { api, view, facts } = await mountPane(() => diff({ range: null }), inCommit)
+    expect(facts()).toEqual(['geändert', '+12 −3', 'Commit bbbbbbbb'])
+    useWorktreesStore().worktrees = []
+    await flushPromises()
+    await view.navigate({ type: 'grid' })
+    await flushPromises()
+    await view.showOverlay({ kind: 'worktreeDiff', target: inCommit })
+    await flushPromises()
+    expect(api.git.worktreeDiff).toHaveBeenCalledTimes(1)
   })
 
   it('liest bei jeder Meldung des Beobachters neu, nicht hinter dem Raster; der Stand bleibt bis zur Antwort', async () => {

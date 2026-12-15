@@ -6,6 +6,7 @@
 import { computed } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useWorktreeDiff } from '../../composables/use-worktree-diff'
+import { diffLabel } from '../../sessions/worktree-details'
 import { useWorktreeFilesStore } from '../../stores/worktree-files'
 
 const props = defineProps<{
@@ -32,7 +33,7 @@ const target = computed(() =>
     v-if="target"
     type="button"
     class="button quiet diff-of-file"
-    :aria-label="words.diffOf(target.path)"
+    :aria-label="diffLabel(target)"
     @click="worktreeDiff.open(target)"
   >
     {{ words.diff }}

@@ -1,12 +1,12 @@
 // Der Diff einer Datei aus der Ansicht eines Worktrees (worktree-management/30), mit aufgezeichneten
 // Antworten von git (`git-antworten.json`, tests/fakes/platform.ts): von der Liste über ± in den Diff,
 // zurück zur Datei in der Liste, der Filter, und eine nicht verfolgte Datei, die der Hauptprozess
-// ohne `git` aus dem Ordner des Worktrees liest. Regeln und Grenzen prüfen
-// tests/unit/main/git/worktree-diff.test.ts und die Tests der Komponenten.
+// ohne `git` aus dem Ordner des Worktrees liest. Dazu ein Commit zum Aufklappen (34). Regeln und Grenzen
+// prüfen tests/unit/main/git/worktree-diff.test.ts, worktree-commits.test.ts und die Tests der Komponenten.
 import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { projectName } from '../fixtures/fixtures.mjs'
-import { e2eRoot, expect, find, keys, test, Key } from '../support/harness.mjs'
+import { e2eRoot, expect, find, findAll, keys, test, Key } from '../support/harness.mjs'
 import { project, sidebarTab } from './support/shared.mjs'
 import { nordlicht } from './support/nordlicht.mjs'
 
@@ -18,6 +18,7 @@ nordlicht(({ openProject }) => {
     const branch = 'minimap/board/12-karte'
     /** Wie Git Ordner nennt: unter Windows mit `/`. */
     const gitPath = (path) => path.replaceAll('\\', '/')
+    const commit = 'b'.repeat(40)
     const diff = ['diff', '--no-color', '--no-ext-diff', '--no-textconv']
 
     const answers = [
@@ -56,6 +57,26 @@ nordlicht(({ openProject }) => {
         stdout:
           'diff --git a/src/karte.ts b/src/karte.ts\nindex 1111111..2222222 100644\n' +
           '--- a/src/karte.ts\n+++ b/src/karte.ts\n@@ -1,2 +1,2 @@\n eins\n-zwei\n+ZWEI\n'
+      },
+      {
+        args: ['log', '--no-color', '--no-show-signature', '-1', '--format=%B', commit, '--'],
+        cwd: project,
+        stdout: 'Karte: erste Fassung\n\nWarum:\n  - Platz für den Status\n'
+      },
+      {
+        args: [...diff, '-z', '--raw', '--numstat', '-M', `${commit}^`, commit, '--'],
+        cwd: project,
+        stdout:
+          ':100644 100644 1111111 2222222 M\0src/karte.ts\0:100644 100644 4444444 5555555 R090\0src/alt.ts\0src/neu.ts\0' +
+          '1\t1\tsrc/karte.ts\0' +
+          '1\t0\t\0src/alt.ts\0src/neu.ts\0'
+      },
+      {
+        args: ['--literal-pathspecs', ...diff, '-M', `${commit}^`, commit, '--', 'src/neu.ts', 'src/alt.ts'],
+        cwd: project,
+        stdout:
+          'diff --git a/src/alt.ts b/src/neu.ts\nsimilarity index 90%\nrename from src/alt.ts\nrename to src/neu.ts\n' +
+          'index 4444444..5555555 100644\n--- a/src/alt.ts\n+++ b/src/neu.ts\n@@ -1 +1,2 @@\n eins\n+im Commit\n'
       }
     ]
 
@@ -70,11 +91,16 @@ nordlicht(({ openProject }) => {
       await rm(worktrees, { recursive: true, force: true })
     })
 
-    test('± öffnet den Diff, zurück steht der Fokus auf der Datei; eine offene Datei liest Minimap selbst', async () => {
+    /** Öffnet die Ansicht des Worktrees. */
+    const openDetails = async () => {
       await openProject()
       await sidebarTab('worktrees').click()
       await find('//li[@data-worktree-item][.//*[contains(@class,"name")][normalize-space(.)="karte-12"]]').click()
-      const details = find('.worktree-details')
+      return find('.worktree-details')
+    }
+
+    test('± öffnet den Diff, zurück steht der Fokus auf der Datei; eine offene Datei liest Minimap selbst', async () => {
+      const details = await openDetails()
       await expect(find('.file-row.gone .path', details)).toHaveText('src/weg.ts')
 
       await find('input[aria-label="Geänderte Dateien filtern"]', details).fill('KARTE')
@@ -96,6 +122,28 @@ nordlicht(({ openProject }) => {
       await keys(Key.Escape)
       await expect(pane).not.toBeAttached()
       await expect(find('//button[normalize-space(.)="notiz.md"]', details)).toBeFocused()
+    })
+
+    test('ein Commit klappt auf zu Nachricht und Dateien; nach seinem Diff ist er noch offen (34)', async () => {
+      const details = await openDetails()
+      const row = find('button.commit-row', details)
+      await expect(row).toHaveAttribute('aria-expanded', 'false')
+      await row.focus()
+      await keys(Key.Enter)
+      await expect(row).toHaveAttribute('aria-expanded', 'true')
+      const body = find('.commit-body', details)
+      await expect(find('.commit-message', body)).toHaveText('Warum: - Platz für den Status')
+      await expect(findAll('.file-row', body)).toHaveCount(2)
+
+      await find('button[aria-label="Diff von src/neu.ts in bbbbbbbb"]', body).click()
+      const pane = find('.worktree-diff')
+      await expect(find('h1', pane)).toHaveText('src/alt.ts→src/neu.ts')
+      await expect(find('.facts', pane)).toHaveText(/umbenannt[^]*\+1 −0[^]*Commit bbbbbbbb/)
+      await expect(find('tr.added .text', pane)).toHaveText('im Commit')
+      await find('button.back', pane).click()
+      await expect(pane).not.toBeAttached()
+      await expect(row).toHaveAttribute('aria-expanded', 'true')
+      await expect(find('//button[contains(normalize-space(.),"src/neu.ts")]', body)).toBeFocused()
     })
   })
 })

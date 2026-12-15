@@ -1,5 +1,10 @@
 /** Texte: siehe ../index.ts. Abschnitt `environment`: Hauptansicht einer Umgebung. */
-import type { Staging, UncommittedChange, WorktreeDetailsReason } from '../../git/worktree-details'
+import type {
+  Staging,
+  UncommittedChange,
+  WorktreeCommitReason,
+  WorktreeDetailsReason
+} from '../../git/worktree-details'
 import type { WorktreeDiffReason } from '../../git/worktree-diff'
 import type { TicketProgress } from '../../git/worktree-preselect'
 import type { CheckoutOperation } from '../../git/checkout-status'
@@ -219,6 +224,14 @@ export const environment = {
       noMatches: 'Keine Treffer',
       diff: 'Diff',
       diffOf: (path: string) => `Diff von ${path}`,
+      diffInCommit: (path: string, commit: string) => `Diff von ${path} in ${commit}`,
+      /** Womit ein Diff verglichen wird; `hash` kurz. */
+      commit: (hash: string) => `Commit ${hash}`,
+      commitFailed: {
+        unknown: 'Worktree unbekannt',
+        unlisted: 'Nicht mehr in der Liste',
+        git: 'Git nicht lesbar'
+      } satisfies Record<WorktreeCommitReason, string>,
       openFile: 'Datei öffnen',
       diffFailed: {
         unknown: 'Worktree unbekannt',

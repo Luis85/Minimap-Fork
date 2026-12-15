@@ -11,7 +11,6 @@
  */
 import type { WorktreeEntry } from '../../shared/git/worktree-output'
 import { ownerOfBranch, type WorktreeOwner, type WorktreeSupport, type WorktreeView } from '../../shared/git/worktrees'
-import type { WorktreeDiffTarget } from '../../shared/git/worktree-diff'
 import { sameFolder, type PathPlatform } from '../../shared/path-containment'
 import { git } from '../../shared/contract/git'
 import { poll } from '../../shared/util/follow'
@@ -45,8 +44,8 @@ import { withExtras } from './worktree-view-extras'
 import { agentWorktree } from './agent-worktree'
 import { ticketWorktree } from './ticket-worktree'
 import { createWorktreeViews } from './worktree-views'
-import { worktreeDetails, worktreeFileInside, worktreeFileToOpen } from './worktree-details'
-import { worktreeDiff } from './worktree-diff'
+import { worktreeFileInside, worktreeFileToOpen } from './worktree-details'
+import { createWorktreeReads } from './worktree-reads'
 import { cleanUpPreview, removeEntries, removeEntriesPreview } from './worktree-cleanup'
 import { createWorktreeRemoval } from './worktree-removal'
 import { followReflog } from './worktree-triggers'
@@ -512,11 +511,8 @@ export function createWorktrees({ appData, rootsChanged, ...parts }: WorktreesPa
     viewsOf,
     hasViews,
     onViewsChanged,
-    /** Was die Ansicht des Worktrees `path` (oder mit `null` des Hauptordners) zeigt (worktree-management/16). */
-    details: (environmentPath: string, path: string | null) => worktreeDetails(environmentPath, path, sources, memory),
-    /** Der Diff einer Datei aus den Listen der Ansicht (worktree-management/30). */
-    diff: (environmentPath: string, target: WorktreeDiffTarget) =>
-      worktreeDiff(environmentPath, target, sources, memory),
+    // Die Ansicht eines Worktrees: Listen, Inhalt eines Commits, Diff einer Datei (worktree-reads.ts).
+    ...createWorktreeReads(sources, memory),
     /**
      * Die Datei `file` im Worktree `path` zum Öffnen mit dem Programm des Systems,
      * nur wenn das Fenster den Worktree kennt (`worktreeFileToOpen`); sonst nichts.

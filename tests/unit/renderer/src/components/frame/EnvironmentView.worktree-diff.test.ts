@@ -51,6 +51,14 @@ const files = Array.from({ length: 25 }, (_, index) => ({
   deleted: 1
 }))
 
+/** Zwölf Commits, der neueste zuerst; der letzte steht hinter „und n weitere“. */
+const commits = Array.from({ length: 12 }, (_, index) => ({
+  hash: index.toString(16).repeat(40),
+  author: 'Ada',
+  time: 1_796_904_000_000 - index,
+  subject: `Karte ${index}`
+}))
+
 let mounted: { unmount(): void } | undefined
 afterEach(() => {
   mounted?.unmount()
@@ -72,11 +80,12 @@ async function view() {
           locked: false,
           ahead: 1,
           behind: 0,
-          commits: [],
+          commits: path === null ? null : commits,
           files: path === null ? null : files,
           fileCount: path === null ? 0 : files.length,
           uncommitted: [{ path: 'offen.md', from: null, change: 'modified', staging: 'unstaged' }]
         }),
+        worktreeCommit: async () => ({ ok: true, body: 'Warum', files: files.slice(0, 22), fileCount: 22 }),
         worktreeDiff: async ({ comparison }: WorktreeDiffTarget) => ({
           ok: true,
           patch: '@@ -1 +1 @@\n-alt\n+neu\n',
@@ -185,6 +194,61 @@ describe('EnvironmentView: Diff einer Datei aus der Ansicht eines Worktrees (wor
     await click(wrapper.get('button.back'))
     expect(useViewStore().view).toEqual({ kind: 'worktree', path: null })
     expect(focused()).toBe('offen.md')
+  })
+
+  it('± in einem Commit: zurück ist er noch offen und der Fokus auf seiner Datei (34)', async () => {
+    const { wrapper, api, open, diffButton, click } = await view()
+    await open(PATH)
+    const commit = () => wrapper.findAll('.worktree-commits li .commit-row')[1]!
+    await click(commit())
+    await click(wrapper.get('.commit-body button.more'))
+    await click(diffButton('src/f21.ts in 11111111'))
+    expect(api.git.worktreeDiff).toHaveBeenCalledWith({
+      worktree: PATH,
+      comparison: { kind: 'commit', hash: '1'.repeat(40) },
+      path: 'src/f21.ts'
+    })
+    expect(wrapper.get('.worktree-diff .facts').text()).toContain('Commit 11111111')
+    await click(wrapper.get('.worktree-diff button.back'))
+    expect(commit().attributes('aria-expanded')).toBe('true')
+    expect(focused()).toBe('src/f21.ts')
+    // Nicht auf derselben Datei in „Geänderte Dateien“.
+    expect(document.activeElement?.closest('.commit-body')).not.toBeNull()
+    expect(api.git.worktreeCommit).toHaveBeenCalledTimes(1)
+  })
+
+  it('entsteht die Ansicht neu, klappen Liste und Dateien des Commits bis zu seiner Datei auf (34)', async () => {
+    const { wrapper, open, diffButton, click } = await view()
+    await open(PATH)
+    await click(wrapper.get('.worktree-commits > .section-body > button.more'))
+    await click(wrapper.findAll('.commit-row')[11]!)
+    await click(wrapper.get('.commit-body button.more'))
+    await click(diffButton('src/f21.ts in bbbbbbbb'))
+    const main = useViewStore()
+    const target = main.active!.content
+    await main.navigate({ type: 'grid' })
+    await flushPromises()
+    expect(wrapper.find('.worktree-commits').exists()).toBe(false)
+    await main.showOverlay(target as never)
+    await vi.dynamicImportSettled()
+    await flushPromises()
+    await click(wrapper.get('button.back'))
+    expect(wrapper.findAll('.commit-row')[11]!.attributes('aria-expanded')).toBe('true')
+    expect(focused()).toBe('src/f21.ts')
+    expect(document.activeElement?.closest('.commit-body')).not.toBeNull()
+  })
+
+  it('ist der Commit inzwischen zu, hat er selbst den Fokus (34)', async () => {
+    const { wrapper, open, click } = await view()
+    await open(PATH)
+    await useViewStore().showOverlay({
+      kind: 'worktreeDiff',
+      target: { worktree: PATH, comparison: { kind: 'commit', hash: 'b'.repeat(40) }, path: 'src/f1.ts' }
+    })
+    await vi.dynamicImportSettled()
+    await flushPromises()
+    await click(wrapper.get('button.back'))
+    expect(document.activeElement).toBe(wrapper.findAll('.commit-row')[11]!.element)
   })
 
   it('steht die Datei nicht mehr in der Liste, holt sie den Fokus auch später nicht', async () => {

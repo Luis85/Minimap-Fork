@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import table from '@fixtures/git/worktree-details.json'
 import lineTable from '@fixtures/git/diff-lines.json'
+import { createWorktreeCommits } from '@src/main/git/worktree-commits'
 import { worktreeDiff } from '@src/main/git/worktree-diff'
 import type { GitRun } from '@src/main/ports/git-cli'
 import { diffLinesOf, MAX_DIFF_LINES } from '@src/shared/git/diff-lines'
@@ -35,7 +36,7 @@ function setup(answers: Parameters<typeof fakeGitCli>[0] = {}, base: string | nu
   return {
     files,
     diff: (path: string, comparison: WorktreeComparison, worktree: string | null = WORKTREE) =>
-      worktreeDiff('/repo', { worktree, comparison, path }, sources, memory as never),
+      worktreeDiff('/repo', { worktree, comparison, path }, sources, memory as never, createWorktreeCommits(cli)),
     diffCalls: () => cli.calls.filter(({ command }) => command === 'fileDiff').map(({ args }) => args)
   }
 }
@@ -83,6 +84,20 @@ describe('worktreeDiff: eine offene Änderung', () => {
     expect(diffCalls()).toEqual([[WORKTREE, 'HEAD', ['bleibt.txt']]])
     // Eine verfolgte Datei liest nur git, nie Minimap selbst.
     expect(files.reads).toEqual([])
+  })
+
+  it('gibt bei einer vorgemerkten Umbenennung beide Pfade, den alten aus der eigenen Liste', async () => {
+    const { diff, diffCalls } = setup()
+    expect(await diff('bild2.bin', uncommitted)).toMatchObject({ ok: true, change: 'renamed', from: 'bild.bin' })
+    expect(diffCalls()).toEqual([[WORKTREE, 'HEAD', ['bild2.bin', 'bild.bin']]])
+  })
+
+  it('eine Kopie ist neu: Ihre Vorlage kommt nicht in den Diff', async () => {
+    const zero = '0'.repeat(40)
+    const copied = `2 C. N... 100644 100644 100644 ${zero} ${zero} C100 kopie.txt\0vorlage.txt\0`
+    const { diff, diffCalls } = setup({ status: gitOutput(`# branch.oid ${'f'.repeat(40)}\0${copied}`) })
+    expect(await diff('kopie.txt', uncommitted)).toMatchObject({ ok: true, change: 'added' })
+    expect(diffCalls()).toEqual([[WORKTREE, 'HEAD', ['kopie.txt']]])
   })
 
   it('geht auch im Hauptordner, dort ohne Vergleich mit einer Basis', async () => {

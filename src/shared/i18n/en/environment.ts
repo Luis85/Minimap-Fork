@@ -172,6 +172,9 @@ export const environment: EnvironmentMessages = {
       noMatches: 'No matches',
       diff: 'Diff',
       diffOf: (path) => `Diff of ${path}`,
+      diffInCommit: (path, commit) => `Diff of ${path} in ${commit}`,
+      commit: (hash) => `Commit ${hash}`,
+      commitFailed: { unknown: 'Unknown worktree', unlisted: 'No longer listed', git: 'Git unreadable' },
       openFile: 'Open file',
       diffFailed: {
         unknown: 'Unknown worktree',

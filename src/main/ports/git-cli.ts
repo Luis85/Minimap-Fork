@@ -17,7 +17,8 @@
  * `changedFiles`, dazu `countCommits` in beide Richtungen und `status`. Den
  * Squash-Merge erkennen `committedPaths` (über alles, `.`) und `sameContent`
  * (worktree-management/17), den Diff einer Datei liest `fileDiff`
- * (worktree-management/30). Die Git-Leiste (git/06, ADR 0022) liest nur, mit
+ * (worktree-management/30), Nachricht und Dateien eines ihrer Commits
+ * `branchCommitMessage` und `branchCommitFiles` (34). Die Git-Leiste (git/06, ADR 0022) liest nur, mit
  * den Befehlen aus `GitBarCli`; was sie bedeuten, entscheiden `history.ts`,
  * `commit-details.ts`, `working-changes.ts` und `diff-lines.ts`.
  */
@@ -152,11 +153,29 @@ export interface GitCli extends GitWriteCommands, GitBarCli {
   /**
    * Der Diff einer Datei aus der Ansicht eines Worktrees, nur lesend (worktree-management/30):
    * `git --literal-pathspecs diff --no-color --no-ext-diff --no-textconv -M <base>...<branch> -- <paths…>`
-   * im Hauptordner, bei Umbenennung beide Pfade; mit `'HEAD'`
-   * `git --literal-pathspecs diff --no-color --no-ext-diff --no-textconv HEAD -- <path>`
-   * im Ordner `folder`, über den er etwas sagt. Ohne Pfad startet kein `git`.
+   * im Hauptordner; mit `'HEAD'`
+   * `git --literal-pathspecs diff --no-color --no-ext-diff --no-textconv -M HEAD -- <paths…>`
+   * im Ordner `folder`, über den er etwas sagt; mit einem Commit (34)
+   * `git --literal-pathspecs diff --no-color --no-ext-diff --no-textconv -M <hash>^ <hash> -- <paths…>`
+   * im Hauptordner. Bei Umbenennung beide Pfade; ohne Pfad startet kein `git`.
    */
-  fileDiff(folder: string, against: FileDiffRange | 'HEAD', paths: readonly string[]): Promise<GitRun>
+  fileDiff(
+    folder: string,
+    against: FileDiffRange | { commit: string } | 'HEAD',
+    paths: readonly string[]
+  ): Promise<GitRun>
+  /**
+   * `git log --no-color --no-show-signature -1 --format=%B <hash> --`: die ganze
+   * Nachricht eines Commits aus `commitLog`, nur lesend (worktree-management/34).
+   * Nur mit vollem Hash.
+   */
+  branchCommitMessage(repo: string, hash: string): Promise<GitRun>
+  /**
+   * `git diff --no-color --no-ext-diff --no-textconv -z --raw --numstat -M <hash>^ <hash> --`:
+   * die Dateien dieses Commits gegen seinen ersten Elter, gelesen wie
+   * `changedFiles` (worktree-management/34). Nur mit vollem Hash.
+   */
+  branchCommitFiles(repo: string, hash: string): Promise<GitRun>
   /** `git merge-base --is-ancestor -- <branch> <base>`: Exit 0, wenn die Basis den Branch enthält. */
   isMerged(repo: string, branch: string, base: string): Promise<GitRun>
   /**

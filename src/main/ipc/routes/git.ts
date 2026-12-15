@@ -34,6 +34,7 @@ interface WorktreeRouteParts {
     | 'show'
     | 'rootsOf'
     | 'details'
+    | 'commitContent'
     | 'diff'
     | 'fileIn'
     | 'fileForPreview'
@@ -117,6 +118,10 @@ export function routeGit(
     worktreeDetails: async ({ path }, sender) => {
       const environment = registry.environmentOf(sender)
       return environment ? worktrees.details(environment.path, path) : { ok: false, reason: 'unknown' }
+    },
+    worktreeCommit: async ({ worktree, hash }, sender) => {
+      const environment = registry.environmentOf(sender)
+      return environment ? worktrees.commitContent(environment.path, worktree, hash) : { ok: false, reason: 'unknown' }
     },
     worktreeDiff: async (target, sender) => {
       const environment = registry.environmentOf(sender)

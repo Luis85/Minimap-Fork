@@ -7,7 +7,7 @@
  */
 import { computed } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
-import type { FileRow } from '../../sessions/worktree-details'
+import { diffLabel, type FileRow } from '../../sessions/worktree-details'
 import AppIcon from '../ui/AppIcon.vue'
 
 const props = defineProps<{ row: FileRow }>()
@@ -30,13 +30,7 @@ const counted = computed(() => (props.row.lines === 'binary' ? undefined : props
         ><bdi>{{ row.from }}</bdi><span class="rename-arrow" aria-hidden="true">→</span></template
       ><bdi>{{ row.path }}</bdi>
     </component>
-    <button
-      v-if="row.diff"
-      type="button"
-      class="diff-button"
-      :aria-label="words.diffOf(row.path)"
-      @click="emit('diff')"
-    >
+    <button v-if="row.diff" type="button" class="diff-button" :aria-label="diffLabel(row.diff)" @click="emit('diff')">
       <AppIcon name="diff" class="small" />
     </button>
     <span class="gap"></span>

@@ -56,7 +56,7 @@ watch(
   { immediate: true, flush: 'post' }
 )
 const view = computed(() => worktrees.worktrees.find((one) => one.path === props.path))
-/** Commits und Dateien nur bei einem Worktree mit Basis. */
+/** Dateien nur bei einem Worktree mit Basis. */
 const ranged = computed(() => props.path !== null && !!view.value?.base)
 const missing = computed(() => view.value?.state?.kind === 'missing')
 const place = computed(() => ({
@@ -64,6 +64,10 @@ const place = computed(() => ({
   worktree: props.path,
   platform: pathPlatformFor(api.host.id)
 }))
+/** Der Ort der Commits, nur bei einem Worktree mit Basis. */
+const commitPlace = computed(() =>
+  ranged.value && props.path !== null ? { ...place.value, worktree: props.path } : undefined
+)
 const committed = computed(() => details.value?.files && committedRows(details.value.files, place.value))
 const uncommitted = computed(
   () => details.value?.uncommitted && uncommittedRows(details.value.uncommitted, place.value)
@@ -86,9 +90,13 @@ function openDiff(row: FileRow): void {
     <p v-else-if="read.kind === 'failed'" class="failed" role="alert">{{ words.failed[read.reason] }}</p>
     <template v-else-if="details">
       <WorktreeCommitList
-        v-if="ranged"
+        v-if="commitPlace"
         :commits="details.commits ?? undefined"
         :total="details.ahead ?? details.commits?.length ?? 0"
+        :place="commitPlace"
+        :hidden="hidden"
+        @open="open"
+        @diff="openDiff"
       />
       <WorktreeFileList
         v-if="ranged"

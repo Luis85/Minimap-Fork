@@ -1,26 +1,51 @@
 <script setup lang="ts">
 /**
  * Die Commits des Branches seit der Abzweigung in der Ansicht eines Worktrees
- * (worktree-management/16): kurzer Commit, Betreff, Autor, wann. Die Zahl in
- * der Überschrift zählt alle, auch über der Grenze des Hauptprozesses.
+ * (worktree-management/16), je einer zum Aufklappen (WorktreeCommit.vue, 34). Die
+ * Zahl in der Überschrift zählt alle, auch über der Grenze des Hauptprozesses.
  */
+import { computed, ref, watch } from 'vue'
 import type { BranchCommit } from '../../../../shared/git/worktree-details'
+import { commitOf } from '../../../../shared/git/worktree-diff'
 import { useMessages } from '../../composables/use-i18n'
-import { shortHash, SHOWN_COMMITS } from '../../sessions/worktree-details'
-import { formatTime, formatWhen } from '../../util/format'
+import { SHOWN_COMMITS, type FileRow, type Place } from '../../sessions/worktree-details'
+import { useWorktreeCommitsStore } from '../../stores/worktree-commits'
+import { useWorktreeFilesStore } from '../../stores/worktree-files'
+import WorktreeCommit from './WorktreeCommit.vue'
 import WorktreeListSection from './WorktreeListSection.vue'
 
-defineProps<{
+const props = defineProps<{
   /** `undefined`: Git sagte dazu nichts Lesbares. */
   commits: BranchCommit[] | undefined
   total: number
+  place: Place & { worktree: string }
+  /** Die Ansicht ist verborgen, etwa hinter dem Diff. */
+  hidden: boolean
 }>()
+const emit = defineEmits<{ open: [row: FileRow]; diff: [row: FileRow] }>()
 
 const t = useMessages()
+const store = useWorktreeCommitsStore()
+const files = useWorktreeFilesStore()
+const expanded = ref(false)
+
+/** Ein aufgeklappter Commit, oder der, aus dessen Diff es zurückgeht, stünde hinter „und n weitere“. */
+const needsAll = computed(() => {
+  const returning = files.returnTo && commitOf(files.returnTo.comparison)
+  return props.commits?.slice(SHOWN_COMMITS).some(({ hash }) => store.opened.has(hash) || hash === returning)
+})
+watch(
+  needsAll,
+  (needed) => {
+    if (needed) expanded.value = true
+  },
+  { immediate: true }
+)
 </script>
 
 <template>
   <WorktreeListSection
+    v-model:expanded="expanded"
     class="worktree-commits"
     section="commits"
     :heading="t.environment.worktree.details.commits"
@@ -28,53 +53,16 @@ const t = useMessages()
     :total="total"
     :cap="SHOWN_COMMITS"
     :empty="t.environment.worktree.details.noCommits"
+    :key-of="(commit) => commit.hash"
   >
     <template #item="{ item: commit }">
-      <div class="commit-row">
-        <span class="hash">{{ shortHash(commit.hash) }}</span>
-        <span class="subject truncate">{{ commit.subject }}</span>
-        <span class="author truncate">{{ commit.author }}</span>
-        <time class="when" :datetime="new Date(commit.time).toISOString()" :title="formatTime(commit.time)">
-          {{ formatWhen(commit.time) }}
-        </time>
-      </div>
+      <WorktreeCommit
+        :commit="commit"
+        :place="place"
+        :hidden="hidden"
+        @open="(row) => emit('open', row)"
+        @diff="(row) => emit('diff', row)"
+      />
     </template>
   </WorktreeListSection>
 </template>
-
-<style scoped>
-.commit-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 28px;
-  padding: 0 8px;
-  font-size: var(--text-m);
-}
-
-.hash {
-  flex: none;
-  color: var(--hidden);
-  font-family: var(--mono);
-  font-size: var(--text-s);
-}
-
-.subject {
-  flex: 1;
-  min-width: 0;
-  white-space: nowrap;
-}
-
-.author {
-  flex: 0 1 auto;
-  max-width: 30%;
-  color: var(--muted);
-  white-space: nowrap;
-}
-
-.when {
-  flex: none;
-  color: var(--hidden);
-  font-size: var(--text-s);
-}
-</style>
