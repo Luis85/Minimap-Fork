@@ -87,7 +87,7 @@ export async function updateTicket(
   path: EntryPath,
   hash: string,
   change: Change,
-  prepare?: (ticket: Ticket, next: string) => Promise<boolean>
+  prepare?: (ticket: Ticket, next: string, previous: string) => Promise<boolean>
 ): Promise<TicketWriteResult> {
   const entry = ticketTarget(write.config.root, path)
   if (!entry) return { kind: 'refused', reason: 'outside' }
@@ -113,7 +113,7 @@ export async function writeTicket(
   hash: string | undefined,
   change: Change,
   copy?: AbsolutePath,
-  prepare?: (ticket: Ticket, next: string) => Promise<boolean>
+  prepare?: (ticket: Ticket, next: string, previous: string) => Promise<boolean>
 ): Promise<TicketWriteResult> {
   const { files, environmentPath, config, language } = write
   let refused: TicketRefusal | undefined
@@ -131,7 +131,7 @@ export async function writeTicket(
       }
       const facts = await gatherFacts(write, ticket, change)
       const applied = applyTicketChange(ticket, text, change, facts, config, language)
-      if ('text' in applied && prepare && !(await prepare(marked(ticket)!, applied.text))) {
+      if ('text' in applied && prepare && !(await prepare(marked(ticket)!, applied.text, text))) {
         refused = 'gone'
         return undefined
       }
