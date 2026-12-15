@@ -4,7 +4,8 @@ import { useMessages } from '../../composables/use-i18n'
 import { useStudioIdeasStore } from '../../stores/studio-ideas'
 import { useResearchPoolStore } from '../../stores/research-pool'
 
-const props = defineProps<{ text: string }>()
+const props = defineProps<{ text: string; quote?: boolean }>()
+const emit = defineEmits<{ preview: [open: boolean] }>()
 const ideas = useStudioIdeasStore()
 const pool = useResearchPoolStore()
 const t = useMessages()
@@ -20,7 +21,9 @@ async function accept() {
   if (!target || busy.value) return
   const value = props.text
   busy.value = true
-  const ok = await ideas.appendFeedback(target, value, () => preview.value === target && props.text === value)
+  const current = () => preview.value === target && props.text === value
+  const allowed = !props.quote || (await pool.verifyQuote(value))
+  const ok = allowed && current() && (await ideas.appendFeedback(target, value, current))
   busy.value = false
   if (ok) pool.close()
   else failed.value = true
@@ -30,23 +33,36 @@ async function accept() {
   <section v-if="preview" data-transfer-preview>
     <strong>{{ preview.idea }} · {{ t.studio.ideas.version(preview.number) }}</strong>
     <p>{{ text }}</p>
-    <p role="alert" v-if="failed">{{ w.error }}</p>
+    <small v-if="quote">{{ w.disclosure }}</small>
+    <p role="alert" v-if="failed">{{ quote ? w.quoteError : w.error }}</p>
     <button type="button" class="button primary" data-transfer-confirm :disabled="busy" @click="accept">
       {{ w.confirm }}
     </button>
-    <button type="button" class="button" data-transfer-cancel @click="preview = undefined">{{ w.cancel }}</button>
+    <button
+      type="button"
+      class="button"
+      data-transfer-cancel
+      @click="
+        preview = undefined;
+        emit('preview', false)
+      "
+    >
+      {{ w.cancel }}
+    </button>
   </section>
   <button
     v-else-if="ideas.feedbackTarget"
     type="button"
     class="button"
     data-transfer-open
+    @mousedown="quote && $event.preventDefault()"
     @click="
       preview = ideas.feedbackTarget;
+      emit('preview', true);
       failed = false
     "
   >
-    {{ w.preview }}
+    {{ quote ? w.quote : w.preview }}
   </button>
   <small v-else>{{ w.missing }}</small>
 </template>
