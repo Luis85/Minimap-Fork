@@ -2,7 +2,7 @@
 // hier kein Kindprogramm, darum fragt „Terminal schließen“ nicht (der Hauptprozess sieht ihre Prozesse echt).
 import { Key, byRole, expect, keys, test } from '../../support/harness.mjs'
 import { projectName } from '../../fixtures/fixtures.mjs'
-import { backToGrid } from '../../support/shared.mjs'
+import { backToGrid, sidebarTab } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import {
   useStartState,
@@ -21,8 +21,8 @@ const title = `Terminal · ${projectName}`
 /** Umgebung Nordlicht öffnen und eine Shell starten; sie meldet sich mit der Tastatur darin. */
 async function openShell(openProject) {
   await openProject()
-  // Im Reiter „Sessions“ hieße auch das Plus der Gruppe „Terminals“ so.
-  await byRole('tab', 'Dateien').click()
+  // Im Bereich Sessions hieße auch das Plus der Gruppe „Terminals“ so.
+  await sidebarTab('explorer').click()
   await newTerminal().click()
   await expect.poll(bufferText).toContain('fake$')
   await expect(shellInput()).toBeFocused()

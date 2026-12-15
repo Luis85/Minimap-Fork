@@ -3,7 +3,15 @@
 import { join } from 'node:path'
 import { Key, byRole, expect, keys, test } from '../../support/harness.mjs'
 import { projectName } from '../../fixtures/fixtures.mjs'
-import { backToGrid, chooseInEntryMenu, menuOf, project, readmeShot, restoreMenus } from '../../support/shared.mjs'
+import {
+  backToGrid,
+  chooseInEntryMenu,
+  menuOf,
+  project,
+  readmeShot,
+  restoreMenus,
+  sidebarTab
+} from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { useStartState, bufferText, kept, newTerminal, shellInput, shellTile, tileOf } from './ausgangslage.mjs'
 
@@ -18,8 +26,8 @@ nordlicht(({ openProject }) => {
     test('„Neues Terminal“ öffnet eine Shell im Projektordner mit der Tastatur darin, ihre Kachel steht im Raster', async () => {
       await test.step('Umgebung Nordlicht öffnen', async () => {
         await openProject()
-        // Im Reiter „Sessions“ hieße auch das Plus der Gruppe „Terminals“ so; der Explorer steht unter „Dateien“.
-        await byRole('tab', 'Dateien').click()
+        // Im Bereich Sessions hieße auch das Plus der Gruppe „Terminals“ so; der Explorer steht unter Dateien.
+        await sidebarTab('explorer').click()
         await expect(newTerminal()).toBeEnabled()
       })
 
@@ -67,9 +75,9 @@ nordlicht(({ openProject }) => {
     })
 
     test('„Terminal hier öffnen“ am Ordner src startet die Shell in src', async () => {
-      await test.step('Umgebung Nordlicht öffnen, Reiter „Dateien“', async () => {
+      await test.step('Umgebung Nordlicht öffnen, Dateien', async () => {
         await openProject()
-        await byRole('tab', 'Dateien').click()
+        await sidebarTab('explorer').click()
         await expect(byRole('treeitem', 'src')).toBeVisible()
       })
 

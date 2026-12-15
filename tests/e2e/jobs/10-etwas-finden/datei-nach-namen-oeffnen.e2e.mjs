@@ -6,15 +6,8 @@ import { projectName } from '../../fixtures/fixtures.mjs'
 import { Key, byRole, e2eRoot, expect, keys, page, test } from '../../support/harness.mjs'
 import { host } from '../../support/driver.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
-import {
-  useStartState,
-  searchButton,
-  searchDialog,
-  searchField,
-  searchTab,
-  selectedHit,
-  sidebarTab
-} from './ausgangslage.mjs'
+import { sidebarTab } from '../../support/shared.mjs'
+import { useStartState, searchButton, searchDialog, searchField, searchTab, selectedHit } from './ausgangslage.mjs'
 
 const fileRow = (name) => byRole('treeitem', name)
 /** Die markierte Zeile des Baums; der Baum zeigt nur die Zeilen, die zu sehen sind. */
@@ -37,14 +30,14 @@ nordlicht(({ openProject }) => {
 
     test('Die gefundene Datei steht in der Vorschau und markiert im Baum', async () => {
       test.setTimeout(120_000)
-      await test.step('Umgebung Nordlicht öffnen, Reiter „Dateien“', async () => {
+      await test.step('Umgebung Nordlicht öffnen, Dateien', async () => {
         await seedMany()
         await openProject()
-        await sidebarTab('Dateien').click()
+        await sidebarTab('explorer').click()
         await expect(fileRow('README.md')).toBeVisible()
       })
 
-      await test.step('`/` im Explorer: die Suche mit dem Reiter „Dateien“', async () => {
+      await test.step('`/` im Explorer: die Suche mit dem Dateien', async () => {
         await byRole('tree', projectName).focus()
         await keys('/')
         await expect(searchTab('Dateien')).toHaveAttribute('aria-selected', 'true')
@@ -67,14 +60,14 @@ nordlicht(({ openProject }) => {
 
     test('Aus „Datei suchen …“ im Menü gewählt, steht die Datei in der Vorschau', async () => {
       test.setTimeout(120_000)
-      await test.step('Umgebung Nordlicht öffnen, Reiter „Dateien“', async () => {
+      await test.step('Umgebung Nordlicht öffnen, Dateien', async () => {
         await seedMany()
         await openProject()
-        await sidebarTab('Dateien').click()
+        await sidebarTab('explorer').click()
         await expect(fileRow('README.md')).toBeVisible()
       })
 
-      await test.step('Datei › Datei suchen …: die Suche mit dem Reiter „Dateien“', async () => {
+      await test.step('Datei › Datei suchen …: die Suche mit dem Dateien', async () => {
         await chooseFileSearch()
         await expect(searchTab('Dateien')).toHaveAttribute('aria-selected', 'true')
       })
@@ -93,9 +86,9 @@ nordlicht(({ openProject }) => {
 
     test('Im Explorer geöffnete Dateien stehen oben, wenn die Suche ohne Eingabe aufgeht', async () => {
       test.setTimeout(120_000)
-      await test.step('Umgebung Nordlicht öffnen, Reiter „Dateien“, alles zugeklappt', async () => {
+      await test.step('Umgebung Nordlicht öffnen, Dateien, alles zugeklappt', async () => {
         await openProject()
-        await sidebarTab('Dateien').click()
+        await sidebarTab('explorer').click()
         await byRole('button', 'Alle zuklappen').click()
         await expect(fileRow('docs')).toHaveAttribute('aria-expanded', 'false')
       })

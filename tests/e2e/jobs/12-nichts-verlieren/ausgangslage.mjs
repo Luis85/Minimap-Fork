@@ -4,7 +4,7 @@
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { byRole, e2eRoot, inPage, keys, test, waitUntil } from '../../support/harness.mjs'
-import { project } from '../../support/shared.mjs'
+import { project, sidebarTab } from '../../support/shared.mjs'
 import { restoreAgents, runInBackground as runSessions } from '../../support/start-state.mjs'
 
 export { attachRunning, attachStarted } from '../../support/start-state.mjs'
@@ -16,8 +16,8 @@ export const editor = () => byRole('textbox', 'Text der Datei')
 export const unsavedMark = () => byRole('img', 'Ungespeicherte Änderungen')
 /** Die Rückfrage zu ungespeicherten Änderungen im Fenster. */
 export const unsavedQuestion = (name) => byRole('dialog', `„${name}“ hat ungespeicherte Änderungen.`)
-/** Die Seitenleiste zeigt, was zuletzt gewählt war; der Explorer steht unter „Dateien“. */
-export const showFiles = () => byRole('tab', 'Dateien').click()
+/** Die Seitenleiste zeigt, was zuletzt gewählt war; der Explorer steht im Bereich Dateien des Ribbons. */
+export const showFiles = () => sidebarTab('explorer').click()
 const inProject = (name) => join(project, name)
 export const read = (name) => readFile(inProject(name), 'utf8')
 

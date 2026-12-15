@@ -3,23 +3,15 @@
 import { rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { Key, byRole, e2eRoot, expect, inPage, keys, pause, test } from '../../support/harness.mjs'
-import { goTo, isMac } from '../../support/shared.mjs'
+import { goTo, isMac, ribbonArea, sidebarTab } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
-import {
-  useStartState,
-  searchDialog,
-  searchField,
-  searchTab,
-  selectedHit,
-  sessionTitle,
-  sidebarTab
-} from './ausgangslage.mjs'
+import { useStartState, searchDialog, searchField, searchTab, selectedHit, sessionTitle } from './ausgangslage.mjs'
 
 const attachId = 'suche10b'
 const row = (title) => byRole('treeitem', new RegExp(`^${title}, `))
 /** Der Fokus steht im Session-Baum (der Baum selbst oder eine Zeile darin). */
 const focusInSessionTree = () =>
-  // ohne Namen: Der Fokus wird in inPage am DOM geprüft, die ID trennt die Reiter.
+  // ohne Namen: Der Fokus wird in inPage am DOM geprüft, die ID trennt die Bereiche.
   inPage(() => !!document.activeElement?.closest('#sidebar-panel-sessions [role="tree"]'))
 
 nordlicht(({ openProject }) => {
@@ -28,10 +20,10 @@ nordlicht(({ openProject }) => {
 
     test('Die gesuchte Session öffnet sich im Vollbild und ist im Baum markiert', async () => {
       test.setTimeout(120_000)
-      await test.step('Umgebung Nordlicht öffnen, Reiter „Dateien“', async () => {
+      await test.step('Umgebung Nordlicht öffnen, Dateien', async () => {
         await runInBackground(attachId)
         await openProject()
-        await sidebarTab('Dateien').click()
+        await sidebarTab('explorer').click()
         await attachStarted(attachId)
         await expect(byRole('treeitem', 'README.md')).toBeVisible()
       })
@@ -42,10 +34,10 @@ nordlicht(({ openProject }) => {
         await expect(searchTab('Sessions')).toHaveAttribute('aria-selected', 'true')
       })
 
-      await test.step('Esc: die Suche schließt, die Seitenleiste bleibt bei „Dateien“', async () => {
+      await test.step('Esc: die Suche schließt, die Seitenleiste bleibt bei Dateien', async () => {
         await keys(Key.Escape)
         await expect(searchDialog()).not.toBeAttached()
-        await expect(sidebarTab('Dateien')).toHaveAttribute('aria-selected', 'true')
+        await expect(ribbonArea('explorer')).toHaveAttribute('aria-current', 'true')
       })
 
       await test.step('Gehe zu › Sessions: der Fokus im Session-Baum', async () => {

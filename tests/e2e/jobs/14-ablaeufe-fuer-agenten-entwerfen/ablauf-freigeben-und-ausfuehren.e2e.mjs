@@ -34,7 +34,7 @@ nordlicht(({ openProject }) => {
     const { placeApproval } = useStartState()
 
     test('Die veröffentlichte Fassung liegt im Projekt, und der Lauf schließt nach der Bestätigung im Monitor ab', async () => {
-      await test.step('„E2E Review“ von außen anlegen, Umgebung Nordlicht öffnen, „Workflows“', async () => {
+      await test.step('„E2E Review“ von außen anlegen, Umgebung Nordlicht öffnen, Workflows im Ribbon', async () => {
         await placeApproval()
         await openProject()
         await openWorkflows()
