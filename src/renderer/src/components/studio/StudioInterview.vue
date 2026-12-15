@@ -28,6 +28,14 @@ const text = computed({
   }
 })
 const ready = computed(() => !!text.value.trim() && !talk.value?.pending && !store.busy)
+const status = computed(() => (store.error ? w.value[store.error] : w.value.loading))
+const recent = computed(() =>
+  store.state.interviews.map((item) => ({
+    id: item.id,
+    actor: item.actor,
+    title: item.values.title || item.values.idea
+  }))
+)
 const resume = computed(() => !talk.value && store.state.interviews.length > 0)
 function submit() {
   latest.value = talk.value?.deep ? undefined : (talk.value?.key ?? 'idea')
@@ -72,10 +80,8 @@ onMounted(async () => {
       </button>
     </header>
     <div v-if="!store.loaded" class="status">
-      <span v-if="store.error"
-        >{{ w[store.error] }} <button type="button" class="button" @click="store.load()">{{ w.retry }}</button></span
-      >
-      <span v-else>{{ w.loading }}</span>
+      {{ status }}
+      <button v-if="store.error" type="button" class="button" @click="store.load()">{{ w.retry }}</button>
     </div>
     <div v-else class="conversation" :class="{ started: !!talk }">
       <section class="chat" :class="{ welcome: !talk }">
@@ -103,13 +109,13 @@ onMounted(async () => {
         <section v-if="resume" class="resume">
           <h2>{{ w.resume }}</h2>
           <button
-            v-for="item in store.state.interviews"
+            v-for="item in recent"
             :key="item.id"
             data-interview-resume
             type="button"
             @click="store.select(item.id)"
           >
-            <span>{{ item.values.title || item.values.idea }}</span><small>{{ w.actorName[item.actor] }}</small>
+            <span>{{ item.title }}</span><small>{{ w.actorName[item.actor] }}</small>
           </button>
         </section>
       </section>

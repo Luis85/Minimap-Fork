@@ -11,9 +11,14 @@ const personas = usePersonasStore()
 const pool = useResearchPoolStore()
 const t = useMessages()
 const words = computed(() => t.value.studio.pool)
+const loading = computed(() => pool.pending && !pool.notes.length)
+const count = computed(() => {
+  const format = pool.filter === 'unassigned' ? words.value.unassignedCount : words.value.count
+  return format(pool.filtered.length)
+})
 </script>
 <template>
-  <p v-if="pool.pending && !pool.notes.length" role="status">{{ words.loading }}</p>
+  <p v-if="loading" role="status">{{ words.loading }}</p>
   <template v-else-if="pool.error">
     <p role="alert" data-research-error><strong>{{ words.readError }}</strong> {{ words.error[pool.error] }}</p>
     <button type="button" class="button" data-research-retry @click="pool.show()">{{ words.retry }}</button>
@@ -29,9 +34,7 @@ const words = computed(() => t.value.studio.pool)
     <template v-if="pool.notes.length">
       <ResearchInsights />
       <div class="actions">
-        <strong role="status">{{
-          pool.filter === 'unassigned' ? words.unassignedCount(pool.filtered.length) : words.count(pool.filtered.length)
-        }}</strong>
+        <strong role="status">{{ count }}</strong>
         <select v-model="pool.filter" :aria-label="words.filter" data-research-filter>
           <option value="all">{{ words.all }}</option>
           <option value="unassigned">{{ words.unassigned }}</option>

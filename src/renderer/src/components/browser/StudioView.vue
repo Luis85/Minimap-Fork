@@ -53,6 +53,7 @@ const interviews = useInterviewsStore()
 const t = useMessages()
 const nav = useTemplateRef('nav')
 
+const visibleTab = computed(() => (interviews.visible ? undefined : store.active))
 const surface = computed(() => (store.active ? surfaceOf(store.active) : undefined))
 const address = computed(() => store.active?.rejected ?? (store.active?.source ? addressOf(store.active.source) : ''))
 
@@ -84,60 +85,60 @@ useKeys({ 'studio-escape': () => !props.hidden && !interviews.visible && marking
     <template v-else>
       <BrowserTabBar @new-tab="newTab" />
       <StudioDraftActions />
-      <template v-if="store.active">
-        <BrowserNavBar ref="nav">
-          <button v-if="reopenNotes" type="button" class="button notes-toggle" @click="notes.columnClosed = false">
-            {{ t.studio.notes.heading(notes.count) }}
-          </button>
-        </BrowserNavBar>
-        <BrowserModeBar :secondary="secondary" />
-        <div class="body">
-          <div class="stage">
-            <GuestSurface
-              v-if="surface === 'guest'"
-              :tab-id="store.active.id"
-              :hidden="props.hidden"
-              :viewport="store.active.viewport"
-              ><template #markers="{ page }"><NoteMarkers :page="page" /></template
-            ></GuestSurface>
-            <GuestProblem
-              v-else-if="surface && surface !== 'blank'"
-              :surface="surface"
-              :address="address"
-              @reload="store.reload()"
-              @close="store.closeTab(store.active.id)"
-              @change-address="changeAddress"
-            />
-          </div>
-          <!-- Die Spalte „Rückmeldungen“ neben der Seite, nie darüber (design-studio/15, N6). -->
-          <StudioNotesColumn v-if="showColumn" class="notes" />
+    </template>
+    <template v-if="visibleTab">
+      <BrowserNavBar ref="nav">
+        <button v-if="reopenNotes" type="button" class="button notes-toggle" @click="notes.columnClosed = false">
+          {{ t.studio.notes.heading(notes.count) }}
+        </button>
+      </BrowserNavBar>
+      <BrowserModeBar :secondary="secondary" />
+      <div class="body">
+        <div class="stage">
+          <GuestSurface
+            v-if="surface === 'guest'"
+            :tab-id="visibleTab.id"
+            :hidden="props.hidden"
+            :viewport="visibleTab.viewport"
+            ><template #markers="{ page }"><NoteMarkers :page="page" /></template
+          ></GuestSurface>
+          <GuestProblem
+            v-else-if="surface && surface !== 'blank'"
+            :surface="surface"
+            :address="address"
+            @reload="store.reload()"
+            @close="store.closeTab(visibleTab.id)"
+            @change-address="changeAddress"
+          />
         </div>
-      </template>
-      <div v-else class="stage-state">
-        <div class="state-card">
-          <h2>{{ t.browser.empty.title }}</h2>
-          <div class="row-buttons">
-            <button
-              type="button"
-              class="button primary"
-              data-idea-open
-              @click="
-                showPrototypes();
-                ideas.show()
-              "
-            >
-              {{ t.studio.ideas.heading }}
-            </button>
-            <button type="button" class="button open-prototype" @click="showPrototypes()">
-              {{ t.browser.empty.open }}
-            </button>
-            <button type="button" class="button create-prototype" @click="studio.createWithSession()">
-              {{ t.studio.menu.create }}
-            </button>
-          </div>
-        </div>
+        <!-- Die Spalte „Rückmeldungen“ neben der Seite, nie darüber (design-studio/15, N6). -->
+        <StudioNotesColumn v-if="showColumn" class="notes" />
       </div>
     </template>
+    <div v-else-if="!interviews.visible" class="stage-state">
+      <div class="state-card">
+        <h2>{{ t.browser.empty.title }}</h2>
+        <div class="row-buttons">
+          <button
+            type="button"
+            class="button primary"
+            data-idea-open
+            @click="
+              showPrototypes();
+              ideas.show()
+            "
+          >
+            {{ t.studio.ideas.heading }}
+          </button>
+          <button type="button" class="button open-prototype" @click="showPrototypes()">
+            {{ t.browser.empty.open }}
+          </button>
+          <button type="button" class="button create-prototype" @click="studio.createWithSession()">
+            {{ t.studio.menu.create }}
+          </button>
+        </div>
+      </div>
+    </div>
   </section>
 </template>
 
