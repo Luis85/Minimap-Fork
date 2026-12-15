@@ -1,3 +1,4 @@
+import { writeFileSync } from 'node:fs'
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -128,4 +129,17 @@ it('erkennt einen Austausch nach der Prüfung und einen ausgelassenen Schreibvor
   expect(await call(researchPool.create, input, page)).toEqual({ reason: 'failed' })
   expect(replacement).toBeUndefined()
   expect(update).toHaveBeenCalledTimes(2)
+})
+
+it.each(['{', '[]'])('lässt nach der Prüfung eingetroffene beschädigte Daten am Ort (%s)', async (content) => {
+  const { call, appData } = setup()
+  const read = appData.readChecked
+  vi.spyOn(appData, 'readChecked').mockImplementationOnce((name) => {
+    const initial = read(name)
+    writeFileSync(file, content)
+    return initial
+  })
+  expect(await call(researchPool.create, { environment, ...draft }, page)).toEqual({ reason: 'failed' })
+  expect(await readFile(file, 'utf8')).toBe(content)
+  expect(await readdir(join(home, 'profil'))).toEqual([APP_FILES.researchPool])
 })

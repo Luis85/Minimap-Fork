@@ -98,10 +98,10 @@ export function createAppData(pathOf: (file: AppFile) => string, log?: Logger): 
       else next[key] = value
       save(path, next)
     },
-    update(file, change) {
+    update(file, change, options) {
       const path = pathOf(file)
-      const current = contentToChange(file, path)
-      if (!current) return
+      const current = options?.onCorrupt === 'preserve' ? readChecked(file) : contentToChange(file, path)
+      if (!current || !('value' in current)) return
       const next = change(current.value)
       if (next !== undefined) save(path, next)
     }
