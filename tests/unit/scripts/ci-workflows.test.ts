@@ -181,3 +181,32 @@ describe('Setup sparen (technik/228)', () => {
     expect(action).toContain('echo "PLAYWRIGHT_BROWSERS_PATH=$RUNNER_TEMP/ms-playwright" >> "$GITHUB_ENV"')
   })
 })
+
+describe('Entwürfe nur mit Grundprüfungen', () => {
+  const ready = "github.event_name != 'pull_request' || !github.event.pull_request.draft"
+  const triggers = (name: string) => {
+    const file = new URL(`../../../.github/workflows/${name}`, import.meta.url)
+    const on = v.object({ pull_request: v.object({ types: v.array(v.string()) }) })
+    return v.parse(v.object({ on }), parse(readFileSync(file, 'utf8'))).on.pull_request.types
+  }
+
+  it('checks.yml: startet neu, sobald der Pull Request bereit ist', () => {
+    expect(triggers('checks.yml')).toEqual(['opened', 'synchronize', 'reopened', 'ready_for_review'])
+  })
+
+  it('electron-e2e.yml: startet neu, sobald der Pull Request bereit ist, und mit dem Label', () => {
+    expect(triggers('electron-e2e.yml')).toEqual(['opened', 'synchronize', 'reopened', 'ready_for_review', 'labeled'])
+  })
+
+  it('checks.yml: bei Entwürfen nur die Linux-Jobs', () => {
+    const jobs = jobsOf('checks.yml')
+    expect(jobs['schnellpruefung']?.if).toBeUndefined()
+    expect(jobs['checks']?.if).toBeUndefined()
+    expect(jobs['plattform']?.if).toBe(ready)
+  })
+
+  it('electron-e2e.yml: bei Entwürfen kein Job', () => {
+    for (const [job, { if: condition }] of Object.entries(jobsOf('electron-e2e.yml')))
+      expect(String(condition), job).toMatch(/!github\.event\.pull_request\.draft/)
+  })
+})

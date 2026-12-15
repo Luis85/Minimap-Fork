@@ -11,10 +11,13 @@ name: Prüfungen
 #   Requests nur unter Linux (electron-e2e.yml). Fünf macOS-Runner teilen sich alle Branches; mehr als ein macOS-Job
 #   je Pull Request wartete oft ohne Runner bis zum Abbruch.
 # Node kommt aus .nvmrc (24). Push nur auf main: Sonst lief jeder Push auf einen Branch mit Pull Request doppelt.
+# Entwürfe: nur die Linux-Jobs. Die Plattform-Jobs starten erst, wenn der Pull Request bereit ist; dafür löst
+# `ready_for_review` den Workflow neu aus.
 on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 
 permissions:
@@ -83,6 +86,8 @@ jobs:
   plattform:
     name: Plattform (${{ matrix.platform }})
     needs: schnellpruefung
+    # Bei Entwürfen nicht: Die Linux-Jobs genügen, bis der Pull Request bereit ist.
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     strategy:
       fail-fast: false
       matrix:

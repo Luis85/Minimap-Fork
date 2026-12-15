@@ -7,11 +7,13 @@ name: Electron E2E
 # außerhalb von Pull Requests. Typprüfung und Unit-Tests laufen nur in checks.yml (technik/226).
 # Reihenfolge je System (electron-e2e-plattform.yml): Testbuild, Fake-Stufe in drei Teilen, dann weitere Stufen,
 # Screenshots und Paket. Windows wartet nicht auf macOS, und ein roter Teil hält nur die Folgejobs seines Systems an.
+# Entwürfe: Hier läuft nichts, jeder Job prüft `draft`. `ready_for_review` startet den Workflow, sobald der Pull Request
+# bereit ist.
 on:
   pull_request:
     branches: [main]
     # `labeled`: Das Label `alle-systeme` startet macOS und Windows, ohne auf einen neuen Push zu warten.
-    types: [opened, synchronize, reopened, labeled]
+    types: [opened, synchronize, reopened, ready_for_review, labeled]
   schedule:
     # 01:23 UTC: vor dem Flake-Lauf (flakes.yml, 02:17), nicht zur vollen Stunde.
     - cron: '23 1 * * *'
@@ -30,13 +32,15 @@ jobs:
   # Erstes Tor (technik/225): Format, oxlint, fallow ohne Coverage und Typprüfung auf Linux. Alle übrigen Jobs warten darauf.
   schnellpruefung:
     name: Schnellprüfung
-    if: github.event.action != 'labeled' || github.event.label.name == 'alle-systeme'
+    if: >-
+      (github.event_name != 'pull_request' || !github.event.pull_request.draft) &&
+      (github.event.action != 'labeled' || github.event.label.name == 'alle-systeme')
     uses: ./.github/workflows/schnellpruefung.yml
 
   linux:
     name: Linux
     needs: schnellpruefung
-    if: github.event.action != 'labeled'
+    if: (github.event_name != 'pull_request' || !github.event.pull_request.draft) && github.event.action != 'labeled'
     uses: ./.github/workflows/electron-e2e-plattform.yml
     with:
       platform: linux
@@ -50,8 +54,9 @@ jobs:
     needs: schnellpruefung
     if: >-
       github.event_name != 'pull_request' ||
-      (github.event.action == 'labeled' && github.event.label.name == 'alle-systeme') ||
-      (github.event.action != 'labeled' && contains(github.event.pull_request.labels.*.name, 'alle-systeme'))
+      (!github.event.pull_request.draft && github.event.action == 'labeled' && github.event.label.name == 'alle-systeme') ||
+      (!github.event.pull_request.draft && github.event.action != 'labeled' &&
+      contains(github.event.pull_request.labels.*.name, 'alle-systeme'))
     uses: ./.github/workflows/electron-e2e-plattform.yml
     with:
       platform: windows
@@ -65,8 +70,9 @@ jobs:
     needs: schnellpruefung
     if: >-
       github.event_name != 'pull_request' ||
-      (github.event.action == 'labeled' && github.event.label.name == 'alle-systeme') ||
-      (github.event.action != 'labeled' && contains(github.event.pull_request.labels.*.name, 'alle-systeme'))
+      (!github.event.pull_request.draft && github.event.action == 'labeled' && github.event.label.name == 'alle-systeme') ||
+      (!github.event.pull_request.draft && github.event.action != 'labeled' &&
+      contains(github.event.pull_request.labels.*.name, 'alle-systeme'))
     uses: ./.github/workflows/electron-e2e-plattform.yml
     with:
       platform: macos
