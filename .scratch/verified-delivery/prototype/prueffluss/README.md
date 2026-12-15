@@ -102,17 +102,11 @@ Die vollständige Strecke zeigt Ticket #03 mit allen zehn Kriterien aus `.scratc
 
 Abnahme, Änderungen und Prüfnotizen sind als Reiter angelegt. Die Entscheidung bleibt oben erreichbar. Der Rückweg „Feature Backlog“ stellt die Listenposition wieder her, nach einer Entscheidung führt „Nächstes Ticket“ zum ältesten wartenden Ticket. Diese Aufteilung ist ein Vorschlag.
 
-## Offene Fragen aus Runde 1
+## Referenz für die Umsetzung
 
-Was der Clickdummy entscheidet, ohne dass die Spec es sagt:
+Die Beschlüsse [Q72–Q77](../../spec.md) ergänzen die abgenommene Demo. Die Demo speichert Anhänge und Runbook nur im Tab. Die Umsetzung legt Anhänge sofort unter `issues/assets/` ab und führt das Runbook als versionierte Begleitdatei. Frühere Fragen zu Status, Chip und Alttickets sind in Q77 geklärt.
 
-1. **„braucht dich“ geht vor.** An „Feature Backlog“ steht „n zu prüfen“ nur, wenn keine Session dich braucht (dann wie heute „braucht dich“ in Amber). „zu prüfen“ hat keine Statusfarbe.
-2. **Stand „manuell“.** Ein Kriterium nur mit manuellem Beleg (ohne Commit) heißt „manuell“, nicht „aktuell“; mit offenen Änderungen „veraltet“.
-3. **Chip nur an laufenden und freien Sessions.** Eine beendete Session (etwa die Review) trägt „zur Prüfung“ nicht.
-
-Was der Clickdummy zeigt, ohne es zu lösen:
-
-- **Altlast.** In diesem Repo stehen 290 offene Tickets in „Verify“, alle „ohne Belege“ und ohne bekannten Worktree. Die Prüfliste wird dadurch eine lange Reihe gleicher Zeilen. Braucht es einen Weg, sie einmal gesammelt abzunehmen oder auszublenden (etwa „vor dem Epic“), oder ist das ein Aufräumen von Hand?
+Der [Nutzertest](../../issues/25-nutzertest.md) ist eine eigene Aufgabe. Den fünf Personen die [Aufgaben](../../specs/uebergabe.md#nutzertest) ohne Lösungshinweise vorlegen.
 
 ## Dialoge ausprobieren
 

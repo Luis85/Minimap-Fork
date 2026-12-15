@@ -2,11 +2,13 @@
 
 **What to build:** Die umsetzende Session schreibt unter jedes abgehakte Kriterium einen Beleg (Art, Text, Commit); Minimap liest ihn mit dem Ticket, und die Vorlage „Umsetzen“ verlangt ihn.
 
+Plan: [Prüfen und Abnehmen](../spec.md), Q3, Q9, Q13, Q35. [Übergabe und Prüfwege](../../verified-delivery/specs/uebergabe.md).
+
 **Type:** task
 
 **Blocked by:** 02
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Abnahmekriterien
 
@@ -16,7 +18,8 @@
 - [ ] Die eingebaute Vorlage „Umsetzen“ (de und en) bittet die Session, je abgehaktem Kriterium einen Beleg mit dem Commit zu schreiben, auf dem er entstand.
 - [ ] Je Beleg bleibt die Herkunft nachvollziehbar. Ein vom umsetzenden Agenten gemeldeter Test bleibt als solcher erkennbar, auch wenn Minimap den Bericht einliest (Q13, Q35).
 - [ ] Unit-Tests für Leser und Schreiber mit Aufzeichnungen unter `fixtures/workflow/`; bestehende Tickets ohne Beleg lesen sich unverändert.
-- [ ] Beim Grilling und Anlegen des Tickets schlägt der Agent pro Kriterium eine Prüfung mit erwartetem Ergebnis vor. Der Plan bleibt vom späteren Ergebnis unterscheidbar (Q34).
-- [ ] Bei der Planung schlägt die Session passend zum Risiko Prüfungen vor. Der Nutzer kann den Umfang ändern. Kritische Funktionen können eine unabhängige Review und menschliche Bestätigung erfordern (Q40).
+- [ ] Einträge aus frei editierbarem Markdown können keine unabhängige Bestätigung vortäuschen. Tests für mehrere Belege, ungültige Zeilen, Legacy-Tickets und Änderungen der Reihenfolge.
 
 ## Comments
+
+- 2026-12-15 · Übergabe an den Autopilot nach Nutzerfreigabe. Die Blocker gelten bis zum Abschluss im Hauptordner.

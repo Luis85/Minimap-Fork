@@ -1,0 +1,22 @@
+# 28: Schnellabnahme mit Rücknahme
+
+**What to build:** Vollständig nachgewiesene Tickets mit einer bewussten Aktion abschließen und die letzte Schnellabnahme kurzzeitig rückgängig machen.
+
+Plan: [Prüfen und Abnehmen](../spec.md), Q4, Q51, Q52, Q60, Q64. [Übergabe und Prüfwege](../../verified-delivery/specs/uebergabe.md).
+
+**Type:** task
+
+**Blocked by:** 08, 14, 24, 17, 12
+
+**Status:** ready-for-agent
+
+## Abnahmekriterien
+
+- [ ] Bei vollständig nachgewiesener Arbeit ohne ausstehende Prüfungen, Beanstandungen, Rückfragen oder ungeklärte Zusatzänderungen genügt ein Klick. Die Aktion lässt sich zeitlich begrenzt rückgängig machen, auch nach dem Wechsel zum nächsten Ticket. Bei Abweichungen bleibt die Rückfrage (Q52).
+- [ ] Schnellabnahme nur bei vollständiger, eindeutiger Prüfung. Bei offenen Änderungen, fehlendem Stand, offenen Antworten oder Widerspruch bleibt die Warnung. Manuelle Kriterien zeigen wie im Referenzfall #16 die Bestätigung mit Stand und Anzahl.
+- [ ] Rückgängig ist 15 Sekunden verfügbar. Den früheren Zustand nur bei unveränderter Ticketfassung wiederherstellen. Nach externer Änderung Ursache nennen und keine fremden Daten überschreiben.
+- [ ] Tests mit kontrollierter Uhr für 14 und 16 Sekunden, Fokus auf Abbrechen bei Warnung, Ticketwechsel und konkurrierende Änderung. Die Einbindung in die Serie prüft pruefliste/03.
+
+## Comments
+
+- 2026-12-15 · Übergabe an den Autopilot nach Nutzerfreigabe. Die Blocker gelten bis zum Abschluss im Hauptordner.

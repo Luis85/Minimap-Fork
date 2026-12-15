@@ -1,0 +1,22 @@
+# 03: Geführte Prüfserie über mehrere Tickets
+
+**What to build:** Eine gefilterte Serie starten, pausieren und fortsetzen. Die Ergebnisliste verlinkt auf jedes einzeln entschiedene Ticket.
+
+Plan: [Prüfen und Abnehmen](../../verified-delivery/spec.md), [Bereich](../spec.md), Q52, Q56, Q58, Q59. [Übergabe und Prüfwege](../../verified-delivery/specs/uebergabe.md).
+
+**Type:** task
+
+**Blocked by:** 01, verified-delivery/28, verified-delivery/12
+
+**Status:** ready-for-agent
+
+## Abnahmekriterien
+
+- [ ] Die Prüfserie lässt sich nach Prüfbedarf, eingetroffener Nacharbeit, vollständig nachgewiesenen Tickets, Feature und Epic filtern. Die Auswahl zeigt die Anzahl vor dem Start (Q56).
+- [ ] Pausieren und Fortsetzen erhält den aktuellen Punkt. Erst nach individueller Entscheidung folgt das nächste Ticket. Die Übersicht am Ende trennt abgenommene und zurückgegebene Tickets. Keine Sammelabnahme.
+- [ ] Die Reihenfolge bleibt über den Wechsel zur Detailansicht und zum Diff erhalten. Zurückstellen verschiebt nur das betreffende Ticket. Nach dem letzten Ticket zeigt die Bilanz die getroffenen Entscheidungen.
+- [ ] Ein Fake-E2E-Test prüft zwei Features, keine Treffer, Pause, Rücknahme der Schnellabnahme und zwischenzeitlich geschlossene Tickets. Ein fehlgeschlagener Schreibvorgang führt nicht weiter.
+
+## Comments
+
+- 2026-12-15 · Übergabe an den Autopilot nach Nutzerfreigabe. Die Blocker gelten bis zum Abschluss im Hauptordner.

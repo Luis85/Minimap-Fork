@@ -2,11 +2,13 @@
 
 **What to build:** Auf der Prüfseite zeigt „Runbook“ die Schritte bis zur Auslieferung eines Tickets (Q27). Entwurf im [Clickdummy](../prototype/prueffluss/clickdummy.html#ticket=aenderungen-pruefen/03&runbook).
 
+Plan: [Prüfen und Abnehmen](../spec.md), Q27, Q71, Q72. [Übergabe und Prüfwege](../../verified-delivery/specs/uebergabe.md).
+
 **Type:** task
 
 **Blocked by:** 04
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Abnahmekriterien
 
@@ -18,7 +20,12 @@
 - [ ] „Befehl kopieren“ kopiert den Befehl. Die Ansicht führt keinen Befehl aus, löst kein Deployment aus und ändert keinen Pull Request.
 - [ ] UI-Texte kommen aus dem deutschen und englischen Katalog. Tests decken Fortschritt, Auswahl, Filter und die Trennung nach Ticket ab.
 - [ ] Die Kopfzeile und der Hinzufügen-Button stehen an derselben Stelle wie bei den Prüfnotizen. Die Auswahl bleibt beim Wechsel zwischen Reitern erhalten (Q71).
+- [ ] Die Begleitdatei nach Q72 über eine validierte Route lesen und mit Versionsprüfung schreiben. Ein fehlender Stand ist leer, ein ungültiger Stand oder Schreibkonflikt bleibt unangetastet. Tests prüfen erneutes Öffnen und eine externe Änderung.
+- [ ] Über die Ticketdetails eines geschlossenen Tickets das Runbook öffnen und den manuellen Status ändern, ohne das Ticket wieder zu öffnen. Komponenten prüfen Auswahl per Tastatur und zugängliche Namen.
+- [ ] Den Reiter auf der Prüfseite einbinden. Tests prüfen Tastaturauswahl und zugängliche Beschriftung der Schritte sowie die Detailansicht unter dem gewählten Schritt auf schmalen Flächen.
 
 ## Comments
 
-- 2026-12-14, Entwurf. Vor dem Bau klären, wo Schritte gespeichert werden, welche Zustände aus externen Quellen kommen und wie das Runbook nach der Abnahme erreichbar bleibt. Die Beispieldaten im Clickdummy bleiben im Tab.
+- 2026-12-15 · Q72 legt Speicherung, Statusquelle und Zugang nach der Abnahme fest. Für die manuelle Gegenprobe einen langen Befehl und einen schmalen Bereich verwenden.
+
+- 2026-12-15 · Übergabe an den Autopilot nach Nutzerfreigabe. Die Blocker gelten bis zum Abschluss im Hauptordner.

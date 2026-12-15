@@ -10,7 +10,7 @@ Ein Feature des Epics **Prüfen und Abnehmen**; Konzept und Invarianten des Epic
 
 Fertige Arbeit wartet heute unbemerkt: Eine Session, deren Ergebnis geprüft werden will, sagt „Bereit“ wie eine, die nur auf die nächste Nachricht wartet (Research GAP-0008), und Tickets in der Prüfspalte sieht man nur Feature für Feature auf dem Board. Mit parallelen Sessions und dem Autopiloten wächst die Zahl der Ergebnisse schneller als die Zeit, sie zu prüfen (UP-0003). Die Prüfliste beantwortet die erste Frage des Prüfflusses: Was wartet auf mich?
 
-Stand: Grilling vom 2026-12-14 abgeschlossen ([verified-delivery/01](../verified-delivery/issues/01-umfang-klaeren.md)); Entscheidungen unten. Der Bau wartet auf die Abnahme des Clickdummys ([verified-delivery/02](../verified-delivery/issues/02-clickdummy-prueffluss.md)).
+Stand: Grilling vom 2026-12-14 abgeschlossen ([verified-delivery/01](../verified-delivery/issues/01-umfang-klaeren.md)); Entscheidungen unten. Der Nutzer hat den [Clickdummy](../verified-delivery/issues/02-clickdummy-prueffluss.md) am 15.12.2026 abgenommen. Die [Aufteilung](../verified-delivery/specs/uebergabe.md) gilt für die Übergabe auf PR #68.
 
 ## Lösung
 
@@ -30,7 +30,7 @@ Prüfliste über mehrere Ordner, Zuweisung an Personen im Team, Fristen, Systemm
 
 ### Prüfserie (Q56)
 
-Über „Prüfung starten“ lässt sich eine Auswahl für die geführte Abnahme treffen. Ein direkter Klick auf eine Zeile öffnet weiterhin die Detailansicht (Q23). Siehe [geführte Prüfung](../verified-delivery/spec.md#clickdummy-runde-14--geführt-prüfen-2026-12-15).
+Die Serie ist [Ticket 03](issues/03-pruefserie.md). Über „Prüfung starten“ lässt sich eine Auswahl für die geführte Abnahme treffen. Ein direkter Klick auf eine Zeile öffnet weiterhin die Detailansicht (Q23). Siehe [geführte Prüfung](../verified-delivery/spec.md#clickdummy-runde-14--geführt-prüfen-2026-12-15).
 
 ## Verwandt
 

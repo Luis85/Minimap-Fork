@@ -2,11 +2,13 @@
 
 **What to build:** Die eingebaute Vorlage „Review“ liefert ein Urteil für `## Comments` und lässt das Ticket in der Prüfspalte; dieselbe Regel gilt in `docs/agents/issue-tracker.md` dieses Repos und in der Vorlage der Einrichtung, sodass nur der Mensch schließt.
 
+Plan: [Prüfen und Abnehmen](../spec.md), Q4, Q14, Q15, Q39. [Übergabe und Prüfwege](../../verified-delivery/specs/uebergabe.md).
+
 **Type:** task
 
-**Blocked by:** 02
+**Blocked by:** 03
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Abnahmekriterien
 
@@ -17,5 +19,8 @@
 - [ ] Das Urteil ist im Format so festgelegt, dass `verified-delivery/04` es lesen kann (reine Funktion in `src/shared/workflow/`, mit Unit-Tests).
 - [ ] Unit-Tests für Vorlagen und Einrichtung angepasst.
 - [ ] Für die unabhängige Review aus [09](09-unabhaengige-review.md) bleibt die Session selbst schreibgeschützt. Ihr Urteil kann im Format aus Q14 übernommen werden, ohne ihr das Bearbeiten des Tickets zu erlauben.
+- [ ] Auch die Regel für Review-Sessions in AGENTS.md und docs/agents/triage-labels.md angleichen. Ein Test liest zwei Urteile, einen ungültigen Eintrag und ein Ticket ohne Urteil. Der jüngste gültige Eintrag gewinnt.
 
 ## Comments
+
+- 2026-12-15 · Übergabe an den Autopilot nach Nutzerfreigabe. Die Blocker gelten bis zum Abschluss im Hauptordner.

@@ -10,7 +10,7 @@ Ein Feature des Epics **Prüfen und Abnehmen**; Konzept und Invarianten des Epic
 
 Heute zeigt die Worktree-Ansicht (`worktree-management/16`) Commits und geänderte Dateien mit Zeilenzahlen; die Git-Leiste zeigt bereits Zeilen-Diffs für den Hauptordner ([ADR 0022](../../docs/adr/0022-git-leiste-liest-und-schreibt.md)). Im Prüffluss fehlt der Vergleich des Ticket-Worktrees seit seiner Abzweigung. Nutzer weichen genau dafür auf externe Diff-Werkzeuge aus (Research UP-0003, vier Quellen) und wünschen eine gemeinsame Diff-Prüfung aller Änderungen (FR-0008, 59 Reaktionen); alle sechs geprüften Wettbewerber haben eine Diff-Ansicht (GAP-0002). Dieser Bereich schließt die Lücke so klein wie möglich: lesen und anmerken, nicht bedienen.
 
-Stand: Grilling vom 2026-12-14 abgeschlossen ([verified-delivery/01](../verified-delivery/issues/01-umfang-klaeren.md)); Entscheidungen unten. Der Bau wartet auf die Abnahme des Clickdummys ([verified-delivery/02](../verified-delivery/issues/02-clickdummy-prueffluss.md)).
+Stand: Grilling vom 2026-12-14 abgeschlossen ([verified-delivery/01](../verified-delivery/issues/01-umfang-klaeren.md)); Entscheidungen unten. Der Nutzer hat den [Clickdummy](../verified-delivery/issues/02-clickdummy-prueffluss.md) am 15.12.2026 abgenommen. Die [Aufteilung](../verified-delivery/specs/uebergabe.md) gilt für die Übergabe auf PR #68.
 
 ## Lösung
 
@@ -19,6 +19,9 @@ Stand: Grilling vom 2026-12-14 abgeschlossen ([verified-delivery/01](../verified
 3. **Diff-Ansicht im Feld** (03). Ein Klick auf eine Datei in „Geänderte Dateien“ oder „Offene Änderungen“ öffnet den Diff im Feld der Vorschau, mit Umschalter „Diff | Datei“, Zeilennummern, `+`/`−` als Zeichen (nicht nur Farbe), „Datei n von m“ mit Vor und Zurück und „Datei akzeptieren“ je Datei.
 4. **Änderungen eines Tickets** (04). Auf der Prüfseite eines Tickets (`verified-delivery/04`) öffnet sich dieselbe Liste für den Worktree des Tickets. Nur Tickets mit Worktree; ohne Worktree oder bekannte Basis sagt die Ansicht „Kein Worktree“ bzw. „Basis unbekannt“ und täuscht keine Vollständigkeit vor.
 5. **Prüfnotizen** (05). Eine Prüfnotiz bezieht sich auf ein Ticket, eine Zeile oder einen Bereich. Gespeicherte Notizen erscheinen im gemeinsamen Chat des Tickets (Q30). Ändert sich die zugehörige Zeile im Diff, steht die Notiz auf „veraltet“.
+
+6. **[Dateiprüfung](issues/06-dateien-akzeptieren.md)** trennt die Entscheidung zur Datei von der Navigation (Q69, Q70).
+7. **[Notizen im Diff](issues/07-notizen-im-diff.md)** verbindet den Editor und die Übersicht mit der lokalen Ablage aus 05.
 
 ## Nicht im ersten Schritt
 

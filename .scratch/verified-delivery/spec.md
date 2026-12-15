@@ -100,7 +100,7 @@ Herleitung und Wortlaut in [01](issues/01-umfang-klaeren.md) unter „Comments�
 ### Clickdummy, Runde 6
 
 - **Q26** Der Auftrag steht immer offen über den Kriterien. Jede Zeile beginnt links mit dem Belegstatus als Wort. Rechts davon steht das Kriterium, der zugehörige Beleg direkt darunter. Noch nicht abgehakte Kriterien heißen zusätzlich „Offen“.
-- **Q27** Ein eigener Reiter „Runbook“ gibt je Ticket eine Übersicht über alle Schritte bis zur Auslieferung, einschließlich Pull Requests, Befehlen, Deployments und manuellen Schritten ([07](issues/07-runbook.md)). Das Runbook beschreibt Schritte. Eine automatische Ausführung, eine Anbindung an einen Anbieter und die Art der Speicherung sind damit noch nicht entschieden.
+- **Q27** Ein eigener Reiter „Runbook“ gibt je Ticket eine Übersicht über alle Schritte bis zur Auslieferung, einschließlich Pull Requests, Befehlen, Deployments und manuellen Schritten ([07](issues/07-runbook.md)). Das Runbook beschreibt Schritte. Speicherung und Zugriff folgen Q72.
 
 ### Clickdummy, Runde 7
 
@@ -147,7 +147,7 @@ Herleitung und Wortlaut in [01](issues/01-umfang-klaeren.md) unter „Comments�
 - **Q53** Der aktuelle Zustand bestimmt die hervorgehobene Handlung auf der Abnahmeseite. Abweichungen führen zum Vergleich, ein geänderter Stand zum Standvergleich und den zulässigen erneuten Prüfungen. Bei ausstehender Antwort führt der Weg zum Chat, bei Nacharbeit zur nächsten Korrektur. Ein Schutzverstoß hebt „Zurückgeben …“ hervor. „Abnehmen“ erhält erst bei vollständiger Klärung Vorrang (Q52). Beide Entscheidungen bleiben für den Menschen erreichbar.
 - **Q54** Direkt sichtbar sind der Auftrag, das Review-Urteil, offene Entscheidungen und relevante Abweichungen. Die Abnahme fasst erfolgreiche Nachweise, den Prüfplan, die persönliche Dateiprüfung und optionale Vorschläge hinter aufklappbaren Überschriften zusammen. Ein gemeinsamer Grund für veraltete Belege erscheint einmal. Jede einzelne Prüfung bleibt erreichbar. Der Fortschrittsbalken zeigt den Stand ohne zusätzliche Tabstopps.
 
-Bei mehreren gleichzeitigen Befunden erprobt der Entwurf die Reihenfolge Schutzverstoß, geänderter Auftrag, fehlender oder veralteter Stand, offene Rückfrage, laufende Prüfung, Korrekturen und weitere Befunde. Die übrigen offenen Punkte bleiben sichtbar. Die Reihenfolge ist ein Vorschlag für den Nutzertest.
+Bei mehreren gleichzeitigen Befunden erprobt der Entwurf die Reihenfolge Schutzverstoß, geänderter Auftrag, fehlender oder veralteter Stand, offene Rückfrage, laufende Prüfung, Korrekturen und weitere Befunde. Die übrigen offenen Punkte bleiben sichtbar. Q77 übernimmt diese Reihenfolge für die erste Umsetzung.
 
 ### Clickdummy, Runde 14 · Geführt prüfen (2026-12-15)
 
@@ -165,7 +165,7 @@ Eine manuelle Bestätigung erfordert eine ausdrücklich beschriftete Aktion (Q60
 ### Runde 18 · Manuelle Abnahme, Belege und Bugs
 
 - **Q60** „Erfüllt“ bestätigt ein manuell prüfbares Kriterium für die aktuelle Anforderung und Fassung. Der Prüfpunkt, die Detailansicht und die Abnahme verwenden denselben Stand und nennen die manuelle Herkunft. Navigation allein bestätigt nichts. Beanstandungen und zurückgestellte Punkte bleiben erkennbar. Ausgesetzte Tests, Abweichungen und unklare Stände bleiben offen. Erst „Abnehmen“ entscheidet über das Ticket.
-- **Q61** Jeder Prüfpunkt bietet Textbelege, Screenshots und Dateien über Auswahl, Einfügen oder Ablegen. Anhänge lassen sich einzeln entfernen. Eine Datei allein bestätigt kein Kriterium. Notizen und Beanstandungen können Anhänge mitführen. Im Clickdummy bleiben sie bis zum Neuladen im Tab. Die dauerhafte Speicherung ist noch offen.
+- **Q61** Jeder Prüfpunkt bietet Textbelege, Screenshots und Dateien über Auswahl, Einfügen oder Ablegen. Anhänge lassen sich einzeln entfernen. Eine Datei allein bestätigt kein Kriterium. Notizen und Beanstandungen können Anhänge mitführen. Im Clickdummy bleiben sie bis zum Neuladen im Tab. Für die Umsetzung gilt Q73.
 - **Q62** „Bug melden“ erstellt ein eigenes offenes Ticket unter „Gemeldete Bugs“ im Feature Backlog. Es verknüpft Ursprungsticket, Punkt und Prüfstand in beide Richtungen. Erwartung und vorhandene Belege werden zur Bearbeitung übernommen. Titel und Beobachtung sind erforderlich, Schritte zur Reproduktion optional. Der Prüfpunkt gilt als beanstandet. Die Meldung startet keinen Agenten und gibt das Ursprungsticket nicht automatisch zurück.
 
 ### Runde 19 · Rückmeldung in der Detailansicht
@@ -188,6 +188,22 @@ Eine manuelle Bestätigung erfordert eine ausdrücklich beschriftete Aktion (Q60
 
 - **Q70** Nach „Datei akzeptieren“ bleiben Datei, Scrollposition und Prüfpunkt erhalten. „Akzeptiert“ nimmt die Bestätigung wieder zurück. Nur „Nächste offene Datei“ springt gezielt zur nächsten noch nicht akzeptierten Datei in der aktuellen Suche und Gruppierung, bei Bedarf wieder zum Anfang. Ohne offenen Treffer entfällt die Aktion. Dies gilt für den vollständigen und den eingebetteten Diff.
 - **Q71** „Geführt prüfen“ steht als Link in der Reiterleiste. Prüfnotizen und Runbook teilen Inhaltsbreite, Abstände und die Position der Aktion zum Hinzufügen. Das Runbook zeigt Fortschritt und Filter über der Schrittliste. Details stehen bei ausreichendem Platz rechts, sonst unter dem ausgewählten Schritt.
+
+### Übergabe an den Autopiloten · 15.12.2026
+
+Der Nutzer hat den Prototyp in Runde 23 abgenommen und die Übergabe aller 35 Aufgaben auf PR #68 bestätigt. Die Umsetzung beginnt erst nach regulärer Integration und Aktivierung im Zielordner. Der [Übergabeplan](specs/uebergabe.md) ordnet die Entscheidungen den Arbeitspaketen zu. Der Nutzertest in [25](issues/25-nutzertest.md) läuft getrennt.
+
+**Produktentscheidungen aus der Übergabe**
+
+- **Q72** Das Runbook liegt als versionierte Begleitdatei beim Ticket. Alle Statuswerte stammen zunächst aus manuellen Eingaben. Auch bei geschlossenen Tickets bleiben die Schritte über die Ticketdetails zugänglich und bearbeitbar. Keine automatische Statusabfrage und keine Ausführung.
+- **Q73** Alle Anhänge, auch Dateien zu noch nicht übergebenen Befunden, sofort unter `issues/assets/` des Features speichern. Das gilt beim Hinzufügen, unabhängig von späterer Auswahl oder Rückgabe. Der Dateiverweis gehört zum ursprünglichen Prüfpunkt und Stand. Ein Abwählen oder Abbrechen entfernt die Datei nicht. Der Versionsverlauf folgt dem regulären Projekt-Commit. Minimap führt dafür keine Git-Aktion aus. Q19 gilt weiterhin für die Texte im Ticket.
+- **Q74** Automatische unabhängige Review ist je Umgebung einschaltbar und ab Werk aus. Ohne technisch wirksamen Schreibschutz gibt es keinen Start. Keine Rückstufung auf eine schreibberechtigte Session. Das Urteil bleibt vom menschlichen Schließen getrennt.
+
+**Technische Festlegungen und Übernahme des Referenzverhaltens**
+
+- **Q75** Für den Prüfdiff gelten höchstens 5 000 Patchzeilen und 1 000 000 Bytes (`MAX_PATCH_BYTES`). Sobald eine Grenze überschritten wird oder der Patch abgeschnitten ist, gilt „Zu groß“. Nur innerhalb der freigegebenen Worktree-Grenze lesen. Git-Bedienung bleibt ausgeschlossen.
+- **Q76** Der Ticket-Chat erhält einen eigenen lokalen Ereignistyp für Notizen und Korrekturen. Ein Ereignis hat keine Empfänger und ist keine sendbare Nachricht. Adressierte Inbox-Nachrichten behalten ihren Vertrag. Ein stabiler Verweis aus Umgebung, Ticket und Thread wird beim Öffnen gegen den registrierten Hauptordner aufgelöst. Die Nacharbeit erhält bei gewählter Verknüpfung den damaligen Verlauf über einen geprüften Lesezugang. Keine lokalen Absolutpfade oder Zugangsdaten ins Ticket schreiben. Bei fehlender Zuordnung die Quelle als nicht verfügbar kennzeichnen.
+- **Q77** Die in Q53 beschriebene Priorität ist der Ausgangspunkt für die Umsetzung. Bei der Dateiprüfung gilt Q70. Eine manuelle Angabe ohne Commit zählt nicht als aktuelle automatische Prüfung. „braucht dich“ bleibt am Backlog vorrangig vor der Zahl der Prüfungen. Beendete Sessions erhalten keinen Chip. Alttickets bleiben einzeln prüfbar, auch ohne Beleg oder bekannten Worktree. Keine Sammelabnahme.
 
 ## Runde 12 · Was wir mit Nutzern prüfen wollen
 
@@ -227,4 +243,4 @@ User Stories US01 (Prüfen) und US02 (Abnehmen) der Recherche gehören in dieses
 
 ## Tickets
 
-[issues/](issues/)
+[Tickets](issues/) und [Umsetzungsreihenfolge](specs/uebergabe.md).

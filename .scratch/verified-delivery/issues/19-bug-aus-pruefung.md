@@ -1,0 +1,23 @@
+# 19: Verknüpften Bug aus einem Prüfpunkt erstellen
+
+**What to build:** Aus der Führung ein separates Bug-Ticket mit reproduzierbarem Bezug zum Original anlegen.
+
+Plan: [Prüfen und Abnehmen](../spec.md), Q61, Q62, Q66, Q73. [Übergabe und Prüfwege](../../verified-delivery/specs/uebergabe.md).
+
+**Type:** task
+
+**Blocked by:** 18
+
+**Status:** ready-for-agent
+
+## Abnahmekriterien
+
+- [ ] „Bug melden“ übernimmt Punkt, Prüfstand, erwartetes Verhalten und Anhänge. Titel und Beobachtung sind nach Trimmen erforderlich. Schritte sind optional. Fehler direkt am Feld benennen.
+- [ ] Über die vorhandene Bug-Erstellung eine neue Nummer im Feature des Ursprungstickets vergeben. Den neuen Bug als needs-triage unter „Gemeldete Bugs“ zeigen und beide Seiten navigierbar verknüpfen.
+- [ ] Das neue Ticket referenziert bestehende Assets ohne Duplikate. Bei Erfolg den Prüfpunkt wie angekündigt beanstanden. Zurücknehmen erhält Ticket und Notiz. Kein automatischer Start und keine Rückgabe.
+- [ ] Tests für Doppelklick, Schreibkonflikt, Quellbezug nach Neustart und Rücksprung zum richtigen Punkt. Bei Fehler bleibt der Entwurf erhalten.
+- [ ] Ein Bug hält die Verknüpfung zu Ticket und Prüfpunkt, auch wenn die Beanstandung zurückgenommen wird. Die Rücknahme hebt die Vorauswahl für den Nacharbeitsauftrag auf.
+
+## Comments
+
+- 2026-12-15 · Übergabe an den Autopilot nach Nutzerfreigabe. Die Blocker gelten bis zum Abschluss im Hauptordner.

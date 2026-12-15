@@ -1,19 +1,23 @@
 # 10: Prüfung direkt am Kriterium wiederholen
 
-**What to build:** Die Prüfseite bietet je nach vereinbarter Prüfung den passenden Weg über Workflow oder Studio an (Q37, Q41).
+**What to build:** Vereinbarte Prüfungen am Kriterium wiederholen und veraltete Nachweise gemeinsam für den aktuellen Stand prüfen. Die automatische Ausführung folgt in 24, die visuelle Gegenüberstellung in 23.
+
+Plan: [Prüfen und Abnehmen](../spec.md), Q37, Q41, Q63. [Übergabe und Prüfwege](../../verified-delivery/specs/uebergabe.md).
 
 **Type:** task
 
-**Blocked by:** 02, 04
+**Blocked by:** 16, 04
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Abnahmekriterien
 
-- [ ] Der Nutzer kann direkt am Kriterium einen vorgesehenen Test wiederholen, den Prüftab öffnen oder den visuellen Vergleich starten, ohne einen Befehl zusammensuchen zu müssen.
-- [ ] Für den Vergleich gelten die freigegebene Entwurfsfassung, derselbe Zustand und dieselbe Fenstergröße. Die bestehenden Freigaben von Workflow und Studio bleiben wirksam.
+- [ ] Für ein Kriterium einen freigegebenen Workflow oder den Studio-Prüftab aus dem Plan öffnen. Workflow-ID und Stand gebunden aus dem Plan lesen, keinen Freitextbefehl aus dem Ticket ausführen. Die Freigabegrenzen beider Dienste gelten auch bei Wiederholung.
 - [ ] Das Ergebnis ist dem Kriterium und der geprüften Fassung zugeordnet. Ein abgebrochener, fehlender oder veralteter Nachweis führt nicht zu „Nachgewiesen“.
-- [ ] Vereinbarte und freigegebene Prüfungen laufen vor der menschlichen Abnahme im Hintergrund. Laufende und ausstehende Ergebnisse sind sichtbar. Eine fehlende Freigabe wird nicht umgangen (Q48).
-- [ ] Der Vergleich bietet die drei Ansichten nebeneinander, mit verschiebbarem Regler und mit markierten Unterschieden. Die Umsetzung kann im Prüftab interaktiv überprüft werden (Q50).
+- [ ] Der Standvergleich benennt betroffene Kriterien und zeigt laufende und abgeschlossene Wiederholungen getrennt vom Gesamtfortschritt (Q63).
+- [ ] Tests mit kontrollierten Ergebnissen für zwei veraltete von sechs Kriterien. Der Standvergleich benennt vorherige und aktuelle Fassung. Zwei Erfolge lassen die übrigen vier unverändert. Fehlende Freigabe, Fehlschlag, Abbruch und Fassungswechsel getrennt prüfen.
+- [ ] Ein wiederholbarer Beleg führt aus der Übersicht direkt zum zugehörigen Workflow oder Prüftab. Die Ausführung verwendet die beim Start freigegebene Fassung.
 
 ## Comments
+
+- 2026-12-15 · Übergabe an den Autopilot nach Nutzerfreigabe. Die Blocker gelten bis zum Abschluss im Hauptordner.

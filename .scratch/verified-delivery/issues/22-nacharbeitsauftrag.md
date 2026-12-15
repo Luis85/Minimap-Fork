@@ -1,0 +1,25 @@
+# 22: Nacharbeitsauftrag aus der Prüfung zusammenstellen
+
+**What to build:** Den Rückgabedialog um eine bearbeitbare Zusammenstellung aus Beanstandungen, Bugverweisen, Belegen und Notizen erweitern.
+
+Plan: [Prüfen und Abnehmen](../spec.md), Q19, Q22, Q24, Q32, Q51, Q67, Q73, Q76. [Übergabe und Prüfwege](../../verified-delivery/specs/uebergabe.md).
+
+**Type:** task
+
+**Blocked by:** 08, 19, 21
+
+**Status:** ready-for-agent
+
+## Abnahmekriterien
+
+- [ ] „Umfang anpassen“ zeigt die vorausgewählten Beanstandungen, Bugs, zugehörigen Belege und Entwürfe. Der bearbeitete Auftrag bleibt bei Auswahländerungen erhalten. Nur die bestätigte Auswahl gelangt in den Kommentar. Die Chatverknüpfung ist optional und der Sessionstart am Knopf erkennbar (Q67).
+- [ ] Die Rückgabe bietet den gesamten Inbox-Chat als Kontext an (Q32, [08](08-pruefchat.md)). Ausgewählte Notiztexte und der Verweis auf den Verlauf sind gesondert sichtbar. Der Verweis bleibt aus dem Ticket erreichbar.
+- [ ] Die Rückgabe verknüpft auf Wunsch den ganzen Chat. Sie macht deutlich, dass die Verknüpfung auch frühere Fassungen umfasst. Wer eine Notiz abwählt, kann die Verknüpfung separat bestätigen. Die Vorlage „Nacharbeit“ kann dem gespeicherten Verweis folgen.
+- [ ] Nur explizit ausgewählte Inhalte gelangen in Kommentar und Auftragsvorschau. Gewöhnliche Notizen und gesamter Chat sind optional. Zugehörige Belege bei Abwahl entfernen, solange keine weitere Auswahl sie benötigt. Bereits gespeicherte Dateien bleiben bestehen.
+- [ ] Bei Chatwechsel, Abbruch der Sessionerstellung oder Textänderungen bleiben Auswahl und eigener Auftrag nachvollziehbar. Kein automatisches Überschreiben des editierten Textes. Der Knopf nennt den beabsichtigten Sessionstart.
+- [ ] E2E mit Beanstandung, verknüpftem Bug, Screenshot, normaler Notiz und Entwurf. Gegenprobe ohne Chat und ohne Session. Vorschau, Kommentar, Übergabe und Auswahl des historischen Stands vergleichen.
+- [ ] Tests prüfen den Einstieg aus Detail und Führung sowie die Rücknahme einer Beanstandung bei zusätzlicher normaler Notiz. Das unveränderte Quellticket bleibt bei abgebrochener Rückgabe in der Prüfspalte.
+
+## Comments
+
+- 2026-12-15 · Übergabe an den Autopilot nach Nutzerfreigabe. Die Blocker gelten bis zum Abschluss im Hauptordner.
