@@ -24,6 +24,8 @@ const status = computed(() => t.value.workflow.board.reviewDecision)
             {{ 'kind' in item ? words.kind[item.kind] : words.outcome[item.outcome] }}</span
           >
           <code v-if="item.commit"> · {{ item.commit.slice(0, 8) }}</code>
+          <span v-if="item.reuse === 'unchanged'"> · {{ words.reused }}</span>
+          <span v-else-if="item.reuse === 'missing' || item.reuse === 'incomplete'"> · {{ words.basisMissing }}</span>
           <span class="evidence">{{ item.text }}</span>
         </p>
         <ReviewCheckActions :repeats="repeats" :row="row" />

@@ -8,6 +8,7 @@ import type { AbsolutePath } from '../../../shared/brands'
 import type { RunControl, RunStart, RunReason, MonitoredRun } from '../../../shared/contract/workflow-runs'
 import type { EffectPlan } from '../../../shared/workflows/effects'
 import { inputs } from './inputs'
+import { ruleBasis } from './rule-basis'
 import { createChildCalls } from './children'
 import type { EngineEvent } from '../../../shared/workflows/engine'
 import type { Page } from '../../ports/page'
@@ -83,6 +84,7 @@ export function createRunMonitor(parts: Parts) {
         ? parts.authority(input)
         : { allowed: false, connected: false, level: 'read-only' }
   })
+  const rules = ruleBasis(environment, runs, library, policy)
   const children = createChildCalls({
     library,
     policy,
@@ -189,6 +191,7 @@ export function createRunMonitor(parts: Parts) {
       runs.start(doc.definition, crypto.randomUUID(), fields, undefined, plan, undefined, undefined, input),
       page
     )
+    if ('runId' in started) rules.remember(started.runId, doc.definition)
     if (!automatic && 'runId' in started) parts.manualRepeat?.(input.path)
     return started
   }
@@ -252,6 +255,7 @@ export function createRunMonitor(parts: Parts) {
     preview,
     start,
     repeat,
+    basis: rules.basis,
     control,
     testService: createServiceTests({ preview, library, runs, policy, delivery, containsSecret: secrets.contains }),
     saveSecret,
