@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 32: Eigene Erkenntnis ins Feedback eines Entwurfs übernehmen
 
 **What to build:** Aus ausgewählten Notizen eine eigene Erkenntnis formulieren und nur diesen Text an den aktiven Clickdummy-Stand übergeben.
@@ -24,3 +28,5 @@ Technischer Einstieg ist `src/renderer/src/stores/studio-ideas.ts` im Stand von 
 ## Comments
 
 15.12.2026 · Übergabe an den Autopilot nach Prüfung von Umfang, Abhängigkeiten und Abnahmekriterien. Referenz für den Entwurf ist der Clickdummy bei `a092c22d9`.
+
+15.12.2026 · `abd059216`, `7e3b5af0b`, `591a98b2e`. 37 gezielte Tests bestanden. · gebaut in Welle 3, Prüfung am Ende.

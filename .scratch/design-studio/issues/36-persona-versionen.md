@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 36: Persona-Entwürfe freigeben, vergleichen und wieder aufgreifen
 
 **What to build:** Die kreative Leitung arbeitet lokal an einer neuen Persona-Fassung. Erst ihre Freigabe veröffentlicht Profil, Annahme, Vertrauensgrad und Entscheidungsgrund im Projekt.
@@ -24,3 +28,5 @@ Den Speicherweg aus 30 um eine abwärts lesbare Historie je stabiler Persona-ID 
 ## Comments
 
 15.12.2026 · Übergabe an den Autopilot. Die Auswahl zwischen KI-Vorschlägen ist kein Bestandteil dieses Tickets.
+
+15.12.2026 · `1ba1007be`, `7e38a37c5`, `ea8c97d41`. 22 gezielte Tests bestanden. · gebaut in Welle 3, Prüfung am Ende.
