@@ -1,3 +1,4 @@
+import type { SessionId } from '../../shared/brands'
 import { composeSessionParts } from './aggregate-sessions'
 import { targets } from '../../shared/provider-settings'
 import { pathPlatformFor } from '../../shared/path-containment'
@@ -112,7 +113,10 @@ export function automaticTurns(
   own({ dispose: () => abort.abort() })
   return {
     turnSignal: abort.signal,
-    turnOwnership,
+    reserveTurn(id: SessionId) {
+      const lease = turnOwnership.reserve(id)
+      return lease && { dispose: () => lease.release(true) }
+    },
     turnsFor(id: string) {
       const turns = providers.resolve(id)?.turns
       return turns && policy.turns(turns, id)

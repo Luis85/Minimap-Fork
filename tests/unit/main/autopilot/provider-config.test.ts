@@ -47,6 +47,8 @@ describe('Autopilot-Konfiguration mit Anbieter-Wahl', () => {
     const runClaude = vi.fn<ClaudeProcess['runClaude']>(started)
     const { deps } = startDependencies(runClaude)
     const sessionId = sid('55555555-ffdc-450c-b141-053dd203c54b')
+    const dispose = vi.fn()
+    deps.reserveTurn = vi.fn(() => ({ dispose }))
     deps.turnsFor = (id) =>
       id === 'gemini'
         ? {
@@ -62,6 +64,25 @@ describe('Autopilot-Konfiguration mit Anbieter-Wahl', () => {
       model: 'gemini-4-neon-high'
     })
     expect(result).toEqual({ sessionId, worktree })
+    expect(deps.reserveTurn).toHaveBeenCalledWith(sessionId)
+    expect(dispose).toHaveBeenCalledOnce()
     expect(runClaude).not.toHaveBeenCalled()
+  })
+
+  it('bricht bei einer bereits belegten Gesprächs-ID ab und verknüpft das Ticket nicht', async () => {
+    const { deps } = startDependencies(vi.fn<ClaudeProcess['runClaude']>(started))
+    deps.reserveTurn = () => undefined
+    let aborted = false
+    deps.turnsFor = () => ({
+      async *startTurn(_input, signal) {
+        yield { kind: 'session-bound', sessionId: sid('belegt') }
+        aborted = signal.aborted
+        yield { kind: 'result', decision: { kind: 'no_reply' } }
+      }
+    })
+    const result = await startTicketUnattended(deps, environment, TICKET, { provider: 'gemini' })
+    expect(aborted).toBe(true)
+    expect(result).toMatchObject({ reason: 'start-failed' })
+    expect(result).not.toHaveProperty('sessionId')
   })
 })

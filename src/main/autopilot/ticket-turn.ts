@@ -3,12 +3,12 @@ import { sessionIdFrom, type AbsolutePath, type SessionId } from '../../shared/b
 import type { TurnEvent } from '../../shared/agent-provider'
 import type { StartInput } from '../../shared/sessions/provider-io'
 import type { AgentTurns } from '../ports/agent-provider'
-import type { SessionOwnership, WriterLease } from '../providers'
+import type { Disposable } from '../ports/disposable'
 
 export interface TicketTurns {
   turnsFor?(instanceId: string): AgentTurns | undefined
   turnSignal?: AbortSignal
-  turnOwnership?: SessionOwnership
+  reserveTurn?(id: SessionId): Disposable | undefined
 }
 
 /** Kein Fenster muss eine PTY öffnen. Nur die vom Anbieter bestätigte ID darf ins Ticket. */
@@ -41,22 +41,22 @@ export async function ticketTurn(
     },
     signal
   )
-  return finishTurn(events, abort, signal, deps.turnOwnership)
+  return finishTurn(events, abort, signal, deps.reserveTurn)
 }
 
 async function finishTurn(
   events: AsyncIterable<TurnEvent>,
   abort: AbortController,
   signal: AbortSignal,
-  ownership?: SessionOwnership
+  reserve?: TicketTurns['reserveTurn']
 ) {
   let bound: SessionId | undefined
-  let lease: WriterLease | undefined
+  let lease: Disposable | undefined
   function bind(id: SessionId) {
     if (bound) return abort.abort()
     bound = id
-    lease = ownership?.reserve(id)
-    if (ownership && !lease) abort.abort()
+    lease = reserve?.(id)
+    if (!lease) abort.abort()
   }
   try {
     for await (const event of events) {
@@ -67,6 +67,6 @@ async function finishTurn(
     }
   } finally {
     abort.abort()
-    lease?.release(true)
+    lease?.dispose()
   }
 }
