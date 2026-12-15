@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 227: macOS entlasten, WebKit nur auf macOS
@@ -14,9 +14,14 @@ stage: build
 
 ## Abnahmekriterien
 
-- [ ] Je Push laufen in `checks.yml` höchstens 2 volle macOS-Jobs; Node 26 prüft nur Typen und Unit-Tests.
-- [ ] `windows-web` startet kein WebKit.
-- [ ] Die Typprüfung setzt `NODE_OPTIONS=--max-old-space-size=…` (oder Gleichwertiges) auf allen Systemen.
-- [ ] `docs/electron-testing.md` nennt, wo WebKit geprüft wird.
+- [x] Je Push laufen in `checks.yml` höchstens 2 volle macOS-Jobs; Node 26 prüft nur Typen und Unit-Tests.
+- [x] `windows-web` startet kein WebKit.
+- [x] Die Typprüfung setzt `NODE_OPTIONS=--max-old-space-size=…` (oder Gleichwertiges) auf allen Systemen.
+- [x] `docs/electron-testing.md` nennt, wo WebKit geprüft wird.
 
 ## Comments
+
+Geprüft am 15.12.2026 im Worktree `ci-tempo-1` (Branch `feature/ci-tempo-1`): `npm run format:check`, `npm run check:fast`, `npx vitest run tests/unit/scripts`, `npm run quality:change -- --base d9661abc2` grün; YAML mit `@action-validator/cli` geprüft. `npm run check` scheiterte nur an 5 Unit-Tests ohne Bezug zur Änderung (`setup.test.ts` Timeout, `App.test.ts` Tastenkürzel, `EndedList.test.ts`, `tests/lint/reichweite-der-shells.test.ts`), die einzeln grün liefen (Last durch andere Sessions); `build`, `budget` und `quality` danach grün, `fallow health` dabei ohne gemessene Coverage. Kein CI-Lauf: nichts gepusht.
+
+- Unit-Tests in `tests/unit/scripts/ci-workflows.test.ts` prüfen Matrix, Bedingungen und Chromium-only.
+- `windows-web` baut das Addon nicht mehr (`dev:web` braucht es nicht).
