@@ -377,7 +377,7 @@ export function createWorktrees({ appData, rootsChanged, ...parts }: WorktreesPa
     return [...new Set([...paths, ...(fresh.get(environmentPath) ?? [])])]
   }
 
-  const { details, diff, forget } = createWorktreeReview(sources, memory, rootsOf)
+  const { details, diff, reviewText, forget } = createWorktreeReview(sources, memory, rootsOf)
 
   function setRoots(owner: WorktreesOfWindow, environmentPath: string, paths: string[] | undefined): void {
     const before = rootsOf(environmentPath)
@@ -516,6 +516,7 @@ export function createWorktrees({ appData, rootsChanged, ...parts }: WorktreesPa
     /** Was die Ansicht des Worktrees `path` (oder mit `null` des Hauptordners) zeigt (worktree-management/16). */
     details,
     diff,
+    reviewText,
     /**
      * Die Datei `file` im Worktree `path` zum Öffnen mit dem Programm des Systems,
      * nur wenn das Fenster den Worktree kennt (`worktreeFileToOpen`); sonst nichts.

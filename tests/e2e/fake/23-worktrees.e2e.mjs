@@ -170,6 +170,21 @@ nordlicht(({ openProject }) => {
           },
           {
             args: [
+              '--literal-pathspecs',
+              'diff',
+              '--no-color',
+              '--no-ext-diff',
+              '--no-textconv',
+              '-M',
+              `main...${branch}`,
+              '--',
+              'src/karte.ts'
+            ],
+            cwd: project,
+            stdout: '@@ -1 +1 @@\n-alt\n+neu\n'
+          },
+          {
+            args: [
               'diff',
               '--no-color',
               '--no-ext-diff',
@@ -202,6 +217,10 @@ nordlicht(({ openProject }) => {
       await expect(find('.head', facts)).toHaveText('bbbbbbbb')
       await expect(facts).toHaveText(/1 Commit zurück/)
       await expect(find('.folder', facts)).toHaveText(gitPath(worktree))
+      await find('.worktree-files button.file-row', details).click()
+      await expect(find('.review .navigation')).toHaveText(/Datei 1 von 1/)
+      await expect(find('.review .added .text')).toHaveText('neu')
+      await expect(find('.review .removed .text')).toHaveText('alt')
     })
 
     test('„Zusammenführen …“ startet die Vorlage „Worktree zusammenführen“ im Worktree (worktree-management/10)', async () => {

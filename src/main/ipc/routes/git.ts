@@ -35,6 +35,7 @@ interface WorktreeRouteParts {
     | 'rootsOf'
     | 'details'
     | 'diff'
+    | 'reviewText'
     | 'fileIn'
     | 'fileForPreview'
     | 'cleanUpPreview'
@@ -113,6 +114,10 @@ export function routeGit(
       if (!environment || (path !== environment.path && !worktrees.rootsOf(environment.path).includes(path)))
         return { ok: false, reason: 'unknown' }
       return (await shell.openPath(path)) === null ? { ok: true } : { ok: false, reason: 'failed' }
+    },
+    worktreeText: async (input, sender) => {
+      const root = registry.environmentOf(sender)?.path
+      return root ? worktrees.reviewText(root, input) : { reason: 'unknown-worktree' as const }
     },
     worktreeDiff: async (input, sender) => {
       const environment = registry.environmentOf(sender)

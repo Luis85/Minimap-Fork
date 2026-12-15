@@ -70,6 +70,22 @@ async function branchDiff(
   return fromGit(await cli.branchPatch(repo, base, branch, change.from ? [file, change.from] : [file]))
 }
 
+/** Kontext und Dateiansicht nur für denselben Worktree und einen freigegebenen Pfad. */
+export async function readWorktreeText(
+  { path, file, source }: WorktreeDiffRequest,
+  snapshot: ReviewSnapshot | undefined,
+  files: Sources['files']
+) {
+  if (!snapshot?.id || (await files.directoryId(path)) !== snapshot.id) return { reason: 'unknown-worktree' } as const
+  const list = source === 'committed' ? snapshot.files : snapshot.uncommitted
+  const change = list?.find((row) => row.path === file)
+  if (!change || change.change === 'deleted' || !reviewPath(file)) return unreadable
+  const answer = await files.readReviewFile?.(path, file, MAX_PATCH_BYTES)
+  if (!answer) return unreadable
+  if ('text' in answer && !withinLimit(answer.text, MAX_LINES)) return large
+  return answer
+}
+
 export async function readWorktreeDiff(
   repo: string,
   { path, file, source }: WorktreeDiffRequest,

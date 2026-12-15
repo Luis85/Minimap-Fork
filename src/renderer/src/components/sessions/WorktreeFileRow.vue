@@ -2,13 +2,14 @@
 /**
  * Eine Datei in der Ansicht eines Worktrees (worktree-management/16): Pfad, bei
  * Umbenennung `alt → neu`, die Art als Wort, die Vormerkung und die Zeilen.
- * Mit einem Ziel ein Knopf, der sie öffnet; eine gelöschte bleibt Text.
+ * Mit einem Ziel ein Knopf, der sie öffnet; gelöschte Dateien haben nur den Diff.
  */
 import { computed } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import type { FileRow } from '../../sessions/worktree-details'
 
-const props = defineProps<{ row: FileRow }>()
+const props = defineProps<{ row: FileRow; review?: boolean }>()
+const enabled = computed(() => !!props.row.target || props.review)
 const emit = defineEmits<{ open: [] }>()
 
 const t = useMessages()
@@ -18,11 +19,11 @@ const counted = computed(() => (props.row.lines === 'binary' ? undefined : props
 
 <template>
   <component
-    :is="row.target ? 'button' : 'span'"
-    :type="row.target ? 'button' : undefined"
+    :is="enabled ? 'button' : 'span'"
+    :type="enabled ? 'button' : undefined"
     class="file-row"
-    :class="{ openable: !!row.target }"
-    @click="row.target && emit('open')"
+    :class="{ openable: enabled }"
+    @click="enabled && emit('open')"
   >
     <span class="path truncate">
       <template v-if="row.from"
