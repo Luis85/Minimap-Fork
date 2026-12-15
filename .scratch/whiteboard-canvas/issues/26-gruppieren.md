@@ -13,7 +13,8 @@
 - [ ] Die Mehrfachauswahl bietet „Gruppieren“ in der Auswahlleiste, über „…“, per Rechtsklick und per Strg bzw. ⌘ + G. Einzelne Elemente bieten diese Aktion nicht an.
 - [ ] Ein Klick auf ein Mitglied wählt die Gruppe. Eine gemeinsam verschobene Auswahl bewegt jedes Mitglied genau einmal und lässt nicht gewählte Elemente im Zwischenraum an ihrem Ort.
 - [ ] Die Gruppe entsteht ohne Eingabe. Ein optionaler Titel ist per Doppelklick, F2, Stiftsymbol oder Kontextmenü bearbeitbar und kann geleert werden. Die Gruppe hat kein Inhaltsfeld. Umbenennen verändert keine enthaltenen Texte.
-- [ ] Ziehen am Gruppentitel oder am Auswahlrand bewegt die Mitglieder gemeinsam. Acht Griffe und die numerische Größenangabe skalieren die Auswahl samt Abständen. Verbindungen folgen und die übrigen Elemente bleiben stehen.
+- [ ] Ziehen am Gruppentitel oder am Auswahlrand bewegt die Mitglieder gemeinsam. Eine zuvor angepasste Begrenzung wandert mit.
+- [ ] Alle acht Griffe und die numerische Größenangabe ändern ausschließlich die Begrenzung. Positionen, Maße, Abstände, Verbindungen und Zugehörigkeit bleiben auch beim Verkleinern unverändert. Abbruch und Rückgängig stellen nur die Begrenzung wieder her.
 - [ ] Rahmenstil, Rahmenfarbe und Hintergrund lassen sich getrennt einstellen und entfernen. Die Formatierung der Mitglieder bleibt erhalten.
 - [ ] Entfernen per Symbol, Kontextmenü oder Entf fragt nach dem Umfang. Die sichere Vorauswahl entfernt nur die Gruppe. Abbruch verändert nichts. Erst ausdrückliche Auswahl entfernt auch die Inhalte vom Board. Verknüpfte Quellen bleiben erhalten.
 - [ ] „Gruppierung aufheben“ ist an beiden Stellen und mit Strg bzw. ⌘ + Umschalt + G erreichbar. Untergruppen, Koordinaten und Verbindungen bleiben erhalten.

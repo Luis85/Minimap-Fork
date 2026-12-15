@@ -2329,10 +2329,10 @@ article.has-tags .card-meta{margin:4px 12px 0;line-height:18px}
 .source-foot{border-top:1px solid var(--line);padding-top:6px;justify-content:space-between}
 .source-ghost{display:grid;place-items:center;overflow:hidden;padding:10px;border:1px dashed var(--accent);background:var(--selected);border-radius:var(--radius-m)}
 .group-halo{position:absolute;pointer-events:none;border:1px dashed var(--accent);border-radius:var(--radius-m);z-index:2}
-.wall .node-group-name{position:absolute;display:flex;align-items:center;gap:4px;padding:1px 5px;line-height:20px;transform-origin:top left;transform:scale(calc(1 / var(--z))) translateY(-33px);pointer-events:auto;font-size:12px;font-weight:600;color:var(--muted);max-width:260px;cursor:pointer;z-index:3}
+.wall .node-group-name{position:absolute;display:flex;align-items:center;gap:4px;padding:1px 5px;line-height:20px;transform-origin:top left;pointer-events:auto;font-size:12px;font-weight:600;color:var(--muted);max-width:260px;z-index:3}
 .wall .node-group-name .ui-icon{width:14px;height:14px}
 .wall:is(.tiny,.marquee,.moving,.pen,.edge) .node-group-name{display:none}
-.wall .node-group-name{cursor:grab;touch-action:none}
+.wall .node-group-name{cursor:grab;touch-action:none;transform:scale(calc(1 / var(--z))) translate(var(--label-x,0px),var(--label-y,-33px))}
 .wall.dragging .node-group-name{cursor:grabbing}
 .wall .group-halo{pointer-events:none}
 .wall:not(.hand,.pen,.edge,.place,.moving) .group-halo>i{position:absolute;pointer-events:auto;cursor:grab}
@@ -2379,7 +2379,7 @@ article.has-tags .card-meta{margin:4px 12px 0;line-height:18px}
 .statusbar .jump-action{display:flex;align-items:center;gap:4px}
 @media(max-width:850px){.statusbar .jump-action .ui-icon{display:none}}
 
-.group-halo{--s:1;--z:1}
+.group-halo{--s:1;--z:1;z-index:6}
 .wall:not(.resizing,.pen,.edge,.hand,.moving,.place) .group-halo>.resize-point{display:flex;pointer-events:auto}
 .wall .group-surface{position:absolute;pointer-events:none;z-index:-1;outline:none}
 .wall .node-group-name{user-select:none;touch-action:none}
@@ -7128,6 +7128,15 @@ function properties(b) {
 function placeBar(b) {
   const wall = $('.wall')
   if (!wall) return
+  const controls = $('.canvas-bars > .tools:first-child').getBoundingClientRect()
+  const viewport = wall.getBoundingClientRect()
+  for (const label of wall.querySelectorAll('.node-group-name')) {
+    const surface = label.previousElementSibling.getBoundingClientRect()
+    const above = surface.top - 33
+    const minLeft = above < controls.bottom + 5 ? controls.right + 8 : viewport.left + 60
+    label.style.setProperty('--label-x', Math.max(0, minLeft - surface.left) + 'px')
+    label.style.setProperty('--label-y', Math.max(-33, viewport.top + 6 - surface.top) + 'px')
+  }
   wall.querySelector('.group-halo')?.remove()
   const bar = $('.quick-bar')
   if (!bar) return
@@ -7135,9 +7144,16 @@ function placeBar(b) {
     ids = selection(v)
   const r = wall.getBoundingClientRect(),
     [w, h] = area()
-  const rects = ids
-    .map((i) => wall.querySelector('[data-index="' + i + '"]')?.getBoundingClientRect())
-    .filter(Boolean)
+  const grouped = isNodeGroup(b, ids)
+  const rects = grouped
+    ? [
+        wall
+          .querySelector('.group-surface[data-group-id="' + nodeGroupId(b.notes[ids[0]]) + '"]')
+          ?.getBoundingClientRect(),
+      ].filter(Boolean)
+    : ids
+        .map((i) => wall.querySelector('[data-index="' + i + '"]')?.getBoundingClientRect())
+        .filter(Boolean)
   if (!rects.length && v.edge != null) {
     const wire = wall.querySelector('.wire-group[data-a="edgeEdit:' + v.edge + '"] .wire')
     if (wire) rects.push(wire.getBoundingClientRect())
@@ -7154,15 +7170,15 @@ function placeBar(b) {
     bottom = Math.max(...rects.map((r) => r.bottom)) - r.top
   bar.hidden = right < 0 || left > w || bottom < 0 || top > h || v.zoom < 0.35
   if (bar.hidden) return
-  if (isNodeGroup(b, ids)) {
+  if (grouped) {
     const halo = document.createElement('div')
     halo.className = 'group-halo'
     halo.innerHTML = '<i></i><i></i><i></i><i></i>' + handles()
     Object.assign(halo.style, {
-      left: left - 8 + 'px',
-      top: top - 8 + 'px',
-      width: right - left + 16 + 'px',
-      height: bottom - top + 16 + 'px',
+      left: left + 'px',
+      top: top + 'px',
+      width: right - left + 'px',
+      height: bottom - top + 'px',
     })
     wall.append(halo)
   }
@@ -7465,9 +7481,12 @@ function canvasMenu(target, point) {
   }
   if (!edge && !node && !groupTitle && !target.closest('.group-halo')) {
     const ids = selection(v)
-    const rects = ids
-      .map((i) => $('.wall [data-index="' + i + '"]')?.getBoundingClientRect())
-      .filter(Boolean)
+    const rects =
+      isNodeGroup(b, ids) && $('.group-halo')
+        ? [$('.group-halo').getBoundingClientRect()]
+        : ids
+            .map((i) => $('.wall [data-index="' + i + '"]')?.getBoundingClientRect())
+            .filter(Boolean)
     const within =
       ids.length > 1 &&
       point &&
@@ -7907,35 +7926,21 @@ function dimensions(b, i) {
     },
   )
 }
-function nodeElement(item, index, v) {
-  const template = document.createElement('template')
-  template.innerHTML = nodeCard(item, index, v)
-  return template.content.firstElementChild
+// Der Rahmen folgt der Gruppe beim Verschieben, hat aber eigene Maße.
+function groupBox(notes) {
+  const [x, y, w, h] = bounds({ notes, lines: [] }, false)
+  const rect = notes[0].groupStack.at(-1).rect
+  return rect ? [x + rect.dx, y + rect.dy, rect.w, rect.h] : [x - 12, y - 12, w + 24, h + 24]
 }
 function groupGeometry(b, ids) {
-  const group = combinedGroup(b, ids)
-  const nodes = group.nodes.map(({ n, size }) => ({ n, size, rect: box(n) }))
-  const [x, y, w, h] = bounds({ notes: ids.map((i) => b.notes[i]), lines: [] })
+  const notes = ids.map((i) => b.notes[i])
+  const [x, y, w, h] = groupBox(notes)
+  const [originX, originY] = bounds({ notes, lines: [] }, false)
   const frame = { kind: 'group', x: x / 9, y: y / 6, w, h }
-  const included = new Set(nodes.map((item) => item.n))
+  const included = new Set(notes)
   function apply(nx, ny, width, height) {
-    const sx = width / w,
-      sy = height / h
-    for (const {
-      n,
-      size,
-      rect: [left, top, nw, nh],
-    } of nodes) {
-      n.x = (nx + (left - x) * sx) / 9
-      n.y = (ny + (top - y) * sy) / 6
-      n.size = size * Math.min(sx, sy)
-      if (!n.folded) {
-        n.w = (nw * sx) / n.size
-        n.h = (nh * sy) / n.size
-      }
-    }
-    for (const { line, points } of group.paths)
-      points.forEach(([a, c], i) => (line[i] = nx + (a - x) * sx + ',' + (ny + (c - y) * sy)))
+    const rect = { dx: nx - originX, dy: ny - originY, w: width, h: height }
+    for (const n of notes) n.groupStack.at(-1).rect = rect
   }
   return { frame, included, apply }
 }
@@ -8016,12 +8021,6 @@ function resizeNode(b, wall, e, node, i, dir, geometry = null) {
       })
       if (geometry) {
         geometry.apply(n.x * 9, n.y * 6, width, height)
-        for (const item of geometry.included) {
-          const index = b.notes.indexOf(item)
-          wall
-            .querySelector('[data-index="' + index + '"]')
-            ?.replaceWith(nodeElement(item, index, v))
-        }
         updateGroupVisuals(b)
         placeBar(b)
       } else
@@ -8108,7 +8107,7 @@ function renameSelection(b, frame) {
     },
   )
 }
-function nodeGroupLabels(b) {
+function groupRegions(b) {
   const groups = new Map()
   b.notes.forEach((n, i) => {
     const key = nodeGroupId(n)
@@ -8118,21 +8117,27 @@ function nodeGroupLabels(b) {
   })
   return [...groups.values()]
     .filter((ids) => ids.length > 1)
-    .map((ids) => {
+    .map((ids) => ({ ids, rect: groupBox(ids.map((i) => b.notes[i])) }))
+}
+function nodeGroupLabels(b) {
+  return groupRegions(b)
+    .map(({ ids, rect }) => {
       const group = b.notes[ids[0]].groupStack.at(-1)
       const name = group.title || 'Gruppe'
-      const [x, y, w, h] = bounds({ notes: ids.map((i) => b.notes[i]), lines: [] })
+      const [x, y, w, h] = rect
       return (
-        '<div class="group-surface" data-node-group="' +
+        '<div class="group-surface" data-group-id="' +
+        group.id +
+        '" data-node-group="' +
         ids[0] +
         '" style="left:' +
-        (x - 12) +
+        x +
         'px;top:' +
-        (y - 12) +
+        y +
         'px;width:' +
-        (w + 24) +
+        w +
         'px;height:' +
-        (h + 24) +
+        h +
         'px;' +
         textSurface(group) +
         '"></div>' +
@@ -9075,7 +9080,7 @@ function area() {
   const wall = $('.wall')
   return [wall.clientWidth - (S.panel && innerWidth <= 850 ? 252 : 0), wall.clientHeight]
 }
-function bounds(b) {
+function bounds(b, includeGroups = true) {
   let x = Infinity,
     y = Infinity,
     r = -Infinity,
@@ -9087,6 +9092,7 @@ function bounds(b) {
     d = Math.max(d, c + h)
   }
   b.notes.filter((n) => !concealed(b, n)).forEach((n) => extend(...box(n)))
+  if (includeGroups) for (const region of groupRegions(b)) extend(...region.rect)
   for (const line of visibleLines(b)) for (const p of line) extend(...p.split(',').map(Number))
   return x === Infinity ? [0, 0, 800, 540] : [x, y, Math.max(1, r - x), Math.max(1, d - y)]
 }
@@ -9149,6 +9155,22 @@ function paint(b) {
     '">' +
     lines(b, true).replaceAll('marker-end="url(#arrow)"', '') +
     '</g>' +
+    groupRegions(b)
+      .map(
+        ({ rect: [x, y, w, h] }) =>
+          '<rect x="' +
+          x +
+          '" y="' +
+          y +
+          '" width="' +
+          w +
+          '" height="' +
+          h +
+          '" stroke="var(--accent)" fill="none" stroke-width="' +
+          1 / scale +
+          '"/>',
+      )
+      .join('') +
     b.notes
       .map((n, i) => {
         if (concealed(b, n)) return ''
@@ -9391,7 +9413,7 @@ function refresh(b, index) {
   render()
   const v = viewState(b)
   const n = b.notes[index ?? v.selected]
-  if (n && (index != null || S.panel) && !v.mode) {
+  if (n && (index != null || (S.panel && selection(v).length < 2)) && !v.mode) {
     const [x, y, w, h] = box(n),
       [vw, vh] = area()
     if (
