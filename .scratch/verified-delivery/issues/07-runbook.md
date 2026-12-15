@@ -17,6 +17,7 @@
 - [ ] Ein Schritt lässt sich hinzufügen, bearbeiten und im Status ändern. Der Fortschritt wird danach aktualisiert. Der Status des Tickets bleibt davon unabhängig.
 - [ ] „Befehl kopieren“ kopiert den Befehl. Die Ansicht führt keinen Befehl aus, löst kein Deployment aus und ändert keinen Pull Request.
 - [ ] UI-Texte kommen aus dem deutschen und englischen Katalog. Tests decken Fortschritt, Auswahl, Filter und die Trennung nach Ticket ab.
+- [ ] Die Kopfzeile und der Hinzufügen-Button stehen an derselben Stelle wie bei den Prüfnotizen. Die Auswahl bleibt beim Wechsel zwischen Reitern erhalten (Q71).
 
 ## Comments
 

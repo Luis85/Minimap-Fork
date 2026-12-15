@@ -10,7 +10,7 @@ Agenten liefern schnell, aber ob ein Ergebnis stimmt, kostet den Menschen am mei
 
 Seit 2026-12-14 ist der Bereich ein Feature des Epics **Prüfen und Abnehmen** und dort der führende Bereich: Grilling und Clickdummy für das ganze Epic stehen hier (Tickets 01 und 02). Die Ansicht der Änderungen (G03, G04) ist in den Bereich [Änderungen prüfen](../aenderungen-pruefen/spec.md) gezogen, die Übersicht über alles, was auf eine Prüfung wartet, in die [Prüfliste](../pruefliste/spec.md).
 
-Stand 2026-12-15. Die Entscheidungen Q1–Q69 bilden die Grundlage für den [Clickdummy](issues/02-clickdummy-prueffluss.md). Runde 12 erprobt die Ergebnisse der [Nutzerforschung](research/nutzerabnahme/bericht.md). Runde 13 ordnet die Prüfung nach der nächsten Entscheidung. Runde 14 ergänzt eine geführte Prüfung, eine Prüfserie und Notizen am Befund. Die Abnahme des Clickdummys steht aus.
+Stand 2026-12-15. Die Entscheidungen Q1–Q71 bilden die Grundlage für den [Clickdummy](issues/02-clickdummy-prueffluss.md). Runde 12 erprobt die Ergebnisse der [Nutzerforschung](research/nutzerabnahme/bericht.md). Runde 13 ordnet die Prüfung nach der nächsten Entscheidung. Runde 14 ergänzt eine geführte Prüfung, eine Prüfserie und Notizen am Befund. Die Abnahme des Clickdummys steht aus.
 
 ## Das Epic auf einen Blick
 
@@ -183,6 +183,11 @@ Eine manuelle Bestätigung erfordert eine ausdrücklich beschriftete Aktion (Q60
 
 - **Q68** Im Reiter „Abnahme“ stehen „Zurückgeben …“ und „Abnehmen“ in einer eigenen Zeile unter den offenen Punkten vor den aufklappbaren Abschnitten. In den übrigen Reitern bleiben die Ticketaktionen im Kopf erreichbar. Im Diff heißt die Ticketaktion „Ticket abnehmen“.
 - **Q69** Im eingebetteten und im vollständigen Diff steht „Datei akzeptieren“ als primäre Aktion neben dem gleich hohen Umschalter „Diff | Datei“. „Akzeptiert“ mit Rücknahmesymbol nimmt die Entscheidung zurück. Die Akzeptanz ist an Ticket, Datei und Inhalt gebunden. Bei geändertem Inhalt ist die Datei wieder offen. Die Dateiprüfung bestätigt weder das Ticket noch ein Kriterium.
+
+### Runde 22 · Dateifolge und Reiter
+
+- **Q70** Nach „Datei akzeptieren“ öffnet sich im vollständigen und eingebetteten Diff die nächste noch nicht akzeptierte Datei der aktuellen Suche und Gruppierung. Nach der letzten Datei geht es bei Bedarf am Anfang weiter. Ohne offenen Treffer bleibt die aktuelle Datei sichtbar. „Rückgängig“ widerruft die letzte Akzeptanz und öffnet die vorige Datei. Zurücknehmen löst keinen weiteren Sprung aus. Der Prüfpunkt bleibt erhalten.
+- **Q71** „Geführt prüfen“ steht als Link in der Reiterleiste. Prüfnotizen und Runbook teilen Inhaltsbreite, Abstände und die Position der Aktion zum Hinzufügen. Das Runbook zeigt Fortschritt und Filter über der Schrittliste. Details stehen bei ausreichendem Platz rechts, sonst unter dem ausgewählten Schritt.
 
 ## Runde 12 · Was wir mit Nutzern prüfen wollen
 

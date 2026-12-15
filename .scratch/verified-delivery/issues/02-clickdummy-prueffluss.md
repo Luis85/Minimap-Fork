@@ -30,6 +30,7 @@
 - [ ] Belege und Anhänge lassen sich je Prüfpunkt hinzufügen und entfernen. Ein Bugreport erzeugt ein eigenes verknüpftes Ticket im Backlog (Q61, Q62).
 
 ## Comments
+- 2026-12-15, Runde 22: [Dateifolge](../prototype/prueffluss/clickdummy.html#ticket=verified-delivery/03&diff=1), Einstieg in die Führung und [Wechsel zwischen Prüfnotizen und Runbook](../prototype/prueffluss/clickdummy.html#ticket=verified-delivery/03&runbook) in Edge geprüft (Q70, Q71).
 - 2026-12-15, Runde 21: [Ticketentscheidung](../prototype/prueffluss/clickdummy.html#ticket=verified-delivery/03) und [Dateiprüfung](../prototype/prueffluss/clickdummy.html#ticket=verified-delivery/03&diff=1) getrennt prüfen (Q68, Q69).
 - 2026-12-15, Runde 20: [Erfüllt bei #16](../prototype/prueffluss/clickdummy.html#ticket=worktree-management/16&guide=1) und [Nacharbeitsauftrag bei #03](../prototype/prueffluss/clickdummy.html#ticket=aenderungen-pruefen/03&handoff&dialog=return). Auswahl, Rücknahme, Entwurf, Chatwechsel und Rückgabekommentar geprüft (Q66, Q67).
 - 2026-12-15, Runde 19: [Standvergleich und Abschluss bei #03](../prototype/prueffluss/clickdummy.html#ticket=verified-delivery/03) sowie die Dateisichtung bei #16 in Edge prüfen (Q63–Q65).

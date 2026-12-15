@@ -18,7 +18,7 @@
 - [ ] Bedienbar mit Tastatur und Screenreader (Zeilenart wird vorgelesen); UI-Texte nur aus dem Katalog (de, en).
 - [ ] Unit-Tests für die Komponente und die reine Aufbereitung; ein E2E-Fall in den Worktree-Fällen.
 - [ ] Auf schmalen Flächen startet die Dateiliste eingeklappt (Q25). „Dateien“ öffnet sie. Position und beide Navigationsknöpfe bleiben auch bei geschlossener Liste sichtbar.
-- [ ] „Datei akzeptieren“ erhält Tastaturfokus und Leseposition. Beim Dateiwechsel bleibt der Fokus in der Navigation.
+- [ ] „Datei akzeptieren“ öffnet die nächste noch nicht akzeptierte Datei in der gefilterten Reihenfolge und behält den Tastaturfokus. Die Suche beginnt am Listenende wieder vorn. Ohne offenen Treffer bleibt die Datei sichtbar. „Rückgängig“ führt zur zuvor akzeptierten Datei (Q70).
 - [ ] „Dateien filtern …“ durchsucht Dateinamen und Pfade einschließlich alter Namen bei Umbenennung. Die Suche ignoriert Großschreibung. Die Liste zeigt Trefferzahl und Leerzustand, die Navigation durchläuft nur Treffer. Esc leert die Suche (Q28).
 
 ## Comments

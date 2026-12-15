@@ -579,11 +579,15 @@ details.choice-group-wrap[open] > summary .chev { transform: rotate(90deg); }
 .review-page summary { cursor: pointer; }
 .review-page details p { overflow-wrap: anywhere; }
 .review-page .returned-note { margin-top: 16px; white-space: pre-wrap; }
-.notes-body .review-content { max-width: 1080px; padding-bottom: 12px; }
-.notes-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
-.notes-heading h2 { margin: 0; font-size: var(--text-l); }
-.notes-body .button { min-height: 30px; padding: 4px 9px; font-size: var(--text-m); }
-.notes-body .no-notes { color: var(--muted); }
+.review-page .tab-content { max-width:1080px; padding-bottom:12px; }
+.tab-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.tab-heading h2 { margin:0; font-size:var(--text-l); line-height:1.4; }
+.tab-heading .button { min-width:174px; }
+@container workflow (max-width: 355px) {
+  .tab-heading .button { width:100%; min-width:0; }
+}
+.tab-content .button { min-height: 30px; padding: 4px 9px; font-size: var(--text-m); }
+.tab-content .tab-empty { color:var(--muted); margin:0; line-height:1.5; }
 .note-group { margin: 0 0 20px; }
 .note-group h3 {
   display: flex; flex-wrap: wrap; align-items: center; gap: 5px 8px; padding: 9px 12px;
@@ -649,27 +653,25 @@ details.choice-group-wrap[open] > summary .chev { transform: rotate(90deg); }
 }
 
 /* Runbook: feste Detailspalte auf breiten Flächen, sonst direkt unter dem Schritt. */
-.runbook { --detail-width: clamp(280px, 30%, 380px); position: relative; display: grid; grid-template-columns: minmax(0, 1fr) var(--detail-width); flex: 1; min-height: 0; }
-.run-list, .step-details { overflow: auto; min-width: 0; padding: 22px var(--page-inline); }
-.run-title, .run-filters, .run-actions, .run-status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.run-title { justify-content: space-between; }
-.run-title h2, .step-details h2 { margin: 0; font-size: var(--text-l); line-height: 1.4; }
-.run-title .button, .run-actions .button { min-height: 30px; padding: 4px 9px; font-size: var(--text-m); }
-.run-progress { display: flex; justify-content: space-between; margin-block: 12px 6px; color: var(--muted); font-size: var(--text-m); }
-.run-meter { height: 5px; background: var(--line); border-radius: var(--radius-round); overflow: hidden; }
-.run-meter > div { height: 100%; background: var(--accent); }
-.run-filters { margin: 20px 0 12px; }
+.run-filters, .run-actions, .run-status { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.step-details h2 { margin:0; font-size:var(--text-l); line-height:1.4; }
+.run-progress { display:flex; align-items:baseline; gap:6px 12px; flex-wrap:wrap; margin-bottom:9px; }
+.run-progress h3 { margin:0; font-size:var(--text-base); font-weight:600; }
+.run-progress span { color:var(--muted); font-size:var(--text-m); }
+.run-meter { height:5px; background:var(--line-strong); border-radius:var(--radius-s); overflow:hidden; }
+.run-meter > div { height:100%; background:var(--accent); }
+.run-filters { margin:16px 0 12px; }
 .run-filters input[type=search] { flex: 1; min-width: 120px; min-height: 33px; padding-block: 5px; }
 .run-filters .segmented button { padding: 4px 10px; }
 .run-steps { list-style: none; margin: 0; padding: 0; }
 .run-step {
   width: 100%; display: grid; grid-template-columns: 2ch 98px minmax(0,1fr) auto;
   gap: 8px 12px; align-items: center; padding: 10px; background: transparent;
-  border: 1px solid transparent; border-radius: var(--radius-m); font: inherit; text-align: left;
-  color: var(--text); cursor: pointer;
+  border:1px solid transparent; border-bottom-color:var(--line); font:inherit; text-align:left;
+  color:var(--text); cursor:pointer;
 }
 .run-step:hover { background: var(--hover); }
-.run-step[aria-current] { background: var(--selected); border-color: var(--line-accent); }
+.run-step[aria-current] { background:var(--selected); border-radius:var(--radius-s); box-shadow:inset 3px 0 var(--accent); }
 .run-index, .run-ref, .run-status, .run-code, .step-details .step-caption { font-size: var(--text-s); color: var(--muted); }
 .run-index { font-variant-numeric: tabular-nums; text-align: center; }
 .run-status { gap: 5px; flex-wrap: nowrap; }
@@ -683,19 +685,22 @@ details.choice-group-wrap[open] > summary .chev { transform: rotate(90deg); }
 .run-code { display: block; margin-top: 3px; font-family: var(--mono); font-weight: 400; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .run-ref { font-family: var(--mono); max-width: 13ch; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .run-step[aria-current] :is(.run-code,.run-ref,.run-index,.run-status.open) { color: var(--text); }
-.step-details { padding: 24px 20px; background: var(--sidebar); border-left: 1px solid var(--line); overflow-wrap: anywhere; }
+.step-details { min-width:0; padding:16px; background:var(--surface); border:1px solid var(--line); border-radius:var(--radius-m); overflow-wrap:anywhere; }
 .step-details .step-caption { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 16px; }
 .step-details p { margin: 8px 0 18px; color: var(--muted); line-height: 1.55; }
 .step-details .field { display: grid; flex-basis: 100%; gap: 6px; margin: 4px 0 8px; }
 .step-details .caption { color: var(--muted); font-size: var(--text-s); font-weight: 600; }
 .step-details code { display: block; padding: 10px; background: var(--base); border-radius: var(--radius-s); font: var(--text-m)/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 .step-details .run-actions { margin-top: 12px; }
-.step-details { position: absolute; inset: 0 0 0 auto; width: var(--detail-width); }
-.runbook .no-steps { margin: 24px 0; color: var(--muted); }
-.runbook:has(.no-steps) { grid-template-columns: minmax(0,1fr); }
+@container workflow (width > 960px) {
+  .run-steps { display:grid; grid-template-columns:minmax(0,1fr) clamp(280px,32%,360px);
+    grid-template-rows:repeat(var(--steps),max-content) 1fr; column-gap:20px; }
+  .run-steps li { display:contents; }
+  .run-step { grid-column:1; }
+  .step-details { grid-column:2; grid-row:1 / -1; align-self:start; position:sticky; top:10px; }
+}
 @container workflow (max-width: 960px) {
-  .runbook { grid-template-columns: minmax(0,1fr); }
-  .run-steps .step-details { position: static; width: auto; border: 1px solid var(--line); border-radius: var(--radius-m); margin: 4px 0 10px; padding: 14px; }
+  .run-steps .step-details { margin:4px 0 10px; padding:14px; }
   .run-steps .step-details h2 { display: none; }
   .run-steps .step-caption { margin-bottom: 6px; }
   .run-steps .step-details p { margin: 0; }
@@ -850,6 +855,10 @@ details.choice-group-wrap[open] > summary .chev { transform: rotate(90deg); }
 .diff-pane { container-name: diffpane; }
 .diff-pane .bar { height: auto; border-radius: 0; }
 .diff-pane .identity { flex: 1; }
+.diff-pane .file-undo { font-size:var(--text-m); padding:4px 6px; gap:4px; }
+@container diffpane (max-width: 540px) {
+  .file-undo span { display:none; }
+}
 .diff-pane .truncate { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .diff-pane .folder { flex: 1 1 auto; min-width: 0; max-width: max-content; }
 .diff-pane .fact:not(.folder) { flex-shrink: 0; }
@@ -1321,7 +1330,12 @@ small.check-hint {
 .guide-head .button, .series-entry.button, .series-entry .button, .capture-tools .button {
   min-height: 28px; padding: 3px 8px; font-size: var(--text-m);
 }
-.guide-head [data-guide-start] { color: var(--accent); }
+.review-tabs [data-guide-start] { margin-left:auto; color:var(--accent); align-items:center; gap:4px; font-size:var(--text-m); }
+.review-tabs [data-guide-start]:hover { color:var(--text); text-decoration:underline; text-underline-offset:3px; }
+.review-tabs [data-guide-start] + .chat-toggle { margin-left:0; }
+@container workflow (max-width: 550px) {
+  .review-tabs [data-guide-start] { margin-left:0; }
+}
 .guide-last, .source-caption, .series-preview { font-size: var(--text-m); color: var(--muted); overflow-wrap: anywhere; }
 .series-filters { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
 .series-filters select { min-width: 0; width: 100%; }
@@ -1878,7 +1892,7 @@ function reset() {
     guided:false, series:null, guides:{}, contextDrafts:{}, evidence:{}, bugs:[],
     view: 'backlog', ticket: null, diff: null, mode: 'diff', panel: false,
     opts: Object.fromEntries(OPT_KEYS.map((k) => [k, false])),
-    expanded: false, collapsed: [], notes: clone(NOTES0), acceptedFiles: {}, byTopic: false, topic: null, pendingFilesOnly: false, incident: false, suggestion: 'new', guardRunning: false,
+    expanded: false, collapsed: [], notes: clone(NOTES0), acceptedFiles: {}, fileUndo:null, byTopic: false, topic: null, pendingFilesOnly: false, incident: false, suggestion: 'new', guardRunning: false,
     folds: [], drafts: [], editing: null,
     clean:false, drift:false, agreed:false, auto:true, depth:1, manual:false, local:false, events:[],
     repeated:{}, reviewChecks:{}, busy:{}, retries:{}, accepted:{}, rounds:{}, revised:{}, undo:null, allProofs:false, scopeAccepted:false,
@@ -2821,8 +2835,8 @@ function reviewNotes(notes, available) {
       </button><div class="note-handling">${n.draft ? '' : noteAction(n)+chatButton(n)}</div></li>`).join('')}</ul>
     </section>`
   }).join('')
-  return `<div class="body notes-body" tabindex="0" aria-label="Prüfnotizen"><div class="review-content">
-    <div class="notes-heading"><h2>Prüfnotizen</h2>
+  return `<div class="body notes-body" tabindex="0" aria-label="Prüfnotizen"><div class="review-content tab-content">
+    <div class="tab-heading"><h2>Prüfnotizen</h2>
       ${editable && !draft ? `<button class="button" data-add-ticket-note>${icon('plus')} Ticketnotiz hinzufügen</button>` : ''}
     </div>
     ${editable && S.confirmed?.ticket===S.ticket ? undoConfirmation() : ''}
@@ -2830,7 +2844,7 @@ function reviewNotes(notes, available) {
     ${draft ? ticketNoteEditor(draft) : ''}
     ${ticketRows ? `<section class="note-group"><h3>${icon('ticket')} Ticket und Prüfungen</h3><ul>${ticketRows}</ul></section>` : ''}
     ${files}
-    ${!notes.length && !draft ? '<p class="no-notes">Keine Prüfnotizen</p>' : ''}
+    ${!notes.length && !draft ? '<p class="tab-empty">Noch keine Prüfnotizen</p>' : ''}
   </div></div>`
 }
 function finishTicketNote(save) {
@@ -2908,11 +2922,10 @@ function runbookPage(t) {
       <span class="run-ref">${esc(step.ref || step.type)}</span>
       </button>${selected ? details : ''}</li>`
   }).join('')
-  const remaining = steps.length - done
-  return `<div class="runbook">
-    <section class="run-list" aria-label="Schritte bis zur Auslieferung">
-      <div class="run-title"><h2>Auslieferung</h2><button class="button" data-add-step>${icon('plus')} Schritt hinzufügen</button></div>
-      ${steps.length ? `<div class="run-progress" aria-live="polite"><span>${done} von ${steps.length} erledigt</span><span>${remaining ? plural(remaining, 'Schritt übrig', 'Schritte übrig') : 'Abgeschlossen'}</span></div>
+  return `<div class="body runbook run-list" tabindex="0" aria-label="Runbook">
+    <section class="review-content tab-content" aria-label="Schritte bis zur Auslieferung">
+      <div class="tab-heading"><h2>Runbook</h2><button class="button" data-add-step>${icon('plus')} Schritt hinzufügen</button></div>
+      ${steps.length ? `<div class="run-progress" aria-live="polite"><h3>Auslieferung</h3><span>${done} von ${steps.length} erledigt · ${done===steps.length?'Abgeschlossen':plural(steps.length-done,'Schritt übrig','Schritte übrig')}</span></div>
         <div class="run-meter" aria-hidden="true"><div style="width:${100 * done / steps.length}%"></div></div>
         <div class="run-filters"><input type="search" data-step-search aria-label="Schritte filtern" placeholder="Schritte filtern …" value="${esc(S.stepQuery)}">
           <div class="segmented" role="group" aria-label="Schritte anzeigen">
@@ -2920,14 +2933,13 @@ function runbookPage(t) {
             <button data-steps="pending" aria-pressed="${S.pending}">Unerledigt</button>
           </div>
         </div>` : ''}
-      ${rows ? `<ol class="run-steps">${rows}</ol>` : `<p class="no-steps">${steps.length ? 'Keine passenden Schritte <button class="button quiet" data-reset-steps>Filter zurücksetzen</button>' : 'Noch keine Schritte'}</p>`}
+      ${rows ? `<ol class="run-steps" style="--steps:${indices.length}">${rows}</ol>` : `<p class="tab-empty">${steps.length ? 'Keine passenden Schritte <button class="button quiet" data-reset-steps>Filter zurücksetzen</button>' : 'Noch keine Schritte für die Auslieferung'}</p>`}
     </section>
   </div>`
 }
 function refreshBook(focus) {
-  const list = app.querySelector('.run-list')
-  const top = list?.scrollTop ?? 0
   const book = app.querySelector('.runbook')
+  const top = book.scrollTop
   book.outerHTML = runbookPage(ticketById(S.ticket))
   app.querySelector('.run-list').scrollTop = top
   const control = [...app.querySelectorAll(focus)].find((el) => el.getClientRects().length)
@@ -2936,7 +2948,7 @@ function refreshBook(focus) {
   if (control) control.scrollIntoView({ block: 'nearest' })
   if (focus.includes('select-step')) {
     const current = app.querySelector('.run-step[aria-current]')
-    if (current && current.parentElement.offsetHeight < app.querySelector('.run-list').clientHeight) {
+    if (current?.parentElement.offsetHeight && current.parentElement.offsetHeight < app.querySelector('.run-list').clientHeight) {
       current.parentElement.scrollIntoView({ block: 'nearest' })
     }
   }
@@ -3005,7 +3017,6 @@ function reviewPage(t) {
     <header>
       <div class="guide-head"><nav class="crumbs"><button class="button quiet" data-nav="backlog">${icon('back')} Feature Backlog</button>
         <span class="sep">/</span> ${esc(featureTitle(t.feature))}</nav>
-        ${active ? `<button class="button quiet" data-guide-start>${S.guides[t.id] && current==='changes' ? icon('back')+' Zurück zur Prüfung' : (inSeries()?'Zur Serie':S.guides[t.id]?'Geführt fortsetzen':'Geführt prüfen')+' '+icon('right')}</button>` : ''}
       </div>
       <div class="title-row"><div class="heading"><h1 id="ticket-title" tabindex="-1"><span class="ticket-number">#${esc(t.num)}</span> ${esc(titleOf(t))}</h1></div>
         ${!active || current!=='overview' ? `<div class="actions">${reviewActions(t)}</div>` : ''}</div>
@@ -3021,6 +3032,7 @@ function reviewPage(t) {
       ${tab('changes', '<span>Änderungen</span>' + delta)}
       ${tab('notes', `Prüfnotizen <span class="amount">${notes.length}</span>`)}
       ${tab('runbook', 'Runbook')}
+      ${active ? `<button data-guide-start>${S.guides[t.id] && current==='changes' ? icon('back')+' Zurück zur Prüfung' : (inSeries()?'Zur Serie':S.guides[t.id]?'Geführt fortsetzen':'Geführt prüfen')+' '+icon('right')}</button>` : ''}
       ${S.chats[t.id] ? `<button class="chat-toggle" data-ticket-chat aria-controls="review-chat" aria-expanded="${S.chat === t.id}">${icon('note')} Chat</button>` : ''}
     </nav>
     ${content}
@@ -3191,12 +3203,13 @@ function diffPane(t) {
   return `<section class="pane-shell git-diff diff-pane" aria-label="Änderungen prüfen">
     <header class="bar">
       <div class="identity">
-        <h1 class="title truncate"><bdi>${esc(f.path.split('/').pop())}</bdi></h1>
+        <h1 class="title truncate" aria-live="polite"><bdi>${esc(f.path.split('/').pop())}</bdi></h1>
         <p class="facts truncate" title="${esc([f.path, ...facts].join(' · '))}">
           ${folder ? `<span class="fact mono folder truncate">${esc(folder)}</span>` : ''}
           ${facts.map((item) => `<span class="fact mono">${esc(item)}</span>`).join('')}
         </p>
       </div>
+      ${fileUndoButton(files,idx)}
       ${S.guided ? '<button class="button" type="button" data-guide-close-diff title="Diff schließen (Esc)">Diff schließen</button>' : ''}
     </header>
     <div class="preview-actions">
@@ -3209,7 +3222,7 @@ function diffPane(t) {
         <div class="segmented" role="group" aria-label="Ansicht"><button type="button" data-mode="diff" aria-pressed="${!showFile}">Diff</button><button type="button" data-mode="file" aria-pressed="${showFile}" ${f.reason || f.kind === 'gelöscht' ? 'disabled' : ''}>Datei</button></div>
         <button type="button" data-accept-file class="button accept-file${accepted?'':' primary'}"
           aria-pressed="${accepted}" aria-label="${accepted?'Akzeptiert, zum Zurücknehmen klicken':'Datei akzeptieren'}"
-          title="${accepted?'Akzeptanz dieser Dateiversion zurücknehmen':'Nur diese Dateiversion akzeptieren'}">
+          title="${accepted?'Akzeptanz dieser Dateiversion zurücknehmen':'Datei akzeptieren und zur nächsten offenen Datei wechseln'}">
           ${icon('check')}${accepted?'Akzeptiert '+icon('undo','undo-file'):'Datei akzeptieren'}
         </button>
         </div>
@@ -3381,7 +3394,11 @@ function render() {
 
     applyFileFilter()
     lineFocus(app.querySelector('#diff-view [data-add-note]'))
-    if (S.bookOpen) app.querySelector('.run-step[aria-current]')?.scrollIntoView({ block: 'nearest' })
+    if (S.bookOpen) {
+      const book=app.querySelector('.run-list')
+      if (book && S.bookTop!=null) book.scrollTop=S.bookTop
+      else app.querySelector('.run-step[aria-current]')?.scrollIntoView({block:'nearest'})
+    }
     app.querySelector('.file-row[aria-current]')?.scrollIntoView({ block: 'nearest' })
     return syncHash()
   }
@@ -3451,6 +3468,8 @@ function refreshDiff(focus) {
   app.querySelector(focus)?.focus({ preventScroll: true })
 }
 function openTicket(id,guided=false) {
+  S.fileUndo=null
+  S.bookTop=null
   S.guided=guided
   if (S.view === 'backlog') S.backlogTop = app.querySelector('.body').scrollTop
   Object.assign(S, { view: 'review', ticket: id, chat: null, diff: null, byTopic:false, topic:null, pendingFilesOnly:false, notesTop: 0, fileQuery: '', editing: null, mode: 'diff', allProofs: false, notesOpen: false, bookOpen: false, currentStep: -1, stepQuery: '', pending: false })
@@ -4217,7 +4236,9 @@ document.addEventListener('click', (e) => {
   if (d.review) {
     if (el.hasAttribute('aria-current')) return
     rememberReading()
+    S.fileUndo=null
     if (S.notesOpen) S.notesTop = app.querySelector('.notes-body').scrollTop
+    if (S.bookOpen) S.bookTop = app.querySelector('.run-list').scrollTop
     if (d.review==='changes' && S.reading[S.ticket] && changesOf(ticketById(S.ticket)).files) {
       continueReading()
       return
@@ -4281,11 +4302,12 @@ document.addEventListener('click', (e) => {
     app.querySelector('[data-mode][aria-pressed=true]').focus()
     return
   }
-  if ('acceptFile' in d) {
-    const f=allFiles()[S.diff], key=acceptanceKey(f)
-    if (fileAccepted(f)) delete S.acceptedFiles[key]
-    else S.acceptedFiles[key]=fileVersion(f)
-    refreshDiff('[data-accept-file]')
+  if ('acceptFile' in d) { toggleFileAcceptance(); return }
+  if ('undoFile' in d) {
+    const index=+d.undoFile
+    delete S.acceptedFiles[acceptanceKey(allFiles()[index])]
+    selectFile(index)
+    app.querySelector('[data-accept-file]')?.focus({preventScroll:true})
     return
   }
   if (d.fold) { S.folds.push(d.fold); refreshDiff('#diff-view'); return }
@@ -4443,7 +4465,36 @@ function endDraft() {
   S.editing = null
   refreshDiff(`[data-add-note="${line}"][data-kind="${kind}"]`)
 }
-function selectFile(index) {
+function toggleFileAcceptance() {
+  const files=allFiles(), index=S.diff, file=files[index], key=acceptanceKey(file)
+  S.fileUndo=null
+  if (fileAccepted(file)) {
+    delete S.acceptedFiles[key]
+  } else {
+    // Die aktuelle Zeile kann beim Akzeptieren aus der gefilterten Liste verschwinden.
+    const order=matchingFiles(), start=order.indexOf(index)+1
+    S.acceptedFiles[key]=fileVersion(file)
+    const next=order.slice(start).concat(order.slice(0,start)).find(i=>!fileAccepted(files[i]))
+    if (next!==undefined) {
+      selectFile(next,index)
+      app.querySelector('[data-accept-file]')?.focus({preventScroll:true})
+      return
+    }
+  }
+  refreshDiff('[data-accept-file]')
+}
+function fileUndoButton(files,index) {
+  const undo=S.fileUndo
+  if (!undo || undo.ticket!==S.ticket || undo.next!==index) return ''
+  const previous=files[undo.index]
+  if (!previous || !fileAccepted(previous) || fileKey(previous)!==undo.key) return ''
+  const name=esc(previous.path.split('/').pop())
+  return `<button type="button" class="button quiet file-undo" data-undo-file="${undo.index}"
+    title="${name} · Akzeptanz zurücknehmen" aria-label="Akzeptanz von ${name} zurücknehmen">
+    ${icon('undo')}<span>Rückgängig</span></button>`
+}
+function selectFile(index,previous=null) {
+  S.fileUndo=previous===null ? null : {ticket:S.ticket,index:previous,key:fileKey(allFiles()[previous]),next:index}
   S.diff = index
   const f = allFiles()[index]
   S.editing = f.open ? null : S.drafts.findLast((n) => n.file === f.path) ?? null
