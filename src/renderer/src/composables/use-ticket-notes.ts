@@ -214,6 +214,8 @@ export function useTicketNotes(ticket: () => Ticket | undefined, changes?: () =>
     notes.value.filter((n) => n.status !== 'done' && (n.kind === 'draft' || n.kind === 'objection'))
   )
   return reactive({
+    origin: shallowRef<ReviewNote>(),
+    originMissing: ref(false),
     notes,
     journal,
     selection,

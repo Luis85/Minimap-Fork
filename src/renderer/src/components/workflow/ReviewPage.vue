@@ -23,7 +23,7 @@ watch(
 <template>
   <TicketReview v-if="ticket" :key="ticket.path" :ticket="ticket"
     ><template #actions="context"><ReviewActions v-bind="context" /></template
-    ><template #notes="{ notes }"><ReviewNotesPanel :model="notes" /></template
+    ><template #notes="{ notes }"><ReviewNotesPanel :model="notes" :path="ticket.path" /></template
     ><template #runbook="{ notes }"><RunbookPanel :model="book" :notes="notes" /></template
   ></TicketReview>
 </template>

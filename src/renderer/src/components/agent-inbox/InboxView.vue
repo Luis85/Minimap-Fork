@@ -19,6 +19,7 @@ import InboxProfileDialogs from './InboxProfileDialogs.vue'
 import InboxThreadDetails from './InboxThreadDetails.vue'
 import InboxThreadList from './InboxThreadList.vue'
 import InboxOverview from './InboxOverview.vue'
+import ReviewThreads from './ReviewThreads.vue'
 import InboxToolbar from './InboxToolbar.vue'
 import './inbox-view.css'
 
@@ -160,6 +161,7 @@ onBeforeUnmount(() => clearTimeout(delay))
   >
     <InboxToolbar :ready="ready" :current="state.tab" :action="actionLabel" @tab="switchTab" @create="create" />
     <InboxRoleNotice :in-settings="state.tab === 'settings'" @review="showRights" />
+    <ReviewThreads v-if="showOverview" />
     <InboxOverview v-if="showOverview" :lists="lists" @choose="changeFilter" />
     <p v-if="memory.failed" class="problem" role="status">{{ t.inbox.view.saveFailed }}</p>
     <div v-if="startup !== undefined" class="empty" role="status">{{ startup }}</div>

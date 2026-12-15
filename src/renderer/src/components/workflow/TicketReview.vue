@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, useTemplateRef } from 'vue'
+import { useReviewChatStore } from '../../stores/review-chat'
+import { computed, nextTick, onMounted, ref, useTemplateRef, watch, shallowRef } from 'vue'
 import type { Ticket } from '../../../../shared/workflow/model'
 import type { ReviewOptions, ReviewOverview } from '../../../../shared/workflow/review-overview'
 import { useMessages } from '../../composables/use-i18n'
@@ -19,7 +20,7 @@ const nav = useWorkflowNavigationStore()
 const terminals = useTerminalsStore()
 const t = useMessages()
 const words = computed(() => t.value.workflow.review)
-const { scope, differences, changes, model, waiting, repeats } = useReviewOverview(props)
+const { scope, differences, changes, model, waiting, repeats, question } = useReviewOverview(props)
 const comparing = ref(false)
 const counts = computed(() => model.value.decision.counts)
 const verdict = computed(() => model.value.verdict)
@@ -28,6 +29,44 @@ const notes = useTicketNotes(
   () => props.ticket,
   () => (tab.value === 'notes' ? changes : undefined)
 )
+const chat = useReviewChatStore()
+const root = useTemplateRef('reviewRoot')
+const initial = shallowRef<{ path: string; source: 'open' | 'committed' }>()
+const unavailable = ref(false)
+watch([() => props.ticket.path, () => notes.journal] as const, ([path]) => void chat.refresh(path), { immediate: true })
+watch(
+  [() => chat.origin, () => notes.notes, () => changes.summary] as const,
+  async ([origin]) => {
+    if (!origin || origin.path !== props.ticket.path) return
+    const { note, line } = origin
+    if (line && 'reason' in changes.summary && changes.summary.reason === 'loading') return
+    const current = notes.notes.find((item) => item.id === note.id)
+    if (!current && !notes.error && !notes.journal.length) return
+    chat.origin = undefined
+    unavailable.value = current?.version !== note.version
+    if (line && note.anchor.kind === 'lines' && changes.details) {
+      notes.originMissing = false
+      notes.origin = note
+      initial.value = { path: note.anchor.path, source: note.revision.startsWith('open:') ? 'open' : 'committed' }
+      tab.value = 'changes'
+      return
+    }
+    tab.value = 'notes'
+    await nextTick()
+    const target = Array.from(root.value?.querySelectorAll<HTMLElement>('[data-note-id]') ?? []).find(
+      (item) => item.dataset['noteId'] === note.id
+    )
+    target?.focus()
+  },
+  { immediate: true }
+)
+watch(tab, (next) => {
+  if (next !== 'changes') {
+    initial.value = undefined
+    notes.origin = undefined
+    notes.originMissing = false
+  }
+})
 const context = computed(() => ({
   ticket: props.ticket,
   decision: model.value.decision,
@@ -49,6 +88,7 @@ function showChanges() {
 type Group = ReviewOverview['groups'][number]
 function target(group: Group) {
   if (group.reason === 'changedScope' && scope.value?.original) return 'compare'
+  if (group.reason === 'question' && question.value) return 'showQuestion'
   if (group.reason === 'question' && waiting.value) return 'showSession'
   if (group.reason === 'correction' && verdict.value) return 'showVerdict'
   if (group.reason === 'stale' && changes.details) return 'showState'
@@ -58,6 +98,8 @@ function target(group: Group) {
 }
 function visit(group: Group) {
   switch (target(group)) {
+    case 'showQuestion':
+      return chat.open(props.ticket.path, question.value?.id)
     case 'showSession':
       return waiting.value && terminals.openSession(waiting.value)
     case 'compare':
@@ -81,7 +123,7 @@ function proofs() {
 }
 </script>
 <template>
-  <section class="page review-page">
+  <section ref="reviewRoot" class="page review-page">
     <header>
       <div class="crumbs">{{ ticket.feature }} / {{ words.title }}</div>
       <h1 class="page-title" tabindex="-1" ref="heading"><span>#{{ ticket.number }}</span> {{ ticket.title }}</h1>
@@ -127,6 +169,7 @@ function proofs() {
       </button>
       <slot name="guide" v-bind="context" />
     </nav>
+    <p v-if="unavailable" class="notice" role="status">{{ t.workflow.reviewChat.missing }}</p>
     <div v-if="tab === 'overview'" class="body">
       <div class="review-content" ref="content">
         <div class="review-context">
@@ -141,6 +184,9 @@ function proofs() {
               {{ words.review }} <span v-if="verdict" :class="verdict.verdict">{{ words[verdict.verdict] }}</span>
             </h2>
             <p>{{ verdict?.reason ?? words.noVerdict }}</p>
+            <button type="button" class="button quiet open-review-chat" @click="chat.open(ticket.path)">
+              {{ t.workflow.reviewChat.chat }}
+            </button>
             <IndependentReview :ticket="ticket" />
           </section>
         </div>
@@ -190,7 +236,7 @@ function proofs() {
     </div>
     <template v-else>
       <div v-if="tab === 'changes'" class="diff-pane">
-        <TicketChanges :ticket="ticket" :changes="changes" :notes="notes"
+        <TicketChanges v-bind="initial ? { initial } : {}" :ticket="ticket" :changes="changes" :notes="notes"
           ><template #line="data"><slot name="line" v-bind="data" :notes="notes" /></template
         ></TicketChanges>
       </div>

@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { computed, ref, shallowRef, nextTick } from 'vue'
+import { useReviewChatStore } from '../../stores/review-chat'
+import ReviewWaiting from './ReviewWaiting.vue'
+import { computed, ref, shallowRef, nextTick, watch, onBeforeUnmount, useTemplateRef } from 'vue'
 import { useMessages, currentLanguage } from '../../composables/use-i18n'
 import { useReviewActionsStore } from '../../stores/review-actions'
 import { acceptanceWarnings, reviewStand, type ReviewContext } from '../../workflow/review-actions'
@@ -11,6 +13,29 @@ const t = useMessages()
 const words = computed(() => t.value.workflow.delivery)
 const store = useReviewActionsStore()
 const returning = props.kind === 'return'
+const chat = useReviewChatStore()
+const paused = ref(false)
+const taskArea = useTemplateRef('taskArea')
+let selection: [number, number] = [0, 0]
+function openQuestion(id: string) {
+  const area = taskArea.value
+  if (area) selection = [area.selectionStart, area.selectionEnd]
+  paused.value = chat.paused = true
+  chat.open(props.context.ticket.path, id)
+}
+watch(
+  () => chat.selected,
+  async (current) => {
+    if (current || !paused.value) return
+    paused.value = chat.paused = false
+    await nextTick()
+    taskArea.value?.setSelectionRange(...selection)
+  }
+)
+onBeforeUnmount(() => {
+  if (paused.value) chat.paused = false
+})
+const waiting = computed(() => chat.waiting(props.context.ticket.path).length > 0)
 const task = ref('')
 const start = ref(true)
 const message = ref('')
@@ -71,14 +96,16 @@ async function submit() {
 }
 </script>
 <template>
-  <WorkflowDialog :title="title" :busy="committing" @close="emit('close')" @submit="submit">
+  <WorkflowDialog v-if="!paused" :title="title" :busy="committing" @close="emit('close')" @submit="submit">
     <div class="decision-body">
       <strong>#{{ ticket.number }} {{ ticket.title }}</strong>
       <div class="stand">{{ words.stand }} · {{ stand }}</div>
+      <ReviewWaiting :path="ticket.path" @open="openQuestion" />
       <template v-if="returning">
         <label class="field"
           ><span class="caption">{{ words.task }}</span>
           <textarea
+            ref="taskArea"
             v-model="task"
             class="rework-task"
             rows="4"
@@ -118,9 +145,11 @@ async function submit() {
         :autofocus="!returning"
         @click="emit('close')"
       >
-        {{ t.workflow.cancel }}
+        {{ waiting ? t.workflow.reviewChat.wait : t.workflow.cancel }}
       </button>
-      <button type="submit" class="button primary confirm-decision" :disabled="blocked">{{ confirm }}</button>
+      <button type="submit" class="button primary confirm-decision" :disabled="blocked">
+        {{ waiting ? t.workflow.reviewChat.continue + ' · ' + confirm : confirm }}
+      </button>
     </template>
   </WorkflowDialog>
 </template>

@@ -1,4 +1,5 @@
 import { computed, shallowRef, watch } from 'vue'
+import { useReviewChatStore } from '../stores/review-chat'
 import { useWorkflowSessionsStore } from '../stores/workflow-sessions'
 import { api } from '../app/api'
 import { compareAssignment } from '../../../shared/workflow/assignment'
@@ -10,6 +11,8 @@ import { useRepeatChecks } from './use-repeat-checks'
 type AssignmentView = Awaited<ReturnType<typeof api.workflow.assignment>>
 export function useReviewOverview(props: { ticket: Ticket; options?: ReviewOptions | undefined }) {
   const sessions = useWorkflowSessionsStore()
+  const chats = useReviewChatStore()
+  const question = computed(() => chats.waiting(props.ticket.path)[0])
   const waiting = computed(() => {
     const running = sessions.runningSessionOf(props.ticket)
     return running?.status === 'needs-you' ? running : undefined
@@ -39,10 +42,10 @@ export function useReviewOverview(props: { ticket: Ticket; options?: ReviewOptio
       props.ticket,
       changes.details ?? null,
       differences.value.length > 0,
-      waiting.value
+      waiting.value || question.value
         ? { ...repeats.options, findings: [...(repeats.options.findings ?? []), 'question'] }
         : repeats.options
     )
   )
-  return { scope, differences, model, changes, waiting, repeats }
+  return { scope, differences, model, changes, waiting, repeats, question }
 }
