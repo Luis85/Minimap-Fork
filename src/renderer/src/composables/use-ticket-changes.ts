@@ -1,0 +1,108 @@
+import { computed, reactive, ref, shallowRef, watch } from 'vue'
+import { ticketWorktrees, changeSummary } from '../../../shared/git/ticket-changes'
+import type { WorktreeDetails } from '../../../shared/git/worktree-details'
+import type { Ticket } from '../../../shared/workflow/model'
+import { api } from '../app/api'
+import { useWorkflowSessionsStore } from '../stores/workflow-sessions'
+import { useWorktreesStore } from '../stores/worktrees'
+import { m } from './use-i18n'
+
+type Summary = ReturnType<typeof changeSummary> | { reason: 'no-worktree' | 'choose' | 'loading' | 'unreadable' }
+
+function summaryLabel(summary: Summary) {
+  const { gitBar, environment } = m()
+  const words = gitBar.review
+  if (!('reason' in summary)) return words.total(gitBar.details.files(summary.files), summary.added, summary.deleted)
+  switch (summary.reason) {
+    case 'no-worktree':
+      return words.noWorktree
+    case 'choose':
+      return words.chooseWorktree
+    case 'loading':
+      return environment.worktree.details.reading
+    case 'incomplete':
+      return words.incomplete
+    default:
+      return words.reason[summary.reason]
+  }
+}
+
+/** Die Statusliste enthält keine Zeilenzahlen. Nur offene Dateien benötigen einen weiteren Vergleich. */
+async function withOpenLines(path: string, details: WorktreeDetails, live: () => boolean) {
+  const counts = new Map<string, { added: number; deleted: number }>()
+  for (const file of details.uncommitted ?? []) {
+    if (!live() || file.path.endsWith('/') || file.change === 'conflict') break
+    const patch = await api.git.worktreeDiff({ path, file: file.path, source: 'open' })
+    if ('reason' in patch || patch.binary) break
+    const lines = patch.hunks.flatMap((hunk) => hunk.lines)
+    counts.set(file.path, {
+      added: lines.filter((line) => line.kind === 'added').length,
+      deleted: lines.filter((line) => line.kind === 'removed').length
+    })
+  }
+  return changeSummary(details, counts)
+}
+
+/** Eigener Lesestand pro Ticketansicht, unabhängig vom Worktree unter dem Session-Raster. */
+export function useTicketChanges(ticket: () => Ticket | undefined) {
+  const store = useWorktreesStore()
+  const sessions = useWorkflowSessionsStore()
+  const worktrees = computed(() => {
+    const value = ticket()
+    return value ? ticketWorktrees(value, store.worktrees, sessions.findSession) : []
+  })
+  const choice = ref('')
+  const selected = computed(() =>
+    worktrees.value.length === 1 ? worktrees.value[0] : worktrees.value.find((item) => item.path === choice.value)
+  )
+  const details = shallowRef<WorktreeDetails>()
+  const summary = shallowRef<Summary>({ reason: 'no-worktree' })
+  const label = computed(() => summaryLabel(summary.value))
+  const select = (path: string) => {
+    choice.value = path
+  }
+  watch(
+    () => ticket()?.path,
+    () => select(''),
+    { flush: 'sync' }
+  )
+  watch(
+    [selected, () => ticket()?.path, () => store.worktrees, () => worktrees.value.length] as const,
+    async ([tree], _, cleanup) => {
+      let live = true
+      cleanup(() => {
+        live = false
+      })
+      details.value = undefined
+      if (!tree) {
+        summary.value = { reason: worktrees.value.length ? 'choose' : 'no-worktree' }
+        return
+      }
+      if (!tree.base) {
+        summary.value = { reason: 'unknown-base' }
+        return
+      }
+      summary.value = { reason: 'loading' }
+      try {
+        const result = await api.git.worktreeDetails({ path: tree.path })
+        if (!live) return
+        if (!result.ok) {
+          summary.value = { reason: result.reason === 'unknown' ? 'no-worktree' : 'unreadable' }
+          return
+        }
+        if (!result.files || !result.head) {
+          summary.value = { reason: 'unknown-base' }
+          return
+        }
+        details.value = result
+        const total = await withOpenLines(tree.path, result, () => live)
+        if (live) summary.value = total
+      } catch {
+        if (live) summary.value = { reason: details.value ? 'incomplete' : 'unreadable' }
+      }
+    },
+    { immediate: true }
+  )
+  return reactive({ worktrees, selected, details, summary, label, select })
+}
+export type TicketChanges = ReturnType<typeof useTicketChanges>
