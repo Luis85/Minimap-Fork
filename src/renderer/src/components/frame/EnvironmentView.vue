@@ -141,6 +141,9 @@ const { drawerVisible, sidebarClosed, sidebarStyle, dismissDrawer, toggleSidebar
 )
 const anyDrawer = computed(() => drawerVisible.value || drawer.rightDrawerVisible)
 const drawerBlocksWorkspace = computed(() => anyDrawer.value && !drag.fromSidebar)
+/** Solange die Auswahl einer Session offen ist, ruht alles dahinter. */
+const behindPicker = computed(() => drag.picker === 'open')
+const statusInert = computed(() => anyDrawer.value || behindPicker.value)
 const {
   hovered: workspaceDropShown,
   over: overWorkspace,
@@ -238,7 +241,7 @@ onBeforeUnmount(() => {
       class="explorer"
       :class="{ 'drawer-open': drawerVisible }"
       :aria-label="t.sidebar.label"
-      :inert="drag.picker === 'open'"
+      :inert="behindPicker"
       tabindex="-1"
     >
       <SidePanel
@@ -273,7 +276,7 @@ onBeforeUnmount(() => {
         <LayoutArea
           v-if="mainView.arrangement || mainView.detail"
           :sessions="sessions"
-          :inert="drag.picker === 'open'"
+          :inert="behindPicker"
           @back="backToGrid"
           @stage="(pane, stage) => setSlot(paneStages, pane, stage)"
         />
@@ -294,7 +297,7 @@ onBeforeUnmount(() => {
       id="environment-right-sidebar"
       class="right-sidebar"
       :aria-label="t.sidebar.rightLabel"
-      :inert="drag.picker === 'open'"
+      :inert="behindPicker"
     >
       <StudioSidebarTabs />
       <RightSidebarContent v-show="!studioNotes.notesInSidebar" ref="rightSidebar" :sessions="sessions" />
@@ -306,9 +309,9 @@ onBeforeUnmount(() => {
         :value-text="t.sidebar.resizer.value"
       />
     </aside>
-    <GitBar v-if="gitBar.open" :inert="drag.picker === 'open'" />
+    <GitBar v-if="gitBar.open" :inert="behindPicker" />
     <RightSidebarDrop />
-    <EnvironmentStatusBar :path="environment.path" :inert="anyDrawer || drag.picker === 'open'" />
+    <EnvironmentStatusBar :path="environment.path" :inert="statusInert" />
     <OperationStack />
   </div>
 </template>
