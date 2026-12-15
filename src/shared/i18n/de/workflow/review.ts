@@ -14,6 +14,8 @@ export const review = {
   compare: 'Auftrag vergleichen',
   review: 'Review',
   independent: {
+    adopt: 'Empfehlung als Ticketkommentar übernehmen',
+    adoptionFailed: 'Die Empfehlung konnte nicht übernommen werden. Prüfe den aktuellen Stand.',
     option: 'Neue Umsetzungen in diesem Ordner automatisch mit Claude prüfen',
     title: 'Unabhängige Review',
     running: 'Läuft',

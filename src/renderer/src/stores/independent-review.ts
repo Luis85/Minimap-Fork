@@ -1,14 +1,35 @@
 import { defineStore } from 'pinia'
 import { ref, shallowRef } from 'vue'
 import type { IndependentState } from '../../../shared/workflow/independent-review'
+import type { Ticket } from '../../../shared/workflow/model'
+import { useWorkflowWritesStore } from './workflow-writes'
 import { api } from '../app/api'
 
 export const useIndependentReviewStore = defineStore('independent-review', () => {
   const state = shallowRef<IndependentState>()
   const busy = ref(false)
   const failed = ref(false)
+  const writes = useWorkflowWritesStore()
+  const adoptionFailed = ref(false)
+  async function adopt({ path, hash }: Ticket) {
+    const current = state.value
+    if (busy.value || current?.state !== 'complete' || !current.report || writes.isBusy(path)) return
+    const { revision, sessionId } = current.report
+    busy.value = true
+    adoptionFailed.value = false
+    try {
+      const reply = await api.workflow.adoptReview({ path, hash, revision, sessionId })
+      if (reply.kind === 'saved') writes.replaceTicket(reply.ticket)
+      else if (state.value === current) adoptionFailed.value = true
+    } catch {
+      if (state.value === current) adoptionFailed.value = true
+    } finally {
+      busy.value = false
+    }
+  }
   let latest = 0
   function follow(path: string) {
+    adoptionFailed.value = false
     state.value = undefined
     failed.value = false
     const refresh = async () => {
@@ -39,5 +60,5 @@ export const useIndependentReviewStore = defineStore('independent-review', () =>
       busy.value = false
     }
   }
-  return { state, busy, failed, follow, toggle }
+  return { state, busy, failed, follow, toggle, adopt, adoptionFailed }
 })

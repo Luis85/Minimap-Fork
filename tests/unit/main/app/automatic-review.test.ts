@@ -66,6 +66,7 @@ it('prüft einen Übergang genau einmal über parallele Meldungen und Neustart h
   const restarted = make()
   await restarted.observe(root, [build], config)
   await restarted.observe(root, [ready], config)
+  expect(await restarted.read(root, ready.path, 'fremd')).toMatchObject({ state: 'stale', report: null })
   expect(await restarted.read(root, ready.path)).toMatchObject({ enabled: true, state: 'complete', report })
   expect(review).toHaveBeenCalledTimes(1)
   expect((await restarted.read(absolutePath('/other'), ready.path)).enabled).toBe(false)

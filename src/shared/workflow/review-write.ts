@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+import type { ReviewVerdict } from './review-verdict'
 import type { ChangeFacts } from './apply-change'
 import type { Language } from '../i18n'
 import { messagesFor } from '../i18n'
@@ -22,7 +23,7 @@ export const noteVersions = v.array(v.object({ id, version: v.pipe(v.number(), v
 export type DecisionAction = v.InferOutput<typeof decisionAction>
 export interface ReviewChange {
   kind: 'review'
-  action: DecisionAction
+  action: DecisionAction | { kind: 'recommend'; verdict: ReviewVerdict }
   date: string
   notes: ReviewNote[]
   snapshotId?: string
@@ -56,6 +57,15 @@ interface Context {
   language: Language
   facts: ChangeFacts
 }
+function addRecommendation(text: string, { date, verdict, reason }: ReviewVerdict) {
+  const label = verdict === 'accept' ? 'abnehmen' : 'zurückgeben'
+  const result = appendComment(text, date + ', Review: ' + label + ' — ' + reason)
+  return limited(result)
+}
+
+function limited(result: string) {
+  return new TextEncoder().encode(result).length > 1000000 ? ({ refused: 'limit' } as const) : { text: result }
+}
 export function reviewWrite(
   { ticket, text, config, language, facts }: Context,
   { action, date, notes, snapshotId }: ReviewChange
@@ -63,6 +73,7 @@ export function reviewWrite(
   if (isClosed(ticket) || isArchived(ticket)) return { refused: 'closed' } as const
   if (facts.featureSunset) return { refused: 'sunset' } as const
   if (!isReviewColumn(columnOf(ticket, config), config)) return { refused: 'column' } as const
+  if (action.kind === 'recommend') return addRecommendation(text, action.verdict)
   if (action.kind === 'accept') {
     if (openBlockers(ticket, facts.boardTickets ?? [], facts.boardDoneInMain ?? []).length)
       return { refused: 'blocked' } as const
@@ -80,5 +91,5 @@ export function reviewWrite(
     ...references(action.handoff, language, snapshotId)
   ].join(' · ')
   const result = appendComment(setField(text, 'stage', stage), comment)
-  return new TextEncoder().encode(result).length > 1000000 ? ({ refused: 'limit' } as const) : { text: result }
+  return limited(result)
 }

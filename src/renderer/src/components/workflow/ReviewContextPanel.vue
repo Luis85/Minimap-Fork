@@ -32,7 +32,7 @@ defineExpose({ compare: () => assignment.value?.compare(), focus: () => review.v
       <button type="button" class="button quiet open-review-chat" @click="chat.open(ticket.path)">
         {{ t.workflow.reviewChat.chat }}
       </button>
-      <IndependentReview />
+      <IndependentReview :ticket="ticket" />
     </section>
   </div>
 </template>

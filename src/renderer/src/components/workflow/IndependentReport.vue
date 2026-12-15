@@ -7,7 +7,10 @@ const t = useMessages()
 const words = computed(() => t.value.workflow.review)
 </script>
 <template>
-  <p v-if="complete">{{ words[report.verdict.verdict] }} · {{ report.verdict.reason }}</p>
+  <p v-if="complete">
+    <time :datetime="report.verdict.date">{{ report.verdict.date }}</time> · {{ words[report.verdict.verdict] }} ·
+    {{ report.verdict.reason }}
+  </p>
   <ul>
     <li v-for="(line, index) in report.observations" :key="index">{{ line }}</li>
   </ul>

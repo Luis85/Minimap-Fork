@@ -15,6 +15,8 @@ export const review: Messages['workflow']['review'] = {
   compare: 'Compare assignment',
   review: 'Review',
   independent: {
+    adopt: 'Add recommendation as a ticket comment',
+    adoptionFailed: 'Could not save the recommendation. Check the current revision.',
     option: 'Automatically review new implementations in this folder with Claude',
     title: 'Independent review',
     running: 'Running',
