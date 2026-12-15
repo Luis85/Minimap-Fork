@@ -195,6 +195,84 @@ describe('App', () => {
     15_000
   )
 
+  it.each([
+    ['auf der Startseite nur mit ihren Kürzeln', null, false],
+    ['in einer Umgebung mit allen Bereichen', folder, true]
+  ])(
+    'zeigt die Übersicht der Tastenkürzel %s (hotkeys-anzeigen/03)',
+    async (_where, environment, withGrid) => {
+      const { wrapper } = await mountApp(environment, ok, { attach: true })
+      expect(useDialogsStore().openKeyOverview()).toBe(true)
+      await vi.waitFor(() => expect(wrapper.find('dialog.key-overview').exists()).toBe(true), 10_000)
+      expect(wrapper.find('#key-area-general').exists()).toBe(true)
+      expect(wrapper.find('#key-area-grid').exists()).toBe(withGrid)
+      await wrapper.get('dialog.key-overview button.close').trigger('click')
+      expect(useDialogsStore().open).toBeUndefined()
+      expect(wrapper.find('dialog.key-overview').exists()).toBe(false)
+    },
+    15_000
+  )
+
+  const questionMark = (target: Element): KeyboardEvent => {
+    const event = new KeyboardEvent('keydown', { key: '?', shiftKey: true, bubbles: true, cancelable: true })
+    target.dispatchEvent(event)
+    return event
+  }
+
+  it.each([
+    ['auf der Startseite', null],
+    ['in einer Umgebung', folder]
+  ])(
+    '`?` öffnet die Übersicht %s, außerhalb von Eingaben (hotkeys-anzeigen/04)',
+    async (_where, environment) => {
+      const { wrapper } = await mountApp(environment, ok, { attach: true })
+      const event = questionMark(wrapper.get('header').element)
+      expect(event.defaultPrevented).toBe(true)
+      expect(useDialogsStore().open).toEqual({ kind: 'key-overview' })
+      // Der Dialog lädt nach; erst danach endet der Fall, sonst meldete er sich im nächsten an.
+      await vi.waitFor(() => expect(wrapper.find('dialog.key-overview').exists()).toBe(true), 10_000)
+    },
+    15_000
+  )
+
+  it('`?` öffnet nichts in einem Eingabefeld (dort bleibt es ein Zeichen) und nicht über der Suche', async () => {
+    const { wrapper } = await mountApp(null, ok, { attach: true })
+    const field = document.body.appendChild(document.createElement('input'))
+    expect(questionMark(field).defaultPrevented).toBe(false)
+    field.remove()
+    expect(useDialogsStore().open).toBeUndefined()
+    expect(useDialogsStore().openAppSearch()).toBe(true)
+    const event = questionMark(wrapper.get('header').element)
+    expect(event.defaultPrevented).toBe(false)
+    expect(useDialogsStore().open).toEqual({ kind: 'app-search', tab: 'all' })
+    await vi.waitFor(() => expect(wrapper.find('dialog.app-search').exists()).toBe(true), 10_000)
+  }, 15_000)
+
+  it.each([
+    ['auf der Startseite', null],
+    ['in einer Umgebung', folder]
+  ])(
+    '„Hilfe → Tastenkürzel“ und sein Kürzel schalten die Übersicht %s um',
+    async (_where, environment) => {
+      const { wrapper, api } = await mountApp(environment, ok, { attach: true })
+      api.emit('app.commandRequested', 'key-overview')
+      expect(useDialogsStore().open).toEqual({ kind: 'key-overview' })
+      await vi.waitFor(() => expect(wrapper.find('dialog.key-overview').exists()).toBe(true), 10_000)
+      api.emit('app.commandRequested', 'key-overview')
+      expect(useDialogsStore().open).toBeUndefined()
+      await vi.waitFor(() => expect(wrapper.find('dialog.key-overview').exists()).toBe(false))
+    },
+    15_000
+  )
+
+  it('das Kürzel öffnet die Übersicht nicht über einem anderen Dialog', async () => {
+    const { wrapper, api } = await mountApp(null, ok, { attach: true })
+    expect(useDialogsStore().openAppSearch()).toBe(true)
+    api.emit('app.commandRequested', 'key-overview')
+    expect(useDialogsStore().open).toEqual({ kind: 'app-search', tab: 'all' })
+    await vi.waitFor(() => expect(wrapper.find('dialog.app-search').exists()).toBe(true), 10_000)
+  }, 15_000)
+
   it('hört auf Hinweise des Hauptprozesses von Anfang an', async () => {
     const { api } = await mountApp(null, ok)
     expect(api.app.onNotice).toHaveBeenCalledTimes(1)

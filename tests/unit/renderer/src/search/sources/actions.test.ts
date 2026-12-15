@@ -41,6 +41,11 @@ describe('Quelle „Aktionen“ aus dem Befehlsregister (suche/02, Q3)', () => {
     expect(hits.find(({ id }) => id === 'open-folder')?.keys).toBe('Ctrl+Shift+O')
   })
 
+  it('„Tastenkürzel“ hat das Symbol einer Liste, nicht den Pfeil der Vorgabe (hotkeys-anzeigen)', () => {
+    const { actions } = source()
+    expect(actions.search('', signal).find(({ id }) => id === 'key-overview')?.icon).toBe('list')
+  })
+
   it('gesperrte Befehle stehen nicht da: ohne Claude Code keine neue Session', () => {
     const { actions } = source({ state: state({ claudeReady: false }) })
     const found = ids(actions.search('', signal))

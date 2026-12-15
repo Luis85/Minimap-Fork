@@ -91,6 +91,7 @@ describe.each(['darwin', 'win32'] as const)('menuTemplate (%s)', (host) => {
       ['Diagnoseordner öffnen', undefined],
       ['Absturzberichte-Ordner öffnen', undefined],
       ['Entwicklerwerkzeuge öffnen', undefined],
+      ['Tastenkürzel', host === 'darwin' ? 'Command+/' : 'F1'],
       ...(host === 'darwin' ? [] : [['Über Minimap', undefined]]),
       ['Protokoll-Ordner öffnen', undefined]
     ])
@@ -261,18 +262,42 @@ describe('Wörter, Entwickler-Einträge und Hilfe (Feinschliff 15)', () => {
     }
   )
 
-  it('hat unter Windows eine Hilfe mit „Über Minimap“ und Protokoll, ohne Diagnose', () => {
+  it('hat unter Windows eine Hilfe mit Tastenkürzeln, „Über Minimap“ und Protokoll, ohne Diagnose', () => {
     const help = menuTemplate('win32', actions, state('de'), pageOf).find((item) => item.role === 'help')!
     expect((help.submenu as MenuItemConstructorOptions[]).map((item) => item.label ?? '—')).toEqual([
+      'Tastenkürzel',
+      '—',
       'Über Minimap',
       '—',
       'Protokoll-Ordner öffnen'
     ])
-    ;(help.submenu as MenuItemConstructorOptions[])[0]!.click!(undefined as never, undefined, undefined as never)
+    ;(help.submenu as MenuItemConstructorOptions[])[2]!.click!(undefined as never, undefined, undefined as never)
     expect(actions.run).toHaveBeenCalledWith(noPage, 'about')
     // Unter macOS steht „Über Minimap“ im App-Menü, nicht doppelt.
     expect(labels('darwin').filter((label) => label === 'Über Minimap')).toHaveLength(1)
   })
+
+  it.each(['darwin', 'win32', 'linux'] as const)(
+    '„Hilfe → Tastenkürzel“ steht oben, auch auf der Startseite, und geht ans Fenster (%s, hotkeys-anzeigen/04)',
+    (host) => {
+      for (const inEnvironment of [true, false]) {
+        const menus = menuTemplate(host, actions, state('en', { inEnvironment }), pageOf)
+        const help = menus.find((item) => item.role === 'help')!.submenu as MenuItemConstructorOptions[]
+        expect(help[0]).toEqual(
+          expect.objectContaining({
+            id: 'key-overview',
+            label: 'Keyboard shortcuts',
+            accelerator: host === 'darwin' ? 'Command+/' : 'F1'
+          })
+        )
+        expect(help[0]!.enabled).not.toBe(false)
+        expect(help[0]!.registerAccelerator).not.toBe(false)
+      }
+      const entry = items(menuTemplate(host, actions, state('de'), pageOf)).find((item) => item.id === 'key-overview')!
+      entry.click!(undefined as never, {} as never, undefined as never)
+      expect(actions.toWindow).toHaveBeenCalledWith(expect.anything(), 'key-overview')
+    }
+  )
 
   it.each(['darwin', 'win32', 'linux'] as const)(
     'hat ein Menü „Diagnose“ mit fünf Einträgen, die in „Hilfe“ fehlen (%s)',
