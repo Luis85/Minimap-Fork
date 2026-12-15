@@ -21,3 +21,5 @@ Leitfrage für die gemeinsame Sitzung: Welche Angaben muss ich beim Start übern
 ## Comments
 
 15.12.2026 · Gemeinsame Discovery. Das Ergebnis des Vergleichs ist offen. Die Bauarbeiten der laufenden Iteration warten nicht auf diesen Versuch.
+
+15.12.2026 · Der [gemeinsame Clickdummy](../prototype/produktstudio-gesamt/clickdummy.html#test) bietet neben A und B die getrennten Versuche C (nur Scan-ID prüfen) und D (nur Wartestatus anzeigen). Der Wiederholungsversuch durch eine zweite Person ist offen.

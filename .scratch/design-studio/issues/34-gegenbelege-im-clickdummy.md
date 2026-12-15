@@ -21,3 +21,5 @@ Leitfrage für die gemeinsame Sitzung: Kann ich eine Annahme ändern, ohne die u
 ## Comments
 
 15.12.2026 · Gemeinsame Discovery. Das Ergebnis des Vergleichs ist offen. Die Bauarbeiten der laufenden Iteration warten nicht auf diesen Versuch.
+
+15.12.2026 · [Gesamtentwurf](../prototype/produktstudio-gesamt/clickdummy.html#entwurf) und [Vergleich](../prototype/produktstudio-gesamt/clickdummy.html#freigabe). A10–A12 halten die bestätigte Kombination aus Evidenz, KI-Vorschlag und menschlicher Freigabe sowie die Grenze zwischen lokalen und geteilten Angaben fest. Technisch durchgespielt wurden beide Vorschläge, Verwerfen, Freigabe, Wiederherstellung und Teamansicht. Die gemeinsame Beurteilung der Verständlichkeit und die Präferenz zwischen A und B stehen noch aus. Die unabhängig entscheidbaren Teile gehen in 36 und 37.

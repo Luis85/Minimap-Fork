@@ -50,6 +50,8 @@ Der Stand [a092c22d9](../prototype/akteure/README.md) und R1–R6 bilden die Ref
 
 ## Kontinuierliche Übergabe
 
+**Nachtrag aus Runde 3A.** [A10–A12](../spec.md) gelten für die nächste Ausbaustufe. Die bereits beschriebenen Abrufe und das Dateiformat aus 30 bleiben deren Ausgangsstand. [36](../issues/36-persona-versionen.md) erweitert den Stand aus 31 um Freigaben, Vergleich und Wiederherstellung. [37](../issues/37-evidenz-je-version.md) ergänzt die lokalen Belegbeziehungen. Beide können unabhängig von der Wahl zwischen den KI-Vorschlägen spezifiziert werden. Die Auswahl und automatische Erkennung durch ein echtes Modell ist noch Gegenstand von 34. [Aktueller Rundgang](../prototype/produktstudio-gesamt/README.md).
+
 - **Zum Start eines Bautickets** benennt die Umsetzung die verwendete Entscheidung und den Stand des Beispiels. Die Discovery bearbeitet schon die nächste offene Frage.
 - **Nach jedem Durchspielen** notiert die Discovery im jeweiligen Prototyp-Ticket die getestete Situation, Variante, Beobachtung, Gegenbeispiel und Entscheidung. Aussagen aus der Simulation bleiben als solche markiert. Offene Fragen erhalten einen konkreten nächsten Versuch.
 - **Sobald eine Entscheidung fällt** übernimmt die Discovery sie nummeriert in die Spec und in beobachtbare Kriterien eines kleinen Umsetzungstickets. Ein positiver Weg, ein Abbruch oder Fehler, Datenherkunft, betroffene Oberfläche, Testweg und echte Abhängigkeiten müssen klar sein. Ein fehlendes Produkturteil bleibt in Clarify.

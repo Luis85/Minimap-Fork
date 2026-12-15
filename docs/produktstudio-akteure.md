@@ -1,6 +1,6 @@
 # Akteure, Teams und Nutzerperspektiven
 
-Konzept für eine weitere Discovery im [Produktstudio](produktstudio.md). Der [lokale Clickdummy](../.scratch/design-studio/prototype/akteure/README.md) spielt die folgenden Fragen an einem fiktiven Wareneingang durch. Ticket 28 hat einen eigenen Umfang.
+Konzept für eine weitere Discovery im [Produktstudio](produktstudio.md). Der [gemeinsame Clickdummy](../.scratch/design-studio/prototype/produktstudio-gesamt/README.md) spielt die folgenden Fragen an einem fiktiven Wareneingang durch. Ticket 28 hat einen eigenen Umfang.
 
 ## Welches System betrachten wir gerade?
 
@@ -41,6 +41,21 @@ Die Persona verknüpft Originalnotizen. Mehrere Personas können auf dieselbe Qu
 
 Eine direkt an der Persona erfasste Notiz hat bereits eine Zuordnung. Beide Ansichten verweisen auf dasselbe Material. Löst das Team die letzte Zuordnung, bleibt die Quelle im Research-Pool unter „Ohne Persona“ auffindbar.
 
+## Eine Annahme über mehrere Versionen
+
+Miras erste Version enthält die Annahme, dass ein Ton einen zweiten Scan verhindert. I-01 gibt einen Hinweis darauf. B-02 beschreibt einen zweiten Scan bei ausstehender Bestätigung. Daraus allein lässt sich kein Motiv ablesen. In B-05 ist der Ton hörbar und die Person scannt erneut. Dieser Gegenbeleg spricht gegen die ursprüngliche Verallgemeinerung.
+
+Im [Entwurf](../.scratch/design-studio/prototype/produktstudio-gesamt/clickdummy.html#entwurf) kann die kreative Leitung die Annahme auf eine bestimmte Situation einschränken, zwei Erklärungen nebeneinanderstellen oder die Änderung zurückstellen. Eine Zuordnung bewertet immer die Beziehung einer Quelle zu einer konkreten Aussage. B-05 kann v1 widersprechen und für eine neue Hypothese lediglich Kontext liefern.
+
+Der [Vergleich](../.scratch/design-studio/prototype/produktstudio-gesamt/clickdummy.html#freigabe) stellt Änderungen zuerst dar. Eine Wiederherstellung beginnt einen neuen Entwurf. Die freigegebenen Versionen bleiben unverändert.
+
+| Im Projekt sichtbar | Lokal pro Umgebung |
+|---|---|
+| Freigegebenes Profil mit Annahme und Version | Offener Entwurf, unveröffentlichte Alternativen |
+| Bestätigter Vertrauensgrad und Entscheidungsgrund | Belege, Zuordnungen, lokale Einschätzung und nächste Testidee |
+
+Ein Teammitglied ohne lokale Belege kann den freigegebenen Stand verwenden. Die fehlenden Quellen sind eine Aussage über seinen Rechner. Der Vertrauensgrad der Version ändert sich dadurch nicht.
+
 ## Zwei Ursachen, ein sichtbarer Fehler
 
 Der Bestand steigt um zwei, obwohl nur ein Artikel vorliegt. Dafür gibt es zwei mögliche Ursachen.
@@ -50,7 +65,7 @@ Der Bestand steigt um zwei, obwohl nur ein Artikel vorliegt. Dafür gibt es zwei
 | Technische Wiederholung | Ein Tastendruck liefert zweimal dieselbe Scan-ID. | In A entstehen zwei Buchungen. B erkennt die Wiederholung. | Doppelt zugestellte Meldungen dürfen die Menge nur einmal erhöhen. |
 | Erneute Nutzeraktion | Die Antwort dauert fünf Sekunden. Die Person drückt zweimal. | In A entstehen zwei Scan-IDs. B sperrt den zweiten Druck bis zur Antwort. | Sichtbare Rückmeldung prüfen. Kann die Person trotzdem zwei echte Artikel zügig buchen? |
 
-Im Clickdummy kombiniert B beide Maßnahmen. Für einen belastbaren Vergleich wären sie getrennt zu variieren. Die offene Frage lautet, ob bereits ein gut sichtbarer Zwischenstand genügt oder ob die Sperre bei der Arbeit stört.
+Im Clickdummy kombiniert B beide Maßnahmen. C prüft nur die Scan-ID. D zeigt nur den Wartestatus. Die offene Frage lautet, ob bereits ein gut sichtbarer Zwischenstand genügt oder ob die Sperre bei der Arbeit stört.
 
 ## Rückweg in die Ideation
 
@@ -61,5 +76,5 @@ Beispiel für einen nächsten Versuch: „Zeige nach dem Scan sofort, welcher Ar
 ## Offene Fragen
 
 - Soll eine Persona je Nutzungssituation eigene Ziele erhalten, etwa unter Zeitdruck oder während der Einarbeitung?
-- Wie wird ein Widerspruch sichtbar, wenn eine Beobachtung der bisherigen Beschreibung von Mira entgegensteht? Eine Möglichkeit wäre, beide Aussagen mit ihren Quellen am betroffenen Merkmal zu zeigen.
+- Wann bevorzugen wir eine enger formulierte Annahme und wann sollen konkurrierende Erklärungen getrennt weiterverfolgt werden?
 - Welche Originalnotizen dürfen das Team, einzelne Personen und simulierte Akteure jeweils einsehen? Für echte Research-Daten sind Zugriff, Einwilligung, Aufbewahrung und Löschung vorab zu klären.

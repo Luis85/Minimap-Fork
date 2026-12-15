@@ -29,6 +29,9 @@ Die folgenden Entscheidungen gehören zum [Domänenentwurf](../../docs/produktst
 - **A7** Die nächste Lieferung beginnt mit Research-Pool und Personas im Studio. Anschließend gelangen ausgewählte Erkenntnisse und auf Wunsch einzelne Originalzitate in den Feedbackentwurf einer konkreten Version.
 - **A8** Personas sind Projektdateien. Rohnotizen bleiben in den lokalen App-Daten der jeweiligen Umgebung. Ein Zitat verlässt diesen Bereich nur durch bewusste Auswahl und die Freigabe des Feedbacks.
 - **A9** Discovery und Umsetzung laufen parallel. Vollständig entschiedene und prüfbare Umsetzungstickets kommen direkt nach Ready. Offene Abhängigkeiten stehen unter `Blocked by`.
+- **A10** Eine Persona entwickelt sich anhand ihrer Quellen weiter. Die KI darf Gegenbelege und alternative Erklärungen vorschlagen. Die Person bewertet die Aussage und entscheidet über die Freigabe. Frühere Stände bleiben vergleichbar und lassen sich als neuer Entwurf aufgreifen.
+- **A11** Im Projekt teilen wir freigegebene Persona-Stände, den Vertrauensgrad und den Entscheidungsgrund. Rohnotizen und ihre Zuordnung zu den einzelnen Ständen bleiben lokal in der jeweiligen Umgebung. Der Freigabeschritt kennzeichnet den geteilten Wortlaut. Die Simulation einer Persona ist kein Beleg.
+- **A12** Die [gemeinsame Arbeitsfläche](prototype/produktstudio-gesamt/README.md) ist der Einstieg für weitere Clickdummy-Runden. Die bisherigen Einzelstände bleiben als Referenz für bereits zugeschnittene Tickets erhalten.
 
 ## Pläne
 

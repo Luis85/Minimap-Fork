@@ -2,7 +2,7 @@
 
 **Zielbild aus der Discovery · 15. Dezember 2026**
 
-[Clickdummy und Rundgang durch die zweite Runde](../.scratch/design-studio/prototype/produktstudio/README.md)
+[Gemeinsamer Clickdummy](../.scratch/design-studio/prototype/produktstudio-gesamt/clickdummy.html) · [Rundgang](../.scratch/design-studio/prototype/produktstudio-gesamt/README.md) · [Frühere Ideation-Runde](../.scratch/design-studio/prototype/produktstudio/README.md)
 
 Dieser Entwurf beschreibt die gewünschte Zusammenarbeit. Der [Forschungsstand](produktstudio-research.md) dokumentiert die erste Untersuchung. Der folgende Einstieg beschreibt die Umsetzung von Ticket 28 im Entwicklungszweig. Das gemeinsame Whiteboard und das persistente Team bleiben Zielbild.
 
