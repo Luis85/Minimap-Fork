@@ -16,6 +16,16 @@ async function modified(files: EnvironmentFiles, root: AbsolutePath, ticket: Tic
   return 'reason' in result ? now : Math.min(now, result.modifiedAt ?? now)
 }
 
+/** Ein Lesefehler darf den bisherigen Beginn eines fehlenden Tickets nicht löschen. */
+function endPrevious(snapshot: WorkflowSnapshot, next: v.InferOutput<typeof history>, times: Record<string, number>) {
+  const known = new Set<string>(snapshot.tickets.map((ticket) => ticket.path))
+  for (const path of Object.keys(next)) {
+    if (known.has(path)) {
+      if (times[path] === undefined) next[path] = null
+    } else if (!snapshot.unreadable.length) delete next[path]
+  }
+}
+
 /** null merkt, dass ein früherer Prüfdurchgang vorbei ist. Die nächste Prüfung beginnt bei der Beobachtung. */
 export async function reviewTimes(
   files: EnvironmentFiles,
@@ -36,11 +46,7 @@ export async function reviewTimes(
     times[ticket.path] = next[ticket.path] =
       since === undefined ? await modified(files, root, ticket, now) : (since ?? now)
   }
-  const known = new Set<string>(snapshot.tickets.map((ticket) => ticket.path))
-  for (const path of Object.keys(previous)) {
-    if (known.has(path) && times[path] === undefined) next[path] = null
-    else if (!known.has(path) && !snapshot.unreadable.length) delete next[path]
-  }
+  endPrevious(snapshot, next, times)
   if (read.ok && JSON.stringify(previous) !== JSON.stringify(next)) data.setKey(APP_FILES.reviewTimes, key, next)
   return times
 }

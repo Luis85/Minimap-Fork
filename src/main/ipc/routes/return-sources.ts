@@ -40,6 +40,17 @@ async function openFile(root: AbsolutePath, path: string, file: UncommittedFile,
   return { ...file, patch: mismatch ? null : patch, text }
 }
 
+async function openChanges(root: AbsolutePath, worktree: string, trees: Trees, entries: UncommittedFile[]) {
+  const open = []
+  for (const entry of entries) open.push(await openFile(root, worktree, entry, trees))
+  return open
+}
+
+function completePatch(file: Awaited<ReturnType<typeof openFile>>) {
+  const needsText = file.change === 'untracked' || file.change === 'added'
+  return !!file.patch && (!needsText || file.text !== null)
+}
+
 /** Die Auswahl der Seite allein erlaubt keinen Lesezugriff. Nur der zu diesem
  * Ticket gehörende aktive Worktree und daraus die frisch gelisteten Dateien. */
 export async function captureCode(
@@ -62,17 +73,17 @@ export async function captureCode(
   if (!current.ok || (choice && current.head !== choice.head)) return null
   const { head, files, uncommitted } = current
   const accepted = fileReviews(data).read(root, { ticket: item.path, worktree })?.accepted ?? []
-  const open = []
-  let complete = !!(head && files && files.length === current.fileCount && uncommitted)
-  for (const entry of uncommitted ?? []) {
-    const snapshot = await openFile(root, worktree, entry, trees)
-    if (!snapshot.patch || ((entry.change === 'untracked' || entry.change === 'added') && snapshot.text === null))
-      complete = false
-    open.push(snapshot)
-  }
+  const open = await openChanges(root, worktree, trees, uncommitted ?? [])
   const after = await trees.details(root, worktree)
-  if (!after.ok || after.head !== head || JSON.stringify(after.uncommitted) !== JSON.stringify(uncommitted))
-    complete = false
+  const stable = after.ok && after.head === head && JSON.stringify(after.uncommitted) === JSON.stringify(uncommitted)
+  const complete = !!(
+    stable &&
+    head &&
+    files &&
+    files.length === current.fileCount &&
+    uncommitted &&
+    open.every(completePatch)
+  )
   return { worktree, head, files, open, accepted, complete }
 }
 
