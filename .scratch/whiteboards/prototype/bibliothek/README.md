@@ -1,8 +1,10 @@
-# Whiteboards · Runde 2
+# Whiteboards · Runde 3
 
-[Clickdummy öffnen](clickdummy.html) oder die Datei im Desktop-Browser öffnen. Keine Installation. Der Rahmen übernimmt die Ribbon-Anordnung aus PR 65 und die Stile aus Minimap. Nur Whiteboards ist aktiv. Die Beispiele sind erfunden. Neu laden verwirft Änderungen. Nur die eingeklappte Gruppenliste bleibt lokal gemerkt.
+[Clickdummy öffnen](clickdummy.html) oder die Datei im Desktop-Browser öffnen. Keine Installation. Der Rahmen übernimmt die Ribbon-Anordnung aus PR 65 und die Stile aus Minimap. Nur Whiteboards ist aktiv. Die Beispiele sind erfunden. Neu laden verwirft Änderungen. Nur der Aufklappzustand der Gruppen bleibt lokal gemerkt.
 
 ## Rundgang
+
+[Produkt / Konzeption / Recherche](clickdummy.html#group=5) öffnet die dritte Ebene. Über „Untergruppe“ weiter verzweigen. Unter „Gruppe bearbeiten“ die übergeordnete Gruppe ändern. Die Zahlen zählen direkt zugeordnete Boards. Beim Auflösen rücken Untergruppen eine Ebene nach oben.
 
 Zum Vergleich in [Produkt](clickdummy.html#group=0) ist „Onboarding“ angeheftet. Unter „Alle Whiteboards“ sind es „Release planen“ und „Navigation“. Anheften und Sortieren wirken jeweils nur in der geöffneten Ansicht.
 

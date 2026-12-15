@@ -14,6 +14,7 @@ description: "Bibliothek, Canvas und Vorlagen im Ribbon gemeinsam durchspielen u
 - [ ] Leerer Einstieg, viele Boards, fehlende Datei und Vorlage sind besprochen.
 - [ ] Die Entscheidungen sind in den drei Features festgehalten und der Entwurf ist abgenommen.
 - [ ] Unabhängige Reihenfolge und Anheftungen je Gruppe sind mit der Gesamtansicht verglichen.
+- [ ] Untergruppen anlegen, verschieben und auflösen sowie die Anzeige der übergeordneten Gruppe sind besprochen.
 
 ## Comments
 

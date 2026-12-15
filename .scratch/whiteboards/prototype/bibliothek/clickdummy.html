@@ -1565,6 +1565,12 @@ footer{margin-top:20px}
 #query{width:min(300px,100%);margin-top:10px}
 .body>h3:first-child{margin-top:6px}
 .empty{padding:64px 10px;text-align:center;color:var(--muted)}
+.branch{display:flex;align-items:center;margin-left:min(calc(var(--depth)*14px),70px)}
+.branch .toggle{width:24px;flex:none;justify-content:center;padding:5px}
+.branch .entry{min-width:0;padding-left:4px}
+.crumbs{display:flex;flex-wrap:wrap;align-items:center;color:var(--muted);max-width:100%}
+.crumbs button{max-width:100%;overflow-wrap:anywhere}
+dialog select{max-width:100%;min-width:0}
 .fold{display:none}
 @media(max-width:850px){#app{grid-template-columns:auto 0 minmax(0,1fr)}aside{display:none}aside.show{display:block;position:fixed;inset:40px auto 0 44px;width:220px;z-index:3}.fold{display:block}.page>header{padding-inline:16px}.page>.body{padding-inline:16px}}
 </style>
@@ -1593,7 +1599,9 @@ function seed(mode = '') {
   Object.assign(S, {
     mode,
     group: 'all',
-    groups: ['Produkt', 'Entwicklung', 'Workshops', 'Ideen'],
+    groups: ['Produkt', 'Entwicklung', 'Workshops', 'Ideen', 'Konzeption', 'Recherche'],
+    parents: [-1, -1, -1, -1, 0, 4],
+    collapsed: new Set(localStorage.getItem(key + '.tree')?.split(',').filter(Boolean).map(Number) ?? []),
     items: [],
     orders: new Map(),
     pins: new Map(),
@@ -1658,6 +1666,7 @@ function seed(mode = '') {
   if (mode === 'empty') {
     S.items = []
     S.groups = []
+    S.parents = []
   }
   if (mode === 'archived') S.items.forEach((x) => (x.arch = !x.tpl))
 }
@@ -1766,7 +1775,7 @@ function tile(x) {
         '<b class="cut">' +
         esc(x.name) +
         '</b><small class="cut">' +
-        (x.tpl ? x.notes.length + ' Karten' : esc(S.groups[x.group] || 'Ohne Gruppe')) +
+        (x.tpl ? x.notes.length + ' Karten' : esc(groupName(x.group) || 'Ohne Gruppe')) +
         '</small>',
       'open:' + x.id,
       '',
@@ -1812,11 +1821,46 @@ function gallery() {
               : 'Noch keine Whiteboards') +
         '</p>'
 }
+function pathTo(id) {
+  const path = []
+  while (S.groups[id]) {
+    path.unshift(+id)
+    id = S.parents[id]
+  }
+  return path
+}
+function groupName(id) {
+  return pathTo(id).map(i => S.groups[i]).join(' / ')
+}
+function children(parent) {
+  return S.parents.flatMap((p, i) => p === parent && S.groups[i] ? [i] : [])
+}
+function rememberTree() {
+  localStorage.setItem(key + '.tree', [...S.collapsed].join(','))
+}
+function reveal(id) {
+  for (const i of pathTo(id).slice(0,-1)) S.collapsed.delete(i)
+  rememberTree()
+}
+function tree(parent = -1, depth = 0) {
+  return children(parent).map(i => {
+    const open = !S.collapsed.has(i)
+    const toggle = children(i).length
+      ? btn(open ? '⌄' : '›', 'toggle:' + i, 'toggle', 'aria-expanded="' + open + '" aria-label="' + esc(S.groups[i]) + (open ? ' einklappen' : ' ausklappen') + '"')
+      : '<span class="toggle"></span>'
+    return '<div class="branch" style="--depth:' + depth + '">' + toggle + nav(i, S.groups[i]) + '</div>' + (open ? tree(i, depth + 1) : '')
+  }).join('')
+}
+function crumbs() {
+  const ancestors = pathTo(S.group).slice(0,-1)
+  return ancestors.length ? '<div class="crumbs">' + ancestors.map(i => btn(esc(S.groups[i]), 'group:' + i) + ' / ').join('') + '</div>' : ''
+}
 function nav(g, label) {
   return btn(
     '<span class="cut">' + esc(label) + '</span><small>' + list(g).length + '</small>',
     'group:' + g,
-    g == S.group && !S.open ? 'active' : '',
+    g == S.group && !S.open ? 'entry active' : 'entry',
+    'title="' + esc(groupName(g) || label) + '"',
   )
 }
 function render() {
@@ -1864,10 +1908,10 @@ function render() {
     btn('＋', 'addgroup', '', 'aria-label="Neue Gruppe"') +
     '</div>' +
     (!S.fold
-      ? S.groups.map((g, i) => (g ? nav(i, g) : '')).join('') + nav(-1, 'Ohne Gruppe')
+      ? tree() + nav(-1, 'Ohne Gruppe')
       : '') +
     '</aside><main class="page"><header>' +
-    (x ? btn('← ' + esc(title()), 'back', 'back-link') : '') +
+    (x ? btn('← ' + esc(title()), 'back', 'back-link') : crumbs()) +
     '<div class="title-row"><div class="row">' +
     btn('☰', 'drawer', 'fold', 'aria-label="Gruppen anzeigen"') +
     '<h1 class="page-title">' +
@@ -1878,7 +1922,7 @@ function render() {
         (!x.tpl
           ? btn('Als Vorlage sichern', 'copy:' + x.id, 'button')
           : btn('Verwenden', 'new:' + x.id, 'button primary'))
-      : (+S.group >= 0 ? btn('Gruppe bearbeiten', 'editgroup', 'button') : '') +
+      : (+S.group >= 0 ? btn('＋ Untergruppe', 'subgroup', 'button') + btn('Gruppe bearbeiten', 'editgroup', 'button') : '') +
         (S.group === 'arch'
           ? ''
           : btn(
@@ -1946,18 +1990,11 @@ const input = (name) =>
   '<label>Name<input name="name" required pattern=".*\\S.*" maxlength="120" value="' +
   esc(name) +
   '"></label>'
-function groups(i) {
-  return (
-    '<label>Gruppe<select name="group"><option value="-1">Ohne Gruppe</option>' +
-    S.groups
-      .map((g, k) =>
-        g
-          ? '<option value="' + k + '" ' + (i == k ? 'selected' : '') + '>' + esc(g) + '</option>'
-          : '',
-      )
-      .join('') +
-    '</select></label>'
-  )
+function groups(i, parent = false, excluded = -1) {
+  return (parent ? '<label>Übergeordnete Gruppe<select name="parent"><option value="-1">Oberste Ebene</option>' : '<label>Gruppe<select name="group"><option value="-1">Ohne Gruppe</option>') +
+    S.groups.map((g,k) => g && !pathTo(k).includes(excluded)
+      ? '<option value="' + k + '" ' + (i == k ? 'selected' : '') + '>' + esc(groupName(k)) + '</option>'
+      : '').join('') + '</select></label>'
 }
 function create(tpl, source) {
   const templates = list('tpl')
@@ -2061,12 +2098,20 @@ function act(action) {
       )
     case 'reset':
       localStorage.removeItem(key)
+      localStorage.removeItem(key + '.tree')
       seed(id)
       dlg.close()
       break
     case 'drawer':
       S.drawer = !S.drawer
       break
+    case 'toggle':
+      if (S.collapsed.has(+id)) S.collapsed.delete(+id)
+      else S.collapsed.add(+id)
+      rememberTree()
+      render()
+      document.querySelector('[data-a="toggle:' + id + '"]').focus()
+      return
     case 'fold':
       S.fold = !S.fold
       localStorage.setItem(key, +S.fold)
@@ -2074,6 +2119,7 @@ function act(action) {
     case 'group':
       S.open = 0
       S.group = id
+      reveal(id)
       S.drawer = false
       S.query = ''
       break
@@ -2099,12 +2145,13 @@ function act(action) {
     case 'template':
     case 'copy':
       return create(a !== 'new', x)
+    case 'subgroup':
     case 'editgroup':
     case 'addgroup': {
       let edit = a === 'editgroup'
       return modal(
-        edit ? 'Gruppe bearbeiten' : 'Neue Gruppe',
-        input(edit ? title() : '') +
+        edit ? 'Gruppe bearbeiten' : a === 'subgroup' ? 'Neue Untergruppe' : 'Neue Gruppe',
+        input(edit ? title() : '') + groups(edit ? S.parents[g] : a === 'subgroup' ? +g : -1, true, edit ? +g : -1) +
           (edit ? btn('Gruppe auflösen', 'removegroup', 'button', 'type="button"') : ''),
         edit ? 'Speichern' : 'Erstellen',
         (f) => {
@@ -2112,6 +2159,8 @@ function act(action) {
           if (S.groups.some((v, i) => v === name && (!edit || g != i))) return invalid()
           if (edit) S.groups[g] = name
           else S.group = String(S.groups.push(name) - 1)
+          S.parents[S.group] = +f.get('parent')
+          reveal(S.group)
           S.open = 0
           S.fold = false
           localStorage.removeItem(key)
@@ -2124,12 +2173,16 @@ function act(action) {
     case 'removegroup':
       return modal(
         'Gruppe „' + title() + '“ auflösen?',
-        '<p>' + list().length + ' Whiteboards bleiben erhalten.</p>',
+        '<p>Direkt zugeordnete Whiteboards wechseln zu „Ohne Gruppe“.</p>' +
+        (children(+g).length ? '<p>Untergruppen rücken eine Ebene nach oben.</p>' : ''),
         'Auflösen',
         () => {
           S.items.forEach((b) => {
             if (b.group == g) changeGroup(b, -1)
           })
+          for (const child of children(+g)) S.parents[child] = S.parents[g]
+          S.collapsed.delete(+g)
+          rememberTree()
           S.groups[g] = null
           S.group = 'all'
           done('Gruppe auflösen')
@@ -2236,7 +2289,11 @@ function start() {
   dlg.close()
   let h = new URLSearchParams(location.hash.slice(1))
   seed(['stress', 'missing', 'archived', 'empty'].find((m) => h.has(m)))
-  if (h.has('group') && S.groups[h.get('group')]) S.group = h.get('group')
+  if (h.has('group') && S.groups[h.get('group')]) {
+    S.group = h.get('group')
+    S.fold = false
+    reveal(S.group)
+  }
   if (h.has('templates')) S.group = 'tpl'
   if (h.has('board')) S.open = find(h.get('board'))?.id || 0
   S.query = h.get('search') || ''
