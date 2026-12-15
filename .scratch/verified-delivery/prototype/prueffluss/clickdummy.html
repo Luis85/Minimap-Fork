@@ -1272,6 +1272,10 @@ small.check-hint {
 .series-preview b { color: var(--text); }
 .series-preview ol { margin: 8px 0 0; padding-left: 20px; }
 .series-preview li { padding: 4px; }
+.guide-session { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.guide-head [data-guide-pause] { min-width: 8em; }
+.guided.paused [data-guide-status] { color: var(--accent); }
+.guided.paused .body, .guided.paused .guide-links { opacity: .62; }
 .guided > header { border-bottom: 1px solid var(--line); }
 .guided > .body { padding-top: clamp(18px, 5vh, 60px); }
 .guide-sheet { width: min(100%, 790px); margin-inline: auto; padding-bottom: 16px; }
@@ -3199,6 +3203,7 @@ function render() {
     const t = ticketById(S.ticket)
     const keepRequirement = app.querySelector('.guide-requirement[open]') && S.guided && S.diff!==null
     app.innerHTML = S.guided && columnOf(t)==='verify' ? guidePage(t) : reviewPage(t)
+    if (S.guided && S.guides[S.ticket]?.paused) setGuidePaused(true)
     if (keepRequirement) app.querySelector('details.guide-requirement')?.setAttribute('open','')
 
     applyFileFilter()
@@ -3453,10 +3458,10 @@ function guidePage(t) {
   const context=item ? contextRef(t,item.ref,item.id) : null
   return `<div class="workflow"><div class="workflow-page with-back review-page guided">
     <header>
-      <div class="guide-head"><nav class="crumbs"><button class="button quiet" data-guide-pause>${icon('back')} Feature Backlog</button>
+      <div class="guide-head"><nav class="crumbs"><button class="button quiet" data-nav="backlog">${icon('back')} Feature Backlog</button>
         <span class="sep">/</span> ${esc(featureTitle(t.feature))}</nav>
-        <span>${batch?'Ticket '+(batch.index+1)+' von '+batch.ids.length:'Geführte Prüfung'}</span>
-        ${act('data-guide-pause','Pausieren')}</div>
+        <div class="guide-session"><span role="status" data-guide-status>${batch?'Ticket '+(batch.index+1)+' von '+batch.ids.length:'Geführte Prüfung'}</span>
+        ${act('data-guide-pause','Pausieren')}</div></div>
       <div class="title-row"><div class="heading"><h1 id="ticket-title" tabindex="-1"><span class="ticket-number">#${esc(t.num)}</span> ${esc(titleOf(t))}</h1></div>
       <div class="guide-links">${guideChanges(t)}${act('data-guide-details','Detailansicht')}</div></div>
       ${outcome ? `<span class="guide-last">${esc(featureTitle(ticketById(outcome.id).feature))} · #${esc(ticketById(outcome.id).num)} ${outcome.state==='closed'?'abgenommen':'zurückgegeben'}</span>` : ''}
@@ -3590,23 +3595,41 @@ function markPoint(t,mark) {
   render()
   app.querySelector('#guide-title')?.focus({preventScroll:true})
 }
-function pauseGuide() {
-  collapseGuideDiff()
+// Beim Pausieren die Ansicht stehen lassen, auch den Editor und die Scrollposition.
+function setGuidePaused(paused) {
+  const page=app.querySelector('.guided')
+  const button=page.querySelector('[data-guide-pause]')
+  const status=page.querySelector('[data-guide-status]')
+  S.guides[S.ticket].paused=paused
+  page.classList.toggle('paused',paused)
+  page.querySelector('.body').inert=paused
+  page.querySelector('.guide-links').inert=paused
+  button.classList.toggle('primary',paused)
+  button.textContent=paused?'Fortsetzen':'Pausieren'
+  status.dataset.running ??= status.textContent
+  status.textContent=paused ? (inSeries()?`Pause · ${S.series.index+1} von ${S.series.ids.length}`:'Prüfung pausiert') : status.dataset.running
+  button.focus({preventScroll:true})
+}
+function leaveGuide() {
+  const g=S.guides[S.ticket]
+  g.paused=false
+  g.restoreDiff=S.diff!==null
   if (inSeries()) S.series.active=false
   else if (!S.series || !S.series.ids.some(id=>columnOf(ticketById(id))==='verify')) {
     S.series={ids:[S.ticket],index:0,active:false}
   }
-  S.guided=false
-  Object.assign(S,{ view:'backlog',ticket:null,chat:null,diff:null,editing:null })
-  render()
-  app.querySelector('[data-resume-series], [data-series-setup]')?.focus({preventScroll:true})
 }
 function guideAction(d,el) {
   if ('seriesSetup' in d) { seriesSetup(); return true }
   if ('resumeSeries' in d) {
     const b=S.series
     if (!b.ids[b.index] || S.moved[b.ids[b.index]]) b.index=b.ids.findIndex(id=>columnOf(ticketById(id))==='verify')
-    if (b.index>=0) { b.active=true; enterGuided(b.ids[b.index]) }
+    if (b.index>=0) {
+      const id=b.ids[b.index]
+      b.active=true
+      enterGuided(id)
+      if (S.guides[id].restoreDiff && changesOf(ticketById(id)).files) continueReading()
+    }
     return true
   }
   if (!S.ticket) return false
@@ -3641,7 +3664,7 @@ function guideAction(d,el) {
     S.guided=false
     render()
     document.querySelector('#ticket-title')?.focus()
-  } else if ('guidePause' in d) pauseGuide()
+  } else if ('guidePause' in d) setGuidePaused(!S.guides[S.ticket].paused)
   else if ('guideMove' in d || 'guideIndex' in d) {
     const g=guideOf(t)
     if (d.guideMove) {
@@ -3776,12 +3799,14 @@ document.addEventListener('click', (e) => {
   if (d.nav) {
     if (!['backlog', 'sessions'].includes(d.nav)) return
     const id = S.ticket
+    if (S.guided) leaveGuide()
     S.guided=false
     if (S.series) S.series.active=false
     rememberReading()
     Object.assign(S, { view: d.nav, chat: null, ticket: null, diff: null, editing: null })
     render()
-    if (d.nav === 'backlog' && id) app.querySelector(`[data-open-ticket="${CSS.escape(id)}"]`)?.focus({ preventScroll: true })
+    if (d.nav==='backlog' && id && S.series?.ids[S.series.index]===id) app.querySelector('[data-resume-series]')?.focus({preventScroll:true})
+    else if (d.nav === 'backlog' && id) app.querySelector(`[data-open-ticket="${CSS.escape(id)}"]`)?.focus({ preventScroll: true })
     return
   }
   if (d.openTicket) { rememberReading(); openTicket(d.openTicket); return }
@@ -4062,10 +4087,14 @@ document.addEventListener('keydown', (e) => {
     return
   }
   if (S.guided && !S.panel && !S.chat && !e.altKey && !e.ctrlKey && !e.metaKey && !e.target.matches('input,textarea,select')) {
+    if (S.guides[S.ticket]?.paused) {
+      if (e.key==='Escape') { e.preventDefault(); setGuidePaused(false) }
+      return
+    }
     if (e.key==='Escape') {
       e.preventDefault()
       if (S.diff!==null) app.querySelector('[data-guide-close-diff]')?.click()
-      else pauseGuide()
+      else setGuidePaused(true)
       return
     }
     if (e.target.closest('#diff-view') && ['ArrowLeft','ArrowRight'].includes(e.key)) return

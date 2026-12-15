@@ -28,6 +28,7 @@
 - [ ] Die geführte Prüfung zeigt das Änderungsvolumen und den direkten Weg zum Diff. Der letzte Pfeil führt nicht zur Entscheidung. Der Rückweg bleibt auf der Entscheidung sichtbar (Q58, Q59).
 
 ## Comments
+- 2026-12-15, Runde 17: [Pause im Diff](../prototype/prueffluss/clickdummy.html#ticket=aenderungen-pruefen/03&guide=2&diff=0). „Pausieren“ hält die Ansicht offen. „Fortsetzen“ gibt sie wieder frei (Q56).
 - 2026-12-15, Runde 16: [Diff im Prüfpunkt](../prototype/prueffluss/clickdummy.html#ticket=verified-delivery/03&guide=2&diff=0). Statusfeld und Dateilinks öffnen die Änderungen innerhalb der geführten Prüfung.
 - 2026-12-15, Runde 15: [Ein Prüfpunkt](../prototype/prueffluss/clickdummy.html#ticket=sessions/54&guide=1), [letzter Punkt mit Diff](../prototype/prueffluss/clickdummy.html#ticket=aenderungen-pruefen/03&guide=5). Navigation, Rücksprung zum Punkt und Wechsel in den Diff in Edge durchgeklickt.
 - 2026-12-15, Runde 14: [Einzelprüfung](../prototype/prueffluss/clickdummy.html#ticket=aenderungen-pruefen/03&guide=1), [Serie](../prototype/prueffluss/clickdummy.html#series) und Notizen an Belegen, Vergleichsausschnitten und Runbook-Schritten erproben. Die Nutzerabnahme steht aus.
