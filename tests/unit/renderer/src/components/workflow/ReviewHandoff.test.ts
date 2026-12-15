@@ -19,7 +19,7 @@ const first = {
   version: 1,
   text: 'Korrigieren'
 } as const
-const extra = { ...first, anchor: { kind: 'ticket' }, id: uid(2), text: 'Optional', kind: 'note' as const }
+const extra = { ...first, anchor: { kind: 'ticket' as const }, id: uid(2), text: 'Optional', kind: 'note' as const }
 const item = ticket('02', { stage: 'verify' })
 async function show() {
   const api = createFakeApi()
