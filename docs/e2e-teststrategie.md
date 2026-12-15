@@ -65,6 +65,7 @@ Der Katalog ist aus [PRODUCT.md](../PRODUCT.md) („Product Purpose“, „Opera
 | [13](../tests/e2e/jobs/13-aenderungen-nachvollziehen/job.md) | Änderungen nachvollziehen | Wenn Agenten etwas geändert haben, will ich sehen, was sich geändert hat und von wem, damit ich es prüfen kann. | Sehen, was sich geändert hat (Git-Leiste); einen Commit prüfen |
 | [14](../tests/e2e/jobs/14-ablaeufe-fuer-agenten-entwerfen/job.md) | Abläufe für Agenten entwerfen | Wenn Agenten eine Arbeit immer gleich erledigen sollen, will ich den Ablauf einmal entwerfen, durchspielen und freigeben, damit jeder Lauf ihm folgt. | Ablauf entwerfen und durchspielen; Ablauf freigeben und ausführen |
 | [15](../tests/e2e/jobs/15-tastenkuerzel-nachschlagen/job.md) | Tastenkürzel nachschlagen | Wenn ich nicht weiß, wie ich etwas mit der Tastatur erreiche, will ich die Kürzel dort nachsehen, wo ich gerade bin. | Die Übersicht öffnen, wo ich gerade bin (auch aus dem Terminal) |
+| [16](../tests/e2e/jobs/16-minimap-einstellen/job.md) | Minimap einstellen | Wenn Minimap anders arbeiten soll, als es vorgibt, will ich die Einstellungen an einer Stelle finden und ändern, damit die Änderung überall gilt, wo sie wirkt. | Einstellungen öffnen und ändern (Gliederung, Automatisch speichern); die Vorgabe des Anbieters ändern |
 
 **Schutz** ist kein eigener Job, sondern eine Eigenschaft der Wege. Dass Links und Programme aus dem Projekt nachfragen und die HTML-Vorschau abgeschottet ist, prüfen Journeys in den Jobs 03 und 04.
 

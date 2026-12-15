@@ -36,6 +36,13 @@ const FRAME = [J06]
 const GIT = [J13]
 const WORKFLOWS = ['jobs/14-']
 const KEY_OVERVIEW = ['jobs/15-']
+/** Ribbon und Seitenleiste allgemein (app-rahmen/65–71): die Wege zu den Bereichen. */
+const SIDEBAR = [J02, J06]
+/** Sessions-Filter, Kopfzeile, ohne Gruppierung, Seite Sessions (app-rahmen/66, 72–74). */
+const SESSION_PAGE = [J02]
+/** Die Seiten im Hauptbereich: Sessions, Feature Backlog, Inbox, Workflows, Einstellungen. */
+const PAGES = [J02, J06, 'jobs/07-', 'jobs/09-', 'jobs/14-', 'jobs/16-']
+const SETTINGS = ['jobs/16-']
 
 /**
  * Bereiche der Oberfläche → Anfänge der Spec-Pfade relativ zu tests/e2e/ (Job-Ordner, Use Cases,
@@ -95,6 +102,33 @@ export const AREAS = [
   [`${COMPONENTS}dialogs/KeyOverview`, KEY_OVERVIEW],
   [`${RENDERER}menus/key-overview`, KEY_OVERVIEW],
   [`${RENDERER}terminal/terminal-keys`, [...TERMINAL, ...KEY_OVERVIEW]],
+  [`${COMPONENTS}frame/AppRibbon`, SIDEBAR],
+  [`${COMPONENTS}frame/RibbonButton`, SIDEBAR],
+  [`${RENDERER}frame/ribbon`, SIDEBAR],
+  [`${RENDERER}composables/use-ribbon-`, SIDEBAR],
+  [`${COMPONENTS}frame/SidePanel`, SIDEBAR],
+  [`${COMPONENTS}frame/Sidebar`, SIDEBAR],
+  [`${RENDERER}frame/sidebar-`, SIDEBAR],
+  [`${RENDERER}composables/use-sidebar-`, SIDEBAR],
+  [`${RENDERER}stores/sidebar`, SIDEBAR],
+  [`${COMPONENTS}frame/SidebarHeading`, SESSION_PAGE],
+  [`${RENDERER}frame/sidebar-heading`, SESSION_PAGE],
+  [`${COMPONENTS}frame/SidebarFeatureList`, ['jobs/07-']],
+  [`${COMPONENTS}frame/SidebarInboxList`, ['jobs/09-']],
+  [`${RENDERER}sessions/session-filter`, SESSION_PAGE],
+  [`${COMPONENTS}sessions/SessionFilter`, SESSION_PAGE],
+  [`${COMPONENTS}sessions/OverviewFilterRow`, SESSION_PAGE],
+  [`${RENDERER}stores/session-filters`, SESSION_PAGE],
+  [`${RENDERER}sessions/session-flat-list`, SESSION_PAGE],
+  [`${COMPONENTS}sessions/GroupingSelect`, SESSION_PAGE],
+  [`${COMPONENTS}frame/MainPages`, PAGES],
+  [`${RENDERER}frame/pages`, PAGES],
+  [`${COMPONENTS}frame/SettingsPage`, SETTINGS],
+  [`${COMPONENTS}settings/`, SETTINGS],
+  [`${RENDERER}settings/`, SETTINGS],
+  [`${RENDERER}stores/settings-page`, SETTINGS],
+  [`${RENDERER}stores/provider-settings`, [...SETTINGS, J03]],
+  [`${RENDERER}composables/use-settings-`, SETTINGS],
   [`${RENDERER}frame/`, FRAME],
   [`${COMPONENTS}frame/`, FRAME],
   [`${RENDERER}stores/layout-memory`, FRAME],
