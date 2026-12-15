@@ -85,7 +85,7 @@ function record(state: ReviewNotes, note: ReviewNote) {
 
 /** Änderungen einer Auswahl gelingen gemeinsam oder gar nicht. decode liefert
  * eine eigene Kopie, die erst nach der letzten erfolgreichen Änderung geschrieben wird. */
-function apply(state: ReviewNotes, change: ReviewNoteChange): Reply {
+export function applyNoteChange(state: ReviewNotes, change: ReviewNoteChange): Reply {
   if (change.kind === 'create') {
     const note: ReviewNote = { ...change.note, id: randomUUID(), version: 1, status: 'open' }
     state.notes.push(note)
@@ -119,7 +119,7 @@ export function createReviewNotes(data: AppData) {
       data.update(file, (current) => {
         const entries = asObject(current)
         const state = decode(entries[key])
-        reply = 'reason' in state ? state : apply(state, change)
+        reply = 'reason' in state ? state : applyNoteChange(state, change)
         if ('reason' in reply) return undefined
         return { ...entries, [key]: reply }
       })

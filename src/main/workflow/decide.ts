@@ -4,7 +4,20 @@ import type { ReviewNote } from '../../shared/workflow/review-notes'
 import type { BoardWrite } from './board'
 import type { createReviewNotes } from './review-notes'
 import { updateTicket } from './write-ticket'
+import { randomUUID } from 'node:crypto'
+import type { ReturnSnapshot, ReviewSelection } from '../../shared/workflow/return-history'
+import type { Ticket } from '../../shared/workflow/model'
+import type { AppData } from '../ports/app-data'
+import { returnArchive } from './return-history'
+interface Capture {
+  data: AppData
+  sources: (
+    ticket: Ticket,
+    selection: ReviewSelection | undefined
+  ) => Promise<Pick<ReturnSnapshot, 'checks' | 'code' | 'missing' | 'independent' | 'chat'>>
+}
 interface Decision {
+  review?: ReviewSelection | undefined
   path: EntryPath
   hash: string
   action: DecisionAction
@@ -28,7 +41,8 @@ export async function decideTicket(
   board: BoardWrite,
   root: AbsolutePath | undefined,
   notes: ReturnType<typeof createReviewNotes>,
-  input: Decision
+  input: Decision,
+  capture: Capture
 ) {
   if (!root) return refused
   const { path, hash, action } = input
@@ -37,9 +51,31 @@ export async function decideTicket(
   const selected = selection(input, saved.notes)
   if (!selected) return refused
   const date = new Date().toISOString().slice(0, 10)
-  const write = await updateTicket(board, path, hash, { kind: 'review', action, date, notes: selected })
-  if (write.kind !== 'saved' || !selected.length) return { write, handedOff: write.kind === 'saved' }
-  const targets = selected.map(({ id, version }) => ({ id, version }))
-  const result = notes.change(root, path, { kind: 'handoff', targets }, 'human')
-  return { write, handedOff: !('reason' in result) }
+  const change = { kind: 'review' as const, action, date, notes: selected }
+  if (action.kind === 'accept') {
+    const write = await updateTicket(board, path, hash, change)
+    return { write, handedOff: write.kind === 'saved' }
+  }
+  const archive = returnArchive(capture.data, root, path)
+  const id = randomUUID()
+  let prepared = false
+  const write = await updateTicket(board, path, hash, change, async (ticket, next) => {
+    const sources = await capture.sources(ticket, input.review)
+    const original = board.state.assignments?.read(board.environmentPath, path) ?? null
+    if (!original) sources.missing.push('assignment')
+    prepared = archive.prepare({
+      ...sources,
+      ...saved,
+      id,
+      at: Date.now(),
+      ticket,
+      original,
+      action,
+      returnedHash: board.files.hash.sha256OfText(next)
+    })
+    return prepared
+  })
+  if (!prepared) return { write, handedOff: false }
+  const recorded = archive.finish(id, write.kind === 'saved')
+  return { write, handedOff: recorded && write.kind === 'saved' }
 }

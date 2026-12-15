@@ -71,7 +71,7 @@ const lines = v.nullable(count)
 const filePaths = { path: v.string(), from: v.nullable(v.string()) }
 
 /** Was die Ansicht eines Worktrees zeigt (worktree-management/16). */
-const details = schemaOf<WorktreeDetails>()(
+export const details = schemaOf<WorktreeDetails>()(
   v.object({
     head: v.nullable(v.string()),
     locked: v.boolean(),
@@ -149,7 +149,7 @@ const prepareAgainAnswer = schemaOf<PrepareAgainAnswer>()(
   ])
 )
 
-const reviewView = schemaOf<DiffView & { stamp?: string }>()(
+export const reviewView = schemaOf<DiffView & { stamp?: string }>()(
   v.object({
     stamp: v.exactOptional(patchStamp),
     binary: v.boolean(),

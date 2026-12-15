@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, useId } from 'vue'
 import { observationKinds } from '../../../../shared/workflow/review-history'
 import { useMessages } from '../../composables/use-i18n'
 import { useReviewHistoryStore } from '../../stores/review-history'
 import { formatTime } from '../../util/format'
+const privacy = useId()
 const t = useMessages()
 const words = computed(() => t.value.workflow.reviewHistory)
 const history = useReviewHistoryStore()
@@ -24,12 +25,13 @@ onMounted(history.refresh)
       <label
         ><input
           type="checkbox"
+          :aria-describedby="privacy"
           :checked="history.state.enabled"
           :disabled="history.saving"
           @change="history.set(($event.target as HTMLInputElement).checked)"
         />{{ words.enable }}</label
       >
-      <p>{{ words.privacy }}</p>
+      <p :id="privacy">{{ words.privacy }}</p>
       <template v-if="history.state.enabled">
         <dl>
           <template v-for="row in counts" :key="row.kind">

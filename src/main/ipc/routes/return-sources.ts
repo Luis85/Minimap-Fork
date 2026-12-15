@@ -1,0 +1,135 @@
+import { createHash } from 'node:crypto'
+import { copyOfTicket, returnArchive } from '../../workflow'
+import type { AbsolutePath, EntryPath } from '../../../shared/brands'
+import { ticketWorktrees } from '../../../shared/git/ticket-changes'
+import type { UncommittedFile } from '../../../shared/git/worktree-details'
+import type { Ticket } from '../../../shared/workflow/model'
+import { repetitions } from '../../../shared/workflow/repeat-check'
+import type { ReturnSnapshot, ReviewSelection } from '../../../shared/workflow/return-history'
+import type { Session } from '../../../shared/session'
+import type { InboxReadModel } from '../../agent-inbox'
+import { fileReviews, type Worktrees } from '../../git'
+import { createWorkflowRuns } from '../../workflows'
+import type { AppData } from '../../ports/app-data'
+import type { Page } from '../../ports/page'
+import type { WorkflowParts } from './workflow'
+import { reviewInboxRoutes } from './review-inbox'
+
+type Trees = Pick<Worktrees, 'details' | 'viewsOf' | 'diff' | 'reviewText'>
+export interface ReturnSources {
+  trees: Trees
+  sessions: (root: AbsolutePath) => Promise<Session[]>
+  inbox: Pick<InboxReadModel, 'current'>
+}
+
+async function openFile(root: AbsolutePath, path: string, file: UncommittedFile, trees: Trees) {
+  const request = { path, file: file.path, source: 'open' as const }
+  const diff = await trees.diff(root, request)
+  const patch = 'reason' in diff || diff.binary ? null : diff
+  if (file.change !== 'untracked' && file.change !== 'added') return { ...file, patch, text: null }
+  const source = await trees.reviewText(root, request)
+  const text = 'text' in source ? source.text : null
+  const mismatch =
+    file.change === 'untracked' &&
+    text !== null &&
+    patch?.stamp &&
+    createHash('sha256').update(text).digest('hex') !== patch.stamp
+  return { ...file, patch: mismatch ? null : patch, text }
+}
+
+/** Die Auswahl der Seite allein erlaubt keinen Lesezugriff. Nur der zu diesem
+ * Ticket gehörende aktive Worktree und daraus die frisch gelisteten Dateien. */
+export async function captureCode(
+  root: AbsolutePath,
+  item: Ticket,
+  choice: ReviewSelection | undefined,
+  trees: Trees,
+  sessions: Session[],
+  data: AppData
+): Promise<ReturnSnapshot['code']> {
+  const candidates = ticketWorktrees(item, trees.viewsOf(root), (id) => sessions.find((s) => s.id === id))
+  const selected = choice
+    ? candidates.find((t) => t.path === choice.worktree)
+    : candidates.length === 1
+      ? candidates[0]
+      : undefined
+  if (!selected) return null
+  const worktree = selected.path
+  const current = await trees.details(root, worktree)
+  if (!current.ok || (choice && current.head !== choice.head)) return null
+  const { head, files, uncommitted } = current
+  const accepted = fileReviews(data).read(root, { ticket: item.path, worktree })?.accepted ?? []
+  const open = []
+  let complete = !!(head && files && files.length === current.fileCount && uncommitted)
+  for (const entry of uncommitted ?? []) {
+    const snapshot = await openFile(root, worktree, entry, trees)
+    if (!snapshot.patch || ((entry.change === 'untracked' || entry.change === 'added') && snapshot.text === null))
+      complete = false
+    open.push(snapshot)
+  }
+  const after = await trees.details(root, worktree)
+  if (!after.ok || after.head !== head || JSON.stringify(after.uncommitted) !== JSON.stringify(uncommitted))
+    complete = false
+  return { worktree, head, files, open, accepted, complete }
+}
+
+async function captureChat(
+  parts: WorkflowParts,
+  sender: Page,
+  root: AbsolutePath,
+  path: string
+): Promise<ReturnSnapshot['chat']> {
+  const api = reviewInboxRoutes(parts.registry, parts.appData, parts.inboxCoordinator)
+  const found = await api.reviewThread({ path }, sender)
+  if ('reason' in found) return null
+  const { thread } = found
+  const messages = thread.chatId
+    ? (parts.returnSources?.inbox.current(root)?.threads.find((t) => t.id === thread.chatId)?.messages ?? null)
+    : []
+  return { ...thread, messages }
+}
+
+export function returnSources(
+  parts: WorkflowParts,
+  sender: Page,
+  root: AbsolutePath | undefined,
+  environment: AbsolutePath
+) {
+  return {
+    data: parts.appData,
+    async sources(item: Ticket, selection: ReviewSelection | undefined) {
+      const missing: ReturnSnapshot['missing'] = []
+      const source = parts.returnSources
+      const sessions = source ? await source.sessions(environment).catch(() => []) : []
+      const code = source
+        ? await captureCode(environment, item, selection, source.trees, sessions, parts.appData).catch(() => null)
+        : null
+      if (!code?.complete) missing.push('code')
+      const chat = root ? await captureChat(parts, sender, root, item.path).catch(() => null) : null
+      if (!chat?.messages || chat.pending) missing.push('chat')
+      const runs = createWorkflowRuns(parts.appData, environment).list()
+      const checks =
+        'runs' in runs
+          ? [
+              ...repetitions(
+                item,
+                runs.runs.reverse().map((run) => ({ run }))
+              ).values()
+            ]
+          : []
+      if ('reason' in runs) missing.push('checks')
+      const independent = (await parts.automaticReview?.read(environment, item.path).catch(() => null)) ?? null
+      if (!independent || independent.state === 'unavailable') missing.push('independent')
+      return { code, chat, checks, independent, missing }
+    }
+  }
+}
+
+export function readReturns(parts: WorkflowParts, root: AbsolutePath, environment: AbsolutePath, path: EntryPath) {
+  const { appData, files } = parts
+  return returnArchive(appData, root, path).history(async () => {
+    const base = await copyOfTicket(parts.board.state, files, environment, path)
+    const current = await files.readText(base ?? environment, path)
+    return 'text' in current ? files.hash.sha256OfText(current.text) : undefined
+  })
+}

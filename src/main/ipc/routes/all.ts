@@ -120,6 +120,7 @@ export interface RouteDependencies {
       | 'locationFolderOf'
       | 'noteUsed'
       | 'ticketWorktree'
+      | 'viewsOf'
     > &
     Pick<WorktreePreparation, 'expectsSetup'>
   /** Die Zustimmungen zur Vorbereitung je Ordner (Q34), zum Sehen und Entziehen (worktree-management/19). */
@@ -341,6 +342,11 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       runRoutes,
       routeWorkflows(router, files, registry),
       routeWorkflow(router, {
+        returnSources: {
+          trees: parts.worktrees,
+          sessions: (root) => list.environmentSessions(root),
+          inbox: parts.inbox
+        },
         reviewBusy: runRoutes.reviewBusy,
         automaticReview: parts.automaticReview,
         inboxCoordinator: parts.inboxCoordinator,

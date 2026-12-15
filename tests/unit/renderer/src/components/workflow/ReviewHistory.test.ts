@@ -14,6 +14,9 @@ it('zeigt den optionalen Rückblick erst nach Einschalten und entfernt ihn beim 
   const { wrapper } = mountWithApp(ReviewHistory, { api })
   await flushPromises()
   expect(wrapper.find('ol').exists()).toBe(false)
+  expect(wrapper.get('#' + wrapper.get('input').attributes('aria-describedby')).text()).toContain(
+    'Ausschalten löscht die Statistik'
+  )
   await wrapper.get('input').setValue(true)
   await flushPromises()
   expect(wrapper.text()).toContain('Wieder geöffnet')
