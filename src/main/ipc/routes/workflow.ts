@@ -16,6 +16,7 @@ import { mergeTemplates, type TemplateFileOrigin } from '../../../shared/workflo
 import {
   saveWorkflowConfig,
   extraDecisions,
+  createPointEvidence,
   createReviewNotes,
   decideTicket,
   createSerially,
@@ -159,11 +160,18 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
     const config = await workflowConfigOf(parts, environment)
     return runbookFor(files, parts.board.state, environment, config.root, path)
   }
+  async function evidence(sender: Page) {
+    const base = environmentPathOf(sender)
+    return createPointEvidence(appData, files, parts.board.state, base, (await workflowConfigOf(parts, base)).root)
+  }
   const extras = extraDecisions(appData)
   const history = parts.board?.state?.reviewHistory
   return router.area(workflow, {
     reviewHistory: (_, sender) => history?.read(environmentPathOf(sender)) ?? null,
     setReviewHistory: (enabled, sender) => history?.set(environmentPathOf(sender), enabled) ?? null,
+    pointEvidence: async (path, sender) => (await evidence(sender)).read(path),
+    pointAsset: async ({ path, id }, sender) => (await evidence(sender)).asset(path, id),
+    changePointEvidence: async (input, sender) => (await evidence(sender)).change(input),
     extraChoices: (scope, sender) => extras.list(environmentPathOf(sender), scope),
     chooseExtra: (input, sender) => {
       const root = environmentPathOf(sender)
