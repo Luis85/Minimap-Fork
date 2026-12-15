@@ -1532,26 +1532,19 @@ body{--ribbon-width:44px;--ribbon-open-width:176px}
 .top,.row,footer{display:flex;align-items:center;gap:8px}
 .top{grid-area:top;background:var(--sidebar);padding:0 12px;border-bottom:1px solid var(--line)}
 .top > button:last-child,footer button:first-of-type{margin-left:auto}
-aside{background:var(--sidebar);border-right:1px solid var(--line);padding:12px;overflow:auto}
+aside{background:var(--sidebar);border-right:1px solid var(--line)}
 main{grid-area:page}
 h2,h3,p{margin:0}h2{font-size:15px}h3{font-weight:550;font-size:13px;color:var(--muted);margin:22px 0 10px}
 button{color:inherit;background:none;border:0;border-radius:var(--radius-m);cursor:pointer;padding:6px 8px}
 button:hover{background:var(--hover)}button:disabled{opacity:.55;cursor:default}
-aside button{display:flex;align-items:center;gap:8px;text-align:left;width:100%;margin:2px 0}
-aside .row button{width:auto}aside .row button:last-child{margin-left:auto} .title-row>.row{min-width:0;max-width:100%}dialog.panel{margin:0 0 0 auto;height:100%;max-height:100%}
+.title-row>.row{min-width:0;max-width:100%}dialog.panel{margin:0 0 0 auto;height:100%;max-height:100%}
 .active{background:var(--selected)}
 small,.sub{color:var(--muted);font-size:12px}
-aside small{margin-left:auto}
-aside h2{padding:4px 8px 18px}
-aside h3{margin:14px 8px}
 .cut{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(224px,100%),1fr));gap:14px}
 article{min-width:0;position:relative;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-l);overflow:hidden}
 article:hover,article.over{border-color:var(--muted)}
 article>button:first-child{width:100%;padding:0;text-align:left;display:block}
-article b,article small{display:block;padding:0 12px;margin:9px 30px 0 0;font-weight:550}
-article small{margin:3px 4px 12px 0;font-weight:400}
-.more{position:absolute;right:5px;bottom:15px}
 .paper{background-color:var(--inset);background-image:radial-gradient(var(--line) 1px,transparent 1px);background-size:14px 14px}
 .preview{display:block;width:100%;height:142px;border-bottom:1px solid var(--line)}
 .preview text{fill:var(--text);font-size:13px}
@@ -1584,9 +1577,6 @@ footer{margin-top:20px}
 #query{width:min(300px,100%);margin-top:10px}
 .body>h3:first-child{margin-top:6px}
 .empty{padding:64px 10px;text-align:center;color:var(--muted)}
-.branch{display:flex;align-items:center;margin-left:min(calc(var(--depth)*14px),70px)}
-.branch .toggle{width:24px;flex:none;justify-content:center;padding:5px}
-.branch .entry{min-width:0;padding-left:4px}
 .crumbs{display:flex;flex-wrap:wrap;align-items:center;color:var(--muted);max-width:100%}
 .crumbs button{max-width:100%;overflow-wrap:anywhere}
 dialog select{max-width:100%;min-width:0}
@@ -1594,8 +1584,8 @@ dialog select{max-width:100%;min-width:0}
 @media(max-width:850px){#app{grid-template-columns:auto 0 minmax(0,1fr)}aside{display:none}aside.show{display:block;position:fixed;inset:40px auto 0 44px;width:220px;z-index:3}.fold{display:block}.page>header{padding-inline:16px}.page>.body{padding-inline:16px}}
 /* Whiteboards: Rahmen aus environment-view.css, Werkzeugleiste wie CanvasSurface.vue */
 #app.editing{grid-template-rows:40px minmax(0,1fr) 30px;grid-template-areas:"top top top" "ribbon side page" "status status status"}
-#app.editing.wide{grid-template-columns:44px 0 minmax(0,1fr)}
-.editing.wide aside{display:none}
+#app.wide{grid-template-columns:44px 0 minmax(0,1fr)}
+#app.wide aside{display:none}
 .editing aside{grid-area:side}
 .workspace-board{grid-area:page;position:relative;display:flex;min-width:0;min-height:0}
 .drawing{position:relative;flex:1;min-width:0;overflow:hidden;background:var(--base)}
@@ -1761,6 +1751,303 @@ dialog.modal-dialog:has(.bl-actions,.changes,.drafts){width:min(560px,96vw)}
 #sample .choice{margin:12px 0 0}
 dialog.modal-dialog:has(.role) form footer{position:sticky;bottom:-22px;background:var(--surface);padding:10px 0}
 dialog.modal-dialog:has(.role) summary{list-style-position:inside}
+/* components/frame/SidebarHeading.vue */
+.side-panel {
+
+.sidebar-heading {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 2px;
+  height: 36px;
+  margin-bottom: 4px;
+  padding: 0 8px 0 16px;
+}
+
+h2 {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--text-s);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Leise wie `.back-link` (buttons.css): Der Text bleibt bei 16 px, Fläche bei Hover, Fokusring. */
+.heading-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 28px;
+  margin-left: -8px;
+  padding: 0 8px;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-s);
+  font: inherit;
+  cursor: pointer;
+}
+
+.heading-link span,
+.heading-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.heading-link .ui-icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+.heading-link:hover {
+  color: var(--text);
+  background: var(--hover);
+}
+
+.heading-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.heading-link[aria-current] {
+  cursor: default;
+}
+
+.heading-link[aria-current]:hover {
+  color: inherit;
+  background: none;
+}
+
+/* Die Aktionen rechts: leise Symbolknöpfe wie „Alle zuklappen“ bisher. */
+.icon-button {
+  border-radius: var(--radius-m);
+}
+
+.icon-button:focus-visible {
+  outline-offset: -2px;
+}
+
+}
+/* components/frame/SidebarPlaceList.vue */
+.side-panel {
+
+.scroller {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+/* Wie die anderen leeren Listen der Seitenleiste: ein Wort auf der Linie bei 16 px. */
+.side-empty {
+  margin: 0;
+  padding: 18px 16px;
+  color: var(--muted);
+  font-size: var(--text-m);
+}
+
+/* Darstellung der Zeile: gemeinsame Regel in styles/components.css; Text bei 16 px. */
+.row {
+  --depth: 0;
+  height: 30px;
+}
+
+.row .ui-icon {
+  flex: none;
+  color: var(--muted);
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.meta {
+  flex: none;
+  color: var(--muted);
+  font-size: var(--text-s);
+}
+
+/* Die Überschrift eines Abschnitts als Statuswort, etwa „Braucht dich“ in Amber. */
+.side-section.status-needs-you {
+  color: var(--status-color);
+}
+
+/* Das Statuswort in seiner Farbe (`sessions/status.css`), immer mit Wort. */
+.meta.status-needs-you,
+.meta.status-running,
+.meta.status-free {
+  color: var(--status-color);
+  font-weight: 600;
+}
+
+}
+/* components/ui/ContextMenu.vue */
+
+.context-menu {
+  position: fixed;
+  -webkit-app-region: no-drag;
+  z-index: 60;
+  min-width: 200px;
+  max-width: 320px;
+  padding: 4px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-m);
+}
+
+.context-menu:focus {
+  outline: none;
+}
+
+[role='menuitem'] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  min-height: 28px;
+  padding: 4px 10px;
+  color: var(--text);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-s);
+  font: inherit;
+  font-size: var(--text-m);
+  text-align: left;
+  cursor: pointer;
+}
+
+[role='menuitem']:hover:not([aria-disabled='true']),
+[role='menuitem']:focus-visible,
+[role='menuitem']:focus {
+  background: var(--hover);
+  outline: none;
+}
+
+[role='menuitem'][aria-disabled='true'] {
+  color: var(--hidden);
+  cursor: default;
+}
+
+[role='menuitem'].danger:not([aria-disabled='true']) {
+  color: var(--red);
+}
+
+.separator {
+  margin: 4px 0;
+  border-top: 1px solid var(--line);
+}
+
+@media (forced-colors: active) {
+  [role='menuitem']:focus {
+    outline: 2px solid Highlight;
+  }
+
+  [role='menuitem'][aria-disabled='true'] {
+    color: GrayText;
+  }
+}
+
+/* Whiteboards · Bereich, Karten und persönliche Ansicht */
+#app{grid-template-columns:44px var(--wb-side,252px) minmax(0,1fr);grid-template-rows:40px minmax(0,1fr)}
+.ui-icon.small{width:16px;height:16px;flex:none}
+.top{display:grid;grid-template-columns:1fr auto 1fr;color:var(--muted);font-size:var(--text-m)}
+.top .location{display:flex;align-items:center;gap:7px;min-width:0}
+.top strong{font-weight:550;color:var(--text)}
+.top .lab{justify-self:end;font-size:var(--text-s)}
+.side-panel{display:flex;flex-direction:column;position:relative;padding:0;min-height:0;overflow:visible;min-width:0;grid-area:side}
+.side-panel .sidebar-heading{margin-top:6px}
+.side-panel button{margin:0;text-align:left}
+.side-panel .heading-link{margin-left:-8px}
+.side-panel .scope{padding:0 12px 12px}
+.side-panel .scope button{flex:1;justify-content:center;min-width:0;font-size:var(--text-m)}
+.side-panel .scroller{overscroll-behavior:contain}
+.side-panel .section-head{display:flex;align-items:center;margin:4px 8px 4px 0;min-height:28px;gap:2px}
+.side-panel .section-head .side-section{margin:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--text-s)}
+.side-panel .side-items>.side-row{width:100%;text-align:left;justify-content:flex-start;background-color:transparent;border-radius:var(--radius-s);padding:0 8px 0 min(calc(8px + var(--depth)*13px),52%);gap:7px}
+.side-panel .side-items>.side-row:hover,.folder-row:hover{background:var(--hover)}
+.side-panel .side-items>.side-row.current,.folder-row.current{background:var(--selected)}
+.side-panel .side-row .title,.folder-title .title{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.side-panel .meta{font-variant-numeric:tabular-nums}
+.side-panel .ui-icon{color:var(--muted)}
+.folder-row,.folder-title{display:flex;align-items:center;min-width:0;height:30px}
+.folder-row{position:relative;padding-left:min(calc(var(--level)*13px),45%);border-radius:var(--radius-s)}
+.folder-title{gap:7px;flex:1;font-size:var(--text-m);padding:0 8px 0 0}
+.folder-title:hover,.folder-title[aria-current]{background:none}
+.side-panel .folder-row .twisty,.folder-row .spacer{width:22px;flex:none}
+.side-panel .twisty svg{width:14px;height:14px}
+.side-panel .folder-more{position:absolute;right:2px;opacity:0}
+.folder-row:hover .folder-more,.folder-row:focus-within .folder-more,.folder-more[aria-expanded=true]{opacity:1}
+.folder-row:hover .meta,.folder-row:focus-within .meta,.folder-row:has([aria-expanded=true].folder-more) .meta{opacity:0}
+.folder-row:hover .folder-title,.folder-row:focus-within .folder-title{padding-right:22px}
+.side-panel .side-foot{margin-top:auto;border-top:1px solid var(--line);padding:6px 8px}
+.preferences{display:flex;align-items:center;gap:8px;width:100%;color:var(--muted);font-size:var(--text-m);height:30px}
+.preferences:hover{color:var(--text)}
+.filter-box{padding:0 12px 10px}
+.filter-box input{width:100%;min-height:30px}
+.resize-side{position:absolute;right:-4px;top:0;width:8px;height:100%;z-index:5;cursor:col-resize;touch-action:none}
+.resize-side:hover:before,.resize-side:focus-visible:before{content:'';position:absolute;inset:0 auto 0 3px;width:2px;background:var(--accent)}
+.resize-side:focus-visible{outline:none}
+.pref-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px}
+.pref-grid label{margin:0;min-height:30px;font-size:var(--text-m)}
+dialog.modal-dialog:has(.pref-grid){width:min(510px,94vw)}
+dialog .pref-grid+.button{margin-top:22px}
+.context-menu{max-height:calc(100vh - 12px);overflow-y:auto;min-width:218px}
+.context-menu button[role=menuitem]{justify-content:flex-start;gap:9px;min-height:32px}
+.context-menu .ui-icon{color:var(--muted)}
+.context-menu button.danger .ui-icon{color:inherit}
+article .card-open{width:100%;text-align:left;display:block;padding:0}
+.card-open:focus-visible{outline-offset:-3px}
+.card-name,.card-meta{display:block;margin:10px 12px 0;font-weight:600;line-height:20px}
+.card-meta{margin:2px 102px 10px 12px;line-height:24px;color:var(--muted);font-size:var(--text-s);font-weight:400}
+.card-buttons{display:flex;gap:1px;position:absolute;right:7px;bottom:8px}
+article .card-pin{position:absolute;top:7px;right:7px;background:var(--surface);border:1px solid var(--line)}
+article .card-pin[aria-pressed=true]{color:var(--accent);background:var(--selected)}
+.card-pin[aria-pressed=true] path{fill:currentColor}
+article .icon-button:hover,article .card-menu[aria-expanded=true]{color:var(--text);background:var(--hover)}
+article .ui-icon{width:17px;height:17px}
+article .preview{height:150px;padding:12px 18px 4px}
+article .preview.empty{padding:58px 12px}
+
+article:has(.card-buttons :only-child) .card-meta{margin-right:46px}
+article:has(.card-buttons :nth-child(2):last-child) .card-meta{margin-right:70px}
+
+article .card-menu .ui-icon{width:19px;height:19px}
+article{border-radius:var(--radius-m)}
+article:focus-within{border-color:var(--line-strong)}
+.gallery-head{display:flex;align-items:center;gap:6px}
+.gallery-head .ui-icon{width:15px;height:15px}
+.palette .icon-button{width:34px;height:34px}
+.palette hr:first-child{display:none}
+.statusbar .more-actions{display:flex;align-items:center;gap:5px}
+@media(max-width:850px){
+ #app{grid-template-columns:44px 0 minmax(0,1fr)}
+ aside.side-panel{display:none}
+ aside.side-panel.show{display:flex;position:fixed;inset:40px auto 0 44px;width:var(--wb-side,252px);z-index:10}
+ .top{grid-template-columns:1fr auto auto}
+}
+
+.project-title{display:flex;align-items:center;gap:7px}
+.top .project-title .ui-icon{color:var(--muted)}
+.top{grid-template-columns:1fr auto 1fr}
+#app.wide .side-panel.show{display:flex}
+article .preview{height:140px;padding:12px 16px 4px}
+.card-buttons .icon-button{width:28px;height:28px}
+.side-panel .folder-row .spacer{width:22px}
+.side-panel .side-items>.side-row .ui-icon{flex:none}
+.side-panel .folder-title .ui-icon{flex:none}
+.side-panel .folder-title{outline-offset:-2px}
+@media(max-width:850px){#app.wide aside.show{display:flex}}
 </style>
 <div id="app"></div><dialog class="modal-dialog"></dialog>
 <script>
@@ -1798,7 +2085,7 @@ function changeProfile() {
           .getItem(key + '.tree')
           ?.split(',')
           .filter(Boolean)
-          .map(Number) ?? [],
+          .map(Number) ?? [0, 1, 2, 3, 4, 5, -1],
       ),
     },
   )
@@ -1833,17 +2120,75 @@ function picker() {
     '</div>'
   )
 }
-const paths = [
-  'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
-  'M3 4h18v13H9l-6 4z',
-  'M3 4h18v16H3z M9 4v16 M15 4v16',
-  'M3 13l4-9h10l4 9v7H3z M3 13h6l1 3h4l1-3h6',
-  'M3 3h7v7H3z M14 14h7v7h-7z M6 10v7h8',
-  'M3 3h18v14H3z M12 17v4 M7 21h10 M7 8h4v4H7z M14 8h3',
-  'M2 5h8l2 3h10v12H2z',
-  'M6 3v18 M6 14q12 0 12-10 M15 3h6v5h-6z',
-  'M3 3h18v18H3z M3 9h18 M9 9v12',
-]
+/* Symbole aus components/ui/AppIcon.vue und die zusätzlichen Whiteboard-Aktionen. */
+const uiIcons = {
+  folder: 'M2.5 15.5v-10a1 1 0 0 1 1-1h4l2 2h7a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1Z',
+  history: 'M3 10a7 7 0 1 1 1.1 3.8M3 5.5V10h4.5M10 6v4l2.5 1.5',
+  archive: 'M3 4h14v4H3zM4.5 8v7.5a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V8m-7 3h3',
+  plus: 'M10 4v12M4 10h12',
+  minus: 'M4 10h12',
+  undo: 'M7.5 4.5 4 8l3.5 3.5M4.5 8h7a4 4 0 0 1 0 8H9',
+  fetch: 'M15.6 8A6 6 0 0 0 4.7 6.3M4.4 3.2v3.4h3.4M4.4 12a6 6 0 0 0 10.9 1.7m.3 3.1v-3.4h-3.4',
+  pull: 'M10 3v10m-4-4 4 4 4-4M4 16.5h12',
+  push: 'M10 17V7m-4 4 4-4 4 4M4 3.5h12',
+  spark:
+    'M10 2.5c.6 3.7 1.8 4.9 5.5 5.5-3.7.6-4.9 1.8-5.5 5.5-.6-3.7-1.8-4.9-5.5-5.5 3.7-.6 4.9-1.8 5.5-5.5ZM15 13c.3 1.6.8 2.1 2.4 2.4-1.6.3-2.1.8-2.4 2.4-.3-1.6-.8-2.1-2.4-2.4 1.6-.3 2.1-.8 2.4-2.4Z',
+  back: 'M16 10H4m5 5-5-5 5-5',
+  forward: 'M4 10h12m-5-5 5 5-5 5',
+  reload: 'M15.5 7.5A6 6 0 1 0 16 11m-.5-3.5V3.5m0 4h-4',
+  menu: 'M3.5 5.5h13M3.5 10h13M3.5 14.5h13',
+  search: 'M8.5 3.8a4.7 4.7 0 1 0 0 9.4 4.7 4.7 0 0 0 0-9.4ZM12 12l4 4',
+  swap: 'M3 7h14l-3.5-3.5M17 13H3l3.5 3.5',
+  split: 'M4 3.5h12a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-11a1 1 0 0 1 1-1ZM10 3.5v13',
+  expand: 'M4 9V4h5M4 4l5 5m7 2v5h-5m5 0-5-5',
+  restore: 'M9 4v5H4m5 0L4 4m7 12v-5h5m-5 0 5 5',
+  panel: 'M4.5 3.5h11a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2ZM7 4v12',
+  close: 'm6 6 8 8m0-8-8 8',
+  right: 'm8 5 5 5-5 5',
+  save: 'M4 3.5h10l2.5 2.5v10.5H4zM7 3.5v4.8h6V3.5m-6 13v-5h6v5',
+  rename: 'M4 13.5v2.8h2.8l8.4-8.4-2.8-2.8L4 13.5Zm7-7 2.8 2.8m-1.4-4.2 1.5-1.5 2.8 2.8-1.5 1.5',
+  play: 'm7 4 8.5 6L7 16z',
+  terminal: 'M3 4.5h14v11H3zm3 3 2 2-2 2m4 0h3',
+  app: 'M3 4.5h14v11H3zm0 3h14',
+  appPlus: 'M10 4.5H3v11h14v-5M3 7.5h7m4-3h6m-3-3v6',
+  terminalPlus: 'M10 4.5H3v11h14v-5M6 8l2 2-2 2m4 0h3m1-7.5h6m-3-3v6',
+  branch:
+    'M6 2.5a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6ZM6 13.9a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6ZM14 5.5a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6ZM6 6.1v7.8M14 9.1v.4a2.5 2.5 0 0 1-2.5 2.5H9a3 3 0 0 0-3 3',
+  code: 'm7 6-4 4 4 4m6-8 4 4-4 4',
+  layers: 'm10 3 7 4-7 4-7-4 7-4ZM3 10l7 4 7-4',
+  chat: 'M4 4.5h12a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H9l-4 3v-3H4a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1Z',
+  ticket: 'M8 3.5 6.5 16.5m7-13L12 16.5M4 7.5h13M3 12.5h13',
+  stop: 'M6.25 5h7.5A1.25 1.25 0 0 1 15 6.25v7.5A1.25 1.25 0 0 1 13.75 15h-7.5A1.25 1.25 0 0 1 5 13.75v-7.5A1.25 1.25 0 0 1 6.25 5Z',
+  more: 'M4.6 10a.9.9 0 1 0 1.8 0a.9.9 0 1 0-1.8 0M9.1 10a.9.9 0 1 0 1.8 0a.9.9 0 1 0-1.8 0M13.6 10a.9.9 0 1 0 1.8 0a.9.9 0 1 0-1.8 0',
+  board:
+    'M4.5 3h11a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM7.5 3v14m5-14v14',
+  file: 'M5 2.5h6.5L15 6v11.5H5zM11 2.5V6h4M7.5 10h5m-5 3h5',
+  link: 'M8.5 7H6a3 3 0 1 0 0 6h2.5m3-6H14a3 3 0 1 1 0 6h-2.5M7 10h6',
+  lock: 'M7 8.5h6a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2ZM7 8.5V6a3 3 0 0 1 6 0v2.5',
+  check: 'm4.5 10 3.7 3.6 7.3-7.3',
+  settings: 'M3 5h14M3 10h14M3 15h14M7 3v4m6 1v4m-5 1v4',
+  left: 'm12 5-5 5 5 5',
+  grip: 'M7 5.5h.01m5.99 0h.01M7 10h.01m5.99 0h.01M7 14.5h.01m5.99 0h.01',
+  collapseAll:
+    'M6 4h9a1 1 0 0 1 1 1v9M4 7h8a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Zm2 5h4',
+  arrow: 'M4 10h11m-5-5 5 5-5 5',
+  list: 'M7.5 5.5h9m-9 4.5h9m-9 4.5h9M3.5 5.5h.5m-.5 4.5h.5m-.5 4.5h.5',
+  cards: 'M3.5 3.5h5v5h-5zm8 0h5v5h-5zm-8 8h5v5h-5zm8 0h5v5h-5z',
+  table: 'M3.5 4h13v12h-13zM4 8h12m-12 4h12M9 4v12',
+  warning: 'M10 3.5 17.5 16.5h-15L10 3.5ZM10 8.5v3.5M10 14.2v.1',
+  bug: 'M7.5 6.5a2.5 2.5 0 0 1 5 0M6.5 8.5h7v3.5a3.5 3.5 0 0 1-7 0V8.5ZM10 8.5v7M3.5 9.5h3m7 0h3M4 14.5h2.6m6.8 0H16M6 4l1.5 2.3M14 4l-1.5 2.3',
+  inbox: 'M3 11.5 5 4.5h10l2 7v4a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-4Zm0 0h4l1 2h4l1-2h4',
+  workflow: 'M3.5 4h5v4h-5zM11.5 12h5v4h-5zM6 8v2.5a1.5 1.5 0 0 0 1.5 1.5h4',
+  studio: 'M3 4h14v9.5H3zM7.5 16.5h5M10 13.5v3M7 9.5l2-2 1.5 1.5 2.5-2.5',
+  filter: 'M3.5 4.5h13l-5 6v4.5l-3 1.5v-6z',
+  down: 'm5 8 5 5 5-5',
+  trash:
+    'M4.5 6h11M8 6V4.5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1V6m-6 0 .7 9.5a1 1 0 0 0 1 .9h4.6a1 1 0 0 0 1-.9L14 6',
+  pin: 'M7 3h7l-1 6 3 3v1H5v-1l3-3z M10.5 13v5',
+  duplicate: 'M7 7h10v10H7z M13 5V3H3v10h2',
+  canvas: 'M3 3.5h14v11H3z M10 14.5v3M6 17.5h8 M6 7h3v3H6z M12 7h2',
+  up: 'M5 12l5-5 5 5',
+}
 function btn(name, action, cl = '', attrs = '') {
   return '<button class="' + cl + '" data-a="' + action + '" ' + attrs + '>' + name + '</button>'
 }
@@ -2546,7 +2891,7 @@ function seed(mode = '') {
         .getItem(key + '.tree')
         ?.split(',')
         .filter(Boolean)
-        .map(Number) ?? [],
+        .map(Number) ?? [0, 1, 2, 3, 4, 5, -1],
     ),
     items: [],
     profiles: new Map(),
@@ -2591,7 +2936,9 @@ function seed(mode = '') {
 
       tpl: i >= 6,
       layout: i === 8 ? 1 : i % 4,
-      notes: samples[i].split('|').map((text, k) => ({ text, ...position(i === 8 ? 1 : i % 4, k) })),
+      notes: samples[i]
+        .split('|')
+        .map((text, k) => ({ text, ...position(i === 8 ? 1 : i % 4, k) })),
     })
   }
   if (S.space === 'personal') {
@@ -2733,66 +3080,385 @@ function visible() {
 }
 function preview(x) {
   if (x.missing) return '<span class="preview paper empty">Datei fehlt</span>'
-  const nodes = graph(x).notes.slice(0, 8),
-    coords = nodes.map((n) => [n.x * 3.4 + 47, n.y * 1.65 + 21])
+  graph(x)
+  const [left, top, width, height] = bounds(x)
+  const scale = Math.min(302 / width, 126 / height, 0.48)
+  const ox = (340 - width * scale) / 2 - left * scale,
+    oy = (165 - height * scale) / 2 - top * scale + 5
+  const dense = scale < 0.21
+  const renderNode = (n) => {
+    if (concealed(x, n)) return ''
+    const [a, c, w, h] = box(n),
+      nx = a * scale + ox,
+      ny = c * scale + oy,
+      nw = w * scale,
+      nh = h * scale
+    const color = 'var(' + inks[n.color || 0] + ')'
+    const fill =
+      n.kind === 'sticky'
+        ? 'color-mix(in srgb,' + color + ' 20%,var(--surface))'
+        : n.kind === 'frame'
+          ? 'none'
+          : 'var(--surface)'
+    const cap = Math.max(1, Math.floor((nw - 9) / 6.6)),
+      txt = (n.text || '').trim()
+    const label = txt.length > cap ? txt.slice(0, cap - 1) + '…' : txt
+    return (
+      '<g transform="translate(' +
+      nx +
+      ' ' +
+      ny +
+      ')"><rect width="' +
+      nw +
+      '" height="' +
+      nh +
+      '" rx="' +
+      (n.kind === 'shape' ? nh / 2 : Math.min(5, nw / 10)) +
+      '" stroke="' +
+      color +
+      '" fill="' +
+      fill +
+      '" ' +
+      (n.kind === 'frame' ? 'stroke-dasharray="4 3"' : '') +
+      '/>' +
+      (!dense && nh > 20 && nw > 38 && n.kind !== 'frame'
+        ? '<text x="' +
+          nw / 2 +
+          '" y="' +
+          (nh / 2 + 4) +
+          '" text-anchor="middle" style="font-size:12px">' +
+          esc(label) +
+          '</text>'
+        : '') +
+      '</g>'
+    )
+  }
+  const links = x.edges
+    .map(([a, z]) => {
+      const n = x.notes[a],
+        t = x.notes[z]
+      if (!n || !t || concealed(x, n) || concealed(x, t)) return ''
+      const [x1, y1, w1, h1] = box(n),
+        [x2, y2, w2, h2] = box(t)
+      return (
+        '<path d="M' +
+        (x1 + w1 / 2) +
+        ' ' +
+        (y1 + h1 / 2) +
+        'L' +
+        (x2 + w2 / 2) +
+        ' ' +
+        (y2 + h2 / 2) +
+        '"/>'
+      )
+    })
+    .join('')
   return (
-    '<svg class="preview paper" aria-hidden="true" viewBox="0 0 340 165">' +
-    x.edges
-      .filter(([i, j]) => coords[i] && coords[j])
-      .map(
-        ([i, j]) =>
-          '<path d="M' +
-          coords[i].join(' ') +
-          ' L' +
-          coords[j].join(' ') +
-          '" stroke="var(--muted)" stroke-width="2"/>',
-      )
+    '<svg class="preview paper" aria-hidden="true" viewBox="0 0 340 165"><g transform="translate(' +
+    ox +
+    ' ' +
+    oy +
+    ') scale(' +
+    scale +
+    ')" fill="none" stroke="var(--muted)" stroke-width="' +
+    1.5 / scale +
+    '">' +
+    links +
+    visibleLines(x)
+      .map((line) => '<polyline points="' + line.join(' ') + '"/>')
       .join('') +
-    x.lines
-      .map(
-        (line) =>
-          '<polyline points="' +
-          line.join(' ') +
-          '" transform="scale(.34 .26)" stroke="var(--muted)" stroke-width="4" fill="none"/>',
-      )
-      .join('') +
-    nodes
-      .map(
-        (n, k) =>
-          '<g transform="translate(' +
-          coords[k].join(' ') +
-          ')"><rect x="-46" y="-22" width="92" height="44" rx="5" fill="var(--surface)" stroke="var(--muted)"/><text text-anchor="middle" y="4">' +
-          esc(n.text.length > 11 ? n.text.slice(0, 9) + '…' : n.text) +
-          '</text></g>',
-      )
-      .join('') +
+    '</g>' +
+    x.notes.map(renderNode).join('') +
     '</svg>'
   )
 }
 function tile(x) {
+  const id = x.id
+  const detail = x.tpl
+    ? x.notes.length + ' Karten' + (x.work ? ' · Arbeitsablauf optional' : '')
+    : x.missing
+      ? 'Datei fehlt'
+      : groupName(x.group) || 'Ohne Gruppe'
+  const regular = !x.tpl && !x.arch && !x.missing
+  const pin = regular
+    ? symbolButton(
+        'pin',
+        pinned(x) ? 'Loslösen' : 'Anheften',
+        'pin:' + id,
+        'aria-pressed="' + pinned(x) + '"',
+        'card-pin',
+      )
+    : ''
+  const quick = x.arch
+    ? symbolButton('restore', 'Wiederherstellen', 'archive:' + id)
+    : x.tpl
+      ? symbolButton('plus', 'Verwenden', 'new:' + id) +
+        symbolButton('rename', 'Umbenennen', 'edit:' + id)
+      : x.missing
+        ? ''
+        : (enabled('quickEdit')
+            ? symbolButton('rename', 'Name und Gruppe bearbeiten', 'edit:' + id)
+            : '') +
+          (enabled('quickCopy') ? symbolButton('duplicate', 'Duplizieren', 'clone:' + id) : '')
   return (
-    '<article data-id="' +
-    x.id +
-    '" draggable="' +
-    (!x.tpl && !x.arch) +
+    '<article draggable="' +
+    regular +
+    '" data-id="' +
+    id +
     '">' +
     btn(
       preview(x) +
-        '<b class="cut">' +
+        '<span class="card-name cut">' +
         esc(x.name) +
-        '</b><small class="cut">' +
-        (x.tpl
-          ? x.notes.length + ' Karten' + (x.work ? ' · Arbeitsablauf optional' : '')
-          : esc(groupName(x.group) || 'Ohne Gruppe')) +
-        '</small>',
-      'open:' + x.id,
-      '',
-      'title="' + esc(x.name) + '"',
+        '</span><span class="card-meta cut">' +
+        esc(detail) +
+        '</span>',
+      'open:' + id,
+      'card-open',
+      'title="' + esc(x.name) + '" aria-label="' + esc(x.name + ' · ' + detail) + '"',
     ) +
-    btn('•••', 'menu:' + x.id, 'more', 'aria-label="Optionen für ' + esc(x.name) + '"') +
-    '</article>'
+    pin +
+    '<div class="card-buttons">' +
+    quick +
+    symbolButton(
+      'more',
+      'Weitere Aktionen für ' + x.name,
+      'menu:' + id,
+      'aria-haspopup="menu"',
+      'card-menu',
+    ) +
+    '</div></article>'
   )
 }
+const menuEntry = (glyph, label, action, disabled = false, danger = false) => ({
+  glyph,
+  label,
+  action,
+  disabled,
+  danger,
+})
+function cardEntries(x) {
+  const id = x.id,
+    peers = visible().filter((y) => pinned(y) === pinned(x)),
+    idx = peers.indexOf(x)
+  const item = (icon, text, a, disabled = false, danger = false) =>
+    menuEntry(icon, text, a + ':' + id, disabled, danger)
+  if (x.arch) return [item('restore', 'Wiederherstellen', 'archive')]
+  if (x.missing) return [item('archive', 'Archivieren', 'archive')]
+  if (x.tpl)
+    return [
+      item('plus', 'Verwenden', 'new'),
+      item('canvas', 'Vorlage öffnen', 'open'),
+      item('rename', 'Umbenennen …', 'edit'),
+      null,
+      item(
+        'workflow',
+        x.work ? 'Arbeitsablauf bearbeiten …' : 'Arbeitsvorlage einrichten …',
+        'work',
+      ),
+      ...(x.work ? [item('minus', 'Arbeitsablauf entfernen …', 'removeWork')] : []),
+      null,
+      item('trash', 'Vorlage entfernen …', 'delete', false, true),
+    ]
+  return [
+    item('canvas', 'Öffnen', 'open'),
+    item('pin', pinned(x) ? 'Loslösen' : 'Anheften', 'pin'),
+    item('rename', 'Name und Gruppe …', 'edit'),
+    item('duplicate', 'Duplizieren …', 'clone'),
+    null,
+    item('up', 'Nach vorne', 'up', idx <= 0),
+    item('down', 'Nach hinten', 'down', idx < 0 || idx === peers.length - 1),
+    null,
+    item('layers', 'Als Vorlage sichern …', 'copy'),
+    item('duplicate', 'Nach „' + labels[destination()] + '“ kopieren …', 'duplicate'),
+    item('swap', 'Nach „' + labels[destination()] + '“ verschieben …', 'relocate'),
+    null,
+    item('archive', 'Archivieren', 'archive'),
+  ]
+}
+function closeMenu(focus = false) {
+  const el = $('.context-menu')
+  if (!el) return
+  el.remove()
+  S.anchor?.setAttribute('aria-expanded', 'false')
+  if (focus) S.anchor?.focus({ preventScroll: true })
+  S.anchor = null
+}
+function popup(anchor, entries, label, point) {
+  closeMenu()
+  const menu = document.createElement('div')
+  menu.className = 'context-menu'
+  menu.setAttribute('role', 'menu')
+  menu.setAttribute('aria-label', label)
+  S.anchor = anchor
+  if (anchor.hasAttribute('aria-haspopup')) anchor.setAttribute('aria-expanded', 'true')
+  menu.innerHTML = entries
+    .map((e) =>
+      e
+        ? btn(
+            icon(e.glyph) + '<span>' + esc(e.label) + '</span>',
+            e.action,
+            e.danger ? 'danger' : '',
+            'role="menuitem" tabindex="-1" ' + (e.disabled ? 'disabled aria-disabled="true"' : ''),
+          )
+        : '<div class="separator" role="separator"></div>',
+    )
+    .join('')
+  document.body.append(menu)
+  const r = anchor.getBoundingClientRect(),
+    width = menu.offsetWidth,
+    height = menu.offsetHeight
+  const left = point ? point.x : r.right - width,
+    top = point ? point.y : r.bottom + 4
+  menu.style.left = Math.max(6, Math.min(innerWidth - width - 6, left)) + 'px'
+  menu.style.top =
+    Math.max(
+      6,
+      Math.min(
+        innerHeight - height - 6,
+        !point && top + height > innerHeight && r.top > height ? r.top - height - 4 : top,
+      ),
+    ) + 'px'
+  const items = [...menu.querySelectorAll('button:enabled')]
+  items[0]?.focus({ preventScroll: true })
+  menu.onkeydown = (e) => {
+    e.stopPropagation()
+    const i = items.indexOf(e.target)
+    const next = {
+      ArrowDown: (i + 1) % items.length,
+      ArrowUp: (i + items.length - 1) % items.length,
+      Home: 0,
+      End: items.length - 1,
+    }[e.key]
+    if (next != null) {
+      e.preventDefault()
+      items[next].focus()
+    }
+    if (e.key === 'Escape' || e.key === 'Tab') {
+      e.preventDefault()
+      closeMenu(true)
+    }
+  }
+}
+function showCardMenu(card, point) {
+  const x = find(card.dataset.id)
+  popup(card.querySelector('.card-menu'), cardEntries(x), x.name, point)
+}
+document.addEventListener('contextmenu', (e) => {
+  const card = e.target.closest('article[data-id]')
+  if (card) {
+    e.preventDefault()
+    showCardMenu(card, { x: e.clientX, y: e.clientY })
+  }
+})
+document.addEventListener('keydown', (e) => {
+  const card = e.target.closest('article[data-id]')
+  if (card && (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10'))) {
+    e.preventDefault()
+    showCardMenu(card)
+  }
+})
+document.addEventListener(
+  'pointerdown',
+  (e) => {
+    if (!e.target.closest('.context-menu') && !S.anchor?.contains(e.target)) closeMenu()
+    if (
+      S.drawer &&
+      !e.target.closest('aside,.ribbon,.context-menu,dialog,[data-a="drawer"],[data-a="side"]') &&
+      !dlg.open
+    ) {
+      S.drawer = false
+      $('aside')?.classList.remove('show')
+    }
+  },
+  true,
+)
+window.addEventListener('resize', () => closeMenu())
+window.addEventListener('blur', () => closeMenu())
+document.addEventListener(
+  'scroll',
+  (e) => {
+    if (!e.target.closest?.('.context-menu')) closeMenu()
+  },
+  true,
+)
+function extras(b) {
+  const menu = []
+  if (!b.tpl && S.space === 'project') {
+    for (const [id, glyph] of [
+      ['backlog', 'board'],
+      ['crew', 'chat'],
+      ['inbox', 'inbox'],
+      ['deliveries', 'workflow'],
+    ]) {
+      if (id === 'deliveries' && !routes(b).length) continue
+      menu.push(
+        menuEntry(
+          glyph,
+          integrations[id] + (id === 'inbox' && inboxCount(b) ? ' · ' + inboxCount(b) : ''),
+          id,
+        ),
+      )
+    }
+  }
+  menu.push(menuEntry('spark', 'Agent', 'inspect:agent'), menuEntry('history', 'Aufträge', 'jobs'))
+  if (!b.tpl) menu.push(menuEntry('layers', 'Als Vorlage sichern …', 'copy:' + b.id))
+  menu.push(null, menuEntry('settings', 'Ansicht anpassen …', 'customize'))
+  return menu
+}
+function anchored(action, anchor) {
+  const [a, id] = action.split(':')
+  if (S.anchor === anchor) {
+    closeMenu(true)
+    return true
+  }
+  const b = find(S.open)
+  if (a === 'menu') {
+    showCardMenu(anchor.closest('article'))
+    return true
+  }
+  const options = {
+    addMenu: () => [
+      menuEntry('canvas', 'Neues Whiteboard …', 'new'),
+      menuEntry('folder', 'Neue Gruppe …', 'addgroup'),
+      menuEntry('layers', 'Neue Vorlage …', 'template'),
+    ],
+    folderMenu: () => [
+      menuEntry('plus', 'Neues Whiteboard …', 'folderNew:' + id),
+      menuEntry('folder', 'Neue Untergruppe …', 'folderSub:' + id),
+      null,
+      menuEntry('rename', 'Gruppe bearbeiten …', 'folderEdit:' + id),
+    ],
+    moreTools: () => [
+      ...Object.entries(toolOptions)
+        .filter(([id]) => !enabled(id))
+        .map(([id, name]) => menuEntry('plus', name, 'tool:' + id)),
+      null,
+      menuEntry('settings', 'Werkzeuge anpassen …', 'customize'),
+    ],
+    extras: () => extras(b),
+  }
+  if (!Object.hasOwn(options, a)) return false
+  const entries = options[a]()
+  if (!entries[0]) entries.shift()
+  popup(anchor, entries, anchor.title || 'Weitere Aktionen')
+  return true
+}
+function cloneBoard(x) {
+  modal(
+    'Whiteboard duplizieren',
+    input(x.name + ' – Kopie') + groups(x.group),
+    'Duplizieren',
+    (f) => {
+      const name = f.get('name').trim()
+      if (S.items.some((item) => !item.tpl && item.name.toLowerCase() === name.toLowerCase()))
+        return invalid()
+      const clone = { ...structuredClone(x), id: ++S.id, name, group: +f.get('group') }
+      saveBoard(clone)
+    },
+  )
+}
+
 function gallery() {
   const items = visible(),
     split = !['tpl', 'arch'].includes(S.group)
@@ -2801,7 +3467,8 @@ function gallery() {
         .map((pin) => {
           let a = items.filter((x) => (split ? pinned(x) === pin : !pin))
           return a.length
-            ? '<h3>' +
+            ? '<h3 class="gallery-head">' +
+                (pin ? icon('pin') : '') +
                 (pin
                   ? 'Angeheftet'
                   : split
@@ -2852,35 +3519,377 @@ function reveal(id) {
   for (const i of pathTo(id).slice(0, -1)) S.collapsed.delete(i)
   rememberTree()
 }
+const preferenceKey = () => 'minimap.whiteboards.ui.' + profile
+const toolOptions = {
+  text: 'Text',
+  sticky: 'Haftnotiz',
+  shape: 'Form',
+  frame: 'Rahmen',
+  pen: 'Stift',
+  edge: 'Pfeil',
+  link: 'Verknüpfen',
+}
+const integrations = {
+  agent: 'Agent',
+  backlog: 'Backlog',
+  crew: 'Sessions',
+  inbox: 'Inbox',
+  deliveries: 'Übergaben',
+  jobs: 'Aufträge',
+}
+const personalOptions = {
+  pins: 'Angeheftete Boards',
+  groups: 'Gruppen',
+  counts: 'Anzahlen',
+  quickEdit: 'Bearbeiten auf Kacheln',
+  quickCopy: 'Duplizieren auf Kacheln',
+}
+const defaults = [
+  'text',
+  'sticky',
+  'shape',
+  'frame',
+  'pen',
+  'edge',
+  'link',
+  'pins',
+  'groups',
+  'counts',
+  'quickEdit',
+  'quickCopy',
+]
+function prefs() {
+  if (!S.views) S.views = {}
+  if (!S.views[profile]) {
+    let saved
+    try {
+      saved = JSON.parse(localStorage.getItem(preferenceKey()))
+    } catch {}
+    S.views[profile] = new Set(Array.isArray(saved) ? saved : defaults)
+  }
+  return S.views[profile]
+}
+function enabled(id) {
+  return prefs().has(id)
+}
+function customize() {
+  const group = (title, choices) =>
+    '<h3>' +
+    title +
+    '</h3><div class="pref-grid">' +
+    Object.entries(choices)
+      .map(
+        ([id, name]) =>
+          '<label class="choice"><input name="setting" type="checkbox" value="' +
+          id +
+          '" ' +
+          (enabled(id) ? 'checked' : '') +
+          '>' +
+          name +
+          '</label>',
+      )
+      .join('') +
+    '</div>'
+  modal(
+    'Ansicht anpassen',
+    group('Seitenleiste und Kacheln', personalOptions) +
+      group('Zeichenwerkzeuge', toolOptions) +
+      group('Integrationen im Editor', integrations) +
+      actionButton('Standard wiederherstellen', 'restoreView'),
+    'Übernehmen',
+    (f) => {
+      const values = f.getAll('setting')
+      localStorage.setItem(preferenceKey(), JSON.stringify(values))
+      for (const space of spaces.values()) space.views = {}
+      dlg.close()
+      const b = find(S.open)
+      if (b) {
+        const v = viewState(b)
+        if (v.mode && !enabled(v.mode)) {
+          v.mode = ''
+          v.source = null
+        }
+      }
+      render()
+    },
+  )
+  dlg.querySelector('[data-a="restoreView"]').onclick = (e) => {
+    e.preventDefault()
+    e.stopPropagation()
+    for (const input of dlg.querySelectorAll('[name=setting]'))
+      input.checked = defaults.includes(input.value)
+  }
+}
+function icon(name) {
+  return (
+    '<svg class="ui-icon small" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' +
+    uiIcons[name] +
+    '"/></svg>'
+  )
+}
+function symbolButton(name, label, action, attrs = '', cls = '') {
+  return btn(
+    icon(name),
+    action,
+    'icon-button square ' + cls,
+    'title="' + esc(label) + '" aria-label="' + esc(label) + '" ' + attrs,
+  )
+}
+function sideEntry(label, action, glyph, current = false, count = '', depth = 0) {
+  return btn(
+    icon(glyph) +
+      '<span class="title">' +
+      esc(label) +
+      '</span>' +
+      (count !== '' && enabled('counts') ? '<span class="meta">' + count + '</span>' : ''),
+    action,
+    'row side-row' + (current ? ' current' : ''),
+    'title="' +
+      esc(label) +
+      '" style="--depth:' +
+      Math.min(7, depth) +
+      '" ' +
+      (current ? 'aria-current="page"' : ''),
+  )
+}
+function nav(g, label, glyph) {
+  return sideEntry(label, 'group:' + g, glyph, S.group == g && !S.open, list(g).length)
+}
+function orderedBoards(g) {
+  const ids = S.orders.get(String(g)) || [],
+    rank = (x) => (ids.includes(x.id) ? ids.indexOf(x.id) : Infinity)
+  const pinnedHere = (x) => S.pins.get(String(g))?.has(x.id) || false
+  return list(g).sort((a, b) => Number(pinnedHere(b)) - Number(pinnedHere(a)) || rank(a) - rank(b))
+}
+function sideBoard(b, g, depth = 0) {
+  return sideEntry(
+    b.name,
+    'sideBoard:' + b.id + ':' + g,
+    b.missing ? 'warning' : 'canvas',
+    S.open === b.id && (depth === 0 || !enabled('pins') || !pinned(b)),
+    '',
+    depth ? depth + 1 : depth,
+  )
+}
 function tree(parent = -1, depth = 0) {
-  return children(parent)
+  const ids = children(parent)
+  if (parent === -1) ids.push(-1)
+  return ids
     .map((i) => {
+      const boards = orderedBoards(i)
+      const kids = i !== -1 && children(i).length
+      const label = i === -1 ? 'Ohne Gruppe' : S.groups[i]
       const open = !S.collapsed.has(i)
-      const toggle = children(i).length
-        ? btn(
-            open ? '⌄' : '›',
-            'toggle:' + i,
-            'toggle',
-            'aria-expanded="' +
-              open +
-              '" aria-label="' +
-              esc(S.groups[i]) +
-              (open ? ' einklappen' : ' ausklappen') +
-              '"',
-          )
-        : '<span class="toggle"></span>'
+      const expand = kids || boards.length
+      const selected = S.group == i && !S.open
       return (
-        '<div class="branch" style="--depth:' +
-        depth +
+        '<div class="folder-row' +
+        (selected ? ' current' : '') +
+        '" style="--level:' +
+        Math.min(depth, 6) +
         '">' +
-        toggle +
-        nav(i, S.groups[i]) +
+        (expand
+          ? symbolButton(
+              open ? 'down' : 'right',
+              label + (open ? ' einklappen' : ' ausklappen'),
+              'toggle:' + i,
+              'aria-expanded="' + open + '"',
+              'twisty',
+            )
+          : '<span class="spacer"></span>') +
+        btn(
+          icon('folder') +
+            '<span class="title">' +
+            esc(label) +
+            '</span>' +
+            (enabled('counts') ? '<span class="meta">' + boards.length + '</span>' : ''),
+          'group:' + i,
+          'folder-title',
+          'title="' + esc(groupName(i) || label) + '" ' + (selected ? 'aria-current="page"' : ''),
+        ) +
+        (i === -1
+          ? ''
+          : symbolButton(
+              'more',
+              'Aktionen für ' + label,
+              'folderMenu:' + i,
+              'aria-haspopup="menu"',
+              'folder-more',
+            )) +
         '</div>' +
-        (open ? tree(i, depth + 1) : '')
+        (open
+          ? (kids ? tree(i, depth + 1) : '') +
+            boards.map((b) => sideBoard(b, i, depth + 1)).join('')
+          : '')
       )
     })
     .join('')
 }
+function section(name, content, actions = '') {
+  return (
+    '<div class="section-head"><h3 class="side-section">' +
+    name +
+    '</h3>' +
+    actions +
+    '</div><div class="side-items">' +
+    content +
+    '</div>'
+  )
+}
+function sideContents() {
+  const q = (S.sideQuery || '').trim().toLowerCase()
+  if (q) {
+    const results =
+      list('all')
+        .filter((x) => x.name.toLowerCase().includes(q))
+        .map((b) => sideBoard(b, 'all'))
+        .join('') +
+      S.groups.map((g, i) => (g && g.toLowerCase().includes(q) ? nav(i, g, 'folder') : '')).join('')
+    return section('Treffer', results || '<p class="side-empty">Keine Treffer</p>')
+  }
+  const context = !['tpl', 'arch'].includes(S.group) ? S.group : 'all'
+  const allClosed = S.groups.every((g, i) => !g || S.collapsed.has(i)) && S.collapsed.has(-1)
+  const pins = orderedBoards(context).filter((x) => S.pins.get(context)?.has(x.id))
+  return (
+    '<div class="side-items">' +
+    nav('all', 'Alle Whiteboards', 'cards') +
+    nav('tpl', 'Vorlagen', 'layers') +
+    nav('arch', 'Archiv', 'archive') +
+    '</div>' +
+    (enabled('pins') && pins.length
+      ? section('Angeheftet', pins.map((b) => sideBoard(b, context)).join(''))
+      : '') +
+    (enabled('groups')
+      ? section(
+          'Gruppen',
+          tree(),
+          symbolButton(
+            allClosed ? 'down' : 'collapseAll',
+            allClosed ? 'Alle aufklappen' : 'Alle zuklappen',
+            'fold',
+          ) + symbolButton('plus', 'Neue Gruppe', 'addgroup'),
+        )
+      : '')
+  )
+}
+function sidebar() {
+  const overview = !S.open && S.group === 'all'
+  return (
+    '<aside class="side-panel ' +
+    (S.drawer ? 'show' : '') +
+    '" aria-label="Whiteboards">' +
+    '<div class="sidebar-heading"><h2>' +
+    btn(
+      (overview ? '' : icon('back')) + '<span>Whiteboards</span>',
+      'group:all',
+      'heading-link',
+      overview ? 'aria-current="page"' : 'title="Zurück zu Whiteboards"',
+    ) +
+    '</h2>' +
+    symbolButton(
+      'search',
+      'Whiteboards und Gruppen suchen',
+      'sideSearch',
+      'aria-pressed="' + !!S.searching + '"',
+    ) +
+    symbolButton('plus', 'Neu', 'addMenu', 'aria-haspopup="menu"') +
+    '</div>' +
+    '<div class="scope">' +
+    picker() +
+    '</div>' +
+    (S.searching
+      ? '<div class="filter-box"><input type="search" aria-label="Whiteboards und Gruppen suchen" placeholder="Suchen" value="' +
+        esc(S.sideQuery || '') +
+        '"></div>'
+      : '') +
+    '<div class="scroller">' +
+    sideContents() +
+    '</div>' +
+    '<div class="side-foot">' +
+    btn(icon('settings') + '<span>Ansicht anpassen</span>', 'customize', 'preferences') +
+    '</div>' +
+    '<div class="resize-side" role="separator" aria-label="Breite der Seitenleiste" aria-orientation="vertical" tabindex="0"></div></aside>'
+  )
+}
+function sideWidth(next) {
+  const max = Math.min(480, Math.floor(innerWidth / 2))
+  if (next != null) localStorage.setItem('wb.width', String(Math.max(200, Math.min(max, next))))
+  const width = Math.max(200, Math.min(max, Number(localStorage.getItem('wb.width')) || 252))
+  document.documentElement.style.setProperty('--wb-side', width + 'px')
+  const bar = $('.resize-side')
+  if (bar)
+    for (const [attr, value] of Object.entries({ min: 200, max, now: width }))
+      bar.setAttribute('aria-value' + attr, value)
+  if (S.open) paint(find(S.open))
+  return width
+}
+function bindSide() {
+  sideWidth()
+  const bar = $('.resize-side')
+  bar.onpointerdown = (e) => {
+    bar.setPointerCapture(e.pointerId)
+    bar.onpointermove = (ev) => sideWidth(ev.clientX - 44)
+    bar.onpointerup = bar.onpointercancel = () => (bar.onpointermove = null)
+  }
+  bar.ondblclick = () => sideWidth(252)
+  bar.onkeydown = (e) => {
+    const step = e.shiftKey ? 64 : 16
+    const n = {
+      Home: 200,
+      End: 480,
+      Enter: 252,
+      ArrowLeft: sideWidth() - step,
+      ArrowRight: sideWidth() + step,
+    }[e.key]
+    if (n) {
+      e.preventDefault()
+      sideWidth(n)
+    }
+  }
+  const input = $('.filter-box input')
+  if (input) {
+    input.oninput = () => {
+      S.sideQuery = input.value
+      $('.scroller').innerHTML = sideContents()
+    }
+    input.onkeydown = (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        e.stopPropagation()
+        act('sideSearch')
+      }
+      if (e.key === 'Enter') $('.scroller button')?.click()
+    }
+  }
+  const scroller = $('.scroller')
+  scroller.onkeydown = (e) => {
+    const entries = [...scroller.querySelectorAll('button:not(.folder-more,.twisty,.icon-button)')]
+    const k = entries.indexOf(e.target)
+    if (k === -1) return
+    const target = {
+      ArrowUp: Math.max(k - 1, 0),
+      ArrowDown: Math.min(k + 1, entries.length - 1),
+      Home: 0,
+      End: entries.length - 1,
+    }[e.key]
+    if (target != null) {
+      e.preventDefault()
+      entries[target].focus()
+    }
+    const toggle = e.target.closest('.folder-row')?.querySelector('.twisty')
+    if (
+      toggle &&
+      ['ArrowRight', 'ArrowLeft'].includes(e.key) &&
+      toggle.getAttribute('aria-expanded') !== String(e.key === 'ArrowRight')
+    ) {
+      e.preventDefault()
+      toggle.click()
+      $('.scroller [data-a="' + e.target.dataset.a + '"]').focus()
+    }
+  }
+}
+window.addEventListener('resize', () => sideWidth())
+
 function crumbs() {
   const ancestors = pathTo(S.group).slice(0, -1)
   return ancestors.length
@@ -2888,14 +3897,6 @@ function crumbs() {
         ancestors.map((i) => btn(esc(S.groups[i]), 'group:' + i) + ' / ').join('') +
         '</div>'
     : ''
-}
-function nav(g, label) {
-  return btn(
-    '<span class="cut">' + esc(label) + '</span><small>' + list(g).length + '</small>',
-    'group:' + g,
-    g == S.group && !S.open ? 'entry active' : 'entry',
-    'title="' + esc(groupName(g) || label) + '"',
-  )
 }
 const tools = {
   text: 'Text',
@@ -2982,6 +3983,35 @@ const snapshot = {
         "whiteboards/06"
       ],
       "body": "Ein Whiteboard im Kachelmenü von „Persönlich“ nach „Projekt“ oder umgekehrt übertragen und dabei Zielname und Gruppe wählen."
+    },
+    "whiteboards/08": {
+      "title": "Whiteboards in der Seitenleiste",
+      "status": "needs-triage",
+      "blocks": [
+        "whiteboards/02",
+        "whiteboards/04",
+        "whiteboards/05"
+      ],
+      "body": "Den Bereich Whiteboards mit den Bausteinen des App-Rahmens gestalten. Boards lassen sich direkt über die Seitenleiste finden und öffnen."
+    },
+    "whiteboards/09": {
+      "title": "Persönliche Ansicht anpassen",
+      "status": "needs-triage",
+      "blocks": [
+        "whiteboards/08",
+        "whiteboard-canvas/07"
+      ],
+      "body": "Die Sichtbarkeit der Zeichenwerkzeuge, Integrationen, Kachelaktionen und Seitenleistenabschnitte im lokalen Profil einstellen."
+    },
+    "whiteboards/10": {
+      "title": "Schnellaktionen und Kontextmenü",
+      "status": "needs-triage",
+      "blocks": [
+        "whiteboards/03",
+        "whiteboards/05",
+        "whiteboards/07"
+      ],
+      "body": "Aktive Kacheln bieten Anheften, Bearbeiten und Duplizieren direkt an. Weitere Aktionen stehen im Kontextmenü der App."
     },
     "whiteboard-canvas/01": {
       "title": "Bestehende Canvas öffnen",
@@ -4073,6 +5103,7 @@ function toolbar(b) {
   return (
     '<div class="palette" role="group" aria-label="Zeichenwerkzeuge">' +
     Object.entries(symbols)
+      .filter(([id]) => ['select', 'undo'].includes(id) || enabled(id) || v.mode === id)
       .map(([id, path]) => {
         const label = { select: 'Auswahl', undo: 'Rückgängig' }[id] || tools[id]
         const active = id === (v.mode || 'select')
@@ -4094,6 +5125,7 @@ function toolbar(b) {
         )
       })
       .join('') +
+    symbolButton('more', 'Weitere Werkzeuge', 'moreTools', 'aria-haspopup="menu"') +
     '</div>'
   )
 }
@@ -5000,7 +6032,10 @@ function boardPage(b) {
   graph(b)
   const v = viewState(b)
   if (!v.manualZoom) {
-    const available = innerWidth - (innerWidth <= 850 || S.wide ? 60 : 284) - (S.panel ? 252 : 0)
+    const available =
+      innerWidth -
+      (innerWidth <= 850 || S.wide ? 60 : 60 + Number(localStorage.getItem('wb.width') || 252)) -
+      (S.panel ? 252 : 0)
     const extent = Math.max(740, ...b.notes.map((n) => n.x * 9 + 200))
     v.zoom = Math.min(1, Math.max(0.7, Math.floor((available / extent) * 10) / 10))
   }
@@ -5009,7 +6044,6 @@ function boardPage(b) {
   const controls =
     '<div class="tools">' +
     btn('←', 'back', '', 'aria-label="Zurück zur Bibliothek"') +
-    btn('☰', 'side', '', 'aria-label="Seitenleiste umschalten"') +
     '<h1 class="name cut" title="' +
     esc(b.name) +
     '">' +
@@ -5027,12 +6061,15 @@ function boardPage(b) {
       S.panel === 'details' ? 'active' : '',
       'aria-pressed="' + (S.panel === 'details') + '"',
     ) +
-    btn(
-      'Agent',
-      'inspect:agent',
-      S.panel === 'agent' ? 'active' : '',
-      'aria-pressed="' + (S.panel === 'agent') + '"',
-    ) +
+    (enabled('agent')
+      ? btn(
+          'Agent',
+          'inspect:agent',
+          S.panel === 'agent' ? 'active' : '',
+          'aria-pressed="' + (S.panel === 'agent') + '"',
+        )
+      : '') +
+    symbolButton('more', 'Weitere Aktionen', 'extras', 'aria-haspopup="menu"') +
     '</div></div>' +
     toolbar(b) +
     '<div class="body">' +
@@ -5050,13 +6087,19 @@ function boardPage(b) {
     (b.tpl
       ? btn('Verwenden', 'new:' + b.id)
       : btn('Als Vorlage sichern', 'copy:' + b.id, 'optional')) +
-    (S.space === 'project' && !b.tpl ? btn('Backlog', 'backlog') : '') +
     (S.space === 'project' && !b.tpl
-      ? btn('Sessions', 'crew') +
-        btn('Inbox · ' + inboxCount(b), 'inbox', inboxCount(b) ? 'attention' : '')
+      ? (enabled('backlog') ? btn('Backlog', 'backlog') : '') +
+        (enabled('crew') ? btn('Sessions', 'crew') : '') +
+        (enabled('inbox') || inboxCount(b)
+          ? btn('Inbox · ' + inboxCount(b), 'inbox', inboxCount(b) ? 'attention' : '')
+          : '') +
+        (enabled('deliveries') && routes(b).length
+          ? btn('Übergaben', 'deliveries', 'handoff-list')
+          : '')
       : '') +
-    (routes(b).length ? btn('Übergaben', 'deliveries', 'handoff-list') : '') +
-    btn('Aufträge · ' + jobs.length, 'jobs', 'optional') +
+    (enabled('jobs') ? btn('Aufträge · ' + jobs.length, 'jobs') : '') +
+    (S.panel ? symbolButton('more', 'Weitere Aktionen', 'extras', 'aria-haspopup="menu"') : '') +
+    symbolButton('settings', 'Ansicht anpassen', 'customize') +
     '<div class="zoom">' +
     btn('Gehe zu', 'navigate') +
     btn(
@@ -5128,13 +6171,17 @@ function projectAction(b, task, cards, instruction) {
   )
 }
 function render() {
+  const scroll = $('aside .scroller')?.scrollTop || 0
   let x = find(S.open),
     t = S.group === 'tpl'
-  $('#app').className = x ? 'editing' + (S.wide && innerWidth > 850 ? ' wide' : '') : ''
+  $('#app').className = (x ? 'editing' : '') + (S.wide && innerWidth > 850 ? ' wide' : '')
   $('#app').innerHTML =
-    '<div class="top"><b>Minimap</b> / Whiteboards ' +
-    picker() +
-    btn('Prototyp · ' + profile, 'panel') +
+    '<div class="top"><div class="location">' +
+    symbolButton('panel', 'Seitenleiste umschalten', 'side') +
+    '</div><strong class="project-title">' +
+    icon('folder') +
+    ' Minimap</strong>' +
+    btn('Prototyp · ' + profile, 'panel', 'lab') +
     '</div><nav class="ribbon">' +
     [
       'Workspace',
@@ -5149,9 +6196,11 @@ function render() {
     ]
       .map((name, i) =>
         btn(
-          '<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="' +
-            paths[i] +
-            '"/></svg>',
+          icon(
+            ['app', 'chat', 'board', 'inbox', 'workflow', 'canvas', 'folder', 'branch', 'studio'][
+              i
+            ],
+          ),
           'group:all',
           'ribbon-item',
           'title="' +
@@ -5163,18 +6212,8 @@ function render() {
         ),
       )
       .join('') +
-    '</nav><aside class="' +
-    (S.drawer ? 'show' : '') +
-    '"><h2>Whiteboards</h2>' +
-    nav('all', 'Alle Whiteboards') +
-    nav('tpl', 'Vorlagen') +
-    nav('arch', 'Archiv') +
-    '<div class="row">' +
-    btn(S.fold ? '› Gruppen' : '⌄ Gruppen', 'fold') +
-    btn('＋', 'addgroup', '', 'aria-label="Neue Gruppe"') +
-    '</div>' +
-    (!S.fold ? tree() + nav(-1, 'Ohne Gruppe') : '') +
-    '</aside>' +
+    '</nav>' +
+    sidebar() +
     (x
       ? boardPage(x)
       : '<main class="page"><header>' +
@@ -5204,7 +6243,8 @@ function render() {
         '</header><div class="body">' +
         gallery() +
         '</div></main>')
-  if (x) paint(x)
+  bindSide()
+  $('aside .scroller').scrollTop = scroll
 }
 function modal(heading, body, ok = '', submit) {
   dlg.classList.toggle('panel', heading === 'Prototyp')
@@ -5446,10 +6486,10 @@ function workForm(base, board, initial, editing = false) {
     if (!editing) {
       const back = form.querySelector('footer [data-a="close"]')
       back.textContent = 'Zurück'
-      back.onclick = event => {
+      back.onclick = (event) => {
         event.preventDefault()
         event.stopPropagation()
-        create(false,base)
+        create(false, base)
         const simple = dlg.querySelector('form')
         simple.elements.namedItem('name').value = board.name
         simple.elements.group.value = String(board.group)
@@ -5572,7 +6612,9 @@ function workPreview(base, board, draft) {
   modal(
     'Vorschau · ' + board.name,
     '<small>Simulation · Kein automatischer Start</small>' +
-      (roles.some((r,i)=>i && r.mode==='auto') ? '<p>Automatische Übergaben erfordern zunächst eine Freigabe.</p>' : '') +
+      (roles.some((r, i) => i && r.mode === 'auto')
+        ? '<p>Automatische Übergaben erfordern zunächst eine Freigabe.</p>'
+        : '') +
       '<div class="changes">' +
       changes.map((c) => '<p>' + esc(c) + '</p>').join('') +
       '</div>' +
@@ -5751,8 +6793,7 @@ function act(action) {
     ].includes(a)
   )
     return crewAction(a, id)
-  const item = (name, key, disabled = false) =>
-    btn(name, key + ':' + id, 'item', 'type="button" ' + (disabled ? 'disabled' : ''))
+
   if (
     [
       'backlog',
@@ -5783,12 +6824,41 @@ function act(action) {
     case 'collapse':
       viewState(find(S.open)).selected = +id
       return frameAction('fold')
+    case 'customize':
+      return customize()
+    case 'clone':
+      return cloneBoard(x)
+    case 'sideSearch':
+      S.searching = !S.searching
+      S.sideQuery = ''
+      render()
+      ;($('.filter-box input') || $('[data-a="sideSearch"]')).focus()
+      return
+    case 'sideBoard':
+      if (x.missing) return modal(x.name, '<p>Datei fehlt</p>')
+      S.group = action.split(':')[2]
+      S.open = x.id
+      S.drawer = false
+      S.searching = false
+      S.sideQuery = ''
+      S.panel = false
+      S.query = ''
+      break
+    case 'folderNew':
+    case 'folderSub':
+    case 'folderEdit':
+      S.group = id
+      S.open = 0
+      S.query = ''
+      S.drawer = false
+      render()
+      return act({ folderNew: 'new', folderSub: 'subgroup', folderEdit: 'editgroup' }[a])
     case 'side':
       if (innerWidth <= 850) {
         S.drawer = !S.drawer
         S.wide = false
       } else S.wide = !S.wide
-      return refresh(find(S.open))
+      return S.open ? refresh(find(S.open)) : render()
     case 'detail':
       viewState(find(S.open)).edge = null
       viewState(find(S.open)).selected = +id
@@ -5803,7 +6873,11 @@ function act(action) {
       return refresh(find(S.open))
     }
     case 'space':
-      switchSpace(id)
+      {
+        const drawer = S.drawer
+        switchSpace(id)
+        S.drawer = drawer
+      }
       break
     case 'profile':
       changeProfile()
@@ -5842,6 +6916,9 @@ function act(action) {
           S.log.map((l) => '<p>' + esc(l) + '</p>').join(''),
       )
     case 'reset':
+      localStorage.removeItem(preferenceKey())
+      localStorage.removeItem('wb.width')
+      for (const space of spaces.values()) space.views = {}
       localStorage.removeItem(key)
       localStorage.removeItem(key + '.tree')
       seed(id)
@@ -5858,18 +6935,32 @@ function act(action) {
       document.querySelector('[data-a="toggle:' + id + '"]').focus()
       return
     case 'fold':
-      S.fold = !S.fold
-      localStorage.setItem(key, +S.fold)
+      S.fold = false
+      if (S.groups.some((g, i) => g && !S.collapsed.has(i)) || !S.collapsed.has(-1))
+        S.collapsed = new Set([-1, ...S.groups.map((_, i) => i)])
+      else S.collapsed.clear()
+      rememberTree()
+      localStorage.removeItem(key)
       break
     case 'group':
+      S.searching = false
+      S.sideQuery = ''
+      S.panel = false
       S.open = 0
       S.group = id
       reveal(id)
+      if (+id >= -1) {
+        S.collapsed.delete(+id)
+        rememberTree()
+      }
       S.drawer = false
       S.query = ''
       break
     case 'open':
+      S.panel = false
+      S.drawer = false
       if (x.missing || x.arch) return act('menu:' + id)
+      if(enabled('groups')&&!x.tpl&&(!pinned(x)||!enabled('pins'))){const g=S.groups[x.group]?x.group:-1;reveal(g);S.collapsed.delete(g);rememberTree()}
       S.open = x.id
       break
     case 'back':
@@ -5949,27 +7040,7 @@ function act(action) {
     case 'relocate':
       return transfer(x, a === 'relocate')
     case 'menu':
-      return modal(
-        x.name,
-        x.arch
-          ? item('Wiederherstellen', 'archive')
-          : x.missing
-            ? '<p>Datei fehlt</p>' + item('Archivieren', 'archive')
-            : x.tpl
-              ? item('Verwenden', 'new') +
-                item(x.work ? 'Arbeitsablauf bearbeiten' : 'Arbeitsvorlage einrichten', 'work') +
-                (x.work ? item('Arbeitsablauf entfernen', 'removeWork') : '') +
-                item('Umbenennen', 'edit') +
-                item('Vorlage entfernen', 'delete')
-              : item(pinned(x) ? 'Loslösen' : 'Anheften', 'pin') +
-                item('Nach vorne', 'up', idx === 0) +
-                item('Nach hinten', 'down', idx === peers.length - 1) +
-                item('Name und Gruppe', 'edit') +
-                item('Nach „' + labels[destination()] + '“ kopieren …', 'duplicate') +
-                item('Nach „' + labels[destination()] + '“ verschieben …', 'relocate') +
-                item('Als Vorlage sichern', 'copy') +
-                item('Archivieren', 'archive'),
-      )
+      return showCardMenu($('article[data-id="' + id + '"]'))
     case 'delete':
       return modal('Vorlage „' + x.name + '“ entfernen?', '', 'Entfernen', () => {
         S.items = S.items.filter((y) => y !== x)
@@ -6015,6 +7086,11 @@ document.addEventListener('keydown', (e) => {
     e.preventDefault()
     return S.slide(e.key === 'ArrowRight' ? 1 : -1)
   }
+  if (e.key === 'Escape' && S.drawer && !dlg.open) {
+    S.drawer = false
+    render()
+    return
+  }
   if (e.key === 'Escape' && S.open && !dlg.open) {
     const b = find(S.open),
       v = viewState(b)
@@ -6030,7 +7106,20 @@ document.onclick = (e) => {
   let b = e.target.closest('[data-a]')
   if (b) {
     e.preventDefault()
+    const inMenu = b.closest('.context-menu')
+    if (inMenu) closeMenu(true)
+    if (!inMenu && anchored(b.dataset.a, b)) return
+    if (!inMenu) closeMenu()
+    const before = $('main>.body')?.scrollTop
     act(b.dataset.a)
+    if (b.dataset.a.startsWith('pin:')) {
+      const target = $('article [data-a="' + b.dataset.a + '"]')
+      if (target) {
+        target.focus({ preventScroll: true })
+        target.scrollIntoView({ block: 'nearest' })
+      }
+    } else if (before && !S.open && $('main>.body') && b.closest('article'))
+      $('main>.body').scrollTop = before
   }
 }
 document.addEventListener('focusout', (e) => {
@@ -6090,15 +7179,21 @@ document.ondragend = () => {
 function start() {
   dlg.close()
   let h = new URLSearchParams(location.hash.slice(1))
+  closeMenu()
   spaces.clear()
   profile = h.has('alex') ? 'Alex' : 'Ich'
   switchSpace(h.has('personal') ? 'project' : 'personal')
   switchSpace(h.has('personal') ? 'personal' : 'project')
   seed(['stress', 'missing', 'archived', 'empty'].find((m) => h.has(m)))
   if (h.has('group') && S.groups[h.get('group')]) {
+    S.collapsed.delete(+h.get('group'))
     S.group = h.get('group')
     S.fold = false
     reveal(S.group)
+  }
+  if (h.has('sidebar')) {
+    S.collapsed.delete(0)
+    S.drawer = innerWidth <= 850
   }
   if (h.has('templates')) S.group = 'tpl'
   if (h.has('board')) S.open = find(h.get('board'))?.id || 0
@@ -6241,6 +7336,8 @@ function start() {
   if (h.has('arbeitsvorlage') && find(9)) create(false, find(9))
   if (h.has('copy') && find(1)) act('duplicate:1')
   if (h.has('move') && find(1)) act('relocate:1')
+  if (h.has('customize')) customize()
+  if (h.has('menu') && $('article')) showCardMenu($('article'))
   if (h.has('panel')) act('panel')
 }
 window.onhashchange = start

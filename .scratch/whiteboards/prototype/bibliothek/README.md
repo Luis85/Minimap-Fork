@@ -1,4 +1,14 @@
-# Whiteboards · Runde 16
+# Whiteboards · Runde 17
+
+## Seitenleiste und Schnellaktionen
+
+[Seitenleiste](clickdummy.html#sidebar) · [Kontextmenü](clickdummy.html#menu) · [Persönliche Ansicht](clickdummy.html#customize)
+
+In der Kopfzeile suchen oder über das Plus ein Whiteboard, eine Gruppe oder eine Vorlage anlegen. Ein Pfeil öffnet den Zweig, der Gruppenname die Übersicht. Zum Ändern der Breite den rechten Rand ziehen oder dort die Pfeiltasten verwenden. Doppelklick oder Enter setzt die Breite zurück.
+
+Der Pin oben rechts auf der Kachel wirkt direkt in der aktuellen Ansicht. Stift und Kopiersymbol öffnen Bearbeiten und Duplizieren. Rechtsklick, „…“ oder Umschalt+F10 öffnen dasselbe Menü. Mit den Pfeiltasten navigieren und mit Escape schließen.
+
+„Ansicht anpassen“ steht unten in der Seitenleiste. Integrationen sind im Editor standardmäßig unter „…“ rechts oben erreichbar. Bei offenem Inspektor steht das Menü in der Fußzeile. Dort dauerhaft eingeblendete Integrationen sind direkt anwählbar. Offene Inbox-Rückfragen bleiben sichtbar. Ausgeblendete Werkzeuge stehen unter „…“ in der Zeichenpalette.
 
 ## Vorlagen
 
@@ -8,7 +18,7 @@ Unter [Vorlagen](clickdummy.html#templates) über das Kachelmenü einen Ablauf e
 
 ## Übergaben
 
-Über „Übergaben“ in der Fußzeile oder die Linie zwischen zwei Sessions die Regel öffnen. Die Beispiele verwenden lokale, simulierte Regeln. Ein Direktlink lädt die Beispieldaten neu.
+Über „…“ → „Übergaben“ oder die Linie zwischen zwei Sessions die Regel öffnen. Die Beispiele verwenden lokale, simulierte Regeln. Ein Direktlink lädt die Beispieldaten neu.
 
 - [Manuell](clickdummy.html#sessions) · „Umsetzung“ abschließen, Ergebnis übergeben und „Abnahme“ selbst starten.
 - [Halbautomatisch](clickdummy.html#uebergabe) · „Umsetzung“ abschließen. Unter „Inbox“ das Ergebnis und den Folgeauftrag prüfen. Freigeben startet die Abnahme. Ablehnen lässt sie blockiert.
@@ -26,9 +36,9 @@ Zum Vergleich unter „Regel bearbeiten“ den Modus „Automatisch“ einstelle
 
 [Gesamtes Epic](clickdummy.html#epic) · [Bibliothek mit Blockern](clickdummy.html#backlog) · [Entwurf aus Karten](clickdummy.html#entwurf)
 
-Die Simulation enthält einen eingebetteten Stand des Epics Whiteboards mit drei Features und 28 Tickets. Sie liest und schreibt zur Laufzeit keine Projektdateien. Ein neuer Direktlink lädt den Ausgangsstand.
+Die Simulation enthält einen eingebetteten Stand des Epics Whiteboards mit drei Features und 31 Tickets. Sie liest und schreibt zur Laufzeit keine Projektdateien. Ein neuer Direktlink lädt den Ausgangsstand.
 
-1. Das Epic öffnen. Unten „Backlog“ wählen, ein Feature aufklappen und über „Zum Feature“ auf den Rahmen zoomen. Bestehende Tickets werden beim Einfügen übersprungen.
+1. Das Epic öffnen. „…“ → „Backlog“ wählen, ein Feature aufklappen und über „Zum Feature“ auf den Rahmen zoomen. Bestehende Tickets werden beim Einfügen übersprungen.
 2. Eine Ticketkarte öffnen. Titel, Beschreibung, Status oder Blocker ändern. Die Vorschau abbrechen oder übernehmen. „Backlog“ bietet auch „Neues Ticket“.
 3. Eine Blockerlinie entfernen. Unter „Backlog“ → „Blocker abgleichen“ die Richtung wählen und den Unterschied prüfen. Nur die beiden Beziehungstypen „blockiert“ und „hängt ab von“ zwischen verknüpften Tickets werden berücksichtigt.
 4. Im Entwurf „Produktstart“ über „Backlog“ → „Aus Karten erstellen“ die Zuordnung prüfen. Ein neues Epic anlegen oder ein vorhandenes auswählen. Der jeweils innerste Rahmen schlägt das Feature vor. Nach der Übernahme werden die Karten zu verknüpften Tickets.
@@ -45,7 +55,7 @@ Mit ausgewählter Verbindung zu „Agent“ wechseln, „Auftrag vorbereiten“ 
 
 In der Präsentation mit den Pfeiltasten zwischen „Release planen“, „Vorbereitung“ und „Rückblick“ wechseln. Escape kehrt zum Board zurück. Beim Agentenauftrag die Auswahl prüfen. Der verbundene Rahmen „Rückblick“ bleibt beim Auftrag für „Release planen“ außen vor.
 
-[Clickdummy öffnen](clickdummy.html) oder die Datei im Desktop-Browser öffnen. Keine Installation. Der Rahmen übernimmt die Ribbon-Anordnung aus PR 65 und die Stile aus Minimap. Nur Whiteboards ist aktiv. Die Beispiele sind erfunden. Neu laden verwirft Änderungen. Nur der Aufklappzustand der Gruppen bleibt lokal gemerkt.
+[Clickdummy öffnen](clickdummy.html) oder die Datei im Desktop-Browser öffnen. Keine Installation. Der Rahmen übernimmt die Ribbon-Anordnung aus PR 65 und die Stile aus Minimap. Nur Whiteboards ist aktiv. Die Beispiele sind erfunden. Neu laden verwirft Änderungen. Gruppenzustand, Leistenbreite und persönliche Anzeigeoptionen bleiben lokal gemerkt.
 
 ## Editor
 
@@ -53,7 +63,7 @@ In der Präsentation mit den Pfeiltasten zwischen „Release planen“, „Vorbe
 
 Unter „Gehe zu“ den Ausschnitt als Ansicht speichern. Einen Rahmen suchen und anspringen. Über den Stern ein Lesezeichen setzen, die Karte verschieben und das Lesezeichen erneut öffnen. Die Ansicht bleibt am gespeicherten Ort, das Lesezeichen folgt der Karte. Beide bleiben nur bis zum Neuladen im simulierten Profil.
 
-Die Fläche füllt den Arbeitsbereich. Links über ☰ die Bibliothek umschalten, rechts über [Aufträge](clickdummy.html#editor&jobs) die Ergebnisse einblenden. Im Projekt unter „Agent“ eine Auswahl anordnen oder Ticket, Session, Dateiänderung und visuellen Auftrag simulieren. Die Vorschau zeigt Kontext und Ziel. Projektaktionen erzeugen ausschließlich Einträge im simulierten Auftragsverlauf.
+Die Fläche füllt den Arbeitsbereich. Oben links die Seitenleiste umschalten, rechts über [Aufträge](clickdummy.html#editor&jobs) die Ergebnisse einblenden. Im Projekt unter „Agent“ eine Auswahl anordnen oder Ticket, Session, Dateiänderung und visuellen Auftrag simulieren. Die Vorschau zeigt Kontext und Ziel. Projektaktionen erzeugen ausschließlich Einträge im simulierten Auftragsverlauf.
 
 [Release planen öffnen](clickdummy.html#editor). Links ein Werkzeug wählen. Karten an der Kopfzeile ziehen und oben die Farbe oder Form wechseln. Für einen Pfeil zuerst Start und dann Ziel anklicken. Den Stift zum Zeichnen einschalten und durch erneutes Anklicken ausschalten. Mit ↶ die letzte Änderung zurücknehmen.
 
@@ -65,16 +75,16 @@ Die Fläche füllt den Arbeitsbereich. Links über ☰ die Bibliothek umschalten
 
 Ein Projektboard anheften und eine Projektvorlage erstellen. Über „Prototyp · Ich“ → „Als Alex ansehen“ wechseln. Alex sieht dieselbe Vorlage mit eigener Sortierung und eigenen Anheftungen. Über „Prototyp · Alex“ zurückwechseln. [Direkteinstieg als Alex](clickdummy.html#alex). Die Simulation zeigt den gemeinsamen Stand nach einem Git-Abgleich, ohne Git aufzurufen. Die zweite Person startet mit leerem persönlichem Bereich.
 
-Im Kachelmenü [nach „Persönlich“ kopieren](clickdummy.html#copy) oder [nach „Projekt“ verschieben](clickdummy.html#personal&move). Namen und Zielgruppe wählen. Die Simulation öffnet das Zielboard. Zum Prüfen den Speicherbereich oben wechseln. Für einen Namenskonflikt dieselbe Kachel erneut kopieren. Anheftungen und Reihenfolge bleiben im Ausgangsbereich.
+Im Kachelmenü [nach „Persönlich“ kopieren](clickdummy.html#copy) oder [nach „Projekt“ verschieben](clickdummy.html#personal&move). Namen und Zielgruppe wählen. Die Simulation öffnet das Zielboard. Zum Prüfen den Speicherbereich in der Seitenleiste wechseln. Für einen Namenskonflikt dieselbe Kachel erneut kopieren. Anheftungen und Reihenfolge bleiben im Ausgangsbereich.
 
-Im Kopf zwischen [Projekt](clickdummy.html) und [Persönlich](clickdummy.html#personal) wechseln. Über den Umschalter bleiben Änderungen je Bereich erhalten. Über die Direktlinks startet die Simulation neu. Ein gleichnamiges Board in beiden Bereichen anlegen, bearbeiten und Suche, Archiv sowie Vorlagen vergleichen. Die Zielpfade im Dialog sind Beispiele.
+In der Seitenleiste zwischen [Projekt](clickdummy.html) und [Persönlich](clickdummy.html#personal) wechseln. Über den Umschalter bleiben Änderungen je Bereich erhalten. Über die Direktlinks startet die Simulation neu. Ein gleichnamiges Board in beiden Bereichen anlegen, bearbeiten und Suche, Archiv sowie Vorlagen vergleichen. Die Zielpfade bei der Übertragung sind Beispiele.
 
 [Produkt / Konzeption / Recherche](clickdummy.html#group=5) öffnet die dritte Ebene. Über „Untergruppe“ weiter verzweigen. Unter „Gruppe bearbeiten“ die übergeordnete Gruppe ändern. Die Zahlen zählen direkt zugeordnete Boards. Beim Auflösen rücken Untergruppen eine Ebene nach oben.
 
 Zum Vergleich in [Produkt](clickdummy.html#group=0) ist „Onboarding“ angeheftet. Unter „Alle Whiteboards“ sind es „Release planen“ und „Navigation“. Anheften und Sortieren wirken jeweils nur in der geöffneten Ansicht.
 
 1. Über das Plus neben Gruppen eine Gruppe anlegen. „Neues Whiteboard“ öffnen und „Projektstart“ auswählen. Die Vorschau prüfen, einen Namen vergeben und erstellen.
-2. Eine Textkarte ändern, eine weitere hinzufügen und zur Gruppe zurückkehren. Die Kachel im Menü anheften. In „Alle Whiteboards“ separat anheften und mit der Maus auf eine andere angeheftete Kachel ziehen oder im Menü nach vorne verschieben.
+2. Eine Textkarte ändern, eine weitere hinzufügen und zur Gruppe zurückkehren. Die Kachel über das Pin-Symbol anheften. In „Alle Whiteboards“ separat anheften und mit der Maus auf eine andere angeheftete Kachel ziehen oder im Menü nach vorne verschieben.
 3. Über „Name und Gruppe“ die Zuordnung ändern. In der Seitenleiste eine Gruppe wählen und über „Gruppe bearbeiten“ umbenennen oder auflösen.
 4. Eine Kachel als Vorlage sichern. Unter „Vorlagen“ die Kopie öffnen, bearbeiten und verwenden. Im Kachelmenü umbenennen oder entfernen.
 5. Über „Prototyp“ das Änderungsprotokoll prüfen oder die Beispieldaten zurücksetzen.

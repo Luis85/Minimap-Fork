@@ -17,6 +17,9 @@ epic: "whiteboards"
 7. Whiteboards haben zwei getrennte Speicherbereiche. „Persönlich“ liegt im lokalen Minimap-Profil, „Projekt“ in der jeweiligen Umgebung unter `.minimap/whiteboards/`. Projektdateien können über Git geteilt werden.
 8. Im Kachelmenü lassen sich Whiteboards in beide Richtungen kopieren oder verschieben. Eine Kopie bleibt unabhängig vom Original.
 9. Das Team teilt Projektboards, Gruppenbaum, Zuordnungen und Projektvorlagen über Git. Anheftungen und manuelle Reihenfolgen liegen pro Person und Projekt im lokalen Profil.
+10. „Ansicht anpassen“ steuert persönlich sichtbare Werkzeuge, Integrationen, Abschnitte der Seitenleiste und Schnellaktionen. Ausgeblendete Funktionen bleiben über das jeweilige Menü erreichbar. Die Voreinstellung hält den Einstieg einfach.
+11. Das Whiteboards-Panel folgt der bestehenden Minimap-Seitenleiste. Die Kopfzeile bündelt Suche und Anlegen. Darunter stehen Projekt und Persönlich, Bibliothek, angeheftete Boards und der aufklappbare Gruppenbaum.
+12. Anheften und Loslösen sind auf jeder aktiven Whiteboard-Kachel direkt erreichbar. Bearbeiten, Duplizieren und das Kontextmenü sitzen bei der Kachel. Das Menü öffnet an der Karte oder am Mauszeiger.
 
 ## Im Entwurf zu prüfen
 
@@ -31,5 +34,8 @@ Der Baum zählt nur direkt zugeordnete Boards. Beim Auflösen rücken Untergrupp
 - [05 · Anheften und manuell sortieren](issues/05-prioritaet.md)
 - [06 · Persönliche und projektbezogene Whiteboards speichern](issues/06-speicherbereiche.md)
 - [07 · Whiteboards kopieren und verschieben](issues/07-uebertragen.md)
+- [08 · Whiteboards in der Seitenleiste](issues/08-seitenleiste.md)
+- [09 · Persönliche Ansicht anpassen](issues/09-ansicht.md)
+- [10 · Schnellaktionen und Kontextmenü](issues/10-kachelaktionen.md)
 
 [Gemeinsamer Clickdummy](../whiteboards/prototype/bibliothek/clickdummy.html)

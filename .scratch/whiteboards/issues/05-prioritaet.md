@@ -10,6 +10,7 @@
 
 ## Abnahmekriterien
 
+- [ ] Der sichtbare Pin auf der Kachel heftet ein Board mit einem Klick an oder löst es wieder. Auswahlzustand und zugänglicher Name ändern sich. Seitenleiste und Übersicht zeigen dieselbe Priorisierung der aktuellen Ansicht.
 - [ ] Anheften und Sortieren ändern ausschließlich das lokale Profil. Ein zweites Profil und der Git-Arbeitsbaum bleiben unverändert.
 - [ ] Anheften, Loslösen und Umordnen ändern nur die aktuelle Ansicht. Der Wechsel zwischen Gruppe und „Alle Whiteboards“ erhält beide Zustände.
 - [ ] Ziehen und Tastaturaktionen erlauben dieselbe Reihenfolge.
