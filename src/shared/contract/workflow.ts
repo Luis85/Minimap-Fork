@@ -1,5 +1,6 @@
 /** Vertrag für den Bereich Workflow-Board (.scratch/workflow-board/specs/ai-workflow.md). */
 import * as v from 'valibot'
+import { runbookState, runbookReply } from '../workflow/runbook'
 import { assignment } from '../workflow/assignment'
 import { reviewNoteChange, reviewNotesReply } from '../workflow/review-notes'
 import { checkPlan } from '../workflow/check-plan'
@@ -244,6 +245,11 @@ const storeInRepoResult = schemaOf<StoreInRepoResult>()(
 )
 
 export const workflow = {
+  runbook: request('workflow.runbook', { in: filledPath, out: runbookReply, reads: true }),
+  saveRunbook: request('workflow.save-runbook', {
+    in: v.object({ path: filledPath, ...runbookState }),
+    out: runbookReply
+  }),
   reviewNotes: request('workflow.review-notes', { in: filledPath, out: reviewNotesReply, reads: true }),
   changeReviewNotes: request('workflow.change-review-notes', {
     in: v.object({ path: filledPath, change: reviewNoteChange }),

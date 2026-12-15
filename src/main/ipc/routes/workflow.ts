@@ -16,6 +16,7 @@ import { mergeTemplates, type TemplateFileOrigin } from '../../../shared/workflo
 import {
   saveWorkflowConfig,
   createReviewNotes,
+  runbookFor,
   storedWorkflowEntry,
   workflowDefaults,
   readTicketImage,
@@ -139,7 +140,14 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
     if (!parts.inboxCoordinator) return environmentPathOf(sender)
     return (await reviewBinding(sender, registry, parts.inboxCoordinator))?.root
   }
+  async function book(sender: Page, path: string) {
+    const environment = environmentPathOf(sender)
+    const config = await workflowConfigOf(parts, environment)
+    return runbookFor(files, parts.board.state, environment, config.root, path)
+  }
   return router.area(workflow, {
+    runbook: async (path, sender) => (await book(sender, path)).read(),
+    saveRunbook: async ({ path, version, steps }, sender) => (await book(sender, path)).save(version, steps),
     reviewNotes: async (path, sender) => {
       const root = await notesRoot(sender)
       return root ? notes.read(root, path) : { reason: 'unavailable' as const }

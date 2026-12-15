@@ -3,6 +3,8 @@ import { computed } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import type { TicketNotes } from '../../composables/use-ticket-notes'
 import { anchorName, noteGroups } from '../../workflow/ticket-notes'
+import ReviewTabHeader from './ReviewTabHeader.vue'
+import './review-tab.css'
 import ReviewNoteEditor from './ReviewNoteEditor.vue'
 import ReviewNoteStatus from './ReviewNoteStatus.vue'
 const props = defineProps<{ model: TicketNotes }>()
@@ -11,11 +13,14 @@ const words = computed(() => t.value.workflow.ticketNotes)
 const groups = computed(() => noteGroups(props.model.notes))
 </script>
 <template>
-  <section class="review-notes">
-    <div class="tools">
-      <button class="add-note" type="button" @click="model.open({ kind: 'ticket' })">{{ words.add }}</button>
-      <slot />
-    </div>
+  <section class="review-tab review-notes">
+    <ReviewTabHeader
+      :title="t.workflow.review.notes"
+      :add="words.add"
+      action="add-note"
+      @create="model.open({ kind: 'ticket' })"
+      ><slot
+    /></ReviewTabHeader>
     <ReviewNoteEditor :model="model" />
     <p v-if="model.error && !model.editor" role="alert">
       {{ model.error === 'changed' ? words.conflict : words.error }}
@@ -42,19 +47,6 @@ const groups = computed(() => noteGroups(props.model.notes))
   </section>
 </template>
 <style scoped>
-.review-notes {
-  box-sizing: border-box;
-  min-height: 0;
-  overflow: auto;
-  flex: 1;
-  overflow-wrap: anywhere;
-  padding: 16px clamp(12px, 4%, 40px) 32px;
-}
-.review-notes > * {
-  max-width: 880px;
-  margin-inline: auto;
-}
-.tools,
 .meta,
 .actions {
   display: flex;
@@ -71,10 +63,6 @@ const groups = computed(() => noteGroups(props.model.notes))
   margin-right: auto;
   min-width: 0;
 }
-.tools {
-  justify-content: space-between;
-  margin-bottom: 12px;
-}
 h3 {
   font: 600 var(--text-s)/1.5 var(--mono);
   margin: 18px 0 4px;
@@ -89,7 +77,7 @@ article {
   line-height: 1.55;
   margin: 6px 0;
 }
-button {
+article button {
   font: inherit;
   background: none;
   border: 0;
@@ -97,11 +85,8 @@ button {
   padding: 4px 0;
   cursor: pointer;
 }
-button:hover {
+article button:hover {
   color: var(--text);
   text-decoration: underline;
-}
-.add-note {
-  color: var(--accent);
 }
 </style>
