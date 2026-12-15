@@ -8,6 +8,7 @@ import { expect, it } from 'vitest'
 const step = v.object({
   name: v.optional(v.string()),
   if: v.optional(v.string()),
+  'timeout-minutes': v.optional(v.union([v.string(), v.number()])),
   run: v.optional(v.string()),
   uses: v.optional(v.string())
 })
@@ -53,7 +54,10 @@ it('wiederholt Fake-Stufe und test:web, ohne beim ersten roten Durchgang aufzuh�
 })
 
 it('wertet auch nach roten Durchg채ngen aus und l채dt die Liste immer hoch', () => {
-  expect(named('Werte die Durchg채nge aus')).toMatchObject({ if: '${{ !cancelled() }}' })
+  expect(named('Wiederhole Fake-Stufe und test:web')).toMatchObject({
+    'timeout-minutes': '${{ fromJSON(needs.plan.outputs.schleife) }}'
+  })
+  expect(named('Werte die Durchg채nge aus')).toMatchObject({ if: 'always()' })
   expect(named('Werte die Durchg채nge aus')?.run).toContain('node scripts/measure/flakes.mjs')
   expect(named('Lade die Flake-Liste hoch')).toMatchObject({ if: 'always()' })
 })
