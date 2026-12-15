@@ -19,6 +19,7 @@ epic: "whiteboards"
 8. Zur Navigation gehören Verschieben, Zoomen, Einpassen, eine ausblendbare Minimap, benannte Ansichten, Lesezeichen, Elementsuche und eine Liste der Rahmen mit direktem Sprung.
 9. Rahmen bilden verschachtelbare Arbeitsbereiche. Inhalte lassen sich gemeinsam verschieben, skalieren, ein- und ausklappen, automatisch anordnen, präsentieren und als Agentenauftrag auswählen.
 10. Verbindungen können „blockiert“, „implementiert“, „gehört zu“ oder „hängt ab von“ ausdrücken. Typ, Richtung und freie Beschriftung bleiben getrennt. Normale Pfeile bleiben möglich. Der Agent kann die Beziehungen der ausgewählten Elemente auswerten.
+11. Ganze Epics, Features und einzelne Tickets lassen sich visualisieren. Verknüpfte Tickets und Abhängigkeiten sind in beiden Richtungen bearbeitbar. Aus Whiteboard-Elementen können neue Backlog-Strukturen entstehen. Vor der Übernahme ins Backlog steht eine Änderungsvorschau.
 
 ## Im Entwurf zu prüfen
 
@@ -57,5 +58,8 @@ Die gemeinsame Bedienung wird wiederverwendet. BPMN, Ausführung und Überwachun
 - [09 · Verschachtelte Rahmen bearbeiten](issues/09-rahmen.md)
 - [10 · Rahmen präsentieren](issues/10-praesentieren.md)
 - [11 · Beziehungen zwischen Karten](issues/11-beziehungen.md)
+- [12 · Epics und Features visualisieren](issues/12-backlog-ansicht.md)
+- [13 · Tickets und Blocker abgleichen](issues/13-backlog-abgleich.md)
+- [14 · Backlog aus Karten entwerfen](issues/14-backlog-entwurf.md)
 
 [Editor im Clickdummy](../whiteboards/prototype/bibliothek/clickdummy.html#editor)

@@ -1,4 +1,15 @@
-# Whiteboards · Runde 12
+# Whiteboards · Runde 13
+
+## Feature Backlog
+
+[Gesamtes Epic](clickdummy.html#epic) · [Bibliothek mit Blockern](clickdummy.html#backlog) · [Entwurf aus Karten](clickdummy.html#entwurf)
+
+Die Simulation enthält einen eingebetteten Stand des Epics Whiteboards mit drei Features und 23 Tickets. Sie liest und schreibt zur Laufzeit keine Projektdateien. Ein neuer Direktlink lädt den Ausgangsstand.
+
+1. Das Epic öffnen. Unten „Backlog“ wählen, ein Feature aufklappen und über „Zum Feature“ auf den Rahmen zoomen. Bestehende Tickets werden beim Einfügen übersprungen.
+2. Eine Ticketkarte öffnen. Titel, Beschreibung, Status oder Blocker ändern. Die Vorschau abbrechen oder übernehmen. „Backlog“ bietet auch „Neues Ticket“.
+3. Eine Blockerlinie entfernen. Unter „Backlog“ → „Blocker abgleichen“ die Richtung wählen und den Unterschied prüfen. Nur die beiden Beziehungstypen „blockiert“ und „hängt ab von“ zwischen verknüpften Tickets werden berücksichtigt.
+4. Im Entwurf „Produktstart“ über „Backlog“ → „Aus Karten erstellen“ die Zuordnung prüfen. Ein neues Epic anlegen oder ein vorhandenes auswählen. Der jeweils innerste Rahmen schlägt das Feature vor. Nach der Übernahme werden die Karten zu verknüpften Tickets.
 
 ## Beziehungen
 

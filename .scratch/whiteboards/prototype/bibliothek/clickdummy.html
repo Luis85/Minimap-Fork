@@ -1706,6 +1706,22 @@ dialog.showcase{position:fixed;inset:0;width:100vw;height:100vh;max-width:none;m
 .edge-form .endpoint{font-weight:550;overflow-wrap:anywhere}
 .edge-form small{font-weight:400}
 .connection{display:block;width:100%;text-align:left;overflow-wrap:anywhere}
+
+.bl-actions{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.bl-tree .row{justify-content:space-between;margin:10px 0}
+.bl-tree summary,dialog details summary{cursor:pointer;padding:9px 0;border-bottom:1px solid var(--line)}
+.bl-tree .ticket-row{text-align:left;overflow-wrap:anywhere;flex:1}
+.changes p,.drafts section{padding:10px 0;border-bottom:1px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere}
+.drafts section label{margin:5px 0}
+.draft-error{color:var(--red)}
+#epicName[hidden]{display:none}
+dialog.modal-dialog:has(.bl-actions,.changes,.drafts){width:min(560px,96vw)}
+.task-card b{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.task-card small{font-size:12px}
+.task-card{align-content:space-between}
+.node.task .handle span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.node.task .handle{background:var(--inset)}
+@media(max-width:850px){.statusbar .save-tpl{display:none}}
 </style>
 <div id="app"></div><dialog class="modal-dialog"></dialog>
 <script>
@@ -1796,6 +1812,7 @@ function seed(mode = '') {
     jobs: [],
     panel: false,
     wide: false,
+    tracker: null,
     navigation: {},
     editor: null,
     updates: {},
@@ -2165,6 +2182,655 @@ const tools = {
   link: 'Verknüpfen',
   agent: 'Agent',
 }
+const snapshot = {
+  epics: { whiteboards: 'Whiteboards' },
+  features: {
+    whiteboards: { epic: 'whiteboards', title: 'Whiteboard-Bibliothek' },
+    'whiteboard-canvas': { epic: 'whiteboards', title: 'Canvas als Whiteboard' },
+    'whiteboard-vorlagen': { epic: 'whiteboards', title: 'Whiteboard-Vorlagen' },
+  },
+  tickets: {
+    'whiteboards/01': {
+      title: 'Wie arbeiten wir mit Whiteboards?',
+      status: 'claimed',
+      blocks: [],
+      body: '',
+    },
+    'whiteboards/02': {
+      title: 'Whiteboards im Ribbon öffnen',
+      status: 'needs-triage',
+      blocks: ['whiteboards/01'],
+      body: 'Eine eigene Übersicht in die Navigation aus PR 65 einbinden.',
+    },
+    'whiteboards/03': {
+      title: 'Boards finden und öffnen',
+      status: 'needs-triage',
+      blocks: ['whiteboards/02', 'whiteboard-canvas/01'],
+      body: 'Vorhandene Canvas-Dateien als Vorschau anbieten.',
+    },
+    'whiteboards/04': {
+      title: 'Gruppen verwalten',
+      status: 'needs-triage',
+      blocks: ['whiteboards/03'],
+      body: 'Gruppen und Untergruppen im Baum erstellen, verschieben, umbenennen, Boards zuordnen und Gruppen auflösen.',
+    },
+    'whiteboards/05': {
+      title: 'Anheften und manuell sortieren',
+      status: 'needs-triage',
+      blocks: ['whiteboards/03'],
+      body: 'Boards je Gruppe und in der Gesamtansicht unabhängig innerhalb der angehefteten und übrigen Kacheln umordnen.',
+    },
+    'whiteboards/06': {
+      title: 'Persönliche und projektbezogene Whiteboards speichern',
+      status: 'needs-triage',
+      blocks: ['whiteboards/01'],
+      body: 'Die Bibliothek je nach Auswahl aus dem Minimap-Profil oder der aktiven Projektumgebung laden und Inhalte im gewählten Bereich speichern. Die persönlichen Prioritäten liegen im Profil.',
+    },
+    'whiteboards/07': {
+      title: 'Whiteboards kopieren und verschieben',
+      status: 'needs-triage',
+      blocks: ['whiteboards/03', 'whiteboards/04', 'whiteboards/06'],
+      body: 'Ein Whiteboard im Kachelmenü von „Persönlich“ nach „Projekt“ oder umgekehrt übertragen und dabei Zielname und Gruppe wählen.',
+    },
+    'whiteboard-canvas/01': {
+      title: 'Bestehende Canvas öffnen',
+      status: 'needs-triage',
+      blocks: ['whiteboards/01'],
+      body: 'Canvas-Dateien der Umgebung über die Bibliothek im bestehenden Editor öffnen.',
+    },
+    'whiteboard-canvas/02': {
+      title: 'Leeres Whiteboard erstellen',
+      status: 'needs-triage',
+      blocks: ['whiteboard-canvas/01', 'whiteboards/02', 'whiteboards/06'],
+      body: 'Aus der Übersicht eine neue .canvas-Datei anlegen und sofort bearbeiten.',
+    },
+    'whiteboard-canvas/03': {
+      title: 'Zeichnen und strukturieren',
+      status: 'needs-triage',
+      blocks: ['whiteboard-canvas/01'],
+      body: 'Haftnotizen und Freihandlinien ergänzen. Formen, Farben und Pfeile aus der vorhandenen Stilleiste nutzen. Die Erweiterung der Gruppenknoten folgt in [09](09-rahmen.md).',
+    },
+    'whiteboard-canvas/04': {
+      title: 'Minimap-Inhalte verknüpfen',
+      status: 'needs-triage',
+      blocks: ['whiteboard-canvas/01'],
+      body: 'Tickets und Sessions als verknüpfte Karten ergänzen. Die vorhandenen Dateiknoten mit Vorschau für Markdown, Text und Bilder in die gemeinsame Auswahl aufnehmen.',
+    },
+    'whiteboard-canvas/05': {
+      title: 'Mit einem Agenten am Whiteboard arbeiten',
+      status: 'needs-triage',
+      blocks: ['whiteboard-canvas/03', 'whiteboard-canvas/04'],
+      body: 'Eine Auswahl und einen Auftrag prüfen und das Ergebnis als Änderungsvorschlag am Board ansehen.',
+    },
+    'whiteboard-canvas/06': {
+      title: 'Projektaktionen aus dem Whiteboard',
+      status: 'needs-triage',
+      blocks: ['whiteboard-canvas/05'],
+      body: 'Eine Auswahl oder das Whiteboard als visuellen Auftrag nutzen. Tickets, Sessions und Dateiänderungen über die vorhandenen Projektfunktionen auslösen.',
+    },
+    'whiteboard-canvas/07': {
+      title: 'Zeichenfläche bis an den App-Rahmen',
+      status: 'needs-triage',
+      blocks: ['whiteboard-canvas/01', 'whiteboards/02'],
+      body: 'CanvasSurface im Whiteboard ohne Innenabstand über die gesamte verfügbare Fläche anzeigen.',
+    },
+    'whiteboard-canvas/08': {
+      title: 'Auf großen Whiteboards navigieren',
+      status: 'needs-triage',
+      blocks: ['whiteboard-canvas/07'],
+      body: 'Die vorhandene Navigation von CanvasSurface um eine Minimap, benannte Ansichten und eine gemeinsame Suche nach Elementen, Lesezeichen und Rahmen erweitern.',
+    },
+    'whiteboard-canvas/09': {
+      title: 'Verschachtelte Rahmen bearbeiten',
+      status: 'needs-triage',
+      blocks: ['whiteboard-canvas/03', 'whiteboard-canvas/07'],
+      body: 'Vorhandene Canvas-Gruppen um verschachtelbare Rahmen mit Größenänderung, Ein- und Ausklappen und automatischer Anordnung erweitern.',
+    },
+    'whiteboard-canvas/10': {
+      title: 'Rahmen präsentieren',
+      status: 'needs-triage',
+      blocks: ['whiteboard-canvas/09'],
+      body: 'Eine Präsentation am ausgewählten Rahmen beginnen, durch die Rahmen blättern und zur Bearbeitung zurückkehren.',
+    },
+    'whiteboard-canvas/11': {
+      title: 'Beziehungen zwischen Karten',
+      status: 'needs-triage',
+      blocks: ['whiteboard-canvas/01', 'whiteboard-canvas/05'],
+      body: 'Den vorhandenen Canvas-Kanten einen optionalen Beziehungstyp geben. Im Inspektor Richtung, Typ, Beschriftung und Darstellung bearbeiten. Die Beziehungen in den ausgewählten Agentenkontext aufnehmen.',
+    },
+    'whiteboard-canvas/12': {
+      title: 'Epics und Features visualisieren',
+      status: 'needs-triage',
+      blocks: ['whiteboard-canvas/04', 'whiteboard-canvas/09', 'whiteboard-canvas/11'],
+      body: 'Epics, Features und Tickets des aktiven Feature Backlogs auswählen und als verschachtelte Rahmen und verknüpfte Karten anzeigen.',
+    },
+    'whiteboard-canvas/13': {
+      title: 'Tickets und Blocker abgleichen',
+      status: 'needs-triage',
+      blocks: ['whiteboard-canvas/12'],
+      body: 'Verknüpfte Tickets vom Whiteboard bearbeiten und ihre Abhängigkeiten in beide Richtungen mit dem Backlog abgleichen.',
+    },
+    'whiteboard-canvas/14': {
+      title: 'Backlog aus Karten entwerfen',
+      status: 'needs-triage',
+      blocks: ['whiteboard-canvas/13'],
+      body: 'Aus ausgewählten Karten und Rahmen einen prüfbaren Entwurf für Epic, Features, Tickets und Abhängigkeiten erzeugen.',
+    },
+    'whiteboard-vorlagen/01': {
+      title: 'Vorlagen verwalten',
+      status: 'needs-triage',
+      blocks: ['whiteboards/01', 'whiteboard-canvas/01'],
+      body: 'Ein Board als Vorlage sichern, die Vorlage bearbeiten, umbenennen oder entfernen.',
+    },
+    'whiteboard-vorlagen/02': {
+      title: 'Mit einer Vorlage beginnen',
+      status: 'needs-triage',
+      blocks: ['whiteboard-vorlagen/01', 'whiteboard-canvas/02'],
+      body: 'Beim Erstellen zwischen leerer Canvas und einer Vorschau aus der Vorlagenbibliothek wählen.',
+    },
+  },
+}
+const statusNames = {
+  'needs-triage': 'Zu sichten',
+  'needs-info': 'Rückfrage',
+  'ready-for-agent': 'Bereit für Agent',
+  'ready-for-human': 'Bereit für Mensch',
+  claimed: 'In Arbeit',
+  resolved: 'Erledigt',
+  wontfix: 'Verworfen',
+}
+const catalog = () => (S.tracker ??= structuredClone(snapshot))
+const ticketFor = (n) => n.ticket ?? (n.ref === 0 ? 'whiteboards/04' : null)
+function ticketCard(n) {
+  const id = ticketFor(n),
+    t = catalog().tickets[id]
+  if (!t) return '<small>Ticket fehlt</small>'
+  return btn(
+    '<b class="cut">' +
+      esc(t.title) +
+      '</b><small>' +
+      esc(statusNames[t.status] || t.status) +
+      '</small>',
+    'ticket:' + id,
+    'ref task-card',
+    'title="' + esc(t.title) + '"',
+  )
+}
+function actionButton(label, action) {
+  return btn(label, action, 'button', 'type="button"')
+}
+function planPreview(title, changes, apply) {
+  modal(
+    title + ' · Vorschau',
+    '<small>Simulation</small><div class="changes">' +
+      changes.map((change) => '<p>' + esc(change) + '</p>').join('') +
+      '</div>',
+    'Übernehmen',
+    () => {
+      apply()
+      S.log.unshift(title + ' · ' + changes.join(' / '))
+      dlg.close()
+      render()
+    },
+  )
+}
+function backlogHome(b) {
+  const { epics, features, tickets } = catalog()
+  const present = new Set(b.notes.map(ticketFor))
+  const tree = Object.entries(epics)
+    .map(([id, name]) => {
+      const children = Object.entries(features).filter(([, f]) => f.epic === id)
+      return (
+        '<div class="row"><b>' +
+        esc(name) +
+        '</b>' +
+        actionButton(b.notes.some(n=>n.epicId===id) ? 'Zum Epic' : 'Epic einfügen', 'importEpic:' + id) +
+        '</div>' +
+        children
+          .map(([key, f]) => {
+            const ids = Object.keys(tickets).filter((t) => t.startsWith(key + '/'))
+            return (
+              '<details><summary>' +
+              esc(f.title) +
+              ' · ' +
+              ids.length +
+              '</summary>' +
+              actionButton(ids.every(t=>present.has(t)) ? 'Zum Feature' : 'Feature einfügen', 'importFeature:' + key) +
+              ids
+                .map(
+                  (t) =>
+                    '<div class="row">' +
+                    btn(
+                      esc(t.split('/')[1] + ' · ' + tickets[t].title),
+                      'ticket:' + t,
+                      'ticket-row',
+                      'type="button"',
+                    ) +
+                    actionButton(present.has(t) ? 'Anzeigen' : '＋', 'importTicket:' + t) +
+                    '</div>',
+                )
+                .join('') +
+              '</details>'
+            )
+          })
+          .join('')
+      )
+    })
+    .join('')
+  modal(
+    'Feature Backlog',
+    '<small>Simulation · Projekt</small><div class="bl-actions">' +
+      actionButton('Neues Ticket', 'ticket:new') +
+      actionButton('Aus Karten erstellen', 'generate') +
+      actionButton('Blocker abgleichen', 'sync') +
+      '</div><div class="bl-tree">' +
+      tree +
+      '</div>',
+  )
+}
+function blockerPairs(b, db = catalog()) {
+  const ids = new Set(b.notes.map(ticketFor).filter(Boolean))
+  const pairs = new Set()
+  for (const id of ids)
+    for (const from of db.tickets[id]?.blocks || []) if (ids.has(from)) pairs.add(from + '>' + id)
+  return pairs
+}
+function pairOf(b, [i, j, m]) {
+  if (!['blocks', 'depends'].includes(m?.type)) return null
+  const a = ticketFor(b.notes[i]),
+    z = ticketFor(b.notes[j])
+  if (!a || !z) return null
+  return m.type === 'blocks' ? a + '>' + z : z + '>' + a
+}
+function drawDependencies(b, replace = false, fresh = null) {
+  const index = (id) => b.notes.findIndex((n) => ticketFor(n) === id)
+  const expected = blockerPairs(b)
+  if (replace) b.edges = b.edges.filter((edge) => !pairOf(b, edge) || expected.has(pairOf(b, edge)))
+  const drawn = new Set(b.edges.map((edge) => pairOf(b, edge)))
+  for (const pair of expected) {
+    if (drawn.has(pair)) continue
+    const [a, z] = pair.split('>')
+    if (fresh && !fresh.includes(a) && !fresh.includes(z)) continue
+    b.edges.push([index(a), index(z), { type: 'blocks' }])
+  }
+}
+function importItems(b, action, key) {
+  graph(b)
+  const { features, tickets, epics } = catalog()
+  const epic = action === 'importEpic'
+  const included = Object.keys(features).filter((id) =>
+    epic ? features[id].epic === key : id === key.split('/')[0],
+  )
+  const ids = Object.keys(tickets).filter(
+    (id) => included.includes(id.split('/')[0]) && (action !== 'importTicket' || id === key),
+  )
+  const fresh = ids.filter((id) => !b.notes.some((n) => ticketFor(n) === id))
+  if (!fresh.length) {
+    dlg.close()
+    const frameIndex = b.notes.findIndex(n => epic ? n.epicId === key : n.featureId === key)
+    if (frameIndex >= 0) return navigateBoard('jump',frameIndex)
+    if(epic)return act('fit')
+    return navigateBoard(
+      'jump',
+      b.notes.findIndex((n) => ticketFor(n) === ids[0]),
+    )
+  }
+  historyPoint(b)
+  const [bx, by, bw] = bounds(b)
+  const x = b.notes.length ? bx + bw + 110 : 110,
+    y = b.notes.length ? by : 110
+  const start = b.notes.length
+  let offset = epic ? 80 : 0
+  let width = 0
+  const frame = (text, x, y, w, h, color) => ({
+    kind: 'frame',
+    text,
+    x: x / 9,
+    y: y / 6,
+    w,
+    h,
+    color,
+  })
+  if (epic) b.notes.push({...frame(epics[key], x, y, 1, 1, 0),epicId:key})
+  for (const feature of included) {
+    const rows = fresh.filter((t) => t.startsWith(feature + '/'))
+    if (!rows.length) continue
+    const fx = x + (epic ? 24 : 0),
+      fy = y + offset
+    const single = action === 'importTicket'
+    const cols = Math.min(3, rows.length)
+    const w = cols * 385 - 150,
+      h = Math.ceil(rows.length / cols) * 222 + 5
+    if (!single) b.notes.push({...frame(features[feature].title, fx, fy, w, h, 2),featureId:feature})
+    rows.forEach((id, i) => {
+      const col = Math.floor(i / cols) % 2 === 0 ? i % cols : cols - 1 - (i % cols)
+      b.notes.push({
+        ticket: id,
+        ref: 0,
+        kind: 'link',
+        text: tickets[id].title,
+        x: (fx + (single ? 0 : 24) + 385 * col) / 9,
+        y: (fy + (single ? 0 : 84) + 222 * Math.floor(i / cols)) / 6,
+      })
+    })
+    offset += h + 24
+    width = Math.max(width, w)
+  }
+  if (epic) Object.assign(b.notes[start], { w: width + 48, h: offset })
+  drawDependencies(b,false,fresh)
+  dlg.close()
+  const v = viewState(b)
+  v.selected = start
+  v.edge = null
+  v.mode = ''
+  S.panel = false
+  refresh(b)
+  frameBox(b, box(b.notes[start]), 1.2)
+}
+function cycle(db) {
+  const seen = new Set(),
+    pending = new Set()
+  function visit(id) {
+    if (pending.has(id)) return true
+    if (seen.has(id)) return false
+    pending.add(id)
+    if (db.tickets[id]?.blocks.some(visit)) return true
+    seen.add(id)
+    pending.delete(id)
+    return false
+  }
+  return Object.keys(db.tickets).some(visit)
+}
+function syncPlan(b, direction) {
+  const fromBoard = new Set(b.edges.map((e) => pairOf(b, e)).filter(Boolean)),
+    fromTracker = blockerPairs(b)
+  const add = [...fromBoard].filter((s) => !fromTracker.has(s)),
+    remove = [...fromTracker].filter((s) => !fromBoard.has(s))
+  if (!add.length && !remove.length)
+    return modal('Blocker abgleichen', '<p>Keine Unterschiede zwischen verknüpften Tickets.</p>')
+  if (!direction)
+    return modal(
+      'Blocker abgleichen',
+      '<p>' +
+        add.length +
+        ' nur auf dem Whiteboard · ' +
+        remove.length +
+        ' nur im Backlog</p><div class="bl-actions">' +
+        actionButton('Whiteboard → Backlog', 'sync:push') +
+        actionButton('Backlog → Whiteboard', 'sync:pull') +
+        '</div>',
+    )
+  const push = direction === 'push'
+  const next = structuredClone(catalog())
+  const changes = []
+  for (const pair of [...add, ...remove]) {
+    const [a, z] = pair.split('>'),
+      on = add.includes(pair)
+    const t = next.tickets[z]
+    if (!t) continue
+    t.blocks = on ? [...t.blocks, a] : t.blocks.filter((s) => s !== a)
+    changes.push((on === push ? '＋ ' : '− ') + a + ' blockiert ' + z)
+  }
+  if (push && cycle(next))
+    return modal('Zirkuläre Abhängigkeit', '<p>Keine Änderung übernommen.</p>')
+  planPreview(push ? 'Whiteboard → Backlog' : 'Backlog → Whiteboard', changes, () => {
+    if (push) S.tracker = next
+    else {
+      historyPoint(b)
+      drawDependencies(b, true)
+    }
+  })
+}
+function nextTicket(db, feature) {
+  const last = Math.max(
+    0,
+    ...Object.keys(db.tickets)
+      .filter((id) => id.startsWith(feature + '/'))
+      .map((id) => Number(id.split('/')[1])),
+  )
+  return feature + '/' + String(last + 1).padStart(2, '0')
+}
+function options(items, key) {
+  return Object.entries(items)
+    .map(
+      ([k, item]) =>
+        '<option value="' +
+        esc(k) +
+        '" ' +
+        (key === k ? 'selected' : '') +
+        '>' +
+        esc(item.title || item) +
+        '</option>',
+    )
+    .join('')
+}
+function editTicket(b, id) {
+  const db = catalog(),
+    old = db.tickets[id]
+  const fresh = id === 'new'
+  if (!old && !fresh) return modal('Ticket fehlt', '')
+  if (S.space !== 'project' || b.tpl)
+    return modal(old?.title || 'Ticket','<p>Bearbeitung im Projektboard</p>')
+  const t = old || { title: '', body: '', status: 'needs-triage', blocks: [] }
+  modal(
+    fresh ? 'Neues Ticket' : id,
+    (fresh
+      ? '<label>Feature<select name="feature">' + options(db.features) + '</select></label>'
+      : '') +
+      input(t.title).replace('Name<input', 'Titel<input') +
+      '<label>Beschreibung<textarea rows="3" name="body">' +
+      esc(t.body) +
+      '</textarea></label>' +
+      (fresh
+        ? '<small>Zu sichten</small>'
+        : '<label>Status<select name="status">' +
+          options(statusNames, t.status) +
+          '</select></label>') +
+      '<details><summary>Blockiert durch · ' +
+      t.blocks.length +
+      '</summary>' +
+      Object.entries(db.tickets)
+        .filter(([key]) => key !== id)
+        .map(
+          ([key, v]) =>
+            '<label class="choice"><input type="checkbox" name="blocks" value="' +
+            key +
+            '" ' +
+            (t.blocks.includes(key) ? 'checked' : '') +
+            '>' +
+            esc(key + ' · ' + v.title) +
+            '</label>',
+        )
+        .join('') +
+      '</details>',
+    'Vorschau',
+    (f) => {
+      const key = fresh ? nextTicket(db, f.get('feature')) : id
+      const next = structuredClone(db)
+      const task = {
+        title: f.get('name').trim(),
+        body: f.get('body').trim(),
+        status: f.get('status') || 'needs-triage',
+        blocks: f.getAll('blocks'),
+      }
+      next.tickets[key] = task
+      if (cycle(next)) return modal('Zirkuläre Abhängigkeit', '<p>Keine Änderung übernommen.</p>')
+      const changes = [key]
+      for (const [field, label] of Object.entries({
+        title: 'Titel',
+        body: 'Beschreibung',
+        status: 'Status',
+        blocks: 'Blockiert durch',
+      })) {
+        const value = (o) => (field === 'status' ? statusNames[o.status] : String(o[field]) || '–')
+        if (fresh || value(t) !== value(task))
+          changes.push(label + '\n' + (fresh ? '' : value(t) + ' → ') + value(task))
+      }
+      planPreview(fresh ? 'Ticket erstellen' : 'Ticket ändern', changes, () => {
+        S.tracker = next
+        for (const board of S.items) {
+          for (const n of board.notes) if (ticketFor(n) === key) n.text = task.title
+          if (!board.edges) continue
+          const changed = new Set(
+            [...task.blocks, ...t.blocks]
+              .filter((a) => task.blocks.includes(a) !== t.blocks.includes(a))
+              .map((a) => a + '>' + key),
+          )
+          board.edges = board.edges.filter((e) => !changed.has(pairOf(board, e)))
+          const index = (a) => board.notes.findIndex((n) => ticketFor(n) === a)
+          for (const a of task.blocks)
+            if (changed.has(a + '>' + key) && index(a) >= 0 && index(key) >= 0)
+              board.edges.push([index(a), index(key), { type: 'blocks' }])
+        }
+        if (fresh) importItems(b, 'importTicket', key)
+      })
+    },
+  )
+}
+function generate(b) {
+  const db = catalog(),
+    v = viewState(b),
+    scope = b.notes[v.selected]
+  const frame = scope?.kind === 'frame' ? scope : null
+  const items = b.notes
+    .filter((n) => !n.kind || ['text', 'shape', 'sticky'].includes(n.kind))
+    .filter((n) => !frame || inside(frame, n))
+  if (!items.length)
+    return modal(
+      'Aus Karten erstellen',
+      '<p>Keine freien Textkarten, Haftnotizen oder Formen in der Auswahl.</p>',
+    )
+  modal(
+    'Aus Karten erstellen',
+    '<label>Epic<select name="epic"><option value="">Neues Epic</option>' +
+      options(db.epics) +
+      '</select></label>' +
+      '<label id="epicName">Name des Epics<input name="epicName" required value="' +
+      esc(frame?.text || b.name) +
+      '"></label>' +
+      '<div class="drafts">' +
+      items
+        .map((n, k) => {
+          const parent = frameParents(b, n)[0]
+          return (
+            '<section><label class="choice"><input name="use" value="' +
+            k +
+            '" type="checkbox" checked>Karte ' +
+            (k + 1) +
+            '</label><label>Titel<input name="title' +
+            k +
+            '" value="' +
+            esc(n.text) +
+            '"></label><label>Feature<input list="features" name="feature' +
+            k +
+            '" value="' +
+            esc(parent?.text || 'Planung') +
+            '"></label></section>'
+          )
+        })
+        .join('') +
+      '</div><datalist id="features">' +
+      Object.values(db.features)
+        .map((f) => '<option value="' + esc(f.title) + '"></option>')
+        .join('') +
+      '</datalist>',
+    'Vorschau',
+    (data) => {
+      const next = structuredClone(db),
+        changes = [],
+        links = new Map(),
+        epic = data.get('epic') || crypto.randomUUID()
+      const name = data.get('epicName').trim()
+      const error = (message) => {
+        const el = dlg.querySelector('.draft-error')
+        el.textContent = message
+        el.scrollIntoView()
+      }
+      if (!data.has('use')) return error('Mindestens eine Karte wählen.')
+      if (!data.get('epic')) {
+        if (!name || Object.values(db.epics).includes(name))
+          return error('Einen neuen Namen wählen oder das bestehende Epic auswählen.')
+        next.epics[epic] = name
+      }
+      changes.push((data.get('epic') ? 'Epic · ' : '＋ Epic · ') + next.epics[epic])
+      for (const k of data.getAll('use')) {
+        const title = data.get('title' + k).trim(),
+          feature = data.get('feature' + k).trim()
+        if (!title || !feature)
+          return error('Titel und Feature für jede ausgewählte Karte angeben.')
+        let key = Object.keys(next.features).find(
+          (id) => next.features[id].title === feature && next.features[id].epic === epic,
+        )
+        if (!key) {
+          const base =
+            feature
+              .toLowerCase()
+              .replace(/[^a-z0-9]+/g, '-')
+              .replace(/^-|-$/g, '') || 'feature'
+          key = base
+          let suffix = 2
+          while (next.features[key]) key = base + '-' + suffix++
+          next.features[key] = { epic, title: feature }
+          changes.push('＋ Feature · ' + feature)
+        }
+        const id = nextTicket(next, key)
+        links.set(b.notes.indexOf(items[k]), id)
+        next.tickets[id] = { title, body: items[k].text, status: 'needs-triage', blocks: [] }
+        changes.push('＋ ' + id + ' · ' + title)
+      }
+      let skipped = 0
+      for (const [a, z, m] of b.edges) {
+        if (!links.has(a) && !links.has(z)) continue
+        if (!['blocks', 'depends'].includes(m?.type)) {
+          skipped++
+          continue
+        }
+        const [from, to] = m.type === 'blocks' ? [a, z] : [z, a]
+        const source = links.get(from) || ticketFor(b.notes[from]),
+          target = links.get(to) || ticketFor(b.notes[to])
+        if (!next.tickets[target] || !next.tickets[source]) {
+          skipped++
+          continue
+        }
+        if (!next.tickets[target].blocks.includes(source)) {
+          next.tickets[target].blocks.push(source)
+          changes.push('＋ ' + source + ' blockiert ' + target)
+        }
+      }
+      if (cycle(next)) return error('Zirkuläre Abhängigkeit. Auswahl prüfen.')
+      if (skipped) changes.push('Nicht als Blocker übernommen · ' + skipped)
+      planPreview('Backlog erstellen', changes, () => {
+        S.tracker = next
+        for (const [i, id] of links)
+          Object.assign(b.notes[i], {
+            kind: 'link',
+            ref: 0,
+            ticket: id,
+            text: next.tickets[id].title,
+          })
+        v.undo = []
+        v.selected = null
+        S.panel = false
+      })
+    },
+  )
+  const select = dlg.querySelector('[name=epic]')
+  select.onchange = () => {
+    $('#epicName').hidden = !!select.value
+    $('#epicName input').required = !select.value
+  }
+  dlg
+    .querySelector('footer')
+    .insertAdjacentHTML('beforebegin', '<p class="draft-error" role="alert"></p>')
+}
+function backlogAction(a, id) {
+  const b = find(S.open)
+  if (a === 'backlog') return backlogHome(b)
+  if (a === 'generate') return generate(b)
+  if (a === 'sync') return syncPlan(b, id)
+  if (a === 'ticket') return editTicket(b, id)
+  importItems(b, a, id)
+}
 const references = [
   ['Ticket', 'Whiteboards #04', 'Gruppen verwalten', 'Offen', 'In Prüfung'],
   ['Session', 'Navigation prüfen', 'Ribbon und Seitenleiste', 'Läuft', 'Abgeschlossen'],
@@ -2192,6 +2858,10 @@ function historyPoint(b) {
 }
 function liveText(n) {
   if (n.ref == null) return n.text
+  if (n.ref === 0) {
+    const task = catalog().tickets[ticketFor(n)]
+    return task ? task.title + ' · ' + statusNames[task.status] : 'Ticket fehlt'
+  }
   const r = references[n.ref]
   return r[1] + ' · ' + r[S.updates?.[n.ref] ? 4 : 3]
 }
@@ -2233,7 +2903,7 @@ function analyzeRelations(b, indices) {
   }
   const summary = []
   for (const [target, sources] of dependencies) {
-    const names = [...sources].map(i => edgeName(b, i)).join(', ')
+    const names = [...sources].map((i) => edgeName(b, i)).join(', ')
     summary.push(edgeName(b, target) + ' benötigt ' + names + '.')
   }
   return [relationText(b, indices), summary.join('\n')].filter(Boolean).join('\n\n')
@@ -2398,7 +3068,9 @@ function connector(b, [a, z, m = {}], k, mini) {
       '</text></g>'
     : ''
   return (
-    '<g class="wire-group' + (S.editor?.board===b && S.editor.edge===k?' current':'') + '" data-a="edgeEdit:' +
+    '<g class="wire-group' +
+    (S.editor?.board === b && S.editor.edge === k ? ' current' : '') +
+    '" data-a="edgeEdit:' +
     k +
     '" aria-label="' +
     esc(describe(b, b.edges[k])) +
@@ -2422,6 +3094,7 @@ function lines(b, mini = false) {
   )
 }
 function refBody(n) {
+  if (n.ref === 0) return ticketCard(n)
   const [kind, name, detail] = references[n.ref]
   const image =
     kind === 'Bild'
@@ -2443,10 +3116,11 @@ function refBody(n) {
 }
 function nodeCard(n, i, v) {
   const kind = n.kind || 'text'
-  const head = n.ref != null ? references[n.ref][0] : tools[kind]
+  const head = n.ref === 0 ? ticketFor(n) : n.ref != null ? references[n.ref][0] : tools[kind]
   return (
     '<div class="node ' +
     kind +
+    (n.ref === 0 ? ' task' : '') +
     (v.source === i || v.selected === i ? ' picked' : '') +
     ' ' +
     (n.form || '') +
@@ -2471,7 +3145,7 @@ function nodeCard(n, i, v) {
     inks[n.color || 0] +
     ')">' +
     '<div class="handle"><span>⠿ ' +
-    head +
+    esc(head) +
     '</span>' +
     (kind === 'frame'
       ? btn(
@@ -2577,7 +3251,9 @@ function properties(b) {
           'title="Form wechseln"',
         )
       : '') +
-    (n.ref != null ? btn('Quelle', 'source:' + n.ref) : '') +
+    (n.ref != null
+      ? btn('Quelle', n.ref === 0 ? 'ticket:' + ticketFor(n) : 'source:' + n.ref)
+      : '') +
     (n.kind === 'frame' ? btn('Aktionen …', 'frameMenu') : '') +
     markButton(b, v.selected) +
     btn('×', 'drop:' + v.selected, '', 'aria-label="Auswahl entfernen"') +
@@ -2613,7 +3289,9 @@ function detailBody(b) {
     '</dl>' +
     edgeList(b, v.selected) +
     (n.kind === 'frame' ? frameOptions(b, n) : '') +
-    (n.ref != null ? btn('Quelle öffnen', 'source:' + n.ref, 'button') : '')
+    (n.ref != null
+      ? btn('Quelle öffnen', n.ref === 0 ? 'ticket:' + ticketFor(n) : 'source:' + n.ref, 'button')
+      : '')
   )
 }
 function inspector(b) {
@@ -3210,6 +3888,7 @@ function toolAction(action, id) {
   const b = graph(find(S.open)),
     v = viewState(b),
     i = +id
+  if (action === 'attach' && i === 0 && S.space === 'project' && !b.tpl) return backlogHome(b)
   if (action !== 'zoom' && id !== 'agent') v.edge = null
   if (action === 'ink' || action === 'form') {
     const n = b.notes[v.selected]
@@ -3460,6 +4139,7 @@ function boardPage(b) {
     esc(b.name) +
     '</span>' +
     (b.tpl ? btn('Verwenden', 'new:' + b.id) : btn('Als Vorlage sichern', 'copy:' + b.id)) +
+    (S.space === 'project' && !b.tpl ? btn('Backlog', 'backlog') : '') +
     btn('Aufträge · ' + jobs.length, 'jobs') +
     '<div class="zoom">' +
     btn('Gehe zu', 'navigate') +
@@ -3792,6 +4472,18 @@ function act(action) {
     idx = peers.indexOf(x)
   const item = (name, key, disabled = false) =>
     btn(name, key + ':' + id, 'item', 'type="button" ' + (disabled ? 'disabled' : ''))
+  if (
+    [
+      'backlog',
+      'ticket',
+      'importTicket',
+      'importFeature',
+      'importEpic',
+      'generate',
+      'sync',
+    ].includes(a)
+  )
+    return backlogAction(a, id)
   if (['navigate', 'map', 'fit', 'mark', 'jump', 'goto', 'saveview', 'forget'].includes(a))
     return navigateBoard(a, id)
   switch (a) {
@@ -4050,8 +4742,8 @@ document.addEventListener('focusout', (e) => {
   if (e.target.closest('.edge-form')) delete e.target.form.dataset.dirty
   if (e.target.matches('.note')) delete e.target.dataset.edited
 })
-document.addEventListener('submit',e=>{
-  if(e.target.matches('.edge-form'))e.preventDefault()
+document.addEventListener('submit', (e) => {
+  if (e.target.matches('.edge-form')) e.preventDefault()
 })
 document.oninput = (e) => {
   let el = e.target
@@ -4155,6 +4847,27 @@ function start() {
     viewState(b).selected = 0
     render()
     frameBox(b, box(b.notes[0]), 1.2)
+  }
+  if ((h.has('backlog') || h.has('epic') || h.has('entwurf')) && find(1)) {
+    const b = find(1)
+    S.open = 1
+    b.notes = []
+    b.edges = []
+    b.name = h.has('entwurf') ? 'Produktstart' : 'Whiteboards · Planung'
+    if (h.has('epic')) importItems(b, 'importEpic', 'whiteboards')
+    else if (h.has('backlog')) importItems(b, 'importFeature', 'whiteboards')
+    else {
+      b.notes = [
+        { kind: 'frame', text: 'Produktstart', x: 10, y: 15, w: 1000, h: 420 },
+        { kind: 'frame', text: 'Einrichtung', x: 14, y: 32, w: 430, h: 275, color: 2 },
+        { kind: 'sticky', text: 'Projekt auswählen', x: 18, y: 50, color: 4 },
+        { kind: 'frame', text: 'Erster Rundgang', x: 69, y: 32, w: 430, h: 275, color: 1 },
+        { kind: 'sticky', text: 'Beispielboard öffnen', x: 87, y: 50, color: 3 },
+      ]
+      b.edges = [[2, 4, { type: 'blocks' }]]
+      render()
+      frameBox(b, box(b.notes[0]), 1.2)
+    }
   }
   if (h.has('relations') && find(1)) {
     const b = find(1)

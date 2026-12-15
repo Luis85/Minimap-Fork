@@ -21,4 +21,4 @@
 
 [Clickdummy](../../whiteboards/prototype/bibliothek/clickdummy.html#relations) · [Kantenmodell](../../../src/shared/canvas/model.ts) · [Änderungen](../../../src/shared/canvas/edit.ts) · [Stilauswahl](../../../src/renderer/src/canvas/style-choices.ts)
 
-Offen sind der genaue Speicherort des Typs in JSON Canvas und die Übernahme von Abhängigkeiten ins Feature Backlog.
+Den bestätigten Abgleich mit dem Feature Backlog behandelt [13](13-backlog-abgleich.md). Offen ist der genaue Speicherort des Typs in JSON Canvas.
