@@ -29,8 +29,8 @@ const groups = computed(() => noteGroups(props.model.notes))
       <button type="button" @click="model.reload()">{{ words.retry }}</button>
     </p>
     <p v-else-if="!groups.length && !model.editor">{{ words.empty }}</p>
-    <section v-for="[path, items] in groups" :key="path">
-      <h3 v-if="path"><bdi>{{ path }}</bdi></h3>
+    <section v-for="[file, items] in groups" :key="file">
+      <h3 v-if="file"><bdi>{{ file }}</bdi></h3>
       <article v-for="note in items" :key="note.id" :data-note-id="note.id" tabindex="-1">
         <div class="meta">
           <bdi>{{ anchorName(note.anchor) }}</bdi>
