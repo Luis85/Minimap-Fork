@@ -59,6 +59,13 @@ export function useReviewBug(props: { point: GuidePoint; ticket: Ticket; guide: 
       busy.value = false
     }
   }
+  async function markObjection(input: BugRequest) {
+    const { guide } = props
+    const current = guide.current
+    if (!current || current.id !== input.pointId || current.revision !== input.revision) return false
+    if (guide.objection(current)) return true
+    return guide.object(input.title.trim() + ' · ' + input.actual.trim(), false)
+  }
   async function submit() {
     const input = draft.value
     if (!input || busy.value) return
@@ -83,13 +90,7 @@ export function useReviewBug(props: { point: GuidePoint; ticket: Ticket; guide: 
         }
         created.value = true
       }
-      const guide = props.guide
-      const current = guide.current
-      if (!current || current.id !== input.pointId || current.revision !== input.revision) {
-        failure.value = 'partial'
-        return
-      }
-      if (!guide.objection(current) && !(await guide.object(input.title.trim() + ' · ' + input.actual.trim(), false))) {
+      if (!(await markObjection(input))) {
         failure.value = 'partial'
         return
       }

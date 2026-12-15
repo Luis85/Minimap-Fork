@@ -13,6 +13,12 @@ const t = useMessages()
 const words = computed(() => t.value.workflow.reviewBug)
 const titleError = useId()
 const actualError = useId()
+
+const titleHint = computed(() => (missingTitle.value ? titleError : undefined))
+const actualHint = computed(() => (missingActual.value ? actualError : undefined))
+const disableActual = computed(() => busy.value || created.value)
+const submitLabel = computed(() => (created.value ? words.value.retry : words.value.create))
+const revision = computed(() => draft.value?.revision.split(':')[0]?.slice(0, 8))
 </script>
 <template>
   <div class="bug-actions">
@@ -22,7 +28,7 @@ const actualError = useId()
   <WorkflowDialog v-if="draft" :title="words.report" :busy="busy" @submit="submit" @close="draft = undefined">
     <p>
       {{ ticket.feature }} #{{ ticket.number }} · {{ draft.pointTitle }} ·
-      {{ draft.revision.split(':')[0]?.slice(0, 8) }}
+      {{ revision }}
     </p>
     <label class="field"
       ><span>{{ words.title }}</span
@@ -34,7 +40,7 @@ const actualError = useId()
         maxlength="200"
         aria-required="true"
         :aria-invalid="missingTitle"
-        :aria-describedby="missingTitle ? titleError : undefined"
+        :aria-describedby="titleHint"
       />
       <span v-if="missingTitle" :id="titleError" class="error">{{ words.required }}</span></label
     >
@@ -44,11 +50,11 @@ const actualError = useId()
         rows="3"
         class="bug-actual"
         v-model="draft.actual"
-        :disabled="busy || created"
+        :disabled="disableActual"
         maxlength="5000"
         aria-required="true"
         :aria-invalid="missingActual"
-        :aria-describedby="missingActual ? actualError : undefined"
+        :aria-describedby="actualHint"
       />
       <span v-if="missingActual" :id="actualError" class="error">{{ words.required }}</span></label
     >
@@ -67,7 +73,7 @@ const actualError = useId()
       <button type="button" class="button quiet" :disabled="busy" @click="draft = undefined">
         {{ t.workflow.cancel }}
       </button>
-      <button type="submit" class="button primary" :disabled="busy">{{ created ? words.retry : words.create }}</button>
+      <button type="submit" class="button primary" :disabled="busy">{{ submitLabel }}</button>
     </template>
   </WorkflowDialog>
 </template>

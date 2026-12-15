@@ -9,25 +9,34 @@ const t = useMessages()
 const words = computed(() => t.value.workflow.extraChanges)
 const accepted = computed(() => props.extras.items.filter((item) => item.decision === 'accept'))
 const disabled = computed(() => !props.extras.ready || !!props.extras.busy)
+
+function sourceLabel(item: ExtraChange) {
+  const details = t.value.environment.worktree.details
+  return item.source === 'open' ? details.uncommitted : details.files
+}
+function explanation(item: ExtraChange) {
+  return item.explanation ?? words.value.missing
+}
+function choice(item: ExtraChange) {
+  return item.decision === 'object' ? words.value.clear : words.value.object
+}
+function toggle(item: ExtraChange) {
+  return props.extras.choose(item, item.decision === 'object' ? 'clear' : 'object')
+}
 </script>
 <template>
   <section v-if="extras.items.length" class="extra-changes" :aria-label="t.workflow.review.reason.unassigned">
     <article v-for="item in extras.open" :key="fileKey(item)">
       <div>
         <code>{{ item.path }}</code> ·
-        {{ item.source === 'open' ? t.environment.worktree.details.uncommitted : t.environment.worktree.details.files }}
+        {{ sourceLabel(item) }}
         <strong v-if="item.decision === 'object'"> · {{ words.objected }}</strong>
-        <p>{{ item.explanation ?? words.missing }}</p>
+        <p>{{ explanation(item) }}</p>
       </div>
       <div class="choices">
         <button type="button" class="button quiet extra-diff" @click="$emit('diff', item)">{{ words.diff }}</button>
-        <button
-          type="button"
-          class="button quiet"
-          :disabled="disabled"
-          @click="extras.choose(item, item.decision === 'object' ? 'clear' : 'object')"
-        >
-          {{ item.decision === 'object' ? words.clear : words.object }}
+        <button type="button" class="button quiet" :disabled="disabled" @click="toggle(item)">
+          {{ choice(item) }}
         </button>
         <button type="button" class="button allow-extra" :disabled="disabled" @click="extras.choose(item, 'accept')">
           {{ words.allow }}
@@ -40,7 +49,7 @@ const disabled = computed(() => !props.extras.ready || !!props.extras.busy)
       <article v-for="item in accepted" :key="fileKey(item)">
         <div>
           <code>{{ item.path }}</code>
-          <p>{{ item.explanation ?? words.missing }}</p>
+          <p>{{ explanation(item) }}</p>
         </div>
         <button type="button" class="button quiet" @click="$emit('diff', item)">{{ words.diff }}</button>
         <button type="button" class="button quiet" :disabled="disabled" @click="extras.choose(item, 'clear')">
