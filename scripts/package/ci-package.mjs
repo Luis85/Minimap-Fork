@@ -33,7 +33,7 @@ step('Paket bauen (electron-builder)', process.execPath, [builder, ...args], { c
 
 const built = builtPackage(readdirSync(join(root, 'dist')), platform, options.version)
 if ('problem' in built) ciFail(built.problem)
-const out = resolve(options.out)
+const out = resolve(root, options.out)
 mkdirSync(out, { recursive: true })
 const target = join(out, packageFileName(platform, options.version, options.sha))
 copyFileSync(join(root, 'dist', built.name), target)
