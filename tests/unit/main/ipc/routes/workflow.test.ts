@@ -11,7 +11,7 @@ import { readTicketImage, ticketImageToOpen } from '@src/main/workflow/images'
 import { resolveRoot } from '@src/main/workflow/read'
 import { checkReference } from '@src/main/workflow/entries'
 import type { Page } from '@src/main/ports/page'
-import { fakeAppData } from '@tests/fakes/app-data'
+import { fakeAppData, memoryAppData } from '@tests/fakes/app-data'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { routeHarness, type RouteHarness } from '@tests/support/route-harness'
 import { config, content, contentsOf, saved, sentTo, settle, titles, windowOf, type FakeWindow } from './workflow-fakes'
@@ -125,7 +125,7 @@ beforeEach(() => {
     files,
     images: { forPage: () => ({}) },
     board,
-    appData: fakeAppData(),
+    appData: memoryAppData().appData,
     appFiles: { file: (...parts: string[]) => ['/profil', ...parts].join('/') },
     registry: {
       // Das Fenster, das fragt, trägt den Ordner im Feld `environment`; `workflow.show` sieht keine Umgebung.
@@ -140,6 +140,17 @@ beforeEach(() => {
   route = routeHarness<Page>((router) => routeWorkflow(router, parts))
   // Die Zuhörer entstehen im Zusammenbau, nicht in den Routen (technik/165).
   following = followWorkflow(parts)
+})
+
+it('bezieht den Ordner der Prüfnotizen ausschließlich vom aufrufenden Fenster', async () => {
+  const path = '.scratch/board/issues/12-karte.md'
+  const state = await call(workflow.changeReviewNotes, {
+    path,
+    change: { kind: 'create', note: { kind: 'note', anchor: { kind: 'ticket' }, text: 'Prüfen', revision: 'v1' } }
+  })
+  expect(state).toMatchObject({ notes: [{ text: 'Prüfen' }] })
+  expect(await call(workflow.reviewNotes, path)).toEqual(state)
+  expect(await call(workflow.reviewNotes, path, '/west')).toEqual({ notes: [], journal: [] })
 })
 
 describe('Bilder und „Datei öffnen“ eines Tickets aus einem Worktree (worktree-management/12)', () => {

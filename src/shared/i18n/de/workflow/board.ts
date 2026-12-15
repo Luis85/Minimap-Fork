@@ -162,6 +162,15 @@ export const board = {
     search: 'Tickets suchen',
     openOnly: 'Nur offene',
     layout: 'Ansicht',
+    reviewNoteStatus: {
+      draft: 'Entwurf',
+      open: 'Offen',
+      handedOff: 'Übergeben',
+      inProgress: 'In Bearbeitung',
+      ready: 'Bereit zur Prüfung',
+      done: 'Erledigt',
+      stale: 'veraltet'
+    },
     layoutBoard: 'Board',
     layoutList: 'Liste',
     listLabel: 'Tickets als Liste',

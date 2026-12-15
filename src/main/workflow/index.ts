@@ -1,5 +1,6 @@
 /** Einstieg von src/main/workflow: nur, was andere Ordner brauchen (codebase-quality/77). */
 export { createAssignments } from './assignment'
+export { createReviewNotes } from './review-notes'
 export { createBoard, type Board, type BoardWrite } from './board'
 export { saveWorkflowConfig, storedWorkflowEntry, workflowDefaults } from './config-store'
 export { readTicketImage, ticketImageToOpen } from './images'
