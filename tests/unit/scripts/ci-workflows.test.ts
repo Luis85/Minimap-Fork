@@ -81,3 +81,37 @@ describe('Electron-E2E in CI (technik/226)', () => {
     }
   })
 })
+
+describe('macOS entlastet, WebKit nur auf macOS (technik/227)', () => {
+  const jobs = jobsOf('checks.yml')
+
+  it('hat höchstens zwei macOS-Läufe, davon einer voll', () => {
+    const matrix = v.parse(
+      v.object({
+        include: v.array(v.object({ platform: v.string(), node: v.optional(v.number()), full: v.boolean() }))
+      }),
+      jobs['checks']?.strategy?.matrix
+    )
+    const macos = matrix.include.filter(({ platform }) => platform === 'macos')
+    expect(macos.map(({ node, full }) => ({ node, full }))).toEqual([
+      { node: undefined, full: true },
+      { node: 26, full: false }
+    ])
+  })
+
+  it('prüft unter Node 26 nur Typen und Unit-Tests', () => {
+    const always = ['npm ci', 'npm run native:job-object', 'npm test']
+    for (const { run, if: condition } of jobs['checks']?.steps ?? []) {
+      if (!run || always.includes(run)) continue
+      expect(String(condition), run).toMatch(run === 'npm run typecheck' ? /!matrix\.full/ : /^matrix\.full/)
+    }
+  })
+
+  it('startet unter Windows kein WebKit', () => {
+    const web = (jobs['windows-web']?.steps ?? []).flatMap(({ run }) => (run ? [run] : []))
+    expect(web.filter((run) => run.includes('playwright') || run.includes('test:web'))).toEqual([
+      'npx playwright install chromium',
+      'npm run test:web -- --project=chromium'
+    ])
+  })
+})
