@@ -21,6 +21,10 @@ asar:
   unpack:
     - node_modules/node-pty/**
     - node_modules/@vscode/ripgrep-*/**
+# Kein Update-Feed, bis updates/02 ihn einrichtet: Ohne diese Zeile leitet electron-builder 27 aus
+# dem Git-Remote einen GitHub-Feed ab, und der NSIS-Bau bricht ab, weil app-update.yml ohne
+# Signaturzertifikat kein publisherName hat (release-workflow/02).
+publish: null
 # Fuses (technik/102): kein Start als Node (ELECTRON_RUN_AS_NODE), kein NODE_OPTIONS,
 # keine --inspect-Argumente; das Programm lädt die App nur aus dem asar-Archiv und
 # prüft es. Seit technik/181 lädt die Oberfläche über app://; file:// bekommt keine
