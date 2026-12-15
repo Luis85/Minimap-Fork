@@ -70,6 +70,7 @@ describe('applyTicketChange', () => {
       'reopen',
       'resolve',
       'restore',
+      'review',
       'revive',
       'stage',
       'status',

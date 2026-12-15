@@ -16,6 +16,7 @@ import { mergeTemplates, type TemplateFileOrigin } from '../../../shared/workflo
 import {
   saveWorkflowConfig,
   createReviewNotes,
+  decideTicket,
   runbookFor,
   storedWorkflowEntry,
   workflowDefaults,
@@ -153,6 +154,12 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
     return runbookFor(files, parts.board.state, environment, config.root, path)
   }
   return router.area(workflow, {
+    decide: async (input, sender) => {
+      const board = await boardWriteOf(parts, environmentPathOf(sender))
+      const result = await decideTicket(board, await notesRoot(sender), notes, input)
+      parts.board.watch.refreshWorkflow(sender)
+      return result
+    },
     independentReview: (path, sender) =>
       parts.automaticReview?.read(environmentPathOf(sender), path) ?? {
         enabled: false,
