@@ -96,7 +96,7 @@ function proofs() {
       </button>
       <button
         type="button"
-        v-if="$slots.notes"
+        v-if="$slots['notes']"
         :aria-current="tab === 'notes' ? 'page' : undefined"
         @click="tab = 'notes'"
       >
@@ -104,7 +104,7 @@ function proofs() {
       </button>
       <button
         type="button"
-        v-if="$slots.runbook"
+        v-if="$slots['runbook']"
         :aria-current="tab === 'runbook' ? 'page' : undefined"
         @click="tab = 'runbook'"
       >
@@ -137,7 +137,7 @@ function proofs() {
             <button
               type="button"
               class="button"
-              :class="i === 0 && !($slots.actions && model.decision.next === 'return') ? 'primary' : 'quiet'"
+              :class="i === 0 && !($slots['actions'] && model.decision.next === 'return') ? 'primary' : 'quiet'"
               @click="visit(group)"
             >
               {{ words[target(group)] }}
@@ -145,7 +145,7 @@ function proofs() {
           </div>
         </section>
         <button
-          v-else-if="!$slots.actions && model.verified.length"
+          v-else-if="!$slots['actions'] && model.verified.length"
           type="button"
           class="button primary"
           @click="proofs"
