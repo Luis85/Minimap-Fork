@@ -13,7 +13,7 @@ Aus Nordlicht (`seedFixtures`): die Startseite mit Nordlicht unter „Zuletzt ge
 - **Sessions im Hintergrund:** Einträge in `agents.json` (`run`); `afterEach` schreibt `agents.json` der Vorlage zurück (aus `seedFixtures`, nicht von der Platte).
 - **Transkripte** der wartenden und der beendeten Session (neue Zeilen, Zeitstempel): `beforeAll` liest Inhalt und Zeitstempel, `afterEach` schreibt beide zurück. Dazu die gestartete Session „Baumkind“ und der Ordner `subagents` der beendeten: `afterEach` löscht sie.
 - **Feature „Baum“ mit Ticket 01** unter `.scratch/baum` (Use Case 3): `afterEach` löscht es.
-- **Reiter der Seitenleiste:** Er bleibt je Ordner im Profil; `afterEach` stellt „Dateien“ wieder ein.
+- **Bereich im Ribbon und Anzeige des Session-Baums:** Beide bleiben je Ordner im Profil; `afterEach` stellt „Dateien“ und „Gruppiert“ wieder ein (in der App und in `settings.json`).
 
 ## 1. Im Raster sehen, welche Session mich braucht
 
@@ -27,7 +27,7 @@ Datei: `raster-ueberblicken.e2e.mjs`
 
 1. Startseite → „1 Ordner braucht dich“ (README-Bild `startseite`).
 2. Karte Nordlicht → „3 Sessions“.
-3. Karte anklicken, Reiter „Dateien“ → nur das Fenster Nordlicht, die Startseite ist zu.
+3. Karte anklicken, Ribbon „Dateien“ → nur das Fenster Nordlicht, die Startseite ist zu.
 4. Über dem Raster → „1 braucht dich“, „1 läuft“, nichts Beendetes.
 5. Kacheln → die wartende vorn, dann die laufende, die beendete fehlt (README-Bild `session-raster`).
 6. → „Beendet (1)“ bedienbar.
@@ -66,14 +66,14 @@ Datei: `subagents-verfolgen.e2e.mjs`
 
 Datei: `ueber-den-session-baum.e2e.mjs`
 
-- **Auslöser:** Gehe zu › Sessions (Strg+Umschalt+S) oder Reiter „Work“, dann Klick auf eine Zeile.
-- **Ergebnis:** Die Session öffnet sich im Vollbild und ist im Baum markiert; Überschriften und „Feature Backlog“ nennen, wo eine Session dich braucht.
+- **Auslöser:** Gehe zu › Sessions (Strg+Umschalt+S) oder Ribbon „Sessions“, dann Klick auf eine Zeile.
+- **Ergebnis:** Die Session öffnet sich im Vollbild und ist im Baum markiert; Ticketzeilen im Baum und Features im Feature Backlog nennen, wo eine Session dich braucht.
 - **Grenzen:** Menü der App (Hauptprozess), Fokus, Dateisystem (`agents.json`, `.scratch`, Transkript der startenden Session).
 
 ### Journey: Die Session aus dem Baum öffnet sich im Vollbild und ist dort markiert
 
-1. Umgebung öffnen, Reiter „Dateien“ → `README.md` im Explorer.
-2. Gehe zu › Sessions → der Fokus im Session-Baum.
+1. Umgebung öffnen, Ribbon „Dateien“ → `README.md` im Explorer.
+2. Gehe zu › Sessions → Bereich „Sessions“, der Fokus im Session-Baum.
 3. Pfeil nach unten → der Fokus auf der nächsten Zeile.
 4. → die beendete Session zugeklappt unter „1 beendete Session“.
 5. „1 beendete Session“ aufklappen → die beendete auf Ebene 3.
@@ -82,19 +82,21 @@ Datei: `ueber-den-session-baum.e2e.mjs`
 8. → die Zeile ist markiert (`aria-current`).
 9. Gehe zu › Explorer → der Fokus im Explorer.
 
-### Journey (Abzweig, Dateiwächter `.scratch`): Ein Ticket mit wartender Session sagt im Baum und über dem Baum, dass es dich braucht
+### Journey (Abzweig, Dateiwächter `.scratch`): Ein Ticket mit wartender Session sagt im Baum und im Feature Backlog, dass es dich braucht
 
-1. Umgebung öffnen, Reiter „Work“ → „Alle Sessions“ ist aktuell.
+Seit dem Ribbon (app-rahmen/65) gibt es die Einträge „Alle Sessions“ und „Feature Backlog“ über dem Baum nicht mehr; der Bereich „Feature Backlog“ zählt nur Features, das Feature selbst nennt, was dich braucht.
+
+1. Umgebung öffnen, Ribbon „Sessions“ → die Seite Sessions, der Bereich ist gewählt.
 2. Ticket 01 von Feature „Baum“ nennt die wartende Session → Überschrift „Baum › 01 Ansicht prüfen“ auf Ebene 1.
 3. → die Überschrift nennt „1 braucht dich“.
-4. → „Feature Backlog: 1 Ticket braucht dich“.
-5. „Feature Backlog“ → die Seite der Features, der Eintrag ist aktuell.
-6. „Alle Sessions“ → das Raster.
+4. Ribbon „Feature Backlog“ → die Seite der Features mit „Baum“, der Bereich ist gewählt.
+5. → das Feature „Baum“ nennt „1 braucht dich“.
+6. Ribbon „Sessions“ → wieder die Seite Sessions.
 7. Ticket löschen → die Überschrift verschwindet.
 
 ### Journey (Abzweig, Transkript der startenden Session): Eine mit „claude --bg“ gestartete Session steht eingerückt unter der startenden
 
-1. Umgebung öffnen, Reiter „Work“ → die wartende Session im Baum.
+1. Umgebung öffnen, Ribbon „Sessions“ → die wartende Session im Baum.
 2. Die wartende startet „Baumkind“ (`claude --bg` und Antwort in ihrem Transkript) → „Baumkind“ im Baum.
 3. → „Baumkind“ direkt unter der wartenden, eine Ebene tiefer.
 4. Die wartende zuklappen (Pfeil nach links) → „Baumkind“ verschwindet.
@@ -110,7 +112,7 @@ Datei: `beendete-nachlesen.e2e.mjs`
 
 ### Journey: Der Verlauf der beendeten Session steht als Markdown da, ihr Link geht an den Browser
 
-1. Umgebung öffnen, Reiter „Dateien“ → „Beendet (1)“.
+1. Umgebung öffnen, Ribbon „Dateien“ → „Beendet (1)“.
 2. „Beendet (1)“ → der Eintrag nennt die letzte Nachricht.
 3. Eintrag öffnen → Leseansicht mit dem Verlauf.
 4. → Überschrift „Plan für die Startseite“ aus Markdown.
@@ -144,3 +146,32 @@ Datei: `beendete-fortsetzen.e2e.mjs`
 5. Die Session läuft im Hintergrund → „Keine beendeten Sessions.“
 6. Zurück → ihre Kachel im Raster.
 7. → „Beendet (0)“ gesperrt.
+
+## 6. Sessions filtern
+
+Datei: `sessions-filtern.e2e.mjs`. Übernommen aus 22f, 22h und 22i (technik/222). Zahlen, Wörter, Ordnung und die Tasten des Menüs im Einzelnen prüfen `SessionFilterMenu.test.ts`, `SessionOverview.filters.test.ts` und `session-flat-list.test.ts`; die Maße bei 16 und 252 px die Eigenschaft `eigenschaften/seitenleiste-buendig.e2e.mjs`.
+
+- **Auslöser:** „Filtern“ in der Kopfzeile von Sessions (Tastatur oder Klick), ein Zähler auf der Seite Sessions, „Anzeige“ im selben Menü.
+- **Ergebnis:** Seitenleiste und Seite Sessions zeigen nur, was zum Status passt, mit „Filter aktiv: …“ an beiden Stellen; Seite und Menü heben den Filter auf. „Ohne Gruppierung“ steht die Liste flach, auch nach einem Neustart.
+- **Grenzen:** Fokus und Tastatur im Fenster, Seitenleiste und Hauptbereich über denselben Filter; `settings.json` und Neustart.
+
+### Journey: Der Filter der Seitenleiste zeigt auf der Seite Sessions nur, was dich braucht; Seite und Menü heben ihn auf
+
+1. Umgebung öffnen, Ribbon „Sessions“ → wartende und laufende Kachel, kein Chip.
+2. Fokus auf „Filtern“, Pfeil nach unten → das Menü ist offen, der Fokus auf „braucht dich“.
+3. Leertaste → „braucht dich“ angehakt, das Menü bleibt offen.
+4. Escape → das Menü schließt, der Fokus auf „Filtern, Filter aktiv“, der Chip „Filter aktiv: braucht dich“.
+5. → auf der Seite nur die wartende Kachel, der Zähler „braucht dich“ gedrückt, darüber „Filter aktiv: braucht dich“.
+6. „Filter löschen“ auf der Seite → Zeile und Chip weg, beide Kacheln, der Fokus auf der Überschrift „Sessions“.
+7. Zähler „braucht dich“ → der Chip in der Seitenleiste.
+8. „Filtern“ öffnen → „braucht dich“ angehakt.
+9. Ende, Enter auf „Filter löschen“ → kein Chip, der Zähler nicht gedrückt, beide Kacheln.
+
+### Journey (Abzweig, `settings.json` und Neustart): Ohne Gruppierung stehen die Sessions flach, auch nach einem Neustart
+
+1. Ticket 01 von Feature „Baum“ an der laufenden Session, Umgebung öffnen, Gehe zu › Sessions → die Ticketzeile auf Ebene 1.
+2. „Filtern“ › „Ohne Gruppierung“ → keine Ticketzeile, kein Chip (die Anzeige ist kein Filter).
+3. → die wartende auf Ebene 1, die laufende nennt „Baum › 01“ in ihrem Namen.
+4. → `settings.json` merkt „flat“ für den Ordner.
+5. Minimap neu starten, Umgebung öffnen, Gehe zu › Sessions → weiter flach.
+6. „Filtern“ › „Gruppiert“ → die Ticketzeile ist zurück, `settings.json` merkt „grouped“.
