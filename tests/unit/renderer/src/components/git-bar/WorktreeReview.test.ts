@@ -8,7 +8,7 @@ import WorktreeReview from '@src/renderer/src/components/git-bar/WorktreeReview.
 
 let close: () => void
 afterEach(() => close?.())
-async function show(language: 'de' | 'en' = 'de') {
+async function show(language: 'de' | 'en' = 'de', overlap = false) {
   const api = createFakeApi()
   const files = ['a', 'b', 'c'].map((path, i) => ({
     path,
@@ -22,7 +22,7 @@ async function show(language: 'de' | 'en' = 'de') {
     files,
     head: 'aaaaaaa',
     fileCount: 3,
-    uncommitted: [],
+    uncommitted: overlap ? [{ path: 'a', from: null, change: 'modified', staging: 'unstaged' }] : [],
     locked: false,
     ahead: 1,
     behind: 0,
@@ -61,4 +61,12 @@ it('behält Ansicht und Navigationsfokus und sperrt die gelöschte Datei', async
   await w.get('.navigation').trigger('keydown', { altKey: true, key: 'ArrowUp' })
   await flushPromises()
   expect(w.get('pre').text()).toContain('b')
+})
+
+it('mischt offene Änderungen nicht in unveränderte Zeilen des Commits', async () => {
+  const w = await show('de', true)
+  expect(w.find('.gap').exists()).toBe(false)
+  await w.get('.file-mode').trigger('click')
+  expect(w.get('.facts').text()).toContain('Arbeitsordner')
+  expect(w.get('pre').text()).toContain('zwei')
 })

@@ -23,7 +23,17 @@ export function useWorktreeReview(props: ReviewInput) {
   const showFile = computed(() => fileMode.value && !!current.value && current.value.change !== 'deleted')
   const view = computed(() => (patch.value && 'hunks' in patch.value ? patch.value : undefined))
   const content = computed(() => (text.value && 'text' in text.value ? text.value.text : undefined))
-  const gaps = computed(() => (view.value && content.value ? contextGaps(view.value, content.value) : []))
+  const gaps = computed(() => {
+    const file = current.value
+    if (!file || !view.value || !content.value) return []
+    // Offene Zeilen dürfen nicht als unveränderter Kontext des Commits erscheinen.
+    if (
+      file.source === 'committed' &&
+      files.value.some((other) => other.source === 'open' && (other.path === file.path || other.from === file.path))
+    )
+      return []
+    return contextGaps(view.value, content.value)
+  })
   const reason = computed(() => {
     const value = showFile.value ? text.value : patch.value
     return value && 'reason' in value ? value.reason : undefined

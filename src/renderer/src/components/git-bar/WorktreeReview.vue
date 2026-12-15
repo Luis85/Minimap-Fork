@@ -29,7 +29,7 @@ const facts = computed(() => {
   const change = labels.value.changes[file.change === 'untracked' ? 'added' : file.change]
   const result = [
     file.from ? change + ' · ' + file.from + ' → ' + file.path : change,
-    file.source === 'open' ? t.value.gitBar.diff.working : head.value
+    file.source === 'open' || showFile.value ? t.value.gitBar.diff.working : head.value
   ]
   if (view.value) {
     const lines = view.value.hunks.flatMap((hunk) => hunk.lines)
