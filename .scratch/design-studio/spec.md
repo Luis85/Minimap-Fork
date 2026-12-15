@@ -14,6 +14,8 @@ Stand: Konzept v0.4 vom 2026-12-11 übernommen, Grilling vom 2026-12-11 abgeschl
 
 **P1 · 15.12.2026 · Ideation zuerst.** Der erste User Flow des [Produktstudios](../../docs/produktstudio.md) führt von einer freien Feature-Idee über einen spielbaren Clickdummy und konkretes Feedback zur zweiten spielbaren Version. Die Feature-Recherche kann parallel laufen. Actor-Bibliothek, Whiteboard und formale Flow-Modellierung sind keine Voraussetzungen. [Ticket 28](issues/28-idee-bis-zur-zweiten-version.md) · [Clickdummy](prototype/produktstudio/README.md)
 
+**P2 · Umsetzung von P1.** Ein Studio-Einstieg genügt. Die Person gibt Idee und optionale Recherche gemeinsam frei. Getrennte, nur lesende Modellaufrufe liefern einen eigenständigen HTML-Entwurf und eine erste Untersuchung der Annahmen mit konkreten Gegenproben. Der Hauptprozess legt jede gelungene Version im Projekt getrennt ab. Nur die isolierte Studio-Ansicht spielt sie ab. Das Feedback bezieht sich auf den gewählten Stand. Ein Fehler oder Abbruch lässt dessen Datei und das eingegebene Feedback stehen.
+
 ## Pläne
 
 - [specs/design-studio.md](specs/design-studio.md): Konzept und Software-Design v0.4 (Produktziel und MVP, Anforderungen BR/AN/AG/RV/PM, UX-Screens UX-01–08, Szenarien C01–C10, Architektur, Reanchoring, Handoff und Gateway, Sicherheit, Persistenz, Qualitätsziele Q-01–08, Ticketentwürfe 01–20, ADR-Kandidaten B01–B05, Spikes SP-01–06).
