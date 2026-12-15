@@ -13,7 +13,7 @@ import { isRecord } from '../../../shared/util/as-object'
 import { stripVTControlCharacters } from '../../../shared/terminal/vt-control'
 import type { HostPlatform, PlatformId } from '../../ports/host-platform'
 
-export interface GeminiModel {
+interface GeminiModel {
   id: string
   label: string
 }

@@ -3,8 +3,6 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
-import { createProviderRegistry } from '@src/main/providers'
-import { targets } from '@src/shared/provider-settings'
 import { geminiProvider } from '@src/main/adapters/gemini-provider'
 import type { HostPlatform } from '@src/main/ports/host-platform'
 import { fakeFileWatcher } from '@tests/fakes/file-watcher'
@@ -67,14 +65,6 @@ describe('geminiProvider', () => {
       }
     })
 
-    const registry = createProviderRegistry()
-    expect(registry.register(provider)).toEqual({ value: true })
-    expect(registry.register(provider)).toEqual({ reason: 'duplicate-instance' })
-    expect(registry.targets()).toEqual([targets.gemini])
-    expect(registry.agent('gemini')?.turns).toBe(provider.turns)
-    expect(await registry.offer({ ...targets.gemini, kind: 'terminal', options: { model: 'unknown' } })).toEqual({
-      reason: 'invalid-options'
-    })
     expect(provider.instanceId).toBe('gemini')
     await expect(provider.authStatus()).resolves.toBe('signed-in')
     await expect(provider.terminal.availability()).resolves.toMatchObject({

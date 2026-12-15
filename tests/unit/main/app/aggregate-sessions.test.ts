@@ -4,6 +4,8 @@ import { Failed } from '@src/shared/failure'
 import type { AgentProvider, AgentSessions } from '@src/main/ports/agent-provider'
 import type { LocatedSession, TranscriptIndex } from '@src/main/ports/agent-session-data'
 import { fakeClaudeData } from '@tests/fakes/claude-data'
+import { targets } from '@src/shared/provider-settings'
+import type { ProviderInstance } from '@src/main/ports/provider-instance'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { createProviderRegistry, createSessionOwnership } from '@src/main/providers'
 import { aggregateSessionProviders, composeSessionParts } from '@src/main/app/aggregate-sessions'
@@ -194,8 +196,13 @@ it('verwendet dasselbe registrierte Modul für Start, Verlauf und Fortsetzung', 
   const command = { file: 'agy', args: [], env: {}, startMarker: null }
   const launch = vi.fn(async () => ({ value: command }))
   const resumeCommand = vi.fn(async () => ({ ok: true as const, value: command }))
-  registry.register({
+  const provider: ProviderInstance = {
     instanceId: 'gemini',
+    turns: {
+      async *startTurn() {
+        yield { kind: 'failure', reason: 'failed' }
+      }
+    },
     catalogue,
     authStatus: primary.authStatus,
     terminal: {
@@ -204,6 +211,13 @@ it('verwendet dasselbe registrierte Modul für Start, Verlauf und Fortsetzung', 
       sessions: { resumeCommand },
       availability: async () => ({ value: { models: [{ id: 'live', efforts: [], defaultEffort: null }] } })
     }
+  }
+  expect(registry.register(provider)).toEqual({ value: true })
+  expect(registry.register(provider)).toEqual({ reason: 'duplicate-instance' })
+  expect(registry.targets()).toEqual([targets.gemini])
+  expect(registry.agent('gemini')?.turns).toBe(provider.turns)
+  expect(await registry.offer({ ...targets.gemini, kind: 'terminal', options: { model: 'unknown' } })).toEqual({
+    reason: 'invalid-options'
   })
   const { appData } = memoryAppData()
   const open = () => composeSessionParts(primary, registry, fakeClaudeData().data, appData, createSessionOwnership())
