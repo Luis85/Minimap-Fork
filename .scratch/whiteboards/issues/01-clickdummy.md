@@ -10,6 +10,7 @@ description: "Bibliothek, Canvas und Vorlagen im Ribbon gemeinsam durchspielen u
 
 ## Abnahmekriterien
 
+- [ ] Gruppieren, Gruppentitel, Einfügen auf leerer Fläche, optionale Textrahmen und das Wiederfinden von Lesezeichen sind erprobt.
 - [ ] Freier Markdown-Text, rahmenlose Bilder, kompakte Typauswahl, C4 und das Einfügen aus einer gemeinsamen Projektliste sind erprobt.
 - [ ] Acht Größenänderungsgriffe, aufklappbare Vorlagengruppen und die stabile Position des Gruppenbaums beim Wechsel der Favoriten sind erprobt.
 - [ ] Schnellaktionen an Karten und Pfeilen, Typwechsel, Formpalette, Hilfslinien und Einrasten sind erprobt. Der rechte Inspektor öffnet ausschließlich über eine Menüwahl.

@@ -10,7 +10,7 @@
 
 ## Abnahmekriterien
 
-- [ ] Text hat keine dauerhafte Kopfzeile, Füllung oder Umrandung. Haftnotiz und Text sind optisch unterscheidbar.
+- [ ] Text hat keine Kopfzeile und startet ohne Hintergrund oder Rahmen. Beides lässt sich unabhängig über „Rahmen und Hintergrund“ aktivieren, einfärben und wieder entfernen. Der Markdown-Inhalt bleibt erhalten.
 - [ ] Absätze, Überschriften, Hervorhebungen, Listen und Inline-Code nutzen die vorhandene sichere Markdown-Darstellung.
 - [ ] Die Leiste bietet Absatz, Überschrift, Fett, Kursiv, Farbe und Ausrichtung. Formatieren einer markierten Passage erhält den restlichen Inhalt.
 - [ ] Doppelklick oder F2 öffnet die Quelle. Nach Bearbeitung bleiben Größe, Anschlüsse und Rückgängig konsistent. Die Vorschau zeigt keine Markdown-Steuerzeichen als Kartentitel.

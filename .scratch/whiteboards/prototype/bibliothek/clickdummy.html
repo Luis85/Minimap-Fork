@@ -2222,6 +2222,11 @@ article.has-tags .card-meta{margin:4px 12px 0;line-height:18px}
 .node .resize-point:hover:after,.node .resize-point:focus-visible:after{background:var(--accent);width:10px;height:10px}
 .wall:not(.tiny,.multi,.hand,.edge,.pen,.place,.moving,.marquee,.dragging) .node.picked:not(.editing,.folded)>.resize-point{display:flex;pointer-events:auto}
 .wall .node.picked:not(.frame){z-index:3}
+.canvas-bars .quick-bar .group-action{width:auto;padding:0 7px;gap:5px;font-size:var(--text-s);white-space:nowrap}
+.group-halo{position:absolute;pointer-events:none;border:1px dashed var(--accent);border-radius:var(--radius-m);z-index:2}
+.wall:is(.dragging,.marquee,.tiny) .group-halo{display:none}
+.wall.multi .node.picked{outline:1px solid var(--accent)}
+@container(max-width:600px){.quick-bar .group-action .ui-icon{display:none}}
 .wall .node.picked .handle [data-a^="detail:"]{visibility:hidden}
 .node .resize-point[data-resize=nw]{left:0;top:0;cursor:nwse-resize}
 .node .resize-point[data-resize=ne]{left:100%;top:0;cursor:nesw-resize}
@@ -2323,6 +2328,45 @@ article.has-tags .card-meta{margin:4px 12px 0;line-height:18px}
 .source-foot,.local-image{display:flex;align-items:center;gap:6px}
 .source-foot{border-top:1px solid var(--line);padding-top:6px;justify-content:space-between}
 .source-ghost{display:grid;place-items:center;overflow:hidden;padding:10px;border:1px dashed var(--accent);background:var(--selected);border-radius:var(--radius-m)}
+.group-halo{position:absolute;pointer-events:none;border:1px dashed var(--accent);border-radius:var(--radius-m);z-index:2}
+.wall .node-group-name{position:absolute;display:flex;align-items:center;gap:4px;padding:1px 5px;line-height:20px;transform-origin:top left;transform:scale(calc(1 / var(--z))) translateY(-33px);pointer-events:auto;font-size:12px;font-weight:600;color:var(--muted);max-width:260px;cursor:pointer;z-index:3}
+.wall .node-group-name .ui-icon{width:14px;height:14px}
+.wall:is(.tiny,.dragging,.marquee,.moving,.pen,.edge) .node-group-name{display:none}
+.wall .node-group-name:hover,.wall .node-group-name:focus-visible{color:var(--text);background:var(--surface)}
+.node.frame:not(.c4-node) .frame-heading{display:flex;gap:5px;align-items:center;padding:3px 8px 3px 4px;min-height:34px;background:var(--surface);font-size:14px;font-weight:600;color:var(--text)}
+.frame-heading .frame-chevron,.side-panel .folder-row .twisty{display:inline-flex;align-items:center;justify-content:center;flex:none;width:24px;height:24px;padding:0;border-radius:var(--radius-s);color:var(--muted)}
+.frame-heading .frame-chevron .ui-icon,.side-panel .folder-row .twisty .ui-icon{display:block;width:16px;height:16px;stroke-width:1.75}
+.side-panel .folder-row .spacer{width:24px}
+.node.frame.folded:not(.c4-node){height:38px!important}
+.showcase .node.frame>.frame-heading.handle{visibility:visible}
+.showcase .frame-heading button{display:none}
+.wall .node.free-text.decorated .md-body,.wall .node.free-text.decorated .note,.node.free-text.decorated .md-body,.md-body.measure-text.decorated{padding:9px 12px}
+.text-surface{width:244px;padding:13px}
+.text-surface .row{justify-content:space-between}
+.text-surface h3{margin:12px 0 6px}
+.text-surface .tones{display:flex;align-items:center;gap:4px}
+.text-surface .tones[hidden]{display:none}
+.tone{height:30px;width:30px;display:grid;place-items:center;padding:0;border:1px solid transparent;border-radius:var(--radius-m)}
+.tone[aria-pressed=true]{border-color:var(--accent);background:var(--selected)}
+.tone span{width:17px;height:17px;background:var(--ink);border-radius:4px}
+.tone .no-fill{border:1px solid var(--muted);background:linear-gradient(135deg,transparent 45%,var(--muted) 46% 54%,transparent 55%)}
+.quick-bar button[aria-pressed=true]{background:var(--selected)}
+.mark-list .side-row{min-width:0;width:100%;text-align:left;padding-left:8px;gap:7px;flex:1}
+.mark-list{display:flex;align-items:center;gap:2px;min-width:0}
+.mark-list .icon-button{opacity:0}
+.mark-list:is(:hover,:focus-within) .icon-button{opacity:1}
+.bookmark-list .side-items{align-content:start;height:62px;padding-bottom:0;overflow:auto;scrollbar-width:thin}
+.bookmark-list .empty-pins{padding:5px 8px;color:var(--muted);font-size:var(--text-s)}
+.bookmark-list .section-head .button{min-height:26px;font-size:var(--text-s);padding:3px 8px}
+.bookmark-list{padding-bottom:12px}
+.wall:not(.edge,.wiring) .node.frame.folded>.port{display:none}
+.wall .node.frame .frame-heading{padding-left:12px}
+.wall .frame-heading .frame-chevron{position:relative;z-index:6;transform:scale(clamp(1,calc(1 / var(--z) / var(--s)),1.6));transform-origin:center}
+.wall .node.frame .frame-heading>.cut{padding-left:3px}
+.wall .node.frame.picked .frame-heading .frame-chevron{visibility:visible}
+.wall .node.frame .frame-heading .frame-chevron svg{display:block;flex:none}
+.statusbar .jump-action{display:flex;align-items:center;gap:4px}
+@media(max-width:850px){.statusbar .jump-action .ui-icon{display:none}}
 </style>
 <div id="app"></div><dialog class="modal-dialog"></dialog>
 <script data-library="markdown-it 15.0.3">
@@ -3924,8 +3968,26 @@ function preview(x) {
         esc(n.image || defaultImage) +
         '"/>'
       )
-    if (freeText(n))
+    if (freeText(n)) {
+      const stroke = n.border ? 'var(' + inks[n.borderColor ?? 0] + ')' : 'none'
+      const fill = n.background == null ? 'none' : 'var(' + inks[n.background] + ')'
+      const dash = n.border === 'dashed' ? '5 3' : n.border === 'dotted' ? '1 3' : 'none'
       return (
+        '<rect x="' +
+        nx +
+        '" y="' +
+        ny +
+        '" width="' +
+        nw +
+        '" height="' +
+        nh +
+        '" rx="3" stroke="' +
+        stroke +
+        '" stroke-dasharray="' +
+        dash +
+        '" fill="' +
+        fill +
+        '" fill-opacity=".18"/>' +
         '<text x="' +
         nx +
         '" y="' +
@@ -3936,6 +3998,7 @@ function preview(x) {
         esc(inlineText(n.text).slice(0, Math.max(3, Math.floor(nw / 6.6)))) +
         '</text>'
       )
+    }
     const color = 'var(' + inks[n.color || 0] + ')'
     const fill =
       n.kind === 'sticky'
@@ -4165,7 +4228,7 @@ function closeMenu(focus = false) {
   if (!el) return
   if (el.matches('.shapes-menu,.source-picker')) clearPreview()
   el.remove()
-  S.anchor?.setAttribute('aria-expanded', 'false')
+  if (S.anchor?.hasAttribute('aria-haspopup')) S.anchor.setAttribute('aria-expanded', 'false')
   if (focus) S.anchor?.focus({ preventScroll: true })
   S.anchor = null
 }
@@ -4246,7 +4309,9 @@ document.addEventListener('keydown', (e) => {
 document.addEventListener(
   'pointerdown',
   (e) => {
-    if (!e.target.closest('.context-menu') && !S.anchor?.contains(e.target)) closeMenu()
+    // Nur ein erneuter Klick auf den Auslöser wird vom Knopf selbst behandelt.
+    const trigger = S.anchor?.matches('button[aria-haspopup]') && S.anchor.contains(e.target)
+    if (!e.target.closest('.context-menu') && !trigger) closeMenu()
     if (
       S.drawer &&
       !e.target.closest('aside,.ribbon,.context-menu,dialog,[data-a="drawer"],[data-a="side"]') &&
@@ -4302,6 +4367,10 @@ function anchored(action, anchor) {
     return true
   }
   const b = find(S.open)
+  if (a === 'surfaceMenu') {
+    decorateText(b, anchor)
+    return true
+  }
   if (a === 'menu') {
     showCardMenu(anchor.closest('article'))
     return true
@@ -4698,6 +4767,7 @@ function sideContents() {
     nav('tpl', 'Vorlagen', 'layers') +
     nav('arch', 'Archiv', 'archive') +
     '</div>' +
+    bookmarksSide() +
     (S.group === 'tpl'
       ? templateGroups()
       : (enabled('pins')
@@ -5092,6 +5162,12 @@ const snapshot = {
         'whiteboard-canvas/23',
       ],
       body: 'Projektquellen über eine einzige Auswahl mit Suche, Filtern und Vorschau auf dem Board platzieren.',
+    },
+    'whiteboard-canvas/26': {
+      title: 'Ausgewählte Elemente gruppieren',
+      status: 'needs-triage',
+      blocks: ['whiteboard-canvas/18', 'whiteboard-canvas/19'],
+      body: 'Zwei oder mehr ausgewählte Nodes als feste Gruppe gemeinsam bewegen. Die Gruppe hat einen eigenen Titel, die Inhalte bleiben an den einzelnen Nodes.',
     },
     'whiteboard-vorlagen/01': {
       title: 'Vorlagen verwalten',
@@ -6020,14 +6096,15 @@ function textBody(n, i) {
   )
 }
 function textHeight(n) {
-  const key = [n.w, n.font, n.text].join('|')
+  const key = [n.w, n.font, n.text, n.border, n.background].join('|')
   if (n.measured === key) return n.measuredHeight
   const measure = document.createElement('div')
-  measure.className = 'md-body measure-text'
-  measure.style.cssText = textStyle(n) + ';width:' + (n.w || 188) + 'px'
+  measure.className =
+    'md-body measure-text' + (n.border || n.background != null ? ' decorated' : '')
+  measure.style.cssText = textStyle(n) + ';width:' + ((n.w || 188) - (n.border ? 2 : 0)) + 'px'
   measure.innerHTML = renderText(n.text)
   document.body.append(measure)
-  n.measuredHeight = Math.max(48, measure.offsetHeight)
+  n.measuredHeight = Math.max(48, measure.offsetHeight + (n.border ? 2 : 0))
   n.measured = key
   measure.remove()
   return n.measuredHeight
@@ -6045,7 +6122,13 @@ function textFormat(b, i) {
     ) +
     btn('<b>B</b>', 'md:bold', 'format', 'title="Fett" aria-label="Fett"') +
     btn('<i>I</i>', 'md:italic', 'format', 'title="Kursiv" aria-label="Kursiv"') +
-    symbolButton('alignment', 'Ausrichtung', 'alignMenu', 'aria-haspopup="menu"')
+    symbolButton('alignment', 'Ausrichtung', 'alignMenu', 'aria-haspopup="menu"') +
+    symbolButton(
+      'board',
+      'Rahmen und Hintergrund',
+      'surfaceMenu',
+      'aria-haspopup="dialog" aria-pressed="' + !!(n.border || n.background != null) + '"',
+    )
   )
 }
 function formatText(action, id) {
@@ -6522,7 +6605,7 @@ function insertSource(b, item, point) {
   refresh(b, v.selected)
   $('.wall [data-index="' + v.selected + '"]')?.focus({ preventScroll: true })
 }
-function sourcePicker(anchor) {
+function sourcePicker(anchor, position) {
   closeMenu()
   const b = find(S.open),
     v = viewState(b)
@@ -6639,7 +6722,7 @@ function sourcePicker(anchor) {
     results.scrollTop = 0
     results.querySelectorAll('button').forEach((el, k) => {
       const item = matches[k]
-      el.onclick = () => insertSource(b, item)
+      el.onclick = () => insertSource(b, item, position)
       if (!item.data || existingSource(b, item) >= 0) return
       el.onpointerdown = (e) => {
         if (e.button !== 0) return
@@ -6759,6 +6842,7 @@ function nodeCard(n, i, v) {
         : n.c4
           ? ' c4-node' + (n.external ? ' external' : '')
           : '') +
+    (freeText(n) && (n.background != null || n.border) ? ' decorated' : '') +
     (n.session ? ' worker' : '') +
     (n.ref === 0 ? ' task' : '') +
     (v.source === i || selection(v).includes(i) ? ' picked' : '') +
@@ -6782,7 +6866,7 @@ function nodeCard(n, i, v) {
       ? 'width:' +
         (n.folded ? 220 : n.w || 450) +
         'px;height:' +
-        (n.folded ? 68 : n.h || 260) +
+        (n.folded ? 38 : n.h || 260) +
         'px;'
       : '') +
     (kind !== 'frame'
@@ -6792,6 +6876,7 @@ function nodeCard(n, i, v) {
         frameSize(n)[1] / (n.size || 1) +
         'px;'
       : '') +
+    (freeText(n) ? textSurface(n) + ';' : '') +
     '--ink:var(' +
     inks[n.color || 0] +
     ')">' +
@@ -6805,34 +6890,28 @@ function nodeCard(n, i, v) {
           '">'
         : n.c4
           ? c4Body(n)
-          : (kind === 'shape' ? shapeSvg(n.form || 'pill') : '') +
-            '<div class="handle"><span>⠿ ' +
-            esc(head) +
-            '</span>' +
-            (kind === 'frame'
-              ? btn(
-                  n.folded ? '›' : '⌄',
-                  'collapse:' + i,
-                  '',
-                  'aria-label="' + (n.folded ? 'Aufklappen' : 'Einklappen') + '"',
-                )
-              : '') +
-            btn(
-              '···',
-              'detail:' + i,
-              '',
-              'aria-label="Details zu ' + esc(n.text || head + ' ' + (i + 1)) + '"',
-            ) +
-            '</div>' +
-            (n.ref != null
-              ? refBody(n)
-              : '<textarea readonly tabindex="-1" class="note" aria-label="' +
-                esc(head + ' · ' + (n.text || 'Karte ' + (i + 1))) +
-                '" data-k="' +
-                i +
-                '" placeholder="Text">' +
-                esc(n.text) +
-                '</textarea>')) +
+          : kind === 'frame'
+            ? frameHeading(n, i)
+            : (kind === 'shape' ? shapeSvg(n.form || 'pill') : '') +
+              '<div class="handle"><span>⠿ ' +
+              esc(head) +
+              '</span>' +
+              btn(
+                '···',
+                'detail:' + i,
+                '',
+                'aria-label="Details zu ' + esc(n.text || head + ' ' + (i + 1)) + '"',
+              ) +
+              '</div>' +
+              (n.ref != null
+                ? refBody(n)
+                : '<textarea readonly tabindex="-1" class="note" aria-label="' +
+                  esc(head + ' · ' + (n.text || 'Karte ' + (i + 1))) +
+                  '" data-k="' +
+                  i +
+                  '" placeholder="Text">' +
+                  esc(n.text) +
+                  '</textarea>')) +
     (v.board ? ports(i) + handles() : '') +
     '</div>'
   )
@@ -6917,15 +6996,30 @@ function properties(b) {
   const bar = (content) =>
     '<div class="quick-bar" role="group" aria-label="Schnellbearbeitung">' + content + '</div>'
   const action = (glyph, name, cmd) => symbolButton(glyph, name, cmd)
-  if (ids.length > 1)
+  if (ids.length > 1) {
+    const grouped = isNodeGroup(b, ids)
+    const label = grouped ? 'Gruppierung aufheben' : 'Gruppieren'
     return bar(
       '<small>' +
         ids.length +
-        ' ausgewählt</small>' +
+        (grouped ? ' Elemente</small>' : ' ausgewählt</small>') +
+        btn(
+          icon('layers') + label,
+          grouped ? 'ungroupNodes' : 'groupNodes',
+          'group-action',
+          'title="' +
+            label +
+            '" aria-keyshortcuts="' +
+            (grouped ? 'Control+Shift+g Meta+Shift+g' : 'Control+g Meta+g') +
+            '"',
+        ) +
+        (grouped ? action('rename', 'Gruppentitel ändern', 'renameGroup') : '') +
         action('expand', 'Auswahl einpassen', 'fitSelection') +
         action('trash', 'Auswahl entfernen', 'removeSelection') +
-        action('close', 'Auswahl aufheben', 'clearSelection'),
+        action('close', 'Auswahl aufheben', 'clearSelection') +
+        symbolButton('more', 'Weitere Auswahlaktionen', 'objectMenu', 'aria-haspopup="menu"'),
     )
+  }
   if (!n) {
     if (v.edge == null || !b.edges[v.edge]) return ''
     const meta = b.edges[v.edge][2] || {}
@@ -6974,7 +7068,7 @@ function properties(b) {
     type +
       (freeText(n) ? textFormat(b, i) : '') +
       (editable
-        ? action('rename', 'Text bearbeiten (F2)', 'editCard')
+        ? action('rename', frame ? 'Rahmentitel ändern' : 'Text bearbeiten (F2)', 'editCard')
         : workerKey(n)
           ? symbolButton('chat', 'Sessionaktionen', 'objectMenu', 'aria-haspopup="menu"')
           : action('link', 'Quelle öffnen', source)) +
@@ -7000,12 +7094,14 @@ function properties(b) {
   )
 }
 function placeBar(b) {
+  const wall = $('.wall')
+  if (!wall) return
+  wall.querySelector('.group-halo')?.remove()
   const bar = $('.quick-bar')
   if (!bar) return
   const v = viewState(b),
     ids = selection(v)
-  const wall = $('.wall'),
-    r = wall.getBoundingClientRect(),
+  const r = wall.getBoundingClientRect(),
     [w, h] = area()
   const rects = ids
     .map((i) => wall.querySelector('[data-index="' + i + '"]')?.getBoundingClientRect())
@@ -7026,8 +7122,19 @@ function placeBar(b) {
     bottom = Math.max(...rects.map((r) => r.bottom)) - r.top
   bar.hidden = right < 0 || left > w || bottom < 0 || top > h || v.zoom < 0.35
   if (bar.hidden) return
+  if (isNodeGroup(b, ids)) {
+    const halo = document.createElement('div')
+    halo.className = 'group-halo'
+    Object.assign(halo.style, {
+      left: left - 8 + 'px',
+      top: top - 8 + 'px',
+      width: right - left + 16 + 'px',
+      height: bottom - top + 16 + 'px',
+    })
+    wall.append(halo)
+  }
   let x = Math.max(62, Math.min(w - bar.offsetWidth - 8, (left + right - bar.offsetWidth) / 2))
-  const gap = ids.length === 1 ? 40 : 17
+  const gap = ids.length === 1 || isNodeGroup(b, ids) ? 40 : 17
   const above = top - bar.offsetHeight - gap,
     below = bottom + gap
   const start = $('.canvas-bars > .tools:first-child').getBoundingClientRect().right - r.left + 6
@@ -7238,6 +7345,12 @@ function objectEntries(b) {
   if (!n) return extras(b)
   if (selection(v).length > 1)
     return [
+      isNodeGroup(b, selection(v))
+        ? menuEntry('layers', 'Gruppierung aufheben', 'ungroupNodes')
+        : menuEntry('layers', 'Gruppieren', 'groupNodes'),
+      ...(isNodeGroup(b, selection(v))
+        ? [menuEntry('rename', 'Gruppentitel ändern …', 'renameGroup')]
+        : []),
       menuEntry('expand', 'Auswahl einpassen', 'fitSelection'),
       details,
       agent,
@@ -7247,7 +7360,14 @@ function objectEntries(b) {
   const list = []
   if (n.c4) list.push(menuEntry('rename', 'C4-Element bearbeiten …', 'editC4'))
   else if (mediaNode(n)) list.push(menuEntry('image', 'Bild ersetzen …', 'replaceImage'))
-  else if (n.ref == null) list.push(menuEntry('rename', 'Text bearbeiten', 'editCard'))
+  else if (n.ref == null)
+    list.push(
+      menuEntry(
+        'rename',
+        n.kind === 'frame' ? 'Rahmentitel ändern …' : 'Text bearbeiten',
+        'editCard',
+      ),
+    )
   if (!n.folded) list.push(menuEntry('expand', 'Größe ändern …', 'dimensions:' + i))
   if (n.kind === 'frame') list.push(menuEntry('layers', 'Rahmenaktionen …', 'frameMenu'))
   else if (n.ref == null) list.push(menuEntry('duplicate', 'Duplizieren', 'copyCard'))
@@ -7280,6 +7400,8 @@ function canvasMenu(target, point) {
     v = viewState(b)
   const node = target.closest('.node'),
     edge = target.closest('.wire-group')
+  const groupTitle = target.closest('.node-group-name')
+  if (groupTitle) choose(b, +groupTitle.dataset.nodeGroup)
   if (node && !selection(v).includes(+node.dataset.index)) choose(b, +node.dataset.index)
   if (edge) {
     v.selected = null
@@ -7289,7 +7411,39 @@ function canvasMenu(target, point) {
     v.source = null
     refresh(b)
   }
-  if (!edge && !node) choose(b, null)
+  if (!edge && !node && !groupTitle) {
+    const ids = selection(v)
+    const rects = ids
+      .map((i) => $('.wall [data-index="' + i + '"]')?.getBoundingClientRect())
+      .filter(Boolean)
+    const within =
+      ids.length > 1 &&
+      point &&
+      point.x >= Math.min(...rects.map((r) => r.left)) &&
+      point.x <= Math.max(...rects.map((r) => r.right)) &&
+      point.y >= Math.min(...rects.map((r) => r.top)) &&
+      point.y <= Math.max(...rects.map((r) => r.bottom))
+    if (!within) {
+      v.mode = ''
+      v.source = null
+      choose(b, null)
+      const wall = $('.wall')
+      const r = wall.getBoundingClientRect()
+      S.insertPoint = { x: v.x + (point.x - r.left) / v.zoom, y: v.y + (point.y - r.top) / v.zoom }
+      return popup(
+        wall,
+        [
+          menuEntry('typeText', 'Text hier einfügen', 'insertHere:text'),
+          menuEntry('typeSticky', 'Haftnotiz hier einfügen', 'insertHere:sticky'),
+          menuEntry('expand', 'Rahmen hier erstellen', 'insertHere:frame'),
+          null,
+          menuEntry('link', 'Projektinhalt einfügen …', 'insertHere:project'),
+        ],
+        'Auf der Zeichenfläche einfügen',
+        point,
+      )
+    }
+  }
   const anchor = $('.quick-bar [data-a="objectMenu"]') || $('.wall')
   popup(anchor, objectEntries(b), 'Kontextmenü', point)
 }
@@ -7303,7 +7457,12 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
     e.preventDefault()
     const r = e.target.getBoundingClientRect()
-    canvasMenu(e.target, { x: r.left + 16, y: r.top + 16 })
+    const bar = $('.quick-bar')
+    if (e.target.matches('.wall') && selection(viewState(find(S.open))).length > 1 && bar) {
+      const trigger = bar.querySelector('[data-a="objectMenu"]')
+      return popup(trigger, objectEntries(find(S.open)), 'Auswahl')
+    }
+    canvasMenu(e.target, { x: r.left + r.width / 2, y: r.top + r.height / 2 })
   }
 })
 
@@ -7799,9 +7958,307 @@ function selection(v) {
       ? [v.selected]
       : []
 }
+// Eine explizite Gruppe umfasst nur ihre Mitglieder, unabhängig von der Rahmengeometrie.
+function renameSelection(b, frame) {
+  const v = viewState(b)
+  const group = frame ? null : b.notes[v.selected]?.groupStack?.at(-1)
+  if (!frame && !group) return
+  const title = frame ? frame.text : group.title
+  modal(
+    frame ? 'Rahmentitel ändern' : 'Gruppentitel ändern',
+    input(title || '').replace('Name<input', 'Titel<input'),
+    'Übernehmen',
+    (f) => {
+      const name = f.get('name').trim()
+      if (name !== title) {
+        historyPoint(b)
+        if (frame) frame.text = name
+        else
+          for (const n of b.notes) {
+            const entry = n.groupStack?.find((g) => g.id === group.id)
+            if (entry) entry.title = name
+          }
+      }
+      dlg.close()
+      refresh(b)
+    },
+  )
+}
+function nodeGroupLabels(b) {
+  const groups = new Map()
+  b.notes.forEach((n, i) => {
+    const key = nodeGroupId(n)
+    if (!key || concealed(b, n)) return
+    if (!groups.has(key)) groups.set(key, [])
+    groups.get(key).push(i)
+  })
+  return [...groups.values()]
+    .filter((ids) => ids.length > 1)
+    .map((ids) => {
+      const name = b.notes[ids[0]].groupStack.at(-1).title
+      const [x, y, w] = bounds({ notes: ids.map((i) => b.notes[i]), lines: [] })
+      return (
+        '<button class="node-group-name" style="left:' +
+        x +
+        'px;top:' +
+        y +
+        'px;max-width:calc(' +
+        w +
+        'px * var(--z))" data-node-group="' +
+        ids[0] +
+        '" title="' +
+        esc(name) +
+        '">' +
+        icon('layers') +
+        '<span class="cut">' +
+        esc(name) +
+        '</span></button>'
+      )
+    })
+    .join('')
+}
+function frameHeading(n, i) {
+  const name = n.text || 'Rahmen'
+  return (
+    '<div class="handle frame-heading">' +
+    btn(
+      icon(n.folded ? 'right' : 'down'),
+      'collapse:' + i,
+      'frame-chevron',
+      'aria-expanded="' +
+        !n.folded +
+        '" title="' +
+        (n.folded ? 'Aufklappen' : 'Einklappen') +
+        '" aria-label="' +
+        esc(name) +
+        (n.folded ? ' aufklappen' : ' einklappen') +
+        '"',
+    ) +
+    '<span class="cut">' +
+    esc(name) +
+    '</span>' +
+    symbolButton('more', 'Aktionen für ' + name, 'detail:' + i, 'aria-haspopup="menu"') +
+    '</div>'
+  )
+}
+function textSurface(n) {
+  const fill =
+    n.background == null
+      ? 'transparent'
+      : 'color-mix(in srgb,var(' + inks[n.background] + ') 18%,var(--surface))'
+  const border = n.border ? '1px ' + n.border + ' var(' + inks[n.borderColor ?? 0] + ')' : 'none'
+  return (
+    'background:' +
+    fill +
+    ';border:' +
+    border +
+    ';border-radius:' +
+    (n.border || n.background != null ? 'var(--radius-m)' : '0')
+  )
+}
+function decorateText(b, anchor) {
+  const v = viewState(b),
+    n = b.notes[v.selected]
+  if (!freeText(n)) return
+  closeMenu()
+  const panel = document.createElement('div')
+  panel.className = 'context-menu text-surface'
+  panel.setAttribute('role', 'dialog')
+  panel.setAttribute('aria-label', 'Rahmen und Hintergrund')
+  S.anchor = anchor
+  anchor.setAttribute('aria-expanded', 'true')
+  const swatches = (key, value) =>
+    inkNames
+      .map(
+        (name, i) =>
+          '<button type="button" class="tone" title="' +
+          name +
+          '" data-tone="' +
+          key +
+          '" value="' +
+          i +
+          '" aria-pressed="' +
+          (value === i) +
+          '" aria-label="' +
+          name +
+          '"><span style="--ink:var(' +
+          inks[i] +
+          ')"></span></button>',
+      )
+      .join('')
+  panel.innerHTML =
+    '<div class="row"><b>Rahmen und Hintergrund</b><button type="button" class="icon-button" aria-label="Schließen">' +
+    icon('close') +
+    '</button></div>' +
+    '<label>Rahmen<select name="border">' +
+    options(
+      { none: 'Ohne', solid: 'Durchgezogen', dashed: 'Gestrichelt', dotted: 'Gepunktet' },
+      n.border || 'none',
+    ) +
+    '</select></label>' +
+    '<div role="group" aria-label="Rahmenfarbe" class="tones border-tones">' +
+    swatches('borderColor', n.borderColor ?? 0) +
+    '</div>' +
+    '<h3>Hintergrund</h3><div role="group" aria-label="Hintergrund" class="tones"><button class="tone" data-tone="background" value="" title="Transparent" aria-label="Transparent" aria-pressed="' +
+    (n.background == null) +
+    '"><span class="no-fill"></span></button>' +
+    swatches('background', n.background) +
+    '</div>'
+  document.body.append(panel)
+  const r = anchor.getBoundingClientRect()
+  panel.style.left = Math.max(6, Math.min(innerWidth - panel.offsetWidth - 6, r.left)) + 'px'
+  panel.style.top =
+    Math.max(
+      6,
+      Math.min(
+        innerHeight - panel.offsetHeight - 6,
+        r.bottom + panel.offsetHeight + 6 < innerHeight
+          ? r.bottom + 5
+          : r.top - panel.offsetHeight - 5,
+      ),
+    ) + 'px'
+  const select = panel.querySelector('select')
+  const show = () => {
+    panel.querySelector('.border-tones').hidden = select.value === 'none'
+  }
+  show()
+  let changed = false
+  function apply(key, value) {
+    if (!changed) {
+      historyPoint(b)
+      changed = true
+    }
+    n[key] = value
+    const node = $('.wall .node[data-index="' + v.selected + '"]')
+    node.classList.toggle('decorated', !!(n.border || n.background != null))
+    node.style.cssText += ';' + textSurface(n)
+    node.style.height = frameSize(n)[1] / (n.size || 1) + 'px'
+    for (const el of node.querySelectorAll('.md-body,.note')) el.style.cssText = textStyle(n)
+    $('.wall .paths g').innerHTML = lines(b)
+    $('[data-a="undo"]').disabled = false
+    anchor.setAttribute('aria-pressed', String(!!n.border || n.background != null))
+    paint(b)
+  }
+  select.onchange = () => {
+    apply('border', select.value === 'none' ? null : select.value)
+    show()
+  }
+  for (const tone of panel.querySelectorAll('.tone'))
+    tone.onclick = () => {
+      apply(tone.dataset.tone, tone.value === '' ? null : +tone.value)
+      tone.parentElement
+        .querySelectorAll('.tone')
+        .forEach((el) => el.setAttribute('aria-pressed', String(el === tone)))
+    }
+  panel.querySelector('.icon-button').onclick = () => closeMenu(true)
+  panel.onkeydown = (e) => {
+    e.stopPropagation()
+    if (e.key === 'Escape') closeMenu(true)
+  }
+  select.focus()
+}
+
+function savedMarks(b) {
+  return navigation(b)
+    .marks.map((uid) => b.notes.findIndex((n) => n.uid === uid))
+    .filter((i) => i >= 0)
+}
+function bookmarksSide() {
+  const b = find(S.open)
+  if (!b) return ''
+  const ids = savedMarks(b)
+  const rows = ids
+    .map((i) => {
+      const name = inlineText(b.notes[i].text).split('\n')[0] || 'Element ' + (i + 1)
+      return (
+        '<div class="mark-list">' +
+        sideEntry(name, 'jump:' + i, 'star', false) +
+        symbolButton('close', 'Lesezeichen entfernen: ' + name, 'mark:' + i) +
+        '</div>'
+      )
+    })
+    .join('')
+  return (
+    '<div class="bookmark-list">' +
+    section(
+      'Lesezeichen',
+      rows || '<p class="empty-pins">Noch keine Lesezeichen</p>',
+      ids.length
+        ? btn('Alle', 'bookmarks', 'button quiet', 'title="Alle Lesezeichen anzeigen"')
+        : '',
+    ) +
+    '</div>'
+  )
+}
+function bookmarkShortcut(b) {
+  const count = savedMarks(b).length
+  return icon('star') + 'Lesezeichen · ' + count
+}
+function bookmarkDialog(b) {
+  const rows = savedMarks(b)
+    .map(
+      (i) =>
+        '<div class="row">' +
+        btn(
+          esc(inlineText(b.notes[i].text).split('\n')[0] || 'Element ' + (i + 1)),
+          'jump:' + i,
+          'ticket-row cut',
+          'type="button"',
+        ) +
+        markButton(b, i) +
+        '</div>',
+    )
+    .join('')
+  modal(
+    'Lesezeichen · ' + b.name,
+    '<div class="jump-list bookmarks-only">' +
+      (rows || '<p class="side-empty">Noch keine Lesezeichen</p>') +
+      '</div>',
+  )
+}
+
+function nodeGroupId(n) {
+  return n?.groupStack?.at(-1)?.id
+}
+function isNodeGroup(b, ids) {
+  if (ids.length < 2) return false
+  const id = nodeGroupId(b.notes[ids[0]])
+  return !!id && ids.every((i) => nodeGroupId(b.notes[i]) === id)
+}
+function expandNodeGroups(b, ids) {
+  const groups = new Set(ids.map((i) => nodeGroupId(b.notes[i])).filter(Boolean))
+  const selected = new Set(ids)
+  if (groups.size)
+    b.notes.forEach((n, i) => {
+      if (groups.has(nodeGroupId(n)) && !concealed(b, n)) selected.add(i)
+    })
+  return [...selected]
+}
+function toggleNodeGroup(b, ids, dissolve) {
+  if (ids.length < 2 || isNodeGroup(b, ids) !== dissolve) return
+  historyPoint(b)
+  const group = dissolve ? nodeGroupId(b.notes[ids[0]]) : crypto.randomUUID()
+  if (dissolve) {
+    for (const n of b.notes) if (nodeGroupId(n) === group) n.groupStack.pop()
+  } else {
+    const titles = new Set(b.notes.flatMap((n) => n.groupStack?.map((entry) => entry.title) || []))
+    let number = 1
+    while (titles.has('Gruppe ' + number)) number++
+    const title = 'Gruppe ' + number
+    const selected = new Set(ids)
+    const previous = new Set(ids.map((i) => nodeGroupId(b.notes[i])).filter(Boolean))
+    b.notes.forEach((n, i) => {
+      if (selected.has(i) || previous.has(nodeGroupId(n)))
+        (n.groupStack ??= []).push({ id: group, title })
+    })
+  }
+  refresh(b)
+  $('.wall').focus({ preventScroll: true })
+  feedback(dissolve ? 'Gruppierung aufgehoben' : ids.length + ' Elemente gruppiert')
+}
 function selectCards(b, ids) {
   const v = viewState(b)
-  v.many = [...new Set(ids)]
+  v.many = expandNodeGroups(b, ids)
   v.selected = v.many.at(-1) ?? null
   v.edge = null
   $('.wall').classList.toggle('multi', v.many.length > 1)
@@ -7817,6 +8274,7 @@ function selectCards(b, ids) {
 }
 function beginEditing(b, i, select = false) {
   if (b.notes[i]?.c4) return editArchitecture(b, i)
+  if (b.notes[i]?.kind === 'frame') return renameSelection(b, b.notes[i])
   if (mediaNode(b.notes[i] || {})) return
   const el = $('.wall [data-index="' + i + '"] .note')
   if (!el) return
@@ -8037,7 +8495,7 @@ function marquee(b, wall, e, extend) {
         return l <= right && r >= left && t <= bottom && d >= top
       })
       .map((item) => item.i)
-    const ids = extend ? [...new Set([...initial, ...result])] : result
+    const ids = expandNodeGroups(b, extend ? [...initial, ...result] : result)
     mode.textContent = (crossing ? 'Berührt' : 'Vollständig') + ' · ' + ids.length
     mode.style.left = Math.max(2, Math.min(wall.clientWidth - 128, left)) + 'px'
     mode.style.top = (top > 90 ? top - 30 : Math.min(wall.clientHeight - 32, bottom + 6)) + 'px'
@@ -8101,6 +8559,8 @@ function selectionAction(a) {
   const b = find(S.open),
     v = viewState(b),
     ids = selection(v)
+  if (a === 'groupNodes' || a === 'ungroupNodes')
+    return toggleNodeGroup(b, ids, a === 'ungroupNodes')
   if (a === 'editCard') return beginEditing(b, v.selected, true)
   if (a === 'clearSelection') return choose(b, null)
   if (a === 'fitSelection')
@@ -8123,6 +8583,8 @@ function canvasHelp() {
     ['Links → rechts', 'Vollständig umschlossen'],
     ['Rechts → links', 'Auch berührte Karten'],
     ['Auswahl ändern', 'Umschalt + Klick'],
+    ['Gruppieren', 'Strg / ⌘ + G'],
+    ['Gruppierung aufheben', 'Strg / ⌘ + Umschalt + G'],
     ['Karten bewegen', 'Ziehen oder Pfeiltasten'],
     ['Ansicht verschieben', 'Leertaste + Ziehen oder Mitteltaste'],
     ['Zoomen', 'Mausrad am Zeiger'],
@@ -8389,7 +8851,7 @@ window.addEventListener('resize', () => S.slide?.(0))
 
 function box(n) {
   const [w, h] = frameSize(n)
-  return [n.x * 9, n.y * 6, n.folded ? 220 * (n.size || 1) : w, n.folded ? 68 * (n.size || 1) : h]
+  return [n.x * 9, n.y * 6, n.folded ? 220 * (n.size || 1) : w, n.folded ? 38 * (n.size || 1) : h]
 }
 function area() {
   const wall = $('.wall')
@@ -8610,7 +9072,16 @@ function navigateBoard(a, id) {
     n.uid ??= crypto.randomUUID()
     if (nav.marks.includes(n.uid)) nav.marks = nav.marks.filter((uid) => uid !== n.uid)
     else nav.marks.push(n.uid)
-    if (dlg.open) $('.jump-list').innerHTML = jumpList(b, $('.navigation-search').value)
+    if ($('.bookmarks-only')) bookmarkDialog(b)
+    else if (dlg.open && $('.jump-list'))
+      $('.jump-list').innerHTML = jumpList(b, $('.navigation-search').value)
+    $('.scroller').innerHTML = sideContents()
+    $('.jump-action').innerHTML = bookmarkShortcut(b)
+    feedback(
+      nav.marks.includes(n.uid)
+        ? 'Lesezeichen gesetzt · ' + inlineText(n.text).slice(0, 40)
+        : 'Lesezeichen entfernt',
+    )
     if ($('.context')) {
       $('.context').innerHTML = properties(b)
       placeBar(b)
@@ -8623,6 +9094,8 @@ function navigateBoard(a, id) {
     return camera(b, saved.x, saved.y, saved.zoom)
   }
   if (a === 'jump') {
+    S.drawer = false
+    v.many = []
     v.mode = ''
     v.source = null
     v.edge = null
@@ -8692,6 +9165,7 @@ function editor(b) {
     lines(b) +
     '</g></svg>' +
     b.notes.map((n, i) => (concealed(b, n) ? '' : nodeCard(n, i, v))).join('') +
+    nodeGroupLabels(b) +
     '</div><div class="canvas-feedback" role="status"></div></div>'
   )
 }
@@ -8905,6 +9379,11 @@ document.addEventListener('pointerdown', (e) => {
     e.preventDefault()
     return placeShape(v.placing, e.clientX, e.clientY, e.altKey, true)
   }
+  const title = e.target.closest('.node-group-name')
+  if (title) {
+    choose(b, +title.dataset.nodeGroup)
+    return
+  }
   if (e.target.closest('.wire-group')) return
   if (node && v.zoom < 0.35 && !v.mode) {
     e.preventDefault()
@@ -8951,7 +9430,8 @@ document.addEventListener('pointerdown', (e) => {
   if (node && extend) {
     e.preventDefault()
     const ids = selection(v)
-    selectCards(b, ids.includes(i) ? ids.filter((k) => k !== i) : [...ids, i])
+    const unit = expandNodeGroups(b, [i])
+    selectCards(b, ids.includes(i) ? ids.filter((k) => !unit.includes(k)) : [...ids, i])
     wall.focus({ preventScroll: true })
     pointing(
       wall,
@@ -8982,6 +9462,7 @@ document.addEventListener('pointerdown', (e) => {
 })
 document.addEventListener('dblclick', (e) => {
   const wall = e.target.closest('.wall')
+  if (e.target.closest('.node-group-name')) return renameSelection(find(S.open))
   if (!wall || e.target.closest('button,.wire-group,.node.editing') || dlg.open) return
   const b = find(S.open),
     v = viewState(b)
@@ -9061,6 +9542,10 @@ document.addEventListener('keydown', (e) => {
     return
   }
   const cmd = e.ctrlKey || e.metaKey
+  if (cmd && e.key.toLowerCase() === 'g') {
+    e.preventDefault()
+    return selectionAction(e.shiftKey ? 'ungroupNodes' : 'groupNodes')
+  }
   if (e.key === 'Escape' && ids.length && !v.mode && !S.panel) {
     e.stopImmediatePropagation()
     choose(b, null)
@@ -9099,6 +9584,13 @@ document.addEventListener('keydown', (e) => {
   if (e.key === '0') return navigateBoard('fit')
   if (e.key.toLowerCase() === 'h') return toolAction('tool', 'hand')
   if (e.key.toLowerCase() === 'v') return toolAction('tool', 'select')
+  if (
+    (e.key === 'F2' || (e.key === 'Enter' && e.target.matches('.node-group-name'))) &&
+    isNodeGroup(b, ids)
+  ) {
+    e.preventDefault()
+    return renameSelection(b)
+  }
   if (e.target.closest('button')) return
   if (['Enter', 'F2'].includes(e.key) && ids.length === 1) {
     e.preventDefault()
@@ -9199,6 +9691,7 @@ function boardPage(b) {
         (snapPrefs().grid || snapPrefs().objects) +
         '"',
     ) +
+    btn(bookmarkShortcut(b), 'bookmarks', 'jump-action', 'title="Lesezeichen dieses Whiteboards"') +
     btn('Gehe zu', 'navigate') +
     btn(
       'Minimap',
@@ -9899,6 +10392,21 @@ function move(x, y) {
   done(title() + ' · Reihenfolge · ' + x.name)
 }
 function act(action) {
+  if (action === 'renameGroup') return renameSelection(find(S.open))
+  if (action === 'bookmarks') return bookmarkDialog(find(S.open))
+  if (action.startsWith('insertHere:')) {
+    const kind = action.split(':')[1]
+    const { x, y } = S.insertPoint
+    if (kind === 'project') return sourcePicker($('[data-a="addContent"]'), { x, y })
+    const b = find(S.open),
+      v = viewState(b)
+    historyPoint(b)
+    v.selected =
+      b.notes.push({ kind, text: '', x: x / 9, y: y / 6, color: kind === 'sticky' ? 4 : 0 }) - 1
+    v.many = []
+    refresh(b, v.selected)
+    return
+  }
   if (action === 'dismissSources') return closeMenu(true)
   if (action === 'replaceImage') return openImage(find(S.open), true)
   if (action === 'editC4') return editArchitecture(find(S.open), viewState(find(S.open)).selected)
@@ -9915,7 +10423,16 @@ function act(action) {
     return quickAction(...action.split(':'))
   if (action.startsWith('focusFrame:')) return focusFrame(find(S.open), +action.split(':')[1])
   if (action === 'canvasHelp') return canvasHelp()
-  if (['editCard', 'removeSelection', 'clearSelection', 'fitSelection'].includes(action))
+  if (
+    [
+      'groupNodes',
+      'ungroupNodes',
+      'editCard',
+      'removeSelection',
+      'clearSelection',
+      'fitSelection',
+    ].includes(action)
+  )
     return selectionAction(action)
   if (/^(deliveries|rule|approve|reject)(:|$)/.test(action))
     return deliveryAction(...action.split(':'))
@@ -10403,6 +10920,8 @@ function start() {
     render()
     const nav = navigation(b)
     nav.marks.push(b.notes[6].uid)
+    $('.scroller').innerHTML = sideContents()
+    $('.jump-action').innerHTML = bookmarkShortcut(b)
     nav.views.push({ name: 'Start', x: 0, y: 0, zoom: viewState(b).zoom })
     paint(b)
   }
@@ -10496,7 +11015,7 @@ function start() {
     render()
     frameBox(b, box(b.notes[0]), 1.2)
   }
-  if ((h.has('bedienung') || h.has('formen')) && find(1)) {
+  if ((h.has('bedienung') || h.has('formen') || h.has('gruppieren')) && find(1)) {
     const b = find(1)
     b.name = 'Release planen'
     S.open = 1
@@ -10515,6 +11034,7 @@ function start() {
     viewState(b).selected = 1
     render()
   }
+  if (h.has('gruppieren') && S.open) selectCards(find(S.open), [0, 1])
   if (h.has('relations') && find(1)) {
     const b = find(1)
     S.open = 1

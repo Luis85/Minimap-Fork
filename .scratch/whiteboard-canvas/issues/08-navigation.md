@@ -10,6 +10,7 @@
 
 ## Abnahmekriterien
 
+- [ ] Setzen und Entfernen eines Lesezeichens zeigen eine kurze Bestätigung und aktualisieren die Liste links und die Anzahl unten. Bei eingeklappter Seitenleiste bleibt der Zugriff über die Fußzeile erhalten.
 - [ ] Bei starker Verkleinerung bleiben Rahmennamen und Elementzahlen lesbar und bieten einen Sprung zu den Details.
 - [ ] Das Rad zoomt ohne Zusatztaste an der Zeigerposition. Die Ansicht lässt sich mit Leertaste und Ziehen, der mittleren Maustaste oder dem Handwerkzeug verschieben. Ein scrollbarer Text im Bearbeitungsmodus behält sein eigenes Scrollverhalten.
 - [ ] Einpassen zeigt alle Karten, Rahmen und Freihandlinien. Werkzeuge und offene Seitenleisten verdecken keine Ziele.

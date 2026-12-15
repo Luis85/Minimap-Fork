@@ -10,6 +10,7 @@
 
 ## Abnahmekriterien
 
+- [ ] Ein Rahmen hat eine Titelzeile mit einem zentrierten SVG-Pfeil. Ein- und Ausklappen bleiben bei kleinem Zoom erreichbar. Verbindungspunkte blockieren den Pfeil nicht.
 - [ ] Vollständig enthaltene Elemente und Freihandlinien bewegen sich mit dem Rahmen. Verschachtelte Inhalte werden genau einmal verschoben oder skaliert.
 - [ ] Reihe, Spalte und Raster ordnen direkte Kinder an und erhalten die Struktur der Unterrahmen.
 - [ ] Einklappen verbirgt Inhalte und zugehörige Verbindungen. Aufklappen erhält den vorherigen Zustand der Unterrahmen.

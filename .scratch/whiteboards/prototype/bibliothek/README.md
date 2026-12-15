@@ -1,4 +1,12 @@
-# Whiteboards · Runde 19
+# Whiteboards · Runde 20
+
+## Gruppieren, Text und Lesezeichen
+
+[Zwei Nodes auswählen](clickdummy.html#gruppieren). In der Leiste oder per Rechtsklick „Gruppieren“ wählen. Strg bzw. ⌘ + G gruppiert ebenfalls. Ein Klick auf ein Mitglied wählt die Gruppe aus. Der Titel lässt sich per Doppelklick, F2 oder über das Stiftsymbol ändern. Strg bzw. ⌘ + Umschalt + G löst die oberste Gruppe auf. Einzelne Texte und Verbindungen bleiben erhalten.
+
+Im [Textbeispiel](clickdummy.html#text) über „Rahmen und Hintergrund“ die Umrandung und die Füllung getrennt wählen. Ein Rechtsklick auf freie Fläche bietet Einfügeaktionen. Außerhalb klicken oder Escape drücken, um das Menü zu schließen.
+
+[Lesezeichen ausprobieren](clickdummy.html#navigation). Ein Lesezeichen folgt einem Element im aktuellen Board. Per Rechtsklick „Lesezeichen setzen“ wählen. Links unter „Lesezeichen“ und über den Stern mit Anzahl in der Fußzeile lässt sich das Element anspringen. Im Clickdummy ist die Zuordnung nur bis zum Neuladen vorhanden.
 
 ## Projektinhalte und freie Elemente
 
@@ -76,7 +84,7 @@ Zum Vergleich unter „Regel bearbeiten“ den Modus „Automatisch“ einstelle
 
 [Gesamtes Epic](clickdummy.html#epic) · [Bibliothek mit Blockern](clickdummy.html#backlog) · [Entwurf aus Karten](clickdummy.html#entwurf)
 
-Die Simulation enthält einen eingebetteten Stand des Epics Whiteboards mit drei Features und 41 Tickets. Sie liest und schreibt zur Laufzeit keine Projektdateien. Ein neuer Direktlink lädt den Ausgangsstand.
+Die Simulation enthält einen eingebetteten Stand des Epics Whiteboards mit drei Features und 42 Tickets. Sie liest und schreibt zur Laufzeit keine Projektdateien. Ein neuer Direktlink lädt den Ausgangsstand.
 
 1. Das Epic öffnen. „…“ → „Backlog“ wählen, ein Feature aufklappen und über „Zum Feature“ auf den Rahmen zoomen. Bestehende Tickets werden beim Einfügen übersprungen.
 2. Eine Ticketkarte öffnen. Titel, Beschreibung, Status oder Blocker ändern. Die Vorschau abbrechen oder übernehmen. „Backlog“ bietet auch „Neues Ticket“.

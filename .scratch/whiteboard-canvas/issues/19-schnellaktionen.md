@@ -10,6 +10,7 @@
 
 ## Abnahmekriterien
 
+- [ ] Das Kontextmenü der freien Fläche bietet nur Einfügeaktionen. Die Mausposition bestimmt den Einfügeort. Klick außerhalb und Escape schließen ohne Änderung, auch innerhalb der Zeichenfläche.
 - [ ] Die Leiste folgt beim Zoomen und Verschieben der Auswahl. Sie bleibt im Fenster, weicht am Rand aus und verdeckt weder das aktive Element noch seine Anschlüsse.
 - [ ] Textkarte, Haftnotiz und Form sind ineinander umwandelbar. Text, Farbe, Position und Verbindungen bleiben erhalten. Die Umwandlung ist rückgängig zu machen.
 - [ ] Die Typ- und Formmenüs der Iconleiste sind einspaltige Listen mit kleinen Umrissen, Namen und aktueller Auswahl. Das Menü öffnet beim Auslöser und weicht an Fensterrändern aus.
