@@ -28,5 +28,7 @@
 - [ ] Nur „Nachgewiesen“ ist anfangs zusammengefasst. Die Zählung trennt die drei Zustände und stimmt mit den aufklappbaren Kriterien überein (Q36, Q38).
 - [ ] Nach einer Rückgabe führt der Einstieg direkt zur [Wiederprüfung](12-wiederpruefung.md). Der ursprüngliche Auftrag bleibt zugänglich (Q43, Q44).
 - [ ] Die Übersicht entsteht aus demselben Prüfstand wie die Kriterienliste. Von Befunden, zusätzlichen Änderungen und Rückfragen gelangt man zum passenden Detail (Q49).
+- [ ] Auf der Abnahmeseite ist genau eine zum Zustand passende Handlung hervorgehoben (Q53). Bei einer offenen Abweichung, ausstehenden Antwort oder ungeklärten Korrektur bleibt „Abnehmen“ nachrangig.
+- [ ] Gemeinsame Ursachen sind gebündelt. Die einzelnen Befunde bleiben vollständig erreichbar. Der Balken ist eine Anzeige, die Tastatur erreicht die nächste Handlung ohne einen Tabstopp pro Kriterium (Q54).
 
 ## Comments

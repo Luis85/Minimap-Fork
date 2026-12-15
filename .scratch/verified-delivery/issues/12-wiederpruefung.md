@@ -16,5 +16,7 @@
 - [ ] Der Nutzer gelangt von einer Beanstandung zum ursprünglichen Bezug und zur Korrektur. Er kann die Erledigung einzeln oder gesammelt bestätigen.
 - [ ] Tests decken mehrere Rückgaben, eine verspätete Antwort und einen fehlenden Vergleichsstand ab.
 
+- [ ] Die Wiederprüfung benennt die Zahl ausstehender Bestätigungen und zeigt pro Korrektur Beanstandung, geändertes Verhalten und den direkten Prüfweg. Persönliche Dateisichtung und optionale Vorschläge sind nachgeordnet (Q53, Q54).
+- [ ] Nach einer Bestätigung erreicht die Tastatur direkt die nächste Korrektur. Die letzte Einzel- oder Sammelbestätigung lässt sich rückgängig machen.
 
 ## Comments

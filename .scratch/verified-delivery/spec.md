@@ -10,7 +10,7 @@ Agenten liefern schnell, aber ob ein Ergebnis stimmt, kostet den Menschen am mei
 
 Seit 2026-12-14 ist der Bereich ein Feature des Epics **Prüfen und Abnehmen** und dort der führende Bereich: Grilling und Clickdummy für das ganze Epic stehen hier (Tickets 01 und 02). Die Ansicht der Änderungen (G03, G04) ist in den Bereich [Änderungen prüfen](../aenderungen-pruefen/spec.md) gezogen, die Übersicht über alles, was auf eine Prüfung wartet, in die [Prüfliste](../pruefliste/spec.md).
 
-Stand 2026-12-15. Die Entscheidungen Q1–Q52 bilden die Grundlage für den [Clickdummy](issues/02-clickdummy-prueffluss.md). Runde 12 erprobt die Ergebnisse der [Nutzerforschung](research/nutzerabnahme/bericht.md). Die Abnahme des Clickdummys steht aus.
+Stand 2026-12-15. Die Entscheidungen Q1–Q54 bilden die Grundlage für den [Clickdummy](issues/02-clickdummy-prueffluss.md). Runde 12 erprobt die Ergebnisse der [Nutzerforschung](research/nutzerabnahme/bericht.md). Runde 13 ordnet die Prüfung nach der nächsten Entscheidung. Die Abnahme des Clickdummys steht aus.
 
 ## Das Epic auf einen Blick
 
@@ -141,6 +141,13 @@ Herleitung und Wortlaut in [01](issues/01-umfang-klaeren.md) unter „Comments�
 - **Q50** Die visuelle Prüfung bietet „Nebeneinander“, „Überlagerung“ mit verschiebbarem Regler und „Unterschiede“ mit hervorgehobenen Abweichungen. Der Prüftab macht die Umsetzung interaktiv zugänglich (Q37).
 - **Q51** Vor Abnahme und Rückgabe zeigt Minimap ausstehende Antworten mit Empfänger und Wartezeit. Der Nutzer kann abwarten, die Frage öffnen oder bewusst trotzdem entscheiden. Eine spätere Antwort gehört zur damaligen Prüfung und verändert die abgeschickte Rückgabe nicht.
 - **Q52** Ein Klick auf „Abnehmen“ genügt, wenn alle vereinbarten Prüfungen erfolgreich, alle Kriterien nachgewiesen und weder unbestätigte Zusatzänderungen noch offene Beanstandungen oder Rückfragen vorhanden sind. Die Abnahme lässt sich kurzzeitig rückgängig machen. Bei Abweichungen bleibt die bewusste Bestätigung erhalten. Nur ein Mensch schließt das Ticket (Q4).
+
+### Clickdummy, Runde 13 · Entscheidungen in den Vordergrund (2026-12-15)
+
+- **Q53** Der aktuelle Zustand bestimmt die hervorgehobene Handlung auf der Abnahmeseite. Abweichungen führen zum Vergleich, ein geänderter Stand zum Standvergleich und den zulässigen erneuten Prüfungen. Bei ausstehender Antwort führt der Weg zum Chat, bei Nacharbeit zur nächsten Korrektur. Ein Schutzverstoß hebt „Zurückgeben …“ hervor. „Abnehmen“ erhält erst bei vollständiger Klärung Vorrang (Q52). Beide Entscheidungen bleiben für den Menschen erreichbar.
+- **Q54** Direkt sichtbar sind der Auftrag, das Review-Urteil, offene Entscheidungen und relevante Abweichungen. Die Abnahme fasst erfolgreiche Nachweise, den Prüfplan, die persönliche Dateisichtung und optionale Vorschläge hinter aufklappbaren Überschriften zusammen. Ein gemeinsamer Grund für veraltete Belege erscheint einmal. Jede einzelne Prüfung bleibt erreichbar. Der Fortschrittsbalken zeigt den Stand ohne zusätzliche Tabstopps.
+
+Bei mehreren gleichzeitigen Befunden erprobt der Entwurf die Reihenfolge Schutzverstoß, geänderter Auftrag, fehlender oder veralteter Stand, offene Rückfrage, laufende Prüfung, Korrekturen und weitere Befunde. Die übrigen offenen Punkte bleiben sichtbar. Die Reihenfolge ist ein Vorschlag für den Nutzertest.
 
 ## Runde 12 · Was wir mit Nutzern prüfen wollen
 

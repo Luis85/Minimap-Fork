@@ -1064,23 +1064,18 @@ small.check-hint {
   .note-group .line-note .chat-link { justify-self: end; margin-bottom: 4px; }
 }
 /* Prüfstand, Gegenprüfung und Wiederprüfung, Q33–Q52 */
-.audit { margin: 6px 0 16px; }
-.audit-top, .audit-links, .compare-tools, .compare-labels, .compare-tools .actions, .note-handling, .note-state, .demo-states {
+.audit-links, .compare-tools, .compare-labels, .compare-tools .actions, .note-handling, .note-state, .demo-states {
   display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px;
 }
-.audit-top, .audit-links, .compare-tools, .note-state, .proof-facts dt { color: var(--muted); font-size: var(--text-m); }
-.audit-top h2 { margin: 0; font-size: var(--text-l); color: var(--text); }
-.audit-top .inline-link, .recheck .inline-link { margin-left: auto; }
+.audit-links, .compare-tools, .note-state, .proof-facts dt { color: var(--muted); font-size: var(--text-m); }
+
 .audit-links { gap: 4px 18px; }
 .audit-links button, .inline-link { display: inline-flex; gap: 4px; align-items: center; background: none; border: 0; padding: 3px 0; color: var(--accent); font: inherit; cursor: pointer; }
 .audit-links button { color: var(--text); }
 .inline-link:hover, .audit-links button:hover { color: var(--accent); text-decoration: underline; }
 .audit-links .ui-icon { width: 14px; height: 14px; }
 .audit-meter { display: flex; gap: 3px; margin: 9px 0; }
-.audit-meter button { padding: 0; border: none; cursor: pointer; position: relative; }
-.audit-meter button::before { content: ''; position: absolute; inset: -6px 0; }
-.audit-meter button:hover { outline: 1px solid var(--text); outline-offset: 2px; }
-.audit-meter :where(i,button) { flex: 1; background: var(--line-strong); height: 5px; border-radius: var(--radius-s); }
+.audit-meter i { flex: 1; background: var(--line-strong); height: 5px; border-radius: var(--radius-s); }
 .audit-meter .ok { background: var(--accent); }
 .audit-meter .running { background: var(--blue); }
 .audit-meter .failed { background: var(--red); }
@@ -1098,9 +1093,6 @@ small.check-hint {
 .review-page details.passed { margin: 0; }
 .review-page details.passed > summary { padding: 14px 0; font-weight: 600; color: var(--text); border-bottom: 1px solid var(--line); }
 .review-page .review-context { position: static; margin-bottom: 12px; }
-.review-page .recheck { padding-block: 8px 12px; border-bottom: 1px solid var(--line); }
-.recheck .section-head { border: 0; }
-.recheck .compact { margin-top: 6px; }
 .note-state { margin: 4px 0; font-size: var(--text-s); }
 .note-handling { padding: 4px 6px; gap: 4px 8px; }
 .note-handling .note-state { flex-direction: column; align-items: start; }
@@ -1168,11 +1160,8 @@ small.check-hint {
 }
 .risk-row:disabled { cursor: default; }
 
-.review-page .audit { margin-bottom: 12px; }
-.audit-top .resume-link { margin-left: auto; font-size: var(--text-m); }
-.audit-top .resume-link + span:empty { display: none; }
-.audit-top .resume-link ~ .inline-link { margin-left: 0; }
-.audit-top .ui-icon, .criterion-copy .inline-link .ui-icon, .file-lens .ui-icon { width: 14px; height: 14px; }
+
+.criterion-copy .inline-link .ui-icon, .file-lens .ui-icon { width: 14px; height: 14px; }
 .criterion-copy .inline-link { min-height: 24px; }
 .review-page .review-context .brief { align-self: start; }
 .risk-list { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); margin: 0 0 12px; border-block: 1px solid var(--line); }
@@ -1182,7 +1171,7 @@ small.check-hint {
 .risk-row > strong { grid-column: 2; color: var(--text); font-weight: 600; }
 .risk-row > .ui-icon { grid-row: 1 / 3; width: 16px; height: 16px; }
 .risk-row > .ui-icon:last-child { grid-column: 3; }
-.audit-top .guard-failure, .risk-row.failed strong, .risk-row.failed > .ui-icon:first-child { color: var(--red); }
+.risk-row.failed strong, .risk-row.failed > .ui-icon:first-child { color: var(--red); }
 .risk-row.running strong { color: var(--blue); }
 .test-change { display: grid; gap: 1px; border-radius: var(--radius-s); overflow: hidden; }
 .test-change code { font: var(--text-s)/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; padding: 6px 10px; }
@@ -1213,8 +1202,6 @@ small.check-hint {
   .diff-files .file-row { scroll-margin-block: 88px 4px; }
 }
 @container workflow (max-width: 720px) {
-  .audit-top .resume-link { margin-left: 0; }
-  .audit-top .resume-link ~ .inline-link { margin-left: auto; }
   .risk-row { padding-inline: 8px; gap: 2px 6px; }
 }
 @container workflow (max-width: 530px) {
@@ -1222,6 +1209,52 @@ small.check-hint {
   .risk-row + .risk-row { border: 0; border-top: 1px solid var(--line); }
   .risk-row > .ui-icon:last-child { grid-column: 3; }
 }
+/* Q53/Q54: Der obere Bereich zeigt eine Entscheidung und die zugehörigen Befunde. */
+.review-page .decision-heading, .review-page .round-context, .confirmation {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px;
+  font-size: var(--text-m); color: var(--muted);
+}
+.review-page .decision-heading { margin-top: 16px; }
+.decision-heading h2 { margin: 0; font-size: var(--text-l); line-height: 1.4; color: var(--text); }
+.decision-heading .guard-failure { color: var(--red); }
+.decision-heading .button { margin-left: auto; }
+.review-page .audit-meter { margin: 10px 0 2px; }
+.review-page details.fold-block { margin: 0; border-bottom: 1px solid var(--line); }
+.review-page .fold-block > summary { padding: 12px 0; }
+.review-page .fold-block > summary:hover { color: var(--text); }
+.review-page .fold-block.passed > summary { border: 0; }
+.review-page .fold-block .audit-links { padding-block: 4px 12px; }
+.review-page .fold-block .suggestion { border: 0; padding-top: 0; }
+.review-page .round-context { padding: 7px 0; border-bottom: 1px solid var(--line); }
+.confirmation { padding: 8px 0; color: var(--text); }
+.review-page .review-criteria .evidence { color: var(--muted); }
+.review-page .review-criteria .inline-link { gap: 2px; }
+.review-page .review-criteria .inline-link .ui-icon { width: 12px; }
+.review-criteria .button.primary { min-height: 32px; }
+.review-page .review-criteria .proof-word { white-space: normal; }
+.review-page .review-criteria .proof-word svg { flex-shrink: 0; }
+.review-page .fold-block .review-criteria li:last-child { border-bottom: 0; }
+@container workflow (max-width: 820px) {
+  .review-page .decision-heading { margin-top: 10px; }
+  .review-page .review-criteria .evidence { gap: 3px 9px; }
+  .review-page .review-criteria .proof-entry { flex-basis: 100%; }
+}
+@container workflow (min-width: 430px) and (max-width: 599px) {
+  .review-page .review-criteria li { display: grid; grid-template-columns: minmax(0,1fr) max-content; gap: 2px 10px; }
+  .review-page .review-criteria li .criterion-copy { grid-column: 1; grid-row: 2; }
+  .review-page .review-criteria li > .compact { grid-column: 2; grid-row: 1 / span 2; align-self: center; min-width: 0; }
+}
+@container workflow (max-width: 429px) {
+  .review-page .review-criteria li { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 4px; }
+  .review-page .review-criteria li .criterion-copy { grid-column: 1 / -1; grid-row: 2; }
+  .review-page .review-criteria li > .compact { grid-column: 2; grid-row: 1; min-width: 0; }
+}
+@media (max-height: 580px) {
+  .review-page .decision-heading { margin-top: 6px; }
+  .review-page .review-context { margin-bottom: 6px; }
+  .review-page .review-criteria li { padding-block: 7px; }
+}
+
 </style>
 </head>
 <body>
@@ -1267,7 +1300,7 @@ small.check-hint {
   </header>
   <div class="proto-body">
     <h2>Prüffluss · #03</h2>
-    <div class="demo-states"><button class="button" data-scenario="">Erstprüfung</button><button class="button" data-scenario="incident">Unerwartete Zustellung</button><button class="button" data-scenario="diff=0&files&topics">Nach Anforderung</button><button class="button" data-scenario="again&diff=0&unseen&files">Weiterprüfen</button><button class="button" data-scenario="checking">Prüfungen laufen</button><button class="button" data-scenario="drift">Auftrag geändert</button><button class="button" data-scenario="compare">Entwurfsvergleich</button><button class="button" data-scenario="waiting">Rückfrage offen</button><button class="button" data-scenario="again">Wiederprüfung</button><button class="button" data-scenario="ready">Alles nachgewiesen</button></div>
+    <div class="demo-states"><button class="button" data-scenario="">Erstprüfung</button><button class="button" data-scenario="incident">Unerwartete Zustellung</button><button class="button" data-scenario="diff=0&files&topics">Nach Anforderung</button><button class="button" data-scenario="again&diff=0&unseen&files">Weiterprüfen</button><button class="button" data-scenario="commit&open">Veralteter Stand</button><button class="button" data-scenario="checking">Prüfungen laufen</button><button class="button" data-scenario="drift">Auftrag geändert</button><button class="button" data-scenario="compare">Entwurfsvergleich</button><button class="button" data-scenario="waiting">Rückfrage offen</button><button class="button" data-scenario="again">Wiederprüfung</button><button class="button" data-scenario="ready">Alles nachgewiesen</button></div>
     <p>Simulierte Prüfungen und Freigaben. Der Wechsel lädt das Beispiel neu.</p>
     <p>Fünf Tickets aus diesem Repo (zwei echte, drei aus dem Epic selbst), Belege, Diffs und Sessions erfunden. Nichts wird gespeichert.</p>
     <h2>Daten</h2>
@@ -1636,7 +1669,7 @@ function reset() {
     clean:false, drift:false, agreed:false, auto:true, depth:1, manual:false, local:false, events:[],
     repeated:{}, reviewChecks:{}, busy:{}, rounds:{}, revised:{}, undo:null, allProofs:false, scopeAccepted:false,
     chats: {}, chat: null, linked: {}, fileQuery: '', books: {}, bookOpen: false, currentStep: -1, stepQuery: '', pending: false,
-    backlogTop: 0, lastFile: 0, notesOpen: false, filesHidden: null, moved: {}, rework: {}, returned: {}, log: []
+    backlogTop: 0, notesOpen: false, filesHidden: null, moved: {}, rework: {}, returned: {}, log: []
   }
   for (const i of [1,2]) {
     const file = FILES[i]
@@ -1709,7 +1742,7 @@ function proofFor(t, i) {
     return { state: !b ? 'missing' : b.sha === wt.head ? 'reported' : 'stale', source: b ? 'Umsetzung' : 'Kein Beleg', text: b?.text ?? '', sha: b?.sha }
   }
   const [name, expected, method, file] = CHECKS[i]
-  const repeated = S.repeated[key] === wt?.head && !wt?.open
+  const repeated = !!wt && S.repeated[key] === wt.head && !wt.open
   const corrected = fixed(t)
   const reused = !repeated && !!S.revised[t.id] && [0,1,3,5,7,9].includes(i) && !S.opts.commit && !wt?.open
   let state = 'ok'
@@ -1854,14 +1887,6 @@ function groupedFiles(files) {
 function matchesReading(file) {
   return (!S.unseenOnly || !seen(file)) && (S.topic===null || topicOf(file)===S.topic)
 }
-function resumeReview() {
-  const files = allFiles()
-  const changed = files.findIndex((f)=>readingState(f)==='changed')
-  const last = files.findIndex((f)=>fileKey(f)===S.readingAt)
-  const next = last < 0 ? -1 : files.findIndex((f,i)=>i>=last && !seen(f))
-  const resume = changed >= 0 ? changed : next >= 0 ? next : files.findIndex((f)=>!seen(f))
-  openFiles({index: Math.max(0,resume), unseenOnly:resume>=0})
-}
 function openFiles({index,unseenOnly=false,topic=null,byTopic=false}) {
   Object.assign(S,{fileQuery:'',unseenOnly,topic,byTopic,notesOpen:false,bookOpen:false,mode:'diff'})
   if (byTopic) S.filesHidden=false
@@ -1882,7 +1907,7 @@ function readingLink(t) {
   if (!t.main || !changesOf(t).files) return ''
   const remaining = unseen()
   const changed = remaining.filter((f)=>readingState(f)==='changed').length
-  return `<button class="inline-link resume-link" data-resume>${remaining.length ? 'Weiterprüfen' : 'Alle Dateien gesehen'}${icon('arrow')}</button>
+  return `<button class="inline-link resume-link" data-resume>${remaining.length ? 'Weiterprüfen' : 'Letzte Datei'}${icon('arrow')}</button>
     <span>${remaining.length ? remaining.length+' ungesehen' : ''}${changed ? ' · davon '+changed+' erneut geändert':''}</span>`
 }
 function relatedLink(t, i) {
@@ -1890,14 +1915,14 @@ function relatedLink(t, i) {
   const topic = fileTopics.findIndex((g)=>g.criteria.includes(i))
   if (topic===-1) return ''
   const count = allFiles().filter(f=>topicOf(f)===topic).length
-  return `<button class="inline-link" data-topic="${topic}">${plural(count,'Datei','Dateien')} ${icon('right')}</button>`
+  return `<button class="inline-link" data-topic="${topic}" aria-label="${count} Dateien · ${esc(CHECKS[i][0])}">${plural(count,'Datei','Dateien')} ${icon('right')}</button>`
 }
 
 /* Zusätzliche Prüfungen stehen neben dem Auftrag und zählen nicht als weitere Kriterien. */
 function sideEffect(t) { return t.main && S.incident && !S.revised[t.id] }
 function guardState(t) {
   const wt = worktreeOf(t)
-  if (!wt || S.opts.nobase || wt.open || S.opts.commit) return 'unknown'
+  if (!wt || S.opts.nobase || wt.open || (S.opts.commit && S.guardHead !== wt.head)) return 'unknown'
   if (S.guardRunning) return 'running'
   return sideEffect(t) ? 'failed' : 'ok'
 }
@@ -1970,7 +1995,11 @@ function suggestion(t) {
 }
 function researchAction(t,d,close) {
   if (!t.main) return false
-  if ('resume' in d) resumeReview()
+  if ('resume' in d) continueReading()
+  else if ('changedFile' in d) {
+    const changed = allFiles().flatMap((f,i)=>readingState(f)==='changed'?[i]:[])
+    openFiles({index:changed.find((i)=>i>S.diff) ?? changed[0] ?? 0,unseenOnly:true})
+  }
   else if ('topic' in d) {
     close()
     const topic = +d.topic
@@ -1985,16 +2014,19 @@ function researchAction(t,d,close) {
   else if ('repeatGuard' in d) {
     close()
     const state=S
+    const head=worktreeOf(t)?.head
     S.guardRunning=true
     render()
     setTimeout(()=>{
       if (state!==S) return
       S.guardRunning=false
-      if (S.ticket===t.id && S.diff===null && !S.notesOpen && !S.bookOpen && !S.chat) render()
+      if (worktreeOf(t)?.head===head && !S.opts.open) S.guardHead=head
+      if (S.ticket===t.id) refreshReview()
     },1100)
   }
   else if (d.finding) { close(); flagFinding(t,d.finding) }
   else if (d.suggest) {
+    S.suggestionOpen=true
     S.suggestion=d.suggest
     if (d.suggest==='include') {
       const n={id:'n'+crypto.randomUUID(),ticket:t.id,finding:'suggestion',text:'Zuletzt verwendete Dateifilter speichern.'}
@@ -2104,102 +2136,278 @@ function backlogPage() {
 }
 
 /* Eigene Prüfseite (verified-delivery/04) */
-function criterionRow(t, c, i, s) {
+/* Q53/Q54: Eine Entscheidung hat Vorrang. Ein Hinweis allein bestätigt kein Kriterium. */
+function decisionFor(t, s) {
+  const phase = columnOf(t)
+  const ready = openNotes(t).filter(n => noteState(n) === 'ready')
+  const stale = s.states.filter(x => x === 'stale').length
+  const guard = t.main ? guardState(t) : 'ok'
+  const first = s.states.findIndex(x => !['ok','running','stale'].includes(x))
+  const pending = pendingOf(t)
+  const unavailable = !worktreeOf(t) || (t.main && S.opts.nobase)
+  const stage = (primary, title) => ({ primary, title, ready, stale, pending, guard, unavailable })
+  if (phase === 'closed') return stage('closed', 'Ticket abgenommen')
+  if (phase === 'build') return stage('work', S.rework[t.id] ? 'Nacharbeit läuft' : 'Zurückgegeben')
+  if (guard === 'failed') return stage('return', 'Schutzbedingung verletzt')
+  if (changedBrief(t)) return stage('brief', 'Auftrag geändert')
+  if (unavailable) return stage('return', changesOf(t).word ?? 'Prüfstand unbekannt')
+  if (stale) return stage('stale', 'Prüfstand geändert')
+  if (guard==='unknown') return stage('guard','Schutzbedingung ungeprüft')
+  if (pending.length) return stage('chat', pending.length === 1 ? 'Antwort steht aus' : 'Antworten stehen aus')
+  if (s.running || guard === 'running') return stage('plan', 'Prüfung läuft')
+  if (ready.length) return stage('correction', ready.length === 1
+    ? '1 Korrektur wartet auf deine Bestätigung' : ready.length + ' Korrekturen warten auf deine Bestätigung')
+  if (first >= 0) return stage(t.main ? 'criterion-' + first : 'return', 'Offene Punkte')
+  if (outside(t)) return stage('scope', 'Änderung ohne Zuordnung')
+  if (openNotes(t).length) return stage('notes','Offene Prüfnotizen')
+  if (t.main && S.depth === 2 && S.manual !== worktreeOf(t)?.head) return stage('manual','Fachliche Bestätigung fehlt')
+  if (concerns(t).length) return stage('return', 'Klärungsbedarf')
+  return stage('accept', 'Bereit zur Abnahme')
+}
+function actionButton(decision, key, attr, label) {
+  return `<button type="button" class="button compact${decision.primary === key ? ' primary' : ''}" ${attr}>${label}</button>`
+}
+function criterionRow(t, c, i, s, decision) {
   const b = s.proofs[i]
-  const visual = t.main && i === 2
-  return `<li data-row="${i}">${reviewStatus(s.states[i])}
+  const state = s.states[i]
+  const visual = i === 2 && state === 'failed'
+  const test = i === 6 && !fixed(t) && state === 'missing'
+  const action = visual ? 'data-compare' : test ? 'data-test-change' : `data-repeat="${i}"`
+  const label = visual ? 'Vergleichen' : test ? 'Test prüfen' : i === 5 ? 'Manuell prüfen' : 'Prüfen'
+  const canTest = t.main && !decision.unavailable && !worktreeOf(t)?.open &&
+    !['ok','running','unknown','stale'].includes(state) && columnOf(t)==='verify'
+  return `<li data-row="${i}">${reviewStatus(state)}
     <div class="criterion-copy">
       <p>${c.done ? '' : '<strong class="open-criterion">Offen</strong>'}${t.main ? `<strong>${esc(b.expected)}</strong>` : esc(c.label)}</p>
       <div class="evidence">
-        <span class="proof-entry"><span class="source">${esc(b.source)}</span>${esc(b.text)}
-        ${b.sha ? `<code>${esc(b.sha)}</code>` : ''}${b.carried ? ' · übernommen' : ''}</span>
-        ${t.main ? `<button class="inline-link" data-proof="${i}" aria-label="Kriterium und Prüfung öffnen · ${esc(b.name)}">Prüfung öffnen</button>` : ''}
+        <span class="proof-entry">${esc(b.text || b.source)}${b.carried ? ' · übernommen' : ''}</span>
+        ${t.main ? `<button class="inline-link" data-proof="${i}" aria-label="Nachweis öffnen · ${esc(b.name)}">${esc(b.source)} ${icon('right')}</button>` : ''}
         ${relatedLink(t,i)}
       </div>
     </div>
-    ${t.main && i===6 && !fixed(t) && changesOf(t).files ? '<button class="button compact" data-test-change>Test prüfen</button>' : t.main && s.states[i] !== 'ok' ? `<button class="button compact" ${visual ? 'data-compare' : `data-repeat="${i}"`} ${b.state === 'running' || b.state === 'unknown' ? 'disabled' : ''}>${visual ? 'Vergleichen' : b.state === 'running' ? 'Läuft …' : i === 5 ? 'Manuell prüfen' : 'Prüfen'}</button>` : ''}
+    ${canTest ? actionButton(decision,'criterion-'+i,action,label) : ''}
   </li>`
 }
-function evidenceRows(t, s) {
-  if (!s.total) return '<p class="review-text">Keine Abnahmekriterien</p>'
-  const criteria = criteriaOf(t)
-  const rows = criteria.map((c,i) => criterionRow(t,c,i,s))
-  const attention = rows.filter((_,i) => s.states[i] !== 'ok')
-  const passed = rows.filter((_,i) => s.states[i] === 'ok')
-  return `<section class="exceptions" aria-label="Abnahmekriterien">
-    ${attention.length ? `<div class="section-head"><h2>Zu prüfen</h2><span class="progress-count">${[s.issues && s.issues + ' mit Klärungsbedarf', s.reported && s.reported + ' gemeldet'].filter(Boolean).join(' · ')}</span></div>
-      <ul class="review-criteria">${attention.join('')}</ul>` : ''}
-    ${passed.length ? `<details class="passed" ${S.allProofs ? 'open' : ''}><summary>${passed.length} nachgewiesene ${passed.length === 1 ? 'Anforderung' : 'Anforderungen'}</summary>
-      <ul class="review-criteria">${passed.join('')}</ul></details>` : ''}
-  </section>`
+function correctionInfo(n) {
+  if (n.id === 'n1') return ['Dateimodus bleibt beim Wechsel erhalten', 'Vorher „Diff“ · jetzt „Datei“', 'Vergleichen']
+  if (n.id === 'n2') return ['Grenzfall für 5.001 Zeilen ergänzt', 'Erwartet und beobachtet · „Zu groß“', 'Test ansehen']
+  if (n.finding === 'guard') return ['Notiz ohne Zustellung gespeichert', 'Vorher 1 Zustellung · jetzt 0', 'Protokoll prüfen']
+  if (n.finding === 'test') return ['Test der Zeilenart wieder aktiv', 'Die Prüfung wurde zuvor übersprungen.', 'Test ansehen']
+  if (n.scope) return ['Lockdatei aus dem Diff entfernt', 'package-lock.json', 'Änderung prüfen']
+  return [n.text, 'Korrektur gemeldet · Beleg offen', 'Notiz prüfen']
 }
-function auditSummary(t, s) {
-  if (!s.total) return ''
-  const pending = pendingOf(t).length
-  const notes = openNotes(t)
-  const ch = changesOf(t)
-  const verified = s.proofs.filter((p) => p.state === 'ok' && p.source === 'Unabhängige Review').length
-  return `<section class="audit" aria-label="Prüfstand">
-    <div class="audit-top">
-      ${t.main && guardState(t)==='failed'
-        ? `<h2 class="guard-failure">Schutzbedingung verletzt</h2><span>${s.ok} von ${s.total} Kriterien nachgewiesen</span>`
-        : `<h2>${s.ok} von ${s.total} nachgewiesen</h2>`}
-      ${s.running ? `<span role="status">${s.running} in Prüfung</span>` : ''}
-      ${verified ? `<span>${verified} unabhängig geprüft</span>` : ''}
-      ${readingLink(t)}
-      ${t.main ? '<button class="inline-link" data-plan>Prüfplan</button>' : ''}
+function correctionRow(n, index, decision) {
+  const [title, detail, action] = correctionInfo(n)
+  return `<li><span class="proof-word">Korrektur ${index+1}</span><div class="criterion-copy">
+    <p><strong>${esc(title)}</strong></p><div class="evidence">${esc(noteAddress(n))} · ${esc(detail)}</div>
+  </div>${actionButton(decision,index ? 'next' : 'correction',`data-correction="${n.id}"`,action)}</li>`
+}
+function issueRow(state, title, detail, action = '') {
+  return `<li><span class="proof-word ${state==='Verstoß'?'failed':''}">${state}</span>
+    <div class="criterion-copy"><p><strong>${esc(title)}</strong></p>
+    ${detail ? `<div class="evidence">${esc(detail)}</div>` : ''}</div>${action}</li>`
+}
+function reviewDecisions(t,s,d) {
+  const round = lastRound(t)
+  const active = columnOf(t)==='verify'
+  const wt = worktreeOf(t)
+  const button = (key,attr,label) => actionButton(d,key,attr,label)
+  const criteria = criteriaOf(t)
+  const list = (items) => `<ul class="review-criteria">${items.join('')}</ul>`
+  const rows = criteria.map((c,i) => criterionRow(t,c,i,s,d))
+  const passed = rows.filter((_,i)=>s.states[i]==='ok')
+  const grouped = d.unavailable || !active
+  const open = rows.filter((_,i)=>s.states[i]!=='ok' && (grouped || s.states[i]==='stale'))
+  const decisions = []
+  if (active) {
+    if (d.guard==='failed') decisions.push(issueRow('Verstoß','Beim Speichern einer Notiz wurde ein Agent angesprochen.',
+      'Erwartet 0 · beobachtet 1 Zustellung',button('guard','data-guard','Protokoll prüfen')))
+    if (changedBrief(t)) decisions.push(issueRow('Auftrag','1 geändert · 1 hinzugefügt · 1 entfernt','Abweichung vom vereinbarten Stand',button('brief','data-brief','Auftrag vergleichen')))
+    if (d.unavailable) decisions.push(issueRow('Unbekannt','Kein verlässlicher Vergleich möglich','Die Kriterien bleiben einzeln einsehbar.'))
+    else if (d.stale) decisions.push(issueRow('Veraltet',plural(d.stale,'Nachweis bezieht sich auf den früheren Stand','Nachweise beziehen sich auf den früheren Stand'),
+      `Geprüft ${HEAD} · jetzt ${wt.head}${wt.open?' · offene Änderungen':''}`,button('stale','data-stand','Stand vergleichen')))
+    if (d.guard==='unknown' && !d.unavailable && !d.stale) decisions.push(issueRow('Ungeprüft','Speichern ohne Zustellung','',button('guard','data-repeat-guard','Erneut prüfen')))
+    if (d.pending.length) {
+      const question = d.pending[0].text
+      decisions.push(issueRow('Wartet',question.length > 120 ? question.slice(0,117)+'…' : question,
+        pendingText(t),button('chat','data-linked-chat','Chat öffnen')))
+    }
+    if (s.running || d.guard==='running') decisions.push(issueRow('Läuft',plural(s.running + Number(d.guard==='running'),'Prüfung in Arbeit','Prüfungen in Arbeit'),'',button('plan','data-plan','Prüfplan öffnen')))
+    if (!d.stale && !d.unavailable) decisions.push(...d.ready.map((n,i)=>correctionRow(n,i,d)))
+    if (!grouped) decisions.push(...rows.filter((_,i)=>!['ok','running','stale'].includes(s.states[i])))
+    if (outside(t)) decisions.push(issueRow('Zusätzlich','package-lock.json','Keiner Anforderung zugeordnet',button('scope','data-scope','Begründung')))
+    if (t.main && S.depth===2 && wt && S.manual!==wt.head) decisions.push(issueRow('Manuell','Fachliche Prüfung',wt.head,button('manual','data-confirm-risk','Bestätigen')))
+    const remaining = openNotes(t).filter(n=>noteState(n)!=='ready')
+    if (remaining.length && (round || !decisions.length)) decisions.push(issueRow('Notizen',plural(remaining.length,'offene Prüfnotiz','offene Prüfnotizen'),'',button('notes','data-jump-notes','Notizen öffnen')))
+    if (!s.total) decisions.push(issueRow('Auftrag','Keine Abnahmekriterien',''))
+  }
+  const recheck = round && active
+  const heading = d.primary==='accept' && recheck ? 'Alle Korrekturen bestätigt' : d.title
+  const details = t.main && changesOf(t).files
+  const newMessages = round ? newAnswers(t) : 0
+  return `<section class="exceptions" aria-label="Entscheidung">
+    <div class="decision-heading" role="status"><h2 class="${d.guard==='failed'?'guard-failure':''}">${heading}</h2>
+      ${s.total ? `<span>${s.ok} von ${s.total} nachgewiesen</span>` : ''}
+      ${d.primary==='work' ? button('work','data-finish-work','Nacharbeit simulieren') : ''}
     </div>
-    <div class="audit-meter">${s.states.map((st,i)=> t.main
-      ? `<button class="${st}" data-proof="${i}" aria-label="${CHECKS[i][0]} · ${statusLabels[st]}" title="${CHECKS[i][0]} · ${statusLabels[st]}"></button>`
-      : `<i class="${st}" aria-hidden="true"></i>`).join('')}</div>
-    <div class="audit-links">
-      ${t.main && S.depth===2 && S.manual !== worktreeOf(t)?.head ? '<button data-confirm-risk>Fachlich bestätigen</button>' : ''}
-      ${t.main ? `<button data-brief>${changedBrief(t) ? 'Auftrag geändert' : 'Auftragsstand'} ${icon('right')}</button>` : ''}
-      ${ch.files && t.main ? `<button data-jump-file="0">${plural(ch.files, 'Datei', 'Dateien')} geändert ${icon('right')}</button>` : ''}
-      ${outside(t) ? `<button data-scope>${icon('warning')} 1 ohne Zuordnung</button>` : ''}
-      ${notes.length ? `<button data-jump-notes>${plural(notes.length,'offene Prüfnotiz','offene Prüfnotizen')} ${icon('right')}</button>` : ''}
-      <span data-pending>${pending ? `<button data-linked-chat>${icon('warning')} ${esc(pendingText(t))}</button>` : 'Keine offenen Rückfragen'}</span>
-    </div>
+    ${s.total ? `<div class="audit-meter" aria-hidden="true">${s.states.map(st=>`<i class="${st}"></i>`).join('')}</div>` : ''}
+    ${decisions.length ? list(decisions) : ''}
+    ${S.confirmed?.ticket===t.id && active ? undoConfirmation() : ''}
+    ${recheck ? `<div class="round-context">
+      <button class="inline-link" data-history>Rückgabe ${S.rounds[t.id].length} · ${esc(round.head)}</button>
+      ${details ? `<button class="inline-link" data-new-files>${plural(changedFiles(t).length,'Datei','Dateien')} geändert</button>` : ''}
+      ${newMessages ? `<button class="inline-link" data-linked-chat>${plural(newMessages,'neue Antwort','neue Antworten')}</button>` : ''}
+      ${d.ready.length && !d.stale && !d.unavailable ? '<button class="inline-link" data-jump-notes>Zu den Prüfnotizen</button>' : ''}
+    </div>` : ''}
+    ${open.length ? `<details class="fold-block"><summary>${open.length} Kriterien einzeln ansehen</summary>${list(open)}</details>` : ''}
+    ${passed.length ? `<details class="fold-block passed" ${S.allProofs?'open':''}><summary>${plural(passed.length,'nachgewiesene Anforderung','nachgewiesene Anforderungen')}</summary>${list(passed)}</details>` : ''}
+    ${t.main || round ? `<details class="fold-block more-checks"><summary>Prüfplan, Dateien und weitere Nachweise</summary>
+      <div class="audit-links">
+        ${t.main ? act('data-plan','Prüfplan') + act('data-brief','Auftragsstand') : ''}
+        ${details ? readingLink(t) + act('data-jump-file="0"','Alle Dateien') : ''}
+        ${round && !active ? act('data-history','Frühere Prüfstände') : ''}
+        ${round ? `<span>${s.proofs.filter(p=>p.carried).length} Belege übernommen</span>` : ''}
+      </div>
+      ${safeguards(t)}
+    </details>` : ''}
+    ${t.main && recheck ? `<details class="fold-block" ${S.suggestionOpen?'open':''} data-suggestion-block><summary>${S.suggestion==='include'?'Vorschlag zur Nacharbeit':S.suggestion==='later'?'1 Vorschlag vorgemerkt':'1 Vorschlag außerhalb des Auftrags'}</summary>${suggestion(t)}</details>` : ''}
   </section>`
 }
 function reviewOverview(t) {
   const verdict = verdictOf(t)
   const brief = SMALL_TEXT[t.id]?.b
   const s = proofSummary(t)
-  const round = lastRound(t)
-  const build = columnOf(t) === 'build'
-  const ready = ticketNotes(t).filter((n) => noteState(n) === 'ready')
-  const done = ticketNotes(t).filter((n) => noteState(n) === 'done')
-  const title = round ? build ? 'Nacharbeit' : 'Seit deiner letzten Prüfung' : ''
+  const d = decisionFor(t,s)
+  const build = columnOf(t)==='build'
   return `<div class="body"><div class="review-content">
-    ${round ? `<section class="recheck"><div class="section-head"><h2>${title}</h2><button class="inline-link" data-history>Rückgabe ${S.rounds[t.id].length} · ${esc(round.head)}</button></div>
-      <div class="audit-links">
-      <button data-jump-notes>${done.length} erledigt · ${ready.length} bereit · ${openNotes(t).length - ready.length} offen</button>
-      ${!build && t.main ? `<button data-new-files>${plural(changedFiles(t).length,'Datei','Dateien')} geändert</button>` : ''}
-      ${newAnswers(t) ? `<button data-linked-chat>${plural(newAnswers(t),'neue Antwort','neue Antworten')}</button>` : ''}
-      <span>${s.proofs.filter((p)=>p.carried).length} Belege übernommen</span>
-      </div>
-      ${build ? `<button class="button compact" data-finish-work>Nacharbeit simulieren</button>` : ''}
-      ${ready.length && !build ? '<button class="button compact" data-jump-notes>Korrekturen prüfen</button>' : ''}
-    </section>` : ''}
     ${brief || verdict ? `<div class="review-context">
       ${brief ? `<section class="brief"><h2>Auftrag</h2><p class="review-text">${esc(brief)}</p></section>` : ''}
       ${verdict ? `<section class="review-verdict"><h2>Review empfiehlt „${esc(verdict.word)}“ <time>${esc(verdict.when)}</time></h2>
         <p class="review-text">${esc(verdict.reason)}</p></section>` : ''}
     </div>` : ''}
-    ${auditSummary(t,s)}
-    ${safeguards(t)}
-    ${evidenceRows(t,s)}
-    ${suggestion(t)}
-    ${S.returned[t.id] ? `<details ${build ? 'open' : ''}><summary>Rückgabekommentar</summary><p class="review-text returned-note">${S.returned[t.id]}</p></details>` : ''}
+    ${reviewDecisions(t,s,d)}
+    ${S.returned[t.id] ? `<details class="fold-block" ${build ? 'open' : ''}><summary>Rückgabekommentar</summary><p class="review-text returned-note">${S.returned[t.id]}</p></details>` : ''}
     ${S.linked[t.id] ? '<button class="button quiet" data-linked-chat>Verknüpften Chat öffnen</button>' : ''}
-    ${t.main ? `<details><summary>Sessions und Kommentare</summary>
+    ${t.main ? `<details class="fold-block"><summary>Sessions und Kommentare</summary>
       <p>Diff-Ansicht bauen · frei${verdict ? ' · Review #03 · beendet' : ''}</p>
       <p>14.12.2026 · Umsetzung in diff-ansicht · npm run check grün</p>
       ${verdict ? `<p>Review: ${esc(verdict.word)} — ${esc(verdict.reason)}</p>` : ''}
     </details>` : ''}
   </div></div>`
 }
+
+function undoConfirmation() {
+  return `<div class="confirmation" role="status">${plural(S.confirmed.ids.length,'Korrektur bestätigt','Korrekturen bestätigt')}
+    <button class="inline-link" data-undo-confirm>Rückgängig</button></div>`
+}
+function confirmNotes(t, id) {
+  const items = ticketNotes(t).filter(n=>n.state==='ready' && (id==='all' || id===n.id))
+  if (!items.length || columnOf(t)!=='verify') return
+  S.confirmed = {ticket:t.id, ids:items.map(n=>n.id)}
+  for (const n of items) n.state='done'
+  render()
+  const next = app.querySelector('[data-correction], [data-resolve]:not([data-resolve="all"])')
+  const target = next ?? app.querySelector('[data-undo-confirm]') ?? app.querySelector('[data-review=overview]')
+  target?.focus()
+}
+function inspectCorrection(t, id) {
+  const n = ticketNotes(t).find(note=>note.id===id && note.state==='ready')
+  if (!n) return
+  const confirm = `<button class="button primary" type="button" data-resolve="${n.id}">Korrektur bestätigen</button>`
+  if (n.id === 'n1') { compareDialog(t,'side',confirm); return }
+  const [title,detail] = correctionInfo(n)
+  const file = n.id==='n2' ? 10 : n.finding==='test' ? 11 : -1
+  const lines = file<0 ? [] : allFiles()[file].diff.split('\n').filter(line=>line.startsWith('+'))
+  const evidence = n.finding==='guard' ? '<p class="detail">Inbox-Journal · 1 Chat · 0 Zustellungen</p>'
+    : file<0 ? '' : `<div class="test-change"><code class="added">${esc(lines.at(-1))}</code></div>`
+  inspection(title,`<dl class="proof-facts"><dt>Prüfnotiz</dt><dd>${esc(n.text)}</dd>
+    <dt>Bezug</dt><dd>${esc(noteAddress(n))}</dd><dt>Nacharbeit</dt><dd>${esc(detail)}</dd>
+    <dt>Stand</dt><dd>${esc(worktreeOf(t)?.head ?? 'unbekannt')}</dd></dl>${evidence}`,
+    (file>=0 ? act('data-jump-file="'+file+'"','Zum Diff') : '') + confirm)
+}
+function standDialog(t) {
+  const wt = worktreeOf(t)
+  const checks = proofSummary(t)
+  const stale = checks.states.flatMap((st,i)=>st==='stale'?[i]:[])
+  const automated = stale.filter(i=>i!==5)
+  const body = `<dl class="proof-facts"><dt>Letzter Nachweis</dt><dd>${esc(checks.proofs[stale[0]]?.sha)}</dd>
+    <dt>Aktueller Stand</dt><dd>${esc(wt.head)}</dd><dt>Offene Änderungen</dt><dd>${wt.open}</dd>
+    <dt>Veraltet</dt><dd>${stale.length} von ${checks.total} Nachweisen</dd></dl>
+    ${wt.open ? '<p class="detail">Erneute Prüfung nach Abschluss der offenen Änderungen</p>' : ''}
+    ${stale.includes(5) ? '<p class="detail">Manuell zu prüfen · Bedienbarkeit mit Tastatur und Screenreader</p>' : ''}`
+  const file = wt.open ? allFiles().findIndex(f=>f.open) : 0
+  inspection('Stand vergleichen',body,act('data-jump-file="'+file+'"',wt.open?'Offene Änderung ansehen':'Änderungen ansehen') +
+    (!wt.open && stale.includes(5) ? act('data-repeat="5"','Manuell prüfen') : '') +
+    (!wt.open && automated.length ? act('data-retry-stale','Automatische Prüfungen starten') : ''))
+}
+function reviewAction(t,d,close) {
+  if ('correction' in d) inspectCorrection(t,d.correction)
+  else if ('stand' in d) standDialog(t)
+  else if ('retryStale' in d) {
+    close()
+    runChecks(t,proofSummary(t).states.flatMap((st,i)=>st==='stale' && i!==5 ? [i] : []))
+  }
+  else if ('resolve' in d) {
+    close()
+    confirmNotes(t,d.resolve)
+  } else if ('undoConfirm' in d && S.confirmed?.ticket===t.id) {
+    for (const n of ticketNotes(t)) if (S.confirmed.ids.includes(n.id)) n.state='ready'
+    S.confirmed=null
+    render()
+    app.querySelector('[data-correction], [data-resolve]:not([data-resolve="all"])')?.focus()
+  } else return false
+  return true
+}
+function refreshReview() {
+  if (S.view!=='review' || !S.ticket) return
+  const t = ticketById(S.ticket)
+  const current = app.querySelector('.review-page .title-row .actions')
+  if (!current) return
+  current.innerHTML = reviewActions(t)
+  const area = app.querySelector('.review-page > .body:has(.review-content .exceptions)')
+  if (!area) return
+  const top = area.scrollTop
+  const expanded = [...area.querySelectorAll('details[open]')].map(e=>e.querySelector('summary')?.textContent)
+  const hadFocus = area.contains(document.activeElement)
+  area.outerHTML = reviewOverview(t)
+  const fresh = app.querySelector('.review-page > .body')
+  for (const section of fresh.querySelectorAll('details')) {
+    if (expanded.includes(section.querySelector('summary')?.textContent)) section.open=true
+  }
+  fresh.scrollTop = top
+  if (hadFocus) (fresh.querySelector('.primary') ?? current.querySelector('.primary'))?.focus()
+}
+function rememberReading() {
+  const view = app.querySelector('#diff-view')
+  if (!view || S.diff===null) return
+  const f=allFiles()[S.diff]
+  if (!f) return
+  S.reading = {
+    key:fileKey(f), version:fileVersion(f), index:S.diff, mode:S.mode, byTopic:S.byTopic,
+    topic:S.topic, fileQuery:S.fileQuery, unseenOnly:S.unseenOnly, filesHidden:S.filesHidden,
+    x:view.scrollLeft,y:view.scrollTop, list:app.querySelector('#diff-files').scrollTop
+  }
+}
+function continueReading() {
+  const position=S.reading
+  const files=allFiles()
+  const index=position ? files.findIndex(file=>fileKey(file)===position.key) : -1
+  if (index<0) {
+    openFiles({index:Math.max(0,files.findIndex(file=>!seen(file))),unseenOnly:files.some(file=>!seen(file))})
+    return
+  }
+  const {byTopic,topic,fileQuery,unseenOnly,mode,filesHidden}=position
+  Object.assign(S,{byTopic,topic,fileQuery,unseenOnly,mode,filesHidden,notesOpen:false,bookOpen:false})
+  selectFile(index)
+  const view=app.querySelector('#diff-view')
+  if (!view) return
+  if (fileVersion(files[index])===position.version) {
+    view.scrollTo(position.x,position.y)
+    app.querySelector('#diff-files').scrollTop=position.list
+  }
+  view.focus({preventScroll:true})
+}
+
 function noteAddress(n, full = false) {
   if (n.ticket) return 'Gesamtes Ticket'
   return `${full ? n.file : n.file.split('/').pop()}:${n.line} (${noteSide(n.kind)})`
@@ -2247,6 +2455,7 @@ function reviewNotes(notes, available) {
     <div class="notes-heading"><h2>Prüfnotizen</h2>
       ${editable && !draft ? `<button class="button" data-add-ticket-note>${icon('plus')} Ticketnotiz hinzufügen</button>` : ''}
     </div>
+    ${editable && S.confirmed?.ticket===S.ticket ? undoConfirmation() : ''}
     ${editable && notes.some((n)=>n.state==='ready') ? `<div class="batch">${act('data-resolve="all"','Alle Korrekturen bestätigen')}</div>` : ''}
     ${draft ? ticketNoteEditor(draft) : ''}
     ${ticketRows ? `<section class="note-group"><h3>${icon('ticket')} Gesamtes Ticket</h3><ul>${ticketRows}</ul></section>` : ''}
@@ -2307,7 +2516,7 @@ function stepInfo(step, index) {
     ${step.detail ? `<p>${esc(step.detail)}</p>` : ''}
     ${step.command ? `<code>${esc(step.command)}</code>` : ''}
     <div class="run-actions">
-      <label class="field"><span class="caption">Status</span><select data-step-status>${select}</select></label>
+      <label class="field"><span class="caption">Status · manuell</span><select data-step-status>${select}</select></label>
       ${step.command ? '<button class="button" data-copy-command>Befehl kopieren</button>' : ''}
       <button class="button" data-edit-step>Bearbeiten</button>
     </div>
@@ -2397,19 +2606,23 @@ function stepForm(edit) {
   requireCommand()
 }
 
+function reviewActions(t) {
+  const col = columnOf(t)
+  const active = col === 'verify'
+  const priority = decisionFor(t,proofSummary(t)).primary
+  const next = active ? null : reviewList()[0]
+  return active
+    ? `<button class="button${priority==='return'?' primary':''}" data-dialog="return">Zurückgeben …</button><button class="button${priority==='accept'?' primary':''}" data-dialog="accept">Abnehmen</button>`
+    : `<div class="result" role="status"><strong>${col === 'closed' ? 'Abgenommen · Closed' : 'Zurückgegeben · Build'}${col==='build' && S.rework[t.id] ? ' · Nacharbeit gestartet' : ''}</strong>
+       ${S.undo?.ticket === t.id ? act('data-undo','Rückgängig') : ''}
+       ${next ? `<button class="button" data-open-ticket="${esc(next.id)}">Nächstes Ticket ${icon('arrow')}</button>` : ''}</div>`
+}
 function reviewPage(t) {
   const wt = worktreeOf(t)
   const ch = changesOf(t)
   const notes = openNotes(t)
-  const col = columnOf(t)
-  const active = col === 'verify'
-  const failedGuard = t.main && guardState(t)==='failed'
-  const next = active ? null : reviewList()[0]
-  const actions = active
-    ? `<button class="button${failedGuard?' primary':''}" data-dialog="return">Zurückgeben …</button><button class="button${failedGuard?'':' primary'}" data-dialog="accept">Abnehmen</button>`
-    : `<div class="result" role="status"><strong>${col === 'closed' ? 'Abgenommen · Closed' : 'Zurückgegeben · Build'}${col==='build' && S.rework[t.id] ? ' · Nacharbeit gestartet' : ''}</strong>
-       ${S.undo?.ticket === t.id ? act('data-undo','Rückgängig') : ''}
-       ${next ? `<button class="button" data-open-ticket="${esc(next.id)}">Nächstes Ticket ${icon('arrow')}</button>` : ''}</div>`
+  const active = columnOf(t)==='verify'
+  const actions = reviewActions(t)
   const current = S.diff !== null ? 'changes' : S.notesOpen ? 'notes' : S.bookOpen ? 'runbook' : 'overview'
   const tab = (id, label) => `<button data-review="${id}" ${current === id ? 'aria-current="page"' : ''}>${label}</button>`
   const delta = ch.files ? `<span class="amount">${ch.files}</span><span class="delta"><span class="added">+${ch.add}</span> <span class="deleted">−${ch.del}</span></span>` : ''
@@ -2517,7 +2730,7 @@ function diffTable(f) {
     const sign = r.type === 'add' ? '＋' : r.type === 'del' ? '−' : ' '
     const kind = r.type === 'add' ? 'hinzugefügt' : r.type === 'del' ? 'entfernt' : 'unverändert'
     const selected = !f.open && S.editing?.file === f.path && S.editing.line === line && S.editing.kind === cls
-    html += `<tr class="line ${cls === 'add' ? 'added' : cls === 'del' ? 'removed' : 'context'} ${selected ? 'selected' : ''}"><td class="gutter">${f.open || columnOf(ticketById(S.ticket))!=='verify' ? '' : `<button type="button" class="add-note" data-add-note="${line}" data-kind="${cls}" aria-label="Prüfnotiz zu Zeile ${line} (${noteSide(cls)})" title="Prüfnotiz">${icon('plus')}</button>`}</td>
+    html += `<tr class="line ${cls === 'add' ? 'added' : cls === 'del' ? 'removed' : 'context'} ${selected ? 'selected' : ''}"><td class="gutter">${f.open || columnOf(ticketById(S.ticket))!=='verify' ? '' : `<button type="button" class="add-note" tabindex="-1" aria-keyshortcuts="ArrowDown ArrowUp Home End" data-add-note="${line}" data-kind="${cls}" aria-label="Prüfnotiz zu Zeile ${line} (${noteSide(cls)})" title="Prüfnotiz (↑/↓)">${icon('plus')}</button>`}</td>
       <td class="number">${r.o ?? ''}</td><td class="number">${r.n ?? ''}</td><td class="mark"><span aria-hidden="true">${sign}</span><span class="visually-hidden">${kind}</span></td><td class="code">${esc(r.text)}</td></tr>`
     if (selected) html += editorBox(line, S.editing.text)
     for (const n of notes.filter((n) => n.line === line && (n.kind ? n.kind === cls : cls !== 'del'))) {
@@ -2583,7 +2796,6 @@ function diffPane(t) {
   const idx = Math.min(S.diff ?? 0, files.length - 1)
   S.diff = idx
   const f = files[idx]
-  S.readingAt = fileKey(f)
   const seenCount = files.filter(seen).length
   const row = (x) => {
     const i = files.indexOf(x)
@@ -2613,6 +2825,7 @@ function diffPane(t) {
     </header>
     <div class="preview-actions">
         <button type="button" class="button files-toggle" data-files aria-controls="diff-files" aria-expanded="${!hidden}">Dateien<span class="file-filter-flag" hidden> · Filter</span> ${icon(hidden ? 'right' : 'down')}</button>
+        ${files.some((file)=>readingState(file)==='changed') ? '<button class="button" data-changed-file>Erneut geändert</button>' : ''}
         <span class="pos">${idx + 1} von ${files.length}</span>
         <button type="button" class="button square" data-step="-1" aria-label="Vorige Datei" title="Vorige Datei (Alt+↑)" ${idx === 0 ? 'disabled' : ''}>${icon('up')}</button>
         <button type="button" class="button square" data-step="1" aria-label="Nächste Datei" title="Nächste Datei (Alt+↓)" ${idx === files.length - 1 ? 'disabled' : ''}>${icon('down')}</button>
@@ -2686,7 +2899,7 @@ function chatTimeline(t, thread) {
         <header><span class="who">${esc(m.author)}</span><span class="kind">${esc(m.kind)}</span><time>${esc(m.when)}</time></header>
         ${m.source ? active ? `<button class="chat-source" data-chat-source="${m.noteId}">${esc(m.source)} ↗</button>` : `<span class="to">${esc(m.source)}</span>` : ''}
         <p>${esc(m.text)}</p>
-        ${active ? `<span class="to">${noteStates[noteState(active)]}</span>` : ''}
+        ${active ? `<span class="to">${noteStates[noteState(active)]}${noteState(active)==='open' ? ' · Nur gespeichert' : ''}</span>` : ''}
         ${m.agent ? `<span class="to">An ${esc(m.agent)} · ${m.answered ? 'erledigt' : 'wartet'}</span>` : ''}
       </article>`
     }).join('')}</div>
@@ -2700,11 +2913,6 @@ function chatTimeline(t, thread) {
 }
 function renderChat() {
   const id = S.chat
-  const status = app.querySelector('[data-pending]')
-  if (status && S.ticket) {
-    const t = ticketById(S.ticket)
-    status.innerHTML = pendingOf(t).length ? `<button data-linked-chat>${icon('warning')} ${esc(pendingText(t))}</button>` : 'Keine offenen Rückfragen'
-  }
   chatPane.hidden = !id
   document.querySelector('[data-answer-chat]').disabled = !S.chats[id]?.messages.some((m) => m.agent && !m.answered)
   chatLayout()
@@ -2745,6 +2953,7 @@ function sendChat() {
   thread.draft = ''
   logWrite(`.minimap/chats/${thread.id}/`, `Zustellung an ${esc(thread.agent)} · wartet`)
   renderChat()
+  refreshReview()
   chatPane.querySelector('textarea').focus()
 }
 function answerChat() {
@@ -2760,6 +2969,7 @@ function answerChat() {
     text: 'Ich habe den Prüfhinweis aufgenommen. Den aktualisierten Beleg ergänze ich bei der Nacharbeit.' })
   const y = timeline.scrollTop
   renderChat()
+  refreshReview()
   if (reading) chatPane.querySelector('.timeline').scrollTop = y
   const fresh = chatPane.querySelector('textarea')
   fresh.setSelectionRange(...selection)
@@ -2769,6 +2979,7 @@ function answerChat() {
 const app = document.getElementById('app')
 app.addEventListener('toggle', e => {
   if (e.target.matches('details.passed')) S.allProofs = e.target.open
+  if (e.target.matches('[data-suggestion-block]')) S.suggestionOpen = e.target.open
 },true)
 new ResizeObserver(showFilesState).observe(app)
 function render() {
@@ -2783,6 +2994,7 @@ function render() {
     app.innerHTML = reviewPage(t)
 
     applyFileFilter()
+    lineFocus(app.querySelector('#diff-view [data-add-note]'))
     if (S.bookOpen) app.querySelector('.run-step[aria-current]')?.scrollIntoView({ block: 'nearest' })
     app.querySelector('.file-row[aria-current]')?.scrollIntoView({ block: 'nearest' })
     return syncHash()
@@ -2832,6 +3044,16 @@ function renderLog() {
     ? S.log.map((l) => `<li><span class="file">${esc(l.file)}</span><pre>${l.text}</pre></li>`).join('')
     : '<li><p>Noch nichts. Gib ein Ticket zurück oder nimm es ab.</p></li>'
 }
+function lineFocus(target) {
+  const view = target?.closest('#diff-view')
+  if (!view) return
+  const previous = view.querySelector('[data-add-note][tabindex="0"]')
+  if (previous) previous.tabIndex = -1
+  target.tabIndex = 0
+}
+app.addEventListener('focusin', (event) => {
+  if (event.target.matches('[data-add-note]')) lineFocus(event.target)
+})
 function refreshDiff(focus) {
   const { scrollLeft, scrollTop } = document.getElementById('diff-view')
   const filesTop = document.getElementById('diff-files').scrollTop
@@ -2843,7 +3065,7 @@ function refreshDiff(focus) {
 }
 function openTicket(id) {
   if (S.view === 'backlog') S.backlogTop = app.querySelector('.body').scrollTop
-  Object.assign(S, { view: 'review', ticket: id, chat: null, diff: null, byTopic:false, topic:null, unseenOnly:false, notesTop: 0, fileQuery: '', editing: null, lastFile: 0, diffPosition: null, mode: 'diff', allProofs: false, notesOpen: false, bookOpen: false, currentStep: -1, stepQuery: '', pending: false })
+  Object.assign(S, { view: 'review', ticket: id, chat: null, diff: null, byTopic:false, topic:null, unseenOnly:false, notesTop: 0, fileQuery: '', editing: null, mode: 'diff', allProofs: false, notesOpen: false, bookOpen: false, currentStep: -1, stepQuery: '', pending: false })
   render()
   document.getElementById('ticket-title')?.focus({ preventScroll: true })
 }
@@ -2875,12 +3097,13 @@ document.addEventListener('click', (e) => {
   if (d.nav) {
     if (!['backlog', 'sessions'].includes(d.nav)) return
     const id = S.ticket
+    rememberReading()
     Object.assign(S, { view: d.nav, chat: null, ticket: null, diff: null, editing: null })
     render()
     if (d.nav === 'backlog' && id) app.querySelector(`[data-open-ticket="${CSS.escape(id)}"]`)?.focus({ preventScroll: true })
     return
   }
-  if (d.openTicket) { openTicket(d.openTicket); return }
+  if (d.openTicket) { rememberReading(); openTicket(d.openTicket); return }
   if (d.collapse || 'expand' in d) {
     const id = d.collapse
     S.backlogTop = app.querySelector('.body').scrollTop
@@ -2897,18 +3120,17 @@ document.addEventListener('click', (e) => {
   }
   if (d.review) {
     if (el.hasAttribute('aria-current')) return
-    if (S.diff !== null) {
-      S.lastFile = S.diff
-      const view = document.getElementById('diff-view')
-      S.diffPosition = view ? [view.scrollLeft, view.scrollTop] : null
-    }
+    rememberReading()
     if (S.notesOpen) S.notesTop = app.querySelector('.notes-body').scrollTop
+    if (d.review==='changes' && S.ticket===mainId && S.reading && changesOf(mainTicket()).files) {
+      continueReading()
+      return
+    }
     S.notesOpen = d.review === 'notes'
     S.bookOpen = d.review === 'runbook'
-    S.diff = d.review === 'changes' ? S.lastFile : null
+    S.diff = d.review === 'changes' ? 0 : null
     render()
     if (S.notesOpen) app.querySelector('.notes-body').scrollTop = S.notesTop ?? 0
-    if (S.diff !== null && S.diffPosition) document.getElementById('diff-view')?.scrollTo(...S.diffPosition)
     app.querySelector('.review-tabs [aria-current]')?.focus({ preventScroll: true })
     return
   }
@@ -3019,7 +3241,7 @@ document.addEventListener('click', (e) => {
     note?.querySelector('button')?.focus({ preventScroll: true })
     return
   }
-  if (d.dialog === 'return') { returnDialog(); return }
+  if (d.dialog === 'return') { rememberReading(); returnDialog(); return }
   if (d.dialog === 'accept') { acceptDialog(); return }
 })
 document.addEventListener('input', (e) => {
@@ -3144,6 +3366,14 @@ document.addEventListener('keydown', (e) => {
   if (e.target.closest('dialog')) return
   if (S.chat && (chatPane.contains(e.target) || overlayChat.matches)) {
     if (e.key === 'Escape') { e.preventDefault(); showChat(null) }
+    return
+  }
+  if (e.target.matches('[data-add-note]') && !e.altKey && ['ArrowDown','ArrowUp','Home','End'].includes(e.key)) {
+    e.preventDefault()
+    const lines = [...app.querySelectorAll('#diff-view [data-add-note]')]
+    const i = lines.indexOf(e.target)
+    const next = e.key==='Home' ? 0 : e.key==='End' ? lines.length-1 : i+(e.key==='ArrowDown' ? 1 : -1)
+    lines[next]?.focus()
     return
   }
   if (e.target.closest('#ticket-note-editor')) {
@@ -3381,12 +3611,7 @@ function runChecks(t, indices, independent = false) {
       }
     }
     if (independent && S.auto && !fixed(t)) track('finding')
-    if (S.view === 'review' && S.ticket === t.id && !S.notesOpen && !S.bookOpen && S.diff === null) {
-      const area = app.querySelector('.review-page > .body')
-      const top = area.scrollTop
-      area.outerHTML = reviewOverview(t)
-      app.querySelector('.review-page > .body').scrollTop = top
-    }
+    if (S.view === 'review' && S.ticket === t.id) refreshReview()
     else if (S.view === 'backlog') render()
   }, 1800)
 }
@@ -3404,12 +3629,12 @@ function historyDialog(t) {
     <details><summary>Chat zum Zeitpunkt der Rückgabe</summary>${r.chat.map((m)=>`<p><b>${esc(m.author)}</b> · ${esc(m.text)}</p>`).join('')}</details>
     <details><summary>Geprüfte Dateien</summary>${r.files.map((file)=>`<details><summary>${esc(file.path)}</summary><pre>${esc(file.diff ?? file.reason)}</pre></details>`).join('')}</details></details>`).join(''), '', true)
 }
-function compareDialog(t,mode='side') {
+function compareDialog(t,mode='side',confirm='') {
   S.comparison = {mode, split:50, current:1, view:'file', actual:fixed(t)?'file':'diff'}
   const box = inspection('Entwurf und Umsetzung', `<div class="compare-tools"><div class="segmented">
     ${[['side','Nebeneinander'],['slider','Überlagerung'],['difference','Unterschiede'],['studio','Prüftab']].map(([key,title])=>`<button type="button" data-layout="${key}">${title}</button>`).join('')}</div>
     <span>1280 × 900 · Dateivorschau</span></div>
-    <div id="compare-stage"></div>`,act('data-repeat="2"','Prüfung wiederholen'),true)
+    <div id="compare-stage"></div>`,act('data-repeat="2"','Prüfung wiederholen') + confirm,true)
   drawCompare(box,t)
 }
 function drawCompare(box,t) {
@@ -3441,6 +3666,7 @@ function drawCompare(box,t) {
 
 function snapshot(t,reason,chosen) {
   const chat = S.chats[t.id]?.messages ?? []
+  S.confirmed=null
   const round = clone({head: worktreeOf(t)?.head ?? 'unbekannt', reason, criteria: criteriaOf(t),
     checks:proofSummary(t), guard:t.main ? guardState(t) : null, notes:ticketNotes(t), files:t.main && changesOf(t).files ? allFiles() : [],
     messages:chat.length, chat, selected:chosen.map((n)=>n.id)})
@@ -3455,6 +3681,7 @@ function snapshot(t,reason,chosen) {
 }
 function finishWork(t, seed=false) {
   const prev = lastRound(t)
+  S.confirmed=null
   S.moved[t.id] = 'verify'
   S.revised[t.id] = (0xf6c81d1 + S.rounds[t.id].length).toString(16)
   for (const n of ticketNotes(t)) {
@@ -3489,6 +3716,7 @@ function noteAction(n) {
   return `<span class="note-state">${noteStates[st]}${st==='ready' && columnOf(ticketById(S.ticket))==='verify' ? act('data-resolve="'+n.id+'"','Bestätigen'):''}</span>`
 }
 function quickAccept(t,quick) {
+  S.confirmed=null
   const previous = S.moved[t.id]
   logWrite(ticketFile(t), '<span class="add">+ resolved_from: "ready-for-agent"\n+ **Status:** resolved</span>')
   S.moved[t.id]='closed'; S.diff=null; S.notesOpen=false; S.bookOpen=false; S.chat=null; S.editing=null
@@ -3523,7 +3751,7 @@ function checkAction(d,el) {
     return true
   }
   if (!t) return false
-  if (researchAction(t,d,close)) return true
+  if (reviewAction(t,d,close) || researchAction(t,d,close)) return true
   if ('layout' in d || 'sampleNext' in d || 'sampleReset' in d || 'sampleMode' in d) {
     const c=S.comparison
     if (d.layout) c.mode=d.layout
@@ -3577,10 +3805,6 @@ function checkAction(d,el) {
   else if ('confirmRisk' in d) { S.manual=worktreeOf(t)?.head ?? false; render() }
   else if ('finishWork' in d) {
     if (columnOf(t)==='build') finishWork(t)
-  }
-  else if ('resolve' in d) {
-    for (const n of ticketNotes(t)) if (n.state==='ready' && (d.resolve==='all'||d.resolve===n.id)) n.state='done'
-    render()
   }
   else return false
   return true
