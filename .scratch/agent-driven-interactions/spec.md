@@ -15,8 +15,8 @@ Ein Agent kann drei Navigationsentwürfe zeigen. Du markierst die Seitenleiste d
 - [Umsetzung in sieben Phasen](specs/umsetzung.md) mit einzeln prüfbaren Tickets
 - [Native Agenten-Sessions](specs/native-sessions.md) mit vorhandenen Antwortwegen, Grenzen und Prüffällen
 
-## Designprüfung vor der Umsetzung
+## Abgenommener Clickdummy
 
 [Zusammenhängenden Clickdummy öffnen](prototype/auswahlseiten/index.html) · [Prüfwege und Grenzen](prototype/auswahlseiten/README.md) · [Erster Variantenvergleich](prototype/auswahlseiten/clickdummy.html)
 
-Der Produktumfang ist im Grilling bestätigt. Die Designprüfung steht aus. Die Simulation startet keinen Agenten.
+Der Nutzer hat den Clickdummy am 15. Dezember 2026 abgenommen. Die Simulation startet keinen Agenten.

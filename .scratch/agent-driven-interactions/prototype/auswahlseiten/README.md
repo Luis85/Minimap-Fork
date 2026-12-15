@@ -1,5 +1,7 @@
 # Designprüfung · Entscheidungen
 
+Der Nutzer hat den [Clickdummy](index.html) am 15. Dezember 2026 im Stand `eb2a17b19` abgenommen. Die Abnahme umfasst die simulierten Abläufe in Agenten- und Terminal-Sessions sowie den Bereich „Entscheidungen“ mit dem Zugang zu „Komponenten“ am Ende der Liste. Der technische Nachweis mit einem echten Agenten bleibt Teil von Phase 1.
+
 [Neue Simulation öffnen](index.html). Die Dateien im Ordner zusammenlassen. Ein lokaler Browser genügt. Die frühere [einzelne Diff-Frage](clickdummy.html) ist zum Vergleich erhalten.
 
 ## Prüfrunde
@@ -27,7 +29,7 @@ Die Seite läuft auf Deutsch im Browser. Antworten und Zustände leben bis zum N
 
 Bereichskommentare verwenden vorgegebene Anker. Versionen demonstrieren Abstände. Der Komponentenkatalog zeigt vier Beispiele. Die Konfiguration ist ein zweistufiges Formular auf einer Seite. Einstellungen veranschaulichen die Optionen. Echte Fensterübergabe, freie Punktannotation, vollständiger Katalog, Export, persistente Zustellung und Providerprüfung gehören zum [Umsetzungsplan](../../specs/umsetzung.md).
 
-## Für die gemeinsame Abnahme
+## Leitfragen der Designprüfung
 
 - Ist klar, wann die Auswahl lokal bleibt, wann der Agent sie erhält und wann das Projekt geändert würde?
 - Welche Informationen fehlen beim Wechsel zwischen Terminal, Übersicht und einer weiteren Frage?

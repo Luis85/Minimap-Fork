@@ -1,6 +1,6 @@
 # Umsetzung in sieben Phasen
 
-Vor Beginn den [Clickdummy](../prototype/auswahlseiten/README.md) gemeinsam prüfen. Die Tickets sind Entwürfe zur Triage. Die Nummern 01–05 bleiben erhalten. Ticket 06 liegt fachlich vor 04. Die folgenden Abhängigkeiten bestimmen die Reihenfolge.
+Der Nutzer hat den [Clickdummy](../prototype/auswahlseiten/README.md) am 15. Dezember 2026 abgenommen. Die Tickets sind Entwürfe zur Triage. Die Nummern 01–05 bleiben erhalten. Ticket 06 liegt fachlich vor 04. Die folgenden Abhängigkeiten bestimmen die Reihenfolge.
 
 ## 1. Fundament
 
