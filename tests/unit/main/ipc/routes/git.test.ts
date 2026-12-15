@@ -1,3 +1,4 @@
+import { fakePage as pageWith } from '@tests/fakes/page'
 import { absolutePath, type AbsolutePath, type EntryPath } from '@src/shared/brands'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createBranchWatch, createCheckoutWatch } from '@src/main/git'
@@ -26,6 +27,7 @@ let page: Page
 const worktrees = {
   show: vi.fn(),
   rootsOf: () => ['/repo.worktrees/a'],
+  diff: vi.fn(async () => ({ binary: false, hunks: [] })),
   details: vi.fn(async () => ({ ok: false as const, reason: 'git' as const })),
   fileIn: async (_environment: string, path: string, file: string) =>
     path === '/repo.worktrees/a' && !file.includes('..') ? `${path}/${file}` : undefined,
@@ -130,18 +132,6 @@ const previews = {
 
 afterEach(() => scopes.endScopeOf(page))
 
-function pageWith(id: number): Page & { sent: unknown[][] } {
-  const sent: unknown[][] = []
-  return {
-    id,
-    sent,
-    send: (...args) => sent.push(args),
-    isDestroyed: () => false,
-    isCrashed: () => false,
-    isLoading: () => false
-  }
-}
-
 it('watchCheckout meldet den Zustand des Checkouts nach dem Vertrag (ADR 0017)', async () => {
   const cli = fakeGitCli({
     version: gitOutput('git version 2.48.1\n'),
@@ -151,7 +141,7 @@ it('watchCheckout meldet den Zustand des Checkouts nach dem Vertrag (ADR 0017)',
   page = sender
   routeHarness<Page>((router) => routeWith(router, cli)).send(git.watchCheckout, undefined, sender)
   await vi.waitFor(() =>
-    expect(sender.sent).toContainEqual([
+    expect(sender.send.mock.calls).toContainEqual([
       'git.checkout',
       { changes: 1, conflicts: 0, ahead: 1, behind: 0, operation: null }
     ])
@@ -164,7 +154,7 @@ it('ohne git meldet watchCheckout nichts und startet kein status', async () => {
   const sender = pageWith(2)
   page = sender
   routeHarness<Page>((router) => routeWith(router, cli)).send(git.watchCheckout, undefined, sender)
-  await vi.waitFor(() => expect(sender.sent).toEqual([['git.checkout', null]]))
+  await vi.waitFor(() => expect(sender.send.mock.calls).toEqual([['git.checkout', null]]))
   expect(cli.statusCalls).toEqual([])
 })
 
@@ -202,6 +192,15 @@ describe('openFolder (worktree-management/09)', () => {
 
 describe('Ansicht eines Worktrees (worktree-management/16)', () => {
   const route = () => routeHarness<Page>((router) => routeWith(router, fakeGitCli()))
+
+  it('liefert den Prüfdiff nur in der Umgebung des Fensters', async () => {
+    page = pageWith(19)
+    const input = { path: '/repo.worktrees/a', file: 'f', source: 'open' as const }
+    expect(await route().call(git.worktreeDiff, input, page)).toEqual({ binary: false, hunks: [] })
+    expect(worktrees.diff).toHaveBeenCalledWith('/repo', input)
+    const none = routeHarness<Page>((router) => routeWith(router, fakeGitCli(), { environmentOf: () => null }))
+    expect(await none.call(git.worktreeDiff, input, page)).toEqual({ reason: 'unknown-worktree' })
+  })
 
   it('worktreeDetails fragt für die Umgebung des Fensters, auch den Hauptordner', async () => {
     page = pageWith(13)
@@ -417,7 +416,9 @@ describe('„Vorbereiten“ (worktree-management/20)', () => {
     page = sender
     const harness = route()
     const running = harness.call(git.prepareWorktree, { path: '/repo.worktrees/a', requestId: 9 }, sender)
-    await vi.waitFor(() => expect(sender.sent).toContainEqual(['git.preparation', { requestId: 9, phase: 'copying' }]))
+    await vi.waitFor(() =>
+      expect(sender.send.mock.calls).toContainEqual(['git.preparation', { requestId: 9, phase: 'copying' }])
+    )
     expect(await harness.call(git.cleanUp, { path: '/repo.worktrees/a' }, sender)).toEqual({
       ok: false,
       reason: 'running'
@@ -436,7 +437,9 @@ describe('„Vorbereiten“ (worktree-management/20)', () => {
     page = sender
     const harness = route()
     const running = harness.call(git.prepareWorktree, { path: '/repo.worktrees/a', requestId: 7 }, sender)
-    await vi.waitFor(() => expect(sender.sent).toContainEqual(['git.preparation', { requestId: 7, phase: 'copying' }]))
+    await vi.waitFor(() =>
+      expect(sender.send.mock.calls).toContainEqual(['git.preparation', { requestId: 7, phase: 'copying' }])
+    )
     await harness.call(git.cancelPreparation, { requestId: 8 }, sender)
     await harness.call(git.cancelPreparation, { requestId: 7 }, sender)
     expect(await running).toEqual({ ok: false, reason: 'cancelled' })
