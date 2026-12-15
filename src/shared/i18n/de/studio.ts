@@ -1,3 +1,4 @@
+import { interviewMessages } from './studio-interview'
 /** Der Reiter „Studio“ der Seitenleiste und seine Dialoge (design-studio/08, Q7, Q8, Q17). */
 import type { StudioWriteReason } from '../../studio/model'
 import type { NoteReview } from '../../studio/note'
@@ -8,88 +9,7 @@ import type { StudioRefusal } from '../../studio/studio-refusal'
 import type { ApprovalEnd, ApproveReason, CHECK_OFF_REASONS, CheckScope } from '../../studio/check-tab'
 
 export const studio = {
-  interview: {
-    open: 'Idee ausarbeiten',
-    heading: 'Welche Idee möchtest du ausarbeiten?',
-    resume: 'Interview fortsetzen',
-    back: 'Zurück zum Studio',
-    newIdea: 'Neue Idee',
-    start: 'Beschreibe deine Idee …',
-    answer: 'Deine Antwort …',
-    send: 'Senden',
-    retry: 'Erneut versuchen',
-    busy: 'Antwort wird erstellt …',
-    loading: 'Interviews werden geladen …',
-    draft: 'Feature-Entwurf',
-    local: 'Lokal',
-    actor: 'Actor wählen',
-    defaultActor: 'Projektstandard',
-    initiative: 'Eigeninitiative im Interview',
-    add: 'Abschnitt ergänzen',
-    cancel: 'Abbrechen',
-    save: 'Speichern',
-    hidden: 'Ausgeblendet',
-    hide: 'Ausblenden',
-    restore: 'Wieder einblenden',
-    review: 'Um Einschätzung bitten',
-    none: 'Keine weiteren Anmerkungen',
-    deepen: 'Im Chat vertiefen',
-    queue: 'Nach Antwort vertiefen',
-    unqueue: 'Vormerkung aufheben',
-    proposal: 'Änderungsvorschlag',
-    edit: 'Bearbeiten',
-    accept: 'Als Ergänzung übernehmen',
-    reject: 'Verwerfen',
-    denied: 'Freigabe abgelehnt. Die Nachricht bleibt lokal.',
-    auth: 'Bitte beim Anbieter anmelden.',
-    invalid: 'Die Antwort ist unvollständig.',
-    sensitive: 'Mögliche vertrauliche Daten. Die Nachricht wurde nicht gesendet.',
-    conflict: 'Anderer Stand im lokalen Speicher. Änderungen nicht gespeichert.',
-    corrupt: 'Lokale Interviews sind beschädigt.',
-    newer: 'Diese Interviews erfordern eine neuere Version.',
-    failed: 'Interview konnte nicht fortgesetzt werden.',
-    unavailable: 'Interview ist nicht verfügbar.',
-    cancelled: 'Anfrage abgebrochen.',
-    pending: 'Nachricht noch nicht beantwortet.',
-    unsaved: 'Nicht gespeichert',
-    actorName: { alex: 'Alex', robin: 'Robin', sam: 'Sam' },
-    role: { alex: 'Product Designer', robin: 'Software Architect', sam: 'UX Researcher' },
-    level: { ask: 'Auf Nachfrage', note: 'Hinweise am Entwurf', active: 'Alternativen mit Vor- und Nachteilen' },
-    field: {
-      title: 'Arbeitstitel',
-      idea: 'Idee',
-      problem: 'Problem',
-      direction: 'Richtung',
-      audience: 'Zielgruppe',
-      outcome: 'Gewünschtes Ergebnis',
-      today: 'Heutiger Ablauf',
-      assumptions: 'Annahmen',
-      questions: 'Offene Fragen',
-      flow: 'Erster User Flow',
-      extra: 'Ergänzungen'
-    },
-    kind: { conflict: 'Zielkonflikt', blind: 'Blinder Fleck', change: 'Rückfrage', alternative: 'Alternative' },
-    ask: {
-      idea: 'Was hat dich zu dieser Änderung bewogen?',
-      problem: 'Wann ist dieses Problem zuletzt aufgetreten?',
-      direction: 'Welchen Teil möchtest du zuerst ausprobieren?',
-      audience: 'Was soll die neue Zielgruppe selbstständig schaffen?',
-      outcome: 'Woran würdest du erkennen, dass es funktioniert?',
-      today: 'Wo verliert die Person am meisten Zeit?',
-      assumptions: 'Was könnte diese Annahme widerlegen?',
-      questions: 'Welche Entscheidung hängt davon ab?',
-      flow: 'Was möchtest du damit überprüfen?',
-      extra: 'Welche Annahme ändert sich dadurch?',
-      title: 'Was steckt hinter dem neuen Titel?'
-    }
-  },
-  interviewConsent: {
-    title: 'Interview freigeben?',
-    detail:
-      'Dieser Anbieter erhält bei jedem Senden den Gesprächsverlauf und den Feature-Entwurf. Er darf Projektdateien lesen. Die Freigabe gilt für dieses Interview mit diesem Anbieter. Es können Kosten entstehen.',
-    allow: 'Interview erlauben',
-    cancel: 'Abbrechen'
-  },
+  ...interviewMessages,
   ideaConsent: {
     generate: 'Clickdummy erstellen?',
     both: 'Clickdummy und Recherche starten?',

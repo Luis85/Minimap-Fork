@@ -38,14 +38,8 @@ function commit() {
   if (k === 'suggestion') {
     if (talk.suggestion) talk.suggestion.text = buffer.value
   } else {
-    const target: Partial<Record<InterviewKey, InterviewKey>> = {
-      audience: 'outcome',
-      problem: 'today',
-      direction: 'flow',
-      assumptions: 'questions'
-    }
     const question = w.value.ask[k]
-    manual(talk, k, buffer.value, { key: target[k] ?? k, question, text: question, kind: 'change', hidden: false })
+    manual(talk, k, buffer.value, { key: k, question, text: question, kind: 'change', hidden: false })
     asked.value = false
   }
   editor.value = undefined
@@ -53,7 +47,8 @@ function commit() {
 }
 function hide(note: InterviewNote) {
   note.hidden = !note.hidden
-  if (props.talk.queued?.question === note.question) props.talk.queued = null
+  const talk = props.talk
+  if (talk.queued?.question === note.question) talk.queued = null
   if (!note.hidden) asked.value = true
   void store.persist()
 }
@@ -66,8 +61,9 @@ function follow(note: InterviewNote) {
   void store.persist()
 }
 function finish(yes: boolean) {
-  if (yes) accept(props.talk)
-  else props.talk.suggestion = null
+  const talk = props.talk
+  if (yes) accept(talk)
+  else talk.suggestion = null
   void store.persist()
 }
 </script>
