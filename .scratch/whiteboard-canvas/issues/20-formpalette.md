@@ -10,6 +10,9 @@
 
 ## Abnahmekriterien
 
+- [ ] Die Formpalette zeigt alle verfügbaren Gruppen als Abschnitte ohne Reiter. Beim Scrollen bleibt die Suche sichtbar. Sie filtert alle Abschnitte gleichzeitig und blendet leere Gruppen aus. Bei null Treffern erscheint ein Hinweis.
+- [ ] Die Suche hat beim Öffnen den Fokus. Pfeiltasten navigieren zwischen Treffern. Enter platziert die gewählte oder erste gefundene Form. Escape leert zuerst die Suche und schließt bei leerem Feld die Palette. Drag-and-drop funktioniert auch bei aktiver Suche.
+
 - [ ] „Form“ zeigt alle acht Umrisse mit Namen. Ziehen zeigt eine Vorschau und platziert die Form an der Abwurfstelle. Abbruch oder Loslassen außerhalb erzeugt kein Element.
 - [ ] Wahl und anschließender Klick sowie eine Tastaturalternative sind möglich. Die neue Form ist ausgewählt und ihr Text per Doppelklick oder F2 bearbeitbar.
 - [ ] Hilfslinien, Objektfang und Rasterfang sind unabhängig schaltbar. Kanten und Mittelpunkte rasten über verschiedene Vergrößerungen hinweg mit gleichem Bildschirmabstand ein.

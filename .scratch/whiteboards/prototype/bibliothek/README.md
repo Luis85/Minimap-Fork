@@ -1,4 +1,4 @@
-# Whiteboards · Runde 25
+# Whiteboards · Runde 26
 
 ## Chat und Details
 
@@ -47,7 +47,7 @@ Der Clickdummy enthält die Browserfassung von markdown-it 15.0.3 aus den Projek
 
 [Palette](clickdummy.html#c4palette) · [Containerdiagramm](clickdummy.html#c4)
 
-Links „Form“ wählen und auf „C4“ wechseln. Elemente auf die Fläche ziehen oder auswählen und per Klick setzen. Doppelklick öffnet Name, Typ, Verantwortung, Technologie und externe Kennzeichnung. Grenzen dienen als Rahmen. Die Pfeile können in ihrer eigenen Leiste beschriftet werden.
+Links „Form“ öffnen. Unter den Grundformen stehen die Abschnitte „C4 · Elemente“, „C4 · Grenzen“ und „C4 · Deployment“. Die Suche nach „C4“ zeigt alle drei Abschnitte. Elemente auf die Fläche ziehen oder auswählen und per Klick setzen. Doppelklick öffnet Name, Typ, Verantwortung, Technologie und externe Kennzeichnung. Grenzen dienen als Rahmen. Die Pfeile können in ihrer eigenen Leiste beschriftet werden.
 
 ## Maus und Tastatur
 
@@ -55,7 +55,7 @@ Links „Form“ wählen und auf „C4“ wechseln. Elemente auf die Fläche zie
 
 Die schwebende Leiste an der Auswahl wechselt zwischen Karten, Rahmen und Verbindungen. Über das erste Symbol den Typ wechseln. Eine Form hat zusätzlich einen Knopf mit ihrem Umriss. Bei Pfeilen stehen Beziehung, Beschriftung, Richtung, Linie, Farbe und Entfernen direkt bereit. Rechtsklick oder „…“ öffnet das Kontextmenü. Erst die Wahl von „Details öffnen“ oder „Session öffnen“ blendet den Inspektor ein. Die Leiste erscheint über dem Element und weicht bei Platzmangel aus. Stark verkleinert führt ein Klick zuerst in die Detailansicht.
 
-[Formpalette öffnen](clickdummy.html#formen). Einen Umriss auf die Fläche ziehen oder erst den Umriss und dann die gewünschte Stelle anklicken. Die Pfeiltasten wechseln innerhalb der Palette, Enter platziert in der Mitte. Escape bricht ab. Unter „Ausrichten“ unten Hilfslinien, Objektfang und Rasterfang einzeln einstellen. Alt deaktiviert das Einrasten für die Dauer der Bewegung.
+[Formpalette öffnen](clickdummy.html#formen). Direkt einen Suchbegriff wie „Kreis“ oder „C4 Grenze“ eingeben. Einen Treffer auf die Fläche ziehen oder erst die Form und dann die gewünschte Stelle anklicken. Die Pfeiltasten wechseln zwischen Treffern, Enter platziert in der Mitte. Escape leert zuerst die Suche und schließt bei leerer Suche das Menü. Unter „Ausrichten“ unten Hilfslinien, Objektfang und Rasterfang einzeln einstellen. Alt deaktiviert das Einrasten für die Dauer der Bewegung.
 
 | Aktion | Bedienung |
 |---|---|
