@@ -7,7 +7,7 @@
  * bei jeder Meldung des Beobachters, solange das Feld zu sehen ist. Ein Commit
  * ändert sich nicht: Sein Diff (34) wird nur einmal gelesen.
  */
-import { computed, onBeforeUnmount, watch } from 'vue'
+import { computed, onScopeDispose, useTemplateRef, watch } from 'vue'
 import { worktreeName } from '../../../../shared/git/worktrees'
 import type { WorktreeDiffTarget } from '../../../../shared/git/worktree-diff'
 import type { PaneId } from '../../../../shared/pane'
@@ -18,6 +18,7 @@ import { useMessages } from '../../composables/use-i18n'
 import { useOverlayEscape } from '../../composables/use-overlay-escape'
 import { usePaneHandle } from '../../composables/use-pane-handle'
 import { useWorktreeReports } from '../../composables/use-worktree-details'
+import { activePaneOf } from '../../frame/main-view'
 import { comparisonLabel, fileTarget } from '../../sessions/worktree-details'
 import { useEnvironmentStore } from '../../stores/environment'
 import { useViewStore } from '../../stores/view'
@@ -33,6 +34,7 @@ const words = computed(() => t.value.environment.worktree.details)
 const mainView = useViewStore()
 const files = useWorktreeFilesStore()
 const environment = useEnvironmentStore()
+const root = useTemplateRef('root')
 const handle = usePaneHandle(() => props.pane)
 useOverlayEscape(() => props.pane)
 const active = computed(() => mainView.isSplit && mainView.activePane === props.pane)
@@ -79,14 +81,20 @@ function back(): void {
 }
 
 // Zurück zur Ansicht, gleich auf welchem Weg (◀, ✕, Esc): Die Datei in der Liste bekommt den Fokus.
-onBeforeUnmount(() => {
-  const now = mainView.view
-  if (now.kind === 'worktree' && now.path === props.target.worktree) files.returnTo = props.target
-})
+// In der Anordnung bleibt das Feld dahinter stehen und gäbe ihn sonst nicht her.
+onScopeDispose(
+  mainView.onNavigated(({ before, after }) => {
+    if (after.kind !== 'worktree' || after.path !== props.target.worktree) return
+    if (activePaneOf(before)?.id !== props.pane) return
+    files.returnTo = props.target
+    const focused = document.activeElement
+    if (focused instanceof HTMLElement && root.value?.contains(focused)) focused.blur()
+  })
+)
 </script>
 
 <template>
-  <div class="pane-shell worktree-diff">
+  <div ref="root" class="pane-shell worktree-diff">
     <header class="bar" :class="{ 'active-pane': active }" v-bind="handle">
       <nav class="trail" :aria-label="t.sidebar.worktreeList.trail">
         <button type="button" class="button back" @click="back">

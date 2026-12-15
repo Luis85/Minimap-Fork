@@ -199,6 +199,36 @@ describe('EnvironmentView: Diff einer Datei aus der Ansicht eines Worktrees (wor
     expect(document.activeElement?.getAttribute('aria-label')).toBe('Diff von src/f1.ts')
   })
 
+  it('auch aus einem Diff, der in der Anordnung steht, hat danach seine Datei den Fokus', async () => {
+    const { wrapper, open, diffButton, click } = await view()
+    await open(PATH)
+    await click(diffButton('src/f2.ts'))
+    const main = useViewStore()
+    await main.navigate({ type: 'split', edge: 'right' })
+    await flushPromises()
+    expect(main.view.kind).toBe('open')
+    await click(wrapper.get('.worktree-diff button.back'))
+    expect(main.view).toEqual({ kind: 'worktree', path: PATH })
+    // Das Feld bleibt in der behaltenen Anordnung stehen.
+    expect(wrapper.find('.worktree-diff').exists()).toBe(true)
+    expect(focused()).toBe('src/f2.ts')
+    expect(useWorktreeFilesStore().returnTo).toBeUndefined()
+  })
+
+  it('führt ein anderes Feld zur Ansicht, bekommt die Datei des Diffs den Fokus nicht', async () => {
+    const { wrapper, open, diffButton, click } = await view()
+    await open(PATH)
+    await click(diffButton('src/f2.ts'))
+    const main = useViewStore()
+    await main.navigate({ type: 'split', edge: 'right' })
+    await flushPromises()
+    expect(main.activePane).not.toBe(wrapper.get('[data-pane]:has(.worktree-diff)').attributes('data-pane'))
+    ;(document.activeElement as HTMLElement).blur()
+    await open(PATH)
+    expect(useWorktreeFilesStore().returnTo).toBeUndefined()
+    expect(focused()).not.toBe('src/f2.ts')
+  })
+
   it('im Hauptordner vergleicht der Diff der offenen Änderung mit HEAD', async () => {
     const { wrapper, api, open, diffButton, click } = await view()
     await open(null)
