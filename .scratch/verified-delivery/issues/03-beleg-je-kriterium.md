@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 03: Beleg je Abnahmekriterium im Ticket
 
 **What to build:** Die umsetzende Session schreibt unter jedes abgehakte Kriterium einen Beleg (Art, Text, Commit); Minimap liest ihn mit dem Ticket, und die Vorlage „Umsetzen“ verlangt ihn.
@@ -23,3 +27,4 @@ Plan: [Prüfen und Abnehmen](../spec.md), Q3, Q9, Q13, Q35. [Übergabe und Prüf
 ## Comments
 
 - 2026-12-15 · Übergabe an den Autopilot nach Nutzerfreigabe. Die Blocker gelten bis zum Abschluss im Hauptordner.
+- 2026-12-15 · 231e7cdae, 38c35acdb, 330bb0572 · gebaut in Welle 1, Prüfung am Ende.

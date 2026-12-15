@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 01: ADR: Zeilen-Diff zum Prüfen, nur lesend
 
 **What to build:** Entschieden im Grilling (`verified-delivery/01`, Q2): Ein neues ADR erlaubt `git diff` für den Zweck „Änderungen eines Worktrees zum Prüfen zeigen“, nur lesend, und grenzt den Zugriff von der Git-Leiste ab (ADR 0022).
@@ -23,3 +27,4 @@ Plan: [Prüfen und Abnehmen](../../verified-delivery/spec.md), [Bereich](../spec
 - 2026-12-15 · Die lokale, nicht versionierte Wissensbasis DEC-0006 kann der Maintainer ergänzen. Sie ist keine Voraussetzung für den Build.
 
 - 2026-12-15 · Übergabe an den Autopilot nach Nutzerfreigabe. Die Blocker gelten bis zum Abschluss im Hauptordner.
+- 2026-12-15 · a043a108b · gebaut in Welle 1, Prüfung am Ende.
