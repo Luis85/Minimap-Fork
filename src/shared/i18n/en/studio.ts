@@ -1,6 +1,13 @@
 import type { StudioMessages } from '../de/studio'
 
 export const studio: StudioMessages = {
+  interviewConsent: {
+    title: 'Allow this interview?',
+    detail:
+      'Each time you send a message, this provider receives the conversation and feature draft. It may read project files. Approval applies to this interview with this provider. Charges may apply.',
+    allow: 'Allow interview',
+    cancel: 'Cancel'
+  },
   ideaConsent: {
     generate: 'Create a prototype?',
     both: 'Start prototyping and research?',

@@ -8,6 +8,13 @@ import type { StudioRefusal } from '../../studio/studio-refusal'
 import type { ApprovalEnd, ApproveReason, CHECK_OFF_REASONS, CheckScope } from '../../studio/check-tab'
 
 export const studio = {
+  interviewConsent: {
+    title: 'Interview freigeben?',
+    detail:
+      'Dieser Anbieter erhält bei jedem Senden den Gesprächsverlauf und den Feature-Entwurf. Er darf Projektdateien lesen. Die Freigabe gilt für dieses Interview mit diesem Anbieter. Es können Kosten entstehen.',
+    allow: 'Interview erlauben',
+    cancel: 'Abbrechen'
+  },
   ideaConsent: {
     generate: 'Clickdummy erstellen?',
     both: 'Clickdummy und Recherche starten?',
