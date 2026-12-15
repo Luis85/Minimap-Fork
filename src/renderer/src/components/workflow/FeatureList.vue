@@ -40,6 +40,7 @@ import {
 } from '../../workflow/feature-list'
 import FeatureFilters from './FeatureFilters.vue'
 import FeatureProblems from './FeatureProblems.vue'
+import ReviewList from './ReviewList.vue'
 import PlainFeatureList from './PlainFeatureList.vue'
 
 /** `environmentPath`: Bezug für die gemerkten Abschnitte; ohne sie gilt der Zustand nur, solange die Ansicht offen ist. */
@@ -175,6 +176,7 @@ useKeys({
           :notices="notices"
           :unreadable-count="board.snapshot.unreadable.length"
         />
+        <ReviewList v-if="!openCard && !searching" :environment-path="environmentPath" />
         <FeatureFilters
           v-if="filterable"
           ref="search"

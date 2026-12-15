@@ -41,6 +41,25 @@ nordlicht(({ openProject, start }) => {
   test.describe('Workflow-Board (workflow-board/09)', () => {
     useBoardTickets()
 
+    test('öffnet aus der Prüfliste über zwei Features direkt die Abnahme und findet die Zeile wieder', async () => {
+      await mkdir(join(scratch, 'beta', 'issues'), { recursive: true })
+      await writeFile(join(scratch, 'beta', 'spec.md'), '# Beta\n')
+      const next = join(scratch, 'beta', 'issues', '01-pruefen.md')
+      await writeFile(next, '# 01: Rechnung\n\n**Status:** ready-for-human\n')
+      await writeFile(ticket('02-zwei.md'), '---\nstage: verify\n---\n# 02: Zwei\n\n**Status:** ready-for-agent\n')
+      await openProject()
+      await showFeatures()
+      await expect(find('button.review-row*=Alpha')).toBeVisible()
+      const row = find('button.review-row*=Beta')
+      await expect(row).toContainText('Rechnung', innerText)
+      await row.evaluate((element) => element.focus())
+      await keys(Key.Enter)
+      await expect(find('.review-page h1')).toHaveText(/Rechnung/)
+      await expect(details()).not.toBeAttached()
+      await find('button.history-back').click()
+      await expect(find('button.review-row:focus')).toContainText('Rechnung', innerText)
+    })
+
     test('legt Feature und Ticket an, startet daraus eine Session und springt zwischen beiden', async () => {
       const agents = await readFile(agentsFile, 'utf8')
       try {

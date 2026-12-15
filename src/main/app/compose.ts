@@ -168,6 +168,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   })
   const quit = createQuit(leave)
   const board = createBoard({
+    appData,
     assignments: createAssignments(files, appData, gitCli),
     files,
     watcher,

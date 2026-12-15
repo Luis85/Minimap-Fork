@@ -45,7 +45,7 @@ async function withOpenLines(path: string, details: WorktreeDetails, live: () =>
 }
 
 /** Eigener Lesestand pro Ticketansicht, unabhängig vom Worktree unter dem Session-Raster. */
-export function useTicketChanges(ticket: () => Ticket | undefined) {
+export function useTicketSummary(ticket: () => Ticket | undefined) {
   const store = useWorktreesStore()
   const sessions = useWorkflowSessionsStore()
   const worktrees = computed(() => {
@@ -104,6 +104,11 @@ export function useTicketChanges(ticket: () => Ticket | undefined) {
     },
     { immediate: true }
   )
+  return { worktrees, selected, details, summary, label, select }
+}
+
+export function useTicketChanges(ticket: () => Ticket | undefined) {
+  const { worktrees, selected, details, summary, label, select } = useTicketSummary(ticket)
   const review = useFileAcceptance(
     ticket,
     () => selected.value?.path,
