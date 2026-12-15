@@ -25,6 +25,12 @@ function fields(item: PersonaRevision) {
     rationale: item.rationale
   }
 }
+const sources = computed(() =>
+  [left.value, right.value].map((index) => ({
+    number: index + 1,
+    evidence: store.versions[props.history[index]?.id ?? '']
+  }))
+)
 const comparison = computed(() => {
   const a = props.history[left.value],
     b = props.history[right.value]
@@ -58,9 +64,9 @@ const comparison = computed(() => {
     >
       {{ words.restore }} · v{{ left + 1 }}
     </button>
-    <div v-for="(index, side) in [left, right]" :key="side">
-      <strong>v{{ index + 1 }}</strong>
-      <PersonaSources :value="store.versions[history[index]?.id ?? '']" />
+    <div v-for="(row, side) in sources" :key="side">
+      <strong>v{{ row.number }}</strong>
+      <PersonaSources :value="row.evidence" />
     </div>
     <dl v-for="row in comparison" :key="row.label" :class="{ changed: row.changed }">
       <dt>{{ row.label }}</dt>

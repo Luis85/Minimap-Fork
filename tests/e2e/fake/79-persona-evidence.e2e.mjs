@@ -1,6 +1,6 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { expect, find, test } from '../support/harness.mjs'
+import { expect, find, findAll, test } from '../support/harness.mjs'
 import { nordlicht } from './support/nordlicht.mjs'
 import { project, sidebarTab } from './support/shared.mjs'
 
@@ -51,13 +51,13 @@ nordlicht(({ openProject, restartAndOpenProject }) => {
     await restartAndOpenProject()
     await open()
     await click('compare')
-    const summaries = find('[data-source-id]')
+    const summaries = findAll('[data-source-id]')
     await expect(summaries).toHaveCount(3)
     await expect(summaries.nth(1)).toContainText('Widerspricht')
     await expect(summaries.nth(2)).toContainText('Kontext')
     for (const n of [1, 2]) {
       await summaries.nth(n).click()
-      await expect(find('[data-persona-evidence]').nth(n)).toContainText(originalText)
+      await expect(findAll('[data-persona-evidence]').nth(n)).toContainText(originalText)
     }
     const shared = await readFile(path, 'utf8')
     for (const marker of ['B-05', originalText, 'Lokale Bewertung', 'Lokaler Versuch', 'contradicts'])

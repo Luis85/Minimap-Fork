@@ -24,7 +24,7 @@ const rows = computed(() => {
       id,
       source: note?.source ?? w.value.missing,
       text: note?.text ?? id,
-      missing: !note,
+      missing: !note || (props.editing && !note.personaIds?.includes(persona ?? '')),
       relation: relation ?? '',
       label: relation ? w.value.relations[relation] : w.value.clear
     }
