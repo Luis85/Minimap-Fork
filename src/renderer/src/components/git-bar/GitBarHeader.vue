@@ -6,7 +6,7 @@
  * Namen als Knopf (`branch`, später die Liste der Branches).
  */
 import { useDrawerStore } from '../../stores/drawer'
-import { computed, onMounted, useTemplateRef } from 'vue'
+import { computed, nextTick, watch, useTemplateRef } from 'vue'
 import type { WorkingState } from '../../../../shared/git/working-changes'
 import { useMessages } from '../../composables/use-i18n'
 import { appShortcut as shortcut } from '../../app/shortcut'
@@ -23,9 +23,16 @@ const emit = defineEmits<{ close: [] }>()
 const t = useMessages()
 const drawer = useDrawerStore()
 const closeButton = useTemplateRef<HTMLButtonElement>('closeButton')
-onMounted(() => {
-  if (drawer.rightDrawerVisible) closeButton.value?.focus({ preventScroll: true })
-})
+// Erst nach dem Einblenden der gemeinsamen Seitenleiste kann ihr Knopf Fokus annehmen.
+watch(
+  () => drawer.rightDrawerVisible,
+  async (visible) => {
+    if (!visible) return
+    await nextTick()
+    if (drawer.rightDrawerVisible) closeButton.value?.focus({ preventScroll: true })
+  },
+  { immediate: true, flush: 'post' }
+)
 const checkout = useGitCheckoutStore()
 const sync = useGitSyncStore()
 const name = computed(() => {
