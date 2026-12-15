@@ -1,4 +1,6 @@
 export const delivery = {
+  reworkPrompt: (column: string) =>
+    `Arbeite den letzten Rückgabe-Kommentar unter ## Comments in {{datei}} ab. Prüfe jede Korrektur, erneuere die Belege mit Commit und schiebe das Ticket anschließend wieder in die Prüfspalte ${column}. Schließe es nicht.`,
   giveBack: 'Zurückgeben …',
   returnTitle: 'Zurückgeben',
   accepted: 'Abgenommen · geschlossen',
