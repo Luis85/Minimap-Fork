@@ -71,7 +71,9 @@ export function reviewWrite(
   const stage = config.sessionTarget || config.mapping.claimed
   if (!canMove(ticket, stage, config) || isReviewColumn(stage, config)) return { refused: 'column' } as const
   const label = messagesFor(language).workflow.delivery.returned
-  const notesText = notes.map((note) => noteLabel(note, language) + ' — ' + note.text)
+  const notesText = notes.map(
+    (note) => noteLabel(note, language) + ' — ' + note.text + ' · ' + note.id + '@' + note.version
+  )
   const comment = [
     date + ', ' + label + ' — ' + action.task,
     ...notesText,

@@ -39,6 +39,23 @@ export const review: Messages['workflow']['review'] = {
   inspectChanges: 'Review changes',
   inspectTicket: 'Open ticket',
   showVerdict: 'View review',
+  showCorrection: 'Review correction',
+  showRecheck: 'View recheck',
+  recheck: {
+    heading: 'Since your last review',
+    count: (n) => (n === 1 ? '1 confirmation pending' : n + ' confirmations pending'),
+    all: 'Confirm all corrections',
+    confirm: 'Confirm correction',
+    undo: 'Undo confirmation',
+    inspect: 'Review correction',
+    unknown: 'No correction described yet',
+    original: 'Original lines',
+    answers: 'New replies',
+    missing: 'Comparison unavailable',
+    files: (n) => (n === 1 ? '1 changed file' : n + ' changed files'),
+    done: 'Confirmed by you',
+    retained: 'Still verified'
+  },
   showCriteria: 'View criteria',
   showState: 'Compare revisions',
   visual: {

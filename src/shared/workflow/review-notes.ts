@@ -45,8 +45,14 @@ export const journalEntry = v.pipe(
   v.check((entry) => entry.note.kind !== 'draft' && entry.key === entry.note.id + ':' + entry.note.version)
 )
 const unique = (keys: string[]) => new Set(keys).size === keys.length
+const selection = v.pipe(
+  v.array(v.object(target)),
+  v.nonEmpty(),
+  v.maxLength(1000),
+  v.check((items) => unique(items.map((item) => item.id)))
+)
 export const reviewNotes = v.pipe(
-  v.object({ notes: v.array(note), journal: v.array(journalEntry) }),
+  v.object({ notes: v.array(note), journal: v.array(journalEntry), lastConfirmation: v.optional(selection) }),
   v.check((state) => unique(state.notes.map((item) => item.id)) && unique(state.journal.map((item) => item.key)))
 )
 export type ReviewNotes = v.InferOutput<typeof reviewNotes>
@@ -61,13 +67,8 @@ export const reviewNoteChange = v.variant('kind', [
   v.object({ kind: v.literal('publish'), ...target, as: v.picklist(['note', 'objection']) }),
   v.object({ kind: v.picklist(['remove', 'withdraw']), ...target }),
   v.object({
-    kind: v.picklist(['handoff', 'begin', 'correct', 'confirm']),
-    targets: v.pipe(
-      v.array(v.object(target)),
-      v.nonEmpty(),
-      v.maxLength(1000),
-      v.check((items) => unique(items.map((item) => item.id)))
-    )
+    kind: v.picklist(['handoff', 'begin', 'correct', 'confirm', 'undoConfirm']),
+    targets: selection
   })
 ])
 export type ReviewNoteChange = v.InferOutput<typeof reviewNoteChange>

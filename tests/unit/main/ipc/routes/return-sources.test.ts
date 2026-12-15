@@ -2,7 +2,8 @@ import { it, expect, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import { ticket } from '@tests/unit/builders'
 import { memoryAppData } from '@tests/fakes/app-data'
-import { captureCode } from '@src/main/ipc/routes/return-sources'
+import { captureCode, changedSinceReturn } from '@src/main/ipc/routes/return-sources'
+import { gitOutput } from '@tests/fakes/git-cli'
 
 const root = absolutePath('/test')
 const item = ticket({ worktree: '/tree' })
@@ -55,4 +56,26 @@ it('kennzeichnet eine nicht mehr vollständig lesbare neue Datei als fehlend', a
   const trees = { ...setup(), reviewText: async () => ({ reason: 'unreadable' as const }) }
   const result = await captureCode(root, item, choice, trees, [], memoryAppData().appData)
   expect(result).toMatchObject({ open: [{ path: 'a.ts', text: null }], complete: false })
+})
+
+it('vergleicht Commits und offene Patches und weist fremde Historien ab', async () => {
+  const trees = setup()
+  const before = 'b'.repeat(40)
+  const code = { ...choice, head: before, files: [], open: [], accepted: [], complete: true }
+  const git = {
+    isMerged: vi.fn(async () => gitOutput('')),
+    changedFiles: vi.fn(async () => gitOutput(':100644 100644 abc def M\0b.ts\0' + '1\t1\tb.ts\0'))
+  }
+  const sources = {
+    git,
+    trees: { ...trees, diff: async () => ({ ...(await trees.diff()), stamp: 'a'.repeat(64) }) },
+    inbox: { current: () => undefined },
+    sessions: async () => []
+  }
+  expect(await changedSinceReturn(sources, root, { code }, head)).toEqual(['b.ts', 'a.ts'])
+  expect(git.changedFiles).toHaveBeenCalledWith(root, before, head)
+  git.isMerged.mockResolvedValue(gitOutput('', 1))
+  expect(await changedSinceReturn(sources, root, { code }, head)).toBeNull()
+  expect(await changedSinceReturn(sources, root, { code: null }, head)).toBeNull()
+  expect(git.changedFiles).toHaveBeenCalledOnce()
 })

@@ -218,6 +218,7 @@ export function useTicketNotes(ticket: () => Ticket | undefined, changes?: () =>
     originMissing: ref(false),
     notes,
     journal,
+    lastConfirmation: computed(() => session.value.state.lastConfirmation),
     selection,
     stale,
     patches,

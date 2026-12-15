@@ -2,7 +2,9 @@ import { createHash } from 'node:crypto'
 import { copyOfTicket, returnArchive } from '../../workflow'
 import type { AbsolutePath, EntryPath } from '../../../shared/brands'
 import { ticketWorktrees } from '../../../shared/git/ticket-changes'
-import type { UncommittedFile } from '../../../shared/git/worktree-details'
+import { changedFilesOf, type UncommittedFile } from '../../../shared/git/worktree-details'
+import { isFullHash } from '../../../shared/git/history'
+import type { GitCli } from '../../ports/git-cli'
 import type { Ticket } from '../../../shared/workflow/model'
 import { repetitions } from '../../../shared/workflow/repeat-check'
 import type { ReturnSnapshot, ReviewSelection } from '../../../shared/workflow/return-history'
@@ -17,6 +19,7 @@ import { reviewInboxRoutes } from './review-inbox'
 
 type Trees = Pick<Worktrees, 'details' | 'viewsOf' | 'diff' | 'reviewText'>
 export interface ReturnSources {
+  git?: Pick<GitCli, 'changedFiles' | 'isMerged'>
   trees: Trees
   sessions: (root: AbsolutePath) => Promise<Session[]>
   inbox: Pick<InboxReadModel, 'current'>
@@ -132,4 +135,45 @@ export function readReturns(parts: WorkflowParts, root: AbsolutePath, environmen
     const current = await files.readText(base ?? environment, path)
     return 'text' in current ? files.hash.sha256OfText(current.text) : undefined
   })
+}
+
+async function committedSince(
+  git: Pick<GitCli, 'isMerged' | 'changedFiles'>,
+  root: AbsolutePath,
+  before: string,
+  head: string
+) {
+  if (before === head) return new Set<string>()
+  const ancestor = await git.isMerged(root, before, head)
+  if ('reason' in ancestor || ancestor.exitCode !== 0) return
+  const files = changedFilesOf(await git.changedFiles(root, before, head))
+  if (files) return new Set(files.map((file) => file.path))
+  return
+}
+
+/** Git vergleicht nur bekannte Commits desselben Worktrees. Bei geänderter
+ * Historie wäre ein Drei-Punkt-Vergleich kein Vergleich seit der Rückgabe. */
+export async function changedSinceReturn(
+  sources: ReturnSources | undefined,
+  root: AbsolutePath,
+  last: Pick<ReturnSnapshot, 'code'>,
+  head: string
+) {
+  const code = last.code
+  if (!sources?.git || !code?.complete || !code.head || !isFullHash(code.head) || !isFullHash(head)) return null
+  const trees = sources.trees
+  const path = code.worktree
+  if (!trees.viewsOf(root).some((tree) => tree.path === path)) return null
+  const details = await trees.details(root, path)
+  if (!details.ok || details.head !== head || !details.uncommitted) return null
+  const changed = await committedSince(sources.git, root, code.head, head)
+  if (!changed) return null
+  const old = new Map(code.open.map((file) => [file.path, file.patch?.stamp]))
+  for (const entry of details.uncommitted) {
+    const patch = await trees.diff(root, { path, file: entry.path, source: 'open' })
+    if ('reason' in patch || !patch.stamp) return null
+    if (old.get(entry.path) !== patch.stamp) changed.add(entry.path)
+    old.delete(entry.path)
+  }
+  return [...new Set([...changed, ...old.keys()])]
 }

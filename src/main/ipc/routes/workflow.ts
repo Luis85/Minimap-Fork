@@ -61,7 +61,7 @@ import { environmentPathIn } from './window'
 import type { IndependentState } from '../../../shared/workflow/independent-review'
 import { reviewAssetRoutes } from './review-assets'
 import { reviewBinding } from './review-inbox'
-import { readReturns, returnSources, type ReturnSources } from './return-sources'
+import { changedSinceReturn, readReturns, returnSources, type ReturnSources } from './return-sources'
 import type { InboxCoordinator } from '../../agent-inbox'
 import type { Page } from '../../ports/page'
 
@@ -166,6 +166,14 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
       const saved = extras.choose(root, input, input.choice)
       if (saved && input.choice.decision === 'object') history?.record(root, input.ticket, 'objection')
       return saved
+    },
+    recheckFiles: async ({ path, id, head }, sender) => {
+      const root = await notesRoot(sender)
+      if (!root) return null
+      const environment = environmentPathOf(sender)
+      const history = await serial(JSON.stringify([root, path]), () => readReturns(parts, root, environment, path))
+      const last = 'entries' in history ? history.entries.at(-1) : undefined
+      return last?.id === id ? changedSinceReturn(parts.returnSources, environment, last, head) : null
     },
     returnHistory: async (path, sender) => {
       const root = await notesRoot(sender)

@@ -38,6 +38,23 @@ export const review = {
   inspectChanges: 'Änderungen prüfen',
   inspectTicket: 'Ticket öffnen',
   showVerdict: 'Review ansehen',
+  showCorrection: 'Korrektur prüfen',
+  showRecheck: 'Wiederprüfung ansehen',
+  recheck: {
+    heading: 'Seit deiner letzten Prüfung',
+    count: (n: number) => (n === 1 ? '1 Bestätigung ausstehend' : n + ' Bestätigungen ausstehend'),
+    all: 'Alle Korrekturen bestätigen',
+    confirm: 'Korrektur bestätigen',
+    undo: 'Bestätigung zurücknehmen',
+    inspect: 'Korrektur prüfen',
+    unknown: 'Noch keine Beschreibung der Korrektur',
+    original: 'Ursprüngliche Zeilen',
+    answers: 'Neue Antworten',
+    missing: 'Vergleichsstand fehlt',
+    files: (n: number) => (n === 1 ? '1 geänderte Datei' : n + ' geänderte Dateien'),
+    done: 'Von dir bestätigt',
+    retained: 'Unverändert nachgewiesen'
+  },
   showCriteria: 'Kriterien ansehen',
   showState: 'Stand vergleichen',
   visual: {
