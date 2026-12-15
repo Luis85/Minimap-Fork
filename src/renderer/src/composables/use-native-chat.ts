@@ -9,7 +9,7 @@ import {
   type NativeEvent,
   type NativeSnapshot
 } from '../../../shared/sessions/native-session'
-import type { NativeReason } from '../../../shared/sessions/native-values'
+import { isUnattended, type NativeReason } from '../../../shared/sessions/native-values'
 import type { NativeCapabilities } from '../../../shared/sessions/native-provider'
 import { contextFailure, readAttachments } from '../sessions/native-references'
 import { nextOptions } from '../sessions/native-options'
@@ -332,7 +332,7 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
       reason.value = undefined
       refused.value = false
       if (!implement) messages.consume(draft, message)
-      if (draft.options === options && options.profile === 'workspace') options.profile = 'read-only'
+      if (draft.options === options && isUnattended(options.profile)) options.profile = 'read-only'
       feed.reset(result.value)
     } catch {
       feed.disconnected.value = true
