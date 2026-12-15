@@ -2,9 +2,10 @@
 import { computed, ref } from 'vue'
 import type { Interview, InterviewKey, InterviewNote } from '../../../../shared/contract/interviews'
 import { useMessages } from '../../composables/use-i18n'
-import { accept, discuss, fields, manual } from '../../studio/interview'
+import { fields, manual } from '../../studio/interview'
 import { useInterviewsStore } from '../../stores/interviews'
 import AppIcon from '../ui/AppIcon.vue'
+import InterviewNotes from './InterviewNotes.vue'
 import InterviewMenu from './InterviewMenu.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
 import './studio-dialog.css'
@@ -13,14 +14,20 @@ const store = useInterviewsStore()
 const t = useMessages()
 const w = computed(() => t.value.studio.interview)
 const editor = ref<InterviewKey | 'suggestion'>()
+const title = computed(() => props.talk.values.title || w.value.field.title)
+const editorTitle = computed(() => {
+  const key = editor.value
+  return key && key !== 'suggestion' ? w.value.field[key] : w.value.proposal
+})
+const saved = computed(() => (store.saveError ? w.value.unsaved : w.value.local))
 const buffer = ref('')
 const asked = ref(false)
 const review = computed(() => store.state.initiative[props.talk.actor] === 'ask')
+const showNotes = computed(() => !review.value || asked.value)
+const canReview = computed(() => !store.busy && !props.talk.pending)
+const noNotes = computed(() => review.value && asked.value && !store.busy && !store.error && !props.talk.notes.length)
 const missing = computed(() => fields.filter((k) => !props.talk.values[k]))
 const hidden = computed(() => props.talk.notes.filter((n) => n.hidden))
-function notes(key: InterviewKey) {
-  return props.talk.notes.filter((n) => !n.hidden && (props.talk.values[n.key] ? n.key : 'idea') === key)
-}
 function edit(key: InterviewKey | 'suggestion') {
   buffer.value = (key === 'suggestion' ? props.talk.suggestion?.text : props.talk.values[key]) ?? ''
   editor.value = key
@@ -63,29 +70,15 @@ function hide(note: InterviewNote) {
   if (!note.hidden) asked.value = true
   void store.persist()
 }
-function preview(text: string) {
-  const words = text.trim().split(/\s+/)
-  return words.slice(0, 5).join(' ') + (words.length > 5 ? '…' : '')
-}
-function follow(note: InterviewNote) {
-  discuss(props.talk, note)
-  void store.persist()
-}
-function finish(yes: boolean) {
-  const talk = props.talk
-  if (yes) accept(talk)
-  else talk.suggestion = null
-  void store.persist()
-}
 </script>
 <template>
   <aside class="paper" data-interview-draft>
     <header>
       <h2>{{ w.draft }}</h2>
-      <small>{{ store.saveError ? w.unsaved : w.local }}</small>
+      <small>{{ saved }}</small>
     </header>
     <button type="button" class="title" data-edit="title" @click="edit('title')">
-      {{ talk.values.title || w.field.title }} <AppIcon name="rename" />
+      {{ title }} <AppIcon name="rename" />
     </button>
     <template v-for="key in fields" :key="key">
       <section v-if="talk.values[key]" :class="{ latest: key === latest }">
@@ -96,39 +89,7 @@ function finish(yes: boolean) {
         </h3>
         <p :data-section="key">{{ talk.values[key] }}</p>
       </section>
-      <template v-if="!review || asked">
-        <details v-for="note in notes(key)" :key="note.text">
-          <summary>
-            <span>{{ w.kind[note.kind] }}</span><span>{{ preview(note.text) }}</span><AppIcon name="down" />
-          </summary>
-          <p>{{ note.text }}</p>
-          <button
-            type="button"
-            class="button quiet"
-            :disabled="!!talk.deep || !!talk.suggestion || (!!talk.queued && talk.queued.question !== note.question)"
-            @click="follow(note)"
-          >
-            {{
-              talk.queued?.question === note.question
-                ? w.unqueue
-                : talk.unsent.trim() || talk.pending
-                  ? w.queue
-                  : w.deepen
-            }}
-          </button>
-          <button type="button" class="button quiet" @click="hide(note)">{{ w.hide }}</button>
-        </details>
-      </template>
-      <details v-if="talk.suggestion?.key === key">
-        <summary>
-          <span>{{ w.proposal }} · {{ w.field[key] }}</span><span>{{ preview(talk.suggestion.text) }}</span
-          ><AppIcon name="down" />
-        </summary>
-        <p>{{ talk.suggestion.text }}</p>
-        <button type="button" class="button quiet" @click="edit('suggestion')">{{ w.edit }}</button>
-        <button type="button" class="button" @click="finish(true)">{{ w.accept }}</button>
-        <button type="button" class="button quiet" @click="finish(false)">{{ w.reject }}</button>
-      </details>
+      <InterviewNotes :talk="talk" :field="key" :show-notes="showNotes" @edit="edit('suggestion')" @hide="hide" />
     </template>
     <div v-if="missing.length" class="add" data-interview-add>
       <InterviewMenu :label="w.add">
@@ -146,16 +107,16 @@ function finish(yes: boolean) {
       </InterviewMenu>
     </div>
     <details v-if="hidden.length">
-      <summary>{{ w.hidden }} ({{ hidden.length }})<AppIcon name="down" /></summary>
+      <summary>{{ w.hidden }} ({{ hidden.length }})</summary>
       <div v-for="note in hidden" :key="note.text">
         <p>{{ note.text }}</p>
         <button class="button quiet" type="button" @click="hide(note)">{{ w.restore }}</button>
       </div>
     </details>
-    <button v-if="review" type="button" class="button" :disabled="!!store.busy || talk.pending" @click="reviewNotes">
+    <button v-if="review" type="button" class="button" :disabled="!canReview" @click="reviewNotes">
       {{ w.review }}
     </button>
-    <p v-if="review && asked && !store.busy && !store.error && !talk.notes.length">{{ w.none }}</p>
+    <p v-if="noNotes">{{ w.none }}</p>
     <ModalDialog
       v-if="editor"
       class="modal-dialog form-dialog studio-dialog"
@@ -164,7 +125,7 @@ function finish(yes: boolean) {
       @close="editor = undefined"
     >
       <header class="dialog-heading">
-        <h1 id="section-heading">{{ editor === 'suggestion' ? w.proposal : w.field[editor] }}</h1>
+        <h1 id="section-heading">{{ editorTitle }}</h1>
       </header>
       <form @submit.prevent="commit">
         <div class="fields">
@@ -251,26 +212,7 @@ details {
   margin: 12px 0;
 }
 summary {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
   cursor: pointer;
-}
-summary span {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-summary span:first-child {
-  color: var(--accent);
-  font-size: var(--text-s);
-}
-summary svg {
-  grid-column: 2;
-  grid-row: 1/3;
-}
-details:not([open]) summary svg {
-  transform: rotate(-90deg);
 }
 textarea {
   resize: vertical;

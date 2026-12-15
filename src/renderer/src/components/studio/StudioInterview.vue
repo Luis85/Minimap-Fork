@@ -2,22 +2,21 @@
 import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useInterviewsStore } from '../../stores/interviews'
-import { actors, toggleChoice } from '../../studio/interview'
-import type { InterviewActor, InterviewKey } from '../../../../shared/contract/interviews'
-import InterviewDraft from './InterviewDraft.vue'
-import InterviewMenu from './InterviewMenu.vue'
-import ModalDialog from '../ui/ModalDialog.vue'
+import { toggleChoice } from '../../studio/interview'
+import type { InterviewKey } from '../../../../shared/contract/interviews'
+import InterviewActorPicker from './InterviewActorPicker.vue'
+import InterviewStatus from './InterviewStatus.vue'
+import InterviewTranscript from './InterviewTranscript.vue'
 import AppIcon from '../ui/AppIcon.vue'
-import './studio-dialog.css'
+import InterviewDraft from './InterviewDraft.vue'
 const store = useInterviewsStore()
 const talk = computed(() => store.current)
 const messages = useMessages()
 const w = computed(() => messages.value.studio.interview)
 const editor = useTemplateRef('input')
 const history = useTemplateRef('history')
-const actor = computed(() => talk.value?.actor ?? store.actor)
-const settings = ref(false)
 const latest = ref<InterviewKey>()
+const label = computed(() => (talk.value ? w.value.answer : w.value.start))
 const text = computed({
   get: () => talk.value?.unsent ?? store.first,
   set: (value: string) => {
@@ -28,15 +27,8 @@ const text = computed({
     }
   }
 })
-function choose(a: InterviewActor) {
-  store.actor = a
-  settings.value = false
-}
-function changeDefault(a: InterviewActor) {
-  store.state.defaultActor = a
-  store.actor = a
-  void store.persist()
-}
+const ready = computed(() => !!text.value.trim() && !talk.value?.pending && !store.busy)
+const resume = computed(() => !talk.value && store.state.interviews.length > 0)
 function submit() {
   latest.value = talk.value?.deep ? undefined : (talk.value?.key ?? 'idea')
   void store.send()
@@ -86,81 +78,29 @@ onMounted(async () => {
       <span v-else>{{ w.loading }}</span>
     </div>
     <div v-else class="conversation" :class="{ started: !!talk }">
-      <section class="chat">
+      <section class="chat" :class="{ welcome: !talk }">
         <div v-if="talk" ref="history" class="history" role="log">
-          <article v-for="(turn, index) in talk.turns" :key="index" :class="turn.role">
-            <b v-if="turn.role === 'actor'">{{ w.actorName[actor] }}</b>
-            <p>{{ turn.text }}</p>
-          </article>
-          <article v-if="talk.question && !talk.deep" class="actor">
-            <b v-if="talk.turns.at(-1)?.role !== 'actor'">{{ w.actorName[actor] }}</b>
-            <p>{{ talk.question }}</p>
-            <label v-for="item in talk.choices" :key="item"
-              ><input
-                type="checkbox"
-                data-interview-choice
-                :checked="talk.unsent.split('\n').includes(item)"
-                @change="choice(item)"
-              />{{ item }}</label
-            >
-          </article>
+          <InterviewTranscript :talk="talk" @choice="choice" />
         </div>
-        <div v-else>
-          <h1>{{ w.heading }}</h1>
-          <div class="actor-choice" data-interview-actor>
-            <InterviewMenu :label="w.actor">
-              <template #trigger><strong>{{ w.actorName[actor] }}</strong><AppIcon name="down" /></template>
-              <button
-                v-for="a in actors"
-                :key="a"
-                role="menuitemradio"
-                :aria-checked="actor === a"
-                :data-actor="a"
-                type="button"
-                @click="choose(a)"
-              >
-                <span class="identity"><strong>{{ w.actorName[a] }}</strong><small>{{ w.role[a] }}</small></span
-                ><AppIcon v-if="actor === a" name="check" />
-              </button>
-              <button role="menuitem" type="button" @click="settings = true">
-                <AppIcon name="settings" />{{ w.initiative }}
-              </button>
-            </InterviewMenu>
-            <small>{{ w.role[actor] }}</small>
-          </div>
-        </div>
-        <div v-if="store.saveError" role="alert">
-          {{ w.unsaved }} · {{ w[store.saveError] }}
-          <button type="button" class="button" @click="store.persist()">{{ w.retry }}</button>
-        </div>
-        <div v-if="store.busy" role="status">{{ w.busy }}</div>
-        <div v-else-if="talk?.pending" role="alert">
-          {{ store.error ? w[store.error] : w.pending }}
-          <button type="button" class="button" data-interview-retry @click="store.ask()">{{ w.retry }}</button>
-        </div>
-        <div v-else-if="store.error" role="alert">{{ w[store.error] }}</div>
+        <InterviewActorPicker v-else />
+        <InterviewStatus />
         <form class="composer" @submit.prevent="submit">
           <textarea
             ref="input"
             v-model="text"
             data-interview-input
             rows="3"
-            :aria-label="talk ? w.answer : w.start"
-            :placeholder="talk ? w.answer : w.start"
+            :aria-label="label"
+            :placeholder="label"
             @keydown.enter="key"
           />
           <div>
-            <button
-              type="submit"
-              class="button"
-              :disabled="!text.trim() || !!talk?.pending || !!store.busy"
-              data-interview-send
-            >
+            <button type="submit" class="button" :disabled="!ready" data-interview-send>
               {{ w.send }}
             </button>
           </div>
         </form>
-        <section v-if="!talk && store.state.interviews.length" class="resume">
+        <section v-if="resume" class="resume">
           <h2>{{ w.resume }}</h2>
           <button
             v-for="item in store.state.interviews"
@@ -175,36 +115,6 @@ onMounted(async () => {
       </section>
       <InterviewDraft v-if="talk" :key="talk.id" :talk="talk" :latest="latest" />
     </div>
-    <ModalDialog
-      v-if="settings"
-      class="modal-dialog studio-dialog"
-      return-focus
-      :aria-label="w.actor"
-      @close="settings = false"
-    >
-      <header class="dialog-heading">
-        <h1>{{ w.actor }}</h1>
-        <button class="button quiet" type="button" :aria-label="w.cancel" @click="settings = false">
-          <AppIcon name="close" />
-        </button>
-      </header>
-      <div class="fields">
-        <div v-for="a in actors" :key="a" class="profile">
-          <button type="button" class="button quiet" :data-actor="a" :aria-pressed="actor === a" @click="choose(a)">
-            <AppIcon v-if="actor === a" name="check" />{{ w.actorName[a] }} · {{ w.role[a] }}
-          </button>
-          <button type="button" class="button" :aria-pressed="store.state.defaultActor === a" @click="changeDefault(a)">
-            <AppIcon v-if="store.state.defaultActor === a" name="check" />{{ w.defaultActor }}
-          </button>
-          <label
-            >{{ w.initiative
-            }}<select v-model="store.state.initiative[a]" @change="store.persist()">
-              <option v-for="(name, level) in w.level" :key="level" :value="level">{{ name }}</option>
-            </select></label
-          >
-        </div>
-      </div>
-    </ModalDialog>
   </div>
 </template>
 <style scoped src="./studio-interview.css"></style>
