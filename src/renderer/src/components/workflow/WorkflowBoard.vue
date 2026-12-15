@@ -17,7 +17,6 @@ import { useWorkflowNoticesStore } from '../../stores/workflow-notices'
 import { useWorkflowNavigationStore } from '../../stores/workflow-navigation'
 import { useWorkflowDialogsStore } from '../../stores/workflow-dialogs'
 import { useWorkflowWritesStore } from '../../stores/workflow-writes'
-import AppIcon from '../ui/AppIcon.vue'
 import BoardActions from './BoardActions.vue'
 import BoardColumns from './BoardColumns.vue'
 import BoardEmpty from './BoardEmpty.vue'
@@ -186,27 +185,9 @@ useKeys({
 </script>
 
 <template>
-  <section ref="page" class="page board-page has-back" aria-labelledby="board-title">
+  <!-- Zurück geht über die Kopfzeile der Seitenleiste, ins Epic über Zurück der Titelzeile (app-rahmen/66, Entscheidung 17). -->
+  <section ref="page" class="page board-page" aria-labelledby="board-title">
     <header>
-      <!-- Aus einem Epic geöffnet, führt „zurück“ ins Epic; sonst ins Feature Backlog (workflow-board/49). -->
-      <button
-        v-if="navigation.backEpic"
-        type="button"
-        class="button quiet back back-link"
-        :title="t.workflow.board.backToEpic(navigation.backEpic.title)"
-        @click="navigation.showEpic(navigation.backEpic.id)"
-      >
-        <AppIcon name="back" /> {{ navigation.backEpic.title }}
-      </button>
-      <button
-        v-else
-        type="button"
-        class="button quiet back back-link"
-        :title="t.workflow.board.backTitle"
-        @click="navigation.showFeatures()"
-      >
-        <AppIcon name="back" /> {{ t.workflow.board.back }}
-      </button>
       <div class="title-row">
         <BoardHeading />
         <BoardActions v-if="canAdd" />

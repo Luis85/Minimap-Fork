@@ -38,14 +38,14 @@ export function createProviderPolicy(
   const rules = (root: string, cwd = root) => localRules(data, platform, root, cwd)
   const allows = (root: string, use: ProviderUse, cwd = root) =>
     (!enabled || enabled(use)) && rules(root, cwd).every((rule) => permitsProvider(rule, use))
-  const terminal = (root: string, cwd = root, model?: string) =>
-    allows(root, { instanceId: backgroundId, kind: 'terminal', model }, cwd)
-  const automation = (root: string, cwd = root, model?: string) =>
-    allows(root, { instanceId: backgroundId, kind: 'terminal', autonomous: true, model }, cwd)
-  function turns(provider: AgentTurns): AgentTurns {
+  const terminal = (root: string, cwd = root, model?: string, instanceId = backgroundId) =>
+    allows(root, { instanceId, kind: 'terminal', model }, cwd)
+  const automation = (root: string, cwd = root, model?: string, instanceId = backgroundId) =>
+    allows(root, { instanceId, kind: instanceId === backgroundId ? 'terminal' : 'turn', autonomous: true, model }, cwd)
+  function turns(provider: AgentTurns, instanceId = backgroundId): AgentTurns {
     return {
       async *startTurn(input, signal) {
-        if (!allows(input.cwd, { instanceId: backgroundId, kind: 'turn', model: input.model, autonomous: true })) {
+        if (!allows(input.cwd, { instanceId, kind: 'turn', model: input.model, autonomous: true })) {
           yield { kind: 'failure', reason: 'permission-required' }
           return
         }
@@ -70,12 +70,12 @@ export function createProviderPolicy(
   return {
     allows,
     terminal,
-    attach(root: string, cwd?: string, model?: string) {
+    attach(root: string, cwd?: string, model?: string, instanceId?: string) {
       if (!cwd) {
         const policies = data.readChecked(APP_FILES.providerPolicy)
         if (!policies.ok || Object.keys(policies.value ?? {}).length) return false
       }
-      return terminal(root, cwd, model)
+      return terminal(root, cwd, model, instanceId)
     },
     automation,
     turns,

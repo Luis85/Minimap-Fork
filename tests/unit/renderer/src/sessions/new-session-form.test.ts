@@ -9,10 +9,12 @@ import {
 } from '@src/renderer/src/sessions/new-session-form'
 
 const input = (fields: Partial<NewSessionInput> = {}): NewSessionInput => ({
+  providerId: 'claude',
   folder: '',
   model: '',
   effort: '',
   permissionMode: '',
+  mode: '',
   name: '',
   prompt: '',
   ...fields
@@ -24,6 +26,10 @@ describe('Eingeklappte Zeile der Optionen', () => {
       { value: '' as const, label: 'Standard' },
       { value: 'opus' as const, label: 'Opus' }
     ],
+    geminiModels: [
+      { value: '' as const, label: 'Standard' },
+      { value: 'gemini-4-neon-high', label: 'Gemini 4 Neon High' }
+    ],
     efforts: [
       { value: '' as const, label: 'Standard' },
       { value: 'high' as const, label: 'high' }
@@ -31,32 +37,50 @@ describe('Eingeklappte Zeile der Optionen', () => {
     permissionModes: [
       { value: '' as const, label: 'Standard' },
       { value: 'plan' as const, label: 'Planen' }
+    ],
+    geminiModes: [
+      { value: '' as const, label: 'Standard' },
+      { value: 'accept-edits' as const, label: 'Änderungen annehmen' }
     ]
   }
 
+  const providerLabels = { claude: 'Claude', gemini: 'Gemini' }
   const values = (fields: Partial<NewSessionInput>) =>
-    optionSummary(options, input(fields), 'Standard').map((item) => `${item.key}=${item.value}`)
+    optionSummary(options, input(fields), 'Standard', providerLabels).map((item) => `${item.key}=${item.value}`)
 
   it('sagt je Einstellung „Standard“, wenn nichts gewählt ist', () => {
-    expect(values({})).toEqual(['model=Standard', 'effort=Standard', 'permissionMode=Standard'])
+    expect(values({})).toEqual(['provider=Claude', 'model=Standard', 'effort=Standard', 'permissionMode=Standard'])
   })
 
-  it('nennt die Beschriftung der Wahl', () => {
+  it('nennt die Beschriftung der Wahl für Claude', () => {
     expect(values({ model: 'opus', permissionMode: 'plan' })).toEqual([
+      'provider=Claude',
       'model=Opus',
       'effort=Standard',
       'permissionMode=Planen'
     ])
   })
 
+  it('nennt Anbieter, Modell, Modus und Aufwand für Gemini', () => {
+    expect(values({ providerId: 'gemini', model: 'gemini-4-neon-high', mode: 'accept-edits', effort: 'high' })).toEqual(
+      ['provider=Gemini', 'model=Gemini 4 Neon High', 'mode=Änderungen annehmen', 'effort=high']
+    )
+  })
+
   it('fällt auf den Wert zurück, wenn die Liste ihn nicht kennt', () => {
-    expect(values({ effort: 'max' })).toEqual(['model=Standard', 'effort=max', 'permissionMode=Standard'])
+    expect(values({ effort: 'max' })).toEqual([
+      'provider=Claude',
+      'model=Standard',
+      'effort=max',
+      'permissionMode=Standard'
+    ])
   })
 })
 
 describe('Anfrage zum Start', () => {
   it('macht aus „Standard“ (leer) ein fehlendes Feld', () => {
     expect(startRequest(input({ folder: 'src', name: 'n', prompt: 'p' }))).toEqual({
+      providerId: 'claude',
       folder: 'src',
       model: undefined,
       effort: undefined,
@@ -66,9 +90,30 @@ describe('Anfrage zum Start', () => {
     })
   })
 
-  it('übernimmt die Wahl', () => {
+  it('übernimmt die Wahl für Claude', () => {
     const request = startRequest(input({ model: 'opus', effort: 'high', permissionMode: 'plan' }))
-    expect(request).toMatchObject({ model: 'opus', effort: 'high', permissionMode: 'plan' })
+    expect(request).toMatchObject({ providerId: 'claude', model: 'opus', effort: 'high', permissionMode: 'plan' })
+  })
+
+  it('übergibt providerId und mode für Gemini ohne permissionMode', () => {
+    const request = startRequest(
+      input({
+        providerId: 'gemini',
+        model: 'gemini-4-neon-high',
+        mode: 'accept-edits',
+        effort: 'medium',
+        permissionMode: 'plan'
+      })
+    )
+    expect(request).toEqual({
+      providerId: 'gemini',
+      folder: '',
+      model: 'gemini-4-neon-high',
+      effort: 'medium',
+      mode: 'accept-edits',
+      name: '',
+      prompt: ''
+    })
   })
 })
 

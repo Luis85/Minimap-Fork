@@ -32,7 +32,7 @@ const worktree = (fields: Partial<WorktreeView> = {}): WorktreeView => ({
 
 async function top(view: WorktreeView, status = 'ready-for-agent') {
   const { wrapper } = mountWithApp(WorktreeTop, {
-    props: { path: PATH, environmentPath: '/repo', counts: [], showCounts: false, statusFilter: undefined },
+    props: { path: PATH, environmentPath: '/repo', counts: [], showCounts: false, statusFilter: [] },
     api: { host: { id: 'win32' } }
   })
   mounted = wrapper

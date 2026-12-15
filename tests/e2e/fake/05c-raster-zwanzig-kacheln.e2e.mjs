@@ -85,7 +85,7 @@ nordlicht(({ openProject }) => {
     }
   })
 
-  test('misst das Raster mit zwanzig Sessions bei 1920 × 1080 und 1200 × 800', async () => {
+  test('misst das Raster mit zwanzig Sessions bei 1920 × 1080 und 1244 × 800', async () => {
     const agentsFile = join(e2eRoot, 'agents.json')
     const agents = await readFile(agentsFile, 'utf8')
     /** Spalten, sichtbare Kacheln und die schmalste Kachel bei dieser Fenstergröße. */
@@ -166,7 +166,9 @@ nordlicht(({ openProject }) => {
       // `main` heißt hier im Original eine Messung; umbenannt, weil `main` früher der Hauptprozess-Helfer war.
       const mainDelay = await host.measure.eventLoopDelay.stop()
       const large = await measure(1920, 1080)
-      const small = await measure(1200, 800)
+      // Das Ribbon (app-rahmen/65) ist 44 px breit; bei 1200 × 800 fehlen dem Raster damit 44 px für die zweite
+      // Spalte (80 Spalten des Terminals je Kachel, sessions/33). 1244 × 800 gibt ihm die Breite von früher 1200 × 800.
+      const small = await measure(1244, 800)
       console.log('MESSUNG12', JSON.stringify({ large, small, main: mainDelay }))
       await shoot('raster-zwanzig')
       expect(mainDelay.mainMaxDelayMs).toBeLessThan(500)

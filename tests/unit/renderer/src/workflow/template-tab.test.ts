@@ -7,14 +7,18 @@ import {
   draftToOpen,
   entryRowOf,
   hasSomethingToSeed,
+  modelValue,
   newDraft,
   originOf,
+  providerValue,
   reasonOf,
   renamed,
   seedCounts,
   shadowKind,
   targetValue,
   unknownTargetOf,
+  withModel,
+  withProvider,
   withTarget,
   WORKFLOW_TARGET
 } from '@src/renderer/src/workflow/template-tab'
@@ -142,6 +146,20 @@ describe('Zielspalte', () => {
 
   it('liest den Ort aus dem Feld', () => {
     expect([originOf('repo'), originOf('local'), originOf('x')]).toEqual(['repo', 'local', 'local'])
+  })
+
+  it('setzt und löscht Anbieter und Modell im Entwurf', () => {
+    expect(providerValue({})).toBe('')
+    expect(providerValue({ provider: 'gemini' })).toBe('gemini')
+    expect(withProvider(draft(), 'gemini').provider).toBe('gemini')
+    expect(withProvider(draft({ provider: 'gemini' }), '')).not.toHaveProperty('provider')
+    expect(withProvider(draft(), 'unbekannt')).not.toHaveProperty('provider')
+
+    expect(modelValue({})).toBe('')
+    expect(modelValue({ model: 'opus' })).toBe('opus')
+    expect(withModel(draft(), 'gemini-4-neon-high').model).toBe('gemini-4-neon-high')
+    expect(withModel(draft({ model: 'opus' }), '')).not.toHaveProperty('model')
+    expect(withModel(draft(), 'ungueltig mit leerzeichen')).not.toHaveProperty('model')
   })
 })
 

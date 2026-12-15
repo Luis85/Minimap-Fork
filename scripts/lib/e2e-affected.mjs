@@ -4,32 +4,37 @@
 const RENDERER = 'src/renderer/src/'
 const COMPONENTS = `${RENDERER}components/`
 
-const INBOX = ['40-', '41-', '42-', '43-', '44-', '45-', '46-', '32-suche-text', '32b']
+const INBOX = ['40-', '41-', '42-', '43-', '44-', '45-', '46-', '32-suche-text', '32b', '22e']
 const CANVAS = ['08-']
 const PREVIEW = ['08-', '10-', '11-', '13-', '14-', '23-html-vorschau']
 const EXPLORER = ['02-', '03-', '11-', '12-', '18-', '19-', '30-']
 const SEARCH = ['05b', '18-', '22-', '32-', '32b']
-const SESSIONS = [
-  '02-',
-  '05-',
-  '05b',
-  '05c',
-  '06-',
-  '07-',
-  '16-',
-  '17-',
-  '22-',
-  '22b',
-  '23-worktrees',
-  '25-worktree',
-  '29-'
-]
+const SESSIONS = ['02-', '05-', '05b', '05c', '06-', '07-', '16-', '17-', '22', '23-worktrees', '25-worktree', '29-']
 const WORKTREES = ['23-worktrees', '24-board', '25-worktree']
 const SETUP = ['20-']
 const START = ['01-', '02-', '21-']
-const TERMINAL = ['05-', '05b', '05c', '07-', '12-', '25-shell', '26-', '27-', '28-', '29-', '30-', '31-shell', '69-']
-const WORKFLOW = ['04-', '04b', '04c', '24-board']
-const FRAME = ['14-', '14b', '14c', '14d', '14e', '14f', '15-', '16-', '29-', '31-workspace']
+const TERMINAL = [
+  '05-',
+  '05b',
+  '05c',
+  '07-',
+  '12-',
+  '25-shell',
+  '26-',
+  '27-',
+  '28-',
+  '29-',
+  '30-',
+  '31-shell',
+  '69-',
+  '71-'
+]
+const WORKFLOW = ['04-', '04b', '04c', '22d', '24-board']
+const KEY_OVERVIEW = ['71-']
+// Seitenleiste mit Ribbon, Kopfzeile und Listen der Bereiche (app-rahmen/64–76): alle 22er.
+// Die Git-Leiste am rechten Rand (git/06); ihre Stores teilt sie mit der Statusleiste, die fahren die ganze Stufe.
+const GIT = ['47-git-leiste']
+const FRAME = ['14-', '14b', '14c', '14d', '14e', '14f', '15-', '16-', '22', '29-', '31-workspace']
 
 /**
  * Bereiche der Oberfläche → Anfänge der Spec-Namen unter tests/e2e/fake/, abgelesen an Namen,
@@ -74,11 +79,15 @@ export const AREAS = [
   [`${RENDERER}workflow/`, WORKFLOW],
   [`${COMPONENTS}workflow/`, WORKFLOW],
   [`${RENDERER}stores/workflow`, WORKFLOW],
+  [`${COMPONENTS}dialogs/KeyOverview`, KEY_OVERVIEW],
+  [`${RENDERER}menus/key-overview`, KEY_OVERVIEW],
   [`${RENDERER}frame/`, FRAME],
   [`${COMPONENTS}frame/`, FRAME],
   [`${RENDERER}stores/layout-memory`, FRAME],
   [`${RENDERER}stores/view-history`, FRAME],
-  [`${RENDERER}stores/workspace`, ['31-workspace']]
+  [`${RENDERER}stores/workspace`, ['31-workspace']],
+  [`${RENDERER}git-bar/`, GIT],
+  [`${COMPONENTS}git-bar/`, GIT]
 ]
 
 /** Was die ganze erste Stufe trägt: Harness, Fixtures, nachgebaute Plattform und Build der Tests. */

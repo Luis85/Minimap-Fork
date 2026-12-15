@@ -40,6 +40,8 @@ interface ActionSources {
   }
   /** Vor dem Wecken einer Session: das Token ihres Studio-Werkzeugs tauschen (design-studio/24). */
   wake?: ResumeDependencies['wake']
+  /** Direkter PTY-Anbieter für Sessions ohne Hintergrund-Attach. */
+  directTerminalOf?: ResumeDependencies['directTerminalOf']
 }
 
 /**
@@ -94,7 +96,8 @@ export function sessionActions(sessions: Sessions, sources: ActionSources): Sess
       continuationOf,
       worktreeOf: worktreeOfCwd(sources),
       terminals,
-      wake: sources.wake
+      wake: sources.wake,
+      directTerminalOf: sources.directTerminalOf
     },
     stop: { ...stop, dialog, scopeOf },
     rename: {

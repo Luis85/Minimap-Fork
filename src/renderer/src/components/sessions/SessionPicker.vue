@@ -76,7 +76,7 @@ const selected = computed(() => {
 })
 const selectedShell = computed(() => (choice.value?.kind === 'shell' ? shells.byId(choice.value.id) : undefined))
 const shellRows = computed(() =>
-  shells.shells.filter(filters.acceptsShell).map((shell) => {
+  shells.shells.filter(filters.acceptsShellIdentity).map((shell) => {
     const title = shells.titleOf(shell.id)
     const blocked = !drag.shellAvailable(shell.id)
     return {
@@ -108,7 +108,7 @@ const chosenNew = computed(() => {
   return now?.kind === 'new' ? newCards.value.find(({ what }) => what === now.what) : undefined
 })
 /** Was man wählen kann, steht vorn; gesperrte Karten folgen, damit sie das Raster nicht zerstückeln. */
-const listedSessions = computed(() => props.sessions.filter(filters.accepts))
+const listedSessions = computed(() => props.sessions.filter(filters.acceptsIdentity))
 const choosable = computed(() => listedSessions.value.filter((session) => !unavailable(session)))
 const ordered = computed(() => [...choosable.value, ...listedSessions.value.filter(unavailable)])
 const available = computed(() => [

@@ -25,7 +25,11 @@ const rows = computed(() =>
   props.deliveries.map((row) => {
     const recipient = inbox.recipients.find((p) => p.id === row.recipient)
     const mailbox = recipient?.provider === 'mailbox'
-    const provider = mailbox ? t.value.inboxProfile.external : t.value.inboxProfile.claude
+    const provider = mailbox
+      ? t.value.inboxProfile.external
+      : recipient?.provider === 'gemini'
+        ? t.value.providerSettings.gemini
+        : t.value.inboxProfile.claude
     return { row, mailbox, label: recipient ? provider : undefined }
   })
 )

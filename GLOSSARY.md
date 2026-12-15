@@ -135,7 +135,7 @@ _English_: Merge
 **Feature**:
 Ein Ordner im Basisordner des Workflows (Standard `.scratch/`) mit `spec.md`, `map.md` oder `issues/`. Sein Name kommt aus dem Titel der `spec.md`, sonst aus dem Ordnernamen. Im Code `Feature` (`src/shared/workflow/`).
 In diesem Repo ist jedes Feature ein **Bereich** (_English_: area): ein Ordner je Teil des Produkts, etwa `sessions` oder `workflow-board`. Ein Plan für eine größere Arbeit ist kein eigenes Feature, sondern liegt im Bereich unter `specs/`; neue Tickets kommen in den Bereich, den sie ändern. Welche Bereiche es gibt, sagen die Ordner unter `.scratch/` selbst.
-_Avoid_: Vorhaben, Projekt; „Epic“ für ein einzelnes Feature (siehe *Epic*); „Bereich“ für etwas anderes als einen solchen Ordner (siehe *Fenster-Bereich*)
+_Avoid_: Vorhaben, Projekt; „Epic“ für ein einzelnes Feature (siehe *Epic*); „Bereich“ allein für etwas anderes als einen solchen Ordner (siehe *Fenster-Bereich*, *Ribbon-Bereich*)
 _English_: Feature; in diesem Repo area
 
 **Epic**:
@@ -145,7 +145,7 @@ _Avoid_: Gruppe, Themenfeld, Vorhaben, Projekt; Epic als Ordner unter `.scratch/
 _English_: Epic
 
 **Feature Backlog**:
-Die Seite mit allen Features und Epics eines Ordners, erreichbar über den gleichnamigen Reiter der Seitenleiste. Sie zeigt die Abschnitte **Epics** (je Epic eine Karte mit Stand und den Features, die dich brauchen oder laufen) und **Weitere Features** (Features ohne Epic), beide einklappbar; ein Klick auf ein Feature öffnet sein *Workflow-Board*. Früher hieß die Seite „Features“.
+Die Seite mit allen Features und Epics eines Ordners, erreichbar über den gleichnamigen **Ribbon-Bereich**. Sie zeigt die Abschnitte **Epics** (je Epic eine Karte mit Stand und den Features, die dich brauchen oder laufen) und **Weitere Features** (Features ohne Epic), beide einklappbar; ein Klick auf ein Feature öffnet sein *Workflow-Board*. Früher hieß die Seite „Features“.
 _Avoid_: Features (als Name der Seite), Übersicht (im sichtbaren Text), Backlog (allein)
 _English_: Feature Backlog
 
@@ -155,7 +155,7 @@ _Avoid_: Issue (in der Oberfläche), Karte (das ist nur seine Darstellung im Boa
 _English_: Ticket
 
 **Session-Baum**:
-Der Reiter **Sessions** der Seitenleiste: die Sessions des Ordners unter Feature und Ticket, gestartete unter ihrer startenden Session, beendete je Ebene zu „n beendet“ zusammengefasst. Sessions am Feature selbst (`sessions:` in seiner `spec.md`) stehen direkt unter seiner Überschrift vor den Tickets; hängt eine Session an Ticket und Feature, steht sie beim Ticket. Jede oberste Session lässt sich auf eine Feature- oder Ticket-Zeile ziehen und hängt danach nur noch dort; auf „Ohne Ticket“ gezogen ist sie gelöst. Dasselbe über „Verknüpfen …“ bzw. „Verknüpfung ändern …“ im Kontextmenü und neben dem Chip an Kachel und Kopf; eine neue Session schon beim Start über „Verknüpfen mit“ im Dialog „Neue Session“. Daneben der Reiter **Explorer**.
+Der Inhalt der Seitenleiste im **Ribbon-Bereich** Sessions (früher Reiter „Work“): die Sessions des Ordners unter Feature und Ticket, gestartete unter ihrer startenden Session, beendete je Ebene zu „n beendet“ zusammengefasst. Sessions am Feature selbst (`sessions:` in seiner `spec.md`) stehen direkt unter seiner Überschrift vor den Tickets; hängt eine Session an Ticket und Feature, steht sie beim Ticket. Jede oberste Session lässt sich auf eine Feature- oder Ticket-Zeile ziehen und hängt danach nur noch dort; auf „Ohne Ticket“ gezogen ist sie gelöst. Dasselbe über „Verknüpfen …“ bzw. „Verknüpfung ändern …“ im Kontextmenü und neben dem Chip an Kachel und Kopf; eine neue Session schon beim Start über „Verknüpfen mit“ im Dialog „Neue Session“. Die *Anzeige* im Menü Filtern wählt je Ordner **Gruppiert** (so) oder **Ohne Gruppierung**: eine flache Liste nach Status und jüngster Aktivität, ohne Feature- und Ticketzeilen, hinter dem Titel leise „Feature › Ticketnummer“ (app-rahmen/73; im Code `sessionTreeGrouping`, `flatSessionList`). Daneben der Bereich des Ribbons **Dateien** mit dem Explorer.
 _Avoid_: Session-Liste, Sidebar (in der Oberfläche heißt sie „Seitenleiste“)
 _English_: Session tree
 
@@ -260,6 +260,18 @@ _English_: Git bar
 Die oberste Zeile jedes Fensters (40 px), die Minimap selbst zeichnet, statt Titelleiste und Menüleiste des Systems: Menü (☰, nicht unter macOS), Knopf der Seitenleiste, Zurück und Vor, Umschalter des Ordners, „Projekt einrichten …“, die Lupe der Suche, der Knopf der rechten Seitenleiste und die Fensterknöpfe des Systems (`titleBarOverlay`; unter macOS die Ampel). Freie Stellen sind Ziehfläche. Entscheidung in ADR 0012, im Code `TitleBar.vue`.
 _Avoid_: Kopfzeile (so hieß die frühere Leiste der Umgebung), Header, Titelleiste (die des Systems)
 _English_: title bar
+
+**Ribbon** (_English_: ribbon):
+Die schmale Leiste links in jedem Umgebungsfenster, die Hauptnavigation: je **Ribbon-Bereich** ein Symbol, unten Einstellungen und Ein-/Ausklappen; ausgeklappt mit Beschriftung. Ein Klick wählt den Bereich, ein Klick auf den gewählten klappt die Seitenleiste ein oder aus. Unten öffnet **Einstellungen** die gleichnamige Seite im Hauptbereich. Das Ausklappen gilt für alle Ordner (`ribbonExpanded`). Im schmalen Fenster (bis 760 px) steht es immer eingeklappt und öffnet die Seitenleiste als Schublade über dem Hauptbereich. Eingeklappt tragen Sessions und Inbox die Zahl dessen, was dich braucht, auf dem Symbol; ihre Summe steht als Wort in der Titelzeile, ausgeklappt steht unter jedem Namen sein Zähler als Wort (Zählregel in `src/renderer/src/frame/ribbon-counts.ts`). Plan in `.scratch/app-rahmen/specs/seitenleiste.md`.
+_Avoid_: Activity Bar, Symbolleiste, Navigationsleiste
+
+**Ribbon-Bereich** (_English_: ribbon area):
+Ein Eintrag des Ribbons, in dieser Reihenfolge: Workspace, Sessions, Feature Backlog, Inbox, Workflows, Dateien, Worktrees, Studio. Jeder hat seinen Inhalt in der Seitenleiste und einen Befehl unter „Gehe zu“; alle außer Dateien und Worktrees haben eine Übersichtsseite im Hauptbereich. Die Seitenleiste merkt sich den gewählten je Ordner (`sidebarTabs`), ohne gemerkten gilt Workspace. Öffnet der Hauptbereich die Übersicht eines anderen Bereichs, etwa über „Gehe zu“, die Suche oder Zurück, folgt der gewählte, außer Dateien oder Worktrees sind gewählt. Oben in der Seitenleiste steht die Kopfzeile des Bereichs: sein Name und höchstens seine Aktionen. Bei Sessions, Feature Backlog, Inbox, Workflows und Studio führt der Name zur Übersicht, mit einem Pfeil zurück davor, solange ein Eintrag offen ist (`SidebarHeading.vue`, `src/renderer/src/frame/sidebar-heading.ts`). Darunter listen Workspace die Felder der Anordnung, Feature Backlog die sichtbaren Features, Inbox zuerst „Braucht dich“ und dann die übrigen Unterhaltungen, Workflows die Workflows mit ihren laufenden Läufen; ein Klick öffnet den Eintrag im Hauptbereich (`SidebarPlaceList.vue`, `src/renderer/src/frame/sidebar-lists.ts`, `src/renderer/src/frame/sidebar-activity-rows.ts`). Im Code `RibbonArea` (`src/shared/ribbon-areas.ts`). Wo der Ribbon gemeint ist, darf es kurz „Bereich des Ribbons“ heißen, nie „Bereich“ allein: Das ist ein Ordner unter `.scratch/` (siehe *Feature*).
+_Avoid_: Bereich (allein), Reiter (so hießen die vier Einträge des früheren Umschalters), Tab, Ort
+
+**Seite Einstellungen** (_English_: Settings page):
+Die Seite im Hauptbereich hinter **Einstellungen** unten im Ribbon und „Gehe zu“: Gruppen Allgemein (Sprache, Automatisch speichern), Dokumente (Lesedarstellung, Lokale Historie, Freigaben externer Bilder), Anbieter (Vorgaben „Für alle Ordner“ und „Für diesen Ordner“, Tastenkürzel, Installationen, Regeln für diesen Ordner; mit **Speichern**, app-rahmen/76) und Dieser Ordner (Verweise auf Inbox, Autopilot und Workflow). Allgemein und Dokumente gelten für alle Ordner, Dieser Ordner und die Freigaben für den geöffneten. Solange sie steht, zeigt die Seitenleiste ihre **Gliederung**: je Gruppe ein Sprungziel, die sichtbare markiert. Innerer Zustand (Breiten, gemerkte Bereiche, Darstellungsumschalter) steht nicht darauf. Die Gruppen in `src/renderer/src/settings/settings-groups.ts`, die Seite `SettingsPage.vue`.
+_Avoid_: Präferenzen, Optionen, Einstellungsdialog
 
 **Suche** (_English_: Search):
 Das Overlay für die ganze App, geöffnet mit Mod+K oder der Lupe in der Titelzeile: findet Sessions, Tickets, Dateien, Aktionen, Chats und Text im offenen Ordner und führt Befehle aus. Mod+F öffnet sie mit „Sessions“, `/` im Session-Baum ebenso; die Seitenleiste hat kein eigenes Suchfeld mehr. Filter auf Board, Feature Backlog und Inbox sind keine Suche, sie grenzen eine Ansicht ein; dort fokussiert Mod+F den Filter. Plan in `.scratch/suche/specs/app-suche.md`.

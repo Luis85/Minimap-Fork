@@ -11,6 +11,8 @@ interface PopupMenuOptions {
   show: (focus: OpenFocus) => void
   /** Buchstaben springen (Vorgabe: ja). */
   letters?: boolean
+  /** Der Zustand offen oder zu, wenn ihn noch jemand liest oder setzt (ohne: eigener). */
+  open?: Ref<boolean>
 }
 
 /**
@@ -31,7 +33,7 @@ export function usePopupMenu(
   onToggleKey: (event: KeyboardEvent) => void
   onMenuKey: (event: KeyboardEvent) => void
 } {
-  const open = ref(false)
+  const open = options.open ?? ref(false)
   useOverlay('menu', () => open.value)
 
   function hide(returnFocus: boolean): void {

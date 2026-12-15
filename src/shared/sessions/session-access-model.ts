@@ -35,15 +35,18 @@ export interface LaunchContext {
 
 export interface StartedJob {
   readonly id: SessionId
-  readonly attachId: AttachId
+  readonly attachId?: AttachId | undefined
+  /** Direkte PTY-Session ohne Hintergrund-Attach. */
+  readonly direct?: true | undefined
   readonly launch?: LaunchContext
 }
 
-/** Eine neue Session, die nur ihr Fenster anhängen darf, mit der kurzen ID aus dem Start. */
+/** Eine neue Session, die nur ihr Fenster anhängen darf, mit der kurzen ID aus dem Start oder direktem PTY. */
 interface Reservation {
   readonly launch?: LaunchContext
   readonly owner: number
-  readonly attachId: AttachId
+  readonly attachId?: AttachId | undefined
+  readonly direct?: true | undefined
 }
 
 /**
@@ -61,6 +64,8 @@ export interface Resume {
   readonly ending: readonly number[]
   /** Nur für eine gestoppte Session: `claude attach` mit dieser ID weckt sie. */
   readonly attachId?: AttachId
+  /** Direkte PTY-Session ohne Hintergrund-Attach. */
+  readonly direct?: true | undefined
   /** Die Seite, die fortsetzen wollte, ist weg. Danach bleibt nichts reserviert. */
   readonly abandoned?: true
 }
@@ -83,6 +88,7 @@ export interface Attempt {
   /** Die endenden PTYs der Session, auf die es wartet. */
   readonly ending: readonly number[]
   readonly attachId?: AttachId | undefined
+  readonly direct?: true | undefined
   /** Die kurze ID kam aus einem eigenen Start oder Fortsetzen. */
   readonly own?: true | undefined
   readonly launch?: LaunchContext | undefined
@@ -136,6 +142,7 @@ export type AccessEvent =
       readonly sessionId: SessionId
       readonly keep: boolean
       readonly attachId?: AttachId
+      readonly direct?: true
     }
   | { readonly type: 'stop-begin'; readonly sessionId: SessionId }
   | { readonly type: 'stop-done'; readonly sessionId: SessionId; readonly stopped?: true }
@@ -168,7 +175,7 @@ export type AccessEvent =
       readonly type: 'attach-admit'
       readonly attempt: number
       readonly generation: number
-      readonly attachId: AttachId
+      readonly attachId?: AttachId | undefined
       readonly size: TerminalSize
     }
   /** Das Anhängen ist zu Ende, mit oder ohne PTY. */
@@ -185,7 +192,13 @@ export type AccessEvent =
 
 export type AccessOwnEffect =
   /** Die kurze ID nachschlagen; `attachId`, wenn sie aus Start oder Fortsetzen schon feststeht. */
-  | { readonly kind: 'look-up'; readonly attempt: number; readonly generation: number; readonly attachId?: AttachId }
+  | {
+      readonly kind: 'look-up'
+      readonly attempt: number
+      readonly generation: number
+      readonly attachId?: AttachId
+      readonly direct?: true
+    }
   /** Prüfen; `own`: Das Fenster hat die Session selbst gestartet oder fortgesetzt. */
   | {
       readonly kind: 'check'
@@ -193,6 +206,7 @@ export type AccessOwnEffect =
       readonly attempt: number
       readonly generation: number
       readonly attachId?: AttachId
+      readonly direct?: true
       readonly own: boolean
     }
   /** Der Ausführer darf mit dem geprüften Kontext um die Freigabe bitten. */

@@ -6,9 +6,10 @@ import {
   type WindowCommandId
 } from '../app-menu-commands'
 import { draftReference } from '../markdown-draft'
+import { providersCheckStatusSchema, type ProvidersCheckStatus } from '../agent-provider'
 import type { ClaudeStatus } from '../claude-check'
 import type { Environment } from '../environment'
-import type { Language } from '../i18n'
+import type { Language, LanguageSetting } from '../i18n'
 import * as v from 'valibot'
 import { event, message, none, nothing, request, schemaOf } from './define'
 import { MAX_STORED_PANES, storedLayout } from './stored-layout'
@@ -51,13 +52,6 @@ export interface QuitQuestion {
   focusCancel?: boolean
 }
 
-/**
- * Die Reiter der Seitenleiste (session-baum-seitenleiste/42): Explorer, Sessions, Worktrees
- * (worktree-management/09) oder Studio (design-studio/08).
- */
-export const SIDEBAR_TABS = ['explorer', 'sessions', 'worktrees', 'studio'] as const
-export type SidebarTab = (typeof SIDEBAR_TABS)[number]
-
 /** Eine Stelle in der Seite, in CSS-Pixeln, ganzzahlig, wie sie ein Knopf liefert. */
 const pagePoint = v.object({
   x: v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(100_000)),
@@ -81,6 +75,7 @@ const claudeStatus = schemaOf<ClaudeStatus>()(
 
 // Nur der Typ aus `../i18n`: Der Wert zöge die Kataloge in den Preload.
 const language = schemaOf<Language>()(v.picklist(['de', 'en']))
+const languageSetting = schemaOf<LanguageSetting>()(v.picklist(['system', 'de', 'en']))
 
 const environment = schemaOf<Environment>()(v.object({ name: v.string(), path: v.string() }))
 
@@ -109,6 +104,22 @@ export const app = {
   recheckClaude: request('app.recheck-claude', { in: none, out: claudeStatus }),
   /** Der Stand der Prüfung hat sich geändert. Geht an alle Fenster. */
   claudeStatusChanged: event('app.claude-status-changed', claudeStatus),
+  /** Status aller registrierten KI-Anbieter (claude, gemini, …). */
+  providersStatus: request('app.providers-status', {
+    in: none,
+    out: schemaOf<ProvidersCheckStatus>()(providersCheckStatusSchema),
+    reads: true
+  }),
+  /** Prüft alle registrierten KI-Anbieter erneut. */
+  recheckProviders: request('app.recheck-providers', {
+    in: none,
+    out: schemaOf<ProvidersCheckStatus>()(providersCheckStatusSchema)
+  }),
+  /** Der Status der KI-Anbieter hat sich geändert. Geht an alle Fenster. */
+  providersStatusChanged: event(
+    'app.providers-status-changed',
+    schemaOf<ProvidersCheckStatus>()(providersCheckStatusSchema)
+  ),
   /** Umgebung dieses Fensters. `null` im Fenster mit der Startseite. */
   environment: request('app.environment', { in: none, out: v.nullable(environment), reads: true }),
   /** Öffnet die Startseite oder holt ihr Fenster nach vorn. */
@@ -117,6 +128,11 @@ export const app = {
   language: request('app.language', { in: none, out: language, reads: true }),
   /** Die Sprache wurde im Menü umgestellt. Geht an alle Fenster. */
   languageChanged: event('app.language-changed', language),
+  /**
+   * Die Wahl der Sprache von der Seite Einstellungen (app-rahmen/75): wie die Wahl im Menü
+   * über `setLanguageSetting`, damit Menü und alle Fenster folgen.
+   */
+  setLanguage: message('app.set-language', { in: languageSetting }),
   /**
    * Die gemerkte Anordnung der Umgebung dieses Fensters (app-rahmen/43), dazu
    * die Dateien darin, die sich nicht wiederherstellen lassen. `null` ohne

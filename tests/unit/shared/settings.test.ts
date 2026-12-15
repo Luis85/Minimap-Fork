@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { readSettings, settingDefaults } from '@src/shared/settings'
+import { RIBBON_AREAS } from '@src/shared/ribbon-areas'
+import sidebarTabs from '../../../fixtures/app-settings/sidebar-tabs-2026-12.json'
 
 describe('Liste der Einstellungen (app-rahmen/50)', () => {
   it('Vorgaben: alles aus, ohne Wahl, Board, Sprache des Systems, Angebot der Einrichtung an', () => {
@@ -27,8 +29,10 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
       sidebarWidth: null,
       rightSidebarWidth: null,
       sidebarCollapsed: false,
+      ribbonExpanded: false,
       sidebarTabs: {},
       nativeCompanions: {},
+      defaultProvider: 'claude',
       preferredSessionKind: 'terminal',
       providerActions: {},
       recentSessionTemplates: [],
@@ -36,6 +40,7 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
       backlogCollapsed: {},
       gitBar: {},
       sessionTreeCollapsed: {},
+      sessionTreeGrouping: {},
       workflowOpenOnly: false,
       workflowLibraryLayout: 'gallery',
       workflowLayout: 'board',
@@ -85,5 +90,42 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
       values: settingDefaults(),
       invalid: ['sidebarTabs', 'setupOffered']
     })
+  })
+
+  it('liest den Standard-Anbieter und fällt bei unbekanntem Wert auf claude zurück', () => {
+    expect(readSettings({ defaultProvider: 'gemini' })).toEqual({
+      values: { ...settingDefaults(), defaultProvider: 'gemini' },
+      invalid: []
+    })
+    expect(readSettings({ defaultProvider: 'unbekannt' })).toEqual({
+      values: settingDefaults(),
+      invalid: ['defaultProvider']
+    })
+  })
+
+  describe('gemerkter Ribbon-Bereich in `sidebarTabs` (app-rahmen/64, Entscheidung 14)', () => {
+    it('die alten Reiter lesen sich unverändert; ein fremder Wert fällt nur für seinen Ordner weg', () => {
+      const { values, invalid } = readSettings(sidebarTabs)
+      expect(values.sidebarTabs).toEqual({
+        '/projekte/dateien': 'explorer',
+        '/projekte/work': 'sessions',
+        'C:\\Projekte\\worktrees': 'worktrees',
+        '/projekte/studio': 'studio'
+      })
+      expect(invalid).toEqual([])
+    })
+
+    it('nimmt jeden der acht Ribbon-Bereiche an', () => {
+      const stored = Object.fromEntries(RIBBON_AREAS.map((area) => [`/projekte/${area}`, area]))
+      expect(readSettings({ sidebarTabs: stored }).values.sidebarTabs).toEqual(stored)
+    })
+  })
+
+  it('Anzeige des Session-Baums je Ordner (app-rahmen/73): ein fremder Wert fällt nur für seinen Ordner weg', () => {
+    const { values, invalid } = readSettings({
+      sessionTreeGrouping: { '/a': 'flat', '/b': 'grouped', '/c': 'tabelle', '/d': 1 }
+    })
+    expect(values.sessionTreeGrouping).toEqual({ '/a': 'flat', '/b': 'grouped' })
+    expect(invalid).toEqual([])
   })
 })

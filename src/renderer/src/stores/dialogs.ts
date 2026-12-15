@@ -11,6 +11,7 @@ import { useOverlaysStore } from './overlays'
 import type { SessionId } from '../../../shared/brands'
 import type { PaneId } from '../../../shared/pane'
 import type { SearchTab } from '../search/app-search'
+import type { AutopilotTab } from '../autopilot/autopilot-dialog'
 
 /** Die Dialoge des Workflow-Boards (`workflow-dialogs.ts`); `epic` sind die zu Epics (workflow-board/50). */
 export type BoardDialog =
@@ -46,8 +47,13 @@ type OpenDialog =
   /** „Neue Session mit Datei…“ (session-templates/08): die Auswahl der Vorlagen, danach „Neue Session“. */
   | { kind: 'file-session'; paths: string[]; mention: string }
   | { kind: 'board'; dialog: BoardDialog }
-  /** Der Dialog „Autopilot“ aus dem Kopf von „Sessions“ (always-on-agents/08). */
-  | { kind: 'autopilot' }
+  /**
+   * Der Dialog „Autopilot“ aus dem Kopf von „Sessions“ (always-on-agents/08); mit `tab` auf
+   * diesem Reiter, etwa `settings` von der Seite Einstellungen (app-rahmen/75), sonst `tickets`.
+   */
+  | { kind: 'autopilot'; tab?: AutopilotTab | undefined }
+  /** Die Übersicht der Tastenkürzel (hotkeys-anzeigen/03), in jedem Fenster, auch auf der Startseite. */
+  | { kind: 'key-overview' }
 
 /**
  * Das leere Feld, aus dem „Datei wählen“ die Suche öffnete; `owner`: die
@@ -142,6 +148,30 @@ export const useDialogsStore = defineStore('dialogs', () => {
   }
 
   /**
+   * Öffnet die Übersicht der Tastenkürzel (hotkeys-anzeigen/03), nur wenn nichts
+   * über der Ansicht liegt: kein Dialog, keine Suche, kein Menü, keine Rückfrage
+   * (Spec „Grenzen“: kein Stapeln). Anders als die anderen Dialoge tritt sie auch
+   * nicht an die Stelle der Suche. Gibt zurück, ob sie aufging.
+   */
+  function openKeyOverview(): boolean {
+    return !overlays.covered && show({ kind: 'key-overview' })
+  }
+
+  /**
+   * Das Kürzel der Übersicht schaltet um: Ist sie offen, schließt es sie, sonst
+   * öffnet es sie wie `openKeyOverview`. Liegt etwas über ihr (eine Rückfrage,
+   * ein Menü), tut es nichts. Gibt zurück, ob sie danach offen ist.
+   */
+  function toggleKeyOverview(): boolean {
+    if (open.value?.kind !== 'key-overview') return openKeyOverview()
+    // Oben liegt ein Dialog: ihr Rahmen (`ModalDialog.vue`), denn ein anderer geht über ihr nicht auf,
+    // außer der Rückfrage. Ein Menü oder ein Popup darüber hat eine andere Art.
+    if (question.value || overlays.top?.kind !== 'dialog') return true
+    close('key-overview')
+    return false
+  }
+
+  /**
    * Eine Rückfrage mit Ja und Nein, als Baustein für Dialoge, die nur fragen
    * (app-rahmen/52). Sie liegt über dem offenen Dialog; mehrere kommen der
    * Reihe nach. Esc, ✕, „Abbrechen“ und das Verschwinden zählen als Nein.
@@ -183,6 +213,8 @@ export const useDialogsStore = defineStore('dialogs', () => {
     close,
     openRename,
     openAppSearch,
+    openKeyOverview,
+    toggleKeyOverview,
     question,
     confirm,
     answer,

@@ -172,11 +172,11 @@ describe('FileExplorer: Suche und Ziehen (dateien/23)', () => {
     expect(wrapper.find('footer').exists()).toBe(false)
   })
 
-  it('hat kein Feld „Datei suchen“ mehr, nur den Platz für „Alle zuklappen“ über dem Baum (app-rahmen/63)', async () => {
+  it('hat kein Feld „Datei suchen“ und keine Knöpfe über dem Baum; „Alle zuklappen“ steht in der Kopfzeile (app-rahmen/63, app-rahmen/66)', async () => {
     const { wrapper } = await mountTree()
     expect(wrapper.find('.search-trigger').exists()).toBe(false)
-    expect(wrapper.find('header button').exists()).toBe(false)
-    expect(wrapper.html().indexOf('class="tools"')).toBeLessThan(wrapper.html().indexOf('role="tree"'))
+    expect(wrapper.find('button[aria-label="Alle zuklappen"]').exists()).toBe(false)
+    expect(wrapper.find('.tools').exists()).toBe(false)
   })
 
   it('gibt beim Ziehen die Erwähnung mit', async () => {
