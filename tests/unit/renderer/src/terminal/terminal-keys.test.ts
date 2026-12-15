@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { menuFunctionKeys } from '@src/shared/app-menu-commands'
 import {
   droppedPathsText,
   keepsRightButton,
@@ -115,6 +116,22 @@ describe('Tasten im Terminal unter Windows', () => {
     })
   })
 
+  it('lässt F1 für die Übersicht der Tastenkürzel zum Menü durch, ohne Escape-Folge an claude (hotkeys-anzeigen/04)', () => {
+    // Aus dem Register: F1 ist die einzige Funktionstaste des Menüs; unter macOS gilt Cmd+/.
+    expect([...menuFunctionKeys('win32')]).toEqual(['F1'])
+    expect([...menuFunctionKeys('linux')]).toEqual(['F1'])
+    expect([...menuFunctionKeys('darwin')]).toEqual([])
+    expect(keyActionOf(key({ key: 'F1' }), false)).toEqual({ kind: 'menu' })
+    // Mit Zusatztaste und andere Funktionstasten bleiben bei claude; das Loslassen geht an xterm.js.
+    for (const modifier of ['ctrlKey', 'altKey', 'shiftKey'] as const) {
+      expect(keyActionOf(key({ key: 'F1', [modifier]: true }), false)).toEqual({ kind: 'pass' })
+    }
+    expect(keyActionOf(key({ key: 'F2' }), false)).toEqual({ kind: 'pass' })
+    expect(keyActionOf(key({ type: 'keyup', key: 'F1' }), false)).toEqual({ kind: 'pass' })
+    // `?` ist ein Zeichen für claude.
+    expect(keyActionOf(key({ key: '?', shiftKey: true }), false)).toEqual({ kind: 'pass' })
+  })
+
   it('lässt Strg+Umschalt+W und +M für das Menü durch, Strg+W bleibt bei claude', () => {
     expect(keyActionOf(key({ key: 'W', ctrlKey: true, shiftKey: true }), false)).toEqual({ kind: 'menu' })
     expect(keyActionOf(key({ key: 'w', ctrlKey: true }), false)).toEqual({ kind: 'pass' })
@@ -155,6 +172,29 @@ describe('Tasten je System', () => {
       mouseActionOf,
       droppedPathsText
     })
+  })
+})
+
+describe('Tasten in der reinen Shell (hotkeys-anzeigen)', () => {
+  it('F1 bleibt bei der Shell (etwa die Hilfe der PowerShell), nicht beim Menü', () => {
+    for (const id of ['win32', 'linux'] as const) {
+      const shell = terminalKeysFor({ id }, 'shell')!
+      expect(shell.keyActionOf(key({ key: 'F1' }), false)).toEqual({ kind: 'pass' })
+      expect(terminalKeysFor({ id })!.keyActionOf(key({ key: 'F1' }), false)).toEqual({ kind: 'menu' })
+    }
+  })
+
+  it('die übrigen Tasten gelten wie im Terminal einer Session', () => {
+    const shell = terminalKeysFor({ id: 'win32' }, 'shell')!
+    expect(shell.keyActionOf(key({ key: 'v', ctrlKey: true }), false)).toEqual({ kind: 'paste' })
+    expect(shell.keyActionOf(key({ key: 'c', ctrlKey: true }), true)).toEqual({ kind: 'copy' })
+    expect(shell.keyActionOf(key({ key: 'Enter', shiftKey: true }), false)).toEqual({ kind: 'send', data: '\n' })
+    expect(shell.keyActionOf(key({ key: 'ArrowLeft', ctrlKey: true, altKey: true }), false)).toEqual({
+      kind: 'menu'
+    })
+    expect(shell.keyActionOf(key({ key: 'G', ctrlKey: true, shiftKey: true }), false)).toEqual({ kind: 'menu' })
+    expect(shell.pasteImage).toBe('\u001bv')
+    expect(shell.mouseActionOf).toBe(mouseActionOf)
   })
 })
 

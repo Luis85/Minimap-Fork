@@ -1,5 +1,6 @@
 import { useWindowKey } from './use-window-key'
-import { isTypingTarget, keyAction, keyBelongsHere, type KeyAction } from '../canvas/interaction'
+import { keyAction, keyBelongsHere, type KeyAction } from '../canvas/interaction'
+import { isTypingTarget } from '../util/typing-target'
 
 interface CanvasKeysDeps {
   undo: () => void

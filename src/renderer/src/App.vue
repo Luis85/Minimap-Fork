@@ -18,12 +18,16 @@ import { useStartReportStore } from './stores/start-report'
 import { useSettingsStore } from './stores/settings'
 import { useStartupStore } from './stores/startup'
 import { receiveNotice } from './frame/window-notices'
+import { followCommands } from './menus/window-commands'
+import { questionMarkOpens } from './util/typing-target'
 
 // Die Umgebung lädt nach (technik/180): Sie bringt xterm.js mit, rund 1 MB. Die Startseite bleibt im Einstieg,
 // ein eigener Teil kostete beim Start rund 70 ms (technik/180, Nachmessung, Paket 6.18).
 const EnvironmentView = defineAsyncComponent(() => import('./components/frame/EnvironmentView.vue'))
 // Die Suche erst beim ersten Öffnen (Budget des Einstiegs).
 const AppSearch = defineAsyncComponent(() => import('./components/search/AppSearch.vue'))
+// Die Übersicht der Tastenkürzel ebenso (hotkeys-anzeigen/03).
+const KeyOverviewDialog = defineAsyncComponent(() => import('./components/dialogs/KeyOverviewDialog.vue'))
 const ClaudeTroubleshootDialog = defineAsyncComponent(() => import('./components/dialogs/ClaudeTroubleshootDialog.vue'))
 const QuitQuestionDialog = defineAsyncComponent(() => import('./components/dialogs/QuitQuestionDialog.vue'))
 
@@ -36,6 +40,7 @@ const view = computed(() => appView(environment.value))
 const startup = useStartupStore()
 // Die Rückfrage beim Beenden kann jedes Fenster treffen, auch die Startseite (app-rahmen/27).
 const quitQuestion = shallowRef<QuitQuestion>()
+const dialogs = useDialogsStore()
 // Die Stores und Zuhörer, die dem Hauptprozess für das ganze Fenster folgen (technik/179).
 // Immer zuhören: Hinweise warten, bis eine Ansicht sie zeigt (Nachlauf 02).
 useFollowers([
@@ -44,7 +49,9 @@ useFollowers([
   {
     follow: followOnce(() => [
       api.app.onNotice(receiveNotice),
-      api.app.onQuitQuestion((question) => (quitQuestion.value = question))
+      api.app.onQuitQuestion((question) => (quitQuestion.value = question)),
+      // Cmd+/ bzw. F1 und „Hilfe → Tastenkürzel“ schalten die Übersicht um, auch auf der Startseite (hotkeys-anzeigen/04).
+      followCommands({ 'key-overview': () => void dialogs.toggleKeyOverview() })
     ])
   }
 ])
@@ -55,8 +62,9 @@ function answerQuit(requestId: number, choice: QuitChoice): void {
 
 // Die Suche gibt es in jedem Fenster, auch auf der Startseite (suche/02, Q26). Mod+K im Erfassen:
 // vor dem Terminal, auch mit dem Fokus darin (Q20).
-const dialogs = useDialogsStore()
 useKeys({ 'app-search': () => void dialogs.openAppSearch() }, { capture: true })
+// `?` öffnet die Übersicht, nur über keinem Overlay und nicht beim Tippen (Spec „Öffnen“, „Grenzen“).
+useKeys({ 'key-overview-question-mark': ({ target }) => questionMarkOpens(target) && dialogs.openKeyOverview() })
 const searchTab = computed(() => (dialogs.open?.kind === 'app-search' ? dialogs.open.tab : undefined))
 
 // Das erste Bild nach dem Einhängen: User Timing für Traces und der Zeitpunkt für die Zeile `start` (technik/151).
@@ -87,6 +95,12 @@ onMounted(async () => {
     @close="startup.closeTroubleshooting()"
   />
   <AppSearch v-if="searchTab" :tab="searchTab" @close="dialogs.close('app-search')" />
+  <!-- Die Übersicht in jedem Fenster; auf der Startseite nur mit den Kürzeln, die dort gelten (hotkeys-anzeigen/03). -->
+  <KeyOverviewDialog
+    v-if="dialogs.open?.kind === 'key-overview'"
+    :window-kind="view === 'environment' ? 'environment' : 'start'"
+    @close="dialogs.close('key-overview')"
+  />
   <QuitQuestionDialog v-if="quitQuestion" :key="quitQuestion.requestId" :question="quitQuestion" @answer="answerQuit" />
   <!-- Der eine Live-Bereich des Fensters: Schritte, Abschluss und Fehler (T17). -->
   <p id="live-region" class="visually-hidden" role="status">{{ liveText }}</p>

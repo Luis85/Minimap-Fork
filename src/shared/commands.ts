@@ -291,15 +291,18 @@ type WorkspaceMenuCommandId = keyof typeof workspaceMenuCommands
  * eine Taste des Fensters für sich nehmen (Strg+F auf Board, Feature Backlog und Inbox).
  */
 export const uiCommands = {
-  'provider-first': { title: (m) => m.providerSettings.quick, keys: 'Mod+F6', scope: 'window' },
-  'provider-second': { title: (m) => m.providerSettings.quick, keys: 'Mod+F7', scope: 'window' },
-  'provider-third': { title: (m) => m.providerSettings.quick, keys: 'Mod+F8', scope: 'window' },
+  'provider-first': { title: (m) => m.providerSettings.quickSlots.first, keys: 'Mod+F6', scope: 'window' },
+  'provider-second': { title: (m) => m.providerSettings.quickSlots.second, keys: 'Mod+F7', scope: 'window' },
+  'provider-third': { title: (m) => m.providerSettings.quickSlots.third, keys: 'Mod+F8', scope: 'window' },
   // Die Suche (suche/02, Q13, Q20): auch auf der Startseite und vor dem Terminal; Strg+K der Shell geht dafür verloren.
   'app-search': { title: (m) => m.search.open, keys: 'Mod+K', scope: 'window' },
   'link-open': { title: (m) => m.files.markdown.openHere },
   'link-beside': { title: (m) => m.files.markdown.openBeside },
   'link-background': { title: (m) => m.files.markdown.openBackground },
   'workspace-switcher': { title: (m) => m.workspace.switch, keys: 'Mod+Shift+L', scope: 'window' },
+  // Die Übersicht der Tastenkürzel (hotkeys-anzeigen/04), auch auf der Startseite; nicht beim Tippen in einem
+  // Feld, Editor oder Terminal (`questionMarkOpens`). Das Kürzel mit Zusatztaste steht im App-Menü (`key-overview`).
+  'key-overview-question-mark': { title: (m) => m.keyOverview.title, keys: '?', scope: 'window' },
   'folder-recent': { title: (m) => m.environment.titleBar.folder.recent },
   'board-new-ticket': { title: (m) => m.workflow.board.newTicket, keys: 'N', scope: 'board' },
   'board-filter': { title: (m) => m.workflow.board.search, keys: '/', scope: 'board' },
@@ -326,7 +329,8 @@ export const uiCommands = {
     scope: 'window'
   },
   // Die Karte nimmt Entf und Rücktaste über Vue (`@keydown.delete`); hier steht die Taste für `aria-keyshortcuts`.
-  'recent-forget': { title: (m) => m.start.forget, keys: 'Delete' },
+  // `@keydown.delete` nimmt Entf und Rückschritt; unter macOS ist es die Rückschritt-Taste (⌫).
+  'recent-forget': { title: (m) => m.start.forget, keys: { darwin: 'Backspace', other: 'Delete' } },
   'ticket-move-back': { title: (m) => m.workflow.board.moveBack, keys: 'Alt+Left', scope: 'board-ticket' },
   'ticket-move-forward': { title: (m) => m.workflow.board.moveForward, keys: 'Alt+Right', scope: 'board-ticket' },
   // Esc im Studio, aus der App oder als Ereignis `escape` aus dem Gast (design-studio/09).

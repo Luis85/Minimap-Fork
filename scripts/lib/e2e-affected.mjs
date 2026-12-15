@@ -27,8 +27,24 @@ const SESSIONS = [
 const WORKTREES = ['23-worktrees', '24-board', '25-worktree']
 const SETUP = ['20-']
 const START = ['01-', '02-', '21-']
-const TERMINAL = ['05-', '05b', '05c', '07-', '12-', '25-shell', '26-', '27-', '28-', '29-', '30-', '31-shell', '69-']
+const TERMINAL = [
+  '05-',
+  '05b',
+  '05c',
+  '07-',
+  '12-',
+  '25-shell',
+  '26-',
+  '27-',
+  '28-',
+  '29-',
+  '30-',
+  '31-shell',
+  '69-',
+  '71-'
+]
 const WORKFLOW = ['04-', '04b', '04c', '24-board']
+const KEY_OVERVIEW = ['71-']
 const FRAME = ['14-', '14b', '14c', '14d', '14e', '14f', '15-', '16-', '29-', '31-workspace']
 
 /**
@@ -74,6 +90,8 @@ export const AREAS = [
   [`${RENDERER}workflow/`, WORKFLOW],
   [`${COMPONENTS}workflow/`, WORKFLOW],
   [`${RENDERER}stores/workflow`, WORKFLOW],
+  [`${COMPONENTS}dialogs/KeyOverview`, KEY_OVERVIEW],
+  [`${RENDERER}menus/key-overview`, KEY_OVERVIEW],
   [`${RENDERER}frame/`, FRAME],
   [`${COMPONENTS}frame/`, FRAME],
   [`${RENDERER}stores/layout-memory`, FRAME],

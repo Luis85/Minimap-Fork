@@ -10,6 +10,7 @@ export const providerSettings = {
   shellSummary: 'Ask first · File changes and shell commands',
   confirmTerminal: 'Confirm terminal permissions for this template. Read-only access is not enforced.',
   quick: 'Quick start',
+  quickSlots: { first: 'Quick start 1', second: 'Quick start 2', third: 'Quick start 3' },
   shortcuts: 'Keyboard shortcuts',
   unset: 'Unassigned',
   recent: 'Recently selected templates',
