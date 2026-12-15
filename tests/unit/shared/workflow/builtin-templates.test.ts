@@ -29,7 +29,7 @@ const byId = (set: SessionTemplate[], id: string): SessionTemplate => set.find((
 describe('eingebauter Satz', () => {
   it.each(languages)('fordert in %s einen Beleg mit Commit beim Umsetzen an', (language) => {
     const set = builtinTemplates(language, config)
-    expect(byId(set, 'umsetzen').prompt).toMatch(/  - Beleg: .* · .* · <commit>/)
+    expect(byId(set, 'umsetzen').prompt).toMatch(/ {2}- Beleg: .* · .* · <commit>/)
   })
 
   it.each(languages)('hat in %s achtzehn Vorlagen mit stabilen IDs und Herkunft builtin', (language) => {
