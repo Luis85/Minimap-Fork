@@ -38,8 +38,10 @@ export const useStudioIdeasStore = defineStore('studio-ideas', () => {
   const visible = ref(false)
   const versions = shallowRef<IdeaVersion[]>([])
   const rows = computed(() => historyRows(versions.value))
-  const selected = ref<string>()
-  const current = computed(() => rows.value.find((row) => row.version.id === selected.value))
+  const selection = shallowRef<Row>()
+  const selected = computed(() => selection.value?.version.id)
+  const listed = computed(() => rows.value.find((row) => row.version.id === selected.value))
+  const current = computed(() => listed.value ?? selection.value)
   const drafts = reactive(new Map<string, string>())
   const draft = computed({
     get: () => drafts.get(selected.value ?? '') ?? '',
@@ -59,6 +61,7 @@ export const useStudioIdeasStore = defineStore('studio-ideas', () => {
     const source = tabs.active?.source
     return source?.kind === 'file' ? source.path : undefined
   })
+  let initialPath: string | undefined
   function followTab(): void {
     const match = versions.value.find((item) => item.path === path.value)
     if (match && !pending.value) select(match.id)
@@ -66,7 +69,7 @@ export const useStudioIdeasStore = defineStore('studio-ideas', () => {
   watch(path, followTab)
 
   function select(id?: string): void {
-    selected.value = id
+    selection.value = rows.value.find((row) => row.version.id === id)
     error.value = undefined
   }
   async function show(): Promise<void> {
@@ -77,14 +80,38 @@ export const useStudioIdeasStore = defineStore('studio-ideas', () => {
     historyError.value = 'reason' in result ? result.reason : undefined
     if ('reason' in result) return
     versions.value = result.versions.toReversed()
+    if (selected.value) {
+      if (!listed.value) {
+        error.value = 'missing'
+        return
+      }
+      selection.value = listed.value
+      if (error.value === 'missing') error.value = undefined
+    }
     if (!draft.value) followTab()
   }
 
-  function open(row: Row): void {
+  async function open(row: Row): Promise<void> {
     if (pending.value) return
+    initialPath = path.value
+    pending.value = true
+    await activate(row, turn)
+  }
+
+  async function activate(row: Row, ticket: number): Promise<boolean> {
     const { version, number } = row
-    select(version.id)
-    void studio.openFile(version.path, m().studio.ideas.prototype(number, version.idea))
+    const opened = await studio.openFile(version.path, m().studio.ideas.prototype(number, version.idea))
+    if (ticket !== turn) return false
+    pending.value = false
+    if (opened) select(version.id)
+    else if (path.value !== initialPath && !tabs.active?.problem) followTab()
+    return opened
+  }
+
+  function stopPending(reason: Reason): void {
+    pending.value = false
+    if (path.value !== initialPath) followTab()
+    error.value = reason
   }
 
   async function study(state: Research): Promise<void> {
@@ -103,13 +130,12 @@ export const useStudioIdeasStore = defineStore('studio-ideas', () => {
 
   function cancel(): void {
     ++turn
-    pending.value = false
-    error.value = 'cancelled'
     if (job.value) {
       stop(job.value)
       if (research.value?.id === job.value && research.value.status === 'running') research.value.status = 'cancelled'
     }
     job.value = undefined
+    stopPending('cancelled')
   }
 
   function stopResearch(): void {
@@ -125,21 +151,22 @@ export const useStudioIdeasStore = defineStore('studio-ideas', () => {
       : { idea: text, research: includeResearch.value }
   }
 
-  function accept(version: IdeaVersion): void {
+  async function accept(version: IdeaVersion): Promise<void> {
     ++listing
-    drafts.delete(selected.value ?? '')
     if (!version.parent && research.value) {
       studies.set(version.id, research.value)
       studies.delete('')
     }
     versions.value = [...versions.value, version]
     const row = rows.value.find((item) => item.version.id === version.id)
-    if (row) open(row)
+    if (row && (await activate(row, turn))) drafts.delete(version.parent ?? '')
   }
 
   async function submit(): Promise<void> {
     const text = draft.value.trim()
     if (pending.value || !text || text.length > 4000) return
+    if (selected.value && !listed.value) return
+    initialPath = path.value
     const request = requestFor(text)
     const ticket = ++turn
     pending.value = true
@@ -150,8 +177,7 @@ export const useStudioIdeasStore = defineStore('studio-ideas', () => {
       return
     }
     if ('reason' in start) {
-      error.value = start.reason
-      pending.value = false
+      stopPending(start.reason)
       return
     }
     job.value = start.id
@@ -167,10 +193,9 @@ export const useStudioIdeasStore = defineStore('studio-ideas', () => {
     }
     const outcome = await result
     if (ticket !== turn) return
-    pending.value = false
     job.value = undefined
-    if ('reason' in outcome) error.value = outcome.reason
-    else accept(outcome)
+    if ('reason' in outcome) stopPending(outcome.reason)
+    else await accept(outcome)
   }
 
   watch(
