@@ -17,6 +17,8 @@ import { useSessionsStore } from '../../stores/sessions'
 import { useStudioIdeasStore } from '../../stores/studio-ideas'
 import StudioOtherFiles from './StudioOtherFiles.vue'
 import StudioIdeas from './StudioIdeas.vue'
+import StudioResearch from './StudioResearch.vue'
+import { useResearchPoolStore } from '../../stores/research-pool'
 import { useStudioStore } from '../../stores/studio'
 import { studioRow } from '../../studio/studio-rows'
 import AppIcon from '../ui/AppIcon.vue'
@@ -26,6 +28,13 @@ import StudioPrototypeRow from './StudioPrototypeRow.vue'
 const t = useMessages()
 const studio = useStudioStore()
 const ideas = useStudioIdeasStore()
+const pool = useResearchPoolStore()
+const researchEntry = useTemplateRef('researchEntry')
+
+function leaveResearch(): void {
+  pool.close()
+  void nextTick(() => researchEntry.value?.focus())
+}
 const sessions = useSessionsStore()
 const list = useTemplateRef('list')
 
@@ -106,11 +115,17 @@ defineExpose({ focusList })
 </script>
 
 <template>
-  <StudioIdeas v-if="ideas.visible" class="studio-panel" />
+  <StudioResearch v-if="pool.visible" class="studio-panel" @back="leaveResearch" />
+  <StudioIdeas v-else-if="ideas.visible" class="studio-panel" />
   <div v-else class="studio-panel">
-    <button type="button" class="button idea-entry" data-idea-open @click="ideas.show()">
-      {{ ideaLabel }}
-    </button>
+    <div class="entries">
+      <button type="button" class="button" data-idea-open @click="ideas.show()">
+        {{ ideaLabel }}
+      </button>
+      <button ref="researchEntry" type="button" class="button" data-research-open @click="pool.show()">
+        {{ t.studio.pool.entry }}
+      </button>
+    </div>
     <div class="head">
       <h2 class="heading">{{ t.studio.heading }}</h2>
       <button
@@ -170,8 +185,15 @@ defineExpose({ focusList })
   min-height: 0;
 }
 
-.idea-entry {
+.entries {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
   margin: 4px 12px 12px;
+}
+.entries .button {
+  flex: auto;
+  white-space: normal;
 }
 .head {
   display: flex;

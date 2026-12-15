@@ -248,3 +248,23 @@ it('sendet Feedback zu einer fehlenden Version niemals als neue Idee', async () 
   await store.show()
   expect(store.draft).toBe('Rückmeldung')
 })
+
+it('kehrt aus dem Research-Pool zum Feedback am aktiven Stand zurück', async () => {
+  const { wrapper, api, input, submit } = await setup()
+  useEnvironmentStore().environment = { name: 'Beispiel', path: '/beispiel' }
+  api.answer(contract.researchPool.list, () => ({ notes: [] }))
+  await flushPromises()
+  await wrapper.get('[data-idea-open]').trigger('click')
+  await flushPromises()
+  await submit(idea)
+  await input().setValue('Pausen ergänzen')
+  const tabs = useBrowserTabsStore()
+  const active = tabs.active
+  await wrapper.get('[data-research-open]').trigger('click')
+  await flushPromises()
+  expect(tabs.active).toBe(active)
+  await wrapper.get('[data-research-back]').trigger('click')
+  expect(input().element.value).toBe('Pausen ergänzen')
+  expect(useStudioIdeasStore().current?.version.id).toBe(first.id)
+  expect(tabs.active).toBe(active)
+})
