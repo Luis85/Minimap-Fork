@@ -3,7 +3,7 @@ import { personas } from '../../../shared/contract/personas'
 import type { Disposable } from '../../ports/disposable'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { WindowRegistry } from '../../ports/window-registry'
-import { listPersonas, savePersona, localDraft } from '../../studio'
+import { readEvidence, bindEvidence, validSources, listPersonas, savePersona, localDraft } from '../../studio'
 import type { AppRouter } from '../sender'
 
 export function routePersonas(
@@ -23,9 +23,17 @@ export function routePersonas(
       if (!path || path !== environment) return unavailable
       return localDraft(data, path, id, draft)
     },
-    save: ({ environment, profile, version, release }, sender) => {
+    evidence: ({ environment, id }, sender) => {
       const path = registry.environmentOf(sender)?.path
-      return path && path === environment ? savePersona(files, path, profile, version, release) : unavailable
+      return path && path === environment ? readEvidence(data, path, id) : unavailable
+    },
+    save: async ({ environment, profile, version, release, evidence }, sender) => {
+      const path = registry.environmentOf(sender)?.path
+      if (!path || path !== environment) return unavailable
+      if (evidence && (!release || !validSources(data, path, profile.id, evidence)))
+        return { reason: 'failed' } as const
+      const result = await savePersona(files, path, profile, version, release)
+      return bindEvidence(data, path, result, evidence)
     }
   })
 }

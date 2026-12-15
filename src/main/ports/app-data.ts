@@ -37,6 +37,7 @@ export const APP_FILES = {
   browserTabs: 'browser-tabs.json',
   /** Die Zuordnung Prototyp → Session je Umgebung (design-studio/08, N14). */
   studio: 'studio.json',
+  personaEvidence: 'persona-evidence.json',
   personaDrafts: 'persona-drafts.json',
   interviews: 'studio-interviews.json',
   researchPool: 'research-pool.json',

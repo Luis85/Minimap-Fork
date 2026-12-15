@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref, shallowRef, watch } from 'vue'
 import type {
   PersonaFailure,
+  PersonaEvidence,
   PersonaDraft,
   PersonaItem,
   PersonaProfile,
@@ -23,6 +24,34 @@ export const usePersonasStore = defineStore('personas', () => {
   const selected = shallowRef<PersonaItem>()
   const draft = ref<PersonaProfile>()
   const release = ref<PersonaRelease>()
+  const local = ref<PersonaEvidence>()
+  const versions = shallowRef<Record<string, PersonaEvidence>>({})
+  let reading: Promise<void> | undefined
+  watch(
+    selected,
+    (item) => {
+      versions.value = {}
+      reading = undefined
+      const environment = path.value
+      if (!item || !environment) return
+      reading = api.personas
+        .evidence({ environment, id: item.profile.id })
+        .catch(failed)
+        .then((result) => {
+          if (item !== selected.value || path.value !== environment) return
+          if ('reason' in result) error.value = result.reason
+          else versions.value = result.versions
+        })
+    },
+    { flush: 'sync' }
+  )
+  function localCopy() {
+    const value = local.value
+    if (!value) return {}
+    const { assessment, experiment, links } = value
+    if (!assessment && !experiment && !Object.keys(links).length) return {}
+    return { evidence: { assessment, experiment, links: { ...links } } }
+  }
   let base: string | null = null
   const error = ref<PersonaFailure['reason']>()
   const pending = ref(false)
@@ -37,6 +66,7 @@ export const usePersonasStore = defineStore('personas', () => {
     items.value = []
     problems.value = []
     selected.value = undefined
+    local.value = undefined
     draft.value = undefined
     release.value = undefined
     base = null
@@ -85,7 +115,8 @@ export const usePersonasStore = defineStore('personas', () => {
     const request = ++turn
     pending.value = true
     const result = await api.personas.local({ environment, id: item.profile.id }).catch(failed)
-    if (turn !== request) return
+    await reading
+    if (turn !== request || item !== selected.value) return
     pending.value = false
     if ('reason' in result) {
       error.value = result.reason
@@ -102,6 +133,12 @@ export const usePersonasStore = defineStore('personas', () => {
       confidence: (saved ?? revision).confidence,
       rationale: saved?.rationale ?? ''
     }
+    const previous = saved ? saved.evidence : versions.value[revision.id]
+    local.value = {
+      assessment: previous?.assessment ?? '',
+      experiment: previous?.experiment ?? '',
+      links: { ...previous?.links }
+    }
     if (item.version !== base) error.value = 'changed'
   }
   function keep(remove = false) {
@@ -111,7 +148,11 @@ export const usePersonasStore = defineStore('personas', () => {
     const request = turn
     const profile = { ...draft.value }
     return api.personas
-      .local({ environment, id: profile.id, draft: remove ? null : { ...info, version: base, profile } })
+      .local({
+        environment,
+        id: profile.id,
+        draft: remove ? null : { ...info, version: base, profile, ...localCopy() }
+      })
       .catch(failed)
       .then((result) => {
         if (turn === request && 'reason' in result) error.value = result.reason
@@ -119,13 +160,14 @@ export const usePersonasStore = defineStore('personas', () => {
       })
   }
   watch(
-    [draft, release],
+    [draft, release, local],
     () => {
       if (!pending.value) void keep()
     },
     { deep: true }
   )
   function finish() {
+    local.value = undefined
     draft.value = undefined
     release.value = undefined
     base = null
@@ -149,6 +191,7 @@ export const usePersonasStore = defineStore('personas', () => {
         environment,
         profile: { ...draft.value },
         version: base,
+        ...localCopy(),
         ...(release.value ? { release: { ...release.value } } : {})
       })
       .catch(failed)
@@ -158,12 +201,29 @@ export const usePersonasStore = defineStore('personas', () => {
       error.value = result.reason
       return
     }
-    await keep(true)
+    if (result.evidenceLost) error.value = 'failed'
+    else await keep(true)
     if (turn !== request) return
     pending.value = false
     items.value = [result, ...items.value.filter((item) => item.profile.id !== result.profile.id)]
     selected.value = result
     finish()
   }
-  return { release, history, items, problems, selected, draft, error, pending, canSave, load, edit, cancel, save }
+  return {
+    local,
+    versions,
+    release,
+    history,
+    items,
+    problems,
+    selected,
+    draft,
+    error,
+    pending,
+    canSave,
+    load,
+    edit,
+    cancel,
+    save
+  }
 })
