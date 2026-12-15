@@ -4,8 +4,8 @@
  * (worktree-management/30, Q49): Rückweg zur Ansicht, Pfad, Art als Wort, Zeilen
  * dazu und weg und womit verglichen wird; „Datei öffnen“ leise daneben. Darunter
  * die Zeilen wie in der Git-Leiste (DiffBody.vue). Nur lesend; neu gelesen wird
- * bei jeder Meldung des Beobachters, solange das Feld zu sehen ist. Ein Commit
- * ändert sich nicht: Sein Diff (34) wird nur einmal gelesen.
+ * bei jeder Meldung des Beobachters, eine offene Änderung auch nach einem Blick
+ * ohne Meldung, solange das Feld zu sehen ist. Ein Commit ändert sich nicht: Sein Diff (34) wird nur einmal gelesen.
  */
 import { computed, onScopeDispose, useTemplateRef, watch } from 'vue'
 import { worktreeName } from '../../../../shared/git/worktrees'
@@ -17,7 +17,7 @@ import { useDiffRead } from '../../composables/use-diff-read'
 import { useMessages } from '../../composables/use-i18n'
 import { useOverlayEscape } from '../../composables/use-overlay-escape'
 import { usePaneHandle } from '../../composables/use-pane-handle'
-import { useWorktreeReports } from '../../composables/use-worktree-details'
+import { useUnchangedLooks, useWorktreeReports } from '../../composables/use-worktree-details'
 import { activePaneOf } from '../../frame/main-view'
 import { comparisonLabel, fileTarget } from '../../sessions/worktree-details'
 import { useEnvironmentStore } from '../../stores/environment'
@@ -47,8 +47,9 @@ const { load, answer, view, counts, truncated, reason } = useDiffRead(
 /** Als Feld der Anordnung bleibt es hinter dem Raster stehen; dort liest es nicht. */
 const visible = computed(() => mainView.panes.some(({ id }) => id === props.pane))
 const inCommit = props.target.comparison.kind === 'commit'
+const looks = props.target.comparison.kind === 'uncommitted' ? [useUnchangedLooks(props.target.worktree)] : []
 watch(
-  [visible, ...(inCommit ? [] : useWorktreeReports())],
+  [visible, ...(inCommit ? [] : useWorktreeReports()), ...looks],
   ([now]) => {
     if (now && !(inCommit && answer.value)) void load()
   },

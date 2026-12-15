@@ -23,6 +23,8 @@ import type { GitCli } from '../ports/git-cli'
 import type { WorktreeFiles } from '../ports/git-files'
 import type { Logger } from '../ports/logger'
 import type { Page } from '../ports/page'
+import { mapLimited } from './map-limited'
+import { NextLook } from './next-look'
 import { createWorktreeUse } from './worktree-use'
 import { createWorktreeMemory, type WorktreeMemory } from './worktree-memory'
 import {
@@ -79,24 +81,6 @@ interface WorktreeSources {
   rootOf?: (environmentPath: string) => Promise<string>
   /** Der Wächter über das Reflog (worktree-management/21): Bewegt sich ein `HEAD`, sieht er gleich nach. Ohne Angabe nur im Takt. */
   watcher?: FileWatcher
-}
-
-/** `each` für alle Einträge, höchstens `limit` zugleich; die Ergebnisse in der Reihenfolge der Einträge. */
-async function mapLimited<T, R>(
-  items: readonly T[],
-  limit: number,
-  each: (item: T, index: number) => Promise<R>
-): Promise<R[]> {
-  const results: R[] = []
-  let next = 0
-  async function worker(): Promise<void> {
-    while (next < items.length) {
-      const at = next++
-      results[at] = await each(items[at]!, at)
-    }
-  }
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker))
-  return results
 }
 
 /**
@@ -221,10 +205,13 @@ interface WorktreeWatch {
   close(): void
 }
 
-/** Die Abstände des Beobachters: der Grundabstand von `poll` und das seltene Nachsehen, ob Git taugt. */
-interface WatchTimes {
-  checkMs: number
-  recheckMs: number
+interface WatchOptions {
+  /** Der Grundabstand von `poll`. */
+  checkMs?: number
+  /** Das seltene Nachsehen, ob Git taugt. */
+  recheckMs?: number
+  /** Ein Blick fand nichts Neues (`next-look.ts`). */
+  unchanged?: () => void
 }
 
 /**
@@ -239,7 +226,7 @@ export function watchWorktrees(
   roots: (paths: string[]) => void,
   sources: WorktreeSources,
   memory: WorktreeMemory,
-  { checkMs, recheckMs }: WatchTimes = { checkMs: CHECK_MS, recheckMs: RECHECK_MS }
+  { checkMs = CHECK_MS, recheckMs = RECHECK_MS, unchanged = () => undefined }: WatchOptions = {}
 ): WorktreeWatch {
   let closed = false
   let poller: ReturnType<typeof poll<WorktreeLook>> | undefined
@@ -282,6 +269,7 @@ export function watchWorktrees(
         if (live()) shown(worktrees)
         return true
       },
+      unchanged,
       ms: checkMs,
       // Bis zum nächsten Blick gilt der letzte Stand.
       failed: (error) => sources.log.error('worktrees.look', error)
@@ -327,6 +315,7 @@ interface WorktreesParts extends WorktreeSources {
 
 /** Je Fenster höchstens ein Beobachter; er endet mit dem Fenster und gibt seine Ordner frei. */
 class WorktreesOfWindow implements Disposable {
+  readonly nextLook = new NextLook('worktrees')
   watch: WorktreeWatch | undefined
   release: (() => void) | undefined
 
@@ -420,8 +409,14 @@ export function createWorktrees({ appData, rootsChanged, ...parts }: WorktreesPa
       },
       (paths) => setRoots(owner, environmentPath, paths),
       sources,
-      memory
+      memory,
+      { unchanged: () => owner.nextLook.unchanged(contents) }
     )
+  }
+
+  /** Das Fenster erfährt einmal auch einen Blick, der nichts Neues fand (`git.looked`). */
+  function announceNextLook(contents: Page, scopeOf: ScopeOf): void {
+    windows.find(scopeOf(contents))?.nextLook.want()
   }
 
   /** Die Arbeitsordner der Sessions der Umgebung haben sich geändert: Ihre Beobachter sehen gleich nach. */
@@ -492,6 +487,7 @@ export function createWorktrees({ appData, rootsChanged, ...parts }: WorktreesPa
     linkedFolders: (root: string) => linkedFolders(root, sources),
     reserveWorktreeShell: use.reserveWorktreeShell,
     show,
+    announceNextLook,
     sessionsChanged,
     create,
     /**

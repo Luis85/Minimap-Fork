@@ -17,7 +17,8 @@ function setup(environment: string | undefined) {
   const commitContent = vi.fn(async () => ({ ok: true as const, body: 'Warum', files: [], fileCount: 0 }))
   const scopes = createWindowScopes(vi.fn())
   const registry = { environmentOf: () => environment && { name: 'repo', path: absolutePath(environment) } }
-  const checkouts = createCheckoutWatch()
+  const announceNextLook = vi.fn()
+  const checkouts = { ...createCheckoutWatch(), announceNextLook: vi.fn() }
   const route = routeHarness<Page>((router) =>
     routeGit(
       router,
@@ -27,12 +28,13 @@ function setup(environment: string | undefined) {
       scopes.scopeOf,
       createBranchWatch(checkouts),
       checkouts,
-      { worktrees: { diff, commitContent }, platform: 'posix' } as unknown as RouteGit[7]
+      { worktrees: { diff, commitContent, announceNextLook }, platform: 'posix' } as unknown as RouteGit[7]
     )
   )
-  const page = { id: 1 } as unknown as Page
+  const page = { id: 1, isDestroyed: () => false } as unknown as Page
   return {
     diff,
+    announced: () => [checkouts.announceNextLook, announceNextLook].map((one) => vi.mocked(one).mock.calls.length),
     commitContent,
     ask: (target: WorktreeDiffTarget) => route.call(git.worktreeDiff, target, page),
     askCommit: (worktree: string, hash: string) => route.call(git.worktreeCommit, { worktree, hash }, page)
@@ -54,6 +56,17 @@ it('worktreeDiff fragt für die Umgebung des Fensters, auch den Hauptordner', as
     ['/repo', target],
     ['/repo', main]
   ])
+})
+
+it('nur eine offene Änderung wünscht sich den nächsten Blick, vom Beobachter ihres Ordners', async () => {
+  const { ask, announced } = setup('/repo')
+  await ask(target)
+  await ask({ ...target, comparison: { kind: 'commit', hash: 'b'.repeat(40) } })
+  expect(announced()).toEqual([0, 0])
+  await ask({ ...target, comparison: { kind: 'uncommitted' } })
+  expect(announced()).toEqual([0, 1])
+  await ask({ worktree: null, comparison: { kind: 'uncommitted' }, path: 'a.ts' })
+  expect(announced()).toEqual([1, 1])
 })
 
 it('ohne Umgebung gibt es keinen Diff', async () => {

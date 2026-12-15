@@ -16,7 +16,7 @@ import {
   type WorktreeCommit,
   type WorktreeDetails
 } from '../git/worktree-details'
-import { WORKTREE_DIFF_REASONS, type WorktreeDiff, type WorktreeDiffTarget } from '../git/worktree-diff'
+import { LOOK_SOURCES, WORKTREE_DIFF_REASONS, type WorktreeDiff, type WorktreeDiffTarget } from '../git/worktree-diff'
 import { PREPARE_AGAIN_REASONS, type PrepareAgainAnswer } from '../git/worktree-preparation'
 import { filledEntry, filledPath, fullHash, paneId, requestId, sessionId } from './values'
 import { event, message, none, nothing, request, schemaOf } from './define'
@@ -189,6 +189,12 @@ export const git = {
   watchCheckout: message('git.watch-checkout', { in: none, reads: true }),
   /** Der Zustand, oder nichts: kein Repo, kein nutzbares Git oder ein Fehler des Aufrufs. */
   checkout: event('git.checkout', v.nullable(checkout)),
+  /**
+   * Ein Beobachter sah nach, und nichts war anders (worktree-management/30), welcher:
+   * der von `worktrees` oder der von `checkout`. Kommt nur nach `worktreeDiff` einer
+   * offenen Änderung, je Anfrage höchstens einmal: Ihr Inhalt steht in keiner Meldung.
+   */
+  looked: event('git.looked', v.picklist(LOOK_SOURCES)),
   /**
    * Ab jetzt meldet `worktrees` die Worktrees der Umgebung dieses Fensters
    * (worktree-management/08), sofort und danach bei jeder Änderung. Dort vorher anmelden.

@@ -2,6 +2,7 @@ import { flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import WorktreeDiffPane from '@src/renderer/src/components/sessions/WorktreeDiffPane.vue'
+import DiffBody from '@src/renderer/src/components/ui/DiffBody.vue'
 import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { useWorktreesStore } from '@src/renderer/src/stores/worktrees'
@@ -157,5 +158,44 @@ describe('WorktreeDiffPane: der Diff einer Datei (worktree-management/30)', () =
     useWorktreesStore().worktrees = []
     await flushPromises()
     expect(api.git.worktreeDiff).toHaveBeenCalledTimes(2)
+  })
+
+  it('eine offene Änderung liest auch neu, wenn der Beobachter nachsah und die Listen gleich blieben (Q49)', async () => {
+    let patch = '@@ -1 +1 @@\n+eins\n'
+    const { wrapper, api, view } = await mountPane(() => diff({ patch }), open)
+    const before = wrapper.getComponent(DiffBody).props('view')
+    api.emit('git.looked', 'worktrees')
+    await flushPromises()
+    expect(api.git.worktreeDiff).toHaveBeenCalledTimes(2)
+    // Gleicher Inhalt: derselbe Stand, nichts wird neu gezeichnet und nichts rollt.
+    expect(wrapper.getComponent(DiffBody).props('view')).toBe(before)
+    patch = '@@ -1 +1 @@\n+zwei\n'
+    // Im Hauptordner sah jemand anderes nach.
+    api.emit('git.looked', 'checkout')
+    await flushPromises()
+    expect(wrapper.get('tr.added .text').text()).toBe('eins')
+    api.emit('git.looked', 'worktrees')
+    await flushPromises()
+    expect(wrapper.get('tr.added .text').text()).toBe('zwei')
+    await view.navigate({ type: 'grid' })
+    api.emit('git.looked', 'worktrees')
+    await flushPromises()
+    expect(api.git.worktreeDiff).toHaveBeenCalledTimes(3)
+  })
+
+  it('im Hauptordner zählt der Blick auf den Checkout; was committet ist, liest danach nicht neu', async () => {
+    const main = await mountPane(() => diff(), { ...open, worktree: null })
+    main.api.emit('git.looked', 'worktrees')
+    main.api.emit('git.looked', 'checkout')
+    await flushPromises()
+    expect(main.api.git.worktreeDiff).toHaveBeenCalledTimes(2)
+    main.wrapper.unmount()
+    for (const target of [committed, inCommit]) {
+      const { api, wrapper } = await mountPane(() => diff(), target)
+      api.emit('git.looked', 'worktrees')
+      await flushPromises()
+      expect(api.git.worktreeDiff).toHaveBeenCalledTimes(1)
+      wrapper.unmount()
+    }
   })
 })
