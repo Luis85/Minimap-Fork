@@ -9,7 +9,7 @@ import { attachStarted, restoreAgents, runInBackground } from '../../support/sta
 export { received } from '../../support/start-state.mjs'
 
 /** Die beendete Session aus Nordlicht (`seedFixtures`); eine Journey lässt sie im Hintergrund laufen. */
-export const sessionTitle = sessionTitles.finished
+const sessionTitle = sessionTitles.finished
 /** Der Knopf, der die Kachel der Session öffnet. */
 export const openTile = () => byRole('button', `Session öffnen: ${sessionTitle}`)
 export const terminalInput = () => byRole('textbox', 'Terminal input')
