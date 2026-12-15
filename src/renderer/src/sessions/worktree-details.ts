@@ -5,6 +5,7 @@
  * Funktionen; die Texte kommen in der Sprache der App.
  */
 import type { CommittedFile, UncommittedFile } from '../../../shared/git/worktree-details'
+import type { WorktreeComparison, WorktreeDiff, WorktreeDiffTarget } from '../../../shared/git/worktree-diff'
 import { startsProgram } from '../../../shared/explorer/explorer-open'
 import { entryInside, type PathPlatform } from '../../../shared/path-containment'
 import { m } from '../composables/use-i18n'
@@ -47,6 +48,14 @@ export function fileTarget(
   return { kind: 'preview', entry: `${inside}/${file.path}` }
 }
 
+const COMMIT = /^[0-9a-f]{40,64}$/
+
+/** Womit ein Diff verglichen wird: `Branch ← Basis` (ohne Branch der Commit, kurz) oder „Offene Änderungen“. */
+export function comparisonLabel({ comparison }: WorktreeDiffTarget, range: WorktreeDiff['range']): string {
+  if (comparison.kind === 'uncommitted') return m().environment.worktree.details.uncommitted
+  return range ? `${COMMIT.test(range.tip) ? shortHash(range.tip) : range.tip} ← ${range.base}` : ''
+}
+
 /** Eine Zeile einer Liste von Dateien: Pfad, bei Umbenennung der alte, Art als Wort, Zeilen. */
 export interface FileRow {
   key: string
@@ -58,6 +67,10 @@ export interface FileRow {
   /** Zeilen dazu und weg; `binary` ohne Zeilen, `undefined` bei offenen Änderungen. */
   lines: { added: number; deleted: number } | 'binary' | undefined
   target: FileTarget | undefined
+  /** Ihr Diff; ein ganz neuer Ordner (`name/`) hat keinen. */
+  diff: WorktreeDiffTarget | undefined
+  /** Die Datei gibt es nicht mehr. */
+  gone: boolean
 }
 
 /** Wo die Dateien liegen: die Umgebung, der Worktree (`null` der Hauptordner) und das System. */
@@ -71,6 +84,7 @@ interface Place {
 function rowOf(
   file: CommittedFile | UncommittedFile,
   place: Place,
+  comparison: WorktreeComparison,
   extra: Pick<FileRow, 'staging' | 'lines'>
 ): FileRow {
   return {
@@ -79,24 +93,43 @@ function rowOf(
     from: file.from,
     word: m().environment.worktree.details.changes[file.change],
     ...extra,
-    target: fileTarget(place.environmentPath, place.worktree, file, place.platform)
+    target: fileTarget(place.environmentPath, place.worktree, file, place.platform),
+    diff: file.path.endsWith('/') ? undefined : { worktree: place.worktree, comparison, path: file.path },
+    gone: file.change === 'deleted'
   }
 }
 
 export function committedRows(files: readonly CommittedFile[], place: Place): FileRow[] {
   return files.map((file) =>
-    rowOf(file, place, {
-      staging: '',
-      lines: file.added === null || file.deleted === null ? 'binary' : { added: file.added, deleted: file.deleted }
-    })
+    rowOf(
+      file,
+      place,
+      { kind: 'branch' },
+      {
+        staging: '',
+        lines: file.added === null || file.deleted === null ? 'binary' : { added: file.added, deleted: file.deleted }
+      }
+    )
   )
 }
 
 export function uncommittedRows(files: readonly UncommittedFile[], place: Place): FileRow[] {
   const staging = m().environment.worktree.details.staging
   return files.map((file) =>
-    rowOf(file, place, { staging: file.staging === 'unstaged' ? '' : staging[file.staging], lines: undefined })
+    rowOf(
+      file,
+      place,
+      { kind: 'uncommitted' },
+      { staging: file.staging === 'unstaged' ? '' : staging[file.staging], lines: undefined }
+    )
   )
+}
+
+/** Die Zeilen, deren Pfad oder alter Pfad `query` enthält, ohne Groß und Klein (Q54); ohne Eingabe alle. */
+export function filteredRows(rows: readonly FileRow[], query: string): readonly FileRow[] {
+  const wanted = query.trim().toLowerCase()
+  if (!wanted) return rows
+  return rows.filter(({ path, from }) => [path, from ?? ''].some((one) => one.toLowerCase().includes(wanted)))
 }
 
 /**

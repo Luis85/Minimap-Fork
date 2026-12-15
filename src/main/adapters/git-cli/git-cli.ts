@@ -166,6 +166,23 @@ export function gitCliOn(platform: Pick<HostPlatform, 'runGit'>): GitCli {
           '--'
         ])
       ),
+    fileDiff: (folder, against, paths) => {
+      const diff = (range: readonly string[]) =>
+        inRepo(folder, [
+          '--literal-pathspecs',
+          'diff',
+          '--no-color',
+          '--no-ext-diff',
+          '--no-textconv',
+          ...range,
+          '--',
+          ...paths
+        ])
+      if (paths.length === 0 || paths.includes('')) return Promise.resolve(REFUSED)
+      if (against === 'HEAD') return diff(['HEAD'])
+      const { base, branch } = against
+      return withRefs([base, branch], () => diff(['-M', `${base}...${branch}`]))
+    },
     isMerged: (repo, branch, base) =>
       withRefs([branch, base], () => inRepo(repo, ['merge-base', '--is-ancestor', '--', branch, base])),
     sameContent: (repo, base, branch, paths) =>

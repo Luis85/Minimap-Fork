@@ -1,5 +1,6 @@
 /** Texte: siehe ../index.ts. Abschnitt `environment`: Hauptansicht einer Umgebung. */
 import type { Staging, UncommittedChange, WorktreeDetailsReason } from '../../git/worktree-details'
+import type { WorktreeDiffReason } from '../../git/worktree-diff'
 import type { TicketProgress } from '../../git/worktree-preselect'
 import type { CheckoutOperation } from '../../git/checkout-status'
 import type { HostApp } from '../../session'
@@ -211,7 +212,20 @@ export const environment = {
       >,
       binary: 'binär',
       lines: (added: number, deleted: number) => `${added} hinzugefügt, ${deleted} entfernt`,
-      openFailed: 'Die Datei ließ sich nicht öffnen.'
+      openFailed: 'Die Datei ließ sich nicht öffnen.',
+      filter: 'Dateien filtern',
+      filterOf: (heading: string) => `${heading} filtern`,
+      matches: (shown: number, total: number) => `${shown} von ${total}`,
+      noMatches: 'Keine Treffer',
+      diff: 'Diff',
+      diffOf: (path: string) => `Diff von ${path}`,
+      openFile: 'Datei öffnen',
+      diffFailed: {
+        unknown: 'Worktree unbekannt',
+        unlisted: 'Keine Änderung mehr',
+        unreadable: 'Datei nicht lesbar',
+        git: 'Git nicht lesbar'
+      } satisfies Record<WorktreeDiffReason, string>
     }
   },
   tile: {

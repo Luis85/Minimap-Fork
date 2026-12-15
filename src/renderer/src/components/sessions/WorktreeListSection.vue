@@ -3,9 +3,9 @@
  * Eine Liste in der Ansicht eines Worktrees (worktree-management/16) als Abschnitt
  * zum Zuklappen (WorktreeSection.vue) mit Zahl: die Einträge oder ein kurzes Wort, wenn sie leer oder nicht lesbar ist,
  * und „und n weitere“ für den Rest einer langen Liste. Die Zeilen gibt der
- * Aufrufer im Slot `item`.
+ * Aufrufer im Slot `item`; die Dateilisten dazu ihr Suchfeld (`filter`) und „n von m“ (`count`, 30).
  */
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import type { WorktreeSectionId } from '../../../../shared/settings'
 import { useMessages } from '../../composables/use-i18n'
 import { cappedList } from '../../sessions/worktree-details'
@@ -16,24 +16,29 @@ const props = defineProps<{
   heading: string
   /** `undefined`: Git sagte dazu nichts Lesbares. */
   items: readonly T[] | undefined
-  /** Wie viele es insgesamt sind, auch über der Grenze des Hauptprozesses. */
+  /** Wie viele es von `items` insgesamt sind, auch über der Grenze des Hauptprozesses. */
   total: number
+  /** Wie viele Einträge der Abschnitt hat, wenn `items` nur die gefilterten sind. */
+  unfiltered?: number
   /** So viele zeigt die Liste zuerst. */
   cap: number
   empty: string
 }>()
-defineSlots<{ item(props: { item: T }): unknown }>()
+defineSlots<{ item(props: { item: T }): unknown; filter?(): unknown; count?(): unknown }>()
+/** „und n weitere“ ist aufgeklappt. */
+const expanded = defineModel<boolean>('expanded', { default: false })
 
 const t = useMessages()
 const words = computed(() => t.value.environment.worktree.details)
-const expanded = ref(false)
 const part = computed(() =>
   cappedList(props.items ?? [], { total: props.total, cap: props.cap, expanded: expanded.value })
 )
 </script>
 
 <template>
-  <WorktreeSection :section="section" :heading="heading" :count="items && total">
+  <WorktreeSection :section="section" :heading="heading" :count="items && (unfiltered ?? total)">
+    <template v-if="$slots['count']" #count><slot name="count"></slot></template>
+    <slot name="filter"></slot>
     <p v-if="!items" class="empty">{{ words.unreadable }}</p>
     <p v-else-if="!items.length" class="empty">{{ empty }}</p>
     <ul v-else>

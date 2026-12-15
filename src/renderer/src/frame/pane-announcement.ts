@@ -33,7 +33,8 @@ export function paneFacts(
 ): PaneFacts {
   if (content?.kind === 'workflowRun') return { title: content.title, status: '' }
   if (content?.kind === 'file') return { title: entryName(content.path), status: '' }
-  if (content?.kind === 'gitDiff') return { title: entryName(content.target.path), status: '' }
+  if (content?.kind === 'gitDiff' || content?.kind === 'worktreeDiff')
+    return { title: entryName(content.target.path), status: '' }
   if (content?.kind === 'gitRemoteBranches') return { title: m().gitBranches.remote.title, status: '' }
   if (content?.kind === 'ticketCopy' || content?.kind === 'worktreeFile')
     return { title: entryName(content.path), status: worktree(content.worktree) }

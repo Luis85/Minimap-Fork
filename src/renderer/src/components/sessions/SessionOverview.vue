@@ -92,7 +92,7 @@ const arranged = computed(() =>
 )
 
 /** Der gezeigte Worktree oder Hauptordner; ohne ihn das ganze Raster (worktree-management/09). */
-const worktreeShown = computed(() => mainView.worktree)
+const worktreeShown = computed(() => mainView.overviewWorktree)
 useStepAnnouncer(
   () => worktreeShown.value,
   () => props.hidden
@@ -155,8 +155,9 @@ const noticeEmpty = computed(() => !worktreeShown.value && !tiles.value.length &
 const endedInWorktree = computed(() => (worktreeShown.value ? sessionsIn(store.ended, worktreeShown.value.path) : []))
 
 // Wird der gezeigte Worktree aufgeräumt oder taugt Git nicht mehr, bleibt das ganze Raster.
-watch([() => worktrees.worktrees, () => worktreeShown.value?.path], ([now, path]) => {
-  if (path && worktrees.support !== undefined && !now.some((one) => one.path === path)) {
+// Hinter einem Overlay wartet das, bis die Ansicht wieder zu sehen ist.
+watch([() => worktrees.worktrees, () => worktreeShown.value?.path, () => props.hidden], ([now, path, hidden]) => {
+  if (!hidden && path && worktrees.support !== undefined && !now.some((one) => one.path === path)) {
     void mainView.navigate({ type: 'grid' })
   }
 })

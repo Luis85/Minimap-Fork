@@ -165,7 +165,20 @@ export const environment: EnvironmentMessages = {
       staging: { staged: 'staged', partly: 'partly staged' },
       binary: 'binary',
       lines: (added, deleted) => `${added} added, ${deleted} removed`,
-      openFailed: 'The file could not be opened.'
+      openFailed: 'The file could not be opened.',
+      filter: 'Filter files',
+      filterOf: (heading) => `Filter ${heading.toLowerCase()}`,
+      matches: (shown, total) => `${shown} of ${total}`,
+      noMatches: 'No matches',
+      diff: 'Diff',
+      diffOf: (path) => `Diff of ${path}`,
+      openFile: 'Open file',
+      diffFailed: {
+        unknown: 'Unknown worktree',
+        unlisted: 'No longer changed',
+        unreadable: 'File unreadable',
+        git: 'Git unreadable'
+      }
     }
   },
   tile: {

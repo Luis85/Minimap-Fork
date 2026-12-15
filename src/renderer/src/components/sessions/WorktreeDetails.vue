@@ -7,13 +7,15 @@
  * Teile, die es dann nicht gibt. Gelesen wird beim Öffnen und bei jeder
  * Meldung eines Beobachters (`use-worktree-details.ts`).
  */
-import { computed } from 'vue'
+import { computed, nextTick, watch } from 'vue'
 import { pathPlatformFor } from '../../../../shared/path-containment'
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
+import { useWorktreeDiff } from '../../composables/use-worktree-diff'
 import { useWorktreeDetails } from '../../composables/use-worktree-details'
 import { committedRows, uncommittedRows, type FileRow } from '../../sessions/worktree-details'
 import { useWorktreeDetailsStore } from '../../stores/worktree-details'
+import { useWorktreeFilesStore } from '../../stores/worktree-files'
 import { useWorktreesStore } from '../../stores/worktrees'
 import WorktreeCommitList from './WorktreeCommitList.vue'
 import WorktreeFileList from './WorktreeFileList.vue'
@@ -29,13 +31,30 @@ const props = defineProps<{
 
 const t = useMessages()
 const store = useWorktreeDetailsStore()
+const files = useWorktreeFilesStore()
 const worktrees = useWorktreesStore()
+const worktreeDiff = useWorktreeDiff()
 const words = computed(() => t.value.environment.worktree.details)
 
+watch(
+  () => props.path,
+  (path) => files.showPlace(props.environmentPath, path),
+  { immediate: true }
+)
 useWorktreeDetails(() => ({ path: props.path, hidden: props.hidden }))
 
 const read = computed(() => store.readOf(props.path))
 const details = computed(() => (read.value?.kind === 'read' ? read.value.details : undefined))
+// Steht die Datei, aus deren Diff es zurückging, in keiner Liste mehr, holt sie den Fokus auch später nicht.
+watch(
+  [() => !props.hidden && !!details.value, () => files.returnTo],
+  async ([listed]) => {
+    if (!listed) return
+    await nextTick()
+    files.returnTo = undefined
+  },
+  { immediate: true, flush: 'post' }
+)
 const view = computed(() => worktrees.worktrees.find((one) => one.path === props.path))
 /** Commits und Dateien nur bei einem Worktree mit Basis. */
 const ranged = computed(() => props.path !== null && !!view.value?.base)
@@ -51,7 +70,11 @@ const uncommitted = computed(
 )
 
 function open(row: FileRow): void {
-  if (row.target) void store.openFile(row.target)
+  if (row.target) void files.openFile(row.target, row.diff)
+}
+
+function openDiff(row: FileRow): void {
+  if (row.diff) void worktreeDiff.open(row.diff)
 }
 </script>
 
@@ -73,7 +96,9 @@ function open(row: FileRow): void {
         :heading="words.files"
         :rows="committed ?? undefined"
         :total="details.fileCount"
+        :hidden="hidden"
         @open="open"
+        @diff="openDiff"
       />
       <WorktreeFileList
         v-if="!missing"
@@ -81,7 +106,9 @@ function open(row: FileRow): void {
         :heading="words.uncommitted"
         :rows="uncommitted ?? undefined"
         :total="details.uncommitted?.length ?? 0"
+        :hidden="hidden"
         @open="open"
+        @diff="openDiff"
       />
     </template>
   </div>
