@@ -2,6 +2,7 @@
 import { computed, watch } from 'vue'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
 import { useViewStore } from '../../stores/view'
+import ReviewNotesPanel from './ReviewNotesPanel.vue'
 import TicketReview from './TicketReview.vue'
 const view = useViewStore()
 const board = useWorkflowStateStore()
@@ -16,5 +17,7 @@ watch(
 )
 </script>
 <template>
-  <TicketReview v-if="ticket" :key="ticket.path" :ticket="ticket" />
+  <TicketReview v-if="ticket" :key="ticket.path" :ticket="ticket"
+    ><template #notes="{ notes }"><ReviewNotesPanel :model="notes" /></template
+  ></TicketReview>
 </template>

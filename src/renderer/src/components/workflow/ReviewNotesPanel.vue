@@ -1,0 +1,107 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useMessages } from '../../composables/use-i18n'
+import type { TicketNotes } from '../../composables/use-ticket-notes'
+import { anchorName, noteGroups } from '../../workflow/ticket-notes'
+import ReviewNoteEditor from './ReviewNoteEditor.vue'
+import ReviewNoteStatus from './ReviewNoteStatus.vue'
+const props = defineProps<{ model: TicketNotes }>()
+const t = useMessages()
+const words = computed(() => t.value.workflow.ticketNotes)
+const groups = computed(() => noteGroups(props.model.notes))
+</script>
+<template>
+  <section class="review-notes">
+    <div class="tools">
+      <button class="add-note" type="button" @click="model.open({ kind: 'ticket' })">{{ words.add }}</button>
+      <slot />
+    </div>
+    <ReviewNoteEditor :model="model" />
+    <p v-if="model.error && !model.editor" role="alert">
+      {{ model.error === 'changed' ? words.conflict : words.error }}
+      <button type="button" @click="model.reload()">{{ words.retry }}</button>
+    </p>
+    <p v-else-if="!groups.length && !model.editor">{{ words.empty }}</p>
+    <section v-for="[path, items] in groups" :key="path">
+      <h3 v-if="path"><bdi>{{ path }}</bdi></h3>
+      <article v-for="note in items" :key="note.id">
+        <div class="meta">
+          <bdi>{{ anchorName(note.anchor) }}</bdi>
+          <span v-if="note.kind === 'objection'">{{ words.objection }}</span>
+          <ReviewNoteStatus :note="note" :stale="model.stale(note)" />
+        </div>
+        <p class="note-text">{{ note.text }}</p>
+        <div class="actions">
+          <button type="button" class="edit-note" @click="model.edit(note)">{{ words.edit }}</button>
+          <button type="button" class="remove-note" @click="model.remove(note)">
+            {{ note.kind === 'draft' ? words.discard : words.remove }}
+          </button>
+        </div>
+      </article>
+    </section>
+  </section>
+</template>
+<style scoped>
+.review-notes {
+  box-sizing: border-box;
+  min-height: 0;
+  overflow: auto;
+  flex: 1;
+  overflow-wrap: anywhere;
+  padding: 16px clamp(12px, 4%, 40px) 32px;
+}
+.review-notes > * {
+  max-width: 880px;
+  margin-inline: auto;
+}
+.tools,
+.meta,
+.actions {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+.meta,
+.actions {
+  color: var(--muted);
+  font-size: var(--text-s);
+}
+.meta bdi {
+  margin-right: auto;
+  min-width: 0;
+}
+.tools {
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+h3 {
+  font: 600 var(--text-s)/1.5 var(--mono);
+  margin: 18px 0 4px;
+}
+article {
+  border-bottom: 1px solid var(--line);
+  padding: 12px 0;
+}
+.note-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+  margin: 6px 0;
+}
+button {
+  font: inherit;
+  background: none;
+  border: 0;
+  color: var(--muted);
+  padding: 4px 0;
+  cursor: pointer;
+}
+button:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+.add-note {
+  color: var(--accent);
+}
+</style>

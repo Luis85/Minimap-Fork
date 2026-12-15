@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, ref, useTemplateRef } from 'vue'
 import type { Ticket } from '../../../../shared/workflow/model'
 import type { ReviewOptions, ReviewOverview } from '../../../../shared/workflow/review-overview'
 import { useMessages } from '../../composables/use-i18n'
+import { useTicketNotes } from '../../composables/use-ticket-notes'
 import { useReviewOverview } from '../../composables/use-review-overview'
 import { useTerminalsStore } from '../../stores/terminals'
 import { useWorkflowNavigationStore } from '../../stores/workflow-navigation'
@@ -20,7 +21,14 @@ const { scope, differences, changes, model, waiting } = useReviewOverview(props)
 const counts = computed(() => model.value.decision.counts)
 const verdict = computed(() => model.value.verdict)
 const tab = ref<'overview' | 'changes' | 'notes' | 'runbook'>('overview')
-const context = computed(() => ({ ticket: props.ticket, decision: model.value.decision, changes, tab: tab.value }))
+const notes = useTicketNotes(() => props.ticket)
+const context = computed(() => ({
+  ticket: props.ticket,
+  decision: model.value.decision,
+  changes,
+  notes,
+  tab: tab.value
+}))
 const heading = useTemplateRef('heading')
 const assignment = useTemplateRef('assignment')
 const content = useTemplateRef('content')
@@ -166,7 +174,9 @@ function proofs() {
     </div>
     <template v-else>
       <div v-if="tab === 'changes'" class="diff-pane">
-        <TicketChanges :ticket="ticket" :changes="changes" />
+        <TicketChanges :ticket="ticket" :changes="changes" :notes="notes"
+          ><template #line="data"><slot name="line" v-bind="data" :notes="notes" /></template
+        ></TicketChanges>
       </div>
       <div v-else class="body">
         <div class="review-content"><slot :name="tab" v-bind="context" /></div>

@@ -61,7 +61,7 @@ function markOf(kind: 'added' | 'removed' | 'context'): { symbol: string; label:
             <span class="visually-hidden">{{ markOf(line.kind)!.label }}</span>
           </template>
         </td>
-        <td class="text">{{ line.text }}<slot name="line" :line="line" /></td>
+        <td class="text"><slot name="line" :line="line" />{{ line.text }}</td>
       </tr>
     </tbody>
   </table>
