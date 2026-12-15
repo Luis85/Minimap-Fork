@@ -1,3 +1,5 @@
+import { m } from '@src/renderer/src/composables/use-i18n'
+import { begin, receive, respond, discuss, revisePending } from '@src/renderer/src/studio/interview'
 import { afterEach, expect, it } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import StudioInterview from '@src/renderer/src/components/studio/StudioInterview.vue'
@@ -137,7 +139,7 @@ it('öffnet das Abschnittsmenü per Tastatur und liefert die Änderung nur nach 
   await send('Mehr Überblick')
   expect(interviews.current?.suggestion).toEqual({ key: 'outcome', text: 'Mehr Überblick' })
   expect(interviews.current?.values.outcome).toBeUndefined()
-  expect(interviews.current?.question).toBe('Welche Richtung?')
+  expect(interviews.current?.key).toBe('problem')
 })
 
 it('setzt den Standard mit dem Stern und wechselt den Actor ohne den Standard zu ändern', async () => {
@@ -156,4 +158,46 @@ it('setzt den Standard mit dem Stern und wechselt den Actor ohne den Standard zu
   await wrapper.get('[data-actor=sam]').trigger('click')
   expect(interviews.actor).toBe('sam')
   expect(interviews.state.defaultActor).toBe('robin')
+})
+
+it('ersetzt eine abgewiesene Nachricht gezielt und erhält die nächste Eingabe', async () => {
+  const { wrapper, api, interviews, send, input } = await setup()
+  api.answer(contract.interviews.ask, () => ({ reason: 'sensitive' }))
+  await send('Entfernen')
+  await input().setValue('Später')
+  await wrapper.get('[data-edit-pending]').trigger('click')
+  await wrapper.get('[data-revised-message]').setValue('Geprüft')
+  await wrapper.get('dialog form').trigger('submit')
+  await flushPromises()
+  expect(interviews.current?.turns).toEqual([{ role: 'user', text: 'Geprüft' }])
+  expect(interviews.current?.values.idea).toBe('Geprüft')
+  expect(interviews.current?.unsent).toBe('Später')
+  expect(api.interviews.ask).toHaveBeenCalledTimes(2)
+})
+it('bewahrt manuelle Korrekturen auch bei einer Wiederholung', () => {
+  const t = begin('sam')
+  respond(t, 'Erste Idee')
+  t.values.idea = 'Von Hand'
+  revisePending(t, 'Neue Idee')
+  expect(t.values.idea).toBe('Von Hand')
+  expect(t.turns.at(-1)?.text).toBe('Neue Idee')
+})
+it('überspringt inzwischen ergänzte Themen und lässt die Vormerkung bei einer neuen Eingabe offen', () => {
+  const t = begin('alex')
+  respond(t, 'Idee')
+  discuss(t, { key: 'idea', kind: 'blind', text: 'Anderer Fall', question: 'Wann?', hidden: false })
+  t.unsent = 'Zusatz'
+  t.values.direction = 'Eigene Richtung'
+  receive(
+    t,
+    { key: 'direction', text: '', question: 'Welche Richtung?', choices: ['A'], notes: [] },
+    m().studio.interview.next
+  )
+  expect(t.deep).toBeNull()
+  expect(t.queued?.question).toBe('Wann?')
+  expect(t.unsent).toBe('Zusatz')
+  expect(t.key).toBe('problem')
+  expect(t.choices).toEqual([])
+  expect(t.question).toBe('Welches Problem möchtest du lösen?')
+  expect(t.turns).toEqual([{ role: 'user', text: 'Idee' }])
 })

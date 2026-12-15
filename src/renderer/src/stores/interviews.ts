@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import { safeParse } from 'valibot'
 import { interviewState, type InterviewFailure, type InterviewActor } from '../../../shared/contract/interviews'
+import { m } from '../composables/use-i18n'
 import { api } from '../app/api'
 import { mergeNotes, begin, emptyState, receive, respond } from '../studio/interview'
 import { useEnvironmentStore } from './environment'
@@ -122,7 +123,7 @@ export const useInterviewsStore = defineStore('interviews', () => {
       return
     }
     if (critique) mergeNotes(t, result.reply.notes)
-    else receive(t, result.reply)
+    else receive(t, result.reply, m().studio.interview.next)
     await persist()
   }
   const ask = () => request(false)

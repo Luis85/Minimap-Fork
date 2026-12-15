@@ -4,7 +4,13 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, it, vi, beforeEach, afterEach } from 'vitest'
 import * as v from 'valibot'
-import { interviewState, interviews, type InterviewState, type Interview } from '@src/shared/contract/interviews'
+import {
+  interviewReply,
+  interviewState,
+  interviews,
+  type InterviewState,
+  type Interview
+} from '@src/shared/contract/interviews'
 import { createAppData } from '@src/main/adapters/app-data'
 import { APP_FILES } from '@src/main/ports/app-data'
 import { absolutePath } from '@src/shared/brands'
@@ -163,4 +169,12 @@ it('prüft den Entwurf auf Nachfrage mit derselben Freigabe und ohne ungesendete
   expect(app.message).toHaveBeenCalledOnce()
   expect(app.calls[1]).toContain('Explicit critique request')
   expect(app.calls[1]).not.toContain(talk.unsent)
+})
+
+it('begrenzt Modellantworten auf offene Themen und sichtbare fachliche Hinweise', () => {
+  const note = { kind: 'blind', key: 'idea', question: 'Was fehlt?', text: 'Kontext', hidden: false }
+  expect(v.is(interviewReply, { ...response, notes: [note] })).toBe(true)
+  for (const key of ['idea', 'title']) expect(v.is(interviewReply, { ...response, key })).toBe(false)
+  for (const change of [{ hidden: true }, { kind: 'change' }, { key: 'title' }])
+    expect(v.is(interviewReply, { ...response, notes: [{ ...note, ...change }] })).toBe(false)
 })

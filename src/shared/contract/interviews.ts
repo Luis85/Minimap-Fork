@@ -6,9 +6,7 @@ const id = v.pipe(v.string(), v.uuid())
 const revision = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
 const actor = v.picklist(['alex', 'robin', 'sam'])
 const initiative = v.picklist(['ask', 'note', 'active'])
-const key = v.picklist([
-  'title',
-  'idea',
+const topics = [
   'direction',
   'problem',
   'audience',
@@ -18,7 +16,8 @@ const key = v.picklist([
   'questions',
   'flow',
   'extra'
-])
+] as const
+const key = v.picklist(['title', 'idea', ...topics])
 const text = v.string()
 const nonBlank = v.pipe(text, v.regex(/\S/))
 const note = v.strictObject({
@@ -29,7 +28,20 @@ const note = v.strictObject({
   hidden: v.boolean()
 })
 const options = { key, choices: v.array(nonBlank), notes: v.array(note) }
-export const interviewReply = v.strictObject({ ...options, text, question: nonBlank })
+// Eigene Änderungen und der Ausblendstatus gehören der Oberfläche, nicht dem Anbieter.
+const providerNote = v.strictObject({
+  ...note.entries,
+  key: v.picklist(['idea', ...topics]),
+  kind: v.picklist(['conflict', 'blind', 'alternative']),
+  hidden: v.literal(false)
+})
+export const interviewReply = v.strictObject({
+  key: v.picklist(topics),
+  text,
+  question: nonBlank,
+  choices: v.pipe(options.choices, v.maxLength(6)),
+  notes: v.pipe(v.array(providerNote), v.maxLength(3))
+})
 const interview = v.strictObject({
   id,
   actor,
@@ -37,6 +49,7 @@ const interview = v.strictObject({
   turns: v.array(v.strictObject({ role: v.picklist(['user', 'actor']), text: nonBlank })),
   unsent: text,
   pending: v.boolean(),
+  pendingBase: v.exactOptional(text),
   question: text,
   ...options,
   queued: v.nullable(note),

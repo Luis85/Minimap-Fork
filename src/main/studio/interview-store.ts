@@ -89,7 +89,7 @@ function acceptsTurn(talk: Interview, critique: boolean) {
   return talk.pending && talk.turns.at(-1)?.role === 'user'
 }
 
-/** Freigaben gehÃ¶ren ausschlieÃŸlich dem Hauptprozess. Der Renderer erhÃ¤lt nur den Arbeitsstand. */
+/** Freigaben gehören ausschließlich dem Hauptprozess. Der Renderer erhält nur den Arbeitsstand. */
 export function interviewStore(data: AppData, path: AbsolutePath) {
   function load(): Snapshot | InterviewFailure {
     const result = loadFolder(data, path)

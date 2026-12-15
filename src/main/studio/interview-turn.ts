@@ -22,7 +22,7 @@ function interviewPrompt(talk: Interview, initiative: Initiative, critique: bool
       ? 'Explicit critique request: identify a concrete tension, blind spot or alternative in the supplied draft. Preserve the current question and return the critique in notes only, with empty text and choices.'
       : instructions[initiative],
     'Reply shape: {"text":"short reflection","question":"next question","key":"direction","choices":["short option"],"notes":[]}. Use direction first, then choose key from problem, audience, outcome, today, assumptions, questions, flow, extra. choices may be empty after the first turn.',
-    'Notes are optional, maximum three. Each note: {"key":"idea","kind":"conflict","text":"reason","question":"possible follow-up","hidden":false}. Use an existing draft key and kind conflict, blind or alternative.',
+    'Notes are optional, maximum three. Each note: {"key":"idea","kind":"conflict","text":"reason","question":"possible follow-up","hidden":false}. Never target title. Use an existing draft key and kind conflict, blind or alternative.',
     JSON.stringify({ values, question, turns: turns.slice(-8) })
   ].join('\n')
 }
@@ -44,8 +44,7 @@ export async function interviewTurn(
   )
   if ('reason' in output) return output
   const parsed = v.safeParse(schema, output.body)
-  if (!parsed.success || parsed.output.notes.length > 3 || parsed.output.choices.length > 6)
-    return { reason: 'invalid' } as const
+  if (!parsed.success) return { reason: 'invalid' } as const
   if (initiative === 'ask' && !critique) parsed.output.notes = []
   return { reply: parsed.output }
 }

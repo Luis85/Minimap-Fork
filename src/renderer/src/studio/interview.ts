@@ -64,10 +64,20 @@ export function respond(t: Interview, text: string): void {
     t.deep = null
     return
   }
+  t.pendingBase = t.values[t.key] ?? ''
   append(t, t.key, text)
   t.question = ''
   t.choices = []
   t.pending = true
+}
+export function revisePending(t: Interview, text: string): boolean {
+  const last = t.turns.at(-1)
+  if (!t.pending || last?.role !== 'user' || !text.trim()) return false
+  // Nur die unveränderte automatische Ergänzung mit der Nachricht korrigieren.
+  const original = [t.pendingBase, last.text].filter(Boolean).join('\n')
+  if (t.values[t.key] === original) t.values[t.key] = [t.pendingBase, text].filter(Boolean).join('\n')
+  last.text = text
+  return true
 }
 function deepen(t: Interview, note: InterviewNote): void {
   t.deep = note
@@ -85,14 +95,23 @@ export function discuss(t: Interview, note: InterviewNote): void {
 export function mergeNotes(t: Interview, notes: InterviewNote[]) {
   for (const note of notes) if (!t.notes.some((n) => n.text === note.text)) t.notes.push(note)
 }
-export function receive(t: Interview, reply: InterviewReply): void {
+export function receive(t: Interview, reply: InterviewReply, next: Record<InterviewReply['key'], string>): void {
   t.pending = false
-  if (reply.text.trim()) t.turns.push({ role: 'actor', text: reply.text })
-  t.question = reply.question
-  t.choices = reply.choices
-  t.key = reply.key
+  delete t.pendingBase
+  if (t.values[reply.key]?.trim()) {
+    const topic =
+      fields.find((k): k is InterviewReply['key'] => k !== 'idea' && k !== 'title' && !t.values[k]?.trim()) ?? 'extra'
+    t.key = topic
+    t.question = next[topic]
+    t.choices = []
+  } else {
+    if (reply.text.trim()) t.turns.push({ role: 'actor', text: reply.text })
+    t.question = reply.question
+    t.choices = reply.choices
+    t.key = reply.key
+  }
   mergeNotes(t, reply.notes)
-  if (t.queued) {
+  if (t.queued && !t.unsent.trim()) {
     deepen(t, t.queued)
     t.queued = null
   }
