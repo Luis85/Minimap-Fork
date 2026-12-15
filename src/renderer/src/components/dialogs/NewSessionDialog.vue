@@ -14,6 +14,7 @@ import SessionStartFolder from './SessionStartFolder.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
 import LinkSearch from '../sessions/LinkSearch.vue'
 import TicketPreset from '../sessions/TicketPreset.vue'
+import { useWorkflowStateStore } from '../../stores/workflow-state'
 import { useNewSessionStore } from '../../stores/new-session'
 import { useStartupStore } from '../../stores/startup'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
@@ -144,8 +145,20 @@ const startBlocked = computed(() => {
 // Auch wenn nach dem Start erst die Übersicht erneut geladen werden muss, gilt die ursprüngliche Zuordnung.
 let agentTicket: SessionLink | undefined
 async function startAgent() {
-  if (!agent.value || !agent.value.canStart || linkSearch.value?.settle() === false) return
+  if (preparing.value || !agent.value || !agent.value.canStart || linkSearch.value?.settle() === false) return
   if (!agent.value.accepted) agentTicket = ticketLinkFor(props.preset, moveTicket.value, link.value)
+  if (!agent.value.accepted && agentTicket && 'path' in agentTicket) {
+    assignmentFailed.value = false
+    const current = agent.value
+    preparing.value = true
+    const secured = await useWorkflowStateStore().beginAssignment(agentTicket.path)
+    preparing.value = false
+    if (!secured) {
+      assignmentFailed.value = true
+      return
+    }
+    if (agent.value !== current) return
+  }
   const started = await agent.value.start(input.name, input.prompt)
   if (started && agent.value && selected.value) {
     void providers.remember(selected.value)
@@ -203,12 +216,15 @@ const startLabel = computed(() => {
   return agent.value?.accepted ? labels.native.openSession : labels.start
 })
 
+const assignmentFailed = ref(false)
 const targetStatus = computed(() =>
-  studioBlocked.value
-    ? t.value.studio.reasons['unsupported-session']
-    : startHint.value
-      ? startHint.value + ' · ' + t.value.sessionDialogs.newSession.native.alternative
-      : status.value
+  assignmentFailed.value
+    ? t.value.workflow.board.assignmentFailed
+    : studioBlocked.value
+      ? t.value.studio.reasons['unsupported-session']
+      : startHint.value
+        ? startHint.value + ' · ' + t.value.sessionDialogs.newSession.native.alternative
+        : status.value
 )
 
 function keydown(event: KeyboardEvent): void {

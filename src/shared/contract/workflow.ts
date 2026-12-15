@@ -1,5 +1,6 @@
 /** Vertrag für den Bereich Workflow-Board (.scratch/workflow-board/specs/ai-workflow.md). */
 import * as v from 'valibot'
+import { assignment } from '../workflow/assignment'
 import type { FileProblem } from '../file-problem'
 import {
   isEpicId,
@@ -236,6 +237,15 @@ const storeInRepoResult = schemaOf<StoreInRepoResult>()(
 )
 
 export const workflow = {
+  assignment: request('workflow.assignment', {
+    in: filledPath,
+    out: v.object({ original: v.nullable(assignment), current: v.nullable(assignment) }),
+    reads: true
+  }),
+  beginAssignment: request('workflow.begin-assignment', {
+    in: v.object({ path: filledPath, hash: v.string() }),
+    out: v.boolean()
+  }),
   /**
    * Das Fenster zeigt den Workflow seiner Umgebung. Der Stand kommt über
    * `snapshot`, danach bei jeder Änderung im Basisordner. Dort vorher anmelden.

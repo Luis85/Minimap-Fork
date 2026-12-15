@@ -144,9 +144,15 @@ export const useWorkflowStateStore = defineStore('workflow-state', () => {
     }
   }
 
+  async function beginAssignment(path: string) {
+    const ticket = tickets.value.find((item) => item.path === path)
+    if (!ticket) return true
+    return api.workflow.beginAssignment({ path, hash: ticket.hash }).catch(() => false)
+  }
   const epicWork = epicActions({ config: () => config.value, features: () => features.value, saveConfig })
 
   return {
+    beginAssignment,
     snapshot,
     config,
     configSource,

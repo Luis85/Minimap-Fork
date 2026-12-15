@@ -1,5 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { snapshot, ticket as buildTicket } from '../../../builders'
+import { useWorkflowStateStore } from '@src/renderer/src/stores/workflow-state'
 import { fakeApi } from '../../../api-module'
 import type { FakeApi } from '../../../fake-api'
 import { startBuild } from '@src/renderer/src/sessions/start-steps'
@@ -34,6 +36,13 @@ beforeEach(() => {
 })
 
 describe('Start an einem Ticket (workflow-board/53)', () => {
+  it('startet nicht, wenn der bestätigte Auftrag nicht gesichert wurde', async () => {
+    useWorkflowStateStore().snapshot = snapshot({ tickets: [buildTicket({ path: ticket.path, hash: 'abc' })] })
+    api.workflow.beginAssignment.mockResolvedValue(false)
+    await newSessions.startNewSession(undefined, ticket)
+    expect(api.workflow.beginAssignment).toHaveBeenCalledWith({ path: ticket.path, hash: 'abc' })
+    expect(api.newSession.start).not.toHaveBeenCalled()
+  })
   it.each(['direct', 'folder', 'last', 'missing'] as const)(
     'startet bei %s nicht ungefragt den Hintergrundanbieter',
     async (mode) => {

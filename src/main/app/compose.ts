@@ -64,7 +64,7 @@ import { createAppStudio } from './studio-parts'
 import { createWindowScopes } from '../page/window-scope'
 import { createImageResources, IMAGE_SCHEME } from '../page/image-resources'
 import { guardEveryPage } from '../page/page-guards'
-import { createBoard, followWorkflow } from '../workflow'
+import { createAssignments, createBoard, followWorkflow } from '../workflow'
 import type { AppParts } from './app-parts'
 export type { AppParts } from './app-parts'
 
@@ -168,6 +168,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   })
   const quit = createQuit(leave)
   const board = createBoard({
+    assignments: createAssignments(files, appData, gitCli),
     files,
     watcher,
     scopeOf,
