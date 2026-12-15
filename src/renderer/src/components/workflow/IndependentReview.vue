@@ -2,6 +2,7 @@
 import { computed, watch } from 'vue'
 import type { Ticket } from '../../../../shared/workflow/model'
 import { useMessages } from '../../composables/use-i18n'
+import IndependentReport from './IndependentReport.vue'
 import { useIndependentReviewStore } from '../../stores/independent-review'
 const props = defineProps<{ ticket: Ticket }>()
 const store = useIndependentReviewStore()
@@ -22,18 +23,7 @@ watch([() => props.ticket.path, () => props.ticket.hash], ([path], _, cleanup) =
     <template v-if="store.state.state !== 'idle'">
       <h2>{{ words.independent.title }} · {{ words.independent[store.state.state] }}</h2>
       <code v-if="store.state.head" :title="report?.revision">{{ store.state.head.slice(0, 8) }}</code>
-      <template v-if="report">
-        <p v-if="store.state.state === 'complete'">{{ words[report.verdict.verdict] }} · {{ report.verdict.reason }}</p>
-        <ul>
-          <li v-for="(line, index) in report.observations" :key="index">{{ line }}</li>
-        </ul>
-        <template v-if="report.unchecked.length">
-          <strong>{{ words.independent.unchecked }}</strong>
-          <ul>
-            <li v-for="(line, index) in report.unchecked" :key="index">{{ line }}</li>
-          </ul>
-        </template>
-      </template>
+      <IndependentReport v-if="report" :report="report" :complete="store.state.state === 'complete'" />
     </template>
   </div>
 </template>
@@ -52,9 +42,5 @@ label {
 }
 h2 {
   padding-top: 10px;
-}
-ul {
-  margin-block: 4px;
-  padding-left: 18px;
 }
 </style>
