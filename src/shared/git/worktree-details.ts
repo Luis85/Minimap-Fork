@@ -17,9 +17,6 @@ export const MAX_DETAIL_COMMITS = 100
  */
 export const MAX_DETAIL_FILES = 5000
 
-/** Dasselbe für einen einzelnen Commit: ohne Filter, und viele davon bleiben im Speicher. */
-export const MAX_COMMIT_FILES = 500
-
 /** Ein Commit des Branches, den die Basis nicht hat. `time` in Millisekunden. */
 export interface BranchCommit {
   hash: string
@@ -76,7 +73,7 @@ export interface WorktreeDetails {
 /**
  * Was ein aufgeklappter Commit der Liste zeigt (worktree-management/34): der Rest
  * der Nachricht ohne die erste Zeile und seine Dateien gegen den ersten Elter,
- * höchstens `MAX_COMMIT_FILES`; `fileCount` zählt alle.
+ * höchstens `MAX_COMMIT_FILES` (`commit-details.ts`): ohne Filter, und viele bleiben im Speicher; `fileCount` zählt alle.
  */
 export interface WorktreeCommit {
   body: string

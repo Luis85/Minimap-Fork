@@ -9,7 +9,7 @@ import type { BranchCommit } from '../../../../shared/git/worktree-details'
 import { commitOf } from '../../../../shared/git/worktree-diff'
 import { useMessages } from '../../composables/use-i18n'
 import { useReturnFocus } from '../../composables/use-return-focus'
-import { committedRows, shortHash, SHOWN_FILES, type FileRow, type Place } from '../../sessions/worktree-details'
+import { committedRows, shortHash, SHOWN_FILES, type Place } from '../../sessions/worktree-details'
 import { useWorktreeCommitsStore } from '../../stores/worktree-commits'
 import { formatTime, formatWhen } from '../../util/format'
 import AppIcon from '../ui/AppIcon.vue'
@@ -24,7 +24,6 @@ const props = defineProps<{
   /** Die Ansicht ist verborgen, etwa hinter dem Diff. */
   hidden: boolean
 }>()
-const emit = defineEmits<{ open: [row: FileRow]; diff: [row: FileRow] }>()
 
 const t = useMessages()
 const words = computed(() => t.value.environment.worktree.details)
@@ -78,7 +77,7 @@ useReturnFocus({
         <p v-if="!rows.length" class="empty">{{ words.noChanges }}</p>
         <WorktreeCappedList v-else v-model:limit="limit" :items="rows" :total="content.fileCount">
           <template #item="{ item: row }">
-            <WorktreeFileRow :row="row" @open="emit('open', row)" @diff="emit('diff', row)" />
+            <WorktreeFileRow :row="row" />
           </template>
         </WorktreeCappedList>
       </template>

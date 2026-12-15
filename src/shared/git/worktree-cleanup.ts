@@ -185,7 +185,7 @@ export interface PruneCandidate {
 }
 
 /** Ohne Ordner und nicht fremd gesperrt: ein Eintrag für „Eintrag entfernen …“, im Menü wie in der Rückfrage. */
-export function isPruneCandidate({ folder, locked, own }: Pick<PruneInput, 'folder' | 'locked' | 'own'>): boolean {
+function isPruneCandidate({ folder, locked, own }: Pick<PruneInput, 'folder' | 'locked' | 'own'>): boolean {
   return !folder && (!locked || own)
 }
 

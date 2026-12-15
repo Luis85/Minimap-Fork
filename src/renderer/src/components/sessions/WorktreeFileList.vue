@@ -24,7 +24,6 @@ const props = defineProps<{
   /** Die Ansicht ist verborgen, etwa hinter dem Diff. */
   hidden: boolean
 }>()
-const emit = defineEmits<{ open: [row: FileRow]; diff: [row: FileRow] }>()
 
 const t = useMessages()
 const words = computed(() => t.value.environment.worktree.details)
@@ -79,7 +78,7 @@ useReturnFocus({
       </span>
     </template>
     <template #item="{ item: row }">
-      <WorktreeFileRow :row="row" @open="emit('open', row)" @diff="emit('diff', row)" />
+      <WorktreeFileRow :row="row" />
     </template>
   </WorktreeListSection>
 </template>

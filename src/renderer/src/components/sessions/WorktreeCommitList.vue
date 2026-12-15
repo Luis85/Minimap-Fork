@@ -8,7 +8,7 @@ import { computed, ref, watch } from 'vue'
 import { MAX_DETAIL_COMMITS, type BranchCommit } from '../../../../shared/git/worktree-details'
 import { commitOf } from '../../../../shared/git/worktree-diff'
 import { useMessages } from '../../composables/use-i18n'
-import { SHOWN_COMMITS, type FileRow, type Place } from '../../sessions/worktree-details'
+import { SHOWN_COMMITS, type Place } from '../../sessions/worktree-details'
 import { useWorktreeCommitsStore } from '../../stores/worktree-commits'
 import { useWorktreeFilesStore } from '../../stores/worktree-files'
 import WorktreeCommit from './WorktreeCommit.vue'
@@ -22,7 +22,6 @@ const props = defineProps<{
   /** Die Ansicht ist verborgen, etwa hinter dem Diff. */
   hidden: boolean
 }>()
-const emit = defineEmits<{ open: [row: FileRow]; diff: [row: FileRow] }>()
 
 const t = useMessages()
 const store = useWorktreeCommitsStore()
@@ -55,13 +54,7 @@ watch(
     :key-of="(commit) => commit.hash"
   >
     <template #item="{ item: commit }">
-      <WorktreeCommit
-        :commit="commit"
-        :place="place"
-        :hidden="hidden"
-        @open="(row) => emit('open', row)"
-        @diff="(row) => emit('diff', row)"
-      />
+      <WorktreeCommit :commit="commit" :place="place" :hidden="hidden" />
     </template>
   </WorktreeListSection>
 </template>

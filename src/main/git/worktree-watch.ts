@@ -24,7 +24,7 @@ import type { WorktreeFiles } from '../ports/git-files'
 import type { Logger } from '../ports/logger'
 import type { Page } from '../ports/page'
 import { mapLimited } from './map-limited'
-import { NextLook } from './next-look'
+import { createNextLook } from './next-look'
 import { createWorktreeUse } from './worktree-use'
 import { createWorktreeMemory, type WorktreeMemory } from './worktree-memory'
 import {
@@ -315,7 +315,7 @@ interface WorktreesParts extends WorktreeSources {
 
 /** Je Fenster höchstens ein Beobachter; er endet mit dem Fenster und gibt seine Ordner frei. */
 class WorktreesOfWindow implements Disposable {
-  readonly nextLook = new NextLook('worktrees')
+  readonly nextLook = createNextLook('worktrees')
   watch: WorktreeWatch | undefined
   release: (() => void) | undefined
 

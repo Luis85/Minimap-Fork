@@ -10,22 +10,17 @@ import type { LookSource } from '../../shared/git/worktree-diff'
 import { publish } from '../page/publish'
 import type { Page } from '../ports/page'
 
-export class NextLook {
-  private readonly source: LookSource
-  private wanted = false
-
-  constructor(source: LookSource) {
-    this.source = source
-  }
-
-  want(): void {
-    this.wanted = true
-  }
-
-  /** Der Beobachter sah nach, und nichts war anders. */
-  unchanged(page: Page): void {
-    if (!this.wanted) return
-    this.wanted = false
-    publish(page, git.looked, this.source)
+export function createNextLook(source: LookSource) {
+  let wanted = false
+  return {
+    want(): void {
+      wanted = true
+    },
+    /** Der Beobachter sah nach, und nichts war anders. */
+    unchanged(page: Page): void {
+      if (!wanted) return
+      wanted = false
+      publish(page, git.looked, source)
+    }
   }
 }

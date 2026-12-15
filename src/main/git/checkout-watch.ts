@@ -18,7 +18,7 @@ import {
 import { gitVersionSuffices } from '../../shared/git/git-version'
 import { poll } from '../../shared/util/follow'
 import { publish } from '../page/publish'
-import { NextLook } from './next-look'
+import { createNextLook } from './next-look'
 import { WindowPart, type ScopeOf } from '../page/window-scope'
 import type { Disposable } from '../ports/disposable'
 import type { GitCli } from '../ports/git-cli'
@@ -114,7 +114,7 @@ export function watchCheckout(
 
 /** Je Fenster läuft höchstens ein Wächter. Er endet mit dem Fenster. */
 class CheckoutOfWindow implements Disposable {
-  readonly nextLook = new NextLook('checkout')
+  readonly nextLook = createNextLook('checkout')
   watch: CheckoutWatch | undefined
 
   dispose(): void {

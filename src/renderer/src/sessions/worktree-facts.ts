@@ -32,12 +32,7 @@ function factWord(fact: StateFact): string {
       return words.mergedSquash
     case 'locked-elsewhere':
       return words.lockedElsewhere
-    case 'unknown':
-    case 'missing':
-    case 'merged':
-    case 'clean':
-    case 'dirty':
-    case 'unprepared':
+    default:
       return words[fact.kind]
   }
 }

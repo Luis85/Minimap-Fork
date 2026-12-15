@@ -184,15 +184,8 @@ export function resolveWith(
   return (content) => {
     if (content.kind === 'file') return missing.has(content.path) ? undefined : content
     if (content.kind === 'shell') return shells.has(content.shell) ? content : undefined
-    if (
-      content.kind === 'ticketCopy' ||
-      content.kind === 'worktreeFile' ||
-      content.kind === 'gitDiff' ||
-      content.kind === 'worktreeDiff' ||
-      content.kind === 'gitRemoteBranches' ||
-      content.kind === 'workflowRun'
-    )
-      return content
+    // Was nie gemerkt wird, kommt nur aus der laufenden Anordnung und geht auf, wie es ist.
+    if (!storable(content)) return content
     const session = sessionByAnyId([...sessions], content.id)
     if (!session) return keepUnknown ? content : undefined
     if (session.archived) return undefined

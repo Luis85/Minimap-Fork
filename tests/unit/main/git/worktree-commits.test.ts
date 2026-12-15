@@ -4,7 +4,7 @@ import lineTable from '@fixtures/git/diff-lines.json'
 import { createWorktreeReads } from '@src/main/git/worktree-reads'
 import { MAX_KEPT_COMMITS, MAX_KEPT_LISTS } from '@src/main/git/worktree-commits'
 import type { GitRun } from '@src/main/ports/git-cli'
-import { MAX_COMMIT_FILES } from '@src/shared/git/worktree-details'
+import { MAX_COMMIT_FILES } from '@src/shared/git/commit-details'
 import { fakeGitCli, gitOutput } from '../../../fakes/git-cli'
 import { fakeWorktreeFiles } from '../../../fakes/worktree-files'
 

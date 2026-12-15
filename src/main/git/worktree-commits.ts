@@ -5,10 +5,9 @@
  * höchstens `MAX_DETAIL_COMMITS`); jeden anderen Hash lehnt er ab, ohne `git`
  * zu starten. Ein Commit ändert sich nicht: je Umgebung und Hash einmal gelesen.
  */
-import { commitBodyOf } from '../../shared/git/commit-details'
+import { commitBodyOf, MAX_COMMIT_FILES } from '../../shared/git/commit-details'
 import {
   changedFilesOf,
-  MAX_COMMIT_FILES,
   type BranchCommit,
   type WorktreeCommit,
   type WorktreeCommitReason
