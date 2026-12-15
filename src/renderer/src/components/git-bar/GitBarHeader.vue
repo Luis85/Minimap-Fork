@@ -5,7 +5,8 @@
  * Platz für Knöpfe rechts (`actions`, später Fetch, Pull, Push) und für den
  * Namen als Knopf (`branch`, später die Liste der Branches).
  */
-import { computed } from 'vue'
+import { useDrawerStore } from '../../stores/drawer'
+import { computed, onMounted, useTemplateRef } from 'vue'
 import type { WorkingState } from '../../../../shared/git/working-changes'
 import { useMessages } from '../../composables/use-i18n'
 import { appShortcut as shortcut } from '../../app/shortcut'
@@ -20,6 +21,11 @@ const props = defineProps<{ state: WorkingState | undefined }>()
 const emit = defineEmits<{ close: [] }>()
 
 const t = useMessages()
+const drawer = useDrawerStore()
+const closeButton = useTemplateRef<HTMLButtonElement>('closeButton')
+onMounted(() => {
+  if (drawer.rightDrawerVisible) closeButton.value?.focus({ preventScroll: true })
+})
 const checkout = useGitCheckoutStore()
 const sync = useGitSyncStore()
 const name = computed(() => {
@@ -68,6 +74,7 @@ const subParts = computed(() => {
       <slot name="actions"></slot>
       <button
         type="button"
+        ref="closeButton"
         class="icon-button close"
         :aria-label="t.gitBar.close"
         :title="shortcut.titled(t.gitBar.close, 'git-bar-toggle')"
@@ -172,5 +179,24 @@ const subParts = computed(() => {
 }
 .sep {
   margin-inline: 6px;
+}
+@container (max-width: 230px) {
+  .head-line {
+    display: grid;
+    grid-template-columns: 14px minmax(0, 1fr) auto 28px;
+    row-gap: 2px;
+  }
+  .head-line .spacer {
+    display: none;
+  }
+  .head-line .close {
+    grid-column: 4;
+    grid-row: 1;
+  }
+  .head-line :deep(.sync-actions) {
+    grid-column: 2/-1;
+    grid-row: 2;
+    justify-self: end;
+  }
 }
 </style>

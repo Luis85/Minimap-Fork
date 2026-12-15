@@ -1,3 +1,5 @@
+import { useShellsStore } from '@src/renderer/src/stores/shells'
+import { useRightSidebarStore } from '@src/renderer/src/stores/right-sidebar'
 import { flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { effectScope, type EffectScope } from 'vue'
@@ -265,6 +267,19 @@ describe('Rückmeldungen in der Oberfläche (design-studio/15)', () => {
     expect(store.inSidebar).toBe(true)
     store.edit(known)
     expect(store.sidebarTab).toBe('notes')
+    const drawer = useDrawerStore()
+    drawer.showGit()
+    drawer.dismissGit()
+    expect(drawer.rightExpanded).toBe(true)
+    expect(store.notesInSidebar).toBe(true)
+    drawer.showGit()
+    drawer.toggleRight()
+    expect(drawer.rightExpanded).toBe(false)
+    const shell = useShellsStore().create()
+    useRightSidebarStore().showShell(shell)
+    expect(store.sidebarTab).toBe('chat')
+    expect(drawer.rightContent).toBe('standard')
+    expect(store.draft).not.toBeNull()
   })
 
   it('Löschen nur gegen den gelesenen Stand; changed lässt die Rückmeldung stehen', async () => {

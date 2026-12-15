@@ -22,7 +22,7 @@ Die historischen Aussagen zur rein lesenden Leiste betreffen den ersten Ausbau. 
 
 Ticket [06](issues/06-git-leiste-mit-verlauf.md), [Clickdummy](prototype/git-leiste/clickdummy.html). Entschieden am 2026-12-13:
 
-- **G1:** Die Git-Leiste ist eine eigene Leiste ganz rechts, unabhängig vom Lesefenster der rechten Seitenleiste.
+- **G1, aktualisiert am 15.12.2026:** Die Git-Ansicht nutzt den gemeinsamen rechten Seitenbereich. Die bisherige eigene Spalte aus PR #56 entfällt. Der rechte Bereich bestimmt Breite und Schublade. Die Wahl der Git-Abschnitte und die Verlaufseinstellung bleiben je Umgebung erhalten.
 - **G2:** Sie liest nur: Änderungen im Arbeitsordner, Verlauf, Details eines Commits mit Dateien, Diff einer Datei im Feld. Keine schreibenden Git-Aktionen.
 - **G3:** Der Clickdummy zeigt die echte Historie dieses Repos, dazu einen Feature-Branch mit vielen Commits als zweiten Datensatz.
 - **G4** (Runde 2): Der Verlauf zeigt standardmäßig alle Merges der Branch-Linie aufgeklappt. Ein kleiner Knopf mit Zeichen oben am Verlauf schaltet auf die reduzierte Ansicht (nur erste Eltern); die Wahl bleibt erhalten.

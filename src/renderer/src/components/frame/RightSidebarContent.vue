@@ -6,6 +6,8 @@ import { useMessages } from '../../composables/use-i18n'
 import { startSessionDrag, startShellDrag } from '../../explorer/file-drag'
 import { startTitle } from '../../sessions/session-facts'
 import { sessionStatusWord } from '../../sessions/status'
+import GitBar from '../git-bar/GitBar.vue'
+import { useGitBarStore } from '../../stores/git-bar'
 import { useDrawerStore } from '../../stores/drawer'
 import { useDragStore } from '../../stores/drag'
 import { useRightSidebarStore } from '../../stores/right-sidebar'
@@ -21,6 +23,7 @@ import RightSidebarEmpty from './RightSidebarEmpty.vue'
 const props = defineProps<{ sessions: Session[] }>()
 const sidebar = useRightSidebarStore()
 const drawer = useDrawerStore()
+const git = useGitBarStore()
 const drag = useDragStore()
 const shells = useShellsStore()
 const terminals = useTerminalsStore()
@@ -50,7 +53,7 @@ watch(
   () => sidebar.sessionId,
   () => {
     // Folgt die Leiste dem Tab des Studios, bleibt der Fokus, wo er ist (design-studio/16).
-    if (reading.value && !sidebar.followsTab) returnButton.value?.focus({ preventScroll: true })
+    if (!git.open && reading.value && !sidebar.followsTab) returnButton.value?.focus({ preventScroll: true })
   },
   { flush: 'post' }
 )
@@ -78,59 +81,69 @@ defineExpose({ stage })
 </script>
 
 <template>
-  <div v-if="title" class="sidebar-content">
-    <div class="sidebar-heading">
-      <div
-        class="sidebar-handle"
-        draggable="true"
-        :title="t.sidebar.dragToWorkspace"
-        @dragstart="startReturnDrag"
-        @dragend="drag.fileDragEnded()"
-      >
-        <AppIcon name="grip" />
-        <div v-if="!reading" class="identity">
-          <strong class="truncate" :title="title">{{ title }}</strong>
-          <span>{{ status }}</span>
+  <div class="right-body">
+    <GitBar v-if="git.open" />
+    <div v-if="title" v-show="!git.open" class="sidebar-content">
+      <div class="sidebar-heading">
+        <div
+          class="sidebar-handle"
+          draggable="true"
+          :title="t.sidebar.dragToWorkspace"
+          @dragstart="startReturnDrag"
+          @dragend="drag.fileDragEnded()"
+        >
+          <AppIcon name="grip" />
+          <div v-if="!reading" class="identity">
+            <strong class="truncate" :title="title">{{ title }}</strong>
+            <span>{{ status }}</span>
+          </div>
+        </div>
+        <div class="sidebar-actions">
+          <button
+            ref="returnButton"
+            class="button quiet square return-to-workspace"
+            type="button"
+            :aria-label="t.sidebar.toWorkspace"
+            :title="t.sidebar.toWorkspace"
+            @click="toWorkspace"
+          >
+            <AppIcon name="left" />
+          </button>
+          <button
+            class="button quiet square clear-sidebar"
+            type="button"
+            :aria-label="t.sidebar.clearRightSidebar"
+            :title="t.sidebar.clearRightSidebar"
+            @click="clear"
+          >
+            <AppIcon name="close" />
+          </button>
         </div>
       </div>
-      <div class="sidebar-actions">
-        <button
-          ref="returnButton"
-          class="button quiet square return-to-workspace"
-          type="button"
-          :aria-label="t.sidebar.toWorkspace"
-          :title="t.sidebar.toWorkspace"
-          @click="toWorkspace"
-        >
-          <AppIcon name="left" />
-        </button>
-        <button
-          class="button quiet square clear-sidebar"
-          type="button"
-          :aria-label="t.sidebar.clearRightSidebar"
-          :title="t.sidebar.clearRightSidebar"
-          @click="clear"
-        >
-          <AppIcon name="close" />
-        </button>
-      </div>
+      <ReadingView
+        v-if="reading && session"
+        :key="session.id"
+        class="sidebar-reading"
+        :session-id="session.id"
+        :sessions="sessions"
+        :active="false"
+      />
+      <div v-else ref="stage" class="sidebar-terminal"></div>
     </div>
-    <ReadingView
-      v-if="reading && session"
-      :key="session.id"
-      class="sidebar-reading"
-      :session-id="session.id"
-      :sessions="sessions"
-      :active="false"
-    />
-    <div v-else ref="stage" class="sidebar-terminal"></div>
+    <!-- Im Studio: die Session des Tabs als Feld oder ohne Session (design-studio/16). -->
+    <StudioSidebarCard v-else-if="!git.open && studioSidebar.card" />
+    <RightSidebarEmpty v-else-if="!git.open && drawer.rightExpanded" ref="empty" :sessions="sessions" />
   </div>
-  <!-- Im Studio: die Session des Tabs als Feld oder ohne Session (design-studio/16). -->
-  <StudioSidebarCard v-else-if="studioSidebar.card" />
-  <RightSidebarEmpty v-else-if="drawer.rightExpanded" ref="empty" :sessions="sessions" />
 </template>
 
 <style scoped>
+.right-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
 .sidebar-content {
   display: flex;
   flex: 1;

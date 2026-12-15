@@ -22,6 +22,7 @@ epic: "early-access-release"
 
 Die Bedienung von PR #56 bleibt das Produktziel. [Welle 1](specs/welle-1.md) betrifft die [Git-Voraussetzung](issues/12-git-voraussetzung.md) und [manuelle Freigaben](issues/13-manuelle-freigaben.md). Die Freigabe weiterer Funktionen erfolgt separat.
 
+- **Rechter Seitenbereich, 15.12.2026** · Git wird in `RightSidebarContent` angezeigt. Es gibt rechts nur einen Platz und einen Breitenregler. Der Knopf in der Statusleiste und das Kürzel bleiben. Die frühere separate Git-Spalte aus PR #56 ist durch diese Produktentscheidung abgelöst.
 - **D23** · Git ab 2.45 ist vorläufig Voraussetzung für neue Entwicklungsarbeit. Normale Ordner und Wiederherstellung bleiben möglich.
 - **D24–D26** · Für manuelle Commits sind native Hooks und Signatur vorgesehen. Unerwartete Inhalte vor dem Push erneut bestätigen. Commit & Push und Force Push mit expliziter Lease gehören in Welle 2. Die strengeren Vorgaben für die Automatik bleiben erhalten.
 - **D27** · Neue Dateien einzeln und wiederherstellbar verwerfen. Ein ausgetauschter Ordner darf keine weiteren Dateien verlieren.

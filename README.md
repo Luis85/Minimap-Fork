@@ -8,7 +8,7 @@ Install [Git](https://git-scm.com/downloads) 2.45 or newer for development. Mini
 
 ### Using the Git panel
 
-Open the branch indicator in the status bar to work in the main checkout. Fetch runs on request. Pull tries a fast-forward first. If the branches have diverged, you can merge, rebase or cancel.
+Click the branch indicator in the status bar or press Ctrl+Shift+G (Cmd+Shift+G on macOS) to see Git in the right sidebar. Git shares its width and drawer with the other views. Close Git to return to the previous sidebar content. Git actions apply to the main checkout. Fetch runs on request. Pull tries a fast-forward first. If the branches have diverged, you can merge, rebase or cancel.
 
 - Manual commits and Amend run Git with your project hooks and signing settings. Review unexpected changes before pushing. If the push fails after a commit, retry **Push** to publish the existing commit.
 - Select a single destination when Git configuration leaves a choice. A confirmed force push is bound to the displayed remote tip. A newer remote commit invalidates that approval.

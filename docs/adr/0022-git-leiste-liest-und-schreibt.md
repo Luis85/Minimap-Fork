@@ -2,6 +2,8 @@
 
 Erweitert [ADR 0016](0016-git-nur-fuer-worktrees.md) und [ADR 0017](0017-git-status-in-der-statusleiste.md) um die Befehle der Git-Leiste. Tickets: [git/06](../../.scratch/git/issues/06-git-leiste-mit-verlauf.md) (lesend), [git-integration/02](../../.scratch/git-integration/issues/02-adr-schreibende-git-befehle.md) (schreibend). Entscheidungen: G1–G5 in [`.scratch/git/spec.md`](../../.scratch/git/spec.md), I1–I26 in [`.scratch/git-integration/spec.md`](../../.scratch/git-integration/spec.md).
 
+**Aktualisierung zur Oberfläche vom 15.12.2026.** Die Git-Ansicht ist ein Inhalt von `RightSidebarContent.vue`. Es gibt genau eine rechte Spalte, dieselbe Schublade und dieselbe Breite für die verschiedenen Inhalte. Die Git-spezifische frühere Breitenangabe bleibt für alte Einstellungen lesbar, beeinflusst die Darstellung aber nicht. Über das Schließen von Git kehrt der Nutzer zur vorherigen Ansicht zurück. Der Hauptprozess führt begonnene Aufträge unabhängig vom sichtbaren Inhalt weiter.
+
 **Ausgangslage.** Minimap startet `git` bisher nur für Worktrees (ADR 0016) und für `git status` in der Statusleiste (ADR 0017). Außer dem Anlegen und Aufräumen von Worktrees ist das reine Beobachtung. `PRODUCT.md` schließt ein „Git interface“ aus. Die Git-Leiste (Verlauf, Änderungen, Diff) und die Aktionen des Features Git Integration brauchen mehr: Sie lesen Verlauf, Branches, Diffs und Stashes und führen die üblichen Git-Schritte selbst aus (I2). Damit schreibt Minimap zum ersten Mal in das Repo des Nutzers.
 
 **Entscheidung.** Minimap startet `git` zusätzlich für die Git-Leiste, im Hauptordner der Umgebung, mit den Befehlen unten und nur mit ihnen.

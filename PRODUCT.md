@@ -56,7 +56,7 @@ What a terminal or VS Code with Claude Code beside it does not give you:
 
 ### Git integration boundary
 
-Git 2.45 or newer is required for development. Opening ordinary folders and recovering existing work remain available. The manual Git panel uses native hooks and signing, asks for a single push destination when necessary, and retains evidence of interrupted writes. Automated chat and workflow commits remain bound to the reviewed tree. No background fetch or automatic publication follows recovery.
+Git 2.45 or newer is required for development. Opening ordinary folders and recovering existing work remain available. Git uses the existing right sidebar. Its desktop column, narrow drawer and width are shared with the session, terminal and Studio views. The manual Git panel uses native hooks and signing, asks for a single push destination when necessary, and retains evidence of interrupted writes. Automated chat and workflow commits remain bound to the reviewed tree. No background fetch or automatic publication follows recovery.
 
 Manual stash removal accepts Git’s positional race after a final identity check. Remote deletion has a stricter requirement. Both the selected tip and the default branch must remain protected. Hosted branch management opens only on an explicit click. See [manual publication](docs/adr/0025-manuell-committen-und-pushen.md) and [manual removal](docs/adr/0026-manuell-entfernen.md).
 

@@ -85,6 +85,12 @@ nordlicht(({ openProject }) => {
       await toggle.click()
       await expect(bar()).toBeVisible()
       await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+      await expect(toggle).toHaveAttribute('aria-controls', 'environment-right-sidebar')
+      await expect(find('#environment-right-sidebar #environment-git-bar')).toBeVisible()
+      await expect(
+        findAll('#environment-right-sidebar [role="separator"][aria-controls="environment-right-sidebar"]')
+      ).toHaveCount(1)
+      await expect(findAll('#environment-git-bar .resizer')).toHaveCount(0)
       await expect(find('#environment-git-bar .files-unstaged')).toContainText('notiz.md', innerText)
       await expect(find('#environment-git-bar .git-head .sub')).toContainText('origin/main', innerText)
       const subjects = () => findAll('#environment-git-bar .commit .subject')

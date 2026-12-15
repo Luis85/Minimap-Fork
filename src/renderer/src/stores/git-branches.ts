@@ -16,7 +16,7 @@ import { useGitHistoryStore } from './git-history'
 import { useGitStashesStore } from './git-stashes'
 import { useGitSyncStore } from './git-sync'
 import { useGitWorkingStore } from './git-working'
-import { useViewStore } from './view'
+import { useGitBarStore } from './git-bar'
 
 /** Was die Leiste über lokale und Remote-Branches weiß. */
 type BranchesRead =
@@ -77,7 +77,7 @@ export const useGitBranchesStore = defineStore('git-branches', () => {
 
   function openRemoteBranches(): void {
     void load()
-    void useViewStore().showOverlay({ kind: 'gitRemoteBranches' })
+    void useGitBarStore().showInWorkspace({ kind: 'gitRemoteBranches' })
   }
 
   /** Bietet beim Zurückwechseln an, den zuvor angelegten Wechsel-Stash wieder anzuwenden (I11). */
