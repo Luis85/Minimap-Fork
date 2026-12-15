@@ -1,4 +1,9 @@
-import { researchPool, type ResearchDraft, type ResearchResult } from '../../../shared/contract/research-pool'
+import {
+  researchPool,
+  type ResearchLink,
+  type ResearchDraft,
+  type ResearchResult
+} from '../../../shared/contract/research-pool'
 import type { AppData } from '../../ports/app-data'
 import type { Disposable } from '../../ports/disposable'
 import type { Page } from '../../ports/page'
@@ -11,7 +16,7 @@ export function routeResearchPool(
   data: AppData,
   registry: Pick<WindowRegistry, 'environmentOf'>
 ): Disposable {
-  function access(sender: Page, expected: string, draft?: ResearchDraft): ResearchResult {
+  function access(sender: Page, expected: string, draft?: ResearchDraft | ResearchLink): ResearchResult {
     const path = registry.environmentOf(sender)?.path
     if (!path || path !== expected) return { reason: 'unavailable' }
     return accessResearchPool(data, path, draft)
@@ -19,6 +24,7 @@ export function routeResearchPool(
 
   return router.area(researchPool, {
     list: ({ environment }, sender) => access(sender, environment),
-    create: ({ environment, ...draft }, sender) => access(sender, environment, draft)
+    create: ({ environment, ...draft }, sender) => access(sender, environment, draft),
+    link: ({ environment, ...link }, sender) => access(sender, environment, link)
   })
 }

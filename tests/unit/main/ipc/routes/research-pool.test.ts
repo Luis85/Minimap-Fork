@@ -28,8 +28,8 @@ afterEach(async () => {
   await rm(home, { recursive: true, force: true })
 })
 
-function setup(startTurn = vi.fn()) {
-  const appData = createAppData((name) => join(home, 'profil', name))
+function setup(startTurn = vi.fn(), profile = 'profil') {
+  const appData = createAppData((name) => join(home, profile, name))
   const roots = new Map([[page.id, environment]])
   const registry = {
     environmentOf({ id }: { id: number }) {
@@ -142,4 +142,40 @@ it.each(['{', '[]'])('lässt nach der Prüfung eingetroffene beschädigte Daten 
   expect(await call(researchPool.create, { environment, ...draft }, page)).toEqual({ reason: 'failed' })
   expect(await readFile(file, 'utf8')).toBe(content)
   expect(await readdir(join(home, 'profil'))).toEqual([APP_FILES.researchPool])
+})
+
+it('verknüpft B-02 ohne Kopien je Profil und löst jede Zuordnung getrennt', async () => {
+  const mira = '00000000-0000-4000-8000-000000000001',
+    jan = '00000000-0000-4000-8000-000000000002'
+  const { call, appData } = setup()
+  const folder = join(environment, '.minimap', 'studio', 'personas')
+  await mkdir(folder, { recursive: true })
+  const file = join(folder, mira + '.json')
+  const content = JSON.stringify({
+    schema: 1,
+    id: mira,
+    name: 'Mira',
+    role: 'Lager',
+    goal: 'Zählen',
+    conditions: 'Lärm'
+  })
+  await writeFile(file, content)
+  const result = await call(researchPool.create, { environment, ...draft, source: 'B-02', personaId: mira }, page)
+  if ('reason' in result || !result.notes[0]) throw new Error('B-02 fehlt')
+  const note = result.notes[0]
+  expect(note.personaIds).toEqual([mira])
+  const link = (personaId: string, linked: boolean) =>
+    call(researchPool.link, { environment, noteId: note.id, personaId, linked }, page)
+  const both = { notes: [{ ...note, personaIds: [mira, jan] }] }
+  expect(await link(jan, true)).toEqual(both)
+  expect(await link(jan, true)).toEqual(both)
+  expect(await setup().call(researchPool.list, { environment }, page)).toEqual(both)
+  await mkdir(join(home, 'anderes'))
+  expect(await setup(vi.fn(), 'anderes').call(researchPool.list, { environment }, page)).toEqual({ notes: [] })
+  vi.spyOn(appData, 'update').mockImplementationOnce(() => {})
+  expect(await link(mira, false)).toEqual({ reason: 'failed' })
+  expect(await call(researchPool.list, { environment }, page)).toEqual(both)
+  expect(await link(mira, false)).toEqual({ notes: [{ ...note, personaIds: [jan] }] })
+  expect(await link(jan, false)).toEqual({ notes: [{ ...note, personaIds: [] }] })
+  expect(await readFile(file, 'utf8')).toBe(content)
 })
