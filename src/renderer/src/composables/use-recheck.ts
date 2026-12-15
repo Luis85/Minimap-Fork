@@ -33,6 +33,9 @@ export function useRecheck(ticket: () => Ticket, notes: TicketNotes, changes: Ti
   const answers = computed(() => {
     const current = chat.thread(ticket().path)
     if (!latest.value || !current) return []
+    const saved = latest.value.chat?.reference
+    if (saved && (saved.environment !== current.reference.environment || saved.threadId !== current.reference.threadId))
+      return []
     return newAnswers(latest.value, current.messages)
   })
   const rows = computed(() => (latest.value ? correctionRows(entries.value, notes.notes, ticket().comments) : []))

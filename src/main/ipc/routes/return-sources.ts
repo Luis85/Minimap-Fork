@@ -137,12 +137,26 @@ export function readReturns(parts: WorkflowParts, root: AbsolutePath, environmen
   })
 }
 
+async function committedSince(
+  git: Pick<GitCli, 'isMerged' | 'changedFiles'>,
+  root: AbsolutePath,
+  before: string,
+  head: string
+) {
+  if (before === head) return new Set<string>()
+  const ancestor = await git.isMerged(root, before, head)
+  if ('reason' in ancestor || ancestor.exitCode !== 0) return
+  const files = changedFilesOf(await git.changedFiles(root, before, head))
+  if (files) return new Set(files.map((file) => file.path))
+  return
+}
+
 /** Git vergleicht nur bekannte Commits desselben Worktrees. Bei geänderter
  * Historie wäre ein Drei-Punkt-Vergleich kein Vergleich seit der Rückgabe. */
 export async function changedSinceReturn(
   sources: ReturnSources | undefined,
   root: AbsolutePath,
-  last: ReturnSnapshot,
+  last: Pick<ReturnSnapshot, 'code'>,
   head: string
 ) {
   const code = last.code
@@ -152,14 +166,8 @@ export async function changedSinceReturn(
   if (!trees.viewsOf(root).some((tree) => tree.path === path)) return null
   const details = await trees.details(root, path)
   if (!details.ok || details.head !== head || !details.uncommitted) return null
-  const changed = new Set<string>()
-  if (head !== code.head) {
-    const ancestor = await sources.git.isMerged(root, code.head, head)
-    if ('reason' in ancestor || ancestor.exitCode !== 0) return null
-    const files = changedFilesOf(await sources.git.changedFiles(root, code.head, head))
-    if (!files) return null
-    for (const file of files) changed.add(file.path)
-  }
+  const changed = await committedSince(sources.git, root, code.head, head)
+  if (!changed) return null
   const old = new Map(code.open.map((file) => [file.path, file.patch?.stamp]))
   for (const entry of details.uncommitted) {
     const patch = await trees.diff(root, { path, file: entry.path, source: 'open' })
