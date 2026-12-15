@@ -78,7 +78,7 @@ const main = () => byRole('main', 'Hauptbereich')
 /** Die Übersicht Feature Backlog im Hauptbereich; in der Seitenleiste heißt der Bereich ebenso. */
 export const backlog = () => byRole('region', 'Feature Backlog', main())
 /** Der Bereich Feature Backlog der Seitenleiste mit der Liste der Features (app-rahmen/70). */
-export const sidebarFeatures = () => byRole('region', 'Feature Backlog', byRole('complementary', 'Seitenleiste'))
+const sidebarFeatures = () => byRole('region', 'Feature Backlog', byRole('complementary', 'Seitenleiste'))
 /** Die Zeile eines Features in der Seitenleiste; ihr Name nennt dahinter die Zahl der Tickets. */
 export const sidebarFeature = (title) => byRole('listitem', new RegExp(`^${title}, `), sidebarFeatures())
 /** Aus einem Board zurück: der Name in der Kopfzeile des Bereichs (app-rahmen/66). */

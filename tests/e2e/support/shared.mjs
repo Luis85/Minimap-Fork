@@ -42,8 +42,6 @@ export const goTo = (command) => host.menu.clickIdOnPage(`go-${command}`, page()
 export const backToGrid = () => goTo('backToGrid')
 /** „Gehe zu → Feature Backlog“, wie der Bereich Feature Backlog im Ribbon. */
 export const showFeatures = () => goTo('features')
-/** Der Knopf zurück ins Raster auf den Seiten „Beendet“ und „Archiv“. */
-export const listBack = () => find('.session-list button.back')
 /** Ein Bereich im Ribbon (app-rahmen/65). */
 export const ribbonArea = (name) => find(`#ribbon-${name}`)
 /**
