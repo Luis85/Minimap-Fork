@@ -6,6 +6,7 @@ import { browser } from './browser'
 import { autopilot } from './autopilot'
 import { canvas } from './canvas'
 import { workflowAssistant } from './workflow-assistant'
+import { interviews } from './interviews'
 import { ideation } from './ideation'
 import { researchPool } from './research-pool'
 import { clipboard } from './clipboard'
@@ -56,6 +57,7 @@ export const contract = {
   canvas,
   search,
   workflowAssistant,
+  interviews,
   ideation,
   researchPool,
   clipboard,
