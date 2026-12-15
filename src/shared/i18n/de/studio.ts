@@ -16,6 +16,38 @@ export const studio = {
     allow: 'Einmal erlauben',
     cancel: 'Abbrechen'
   },
+  pool: {
+    entry: 'Research',
+    heading: 'Research-Pool',
+    back: 'Zurück',
+    local: 'Notizen bleiben lokal auf diesem Gerät und gehören nur zu diesem Projektordner.',
+    empty: 'Noch keine Notizen',
+    add: 'Notiz anlegen',
+    kind: 'Art',
+    kinds: { interview: 'Interview', observation: 'Beobachtung' },
+    source: 'Quelle oder Fallkürzel',
+    text: 'Wortlaut',
+    save: 'Speichern',
+    cancel: 'Abbrechen',
+    list: 'Zurück zur Liste',
+    filter: 'Zuordnung',
+    all: 'Alle Notizen',
+    unassigned: 'Ohne Persona',
+    count: (n: number) => (n === 1 ? '1 Notiz' : `${n} Notizen`),
+    unassignedCount: (n: number) => `${n} ohne Persona`,
+    identifier: 'Kennung',
+    loading: 'Notizen werden geladen …',
+    saving: 'Wird gespeichert …',
+    retry: 'Erneut versuchen',
+    readError: 'Lesen fehlgeschlagen',
+    writeError: 'Speichern fehlgeschlagen',
+    error: {
+      corrupt: 'Die Sammlung ist beschädigt.',
+      newer: 'Die Sammlung benötigt eine neuere Version von Minimap.',
+      unavailable: 'Der Research-Pool ist nicht verfügbar.',
+      failed: 'Bitte versuche es erneut.'
+    }
+  },
   ideas: {
     heading: 'Idee ausprobieren',
     close: 'Zurück zu Prototypen',

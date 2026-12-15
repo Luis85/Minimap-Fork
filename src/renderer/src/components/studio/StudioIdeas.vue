@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, useTemplateRef } from 'vue'
+import { useResearchPoolStore } from '../../stores/research-pool'
 import { useStudioIdeasStore } from '../../stores/studio-ideas'
 import { useMessages } from '../../composables/use-i18n'
 import StudioIdeaResults from './StudioIdeaResults.vue'
 import AppIcon from '../ui/AppIcon.vue'
 
+const pool = useResearchPoolStore()
 const store = useStudioIdeasStore()
 const t = useMessages()
 const words = computed(() => t.value.studio.ideas)
@@ -24,6 +26,9 @@ onMounted(() => input.value?.focus())
   <section class="ideas" :aria-label="words.heading">
     <header>
       <h2>{{ words.heading }}</h2>
+      <button class="text-button" type="button" data-research-open @click="pool.show()">
+        {{ t.studio.pool.entry }}
+      </button>
       <button
         class="icon-button"
         type="button"

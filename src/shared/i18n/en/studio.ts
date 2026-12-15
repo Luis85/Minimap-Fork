@@ -9,6 +9,38 @@ export const studio: StudioMessages = {
     allow: 'Allow once',
     cancel: 'Cancel'
   },
+  pool: {
+    entry: 'Research',
+    heading: 'Research pool',
+    back: 'Back',
+    local: 'Notes stay on this device and belong only to this project folder.',
+    empty: 'No notes yet',
+    add: 'New note',
+    kind: 'Type',
+    kinds: { interview: 'Interview', observation: 'Observation' },
+    source: 'Source or case ID',
+    text: 'Exact wording',
+    save: 'Save',
+    cancel: 'Cancel',
+    list: 'Back to list',
+    filter: 'Assignment',
+    all: 'All notes',
+    unassigned: 'Without a persona',
+    count: (n) => (n === 1 ? '1 note' : `${n} notes`),
+    unassignedCount: (n) => `${n} without a persona`,
+    identifier: 'ID',
+    loading: 'Loading notes …',
+    saving: 'Saving …',
+    retry: 'Try again',
+    readError: 'Could not read notes',
+    writeError: 'Could not save note',
+    error: {
+      corrupt: 'The collection is damaged.',
+      newer: 'The collection requires a newer version of Minimap.',
+      unavailable: 'The research pool is unavailable.',
+      failed: 'Please try again.'
+    }
+  },
   ideas: {
     heading: 'Try an idea',
     close: 'Back to prototypes',
