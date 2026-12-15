@@ -96,16 +96,16 @@ nordlicht(({ openProject }) => {
           await expect(find('h1=Sessions')).toBeVisible()
           await expect(find('.pane:not(.preview) .host')).not.toBeVisible()
 
-          // Strg+Umschalt+S: der Reiter „Sessions“ der Seitenleiste, der Fokus im Baum (sessions/42).
+          // Strg+Umschalt+S: der Bereich Sessions im Ribbon, der Fokus im Baum (sessions/42, app-rahmen/65).
           await backToTerminal()
           await press('S', ctrlShift)
-          await expect(find('#sidebar-tab-sessions')).toHaveAttribute('aria-selected', 'true')
+          await expect(find('#ribbon-sessions')).toHaveAttribute('aria-current', 'true')
           await waitUntil(() => inPage(() => !!document.activeElement?.closest('#session-tree')), {
             timeoutMsg: 'Der Fokus steht nicht im Session-Baum.'
           })
-          // Strg+Umschalt+E: zurück zum Explorer, der Fokus in seinem Baum.
+          // Strg+Umschalt+E: zurück zu Dateien, der Fokus in ihrem Baum.
           await press('E', ctrlShift)
-          await expect(find('#sidebar-tab-explorer')).toHaveAttribute('aria-selected', 'true')
+          await expect(find('#ribbon-explorer')).toHaveAttribute('aria-current', 'true')
           await waitUntil(
             () => inPage(() => !!document.activeElement?.closest('#sidebar-panel-explorer [role="tree"]')),
             { timeoutMsg: 'Der Fokus steht nicht im Explorer.' }
@@ -206,8 +206,13 @@ nordlicht(({ openProject }) => {
         `Klick oder ${mod}+N startet sofort, Alt+Klick oder ${mod}+Shift+N öffnet die Optionen`
       )
       await tile().click()
-      // Das Kürzel Strg+Umschalt+S gehört dem Reiter „Sessions“ der Seitenleiste (sessions/42).
-      await expect(find('#sidebar-tab-sessions')).toHaveAttribute('title', `Work (${mod}+Shift+S)`)
+      // Das Kürzel Strg+Umschalt+S gehört dem Bereich Sessions im Ribbon (sessions/42, app-rahmen/65).
+      await expect(find('#ribbon-sessions')).toHaveAttribute('title', `Sessions (${mod}+Shift+S)`)
+      await expect(find('#ribbon-sessions')).toHaveAttribute(
+        'aria-keyshortcuts',
+        isMac ? 'Meta+Shift+S' : 'Control+Shift+S'
+      )
+      await expect(find('#ribbon-inbox')).not.toHaveAttribute('aria-keyshortcuts', /.*/)
       // Strg+Umschalt+D teilt rechts, Strg+Umschalt+U unten (app-rahmen/38); das ⋯-Menü nennt die Kürzel.
       await find('header.bar button.pane-more').click()
       await expect(find('.context-menu')).toContainText('Rechts teilen', innerText)
@@ -234,14 +239,9 @@ nordlicht(({ openProject }) => {
           'title',
           `Click or press ${mod}+N to start right away. Alt+click or ${mod}+Shift+N opens the options.`
         )
-        await expect(findAll('#sidebar-panel-sessions .view-row .name')).toHaveText([
-          'Workspace',
-          'All sessions',
-          'Feature Backlog',
-          'Workflows',
-          'Inbox'
-        ])
-        await expect(find('[data-workspace-side]')).toHaveAttribute('title', 'Switch Workspace')
+        await expect(find('nav.ribbon')).toHaveAttribute('aria-label', 'Areas')
+        await expect(find('#ribbon-explorer')).toHaveAttribute('aria-label', 'Files')
+        await expect(find('#ribbon-settings')).toHaveAttribute('aria-label', 'Settings')
         await find(
           '.list-buttons button:not([disabled]):not(.open-layout):not(.workspace-options):not(.autopilot-button)'
         ).click()

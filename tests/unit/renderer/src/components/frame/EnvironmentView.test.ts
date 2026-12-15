@@ -4,6 +4,7 @@ import { nextTick } from 'vue'
 import { session } from '@tests/unit/builders'
 import { contract } from '@src/shared/contract'
 import { useShellsStore } from '@src/renderer/src/stores/shells'
+import { useSessionFilters } from '@src/renderer/src/stores/session-filters'
 import { finished, live, review, viewFor } from './EnvironmentView.testutil'
 
 // Das Board lädt die Umgebung erst beim Öffnen nach (defineAsyncComponent); ein Stub nach Namen greift dort nicht.
@@ -216,16 +217,21 @@ describe('EnvironmentView: Zähler filtern das Raster (U6, F14)', () => {
     expect(wrapper.find('.counts .show-all').exists()).toBe(false)
   })
 
-  it('hat keine Session mehr den Status, zeigt das Raster wieder alle', async () => {
+  it('hat keine Session mehr den Status, bleibt der gemeinsame Filter, das Raster sagt es (app-rahmen/74)', async () => {
     const { wrapper, api } = await view()
     await counter(wrapper, 'braucht dich').trigger('click')
     api.emit('sessions.changed', { revision: 2, sessions: [{ ...review, status: 'running' }, finished, live] })
     await flushPromises()
-    // Jetzt „0 brauchen dich“: aus und nicht mehr gedrückt.
+    // Jetzt „0 brauchen dich“: weiter gedrückt und bedienbar, damit ein Klick ihn aufhebt.
     const needsYou = wrapper.get('.counts .status-needs-you .count-filter')
     expect(needsYou.text()).toBe('0 brauchen dich')
-    expect(needsYou.attributes('aria-pressed')).toBe('false')
-    expect(needsYou.attributes('disabled')).toBeDefined()
+    expect(needsYou.attributes('aria-pressed')).toBe('true')
+    expect(needsYou.attributes('disabled')).toBeUndefined()
+    // Der Filter gilt auch in der Seitenleiste; er hebt sich nicht von selbst auf.
+    expect(useSessionFilters().selection.status).toEqual(['needs-you'])
+    expect(wrapper.get('.filter-empty p').text()).toBe('Keine Sessions mit diesem Status.')
+    await needsYou.trigger('click')
+    await flushPromises()
     // Alle wieder sichtbar; die laufende rückt hinter die freien.
     expect(shown(wrapper)).toEqual(['Fertig', 'Live', 'Review'])
   })

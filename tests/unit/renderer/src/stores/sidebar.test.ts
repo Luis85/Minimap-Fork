@@ -147,31 +147,63 @@ describe('Breite der Seitenleiste im Speicher der Oberfläche (session-baum-seit
     sidebar.setCollapsed(false)
     expect(api.settings.set).toHaveBeenLastCalledWith({ key: 'sidebarCollapsed', value: false })
   })
-  it('merkt den Reiter je Ordner über den Hauptprozess und lädt ihn nach dem Neustart (technik/144)', async () => {
+  it('merkt den Bereich je Ordner über den Hauptprozess und lädt ihn nach dem Neustart (technik/144)', async () => {
     stored({ sidebarTabs: { '/projekte/a': 'sessions' } })
     const sidebar = useSidebarStore()
     follow(sidebar)
     await vi.advanceTimersByTimeAsync(0)
-    expect(sidebar.tabOf('/projekte/a')).toBe('sessions')
-    expect(sidebar.tabOf('/projekte/b')).toBe('explorer')
-    sidebar.setTab('/projekte/b', 'sessions')
-    expect(sidebar.tabOf('/projekte/b')).toBe('sessions')
+    expect(sidebar.areaOf('/projekte/a')).toBe('sessions')
+    // Ohne gemerkten Bereich gilt jetzt Workspace (app-rahmen/65).
+    expect(sidebar.areaOf('/projekte/b')).toBe('workspace')
+    sidebar.setArea('/projekte/b', 'inbox')
+    expect(sidebar.areaOf('/projekte/b')).toBe('inbox')
     expect(api.settings.set).toHaveBeenCalledExactlyOnceWith({
       key: 'sidebarTabs',
-      value: { '/projekte/a': 'sessions', '/projekte/b': 'sessions' }
+      value: { '/projekte/a': 'sessions', '/projekte/b': 'inbox' }
     })
+    // Derselbe Bereich noch einmal schreibt nichts.
+    sidebar.setArea('/projekte/b', 'inbox')
+    expect(api.settings.set).toHaveBeenCalledOnce()
     // Ein neuer Start: Der Hauptprozess liefert, was er gemerkt hat.
     setActivePinia(createPinia())
-    stored({ sidebarTabs: { '/projekte/a': 'sessions', '/projekte/b': 'sessions' } })
+    stored({ sidebarTabs: { '/projekte/a': 'sessions', '/projekte/b': 'inbox' } })
     const restarted = useSidebarStore()
     follow(restarted)
     await vi.advanceTimersByTimeAsync(0)
-    expect(restarted.tabOf('/projekte/b')).toBe('sessions')
+    expect(restarted.areaOf('/projekte/b')).toBe('inbox')
   })
-  it('merkt auch den Reiter „Worktrees“ (worktree-management/09)', () => {
+  it('die alten Werte der Reiter öffnen Dateien, Sessions, Worktrees und Studio (Entscheidung 14)', async () => {
+    stored({
+      sidebarTabs: {
+        '/projekte/a': 'explorer',
+        '/projekte/b': 'sessions',
+        '/projekte/c': 'worktrees',
+        '/projekte/d': 'studio'
+      }
+    })
     const sidebar = useSidebarStore()
-    sidebar.setTab('/projekte/c', 'worktrees')
-    expect(sidebar.tabOf('/projekte/c')).toBe('worktrees')
+    follow(sidebar)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(['a', 'b', 'c', 'd'].map((name) => sidebar.areaOf(`/projekte/${name}`))).toEqual([
+      'explorer',
+      'sessions',
+      'worktrees',
+      'studio'
+    ])
+  })
+  it('merkt das ausgeklappte Ribbon für alle Ordner, auch über einen Neustart (app-rahmen/65)', async () => {
+    const sidebar = useSidebarStore()
+    follow(sidebar)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(sidebar.ribbonExpanded).toBe(false)
+    sidebar.setRibbonExpanded(true)
+    expect(api.settings.set).toHaveBeenLastCalledWith({ key: 'ribbonExpanded', value: true })
+    setActivePinia(createPinia())
+    stored({ ribbonExpanded: true })
+    const restarted = useSidebarStore()
+    follow(restarted)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(restarted.ribbonExpanded).toBe(true)
   })
 })
 

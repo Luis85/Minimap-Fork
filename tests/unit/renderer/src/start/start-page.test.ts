@@ -4,7 +4,6 @@ import {
   ariaShortcut,
   indexAfterForget,
   needYouCount,
-  nextEntryIndex,
   noEnvironments,
   overviewFailed,
   startCards,
@@ -52,29 +51,6 @@ describe('needYouCount', () => {
   it('ist 0 ohne Karten', () => {
     expect(needYouCount(undefined)).toBe(0)
     expect(needYouCount([])).toBe(0)
-  })
-})
-
-describe('nextEntryIndex', () => {
-  it('geht mit den Pfeilen um einen Eintrag weiter', () => {
-    expect(nextEntryIndex('ArrowDown', 1, 4)).toBe(2)
-    expect(nextEntryIndex('ArrowUp', 2, 4)).toBe(1)
-  })
-
-  it('bleibt an den Enden stehen', () => {
-    expect(nextEntryIndex('ArrowDown', 3, 4)).toBe(3)
-    expect(nextEntryIndex('ArrowUp', 0, 4)).toBe(0)
-  })
-
-  it('springt mit Pos1 und Ende an die Enden', () => {
-    expect(nextEntryIndex('Home', 2, 4)).toBe(0)
-    expect(nextEntryIndex('End', 1, 4)).toBe(3)
-  })
-
-  it('lässt andere Tasten und einen Fokus außerhalb der Liste unberührt', () => {
-    expect(nextEntryIndex('Tab', 1, 4)).toBeUndefined()
-    expect(nextEntryIndex('Delete', 1, 4)).toBeUndefined()
-    expect(nextEntryIndex('ArrowDown', -1, 4)).toBeUndefined()
   })
 })
 

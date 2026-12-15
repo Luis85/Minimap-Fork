@@ -87,8 +87,6 @@ function resize(key: (typeof widths)[number], event: Event) {
 .width input {
   width: 128px;
   margin: 0;
-  accent-color: var(--accent);
-  cursor: pointer;
 }
 .width output {
   min-width: 48px;

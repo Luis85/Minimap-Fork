@@ -11,11 +11,9 @@ import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useItemDetail } from '../../composables/use-item-detail'
 import { newSessionWorktreeOf } from '../../composables/use-quick-start-here'
 import InboxAttentionLinks from '../agent-inbox/InboxAttentionLinks.vue'
-import { useStatusFilter } from '../../composables/use-status-filter'
-import { useMessages } from '../../composables/use-i18n'
 import { gridKeyOf, nextTile } from '../../sessions/grid-navigation'
 import { hasId, rasterTiles, tileAction, type RasterTile, type TileSession } from '../../sessions/raster-tiles'
-import { clearsFilterOn, countsShown, statusCounts } from '../../sessions/status-filter'
+import { clearsFilterOn, countsShown, isFilteredOut, statusCounts } from '../../sessions/status-filter'
 import { sessionsIn, shellsIn } from '../../sessions/worktree-list'
 import { pathPlatformFor } from '../../../../shared/path-containment'
 import { api } from '../../app/api'
@@ -35,7 +33,8 @@ import TerminalOverviewTable from './TerminalOverviewTable.vue'
 import ShellTile from '../terminal/ShellTile.vue'
 import WorktreeDetails from './WorktreeDetails.vue'
 import WorktreeEnded from './WorktreeEnded.vue'
-import SessionFilters from './SessionFilters.vue'
+import OverviewFilterRow from './OverviewFilterRow.vue'
+import SessionFilterNoMatch from './SessionFilterNoMatch.vue'
 import { useSessionFilters } from '../../stores/session-filters'
 import { sortedSessions } from '../../sessions/session-identity'
 import type { SessionId } from '../../../../shared/brands'
@@ -53,7 +52,6 @@ const emit = defineEmits<{
 
 const store = useSessionsStore()
 const settings = useSettingsStore()
-const t = useMessages()
 const terminals = useTerminalsStore()
 const shells = useShellsStore()
 const newSessions = useNewSessionStore()
@@ -109,9 +107,11 @@ function outsideWorktree(session: TileSession): boolean {
   return !!shown && (session.worktree ?? null) !== shown.path
 }
 
-/** Verborgen, samt Terminal: vom Filter der Status oder, in der Ansicht eines Worktrees, aus einem anderen. */
+/** Der Status aus Zählern und Menü „Filtern“, ein Filter für beide (app-rahmen/74, Entscheidung 18). */
+const statusFilter = computed(() => filters.selection.status ?? [])
+/** Verborgen, samt Terminal: vom Filter oder, in der Ansicht eines Worktrees, aus einem anderen. */
 const tileHidden = (session: TileSession): boolean =>
-  filteredOut(session) || outsideWorktree(session) || !filters.accepts(session)
+  isFilteredOut(statusFilter.value, session) || outsideWorktree(session) || !filters.acceptsIdentity(session)
 /** In der Ansicht eines Worktrees die Terminals, die dort starten; die anderen bleiben nur unsichtbar, samt Terminal. */
 const shellsShown = computed(() => {
   const shown = worktreeShown.value
@@ -185,40 +185,31 @@ watch(
 const rasterShown = computed(() =>
   worktreeShown.value && store.inRaster ? sessionsIn(store.inRaster, worktreeShown.value.path) : store.inRaster
 )
-/** Je Status die Zahl der Sessions; ohne bekannten Stand fehlt sie (`status-filter.ts`). */
-const counts = computed(() => statusCounts(store.sessions, rasterShown.value))
+/** Je Status die Zahl der Sessions, die zu Anbieter, Art und Konto passen; ohne bekannten Stand fehlt sie (`status-filter.ts`). */
+const counts = computed(() => statusCounts(store.sessions, rasterShown.value, filters.acceptsIdentity))
 const showCounts = computed(() => countsShown(rasterShown.value, counts.value))
-/** Die Zähler filtern das Raster, je Fenster (U6). */
-const {
-  filter: statusFilter,
-  toggle: toggleFilter,
-  clear: clearFilter,
-  filteredOut
-} = useStatusFilter(() => counts.value)
 const visibleTiles = computed(() => tiles.value.filter(({ session }) => !tileHidden(session)))
 const visibleShells = computed(() =>
-  statusFilter.value
-    ? []
-    : shells.shells.filter(
-        (shell) => filters.acceptsShell(shell) && (!shellsShown.value || shellsShown.value.has(shell.id))
-      )
+  shells.shells.filter(
+    (shell) => filters.acceptsShell(shell) && (!shellsShown.value || shellsShown.value.has(shell.id))
+  )
 )
 const visibleShellIds = computed(() => new Set(visibleShells.value.map((shell) => shell.id)))
 const emptyFilter = computed(
-  () =>
-    !!(statusFilter.value || filters.active) &&
-    !visibleTiles.value.length &&
-    !visibleShells.value.length &&
-    !store.failure
+  () => filters.active && !visibleTiles.value.length && !visibleShells.value.length && !store.failure
 )
 const showAttention = computed(
-  () => !worktreeShown.value && (!statusFilter.value || statusFilter.value === 'needs-you')
+  () => !worktreeShown.value && (!statusFilter.value.length || statusFilter.value.includes('needs-you'))
 )
-/** „Alle zeigen“ hebt den Filter auf; der Fokus geht an den Zähler, der ihn gesetzt hatte (F14). */
+/** „Alle zeigen“ hebt den Status auf; der Fokus geht an den Zähler, der ihn gesetzt hatte (F14), sonst an die Überschrift. */
 async function showAll(): Promise<void> {
-  const status = clearFilter()
+  const before = filters.clearStatus()
   await nextTick()
-  overview.value?.querySelector<HTMLElement>(`.counts .status-${status} .count-filter`)?.focus()
+  const counter = before
+    .map((status) => overview.value?.querySelector<HTMLElement>(`.counts .status-${status} .count-filter`))
+    .find(Boolean)
+  if (counter) counter.focus()
+  else rasterTop.value?.focusHeading()
 }
 /** Esc im Raster hebt einen Filter auf (F14). Ohne Filter geht Esc weiter. */
 function clearFilterOnEscape(event: KeyboardEvent): void {
@@ -252,17 +243,15 @@ defineExpose({
       :status-filter="statusFilter"
       @list="(kind) => mainView.navigate({ type: 'page', kind })"
       @open-layout="emit('openLayout')"
-      @toggle="toggleFilter"
+      @toggle="filters.pickStatus"
       @show-all="showAll"
     />
-    <SessionFilters v-if="!rasterEmpty || filters.active" grouping :terminal-providers="shells.agentIds" />
+    <OverviewFilterRow v-if="!rasterEmpty || filters.active" @cleared="rasterTop?.focusHeading()" />
     <InboxAttentionLinks v-if="showAttention" />
     <div class="raster" :class="{ empty: rasterEmpty, 'table-mode': tableMode }" @keydown="moveInRaster">
       <NewSessionCard :worktree="newSessionWorktree" :compact="tableMode" />
       <RasterNotice :empty="noticeEmpty" />
-      <p v-if="emptyFilter" class="filter-empty" role="status">
-        {{ t.environment.view.sessionsLayout.noMatches }}
-      </p>
+      <SessionFilterNoMatch v-if="emptyFilter" class="filter-empty" @cleared="rasterTop?.focusHeading()" />
       <!-- Die neue Session steht sofort im Raster, dort, wo sie nach dem Start steht (T16). -->
       <SessionTile
         v-for="tile in tiles"
@@ -330,7 +319,8 @@ defineExpose({
 /*
  * So viele Spalten, wie Platz ist (U6). 428 px: Mit dem Maßstab 0,64 der
  * Vorschau (TerminalPane.vue) zeigt eine Kachel 80 Spalten des Terminals
- * (80 × 7,62 px × 0,64 + Ränder), und bei 1200 × 800 bleiben es zwei Spalten.
+ * (80 × 7,62 px × 0,64 + Ränder), und bei 1244 × 800 bleiben es mit Ribbon und
+ * offener Seitenleiste zwei Spalten (bis app-rahmen/65 bei 1200 × 800).
  */
 .raster {
   display: grid;
@@ -358,8 +348,6 @@ defineExpose({
 .filter-empty {
   grid-column: 1 / -1;
   align-self: start;
-  margin: 0;
-  color: var(--muted);
 }
 
 @container (max-width: 560px) {

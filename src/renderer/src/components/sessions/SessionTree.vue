@@ -15,6 +15,7 @@ import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import type { Session } from '../../../../shared/session'
 import { useMessages } from '../../composables/use-i18n'
 import { useSessionNodes } from '../../composables/use-session-nodes'
+import { provideHintFit } from '../../composables/use-hint-fit'
 import { useSessionTreeArchive } from '../../composables/use-session-tree-archive'
 import { useSessionTreeDrag } from '../../composables/use-session-tree-drag'
 import { useSessionTreeFolds } from '../../composables/use-session-tree-folds'
@@ -45,7 +46,7 @@ import SessionTreeRow from './SessionTreeRow.vue'
 import SessionTreeRowError from './SessionTreeRowError.vue'
 import SessionTreeTip from './SessionTreeTip.vue'
 import ContextMenu from '../ui/ContextMenu.vue'
-import SessionFilters from './SessionFilters.vue'
+import SessionFilterChip from './SessionFilterChip.vue'
 import { useSessionFilters } from '../../stores/session-filters'
 
 type TreeNode = AnyTreeNode<Session>
@@ -76,6 +77,8 @@ const drawer = useDrawerStore()
 const dialogs = useDialogsStore()
 const mainView = useViewStore()
 const t = useMessages()
+// Ein ResizeObserver für die Hinweise aller Zeilen, nicht einer je Zeile (`useHintFit`).
+provideHintFit()
 
 const tree = useTemplateRef('tree')
 /** Der leere Baum mit seinem Knopf „Neue Session“. */
@@ -347,12 +350,7 @@ defineExpose({ focusTree, collapseAll, reveal })
 
 <template>
   <div class="session-tree-panel">
-    <!-- Über dem Baum: „Alle Sessions“ und „Features“ der Seitenleiste (SidePanel.vue). -->
-    <SessionFilters
-      v-if="store.sessions?.length || shells.shells.length || filters.active"
-      :terminal-providers="shells.agentIds"
-    />
-    <slot name="above-tree" />
+    <SessionFilterChip v-if="filters.active" />
     <div class="scroller" @scroll="scrolled">
       <p v-if="failedId" id="session-tree-error" :key="failures" class="visually-hidden" role="alert">
         {{ t.sidebar.cannotOpen }} {{ t.sidebar.retryHint }}
