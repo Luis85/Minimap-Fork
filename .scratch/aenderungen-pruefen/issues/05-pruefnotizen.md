@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 05: Prüfnotizen und Entwürfe lokal speichern
 
 **What to build:** Ablage, Vertrag und Zustandsübergänge für Ticket-, Zeilen- und Kontextnotizen bereitstellen. Änderungen an einer Fassung bleiben erkennbar.
@@ -23,3 +27,4 @@ Plan: [Prüfen und Abnehmen](../../verified-delivery/spec.md), [Bereich](../spec
 ## Comments
 
 - 2026-12-15 · Übergabe an den Autopilot nach Nutzerfreigabe. Die Blocker gelten bis zum Abschluss im Hauptordner.
+- 2026-12-15 · 8036fe33b · gebaut in Welle 5, Prüfung am Ende.

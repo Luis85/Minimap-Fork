@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 06: Dateien filtern und einzeln akzeptieren
 
 **What to build:** Im Ticket-Diff eine Fassung akzeptieren, die Entscheidung zurücknehmen und gezielt zur nächsten offenen Datei wechseln.
@@ -22,3 +26,4 @@ Plan: [Prüfen und Abnehmen](../../verified-delivery/spec.md), [Bereich](../spec
 ## Comments
 
 - 2026-12-15 · Übergabe an den Autopilot nach Nutzerfreigabe. Die Blocker gelten bis zum Abschluss im Hauptordner.
+- 2026-12-15 · 92948547b · gebaut in Welle 5, Prüfung am Ende.
