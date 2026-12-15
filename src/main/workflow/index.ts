@@ -2,6 +2,7 @@
 export { decideTicket } from './decide'
 export { returnArchive } from './return-history'
 export { createAssignments } from './assignment'
+export { reportReviewBug } from './review-bug'
 export { createPointEvidence } from './point-evidence'
 export { createReviewNotes } from './review-notes'
 export { createBoard, createSerially, type Board, type BoardWrite } from './board'
