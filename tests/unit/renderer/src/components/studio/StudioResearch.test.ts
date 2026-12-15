@@ -25,6 +25,7 @@ function setup() {
   const env = useEnvironmentStore()
   env.environment = first
   api.answer(contract.researchPool.list, () => ({ notes: [] }))
+  api.answer(contract.personas.list, () => ({ items: [], problems: [] }))
   const field = (name: string) => wrapper.get<HTMLInputElement>('[data-research-' + name + ']')
   async function click(name: string) {
     await field(name).trigger('click')
@@ -136,3 +137,31 @@ it.each(['list', 'create'] as const)(
     expect(field('new').text()).toBe('Notiz anlegen')
   }
 )
+
+it('filtert nach stabiler Kennung, erhält fehlende Verweise und zeigt bei Schreibfehlern die alte Zuordnung', async () => {
+  const { wrapper, api, field, click } = setup()
+  const id = '00000000-0000-4000-8000-000000000003'
+  const profile = { id, name: 'Mira', role: 'Lager', goal: 'Zählen', conditions: 'Lärm' }
+  const missing = '00000000-0000-4000-8000-000000000004'
+  const linked = { ...note, personaIds: [id, missing] }
+  api.answer(contract.personas.list, () => ({ items: [{ profile, version: 'v1' }], problems: [] }))
+  api.answer(contract.researchPool.list, () => ({ notes: [linked] }))
+  await click('open')
+  await field('filter').setValue('unassigned')
+  expect(wrapper.find('[data-research-note]').exists()).toBe(false)
+  await field('filter').setValue(id)
+  await click('note')
+  const ref = () => wrapper.get<HTMLInputElement>('[data-research-persona="' + missing + '"]')
+  expect(wrapper.text()).toContain('Profil fehlt')
+  api.researchPool.link
+    .mockResolvedValueOnce({ reason: 'failed' })
+    .mockResolvedValueOnce({ notes: [{ ...note, personaIds: [id] }] })
+  await ref().trigger('click')
+  await flushPromises()
+  expect(wrapper.get('[role=alert]').text()).toContain('Speichern')
+  expect(ref().element.checked).toBe(true)
+  await ref().trigger('click')
+  await flushPromises()
+  expect(wrapper.text()).not.toContain('Profil fehlt')
+  expect(field('persona').element.checked).toBe(true)
+})

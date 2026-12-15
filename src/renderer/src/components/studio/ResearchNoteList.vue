@@ -2,9 +2,11 @@
 import { computed } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useResearchPoolStore } from '../../stores/research-pool'
+import { usePersonasStore } from '../../stores/personas'
 import AppIcon from '../ui/AppIcon.vue'
 
 defineEmits<{ start: [] }>()
+const personas = usePersonasStore()
 const pool = useResearchPoolStore()
 const t = useMessages()
 const words = computed(() => t.value.studio.pool)
@@ -26,16 +28,18 @@ const words = computed(() => t.value.studio.pool)
     <template v-if="pool.notes.length">
       <div class="actions">
         <strong role="status">{{
-          pool.filter === 'all' ? words.count(pool.notes.length) : words.unassignedCount(pool.notes.length)
+          pool.filter === 'unassigned' ? words.unassignedCount(pool.filtered.length) : words.count(pool.filtered.length)
         }}</strong>
         <select v-model="pool.filter" :aria-label="words.filter" data-research-filter>
           <option value="all">{{ words.all }}</option>
           <option value="unassigned">{{ words.unassigned }}</option>
+          <option v-for="{ profile } in personas.items" :key="profile.id" :value="profile.id">
+            {{ profile.name }} · {{ profile.id.slice(0, 8) }}
+          </option>
         </select>
       </div>
-      <!-- Bis zur ersten Zuordnung gehören alle Notizen zu „Ohne Persona“. -->
       <ul class="side-items">
-        <li v-for="note in pool.notes" :key="note.id">
+        <li v-for="note in pool.filtered" :key="note.id">
           <button type="button" class="row" :data-research-note="note.id" @click="pool.selected = note">
             <span class="quiet">{{ words.kinds[note.kind] }}</span>
             <strong>{{ note.source }}</strong>

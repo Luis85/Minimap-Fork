@@ -33,6 +33,7 @@ export const studio = {
       'Das Profil hat sich geändert. Deine Eingabe bleibt hier sichtbar. Mit Abbrechen lädst du den aktuellen Stand.'
   },
   pool: {
+    missingPersona: 'Profil fehlt',
     entry: 'Research',
     heading: 'Research-Pool',
     back: 'Zurück',

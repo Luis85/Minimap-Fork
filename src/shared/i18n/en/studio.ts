@@ -25,6 +25,7 @@ export const studio: StudioMessages = {
     conflict: 'The profile has changed. Your input is still visible. Cancel to load the latest version.'
   },
   pool: {
+    missingPersona: 'Missing profile',
     entry: 'Research',
     heading: 'Research pool',
     back: 'Back',

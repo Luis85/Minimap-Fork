@@ -6,11 +6,18 @@ import { usePersonasStore } from '../../stores/personas'
 import { useEnvironmentStore } from '../../stores/environment'
 import AppIcon from '../ui/AppIcon.vue'
 
+import { useResearchPoolStore } from '../../stores/research-pool'
+defineEmits<{ notes: [id: string, create: boolean] }>()
+const pool = useResearchPoolStore()
 const store = usePersonasStore()
 const env = useEnvironmentStore()
 const t = useMessages()
 const words = computed(() => t.value.studio.personas)
 const common = computed(() => t.value.studio.pool)
+const noteCount = computed(() => {
+  const id = store.selected?.profile.id
+  return id ? pool.notes.filter((n) => n.personaIds?.includes(id)).length : 0
+})
 const fields = ['name', 'role', 'goal', 'conditions'] as const
 const error = computed(() => {
   const reason = store.error
@@ -73,6 +80,24 @@ watch(
       </template>
     </dl>
     <button class="button" type="button" data-persona-edit @click="store.edit()">{{ words.edit }}</button>
+    <button
+      type="button"
+      class="button"
+      data-persona-add-note
+      :disabled="pool.pending || !!pool.error"
+      @click="$emit('notes', store.selected.profile.id, true)"
+    >
+      {{ common.add }}
+    </button>
+    <button
+      type="button"
+      class="text-button"
+      data-persona-notes
+      :disabled="pool.pending || !!pool.error"
+      @click="$emit('notes', store.selected.profile.id, false)"
+    >
+      {{ common.count(noteCount) }}
+    </button>
   </article>
   <p v-else-if="store.pending" role="status">{{ common.loading }}</p>
   <button v-else-if="error" type="button" class="button" @click="store.load()">{{ common.retry }}</button>
