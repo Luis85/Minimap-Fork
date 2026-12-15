@@ -39,7 +39,8 @@ export const environment = {
     forwardTitle: (shortcut: string) => `Vor (${shortcut})`
   },
   app: {
-    opening: 'Minimap wird geöffnet …'
+    opening: 'Minimap wird geöffnet …',
+    loadingProject: (name: string) => `Projektansicht für „${name}“ wird geladen …`
   },
   /** Der Statusbereich unten rechts: was nach dem Start noch läuft (app-rahmen/32). */
   background: {
