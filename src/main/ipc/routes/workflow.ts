@@ -55,9 +55,13 @@ import type { Disposable } from '../../ports/disposable'
 import type { ImageResources } from '../../page/image-resources'
 import type { ScopeOf } from '../../page/window-scope'
 import { environmentPathIn } from './window'
+import { reviewBinding } from './review-inbox'
+import type { InboxCoordinator } from '../../agent-inbox'
+import type { Page } from '../../ports/page'
 
 /** Was die Routen des Boards brauchen. Kommt aus dem Zusammenbau (`app/compose.ts`). */
 export interface WorkflowParts {
+  inboxCoordinator?: Pick<InboxCoordinator, 'reviewRoot'> | undefined
   files: EnvironmentFiles
   images: ImageResources
   /** Das Board: Gedächtnis des Lesens, Warteschlange und Wächter der Fenster (technik/170). */
@@ -131,9 +135,19 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
   const { files, appData, registry } = parts
   const environmentPathOf = environmentPathIn(registry)
   const notes = createReviewNotes(appData)
+  async function notesRoot(sender: Page) {
+    if (!parts.inboxCoordinator) return environmentPathOf(sender)
+    return (await reviewBinding(sender, registry, parts.inboxCoordinator))?.root
+  }
   return router.area(workflow, {
-    reviewNotes: (path, sender) => notes.read(environmentPathOf(sender), path),
-    changeReviewNotes: ({ path, change }, sender) => notes.change(environmentPathOf(sender), path, change, 'human'),
+    reviewNotes: async (path, sender) => {
+      const root = await notesRoot(sender)
+      return root ? notes.read(root, path) : { reason: 'unavailable' as const }
+    },
+    changeReviewNotes: async ({ path, change }, sender) => {
+      const root = await notesRoot(sender)
+      return root ? notes.change(root, path, change, 'human') : { reason: 'unavailable' as const }
+    },
     assignment: async (path, sender) => {
       const root = environmentPathOf(sender)
       const state = parts.board.state
