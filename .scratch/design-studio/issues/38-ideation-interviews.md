@@ -6,12 +6,14 @@
 
 **Status:** ready-for-agent
 
-Plan: [I1, I2, I3, I6, I7, I10](../spec.md) · [Grenze zum Feature](../specs/ideation-interview.md) · [Startseite](../prototype/produktstudio-gesamt/clickdummy.html#ideas)
+Plan: [I1, I2, I3, I6, I7, I10–I14](../spec.md) · [Grenze zum Feature](../specs/ideation-interview.md) · [Startseite](../prototype/produktstudio-gesamt/clickdummy.html#ideas)
 
 Dieser erste Schnitt endet bei der prüfbaren Definition vor dem Research-Start. App-Daten pro Fensterumgebung verwenden. Für Antworten den bestehenden schreibgeschützten Modellzugang mit expliziter Freigabe und eindeutiger Reservierung nutzen. Kein Schreibzugriff auf bestehende Sessions. Die bestehende Studio-Aktion aus Ticket 28 bleibt verfügbar.
 
 ## Abnahmekriterien
 
+- [ ] Die erste Nachricht liegt vor dem Modellaufruf lokal vor. Nach einer Freigabe sendet dieses Interview Folgeantworten direkt an denselben Anbieter. Ablehnen verhindert den Aufruf, ein anderes Interview oder ein anderer Anbieter übernimmt die Freigabe nicht.
+- [ ] Die Auswahl enthält Alex, Robin und Sam. Die Eigeninitiative wird je Actor gespeichert. Eigene Vorlagen gehören zu einer späteren Runde.
 - [ ] Die Ideation-Seite öffnet den Chat mit Eingabefokus. Die Aktion „Idee ausarbeiten“ im Feature Backlog und die globale Aktion öffnen denselben Einstieg. Ein leerer Aufruf und Leerzeichen hinterlassen keine Session.
 - [ ] Der Chat übernimmt das Projekt ohne Projektwahl, Zusatzbeschriftung oder Trennlinie unter der Eingabe. Über den Chevron am Namen lässt sich der Actor per Maus und Tastatur wechseln. Der Projektstandard bleibt nach Neustart erhalten. Fortgesetzte Gespräche behalten ihren bisherigen Actor.
 - [ ] Das erste Senden erzeugt genau eine lokale Unterhaltung mit bearbeitbarem Entwurf. Der Actor stellt je Antwort eine Frage. Der Verlauf und die bearbeitbare Definition mit Problem, Zielgruppe, gewünschtem Ergebnis, Annahmen und offenen Fragen sind gleichzeitig zugänglich.
@@ -31,3 +33,5 @@ Dieser erste Schnitt endet bei der prüfbaren Definition vor dem Research-Start.
 ## Comments
 
 15.12.2026 · Übergabe an den Autopilot nach der Ideation-Runde. Technische Basis ist der bestehende Projektstand mit Ticket 28. Übernahme in die Feature Research und Ausführung von `ui-clickdummy` sind eigene Arbeitsschritte.
+
+15.12.2026 · Ideation bis zur geprüften Definition im gemeinsamen Clickdummy bei `26a385c82` freigegeben. Die Modalbearbeitung, die zweizeiligen Anmerkungen und I11–I14 sind Teil der Umsetzung. Der eigentliche Research-Start bleibt eine eigene Übergabe.

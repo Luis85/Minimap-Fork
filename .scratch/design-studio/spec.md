@@ -34,7 +34,7 @@ Die folgenden Entscheidungen gehören zum [Domänenentwurf](../../docs/produktst
 - **A12** Die [gemeinsame Arbeitsfläche](prototype/produktstudio-gesamt/README.md) ist der Einstieg für weitere Clickdummy-Runden. Die bisherigen Einzelstände bleiben als Referenz für bereits zugeschnittene Tickets erhalten.
 - **A13** Ein wiederholbarer Test übernimmt Aufgabe, Persona-Version, Variante und die geplanten Ereignisse. Technische Beteiligte, Schritt, Ausgangslage, erwartete Menge und Antwortzeit gehören zum Versuchsaufbau. Vorherige Ergebnisse sind während des eigenen Durchlaufs ausgeblendet. Der geteilte Testplan enthält weder Ergebnisse noch Forschungsnotizen.
 
-## Ideation · nächste Entwurfsrunde
+## Ideation · freigegebener Einstieg
 
 Für den gemeinsamen Clickdummy gelten die folgenden Entscheidungen. Sie entwickeln den bisherigen Einstieg P1/P2 weiter. Die Implementierung von Ticket 29 bleibt auf den lokalen Research-Pool begrenzt.
 
@@ -48,6 +48,10 @@ Für den gemeinsamen Clickdummy gelten die folgenden Entscheidungen. Sie entwick
 - **I8** Beim Research-Start schlägt Minimap ein passendes bestehendes Feature vor. Die Person entscheidet ausdrücklich zwischen Weiterführen und Neuanlage. Eine weitere Research am vorhandenen Feature erhält dessen Identität und bisherige Stände.
 - **I9** Das Studio nutzt das App-Ribbon aus PR #65. Das linke Panel führt von Ideation und aktiven Interviews über die Features mit ihren Werkzeugen zu den vorhandenen Prototypen.
 - **I10** Der Projektkontext steht fest. Der Chevron am Actor-Namen öffnet die Auswahl. Der Haken zeigt die aktuelle Auswahl, der Stern setzt den Projektstandard. Bereits begonnene Interviews behalten ihren Actor.
+- **I11** Der erste Versand legt das Gespräch lokal an. Die Person gibt den ersten Modellaufruf einmal je Interview für den gewählten Anbieter frei. Folgeantworten gehen an denselben Anbieter. Ein Wechsel benötigt eine neue Freigabe. Die Zustimmung umfasst weder Research noch die Erzeugung eines Clickdummys.
+- **I12** Alex, Robin und Sam bilden die erste Auswahl. Der Projektstandard und die Eigeninitiative je Actor sind einstellbar. Die drei Stufen sind „Auf Nachfrage“, „Hinweise am Entwurf“ und „Aktiv im Gespräch“. Auf der höchsten Stufe ergänzt der Actor Vor- und Nachteile direkt am Hinweis. Nur die Person wechselt das Thema. Eigene Vorlagen folgen später.
+- **I13** Hypothese und kombinierbare Richtungen bleiben bis zur Antwort im Gespräch. Der Entwurf wächst abschnittsweise. Überschrift und „Abschnitt ergänzen“ öffnen den Editor im Dialog. Erst die Bestätigung ändert den Text. Der Chat behält seine ursprüngliche Frage und die begonnene Antwort.
+- **I14** Hinweise starten zweizeilig eingeklappt. Ausblenden ist umkehrbar. Wer eine Vertiefung mit angefangener Antwort wählt, sendet diese zuerst. Vorschläge bleiben bis zur Übernahme getrennt. Details im [Interviewablauf](specs/ideation-interview.md).
 
 [Rundgang durch die Ideation](prototype/produktstudio-gesamt/README.md) · [Entscheidungen und offene Fragen](specs/ideation-interview.md)
 

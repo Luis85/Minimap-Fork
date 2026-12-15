@@ -1,6 +1,10 @@
 # Ideation · vom Gespräch zur freigegebenen Übergabe
 
-Entwurfsstand 15.12.2026 · [I1–I8](../spec.md) · [Gemeinsamer Clickdummy](../prototype/produktstudio-gesamt/clickdummy.html#ideas)
+Freigegebener Einstieg vom 15.12.2026 · [I1–I14](../spec.md) · [Gemeinsamer Clickdummy](../prototype/produktstudio-gesamt/clickdummy.html#ideas)
+
+## Freigabe im Interview
+
+Das erste Senden eröffnet das lokale Gespräch. Vor der ersten Modellantwort gilt eine ausdrückliche Freigabe für dieses Interview und diesen Anbieter. Sie gilt auch für weitere gesendete Antworten im selben Gespräch. Bei Ablehnung bleibt der lokale Stand erhalten. Andere Interviews, ein Anbieterwechsel und der Start der Feature Research benötigen eine eigene Entscheidung.
 
 ## Nach dem ersten Senden
 
