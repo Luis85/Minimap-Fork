@@ -14,6 +14,10 @@ const previous = computed(() => (point.value ? words.value.previous : words.valu
 
 const previousDisabled = computed(() => props.guide.busy || (!!point.value && !props.guide.index))
 const nextDisabled = computed(() => props.guide.busy || !point.value || props.guide.index + 1 >= total.value)
+const position = computed(() => {
+  if (!point.value) return words.value.decision
+  return point.value.id === 'stand' ? words.value.stand : words.value.position(props.guide.index + 1, total.value)
+})
 const status = computed(() => {
   const item = point.value
   if (!item) return undefined
@@ -23,8 +27,8 @@ const status = computed(() => {
 </script>
 <template>
   <div class="guide-position">
-    <strong>{{ point ? words.position(guide.index + 1, total) : words.decision }}</strong>
-    <span v-if="point">{{ status }}</span>
+    <strong>{{ position }}</strong>
+    <span v-if="point && point.id !== 'stand'">{{ status }}</span>
     <button
       type="button"
       class="button quiet guide-diff"
@@ -34,7 +38,7 @@ const status = computed(() => {
     >
       {{ guide.diff ? words.closeDiff : words.diff }} · {{ changes.label }}
     </button>
-    <span v-else>{{ changes.label }}</span>
+    <span v-else-if="point?.id !== 'stand'">{{ changes.label }}</span>
     <nav v-if="total" :aria-label="words.points">
       <button
         class="button guide-prev"

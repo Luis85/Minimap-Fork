@@ -146,6 +146,7 @@ it('bewahrt beim Zurücknehmen einer Beanstandung die Notiz und erreicht auch de
 it('nennt ohne Worktree die offenen Kriterien und bestätigt sie nicht', async () => {
   const { w } = await show(3, false)
   expect(w.get('.guided').text()).toContain('Kein Worktree')
+  expect(w.get('.guide-position').text()).toContain('Prüfstand klären')
   expect(w.get('.guided').text()).toContain('3 Kriterien offen')
   expect(w.find('.fulfil').exists()).toBe(false)
 })

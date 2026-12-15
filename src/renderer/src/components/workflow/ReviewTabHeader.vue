@@ -18,8 +18,12 @@ defineEmits<{ create: [] }>()
   flex-wrap: wrap;
   margin-bottom: 16px;
 }
-h2 {
+.tab-heading .button {
+  min-width: 174px;
+}
+.tab-heading h2 {
+  flex: 1 1 auto;
   font-size: var(--text-l);
-  margin: 0 auto 0 0;
+  margin: 0;
 }
 </style>
