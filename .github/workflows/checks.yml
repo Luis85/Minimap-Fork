@@ -8,10 +8,13 @@ name: Prüfungen
 # Browser: WebKit nur auf macOS, unter Windows nur Chromium (technik/227; dort scheiterte WebKit an Klick-Timeouts).
 # Push nur auf main: Sonst lief jeder Push auf einen Branch mit Pull Request doppelt (push und pull_request),
 # und die gleichzeitigen macOS-Jobs warteten ohne Runner bis zum Timeout.
+# Entwürfe: nur die Schnellprüfung, ESLint und die Unit-Tests unter Linux (Job `entwurf`). Die Jobs auf macOS und Windows
+# starten erst, wenn der Pull Request bereit ist; dafür löst `ready_for_review` den Workflow neu aus.
 on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 
 permissions:
@@ -26,6 +29,26 @@ jobs:
   schnellpruefung:
     name: Schnellprüfung
     uses: ./.github/workflows/schnellpruefung.yml
+
+  # Unit-Tests für Entwürfe auf einem Linux-Runner statt der Matrix auf macOS und Windows.
+  entwurf:
+    name: ESLint und Unit-Tests (Entwurf, Linux)
+    needs: schnellpruefung
+    if: github.event_name == 'pull_request' && github.event.pull_request.draft
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      TZ: Etc/UTC
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      # ESLint fehlt in der Schnellprüfung; ohne den Job sähe ein Entwurf ihn erst mit `ready_for_review`.
+      - run: npm run lint:eslint
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
+      - run: npm test
 
   checks:
     name: ${{ matrix.full && 'ESLint, Unit-Tests und fallow' || 'Typprüfung und Unit-Tests' }} (${{ matrix.platform }}${{ matrix.node && format(', Node {0}', matrix.node) || '' }})
@@ -44,6 +67,8 @@ jobs:
             runner: macos-15
             node: 26
             full: false
+    # Bei Entwürfen nicht, siehe Job `entwurf`.
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ${{ matrix.runner }}
     # Beide macOS-Läufe erreichten beim PTY-Test die 25-Minuten-Grenze, noch vor den Browsern.
     timeout-minutes: ${{ matrix.platform == 'macos' && 45 || 25 }}
@@ -98,6 +123,7 @@ jobs:
   windows-web:
     name: Browser (Windows, Chromium)
     needs: schnellpruefung
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: windows-2025
     timeout-minutes: 25
     env:

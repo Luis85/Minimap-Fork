@@ -7,9 +7,12 @@ name: Electron E2E
 # macOS-Runner: Die drei Fake-Teile und die zwei macOS-Jobs aus checks.yml belegen die fünf Runner; die weiteren
 # Stufen und das Paket starten erst nach den Teilen. Ein sechster paralleler Job wartete früher ohne Runner bis zum
 # Abbruch.
+# Entwürfe: Hier läuft nichts, jeder Job prüft `draft`. `ready_for_review` startet den Workflow, sobald der Pull Request
+# bereit ist.
 on:
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 
 permissions:
@@ -23,11 +26,13 @@ jobs:
   # Erstes Tor (technik/225): Format, oxlint, fallow ohne Coverage und Typprüfung auf Linux. Alle übrigen Jobs warten darauf.
   schnellpruefung:
     name: Schnellprüfung
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     uses: ./.github/workflows/schnellpruefung.yml
 
   windows:
     name: Windows
     needs: schnellpruefung
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     uses: ./.github/workflows/electron-e2e-plattform.yml
     with:
       platform: windows
@@ -39,6 +44,7 @@ jobs:
   macos:
     name: macOS
     needs: schnellpruefung
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     uses: ./.github/workflows/electron-e2e-plattform.yml
     with:
       platform: macos
@@ -50,6 +56,7 @@ jobs:
   linux-package:
     name: Paket für Linux x64
     needs: schnellpruefung
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
