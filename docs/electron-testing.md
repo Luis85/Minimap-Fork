@@ -63,7 +63,7 @@ Die Fälle greifen nicht selbst in den Hauptprozess. Menüs, Rechtsklick-Menüs,
 
 ## Unit- und Komponententests
 
-Im Windows-CI-Job für `npm test` (`checks.yml`) setzt der Workflow `MINIMAP_SERIAL_IO=1`. Dann laufen die in `ioSuites` aufgeführten Tests für Dateien, SQLite und Kindprozesse im eigenen Projekt `node-io` nach den parallelen Projekten mit einem Worker. Sie fehlen dafür im Projekt `node`, sodass jede Datei genau einmal im selben Abdeckungslauf geprüft wird. Die Fristen und Zusicherungen bleiben unverändert. Zum Nachstellen unter PowerShell:
+Im Windows-CI-Job für `npm test` (`checks.yml`) setzt der Workflow `MINIMAP_SERIAL_IO=1`. Dann laufen die in `ioSuites` aufgeführten Tests für Dateien, SQLite und Kindprozesse im eigenen Projekt `node-io` nach den parallelen Projekten mit einem Worker. Sie fehlen dafür im Projekt `node`, sodass jede Datei genau einmal im selben Abdeckungslauf geprüft wird. Die Zusicherungen bleiben unverändert. Fristen: Alle Projekte haben ausdrücklich `testTimeout` 5 s und `hookTimeout` 10 s, das Projekt `node-io` 15 s und 20 s, weil unter Windows jeder Dateizugriff einige Millisekunden kostet und diese Suites je Test Hunderte machen (technik/229). Ein Test mit echten Kindprozessen nennt seine Frist selbst, über der Summe seiner inneren Fristen. Zum Nachstellen unter PowerShell:
 
 ```powershell
 $env:MINIMAP_SERIAL_IO = '1'
@@ -170,6 +170,12 @@ Der Job „README-Screenshots“ sammelt die Bilder aus den Fake-Teilen, prüft 
 ```sh
 gh run download RUN_ID --name readme-screenshots-macos --dir artifacts/e2e/readme-screenshots-macos
 ```
+
+### Flakes und Quarantäne
+
+`retries` bleibt 0 in E2E und `test:web`: Ein Fall, der nur beim zweiten Versuch besteht, ist ein Befund, kein Erfolg. Ob ein Fall wackelt, misst der Workflow „Flake-Lauf“ (`.github/workflows/flakes.yml`, technik/230). Er läuft jede Nacht auf `main` und von Hand mit der Eingabe `wiederholungen` (Vorgabe 5, höchstens 10). Je System, erst Windows, dann macOS, wiederholt er die Stufe `fake` (`node tests/e2e/run.mjs --stage=fake`) und `test:web` (unter Windows nur Chromium) n-mal und hört bei einem roten Durchgang nicht auf. `scripts/measure/flakes.mjs` wertet die JSON-Berichte von Playwright aus: je Fall Läufe, Fehler und erste Meldung, dazu jeder Durchgang ohne Bericht. Die Tabelle steht in der Zusammenfassung des Laufs, die ganze Liste im Artefakt `flakes-<system>`, Protokolle und Fehlerbilder in `flakes-diagnostics-<system>`.
+
+Quarantäne: Ein Fall mit Fehlern in der Flake-Liste bekommt ein Ursachen-Ticket und kommt in `test.fixme`, mit der Ticketnummer (`<bereich>/<NN>`) im Kommentar darüber; die ESLint-Regel `e2e/fixme-with-ticket` prüft die Nummer, sobald technik/205 auf `main` ist. Das Ticket nennt Fehlerbild, System und Häufigkeit aus der Liste. Ist die Ursache behoben, nimmt es den Fall aus `test.fixme`; der nächste Flake-Lauf bestätigt das.
 
 ## Fehler eingrenzen
 
