@@ -22,7 +22,7 @@ Plan: [spec.md](../spec.md), Abschnitt „Neuordnung der Ansicht (Recherche und 
 - [ ] Der Pfad einer gelöschten Datei steht durchgestrichen und gedämpft, das Wort „gelöscht“ bleibt (Q56).
 - [ ] Suchfeld „Dateien filtern“ über beiden Dateilisten nach Q54, im Stil der App (`.search-field`, Feld aus `styles/fields.css`, Breite wie in `BoardFilters.vue`): Pfad und alter Pfad, über alle Einträge, Zahl „n von m“, „Keine Treffer“; nicht gemerkt.
 - [ ] Element-Detail wie bei Dateien: Rückweg „◀ <Worktree>“ (Fokus danach auf der Datei in der Liste), Kopf mit Pfad (`alt → neu`), Art als Wort, Zeilen dazu und weg, Vergleich (`Branch ← Basis` oder „Offene Änderungen“), „Datei öffnen“ leise als Nebenaktion (nicht bei gelöschten); in der Vorschau einer Datei aus der Liste steht „Diff“.
-- [ ] Einheitlicher Diff in Mono mit Zeilennummern alt und neu und +/−; entfernte Zeilen `--red-bg`, hinzugefügte neuer Token `--green-bg` (`#1b2924`) in `tokens.css`; DESIGN.md nennt die Ausnahme (Q50).
+- [ ] Einheitlicher Diff in Mono mit Zeilennummern alt und neu und +/−; Farben wie in der Git-Leiste (`--diff-removed-bg`, `--diff-added-bg`), kein neuer Token; DESIGN.md nennt die Ausnahme (Q50).
 - [ ] Gelesen beim Öffnen und bei jeder Meldung des Beobachters, solange der Diff offen ist; nie in eigenem Abstand.
 - [ ] Unit-Tests für Leser, Adapter, Hauptprozess, Route und Komponente; ein E2E-Fall.
 

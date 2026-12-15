@@ -23,3 +23,5 @@ Plan: [spec.md](../spec.md), Abschnitt „Neuordnung der Ansicht (Recherche und 
 - [ ] Unit-Tests für die Komponenten; E2E angepasst.
 
 ## Comments
+
+**2026-12-15:** Gebaut in Welle 2 (089ca2e78), Prüfung am Ende. „braucht dich“ steht vor der Karte „Neue Session“; „Gruppieren“ wirkt in der Ansicht eines Worktrees nicht. Der Stand der Abschnitte gilt für alle Worktrees gemeinsam.
