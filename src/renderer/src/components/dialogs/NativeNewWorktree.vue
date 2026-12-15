@@ -57,7 +57,7 @@ async function create(requestId: number) {
   const names = props.info?.names
   const request = props.request
   if (!names || request?.kind !== 'new') return
-  const { branch, path: folder } = names
+  const expected = { branch: names.branch, path: names.path }
   const { short, base, ticket, feature } = request
   const providerId = props.provider
   if (ticket && !(await useWorkflowStateStore().beginAssignment(ticket))) {
@@ -68,8 +68,17 @@ async function create(requestId: number) {
   const result = await store.provision({
     providerId,
     requestId,
-    worktree: { kind: 'new', short, base, ticket, feature, expected: { branch, path: folder } }
+    worktree: { kind: 'new', short, base, ticket, feature, expected }
   })
+  acceptProvision(result, providerId, expected)
+}
+
+/** Nur der angeforderte Ordner darf bei der Vorbereitung oder beim Start weitergelten. */
+function acceptProvision(
+  result: Awaited<ReturnType<typeof store.provision>>,
+  providerId: string,
+  { branch, path: folder }: { branch: string; path: string }
+) {
   const returned = result.ok ? result.path : result.worktree
   if (returned !== undefined && returned !== folder) {
     incomplete.value = folder
