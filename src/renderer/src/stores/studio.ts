@@ -180,13 +180,13 @@ export const useStudioStore = defineStore('studio', () => {
   }
 
   /** „Im Studio öffnen“ an einer HTML-Datei im Explorer: der Prototyp dazu, sonst ein neuer. */
-  async function openFile(path: string): Promise<void> {
+  async function openFile(path: string, name = nameOfFile(path)): Promise<void> {
     const known = editable.value.find(({ source }) => source?.kind === 'file' && source.path === path)
     if (known) return reveal(known.id)
     const id = pathIds.get(path) ?? newId()
     pathIds.set(path, id)
     const source: PrototypeSource = { kind: 'file', path }
-    if (await create(id, nameOfFile(path), source)) reveal(id, source)
+    if (await create(id, name.slice(0, MAX_PROTOTYPE_NAME), source)) reveal(id, source)
   }
 
   /**
