@@ -61,7 +61,10 @@ function transition(
       return note.kind === 'draft' ? { ...next, kind: change.as } : undefined
     case 'withdraw':
       return note.kind === 'objection' ? { ...next, kind: 'note' } : undefined
-    default:
+    case 'begin':
+    case 'confirm':
+    case 'correct':
+    case 'handoff':
       return changeStatus(next, change.kind)
   }
 }

@@ -14,7 +14,7 @@ const path = '.scratch/a/issues/01-ticket.md'
 const next = '.scratch/a/issues/02-ticket.md'
 const scope = { path, pointId: 'criterion:0', revision: 'a', target: 'point' as const, anchorKey: 'Eins' }
 const png = Uint8Array.of(137, 80, 78, 71, 13, 10, 26, 10, 1)
-const add = (name: string, data: Uint8Array) => ({ kind: 'add' as const, name, data })
+const add = (name: string, data: Uint8Array<ArrayBuffer>) => ({ kind: 'add' as const, name, data })
 function open() {
   const profile = createAppData((name) => join(root, 'profile', name))
   return createPointEvidence(profile, environmentFiles, {}, absolutePath(join(root, 'repo')), '.scratch')

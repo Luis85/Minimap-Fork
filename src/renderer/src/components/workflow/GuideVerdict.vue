@@ -10,6 +10,7 @@ const flag = ref(false)
 const input = useTemplateRef('input')
 const last = computed(() => props.guide.index === props.guide.points.length - 1)
 const marked = computed(() => props.guide.mark(props.point))
+const cannotSave = computed(() => props.guide.busy || !props.guide.observation.trim())
 const confirmable = computed(() => props.point.confirmation && marked.value !== 'flag' && marked.value !== 'confirmed')
 watch(
   () => props.point.id,
@@ -40,7 +41,7 @@ async function object() {
       </label>
       <div class="actions">
         <button class="button quiet" type="button" @click="flag = false">{{ t.workflow.cancel }}</button>
-        <button class="button primary save-objection" :disabled="guide.busy || !guide.observation.trim()" type="submit">
+        <button class="button primary save-objection" :disabled="cannotSave" type="submit">
           {{ words.save }}
         </button>
       </div>

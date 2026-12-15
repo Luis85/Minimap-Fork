@@ -11,8 +11,7 @@ import { useMessages } from '../../composables/use-i18n'
 import { useWorktreeReview } from '../../composables/use-worktree-review'
 import type { ReviewFile } from '../../git-bar/review-files'
 import GitDiffHeader from './GitDiffHeader.vue'
-import GitDiffTable from './GitDiffTable.vue'
-import AppIcon from '../ui/AppIcon.vue'
+import ReviewDiffLines from './ReviewDiffLines.vue'
 import ReviewNavigationBar from './ReviewNavigationBar.vue'
 import ReviewFileMenu from './ReviewFileMenu.vue'
 import './worktree-review-controls.css'
@@ -39,7 +38,13 @@ const { query, filter, group, found, at, next, stamp, scrolled, select } = useRe
   scrollArea,
   props.initial
 )
-const { index: rowIndex, selected, active, click, move, range } = useLineNotes(model, props.notes, scrollArea)
+const lines = useLineNotes(model, props.notes, scrollArea)
+const { range } = lines
+const editor = computed(() => {
+  const anchor = props.notes?.editor?.anchor
+  return anchor?.kind === 'lines' && anchor.path === current.value?.path
+})
+const diffKey = computed(() => current.value?.source + ':' + current.value?.path)
 const navigation = useTemplateRef('navigation')
 const menu = useTemplateRef('menu')
 const visible = ref<boolean>()
@@ -111,7 +116,7 @@ function toggle() {
         @keydown.ctrl.enter.prevent="range"
         @keydown.meta.enter.prevent="range"
         @scroll="scrolled"
-        :key="current?.source + ':' + current?.path"
+        :key="diffKey"
         class="diff"
         tabindex="0"
         :aria-label="current?.path"
@@ -120,61 +125,22 @@ function toggle() {
         <pre v-else-if="showFile && content !== undefined">{{ content }}</pre>
         <LoadingNotice v-else-if="!view" :label="labels.reading" />
         <p v-else-if="!view.hunks.length">{{ t.gitBar.diff.empty }}</p>
-        <GitDiffTable v-else-if="current" :view="view" :gaps="gaps">
-          <template #line="{ line }">
-            <button
-              v-if="notes"
-              type="button"
-              class="note-line"
-              :data-note-row="rowIndex(line)"
-              :tabindex="rowIndex(line) === active ? 0 : -1"
-              :aria-pressed="selected(line)"
-              :aria-label="
-                t.workflow.ticketNotes.add +
-                ' · ' +
-                current.path +
-                ':' +
-                (line.new ?? line.old) +
-                ' (' +
-                (line.new === null ? t.workflow.ticketNotes.old : t.workflow.ticketNotes.new) +
-                ')'
-              "
-              aria-keyshortcuts="Control+Enter Meta+Enter"
-              @click="click(line)"
-              @keydown.up.stop.prevent="move($event, -1)"
-              @keydown.down.stop.prevent="move($event, 1)"
-            >
-              <AppIcon name="plus" />
-            </button>
-            <slot name="line" :file="current" :line="line" />
-          </template>
-        </GitDiffTable>
+        <ReviewDiffLines
+          v-else-if="current"
+          :current="current"
+          :view="view"
+          :gaps="gaps"
+          :enabled="!!notes"
+          :lines="lines"
+        >
+          <template #line="data"><slot name="line" v-bind="data" /></template>
+        </ReviewDiffLines>
       </div>
     </div>
-    <ReviewNoteEditor
-      v-if="notes && notes.editor?.anchor.kind === 'lines' && notes.editor.anchor.path === current?.path"
-      :model="notes"
-    />
+    <ReviewNoteEditor v-if="notes && editor" :model="notes" />
   </div>
 </template>
 <style scoped>
-.review .note-line {
-  display: inline-flex;
-  justify-content: center;
-  vertical-align: middle;
-  padding: 0;
-  width: 1.55em;
-  line-height: 1.4;
-  margin-right: 8px;
-  font-weight: 600;
-  user-select: none;
-  color: var(--hidden);
-}
-.review .note-line[aria-pressed='true'],
-.review .note-line:hover {
-  background: var(--accent-bg);
-  color: var(--accent);
-}
 .review {
   container-type: inline-size;
   height: 100%;
