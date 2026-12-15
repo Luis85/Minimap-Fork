@@ -12,8 +12,20 @@ const field = () => page().locator('[data-note-editor] textarea')
 const dialog = () => page().locator('.studio-draft-leave')
 
 async function showDraft() {
-  await page().locator('#sidebar-tab-studio').click()
+  const studio = page().locator('#ribbon-studio')
+  await expect(studio).toBeVisible()
+  // Beim Wiederöffnen kann Studio schon gewählt sein. Ein weiterer Klick klappt die Liste zu.
+  if (
+    (await studio.getAttribute('aria-current')) !== 'true' ||
+    !(await page().locator('#environment-explorer').isVisible())
+  ) {
+    await studio.click()
+  }
   await page().locator('[data-studio-prototype]').first().click()
+  // Bei wenig Platz teilen sich Chat und Rückmeldungen den rechten Seitenbereich.
+  const notes = page().locator('.studio-tabs [data-tab="notes"]')
+  await expect(notes.or(field()).first()).toBeVisible()
+  if (await notes.isVisible()) await notes.click()
   await expect(field()).toBeVisible()
 }
 
