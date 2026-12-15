@@ -12,6 +12,7 @@ export const APP_FILES = {
   newSession: 'new-session.json',
   workflow: 'workflow.json',
   assignments: 'workflow-assignments.json',
+  reviewNotes: 'workflow-review-notes.json',
   workflowWorkspaces: 'workflow-workspaces.json',
   workflowPolicy: 'workflow-policy.json',
   workflowRuns: 'workflow-runs.json',

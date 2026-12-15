@@ -1,6 +1,7 @@
 /** Vertrag für den Bereich Workflow-Board (.scratch/workflow-board/specs/ai-workflow.md). */
 import * as v from 'valibot'
 import { assignment } from '../workflow/assignment'
+import { reviewNoteChange, reviewNotesReply } from '../workflow/review-notes'
 import { checkPlan } from '../workflow/check-plan'
 import type { FileProblem } from '../file-problem'
 import {
@@ -243,6 +244,11 @@ const storeInRepoResult = schemaOf<StoreInRepoResult>()(
 )
 
 export const workflow = {
+  reviewNotes: request('workflow.review-notes', { in: filledPath, out: reviewNotesReply, reads: true }),
+  changeReviewNotes: request('workflow.change-review-notes', {
+    in: v.object({ path: filledPath, change: reviewNoteChange }),
+    out: reviewNotesReply
+  }),
   assignment: request('workflow.assignment', {
     in: filledPath,
     out: v.object({ original: v.nullable(assignment), current: v.nullable(assignment) }),

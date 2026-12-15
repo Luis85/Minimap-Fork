@@ -15,6 +15,7 @@ import type { RootProblem } from '../../../shared/workflow/model'
 import { mergeTemplates, type TemplateFileOrigin } from '../../../shared/workflow/templates'
 import {
   saveWorkflowConfig,
+  createReviewNotes,
   storedWorkflowEntry,
   workflowDefaults,
   readTicketImage,
@@ -129,7 +130,10 @@ async function rootProblem(
 export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposable {
   const { files, appData, registry } = parts
   const environmentPathOf = environmentPathIn(registry)
+  const notes = createReviewNotes(appData)
   return router.area(workflow, {
+    reviewNotes: (path, sender) => notes.read(environmentPathOf(sender), path),
+    changeReviewNotes: ({ path, change }, sender) => notes.change(environmentPathOf(sender), path, change, 'human'),
     assignment: async (path, sender) => {
       const root = environmentPathOf(sender)
       const state = parts.board.state

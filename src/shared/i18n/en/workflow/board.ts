@@ -157,6 +157,15 @@ export const board: Pick<
     search: 'Search tickets',
     openOnly: 'Open only',
     layout: 'View',
+    reviewNoteStatus: {
+      draft: 'Draft',
+      open: 'Open',
+      handedOff: 'Handed over',
+      inProgress: 'In progress',
+      ready: 'Ready for review',
+      done: 'Done',
+      stale: 'outdated'
+    },
     layoutBoard: 'Board',
     layoutList: 'List',
     listLabel: 'Tickets as a list',
