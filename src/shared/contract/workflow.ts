@@ -265,6 +265,11 @@ export const workflow = {
     out: v.boolean()
   }),
   returnHistory: request('workflow.return-history', { in: filledEntry, out: returnHistory, reads: true }),
+  recheckFiles: request('workflow.recheck-files', {
+    in: v.object({ path: filledEntry, id: v.pipe(v.string(), v.uuid()), head: text(64) }),
+    out: v.nullable(v.array(v.string())),
+    reads: true
+  }),
   decide: request('workflow.decide', {
     in: v.object({
       path: filledEntry,

@@ -10,6 +10,7 @@ import { useExtraChanges } from './use-extra-changes'
 import { useTicketChanges } from './use-ticket-changes'
 import { useGuidedReview, withConfirmations } from './use-guided-review'
 import { useRepeatChecks } from './use-repeat-checks'
+import { useRecheck } from './use-recheck'
 
 type AssignmentView = Awaited<ReturnType<typeof api.workflow.assignment>>
 export function useReviewOverview(
@@ -47,11 +48,14 @@ export function useReviewOverview(
     () => props.ticket,
     () => (notesOpen() ? changes : undefined)
   )
+  const recheck = useRecheck(() => props.ticket, notes, changes)
   const extras = useExtraChanges(() => props.ticket, scope, changes, notes)
   const options = computed<ReviewOptions>(() => {
     const findings = [...(repeats.options.findings ?? [])]
     if (waiting.value || question.value) findings.push('question')
     if (extras.open.length) findings.push('unassigned')
+    if (recheck.ready.length || recheck.open.length) findings.push('correction')
+    if (recheck.unavailable || (recheck.latest && !recheck.files)) findings.push('unknown')
     return { ...repeats.options, findings }
   })
   const original = computed(() =>
@@ -62,5 +66,10 @@ export function useReviewOverview(
     const confirmed = withConfirmations(options.value, guide, props.ticket, changes.details?.head ?? null)
     return reviewOverview(props.ticket, changes.details ?? null, differences.value.length > 0, confirmed)
   })
-  return { scope, differences, model, changes, waiting, question, extras, notes, repeats, guide }
+  const shownScope = computed(() =>
+    scope.value?.original || !recheck.original
+      ? scope.value
+      : { original: recheck.original, current: scope.value?.current ?? null }
+  )
+  return { scope: shownScope, differences, model, changes, waiting, question, extras, notes, repeats, guide, recheck }
 }

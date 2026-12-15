@@ -61,6 +61,8 @@ function transition(
       return note.kind === 'draft' ? { ...next, kind: change.as } : undefined
     case 'withdraw':
       return note.kind === 'objection' ? { ...next, kind: 'note' } : undefined
+    case 'undoConfirm':
+      return note.status === 'done' ? { ...next, status: 'ready' } : undefined
     case 'begin':
     case 'confirm':
     case 'correct':
@@ -96,6 +98,8 @@ export function applyNoteChange(state: ReviewNotes, change: ReviewNoteChange): R
     return state
   }
   const notes = new Map(state.notes.map((note) => [note.id, note]))
+  if (change.kind === 'undoConfirm' && JSON.stringify(state.lastConfirmation) !== JSON.stringify(change.targets))
+    return { reason: 'changed' }
   for (const { id, version } of 'targets' in change ? change.targets : [change]) {
     const previous = notes.get(id)
     if (previous?.version !== version) return { reason: 'changed' }
@@ -106,6 +110,14 @@ export function applyNoteChange(state: ReviewNotes, change: ReviewNoteChange): R
       notes.set(id, next)
       record(state, next)
     }
+  }
+  if (change.kind === 'confirm') {
+    state.lastConfirmation = change.targets.map(({ id, version }) => ({ id, version: version + 1 }))
+  } else if (
+    change.kind === 'handoff' ||
+    state.lastConfirmation?.some(({ id, version }) => notes.get(id)?.version !== version)
+  ) {
+    delete state.lastConfirmation
   }
   return { ...state, notes: [...notes.values()] }
 }

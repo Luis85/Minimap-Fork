@@ -14,6 +14,9 @@ import { useWorkflowNavigationStore } from '../../stores/workflow-navigation'
 import TicketChanges from '../git-bar/TicketChanges.vue'
 import GuidedReview from './GuidedReview.vue'
 import ReviewAssignment from './ReviewAssignment.vue'
+import RecheckPanel from './RecheckPanel.vue'
+import type { ReviewNote } from '../../../../shared/workflow/review-notes'
+import { reviewFiles } from '../../git-bar/review-files'
 import ReviewCriteria from './ReviewCriteria.vue'
 import RepeatComparison from './RepeatComparison.vue'
 import ReviewExtras from './ReviewExtras.vue'
@@ -25,10 +28,8 @@ const terminals = useTerminalsStore()
 const t = useMessages()
 const words = computed(() => t.value.workflow.review)
 const tab = ref<'overview' | 'changes' | 'notes' | 'runbook'>('overview')
-const { scope, differences, changes, model, waiting, question, notes, extras, repeats, guide } = useReviewOverview(
-  props,
-  () => tab.value === 'notes'
-)
+const { scope, differences, changes, model, waiting, question, notes, extras, repeats, guide, recheck } =
+  useReviewOverview(props, () => tab.value === 'notes')
 const guideLabel = computed(() => {
   const labels = t.value.workflow.guide
   if (guide.active && !guide.paused) return labels.pause
@@ -102,6 +103,7 @@ const context = computed(() => ({
 }))
 const heading = useTemplateRef('heading')
 const assignment = useTemplateRef('assignment')
+const recheckPanel = useTemplateRef('recheckPanel')
 const content = useTemplateRef('content')
 const verified = useTemplateRef('verified')
 const review = useTemplateRef('review')
@@ -112,12 +114,43 @@ function showChanges() {
   tab.value = 'changes'
   void nextTick(() => changesTab.value?.focus())
 }
+function changedFile(path: string) {
+  if (changes.details) initial.value = reviewFiles(changes.details).find((file) => file.path === path)
+  showChanges()
+}
+async function inspectCorrection(note: ReviewNote) {
+  const { anchor } = note
+  if (anchor.kind === 'lines') {
+    chat.origin = { path: props.ticket.path, note, line: true }
+    return
+  }
+  if (anchor.kind === 'criterion' || anchor.kind === 'test') {
+    const index = props.ticket.criteria.findIndex((point, i) => '#' + (i + 1) + ' · ' + point.label === anchor.key)
+    if (index >= 0) {
+      if (model.value.verified.some((row) => row.index === index)) proofs()
+      await nextTick()
+      content.value?.querySelector<HTMLElement>('[data-criterion="' + index + '"]')?.focus()
+      return
+    }
+  }
+  if (anchor.kind === 'runbook') {
+    tab.value = 'runbook'
+    return
+  }
+  if (anchor.kind === 'ticket' && changes.details) {
+    showChanges()
+    return
+  }
+  chat.origin = { path: props.ticket.path, note, line: false }
+}
 type Group = ReviewOverview['groups'][number]
 function target(group: Group) {
+  if (group.reason === 'unknown' && recheck.latest && !recheck.files) return 'showRecheck'
   if (group.reason === 'unassigned' && extras.open.length) return 'inspectChanges'
   if (group.reason === 'changedScope' && scope.value?.original) return 'compare'
   if (group.reason === 'question' && question.value) return 'showQuestion'
   if (group.reason === 'question' && waiting.value) return 'showSession'
+  if (group.reason === 'correction' && recheck.latest) return 'showCorrection'
   if (group.reason === 'correction' && verdict.value) return 'showVerdict'
   if (group.reason === 'stale' && changes.details) return 'showState'
   if (group.reason === 'open' || group.reason === 'missing') return 'showCriteria'
@@ -136,6 +169,9 @@ function visit(group: Group) {
       return assignment.value?.compare()
     case 'showVerdict':
       return review.value?.focus()
+    case 'showRecheck':
+    case 'showCorrection':
+      return recheckPanel.value?.focus()
     case 'showState':
       comparing.value = true
       return nextTick(() => content.value?.querySelector<HTMLElement>('.repeat-comparison')?.focus())
@@ -216,6 +252,14 @@ function proofs() {
     </GuidedReview>
     <div v-else-if="tab === 'overview'" class="body">
       <div class="review-content" ref="content">
+        <RecheckPanel
+          ref="recheckPanel"
+          :state="recheck"
+          :model="model"
+          :head="changes.details?.head ?? null"
+          @inspect="inspectCorrection"
+          @file="changedFile"
+        />
         <div class="review-context">
           <ReviewAssignment ref="assignment" :ticket="ticket" :scope="scope" :differences="differences" />
           <section
