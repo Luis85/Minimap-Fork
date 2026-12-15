@@ -62,7 +62,7 @@ function inspect(group: Group) {
   emit('inspect', group.rows[0]?.index)
 }
 function visit(group: Group) {
-  visits[target(group)](group)
+  return visits[target(group)](group)
 }
 </script>
 <template>
