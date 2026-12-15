@@ -1,0 +1,99 @@
+import { it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { mkdtemp, realpath, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { routeHarness } from '@tests/support/route-harness'
+import { fakePage } from '@tests/fakes/page'
+import { environmentFiles } from '@src/main/adapters/node-files/text-files'
+import { absolutePath, type AbsolutePath } from '@src/shared/brands'
+import { WindowScope } from '@src/main/page/window-scope'
+import type { Page } from '@src/main/ports/page'
+import { ideation } from '@src/shared/contract/ideation'
+import { routeIdeation } from '@src/main/ipc/routes/ideation'
+
+let root: AbsolutePath
+beforeEach(async () => {
+  root = absolutePath(await realpath(await mkdtemp(join(tmpdir(), 'minimap-ideation-'))))
+})
+afterEach(async () => {
+  await rm(root, { recursive: true, force: true })
+})
+const request = { idea: 'Bei einem Buch die gelesene Seite markieren', research: true }
+function setup() {
+  const page = fakePage(7)
+  const other = fakePage(8)
+  const scope = new WindowScope(vi.fn())
+  const foreign = new WindowScope(vi.fn())
+  const dialog = vi.fn(async () => 1)
+  const env = { path: root, name: 'Test' }
+  const { call } = routeHarness<Page>((router) =>
+    routeIdeation(router, {
+      registry: { environmentOf: () => env },
+      scopeOf: (p) => (p.id === page.id ? scope : foreign),
+      files: environmentFiles,
+      lease: async (_, action) => action(),
+      dialog: { message: dialog },
+      provider: {
+        id: 'local',
+        authStatus: async () => 'signed-in',
+        turns: {
+          async *startTurn(input) {
+            yield { kind: 'session-bound', sessionId: input.session.id }
+            const body =
+              input.agentId === 'studio-research'
+                ? 'ungültig'
+                : '<!doctype html><html><head><meta charset="utf-8"></head><body><button id="read">Lesen</button><script>read.onclick=()=>read.textContent="Gelesen"</script></body></html>'
+            yield { kind: 'result', decision: { kind: 'reply', body } }
+          }
+        }
+      }
+    })
+  )
+  const start = async (research = true) => {
+    const job = await call(ideation.start, { ...request, research }, page)
+    if ('reason' in job) throw new Error(job.reason)
+    return job
+  }
+  return { call, page, other, scope, dialog, env, start }
+}
+
+it('einmalige Freigabe je Fenster, kein zweiter Start und kein Blockieren durch eine kaputte Recherche', async () => {
+  const { call, page, other, dialog, start } = setup()
+  const job = await start()
+  expect(dialog).toHaveBeenCalledOnce()
+  expect(await call(ideation.generate, job, other)).toHaveProperty('reason')
+  const [version, analysis, duplicate] = await Promise.all([
+    call(ideation.generate, job, page),
+    call(ideation.research, job, page),
+    call(ideation.generate, job, page)
+  ])
+  expect(duplicate).toHaveProperty('reason')
+  expect(analysis).toEqual({ reason: 'invalid' })
+  expect(version).toMatchObject({ idea: request.idea })
+  expect(await call(ideation.history, undefined, page)).toEqual({ versions: [version] })
+  expect(await call(ideation.research, job, page)).toHaveProperty('reason')
+})
+
+it('verweigert Starts ohne Freigabe und ungültige Zuordnungen vor einem Modellaufruf', async () => {
+  const { call, page, dialog } = setup()
+  dialog.mockResolvedValueOnce(0)
+  expect(await call(ideation.start, request, page)).toEqual({ reason: 'denied' })
+  expect(await call(ideation.start, { ...request, feedback: 'Anders' }, page)).toEqual({ reason: 'invalid' })
+  expect(dialog).toHaveBeenCalledOnce()
+})
+
+it('bindet die Zustimmung an die Umgebung und den Lebenszyklus des Fensters', async () => {
+  const { call, page, dialog, scope, env, start } = setup()
+  const job = await start(false)
+  expect(await call(ideation.research, job, page)).toHaveProperty('reason')
+  await call(ideation.cancel, job, page)
+  expect(await call(ideation.generate, job, page)).toHaveProperty('reason')
+  const old = await start()
+  env.path = absolutePath('/anderer-ordner')
+  expect(await call(ideation.generate, old, page)).toHaveProperty('reason')
+  dialog.mockImplementationOnce(async () => {
+    scope.dispose()
+    return 1
+  })
+  expect(await call(ideation.start, request, page)).toHaveProperty('reason')
+})

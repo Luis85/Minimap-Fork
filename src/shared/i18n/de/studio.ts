@@ -8,6 +8,14 @@ import type { StudioRefusal } from '../../studio/studio-refusal'
 import type { ApprovalEnd, ApproveReason, CHECK_OFF_REASONS, CheckScope } from '../../studio/check-tab'
 
 export const studio = {
+  ideaConsent: {
+    generate: 'Clickdummy erstellen?',
+    both: 'Clickdummy und Recherche starten?',
+    detail:
+      'Der KI-Anbieter erhält die Idee und bei Änderungen den gewählten Entwurf mit Feedback. Er darf Projektdateien lesen. Pro Aufgabe startet eine eigene Sitzung. Es können Kosten entstehen. Minimap speichert Idee, Feedback und HTML unter .minimap/studio/ideas/ und öffnet die Seite im Studio.',
+    allow: 'Einmal erlauben',
+    cancel: 'Abbrechen'
+  },
   heading: 'Prototypen',
   add: 'Prototyp hinzufügen',
   empty: 'Keine Prototypen',

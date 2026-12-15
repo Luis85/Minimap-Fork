@@ -1,6 +1,14 @@
 import type { StudioMessages } from '../de/studio'
 
 export const studio: StudioMessages = {
+  ideaConsent: {
+    generate: 'Create a prototype?',
+    both: 'Start prototyping and research?',
+    detail:
+      'The AI provider receives the idea and, for revisions, the selected draft and feedback. It can read project files. Each task starts a separate session. Charges may apply. Minimap saves the idea, feedback and HTML in .minimap/studio/ideas/ and opens the page in Studio.',
+    allow: 'Allow once',
+    cancel: 'Cancel'
+  },
   heading: 'Prototypes',
   add: 'Add prototype',
   empty: 'No prototypes',
