@@ -12,6 +12,10 @@ Der Pfeil neben dem Namen öffnet die Actor-Auswahl. Ein Haken zeigt, wer das n�
 
 Sende „Ich möchte aus Interviewnotizen erkennen, welche Probleme bei mehreren Kunden auftauchen.“ Wähle „Ähnliche Aussagen gruppieren“ und „Originalzitate vergleichen“. Ergänze im Composer „Auch Widersprüche zeigen“. Erst nach dem Senden erscheint die Kombination unter „Richtung“. Der Actor fragt nach zwei schwer einzuordnenden Aussagen. Korrigiere rechts die Formulierung und vergleiche sie mit dem Gespräch. Die Vorschläge und Rückfragen sind für ausgewählte Beispiele vorformuliert.
 
+## Eigeninitiative ausprobieren
+
+Öffne die [Actor-Bibliothek](clickdummy.html#actors), wähle einen Actor und speichere seine „Eigeninitiative im Interview“. Sende in der Ideation beispielsweise „Ich möchte spontane Ideen schnell festhalten. Vor dem Speichern ist eine Pflichtkategorie erforderlich.“ Wechsle die Stufe und öffne das Interview erneut. Vergleiche den Hinweis am Entwurf und die unveränderte Frage im Chat. „Im Chat vertiefen“ öffnet die Abwägung. Für einen zweiten Fall probiere „Jeder Scan soll nur einmal zählen.“
+
 ## Auf eine Änderung reagieren
 
 Antworte auf die Frage zur Zielgruppe mit „Produktteam“. Beginne eine Antwort zum gewünschten Ergebnis. Ändere rechts die Zielgruppe zu „Support-Mitarbeitende im Kundengespräch“ und verlasse das Feld. Wähle am Hinweis „Im Chat vertiefen“. Sende deine angefangene Antwort. Antworte auf die Rückfrage mit „Einen ähnlichen Fall öffnen“. Rechts kannst du den Vorschlag zum gewünschten Ergebnis bearbeiten, übernehmen oder verwerfen.

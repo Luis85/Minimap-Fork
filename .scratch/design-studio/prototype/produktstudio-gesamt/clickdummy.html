@@ -3031,6 +3031,11 @@ h2 {
 #work .editHint [data-act^="deepen"]{color:var(--accent)}
 #work .proposalNote{margin-top:16px}
 #work #suggestionText{display:block;width:100%;margin:8px 0;field-sizing:content;line-height:1.5}
+#work .signalNote{margin:18px 0}
+#work .signalNote p{line-height:1.55;margin:5px 0 10px}
+#work .trade{display:grid;gap:2px;margin:10px 0}
+#work .trade span{color:var(--muted)}
+#work .signalNote [data-act=discussSignal]{color:var(--accent)}
 #work .actorPick:focus-visible{outline:2px solid var(--accent)}
 #center #work .launch .talkInput {border:1px solid var(--composer-edge);border-radius:var(--composer-radius);background:var(--composer-background)}
 #center #work .launch .talkInput .button{background:var(--composer-control);color:var(--text);border-color:var(--composer-edge)}
@@ -6134,6 +6139,8 @@ const workspace = ((root) => {
       Array.isArray(t.turns) &&
       t.turns.length > 0 &&
       t.turns.every((x) => typeof x.q === 'string' && typeof x.answer === 'string') &&
+      (t.signal === undefined || Object.hasOwn(signals,t.signal)) &&
+      (t.seen === undefined || strings(t.seen)) &&
       (t.edits === undefined || validValues(t.edits)) &&
       [t.deep,t.queued].every(k=>k===undefined || Object.hasOwn(promptsByEdit,k)) &&
       (!t.suggestion || (Object.hasOwn(promptsByEdit,t.suggestion.key) && typeof t.suggestion.text === 'string')) &&
@@ -6221,6 +6228,7 @@ const workspace = ((root) => {
       unsent: '',
       feature: null,
       outputs: [],
+      initiative: levelAt(l.interviewer),
       actor: l.interviewer,
       speaker: interviewer().name,
       role: interviewer().role,
@@ -6260,6 +6268,117 @@ const workspace = ((root) => {
   }
   // Die Auswahl gilt für das nächste Interview. Das Board hat eine eigene Besetzung.
   const preference = 'minimap.studio.interviewer.v1:' + location.pathname + ':' + projects[project]
+  // Festgelegte Beispiele für die lokale Simulation, keine Modellaufrufe.
+  const signals = {
+    capture: {
+      type:'conflict', title:'Sofort notieren oder zuerst einordnen?',
+      text:'Eine Pflichtkategorie vor dem Speichern unterbricht das schnelle Festhalten.',
+      ask:'Was ist in diesem Moment wichtiger – die Idee sofort zu sichern oder sie gleich einzuordnen?',
+      choices:['Sofort sichern, später einordnen','Kategorie automatisch vorschlagen','Kategorie vor dem Speichern auswählen']
+    },
+    privacy: {
+      type:'conflict', title:'Wem dürfen die Originalnotizen vorliegen?',
+      text:'Die Notizen sollen lokal bleiben. Wenn das Team dieselben Originale öffnen kann, brauchen wir eine klare Freigabe.',
+      ask:'Welchen Teil darf eine zweite Person sehen?',
+      choices:['Nur Erkenntnisse teilen','Einzelne Zitate freigeben','Zugriff auf Originale ausdrücklich erlauben']
+    },
+    blindScan: {
+      type:'blind', title:'Absicht oder doppelter Scan?',
+      text:'Zwei Scans können auch zwei gleiche Artikel bedeuten. Eine pauschale Sperre könnte den zweiten Artikel unterschlagen.',
+      ask:'Wie soll jemand zwei gleiche Artikel direkt hintereinander buchen?',
+      choices:['Menge bestätigen','Zweiten Scan rückgängig machen können','Zwei Artikel explizit auswählen']
+    },
+    blindResearch: {
+      type:'blind', title:'Viele Aussagen oder viele Menschen?',
+      text:'Eine Person kann dasselbe Problem mehrmals nennen. Das kann die Gewichtung verzerren.',
+      ask:'Was soll als unabhängige Beobachtung zählen?',
+      choices:['Pro Person einmal zählen','Pro Gespräch einmal zählen','Erwähnungen und Personen getrennt zeigen']
+    },
+    alternate: {
+      type:'alternative', title:'Entwurf erhalten, ohne den Wechsel zu stoppen',
+      text:'Eine Rückfrage ist eine Möglichkeit. Du könntest die Änderung auch im Hintergrund erhalten und später entscheiden.',
+      ask:'Welchen Weg möchtest du zuerst durchspielen?',
+      choices:['Lokal zwischenspeichern','Beim Wechsel nachfragen','Letzten Stand beim Zurückkehren anbieten']
+    }
+  }
+  function detectSignal(values) {
+    const text = Object.values(values).join(' ')
+    if (/schnell|sofort|spontan|ohne (?:unterbrechung|umweg)|direkt festhalten/i.test(text) &&
+      /pflichtkategorie|kategorie.{0,30}(?:pflicht|zwingend|erforderlich)|(?:muss|zuerst|vor dem speichern).{0,45}kategorie/i.test(text) &&
+      !/keine? pflichtkategorie|kategorie (?:ist )?optional/i.test(text)) return 'capture'
+    if (/lokal|privat/i.test(text) && /(?:rohnotizen|originalnotizen|originale).{0,36}(?:teilen|team|freigeben)|team.{0,40}(?:rohnotizen|originalnotizen|originale)/i.test(text)) return 'privacy'
+    if (/scan/i.test(text) && /doppelt|zweimal|einmal|duplikat/i.test(text)) return 'blindScan'
+    if (/interview|feedback/i.test(text) && /zähl|häufig|gewichten|priorisier/i.test(text)) return 'blindResearch'
+    if (/datei|entwurf/i.test(text) && /wechsel|verlassen/i.test(text)) return 'alternate'
+    return ''
+  }
+  const levelNames = ['Auf Nachfrage','Hinweise am Entwurf','Aktiv im Gespräch']
+  const actorStore = preference + ':initiative'
+  function actorLevels() {
+    try {
+      const levels = JSON.parse(localStorage.getItem(actorStore) || '{}')
+      return levels && typeof levels === 'object' && !Array.isArray(levels) ? levels : {}
+    } catch { return {} }
+  }
+  function actorKey(index) {
+    return index < 3 ? String(index) : 'actor:' + S.actors[index]?.name
+  }
+  function levelAt(index) {
+    const value = S.actors[index]?.initiative ?? actorLevels()[actorKey(index)]
+    return [0,1,2].includes(value) ? value : [2,2,1][index] ?? 1
+  }
+  function rememberLevel(index) {
+    try {
+      localStorage.setItem(actorStore,JSON.stringify({...actorLevels(), [actorKey(index)]:levelAt(index)}))
+      return true
+    } catch { return false }
+  }
+  function signalFor(t) {
+    const id = detectSignal(t.values)
+    return id && !t.seen?.includes(id) && !t.deep && !t.queued && !t.suggestion && !t.signal ? id : ''
+  }
+  function startSignal(t,id) {
+    const s = signals[id]
+    t.signal = id
+    t.asked = s.text + '\n\n' + s.ask
+    t.seen = [...(t.seen || []),id]
+    delete t.deferSignal
+    delete t.requested
+  }
+  const tradeoffs = {
+    capture:[['Kein zusätzlicher Schritt','Nachsortieren nötig'],['Wenig Aufwand bei der Eingabe','Falsche Zuordnung möglich'],['Sofort einsortiert','Unterbricht den Gedanken']],
+    privacy:[['Rohdaten bleiben lokal','Weniger Kontext'],['Aussagen sind nachvollziehbar','Zitate müssen geprüft werden'],['Voller Kontext','Mehr Menschen sehen die Rohdaten']],
+    blindScan:[['Eindeutige Stückzahl','Zusätzliche Eingabe'],['Schneller Durchlauf','Fehler müssen auffallen'],['Klarer Sonderfall','Weitere Bedienaktion']],
+    blindResearch:[['Keine Mehrfachzählung','Wiederholung geht verloren'],['Gesprächskontext bleibt sichtbar','Eine Person kann mehrfach zählen'],['Beide Sichtweisen bleiben erhalten','Mehr Zahlen zum Einordnen']],
+    alternate:[['Wechsel ohne Unterbrechung','Lokale Kopie bleibt zurück'],['Explizite Entscheidung','Unterbricht den Wechsel'],['Rückkehr ist einfach','Stand muss geprüft werden']]
+  }
+  function initiativeOf(t) {
+    return S.actors[t.actor] ? levelAt(t.actor) : t.initiative ?? 1
+  }
+  function alternatives(id) {
+    return signals[id].choices.map((choice,i) => {
+      const [pro,con] = tradeoffs[id][i]
+      return `<div class="trade"><b>${choice}</b><span>+ ${pro}</span><span>− ${con}</span></div>`
+    }).join('')
+  }
+  function signalNote(t) {
+    const id = signalFor(t)
+    if (!id || !(t.requested === id || initiativeOf(t) > 0 || t.deferSignal === id)) return ''
+    const s = signals[id]
+    return `<div class="editHint signalNote"><div>${face(t.actor)}<b>${esc(t.speaker)}</b> · ${{conflict:'Zielkonflikt',blind:'Offene Perspektive',alternative:'Alternative'}[s.type]}</div>
+      <strong>${s.title}</strong><p>${s.text}</p>
+      ${initiativeOf(t) === 2 ? alternatives(id) : ''}
+      ${button('discussSignal',t.deferSignal ? 'Vormerkung aufheben' : t.unsent.trim() ? 'Nach Antwort vertiefen' : 'Im Chat vertiefen','','quiet',false)}${button('dismissSignal','Ausblenden')}</div>`
+  }
+  function finishSignal(t,answer) {
+    t.turns.push({q:t.asked,answer,key:'direction'})
+    t.suggestion = {key:'direction',text:answer}
+    t.unsent = ''
+    t.exploring = false
+    delete t.signal
+    delete t.asked
+    freshSection = 'suggestion'
+  }
   function interviewer() {
     return S.actors[S.lab.interviewer]
   }
@@ -6479,6 +6598,8 @@ const workspace = ((root) => {
 
   function question(t) {
     if (t.exploring) return opening(t).question
+    if (t.q === 1 && detectSignal(t.values) === 'capture')
+      return 'Was hat dich beim letzten spontanen Einfall davon abgehalten, ihn gleich zu notieren?'
     if (t.q === 4 && /support|kundengespräch/i.test(t.values.audience || ''))
       return 'Wie geht der Support heute vor, wenn im Gespräch ein ähnlicher Fall auftaucht?'
     const general = prompts[t.q]?.[2]
@@ -6536,12 +6657,12 @@ const workspace = ((root) => {
     delete t.edits[key]
   }
   function editHint(t,key) {
-    if (!promptsByEdit[key] || !t.values[key]?.trim() || !t.edits?.[key]) return ''
+    if ((!initiativeOf(t) && !t.showEdits) || !promptsByEdit[key] || !t.values[key]?.trim() || !t.edits?.[key]) return ''
     const compact = text => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'')
     if (compact(t.values[key]) === compact(t.edits[key]) || t.suggestion?.key === key) return ''
     const queued = t.queued === key
     return `<div class="editHint"><div>${face(t.actor)}<b>${esc(t.speaker)}</b> ${queued ? 'Nach deiner Antwort' : promptsByEdit[key][0]}</div>
-      ${queued ? '' : button('deepen:'+key,'Im Chat vertiefen','','quiet',!!t.deep || !!t.queued || !!t.suggestion)}
+      ${queued ? '' : button('deepen:'+key,'Im Chat vertiefen','','quiet',!!t.deep || !!t.queued || !!t.suggestion || !!t.signal || !!t.deferSignal)}
       ${button('dismissEdit:'+key,queued ? 'Vormerkung aufheben' : 'Ausblenden')}</div>`
   }
   function updateHint(t,el) {
@@ -6580,6 +6701,11 @@ const workspace = ((root) => {
     const t = currentTalk(),
       answer = raw.trim()
     if (!answer) return
+    if (!initiativeOf(t)) {
+      delete t.showEdits
+      delete t.requested
+    }
+    if (t.signal) return finishSignal(t,answer)
     if (t.deep) return finishFollowUp(t,answer)
     const key = t.exploring ? 'direction' : prompts[t.q]?.[0] || 'extra'
     freshSection = key
@@ -6592,6 +6718,8 @@ const workspace = ((root) => {
     t.exploring = key === 'idea'
     nextTopic(t)
     if (t.queued && t.values[t.queued]?.trim()) beginFollowUp(t,t.queued)
+    if (t.deferSignal && signalFor(t) === t.deferSignal) startSignal(t,t.deferSignal)
+    else delete t.deferSignal
   }
   function talkNav(t) {
     return (
@@ -6605,6 +6733,8 @@ const workspace = ((root) => {
     )
   }
   function proposal(idea) {
+    if (detectSignal({idea}) === 'capture' || /spontane ideen|ideen? .*(festhalten|sammeln)/i.test(idea))
+      return ['Ideen im Arbeitsfluss festhalten', 'Vielleicht gehen Ideen verloren, weil du dafür die aktuelle Aufgabe unterbrechen musst.', ['Direkt notieren', 'Kontext übernehmen', 'Später sortieren']]
     if (/interview|persona|research|kundenfeedback/i.test(idea))
       return ['Muster in Interviewnotizen', 'Vielleicht liegt die Schwierigkeit darin, wiederkehrende Probleme über mehrere Gespräche hinweg zu erkennen.', ['Ähnliche Aussagen gruppieren', 'Betroffene Kunden zählen', 'Originalzitate vergleichen']]
     if (/scan|buchung|lager|artikel/i.test(idea))
@@ -6613,8 +6743,6 @@ const workspace = ((root) => {
       return ['Entwürfe beim Wechsel schützen', 'Vielleicht fehlt beim Wechsel die Gewissheit, dass die letzte Änderung erhalten bleibt.', ['Automatisch sichern', 'Vor dem Wechsel nachfragen', 'Entwurf wiederherstellen']]
     if (/team|ticket|zuweis/i.test(idea))
       return ['Arbeit im Team abstimmen', 'Vielleicht beginnen zwei Personen dieselbe Aufgabe, weil nicht sichtbar ist, wer schon daran arbeitet.', ['Zuständigkeit anzeigen', 'Aktivität sichtbar machen', 'Übergabe vereinfachen']]
-    if (/ideen? .*sammeln|spontane ideen/i.test(idea))
-      return ['Ideen im Arbeitsfluss festhalten', 'Vielleicht gehen Ideen verloren, weil du dafür die aktuelle Aufgabe unterbrechen musst.', ['Direkt notieren', 'Kontext übernehmen', 'Später sortieren']]
     return ['', 'Vielleicht steckt hinter deiner Idee ein Umweg, den du heute immer wieder in Kauf nimmst.', ['Den heutigen Ablauf vereinfachen', 'Fehler vermeiden', 'Mehr Überblick gewinnen']]
   }
   function opening(t) {
@@ -6624,6 +6752,13 @@ const workspace = ((root) => {
   }
   let freshSection = ''
   const draftFields = [prompts[0], ['direction', 'Richtung'], ...prompts.slice(1), ['extra', 'Ergänzungen']]
+  function refreshSignal(t) {
+    const box = $('#signalPlace')
+    if (box) box.innerHTML = signalNote(t)
+  }
+  function interviewOptions(t) {
+    return t.signal ? signals[t.signal].choices : t.exploring && !t.deep ? opening(t).choices : []
+  }
   function draftDocument(t) {
     const field = ([k,label]) => `<label class="draftPart ${freshSection === k ? 'recentEdit' : ''}"><span>${label}</span>
       <textarea class="summaryField" data-key="${k}" rows="1" placeholder="Ergänzen …">${esc(t.values[k] || '')}</textarea></label>`
@@ -6634,8 +6769,9 @@ const workspace = ((root) => {
         const k = part[0]
         return (k === 'idea' || t.values[k]?.trim() ? field(part) + editHint(t,k) : '') + proposalNote(t,k)
       }).join('')}
+      <div id="signalPlace">${signalNote(t)}</div>
       ${missing.length ? '<details class="addSection"><summary>Abschnitt ergänzen</summary>' + missing.map(([k,label])=>button('addSection:'+k,label)).join('') + '</details>' : ''}</div>
-      <div class="talkFoot stack">${button('reviewResearch','Feature Research starten','','',!t.values.idea?.trim() || !!t.unsent.trim())}
+      <div class="talkFoot stack">${!initiativeOf(t) ? button('checkDraft',t.speaker+' um Einschätzung bitten','','quiet',!!t.deep || !!t.signal || !!t.suggestion || !!t.queued) : ''}${button('reviewResearch','Feature Research starten','','',!t.values.idea?.trim() || !!t.unsent.trim())}
       ${t.outputs.length ? button('studyResult','Zur letzten Research') : ''}</div></aside>`
   }
   function talkView() {
@@ -6644,13 +6780,14 @@ const workspace = ((root) => {
     const reply = (text) => `<div class="actorReply">${face(t.actor)}<div><b>${esc(t.speaker)}</b><p>${esc(text)}</p></div></div>`
     const transcript = t.turns.map((turn,i) =>
       (i ? reply(turn.q) : '') + '<p class="myReply">' + esc(turn.answer) + '</p>').join('')
-    const options = t.exploring && !t.deep ? '<div class="directions">' + opening(t).choices.map((choice,i) =>
+    const choices = interviewOptions(t)
+    const options = choices.length ? '<div class="directions">' + choices.map((choice,i) =>
       `<button type="button" aria-pressed="${t.unsent.split('\n').includes(choice)}" data-act="direction:${i}">${glyph('check')}${esc(choice)}</button>`
     ).join('') + '</div>' : ''
     return talkNav(t) + `<main class="conversation">
       <section class="talkArea"><div id="transcriptLog" class="dialogScroll">${transcript}${reply(t.asked)}${options}</div>
-      <form id="interviewForm" class="talkInput"><textarea id="talkText" rows="3" maxlength="4000" aria-label="Antwort an den Actor" placeholder="${t.exploring && !t.deep ? 'Richtungen kombinieren oder selbst antworten …' : 'Deine Antwort …'}">${esc(t.unsent)}</textarea>
-      <div class="row wrap">${t.deep || t.q < prompts.length ? button('skip','Frage offenlassen','','quiet',!!t.unsent.trim()) : ''}
+      <form id="interviewForm" class="talkInput"><textarea id="talkText" rows="3" maxlength="4000" aria-label="Antwort an den Actor" placeholder="${choices.length ? 'Richtungen kombinieren oder selbst antworten …' : 'Deine Antwort …'}">${esc(t.unsent)}</textarea>
+      <div class="row wrap">${t.signal || t.deep || t.q < prompts.length ? button('skip','Frage offenlassen','','quiet',!!t.unsent.trim()) : ''}
       <div class="spacer"></div><button class="button" aria-label="Antwort senden">${icon('send')} Senden</button></div></form></section>
       ${draftDocument(t)}</main>`
   }
@@ -6874,6 +7011,7 @@ const workspace = ((root) => {
     )
   }
   function patternOf(text) {
+    if (detectSignal({idea:text}) === 'capture' || /spontane ideen|ideen? .*(festhalten|sammeln)/i.test(text)) return 2
     return /scan|buchung|wareneingang|lager|artikel/i.test(text)
       ? 3
       : /datei|entwurf|speicher/i.test(text)
@@ -6915,7 +7053,7 @@ const workspace = ((root) => {
         break
       case 'direction': {
         const input = $('#talkText')
-        const choice = opening(t).choices[+arg]
+        const choice = interviewOptions(t)[+arg]
         const lines = input.value.split('\n')
         const updated = lines.includes(choice) ? lines.filter(line => line !== choice).join('\n') : [input.value, choice].filter(Boolean).join('\n')
         if (updated.length > input.maxLength) return true
@@ -6934,6 +7072,38 @@ const workspace = ((root) => {
         if (!menu.querySelector('button')) menu.hidden = true
         return true
       }
+      case 'checkDraft': {
+        t.requested = detectSignal(t.values)
+        t.showEdits = true
+        root.querySelectorAll('.draftPart textarea').forEach(el => updateHint(t,el))
+        const hint = root.querySelector('.editHint:not(.proposalNote)')
+        if (!t.requested && hint) {
+          hint.scrollIntoView({block:'center'})
+          saveTalks()
+          return true
+        }
+        if (!t.requested) {
+          tell('In diesem Beispiel ist mir kein weiterer Konflikt aufgefallen.')
+          return true
+        }
+        t.seen = (t.seen || []).filter(item => item !== t.requested)
+        refreshSignal(t)
+        saveTalks()
+        $('#signalPlace').scrollIntoView({block:'center'})
+        return true
+      }
+      case 'dismissSignal':
+        t.seen = [...(t.seen || []),signalFor(t)]
+        delete t.deferSignal
+        delete t.requested
+        refreshSignal(t)
+        saveTalks()
+        return true
+      case 'discussSignal':
+        if (t.deferSignal) delete t.deferSignal
+        else if (t.unsent.trim()) t.deferSignal = signalFor(t)
+        else startSignal(t,signalFor(t))
+        break
       case 'deepen':
         if (t.unsent.trim()) t.queued = arg
         else beginFollowUp(t,arg)
@@ -6959,6 +7129,10 @@ const workspace = ((root) => {
         break
       case 'skip':
         delete t.asked
+        if (t.signal) {
+          delete t.signal
+          break
+        }
         if (t.deep) {
           delete t.deep
           break
@@ -7097,13 +7271,21 @@ const workspace = ((root) => {
     if (el.id === 'talkText') {
       t.unsent = el.value
       root.querySelectorAll('.directions button').forEach((btn,i) =>
-        btn.setAttribute('aria-pressed',String(t.unsent.split('\n').includes(opening(t).choices[i]))))
+        btn.setAttribute('aria-pressed',String(t.unsent.split('\n').includes(interviewOptions(t)[i]))))
+    }
+    if (el.id === 'talkText') {
+      const action = $('[data-act=discussSignal]')
+      if (action && !t.deferSignal) action.textContent = t.unsent.trim() ? 'Nach Antwort vertiefen' : 'Im Chat vertiefen'
     }
     if (el.id === 'suggestionText') {
       t.suggestion.text = el.value
       $('[data-act=acceptEdit]').disabled = !el.value.trim()
     }
     if (el.dataset.key) {
+      if (!initiativeOf(t)) {
+        delete t.showEdits
+        delete t.requested
+      }
       const key = el.dataset.key
       if (promptsByEdit[key] && t.suggestion?.key !== key) {
         t.edits ??= {}
@@ -7126,8 +7308,16 @@ const workspace = ((root) => {
   root.addEventListener('change', (e) => {
     const el = e.target,
       t = currentTalk()
+    if (el.name === 'initiative') $('#initiativeHelp').textContent = initiativeHelp[+el.value]
     if (!t) return
-    if (el.dataset.key) updateHint(t,el)
+    if (el.dataset.key) {
+      if (!initiativeOf(t)) root.querySelectorAll('.editHint:not(.proposalNote):not(.signalNote)').forEach(note=>note.remove())
+      updateHint(t,el)
+      if (t.deferSignal !== detectSignal(t.values)) delete t.deferSignal
+      if (t.requested !== detectSignal(t.values)) delete t.requested
+      refreshSignal(t)
+      saveTalks()
+    }
     if (el.dataset.use !== undefined) t.outputs[t.result].checks[+el.dataset.use] = el.checked
     if (el.id === 'skillKind') t.outputs[t.result].kind = +el.value
     if (el.id === 'researchRound') {
@@ -7542,6 +7732,11 @@ const workspace = ((root) => {
     }
   }
 
+  const initiativeHelp = [
+    'Prüft den Entwurf erst auf deine Nachfrage.',
+    'Zeigt mögliche Zielkonflikte und offene Perspektiven direkt im Entwurf.',
+    'Zeigt im Entwurf zusätzlich Alternativen mit Vor- und Nachteilen. Du startest das Gespräch.'
+  ]
   function library() {
     const a = S.actors[S.edit]
     return (
@@ -7561,7 +7756,10 @@ const workspace = ((root) => {
       esc(a.role) +
       '"></label></div><label>Persönlichkeit<select name="person">' +
       options(profiles, a.person) +
-      '</select></label><div class="cols"><label>Zusammenarbeit<select name="mode">' +
+      '</select></label><label>Eigeninitiative im Interview<select name="initiative" aria-describedby="initiativeHelp">' +
+      options(levelNames,levelAt(S.edit)) +
+      '</select></label><small id="initiativeHelp">' + initiativeHelp[levelAt(S.edit)] +
+      '</small><div class="cols"><label>Zusammenarbeit am Whiteboard<select name="mode">' +
       options(modes, a.mode) +
       '</select></label><label>Präsenz<select name="look">' +
       options(looks, a.look) +
@@ -8346,7 +8544,8 @@ const workspace = ((root) => {
     if (!form.reportValidity()) return
     const d = Object.fromEntries(new FormData(form))
     if (!d.name.trim() || !d.role.trim()) return
-    Object.assign(S.actors[S.edit], { ...d, person: +d.person, look: +d.look, mode: +d.mode })
+    Object.assign(S.actors[S.edit], { ...d, person: +d.person, look: +d.look, mode: +d.mode, initiative:+d.initiative })
+    const stored = rememberLevel(S.edit)
     log('Actor-Profil · ' + d.name)
     if (join) {
       S.active = S.edit
@@ -8354,7 +8553,7 @@ const workspace = ((root) => {
       S.view = 'board'
     }
     redraw(true)
-    tell(join ? d.name + ' am Board' : 'Profil gespeichert')
+    tell(!stored ? 'Eigeninitiative nur in diesem Tab geändert' : join ? d.name + ' am Board' : 'Profil gespeichert')
   }
   function pick(id, multi) {
     S.pick = multi ? (S.pick.includes(id) ? S.pick.filter((v) => v !== id) : [...S.pick, id]) : [id]

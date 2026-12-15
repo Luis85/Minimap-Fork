@@ -16,6 +16,20 @@ Der angezeigte Wortlaut einer Frage bleibt erhalten. Änderungen am Dokument gel
 
 Die Antwort auf die Vertiefung bleibt im Gespräch. Der Actor bietet am Zielabschnitt eine bearbeitbare Ergänzung an. Die Person übernimmt sie ausdrücklich oder verwirft sie. Bis dahin bleibt sie außerhalb des Research-Auftrags. Zwischenzeitliche Änderungen am Zielabschnitt bleiben beim Übernehmen erhalten. Das Beispiel erlaubt eine Vertiefung mit offenem Vorschlag zur Zeit.
 
+## Eigeninitiative je Actor
+
+Die Actor-Bibliothek trennt die Eigeninitiative im Interview vom Modus am Whiteboard. Die Einstellung wirkt auch beim Fortsetzen eines Interviews. Im Clickdummy ist sie je Beispielprojekt lokal gespeichert.
+
+| Stufe | Verhalten |
+|---|---|
+| Auf Nachfrage | Erst „Um Einschätzung bitten“ zeigt Hinweise. |
+| Hinweise am Entwurf | Der Actor benennt am Dokument einen möglichen Widerspruch, eine fehlende Perspektive oder einen anderen Lösungsweg. |
+| Aktiv im Gespräch | Der Hinweis enthält zusätzlich konkrete Alternativen mit Vor- und Nachteilen. |
+
+Alle Stufen lassen die laufende Frage stehen. Die Person blendet den Hinweis aus oder öffnet ihn im Chat. Bei einer begonnenen Antwort kann sie die Vertiefung vormerken. Eine Entscheidung wird zur bearbeitbaren Ergänzung der Richtung. Nur die Übernahme verändert den Entwurf.
+
+Der Clickdummy zeigt jeweils einen regelbasierten Befund. Er deckt die schnelle Erfassung mit Pflichtkategorie, die Weitergabe lokaler Originalnotizen, wiederholte Scans, die Häufigkeit von Interviewaussagen und den Wechsel einer Datei ab. Diese Beispiele ersetzen keine semantische Prüfung.
+
 ## Fachliche Grenzen
 
 | Zustand | Was existiert? | Was löst den Übergang aus? |
