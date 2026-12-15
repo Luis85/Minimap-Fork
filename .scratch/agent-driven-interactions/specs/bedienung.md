@@ -8,6 +8,10 @@ Der Sessionreiter „Interaktion“ zeigt bei mehreren Fragen zuerst die kompakt
 
 ## Übersicht und Rahmen
 
+Eine Session behält ihren Typ. In der Agenten-Session wechselt man zwischen Gespräch und Interaktion, in der Terminal-Session zwischen Terminal und Interaktion. Der Sessionkopf bleibt erhalten. Der Sessionname in der Interaktionsübersicht führt zur Quelle. Die native Frage ohne HTML bleibt im Gespräch und zählt nicht als Interaktionsseite.
+
+„Vorlagen“ ist eine eigene Schaltfläche in „Interaktionen“. Bei eingeklappter Liste bleibt sie in der Kopfzeile erreichbar. An jeder Grilling-Frage öffnet „Kommentar“ ein Eingabefeld direkt an der Frage. „Fertig“ und Escape klappen den lokalen Entwurf zur bearbeitbaren Textvorschau ein. Erst der Versand der Runde übermittelt die Anmerkung.
+
 Die Liste durchsucht Titel und Session, filtert nach Status, Zeitraum und Session und zeigt angeheftete Einträge zuerst. Die Galerie verwendet lokale Vorschaubilder, keine laufenden Gäste. Eine leere Suche bietet das Zurücksetzen der Filter an. Auf schmalen Flächen wechselt die Liste zur vorgeschalteten Ansicht mit Zurück-Aktion. Der Inhalt passt sich der Kachelbreite an.
 
 Titel, Herkunft, Statuswort und Version stehen im App-Kopf. Hauptbereich maximieren, Fokusmodus und eigenes Fenster sind getrennte Aktionen. Im Fokusmodus bleiben Zurück, Herkunft, Versand und Rechte sichtbar. Beim Andocken bleibt ein Besitzer. Ein zweites Fenster darf keine zweite Entscheidung erzeugen.

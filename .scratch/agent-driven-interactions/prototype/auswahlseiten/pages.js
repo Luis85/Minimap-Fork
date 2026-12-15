@@ -101,11 +101,8 @@ function grill() {
           title +
           '</h2>' +
           options('q' + n, labels, desc, true) +
-          '<details ' +
-          (s['note' + n] ? 'open' : '') +
-          '><summary>Kommentar hinzufügen</summary>' +
-          area('note' + n, 'Kommentar zu Frage ' + (n + 1)) +
-          '</details></section>'
+          noteControl(n) +
+          '</section>'
         )
       })
       .join('') +
@@ -315,69 +312,28 @@ function summary(value) {
     '</details>'
   )
 }
-function nativeSession() {
-  const item = items[s.id]
-  const waiting = !done(s.id) && s.id !== 3
-  const subtitle = waiting || (s.quick && !s.quickSent) ? 'braucht dich' : 'frei'
-  const quick = s.quickSent
-    ? '<p>' +
-      (s.quickSent === 'Abgelehnt'
-        ? 'Du hast die Frage abgelehnt.'
-        : 'Du hast „' + esc(s.quickSent) + '“ geantwortet.') +
-      '</p>'
-    : '<section class="decision stack"><strong>Frage von Claude</strong><p>Für wen soll ich die Zusammenfassung schreiben?</p>' +
-      '<label>Antwort <select data-key="quickChoice"><option value="">Bitte wählen</option>' +
-      ['Entwicklung', 'Produktteam']
-        .map((x) => '<option ' + (s.quickChoice === x ? 'selected' : '') + '>' + x + '</option>')
-        .join('') +
-      '</select></label>' +
-      '<div class="row">' +
-      btn('quickEnd', 'Ablehnen', 'quiet') +
-      btn('quickSend', 'Antwort senden', 'primary push', s.quickChoice ? '' : 'disabled') +
-      '</div></section>'
-  const linked =
-    '<section class="stack ' +
-    (waiting ? 'decision' : 'box') +
-    '"><small>Interaktion · ' +
-    status(s.id) +
-    '</small><h2>' +
-    item[0] +
-    '</h2><p>' +
-    (waiting
-      ? 'Öffne die Seite und sende mir deine Auswahl.'
-      : s.id === 3
-        ? 'Diese Übersicht kannst du direkt erkunden.'
-        : status(s.id) === 'Abgelehnt'
-          ? 'Du hast die Frage abgelehnt.'
-          : 'Die Entscheidung ist im Verlauf gespeichert.') +
-    '</p>' +
-    '<div class="row">' +
-    (waiting ? btn('laterNative', 'Später', 'quiet') : '') +
-    btn('open', waiting ? 'Interaktion öffnen' : 'Im Verlauf ansehen', 'primary push') +
-    '</div></section>'
-  return (
-    '<header><div class="row"><h1 tabindex="-1">' +
-    item[1] +
-    '</h1><span class="' +
-    (subtitle === 'frei' ? 'free' : 'wait') +
-    '">' +
-    subtitle +
-    '</span></div><p>Agenten-Session · Claude · Minimap</p></header>' +
-    '<div class="prompt">' +
-    (s.quick ? 'Bereite eine Zusammenfassung vor.' : 'Zeige mir „' + item[0] + '“ interaktiv.') +
-    '</div>' +
-    (s.quick
-      ? quick
-      : s.deferred && waiting
-        ? '<div class="row">Frage zurückgestellt ' + btn('open', 'Interaktion öffnen', 'push') + '</div>'
-        : linked) +
-    '<div class="row">' +
-    btn('quickToggle', s.quick ? 'Zur verknüpften Interaktion' : 'Einfache Frage ausprobieren') +
-    '</div>' +
-    '<small>Simulation · ' +
-    (s.quick
-      ? 'Die Antwort geht direkt an die fragende Session.'
-      : 'Die Seite öffnet sich in derselben Session. Datei- und Befehlsfreigaben bleiben separat.') +
-    '</small>'
+
+function noteControl(n) {
+  const key = 'note' + n
+  const note = s[key]?.trim()
+  const editing = s.editor === n
+  const label = note ? 'Kommentar bearbeiten' : 'Kommentar hinzufügen'
+  if (editing)
+    return (
+      '<div class="noteEditor">' +
+      area(key, 'Kommentar zu Frage ' + (n + 1)) +
+      '<div class="row"><small>Wird mit der Antwort gesendet</small>' +
+      btn('noteDone:' + n, 'Fertig', 'push') +
+      '</div></div>'
+    )
+  return btn(
+    'note:' + n,
+    icon('comment') +
+      '<span>' +
+      (note ? esc(note) : 'Kommentar') +
+      '</span>' +
+      (note ? '<small>Bearbeiten</small>' : ''),
+    'quiet note' + (note ? ' written' : ''),
+    'title="' + label + '" aria-label="' + label + ' zu Frage ' + (n + 1) + '"'
   )
 }

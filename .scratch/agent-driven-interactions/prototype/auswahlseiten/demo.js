@@ -2,6 +2,8 @@ const $ = (q) => document.querySelector(q)
 const esc = (x) =>
   String(x).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
 const paths = {
+  layers: 'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',
+  comment: 'M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6 4v-4a2 2 0 0 1-1-2V5a2 2 0 0 1 2-2zM8 10h8m-4-4v8',
   list: 'M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1',
   split: 'M3 4h18v16H3zM12 4v16',
   tree: 'M8 3h8v5H8zM12 8v5M5 17v-4h14v4M2 17h6v4H2zM16 17h6v4h-6z',
@@ -55,15 +57,14 @@ const check = (k, t) =>
 const initial = () => ({
   page: 'home',
   branches: {},
-  native: true,
-  quickAnswers: {},
-  quickDrafts: {},
+  deferred: {},
+  sessionList: innerWidth > 720,
   id: 0,
   round: 1,
   version: 1,
   versions: [false],
   answers: [[], [], [], []],
-  chat: [[], [], [], []],
+  chat: [[], [], [], [], []],
   pinned: [],
   node: 1,
   delay: 15,
@@ -148,7 +149,9 @@ function sidebar() {
   return (
     '<aside><div class="stack"><div class="row"><h2 class="grow">Interaktionen</h2>' +
     btn('gallery', icon(s.gallery ? 'list' : 'grid'), 'quiet', 'aria-label="Ansicht wechseln"') +
-    '</div><input type="search" data-key="search" aria-label="Suche" placeholder="Titel oder Session suchen" value="' +
+    '</div>' +
+    btn('templates', icon('grid') + 'Vorlagen', 'templateButton') +
+    '<input type="search" data-key="search" aria-label="Suche" placeholder="Titel oder Session suchen" value="' +
     esc(s.search) +
     '"><select aria-label="Status" data-key="filter">' +
     [
@@ -164,47 +167,19 @@ function sidebar() {
   )
 }
 function chat() {
+  const { title, terminal: isTerminal } = examples[s.id]
   return (
     '<aside class="sidechat"><div class="stack"><div class="row"><h2 class="grow">' +
-    items[s.id][1] +
+    title +
     '</h2>' +
     btn('chat', 'Schließen', 'quiet') +
-    '</div><small>Simulierter Agent</small><p>Was möchtest du an dieser Seite ändern?</p>' +
-    s.chat[s.id]
-      .map(
-        (x) =>
-          '<div class="message">' +
-          esc(x) +
-          '</div><p>' +
-          (s.id === 1 && !done(1)
-            ? 'Ich habe eine kompaktere Fassung erstellt.'
-            : 'Dein Hinweis ist für die nächste Runde vorgemerkt.') +
-          '</p>'
-      )
-      .join('') +
-    area('msg' + s.id, 'Nachricht an den Agenten') +
-    btn('message', 'Nachricht senden') +
+    '</div>' +
+    (isTerminal
+      ? terminal()
+      : '<small>Agenten-Session · Claude</small><p>' + examples[s.id].reply + '</p>' + transcript(s.id)) +
+    area('msg' + s.id, isTerminal ? 'Hinweis zur Interaktion' : 'Nachricht an Claude') +
+    btn('message', isTerminal ? 'Hinweis senden' : 'Nachricht senden') +
     '</div></aside>'
-  )
-}
-function terminal() {
-  return (
-    header('Session · ' + items[s.id][1], 'Simulierter Terminalverlauf') +
-    '<pre>› Bereite die nächste Entscheidung vor.\n\n' +
-    (done(s.id)
-      ? 'Antwort erhalten. Ich arbeite mit deiner Entscheidung weiter.'
-      : s.id === 3
-        ? 'Die Übersicht liegt bereit.'
-        : 'Die Vorschau ist fertig. Ich benötige deine Rückmeldung.') +
-    '</pre><section class="box"><h2>' +
-    items[s.id][0] +
-    '</h2><p>' +
-    status(s.id) +
-    '</p>' +
-    btn('open', 'Interaktion öffnen', 'primary') +
-    '</section><div>' +
-    btn('interactive', 'Interaktiv darstellen') +
-    '</div>'
   )
 }
 function canApply() {
@@ -262,7 +237,6 @@ function render(keep = false) {
     session = s.page === 'session',
     active = home || (session && !s.term)
   const [name, origin] = items[s.id]
-  const openNotes = [...document.querySelectorAll('details[open] textarea')].map((el) => el.dataset.key)
   const total = pending().length
   const top = saved
     ? '<div class="bar">Vorlagentest ' + btn('return', 'Zur Bibliothek', 'push') + '</div>'
@@ -270,7 +244,9 @@ function render(keep = false) {
       ? ''
       : '<div class="bar"><span class="mark">' +
         icon('split') +
-        '</span><strong>Minimap</strong><span class="muted"> / &nbsp; Interaktionen</span><span class="push tiny ' +
+        '</span><strong>Minimap</strong><span class="muted"> / &nbsp; ' +
+        (session ? 'Sessions' : s.page === 'settings' ? 'Einstellungen' : 'Interaktionen') +
+        '</span><span class="push tiny ' +
         (total ? 'wait' : '') +
         '">' +
         total +
@@ -285,7 +261,6 @@ function render(keep = false) {
       [
         ['session', 'Sessions', 'session'],
         ['home', 'Interaktionen', 'chat'],
-        ['templates', 'Vorlagen', 'grid'],
         ['settings', 'Einstellungen', 'settings'],
         ['expand', s.expanded ? 'Einklappen' : 'Ausklappen', 'split']
       ]
@@ -294,7 +269,7 @@ function render(keep = false) {
           return btn(
             id,
             icon(k) + '<span>' + t + '</span>' + (count ? '<b>' + total + '</b>' : ''),
-            s.page === id ? 'active' : 'quiet',
+            s.page === id || (s.page === 'templates' && id === 'home') ? 'active' : 'quiet',
             'title="' +
               t +
               '" aria-label="' +
@@ -308,16 +283,28 @@ function render(keep = false) {
       '</nav>'
   const tools = active
     ? '<div class="tools">' +
-      (home && !s.focus ? btn('list', icon('list'), 'quiet', 'aria-label="Liste umschalten"') : '') +
+      (home && !s.focus
+        ? btn('list', icon('list'), 'quiet', 'aria-label="Liste umschalten"') +
+          (!s.list || s.showChat ? btn('templates', icon('grid') + 'Vorlagen', 'quiet') : '')
+        : '') +
       '<div class="grow"><strong>' +
       name +
-      '</strong><br><small>' +
-      origin +
-      ' · <span class="' +
-      (pending().includes(s.id) ? 'wait' : '') +
-      '">' +
-      (pending().includes(s.id) ? 'braucht dich' : status(s.id)) +
-      '</span></small></div>' +
+      '</strong>' +
+      (session && !s.focus
+        ? ''
+        : '<div class="origin">' +
+          btn(
+            'source',
+            icon(examples[s.id].terminal ? 'session' : 'layers') + origin,
+            'quiet',
+            'title="' + (examples[s.id].terminal ? 'Terminal-Session' : 'Agenten-Session') + ' öffnen"'
+          ) +
+          '<small class="' +
+          (pending().includes(s.id) ? 'wait' : '') +
+          '">' +
+          (pending().includes(s.id) ? 'braucht dich' : status(s.id)) +
+          '</small></div>') +
+      '</div>' +
       btn('versions', 'Version ' + version(), 'quiet') +
       btn('feedback', 'Feedback', 'quiet') +
       btn('chat', icon('chat'), 'quiet', 'aria-label="Session einblenden"') +
@@ -325,55 +312,55 @@ function render(keep = false) {
       btn('more', '•••', 'quiet', 'aria-label="Weitere Aktionen"') +
       '</div>'
     : ''
-  const tabs =
-    session && !s.focus
-      ? '<div class="bar"><div class="segments">' +
-        btn('native', 'Agenten-Session', s.term && s.native ? 'active' : 'quiet') +
-        btn('term', 'Terminal', s.term && !s.native ? 'active' : 'quiet') +
-        btn('open', 'Interaktion', !s.term ? 'active' : 'quiet') +
-        '</div></div>'
-      : ''
+  const tabs = session && !s.focus ? sessionHeader() : ''
+  const native = !examples[currentSession()].terminal
   const body = active
     ? done(s.id)
       ? receipt()
       : [grill, compare, wizard, architecture][s.id]()
     : session
-      ? s.native
+      ? native
         ? nativeSession()
         : terminal()
       : s.page === 'templates'
-        ? library()
+        ? '<div>' + btn('fromTemplates', '← Interaktionen', 'quiet') + '</div>' + library()
         : settings()
   $('#app').innerHTML =
     top +
     '<div class="shell">' +
     ribbon +
     (home && s.list && !s.focus && !s.showChat ? sidebar() : '') +
+    (session && s.sessionList && !s.focus && !s.showChat ? sessionList() : '') +
     '<main>' +
     tabs +
     tools +
-    '<div class="scroll"><article>' +
+    '<div class="scroll"><article class="' +
+    (session && !active ? (native ? 'conversation' : 'terminalPage') : '') +
+    '">' +
     body +
     '</article></div>' +
-    (active ? '<div class="actions">' + footer() + '</div>' : '') +
+    (active
+      ? '<div class="actions">' + footer() + '</div>'
+      : session
+        ? native
+          ? composer(currentSession())
+          : terminalAction()
+        : '') +
     '</main>' +
     (s.showChat && active ? chat() : '') +
     '</div>'
   if (keep) {
-    for (const key of openNotes) {
-      const field = $('[data-key="' + key + '"]')
-      if (field) field.closest('details').open = true
-    }
     $('.scroll').scrollTop = pos
     if (focused) document.querySelector('[data-act="' + focused + '"]')?.focus({ preventScroll: true })
   }
   if (keep && started && document.activeElement === document.body && !s.showChat)
-    $('article h1')?.focus({ preventScroll: true })
+    $('main h1')?.focus({ preventScroll: true })
   if (!keep && document.activeElement === document.body && started) {
-    if ($('article')?.getClientRects().length) $('article h1')?.focus({ preventScroll: true })
-    else $('[type=search]')?.focus()
+    if ($('article')?.getClientRects().length) $('main h1')?.focus({ preventScroll: true })
+    else $('aside input, aside button')?.focus()
   }
   if (s.showChat && (!keep || focused === 'chat' || !focused)) $('.sidechat textarea')?.focus()
+  if (session && !active && s.chat[currentSession()].length) $('.scroll').scrollTop = $('.scroll').scrollHeight
   if (s.showChat && innerWidth <= 860) $('main').inert = true
 }
 function complete(kind, value) {
@@ -385,15 +372,13 @@ function complete(kind, value) {
 }
 function choose(id) {
   s.id = id
-  s.quickSent = s.quickAnswers[id]
-  s.quickChoice = s.quickDrafts[id]
   s.page = 'home'
   s.list = innerWidth > 720
   s.showChat = false
   s.focus = false
   s.term = false
   s.quick = false
-  s.deferred = false
+  s.deferred[id] = false
 }
 function act(action) {
   const [a, n] = action.split(':'),
@@ -420,6 +405,14 @@ function act(action) {
       s = initial()
       saved = null
       break
+    case 'source':
+      s.page = 'session'
+      s.term = true
+      s.sessionList = innerWidth > 720
+      s.focus = false
+      s.quick = false
+      s.showChat = false
+      break
     case 'home':
     case 'session':
     case 'templates':
@@ -427,6 +420,7 @@ function act(action) {
       s.quick = false
       s.page = a
       s.term = a === 'session'
+      s.sessionList = innerWidth > 720
       s.list = true
       s.focus = false
       s.showChat = false
@@ -434,34 +428,51 @@ function act(action) {
     case 'expand':
       s.expanded = !s.expanded
       break
-    case 'native':
+    case 'fromTemplates':
+      s.page = 'home'
+      s.list = innerWidth > 720
+      break
+    case 'showSessions':
+      s.sessionList = !s.sessionList
+      s.showChat = false
+      break
+    case 'selectSession':
+      if (i !== 4) s.id = i
+      s.quick = i === 4
       s.term = true
-      s.native = true
+      s.sessionList = innerWidth > 720
+      s.showChat = false
       break
-    case 'term':
+    case 'conversation':
       s.term = true
-      s.native = false
+      s.showChat = false
       break
-    case 'quickToggle':
-      s.quick = !s.quick
-      break
+    case 'note':
+    case 'noteDone':
+      if (a === 'noteDone') s['note' + i] = s['note' + i]?.trim() || ''
+      s.editor = a === 'note' ? i : null
+      render(true)
+      if (s.editor === i) $('[data-key="note' + i + '"]').focus()
+      else $('[data-act="note:' + i + '"]').focus()
+      return
     case 'quickSend':
       if (!s.quickChoice || s.quickSent) return
-      s.quickAnswers[id] = s.quickSent = s.quickChoice
+      s.quickSent = s.quickChoice
       break
     case 'quickEnd':
-      s.quickAnswers[id] = s.quickSent = 'Abgelehnt'
+      s.quickSent = 'Abgelehnt'
       break
     case 'laterNative':
-      s.deferred = true
+      s.deferred[id] = true
       break
     case 'alternatives':
       return pop('Andere Antwort', btn('own', 'Eigene Antwort schreiben') + btn('decline', 'Frage ablehnen'))
     case 'open':
-    case 'interactive':
+      s.showChat = false
+      s.sessionList = innerWidth > 720
       s.term = false
       s.quick = false
-      s.deferred = false
+      s.deferred[id] = false
       break
     case 'item':
       choose(i)
@@ -483,16 +494,25 @@ function act(action) {
       break
     case 'chat':
       s.showChat = !s.showChat
+      if (innerWidth <= 720) s.sessionList = false
       if (!s.showChat && innerWidth <= 720) s.list = false
       break
+    case 'compose':
     case 'message':
     case 'annotate': {
-      const k = a === 'message' ? 'msg' + id : 'feedback'
+      const target = currentSession()
+      const k = a === 'annotate' ? 'feedback' : 'msg' + target
       if (!s[k]?.trim()) return notice('Bitte einen Hinweis eingeben.')
-      s.chat[id].push((a === 'annotate' ? (s.anchor || 'Ganze Seite') + ' · ' : '') + s[k])
+      s.chat[target].push({
+        text: (a === 'annotate' ? (s.anchor || 'Ganze Seite') + ' · ' : '') + s[k],
+        reply:
+          target === 1 && !done(1)
+            ? 'Ich habe eine kompaktere Fassung erstellt.'
+            : 'Ich habe deinen Hinweis für den nächsten Schritt vorgemerkt.'
+      })
       s[k] = ''
-      s.showChat = true
-      if (id === 1 && !done(id)) {
+      s.showChat = a !== 'compose'
+      if (target === 1 && !done(id)) {
         revise()
         if (a === 'annotate') s.marker = s.anchor
       }
@@ -519,7 +539,7 @@ function act(action) {
       return pop(
         'Weitere Aktionen',
         btn('pin', s.pinned.includes(id) ? 'Anheften lösen' : 'Anheften') +
-          btn('session', 'Zur Session') +
+          btn('source', 'Zur Session') +
           btn('settings', 'Einstellungen') +
           btn('focus', 'Fokusmodus umschalten')
       )
@@ -580,11 +600,12 @@ function act(action) {
       notice('Als Version ' + s.version + ' übernommen')
       break
     case 'later':
+      s.sessionList = innerWidth > 720
       s.focus = false
       s.page = 'session'
       s.term = true
       s.quick = false
-      s.deferred = true
+      s.deferred[id] = true
       s.showChat = false
       break
     case 'decline':
@@ -618,6 +639,7 @@ function act(action) {
       if (a === 'preview')
         return pop('Antwort an ' + items[id][1], summary(payload()), btn('send', 'Antwort senden', 'primary'))
       if (id === 0 && s.round === 1) {
+        s.firstRound = payload()
         s.round = 2
         notice('Erste Runde simuliert übermittelt')
         break
@@ -687,6 +709,7 @@ function act(action) {
       'recommend'
     ].includes(a)
   )
+  if (a === 'compose') $('.composer textarea')?.focus()
 }
 document.addEventListener('click', (e) => {
   const button = e.target.closest('button[data-act]')
@@ -699,7 +722,7 @@ document.addEventListener('input', (e) => {
   if (el.tagName === 'TEXTAREA') el.setCustomValidity('')
   if (k === 'q0') switchBranch(Number(el.value))
   s[k] = el.type === 'checkbox' ? el.checked : ['radio', 'range'].includes(el.type) ? Number(el.value) : el.value
-  if (k === 'quickChoice') s.quickDrafts[s.id] = s.quickChoice
+  if (el.closest('.composer')) $('[data-act=compose]').disabled = !el.value.trim()
   if (k === 'search') $('#entries').innerHTML = entries()
   if (k === 'delay') $('output').value = s.delay
   if (k === 'filter' || k === 'quickChoice' || el.type === 'radio') {
@@ -712,6 +735,15 @@ document.addEventListener('keydown', (e) => {
   if (e.repeat || e.isComposing || modal.open) return
   if (e.key === 'Escape' && s.showChat) {
     act('chat')
+    return
+  }
+  if (e.target.closest('.noteEditor') && e.key === 'Escape') {
+    act('noteDone:' + s.editor)
+    return
+  }
+  if (e.target.closest('.composer') && e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault()
+    act('compose')
     return
   }
   if (e.target.matches('input:not([type=radio]),select,textarea')) return
@@ -730,6 +762,11 @@ if (location.hash === '#session' || location.hash === '#frage') {
   s.page = 'session'
   s.term = true
   s.quick = location.hash === '#frage'
+}
+if (location.hash === '#terminal') {
+  s.page = 'session'
+  s.id = 1
+  s.term = true
 }
 if (location.hash === '#vergleich') choose(1)
 render()
