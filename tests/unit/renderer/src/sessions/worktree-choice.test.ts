@@ -58,6 +58,18 @@ describe('Das Feld „Worktree“ (worktree-management/04)', () => {
     })
   })
 
+  it('nennt denselben Zustand wie Kopf und Reiter, mit Ticket und allen Angaben', () => {
+    const facts: WorktreeView = {
+      ...worktrees[0]!,
+      owner: { kind: 'ticket', feature: 'board', number: '12' },
+      state: { kind: 'dirty', commits: 3 },
+      behind: 1
+    }
+    expect(worktreeField(form, [facts], () => 'open').existing[0]?.label).toBe(
+      'board-12 · 3 Commits voraus · offene Änderungen · Ticket offen · 1 Commit zurück'
+    )
+  })
+
   it.each([
     ['no-git', 'Kein Git'],
     ['git-too-old', 'Git zu alt'],
