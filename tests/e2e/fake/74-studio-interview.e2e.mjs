@@ -1,4 +1,5 @@
-import { expect, find, test } from '../support/harness.mjs'
+import { host } from '../support/driver.mjs'
+import { expect, find, inPage, test, waitUntil } from '../support/harness.mjs'
 import { nordlicht } from './support/nordlicht.mjs'
 import { withDialogs } from './support/shared.mjs'
 
@@ -8,9 +9,23 @@ nordlicht(({ openProject, restartAndOpenProject }) => {
     await openProject()
     const idea = 'Ideen direkt im Arbeitsfluss festhalten'
     const answer = 'Erster Versuch mit der schmalen Ansicht'
-    await find('[data-ideate-global]').click()
     const input = find('[data-interview-input]')
-    await expect(input).toBeFocused()
+    await host.viewport.set(1030, 820)
+    try {
+      await waitUntil(() => inPage(() => window.innerWidth === 1030 && window.innerHeight === 820))
+      await find('[data-ideate-global]').click()
+      await expect(input).toBeFocused()
+      await expect(find('[data-ideate-studio]')).toBeVisible()
+      const send = find('[data-interview-send]')
+      await expect(send).toBeVisible()
+      await expect(send).toBeInViewport({ ratio: 1 })
+      const overflow = await find('.studio-interview .conversation').evaluate(
+        (element) => element.scrollWidth > element.clientWidth
+      )
+      expect(overflow).toBe(false)
+    } finally {
+      await host.viewport.clear()
+    }
     await withDialogs(async ({ message }) => {
       await message.resolveWith(0)
       await input.fill(idea)
