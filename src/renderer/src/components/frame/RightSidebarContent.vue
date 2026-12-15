@@ -16,6 +16,8 @@ import { useStudioSidebarStore } from '../../stores/studio-sidebar'
 import { useTerminalsStore } from '../../stores/terminals'
 import { shellStateWord } from '../../terminal/shell-facts'
 import ReadingView from '../sessions/ReadingView.vue'
+import { useStudioNotesStore } from '../../stores/studio-notes'
+import StudioSidebarTabs from '../studio/StudioSidebarTabs.vue'
 import StudioSidebarCard from '../studio/StudioSidebarCard.vue'
 import AppIcon from '../ui/AppIcon.vue'
 import RightSidebarEmpty from './RightSidebarEmpty.vue'
@@ -24,6 +26,8 @@ const props = defineProps<{ sessions: Session[] }>()
 const sidebar = useRightSidebarStore()
 const drawer = useDrawerStore()
 const git = useGitBarStore()
+const notes = useStudioNotesStore()
+const showStandard = computed(() => !git.open && !notes.notesInSidebar)
 const drag = useDragStore()
 const shells = useShellsStore()
 const terminals = useTerminalsStore()
@@ -53,7 +57,7 @@ watch(
   () => sidebar.sessionId,
   () => {
     // Folgt die Leiste dem Tab des Studios, bleibt der Fokus, wo er ist (design-studio/16).
-    if (!git.open && reading.value && !sidebar.followsTab) returnButton.value?.focus({ preventScroll: true })
+    if (showStandard.value && reading.value && !sidebar.followsTab) returnButton.value?.focus({ preventScroll: true })
   },
   { flush: 'post' }
 )
@@ -82,8 +86,9 @@ defineExpose({ stage })
 
 <template>
   <div class="right-body">
+    <StudioSidebarTabs v-if="!git.open" />
     <GitBar v-if="git.open" />
-    <div v-if="title" v-show="!git.open" class="sidebar-content">
+    <div v-if="title" v-show="showStandard" class="sidebar-content">
       <div class="sidebar-heading">
         <div
           class="sidebar-handle"
@@ -131,24 +136,23 @@ defineExpose({ stage })
       <div v-else ref="stage" class="sidebar-terminal"></div>
     </div>
     <!-- Im Studio: die Session des Tabs als Feld oder ohne Session (design-studio/16). -->
-    <StudioSidebarCard v-else-if="!git.open && studioSidebar.card" />
-    <RightSidebarEmpty v-else-if="!git.open && drawer.rightExpanded" ref="empty" :sessions="sessions" />
+    <StudioSidebarCard v-else-if="showStandard && studioSidebar.card" />
+    <RightSidebarEmpty v-else-if="showStandard && drawer.rightExpanded" ref="empty" :sessions="sessions" />
   </div>
 </template>
 
 <style scoped>
 .right-body {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
   min-width: 0;
-  min-height: 0;
 }
+.right-body,
 .sidebar-content {
   display: flex;
   flex: 1;
   flex-direction: column;
   min-height: 0;
+}
+.sidebar-content {
   container-type: inline-size;
 }
 

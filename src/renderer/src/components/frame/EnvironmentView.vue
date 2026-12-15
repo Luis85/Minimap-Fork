@@ -33,7 +33,6 @@ import { useGitBarStore } from '../../stores/git-bar'
 import { useNewSessionStore } from '../../stores/new-session'
 import { useSessionsStore } from '../../stores/sessions'
 import { useShellsStore } from '../../stores/shells'
-import { useStudioNotesStore } from '../../stores/studio-notes'
 import { useTerminalsStore } from '../../stores/terminals'
 import { useViewStore } from '../../stores/view'
 import { useWorkflowNavigationStore } from '../../stores/workflow-navigation'
@@ -48,7 +47,6 @@ import MainPages from './MainPages.vue'
 import OperationStack from './OperationStack.vue'
 import RightSidebarContent from './RightSidebarContent.vue'
 import RightSidebarDrop from './RightSidebarDrop.vue'
-import StudioSidebarTabs from '../studio/StudioSidebarTabs.vue'
 import SidebarResizer from './SidebarResizer.vue'
 import SessionOverview from '../sessions/SessionOverview.vue'
 import SidePanel from './SidePanel.vue'
@@ -62,7 +60,6 @@ const props = defineProps<{ environment: Environment }>()
 
 const store = useSessionsStore()
 const terminals = useTerminalsStore()
-const studioNotes = useStudioNotesStore()
 const shells = useShellsStore()
 const dialogs = useDialogsStore()
 const drag = useDragStore()
@@ -288,12 +285,7 @@ onBeforeUnmount(() => {
       :aria-label="t.sidebar.rightLabel"
       :inert="drag.picker === 'open'"
     >
-      <StudioSidebarTabs v-if="!gitBar.open" />
-      <RightSidebarContent
-        v-show="gitBar.open || !studioNotes.notesInSidebar"
-        ref="rightSidebar"
-        :sessions="sessions"
-      />
+      <RightSidebarContent ref="rightSidebar" :sessions="sessions" />
       <SidebarResizer
         v-if="drawer.rightExpanded"
         right

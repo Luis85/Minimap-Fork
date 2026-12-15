@@ -92,7 +92,7 @@ const subParts = computed(() => {
     </div>
     <p v-if="subParts" class="sub">
       <template v-for="(part, at) in subParts" :key="at">
-        <span v-if="at > 0" class="sep" aria-hidden="true">·</span>
+        <span v-if="at > 0" class="sep" :class="{ 'fetch-separator': part.fetched }" aria-hidden="true">·</span>
         <span :class="{ 'mono truncate': part.mono, fetched: part.fetched }" :title="part.title">{{ part.text }}</span>
       </template>
     </p>
@@ -172,7 +172,7 @@ const subParts = computed(() => {
   max-width: 100%;
 }
 @container (max-width: 325px) {
-  .sub .sep:has(+ .fetched) {
+  .fetch-separator {
     display: none;
   }
   .sub .fetched {
