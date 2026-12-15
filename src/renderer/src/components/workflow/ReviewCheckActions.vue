@@ -15,46 +15,53 @@ onMounted(() => {
 })
 const t = useMessages()
 const words = computed(() => t.value.workflow.review)
+const reference = computed(() => (props.repeats ? props.row.criterion.plan?.reference : undefined))
+const label = computed(() => {
+  const ref = reference.value
+  return ref?.kind === 'workflow' ? ref.id + '@' + ref.version : words.value.repeat.studio
+})
+const issue = computed(() =>
+  reference.value?.kind === 'studio' && visual.index === props.row.index ? visual.issue : undefined
+)
+const error = computed(() => reference.value && props.repeats?.errors.get(props.row.index))
+const repeat = computed(() => {
+  const running = props.repeats?.running(props.row.index)
+  return {
+    disabled: !props.repeats?.head || running,
+    label: running ? words.value.outcome.running : words.value.repeat.one
+  }
+})
 </script>
 <template>
-  <template v-if="repeats && row.criterion.plan">
-    <div class="check-actions" v-if="row.criterion.plan.reference.kind !== 'manual'">
-      <button type="button" class="button quiet" @click="repeats.open(row.index)">
-        {{
-          row.criterion.plan.reference.kind === 'studio'
-            ? words.repeat.studio
-            : row.criterion.plan.reference.id + '@' + row.criterion.plan.reference.version
-        }}
-      </button>
-      <button
-        v-if="row.criterion.plan.reference.kind === 'studio'"
-        ref="compare"
-        type="button"
-        class="button quiet compare-design"
-        :data-compare="row.index"
-        :disabled="visual.busy"
-        @click="repeats.compare(row.index)"
-      >
-        {{ words.visual.compare }}
-      </button>
-      <button
-        v-if="row.criterion.plan.reference.kind === 'workflow'"
-        type="button"
-        class="button quiet"
-        :disabled="!repeats.head || repeats.running(row.index)"
-        @click="repeats.repeat(row.index)"
-      >
-        {{ repeats.running(row.index) ? words.outcome.running : words.repeat.one }}
-      </button>
-    </div>
-    <p
-      v-if="row.criterion.plan.reference.kind === 'studio' && visual.issue && visual.index === row.index"
-      role="status"
+  <div class="check-actions" v-if="repeats && reference && reference.kind !== 'manual'">
+    <button type="button" class="button quiet" @click="repeats.open(row.index)">
+      {{ label }}
+    </button>
+    <button
+      v-if="reference.kind === 'studio'"
+      ref="compare"
+      type="button"
+      class="button quiet compare-design"
+      :data-compare="row.index"
+      :disabled="visual.busy"
+      @click="repeats.compare(row.index)"
     >
-      {{ words.visual[visual.issue] }}
-    </p>
-    <p v-if="repeats.errors.has(row.index)" role="status">{{ words.repeat[repeats.errors.get(row.index)!] }}</p>
-  </template>
+      {{ words.visual.compare }}
+    </button>
+    <button
+      v-if="reference.kind === 'workflow'"
+      type="button"
+      class="button quiet"
+      :disabled="repeat.disabled"
+      @click="repeats.repeat(row.index)"
+    >
+      {{ repeat.label }}
+    </button>
+  </div>
+  <p v-if="issue" role="status">
+    {{ words.visual[issue] }}
+  </p>
+  <p v-if="error" role="status">{{ words.repeat[error] }}</p>
 </template>
 <style scoped>
 .check-actions {

@@ -52,6 +52,13 @@ export async function withOpenLines(path: string, details: WorktreeDetails, live
   return { total: changeSummary(details, counts), ...version, partial: !!version.partialFingerprint }
 }
 
+async function readDetails(path: string) {
+  const result = await api.git.worktreeDetails({ path })
+  if (!result.ok) return { reason: result.reason === 'unknown' ? 'no-worktree' : 'unreadable' } as const
+  if (!result.files || !result.head) return { reason: 'unknown-base' } as const
+  return result
+}
+
 /** Eigener Lesestand pro Ticketansicht, unabhängig vom Worktree unter dem Session-Raster. */
 export function useTicketSummary(ticket: () => Ticket | undefined) {
   const store = useWorktreesStore()
@@ -72,6 +79,26 @@ export function useTicketSummary(ticket: () => Ticket | undefined) {
   const details = shallowRef<WorktreeDetails>()
   const summary = shallowRef<Summary>({ reason: 'no-worktree' })
   const label = computed(() => summaryLabel(summary.value))
+  async function loadDetails(path: string, live: () => boolean) {
+    summary.value = { reason: 'loading' }
+    try {
+      const result = await readDetails(path)
+      if (!live()) return
+      if ('reason' in result) {
+        summary.value = result
+        return
+      }
+      details.value = result
+      const total = await withOpenLines(path, result, live)
+      if (live() && total) {
+        fingerprint.value = total.fingerprint
+        partialFingerprint.value = total.partialFingerprint
+        summary.value = total.total
+      }
+    } catch {
+      if (live()) summary.value = { reason: details.value ? 'incomplete' : 'unreadable' }
+    }
+  }
   const select = (path: string) => {
     choice.value = path
   }
@@ -98,28 +125,7 @@ export function useTicketSummary(ticket: () => Ticket | undefined) {
         summary.value = { reason: 'unknown-base' }
         return
       }
-      summary.value = { reason: 'loading' }
-      try {
-        const result = await api.git.worktreeDetails({ path: tree.path })
-        if (!live) return
-        if (!result.ok) {
-          summary.value = { reason: result.reason === 'unknown' ? 'no-worktree' : 'unreadable' }
-          return
-        }
-        if (!result.files || !result.head) {
-          summary.value = { reason: 'unknown-base' }
-          return
-        }
-        details.value = result
-        const total = await withOpenLines(tree.path, result, () => live)
-        if (live && total) {
-          fingerprint.value = total.fingerprint
-          partialFingerprint.value = total.partialFingerprint
-          summary.value = total.total
-        }
-      } catch {
-        if (live) summary.value = { reason: details.value ? 'incomplete' : 'unreadable' }
-      }
+      await loadDetails(tree.path, () => live)
     },
     { immediate: true }
   )
