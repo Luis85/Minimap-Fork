@@ -160,3 +160,26 @@ it('D31 verlangt ein einzelnes Ziel und übernimmt nur die ausdrückliche Auswah
   expect(await job).toBe(true)
   expect(actions()).toMatchObject([{ kind: 'push', source: { push: { remote: 'origin', target: 'stable' } } }])
 })
+
+it('D31 nutzt beim ersten Push die geprüften Namen, nennt fehlende Ziele und fragt auch bei einem Remote', async () => {
+  const sync = useGitSyncStore()
+  const review = {
+    branch: 'main',
+    head: 'a'.repeat(40),
+    stamp: 'b'.repeat(64),
+    location: 'c'.repeat(64),
+    chooseRemote: true as const
+  }
+  await sync.firstPush('main', { ...review, firstTargets: [] })
+  expect(sync.failure?.reason).toBe('no-destination')
+  const job = sync.firstPush('main', {
+    ...review,
+    firstTargets: [{ remote: 'eingebunden', targets: ['main', 'anderer'] }]
+  })
+  expect(sync.remotePicker?.preferred).toBe('')
+  sync.chooseRemote('eingebunden')
+  await flushPromises()
+  expect(sync.remotePicker?.remotes).toEqual(['eingebunden/main', 'eingebunden/anderer'])
+  sync.chooseRemote('eingebunden/anderer')
+  expect(await job).toMatchObject({ remote: 'eingebunden', source: { firstTarget: 'anderer' } })
+})

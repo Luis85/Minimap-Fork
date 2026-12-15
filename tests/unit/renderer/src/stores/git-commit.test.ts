@@ -1,3 +1,4 @@
+import { useGitBarStore } from '@src/renderer/src/stores/git-bar'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fakeApi } from '../../../api-module'
@@ -108,4 +109,15 @@ describe('Vormerken und Commit (git-integration/05)', () => {
     expect(await pending).toBe(true)
     expect(store.message).toBe('Nächster Commit')
   })
+})
+
+it('D30 öffnet den eingeklappten Verlauf für die erkannte Spitze', async () => {
+  const bar = useGitBarStore()
+  if (!bar.collapsed.includes('history')) bar.toggleSection('history')
+  const store = useGitCommitStore()
+  store.message = 'Prüfen'
+  api.gitActions.run.mockResolvedValueOnce({ ok: false, reason: 'index-recovery', changed: 'b'.repeat(40) })
+  expect(await store.commit(review)).toBe(false)
+  expect(bar.collapsed).not.toContain('history')
+  expect(store.failure?.reason).toBe('index-recovery')
 })

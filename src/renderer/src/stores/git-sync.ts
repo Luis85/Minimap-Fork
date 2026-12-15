@@ -144,31 +144,50 @@ export const useGitSyncStore = defineStore('git-sync', () => {
   }
 
   /** Erster Push ohne Upstream (`push -u`, I14): direkt bei einem Remote, sonst nach Wahl. */
-  async function selectRemote(branch: string, explicit = false) {
-    if (explicit) return remotes.value.length ? pickRemote(branch, remotes.value, '') : undefined
-    const choice = remoteChoice(remotes.value)
-    return choice.kind === 'direct' ? choice.remote : pickRemote(branch, choice.remotes, choice.preferred)
+  function unavailable() {
+    recordFailure({ kind: 'push' }, { ok: false, reason: 'no-destination' })
+  }
+  async function firstPush(branch: string, review?: CommitReview) {
+    if (!review?.firstTargets) await loadSyncInfo()
+    const names = review?.firstTargets?.map((row) => row.remote) ?? remotes.value
+    if (!names.length && review?.firstTargets) return unavailable()
+    const choice = remoteChoice(names)
+    const remote = review?.chooseRemote
+      ? await pickRemote(branch, names, '')
+      : choice.kind === 'direct'
+        ? choice.remote
+        : await pickRemote(branch, choice.remotes, choice.preferred)
+    if (!remote) return
+    const targets = review?.firstTargets?.find((row) => row.remote === remote)?.targets
+    if (!targets || !review || (targets.length === 1 && targets[0] === branch)) return { remote, source: review }
+    if (!targets.length) return unavailable()
+    const firstTarget = await pickTarget(branch, remote, targets)
+    if (firstTarget) return { remote, source: { ...review, firstTarget } }
+  }
+  async function pickTarget(branch: string, remote: string, targets: string[]) {
+    const labels = targets.map((name) => remote + '/' + name)
+    const selected = await pickRemote(branch, labels, '', true)
+    if (selected) return targets[labels.indexOf(selected)]
   }
 
   async function selectTarget(review: CommitReview) {
     const push = review.push
     if (!push?.choices) return review
-    const list = push.choices.map((name) => push.remote + '/' + name)
-    const selected = await pickRemote(review.branch, list, '', true)
-    if (!selected || !list.includes(selected)) return
-    return { ...review, push: { ...push, target: selected.slice(push.remote.length + 1) } }
+    const target = await pickTarget(review.branch, push.remote, push.choices)
+    if (target) return { ...review, push: { ...push, target } }
   }
 
   async function pushWithUpstream(state: WorkingState, afterCommit?: boolean) {
     if (!state.branch) return false
     const branch = state.branch
-    const remote = await selectRemote(branch, state.review?.chooseRemote)
-    if (!remote) return false
+    const chosen = await firstPush(branch, state.review)
+    if (!chosen) return false
+    const { remote, source } = chosen
     const action: VisibleAction = {
       kind: 'push-upstream',
       remote,
       branch,
-      ...(state.review && { source: state.review })
+      ...(source && { source })
     }
     const result = await actions.run(action)
     reloadAfterSync()
@@ -202,7 +221,7 @@ export const useGitSyncStore = defineStore('git-sync', () => {
     chooseRemote,
     cancelRemote,
     setDivergedHandler,
-    selectRemote,
+    firstPush,
     selectTarget,
     reloadAfterSync,
     fetch,

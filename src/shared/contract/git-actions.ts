@@ -22,6 +22,8 @@ export const commitReview = schemaOf<CommitReview>()(
     branch: name,
     head: name,
     stamp: digest,
+    firstTargets: v.exactOptional(v.array(v.object({ remote: name, targets: v.array(name) }))),
+    firstTarget: v.exactOptional(name),
     chooseRemote: v.exactOptional(v.literal(true)),
     remotesStamp: v.exactOptional(digest),
     location: digest,

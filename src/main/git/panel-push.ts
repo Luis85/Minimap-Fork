@@ -16,6 +16,7 @@ interface Destination {
   remote: string
   target: string
   endpoint: string
+  firstStamp?: string
   first: boolean
   choices?: string[]
 }
@@ -45,15 +46,29 @@ async function configured(cli: PushReader, repo: string, branch: string) {
   return pushPlan(facts, (mode[0] ?? 'simple').toLowerCase(), specs)
 }
 
-export async function firstPublication(cli: Pick<GitCli, 'pushRemotes' | 'pushConfig'>, repo: string) {
+export async function firstPublication(cli: Pick<GitCli, 'pushRemotes' | 'pushConfig'>, repo: string, branch: string) {
   const text = output(await cli.pushRemotes(repo))
   if (text === undefined) return
   const mode = await configuration(cli, repo)
   if (!mode) return
+  const names = new Set(
+    text
+      .split(/\r?\n/)
+      .map((line) => line.split('\t')[0])
+      .filter((name): name is string => !!name && safe(name))
+  )
+  const firstTargets = []
+  for (const remote of names) {
+    const specs = await configuration(cli, repo, remote)
+    if (!specs) return
+    const plan = pushPlan({ branch, remote, upstream: undefined, tracked: undefined }, 'current', specs)
+    const targets = plan?.choices ?? (plan ? [plan.target] : [])
+    firstTargets.push({ remote, targets })
+  }
   const remotesStamp = createHash('sha256')
-    .update(JSON.stringify([text, mode]))
+    .update(JSON.stringify([text, mode, firstTargets]))
     .digest('hex')
-  return { remotesStamp, ...(mode[0]?.toLowerCase() === 'nothing' && { chooseRemote: true as const }) }
+  return { remotesStamp, firstTargets, ...(mode[0]?.toLowerCase() === 'nothing' && { chooseRemote: true as const }) }
 }
 
 export async function displayedPush(cli: PushReader, repo: string, branch: string) {
@@ -64,13 +79,13 @@ export async function displayedPush(cli: PushReader, repo: string, branch: strin
 }
 
 export async function intended(run: PanelRun, review: CommitReview, first?: string) {
-  if (
-    first !== undefined &&
-    (!review.remotesStamp || review.remotesStamp !== (await firstPublication(run.cli, run.target.root))?.remotesStamp)
-  )
+  if (first !== undefined) {
+    const to = await destination(run, review.branch, first, review.firstTarget)
+    if (to && to.firstStamp === review.remotesStamp) return to
     return
-  const to = await destination(run, review.branch, first, review.push?.target)
-  if (!to || first !== undefined) return to
+  }
+  const to = await destination(run, review.branch, undefined, review.push?.target)
+  if (!to) return
   const shown = review.push
   if (
     shown &&
@@ -82,6 +97,22 @@ export async function intended(run: PanelRun, review: CommitReview, first?: stri
     return to
 }
 
+async function firstDestination(
+  run: PanelRun,
+  branch: string,
+  remote: string,
+  selected?: string
+): Promise<Destination | undefined> {
+  if (!safe(remote)) return
+  const first = await firstPublication(run.cli, run.target.root, branch)
+  if (!first) return
+  const options = first.firstTargets.find((row) => row.remote === remote)?.targets
+  const target = selected ?? branch
+  if (!options?.includes(target) || (!selected && options.length !== 1)) return
+  const id = await endpoint(run.cli, run.target.root, remote)
+  if (id) return { branch, remote, target, endpoint: id, first: true, firstStamp: first.remotesStamp }
+}
+
 async function destination(
   run: PanelRun,
   branch: string,
@@ -89,12 +120,7 @@ async function destination(
   selected?: string
 ): Promise<Destination | undefined> {
   if (!safe(branch)) return
-  if (firstRemote !== undefined) {
-    if (!safe(firstRemote)) return
-    const id = await endpoint(run.cli, run.target.root, firstRemote)
-    if (id) return { branch, remote: firstRemote, target: branch, endpoint: id, first: true }
-    return
-  }
+  if (firstRemote !== undefined) return firstDestination(run, branch, firstRemote, selected)
   const plan = await displayedPush(run.cli, run.target.root, branch)
   if (!plan) return
   const target = plan.choices ? selected : plan.target
@@ -116,10 +142,13 @@ async function unchanged(run: PanelRun, to: Destination, head: string) {
     now?.endpoint !== to.endpoint ||
     now.remote !== to.remote ||
     now.target !== to.target ||
+    now.firstStamp !== to.firstStamp ||
     JSON.stringify(now.choices) !== JSON.stringify(to.choices)
   )
     return false
-  const local = readHead(output(await run.cli.status(run.target.root)))
+  const raw = output(await run.cli.status(run.target.root))
+  if (to.first && raw?.split('\0').some((line) => line.startsWith('# branch.upstream '))) return false
+  const local = readHead(raw)
   return local?.branch === to.branch && local.head === head && run.current()
 }
 
@@ -207,6 +236,6 @@ async function setTracking(run: PanelRun, to: Destination, head: string): Promis
       async () => (await unchanged(run, to, head)) && (await run.validate()),
       run.uncertain
     ) ?? run.cli
-  const resultTracking = await guarded.setTracking(run.target.root, to.branch, to.remote)
+  const resultTracking = await guarded.setTracking(run.target.root, to.branch, to.remote, to.target)
   return output(resultTracking) === undefined ? failure('tracking') : { ok: true }
 }

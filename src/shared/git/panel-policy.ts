@@ -38,7 +38,7 @@ function mapped(branch: string, spec: string) {
   const [from, to, ...extra] = spec.replace(/^\+/, '').split(':')
   if (extra.length || !from) return
   const src = from.startsWith(prefix) ? from.slice(prefix.length) : from
-  const dest = to ?? src
+  const dest = to ?? (src === 'HEAD' ? branch : src)
   const target = dest.startsWith(prefix) ? dest.slice(prefix.length) : dest
   if (dest.startsWith('refs/') && !dest.startsWith(prefix)) return
   if (src === branch || src === 'HEAD') return target

@@ -37,6 +37,7 @@ export const gitActions: typeof German = {
     'applied-kept': 'Applied. Stash kept. Do not apply again.',
     'applied-uncertain': 'Applied. Check the stash list before continuing. Do not apply again.',
     partial: 'Discard incomplete. Check the file list.',
+    'no-destination': 'No push destination available. Check the configured remotes.',
     'index-recovery':
       'Commit interrupted. Check HEAD and the saved index.lock before continuing. Do not retry blindly.',
     'remote-recovery': 'Deletion uncertain. Check the remote branch and HEAD.lock after Git exits.',

@@ -79,7 +79,7 @@ export function readWorkingState(environment: string, sources: GitBarSources): P
       const push = await displayedPush(sources.cli, top, review.branch).catch(() => undefined)
       if (push) review.push = push
     } else {
-      const first = await firstPublication(sources.cli, top).catch(() => undefined)
+      const first = await firstPublication(sources.cli, top, review.branch).catch(() => undefined)
       if (first) Object.assign(review, first)
     }
     return { ok: true, ...state, review }
@@ -231,7 +231,7 @@ export function readBranches(environment: string, sources: GitBarSources): Promi
     const remote = remoteBranchesOf(remoteRun)
     if (!remote) return { ok: false, reason: reasonOf(remoteRun) }
     const info: BranchesInfo = { local, ...remote }
-    if (remote.remote.some((b) => b.tip)) {
+    if (sources.files.bareHead) {
       const target = await actionResources(sources.files, pathRulesFor(sources.platform), sources.platform).resolve(top)
       if (typeof target !== 'string') await qualifyRemote(sources, target, info)
     }

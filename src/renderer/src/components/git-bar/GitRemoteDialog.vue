@@ -3,6 +3,7 @@
  * Wahl des Ziel-Remotes beim ersten Push ohne Upstream, wenn mehrere Remotes
  * im Repo eingetragen sind (git-integration/08, I14).
  */
+import { pickerWords } from '../../git-bar/sync-rules'
 import { computed, ref, useId, watch } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useGitSyncStore, type RemotePicker } from '../../stores/git-sync'
@@ -15,7 +16,7 @@ const sync = useGitSyncStore()
 const titleId = useId()
 const detailId = useId()
 const selectId = useId()
-const words = computed(() => (props.picker.target ? t.value.gitSync.targetPicker : t.value.gitSync.remotePicker))
+const words = computed(() => pickerWords(props.picker.target))
 const selected = ref(props.picker.preferred)
 
 watch(

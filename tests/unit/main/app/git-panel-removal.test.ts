@@ -197,3 +197,17 @@ it('D33 meldet eine bereits erfolgte Löschung getrennt von einer fremden Sperre
   expect(await remote('branch', '--list', 'side')).toBe('')
   expect(await readFile(join(bare, 'HEAD.lock'), 'utf8')).toBe('fremd')
 })
+
+it('D33 verweigert ohne eigene Sperre unmittelbar vor dem Start', slow, async (ctx) => {
+  const { remove, remote, confirm, sources, bare, pty } = await published(ctx)
+  const original = sources.files.bareHead!
+  sources.files.bareHead = async (url, lock) => {
+    const head = await original(url, lock)
+    if (lock && head) await rename(join(bare, 'HEAD.lock'), join(bare, 'verschoben'))
+    return head
+  }
+  confirm.mockResolvedValue(true)
+  expect(await remove()).toMatchObject({ reason: 'remote-recovery' })
+  expect(pty.spawned).toHaveLength(0)
+  expect(await remote('branch', '--list', 'side')).toBe('side')
+})

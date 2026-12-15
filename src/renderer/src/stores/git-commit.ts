@@ -1,3 +1,4 @@
+import { useGitBarStore } from './git-bar'
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef, watch } from 'vue'
 import type { GitAction, GitActionReason, GitActionOutcome } from '../../../shared/git/git-actions'
@@ -58,6 +59,11 @@ export const useGitCommitStore = defineStore('git-commit', () => {
     return paths.length > 0 && step('unstage', { kind: 'unstage', paths })
   }
 
+  function showChanged(hash: string) {
+    const bar = useGitBarStore()
+    if (bar.collapsed.includes('history')) bar.toggleSection('history')
+    if (history.selected?.hash !== hash) void history.toggleCommit(hash)
+  }
   function finish(result: GitActionOutcome, original: string, step: CommitStep, publish: boolean) {
     if (publish) sync.reloadAfterSync()
     else {
@@ -65,8 +71,7 @@ export const useGitCommitStore = defineStore('git-commit', () => {
       void history.load()
     }
     if ((result.ok || result.commitKept) && original === message.value) message.value = ''
-    if (!result.ok && result.changed && history.selected?.hash !== result.changed)
-      void history.toggleCommit(result.changed)
+    if (!result.ok && result.changed) showChanged(result.changed)
     if (!result.ok && (result.reason !== 'cancelled' || result.commitKept)) {
       failure.value = {
         step: result.commitKept && publish ? 'push' : step,
@@ -112,19 +117,13 @@ export const useGitCommitStore = defineStore('git-commit', () => {
       if (!chosen || original !== message.value) return false
       return commit(chosen, { publish: {} })
     }
-    const publish: { remote?: string } = {}
-    if (!state.upstream) {
-      selecting.value = true
-      try {
-        await sync.loadSyncInfo()
-        const remote = await sync.selectRemote(state.review.branch, state.review.chooseRemote)
-        if (!remote || original !== message.value) return false
-        publish.remote = remote
-      } finally {
-        selecting.value = false
-      }
-    }
-    return commit(state.review, { publish })
+    if (state.upstream) return commit(state.review, { publish: {} })
+    selecting.value = true
+    const chosen = await sync.firstPush(state.review.branch, state.review).finally(() => {
+      selecting.value = false
+    })
+    if (!chosen || original !== message.value) return false
+    return commit(chosen.source, { publish: { remote: chosen.remote } })
   }
 
   return { message, failure, busy, stage, unstage, commit, commitAndPush }

@@ -122,9 +122,39 @@ it('D33 schützt HEAD bei verlorenem Terminal auch während der Empfänger noch 
 it('D34 bietet den Browser für GitHub an, keine Freigabe zur direkten Löschung', slow, async (ctx) => {
   const { start, git, cwd, sources } = await setup(ctx)
   await start()
-  await git('push', 'origin', 'main:topic')
+
   await git('remote', 'set-url', 'origin', 'git@github.com:org/demo.git')
   const refs = await readBranches(cwd, sources)
   expect(refs).toMatchObject({ ok: true, manager: { host: 'GitHub', url: 'https://github.com/org/demo/branches' } })
   expect(refs.ok && refs.remote[0]?.proof).toBeUndefined()
 })
+
+it(
+  'D31 prüft eingebundene Remotes, HEAD, Mehrfachziele und konkurrierendes Tracking vor dem ersten Push',
+  slow,
+  async (ctx) => {
+    const { start, review, git, run, remote, dir, bare } = await setup(ctx)
+    await start()
+    await git('remote', 'remove', 'origin')
+    const config = join(dir, 'extra')
+    await git('config', '--file', config, 'remote.origin.url', bare)
+    await git('config', '--file', config, 'remote.origin.fetch', '+refs/heads/*:refs/remotes/origin/*')
+    await git('config', 'include.path', config)
+    await git('config', 'remote.origin.push', 'HEAD')
+    expect((await review()).firstTargets).toEqual([{ remote: 'origin', targets: ['main'] }])
+    await git('config', '--add', 'remote.origin.push', 'main:stable')
+    const source = await review()
+    expect(source.firstTargets).toEqual([{ remote: 'origin', targets: ['main', 'stable'] }])
+    const action = { kind: 'push-upstream', branch: 'main', remote: 'origin', source } as const
+    expect(await run(action)).toMatchObject({ reason: 'refused' })
+    const chosen = { ...action, source: { ...source, firstTarget: 'stable' } }
+    await git('config', 'branch.main.remote', 'origin')
+    await git('config', 'branch.main.merge', 'refs/heads/another')
+    expect(await run(chosen)).toMatchObject({ reason: 'refused' })
+    expect(await remote('branch', '--list')).toBe('')
+    await git('branch', '--unset-upstream')
+    expect(await run(chosen)).toEqual({ ok: true })
+    expect(await remote('branch', '--list', 'main')).toBe('')
+    expect(await git('config', 'branch.main.merge')).toBe('refs/heads/stable')
+  }
+)

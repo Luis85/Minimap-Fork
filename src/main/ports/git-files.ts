@@ -13,7 +13,9 @@ export interface GitFiles extends GitFacts {
   bareHead?(
     url: string,
     lock: boolean
-  ): Promise<{ branch: string; id: string; release(keep?: boolean): Promise<boolean> } | undefined>
+  ): Promise<
+    { branch: string; id: string; held(): Promise<boolean>; release(keep?: boolean): Promise<boolean> } | undefined
+  >
   /** Exklusive Arbeitsfassung des Index für den interaktiven Commit. */
   acquireIndex?(gitDir: string): Promise<{ path: string; finish(commit: boolean): Promise<boolean> } | undefined>
   /** Physische Zuordnung für schreibende Git-Aktionen, beim Dateiadapter immer vorhanden. */

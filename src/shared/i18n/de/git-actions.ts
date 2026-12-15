@@ -42,6 +42,7 @@ export const gitActions = {
     'applied-kept': 'Angewendet, Stash behalten. Nicht erneut anwenden.',
     'applied-uncertain': 'Angewendet. Stash-Liste prüfen. Nicht erneut anwenden.',
     partial: 'Verwerfen unvollständig. Dateiliste prüfen.',
+    'no-destination': 'Kein Push-Ziel verfügbar. Eingerichtete Remotes prüfen.',
     'index-recovery':
       'Commit unterbrochen. HEAD und die gesicherte index.lock vor dem Fortfahren prüfen. Nicht ungeprüft wiederholen.',
     'remote-recovery': 'Löschung ungewiss. Nach Ende des Git-Prozesses Remote-Branch und HEAD.lock prüfen.',

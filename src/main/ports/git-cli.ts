@@ -102,7 +102,7 @@ export interface GitCli extends GitWriteCommands, GitBarCli {
   panelCommitInfo(repo: string, hash: string): Promise<GitRun>
   panelCommitDelta(repo: string, base: string, hash: string): Promise<GitRun>
   publishedRefs(repo: string, hash: string): Promise<GitRun>
-  setTracking(repo: string, branch: string, remote: string): Promise<GitRun>
+  setTracking(repo: string, branch: string, remote: string, target: string): Promise<GitRun>
   /** Die Plattform prüft unmittelbar nach der Programmsuche nochmals Ordner und Widerruf. */
   guarded?(current: () => boolean, validate: () => Promise<boolean>, timedOut: () => void): GitCli
   /** ADR 0021. Konfiguration mit externen Treibern, Hooks oder umgelenkten Arbeitsordnern sperrt den Zugriff. */

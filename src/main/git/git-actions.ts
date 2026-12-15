@@ -183,7 +183,7 @@ export function createGitActions(parts: GitActionParts) {
           prompt: () => {
             if (current()) caller.prompt()
           },
-          validate: async () => (await verify()) && current() && (await validate()),
+          validate: async () => (await validate()) && current() && (await verify()) && current(),
           current,
           ...(indexFile && { indexFile })
         })

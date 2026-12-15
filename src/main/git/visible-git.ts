@@ -132,7 +132,8 @@ function watch(
       clearTimeout(quiet)
       data.dispose()
       exit.dispose()
-      if ((ended.kind === 'host-lost' || ended.kind === 'start-timeout') && !proof) resolve({ reason: 'lost' })
+      // Auch bei bestätigtem Wurzelende fehlen Exitcode und Nachweis über Git-Kinder.
+      if (ended.kind !== 'exited' && proof !== 'never-started') resolve({ reason: 'lost' })
       else if (ended.kind !== 'exited') resolve({ reason: 'failed' })
       // killed bezeichnet die Anforderung. Git kann vor dem Signal erfolgreich geendet haben.
       else if (ended.signal || (ended.code !== 0 && (ended.killed || cancelled()))) resolve({ reason: 'interrupted' })

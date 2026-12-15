@@ -24,15 +24,16 @@ async function hold(path: string) {
     await handle.close().catch(() => undefined)
     return
   }
-  return async (keep = false) => {
+  const held = async () => {
+    const now = await lstat(path, { bigint: true }).catch(() => undefined)
+    return now?.ino === owner.ino && now.dev === owner.dev
+  }
+  const release = async (keep = false) => {
     let cleared = false
     try {
-      if (!keep) {
-        const now = await lstat(path, { bigint: true })
-        if (now.ino === owner.ino && now.dev === owner.dev) {
-          await unlink(path)
-          cleared = true
-        }
+      if (!keep && (await held())) {
+        await unlink(path)
+        cleared = true
       }
     } catch {
       /* Die Sperre muss manuell geprüft werden. */
@@ -42,12 +43,23 @@ async function hold(path: string) {
       () => false
     )
   }
+  return { held, release }
+}
+
+async function directHead(root: string, branch: string) {
+  const path = join(root, 'refs', 'heads', branch)
+  const info = await lstat(path).catch((error: unknown) =>
+    error instanceof Error && 'code' in error && error.code === 'ENOENT' ? null : undefined
+  )
+  if (info === null) return true
+  if (!info?.isFile() || info.size > 128 || (await realpath(path)) !== path) return false
+  return /^[a-f0-9]{40}(?:[a-f0-9]{24})?\r?\n?$/.test(await readFile(path, 'utf8'))
 }
 
 /** Nur für lokale, eigenständige Bare-Repositories mit dem üblichen Dateispeicher.
  * Git benötigt dieselbe Sperre, um HEAD umzuhängen. */
 export async function bareHead(url: string, lock: boolean) {
-  let release: (keep?: boolean) => Promise<boolean> = async () => true
+  let guard = { release: async (_keep?: boolean) => true, held: async () => false }
   try {
     const bare = await localBare(url)
     if (!bare) return
@@ -55,15 +67,16 @@ export async function bareHead(url: string, lock: boolean) {
     if (lock) {
       const held = await hold(path + '.lock')
       if (!held) return
-      release = held
+      guard = held
     }
     const info = await lstat(path)
     if (info.isFile() && info.size < 4096) {
       const branch = /^ref: refs\/heads\/([^\r\n]+)\r?\n?$/.exec(await readFile(path, 'utf8'))?.[1]
-      if (branch && isSafeRefName(branch)) return { branch, id: bare.id, release }
+      if (branch && isSafeRefName(branch) && (await directHead(bare.root, branch)))
+        return { branch, id: bare.id, ...guard }
     }
   } catch {
     /* Kein verlässlicher Schutz für diesen Endpunkt. */
   }
-  await release()
+  await guard.release()
 }

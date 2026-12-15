@@ -75,13 +75,13 @@ export async function deleteRemote(run: PanelRun, action: Delete): Promise<GitAc
   if (to.branch === branch || to.proof(branch, tip) !== action.proof) {
     return failure((await to.release()) ? 'refused' : 'remote-recovery')
   }
-  return executeDeletion(run, action, tip, to.release)
+  return executeDeletion(run, action, tip, to)
 }
 async function executeDeletion(
   run: PanelRun,
   action: Delete,
   tip: string,
-  release: (keep?: boolean) => Promise<boolean>
+  guard: NonNullable<Awaited<ReturnType<typeof destination>>>
 ): Promise<GitActionOutcome> {
   const ref = 'refs/heads/' + action.branch
   const result = await run
@@ -95,12 +95,12 @@ async function executeDeletion(
         'origin',
         ':' + ref
       ],
-      () => valid(run, action)
+      async () => (await valid(run, action)) && (await guard.held())
     )
     .catch(() => ({ reason: 'lost' as const }))
   const lost = 'reason' in result && publicationFailure(result.reason) === 'uncertain'
   if (lost) run.uncertain()
-  const released = await release(lost)
+  const released = await guard.release(lost)
   if (!released || lost)
     return failure(!('reason' in result) && !result.exitCode ? 'deleted-locked' : 'remote-recovery')
   if ('reason' in result) return failure(publicationFailure(result.reason))

@@ -113,9 +113,9 @@ export function gitCliOn(platform: Pick<HostPlatform, 'runGit'>): GitCli {
       FULL_HASH.test(hash)
         ? inRepo(repo, ['for-each-ref', '--count=1', '--format=%(refname)', '--contains=' + hash, 'refs/remotes'])
         : Promise.resolve(REFUSED),
-    setTracking: (repo, branch, remote) =>
-      withRefs([branch, remote], () =>
-        inRepo(repo, ['branch', '--set-upstream-to=' + remote + '/' + branch, '--', branch])
+    setTracking: (repo, branch, remote, target) =>
+      withRefs([branch, remote, target], () =>
+        inRepo(repo, ['branch', '--set-upstream-to=' + remote + '/' + target, '--', branch])
       ),
     workflowSafe: (repo) =>
       inRepo(repo, [

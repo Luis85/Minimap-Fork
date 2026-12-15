@@ -102,3 +102,14 @@ export function runLabel(action: GitAction) {
   if (action.kind === 'commit' && action.manual)
     return { title: action.publish ? words.menu.commitPush : words.menu.commit, command: 'git commit' }
 }
+
+export function pushCaption(state: WorkingState, ahead: number) {
+  const words = m().gitSync
+  const to = state.review?.push
+  if (to?.choices) return words.chooseTarget
+  if (to && to.remote + '/' + to.target !== state.upstream) return words.push + ' · ' + to.remote + '/' + to.target
+  return state.upstream === null ? words.pushUpstream : words.pushCount(ahead)
+}
+export function pickerWords(target?: boolean) {
+  return target ? m().gitSync.targetPicker : m().gitSync.remotePicker
+}

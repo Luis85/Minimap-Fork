@@ -27,6 +27,8 @@ export interface WorkingChange extends UncommittedFile {
 export interface CommitReview {
   branch: string
   head: string
+  firstTargets?: { remote: string; targets: string[] }[]
+  firstTarget?: string
   chooseRemote?: true
   remotesStamp?: string
   push?: { remote: string; target: string; endpoint: string; choices?: string[] }
