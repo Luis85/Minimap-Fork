@@ -24,11 +24,6 @@ export function heldWord({ sessions, terminals, lockedByOther }: Held): string {
     .join(' · ')
 }
 
-/** Der Eintrag mit dem Wort, warum er gesperrt ist: „Aufräumen · 1 Session läuft“. */
-export function withHeld(label: string, held: string): string {
-  return held ? `${label} · ${held}` : label
-}
-
 /**
  * Was den Eintrag `id` sperrt, als Wort; leer, wenn er nicht gesperrt ist. Die
  * eine Regel „gesperrt → Name mit Wort“ für Menü ⋯, Reiter und Kopf der Ansicht.
@@ -46,7 +41,7 @@ export function heldOf(id: string, offers: WorktreeOffers): string {
 export function heldLabels<Id extends string>(entries: MenuEntry<Id>[], offers: WorktreeOffers): MenuEntry<Id>[] {
   return entries.map((entry) => {
     const held = heldOf(entry.id, offers)
-    return held ? { ...entry, label: withHeld(entry.label, held) } : entry
+    return held ? { ...entry, label: `${entry.label} · ${held}` } : entry
   })
 }
 

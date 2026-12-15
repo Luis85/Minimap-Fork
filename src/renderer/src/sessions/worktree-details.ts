@@ -74,7 +74,6 @@ export function diffLabel({ path, comparison }: WorktreeDiffTarget): string {
 
 /** Eine Zeile einer Liste von Dateien: Pfad, bei Umbenennung der alte, Art als Wort, Zeilen. */
 export interface FileRow {
-  key: string
   path: string
   from: string | null
   word: string
@@ -104,7 +103,6 @@ function rowOf(
   extra: Pick<FileRow, 'staging' | 'lines'>
 ): FileRow {
   return {
-    key: file.path,
     path: file.path,
     from: file.from,
     word: m().environment.worktree.details.changes[file.change],

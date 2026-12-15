@@ -1,14 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { menuEntries, worktreeMenuCommands } from '@src/shared/commands'
 import { messagesFor } from '@src/shared/i18n'
-import {
-  heldLabels,
-  heldOf,
-  heldWord,
-  withHeld,
-  splitStep,
-  worktreeMenuState
-} from '@src/renderer/src/sessions/worktree-offers'
+import { heldLabels, heldOf, heldWord, splitStep, worktreeMenuState } from '@src/renderer/src/sessions/worktree-offers'
 import type { TicketProgress } from '@src/shared/git/worktree-preselect'
 import { worktreeOffers, worktreeStep } from '@src/shared/git/worktree-step'
 import type { WorktreeState } from '@src/shared/git/worktrees'
@@ -74,10 +67,8 @@ describe('Aufräumen anbieten (Q17, Q38)', () => {
 })
 
 describe('Was sperrt, als Wort', () => {
-  it('leer, wenn nichts sperrt; sonst hinter dem Eintrag', () => {
+  it('leer, wenn nichts sperrt', () => {
     expect(heldWord({ sessions: 0, terminals: 0 })).toBe('')
-    expect(withHeld('Aufräumen', '')).toBe('Aufräumen')
-    expect(withHeld('Aufräumen', heldWord({ sessions: 1, terminals: 0 }))).toBe('Aufräumen · 1 Session läuft')
   })
 })
 
