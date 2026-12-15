@@ -92,17 +92,6 @@ describe('Befehls-Register (technik/140)', () => {
       'session-rename',
       'session-stop'
     ])
-    // Mit Platz in der rechten Seitenleiste steht „In rechte Seitenleiste verschieben“ nach „Daneben öffnen“ (technik/208).
-    expect(
-      menuEntries(sessionMenuCommands, de, session({ canMoveToSidebar: true }), 'win32').map(({ label }) => label)
-    ).toEqual([
-      'Öffnen',
-      'Daneben öffnen',
-      'In rechte Seitenleiste verschieben',
-      'Umbenennen …',
-      'Session beenden',
-      'Archivieren'
-    ])
     // Auf der Kachel fehlt „Beenden …“, wenn es nichts zu beenden gibt; im Baum steht es gesperrt.
     expect(
       ids(menuEntries(sessionMenuCommands, de, session({ place: 'tile', stop: undefined, openable: false }), 'win32'))

@@ -90,7 +90,7 @@ export function useStartState() {
 }
 
 /** Die Statusleiste unten im Fenster. */
-export const statusBar = () => page().getByRole('contentinfo')
+const statusBar = () => page().getByRole('contentinfo')
 /** Branch und Zustand in der Statusleiste: ein Knopf, der die Git-Leiste öffnet und schließt. */
 export const gitToggle = () => byRole('button', /^main/, statusBar())
 /** Die Git-Leiste ganz rechts. */

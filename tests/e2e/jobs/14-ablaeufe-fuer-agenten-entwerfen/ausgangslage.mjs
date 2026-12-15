@@ -9,7 +9,7 @@ import { host } from '../../support/driver.mjs'
 import { project } from '../../support/shared.mjs'
 
 /** Der Ordner der Abläufe im Projekt. */
-export const workflowFolder = join(project, '.minimap', 'workflows')
+const workflowFolder = join(project, '.minimap', 'workflows')
 /** Ein Ablauf im Ordner, nach seinem Dateinamen. */
 export const workflowFile = (name) => join(workflowFolder, name)
 export const readWorkflow = (name) => readFile(workflowFile(name), 'utf8')
