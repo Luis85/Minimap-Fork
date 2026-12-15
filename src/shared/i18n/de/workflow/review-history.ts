@@ -1,0 +1,15 @@
+export const reviewHistory = {
+  title: 'Lokaler Rückblick · letzte vier Wochen',
+  enable: 'Prüfereignisse für diesen Ordner lokal erfassen',
+  privacy: 'Nur Ereignisart, Zeitpunkt und Ticket-Pseudonym. Ausschalten löscht den Rückblick.',
+  failed: 'Rückblick nicht verfügbar. Einstellungen konnten nicht bestätigt werden.',
+  stop: 'Erfassung stoppen und Rückblick löschen',
+  retry: 'Erneut lesen',
+  log: 'Ereignisse',
+  kind: {
+    objection: 'Beanstandungen und Rückgaben',
+    finding: 'Unabhängige Review mit Rückgabeempfehlung',
+    repeat: 'Manuell gestartete Wiederholungen',
+    reopened: 'Wieder geöffnet'
+  }
+}

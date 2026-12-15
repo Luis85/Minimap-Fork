@@ -1,5 +1,6 @@
 /** Texte: siehe ../../index.ts. Abschnitt `workflow`, nach Bereichen geteilt. */
 import type { Messages } from '../../de'
+import { reviewHistory } from './review-history'
 import { reviewChat } from './review-chat'
 import { delivery } from './delivery'
 import { ticketNotes } from './ticket-notes'
@@ -14,6 +15,7 @@ import { settings } from './settings'
 import { session } from './session'
 
 export const workflow: Messages['workflow'] = {
+  reviewHistory,
   reviewChat,
   delivery,
   ticketNotes,

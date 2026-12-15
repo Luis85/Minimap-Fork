@@ -156,15 +156,25 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
     return runbookFor(files, parts.board.state, environment, config.root, path)
   }
   const extras = extraDecisions(appData)
+  const history = parts.board?.state?.reviewHistory
   return router.area(workflow, {
+    reviewHistory: (_, sender) => history?.read(environmentPathOf(sender)) ?? null,
+    setReviewHistory: (enabled, sender) => history?.set(environmentPathOf(sender), enabled) ?? null,
     extraChoices: (scope, sender) => extras.list(environmentPathOf(sender), scope),
-    chooseExtra: (input, sender) => extras.choose(environmentPathOf(sender), input, input.choice),
+    chooseExtra: (input, sender) => {
+      const root = environmentPathOf(sender)
+      const saved = extras.choose(root, input, input.choice)
+      if (saved && input.choice.decision === 'object') history?.record(root, input.ticket, 'objection')
+      return saved
+    },
     decide: async (input, sender) => {
       const board = await boardWriteOf(parts, environmentPathOf(sender))
       const root = await notesRoot(sender)
       if (input.action.kind === 'accept' && parts.reviewBusy?.(board.environmentPath, input.path))
         return { write: { kind: 'refused', reason: 'gone' }, handedOff: false } as const
       const result = await decideTicket(board, root, notes, input)
+      if (result.write.kind === 'saved' && input.action.kind === 'return')
+        history?.record(board.environmentPath, input.path, 'objection')
       parts.board.watch.refreshWorkflow(sender)
       return result
     },
@@ -184,7 +194,13 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
     },
     changeReviewNotes: async ({ path, change }, sender) => {
       const root = await notesRoot(sender)
-      return root ? notes.change(root, path, change, 'human') : { reason: 'unavailable' as const }
+      if (!root) return { reason: 'unavailable' as const }
+      const result = notes.change(root, path, change, 'human')
+      const objection =
+        (change.kind === 'create' && change.note.kind === 'objection') ||
+        (change.kind === 'publish' && change.as === 'objection')
+      if (objection && !('reason' in result)) history?.record(environmentPathOf(sender), path, 'objection')
+      return result
     },
     assignment: async (path, sender) => {
       const root = environmentPathOf(sender)
@@ -308,6 +324,8 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
     update: async ({ path, hash, change }, sender) => {
       const environmentPath = environmentPathOf(sender)
       const result = await updateTicket(await boardWriteOf(parts, environmentPath), path, hash, change)
+      if (change.kind === 'reopen' && result.kind === 'saved' && result.ticket.hash !== hash)
+        history?.record(environmentPath, path, 'reopened')
       parts.board.watch.refreshWorkflow(sender)
       return result
     },

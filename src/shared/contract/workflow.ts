@@ -1,5 +1,6 @@
 /** Vertrag für den Bereich Workflow-Board (.scratch/workflow-board/specs/ai-workflow.md). */
 import * as v from 'valibot'
+import { reviewHistory } from '../workflow/review-history'
 import { runbookState, runbookReply } from '../workflow/runbook'
 import { extraScope, extraChoice, extraChoices } from '../workflow/extra-changes'
 import { decisionAction, noteVersions } from '../workflow/review-write'
@@ -249,6 +250,8 @@ const storeInRepoResult = schemaOf<StoreInRepoResult>()(
 )
 
 export const workflow = {
+  reviewHistory: request('workflow.review-history', { in: none, out: v.nullable(reviewHistory), reads: true }),
+  setReviewHistory: request('workflow.set-review-history', { in: v.boolean(), out: v.nullable(reviewHistory) }),
   extraChoices: request('workflow.extra-choices', { in: extraScope, out: extraChoices, reads: true }),
   chooseExtra: request('workflow.choose-extra', {
     in: v.object({ ...extraScope.entries, choice: extraChoice }),

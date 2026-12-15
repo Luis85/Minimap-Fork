@@ -78,6 +78,7 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
     const existing = monitors.get(environment)
     if (existing) return existing
     const local = createRunMonitor({
+      manualRepeat: (ticket) => parts.board?.state.reviewHistory?.record(environment, ticket, 'repeat'),
       environment,
       triggers: projectEvents(environment, parts.files, parts.gitCli),
       owns: (page) =>
