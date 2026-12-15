@@ -152,4 +152,27 @@ describe('Was nach dem Start im Hintergrund läuft (app-rahmen/32)', () => {
     expect(startup.troubleshooting).toBe(false)
     expect(api.newSession.start).not.toHaveBeenCalled()
   })
+
+  it('blockiert nicht, wenn Claude fehlt aber ein anderer Anbieter (Gemini) bereit ist', async () => {
+    const api = fakeApi()
+    api.app.claudeStatus.mockResolvedValue(failed)
+    api.app.providersStatus.mockResolvedValue({
+      state: 'ok',
+      providers: [
+        { id: 'claude', state: 'unavailable', detail: 'Claude Code fehlt.' },
+        { id: 'gemini', state: 'ready' }
+      ],
+      anyReady: true
+    })
+    const startup = useStartupStore()
+    startup.follow()
+    await flushPromises()
+
+    expect(startup.anyProviderReady).toBe(true)
+    expect(startup.providerState('claude')).toBe('unavailable')
+    expect(startup.providerState('gemini')).toBe('ready')
+    expect(startup.sessionBlock).toBeUndefined()
+    expect(startup.requireClaude()).toBe(true)
+    expect(startup.troubleshooting).toBe(false)
+  })
 })

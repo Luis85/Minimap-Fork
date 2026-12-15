@@ -109,3 +109,15 @@ describe('Lokale Grenzen', () => {
     expect(await offer({ model: 'm', effort: 'high' })).toEqual({ reason: 'invalid-options' })
   })
 })
+
+it('prüft Start, Übernahme und automatische Turns gegen die konkrete Instanz', () => {
+  const policy = rules({ '/a': { trusted: true, instances: ['gemini'], kinds: ['terminal', 'turn'] } })
+  expect(policy.terminal(root)).toBe(false)
+  expect(policy.terminal(root, root, undefined, 'gemini')).toBe(true)
+  expect(policy.attach(root, root, undefined, 'gemini')).toBe(true)
+  expect(policy.automation(root, root, undefined, 'gemini')).toBe(true)
+  const restricted = rules({ '/a': { trusted: true, instances: ['claude'] } })
+  expect(restricted.terminal(root, root, undefined, 'gemini')).toBe(false)
+  expect(restricted.attach(root, root, undefined, 'gemini')).toBe(false)
+  expect(restricted.automation(root, root, undefined, 'gemini')).toBe(false)
+})

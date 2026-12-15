@@ -260,6 +260,10 @@ export const settings = {
       storage: 'Gespeichert',
       storageRepo: 'Im Repo (für alle)',
       storageLocal: 'Lokal (nur für mich)',
+      provider: 'Anbieter',
+      providerDefault: 'Standard (wie App-Einstellung)',
+      model: 'Modell',
+      modelDefault: 'Standard',
       prompt: 'Prompt',
       promptHint:
         'Platzhalter für Tickets: {{datei}}, {{spezifikation}}, {{referenzen}}, {{auftrag}}, {{ticket}}; für Features: {{name}}, {{ordner}}, {{spezifikation}}, {{beschreibung}}, {{ticket}}; für Sessions ohne Feature nur {{datei}} (die Datei aus dem Explorer, sonst leer). Skills direkt in den Text schreiben, etwa `/tdd`.',

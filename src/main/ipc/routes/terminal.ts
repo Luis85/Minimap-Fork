@@ -15,6 +15,7 @@ import type { WindowScopes } from '../../page/window-scope'
 import type { AppRouter } from '../sender'
 import type { Disposable } from '../../ports/disposable'
 import type { SessionId } from '../../../shared/brands'
+import type { AttachId } from '../../../shared/sessions/provider-io'
 import type { ListedNow } from '../../../shared/sessions/listed-activity'
 import { terminalWindowFocus } from './terminal-focus'
 
@@ -32,7 +33,7 @@ function attach(
   asking: Page,
   dependencies: TerminalDependencies
 ): Promise<AttachSessionResult> {
-  const { sessions, data, registry, terminals, log } = dependencies
+  const { sessions, data, registry, terminals } = dependencies
   if (asking.isDestroyed()) return Promise.resolve({ ok: false, failure: notInBackground() })
   const environmentOfAsking = () => (asking.isDestroyed() ? undefined : registry.environmentOf(asking))
   let live: ListedNow | undefined
@@ -45,34 +46,89 @@ function attach(
       live = current?.attachId ? current : await sessions.listedAfresh(sessionId)
       return live?.attachId ?? data.liveJobAttachId(sessionId)
     },
-    async check({ attachId, own, launch }) {
+    async check({ attachId, direct, own, launch }) {
       if (await sessions.isInboxSession?.(sessionId)) return notInBackground()
       // Erst nach dem Warten: Das Fenster kann inzwischen zu sein.
       const environment = environmentOfAsking()
       // Vor der Fehlermeldung: Ein anderes Fenster kann schneller gewesen sein.
       const owner = terminals.terminalOwner(sessionId)
       if (owner && owner.id !== asking.id) return false
-      if (!environment || !attachId) {
-        // Mit dem, was die App dazu wusste: Der Fehler lässt sich sonst nicht nachvollziehen.
-        const reason = new Error(
-          `Keine kurze ID für ${sessionId} (Umgebung: ${!!environment}, aus eigenem Start oder Fortsetzen: ${own}).`
-        )
-        log.error('Session anhängen', reason)
-        return notInBackground()
-      }
-      // Was dieses Fenster nicht selbst gestartet oder fortgesetzt hat, muss in seiner
-      // Umgebung stehen: sonst könnte ein Fenster in eine fremde Session schreiben (Nachlauf 01).
-      if (!own && !(await sessions.sessionInEnvironment(environment.path, sessionId))) return notInBackground()
-      const root = environment.path
-      if (launch && launch.root !== root) return notInBackground()
-      const currentCwd = !own && live?.attachId === attachId ? live.cwd : undefined
-      const jobCwd = launch?.cwd ?? (await sessions.attachCwd(root, sessionId, currentCwd))
-      const permission = () =>
-        attachFailure(dependencies.terminalAllowed, environmentOfAsking()?.path, root, jobCwd, launch?.model)
-      // Der Helfer braucht nur die Attach-ID. Im Worktree würde er unter Windows das Aufräumen blockieren.
-      return permission() ?? { id: sessionId, attachId, cwd: root, permission }
+      if (direct) return checkDirectAttach(sessionId, asking, environment, environmentOfAsking, launch, dependencies)
+      return checkBackgroundAttach(
+        { sessionId, attachId, own, live, environment, launch },
+        environmentOfAsking,
+        dependencies
+      )
     }
   })
+}
+
+function checkDirectAttach(
+  sessionId: SessionId,
+  asking: Page,
+  environment: ReturnType<WindowRegistry['environmentOf']> | undefined,
+  environmentOfAsking: () => ReturnType<WindowRegistry['environmentOf']> | undefined,
+  launch: { root: string; cwd?: string | undefined; model?: string | undefined } | undefined,
+  dependencies: TerminalDependencies
+) {
+  const root = environment?.path
+  const prepared =
+    root && (!launch || launch.root === root)
+      ? dependencies.terminals.takeDirectCommand?.(sessionId, asking)
+      : undefined
+  if (!root || !prepared) return notInBackground()
+  const permission = () =>
+    attachFailure(
+      dependencies.terminalAllowed,
+      environmentOfAsking()?.path,
+      root,
+      prepared.cwd,
+      launch?.model,
+      prepared.instanceId
+    )
+  return (
+    permission() ?? {
+      id: sessionId,
+      command: prepared.command,
+      cwd: prepared.cwd,
+      permission,
+      ...(prepared.discoverSessionId && { discoverSessionId: prepared.discoverSessionId })
+    }
+  )
+}
+
+async function checkBackgroundAttach(
+  state: {
+    sessionId: SessionId
+    attachId: AttachId | undefined
+    own: boolean
+    live: ListedNow | undefined
+    environment: ReturnType<WindowRegistry['environmentOf']> | undefined
+    launch: { root: string; cwd?: string | undefined; model?: string | undefined } | undefined
+  },
+  environmentOfAsking: () => ReturnType<WindowRegistry['environmentOf']> | undefined,
+  dependencies: TerminalDependencies
+) {
+  const { sessionId, attachId, own, live, environment, launch } = state
+  if (!environment || !attachId) {
+    // Mit dem, was die App dazu wusste: Der Fehler lässt sich sonst nicht nachvollziehen.
+    const reason = new Error(
+      `Keine kurze ID für ${sessionId} (Umgebung: ${!!environment}, aus eigenem Start oder Fortsetzen: ${own}).`
+    )
+    dependencies.log.error('Session anhängen', reason)
+    return notInBackground()
+  }
+  // Was dieses Fenster nicht selbst gestartet oder fortgesetzt hat, muss in seiner
+  // Umgebung stehen: sonst könnte ein Fenster in eine fremde Session schreiben (Nachlauf 01).
+  if (!own && !(await dependencies.sessions.sessionInEnvironment(environment.path, sessionId))) return notInBackground()
+  const root = environment.path
+  if (launch && launch.root !== root) return notInBackground()
+  const currentCwd = !own && live && live.attachId === attachId ? live.cwd : undefined
+  const jobCwd = launch?.cwd ?? (await dependencies.sessions.attachCwd(root, sessionId, currentCwd))
+  const permission = () =>
+    attachFailure(dependencies.terminalAllowed, environmentOfAsking()?.path, root, jobCwd, launch?.model)
+  // Der Helfer braucht nur die Attach-ID. Im Worktree würde er unter Windows das Aufräumen blockieren.
+  return permission() ?? { id: sessionId, attachId, cwd: root, permission }
 }
 
 function attachFailure(
@@ -80,15 +136,16 @@ function attachFailure(
   current: string | undefined,
   root: string,
   cwd?: string,
-  model?: string
+  model?: string,
+  instanceId?: string
 ): Failure | undefined {
   if (current !== root) return notInBackground()
-  if (allowed && !allowed(root, cwd, model))
+  if (allowed && !allowed(root, cwd, model, instanceId))
     return { kind: 'invalid-input', message: messages().failures.common.executionDenied }
 }
 
 export interface TerminalDependencies {
-  terminalAllowed?: (root: string, cwd?: string, model?: string) => boolean
+  terminalAllowed?: (root: string, cwd?: string, model?: string, instanceId?: string) => boolean
   pty: Pick<PtyPort, 'reconnect'>
   data: Pick<ClaudeData, 'liveJobAttachId'>
   sessions: Pick<Sessions, 'listedNow' | 'listedAfresh' | 'sessionInEnvironment' | 'attachCwd'> &
@@ -105,7 +162,8 @@ export interface TerminalDependencies {
     | 'resizeTerminal'
     | 'detachTerminal'
     | 'terminalScreenReceived'
-  >
+  > &
+    Partial<Pick<Terminals, 'takeDirectCommand'>>
   log: Logger
 }
 
