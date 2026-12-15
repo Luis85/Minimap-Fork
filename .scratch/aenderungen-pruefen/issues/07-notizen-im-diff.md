@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 07: Ticket- und Zeilennotizen auf der Prüfseite
 
 **What to build:** Den Reiter Prüfnotizen und den Editor am Rand des Diffs mit der lokalen Ablage verbinden. Für weitere Bezüge eine gemeinsame Eingabe anbieten.
@@ -23,3 +27,4 @@ Plan: [Prüfen und Abnehmen](../../verified-delivery/spec.md), [Bereich](../spec
 ## Comments
 
 - 2026-12-15 · Übergabe an den Autopilot nach Nutzerfreigabe. Die Blocker gelten bis zum Abschluss im Hauptordner.
+- 2026-12-15 · 15a3b5b72, 5128dd866, 687113107 · gebaut in Welle 7, Prüfung am Ende.
