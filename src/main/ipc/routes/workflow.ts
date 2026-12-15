@@ -223,6 +223,7 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
       if (objection && !('reason' in result)) history?.record(environment, path, 'objection')
       return result
     },
+    reviewDesign: (path, sender) => parts.board.state.assignments?.design(environmentPathOf(sender), path) ?? null,
     assignment: async (path, sender) => {
       const root = environmentPathOf(sender)
       const state = parts.board.state

@@ -286,6 +286,11 @@ export const workflow = {
     in: v.object({ path: filledPath, change: reviewNoteChange }),
     out: reviewNotesReply
   }),
+  reviewDesign: request('workflow.review-design', {
+    in: filledPath,
+    out: v.nullable(v.object({ path: filledPath, hash: v.string() })),
+    reads: true
+  }),
   assignment: request('workflow.assignment', {
     in: filledPath,
     out: v.object({ original: v.nullable(assignment), current: v.nullable(assignment) }),
