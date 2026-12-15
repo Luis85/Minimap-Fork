@@ -15,6 +15,7 @@ epic: "whiteboards"
 
 5. Der Agent soll Inhalte analysieren, Diagramme und Layouts vorschlagen, Tickets anlegen, Sessions starten, Projektdateien bearbeiten und das Board als visuellen Arbeitsauftrag verwenden können.
 6. Die Zeichenfläche füllt den gesamten verfügbaren Arbeitsbereich ohne Innenabstand. Ihr Hintergrund reicht an Kopf- und Fußzeile sowie an die geöffneten Seitenleisten. Werkzeuge liegen darüber.
+7. Links schwebt die vertikale Werkzeugleiste. Oben erscheinen Eigenschaften der aktuellen Auswahl. Der optionale Inspektor rechts wechselt zwischen Details und Agent.
 
 ## Im Entwurf zu prüfen
 

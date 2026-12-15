@@ -1,4 +1,4 @@
-# Whiteboards · Runde 8
+# Whiteboards · Runde 9
 
 [Clickdummy öffnen](clickdummy.html) oder die Datei im Desktop-Browser öffnen. Keine Installation. Der Rahmen übernimmt die Ribbon-Anordnung aus PR 65 und die Stile aus Minimap. Nur Whiteboards ist aktiv. Die Beispiele sind erfunden. Neu laden verwirft Änderungen. Nur der Aufklappzustand der Gruppen bleibt lokal gemerkt.
 
@@ -6,7 +6,9 @@
 
 Die Fläche füllt den Arbeitsbereich. Links über ☰ die Bibliothek umschalten, rechts über [Aufträge](clickdummy.html#editor&jobs) die Ergebnisse einblenden. Im Projekt unter „Agent“ eine Auswahl anordnen oder Ticket, Session, Dateiänderung und visuellen Auftrag simulieren. Die Vorschau zeigt Kontext und Ziel. Projektaktionen erzeugen ausschließlich Einträge im simulierten Auftragsverlauf.
 
-[Release planen öffnen](clickdummy.html#editor). Karten an der Kopfzeile ziehen und mit ◉ die Farbe wechseln. Für einen Pfeil zuerst Start und dann Ziel anklicken. Den Stift zum Zeichnen einschalten und durch erneutes Anklicken ausschalten. Mit ↶ die letzte Änderung zurücknehmen.
+[Release planen öffnen](clickdummy.html#editor). Links ein Werkzeug wählen. Karten an der Kopfzeile ziehen und oben die Farbe oder Form wechseln. Für einen Pfeil zuerst Start und dann Ziel anklicken. Den Stift zum Zeichnen einschalten und durch erneutes Anklicken ausschalten. Mit ↶ die letzte Änderung zurücknehmen.
+
+[Details einer Haftnotiz](clickdummy.html#editor&details) öffnen. Rechts zwischen „Details“ und „Agent“ wechseln. „Auftrag vorbereiten“ übernimmt die Auswahl in den Dialog. Mit Escape den Inspektor schließen. Auf schmalen Fenstern liegt er über der Zeichenfläche.
 
 Über „Verknüpfen“ eine Quelle auswählen. Eine verknüpfte Karte anklicken und eine Änderung simulieren. Unter „Agent“ Karten und Auftrag wählen. Die Vorschau abbrechen oder als Haftnotiz übernehmen.
 

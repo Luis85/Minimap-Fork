@@ -1615,6 +1615,43 @@ dialog select{max-width:100%;min-width:0}
 .jobs small{display:block;margin:4px 0}
 #app.editing aside.show{bottom:30px}
 @media(max-width:850px){.jobs{position:absolute;right:0;top:0;bottom:0;z-index:4}.canvas-bars{gap:4px}.canvas-bars button{padding:4px 6px}}
+.palette{position:absolute;z-index:2;top:66px;left:10px;display:grid;gap:3px;max-height:calc(100% - 78px);overflow:auto;padding:4px;background:var(--sidebar);border:1px solid var(--line);border-radius:var(--radius-m)}
+.palette button{display:grid;place-items:center;width:34px;height:34px;color:var(--muted)}
+.palette .active,.palette button:hover{color:var(--text)}
+.palette button:focus-visible{outline-offset:-2px}
+.palette svg{width:18px;height:18px}
+.palette hr{margin:2px 3px;border:0;border-top:1px solid var(--line)}
+.canvas-bars{align-items:center}
+.canvas-bars .right{margin-left:auto}
+.canvas-bars .props{padding-inline:6px;gap:4px}
+.props .swatch{min-height:24px;width:24px;padding:4px;border-radius:50%}
+.swatch span{display:block;width:16px;height:16px;border-radius:50%;background:var(--ink)}
+.swatch[aria-pressed=true]{outline:1px solid var(--text);outline-offset:0}
+.jobs{flex:none}
+.jobs .row{justify-content:space-between}
+.jobs .segmented{gap:0;flex:1}
+.jobs .segmented button{flex:1}
+.jobs .choice{display:flex;align-items:center}
+.jobs dl{display:grid;grid-template-columns:1fr auto;gap:8px;font-size:13px}
+.jobs dt{color:var(--muted)}
+.jobs dd{margin:0}
+.jobs p{font-size:13px}
+.jobs .button{margin-top:12px}
+.node.picked{outline:2px solid var(--accent);outline-offset:2px}
+.node.square{border-radius:var(--radius-m)}
+.node.round{border-radius:50%;padding:5px 25px}
+.node.round .handle button{display:none}
+.drawing{container-type:inline-size}
+@container(max-width:720px){.canvas-bars .name{max-width:110px}.canvas-bars .props{order:3;margin-left:52px}.canvas-bars{row-gap:5px}.canvas-bars .right{margin-left:auto}}
+@container(max-width:540px){.canvas-bars .props small{display:none}.canvas-bars .props{gap:2px}.canvas-bars .props button{font-size:12px;padding-inline:4px}}
+.context{display:contents}
+.drawing:has(+.jobs) .right{display:none}
+.drawing:has(+.jobs) .props{margin-left:0;order:0}
+@media(max-width:850px){
+  .drawing:has(+.jobs) .canvas-bars{right:262px}
+  .drawing:has(+.jobs) .props{gap:2px}
+  .drawing:has(+.jobs) .props small{display:none}
+}
 </style>
 <div id="app"></div><dialog class="modal-dialog"></dialog>
 <script>
@@ -1806,6 +1843,7 @@ function seed(mode = '') {
     ]
   }
   for (const board of S.items) for (const n of board.notes) n.y += 12
+  for (const board of S.items) for (const n of board.notes) n.x += 10
   if (mode === 'stress')
     for (let i = 0; i < 42; i++)
       S.items.push({
@@ -2087,10 +2125,7 @@ function graph(b) {
 }
 function viewState(b) {
   if (S.editor?.board !== b) {
-    const available = innerWidth - (innerWidth <= 850 || S.wide ? 60 : 284)
-    const extent = Math.max(740, ...b.notes.map((n) => n.x * 9 + 200))
-    const zoom = Math.min(1, Math.max(0.5, Math.floor((available / extent) * 10) / 10))
-    S.editor = { board: b, mode: '', source: null, zoom, undo: [] }
+    S.editor = { board: b, mode: '', source: null, zoom: 1, undo: [] }
   }
   return S.editor
 }
@@ -2154,7 +2189,9 @@ function nodeCard(n, i, v) {
   return (
     '<div class="node ' +
     kind +
-    (v.source === i ? ' picked' : '') +
+    (v.source === i || v.selected === i ? ' picked' : '') +
+    ' ' +
+    (n.form || '') +
     '" data-index="' +
     i +
     '" style="left:' +
@@ -2167,8 +2204,7 @@ function nodeCard(n, i, v) {
     '<div class="handle"><span>⠿ ' +
     head +
     '</span>' +
-    btn('◉', 'color:' + i, '', 'aria-label="Farbe wechseln"') +
-    btn('×', 'drop:' + i, '', 'aria-label="Entfernen"') +
+    btn('···', 'detail:' + i, '', 'aria-label="Details anzeigen"') +
     '</div>' +
     (n.ref != null
       ? refBody(n)
@@ -2182,34 +2218,174 @@ function nodeCard(n, i, v) {
     '</div>'
   )
 }
+const symbols = {
+  select: 'M4 3l15 10-7 1-3 7z',
+  text: 'M4 7V4h16v3M12 4v16M8 20h8',
+  sticky: 'M4 4h16v11l-5 5H4z M14 20v-6h6',
+  shape: 'M3 3h12v7H10v5H3z M16 10a6 6 0 1 1-6 6 6 6 0 0 1 6-6z',
+  frame: 'M6 3v18M18 3v18M3 6h18M3 18h18',
+  pen: 'M4 16L17 3l4 4L8 20l-5 1z M14 6l4 4',
+  edge: 'M4 20L20 4M9 4h11v11',
+  link: 'M10 14l4-4M7 11l-3 3a5 5 0 0 0 7 7l4-4M17 13l3-3a5 5 0 0 0-7-7L9 7',
+  undo: 'M9 4L3 10l6 6M4 10h10q7 0 7 9',
+}
 function toolbar(b) {
   const v = viewState(b)
   return (
-    '<div class="tools" role="group" aria-label="Werkzeuge">' +
-    Object.entries(tools)
-      .map(([id, label]) =>
-        btn(
-          label,
-          'tool:' + id,
-          v.mode === id ? 'active' : '',
-          'aria-pressed="' + (v.mode === id) + '"',
-        ),
-      )
+    '<div class="palette" role="group" aria-label="Zeichenwerkzeuge">' +
+    Object.entries(symbols)
+      .map(([id, path]) => {
+        const label = { select: 'Auswahl', undo: 'Rückgängig' }[id] || tools[id]
+        const active = id === (v.mode || 'select')
+        return (
+          (['pen', 'undo'].includes(id) ? '<hr>' : '') +
+          btn(
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="' +
+              path +
+              '"/></svg>',
+            id === 'undo' ? 'undo' : 'tool:' + id,
+            active ? 'active' : '',
+            'title="' +
+              label +
+              '" aria-label="' +
+              label +
+              '" ' +
+              (id === 'undo' ? (v.undo.length ? '' : 'disabled') : 'aria-pressed="' + active + '"'),
+          )
+        )
+      })
       .join('') +
-    btn('↶', 'undo', '', 'aria-label="Rückgängig" ' + (v.undo.length ? '' : 'disabled')) +
-    (v.mode === 'edge'
-      ? '<small>' + (v.source == null ? 'Start wählen' : 'Ziel wählen') + '</small>'
-      : '') +
     '</div>'
   )
 }
+function properties(b) {
+  const v = viewState(b),
+    n = b.notes[v.selected]
+  if (v.mode)
+    return (
+      '<div class="tools props"><small>' +
+      (v.mode === 'pen' ? 'Stift' : v.source == null ? 'Start wählen' : 'Ziel wählen') +
+      '</small>' +
+      btn('Fertig', 'tool:select') +
+      '</div>'
+    )
+  if (!n) return ''
+  const label = n.ref == null ? tools[n.kind || 'text'] : references[n.ref][0]
+  const colors = ['Grau', 'Türkis', 'Violett', 'Rosa', 'Grün']
+  return (
+    '<div class="tools props"><small>' +
+    label +
+    '</small>' +
+    inks
+      .map((ink, i) =>
+        btn(
+          '<span style="--ink:var(' + ink + ')"></span>',
+          'ink:' + i,
+          'swatch',
+          'title="' +
+            colors[i] +
+            '" aria-label="' +
+            colors[i] +
+            '" aria-pressed="' +
+            ((n.color || 0) === i) +
+            '"',
+        ),
+      )
+      .join('') +
+    (n.kind === 'shape'
+      ? btn(
+          { square: 'Rechteck', round: 'Ellipse' }[n.form] || 'Kapsel',
+          'form',
+          '',
+          'title="Form wechseln"',
+        )
+      : '') +
+    (n.ref != null ? btn('Quelle', 'source:' + n.ref) : '') +
+    btn('×', 'drop:' + v.selected, '', 'aria-label="Auswahl entfernen"') +
+    '</div>'
+  )
+}
+function detailBody(b) {
+  const v = viewState(b),
+    n = b.notes[v.selected]
+  const pair = (a, z) => '<dt>' + a + '</dt><dd>' + z + '</dd>'
+  if (!n)
+    return (
+      '<h3>Whiteboard</h3><b>' +
+      esc(b.name) +
+      '</b><dl>' +
+      pair('Bereich', labels[S.space]) +
+      pair('Karten', b.notes.length) +
+      pair('Pfeile', b.edges.length) +
+      pair('Freihandlinien', b.lines.length) +
+      '</dl>'
+    )
+  return (
+    '<h3>' +
+    (n.ref == null ? tools[n.kind || 'text'] : references[n.ref][0]) +
+    '</h3><p>' +
+    esc(liveText(n) || 'Leere Karte') +
+    '</p><dl>' +
+    pair('Position', Math.round(n.x * 9) + ' / ' + Math.round(n.y * 6)) +
+    pair('Verbindungen', b.edges.filter((edge) => edge.includes(v.selected)).length) +
+    '</dl>' +
+    (n.ref != null ? btn('Quelle öffnen', 'source:' + n.ref, 'button') : '')
+  )
+}
+function inspector(b) {
+  if (!S.panel) return ''
+  const agent = S.panel === 'agent',
+    v = viewState(b)
+  const jobs = (S.jobs || [])
+    .map(
+      (j) =>
+        '<section><b>' +
+        esc(j.action) +
+        '</b><small>' +
+        esc(j.state) +
+        '</small><p>' +
+        esc(j.target) +
+        '</p></section>',
+    )
+    .join('')
+  const body = agent
+    ? '<h3>Agent · Simulation</h3><p>' +
+      esc(b.notes[v.selected] ? liveText(b.notes[v.selected]) : b.name) +
+      '</p>' +
+      btn('Auftrag vorbereiten', 'tool:agent', 'button primary') +
+      '<h3>Aufträge</h3>' +
+      (jobs || '<small>Keine Aufträge</small>')
+    : detailBody(b)
+  return (
+    '<div class="jobs"><div class="row"><div class="segmented" role="group" aria-label="Inspektor">' +
+    btn('Details', 'tab:details', '', 'aria-pressed="' + !agent + '"') +
+    btn('Agent', 'tab:agent', '', 'aria-pressed="' + agent + '"') +
+    '</div>' +
+    btn('×', 'inspect:close', '', 'aria-label="Inspektor schließen"') +
+    '</div><div class="inspector-body">' +
+    body +
+    '</div></div>'
+  )
+}
+function choose(b, i) {
+  const v = viewState(b)
+  v.selected = i
+  document
+    .querySelectorAll('.node')
+    .forEach((el) => el.classList.toggle('picked', i === +el.dataset.index))
+  $('.context').innerHTML = properties(b)
+  if (S.panel) $('.jobs').outerHTML = inspector(b)
+}
+
 function editor(b) {
   graph(b)
   const v = viewState(b)
   return (
     '<div class="wall paper ' +
     v.mode +
-    '" style="width:' + Math.ceil(innerWidth / v.zoom) + 'px;height:' +
+    '" style="width:' +
+    Math.ceil(innerWidth / v.zoom) +
+    'px;height:' +
     Math.max(1000, innerHeight / v.zoom, ...b.notes.map((n) => n.y * 6 + 300)) +
     'px;zoom:' +
     v.zoom +
@@ -2226,6 +2402,12 @@ function refresh(b, index) {
     top = body.scrollTop
   render()
   $('.body').scrollTo(left, top)
+  const selected = $('[data-index="' + viewState(b).selected + '"]')
+  if (selected && S.panel) {
+    const edge = $('.jobs').getBoundingClientRect().left
+    const delta = selected.getBoundingClientRect().right - edge + 12
+    if (delta > 0) $('.body').scrollLeft += delta
+  }
   if (index != null) {
     const node = $('[data-index="' + index + '"]')
     node.scrollIntoView({ block: 'nearest', inline: 'nearest' })
@@ -2235,16 +2417,26 @@ function refresh(b, index) {
 function addCard(b, kind, text = '', ref = null) {
   historyPoint(b)
   let k = 0
-  const pos = (i) => ({ x: 3 + (i % 3) * 29, y: 18 + Math.floor(i / 3) * 23 })
+  const pos = (i) => ({ x: 14 + (i % 3) * 29, y: 18 + Math.floor(i / 3) * 23 })
   while (b.notes.some((n) => Math.abs(n.x - pos(k).x) < 22 && Math.abs(n.y - pos(k).y) < 19)) k++
   b.notes.push({ ...pos(k), kind, text, ref, color: kind === 'sticky' ? 4 : 0 })
   dlg.close()
+  viewState(b).selected = b.notes.length - 1
   refresh(b, b.notes.length - 1)
 }
 function toolAction(action, id) {
   const b = graph(find(S.open)),
     v = viewState(b),
     i = +id
+  if (action === 'ink' || action === 'form') {
+    const n = b.notes[v.selected]
+    if (!n) return
+    historyPoint(b)
+    if (action === 'ink') n.color = i
+    else n.form = n.form === 'square' ? 'round' : n.form === 'round' ? '' : 'square'
+    return refresh(b)
+  }
+  if (action === 'drop' || action === 'undo') v.selected = null
   if (action === 'source') {
     const r = references[i]
     return modal(
@@ -2260,7 +2452,10 @@ function toolAction(action, id) {
     )
   }
   if (action === 'attach') return addCard(b, 'link', references[i][1], i)
-  if (action === 'zoom') v.zoom = Math.min(2, Math.max(0.5, v.zoom + i * 0.1))
+  if (action === 'zoom') {
+    v.zoom = Math.min(2, Math.max(0.5, v.zoom + i * 0.1))
+    v.manualZoom = true
+  }
   if (action === 'undo' && v.undo.length) Object.assign(b, v.undo.pop())
   if (action === 'color') {
     historyPoint(b)
@@ -2277,6 +2472,7 @@ function toolAction(action, id) {
   v.mode = ''
   v.source = null
   if (action === 'tool') {
+    if (id === 'select') return refresh(b)
     if (previous && ['link', 'agent'].includes(id)) refresh(b)
     if (id === 'link')
       return modal(
@@ -2297,7 +2493,7 @@ function toolAction(action, id) {
               '<label class="choice"><input type="checkbox" name="cards" value="' +
               k +
               '" ' +
-              (k === 0 ? 'checked' : '') +
+              (k === (v.selected ?? 0) ? 'checked' : '') +
               '>' +
               esc(liveText(n) || 'Karte ' + (k + 1)) +
               '</label>',
@@ -2359,6 +2555,7 @@ document.addEventListener('pointerdown', (e) => {
     return refresh(b)
   }
   const drawing = v.mode === 'pen'
+  if (!drawing) choose(b, i)
   if (!drawing && (!e.target.closest('.handle') || e.target.closest('button'))) return
   e.preventDefault()
   const rect = wall.firstElementChild.getBoundingClientRect()
@@ -2366,10 +2563,15 @@ document.addEventListener('pointerdown', (e) => {
     [(ev.clientX - rect.left) / v.zoom, (ev.clientY - rect.top) / v.zoom].join(',')
   const n = b.notes[i],
     start = n && { ...n }
-  historyPoint(b)
-  if (drawing) b.lines.push([point(e)])
+  let changed = false
+  if (drawing) {
+    historyPoint(b)
+    b.lines.push([point(e)])
+  }
   wall.setPointerCapture(e.pointerId)
   wall.onpointermove = (ev) => {
+    if (!changed && !drawing) historyPoint(b)
+    changed = true
     if (drawing) b.lines.at(-1).push(point(ev))
     else {
       n.x = Math.max(0, Math.min(110, start.x + (ev.clientX - e.clientX) / v.zoom / 9))
@@ -2387,25 +2589,13 @@ document.addEventListener('pointerdown', (e) => {
 
 function boardPage(b) {
   const v = viewState(b)
+  if (!v.manualZoom) {
+    const available = innerWidth - (innerWidth <= 850 || S.wide ? 60 : 284) - (S.panel ? 252 : 0)
+    const extent = Math.max(740, ...b.notes.map(n => n.x * 9 + 200))
+    v.zoom = Math.min(1, Math.max(0.7, Math.floor((available / extent) * 10) / 10))
+  }
   const jobs = S.jobs || []
-  const panel = S.panel
-    ? '<div class="jobs"><div class="row"><h2>Aufträge</h2>' +
-      btn('×', 'jobs', '', 'aria-label="Aufträge schließen"') +
-      '</div><small>Simulation</small>' +
-      (jobs
-        .map(
-          (j) =>
-            '<section><b>' +
-            esc(j.action) +
-            '</b><small>' +
-            esc(j.state) +
-            '</small><p>' +
-            esc(j.target) +
-            '</p></section>',
-        )
-        .join('') || '<h3>Keine Aufträge</h3>') +
-      '</div>'
-    : ''
+  const panel = inspector(b)
   const controls =
     '<div class="tools">' +
     btn('←', 'back', '', 'aria-label="Zurück zur Bibliothek"') +
@@ -2418,8 +2608,24 @@ function boardPage(b) {
   return (
     '<main class="workspace-board"><div class="drawing"><div class="canvas-bars">' +
     controls +
+    '<div class="context">' +
+    properties(b) +
+    '</div><div class="tools right">' +
+    btn(
+      'Details',
+      'inspect:details',
+      S.panel === 'details' ? 'active' : '',
+      'aria-pressed="' + (S.panel === 'details') + '"',
+    ) +
+    btn(
+      'Agent',
+      'inspect:agent',
+      S.panel === 'agent' ? 'active' : '',
+      'aria-pressed="' + (S.panel === 'agent') + '"',
+    ) +
+    '</div></div>' +
     toolbar(b) +
-    '</div><div class="body">' +
+    '<div class="body">' +
     editor(b) +
     '</div></div>' +
     panel +
@@ -2450,7 +2656,11 @@ function projectAction(b, task, cards, instruction) {
       'Neue Session · ' + b.name + '\n' + subject,
       'Auftrag simuliert',
     ],
-    layout: ['Auswahl anordnen', cards.length === 1 ? 'Eine Karte ausrichten' : cards.length + ' Karten im Raster', 'Angeordnet'],
+    layout: [
+      'Auswahl anordnen',
+      cards.length === 1 ? 'Eine Karte ausrichten' : cards.length + ' Karten im Raster',
+      'Angeordnet',
+    ],
   }
   const [action, target, state] = actions[task]
   const context = cards.map((c) => '• ' + c).join('\n')
@@ -2468,12 +2678,12 @@ function projectAction(b, task, cards, instruction) {
       if (task === 'layout') {
         historyPoint(b)
         cards.indices.forEach((index, k) =>
-          Object.assign(b.notes[index], { x: 3 + (k % 3) * 29, y: 18 + Math.floor(k / 3) * 24 }),
+          Object.assign(b.notes[index], { x: 14 + (k % 3) * 29, y: 18 + Math.floor(k / 3) * 24 }),
         )
       }
       S.jobs ??= []
       S.jobs.unshift({ action, target, state })
-      S.panel = true
+      S.panel = 'agent'
       S.log.unshift('Simulation · ' + action)
       dlg.close()
       refresh(b)
@@ -2749,9 +2959,18 @@ function act(action) {
         S.wide = false
       } else S.wide = !S.wide
       return refresh(find(S.open))
-    case 'jobs':
-      S.panel = !S.panel
+    case 'detail':
+      viewState(find(S.open)).selected = +id
+      S.panel = 'details'
       return refresh(find(S.open))
+    case 'inspect':
+    case 'tab':
+    case 'jobs': {
+      const next = a === 'jobs' ? 'agent' : id
+      S.panel = next === 'close' || (a !== 'tab' && S.panel === next) ? false : next
+      S.drawer = false
+      return refresh(find(S.open))
+    }
     case 'space':
       switchSpace(id)
       break
@@ -2826,6 +3045,8 @@ function act(action) {
       S.open = 0
       break
     case 'tool':
+    case 'ink':
+    case 'form':
     case 'attach':
     case 'source':
     case 'drop':
@@ -2941,6 +3162,21 @@ function act(action) {
   }
   render()
 }
+document.addEventListener('focusin', (e) => {
+  if (e.target.matches('.note')) choose(find(S.open), +e.target.dataset.k)
+})
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && S.open && !dlg.open) {
+    const b = find(S.open),
+      v = viewState(b)
+    if (v.mode) {
+      v.mode = ''
+      v.source = null
+    } else if (S.panel) S.panel = false
+    else v.selected = null
+    refresh(b)
+  }
+})
 document.onclick = (e) => {
   let b = e.target.closest('[data-a]')
   if (b) {
@@ -2965,6 +3201,7 @@ document.oninput = (e) => {
       $('[data-a="undo"]').disabled = false
     }
     x.notes[el.dataset.k].text = el.value
+    if (S.panel) $('.jobs').outerHTML = inspector(x)
     let line = x.name + '.canvas bearbeiten'
     if (S.log[0] !== line) S.log.unshift(line)
   }
@@ -3012,6 +3249,7 @@ function start() {
     S.open = 1
     render()
   }
+  if (h.has('details') && S.open) act('detail:3')
   if (h.has('jobs') && S.open) act('jobs')
   if (h.has('new')) act('new')
   if (h.has('copy') && find(1)) act('duplicate:1')
