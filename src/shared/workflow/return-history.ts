@@ -4,15 +4,18 @@ import { inboxMessage } from '../agent-inbox/model'
 import { details, reviewView } from '../contract/git'
 import { ticket } from '../contract/workflow-values'
 import { fileReview } from '../git/file-review'
+import { evidenceState } from './point-evidence'
 import { assignment } from './assignment'
 import { independentState } from './independent-review'
 import { repeatSchema } from './repeat-check'
 import { reviewNotes } from './review-notes'
 import { decisionAction } from './review-write'
 
+export const confirmations = v.pipe(v.array(v.pipe(v.number(), v.safeInteger(), v.minValue(0))), v.maxLength(10000))
 export const reviewSelection = v.object({
   worktree: v.pipe(v.string(), v.nonEmpty(), v.maxLength(4096)),
-  head: v.nullable(v.pipe(v.string(), v.maxLength(128)))
+  head: v.nullable(v.pipe(v.string(), v.maxLength(128))),
+  fingerprint: v.optional(v.pipe(v.string(), v.regex(/^[a-f0-9]{64}$/)))
 })
 export type ReviewSelection = v.InferOutput<typeof reviewSelection>
 const openFile = v.object({
@@ -44,8 +47,10 @@ export const returnSnapshot = v.object({
   code: v.nullable(code),
   chat: v.nullable(chat),
   checks: v.array(check),
+  confirmed: v.optional(confirmations),
+  evidence: v.optional(evidenceState.entries.entries),
   independent: v.nullable(independentState),
-  missing: v.array(v.picklist(['assignment', 'code', 'chat', 'checks', 'independent']))
+  missing: v.array(v.picklist(['assignment', 'code', 'chat', 'checks', 'independent', 'evidence']))
 })
 export type ReturnSnapshot = v.InferOutput<typeof returnSnapshot>
 export const returnHistory = v.union([

@@ -3,6 +3,7 @@ import type { DecisionAction } from '../../shared/workflow/review-write'
 import type { ReviewNote } from '../../shared/workflow/review-notes'
 import type { BoardWrite } from './board'
 import type { createReviewNotes } from './review-notes'
+import { createPointEvidence } from './point-evidence'
 import { confirmedHandoff } from './handoff'
 import { linkedChatMatches } from '../../shared/workflow/review-handoff'
 import { updateTicket } from './write-ticket'
@@ -13,12 +14,14 @@ import type { AppData } from '../ports/app-data'
 import { returnArchive } from './return-history'
 interface Capture {
   data: AppData
+  codeOf: (item: Ticket, selection: ReviewSelection) => Promise<ReturnSnapshot['code']>
   sources: (
     ticket: Ticket,
     selection: ReviewSelection | undefined
   ) => Promise<Pick<ReturnSnapshot, 'checks' | 'code' | 'missing' | 'independent' | 'chat'>>
 }
 interface Decision {
+  confirmed?: number[] | undefined
   review?: ReviewSelection | undefined
   path: EntryPath
   hash: string
@@ -38,6 +41,20 @@ function selection(input: Decision, all: ReviewNote[]) {
   return result.length === wanted.size ? result : undefined
 }
 
+function matches(selection: ReviewSelection | undefined, code: ReturnSnapshot['code']) {
+  if (!selection?.head) return !selection || !code?.head
+  return (
+    code?.worktree === selection.worktree && code.head === selection.head && code.fingerprint === selection.fingerprint
+  )
+}
+
+function localProofs(board: BoardWrite, data: AppData, path: EntryPath, missing: ReturnSnapshot['missing']) {
+  const saved = createPointEvidence(data, board.files, board.state, board.environmentPath, board.config.root).read(path)
+  if ('entries' in saved) return saved.entries
+  missing.push('evidence')
+  return []
+}
+
 /** Bei einer inzwischen veränderten Ticketdatei bleiben alle Entwürfe unberührt. */
 export async function decideTicket(
   board: BoardWrite,
@@ -53,10 +70,18 @@ export async function decideTicket(
   const selected = selection(input, saved.notes)
   if (!selected) return refused
   const date = new Date().toISOString().slice(0, 10)
+  let revisionChanged = false
+  function current(code: ReturnSnapshot['code']) {
+    revisionChanged = !matches(input.review, code)
+    return !revisionChanged
+  }
   const change = { kind: 'review' as const, action, date, notes: selected }
   if (action.kind === 'accept') {
-    const write = await updateTicket(board, path, hash, change)
-    return { write, handedOff: write.kind === 'saved' }
+    const write = await updateTicket(board, path, hash, change, async (ticket) => {
+      if (!input.review) return true
+      return current(await capture.codeOf(ticket, input.review))
+    })
+    return { write, handedOff: write.kind === 'saved', revisionChanged }
   }
   if (action.handoff && !(await confirmedHandoff(board, capture.data, path, action.handoff))) return refused
   const archive = returnArchive(capture.data, root, path)
@@ -64,6 +89,7 @@ export async function decideTicket(
   let prepared = false
   const write = await updateTicket(board, path, hash, { ...change, snapshotId: id }, async (ticket, next) => {
     const sources = await capture.sources(ticket, input.review)
+    if (!current(sources.code)) return false
     const link = action.handoff?.chat
     const chat = sources.chat
     if (link && (!chat?.messages || chat.pending || !linkedChatMatches(link, { ...chat, messages: chat.messages })))
@@ -72,6 +98,10 @@ export async function decideTicket(
     if (!original) sources.missing.push('assignment')
     prepared = archive.prepare({
       ...sources,
+      confirmed: (input.confirmed ?? []).filter(
+        (index) => ticket.criteria[index]?.checked && sources.code?.head && !sources.code.open.length
+      ),
+      evidence: localProofs(board, capture.data, path, sources.missing),
       ...saved,
       id,
       at: Date.now(),
@@ -82,7 +112,7 @@ export async function decideTicket(
     })
     return prepared
   })
-  if (!prepared) return { write, handedOff: false }
+  if (!prepared) return { write, handedOff: false, revisionChanged }
   const recorded = archive.finish(id, write.kind === 'saved')
   return { write, handedOff: recorded && write.kind === 'saved' }
 }

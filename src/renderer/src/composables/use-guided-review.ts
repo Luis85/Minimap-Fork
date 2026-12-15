@@ -29,7 +29,14 @@ export function useGuidedReview({ ticket, original, changes, extras, notes }: In
   const file = ref<Pick<ReviewFile, 'path' | 'source'>>()
   const head = computed(() => (changes.details?.uncommitted?.length === 0 ? changes.details.head : null))
   const points = computed(() =>
-    guidePoints(ticket(), original.value, head.value, extras.open, changes.details ? undefined : changes.label)
+    guidePoints(
+      ticket(),
+      original.value,
+      head.value,
+      extras.open,
+      changes.details ? undefined : changes.label,
+      changes.fingerprint
+    )
   )
   const index = computed(() =>
     Math.max(

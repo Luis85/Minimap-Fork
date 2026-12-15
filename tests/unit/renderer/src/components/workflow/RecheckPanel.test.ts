@@ -38,7 +38,18 @@ it('öffnet die letzte Rückgabe, fokussiert die nächste Korrektur und nimmt nu
   const snapshot: ReturnSnapshot = {
     id: uid(4),
     at: 100,
-    ticket: { ...current, comments: '' },
+    ticket: { ...current, comments: '', criteria: [{ checked: true, label: 'Formular' }] },
+    confirmed: [0],
+    evidence: [
+      {
+        pointId: 'criterion:0',
+        revision: 'zuvor',
+        anchorKey: 'Formular',
+        target: 'point',
+        text: 'Farbe geprüft',
+        files: []
+      }
+    ],
     returnedHash: 'back',
     original,
     action: { kind: 'return', task: 'Zweiter Auftrag', selected: notes.map((n) => n.id) },
@@ -77,6 +88,8 @@ it('öffnet die letzte Rückgabe, fokussiert die nächste Korrektur und nimmt nu
     const panel = wrapper.get('.recheck')
     expect(panel.text()).toContain('Seit deiner letzten Prüfung')
     expect(panel.text()).toContain('Zweiter Auftrag')
+    expect(panel.text()).toContain('Manuell bestätigt · Formular')
+    expect(panel.text()).toContain('Farbe geprüft')
     expect(panel.text()).not.toContain('Erster Auftrag')
     expect(panel.text()).toContain('Vergleichsstand fehlt')
     expect(panel.text()).toContain('Korrigiert Fokus 1')

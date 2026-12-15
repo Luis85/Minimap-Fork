@@ -71,3 +71,39 @@ it('startet keinen nach der Vereinbarung ausgetauschten Plan und verwirft verspÃ
   expect(checks.status(root)).toEqual([])
   expect(start).not.toHaveBeenCalled()
 })
+
+it('holt nach dem Commit den beim Eintritt noch offenen Stand einmal nach', async () => {
+  const start = vi.fn(async () => ({ runId: 'one' }))
+  let clean = false
+  const checks = backgroundChecks({
+    original: () => original,
+    head: async () => (clean ? head : undefined),
+    start,
+    changed: vi.fn()
+  })
+  const observe = (item = ready) => checks.observe(root, page, [item], config)
+  await observe(build)
+  await observe()
+  expect(start).not.toHaveBeenCalled()
+  clean = true
+  await Promise.all([checks.retry(root, page), observe(), checks.retry(root, page)])
+  await checks.retry(root, page)
+  expect(start).toHaveBeenCalledTimes(1)
+  expect(checks.status(root)).toEqual([])
+  await observe(build)
+  clean = false
+  await observe()
+  await observe(build)
+  clean = true
+  await checks.retry(root, page)
+  expect(start).toHaveBeenCalledTimes(1)
+})
+
+it('verliert die Commitmeldung wÃ¤hrend der ersten Statusabfrage nicht', async () => {
+  const start = vi.fn(async () => ({ runId: 'one' }))
+  const read = vi.fn(async (): Promise<string | undefined> => head).mockResolvedValueOnce(undefined)
+  const checks = backgroundChecks({ original: () => original, head: read, start, changed: vi.fn() })
+  await checks.observe(root, page, [build], config)
+  await Promise.all([checks.observe(root, page, [ready], config), checks.retry(root, page)])
+  expect(start).toHaveBeenCalledOnce()
+})
