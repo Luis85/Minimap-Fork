@@ -210,7 +210,6 @@ describe('gitCliOn: Lesebefehle der Git-Leiste (git/06, ADR 0022)', () => {
         expect(args).toEqual(expect.arrayContaining(['--no-ext-diff', '--no-textconv']))
     }
     const all = runGit.mock.calls.flatMap(([args]) => args)
-    for (const word of ['fetch', 'config', 'commit', 'checkout', 'reset', '--force'])
-      expect(all).not.toContain(word)
+    for (const word of ['fetch', 'config', 'commit', 'checkout', 'reset', '--force']) expect(all).not.toContain(word)
   })
 })

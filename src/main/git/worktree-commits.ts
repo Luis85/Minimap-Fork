@@ -6,6 +6,7 @@
  * zu starten. Ein Commit ändert sich nicht: je Umgebung und Hash einmal gelesen.
  */
 import { commitMessageOf, MAX_COMMIT_FILES } from '../../shared/git/commit-details'
+import { RecentCache } from '../../shared/environment/recent-cache'
 import {
   changedFilesOf,
   type BranchCommit,
@@ -22,21 +23,14 @@ export const MAX_KEPT_LISTS = 100
 
 type CommitAnswer = ({ ok: true } & WorktreeCommit) | { ok: false; reason: WorktreeCommitReason }
 
-/** Setzt den Eintrag ans Ende und entfernt den ältesten, wenn es zu viele sind. */
-function keep<T>(map: Map<string, T>, key: string, value: T, limit: number): void {
-  map.delete(key)
-  map.set(key, value)
-  if (map.size > limit) map.delete(map.keys().next().value!)
-}
-
 /** Ein Pfad enthält kein Nullzeichen. */
 const keyOf = (environmentPath: string, part: string): string => `${environmentPath}\0${part}`
 
 export function createWorktreeCommits(cli: Pick<GitCli, 'commitMessage' | 'commitFiles'>) {
   /** Je Worktree die Hashes seiner zuletzt gelesenen Liste. */
-  const lists = new Map<string, ReadonlySet<string>>()
+  const lists = new RecentCache<string, ReadonlySet<string>>(MAX_KEPT_LISTS)
   /** Was schon gelesen ist oder gerade gelesen wird. */
-  const contents = new Map<string, Promise<WorktreeCommit | undefined>>()
+  const contents = new RecentCache<string, Promise<WorktreeCommit | undefined>>(MAX_KEPT_COMMITS)
 
   async function read(environmentPath: string, hash: string): Promise<WorktreeCommit | undefined> {
     const [message, diff] = await Promise.all([
@@ -53,7 +47,7 @@ export function createWorktreeCommits(cli: Pick<GitCli, 'commitMessage' | 'commi
     /** Die Liste der Ansicht des Worktrees, frisch gelesen; `undefined`: Es gibt keine Ansicht (mehr). */
     setListed(environmentPath: string, worktree: string, commits: readonly BranchCommit[] | undefined): void {
       const key = keyOf(environmentPath, worktree)
-      if (commits) keep(lists, key, new Set(commits.map(({ hash }) => hash)), MAX_KEPT_LISTS)
+      if (commits) lists.set(key, new Set(commits.map(({ hash }) => hash)))
       else lists.delete(key)
     },
 
@@ -62,7 +56,7 @@ export function createWorktreeCommits(cli: Pick<GitCli, 'commitMessage' | 'commi
       if (!lists.get(keyOf(environmentPath, worktree))?.has(hash)) return { ok: false, reason: 'unlisted' }
       const key = keyOf(environmentPath, hash)
       const reading = contents.get(key) ?? read(environmentPath, hash)
-      keep(contents, key, reading, MAX_KEPT_COMMITS)
+      contents.set(key, reading)
       const content = await reading
       if (content) return { ok: true, ...content }
       // Was nicht lesbar war, bleibt nicht: Der nächste Versuch liest neu.
