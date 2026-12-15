@@ -247,14 +247,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
   }
   const jobs = scheduledChecks(parts)
   const lease: Terminals['withBackgroundLease'] = (id, work) => terminals.withBackgroundLease(id, work)
-  const assistants = {
-    provider: parts.assistantProvider,
-    registry,
-    files,
-    dialog: system.dialog,
-    scopeOf,
-    lease
-  }
+  const assistants = { provider: parts.assistantProvider, registry, files, dialog: system.dialog, scopeOf, lease }
   return disposeAll(
     [
       routeApp(router, { ...parts, claude: claudeStatus, shell: system.shell }),

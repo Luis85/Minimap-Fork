@@ -93,3 +93,4 @@ export function createProviderRegistry(active: (id: string) => boolean = () => t
   return { register, targets, offer, resolve }
 }
 export type ProviderRegistry = ReturnType<typeof createProviderRegistry>
+export { readOnlyReply, type ReplyPorts } from './read-only-reply'
