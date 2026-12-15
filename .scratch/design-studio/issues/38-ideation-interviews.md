@@ -41,3 +41,15 @@ Dieser erste Schnitt endet bei der prüfbaren Definition vor dem Research-Start.
 15.12.2026 · Ideation bis zur geprüften Definition im gemeinsamen Clickdummy bei `26a385c82` freigegeben. Die Modalbearbeitung, die zweizeiligen Anmerkungen und I11–I14 sind Teil der Umsetzung. Der eigentliche Research-Start bleibt eine eigene Übergabe.
 
 15.12.2026 · `188bcc6cc`, `ea7c923ab`, `cb2b732cd`, `a82907471`, `e53b9bd9a`, `8f29012ca`, `d9102e721`, `b5a34919e`, `eead9109d`. Der erste Schnellcheck meldete `StudioInterview.test.ts(78,28): error TS2550: Property withResolvers does not exist on type PromiseConstructor`. Nach der Korrektur bestand der integrierte Schnellcheck ohne offene Änderungen. · gebaut in Welle 1, Prüfung am Ende.
+
+15.12.2026 · `ebbc60160`, `e005460b7` und `ac6e74fba` ergänzen die Interviewliste, die Korrektur abgewiesener Beiträge und den Schutz bereits bearbeiteter Felder. `3c4d4b0f4` integriert das Ribbon aus PR #65. `10892f05e` verhindert horizontalen Überlauf am Einstieg. In Electron bei 1030 und 1280 Pixeln geprüft, inklusive Dialog und Interview nach Neustart. `7f3efc147` teilt die Antwortlogik des Ersatzanbieters nach dem CI-Befund `tests/fakes/studio-idea.ts:4 studioDecision`. 512 Eingabekombinationen verhielten sich identisch. Nur mit Ersatzanbieter geprüft.
+
+Gesamtprüfung nach der Integration von PR #65. `npm run quality:change -- --base 6c1711875` bestand mit geschätzten CRAP-Werten. `npm run check` scheiterte lokal im Testschritt.
+
+```text
+MainPages.test.ts:44:3 TestTimeoutError: Test timed out in 5000ms.
+SidePanel.heading.test.ts:84 AssertionError: expected [ DOMWrapper… ] to have a length of 1 but got 2
+Tests  2 failed | 13800 passed | 40 skipped
+```
+
+`621f3e2b6` korrigiert die Überschriftenhierarchie. Beide Panel-Suiten bestanden mit 37 Tests. Die [Windows-CI](https://github.com/MichaelKayos/Minimap/actions/runs/49490372920/job/152355531844) bestand mit 13 825 Tests und scheiterte bei `npm run quality` an `studioDecision` (anschließend vereinfacht) und der bestehenden Duplizierung `dup:83adb8af` in GitDiffPane.vue:35–39 und GitRemoteBranchesPane.vue:36–41. Die Git-Ansichten bleiben unverändert. Ohne grünen Gesamtcheck bleiben die Kriterien offen und das Ticket in Umsetzung.

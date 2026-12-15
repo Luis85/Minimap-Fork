@@ -30,3 +30,15 @@ Die Beziehung verwendet die stabile Persona-ID, den jeweiligen Versionsstand und
 15.12.2026 · Übergabe an den Autopilot. Die erste Umsetzung bewertet eine zentrale Annahme je Persona. Ein Vergleich konkurrierender Erklärungen bleibt im Prototyp-Ticket 34.
 
 15.12.2026 · `ef18d5382`, `3621f0ed4`. 24 gezielte Tests bestanden. · gebaut in Welle 4, Prüfung am Ende.
+
+15.12.2026 · `73ed11381` prüft die Trennung lokaler Marker von Modellanfragen. `bdd556db7` bündelt die lokale Archivprüfung. 12 gezielte Tests und Electron 79 bestanden.
+
+Gesamtprüfung nach der Integration von PR #65. `npm run quality:change -- --base 6c1711875` bestand mit geschätzten CRAP-Werten. `npm run check` scheiterte lokal im Testschritt.
+
+```text
+MainPages.test.ts:44:3 TestTimeoutError: Test timed out in 5000ms.
+SidePanel.heading.test.ts:84 AssertionError: expected [ DOMWrapper… ] to have a length of 1 but got 2
+Tests  2 failed | 13800 passed | 40 skipped
+```
+
+`621f3e2b6` korrigiert die Überschriftenhierarchie. Beide Panel-Suiten bestanden mit 37 Tests. Die [Windows-CI](https://github.com/MichaelKayos/Minimap/actions/runs/49490372920/job/152355531844) bestand mit 13 825 Tests und scheiterte bei `npm run quality` an `studioDecision` (anschließend vereinfacht) und der bestehenden Duplizierung `dup:83adb8af` in GitDiffPane.vue:35–39 und GitRemoteBranchesPane.vue:36–41. Die Git-Ansichten bleiben unverändert. Ohne grünen Gesamtcheck bleiben die Kriterien offen und das Ticket in Umsetzung.

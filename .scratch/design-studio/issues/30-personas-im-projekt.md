@@ -30,3 +30,15 @@ Für die Projektdateien das Muster aus `src/main/studio/write.ts` nutzen. In die
 15.12.2026 · Übergabe an den Autopilot nach Prüfung von Umfang, Abhängigkeiten und Abnahmekriterien. Referenz für den Entwurf ist der Clickdummy bei `a092c22d9`.
 
 15.12.2026 · `826884159`, `9d60077a5`, `d392bddc8` · gebaut in Welle 1, Prüfung am Ende.
+
+15.12.2026 · Die Live-Prüfung legte Mira im isolierten Projekt an. Die Projektdatei enthielt nur Schemafassung, ID, Name, Rolle, Ziel und Arbeitsbedingungen. Electron 73 bestand.
+
+Gesamtprüfung nach der Integration von PR #65. `npm run quality:change -- --base 6c1711875` bestand mit geschätzten CRAP-Werten. `npm run check` scheiterte lokal im Testschritt.
+
+```text
+MainPages.test.ts:44:3 TestTimeoutError: Test timed out in 5000ms.
+SidePanel.heading.test.ts:84 AssertionError: expected [ DOMWrapper… ] to have a length of 1 but got 2
+Tests  2 failed | 13800 passed | 40 skipped
+```
+
+`621f3e2b6` korrigiert die Überschriftenhierarchie. Beide Panel-Suiten bestanden mit 37 Tests. Die [Windows-CI](https://github.com/MichaelKayos/Minimap/actions/runs/49490372920/job/152355531844) bestand mit 13 825 Tests und scheiterte bei `npm run quality` an `studioDecision` (anschließend vereinfacht) und der bestehenden Duplizierung `dup:83adb8af` in GitDiffPane.vue:35–39 und GitRemoteBranchesPane.vue:36–41. Die Git-Ansichten bleiben unverändert. Ohne grünen Gesamtcheck bleiben die Kriterien offen und das Ticket in Umsetzung.

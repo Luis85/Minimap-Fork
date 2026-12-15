@@ -30,3 +30,15 @@ Der Clickdummy zeigt die Quelle. Für den neuen Auswahldialog ist R5 maßgeblich
 15.12.2026 · Übergabe an den Autopilot nach Prüfung von Umfang, Abhängigkeiten und Abnahmekriterien. Referenz für den Entwurf ist der Clickdummy bei `a092c22d9`.
 
 15.12.2026 · `097ead54b`, `deaea9099`. 25 gezielte Tests bestanden. · gebaut in Welle 4, Prüfung am Ende.
+
+15.12.2026 · `73ed11381` erhält Rand-Leerraum und Zeilenumbrüche bis zur gespeicherten Version. `babe7e3a7` und `bd66cbc75` trennen Testdaten und schließen die eigenen Tabs. Zusammen mit 71, 72 und 76 bestanden beide Fälle 77. Im vollständigen Lauf blieb die ausgewählte Version im ersten Zitatfall während der zehnsekündigen Wartezeit deaktiviert. Der Fall mit dem entfernten Zitat bestand.
+
+Gesamtprüfung nach der Integration von PR #65. `npm run quality:change -- --base 6c1711875` bestand mit geschätzten CRAP-Werten. `npm run check` scheiterte lokal im Testschritt.
+
+```text
+MainPages.test.ts:44:3 TestTimeoutError: Test timed out in 5000ms.
+SidePanel.heading.test.ts:84 AssertionError: expected [ DOMWrapper… ] to have a length of 1 but got 2
+Tests  2 failed | 13800 passed | 40 skipped
+```
+
+`621f3e2b6` korrigiert die Überschriftenhierarchie. Beide Panel-Suiten bestanden mit 37 Tests. Die [Windows-CI](https://github.com/MichaelKayos/Minimap/actions/runs/49490372920/job/152355531844) bestand mit 13 825 Tests und scheiterte bei `npm run quality` an `studioDecision` (anschließend vereinfacht) und der bestehenden Duplizierung `dup:83adb8af` in GitDiffPane.vue:35–39 und GitRemoteBranchesPane.vue:36–41. Die Git-Ansichten bleiben unverändert. Ohne grünen Gesamtcheck bleiben die Kriterien offen und das Ticket in Umsetzung.

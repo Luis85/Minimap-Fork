@@ -30,3 +30,15 @@ Technischer Einstieg ist `src/renderer/src/stores/studio-ideas.ts` im Stand von 
 15.12.2026 · Übergabe an den Autopilot nach Prüfung von Umfang, Abhängigkeiten und Abnahmekriterien. Referenz für den Entwurf ist der Clickdummy bei `a092c22d9`.
 
 15.12.2026 · `abd059216`, `7e3b5af0b`, `591a98b2e`. 37 gezielte Tests bestanden. · gebaut in Welle 3, Prüfung am Ende.
+
+15.12.2026 · Electron 76 erwartete anfangs eine leere Versionsliste, fand aber vier Versionen. Seit `babe7e3a7` prüft der Test die eigene Idee und ihre Kennungen. Die Übernahme und die anschließende Modellfreigabe sind getrennt. Der Fall bestand in der vollständigen Electron-Stufe.
+
+Gesamtprüfung nach der Integration von PR #65. `npm run quality:change -- --base 6c1711875` bestand mit geschätzten CRAP-Werten. `npm run check` scheiterte lokal im Testschritt.
+
+```text
+MainPages.test.ts:44:3 TestTimeoutError: Test timed out in 5000ms.
+SidePanel.heading.test.ts:84 AssertionError: expected [ DOMWrapper… ] to have a length of 1 but got 2
+Tests  2 failed | 13800 passed | 40 skipped
+```
+
+`621f3e2b6` korrigiert die Überschriftenhierarchie. Beide Panel-Suiten bestanden mit 37 Tests. Die [Windows-CI](https://github.com/MichaelKayos/Minimap/actions/runs/49490372920/job/152355531844) bestand mit 13 825 Tests und scheiterte bei `npm run quality` an `studioDecision` (anschließend vereinfacht) und der bestehenden Duplizierung `dup:83adb8af` in GitDiffPane.vue:35–39 und GitRemoteBranchesPane.vue:36–41. Die Git-Ansichten bleiben unverändert. Ohne grünen Gesamtcheck bleiben die Kriterien offen und das Ticket in Umsetzung.
