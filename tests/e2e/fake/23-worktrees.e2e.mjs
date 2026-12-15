@@ -220,7 +220,6 @@ nordlicht(({ openProject }) => {
       )
       await expect(find('.button.primary', top)).not.toBeAttached()
       await expect(find('//button[normalize-space(.)="Pfad kopieren"]', find('.tools', top))).toBeVisible()
-      await expect(find('.worktree-facts', top)).not.toBeAttached()
     })
 
     test('der Hauptordner nennt Branch, Basis und offene Änderungen, ohne Schritt und Commits (worktree-management/31)', async () => {

@@ -80,9 +80,10 @@ export const filledPath = v.pipe(v.string(), v.nonEmpty(), v.maxLength(MAX_PATH)
  * Ein Eintrag der Umgebung, relativ zu ihr (`EntryPath` in `../brands`, technik/185);
  * `''` ist die Umgebung selbst. Ob er wirklich drin liegt, prüft der Datei-Port.
  */
+export const entry = v.pipe(path, v.brand('EntryPath'))
+
 /** Ein voller Hash, wie `git log` ihn nennt (SHA-1 oder SHA-256). */
 export const fullHash = v.pipe(v.string(), v.regex(/^[0-9a-f]{40}(?:[0-9a-f]{24})?$/))
-export const entry = v.pipe(path, v.brand('EntryPath'))
 
 /** Ein Eintrag, der nicht leer sein darf. */
 export const filledEntry = v.pipe(filledPath, v.brand('EntryPath'))

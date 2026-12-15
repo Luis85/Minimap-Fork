@@ -50,7 +50,6 @@ import type { SessionId } from '../../../../shared/brands'
 
 const props = defineProps<{ hidden: boolean; environmentPath: string }>()
 const emit = defineEmits<{
-  /** Aus der Ansicht eines Worktrees ins ganze Raster („◀“ in WorktreeTop.vue). */
   /** „Workspace öffnen“ (app-rahmen/43): Die Umgebung setzt den Fokus in ihr Feld. */
   openLayout: []
   /** Die Stelle einer Kachel für das Terminal ihrer Session (`SessionTile.vue`). */
