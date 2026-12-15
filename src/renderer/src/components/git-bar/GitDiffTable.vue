@@ -23,6 +23,10 @@ function toggle(at: number) {
 
 const t = useMessages()
 
+function lineLabel(side: 'old' | 'new', number: number | null) {
+  return number === null ? undefined : t.value.gitBar.review[side](number)
+}
+
 function markOf(kind: 'added' | 'removed' | 'context'): { symbol: string; label: string } | undefined {
   if (kind === 'added') return { symbol: '＋', label: t.value.gitBar.diff.added }
   if (kind === 'removed') return { symbol: '−', label: t.value.gitBar.diff.removed }
@@ -41,8 +45,8 @@ function markOf(kind: 'added' | 'removed' | 'context'): { symbol: string; label:
         </td>
       </tr>
       <tr v-for="line in expanded.has(at) ? hunk.gap : []" :key="'context' + line.new" class="context">
-        <td class="number" :aria-label="t.gitBar.review.old(line.old!)">{{ line.old }}</td>
-        <td class="number" :aria-label="t.gitBar.review.new(line.new!)">{{ line.new }}</td>
+        <td class="number" :aria-label="lineLabel('old', line.old)">{{ line.old }}</td>
+        <td class="number" :aria-label="lineLabel('new', line.new)">{{ line.new }}</td>
         <td class="mark"></td>
         <td class="text">{{ line.text }}</td>
       </tr>
@@ -53,8 +57,8 @@ function markOf(kind: 'added' | 'removed' | 'context'): { symbol: string; label:
         <td class="text">{{ hunk.header }}</td>
       </tr>
       <tr v-for="(line, row) in hunk.lines" :key="row" :class="line.kind">
-        <td class="number" :aria-label="line.old ? t.gitBar.review.old(line.old) : undefined">{{ line.old ?? '' }}</td>
-        <td class="number" :aria-label="line.new ? t.gitBar.review.new(line.new) : undefined">{{ line.new ?? '' }}</td>
+        <td class="number" :aria-label="lineLabel('old', line.old)">{{ line.old }}</td>
+        <td class="number" :aria-label="lineLabel('new', line.new)">{{ line.new }}</td>
         <td class="mark">
           <template v-if="markOf(line.kind)">
             <span aria-hidden="true">{{ markOf(line.kind)!.symbol }}</span>

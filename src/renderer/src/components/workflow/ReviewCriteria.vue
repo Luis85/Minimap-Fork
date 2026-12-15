@@ -8,6 +8,16 @@ defineProps<{ rows: ReviewOverview['open']; repeats?: RepeatChecks }>()
 const t = useMessages()
 const words = computed(() => t.value.workflow.review)
 const status = computed(() => t.value.workflow.board.reviewDecision)
+type Evidence = ReviewOverview['open'][number]['evidence'][number]
+function description(item: Evidence) {
+  const result = 'kind' in item ? words.value.kind[item.kind] : words.value.outcome[item.outcome]
+  return [status.value[item.status], words.value.source[item.source], result].join(' · ')
+}
+function basis(item: Evidence) {
+  if (item.reuse === 'unchanged') return words.value.reused
+  if (item.reuse === 'missing' || item.reuse === 'incomplete') return words.value.basisMissing
+  return undefined
+}
 </script>
 <template>
   <ul class="criteria">
@@ -19,13 +29,9 @@ const status = computed(() => t.value.workflow.board.reviewDecision)
         </div>
         <p v-if="!row.evidence.length">{{ status.missing }}</p>
         <p v-for="(item, i) in row.evidence" :key="i">
-          <span
-            >{{ status[item.status] }} · {{ words.source[item.source] }} ·
-            {{ 'kind' in item ? words.kind[item.kind] : words.outcome[item.outcome] }}</span
-          >
+          <span>{{ description(item) }}</span>
           <code v-if="item.commit"> · {{ item.commit.slice(0, 8) }}</code>
-          <span v-if="item.reuse === 'unchanged'"> · {{ words.reused }}</span>
-          <span v-else-if="item.reuse === 'missing' || item.reuse === 'incomplete'"> · {{ words.basisMissing }}</span>
+          <span v-if="basis(item)"> · {{ basis(item) }}</span>
           <span class="evidence">{{ item.text }}</span>
         </p>
         <ReviewCheckActions :repeats="repeats" :row="row" />
