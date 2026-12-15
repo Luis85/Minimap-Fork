@@ -14,6 +14,7 @@
  * Hauptprozess oder `useSettingsStore` in der Oberfläche (`docs/howto/gespeicherte-einstellung.md`).
  */
 import * as v from 'valibot'
+import { agentProviderIdSchema, DEFAULT_PROVIDER_ID } from './agent-provider'
 import { historyPolicy } from './markdown-history'
 import { RIBBON_AREAS } from './ribbon-areas'
 import { GIT_BAR_MAX_WIDTH, GIT_BAR_MIN_WIDTH, SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH } from './sidebar-width'
@@ -133,6 +134,8 @@ export const SETTINGS = {
   /** Die Git-Leiste je Umgebung (git/06). */
   gitBar: v.optional(perFolder(gitBar), () => ({})),
   nativeCompanions: v.optional(perFolder(v.picklist(['preview', 'team', 'changes', 'plan'])), () => ({})),
+  /** Globaler Standard-Anbieter für neue Sessions (gemini-integration/06). */
+  defaultProvider: v.optional(agentProviderIdSchema, DEFAULT_PROVIDER_ID),
   preferredSessionKind: v.optional(v.picklist(['terminal', 'native']), 'terminal'),
   providerActions: v.optional(providerActions, () => ({})),
   recentSessionTemplates: v.optional(v.pipe(v.array(v.pipe(v.string(), v.maxLength(60))), v.maxLength(3)), () => []),

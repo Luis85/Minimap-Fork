@@ -114,9 +114,37 @@ export const sessionDialogs = {
         newWorktree: 'Neuen Worktree'
       }
     },
+    provider: 'Anbieter',
     model: 'Modell',
+    mode: 'Modus',
     effort: 'Aufwand (Effort)',
     permissionMode: 'Berechtigungsmodus',
+    providerStates: {
+      ready: 'bereit',
+      checking: 'wird geprüft',
+      'signed-out': 'Anmeldung nötig',
+      unavailable: 'nicht installiert'
+    },
+    providerHints: {
+      claude: {
+        'signed-out': 'Melde dich in Claude Code an, um eine Claude-Session zu starten.',
+        unavailable:
+          'Claude Code CLI ist nicht installiert. Du kannst trotzdem mit einem anderen verfügbaren Anbieter starten.'
+      },
+      gemini: {
+        'signed-out': 'Führe im Terminal „agy login“ aus, um eine Gemini-Session zu starten.',
+        unavailable:
+          'Antigravity CLI (agy) ist nicht installiert. Du kannst trotzdem mit einem anderen verfügbaren Anbieter starten.'
+      }
+    },
+    geminiModes: {
+      auto: { name: 'Automatisch', explanation: 'Entscheidet selbst, welche Aktionen ohne Rückfrage laufen.' },
+      'accept-edits': {
+        name: 'Änderungen annehmen',
+        explanation: 'Ändert Dateien ohne Rückfrage, fragt vor Befehlen.'
+      },
+      plan: { name: 'Nur planen', explanation: 'Liest und schlägt vor, ändert nichts.' }
+    },
     /**
      * Die Wahl ohne Schalter; mit dem Namen dessen, was dann aus den
      * Claude-Einstellungen gilt (U11).
@@ -147,7 +175,13 @@ export const sessionDialogs = {
     linkHits: 'Tickets und Features',
     clearLink: 'Verknüpfung entfernen',
     /** Mit Ticket-Vorgabe eingeklappt: eine Zeile mit je Einstellung Name und Wahl, die sich aufklappen lässt. */
-    summaryLabels: { model: 'Modell', effort: 'Aufwand', permissionMode: 'Rechte' },
+    summaryLabels: {
+      provider: 'Anbieter',
+      model: 'Modell',
+      effort: 'Aufwand',
+      permissionMode: 'Rechte',
+      mode: 'Modus'
+    },
     standardShort: 'Standard',
     change: 'ändern',
     collapse: 'einklappen',

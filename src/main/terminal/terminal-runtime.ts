@@ -79,11 +79,16 @@ export type Performers<E extends { kind: string }> = {
   [K in E['kind']]: (effect: Extract<E, { kind: K }>, spawn?: Spawn) => void
 }
 
-/** Die Session, wie `claude attach` sie startet. */
+/** Die Session, wie `claude attach` oder ein direkter PTY-Befehl sie startet. */
 export interface AttachTarget {
   permission?: () => import('../../shared/failure').Failure | undefined
   id: SessionId
-  attachId: AttachId
+  attachId?: AttachId | undefined
+  /** Direkter Befehl für Anbieter ohne Hintergrund-Attach. */
+  command?: TerminalCommand | undefined
+  /** Ermittelt nach dem Start einer neuen direkten PTY-Session die echte Session-ID beim Anbieter. */
+  discoverSessionId?: ((output?: string) => Promise<SessionId | undefined>) | undefined
+  onDiscovered?: ((sessionId: SessionId) => void) | undefined
   cwd: string
 }
 
@@ -233,6 +238,50 @@ export function trackPty(id: number, parts: RuntimeParts, dispatch: (event: Life
   }
 }
 
+const DISCOVERY_INTERVAL_MS = 1500
+
+function watchDirectDiscovery(
+  pty: PtyHandle,
+  placeholderId: SessionId,
+  discover: (output?: string) => Promise<SessionId | undefined>,
+  onDiscovered: (sessionId: SessionId) => void
+): void {
+  let done = false
+  let probing = false
+  let lastProbe = 0
+  let output = ''
+  const canProbe = (force: boolean, now: number): boolean =>
+    !done && !probing && (force || now - lastProbe >= DISCOVERY_INTERVAL_MS)
+  const accept = (found: SessionId | undefined): void => {
+    if (done || !found || found === placeholderId) return
+    done = true
+    dataListener.dispose()
+    output = ''
+    onDiscovered(found)
+  }
+  const probe = (force: boolean): void => {
+    const now = Date.now()
+    if (!canProbe(force, now)) return
+    lastProbe = now
+    probing = true
+    void discover(output)
+      .then(accept)
+      .catch(() => {})
+      .finally(() => {
+        probing = false
+      })
+  }
+  const dataListener = pty.onData((data) => {
+    // Nur zur Zuordnung bis zum ersten bestätigten Gespräch, nie ins Protokoll schreiben.
+    output = (output + data).slice(-8192)
+    probe(false)
+  })
+  pty.onExit(() => {
+    dataListener.dispose()
+    probe(true)
+  })
+}
+
 /** Startet `claude attach` für die Session in der PTY `id`; ihre Ausgabe geht an `owner`. */
 export function openAttachPty(
   { attachSession, pty: ptyPort, log }: PtyParts,
@@ -244,7 +293,7 @@ export function openAttachPty(
   let command: TerminalCommand
   let env: Record<string, string>
   try {
-    command = attachSession(session.attachId)
+    command = session.command ?? attachSession(session.attachId!)
     env = ptyEnvironment(command.env)
   } catch (error) {
     // Bis hier entstand kein Prozess. Nur die Schreibfreigabe dieser PTY ist wieder frei.
@@ -258,8 +307,11 @@ export function openAttachPty(
     env,
     cols: size.cols,
     rows: size.rows,
-    tree: 'descendants'
+    tree: session.command ? 'session' : 'descendants'
   })
+  if (session.discoverSessionId && session.onDiscovered) {
+    watchDirectDiscovery(pty, session.id, session.discoverSessionId, session.onDiscovered)
+  }
   const cursor = steadyCursor((data) => {
     publish(owner, terminal.data, { sessionId: session.id, data, ...(connection !== undefined && { connection }) })
   })

@@ -50,7 +50,8 @@ compose(
     logged: (log) => {
       const services = parts.logged(log)
       const system = replaceableSystemHost(log, files)
-      return { ...services, ...system, agentProvider: { ...services.agentProvider, turns } }
+      const fakeClaude = { ...services.agentProvider, turns }
+      return { ...services, ...system, agentProvider: fakeClaude, additionalProviders: [] }
     },
     // Für den Treiber (`host.autopilot`): der Start ohne Klick, bis der Wächter ihn auslöst (always-on-agents/03).
     exposeUnattendedStart: (start) => {

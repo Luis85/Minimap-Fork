@@ -279,4 +279,16 @@ describe('SessionHeader', () => {
     await button.trigger('click')
     expect(wrapper.emitted('take-over')).toHaveLength(1)
   })
+
+  it('zeigt in den Details das neutrale Anbieter-Badge mit Wort für Claude und Gemini', () => {
+    const claudeHeader = header({ sessionId: sid('s1'), sessions: [finished] }).wrapper
+    expect(claudeHeader.get('.provider-badge .provider-name').text()).toBe('Claude')
+
+    const geminiHeader = header({
+      sessionId: sid('s1'),
+      sessions: [{ ...finished, providerId: 'gemini', model: 'gemini-4-neon-high' }]
+    }).wrapper
+    expect(geminiHeader.get('.provider-badge .provider-name').text()).toBe('Gemini')
+    expect(geminiHeader.get('.provider-badge .provider-icon').text()).toBe('✦')
+  })
 })
