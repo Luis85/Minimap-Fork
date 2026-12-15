@@ -1,9 +1,9 @@
 // Job 08 „Parallel in Worktrees arbeiten“, Use Case 4 (job.md).
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { byRole, expect, find, inPage, page, test } from '../../support/harness.mjs'
+import { byRole, expect, inPage, page, test } from '../../support/harness.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
-import { project } from '../../support/shared.mjs'
+import { project, sidebarTab } from '../../support/shared.mjs'
 import { setSettings } from '../../support/start-state.mjs'
 import {
   answerGit,
@@ -44,11 +44,11 @@ async function seedTickets() {
   await put(ticketIn(worktree, '05-fuenf.md'), ticketText('05: Fünf'))
 }
 
-/** Feature Backlog über den Reiter „Work“, dann das Board Alpha. */
+/** Feature Backlog über den Bereich im Ribbon, dann das Board Alpha aus der Liste der Seitenleiste. */
 async function openBoard() {
-  await byRole('tab', 'Work').click()
-  await find('button*=Feature Backlog', byRole('navigation', 'Ansichten')).click()
-  await find('button*=Alpha', byRole('region', 'Feature Backlog')).click()
+  await sidebarTab('features').click()
+  const features = byRole('region', 'Feature Backlog', byRole('complementary', 'Seitenleiste'))
+  await byRole('listitem', /^Alpha, /, features).click()
 }
 
 nordlicht(({ openProject }) => {

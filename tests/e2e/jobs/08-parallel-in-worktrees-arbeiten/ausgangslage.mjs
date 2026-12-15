@@ -18,7 +18,7 @@ import {
   test,
   waitUntil
 } from '../../support/harness.mjs'
-import { project } from '../../support/shared.mjs'
+import { project, sidebarTab } from '../../support/shared.mjs'
 import { agentsFile, restoreAgents, runInBackground as runSessions } from '../../support/start-state.mjs'
 
 const answersFile = join(e2eRoot, 'git-antworten.json')
@@ -143,15 +143,15 @@ export function useStartState() {
 export const checkInSetup = (command) =>
   put(join(minimapDir, 'worktree.json'), JSON.stringify({ setup: { windows: [command], posix: [command] } }))
 
-export const sidebarPanel = () => byRole('tabpanel', 'Worktrees')
+export const sidebarPanel = () => byRole('region', 'Worktrees', byRole('complementary', 'Seitenleiste'))
 
-/** Der Reiter „Worktrees“ der Seitenleiste; eine Journey davor kann einen anderen gewählt haben. */
+/** Der Bereich „Worktrees“ im Ribbon; eine Journey davor kann einen anderen gewählt haben. */
 export async function showWorktrees() {
-  await byRole('tab', 'Worktrees').click()
+  await sidebarTab('worktrees').click()
   await expect(sidebarPanel()).toBeVisible()
 }
 
-/** Der Eintrag eines Worktrees im Reiter; sein Name beginnt mit dem des Worktrees, dann der Zustand. */
+/** Der Eintrag eines Worktrees im Bereich; sein Name beginnt mit dem des Worktrees, dann der Zustand. */
 export const worktreeEntry = (name, state = '') => byRole('listitem', new RegExp(`^${name}, ${state}`), sidebarPanel())
 
 export const main = () => byRole('main', 'Hauptbereich')

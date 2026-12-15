@@ -64,7 +64,7 @@ nordlicht(({ openProject }) => {
         await expect(tileOf(title)).toContainText(new RegExp(`Worktree\\s*${name}`))
       })
 
-      await test.step('Reiter „Worktrees“', async () => {
+      await test.step('Bereich „Worktrees“', async () => {
         await showWorktrees()
         await expect(worktreeEntry(name, '2 Commits voraus')).toBeVisible()
       })

@@ -36,7 +36,7 @@ nordlicht(({ openProject }) => {
     // Claude Code fragt im nachgebauten `claude --bg` nach dem Vertrauen in den Worktree
     // (tests/e2e/fixtures/fake-claude-bg.cjs) und schreibt die Session mit ihrem Startordner in agents.json.
     test('Eine Session mit der Vorlage „Worktree zusammenführen“ arbeitet im Worktree, neben der laufenden', async () => {
-      await test.step('Umgebung Nordlicht öffnen, im Worktree karte-12 läuft eine Session; Reiter „Worktrees“', async () => {
+      await test.step('Umgebung Nordlicht öffnen, im Worktree karte-12 läuft eine Session; Bereich „Worktrees“', async () => {
         await runInBackground({ id: 'worktree23', name: title, folder: worktree })
         await answerGit(answers())
         await openProject()

@@ -72,7 +72,7 @@ nordlicht(({ openProject }) => {
 
     // Der Beobachter fragt git alle fünf bis zwanzig Sekunden; erst voraus, dann zusammengeführt.
     test('Nach der Rückfrage sind Worktree und Ordner weg', async () => {
-      await test.step('Umgebung Nordlicht öffnen, der Worktree ist zwei Commits voraus; Reiter „Worktrees“', async () => {
+      await test.step('Umgebung Nordlicht öffnen, der Worktree ist zwei Commits voraus; Bereich „Worktrees“', async () => {
         await mkdir(worktree, { recursive: true })
         await answerGit(answers(2))
         await openProject()
@@ -100,8 +100,8 @@ nordlicht(({ openProject }) => {
         await expect(question()).not.toBeAttached()
       })
 
-      await test.step('Der Reiter nennt keinen Worktree mehr', async () => {
-        await expect(sidebarPanel()).toContainText('0 Worktrees', { timeout: 30_000 })
+      await test.step('Der Bereich nennt keinen Worktree mehr', async () => {
+        await expect(sidebarPanel()).toContainText('Keine Worktrees', { timeout: 30_000 })
       })
 
       await test.step('Der Ordner des Worktrees ist weg', async () => {
