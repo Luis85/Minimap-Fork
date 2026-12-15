@@ -12,9 +12,16 @@ stage: build
 
 ## Abnahmekriterien
 
-- [ ] Ein Workflow mit `schedule` und `workflow_dispatch` wiederholt Fake-Stufe und `test:web` n-mal je System und berichtet die Flake-Liste.
-- [ ] Die Auswertung ist ein Skript unter `scripts/` mit Unit-Tests.
+- [x] Ein Workflow mit `schedule` und `workflow_dispatch` wiederholt Fake-Stufe und `test:web` n-mal je System und berichtet die Flake-Liste.
+- [x] Die Auswertung ist ein Skript unter `scripts/` mit Unit-Tests.
 - [ ] `docs/e2e-teststrategie.md` und `.claude/skills/testing/SKILL.md` nennen Flake-Liste und Quarantäne.
-- [ ] Das Ursachen-Ticket für `15-tastatur` liegt unter `.scratch/technik/issues/`.
+- [x] Das Ursachen-Ticket für `15-tastatur` liegt unter `.scratch/technik/issues/`.
 
 ## Comments
+
+### Umsetzung (15.12.2026)
+
+- `.github/workflows/flakes.yml`: Job `plan` prüft `wiederholungen` (1 bis 10, beim Zeitplan 5) und rechnet die Frist (30 Minuten je Durchgang plus 30). Job `flakes` als Matrix Windows, macOS mit `max-parallel: 1` (macOS-Runner). Er baut wie `electron-e2e.yml` (`npm ci`, Job-Object-Addon unter Windows, `build:e2e`, Browser), fährt n-mal `node tests/e2e/run.mjs --stage=fake` mit eigenem `MINIMAP_E2E_ARTIFACTS` je Durchgang (der Bericht liegt dort als `fake-result.json`) und `test:web` mit `--reporter=list,json` und `PLAYWRIGHT_JSON_OUTPUT_FILE`, unter Windows nur Chromium. Rote Durchgänge halten die Schleife nicht an.
+- `scripts/lib/flakes.mjs` (Tests: `tests/unit/scripts/flakes.test.ts`, Workflow: `flakes-workflow.test.ts`), Aufruf `scripts/measure/flakes.mjs`: Tabelle in `$GITHUB_STEP_SUMMARY`, JSON im Artefakt `flakes-<system>`. Ein fehlender oder leerer Bericht zählt als Durchgang ohne Bericht, nicht als grün.
+- Ursachen-Ticket: technik/231.
+- Offen, Kriterium 3: `docs/e2e-teststrategie.md` und `.claude/skills/testing/SKILL.md` gibt es auf `main` noch nicht (sie kommen mit dem E2E-Branch, technik/205 ff.). Flake-Liste und Quarantäne stehen darum vorerst in `docs/electron-testing.md` („Flakes und Quarantäne“). Nach dem Zusammenführen gehören je ein kurzer Absatz in beide Dateien; die Regel `e2e/fixme-with-ticket` kommt ebenfalls erst mit technik/205.
