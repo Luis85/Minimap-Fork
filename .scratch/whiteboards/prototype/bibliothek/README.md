@@ -1,5 +1,7 @@
 # Whiteboards · Runde 26
 
+Am 15. Dezember 2026 abgenommen. Die [Übergabe](../../specs/uebergabe.md) ordnet die 45 freigegebenen und fünf zurückgestellten Aufgaben zu. Der Clickdummy enthält weiterhin die Studio-Simulation zur späteren Abstimmung.
+
 ## Chat und Details
 
 [Mit drei Notizen starten](clickdummy.html#chat) oder [ein leeres Board öffnen](clickdummy.html#leer). Oben rechts schaltet der Sparkle-Button den Chat ein und aus. Ein Entwurf und ein offener Vorschlag bleiben bis zum Neuladen erhalten. Der Kontext folgt der Auswahl. Über die Kontextangabe lässt sich die Auswahl für einen Beitrag einschränken.
@@ -109,7 +111,7 @@ Zum Vergleich unter „Regel bearbeiten“ den Modus „Automatisch“ einstelle
 
 [Gesamtes Epic](clickdummy.html#epic) · [Bibliothek mit Blockern](clickdummy.html#backlog) · [Entwurf aus Karten](clickdummy.html#entwurf)
 
-Die Simulation enthält einen eingebetteten Stand des Epics Whiteboards mit drei Features und 48 Tickets. Sie liest und schreibt zur Laufzeit keine Projektdateien. Ein neuer Direktlink lädt den Ausgangsstand.
+Die Simulation enthält einen eingebetteten Stand des Epics Whiteboards mit drei Features und 51 Tickets. Sie liest und schreibt zur Laufzeit keine Projektdateien. Ein neuer Direktlink lädt den Ausgangsstand.
 
 1. Das Epic öffnen. „…“ → „Backlog“ wählen, ein Feature aufklappen und über „Zum Feature“ auf den Rahmen zoomen. Bestehende Tickets werden beim Einfügen übersprungen.
 2. Eine Ticketkarte öffnen. Titel, Beschreibung, Status oder Blocker ändern. Die Vorschau abbrechen oder übernehmen. „Backlog“ bietet auch „Neues Ticket“.

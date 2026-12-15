@@ -47,17 +47,16 @@ epic: "whiteboards"
 33. Der Sparkle-Button oben rechts schaltet den Chat ein und aus. Entwurf, Verlauf und ein offener Vorschlag bleiben pro Profil und Board erhalten. Die Sichtbarkeit des Detailpanels ist unabhängig. Ein Actor hört zunächst zu. Vor dem Senden zeigt der Composer Empfänger, Modus und bearbeitbaren Kontext.
 34. Im [Board-Chat](../whiteboards/prototype/bibliothek/clickdummy.html#chat) erscheint ein [Vorschlag](../whiteboards/prototype/bibliothek/clickdummy.html#vorschlag) direkt bei den Bezugsobjekten. Erst die Übernahme ändert das Board. Bei [geändertem Stand](../whiteboards/prototype/bibliothek/clickdummy.html#konflikt) führt „Neu prüfen“ mit dem ursprünglichen Auftrag zurück zur Kontextwahl.
 
+35. Der vorhandene JSON-Canvas-Lese-, Schreib- und Mergeweg bleibt maßgeblich. Technische Vorgabe für die Übergabe ist eine versionierte Erweiterung unter `metadata.minimap` für Striche und explizite Gruppen sowie `minimap` am betroffenen Knoten oder an der Kante, dort `minimap.relation` für den Beziehungstyp. Standardfelder bleiben ohne Anwendung lesbar. Keine fremden Felder überschreiben. Unbekannte Versionen schützen, Konflikte melden und Öffnen ohne Änderung schreibfrei halten.
+36. Der Board-Chat funktioniert mit dem bestehenden Anbieterzugang und einem Ersatzanbieter im Test unabhängig vom Produktstudio. Pro Beitrag nur den sichtbaren, prüfbaren Umfang übergeben. Weder beim Öffnen noch beim bloßen Zeichnen einen Auftrag starten. Vorschläge vor Übernahme lokal prüfen. Änderungen an Tickets, Dateien oder Sessions verlangen jeweils eine eigene Bestätigung mit aktuellem Ausgangsstand. Verlauf, Entwürfe und Freigaben bleiben profilbezogen und gelangen nicht in eine Boardkopie.
+37. Bei mehreren vollständig umschließenden Rahmen gewinnt der kleinste nach Fläche, bei Gleichstand der vorderste gemäß Zeichenreihenfolge. Für Unterrahmen muss der Elternrahmen strikt größer sein. Explizite Gruppen bleiben erhalten. Bei Bewegung jedes Objekt genau einmal berücksichtigen. Präsentation in Baumreihenfolge, Geschwister in Dokumentreihenfolge. Ansichten und Lesezeichen sind persönlich.
+38. Übergaben starten manuell. Regeln bleiben lokal. Automatik ohne Einzelfreigabe erfordert eine Bestätigung beim Einrichten. Bedingungen sind Abschluss oder Abschluss mit bestandener Prüfung. Bei mehreren Eingängen müssen alle Voraussetzungen erfüllt sein. Ein manueller Eingang belässt den Start bei der Person. Nach Ablehnung ist eine erneute Freigabe erforderlich.
+39. Die [Studio-Integration](specs/produktstudio.md) für gemeinsame Objekte, Flows, Actors und Abnahme wartet auf die gemeinsame Freigabe. Der freigegebene Editor verwendet keine vorläufigen Studio-IDs oder eine zweite Actor-Laufzeit. Der Composer ist in 31 unabhängig umsetzbar. Das Uhrsymbol klappt den Verlauf oberhalb der Eingabe auf und zu. Der Sparkle-Button oben rechts ist der einzige Schalter für den gesamten Chat. Es gibt keinen zweiten Ausblende-Chevron.
+40. Über der Fläche stehen links Boardname und „Inhalt“. Die Seitenleiste führt zur Bibliothek. Der rechte Inspektor zeigt je nach Auswahl Inhalt, Position, Größe, Darstellung, Verbindungen und passende Aktionen. Für den Chat wird kein Panel geöffnet.
+
 ## Bedienung
 
 [Maus und Tastatur ausprobieren](../whiteboards/prototype/bibliothek/clickdummy.html#bedienung) · [Webrecherche und Abgleich mit dem Vue-Editor](research/bedienung/webrecherche.md) · [Impeccable-Review des Ausgangsstands](research/bedienung/impeccable.md)
-
-## Im Entwurf zu prüfen
-
-Neue Verbindungen beginnen im Entwurf manuell. Regeln sind lokal. Eine Automatik ohne Einzelfreigabe verlangt eine Bestätigung beim Einrichten. Als Voraussetzungen stehen Abschluss und Abschluss mit bestandener Prüfung zur Wahl. Bei mehreren Eingängen wartet der Start auf alle Voraussetzungen. Ein manueller Eingang belässt den Start bei der Person. Ablehnen verhindert die Übergabe, bis die Regel erneut bestätigt wird.
-
-Eine Ansicht merkt sich im Entwurf Position und Zoom. Ein Lesezeichen folgt einem Element an seine aktuelle Position. Beide sind zunächst persönlich. Die Rahmenübersicht folgt dem Boardinhalt.
-
-Der Clickdummy übernimmt die vollständige geometrische Umschließung aus [groupContents](../../src/shared/canvas/geometry.ts). Bei Überlappungen ist die Zuordnung zu klären. Der Präsentationsmodus folgt zunächst der Hierarchie. Offen sind außerdem die Freigabe je Agentenaktion und die abwärtskompatible Ablage zusätzlicher Zeichenelemente.
 
 ## Bestand und Abgrenzung
 
@@ -76,6 +75,8 @@ Die ursprünglichen Tickets behalten Nummer, Prüfstand und Blocker. Die folgend
 - [workflows/08 · Workflow-Modus im Canvas modellieren](../workflows/issues/08-workflow-modus-im-canvas-modellieren.md)
 
 Die gemeinsame Bedienung wird wiederverwendet. BPMN, Ausführung und Überwachung bleiben bei Workflows.
+
+[Abnahme und Übergabe des Epics](../whiteboards/specs/uebergabe.md)
 
 ## Tickets
 
@@ -109,6 +110,9 @@ Die gemeinsame Bedienung wird wiederverwendet. BPMN, Ausführung und Überwachun
 - [28 · Von der Auswahl zum User-Flow](issues/28-flow-auswahl.md)
 - [29 · Mit einem Actor auf dem Board arbeiten](issues/29-actor-freigabe.md)
 - [30 · Fixierte Flow-Schritte bis zur Abnahme verfolgen](issues/30-flow-abnahme.md)
+- [31 · Board-Chat und Verlauf am Canvas](issues/31-board-chat.md)
+- [32 · Freigegebene Übergaben genau einmal ausführen](issues/32-automatische-uebergabe.md)
+- [33 · Terminal, Desktop und Browser als Rahmen](issues/33-fensterrahmen.md)
 
 [Abgleich mit dem Produktstudio](specs/produktstudio.md)
 

@@ -6,7 +6,9 @@
 
 **Blocked by:** 13
 
-**Status:** needs-triage
+**Status:** ready-for-agent
+
+Plan: [whiteboard-canvas/spec.md](../spec.md), Entscheidungen 11, 36.
 
 ## Abnahmekriterien
 
@@ -18,3 +20,5 @@
 ## Comments
 
 [Beispiel](../../whiteboards/prototype/bibliothek/clickdummy.html#entwurf) · [Trackerformat](../../../docs/agents/issue-tracker.md)
+
+15.12.2026 · Übergabe an den Autopilot. Bestätigte Neuanlage mit Wiederanlauf.

@@ -4,9 +4,11 @@
 
 **Type:** task
 
-**Blocked by:** 08, whiteboard-canvas/07
+**Blocked by:** 08, 10, whiteboard-canvas/07
 
-**Status:** needs-triage
+**Status:** ready-for-agent
+
+Plan: [whiteboards/spec.md](../spec.md), Entscheidungen 9, 10, 12.
 
 ## Abnahmekriterien
 
@@ -14,7 +16,10 @@
 - [ ] Ausgeblendete Werkzeuge sind im Menü der Palette nutzbar. Auswahl, Rückgängig, Pin, Kontextmenü und die Anpassung selbst bleiben erreichbar.
 - [ ] Änderungen gelten nach „Übernehmen“ für das aktuelle Profil. Abbrechen verwirft Änderungen. Die Standardansicht lässt sich wiederherstellen.
 - [ ] Die Auswahl beeinflusst keine Projektdateien oder anderen Profile. Offene Rückfragen bleiben auffindbar.
+- [ ] Der Sparkle-Button aus Canvas 31 gehört nicht zu den ausblendbaren Integrationen. Bei später hinzukommenden Werkzeugen bleiben gespeicherte Einstellungen anderer Einträge erhalten.
 
 ## Comments
 
 [Ansicht anpassen](../prototype/bibliothek/clickdummy.html#customize)
+
+15.12.2026 · Übergabe an den Autopilot. Persönliche Sichtbarkeit und Rücksetzen.

@@ -4,9 +4,11 @@
 
 **Type:** task
 
-**Blocked by:** 04, 12, 15, 23
+**Blocked by:** 12, 15, 23
 
-**Status:** needs-triage
+**Status:** ready-for-agent
+
+Plan: [whiteboard-canvas/spec.md](../spec.md), Entscheidungen 4, 11, 24, 32.
 
 ## Abnahmekriterien
 
@@ -19,3 +21,5 @@
 ## Comments
 
 [Projektauswahl](../../whiteboards/prototype/bibliothek/clickdummy.html#projekt) · Die Simulation nutzt einen eingebetteten Ticketstand, Beispielsessions, zwei Datei-Beispiele und lokale Grafiken.
+
+15.12.2026 · Übergabe an den Autopilot. Einheitlicher Picker für vorhandene Quellen.

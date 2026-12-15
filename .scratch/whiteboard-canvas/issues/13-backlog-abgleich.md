@@ -6,7 +6,9 @@
 
 **Blocked by:** 12
 
-**Status:** needs-triage
+**Status:** ready-for-agent
+
+Plan: [whiteboard-canvas/spec.md](../spec.md), Entscheidungen 10, 11, 36.
 
 ## Abnahmekriterien
 
@@ -18,3 +20,5 @@
 ## Comments
 
 [Clickdummy](../../whiteboards/prototype/bibliothek/clickdummy.html#backlog) · [Schreibweg](../../../src/main/workflow/write-ticket.ts)
+
+15.12.2026 · Übergabe an den Autopilot. Abgleich mit Vorschau und Zyklentest.

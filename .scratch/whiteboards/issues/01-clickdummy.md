@@ -6,7 +6,7 @@ description: "Bibliothek, Canvas und Vorlagen im Ribbon gemeinsam durchspielen u
 
 **Type:** prototype
 
-**Status:** claimed
+**Status:** resolved
 
 ## Abnahmekriterien
 
@@ -39,3 +39,9 @@ description: "Bibliothek, Canvas und Vorlagen im Ribbon gemeinsam durchspielen u
 ## Comments
 
 [Clickdummy](../../whiteboards/prototype/bibliothek/clickdummy.html) · [Rundgang](../../whiteboards/prototype/bibliothek/README.md)
+
+15.12.2026 · Der Nutzer hat den gemeinsamen Clickdummy nach Runde 26 abgenommen. Die Abnahme bezieht sich auf den Entwurf. Die Implementierung wird je Task geprüft.
+
+## Answer
+
+Bibliothek, Canvas und Vorlagen bilden das Epic Whiteboards. Die [Übergabe](../specs/uebergabe.md) ordnet die Umsetzung und grenzt die fünf zurückgestellten Studio-Tickets ab.

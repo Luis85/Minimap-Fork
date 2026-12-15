@@ -6,7 +6,9 @@
 
 **Blocked by:** 04, 21
 
-**Status:** needs-triage
+**Status:** ready-for-agent
+
+Plan: [whiteboard-canvas/spec.md](../spec.md), Entscheidungen 21, 22, 24.
 
 ## Abnahmekriterien
 
@@ -17,3 +19,5 @@
 ## Comments
 
 [Beispiel](../../whiteboards/prototype/bibliothek/clickdummy.html#text) · [Bildquelle im Bestand](../../../src/renderer/src/components/canvas/CanvasFileBody.vue)
+
+15.12.2026 · Übergabe an den Autopilot. Rahmenlose Bilder und Quellschutz.

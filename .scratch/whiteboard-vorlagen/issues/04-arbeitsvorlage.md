@@ -4,9 +4,11 @@
 
 **Type:** task
 
-**Blocked by:** 02, 03, whiteboard-canvas/14
+**Blocked by:** 02, 03, whiteboard-canvas/14, whiteboard-canvas/32
 
-**Status:** needs-triage
+**Status:** ready-for-agent
+
+Plan: [whiteboard-vorlagen/spec.md](../spec.md), Entscheidungen 3, 4, 9.
 
 ## Abnahmekriterien
 
@@ -18,3 +20,5 @@
 ## Comments
 
 [Projektstart](../../whiteboards/prototype/bibliothek/clickdummy.html#arbeitsvorlage)
+
+15.12.2026 · Übergabe an den Autopilot. Arbeitsvorlage nach Vorschau anwenden.

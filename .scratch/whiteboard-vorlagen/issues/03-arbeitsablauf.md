@@ -6,7 +6,9 @@
 
 **Blocked by:** 01, whiteboard-canvas/17
 
-**Status:** needs-triage
+**Status:** ready-for-agent
+
+Plan: [whiteboard-vorlagen/spec.md](../spec.md), Entscheidungen 2, 4, 9.
 
 ## Abnahmekriterien
 
@@ -19,3 +21,5 @@
 ## Comments
 
 [Vorlagenbibliothek](../../whiteboards/prototype/bibliothek/clickdummy.html#templates)
+
+15.12.2026 · Übergabe an den Autopilot. Optionale Rollen und Abläufe ohne Berechtigungen.

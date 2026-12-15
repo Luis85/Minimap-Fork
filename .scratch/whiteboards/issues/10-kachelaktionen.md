@@ -4,9 +4,11 @@
 
 **Type:** task
 
-**Blocked by:** 03, 05, 07
+**Blocked by:** 05, 07, whiteboard-vorlagen/01
 
-**Status:** needs-triage
+**Status:** ready-for-agent
+
+Plan: [whiteboards/spec.md](../spec.md), Entscheidungen 3, 8, 12, 16.
 
 ## Abnahmekriterien
 
@@ -18,3 +20,5 @@
 ## Comments
 
 [Kontextmenü](../prototype/bibliothek/clickdummy.html#menu) · [Bestehende Komponente](../../../src/renderer/src/components/ui/ContextMenu.vue)
+
+15.12.2026 · Übergabe an den Autopilot. Kachelaktionen und Menügrenzen.

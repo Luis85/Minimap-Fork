@@ -4,9 +4,11 @@
 
 **Type:** task
 
-**Blocked by:** 04, 07, 09
+**Blocked by:** 04, 09
 
-**Status:** needs-triage
+**Status:** ready-for-agent
+
+Plan: [whiteboard-canvas/spec.md](../spec.md), Entscheidungen 4, 12, 18, 36.
 
 ## Abnahmekriterien
 
@@ -18,3 +20,5 @@
 ## Comments
 
 [Beispiel](../../whiteboards/prototype/bibliothek/clickdummy.html#sessions) · [Sessions](../../sessions/spec.md) · [Inbox](../../agent-inbox/spec.md)
+
+15.12.2026 · Übergabe an den Autopilot. Sessionkarten über bestehende Steuerung und Inbox.

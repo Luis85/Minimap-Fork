@@ -4,9 +4,11 @@
 
 **Type:** task
 
-**Blocked by:** 03, 04
+**Blocked by:** 03, 04, 31
 
-**Status:** needs-triage
+**Status:** ready-for-agent
+
+Plan: [whiteboard-canvas/spec.md](../spec.md), Entscheidungen 4, 5, 34, 36.
 
 ## Abnahmekriterien
 
@@ -15,7 +17,10 @@
 - [ ] Vor dem Senden sind Auftrag, Empfänger und Umfang sichtbar. Nur bestätigte Inhalte werden übergeben.
 - [ ] Vorschläge lassen sich prüfen, verwerfen, übernehmen und rückgängig machen. Geänderte Karten werden nicht still überschrieben.
 - [ ] Fehler und Abbruch erhalten den Boardstand. Keine laufende Session erhält einen zweiten schreibenden Prozess.
+- [ ] Vorschläge prüfen vor der Übernahme auch betroffene IDs, verfügbare Rechte und Ausgangsstand. Ein Testanbieter liefert gültige und ungültige Änderungen. Bei Konflikten bleibt der ursprüngliche Auftrag zur erneuten Prüfung erhalten.
 
 ## Comments
 
 [Editor im Clickdummy](../../whiteboards/prototype/bibliothek/clickdummy.html#editor)
+
+15.12.2026 · Übergabe an den Autopilot. Geprüfte Änderungsvorschläge am Board.

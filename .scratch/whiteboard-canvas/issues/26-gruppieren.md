@@ -4,9 +4,11 @@
 
 **Type:** task
 
-**Blocked by:** 18, 19
+**Blocked by:** 21, 22
 
-**Status:** needs-triage
+**Status:** ready-for-agent
+
+Plan: [whiteboard-canvas/spec.md](../spec.md), Entscheidungen 25, 29, 30, 35, 37.
 
 ## Abnahmekriterien
 
@@ -20,7 +22,10 @@
 - [ ] Entfernen per Symbol, Kontextmenü oder Entf fragt nach dem Umfang. Die sichere Vorauswahl entfernt nur die Gruppe. Abbruch verändert nichts. Erst ausdrückliche Auswahl entfernt auch die Inhalte vom Board. Verknüpfte Quellen bleiben erhalten.
 - [ ] „Gruppierung aufheben“ ist an beiden Stellen und mit Strg bzw. ⌘ + Umschalt + G erreichbar. Untergruppen, Koordinaten und Verbindungen bleiben erhalten.
 - [ ] Gruppieren, Umbenennen und Auflösen sind rückgängig zu machen. Beim Speichern bleiben Zugehörigkeit und Titel erhalten. Die Gruppe ist von Bibliotheksgruppen und geometrischen Rahmen unterscheidbar.
+- [ ] Geometrische Überlappung löst keine explizite Gruppe auf. Einzelklick und Auswahl über den Titel bleiben auch nach erneuter Zuordnung zu einem Rahmen unterscheidbar.
 
 ## Comments
 
 [Zwei ausgewählte Nodes](../../whiteboards/prototype/bibliothek/clickdummy.html#gruppieren)
+
+15.12.2026 · Übergabe an den Autopilot. Explizite Gruppen mit eigenem Rahmen.

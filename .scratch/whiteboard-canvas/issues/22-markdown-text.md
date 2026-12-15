@@ -4,9 +4,11 @@
 
 **Type:** task
 
-**Blocked by:** 19
+**Blocked by:** 19, 21
 
-**Status:** needs-triage
+**Status:** ready-for-agent
+
+Plan: [whiteboard-canvas/spec.md](../spec.md), Entscheidungen 15, 22, 27.
 
 ## Abnahmekriterien
 
@@ -18,3 +20,5 @@
 ## Comments
 
 [Beispiel](../../whiteboards/prototype/bibliothek/clickdummy.html#text) · [Bestehende Markdown-Darstellung](../../../src/renderer/src/components/canvas/CanvasTextBody.vue)
+
+15.12.2026 · Übergabe an den Autopilot. Sichere Markdown-Darstellung und Gestaltung.

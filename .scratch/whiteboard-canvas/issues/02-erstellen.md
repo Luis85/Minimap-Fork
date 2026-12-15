@@ -4,9 +4,11 @@
 
 **Type:** task
 
-**Blocked by:** 01, whiteboards/02, whiteboards/06
+**Blocked by:** 01, whiteboards/03
 
-**Status:** needs-triage
+**Status:** ready-for-agent
+
+Plan: [whiteboard-canvas/spec.md](../spec.md), Entscheidungen 2, 3, 32.
 
 ## Abnahmekriterien
 
@@ -17,3 +19,5 @@
 ## Comments
 
 [Clickdummy](../../whiteboards/prototype/bibliothek/clickdummy.html) · [Rundgang](../../whiteboards/prototype/bibliothek/README.md)
+
+15.12.2026 · Übergabe an den Autopilot. Leere Datei sicher anlegen und öffnen.

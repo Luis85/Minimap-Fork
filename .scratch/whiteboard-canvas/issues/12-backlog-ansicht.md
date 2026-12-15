@@ -6,7 +6,9 @@
 
 **Blocked by:** 04, 09, 11
 
-**Status:** needs-triage
+**Status:** ready-for-agent
+
+Plan: [whiteboard-canvas/spec.md](../spec.md), Entscheidungen 10, 11.
 
 ## Abnahmekriterien
 
@@ -18,3 +20,5 @@
 ## Comments
 
 [Backlog-Beispiel](../../whiteboards/prototype/bibliothek/clickdummy.html#backlog)
+
+15.12.2026 · Übergabe an den Autopilot. Nur lesender Backlog-Import.

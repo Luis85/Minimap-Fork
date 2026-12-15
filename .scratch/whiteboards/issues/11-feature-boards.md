@@ -4,9 +4,11 @@
 
 **Type:** task
 
-**Blocked by:** 06, 07
+**Blocked by:** 07, whiteboard-canvas/26
 
-**Status:** needs-triage
+**Status:** needs-info
+
+Plan: [whiteboards/spec.md](../spec.md), Entscheidungen 4, 17. [Studio-Abgleich](../../whiteboard-canvas/specs/produktstudio.md).
 
 ## Abnahmekriterien
 
@@ -18,3 +20,5 @@
 ## Comments
 
 [Abgleich mit dem Produktstudio](../../whiteboard-canvas/specs/produktstudio.md)
+
+15.12.2026 · Zurückgestellt bis zur gemeinsamen Freigabe mit dem Produktstudio. Freigabe der Feature- und Objektidentitäten fehlt. Kein automatischer Start.

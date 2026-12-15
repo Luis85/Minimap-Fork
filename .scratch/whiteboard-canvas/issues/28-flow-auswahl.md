@@ -6,7 +6,9 @@
 
 **Blocked by:** 26, 27
 
-**Status:** needs-triage
+**Status:** needs-info
+
+Plan: [whiteboard-canvas/spec.md](../spec.md), Entscheidungen 25, 32, 39. [Studio-Abgleich](../../whiteboard-canvas/specs/produktstudio.md).
 
 ## Abnahmekriterien
 
@@ -18,3 +20,5 @@
 ## Comments
 
 [Abgleich mit dem Produktstudio](../specs/produktstudio.md)
+
+15.12.2026 · Zurückgestellt bis zur gemeinsamen Freigabe mit dem Produktstudio. Freigabe der Flow- und Schrittidentitäten fehlt. Kein automatischer Start.

@@ -16,11 +16,12 @@ epic: "whiteboards"
 6. Labels erscheinen auf den Kacheln als dezente, rahmenlose Tags mit einem vorangestellten #. Ein Klick filtert nach dem Tag. Nur aktive Tags, Fokus und Hover werden hervorgehoben.
 7. Wie bei Whiteboards öffnen und schließen Pfeile die einzelnen Vorlagengruppen. Ein Knopf neben „Vorlagengruppen“ klappt alle Zweige zusammen oder auf.
 
-## Im Entwurf zu prüfen
+8. Vorlagen brauchen keinen vorinstallierten Bestand. „Projektstart“ ist ein Testbeispiel. Beim normalen Sichern als Layout bleiben gültige, im Ziel zulässige Verweise erhalten. Nicht auflösbare Verweise erscheinen vor der Übernahme als neutrale Platzhalter. Weder private Dateien noch persönliche Ausgaben, Pfade oder Berechtigungen kopieren.
+9. „Arbeitsablauf hinzufügen“ ist bei jeder Erstellung aus. Erst danach sind Rollen, Aufgaben und Ticketziele konfigurierbar. Vor dem Anlegen alle Ersetzungen und Ziele zeigen. Es startet keine Session. Wechsel zurück zur Layoutkopie verwirft den Ablauf für diesen Vorgang.
+10. Eine Vorlage gehört höchstens einer eigenen Vorlagengruppe und einer Kategorie an. Labels sind beliebig kombinierbar und müssen beim Filtern alle zutreffen. Favoriten sind persönlich. Kategorien und Labels entstehen bei der Zuordnung.
+11. In ein laufendes Board rechts neben den Bestand einfügen, mit neuen IDs und nur internen Verbindungen. Der separate Austausch zwischen Projekten verwendet ausschließlich neutrale Struktur, Gestaltung, Platzhalter und Rollenplätze. Keine Projektverweise übertragen. Bei Import das Schema prüfen und Ziele neu wählen. Die Vorschau zeigt Auslassungen und lässt sich abbrechen. Dieser Weg benötigt keine Studio-Anbindung.
 
-Eine Vorlage gehört im Clickdummy zu höchstens einer Vorlagengruppe und einer Kategorie, hat beliebig viele Labels und einen persönlichen Favoritenstern. Die Gruppen der Vorlagen sind unabhängig von den Boardgruppen. Bei mehreren Label-Filtern müssen alle gewählten Labels vorkommen. Kategorien und Labels entstehen direkt bei der Zuordnung.
-
-„Projektstart“ ist das Beispiel für einen optionalen Arbeitsablauf. Im Entwurf werden verknüpfte Inhalte beim Sichern als Layout zu Textkarten. Rollen sind einklappbar. Vor dem Anlegen zeigt die Vorschau alle Aufgaben und Ticketziele. Es startet keine Session. Zu klären sind mitgelieferte Vorlagen, projektübergreifende Nutzung und der Umgang mit relativen Dateiverweisen.
+[Abnahme und Übergabe des Epics](../whiteboards/specs/uebergabe.md)
 
 ## Tickets
 

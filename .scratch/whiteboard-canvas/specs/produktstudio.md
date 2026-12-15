@@ -4,7 +4,7 @@ Abgleich vom 15. Dezember 2026 mit der Session „Feature-User-Flows konzipieren
 
 ## Stand im Clickdummy
 
-Das [Beispiel mit Terminal, Desktop und Browser](../../whiteboards/prototype/bibliothek/clickdummy.html#studio) simuliert die Übergänge auf einer gemeinsamen Fläche. Die [Anleitung](../../whiteboards/prototype/bibliothek/README.md) beschreibt den Prüfweg. Die Projektobjekte leben nur im Speicher des Clickdummys. Er liest weder Interviews noch echte Sitzungen. Die Actor-Prüfung arbeitet mit simulierten Zuständen. Die Freigabe schreibt ausschließlich ins simulierte Prüfticket. Ein externer Vorlagenaustausch, produktive Rechteprüfung und gemeinsamer Dateizugriff mit dem Studio bleiben offen.
+Das [Beispiel mit Terminal, Desktop und Browser](../../whiteboards/prototype/bibliothek/clickdummy.html#studio) simuliert die Übergänge auf einer gemeinsamen Fläche. Die [Anleitung](../../whiteboards/prototype/bibliothek/README.md) beschreibt den Prüfweg. Die Projektobjekte leben nur im Speicher des Clickdummys. Er liest weder Interviews noch echte Sitzungen. Die Actor-Prüfung arbeitet mit simulierten Zuständen. Die Freigabe schreibt ausschließlich ins simulierte Prüfticket. Der externe Vorlagenaustausch ist in whiteboard-vorlagen/07 erfasst. Die produktive Laufzeit und der gemeinsame Studio-Zugriff gehören zur zurückgestellten Integration.
 
 ## Gemeinsamer Ablauf
 
@@ -37,9 +37,9 @@ Ein Interview kann ohne Feature oder Board beginnen. Erst nach ausdrücklichem S
 4. Bei Textverlust die Abweichung direkt am Schritt markieren, zum Ticket zurückkehren und erneut prüfen. Ein bestandener Test allein erteilt keine menschliche Freigabe.
 5. In einem zweiten Profil ohne Recherchepool und nach Vorlagenexport prüfen, dass weder lokale Quellen noch Sitzung, Schlüssel oder frühere Freigaben übernommen wurden.
 
-## Noch gemeinsam festzulegen
+## Zurückgestellt bis zur gemeinsamen Freigabe
 
-Vor der Implementierung ein gemeinsames Beispiel mit zwei Platzierungen und zwei Revisionen speichern und erneut öffnen. Dabei JSON-Canvas-Erweiterung oder Begleitdatei, Vergabe der IDs, Verhalten bei fehlenden Versionen, Kopien und gleichzeitigen Änderungen festlegen. Die Actor-Laufzeit bleibt eine eigene Entscheidung. Der Studio-Entwurf bringt keinen zweiten produktiven Canvas mit.
+Am 15. Dezember 2026 hat der Nutzer die Studio-Integration zurückgestellt. Das betrifft whiteboards/11 und whiteboard-canvas/27 bis 30. Sie bleiben auf needs-info. Whiteboard-Chat, Vorlagenaustausch und Fensterrahmen werden unabhängig umgesetzt. Vor einer späteren Freigabe ein gemeinsames Beispiel mit zwei Platzierungen und zwei Revisionen speichern und erneut öffnen. Dabei JSON-Canvas-Erweiterung oder Begleitdatei, Vergabe der IDs, Verhalten bei fehlenden Versionen, Kopien und gleichzeitigen Änderungen festlegen. Die Actor-Laufzeit bleibt eine eigene Entscheidung. Der Studio-Entwurf bringt keinen zweiten produktiven Canvas mit.
 
 ## Quellen im Studio-Branch
 

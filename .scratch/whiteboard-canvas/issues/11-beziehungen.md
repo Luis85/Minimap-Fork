@@ -4,9 +4,11 @@
 
 **Type:** task
 
-**Blocked by:** 01, 05
+**Blocked by:** 05, 19, whiteboard-vorlagen/01
 
-**Status:** needs-triage
+**Status:** ready-for-agent
+
+Plan: [whiteboard-canvas/spec.md](../spec.md), Entscheidungen 10, 18, 35.
 
 ## Abnahmekriterien
 
@@ -16,9 +18,12 @@
 - [ ] Rückgängig, Wiederholen, Vorlagen und erneutes Öffnen erhalten die Beziehung. Freitext wird nie als Typ interpretiert. Unbekannte Erweiterungsfelder bleiben erhalten.
 - [ ] Der Agent erhält nur Beziehungen mit zwei bestätigten Endpunkten. „A blockiert B“ und „B hängt ab von A“ ergeben dieselbe Voraussetzung. Die Vorschau zeigt die tatsächliche Richtung.
 - [ ] Änderungen an der Zeichenfläche lösen keine ungeprüften Änderungen an verknüpften Tickets oder Sessions aus.
+- [ ] Der Typ liegt in der Erweiterung „minimap.relation“ der Kante. Ein Speichertest erhält fremde Eigenschaften und trennt Beziehungstyp und Beschriftung.
 
 ## Comments
 
 [Clickdummy](../../whiteboards/prototype/bibliothek/clickdummy.html#relations) · [Kantenmodell](../../../src/shared/canvas/model.ts) · [Änderungen](../../../src/shared/canvas/edit.ts) · [Stilauswahl](../../../src/renderer/src/canvas/style-choices.ts)
 
-Den bestätigten Abgleich mit dem Feature Backlog behandelt [13](13-backlog-abgleich.md). Offen ist der genaue Speicherort des Typs in JSON Canvas.
+Den bestätigten Abgleich mit dem Feature Backlog behandelt [13](13-backlog-abgleich.md). Die Ablage folgt Entscheidung 35.
+
+15.12.2026 · Übergabe an den Autopilot. Typisierte Kanten und bestätigter Kontext.

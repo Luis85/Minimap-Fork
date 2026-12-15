@@ -6,7 +6,9 @@
 
 **Blocked by:** 03
 
-**Status:** needs-triage
+**Status:** ready-for-agent
+
+Plan: [whiteboards/spec.md](../spec.md), Entscheidungen 5, 6, 9, 13, 14.
 
 ## Abnahmekriterien
 
@@ -16,7 +18,10 @@
 - [ ] Auch leere Gruppen sind in der Seitenleiste erreichbar.
 - [ ] Umbenennen erhält die Reihenfolge und Anheftungen der Gruppe. Gruppenwechsel und Auflösen lassen die Priorisierung in „Alle Whiteboards“ unverändert.
 - [ ] Auflösen erhält alle Boards und Dateien.
+- [ ] Bei Auflösung rücken Kinder zum Elternknoten. Direkt zugeordnete Boards bleiben unter „Ohne Gruppe“ erhalten. Zähler beziehen sich nur auf direkte Zuordnungen.
 
 ## Comments
 
 [Clickdummy](../../whiteboards/prototype/bibliothek/clickdummy.html) · [Rundgang](../../whiteboards/prototype/bibliothek/README.md)
+
+15.12.2026 · Übergabe an den Autopilot. Baum und Zuordnung ohne Änderung an Dateien.

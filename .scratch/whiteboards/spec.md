@@ -22,9 +22,12 @@ epic: "whiteboards"
 12. Anheften und Loslösen sind auf jeder aktiven Whiteboard-Kachel direkt erreichbar. Bearbeiten, Duplizieren und das Kontextmenü sitzen bei der Kachel. Das Menü öffnet an der Karte oder am Mauszeiger.
 13. Die Gruppenliste behält Position und Scrollstand beim Wechsel zwischen Gruppen mit unterschiedlich vielen angehefteten Boards. Nur der Pfeil klappt einen Zweig auf und zu. Der Gruppenname öffnet die Ansicht.
 
-## Im Entwurf zu prüfen
+14. Eine Gruppe zählt direkt zugeordnete Boards. Jedes Board gehört höchstens einer Gruppe an. Beim Auflösen rücken Untergruppen eine Ebene nach oben und direkt zugeordnete Boards wechseln zu „Ohne Gruppe“. Ein Wechsel beginnt im Ziel ohne Pin. Anheftung und Reihenfolge anderer Ansichten bleiben erhalten. Gruppen sind unabhängig von Dateiordnern.
+15. Der Einstieg startet im Projekt. Die Bibliothek führt stabile Board- und Gruppen-IDs. Ein Projektindex unter `.minimap/whiteboards/` enthält nur geteilte Metadaten und umgebungsrelative Ziele. Persönliche Boards, lokale Ansichten und Prioritäten liegen im Profil. Für vorhandene Dateien erfolgt die Zuordnung ohne Verschieben und ohne automatisches Umschreiben beim Öffnen.
+16. Beim Kopieren und Verschieben gültige Verweise erhalten. Die Vorschau zeigt ersetzte Verweise vor der Freigabe. Nur wenn das Ziel dieselbe erlaubte Quelle erreicht, den relativen Pfad bei Bedarf neu berechnen. Sonst einen neutralen Platzhalter ohne Quellinhalt oder privaten Pfad verwenden. Keine referenzierte private Datei mitkopieren. Danach das Ziel ohne Pin öffnen.
+17. Ein Feature kann über das Ribbon und den Feature-Kontext dieselbe Arbeitsfläche nutzen. Fokusboards erhalten einen Rückweg zur Ausgangsauswahl. Die [Studio-Integration](../whiteboard-canvas/specs/produktstudio.md) bleibt bis zur gemeinsamen Freigabe zurückgestellt. Die Bibliothek, der Editor und Vorlagen funktionieren unabhängig davon.
 
-Der Baum zählt nur direkt zugeordnete Boards. Beim Auflösen rücken Untergruppen eine Ebene nach oben und direkt zugeordnete Boards wechseln zu „Ohne Gruppe“. Im Entwurf gehört jedes Board höchstens einer Gruppe an. Bei einem Wechsel startet es in der Zielgruppe ohne Anheftung. Gruppen sind unabhängig von Dateiordnern. Der Entwurf startet im Projekt und trennt auch Vorlagen und Gruppen. Offen ist, wie relative Dateiverweise beim Übertragen behandelt werden. Der Entwurf öffnet das Zielboard nach der Übertragung ohne Anheftung.
+[Abnahme und Übergabe des Epics](specs/uebergabe.md)
 
 ## Tickets
 
