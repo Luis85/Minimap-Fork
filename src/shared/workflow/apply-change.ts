@@ -5,6 +5,7 @@
  * `applyTicketChange` und schreibt das Ergebnis. Fixtures je Art der Änderung
  * liegen unter `fixtures/workflow-changes/` im Wurzelordner.
  */
+import { reviewWrite, type ReviewChange } from './review-write'
 import type { Language } from '../i18n'
 import { canMove, closeRefusal, isArchived, isClosed, isOpenWork, moveRefusal } from './board'
 import { TICKET_ASSETS } from './images'
@@ -36,7 +37,7 @@ const MAX_REFERENCES = 200
  * Features und `revive` beim Wiederbeleben mit Zurücksetzen der Tickets
  * (`date`: der Tag für den Vermerk).
  */
-export type Change = TicketChange | { kind: 'wontfix'; note: string } | { kind: 'revive'; date: string }
+export type Change = TicketChange | ReviewChange | { kind: 'wontfix'; note: string } | { kind: 'revive'; date: string }
 
 type RefusalReason = Extract<TicketWriteResult, { kind: 'refused' }>['reason']
 
@@ -65,6 +66,8 @@ export function factsNeeded(change: Change): { reference?: string; board?: true;
   switch (change.kind) {
     case 'addReference':
       return pathProblem(change.path) ? {} : { reference: change.path }
+    case 'review':
+      return { board: true, sunset: true }
     case 'resolve':
       return { board: true }
     case 'status':
@@ -205,6 +208,7 @@ const changeHandlers: ChangeHandlers = {
     text: addCriterion(text, label, fileHeadings[language].criteria, plan)
   }),
   removeCriterion: ({ ticket, text }, change) => withCriterion(ticket, change, (index) => removeCriterion(text, index)),
+  review: reviewWrite,
   resolve: resolveIfAllowed,
   reopen: ({ ticket, text }) => ({ text: isClosed(ticket) ? reopenTicket(text, ticket.resolvedFrom) : text }),
   addReference: (context, { path }) => addReference(context, path),
