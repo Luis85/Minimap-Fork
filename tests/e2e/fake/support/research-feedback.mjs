@@ -19,12 +19,31 @@ export async function beginFeedback(prefix = 'Entwurf behalten') {
   await input.fill(idea)
   await submit.click()
   await expect(current).toContainText(idea)
+  const firstTab = await activeTabId()
   await input.fill(draft)
   await find('[data-research-open]').click()
-  return { id, idea, draft, current, input, submit }
+  async function finish(feedback) {
+    const saved = await savedFeedback(idea, feedback)
+    const secondTab = await activeTabId()
+    expect(secondTab).not.toBe(firstTab)
+    // Nur die beiden eigenen Tabs schließen. Ihre Versionen bleiben im Projekt.
+    for (const tabId of [firstTab, secondTab]) {
+      const tab = find(`.tabbar .btab[data-tab="${tabId}"]`)
+      await tab.locator('button').click()
+      await expect(tab).toHaveCount(0)
+    }
+    return saved
+  }
+  return { id, idea, draft, current, input, submit, finish }
 }
 
-export async function savedFeedback(idea, feedback) {
+async function activeTabId() {
+  const id = await find('.tabbar .btab[aria-selected="true"]').getAttribute('data-tab')
+  if (!id) throw new Error('Aktiver Prototyp-Tab fehlt')
+  return id
+}
+
+async function savedFeedback(idea, feedback) {
   await expect(find('[data-idea-version][aria-current="true"]')).toContainText(feedback)
   const folder = join(project, '.minimap', 'studio', 'ideas')
   const saved = []

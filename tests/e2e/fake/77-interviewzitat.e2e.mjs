@@ -1,7 +1,7 @@
 import { expect, find, test } from '../support/harness.mjs'
 import { nordlicht } from './support/nordlicht.mjs'
 import { withDialogs } from './support/shared.mjs'
-import { beginFeedback, savedFeedback, savedNote } from './support/research-feedback.mjs'
+import { beginFeedback, savedNote } from './support/research-feedback.mjs'
 
 const quote = 'Überblick\nfür März'
 
@@ -34,7 +34,7 @@ nordlicht(({ openProject }) => {
         await openProject()
         await withDialogs(async ({ message }) => {
           await message.resolveWith(1)
-          const { id, idea, draft, input, submit } = await beginFeedback('Bitte ohne Rückfrage wechseln')
+          const { id, draft, input, submit, finish } = await beginFeedback('Bitte ohne Rückfrage wechseln')
           const source = id + 'ANFANG77' + quote + 'ENDE77'
           const note = await transfer(source)
           await expect(input).toHaveValue(draft + '\n' + quote)
@@ -42,7 +42,7 @@ nordlicht(({ openProject }) => {
           const expected = remove ? draft : draft + '\n' + quote
           if (remove) await input.fill(draft)
           await submit.click()
-          expect(await savedFeedback(idea, expected)).not.toMatch(/ANFANG77|ENDE77|Kürzel77/)
+          expect(await finish(expected)).not.toMatch(/ANFANG77|ENDE77|Kürzel77/)
           await find('[data-research-open]').click()
           await find(`[data-research-note="${note}"]`).click()
           await expect(find('[data-quote-body]')).toHaveText(source)

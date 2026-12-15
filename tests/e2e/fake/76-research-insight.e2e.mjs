@@ -1,7 +1,7 @@
 import { expect, find, test } from '../support/harness.mjs'
 import { nordlicht } from './support/nordlicht.mjs'
 import { withDialogs } from './support/shared.mjs'
-import { beginFeedback, savedFeedback, savedNote } from './support/research-feedback.mjs'
+import { beginFeedback, savedNote } from './support/research-feedback.mjs'
 
 const insight = 'Bitte ohne Rückfrage wechseln'
 
@@ -26,7 +26,7 @@ nordlicht(({ openProject }) => {
     await openProject()
     await withDialogs(async ({ message }) => {
       await message.resolveWith(1)
-      const { id, idea, draft, current, input, submit } = await beginFeedback()
+      const { id, idea, draft, current, input, submit, finish } = await beginFeedback()
       const marker = 'Quelle-' + id
       await recordInsight(marker)
       await find('[data-transfer-open]').click()
@@ -42,7 +42,7 @@ nordlicht(({ openProject }) => {
       await expect(current).toContainText(idea)
       await message.resolveWith(1)
       await submit.click()
-      expect(await savedFeedback(idea, feedback)).not.toContain(marker)
+      expect(await finish(feedback)).not.toContain(marker)
     })
   })
 })
