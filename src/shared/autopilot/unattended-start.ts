@@ -6,11 +6,13 @@
  * `src/main/autopilot/start-ticket.ts`. Reine Funktionen.
  */
 import * as v from 'valibot'
+import type { AgentProviderId } from '../agent-provider'
 import { sessionIdSchema, type SessionId } from '../brands'
 import { failureSchema, type FailureKind } from '../failure'
 import { NEW_WORKTREE_REASONS, type NewWorktreeReason } from '../git/worktree-preparation'
 import { orUndefined } from '../util/lenient'
-import { permissionModes, type Effort, type Model, type PermissionMode } from '../new-session'
+import { permissionModes, type Effort, type PermissionMode, type SessionModel } from '../new-session'
+import type { StartInput } from '../sessions/provider-io'
 import { targets } from '../provider-settings'
 import { acceptsTemplate } from '../workflow/template-agent'
 import { defaultFor, templatesFor, type SessionTemplate, type TemplateEntry } from '../workflow/templates'
@@ -37,7 +39,8 @@ export type AutopilotTemplates = { [E in AutopilotEntry]?: string | undefined }
  * (always-on-agents/04) ergänzt diesen Typ.
  */
 export interface AutopilotStartSettings {
-  model?: Model | undefined
+  provider?: AgentProviderId | undefined
+  model?: SessionModel | undefined
   effort?: Effort | undefined
   permissionMode?: AutopilotPermissionMode | undefined
   templates?: AutopilotTemplates | undefined
@@ -209,11 +212,13 @@ export function autopilotEntryOf(type: string): AutopilotEntry | undefined {
 
 /** Eine Vorlage darf weder den Anbieter noch das für den Autopiloten gewählte Modell still wechseln. */
 export function acceptsAutopilotTemplate(
-  { agent }: SessionTemplate,
-  settings: Pick<AutopilotStartSettings, 'model' | 'effort'>
+  { agent, provider, model }: SessionTemplate,
+  settings: Pick<AutopilotStartSettings, 'model' | 'effort' | 'provider'>
 ) {
+  if (provider && provider !== (settings.provider ?? 'claude')) return false
+  if (model && model !== settings.model) return false
   if (!agent) return true
-  if (!acceptsTemplate(agent, targets.background)) return false
+  if (!acceptsTemplate(agent, settings.provider === 'gemini' ? targets.gemini : targets.background)) return false
   return agent.mode !== 'configured' || (agent.model === settings.model && agent.effort === (settings.effort ?? null))
 }
 
@@ -227,7 +232,7 @@ export function autopilotTemplate(
   entry: AutopilotEntry,
   builtin: readonly SessionTemplate[],
   wanted?: string,
-  settings: Pick<AutopilotStartSettings, 'model' | 'effort'> = {}
+  settings: Pick<AutopilotStartSettings, 'model' | 'effort' | 'provider'> = {}
 ): SessionTemplate | undefined {
   const chosen =
     wanted === undefined ? undefined : templatesFor(templates, entry, builtin).find(({ id }) => id === wanted)
@@ -254,6 +259,22 @@ const KEPT_OUTPUT_CHARS = 64_000
 /** Das Ende der Ausgabe, höchstens `KEPT_OUTPUT_CHARS` Zeichen. */
 export function keptOutput(text: string): string {
   return text.length > KEPT_OUTPUT_CHARS ? text.slice(-KEPT_OUTPUT_CHARS) : text
+}
+
+/** Der Startauftrag aus Ticket-Namen, Prompt und den Autopilot-Einstellungen. */
+export function autopilotStartInput(
+  name: string,
+  prompt: string,
+  { provider: providerId, model, effort }: AutopilotStartSettings
+): Omit<StartInput, 'permissionMode'> {
+  return {
+    folder: '',
+    name,
+    prompt,
+    ...(providerId && { providerId }),
+    ...(model && { model }),
+    ...(effort && { effort })
+  }
 }
 
 /** Die ersten `KEPT_AFFECTED` Befehle oder Dateien, jede gekürzt; `undefined` ohne eine. */

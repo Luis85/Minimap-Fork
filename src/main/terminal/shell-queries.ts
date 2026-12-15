@@ -14,7 +14,7 @@ type Shells = Lifecycle['shells']
 type Runtimes = ReadonlyMap<number, Runtime>
 
 /** Ob in einer offenen Shell gerade ein Programm läuft, mit ihrem Fenster (terminal/49). */
-export interface ShellProgramOf {
+interface ShellProgramOf {
   owner: Page
   shellId: string
   program: ShellProgram

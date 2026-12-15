@@ -237,6 +237,10 @@ export const settings: Pick<Messages['workflow'], 'config' | 'templates' | 'conf
       storage: 'Stored',
       storageRepo: 'In the repo (for everyone)',
       storageLocal: 'Local (just for me)',
+      provider: 'Provider',
+      providerDefault: 'Default (app setting)',
+      model: 'Model',
+      modelDefault: 'Default',
       prompt: 'Prompt',
       promptHint:
         'Placeholders for tickets: {{file}}, {{spec}}, {{references}}, {{task}}, {{ticket}}; for features: {{name}}, {{folder}}, {{spec}}, {{description}}, {{ticket}}; for sessions without a feature only {{file}} (the file from the explorer, otherwise empty). Write skills straight into the text, such as `/tdd`.',

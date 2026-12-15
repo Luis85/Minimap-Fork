@@ -203,3 +203,14 @@ describe('Gruppe Anbieter auf der Seite Einstellungen (app-rahmen/76)', () => {
     expect(wrapper.get('button.save').text()).toBe('Speichern')
   })
 })
+
+it('übernimmt Gemini als gemeinsames Ziel und Vorgabe für die Einrichtung', async () => {
+  const { wrapper, savePreferences, api } = await setup()
+  const choice = wrapper.get<HTMLSelectElement>('.fields select')
+  choice.element.selectedIndex = choice.findAll('option').findIndex((option) => option.text() === 'Gemini · Terminal')
+  await choice.trigger('change')
+  await save(wrapper)
+  expect(savePreferences).toHaveBeenCalledWith(expect.objectContaining({ primary: targets.gemini }))
+  expect(api.settings.set).toHaveBeenCalledWith({ key: 'defaultProvider', value: 'gemini' })
+  wrapper.unmount()
+})

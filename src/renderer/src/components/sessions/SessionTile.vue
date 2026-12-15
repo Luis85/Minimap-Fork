@@ -19,7 +19,7 @@ import {
 } from '../../sessions/session-facts'
 import { runsElsewhere } from '../../../../shared/session'
 import { endingStatus, originIcon, originTitle, statusClass, sessionStatusTitle } from '../../sessions/status'
-import { providerLabel } from '../../sessions/session-identity'
+import { providerOf } from '../../sessions/session-identity'
 import { useTerminalsStore } from '../../stores/terminals'
 import { useSessionsStore } from '../../stores/sessions'
 import { useNewSessionStore } from '../../stores/new-session'
@@ -37,6 +37,7 @@ import TileSurface from './TileSurface.vue'
 import SessionReconnect from './SessionReconnect.vue'
 import TileSummary from './TileSummary.vue'
 import TileFacts from './TileFacts.vue'
+import ProviderBadge from './ProviderBadge.vue'
 
 const props = defineProps<{
   session: TileSession
@@ -239,7 +240,7 @@ function retry(): void {
     </div>
     <TileSummary v-else :summary="summary" />
     <footer class="tile-meta">
-      <span v-if="!provisional" class="truncate">{{ providerLabel(session, t.providerSettings) }}</span>
+      <ProviderBadge v-if="!provisional" :provider-id="providerOf(session)" />
       <p v-if="origin" class="location" :title="origin.title">
         <AppIcon v-if="origin.icon" :name="origin.icon" />
         {{ origin.text }}

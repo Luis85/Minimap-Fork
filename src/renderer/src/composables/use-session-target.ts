@@ -26,12 +26,21 @@ export function useSessionTarget(preset?: DialogPreset) {
   )
   const selected = computed(() => choices.value.find((target) => key(target) === kind.value))
   const native = computed(() => kind.value === 'native' || selected.value?.kind === 'native')
-  const direct = computed(() => !!selected.value && !native.value && kind.value !== 'terminal')
+  const direct = computed(() => !!selected.value && sameTarget(selected.value, targets.direct))
   async function load() {
     loaded.value = false
     try {
       const values = await store.load()
-      const initial = preset?.target ?? preset?.templateTarget ?? store.preferred
+      const requested =
+        preset?.provider === 'gemini' ? targets.gemini : preset?.provider === 'claude' ? targets.background : undefined
+      const fallback =
+        store.preferred &&
+        sameTarget(store.preferred, targets.background) &&
+        startup.providerState('claude') === 'unavailable' &&
+        startup.providerState('gemini') === 'ready' &&
+        choices.value.some((item) => sameTarget(item, targets.gemini))
+      const initial =
+        preset?.target ?? preset?.templateTarget ?? requested ?? (fallback ? targets.gemini : store.preferred)
       if (values && initial) kind.value = key(initial)
     } catch {
       store.current = undefined
@@ -45,7 +54,7 @@ export function useSessionTarget(preset?: DialogPreset) {
   )
   const startup = useStartupStore()
   watch(
-    [enabled, selected, () => (kind.value === 'terminal' ? startup.claude?.state : undefined)],
+    [enabled, selected, () => startup.providersStatus, () => startup.claude?.state],
     async ([allowed, target], _, cleanup) => {
       offer.value = undefined
       if (!allowed || !target || target.kind === 'native') return

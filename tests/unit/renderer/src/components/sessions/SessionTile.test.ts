@@ -297,4 +297,16 @@ describe('SessionTile', () => {
     await starting.wrapper.trigger('contextmenu')
     expect(startingMenu).not.toHaveBeenCalled()
   })
+
+  it('zeigt im Raster das neutrale Anbieter-Badge mit Wort für Claude und Gemini', () => {
+    const claudeTile = tile(running).wrapper
+    const claudeBadge = claudeTile.get('.provider-badge')
+    expect(claudeBadge.get('.provider-name').text()).toBe('Claude')
+    expect(claudeBadge.get('.provider-icon').text()).toBe('C')
+
+    const geminiTile = tile({ ...running, providerId: 'gemini' }).wrapper
+    const geminiBadge = geminiTile.get('.provider-badge')
+    expect(geminiBadge.get('.provider-name').text()).toBe('Gemini')
+    expect(geminiBadge.get('.provider-icon').text()).toBe('✦')
+  })
 })

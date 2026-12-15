@@ -18,8 +18,9 @@ import { placeWord } from '../../sessions/session-tree-labels'
 import type { TreeNode, TreeRow } from '../../sessions/session-tree'
 import { collapsedSessionActivity } from '../../sessions/tree-activity'
 import { statusClass, sessionStatusWord } from '../../sessions/status'
-import { providerLabel, providerName, providerOf } from '../../sessions/session-identity'
+import { providerOf } from '../../sessions/session-identity'
 import AppIcon from '../ui/AppIcon.vue'
+import ProviderBadge from './ProviderBadge.vue'
 import SessionTreeChevron from './SessionTreeChevron.vue'
 import SessionTreeLabel from './SessionTreeLabel.vue'
 
@@ -56,18 +57,16 @@ const KIND_CLASS = {
 } as const satisfies Record<TreeNode['kind'], string>
 
 const node = computed(() => props.row.node)
-const badge = computed(() => {
+const providerId = computed(() => {
   const row = node.value
-  const labels = t.value.providerSettings
   const agent = row.kind === 'shell' ? row.shell.agent : undefined
   const item = row.kind === 'session' ? row.session : agent ? { providerId: agent } : undefined
-  if (!item) return undefined
-  return { symbol: providerName(providerOf(item), labels).slice(0, 2), label: providerLabel(item, labels) }
+  return item ? providerOf(item) : undefined
 })
 const statusWord = computed(() => {
   const row = node.value
   if (row.kind === 'session') return sessionStatusWord(row.session.status) || t.value.providerSettings.unknown
-  if (row.kind !== 'shell' || !badge.value) return ''
+  if (row.kind !== 'shell' || !providerId.value) return ''
   return row.shell.ended ? t.value.environment.shell.ended : t.value.environment.shell.agentOpen
 })
 /** Eine beendete Session oder Shell: Titel und Punkt treten zurück. */
@@ -154,9 +153,7 @@ useHintFit(useTemplateRef<HTMLElement>('title'), useTemplateRef<HTMLElement>('wh
   >
     <SessionTreeChevron v-if="chevronColumn" :path="chevronPath" />
     <AppIcon v-if="node.kind === 'shell'" name="terminal" class="shell-icon small" />
-    <span v-if="badge" class="provider" role="img" :aria-label="badge.label" :title="badge.label">{{
-      badge.symbol
-    }}</span>
+    <ProviderBadge v-if="providerId" :provider-id="providerId" compact />
     <span ref="title" class="title">
       <template v-if="entryTitle !== undefined"
         >{{ entryTitle }}<span v-if="whereText" ref="where" class="in-field-label where-hint"> · {{ whereText }}</span
@@ -186,15 +183,11 @@ useHintFit(useTemplateRef<HTMLElement>('title'), useTemplateRef<HTMLElement>('wh
   height: 30px;
   margin-bottom: 1px;
 }
-.provider,
 .row-status {
   font-size: var(--text-s);
   color: var(--muted);
   white-space: nowrap;
   flex: none;
-}
-.provider {
-  font-weight: 650;
 }
 
 .row.kind-terminals {

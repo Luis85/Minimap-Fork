@@ -214,7 +214,7 @@ export const useNewSessionStore = defineStore('newSession', () => {
       .catch((error: unknown) => ({ ok: false as const, failure: readableFailure(error) }))
   }
   function completeStart(current: NewSessionState, sessionId: SessionId, target?: BackgroundTarget) {
-    void providerSettings.remember(targets.background)
+    void providerSettings.remember(current.request?.providerId === 'gemini' ? targets.gemini : targets.background)
     // Ein schon angehängtes Terminal setzt seine Schritte fort.
     terminals.builds.set(
       sessionId,

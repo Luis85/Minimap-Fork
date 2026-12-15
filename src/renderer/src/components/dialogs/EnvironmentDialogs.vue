@@ -77,7 +77,7 @@ function continueWithFile(choice: TemplateChoice): void {
   newSessions.openDialog({
     name: '',
     prompt: workflowTemplates.promptOf(choice, { kind: 'session', file }),
-    ...templatePreset(choice.template.agent)
+    ...templatePreset(choice.template)
   })
 }
 
