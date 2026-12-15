@@ -293,3 +293,49 @@ describe('Der Diff einer Datei in einem Commit', () => {
     expect(await diffIn('alt.txt')).toEqual({ ok: false, reason: 'git' })
   })
 })
+
+describe('zwei Lesungen der Ansicht zugleich: Nur die jüngste gilt', () => {
+  const NEW = nth(2)
+
+  /** Zwei Lesungen desselben Worktrees; die Antwort der ersten auf `log` kommt erst mit `finishOld`. */
+  async function overlapping(old: () => GitRun) {
+    const logs = { karte: [HASH] }
+    const reads = setup(logs)
+    const answer = reads.cli.commitLog
+    let finishOld = () => {}
+    const waiting = new Promise<void>((resolve) => (finishOld = resolve))
+    vi.spyOn(reads.cli, 'commitLog').mockImplementationOnce(async () => {
+      await waiting
+      return old()
+    })
+    const first = reads.details('/repo', KARTE)
+    logs.karte = [NEW]
+    vi.mocked(reads.cli.commitLog).mockImplementation(answer)
+    const second = reads.details('/repo', KARTE)
+    return { ...reads, first, second, finishOld }
+  }
+
+  it('endet die ältere zuletzt, bleibt die Liste der neueren', async () => {
+    const { commitContent, first, second, finishOld } = await overlapping(() => logOf([HASH]))
+    await second
+    finishOld()
+    await first
+    expect(await commitContent('/repo', KARTE, NEW)).toMatchObject({ ok: true })
+    expect(await commitContent('/repo', KARTE, HASH)).toEqual(unlisted)
+  })
+
+  it('auch eine ältere, die nichts las, löscht die neuere Liste nicht', async () => {
+    const { commitContent, first, second, finishOld } = await overlapping(() => gitOutput('', 128))
+    await second
+    finishOld()
+    await first
+    expect(await commitContent('/repo', KARTE, NEW)).toMatchObject({ ok: true })
+  })
+
+  it('eine Lesung eines anderen Worktrees stört nicht', async () => {
+    const { details, commitContent } = setup({ karte: [HASH], plan: [NEW] })
+    await Promise.all([details('/repo', KARTE), details('/repo', PLAN)])
+    expect(await commitContent('/repo', KARTE, HASH)).toMatchObject({ ok: true })
+    expect(await commitContent('/repo', PLAN, NEW)).toMatchObject({ ok: true })
+  })
+})
