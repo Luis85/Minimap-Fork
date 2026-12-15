@@ -13,6 +13,7 @@ import {
   type NewTicket
 } from '../../shared/workflow/apply-change'
 import { featureInfo, readTicket } from '../../shared/workflow/markdown'
+import { bugMarkdown, type BugOrigin } from '../../shared/workflow/review-bug'
 import { folderSlug } from '../../shared/workflow/new-markdown'
 import {
   type CreateResult,
@@ -167,8 +168,9 @@ export async function writeTicket(
  * schon Bilder gibt, nimmt die App nicht, damit nichts überschrieben wird;
  * ebenso keine, die es in einem aktiven Worktree schon gibt (worktree-management/12).
  */
-export async function createTicket(write: BoardWrite, input: NewTicket): Promise<CreateResult> {
-  const { state, files, environmentPath, config, language } = write
+export async function createTicket(write: BoardWrite, input: NewTicket, review?: ReviewSource): Promise<CreateResult> {
+  const { state, files, config, language } = write
+  const environmentPath = review?.base ?? write.environmentPath
   if (!isFolderName(input.feature) || !input.title.trim()) return { kind: 'invalid', reason: 'name' }
   if (!imagesValid(input)) return { kind: 'invalid', reason: 'image' }
   const root = await checkRoot(files, environmentPath, config.root)
@@ -183,9 +185,10 @@ export async function createTicket(write: BoardWrite, input: NewTicket): Promise
   const made = await files.makeFolder(environmentPath, issues)
   if (typeof made === 'object') return { kind: 'failed', ...fileProblem(made.reason, issues), created }
   if (made === 'created') created.push(issues)
-  const worktrees = (state.worktreesOf?.(environmentPath) ?? []).map(({ path }) => gitFolder(path))
-  return state.serially(queueKey(environmentPath, issues), () =>
-    writeNewTicket(files, { environmentPath, worktrees }, input, issues, created, language)
+  const roots = (state.worktreesOf?.(write.environmentPath) ?? []).map(({ path }) => gitFolder(path))
+  const worktrees = [write.environmentPath, ...roots].filter((path) => path !== environmentPath)
+  return state.serially(queueKey(write.environmentPath, issues), () =>
+    writeNewTicket(files, { environmentPath, worktrees, review }, input, issues, created, language)
   )
 }
 
@@ -206,7 +209,13 @@ async function prepareAssets(
 }
 
 /** Wo ein neues Ticket landet (die Umgebung) und wo seine Nummer sonst noch vergeben sein kann (die aktiven Worktrees). */
+interface ReviewSource {
+  base: AbsolutePath
+  origin: BugOrigin
+  current: () => Promise<boolean>
+}
 interface NewTicketPlace {
+  review?: ReviewSource | undefined
   environmentPath: AbsolutePath
   worktrees: readonly AbsolutePath[]
 }
@@ -254,12 +263,15 @@ async function writeTicketFiles(
   environmentPath: AbsolutePath,
   ticket: EntryPath,
   text: string,
-  images: readonly { file: EntryPath; data: TicketImage['data'] }[]
+  images: readonly { file: EntryPath; data: TicketImage['data'] }[],
+  current?: () => Promise<boolean>
 ): Promise<'written' | 'taken' | { problem: FileProblem }> {
   const written: EntryPath[] = []
   const rollBack = (): Promise<unknown> => Promise.all(written.map((file) => files.remove(environmentPath, file)))
   for (const { file, data } of [...images, { file: ticket, data: text }]) {
-    const made = await files.createExclusive(environmentPath, file, data)
+    const made = current
+      ? await files.createExclusive(environmentPath, file, data, current)
+      : await files.createExclusive(environmentPath, file, data)
     if ('reason' in made) {
       await rollBack()
       return made.reason === 'exists' ? 'taken' : { problem: fileProblem(made.reason, file) }
@@ -289,7 +301,15 @@ async function writeNewTicket(
     if (!('issues' in names)) return failed(fileProblem(names.reason, issues))
     const ticket = newTicketFiles(input, slug, issues, assets, names, language)
     if (ticket === undefined) return { kind: 'invalid', reason: 'name' }
-    const result = await writeTicketFiles(files, environmentPath, ticket.path, ticket.text, ticket.images)
+    const text = place.review ? bugMarkdown(ticket.text, place.review.origin) : ticket.text
+    const result = await writeTicketFiles(
+      files,
+      environmentPath,
+      ticket.path,
+      text,
+      ticket.images,
+      place.review?.current
+    )
     if (result === 'written') return { kind: 'created', path: ticket.path }
     if (result !== 'taken') return failed(result.problem)
   }
