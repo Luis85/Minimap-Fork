@@ -47,8 +47,9 @@ describe('Breite der Seitenleiste (session-baum-seitenleiste/42)', () => {
     expect(stepWidth(300, 'ArrowUp', false, 1600)).toBeUndefined()
   })
 
-  it('lässt der Schublade Rand zum Fenster', () => {
+  it('lässt der Schublade rechts vom Ribbon Rand zum Fenster (app-rahmen/68)', () => {
     expect(drawerWidth(400, 1000)).toBe(400)
-    expect(drawerWidth(400, 420)).toBe(396)
+    // 420 px Fenster: 44 px Ribbon links, 24 px Rand rechts.
+    expect(drawerWidth(400, 420)).toBe(352)
   })
 })

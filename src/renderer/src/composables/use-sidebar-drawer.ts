@@ -1,15 +1,13 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, watch } from 'vue'
-import type { SidebarTab } from '../../../shared/contract/app'
-import { drawerWidth } from '../frame/sidebar-width'
+import { drawerWidth, RIBBON_OPEN_WIDTH, RIBBON_WIDTH } from '../frame/sidebar-width'
 import { closesDrawerOn } from '../frame/workspace-view'
 import { useDocumentFocusStore } from '../stores/document-focus'
-import { useDrawerStore } from '../stores/drawer'
+import { useDrawerStore, type DrawerOpener } from '../stores/drawer'
 import { useSidebarStore } from '../stores/sidebar'
 import { useWindowKey } from './use-window-key'
 
 /** Was die Schublade an der Seitenleiste (`SidePanel.vue`) aufruft. */
 interface SidebarPanel {
-  show(tab: SidebarTab, focus: boolean): Promise<void>
   focusCurrent(): Promise<void>
 }
 
@@ -19,6 +17,8 @@ interface SidebarPanel {
  * (app-rahmen/31). Den Knopf trägt die Titelzeile (app-rahmen/28). `focusWorkspace`
  * setzt den Fokus in den Arbeitsbereich, wenn eine Aktion die Schublade mit der Marke
  * schließt (`drawer.close`); ohne Ziel sagt es `false`, und er geht an den Knopf.
+ * Im schmalen Fenster bleibt das Ribbon daneben stehen und öffnet die Schublade auch
+ * (app-rahmen/68); Escape und der Hintergrund geben den Fokus dann ans Ribbon zurück.
  */
 export function useSidebarDrawer(panel: () => SidebarPanel | undefined, focusWorkspace: () => boolean) {
   const drawer = useDrawerStore()
@@ -30,8 +30,10 @@ export function useSidebarDrawer(panel: () => SidebarPanel | undefined, focusWor
   const drawerVisible = computed(() => drawer.visible)
   /** Im breiten Fenster eingeklappt: keine Spalte, der Arbeitsbereich hat die volle Breite (app-rahmen/31). */
   const sidebarClosed = computed(() => focus.active || (!drawer.narrow && sidebar.collapsed))
-  /** Die Breite der Seitenleiste; die Schublade höchstens bis 24 px vor den Rand. */
+  /** Die Breite der Seitenleiste; die Schublade höchstens bis 24 px vor den Rand. Dazu die Breiten des Ribbons. */
   const sidebarStyle = computed(() => ({
+    '--ribbon-width': `${RIBBON_WIDTH}px`,
+    '--ribbon-open-width': `${RIBBON_OPEN_WIDTH}px`,
     '--sidebar-width': `${sidebar.shown}px`,
     '--right-sidebar-width': `${sidebar.right.shown}px`,
     '--drawer-width': `${drawerWidth(sidebar.width, sidebar.windowWidth)}px`
@@ -42,23 +44,36 @@ export function useSidebarDrawer(panel: () => SidebarPanel | undefined, focusWor
   function closeSidebar(restoreFocus = false): void {
     if (!drawerVisible.value) return
     drawer.open = false
-    if (restoreFocus) drawer.focusToggle()
+    if (restoreFocus) drawer.focusOpener()
   }
 
-  /** Zeigt die Seitenleiste oder die Schublade. */
-  async function revealSidebar(): Promise<void> {
+  /**
+   * Zeigt die Seitenleiste oder die Schublade. Aus dem Ribbon (`from`) merkt sich die
+   * Schublade das Ribbon als Ziel für den Fokus, auch wenn sie schon offen war.
+   */
+  async function revealSidebar(from?: DrawerOpener): Promise<void> {
     if (focus.exit(false)) await nextTick()
     drawer.closeRightDrawer()
-    if (drawer.narrow && !drawerVisible.value) drawer.open = true
+    if (drawer.narrow && (from || !drawerVisible.value)) drawer.show(from ?? 'toggle')
     else if (sidebarClosed.value) sidebar.setCollapsed(false)
     else return
     await nextTick()
   }
 
-  /** Strg+Umschalt+E und Strg+Umschalt+S: der Reiter, mit dem Fokus in seinem Baum. */
-  async function showSidebarTab(tab: SidebarTab): Promise<void> {
-    await revealSidebar()
-    await panel()?.show(tab, true)
+  /**
+   * Klick im Ribbon auf den gewählten Bereich (Entscheidung 4): im breiten Fenster die
+   * Spalte ein- und ausklappen, im schmalen die Schublade schließen oder öffnen; der
+   * Fokus bleibt dabei im Ribbon (app-rahmen/68).
+   */
+  async function toggleFromRibbon(): Promise<void> {
+    if (!drawer.narrow) return sidebar.setCollapsed(!sidebar.collapsed)
+    if (drawerVisible.value) return closeSidebar()
+    await revealSidebar('ribbon')
+  }
+
+  /** Der Fokus in den Baum des gewählten Bereichs, etwa nach Strg+Umschalt+E und S. */
+  async function focusPanel(): Promise<void> {
+    await panel()?.focusCurrent()
   }
 
   /**
@@ -73,16 +88,16 @@ export function useSidebarDrawer(panel: () => SidebarPanel | undefined, focusWor
     if (!drawer.narrow) {
       sidebar.setCollapsed(!sidebar.collapsed)
       if (sidebar.collapsed) return
-      // Wie bei der Schublade gleich in den Baum des offenen Reiters.
+      // Wie bei der Schublade gleich in den Baum des gewählten Bereichs.
       await nextTick()
       return panel()?.focusCurrent()
     }
     if (drawerVisible.value) return closeSidebar(true)
     drawer.closeRightDrawer()
-    drawer.open = true
+    drawer.show('toggle')
     await nextTick()
     if (!drawerVisible.value) return
-    // Gleich in den Baum des offenen Reiters: Pfeiltasten und Tippen wirken sofort.
+    // Gleich in den Baum des gewählten Bereichs: Pfeiltasten und Tippen wirken sofort.
     await panel()?.focusCurrent()
   }
 
@@ -137,5 +152,14 @@ export function useSidebarDrawer(panel: () => SidebarPanel | undefined, focusWor
     layout.removeEventListener('change', updateLayout)
   })
 
-  return { drawerVisible, sidebarClosed, sidebarStyle, dismissDrawer, toggleSidebar, showSidebarTab }
+  return {
+    drawerVisible,
+    sidebarClosed,
+    sidebarStyle,
+    dismissDrawer,
+    toggleSidebar,
+    revealSidebar,
+    toggleFromRibbon,
+    focusPanel
+  }
 }

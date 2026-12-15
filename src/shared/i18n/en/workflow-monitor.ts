@@ -76,7 +76,6 @@ export const workflowMonitor = {
   compensate: 'Undo the completed action?',
   none: 'No open tasks',
   run: 'Run',
-  return: 'Back to library',
   more: 'More runs',
   origin: 'Origin',
   approval: 'Approvals',

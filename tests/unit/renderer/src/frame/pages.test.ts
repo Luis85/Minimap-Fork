@@ -7,6 +7,8 @@ import {
   pageResolves,
   type PageFacts
 } from '@src/renderer/src/frame/pages'
+import { advance } from '@src/renderer/src/frame/main-view'
+import { viewKey } from '@src/renderer/src/frame/view-history'
 
 /** Das Register der Seiten (technik/178). */
 
@@ -31,6 +33,21 @@ describe('pages', () => {
     expect(pageResolves({ kind: 'board', feature: 'f', epic: 'e' }, facts)).toBe(true)
     expect(pageResolves({ kind: 'board', feature: 'weg' }, facts)).toBe(false)
     expect(pageResolves({ kind: 'board' }, facts)).toBe(false)
+  })
+
+  it('kennt die Seite „Einstellungen“ als Seite ohne Angaben; Zurück und Vor zeigen sie immer (app-rahmen/65)', () => {
+    expect(isSimplePage('settings')).toBe(true)
+    expect(pageOf({ kind: 'settings' })).toBe('settings')
+    expect(pageResolves({ kind: 'settings' }, facts)).toBe(true)
+    expect(hasPageFilter('settings')).toBe(false)
+  })
+
+  it('ein Sprung zu einer Gruppe der Einstellungen ist kein Teil der Seite: Zurück und Vor kennen nur sie (app-rahmen/75)', () => {
+    const frame = advance({ view: { kind: 'grid' }, paneCount: 0 }, { type: 'page', kind: 'settings' })
+    expect(frame.view).toEqual({ kind: 'settings' })
+    // Die Ansicht trägt keine Gruppe; der Verlauf merkt nur die Seite.
+    expect(advance(frame, { type: 'page', kind: 'settings' }).view).toEqual(frame.view)
+    expect(viewKey(frame.view)).toBe(viewKey({ kind: 'settings' }))
   })
 })
 

@@ -62,8 +62,11 @@ export function useWorkspacePickerActions(onOpened: () => void) {
       returnToPicker()
       return
     }
-    cancel()
-    if (result.ok && moved) onOpened()
+    if (!result.ok || !moved) return cancel()
+    name.value = undefined
+    apply.value = undefined
+    ui.closeAfterSwitch()
+    onOpened()
   }
 
   async function select(id: string | null): Promise<void> {

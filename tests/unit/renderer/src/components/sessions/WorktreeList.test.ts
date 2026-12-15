@@ -69,14 +69,15 @@ describe('Reiter „Worktrees“ (worktree-management/09)', () => {
 
   it('ohne Worktrees der Hauptordner und „Keine Worktrees“', async () => {
     const { wrapper } = await list({ worktrees: [] })
-    expect(wrapper.get('.caption').text()).toBe('0 Worktrees')
+    // Die Zeile mit der Anzahl entfällt unter der Kopfzeile „Worktrees“ (app-rahmen/66).
+    expect(wrapper.find('.caption').exists()).toBe(false)
     expect(wrapper.get('.main-row').text()).toContain('Hauptordner')
     expect(wrapper.text()).toContain('Keine Worktrees')
   })
 
-  it('die Zahl ohne den Hauptordner; seine Zeile mit Branch und der Zahl seiner Sessions (Q29)', async () => {
+  it('der Hauptordner zählt nicht als Worktree; seine Zeile mit Branch und der Zahl seiner Sessions (Q29)', async () => {
     const { wrapper } = await list()
-    expect(wrapper.get('.caption').text()).toBe('3 Worktrees')
+    expect(wrapper.findAll('.worktree-item')).toHaveLength(3)
     const main = wrapper.get('.main-row')
     expect(main.get('.main-branch').text()).toBe('main')
     expect(main.get('.count').text()).toBe('1')

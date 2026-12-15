@@ -20,8 +20,9 @@ nordlicht(({ openProject }) => {
     const title = 'E2E-Revision'
     const file = join(project, '.minimap', 'workflows', title + '.bpmn')
     try {
-      await sidebarTab('sessions').click()
-      await find('button.add-workflow').click()
+      // Der Bereich Workflows im Ribbon zeigt die Bibliothek; „Neuer Workflow“ steht auf der Seite (app-rahmen/65).
+      await sidebarTab('workflows').click()
+      await find('button*=Neuer Workflow', find('main')).click()
       await find('.workflow-action input[required]').fill(title)
       await find('.workflow-action [type=submit]').click()
       await add('start')

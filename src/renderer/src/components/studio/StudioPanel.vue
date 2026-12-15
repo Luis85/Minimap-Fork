@@ -1,12 +1,13 @@
 <script setup lang="ts">
 /**
- * Der Reiter „Studio“ der Seitenleiste (design-studio/08, Q7, Q8, Q17, wie im
- * Clickdummy): oben „Prototypen“ mit +, darunter die Prototypen, darunter
+ * Der Bereich „Studio“ der Seitenleiste (design-studio/08, Q7, Q8, Q17, wie im
+ * Clickdummy): die Prototypen, darunter
  * „Nicht eingerichtet“ mit den Clickdummies ohne Prototyp. Fehlerhafte Dateien
  * stehen mit ihrem Grund am Ende; sie halten die anderen nicht auf.
  * Ein Klick wählt (`studio.open`), ein Clickdummy wird dabei erst zum Prototyp.
+ * Das Plus steht in der Kopfzeile des Bereichs (app-rahmen/66) und öffnet hier sein Menü.
  */
-import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
 import { menuEntries } from '../../../../shared/commands'
 import { studioAddCommands, studioMenuCommands } from '../../../../shared/studio-menu-commands'
 import { api } from '../../app/api'
@@ -16,7 +17,6 @@ import { toMenuItems, type MenuItem } from '../../menus/menu-items'
 import { useSessionsStore } from '../../stores/sessions'
 import { useStudioStore } from '../../stores/studio'
 import { studioRow } from '../../studio/studio-rows'
-import AppIcon from '../ui/AppIcon.vue'
 import ContextMenu from '../ui/ContextMenu.vue'
 import StudioPrototypeRow from './StudioPrototypeRow.vue'
 
@@ -38,11 +38,15 @@ function showMenu(target: string | null, x: number, y: number, opener: HTMLEleme
   menu.value = { id: ++menuCount, target, x, y }
 }
 
-function showAddMenu(event: MouseEvent): void {
-  const button = event.currentTarget as HTMLElement
+/** Das Menü des Plus in der Kopfzeile, unter dem Knopf. */
+function showAddMenu(button: HTMLElement): void {
   const box = button.getBoundingClientRect()
   showMenu(null, box.left, box.bottom + 4, button)
 }
+
+/** Offen und Id des Menüs am Plus, für `aria-expanded` und `aria-controls` in der Kopfzeile. */
+const addMenuId = useId()
+const addMenu = computed(() => ({ open: menu.value?.target === null, id: addMenuId }))
 
 function closeMenu(restoreFocus: boolean): void {
   menu.value = undefined
@@ -98,24 +102,11 @@ watch(
   () => void nextTick(focusList)
 )
 
-defineExpose({ focusList })
+defineExpose({ focusList, showAddMenu, addMenu })
 </script>
 
 <template>
   <div class="studio-panel">
-    <div class="head">
-      <h2 class="heading">{{ t.studio.heading }}</h2>
-      <button
-        type="button"
-        class="icon-button square"
-        :aria-label="t.studio.add"
-        :title="t.studio.add"
-        aria-haspopup="menu"
-        @click="showAddMenu"
-      >
-        <AppIcon name="plus" />
-      </button>
-    </div>
     <div ref="list" class="scroller" @keydown="onKeydown">
       <div v-for="[key, job] in studio.repairs" :key="key" class="problem" role="status">
         <p>{{ t.studio.start.pending }} {{ job.session }}</p>
@@ -169,6 +160,7 @@ defineExpose({ focusList })
     </div>
     <ContextMenu
       v-if="menu"
+      :id="menu.target === null ? addMenuId : undefined"
       :key="menu.id"
       :items="menuItems"
       :x="menu.x"
@@ -185,22 +177,6 @@ defineExpose({ focusList })
   flex: 1;
   flex-direction: column;
   min-height: 0;
-}
-
-.head {
-  display: flex;
-  flex-shrink: 0;
-  gap: 6px;
-  align-items: center;
-  padding: 0 12px 6px 20px;
-}
-
-.heading {
-  flex: 1;
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--text-s);
-  font-weight: 600;
 }
 
 .scroller {
