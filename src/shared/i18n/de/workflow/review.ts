@@ -39,6 +39,16 @@ export const review = {
   showVerdict: 'Review ansehen',
   showCriteria: 'Kriterien ansehen',
   showState: 'Stand vergleichen',
+  repeat: {
+    one: 'Prüfung wiederholen',
+    studio: 'Prüftab öffnen',
+    denied: 'Freigabe fehlt',
+    changed: 'Stand geändert',
+    unavailable: 'Prüfung nicht verfügbar',
+    close: 'Schließen',
+    all: (n: number) => (n === 1 ? 'Eine Prüfung wiederholen' : n + ' Prüfungen wiederholen'),
+    progress: (running: number, finished: number) => running + ' laufend · ' + finished + ' abgeschlossen'
+  },
   count: (n: number, m: number, k: number) => n + ' nachgewiesen, ' + m + ' gemeldet, ' + k + ' Klärungsbedarf',
   difference: { added: 'Ergänzt', removed: 'Entfernt', changed: 'Geändert', ambiguous: 'Zuordnung unklar' },
   reason: {

@@ -5,6 +5,7 @@ import { compareAssignment } from '../../../shared/workflow/assignment'
 import { reviewOverview, type ReviewOptions } from '../../../shared/workflow/review-overview'
 import type { Ticket } from '../../../shared/workflow/model'
 import { useTicketChanges } from './use-ticket-changes'
+import { useRepeatChecks } from './use-repeat-checks'
 
 type AssignmentView = Awaited<ReturnType<typeof api.workflow.assignment>>
 export function useReviewOverview(props: { ticket: Ticket; options?: ReviewOptions | undefined }) {
@@ -14,6 +15,7 @@ export function useReviewOverview(props: { ticket: Ticket; options?: ReviewOptio
     return running?.status === 'needs-you' ? running : undefined
   })
   const changes = useTicketChanges(() => props.ticket)
+  const repeats = useRepeatChecks(props, changes)
   const scope = shallowRef<AssignmentView>()
   watch(
     [() => props.ticket.path, () => props.ticket.hash, () => changes.selected] as const,
@@ -37,8 +39,10 @@ export function useReviewOverview(props: { ticket: Ticket; options?: ReviewOptio
       props.ticket,
       changes.details ?? null,
       differences.value.length > 0,
-      waiting.value ? { ...props.options, findings: [...(props.options?.findings ?? []), 'question'] } : props.options
+      waiting.value
+        ? { ...repeats.options, findings: [...(repeats.options.findings ?? []), 'question'] }
+        : repeats.options
     )
   )
-  return { scope, differences, model, changes, waiting }
+  return { scope, differences, model, changes, waiting, repeats }
 }
