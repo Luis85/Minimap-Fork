@@ -61,6 +61,7 @@ export const useReviewSeriesStore = defineStore('review-series', () => {
     if (current.value) resume()
     else finishedAt.value = first.path
   }
+  const ready = computed(() => !!board.snapshot && !!board.config)
   // Eine laufende Übergabe darf beim Wechsel der Spalte nicht als fremder Abschluss gelten.
   watch(
     () => {
@@ -70,13 +71,13 @@ export const useReviewSeriesStore = defineStore('review-series', () => {
         path,
         receipt: actions.receipts.get(path),
         busy: actions.busy.has(path),
-        eligible: available.value.has(path)
+        eligible: !ready.value || available.value.has(path)
       }
     },
     (state) => {
       const first = current.value
       if (!state || !first || state.busy || state.receipt?.session === 'pending') return
-      if (state.receipt || (!state.eligible && board.snapshot && board.config)) advance(first, state.receipt)
+      if (state.receipt || !state.eligible) advance(first, state.receipt)
     }
   )
   watch(

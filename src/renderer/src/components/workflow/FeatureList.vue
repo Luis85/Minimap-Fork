@@ -39,9 +39,7 @@ import {
   visibleFeatures
 } from '../../workflow/feature-list'
 import FeatureFilters from './FeatureFilters.vue'
-import FeatureProblems from './FeatureProblems.vue'
-import BugLinks from './BugLinks.vue'
-import ReviewList from './ReviewList.vue'
+import BacklogActivity from './BacklogActivity.vue'
 import PlainFeatureList from './PlainFeatureList.vue'
 
 /** `environmentPath`: Bezug für die gemerkten Abschnitte; ohne sie gilt der Zustand nur, solange die Ansicht offen ist. */
@@ -171,14 +169,12 @@ useKeys({
     <div class="body">
       <LoadingNotice v-if="!board.snapshot" :label="t.workflow.features.loading" />
       <template v-else>
-        <FeatureProblems
+        <BacklogActivity
           v-if="!openCard"
-          :root="board.snapshot.root"
+          :environment-path="environmentPath"
+          :searching="searching"
           :notices="notices"
-          :unreadable-count="board.snapshot.unreadable.length"
         />
-        <ReviewList v-if="!openCard && !searching" :environment-path="environmentPath" />
-        <BugLinks v-if="!openCard && !searching" />
         <FeatureFilters
           v-if="filterable"
           ref="search"
