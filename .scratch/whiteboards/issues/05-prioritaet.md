@@ -10,6 +10,7 @@
 
 ## Abnahmekriterien
 
+- [ ] Anheften und Sortieren ändern ausschließlich das lokale Profil. Ein zweites Profil und der Git-Arbeitsbaum bleiben unverändert.
 - [ ] Anheften, Loslösen und Umordnen ändern nur die aktuelle Ansicht. Der Wechsel zwischen Gruppe und „Alle Whiteboards“ erhält beide Zustände.
 - [ ] Ziehen und Tastaturaktionen erlauben dieselbe Reihenfolge.
 - [ ] Loslösen, Filtern und erneutes Öffnen verlieren keine Boards oder gespeicherte Ordnung.

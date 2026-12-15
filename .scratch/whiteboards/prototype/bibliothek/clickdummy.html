@@ -1582,14 +1582,41 @@ const dlg = $('dialog')
 const spaces = new Map()
 const labels = { project: 'Projekt', personal: 'Persönlich' }
 const locations = { project: '.minimap/whiteboards/', personal: 'Minimap-Profil/Whiteboards/' }
-let S, key
+let S, key, profile = 'Ich'
+function spaceId(space) {
+  return space === 'personal' ? space + profile : space
+}
+function changeProfile() {
+  const view = S.space
+  const project = spaces.get('project')
+  const local = ['pins', 'orders', 'log', 'fold', 'collapsed']
+  project.profiles.set(profile, Object.fromEntries(local.map(k => [k, project[k]])))
+  profile = profile === 'Ich' ? 'Alex' : 'Ich'
+  switchSpace('personal')
+  switchSpace('project')
+  Object.assign(project, project.profiles.get(profile) ?? {
+    pins: new Map([['all', new Set([4])]]),
+    orders: new Map(),
+    log: [],
+    fold: localStorage.getItem(key) === '1',
+    collapsed: new Set(localStorage.getItem(key + '.tree')?.split(',').filter(Boolean).map(Number) ?? []),
+  })
+  project.profiles.delete(profile)
+  project.query = ''
+  project.open = 0
+  switchSpace(view)
+}
+function preferences() {
+  return [S, ...S.profiles.values()]
+}
 function switchSpace(space) {
-  key = 'minimap.whiteboards.fold.' + space
-  if (!spaces.has(space)) {
+  key = 'minimap.whiteboards.fold.' + space + '.' + profile
+  const id = spaceId(space)
+  if (!spaces.has(id)) {
     S = { space }
-    spaces.set(space, S)
+    spaces.set(id, S)
     seed()
-  } else S = spaces.get(space)
+  } else S = spaces.get(id)
   S.drawer = false
   S.drag = 0
 }
@@ -1621,6 +1648,7 @@ function seed(mode = '') {
     parents: [-1, -1, -1, -1, 0, 4],
     collapsed: new Set(localStorage.getItem(key + '.tree')?.split(',').filter(Boolean).map(Number) ?? []),
     items: [],
+    profiles: new Map(),
     orders: new Map(),
     pins: new Map(),
     log: [],
@@ -1673,6 +1701,11 @@ function seed(mode = '') {
       item.notes = ['Heute', 'Morgen', 'Später'].map((text,k) => ({text, ...position(item.layout,k)}))
     })
   }
+  if (S.space === 'personal' && profile === 'Alex' && !mode) {
+    S.items = []
+    S.groups = []
+    S.parents = []
+  }
   if (mode === 'stress')
     for (let i = 0; i < 42; i++)
       S.items.push({
@@ -1688,6 +1721,7 @@ function seed(mode = '') {
       })
   S.pins.set('all', new Set([1, 2]))
   S.pins.set('0', new Set([3]))
+  if (S.space === 'project' && profile === 'Alex') S.pins = new Map([['all', new Set([4])]])
   if (mode === 'missing') Object.assign(S.items[0], { missing: true, group: 99 })
   if (mode === 'empty') {
     S.items = []
@@ -1747,9 +1781,11 @@ function pinned(x) {
 function changeGroup(x, group) {
   if (group === x.group) return
   const old = S.groups[x.group] ? String(x.group) : '-1'
-  S.pins.get(old)?.delete(x.id)
-  const order = S.orders.get(old)
-  if (order) S.orders.set(old, order.filter(id => id !== x.id))
+  for (const prefs of preferences()) {
+    prefs.pins.get(old)?.delete(x.id)
+    const order = prefs.orders.get(old)
+    if (order) prefs.orders.set(old, order.filter(id => id !== x.id))
+  }
   x.group = group
 }
 function visible() {
@@ -1894,7 +1930,7 @@ function render() {
     t = S.group === 'tpl'
   $('#app').innerHTML =
     '<div class="top"><b>Minimap</b> / Whiteboards ' +
-    picker() + btn('Prototyp', 'panel') +
+    picker() + btn('Prototyp · ' + profile, 'panel') +
     '</div><nav class="ribbon">' +
     [
       'Workspace',
@@ -2026,7 +2062,7 @@ function destination() {
   return S.space === 'personal' ? 'project' : 'personal'
 }
 function transfer(board, moving) {
-  const target = spaces.get(destination())
+  const target = spaces.get(spaceId(destination()))
   const verb = moving ? 'Verschieben' : 'Kopieren'
   const route = labels[S.space] + ' → ' + labels[target.space]
   modal(
@@ -2044,8 +2080,10 @@ function transfer(board, moving) {
       const line = verb + ' · ' + route + ' · ' + board.name + ' → ' + name
       if (moving) {
         S.items = S.items.filter(b => b !== board)
-        for (const pins of S.pins.values()) pins.delete(board.id)
-        for (const [g, ids] of S.orders) S.orders.set(g, ids.filter(id => id !== board.id))
+        for (const prefs of preferences()) {
+          for (const pins of prefs.pins.values()) pins.delete(board.id)
+          for (const [g, ids] of prefs.orders) prefs.orders.set(g, ids.filter(id => id !== board.id))
+        }
       }
       S.log.unshift(line)
       switchSpace(target.space)
@@ -2139,9 +2177,16 @@ function act(action) {
     case 'space':
       switchSpace(id)
       break
+    case 'profile':
+      changeProfile()
+      dlg.close()
+      break
     case 'panel':
       return modal(
         'Prototyp',
+        '<h3>Teamansicht</h3>' +
+        btn(profile === 'Ich' ? 'Als Alex ansehen' : 'Zur eigenen Ansicht', 'profile', 'button', 'type="button"') +
+        '<h3>Beispieldaten</h3>' +
         ['normal', 'stress', 'empty', 'archived', 'missing']
           .map((m, i) =>
             btn(
@@ -2359,6 +2404,7 @@ function start() {
   dlg.close()
   let h = new URLSearchParams(location.hash.slice(1))
   spaces.clear()
+  profile = h.has('alex') ? 'Alex' : 'Ich'
   switchSpace(h.has('personal') ? 'project' : 'personal')
   switchSpace(h.has('personal') ? 'personal' : 'project')
   seed(['stress', 'missing', 'archived', 'empty'].find((m) => h.has(m)))

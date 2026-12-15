@@ -10,6 +10,7 @@
 
 ## Abnahmekriterien
 
+- [ ] Nach einem Git-Abgleich sieht ein zweites Profil die Projektvorlagen. Persönliche Vorlagen bleiben lokal.
 - [ ] Änderungen an der Vorlage verändern weder Quelle noch bestehende Boards.
 - [ ] Entfernen verlangt Bestätigung und lässt sich abbrechen.
 

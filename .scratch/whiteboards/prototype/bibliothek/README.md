@@ -1,8 +1,10 @@
-# Whiteboards · Runde 5
+# Whiteboards · Runde 6
 
 [Clickdummy öffnen](clickdummy.html) oder die Datei im Desktop-Browser öffnen. Keine Installation. Der Rahmen übernimmt die Ribbon-Anordnung aus PR 65 und die Stile aus Minimap. Nur Whiteboards ist aktiv. Die Beispiele sind erfunden. Neu laden verwirft Änderungen. Nur der Aufklappzustand der Gruppen bleibt lokal gemerkt.
 
 ## Rundgang
+
+Ein Projektboard anheften und eine Projektvorlage erstellen. Über „Prototyp · Ich“ → „Als Alex ansehen“ wechseln. Alex sieht dieselbe Vorlage mit eigener Sortierung und eigenen Anheftungen. Über „Prototyp · Alex“ zurückwechseln. [Direkteinstieg als Alex](clickdummy.html#alex). Die Simulation zeigt den gemeinsamen Stand nach einem Git-Abgleich, ohne Git aufzurufen. Die zweite Person startet mit leerem persönlichem Bereich.
 
 Im Kachelmenü [nach „Persönlich“ kopieren](clickdummy.html#copy) oder [nach „Projekt“ verschieben](clickdummy.html#personal&move). Namen und Zielgruppe wählen. Die Simulation öffnet das Zielboard. Zum Prüfen den Speicherbereich oben wechseln. Für einen Namenskonflikt dieselbe Kachel erneut kopieren. Anheftungen und Reihenfolge bleiben im Ausgangsbereich.
 

@@ -9,6 +9,7 @@ epic: "whiteboards"
 ## Entscheidungen
 
 1. Die [Bibliothek](../whiteboards/spec.md) bietet eine Vorlagenverwaltung. Neue Boards nutzen den [Canvas-Editor](../whiteboard-canvas/spec.md).
+2. Projektvorlagen werden über Git im Team geteilt. Persönliche Vorlagen bleiben im lokalen Profil.
 
 ## Im Entwurf zu prüfen
 

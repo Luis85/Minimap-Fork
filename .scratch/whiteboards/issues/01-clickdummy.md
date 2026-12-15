@@ -10,6 +10,7 @@ description: "Bibliothek, Canvas und Vorlagen im Ribbon gemeinsam durchspielen u
 
 ## Abnahmekriterien
 
+- [ ] Zwei Teamansichten zeigen dieselben Projektinhalte und unterschiedliche persönliche Priorisierungen.
 - [ ] Der Wechsel zwischen „Persönlich“ und „Projekt“ ist mit gleichnamigen Whiteboards erprobt.
 - [ ] Vorschaukacheln, Gruppen in der Seitenleiste und manuelle Reihenfolge mit Anheften sind erprobt.
 - [ ] Leerer Einstieg, viele Boards, fehlende Datei und Vorlage sind besprochen.

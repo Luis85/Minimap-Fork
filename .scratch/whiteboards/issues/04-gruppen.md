@@ -10,6 +10,7 @@
 
 ## Abnahmekriterien
 
+- [ ] Gruppenbaum und Zuordnungen im Projekt sind nach einem Git-Abgleich auch in einem zweiten Profil sichtbar.
 - [ ] Untergruppen sind über mehrere Ebenen anlegbar, aufklappbar und am vollständigen Pfad erkennbar.
 - [ ] Beim Verschieben bleiben Untergruppen und ihre Priorisierungen erhalten. Eigene Nachfahren sind als Ziel ausgeschlossen.
 - [ ] Auch leere Gruppen sind in der Seitenleiste erreichbar.
