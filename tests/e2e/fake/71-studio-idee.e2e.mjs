@@ -10,18 +10,18 @@ const draft = "document.querySelector('textarea').value"
 
 // Nur der im Fenster eingehängte Gast zählt, auch wenn ein anderer Tab weiterlebt.
 async function play(version) {
-  const url = await waitUntil(
+  const id = await waitUntil(
     async () => {
       for (const guest of await host.browser.guests()) {
         if (!guest.url.startsWith('minimap-studio://page/')) continue
-        if (!(await host.browser.act(guest.url, 'bounds'))) continue
-        if ((await host.browser.run(guest.url, 'document.title')) === 'Dateiwechsel v' + version) return guest.url
+        if (!(await host.browser.act(guest.id, 'bounds'))) continue
+        if ((await host.browser.run(guest.id, 'document.title')) === 'Dateiwechsel v' + version) return guest.id
       }
       return undefined
     },
     { timeoutMsg: 'Studio zeigt v' + version + ' nicht.' }
   )
-  const run = (script) => host.browser.run(String(url), script)
+  const run = (script) => host.browser.run(Number(id), script)
   await run(draft + " = 'Mein Entwurf'")
   await run(changeFile)
   return run

@@ -180,11 +180,11 @@ export interface Host {
     /** Die IDs aller WebContents und die Zahl der Renderer. */
     census(): Promise<{ ids: number[]; renderers: number }>
     /** Führt `script` im Gast aus; `undefined` ohne Gast. */
-    run(url: string, script: string): Promise<unknown>
+    run(url: string | number, script: string): Promise<unknown>
     /** Die backendNodeIds der Elemente, die `expression` im Gast als Liste liefert; `null` ohne Treffer. */
     nodeIds(url: string, expression: string): Promise<(number | null)[]>
     /** Eine Handlung am Gast; liefert einen Fehlertext, `''` oder bei `bounds` das Rechteck als JSON. */
-    act(url: string, action: 'crash' | 'detach' | 'attach' | 'escape' | 'click' | 'bounds'): Promise<string>
+    act(url: string | number, action: 'crash' | 'detach' | 'attach' | 'escape' | 'click' | 'bounds'): Promise<string>
     /** Eine `NodeRef` oder `{ reason }`. */
     hitTest(
       document: { tabId: string; documentEpoch: number },
