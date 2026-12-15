@@ -2217,9 +2217,9 @@ article.has-tags .card-meta{margin:4px 12px 0;line-height:18px}
 .context-menu .selected-option{background:var(--selected)}
 .context-menu .selected-option::after{content:'✓';margin-left:auto}
 @media(max-width:850px){.statusbar [data-a=snapSettings] span{display:none}.canvas-bars .quick-bar button{width:28px;height:28px}}
-.node .resize-point{display:none;position:absolute;z-index:5;height:24px;width:24px;padding:0;align-items:center;justify-content:center;transform:translate(-50%,-50%) scale(calc(1 / var(--z) / var(--s)));background:none;touch-action:none}
-.node .resize-point:after{content:'';width:8px;height:8px;box-sizing:border-box;border:1px solid var(--accent);border-radius:2px;background:var(--base)}
-.node .resize-point:hover:after,.node .resize-point:focus-visible:after{background:var(--accent);width:10px;height:10px}
+:is(.node,.group-halo) .resize-point{display:none;position:absolute;z-index:5;height:24px;width:24px;padding:0;align-items:center;justify-content:center;transform:translate(-50%,-50%) scale(calc(1 / var(--z) / var(--s)));background:none;touch-action:none}
+:is(.node,.group-halo) .resize-point:after{content:'';width:8px;height:8px;box-sizing:border-box;border:1px solid var(--accent);border-radius:2px;background:var(--base)}
+:is(.node,.group-halo) .resize-point:hover:after,:is(.node,.group-halo) .resize-point:focus-visible:after{background:var(--accent);width:10px;height:10px}
 .wall:not(.tiny,.multi,.hand,.edge,.pen,.place,.moving,.marquee,.dragging) .node.picked:not(.editing,.folded)>.resize-point{display:flex;pointer-events:auto}
 .wall .node.picked:not(.frame){z-index:3}
 .canvas-bars .quick-bar .group-action{width:auto;padding:0 7px;gap:5px;font-size:var(--text-s);white-space:nowrap}
@@ -2228,14 +2228,14 @@ article.has-tags .card-meta{margin:4px 12px 0;line-height:18px}
 .wall.multi .node.picked{outline:1px solid var(--accent)}
 @container(max-width:600px){.quick-bar .group-action .ui-icon{display:none}}
 .wall .node.picked .handle [data-a^="detail:"]{visibility:hidden}
-.node .resize-point[data-resize=nw]{left:0;top:0;cursor:nwse-resize}
-.node .resize-point[data-resize=ne]{left:100%;top:0;cursor:nesw-resize}
-.node .resize-point[data-resize=sw]{left:0;top:100%;cursor:nesw-resize}
-.node .resize-point[data-resize=se]{left:100%;top:100%;cursor:nwse-resize}
-.node .resize-point[data-resize=n]{left:50%;top:0;cursor:ns-resize}
-.node .resize-point[data-resize=s]{left:50%;top:100%;cursor:ns-resize}
-.node .resize-point[data-resize=w]{left:0;top:50%;cursor:ew-resize}
-.node .resize-point[data-resize=e]{left:100%;top:50%;cursor:ew-resize}
+:is(.node,.group-halo) .resize-point[data-resize=nw]{left:0;top:0;cursor:nwse-resize}
+:is(.node,.group-halo) .resize-point[data-resize=ne]{left:100%;top:0;cursor:nesw-resize}
+:is(.node,.group-halo) .resize-point[data-resize=sw]{left:0;top:100%;cursor:nesw-resize}
+:is(.node,.group-halo) .resize-point[data-resize=se]{left:100%;top:100%;cursor:nwse-resize}
+:is(.node,.group-halo) .resize-point[data-resize=n]{left:50%;top:0;cursor:ns-resize}
+:is(.node,.group-halo) .resize-point[data-resize=s]{left:50%;top:100%;cursor:ns-resize}
+:is(.node,.group-halo) .resize-point[data-resize=w]{left:0;top:50%;cursor:ew-resize}
+:is(.node,.group-halo) .resize-point[data-resize=e]{left:100%;top:50%;cursor:ew-resize}
 .wall:not(.edge,.wiring) .node.picked:not(.folded)>.port{transform:translate(-50%,-50%) scale(calc(1 / var(--z) / var(--s))) translate(var(--px,0px),var(--py,0px))}
 .port[data-side=left]{--px:-24px}
 .port[data-side=right]{--px:24px}
@@ -2331,7 +2331,18 @@ article.has-tags .card-meta{margin:4px 12px 0;line-height:18px}
 .group-halo{position:absolute;pointer-events:none;border:1px dashed var(--accent);border-radius:var(--radius-m);z-index:2}
 .wall .node-group-name{position:absolute;display:flex;align-items:center;gap:4px;padding:1px 5px;line-height:20px;transform-origin:top left;transform:scale(calc(1 / var(--z))) translateY(-33px);pointer-events:auto;font-size:12px;font-weight:600;color:var(--muted);max-width:260px;cursor:pointer;z-index:3}
 .wall .node-group-name .ui-icon{width:14px;height:14px}
-.wall:is(.tiny,.dragging,.marquee,.moving,.pen,.edge) .node-group-name{display:none}
+.wall:is(.tiny,.marquee,.moving,.pen,.edge) .node-group-name{display:none}
+.wall .node-group-name{cursor:grab;touch-action:none}
+.wall.dragging .node-group-name{cursor:grabbing}
+.wall .group-halo{pointer-events:none}
+.wall:not(.hand,.pen,.edge,.place,.moving) .group-halo>i{position:absolute;pointer-events:auto;cursor:grab}
+.group-halo>i:nth-child(odd){left:0;right:0;height:10px;top:-5px}
+.group-halo>i:nth-child(3){top:auto;bottom:-5px}
+.group-halo>i:nth-child(even){top:0;bottom:0;width:10px;left:-5px}
+.group-halo>i:nth-child(4){left:auto;right:-5px}
+.remove-choice{display:flex;align-items:flex-start;gap:10px;padding:12px;border:1px solid var(--line);border-radius:var(--radius-m);cursor:pointer}
+.remove-choice:has(input:checked){border-color:var(--accent);background:var(--selected)}
+.remove-choice small{display:block;margin-top:3px}
 .wall .node-group-name:hover,.wall .node-group-name:focus-visible{color:var(--text);background:var(--surface)}
 .node.frame:not(.c4-node) .frame-heading{display:flex;gap:5px;align-items:center;padding:3px 8px 3px 4px;min-height:34px;background:var(--surface);font-size:14px;font-weight:600;color:var(--text)}
 .frame-heading .frame-chevron,.side-panel .folder-row .twisty{display:inline-flex;align-items:center;justify-content:center;flex:none;width:24px;height:24px;padding:0;border-radius:var(--radius-s);color:var(--muted)}
@@ -2367,6 +2378,15 @@ article.has-tags .card-meta{margin:4px 12px 0;line-height:18px}
 .wall .node.frame .frame-heading .frame-chevron svg{display:block;flex:none}
 .statusbar .jump-action{display:flex;align-items:center;gap:4px}
 @media(max-width:850px){.statusbar .jump-action .ui-icon{display:none}}
+
+.group-halo{--s:1;--z:1}
+.wall:not(.resizing,.pen,.edge,.hand,.moving,.place) .group-halo>.resize-point{display:flex;pointer-events:auto}
+.wall .group-surface{position:absolute;pointer-events:none;z-index:-1;outline:none}
+.wall .node-group-name{user-select:none;touch-action:none}
+.wall.dragging .group-surface{pointer-events:none}
+.wall.resizing .node-group-name{visibility:hidden}
+.quick-bar .group-action .ui-icon{flex:none}
+@container(max-width:600px){.quick-bar:has([data-a="ungroupNodes"]) small{display:none}}
 </style>
 <div id="app"></div><dialog class="modal-dialog"></dialog>
 <script data-library="markdown-it 15.0.3">
@@ -4367,6 +4387,10 @@ function anchored(action, anchor) {
     return true
   }
   const b = find(S.open)
+  if (a === 'groupStyle') {
+    decorateText(b, $('.quick-bar [data-a=surfaceMenu]'))
+    return true
+  }
   if (a === 'surfaceMenu') {
     decorateText(b, anchor)
     return true
@@ -5167,7 +5191,7 @@ const snapshot = {
       title: 'Ausgewählte Elemente gruppieren',
       status: 'needs-triage',
       blocks: ['whiteboard-canvas/18', 'whiteboard-canvas/19'],
-      body: 'Zwei oder mehr ausgewählte Nodes als feste Gruppe gemeinsam bewegen. Die Gruppe hat einen eigenen Titel, die Inhalte bleiben an den einzelnen Nodes.',
+      body: 'Zwei oder mehr ausgewählte Nodes sofort als feste Gruppe anlegen und gemeinsam bewegen, skalieren und gestalten. Der Titel ist optional.',
     },
     'whiteboard-vorlagen/01': {
       title: 'Vorlagen verwalten',
@@ -6876,7 +6900,9 @@ function nodeCard(n, i, v) {
         frameSize(n)[1] / (n.size || 1) +
         'px;'
       : '') +
-    (freeText(n) ? textSurface(n) + ';' : '') +
+    (freeText(n) || (kind === 'frame' && ('border' in n || 'background' in n))
+      ? textSurface(n) + ';'
+      : '') +
     '--ink:var(' +
     inks[n.color || 0] +
     ')">' +
@@ -7013,9 +7039,12 @@ function properties(b) {
             (grouped ? 'Control+Shift+g Meta+Shift+g' : 'Control+g Meta+g') +
             '"',
         ) +
-        (grouped ? action('rename', 'Gruppentitel ändern', 'renameGroup') : '') +
+        (grouped
+          ? action('rename', 'Gruppentitel ändern', 'renameGroup') +
+            symbolButton('board', 'Rahmen und Hintergrund', 'surfaceMenu', 'aria-haspopup="dialog"')
+          : '') +
         action('expand', 'Auswahl einpassen', 'fitSelection') +
-        action('trash', 'Auswahl entfernen', 'removeSelection') +
+        action('trash', grouped ? 'Gruppe entfernen …' : 'Auswahl entfernen', 'removeSelection') +
         action('close', 'Auswahl aufheben', 'clearSelection') +
         symbolButton('more', 'Weitere Auswahlaktionen', 'objectMenu', 'aria-haspopup="menu"'),
     )
@@ -7080,7 +7109,10 @@ function properties(b) {
             'aria-haspopup="menu" aria-label="Form wechseln" title="Form wechseln"',
           )
         : '') +
-      (frame ? action('layers', 'Rahmenaktionen', 'frameMenu') : '') +
+      (frame
+        ? action('layers', 'Rahmenaktionen', 'frameMenu') +
+          symbolButton('board', 'Rahmen und Hintergrund', 'surfaceMenu', 'aria-haspopup="dialog"')
+        : '') +
       color +
       divider +
       action('connect', 'Verbindung beginnen', 'linkFrom') +
@@ -7125,6 +7157,7 @@ function placeBar(b) {
   if (isNodeGroup(b, ids)) {
     const halo = document.createElement('div')
     halo.className = 'group-halo'
+    halo.innerHTML = '<i></i><i></i><i></i><i></i>' + handles()
     Object.assign(halo.style, {
       left: left - 8 + 'px',
       top: top - 8 + 'px',
@@ -7349,13 +7382,23 @@ function objectEntries(b) {
         ? menuEntry('layers', 'Gruppierung aufheben', 'ungroupNodes')
         : menuEntry('layers', 'Gruppieren', 'groupNodes'),
       ...(isNodeGroup(b, selection(v))
-        ? [menuEntry('rename', 'Gruppentitel ändern …', 'renameGroup')]
+        ? [
+            menuEntry('rename', 'Gruppentitel ändern …', 'renameGroup'),
+            menuEntry('expand', 'Gruppengröße …', 'groupDimensions'),
+            menuEntry('board', 'Rahmen und Hintergrund …', 'groupStyle'),
+          ]
         : []),
       menuEntry('expand', 'Auswahl einpassen', 'fitSelection'),
       details,
       agent,
       null,
-      menuEntry('trash', 'Auswahl entfernen', 'removeSelection', false, true),
+      menuEntry(
+        'trash',
+        isNodeGroup(b, selection(v)) ? 'Gruppe entfernen …' : 'Auswahl entfernen',
+        'removeSelection',
+        false,
+        true,
+      ),
     ]
   const list = []
   if (n.c4) list.push(menuEntry('rename', 'C4-Element bearbeiten …', 'editC4'))
@@ -7392,7 +7435,16 @@ function objectEntries(b) {
     details,
   )
   if (!workerKey(n)) list.push(agent)
-  list.push(null, menuEntry('trash', 'Element entfernen', 'drop:' + i, false, true))
+  list.push(
+    null,
+    menuEntry(
+      'trash',
+      n.kind === 'frame' ? 'Rahmen entfernen …' : 'Element entfernen',
+      'drop:' + i,
+      false,
+      true,
+    ),
+  )
   return list
 }
 function canvasMenu(target, point) {
@@ -7411,7 +7463,7 @@ function canvasMenu(target, point) {
     v.source = null
     refresh(b)
   }
-  if (!edge && !node && !groupTitle) {
+  if (!edge && !node && !groupTitle && !target.closest('.group-halo')) {
     const ids = selection(v)
     const rects = ids
       .map((i) => $('.wall [data-index="' + i + '"]')?.getBoundingClientRect())
@@ -7855,13 +7907,70 @@ function dimensions(b, i) {
     },
   )
 }
-function resizeNode(b, wall, e, node, i, dir) {
+function nodeElement(item, index, v) {
+  const template = document.createElement('template')
+  template.innerHTML = nodeCard(item, index, v)
+  return template.content.firstElementChild
+}
+function groupGeometry(b, ids) {
+  const group = combinedGroup(b, ids)
+  const nodes = group.nodes.map(({ n, size }) => ({ n, size, rect: box(n) }))
+  const [x, y, w, h] = bounds({ notes: ids.map((i) => b.notes[i]), lines: [] })
+  const frame = { kind: 'group', x: x / 9, y: y / 6, w, h }
+  const included = new Set(nodes.map((item) => item.n))
+  function apply(nx, ny, width, height) {
+    const sx = width / w,
+      sy = height / h
+    for (const {
+      n,
+      size,
+      rect: [left, top, nw, nh],
+    } of nodes) {
+      n.x = (nx + (left - x) * sx) / 9
+      n.y = (ny + (top - y) * sy) / 6
+      n.size = size * Math.min(sx, sy)
+      if (!n.folded) {
+        n.w = (nw * sx) / n.size
+        n.h = (nh * sy) / n.size
+      }
+    }
+    for (const { line, points } of group.paths)
+      points.forEach(([a, c], i) => (line[i] = nx + (a - x) * sx + ',' + (ny + (c - y) * sy)))
+  }
+  return { frame, included, apply }
+}
+function groupDimensions(b) {
+  const geometry = groupGeometry(b, selection(viewState(b)))
+  const { x, y, w, h } = geometry.frame
+  modal(
+    'Gruppengröße',
+    '<div class="dimensions"><label>Breite<input type="number" min="60" required name="width" value="' +
+      Math.round(w) +
+      '"></label><label>Höhe<input type="number" min="36" required name="height" value="' +
+      Math.round(h) +
+      '"></label></div>',
+    'Übernehmen',
+    (f) => {
+      historyPoint(b)
+      geometry.apply(x * 9, y * 6, +f.get('width'), +f.get('height'))
+      dlg.close()
+      refresh(b)
+    },
+  )
+}
+function updateGroupVisuals(b) {
+  const world = $('.wall .world')
+  world.querySelectorAll('.group-surface,.node-group-name').forEach((el) => el.remove())
+  world.insertAdjacentHTML('beforeend', nodeGroupLabels(b))
+}
+
+function resizeNode(b, wall, e, node, i, dir, geometry = null) {
   e.preventDefault()
   const v = viewState(b),
-    n = b.notes[i],
+    n = geometry?.frame || b.notes[i],
     s = n.size || 1
   const [x, y, w, h] = box(n),
-    [mw, mh] = limits(n),
+    [mw, mh] = geometry ? [60, 36] : limits(n),
     rect = wall.getBoundingClientRect()
   const left = dir.includes('w'),
     top = dir.includes('n')
@@ -7871,7 +7980,9 @@ function resizeNode(b, wall, e, node, i, dir) {
     origin: [left ? x : x + w, top ? y : y + h],
     size: [0, 0],
     axes: [horizontal, vertical],
-    frames: b.notes.filter((item) => item !== n && !concealed(b, item)).map(box),
+    frames: b.notes
+      .filter((item) => item !== n && !geometry?.included.has(item) && !concealed(b, item))
+      .map(box),
   }
   const hint = document.createElement('span')
   hint.className = 'resize-readout'
@@ -7903,12 +8014,23 @@ function resizeNode(b, wall, e, node, i, dir) {
         w: width / s,
         h: height / s,
       })
-      Object.assign(node.style, {
-        left: n.x * 9 + 'px',
-        top: n.y * 6 + 'px',
-        width: n.w + 'px',
-        height: n.h + 'px',
-      })
+      if (geometry) {
+        geometry.apply(n.x * 9, n.y * 6, width, height)
+        for (const item of geometry.included) {
+          const index = b.notes.indexOf(item)
+          wall
+            .querySelector('[data-index="' + index + '"]')
+            ?.replaceWith(nodeElement(item, index, v))
+        }
+        updateGroupVisuals(b)
+        placeBar(b)
+      } else
+        Object.assign(node.style, {
+          left: n.x * 9 + 'px',
+          top: n.y * 6 + 'px',
+          width: n.w + 'px',
+          height: n.h + 'px',
+        })
       hint.textContent = Math.round(width) + ' × ' + Math.round(height)
       hint.style.left =
         Math.max(2, Math.min(wall.clientWidth - 110, ev.clientX - rect.left + 16)) + 'px'
@@ -7966,7 +8088,9 @@ function renameSelection(b, frame) {
   const title = frame ? frame.text : group.title
   modal(
     frame ? 'Rahmentitel ändern' : 'Gruppentitel ändern',
-    input(title || '').replace('Name<input', 'Titel<input'),
+    '<label>Titel<input name="name" maxlength="120" placeholder="Optional" value="' +
+      esc(title || '') +
+      '"></label>',
     'Übernehmen',
     (f) => {
       const name = f.get('name').trim()
@@ -7995,9 +8119,23 @@ function nodeGroupLabels(b) {
   return [...groups.values()]
     .filter((ids) => ids.length > 1)
     .map((ids) => {
-      const name = b.notes[ids[0]].groupStack.at(-1).title
-      const [x, y, w] = bounds({ notes: ids.map((i) => b.notes[i]), lines: [] })
+      const group = b.notes[ids[0]].groupStack.at(-1)
+      const name = group.title || 'Gruppe'
+      const [x, y, w, h] = bounds({ notes: ids.map((i) => b.notes[i]), lines: [] })
       return (
+        '<div class="group-surface" data-node-group="' +
+        ids[0] +
+        '" style="left:' +
+        (x - 12) +
+        'px;top:' +
+        (y - 12) +
+        'px;width:' +
+        (w + 24) +
+        'px;height:' +
+        (h + 24) +
+        'px;' +
+        textSurface(group) +
+        '"></div>' +
         '<button class="node-group-name" style="left:' +
         x +
         'px;top:' +
@@ -8007,7 +8145,7 @@ function nodeGroupLabels(b) {
         'px * var(--z))" data-node-group="' +
         ids[0] +
         '" title="' +
-        esc(name) +
+        esc(name + ' · Ziehen zum Verschieben, Doppelklick zum Umbenennen') +
         '">' +
         icon('layers') +
         '<span class="cut">' +
@@ -8046,7 +8184,10 @@ function textSurface(n) {
     n.background == null
       ? 'transparent'
       : 'color-mix(in srgb,var(' + inks[n.background] + ') 18%,var(--surface))'
-  const border = n.border ? '1px ' + n.border + ' var(' + inks[n.borderColor ?? 0] + ')' : 'none'
+  const style = n.kind === 'frame' && n.border === undefined ? 'dashed' : n.border
+  const border = style
+    ? '1px ' + style + ' var(' + inks[n.borderColor ?? n.color ?? 0] + ')'
+    : 'none'
   return (
     'background:' +
     fill +
@@ -8058,8 +8199,10 @@ function textSurface(n) {
 }
 function decorateText(b, anchor) {
   const v = viewState(b),
-    n = b.notes[v.selected]
-  if (!freeText(n)) return
+    grouped = isNodeGroup(b, selection(v)),
+    selected = b.notes[v.selected]
+  const n = grouped ? selected.groupStack.at(-1) : selected
+  if (!grouped && !freeText(n) && n.kind !== 'frame') return
   closeMenu()
   const panel = document.createElement('div')
   panel.className = 'context-menu text-surface'
@@ -8093,7 +8236,7 @@ function decorateText(b, anchor) {
     '<label>Rahmen<select name="border">' +
     options(
       { none: 'Ohne', solid: 'Durchgezogen', dashed: 'Gestrichelt', dotted: 'Gepunktet' },
-      n.border || 'none',
+      n.border || (n.kind === 'frame' && n.border === undefined ? 'dashed' : 'none'),
     ) +
     '</select></label>' +
     '<div role="group" aria-label="Rahmenfarbe" class="tones border-tones">' +
@@ -8129,6 +8272,13 @@ function decorateText(b, anchor) {
       changed = true
     }
     n[key] = value
+    if (grouped) {
+      for (const member of b.notes)
+        if (nodeGroupId(member) === n.id) member.groupStack.at(-1)[key] = value
+      updateGroupVisuals(b)
+      $('[data-a="undo"]').disabled = false
+      return
+    }
     const node = $('.wall .node[data-index="' + v.selected + '"]')
     node.classList.toggle('decorated', !!(n.border || n.background != null))
     node.style.cssText += ';' + textSurface(n)
@@ -8241,15 +8391,12 @@ function toggleNodeGroup(b, ids, dissolve) {
   if (dissolve) {
     for (const n of b.notes) if (nodeGroupId(n) === group) n.groupStack.pop()
   } else {
-    const titles = new Set(b.notes.flatMap((n) => n.groupStack?.map((entry) => entry.title) || []))
-    let number = 1
-    while (titles.has('Gruppe ' + number)) number++
-    const title = 'Gruppe ' + number
+    const title = ''
     const selected = new Set(ids)
     const previous = new Set(ids.map((i) => nodeGroupId(b.notes[i])).filter(Boolean))
     b.notes.forEach((n, i) => {
       if (selected.has(i) || previous.has(nodeGroupId(n)))
-        (n.groupStack ??= []).push({ id: group, title })
+        (n.groupStack ??= []).push({ id: group, title, border: 'dashed' })
     })
   }
   refresh(b)
@@ -8358,7 +8505,8 @@ function startConnection(b, i, side) {
 function pointing(wall, e, onMove, onDone, cancel = () => {}) {
   const pointer = e.pointerId
   const capture =
-    e.target.closest('.node') && !e.target.closest('.port') ? e.target.closest('.node') : wall
+    e.target.closest('.node-group-name') ||
+    (e.target.closest('.node') && !e.target.closest('.port') ? e.target.closest('.node') : wall)
   capture.setPointerCapture(pointer)
   let dragged = false
   function move(ev) {
@@ -8533,6 +8681,9 @@ function dragSelection(b, wall, e, i) {
   const group = combinedGroup(b, selection(v)),
     start = group.nodes[0],
     model = snapModel(b, group)
+  const labels = [...wall.querySelectorAll('.node-group-name,.group-surface')].filter((el) =>
+    selection(v).includes(+el.dataset.nodeGroup),
+  )
   pointing(
     wall,
     e,
@@ -8543,17 +8694,96 @@ function dragSelection(b, wall, e, i) {
       }
       const [mx, my] = alignDrag(wall, model, v.zoom, dx, dy, ev.altKey)
       moveGroup(group, start.x + mx / v.zoom / 9, start.y + my / v.zoom / 6)
+      for (const label of labels) label.style.translate = mx / v.zoom + 'px ' + my / v.zoom + 'px'
       wall.querySelector('.paths g').innerHTML = lines(b)
     },
     (ev, dragged) => {
-      if (dragged) refresh(b)
-      else if (selection(v).length > 1) choose(b, i)
+      if (dragged) {
+        v.manualZoom = true
+        refresh(b)
+      } else if (selection(v).length > 1) choose(b, i)
     },
     (dragged) => {
       if (dragged) Object.assign(b, v.undo.pop())
       refresh(b)
     },
   )
+}
+function removeNodes(b, ids) {
+  const picked = ids.map((i) => b.notes[i])
+  const groups = new Set(picked.map(nodeGroupId).filter(Boolean))
+  const frames = picked.filter((n) => n.kind === 'frame' && !nodeGroupId(n))
+  const affected = new Set([...picked, ...b.notes.filter((n) => groups.has(nodeGroupId(n)))])
+  const strokes = new Set()
+  for (const n of affected) {
+    if (n.kind !== 'frame') continue
+    for (const child of members(b, n)) affected.add(child)
+    for (const line of framePaths(b, n)) strokes.add(line)
+  }
+  const apply = (withContents) => {
+    historyPoint(b)
+    if (!withContents) {
+      for (const n of b.notes) if (groups.has(nodeGroupId(n))) n.groupStack.pop()
+    }
+    const removed = withContents
+      ? affected
+      : new Set(frames.filter((n) => !frames.some((parent) => inside(parent, n))))
+    const index = new Map()
+    const keep = b.notes.filter((n, i) => {
+      if (removed.has(n)) return false
+      index.set(i, index.size)
+      return true
+    })
+    b.edges = b.edges
+      .filter(([i, j]) => index.has(i) && index.has(j))
+      .map(([i, j, m]) => [index.get(i), index.get(j), m])
+    b.notes = keep
+    if (withContents) b.lines = b.lines.filter((line) => !strokes.has(line))
+    Object.assign(viewState(b), { selected: null, many: [], edge: null, source: null, mode: '' })
+    dlg.close()
+    refresh(b)
+    $('.wall').focus({ preventScroll: true })
+  }
+  if (!groups.size && !frames.length) return apply(true)
+  const noun =
+    groups.size && frames.length
+      ? 'Gruppen und Rahmen'
+      : groups.size
+        ? groups.size === 1
+          ? 'Gruppe'
+          : 'Gruppen'
+        : 'Rahmen'
+  const title =
+    groups.size === 1 && !frames.length
+      ? picked.find((n) => nodeGroupId(n)).groupStack.at(-1).title
+      : frames.length === 1 && !groups.size
+        ? frames[0].text
+        : ''
+  const count = affected.size + strokes.size
+  modal(
+    noun + ' entfernen?',
+    (title ? '<p>' + esc(title) + '</p>' : '') +
+      '<label class="remove-choice"><input type="radio" name="scope" value="only" checked><span><b>Nur ' +
+      noun +
+      ' entfernen</b><small>Alle Inhalte bleiben an ihrem Platz.</small></span></label>' +
+      '<label class="remove-choice"><input type="radio" name="scope" value="all"><span><b>' +
+      noun +
+      ' und Inhalt entfernen</b><small>' +
+      count +
+      ' ' +
+      (count === 1 ? 'Element wird' : 'Elemente werden') +
+      ' vom Whiteboard entfernt. Verknüpfte Quellen bleiben erhalten.</small></span></label>',
+    'Nur ' + noun + ' entfernen',
+    (f) => apply(f.get('scope') === 'all'),
+  )
+  const form = dlg.querySelector('form')
+  const submit = form.querySelector('footer .primary')
+  form.onchange = () => {
+    const all = form.elements.scope.value === 'all'
+    submit.className = 'button ' + (all ? 'danger' : 'primary')
+    submit.textContent = all ? 'Mit Inhalt entfernen' : 'Nur ' + noun + ' entfernen'
+  }
+  form.querySelector('[value=only]').focus()
 }
 function selectionAction(a) {
   const b = find(S.open),
@@ -8565,18 +8795,7 @@ function selectionAction(a) {
   if (a === 'clearSelection') return choose(b, null)
   if (a === 'fitSelection')
     return frameBox(b, bounds({ notes: ids.map((i) => b.notes[i]), lines: [] }), 1.5)
-  if (a === 'removeSelection' && ids.length) {
-    historyPoint(b)
-    const keep = b.notes.filter((n, i) => !ids.includes(i))
-    b.edges = b.edges
-      .filter(([i, j]) => !ids.includes(i) && !ids.includes(j))
-      .map(([i, j, m]) => [keep.indexOf(b.notes[i]), keep.indexOf(b.notes[j]), m])
-    b.notes = keep
-    v.selected = null
-    v.many = []
-    v.edge = null
-    refresh(b)
-  }
+  if (a === 'removeSelection' && ids.length) return removeNodes(b, ids)
 }
 function canvasHelp() {
   const rows = [
@@ -8757,7 +8976,7 @@ function frameAction(id) {
     b.notes.push({
       uid: crypto.randomUUID(),
       kind: 'frame',
-      text: 'Unterrahmen',
+      text: '',
       x: f.x + (20 * s) / 9,
       y: f.y + y / 6,
       size: s,
@@ -8770,7 +8989,6 @@ function frameAction(id) {
   expandParents(f, ancestors)
   refresh(b)
   if (id !== 'fold') frameBox(b, box(f), 1.2)
-  if (id === 'child') beginEditing(b, v.selected, true)
 }
 function expandParents(f, ancestors) {
   let child = f
@@ -9184,7 +9402,12 @@ function refresh(b, index) {
     )
       frameBox(b, box(n), v.zoom)
   }
-  if (index != null && b.notes[index]?.ref == null && !b.notes[index]?.c4)
+  if (
+    index != null &&
+    b.notes[index]?.ref == null &&
+    !b.notes[index]?.c4 &&
+    b.notes[index]?.kind !== 'frame'
+  )
     beginEditing(b, index, true)
 }
 function addCard(b, kind, text = '', ref = null) {
@@ -9205,6 +9428,7 @@ function toolAction(action, id) {
   const b = graph(find(S.open)),
     v = viewState(b),
     i = +id
+  if (action === 'drop') return removeNodes(b, [i])
   if (action === 'attach' && i === 1) return crewAction('crew')
   if (action === 'attach' && i === 0 && S.space === 'project' && !b.tpl) return backlogHome(b)
   if (action !== 'zoom' && id !== 'agent') {
@@ -9220,7 +9444,7 @@ function toolAction(action, id) {
     else n.form = n.form === 'square' ? 'round' : n.form === 'round' ? '' : 'square'
     return refresh(b)
   }
-  if (action === 'drop' || action === 'undo') v.selected = null
+  if (action === 'undo') v.selected = null
   if (action === 'source') {
     const r = references[i]
     return modal(
@@ -9241,13 +9465,6 @@ function toolAction(action, id) {
   if (action === 'color') {
     historyPoint(b)
     b.notes[i].color = ((b.notes[i].color || 0) + 1) % inks.length
-  }
-  if (action === 'drop') {
-    historyPoint(b)
-    b.notes.splice(i, 1)
-    b.edges = b.edges
-      .filter(([a, z]) => a !== i && z !== i)
-      .map(([a, z, m]) => [a > i ? a - 1 : a, z > i ? z - 1 : z, m])
   }
   const previous = v.mode
   v.mode = ''
@@ -9381,8 +9598,24 @@ document.addEventListener('pointerdown', (e) => {
   }
   const title = e.target.closest('.node-group-name')
   if (title) {
+    e.preventDefault()
     choose(b, +title.dataset.nodeGroup)
-    return
+    title.focus({ preventScroll: true })
+    return dragSelection(b, wall, e, +title.dataset.nodeGroup)
+  }
+  if (e.target.closest('.group-halo .resize-point'))
+    return resizeNode(
+      b,
+      wall,
+      e,
+      null,
+      null,
+      e.target.closest('.resize-point').dataset.resize,
+      groupGeometry(b, selection(v)),
+    )
+  if (e.target.closest('.group-halo')) {
+    e.preventDefault()
+    return dragSelection(b, wall, e, v.selected)
   }
   if (e.target.closest('.wire-group')) return
   if (node && v.zoom < 0.35 && !v.mode) {
@@ -10392,6 +10625,9 @@ function move(x, y) {
   done(title() + ' · Reihenfolge · ' + x.name)
 }
 function act(action) {
+  if (action === 'groupStyle')
+    return decorateText(find(S.open), $('.quick-bar [data-a=surfaceMenu]'))
+  if (action === 'groupDimensions') return groupDimensions(find(S.open))
   if (action === 'renameGroup') return renameSelection(find(S.open))
   if (action === 'bookmarks') return bookmarkDialog(find(S.open))
   if (action.startsWith('insertHere:')) {

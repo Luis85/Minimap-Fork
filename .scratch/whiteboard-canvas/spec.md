@@ -34,10 +34,12 @@ epic: "whiteboards"
 22. Text steht als Markdown-Absatz oder Überschrift frei auf der Fläche. Bilder zeigen nur das Bild. Beide haben weder Kopfzeile noch Kartenrand oder Hintergrund. Auswahl und Bearbeiten dürfen vorübergehend Griffe zeigen.
 23. Die linke Palette zeigt Grundformen und C4 in getrennten Reitern. Die Iconleiste am Element zeigt die Typen und Formen als kompakte Liste neben dem Auslöser.
 24. Projektinhalte kommen aus einer gemeinsamen durchsuchbaren Auswahl. „+ Inhalt“, das Linksymbol und die Taste I öffnen dieselbe Liste. Das Einfügen einer bestehenden Quelle erfordert keine weiteren Dialoge.
-25. Mehrfachauswahlen lassen sich in der schwebenden Leiste und im Kontextmenü gruppieren und wieder auflösen. Eine solche Gruppe umfasst genau die gewählten Elemente. Der Gruppentitel ist änderbar. Die Gruppe selbst hat keinen Textinhalt.
+25. Mehrfachauswahlen lassen sich in der schwebenden Leiste und im Kontextmenü gruppieren und wieder auflösen. Eine solche Gruppe umfasst genau die gewählten Elemente. Sie entsteht sofort ohne Titeldialog. Der optionale Titel lässt sich später per Doppelklick oder Kontextmenü ändern oder leeren. Die Gruppe selbst hat keinen Textinhalt.
 26. Rechtsklick auf freie Fläche zeigt Aktionen zum Einfügen an dieser Stelle. Ein Klick außerhalb oder Escape schließt das Menü.
 27. Freier Text bleibt standardmäßig transparent und rahmenlos. Rahmenart, Rahmenfarbe und Hintergrund lassen sich unabhängig ändern und zurücksetzen.
 28. Im geöffneten Board stehen Lesezeichen in der Seitenleiste und über einen eigenen Zugang in der Fußzeile. Setzen und Entfernen geben sofort Rückmeldung.
+29. Gruppen lassen sich am Titel, am Auswahlrand und über ihre Mitglieder verschieben. Acht Griffe skalieren die Gruppe samt Inhalt. Rahmenstil, Rahmenfarbe und Hintergrundfarbe sind unabhängig einstellbar.
+30. Beim Entfernen fragt der Editor, ob nur die Gruppe oder auch der Inhalt vom Board entfernt werden soll. „Nur Gruppe entfernen“ ist vorausgewählt. Das gilt entsprechend für Rahmen. „Gruppierung aufheben“ behält die Elemente immer.
 
 ## Bedienung
 

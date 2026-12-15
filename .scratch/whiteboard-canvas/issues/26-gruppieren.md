@@ -1,6 +1,6 @@
 # 26: Ausgewählte Elemente gruppieren
 
-**What to build:** Zwei oder mehr ausgewählte Nodes als feste Gruppe gemeinsam bewegen. Die Gruppe hat einen eigenen Titel, die Inhalte bleiben an den einzelnen Nodes.
+**What to build:** Zwei oder mehr ausgewählte Nodes sofort als feste Gruppe anlegen und gemeinsam bewegen, skalieren und gestalten. Der Titel ist optional.
 
 **Type:** task
 
@@ -12,7 +12,10 @@
 
 - [ ] Die Mehrfachauswahl bietet „Gruppieren“ in der Auswahlleiste, über „…“, per Rechtsklick und per Strg bzw. ⌘ + G. Einzelne Elemente bieten diese Aktion nicht an.
 - [ ] Ein Klick auf ein Mitglied wählt die Gruppe. Eine gemeinsam verschobene Auswahl bewegt jedes Mitglied genau einmal und lässt nicht gewählte Elemente im Zwischenraum an ihrem Ort.
-- [ ] Ein Titel ist per Doppelklick, F2, Stiftsymbol oder Kontextmenü bearbeitbar. Die Gruppe hat kein Inhaltsfeld. Umbenennen verändert keine enthaltenen Texte.
+- [ ] Die Gruppe entsteht ohne Eingabe. Ein optionaler Titel ist per Doppelklick, F2, Stiftsymbol oder Kontextmenü bearbeitbar und kann geleert werden. Die Gruppe hat kein Inhaltsfeld. Umbenennen verändert keine enthaltenen Texte.
+- [ ] Ziehen am Gruppentitel oder am Auswahlrand bewegt die Mitglieder gemeinsam. Acht Griffe und die numerische Größenangabe skalieren die Auswahl samt Abständen. Verbindungen folgen und die übrigen Elemente bleiben stehen.
+- [ ] Rahmenstil, Rahmenfarbe und Hintergrund lassen sich getrennt einstellen und entfernen. Die Formatierung der Mitglieder bleibt erhalten.
+- [ ] Entfernen per Symbol, Kontextmenü oder Entf fragt nach dem Umfang. Die sichere Vorauswahl entfernt nur die Gruppe. Abbruch verändert nichts. Erst ausdrückliche Auswahl entfernt auch die Inhalte vom Board. Verknüpfte Quellen bleiben erhalten.
 - [ ] „Gruppierung aufheben“ ist an beiden Stellen und mit Strg bzw. ⌘ + Umschalt + G erreichbar. Untergruppen, Koordinaten und Verbindungen bleiben erhalten.
 - [ ] Gruppieren, Umbenennen und Auflösen sind rückgängig zu machen. Beim Speichern bleiben Zugehörigkeit und Titel erhalten. Die Gruppe ist von Bibliotheksgruppen und geometrischen Rahmen unterscheidbar.
 

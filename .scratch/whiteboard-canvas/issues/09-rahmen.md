@@ -14,7 +14,7 @@
 - [ ] Vollständig enthaltene Elemente und Freihandlinien bewegen sich mit dem Rahmen. Verschachtelte Inhalte werden genau einmal verschoben oder skaliert.
 - [ ] Reihe, Spalte und Raster ordnen direkte Kinder an und erhalten die Struktur der Unterrahmen.
 - [ ] Einklappen verbirgt Inhalte und zugehörige Verbindungen. Aufklappen erhält den vorherigen Zustand der Unterrahmen.
-- [ ] Löschen eines Rahmens erhält die Inhalte. Rückgängig und Wiederholen stellen den jeweiligen Zustand wieder her.
+- [ ] Rahmen und Unterrahmen entstehen ohne Pflichtdialog. Beim Entfernen ist „Nur Rahmen entfernen“ vorausgewählt. Löschen mit Inhalt erfordert eine bewusste Auswahl. Rückgängig und Wiederholen stellen den jeweiligen Zustand wieder her.
 - [ ] Der Sprung zu einem verdeckten Element öffnet seine übergeordneten Rahmen. Die Minimap folgt dem sichtbaren Zustand.
 
 ## Comments

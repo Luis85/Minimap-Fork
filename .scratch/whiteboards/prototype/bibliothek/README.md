@@ -2,7 +2,11 @@
 
 ## Gruppieren, Text und Lesezeichen
 
-[Zwei Nodes auswählen](clickdummy.html#gruppieren). In der Leiste oder per Rechtsklick „Gruppieren“ wählen. Strg bzw. ⌘ + G gruppiert ebenfalls. Ein Klick auf ein Mitglied wählt die Gruppe aus. Der Titel lässt sich per Doppelklick, F2 oder über das Stiftsymbol ändern. Strg bzw. ⌘ + Umschalt + G löst die oberste Gruppe auf. Einzelne Texte und Verbindungen bleiben erhalten.
+[Zwei Nodes auswählen](clickdummy.html#gruppieren). In der Leiste oder per Rechtsklick „Gruppieren“ wählen. Strg bzw. ⌘ + G gruppiert ebenfalls. Die Gruppe entsteht sofort. „Gruppe“ ist ein Platzhalter. Den Titel per Doppelklick, F2, Stiftsymbol oder Kontextmenü vergeben und bei Bedarf wieder leeren.
+
+Am Titel, einem Mitglied oder am gestrichelten Auswahlrand ziehen. Die acht quadratischen Griffe skalieren die Gruppe. Alt schaltet das Einrasten vorübergehend aus. „Rahmen und Hintergrund“ öffnet die Farbauswahl und den Rahmenstil. Über „Gruppengröße“ im Kontextmenü lassen sich die Maße direkt eingeben.
+
+Strg bzw. ⌘ + Umschalt + G löst die oberste Gruppe auf und erhält die Elemente. Beim Entfernen über Papierkorb, Entf oder Kontextmenü ist „Nur Gruppe entfernen“ vorausgewählt. „Mit Inhalt entfernen“ entfernt die enthaltenen Elemente und ihre Verbindungen vom Board. Die Originalquellen bleiben unangetastet.
 
 Im [Textbeispiel](clickdummy.html#text) über „Rahmen und Hintergrund“ die Umrandung und die Füllung getrennt wählen. Ein Rechtsklick auf freie Fläche bietet Einfügeaktionen. Außerhalb klicken oder Escape drücken, um das Menü zu schließen.
 
