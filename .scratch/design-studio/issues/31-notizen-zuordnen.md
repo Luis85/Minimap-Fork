@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 31: Eine Notiz mehreren Personas zuordnen
 
 **What to build:** Notizen an einer Persona oder im Pool anlegen, später zuordnen und ohne Verlust der Quelle wieder lösen.
@@ -24,3 +28,5 @@ Für Testdaten Mira und Jan sowie B-02 aus dem Abnahmebeispiel verwenden. Verkn�
 ## Comments
 
 15.12.2026 · Übergabe an den Autopilot nach Prüfung von Umfang, Abhängigkeiten und Abnahmekriterien. Referenz für den Entwurf ist der Clickdummy bei `a092c22d9`.
+
+15.12.2026 · `c0e67fe4b`, `ea960a4cc`, `1fa25789d`, `10bb5c491`. Der Zweig enthielt noch den Testfehler aus 38 (`StudioInterview.test.ts:78 TS2550 Promise.withResolvers`). Im Integrationszweig bestand `npm run check:fast`, ergänzt um 24 gezielte Tests und 7 Vertragstests. · gebaut in Welle 2, Prüfung am Ende.
