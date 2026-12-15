@@ -31,7 +31,7 @@ export interface Receipt {
   stand: string
   warnings: string[]
   handedOff: boolean
-  session: 'none' | 'pending' | 'started' | 'unlinked' | 'failed'
+  session: 'none' | 'pending' | 'started' | 'unlinked' | 'failed' | 'statusFailed'
 }
 export const useReviewActionsStore = defineStore('review-actions', () => {
   const writes = useWorkflowWritesStore()
@@ -76,6 +76,20 @@ export const useReviewActionsStore = defineStore('review-actions', () => {
     if (write.reason === 'limit') return delivery.large
     return labels.refused[write.reason]
   }
+  async function beginSelected({ ticket, notes, action }: Submission) {
+    if (action.kind !== 'return') return false
+    const selected = new Set(action.selected)
+    // Die Übergabe selbst hat jede übernommene Fassung genau einmal erhöht.
+    const targets = notes.filter((n) => selected.has(n.id)).map((n) => ({ id: n.id, version: n.version + 1 }))
+    if (!targets.length) return true
+    try {
+      const result = await api.workflow.changeReviewNotes({ path: ticket.path, change: { kind: 'begin', targets } })
+      return !('reason' in result)
+    } catch {
+      return false
+    }
+  }
+
   async function record(input: Submission, ticket: Ticket, handedOff: boolean) {
     const { action, stand, warnings } = input
     const { path } = ticket
@@ -91,11 +105,10 @@ export const useReviewActionsStore = defineStore('review-actions', () => {
     }
     receipts.set(path, receipt)
     writes.replaceTicket(ticket)
-    if (start)
-      receipts.set(path, {
-        ...receipt,
-        session: await startRework(ticket, action.kind === 'return' && !!action.handoff?.chat)
-      })
+    if (!start) return
+    const session = await startRework(ticket, action.kind === 'return' && !!action.handoff?.chat)
+    const changed = session === 'failed' || (await beginSelected(input))
+    receipts.set(path, { ...receipt, session: changed || session === 'unlinked' ? session : 'statusFailed' })
   }
   async function submit(input: Submission) {
     const { ticket, action, notes } = input

@@ -24,6 +24,7 @@ export const delivery = {
   failed: 'Entscheidung nicht gespeichert.',
   large: 'Der Rückgabekommentar ist zu groß.',
   session: {
+    statusFailed: 'Nacharbeit gestartet, Notizstatus nicht aktualisiert',
     none: 'Keine Session gestartet',
     started: 'Nacharbeit gestartet',
     failed: 'Nacharbeit konnte nicht gestartet werden',

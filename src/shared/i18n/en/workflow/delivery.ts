@@ -25,6 +25,7 @@ export const delivery: Messages['workflow']['delivery'] = {
   failed: 'Decision not saved.',
   large: 'Return comment is too large.',
   session: {
+    statusFailed: 'Rework started, note status could not be updated',
     none: 'No session started',
     started: 'Rework started',
     failed: 'Could not start rework',

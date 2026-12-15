@@ -111,6 +111,10 @@ it('bestätigt fehlende Kriterien einmal und fokussiert bei Warnungen Abbrechen'
 })
 it('behält den Auftrag nach einem Konflikt, startet nach erfolgreicher Wiederholung nur einmal', async () => {
   const { wrapper, api, note } = await show()
+  api.answer(workflow.changeReviewNotes, () => ({
+    notes: [{ ...note, kind: 'note', status: 'inProgress', version: 3 }],
+    journal: []
+  }))
   const returned = { ...current, stage: 'build', hash: 'saved' }
   api.workflow.decide
     .mockResolvedValueOnce({ write: { kind: 'changed', ticket: { ...current, hash: 'changed' } }, handedOff: false })
@@ -134,5 +138,9 @@ it('behält den Auftrag nach einem Konflikt, startet nach erfolgreicher Wiederho
     expect.objectContaining({ hash: 'changed', action: { kind: 'return', task: 'Abstände', selected: [note.id] } })
   )
   expect(api.newSession.start).toHaveBeenCalledOnce()
+  expect(api.workflow.changeReviewNotes).toHaveBeenCalledWith({
+    path: current.path,
+    change: { kind: 'begin', targets: [{ id: note.id, version: note.version + 1 }] }
+  })
   expect(wrapper.text()).toContain('Nacharbeit gestartet')
 })
