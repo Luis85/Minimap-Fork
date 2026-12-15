@@ -1,8 +1,9 @@
 import { flushPromises } from '@vue/test-utils'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import WorktreeTop from '@src/renderer/src/components/sessions/WorktreeTop.vue'
 import type { WorktreeView } from '@src/shared/git/worktrees'
 import { useWorkflowStateStore } from '@src/renderer/src/stores/workflow-state'
+import { useWorktreeDetailsStore } from '@src/renderer/src/stores/worktree-details'
 import { useWorktreesStore } from '@src/renderer/src/stores/worktrees'
 import { useWorktreePreparationStore } from '@src/renderer/src/stores/worktree-preparation'
 import { useShellsStore } from '@src/renderer/src/stores/shells'
@@ -43,13 +44,7 @@ const columns = {
 
 async function top(view: WorktreeView | undefined, fields: Partial<Ticket> = {}, path: string | null = PATH) {
   const { wrapper, api } = mountWithApp(WorktreeTop, {
-    props: {
-      path,
-      environmentPath: '/repo',
-      counts: [{ status: 'running', count: 1 }],
-      showCounts: true,
-      statusFilter: []
-    },
+    props: { path, environmentPath: '/repo' },
     api: { host: { id: 'win32' } }
   })
   mounted = wrapper
@@ -192,21 +187,59 @@ describe('WorktreeTop: „nicht vorbereitet“ und „Vorbereiten“ (worktree-m
   })
 })
 
-describe('WorktreeTop: der Hauptordner (Q29)', () => {
-  it('kein Zustand und kein Schritt; Ordner, Öffnen und Zähler wie bisher', async () => {
+describe('WorktreeTop: der Hauptordner als eigenes Objekt (worktree-management/31)', () => {
+  /** Der Kopf des Hauptordners auf `branch`, mit so vielen offenen Änderungen; `null`: Git sagte nichts Lesbares. */
+  async function mainTop(branch: string | null, bases: (string | null)[], changes?: number | null) {
     const { wrapper, api } = await top(undefined, {}, null)
+    api.emit('git.branch', branch)
+    useWorktreesStore().worktrees = bases.map((base, index) => worktree({ path: `/wt/${index}`, base }))
+    const file = { path: 'a.txt', from: null, change: 'modified' as const, staging: 'unstaged' as const }
+    const uncommitted = changes == null ? null : Array.from({ length: changes }, () => file)
+    const read = { head: null, locked: false, ahead: null, behind: null, commits: null, files: null, fileCount: 0 }
+    if (changes !== undefined)
+      useWorktreeDetailsStore().shown = { path: null, read: { kind: 'read', details: { ...read, uncommitted } } }
+    await flushPromises()
+    return { wrapper, api }
+  }
+  const line = (wrapper: Wrapper) => wrapper.findAll('.meta > *').map((part) => part.text())
+
+  it('Branch · „Basis von n Worktrees“ · „offene Änderungen“, gezählt nur mit seinem Branch als Basis', async () => {
+    const { wrapper } = await mainTop('main', ['main', 'feature/x', 'main', null], 2)
     expect(wrapper.get('h1').text()).toBe('Hauptordner')
-    expect(facts(wrapper)).toEqual([])
+    expect(line(wrapper)).toEqual(['main', '·', 'Basis von 2 Worktrees', '·', 'offene Änderungen'])
+  })
+
+  it('ein Worktree in der Einzahl; ohne Änderungen „sauber“', async () => {
+    const { wrapper } = await mainTop('main', ['main'], 0)
+    expect(line(wrapper)).toEqual(['main', '·', 'Basis von 1 Worktree', '·', 'sauber'])
+  })
+
+  it('keine Basis: kein Wort dazu; ungelesen oder nicht lesbar nie „sauber“', async () => {
+    const { wrapper } = await mainTop('main', ['feature/x'])
+    expect(line(wrapper)).toEqual(['main'])
+    const details = useWorktreeDetailsStore()
+    details.shown = { path: null, read: { kind: 'failed', reason: 'git' } }
+    await flushPromises()
+    expect(line(wrapper)).toEqual(['main'])
+    mounted?.unmount()
+    expect(line((await mainTop('main', [], null)).wrapper)).toEqual(['main'])
+  })
+
+  it('ohne Branch ist er keine Basis, auch nicht von Worktrees ohne bekannte Basis', async () => {
+    const { wrapper } = await mainTop(null, [null, 'main'], 1)
+    expect(line(wrapper)).toEqual(['offene Änderungen'])
+  })
+
+  it('nur die Werkzeuge, für den Ordner der Umgebung; kein Schritt, keine Faktenzeile, keine Zähler', async () => {
+    const { wrapper, api } = await mainTop('main', ['main'], 1)
     expect(step(wrapper)).toEqual([])
-    expect(wrapper.find('.tools').exists()).toBe(false)
-    expect(wrapper.findAll('.list-buttons button').map((button) => button.text())).toEqual([
-      'Im Explorer öffnen',
-      'Im Terminal öffnen'
-    ])
-    expect(wrapper.get('.worktree-facts .folder').text()).toBe('/repo')
-    expect(wrapper.find('.counts').exists()).toBe(true)
+    expect(tools(wrapper)).toEqual(['Im Explorer öffnen', 'Im Terminal öffnen', 'Pfad kopieren'])
+    expect(wrapper.find('.worktree-facts, .counts, .list-buttons').exists()).toBe(false)
     api.git.openFolder.mockResolvedValue({ ok: true })
-    await wrapper.get('.open-folder').trigger('click')
+    const openShell = vi.spyOn(useShellsStore(), 'openNew').mockReturnValue(undefined)
+    for (const button of wrapper.findAll('.tools button')) await button.trigger('click')
     expect(api.git.openFolder).toHaveBeenCalledWith({ path: '/repo' })
+    expect(openShell).toHaveBeenCalledWith(undefined)
+    expect(api.clipboard.writeText).toHaveBeenCalledWith('/repo')
   })
 })

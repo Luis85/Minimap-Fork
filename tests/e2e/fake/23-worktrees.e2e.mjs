@@ -103,6 +103,7 @@ nordlicht(({ openProject }) => {
       await rm(createdMinimap ? join(project, '.minimap') : setupFile, { recursive: true, force: true })
       createdMinimap = false
       await rm(join(root, `${projectName}.worktrees`), { recursive: true, force: true })
+      await rm(join(project, '.git'), { recursive: true, force: true })
     })
 
     test('zeigt den Worktree auf der Kachel und Zustand und Branch in der Kopfzeile', async () => {
@@ -220,6 +221,33 @@ nordlicht(({ openProject }) => {
       await expect(find('.button.primary', top)).not.toBeAttached()
       await expect(find('//button[normalize-space(.)="Pfad kopieren"]', find('.tools', top))).toBeVisible()
       await expect(find('.worktree-facts', top)).not.toBeAttached()
+    })
+
+    test('der Hauptordner nennt Branch, Basis und offene Änderungen, ohne Schritt und Commits (worktree-management/31)', async () => {
+      // Den Branch liest die App aus der Datei, nicht über git; `afterEach` räumt sie weg.
+      await mkdir(join(project, '.git'))
+      await writeFile(join(project, '.git', 'HEAD'), 'ref: refs/heads/main\n')
+      await writeFile(
+        answersFile,
+        JSON.stringify([
+          ...answers(),
+          {
+            args: ['--no-optional-locks', 'status', '--porcelain=v2', '--branch', '-z'],
+            cwd: project,
+            stdout: `# branch.oid ${'d'.repeat(40)}\0# branch.head main\0? neu.txt\0`
+          }
+        ])
+      )
+      await openProject()
+      await sidebarTab('worktrees').click()
+      await find('.main-row').click()
+      const top = find('.worktree-top')
+      await expect(find('h1', top)).toHaveText('Hauptordner')
+      await expect(find('.meta', top)).toHaveText(/main[^]*Basis von 1 Worktree[^]*offene Änderungen/)
+      await expect(find('.button.primary', top)).not.toBeAttached()
+      await expect(find('//button[normalize-space(.)="Pfad kopieren"]', find('.tools', top))).toBeVisible()
+      await expect(find('.worktree-details .worktree-files .path')).toHaveText('neu.txt')
+      await expect(find('.worktree-details .worktree-commits')).not.toBeAttached()
     })
 
     test('„Zusammenführen …“ startet die Vorlage „Worktree zusammenführen“ im Worktree (worktree-management/10)', async () => {

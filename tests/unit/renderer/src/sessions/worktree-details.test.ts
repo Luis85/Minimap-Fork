@@ -4,11 +4,9 @@ import {
   cappedList,
   committedRows,
   fileTarget,
-  headFacts,
   shortHash,
   uncommittedRows
 } from '@src/renderer/src/sessions/worktree-details'
-import type { WorktreeDetails } from '@src/shared/git/worktree-details'
 
 beforeEach(() => setLanguage('de'))
 
@@ -99,34 +97,6 @@ describe('Lange Listen', () => {
   })
 })
 
-describe('Angaben im Kopf', () => {
-  const details: WorktreeDetails = {
-    head: 'f7bf1b0b61470349f2b79768c434b663fef501f8',
-    locked: true,
-    ahead: 2,
-    behind: 3,
-    commits: [{ hash: 'f7bf1b0b61470349f2b79768c434b663fef501f8', author: 'Ada', time: 1_000, subject: 's' }],
-    files: [],
-    fileCount: 0,
-    uncommitted: []
-  }
-
-  it('Commit kurz, Zeit des neuesten Commits, zurück und gesperrt als Wort', () => {
-    expect(shortHash(details.head!)).toBe('f7bf1b0b')
-    expect(headFacts(details)).toEqual({
-      head: 'f7bf1b0b',
-      lastCommit: 1_000,
-      behind: '3 Commits zurück',
-      locked: 'gesperrt'
-    })
-  })
-
-  it('ohne Commits keine Zeit, nichts zurück und ungesperrt ohne Wort', () => {
-    expect(headFacts({ ...details, commits: [], behind: 0, locked: false })).toEqual({
-      head: 'f7bf1b0b',
-      lastCommit: undefined,
-      behind: '',
-      locked: ''
-    })
-  })
+it('ein Commit steht kurz da', () => {
+  expect(shortHash('f7bf1b0b61470349f2b79768c434b663fef501f8')).toBe('f7bf1b0b')
 })

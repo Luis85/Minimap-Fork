@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
+import { setLanguage } from '@src/renderer/src/composables/use-i18n'
 import {
+  mainFolderWords,
   sessionWorktree,
   tileWorktree,
   worktreeFactWords,
@@ -177,5 +179,25 @@ describe('„nicht vorbereitet“ im selben Zustandstext: Reiter, Kopf der Ansic
     expect(sessionWorktree({ worktree: '/repo.worktrees/a' }, [view])?.state).toBe(
       'offene Änderungen · nicht vorbereitet'
     )
+  })
+})
+
+describe('Wörter des Hauptordners (worktree-management/31, Q52)', () => {
+  afterEach(() => setLanguage('de'))
+  const on = (...bases: (string | null)[]) => bases.map((base) => ({ base }))
+
+  it('zählen die Worktrees seines Branches, in der Einzahl und auf Englisch', () => {
+    expect(mainFolderWords('main', on('main', 'main', 'dev'), 3)).toEqual([
+      'Basis von 2 Worktrees',
+      'offene Änderungen'
+    ])
+    expect(mainFolderWords('main', on('main'), 0)).toEqual(['Basis von 1 Worktree', 'sauber'])
+    setLanguage('en')
+    expect(mainFolderWords('main', on('main', 'main'), undefined)).toEqual(['Base of 2 worktrees'])
+    expect(mainFolderWords('main', on('main'), undefined)).toEqual(['Base of 1 worktree'])
+  })
+
+  it('ohne Branch keine Basis, auch wenn bei Worktrees keine bekannt ist; ungelesen nie „sauber“', () => {
+    expect(mainFolderWords(null, on(null, 'main'), undefined)).toEqual([])
   })
 })

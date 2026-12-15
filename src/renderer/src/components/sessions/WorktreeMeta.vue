@@ -2,7 +2,8 @@
 /**
  * Die Zeile unter dem Namen in der Ansicht eines Worktrees (WorktreeTop.vue):
  * Zustand in Faktenwörtern · Besitzer · `Branch ← Basis` (worktree-management/28).
- * Vor dem ersten Lesen nur „Zustand unbekannt“. Beim Hauptordner (Q29) nur der Branch.
+ * Vor dem ersten Lesen nur „Zustand unbekannt“. Der Hauptordner hat
+ * seine eigene Zeile (MainFolderMeta.vue).
  */
 import { computed } from 'vue'
 import type { WorktreeView } from '../../../../shared/git/worktrees'
@@ -10,10 +11,9 @@ import { useMessages } from '../../composables/use-i18n'
 import { worktreeFactWords } from '../../sessions/worktree-facts'
 import { ownerParts } from '../../sessions/worktree-list'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
+import './worktree-meta.css'
 
 const props = defineProps<{
-  /** Der Hauptordner statt eines Worktrees. */
-  main: boolean
   /** Der Worktree; fehlt er, ist er noch nicht gelesen. */
   worktree: WorktreeView | undefined
   branch: string
@@ -23,7 +23,7 @@ const t = useMessages()
 const workflow = useWorkflowStateStore()
 
 const facts = computed(() =>
-  props.main ? [] : worktreeFactWords(props.worktree, props.worktree && workflow.ticketProgressOf(props.worktree.owner))
+  worktreeFactWords(props.worktree, props.worktree && workflow.ticketProgressOf(props.worktree.owner))
 )
 const owner = computed(() =>
   props.worktree
@@ -54,35 +54,3 @@ const base = computed(() => props.worktree?.base ?? '')
     </template>
   </p>
 </template>
-
-<style scoped>
-.meta {
-  margin: 0 0 17px;
-  color: var(--muted);
-  font-size: var(--text-m);
-  overflow-wrap: anywhere;
-}
-
-.separator {
-  margin-inline: 6px;
-}
-
-.state {
-  color: var(--text);
-  font-weight: 600;
-}
-
-.state.missing {
-  color: var(--red);
-}
-
-.number {
-  color: var(--hidden);
-  font-family: var(--mono);
-}
-
-.mono {
-  font-family: var(--mono);
-  font-size: var(--text-s);
-}
-</style>

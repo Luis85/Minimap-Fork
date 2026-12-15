@@ -2,8 +2,15 @@
  * Was der Kopf der Ansicht und das Menü ⋯ an einem Worktree tun
  * (worktree-management/28): dieselben Einträge aus dem Register mit dem Wort,
  * warum einer gesperrt ist, der eine Schritt darunter und was jeder auslöst.
+ * Beim Hauptordner nur die Werkzeuge (worktree-management/31).
  */
-import { menuEntries, worktreeMenuCommands, type WorktreeMenuCommandId } from '../../../shared/commands'
+import {
+  mainFolderCommands,
+  menuEntries,
+  worktreeMenuCommands,
+  type Handlers,
+  type WorktreeMenuCommandId
+} from '../../../shared/commands'
 import { worktreeStep } from '../../../shared/git/worktree-step'
 import type { WorktreeView } from '../../../shared/git/worktrees'
 import { api } from '../app/api'
@@ -14,9 +21,14 @@ import { useWorktreesStore } from '../stores/worktrees'
 import { useMessages } from './use-i18n'
 import { useWorktreeOffers } from './use-worktree-offers'
 
+/** Was die Einträge auslösen; beim Hauptordner nur die Werkzeuge. */
+type Runs = Handlers<WorktreeMenuCommandId, void>
+
 export function useWorktreeActions(): {
   actionsOf: (worktree: WorktreeView) => WorktreeActions
   runsOf: (path: string) => { readonly [id in WorktreeMenuCommandId]: () => void }
+  mainFolderTools: () => WorktreeActions['tools']
+  mainFolderRuns: (environmentPath: string) => Runs
 } {
   const t = useMessages()
   const store = useWorktreesStore()
@@ -40,6 +52,16 @@ export function useWorktreeActions(): {
       'worktree-remove-entry': () => store.removeEntry(path),
       'worktree-remove': () => store.removeWorktree(path),
       'worktree-prepare': () => void preparation.open(path)
+    }),
+    mainFolderTools() {
+      const state = { missing: false, merged: false, cleanable: false, removable: false }
+      const host = api.host.id
+      return menuEntries(mainFolderCommands, t.value, { ...state, host, offers: store.offers }, host)
+    },
+    mainFolderRuns: (environmentPath) => ({
+      'worktree-open-folder': () => void store.openFolder(environmentPath),
+      'worktree-open-terminal': () => store.openShell(null),
+      'worktree-copy-path': () => store.copyPath(environmentPath)
     })
   }
 }

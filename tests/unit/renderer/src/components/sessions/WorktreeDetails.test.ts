@@ -2,7 +2,6 @@ import { flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import WorktreeDetails from '@src/renderer/src/components/sessions/WorktreeDetails.vue'
-import WorktreeFacts from '@src/renderer/src/components/sessions/WorktreeFacts.vue'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { useWorktreesStore } from '@src/renderer/src/stores/worktrees'
 import { git } from '@src/shared/contract/git'
@@ -70,7 +69,7 @@ async function open(
   })
   mounted = wrapper
   await flushPromises()
-  return { wrapper, api, pinia }
+  return { wrapper, api }
 }
 
 const texts = (wrapper: { findAll(selector: string): { text(): string }[] }, selector: string) =>
@@ -170,17 +169,5 @@ describe('Ansicht eines Worktrees: was passiert ist (worktree-management/16)', (
     useWorktreesStore().worktrees = [view({ head: 'e'.repeat(40) })]
     await flushPromises()
     expect(api.git.worktreeDetails).toHaveBeenCalledTimes(2)
-  })
-})
-
-describe('Kopf der Ansicht: Commit, Zeit, zurück, Ordner (worktree-management/16)', () => {
-  it('zeigt die Angaben aus derselben Lesung und kopiert den Pfad', async () => {
-    const { api, pinia } = await open(() => details({ locked: true }))
-    const { wrapper } = mountWithApp(WorktreeFacts, { props: { path: PATH, folder: PATH }, api, pinia })
-    const parts = wrapper.findAll('.worktree-facts > :not(.separator, .place), .place > *').map((one) => one.text())
-    expect(parts).toEqual(['f7bf1b0b', 'vor 2 Min.', '1 Commit zurück', 'gesperrt', PATH, 'Pfad kopieren'])
-    await wrapper.get('button.copy').trigger('click')
-    expect(api.clipboard.writeText).toHaveBeenCalledWith(PATH)
-    wrapper.unmount()
   })
 })

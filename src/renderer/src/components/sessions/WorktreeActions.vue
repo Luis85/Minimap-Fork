@@ -4,7 +4,8 @@
  * (worktree-management/28, Q43): links der eine Primärknopf der Ansicht, gesperrt
  * mit dem Wort, warum („Aufräumen · 1 Session läuft“), ohne Schritt keiner;
  * daneben leise die übrigen Einträge des Menüs ⋯. Gesperrt heißt `aria-disabled`:
- * Der Knopf bleibt mit der Tastatur erreichbar.
+ * Der Knopf bleibt mit der Tastatur erreichbar. Beim Hauptordner nur die
+ * Werkzeuge (31).
  */
 import { computed } from 'vue'
 import { execute, type MenuEntry, type WorktreeMenuCommandId } from '../../../../shared/commands'
@@ -13,22 +14,32 @@ import { useMessages } from '../../composables/use-i18n'
 import { useWorktreeActions } from '../../composables/use-worktree-actions'
 
 const props = defineProps<{
-  path: string
+  /** Der Worktree, wie Git ihn nennt; `null` der Hauptordner. */
+  path: string | null
+  environmentPath: string
   /** Fehlt, bis die Liste der Worktrees gelesen ist. */
   worktree: WorktreeView | undefined
 }>()
 
 const t = useMessages()
-const { actionsOf, runsOf } = useWorktreeActions()
+const { actionsOf, runsOf, mainFolderTools, mainFolderRuns } = useWorktreeActions()
 
 /** Vor dem ersten Lesen steht nur der Pfad fest: kein Schritt, die Werkzeuge schon. */
-const known = computed<WorktreeView>(
-  () => props.worktree ?? { path: props.path, branch: null, base: null, owner: { kind: 'none' }, state: null, since: 0 }
+const unread = (path: string): WorktreeView => ({
+  path,
+  branch: null,
+  base: null,
+  owner: { kind: 'none' },
+  state: null,
+  since: 0
+})
+const actions = computed(() =>
+  props.path === null ? { step: undefined, tools: mainFolderTools() } : actionsOf(props.worktree ?? unread(props.path))
 )
-const actions = computed(() => actionsOf(known.value))
+const runs = computed(() => (props.path === null ? mainFolderRuns(props.environmentPath) : runsOf(props.path)))
 
 function run({ id, enabled }: MenuEntry<WorktreeMenuCommandId>): void {
-  if (enabled) execute(runsOf(props.path), id, undefined)
+  if (enabled) execute(runs.value, id, undefined)
 }
 </script>
 

@@ -137,7 +137,8 @@ export const environment: EnvironmentMessages = {
       unprepared: 'not prepared',
       unknown: 'State unknown',
       mergedInto: (base) => `merged into ${base}`,
-      mainFolderOn: (branch) => (branch === null ? 'main folder without branch' : `main folder on ${branch}`)
+      mainFolderOn: (branch) => (branch === null ? 'main folder without branch' : `main folder on ${branch}`),
+      baseOf: (count) => (count === 1 ? 'Base of 1 worktree' : `Base of ${count} worktrees`)
     },
     removed: 'Worktree removed',
     view: {
@@ -164,7 +165,6 @@ export const environment: EnvironmentMessages = {
       staging: { staged: 'staged', partly: 'partly staged' },
       binary: 'binary',
       lines: (added, deleted) => `${added} added, ${deleted} removed`,
-      locked: 'locked',
       openFailed: 'The file could not be opened.'
     }
   },
