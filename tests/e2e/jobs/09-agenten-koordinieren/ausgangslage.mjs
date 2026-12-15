@@ -3,7 +3,7 @@
 // `afterEach` wieder; ebenso `agents.json`, `.gitignore` und Ordner außerhalb von Nordlicht.
 import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { byRole, exists, expect, test } from '../../support/harness.mjs'
+import { Key, byRole, exists, expect, find, keys, test } from '../../support/harness.mjs'
 import { chatRoot, inboxFixture, inboxMarkdown, owner } from '../../support/inbox-fixture.mjs'
 import { goTo, project, ribbonArea, sidebarTab } from '../../support/shared.mjs'
 import { restoreAgents } from '../../support/start-state.mjs'
@@ -65,7 +65,11 @@ export function useStartState({ ignoreChats = false } = {}) {
     if (gitignoreBefore === undefined) await rm(gitignore, { force: true })
     else await writeFile(gitignore, gitignoreBefore)
     await restoreAgents()
-    // Der Bereich im Ribbon bleibt je Ordner im Profil, auch Inbox nach „Gehe zu“: wieder Dateien.
+    // Der Bereich im Ribbon bleibt je Ordner im Profil, auch Inbox nach „Gehe zu“: wieder Dateien. Ein Dialog,
+    // mit dem eine Journey endet (Zustellung, Agenten), läge modal über dem Ribbon; Esc schließt ihn.
+    // ohne Namen: Jeder offene Dialog, gleich wie er heißt.
+    const dialog = find('dialog[open]')
+    for (let tries = 0; tries < 3 && (await exists(dialog).catch(() => false)); tries++) await keys(Key.Escape)
     if (await exists(ribbonArea('explorer')).catch(() => false)) await sidebarTab('explorer').click()
   })
   return state
@@ -87,7 +91,8 @@ const emptyInbox = () => byRole('button', /^(Neue Unterhaltung|Agent anlegen)$/)
  */
 export async function openInbox() {
   await goTo('inbox')
-  await expect(byRole('heading', 'Inbox')).toBeVisible()
+  // Der Bereich Inbox der Seitenleiste hat eine Überschrift gleichen Namens: die Seite im Hauptbereich.
+  await expect(byRole('heading', 'Inbox', find('main'))).toBeVisible()
   await byRole('button', 'Nachrichten', inboxNav()).click()
   const back = byRole('button', 'Zurück zur Liste')
   // Mit einer offenen Unterhaltung zeigt die Inbox nur sie, ohne Liste; ist ihr Chat inzwischen

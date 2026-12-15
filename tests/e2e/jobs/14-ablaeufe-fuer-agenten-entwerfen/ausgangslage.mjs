@@ -4,7 +4,7 @@
 import { copyFile, mkdir, readFile, readdir, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { byRole, exists, expect, test } from '../../support/harness.mjs'
+import { byRole, exists, expect, find, test } from '../../support/harness.mjs'
 import { host } from '../../support/driver.mjs'
 import { project, ribbonArea, sidebarTab } from '../../support/shared.mjs'
 
@@ -46,11 +46,11 @@ export function useStartState() {
  */
 export async function openWorkflows() {
   await sidebarTab('workflows').click()
-  await expect(byRole('heading', 'Workflows')).toBeVisible()
+  await expect(byRole('heading', 'Workflows', find('main'))).toBeVisible()
 }
 
-/** Die Zeichenfläche des Editors mit Palette, Diagramm und Inspektor. */
-export const canvas = () => byRole('region', 'Workflows')
+/** Die Zeichenfläche des Editors mit Palette, Diagramm und Inspektor; der Bereich der Seitenleiste heißt ebenso. */
+export const canvas = () => byRole('region', 'Workflows', find('main'))
 export const palette = () => byRole('complementary', 'Elemente', canvas())
 export const inspector = () => byRole('complementary', 'Inspektor', canvas())
 export const monitor = () => byRole('region', 'Laufmonitor')

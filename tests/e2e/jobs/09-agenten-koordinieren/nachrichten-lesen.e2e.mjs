@@ -15,10 +15,10 @@ const title = 'Projektübergabe'
 
 /** Der Bereich Inbox in der Seitenleiste; die Seite Inbox im Hauptbereich heißt ebenso. */
 const sidebarInbox = () => byRole('region', 'Inbox', byRole('complementary', 'Seitenleiste'))
-/** Ein Eintrag der Liste unter der Überschrift `group`; sein Name beginnt mit dem Titel des Chats. */
-const entry = (group, chat) => byRole('listitem', new RegExp(`^${chat}`), byRole('list', group, sidebarInbox()))
+/** Ein Eintrag der Liste unter der Überschrift `group`; sein Name nennt Absender, Titel des Chats und Zeit. */
+const entry = (group, chat) => byRole('listitem', new RegExp(`: ${chat}, `), byRole('list', group, sidebarInbox()))
 /** Ein Eintrag, gleich unter welcher Überschrift: Gelesenes wechselt den Abschnitt. */
-const row = (chat) => byRole('listitem', new RegExp(`^${chat}`), sidebarInbox())
+const row = (chat) => byRole('listitem', new RegExp(`: ${chat}, `), sidebarInbox())
 
 nordlicht(({ openProject }) => {
   test.describe('Agenten koordinieren › Nachrichten der Agenten lesen', () => {
