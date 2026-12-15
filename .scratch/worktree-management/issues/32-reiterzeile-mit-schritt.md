@@ -23,3 +23,5 @@ Plan: [spec.md](../spec.md), Abschnitt „Neuordnung der Ansicht (Recherche und 
 - [ ] Unit-Tests; E2E angepasst.
 
 ## Comments
+
+**2026-12-15:** Gebaut in Welle 2 (5cb45f02b), Prüfung am Ende. Der Schritt bricht in schmaler Leiste um statt abzuschneiden, damit der Sperrgrund lesbar bleibt.
