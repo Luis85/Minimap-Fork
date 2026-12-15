@@ -16,6 +16,8 @@ Sende „Ich möchte aus Interviewnotizen erkennen, welche Probleme bei mehreren
 
 Öffne die [Actor-Bibliothek](clickdummy.html#actors), wähle einen Actor und speichere seine „Eigeninitiative im Interview“. Sende in der Ideation beispielsweise „Ich möchte spontane Ideen schnell festhalten. Vor dem Speichern ist eine Pflichtkategorie erforderlich.“ Wechsle die Stufe und öffne das Interview erneut. Vergleiche den Hinweis am Entwurf und die unveränderte Frage im Chat. „Im Chat vertiefen“ öffnet die Abwägung. Für einen zweiten Fall probiere „Jeder Scan soll nur einmal zählen.“
 
+Die Anmerkungen starten eingeklappt. Öffne den Kurztext rechts, wähle „Ausblenden“ und klappe unter „Abschnitt ergänzen“ die Liste „Ausgeblendet“ auf. „Wieder einblenden“ bringt die Anmerkung zurück. Die Liste bleibt beim Fortsetzen erhalten.
+
 ## Auf eine Änderung reagieren
 
 Antworte auf die Frage zur Zielgruppe mit „Produktteam“. Beginne eine Antwort zum gewünschten Ergebnis. Ändere rechts die Zielgruppe zu „Support-Mitarbeitende im Kundengespräch“ und verlasse das Feld. Wähle am Hinweis „Im Chat vertiefen“. Sende deine angefangene Antwort. Antworte auf die Rückfrage mit „Einen ähnlichen Fall öffnen“. Rechts kannst du den Vorschlag zum gewünschten Ergebnis bearbeiten, übernehmen oder verwerfen.

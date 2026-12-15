@@ -3019,23 +3019,32 @@ h2 {
 #center #work .draftPaper textarea:focus-visible{outline:1px solid var(--line-strong);outline-offset:4px}
 #work .draftPart{display:grid;gap:6px;margin:21px 0;min-width:0}
 #work .draftPart>span{font-size:var(--text-m);font-weight:550}
-#work .addSection summary{color:var(--muted);cursor:pointer;font-size:var(--text-m)}
-#work .addSection .button{display:block;margin:4px 0}
 #work .talkSummary .talkFoot{border:0}
 @keyframes draftUpdate{0%,45%{box-shadow:-3px 0 var(--accent);background:var(--selected)}100%{background:transparent;box-shadow:-3px 0 transparent}}
 #work .recentEdit{animation:draftUpdate 2.4s ease-out;border-radius:3px;padding:6px 8px;margin:15px -8px}
-#work .editHint{margin:-6px 0 20px;padding:2px 0 2px 12px;border-left:2px solid var(--accent);font-size:var(--text-m);line-height:1.55;overflow-wrap:anywhere}
-#work .editHint>div{margin-bottom:5px}
-#work .editHint .avatar{display:inline-flex;width:21px;height:21px;margin-right:6px;vertical-align:middle}
-#work .editHint .button{font-size:var(--text-m);min-height:28px;padding:4px 7px}
-#work .editHint [data-act^="deepen"]{color:var(--accent)}
-#work .proposalNote{margin-top:16px}
+#work .editHint,#work .hiddenNotes{margin:-7px 0 18px;font-size:var(--text-m);line-height:1.5;overflow-wrap:anywhere}
+#work .editHint summary,#work .hiddenNotes summary,#center #work .sectionTrigger,#center #work #sectionMenu button{display:flex;align-items:center;text-align:left;gap:8px;list-style:none;padding:7px 8px;cursor:pointer;background:transparent;color:var(--muted);border:0;border-radius:6px;font-size:var(--text-m);font-weight:400;line-height:1.45}
+#work .editHint summary{color:var(--accent);margin-inline:-6px}
+#work .editHint summary span{flex:1}
+#work .editHint .avatar{width:21px;height:21px;flex:none}
+#work .draftPaper summary:hover,#center #work .sectionTrigger:hover,#center #work #sectionMenu button:hover,#center #work #sectionMenu button:focus-visible{background:var(--hover);color:var(--text)}
+#work .draftPaper summary .ui-icon,#work .sectionTrigger .ui-icon,#work #sectionMenu .ui-icon{width:16px;height:16px;flex:none;color:var(--muted)}
+#work .draftPaper details:not([open])>summary .ui-icon{transform:rotate(-90deg)}
+#work .noteBody,#work .hiddenRow{margin:4px 0 10px 11px;padding-left:13px;border-left:1px solid var(--line-strong)}
+#work .noteBody small{display:block;color:var(--muted);margin:0 0 6px}
+#work .noteBody p,#work .hiddenRow p{margin:4px 0 8px}
+#work .hiddenNotes{margin:13px 0}
+#work .hiddenNotes summary,#work .sectionTrigger{margin-left:-7px}
+#work .hiddenRow span{display:block}
+#work .editHint .button,#work .hiddenRow .button{font-size:var(--text-m);min-height:28px;padding:4px 7px}
+#work .editHint [data-act^="deepen"],#work .hiddenRow .button,#work .signalNote [data-act=discussSignal]{color:var(--accent)}
+#work .proposalNote{margin-top:12px}
 #work #suggestionText{display:block;width:100%;margin:8px 0;field-sizing:content;line-height:1.5}
-#work .signalNote{margin:18px 0}
-#work .signalNote p{line-height:1.55;margin:5px 0 10px}
 #work .trade{display:grid;gap:2px;margin:10px 0}
 #work .trade span{color:var(--muted)}
-#work .signalNote [data-act=discussSignal]{color:var(--accent)}
+#center #work #sectionMenu{position:fixed;inset:auto;margin:0;padding:5px;border:0;border-radius:9px;color:var(--text);background:var(--surface);box-shadow:0 6px 24px #0005,0 0 0 1px var(--line);max-height:calc(100vh - 32px);overflow:auto}
+#center #work #sectionMenu button{width:100%;gap:10px;color:var(--text);padding:8px 10px}
+#center #work #sectionMenu button:focus-visible{outline:1px solid var(--accent);outline-offset:-1px}
 #work .actorPick:focus-visible{outline:2px solid var(--accent)}
 #center #work .launch .talkInput {border:1px solid var(--composer-edge);border-radius:var(--composer-radius);background:var(--composer-background)}
 #center #work .launch .talkInput .button{background:var(--composer-control);color:var(--text);border-color:var(--composer-edge)}
@@ -6140,6 +6149,7 @@ const workspace = ((root) => {
       t.turns.length > 0 &&
       t.turns.every((x) => typeof x.q === 'string' && typeof x.answer === 'string') &&
       (t.signal === undefined || Object.hasOwn(signals,t.signal)) &&
+      (t.hiddenNotes === undefined || strings(t.hiddenNotes)) &&
       (t.seen === undefined || strings(t.seen)) &&
       (t.edits === undefined || validValues(t.edits)) &&
       [t.deep,t.queued].every(k=>k===undefined || Object.hasOwn(promptsByEdit,k)) &&
@@ -6161,6 +6171,12 @@ const workspace = ((root) => {
       if (lastRead === null) return
       const data = JSON.parse(lastRead)
       if (!Array.isArray(data) || !data.every(validInterview)) throw Error()
+      // Frühere Fassungen haben ausgeblendete und besprochene Hinweise gemeinsam markiert.
+      for (const t of data) {
+        if (t.hiddenNotes || !t.seen?.length) continue
+        t.hiddenNotes = [...new Set(t.seen.filter(id => Object.hasOwn(signals,id) &&
+          id !== t.signal && !t.turns.some(turn => turn.q.startsWith(signals[id].text))))]
+      }
       S.lab.talks = data
     } catch {
       unavailable = 'Lokale Interviews nicht lesbar. Änderungen bleiben in diesem Tab.'
@@ -6335,10 +6351,11 @@ const workspace = ((root) => {
   }
   function signalFor(t) {
     const id = detectSignal(t.values)
-    return id && !t.seen?.includes(id) && !t.deep && !t.queued && !t.suggestion && !t.signal ? id : ''
+    return id && !t.hiddenNotes?.includes(id) && !t.seen?.includes(id) && !t.deep && !t.queued && !t.suggestion && !t.signal ? id : ''
   }
   function startSignal(t,id) {
     const s = signals[id]
+    t.hiddenNotes ??= []
     t.signal = id
     t.asked = s.text + '\n\n' + s.ask
     t.seen = [...(t.seen || []),id]
@@ -6361,14 +6378,83 @@ const workspace = ((root) => {
       return `<div class="trade"><b>${choice}</b><span>+ ${pro}</span><span>− ${con}</span></div>`
     }).join('')
   }
+  function annotation(t,kind,title,body) {
+    return `<details class="editHint ${kind}" data-kind="${kind === 'signalNote' ? signalFor(t) : kind}"><summary>${face(t.actor)}<span>${title}</span>${glyph('down')}</summary>
+      <div class="noteBody"><small>${esc(t.speaker)}</small>${body}</div></details>`
+  }
+  function archived(t) {
+    const ids = (t.hiddenNotes || []).filter(key => Object.hasOwn(signals,key) || Object.hasOwn(promptsByEdit,key))
+    if (!ids.length) return ''
+    return `<details class="hiddenNotes"><summary>${glyph('down')}Ausgeblendet (${ids.length})</summary>${ids.map(key=>{
+      const s = Object.hasOwn(signals,key) ? signals[key] : null
+      const title = s ? s.title : draftFields.find(([k])=>k===key)[1] + ' · ' + promptsByEdit[key][0]
+      return `<div class="hiddenRow"><span>${title}</span>${s ? '<p>'+s.text+'</p>' : '<p>'+promptsByEdit[key][1]+'</p>'}
+        ${button('restoreNote:'+key,'Wieder einblenden')}</div>`
+    }).join('')}</details>`
+  }
+  function hideNote(t,key) {
+    t.hiddenNotes = [...new Set([...(t.hiddenNotes || []),key])]
+    redraw()
+    const summary = root.querySelector('.hiddenNotes summary')
+    summary?.focus()
+  }
+  function restoreNote(t,key) {
+    const signal = Object.hasOwn(signals,key)
+    const visible = {...t, hiddenNotes:[], seen:[], showEdits:true}
+    if (signal ? signalFor(visible) !== key : !editHint(visible,key)) {
+      tell('Der Hinweis bleibt ausgeblendet, bis er wieder zum Entwurf passt.')
+      return
+    }
+    t.hiddenNotes = t.hiddenNotes.filter(item=>item!==key)
+    if (signal) {
+      t.requested = key
+      t.seen = (t.seen || []).filter(id=>id!==key)
+    } else t.showEdits = true
+    redraw()
+    const note = signal ? $('#signalPlace .signalNote') : root.querySelector('[data-key="'+key+'"]')?.closest('label')?.nextElementSibling
+    if (note?.matches('.editHint:not(.proposalNote)')) {
+      note.querySelector('summary').focus()
+      note.scrollIntoView({block:'center'})
+    } else tell('Der frühere Hinweis passt nicht mehr zum aktuellen Entwurf.')
+  }
+  const sectionIcons = {direction:'branch',problem:'search',audience:'chat',outcome:'check',today:'workflow',assumptions:'cards',questions:'inbox',flow:'studio',extra:'file'}
+  function sectionPicker(missing) {
+    if (!missing.length) return ''
+    return `<div class="addSection"><button type="button" class="sectionTrigger" popovertarget="sectionMenu">${glyph('plus')}Abschnitt ergänzen</button>
+      <div id="sectionMenu" popover aria-label="Abschnitt auswählen">${missing.map(([key,label])=>
+        `<button type="button" data-act="addSection:${key}">${glyph(sectionIcons[key])}${label}</button>`).join('')}</div></div>`
+  }
+  function positionSections(menu) {
+    const trigger = menu.previousElementSibling.getBoundingClientRect()
+    const width = Math.min(256,innerWidth-24)
+    const height = Math.min(menu.scrollHeight,innerHeight-32)
+    const below = trigger.bottom + 5
+    const above = trigger.top - height - 5
+    Object.assign(menu.style,{
+      width:width+'px',left:Math.max(12,Math.min(trigger.left,innerWidth-width-12))+'px',
+      top:(below+height<innerHeight-12 ? below : Math.max(12,above))+'px'
+    })
+  }
+  root.addEventListener('toggle', e => {
+    if (e.target.id !== 'sectionMenu' || e.newState !== 'open') return
+    positionSections(e.target)
+    e.target.querySelector('button')?.focus({preventScroll:true})
+  },true)
+  root.addEventListener('keydown',e=>{
+    if (!e.target.closest('#sectionMenu') || !['ArrowUp','ArrowDown','Home','End'].includes(e.key)) return
+    e.preventDefault()
+    const items = [...root.querySelectorAll('#sectionMenu button')]
+    const i = items.indexOf(e.target)
+    items[e.key==='Home'?0:e.key==='End'?items.length-1:(i+items.length+(e.key==='ArrowDown'?1:-1))%items.length].focus()
+  })
+  window.addEventListener('resize',()=>{const menu=$('#sectionMenu:popover-open');if(menu) positionSections(menu)})
   function signalNote(t) {
     const id = signalFor(t)
     if (!id || !(t.requested === id || initiativeOf(t) > 0 || t.deferSignal === id)) return ''
     const s = signals[id]
-    return `<div class="editHint signalNote"><div>${face(t.actor)}<b>${esc(t.speaker)}</b> · ${{conflict:'Zielkonflikt',blind:'Offene Perspektive',alternative:'Alternative'}[s.type]}</div>
-      <strong>${s.title}</strong><p>${s.text}</p>
+    return annotation(t,'signalNote',s.title,`<p>${s.text}</p>
       ${initiativeOf(t) === 2 ? alternatives(id) : ''}
-      ${button('discussSignal',t.deferSignal ? 'Vormerkung aufheben' : t.unsent.trim() ? 'Nach Antwort vertiefen' : 'Im Chat vertiefen','','quiet',false)}${button('dismissSignal','Ausblenden')}</div>`
+      ${button('discussSignal',t.deferSignal ? 'Vormerkung aufheben' : t.unsent.trim() ? 'Nach Antwort vertiefen' : 'Im Chat vertiefen','','quiet',false)}${button('dismissSignal','Ausblenden')}`)
   }
   function finishSignal(t,answer) {
     t.turns.push({q:t.asked,answer,key:'direction'})
@@ -6657,13 +6743,13 @@ const workspace = ((root) => {
     delete t.edits[key]
   }
   function editHint(t,key) {
-    if ((!initiativeOf(t) && !t.showEdits) || !promptsByEdit[key] || !t.values[key]?.trim() || !t.edits?.[key]) return ''
+    if (t.hiddenNotes?.includes(key) || (!initiativeOf(t) && !t.showEdits) || !promptsByEdit[key] || !t.values[key]?.trim() || !t.edits?.[key]) return ''
     const compact = text => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'')
     if (compact(t.values[key]) === compact(t.edits[key]) || t.suggestion?.key === key) return ''
     const queued = t.queued === key
-    return `<div class="editHint"><div>${face(t.actor)}<b>${esc(t.speaker)}</b> ${queued ? 'Nach deiner Antwort' : promptsByEdit[key][0]}</div>
+    return annotation(t,'editNote',queued ? 'Nach deiner Antwort' : promptsByEdit[key][0],`<p>${promptsByEdit[key][1]}</p>
       ${queued ? '' : button('deepen:'+key,'Im Chat vertiefen','','quiet',!!t.deep || !!t.queued || !!t.suggestion || !!t.signal || !!t.deferSignal)}
-      ${button('dismissEdit:'+key,queued ? 'Vormerkung aufheben' : 'Ausblenden')}</div>`
+      ${button('dismissEdit:'+key,queued ? 'Vormerkung aufheben' : 'Ausblenden')}`)
   }
   function updateHint(t,el) {
     const key = el.dataset.key
@@ -6676,10 +6762,10 @@ const workspace = ((root) => {
     const s = t.suggestion
     if (s?.key !== key) return ''
     const label = draftFields.find(([k])=>k===key)[1]
-    return `<div class="editHint proposalNote"><div>${face(t.actor)}<b>${esc(t.speaker)}</b> Vorschlag für „${label}“</div>
+    return annotation(t,'proposalNote','Vorschlag für „'+label+'“',`
       <textarea id="suggestionText" aria-label="Vorschlag bearbeiten" rows="2">${esc(s.text)}</textarea>
       ${button('acceptEdit',t.values[key]?.trim() ? 'Als Ergänzung übernehmen' : 'Übernehmen','','primary',!s.text.trim())}
-      ${button('rejectEdit','Verwerfen')}</div>`
+      ${button('rejectEdit','Verwerfen')}`)
   }
   function finishFollowUp(t,answer) {
     const key = promptsByEdit[t.deep][2]
@@ -6754,7 +6840,11 @@ const workspace = ((root) => {
   const draftFields = [prompts[0], ['direction', 'Richtung'], ...prompts.slice(1), ['extra', 'Ergänzungen']]
   function refreshSignal(t) {
     const box = $('#signalPlace')
-    if (box) box.innerHTML = signalNote(t)
+    if (box) {
+      const open = box.querySelector('details[open]')?.dataset.kind
+      box.innerHTML = signalNote(t)
+      if (open && open===signalFor(t)) box.querySelector('details')?.setAttribute('open','')
+    }
   }
   function interviewOptions(t) {
     return t.signal ? signals[t.signal].choices : t.exploring && !t.deep ? opening(t).choices : []
@@ -6762,15 +6852,15 @@ const workspace = ((root) => {
   function draftDocument(t) {
     const field = ([k,label]) => `<label class="draftPart ${freshSection === k ? 'recentEdit' : ''}"><span>${label}</span>
       <textarea class="summaryField" data-key="${k}" rows="1" placeholder="Ergänzen …">${esc(t.values[k] || '')}</textarea></label>`
-    const missing = draftFields.filter(([k]) => !t.values[k]?.trim() && k !== 'idea')
+    const missing = draftFields.filter(([k]) => !t.values[k]?.trim() && k !== 'idea' && k !== t.newPart)
     return `<aside class="talkSummary"><div class="draftHead"><h2>Feature-Entwurf</h2><small id="saveStatus">${esc(saveLabel())}</small></div>
       <div class="draftPaper"><textarea rows="1" aria-label="Arbeitstitel" placeholder="Titel ergänzen" class="summaryField" data-key="title">${esc(t.values.title || '')}</textarea>
       ${draftFields.map(part => {
         const k = part[0]
-        return (k === 'idea' || t.values[k]?.trim() ? field(part) + editHint(t,k) : '') + proposalNote(t,k)
+        return (k === 'idea' || k === t.newPart || t.values[k]?.trim() ? field(part) + editHint(t,k) : '') + proposalNote(t,k)
       }).join('')}
       <div id="signalPlace">${signalNote(t)}</div>
-      ${missing.length ? '<details class="addSection"><summary>Abschnitt ergänzen</summary>' + missing.map(([k,label])=>button('addSection:'+k,label)).join('') + '</details>' : ''}</div>
+      ${sectionPicker(missing)}${archived(t)}</div>
       <div class="talkFoot stack">${!initiativeOf(t) ? button('checkDraft',t.speaker+' um Einschätzung bitten','','quiet',!!t.deep || !!t.signal || !!t.suggestion || !!t.queued) : ''}${button('reviewResearch','Feature Research starten','','',!t.values.idea?.trim() || !!t.unsent.trim())}
       ${t.outputs.length ? button('studyResult','Zur letzten Research') : ''}</div></aside>`
   }
@@ -7063,17 +7153,22 @@ const workspace = ((root) => {
         return true
       }
       case 'addSection': {
-        const part = draftFields.find(([key]) => key === arg)
-        const menu = root.querySelector('.addSection')
-        menu.open = false
-        menu.querySelector('[data-act="addSection:' + arg + '"]').remove()
-        menu.insertAdjacentHTML('beforebegin','<label class="draftPart"><span>'+part[1]+'</span><textarea rows="1" class="summaryField" data-key="'+arg+'"></textarea></label>')
-        menu.previousElementSibling.querySelector('textarea').focus()
-        if (!menu.querySelector('button')) menu.hidden = true
+        $('#sectionMenu').hidePopover()
+        t.newPart = arg
+        const pane = root.querySelector('.talkSummary')
+        pane.outerHTML = draftDocument(t)
+        delete t.newPart
+        const input = root.querySelector('[data-key="'+arg+'"]')
+        input.focus()
+        input.scrollIntoView({block:'center'})
         return true
       }
+      case 'restoreNote':
+        restoreNote(t,arg)
+        return true
       case 'checkDraft': {
         t.requested = detectSignal(t.values)
+        if (t.hiddenNotes?.includes(t.requested)) t.requested = ""
         t.showEdits = true
         root.querySelectorAll('.draftPart textarea').forEach(el => updateHint(t,el))
         const hint = root.querySelector('.editHint:not(.proposalNote)')
@@ -7093,11 +7188,9 @@ const workspace = ((root) => {
         return true
       }
       case 'dismissSignal':
-        t.seen = [...(t.seen || []),signalFor(t)]
         delete t.deferSignal
         delete t.requested
-        refreshSignal(t)
-        saveTalks()
+        hideNote(t,signalFor(t))
         return true
       case 'discussSignal':
         if (t.deferSignal) delete t.deferSignal
@@ -7110,7 +7203,10 @@ const workspace = ((root) => {
         break
       case 'dismissEdit':
         if (t.queued === arg) delete t.queued
-        else delete t.edits[arg]
+        else {
+          hideNote(t,arg)
+          return true
+        }
         break
       case 'acceptEdit': {
         const {key,text} = t.suggestion
@@ -7289,7 +7385,7 @@ const workspace = ((root) => {
       const key = el.dataset.key
       if (promptsByEdit[key] && t.suggestion?.key !== key) {
         t.edits ??= {}
-        t.edits[key] ??= t.values[key] || ''
+        if (!t.edits[key] && el.defaultValue.trim()) t.edits[key] = el.defaultValue
         if (!el.value.trim() && t.queued === key) delete t.queued
       }
       t.values[key] = el.value
@@ -7313,6 +7409,7 @@ const workspace = ((root) => {
     if (el.dataset.key) {
       if (!initiativeOf(t)) root.querySelectorAll('.editHint:not(.proposalNote):not(.signalNote)').forEach(note=>note.remove())
       updateHint(t,el)
+      if (!el.defaultValue.trim()) el.defaultValue = el.value
       if (t.deferSignal !== detectSignal(t.values)) delete t.deferSignal
       if (t.requested !== detectSignal(t.values)) delete t.requested
       refreshSignal(t)
