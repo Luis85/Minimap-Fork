@@ -22,6 +22,10 @@ export interface WorktreeDiffTarget {
   path: string
 }
 
+/** Ob zwei Ziele denselben Diff meinen. */
+export const sameWorktreeDiff = (a: WorktreeDiffTarget, b: WorktreeDiffTarget): boolean =>
+  a.worktree === b.worktree && a.comparison.kind === b.comparison.kind && a.path === b.path
+
 /**
  * Warum es keinen Diff gibt: `unknown` kein Worktree der Umgebung, `unlisted`
  * die Datei steht nicht (mehr) in der Liste, `unreadable` eine nicht verfolgte

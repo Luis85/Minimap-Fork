@@ -47,7 +47,7 @@ import { useSessionFilters } from '../../stores/session-filters'
 import { sortedSessions } from '../../sessions/session-identity'
 import type { SessionId } from '../../../../shared/brands'
 
-defineProps<{ hidden: boolean; environmentPath: string }>()
+const props = defineProps<{ hidden: boolean; environmentPath: string }>()
 const emit = defineEmits<{
   /** Aus der Ansicht eines Worktrees ins ganze Raster („◀“ in WorktreeTop.vue). */
   /** „Workspace öffnen“ (app-rahmen/43): Die Umgebung setzt den Fokus in ihr Feld. */
@@ -91,7 +91,7 @@ const arranged = computed(() =>
 )
 
 /** Der gezeigte Worktree oder Hauptordner; ohne ihn das ganze Raster (worktree-management/09). */
-const worktreeShown = computed(() => mainView.worktree)
+const worktreeShown = computed(() => mainView.overviewWorktree)
 /** Die Kacheln aller Worktrees, gruppiert; in der Ansicht eines Worktrees immer nach Status: „braucht dich“ zuerst (worktree-management/29). */
 const tiles = computed(() =>
   sortedSessions(arranged.value, worktreeShown.value ? 'default' : filters.group, (tile) => tile.session)
@@ -150,8 +150,9 @@ const noticeEmpty = computed(() => !worktreeShown.value && !tiles.value.length &
 const endedInWorktree = computed(() => (worktreeShown.value ? sessionsIn(store.ended, worktreeShown.value.path) : []))
 
 // Wird der gezeigte Worktree aufgeräumt oder taugt Git nicht mehr, bleibt das ganze Raster.
-watch([() => worktrees.worktrees, () => worktreeShown.value?.path], ([now, path]) => {
-  if (path && worktrees.support !== undefined && !now.some((one) => one.path === path)) {
+// Hinter einem Overlay wartet das, bis die Ansicht wieder zu sehen ist.
+watch([() => worktrees.worktrees, () => worktreeShown.value?.path, () => props.hidden], ([now, path, hidden]) => {
+  if (!hidden && path && worktrees.support !== undefined && !now.some((one) => one.path === path)) {
     void mainView.navigate({ type: 'grid' })
   }
 })

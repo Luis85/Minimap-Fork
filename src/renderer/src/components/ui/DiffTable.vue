@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /**
- * Tabelle der Diff-Hunks in einem Diff-Feld (git/06, I20): alte/neue Zeilennummern,
+ * Tabelle der Diff-Hunks in einem Diff-Feld (git/06, I20), der Git-Leiste wie der
+ * Ansicht eines Worktrees (worktree-management/30): alte/neue Zeilennummern,
  * ＋/− als Zeichen und unsichtbare Beschreibung für Screenreader.
  */
 import type { DiffView } from '../../../../shared/git/diff-lines'

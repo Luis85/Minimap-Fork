@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { single, split, type Content } from '@src/renderer/src/frame/layout'
 import { storable } from '@src/renderer/src/frame/layout-memory'
-import { gitDiffOf } from '@src/renderer/src/frame/main-view'
+import { gitDiffOf, overviewWorktreeOf, worktreeDiffOf } from '@src/renderer/src/frame/main-view'
 import { paneFacts } from '@src/renderer/src/frame/pane-announcement'
 import { paneShowing } from '@src/renderer/src/frame/pane-showing'
 import type { PaneId } from '@src/shared/pane'
@@ -34,5 +34,40 @@ describe('Diff der Git-Leiste als Inhalt eines Feldes (git/06)', () => {
       title: 'x.md',
       status: ''
     })
+  })
+})
+
+describe('Diff aus der Ansicht eines Worktrees als Inhalt eines Feldes (worktree-management/30)', () => {
+  const inWorktree = (path: string, worktree: string | null = '/wt'): Content => ({
+    kind: 'worktreeDiff',
+    target: { worktree, comparison: { kind: 'uncommitted' }, path }
+  })
+
+  it('steht je Worktree, Vergleich und Datei höchstens einmal und wird nicht gemerkt', () => {
+    const layout = single('p1' as PaneId, inWorktree('docs/x.md'))
+    expect(paneShowing(layout, inWorktree('docs/x.md'))?.id).toBe('p1')
+    expect(paneShowing(layout, inWorktree('docs/x.md', null))).toBeUndefined()
+    expect(
+      paneShowing(layout, {
+        kind: 'worktreeDiff',
+        target: { worktree: '/wt', comparison: { kind: 'branch' }, path: 'docs/x.md' }
+      })
+    ).toBeUndefined()
+    expect(storable(inWorktree('docs/x.md'))).toBe(false)
+    expect(worktreeDiffOf(inWorktree('docs/x.md'))?.target.path).toBe('docs/x.md')
+    expect(worktreeDiffOf(working)).toBeUndefined()
+    const none = () => ({ title: '', status: '' })
+    expect(paneFacts(inWorktree('docs/x.md'), { session: none, shell: none, worktree: () => '' }, 'leer').title).toBe(
+      'x.md'
+    )
+  })
+
+  it('unter einem Overlay bleibt die Ansicht des Worktrees die der Übersicht', () => {
+    const worktree = { kind: 'worktree' as const, path: null }
+    const layout = single('p1' as PaneId, inWorktree('x.md'))
+    expect(overviewWorktreeOf(worktree)).toEqual({ path: null })
+    expect(overviewWorktreeOf({ kind: 'detail', layout, under: worktree })).toEqual({ path: null })
+    expect(overviewWorktreeOf({ kind: 'detail', layout })).toBeUndefined()
+    expect(overviewWorktreeOf({ kind: 'grid' })).toBeUndefined()
   })
 })

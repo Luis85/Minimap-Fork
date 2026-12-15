@@ -128,7 +128,7 @@ describe('Ansicht eines Worktrees: was passiert ist (worktree-management/16)', (
 
   it('Programmcode neben dem Ordner öffnet nur lesend in einem Feld, nie mit dem System; eine gelöschte ist kein Knopf', async () => {
     const { wrapper, api } = await open(() => details())
-    const rows = wrapper.findAll('.file-row')
+    const rows = wrapper.findAll('.file-row .path')
     expect(rows.map((row) => row.element.tagName)).toEqual(['BUTTON', 'SPAN', 'BUTTON'])
     const opened = vi.spyOn(useViewStore(), 'open').mockResolvedValue(true)
     await rows[0]!.trigger('click')
@@ -139,9 +139,56 @@ describe('Ansicht eines Worktrees: was passiert ist (worktree-management/16)', (
 
   it('im Hauptordner öffnet ein Klick die Vorschau', async () => {
     const { wrapper } = await open(() => details(), { path: null, views: [] })
-    const showFile = vi.spyOn(useViewStore(), 'showFile').mockResolvedValue()
-    await wrapper.get('button.file-row').trigger('click')
-    expect(showFile).toHaveBeenCalledWith('neu.txt')
+    const opened = vi.spyOn(useViewStore(), 'open').mockResolvedValue(true)
+    await wrapper.get('.file-row button.path').trigger('click')
+    expect(opened).toHaveBeenCalledWith({ kind: 'file', path: 'neu.txt' })
+  })
+
+  it('± hinter dem Namen öffnet den Diff statt der Datei, auch bei einer gelöschten (worktree-management/30)', async () => {
+    const { wrapper } = await open(() => details())
+    const overlay = vi.spyOn(useViewStore(), 'showOverlay').mockResolvedValue(false)
+    const opened = vi.spyOn(useViewStore(), 'open')
+    const buttons = wrapper.findAll('.diff-button')
+    expect(buttons.map((one) => one.attributes('aria-label'))).toEqual([
+      'Diff von src/karte.ts',
+      'Diff von weg.txt',
+      'Diff von neu.txt'
+    ])
+    await buttons[1]!.trigger('click')
+    expect(overlay).toHaveBeenCalledWith({
+      kind: 'worktreeDiff',
+      target: { worktree: PATH, comparison: { kind: 'branch' }, path: 'weg.txt' }
+    })
+    expect(opened).not.toHaveBeenCalled()
+    expect(wrapper.findAll('.file-row.gone .path').map((one) => one.text())).toEqual(['weg.txt'])
+    expect(wrapper.get('.file-row.gone .word').text()).toBe('gelöscht')
+  })
+
+  it('„Dateien filtern“ je Liste: „n von m“, „Keine Treffer“, über alle Einträge (worktree-management/30)', async () => {
+    const many = Array.from({ length: 25 }, (_, index) => ({
+      path: `f${index}.txt`,
+      from: index === 24 ? 'Alt.md' : null,
+      change: 'renamed' as const,
+      added: 1,
+      deleted: 0
+    }))
+    const { wrapper } = await open(() => details({ files: many, fileCount: 25, uncommitted: [] }))
+    const [files, uncommitted] = wrapper.findAll('.worktree-files')
+    expect(uncommitted!.find('input').exists()).toBe(false)
+    const field = files!.get('input[type="search"]')
+    expect(field.attributes('placeholder')).toBe('Dateien filtern')
+    expect(field.attributes('aria-label')).toBe('Geänderte Dateien filtern')
+    await field.setValue('alt')
+    expect(files!.findAll('.file-row')).toHaveLength(1)
+    expect(files!.get('.count').text()).toBe('1 von 25')
+    expect(files!.find('.more').exists()).toBe(false)
+    await field.setValue('fehlt')
+    expect(files!.get('.count').text()).toBe('0 von 25')
+    expect(files!.get('.empty').text()).toBe('Keine Treffer')
+    // Ohne Treffer bleibt der Abschnitt offen und das Feld erreichbar.
+    expect(files!.get('.section-toggle').attributes('aria-expanded')).toBe('true')
+    await field.setValue('')
+    expect(files!.get('.count').text()).toBe('25')
   })
 
   it('lange Listen zeigen „und n weitere“, ein Klick klappt sie auf', async () => {

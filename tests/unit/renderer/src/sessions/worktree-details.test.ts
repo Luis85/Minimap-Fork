@@ -4,6 +4,7 @@ import {
   cappedList,
   committedRows,
   fileTarget,
+  filteredRows,
   headFacts,
   shortHash,
   uncommittedRows
@@ -82,6 +83,43 @@ describe('Zeilen der Dateien', () => {
       ['nicht verfolgt', '', undefined],
       ['Konflikt', '', undefined]
     ])
+  })
+})
+
+describe('Diff und Filter der Dateien (worktree-management/30)', () => {
+  const place = { environmentPath: '/repo', worktree: '/wt', platform: 'posix' as const }
+  const rows = committedRows(
+    [
+      { path: 'src/Karte.ts', from: 'src/plan.ts', change: 'renamed', added: 1, deleted: 2 },
+      { path: 'weg.md', from: null, change: 'deleted', added: 0, deleted: 1 }
+    ],
+    place
+  )
+
+  it('jede Zeile nennt ihren Diff je Liste; nur ein ganz neuer Ordner hat keinen', () => {
+    expect(rows.map(({ diff, gone }) => [diff, gone])).toEqual([
+      [{ worktree: '/wt', comparison: { kind: 'branch' }, path: 'src/Karte.ts' }, false],
+      [{ worktree: '/wt', comparison: { kind: 'branch' }, path: 'weg.md' }, true]
+    ])
+    const open = uncommittedRows(
+      [
+        { path: 'a.txt', from: null, change: 'untracked', staging: 'unstaged' },
+        { path: 'neu/', from: null, change: 'untracked', staging: 'unstaged' }
+      ],
+      place
+    )
+    expect(open.map(({ diff }) => diff)).toEqual([
+      { worktree: '/wt', comparison: { kind: 'uncommitted' }, path: 'a.txt' },
+      undefined
+    ])
+  })
+
+  it('der Filter sucht in Pfad und altem Pfad, ohne Groß und Klein', () => {
+    const found = (query: string) => filteredRows(rows, query).map(({ path }) => path)
+    expect(found(' KARTE ')).toEqual(['src/Karte.ts'])
+    expect(found('plan')).toEqual(['src/Karte.ts'])
+    expect(found('')).toHaveLength(2)
+    expect(found('fehlt')).toEqual([])
   })
 })
 

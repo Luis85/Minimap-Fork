@@ -16,6 +16,7 @@ import MaximizeButton from '../frame/MaximizeButton.vue'
 import PaneCloseButton from '../frame/PaneCloseButton.vue'
 import FileGlyph from '../explorer/FileGlyph.vue'
 import SplitSessionButton from '../sessions/SplitSessionButton.vue'
+import WorktreeDiffButton from '../sessions/WorktreeDiffButton.vue'
 import FilePreviewModes from './FilePreviewModes.vue'
 import FilePaneMenu from './FilePaneMenu.vue'
 
@@ -129,6 +130,7 @@ onBeforeUnmount(() => {
           </svg>
         </button>
         <template v-if="!focused">
+          <WorktreeDiffButton :path="path" />
           <SplitSessionButton class="split-action" :pane="pane" />
           <MaximizeButton :pane="pane" />
           <div v-if="markdown" class="compact-pane"><PaneMenu :pane="pane" icon="panel" /></div>

@@ -31,13 +31,14 @@ export type Resolve = (content: Content) => Content | undefined
 
 /**
  * Was gemerkt wird: alles außer leeren Feldern, Worktree-Kopien, Dateien eines
- * Worktrees (keine Datei der Umgebung) und Diffs der Git-Leiste (git/06).
+ * Worktrees (keine Datei der Umgebung) und Diffs (git/06, worktree-management/30).
  */
 export const storable = (content: Content | undefined): content is StoredContent =>
   content !== undefined &&
   content.kind !== 'ticketCopy' &&
   content.kind !== 'worktreeFile' &&
   content.kind !== 'gitDiff' &&
+  content.kind !== 'worktreeDiff' &&
   content.kind !== 'gitRemoteBranches' &&
   content.kind !== 'workflowRun'
 
@@ -187,6 +188,7 @@ export function resolveWith(
       content.kind === 'ticketCopy' ||
       content.kind === 'worktreeFile' ||
       content.kind === 'gitDiff' ||
+      content.kind === 'worktreeDiff' ||
       content.kind === 'gitRemoteBranches' ||
       content.kind === 'workflowRun'
     )
