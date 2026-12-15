@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 22: Nacharbeitsauftrag aus der Prüfung zusammenstellen
 
 **What to build:** Den Rückgabedialog um eine bearbeitbare Zusammenstellung aus Beanstandungen, Bugverweisen, Belegen und Notizen erweitern.
@@ -23,3 +27,4 @@ Plan: [Prüfen und Abnehmen](../spec.md), Q19, Q22, Q24, Q32, Q51, Q67, Q73, Q76
 ## Comments
 
 - 2026-12-15 · Übergabe an den Autopilot nach Nutzerfreigabe. Die Blocker gelten bis zum Abschluss im Hauptordner.
+- 2026-12-15 · b5e8c2c84, 562632f93, 0172b8ecb, ac7c59c2d · gebaut in Welle 12, Prüfung am Ende.
