@@ -19,7 +19,7 @@ import { useOverlayPane } from '../../composables/use-overlay-pane'
 import { useUnchangedLooks, useWorktreeReports } from '../../composables/use-worktree-details'
 import { reportError } from '../../errors/report-error'
 import { activePaneOf } from '../../frame/main-view'
-import { comparisonLabel, fileTarget } from '../../sessions/worktree-details'
+import { comparisonLabel, fileTarget, placeOf } from '../../sessions/worktree-details'
 import { useEnvironmentStore } from '../../stores/environment'
 import { useViewStore } from '../../stores/view'
 import { useWorktreeFilesStore } from '../../stores/worktree-files'
@@ -73,7 +73,10 @@ const file = computed(() => {
   const folder = environment.environment?.path
   const change = answer.value?.change
   if (folder === undefined || change === undefined) return undefined
-  return fileTarget(folder, props.target.worktree, { path: props.target.path, change }, pathPlatformFor(api.host.id))
+  return fileTarget(placeOf(folder, props.target.worktree, pathPlatformFor(api.host.id)), {
+    path: props.target.path,
+    change
+  })
 })
 
 function back(): void {

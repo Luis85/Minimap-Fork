@@ -6,10 +6,10 @@
  * (WorktreeFileRow.vue). Kommt man aus dem Diff einer Datei zurück, hat sie den Fokus.
  */
 import { computed, ref, useTemplateRef, type ComponentPublicInstance } from 'vue'
-import { sameWorktreeDiff } from '../../../../shared/git/worktree-diff'
+import type { WorktreeComparison } from '../../../../shared/git/worktree-diff'
 import { useMessages } from '../../composables/use-i18n'
 import { useReturnFocus } from '../../composables/use-return-focus'
-import { filteredRows, SHOWN_FILES, type FileRow } from '../../sessions/worktree-details'
+import { filteredFiles, SHOWN_FILES, type ListedFile, type Place } from '../../sessions/worktree-details'
 import { useWorktreeFilesStore } from '../../stores/worktree-files'
 import WorktreeFileRow from './WorktreeFileRow.vue'
 import WorktreeListSection from './WorktreeListSection.vue'
@@ -18,7 +18,8 @@ const props = defineProps<{
   section: 'files' | 'uncommitted'
   heading: string
   /** `undefined`: Git sagte dazu nichts Lesbares. */
-  rows: FileRow[] | undefined
+  list: readonly ListedFile[] | undefined
+  place: Place
   /** Wie viele es insgesamt sind, auch über der Grenze des Hauptprozesses. */
   total: number
   /** Die Ansicht ist verborgen, etwa hinter dem Diff. */
@@ -32,7 +33,8 @@ const root = useTemplateRef<ComponentPublicInstance>('root')
 const limit = ref(SHOWN_FILES)
 
 const filtering = computed(() => files.filters[props.section].trim() !== '')
-const shown = computed(() => props.rows && filteredRows(props.rows, files.filters[props.section]))
+const shown = computed(() => props.list && filteredFiles(props.list, files.filters[props.section]))
+const comparison = computed<WorktreeComparison>(() => ({ kind: props.section === 'files' ? 'branch' : 'uncommitted' }))
 
 /** Esc leert zuerst das Feld; erst im leeren geht Esc weiter, etwa an den Statusfilter der Sessions. */
 function clearFilter(event: KeyboardEvent): void {
@@ -45,7 +47,10 @@ function clearFilter(event: KeyboardEvent): void {
 useReturnFocus({
   root: () => root.value?.$el,
   hidden: () => props.hidden,
-  owns: (target) => !!props.rows?.some(({ diff }) => diff && sameWorktreeDiff(diff, target)),
+  owns: ({ worktree, comparison: { kind }, path }) =>
+    worktree === props.place.worktree &&
+    kind === comparison.value.kind &&
+    !!props.list?.some((file) => file.path === path),
   rows: () => shown.value ?? [],
   limit,
   fallback: (element) => [element.querySelector<HTMLElement>('.section-toggle')]
@@ -65,7 +70,7 @@ useReturnFocus({
     :empty="filtering ? words.noMatches : words.noChanges"
   >
     <template v-if="filtering && shown" #count>{{ words.matches(shown.length, total) }}</template>
-    <template v-if="rows?.length" #filter>
+    <template v-if="list?.length" #filter>
       <span class="search-field">
         <input
           v-model="files.filters[section]"
@@ -77,8 +82,8 @@ useReturnFocus({
         />
       </span>
     </template>
-    <template #item="{ item: row }">
-      <WorktreeFileRow :row="row" />
+    <template #item="{ item: file }">
+      <WorktreeFileRow :file="file" :place="place" :comparison="comparison" />
     </template>
   </WorktreeListSection>
 </template>

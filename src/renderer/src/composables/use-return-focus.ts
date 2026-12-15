@@ -1,6 +1,6 @@
 import { computed, nextTick, watch, type Ref } from 'vue'
 import type { WorktreeDiffTarget } from '../../../shared/git/worktree-diff'
-import { MORE_ROWS, type FileRow } from '../sessions/worktree-details'
+import { MORE_ROWS, type ListedFile } from '../sessions/worktree-details'
 import { useWorktreeFilesStore } from '../stores/worktree-files'
 
 /** Eine Liste von Dateien (`.file-row`), wie `useReturnFocus` sie braucht. */
@@ -10,7 +10,8 @@ interface ReturnList {
   hidden: () => boolean
   /** Ob der Diff aus dieser Liste kam. */
   owns: (target: WorktreeDiffTarget) => boolean
-  rows: () => readonly FileRow[]
+  /** Alle Dateien der Liste in der Folge ihrer Zeilen, auch die hinter `limit`. */
+  rows: () => readonly ListedFile[]
   /** So viele Zeilen zeigt die Liste; steht die Datei dahinter, wächst sie. */
   limit: Ref<number>
   /** Wohin der Fokus geht, wenn die Datei nicht zu sehen ist: das erste, das ihn nimmt. */
