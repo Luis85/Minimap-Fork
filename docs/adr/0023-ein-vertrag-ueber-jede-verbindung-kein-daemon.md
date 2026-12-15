@@ -79,3 +79,15 @@ PR #49 braucht davon genau eines: Die Haupt-Teile der Nutzer-Erweiterungen laufe
 - Q16 Spike technik/210 ruht; technik/211 wartet auf technik/209. Kein TCP im ausgelieferten Build.
 - Q22 Reihenfolge: erweiterungen/02 → technik/205 → 206 → erweiterungen/03–05 → technik/207 → 208 → erweiterungen/12; Tray daneben.
 - Q23 Sichtbarkeit eines Tokens für Agenten, Gleichheit von `build` zwischen CLI und Kern und alles zum Socket bleiben offen in technik/209.
+
+## Nachtrag vom 16. Dezember 2026: Gateway des Studios, weitere Entscheidungen
+
+**Korrektur.** Der Abschnitt „Auth“ ging davon aus, dass Minimap keinen Weg von außen hat. Das stimmt nicht: Das Design-Studio betreibt eine Pipe mit einem Token je Start und Grant (Umgebung, Arbeitsordner, Session, Einlösefrist), das eine Verbindung einmal einlöst; danach ist die Verbindung die Berechtigung, Abweisungen haben einen Grund aus `STUDIO_REFUSALS` (`src/main/studio/tool-gateway.ts`, design-studio/24). Darüber sprechen MCP-Werkzeuge in Claude-Sessions mit der App. **Entscheidung (Q45):** technik/211 baut auf diesem Muster auf, statt ein zweites zu erfinden; ob es ein gemeinsamer Listener wird, entscheidet technik/209.
+
+**Im selben Grilling entschieden, an anderer Stelle festgehalten:**
+
+- Q24–Q31 Systemmonitor: [`.scratch/systemmonitor/spec.md`](../../.scratch/systemmonitor/spec.md).
+- Q29, Q32–Q35 12-Factor: [docs/twelve-factor.md](../twelve-factor.md).
+- Q37–Q42 Ein Terminal-Modell: [ADR 0025](0025-ein-terminal-modell.md).
+- Q44 Reihenfolge: Tray, terminal/73 und technik/212–213 sofort; dann das Terminal-Modell (terminal/74, 76, 77, 78, 79, daneben 75 unter Windows); der Systemmonitor auf `tree()`; technik/205 erst nach terminal/77 und PR #49; technik/214–215 nach dem Terminal-Modell.
+

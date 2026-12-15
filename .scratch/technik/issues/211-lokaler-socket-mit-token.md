@@ -21,3 +21,5 @@ Plan: [Kern und Client](../specs/kern-und-client.md), [ADR 0023](../../../docs/a
 ## Comments
 
 Risiko: Sicherheit. Ein Socket unter den App-Daten erreichen auch Agenten desselben Nutzers; darum Token zusätzlich zu den Dateirechten. Vor dem Bau `security-review`.
+
+2026-12-16: Auf dem Muster des Gateways des Studios aufbauen (`src/main/studio/tool-gateway.ts`, ADR 0023 Nachtrag, Q45): Token je Start mit Grant, einmal eingelöst, danach die Verbindung als Berechtigung.

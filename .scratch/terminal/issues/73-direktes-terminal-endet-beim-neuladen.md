@@ -1,0 +1,33 @@
+# 73: Bug: Direktes Terminal endet beim Neuladen des Fensters
+
+**What to build:** Lädt ein Fenster neu (oder stürzt seine Seite ab), beendet `detachWindow` jedes angehängte Terminal außer Shells; bei einem direkten Terminal (Codex, Gemini) ist die PTY der Agent selbst, der laufende Lauf endet vermutlich.
+
+**Type:** bug
+
+**Status:** ready-for-agent
+
+Plan: [Ein Terminal-Modell](../specs/ein-terminal-modell.md), [ADR 0025](../../../docs/adr/0025-ein-terminal-modell.md).
+
+## Was passiert
+
+Lädt ein Fenster neu (oder stürzt seine Seite ab), beendet `detachWindow` jedes angehängte Terminal außer Shells; bei einem direkten Terminal (Codex, Gemini) ist die PTY der Agent selbst, der laufende Lauf endet vermutlich.
+
+## Was passieren sollte
+
+Das direkte Terminal wird gehalten wie eine Shell (Frist `RECONNECT_WITHIN_MS`) und hängt sich an die neue Seite; der Agent läuft weiter.
+
+## Schritte zum Nachstellen
+
+1. Eine Session mit Codex oder Gemini direkt starten und einen längeren Auftrag geben.
+2. Das Fenster neu laden (Strg+R im Entwicklungsbuild).
+3. Beobachten, ob der Prozess des Agenten noch läuft.
+
+## Abnahmekriterien
+
+- [ ] Ein Test stellt den Abbruch nach (Fall in `fixtures/terminal-lifecycle/cases.json` und, wenn möglich, E2E mit einem Ersatz-Anbieter) und scheitert vor der Änderung.
+- [ ] Nach der Änderung wird ein direktes Terminal beim Neuladen gehalten; ohne neue Seite innerhalb der Frist endet es wie eine Shell.
+- [ ] Die Schritte zeigen den Fehler nicht mehr.
+
+## Comments
+
+Aus dem Code gelesen am 2026-12-16 (`detachWindow` in `src/shared/terminal/terminal-lifecycle.ts`), noch nicht nachgestellt. Der Puffer für das Bild nach dem Neuladen kommt mit 78; hier reicht, dass der Prozess lebt.
