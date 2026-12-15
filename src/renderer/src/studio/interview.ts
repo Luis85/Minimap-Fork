@@ -52,7 +52,14 @@ export function respond(t: Interview, text: string): void {
   t.turns.push({ role: 'user', text })
   t.unsent = ''
   if (t.deep) {
-    t.suggestion = { key: t.deep.key, text }
+    const targets: Partial<Record<InterviewKey, InterviewKey>> = {
+      audience: 'outcome',
+      problem: 'today',
+      direction: 'flow',
+      assumptions: 'questions'
+    }
+    const key = t.deep.kind === 'change' ? (targets[t.deep.key] ?? t.deep.key) : 'direction'
+    t.suggestion = { key, text }
     t.deep = null
     return
   }
