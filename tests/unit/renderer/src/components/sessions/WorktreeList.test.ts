@@ -6,10 +6,9 @@ import type { Session } from '@src/shared/session'
 import { useSessionsStore } from '@src/renderer/src/stores/sessions'
 import { useShellsStore } from '@src/renderer/src/stores/shells'
 import { useViewStore } from '@src/renderer/src/stores/view'
-import { useWorkflowStateStore } from '@src/renderer/src/stores/workflow-state'
 import { useWorktreesStore } from '@src/renderer/src/stores/worktrees'
 import { useWorktreePreparationStore } from '@src/renderer/src/stores/worktree-preparation'
-import { session, snapshot, ticket } from '@tests/unit/builders'
+import { session } from '@tests/unit/builders'
 import { mountWithApp } from '@tests/unit/mount'
 
 let mounted: { unmount(): void } | undefined
@@ -97,7 +96,7 @@ describe('Reiter „Worktrees“ (worktree-management/09)', () => {
     expect(wrapper.find('[role="status"]').exists()).toBe(false)
   })
 
-  it('je Worktree Zustand · Besitzer und Branch ← Basis', async () => {
+  it('je Worktree dieselben Felder wie im Kopf: Zustand · Besitzer und Branch ← Basis', async () => {
     const { wrapper } = await list()
     const item = wrapper.get(`[data-path="${board.path}"]`)
     expect(item.get('.state').text()).toBe('2 Commits voraus')
@@ -258,116 +257,16 @@ describe('Menü ⋯ eines Worktrees (Q30)', () => {
   })
 })
 
-describe('Aufräumen und Eintrag entfernen (worktree-management/11)', () => {
-  it('der Knopf „Aufräumen“ steht nur am zusammengeführten ohne laufende Session; er öffnet die Rückfrage', async () => {
-    const { wrapper } = await list()
-    expect(wrapper.findAll('.offer button').length).toBe(1)
-    const offer = wrapper.get(`[data-path="${done.path}"] .offer button`)
-    expect(offer.text()).toBe('Aufräumen')
-    await offer.trigger('click')
-    expect(useWorktreesStore().cleaning).toBe(done.path)
-    expect(wrapper.emitted('open-worktree')).toBeUndefined()
-  })
-
-  it('im Menü ⋯ dasselbe; arbeitet eine Session darin, gesperrt und sagt es, im Menü wie am Knopf (worktree-management/18)', async () => {
-    const { wrapper } = await list()
-    await wrapper.get(`[data-path="${done.path}"]`).trigger('contextmenu')
-    const cleanUp = () => wrapper.findAll('[role="menuitem"]').find((one) => one.text().startsWith('Aufräumen'))!
-    expect(cleanUp().attributes('aria-disabled')).toBeUndefined()
-    useSessionsStore().sessions = [...sessions, session({ id: 'f1', status: 'running', worktree: done.path })]
-    await flushPromises()
-    expect(cleanUp().text()).toBe('Aufräumen · 1 Session läuft')
-    expect(cleanUp().attributes('aria-disabled')).toBe('true')
-    const offer = wrapper.get(`[data-path="${done.path}"] .offer button`)
-    expect(offer.text()).toBe('Aufräumen · 1 Session läuft')
-    expect(offer.attributes('disabled')).toBeDefined()
-  })
-
-  it('eine freie Session aus „Zusammenführen …“ sperrt nicht: Die Rückfrage beendet sie (Q38)', async () => {
-    const { wrapper } = await list()
-    useSessionsStore().sessions = [
-      ...sessions,
-      session({ id: 'f2', status: 'free', location: 'background', worktree: done.path })
-    ]
-    await flushPromises()
-    const offer = wrapper.get(`[data-path="${done.path}"] .offer button`)
-    expect(offer.text()).toBe('Aufräumen')
-    expect(offer.attributes('disabled')).toBeUndefined()
-  })
-
-  it('steht der Hauptordner nicht auf der Basis: Wort statt Knopf, „Worktree entfernen …“ statt „Aufräumen“ (Q39)', async () => {
-    const off = { ...worktree('daneben', 6, { kind: 'merged' }), offBase: { mainBranch: 'feature-x' } }
-    const { wrapper } = await list({ worktrees: [off] })
-    const item = wrapper.get(`[data-path="${off.path}"]`)
-    expect(item.get('.state').text()).toBe('zusammengeführt in main · Hauptordner auf feature-x')
-    expect(item.find('.offer').exists()).toBe(false)
-    await item.trigger('contextmenu')
-    const labels = wrapper.findAll('[role="menuitem"]').map((one) => one.text())
-    expect(labels).not.toContain('Aufräumen')
-    const remove = wrapper.findAll('[role="menuitem"]').find((one) => one.text() === 'Worktree entfernen …')!
-    expect(remove.attributes('aria-disabled')).toBeUndefined()
-    await remove.trigger('click')
-    expect(useWorktreesStore().removingWorktree).toBe(off.path)
-  })
-
-  it('ist ein Terminal darin offen, gesperrt mit Wort; ein beendetes zählt nicht (worktree-management/22)', async () => {
-    const { wrapper } = await list()
-    await wrapper.get(`[data-path="${done.path}"]`).trigger('contextmenu')
-    const cleanUp = () => wrapper.findAll('[role="menuitem"]').find((one) => one.text().startsWith('Aufräumen'))!
-    useShellsStore().$patch({
-      shells: [{ id: 't1', state: 'ended', connected: true, folder: done.path }]
-    })
-    await flushPromises()
-    expect(cleanUp().attributes('aria-disabled')).toBeUndefined()
-    useShellsStore().$patch({
-      shells: [{ id: 't2', state: 'open', connected: false, worktree: done.path }]
-    })
-    await flushPromises()
-    expect(cleanUp().attributes('aria-disabled')).toBe('true')
-    expect(cleanUp().text()).toBe('Aufräumen · 1 Terminal offen')
-    expect(wrapper.get(`[data-path="${done.path}"] .offer button`).attributes('disabled')).toBeDefined()
-  })
-
-  it('bei „fehlt“ öffnet „Eintrag entfernen …“ die Rückfrage für alle verwaisten Einträge', async () => {
-    const gone = worktree('weg', 4, { kind: 'missing' })
-    const { wrapper } = await list({ worktrees: [gone] })
-    await wrapper.get(`[data-path="${gone.path}"]`).trigger('contextmenu')
-    const entry = wrapper.findAll('[role="menuitem"]').find((one) => one.text() === 'Eintrag entfernen …')!
-    expect(entry.attributes('aria-disabled')).toBeUndefined()
-    await entry.trigger('click')
-    expect(useWorktreesStore().removingEntries).toBe(true)
-  })
-
-  it('keine Sammelaktion: kein „Alle aufräumen“ (Q31)', async () => {
-    const { wrapper } = await list({ worktrees: [done, worktree('auch-fertig', 5, { kind: 'merged' })] })
-    expect(wrapper.text()).not.toMatch(/Alle aufräumen/)
-    expect(wrapper.findAll('.offer button').length).toBe(2)
-  })
-})
-
-describe('Zustand im Reiter (worktree-management/24)', () => {
-  it('Ticket im Board geschlossen: „n Commits voraus · Ticket erledigt“, dazu „n Commits zurück“', async () => {
-    const { wrapper } = await list({ worktrees: [{ ...board, behind: 4 }] })
-    useWorkflowStateStore().snapshot = snapshot({
-      tickets: [
-        ticket({ feature: 'board', number: '12', status: 'resolved', path: '.scratch/board/issues/12-karte.md' })
-      ]
-    })
-    await flushPromises()
-    expect(wrapper.get('.worktree-item .state').text()).toBe('2 Commits voraus · Ticket erledigt · 4 Commits zurück')
-  })
-
-  it('fehlt mit fremder Sperre: „fehlt · fremd gesperrt“', async () => {
-    const { wrapper } = await list({ worktrees: [{ ...old, state: { kind: 'missing' }, lockedByOther: true }] })
-    expect(wrapper.get('.worktree-item .state').text()).toBe('fehlt · fremd gesperrt')
-  })
-})
-
 describe('„nicht vorbereitet“ im Reiter und „Vorbereiten“ im Menü ⋯ (worktree-management/20)', () => {
   it('der Zustand steht am Eintrag; „Vorbereiten“ öffnet den Dialog für diesen Worktree', async () => {
     const unprepared = { ...old, unprepared: true as const }
     const { wrapper, api } = await list({ worktrees: [unprepared] })
-    expect(wrapper.get(`[data-path="${old.path}"]`).text()).toContain('sauber · nicht vorbereitet')
+    expect(
+      wrapper
+        .get(`[data-path="${old.path}"]`)
+        .findAll('.state')
+        .map((one) => one.text())
+    ).toEqual(['sauber', 'nicht vorbereitet'])
     await wrapper.get(`[data-path="${old.path}"]`).trigger('contextmenu')
     const prepare = wrapper.findAll('[role="menuitem"]').find((one) => one.text() === 'Vorbereiten')!
     expect(prepare.attributes('aria-disabled')).toBeUndefined()

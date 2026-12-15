@@ -1,7 +1,9 @@
 <script setup lang="ts">
 /**
  * Ein Worktree im Reiter „Worktrees“ (worktree-management/09, Runde 3, wie im
- * Clickdummy): Name mit ⋯, Zustand · Besitzer, `Branch ← Basis`, höchstens zwei
+ * Clickdummy): Name mit ⋯, dann dieselben Felder in derselben Reihenfolge wie im
+ * Kopf der Ansicht (worktree-management/32): Faktenwörter · Besitzer,
+ * `Branch ← Basis`, der Schritt als Wort, kein Knopf. Darunter höchstens zwei
  * Sessions wie Zeilen im Session-Baum (Statuswort als Tooltip und im
  * zugänglichen Namen, Q32) und „+n“, das die Ansicht öffnet. Den Fokus, die
  * Pfeiltasten und das Menü führt WorktreeList.vue; Knöpfe darin sind nur für
@@ -13,8 +15,8 @@ import type { TicketProgress } from '../../../../shared/git/worktree-preselect'
 import type { Session } from '../../../../shared/session'
 import { useMessages } from '../../composables/use-i18n'
 import { sessionStatusWord, statusClass, titleOf } from '../../sessions/status'
-import { worktreeStateText } from '../../sessions/worktree-facts'
-import { withHeld } from '../../sessions/worktree-offers'
+import { worktreeFactWords, worktreeStateText } from '../../sessions/worktree-facts'
+import type { WorktreeActions } from '../../sessions/worktree-offers'
 import { ownerParts, sessionPreview } from '../../sessions/worktree-list'
 import AppIcon from '../ui/AppIcon.vue'
 
@@ -28,10 +30,8 @@ const props = defineProps<{
   active: boolean
   /** Seine Ansicht ist offen. */
   current: boolean
-  /** Der Knopf „Aufräumen“ steht da (Q17, worktree-management/11). */
-  offerCleanUp: boolean
-  /** Was Aufräumen sperrt, als Wort: Dann steht der Knopf gesperrt mit „Aufräumen · 1 Session läuft“ (worktree-management/18). */
-  cleanUpHeld?: string
+  /** Der Schritt, gesperrt mit dem Wort, warum: „Aufräumen · 1 Session läuft“; fehlt er, ist keiner dran (Q45). */
+  step: WorktreeActions['step']
   /** Wie weit sein Ticket im Board ist (worktree-management/28). */
   ticket?: TicketProgress | undefined
 }>()
@@ -39,13 +39,12 @@ const emit = defineEmits<{
   open: []
   'open-session': [session: Session]
   menu: [x: number, y: number, opener: HTMLElement]
-  'clean-up': []
 }>()
 
 const t = useMessages()
 
 const name = computed(() => worktreeName(props.worktree.path))
-const state = computed(() => worktreeStateText(props.worktree, props.ticket))
+const facts = computed(() => worktreeFactWords(props.worktree, props.ticket))
 const owner = computed(() => ownerParts(props.worktree.owner, props.featureTitle))
 const ownerText = computed(() =>
   owner.value
@@ -55,15 +54,15 @@ const ownerText = computed(() =>
 const branch = computed(() => props.worktree.branch ?? '')
 const base = computed(() => props.worktree.base ?? '')
 const preview = computed(() => sessionPreview(props.sessions))
-/** Der Knopf „Aufräumen“: angeboten oder gesperrt mit dem Wort, warum (worktree-management/18); sonst keiner. */
-const offer = computed(() =>
-  props.offerCleanUp || props.cleanUpHeld
-    ? { label: withHeld(t.value.sidebar.worktreeList.cleanUp, props.cleanUpHeld ?? ''), held: !props.offerCleanUp }
-    : undefined
-)
-/** Vorgelesen: Name, Zustand, Besitzer und Branch, wie das Auge sie liest. */
+/** Vorgelesen: Name, Zustand, Besitzer, Branch und Schritt, wie das Auge sie liest. */
 const label = computed(() =>
-  [name.value, state.value, ownerText.value, base.value ? `${branch.value} ← ${base.value}` : branch.value]
+  [
+    name.value,
+    worktreeStateText(props.worktree, props.ticket),
+    ownerText.value,
+    base.value ? `${branch.value} ← ${base.value}` : branch.value,
+    props.step?.label
+  ]
     .filter(Boolean)
     .join(', ')
 )
@@ -109,11 +108,11 @@ function menuFromPointer(event: MouseEvent): void {
         <AppIcon name="more" />
       </button>
     </div>
-    <div class="line">
-      <template v-if="state">
-        <span class="state" :class="{ missing: worktree.state?.kind === 'missing' }">{{ state }}</span>
+    <div class="line facts">
+      <span v-for="fact in facts" :key="fact.kind" class="fact">
+        <span class="state" :class="{ missing: fact.kind === 'missing' }">{{ fact.text }}</span>
         <span class="separator" aria-hidden="true">·</span>
-      </template>
+      </span>
       <span class="owner">
         {{ owner?.feature ?? ownerText }}
         <span v-if="owner?.number" class="number">{{ owner.number }}</span>
@@ -122,6 +121,10 @@ function menuFromPointer(event: MouseEvent): void {
     <div v-if="branch" class="line branch" :title="base ? `${branch} ← ${base}` : branch">
       <bdi class="branch-name">{{ branch }}</bdi>
       <span v-if="base" class="base">← {{ base }}</span>
+    </div>
+    <div v-if="step" class="line step" :class="{ held: !step.enabled }">
+      <AppIcon name="arrow" />
+      <span class="step-label">{{ step.label }}</span>
     </div>
     <ul v-if="preview.shown.length" class="sessions">
       <li v-for="session in preview.shown" :key="session.id">
@@ -150,11 +153,6 @@ function menuFromPointer(event: MouseEvent): void {
         </button>
       </li>
     </ul>
-    <div v-if="offer" class="offer">
-      <button type="button" class="button" tabindex="-1" :disabled="offer.held" @click.stop="emit('clean-up')">
-        {{ offer.label }}
-      </button>
-    </div>
   </li>
 </template>
 
@@ -201,8 +199,23 @@ function menuFromPointer(event: MouseEvent): void {
   white-space: nowrap;
 }
 
+/* Bricht zwischen den Angaben um; der Punkt bleibt am Wort davor. Nur was allein zu breit ist, bricht in sich. */
+.facts {
+  flex-wrap: wrap;
+  column-gap: 4px;
+}
+
+.fact {
+  min-width: 0;
+  overflow-wrap: break-word;
+  white-space: normal;
+}
+
+.separator {
+  margin-inline-start: 4px;
+}
+
 .state {
-  flex: none;
   color: var(--text);
   font-weight: 600;
 }
@@ -239,6 +252,28 @@ function menuFromPointer(event: MouseEvent): void {
   max-width: 45%;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* Der Grund einer Sperre bleibt lesbar: Die Zeile bricht um, statt abzuschneiden. */
+.step {
+  gap: 5px;
+  color: var(--text);
+  white-space: normal;
+}
+
+.step.held {
+  color: var(--muted);
+}
+
+.step > svg {
+  flex: none;
+  width: 12px;
+  height: 1lh;
+  color: var(--hidden);
+}
+
+.step-label {
+  min-width: 0;
 }
 
 .sessions {
@@ -298,16 +333,5 @@ function menuFromPointer(event: MouseEvent): void {
 
 .more-sessions:hover {
   color: var(--text);
-}
-
-.offer {
-  display: flex;
-  padding: 4px 0 0 21px;
-}
-
-.offer .button {
-  min-height: 24px;
-  padding: 1px 9px;
-  font-size: var(--text-s);
 }
 </style>

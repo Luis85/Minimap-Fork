@@ -73,7 +73,6 @@ export const sidebar = {
     more: (count: number) => `+${count}`,
     moreLabel: (count: number) => (count === 1 ? '1 weitere Session' : `${count} weitere Sessions`),
     actions: (name: string) => `Aktionen für ${name}`,
-    cleanUp: 'Aufräumen',
     /** Was Aufräumen oder Entfernen sperrt, hinter dem gesperrten Eintrag: „Aufräumen · 1 Session läuft“ (worktree-management/18, Q38). */
     held: {
       sessions: (count: number) => (count === 1 ? '1 Session läuft' : `${count} Sessions laufen`),

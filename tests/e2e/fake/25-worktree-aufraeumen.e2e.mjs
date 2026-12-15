@@ -123,12 +123,14 @@ nordlicht(({ openProject }) => {
         panel
       )
       await expect(find('.state', item)).toHaveText('2 Commits voraus')
-      await expect(find('.offer', item)).not.toBeAttached()
+      await expect(find('.step', item)).not.toBeAttached()
 
-      // Dann zusammengeführt: Der Knopf „Aufräumen“ steht im Reiter, nicht auf einer Kachel.
+      // Dann zusammengeführt: Der Schritt „Aufräumen“ steht als Wort in der Zeile und zuerst im Menü (worktree-management/32).
       await writeFile(answersFile, JSON.stringify(answers(0)))
       await expect(find('.state', item)).toHaveText('zusammengeführt', { timeout: 30_000 })
-      await find('.offer button', item).click()
+      await expect(find('.step', item)).toHaveText('Aufräumen')
+      await item.click({ button: 'right' })
+      await find('[role="menuitem"]=Aufräumen').click()
 
       const dialog = find('dialog[open]')
       await expect(find('h1', dialog)).toHaveText('aufraeumen-35 aufräumen?')
@@ -152,7 +154,9 @@ nordlicht(({ openProject }) => {
         panel
       )
       await expect(find('.state', item)).toHaveText('zusammengeführt (Squash)', { timeout: 30_000 })
-      await find('.offer button', item).click()
+      await expect(find('.step', item)).toHaveText('Aufräumen')
+      await item.click({ button: 'right' })
+      await find('[role="menuitem"]=Aufräumen').click()
       const dialog = find('dialog[open]')
       await expect(find('h1', dialog)).toHaveText('aufraeumen-35 aufräumen?')
       await find('button.confirm', dialog).click()

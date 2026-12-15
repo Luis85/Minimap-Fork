@@ -134,6 +134,8 @@ nordlicht(({ openProject }) => {
         panel
       )
       await expect(find('.state', item)).toHaveText('2 Commits voraus')
+      // Ohne fertiges Ticket kein Schritt in der Zeile (worktree-management/32).
+      await expect(find('.step', item)).not.toBeAttached()
 
       // Ein Klick auf den Eintrag: seine Sessions im Raster, der Kopf mit seinem Namen.
       await item.click()
