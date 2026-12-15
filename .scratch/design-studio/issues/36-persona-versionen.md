@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 36: Persona-Entwürfe freigeben, vergleichen und wieder aufgreifen
@@ -18,12 +18,12 @@ Den Speicherweg aus 30 um eine abwärts lesbare Historie je stabiler Persona-ID 
 
 ## Abnahmekriterien
 
-- [ ] Ein über 30 angelegtes Profil bleibt mit gleicher ID und den lokalen Zuordnungen aus 31 erreichbar. Öffnen und Verwerfen verändern die Projektdatei nicht.
-- [ ] Änderungen an Name, Rolle, Ziel, Arbeitsbedingungen oder Annahme bleiben bis zur Freigabe im lokalen Entwurf. Die aktive Version bleibt währenddessen nutzbar.
-- [ ] Vor der Freigabe sieht die Person die geteilten Felder und wählt den Vertrauensgrad Offen, Gering, Mittel oder Hoch. Ein leerer oder nur aus Leerzeichen bestehender Entscheidungsgrund verhindert die Freigabe.
-- [ ] Freigeben erzeugt genau eine neue Version mit Bezug auf den Ausgangsstand. Vergleich zweier Stände zeigt geänderte Felder zuerst. Eine Wiederherstellung von v1 nach v2 erzeugt erst bei Freigabe v3 und lässt v1 und v2 unverändert.
-- [ ] Eine zweite lokale App-Ablage mit demselben Projekt zeigt die freigegebenen Stände einschließlich Vertrauensgrad und Grund. Testmarker aus Rohnotizen, Quellverweisen oder offenen Entwürfen fehlen in den Projektdateien.
-- [ ] Bei einem Schreibkonflikt bleibt die fremde Fassung erhalten, der eigene Entwurf bleibt lokal verfügbar. Ein Test deckt die Wiederholung der Freigabe und einen Umgebungswechsel ab.
+- [x] Ein über 30 angelegtes Profil bleibt mit gleicher ID und den lokalen Zuordnungen aus 31 erreichbar. Öffnen und Verwerfen verändern die Projektdatei nicht.
+- [x] Änderungen an Name, Rolle, Ziel, Arbeitsbedingungen oder Annahme bleiben bis zur Freigabe im lokalen Entwurf. Die aktive Version bleibt währenddessen nutzbar.
+- [x] Vor der Freigabe sieht die Person die geteilten Felder und wählt den Vertrauensgrad Offen, Gering, Mittel oder Hoch. Ein leerer oder nur aus Leerzeichen bestehender Entscheidungsgrund verhindert die Freigabe.
+- [x] Freigeben erzeugt genau eine neue Version mit Bezug auf den Ausgangsstand. Vergleich zweier Stände zeigt geänderte Felder zuerst. Eine Wiederherstellung von v1 nach v2 erzeugt erst bei Freigabe v3 und lässt v1 und v2 unverändert.
+- [x] Eine zweite lokale App-Ablage mit demselben Projekt zeigt die freigegebenen Stände einschließlich Vertrauensgrad und Grund. Testmarker aus Rohnotizen, Quellverweisen oder offenen Entwürfen fehlen in den Projektdateien.
+- [x] Bei einem Schreibkonflikt bleibt die fremde Fassung erhalten, der eigene Entwurf bleibt lokal verfügbar. Ein Test deckt die Wiederholung der Freigabe und einen Umgebungswechsel ab.
 
 ## Comments
 
@@ -42,3 +42,7 @@ Tests  2 failed | 13800 passed | 40 skipped
 ```
 
 `621f3e2b6` korrigiert die Überschriftenhierarchie. Beide Panel-Suiten bestanden mit 37 Tests. Die [Windows-CI](https://github.com/MichaelKayos/Minimap/actions/runs/49490372920/job/152355531844) bestand mit 13 825 Tests und scheiterte bei `npm run quality` an `studioDecision` (anschließend vereinfacht) und der bestehenden Duplizierung `dup:83adb8af` in GitDiffPane.vue:35–39 und GitRemoteBranchesPane.vue:36–41. Die Git-Ansichten bleiben unverändert. Ohne grünen Gesamtcheck bleiben die Kriterien offen und das Ticket in Umsetzung.
+
+15.12.2026 · Nachprüfung auf `c680dfdef` bestanden. `npm run check` mit 13 802 bestandenen und 40 übersprungenen Tests, Build, Einstiegslimit und Qualität grün. `npm run quality:change -- --base 6c1711875` mit gemessener Abdeckung ohne blockierenden Befund. Die bekannte Duplizierung der Git-Ansichten ist ein Hinweis. Der frühere Timeout in MainPages.test.ts:44 war auch auf der Basis reproduzierbar und blieb im letzten Gesamtcheck aus.
+
+Alle zehn Studio-Fälle 71–79 mit Ersatzanbieter bestanden. Die lokale Electron-Gesamtstufe hatte 256 bestandene Fälle, einen übersprungenen und zwei Fehler außerhalb des Studios. 32b und 40 fanden „Projektübergabe“ nach vorherigen Suchtests nicht. Beide Fehler traten auch auf unverändertem `main` bei `6c1711875` auf. Im gezielten Durchlauf bestanden alle 14 Fälle einschließlich Suche und Inbox. Prüfweg 78 mit Vergleich und Rückgriff auf v1 als v3. Bei vorhandenem lokalen Entwurf die Auswahl zwischen Fortsetzen und Ersetzen prüfen.

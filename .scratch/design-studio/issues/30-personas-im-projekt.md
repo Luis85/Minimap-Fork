@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 30: Personas im Projekt anlegen und bearbeiten
@@ -18,12 +18,12 @@ Für die Projektdateien das Muster aus `src/main/studio/write.ts` nutzen. In die
 
 ## Abnahmekriterien
 
-- [ ] Die Ansicht „Personas“ ist neben dem Pool erreichbar. Im Leerzustand kann die erste Persona ohne Notiz oder Modellzugang angelegt werden.
-- [ ] Name, Rolle, Ziel und Arbeitsbedingungen sind Pflichtfelder. Abbrechen schreibt keine Datei. Zwei gleichnamige Profile bleiben über ihre Kennungen unterscheidbar.
-- [ ] Ein Projekt mit kopierter Persona-Datei und leerer lokaler App-Ablage zeigt das Profil. Die Datei enthält ausschließlich die in R3 genannten Felder.
-- [ ] Beim Umbenennen bleiben ID und Dateipfad gleich. Änderungen schreiben nur den geladenen Stand fort. Nach externer Änderung bleibt die fremde Fassung erhalten und die eigene Eingabe zur Prüfung sichtbar.
-- [ ] Defekte, unbekannte neuere oder nicht zum Dateinamen passende Profile erscheinen als Problem. Gültige Profile bleiben zugänglich. Ein Umgebungswechsel entfernt die alte Auswahl.
-- [ ] Tests mit isolierten Projektordnern prüfen Anlegen, erneutes Lesen, Namenskollision und Schreibkonflikt. Kein Modellaufruf und keine automatische Git-Aktion.
+- [x] Die Ansicht „Personas“ ist neben dem Pool erreichbar. Im Leerzustand kann die erste Persona ohne Notiz oder Modellzugang angelegt werden.
+- [x] Name, Rolle, Ziel und Arbeitsbedingungen sind Pflichtfelder. Abbrechen schreibt keine Datei. Zwei gleichnamige Profile bleiben über ihre Kennungen unterscheidbar.
+- [x] Ein Projekt mit kopierter Persona-Datei und leerer lokaler App-Ablage zeigt das Profil. Die Datei enthält ausschließlich die in R3 genannten Felder.
+- [x] Beim Umbenennen bleiben ID und Dateipfad gleich. Änderungen schreiben nur den geladenen Stand fort. Nach externer Änderung bleibt die fremde Fassung erhalten und die eigene Eingabe zur Prüfung sichtbar.
+- [x] Defekte, unbekannte neuere oder nicht zum Dateinamen passende Profile erscheinen als Problem. Gültige Profile bleiben zugänglich. Ein Umgebungswechsel entfernt die alte Auswahl.
+- [x] Tests mit isolierten Projektordnern prüfen Anlegen, erneutes Lesen, Namenskollision und Schreibkonflikt. Kein Modellaufruf und keine automatische Git-Aktion.
 
 ## Comments
 
@@ -42,3 +42,7 @@ Tests  2 failed | 13800 passed | 40 skipped
 ```
 
 `621f3e2b6` korrigiert die Überschriftenhierarchie. Beide Panel-Suiten bestanden mit 37 Tests. Die [Windows-CI](https://github.com/MichaelKayos/Minimap/actions/runs/49490372920/job/152355531844) bestand mit 13 825 Tests und scheiterte bei `npm run quality` an `studioDecision` (anschließend vereinfacht) und der bestehenden Duplizierung `dup:83adb8af` in GitDiffPane.vue:35–39 und GitRemoteBranchesPane.vue:36–41. Die Git-Ansichten bleiben unverändert. Ohne grünen Gesamtcheck bleiben die Kriterien offen und das Ticket in Umsetzung.
+
+15.12.2026 · Nachprüfung auf `c680dfdef` bestanden. `npm run check` mit 13 802 bestandenen und 40 übersprungenen Tests, Build, Einstiegslimit und Qualität grün. `npm run quality:change -- --base 6c1711875` mit gemessener Abdeckung ohne blockierenden Befund. Die bekannte Duplizierung der Git-Ansichten ist ein Hinweis. Der frühere Timeout in MainPages.test.ts:44 war auch auf der Basis reproduzierbar und blieb im letzten Gesamtcheck aus.
+
+Alle zehn Studio-Fälle 71–79 mit Ersatzanbieter bestanden. Die lokale Electron-Gesamtstufe hatte 256 bestandene Fälle, einen übersprungenen und zwei Fehler außerhalb des Studios. 32b und 40 fanden „Projektübergabe“ nach vorherigen Suchtests nicht. Beide Fehler traten auch auf unverändertem `main` bei `6c1711875` auf. Im gezielten Durchlauf bestanden alle 14 Fälle einschließlich Suche und Inbox. Prüfweg 73. Zusätzlich beim Bearbeiten eine externe Änderung an der Projektdatei simulieren.

@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 31: Eine Notiz mehreren Personas zuordnen
@@ -18,12 +18,12 @@ Für Testdaten Mira und Jan sowie B-02 aus dem Abnahmebeispiel verwenden. Verkn�
 
 ## Abnahmekriterien
 
-- [ ] Eine direkt bei Mira erfasste Notiz ist unmittelbar im Pool und bei Mira unter derselben ID sichtbar. Der Einstieg im Pool funktioniert weiterhin ohne Persona.
-- [ ] B-02 lässt sich Mira und Jan zuordnen. Wiederholtes Zuordnen vervielfacht weder die Quelle noch den Zähler. Die Filter „Alle“, „Ohne Persona“ und je Persona liefern die passenden Ergebnisse.
-- [ ] Wird Mira entfernt, behält Jan B-02. Nach dem Lösen der letzten Zuordnung liegt B-02 weiterhin mit unverändertem Wortlaut unter „Ohne Persona“.
-- [ ] Nach Umbenennen der Persona bleibt die Verbindung erhalten. Bei fehlender Projektdatei bleibt der lokale Verweis als fehlend erkennbar, kann gelöst werden und verbindet sich bei Rückkehr derselben ID erneut.
-- [ ] Ein fehlgeschlagener Speichervorgang zeigt die bisher gültige Zuordnung. Nach erneutem Öffnen bleiben erfolgreiche Änderungen erhalten.
-- [ ] Ein Test mit zwei App-Profilen und identischen Projektdateien zeigt nur im erfassenden Profil die Rohnotiz und ihre Verknüpfungen. Die Persona-Dateien bleiben bytegleich.
+- [x] Eine direkt bei Mira erfasste Notiz ist unmittelbar im Pool und bei Mira unter derselben ID sichtbar. Der Einstieg im Pool funktioniert weiterhin ohne Persona.
+- [x] B-02 lässt sich Mira und Jan zuordnen. Wiederholtes Zuordnen vervielfacht weder die Quelle noch den Zähler. Die Filter „Alle“, „Ohne Persona“ und je Persona liefern die passenden Ergebnisse.
+- [x] Wird Mira entfernt, behält Jan B-02. Nach dem Lösen der letzten Zuordnung liegt B-02 weiterhin mit unverändertem Wortlaut unter „Ohne Persona“.
+- [x] Nach Umbenennen der Persona bleibt die Verbindung erhalten. Bei fehlender Projektdatei bleibt der lokale Verweis als fehlend erkennbar, kann gelöst werden und verbindet sich bei Rückkehr derselben ID erneut.
+- [x] Ein fehlgeschlagener Speichervorgang zeigt die bisher gültige Zuordnung. Nach erneutem Öffnen bleiben erfolgreiche Änderungen erhalten.
+- [x] Ein Test mit zwei App-Profilen und identischen Projektdateien zeigt nur im erfassenden Profil die Rohnotiz und ihre Verknüpfungen. Die Persona-Dateien bleiben bytegleich.
 
 ## Comments
 
@@ -42,3 +42,7 @@ Tests  2 failed | 13800 passed | 40 skipped
 ```
 
 `621f3e2b6` korrigiert die Überschriftenhierarchie. Beide Panel-Suiten bestanden mit 37 Tests. Die [Windows-CI](https://github.com/MichaelKayos/Minimap/actions/runs/49490372920/job/152355531844) bestand mit 13 825 Tests und scheiterte bei `npm run quality` an `studioDecision` (anschließend vereinfacht) und der bestehenden Duplizierung `dup:83adb8af` in GitDiffPane.vue:35–39 und GitRemoteBranchesPane.vue:36–41. Die Git-Ansichten bleiben unverändert. Ohne grünen Gesamtcheck bleiben die Kriterien offen und das Ticket in Umsetzung.
+
+15.12.2026 · Nachprüfung auf `c680dfdef` bestanden. `npm run check` mit 13 802 bestandenen und 40 übersprungenen Tests, Build, Einstiegslimit und Qualität grün. `npm run quality:change -- --base 6c1711875` mit gemessener Abdeckung ohne blockierenden Befund. Die bekannte Duplizierung der Git-Ansichten ist ein Hinweis. Der frühere Timeout in MainPages.test.ts:44 war auch auf der Basis reproduzierbar und blieb im letzten Gesamtcheck aus.
+
+Alle zehn Studio-Fälle 71–79 mit Ersatzanbieter bestanden. Die lokale Electron-Gesamtstufe hatte 256 bestandene Fälle, einen übersprungenen und zwei Fehler außerhalb des Studios. 32b und 40 fanden „Projektübergabe“ nach vorherigen Suchtests nicht. Beide Fehler traten auch auf unverändertem `main` bei `6c1711875` auf. Im gezielten Durchlauf bestanden alle 14 Fälle einschließlich Suche und Inbox. Prüfweg 75. Beim Entfernen der letzten Verknüpfung bleibt der Wortlaut im Pool erhalten.

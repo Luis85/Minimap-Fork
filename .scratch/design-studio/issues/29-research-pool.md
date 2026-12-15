@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 29: Forschungsnotizen im lokalen Pool sammeln
@@ -16,13 +16,13 @@ Für das Speichern den AppData-Port und den Fensterkontext nutzen. Vergleich fü
 
 ## Abnahmekriterien
 
-- [ ] „Research“ ist über Studio erreichbar. Ein leerer Pool bietet direkt „Notiz anlegen“. Zurück lässt den aktiven Prototyp und dessen Feedbackentwurf unverändert.
-- [ ] Art, Quelle oder Fallkürzel und Wortlaut lassen sich per Tastatur erfassen. Leere oder nur aus Leerzeichen bestehende Pflichtfelder verhindern das Speichern. Abbrechen erzeugt keinen Eintrag.
-- [ ] Die gespeicherte Notiz öffnet sich mit derselben Kennung, Quelle, Art und ungekürztem Wortlaut nach dem Neustart. Zwei wortgleiche Eingaben erhalten unterschiedliche Kennungen.
-- [ ] Die Liste lässt sich auf „Ohne Persona“ einschränken. Bis zur ersten Zuordnung gehören alle Notizen dazu.
-- [ ] Ein zweiter Projektordner sieht keine Daten des ersten. Ein verspäteter Lesevorgang aus dem ersten Ordner ändert die zweite Ansicht nicht.
-- [ ] Fehler beim Lesen oder Speichern werden als Wort angezeigt. Die Eingabe bleibt beim Schreibfehler erhalten. Beschädigte Daten werden nicht als leere Sammlung überschrieben.
-- [ ] Ein Test mit einem eindeutigen Marker belegt die lokale Ablage und das Ausbleiben von Projektdateien und Modellaufrufen beim Anlegen und Öffnen.
+- [x] „Research“ ist über Studio erreichbar. Ein leerer Pool bietet direkt „Notiz anlegen“. Zurück lässt den aktiven Prototyp und dessen Feedbackentwurf unverändert.
+- [x] Art, Quelle oder Fallkürzel und Wortlaut lassen sich per Tastatur erfassen. Leere oder nur aus Leerzeichen bestehende Pflichtfelder verhindern das Speichern. Abbrechen erzeugt keinen Eintrag.
+- [x] Die gespeicherte Notiz öffnet sich mit derselben Kennung, Quelle, Art und ungekürztem Wortlaut nach dem Neustart. Zwei wortgleiche Eingaben erhalten unterschiedliche Kennungen.
+- [x] Die Liste lässt sich auf „Ohne Persona“ einschränken. Bis zur ersten Zuordnung gehören alle Notizen dazu.
+- [x] Ein zweiter Projektordner sieht keine Daten des ersten. Ein verspäteter Lesevorgang aus dem ersten Ordner ändert die zweite Ansicht nicht.
+- [x] Fehler beim Lesen oder Speichern werden als Wort angezeigt. Die Eingabe bleibt beim Schreibfehler erhalten. Beschädigte Daten werden nicht als leere Sammlung überschrieben.
+- [x] Ein Test mit einem eindeutigen Marker belegt die lokale Ablage und das Ausbleiben von Projektdateien und Modellaufrufen beim Anlegen und Öffnen.
 
 ## Comments
 
@@ -44,3 +44,7 @@ tests/lint/v-html-abgesichert.test.ts:13:3 TestTimeoutError: Test timed out in 3
 ```
 
 Die Ergebnisform ist korrigiert. Alle vier betroffenen Testsuiten bestanden in den gezielten Wiederholungen. Typprüfung, Build und Einstiegsbudget bestanden. `npm run quality:change` gegen den lokalen main meldete „complexity: 332 findings · duplication: 1 clone group · diff risk: 3 findings · 2673 changed files“. Gegen den Ticketstart mit `--base a61ba5727` lautete das Ergebnis „No issues in 34 changed files“. Bis zu einer erfolgreichen Gesamtprüfung bleibt das Ticket in Umsetzung.
+
+15.12.2026 · Nachprüfung auf `c680dfdef` bestanden. `npm run check` mit 13 802 bestandenen und 40 übersprungenen Tests, Build, Einstiegslimit und Qualität grün. `npm run quality:change -- --base 6c1711875` mit gemessener Abdeckung ohne blockierenden Befund. Die bekannte Duplizierung der Git-Ansichten ist ein Hinweis. Der frühere Timeout in MainPages.test.ts:44 war auch auf der Basis reproduzierbar und blieb im letzten Gesamtcheck aus.
+
+Alle zehn Studio-Fälle 71–79 mit Ersatzanbieter bestanden. Die lokale Electron-Gesamtstufe hatte 256 bestandene Fälle, einen übersprungenen und zwei Fehler außerhalb des Studios. 32b und 40 fanden „Projektübergabe“ nach vorherigen Suchtests nicht. Beide Fehler traten auch auf unverändertem `main` bei `6c1711875` auf. Im gezielten Durchlauf bestanden alle 14 Fälle einschließlich Suche und Inbox. Der Electron-Fall 72 bestätigte nach dem Neustart den unveränderten Projektordner und die Rückkehr zum Feedback. Die aktive Version bleibt erhalten.

@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 28: Erster User Flow im Produktstudio – von der Idee zur zweiten spielbaren Version
 
 **What to build:** Mit einer frei formulierten Feature-Idee einen Clickdummy und auf Wunsch parallel die Feature-Recherche starten. Die Person probiert den Entwurf im Studio aus, gibt Feedback und erlebt die Änderung direkt in einer neuen Version.
@@ -8,13 +12,13 @@
 
 ## Abnahmekriterien
 
-- [ ] Eine Idee in eigenen Worten und ein Start genügen. Kein vorbereiteter Actor, kein Board, keine Spezifikation und keine Codeeingabe sind nötig.
-- [ ] Die Person kann die Feature-Recherche beim Start ein- oder ausschalten. Ihr Stand ist als Wort sichtbar. Eine laufende oder fehlgeschlagene Recherche blockiert weder den ersten Entwurf noch die nächste Runde.
-- [ ] Das Studio öffnet den zur Idee erzeugten Clickdummy zum Ausprobieren. Die zentrale Handlung hat eine sichtbare Wirkung. Auch eine Idee außerhalb der vorbereiteten Beispiele funktioniert.
-- [ ] Die Person kann am aktuellen Stand Feedback in eigenen Worten geben. Eine Erkenntnis aus der Recherche kann in die nächste Runde einfließen. Die Ausgangsversion bleibt erhalten.
-- [ ] Die nächste Version lässt sich direkt ausprobieren. Beim Beispiel „Datei verlassen“ fragt v1 nach. Nach „Bitte ohne Rückfrage wechseln und den Entwurf behalten“ wechselt v2 direkt und zeigt bei Rückkehr den erhaltenen Text.
-- [ ] Im Verlauf sind Ausgangsversion, Feedback und Ergebnis zusammen auffindbar. Beide Versionen lassen sich wieder öffnen und unabhängig voneinander ausprobieren.
-- [ ] Bei Abbruch oder Fehler bleibt der letzte spielbare Stand mit dem eingegebenen Feedback verfügbar. Ein erneuter Versuch ist möglich.
+- [x] Eine Idee in eigenen Worten und ein Start genügen. Kein vorbereiteter Actor, kein Board, keine Spezifikation und keine Codeeingabe sind nötig.
+- [x] Die Person kann die Feature-Recherche beim Start ein- oder ausschalten. Ihr Stand ist als Wort sichtbar. Eine laufende oder fehlgeschlagene Recherche blockiert weder den ersten Entwurf noch die nächste Runde.
+- [x] Das Studio öffnet den zur Idee erzeugten Clickdummy zum Ausprobieren. Die zentrale Handlung hat eine sichtbare Wirkung. Auch eine Idee außerhalb der vorbereiteten Beispiele funktioniert.
+- [x] Die Person kann am aktuellen Stand Feedback in eigenen Worten geben. Eine Erkenntnis aus der Recherche kann in die nächste Runde einfließen. Die Ausgangsversion bleibt erhalten.
+- [x] Die nächste Version lässt sich direkt ausprobieren. Beim Beispiel „Datei verlassen“ fragt v1 nach. Nach „Bitte ohne Rückfrage wechseln und den Entwurf behalten“ wechselt v2 direkt und zeigt bei Rückkehr den erhaltenen Text.
+- [x] Im Verlauf sind Ausgangsversion, Feedback und Ergebnis zusammen auffindbar. Beide Versionen lassen sich wieder öffnen und unabhängig voneinander ausprobieren.
+- [x] Bei Abbruch oder Fehler bleibt der letzte spielbare Stand mit dem eingegebenen Feedback verfügbar. Ein erneuter Versuch ist möglich.
 
 ## Comments
 
@@ -54,3 +58,7 @@ src/renderer/src/components/frame/EnvironmentView.vue:224 <template>
 ```
 
 Die drei Dateien sind gegenüber der PR-Basis unverändert. Wie vereinbart bleibt die Behebung außerhalb von Ticket 28. Ohne grünen Gesamtcheck bleiben die Kriterien offen und das Ticket in der bisherigen Spalte.
+
+15.12.2026 · Nachprüfung auf `c680dfdef` bestanden. `npm run check` mit 13 802 bestandenen und 40 übersprungenen Tests, Build, Einstiegslimit und Qualität grün. `npm run quality:change -- --base 6c1711875` mit gemessener Abdeckung ohne blockierenden Befund. Die bekannte Duplizierung der Git-Ansichten ist ein Hinweis. Der frühere Timeout in MainPages.test.ts:44 war auch auf der Basis reproduzierbar und blieb im letzten Gesamtcheck aus.
+
+Alle zehn Studio-Fälle 71–79 mit Ersatzanbieter bestanden. Die lokale Electron-Gesamtstufe hatte 256 bestandene Fälle, einen übersprungenen und zwei Fehler außerhalb des Studios. 32b und 40 fanden „Projektübergabe“ nach vorherigen Suchtests nicht. Beide Fehler traten auch auf unverändertem `main` bei `6c1711875` auf. Im gezielten Durchlauf bestanden alle 14 Fälle einschließlich Suche und Inbox. Zusätzliche lokale Probe außerhalb des Clickdummys mit der Buch-Idee aus dem IPC-Test und einem Ersatzanbieter. Die generierte HTML-Datei in Chromium geöffnet, Klick auf „Lesen“ ergab „Gelesen“. Kein echter Anbieter, Modellqualität und Laufzeit bleiben manuell zu prüfen.
