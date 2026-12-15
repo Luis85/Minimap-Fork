@@ -88,6 +88,18 @@ function record(state: ReviewNotes, note: ReviewNote) {
   if (note.kind !== 'draft') state.journal.push({ key: note.id + ':' + note.version, note, at: Date.now() })
 }
 
+function rememberConfirmation(state: ReviewNotes, change: ReviewNoteChange, notes: ReadonlyMap<string, ReviewNote>) {
+  if (change.kind === 'confirm') {
+    state.lastConfirmation = change.targets.map(({ id, version }) => ({ id, version: version + 1 }))
+    return
+  }
+  if (
+    change.kind === 'handoff' ||
+    state.lastConfirmation?.some(({ id, version }) => notes.get(id)?.version !== version)
+  )
+    delete state.lastConfirmation
+}
+
 /** Änderungen einer Auswahl gelingen gemeinsam oder gar nicht. decode liefert
  * eine eigene Kopie, die erst nach der letzten erfolgreichen Änderung geschrieben wird. */
 export function applyNoteChange(state: ReviewNotes, change: ReviewNoteChange): Reply {
@@ -111,14 +123,7 @@ export function applyNoteChange(state: ReviewNotes, change: ReviewNoteChange): R
       record(state, next)
     }
   }
-  if (change.kind === 'confirm') {
-    state.lastConfirmation = change.targets.map(({ id, version }) => ({ id, version: version + 1 }))
-  } else if (
-    change.kind === 'handoff' ||
-    state.lastConfirmation?.some(({ id, version }) => notes.get(id)?.version !== version)
-  ) {
-    delete state.lastConfirmation
-  }
+  rememberConfirmation(state, change, notes)
   return { ...state, notes: [...notes.values()] }
 }
 

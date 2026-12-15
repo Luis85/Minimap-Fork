@@ -18,6 +18,17 @@ type Post = (input: NewChatInput | SendChatMessage) => Promise<ChatWriteResult>
 const file = APP_FILES.reviewChatLinks
 const unavailable = { reason: 'unavailable' } as const
 
+function matchesReference(current: Link, environment: string, { path, reference }: ReviewQuestion) {
+  return (
+    !reference ||
+    (reference.environment === environment && reference.ticket === path && reference.threadId === current.threadId)
+  )
+}
+
+function sameQuestion(pending: ReviewQuestion, question: ReviewQuestion) {
+  return pending.path === question.path && pending.body === question.body && pending.recipient === question.recipient
+}
+
 function command(record: Link, question: ReviewQuestion): NewChatInput | SendChatMessage {
   const { path, recipient, body, requestId } = question
   const base = {
@@ -51,34 +62,33 @@ export function reviewLinks(data: AppData, environment: string) {
   function read(path: string) {
     return all()?.get(path)
   }
+  async function submit(current: Link, pending: ReviewQuestion, post: Post): Promise<ChatWriteResult> {
+    const { path, requestId } = pending
+    // Erst dauerhaft sichern. Nach einer verlorenen Antwort wird derselbe Auftrag wiederholt.
+    data.setKey(file, key(path), { ...current, pending })
+    if (read(path)?.pending?.requestId !== requestId) return unavailable
+    const result = await post(command(current, pending))
+    if ('reason' in result) {
+      if (['invalid-recipients', 'invalid-fields', 'unsafe-reference', 'archived'].includes(result.reason))
+        data.setKey(file, key(path), { ...current, pending: undefined })
+      return result
+    }
+    const chatId = current.chatId ?? result.id
+    if (read(path)?.pending?.requestId !== requestId) return unavailable
+    data.setKey(file, key(path), { threadId: current.threadId, chatId, last: requestId })
+    return read(path)?.chatId === chatId ? { ok: true, id: chatId } : unavailable
+  }
   async function send(question: ReviewQuestion, threadId: string | undefined, post: Post): Promise<ChatWriteResult> {
     try {
-      const { path, reference, requestId } = question
+      const { path, requestId } = question
       const links = all()
       if (!links || relativePath(path) !== path || !ticketLocation(path)) return unavailable
       const current: Link = links.get(path) ?? { threadId: threadId ?? randomUUID() }
-      if (
-        reference &&
-        (reference.environment !== environment || reference.ticket !== path || reference.threadId !== current.threadId)
-      )
-        return unavailable
+      if (!matchesReference(current, environment, question)) return unavailable
       if (current.chatId && current.last === requestId) return { ok: true, id: current.chatId }
       const pending = current.pending ?? question
-      if (pending.path !== path || pending.body !== question.body || pending.recipient !== question.recipient)
-        return { reason: 'changed' }
-      // Erst dauerhaft sichern. Nach einer verlorenen Antwort wird derselbe Auftrag wiederholt.
-      data.setKey(file, key(path), { ...current, pending })
-      if (read(path)?.pending?.requestId !== pending.requestId) return unavailable
-      const result = await post(command(current, pending))
-      if ('reason' in result) {
-        if (['invalid-recipients', 'invalid-fields', 'unsafe-reference', 'archived'].includes(result.reason))
-          data.setKey(file, key(path), { ...current, pending: undefined })
-        return result
-      }
-      const chatId = current.chatId ?? result.id
-      if (read(path)?.pending?.requestId !== pending.requestId) return unavailable
-      data.setKey(file, key(path), { threadId: current.threadId, chatId, last: pending.requestId })
-      return read(path)?.chatId === chatId ? { ok: true, id: chatId } : unavailable
+      if (!sameQuestion(pending, question)) return { reason: 'changed' }
+      return await submit(current, pending, post)
     } catch {
       return unavailable
     }
