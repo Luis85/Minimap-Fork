@@ -27,7 +27,7 @@ export function capabilities(projectSkills: boolean, version: string, approval: 
   }
 }
 
-export function printArgs({ sessionId, config }: NativeStart, resume: boolean) {
+export function printArgs({ sessionId, config }: NativeStart, resume: boolean, sealed = false) {
   const ask = config.profile === 'approval' ? ['Edit', 'Write'] : []
   if (config.profile === 'approval' && config.shell) ask.push('Bash')
   const deny = ['Bash', 'Edit', 'Write'].filter((name) => !ask.includes(name))
@@ -42,7 +42,8 @@ export function printArgs({ sessionId, config }: NativeStart, resume: boolean) {
     'stream-json',
     '--include-partial-messages',
     '--tools',
-    [readTools, ...ask].join(','),
+    sealed ? '' : [readTools, ...ask].join(','),
+    ...(sealed ? ['--no-session-persistence'] : []),
     ...(deny.length ? ['--disallowedTools', deny.join(',')] : []),
     '--disable-slash-commands',
     '--permission-prompt-tool',
