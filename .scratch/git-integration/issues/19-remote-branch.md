@@ -59,3 +59,27 @@ panel-discard.ts:81 discardFiles 16 ! cognitive
 ```
 
 Vierter Gesamtlauf mit drei Workern und anschließendes `npm run quality:change -- --base 320bd0a02` bestanden. 13.401 Tests bestanden und 40 übersprungen. Browser, Electron und Live-Prüfung siehe [Prüfprotokoll](../specs/welle-3.md). Zur Abnahme, offen. Nur für direkt erreichbare, prüfbare lokale Bare-Remotes. Die Abweichung für gehostete Remotes erfordert eine Produktentscheidung.
+
+15.12.2026 · D33–D36 · Sperrprüfung und Browseraktion sind umgesetzt und liegen zur Abnahme vor. Keine direkte Löschung auf gehosteten Remotes.
+
+Weitere Prüfläufe von Welle 4, siehe [Abnahmebericht](../specs/welle-4.md). Der erste Gesamtlauf während des Umbaus der rechten Leiste wurde nach dem Fehler des alten Breitentests beendet. Der nächste scheiterte am Umfang der Studio-Testdatei. Der Andockfall steht jetzt beim Git-Bereich. Ein weiterer Lauf zeigte den fehlgeschlagenen Einzel-Push bei einer fremden Lösch-Refspec. Während des Laufs wurde der Einzelfall ergänzt. Nach Korrektur von Zielregel und Testadapter bestanden die beiden Dateien mit 20 Fällen. Im folgenden Gesamtlauf bestanden alle Tests, aber das Template des Umgebungsrahmens überschritt die Komplexitätsgrenze. Die Zuständigkeit liegt nun beim gemeinsamen rechten Bereich.
+
+```text
+npm run check → npm test
+FAIL tests/unit/renderer/src/components/frame/SidebarResizer.test.ts
+AssertionError: expected "vi.fn()" to be called 1 times, but got 0 times
+npm run check → npm run lint
+tests/unit/renderer/src/stores/studio-notes.test.ts 480:1
+File has too many lines (454). Maximum allowed is 450  max-lines
+npm run check → npm test
+FAIL tests/unit/main/app/git-commit-protection.test.ts
+AssertionError: expected { ok: false, reason: 'failed' } to deeply equal { ok: true }
+FAIL tests/unit/shared/git/panel-policy.test.ts
+AssertionError: expected undefined to deeply equal { remote: 'origin', target: 'main' }
+Tests 2 failed | 13430 passed | 40 skipped (13472)
+npm run check → npm run quality → fallow health
+src/renderer/src/components/frame/EnvironmentView.vue:216 <template>
+1 Funktionen über einer Schwelle, Deckel 0
+```
+
+Der vorgezogene Änderungsvergleich mit alter Abdeckung meldete für `panel-delete.ts` 21 cyclomatic und 19 cognitive, später für `git-commit.ts` 17 cognitive. Beide Funktionen wurden aufgeteilt. Abschluss auf `3fa55f658` mit `npm run check` und `npm run quality:change -- --base b937ce161` bestanden. Die Kriterien liegen zur Abnahme vor.

@@ -8,7 +8,7 @@ epic: "early-access-release"
 
 ## Welle 4 · Bedienung und unabhängige Abnahme
 
-[Prüfauftrag](issues/20-bedienung-und-abnahme.md) und [Entscheidungen D30–D36](specs/korrekturen-2-3.md). Manuelle Aufträge behalten bei ungewissem Ausgang ihre Sicherung. Pushes sind an eine ausgewählte Referenz und die zur Veröffentlichung gehörenden geänderten Commits gebunden. Gehostete Projekte erhalten eine Browseraktion. Die Ausnahmen der Git-Leiste gelten ausschließlich für manuelle Bedienung.
+[Abnahmebericht](specs/welle-4.md), [Prüfauftrag](issues/20-bedienung-und-abnahme.md) und [Entscheidungen D30–D36](specs/korrekturen-2-3.md). Manuelle Aufträge behalten bei ungewissem Ausgang ihre Sicherung. Pushes sind an eine ausgewählte Referenz und die zur Veröffentlichung gehörenden geänderten Commits gebunden. Gehostete Projekte erhalten eine Browseraktion. Die Ausnahmen der Git-Leiste gelten ausschließlich für manuelle Bedienung.
 
 ## Welle 3 · Manuell entfernen
 
