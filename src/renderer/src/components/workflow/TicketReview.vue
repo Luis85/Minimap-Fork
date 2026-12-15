@@ -12,6 +12,7 @@ import { useReviewOverview } from '../../composables/use-review-overview'
 import { useTerminalsStore } from '../../stores/terminals'
 import { useWorkflowNavigationStore } from '../../stores/workflow-navigation'
 import TicketChanges from '../git-bar/TicketChanges.vue'
+import QuickUndo from './QuickUndo.vue'
 import GuidedReview from './GuidedReview.vue'
 import ReviewAssignment from './ReviewAssignment.vue'
 import RecheckPanel from './RecheckPanel.vue'
@@ -245,6 +246,7 @@ function proofs() {
         guideLabel
       }}</a>
     </nav>
+    <QuickUndo />
     <p v-if="unavailable" class="notice" role="status">{{ t.workflow.reviewChat.missing }}</p>
     <GuidedReview v-if="guide.active" :guide="guide" :context="context" :repeats="repeats" @details="detail">
       <template #point="{ point }"><slot name="point" v-bind="context" :point="point" :guide="guide" /></template>

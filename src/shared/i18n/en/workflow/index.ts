@@ -12,6 +12,7 @@ import { extraChanges } from './extra-changes'
 import { guide } from './guide'
 import { pointEvidence } from './point-evidence'
 import { reviewBug } from './review-bug'
+import { quickAccept } from './quick-accept'
 import { board } from './board'
 import { ticket } from './ticket'
 import { dialogs } from './dialogs'
@@ -31,6 +32,7 @@ export const workflow: Messages['workflow'] = {
   guide,
   pointEvidence,
   reviewBug,
+  quickAccept,
   ...board,
   ...ticket,
   ...dialogs,

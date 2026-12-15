@@ -6,7 +6,7 @@ import { useIndependentReviewStore } from '../../stores/independent-review'
 import { useReviewActionsStore } from '../../stores/review-actions'
 import { useMessages } from '../../composables/use-i18n'
 import ReviewReceipt from './ReviewReceipt.vue'
-import type { ReviewContext } from '../../workflow/review-actions'
+import { quickRequest, reviewStand, type ReviewContext } from '../../workflow/review-actions'
 import ReviewDecisionDialog from './ReviewDecisionDialog.vue'
 
 // Der geteilte Reiterkontext enthält auch Navigation für die geführte Prüfung.
@@ -18,6 +18,7 @@ const t = useMessages()
 const words = computed(() => t.value.workflow.delivery)
 const dialog = ref<'accept' | 'return'>()
 const preparing = ref(false)
+const inconclusive = ref(false)
 const failed = ref(false)
 const busy = computed(() => preparing.value || store.busy.has(props.ticket.path))
 const receipt = computed(() => store.receipts.get(props.ticket.path))
@@ -54,8 +55,20 @@ async function open(kind: 'accept' | 'return') {
   if (ready && editing?.existing && editing.existing.kind !== 'draft' && editing.text !== editing.existing.text)
     ready = await notes.save()
   if (ready || !editing) ready = await notes.reload()
-  preparing.value = false
   failed.value = !ready
+  inconclusive.value = false
+  if (ready && kind === 'accept') {
+    const input = quickRequest(props, independent.state)
+    if (input) {
+      const saved = await store.quick(input, reviewStand(props))
+      if (saved) {
+        preparing.value = false
+        return
+      }
+      inconclusive.value = true
+    }
+  }
+  preparing.value = false
   if (ready) dialog.value = kind
 }
 </script>
@@ -85,7 +98,14 @@ async function open(kind: 'accept' | 'return') {
       {{ tab === 'changes' ? words.acceptTicket : t.workflow.review.accept }}
     </button>
   </div>
-  <ReviewDecisionDialog v-if="dialog" :context="props" :kind="dialog" :running="running" @close="dialog = undefined" />
+  <ReviewDecisionDialog
+    v-if="dialog"
+    :inconclusive="inconclusive"
+    :context="props"
+    :kind="dialog"
+    :running="running"
+    @close="dialog = undefined"
+  />
 </template>
 <style scoped>
 .ticket-decisions,

@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { ref, shallowReactive } from 'vue'
 import { commentItems } from '../workflow/workflow-notices'
 import { readHandoffChat } from '../workflow/handoff-chat'
+import { quickActions } from './quick-accept'
 import { sessionName } from '../../../shared/workflow/prompt'
 import type { Ticket } from '../../../shared/workflow/model'
 import type { DecisionAction } from '../../../shared/workflow/review-write'
@@ -23,6 +24,7 @@ interface Submission {
   warnings: string[]
 }
 export interface Receipt {
+  quick?: boolean
   comment?: string | undefined
   kind: DecisionAction['kind']
   time: number
@@ -110,5 +112,5 @@ export const useReviewActionsStore = defineStore('review-actions', () => {
       busy.value.delete(path)
     }
   }
-  return { busy, receipts, submit }
+  return { busy, receipts, submit, ...quickActions(receipts, busy.value) }
 })
