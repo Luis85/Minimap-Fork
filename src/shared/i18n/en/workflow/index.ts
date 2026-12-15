@@ -3,6 +3,7 @@ import type { Messages } from '../../de'
 import { ticketNotes } from './ticket-notes'
 import { reviewList } from './review-list'
 import { review } from './review'
+import { runbook } from './runbook'
 import { board } from './board'
 import { ticket } from './ticket'
 import { dialogs } from './dialogs'
@@ -13,6 +14,7 @@ export const workflow: Messages['workflow'] = {
   ticketNotes,
   reviewList,
   review,
+  runbook,
   ...board,
   ...ticket,
   ...dialogs,

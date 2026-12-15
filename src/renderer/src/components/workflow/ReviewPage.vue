@@ -2,12 +2,15 @@
 import { computed, watch } from 'vue'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
 import { useViewStore } from '../../stores/view'
+import { useRunbook } from '../../composables/use-runbook'
+import RunbookPanel from './RunbookPanel.vue'
 import ReviewNotesPanel from './ReviewNotesPanel.vue'
 import TicketReview from './TicketReview.vue'
 const view = useViewStore()
 const board = useWorkflowStateStore()
 const path = computed(() => (view.view.kind === 'review' ? view.view.path : undefined))
 const ticket = computed(() => board.tickets.find((item) => item.path === path.value))
+const book = useRunbook(() => ticket.value)
 watch(
   [path, ticket, () => board.snapshot] as const,
   ([current, found, snapshot]) => {
@@ -19,5 +22,6 @@ watch(
 <template>
   <TicketReview v-if="ticket" :key="ticket.path" :ticket="ticket"
     ><template #notes="{ notes }"><ReviewNotesPanel :model="notes" /></template
+    ><template #runbook="{ notes }"><RunbookPanel :model="book" :notes="notes" /></template
   ></TicketReview>
 </template>
