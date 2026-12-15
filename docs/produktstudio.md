@@ -2,6 +2,8 @@
 
 **Zielbild aus der Discovery · 15. Dezember 2026**
 
+[Clickdummy der ersten Runde und Rundgang](../.scratch/design-studio/prototype/produktstudio/README.md)
+
 Dieser Entwurf beschreibt die gewünschte Zusammenarbeit. Der [Forschungsstand](produktstudio-research.md) zeigt, welche Teile es bereits gibt, welche Annahmen offen sind und was wir zuerst prüfen wollen.
 
 „Produktstudio“ bezeichnet hier die gesamte Produktidee. Das [Studio](../.scratch/design-studio/spec.md) bleibt der Ort, an dem Teams Prototypen öffnen, kommentieren und prüfen. Das Whiteboard liefert den gewählten Entwurf und die Gründe dafür.
