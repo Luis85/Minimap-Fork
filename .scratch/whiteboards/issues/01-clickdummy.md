@@ -10,6 +10,7 @@ description: "Bibliothek, Canvas und Vorlagen im Ribbon gemeinsam durchspielen u
 
 ## Abnahmekriterien
 
+- [ ] Minimap, Einpassen und Sprünge über Ansichten, Rahmen und Lesezeichen sind auf einem großen Whiteboard besprochen.
 - [ ] Die randlose Zeichenfläche und die Vorschau der Projektaktionen sind besprochen.
 - [ ] Werkzeugleiste links, Eigenschaften oben und optionaler Inspektor rechts sind mit und ohne ausgewählte Karte erprobt.
 - [ ] Zeichenwerkzeuge, verknüpfte Vorschauen und der Umgang mit Agentenvorschlägen sind im [Editor](../prototype/bibliothek/clickdummy.html#editor) besprochen.

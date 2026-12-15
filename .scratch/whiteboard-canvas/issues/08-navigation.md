@@ -1,0 +1,22 @@
+# 08: Auf großen Whiteboards navigieren
+
+**What to build:** Die vorhandene Navigation von CanvasSurface um eine Minimap, benannte Ansichten und eine gemeinsame Suche nach Elementen, Lesezeichen und Rahmen erweitern.
+
+**Type:** task
+
+**Blocked by:** 07
+
+**Status:** needs-triage
+
+## Abnahmekriterien
+
+- [ ] Einpassen zeigt alle Karten, Rahmen und Freihandlinien. Werkzeuge und offene Seitenleisten verdecken keine Ziele.
+- [ ] Die ausblendbare Minimap zeigt den aktuellen Ausschnitt. Klicken und Ziehen bewegen ihn ohne Änderungen am Board.
+- [ ] Benannte Ansichten lassen sich speichern, aufrufen und entfernen. Sie stellen Position und Zoom wieder her.
+- [ ] Lesezeichen folgen verschobenen Elementen und springen nach dem Löschen nie auf ein anderes Element.
+- [ ] Die Suche erreicht auch Rahmen und Elemente außerhalb des sichtbaren Ausschnitts per Tastatur.
+- [ ] Die Navigation verändert weder die Inhalte der Canvas-Datei noch deren Bearbeitungsverlauf.
+
+## Comments
+
+[Großes Beispiel mit zwei Rahmen](../../whiteboards/prototype/bibliothek/clickdummy.html#navigation) · [Vorhandene Zeichenfläche](../../../src/renderer/src/components/canvas/CanvasSurface.vue)

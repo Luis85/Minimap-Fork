@@ -1,8 +1,12 @@
-# Whiteboards · Runde 9
+# Whiteboards · Runde 10
 
 [Clickdummy öffnen](clickdummy.html) oder die Datei im Desktop-Browser öffnen. Keine Installation. Der Rahmen übernimmt die Ribbon-Anordnung aus PR 65 und die Stile aus Minimap. Nur Whiteboards ist aktiv. Die Beispiele sind erfunden. Neu laden verwirft Änderungen. Nur der Aufklappzustand der Gruppen bleibt lokal gemerkt.
 
 ## Editor
+
+[Großes Whiteboard öffnen](clickdummy.html#navigation). Auf der freien Fläche ziehen, mit Strg und Mausrad zoomen oder die Knöpfe unten nutzen. „Einpassen“ zeigt auch „Rollout“ und „Feedback“. In der Minimap unten rechts klicken oder ziehen. „Minimap“ in der Fußzeile blendet sie aus und wieder ein.
+
+Unter „Gehe zu“ den Ausschnitt als Ansicht speichern. Einen Rahmen suchen und anspringen. Über den Stern ein Lesezeichen setzen, die Karte verschieben und das Lesezeichen erneut öffnen. Die Ansicht bleibt am gespeicherten Ort, das Lesezeichen folgt der Karte. Beide bleiben nur bis zum Neuladen im simulierten Profil.
 
 Die Fläche füllt den Arbeitsbereich. Links über ☰ die Bibliothek umschalten, rechts über [Aufträge](clickdummy.html#editor&jobs) die Ergebnisse einblenden. Im Projekt unter „Agent“ eine Auswahl anordnen oder Ticket, Session, Dateiänderung und visuellen Auftrag simulieren. Die Vorschau zeigt Kontext und Ziel. Projektaktionen erzeugen ausschließlich Einträge im simulierten Auftragsverlauf.
 

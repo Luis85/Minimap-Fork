@@ -16,8 +16,11 @@ epic: "whiteboards"
 5. Der Agent soll Inhalte analysieren, Diagramme und Layouts vorschlagen, Tickets anlegen, Sessions starten, Projektdateien bearbeiten und das Board als visuellen Arbeitsauftrag verwenden können.
 6. Die Zeichenfläche füllt den gesamten verfügbaren Arbeitsbereich ohne Innenabstand. Ihr Hintergrund reicht an Kopf- und Fußzeile sowie an die geöffneten Seitenleisten. Werkzeuge liegen darüber.
 7. Links schwebt die vertikale Werkzeugleiste. Oben erscheinen Eigenschaften der aktuellen Auswahl. Der optionale Inspektor rechts wechselt zwischen Details und Agent.
+8. Zur Navigation gehören Verschieben, Zoomen, Einpassen, eine ausblendbare Minimap, benannte Ansichten, Lesezeichen, Elementsuche und eine Liste der Rahmen mit direktem Sprung.
 
 ## Im Entwurf zu prüfen
+
+Eine Ansicht merkt sich im Entwurf Position und Zoom. Ein Lesezeichen folgt einem Element an seine aktuelle Position. Beide sind zunächst persönlich. Die Rahmenübersicht folgt dem Boardinhalt.
 
 Der Clickdummy zeigt eine explizite Kartenauswahl und eine Vorschau vor der Übernahme. Offen sind der Umfang der Agentenrechte, das Verhalten von Rahmen beim Verschieben und die abwärtskompatible Ablage zusätzlicher Zeichenelemente.
 
@@ -48,5 +51,6 @@ Die gemeinsame Bedienung wird wiederverwendet. BPMN, Ausführung und Überwachun
 - [05 · Mit einem Agenten am Whiteboard arbeiten](issues/05-agent.md)
 - [06 · Projektaktionen aus dem Whiteboard](issues/06-projektaktionen.md)
 - [07 · Zeichenfläche bis an den App-Rahmen](issues/07-zeichenflaeche.md)
+- [08 · Auf großen Whiteboards navigieren](issues/08-navigation.md)
 
 [Editor im Clickdummy](../whiteboards/prototype/bibliothek/clickdummy.html#editor)
