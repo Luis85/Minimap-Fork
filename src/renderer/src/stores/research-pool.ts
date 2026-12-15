@@ -20,7 +20,38 @@ export const useResearchPoolStore = defineStore('research-pool', () => {
   const selected = shallowRef<ResearchNote>()
   const draft = ref<ResearchDraft>()
   const canSave = computed(() => Boolean(!pending.value && draft.value?.source.trim() && draft.value.text.trim()))
-  const filter = ref<'all' | 'unassigned'>('all')
+  const filter = ref('all')
+  const filtered = computed(() =>
+    notes.value.filter((n) => {
+      if (filter.value === 'all') return true
+      if (filter.value === 'unassigned') return !n.personaIds?.length
+      return n.personaIds?.includes(filter.value)
+    })
+  )
+  const linkError = ref<Refusal['reason']>()
+  async function link(personaId: string, linked: boolean) {
+    const environment = path.value
+    const noteId = selected.value?.id
+    if (!environment || !noteId || pending.value) return
+    const request = turn
+    pending.value = true
+    linkError.value = undefined
+    const result = await api.researchPool.link({ environment, noteId, personaId, linked }).catch(failed)
+    if (request !== turn) return
+    pending.value = false
+    if ('reason' in result) {
+      linkError.value = result.reason
+      return
+    }
+    notes.value = result.notes
+    selected.value = result.notes.find((n) => n.id === noteId)
+  }
+  watch(
+    () => selected.value?.id,
+    () => {
+      linkError.value = undefined
+    }
+  )
   let turn = 0
 
   function reset(): void {
@@ -85,5 +116,20 @@ export const useResearchPoolStore = defineStore('research-pool', () => {
     selected.value = result.notes[0]
   }
 
-  return { visible, notes, error, pending, selected, draft, filter, canSave, show, close, save }
+  return {
+    visible,
+    notes,
+    error,
+    pending,
+    selected,
+    draft,
+    filter,
+    filtered,
+    link,
+    linkError,
+    canSave,
+    show,
+    close,
+    save
+  }
 })
