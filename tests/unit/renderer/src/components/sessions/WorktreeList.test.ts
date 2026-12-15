@@ -224,7 +224,6 @@ describe('Tastatur im Reiter „Worktrees“', () => {
       'Im Terminal öffnen',
       'Pfad kopieren',
       'Zusammenführen …',
-      'Aufräumen',
       'Worktree entfernen …'
     ])
   })
@@ -278,11 +277,11 @@ describe('Menü ⋯ eines Worktrees (Q30)', () => {
   it('Zusammenführen nicht mehr, wenn zusammengeführt; Terminal bleibt frei', async () => {
     const { item } = await menuOf(done.path)
     expect(item('Im Terminal öffnen').attributes('aria-disabled')).toBeUndefined()
-    expect(item('Zusammenführen …').attributes('aria-disabled')).toBe('true')
+    expect(item('Zusammenführen …')).toBeUndefined()
     expect(item('Pfad kopieren').attributes('aria-disabled')).toBeUndefined()
   })
 
-  it('fehlt der Ordner: „Eintrag entfernen …“ statt „Aufräumen“, Öffnen gesperrt', async () => {
+  it('fehlt der Ordner: „Eintrag entfernen …“ statt „Aufräumen“, kein Öffnen', async () => {
     const gone = worktree('weg', 4, { kind: 'missing' })
     const { wrapper } = await list({ worktrees: [gone] })
     expect(wrapper.get(`[data-path="${gone.path}"] .state`).text()).toBe('fehlt')
@@ -290,8 +289,8 @@ describe('Menü ⋯ eines Worktrees (Q30)', () => {
     const items = wrapper.findAll('[role="menuitem"]')
     expect(items.map((one) => one.text())).toContain('Eintrag entfernen …')
     expect(items.map((one) => one.text())).not.toContain('Aufräumen')
-    expect(items.find((one) => one.text() === 'Im Explorer öffnen')?.attributes('aria-disabled')).toBe('true')
-    expect(items.find((one) => one.text() === 'Im Terminal öffnen')?.attributes('aria-disabled')).toBe('true')
+    expect(items.map((one) => one.text())).not.toContain('Im Explorer öffnen')
+    expect(items.map((one) => one.text())).not.toContain('Im Terminal öffnen')
   })
 
   it('fehlt der Ordner eines fremd gesperrten Eintrags: kein „Eintrag entfernen …“, den die Rückfrage nicht entfernt', async () => {

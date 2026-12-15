@@ -41,7 +41,7 @@ export function useWorktreeActions(): {
       const offers = offersOf(worktree)
       const state = worktreeMenuState(worktree, offers, store.offers, api.host.id)
       const entries = heldLabels(menuEntries(worktreeMenuCommands, t.value, state, api.host.id), offers)
-      return splitStep(entries, worktreeStep(worktree, offers, workflow.ticketProgressOf(worktree.owner)), offers)
+      return splitStep(entries, worktreeStep(worktree, offers, workflow.ticketProgressOf(worktree.owner)))
     },
     runsOf: (path) => ({
       'worktree-open-folder': () => void store.openFolder(path),

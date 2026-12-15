@@ -74,7 +74,15 @@ describe('Was sperrt, als Wort', () => {
 
 describe('Menü ⋯: gesperrte Einträge sagen, warum (Q38)', () => {
   const offers = { offers: { shell: true, merge: true, cleanUp: true, removeEntry: true } }
-  const state = { host: 'win32' as const, missing: false, merged: true, cleanable: false, removable: false, ...offers }
+  const state = {
+    host: 'win32' as const,
+    missing: false,
+    merged: true,
+    cleanable: false,
+    cleanUpHeld: true,
+    removable: false,
+    ...offers
+  }
 
   it('„Aufräumen · 1 Session läuft“, gesperrt; andere Einträge unverändert', () => {
     const entries = menuEntries(worktreeMenuCommands, messagesFor('de'), state, 'win32')
@@ -87,7 +95,7 @@ describe('Menü ⋯: gesperrte Einträge sagen, warum (Q38)', () => {
   })
 
   it('„Worktree entfernen … · 1 Terminal offen“, wenn es „Aufräumen“ neben der Basis ersetzt', () => {
-    const elsewhere = { ...state, mergedElsewhere: true, removeHeld: true }
+    const elsewhere = { ...state, cleanUpHeld: false, removeHeld: true }
     const entries = menuEntries(worktreeMenuCommands, messagesFor('de'), elsewhere, 'win32')
     const labels = heldLabels(entries, worktreeOffers(merged('feature-x'), [], 1)).map(({ label }) => label)
     expect(labels).toContain('Worktree entfernen … · 1 Terminal offen')
@@ -178,7 +186,7 @@ describe('Eine Regel für Menü ⋯, Reiter und Kopf der Ansicht (worktree-manag
       shells = 0
     ) => {
       const { entries, offers } = entriesOf(worktree, running, shells)
-      const { step, tools } = splitStep(entries, worktreeStep(worktree, offers, ticket), offers)
+      const { step, tools } = splitStep(entries, worktreeStep(worktree, offers, ticket))
       return [step?.label, ...labels(tools)]
     }
     const open = ['Im Explorer öffnen', 'Im Terminal öffnen']
@@ -206,13 +214,13 @@ describe('Eine Regel für Menü ⋯, Reiter und Kopf der Ansicht (worktree-manag
     /** Das Menü ⋯: „—“ steht für einen Strich. */
     const menu = (worktree: Parameters<typeof entriesOf>[0], ticket?: TicketProgress) => {
       const { entries, offers } = entriesOf(worktree)
-      return splitStep(entries, worktreeStep(worktree, offers, ticket), offers).entries.flatMap(
-        ({ label, separated }) => (separated ? ['—', label] : [label])
+      return splitStep(entries, worktreeStep(worktree, offers, ticket)).entries.flatMap(({ label, separated }) =>
+        separated ? ['—', label] : [label]
       )
     }
 
     it('im Menü ⋯ steht der Schritt zuerst, jeder Abschnitt behält seinen Strich (worktree-management/32)', () => {
-      // „Zusammenführen …“ eröffnete seinen Abschnitt: Der Strich geht auf „Aufräumen“ über.
+      // „Zusammenführen …“ eröffnete seinen Abschnitt: Der Strich geht auf „Worktree entfernen …“ über.
       expect(menu(view({ kind: 'ahead', commits: 2 }), 'done')).toEqual([
         'Zusammenführen …',
         '—',
@@ -220,10 +228,9 @@ describe('Eine Regel für Menü ⋯, Reiter und Kopf der Ansicht (worktree-manag
         '—',
         'Pfad kopieren',
         '—',
-        'Aufräumen',
         'Worktree entfernen …'
       ])
-      expect(menu(merged())).toEqual(['Aufräumen', '—', ...open, '—', 'Pfad kopieren', '—', 'Zusammenführen …'])
+      expect(menu(merged())).toEqual(['Aufräumen', '—', ...open, '—', 'Pfad kopieren'])
       expect(menu({ ...view({ kind: 'clean' }), unprepared: true })[0]).toBe('Vorbereiten')
     })
 
@@ -234,9 +241,31 @@ describe('Eine Regel für Menü ⋯, Reiter und Kopf der Ansicht (worktree-manag
         'Pfad kopieren',
         '—',
         'Zusammenführen …',
-        'Aufräumen',
         'Worktree entfernen …'
       ])
+    })
+
+    it('in keinem Zustand steht ein Eintrag gesperrt ohne Wort (worktree-management/33)', () => {
+      const states: WorktreeState[] = [
+        { kind: 'clean' },
+        { kind: 'dirty' },
+        { kind: 'ahead', commits: 2 },
+        { kind: 'merged' },
+        { kind: 'missing' }
+      ]
+      const views = states.flatMap((state) => [view(state), view(state, 'feature-x')])
+      const all = views.flatMap((one) => [
+        one,
+        { ...one, unprepared: true as const },
+        { ...one, lockedByOther: true as const }
+      ])
+      const silent = all.flatMap((one) =>
+        [[], [free], [working]].flatMap((running) => {
+          const { entries, offers } = entriesOf(one, running, 0)
+          return entries.filter(({ id, enabled }) => !enabled && heldOf(id, offers) === '')
+        })
+      )
+      expect(silent).toEqual([])
     })
 
     it('gesperrt steht nur da, was ein Wort dazu hat', () => {

@@ -79,7 +79,7 @@ _Avoid_: Main-Checkout (in der Oberfläche), Original
 _English_: Main folder
 
 **Worktree-Schritt**:
-Die eine Aktion, die an einem Worktree als Nächstes dran ist: Vorbereiten, Zusammenführen …, Aufräumen, Worktree entfernen … oder Eintrag entfernen …, aus seinem Zustand und dem Stand des Tickets. Gesperrt, solange Sessions oder Terminals ihn halten; der Grund steht als Wort dabei. Im Kopf der Ansicht, in der Reiterzeile und im Menü ⋯ derselbe. Im Code `WorktreeStep` (`src/shared/git/worktree-step.ts`).
+Die eine Aktion, die an einem Worktree als Nächstes dran ist: Vorbereiten, Zusammenführen …, Aufräumen, Worktree entfernen … oder Eintrag entfernen …, aus seinem Zustand und dem Stand des Tickets. Gesperrt, solange Sessions oder Terminals ihn halten; der Grund steht als Wort dabei. Im Kopf der Ansicht, in der Reiterzeile und im Menü ⋯ derselbe. Im Code `WorktreeStepId` (`src/shared/git/worktree-step.ts`).
 _Avoid_: Schritt allein (das ist ein Teil des Session-Starts), Phase
 _English_: Worktree step
 

@@ -58,7 +58,7 @@ export function worktreeMenuState(
     missing,
     merged: worktree.state?.kind === 'merged',
     cleanable: offers.cleanUp === 'offered',
-    mergedElsewhere: offers.cleanUp === 'elsewhere',
+    cleanUpHeld: offers.cleanUp === 'blocked',
     removable: missing && !worktree.lockedByOther,
     folderRemovable: offers.remove === 'offered',
     removeHeld: offers.remove === 'blocked',
@@ -74,7 +74,7 @@ export interface WorktreeActions {
   entries: MenuEntry<WorktreeMenuCommandId>[]
   /** Der Schritt mit seinem Namen, gesperrt mit dem Wort, warum; fehlt er, ist nichts hervorgehoben (Q45). */
   step: MenuEntry<WorktreeMenuCommandId> | undefined
-  /** Die Werkzeuge neben dem Schritt: alles andere, was geht oder mit einem Wort gesperrt ist. */
+  /** Die Werkzeuge neben dem Schritt: alle anderen Einträge. */
   tools: MenuEntry<WorktreeMenuCommandId>[]
 }
 
@@ -98,18 +98,16 @@ function stepFirst(
 
 /**
  * Teilt die Einträge des Menüs ⋯ (`heldLabels`) in Schritt und Werkzeuge
- * (worktree-management/28). Was ohne Wort gesperrt wäre, fehlt bei den
- * Werkzeugen, etwa „Im Terminal öffnen“ bei „fehlt“.
+ * (worktree-management/28). Was zum Zustand nicht passt, fehlt schon im Register.
  */
 export function splitStep(
   entries: MenuEntry<WorktreeMenuCommandId>[],
-  step: WorktreeStepId | undefined,
-  offers: WorktreeOffers
+  step: WorktreeStepId | undefined
 ): WorktreeActions {
   const first = entries.find(({ id }) => id === step)
   return {
     entries: stepFirst(entries, first),
     step: first,
-    tools: entries.filter(({ id, enabled }) => id !== step && (enabled || heldOf(id, offers) !== ''))
+    tools: entries.filter(({ id }) => id !== step)
   }
 }
