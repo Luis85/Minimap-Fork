@@ -16,6 +16,7 @@ import AppIcon from '../ui/AppIcon.vue'
 import LoadingNotice from '../ui/LoadingNotice.vue'
 import WorktreeCappedList from './WorktreeCappedList.vue'
 import WorktreeFileRow from './WorktreeFileRow.vue'
+import './worktree-details.css'
 
 const props = defineProps<{
   commit: BranchCommit
@@ -61,7 +62,7 @@ useReturnFocus({
       :aria-controls="open ? bodyId : undefined"
       @click="commits.toggle(place.worktree, commit.hash)"
     >
-      <AppIcon name="right" class="chev" />
+      <AppIcon name="right" class="worktree-chev" />
       <span class="hash">{{ shortHash(commit.hash) }}</span>
       <span class="subject truncate">{{ commit.subject }}</span>
       <span class="author truncate">{{ commit.author }}</span>
@@ -108,16 +109,11 @@ useReturnFocus({
   background: var(--hover);
 }
 
-.chev {
+.worktree-chev {
   flex: none;
   width: 12px;
   height: 12px;
   color: var(--hidden);
-  transition: transform 120ms ease;
-}
-
-.commit-row[aria-expanded='true'] .chev {
-  transform: rotate(90deg);
 }
 
 .hash {
@@ -167,11 +163,5 @@ useReturnFocus({
 
 .failed {
   color: var(--red);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .chev {
-    transition: none;
-  }
 }
 </style>

@@ -2,7 +2,8 @@
  * Was die Teile der Ansicht eines Worktrees unter seinem Raster teilen
  * (WorktreeDetails.vue, WorktreeListSection.vue, worktree-management/16):
  * Abstände wie das Raster, leere Liste und „und n weitere“. Die Überschriften
- * zum Zuklappen stehen in WorktreeSection.vue.
+ * zum Zuklappen stehen in WorktreeSection.vue, ihr Pfeil und der eines Commits
+ * (WorktreeCommit.vue) hier; „n beendet“ liegt außerhalb von `.worktree-details`.
  */
 .worktree-details {
   display: grid;
@@ -57,4 +58,18 @@
 .worktree-details button.more:hover {
   color: var(--text);
   background: var(--hover);
+}
+
+.worktree-chev {
+  transition: transform 120ms ease;
+}
+
+[aria-expanded='true'] > .worktree-chev {
+  transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .worktree-chev {
+    transition: none;
+  }
 }
