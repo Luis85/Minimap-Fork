@@ -40,32 +40,12 @@ const FULL_HASH = /^[0-9a-f]{40}(?:[0-9a-f]{24})?$/
 /** Ein Name, den `git` als Option lesen könnte, startet kein `git` (`ref-name.ts`). */
 const REFUSED: GitRun = { reason: 'refused' }
 
-/** Die Dateien zwischen zwei Ständen mit Art und Zeilen, ohne ein Programm aus der Konfiguration. */
-const filesBetween = (...range: string[]): string[] => [
-  'diff',
-  '--no-color',
-  '--no-ext-diff',
-  '--no-textconv',
-  '-z',
-  '--raw',
-  '--numstat',
-  '-M',
-  ...range,
-  '--'
-]
-
-/** Ein Commit gegen seinen ersten Elter, auch bei einem Merge. */
-const parentAnd = (hash: string): [string, string] => [`${hash}^`, hash]
-
 export function gitCliOn(platform: Pick<HostPlatform, 'runGit'>): GitCli {
   const inRepo = (repo: string, args: readonly string[], timeoutMs = GIT_TIMEOUT_MS) =>
     platform.runGit(args, { cwd: repo, timeoutMs })
   /** Wie `inRepo`, aber nur, wenn jeder Name von Branch, Basis oder Commit sicher ist. */
   const withRefs = (refs: readonly string[], run: () => Promise<GitRun>) =>
     refs.every(isSafeRefName) ? run() : Promise.resolve(REFUSED)
-  /** Ein einzelner Commit geht nur mit vollem Hash an `git`. */
-  const withHash = (hash: string, run: () => Promise<GitRun>) =>
-    FULL_HASH.test(hash) ? run() : Promise.resolve(REFUSED)
   // ADR 0021. Nur für den einzelnen Aufruf. Keine Hooks, Signaturen, automatische Stashes oder weiteren Ref-Updates.
   const isolated = [
     '-c',
@@ -172,12 +152,22 @@ export function gitCliOn(platform: Pick<HostPlatform, 'runGit'>): GitCli {
         ])
       ),
     changedFiles: (repo, base, branch) =>
-      withRefs([base, branch], () => inRepo(repo, filesBetween(`${base}...${branch}`))),
-    branchCommitMessage: (repo, hash) =>
-      withHash(hash, () => inRepo(repo, ['log', '--no-color', '--no-show-signature', '-1', '--format=%B', hash, '--'])),
-    branchCommitFiles: (repo, hash) => withHash(hash, () => inRepo(repo, filesBetween(...parentAnd(hash)))),
+      withRefs([base, branch], () =>
+        inRepo(repo, [
+          'diff',
+          '--no-color',
+          '--no-ext-diff',
+          '--no-textconv',
+          '-z',
+          '--raw',
+          '--numstat',
+          '-M',
+          `${base}...${branch}`,
+          '--'
+        ])
+      ),
     fileDiff: (folder, against, paths) => {
-      const diff = (...range: string[]) =>
+      const diff = (range: string) =>
         inRepo(folder, [
           '--literal-pathspecs',
           'diff',
@@ -185,13 +175,12 @@ export function gitCliOn(platform: Pick<HostPlatform, 'runGit'>): GitCli {
           '--no-ext-diff',
           '--no-textconv',
           '-M',
-          ...range,
+          range,
           '--',
           ...paths
         ])
       if (paths.length === 0 || paths.includes('')) return Promise.resolve(REFUSED)
       if (against === 'HEAD') return diff('HEAD')
-      if ('commit' in against) return withHash(against.commit, () => diff(...parentAnd(against.commit)))
       const { base, branch } = against
       return withRefs([base, branch], () => diff(`${base}...${branch}`))
     },

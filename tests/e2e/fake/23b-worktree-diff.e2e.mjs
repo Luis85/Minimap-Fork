@@ -19,7 +19,11 @@ nordlicht(({ openProject }) => {
     /** Wie Git Ordner nennt: unter Windows mit `/`. */
     const gitPath = (path) => path.replaceAll('\\', '/')
     const commit = 'b'.repeat(40)
-    const diff = ['diff', '--no-color', '--no-ext-diff', '--no-textconv']
+    const options = ['--no-color', '--no-ext-diff', '--no-textconv']
+    const diff = ['diff', ...options]
+    const read = '--no-optional-locks'
+    const merges = ['-c', 'log.diffMerges=separate']
+    const show = ['show', ...options, '--no-show-signature', '--root', '-m', '--first-parent']
 
     const answers = [
       { args: ['--version'], stdout: 'git version 2.48.1\n' },
@@ -59,12 +63,12 @@ nordlicht(({ openProject }) => {
           '--- a/src/karte.ts\n+++ b/src/karte.ts\n@@ -1,2 +1,2 @@\n eins\n-zwei\n+ZWEI\n'
       },
       {
-        args: ['log', '--no-color', '--no-show-signature', '-1', '--format=%B', commit, '--'],
+        args: [read, 'show', '-s', '--no-color', '--no-show-signature', '-z', '*', commit, '--'],
         cwd: project,
-        stdout: 'Karte: erste Fassung\n\nWarum:\n  - Platz für den Status\n'
+        stdout: `${commit}\0${'d'.repeat(40)}\0Ada Lovelace\x001796910800\0Karte: erste Fassung\n\nWarum:\n  - Platz für den Status\n\0`
       },
       {
-        args: [...diff, '-z', '--raw', '--numstat', '-M', `${commit}^`, commit, '--'],
+        args: [read, ...merges, ...show, '-z', '--raw', '--numstat', '-M', '--format=', commit, '--'],
         cwd: project,
         stdout:
           ':100644 100644 1111111 2222222 M\0src/karte.ts\0:100644 100644 4444444 5555555 R090\0src/alt.ts\0src/neu.ts\0' +
@@ -72,7 +76,18 @@ nordlicht(({ openProject }) => {
           '1\t0\t\0src/alt.ts\0src/neu.ts\0'
       },
       {
-        args: ['--literal-pathspecs', ...diff, '-M', `${commit}^`, commit, '--', 'src/neu.ts', 'src/alt.ts'],
+        args: [
+          read,
+          ...merges,
+          '--literal-pathspecs',
+          ...show,
+          '-M',
+          '--format=',
+          commit,
+          '--',
+          'src/neu.ts',
+          'src/alt.ts'
+        ],
         cwd: project,
         stdout:
           'diff --git a/src/alt.ts b/src/neu.ts\nsimilarity index 90%\nrename from src/alt.ts\nrename to src/neu.ts\n' +

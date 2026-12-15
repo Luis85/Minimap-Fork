@@ -5,7 +5,7 @@
  * höchstens `MAX_DETAIL_COMMITS`); jeden anderen Hash lehnt er ab, ohne `git`
  * zu starten. Ein Commit ändert sich nicht: je Umgebung und Hash einmal gelesen.
  */
-import { commitBodyOf, MAX_COMMIT_FILES } from '../../shared/git/commit-details'
+import { commitMessageOf, MAX_COMMIT_FILES } from '../../shared/git/commit-details'
 import {
   changedFilesOf,
   type BranchCommit,
@@ -32,7 +32,7 @@ function keep<T>(map: Map<string, T>, key: string, value: T, limit: number): voi
 /** Ein Pfad enthält kein Nullzeichen. */
 const keyOf = (environmentPath: string, part: string): string => `${environmentPath}\0${part}`
 
-export function createWorktreeCommits(cli: Pick<GitCli, 'branchCommitMessage' | 'branchCommitFiles'>) {
+export function createWorktreeCommits(cli: Pick<GitCli, 'commitMessage' | 'commitFiles'>) {
   /** Je Worktree die Hashes seiner zuletzt gelesenen Liste. */
   const lists = new Map<string, ReadonlySet<string>>()
   /** Was schon gelesen ist oder gerade gelesen wird. */
@@ -40,10 +40,10 @@ export function createWorktreeCommits(cli: Pick<GitCli, 'branchCommitMessage' | 
 
   async function read(environmentPath: string, hash: string): Promise<WorktreeCommit | undefined> {
     const [message, diff] = await Promise.all([
-      cli.branchCommitMessage(environmentPath, hash),
-      cli.branchCommitFiles(environmentPath, hash)
+      cli.commitMessage(environmentPath, hash),
+      cli.commitFiles(environmentPath, hash)
     ])
-    const body = commitBodyOf(message)
+    const body = commitMessageOf(message)?.body
     const files = changedFilesOf(diff)
     if (body === undefined || !files) return undefined
     return { body, files: files.slice(0, MAX_COMMIT_FILES), fileCount: files.length }

@@ -79,7 +79,7 @@ async function commitDiff(
   if (!content.ok) return content
   const file = content.files.find((one) => one.path === path)
   if (!file) return refuse('unlisted')
-  return committedResult(file, await cli.fileDiff(environmentPath, { commit: hash }, pathsOf(file)), null)
+  return committedResult(file, await cli.commitPatch(environmentPath, hash, pathsOf(file)), null)
 }
 
 /** Eine nicht verfolgte Datei, ganz als hinzugefügt: `git diff` kennt sie nicht. */

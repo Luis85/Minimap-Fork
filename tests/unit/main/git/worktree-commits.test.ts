@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import history from '@fixtures/git/history.json'
 import table from '@fixtures/git/worktree-details.json'
 import lineTable from '@fixtures/git/diff-lines.json'
 import { createWorktreeReads } from '@src/main/git/worktree-reads'
@@ -13,7 +14,7 @@ import { fakeWorktreeFiles } from '../../../fakes/worktree-files'
 const KARTE = '/repo.worktrees/karte'
 const PLAN = '/repo.worktrees/plan'
 const PATCH = lineTable.patches[0]!.patch
-const [message] = table.commitBodies
+const [message] = history.messages
 const [files] = table.changedFiles
 const HASH = 'b'.repeat(40)
 
@@ -41,9 +42,9 @@ function setup(
     commitLog: (_repo, _base, branch) => logOf(logs[branch] ?? []),
     changedFiles: files!.run as GitRun,
     countCommits: gitOutput('1\n'),
-    branchCommitMessage: message!.run as GitRun,
-    branchCommitFiles: files!.run as GitRun,
-    fileDiff: gitOutput(PATCH),
+    commitMessage: message!.run as GitRun,
+    commitFiles: files!.run as GitRun,
+    commitPatch: gitOutput(PATCH),
     ...answers
   })
   const memory = { recall: () => ({ owner: { kind: 'none' as const } }), isOwn: () => true }
@@ -77,7 +78,7 @@ describe('Inhalt eines Commits aus der Liste der Ansicht', () => {
     await details('/repo', KARTE)
     const expected = {
       ok: true,
-      body: message!.expected,
+      body: message!.expected!.body,
       files: files!.expected,
       fileCount: files!.expected!.length
     }
@@ -88,14 +89,14 @@ describe('Inhalt eines Commits aus der Liste der Ansicht', () => {
     // Auch nach einer neuen Meldung, die die Liste neu liest.
     await details('/repo', KARTE)
     expect(await commitContent('/repo', KARTE, HASH)).toEqual(expected)
-    expect(callsOf('branchCommitMessage')).toEqual([['/repo', HASH]])
-    expect(callsOf('branchCommitFiles')).toEqual([['/repo', HASH]])
+    expect(callsOf('commitMessage')).toEqual([['/repo', HASH]])
+    expect(callsOf('commitFiles')).toEqual([['/repo', HASH]])
   })
 
   it('nennt höchstens so viele Dateien wie die Ansicht und zählt alle', async () => {
     const names = Array.from({ length: MAX_COMMIT_FILES + 1 }, (_, index) => `f${index}`)
     const { details, commitContent, diffIn } = setup(undefined, {
-      branchCommitFiles: gitOutput(
+      commitFiles: gitOutput(
         names.map((name) => `:000000 100644 0000000 6772730 A\0${name}\0`).join('') +
           names.map((name) => `1\t0\t${name}\0`).join('')
       )
@@ -107,11 +108,11 @@ describe('Inhalt eines Commits aus der Liste der Ansicht', () => {
     expect(await diffIn(names[MAX_COMMIT_FILES]!)).toEqual(unlisted)
   })
 
-  it.each(['branchCommitMessage', 'branchCommitFiles'] as const)(
+  it.each(['commitMessage', 'commitFiles'] as const)(
     'sagt Git zu %s nichts Lesbares, ist es `git`, und der nächste Versuch liest neu',
     async (command) => {
       let broken = true
-      const good = command === 'branchCommitMessage' ? message!.run : files!.run
+      const good = command === 'commitMessage' ? message!.run : files!.run
       const { details, commitContent, diffIn } = setup(undefined, {
         [command]: () => (broken ? { stdout: '', stderr: 'fatal', exitCode: 128 } : good)
       })
@@ -191,14 +192,14 @@ describe('Nur Commits der eigenen Liste: Alles andere startet kein git', () => {
 describe('Der Speicher je Hash', () => {
   it('verwechselt gleiche Hashes zweier Umgebungen nicht', async () => {
     const { details, commitContent, callsOf } = setup(undefined, {
-      branchCommitMessage: (repo) => gitOutput(`Betreff\n\n${repo}\n`)
+      commitMessage: (repo) => gitOutput(`${HASH}\0\0Ada\x001796904000\0Betreff\n\n${repo}\n\0`)
     })
     await details('/repo', KARTE)
     await details('/andere', KARTE)
     expect(await commitContent('/repo', KARTE, HASH)).toMatchObject({ body: '/repo' })
     expect(await commitContent('/andere', KARTE, HASH)).toMatchObject({ body: '/andere' })
     expect(await commitContent('/repo', KARTE, HASH)).toMatchObject({ body: '/repo' })
-    expect(callsOf('branchCommitMessage')).toEqual([
+    expect(callsOf('commitMessage')).toEqual([
       ['/repo', HASH],
       ['/andere', HASH]
     ])
@@ -211,11 +212,11 @@ describe('Der Speicher je Hash', () => {
     for (const hash of hashes.slice(0, MAX_KEPT_COMMITS)) await commitContent('/repo', KARTE, hash)
     await commitContent('/repo', KARTE, hashes[0]!)
     await commitContent('/repo', KARTE, hashes.at(-1)!)
-    expect(callsOf('branchCommitFiles')).toHaveLength(MAX_KEPT_COMMITS + 1)
+    expect(callsOf('commitFiles')).toHaveLength(MAX_KEPT_COMMITS + 1)
     await commitContent('/repo', KARTE, hashes[0]!)
-    expect(callsOf('branchCommitFiles')).toHaveLength(MAX_KEPT_COMMITS + 1)
+    expect(callsOf('commitFiles')).toHaveLength(MAX_KEPT_COMMITS + 1)
     await commitContent('/repo', KARTE, hashes[1]!)
-    expect(callsOf('branchCommitFiles')).toHaveLength(MAX_KEPT_COMMITS + 2)
+    expect(callsOf('commitFiles')).toHaveLength(MAX_KEPT_COMMITS + 2)
   })
 
   it('merkt sich auch die Listen nur von begrenzt vielen Worktrees', async () => {
@@ -239,7 +240,7 @@ describe('Der Diff einer Datei in einem Commit', () => {
       lines: { added: 2, deleted: 1 },
       range: null
     })
-    expect(callsOf('fileDiff')).toEqual([['/repo', { commit: HASH }, ['alt.txt']]])
+    expect(callsOf('commitPatch')).toEqual([['/repo', HASH, ['alt.txt']]])
     // Der Inhalt ist gelesen: Danach startet nur noch der Diff selbst.
     expect(await started(() => diffIn('weg.txt'))).toHaveLength(1)
   })
@@ -248,7 +249,7 @@ describe('Der Diff einer Datei in einem Commit', () => {
     const { details, diffIn, callsOf } = setup()
     await details('/repo', KARTE)
     expect(await diffIn('nachher mit ü.md')).toMatchObject({ ok: true, change: 'renamed', from: 'vorher.md' })
-    expect(callsOf('fileDiff')).toEqual([['/repo', { commit: HASH }, ['nachher mit ü.md', 'vorher.md']]])
+    expect(callsOf('commitPatch')).toEqual([['/repo', HASH, ['nachher mit ü.md', 'vorher.md']]])
   })
 
   it.each([
@@ -282,13 +283,13 @@ describe('Der Diff einer Datei in einem Commit', () => {
       expect(await diffIn('../geheim.txt')).toEqual(unlisted)
     })
     expect(calls).toEqual([
-      { command: 'branchCommitMessage', args: ['/repo', HASH] },
-      { command: 'branchCommitFiles', args: ['/repo', HASH] }
+      { command: 'commitMessage', args: ['/repo', HASH] },
+      { command: 'commitFiles', args: ['/repo', HASH] }
     ])
   })
 
   it('sagt Git zum Diff nichts Lesbares, ist es `git`', async () => {
-    const { details, diffIn } = setup(undefined, { fileDiff: { reason: 'timeout' } })
+    const { details, diffIn } = setup(undefined, { commitPatch: { reason: 'timeout' } })
     await details('/repo', KARTE)
     expect(await diffIn('alt.txt')).toEqual({ ok: false, reason: 'git' })
   })

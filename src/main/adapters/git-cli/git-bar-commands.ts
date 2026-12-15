@@ -19,8 +19,14 @@ const REFUSED: GitRun = { reason: 'refused' }
 const READ = '--no-optional-locks'
 const LOG = ['log', '--no-color', '--no-show-signature', '-z'] as const
 const DIFF_OPTIONS = ['--no-color', '--no-ext-diff', '--no-textconv'] as const
-/** Ein Merge zählt gegen seinen ersten Elter, wie auf der Linie des Branches. */
-const SHOW = ['show', ...DIFF_OPTIONS, '-m', '--first-parent'] as const
+/** Ohne das zeigte `-m` einen Merge so, wie `log.diffMerges` es einstellt; Git vor 2.31 kennt den Schlüssel nicht und überliest ihn. */
+const MERGES = ['-c', 'log.diffMerges=separate'] as const
+/**
+ * Ein Merge zählt gegen seinen ersten Elter, wie auf der Linie des Branches, die
+ * Wurzel gegen nichts, auch bei `log.showRoot=false`. Ohne die Zeilen von gpg,
+ * die `log.showSignature` davor schriebe.
+ */
+const SHOW = ['show', ...DIFF_OPTIONS, '--no-show-signature', '--root', '-m', '--first-parent'] as const
 
 /** Nur volle Hashes starten `git`; jeder andere Name könnte eine Option sein. */
 const withHashes = (hashes: readonly string[], run: () => Promise<GitRun>): Promise<GitRun> =>
@@ -70,12 +76,12 @@ export function gitBarCommands(inRepo: InRepo): GitBarCli {
       ),
     commitFiles: (repo, hash) =>
       withHashes([hash], () =>
-        inRepo(repo, [READ, ...SHOW, '-z', '--raw', '--numstat', '-M', '--format=', hash, '--'])
+        inRepo(repo, [READ, ...MERGES, ...SHOW, '-z', '--raw', '--numstat', '-M', '--format=', hash, '--'])
       ),
     commitPatch: (repo, hash, paths) =>
       withHashes([hash], () =>
         withPaths(paths, () =>
-          inRepo(repo, [READ, '--literal-pathspecs', ...SHOW, '-M', '--format=', hash, '--', ...paths])
+          inRepo(repo, [READ, ...MERGES, '--literal-pathspecs', ...SHOW, '-M', '--format=', hash, '--', ...paths])
         )
       ),
     workingFiles: (repo, staged) =>
