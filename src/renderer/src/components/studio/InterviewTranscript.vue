@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import InterviewAvatar from './InterviewAvatar.vue'
 import { computed } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import type { Interview } from '../../../../shared/contract/interviews'
@@ -10,11 +11,11 @@ const actor = computed(() => props.talk.actor)
 </script>
 <template>
   <article v-for="(turn, index) in talk.turns" :key="index" :class="turn.role">
-    <b v-if="turn.role === 'actor'">{{ w.actorName[actor] }}</b>
+    <b v-if="turn.role === 'actor'"><InterviewAvatar :actor="actor" />{{ w.actorName[actor] }}</b>
     <p>{{ turn.text }}</p>
   </article>
   <article v-if="talk.question && !talk.deep" class="actor">
-    <b v-if="talk.turns.at(-1)?.role !== 'actor'">{{ w.actorName[actor] }}</b>
+    <b v-if="talk.turns.at(-1)?.role !== 'actor'"><InterviewAvatar :actor="actor" />{{ w.actorName[actor] }}</b>
     <p>{{ talk.question }}</p>
     <label v-for="item in talk.choices" :key="item"
       ><input
@@ -27,6 +28,16 @@ const actor = computed(() => props.talk.actor)
   </article>
 </template>
 <style scoped>
+.actor {
+  padding-left: 36px;
+}
+.actor b {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-left: -36px;
+  margin-bottom: 4px;
+}
 article {
   margin-bottom: 20px;
 }

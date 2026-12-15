@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Der Reiter „Studio“ der Seitenleiste (design-studio/08, Q7, Q8, Q17, wie im
- * Clickdummy): oben „Prototypen“ mit +, darunter die Prototypen, darunter
+ * Clickdummy): erst Ideation und Interviews, dann Prototypen, darunter
  * „Nicht eingerichtet“ mit den Clickdummies ohne Prototyp. Fehlerhafte Dateien
  * stehen mit ihrem Grund am Ende; sie halten die anderen nicht auf.
  * Ein Klick wählt (`studio.open`), ein Clickdummy wird dabei erst zum Prototyp.
@@ -16,6 +16,7 @@ import { focusMenuOpener } from '../../composables/use-menu-focus'
 import { toMenuItems, type MenuItem } from '../../menus/menu-items'
 import { useSessionsStore } from '../../stores/sessions'
 import { useStudioIdeasStore } from '../../stores/studio-ideas'
+import InterviewList from './InterviewList.vue'
 import StudioOtherFiles from './StudioOtherFiles.vue'
 import StudioIdeas from './StudioIdeas.vue'
 import StudioResearch from './StudioResearch.vue'
@@ -123,6 +124,7 @@ defineExpose({ focusList })
     <button type="button" class="button quiet" data-ideate-studio @click="interviews.open()">
       <AppIcon name="chat" />{{ t.studio.interview.open }}
     </button>
+    <InterviewList />
     <div class="entries">
       <button type="button" class="button" data-idea-open @click="ideas.show()">
         {{ ideaLabel }}

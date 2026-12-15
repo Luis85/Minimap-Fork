@@ -30,8 +30,22 @@ async function toggle() {
   }
   buttons()[0]?.focus({ preventScroll: true })
 }
+function switchColumn(event: KeyboardEvent) {
+  const current = document.activeElement
+  if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+    const sibling = event.key === 'ArrowRight' ? current?.nextElementSibling : current?.previousElementSibling
+    if (sibling instanceof HTMLButtonElement) {
+      event.preventDefault()
+      sibling.focus()
+      return true
+    }
+  }
+  return false
+}
 function move(event: KeyboardEvent) {
-  const list = buttons()
+  if (switchColumn(event)) return
+  const side = document.activeElement?.getAttribute('role') === 'menuitemcheckbox'
+  const list = buttons().filter((button) => (button.getAttribute('role') === 'menuitemcheckbox') === side)
   const action = menuKey(
     event,
     list.findIndex((el) => el === document.activeElement),

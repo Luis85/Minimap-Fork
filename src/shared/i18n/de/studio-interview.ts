@@ -1,5 +1,6 @@
 export const interviewMessages = {
   interview: {
+    active: 'Aktive Interviews',
     open: 'Idee ausarbeiten',
     heading: 'Welche Idee möchtest du ausarbeiten?',
     resume: 'Interview fortsetzen',
