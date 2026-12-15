@@ -1,10 +1,16 @@
-# Whiteboards · Runde 13
+# Whiteboards · Runde 14
+
+## Sessions im Rahmen
+
+[Teambeispiel öffnen](clickdummy.html#sessions). Drei simulierte Sessions arbeiten am Inspektor. Über „Inbox“ die Frage von „Interaktion“ öffnen und beantworten. Wenn eine laufende Session ausgewählt ist, ergänzt der Inspektor im Abstand von einigen Sekunden vorbereitete Beispielausgaben.
+
+„Umsetzung“ öffnen, „Aufgabe zuweisen“ wählen und das Ticket als Quelle einstellen. Danach „Abschließen“ und das Ergebnis prüfen. „Abnahme“ ist nun bereit. Über „Ergebnis übergeben“ Empfänger und Text prüfen, die Vorschau bestätigen und die Abnahme separat starten. Über „Sessions“ lässt sich eine weitere Beispielsession einfügen. Die Simulation nutzt keine echten Sessionprozesse, Inbox-Nachrichten oder Workflow-Läufe.
 
 ## Feature Backlog
 
 [Gesamtes Epic](clickdummy.html#epic) · [Bibliothek mit Blockern](clickdummy.html#backlog) · [Entwurf aus Karten](clickdummy.html#entwurf)
 
-Die Simulation enthält einen eingebetteten Stand des Epics Whiteboards mit drei Features und 23 Tickets. Sie liest und schreibt zur Laufzeit keine Projektdateien. Ein neuer Direktlink lädt den Ausgangsstand.
+Die Simulation enthält einen eingebetteten Stand des Epics Whiteboards mit drei Features und 25 Tickets. Sie liest und schreibt zur Laufzeit keine Projektdateien. Ein neuer Direktlink lädt den Ausgangsstand.
 
 1. Das Epic öffnen. Unten „Backlog“ wählen, ein Feature aufklappen und über „Zum Feature“ auf den Rahmen zoomen. Bestehende Tickets werden beim Einfügen übersprungen.
 2. Eine Ticketkarte öffnen. Titel, Beschreibung, Status oder Blocker ändern. Die Vorschau abbrechen oder übernehmen. „Backlog“ bietet auch „Neues Ticket“.

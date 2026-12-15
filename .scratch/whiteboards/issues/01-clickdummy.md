@@ -10,6 +10,7 @@ description: "Bibliothek, Canvas und Vorlagen im Ribbon gemeinsam durchspielen u
 
 ## Abnahmekriterien
 
+- [ ] Sessionkarten, Rückfragen, Aufgabenzuweisung, Abhängigkeiten und Ergebnisübergaben sind im gemeinsamen Rahmen erprobt.
 - [ ] Backlog als Rahmen anzeigen, Ticketänderungen und Blocker prüfen und aus Karten neue Strukturen entwerfen.
 - [ ] Beziehungstypen, Richtung und Auswertung innerhalb der Auswahl sind besprochen.
 - [ ] Verschachtelte Rahmen mit automatischer Anordnung, Präsentationsmodus und Agentenauswahl sind besprochen.

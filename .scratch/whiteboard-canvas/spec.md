@@ -20,6 +20,7 @@ epic: "whiteboards"
 9. Rahmen bilden verschachtelbare Arbeitsbereiche. Inhalte lassen sich gemeinsam verschieben, skalieren, ein- und ausklappen, automatisch anordnen, präsentieren und als Agentenauftrag auswählen.
 10. Verbindungen können „blockiert“, „implementiert“, „gehört zu“ oder „hängt ab von“ ausdrücken. Typ, Richtung und freie Beschriftung bleiben getrennt. Normale Pfeile bleiben möglich. Der Agent kann die Beziehungen der ausgewählten Elemente auswerten.
 11. Ganze Epics, Features und einzelne Tickets lassen sich visualisieren. Verknüpfte Tickets und Abhängigkeiten sind in beiden Richtungen bearbeitbar. Aus Whiteboard-Elementen können neue Backlog-Strukturen entstehen. Vor der Übernahme ins Backlog steht eine Änderungsvorschau.
+12. Ein Rahmen kann mehrere Agenten-Sessions enthalten. Karten zeigen Agent, Aufgabe, Status und letzte Ausgabe. Der Inspektor bietet Eingabe und Steuerung. Aufgaben, Abhängigkeiten, Rückfragen und Ergebnisübergaben nutzen Sessions, Inbox und Workflows.
 
 ## Im Entwurf zu prüfen
 
@@ -61,5 +62,7 @@ Die gemeinsame Bedienung wird wiederverwendet. BPMN, Ausführung und Überwachun
 - [12 · Epics und Features visualisieren](issues/12-backlog-ansicht.md)
 - [13 · Tickets und Blocker abgleichen](issues/13-backlog-abgleich.md)
 - [14 · Backlog aus Karten entwerfen](issues/14-backlog-entwurf.md)
+- [15 · Sessions im Rahmen bedienen](issues/15-sessionkarten.md)
+- [16 · Aufgaben verteilen und Ergebnisse übergeben](issues/16-uebergaben.md)
 
 [Editor im Clickdummy](../whiteboards/prototype/bibliothek/clickdummy.html#editor)

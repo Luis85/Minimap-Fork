@@ -1722,6 +1722,27 @@ dialog.modal-dialog:has(.bl-actions,.changes,.drafts){width:min(560px,96vw)}
 .node.task .handle span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .node.task .handle{background:var(--inset)}
 @media(max-width:850px){.statusbar .save-tpl{display:none}}
+
+.node.worker{width:242px;height:162px}
+.worker-card{display:flex;flex-direction:column;gap:8px;align-items:stretch;flex:1;min-height:0;padding:7px 10px;text-align:left;font-size:13px}
+.worker-card .row,.jobs .row{justify-content:space-between}
+.worker-card small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;border-top:1px solid var(--line);padding-top:6px}
+.worker-status{font-size:12px;color:var(--muted);white-space:nowrap}
+.worker-status.running{color:var(--blue)}
+.worker-status.ask,.attention{color:var(--amber)}
+.worker-status.done{color:var(--green)}
+.crew-row{padding:10px 0;display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 12px;border-bottom:1px solid var(--line)}
+.crew-row p{font-size:13px}
+.jobs .crew-controls{display:flex;flex-wrap:wrap;gap:6px}
+.jobs .crew-controls button{margin-top:4px}
+.jobs #message{width:100%;resize:vertical}
+.transcript{max-height:180px;overflow:auto;background:var(--inset);padding:8px;border:1px solid var(--line);border-radius:var(--radius-m)}
+.transcript p+p{border-top:1px solid var(--line);margin-top:8px;padding-top:8px}
+.waitline{padding-top:10px;color:var(--muted)}
+.statusbar .zoom{gap:4px}
+@media(max-width:980px){.statusbar .optional{display:none}.statusbar{gap:3px}}
+@media(max-width:850px){.drawing:has(+.jobs) .props{margin-left:50px;order:3}}
+.jobs .transcript p{white-space:pre-wrap}
 </style>
 <div id="app"></div><dialog class="modal-dialog"></dialog>
 <script>
@@ -1740,7 +1761,7 @@ function spaceId(space) {
 function changeProfile() {
   const view = S.space
   const project = spaces.get('project')
-  const local = ['pins', 'orders', 'log', 'fold', 'collapsed', 'jobs']
+  const local = ['pins', 'orders', 'log', 'fold', 'collapsed', 'jobs', 'crew']
   project.profiles.set(profile, Object.fromEntries(local.map((k) => [k, project[k]])))
   profile = profile === 'Ich' ? 'Alex' : 'Ich'
   switchSpace('personal')
@@ -1748,6 +1769,7 @@ function changeProfile() {
   Object.assign(
     project,
     project.profiles.get(profile) ?? {
+      crew: demoCrew(),
       jobs: [],
       pins: new Map([['all', new Set([4])]]),
       orders: new Map(),
@@ -1806,12 +1828,392 @@ const paths = [
 function btn(name, action, cl = '', attrs = '') {
   return '<button class="' + cl + '" data-a="' + action + '" ' + attrs + '>' + name + '</button>'
 }
+const crewStatus = {
+  ask: 'Braucht dich',
+  running: 'Läuft',
+  ready: 'Bereit',
+  paused: 'Pausiert',
+  done: 'Abgeschlossen',
+  waiting: 'Blockiert',
+}
+function demoCrew() {
+  return {
+    design: {
+      name: 'Interaktion',
+      agent: 'Claude Code',
+      task: 'Tastaturwege festlegen',
+      state: 'ask',
+      question: 'Soll Escape zuerst den Inspektor schließen?',
+      log: ['Tastaturwege im Editor geprüft.'],
+      steps: ['Tastaturwege dokumentiert.', 'Entwurf zur Prüfung bereit.'],
+    },
+    build: {
+      name: 'Umsetzung',
+      agent: 'Codex',
+      task: 'Inspektor anbinden',
+      state: 'running',
+      log: ['CanvasSurface und Seitenleisten geprüft.'],
+      steps: [
+        'Auswahl und Inspektor verbunden.',
+        'Schmale Fenster geprüft.',
+        'Änderungen für die Abnahme vorbereitet.',
+      ],
+    },
+    review: {
+      name: 'Abnahme',
+      agent: 'Claude Code',
+      task: 'Randlose Fläche prüfen',
+      state: 'ready',
+      log: ['Prüfplan für drei Fensterbreiten vorbereitet.'],
+      steps: ['Prüfe 700, 1030 und 1280 Pixel.', 'Keine Lücken am Rand gefunden.'],
+    },
+    navigation: {
+      name: 'Navigation prüfen',
+      agent: 'Codex',
+      task: 'Ribbon und Seitenleiste prüfen',
+      state: 'running',
+      log: ['Ribbon geöffnet.'],
+      steps: ['Zurück und Vor geprüft.', 'Navigation geprüft.'],
+    },
+  }
+}
+const workerKey = (n) => n?.session || (n?.ref === 1 ? 'navigation' : null)
+function blockers(b, n) {
+  const index = b.notes.indexOf(n),
+    names = []
+  for (const [a, z, m] of b.edges || []) {
+    const source =
+      m?.type === 'blocks' && z === index ? a : m?.type === 'depends' && a === index ? z : null
+    if (source == null) continue
+    const other = S.crew[workerKey(b.notes[source])]
+    if (other && other.state !== 'done') names.push(other.name)
+  }
+  return [...new Set(names)]
+}
+function workerState(b, n) {
+  const session = S.crew[workerKey(n)]
+  return ['ready', 'paused'].includes(session.state) && blockers(b, n).length
+    ? 'waiting'
+    : session.state
+}
+const badge = (state) =>
+  '<span class="worker-status ' + state + '">' + crewStatus[state] + '</span>'
+function workerCard(n) {
+  const b = find(S.open),
+    s = S.crew[workerKey(n)],
+    state = workerState(b, n)
+  const line =
+    state === 'ask'
+      ? s.question
+      : state === 'waiting'
+        ? 'Wartet auf ' + blockers(b, n).join(', ')
+        : s.log.at(-1)
+  return btn(
+    '<div class="row"><b class="cut">' +
+      esc(s.name) +
+      '</b>' +
+      badge(state) +
+      '</div><span class="cut">' +
+      esc(s.task) +
+      '</span><small>' +
+      esc(line) +
+      '</small>',
+    'worker:' + workerKey(n),
+    'worker-card',
+  )
+}
+function workerPanel(b, n) {
+  const key = workerKey(n),
+    s = S.crew[key],
+    state = workerState(b, n)
+  const control = (name, action, cl = '') => btn(name, action + ':' + key, 'button ' + cl)
+  const answer = state === 'ask'
+  const log = s.log.map((line) => '<p>' + esc(line) + '</p>').join('')
+  const result = state === 'done'
+  return (
+    '<h3>Session · Simulation</h3><div class="row"><b>' +
+    esc(s.name) +
+    '</b>' +
+    badge(state) +
+    '</div><small>' +
+    esc(s.agent) +
+    '</small>' +
+    '<h3>Aufgabe</h3><p>' +
+    esc(s.task) +
+    '</p>' +
+    (!result ? control('Aufgabe zuweisen', 'assign') : '') +
+    (state === 'waiting'
+      ? '<p class="waitline">Wartet auf ' + esc(blockers(b, n).join(', ')) + '</p>'
+      : '') +
+    '<h3>' +
+    (result ? 'Ergebnis' : 'Ausgabe') +
+    '</h3><div class="transcript" aria-live="polite">' +
+    log +
+    '</div>' +
+    (answer ? '<h3>Rückfrage</h3><p>' + esc(s.question) + '</p>' : '') +
+    (!result && state !== 'waiting'
+      ? '<label>' +
+        (answer ? 'Antwort' : 'Nachricht') +
+        '<textarea id="message" rows="2">' +
+        esc(s.draft || '') +
+        '</textarea></label>'
+      : '') +
+    '<div class="crew-controls">' +
+    (result
+      ? control('Ergebnis übergeben', 'handoff', 'primary')
+      : answer
+        ? control('Antworten', 'send', 'primary')
+        : state === 'waiting'
+          ? control('Abhängigkeiten', 'dependencies')
+          : control('Senden', 'send') +
+            (state === 'running'
+              ? control('Pausieren', 'pause') + control('Abschließen', 'finish')
+              : control(state === 'paused' ? 'Fortsetzen' : 'Starten', 'resume', 'primary'))) +
+    '</div>'
+  )
+}
+function workerNode(id) {
+  const s = S.crew[id]
+  return { kind: 'link', session: id, ref: 1, text: s.name }
+}
+function selectWorker(b, key) {
+  const v = viewState(b),
+    i = b.notes.findIndex((n) => workerKey(n) === key)
+  if (i === -1) return
+  for (const f of frameParents(b, b.notes[i])) f.folded = false
+  v.selected = i
+  v.edge = null
+  v.mode = ''
+  v.source = null
+  S.panel = 'agent'
+  dlg.close()
+  refresh(b, i)
+  const transcript = $('.transcript')
+  if (transcript) transcript.scrollTop = transcript.scrollHeight
+}
+function crewAction(a, key) {
+  const b = find(S.open),
+    v = viewState(b),
+    s = S.crew[key]
+  const sessions = b.notes.filter(workerKey)
+  const current = b.notes[v.selected]
+  if (a === 'crew' || a === 'inbox') {
+    const rows = Object.entries(S.crew)
+      .map(([id, item]) => {
+        const linked = sessions.find((n) => workerKey(n) === id)
+        if (a === 'inbox' && (!linked || item.state !== 'ask')) return ''
+        return (
+          '<div class="crew-row"><b>' +
+          esc(item.name) +
+          '</b>' +
+          badge(linked ? workerState(b, linked) : item.state) +
+          '<p>' +
+          esc(item.question || item.task) +
+          '</p>' +
+          actionButton(
+            linked ? 'Öffnen' : 'Einfügen',
+            (linked ? 'worker:' : 'insertWorker:') + id,
+          ) +
+          '</div>'
+        )
+      })
+      .join('')
+    return modal(
+      a === 'inbox' ? 'Inbox · Simulation' : 'Sessions · Simulation',
+      rows || '<p>Keine offenen Rückfragen</p>',
+    )
+  }
+  if (a === 'insertWorker') {
+    if (!sessions.some((n) => workerKey(n) === key)) {
+      historyPoint(b)
+      const f = current?.kind === 'frame' ? current : null
+      let x, y
+      if (f) {
+        const parents = frameParents(b, f)
+        const bottom = Math.max(
+          84,
+          ...members(b, f).map((n) => (n.y - f.y) * 6 + frameSize(n)[1] + 18),
+        )
+        x = f.x + 24 / 9
+        y = f.y + bottom / 6
+        f.folded = false
+        f.h = (bottom + 180) / (f.size || 1)
+        f.w = Math.max(f.w || 450, 290 / (f.size || 1))
+        expandParents(f, parents)
+      } else {
+        const [left, top, width] = bounds(b)
+        x = b.notes.length ? (left + width + 64) / 9 : 14
+        y = b.notes.length ? top / 6 : 20
+      }
+      b.notes.push({ ...workerNode(key), x, y })
+    }
+    return selectWorker(b, key)
+  }
+  if (!s) return
+  const node = sessions.find((n) => workerKey(n) === key)
+  if (!node) return
+  const state = workerState(b, node)
+  if (a === 'worker') return selectWorker(b, key)
+  if (a === 'dependencies') {
+    S.panel = 'details'
+    return refresh(b)
+  }
+  if (a === 'assign') {
+    const targets = b.notes
+      .map((n, i) =>
+        workerKey(n) || n.kind === 'frame'
+          ? ''
+          : '<option value="' + i + '">' + esc(liveText(n)) + '</option>',
+      )
+      .join('')
+    modal(
+      'Aufgabe zuweisen',
+      '<p>' +
+        esc(s.name) +
+        ' · ' +
+        esc(s.agent) +
+        '</p><label>Quelle<select name="origin"><option value="">Eigene Aufgabe</option>' +
+        targets +
+        '</select></label><label>Aufgabe<textarea name="task" rows="3" required>' +
+        esc(s.task) +
+        '</textarea></label>',
+      'Zuweisen',
+      (f) => {
+        const task = f.get('task').trim()
+        if (!task) return
+        const origin = f.get('origin')
+        historyPoint(b)
+        if (origin !== '') {
+          const index = b.notes.indexOf(node)
+          b.edges = b.edges.filter(([i, , m]) => i !== index || !m?.assignment)
+          b.edges.push([index, +origin, { type: 'implements', assignment: true }])
+        } else b.edges = b.edges.filter(([i, , m]) => i !== b.notes.indexOf(node) || !m?.assignment)
+        s.task = task
+        s.log.push('Zugewiesen: ' + task)
+        selectWorker(b, key)
+      },
+    )
+    dlg.querySelector('select').onchange = (e) => {
+      dlg.querySelector('textarea').value =
+        e.target.value === '' ? s.task : liveText(b.notes[+e.target.value])
+    }
+    return
+  }
+  if (a === 'send') {
+    if (!s.draft?.trim()) {
+      $('#message')?.focus()
+      return
+    }
+    s.log.push((state === 'ask' ? 'Antwort: ' : 'Du: ') + s.draft.trim())
+    s.draft = ''
+    if (state === 'ask') {
+      s.state = 'running'
+      s.question = ''
+    }
+  }
+  if (a === 'pause' && state === 'running') s.state = 'paused'
+  if (a === 'resume' && ['ready', 'paused'].includes(state)) s.state = 'running'
+  if (a === 'finish' && state === 'running') {
+    return modal(
+      'Session abschließen',
+      '<label>Ergebnis<textarea name="result" rows="4" required>' +
+        esc(s.steps.at(-1) || s.log.at(-1)) +
+        '</textarea></label>',
+      'Abschließen',
+      (f) => {
+        s.result = f.get('result').trim()
+        if (!s.result) return
+        s.state = 'done'
+        s.log.push(s.result)
+        selectWorker(b, key)
+      },
+    )
+  }
+  if (a === 'handoff' && state === 'done') {
+    const recipients = sessions.filter(
+      (n) => workerKey(n) !== key && S.crew[workerKey(n)].state !== 'done',
+    ).sort((a,z)=>Number(isSuccessor(z))-Number(isSuccessor(a)))
+    function isSuccessor(target){
+      const start=b.notes.indexOf(node),end=b.notes.indexOf(target)
+      return b.edges.some(([a,z,m])=>m?.type==='blocks'&&a===start&&z===end ||
+        m?.type==='depends'&&a===end&&z===start)
+    }
+    if (!recipients.length)
+      return modal('Ergebnis übergeben', '<p>Keine weitere offene Session auf dem Board.</p>')
+    return modal(
+      'Ergebnis übergeben',
+      '<p>Von ' +
+        esc(s.name) +
+        '</p><label>An<select name="recipient">' +
+        recipients
+          .map(
+            (n) =>
+              '<option value="' +
+              workerKey(n) +
+              '">' +
+              esc(S.crew[workerKey(n)].name) +
+              '</option>',
+          )
+          .join('') +
+        '</select></label><label>Ergebnis<textarea name="result" required rows="4">' +
+        esc(s.result) +
+        '</textarea></label>',
+      'Vorschau',
+      (f) => {
+        const to = f.get('recipient'),
+          target = S.crew[to],
+          text = f.get('result').trim()
+        if (!text) return
+        modal(
+          'Übergabe · Simulation',
+          '<p>' +
+            esc(s.name) +
+            ' → ' +
+            esc(target.name) +
+            '</p><p class="proposal">' +
+            esc(text) +
+            '</p>',
+          'Übergeben',
+          () => {
+            target.log.push('Von ' + s.name + ': ' + text)
+            s.log.push('Übergeben an ' + target.name)
+            s.delivered ??= []
+            if(!s.delivered.includes(to))s.delivered.push(to)
+            S.log.unshift('Inbox · ' + s.name + ' → ' + target.name)
+            selectWorker(b, to)
+          },
+        )
+      },
+    )
+  }
+  selectWorker(b, key)
+}
+function tickWorker() {
+  if (!S.open || dlg.open || S.slide) return
+  const b = find(S.open),
+    n = b.notes[viewState(b).selected],
+    s = S.crew[workerKey(n)]
+  if (!s || S.panel !== 'agent' || s.state !== 'running' || !s.steps.length) return
+  const line = s.steps.shift()
+  s.log.push(line)
+  const out = $('.transcript')
+  if (out) {
+    out.insertAdjacentHTML('beforeend', '<p>' + esc(line) + '</p>')
+    out.scrollTop = out.scrollHeight
+  }
+  document.querySelectorAll('.wall .worker-card').forEach((el) => {
+    if (el.dataset.a === 'worker:' + workerKey(n)) el.querySelector('small').textContent = line
+  })
+}
+setInterval(tickWorker, 3500)
+
 function seed(mode = '') {
   Object.assign(S, {
     mode,
     jobs: [],
     panel: false,
     wide: false,
+    crew: demoCrew(),
     tracker: null,
     navigation: {},
     editor: null,
@@ -2183,152 +2585,239 @@ const tools = {
   agent: 'Agent',
 }
 const snapshot = {
-  epics: { whiteboards: 'Whiteboards' },
-  features: {
-    whiteboards: { epic: 'whiteboards', title: 'Whiteboard-Bibliothek' },
-    'whiteboard-canvas': { epic: 'whiteboards', title: 'Canvas als Whiteboard' },
-    'whiteboard-vorlagen': { epic: 'whiteboards', title: 'Whiteboard-Vorlagen' },
+  "epics": {
+    "whiteboards": "Whiteboards"
   },
-  tickets: {
-    'whiteboards/01': {
-      title: 'Wie arbeiten wir mit Whiteboards?',
-      status: 'claimed',
-      blocks: [],
-      body: '',
+  "features": {
+    "whiteboards": {
+      "epic": "whiteboards",
+      "title": "Whiteboard-Bibliothek"
     },
-    'whiteboards/02': {
-      title: 'Whiteboards im Ribbon öffnen',
-      status: 'needs-triage',
-      blocks: ['whiteboards/01'],
-      body: 'Eine eigene Übersicht in die Navigation aus PR 65 einbinden.',
+    "whiteboard-canvas": {
+      "epic": "whiteboards",
+      "title": "Canvas als Whiteboard"
     },
-    'whiteboards/03': {
-      title: 'Boards finden und öffnen',
-      status: 'needs-triage',
-      blocks: ['whiteboards/02', 'whiteboard-canvas/01'],
-      body: 'Vorhandene Canvas-Dateien als Vorschau anbieten.',
-    },
-    'whiteboards/04': {
-      title: 'Gruppen verwalten',
-      status: 'needs-triage',
-      blocks: ['whiteboards/03'],
-      body: 'Gruppen und Untergruppen im Baum erstellen, verschieben, umbenennen, Boards zuordnen und Gruppen auflösen.',
-    },
-    'whiteboards/05': {
-      title: 'Anheften und manuell sortieren',
-      status: 'needs-triage',
-      blocks: ['whiteboards/03'],
-      body: 'Boards je Gruppe und in der Gesamtansicht unabhängig innerhalb der angehefteten und übrigen Kacheln umordnen.',
-    },
-    'whiteboards/06': {
-      title: 'Persönliche und projektbezogene Whiteboards speichern',
-      status: 'needs-triage',
-      blocks: ['whiteboards/01'],
-      body: 'Die Bibliothek je nach Auswahl aus dem Minimap-Profil oder der aktiven Projektumgebung laden und Inhalte im gewählten Bereich speichern. Die persönlichen Prioritäten liegen im Profil.',
-    },
-    'whiteboards/07': {
-      title: 'Whiteboards kopieren und verschieben',
-      status: 'needs-triage',
-      blocks: ['whiteboards/03', 'whiteboards/04', 'whiteboards/06'],
-      body: 'Ein Whiteboard im Kachelmenü von „Persönlich“ nach „Projekt“ oder umgekehrt übertragen und dabei Zielname und Gruppe wählen.',
-    },
-    'whiteboard-canvas/01': {
-      title: 'Bestehende Canvas öffnen',
-      status: 'needs-triage',
-      blocks: ['whiteboards/01'],
-      body: 'Canvas-Dateien der Umgebung über die Bibliothek im bestehenden Editor öffnen.',
-    },
-    'whiteboard-canvas/02': {
-      title: 'Leeres Whiteboard erstellen',
-      status: 'needs-triage',
-      blocks: ['whiteboard-canvas/01', 'whiteboards/02', 'whiteboards/06'],
-      body: 'Aus der Übersicht eine neue .canvas-Datei anlegen und sofort bearbeiten.',
-    },
-    'whiteboard-canvas/03': {
-      title: 'Zeichnen und strukturieren',
-      status: 'needs-triage',
-      blocks: ['whiteboard-canvas/01'],
-      body: 'Haftnotizen und Freihandlinien ergänzen. Formen, Farben und Pfeile aus der vorhandenen Stilleiste nutzen. Die Erweiterung der Gruppenknoten folgt in [09](09-rahmen.md).',
-    },
-    'whiteboard-canvas/04': {
-      title: 'Minimap-Inhalte verknüpfen',
-      status: 'needs-triage',
-      blocks: ['whiteboard-canvas/01'],
-      body: 'Tickets und Sessions als verknüpfte Karten ergänzen. Die vorhandenen Dateiknoten mit Vorschau für Markdown, Text und Bilder in die gemeinsame Auswahl aufnehmen.',
-    },
-    'whiteboard-canvas/05': {
-      title: 'Mit einem Agenten am Whiteboard arbeiten',
-      status: 'needs-triage',
-      blocks: ['whiteboard-canvas/03', 'whiteboard-canvas/04'],
-      body: 'Eine Auswahl und einen Auftrag prüfen und das Ergebnis als Änderungsvorschlag am Board ansehen.',
-    },
-    'whiteboard-canvas/06': {
-      title: 'Projektaktionen aus dem Whiteboard',
-      status: 'needs-triage',
-      blocks: ['whiteboard-canvas/05'],
-      body: 'Eine Auswahl oder das Whiteboard als visuellen Auftrag nutzen. Tickets, Sessions und Dateiänderungen über die vorhandenen Projektfunktionen auslösen.',
-    },
-    'whiteboard-canvas/07': {
-      title: 'Zeichenfläche bis an den App-Rahmen',
-      status: 'needs-triage',
-      blocks: ['whiteboard-canvas/01', 'whiteboards/02'],
-      body: 'CanvasSurface im Whiteboard ohne Innenabstand über die gesamte verfügbare Fläche anzeigen.',
-    },
-    'whiteboard-canvas/08': {
-      title: 'Auf großen Whiteboards navigieren',
-      status: 'needs-triage',
-      blocks: ['whiteboard-canvas/07'],
-      body: 'Die vorhandene Navigation von CanvasSurface um eine Minimap, benannte Ansichten und eine gemeinsame Suche nach Elementen, Lesezeichen und Rahmen erweitern.',
-    },
-    'whiteboard-canvas/09': {
-      title: 'Verschachtelte Rahmen bearbeiten',
-      status: 'needs-triage',
-      blocks: ['whiteboard-canvas/03', 'whiteboard-canvas/07'],
-      body: 'Vorhandene Canvas-Gruppen um verschachtelbare Rahmen mit Größenänderung, Ein- und Ausklappen und automatischer Anordnung erweitern.',
-    },
-    'whiteboard-canvas/10': {
-      title: 'Rahmen präsentieren',
-      status: 'needs-triage',
-      blocks: ['whiteboard-canvas/09'],
-      body: 'Eine Präsentation am ausgewählten Rahmen beginnen, durch die Rahmen blättern und zur Bearbeitung zurückkehren.',
-    },
-    'whiteboard-canvas/11': {
-      title: 'Beziehungen zwischen Karten',
-      status: 'needs-triage',
-      blocks: ['whiteboard-canvas/01', 'whiteboard-canvas/05'],
-      body: 'Den vorhandenen Canvas-Kanten einen optionalen Beziehungstyp geben. Im Inspektor Richtung, Typ, Beschriftung und Darstellung bearbeiten. Die Beziehungen in den ausgewählten Agentenkontext aufnehmen.',
-    },
-    'whiteboard-canvas/12': {
-      title: 'Epics und Features visualisieren',
-      status: 'needs-triage',
-      blocks: ['whiteboard-canvas/04', 'whiteboard-canvas/09', 'whiteboard-canvas/11'],
-      body: 'Epics, Features und Tickets des aktiven Feature Backlogs auswählen und als verschachtelte Rahmen und verknüpfte Karten anzeigen.',
-    },
-    'whiteboard-canvas/13': {
-      title: 'Tickets und Blocker abgleichen',
-      status: 'needs-triage',
-      blocks: ['whiteboard-canvas/12'],
-      body: 'Verknüpfte Tickets vom Whiteboard bearbeiten und ihre Abhängigkeiten in beide Richtungen mit dem Backlog abgleichen.',
-    },
-    'whiteboard-canvas/14': {
-      title: 'Backlog aus Karten entwerfen',
-      status: 'needs-triage',
-      blocks: ['whiteboard-canvas/13'],
-      body: 'Aus ausgewählten Karten und Rahmen einen prüfbaren Entwurf für Epic, Features, Tickets und Abhängigkeiten erzeugen.',
-    },
-    'whiteboard-vorlagen/01': {
-      title: 'Vorlagen verwalten',
-      status: 'needs-triage',
-      blocks: ['whiteboards/01', 'whiteboard-canvas/01'],
-      body: 'Ein Board als Vorlage sichern, die Vorlage bearbeiten, umbenennen oder entfernen.',
-    },
-    'whiteboard-vorlagen/02': {
-      title: 'Mit einer Vorlage beginnen',
-      status: 'needs-triage',
-      blocks: ['whiteboard-vorlagen/01', 'whiteboard-canvas/02'],
-      body: 'Beim Erstellen zwischen leerer Canvas und einer Vorschau aus der Vorlagenbibliothek wählen.',
-    },
+    "whiteboard-vorlagen": {
+      "epic": "whiteboards",
+      "title": "Whiteboard-Vorlagen"
+    }
   },
+  "tickets": {
+    "whiteboards/01": {
+      "title": "Wie arbeiten wir mit Whiteboards?",
+      "status": "claimed",
+      "blocks": [],
+      "body": ""
+    },
+    "whiteboards/02": {
+      "title": "Whiteboards im Ribbon öffnen",
+      "status": "needs-triage",
+      "blocks": [
+        "whiteboards/01"
+      ],
+      "body": "Eine eigene Übersicht in die Navigation aus PR 65 einbinden."
+    },
+    "whiteboards/03": {
+      "title": "Boards finden und öffnen",
+      "status": "needs-triage",
+      "blocks": [
+        "whiteboards/02",
+        "whiteboard-canvas/01"
+      ],
+      "body": "Vorhandene Canvas-Dateien als Vorschau anbieten."
+    },
+    "whiteboards/04": {
+      "title": "Gruppen verwalten",
+      "status": "needs-triage",
+      "blocks": [
+        "whiteboards/03"
+      ],
+      "body": "Gruppen und Untergruppen im Baum erstellen, verschieben, umbenennen, Boards zuordnen und Gruppen auflösen."
+    },
+    "whiteboards/05": {
+      "title": "Anheften und manuell sortieren",
+      "status": "needs-triage",
+      "blocks": [
+        "whiteboards/03"
+      ],
+      "body": "Boards je Gruppe und in der Gesamtansicht unabhängig innerhalb der angehefteten und übrigen Kacheln umordnen."
+    },
+    "whiteboards/06": {
+      "title": "Persönliche und projektbezogene Whiteboards speichern",
+      "status": "needs-triage",
+      "blocks": [
+        "whiteboards/01"
+      ],
+      "body": "Die Bibliothek je nach Auswahl aus dem Minimap-Profil oder der aktiven Projektumgebung laden und Inhalte im gewählten Bereich speichern. Die persönlichen Prioritäten liegen im Profil."
+    },
+    "whiteboards/07": {
+      "title": "Whiteboards kopieren und verschieben",
+      "status": "needs-triage",
+      "blocks": [
+        "whiteboards/03",
+        "whiteboards/04",
+        "whiteboards/06"
+      ],
+      "body": "Ein Whiteboard im Kachelmenü von „Persönlich“ nach „Projekt“ oder umgekehrt übertragen und dabei Zielname und Gruppe wählen."
+    },
+    "whiteboard-canvas/01": {
+      "title": "Bestehende Canvas öffnen",
+      "status": "needs-triage",
+      "blocks": [
+        "whiteboards/01"
+      ],
+      "body": "Canvas-Dateien der Umgebung über die Bibliothek im bestehenden Editor öffnen."
+    },
+    "whiteboard-canvas/02": {
+      "title": "Leeres Whiteboard erstellen",
+      "status": "needs-triage",
+      "blocks": [
+        "whiteboard-canvas/01",
+        "whiteboards/02",
+        "whiteboards/06"
+      ],
+      "body": "Aus der Übersicht eine neue .canvas-Datei anlegen und sofort bearbeiten."
+    },
+    "whiteboard-canvas/03": {
+      "title": "Zeichnen und strukturieren",
+      "status": "needs-triage",
+      "blocks": [
+        "whiteboard-canvas/01"
+      ],
+      "body": "Haftnotizen und Freihandlinien ergänzen. Formen, Farben und Pfeile aus der vorhandenen Stilleiste nutzen. Die Erweiterung der Gruppenknoten folgt in [09](09-rahmen.md)."
+    },
+    "whiteboard-canvas/04": {
+      "title": "Minimap-Inhalte verknüpfen",
+      "status": "needs-triage",
+      "blocks": [
+        "whiteboard-canvas/01"
+      ],
+      "body": "Tickets und Sessions als verknüpfte Karten ergänzen. Die vorhandenen Dateiknoten mit Vorschau für Markdown, Text und Bilder in die gemeinsame Auswahl aufnehmen."
+    },
+    "whiteboard-canvas/05": {
+      "title": "Mit einem Agenten am Whiteboard arbeiten",
+      "status": "needs-triage",
+      "blocks": [
+        "whiteboard-canvas/03",
+        "whiteboard-canvas/04"
+      ],
+      "body": "Eine Auswahl und einen Auftrag prüfen und das Ergebnis als Änderungsvorschlag am Board ansehen."
+    },
+    "whiteboard-canvas/06": {
+      "title": "Projektaktionen aus dem Whiteboard",
+      "status": "needs-triage",
+      "blocks": [
+        "whiteboard-canvas/05"
+      ],
+      "body": "Eine Auswahl oder das Whiteboard als visuellen Auftrag nutzen. Tickets, Sessions und Dateiänderungen über die vorhandenen Projektfunktionen auslösen."
+    },
+    "whiteboard-canvas/07": {
+      "title": "Zeichenfläche bis an den App-Rahmen",
+      "status": "needs-triage",
+      "blocks": [
+        "whiteboard-canvas/01",
+        "whiteboards/02"
+      ],
+      "body": "CanvasSurface im Whiteboard ohne Innenabstand über die gesamte verfügbare Fläche anzeigen."
+    },
+    "whiteboard-canvas/08": {
+      "title": "Auf großen Whiteboards navigieren",
+      "status": "needs-triage",
+      "blocks": [
+        "whiteboard-canvas/07"
+      ],
+      "body": "Die vorhandene Navigation von CanvasSurface um eine Minimap, benannte Ansichten und eine gemeinsame Suche nach Elementen, Lesezeichen und Rahmen erweitern."
+    },
+    "whiteboard-canvas/09": {
+      "title": "Verschachtelte Rahmen bearbeiten",
+      "status": "needs-triage",
+      "blocks": [
+        "whiteboard-canvas/03",
+        "whiteboard-canvas/07"
+      ],
+      "body": "Vorhandene Canvas-Gruppen um verschachtelbare Rahmen mit Größenänderung, Ein- und Ausklappen und automatischer Anordnung erweitern."
+    },
+    "whiteboard-canvas/10": {
+      "title": "Rahmen präsentieren",
+      "status": "needs-triage",
+      "blocks": [
+        "whiteboard-canvas/09"
+      ],
+      "body": "Eine Präsentation am ausgewählten Rahmen beginnen, durch die Rahmen blättern und zur Bearbeitung zurückkehren."
+    },
+    "whiteboard-canvas/11": {
+      "title": "Beziehungen zwischen Karten",
+      "status": "needs-triage",
+      "blocks": [
+        "whiteboard-canvas/01",
+        "whiteboard-canvas/05"
+      ],
+      "body": "Den vorhandenen Canvas-Kanten einen optionalen Beziehungstyp geben. Im Inspektor Richtung, Typ, Beschriftung und Darstellung bearbeiten. Die Beziehungen in den ausgewählten Agentenkontext aufnehmen."
+    },
+    "whiteboard-canvas/12": {
+      "title": "Epics und Features visualisieren",
+      "status": "needs-triage",
+      "blocks": [
+        "whiteboard-canvas/04",
+        "whiteboard-canvas/09",
+        "whiteboard-canvas/11"
+      ],
+      "body": "Epics, Features und Tickets des aktiven Feature Backlogs auswählen und als verschachtelte Rahmen und verknüpfte Karten anzeigen."
+    },
+    "whiteboard-canvas/13": {
+      "title": "Tickets und Blocker abgleichen",
+      "status": "needs-triage",
+      "blocks": [
+        "whiteboard-canvas/12"
+      ],
+      "body": "Verknüpfte Tickets vom Whiteboard bearbeiten und ihre Abhängigkeiten in beide Richtungen mit dem Backlog abgleichen."
+    },
+    "whiteboard-canvas/14": {
+      "title": "Backlog aus Karten entwerfen",
+      "status": "needs-triage",
+      "blocks": [
+        "whiteboard-canvas/13"
+      ],
+      "body": "Aus ausgewählten Karten und Rahmen einen prüfbaren Entwurf für Epic, Features, Tickets und Abhängigkeiten erzeugen."
+    },
+    "whiteboard-canvas/15": {
+      "title": "Sessions im Rahmen bedienen",
+      "status": "needs-triage",
+      "blocks": [
+        "whiteboard-canvas/04",
+        "whiteboard-canvas/07",
+        "whiteboard-canvas/09"
+      ],
+      "body": "Mehrere bestehende Sessions in einem Rahmen verknüpfen, ihren Fortschritt verfolgen, Rückfragen beantworten und verfügbare Aktionen im Inspektor ausführen."
+    },
+    "whiteboard-canvas/16": {
+      "title": "Aufgaben verteilen und Ergebnisse übergeben",
+      "status": "needs-triage",
+      "blocks": [
+        "whiteboard-canvas/11",
+        "whiteboard-canvas/15"
+      ],
+      "body": "Aufgaben aus Karten oder Tickets zuweisen, Voraussetzungen zwischen Sessions zeigen und ausgewählte Ergebnisse an die nächste Session übergeben."
+    },
+    "whiteboard-vorlagen/01": {
+      "title": "Vorlagen verwalten",
+      "status": "needs-triage",
+      "blocks": [
+        "whiteboards/01",
+        "whiteboard-canvas/01"
+      ],
+      "body": "Ein Board als Vorlage sichern, die Vorlage bearbeiten, umbenennen oder entfernen."
+    },
+    "whiteboard-vorlagen/02": {
+      "title": "Mit einer Vorlage beginnen",
+      "status": "needs-triage",
+      "blocks": [
+        "whiteboard-vorlagen/01",
+        "whiteboard-canvas/02"
+      ],
+      "body": "Beim Erstellen zwischen leerer Canvas und einer Vorschau aus der Vorlagenbibliothek wählen."
+    }
+  }
 }
 const statusNames = {
   'needs-triage': 'Zu sichten',
@@ -2384,7 +2873,10 @@ function backlogHome(b) {
         '<div class="row"><b>' +
         esc(name) +
         '</b>' +
-        actionButton(b.notes.some(n=>n.epicId===id) ? 'Zum Epic' : 'Epic einfügen', 'importEpic:' + id) +
+        actionButton(
+          b.notes.some((n) => n.epicId === id) ? 'Zum Epic' : 'Epic einfügen',
+          'importEpic:' + id,
+        ) +
         '</div>' +
         children
           .map(([key, f]) => {
@@ -2395,7 +2887,10 @@ function backlogHome(b) {
               ' · ' +
               ids.length +
               '</summary>' +
-              actionButton(ids.every(t=>present.has(t)) ? 'Zum Feature' : 'Feature einfügen', 'importFeature:' + key) +
+              actionButton(
+                ids.every((t) => present.has(t)) ? 'Zum Feature' : 'Feature einfügen',
+                'importFeature:' + key,
+              ) +
               ids
                 .map(
                   (t) =>
@@ -2467,9 +2962,9 @@ function importItems(b, action, key) {
   const fresh = ids.filter((id) => !b.notes.some((n) => ticketFor(n) === id))
   if (!fresh.length) {
     dlg.close()
-    const frameIndex = b.notes.findIndex(n => epic ? n.epicId === key : n.featureId === key)
-    if (frameIndex >= 0) return navigateBoard('jump',frameIndex)
-    if(epic)return act('fit')
+    const frameIndex = b.notes.findIndex((n) => (epic ? n.epicId === key : n.featureId === key))
+    if (frameIndex >= 0) return navigateBoard('jump', frameIndex)
+    if (epic) return act('fit')
     return navigateBoard(
       'jump',
       b.notes.findIndex((n) => ticketFor(n) === ids[0]),
@@ -2491,7 +2986,7 @@ function importItems(b, action, key) {
     h,
     color,
   })
-  if (epic) b.notes.push({...frame(epics[key], x, y, 1, 1, 0),epicId:key})
+  if (epic) b.notes.push({ ...frame(epics[key], x, y, 1, 1, 0), epicId: key })
   for (const feature of included) {
     const rows = fresh.filter((t) => t.startsWith(feature + '/'))
     if (!rows.length) continue
@@ -2501,7 +2996,8 @@ function importItems(b, action, key) {
     const cols = Math.min(3, rows.length)
     const w = cols * 385 - 150,
       h = Math.ceil(rows.length / cols) * 222 + 5
-    if (!single) b.notes.push({...frame(features[feature].title, fx, fy, w, h, 2),featureId:feature})
+    if (!single)
+      b.notes.push({ ...frame(features[feature].title, fx, fy, w, h, 2), featureId: feature })
     rows.forEach((id, i) => {
       const col = Math.floor(i / cols) % 2 === 0 ? i % cols : cols - 1 - (i % cols)
       b.notes.push({
@@ -2517,7 +3013,7 @@ function importItems(b, action, key) {
     width = Math.max(width, w)
   }
   if (epic) Object.assign(b.notes[start], { w: width + 48, h: offset })
-  drawDependencies(b,false,fresh)
+  drawDependencies(b, false, fresh)
   dlg.close()
   const v = viewState(b)
   v.selected = start
@@ -2610,7 +3106,7 @@ function editTicket(b, id) {
   const fresh = id === 'new'
   if (!old && !fresh) return modal('Ticket fehlt', '')
   if (S.space !== 'project' || b.tpl)
-    return modal(old?.title || 'Ticket','<p>Bearbeitung im Projektboard</p>')
+    return modal(old?.title || 'Ticket', '<p>Bearbeitung im Projektboard</p>')
   const t = old || { title: '', body: '', status: 'needs-triage', blocks: [] }
   modal(
     fresh ? 'Neues Ticket' : id,
@@ -2857,6 +3353,10 @@ function historyPoint(b) {
   if (v.undo.length > 30) v.undo.shift()
 }
 function liveText(n) {
+  if (workerKey(n)) {
+    const worker = S.crew[workerKey(n)]
+    return worker.name + ' · ' + crewStatus[workerState(find(S.open) || { notes: [] }, n)]
+  }
   if (n.ref == null) return n.text
   if (n.ref === 0) {
     const task = catalog().tickets[ticketFor(n)]
@@ -3048,7 +3548,13 @@ function connector(b, [a, z, m = {}], k, mini) {
     dash +
     '" marker-end="url(#arrow)"/>'
   if (mini) return path
-  const tag = [m.type !== 'plain' && relations[m.type], m.label].filter(Boolean).join(' · ')
+  const source = workerKey(m.type === 'depends' ? t : f)
+  const target = workerKey(m.type === 'depends' ? f : t)
+  const complete = source && target && ['blocks','depends'].includes(m.type) && S.crew[source].state==='done'
+  const relation = complete
+    ? S.crew[source].delivered?.includes(target) ? 'Ergebnis übergeben' : 'Voraussetzung erfüllt'
+    : m.type !== 'plain' && relations[m.type]
+  const tag = [relation, m.label].filter(Boolean).join(' · ')
   const short = tag.length > 25 ? tag.slice(0, 24) + '…' : tag
   const width = short.length * 7 + 14
   const offset = horizontal && Math.abs(u - x) < width + 16 ? -72 : 0
@@ -3094,6 +3600,13 @@ function lines(b, mini = false) {
   )
 }
 function refBody(n) {
+  if (n.session) return workerCard(n)
+  if (workerKey(n))
+    return btn(
+      '<b class="cut">' + esc(n.text) + '</b>' + badge(workerState(find(S.open), n)),
+      'worker:' + workerKey(n),
+      'ref',
+    )
   if (n.ref === 0) return ticketCard(n)
   const [kind, name, detail] = references[n.ref]
   const image =
@@ -3116,10 +3629,17 @@ function refBody(n) {
 }
 function nodeCard(n, i, v) {
   const kind = n.kind || 'text'
-  const head = n.ref === 0 ? ticketFor(n) : n.ref != null ? references[n.ref][0] : tools[kind]
+  const head = n.session
+    ? S.crew[n.session].agent
+    : n.ref === 0
+      ? ticketFor(n)
+      : n.ref != null
+        ? references[n.ref][0]
+        : tools[kind]
   return (
     '<div class="node ' +
     kind +
+    (n.session ? ' worker' : '') +
     (n.ref === 0 ? ' task' : '') +
     (v.source === i || v.selected === i ? ' picked' : '') +
     ' ' +
@@ -3252,7 +3772,14 @@ function properties(b) {
         )
       : '') +
     (n.ref != null
-      ? btn('Quelle', n.ref === 0 ? 'ticket:' + ticketFor(n) : 'source:' + n.ref)
+      ? btn(
+          'Quelle',
+          workerKey(n)
+            ? 'worker:' + workerKey(n)
+            : n.ref === 0
+              ? 'ticket:' + ticketFor(n)
+              : 'source:' + n.ref,
+        )
       : '') +
     (n.kind === 'frame' ? btn('Aktionen …', 'frameMenu') : '') +
     markButton(b, v.selected) +
@@ -3290,7 +3817,15 @@ function detailBody(b) {
     edgeList(b, v.selected) +
     (n.kind === 'frame' ? frameOptions(b, n) : '') +
     (n.ref != null
-      ? btn('Quelle öffnen', n.ref === 0 ? 'ticket:' + ticketFor(n) : 'source:' + n.ref, 'button')
+      ? btn(
+          'Quelle öffnen',
+          workerKey(n)
+            ? 'worker:' + workerKey(n)
+            : n.ref === 0
+              ? 'ticket:' + ticketFor(n)
+              : 'source:' + n.ref,
+          'button',
+        )
       : '')
   )
 }
@@ -3310,14 +3845,17 @@ function inspector(b) {
         '</p></section>',
     )
     .join('')
-  const body = agent
-    ? '<h3>Agent · Simulation</h3><p>' +
-      esc(b.notes[v.selected] ? liveText(b.notes[v.selected]) : b.name) +
-      '</p>' +
-      btn('Auftrag vorbereiten', 'tool:agent', 'button primary') +
-      '<h3>Aufträge</h3>' +
-      (jobs || '<small>Keine Aufträge</small>')
-    : detailBody(b)
+  const body =
+    agent && workerKey(b.notes[v.selected])
+      ? workerPanel(b, b.notes[v.selected])
+      : agent
+        ? '<h3>Agent · Simulation</h3><p>' +
+          esc(b.notes[v.selected] ? liveText(b.notes[v.selected]) : b.name) +
+          '</p>' +
+          btn('Auftrag vorbereiten', 'tool:agent', 'button primary') +
+          '<h3>Aufträge</h3>' +
+          (jobs || '<small>Keine Aufträge</small>')
+        : detailBody(b)
   return (
     '<div class="jobs"><div class="row"><div class="segmented" role="group" aria-label="Inspektor">' +
     btn('Details', 'tab:details', '', 'aria-pressed="' + !agent + '"') +
@@ -3348,8 +3886,8 @@ function navigation(b) {
 function frameSize(n) {
   const scale = n.size ?? 1
   return [
-    (n.kind === 'frame' ? n.w || 450 : 188) * scale,
-    (n.kind === 'frame' ? n.h || 260 : 108) * scale,
+    (n.kind === 'frame' ? n.w || 450 : n.session ? 242 : 188) * scale,
+    (n.kind === 'frame' ? n.h || 260 : n.session ? 162 : 108) * scale,
   ]
 }
 function inside(frame, n) {
@@ -3449,6 +3987,7 @@ function frameOptions(b, f) {
     option('Unterrahmen', 'frame:child') +
     option('Präsentieren', 'frame:play') +
     option('Agent', 'frame:agent') +
+    (S.space === 'project' && !b.tpl ? option('Sessions', 'crew') : '') +
     '</div><h3>Automatisch anordnen</h3><div class="frame-options">' +
     option('Reihe', 'frame:row', !count) +
     option('Spalte', 'frame:column', !count) +
@@ -3888,6 +4427,7 @@ function toolAction(action, id) {
   const b = graph(find(S.open)),
     v = viewState(b),
     i = +id
+  if (action === 'attach' && i === 1) return crewAction('crew')
   if (action === 'attach' && i === 0 && S.space === 'project' && !b.tpl) return backlogHome(b)
   if (action !== 'zoom' && id !== 'agent') v.edge = null
   if (action === 'ink' || action === 'form') {
@@ -4138,9 +4678,19 @@ function boardPage(b) {
     ' / ' +
     esc(b.name) +
     '</span>' +
-    (b.tpl ? btn('Verwenden', 'new:' + b.id) : btn('Als Vorlage sichern', 'copy:' + b.id)) +
+    (b.tpl
+      ? btn('Verwenden', 'new:' + b.id)
+      : btn('Als Vorlage sichern', 'copy:' + b.id, 'optional')) +
     (S.space === 'project' && !b.tpl ? btn('Backlog', 'backlog') : '') +
-    btn('Aufträge · ' + jobs.length, 'jobs') +
+    (S.space === 'project' && !b.tpl
+      ? btn('Sessions', 'crew') +
+        btn(
+          'Inbox · ' + b.notes.filter((n) => S.crew[workerKey(n)]?.state === 'ask').length,
+          'inbox',
+          b.notes.some((n) => S.crew[workerKey(n)]?.state === 'ask') ? 'attention' : '',
+        )
+      : '') +
+    btn('Aufträge · ' + jobs.length, 'jobs', 'optional') +
     '<div class="zoom">' +
     btn('Gehe zu', 'navigate') +
     btn(
@@ -4470,6 +5020,22 @@ function act(action) {
     g = S.group,
     peers = visible().filter((y) => pinned(y) === pinned(x)),
     idx = peers.indexOf(x)
+  if (
+    [
+      'crew',
+      'inbox',
+      'worker',
+      'insertWorker',
+      'assign',
+      'send',
+      'resume',
+      'pause',
+      'finish',
+      'handoff',
+      'dependencies',
+    ].includes(a)
+  )
+    return crewAction(a, id)
   const item = (name, key, disabled = false) =>
     btn(name, key + ':' + id, 'item', 'type="button" ' + (disabled ? 'disabled' : ''))
   if (
@@ -4747,6 +5313,11 @@ document.addEventListener('submit', (e) => {
 })
 document.oninput = (e) => {
   let el = e.target
+  if (el.id === 'message') {
+    const b = find(S.open)
+    S.crew[workerKey(b.notes[viewState(b).selected])].draft = el.value
+    return
+  }
   if (el.closest('.edge-form')) return changeEdge(el.form)
   if (el.id === 'query') {
     S.query = el.value
@@ -4868,6 +5439,32 @@ function start() {
       render()
       frameBox(b, box(b.notes[0]), 1.2)
     }
+  }
+  if (h.has('sessions') && find(1)) {
+    const b = find(1)
+    S.open = 1
+    b.name = 'Release · Team'
+    b.notes = [
+      { kind: 'frame', text: 'Whiteboards · Inspektor', x: 10, y: 15, w: 840, h: 560 },
+      { ...workerNode('design'), x: 14, y: 31 },
+      { ...workerNode('build'), x: 14, y: 76 },
+      { ...workerNode('review'), x: 72, y: 76 },
+      {
+        kind: 'link',
+        ref: 0,
+        ticket: 'whiteboard-canvas/07',
+        text: 'Zeichenfläche bis an den App-Rahmen',
+        x: 75,
+        y: 35,
+      },
+    ]
+    b.edges = [
+      [2, 3, { type: 'blocks' }],
+      [1, 4, { type: 'implements', assignment: true }],
+    ]
+    viewState(b).selected = 1
+    render()
+    frameBox(b, box(b.notes[0]), 1.2)
   }
   if (h.has('relations') && find(1)) {
     const b = find(1)
