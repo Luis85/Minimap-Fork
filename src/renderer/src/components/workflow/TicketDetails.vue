@@ -9,7 +9,9 @@
  * Kommentare. Unten eine Zeile Aktionen mit dem, was sie bewirken (`TicketFooter`).
  */
 import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
-import { columnOf, isReviewColumn } from '../../../../shared/workflow/board'
+import { useRunbook } from '../../composables/use-runbook'
+import RunbookPanel from './RunbookPanel.vue'
+import { isClosed, columnOf, isReviewColumn } from '../../../../shared/workflow/board'
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
 import { shortcutsFor } from '../../menus/shortcuts'
@@ -42,6 +44,8 @@ const panel = useTemplateRef('panel')
 const heading = useTemplateRef('heading')
 
 const ticket = computed(() => board.ticket)
+const book = useRunbook(() => ticket.value)
+const showBook = ref(false)
 const sunset = computed(() => !!ticket.value && board.isSunset(ticket.value.feature))
 /** Was die Details erlauben (`ticketAccess`): nur lesen, und warum; „Wieder öffnen“. */
 const access = computed(() => (ticket.value ? ticketAccess(ticket.value, sunset.value) : undefined))
@@ -105,6 +109,7 @@ watch(
   async (path) => {
     if (!path) return
     confirming.value = undefined
+    showBook.value = false
     await nextTick()
     panel.value?.scrollTo({ top: 0 })
     heading.value?.focus({ preventScroll: true })
@@ -169,6 +174,15 @@ function keydown(event: KeyboardEvent): void {
 
     <div class="tools">
       <button
+        v-if="isClosed(ticket)"
+        type="button"
+        class="button quiet runbook-link"
+        :aria-expanded="showBook"
+        @click="showBook = !showBook"
+      >
+        {{ t.workflow.runbook.title }}
+      </button>
+      <button
         v-if="board.config && isReviewColumn(columnOf(ticket, board.config), board.config)"
         class="button quiet review-link"
         type="button"
@@ -189,6 +203,7 @@ function keydown(event: KeyboardEvent): void {
     <TicketNotices :ticket="ticket" :busy="busy" />
 
     <div ref="panel" class="panel-body">
+      <RunbookPanel v-if="showBook && isClosed(ticket)" :model="book" />
       <!-- Was als Nächstes zu entscheiden ist: Spalte, Status, Blocker, Sessions. -->
       <TicketFields :ticket="ticket" :read-only="closed" :busy="busy" />
 

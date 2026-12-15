@@ -1,5 +1,6 @@
 /** Vertrag für den Bereich Workflow-Board (.scratch/workflow-board/specs/ai-workflow.md). */
 import * as v from 'valibot'
+import { runbookState, runbookReply } from '../workflow/runbook'
 import { assignment } from '../workflow/assignment'
 import { independentState } from '../workflow/independent-review'
 import { reviewNoteChange, reviewNotesReply } from '../workflow/review-notes'
@@ -249,6 +250,11 @@ export const workflow = {
   independentReview: request('workflow.independent-review', { in: filledPath, out: independentState, reads: true }),
   setIndependentReview: request('workflow.set-independent-review', { in: v.boolean(), out: v.boolean() }),
   independentReviewChanged: event('workflow.independent-review-changed', v.string()),
+  runbook: request('workflow.runbook', { in: filledPath, out: runbookReply, reads: true }),
+  saveRunbook: request('workflow.save-runbook', {
+    in: v.object({ path: filledPath, ...runbookState }),
+    out: runbookReply
+  }),
   reviewNotes: request('workflow.review-notes', { in: filledPath, out: reviewNotesReply, reads: true }),
   changeReviewNotes: request('workflow.change-review-notes', {
     in: v.object({ path: filledPath, change: reviewNoteChange }),
