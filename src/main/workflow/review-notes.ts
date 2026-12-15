@@ -19,6 +19,27 @@ type Actor = 'human' | 'agent'
 const file = APP_FILES.reviewNotes
 const invalid = { reason: 'invalid' } as const
 const unavailable = { reason: 'unavailable' } as const
+const storageKey = v.pipe(v.string(), v.parseJson(), v.strictTuple([v.string(), v.string()]))
+
+function journals(data: AppData, root: AbsolutePath) {
+  try {
+    const stored = data.readChecked(file)
+    if (!stored.ok) return unavailable
+    const entries = []
+    for (const [key, value] of Object.entries(stored.value ?? {})) {
+      const parsed = v.safeParse(storageKey, key)
+      if (!parsed.success || parsed.output[0] !== root) continue
+      const path = parsed.output[1]
+      if (relativePath(path) !== path || !ticketLocation(path)) continue
+      const state = decode(value)
+      if ('reason' in state) return unavailable
+      if (state.journal.length) entries.push({ path, journal: state.journal })
+    }
+    return { entries }
+  } catch {
+    return unavailable
+  }
+}
 
 function decode(value: unknown): Reply {
   if (value === undefined) return { notes: [], journal: [] }
@@ -109,6 +130,7 @@ export function createReviewNotes(data: AppData) {
   }
   return {
     read: (root: AbsolutePath, path: string) => access(root, path),
+    journals: (root: AbsolutePath) => journals(data, root),
     change(root: AbsolutePath, path: string, change: ReviewNoteChange, actor: Actor): Reply {
       const parsed = v.safeParse(reviewNoteChange, change)
       if (!parsed.success) return invalid

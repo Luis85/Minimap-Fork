@@ -353,6 +353,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       routeWorkflowRuns(router, parts),
       routeWorkflows(router, files, registry),
       routeWorkflow(router, {
+        inboxCoordinator: parts.inboxCoordinator,
         files,
         board: parts.board,
         images: parts.images,

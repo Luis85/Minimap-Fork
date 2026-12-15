@@ -40,7 +40,7 @@ const note = v.pipe(
 )
 export type ReviewNote = v.InferOutput<typeof note>
 
-const journalEntry = v.pipe(
+export const journalEntry = v.pipe(
   v.object({ key: label, note, at: positive }),
   v.check((entry) => entry.note.kind !== 'draft' && entry.key === entry.note.id + ':' + entry.note.version)
 )
