@@ -128,10 +128,11 @@ class WorkflowOfWindow implements Disposable {
   private readonly shared: SharedWatch
   private readonly readWorkflow: ReadWorkflow
   private readonly worktreesOf: BoardWorktreesOf
+  private readonly reviewSince: BoardWatchParts['reviewSince']
   private readonly disposed: () => void
   constructor(
     contents: Page,
-    { files, watcher, log, readWorkflow, worktreesOf }: BoardWatchParts,
+    { files, watcher, log, readWorkflow, worktreesOf, reviewSince }: BoardWatchParts,
     shared: SharedWatch,
     disposed: () => void
   ) {
@@ -140,6 +141,7 @@ class WorkflowOfWindow implements Disposable {
     this.fileWatcher = watcher
     this.log = log
     this.shared = shared
+    this.reviewSince = reviewSince
     this.readWorkflow = readWorkflow
     this.worktreesOf = worktreesOf ?? (() => [])
     this.disposed = disposed
@@ -291,7 +293,7 @@ class WorkflowOfWindow implements Disposable {
     if (!this.shown) return { root: '', problem: 'unreadable', features: [], tickets: [], unreadable: [] }
     const { environmentPath, root } = this.shown
     try {
-      return await readBoard(
+      const snapshot = await readBoard(
         this.readWorkflow,
         this.files,
         environmentPath,
@@ -299,6 +301,12 @@ class WorkflowOfWindow implements Disposable {
         this.worktreesOf(environmentPath),
         this.log
       )
+      if (!this.reviewSince) return snapshot
+      const reviewSince = await this.reviewSince(environmentPath, snapshot).catch((error) => {
+        this.log.error('Wartezeiten der Prüfliste lesen', error)
+        return undefined
+      })
+      return reviewSince ? { ...snapshot, reviewSince } : snapshot
     } catch (error) {
       this.log.error(`Workflow lesen in ${environmentPath}`, error)
       return { root, problem: 'unreadable', features: [], tickets: [], unreadable: [] }
@@ -319,6 +327,9 @@ class WorkflowOfWindow implements Disposable {
 
 /** Was die Wächter brauchen und woher sie lesen (`createBoardWatch`). */
 interface BoardWatchParts {
+  reviewSince?:
+    | ((root: AbsolutePath, snapshot: WorkflowSnapshot) => Promise<Record<string, number> | undefined>)
+    | undefined
   files: EnvironmentFiles
   /** Der Wächter der App (Port `FileWatcher`). */
   watcher: FileWatcher

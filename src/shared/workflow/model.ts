@@ -226,6 +226,8 @@ export interface Feature {
 export type RootProblem = 'invalid' | 'outside' | 'missing' | 'not-folder' | 'unreadable'
 
 export interface WorkflowSnapshot {
+  /** Lokaler Eintritt in die Prüfspalte je Ticketpfad (Millisekunden). */
+  reviewSince?: Record<string, number> | undefined
   root: string
   problem?: RootProblem | undefined
   features: Feature[]
