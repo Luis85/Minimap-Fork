@@ -199,6 +199,42 @@ Ein Ticket mit Worktree des *Autopilots*, an dem keine Session lebt und das wede
 _Avoid_: verwaist, kaputt
 _English_: Stuck
 
+**Akteur** (Produktstudio):
+Ein Beteiligter mit eigener Identität, der in einem betrachteten System eine **Rolle** einnimmt. Das kann ein Mensch, ein KI-Teammitglied, ein anderes System oder eine Maschine sein.
+_English_: Actor
+
+**Rolle** (Produktstudio):
+Die Aufgabe oder Verantwortung eines **Akteurs** in einem bestimmten Zusammenhang. Mehrere Akteure können dieselbe Rolle übernehmen, ein Akteur kann je nach Ablauf mehrere Rollen haben.
+_English_: Role
+
+**Persona** (Produktstudio):
+Ein Modell einer Nutzerperspektive mit Zielen, Arbeitsbedingungen und Bedürfnissen. Dieselbe **Persona** kann in unterschiedlichen **Rollen** auftreten.
+_English_: Persona
+
+**Forschungsnotiz** (Produktstudio):
+Eine einzelne Aussage oder Beobachtung mit ihrer Herkunft. Sie kann keiner, einer oder mehreren **Personas** zugeordnet sein.
+_English_: Research note
+
+**Research-Pool** (Produktstudio):
+Die gemeinsame Sammlung der **Forschungsnotizen**, einschließlich der noch keiner **Persona** zugeordneten Notizen.
+_English_: Research pool
+
+**Perspektivwechsel** (Produktstudio):
+Ein **Akteur** betrachtet eine Aufgabe für eine begrenzte Zeit aus der Sicht einer **Persona**. Er bleibt als Urheber seines Beitrags erkennbar.
+_English_: Perspective switch
+
+**Simulierte Persona** (Produktstudio):
+Eine **Persona**, die in einer Sitzung als eigenständig ansprechbarer **Akteur** auftritt. Ihre Beiträge sind Simulationen.
+_English_: Simulated persona
+
+**Gruppe** (Produktstudio):
+Eine Zusammenfassung von **Akteuren** nach einem gemeinsamen Merkmal. Ein Akteur kann mehreren Gruppen angehören.
+_English_: Group
+
+**Team** (Produktstudio):
+Ein Zusammenschluss von **Akteuren**, die mit verteilten **Rollen** an einem gemeinsamen Ziel arbeiten. Ein Akteur kann in verschiedenen Teams unterschiedliche Rollen übernehmen.
+_English_: Team
+
 **Agent** (Agent Inbox):
 Eine benannte Rolle, an die man in der Inbox schreibt: ein Profil `.minimap/agents/<id>.md` mit stabiler ID, Beschreibung, Rollenprompt, Provider, erlaubten Empfängern (`allowed_targets`) und Rechten (`capability_profile`). Je Agent und *Chat* gehört genau eine kurzlebige Claude-Session dazu, die nur die Inbox fortsetzt und die in Raster und Session-Baum nicht erscheint. Ein Agent ist keine Session und kein Subagent. Plan in `.scratch/agent-inbox/spec.md`. Im Code `AgentProfile`.
 _Avoid_: Bot, Assistent; Agent als Wort für eine Session

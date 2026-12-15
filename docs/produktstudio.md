@@ -55,7 +55,9 @@ Die zentrale Probe gelingt, wenn ein anderes Teammitglied später zeigen kann, *
 | User Flow | Nutzerziel mit Schritten, Entscheidungen und Systemreaktionen. Ein Fehlerpfad gehört zum Ablauf. |
 | Variante | Eine alternative Lösung für dasselbe Ziel. Sie kann von einer bestimmten Version abzweigen. |
 | Version | Festgehaltener Stand einer Variante. Freigabe, Nachweis und Abnahme beziehen sich auf einen bestimmten Stand. |
-| Actor | Persistentes KI-Teammitglied mit eigener Identität. Eine laufende Agentensession ist eine mögliche Ausführungsform. |
+| Akteur (Actor) | Beteiligter mit eigener Identität. Menschen, KI-Teammitglieder, externe Systeme und Maschinen können je nach betrachtetem System unterschiedliche Rollen haben. |
+
+Der [Entwurf zu Akteuren und Perspektiven](produktstudio-akteure.md) verbindet die Arbeit im Studio mit dem Modell des entstehenden Produkts. Wo die folgenden Abschnitte von einem konfigurierbaren Actor mit Stimme oder Gedächtnis sprechen, ist ein KI-Teammitglied gemeint.
 
 Ein Flow kann vom Hauptboard und einem Workshop aus erreichbar sein. Eine aktuelle Ansicht folgt dem Arbeitsstand. Eine fixierte Referenz zeigt weiterhin die vereinbarte Version. Beim Ausgliedern eines Bereichs muss erkennbar sein, welche Objekte weiterhin gemeinsam bearbeitet werden.
 

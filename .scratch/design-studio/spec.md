@@ -16,6 +16,17 @@ Stand: Konzept v0.4 vom 2026-12-11 übernommen, Grilling vom 2026-12-11 abgeschl
 
 **P2 · Umsetzung von P1.** Ein Studio-Einstieg genügt. Die Person gibt Idee und optionale Recherche gemeinsam frei. Getrennte, nur lesende Modellaufrufe liefern einen eigenständigen HTML-Entwurf und eine erste Untersuchung der Annahmen mit konkreten Gegenproben. Der Hauptprozess legt jede gelungene Version im Projekt getrennt ab. Nur die isolierte Studio-Ansicht spielt sie ab. Das Feedback bezieht sich auf den gewählten Stand. Ein Fehler oder Abbruch lässt dessen Datei und das eingegebene Feedback stehen.
 
+## Akteure und Research – eigenständige Entwurfsrunde
+
+Die folgenden Entscheidungen gehören zum [Domänenentwurf](../../docs/produktstudio-akteure.md) und zum [separaten Clickdummy](prototype/akteure/README.md). Sie erweitern den Umfang von Ticket 28 nicht.
+
+- **A1** Menschen, KI-Teammitglieder, Maschinen und Systeme erhalten eine Identität und je nach Zusammenhang unterschiedliche Rollen.
+- **A2** Gruppen bündeln nach Merkmalen. Teams arbeiten mit einem gemeinsamen Ziel und Rollen. Mehrfachmitgliedschaften sind möglich.
+- **A3** In einer Sitzung darf ein Actor aus Sicht einer Persona sprechen oder die Persona selbst als Simulation teilnehmen. Die Herkunft bleibt sichtbar.
+- **A4** Technische Beteiligte lassen sich mit definierten Antworten, Verzögerungen und Fehlern ohne echte Anbindung erproben.
+- **A5** Die erste Methodenkette verbindet Interview und Beobachtung, Affinity Mapping, Journey Map und Usability-Test.
+- **A6** Notizen lassen sich direkt an der Persona und im gemeinsamen Research-Pool erfassen. Eine Quelle kann mehreren Personas zugeordnet sein oder zunächst ohne Zuordnung bleiben.
+
 ## Pläne
 
 - [specs/design-studio.md](specs/design-studio.md): Konzept und Software-Design v0.4 (Produktziel und MVP, Anforderungen BR/AN/AG/RV/PM, UX-Screens UX-01–08, Szenarien C01–C10, Architektur, Reanchoring, Handoff und Gateway, Sicherheit, Persistenz, Qualitätsziele Q-01–08, Ticketentwürfe 01–20, ADR-Kandidaten B01–B05, Spikes SP-01–06).
