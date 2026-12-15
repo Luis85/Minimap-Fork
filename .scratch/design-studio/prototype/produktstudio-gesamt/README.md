@@ -12,6 +12,10 @@ Der Pfeil neben dem Namen öffnet die Actor-Auswahl. Ein Haken zeigt, wer das n�
 
 Sende „Ich möchte aus Interviewnotizen erkennen, welche Probleme bei mehreren Kunden auftauchen.“ Wähle „Ähnliche Aussagen gruppieren“ und „Originalzitate vergleichen“. Ergänze im Composer „Auch Widersprüche zeigen“. Erst nach dem Senden erscheint die Kombination unter „Richtung“. Der Actor fragt nach zwei schwer einzuordnenden Aussagen. Korrigiere rechts die Formulierung und vergleiche sie mit dem Gespräch. Die Vorschläge und Rückfragen sind für ausgewählte Beispiele vorformuliert.
 
+## Auf eine Änderung reagieren
+
+Antworte auf die Frage zur Zielgruppe mit „Produktteam“. Beginne eine Antwort zum gewünschten Ergebnis. Ändere rechts die Zielgruppe zu „Support-Mitarbeitende im Kundengespräch“ und verlasse das Feld. Wähle am Hinweis „Im Chat vertiefen“. Sende deine angefangene Antwort. Antworte auf die Rückfrage mit „Einen ähnlichen Fall öffnen“. Rechts kannst du den Vorschlag zum gewünschten Ergebnis bearbeiten, übernehmen oder verwerfen.
+
 ## Von der Idee zum ersten User Flow
 
 1. Schreib direkt in den Chat oder wähle eine Beispielsituation. Enter sendet, Umschalt+Enter fügt einen Zeilenumbruch ein. Erst die erste gesendete Nachricht startet die Refinement-Session.

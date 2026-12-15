@@ -3024,6 +3024,13 @@ h2 {
 #work .talkSummary .talkFoot{border:0}
 @keyframes draftUpdate{0%,45%{box-shadow:-3px 0 var(--accent);background:var(--selected)}100%{background:transparent;box-shadow:-3px 0 transparent}}
 #work .recentEdit{animation:draftUpdate 2.4s ease-out;border-radius:3px;padding:6px 8px;margin:15px -8px}
+#work .editHint{margin:-6px 0 20px;padding:2px 0 2px 12px;border-left:2px solid var(--accent);font-size:var(--text-m);line-height:1.55;overflow-wrap:anywhere}
+#work .editHint>div{margin-bottom:5px}
+#work .editHint .avatar{display:inline-flex;width:21px;height:21px;margin-right:6px;vertical-align:middle}
+#work .editHint .button{font-size:var(--text-m);min-height:28px;padding:4px 7px}
+#work .editHint [data-act^="deepen"]{color:var(--accent)}
+#work .proposalNote{margin-top:16px}
+#work #suggestionText{display:block;width:100%;margin:8px 0;field-sizing:content;line-height:1.5}
 #work .actorPick:focus-visible{outline:2px solid var(--accent)}
 #center #work .launch .talkInput {border:1px solid var(--composer-edge);border-radius:var(--composer-radius);background:var(--composer-background)}
 #center #work .launch .talkInput .button{background:var(--composer-control);color:var(--text);border-color:var(--composer-edge)}
@@ -6079,11 +6086,11 @@ const workspace = ((root) => {
     [
       'outcome',
       'Gewünschtes Ergebnis',
-      'Was soll die Person danach selbstständig schaffen? Woran würdest du es erkennen?'
+      'Was soll die Person danach selbstständig schaffen?'
     ],
-    ['today', 'Heutiger Ablauf', 'Wie löst die Person das heute? Was kostet sie dieser Umweg?'],
+    ['today', 'Heutiger Ablauf', 'Wie löst die Person das heute?'],
     ['assumptions', 'Annahmen', 'Welche Annahme müsste stimmen, damit die Idee hilft?'],
-    ['questions', 'Offene Fragen', 'Was könnte die Idee widerlegen? Welche Frage soll die Research klären?'],
+    ['questions', 'Offene Fragen', 'Welche offene Frage sollte die Research zuerst klären?'],
     ['flow', 'Erster User Flow', 'Welche Handlung möchtest du später als Erstes selbst ausprobieren?']
   ]
   // Im Browser entspricht ein Schlüssel genau einem simulierten Projekt dieses Clickdummys.
@@ -6127,6 +6134,10 @@ const workspace = ((root) => {
       Array.isArray(t.turns) &&
       t.turns.length > 0 &&
       t.turns.every((x) => typeof x.q === 'string' && typeof x.answer === 'string') &&
+      (t.edits === undefined || validValues(t.edits)) &&
+      [t.deep,t.queued].every(k=>k===undefined || Object.hasOwn(promptsByEdit,k)) &&
+      (!t.suggestion || (Object.hasOwn(promptsByEdit,t.suggestion.key) && typeof t.suggestion.text === 'string')) &&
+      (t.asked === undefined || typeof t.asked === 'string') &&
       typeof t.unsent === 'string' &&
       Number.isSafeInteger(t.actor) &&
       typeof t.speaker === 'string' &&
@@ -6468,6 +6479,8 @@ const workspace = ((root) => {
 
   function question(t) {
     if (t.exploring) return opening(t).question
+    if (t.q === 4 && /support|kundengespräch/i.test(t.values.audience || ''))
+      return 'Wie geht der Support heute vor, wenn im Gespräch ein ähnlicher Fall auftaucht?'
     const general = prompts[t.q]?.[2]
     if (t.q === 3 && t.values.audience?.trim())
       return 'Woran erkennst du, dass die Idee für „' + t.values.audience.slice(0, 100) + '“ funktioniert?'
@@ -6496,19 +6509,89 @@ const workspace = ((root) => {
     }
     return general
   }
+  const promptsByEdit = {
+    idea: ['Ändert sich der Anlass?', 'Was hat dich dazu gebracht, die Idee neu zu formulieren?', 'problem'],
+    direction: ['Passt der erste Schritt noch?', 'Was würdest du mit dieser Richtung zuerst ausprobieren?', 'flow'],
+    problem: ['Woran wird das sichtbar?', 'In welcher konkreten Situation ist dieses Problem zuletzt aufgetreten?', 'today'],
+    audience: ['Passt das gewünschte Ergebnis noch?', 'Was sollen diese Menschen in ihrer Situation selbstständig schaffen?', 'outcome'],
+    outcome: ['Wie lässt sich das prüfen?', 'Woran könnte man beobachten, dass dieses Ergebnis erreicht ist?', 'outcome'],
+    today: ['Was hält die Person auf?', 'An welcher Stelle des geänderten Ablaufs verliert die Person am meisten Zeit?', 'problem'],
+    assumptions: ['Was wäre ein Gegenbeispiel?', 'Welche Beobachtung würde diese Annahme widerlegen?', 'questions'],
+    questions: ['Was hängt davon ab?', 'Welche Entscheidung möchtest du nach der Klärung treffen?', 'extra'],
+    flow: ['Was soll der erste Versuch zeigen?', 'Was müsste beim Durchspielen passieren, damit du diese Richtung weiterverfolgst?', 'outcome'],
+    extra: ['Was ändert sich dadurch?', 'Welche Annahme sollten wir deshalb überprüfen?', 'assumptions']
+  }
+  function followUp(t,key) {
+    const value = t.values[key].trim()
+    const questionText = key === 'audience' && /support|kundengespräch/i.test(value)
+      ? 'Was soll der Support noch während des Kundengesprächs schaffen?'
+      : promptsByEdit[key][1]
+    if (key === 'audience' && /support|kundengespräch/i.test(value)) return questionText
+    return 'Du schreibst jetzt „' + value.slice(0,160) + (value.length > 160 ? '…' : '') + '“.\n\n' + questionText
+  }
+  function beginFollowUp(t,key) {
+    t.deep = key
+    t.asked = followUp(t,key)
+    delete t.queued
+    delete t.edits[key]
+  }
+  function editHint(t,key) {
+    if (!promptsByEdit[key] || !t.values[key]?.trim() || !t.edits?.[key]) return ''
+    const compact = text => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'')
+    if (compact(t.values[key]) === compact(t.edits[key]) || t.suggestion?.key === key) return ''
+    const queued = t.queued === key
+    return `<div class="editHint"><div>${face(t.actor)}<b>${esc(t.speaker)}</b> ${queued ? 'Nach deiner Antwort' : promptsByEdit[key][0]}</div>
+      ${queued ? '' : button('deepen:'+key,'Im Chat vertiefen','','quiet',!!t.deep || !!t.queued || !!t.suggestion)}
+      ${button('dismissEdit:'+key,queued ? 'Vormerkung aufheben' : 'Ausblenden')}</div>`
+  }
+  function updateHint(t,el) {
+    const key = el.dataset.key
+    if (!promptsByEdit[key]) return
+    const part = el.closest('label')
+    if (part.nextElementSibling?.matches('.editHint:not(.proposalNote)')) part.nextElementSibling.remove()
+    part.insertAdjacentHTML('afterend',editHint(t,key))
+  }
+  function proposalNote(t,key) {
+    const s = t.suggestion
+    if (s?.key !== key) return ''
+    const label = draftFields.find(([k])=>k===key)[1]
+    return `<div class="editHint proposalNote"><div>${face(t.actor)}<b>${esc(t.speaker)}</b> Vorschlag für „${label}“</div>
+      <textarea id="suggestionText" aria-label="Vorschlag bearbeiten" rows="2">${esc(s.text)}</textarea>
+      ${button('acceptEdit',t.values[key]?.trim() ? 'Als Ergänzung übernehmen' : 'Übernehmen','','primary',!s.text.trim())}
+      ${button('rejectEdit','Verwerfen')}</div>`
+  }
+  function finishFollowUp(t,answer) {
+    const key = promptsByEdit[t.deep][2]
+    t.turns.push({q:t.asked,answer,key})
+    const support = t.deep === 'audience' && /support|kundengespräch/i.test(t.values.audience)
+    const text = support && /^(ein|eine|einen|den|die|das|ähnliche|passende) /i.test(answer)
+      ? 'Der Support kann im Gespräch ' + answer[0].toLowerCase() + answer.slice(1).replace(/[.]?$/, '.')
+      : answer
+    t.suggestion = {key,text}
+    t.unsent = ''
+    delete t.deep
+    delete t.asked
+    freshSection = 'suggestion'
+  }
+  function nextTopic(t) {
+    while (t.q < prompts.length && t.values[prompts[t.q][0]]?.trim()) t.q++
+  }
   function answerTalk(raw) {
     const t = currentTalk(),
       answer = raw.trim()
     if (!answer) return
+    if (t.deep) return finishFollowUp(t,answer)
     const key = t.exploring ? 'direction' : prompts[t.q]?.[0] || 'extra'
     freshSection = key
-    t.turns.push({ q: question(t), answer, key })
+    t.turns.push({ q: t.asked ?? question(t), answer, key })
+    delete t.asked
     t.values[key] = [t.values[key], answer].filter(Boolean).join('\n')
     if (key === 'idea' && !t.values.title) t.values.title = proposal(answer)[0]
     t.unsent = ''
     if (!t.exploring) t.q = Math.min(t.q + 1, prompts.length)
     t.exploring = key === 'idea'
-    while (t.q < prompts.length && t.values[prompts[t.q][0]]?.trim()) t.q++
+    nextTopic(t)
+    if (t.queued && t.values[t.queued]?.trim()) beginFollowUp(t,t.queued)
   }
   function talkNav(t) {
     return (
@@ -6547,23 +6630,27 @@ const workspace = ((root) => {
     const missing = draftFields.filter(([k]) => !t.values[k]?.trim() && k !== 'idea')
     return `<aside class="talkSummary"><div class="draftHead"><h2>Feature-Entwurf</h2><small id="saveStatus">${esc(saveLabel())}</small></div>
       <div class="draftPaper"><textarea rows="1" aria-label="Arbeitstitel" placeholder="Titel ergänzen" class="summaryField" data-key="title">${esc(t.values.title || '')}</textarea>
-      ${draftFields.filter(([k])=>k === 'idea' || t.values[k]?.trim()).map(field).join('')}
+      ${draftFields.map(part => {
+        const k = part[0]
+        return (k === 'idea' || t.values[k]?.trim() ? field(part) + editHint(t,k) : '') + proposalNote(t,k)
+      }).join('')}
       ${missing.length ? '<details class="addSection"><summary>Abschnitt ergänzen</summary>' + missing.map(([k,label])=>button('addSection:'+k,label)).join('') + '</details>' : ''}</div>
       <div class="talkFoot stack">${button('reviewResearch','Feature Research starten','','',!t.values.idea?.trim() || !!t.unsent.trim())}
       ${t.outputs.length ? button('studyResult','Zur letzten Research') : ''}</div></aside>`
   }
   function talkView() {
     const t = currentTalk()
+    t.asked ??= question(t)
     const reply = (text) => `<div class="actorReply">${face(t.actor)}<div><b>${esc(t.speaker)}</b><p>${esc(text)}</p></div></div>`
     const transcript = t.turns.map((turn,i) =>
       (i ? reply(turn.q) : '') + '<p class="myReply">' + esc(turn.answer) + '</p>').join('')
-    const options = t.exploring ? '<div class="directions">' + opening(t).choices.map((choice,i) =>
+    const options = t.exploring && !t.deep ? '<div class="directions">' + opening(t).choices.map((choice,i) =>
       `<button type="button" aria-pressed="${t.unsent.split('\n').includes(choice)}" data-act="direction:${i}">${glyph('check')}${esc(choice)}</button>`
     ).join('') + '</div>' : ''
     return talkNav(t) + `<main class="conversation">
-      <section class="talkArea"><div id="transcriptLog" class="dialogScroll">${transcript}${reply(question(t))}${options}</div>
-      <form id="interviewForm" class="talkInput"><textarea id="talkText" rows="3" maxlength="4000" aria-label="Antwort an den Actor" placeholder="${t.exploring ? 'Richtungen kombinieren oder selbst antworten …' : 'Deine Antwort …'}">${esc(t.unsent)}</textarea>
-      <div class="row wrap">${t.q < prompts.length ? button('skip','Frage offenlassen','','quiet',!!t.unsent.trim()) : ''}
+      <section class="talkArea"><div id="transcriptLog" class="dialogScroll">${transcript}${reply(t.asked)}${options}</div>
+      <form id="interviewForm" class="talkInput"><textarea id="talkText" rows="3" maxlength="4000" aria-label="Antwort an den Actor" placeholder="${t.exploring && !t.deep ? 'Richtungen kombinieren oder selbst antworten …' : 'Deine Antwort …'}">${esc(t.unsent)}</textarea>
+      <div class="row wrap">${t.deep || t.q < prompts.length ? button('skip','Frage offenlassen','','quiet',!!t.unsent.trim()) : ''}
       <div class="spacer"></div><button class="button" aria-label="Antwort senden">${icon('send')} Senden</button></div></form></section>
       ${draftDocument(t)}</main>`
   }
@@ -6847,7 +6934,35 @@ const workspace = ((root) => {
         if (!menu.querySelector('button')) menu.hidden = true
         return true
       }
+      case 'deepen':
+        if (t.unsent.trim()) t.queued = arg
+        else beginFollowUp(t,arg)
+        break
+      case 'dismissEdit':
+        if (t.queued === arg) delete t.queued
+        else delete t.edits[arg]
+        break
+      case 'acceptEdit': {
+        const {key,text} = t.suggestion
+        if (!text.trim()) return true
+        t.values[key] = [t.values[key],text.trim()].filter(Boolean).join('\n')
+        freshSection = key
+        delete t.suggestion
+        if (!t.unsent.trim() && !t.exploring && prompts[t.q]?.[0] === key) {
+          delete t.asked
+          nextTopic(t)
+        }
+        break
+      }
+      case 'rejectEdit':
+        delete t.suggestion
+        break
       case 'skip':
+        delete t.asked
+        if (t.deep) {
+          delete t.deep
+          break
+        }
         if (t.exploring) t.exploring = false
         else if (!t.unsent.trim()) t.q = Math.min(t.q + 1, prompts.length)
         while (t.q < prompts.length && t.values[prompts[t.q][0]]?.trim()) t.q++
@@ -6984,8 +7099,18 @@ const workspace = ((root) => {
       root.querySelectorAll('.directions button').forEach((btn,i) =>
         btn.setAttribute('aria-pressed',String(t.unsent.split('\n').includes(opening(t).choices[i]))))
     }
+    if (el.id === 'suggestionText') {
+      t.suggestion.text = el.value
+      $('[data-act=acceptEdit]').disabled = !el.value.trim()
+    }
     if (el.dataset.key) {
-      t.values[el.dataset.key] = el.value
+      const key = el.dataset.key
+      if (promptsByEdit[key] && t.suggestion?.key !== key) {
+        t.edits ??= {}
+        t.edits[key] ??= t.values[key] || ''
+        if (!el.value.trim() && t.queued === key) delete t.queued
+      }
+      t.values[key] = el.value
       if (el.dataset.key === 'title' || el.dataset.key === 'idea') nav('ideas')
     }
     if (el.dataset.flow !== undefined) t.outputs[t.result].steps[+el.dataset.flow] = el.value
@@ -7002,6 +7127,7 @@ const workspace = ((root) => {
     const el = e.target,
       t = currentTalk()
     if (!t) return
+    if (el.dataset.key) updateHint(t,el)
     if (el.dataset.use !== undefined) t.outputs[t.result].checks[+el.dataset.use] = el.checked
     if (el.id === 'skillKind') t.outputs[t.result].kind = +el.value
     if (el.id === 'researchRound') {
@@ -7405,7 +7531,7 @@ const workspace = ((root) => {
       $('#talkText').focus({ preventScroll: true })
       const messages = $('#transcriptLog')
       if (messages) messages.scrollTop = messages.scrollHeight
-      const update = root.querySelector('.recentEdit')
+      const update = root.querySelector(freshSection === 'suggestion' || currentTalk()?.suggestion ? '.proposalNote' : '.recentEdit')
       if (update && update.closest('.talkSummary').scrollHeight > update.closest('.talkSummary').clientHeight)
         update.scrollIntoView({block:'center'})
       freshSection = ''

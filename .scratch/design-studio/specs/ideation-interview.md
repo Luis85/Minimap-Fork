@@ -8,6 +8,14 @@ Die Unterhaltung beginnt mit der tatsächlich gesendeten Idee. Daneben entsteht 
 
 Nur ausgearbeitete Abschnitte erscheinen. Die jüngste Ergänzung wird kurz hervorgehoben. Über „Abschnitt ergänzen“ kann die Person vorgreifen. Bereits beantwortete Themen überspringt das Interview. Manuelle Korrekturen bleiben vom Gesprächsverlauf getrennt. Die Übergabe enthält den bearbeiteten Stand.
 
+## Wenn sich der Entwurf im Gespräch ändert
+
+Der angezeigte Wortlaut einer Frage bleibt erhalten. Änderungen am Dokument gelten sofort für die weitere Arbeit. Nach dem Verlassen eines geänderten Abschnitts kann der Actor dort eine Rückfrage anbieten. Ein Titelwechsel, geänderte Zeichensetzung oder Leerzeichen lösen im Beispiel keinen Hinweis aus.
+
+„Im Chat vertiefen“ öffnet die Rückfrage. Ist eine Antwort angefangen, werden Frage und Eingabe bis zum Senden beibehalten. Die Vormerkung lässt sich aufheben. Ohne Wahl läuft das Interview mit dem aktualisierten Kontext weiter.
+
+Die Antwort auf die Vertiefung bleibt im Gespräch. Der Actor bietet am Zielabschnitt eine bearbeitbare Ergänzung an. Die Person übernimmt sie ausdrücklich oder verwirft sie. Bis dahin bleibt sie außerhalb des Research-Auftrags. Zwischenzeitliche Änderungen am Zielabschnitt bleiben beim Übernehmen erhalten. Das Beispiel erlaubt eine Vertiefung mit offenem Vorschlag zur Zeit.
+
 ## Fachliche Grenzen
 
 | Zustand | Was existiert? | Was löst den Übergang aus? |
