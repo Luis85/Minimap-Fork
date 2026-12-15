@@ -1320,7 +1320,6 @@ small.check-hint {
 .guide-sheet .button { min-height: 32px; }
 .guide-actions { position: sticky; bottom: -18px; background: var(--base); padding-bottom: 12px; }
 .guide-example strong { white-space: nowrap; }
-.guide-nav .quiet { font-size: var(--text-m); }
 .guide-links, .guide-unavailable { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .guide-links .guide-changes, .guide-unavailable { color: var(--muted); font-size: var(--text-m); font-variant-numeric: tabular-nums; }
 .guide-links .guide-changes { align-items: baseline; gap: 7px; color: var(--text); white-space: nowrap; }
@@ -3437,7 +3436,6 @@ function guidePage(t) {
         <b>${item ? 'Punkt '+(pos+1)+' von '+length : 'Entscheidung'}</b>
         ${item ? `<span>${item.resolved?'Erneut geprüft':marks[g.marks[item.id]] ?? item.kind}</span>` : ''}
         <nav class="guide-nav" aria-label="Prüfpunkte">
-          ${item ? `<button type="button" class="button quiet" data-guide-index="${length}">Übersicht</button>` : ''}
           <button type="button" class="button" aria-label="${item?'Voriger Punkt':'Zurück zu Punkt '+(back+1)}" data-guide-move="-1" ${item && pos===0?'disabled':''}>${item?'':'Zurück zu Punkt '+(back+1)}${icon('left')}</button>
           <button type="button" class="button" aria-label="Nächster Punkt" data-guide-move="1" ${pos+1>=length?'disabled':''}>${icon('right')}</button>
         </nav>
