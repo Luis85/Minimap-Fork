@@ -20,9 +20,9 @@ Nach der Freigabe verwenden Chat und Workflow dieselbe Operation. `write-tree` l
 
 Nach der Zusammenführung von PR #34 und #56 trugen zwei Entscheidungen die Nummer 0022. Die [Git-Leiste](0022-git-leiste-liest-und-schreibt.md) behält diese Nummer. Der bestätigte Baum ist ADR 0023.
 
-Auch die Leiste übergibt den Stand, den der Nutzer beim Klick auf Commit sieht. Die Arbeitskopie und das Git-Verzeichnis sind über ihre Verzeichnisidentitäten gebunden. Aus den angezeigten Vormerkungen entsteht der Vergleich für den gemeinsamen Port. Bei einem geänderten Index, einer anderen Referenz oder ungeklärten Richtlinien erfolgt keine unbestätigte Veröffentlichung. Die Leiste behält die Nachricht bei Ablehnung. Bei verlorener Antwort vor einem erneuten Versuch den tatsächlichen Branch prüfen.
+Die Vorgaben dieser Entscheidung gelten für Chat und Workflow. Die manuelle Leiste prüft ebenfalls die angezeigte Auswahl. Im interaktiven Terminal können Hooks und Signatur den tatsächlichen Commit beeinflussen. Die Regeln zum Prüfen abweichender Ergebnisse stehen in ADR 0025.
 
-Für einen ersten Commit ohne Elternstand, Amend und Projekte mit nicht unterstützten Vorgaben bleibt der normale Git-Weg im Terminal. Push ist eine eigene Entscheidung. Die Leiste kann ein späteres Push-Ziel nicht allein aus dem zuvor erstellten Commit ableiten.
+Die Git-Leiste erlaubt auch Erstcommit und Amend. Diese Bedienwege erweitern die Rechte der Automatik nicht.
 
 ## Ergänzung aus Welle 2
 

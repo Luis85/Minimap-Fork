@@ -29,3 +29,9 @@ Git entfernt positionsbezogen. Das verbleibende Zeitfenster zwischen letzter Pr�
 Eine explizite Lease sichert die bestätigte Spitze. Die Rolle als Standardbranch kann sich unabhängig davon ändern. Für einen direkt erreichbaren lokalen Bare-Remote mit identischem Lese- und Schreibziel prüft Minimap den symbolischen HEAD. Nach der Zustimmung hält es die Git-Sperre `HEAD.lock` während des Pushs. Eine vorhandene Sperre wird respektiert. Der Push enthält nur die zu löschende Referenz und deaktiviert das automatische Mitsenden von Tags. Der lokale Branch bleibt erhalten. Der Upstream kann anschließend als verschwunden erscheinen.
 
 Der Schutz setzt die üblichen Git-Sperren und eine stabile lokale Git-Konfiguration voraus. Ein Absturz kann die Sperre zurücklassen. Manipulationen am Dateisystem außerhalb des Git-Protokolls sind nicht abgedeckt. Bei gehosteten Remotes fehlt ein verifizierter Schutz über die gesamte Operation. Für diese Ziele bleibt die Löschung beim Anbieter. Die Einschränkung liegt zur Produktentscheidung vor. Fetch, Checkout und andere Push-Wege bleiben verfügbar.
+
+## Ergänzung D33–D35
+
+Der letzte Startvergleich prüft die Identität der eigenen Sperre. Ein symbolisch weitergeleiteter Standardbranch ist kein unterstütztes Ziel. Geht der Terminalnachweis verloren, bleibt die Sperre zur Klärung stehen. Ein verbleibender Sperrpfad nach erfolgreichem Push wird gesondert gemeldet. Die Sperre einer anderen Instanz bleibt unberührt.
+
+Bei gleichen, eindeutig erkennbaren Projektadressen führt ein ausdrücklicher Klick zur Branchverwaltung von GitHub, GitLab oder Bitbucket. Ein lokaler Tracking-Branch ist dafür nicht erforderlich. [Untersuchung zu GitHub](../../.scratch/git-integration/specs/korrekturen-2-3.md). Die direkte Löschung auf gehosteten Remotes bleibt bis zum Nachweis beider Garantien gesperrt.

@@ -8,6 +8,10 @@ epic: "integrations"
 
 Das Feature sammelt, wo Minimap mit Git zusammenarbeitet. Es gehört zum Epic „Integrations“; was GitHub betrifft (Pull Requests, CI, Issues), steht im Feature [GitHub](../github/spec.md). Bis 2026-12-11 hieß der Ordner `integrationen`; Verweise wie `integrationen/02` meinen das Ticket `git/02`. Jedes Ticket nennt unter **Früher:** seine Nummer von vor der Einteilung in Bereiche.
 
+## Git-Leiste und Veröffentlichung
+
+Die historischen Aussagen zur rein lesenden Leiste betreffen den ersten Ausbau. Aktuell gelten [Git-Integration](../git-integration/spec.md), [native manuelle Veröffentlichung](../../docs/adr/0025-manuell-committen-und-pushen.md) und [manuelles Entfernen](../../docs/adr/0026-manuell-entfernen.md). Der Hauptordner bleibt die Grenze. Die Freigaben für Chat und Workflow sind davon unabhängig.
+
 ## Spezifikationen
 
 - [Git-Branch in der Statusleiste](specs/git-branch.md) (früher `git-branch`): Die Statusleiste zeigt den aktuellen Git-Branch des geöffneten Ordners und zieht bei einem Wechsel innerhalb von etwa einer Sekunde nach.

@@ -21,3 +21,11 @@ Für das Push-Ziel liest die App die Namen über for-each-ref, beim ersten Push 
 Bei Zurückweisung darf ls-remote die tatsächliche Remote-Spitze der Zielreferenz allein für die Frage ermitteln. Kein automatischer Fetch. Die Abfrage setzt dieselbe Lese- und Schreibadresse am ausgewählten Remote voraus. Die Zustimmung gehört zu diesem Fenster und dieser Anfrage. Die Wiederholung erhält ausschließlich --force-with-lease mit konkreter Zielreferenz und ausdrücklich erwarteter Objekt-ID. Bei einer weiteren Ablehnung gibt es keine Schleife. Eine per IPC frei gesendete Force-Push-Aktion bleibt verweigert.
 
 Die Prüfung vor der Ausführung ist keine atomare Sperre gegen Änderungen externer Konfiguration. Die Lease schützt die Referenzspitze, nicht die Bezeichnung des Standardbranches. Entscheidungen zu Stash Pop, Drop, Dateientfernung und Remote-Löschung bleiben außerhalb dieser Welle.
+
+## Ergänzung D30–D32
+
+Bei ungesichertem Git-Ergebnis bleibt die Arbeitsfassung erhalten. Auch ein bestätigtes Ende des Wurzelprozesses ohne Git-Exitcode beweist keinen Abschluss der Beteiligten. Eine erkannte neue Spitze öffnet die Details im Verlauf. Die Anwendung setzt den Auftrag nicht automatisch fort.
+
+Der Hauptprozess sammelt abweichende IDs je Repository. Vor dem Push bestimmt er mit `--no-replace-objects merge-base --is-ancestor` die im Zielverlauf enthaltenen Prüfungen und fordert jede einzeln ein. Nur ein erfolgreicher Push erledigt genau diese Prüfungen. Der Zustand ist an den laufenden Hauptprozess gebunden.
+
+Bei abweichenden Namen berücksichtigt die Zielwahl `current`, `upstream` und `simple`. Bei `nothing` ist die Wahl ausdrücklich. Auch beim ersten Push zählen eingebundene Remotes und die passenden Branch-Abbildungen. Die Bestätigung gilt für eine volle Zielreferenz. Bei extern gesetztem Tracking unterbleibt die nachgelagerte Zuordnung. Automatische Mehrfach-Pushs und mitkonfigurierte Löschungen bleiben ausgeschlossen.

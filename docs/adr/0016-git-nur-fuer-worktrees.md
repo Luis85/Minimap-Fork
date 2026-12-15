@@ -1,5 +1,7 @@
 # Minimap führt `git` aus, nur für Worktrees
 
+**Historischer Umfang.** Der damalige Einstieg über Worktrees wurde um Status und [Git-Leiste](0022-git-leiste-liest-und-schreibt.md) ergänzt. Heute gelten die [Git-Voraussetzung](0024-git-voraussetzung.md), der [bestätigte Baum für Chat und Workflow](0023-bestaetigter-commit.md) sowie die manuellen Wege aus ADR 0025 und 0026.
+
 Entscheidung aus dem Grilling zu [Worktree Management](../../.scratch/worktree-management/spec.md) (Q7, Q19), gestützt auf die [Recherche](../../.scratch/worktree-management/research/best-practices-2026-12-09.md). Verschiebt die Grenze „no Git interface“ aus [`PRODUCT.md`](../../PRODUCT.md) für einen eng umrissenen Zweck.
 
 **Ausgangslage.** Bisher startet Minimap nie das Programm `git`. Den Branch liest sie direkt aus `.git` ([`src/shared/git/git-location.ts`](../../src/shared/git/git-location.ts), [`src/main/git/branch.ts`](../../src/main/git/branch.ts)), auch ohne installiertes Git.
