@@ -48,6 +48,7 @@ import type { Terminals } from '../../terminal'
 import { routeApp, type AppWindowShell } from './app'
 import type { AgentProvider } from '../../ports/agent-provider'
 import { routeWorkflowAssistant } from './workflow-assistant'
+import { routeInterviews } from './interviews'
 import { routeIdeation } from './ideation'
 import { routeAutopilot } from './autopilot'
 import { routeCanvas } from './canvas'
@@ -328,6 +329,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         log
       }),
       routeWorkflowAssistant(router, assistants),
+      routeInterviews(router, assistants, appData),
       routeIdeation(router, assistants),
       routeResearchPool(router, appData, registry),
       routeCanvas(router, files, registry, scopeOf, log, parts.canvases),

@@ -33,7 +33,7 @@ export const interviewReply = v.strictObject({ ...options, text, question: nonBl
 const interview = v.strictObject({
   id,
   actor,
-  values: v.record(key, text),
+  values: v.strictObject(v.entriesFromList(key.options, v.exactOptional(text))),
   turns: v.array(v.strictObject({ role: v.picklist(['user', 'actor']), text: nonBlank })),
   unsent: text,
   pending: v.boolean(),
