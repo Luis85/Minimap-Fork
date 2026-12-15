@@ -17,3 +17,5 @@ export { listPersonas, savePersona } from './personas'
 export { accessResearchPool } from './research-pool'
 export { interviewStore } from './interview-store'
 export { interviewTurn } from './interview-turn'
+
+export { localDraft } from './persona-drafts'

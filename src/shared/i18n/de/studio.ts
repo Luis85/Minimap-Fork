@@ -1,3 +1,4 @@
+import { personaMessages } from './studio-personas'
 import { insight } from './studio-insight'
 import { interviewMessages } from './studio-interview'
 /** Der Reiter „Studio“ der Seitenleiste und seine Dialoge (design-studio/08, Q7, Q8, Q17). */
@@ -20,20 +21,7 @@ export const studio = {
     allow: 'Einmal erlauben',
     cancel: 'Abbrechen'
   },
-  personas: {
-    heading: 'Personas',
-    empty: 'Noch keine Personas',
-    add: 'Persona anlegen',
-    edit: 'Bearbeiten',
-    shared: 'Dieses Profil wird als Projektdatei gespeichert.',
-    name: 'Name',
-    role: 'Rolle',
-    goal: 'Ziel',
-    conditions: 'Arbeitsbedingungen',
-    problems: 'Nicht lesbare Profile',
-    conflict:
-      'Das Profil hat sich geändert. Deine Eingabe bleibt hier sichtbar. Mit Abbrechen lädst du den aktuellen Stand.'
-  },
+  ...personaMessages,
   pool: {
     missingPersona: 'Profil fehlt',
     entry: 'Research',

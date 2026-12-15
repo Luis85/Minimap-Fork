@@ -217,6 +217,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
   const { platform, cli, claudeStatus, data, sessionIdOf, pty, terminals, sessions } = parts
   const { gitFiles, gitCli, files, watcher, registry, system, appData, appFiles, list, log, scopes } = parts
   const { scopeOf } = scopes
+  const studioFiles = { files, watcher, appData, registry, log }
   const host = platform.id
   const setupAllowed = setupPolicy(parts)
   const writers = writerQuestions(scopeOf)
@@ -332,7 +333,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       routeWorkflowAssistant(router, assistants),
       routeInterviews(router, assistants, appData),
       routeIdeation(router, assistants),
-      routePersonas(router, files, registry),
+      routePersonas(router, files, registry, appData),
       routeResearchPool(router, appData, registry),
       routeCanvas(router, files, registry, scopeOf, log, parts.canvases),
       routeSearch(router, files, registry, scopeOf, log, parts.searches, parts.texts),
@@ -402,25 +403,17 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       }),
       routeBrowser(router, parts.browser, registry),
       routeStudio(router, {
-        files,
-        watcher,
-        appData,
-        registry,
+        ...studioFiles,
         scopeOf,
-        sessionsOf: (environment, options) => list.environmentSessions(environment, options),
-        log
+        sessionsOf: (environment, options) => list.environmentSessions(environment, options)
       }),
       routeStudioNotes(router, { files, watcher, registry, scopeOf, log, captures: parts.browser }),
       routeStudioHandoffs(router, {
-        files,
-        watcher,
-        appData,
-        registry,
+        ...studioFiles,
         sessions: list,
         terminals,
         platform: pathPlatformFor(host),
-        tool: parts.studioTool,
-        log
+        tool: parts.studioTool
       }),
       routeStudioCheck(router, () => parts.studioTool.checks, registry)
     ],

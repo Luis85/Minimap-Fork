@@ -11,14 +11,43 @@ export const personaProfile = v.strictObject({
   goal: required,
   conditions: required
 })
-const item = v.strictObject({ profile: personaProfile, version: v.string() })
+const confidence = v.picklist(['open', 'low', 'medium', 'high'])
+const optionalText = v.pipe(v.string(), v.maxLength(4000))
+const id = personaProfile.entries.id
+const release = v.strictObject({ origin: id, assumption: optionalText, confidence, rationale: required })
+export const personaRevision = v.strictObject({
+  id,
+  origin: v.nullable(id),
+  profile: personaProfile,
+  assumption: optionalText,
+  confidence,
+  rationale: optionalText
+})
+export const personaDraft = v.strictObject({
+  version: v.string(),
+  profile: v.strictObject({ id, name: optionalText, role: optionalText, goal: optionalText, conditions: optionalText }),
+  origin: id,
+  assumption: optionalText,
+  confidence,
+  rationale: optionalText
+})
+export type PersonaDraft = v.InferOutput<typeof personaDraft>
+export type PersonaRevision = v.InferOutput<typeof personaRevision>
+export type PersonaRelease = v.InferOutput<typeof release>
+const item = v.strictObject({
+  profile: personaProfile,
+  version: v.string(),
+  history: v.optional(v.array(personaRevision))
+})
 const reason = v.picklist([...FILE_REASONS, 'unavailable'])
 const refusal = v.object({ reason })
 export type PersonaProfile = v.InferOutput<typeof personaProfile>
 export type PersonaItem = v.InferOutput<typeof item>
 export type PersonaFailure = Refused<FileReason | 'unavailable'>
 export type PersonaList = { items: PersonaItem[]; problems: string[] } | PersonaFailure
-export type PersonaSave = { profile: PersonaProfile; version: string } | PersonaFailure
+export type PersonaSave =
+  | { profile: PersonaProfile; version: string; history?: PersonaRevision[] | undefined }
+  | PersonaFailure
 const scope = { environment: filledPath }
 export const personas = {
   list: request('personas.list', {
@@ -26,8 +55,17 @@ export const personas = {
     out: schemaOf<PersonaList>()(v.union([v.object({ items: v.array(item), problems: v.array(v.string()) }), refusal])),
     reads: true
   }),
+  local: request('personas.local', {
+    in: v.strictObject({ ...scope, id, draft: v.optional(v.nullable(personaDraft)) }),
+    out: v.union([v.object({ draft: v.nullable(personaDraft) }), refusal])
+  }),
   save: request('personas.save', {
-    in: v.strictObject({ ...scope, profile: personaProfile, version: v.nullable(v.string()) }),
+    in: v.strictObject({
+      ...scope,
+      profile: personaProfile,
+      version: v.nullable(v.string()),
+      release: v.optional(release)
+    }),
     out: schemaOf<PersonaSave>()(v.union([item, refusal]))
   })
 }

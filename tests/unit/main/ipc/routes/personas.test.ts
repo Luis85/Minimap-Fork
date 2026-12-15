@@ -1,3 +1,4 @@
+import { createAppData } from '@src/main/adapters/app-data'
 import { mkdtemp, realpath, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -49,10 +50,31 @@ it('erhält bei Umbenennung die ID und schützt fremde Änderungen', async () =>
   const { save } = setup()
   const first = await save()
   if ('reason' in first) throw new Error('Anlegen fehlgeschlagen')
-  const renamed = await save({ ...profile, name: 'Jan' }, first.version)
+  const { call } = allRoutes({
+    files: environmentFiles,
+    registry: { environmentOf: () => ({ name: 'Test', path: environment }) }
+  })
+  const release = {
+    origin: id,
+    assumption: 'Braucht Zeit',
+    confidence: 'low' as const,
+    rationale: 'Im Test beobachtet'
+  }
+  const publish = (version: string, name: string) =>
+    call(personas.save, { environment, version, profile: { ...profile, name }, release }, page)
+  const renamed = await publish(first.version, 'Jan')
+  if ('reason' in renamed) throw new Error('Freigabe fehlgeschlagen')
+  expect(renamed.history).toHaveLength(2)
+  expect(renamed.history?.[0]).toMatchObject({ profile, confidence: 'open', rationale: '' })
+  expect(await publish(first.version, 'Mira')).toEqual({ reason: 'changed' })
+  expect(await save(profile, renamed.version)).toEqual({ reason: 'changed' })
   expect(renamed).toMatchObject({ profile: { id, name: 'Jan' } })
   expect(await save(profile, first.version)).toEqual({ reason: 'changed' })
   expect(await setup().list()).toEqual({ items: [renamed], problems: [] })
+  const restored = await publish(renamed.version, 'Mira')
+  if ('reason' in restored) throw new Error('Wiederherstellung fehlgeschlagen')
+  expect(restored.history?.slice(0, 2)).toEqual(renamed.history)
+  expect(restored.history?.[2]).toMatchObject({ ...release, profile })
 })
 
 it('meldet defekte, neuere und vertauschte Dateien einzeln und schreibt sie nicht um', async () => {
@@ -73,4 +95,55 @@ it('meldet defekte, neuere und vertauschte Dateien einzeln und schreibt sie nich
 it('verweigert den Zugriff bei abweichendem Ordner', async () => {
   const { call } = allRoutes({ files: environmentFiles, registry: { environmentOf: () => null } })
   expect(await call(personas.list, { environment }, page)).toEqual({ reason: 'unavailable' })
+})
+
+it('behält Entwürfe im App-Profil, auch nach einem Konflikt', async () => {
+  const saved = await setup().save()
+  if ('reason' in saved) throw new Error('Profil fehlt')
+  function local(root: string) {
+    const { call } = allRoutes({
+      appData: createAppData((name) => join(environment, root + name)),
+      registry: { environmentOf: () => ({ name: 'Test', path: environment }) }
+    })
+    return (
+      draft?: {
+        profile: typeof profile
+        version: string
+        origin: string
+        assumption: string
+        confidence: 'open'
+        rationale: string
+      } | null
+    ) => call(personas.local, { environment, id, draft }, page)
+  }
+  const edit = {
+    version: saved.version,
+    profile,
+    origin: id,
+    assumption: 'LOKAL',
+    confidence: 'open' as const,
+    rationale: 'PRIVAT'
+  }
+  await local('A')(edit)
+  expect(await local('B')()).toEqual({ draft: null })
+  const file = join(folder, id + '.json')
+  const original = await readFile(file, 'utf8')
+  expect(original).not.toContain('LOKAL')
+  await writeFile(file, original + ' ')
+  const { version, ...rest } = edit
+  const { call } = allRoutes({
+    files: environmentFiles,
+    registry: { environmentOf: () => ({ name: 'Test', path: environment }) }
+  })
+  const release = {
+    origin: rest.origin,
+    assumption: rest.assumption,
+    confidence: rest.confidence,
+    rationale: rest.rationale
+  }
+  expect(await call(personas.save, { environment, version, profile, release }, page)).toEqual({ reason: 'changed' })
+  expect(await readFile(file, 'utf8')).toBe(original + ' ')
+  expect(await local('A')()).toEqual({ draft: edit })
+  await local('A')(null)
+  expect(await local('A')()).toEqual({ draft: null })
 })

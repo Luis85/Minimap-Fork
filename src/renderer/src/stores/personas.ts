@@ -1,6 +1,13 @@
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef, watch } from 'vue'
-import type { PersonaFailure, PersonaItem, PersonaProfile } from '../../../shared/contract/personas'
+import type {
+  PersonaFailure,
+  PersonaDraft,
+  PersonaItem,
+  PersonaProfile,
+  PersonaRevision,
+  PersonaRelease
+} from '../../../shared/contract/personas'
 import { api } from '../app/api'
 import { useEnvironmentStore } from './environment'
 
@@ -15,10 +22,13 @@ export const usePersonasStore = defineStore('personas', () => {
   const problems = shallowRef<string[]>([])
   const selected = shallowRef<PersonaItem>()
   const draft = ref<PersonaProfile>()
+  const release = ref<PersonaRelease>()
+  let base: string | null = null
   const error = ref<PersonaFailure['reason']>()
   const pending = ref(false)
+  const ready = computed(() => !release.value || !!release.value.rationale.trim())
   const canSave = computed(
-    () => !!draft.value && !pending.value && Object.values(draft.value).every((value) => value.trim())
+    () => ready.value && !!draft.value && !pending.value && Object.values(draft.value).every((value) => value.trim())
   )
   let turn = 0
 
@@ -28,6 +38,8 @@ export const usePersonasStore = defineStore('personas', () => {
     problems.value = []
     selected.value = undefined
     draft.value = undefined
+    release.value = undefined
+    base = null
     pending.value = false
     error.value = undefined
   }
@@ -52,15 +64,78 @@ export const usePersonasStore = defineStore('personas', () => {
       problems.value = result.problems
     }
   }
-  function edit(): void {
-    error.value = undefined
-    draft.value = selected.value
-      ? { ...selected.value.profile }
-      : { id: crypto.randomUUID(), name: '', role: '', goal: '', conditions: '' }
+
+  function history(item: PersonaItem): PersonaRevision[] {
+    return (
+      item.history ?? [
+        { id: item.profile.id, origin: null, profile: item.profile, assumption: '', confidence: 'open', rationale: '' }
+      ]
+    )
   }
-  function cancel(): void {
-    if (pending.value) return
+  async function edit(source?: PersonaRevision) {
+    error.value = undefined
+    const item = selected.value
+    if (!item) {
+      draft.value = { id: crypto.randomUUID(), name: '', role: '', goal: '', conditions: '' }
+      return
+    }
+    const environment = path.value
+    const revision = source ?? history(item).at(-1)
+    if (!environment || !revision || pending.value) return
+    const request = ++turn
+    pending.value = true
+    const result = await api.personas.local({ environment, id: item.profile.id }).catch(failed)
+    if (turn !== request) return
+    pending.value = false
+    if ('reason' in result) {
+      error.value = result.reason
+      return
+    }
+    resume(item, revision, result.draft)
+  }
+  function resume(item: PersonaItem, revision: PersonaRevision, saved: PersonaDraft | null) {
+    base = saved?.version ?? item.version
+    draft.value = { ...(saved ?? revision).profile }
+    release.value = {
+      origin: saved?.origin ?? revision.id,
+      assumption: (saved ?? revision).assumption,
+      confidence: (saved ?? revision).confidence,
+      rationale: saved?.rationale ?? ''
+    }
+    if (item.version !== base) error.value = 'changed'
+  }
+  function keep(remove = false) {
+    const environment = path.value
+    const info = release.value
+    if (!environment || !draft.value || !info || !base) return
+    const request = turn
+    const profile = { ...draft.value }
+    return api.personas
+      .local({ environment, id: profile.id, draft: remove ? null : { ...info, version: base, profile } })
+      .catch(failed)
+      .then((result) => {
+        if (turn === request && 'reason' in result) error.value = result.reason
+        return !('reason' in result)
+      })
+  }
+  watch(
+    [draft, release],
+    () => {
+      if (!pending.value) void keep()
+    },
+    { deep: true }
+  )
+  function finish() {
     draft.value = undefined
+    release.value = undefined
+    base = null
+  }
+  async function cancel() {
+    if (pending.value) return
+    const request = turn
+    if (release.value && !(await keep(true))) return
+    if (request !== turn) return
+    finish()
     if (error.value) void load()
   }
   async function save(): Promise<void> {
@@ -70,17 +145,25 @@ export const usePersonasStore = defineStore('personas', () => {
     pending.value = true
     error.value = undefined
     const result = await api.personas
-      .save({ environment, profile: { ...draft.value }, version: selected.value?.version ?? null })
+      .save({
+        environment,
+        profile: { ...draft.value },
+        version: base,
+        ...(release.value ? { release: { ...release.value } } : {})
+      })
       .catch(failed)
     if (turn !== request) return
-    pending.value = false
     if ('reason' in result) {
+      pending.value = false
       error.value = result.reason
       return
     }
+    await keep(true)
+    if (turn !== request) return
+    pending.value = false
     items.value = [result, ...items.value.filter((item) => item.profile.id !== result.profile.id)]
     selected.value = result
-    draft.value = undefined
+    finish()
   }
-  return { items, problems, selected, draft, error, pending, canSave, load, edit, cancel, save }
+  return { release, history, items, problems, selected, draft, error, pending, canSave, load, edit, cancel, save }
 })
