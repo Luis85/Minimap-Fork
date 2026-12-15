@@ -1,16 +1,11 @@
 <script setup lang="ts">
-import { computed, watch } from 'vue'
-import type { Ticket } from '../../../../shared/workflow/model'
+import { computed } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useIndependentReviewStore } from '../../stores/independent-review'
-const props = defineProps<{ ticket: Ticket }>()
 const store = useIndependentReviewStore()
 const t = useMessages()
 const words = computed(() => t.value.workflow.review)
 const report = computed(() => store.state?.report)
-watch([() => props.ticket.path, () => props.ticket.hash], ([path], _, cleanup) => cleanup(store.follow(path)), {
-  immediate: true
-})
 </script>
 <template>
   <div v-if="store.state" class="independent-review">

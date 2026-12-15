@@ -7,8 +7,9 @@
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { projectName } from '../fixtures/fixtures.mjs'
-import { Key, expect, find, innerText, keys, test, waitUntil, e2eRoot } from '../support/harness.mjs'
-import { project, showFeatures } from './support/shared.mjs'
+import { Key, expect, find, findAll, innerText, keys, test, waitUntil, e2eRoot } from '../support/harness.mjs'
+import { withSeriesProof } from './support/series-proof.mjs'
+import { project, showFeatures, lockTicket } from './support/shared.mjs'
 import { nordlicht } from './support/nordlicht.mjs'
 
 nordlicht(({ openProject }) => {
@@ -151,7 +152,7 @@ nordlicht(({ openProject }) => {
       expect(await readFile(ticketIn(worktree, '02-zwei-worktree.md'), 'utf8')).toBe(content)
     })
 
-    async function guide(criteria) {
+    async function prepareGuide(criteria) {
       const content = '---\nstage: verify\n---\n' + ticketText('02: Geführt').replace('- [ ] a\n- [ ] b', criteria)
       await put(ticketIn(worktree, '02-zwei-worktree.md'), content)
       await writeFile(
@@ -181,6 +182,73 @@ nordlicht(({ openProject }) => {
           }
         ])
       )
+      return content
+    }
+    test('führt über zwei Features, nimmt die Schnellabnahme zurück und wartet bei Schreibfehlern', async () => {
+      const content = await prepareGuide('- [x] Farbe\n  - Prüfung: standard · Blau · workflow:check@v1')
+      const beta = join(scratch, 'beta', 'issues', '01-fremd.md')
+      const last = join(scratch, 'beta', 'issues', '02-ziel.md')
+      await put(join(scratch, 'beta', 'spec.md'), '# Beta\n')
+      await put(beta, '# 01: Fremd\n\n**Status:** ready-for-human\n')
+      await put(last, '# 02: Ziel\n\n**Status:** ready-for-human\n')
+      await withSeriesProof(
+        join(e2eRoot, 'profile'),
+        project,
+        '.scratch/alpha/issues/02-zwei-worktree.md',
+        content,
+        async () => {
+          await openProject()
+          await showFeatures()
+          await expect(find('button.review-row*=Geführt')).toBeVisible()
+          await expect(find('button.review-row*=Ziel')).toBeVisible()
+          await find('.series-entry button').click()
+          const query = find('dialog[open] [name=query]')
+          await query.fill('nirgends')
+          await expect(find('.series-preview')).toHaveText(/Keine passenden Tickets/)
+          const submit = find('dialog[open] button[type=submit]')
+          await expect(submit).toBeDisabled()
+          await query.fill('')
+          await expect(find('.series-preview')).toHaveText(/3 Tickets/)
+          await submit.click()
+          const title = find('.review-page h1')
+          await expect(title).toHaveText(/Geführt/)
+          await find('.guide-link').click()
+          await expect(find('.guided')).toHaveAttribute('inert', '')
+          await find('.guide-link').click()
+          await expect(find('.guided')).not.toHaveAttribute('inert', '')
+          async function quick() {
+            await expect(find('.review-meta')).toHaveText(/1 nachgewiesen/)
+            await expect(find('.guide-position')).toHaveText(/0 Dateien/)
+            await find('.accept-ticket').click()
+            await expect(title).toHaveText(/Fremd/)
+          }
+          await quick()
+          await find('.undo-quick').click()
+          await expect(title).toHaveText(/Geführt/)
+          await quick()
+          await writeFile(beta, '# 01: Fremd\n\n**Status:** resolved\n')
+          await expect(title).toHaveText(/Ziel/)
+          await find('.guide-details').click()
+          await find('.accept-ticket').click()
+          const unlock = await lockTicket(last)
+          try {
+            await find('.confirm-decision').click()
+            await expect(find('dialog[open] [role=alert]')).toBeVisible()
+            await expect(title).toHaveText(/Ziel/)
+          } finally {
+            await unlock()
+          }
+          await find('.confirm-decision').click()
+          await expect(find('.series-result h1')).toHaveText(/Prüfserie abgeschlossen/)
+          await expect(findAll('.series-result li')).toHaveCount(2)
+          await find('button.series-outcome*=Geführt').click()
+          await expect(title).toHaveText(/Geführt/)
+        }
+      )
+    })
+
+    async function guide(criteria) {
+      await prepareGuide(criteria)
       await openProject()
       await showFeatures()
       await find('button.feature-row*=Alpha').click()

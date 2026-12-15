@@ -21,9 +21,14 @@ import { reviewFiles } from '../../git-bar/review-files'
 import ReviewCriteria from './ReviewCriteria.vue'
 import RepeatComparison from './RepeatComparison.vue'
 import ReviewExtras from './ReviewExtras.vue'
+import { useIndependentReviewStore } from '../../stores/independent-review'
 import IndependentReview from './IndependentReview.vue'
 
 const props = defineProps<{ ticket: Ticket; options?: ReviewOptions }>()
+const independent = useIndependentReviewStore()
+watch([() => props.ticket.path, () => props.ticket.hash], ([path], _, cleanup) => cleanup(independent.follow(path)), {
+  immediate: true
+})
 const nav = useWorkflowNavigationStore()
 const terminals = useTerminalsStore()
 const t = useMessages()
@@ -277,7 +282,7 @@ function proofs() {
             <button type="button" class="button quiet open-review-chat" @click="chat.open(ticket.path)">
               {{ t.workflow.reviewChat.chat }}
             </button>
-            <IndependentReview :ticket="ticket" />
+            <IndependentReview />
           </section>
         </div>
         <section v-if="model.groups.length">

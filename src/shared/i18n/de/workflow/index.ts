@@ -4,6 +4,7 @@ import { reviewHistory } from './review-history'
 import { reviewChat } from './review-chat'
 import { delivery } from './delivery'
 import { ticketNotes } from './ticket-notes'
+import { reviewSeries } from './review-series'
 import { reviewList } from './review-list'
 import { review } from './review'
 import { runbook } from './runbook'
@@ -24,6 +25,7 @@ export const workflow = {
   reviewChat,
   delivery,
   ticketNotes,
+  reviewSeries,
   reviewList,
   review,
   runbook,

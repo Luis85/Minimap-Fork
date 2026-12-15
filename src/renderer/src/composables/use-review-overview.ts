@@ -15,7 +15,8 @@ import { useRecheck } from './use-recheck'
 type AssignmentView = Awaited<ReturnType<typeof api.workflow.assignment>>
 export function useReviewOverview(
   props: { ticket: Ticket; options?: ReviewOptions | undefined },
-  notesOpen: () => boolean
+  notesOpen: () => boolean,
+  mode: 'review' | 'preview' = 'review'
 ) {
   const sessions = useWorkflowSessionsStore()
   const chats = useReviewChatStore()
@@ -48,7 +49,7 @@ export function useReviewOverview(
     () => props.ticket,
     () => (notesOpen() ? changes : undefined)
   )
-  const recheck = useRecheck(() => props.ticket, notes, changes)
+  const recheck = useRecheck(() => props.ticket, notes, changes, mode)
   const extras = useExtraChanges(() => props.ticket, scope, changes, notes)
   const options = computed<ReviewOptions>(() => {
     const findings = [...(repeats.options.findings ?? [])]
