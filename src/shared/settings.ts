@@ -45,6 +45,17 @@ const sidebarWidth = v.optional(
 /** Die Abschnitte der Git-Leiste, die sich zuklappen lassen (git/06, „Stashes“ git-integration/10). */
 export const GIT_BAR_SECTIONS = ['changes', 'stashes', 'history'] as const
 
+/** Die Abschnitte der Ansicht eines Worktrees, die sich zuklappen lassen (worktree-management/29, Q48). */
+export type WorktreeSectionId = 'commits' | 'files' | 'uncommitted' | 'ended'
+/** Offen (`true`) oder zu; ein fremder Wert kostet nur die Wahl dieses Abschnitts. */
+const sectionOpen = v.fallback(v.optional(v.boolean()), undefined)
+const worktreeSections = v.object({
+  commits: sectionOpen,
+  files: sectionOpen,
+  uncommitted: sectionOpen,
+  ended: sectionOpen
+} satisfies Record<WorktreeSectionId, unknown>)
+
 /**
  * Die Git-Leiste einer Umgebung (git/06): offen, gezogene Breite (`null`: keine
  * gewählt), „Nur Branch-Linie“ und die zugeklappten Abschnitte.
@@ -159,6 +170,11 @@ export const SETTINGS = {
    * Gruppierung als flache Liste (app-rahmen/73); ohne Wahl gruppiert.
    */
   sessionTreeGrouping: v.optional(perFolder(v.picklist(SESSION_TREE_GROUPINGS)), () => ({})),
+  /**
+   * Die Abschnitte der Ansicht eines Worktrees, für alle Worktrees gemeinsam (worktree-management/29):
+   * je Abschnitt offen (`true`) oder zu, nur was man selbst gewählt hat.
+   */
+  worktreeSections: v.optional(worktreeSections, () => ({})),
   /** Board: „Nur offene“. */
   workflowOpenOnly: v.optional(v.boolean(), false),
   /** Board: Spalten oder Liste. */

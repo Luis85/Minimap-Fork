@@ -41,6 +41,7 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
       gitBar: {},
       sessionTreeCollapsed: {},
       sessionTreeGrouping: {},
+      worktreeSections: {},
       workflowOpenOnly: false,
       workflowLibraryLayout: 'gallery',
       workflowLayout: 'board',
@@ -126,6 +127,14 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
       sessionTreeGrouping: { '/a': 'flat', '/b': 'grouped', '/c': 'tabelle', '/d': 1 }
     })
     expect(values.sessionTreeGrouping).toEqual({ '/a': 'flat', '/b': 'grouped' })
+    expect(invalid).toEqual([])
+  })
+
+  it('Abschnitte der Ansicht eines Worktrees (worktree-management/29): ein fremder fällt weg, die anderen bleiben', () => {
+    const { values, invalid } = readSettings({
+      worktreeSections: { commits: false, ended: true, files: 'zu', archiv: true }
+    })
+    expect(values.worktreeSections).toEqual({ commits: false, ended: true })
     expect(invalid).toEqual([])
   })
 })

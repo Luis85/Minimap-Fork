@@ -3,7 +3,7 @@
  * Was im Worktree passiert ist, unter seinem Raster (worktree-management/16):
  * die Commits seines Branches seit der Abzweigung, die dort committeten
  * Dateien und die offenen Änderungen. Beim Hauptordner (Q29) nur die offenen
- * Änderungen: Er hat keine Basis. Ohne Basis oder bei „fehlt“ entfallen die
+ * Änderungen: Er hat keine Basis. Jeder Teil lässt sich zuklappen (29). Ohne Basis oder bei „fehlt“ entfallen die
  * Teile, die es dann nicht gibt. Gelesen wird beim Öffnen und bei jeder
  * Meldung eines Beobachters (`use-worktree-details.ts`).
  */
@@ -69,6 +69,7 @@ function open(row: FileRow): void {
       />
       <WorktreeFileList
         v-if="ranged"
+        section="files"
         :heading="words.files"
         :rows="committed ?? undefined"
         :total="details.fileCount"
@@ -76,6 +77,7 @@ function open(row: FileRow): void {
       />
       <WorktreeFileList
         v-if="!missing"
+        section="uncommitted"
         :heading="words.uncommitted"
         :rows="uncommitted ?? undefined"
         :total="details.uncommitted?.length ?? 0"

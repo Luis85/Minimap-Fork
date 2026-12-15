@@ -5,14 +5,22 @@
  * Vollbild und Seiten bleibt sie stehen, nur unsichtbar: So behält das Raster seinen
  * Stand, und die Kacheln samt Terminals behalten Platz und Größe. In der Ansicht eines
  * Worktrees oder des Hauptordners zeigt dasselbe Raster nur deren Sessions
- * (worktree-management/09, Q28, Q29).
+ * (worktree-management/09, Q28, Q29), gleich unter dem Kopf, „braucht dich“ zuerst,
+ * darunter seine Abschnitte zum Zuklappen (29).
  */
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useItemDetail } from '../../composables/use-item-detail'
 import { newSessionWorktreeOf } from '../../composables/use-quick-start-here'
 import InboxAttentionLinks from '../agent-inbox/InboxAttentionLinks.vue'
 import { gridKeyOf, nextTile } from '../../sessions/grid-navigation'
-import { hasId, rasterTiles, tileAction, type RasterTile, type TileSession } from '../../sessions/raster-tiles'
+import {
+  hasId,
+  rasterPlaces,
+  rasterTiles,
+  tileAction,
+  type RasterTile,
+  type TileSession
+} from '../../sessions/raster-tiles'
 import { clearsFilterOn, countsShown, isFilteredOut, statusCounts } from '../../sessions/status-filter'
 import { sessionsIn, shellsIn } from '../../sessions/worktree-list'
 import { pathPlatformFor } from '../../../../shared/path-containment'
@@ -82,9 +90,14 @@ const arranged = computed(() =>
       })
 )
 
-/** Statt aller Sessions die eines Worktrees oder des Hauptordners, im selben Raster (worktree-management/09). */
-const tiles = computed(() => sortedSessions(arranged.value, filters.group, (tile) => tile.session))
+/** Der gezeigte Worktree oder Hauptordner; ohne ihn das ganze Raster (worktree-management/09). */
 const worktreeShown = computed(() => mainView.worktree)
+/** Die Kacheln aller Worktrees, gruppiert; in der Ansicht eines Worktrees immer nach Status: „braucht dich“ zuerst (worktree-management/29). */
+const tiles = computed(() =>
+  sortedSessions(arranged.value, worktreeShown.value ? 'default' : filters.group, (tile) => tile.session)
+)
+/** Die Kacheln mit der Karte „Neue Session“ an ihrem Platz. */
+const places = computed(() => rasterPlaces(tiles.value, !!worktreeShown.value))
 const tableMode = computed(() => !worktreeShown.value && settings.values.sessionsLayout === 'table')
 
 // Eine Wahl im anderen Fenster darf den Fokus nicht in einer ausgeblendeten Zeile lassen.
@@ -123,6 +136,14 @@ const shellsShown = computed(() => {
 const newSessionWorktree = computed(() => newSessionWorktreeOf(worktreeShown.value))
 /** Die Sessions sind gelesen, und keine steht im Raster. */
 const rasterEmpty = computed(() => !!store.sessions && !tiles.value.length && !shells.shells.length)
+/** Nur die Karte steht da, auch wenn die Sessions anderer Worktrees nur verborgen sind: Sie braucht keine hohe Zeile. */
+const onlyCard = computed(
+  () =>
+    rasterEmpty.value ||
+    (!!worktreeShown.value && !!store.sessions && !visibleTiles.value.length && !visibleShells.value.length)
+)
+/** Die Zeile der Filter: in der Ansicht eines Worktrees nur, solange einer gesetzt ist. */
+const showFilterRow = computed(() => filters.active || (!worktreeShown.value && !rasterEmpty.value))
 /** Der Hinweis zum leeren Raster, nicht in der Ansicht eines Worktrees. */
 const noticeEmpty = computed(() => !worktreeShown.value && !tiles.value.length && !shells.shells.length)
 /** Die beendeten Sessions des gezeigten Worktrees, unter seinem Raster. */
@@ -246,23 +267,26 @@ defineExpose({
       @toggle="filters.pickStatus"
       @show-all="showAll"
     />
-    <OverviewFilterRow v-if="!rasterEmpty || filters.active" @cleared="rasterTop?.focusHeading()" />
+    <OverviewFilterRow v-if="showFilterRow" :without-grouping="!!worktreeShown" @cleared="rasterTop?.focusHeading()" />
     <InboxAttentionLinks v-if="showAttention" />
-    <div class="raster" :class="{ empty: rasterEmpty, 'table-mode': tableMode }" @keydown="moveInRaster">
-      <NewSessionCard :worktree="newSessionWorktree" :compact="tableMode" />
-      <RasterNotice :empty="noticeEmpty" />
-      <SessionFilterNoMatch v-if="emptyFilter" class="filter-empty" @cleared="rasterTop?.focusHeading()" />
+    <div class="raster" :class="{ empty: onlyCard, 'table-mode': tableMode }" @keydown="moveInRaster">
       <!-- Die neue Session steht sofort im Raster, dort, wo sie nach dem Start steht (T16). -->
-      <SessionTile
-        v-for="tile in tiles"
-        :key="tile.key"
-        :class="{ 'filtered-out': tableMode || tileHidden(tile.session) }"
-        :session="tile.session"
-        :without-worktree="!!worktreeShown"
-        :provisional="tile.provisional"
-        @open="openTile(tile)"
-        @slot="(id, slot) => emit('slot', id, slot)"
-      />
+      <template v-for="{ key, tile } in places" :key="key">
+        <SessionTile
+          v-if="tile"
+          :class="{ 'filtered-out': tableMode || tileHidden(tile.session) }"
+          :session="tile.session"
+          :without-worktree="!!worktreeShown"
+          :provisional="tile.provisional"
+          @open="openTile(tile)"
+          @slot="(id, slot) => emit('slot', id, slot)"
+        />
+        <template v-else>
+          <NewSessionCard :worktree="newSessionWorktree" :compact="tableMode" />
+          <RasterNotice :empty="noticeEmpty" />
+          <SessionFilterNoMatch v-if="emptyFilter" class="filter-empty" @cleared="rasterTop?.focusHeading()" />
+        </template>
+      </template>
       <!-- Die Shells als eigener Block hinter allen Sessions, nach Erstellung; kein Status, also kein Filter (terminal/42). -->
       <ShellTile
         v-for="shell in shells.shells"

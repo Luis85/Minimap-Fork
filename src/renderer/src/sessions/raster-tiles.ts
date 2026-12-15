@@ -76,6 +76,25 @@ export function rasterTiles(input: {
     .map(({ key, session, provisional: early }) => ({ key, session, provisional: early }))
 }
 
+/** Ein Platz im Raster: eine Kachel oder, ohne `tile`, die Karte „Neue Session“. */
+export interface RasterPlace {
+  key: string
+  tile?: RasterTile
+}
+
+/**
+ * Die Plätze des Rasters: die Karte „Neue Session“ vorn, mit `needsYouFirst`
+ * (Ansicht eines Worktrees, worktree-management/29) hinter den Kacheln am
+ * Anfang, die dich brauchen. Eine Liste, damit keine Kachel beim Wechsel neu
+ * entsteht und ihr Terminal verliert.
+ */
+export function rasterPlaces(tiles: readonly RasterTile[], needsYouFirst: boolean): RasterPlace[] {
+  const places: RasterPlace[] = tiles.map((tile) => ({ key: tile.key, tile }))
+  const others = needsYouFirst ? tiles.findIndex(({ session }) => session.status !== 'needs-you') : 0
+  places.splice(others < 0 ? tiles.length : others, 0, { key: 'new-session' })
+  return places
+}
+
 /**
  * Was ein Klick auf eine Kachel öffnet: ohne ID den Start der neuen Session,
  * eine Session aus dem Start nur ihr Terminal, sonst die Session selbst.

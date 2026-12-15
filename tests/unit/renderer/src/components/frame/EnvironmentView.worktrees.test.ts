@@ -8,6 +8,7 @@ import type { Environment } from '@src/shared/environment'
 import type { WorktreeView } from '@src/shared/git/worktrees'
 import type { Session } from '@src/shared/session'
 import { useNewSessionStore } from '@src/renderer/src/stores/new-session'
+import { useSessionFilters } from '@src/renderer/src/stores/session-filters'
 import { useShellsStore, type ShellEntry } from '@src/renderer/src/stores/shells'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { useWorkflowBoardStore } from '@src/renderer/src/stores/workflow-board'
@@ -372,6 +373,56 @@ describe('EnvironmentView: Ansicht eines Worktrees (worktree-management/09)', ()
     const openDialog = vi.spyOn(useNewSessionStore(), 'openDialog').mockImplementation(() => {})
     await wrapper.get('.raster .new-card button.new-options').trigger('click')
     expect(openDialog).toHaveBeenCalledWith({ name: '', prompt: '', worktree: board.path })
+  })
+
+  it('gleich unter dem Kopf das Raster, „braucht dich“ noch vor „Neue Session“, dann die Abschnitte (worktree-management/29)', async () => {
+    const { wrapper, api, open } = await view()
+    const places = () =>
+      wrapper
+        .findAll('.raster > :is(article, .new-card):not(.filtered-out)')
+        .map((one) => (one.classes('new-card') ? 'Neue Session' : one.get('h2').text()))
+    const inView = () => [...wrapper.get('.overview').element.children].map((one) => one.classList[0])
+    useSessionFilters().group = 'provider'
+    await flushPromises()
+    expect(places()[0]).toBe('Neue Session')
+    expect(wrapper.find('.overview-filters select').exists()).toBe(true)
+    const tiles = wrapper.findAll('.raster > article').map((tile) => tile.element)
+    await open(board.path)
+    expect(places()).toEqual(['Im Worktree', 'Neue Session'])
+    expect(inView()).toEqual(['top', 'raster', 'worktree-details', 'worktree-ended'])
+    // Dieselben Kacheln wie im ganzen Raster: Ihre Terminals bleiben angehängt.
+    expect(tiles).toHaveLength(2)
+    expect(tiles.every((tile) => tile.isConnected)).toBe(true)
+    // Ein gesetzter Filter steht weiter als Wort da, ohne „Gruppieren“.
+    useSessionFilters().selection.status = ['running']
+    await flushPromises()
+    expect(wrapper.find('.overview-filters .page-filter').exists()).toBe(true)
+    expect(wrapper.find('.overview-filters select').exists()).toBe(false)
+    expect(api.settings.set).not.toHaveBeenCalledWith(expect.objectContaining({ key: 'worktreeSections' }))
+  })
+
+  it('ohne laufende Session ist die Karte „Neue Session“ nur so hoch wie nötig (worktree-management/29)', async () => {
+    const { wrapper, api, open } = await view()
+    const empty: WorktreeView = { ...board, path: '/projekte/demo.worktrees/leer', state: { kind: 'clean' } }
+    api.emit('git.worktrees', [board, empty])
+    await open(board.path)
+    expect(wrapper.get('.raster').classes()).not.toContain('empty')
+    await open(empty.path)
+    expect(wrapper.get('.raster').classes()).toContain('empty')
+  })
+
+  it('leer aufgeklappt gilt nur bis zum nächsten Worktree (worktree-management/29, Q51)', async () => {
+    const { wrapper, api, open } = await view()
+    const other: WorktreeView = { ...board, path: '/projekte/demo.worktrees/andere' }
+    api.emit('git.worktrees', [board, other])
+    const nothing = { head: null, locked: false, ahead: 0, behind: 0, fileCount: 0 }
+    api.git.worktreeDetails.mockResolvedValue({ ok: true, ...nothing, commits: [], files: [], uncommitted: [] })
+    await open(board.path)
+    const commits = () => wrapper.get('.worktree-commits .section-toggle')
+    await commits().trigger('click')
+    expect(commits().attributes('aria-expanded')).toBe('true')
+    await open(other.path)
+    expect(commits().attributes('aria-expanded')).toBe('false')
   })
 
   it('die beendeten Sessions des Worktrees stehen unter dem Raster und öffnen sich per Klick', async () => {
