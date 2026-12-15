@@ -17,9 +17,9 @@
  * `changedFiles`, dazu `countCommits` in beide Richtungen und `status`. Den
  * Squash-Merge erkennen `committedPaths` (über alles, `.`) und `sameContent`
  * (worktree-management/17), den Diff einer Datei liest `fileDiff`
- * (worktree-management/30), Nachricht und Dateien eines ihrer Commits
- * `branchCommitMessage` und `branchCommitFiles` (34). Die Git-Leiste (git/06, ADR 0022) liest nur, mit
- * den Befehlen aus `GitBarCli`; was sie bedeuten, entscheiden `history.ts`,
+ * (worktree-management/30), einen ihrer Commits (34) die Befehle der
+ * Git-Leiste: `commitMessage`, `commitFiles`, `commitPatch`. Die Git-Leiste
+ * (git/06, ADR 0022) liest nur, mit den Befehlen aus `GitBarCli`; was sie bedeuten, entscheiden `history.ts`,
  * `commit-details.ts`, `working-changes.ts` und `diff-lines.ts`.
  */
 import type { GitRunReason } from '../../shared/git/git-availability'
@@ -56,12 +56,13 @@ export interface GitBarCli {
   /** `git show -s --no-color --no-show-signature -z --format=<MESSAGE_FORMAT> <hash> --`: Nachricht, Autor, Zeit. */
   commitMessage(repo: string, hash: string): Promise<GitRun>
   /**
-   * `git show --no-color --no-ext-diff --no-textconv -m --first-parent -z --raw --numstat -M --format= <hash> --`:
-   * die Dateien des Commits gegen seinen ersten Elter, die Wurzel gegen nichts.
+   * `git -c log.diffMerges=separate show --no-color --no-ext-diff --no-textconv --no-show-signature --root -m --first-parent -z --raw --numstat -M --format= <hash> --`:
+   * die Dateien des Commits gegen seinen ersten Elter, die Wurzel gegen nichts,
+   * auch wenn `log.diffMerges`, `log.showRoot` oder `log.showSignature` anderes einstellen.
    */
   commitFiles(repo: string, hash: string): Promise<GitRun>
   /**
-   * `git --literal-pathspecs show --no-color --no-ext-diff --no-textconv -m --first-parent -M --format= <hash> -- <paths…>`:
+   * `git -c log.diffMerges=separate --literal-pathspecs show --no-color --no-ext-diff --no-textconv --no-show-signature --root -m --first-parent -M --format= <hash> -- <paths…>`:
    * der Diff einer Datei des Commits; bei Umbenennung beide Pfade.
    */
   commitPatch(repo: string, hash: string, paths: readonly string[]): Promise<GitRun>
@@ -155,27 +156,10 @@ export interface GitCli extends GitWriteCommands, GitBarCli {
    * `git --literal-pathspecs diff --no-color --no-ext-diff --no-textconv -M <base>...<branch> -- <paths…>`
    * im Hauptordner; mit `'HEAD'`
    * `git --literal-pathspecs diff --no-color --no-ext-diff --no-textconv -M HEAD -- <paths…>`
-   * im Ordner `folder`, über den er etwas sagt; mit einem Commit (34)
-   * `git --literal-pathspecs diff --no-color --no-ext-diff --no-textconv -M <hash>^ <hash> -- <paths…>`
-   * im Hauptordner. Bei Umbenennung beide Pfade; ohne Pfad startet kein `git`.
+   * im Ordner `folder`, über den er etwas sagt. Den Diff in einem Commit liest
+   * `commitPatch`. Bei Umbenennung beide Pfade; ohne Pfad startet kein `git`.
    */
-  fileDiff(
-    folder: string,
-    against: FileDiffRange | { commit: string } | 'HEAD',
-    paths: readonly string[]
-  ): Promise<GitRun>
-  /**
-   * `git log --no-color --no-show-signature -1 --format=%B <hash> --`: die ganze
-   * Nachricht eines Commits aus `commitLog`, nur lesend (worktree-management/34).
-   * Nur mit vollem Hash.
-   */
-  branchCommitMessage(repo: string, hash: string): Promise<GitRun>
-  /**
-   * `git diff --no-color --no-ext-diff --no-textconv -z --raw --numstat -M <hash>^ <hash> --`:
-   * die Dateien dieses Commits gegen seinen ersten Elter, gelesen wie
-   * `changedFiles` (worktree-management/34). Nur mit vollem Hash.
-   */
-  branchCommitFiles(repo: string, hash: string): Promise<GitRun>
+  fileDiff(folder: string, against: FileDiffRange | 'HEAD', paths: readonly string[]): Promise<GitRun>
   /** `git merge-base --is-ancestor -- <branch> <base>`: Exit 0, wenn die Basis den Branch enthält. */
   isMerged(repo: string, branch: string, base: string): Promise<GitRun>
   /**

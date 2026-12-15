@@ -103,7 +103,7 @@ export function tileWorktree(session: Pick<Session, 'worktree' | 'worktreeRemove
 export function sessionWorktree(
   session: Pick<Session, 'worktree' | 'worktreeRemoved'> | undefined,
   worktrees: readonly WorktreeView[],
-  ticketOf: TicketOf = () => undefined
+  ticketOf: TicketOf
 ): { name: string; state: string; branch: string } | undefined {
   const path = session?.worktree
   if (!path) return session?.worktreeRemoved ? { name: tileWorktree(session), state: '', branch: '' } : undefined
@@ -117,13 +117,10 @@ export function sessionWorktree(
  * Einstieg: „⑂ 07-slug · 2 Commits voraus“ (worktree-management/20).
  * Ohne „Ticket offen“: An beiden Orten steht das Ticket schon daneben.
  */
-export function worktreeStateAt(
-  path: string,
-  worktrees: readonly WorktreeView[],
-  ticketOf: TicketOf = () => undefined
-): string {
+export function worktreeStateAt(path: string, worktrees: readonly WorktreeView[], ticketOf: TicketOf): string {
   const known = worktrees.find((worktree) => worktree.path === path)
-  if (!known?.state) return ''
-  const ticket = ticketOf(known.owner)
-  return worktreeStateText(known, ticket === 'open' ? undefined : ticket)
+  return worktreeKnownState(known, (owner) => {
+    const ticket = ticketOf(owner)
+    return ticket === 'open' ? undefined : ticket
+  })
 }

@@ -67,9 +67,3 @@
 [aria-expanded='true'] > .worktree-chev {
   transform: rotate(90deg);
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .worktree-chev {
-    transition: none;
-  }
-}

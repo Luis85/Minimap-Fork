@@ -90,18 +90,37 @@ export type TicketProgress = 'open' | 'review' | 'done'
  * (`ownsTicket`): das Feature über seinen Slug, die Nummer als Zahl („4“ ist
  * „04“). `undefined` ohne Ticket als Besitzer, bei einem, das das Board nicht
  * kennt, und bei archivierten und `wontfix`: Die sind weder offen noch erledigt.
- * Ohne `config` ist keine Spalte eine Prüfspalte.
+ * Ohne `config` ist keine Spalte eine Prüfspalte. Einmal je Stand des Boards
+ * gebaut; unter gleichen Schlüsseln zählt das erste Ticket.
  */
-export function ticketProgress(
-  owner: WorktreeOwner,
-  tickets: readonly Pick<Ticket, 'feature' | 'number' | 'status' | 'stage'>[],
+export function ticketProgressLookup(
+  tickets: readonly ProgressTicket[],
   config: WorkflowConfig | undefined
-): TicketProgress | undefined {
-  const own = tickets.find((ticket) => ownsTicket(owner, ticket))
-  if (!own) return undefined
-  if (isClosed(own)) return 'done'
-  if (!isOpenWork(own)) return undefined
-  return config && isReviewColumn(columnOf(own, config), config) ? 'review' : 'open'
+): (owner: WorktreeOwner) => TicketProgress | undefined {
+  const known = new Map<string, ProgressTicket>()
+  for (const ticket of tickets) {
+    const key = ticketKey(ticket)
+    if (key !== undefined && !known.has(key)) known.set(key, ticket)
+  }
+  return (owner) => {
+    const key = owner.kind === 'ticket' ? ticketKey(owner) : undefined
+    const own = key === undefined ? undefined : known.get(key)
+    return own && progressOf(own, config)
+  }
+}
+
+type ProgressTicket = Pick<Ticket, 'feature' | 'number' | 'status' | 'stage'>
+
+/** Gleich genau dann, wenn `ownsTicket` zustimmt; ohne lesbare Nummer gehört ein Ticket niemandem. */
+function ticketKey({ feature, number }: { feature: string; number: string }): string | undefined {
+  const value = Number.parseInt(number, 10)
+  return Number.isNaN(value) ? undefined : `${value}/${slugOf(feature)}`
+}
+
+function progressOf(ticket: ProgressTicket, config: WorkflowConfig | undefined): TicketProgress | undefined {
+  if (isClosed(ticket)) return 'done'
+  if (!isOpenWork(ticket)) return undefined
+  return config && isReviewColumn(columnOf(ticket, config), config) ? 'review' : 'open'
 }
 
 /** Fehlt der Ordner oder ist er zusammengeführt (auch mit Squash), steht ein Worktree nicht zur Wahl. */

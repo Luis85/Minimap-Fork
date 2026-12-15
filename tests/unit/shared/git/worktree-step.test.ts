@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import table from '@fixtures/git/worktree-step.json'
-import { heldBy, worktreeOffers, worktreeStep } from '@src/shared/git/worktree-step'
+import { heldBy, worktreeOffers, worktreeStep, type Held, type WorktreeStepId } from '@src/shared/git/worktree-step'
 import { stateFacts } from '@src/shared/git/worktree-state-facts'
 import type { TicketProgress } from '@src/shared/git/worktree-preselect'
 import type { WorktreeView } from '@src/shared/git/worktrees'
@@ -14,7 +14,8 @@ type Case = {
   sessions?: SessionStatus[]
   terminals?: number
   facts: unknown
-  step: unknown
+  step: WorktreeStepId | null
+  held?: Held
 }
 
 const cases = (table.cases as Case[]).map(({ view, sessions = [], terminals = 0, ...rest }) => {
@@ -25,7 +26,11 @@ const cases = (table.cases as Case[]).map(({ view, sessions = [], terminals = 0,
 
 describe('Schritt je Zustand (worktree-management/28, Q43, Q45, Q46; fixtures/git/worktree-step.json)', () => {
   it.each(cases)('$name', ({ worktree, offers, ticket, step }) => {
-    expect(worktreeStep(worktree, offers, ticket) ?? null).toEqual(step)
+    expect(worktreeStep(worktree, offers, ticket) ?? null).toBe(step)
+  })
+
+  it.each(cases.filter(({ step }) => step))('$name: was den Schritt sperrt', ({ offers, step, held }) => {
+    expect(heldBy(step!, offers)).toEqual(held)
   })
 })
 

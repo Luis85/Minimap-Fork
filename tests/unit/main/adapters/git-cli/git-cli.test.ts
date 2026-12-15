@@ -53,7 +53,6 @@ describe('gitCliOn: Befehle für Worktrees (ADR 0016)', () => {
     return runGit.mock.calls[0]
   }
   const longPaths = ['-c', 'core.longpaths=true', 'worktree']
-  const HASH = 'd7d5b1d2bdd3804e9bdae2c103695137a670671a'
   const fileDiff = ['--literal-pathspecs', 'diff', '--no-color', '--no-ext-diff', '--no-textconv']
 
   it.each([
@@ -124,21 +123,6 @@ describe('gitCliOn: Befehle für Worktrees (ADR 0016)', () => {
       'fileDiff offen: gegen HEAD im Ordner, bei Umbenennung beide Pfade',
       (cli) => cli.fileDiff('/repo', 'HEAD', ['src/a b.ts', 'alt.ts']),
       [...fileDiff, '-M', 'HEAD', '--', 'src/a b.ts', 'alt.ts']
-    ],
-    [
-      'fileDiff eines Commits: gegen seinen ersten Elter',
-      (cli) => cli.fileDiff('/repo', { commit: HASH }, ['neu.ts', 'alt.ts']),
-      [...fileDiff, '-M', `${HASH}^`, HASH, '--', 'neu.ts', 'alt.ts']
-    ],
-    [
-      'branchCommitMessage: die ganze Nachricht, ohne Signaturen',
-      (cli) => cli.branchCommitMessage('/repo', HASH),
-      ['log', '--no-color', '--no-show-signature', '-1', '--format=%B', HASH, '--']
-    ],
-    [
-      'branchCommitFiles: gegen den ersten Elter, ohne Programme aus der Konfiguration',
-      (cli) => cli.branchCommitFiles('/repo', HASH),
-      [...fileDiff.slice(1), '-z', '--raw', '--numstat', '-M', `${HASH}^`, HASH, '--']
     ],
     [
       'isMerged',
@@ -266,9 +250,6 @@ describe('gitCliOn: Befehle für Worktrees (ADR 0016)', () => {
       cli.changedFiles('/r', 'main', 'b'),
       cli.fileDiff('/r', { base: 'main', branch: 'b' }, ['a.txt']),
       cli.fileDiff('/r', 'HEAD', ['a.txt']),
-      cli.fileDiff('/r', { commit: 'd'.repeat(40) }, ['a.txt']),
-      cli.branchCommitMessage('/r', 'd'.repeat(40)),
-      cli.branchCommitFiles('/r', 'd'.repeat(40)),
       cli.isMerged('/r', 'b', 'main'),
       cli.sameContent('/r', 'main', 'b', ['a.txt']),
       cli.unlockWorktree('/r', '/w'),
@@ -332,21 +313,8 @@ describe('gitCliOn: Namen, die git als Option lesen könnte, starten kein git', 
     const cli = gitCliOn({ runGit })
     expect(await cli.fileDiff('/r', 'HEAD', paths)).toEqual({ reason: 'refused' })
     expect(await cli.fileDiff('/r', { base: 'main', branch: 'b' }, paths)).toEqual({ reason: 'refused' })
-    expect(await cli.fileDiff('/r', { commit: 'd'.repeat(40) }, paths)).toEqual({ reason: 'refused' })
     expect(runGit).not.toHaveBeenCalled()
   })
-
-  it.each(['HEAD', 'main', 'd'.repeat(8), 'D'.repeat(40), `${'d'.repeat(40)}^`, `-${'d'.repeat(40)}`, ''])(
-    'ein einzelner Commit nur mit vollem Hash, nicht %j',
-    async (name) => {
-      const runGit = vi.fn<HostPlatform['runGit']>(async () => ok)
-      const cli = gitCliOn({ runGit })
-      expect(await cli.fileDiff('/r', { commit: name }, ['a.txt'])).toEqual({ reason: 'refused' })
-      expect(await cli.branchCommitMessage('/r', name)).toEqual({ reason: 'refused' })
-      expect(await cli.branchCommitFiles('/r', name)).toEqual({ reason: 'refused' })
-      expect(runGit).not.toHaveBeenCalled()
-    }
-  )
 
   it('ein Pfad mit führendem - steht hinter -- und bleibt Pfad (mit git 2.48 geprüft)', async () => {
     const runGit = vi.fn<HostPlatform['runGit']>(async () => ok)

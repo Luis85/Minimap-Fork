@@ -5,7 +5,7 @@
  * Änderungen stammen aus derselben Lesung wie der Abschnitt darunter
  * (WorktreeDetails.vue), die Worktrees aus der Liste des Reiters: kein eigener Git-Befehl.
  */
-import { computed, onBeforeUnmount, onMounted } from 'vue'
+import { computed, onScopeDispose } from 'vue'
 import { mainFolderWords } from '../../sessions/worktree-facts'
 import { useGitBranchStore } from '../../stores/git-branch'
 import { useWorktreeDetailsStore } from '../../stores/worktree-details'
@@ -23,9 +23,7 @@ const changes = computed(() => {
 const words = computed(() => mainFolderWords(gitBranch.branch, worktrees.worktrees, changes.value))
 
 // Der Branch kommt vom selben Beobachter wie in der Statusleiste.
-let releaseBranch: (() => void) | undefined
-onMounted(() => (releaseBranch = gitBranch.watch()))
-onBeforeUnmount(() => releaseBranch?.())
+onScopeDispose(gitBranch.watch())
 </script>
 
 <template>

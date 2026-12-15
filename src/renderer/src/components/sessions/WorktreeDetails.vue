@@ -12,7 +12,7 @@ import { pathPlatformFor } from '../../../../shared/path-containment'
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
 import { useWorktreeDetails } from '../../composables/use-worktree-details'
-import { committedRows, uncommittedRows } from '../../sessions/worktree-details'
+import { placeOf } from '../../sessions/worktree-details'
 import { useWorktreeDetailsStore } from '../../stores/worktree-details'
 import { useWorktreeFilesStore } from '../../stores/worktree-files'
 import { useWorktreesStore } from '../../stores/worktrees'
@@ -57,18 +57,10 @@ const view = computed(() => worktrees.worktrees.find((one) => one.path === props
 /** Dateien nur bei einem Worktree mit Basis. */
 const ranged = computed(() => props.path !== null && !!view.value?.base)
 const missing = computed(() => view.value?.state?.kind === 'missing')
-const place = computed(() => ({
-  environmentPath: props.environmentPath,
-  worktree: props.path,
-  platform: pathPlatformFor(api.host.id)
-}))
+const place = computed(() => placeOf(props.environmentPath, props.path, pathPlatformFor(api.host.id)))
 /** Der Ort der Commits, nur bei einem Worktree mit Basis. */
 const commitPlace = computed(() =>
   ranged.value && props.path !== null ? { ...place.value, worktree: props.path } : undefined
-)
-const committed = computed(() => details.value?.files && committedRows(details.value.files, place.value))
-const uncommitted = computed(
-  () => details.value?.uncommitted && uncommittedRows(details.value.uncommitted, place.value)
 )
 </script>
 
@@ -90,7 +82,8 @@ const uncommitted = computed(
         v-if="ranged"
         section="files"
         :heading="words.files"
-        :rows="committed ?? undefined"
+        :list="details.files ?? undefined"
+        :place="place"
         :total="details.fileCount"
         :hidden="hidden"
       />
@@ -98,7 +91,8 @@ const uncommitted = computed(
         v-if="!missing"
         section="uncommitted"
         :heading="words.uncommitted"
-        :rows="uncommitted ?? undefined"
+        :list="details.uncommitted ?? undefined"
+        :place="place"
         :total="details.uncommitted?.length ?? 0"
         :hidden="hidden"
       />

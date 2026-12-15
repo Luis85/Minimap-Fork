@@ -52,7 +52,7 @@ defineExpose({ focusHeading: () => heading.value?.focus({ preventScroll: true })
       </h1>
     </div>
     <MainFolderMeta v-if="path === null" />
-    <WorktreeMeta v-else :worktree="worktree" :branch="worktree?.branch ?? ''" />
+    <WorktreeMeta v-else :worktree="worktree" />
     <WorktreeActions :path="path" :environment-path="environmentPath" :worktree="worktree" />
   </div>
 </template>

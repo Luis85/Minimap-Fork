@@ -7,7 +7,7 @@
  * Die Regeln stehen in `src/shared/git/`; hier nur, was die Oberfläche zeigt.
  * Reine Funktionen.
  */
-import { heldBy, type Held, type WorktreeOffers, type WorktreeStep } from '../../../shared/git/worktree-step'
+import { heldBy, type Held, type WorktreeOffers, type WorktreeStepId } from '../../../shared/git/worktree-step'
 import type { WorktreeView } from '../../../shared/git/worktrees'
 import type { MenuEntry, WorktreeMenuCommandId, WorktreeMenuState } from '../../../shared/commands'
 import { m } from '../composables/use-i18n'
@@ -22,11 +22,6 @@ export function heldWord({ sessions, terminals, lockedByOther }: Held): string {
   ]
     .filter(Boolean)
     .join(' · ')
-}
-
-/** Der Eintrag mit dem Wort, warum er gesperrt ist: „Aufräumen · 1 Session läuft“. */
-export function withHeld(label: string, held: string): string {
-  return held ? `${label} · ${held}` : label
 }
 
 /**
@@ -46,7 +41,7 @@ export function heldOf(id: string, offers: WorktreeOffers): string {
 export function heldLabels<Id extends string>(entries: MenuEntry<Id>[], offers: WorktreeOffers): MenuEntry<Id>[] {
   return entries.map((entry) => {
     const held = heldOf(entry.id, offers)
-    return held ? { ...entry, label: withHeld(entry.label, held) } : entry
+    return held ? { ...entry, label: `${entry.label} · ${held}` } : entry
   })
 }
 
@@ -108,13 +103,13 @@ function stepFirst(
  */
 export function splitStep(
   entries: MenuEntry<WorktreeMenuCommandId>[],
-  step: WorktreeStep | undefined,
+  step: WorktreeStepId | undefined,
   offers: WorktreeOffers
 ): WorktreeActions {
-  const first = entries.find(({ id }) => id === step?.id)
+  const first = entries.find(({ id }) => id === step)
   return {
     entries: stepFirst(entries, first),
     step: first,
-    tools: entries.filter(({ id, enabled }) => id !== step?.id && (enabled || heldOf(id, offers) !== ''))
+    tools: entries.filter(({ id, enabled }) => id !== step && (enabled || heldOf(id, offers) !== ''))
   }
 }

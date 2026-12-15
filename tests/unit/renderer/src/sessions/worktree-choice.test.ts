@@ -47,9 +47,12 @@ const worktrees: WorktreeView[] = [
   }
 ]
 
+/** Das Board kennt kein Ticket zum Besitzer. */
+const noTicket = () => undefined
+
 describe('Das Feld „Worktree“ (worktree-management/04)', () => {
   it('vorhandene Worktrees mit Zustand als Wort, ohne die fehlenden', () => {
-    expect(worktreeField(form, worktrees)).toEqual({
+    expect(worktreeField(form, worktrees, noTicket)).toEqual({
       canCreate: true,
       existing: [
         { value: '/repo.worktrees/board-12', label: 'board-12 · 2 Commits voraus' },
@@ -77,7 +80,7 @@ describe('Das Feld „Worktree“ (worktree-management/04)', () => {
     ['no-commits', 'Keine Commits'],
     ['not-main', 'Kein Hauptordner']
   ] as const)('aus, mit dem Grund als Wort: %s', (unavailable, word) => {
-    expect(worktreeField({ unavailable, bases: [], dirty: false, short: 'x' }, worktrees)).toEqual({
+    expect(worktreeField({ unavailable, bases: [], dirty: false, short: 'x' }, worktrees, noTicket)).toEqual({
       unavailable: word,
       canCreate: false,
       existing: []
@@ -85,8 +88,8 @@ describe('Das Feld „Worktree“ (worktree-management/04)', () => {
   })
 
   it('ohne Antwort aus, ohne Wort; ohne Basis kein neuer', () => {
-    expect(worktreeField(undefined, worktrees)).toEqual({ canCreate: false, existing: [] })
-    expect(worktreeField({ ...form, base: undefined }, []).canCreate).toBe(false)
+    expect(worktreeField(undefined, worktrees, noTicket)).toEqual({ canCreate: false, existing: [] })
+    expect(worktreeField({ ...form, base: undefined }, [], noTicket).canCreate).toBe(false)
   })
 
   it('warnt nur mit Worktree und Änderungen im Hauptordner', () => {

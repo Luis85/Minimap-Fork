@@ -28,6 +28,25 @@ export const MORE_ROWS = 500
 /** Ein Commit kurz, wie `git log --oneline` ihn meist zeigt. */
 export const shortHash = (hash: string): string => hash.slice(0, 8)
 
+/** Eine Datei, wie der Hauptprozess sie nennt: committet oder offen. */
+export type ListedFile = CommittedFile | UncommittedFile
+
+/** Wo die Dateien liegen: der Worktree (`null` der Hauptordner) und sein Ordner in der Umgebung mit `/`, sonst leer. */
+export interface Place {
+  worktree: string | null
+  prefix: string
+}
+
+/** Der Ort aller Dateien eines Worktrees, einmal je Ansicht. */
+export function placeOf<Worktree extends string | null>(
+  environmentPath: string,
+  worktree: Worktree,
+  platform: PathPlatform
+): Place & { worktree: Worktree } {
+  const inside = worktree === null ? '' : entryInside(environmentPath, worktree, platform)
+  return { worktree, prefix: inside ? `${inside}/` : '' }
+}
+
 /**
  * Wohin ein Klick auf eine Datei führt: in die Vorschau, wenn sie in der
  * Umgebung liegt (der Hauptordner, ein Worktree darin), sonst (ein Worktree
@@ -41,20 +60,14 @@ export type FileTarget =
   | { kind: 'system' | 'worktree'; worktree: string; file: string }
 
 export function fileTarget(
-  environmentPath: string,
-  worktree: string | null,
-  file: Pick<CommittedFile | UncommittedFile, 'path' | 'change'>,
-  platform: PathPlatform
+  { worktree, prefix }: Place,
+  file: Pick<ListedFile, 'path' | 'change'>
 ): FileTarget | undefined {
   if (file.change === 'deleted' || file.path.endsWith('/')) return undefined
-  if (worktree === null) return { kind: 'preview', entry: file.path }
-  const inside = entryInside(environmentPath, worktree, platform)
-  if (inside === undefined || inside === '') {
-    // Wie der Hauptprozess (`worktreeFileToOpen`): die strengste Regel, nur nach dem Namen.
-    const asDocument = { path: file.path, folder: false, executable: false }
-    return { kind: startsProgram('win32', asDocument) ? 'worktree' : 'system', worktree, file: file.path }
-  }
-  return { kind: 'preview', entry: `${inside}/${file.path}` }
+  if (worktree === null || prefix) return { kind: 'preview', entry: `${prefix}${file.path}` }
+  // Wie der Hauptprozess (`worktreeFileToOpen`): die strengste Regel, nur nach dem Namen.
+  const asDocument = { path: file.path, folder: false, executable: false }
+  return { kind: startsProgram('win32', asDocument) ? 'worktree' : 'system', worktree, file: file.path }
 }
 
 /** Womit ein Diff verglichen wird: `Branch ← Basis` (ohne Branch der Commit, kurz), „Offene Änderungen“ oder „Commit <kurz>“. */
@@ -73,8 +86,7 @@ export function diffLabel({ path, comparison }: WorktreeDiffTarget): string {
 }
 
 /** Eine Zeile einer Liste von Dateien: Pfad, bei Umbenennung der alte, Art als Wort, Zeilen. */
-export interface FileRow {
-  key: string
+interface FileRow {
   path: string
   from: string | null
   word: string
@@ -89,63 +101,29 @@ export interface FileRow {
   gone: boolean
 }
 
-/** Wo die Dateien liegen: die Umgebung, der Worktree (`null` der Hauptordner) und das System. */
-export interface Place {
-  environmentPath: string
-  worktree: string | null
-  platform: PathPlatform
-}
-
-/** Die Zeile einer Datei; was nur eine der beiden Listen hat (Vormerkung, Zeilen), kommt dazu. */
-function rowOf(
-  file: CommittedFile | UncommittedFile,
-  place: Place,
-  comparison: WorktreeComparison,
-  extra: Pick<FileRow, 'staging' | 'lines'>
-): FileRow {
+/** Die Zeile einer Datei; Vormerkung nur bei offenen Änderungen, Zeilen nur bei committeten. */
+export function fileRow(file: ListedFile, place: Place, comparison: WorktreeComparison): FileRow {
+  const words = m().environment.worktree.details
   return {
-    key: file.path,
     path: file.path,
     from: file.from,
-    word: m().environment.worktree.details.changes[file.change],
-    ...extra,
-    target: fileTarget(place.environmentPath, place.worktree, file, place.platform),
+    word: words.changes[file.change],
+    staging: 'staging' in file && file.staging !== 'unstaged' ? words.staging[file.staging] : '',
+    lines: 'staging' in file ? undefined : linesOf(file),
+    target: fileTarget(place, file),
     diff: file.path.endsWith('/') ? undefined : { worktree: place.worktree, comparison, path: file.path },
     gone: file.change === 'deleted'
   }
 }
 
-/** Committete Dateien: die des Branches oder, mit `comparison`, die eines Commits. */
-export function committedRows(
-  files: readonly CommittedFile[],
-  place: Place,
-  comparison: WorktreeComparison = { kind: 'branch' }
-): FileRow[] {
-  return files.map((file) =>
-    rowOf(file, place, comparison, {
-      staging: '',
-      lines: file.added === null || file.deleted === null ? 'binary' : { added: file.added, deleted: file.deleted }
-    })
-  )
-}
+const linesOf = ({ added, deleted }: CommittedFile): FileRow['lines'] =>
+  added === null || deleted === null ? 'binary' : { added, deleted }
 
-export function uncommittedRows(files: readonly UncommittedFile[], place: Place): FileRow[] {
-  const staging = m().environment.worktree.details.staging
-  return files.map((file) =>
-    rowOf(
-      file,
-      place,
-      { kind: 'uncommitted' },
-      { staging: file.staging === 'unstaged' ? '' : staging[file.staging], lines: undefined }
-    )
-  )
-}
-
-/** Die Zeilen, deren Pfad oder alter Pfad `query` enthält, ohne Groß und Klein (Q54); ohne Eingabe alle. */
-export function filteredRows(rows: readonly FileRow[], query: string): readonly FileRow[] {
+/** Die Dateien, deren Pfad oder alter Pfad `query` enthält, ohne Groß und Klein (Q54); ohne Eingabe alle. */
+export function filteredFiles(files: readonly ListedFile[], query: string): readonly ListedFile[] {
   const wanted = query.trim().toLowerCase()
-  if (!wanted) return rows
-  return rows.filter(({ path, from }) => [path, from ?? ''].some((one) => one.toLowerCase().includes(wanted)))
+  if (!wanted) return files
+  return files.filter(({ path, from }) => [path, from ?? ''].some((one) => one.toLowerCase().includes(wanted)))
 }
 
 /**

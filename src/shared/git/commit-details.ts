@@ -1,8 +1,8 @@
 /**
  * Details eines Commits in der Git-Leiste (git/06, ADR 0022): Nachricht, Autor,
  * Zeit, Hash und Eltern aus `git show -s`, die Dateien aus `git show --raw
- * --numstat` (gelesen wie in `worktree-details.ts`). Die Ansicht eines Worktrees
- * teilt den Schnitt der Nachricht (worktree-management/34). Fälle in `fixtures/git/history.json`.
+ * --numstat` (gelesen wie in `worktree-details.ts`). Die Ansicht eines Worktrees liest
+ * einen Commit genauso (worktree-management/34). Fälle in `fixtures/git/history.json`.
  */
 import type { GitAnswer } from './git-availability'
 import { isFullHash } from './history'
@@ -39,10 +39,6 @@ function splitMessage(message: string): { subject: string; body: string } {
   if (end < 0) return { subject: text.trim(), body: '' }
   return { subject: text.slice(0, end).trim(), body: text.slice(end + 1).replace(/^\n+|\s+$/g, '') }
 }
-
-/** Die Nachricht ohne Betreff aus `git log -1 --format=%B`, mit den Zeilenumbrüchen des Autors (worktree-management/34). */
-export const commitBodyOf = (run: GitAnswer): string | undefined =>
-  'reason' in run || run.exitCode !== 0 ? undefined : splitMessage(run.stdout).body
 
 /** Liest `git show -s -z --format=<MESSAGE_FORMAT>`; die Nachricht steht zuletzt und endet mit `\0`. */
 export function commitMessageOf(run: GitAnswer): CommitMessage | undefined {

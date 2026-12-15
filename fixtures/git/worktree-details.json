@@ -77,31 +77,6 @@
       "expected": null
     }
   ],
-  "commitBodies": [
-    {
-      "name": "Betreff über zwei Zeilen: Die zweite bleibt in der Nachricht",
-      "run": {
-        "stdout": "Zwei\nZeilen Betreff\n\nRumpf\n\n  eingerückt\n\n",
-        "exitCode": 0
-      },
-      "expected": "Zeilen Betreff\n\nRumpf\n\n  eingerückt"
-    },
-    {
-      "name": "nur ein Betreff (von Hand)",
-      "run": { "stdout": "Karte: erste Fassung\n\n", "exitCode": 0 },
-      "expected": ""
-    },
-    {
-      "name": "unbekannter Commit (von Hand)",
-      "run": { "stdout": "", "exitCode": 128 },
-      "expected": null
-    },
-    {
-      "name": "ohne git (von Hand)",
-      "run": { "reason": "missing" },
-      "expected": null
-    }
-  ],
   "changedFiles": [
     {
       "name": "geändert, binär, umbenannt mit Umlaut und Leerzeichen, neu im Ordner, gelöscht",

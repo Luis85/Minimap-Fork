@@ -6,10 +6,10 @@
  */
 import { computed, ref, useId, useTemplateRef } from 'vue'
 import type { BranchCommit } from '../../../../shared/git/worktree-details'
-import { commitOf } from '../../../../shared/git/worktree-diff'
+import { commitOf, type WorktreeComparison } from '../../../../shared/git/worktree-diff'
 import { useMessages } from '../../composables/use-i18n'
 import { useReturnFocus } from '../../composables/use-return-focus'
-import { committedRows, shortHash, SHOWN_FILES, type Place } from '../../sessions/worktree-details'
+import { shortHash, SHOWN_FILES, type Place } from '../../sessions/worktree-details'
 import { useWorktreeCommitsStore } from '../../stores/worktree-commits'
 import { formatTime, formatWhen } from '../../util/format'
 import AppIcon from '../ui/AppIcon.vue'
@@ -35,15 +35,14 @@ const limit = ref(SHOWN_FILES)
 const open = computed(() => commits.opened.has(props.commit.hash))
 const read = computed(() => (open.value ? commits.reads.get(props.commit.hash) : undefined))
 const content = computed(() => (read.value?.kind === 'read' ? read.value.commit : undefined))
-const rows = computed(() =>
-  committedRows(content.value?.files ?? [], props.place, { kind: 'commit', hash: props.commit.hash })
-)
+const files = computed(() => content.value?.files ?? [])
+const comparison = computed<WorktreeComparison>(() => ({ kind: 'commit', hash: props.commit.hash }))
 
 useReturnFocus({
   root: () => root.value,
   hidden: () => props.hidden,
-  owns: ({ worktree, comparison }) => worktree === props.place.worktree && commitOf(comparison) === props.commit.hash,
-  rows: () => rows.value,
+  owns: (target) => target.worktree === props.place.worktree && commitOf(target.comparison) === props.commit.hash,
+  rows: () => files.value,
   limit,
   fallback: (element) => [
     element.querySelector<HTMLElement>('.commit-row'),
@@ -74,10 +73,10 @@ useReturnFocus({
       <p v-else-if="read?.kind === 'failed'" class="failed" role="alert">{{ words.commitFailed[read.reason] }}</p>
       <template v-else-if="content">
         <p v-if="content.body" class="commit-message">{{ content.body }}</p>
-        <p v-if="!rows.length" class="empty">{{ words.noChanges }}</p>
-        <WorktreeCappedList v-else v-model:limit="limit" :items="rows" :total="content.fileCount">
-          <template #item="{ item: row }">
-            <WorktreeFileRow :row="row" />
+        <p v-if="!files.length" class="empty">{{ words.noChanges }}</p>
+        <WorktreeCappedList v-else v-model:limit="limit" :items="files" :total="content.fileCount">
+          <template #item="{ item: file }">
+            <WorktreeFileRow :file="file" :place="place" :comparison="comparison" />
           </template>
         </WorktreeCappedList>
       </template>

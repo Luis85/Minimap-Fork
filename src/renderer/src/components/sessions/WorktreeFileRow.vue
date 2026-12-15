@@ -6,27 +6,29 @@
  * auf ±; eine gelöschte bleibt Text, durchgestrichen (Q56).
  */
 import { computed } from 'vue'
+import type { WorktreeComparison } from '../../../../shared/git/worktree-diff'
 import { useMessages } from '../../composables/use-i18n'
 import { useWorktreeDiff } from '../../composables/use-worktree-diff'
-import { diffLabel, type FileRow } from '../../sessions/worktree-details'
+import { diffLabel, fileRow, type ListedFile, type Place } from '../../sessions/worktree-details'
 import { useWorktreeFilesStore } from '../../stores/worktree-files'
 import AppIcon from '../ui/AppIcon.vue'
 import WorktreeFilePath from './WorktreeFilePath.vue'
 
-const props = defineProps<{ row: FileRow }>()
+const props = defineProps<{ file: ListedFile; place: Place; comparison: WorktreeComparison }>()
 
 const t = useMessages()
 const files = useWorktreeFilesStore()
 const worktreeDiff = useWorktreeDiff()
 const words = computed(() => t.value.environment.worktree.details)
-const counted = computed(() => (props.row.lines === 'binary' ? undefined : props.row.lines))
+const row = computed(() => fileRow(props.file, props.place, props.comparison))
+const counted = computed(() => (row.value.lines === 'binary' ? undefined : row.value.lines))
 
 function open(): void {
-  if (props.row.target) void files.openFile(props.row.target, props.row.diff)
+  if (row.value.target) void files.openFile(row.value.target, row.value.diff)
 }
 
 function openDiff(): void {
-  if (props.row.diff) void worktreeDiff.open(props.row.diff)
+  if (row.value.diff) void worktreeDiff.open(row.value.diff)
 }
 </script>
 

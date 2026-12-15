@@ -57,19 +57,13 @@ function prepareOffer(
   return heldAtAll(holds) ? 'blocked' : 'offered'
 }
 
-type WorktreeStepId = Extract<
+export type WorktreeStepId = Extract<
   WorktreeMenuCommandId,
   'worktree-prepare' | 'worktree-merge' | 'worktree-clean-up' | 'worktree-remove' | 'worktree-remove-entry'
 >
 
 /** Warum eine Aktion gesperrt ist: so viele Sessions und Terminals halten den Worktree, oder eine fremde Sperre. */
 export type Held = Pick<WorktreeHolds, 'sessions' | 'terminals'> & { lockedByOther?: true }
-
-export interface WorktreeStep {
-  id: WorktreeStepId
-  /** Was den Schritt sperrt; fehlt es, geht er. */
-  held?: Held
-}
 
 /**
  * Was die Aktion `id` sperrt; `undefined`, wenn sie nicht gesperrt ist. „Vorbereiten“
@@ -103,27 +97,16 @@ function finishing(
   return state?.kind === 'ahead' && finished ? 'worktree-merge' : undefined
 }
 
-function stepId(
+/**
+ * Der Schritt nach der Tabelle „Schritt je Zustand“ der Informationsarchitektur;
+ * `undefined`: keiner, auch solange der Zustand nicht feststeht. `ticket`: wie weit
+ * das Ticket des Besitzers im Board ist (`ticketProgressLookup`). Was ihn sperrt, sagt `heldBy`.
+ */
+export function worktreeStep(
   { state, lockedByOther }: Pick<WorktreeView, 'state' | 'lockedByOther'>,
   offers: WorktreeOffers,
   ticket: TicketProgress | undefined
 ): WorktreeStepId | undefined {
   if (state?.kind === 'missing') return lockedByOther ? undefined : 'worktree-remove-entry'
   return offers.prepare === 'none' ? finishing(state, offers, ticket) : 'worktree-prepare'
-}
-
-/**
- * Der Schritt nach der Tabelle „Schritt je Zustand“ der Informationsarchitektur;
- * `undefined`: keiner, auch solange der Zustand nicht feststeht. `ticket`: wie weit
- * das Ticket des Besitzers im Board ist (`ticketProgress`).
- */
-export function worktreeStep(
-  worktree: Pick<WorktreeView, 'state' | 'lockedByOther'>,
-  offers: WorktreeOffers,
-  ticket: TicketProgress | undefined
-): WorktreeStep | undefined {
-  const id = stepId(worktree, offers, ticket)
-  if (!id) return undefined
-  const held = heldBy(id, offers)
-  return held ? { id, held } : { id }
 }
