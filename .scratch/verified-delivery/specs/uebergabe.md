@@ -1,8 +1,10 @@
 # Übergabe des Epics „Prüfen und Abnehmen“
 
-Freigabe am 15.12.2026 für PR #68. Referenz ist der [abgenommene Clickdummy](../prototype/prueffluss/README.md) aus Commit `1107a36f1`. Maßgeblich sind [Q1–Q77](../spec.md). Die Entscheidung gilt für 35 Aufgaben. Die beiden abgeschlossenen Tickets V01 und V02 gehören nicht zur Warteschlange. Der Nutzertest V25 läuft separat.
+Freigabe am 15.12.2026 für PR #68. Referenz ist der [abgenommene Clickdummy](../prototype/prueffluss/README.md) aus Commit `1107a36f1`. Maßgeblich sind [Q1–Q78](../spec.md). Die Entscheidung gilt für 35 Aufgaben. Die beiden abgeschlossenen Tickets V01 und V02 gehören nicht zur Warteschlange. Der Nutzertest V25 läuft separat.
 
-## Start und Reihenfolge
+Die [Umsetzung auf PR #68](umsetzung.md) ersetzt den hier geplanten Start durch den Autopiloten. Die ursprüngliche Reihenfolge bleibt zur Nachverfolgung erhalten.
+
+## Ursprünglicher Startplan
 
 Erst nach regulärem Merge und einem aktuellen Checkout des Zielordners in Minimap starten. In „Alle Sessions“ den Autopiloten für diesen Ordner prüfen, als Auswahl das Epic „Prüfen und Abnehmen“ und als Auslöser die Spalte Ready verwenden. Die Freigabe der Tickets ändert die lokalen Einstellungen nicht. Bei einer offenen Auswahl können auch andere Epics zum Zug kommen.
 

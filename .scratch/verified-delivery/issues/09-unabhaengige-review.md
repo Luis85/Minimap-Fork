@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 09: Unabhängige Review nach der Umsetzung
@@ -16,15 +16,16 @@ Plan: [Prüfen und Abnehmen](../spec.md), Q4, Q14, Q33, Q35, Q39, Q74. [Übergab
 
 ## Abnahmekriterien
 
-- [ ] Der automatische Start nach der Umsetzung lässt sich konfigurieren. Ist er ausgeschaltet, entsteht keine automatische Review-Session.
-- [ ] Eine neue Session erhält den vereinbarten Auftrag, die Kriterien, den Prüfstand und die tatsächlichen Änderungen. Die Bewertung der umsetzenden Session wird ihr vor der eigenen Einschätzung nicht vorgelegt.
-- [ ] Die Session nutzt die vereinbarten Werkzeuge innerhalb der Freigaben. Sie ändert weder Code noch Ticket und startet keine Nacharbeit.
-- [ ] Das Ergebnis nennt die geprüfte Fassung, die eigenen Beobachtungen und die ungeprüften Punkte. Ein fehlender oder abgebrochener Check gilt nie als Bestätigung.
-- [ ] Die Prüfseite zeigt die Herkunft des Urteils. Nur der Mensch nimmt ab (Q4).
-- [ ] Nur beim Übergang einer Umsetzung in die Prüfspalte und bei aktivierter Option höchstens einmal je Ticket und Fassung starten. Keine Kaskade nach eigenem Urteil.
-- [ ] Test mit Fake-Runner für aus, ein, Entzug der Freigabe, doppelte Beobachtermeldung, Abbruch und zwischenzeitlich geänderten Stand. Beim bloßen Anzeigen des Urteils weder Status noch Ticket ändern.
+- [x] Der automatische Start nach der Umsetzung lässt sich konfigurieren. Ist er ausgeschaltet, entsteht keine automatische Review-Session.
+- [x] Eine neue Session erhält den vereinbarten Auftrag, die Kriterien, den Prüfstand und die tatsächlichen Änderungen. Die Bewertung der umsetzenden Session wird ihr vor der eigenen Einschätzung nicht vorgelegt.
+- [x] Die Session nutzt die vereinbarten Werkzeuge innerhalb der Freigaben. Sie ändert weder Code noch Ticket und startet keine Nacharbeit.
+- [x] Das Ergebnis nennt die geprüfte Fassung, die eigenen Beobachtungen und die ungeprüften Punkte. Ein fehlender oder abgebrochener Check gilt nie als Bestätigung.
+- [x] Die Prüfseite zeigt die Herkunft des Urteils. Nur der Mensch nimmt ab (Q4).
+- [x] Nur beim Übergang einer Umsetzung in die Prüfspalte und bei aktivierter Option höchstens einmal je Ticket und Fassung starten. Keine Kaskade nach eigenem Urteil.
+- [x] Test mit Fake-Runner für aus, ein, Entzug der Freigabe, doppelte Beobachtermeldung, Abbruch und zwischenzeitlich geänderten Stand. Beim bloßen Anzeigen des Urteils weder Status noch Ticket ändern.
 
 ## Comments
 
 - 2026-12-15 · Übergabe an den Autopilot nach Nutzerfreigabe. Die Blocker gelten bis zum Abschluss im Hauptordner.
 - 2026-12-15 · 6cc7c03cd · gebaut in Welle 7, Prüfung am Ende.
+- 2026-12-15 · PR #68, Stand `072bc280f` · `npm run check` und `npm run quality:change -- --base origin/main` bestanden. E2E mit simulierten Anbietern bestanden (259 Fälle, einer übersprungen). [Prüfprotokoll, frühere Fehler und manuelle Prüfung](../../verified-delivery/specs/umsetzung.md). Schreibschutz mit einem echten Anbieter separat prüfen.

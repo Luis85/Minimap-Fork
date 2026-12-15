@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 03: Geführte Prüfserie über mehrere Tickets
@@ -16,12 +16,13 @@ Plan: [Prüfen und Abnehmen](../../verified-delivery/spec.md), [Bereich](../spec
 
 ## Abnahmekriterien
 
-- [ ] Die Prüfserie lässt sich nach Prüfbedarf, eingetroffener Nacharbeit, vollständig nachgewiesenen Tickets, Feature und Epic filtern. Die Auswahl zeigt die Anzahl vor dem Start (Q56).
-- [ ] Pausieren und Fortsetzen erhält den aktuellen Punkt. Erst nach individueller Entscheidung folgt das nächste Ticket. Die Übersicht am Ende trennt abgenommene und zurückgegebene Tickets. Keine Sammelabnahme.
-- [ ] Die Reihenfolge bleibt über den Wechsel zur Detailansicht und zum Diff erhalten. Zurückstellen verschiebt nur das betreffende Ticket. Nach dem letzten Ticket zeigt die Bilanz die getroffenen Entscheidungen.
-- [ ] Ein Fake-E2E-Test prüft zwei Features, keine Treffer, Pause, Rücknahme der Schnellabnahme und zwischenzeitlich geschlossene Tickets. Ein fehlgeschlagener Schreibvorgang führt nicht weiter.
+- [x] Die Prüfserie lässt sich nach Prüfbedarf, eingetroffener Nacharbeit, vollständig nachgewiesenen Tickets, Feature und Epic filtern. Die Auswahl zeigt die Anzahl vor dem Start (Q56).
+- [x] Pausieren und Fortsetzen erhält den aktuellen Punkt. Erst nach individueller Entscheidung folgt das nächste Ticket. Die Übersicht am Ende trennt abgenommene und zurückgegebene Tickets. Keine Sammelabnahme.
+- [x] Die Reihenfolge bleibt über den Wechsel zur Detailansicht und zum Diff erhalten. Zurückstellen verschiebt nur das betreffende Ticket. Nach dem letzten Ticket zeigt die Bilanz die getroffenen Entscheidungen.
+- [x] Ein Fake-E2E-Test prüft zwei Features, keine Treffer, Pause, Rücknahme der Schnellabnahme und zwischenzeitlich geschlossene Tickets. Ein fehlgeschlagener Schreibvorgang führt nicht weiter.
 
 ## Comments
 
 - 2026-12-15 · Übergabe an den Autopilot nach Nutzerfreigabe. Die Blocker gelten bis zum Abschluss im Hauptordner.
 - 2026-12-15 · aaef03cda, e71072caa, 22767b1c8 · gebaut in Welle 15, Prüfung am Ende.
+- 2026-12-15 · PR #68, Stand `072bc280f` · `npm run check` und `npm run quality:change -- --base origin/main` bestanden. E2E mit simulierten Anbietern bestanden (259 Fälle, einer übersprungen). [Prüfprotokoll, frühere Fehler und manuelle Prüfung](../../verified-delivery/specs/umsetzung.md).

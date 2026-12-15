@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 24: Freigegebene Prüfungen vor der Abnahme starten
@@ -16,12 +16,13 @@ Plan: [Prüfen und Abnehmen](../spec.md), Q40, Q41, Q48, Q63. [Übergabe und Pr�
 
 ## Abnahmekriterien
 
-- [ ] Vereinbarte und freigegebene Prüfungen laufen vor der menschlichen Abnahme im Hintergrund. Laufende und ausstehende Ergebnisse sind sichtbar. Eine fehlende Freigabe wird nicht umgangen (Q48).
-- [ ] Beim Eintritt in die Prüfspalte pro Fassung und Plan nur einmal automatisch ausführen. Abgelaufene oder entzogene Freigaben sperren den Start. Keine neue Shell-Ausführung aus Tickettext.
-- [ ] Während der Ausführung die Abnahme sperren. Nur zum aktuellen Stand gehörende Resultate zählen. Automatische Prüfungen lösen keine zusätzliche Review-Session aus.
-- [ ] Tests mit Fake-Workflow und kontrollierter Uhr für Neustart, parallele Meldungen, Widerruf, Abbruch und verspätete Ergebnisse.
+- [x] Vereinbarte und freigegebene Prüfungen laufen vor der menschlichen Abnahme im Hintergrund. Laufende und ausstehende Ergebnisse sind sichtbar. Eine fehlende Freigabe wird nicht umgangen (Q48).
+- [x] Beim Eintritt in die Prüfspalte pro Fassung und Plan nur einmal automatisch ausführen. Abgelaufene oder entzogene Freigaben sperren den Start. Keine neue Shell-Ausführung aus Tickettext.
+- [x] Während der Ausführung die Abnahme sperren. Nur zum aktuellen Stand gehörende Resultate zählen. Automatische Prüfungen lösen keine zusätzliche Review-Session aus.
+- [x] Tests mit Fake-Workflow und kontrollierter Uhr für Neustart, parallele Meldungen, Widerruf, Abbruch und verspätete Ergebnisse.
 
 ## Comments
 
 - 2026-12-15 · Übergabe an den Autopilot nach Nutzerfreigabe. Die Blocker gelten bis zum Abschluss im Hauptordner.
 - 2026-12-15 · cdef8575b · gebaut in Welle 8, Prüfung am Ende.
+- 2026-12-15 · PR #68, Stand `072bc280f` · `npm run check` und `npm run quality:change -- --base origin/main` bestanden. E2E mit simulierten Anbietern bestanden (259 Fälle, einer übersprungen). [Prüfprotokoll, frühere Fehler und manuelle Prüfung](../../verified-delivery/specs/umsetzung.md).

@@ -191,7 +191,7 @@ Eine manuelle Bestätigung erfordert eine ausdrücklich beschriftete Aktion (Q60
 
 ### Übergabe an den Autopiloten · 15.12.2026
 
-Der Nutzer hat den Prototyp in Runde 23 abgenommen und die Übergabe aller 35 Aufgaben auf PR #68 bestätigt. Die Umsetzung beginnt erst nach regulärer Integration und Aktivierung im Zielordner. Der [Übergabeplan](specs/uebergabe.md) ordnet die Entscheidungen den Arbeitspaketen zu. Der Nutzertest in [25](issues/25-nutzertest.md) läuft getrennt.
+Der Nutzer hat den Prototyp in Runde 23 abgenommen und die Übergabe aller 35 Aufgaben auf PR #68 bestätigt. Anschließend hat der Nutzer die [direkte Umsetzung auf PR #68](specs/umsetzung.md) beauftragt. Der Autopilot bleibt aus. Der [Übergabeplan](specs/uebergabe.md) ordnet die Entscheidungen den Arbeitspaketen zu. Der Nutzertest in [25](issues/25-nutzertest.md) läuft getrennt.
 
 **Produktentscheidungen aus der Übergabe**
 

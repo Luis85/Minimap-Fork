@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 01: ADR: Zeilen-Diff zum Prüfen, nur lesend
@@ -16,11 +16,11 @@ Plan: [Prüfen und Abnehmen](../../verified-delivery/spec.md), [Bereich](../spec
 
 ## Abnahmekriterien
 
-- [ ] Das ADR steht unter `docs/adr/` mit der nächsten freien Nummer und nennt Zweck, die erlaubten Befehle mit Optionen (`--no-color --no-ext-diff --no-textconv -M`, `--literal-pathspecs`) und was ausgeschlossen bleibt (Stage, Commit, Hunks verwerfen, Merge, Push).
-- [ ] ADR 0016 verweist unter „Folgen“ auf das neue ADR, wie heute auf ADR 0017.
-- [ ] `PRODUCT.md`, „Not in version 1“, unterscheidet den lesenden Worktree-Vergleich von den Aktionen im Hauptordner (ADR 0022).
-- [ ] Das ADR hält fest: nur Worktrees (Q11); offene Änderungen im Ordner des Worktrees, committete gegen die Abzweigung.
-- [ ] Die Grenze aus Q75 gilt auch für nicht verfolgte Dateien. Verweise auf die bestehende Git-Leiste und den neuen ADR lassen sich aus einem frischen Checkout auflösen.
+- [x] Das ADR steht unter `docs/adr/` mit der nächsten freien Nummer und nennt Zweck, die erlaubten Befehle mit Optionen (`--no-color --no-ext-diff --no-textconv -M`, `--literal-pathspecs`) und was ausgeschlossen bleibt (Stage, Commit, Hunks verwerfen, Merge, Push).
+- [x] ADR 0016 verweist unter „Folgen“ auf das neue ADR, wie heute auf ADR 0017.
+- [x] `PRODUCT.md`, „Not in version 1“, unterscheidet den lesenden Worktree-Vergleich von den Aktionen im Hauptordner (ADR 0022).
+- [x] Das ADR hält fest: nur Worktrees (Q11); offene Änderungen im Ordner des Worktrees, committete gegen die Abzweigung.
+- [x] Die Grenze aus Q75 gilt auch für nicht verfolgte Dateien. Verweise auf die bestehende Git-Leiste und den neuen ADR lassen sich aus einem frischen Checkout auflösen.
 
 ## Comments
 
@@ -28,3 +28,4 @@ Plan: [Prüfen und Abnehmen](../../verified-delivery/spec.md), [Bereich](../spec
 
 - 2026-12-15 · Übergabe an den Autopilot nach Nutzerfreigabe. Die Blocker gelten bis zum Abschluss im Hauptordner.
 - 2026-12-15 · a043a108b · gebaut in Welle 1, Prüfung am Ende.
+- 2026-12-15 · PR #68, Stand `072bc280f` · `npm run check` und `npm run quality:change -- --base origin/main` bestanden. E2E mit simulierten Anbietern bestanden (259 Fälle, einer übersprungen). [Prüfprotokoll, frühere Fehler und manuelle Prüfung](../../verified-delivery/specs/umsetzung.md).

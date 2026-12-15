@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 26: Technischen Schreibschutz für Review durchsetzen
@@ -16,12 +16,13 @@ Plan: [Prüfen und Abnehmen](../spec.md), Q4, Q39, Q74. [Übergabe und Prüfwege
 
 ## Abnahmekriterien
 
-- [ ] Vor dem Start die tatsächlich verfügbaren Rechte des Providers prüfen. Das Profil read-only aus src/main/sessions/automation-run.ts nur verwenden, wenn es Änderungen an Projekt, Ticket und Konfiguration sowie indirekte Schreibwege technisch ausschließt.
-- [ ] Explizit nur die freigegebenen Leseoperationen anbieten. Keine schreibenden Tools oder freien Befehle. Bei unzureichendem Schutz, fehlender Freigabe oder Widerruf keinen ungeschützten Ersatz starten.
-- [ ] Tests mit isolierten Fixtures prüfen abgelehnte Schreibversuche und unveränderte Dateien, verweigerte Tools, verweigerten Start bei unzureichendem Provider und einen erlaubten Leseweg.
-- [ ] Die Startgrenze vor und nach Tool-Freigaben im Hauptprozess prüfen. Review-Ausgaben über einen getrennten, validierten Ergebnisweg zurückgeben. Die prüfende Session erhält keinen schreibenden Zugriff auf das Ticket.
+- [x] Vor dem Start die tatsächlich verfügbaren Rechte des Providers prüfen. Das Profil read-only aus src/main/sessions/automation-run.ts nur verwenden, wenn es Änderungen an Projekt, Ticket und Konfiguration sowie indirekte Schreibwege technisch ausschließt.
+- [x] Explizit nur die freigegebenen Leseoperationen anbieten. Keine schreibenden Tools oder freien Befehle. Bei unzureichendem Schutz, fehlender Freigabe oder Widerruf keinen ungeschützten Ersatz starten.
+- [x] Tests mit isolierten Fixtures prüfen abgelehnte Schreibversuche und unveränderte Dateien, verweigerte Tools, verweigerten Start bei unzureichendem Provider und einen erlaubten Leseweg.
+- [x] Die Startgrenze vor und nach Tool-Freigaben im Hauptprozess prüfen. Review-Ausgaben über einen getrennten, validierten Ergebnisweg zurückgeben. Die prüfende Session erhält keinen schreibenden Zugriff auf das Ticket.
 
 ## Comments
 
 - 2026-12-15 · Übergabe an den Autopilot nach Nutzerfreigabe. Die Blocker gelten bis zum Abschluss im Hauptordner.
 - 2026-12-15 · 897cf7886 · gebaut in Welle 3, Prüfung am Ende.
+- 2026-12-15 · PR #68, Stand `072bc280f` · `npm run check` und `npm run quality:change -- --base origin/main` bestanden. E2E mit simulierten Anbietern bestanden (259 Fälle, einer übersprungen). [Prüfprotokoll, frühere Fehler und manuelle Prüfung](../../verified-delivery/specs/umsetzung.md). Schreibschutz mit einem echten Anbieter separat prüfen.
