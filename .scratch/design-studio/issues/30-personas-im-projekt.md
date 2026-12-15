@@ -1,0 +1,26 @@
+# 30: Personas im Projekt anlegen und bearbeiten
+
+**What to build:** Im Research-Bereich eine Persona mit Ziel und Arbeitsbedingungen anlegen und auf einem zweiten Rechner aus demselben Projekt öffnen.
+
+**Type:** task
+
+**Blocked by:** 29
+
+**Status:** ready-for-agent
+
+Plan: [Research im Studio](../specs/research-im-studio.md) · [Entscheidungen](../spec.md) A1, A6, A8 · R1, R3, R6 · [Klickweg](../prototype/akteure/clickdummy.html#notizen)
+
+Für die Projektdateien das Muster aus `src/main/studio/write.ts` nutzen. In dieser Runde gibt es keine automatisierte Simulation der Persona.
+
+## Abnahmekriterien
+
+- [ ] Die Ansicht „Personas“ ist neben dem Pool erreichbar. Im Leerzustand kann die erste Persona ohne Notiz oder Modellzugang angelegt werden.
+- [ ] Name, Rolle, Ziel und Arbeitsbedingungen sind Pflichtfelder. Abbrechen schreibt keine Datei. Zwei gleichnamige Profile bleiben über ihre Kennungen unterscheidbar.
+- [ ] Ein Projekt mit kopierter Persona-Datei und leerer lokaler App-Ablage zeigt das Profil. Die Datei enthält ausschließlich die in R3 genannten Felder.
+- [ ] Beim Umbenennen bleiben ID und Dateipfad gleich. Änderungen schreiben nur den geladenen Stand fort. Nach externer Änderung bleibt die fremde Fassung erhalten und die eigene Eingabe zur Prüfung sichtbar.
+- [ ] Defekte, unbekannte neuere oder nicht zum Dateinamen passende Profile erscheinen als Problem. Gültige Profile bleiben zugänglich. Ein Umgebungswechsel entfernt die alte Auswahl.
+- [ ] Tests mit isolierten Projektordnern prüfen Anlegen, erneutes Lesen, Namenskollision und Schreibkonflikt. Kein Modellaufruf und keine automatische Git-Aktion.
+
+## Comments
+
+15.12.2026 · Übergabe an den Autopilot nach Prüfung von Umfang, Abhängigkeiten und Abnahmekriterien. Referenz für den Entwurf ist der Clickdummy bei `a092c22d9`.

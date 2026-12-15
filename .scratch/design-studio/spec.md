@@ -26,8 +26,13 @@ Die folgenden Entscheidungen gehören zum [Domänenentwurf](../../docs/produktst
 - **A4** Technische Beteiligte lassen sich mit definierten Antworten, Verzögerungen und Fehlern ohne echte Anbindung erproben.
 - **A5** Die erste Methodenkette verbindet Interview und Beobachtung, Affinity Mapping, Journey Map und Usability-Test.
 - **A6** Notizen lassen sich direkt an der Persona und im gemeinsamen Research-Pool erfassen. Eine Quelle kann mehreren Personas zugeordnet sein oder zunächst ohne Zuordnung bleiben.
+- **A7** Die nächste Lieferung beginnt mit Research-Pool und Personas im Studio. Anschließend gelangen ausgewählte Erkenntnisse und auf Wunsch einzelne Originalzitate in den Feedbackentwurf einer konkreten Version.
+- **A8** Personas sind Projektdateien. Rohnotizen bleiben in den lokalen App-Daten der jeweiligen Umgebung. Ein Zitat verlässt diesen Bereich nur durch bewusste Auswahl und die Freigabe des Feedbacks.
+- **A9** Discovery und Umsetzung laufen parallel. Vollständig entschiedene und prüfbare Umsetzungstickets kommen direkt nach Ready. Offene Abhängigkeiten stehen unter `Blocked by`.
 
 ## Pläne
+
+- [Research im Studio und nächste Discovery-Runde](specs/research-im-studio.md) · Umsetzung ab Ticket 29, paralleler Clickdummy ab Ticket 34.
 
 - [specs/design-studio.md](specs/design-studio.md): Konzept und Software-Design v0.4 (Produktziel und MVP, Anforderungen BR/AN/AG/RV/PM, UX-Screens UX-01–08, Szenarien C01–C10, Architektur, Reanchoring, Handoff und Gateway, Sicherheit, Persistenz, Qualitätsziele Q-01–08, Ticketentwürfe 01–20, ADR-Kandidaten B01–B05, Spikes SP-01–06).
 
