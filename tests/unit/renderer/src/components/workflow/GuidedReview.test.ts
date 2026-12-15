@@ -12,7 +12,7 @@ import { ticket, openBoard } from './workflow-fixture'
 
 let close: () => void
 afterEach(() => close?.())
-async function show(n = 1, available = true) {
+async function show(n = 1, available = true, opaque = false) {
   const api = createFakeApi()
   const item = ticket('02', {
     stage: 'verify',
@@ -49,9 +49,10 @@ async function show(n = 1, available = true) {
     commits: [],
     files: [{ path: 'a.ts', change: 'added', from: null, added: 1, deleted: 0 }],
     fileCount: 1,
-    uncommitted: []
+    uncommitted: opaque ? [{ path: 'a.ts', change: 'modified', staging: 'unstaged', from: null }] : []
   }))
   api.answer(git.worktreeDiff, () => ({ stamp: head.padEnd(64, 'a'), hunks: [], binary: false }))
+  if (opaque) api.answer(git.worktreeDiff, () => ({ reason: 'binary' }))
   api.answer(git.worktreeText, () => ({ text: 'x' }))
   api.answer(git.fileReview, () => null)
   api.answer(git.saveFileReview, () => true)
@@ -194,4 +195,11 @@ it('gibt manuelle Urteile außerhalb der Auswahl mit und erhält den Text bei St
   expect(api.workflow.decide).toHaveBeenCalledWith(expect.objectContaining({ confirmed: [0] }))
   expect(w.get('.decision-body').text()).toContain('Prüfstand geändert')
   expect((w.get('.rework-task').element as HTMLTextAreaElement).value).toBe('Korrektur')
+})
+
+it('warnt bei offenen Binärdateien und behandelt den Teilvergleich nicht als Inhaltsnachweis', async () => {
+  const { w, click } = await show(1, true, true)
+  await click('.guide-details')
+  await click('.accept-ticket')
+  expect(w.get('.decision-body').text()).toContain('nicht alle offenen Dateiinhalte vergleichen')
 })

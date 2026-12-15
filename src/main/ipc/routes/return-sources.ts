@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { copyOfTicket, returnArchive } from '../../workflow'
 import type { AbsolutePath, EntryPath } from '../../../shared/brands'
-import { ticketWorktrees, patchIdentity } from '../../../shared/git/ticket-changes'
+import { ticketWorktrees, patchVersion } from '../../../shared/git/ticket-changes'
 import { changedFilesOf, type UncommittedFile } from '../../../shared/git/worktree-details'
 import { isFullHash } from '../../../shared/git/history'
 import type { GitCli } from '../../ports/git-cli'
@@ -77,19 +77,20 @@ export async function captureCode(
   const after = await trees.details(root, worktree)
   const stable = after.ok && after.head === head && JSON.stringify(after.uncommitted) === JSON.stringify(uncommitted)
   if (!stable) return null
-  const complete = !!(head && files && files.length === current.fileCount && uncommitted && open.every(completePatch))
-  const fingerprint = open.length
-    ? createHash('sha256')
-        .update(
-          patchIdentity(
-            worktree,
-            current,
-            open.map((file) => file.patch?.stamp ?? null)
-          )
-        )
-        .digest('hex')
-    : undefined
-  return { worktree, head, files, open, accepted, complete, fingerprint }
+  const version = await patchVersion(
+    worktree,
+    current,
+    open.map((file) => file.patch?.stamp ?? null),
+    (text) => createHash('sha256').update(text).digest('hex')
+  )
+  const complete = !!(
+    head &&
+    files &&
+    files.length === current.fileCount &&
+    !version.partialFingerprint &&
+    open.every(completePatch)
+  )
+  return { worktree, head, files, open, accepted, complete, ...version }
 }
 
 async function captureChat(

@@ -44,7 +44,10 @@ function selection(input: Decision, all: ReviewNote[]) {
 function matches(selection: ReviewSelection | undefined, code: ReturnSnapshot['code']) {
   if (!selection?.head) return !selection || !code?.head
   return (
-    code?.worktree === selection.worktree && code.head === selection.head && code.fingerprint === selection.fingerprint
+    code?.worktree === selection.worktree &&
+    code.head === selection.head &&
+    code.fingerprint === selection.fingerprint &&
+    code.partialFingerprint === selection.partialFingerprint
   )
 }
 
@@ -99,7 +102,11 @@ export async function decideTicket(
     prepared = archive.prepare({
       ...sources,
       confirmed: (input.confirmed ?? []).filter(
-        (index) => ticket.criteria[index]?.checked && sources.code?.head && !sources.code.open.length
+        (index) =>
+          ticket.criteria[index]?.checked &&
+          sources.code?.head &&
+          !sources.code.partialFingerprint &&
+          !sources.code.open.length
       ),
       evidence: localProofs(board, capture.data, path, sources.missing),
       ...saved,

@@ -12,10 +12,12 @@ import { reviewNotes } from './review-notes'
 import { decisionAction } from './review-write'
 
 export const confirmations = v.pipe(v.array(v.pipe(v.number(), v.safeInteger(), v.minValue(0))), v.maxLength(10000))
+const digest = v.optional(v.pipe(v.string(), v.regex(/^[a-f0-9]{64}$/)))
 export const reviewSelection = v.object({
   worktree: v.pipe(v.string(), v.nonEmpty(), v.maxLength(4096)),
   head: v.nullable(v.pipe(v.string(), v.maxLength(128))),
-  fingerprint: v.optional(v.pipe(v.string(), v.regex(/^[a-f0-9]{64}$/)))
+  fingerprint: digest,
+  partialFingerprint: digest
 })
 export type ReviewSelection = v.InferOutput<typeof reviewSelection>
 const openFile = v.object({
