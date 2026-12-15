@@ -1,3 +1,5 @@
+import { sid } from '@tests/fakes/session-id'
+import { readCheckPlan } from '@src/shared/workflow/check-plan'
 import { it, expect } from 'vitest'
 import { reviewOverview } from '@src/shared/workflow/review-overview'
 import { ticket } from '@tests/unit/builders'
@@ -28,4 +30,33 @@ it('stellt die Zusatzänderung als eigenen Befund vor', () => {
   expect(guidePoints(item, overview, head, [extra])).toContainEqual(
     expect.objectContaining({ title: extra.path, observed: extra.explanation })
   )
+})
+
+it('bestätigt kritische Workflows erst nach Lauf und unabhängiger Review', () => {
+  const point = {
+    ...criterion,
+    plan: readCheckPlan('critical · Prüfen · workflow:test@v1'),
+    evidence: [{ source: 'implementer' as const, kind: 'manuell' as const, text: 'Gesehen', commit: head }]
+  }
+  const subject = ticket({ criteria: [point] })
+  const independent = {
+    enabled: true,
+    head,
+    state: 'complete' as const,
+    report: {
+      sessionId: sid('00000000-0000-4000-8000-000000000001'),
+      revision: 'd'.repeat(64),
+      observations: ['Eingabe'],
+      unchecked: [],
+      verdict: { date: '2026-12-15', verdict: 'accept' as const, reason: 'OK' }
+    }
+  }
+  const checks = new Map([
+    [point, [{ source: 'automation' as const, outcome: 'passed' as const, runId: 'one', text: 'Test', commit: head }]]
+  ])
+  const key = (options: Parameters<typeof reviewOverview>[3]) =>
+    manualKey(reviewOverview(subject, stand, false, options).open[0]!, head)
+  expect(key({ independent })).toBeUndefined()
+  expect(key({ checks })).toBeUndefined()
+  expect(key({ checks, independent })).toBeTruthy()
 })

@@ -66,7 +66,7 @@ export function sealedReview(
   available: () => Promise<boolean>,
   lifetime: AbortSignal
 ): Review {
-  return async (input) => {
+  const execute: Review = async (input) => {
     const signal = AbortSignal.any([lifetime, input.signal])
     if (!print || !input.allowed() || signal.aborted) return denied
     const runtime = await inspectClaude(print, available, signal, true)
@@ -80,6 +80,13 @@ export function sealedReview(
       return await run(print, input, folder, signal)
     } finally {
       await rmdir(folder)
+    }
+  }
+  return async (input) => {
+    try {
+      return await execute(input)
+    } catch {
+      return { reason: 'unavailable' }
     }
   }
 }

@@ -1,4 +1,5 @@
 import type { AbsolutePath } from '../../../shared/brands'
+import type { IndependentState } from '../../../shared/workflow/independent-review'
 import type { QuickRequest } from '../../../shared/contract/workflow-review'
 import { isFullHash } from '../../../shared/git/history'
 import { changeSummary, ticketWorktrees } from '../../../shared/git/ticket-changes'
@@ -111,7 +112,7 @@ async function extrasClear(
   return true
 }
 
-function runsClear({ parts, board, ticket, input }: Verification) {
+function runsClear({ parts, board, ticket, input }: Verification, independent: IndependentState | undefined) {
   const data = createWorkflowRuns(parts.appData, board.environmentPath).list()
   if ('reason' in data || data.runs.some((run) => runningReview(run, ticket.path))) return false
   const rows = repetitions(
@@ -122,7 +123,7 @@ function runsClear({ parts, board, ticket, input }: Verification) {
     ticket,
     { head: input.head, uncommitted: [] },
     false,
-    repeatOptions(ticket, rows.values())
+    repeatOptions(ticket, rows.values(), { independent })
   )
   const ids = quickRuns(review.decision)
   return ids && ids.length === input.runs.length && ids.every((id, i) => input.runs[i] === id)
@@ -140,13 +141,12 @@ async function prerequisites(state: Verification) {
   return checkedAssignment(state)
 }
 
-async function checkedAssignment({ parts, board, ticket, input }: Verification) {
+async function checkedAssignment({ board, ticket }: Verification) {
   const environment = board.environmentPath
   const assignment = await board.state.assignments?.view(board.state, environment, board.config, ticket.path)
   if (!assignment?.original || !assignment.current || compareAssignment(assignment.original, assignment.current).length)
     return
-  const independent = await parts.automaticReview?.read(environment, ticket.path)
-  return independentClear(independent, input.head) ? assignment.original : undefined
+  return assignment.original
 }
 
 /** Die Oberfläche liefert nur den gesehenen Stand. Unmittelbar vor dem
@@ -163,9 +163,11 @@ async function verified(state: Verification, notes: Notes) {
 }
 
 async function outcomesClear(state: Verification) {
+  const independent = await state.parts.automaticReview?.read(state.board.environmentPath, state.ticket.path)
   return (
+    independentClear(independent, state.input.head) &&
     (await chatClear(state)) &&
-    !!runsClear(state) &&
+    !!runsClear(state, independent) &&
     !state.parts.reviewBusy?.(state.board.environmentPath, state.ticket.path)
   )
 }

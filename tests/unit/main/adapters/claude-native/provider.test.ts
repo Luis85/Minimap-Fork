@@ -412,3 +412,10 @@ it('nutzt die Endantwort ohne Teiltexte und unterscheidet Fehler von ungewissem 
   expect(finish({ permission_denials: [{}] })).toMatchObject({ kind: 'failed', reusable: false })
   expect(finish({ subtype: 'unexpected' })).toEqual({ kind: 'connection-lost' })
 })
+
+it('liefert bei abgebrochener CLI einen geschlossenen Fehlergrund', async () => {
+  const { run } = reviewSetup(async () => {
+    throw new Error('IO')
+  })
+  await expect(run()).resolves.toEqual({ reason: 'unavailable' })
+})

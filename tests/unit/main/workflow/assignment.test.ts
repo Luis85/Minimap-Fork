@@ -7,6 +7,7 @@ import fixture from '@fixtures/workflow/assignment.json'
 import { absolutePath } from '@src/shared/brands'
 import { readTicket } from '@src/shared/workflow/markdown'
 import { relativePath } from '@src/shared/workflow/paths'
+import { readCheckPlan } from '@src/shared/workflow/check-plan'
 import { compareAssignment } from '@src/shared/workflow/assignment'
 import { createAssignments } from '@src/main/workflow/assignment'
 import { memoryAppData } from '@tests/fakes/app-data'
@@ -87,4 +88,14 @@ it('datiert bei einem Altticket mit abgehakten Kriterien nichts zurück', async 
   const store = setup()
   await store.capture(root, root, changed)
   expect(store.read(root, entry)).toBeNull()
+})
+
+it('meldet eine abgeschwächte Prüfung und ordnet sie beim Umsortieren ihrem Kriterium zu', async () => {
+  const store = setup()
+  await store.capture(root, root, original)
+  const plan = readCheckPlan('critical · PIN · manual')!
+  const before = { ...store.read(root, entry)!, sources: [], plans: [plan, null] }
+  const after = { ...before, plans: [readCheckPlan('standard · PIN · workflow:test@v1')!, null] }
+  expect(compareAssignment(before, after)).toMatchObject([{ field: 'plan/Login', kind: 'changed' }])
+  expect(compareAssignment(before, { ...before, criteria: ['Logout', 'Login'], plans: [null, plan] })).toEqual([])
 })

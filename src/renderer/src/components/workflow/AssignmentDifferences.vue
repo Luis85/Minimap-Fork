@@ -7,7 +7,11 @@ defineProps<{ differences: ReturnType<typeof compareAssignment> }>()
 <template>
   <div v-for="(change, i) of differences" :key="i" class="difference">
     <strong>{{ t.workflow.review.difference[change.kind] }}</strong>
-    <span v-if="change.field.startsWith('source/') || change.field.startsWith('section/')">
+    <span
+      v-if="
+        change.field.startsWith('plan/') || change.field.startsWith('source/') || change.field.startsWith('section/')
+      "
+    >
       · {{ change.field.slice(change.field.indexOf('/') + 1) }}</span
     >
     <del v-if="change.before">{{ change.before }}</del>

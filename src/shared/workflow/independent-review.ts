@@ -15,3 +15,13 @@ export const independentState = v.object({
   report: v.nullable(independentReport)
 })
 export type IndependentState = v.InferOutput<typeof independentState>
+
+export function independentAccepted(state: IndependentState | undefined | null, head: string | null | undefined) {
+  return (
+    !!head &&
+    state?.state === 'complete' &&
+    state.head === head &&
+    state.report?.verdict.verdict === 'accept' &&
+    !state.report.unchecked.length
+  )
+}

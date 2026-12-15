@@ -92,6 +92,10 @@ export const review = {
   count: (n: number, m: number, k: number) => n + ' nachgewiesen, ' + m + ' gemeldet, ' + k + ' Klärungsbedarf',
   difference: { added: 'Ergänzt', removed: 'Entfernt', changed: 'Geändert', ambiguous: 'Zuordnung unklar' },
   reason: {
+    workflowRequired: 'Erfolgreicher Workflow fehlt',
+    independentReturn: 'Unabhängige Review empfiehlt Rückgabe',
+    independentRequired: 'Bestätigung durch unabhängige Review fehlt',
+    humanRequired: 'Menschliche Bestätigung fehlt',
     protection: 'Schutzverstoß',
     changedScope: 'Auftrag geändert',
     stale: 'Veraltete Belege',

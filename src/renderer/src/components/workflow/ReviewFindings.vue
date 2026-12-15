@@ -31,6 +31,8 @@ const targets = computed<Partial<Record<Group['reason'], keyof typeof visits | u
   () =>
     ({
       unknown: recheck.latest && !recheck.files ? 'showRecheck' : undefined,
+      independentReturn: 'showVerdict',
+      independentRequired: 'showVerdict',
       unassigned: extras.open.length ? 'inspectChanges' : undefined,
       changedScope: scope.value?.original ? 'compare' : undefined,
       question: questionTarget.value,

@@ -13,11 +13,12 @@ import { createWorkflowRuns } from '@src/main/workflows'
 
 const root = absolutePath('/test')
 const path = entryPath('.scratch/alpha/issues/02-test.md')
-const text =
+const template =
   '---\nstage: verify\n---\n# Test\n\n**Status:** ready-for-agent\n\n## Abnahmekriterien\n\n- [x] Farbe\n  - Prüfung: standard · Blau · workflow:check@v1\n'
 const head = 'b'.repeat(40)
 const worktree = '/tree'
-function setup() {
+function setup(depth = 'standard') {
+  const text = template.replace('standard', depth)
   const files = memoryFiles({ [path]: text })
   const { appData } = memoryAppData()
   const sender = fakePage(2)
@@ -127,7 +128,7 @@ it('verlangt den echten aktuellen Lauf und erlaubt die Rücknahme nur dem auslö
   expect(await route.call(workflow.undoQuick, saved.token, sender)).toMatchObject({
     ticket: { status: 'ready-for-agent' }
   })
-  expect(await files.readText(root, path)).toMatchObject({ text })
+  expect(await files.readText(root, path)).toMatchObject({ text: template })
 })
 it('verweigert den Wechsel der Fassung während der Freigabe und eine parallel gestartete Prüfung', async () => {
   const { route, request, finish, sender, files, details, info, parts } = setup()
@@ -136,7 +137,7 @@ it('verweigert den Wechsel der Fassung während der Freigabe und eine parallel g
   expect(await route.call(workflow.quickAccept, request, sender)).toEqual({ reason: 'confirm' })
   parts.reviewBusy = () => true
   expect(await route.call(workflow.quickAccept, request, sender)).toEqual({ reason: 'confirm' })
-  expect(await files.readText(root, path)).toMatchObject({ text })
+  expect(await files.readText(root, path)).toMatchObject({ text: template })
 })
 
 it('lässt ohne ursprünglichen Auftrag und bei ungeklärter Beanstandung den Dialog entscheiden', async () => {
@@ -159,4 +160,10 @@ it('lässt ohne ursprünglichen Auftrag und bei ungeklärter Beanstandung den Di
     sender
   )
   expect(await accept()).toEqual({ reason: 'confirm' })
+})
+
+it.each(['review', 'critical'])('verweigert die Schnellabnahme ohne unabhängiges Urteil bei %s', async (depth) => {
+  const { route, request, finish, sender } = setup(depth)
+  finish()
+  expect(await route.call(workflow.quickAccept, request, sender)).toEqual({ reason: 'confirm' })
 })
