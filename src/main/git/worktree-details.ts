@@ -51,13 +51,21 @@ async function mainFolderDetails(environmentPath: string, cli: GitCli): Promise<
  * Die offenen Dateien im Ordner des Worktrees; `null`, wenn Git nichts Lesbares
  * sagt. Fehlt der Ordner, startet kein `status` (Git scheiterte dort wie ein fehlendes Programm).
  */
-async function uncommittedIn(folder: string, { cli, files }: Pick<CleanUpSources, 'cli' | 'files'>) {
+export async function uncommittedIn(folder: string, { cli, files }: Pick<CleanUpSources, 'cli' | 'files'>) {
   if ((await files.kind(folder)) !== 'directory') return null
   return (await statusIn(folder, cli))?.files ?? null
 }
 
-/** Woran gemessen wird: die Basis und der Branch, ohne Branch der Commit; ohne eines von beiden nichts. */
-function rangeOf(base: string | null | undefined, entry: WorktreeEntry) {
+/**
+ * Woran gemessen wird: die Basis (wie beim Zustand die gemerkte, sonst der Branch
+ * des Hauptordners) und der Branch, ohne Branch der Commit; ohne eines von beiden nichts.
+ */
+export function rangeOf(
+  environmentPath: string,
+  { main, entry }: { main: WorktreeEntry | undefined; entry: WorktreeEntry },
+  memory: Pick<WorktreeMemory, 'recall'>
+) {
+  const base = memory.recall(environmentPath, entry.path, entry.branch).base ?? main?.branch
   const tip = entry.branch ?? entry.head
   return base && tip ? { base, tip } : undefined
 }
@@ -97,11 +105,10 @@ export async function worktreeDetails(
   if (path === null) return mainFolderDetails(environmentPath, cli)
   const found = await findWorktree(environmentPath, path, sources)
   if ('reason' in found) return { ok: false, reason: found.reason }
-  const { main, entry } = found
-  const base = memory.recall(environmentPath, entry.path, entry.branch).base ?? main?.branch
+  const { entry } = found
   const [uncommitted, range] = await Promise.all([
     uncommittedIn(entry.path, sources),
-    readRange(environmentPath, rangeOf(base, entry), cli)
+    readRange(environmentPath, rangeOf(environmentPath, found, memory), cli)
   ])
   return {
     ok: true,

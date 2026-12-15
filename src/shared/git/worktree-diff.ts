@@ -1,0 +1,43 @@
+/**
+ * Der Diff einer Datei aus der Ansicht eines Worktrees (worktree-management/30,
+ * ADR 0016): welche Datei gemeint ist, womit verglichen wird und was der
+ * Hauptprozess dazu sagt. Die Zeilen liest `diff-lines.ts`.
+ */
+import type { GitPatch } from './git-bar'
+import type { LineCount } from './working-changes'
+import type { UncommittedChange } from './worktree-details'
+
+/**
+ * Womit verglichen wird, zugleich die Liste, aus der die Datei stammt: `branch`
+ * der Branch seit der Abzweigung von der Basis („Geänderte Dateien“),
+ * `uncommitted` die Arbeitskopie gegen `HEAD` („Offene Änderungen“).
+ */
+export type WorktreeComparison = { kind: 'branch' } | { kind: 'uncommitted' }
+
+/** Eine Datei einer Liste der Ansicht. Den alten Pfad und die Art kennt nur der Hauptprozess, aus seiner eigenen Liste. */
+export interface WorktreeDiffTarget {
+  /** Der Worktree, wie Git ihn nennt; `null` der Hauptordner. */
+  worktree: string | null
+  comparison: WorktreeComparison
+  path: string
+}
+
+/**
+ * Warum es keinen Diff gibt: `unknown` kein Worktree der Umgebung, `unlisted`
+ * die Datei steht nicht (mehr) in der Liste, `unreadable` eine nicht verfolgte
+ * Datei ließ sich nicht lesen oder führt aus dem Worktree hinaus, `git` Git
+ * sagte nichts Lesbares.
+ */
+export const WORKTREE_DIFF_REASONS = ['unknown', 'unlisted', 'unreadable', 'git'] as const
+
+export type WorktreeDiffReason = (typeof WORKTREE_DIFF_REASONS)[number]
+
+export interface WorktreeDiff extends GitPatch {
+  change: UncommittedChange
+  /** Der alte Pfad bei einer Umbenennung, sonst `null`. */
+  from: string | null
+  /** Die Zeilen aus der Liste, auch wenn der Diff gekürzt ist; `null`, wenn die Liste keine nennt. */
+  lines: LineCount | null
+  /** Was verglichen wurde, beim Vergleich `branch`; die Spitze ohne Branch als Commit. */
+  range: { base: string; tip: string } | null
+}

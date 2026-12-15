@@ -16,7 +16,8 @@
  * Die Ansicht eines Worktrees (worktree-management/16) liest nur: `commitLog`,
  * `changedFiles`, dazu `countCommits` in beide Richtungen und `status`. Den
  * Squash-Merge erkennen `committedPaths` (über alles, `.`) und `sameContent`
- * (worktree-management/17). Die Git-Leiste (git/06, ADR 0022) liest nur, mit
+ * (worktree-management/17), den Diff einer Datei liest `fileDiff`
+ * (worktree-management/30). Die Git-Leiste (git/06, ADR 0022) liest nur, mit
  * den Befehlen aus `GitBarCli`; was sie bedeuten, entscheiden `history.ts`,
  * `commit-details.ts`, `working-changes.ts` und `diff-lines.ts`.
  */
@@ -83,6 +84,12 @@ export interface GitBarCli {
   remoteBranches(repo: string): Promise<GitRun>
 }
 
+/** Der Vergleich einer committeten Datei: der Branch (oder Commit) gegen seine Abzweigung von der Basis. */
+interface FileDiffRange {
+  base: string
+  branch: string
+}
+
 /** SHA-256 über den vollständigen Indexvergleich gegen den genannten Elternstand. */
 export interface ConfirmedIndex {
   branch: string
@@ -142,6 +149,14 @@ export interface GitCli extends GitWriteCommands, GitBarCli {
    * Abzweigung, nicht gegen den heutigen Stand der Basis.
    */
   changedFiles(repo: string, base: string, branch: string): Promise<GitRun>
+  /**
+   * Der Diff einer Datei aus der Ansicht eines Worktrees, nur lesend (worktree-management/30):
+   * `git --literal-pathspecs diff --no-color --no-ext-diff --no-textconv -M <base>...<branch> -- <paths…>`
+   * im Hauptordner, bei Umbenennung beide Pfade; mit `'HEAD'`
+   * `git --literal-pathspecs diff --no-color --no-ext-diff --no-textconv HEAD -- <path>`
+   * im Ordner `folder`, über den er etwas sagt. Ohne Pfad startet kein `git`.
+   */
+  fileDiff(folder: string, against: FileDiffRange | 'HEAD', paths: readonly string[]): Promise<GitRun>
   /** `git merge-base --is-ancestor -- <branch> <base>`: Exit 0, wenn die Basis den Branch enthält. */
   isMerged(repo: string, branch: string, base: string): Promise<GitRun>
   /**

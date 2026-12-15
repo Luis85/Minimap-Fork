@@ -34,6 +34,7 @@ interface WorktreeRouteParts {
     | 'show'
     | 'rootsOf'
     | 'details'
+    | 'diff'
     | 'fileIn'
     | 'fileForPreview'
     | 'cleanUpPreview'
@@ -116,6 +117,10 @@ export function routeGit(
     worktreeDetails: async ({ path }, sender) => {
       const environment = registry.environmentOf(sender)
       return environment ? worktrees.details(environment.path, path) : { ok: false, reason: 'unknown' }
+    },
+    worktreeDiff: async (target, sender) => {
+      const environment = registry.environmentOf(sender)
+      return environment ? worktrees.diff(environment.path, target) : { ok: false, reason: 'unknown' }
     },
     // Nur eine Datei in einem Worktree, den das Fenster kennt, die kein Programm startet; welcher Pfad, bestimmt der Hauptprozess.
     openWorktreeFile: async ({ path, file }, sender) => {

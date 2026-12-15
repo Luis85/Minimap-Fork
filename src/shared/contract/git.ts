@@ -14,6 +14,7 @@ import {
   WORKTREE_DETAILS_REASONS,
   type WorktreeDetails
 } from '../git/worktree-details'
+import { WORKTREE_DIFF_REASONS, type WorktreeDiff, type WorktreeDiffTarget } from '../git/worktree-diff'
 import { PREPARE_AGAIN_REASONS, type PrepareAgainAnswer } from '../git/worktree-preparation'
 import { filledEntry, filledPath, paneId, requestId, sessionId } from './values'
 import { event, message, none, nothing, request, schemaOf } from './define'
@@ -99,6 +100,29 @@ const details = schemaOf<WorktreeDetails>()(
         })
       )
     )
+  })
+)
+
+/** Welcher Diff: eine Datei aus einer Liste der Ansicht (worktree-management/30). */
+const diffTarget = schemaOf<WorktreeDiffTarget>()(
+  v.object({
+    worktree: v.nullable(filledPath),
+    comparison: v.variant('kind', [
+      v.object({ kind: v.literal('branch') }),
+      v.object({ kind: v.literal('uncommitted') })
+    ]),
+    path: filledPath
+  })
+)
+
+const diff = schemaOf<WorktreeDiff>()(
+  v.object({
+    patch: v.string(),
+    truncated: v.boolean(),
+    change: v.picklist(UNCOMMITTED_CHANGES),
+    from: filePaths.from,
+    lines: v.nullable(v.object({ added: lines, deleted: lines })),
+    range: v.nullable(v.object({ base: v.string(), tip: v.string() }))
   })
 )
 
@@ -196,6 +220,19 @@ export const git = {
     out: v.variant('ok', [
       v.object({ ok: v.literal(true), ...details.entries }),
       v.object({ ok: v.literal(false), reason: v.picklist(WORKTREE_DETAILS_REASONS) })
+    ]),
+    reads: true
+  }),
+  /**
+   * Der Diff einer Datei aus „Geänderte Dateien“ oder „Offene Änderungen“
+   * (worktree-management/30), nur lesend. Der Hauptprozess liest seine Liste
+   * frisch und nimmt nur Pfade daraus. Die Gründe: `WORKTREE_DIFF_REASONS`.
+   */
+  worktreeDiff: request('git.worktree-diff', {
+    in: diffTarget,
+    out: v.variant('ok', [
+      v.object({ ok: v.literal(true), ...diff.entries }),
+      v.object({ ok: v.literal(false), reason: v.picklist(WORKTREE_DIFF_REASONS) })
     ]),
     reads: true
   }),
