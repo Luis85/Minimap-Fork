@@ -29,3 +29,5 @@ Plan: [spec.md](../spec.md), Abschnitt „Neuordnung der Ansicht (Recherche und 
 ## Comments
 
 **2026-12-15:** Gebaut in Welle 3 (a58231386, 3fa5e236a, e51d6beaf), Prüfung am Ende. Der Hauptprozess liest seine Liste frisch und nimmt nur Pfade daraus an. Der Beobachter meldet nur geänderte Listen: Ändert sich nur der Inhalt einer schon geänderten Datei, lädt der offene Diff nicht neu. Der Test gegen Datei-Symlinks wird unter Windows übersprungen.
+
+**2026-12-15:** Vorgemerkte Umbenennungen vergleicht der Diff jetzt mit beiden Pfaden (1a1e25eb6, ADR 0016 angepasst).

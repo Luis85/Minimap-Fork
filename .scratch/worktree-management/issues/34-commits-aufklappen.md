@@ -23,3 +23,5 @@ Plan: [spec.md](../spec.md), Abschnitt „Neuordnung der Ansicht (Recherche und 
 - [ ] Unit-Tests für Leser, Adapter, Route und Komponente; ein E2E-Fall.
 
 ## Comments
+
+**2026-12-15:** Gebaut in Welle 4 (55ce9d165, 9d10468f0, 9630c1881), Prüfung am Ende. Der Hauptprozess prüft Hashes gegen die zuletzt gelesene Liste der Ansicht.
