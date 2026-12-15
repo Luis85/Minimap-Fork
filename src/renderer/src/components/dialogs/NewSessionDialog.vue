@@ -96,6 +96,8 @@ const preparing = ref(false)
 const created = ref(false)
 const canCreate = computed(() => !!worktreeInfo.value?.names && !!worktreeInfo.value?.base && !created.value)
 function chooseWorktree(path: string) {
+  // Die Wahl baut das Kind ab, bevor sein finally den Vorbereitungszustand zurückmelden kann.
+  preparing.value = false
   worktreeChoice.value = path
   created.value = true
 }

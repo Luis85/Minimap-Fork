@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 04: Eigene Prüfseite für die Abnahme
 
 **What to build:** Eine eigene Ticketansicht im Hauptbereich zeigt Auftrag, priorisierte Befunde und den Worktree-Diff. Sie nutzt das Prüfmodell aus 27 und den Urteil-Leser aus 06.
@@ -33,3 +37,4 @@ Plan: [Prüfen und Abnehmen](../spec.md), Q11, Q14, Q23, Q26, Q28, Q36, Q49, Q53
 - 2026-12-15 · Die weiteren Bedienwege werden in eigenen Tickets angebunden. Der Übergabeplan ordnet jeder Erweiterung ihre Kriterien zu.
 
 - 2026-12-15 · Übergabe an den Autopilot nach Nutzerfreigabe. Die Blocker gelten bis zum Abschluss im Hauptordner.
+- 2026-12-15 · 220302f7d, c14e2edd5, caf51692b · gebaut in Welle 6, Prüfung am Ende.

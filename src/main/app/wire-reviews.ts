@@ -1,0 +1,68 @@
+import { workflow } from '../../shared/contract/workflow'
+import type { Worktrees } from '../git'
+import type { NativeSessions } from '../sessions'
+import { workflowConfigOf, type Board } from '../workflow'
+import { publish } from '../page/publish'
+import type { AppData } from '../ports/app-data'
+import type { WindowRegistry } from '../ports/window-registry'
+import type { Logger } from '../ports/logger'
+import type { EnvironmentFiles } from '../ports/environment-files'
+import { createAutomaticReview } from './automatic-review'
+import { reviewMaterial } from './review-material'
+
+interface Parts {
+  board: Board
+  appData: AppData
+  files: EnvironmentFiles
+  registry: WindowRegistry
+  worktrees: Worktrees
+  nativeSessions: NativeSessions
+  log: Logger
+}
+
+export function wireReviews(parts: Parts) {
+  const { board, worktrees, appData, nativeSessions, registry, log } = parts
+  const service = createAutomaticReview({
+    appData,
+    review: nativeSessions.review,
+    async material(root, item) {
+      const original = board.state.assignments?.read(root, item.path)
+      if (!original) return
+      const path = item.worktree ?? (await worktrees.ticketWorktree(root, item.path))
+      if (typeof path !== 'string') return
+      return reviewMaterial(root, { ...item, worktree: path }, original, worktrees)
+    },
+    notify(root, path) {
+      for (const { page, environment } of registry.environmentPages()) {
+        if (environment.path === root) publish(page, workflow.independentReviewChanged, path)
+      }
+    }
+  })
+  const boardWatch = board.watch.onSnapshot((root, page, snapshot) => {
+    if (snapshot.problem) return
+    void board.state
+      .serially('review:' + root, async () => {
+        const config = await workflowConfigOf(parts, root)
+        if (config.root !== snapshot.root || registry.environmentOf(page)?.path !== root) return
+        // Das Warten auf ein Urteil darf neuere Ticketfassungen nicht zurückhalten.
+        void service.observe(root, snapshot.tickets, config).catch((error) => log.error('Review beobachten', error))
+      })
+      .catch((error) => log.error('Review-Konfiguration lesen', error))
+  })
+  const trees = worktrees.onViewsChanged((path) => {
+    for (const { environment } of registry.environmentPages()) {
+      if (environment.path === path) {
+        service.recheck(environment.path)
+        break
+      }
+    }
+  })
+  return {
+    ...service,
+    dispose() {
+      boardWatch.dispose()
+      trees.dispose()
+      service.dispose()
+    }
+  }
+}
