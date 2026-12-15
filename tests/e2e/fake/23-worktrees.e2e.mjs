@@ -198,11 +198,14 @@ nordlicht(({ openProject }) => {
       await expect(find('.worktree-files .path', details)).toHaveText('src/karte.ts')
       await expect(find('.worktree-files .word', details)).toHaveText('geändert')
       await expect(find('.worktree-files .empty', details)).toHaveText('Keine Änderungen')
-      // Der Kopf: Commit, Abstand zur Basis und Ordner.
-      const facts = find('.worktree-facts')
-      await expect(find('.head', facts)).toHaveText('bbbbbbbb')
-      await expect(facts).toHaveText(/1 Commit zurück/)
-      await expect(find('.folder', facts)).toHaveText(gitPath(worktree))
+      // Der Kopf: Faktenwörter, kein Schritt, leise die Werkzeuge; ohne Commit und Ordner (worktree-management/28).
+      const top = find('.worktree-top')
+      await expect(find('.meta', top)).toHaveText(
+        /2 Commits voraus[^]*1 Commit zurück[^]*minimap\/board\/12-karte[^]*main/
+      )
+      await expect(find('.button.primary', top)).not.toBeAttached()
+      await expect(find('//button[normalize-space(.)="Pfad kopieren"]', find('.tools', top))).toBeVisible()
+      await expect(find('.worktree-facts', top)).not.toBeAttached()
     })
 
     test('„Zusammenführen …“ startet die Vorlage „Worktree zusammenführen“ im Worktree (worktree-management/10)', async () => {
