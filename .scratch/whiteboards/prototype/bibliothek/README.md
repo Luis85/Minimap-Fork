@@ -1,6 +1,12 @@
-# Whiteboards · Runde 6
+# Whiteboards · Runde 7
 
 [Clickdummy öffnen](clickdummy.html) oder die Datei im Desktop-Browser öffnen. Keine Installation. Der Rahmen übernimmt die Ribbon-Anordnung aus PR 65 und die Stile aus Minimap. Nur Whiteboards ist aktiv. Die Beispiele sind erfunden. Neu laden verwirft Änderungen. Nur der Aufklappzustand der Gruppen bleibt lokal gemerkt.
+
+## Editor
+
+[Release planen öffnen](clickdummy.html#editor). Karten an der Kopfzeile ziehen und mit ◉ die Farbe wechseln. Für einen Pfeil zuerst Start und dann Ziel anklicken. Den Stift zum Zeichnen einschalten und durch erneutes Anklicken ausschalten. Mit ↶ die letzte Änderung zurücknehmen.
+
+Über „Verknüpfen“ eine Quelle auswählen. Eine verknüpfte Karte anklicken und eine Änderung simulieren. Unter „Agent“ Karten und Auftrag wählen. Die Vorschau abbrechen oder als Haftnotiz übernehmen.
 
 ## Rundgang
 
@@ -26,4 +32,4 @@ Zum Vergleich in [Produkt](clickdummy.html#group=0) ist „Onboarding“ angehef
 
 ## Grenzen der Simulation
 
-Der Editor zeigt bearbeitbare Textkarten. Die Verbindungen der Miniaturen sind illustrativ. Der Entwurf liest und schreibt keine Projektdateien. Archiv, eine Gruppe pro Board, unangeheftete Boards nach einem Gruppenwechsel und Vorlagen als unabhängige Kopien sind Vorschläge. Beim Verschieben rückt die Kachel in der gemeinsamen Reihenfolge an die Zielposition. Die Sortierung gilt innerhalb des jeweiligen Abschnitts.
+Die Zeichenfläche ist begrenzt, Rahmen sind visuell und die Miniaturen vereinfacht. Quellen und ihre Aktualisierung sind Beispiele. Die Agentenvorschau verwendet feste Textregeln. Es wird keine Session gestartet. Der Entwurf liest und schreibt keine Projektdateien. Archiv, eine Gruppe pro Board, unangeheftete Boards nach einem Gruppenwechsel und Vorlagen als unabhängige Kopien sind Vorschläge. Beim Verschieben rückt die Kachel in der Reihenfolge der aktuellen Ansicht an die Zielposition. Die Sortierung gilt innerhalb des jeweiligen Abschnitts.

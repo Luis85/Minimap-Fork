@@ -11,6 +11,11 @@ epic: "whiteboards"
 1. Whiteboards bauen auf der bestehenden [Canvas-Spezifikation](../../docs/superpowers/specs/2026-12-04-canvas-design.md), dem [Plan](../../docs/superpowers/plans/2026-12-04-canvas.md) und [ADR 0009](../../docs/adr/0009-vue-flow-fuer-canvas.md) auf.
 2. [Bibliothek](../whiteboards/spec.md) und Explorer öffnen dieselbe Datei. Eine Gruppe der Bibliothek ist keine Gruppe von Knoten.
 3. Neue Whiteboards entstehen im ausgewählten Speicherbereich. Bestehende Canvas-Dateien der Umgebung bleiben am ursprünglichen Ort und sind über „Projekt“ erreichbar.
+4. Der Editor wird ein visueller Arbeitsbereich mit Freihandzeichnung, Formen, Haftnotizen, Pfeilen, Farben und Rahmen. Tickets, Sessions, Markdown, Dateien und Bilder erhalten verknüpfte Vorschauen. Agenten können bei der Arbeit am Board helfen.
+
+## Im Entwurf zu prüfen
+
+Der Clickdummy zeigt eine explizite Kartenauswahl und eine Vorschau vor der Übernahme. Offen sind der Umfang der Agentenrechte, das Verhalten von Rahmen beim Verschieben und die abwärtskompatible Ablage zusätzlicher Zeichenelemente.
 
 ## Bestand und Abgrenzung
 
@@ -32,5 +37,8 @@ Die gemeinsame Bedienung wird wiederverwendet. BPMN, Ausführung und Überwachun
 
 - [01 · Bestehende Canvas öffnen](issues/01-bestand.md)
 - [02 · Leeres Whiteboard erstellen](issues/02-erstellen.md)
+- [03 · Zeichnen und strukturieren](issues/03-zeichnen.md)
+- [04 · Minimap-Inhalte verknüpfen](issues/04-verknuepfungen.md)
+- [05 · Mit einem Agenten am Whiteboard arbeiten](issues/05-agent.md)
 
-[Gemeinsamer Clickdummy](../whiteboards/prototype/bibliothek/clickdummy.html)
+[Editor im Clickdummy](../whiteboards/prototype/bibliothek/clickdummy.html#editor)

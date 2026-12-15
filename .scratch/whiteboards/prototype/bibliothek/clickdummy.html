@@ -1560,8 +1560,27 @@ dialog.modal-dialog{width:min(430px,95vw);padding:22px;overflow:auto}
 dialog h2{font-size:19px;overflow-wrap:anywhere;margin-bottom:12px}
 dialog button.item{display:block;text-align:left;width:100%}
 footer{margin-top:20px}
-.wall{position:relative;min-height:100%;min-width:580px;overflow:auto}
-.note{position:absolute;width:170px;height:95px;resize:none;padding:12px;background:var(--surface);border:1px solid var(--muted)}
+.tools{display:flex;align-items:center;flex-wrap:wrap;gap:3px;margin-top:8px;padding:3px;background:var(--sidebar);border:1px solid var(--line);border-radius:var(--radius-m)}
+.tools button{font-size:13px}
+.wall{position:relative;min-width:1200px;min-height:1000px;touch-action:none}
+.paths{position:absolute;inset:0;pointer-events:none}
+.paths g{stroke:var(--muted);stroke-width:2;fill:none;stroke-linecap:round}
+.node{position:absolute;width:188px;height:108px;display:flex;flex-direction:column;border:1px solid var(--ink);border-radius:var(--radius-m);background:var(--surface);overflow:hidden}
+.handle{display:flex;align-items:center;cursor:grab;color:var(--ink);font-size:12px;padding-left:8px;user-select:none}
+.handle span{flex:1}
+.handle button{padding:4px 8px}
+.node .note,.ref{width:100%;flex:1;min-height:0;resize:none;padding:6px 10px;color:var(--text);background:transparent;border:none;outline-offset:-2px}
+.ref{display:grid;text-align:left;font-size:12px}
+.sticky{background:color-mix(in srgb,var(--ink) 18%,var(--surface))}
+.shape{border-radius:38px;padding:3px 14px}
+.shape textarea{text-align:center}
+.frame{width:450px;height:260px;background:transparent;border:2px dashed var(--ink);overflow:visible}
+.frame .note{flex:none;height:38px;min-height:34px}
+.node:not(.frame){z-index:1}
+.edge .node,.pen{cursor:crosshair}
+.edge .node>*,.pen .node{pointer-events:none}
+.picked{outline:2px solid var(--accent)}
+.choice{display:flex;align-items:center;overflow-wrap:anywhere}
 #query{width:min(300px,100%);margin-top:10px}
 .body>h3:first-child{margin-top:6px}
 .empty{padding:64px 10px;text-align:center;color:var(--muted)}
@@ -1582,7 +1601,9 @@ const dlg = $('dialog')
 const spaces = new Map()
 const labels = { project: 'Projekt', personal: 'Persönlich' }
 const locations = { project: '.minimap/whiteboards/', personal: 'Minimap-Profil/Whiteboards/' }
-let S, key, profile = 'Ich'
+let S,
+  key,
+  profile = 'Ich'
 function spaceId(space) {
   return space === 'personal' ? space + profile : space
 }
@@ -1590,20 +1611,30 @@ function changeProfile() {
   const view = S.space
   const project = spaces.get('project')
   const local = ['pins', 'orders', 'log', 'fold', 'collapsed']
-  project.profiles.set(profile, Object.fromEntries(local.map(k => [k, project[k]])))
+  project.profiles.set(profile, Object.fromEntries(local.map((k) => [k, project[k]])))
   profile = profile === 'Ich' ? 'Alex' : 'Ich'
   switchSpace('personal')
   switchSpace('project')
-  Object.assign(project, project.profiles.get(profile) ?? {
-    pins: new Map([['all', new Set([4])]]),
-    orders: new Map(),
-    log: [],
-    fold: localStorage.getItem(key) === '1',
-    collapsed: new Set(localStorage.getItem(key + '.tree')?.split(',').filter(Boolean).map(Number) ?? []),
-  })
+  Object.assign(
+    project,
+    project.profiles.get(profile) ?? {
+      pins: new Map([['all', new Set([4])]]),
+      orders: new Map(),
+      log: [],
+      fold: localStorage.getItem(key) === '1',
+      collapsed: new Set(
+        localStorage
+          .getItem(key + '.tree')
+          ?.split(',')
+          .filter(Boolean)
+          .map(Number) ?? [],
+      ),
+    },
+  )
   project.profiles.delete(profile)
   project.query = ''
   project.open = 0
+  project.editor = null
   switchSpace(view)
 }
 function preferences() {
@@ -1621,10 +1652,13 @@ function switchSpace(space) {
   S.drag = 0
 }
 function picker() {
-  return '<div class="segmented" role="group" aria-label="Speicherbereich">' +
-    Object.entries(labels).map(([id, name]) =>
-      btn(name, 'space:' + id, '', 'aria-pressed="' + (S.space === id) + '"')
-    ).join('') + '</div>'
+  return (
+    '<div class="segmented" role="group" aria-label="Speicherbereich">' +
+    Object.entries(labels)
+      .map(([id, name]) => btn(name, 'space:' + id, '', 'aria-pressed="' + (S.space === id) + '"'))
+      .join('') +
+    '</div>'
+  )
 }
 const paths = [
   'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
@@ -1643,10 +1677,18 @@ function btn(name, action, cl = '', attrs = '') {
 function seed(mode = '') {
   Object.assign(S, {
     mode,
+    editor: null,
+    updates: {},
     group: 'all',
     groups: ['Produkt', 'Entwicklung', 'Workshops', 'Ideen', 'Konzeption', 'Recherche'],
     parents: [-1, -1, -1, -1, 0, 4],
-    collapsed: new Set(localStorage.getItem(key + '.tree')?.split(',').filter(Boolean).map(Number) ?? []),
+    collapsed: new Set(
+      localStorage
+        .getItem(key + '.tree')
+        ?.split(',')
+        .filter(Boolean)
+        .map(Number) ?? [],
+    ),
     items: [],
     profiles: new Map(),
     orders: new Map(),
@@ -1695,16 +1737,45 @@ function seed(mode = '') {
   }
   if (S.space === 'personal') {
     S.groups = ['Planung', 'Lernen', 'Skizzen', 'Später', 'Ziele', 'Quartal']
-    const personal = ['Meine Woche', 'Lernziele', 'Leseliste', 'Notizen', 'Bilderwand', 'Einfälle', 'Tagesplan', 'Mindmap', 'Lernkarte']
+    const personal = [
+      'Meine Woche',
+      'Lernziele',
+      'Leseliste',
+      'Notizen',
+      'Bilderwand',
+      'Einfälle',
+      'Tagesplan',
+      'Mindmap',
+      'Lernkarte',
+    ]
     S.items.forEach((item, i) => {
       item.name = personal[i]
-      item.notes = ['Heute', 'Morgen', 'Später'].map((text,k) => ({text, ...position(item.layout,k)}))
+      item.notes = ['Heute', 'Morgen', 'Später'].map((text, k) => ({
+        text,
+        ...position(item.layout, k),
+      }))
     })
   }
   if (S.space === 'personal' && profile === 'Alex' && !mode) {
     S.items = []
     S.groups = []
     S.parents = []
+  }
+  if (S.space === 'project') {
+    const b = S.items[0]
+    b.notes = [
+      { kind: 'link', ref: 0, text: 'Whiteboards #04', x: 3, y: 7 },
+      { kind: 'link', ref: 1, text: 'Navigation prüfen', x: 31, y: 7 },
+      { kind: 'link', ref: 2, text: 'README.md', x: 59, y: 7 },
+      { kind: 'sticky', color: 4, text: 'Welche Gruppen teilen wir im Team?', x: 3, y: 35 },
+      { kind: 'shape', color: 2, text: 'Review', x: 31, y: 35 },
+    ]
+    b.edges = [
+      [0, 1],
+      [1, 2],
+      [3, 4],
+      [1, 4],
+    ]
   }
   if (mode === 'stress')
     for (let i = 0; i < 42; i++)
@@ -1717,7 +1788,6 @@ function seed(mode = '') {
             : 'Plattformübergreifende Whiteboard-Bibliothek und Projektorganisation für verteilte Teams ') +
           (i + 1),
         group: i % 3,
-
       })
   S.pins.set('all', new Set([1, 2]))
   S.pins.set('0', new Set([3]))
@@ -1784,32 +1854,44 @@ function changeGroup(x, group) {
   for (const prefs of preferences()) {
     prefs.pins.get(old)?.delete(x.id)
     const order = prefs.orders.get(old)
-    if (order) prefs.orders.set(old, order.filter(id => id !== x.id))
+    if (order)
+      prefs.orders.set(
+        old,
+        order.filter((id) => id !== x.id),
+      )
   }
   x.group = group
 }
 function visible() {
   const order = S.orders.get(S.group) ?? []
   const rank = new Map(order.map((id, i) => [id, i]))
-  return list().sort((a, b) => (rank.get(a.id) ?? Infinity) - (rank.get(b.id) ?? Infinity)).filter((x) => x.name.toLowerCase().includes(S.query.toLowerCase()))
+  return list()
+    .sort((a, b) => (rank.get(a.id) ?? Infinity) - (rank.get(b.id) ?? Infinity))
+    .filter((x) => x.name.toLowerCase().includes(S.query.toLowerCase()))
 }
 function preview(x) {
   if (x.missing) return '<span class="preview paper empty">Datei fehlt</span>'
-  const nodes = x.notes.slice(0, 8),
+  const nodes = graph(x).notes.slice(0, 8),
     coords = nodes.map((n) => [n.x * 3.4 + 47, n.y * 1.65 + 21])
   return (
     '<svg class="preview paper" aria-hidden="true" viewBox="0 0 340 165">' +
-    coords
-      .map(([a, b], k) =>
-        k && x.layout !== 1
-          ? '<path d="M' +
-            coords[k - 1].join(' ') +
-            ' L' +
-            a +
-            ' ' +
-            b +
-            '" stroke="var(--muted)" stroke-width="2"/>'
-          : '',
+    x.edges
+      .filter(([i, j]) => coords[i] && coords[j])
+      .map(
+        ([i, j]) =>
+          '<path d="M' +
+          coords[i].join(' ') +
+          ' L' +
+          coords[j].join(' ') +
+          '" stroke="var(--muted)" stroke-width="2"/>',
+      )
+      .join('') +
+    x.lines
+      .map(
+        (line) =>
+          '<polyline points="' +
+          line.join(' ') +
+          '" transform="scale(.34 .26)" stroke="var(--muted)" stroke-width="4" fill="none"/>',
       )
       .join('') +
     nodes
@@ -1892,30 +1974,56 @@ function pathTo(id, space = S) {
   return path
 }
 function groupName(id, space = S) {
-  return pathTo(id, space).map(i => space.groups[i]).join(' / ')
+  return pathTo(id, space)
+    .map((i) => space.groups[i])
+    .join(' / ')
 }
 function children(parent) {
-  return S.parents.flatMap((p, i) => p === parent && S.groups[i] ? [i] : [])
+  return S.parents.flatMap((p, i) => (p === parent && S.groups[i] ? [i] : []))
 }
 function rememberTree() {
   localStorage.setItem(key + '.tree', [...S.collapsed].join(','))
 }
 function reveal(id) {
-  for (const i of pathTo(id).slice(0,-1)) S.collapsed.delete(i)
+  for (const i of pathTo(id).slice(0, -1)) S.collapsed.delete(i)
   rememberTree()
 }
 function tree(parent = -1, depth = 0) {
-  return children(parent).map(i => {
-    const open = !S.collapsed.has(i)
-    const toggle = children(i).length
-      ? btn(open ? '⌄' : '›', 'toggle:' + i, 'toggle', 'aria-expanded="' + open + '" aria-label="' + esc(S.groups[i]) + (open ? ' einklappen' : ' ausklappen') + '"')
-      : '<span class="toggle"></span>'
-    return '<div class="branch" style="--depth:' + depth + '">' + toggle + nav(i, S.groups[i]) + '</div>' + (open ? tree(i, depth + 1) : '')
-  }).join('')
+  return children(parent)
+    .map((i) => {
+      const open = !S.collapsed.has(i)
+      const toggle = children(i).length
+        ? btn(
+            open ? '⌄' : '›',
+            'toggle:' + i,
+            'toggle',
+            'aria-expanded="' +
+              open +
+              '" aria-label="' +
+              esc(S.groups[i]) +
+              (open ? ' einklappen' : ' ausklappen') +
+              '"',
+          )
+        : '<span class="toggle"></span>'
+      return (
+        '<div class="branch" style="--depth:' +
+        depth +
+        '">' +
+        toggle +
+        nav(i, S.groups[i]) +
+        '</div>' +
+        (open ? tree(i, depth + 1) : '')
+      )
+    })
+    .join('')
 }
 function crumbs() {
-  const ancestors = pathTo(S.group).slice(0,-1)
-  return ancestors.length ? '<div class="crumbs">' + ancestors.map(i => btn(esc(S.groups[i]), 'group:' + i) + ' / ').join('') + '</div>' : ''
+  const ancestors = pathTo(S.group).slice(0, -1)
+  return ancestors.length
+    ? '<div class="crumbs">' +
+        ancestors.map((i) => btn(esc(S.groups[i]), 'group:' + i) + ' / ').join('') +
+        '</div>'
+    : ''
 }
 function nav(g, label) {
   return btn(
@@ -1925,12 +2033,332 @@ function nav(g, label) {
     'title="' + esc(groupName(g) || label) + '"',
   )
 }
+const tools = {
+  text: 'Text',
+  sticky: 'Haftnotiz',
+  shape: 'Form',
+  frame: 'Rahmen',
+  pen: 'Stift',
+  edge: 'Pfeil',
+  link: 'Verknüpfen',
+  agent: 'Agent',
+}
+const references = [
+  ['Ticket', 'Whiteboards #04', 'Gruppen verwalten', 'Offen', 'In Prüfung'],
+  ['Session', 'Navigation prüfen', 'Ribbon und Seitenleiste', 'Läuft', 'Abgeschlossen'],
+  ['Markdown', 'README.md', 'Installation und erste Schritte', 'Entwurf', 'Aktualisiert'],
+  ['Datei', 'workflow.json', 'Spalten und Epics', 'Gespeichert', 'Geändert'],
+  ['Bild', 'Entwurf.svg', 'Navigation', 'Version 1', 'Version 2'],
+]
+const inks = ['--muted', '--stage-teal', '--stage-violet', '--stage-orchid', '--stage-moss']
+function graph(b) {
+  b.edges ??= b.layout === 1 ? [] : b.notes.slice(1).map((_, i) => [i, i + 1])
+  b.lines ??= []
+  return b
+}
+function viewState(b) {
+  if (S.editor?.board !== b) {
+    const available = innerWidth - (innerWidth <= 850 ? 100 : 365)
+    const extent = Math.max(740, ...b.notes.map(n => n.x * 9 + 200))
+    const zoom = Math.min(1, Math.max(0.5, Math.floor(available / extent * 10) / 10))
+    S.editor = { board: b, mode: '', source: null, zoom, undo: [] }
+  }
+  return S.editor
+}
+function historyPoint(b) {
+  const v = viewState(b)
+  v.undo.push(structuredClone({ notes: b.notes, edges: b.edges, lines: b.lines }))
+  if (v.undo.length > 30) v.undo.shift()
+}
+function liveText(n) {
+  if (n.ref == null) return n.text
+  const r = references[n.ref]
+  return r[1] + ' · ' + r[S.updates?.[n.ref] ? 4 : 3]
+}
+function lines(b) {
+  return (
+    b.edges
+      .map(([a, z]) => {
+        const f = b.notes[a],
+          t = b.notes[z]
+        const dx = (t.x - f.x) * 9,
+          dy = (t.y - f.y) * 6
+        const ratio = Math.max(Math.abs(dx) / 98, Math.abs(dy) / 60, 1)
+        return (
+          '<line x1="' +
+          (f.x * 9 + 94) +
+          '" y1="' +
+          (f.y * 6 + 54) +
+          '" x2="' +
+          (t.x * 9 + 94 - dx / ratio) +
+          '" y2="' +
+          (t.y * 6 + 54 - dy / ratio) +
+          '" marker-end="url(#arrow)"/>'
+        )
+      })
+      .join('') + b.lines.map((line) => '<polyline points="' + line.join(' ') + '"/>').join('')
+  )
+}
+function refBody(n) {
+  const [kind, name, detail] = references[n.ref]
+  const image =
+    kind === 'Bild'
+      ? '<svg width="140" height="32" aria-hidden="true"><rect width="140" height="30" fill="var(--selected)"/><rect x="5" y="5" width="' +
+        (S.updates?.[4] ? 55 : 28) +
+        '" height="20" fill="var(--muted)"/></svg>'
+      : ''
+  return (
+    '<button class="ref" data-a="source:' +
+    n.ref +
+    '"><b>' +
+    esc(name) +
+    '</b>' +
+    (image || esc(detail)) +
+    '<small>' +
+    references[n.ref][S.updates?.[n.ref] ? 4 : 3] +
+    '</small></button>'
+  )
+}
+function nodeCard(n, i, v) {
+  const kind = n.kind || 'text'
+  const head = n.ref != null ? references[n.ref][0] : tools[kind]
+  return (
+    '<div class="node ' +
+    kind +
+    (v.source === i ? ' picked' : '') +
+    '" data-index="' +
+    i +
+    '" style="left:' +
+    n.x * 9 +
+    'px;top:' +
+    n.y * 6 +
+    'px;--ink:var(' +
+    inks[n.color || 0] +
+    ')">' +
+    '<div class="handle"><span>⠿ ' +
+    head +
+    '</span>' +
+    btn('◉', 'color:' + i, '', 'aria-label="Farbe wechseln"') +
+    btn('×', 'drop:' + i, '', 'aria-label="Entfernen"') +
+    '</div>' +
+    (n.ref != null
+      ? refBody(n)
+      : '<textarea class="note" aria-label="Karte ' +
+        (i + 1) +
+        '" data-k="' +
+        i +
+        '" placeholder="Text">' +
+        esc(n.text) +
+        '</textarea>') +
+    '</div>'
+  )
+}
+function toolbar(b) {
+  const v = viewState(b)
+  return (
+    '<div class="tools" role="group" aria-label="Werkzeuge">' +
+    Object.entries(tools)
+      .map(([id, label]) =>
+        btn(
+          label,
+          'tool:' + id,
+          v.mode === id ? 'active' : '',
+          'aria-pressed="' + (v.mode === id) + '"',
+        ),
+      )
+      .join('') +
+    btn('↶', 'undo', '', 'aria-label="Rückgängig" ' + (v.undo.length ? '' : 'disabled')) +
+    btn('−', 'zoom:-1', '', 'aria-label="Verkleinern"') +
+    '<small>' +
+    Math.round(v.zoom * 100) +
+    ' %</small>' +
+    btn('＋', 'zoom:1', '', 'aria-label="Vergrößern"') +
+    (v.mode === 'edge'
+      ? '<small>' + (v.source == null ? 'Start wählen' : 'Ziel wählen') + '</small>'
+      : '') +
+    '</div>'
+  )
+}
+function editor(b) {
+  graph(b)
+  const v = viewState(b)
+  return (
+    '<div class="wall paper ' +
+    v.mode +
+    '" style="height:' +
+    Math.max(1000, ...b.notes.map((n) => n.y * 6 + 300)) +
+    'px;zoom:' +
+    v.zoom +
+    '"><svg class="paths" width="100%" height="100%"><defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="var(--muted)"/></marker></defs><g>' +
+    lines(b) +
+    '</g></svg>' +
+    b.notes.map((n, i) => nodeCard(n, i, v)).join('') +
+    '</div>'
+  )
+}
+function refresh(b, index) {
+  const body = $('.body'),
+    left = body.scrollLeft,
+    top = body.scrollTop
+  render()
+  $('.body').scrollTo(left, top)
+  if (index != null) {
+    const node = $('[data-index="' + index + '"]')
+    node.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    node.querySelector('textarea')?.focus()
+  }
+}
+function addCard(b, kind, text = '', ref = null) {
+  historyPoint(b)
+  let k = 0
+  const pos = (i) => ({ x: 3 + (i % 3) * 29, y: 4 + Math.floor(i / 3) * 23 })
+  while (b.notes.some((n) => Math.abs(n.x - pos(k).x) < 22 && Math.abs(n.y - pos(k).y) < 19)) k++
+  b.notes.push({ ...pos(k), kind, text, ref, color: kind === 'sticky' ? 4 : 0 })
+  dlg.close()
+  refresh(b, b.notes.length - 1)
+}
+function toolAction(action, id) {
+  const b = graph(find(S.open)),
+    v = viewState(b),
+    i = +id
+  if (action === 'source') {
+    const r = references[i]
+    return modal(
+      r[1],
+      '<p>' + r[2] + '</p><p>' + r[S.updates?.[i] ? 4 : 3] + '</p>',
+      'Änderung simulieren',
+      () => {
+        S.updates ??= {}
+        S.updates[i] = !S.updates[i]
+        dlg.close()
+        refresh(b)
+      },
+    )
+  }
+  if (action === 'attach') return addCard(b, 'link', references[i][1], i)
+  if (action === 'zoom') v.zoom = Math.min(2, Math.max(0.5, v.zoom + i * 0.1))
+  if (action === 'undo' && v.undo.length) Object.assign(b, v.undo.pop())
+  if (action === 'color') {
+    historyPoint(b)
+    b.notes[i].color = ((b.notes[i].color || 0) + 1) % inks.length
+  }
+  if (action === 'drop') {
+    historyPoint(b)
+    b.notes.splice(i, 1)
+    b.edges = b.edges
+      .filter((pair) => !pair.includes(i))
+      .map((pair) => pair.map((k) => (k > i ? k - 1 : k)))
+  }
+  const previous = v.mode
+  v.mode = ''
+  v.source = null
+  if (action === 'tool') {
+    if (previous && ['link','agent'].includes(id)) refresh(b)
+    if (id === 'link')
+      return modal(
+        'Mit Minimap verknüpfen',
+        references
+          .map(([kind, name], k) =>
+            btn(kind + ' · ' + name, 'attach:' + k, 'item', 'type="button"'),
+          )
+          .join(''),
+      )
+    if (id === 'agent') {
+      if (!b.notes.length) return modal('Agent · Simulation', '<p>Keine Karten vorhanden</p>')
+      return modal(
+        'Agent · Simulation',
+        b.notes
+          .map(
+            (n, k) =>
+              '<label class="choice"><input type="checkbox" name="cards" value="' +
+              k +
+              '" ' +
+              (k === 0 ? 'checked' : '') +
+              '>' +
+              esc(liveText(n) || 'Karte ' + (k + 1)) +
+              '</label>',
+          )
+          .join('') +
+          '<label>Auftrag<select name="task"><option>Zusammenfassen</option><option>Offene Fragen sammeln</option></select></label>',
+        'Vorschau',
+        (f) => {
+          const cards = f.getAll('cards').map((k) => liveText(b.notes[k]) || 'Karte ' + (+k + 1))
+          if (!cards.length)
+            return modal('Keine Karte ausgewählt', '', 'Zur Auswahl', () =>
+              toolAction('tool', 'agent'),
+            )
+          const proposal =
+            f.get('task') === 'Zusammenfassen'
+              ? 'Überblick: ' + cards.join(' · ')
+              : cards.map((c) => 'Was fehlt für „' + c + '“?').join('\n')
+          modal(
+            'Vorschlag · Simulation',
+            '<p style="white-space:pre-wrap;overflow-wrap:anywhere">' + esc(proposal) + '</p>',
+            'Als Karte übernehmen',
+            () => addCard(b, 'sticky', proposal),
+          )
+        },
+      )
+    }
+    if (['pen', 'edge'].includes(id)) v.mode = previous === id ? '' : id
+    else return addCard(b, id)
+  }
+  refresh(b)
+}
+document.addEventListener('pointerdown', (e) => {
+  const wall = e.target.closest('.wall')
+  if (!wall || e.button !== 0) return
+  const b = graph(find(S.open)),
+    v = viewState(b),
+    node = e.target.closest('.node')
+  const i = node ? +node.dataset.index : null
+  if (v.mode === 'edge' && node) {
+    e.preventDefault()
+    if (v.source == null) v.source = i
+    else {
+      if (v.source !== i) {
+        historyPoint(b)
+        b.edges.push([v.source, i])
+      }
+      v.source = null
+      v.mode = ''
+    }
+    return refresh(b)
+  }
+  const drawing = v.mode === 'pen'
+  if (!drawing && (!e.target.closest('.handle') || e.target.closest('button'))) return
+  e.preventDefault()
+  const rect = wall.getBoundingClientRect()
+  const point = (ev) =>
+    [(ev.clientX - rect.left) / v.zoom, (ev.clientY - rect.top) / v.zoom].join(',')
+  const n = b.notes[i],
+    start = n && { ...n }
+  historyPoint(b)
+  if (drawing) b.lines.push([point(e)])
+  wall.setPointerCapture(e.pointerId)
+  wall.onpointermove = (ev) => {
+    if (drawing) b.lines.at(-1).push(point(ev))
+    else {
+      n.x = Math.max(0, Math.min(110, start.x + (ev.clientX - e.clientX) / v.zoom / 9))
+      n.y = Math.max(0, start.y + (ev.clientY - e.clientY) / v.zoom / 6)
+      node.style.left = n.x * 9 + 'px'
+      node.style.top = n.y * 6 + 'px'
+    }
+    wall.querySelector('.paths g').innerHTML = lines(b)
+  }
+  wall.onpointerup = wall.onpointercancel = () => {
+    wall.onpointermove = null
+    refresh(b)
+  }
+})
+
 function render() {
   let x = find(S.open),
     t = S.group === 'tpl'
   $('#app').innerHTML =
     '<div class="top"><b>Minimap</b> / Whiteboards ' +
-    picker() + btn('Prototyp · ' + profile, 'panel') +
+    picker() +
+    btn('Prototyp · ' + profile, 'panel') +
     '</div><nav class="ribbon">' +
     [
       'Workspace',
@@ -1969,9 +2397,7 @@ function render() {
     btn(S.fold ? '› Gruppen' : '⌄ Gruppen', 'fold') +
     btn('＋', 'addgroup', '', 'aria-label="Neue Gruppe"') +
     '</div>' +
-    (!S.fold
-      ? tree() + nav(-1, 'Ohne Gruppe')
-      : '') +
+    (!S.fold ? tree() + nav(-1, 'Ohne Gruppe') : '') +
     '</aside><main class="page"><header>' +
     (x ? btn('← ' + esc(title()), 'back', 'back-link') : crumbs()) +
     '<div class="title-row"><div class="row">' +
@@ -1980,11 +2406,13 @@ function render() {
     esc(x ? x.name : title()) +
     '</h1></div><div class="actions">' +
     (x
-      ? btn('＋ Textkarte', 'note', 'button') +
-        (!x.tpl
-          ? btn('Als Vorlage sichern', 'copy:' + x.id, 'button')
-          : btn('Verwenden', 'new:' + x.id, 'button primary'))
-      : (+S.group >= 0 ? btn('＋ Untergruppe', 'subgroup', 'button') + btn('Gruppe bearbeiten', 'editgroup', 'button') : '') +
+      ? !x.tpl
+        ? btn('Als Vorlage sichern', 'copy:' + x.id, 'button')
+        : btn('Verwenden', 'new:' + x.id, 'button primary')
+      : (+S.group >= 0
+          ? btn('＋ Untergruppe', 'subgroup', 'button') +
+            btn('Gruppe bearbeiten', 'editgroup', 'button')
+          : '') +
         (S.group === 'arch'
           ? ''
           : btn(
@@ -1994,33 +2422,14 @@ function render() {
             ))) +
     '</div></div>' +
     (x
-      ? ''
+      ? toolbar(x)
       : '<input id="query" type="search" aria-label="Suche" placeholder="' +
         (t ? 'Vorlagen' : 'Whiteboards') +
         ' suchen" value="' +
         esc(S.query) +
         '">') +
     '</header><div class="body">' +
-    (x
-      ? '<div class="wall paper">' +
-        x.notes
-          .map(
-            (n, i) =>
-              '<textarea class="note" aria-label="Karte ' +
-              (i + 1) +
-              '" data-k="' +
-              i +
-              '" style="left:' +
-              n.x +
-              '%;top:' +
-              n.y +
-              '%">' +
-              esc(n.text) +
-              '</textarea>',
-          )
-          .join('') +
-        '</div>'
-      : gallery()) +
+    (x ? editor(x) : gallery()) +
     '</div></main>'
 }
 function modal(heading, body, ok = '', submit) {
@@ -2053,10 +2462,25 @@ const input = (name) =>
   esc(name) +
   '"></label>'
 function groups(i, parent = false, excluded = -1, space = S) {
-  return (parent ? '<label>Übergeordnete Gruppe<select name="parent"><option value="-1">Oberste Ebene</option>' : '<label>Gruppe<select name="group"><option value="-1">Ohne Gruppe</option>') +
-    space.groups.map((g,k) => g && !pathTo(k, space).includes(excluded)
-      ? '<option value="' + k + '" ' + (i == k ? 'selected' : '') + '>' + esc(groupName(k, space)) + '</option>'
-      : '').join('') + '</select></label>'
+  return (
+    (parent
+      ? '<label>Übergeordnete Gruppe<select name="parent"><option value="-1">Oberste Ebene</option>'
+      : '<label>Gruppe<select name="group"><option value="-1">Ohne Gruppe</option>') +
+    space.groups
+      .map((g, k) =>
+        g && !pathTo(k, space).includes(excluded)
+          ? '<option value="' +
+            k +
+            '" ' +
+            (i == k ? 'selected' : '') +
+            '>' +
+            esc(groupName(k, space)) +
+            '</option>'
+          : '',
+      )
+      .join('') +
+    '</select></label>'
+  )
 }
 function destination() {
   return S.space === 'personal' ? 'project' : 'personal'
@@ -2067,22 +2491,34 @@ function transfer(board, moving) {
   const route = labels[S.space] + ' → ' + labels[target.space]
   modal(
     'Whiteboard ' + verb.toLowerCase(),
-    '<p>' + route + '</p><p class="sub">' + locations[target.space] + '</p>' +
-      input(board.name) + groups(-1, false, -1, target) +
-      (moving ? '<p>„' + esc(board.name) + '“ wird aus „' + labels[S.space] + '“ entfernt.</p>' : ''),
+    '<p>' +
+      route +
+      '</p><p class="sub">' +
+      locations[target.space] +
+      '</p>' +
+      input(board.name) +
+      groups(-1, false, -1, target) +
+      (moving
+        ? '<p>„' + esc(board.name) + '“ wird aus „' + labels[S.space] + '“ entfernt.</p>'
+        : ''),
     verb,
-    f => {
+    (f) => {
       const name = f.get('name').trim()
-      if (target.items.some(b => !b.tpl && b.name.toLowerCase() === name.toLowerCase())) return invalid()
+      if (target.items.some((b) => !b.tpl && b.name.toLowerCase() === name.toLowerCase()))
+        return invalid()
       const group = +f.get('group')
       const next = { ...structuredClone(board), name, group, id: ++target.id }
       target.items.push(next)
       const line = verb + ' · ' + route + ' · ' + board.name + ' → ' + name
       if (moving) {
-        S.items = S.items.filter(b => b !== board)
+        S.items = S.items.filter((b) => b !== board)
         for (const prefs of preferences()) {
           for (const pins of prefs.pins.values()) pins.delete(board.id)
-          for (const [g, ids] of prefs.orders) prefs.orders.set(g, ids.filter(id => id !== board.id))
+          for (const [g, ids] of prefs.orders)
+            prefs.orders.set(
+              g,
+              ids.filter((id) => id !== board.id),
+            )
         }
       }
       S.log.unshift(line)
@@ -2099,8 +2535,13 @@ function create(tpl, source) {
   const templates = list('tpl')
   modal(
     tpl ? 'Neue Vorlage' : 'Neues Whiteboard',
-    '<p class="sub">' + labels[S.space] + ' · ' + locations[S.space] + (tpl ? 'Vorlagen/' : '') + '</p>' +
-    input(source?.name || '') +
+    '<p class="sub">' +
+      labels[S.space] +
+      ' · ' +
+      locations[S.space] +
+      (tpl ? 'Vorlagen/' : '') +
+      '</p>' +
+      input(source?.name || '') +
       (tpl
         ? ''
         : groups(S.group) +
@@ -2131,6 +2572,8 @@ function create(tpl, source) {
 
         tpl,
         notes: structuredClone(base?.notes || []),
+        edges: structuredClone(base ? graph(base).edges : []),
+        lines: structuredClone(base?.lines || []),
         layout: base?.layout || 0,
       }
       S.items.push(x)
@@ -2156,7 +2599,7 @@ function invalid() {
 function move(x, y) {
   if (!y || y === x || pinned(x) !== pinned(y) || x.tpl || y.tpl || x.arch || y.arch) return
   const ids = S.orders.get(S.group) ?? []
-  const order = [...new Set([...ids, ...list().map(b => b.id)])]
+  const order = [...new Set([...ids, ...list().map((b) => b.id)])]
   const to = order.indexOf(y.id)
   order.splice(order.indexOf(x.id), 1)
   order.splice(to, 0, x.id)
@@ -2185,25 +2628,32 @@ function act(action) {
       return modal(
         'Prototyp',
         '<h3>Teamansicht</h3>' +
-        btn(profile === 'Ich' ? 'Als Alex ansehen' : 'Zur eigenen Ansicht', 'profile', 'button', 'type="button"') +
-        '<h3>Beispieldaten</h3>' +
-        ['normal', 'stress', 'empty', 'archived', 'missing']
-          .map((m, i) =>
-            btn(
-              [
-                'Beispieldaten zurücksetzen',
-                'Viele Boards',
-                'Leere Umgebung',
-                'Alles archiviert',
-                'Fehlende Datei und Gruppe',
-              ][i],
-              'reset:' + m,
-              'item',
-              'type="button"',
-            ),
-          )
-          .join('') +
-          '<h3>Simulierte Änderungen · ' + labels[S.space] + '</h3>' +
+          btn(
+            profile === 'Ich' ? 'Als Alex ansehen' : 'Zur eigenen Ansicht',
+            'profile',
+            'button',
+            'type="button"',
+          ) +
+          '<h3>Beispieldaten</h3>' +
+          ['normal', 'stress', 'empty', 'archived', 'missing']
+            .map((m, i) =>
+              btn(
+                [
+                  'Beispieldaten zurücksetzen',
+                  'Viele Boards',
+                  'Leere Umgebung',
+                  'Alles archiviert',
+                  'Fehlende Datei und Gruppe',
+                ][i],
+                'reset:' + m,
+                'item',
+                'type="button"',
+              ),
+            )
+            .join('') +
+          '<h3>Simulierte Änderungen · ' +
+          labels[S.space] +
+          '</h3>' +
           S.log.map((l) => '<p>' + esc(l) + '</p>').join(''),
       )
     case 'reset':
@@ -2240,17 +2690,14 @@ function act(action) {
     case 'back':
       S.open = 0
       break
-    case 'note': {
-      let b = find(S.open)
-      b.notes.push({
-        x: 5 + (b.notes.length % 3) * 31,
-        y: b.notes.length ? Math.max(...b.notes.map((n) => n.y)) + 24 : 8,
-        text: '',
-      })
-      render()
-      $('.wall').lastChild.focus()
-      return
-    }
+    case 'tool':
+    case 'attach':
+    case 'source':
+    case 'drop':
+    case 'color':
+    case 'zoom':
+    case 'undo':
+      return toolAction(a, id)
     case 'new':
     case 'template':
     case 'copy':
@@ -2261,7 +2708,8 @@ function act(action) {
       let edit = a === 'editgroup'
       return modal(
         edit ? 'Gruppe bearbeiten' : a === 'subgroup' ? 'Neue Untergruppe' : 'Neue Gruppe',
-        input(edit ? title() : '') + groups(edit ? S.parents[g] : a === 'subgroup' ? +g : -1, true, edit ? +g : -1) +
+        input(edit ? title() : '') +
+          groups(edit ? S.parents[g] : a === 'subgroup' ? +g : -1, true, edit ? +g : -1) +
           (edit ? btn('Gruppe auflösen', 'removegroup', 'button', 'type="button"') : ''),
         edit ? 'Speichern' : 'Erstellen',
         (f) => {
@@ -2284,7 +2732,7 @@ function act(action) {
       return modal(
         'Gruppe „' + title() + '“ auflösen?',
         '<p>Direkt zugeordnete Whiteboards wechseln zu „Ohne Gruppe“.</p>' +
-        (children(+g).length ? '<p>Untergruppen rücken eine Ebene nach oben.</p>' : ''),
+          (children(+g).length ? '<p>Untergruppen rücken eine Ebene nach oben.</p>' : ''),
         'Auflösen',
         () => {
           S.items.forEach((b) => {
@@ -2365,6 +2813,9 @@ document.onclick = (e) => {
     act(b.dataset.a)
   }
 }
+document.addEventListener('focusout', e => {
+  if (e.target.matches('.note')) delete e.target.dataset.edited
+})
 document.oninput = (e) => {
   let el = e.target
   if (el.id === 'query') {
@@ -2373,6 +2824,11 @@ document.oninput = (e) => {
   }
   if (el.matches('.note')) {
     let x = find(S.open)
+    if (!el.dataset.edited) {
+      historyPoint(x)
+      el.dataset.edited = 'yes'
+      $('[data-a="undo"]').disabled = false
+    }
     x.notes[el.dataset.k].text = el.value
     let line = x.name + '.canvas bearbeiten'
     if (S.log[0] !== line) S.log.unshift(line)
@@ -2417,6 +2873,10 @@ function start() {
   if (h.has('board')) S.open = find(h.get('board'))?.id || 0
   S.query = h.get('search') || ''
   render()
+  if (h.has('editor') && find(1)) {
+    S.open = 1
+    render()
+  }
   if (h.has('new')) act('new')
   if (h.has('copy') && find(1)) act('duplicate:1')
   if (h.has('move') && find(1)) act('relocate:1')
