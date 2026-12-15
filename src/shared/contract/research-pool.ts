@@ -1,5 +1,6 @@
 import * as v from 'valibot'
-import { request } from './define'
+import type { Refused } from '../file-problem'
+import { request, schemaOf } from './define'
 import { filledPath } from './values'
 
 // Pflichtfelder prüfen, den ursprünglichen Wortlaut einschließlich Zeilenumbrüchen behalten.
@@ -14,11 +15,11 @@ export const researchNote = v.strictObject({
   createdAt: v.pipe(v.string(), v.isoTimestamp()),
   ...fields
 })
-const refused = v.object({ reason: v.picklist(['unavailable', 'corrupt', 'newer', 'failed']) })
-const result = v.union([v.object({ notes: v.array(researchNote) }), refused])
+const reason = v.picklist(['unavailable', 'corrupt', 'newer', 'failed'])
 export type ResearchNote = v.InferOutput<typeof researchNote>
 export type ResearchDraft = Pick<ResearchNote, 'kind' | 'source' | 'text'>
-export type ResearchResult = v.InferOutput<typeof result>
+export type ResearchResult = { notes: ResearchNote[] } | Refused<v.InferOutput<typeof reason>>
+const result = schemaOf<ResearchResult>()(v.union([v.object({ notes: v.array(researchNote) }), v.object({ reason })]))
 
 // Nur zum Abgleich beim Ordnerwechsel. Maßgeblich ist die Umgebung des Absenders.
 const scope = { environment: filledPath }

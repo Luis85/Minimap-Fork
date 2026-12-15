@@ -31,3 +31,16 @@ Für das Speichern den AppData-Port und den Fensterkontext nutzen. Vergleich fü
 15.12.2026 · Umsetzung im Branch von PR #71. Der Research-Pool liegt im lokalen App-Profil, getrennt nach geöffnetem Ordner. Der Hauptprozess prüft den Fensterkontext und vor dem Schreiben nochmals den gelesenen Stand. Keine Zuordnung zu Personas vor Ticket 31. Der separate Ideation-Entwurf gehört zur Discovery.
 
 Gezielt 89 Tests bestanden, darunter IPC, Vertrag, Ablage und Rückkehr zur aktiven Version. Live-Prüfung mit eigenem Testordner bei 1030 und 1280 Pixeln, danach beendet. Fall 72 prüft Tastatur, Marker im Profil, unveränderte Projektdateien, Feedbackentwurf, Neustart und Filter. Im ersten Testaufbau fehlte nach dem Neustart die ID im Selektor, weil der Dialoghelfer keinen Rückgabewert weiterreicht. Nach Korrektur bestanden 71 und 72 zusammen und danach die gesamte Electron-Stufe mit Ersatzanbieter (232 bestanden, einer übersprungen). Die direkte Prüfung eines ausbleibenden Modellaufrufs erfolgt im Routentest.
+
+15.12.2026 · `npm run check` scheiterte in den Tests. Auszug aus dem Lauf mit 13 342 bestandenen und 40 übersprungenen Tests
+
+```text
+tests/lint/ergebnisformen.test.ts
+AssertionError: Neuer Abweichler: dem Muster folgen. Umgebauter: aus OLD_FORMS streichen.
++ "ResearchResult"
+tests/lint/reichweite-der-shells.test.ts:22:1 TestTimeoutError: Test timed out in 5000ms.
+tests/lint/typbasiert.test.ts:53:17 TestTimeoutError: Test timed out in 120000ms.
+tests/lint/v-html-abgesichert.test.ts:13:3 TestTimeoutError: Test timed out in 30000ms.
+```
+
+Die Ergebnisform ist korrigiert. Alle vier betroffenen Testsuiten bestanden in den gezielten Wiederholungen. Typprüfung, Build und Einstiegsbudget bestanden. `npm run quality:change` gegen den lokalen main meldete „complexity: 332 findings · duplication: 1 clone group · diff risk: 3 findings · 2673 changed files“. Gegen den Ticketstart mit `--base a61ba5727` lautete das Ergebnis „No issues in 34 changed files“. Bis zu einer erfolgreichen Gesamtprüfung bleibt das Ticket in Umsetzung.
