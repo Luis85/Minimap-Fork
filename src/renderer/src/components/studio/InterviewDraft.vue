@@ -5,6 +5,7 @@ import { useMessages } from '../../composables/use-i18n'
 import { accept, discuss, fields, manual } from '../../studio/interview'
 import { useInterviewsStore } from '../../stores/interviews'
 import AppIcon from '../ui/AppIcon.vue'
+import InterviewMenu from './InterviewMenu.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
 import './studio-dialog.css'
 const props = defineProps<{ talk: Interview; latest?: InterviewKey | undefined }>()
@@ -24,12 +25,22 @@ function edit(key: InterviewKey | 'suggestion') {
   buffer.value = (key === 'suggestion' ? props.talk.suggestion?.text : props.talk.values[key]) ?? ''
   editor.value = key
 }
-function add(event: Event) {
-  const target = event.target
-  if (!(target instanceof HTMLSelectElement)) return
-  const key = fields.find((k) => k === target.value)
-  if (key) edit(key)
-  target.value = ''
+const icons = {
+  title: 'rename',
+  idea: 'chat',
+  problem: 'warning',
+  audience: 'chat',
+  direction: 'arrow',
+  outcome: 'check',
+  today: 'list',
+  assumptions: 'cards',
+  questions: 'list',
+  flow: 'board',
+  extra: 'file'
+} as const
+async function reviewNotes() {
+  asked.value = true
+  await store.critique()
 }
 function commit() {
   const k = editor.value
@@ -119,13 +130,21 @@ function finish(yes: boolean) {
         <button type="button" class="button quiet" @click="finish(false)">{{ w.reject }}</button>
       </details>
     </template>
-    <label v-if="missing.length" class="add"
-      ><AppIcon name="plus" />{{ w.add }}
-      <select :aria-label="w.add" data-interview-add @change="add">
-        <option value="" disabled selected>{{ w.add }}</option>
-        <option v-for="key in missing" :key="key" :value="key">{{ w.field[key] }}</option>
-      </select>
-    </label>
+    <div v-if="missing.length" class="add" data-interview-add>
+      <InterviewMenu :label="w.add">
+        <template #trigger><AppIcon name="plus" />{{ w.add }}</template>
+        <button
+          v-for="key in missing"
+          :key="key"
+          role="menuitem"
+          type="button"
+          :data-add-section="key"
+          @click="edit(key)"
+        >
+          <AppIcon :name="icons[key]" />{{ w.field[key] }}
+        </button>
+      </InterviewMenu>
+    </div>
     <details v-if="hidden.length">
       <summary>{{ w.hidden }} ({{ hidden.length }})<AppIcon name="down" /></summary>
       <div v-for="note in hidden" :key="note.text">
@@ -133,8 +152,10 @@ function finish(yes: boolean) {
         <button class="button quiet" type="button" @click="hide(note)">{{ w.restore }}</button>
       </div>
     </details>
-    <button v-if="review" type="button" class="button" @click="asked = true">{{ w.review }}</button>
-    <p v-if="review && asked && !talk.notes.length">{{ w.none }}</p>
+    <button v-if="review" type="button" class="button" :disabled="!!store.busy || talk.pending" @click="reviewNotes">
+      {{ w.review }}
+    </button>
+    <p v-if="review && asked && !store.busy && !store.error && !talk.notes.length">{{ w.none }}</p>
     <ModalDialog
       v-if="editor"
       class="modal-dialog form-dialog studio-dialog"
@@ -225,16 +246,6 @@ h3 button:hover,
   position: relative;
   padding: 6px 0;
   margin-bottom: 12px;
-}
-.add select {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  opacity: 0;
-  cursor: pointer;
-}
-.add:focus-within {
-  outline: 2px solid var(--accent);
 }
 details {
   margin: 12px 0;

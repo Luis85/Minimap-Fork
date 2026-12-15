@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
-import { computed, ref, toRaw, watch } from 'vue'
-import type { InterviewFailure, InterviewActor } from '../../../shared/contract/interviews'
+import { computed, ref, watch } from 'vue'
+import { safeParse } from 'valibot'
+import { interviewState, type InterviewFailure, type InterviewActor } from '../../../shared/contract/interviews'
 import { api } from '../app/api'
 import { begin, emptyState, receive, respond } from '../studio/interview'
 import { useEnvironmentStore } from './environment'
@@ -82,9 +83,12 @@ export const useInterviewsStore = defineStore('interviews', () => {
     const environment = path.value
     writes = writes.then(async () => {
       if (ticket !== generation || !loaded.value || !environment) return false
-      const result = await api.interviews
-        .save({ environment, revision, state: structuredClone(toRaw(state.value)) })
-        .catch(failed)
+      const snapshot = safeParse(interviewState, state.value)
+      if (!snapshot.success) {
+        saveError.value = 'invalid'
+        return false
+      }
+      const result = await api.interviews.save({ environment, revision, state: snapshot.output }).catch(failed)
       if (ticket !== generation) return false
       if ('reason' in result) {
         saveError.value = result.reason
@@ -96,10 +100,10 @@ export const useInterviewsStore = defineStore('interviews', () => {
     })
     return writes
   }
-  async function ask() {
+  async function request(critique: boolean) {
     const t = current.value
     const environment = path.value
-    if (!environment || !t?.pending || busy.value) return
+    if (!environment || !t || t.pending === critique || busy.value) return
     const ticket = generation
     busy.value = t.id
     error.value = undefined
@@ -107,16 +111,20 @@ export const useInterviewsStore = defineStore('interviews', () => {
       if (ticket === generation) busy.value = ''
       return
     }
-    const result = await api.interviews.ask({ environment, id: t.id, revision }).catch(failed)
+    const result = await api.interviews.ask({ environment, id: t.id, revision, critique }).catch(failed)
     if (ticket !== generation) return
     busy.value = ''
     if ('reason' in result) {
       if (selected.value === t.id) error.value = result.reason
       return
     }
-    receive(t, result.reply)
+    if (critique) {
+      for (const note of result.reply.notes) if (!t.notes.some((n) => n.text === note.text)) t.notes.push(note)
+    } else receive(t, result.reply)
     await persist()
   }
+  const ask = () => request(false)
+  const critique = () => request(true)
   async function send() {
     const text = (current.value?.unsent ?? first.value).trim()
     if (!loaded.value || !text || busy.value || current.value?.pending) return
@@ -147,6 +155,7 @@ export const useInterviewsStore = defineStore('interviews', () => {
     select,
     open,
     persist,
+    critique,
     send,
     ask
   }
