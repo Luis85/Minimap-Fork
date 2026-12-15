@@ -55,12 +55,19 @@ import type { Disposable } from '../../ports/disposable'
 import type { ImageResources } from '../../page/image-resources'
 import type { ScopeOf } from '../../page/window-scope'
 import { environmentPathIn } from './window'
+import type { IndependentState } from '../../../shared/workflow/independent-review'
 import { reviewBinding } from './review-inbox'
 import type { InboxCoordinator } from '../../agent-inbox'
 import type { Page } from '../../ports/page'
 
 /** Was die Routen des Boards brauchen. Kommt aus dem Zusammenbau (`app/compose.ts`). */
 export interface WorkflowParts {
+  automaticReview?:
+    | {
+        set(root: AbsolutePath, on: boolean): boolean
+        read(root: AbsolutePath, path: string): Promise<IndependentState>
+      }
+    | undefined
   inboxCoordinator?: Pick<InboxCoordinator, 'reviewRoot'> | undefined
   files: EnvironmentFiles
   images: ImageResources
@@ -140,6 +147,14 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
     return (await reviewBinding(sender, registry, parts.inboxCoordinator))?.root
   }
   return router.area(workflow, {
+    independentReview: (path, sender) =>
+      parts.automaticReview?.read(environmentPathOf(sender), path) ?? {
+        enabled: false,
+        state: 'unavailable' as const,
+        head: null,
+        report: null
+      },
+    setIndependentReview: (on, sender) => parts.automaticReview?.set(environmentPathOf(sender), on) ?? false,
     reviewNotes: async (path, sender) => {
       const root = await notesRoot(sender)
       return root ? notes.read(root, path) : { reason: 'unavailable' as const }

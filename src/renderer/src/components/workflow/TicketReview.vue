@@ -10,6 +10,7 @@ import TicketChanges from '../git-bar/TicketChanges.vue'
 import ReviewAssignment from './ReviewAssignment.vue'
 import ReviewCriteria from './ReviewCriteria.vue'
 import ReviewExtras from './ReviewExtras.vue'
+import IndependentReview from './IndependentReview.vue'
 
 const props = defineProps<{ ticket: Ticket; options?: ReviewOptions }>()
 const nav = useWorkflowNavigationStore()
@@ -126,6 +127,7 @@ function proofs() {
               {{ words.review }} <span v-if="verdict" :class="verdict.verdict">{{ words[verdict.verdict] }}</span>
             </h2>
             <p>{{ verdict?.reason ?? words.noVerdict }}</p>
+            <IndependentReview :ticket="ticket" />
           </section>
         </div>
         <section v-if="model.groups.length">

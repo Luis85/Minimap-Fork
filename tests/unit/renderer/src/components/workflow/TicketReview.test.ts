@@ -5,6 +5,7 @@ import { createFakeApi } from '@tests/unit/fake-api'
 import { git } from '@src/shared/contract/git'
 import { useWorktreesStore } from '@src/renderer/src/stores/worktrees'
 import { workflow } from '@src/shared/contract/workflow'
+import { sessionIdFrom } from '@src/shared/brands'
 import { openBoard, ticket } from './workflow-fixture'
 import { useWorkflowNavigationStore } from '@src/renderer/src/stores/workflow-navigation'
 import { useViewStore } from '@src/renderer/src/stores/view'
@@ -28,6 +29,7 @@ let close: () => void
 afterEach(() => close?.())
 function setup() {
   const api = createFakeApi()
+  api.answer(workflow.independentReview, () => ({ enabled: false, head: null, state: 'idle', report: null }))
   const original = {
     format: 1 as const,
     path: item.path,
@@ -43,6 +45,40 @@ function setup() {
   api.answer(workflow.assignment, () => ({ original, current: { ...original, criteria: ['Suche', 'Filter'] } }))
   return api
 }
+it('zeigt den unabhängigen Prüfstand und aktiviert die Option ausdrücklich für den Ordner', async () => {
+  const api = setup()
+  let enabled = false
+  const head = 'b'.repeat(40)
+  api.answer(workflow.independentReview, () => ({
+    enabled,
+    head,
+    state: 'incomplete',
+    report: {
+      sessionId: sessionIdFrom('00000000-0000-4000-8000-000000000001')!,
+      revision: 'a'.repeat(64),
+      observations: ['Dialog sichtbar'],
+      unchecked: ['Fokus'],
+      verdict: { date: '2026-12-15', verdict: 'accept', reason: 'Gut' }
+    }
+  }))
+  api.answer(workflow.setIndependentReview, (on) => {
+    enabled = on
+    return true
+  })
+  const { wrapper } = mountWithApp(TicketReview, { api, props: { ticket: item } })
+  close = () => wrapper.unmount()
+  await flushPromises()
+  const section = wrapper.get('.independent-review')
+  expect(section.text()).toContain('Dialog sichtbar')
+  expect(section.text()).toContain('Fokus')
+  expect(section.text()).toContain('bbbbbbbb')
+  expect(section.text()).not.toContain('Abnehmen')
+  expect(enabled).toBe(false)
+  await section.get('input').setValue(true)
+  await flushPromises()
+  expect(enabled).toBe(true)
+})
+
 it('zeigt Abweichungen vor weiteren Befunden und fokussiert den Auftragsvergleich', async () => {
   const { wrapper } = mountWithApp(TicketReview, { attach: true, api: setup(), props: { ticket: item } })
   close = () => wrapper.unmount()

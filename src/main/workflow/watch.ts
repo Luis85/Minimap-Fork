@@ -29,6 +29,7 @@ const COLLECT_MS = 120
 const HOLD_MS = 1_000
 
 type ChangeListener = (environmentPath: AbsolutePath, contents: Page) => void
+type SnapshotListener = (environmentPath: AbsolutePath, contents: Page, snapshot: WorkflowSnapshot) => void
 
 /**
  * Was die Wächter der Fenster teilen; es gehört zum Objekt aus `createBoardWatch`, nicht zum Modul (technik/170).
@@ -40,7 +41,7 @@ type ChangeListener = (environmentPath: AbsolutePath, contents: Page) => void
  */
 interface SharedWatch {
   /** Wer jeden neuen Stand eines Fensters erfährt (always-on-agents/04: der Wächter des Autopiloten). */
-  readonly snapshotListeners: Set<ChangeListener>
+  readonly snapshotListeners: Set<SnapshotListener>
   repoConfigListener: ChangeListener | undefined
   templateWatch: { localFolder: string; listener: ChangeListener } | undefined
   readonly localTemplateWatches: Map<string, { watch: TemplateFolderWatch; listeners: Set<() => void> }>
@@ -114,7 +115,7 @@ class WorkflowOfWindow implements Disposable {
       publish(this.contents, workflow.snapshot, { ...snapshot, revision })
       const environmentPath = this.shown?.environmentPath
       if (environmentPath)
-        for (const listener of this.shared.snapshotListeners) listener(environmentPath, this.contents)
+        for (const listener of this.shared.snapshotListeners) listener(environmentPath, this.contents, snapshot)
     },
     collectMs: COLLECT_MS,
     holdMs: HOLD_MS,
@@ -364,7 +365,7 @@ export function createBoardWatch(parts: BoardWatchParts) {
       watchers.find(scopeOf(contents))?.schedule()
     },
     /** Meldet jeden neuen Stand, den ein Fenster bekommt, mit Umgebung und Fenster; mehrere Zuhörer zugleich. */
-    onSnapshot(listener: ChangeListener): Disposable {
+    onSnapshot(listener: SnapshotListener): Disposable {
       shared.snapshotListeners.add(listener)
       return { dispose: () => void shared.snapshotListeners.delete(listener) }
     },
