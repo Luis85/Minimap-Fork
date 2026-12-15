@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
-import type { ReviewContext } from '../../workflow/review-actions'
+import type { ReviewContext } from '../../composables/use-review-actions'
 import { manualCount } from '../../workflow/guide-points'
 const props = defineProps<{ stand: string; context: ReviewContext; head: string | null | undefined }>()
 const t = useMessages()
