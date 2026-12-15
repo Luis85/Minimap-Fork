@@ -2,9 +2,11 @@
 import { isFullHash } from '../git/history'
 import type { WorktreeDetails } from '../git/worktree-details'
 import type { Criterion } from './model'
+import { compareBasis, type EvidenceBasis } from './evidence-basis'
 
 type Revision = Pick<WorktreeDetails, 'head' | 'uncommitted'> | null
-type Report = NonNullable<Criterion['evidence']>[number] & { outcome: 'reported' }
+type TicketEvidence = NonNullable<Criterion['evidence']>[number]
+type Report = TicketEvidence & { outcome: 'reported' }
 
 /** Unabhängige Ergebnisse stammen aus der jeweiligen Prüfung, nie aus dem Ticket.
  * Der Aufrufer ordnet nur die aktiven Prüfungen der betreffenden Anforderung zu. */
@@ -43,6 +45,8 @@ const priority = Object.keys(actions)
 interface Options {
   /** Schlüssel ist das konkrete Kriterium dieser Ticketfassung, nicht sein Text oder die Position. */
   checks?: ReadonlyMap<Criterion, readonly Check[]>
+  /** Je ursprünglichem Beleg eine unabhängige Messung der relevanten Eingaben (Q46). */
+  bases?: ReadonlyMap<TicketEvidence | Check, EvidenceBasis>
   findings?: readonly Reason[]
 }
 
@@ -57,15 +61,20 @@ function statusOf(evidence: Evidence, tree: Revision): Status {
   return tree.head.startsWith(hash) ? 'current' : 'stale'
 }
 
-type Assessed = Evidence & { status: Status }
+type Assessed = Evidence & { status: Status; reuse?: ReturnType<typeof compareBasis> }
 
-function assess(criterion: Criterion, tree: Revision, checks: readonly Check[]): Assessed[] {
-  const reports = (criterion.evidence ?? []).map((report): Report => ({
-    ...report,
-    source: 'implementer',
-    outcome: 'reported'
-  }))
-  return [...reports, ...checks].map((entry) => ({ ...entry, status: statusOf(entry, tree) }))
+function assess(criterion: Criterion, tree: Revision, options: Options): Assessed[] {
+  const checks = options.checks?.get(criterion) ?? []
+  function assessOne(entry: TicketEvidence | Check, evidence: Evidence): Assessed {
+    const status = statusOf(evidence, tree)
+    if (status !== 'stale') return { ...evidence, status }
+    const reuse = compareBasis(options.bases?.get(entry), criterion, tree, entry.commit)
+    return { ...evidence, status: reuse === 'unchanged' ? 'current' : status, reuse }
+  }
+  const reports = (criterion.evidence ?? []).map((entry) =>
+    assessOne(entry, { ...entry, source: 'implementer', outcome: 'reported' })
+  )
+  return [...reports, ...checks.map((check) => assessOne(check, check))]
 }
 
 function evaluate(criterion: Criterion, evidence: Assessed[]) {
@@ -90,7 +99,7 @@ export function reviewDecision(criteria: readonly Criterion[], tree: Revision, o
   const findings = new Set(options.findings)
   if (!criteria.length) findings.add('empty')
   const rows = criteria.map((criterion) => {
-    const evidence = assess(criterion, tree, options.checks?.get(criterion) ?? [])
+    const evidence = assess(criterion, tree, options)
     const row = evaluate(criterion, evidence)
     counts[row.verdict]++
     if (!evidence.length) evidenceCounts.missing++
