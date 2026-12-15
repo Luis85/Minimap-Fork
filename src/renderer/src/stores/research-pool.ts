@@ -1,6 +1,11 @@
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef, watch } from 'vue'
-import type { ResearchDraft, ResearchNote, ResearchResult } from '../../../shared/contract/research-pool'
+import type {
+  ResearchInsight,
+  ResearchDraft,
+  ResearchNote,
+  ResearchResult
+} from '../../../shared/contract/research-pool'
 import { api } from '../app/api'
 import { useEnvironmentStore } from './environment'
 
@@ -14,6 +19,7 @@ export const useResearchPoolStore = defineStore('research-pool', () => {
   const env = useEnvironmentStore()
   const path = computed(() => env.environment?.path)
   const visible = ref(false)
+  const insights = shallowRef<ResearchInsight[]>([])
   const notes = shallowRef<ResearchNote[]>([])
   const error = ref<Refusal['reason']>()
   const pending = ref(false)
@@ -58,6 +64,7 @@ export const useResearchPoolStore = defineStore('research-pool', () => {
     ++turn
     filter.value = 'all'
     notes.value = []
+    insights.value = []
     error.value = undefined
     draft.value = undefined
     selected.value = undefined
@@ -79,7 +86,10 @@ export const useResearchPoolStore = defineStore('research-pool', () => {
     if (request !== turn) return
     pending.value = false
     if ('reason' in result) error.value = result.reason
-    else notes.value = result.notes
+    else {
+      notes.value = result.notes
+      insights.value = result.insights ?? []
+    }
   }
 
   function close(): void {
@@ -116,7 +126,22 @@ export const useResearchPoolStore = defineStore('research-pool', () => {
     selected.value = result.notes[0]
   }
 
+  async function saveInsight(text: string, noteIds: string[]) {
+    const environment = path.value
+    if (!environment || pending.value) return
+    const request = turn
+    pending.value = true
+    const result = await api.researchPool.insight({ environment, text, noteIds: [...noteIds] }).catch(failed)
+    if (request !== turn) return
+    pending.value = false
+    if ('reason' in result) return
+    notes.value = result.notes
+    insights.value = result.insights ?? []
+    return insights.value[0]
+  }
   return {
+    insights,
+    saveInsight,
     visible,
     notes,
     error,
