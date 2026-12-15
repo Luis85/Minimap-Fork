@@ -57,13 +57,8 @@ export interface UncommittedFile {
 
 /** Was die Ansicht eines Worktrees zeigt. Jeder Teil ist `null`, wenn Git dazu nichts Lesbares sagte oder er nicht gilt. */
 export interface WorktreeDetails {
-  /** Der Commit von `HEAD`; `null` ohne Commit. */
-  head: string | null
-  /** Ein anderer als Minimap sperrt den Worktree (`worktree lock`). */
-  locked: boolean
-  /** Commits des Branches, die der Basis fehlen, und umgekehrt. */
+  /** Commits des Branches, die der Basis fehlen; den Abstand zurück nennt `WorktreeView.behind`. */
   ahead: number | null
-  behind: number | null
   /** Die neuesten Commits des Branches seit der Abzweigung, höchstens `MAX_DETAIL_COMMITS`. */
   commits: BranchCommit[] | null
   /** Die committeten Dateien, höchstens `MAX_DETAIL_FILES`; `fileCount` zählt alle. */

@@ -61,10 +61,7 @@ async function open(answer: (hash: string) => Answer = () => content()) {
   const api = createFakeApi()
   api.answer(git.worktreeDetails, () => ({
     ok: true,
-    head: FIRST,
-    locked: false,
     ahead: hashes.length,
-    behind: 0,
     commits: hashes.map((hash) => ({ hash, author: 'Ada', time: Date.now() - 120_000, subject: `Karte ${hash[0]}` })),
     files: [],
     fileCount: 0,

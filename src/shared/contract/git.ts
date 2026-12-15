@@ -82,10 +82,7 @@ const committedFiles = v.array(
 /** Was die Ansicht eines Worktrees zeigt (worktree-management/16). */
 const details = schemaOf<WorktreeDetails>()(
   v.object({
-    head: v.nullable(v.string()),
-    locked: v.boolean(),
     ahead: v.nullable(count),
-    behind: v.nullable(count),
     commits: v.nullable(
       v.array(
         v.object({ hash: v.string(), author: v.string(), time: v.pipe(v.number(), v.minValue(0)), subject: v.string() })
@@ -216,10 +213,10 @@ export const git = {
   }),
   /**
    * Was die Ansicht eines Worktrees zeigt (worktree-management/16): Commits des
-   * Branches seit der Abzweigung, committete und offene Dateien, voraus und
-   * zurück. `path: null` ist der Hauptordner, dort nur der Commit und die offenen
-   * Dateien. `unknown`: kein Worktree der Umgebung dieses Fensters; `git`: Git
-   * sagte nichts Lesbares. Ein einzelner Teil, den Git nicht lesbar nennt, ist `null`.
+   * Branches seit der Abzweigung, ihre Zahl, committete und offene Dateien.
+   * `path: null` ist der Hauptordner, dort nur die offenen Dateien. `unknown`:
+   * kein Worktree der Umgebung dieses Fensters; `git`: Git sagte nichts Lesbares.
+   * Ein einzelner Teil, den Git nicht lesbar nennt, ist `null`.
    */
   worktreeDetails: request('git.worktree-details', {
     in: v.object({ path: v.nullable(worktreePath.entries.path) }),

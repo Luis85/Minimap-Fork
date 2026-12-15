@@ -24,10 +24,7 @@ const view = (changes: Partial<WorktreeView> = {}): WorktreeView => ({
 })
 
 const details = (changes: Partial<Details> = {}): Details => ({
-  head: HEAD,
-  locked: false,
   ahead: 2,
-  behind: 1,
   commits: [
     { hash: HEAD, author: 'Ada Lovelace', time: Date.now() - 120_000, subject: 'Karte: zweite Fassung' },
     { hash: 'd'.repeat(40), author: 'Ada Lovelace', time: Date.now() - 3_600_000, subject: 'Karte: erste Fassung' }

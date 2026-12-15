@@ -77,10 +77,7 @@ async function view() {
       git: {
         worktreeDetails: async ({ path }: { path: string | null }) => ({
           ok: true,
-          head: 'f'.repeat(40),
-          locked: false,
           ahead: 1,
-          behind: 0,
           commits: path === null ? null : commits,
           files: path === null ? null : files,
           fileCount: path === null ? 0 : files.length,

@@ -10,7 +10,7 @@ import { worktreeDetails } from './worktree-details'
 import { worktreeDiff } from './worktree-diff'
 import type { WorktreeMemory } from './worktree-memory'
 
-export function createWorktreeReads(sources: CleanUpSources, memory: Pick<WorktreeMemory, 'recall' | 'isOwn'>) {
+export function createWorktreeReads(sources: CleanUpSources, memory: Pick<WorktreeMemory, 'recall'>) {
   const commits = createWorktreeCommits(sources.cli)
   /** Je Worktree die jüngste laufende Lesung: Endet eine ältere später, ändert sie die Liste der Commits nicht mehr. */
   const newest = new Map<string, symbol>()
