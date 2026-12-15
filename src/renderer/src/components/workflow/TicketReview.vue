@@ -21,7 +21,10 @@ const { scope, differences, changes, model, waiting } = useReviewOverview(props)
 const counts = computed(() => model.value.decision.counts)
 const verdict = computed(() => model.value.verdict)
 const tab = ref<'overview' | 'changes' | 'notes' | 'runbook'>('overview')
-const notes = useTicketNotes(() => props.ticket)
+const notes = useTicketNotes(
+  () => props.ticket,
+  () => (tab.value === 'notes' ? changes : undefined)
+)
 const context = computed(() => ({
   ticket: props.ticket,
   decision: model.value.decision,

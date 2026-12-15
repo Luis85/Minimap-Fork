@@ -1,4 +1,5 @@
 import { computed, ref, reactive, shallowReactive, shallowRef, watch, onScopeDispose } from 'vue'
+import type { TicketChanges } from './use-ticket-changes'
 import type { ReviewLine } from '../git-bar/review-files'
 import type { Ticket } from '../../../shared/workflow/model'
 import type { ReviewNote, ReviewNoteChange, ReviewNotes } from '../../../shared/workflow/review-notes'
@@ -134,7 +135,56 @@ function noteSession(path: string) {
   })
 }
 
-export function useTicketNotes(ticket: () => Ticket | undefined) {
+function referencedLines(rows: ReviewLine[], file: string, notes: ReviewNote[]) {
+  return rows.filter((row) =>
+    notes.some((note) => {
+      const anchor = note.anchor
+      if (anchor.kind !== 'lines' || anchor.path !== file) return false
+      const n = row[anchor.side]
+      return n !== null && n >= anchor.start && n <= anchor.end
+    })
+  )
+}
+
+/** Auch beim unmittelbaren Einstieg in den Notizreiter die ursprüngliche Seite prüfen.
+ * Nur die betroffenen Dateien und dort nur die Zeilen der Bezüge merken. */
+function inspectAnchors(
+  notes: () => ReviewNote[],
+  changes: () => TicketChanges | undefined,
+  patches: Map<string, ReviewLine[]>
+) {
+  const references = computed(() => {
+    const referenced = new Map<string, { source: 'open' | 'committed'; file: string }>()
+    for (const note of notes()) {
+      if (note.anchor.kind !== 'lines') continue
+      const source = note.revision.startsWith('open:') ? 'open' : 'committed'
+      referenced.set(source + ':' + note.anchor.path, { source, file: note.anchor.path })
+    }
+    return referenced
+  })
+  watch(
+    [() => changes()?.details, references] as const,
+    async ([details, files], _, cleanup) => {
+      const path = changes()?.selected?.path
+      if (!details || !path) return
+      let live = true
+      cleanup(() => {
+        live = false
+      })
+      for (const [key, input] of files) {
+        const result = await api.git.worktreeDiff({ path, ...input }).catch(() => undefined)
+        if (!live) return
+        if (!result) continue
+        const rows = 'reason' in result ? [] : result.hunks.flatMap((h) => h.lines)
+        patches.set(key, referencedLines(rows, input.file, notes()))
+      }
+    },
+    { immediate: true }
+  )
+}
+
+export function useTicketNotes(ticket: () => Ticket | undefined, changes?: () => TicketChanges | undefined) {
+  const patches = shallowReactive(new Map<string, ReviewLine[]>())
   const session = shallowRef(noteSession(ticket()?.path ?? ''))
   watch(
     () => ticket()?.path,
@@ -148,7 +198,7 @@ export function useTicketNotes(ticket: () => Ticket | undefined) {
   onScopeDispose(() => void session.value.flush())
   const notes = computed(() => session.value.state.notes)
   const journal = computed(() => session.value.state.journal)
-  const patches = shallowReactive(new Map<string, ReviewLine[]>())
+  if (changes) inspectAnchors(() => notes.value, changes, patches)
   function stale(note: ReviewNote) {
     const anchor = note.anchor
     if (anchor.kind !== 'lines') return false

@@ -123,3 +123,55 @@ it('öffnet per Ticket-ID, beendet eine leere Auswahl und behält den Pfad im Ve
   await flushPromises()
   expect(view.page).toBe('features')
 })
+
+it('prüft veraltete Zeilen beim direkten Einstieg in den Notizreiter', async () => {
+  const api = setup()
+  api.answer(workflow.reviewNotes, () => ({
+    notes: [
+      {
+        id: crypto.randomUUID(),
+        version: 1,
+        kind: 'note',
+        status: 'open',
+        revision: 'committed:abc',
+        anchor: { kind: 'lines', path: 'x', side: 'old', start: 1, end: 1, text: 'früher' },
+        text: 'Bitte prüfen'
+      }
+    ],
+    journal: []
+  }))
+  api.answer(git.worktreeDetails, () => ({
+    ok: true,
+    locked: false,
+    head: 'a',
+    ahead: 1,
+    behind: 0,
+    commits: [],
+    files: [{ path: 'x', from: null, added: 0, deleted: 1, change: 'deleted' }],
+    fileCount: 1,
+    uncommitted: []
+  }))
+  api.answer(git.worktreeDiff, () => ({ binary: false, hunks: [] }))
+  const { wrapper } = mountWithApp(ReviewPage, { api })
+  close = () => wrapper.unmount()
+  openBoard({ tickets: [item] })
+  useWorktreesStore().worktrees = [
+    {
+      path: '/w',
+      owner: { kind: 'ticket', feature: 'alpha', number: '02' },
+      base: 'main',
+      branch: 'neu',
+      state: null,
+      since: 10
+    }
+  ]
+  useWorkflowNavigationStore().openReview('alpha/02')
+  await flushPromises()
+  await wrapper
+    .findAll('.review-tabs button')
+    .find((button) => button.text().includes('Prüfnotizen'))!
+    .trigger('click')
+  await flushPromises()
+  expect(wrapper.get('.review-notes').text()).toContain('veraltet')
+  expect(wrapper.get('.review-notes').text()).toContain('Bitte prüfen')
+})
