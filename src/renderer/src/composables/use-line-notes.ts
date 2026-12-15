@@ -50,7 +50,7 @@ export function useLineNotes(
       const buttons = Array.from(area.value?.querySelectorAll<HTMLButtonElement>('[data-note-row]') ?? [])
       const picked = buttons.filter((button) => range.intersectsNode(button.closest('tr')!))
       if (picked.length) {
-        open(Number(picked[0]!.dataset.noteRow), Number(picked.at(-1)!.dataset.noteRow))
+        open(Number(picked[0]!.dataset['noteRow']), Number(picked.at(-1)!.dataset['noteRow']))
         return
       }
     }
