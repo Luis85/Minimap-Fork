@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref, useTemplateRef } from 'vue'
+import { ref, useTemplateRef } from 'vue'
+import { useDomEvent } from '../../composables/use-dom-event'
 import type { ResearchNote } from '../../../../shared/contract/research-pool'
 import FeedbackTransfer from './FeedbackTransfer.vue'
 const props = defineProps<{ note: ResearchNote }>()
@@ -19,8 +20,7 @@ function preview(open: boolean) {
   reviewing.value = open
   if (!open) update()
 }
-onMounted(() => document.addEventListener('selectionchange', update))
-onUnmounted(() => document.removeEventListener('selectionchange', update))
+useDomEvent('document', 'selectionchange', update)
 </script>
 <template>
   <p ref="body" data-quote-body>{{ note.text }}</p>
