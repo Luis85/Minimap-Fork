@@ -5,6 +5,7 @@ import { reviewList } from './review-list'
 import { review } from './review'
 import { runbook } from './runbook'
 import { extraChanges } from './extra-changes'
+import { guide } from './guide'
 import { board } from './board'
 import { ticket } from './ticket'
 import { dialogs } from './dialogs'
@@ -18,6 +19,7 @@ export const workflow = {
   review,
   runbook,
   extraChanges,
+  guide,
   ...board,
   ...ticket,
   ...dialogs,

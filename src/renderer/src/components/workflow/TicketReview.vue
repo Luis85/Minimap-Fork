@@ -9,6 +9,7 @@ import { useReviewOverview } from '../../composables/use-review-overview'
 import { useTerminalsStore } from '../../stores/terminals'
 import { useWorkflowNavigationStore } from '../../stores/workflow-navigation'
 import TicketChanges from '../git-bar/TicketChanges.vue'
+import GuidedReview from './GuidedReview.vue'
 import ReviewAssignment from './ReviewAssignment.vue'
 import ReviewCriteria from './ReviewCriteria.vue'
 import RepeatComparison from './RepeatComparison.vue'
@@ -21,10 +22,20 @@ const terminals = useTerminalsStore()
 const t = useMessages()
 const words = computed(() => t.value.workflow.review)
 const tab = ref<'overview' | 'changes' | 'notes' | 'runbook'>('overview')
-const { scope, differences, changes, model, waiting, notes, extras, repeats } = useReviewOverview(
+const { scope, differences, changes, model, waiting, notes, extras, repeats, guide } = useReviewOverview(
   props,
   () => tab.value === 'notes'
 )
+const guideLabel = computed(() => {
+  const labels = t.value.workflow.guide
+  if (guide.active && !guide.paused) return labels.pause
+  return guide.started ? labels.resume : labels.start
+})
+function detail() {
+  guide.leave()
+  tab.value = 'overview'
+  void nextTick(() => heading.value?.focus())
+}
 const comparing = ref(false)
 const counts = computed(() => model.value.decision.counts)
 const verdict = computed(() => model.value.verdict)
@@ -109,37 +120,49 @@ function proofs() {
       </div>
     </header>
     <nav class="review-tabs" :aria-label="words.title">
-      <button type="button" :aria-current="tab === 'overview' ? 'page' : undefined" @click="tab = 'overview'">
-        {{ words.overview }}
-      </button>
-      <button
-        class="changes-tab"
-        ref="changesTab"
-        type="button"
-        :aria-current="tab === 'changes' ? 'page' : undefined"
-        @click="showChanges()"
-      >
-        {{ words.changes }} <span>{{ changes.label }}</span>
-      </button>
-      <button
-        type="button"
-        v-if="$slots['notes']"
-        :aria-current="tab === 'notes' ? 'page' : undefined"
-        @click="tab = 'notes'"
-      >
-        {{ words.notes }}
-      </button>
-      <button
-        type="button"
-        v-if="$slots['runbook']"
-        :aria-current="tab === 'runbook' ? 'page' : undefined"
-        @click="tab = 'runbook'"
-      >
-        {{ words.runbook }}
-      </button>
-      <slot name="guide" v-bind="context" />
+      <template v-if="!guide.active">
+        <button type="button" :aria-current="tab === 'overview' ? 'page' : undefined" @click="tab = 'overview'">
+          {{ words.overview }}
+        </button>
+        <button
+          class="changes-tab"
+          ref="changesTab"
+          type="button"
+          :aria-current="tab === 'changes' ? 'page' : undefined"
+          @click="showChanges()"
+        >
+          {{ words.changes }} <span>{{ changes.label }}</span>
+        </button>
+        <button
+          type="button"
+          v-if="$slots['notes']"
+          :aria-current="tab === 'notes' ? 'page' : undefined"
+          @click="tab = 'notes'"
+        >
+          {{ words.notes }}
+        </button>
+        <button
+          type="button"
+          v-if="$slots['runbook']"
+          :aria-current="tab === 'runbook' ? 'page' : undefined"
+          @click="tab = 'runbook'"
+        >
+          {{ words.runbook }}
+        </button>
+        <slot name="guide" v-bind="context" />
+      </template>
+      <template v-else>
+        <a href="#overview" class="guide-details" @click.prevent="detail">{{ t.workflow.guide.details }}</a>
+        <span v-if="guide.paused" role="status">{{ t.workflow.guide.paused }}</span>
+        <slot name="series" :ticket="ticket" :guide="guide" />
+      </template>
+      <a href="#guide" class="guide-link" @click.prevent="guide.toggle()">{{ guideLabel }}</a>
     </nav>
-    <div v-if="tab === 'overview'" class="body">
+    <GuidedReview v-if="guide.active" :guide="guide" :context="context" :repeats="repeats" @details="detail">
+      <template #point="{ point }"><slot name="point" v-bind="context" :point="point" :guide="guide" /></template>
+      <template #actions><slot name="actions" v-bind="context" /></template>
+    </GuidedReview>
+    <div v-else-if="tab === 'overview'" class="body">
       <div class="review-content" ref="content">
         <div class="review-context">
           <ReviewAssignment ref="assignment" :ticket="ticket" :scope="scope" :differences="differences" />
@@ -225,152 +248,4 @@ function proofs() {
     </template>
   </section>
 </template>
-<style scoped>
-.review-page {
-  container: review / inline-size;
-  overflow-wrap: anywhere;
-}
-.review-page > header {
-  flex: none;
-}
-.crumbs,
-.page-title span,
-.review-meta,
-small,
-.verdict p {
-  color: var(--muted);
-}
-.review-meta,
-.review-tabs,
-.review-tabs button,
-.finding {
-  display: flex;
-  align-items: baseline;
-}
-.review-meta {
-  flex-wrap: wrap;
-  gap: 6px 12px;
-  font-size: var(--text-s);
-  font-variant-numeric: tabular-nums;
-}
-progress {
-  height: 6px;
-  width: 98px;
-  align-self: center;
-  accent-color: var(--green);
-}
-.review-tabs {
-  flex: none;
-  gap: 24px;
-  padding: 0 var(--page-inline);
-  border-bottom: 1px solid var(--line);
-  overflow-x: auto;
-}
-.review-tabs button {
-  font: inherit;
-  font-weight: 550;
-  gap: 8px;
-  white-space: nowrap;
-  padding: 10px 0;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: none;
-  color: var(--muted);
-  cursor: pointer;
-}
-.review-tabs button:hover,
-.review-tabs button[aria-current] {
-  color: var(--text);
-}
-.review-tabs button[aria-current] {
-  border-color: var(--accent);
-}
-.changes-tab span {
-  font-size: var(--text-s);
-  font-variant-numeric: tabular-nums;
-}
-.review-content {
-  max-width: 1080px;
-  padding-block: 16px;
-}
-.review-context {
-  display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  gap: 22px;
-}
-.verdict {
-  border-left: 1px solid var(--line);
-  padding-left: 18px;
-  align-self: start;
-}
-.verdict p {
-  margin: 6px 0;
-  line-height: 1.5;
-}
-.accept {
-  color: var(--green);
-}
-.return {
-  color: var(--amber);
-}
-.review-content :deep(h2) {
-  font-size: var(--text-base);
-  margin: 0;
-  font-weight: 650;
-}
-.section-head {
-  padding-block: 18px 9px;
-  border-bottom: 1px solid var(--line-strong);
-}
-.finding {
-  justify-content: space-between;
-  gap: 6px 14px;
-  flex-wrap: wrap;
-  padding-block: 8px;
-  border-bottom: 1px solid var(--line);
-}
-.finding button {
-  white-space: normal;
-  min-height: 30px;
-  font-size: var(--text-m);
-}
-.review-content :deep(summary) {
-  cursor: pointer;
-  color: var(--accent);
-  font-size: var(--text-m);
-}
-.diff-pane > :deep(.ticket-changes) {
-  flex: 1;
-}
-.diff-pane > button {
-  align-self: flex-start;
-}
-.proofs,
-.suggestions {
-  margin-top: 16px;
-}
-.diff-pane {
-  display: flex;
-  flex-direction: column;
-
-  flex: 1;
-  min-height: 0;
-  min-width: 0;
-}
-@container review (max-width:670px) {
-  .review-context {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
-  }
-  .verdict {
-    border-left: 0;
-    padding: 0;
-  }
-  .review-tabs {
-    gap: 16px;
-  }
-  .page-title {
-    font-size: var(--text-l);
-  }
-}
-</style>
+<style scoped src="./ticket-review.css"></style>
