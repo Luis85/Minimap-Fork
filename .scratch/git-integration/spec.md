@@ -6,9 +6,13 @@ epic: "early-access-release"
 
 # Git Integration
 
+## Welle 3 · Manuell entfernen
+
+[Verwerfen](issues/17-verwerfen.md), [Stash Pop und Drop](issues/18-stash-entfernen.md) und [Remote-Branch löschen](issues/19-remote-branch.md) setzen D27–D29 um. [Gegenproben](specs/welle-3.md) und [ADR 0026](../../docs/adr/0026-manuell-entfernen.md). Die Beschränkung der Remote-Löschung auf nachweislich geschützte lokale Bare-Ziele bleibt zur Produktentscheidung offen.
+
 ## Welle 2 · Manuelle Commits und Veröffentlichung
 
-[Commit und Amend](issues/14-commit-amend.md), [Push-Ziele](issues/15-push-ziel.md) und [Commit & Push sowie Force Push](issues/16-publizieren.md) setzen D24–D26 um. [Gegenproben und Ergebnisse](specs/welle-2.md) und [ADR 0025](../../docs/adr/0025-manuell-committen-und-pushen.md). Stash-Entfernung, unversioniertes Verwerfen und Remote-Löschung bleiben in Welle 3.
+[Commit und Amend](issues/14-commit-amend.md), [Push-Ziele](issues/15-push-ziel.md) und [Commit & Push sowie Force Push](issues/16-publizieren.md) setzen D24–D26 um. [Gegenproben und Ergebnisse](specs/welle-2.md) und [ADR 0025](../../docs/adr/0025-manuell-committen-und-pushen.md).
 
 ## Wiederherstellung nach PR #56 · 15. Dezember 2026
 
