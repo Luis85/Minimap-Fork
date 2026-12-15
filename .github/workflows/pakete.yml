@@ -13,10 +13,6 @@ on:
         default: Test-Build
         options:
           - Test-Build
-  # VORÜBERGEHEND: nur zum Testen vor dem Merge, weil GitHub workflow_dispatch erst von main aus startet.
-  # Vor dem Merge entfernen (release-workflow/02).
-  push:
-    branches: [feature/release-workflow-02-test-build]
 
 permissions:
   contents: read
