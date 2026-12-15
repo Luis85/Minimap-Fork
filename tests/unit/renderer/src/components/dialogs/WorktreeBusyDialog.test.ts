@@ -20,7 +20,15 @@ async function worktreeLine(state: WorktreeState | null): Promise<string[]> {
   const running = session({ id: 'a', status: 'running' })
   const { wrapper } = mountWithApp(WorktreeBusyDialog, {
     attach: true,
-    props: { question: { path, sessionId: running.id, offersNew: true } }
+    props: {
+      question: {
+        path,
+        sessionId: running.id,
+        request: { folder: '', name: '', prompt: '', worktree: { kind: 'existing', path } },
+        subject: {},
+        offersNew: true
+      }
+    }
   })
   mounted = wrapper
   useSessionsStore().sessions = [running]
