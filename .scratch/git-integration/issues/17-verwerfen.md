@@ -10,7 +10,7 @@ stage: verify
 
 **Blocked by:** 12, 13
 
-**Status:** claimed
+**Status:** resolved
 
 ## Abnahmekriterien
 
@@ -59,3 +59,5 @@ panel-discard.ts:81 discardFiles 16 ! cognitive
 ```
 
 Vierter Gesamtlauf mit drei Workern und anschließendes `npm run quality:change -- --base 320bd0a02` bestanden. 13.401 Tests bestanden und 40 übersprungen. Browser, Electron und Live-Prüfung siehe [Prüfprotokoll](../specs/welle-3.md). Zur Abnahme, offen.
+
+15.12.2026 · Nach gemeinsamer Abnahme ausdrücklich geschlossen. [Prüfung der Welle 3](../specs/welle-3.md), Stand `509d65e04`.
