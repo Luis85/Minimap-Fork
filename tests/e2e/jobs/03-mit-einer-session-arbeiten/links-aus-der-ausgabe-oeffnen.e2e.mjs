@@ -4,7 +4,7 @@
 // Pfad eine Datei ist, prüft der Hauptprozess echt.
 import { Key, byRole, exists, expect, find, keys, pointer, test } from '../../support/harness.mjs'
 import { host } from '../../support/driver.mjs'
-import { preview, readmeShot, expectFirstFrame } from '../../support/shared.mjs'
+import { preview, readmeShot, expectFirstFrame, sidebarTab } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { textCenter } from '../../support/terminal-text.mjs'
 import { useStartState, openTile, sessionPane, sessionTitle, terminalInput } from './ausgangslage.mjs'
@@ -111,9 +111,9 @@ nordlicht(({ openProject }) => {
     })
 
     test('Ein Dateipfad aus der Ausgabe öffnet die Datei im Feld daneben und zeigt sie im Explorer', async () => {
-      await test.step('Umgebung Nordlicht öffnen, Reiter „Dateien“, Kachel öffnen', async () => {
+      await test.step('Umgebung Nordlicht öffnen, Ribbon „Dateien“, Kachel öffnen', async () => {
         await openSession('datei55')
-        await byRole('tab', 'Dateien').click()
+        await sidebarTab('explorer').click()
         await expect(terminalInput()).toBeAttached()
       })
 

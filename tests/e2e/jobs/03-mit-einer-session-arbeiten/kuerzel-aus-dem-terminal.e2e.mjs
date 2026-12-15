@@ -23,7 +23,7 @@ const focusIn = () =>
     const active = document.activeElement
     // ohne Namen: Der Fokus wird in inPage am DOM geprüft, die ID trennt die Bäume.
     if (active?.closest('#session-tree')) return 'Session-Baum'
-    // ohne Namen: Der Fokus wird in inPage am DOM geprüft, die ID trennt die Reiter.
+    // ohne Namen: Der Fokus wird in inPage am DOM geprüft, die ID trennt die Bereiche.
     if (active?.closest('#sidebar-panel-explorer [role="tree"]')) return 'Explorer'
     return active?.className ?? ''
   })

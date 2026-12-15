@@ -61,7 +61,7 @@ nordlicht(({ openProject }) => {
 
     test('README und Code stehen in der Vorschau, neue Dateien erscheinen von selbst, kopiert wird ohne Zeilennummern', async () => {
       const live = `docs/${liveFilename}`
-      await test.step('Umgebung Nordlicht öffnen, Reiter „Dateien“', async () => {
+      await test.step('Umgebung Nordlicht öffnen, Ribbon „Dateien“', async () => {
         await openProject()
         await showFiles()
         await expect(fileRow('README.md')).toBeVisible()

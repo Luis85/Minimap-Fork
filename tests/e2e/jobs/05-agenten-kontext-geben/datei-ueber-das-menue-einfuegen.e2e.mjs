@@ -1,7 +1,7 @@
 // Job 05 „Agenten Kontext geben“, Use Case 2 (job.md). Das Rechtsklick-Menü baut der Hauptprozess;
 // der Treiber fängt es ab (`host.contextMenu`). Die Eingabe kommt im nachgebauten `attach` an.
 import { byRole, expect, find, test } from '../../support/harness.mjs'
-import { chooseInEntryMenu, menuOf, restoreMenus, expectFirstFrame } from '../../support/shared.mjs'
+import { chooseInEntryMenu, menuOf, restoreMenus, expectFirstFrame, sidebarTab } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { useStartState, pasted, received, sessionTitle } from './ausgangslage.mjs'
 
@@ -21,7 +21,7 @@ nordlicht(({ openProject }) => {
         await runInBackground(attachId)
         await openProject()
         // Die Seitenleiste zeigt, was zuletzt gewählt war; der Explorer steht unter „Dateien“.
-        await byRole('tab', 'Dateien').click()
+        await sidebarTab('explorer').click()
         await attachStarted(attachId)
         await byRole('button', `Session öffnen: ${sessionTitle}`).click()
         await expect(terminalInput()).toBeAttached()

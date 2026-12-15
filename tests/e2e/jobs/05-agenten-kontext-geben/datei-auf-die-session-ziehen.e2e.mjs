@@ -3,7 +3,7 @@
 import { byRole, expect, find, test } from '../../support/harness.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { useStartState, pasted, received, sessionTitle } from './ausgangslage.mjs'
-import { expectFirstFrame } from '../../support/shared.mjs'
+import { expectFirstFrame, sidebarTab } from '../../support/shared.mjs'
 
 const attachId = 'ziehen05'
 const fileRow = (name) => byRole('treeitem', name)
@@ -23,7 +23,7 @@ nordlicht(({ openProject }) => {
         await runInBackground(attachId)
         await openProject()
         // Die Seitenleiste zeigt, was zuletzt gewählt war; der Explorer steht unter „Dateien“.
-        await byRole('tab', 'Dateien').click()
+        await sidebarTab('explorer').click()
         await attachStarted(attachId)
         await expect(tileSurface()).toBeVisible()
       })
