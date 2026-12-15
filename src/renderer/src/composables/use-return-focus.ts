@@ -1,6 +1,6 @@
 import { computed, nextTick, watch, type Ref } from 'vue'
 import type { WorktreeDiffTarget } from '../../../shared/git/worktree-diff'
-import { SHOWN_FILES, type FileRow } from '../sessions/worktree-details'
+import { MORE_ROWS, type FileRow } from '../sessions/worktree-details'
 import { useWorktreeFilesStore } from '../stores/worktree-files'
 
 /** Eine Liste von Dateien (`.file-row`), wie `useReturnFocus` sie braucht. */
@@ -11,8 +11,8 @@ interface ReturnList {
   /** Ob der Diff aus dieser Liste kam. */
   owns: (target: WorktreeDiffTarget) => boolean
   rows: () => readonly FileRow[]
-  /** „und n weitere“ ist aufgeklappt. */
-  expanded: Ref<boolean>
+  /** So viele Zeilen zeigt die Liste; steht die Datei dahinter, wächst sie. */
+  limit: Ref<number>
   /** Wohin der Fokus geht, wenn die Datei nicht zu sehen ist: das erste, das ihn nimmt. */
   fallback: (root: HTMLElement) => (HTMLElement | null | undefined)[]
 }
@@ -21,7 +21,7 @@ interface ReturnList {
  * Kommt man aus dem Diff einer Datei zurück zur Ansicht eines Worktrees, hat ihre
  * Zeile den Fokus (worktree-management/30), auch in einem aufgeklappten Commit (34).
  */
-export function useReturnFocus({ root, hidden, owns, rows, expanded, fallback }: ReturnList): void {
+export function useReturnFocus({ root, hidden, owns, rows, limit, fallback }: ReturnList): void {
   const files = useWorktreeFilesStore()
   const returning = computed(() => {
     const target = hidden() ? undefined : files.returnTo
@@ -30,7 +30,7 @@ export function useReturnFocus({ root, hidden, owns, rows, expanded, fallback }:
 
   async function focusFile(path: string): Promise<void> {
     const index = rows().findIndex((row) => row.path === path)
-    if (index >= SHOWN_FILES) expanded.value = true
+    if (index >= limit.value) limit.value = index + MORE_ROWS
     await nextTick()
     const list = root()
     if (!list) return

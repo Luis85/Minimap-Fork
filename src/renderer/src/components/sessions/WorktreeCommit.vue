@@ -9,13 +9,14 @@ import type { BranchCommit } from '../../../../shared/git/worktree-details'
 import { commitOf } from '../../../../shared/git/worktree-diff'
 import { useMessages } from '../../composables/use-i18n'
 import { useReturnFocus } from '../../composables/use-return-focus'
-import { committedRows, shortHash, SHOWN_FILES, type FileRow, type Place } from '../../sessions/worktree-details'
+import { committedRows, shortHash, SHOWN_FILES, type Place } from '../../sessions/worktree-details'
 import { useWorktreeCommitsStore } from '../../stores/worktree-commits'
 import { formatTime, formatWhen } from '../../util/format'
 import AppIcon from '../ui/AppIcon.vue'
 import LoadingNotice from '../ui/LoadingNotice.vue'
 import WorktreeCappedList from './WorktreeCappedList.vue'
 import WorktreeFileRow from './WorktreeFileRow.vue'
+import './worktree-details.css'
 
 const props = defineProps<{
   commit: BranchCommit
@@ -23,14 +24,13 @@ const props = defineProps<{
   /** Die Ansicht ist verborgen, etwa hinter dem Diff. */
   hidden: boolean
 }>()
-const emit = defineEmits<{ open: [row: FileRow]; diff: [row: FileRow] }>()
 
 const t = useMessages()
 const words = computed(() => t.value.environment.worktree.details)
 const commits = useWorktreeCommitsStore()
 const bodyId = useId()
 const root = useTemplateRef('root')
-const expanded = ref(false)
+const limit = ref(SHOWN_FILES)
 
 const open = computed(() => commits.opened.has(props.commit.hash))
 const read = computed(() => (open.value ? commits.reads.get(props.commit.hash) : undefined))
@@ -44,7 +44,7 @@ useReturnFocus({
   hidden: () => props.hidden,
   owns: ({ worktree, comparison }) => worktree === props.place.worktree && commitOf(comparison) === props.commit.hash,
   rows: () => rows.value,
-  expanded,
+  limit,
   fallback: (element) => [
     element.querySelector<HTMLElement>('.commit-row'),
     element.closest('section')?.querySelector<HTMLElement>('.section-toggle')
@@ -61,7 +61,7 @@ useReturnFocus({
       :aria-controls="open ? bodyId : undefined"
       @click="commits.toggle(place.worktree, commit.hash)"
     >
-      <AppIcon name="right" class="chev" />
+      <AppIcon name="right" class="worktree-chev" />
       <span class="hash">{{ shortHash(commit.hash) }}</span>
       <span class="subject truncate">{{ commit.subject }}</span>
       <span class="author truncate">{{ commit.author }}</span>
@@ -75,15 +75,9 @@ useReturnFocus({
       <template v-else-if="content">
         <p v-if="content.body" class="commit-message">{{ content.body }}</p>
         <p v-if="!rows.length" class="empty">{{ words.noChanges }}</p>
-        <WorktreeCappedList
-          v-else
-          v-model:expanded="expanded"
-          :items="rows"
-          :total="content.fileCount"
-          :cap="SHOWN_FILES"
-        >
+        <WorktreeCappedList v-else v-model:limit="limit" :items="rows" :total="content.fileCount">
           <template #item="{ item: row }">
-            <WorktreeFileRow :row="row" @open="emit('open', row)" @diff="emit('diff', row)" />
+            <WorktreeFileRow :row="row" />
           </template>
         </WorktreeCappedList>
       </template>
@@ -114,16 +108,11 @@ useReturnFocus({
   background: var(--hover);
 }
 
-.chev {
+.worktree-chev {
   flex: none;
   width: 12px;
   height: 12px;
   color: var(--hidden);
-  transition: transform 120ms ease;
-}
-
-.commit-row[aria-expanded='true'] .chev {
-  transform: rotate(90deg);
 }
 
 .hash {
@@ -173,11 +162,5 @@ useReturnFocus({
 
 .failed {
   color: var(--red);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .chev {
-    transition: none;
-  }
 }
 </style>

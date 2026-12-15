@@ -4,7 +4,7 @@ import lineTable from '@fixtures/git/diff-lines.json'
 import { createWorktreeReads } from '@src/main/git/worktree-reads'
 import { MAX_KEPT_COMMITS, MAX_KEPT_LISTS } from '@src/main/git/worktree-commits'
 import type { GitRun } from '@src/main/ports/git-cli'
-import { MAX_DETAIL_FILES } from '@src/shared/git/worktree-details'
+import { MAX_COMMIT_FILES } from '@src/shared/git/commit-details'
 import { fakeGitCli, gitOutput } from '../../../fakes/git-cli'
 import { fakeWorktreeFiles } from '../../../fakes/worktree-files'
 
@@ -93,7 +93,7 @@ describe('Inhalt eines Commits aus der Liste der Ansicht', () => {
   })
 
   it('nennt höchstens so viele Dateien wie die Ansicht und zählt alle', async () => {
-    const names = Array.from({ length: MAX_DETAIL_FILES + 1 }, (_, index) => `f${index}`)
+    const names = Array.from({ length: MAX_COMMIT_FILES + 1 }, (_, index) => `f${index}`)
     const { details, commitContent, diffIn } = setup(undefined, {
       branchCommitFiles: gitOutput(
         names.map((name) => `:000000 100644 0000000 6772730 A\0${name}\0`).join('') +
@@ -102,9 +102,9 @@ describe('Inhalt eines Commits aus der Liste der Ansicht', () => {
     })
     await details('/repo', KARTE)
     const read = await commitContent('/repo', KARTE, HASH)
-    expect(read.ok && [read.files.length, read.fileCount]).toEqual([MAX_DETAIL_FILES, MAX_DETAIL_FILES + 1])
-    expect(await diffIn(names[MAX_DETAIL_FILES - 1]!)).toMatchObject({ ok: true })
-    expect(await diffIn(names[MAX_DETAIL_FILES]!)).toEqual(unlisted)
+    expect(read.ok && [read.files.length, read.fileCount]).toEqual([MAX_COMMIT_FILES, MAX_COMMIT_FILES + 1])
+    expect(await diffIn(names[MAX_COMMIT_FILES - 1]!)).toMatchObject({ ok: true })
+    expect(await diffIn(names[MAX_COMMIT_FILES]!)).toEqual(unlisted)
   })
 
   it.each(['branchCommitMessage', 'branchCommitFiles'] as const)(
@@ -291,5 +291,51 @@ describe('Der Diff einer Datei in einem Commit', () => {
     const { details, diffIn } = setup(undefined, { fileDiff: { reason: 'timeout' } })
     await details('/repo', KARTE)
     expect(await diffIn('alt.txt')).toEqual({ ok: false, reason: 'git' })
+  })
+})
+
+describe('zwei Lesungen der Ansicht zugleich: Nur die jüngste gilt', () => {
+  const NEW = nth(2)
+
+  /** Zwei Lesungen desselben Worktrees; die Antwort der ersten auf `log` kommt erst mit `finishOld`. */
+  async function overlapping(old: () => GitRun) {
+    const logs = { karte: [HASH] }
+    const reads = setup(logs)
+    const answer = reads.cli.commitLog
+    let finishOld = () => {}
+    const waiting = new Promise<void>((resolve) => (finishOld = resolve))
+    vi.spyOn(reads.cli, 'commitLog').mockImplementationOnce(async () => {
+      await waiting
+      return old()
+    })
+    const first = reads.details('/repo', KARTE)
+    logs.karte = [NEW]
+    vi.mocked(reads.cli.commitLog).mockImplementation(answer)
+    const second = reads.details('/repo', KARTE)
+    return { ...reads, first, second, finishOld }
+  }
+
+  it('endet die ältere zuletzt, bleibt die Liste der neueren', async () => {
+    const { commitContent, first, second, finishOld } = await overlapping(() => logOf([HASH]))
+    await second
+    finishOld()
+    await first
+    expect(await commitContent('/repo', KARTE, NEW)).toMatchObject({ ok: true })
+    expect(await commitContent('/repo', KARTE, HASH)).toEqual(unlisted)
+  })
+
+  it('auch eine ältere, die nichts las, löscht die neuere Liste nicht', async () => {
+    const { commitContent, first, second, finishOld } = await overlapping(() => gitOutput('', 128))
+    await second
+    finishOld()
+    await first
+    expect(await commitContent('/repo', KARTE, NEW)).toMatchObject({ ok: true })
+  })
+
+  it('eine Lesung eines anderen Worktrees stört nicht', async () => {
+    const { details, commitContent } = setup({ karte: [HASH], plan: [NEW] })
+    await Promise.all([details('/repo', KARTE), details('/repo', PLAN)])
+    expect(await commitContent('/repo', KARTE, HASH)).toMatchObject({ ok: true })
+    expect(await commitContent('/repo', PLAN, NEW)).toMatchObject({ ok: true })
   })
 })

@@ -5,10 +5,10 @@
  * Zahl in der Überschrift zählt alle, auch über der Grenze des Hauptprozesses.
  */
 import { computed, ref, watch } from 'vue'
-import type { BranchCommit } from '../../../../shared/git/worktree-details'
+import { MAX_DETAIL_COMMITS, type BranchCommit } from '../../../../shared/git/worktree-details'
 import { commitOf } from '../../../../shared/git/worktree-diff'
 import { useMessages } from '../../composables/use-i18n'
-import { SHOWN_COMMITS, type FileRow, type Place } from '../../sessions/worktree-details'
+import { SHOWN_COMMITS, type Place } from '../../sessions/worktree-details'
 import { useWorktreeCommitsStore } from '../../stores/worktree-commits'
 import { useWorktreeFilesStore } from '../../stores/worktree-files'
 import WorktreeCommit from './WorktreeCommit.vue'
@@ -22,12 +22,11 @@ const props = defineProps<{
   /** Die Ansicht ist verborgen, etwa hinter dem Diff. */
   hidden: boolean
 }>()
-const emit = defineEmits<{ open: [row: FileRow]; diff: [row: FileRow] }>()
 
 const t = useMessages()
 const store = useWorktreeCommitsStore()
 const files = useWorktreeFilesStore()
-const expanded = ref(false)
+const limit = ref(SHOWN_COMMITS)
 
 /** Ein aufgeklappter Commit, oder der, aus dessen Diff es zurückgeht, stünde hinter „und n weitere“. */
 const needsAll = computed(() => {
@@ -37,7 +36,7 @@ const needsAll = computed(() => {
 watch(
   needsAll,
   (needed) => {
-    if (needed) expanded.value = true
+    if (needed) limit.value = Math.max(limit.value, MAX_DETAIL_COMMITS)
   },
   { immediate: true }
 )
@@ -45,24 +44,17 @@ watch(
 
 <template>
   <WorktreeListSection
-    v-model:expanded="expanded"
+    v-model:limit="limit"
     class="worktree-commits"
     section="commits"
     :heading="t.environment.worktree.details.commits"
     :items="commits"
     :total="total"
-    :cap="SHOWN_COMMITS"
     :empty="t.environment.worktree.details.noCommits"
     :key-of="(commit) => commit.hash"
   >
     <template #item="{ item: commit }">
-      <WorktreeCommit
-        :commit="commit"
-        :place="place"
-        :hidden="hidden"
-        @open="(row) => emit('open', row)"
-        @diff="(row) => emit('diff', row)"
-      />
+      <WorktreeCommit :commit="commit" :place="place" :hidden="hidden" />
     </template>
   </WorktreeListSection>
 </template>

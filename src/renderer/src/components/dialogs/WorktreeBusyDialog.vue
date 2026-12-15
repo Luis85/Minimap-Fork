@@ -11,8 +11,9 @@ import { computed } from 'vue'
 import { worktreeName } from '../../../../shared/git/worktrees'
 import { useMessages } from '../../composables/use-i18n'
 import { sessionStatusWord, statusClass, titleOf } from '../../sessions/status'
-import { worktreeStateWord } from '../../sessions/worktree-facts'
+import { worktreeKnownState } from '../../sessions/worktree-facts'
 import { useSessionsStore } from '../../stores/sessions'
+import { useWorkflowStateStore } from '../../stores/workflow-state'
 import { useWorktreesStore, type WorktreeBusyQuestion } from '../../stores/worktrees'
 import AppIcon from '../ui/AppIcon.vue'
 import WorkflowDialog from '../workflow/WorkflowDialog.vue'
@@ -20,6 +21,7 @@ import WorkflowDialog from '../workflow/WorkflowDialog.vue'
 const props = defineProps<{ question: WorktreeBusyQuestion }>()
 
 const worktrees = useWorktreesStore()
+const workflow = useWorkflowStateStore()
 const sessions = useSessionsStore()
 const t = useMessages()
 const words = computed(() => t.value.sessionDialogs.newSession.worktree.busy)
@@ -27,9 +29,12 @@ const words = computed(() => t.value.sessionDialogs.newSession.worktree.busy)
 const session = computed(() => sessions.sessions?.find(({ id }) => id === props.question.sessionId))
 const statusWord = computed(() => sessionStatusWord(session.value?.status))
 const title = computed(() => titleOf(session.value))
-/** Der Zustand des Worktrees als Wort, etwa „2 Commits voraus“; leer, solange er nicht feststeht. */
+/** Der Zustand des Worktrees wie in Kopf und Reiter, etwa „2 Commits voraus · Ticket offen“; leer, solange er nicht feststeht. */
 const state = computed(() =>
-  worktreeStateWord(worktrees.worktrees.find(({ path }) => path === props.question.path)?.state)
+  worktreeKnownState(
+    worktrees.worktrees.find(({ path }) => path === props.question.path),
+    workflow.ticketProgressOf
+  )
 )
 
 function answer(kind: 'open' | 'here' | 'new' | 'cancel'): void {

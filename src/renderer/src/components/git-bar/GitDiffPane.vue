@@ -12,11 +12,10 @@ import type { GitDiffTarget } from '../../../../shared/git/git-bar'
 import { api } from '../../app/api'
 import { useDiffRead } from '../../composables/use-diff-read'
 import { useMessages } from '../../composables/use-i18n'
-import { useOverlayEscape } from '../../composables/use-overlay-escape'
-import { usePaneHandle } from '../../composables/use-pane-handle'
+import { useOverlayPane } from '../../composables/use-overlay-pane'
+import { reportError } from '../../errors/report-error'
 import { shortHash } from '../../git-bar/commit-labels'
 import { splitPath } from '../../git-bar/file-rows'
-import { useViewStore } from '../../stores/view'
 import PaneActions from '../frame/PaneActions.vue'
 import DiffBody from '../ui/DiffBody.vue'
 import '../frame/pane-bar.css'
@@ -24,12 +23,10 @@ import '../frame/pane-bar.css'
 const props = defineProps<{ pane: PaneId; target: GitDiffTarget }>()
 
 const t = useMessages()
-const mainView = useViewStore()
-const handle = usePaneHandle(() => props.pane)
-useOverlayEscape(() => props.pane)
-const active = computed(() => mainView.isSplit && mainView.activePane === props.pane)
-const { load, view, counts, truncated, reason } = useDiffRead('Diff der Git-Leiste lesen', () =>
-  api.gitBar.diff(props.target)
+const { handle, active } = useOverlayPane(() => props.pane)
+const { load, view, counts, truncated, reason } = useDiffRead(
+  () => api.gitBar.diff(props.target),
+  (error) => reportError('Diff der Git-Leiste lesen', error)
 )
 
 const parts = computed(() => splitPath(props.target.path))
@@ -71,7 +68,7 @@ watch(
       </div>
       <PaneActions :pane="pane" />
     </header>
-    <DiffBody :label="target.path" :view="view" :truncated="truncated" :failure="failure" />
+    <DiffBody :label="target.path" :view="view" :truncated="truncated" :failure="failure" :words="t.gitBar.diff" />
   </div>
 </template>
 

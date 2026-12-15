@@ -24,16 +24,22 @@ const props = defineProps<{
   /** Die Ansicht ist verborgen, etwa hinter dem Diff. */
   hidden: boolean
 }>()
-const emit = defineEmits<{ open: [row: FileRow]; diff: [row: FileRow] }>()
 
 const t = useMessages()
 const words = computed(() => t.value.environment.worktree.details)
 const files = useWorktreeFilesStore()
 const root = useTemplateRef<ComponentPublicInstance>('root')
-const expanded = ref(false)
+const limit = ref(SHOWN_FILES)
 
 const filtering = computed(() => files.filters[props.section].trim() !== '')
 const shown = computed(() => props.rows && filteredRows(props.rows, files.filters[props.section]))
+
+/** Esc leert zuerst das Feld; erst im leeren geht Esc weiter, etwa an den Statusfilter der Sessions. */
+function clearFilter(event: KeyboardEvent): void {
+  if (!files.filters[props.section]) return
+  files.filters[props.section] = ''
+  event.preventDefault()
+}
 
 // Ist die Datei weggefiltert oder die Liste zugeklappt, geht der Fokus auf ihre Überschrift.
 useReturnFocus({
@@ -41,7 +47,7 @@ useReturnFocus({
   hidden: () => props.hidden,
   owns: (target) => !!props.rows?.some(({ diff }) => diff && sameWorktreeDiff(diff, target)),
   rows: () => shown.value ?? [],
-  expanded,
+  limit,
   fallback: (element) => [element.querySelector<HTMLElement>('.section-toggle')]
 })
 </script>
@@ -49,14 +55,13 @@ useReturnFocus({
 <template>
   <WorktreeListSection
     ref="root"
-    v-model:expanded="expanded"
+    v-model:limit="limit"
     class="worktree-files"
     :section="section"
     :heading="heading"
     :items="shown"
     :total="filtering ? (shown?.length ?? 0) : total"
     :unfiltered="total"
-    :cap="SHOWN_FILES"
     :empty="filtering ? words.noMatches : words.noChanges"
   >
     <template v-if="filtering && shown" #count>{{ words.matches(shown.length, total) }}</template>
@@ -68,11 +73,12 @@ useReturnFocus({
           class="search"
           :placeholder="words.filter"
           :aria-label="words.filterOf(heading)"
+          @keydown.esc="clearFilter"
         />
       </span>
     </template>
     <template #item="{ item: row }">
-      <WorktreeFileRow :row="row" @open="emit('open', row)" @diff="emit('diff', row)" />
+      <WorktreeFileRow :row="row" />
     </template>
   </WorktreeListSection>
 </template>

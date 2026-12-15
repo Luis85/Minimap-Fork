@@ -1,7 +1,7 @@
 /**
  * Was über den Zustand eines Worktrees feststeht, als Liste in fester
  * Reihenfolge (worktree-management/28): Fortschritt, offene Änderungen, Ticket,
- * Abstand zur Basis, Vorbereitung. Kopf der Ansicht, Reiter und Kopfzeile einer
+ * Abstand zur Basis, Vorbereitung, fremde Sperre. Kopf der Ansicht, Reiter und Kopfzeile einer
  * Session machen daraus ihre Wörter (`worktree-facts.ts` der Oberfläche). Nie
  * „bereit“: Auf Konflikte oder CI prüft niemand. Reine Funktionen; Fälle in
  * `fixtures/git/worktree-step.json`.
@@ -49,14 +49,14 @@ function progressFacts(state: Extract<WorktreeState, { kind: 'clean' | 'dirty' |
 export function stateFacts(view: StateFactsView | undefined, ticket: TicketProgress | undefined): StateFact[] {
   const state = view?.state
   if (!state) return [{ kind: 'unknown' }]
-  if (state.kind === 'missing')
-    return view.lockedByOther ? [{ kind: 'missing' }, { kind: 'locked-elsewhere' }] : [{ kind: 'missing' }]
-  const unprepared: StateFact[] = view.unprepared ? [{ kind: 'unprepared' }] : []
-  if (state.kind === 'merged') return [...mergedFacts(!!state.squash, view), ...unprepared]
+  const locked: StateFact[] = view.lockedByOther ? [{ kind: 'locked-elsewhere' }] : []
+  if (state.kind === 'missing') return [{ kind: 'missing' }, ...locked]
+  const rest: StateFact[] = [...(view.unprepared ? [{ kind: 'unprepared' } as const] : []), ...locked]
+  if (state.kind === 'merged') return [...mergedFacts(!!state.squash, view), ...rest]
   return [
     ...progressFacts(state),
     ...(ticket ? [{ kind: 'ticket', progress: ticket } as const] : []),
     ...(view.behind ? [{ kind: 'behind', commits: view.behind } as const] : []),
-    ...unprepared
+    ...rest
   ]
 }

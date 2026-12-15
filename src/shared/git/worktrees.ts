@@ -177,8 +177,9 @@ export interface WorktreeView {
   /** Wann Minimap den Worktree zuerst sah (ms seit 1970); ordnet den Reiter „Worktrees“, neueste zuerst. */
   since: number
   /**
-   * Der Ordner fehlt, und Git führt den Eintrag mit einer Sperre, die nicht von
-   * Minimap ist: „Eintrag entfernen …“ entfernt ihn nicht (`isPruneCandidate`).
+   * Git führt den Eintrag mit einer Sperre, die nicht von Minimap ist: „Aufräumen“
+   * und „Worktree entfernen …“ sind gesperrt, und fehlt der Ordner, entfernt ihn
+   * auch „Eintrag entfernen …“ nicht (`isPruneCandidate`). Vor Git 2.31 unbekannt.
    */
   lockedByOther?: true
   /**

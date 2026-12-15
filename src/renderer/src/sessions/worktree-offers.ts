@@ -7,16 +7,19 @@
  * Die Regeln stehen in `src/shared/git/`; hier nur, was die Oberfläche zeigt.
  * Reine Funktionen.
  */
-import type { WorktreeHolds } from '../../../shared/git/worktree-holds'
-import { heldBy, type WorktreeOffers, type WorktreeStep } from '../../../shared/git/worktree-step'
+import { heldBy, type Held, type WorktreeOffers, type WorktreeStep } from '../../../shared/git/worktree-step'
 import type { WorktreeView } from '../../../shared/git/worktrees'
 import type { MenuEntry, WorktreeMenuCommandId, WorktreeMenuState } from '../../../shared/commands'
 import { m } from '../composables/use-i18n'
 
 /** Was sperrt, als Wort in der Sprache der App; leer, wenn nichts sperrt. */
-export function heldWord({ sessions, terminals }: Pick<WorktreeHolds, 'sessions' | 'terminals'>): string {
+export function heldWord({ sessions, terminals, lockedByOther }: Held): string {
   const words = m().sidebar.worktreeList.held
-  return [sessions ? words.sessions(sessions) : '', terminals ? words.terminals(terminals) : '']
+  return [
+    sessions ? words.sessions(sessions) : '',
+    terminals ? words.terminals(terminals) : '',
+    lockedByOther ? m().environment.worktree.states.lockedElsewhere : ''
+  ]
     .filter(Boolean)
     .join(' · ')
 }

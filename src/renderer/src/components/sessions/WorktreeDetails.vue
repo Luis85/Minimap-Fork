@@ -11,9 +11,8 @@ import { computed, nextTick, watch } from 'vue'
 import { pathPlatformFor } from '../../../../shared/path-containment'
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
-import { useWorktreeDiff } from '../../composables/use-worktree-diff'
 import { useWorktreeDetails } from '../../composables/use-worktree-details'
-import { committedRows, uncommittedRows, type FileRow } from '../../sessions/worktree-details'
+import { committedRows, uncommittedRows } from '../../sessions/worktree-details'
 import { useWorktreeDetailsStore } from '../../stores/worktree-details'
 import { useWorktreeFilesStore } from '../../stores/worktree-files'
 import { useWorktreesStore } from '../../stores/worktrees'
@@ -33,7 +32,6 @@ const t = useMessages()
 const store = useWorktreeDetailsStore()
 const files = useWorktreeFilesStore()
 const worktrees = useWorktreesStore()
-const worktreeDiff = useWorktreeDiff()
 const words = computed(() => t.value.environment.worktree.details)
 
 watch(
@@ -72,14 +70,6 @@ const committed = computed(() => details.value?.files && committedRows(details.v
 const uncommitted = computed(
   () => details.value?.uncommitted && uncommittedRows(details.value.uncommitted, place.value)
 )
-
-function open(row: FileRow): void {
-  if (row.target) void files.openFile(row.target, row.diff)
-}
-
-function openDiff(row: FileRow): void {
-  if (row.diff) void worktreeDiff.open(row.diff)
-}
 </script>
 
 <template>
@@ -95,8 +85,6 @@ function openDiff(row: FileRow): void {
         :total="details.ahead ?? details.commits?.length ?? 0"
         :place="commitPlace"
         :hidden="hidden"
-        @open="open"
-        @diff="openDiff"
       />
       <WorktreeFileList
         v-if="ranged"
@@ -105,8 +93,6 @@ function openDiff(row: FileRow): void {
         :rows="committed ?? undefined"
         :total="details.fileCount"
         :hidden="hidden"
-        @open="open"
-        @diff="openDiff"
       />
       <WorktreeFileList
         v-if="!missing"
@@ -115,8 +101,6 @@ function openDiff(row: FileRow): void {
         :rows="uncommitted ?? undefined"
         :total="details.uncommitted?.length ?? 0"
         :hidden="hidden"
-        @open="open"
-        @diff="openDiff"
       />
     </template>
   </div>

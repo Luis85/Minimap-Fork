@@ -580,6 +580,16 @@ export function overviewWorktreeOf(view: View): { path: string | null } | undefi
   return shown.kind === 'worktree' ? { path: shown.path } : undefined
 }
 
+/**
+ * Der Worktree, in dem man gerade ist (`null` der Hauptordner): seine Ansicht oder der Diff
+ * einer ihrer Dateien darüber. Dort starten „Neue Session“ und „Neues Terminal“, und der
+ * Reiter markiert ihn; über jedem anderen Overlay und im Feld der Anordnung keiner.
+ */
+export function worktreeHereOf(view: View): { path: string | null } | undefined {
+  const here = view.kind === 'worktree' || !!worktreeDiffOf(activePaneOf(view)?.content)
+  return here ? overviewWorktreeOf(view) : undefined
+}
+
 /** Die Tabelle der Remote-Branches auf `origin` in einem Feld (git-integration/11, I18). */
 export function gitRemoteBranchesOf(content: Content | undefined): boolean {
   return content?.kind === 'gitRemoteBranches'

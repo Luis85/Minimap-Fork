@@ -140,6 +140,20 @@ describe('Reiter „Worktrees“ (worktree-management/09)', () => {
     expect(item.attributes('aria-current')).toBe('page')
     expect(wrapper.findAll('[tabindex="0"]').map((one) => one.attributes('data-path'))).toEqual([old.path])
   })
+
+  it('auch über dem Diff einer ihrer Dateien bleibt sie markiert, nicht über dem der Git-Leiste', async () => {
+    const { wrapper } = await list()
+    const view = useViewStore()
+    const marked = () => wrapper.findAll('[aria-current="page"]').map((one) => one.attributes('data-path'))
+    await view.navigate({ type: 'worktree', path: old.path })
+    const target = { worktree: old.path, comparison: { kind: 'uncommitted' as const }, path: 'x.md' }
+    await view.showOverlay({ kind: 'worktreeDiff', target })
+    await flushPromises()
+    expect(marked()).toEqual([old.path])
+    await view.showOverlay({ kind: 'gitDiff', target: { kind: 'unstaged', path: 'x.md', from: null } })
+    await flushPromises()
+    expect(marked()).toEqual([])
+  })
 })
 
 describe('Rollen im Reiter „Worktrees“ (worktree-management/33)', () => {

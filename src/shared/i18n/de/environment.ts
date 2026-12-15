@@ -166,7 +166,7 @@ export const environment = {
       /** Commits voraus, deren Inhalt in der Basis steckt (worktree-management/17, Q37). */
       mergedSquash: 'zusammengeführt (Squash)',
       missing: 'fehlt',
-      /** Der Ordner fehlt, und eine fremde Sperre hält den Eintrag (worktree-management/24). */
+      /** Eine fremde Sperre hält den Worktree (worktree-management/24); auch der Grund, warum Aufräumen und Entfernen gesperrt sind. */
       lockedElsewhere: 'fremd gesperrt',
       /** Die Vorbereitung lief nicht bis zum Ende (worktree-management/20); hinter dem Zustand. */
       unprepared: 'nicht vorbereitet',
@@ -215,6 +215,8 @@ export const environment = {
         Exclude<Staging, 'unstaged'>,
         string
       >,
+      /** Zwischen altem und neuem Pfad, vorgelesen statt des Pfeils. */
+      renamedTo: 'nach',
       binary: 'binär',
       lines: (added: number, deleted: number) => `${added} hinzugefügt, ${deleted} entfernt`,
       openFailed: 'Die Datei ließ sich nicht öffnen.',
@@ -233,6 +235,8 @@ export const environment = {
         git: 'Git nicht lesbar'
       } satisfies Record<WorktreeCommitReason, string>,
       openFile: 'Datei öffnen',
+      /** Statt der Zeilen eines Diffs oder darunter, je ein Wort. */
+      diffWords: { binary: 'Binärdatei', empty: 'Unverändert', truncated: 'Gekürzt' },
       diffFailed: {
         unknown: 'Worktree unbekannt',
         unlisted: 'Keine Änderung mehr',

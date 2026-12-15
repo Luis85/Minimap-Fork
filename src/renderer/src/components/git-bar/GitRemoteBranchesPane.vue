@@ -10,15 +10,13 @@ import { computed, onMounted } from 'vue'
 import type { PaneId } from '../../../../shared/pane'
 import type { RemoteBranchInfo } from '../../../../shared/git/branches'
 import { useMessages } from '../../composables/use-i18n'
-import { useOverlayEscape } from '../../composables/use-overlay-escape'
-import { usePaneHandle } from '../../composables/use-pane-handle'
+import { useOverlayPane } from '../../composables/use-overlay-pane'
 import { branchOutcomeText, trackingLocalBranch } from '../../git-bar/branch-rules'
 import { formatFetchedStand } from '../../git-bar/sync-rules'
 import { useGitActionsStore } from '../../stores/git-actions'
 import { useGitBarStore } from '../../stores/git-bar'
 import { useGitBranchesStore } from '../../stores/git-branches'
 import { useGitSyncStore } from '../../stores/git-sync'
-import { useViewStore } from '../../stores/view'
 import { formatTime, formatWhen } from '../../util/format'
 import PaneActions from '../frame/PaneActions.vue'
 import LoadingNotice from '../ui/LoadingNotice.vue'
@@ -29,15 +27,12 @@ import '../frame/pane-bar.css'
 const props = defineProps<{ pane: PaneId }>()
 
 const t = useMessages()
-const mainView = useViewStore()
 const bar = useGitBarStore()
 const branches = useGitBranchesStore()
 const sync = useGitSyncStore()
 const actions = useGitActionsStore()
-const handle = usePaneHandle(() => props.pane)
-useOverlayEscape(() => props.pane)
+const { handle, active } = useOverlayPane(() => props.pane)
 
-const active = computed(() => mainView.isSplit && mainView.activePane === props.pane)
 const busy = computed(() => !!actions.running)
 const info = computed(() => (branches.read.kind === 'read' ? branches.read.info : undefined))
 const countText = computed(() => (info.value ? t.value.gitBranches.remote.count(info.value.remote.length) : undefined))

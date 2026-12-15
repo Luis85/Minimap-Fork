@@ -4,6 +4,7 @@
  * auf eine Datei führt, und wie viel eine lange Liste zuerst zeigt. Reine
  * Funktionen; die Texte kommen in der Sprache der App.
  */
+import { isFullHash } from '../../../shared/git/history'
 import type { CommittedFile, UncommittedFile } from '../../../shared/git/worktree-details'
 import {
   commitOf,
@@ -20,6 +21,9 @@ export const SHOWN_COMMITS = 10
 
 /** So viele Dateien zeigt eine Liste zuerst. */
 export const SHOWN_FILES = 20
+
+/** Um so viele Zeilen wächst eine Liste mit „und n weitere“: Tausende auf einmal hielten die Seite auf. */
+export const MORE_ROWS = 500
 
 /** Ein Commit kurz, wie `git log --oneline` ihn meist zeigt. */
 export const shortHash = (hash: string): string => hash.slice(0, 8)
@@ -53,14 +57,12 @@ export function fileTarget(
   return { kind: 'preview', entry: `${inside}/${file.path}` }
 }
 
-const COMMIT = /^[0-9a-f]{40,64}$/
-
 /** Womit ein Diff verglichen wird: `Branch ← Basis` (ohne Branch der Commit, kurz), „Offene Änderungen“ oder „Commit <kurz>“. */
 export function comparisonLabel({ comparison }: WorktreeDiffTarget, range: WorktreeDiff['range']): string {
   const words = m().environment.worktree.details
   if (comparison.kind === 'uncommitted') return words.uncommitted
   if (comparison.kind === 'commit') return words.commit(shortHash(comparison.hash))
-  return range ? `${COMMIT.test(range.tip) ? shortHash(range.tip) : range.tip} ← ${range.base}` : ''
+  return range ? `${isFullHash(range.tip) ? shortHash(range.tip) : range.tip} ← ${range.base}` : ''
 }
 
 /** „Diff von <Pfad>“, der Name von ±; in einem Commit mit ihm, denn dieselbe Datei steht dort noch einmal. */
@@ -147,15 +149,14 @@ export function filteredRows(rows: readonly FileRow[], query: string): readonly 
 }
 
 /**
- * Der Teil einer Liste, den die Ansicht zeigt: zuerst `cap`, aufgeklappt alle
- * gelesenen. `more`: wie viele hinter dem Knopf „und n weitere“ warten;
+ * Der Teil einer Liste, den die Ansicht zeigt: die ersten `limit`. `more`: wie viele hinter dem Knopf „und n weitere“ warten;
  * `beyond`: wie viele es gibt, die nicht gelesen sind (über der Grenze des Hauptprozesses).
  */
 export function cappedList<T>(
   list: readonly T[],
-  { total, cap, expanded }: { total: number; cap: number; expanded: boolean }
+  { total, limit }: { total: number; limit: number }
 ): { shown: readonly T[]; more: number; beyond: number } {
-  const shown = expanded ? list : list.slice(0, cap)
+  const shown = list.slice(0, limit)
   const beyond = Math.max(0, total - list.length)
   return { shown, more: list.length - shown.length, beyond: shown.length === list.length ? beyond : 0 }
 }

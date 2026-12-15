@@ -149,7 +149,7 @@ describe('Eine Regel für Menü ⋯, Reiter und Kopf der Ansicht (worktree-manag
   const features = { shell: true, merge: true, cleanUp: true, removeEntry: true }
   /** Die Einträge, wie Menü ⋯ und Kopf sie aus Worktree und Angeboten bauen. */
   const entriesOf = (
-    worktree: ReturnType<typeof view> & { unprepared?: true },
+    worktree: ReturnType<typeof view> & { unprepared?: true; lockedByOther?: true },
     running = [] as (typeof free)[],
     shells = 0
   ) => {
@@ -257,6 +257,19 @@ describe('Eine Regel für Menü ⋯, Reiter und Kopf der Ansicht (worktree-manag
       ])
       expect(head(view({ kind: 'clean' }), undefined, [working]).at(-1)).toBe('Worktree entfernen … · 1 Session läuft')
       expect(head(view({ kind: 'missing' }))).toEqual(['Eintrag entfernen …', 'Pfad kopieren'])
+    })
+
+    it('eine fremde Sperre sperrt Aufräumen und Entfernen mit ihrem Wort, im Kopf wie im Menü ⋯', () => {
+      const locked = { lockedByOther: true as const }
+      expect(head({ ...merged(), ...locked })).toEqual(['Aufräumen · fremd gesperrt', ...open, 'Pfad kopieren'])
+      expect(menu({ ...merged(), ...locked })[0]).toBe('Aufräumen · fremd gesperrt')
+      expect(head({ ...merged(), ...locked }, undefined, [working])[0]).toBe(
+        'Aufräumen · 1 Session läuft · fremd gesperrt'
+      )
+      expect(head({ ...merged('feature-x'), ...locked })[0]).toBe('Worktree entfernen … · fremd gesperrt')
+      expect(head({ ...view({ kind: 'clean' }), ...locked }).at(-1)).toBe('Worktree entfernen … · fremd gesperrt')
+      const unprepared = { ...view({ kind: 'clean' }), ...locked, unprepared: true as const }
+      expect(head(unprepared, undefined, [free])[0]).toBe('Vorbereiten · 1 Session läuft')
     })
   })
 })

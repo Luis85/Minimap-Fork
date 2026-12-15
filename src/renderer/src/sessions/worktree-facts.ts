@@ -5,22 +5,14 @@
  * (worktree-management/08). Reine Funktionen;
  * die Texte kommen in der Sprache der App.
  */
-import { worktreeName, type WorktreeOwner, type WorktreeState, type WorktreeView } from '../../../shared/git/worktrees'
+import { worktreeName, type WorktreeOwner, type WorktreeView } from '../../../shared/git/worktrees'
 import type { Session } from '../../../shared/session'
 import { m } from '../composables/use-i18n'
 import { stateFacts, type StateFact, type StateFactsView } from '../../../shared/git/worktree-state-facts'
 import type { TicketProgress } from '../../../shared/git/worktree-preselect'
 
 /** Wie weit das Ticket eines Besitzers ist (`ticketProgressOf` im Store des Boards). */
-type TicketOf = (owner: WorktreeOwner) => TicketProgress | undefined
-
-/** Der Zustand als Wort; leer, solange er nicht feststeht. */
-export function worktreeStateWord(state: WorktreeState | null | undefined): string {
-  const words = m().environment.worktree.states
-  if (!state) return ''
-  if (state.kind === 'merged' && state.squash) return words.mergedSquash
-  return state.kind === 'ahead' ? words.ahead(state.commits) : words[state.kind]
-}
+export type TicketOf = (owner: WorktreeOwner) => TicketProgress | undefined
 
 /** Eine Angabe als Wort in der Sprache der App. */
 function factWord(fact: StateFact): string {
@@ -67,6 +59,11 @@ export function worktreeStateText(worktree: StateFactsView, ticket?: TicketProgr
   return worktreeFactWords(worktree, ticket)
     .map(({ text }) => text)
     .join(' · ')
+}
+
+/** Wie `worktreeStateText`, aber leer, solange der Zustand nicht feststeht: Auswahlliste und Rückfrage vor einem Start. */
+export function worktreeKnownState(worktree: WorktreeView | undefined, ticketOf: TicketOf): string {
+  return worktree?.state ? worktreeStateText(worktree, ticketOf(worktree.owner)) : ''
 }
 
 /**

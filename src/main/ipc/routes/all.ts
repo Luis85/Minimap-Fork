@@ -123,6 +123,7 @@ export interface RouteDependencies {
     | 'agentWorktreeOf'
     | 'locationFolderOf'
     | 'details'
+    | 'announceNextLook'
     | 'commitContent'
     | 'diff'
     | 'fileIn'

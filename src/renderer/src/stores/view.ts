@@ -34,6 +34,7 @@ import {
   retainedLayoutOf,
   terminalOf,
   viaOf,
+  worktreeHereOf,
   type Frame,
   type NavigationStep,
   type Step
@@ -222,8 +223,8 @@ export const useViewStore = defineStore('view', () => {
   const newSessionShown = computed(() => view.value.kind === 'starting')
   /** Die Seite statt des Rasters (`pages.ts`): Archiv, Beendete, Features oder Board; nicht unter einem Vollbild. */
   const page = computed(() => pageOf(view.value))
-  /** Statt des ganzen Rasters die Sessions eines Worktrees; `path` `null` heißt Hauptordner (worktree-management/09). */
-  const worktree = computed(() => (view.value.kind === 'worktree' ? { path: view.value.path } : undefined))
+  /** Der gezeigte Worktree, auch unter dem Diff aus seiner Ansicht; `path` `null` heißt Hauptordner (worktree-management/09, 30). */
+  const worktree = computed(() => worktreeHereOf(view.value))
   /** Derselbe Worktree, auch hinter einem Overlay: was die Übersicht zeigt (worktree-management/30). */
   const overviewWorktree = computed(() => overviewWorktreeOf(view.value))
   /** Features oder Board, auch unter einem Vollbild. */

@@ -10,13 +10,21 @@ import { worktreeDetails } from './worktree-details'
 import { worktreeDiff } from './worktree-diff'
 import type { WorktreeMemory } from './worktree-memory'
 
-export function createWorktreeReads(sources: CleanUpSources, memory: Pick<WorktreeMemory, 'recall' | 'isOwn'>) {
+export function createWorktreeReads(sources: CleanUpSources, memory: Pick<WorktreeMemory, 'recall'>) {
   const commits = createWorktreeCommits(sources.cli)
+  /** Je Worktree die jüngste laufende Lesung: Endet eine ältere später, ändert sie die Liste der Commits nicht mehr. */
+  const newest = new Map<string, symbol>()
   return {
     /** Was die Ansicht des Worktrees `path` (oder mit `null` des Hauptordners) zeigt. */
     async details(environmentPath: string, path: string | null) {
+      if (path === null) return worktreeDetails(environmentPath, path, sources, memory)
+      const key = `${environmentPath}\0${path}`
+      const reading = Symbol(key)
+      newest.set(key, reading)
       const details = await worktreeDetails(environmentPath, path, sources, memory)
-      if (path !== null) commits.setListed(environmentPath, path, details.ok ? (details.commits ?? []) : undefined)
+      if (newest.get(key) !== reading) return details
+      newest.delete(key)
+      commits.setListed(environmentPath, path, details.ok ? (details.commits ?? []) : undefined)
       return details
     },
     commitContent: commits.commitContent,

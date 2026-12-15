@@ -35,7 +35,10 @@ nordlicht(({ openProject }) => {
     const tileOf = (name) => find(`//article[.//h2[normalize-space(.)="${name}"]]`)
     let agents
 
-    /** Aufgezeichnete Antworten wie von git 2.48.1: der Ordner als Hauptordner, ein Worktree mit zwei Commits voraus. */
+    /**
+     * Aufgezeichnete Antworten wie von git 2.48.1: der Ordner als Hauptordner, ein Worktree mit zwei Commits voraus.
+     * Ohne Sperre: Das Testprofil kennt ihn nicht als eigenen, er stünde sonst als „fremd gesperrt“ da.
+     */
     const answers = () => [
       { args: ['--version'], stdout: 'git version 2.48.1\n' },
       { args: ['rev-parse', '--verify', '--quiet', 'HEAD'], cwd: project, stdout: `${'d'.repeat(40)}\n` },
@@ -44,7 +47,7 @@ nordlicht(({ openProject }) => {
         cwd: project,
         stdout:
           `worktree ${gitPath(project)}\nHEAD ${'d'.repeat(40)}\nbranch refs/heads/main\n\n` +
-          `worktree ${gitPath(worktree)}\nHEAD ${'b'.repeat(40)}\nbranch refs/heads/${branch}\nlocked added with --lock\n\n`
+          `worktree ${gitPath(worktree)}\nHEAD ${'b'.repeat(40)}\nbranch refs/heads/${branch}\n\n`
       },
       {
         args: ['--no-optional-locks', 'status', '--porcelain=v2', '--branch', '-z'],

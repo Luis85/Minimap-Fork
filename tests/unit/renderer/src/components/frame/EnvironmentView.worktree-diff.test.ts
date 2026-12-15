@@ -8,6 +8,7 @@ import type { WorktreeView } from '@src/shared/git/worktrees'
 import { useSidebarActions } from '@src/renderer/src/composables/use-sidebar-actions'
 import EnvironmentView from '@src/renderer/src/components/frame/EnvironmentView.vue'
 import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
+import { useSessionFilters } from '@src/renderer/src/stores/session-filters'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { useWorktreeFilesStore } from '@src/renderer/src/stores/worktree-files'
 
@@ -76,10 +77,7 @@ async function view() {
       git: {
         worktreeDetails: async ({ path }: { path: string | null }) => ({
           ok: true,
-          head: 'f'.repeat(40),
-          locked: false,
           ahead: 1,
-          behind: 0,
           commits: path === null ? null : commits,
           files: path === null ? null : files,
           fileCount: path === null ? 0 : files.length,
@@ -173,12 +171,59 @@ describe('EnvironmentView: Diff einer Datei aus der Ansicht eines Worktrees (wor
     expect((wrapper.get('.worktree-files input').element as HTMLInputElement).value).toBe('')
   })
 
+  it('Esc leert zuerst das Suchfeld, der Statusfilter der Sessions bleibt; im leeren Feld hebt Esc ihn auf', async () => {
+    const { wrapper, open } = await view()
+    const status = () => useSessionFilters().selection.status ?? []
+    await open(PATH)
+    useSessionFilters().pickStatus('free')
+    const field = wrapper.get('.worktree-files input')
+    await field.setValue('f3')
+    const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+    field.element.dispatchEvent(escape)
+    await flushPromises()
+    expect((field.element as HTMLInputElement).value).toBe('')
+    expect(escape.defaultPrevented).toBe(true)
+    expect(status()).toEqual(['free'])
+    await field.trigger('keydown', { key: 'Escape' })
+    expect(status()).toEqual([])
+  })
+
   it('eine gelöschte Datei hat nur ±; dort steht danach der Fokus', async () => {
     const { open, diffButton, click, wrapper } = await view()
     await open(PATH)
     await click(diffButton('src/f1.ts'))
     await click(wrapper.get('button.back'))
     expect(document.activeElement?.getAttribute('aria-label')).toBe('Diff von src/f1.ts')
+  })
+
+  it('auch aus einem Diff, der in der Anordnung steht, hat danach seine Datei den Fokus', async () => {
+    const { wrapper, open, diffButton, click } = await view()
+    await open(PATH)
+    await click(diffButton('src/f2.ts'))
+    const main = useViewStore()
+    await main.navigate({ type: 'split', edge: 'right' })
+    await flushPromises()
+    expect(main.view.kind).toBe('open')
+    await click(wrapper.get('.worktree-diff button.back'))
+    expect(main.view).toEqual({ kind: 'worktree', path: PATH })
+    // Das Feld bleibt in der behaltenen Anordnung stehen.
+    expect(wrapper.find('.worktree-diff').exists()).toBe(true)
+    expect(focused()).toBe('src/f2.ts')
+    expect(useWorktreeFilesStore().returnTo).toBeUndefined()
+  })
+
+  it('führt ein anderes Feld zur Ansicht, bekommt die Datei des Diffs den Fokus nicht', async () => {
+    const { wrapper, open, diffButton, click } = await view()
+    await open(PATH)
+    await click(diffButton('src/f2.ts'))
+    const main = useViewStore()
+    await main.navigate({ type: 'split', edge: 'right' })
+    await flushPromises()
+    expect(main.activePane).not.toBe(wrapper.get('[data-pane]:has(.worktree-diff)').attributes('data-pane'))
+    ;(document.activeElement as HTMLElement).blur()
+    await open(PATH)
+    expect(useWorktreeFilesStore().returnTo).toBeUndefined()
+    expect(focused()).not.toBe('src/f2.ts')
   })
 
   it('im Hauptordner vergleicht der Diff der offenen Änderung mit HEAD', async () => {

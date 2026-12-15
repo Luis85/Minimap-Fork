@@ -5,26 +5,10 @@ import {
   sessionWorktree,
   tileWorktree,
   worktreeFactWords,
-  worktreeStateText,
-  worktreeStateWord
+  worktreeStateText
 } from '@src/renderer/src/sessions/worktree-facts'
 import type { TicketProgress } from '@src/shared/git/worktree-preselect'
 import type { WorktreeView } from '@src/shared/git/worktrees'
-
-describe('Zustand eines Worktrees als Wort (Q11)', () => {
-  it.each([
-    [{ kind: 'clean' } as const, 'sauber'],
-    [{ kind: 'dirty' } as const, 'offene Änderungen'],
-    [{ kind: 'ahead', commits: 1 } as const, '1 Commit voraus'],
-    [{ kind: 'ahead', commits: 4 } as const, '4 Commits voraus'],
-    [{ kind: 'merged' } as const, 'zusammengeführt'],
-    [{ kind: 'merged', squash: true } as const, 'zusammengeführt (Squash)'],
-    [{ kind: 'missing' } as const, 'fehlt'],
-    [null, '']
-  ])('%j heißt „%s“', (state, word) => {
-    expect(worktreeStateWord(state)).toBe(word)
-  })
-})
 
 describe('Faktenwörter in fester Reihenfolge (worktree-management/28, Q46, Q52)', () => {
   const ahead = { kind: 'ahead', commits: 3 } as const

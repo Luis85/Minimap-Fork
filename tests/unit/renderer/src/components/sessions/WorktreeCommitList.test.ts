@@ -8,6 +8,7 @@ import { git } from '@src/shared/contract/git'
 import type { CommittedFile, WorktreeCommit, WorktreeCommitReason } from '@src/shared/git/worktree-details'
 import type { WorktreeView } from '@src/shared/git/worktrees'
 import { createFakeApi } from '@tests/unit/fake-api'
+import { spokenText } from '@tests/unit/spoken-text'
 import { mountWithApp } from '@tests/unit/mount'
 
 // Commits zum Aufklappen in der Ansicht eines Worktrees (worktree-management/34, Q55).
@@ -60,10 +61,7 @@ async function open(answer: (hash: string) => Answer = () => content()) {
   const api = createFakeApi()
   api.answer(git.worktreeDetails, () => ({
     ok: true,
-    head: FIRST,
-    locked: false,
     ahead: hashes.length,
-    behind: 0,
     commits: hashes.map((hash) => ({ hash, author: 'Ada', time: Date.now() - 120_000, subject: `Karte ${hash[0]}` })),
     files: [],
     fileCount: 0,
@@ -118,7 +116,12 @@ describe('Ein Commit klappt auf', () => {
     const body = wrapper.get('.commit-body')
     expect(body.attributes('id')).toBe(row(0).attributes('aria-controls'))
     expect(body.get('.commit-message').element.textContent).toBe('Warum:\n\n  - eingerückt')
-    expect(body.findAll('.path').map((one) => one.text())).toEqual(['src/karte.ts', 'alt.ts→neu.ts', 'weg.ts'])
+    expect(body.findAll('.path').map((one) => spokenText(one.element))).toEqual([
+      'src/karte.ts',
+      'alt.ts nach neu.ts',
+      'weg.ts'
+    ])
+    expect(body.findAll('.path [aria-hidden="true"]').map((one) => one.text())).toEqual(['→'])
     expect(body.findAll('.word').map((one) => one.text())).toEqual(['geändert', 'umbenannt', 'gelöscht'])
     expect(body.get('.lines').attributes('aria-label')).toBe('3 hinzugefügt, 1 entfernt')
     expect(body.findAll('.gone .path').map((one) => one.text())).toEqual(['weg.ts'])

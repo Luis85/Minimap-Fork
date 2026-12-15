@@ -7,15 +7,27 @@
  */
 import { computed } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
+import { useWorktreeDiff } from '../../composables/use-worktree-diff'
 import { diffLabel, type FileRow } from '../../sessions/worktree-details'
+import { useWorktreeFilesStore } from '../../stores/worktree-files'
 import AppIcon from '../ui/AppIcon.vue'
+import WorktreeFilePath from './WorktreeFilePath.vue'
 
 const props = defineProps<{ row: FileRow }>()
-const emit = defineEmits<{ open: []; diff: [] }>()
 
 const t = useMessages()
+const files = useWorktreeFilesStore()
+const worktreeDiff = useWorktreeDiff()
 const words = computed(() => t.value.environment.worktree.details)
 const counted = computed(() => (props.row.lines === 'binary' ? undefined : props.row.lines))
+
+function open(): void {
+  if (props.row.target) void files.openFile(props.row.target, props.row.diff)
+}
+
+function openDiff(): void {
+  if (props.row.diff) void worktreeDiff.open(props.row.diff)
+}
 </script>
 
 <template>
@@ -24,13 +36,11 @@ const counted = computed(() => (props.row.lines === 'binary' ? undefined : props
       :is="row.target ? 'button' : 'span'"
       :type="row.target ? 'button' : undefined"
       class="path truncate"
-      @click="row.target && emit('open')"
+      @click="open"
     >
-      <template v-if="row.from"
-        ><bdi>{{ row.from }}</bdi><span class="rename-arrow" aria-hidden="true">→</span></template
-      ><bdi>{{ row.path }}</bdi>
+      <WorktreeFilePath :path="row.path" :from="row.from" />
     </component>
-    <button v-if="row.diff" type="button" class="diff-button" :aria-label="diffLabel(row.diff)" @click="emit('diff')">
+    <button v-if="row.diff" type="button" class="diff-button" :aria-label="diffLabel(row.diff)" @click="openDiff">
       <AppIcon name="diff" class="small" />
     </button>
     <span class="gap"></span>
@@ -134,8 +144,5 @@ button.path::after {
 
 .deleted {
   color: var(--red);
-}
-.rename-arrow {
-  margin: 0 0.35em;
 }
 </style>

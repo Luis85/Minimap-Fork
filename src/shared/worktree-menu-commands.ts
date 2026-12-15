@@ -30,7 +30,7 @@ export interface WorktreeMenuState {
   removable: boolean
   /** „Sauber“ oder „n Commits voraus“ ohne laufende Session: „Worktree entfernen …“ (worktree-management/17, `removeOffered`). */
   folderRemovable?: boolean
-  /** Ginge, aber eine Session oder ein Terminal hält ihn: „Worktree entfernen …“ steht gesperrt, mit dem Wort dahinter. */
+  /** Ginge, aber eine Session, ein Terminal oder eine fremde Sperre hält ihn: „Worktree entfernen …“ steht gesperrt, mit dem Wort dahinter. */
   removeHeld?: boolean
   /** „nicht vorbereitet“ (worktree-management/20): „Vorbereiten“ steht da. */
   unprepared?: boolean

@@ -3,6 +3,7 @@ import { setLanguage } from '@src/renderer/src/composables/use-i18n'
 import {
   cappedList,
   committedRows,
+  comparisonLabel,
   fileTarget,
   filteredRows,
   shortHash,
@@ -124,15 +125,23 @@ describe('Diff und Filter der Dateien (worktree-management/30)', () => {
 describe('Lange Listen', () => {
   const list = Array.from({ length: 30 }, (_, index) => index)
 
-  it('zeigen zuerst einen Teil, aufgeklappt alle gelesenen', () => {
-    expect(cappedList(list, { total: 30, cap: 20, expanded: false })).toMatchObject({ more: 10, beyond: 0 })
-    expect(cappedList(list, { total: 30, cap: 20, expanded: true })).toMatchObject({ more: 0, beyond: 0 })
+  it('zeigen zuerst einen Teil, dann mehr', () => {
+    expect(cappedList(list, { total: 30, limit: 20 })).toMatchObject({ more: 10, beyond: 0 })
+    expect(cappedList(list, { total: 30, limit: 520 })).toMatchObject({ more: 0, beyond: 0 })
   })
 
   it('nennen, was über der Grenze des Hauptprozesses liegt, erst nach dem Aufklappen', () => {
-    expect(cappedList(list, { total: 130, cap: 20, expanded: false })).toMatchObject({ more: 10, beyond: 0 })
-    expect(cappedList(list, { total: 130, cap: 20, expanded: true })).toMatchObject({ more: 0, beyond: 100 })
+    expect(cappedList(list, { total: 130, limit: 20 })).toMatchObject({ more: 10, beyond: 0 })
+    expect(cappedList(list, { total: 130, limit: 30 })).toMatchObject({ more: 0, beyond: 100 })
   })
+})
+
+it('womit verglichen wird: nur ein voller Hash steht kurz da, ein Branch aus Hex-Zeichen ganz', () => {
+  const label = (tip: string) =>
+    comparisonLabel({ worktree: '/w', comparison: { kind: 'branch' }, path: 'a.ts' }, { base: 'main', tip })
+  expect(label('b'.repeat(40))).toBe('bbbbbbbb ← main')
+  expect(label('b'.repeat(64))).toBe('bbbbbbbb ← main')
+  expect(label('b'.repeat(41))).toBe(`${'b'.repeat(41)} ← main`)
 })
 
 it('ein Commit steht kurz da', () => {

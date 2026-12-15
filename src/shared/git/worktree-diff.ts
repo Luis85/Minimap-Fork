@@ -44,6 +44,11 @@ export const WORKTREE_DIFF_REASONS = ['unknown', 'unlisted', 'unreadable', 'git'
 
 export type WorktreeDiffReason = (typeof WORKTREE_DIFF_REASONS)[number]
 
+/** Welcher Beobachter nachsah: der Hauptordner hängt am Checkout, jeder Worktree am Beobachter der Worktrees. */
+export const LOOK_SOURCES = ['worktrees', 'checkout'] as const
+
+export type LookSource = (typeof LOOK_SOURCES)[number]
+
 export interface WorktreeDiff extends GitPatch {
   change: UncommittedChange
   /** Der alte Pfad bei einer Umbenennung, sonst `null`. */

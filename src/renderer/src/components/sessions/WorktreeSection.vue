@@ -10,6 +10,7 @@ import { computed, ref, useId } from 'vue'
 import type { WorktreeSectionId } from '../../../../shared/settings'
 import { useSettingsStore } from '../../stores/settings'
 import AppIcon from '../ui/AppIcon.vue'
+import './worktree-details.css'
 
 const props = defineProps<{
   section: WorktreeSectionId
@@ -42,7 +43,7 @@ function toggle(): void {
   <section :aria-labelledby="titleId">
     <h2 :id="titleId">
       <button type="button" class="section-toggle" :aria-expanded="open" :aria-controls="bodyId" @click="toggle">
-        <AppIcon name="right" class="chev" />
+        <AppIcon name="right" class="worktree-chev" />
         <span>{{ heading }}</span>
         <span v-if="count !== undefined" class="count"><slot name="count">{{ count }}</slot></span>
       </button>
@@ -80,18 +81,13 @@ h2 {
   background: var(--hover);
 }
 
-.chev {
+.worktree-chev {
   width: 14px;
   height: 14px;
   color: var(--muted);
-  transition: transform 120ms ease;
 }
 
-.section-toggle[aria-expanded='true'] .chev {
-  transform: rotate(90deg);
-}
-
-.section-toggle:hover .chev {
+.section-toggle:hover .worktree-chev {
   color: var(--text);
 }
 
@@ -99,11 +95,5 @@ h2 {
   margin-inline-start: 2px;
   color: var(--hidden);
   font-weight: 400;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .chev {
-    transition: none;
-  }
 }
 </style>

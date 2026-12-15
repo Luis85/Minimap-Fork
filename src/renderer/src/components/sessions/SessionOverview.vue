@@ -33,9 +33,8 @@ import { useShellsStore } from '../../stores/shells'
 import { useTerminalsStore } from '../../stores/terminals'
 import { useViewStore } from '../../stores/view'
 import { useWorktreesStore } from '../../stores/worktrees'
-import NewSessionCard from './NewSessionCard.vue'
+import NewSessionPlace from './NewSessionPlace.vue'
 import RasterTop from './RasterTop.vue'
-import RasterNotice from '../frame/RasterNotice.vue'
 import SessionTile from './SessionTile.vue'
 import SessionOverviewTable from './SessionOverviewTable.vue'
 import TerminalOverviewTable from './TerminalOverviewTable.vue'
@@ -43,7 +42,6 @@ import ShellTile from '../terminal/ShellTile.vue'
 import WorktreeDetails from './WorktreeDetails.vue'
 import WorktreeEnded from './WorktreeEnded.vue'
 import OverviewFilterRow from './OverviewFilterRow.vue'
-import SessionFilterNoMatch from './SessionFilterNoMatch.vue'
 import { useSessionFilters } from '../../stores/session-filters'
 import { sortedSessions } from '../../sessions/session-identity'
 import type { SessionId } from '../../../../shared/brands'
@@ -282,11 +280,14 @@ defineExpose({
           @open="openTile(tile)"
           @slot="(id, slot) => emit('slot', id, slot)"
         />
-        <template v-else>
-          <NewSessionCard :worktree="newSessionWorktree" :compact="tableMode" />
-          <RasterNotice :empty="noticeEmpty" />
-          <SessionFilterNoMatch v-if="emptyFilter" class="filter-empty" @cleared="rasterTop?.focusHeading()" />
-        </template>
+        <NewSessionPlace
+          v-else
+          :worktree="newSessionWorktree"
+          :compact="tableMode"
+          :empty="noticeEmpty"
+          :no-match="emptyFilter"
+          @cleared="rasterTop?.focusHeading()"
+        />
       </template>
       <!-- Die Shells als eigener Block hinter allen Sessions, nach Erstellung; kein Status, also kein Filter (terminal/42). -->
       <ShellTile
@@ -368,11 +369,6 @@ defineExpose({
   grid-auto-rows: auto;
   gap: 8px;
   padding-bottom: 12px;
-}
-
-.filter-empty {
-  grid-column: 1 / -1;
-  align-self: start;
 }
 
 @container (max-width: 560px) {

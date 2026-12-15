@@ -2,12 +2,14 @@ import { flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import WorktreeDiffPane from '@src/renderer/src/components/sessions/WorktreeDiffPane.vue'
+import DiffBody from '@src/renderer/src/components/ui/DiffBody.vue'
 import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { useWorktreesStore } from '@src/renderer/src/stores/worktrees'
 import { git } from '@src/shared/contract/git'
 import type { WorktreeDiff, WorktreeDiffReason, WorktreeDiffTarget } from '@src/shared/git/worktree-diff'
 import { createFakeApi } from '@tests/unit/fake-api'
+import { spokenText } from '@tests/unit/spoken-text'
 import { mountWithApp } from '@tests/unit/mount'
 
 vi.mock('@src/renderer/src/errors/report-error', () => ({ reportError: vi.fn() }))
@@ -83,7 +85,8 @@ describe('WorktreeDiffPane: der Diff einer Datei (worktree-management/30)', () =
     const { wrapper, facts } = await mountPane(() =>
       diff({ change: 'renamed', from: 'src/alt.ts', range: { base: 'main', tip: 'f'.repeat(40) } })
     )
-    expect(wrapper.get('h1').text()).toBe('src/alt.ts→src/neu.ts')
+    expect(wrapper.get('h1 [aria-hidden="true"]').text()).toBe('→')
+    expect(spokenText(wrapper.get('h1').element)).toBe('src/alt.ts nach src/neu.ts')
     expect(facts()).toEqual(['umbenannt', '+12 −3', 'ffffffff ← main'])
   })
 
@@ -93,15 +96,15 @@ describe('WorktreeDiffPane: der Diff einer Datei (worktree-management/30)', () =
     unmount?.()
     const cut = await mountPane(() => diff({ lines: null, range: null, truncated: true }), open)
     expect(cut.facts()).toEqual(['geändert', 'Offene Änderungen'])
-    expect(cut.wrapper.text()).toContain('Der Diff ist gekürzt.')
+    expect(cut.wrapper.text()).toMatch(/Gekürzt$/)
   })
 
   it('eine Binärdatei, ein Diff ohne Zeilen und jeder Grund als Wort', async () => {
     const binary = await mountPane(() => diff({ patch: 'Binary files a/x and b/x differ\n', lines: null }))
-    expect(binary.wrapper.get('.diff').text()).toBe('Binäre Datei, kein Diff.')
+    expect(binary.wrapper.get('.diff').text()).toBe('Binärdatei')
     expect(binary.facts()).toEqual(['geändert', 'minimap/karte ← main'])
     unmount?.()
-    expect((await mountPane(() => diff({ patch: '' }))).wrapper.get('.diff').text()).toBe('Keine Änderung im Inhalt.')
+    expect((await mountPane(() => diff({ patch: '' }))).wrapper.get('.diff').text()).toBe('Unverändert')
     const words = {
       unknown: 'Worktree unbekannt',
       unlisted: 'Keine Änderung mehr',
@@ -155,5 +158,44 @@ describe('WorktreeDiffPane: der Diff einer Datei (worktree-management/30)', () =
     useWorktreesStore().worktrees = []
     await flushPromises()
     expect(api.git.worktreeDiff).toHaveBeenCalledTimes(2)
+  })
+
+  it('eine offene Änderung liest auch neu, wenn der Beobachter nachsah und die Listen gleich blieben (Q49)', async () => {
+    let patch = '@@ -1 +1 @@\n+eins\n'
+    const { wrapper, api, view } = await mountPane(() => diff({ patch }), open)
+    const before = wrapper.getComponent(DiffBody).props('view')
+    api.emit('git.looked', 'worktrees')
+    await flushPromises()
+    expect(api.git.worktreeDiff).toHaveBeenCalledTimes(2)
+    // Gleicher Inhalt: derselbe Stand, nichts wird neu gezeichnet und nichts rollt.
+    expect(wrapper.getComponent(DiffBody).props('view')).toBe(before)
+    patch = '@@ -1 +1 @@\n+zwei\n'
+    // Im Hauptordner sah jemand anderes nach.
+    api.emit('git.looked', 'checkout')
+    await flushPromises()
+    expect(wrapper.get('tr.added .text').text()).toBe('eins')
+    api.emit('git.looked', 'worktrees')
+    await flushPromises()
+    expect(wrapper.get('tr.added .text').text()).toBe('zwei')
+    await view.navigate({ type: 'grid' })
+    api.emit('git.looked', 'worktrees')
+    await flushPromises()
+    expect(api.git.worktreeDiff).toHaveBeenCalledTimes(3)
+  })
+
+  it('im Hauptordner zählt der Blick auf den Checkout; was committet ist, liest danach nicht neu', async () => {
+    const main = await mountPane(() => diff(), { ...open, worktree: null })
+    main.api.emit('git.looked', 'worktrees')
+    main.api.emit('git.looked', 'checkout')
+    await flushPromises()
+    expect(main.api.git.worktreeDiff).toHaveBeenCalledTimes(2)
+    main.wrapper.unmount()
+    for (const target of [committed, inCommit]) {
+      const { api, wrapper } = await mountPane(() => diff(), target)
+      api.emit('git.looked', 'worktrees')
+      await flushPromises()
+      expect(api.git.worktreeDiff).toHaveBeenCalledTimes(1)
+      wrapper.unmount()
+    }
   })
 })

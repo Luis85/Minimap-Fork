@@ -1,4 +1,6 @@
-import { onScopeDispose, watch } from 'vue'
+import { onScopeDispose, ref, watch } from 'vue'
+import type { LookSource } from '../../../shared/git/worktree-diff'
+import { api } from '../app/api'
 import { useGitCheckoutStore } from '../stores/git-checkout'
 import { useWorktreeDetailsStore } from '../stores/worktree-details'
 import { useWorktreesStore } from '../stores/worktrees'
@@ -13,6 +15,21 @@ export function useWorktreeReports() {
   const checkout = useGitCheckoutStore()
   onScopeDispose(checkout.watch())
   return [() => worktrees.worktrees, () => checkout.checkout] as const
+}
+
+/**
+ * Zählt die Blicke, nach denen nichts anders war, für den Diff einer offenen Änderung:
+ * Die Meldungen nennen ihre Datei, nicht deren Inhalt. Kommen nur, solange so ein Diff liest.
+ */
+export function useUnchangedLooks(worktree: string | null) {
+  const wanted: LookSource = worktree === null ? 'checkout' : 'worktrees'
+  const looks = ref(0)
+  onScopeDispose(
+    api.git.onLooked((source) => {
+      if (source === wanted) looks.value++
+    })
+  )
+  return looks
 }
 
 /**

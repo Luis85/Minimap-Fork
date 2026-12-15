@@ -4,10 +4,10 @@
  * (worktree-management/30, Q49): Rückweg zur Ansicht, Pfad, Art als Wort, Zeilen
  * dazu und weg und womit verglichen wird; „Datei öffnen“ leise daneben. Darunter
  * die Zeilen wie in der Git-Leiste (DiffBody.vue). Nur lesend; neu gelesen wird
- * bei jeder Meldung des Beobachters, solange das Feld zu sehen ist. Ein Commit
- * ändert sich nicht: Sein Diff (34) wird nur einmal gelesen.
+ * bei jeder Meldung des Beobachters, eine offene Änderung auch nach einem Blick
+ * ohne Meldung, solange das Feld zu sehen ist. Ein Commit ändert sich nicht: Sein Diff (34) wird nur einmal gelesen.
  */
-import { computed, onBeforeUnmount, watch } from 'vue'
+import { computed, onScopeDispose, useTemplateRef, watch } from 'vue'
 import { worktreeName } from '../../../../shared/git/worktrees'
 import type { WorktreeDiffTarget } from '../../../../shared/git/worktree-diff'
 import type { PaneId } from '../../../../shared/pane'
@@ -15,15 +15,17 @@ import { pathPlatformFor } from '../../../../shared/path-containment'
 import { api } from '../../app/api'
 import { useDiffRead } from '../../composables/use-diff-read'
 import { useMessages } from '../../composables/use-i18n'
-import { useOverlayEscape } from '../../composables/use-overlay-escape'
-import { usePaneHandle } from '../../composables/use-pane-handle'
-import { useWorktreeReports } from '../../composables/use-worktree-details'
+import { useOverlayPane } from '../../composables/use-overlay-pane'
+import { useUnchangedLooks, useWorktreeReports } from '../../composables/use-worktree-details'
+import { reportError } from '../../errors/report-error'
+import { activePaneOf } from '../../frame/main-view'
 import { comparisonLabel, fileTarget } from '../../sessions/worktree-details'
 import { useEnvironmentStore } from '../../stores/environment'
 import { useViewStore } from '../../stores/view'
 import { useWorktreeFilesStore } from '../../stores/worktree-files'
 import PaneActions from '../frame/PaneActions.vue'
 import DiffBody from '../ui/DiffBody.vue'
+import WorktreeFilePath from './WorktreeFilePath.vue'
 import '../frame/pane-bar.css'
 
 const props = defineProps<{ pane: PaneId; target: WorktreeDiffTarget }>()
@@ -33,19 +35,19 @@ const words = computed(() => t.value.environment.worktree.details)
 const mainView = useViewStore()
 const files = useWorktreeFilesStore()
 const environment = useEnvironmentStore()
-const handle = usePaneHandle(() => props.pane)
-useOverlayEscape(() => props.pane)
-const active = computed(() => mainView.isSplit && mainView.activePane === props.pane)
+const root = useTemplateRef('root')
+const { handle, active } = useOverlayPane(() => props.pane)
 
 const { load, answer, view, counts, truncated, reason } = useDiffRead(
-  'Diff aus der Ansicht eines Worktrees lesen',
-  () => api.git.worktreeDiff(props.target)
+  () => api.git.worktreeDiff(props.target),
+  (error) => reportError('Diff aus der Ansicht eines Worktrees lesen', error)
 )
 /** Als Feld der Anordnung bleibt es hinter dem Raster stehen; dort liest es nicht. */
 const visible = computed(() => mainView.panes.some(({ id }) => id === props.pane))
 const inCommit = props.target.comparison.kind === 'commit'
+const looks = props.target.comparison.kind === 'uncommitted' ? [useUnchangedLooks(props.target.worktree)] : []
 watch(
-  [visible, ...(inCommit ? [] : useWorktreeReports())],
+  [visible, ...(inCommit ? [] : useWorktreeReports()), ...looks],
   ([now]) => {
     if (now && !(inCommit && answer.value)) void load()
   },
@@ -79,13 +81,20 @@ function back(): void {
 }
 
 // Zurück zur Ansicht, gleich auf welchem Weg (◀, ✕, Esc): Die Datei in der Liste bekommt den Fokus.
-onBeforeUnmount(() => {
-  if (mainView.worktree?.path === props.target.worktree) files.returnTo = props.target
-})
+// In der Anordnung bleibt das Feld dahinter stehen und gäbe ihn sonst nicht her.
+onScopeDispose(
+  mainView.onNavigated(({ before, after }) => {
+    if (after.kind !== 'worktree' || after.path !== props.target.worktree) return
+    if (activePaneOf(before)?.id !== props.pane) return
+    files.returnTo = props.target
+    const focused = document.activeElement
+    if (focused instanceof HTMLElement && root.value?.contains(focused)) focused.blur()
+  })
+)
 </script>
 
 <template>
-  <div class="pane-shell worktree-diff">
+  <div ref="root" class="pane-shell worktree-diff">
     <header class="bar" :class="{ 'active-pane': active }" v-bind="handle">
       <nav class="trail" :aria-label="t.sidebar.worktreeList.trail">
         <button type="button" class="button back" @click="back">
@@ -94,8 +103,7 @@ onBeforeUnmount(() => {
       </nav>
       <div class="identity">
         <h1 class="title truncate" :class="{ gone: answer?.change === 'deleted' }">
-          <template v-if="answer?.from"><bdi>{{ answer.from }}</bdi><span class="rename-arrow">→</span></template
-          ><bdi>{{ target.path }}</bdi>
+          <WorktreeFilePath :path="target.path" :from="answer?.from" />
         </h1>
         <p class="facts truncate">
           <span v-if="answer" class="fact">{{ words.changes[answer.change] }}</span>
@@ -112,7 +120,7 @@ onBeforeUnmount(() => {
         <PaneActions :pane="pane" />
       </div>
     </header>
-    <DiffBody :label="target.path" :view="view" :truncated="truncated" :failure="failure" />
+    <DiffBody :label="target.path" :view="view" :truncated="truncated" :failure="failure" :words="words.diffWords" />
   </div>
 </template>
 
@@ -139,12 +147,11 @@ onBeforeUnmount(() => {
   flex: 1;
 }
 
-.gone bdi {
+.gone {
   text-decoration: line-through;
 }
 
-.rename-arrow {
-  margin: 0 0.35em;
+.title :deep(.rename-arrow) {
   color: var(--muted);
 }
 

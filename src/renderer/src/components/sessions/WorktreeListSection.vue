@@ -20,15 +20,13 @@ defineProps<{
   total: number
   /** Wie viele Einträge der Abschnitt hat, wenn `items` nur die gefilterten sind. */
   unfiltered?: number
-  /** So viele zeigt die Liste zuerst. */
-  cap: number
   empty: string
   /** Woran eine Zeile hängt, wenn neue dazukommen; ohne Angabe an ihrem Platz. */
   keyOf?: ((item: T) => string) | undefined
 }>()
 defineSlots<{ item(props: { item: T }): unknown; filter?(): unknown; count?(): unknown }>()
-/** „und n weitere“ ist aufgeklappt. */
-const expanded = defineModel<boolean>('expanded', { default: false })
+/** So viele Einträge zeigt die Liste; „und n weitere“ erhöht sie. */
+const limit = defineModel<number>('limit', { required: true })
 
 const t = useMessages()
 const words = computed(() => t.value.environment.worktree.details)
@@ -40,7 +38,7 @@ const words = computed(() => t.value.environment.worktree.details)
     <slot name="filter"></slot>
     <p v-if="!items" class="empty">{{ words.unreadable }}</p>
     <p v-else-if="!items.length" class="empty">{{ empty }}</p>
-    <WorktreeCappedList v-else v-model:expanded="expanded" :items="items" :total="total" :cap="cap" :key-of="keyOf">
+    <WorktreeCappedList v-else v-model:limit="limit" :items="items" :total="total" :key-of="keyOf">
       <template #item="{ item }"><slot name="item" :item="item" /></template>
     </WorktreeCappedList>
   </WorktreeSection>

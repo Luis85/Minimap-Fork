@@ -163,6 +163,7 @@ export const environment: EnvironmentMessages = {
         conflict: 'conflict'
       },
       staging: { staged: 'staged', partly: 'partly staged' },
+      renamedTo: 'to',
       binary: 'binary',
       lines: (added, deleted) => `${added} added, ${deleted} removed`,
       openFailed: 'The file could not be opened.',
@@ -176,6 +177,7 @@ export const environment: EnvironmentMessages = {
       commit: (hash) => `Commit ${hash}`,
       commitFailed: { unknown: 'Unknown worktree', unlisted: 'No longer listed', git: 'Git unreadable' },
       openFile: 'Open file',
+      diffWords: { binary: 'Binary file', empty: 'Unchanged', truncated: 'Truncated' },
       diffFailed: {
         unknown: 'Unknown worktree',
         unlisted: 'No longer changed',
