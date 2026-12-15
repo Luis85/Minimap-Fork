@@ -50,7 +50,10 @@ function criterionPoint(row: Row, head: string | null, revision: string): GuideP
     observed,
     revision,
     confirmation: manualKey(row, head),
-    anchor: { kind: kind === 'workflow' ? 'test' : 'criterion', key: (title + ' · ' + criterion.label).slice(0, 4096) }
+    anchor: {
+      kind: kind === 'workflow' ? 'test' : 'criterion',
+      key: ('#' + (index + 1) + ' · ' + criterion.label).slice(0, 4096)
+    }
   }
 }
 
@@ -63,7 +66,7 @@ function finding(ticket: Ticket, reason: Reason, revision: string, observed: str
     revision,
     expected: ticket.description || ticket.title,
     observed,
-    anchor: { kind: 'test', key: title }
+    anchor: { kind: 'test', key: reason }
   }
 }
 

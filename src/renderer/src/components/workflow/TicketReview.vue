@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useReviewActionsStore } from '../../stores/review-actions'
 import { useReviewChatStore } from '../../stores/review-chat'
 import { computed, nextTick, onMounted, ref, useTemplateRef, watch, shallowRef } from 'vue'
 import type { Ticket } from '../../../../shared/workflow/model'
@@ -37,6 +38,7 @@ function detail() {
   tab.value = 'overview'
   void nextTick(() => heading.value?.focus())
 }
+const actions = useReviewActionsStore()
 const comparing = ref(false)
 const counts = computed(() => model.value.decision.counts)
 const verdict = computed(() => model.value.verdict)
@@ -202,7 +204,9 @@ function proofs() {
         <span v-if="guide.paused" role="status">{{ t.workflow.guide.paused }}</span>
         <slot name="series" :ticket="ticket" :guide="guide" />
       </template>
-      <a href="#guide" class="guide-link" @click.prevent="guide.toggle()">{{ guideLabel }}</a>
+      <a v-if="!actions.receipts.has(ticket.path)" href="#guide" class="guide-link" @click.prevent="guide.toggle()">{{
+        guideLabel
+      }}</a>
     </nav>
     <p v-if="unavailable" class="notice" role="status">{{ t.workflow.reviewChat.missing }}</p>
     <GuidedReview v-if="guide.active" :guide="guide" :context="context" :repeats="repeats" @details="detail">

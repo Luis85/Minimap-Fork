@@ -137,8 +137,91 @@ nordlicht(({ openProject }) => {
       await expect(find('.review-page h1')).toHaveText(/Zwei im Worktree/)
       await expect(find('.changes-tab')).toHaveText(/1 Datei, \+1 −1/)
       await find('.changes-tab').click()
-      await expect(find('.review .added .text')).toHaveText('neu')
+      await expect(find('.review .added .text')).toHaveText(/neu$/)
+      await find('.guide-link').click()
+      await find('.guide-diff').click()
+      await expect(find('.guided .review .added .text')).toHaveText(/neu$/)
+      await keys(Key.Escape)
+      await expect(find('.guided .ticket-changes')).not.toBeAttached()
+      await expect(find('.guide-position')).toHaveText(/Punkt 1/)
       expect(await readFile(ticketIn(worktree, '02-zwei.md'), 'utf8')).toBe(content)
+    })
+
+    async function guide(criteria) {
+      const content = '---\nstage: verify\n---\n' + ticketText('02: Geführt').replace('- [ ] a\n- [ ] b', criteria)
+      await put(ticketIn(worktree, '02-zwei.md'), content)
+      await writeFile(
+        answersFile,
+        JSON.stringify([
+          ...answers(true),
+          {
+            args: ['--no-optional-locks', 'status', '--porcelain=v2', '--branch', '-z'],
+            cwd: gitPath(worktree),
+            stdout: '# branch.oid ' + 'b'.repeat(40) + '\0# branch.head ' + branch + '\0'
+          },
+          {
+            args: [
+              'diff',
+              '--no-color',
+              '--no-ext-diff',
+              '--no-textconv',
+              '-z',
+              '--raw',
+              '--numstat',
+              '-M',
+              'main...' + branch,
+              '--'
+            ],
+            cwd: project,
+            stdout: ''
+          }
+        ])
+      )
+      await openProject()
+      await showFeatures()
+      await find('button.feature-row*=Alpha').click()
+      await expect(find('.in-worktree', card('02'))).toBeVisible()
+      await find('.card-title', card('02')).evaluate((element) => element.focus())
+      await keys(Key.Enter)
+      await find('button.review-link', details()).click()
+      await expect(find('.changes-tab')).toHaveText(/0 Dateien/)
+      await find('.guide-link').click()
+    }
+
+    test('führt neun manuelle Kriterien zum selben Zähler in Entscheidung und Dialog', async () => {
+      await guide(Array.from({ length: 9 }, (_, i) => '- [x] Sichtprüfung ' + (i + 1)).join('\n'))
+      for (let i = 1; i <= 9; i++) {
+        await expect(find('.guide-position')).toHaveText(new RegExp('Punkt ' + i + ' von 9'))
+        await find('.fulfil').click()
+      }
+      await expect(find('.guide-summary')).toHaveText(/9 von 9/)
+      await find('.accept-ticket').click()
+      await expect(find('.manual-count')).toHaveText(/9 von 9/)
+      await find('.cancel-decision').click()
+      await find('.guide-details').click()
+      await expect(find('.review-meta')).toHaveText(/9 nachgewiesen/)
+    })
+
+    test('behält nach acht Bestätigungen eine Beanstandung bis zur Rücknahme', async () => {
+      await guide(Array.from({ length: 9 }, (_, i) => '- [x] Anzeige ' + (i + 1)).join('\n'))
+      for (let i = 0; i < 8; i++) await find('.fulfil').click()
+      await find('.object-point').click()
+      await find('.observation').fill('Schaltfläche fehlt')
+      await find('.save-objection').click()
+      await expect(find('.guide-summary')).toHaveText(/8 von 9/)
+      await expect(find('.guide-summary')).toHaveText(/Beanstandet/)
+      await find('.guide-prev').click()
+      await find('.withdraw-point').click()
+      await expect(find('.fulfil')).toBeVisible()
+    })
+
+    test('eine ausgesetzte automatische Prüfung bleibt auch als letzter Einzelpunkt offen', async () => {
+      await guide('- [x] Kein Testlauf\n  - Prüfung: standard · Prüfung ausgesetzt · workflow:check@v1')
+      await expect(find('.guide-position')).toHaveText(/Punkt 1 von 1/)
+      await expect(find('.fulfil')).not.toBeAttached()
+      await find('.finish-point').click()
+      await find('.guide-prev').click()
+      await expect(find('.guide-position')).toHaveText(/Punkt 1 von 1/)
     })
 
     // worktree-management/23: Die Details nennen den Worktree, und „Datei öffnen“ zeigt die Kopie in der Vorschau.

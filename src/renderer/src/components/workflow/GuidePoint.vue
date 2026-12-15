@@ -7,11 +7,14 @@ import type { RepeatChecks } from '../../composables/use-repeat-checks'
 import type { ReviewContext } from '../../workflow/review-actions'
 import { reviewFiles } from '../../git-bar/review-files'
 import ReviewCheckActions from './ReviewCheckActions.vue'
+import { useReviewChatStore } from '../../stores/review-chat'
+import ReviewWaiting from './ReviewWaiting.vue'
 import ReviewNoteEditor from './ReviewNoteEditor.vue'
 
 const props = defineProps<{ point: GuidePoint; context: ReviewContext; guide: GuidedReview; repeats: RepeatChecks }>()
 defineEmits<{ details: [] }>()
 const t = useMessages()
+const chats = useReviewChatStore()
 const words = computed(() => t.value.workflow.guide)
 const notes = computed(() => props.context.notes)
 const editing = computed(() => {
@@ -48,6 +51,11 @@ const observed = computed(() =>
       >
     </dd>
   </dl>
+  <ReviewWaiting
+    v-if="point.reason === 'question'"
+    :path="context.ticket.path"
+    @open="chats.open(context.ticket.path, $event)"
+  />
   <div class="tools">
     <ReviewCheckActions v-if="point.row" :row="point.row" :repeats="repeats" />
     <button

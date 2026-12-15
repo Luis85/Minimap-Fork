@@ -3,6 +3,7 @@ import type { Ticket } from '../../../shared/workflow/model'
 import type { ReviewOverview, ReviewOptions } from '../../../shared/workflow/review-overview'
 import type { ReviewFile } from '../git-bar/review-files'
 import { guidePoints, type GuidePoint } from '../workflow/guide-points'
+import { useReviewActionsStore } from '../stores/review-actions'
 import { useGuideStore } from '../stores/guide'
 import { m } from './use-i18n'
 import type { TicketChanges } from './use-ticket-changes'
@@ -20,7 +21,8 @@ interface Input {
 export function useGuidedReview({ ticket, original, changes, extras, notes }: Input) {
   const store = useGuideStore()
   const state = computed(() => store.of(ticket().path))
-  const active = computed(() => store.requested === ticket().path)
+  const actions = useReviewActionsStore()
+  const active = computed(() => store.requested === ticket().path && !actions.receipts.has(ticket().path))
   const paused = computed(() => state.value.paused)
   const busy = ref(false)
   const failed = ref(false)

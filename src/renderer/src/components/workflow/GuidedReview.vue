@@ -43,8 +43,10 @@ function key(event: KeyboardEvent) {
   if (event.defaultPrevented || props.guide.paused || event.altKey || event.metaKey || event.ctrlKey) return
   if (event.target instanceof HTMLElement && event.target.closest('input,textarea,select,[contenteditable=true]'))
     return
-  if (event.key === 'Escape' && props.guide.diff) toggle()
-  else if (['ArrowRight', 'j', 'J'].includes(event.key) && point.value) props.guide.move(1)
+  if (event.key === 'Escape' && props.guide.diff) {
+    toggle()
+    focus()
+  } else if (['ArrowRight', 'j', 'J'].includes(event.key) && point.value) props.guide.move(1)
   else if (['ArrowLeft', 'k', 'K'].includes(event.key)) props.guide.move(-1)
   else return
   event.preventDefault()
