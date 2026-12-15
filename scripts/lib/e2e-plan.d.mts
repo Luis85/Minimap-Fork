@@ -9,6 +9,12 @@ export declare function e2eChunks(
   timings: Readonly<Record<string, number>>,
   parts: number
 ): { files: string[]; seconds: number }[] | undefined
+export declare function timedShard(
+  specs: readonly string[],
+  timings: Readonly<Record<string, number>>,
+  index: number,
+  total: number
+): string[] | undefined
 export declare const KERN: string[]
 export declare function e2eFiles(argv: readonly string[]): string[] | undefined
 export declare function fileFilters(names: readonly string[]): string[] | undefined
