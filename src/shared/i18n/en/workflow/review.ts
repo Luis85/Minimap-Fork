@@ -40,6 +40,16 @@ export const review: Messages['workflow']['review'] = {
   showVerdict: 'View review',
   showCriteria: 'View criteria',
   showState: 'Compare revisions',
+  repeat: {
+    one: 'Repeat check',
+    studio: 'Open check tab',
+    denied: 'Approval required',
+    changed: 'Revision changed',
+    unavailable: 'Check unavailable',
+    close: 'Close',
+    all: (n) => (n === 1 ? 'Repeat one check' : 'Repeat ' + n + ' checks'),
+    progress: (running, finished) => running + ' running · ' + finished + ' finished'
+  },
   count: (n, m, k) => n + ' verified, ' + m + ' reported, ' + k + ' need clarification',
   difference: { added: 'Added', removed: 'Removed', changed: 'Changed', ambiguous: 'Ambiguous match' },
   reason: {

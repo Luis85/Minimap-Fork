@@ -1,4 +1,5 @@
 import { createServiceTests } from './service-tests'
+import type { RepeatInput } from '../../../shared/workflow/repeat-check'
 import { createTriggers, assigned } from '../triggers'
 import { createActivations } from '../triggers/storage'
 import { automaticQuestion, waitExecutor } from '../triggers/wait'
@@ -148,6 +149,28 @@ export function createRunMonitor(parts: Parts) {
     return delivery.accept(runs.start(doc.definition, crypto.randomUUID(), fields, undefined, ready.plan), page)
   }
 
+  /** Eine Wiederholung darf nie selbst Freigaben erteilen. Nach der letzten
+   * asynchronen Prüfung den aktuellen Stand der lokalen Rechte lesen. */
+  async function repeat(input: RepeatInput, current: () => Promise<boolean>, page?: Page): Promise<Changed> {
+    const { id, version } = input
+    const readyPlan = await preview({ id, version })
+    if ('reason' in readyPlan) return readyPlan
+    const { plan } = readyPlan
+    if (!policy.granted(plan)) return { reason: 'denied' }
+    const doc = await library.version({ id, version })
+    if ('reason' in doc || doc.file !== plan.file || doc.definition.id !== id || doc.definition.version !== version)
+      return { reason: 'changed' }
+    const fields = inputs(doc.definition, {})
+    if (!fields) return { reason: 'inputs' }
+    if (sensitive(fields, secrets.contains)) return { reason: 'sensitive' }
+    if (!(await current())) return { reason: 'changed' }
+    if (!policy.granted(plan)) return { reason: 'denied' }
+    return delivery.accept(
+      runs.start(doc.definition, crypto.randomUUID(), fields, undefined, plan, undefined, undefined, input),
+      page
+    )
+  }
+
   function list(): { items: MonitoredRun[] } | Problem {
     if (!secrets.available()) return { reason: 'unavailable' }
     const result = runs.list()
@@ -206,6 +229,7 @@ export function createRunMonitor(parts: Parts) {
     list,
     preview,
     start,
+    repeat,
     control,
     testService: createServiceTests({ preview, library, runs, policy, delivery, containsSecret: secrets.contains }),
     saveSecret,

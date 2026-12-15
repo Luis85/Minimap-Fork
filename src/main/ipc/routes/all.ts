@@ -113,7 +113,13 @@ export interface RouteDependencies {
   worktrees: WorktreeRouteParts['worktrees'] &
     Pick<
       Worktrees,
-      'reserveShellFolder' | 'reserveWorktreeShell' | 'create' | 'form' | 'locationFolderOf' | 'noteUsed'
+      | 'reserveShellFolder'
+      | 'reserveWorktreeShell'
+      | 'create'
+      | 'form'
+      | 'locationFolderOf'
+      | 'noteUsed'
+      | 'ticketWorktree'
     > &
     Pick<WorktreePreparation, 'expectsSetup'>
   /** Die Zustimmungen zur Vorbereitung je Ordner (Q34), zum Sehen und Entziehen (worktree-management/19). */
