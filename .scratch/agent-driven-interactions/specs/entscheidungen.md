@@ -1,0 +1,110 @@
+# Grilling · 15. Dezember 2026
+
+Alle achtzig Empfehlungen wurden in neun Runden vom Nutzer bestätigt. Die Formulierungen unten halten die Ergebnisse fest. Konkrete Beispielfristen, Codebeispiele und Tastenbelegungen sind Entwurfsdetails. Die Freigabe zur Produktimplementierung steht aus.
+
+## Vision
+
+- **Q1** Eigene HTML-, CSS- und JavaScript-Seiten laufen isoliert mit definiertem Rückweg.
+- **Q2** Auswahl, Vergleich, Konfiguration, Priorisierung, Exploration und Review gehören zum Umfang.
+- **Q3** Agenten dürfen passende Interaktionen selbst anbieten. Einfache Fragen bleiben im Gespräch.
+- **Q4** Mehrere Dialogschritte und Aktualisierungen derselben Seite sind möglich.
+- **Q5** Abgeschlossene Seiten und Entscheidungen bleiben als Momentaufnahme erhalten.
+- **Q6** Ein Vertrag für MCP-fähige Provider, Claude Code zuerst.
+
+## Integration
+
+- **Q7** Eigene Sessionansicht mit Terminalwechsel und Maximierung im Hauptbereich.
+- **Q8** Nur in aktiver Session ohne laufende Eingabe automatisch öffnen, sonst dezent melden.
+- **Q9** Mehrere offene Interaktionen pro Session mit Titel, ID und Status.
+- **Q10** Blocking wartet auf eine Entscheidung, non-blocking erlaubt parallele Arbeit, informational erfordert keine Antwort.
+- **Q11** Die Umgebung hat eine Übersicht mit Session-, Status- und Zeitfilter.
+- **Q12** „Interaktiv darstellen“ fordert eine Darstellung beim zugehörigen Agenten an.
+- **Q13** Auslagern und erneutes Andocken erhalten den Zustand.
+
+## Seiten
+
+- **Q14** Optionale Bibliothek mit Auswahl, Vergleich, Ranking, Slider, Annotation, Schritten, Diagramm und Diff.
+- **Q15** Minimap-Tokens als Ausgangspunkt, eigene Gestaltung für Experimente.
+- **Q16** Geprüfte, versionierte Bibliotheken stehen lokal bereit. Erweiterungen brauchen Freigabe.
+- **Q17** Die Seite erhält gezielte Daten und Dateikopien ohne freien Dateizugriff.
+- **Q18** Explizite Nutzeraktionen können weitere Agentenarbeit anfordern.
+- **Q19** Vollständige Versionen und gezielte Teilaktualisierungen erhalten unberührte Eingaben und Leseposition.
+- **Q20** Mehrseitige Abläufe mit Zurück, Zwischenspeicherung, bedingten Fragen und Zusammenfassung.
+- **Q21** Feedback durch Markierungen und Kommentare auch ohne Unterstützung der Seite.
+
+## Kommunikation
+
+- **Q22** Versionierter Server minimap-interactions mit acht Kernwerkzeugen.
+- **Q23** Automatisch bereitgestelltes JavaScript-SDK minimap für Antworten und Anfragen.
+- **Q24** Optionales JSON-Schema prüft die strukturierte Antwort vor Übermittlung.
+- **Q25** Änderungen bleiben lokal bis zur Aktion oder explizit freigegebenen Live-Übertragung.
+- **Q26** Eigene Antwort im App-Rahmen ist auch bei festen Optionen möglich.
+- **Q27** Korrekturen sind neue Ereignisse mit Bezug zum Original, ohne automatisches Rückgängigmachen.
+- **Q28** Aktive Zustellung soweit unterstützt, sonst sichtbar ausstehend. Neuer Lauf nur mit Berechtigung.
+- **Q29** Explizite Übergabe über Agent Inbox mit begrenzten Rechten.
+- **Q30** Isolierter Prüflauf mit Screenshots, Bedienung und Fehlern. Testantworten zählen nie.
+
+## Schutz und Lebenszyklus
+
+- **Q31** Eigene Sandbox pro Interaktion, direkter Zugriff auf System, Netz und andere Sessions gesperrt.
+- **Q32** Konkrete Rechte sind einmalig oder für die Interaktion erteilbar und widerrufbar.
+- **Q33** Lokale Wiederherstellung einschließlich Entwurf, Verlauf, Ressourcen, Schritt und ausstehender Zustellung ohne Agentenstart.
+- **Q34** Versionen ansehen, vergleichen und als neuen Stand übernehmen.
+- **Q35** Standardmäßig lokaler App-Speicher mit explizitem Projektexport.
+- **Q36** Seiten überleben ihre Session und können neu zugeordnet werden.
+- **Q37** Keine Standardfrist für Entscheidungen. Optionales Ablaufdatum getrennt von Transportfristen.
+- **Q38** Antwortvorschau jederzeit verfügbar, gewöhnliche Auswahl ohne zusätzlichen Pflichtdialog.
+- **Q39** Ressourcen begrenzen, pausieren, entladen und separat wiederherstellen.
+- **Q40** HTML, PDF, PNG und JSON exportieren. Keine aktiven Zugänge im Export.
+
+## Wiederverwendung
+
+- **Q41** Bereinigte Vorlagen aus bestehenden Interaktionen erstellen.
+- **Q42** Standardbestand mit Entscheidungen, Vergleich, Grilling, Architektur, Wizard, Ranking, Review, Bericht, Matrix und Diff.
+- **Q43** Agenten suchen, lesen und instanziieren Vorlagen über MCP.
+- **Q44** Automatische und manuelle Verknüpfungen mit Feature und Ticket.
+- **Q45** Übernahme in Spezifikation, Ticket, ADR, Konfiguration und Grilling-Protokoll nur nach Änderungsvorschau.
+- **Q46** Prototypen und Interaktionen können in beide Richtungen mit dem Design Studio ausgetauscht werden.
+- **Q47** Workflow und Autopilot warten bei Entscheidungsschritten gezielt im betroffenen Zweig.
+- **Q48** Vorlagen für App, Person, Projekt und Team unterliegen denselben Prüfungen.
+- **Q49** Bewusst aktivierbarer providerübergreifender Skill für Auswahl, Gestaltung und SDK.
+- **Q50** Interaktives Grilling ist der erste vollständige Referenzablauf.
+
+## Bedienung
+
+- **Q51** Ribbon „Interaktionen“ zählt ausstehende Entscheidungen ohne Informationsseiten.
+- **Q52** Einklappbare, durchsuchbare Liste und große Inhaltsfläche.
+- **Q53** App kontrolliert Kopf, Status, Version, Aktionen, Vorschau und Fußbereich.
+- **Q54** Agent schlägt Beschriftung und Typ der Hauptaktion vor. Rechte bleiben separat.
+- **Q55** Vergleich mit geteilter Fläche, Ausrichtung, Synchronisierung, Ausblenden, Vollbild und Differenzen.
+- **Q56** Optionale Kommunikationsleiste nutzt die zugehörige Session ohne zweiten Schreiber.
+- **Q57** Fokusmodus blendet Navigation aus und behält die notwendigen App-Aktionen.
+- **Q58** Liste als Standard, alternativ Galerie mit lokalen Miniaturen.
+- **Q59** Angeheftete Favoriten sind unabhängig vom Status erreichbar.
+- **Q60** Kontextabhängige Kürzel respektieren Eingabefelder und vorhandene Belegungen.
+
+## Erstellung
+
+- **Q61** Quick aus Daten, Compose aus Komponenten und Custom aus HTML teilen einen Vertrag.
+- **Q62** Isolierter Dateiarbeitsbereich neben dem Inline-Weg.
+- **Q63** Optionale Entwurfsvorschau mit Fortschritt, veröffentlichte Fassung bleibt bedienbar.
+- **Q64** Funktions- und Sicherheitsfehler sperren die Veröffentlichung. Gestaltungshinweise gehen an den Agenten.
+- **Q65** Viewport, Theme, Sprache, Modus und Eingabegeräte sowie Änderungsereignisse bereitstellen.
+- **Q66** Standardisierte Datenübergabe aus Dokumenten, Tickets, Daten, Diffs, Bildern, Recherche und Antworten.
+- **Q67** Globale Präferenzen mit Projektüberschreibungen sind per MCP abrufbar.
+- **Q68** Lokaler Katalog empfiehlt Darstellungen nach Anwendungsfall ohne weiteren Modellaufruf.
+- **Q69** Geeignete Seiten explizit als dauerhaftes Werkzeug speichern, Agentenabhängigkeit kennzeichnen.
+- **Q70** Versionsgenaue Dokumentation und Beispiele gezielt über get_docs abrufen.
+
+## Architektur und Umsetzung
+
+- **Q71** Eigenständiges Subsystem mit klaren Anschlüssen innerhalb der Minimap-Architektur.
+- **Q72** Gemeinsame technische Grundlagen des Studios nach Eignungsprüfung wiederverwenden.
+- **Q73** Interne Module so schneiden, dass spätere separate Veröffentlichung möglich bleibt.
+- **Q74** Lokaler Offline-Betrieb ohne eigenes Konto, Cloud-Dienst oder zusätzliche Modellaufrufe.
+- **Q75** Globale und umgebungsbezogene Aktivierung ohne dauerhafte Provider-Konfigurationsänderung.
+- **Q76** Sieben einzeln überprüfbare Phasen mit durchgehenden Qualitätsanforderungen.
+- **Q77** Phase 1 weist die komplette Strecke mit echtem Claude in isolierter Testumgebung nach.
+- **Q78** Vor der Umsetzung einen zusammenhängenden Clickdummy bauen und gemeinsam prüfen.
+- **Q79** Board Agent Driven Interactions, UI Interaktionen / Interactions, Server und Skill minimap-interactions, SDK minimap.
+- **Q80** Verbindliche Spezifikation, Protokoll, Recherche, Technik, UX, Plan, Tickets und Prototyp anlegen.

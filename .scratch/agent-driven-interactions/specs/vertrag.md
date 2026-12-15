@@ -1,0 +1,80 @@
+# minimap-interactions · Vertragsentwurf v1
+
+MCP-Transport und Produktvertrag werden separat versioniert. Die folgenden Namen sind Implementierungsvorschläge zu Q22–Q30. Alle Schreibaufrufe erhalten einen requestKey. Identische Wiederholung im selben Principal- und Umgebungskontext liefert dasselbe Ergebnis, andere Daten zum selben Schlüssel ergeben conflict. Eine fremde Session kann keine Ziel-ID vorgeben.
+
+## Kernwerkzeuge
+
+| Tool | Eingabe | Ergebnis |
+| --- | --- | --- |
+| get_capabilities | optionale majorVersion | Stufen, Bibliotheken, Limits, Dokumentationsversion, freigegebene Präferenzen, Anzeige und Provider-Fähigkeiten |
+| create_interaction | Titel, mode, level, content, optional schema, expiresAt und Hauptaktion | interactionId, version, revision, state |
+| update_interaction | interactionId, baseVersion, vollständiger Inhalt oder Liste stabiler Bereichs-IDs mit Ersatzinhalt | Entwurfs-ID, Prüfung, danach neue Version oder conflict |
+| wait_for_response | interactionId, afterSequence, waitMs | nächstes freigegebenes Ereignis oder pending mit Cursor |
+| get_response | interactionId, afterSequence, optional ackThrough | Ereignisse in Reihenfolge, nächster Cursor und bestätigter Stand |
+| get_state | interactionId, optional version | freigegebener Zustand, Prüfstatus und Revision, keine lokalen Entwürfe |
+| list_interactions | optional state, cursor | eigene sichtbare Interaktionen und Folgeseite |
+| close_interaction | interactionId, revision, reason aus festem Katalog | geschlossener Stand ohne implizite Zustimmung |
+
+Zusätze sind list_templates(query, scope), get_template(id, version), create_from_template(id, version, data, requestKey) und get_docs(path, majorVersion). Der Prüflauf hat eigene, ausdrücklich freigeschaltete Werkzeuge für Screenshot, Testeingabe und Befund. Keine echten Antworten im Prüfmodus.
+
+### Beispiel für create_interaction
+
+```json
+{
+  "requestKey": "navigation-1",
+  "title": "Navigation auswählen",
+  "mode": "blocking",
+  "level": "quick",
+  "content": {
+    "type": "choice",
+    "options": [
+      {"id":"side","label":"Seitenleiste"},
+      {"id":"top","label":"Kopfleiste"}
+    ],
+    "recommendedId": "side"
+  },
+  "schema": {
+    "type":"object",
+    "properties":{"variant":{"enum":["side","top"]}},
+    "required":["variant"],
+    "additionalProperties":false
+  }
+}
+```
+
+Eine Empfehlung ist keine Vorauswahl. Compose verwendet einen typisierten Komponentenbaum mit stabilen IDs. Custom liefert inline HTML oder ein im zugewiesenen Arbeitsbereich aufgelöstes Manifest mit Einstieg, Styles, Skripten und Ressourcen. Keine absoluten Pfade oder externen Schema-Verweise.
+
+### Beispiel für das nächste Ereignis
+
+```json
+{
+  "contract": 1,
+  "interactionId": "i7",
+  "version": 2,
+  "sequence": 4,
+  "eventId": "e4",
+  "kind": "answer",
+  "payload": {"variant":"side"}
+}
+```
+
+Das Ergebnis steht in structuredContent und inhaltsgleich als JSON-Text. Varianten des Umschlags sind answer, custom_answer mit text, request mit action und Daten, feedback mit Anker und Kommentar, correction mit supersedes, declined, expired und closed. Nur die strukturierte Antwort unterliegt dem optionalen Nutzschema. Eigener Text erfüllt keine erforderliche Auswahl und löst keine automatische Workflow-Freigabe aus.
+
+Der Empfänger bestätigt nur zusammenhängend erhaltene Sequenzen über ackThrough. Abruf ist wiederholbar. Auch ein leerer Abruf darf den Cursor nicht über ungelesene Ereignisse setzen. Blocking ist eine Arbeitsanweisung für den Agenten. create liefert sofort eine ID. wait ist begrenzt und abbrechbar. pending beendet keine Frage. Kein enges Polling. Ohne Push nach einer Wartefrist später abrufen. Eine explizite Ablaufzeit prüft der Hauptprozess auch beim Neustart.
+
+## SDK im Gast
+
+```js
+const context = await minimap.context()
+minimap.on('viewport', resize)
+minimap.on('theme', applyTheme)
+await minimap.saveState({ step: 2, variant: 'side' })
+await minimap.request({ action: 'refine', variant: 'side' })
+await minimap.submit({ variant: 'side' })
+```
+
+Die letzten zwei Zeilen zeigen getrennte Nutzeraktionen. saveState speichert nur lokal, restoreState liest den eigenen Checkpoint. submit und request legen dem Host eine Aktion vor. Nur eine passende vertrauenswürdige Nutzerbestätigung darf sie senden. Der App-Rahmen kann eine vorab bereitgestellte Auswahl direkt bestätigen. Programmatische Aufrufe ohne Freigabe erzeugen höchstens einen Vorschlag. Das SDK meldet saved, pending, delivered oder einen geschlossenen Fehlergrund. on liefert eine Abmeldefunktion. Live-Freigabe umfasst nur vereinbarte Felder und endet bei Widerruf oder Versionswechsel.
+
+## Prüffälle
+
+Valibot prüft jede äußere Nachricht, das Nutzschema nur einen begrenzten, lokal auswertbaren JSON-Schema-Umfang. Erlaubte Schlüssel und Limits veröffentlicht get_capabilities. Ungültige Schemata werden bei Erstellung abgewiesen. Fehlergründe sind invalid_input, unsupported, unauthorized, unavailable, conflict, expired, closed, limit_exceeded und check_failed. Fachliche Fehler als Tool-Fehler, Protokollfehler auf JSON-RPC-Ebene. Tests umfassen ungültige IDs, fehlende Rechte, wiederholte Übertragung, veraltete Version, getrennte Sessions und Abbruch ohne Nutzerentscheidung.
