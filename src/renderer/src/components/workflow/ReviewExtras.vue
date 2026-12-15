@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ReviewHistory from './ReviewHistory.vue'
 import { computed } from 'vue'
 import type { Ticket } from '../../../../shared/workflow/model'
 import type { TicketChanges } from '../../composables/use-ticket-changes'
@@ -25,6 +26,7 @@ const planned = computed(() => props.ticket.criteria.flatMap(({ label, plan }) =
       {{ progress.position ? words.last : words.inspectChanges }}
     </button>
   </details>
+  <ReviewHistory />
 </template>
 <style scoped>
 details {

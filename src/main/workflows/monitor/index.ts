@@ -23,6 +23,7 @@ import { createWorkflowRuns } from '../runs'
 import { createDispatch } from './dispatch'
 
 interface Parts {
+  manualRepeat?: (path: string) => void
   triggers?: TriggerSources
   data: AppData
   environment: AbsolutePath
@@ -184,10 +185,12 @@ export function createRunMonitor(parts: Parts) {
     // Lesen und Reservieren im selben synchronen Abschnitt, auch über Fenster hinweg.
     const known = existing(input, automatic)
     if (known) return known
-    return delivery.accept(
+    const started = delivery.accept(
       runs.start(doc.definition, crypto.randomUUID(), fields, undefined, plan, undefined, undefined, input),
       page
     )
+    if (!automatic && 'runId' in started) parts.manualRepeat?.(input.path)
+    return started
   }
 
   function list(): { items: MonitoredRun[] } | Problem {

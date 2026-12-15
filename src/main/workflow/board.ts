@@ -12,6 +12,7 @@ import type { FileWatcher } from '../ports/file-watcher'
 import type { Logger } from '../ports/logger'
 import type { ScopeOf } from '../page/window-scope'
 import { createWorkflowReader, type ReadWorkflow } from './read'
+import { createReviewHistory } from './review-history'
 import { reviewClock } from './review-times'
 import type { AppData } from '../ports/app-data'
 import { createBoardWatch } from './watch'
@@ -26,6 +27,7 @@ type Serially = <T>(key: string, run: () => Promise<T>) => Promise<T>
  * Zusammenbau baut es einmal (`createBoard`, technik/170); die Schreiber bekommen es als `state` in `BoardWrite`.
  */
 export interface BoardState {
+  reviewHistory?: ReturnType<typeof createReviewHistory> | undefined
   assignments?: ReturnType<typeof createAssignments> | undefined
   readWorkflow: ReadWorkflow
   serially: Serially
@@ -92,6 +94,7 @@ interface BoardParts {
 export function createBoard({ appData, assignments, files, watcher, scopeOf, log, worktreesOf }: BoardParts) {
   const active = (environmentPath: string) => boardWorktrees(worktreesOf?.(environmentPath) ?? [])
   const state: BoardState = {
+    reviewHistory: appData ? createReviewHistory(appData) : undefined,
     assignments,
     readWorkflow: createWorkflowReader(),
     serially: createSerially(),

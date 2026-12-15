@@ -10,6 +10,7 @@ import type { NativeSessions } from '../sessions'
 type Material = { brief: string; head: string; revision: string }
 interface Parts {
   appData: AppData
+  finding?: (root: AbsolutePath, path: string) => void
   review: NativeSessions['review']
   material: (root: AbsolutePath, ticket: Ticket) => Promise<Material | undefined>
   notify: (root: AbsolutePath, path: string) => void
@@ -33,7 +34,7 @@ function phase(item: Ticket, config: WorkflowConfig) {
   return
 }
 
-export function createAutomaticReview({ appData, review, material, notify }: Parts) {
+export function createAutomaticReview({ appData, review, material, notify, finding }: Parts) {
   const last = new Map<AbsolutePath, Map<string, Ticket>>()
   const running = new Map<string, AbortController>()
   const revisions = new Map<string, string>()
@@ -109,6 +110,7 @@ export function createAutomaticReview({ appData, review, material, notify }: Par
       const current = await material(root, item)
       if (!allowed() || current?.revision !== revision) return
       appData.setKey(file, id, { head, revision, hash: item.hash, report: result.value })
+      if (result.value.verdict.verdict === 'return') finding?.(root, item.path)
     } catch {
       failed.add(id)
     } finally {

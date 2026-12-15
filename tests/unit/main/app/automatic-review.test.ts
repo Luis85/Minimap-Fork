@@ -22,12 +22,30 @@ function setup() {
     value: { ...report, revision: input.revision, observations: ['Dialog'], unchecked: [] }
   }))
   const material = vi.fn(async () => ({ brief: 'Auftrag', revision: 'a'.repeat(40), head: 'a'.repeat(40) }))
-  const make = () => createAutomaticReview({ appData, review, material, notify: vi.fn() })
+  const finding = vi.fn()
+  const make = () => createAutomaticReview({ appData, review, material, notify: vi.fn(), finding })
   const service = make()
   const observe = (item = ready) => service.observe(root, [item], config)
-  return { service, make, review, material, observe }
+  return { service, make, review, material, observe, finding }
 }
 
+it.each(['accept', 'return'] as const)('zählt nur eine tatsächlich beanstandete Fassung (%s)', async (verdict) => {
+  const { service, review, observe, finding } = setup()
+  service.set(root, true)
+  await observe(build)
+  review.mockImplementationOnce(async (_root, input) => ({
+    value: {
+      ...report,
+      revision: input.revision,
+      observations: ['Dialog'],
+      unchecked: [],
+      verdict: { ...report.verdict, verdict }
+    }
+  }))
+  await observe()
+  await observe()
+  expect(finding).toHaveBeenCalledTimes(verdict === 'return' ? 1 : 0)
+})
 it('startet weder ohne Freigabe noch bei einem bereits prüfbaren Ticket', async () => {
   const { service, observe, review } = setup()
   await observe(build)

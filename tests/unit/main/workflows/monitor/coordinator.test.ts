@@ -51,7 +51,9 @@ function value(result: object) {
 }
 function setup(executors: WorkflowExecutor[], prepareWorkspace?: PrepareWorkspace, published = definition) {
   const changed = vi.fn()
+  const manualRepeat = vi.fn()
   const monitor = createRunMonitor({
+    manualRepeat,
     data: createAppData((name) => join(folder, name)),
     environment: absolutePath('/a'),
     library: {
@@ -74,7 +76,7 @@ function setup(executors: WorkflowExecutor[], prepareWorkspace?: PrepareWorkspac
     const keys = plan.permissions.map((p) => p.key)
     return value(await monitor.start({ plan, keys, values: {} }))
   }
-  return { monitor, list, state, changed, start }
+  return { monitor, list, state, changed, start, manualRepeat }
 }
 
 it('startet erst nach Auswahl aller Rechte und setzt nach einer menschlichen Antwort genau einmal fort', async () => {
@@ -105,7 +107,7 @@ it('startet erst nach Auswahl aller Rechte und setzt nach einer menschlichen Ant
 })
 
 it('wiederholt nur eine bereits freigegebene Fassung und bindet das Journal an den Prüfpunkt', async () => {
-  const { monitor, start, list, state } = setup([
+  const { monitor, start, list, state, manualRepeat } = setup([
     { available: () => true, execute: async () => ({ value: { kind: 'complete' } }) }
   ])
   const input = { ...version, path: '.scratch/demo/issues/01-test.md', index: 0, hash: 'v1', head: 'a'.repeat(40) }
@@ -115,6 +117,7 @@ it('wiederholt nur eine bereits freigegebene Fassung und bindet das Journal an d
   await vi.waitFor(() => expect(state()?.status).toBe('completed'))
   expect(await monitor.repeat(input, async () => false)).toEqual({ reason: 'changed' })
   const { runId } = value(await monitor.repeat(input, async () => true))
+  expect(manualRepeat).toHaveBeenCalledExactlyOnceWith(input.path)
   await vi.waitFor(() => expect(state()?.status).toBe('completed'))
   expect(list()[0]?.run).toMatchObject({ runId, review: input })
   const point = ticket({
@@ -142,13 +145,14 @@ it('wiederholt nur eine bereits freigegebene Fassung und bindet das Journal an d
 
 it('belegt die automatische Wiederholung nur einmal über parallele Meldungen und einen Neustart', async () => {
   const actor: WorkflowExecutor = { available: () => true, execute: async () => ({ value: { kind: 'complete' } }) }
-  const { monitor, start, state, list } = setup([actor])
+  const { monitor, start, state, list, manualRepeat } = setup([actor])
   const input = { ...version, path: '.scratch/demo/issues/01-test.md', index: 0, hash: 'v1', head: 'a'.repeat(40) }
   await start()
   await vi.waitFor(() => expect(state()?.status).toBe('completed'))
   const repeat = () => monitor.repeat(input, async () => true, undefined, true)
   const [a, b] = await Promise.all([repeat(), repeat()])
   expect(value(a).runId).toBe(value(b).runId)
+  expect(manualRepeat).not.toHaveBeenCalled()
   await vi.waitFor(() => expect(state()?.status).toBe('completed'))
   const restarted = setup([actor])
   expect(await restarted.monitor.repeat(input, async () => true, undefined, true)).toEqual(a)

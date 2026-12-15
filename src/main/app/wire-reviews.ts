@@ -25,6 +25,7 @@ export function wireReviews(parts: Parts) {
   const service = createAutomaticReview({
     appData,
     review: nativeSessions.review,
+    finding: (root, path) => board.state.reviewHistory?.record(root, path, 'finding'),
     async material(root, item) {
       const original = board.state.assignments?.read(root, item.path)
       if (!original) return
