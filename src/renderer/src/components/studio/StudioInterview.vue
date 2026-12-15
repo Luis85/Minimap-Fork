@@ -5,6 +5,7 @@ import { useInterviewsStore } from '../../stores/interviews'
 import { actors, toggleChoice } from '../../studio/interview'
 import type { InterviewActor, InterviewKey } from '../../../../shared/contract/interviews'
 import InterviewDraft from './InterviewDraft.vue'
+import InterviewMenu from './InterviewMenu.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
 import AppIcon from '../ui/AppIcon.vue'
 import './studio-dialog.css'
@@ -106,15 +107,27 @@ onMounted(async () => {
         </div>
         <div v-else>
           <h1>{{ w.heading }}</h1>
-          <button
-            type="button"
-            class="actor-choice"
-            data-interview-actor
-            aria-haspopup="dialog"
-            @click="settings = true"
-          >
-            <strong>{{ w.actorName[actor] }}</strong><AppIcon name="down" /><span>{{ w.role[actor] }}</span>
-          </button>
+          <div class="actor-choice" data-interview-actor>
+            <InterviewMenu :label="w.actor">
+              <template #trigger><strong>{{ w.actorName[actor] }}</strong><AppIcon name="down" /></template>
+              <button
+                v-for="a in actors"
+                :key="a"
+                role="menuitemradio"
+                :aria-checked="actor === a"
+                :data-actor="a"
+                type="button"
+                @click="choose(a)"
+              >
+                <span class="identity"><strong>{{ w.actorName[a] }}</strong><small>{{ w.role[a] }}</small></span
+                ><AppIcon v-if="actor === a" name="check" />
+              </button>
+              <button role="menuitem" type="button" @click="settings = true">
+                <AppIcon name="settings" />{{ w.initiative }}
+              </button>
+            </InterviewMenu>
+            <small>{{ w.role[actor] }}</small>
+          </div>
         </div>
         <div v-if="store.saveError" role="alert">
           {{ w.unsaved }} · {{ w[store.saveError] }}
@@ -125,6 +138,7 @@ onMounted(async () => {
           {{ store.error ? w[store.error] : w.pending }}
           <button type="button" class="button" data-interview-retry @click="store.ask()">{{ w.retry }}</button>
         </div>
+        <div v-else-if="store.error" role="alert">{{ w[store.error] }}</div>
         <form class="composer" @submit.prevent="submit">
           <textarea
             ref="input"

@@ -75,15 +75,67 @@ it('schreibt nur bestätigte Änderungen und lässt die Frage bis zur Antwort un
 })
 it('trennt eine verspätete Antwort beim Ordnerwechsel', async () => {
   const { api, env, send, interviews } = await setup()
-  const deferred = Promise.withResolvers<{ reason: 'denied' }>()
-  api.answer(contract.interviews.ask, () => deferred.promise)
+  let finish!: () => void
+  const deferred = new Promise<{ reason: 'denied' }>((resolve) => {
+    finish = () => resolve({ reason: 'denied' })
+  })
+  api.answer(contract.interviews.ask, () => deferred)
   await send('Idee')
   expect(interviews.busy).toBeTruthy()
   env.environment = { path: '/b', name: 'B' }
-  deferred.resolve({ reason: 'denied' })
+  finish()
   await flushPromises()
   expect(interviews.busy).toBe('')
   expect(interviews.current).toBeUndefined()
   expect(interviews.state.interviews).toEqual([])
   expect(interviews.error).toBeUndefined()
+})
+it('fordert eine Einschätzung ausdrücklich an und erhält die laufende Frage', async () => {
+  const { wrapper, interviews, api, send } = await setup()
+  interviews.actor = 'robin'
+  await send('Idee')
+  api.answer(contract.interviews.ask, () => ({
+    reply: {
+      text: '',
+      question: 'Andere Frage?',
+      key: 'extra',
+      choices: [],
+      notes: [{ kind: 'blind', key: 'idea', question: 'Was fehlt?', text: 'Zwei gleiche Artikel', hidden: false }]
+    }
+  }))
+  await interviews.critique()
+  expect(api.interviews.ask).toHaveBeenLastCalledWith(expect.objectContaining({ critique: true }))
+  expect(interviews.current?.question).toBe('Welche Richtung?')
+  expect(interviews.current?.notes[0]?.text).toBe('Zwei gleiche Artikel')
+  expect(wrapper.text()).not.toContain('Zwei gleiche Artikel')
+})
+it('öffnet das Abschnittsmenü per Tastatur und liefert die Änderung nur nach Speichern', async () => {
+  const { wrapper, send, interviews, input } = await setup()
+  await send('Idee')
+  await wrapper.get('[data-interview-add] button').trigger('click')
+  await flushPromises()
+  wrapper.get<HTMLButtonElement>('[data-add-section=direction]').element.focus()
+  const button = document.querySelector<HTMLButtonElement>('[data-add-section="audience"]')
+  document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
+  document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
+  expect(document.activeElement).toBe(button)
+  button?.click()
+  await flushPromises()
+  await wrapper.get('[data-interview-editor]').setValue('Support')
+  await wrapper.get('dialog form').trigger('submit')
+  await flushPromises()
+  expect(wrapper.get('[data-section=audience]').text()).toBe('Support')
+  await input().setValue('Bisherige Antwort')
+  await wrapper.get('[data-edit=audience]').trigger('click')
+  await wrapper.get('[data-interview-editor]').setValue('Produktteam')
+  await wrapper.get('dialog form').trigger('submit')
+  await flushPromises()
+  await wrapper.get('details button').trigger('click')
+  expect(interviews.current?.queued?.key).toBe('audience')
+  await send('Bisherige Antwort')
+  expect(interviews.current?.deep?.key).toBe('audience')
+  await send('Mehr Überblick')
+  expect(interviews.current?.suggestion).toEqual({ key: 'outcome', text: 'Mehr Überblick' })
+  expect(interviews.current?.values.outcome).toBeUndefined()
+  expect(interviews.current?.question).toBe('Welche Richtung?')
 })

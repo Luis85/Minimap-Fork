@@ -63,7 +63,11 @@ h2 {
   color: var(--text);
   cursor: pointer;
 }
-.actor-choice span,
+.identity {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+}
 small {
   color: var(--muted);
 }
