@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 02: „n zu prüfen“ am Reiter und Chip „zur Prüfung“ an der Session
 
 **What to build:** Der Reiter „Feature Backlog“ trägt die Zahl der Tickets, die auf Prüfung warten, und Sessions, deren Ticket in einer Prüfspalte steht, tragen den Chip „zur Prüfung“, ohne dass sich ihr Status ändert.
@@ -21,3 +25,4 @@ Plan: [Prüfen und Abnehmen](../../verified-delivery/spec.md), [Bereich](../spec
 ## Comments
 
 - 2026-12-15 · Übergabe an den Autopilot nach Nutzerfreigabe. Die Blocker gelten bis zum Abschluss im Hauptordner.
+- 2026-12-15 · bd671d4b2 · gebaut in Welle 8, Prüfung am Ende.

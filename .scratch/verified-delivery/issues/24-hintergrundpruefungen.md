@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 24: Freigegebene Prüfungen vor der Abnahme starten
 
 **What to build:** Hintergrundprüfungen für den vereinbarten Plan koordinieren und ihren Stand auf der Prüfseite sichtbar halten.
@@ -20,3 +24,4 @@ Plan: [Prüfen und Abnehmen](../spec.md), Q40, Q41, Q48, Q63. [Übergabe und Pr�
 ## Comments
 
 - 2026-12-15 · Übergabe an den Autopilot nach Nutzerfreigabe. Die Blocker gelten bis zum Abschluss im Hauptordner.
+- 2026-12-15 · cdef8575b · gebaut in Welle 8, Prüfung am Ende.

@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 05: Abnehmen und Zurückgeben
 
 **What to build:** Ticketentscheidung und Rückgabe für explizit gewählte Prüfnotizen umsetzen. Eine neue Session mit der Vorlage Nacharbeit kann nach erfolgreichem Schreiben starten.
@@ -31,3 +35,4 @@ Plan: [Prüfen und Abnehmen](../spec.md), Q4, Q16, Q19, Q22, Q24, Q64, Q68, Q69.
 - 2026-12-15 · Erweiterungen folgen in 21 (historischer Stand), 22 (Auftrag), 28 (Schnellabnahme) und 08 (Chat).
 
 - 2026-12-15 · Übergabe an den Autopilot nach Nutzerfreigabe. Die Blocker gelten bis zum Abschluss im Hauptordner.
+- 2026-12-15 · 91f2ce442, adb475120 · gebaut in Welle 8, Prüfung am Ende.

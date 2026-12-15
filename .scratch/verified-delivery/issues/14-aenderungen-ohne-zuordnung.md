@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 14: Änderungen ohne Zuordnung prüfen
 
 **What to build:** Die Prüfseite hebt Änderungen hervor, die sich weder dem vereinbarten Auftrag noch einer Prüfnotiz zuordnen lassen (Q47).
@@ -23,3 +27,4 @@ Plan: [Prüfen und Abnehmen](../spec.md), Q33, Q47, Q49. [Übergabe und Prüfweg
 ## Comments
 
 - 2026-12-15 · Übergabe an den Autopilot nach Nutzerfreigabe. Die Blocker gelten bis zum Abschluss im Hauptordner.
+- 2026-12-15 · dbc759160, 3eca9ccac · gebaut in Welle 8, Prüfung am Ende.
