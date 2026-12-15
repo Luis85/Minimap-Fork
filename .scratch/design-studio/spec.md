@@ -10,6 +10,10 @@ Ein Browser im Minimap-Fenster einer Umgebung: Der Nutzer öffnet einen Clickdum
 
 Stand: Konzept v0.4 vom 2026-12-11 übernommen, Grilling vom 2026-12-11 abgeschlossen (Q1–Q22, [01](issues/01-grilling-design-studio.md)), Clickdummy und Grilling Runde 2 abgenommen (N1–N15), Spikes 03–07 am 2026-12-12 ausgewertet (S1–S11); die Bau-Tickets sind triagiert. Der Bereich hieß bis zu Q1 `aigent-ready-integrated-browser`. Wo die Entscheidungen unten vom Konzept abweichen, gelten die Entscheidungen.
 
+## Produktstudio – erste Umsetzung
+
+**P1 · 15.12.2026 · Ideation zuerst.** Der erste User Flow des [Produktstudios](../../docs/produktstudio.md) führt von einer freien Feature-Idee über einen spielbaren Clickdummy und konkretes Feedback zur zweiten spielbaren Version. Die Feature-Recherche kann parallel laufen. Actor-Bibliothek, Whiteboard und formale Flow-Modellierung sind keine Voraussetzungen. [Ticket 28](issues/28-idee-bis-zur-zweiten-version.md) · [Clickdummy](prototype/produktstudio/README.md)
+
 ## Pläne
 
 - [specs/design-studio.md](specs/design-studio.md): Konzept und Software-Design v0.4 (Produktziel und MVP, Anforderungen BR/AN/AG/RV/PM, UX-Screens UX-01–08, Szenarien C01–C10, Architektur, Reanchoring, Handoff und Gateway, Sicherheit, Persistenz, Qualitätsziele Q-01–08, Ticketentwürfe 01–20, ADR-Kandidaten B01–B05, Spikes SP-01–06).

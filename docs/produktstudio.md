@@ -10,7 +10,11 @@ Dieser Entwurf beschreibt die gewünschte Zusammenarbeit. Der [Forschungsstand](
 
 Wer ein Feature verantwortet, soll eine Idee erklären, beim Sprechen skizzieren und die fertige Interaktion selbst ausprobieren können. Die Person trifft die gestalterischen Entscheidungen. Ihr KI-Team arbeitet sie aus und übernimmt die technische Umsetzung. Für die kreative Leitung soll an keiner Stelle ein Blick in den Code nötig sein.
 
-## Der kürzeste Weg zur zweiten Version
+## User Flow 01 · Von der Idee zur zweiten spielbaren Version
+
+**Erste Priorität für die Umsetzung** · [Studio-Ticket 28](../.scratch/design-studio/issues/28-idee-bis-zur-zweiten-version.md)
+
+Idee eingeben → Clickdummy ausprobieren → Feedback geben → geändertes Verhalten ausprobieren.
 
 Die Person beschreibt eine Feature-Idee und startet den ersten spielbaren Entwurf. Die Recherche kann parallel beginnen. Für den Einstieg muss sie weder ein Team zusammenstellen noch ein Board vorbereiten. Einen Actor, eine Arbeitsfläche oder eine formale Spezifikation richtet sie bei Bedarf später ein.
 
@@ -74,4 +78,4 @@ Für eine wiederholbare Prüfung braucht die Steuerung dieselben Ereignisse, Reg
 
 ## Nächste Entscheidung
 
-Der [Forschungsbericht](produktstudio-research.md) stellt der Gesamtvision einfachere Wege gegenüber und beschreibt, welche Beobachtungen eine Investition rechtfertigen würden. Die Vorschläge sind noch nicht zur Umsetzung freigegeben.
+Der [Forschungsbericht](produktstudio-research.md) stellt der Gesamtvision einfachere Wege gegenüber. Für den ersten User Flow prüfen wir, wie schnell die zweite Version erlebbar wird. Der Ausbau zum gemeinsamen Whiteboard und zum persistenten Team bleibt eine eigene Entscheidung.
