@@ -216,7 +216,7 @@ describe('WorktreeTop: der Hauptordner als eigenes Objekt (worktree-management/3
     useWorktreesStore().worktrees = bases.map((base, index) => worktree({ path: `/wt/${index}`, base }))
     const file = { path: 'a.txt', from: null, change: 'modified' as const, staging: 'unstaged' as const }
     const uncommitted = changes == null ? null : Array.from({ length: changes }, () => file)
-    const read = { head: null, locked: false, ahead: null, behind: null, commits: null, files: null, fileCount: 0 }
+    const read = { ahead: null, commits: null, files: null, fileCount: 0 }
     if (changes !== undefined)
       useWorktreeDetailsStore().shown = { path: null, read: { kind: 'read', details: { ...read, uncommitted } } }
     await flushPromises()
