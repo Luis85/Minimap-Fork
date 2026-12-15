@@ -72,7 +72,7 @@ export function criterionMatches(body: string): RegExpMatchArray[] {
 export function criterionBlock(body: string, match: RegExpMatchArray) {
   let end = match.index! + match[0].length
   const indent = /^[ \t]*/.exec(match[0])![0] + '  - '
-  const evidence = []
+  const evidence: NonNullable<Criterion['evidence']> = []
   while (body.startsWith('\n' + indent, end)) {
     const start = end + 1 + indent.length
     const newline = body.indexOf('\n', start)
