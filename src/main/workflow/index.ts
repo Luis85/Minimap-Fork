@@ -1,4 +1,5 @@
 /** Einstieg von src/main/workflow: nur, was andere Ordner brauchen (codebase-quality/77). */
+export { quickAcceptance } from './quick-accept'
 export { decideTicket } from './decide'
 export { returnArchive } from './return-history'
 export { createAssignments } from './assignment'

@@ -59,6 +59,7 @@ import type { ImageResources } from '../../page/image-resources'
 import type { ScopeOf } from '../../page/window-scope'
 import { environmentPathIn } from './window'
 import type { IndependentState } from '../../../shared/workflow/independent-review'
+import { quickRoutes } from './quick-accept'
 import { reviewAssetRoutes } from './review-assets'
 import { reviewBinding } from './review-inbox'
 import { changedSinceReturn, readReturns, returnSources, type ReturnSources } from './return-sources'
@@ -159,6 +160,7 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
   return router.area(workflow, {
     reviewHistory: (_, sender) => history?.read(environmentPathOf(sender)) ?? null,
     setReviewHistory: (enabled, sender) => history?.set(environmentPathOf(sender), enabled) ?? null,
+    ...quickRoutes(parts, notes, serial, notesRoot, boardWriteOf),
     ...reviewAssetRoutes(parts, environmentPathOf, boardWriteOf),
     extraChoices: (scope, sender) => extras.list(environmentPathOf(sender), scope),
     chooseExtra: (input, sender) => {

@@ -9,7 +9,12 @@ import { acceptanceWarnings, reviewStand, type ReviewContext } from '../../workf
 import { useReviewHandoff } from '../../composables/use-review-handoff'
 import ReviewHandoff from './ReviewHandoff.vue'
 import WorkflowDialog from './WorkflowDialog.vue'
-const props = defineProps<{ context: ReviewContext; kind: 'accept' | 'return'; running: boolean }>()
+const props = defineProps<{
+  context: ReviewContext
+  kind: 'accept' | 'return'
+  running: boolean
+  inconclusive?: boolean
+}>()
 const emit = defineEmits<{ close: [] }>()
 const t = useMessages()
 const words = computed(() => t.value.workflow.delivery)
@@ -52,7 +57,11 @@ const task = computed({
   }
 })
 const manual = computed(() => manualCount(props.context.decision))
-const warnings = computed(() => acceptanceWarnings(props.context.decision, options.value))
+const warnings = computed(() => {
+  const list = acceptanceWarnings(props.context.decision, options.value)
+  if (props.inconclusive) list.push(t.value.workflow.quickAccept.reason.confirm)
+  return list
+})
 const blocked = computed(() => committing.value || (returning ? handoff.loading || !task.value.trim() : props.running))
 const title = computed(() =>
   returning ? words.value.returnTitle : warnings.value.length ? words.value.confirm : words.value.acceptTitle

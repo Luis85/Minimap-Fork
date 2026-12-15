@@ -1,0 +1,188 @@
+import type { AbsolutePath } from '../../../shared/brands'
+import type { QuickRequest } from '../../../shared/contract/workflow-review'
+import { isFullHash } from '../../../shared/git/history'
+import { changeSummary, ticketWorktrees } from '../../../shared/git/ticket-changes'
+import { openQuestions } from '../../../shared/agent-inbox/questions'
+import { sessionLookup, ticketSessionState } from '../../../shared/workflow/board'
+import { compareAssignment, type Assignment } from '../../../shared/workflow/assignment'
+import { extraChanges } from '../../../shared/workflow/extra-changes'
+import { independentClear, quickRuns } from '../../../shared/workflow/quick-accept'
+import { correctionRows } from '../../../shared/workflow/recheck'
+import { repeatOptions, repetitions, runningReview } from '../../../shared/workflow/repeat-check'
+import { reviewOverview } from '../../../shared/workflow/review-overview'
+import type { ReviewNote } from '../../../shared/workflow/review-notes'
+import type { Ticket } from '../../../shared/workflow/model'
+import type { Page } from '../../ports/page'
+import {
+  quickAcceptance,
+  extraDecisions,
+  type BoardWrite,
+  type createReviewNotes,
+  type createSerially
+} from '../../workflow'
+import { createWorkflowRuns } from '../../workflows'
+import { changedSinceReturn, readReturns } from './return-sources'
+import { reviewInboxRoutes } from './review-inbox'
+import type { WorkflowParts } from './workflow'
+
+type Notes = ReturnType<typeof createReviewNotes>
+interface Verification {
+  parts: WorkflowParts
+  board: BoardWrite
+  sender: Page
+  root: AbsolutePath
+  input: QuickRequest
+  ticket: Ticket
+}
+
+async function chatClear({ parts, sender, root, ticket }: Verification) {
+  const reply = await reviewInboxRoutes(parts.registry, parts.appData, parts.inboxCoordinator).reviewThread(
+    { path: ticket.path },
+    sender
+  )
+  if ('reason' in reply) return reply.reason === 'missing'
+  if (reply.thread.pending) return false
+  if (!reply.thread.chatId) return true
+  const messages = parts.returnSources?.inbox
+    .current(root)
+    ?.threads.find((thread) => thread.id === reply.thread.chatId)?.messages
+  if (!messages) return false
+  const recipients = new Set(messages.flatMap((row) => row.to))
+  return [...recipients].every((recipient) => !openQuestions(messages, recipient).length)
+}
+
+async function historyClear(state: Verification, notes: ReviewNote[]) {
+  const { parts, board, root, ticket, input } = state
+  const history = await readReturns(parts, root, board.environmentPath, ticket.path)
+  if ('reason' in history) return false
+  const last = history.entries.at(-1)
+  if (!last) return true
+  if (
+    last.code?.worktree !== input.worktree ||
+    correctionRows(history.entries, notes, ticket.comments).some((row) => row.note.status !== 'done')
+  )
+    return false
+  return (await changedSinceReturn(parts.returnSources, board.environmentPath, last, input.head)) !== null
+}
+
+async function scopeClear({ parts, board, input, ticket }: Verification, original: Assignment, notes: ReviewNote[]) {
+  const sources = parts.returnSources
+  if (!sources) return false
+  const { worktree, head } = input
+  const environment = board.environmentPath
+  const details = await sources.trees.details(environment, worktree)
+  if (!details.ok || details.head !== head || details.uncommitted?.length !== 0 || 'reason' in changeSummary(details))
+    return false
+  const extra = extraChanges(
+    (details.files ?? []).map((file) => ({ ...file, source: 'committed' as const })),
+    original,
+    notes,
+    ticket.comments
+  )
+  const accepted = extraDecisions(parts.appData).list(environment, {
+    ticket: ticket.path,
+    worktree,
+    head,
+    assignment: original.hash
+  })
+  for (const file of extra.items) {
+    const saved = accepted.find(
+      (row) => row.path === file.path && row.source === 'committed' && row.decision === 'accept'
+    )
+    if (!saved) return false
+    const patch = await sources.trees.diff(environment, { path: worktree, file: file.path, source: 'committed' })
+    if ('reason' in patch || saved.stamp !== patch.stamp) return false
+  }
+  return true
+}
+
+function runsClear({ parts, board, ticket, input }: Verification) {
+  const data = createWorkflowRuns(parts.appData, board.environmentPath).list()
+  if ('reason' in data || data.runs.some((run) => runningReview(run, ticket.path))) return false
+  const rows = repetitions(
+    ticket,
+    data.runs.reverse().map((run) => ({ run }))
+  )
+  const review = reviewOverview(
+    ticket,
+    { head: input.head, uncommitted: [] },
+    false,
+    repeatOptions(ticket, rows.values())
+  )
+  const ids = quickRuns(review.decision)
+  return ids && ids.length === input.runs.length && ids.every((id, i) => input.runs[i] === id)
+}
+
+async function prerequisites(state: Verification) {
+  const { parts, board, ticket, input } = state
+  if (!parts.returnSources || !isFullHash(input.head)) return
+  const environment = board.environmentPath
+  const sessions = await parts.returnSources.sessions(environment)
+  const lookup = sessionLookup(sessions)
+  if (ticketSessionState(ticket, lookup) === 'needs-you') return
+  const candidates = ticketWorktrees(ticket, parts.returnSources.trees.viewsOf(environment), lookup)
+  if (candidates.length !== 1 || candidates[0]?.path !== input.worktree || !candidates[0].base) return
+  const assignment = await board.state.assignments?.view(board.state, environment, board.config, ticket.path)
+  if (!assignment?.original || !assignment.current || compareAssignment(assignment.original, assignment.current).length)
+    return
+  const independent = await parts.automaticReview?.read(environment, ticket.path)
+  return independentClear(independent, input.head) ? assignment.original : undefined
+}
+
+/** Die Oberfläche liefert nur den gesehenen Stand. Unmittelbar vor dem
+ * versionierten Schreiben prüft der Hauptprozess die Belege und Quellen neu. */
+async function verified(state: Verification, notes: Notes) {
+  const { parts, root, ticket, board, sender, input } = state
+  const initial = notes.read(root, ticket.path)
+  if ('reason' in initial || initial.notes.some((n) => n.status !== 'done')) return false
+  const original = await prerequisites(state)
+  if (!original || !(await historyClear(state, initial.notes)) || !(await scopeClear(state, original, initial.notes)))
+    return false
+  if (!(await chatClear(state)) || !runsClear(state) || parts.reviewBusy?.(board.environmentPath, ticket.path))
+    return false
+  const after = await parts.returnSources?.trees.details(board.environmentPath, input.worktree)
+  if (parts.reviewBusy?.(board.environmentPath, ticket.path)) return false
+  return (
+    !!after?.ok &&
+    after.head === input.head &&
+    after.uncommitted?.length === 0 &&
+    !sender.isDestroyed() &&
+    parts.registry.environmentOf(sender)?.path === board.environmentPath
+  )
+}
+
+export function quickRoutes(
+  parts: WorkflowParts,
+  notes: Notes,
+  serial: ReturnType<typeof createSerially>,
+  rootOf: (page: Page) => Promise<AbsolutePath | undefined>,
+  build: (parts: WorkflowParts, base: AbsolutePath) => Promise<BoardWrite>
+) {
+  const records = new WeakMap<Page, ReturnType<typeof quickAcceptance>>()
+  const confirm = { reason: 'confirm' } as const
+  return {
+    async quickAccept(input: QuickRequest, sender: Page) {
+      const environment = parts.registry.environmentOf(sender)?.path
+      const root = await rootOf(sender)
+      if (!environment || !root) return confirm
+      const board = await build(parts, environment)
+      const service = records.get(sender) ?? quickAcceptance()
+      records.set(sender, service)
+      const reply = await serial(JSON.stringify([root, input.path]), () =>
+        service.accept(board, input.path, input.hash, (ticket) =>
+          verified({ parts, board, sender, root, ticket, input }, notes).catch(() => false)
+        )
+      )
+      if ('ticket' in reply) parts.board.watch.refreshWorkflow(sender)
+      return reply
+    },
+    async undoQuick(token: string, sender: Page) {
+      const service = records.get(sender)
+      const root = parts.registry.environmentOf(sender)?.path
+      if (!service || !root) return { reason: 'expired' } as const
+      const reply = await service.undo(await build(parts, root), token)
+      if ('ticket' in reply) parts.board.watch.refreshWorkflow(sender)
+      return reply
+    }
+  }
+}
