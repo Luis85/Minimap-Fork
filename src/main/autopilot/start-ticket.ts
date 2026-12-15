@@ -365,7 +365,10 @@ export async function startTicketUnattended(
     !plan.owner.isDestroyed() &&
     deps.ownerOf(environmentPath)?.id === plan.owner.id &&
     (deps.terminalAllowed?.(environmentPath, folder, settings.model) ?? true)
-  if (deps.board.assignments && !(await deps.board.assignments.capture(environmentPath, plan.base, plan.ticket)))
+  if (
+    deps.board.assignments &&
+    !(await deps.board.assignments.capture(environmentPath, plan.base, plan.ticket, plan.config))
+  )
     return denied()
   const place = existing === undefined ? await newWorktree(deps, environmentPath, plan, permitted) : { path: existing }
   if ('reason' in place) return place
