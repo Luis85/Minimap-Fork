@@ -1,5 +1,12 @@
 import { computed, reactive, watch } from 'vue'
-import { repeatInput, repeatOptions, repetitions, studioTarget } from '../../../shared/workflow/repeat-check'
+import {
+  planIndexes,
+  repeatInput,
+  repeatOptions,
+  repetitions,
+  runningReview,
+  studioTarget
+} from '../../../shared/workflow/repeat-check'
 import type { Ticket } from '../../../shared/workflow/model'
 import type { ReviewOptions } from '../../../shared/workflow/review-overview'
 import type { TicketChanges } from './use-ticket-changes'
@@ -15,12 +22,32 @@ export function useRepeatChecks(
   const runs = useWorkflowRunsStore()
   const view = useViewStore()
   const tabs = useBrowserTabsStore()
-  const errors = reactive(new Map<number, 'denied' | 'changed' | 'unavailable'>())
+  const localErrors = reactive(new Map<number, 'denied' | 'changed' | 'unavailable'>())
+  const background = computed(() =>
+    runs.background.filter((item) => item.path === props.ticket.path && item.hash === props.ticket.hash)
+  )
   const pending = reactive(new Set<number>())
   const results = computed(() => repetitions(props.ticket, runs.items))
+  const errors = computed(() => {
+    const messages = new Map(localErrors)
+    for (const row of background.value) {
+      if (
+        row.state !== 'pending' &&
+        results.value.get(row.index)?.input.head !== head.value &&
+        !messages.has(row.index)
+      )
+        messages.set(row.index, row.state)
+    }
+    return messages
+  })
   const options = computed(() => {
     const result = repeatOptions(props.ticket, results.value.values(), props.options)
-    if (pending.size) result.findings = [...(result.findings ?? []), 'running']
+    if (
+      pending.size ||
+      background.value.some((row) => row.state === 'pending') ||
+      runs.items.some(({ run }) => runningReview(run, props.ticket.path))
+    )
+      result.findings = [...(result.findings ?? []), 'running']
     return result
   })
   const head = computed(() => (changes.details?.uncommitted?.length === 0 ? changes.details.head : null))
@@ -28,45 +55,57 @@ export function useRepeatChecks(
   watch([() => props.ticket.path, () => props.ticket.hash], () => {
     generation++
     pending.clear()
-    errors.clear()
+    localErrors.clear()
   })
   function running(index: number) {
-    return pending.has(index) || results.value.get(index)?.outcome === 'running'
+    return (
+      pending.has(index) ||
+      background.value.some((row) => row.index === index && row.state === 'pending') ||
+      results.value.get(index)?.outcome === 'running'
+    )
   }
   async function repeat(index: number) {
     if (running(index)) return
-    const input = repeatInput(props.ticket, index, head.value)
+    const indexes = planIndexes(props.ticket, index)
+    const input = repeatInput(props.ticket, indexes[0] ?? index, head.value)
     if (!input) return
     const request = generation
-    pending.add(index)
-    errors.delete(index)
+    for (const i of indexes) {
+      pending.add(i)
+      localErrors.delete(i)
+    }
     const result = await runs.repeat(input)
     if (request !== generation) return
-    pending.delete(index)
-    if ('reason' in result)
-      errors.set(index, result.reason === 'denied' ? 'denied' : result.reason === 'changed' ? 'changed' : 'unavailable')
+    for (const i of indexes) {
+      pending.delete(i)
+      if ('reason' in result)
+        localErrors.set(
+          i,
+          result.reason === 'denied' ? 'denied' : result.reason === 'changed' ? 'changed' : 'unavailable'
+        )
+    }
   }
   async function open(index: number) {
     const ref = props.ticket.criteria[index]?.plan?.reference
     const request = generation
-    errors.delete(index)
+    localErrors.delete(index)
     try {
       if (ref?.kind === 'studio') {
         const state = await api.studioCheck.show()
         if (request !== generation) return
         const tab = studioTarget(state, props.ticket.sessions, Date.now())
-        if (!tab || !tabs.tabs.some((item) => item.check && item.id === tab)) return errors.set(index, 'denied')
+        if (!tab || !tabs.tabs.some((item) => item.check && item.id === tab)) return localErrors.set(index, 'denied')
         await view.navigate([{ type: 'park' }, { type: 'page', kind: 'studio' }])
         await tabs.activate(tab)
       } else if (ref?.kind === 'workflow') {
         const doc = await api.workflows.version({ id: ref.id, version: ref.version })
         if (request !== generation) return
         if ('reason' in doc || doc.definition.id !== ref.id || doc.definition.version !== ref.version)
-          return errors.set(index, 'changed')
+          return localErrors.set(index, 'changed')
         await view.navigate({ type: 'workflows', definition: doc.file })
       }
     } catch {
-      if (generation === request) errors.set(index, 'unavailable')
+      if (generation === request) localErrors.set(index, 'unavailable')
     }
   }
   return reactive({ options, results, running, repeat, open, head, errors })

@@ -4,7 +4,8 @@ import { computed, nextTick, onMounted, ref, useTemplateRef, watch, shallowRef }
 import type { Ticket } from '../../../../shared/workflow/model'
 import type { ReviewOptions, ReviewOverview } from '../../../../shared/workflow/review-overview'
 import { useMessages } from '../../composables/use-i18n'
-import { useTicketNotes } from '../../composables/use-ticket-notes'
+import type { ExtraChange } from '../../composables/use-extra-changes'
+import ExtraChanges from './ExtraChanges.vue'
 import { useReviewOverview } from '../../composables/use-review-overview'
 import { useTerminalsStore } from '../../stores/terminals'
 import { useWorkflowNavigationStore } from '../../stores/workflow-navigation'
@@ -20,15 +21,21 @@ const nav = useWorkflowNavigationStore()
 const terminals = useTerminalsStore()
 const t = useMessages()
 const words = computed(() => t.value.workflow.review)
-const { scope, differences, changes, model, waiting, repeats, question } = useReviewOverview(props)
+const tab = ref<'overview' | 'changes' | 'notes' | 'runbook'>('overview')
+const { scope, differences, changes, model, waiting, question, notes, extras, repeats } = useReviewOverview(
+  props,
+  () => tab.value === 'notes'
+)
 const comparing = ref(false)
 const counts = computed(() => model.value.decision.counts)
 const verdict = computed(() => model.value.verdict)
-const tab = ref<'overview' | 'changes' | 'notes' | 'runbook'>('overview')
-const notes = useTicketNotes(
-  () => props.ticket,
-  () => (tab.value === 'notes' ? changes : undefined)
-)
+const extraFile = ref<ExtraChange>()
+function openDiff(item: ExtraChange) {
+  initial.value = undefined
+  extraFile.value = item
+  tab.value = 'changes'
+  void nextTick(() => changesTab.value?.focus())
+}
 const chat = useReviewChatStore()
 const root = useTemplateRef('reviewRoot')
 const initial = shallowRef<{ path: string; source: 'open' | 'committed' }>()
@@ -45,6 +52,7 @@ watch(
     chat.origin = undefined
     unavailable.value = current?.version !== note.version
     if (line && note.anchor.kind === 'lines' && changes.details) {
+      extraFile.value = undefined
       notes.originMissing = false
       notes.origin = note
       initial.value = { path: note.anchor.path, source: note.revision.startsWith('open:') ? 'open' : 'committed' }
@@ -62,6 +70,7 @@ watch(
 )
 watch(tab, (next) => {
   if (next !== 'changes') {
+    extraFile.value = undefined
     initial.value = undefined
     notes.origin = undefined
     notes.originMissing = false
@@ -72,6 +81,8 @@ const context = computed(() => ({
   decision: model.value.decision,
   changes,
   notes,
+  extras,
+  openDiff,
   tab: tab.value
 }))
 const heading = useTemplateRef('heading')
@@ -82,11 +93,13 @@ const review = useTemplateRef('review')
 const changesTab = useTemplateRef('changesTab')
 onMounted(() => heading.value?.focus({ preventScroll: true }))
 function showChanges() {
+  extraFile.value = undefined
   tab.value = 'changes'
   void nextTick(() => changesTab.value?.focus())
 }
 type Group = ReviewOverview['groups'][number]
 function target(group: Group) {
+  if (group.reason === 'unassigned' && extras.open.length) return 'inspectChanges'
   if (group.reason === 'changedScope' && scope.value?.original) return 'compare'
   if (group.reason === 'question' && question.value) return 'showQuestion'
   if (group.reason === 'question' && waiting.value) return 'showSession'
@@ -100,6 +113,8 @@ function visit(group: Group) {
   switch (target(group)) {
     case 'showQuestion':
       return chat.open(props.ticket.path, question.value?.id)
+    case 'inspectChanges':
+      return openDiff(extras.open[0]!)
     case 'showSession':
       return waiting.value && terminals.openSession(waiting.value)
     case 'compare':
@@ -147,7 +162,7 @@ function proofs() {
         ref="changesTab"
         type="button"
         :aria-current="tab === 'changes' ? 'page' : undefined"
-        @click="tab = 'changes'"
+        @click="showChanges()"
       >
         {{ words.changes }} <span>{{ changes.label }}</span>
       </button>
@@ -222,6 +237,7 @@ function proofs() {
         >
           {{ words.showCriteria }}
         </button>
+        <ExtraChanges :extras="extras" @diff="openDiff" />
         <section v-if="model.open.length">
           <h2 class="section-head">{{ words.criteria }}</h2>
           <ReviewCriteria :rows="model.open" :repeats="repeats" />
@@ -231,12 +247,23 @@ function proofs() {
           <summary>{{ t.workflow.board.reviewDecision.verified }} · {{ model.verified.length }}</summary>
           <ReviewCriteria :rows="model.verified" :repeats="repeats" />
         </details>
+        <details class="suggestions" v-if="extras.suggestions.length">
+          <summary>{{ t.workflow.extraChanges.suggestions }} · {{ extras.suggestions.length }}</summary>
+          <p v-for="(idea, index) in extras.suggestions" :key="index">{{ idea }}</p>
+        </details>
         <ReviewExtras :ticket="ticket" :progress="changes.progress" @changes="showChanges" />
       </div>
     </div>
     <template v-else>
       <div v-if="tab === 'changes'" class="diff-pane">
-        <TicketChanges v-bind="initial ? { initial } : {}" :ticket="ticket" :changes="changes" :notes="notes"
+        <button v-if="extraFile" type="button" class="button quiet" @click="tab = 'overview'">
+          {{ t.workflow.extraChanges.back }}
+        </button>
+        <TicketChanges
+          :ticket="ticket"
+          :changes="changes"
+          :notes="notes"
+          v-bind="extraFile ? { initial: extraFile } : initial ? { initial } : {}"
           ><template #line="data"><slot name="line" v-bind="data" :notes="notes" /></template
         ></TicketChanges>
       </div>
@@ -361,10 +388,20 @@ progress {
   color: var(--accent);
   font-size: var(--text-m);
 }
-.proofs {
+.diff-pane > :deep(.ticket-changes) {
+  flex: 1;
+}
+.diff-pane > button {
+  align-self: flex-start;
+}
+.proofs,
+.suggestions {
   margin-top: 16px;
 }
 .diff-pane {
+  display: flex;
+  flex-direction: column;
+
   flex: 1;
   min-height: 0;
   min-width: 0;

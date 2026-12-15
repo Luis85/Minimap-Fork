@@ -326,7 +326,8 @@ function autoWords(language: Language, id: AutoId): Words {
       parts.unattended,
       parts.steps.join('\n'),
       parts.red,
-      parts.report
+      parts.report,
+      messagesFor(language).workflow.delivery.explainChanges
     ].join('\n\n')
   }
 }
@@ -387,22 +388,15 @@ export function builtinTemplates(language: Language, source: BuiltinSource, adop
   return [
     make('neue-session', own['neue-session'], ['feature-session'], ['feature-session']),
     make('grilling', own.grilling, ['ticket', 'new-feature']),
-    make('umsetzen', own.umsetzen, ['ticket', 'new-ticket'], [], review?.id),
-    make('review', own.review, ['ticket']),
     make(
-      'nacharbeit',
-      {
-        prompt:
-          language === 'de'
-            ? 'Arbeite den letzten Rückgabe-Kommentar unter ## Comments in {{datei}} ab. Prüfe jede Korrektur, erneuere die Belege mit Commit und schiebe das Ticket anschließend wieder in die Prüfspalte ' +
-              (review?.id ?? '') +
-              '. Schließe es nicht.'
-            : 'Address the latest return comment under ## Comments in {{file}}. Check each correction, renew the evidence with the commit and move the ticket back to the review column ' +
-              (review?.id ?? '') +
-              '. Leave it open.'
-      },
-      ['ticket']
+      'umsetzen',
+      { prompt: own.umsetzen.prompt + '\n\n' + messagesFor(language).workflow.delivery.explainChanges },
+      ['ticket', 'new-ticket'],
+      [],
+      review?.id
     ),
+    make('review', own.review, ['ticket']),
+    make('nacharbeit', { prompt: messagesFor(language).workflow.delivery.reworkPrompt(review?.id ?? '') }, ['ticket']),
     make('bug-diagnose', own['bug-diagnose'], ['bug-ticket', 'new-bug'], ['bug-ticket', 'new-bug']),
     make('recherche', own.recherche, ['ticket', 'new-feature']),
     make(

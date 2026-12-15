@@ -1,4 +1,6 @@
 export const reviewList = {
+  count: (n: number) => n + ' zu prüfen',
+  chip: 'zur Prüfung',
   title: 'Zu prüfen',
   empty: 'Nichts zu prüfen',
   less: 'Weniger anzeigen',

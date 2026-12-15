@@ -1,5 +1,5 @@
 import * as v from 'valibot'
-import { repeatSchema } from '../workflow/repeat-check'
+import { repeatSchema, backgroundStatus } from '../workflow/repeat-check'
 import { event, none, request } from './define'
 import { name } from './values'
 import { effectPlanSchema, secretName, usageSchema } from '../workflows/effects'
@@ -74,7 +74,7 @@ export const workflowRuns = {
   repeat: request('workflow-runs.repeat', { in: repeatSchema, out: status }),
   list: request('workflow-runs.list', {
     in: none,
-    out: v.union([v.object({ items: v.array(item) }), issue]),
+    out: v.union([v.object({ items: v.array(item), background: v.optional(v.array(backgroundStatus)) }), issue]),
     reads: true
   }),
   preview: request('workflow-runs.preview', {

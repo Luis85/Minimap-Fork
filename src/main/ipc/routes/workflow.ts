@@ -15,6 +15,7 @@ import type { RootProblem } from '../../../shared/workflow/model'
 import { mergeTemplates, type TemplateFileOrigin } from '../../../shared/workflow/templates'
 import {
   saveWorkflowConfig,
+  extraDecisions,
   createReviewNotes,
   decideTicket,
   runbookFor,
@@ -64,6 +65,7 @@ import type { Page } from '../../ports/page'
 
 /** Was die Routen des Boards brauchen. Kommt aus dem Zusammenbau (`app/compose.ts`). */
 export interface WorkflowParts {
+  reviewBusy?: (root: AbsolutePath, path: string) => boolean
   automaticReview?:
     | {
         set(root: AbsolutePath, on: boolean): boolean
@@ -153,10 +155,16 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
     const config = await workflowConfigOf(parts, environment)
     return runbookFor(files, parts.board.state, environment, config.root, path)
   }
+  const extras = extraDecisions(appData)
   return router.area(workflow, {
+    extraChoices: (scope, sender) => extras.list(environmentPathOf(sender), scope),
+    chooseExtra: (input, sender) => extras.choose(environmentPathOf(sender), input, input.choice),
     decide: async (input, sender) => {
       const board = await boardWriteOf(parts, environmentPathOf(sender))
-      const result = await decideTicket(board, await notesRoot(sender), notes, input)
+      const root = await notesRoot(sender)
+      if (input.action.kind === 'accept' && parts.reviewBusy?.(board.environmentPath, input.path))
+        return { write: { kind: 'refused', reason: 'gone' }, handedOff: false } as const
+      const result = await decideTicket(board, root, notes, input)
       parts.board.watch.refreshWorkflow(sender)
       return result
     },

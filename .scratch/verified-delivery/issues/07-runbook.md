@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 07: Runbook für die Auslieferung eines Tickets
 
 **What to build:** Auf der Prüfseite zeigt „Runbook“ die Schritte bis zur Auslieferung eines Tickets (Q27). Entwurf im [Clickdummy](../prototype/prueffluss/clickdummy.html#ticket=aenderungen-pruefen/03&runbook).
@@ -29,3 +33,4 @@ Plan: [Prüfen und Abnehmen](../spec.md), Q27, Q71, Q72. [Übergabe und Prüfweg
 - 2026-12-15 · Q72 legt Speicherung, Statusquelle und Zugang nach der Abnahme fest. Für die manuelle Gegenprobe einen langen Befehl und einen schmalen Bereich verwenden.
 
 - 2026-12-15 · Übergabe an den Autopilot nach Nutzerfreigabe. Die Blocker gelten bis zum Abschluss im Hauptordner.
+- 2026-12-15 · a130c4f79, 52eb85dba · gebaut in Welle 7, Prüfung am Ende.
