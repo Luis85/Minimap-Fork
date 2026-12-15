@@ -1,0 +1,48 @@
+import type { Session } from '../session'
+import { compareText } from '../util/compare'
+import type { Ticket } from '../workflow/model'
+import { ownsTicket } from './worktree-preselect'
+import type { WorktreeView } from './worktrees'
+import type { WorktreeDetails } from './worktree-details'
+
+/** Eine bloße Feature-Zuordnung reicht hier anders als beim Sessionstart nicht aus. */
+export function ticketWorktrees(
+  ticket: Ticket,
+  trees: readonly WorktreeView[],
+  find: (id: string) => Pick<Session, 'worktree'> | undefined
+) {
+  const paths = new Set(ticket.sessions.map((id) => find(id)?.worktree))
+  if (ticket.worktree) paths.add(ticket.worktree)
+  return trees
+    .filter((tree) => tree.state?.kind !== 'missing' && (paths.has(tree.path) || ownsTicket(tree.owner, ticket)))
+    .sort((a, b) => b.since - a.since || compareText(a.path, b.path))
+}
+
+type Lines = { added: number; deleted: number }
+type Comparison = Pick<WorktreeDetails, 'files' | 'fileCount' | 'head' | 'uncommitted'>
+const incomplete = { reason: 'incomplete' } as const
+
+/** Die zwei angezeigten Diffs eines Pfads zählen mit ihren jeweiligen Zeilen, aber als eine Datei.
+ * Ein gekürzter Vergleich und ein ungeöffneter neuer Ordner liefern keine Teilsumme. */
+export function changeSummary(details: Comparison, open: ReadonlyMap<string, Lines> = new Map()) {
+  const { files, fileCount, head, uncommitted } = details
+  if (!head || !files) return { reason: 'unknown-base' } as const
+  if (files.length !== fileCount || !uncommitted) return incomplete
+  const paths = new Set<string>()
+  let added = 0
+  let deleted = 0
+  for (const file of files) {
+    if (file.added === null || file.deleted === null) return incomplete
+    paths.add(file.path)
+    added += file.added
+    deleted += file.deleted
+  }
+  for (const file of uncommitted) {
+    const lines = open.get(file.path)
+    if (!lines || file.path.endsWith('/') || file.change === 'conflict') return incomplete
+    paths.add(file.path)
+    added += lines.added
+    deleted += lines.deleted
+  }
+  return { files: paths.size, added, deleted }
+}

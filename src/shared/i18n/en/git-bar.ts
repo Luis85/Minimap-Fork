@@ -62,6 +62,10 @@ export const gitBar: GitBarMessages = {
     moreFiles: (count: number) => `+${count} more`
   },
   review: {
+    noWorktree: 'No worktree',
+    chooseWorktree: 'Choose worktree',
+    incomplete: 'Could not determine all changes',
+    total: (files, added, deleted) => files + ', +' + added + ' −' + deleted,
     files: 'Files',
     file: 'File',
     prev: 'Previous file',

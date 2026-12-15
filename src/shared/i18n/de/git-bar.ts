@@ -68,6 +68,10 @@ export const gitBar = {
     moreFiles: (count: number) => `+${count} weitere`
   },
   review: {
+    noWorktree: 'Kein Worktree',
+    chooseWorktree: 'Worktree wählen',
+    incomplete: 'Änderungen nicht vollständig ermittelbar',
+    total: (files: string, added: number, deleted: number) => files + ', +' + added + ' −' + deleted,
     files: 'Dateien',
     file: 'Datei',
     prev: 'Vorherige Datei',
