@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 38: Direkt im Ideation-Chat beginnen und ein Interview lokal fortsetzen
 
 **What to build:** Mit der ersten gesendeten Nachricht startet das Interview. Die Person kann den Feature-Entwurf parallel bearbeiten und ihr Gespräch im selben Projekt nach einem Neustart fortsetzen.
@@ -35,3 +39,5 @@ Dieser erste Schnitt endet bei der prüfbaren Definition vor dem Research-Start.
 15.12.2026 · Übergabe an den Autopilot nach der Ideation-Runde. Technische Basis ist der bestehende Projektstand mit Ticket 28. Übernahme in die Feature Research und Ausführung von `ui-clickdummy` sind eigene Arbeitsschritte.
 
 15.12.2026 · Ideation bis zur geprüften Definition im gemeinsamen Clickdummy bei `26a385c82` freigegeben. Die Modalbearbeitung, die zweizeiligen Anmerkungen und I11–I14 sind Teil der Umsetzung. Der eigentliche Research-Start bleibt eine eigene Übergabe.
+
+15.12.2026 · `188bcc6cc`, `ea7c923ab`, `cb2b732cd`, `a82907471`, `e53b9bd9a`, `8f29012ca`, `d9102e721`, `b5a34919e`, `eead9109d`. Der erste Schnellcheck meldete `StudioInterview.test.ts(78,28): error TS2550: Property withResolvers does not exist on type PromiseConstructor`. Nach der Korrektur bestand der integrierte Schnellcheck ohne offene Änderungen. · gebaut in Welle 1, Prüfung am Ende.
