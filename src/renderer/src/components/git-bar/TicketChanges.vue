@@ -25,8 +25,9 @@ const choice = computed({ get: () => state.selected?.path ?? '', set: state.sele
       <span role="status">{{ state.label }}</span>
     </div>
     <WorktreeReview
-      v-if="state.selected && state.details && hasFiles"
-      :key="state.selected.path"
+      v-if="state.selected && state.details && hasFiles && state.review.ready"
+      :key="JSON.stringify([ticket.path, state.selected.path])"
+      :review="state.review"
       :worktree="state.selected.path"
       :details="state.details"
       v-bind="initial ? { initial } : {}"

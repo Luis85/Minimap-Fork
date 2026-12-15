@@ -54,7 +54,7 @@ import { routeClipboard } from './clipboard'
 import { disposeAll } from '../../lifecycle'
 import { routeEnvironments } from './environments'
 import { routeExplorer } from './explorer'
-import { routeGit } from './git'
+import { routeGit, type WorktreeRouteParts } from './git'
 import { routeGitBarAreas } from './git-bar-routes'
 import { routeInbox } from './inbox'
 import { routeInboxExchange } from './inbox-exchange'
@@ -110,33 +110,12 @@ export interface RouteDependencies {
   /** `git` für den Zustand des Checkouts (ADR 0017). */
   gitCli: GitCli
   /** Die Worktrees der Umgebungen (worktree-management/08). */
-  worktrees: Pick<
-    Worktrees,
-    | 'show'
-    | 'rootsOf'
-    | 'reserveShellFolder'
-    | 'reserveWorktreeShell'
-    | 'create'
-    | 'form'
-    | 'agentWorktreeOf'
-    | 'locationFolderOf'
-    | 'details'
-    | 'diff'
-    | 'reviewText'
-    | 'fileIn'
-    | 'fileForPreview'
-    | 'cleanUpPreview'
-    | 'cleanUp'
-    | 'removeWorktree'
-    | 'deleteKeptBranch'
-    | 'discardIncomplete'
-    | 'noteUsed'
-    | 'removeEntriesPreview'
-    | 'removeEntries'
-    | 'markPrepared'
-    | 'isPrepared'
-  > &
-    Pick<WorktreePreparation, 'prepare' | 'expectsSetup'>
+  worktrees: WorktreeRouteParts['worktrees'] &
+    Pick<
+      Worktrees,
+      'reserveShellFolder' | 'reserveWorktreeShell' | 'create' | 'form' | 'locationFolderOf' | 'noteUsed'
+    > &
+    Pick<WorktreePreparation, 'expectsSetup'>
   /** Die Zustimmungen zur Vorbereitung je Ordner (Q34), zum Sehen und Entziehen (worktree-management/19). */
   setupApprovals: Pick<SetupApprovals, 'commandsOf' | 'revoke'>
   files: EnvironmentFiles
@@ -292,6 +271,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         log
       }),
       routeGit(router, gitFiles, gitCli, registry, scopeOf, parts.branches, parts.checkouts, {
+        appData,
         worktrees: parts.worktrees,
         platform: pathPlatformFor(host),
         shell: system.shell,

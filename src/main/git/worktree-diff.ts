@@ -1,4 +1,5 @@
 /** Nur vollständige Vergleiche der in der Worktree-Ansicht genannten Dateien (ADR 0023). */
+import { createHash } from 'node:crypto'
 import { addedFilePatch, diffLinesOf, MAX_PATCH_BYTES, type DiffView } from '../../shared/git/diff-lines'
 import { reviewPath, type WorktreeDiff, type WorktreeDiffRequest } from '../../shared/git/worktree-diff'
 import { isSafeRefName } from '../../shared/git/ref-name'
@@ -34,13 +35,13 @@ function withinLimit(text: string, limit: number): boolean {
   return true
 }
 
-export function reviewPatch(patch: string): WorktreeDiff {
+export function reviewPatch(patch: string, source = patch): WorktreeDiff {
   if (patch !== '' && !patch.endsWith('\n')) return large
   if (Buffer.byteLength(patch) > MAX_PATCH_BYTES || !withinLimit(patch, MAX_LINES)) return large
   const view = diffLinesOf(patch)
   if (view.binary) return { reason: 'binary' }
   if (!view.hunks.every(complete) || (!view.hunks.length && patch.includes('\n+++ '))) return large
-  return view
+  return { ...view, stamp: createHash('sha256').update(source).digest('hex') }
 }
 
 function fromGit(run: GitRun): WorktreeDiff {
@@ -53,7 +54,7 @@ async function newFile({ files }: Sources, path: string, file: string): Promise<
   if (!read) return unreadable
   if ('reason' in read) return read
   if (!withinLimit(read.text, MAX_LINES - 1)) return large
-  return reviewPatch(addedFilePatch(read.text))
+  return reviewPatch(addedFilePatch(read.text), read.text)
 }
 
 async function branchDiff(

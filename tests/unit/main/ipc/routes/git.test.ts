@@ -1,9 +1,10 @@
+import { memoryAppData } from '@tests/fakes/app-data'
 import { fakePage as pageWith } from '@tests/fakes/page'
 import { absolutePath, type AbsolutePath, type EntryPath } from '@src/shared/brands'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createBranchWatch, createCheckoutWatch } from '@src/main/git'
 import { holdsIn, type WorktreeActivity } from '@src/main/git/worktree-holds'
-import { stop } from './git-stop'
+import { stop, sessions } from './git-stop'
 import { blocked } from '@src/shared/git/worktree-holds'
 import { routeGit } from '@src/main/ipc/routes/git'
 import { createWindowScopes } from '@src/main/page/window-scope'
@@ -24,16 +25,16 @@ const files: GitFiles = {
 }
 const registry = { environmentOf: () => ({ name: 'repo', path: absolutePath('/repo') }) }
 let page: Page
+const knownFile = async (_environment: string, path: string, file: string) =>
+  path === '/repo.worktrees/a' && !file.includes('..') ? path + '/' + file : undefined
 const worktrees = {
   show: vi.fn(),
   rootsOf: () => ['/repo.worktrees/a'],
   reviewText: async () => ({ text: 'x' }),
   diff: vi.fn(async () => ({ binary: false, hunks: [] })),
   details: vi.fn(async () => ({ ok: false as const, reason: 'git' as const })),
-  fileIn: async (_environment: string, path: string, file: string) =>
-    path === '/repo.worktrees/a' && !file.includes('..') ? `${path}/${file}` : undefined,
-  fileForPreview: async (_environment: string, path: string, file: string) =>
-    path === '/repo.worktrees/a' && !file.includes('..') ? `${path}/${file}` : undefined,
+  fileIn: knownFile,
+  fileForPreview: knownFile,
   cleanUpPreview: vi.fn(async () => ({ ok: false as const, reason: 'unknown' as const })),
   cleanUp: vi.fn(
     async (environment: string, path: string, activity: WorktreeActivity, _confirmed?: readonly string[]) =>
@@ -80,28 +81,6 @@ const terminals = {
   isResuming: vi.fn((_sessionId: string) => false),
   shellFolders: vi.fn((): readonly string[] => [])
 }
-/** Die Sessions der Umgebung: eine beendete im Worktree `a`, eine laufende im Worktree `b`. */
-const sessions = {
-  environmentSessions: vi.fn(async () => [
-    {
-      id: sid('1'),
-      cwd: '/repo.worktrees/a',
-      worktree: '/repo.worktrees/a',
-      lastActivity: 0,
-      archived: false,
-      location: 'nowhere' as const
-    },
-    {
-      id: sid('2'),
-      cwd: '/repo.worktrees/b/src',
-      worktree: '/repo.worktrees/b',
-      lastActivity: 0,
-      archived: true,
-      location: 'background' as const
-    }
-  ])
-}
-
 /** Je Test ein eigener Zusammenbau der Wächter, wie `compose` ihn baut (technik/177). */
 function routeWith(
   router: Parameters<typeof routeGit>[0],
@@ -111,6 +90,7 @@ function routeWith(
 ) {
   const checkouts = createCheckoutWatch()
   return routeGit(router, files, cli, routeRegistry, scopes.scopeOf, createBranchWatch(checkouts), checkouts, {
+    appData: memoryAppData().appData,
     worktrees,
     ...(setupAllowed ? { setupAllowed } : {}),
     platform: 'posix',
