@@ -4,6 +4,7 @@ import { fileReasonText } from '../../../../shared/file-problem'
 import { useMessages } from '../../composables/use-i18n'
 import { usePersonasStore } from '../../stores/personas'
 import { useEnvironmentStore } from '../../stores/environment'
+import PersonaVersions from './PersonaVersions.vue'
 import PersonaEditor from './PersonaEditor.vue'
 import AppIcon from '../ui/AppIcon.vue'
 
@@ -15,7 +16,7 @@ const env = useEnvironmentStore()
 const t = useMessages()
 const words = computed(() => t.value.studio.personas)
 const common = computed(() => t.value.studio.pool)
-const unavailable = computed(() => pool.pending || !!pool.error)
+const unavailable = computed(() => pool.pending || store.pending || !!pool.error)
 const noteCount = computed(() => {
   const id = store.selected?.profile.id
   return id ? pool.notes.filter((n) => n.personaIds?.includes(id)).length : 0
@@ -38,7 +39,13 @@ watch(
   <p v-if="error" role="alert">{{ error }}</p>
   <PersonaEditor v-if="store.draft" />
   <article v-else-if="store.selected">
-    <button class="text-button" type="button" data-persona-list @click="store.selected = undefined">
+    <button
+      class="text-button"
+      type="button"
+      data-persona-list
+      :disabled="store.pending"
+      @click="store.selected = undefined"
+    >
       {{ common.list }}
     </button>
     <h3>{{ store.selected.profile.name }}</h3>
@@ -49,7 +56,10 @@ watch(
         <dd>{{ store.selected.profile[field] }}</dd>
       </template>
     </dl>
-    <button class="button" type="button" data-persona-edit @click="store.edit()">{{ words.edit }}</button>
+    <PersonaVersions :key="store.selected.version" :history="store.history(store.selected)" />
+    <button class="button" :disabled="store.pending" type="button" data-persona-edit @click="store.edit()">
+      {{ words.edit }}
+    </button>
     <button
       type="button"
       class="button"

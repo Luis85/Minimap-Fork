@@ -35,8 +35,12 @@ nordlicht(({ openProject, restartAndOpenProject }) => {
     await find(`[data-persona-row="${saved.id}"]`).click()
     await find('[data-persona-edit]').click()
     await find('[data-persona-name]').fill('Jan')
+    await find('[data-persona-rationale]').fill('Korrektur')
     await find('[data-persona-save]').click()
     await expect(find('[data-persona-edit]')).toBeVisible()
-    expect(JSON.parse(await readFile(file, 'utf8'))).toEqual({ ...saved, name: 'Jan' })
+    expect(JSON.parse(await readFile(file, 'utf8'))).toMatchObject({
+      schema: 2,
+      history: [{ profile: { name: 'Mira' } }, { profile: { name: 'Jan' }, rationale: 'Korrektur' }]
+    })
   })
 })

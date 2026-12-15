@@ -30,13 +30,41 @@ const fields = ['name', 'role', 'goal', 'conditions'] as const
         :disabled="store.pending"
       />
     </label>
-    <p class="quiet">{{ words.shared }}</p>
+    <template v-if="store.release">
+      <label
+        >{{ words.assumption
+        }}<textarea
+          v-model="store.release.assumption"
+          maxlength="4000"
+          data-persona-assumption
+          :disabled="store.pending"
+        />
+      </label>
+      <label
+        >{{ words.confidence
+        }}<select v-model="store.release.confidence" data-persona-confidence :disabled="store.pending">
+          <option v-for="(label, key) in words.levels" :key="key" :value="key">{{ label }}</option>
+        </select></label
+      >
+      <label
+        >{{ words.rationale
+        }}<textarea
+          v-model="store.release.rationale"
+          required
+          maxlength="4000"
+          data-persona-rationale
+          :disabled="store.pending"
+        />
+      </label>
+      <p class="quiet">{{ words.preview }}</p>
+    </template>
+    <p v-else class="quiet">{{ words.shared }}</p>
     <div class="actions">
       <button type="submit" class="button primary" :disabled="!store.canSave" data-persona-save>
-        {{ store.pending ? common.saving : common.save }}
+        {{ store.pending ? common.saving : store.release ? words.publish : common.save }}
       </button>
       <button type="button" class="button" :disabled="store.pending" data-persona-cancel @click="store.cancel()">
-        {{ common.cancel }}
+        {{ store.release ? words.discard : common.cancel }}
       </button>
     </div>
   </form>

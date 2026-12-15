@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import * as v from 'valibot'
-import { childEntry, type AbsolutePath } from '../../shared/brands'
+import { childEntry, type AbsolutePath, type EntryPath } from '../../shared/brands'
 import {
   personaProfile,
   personaRevision,
@@ -99,6 +99,17 @@ export async function savePersona(
     return 'reason' in created ? created : { profile, history: [initial(profile)], version: created.version }
   }
   if (!release?.rationale.trim()) return { reason: 'changed' }
+  return publish(files, environment, entry, profile, version, release)
+}
+async function publish(
+  files: EnvironmentFiles,
+  environment: AbsolutePath,
+  entry: EntryPath,
+  profile: PersonaProfile,
+  version: string,
+  release: PersonaRelease
+): Promise<PersonaSave> {
+  const name = profile.id + '.json'
   const read = await files.readText(environment, entry, { maxBytes: limit })
   if ('reason' in read) return read
   if (read.version !== version) return { reason: 'changed' }

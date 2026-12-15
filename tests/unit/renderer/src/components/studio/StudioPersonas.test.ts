@@ -22,6 +22,7 @@ async function setup() {
   const env = useEnvironmentStore()
   env.environment = { path: '/A', name: 'A' }
   api.answer(contract.researchPool.list, () => ({ notes: [] }))
+  api.answer(contract.personas.local, ({ draft }) => ({ draft: draft ?? null }))
   api.answer(contract.personas.list, () => ({ items: [], problems: [] }))
   const field = (name: string) => wrapper.get<HTMLInputElement>('[data-persona-' + name + ']')
   async function click(name: string) {
@@ -59,12 +60,16 @@ it('zeigt Defekte neben gültigen Profilen und schützt den Entwurf bei Konflikt
   await click('row')
   await click('edit')
   await field('name').setValue('Jan')
+  await field('rationale').setValue(' ')
+  expect(field('save').element.disabled).toBe(true)
+  await field('rationale').setValue('Test')
   api.personas.save.mockResolvedValueOnce({ reason: 'changed' })
   await click('save')
   expect(api.personas.save).toHaveBeenCalledWith({
     environment: '/A',
     profile: { ...profile, name: 'Jan' },
-    version: 'v1'
+    version: 'v1',
+    release: { origin: profile.id, assumption: '', confidence: 'open', rationale: 'Test' }
   })
   expect(field('name').element.value).toBe('Jan')
   expect(wrapper.get('[role=alert]').text()).toBeTruthy()

@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util'
 import * as v from 'valibot'
 import { APP_FILES, type AppData } from '../ports/app-data'
 import { personaDraft, type PersonaDraft } from '../../shared/contract/personas'
@@ -15,11 +16,22 @@ export function localDraft(data: AppData, path: string, id: string, draft?: Pers
   if (draft && draft.profile.id !== id) return failed
   if (index >= 0) entries.splice(index, 1)
   if (draft) entries.push({ path, draft })
+  return write(data, read.value, entries, draft)
+}
+function write(
+  data: AppData,
+  before: unknown,
+  entries: v.InferOutput<typeof archive>['entries'],
+  draft: PersonaDraft | null
+) {
+  const file = APP_FILES.personaDrafts
+  const failed = { reason: 'failed' } as const
   try {
     let saved = false
     data.update(
       file,
-      () => {
+      (current) => {
+        if (!isDeepStrictEqual(current, before)) return undefined
         saved = true
         return { entries }
       },
