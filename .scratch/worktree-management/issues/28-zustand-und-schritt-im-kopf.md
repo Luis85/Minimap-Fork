@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 28: Zustand und nächster Schritt im Kopf der Worktree-Ansicht
 
 **What to build:** Unter dem Namen eines Worktrees steht sein Zustand in Faktenwörtern und genau ein Schritt seines Lebenszyklus als Primärknopf oder, wenn gesperrt, mit Grund als Wort; Werkzeuge und weitere Aktionen stehen eine Ebene tiefer.
@@ -23,3 +27,5 @@ Plan: [spec.md](../spec.md), Abschnitt „Neuordnung der Ansicht (Recherche und 
 - [ ] Unit-Tests für die Funktion (jeder Zustand der Tabelle) und die Komponente; E2E `tests/e2e/fake/23-worktrees.e2e.mjs` angepasst.
 
 ## Comments
+
+**2026-12-15:** Gebaut in Welle 1 (9464c9d93, dbb576338, c7750eddb), Prüfung am Ende. Fehlt der Ordner, lässt der Kopf Explorer und Terminal weg, das Menü zeigt sie gesperrt. „Nicht vorbereitet“ geht vor „zusammengeführt“.

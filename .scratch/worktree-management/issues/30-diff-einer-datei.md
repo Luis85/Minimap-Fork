@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 30: Diff einer Datei aus der Worktree-Ansicht
 
 **What to build:** Ein Klick auf eine geänderte oder offene Datei in der Ansicht eines Worktrees öffnet die Datei, ein Zeichen am Ende ihres Namens ihren Diff in voller Größe, mit Rückweg zur Ansicht; beide Dateilisten lassen sich filtern.

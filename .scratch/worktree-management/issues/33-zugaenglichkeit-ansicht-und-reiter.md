@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 33: Zugänglichkeit von Ansicht und Reiter
 
 **What to build:** Gesperrte Schritte, Abschnitte, Reiterzeilen und der Rückweg sind mit Tastatur und Screenreader bedienbar.

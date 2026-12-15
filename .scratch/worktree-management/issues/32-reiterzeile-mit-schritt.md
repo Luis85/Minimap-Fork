@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 32: Reiterzeile mit denselben Feldern und dem Schritt
 
 **What to build:** Jede Zeile im Reiter „Worktrees“ zeigt dieselben Felder in derselben Reihenfolge wie der Kopf der Ansicht, mit dem Schritt als Wort.

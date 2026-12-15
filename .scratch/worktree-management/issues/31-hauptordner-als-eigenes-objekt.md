@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 31: Hauptordner als eigenes Objekt
 
 **What to build:** Die Ansicht des Hauptordners hat eine eigene Gestalt statt der eines Worktrees mit Lücken: Branch, ob er Basis ist, seine Sessions und offenen Änderungen.

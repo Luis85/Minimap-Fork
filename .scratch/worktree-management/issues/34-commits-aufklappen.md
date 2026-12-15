@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 34: Commits zum Aufklappen mit Nachricht und Dateien
 
 **What to build:** Ein Commit in der Ansicht eines Worktrees klappt auf zu seiner Nachricht und den Dateien, die er geändert hat; jede Datei öffnet sich oder zeigt ihren Diff in diesem Commit.

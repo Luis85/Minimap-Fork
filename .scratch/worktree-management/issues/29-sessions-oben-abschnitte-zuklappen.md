@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 29: Session-Karten oben, Abschnitte zum Zuklappen
 
 **What to build:** In der Ansicht eines Worktrees stehen die Session-Karten direkt unter dem Kopf, darunter Commits, Geänderte Dateien, Offene Änderungen und „n beendet“ als Abschnitte zum Zuklappen.
