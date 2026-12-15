@@ -1,5 +1,8 @@
 export const personaMessages = {
   personas: {
+    existing: 'A local draft already exists',
+    resume: 'Resume draft',
+    replace: 'Discard draft and use version',
     sources: 'Local sources',
     none: 'No local sources',
     missing: 'Missing source',

@@ -118,3 +118,55 @@ it('übernimmt die lokale Bewertung aus der Ausgangsversion und verwirft nur die
   expect(field('relation').element.value).toBe('contradicts')
   expect(api.personas.save).not.toHaveBeenCalled()
 })
+
+it.each(['resume', 'replace'])('entscheidet vor dem Aufgreifen über den lokalen Entwurf (%s)', async (choice) => {
+  const { api, click, field, wrapper } = await setup()
+  const first = {
+    id: profile.id,
+    origin: null,
+    profile,
+    confidence: 'open' as const,
+    rationale: '',
+    assumption: 'Erste Annahme'
+  }
+  const second = {
+    ...first,
+    id: 'c605ff90-37ae-4d33-b2c8-4086c984fe08',
+    origin: first.id,
+    profile: { ...profile, name: 'Mira 2' },
+    rationale: 'Test'
+  }
+  const evidence = { assessment: 'Lokal', experiment: '', links: {} }
+  const draft = {
+    profile: { ...profile, name: 'Eigene Änderung' },
+    origin: second.id,
+    confidence: second.confidence,
+    rationale: 'Entwurf',
+    assumption: 'Neu',
+    version: 'v2',
+    evidence
+  }
+  api.answer(contract.personas.list, () => ({
+    items: [{ profile: second.profile, version: 'v2', history: [first, second] }],
+    problems: []
+  }))
+  api.answer(contract.personas.evidence, () => ({ versions: { [first.id]: { ...evidence, assessment: 'Alt' } } }))
+  api.answer(contract.personas.local, (q) => ({ draft: q.draft === undefined ? draft : q.draft }))
+  await click('open')
+  await click('row')
+  await click('compare')
+  await click('restore')
+  expect(wrapper.find('[data-persona-name]').exists()).toBe(false)
+  expect(api.personas.local).toHaveBeenCalledOnce()
+  await click(choice)
+  expect(field('name').element.value).toBe(choice === 'resume' ? draft.profile.name : profile.name)
+  expect(api.personas.local).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      draft: expect.objectContaining({
+        origin: choice === 'resume' ? second.id : first.id,
+        evidence: expect.objectContaining({ assessment: choice === 'resume' ? 'Lokal' : 'Alt' })
+      })
+    })
+  )
+  expect(api.personas.save).not.toHaveBeenCalled()
+})

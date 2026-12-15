@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import type { PersonaRevision } from '../../../../shared/contract/personas'
 import { useMessages } from '../../composables/use-i18n'
 import { usePersonasStore } from '../../stores/personas'
+import PersonaRestore from './PersonaRestore.vue'
 import PersonaRange from './PersonaRange.vue'
 import PersonaSources from './PersonaSources.vue'
 const props = defineProps<{ history: PersonaRevision[] }>()
@@ -55,15 +56,7 @@ const comparison = computed(() => {
   <details v-if="history.length > 1">
     <summary data-persona-compare>{{ words.compare }}</summary>
     <PersonaRange v-model:left="left" v-model:right="right" :history="history" />
-    <button
-      type="button"
-      class="button"
-      data-persona-restore
-      :disabled="store.pending"
-      @click="store.edit(history[left])"
-    >
-      {{ words.restore }} · v{{ left + 1 }}
-    </button>
+    <PersonaRestore :key="left" :revision="history[left]" :number="left + 1" />
     <div v-for="(row, side) in sources" :key="side">
       <strong>v{{ row.number }}</strong>
       <PersonaSources :value="row.evidence" />

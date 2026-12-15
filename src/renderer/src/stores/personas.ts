@@ -102,7 +102,7 @@ export const usePersonasStore = defineStore('personas', () => {
       ]
     )
   }
-  async function edit(source?: PersonaRevision) {
+  async function edit(source?: PersonaRevision, replace?: PersonaDraft) {
     error.value = undefined
     const item = selected.value
     if (!item) {
@@ -122,7 +122,22 @@ export const usePersonasStore = defineStore('personas', () => {
       error.value = result.reason
       return
     }
-    resume(item, revision, result.draft)
+    return chooseDraft(item, revision, result.draft, !!source, replace)
+  }
+  function chooseDraft(
+    item: PersonaItem,
+    revision: PersonaRevision,
+    saved: PersonaDraft | null,
+    restoring: boolean,
+    replace?: PersonaDraft
+  ) {
+    if (restoring && saved) {
+      // Bei einem neuen Zwischenstand die Entscheidung erneut einholen.
+      if (JSON.stringify(saved) !== JSON.stringify(replace)) return saved
+      resume(item, revision, null)
+      return
+    }
+    resume(item, revision, saved)
   }
   function resume(item: PersonaItem, revision: PersonaRevision, saved: PersonaDraft | null) {
     base = saved?.version ?? item.version

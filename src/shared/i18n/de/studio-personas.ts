@@ -1,5 +1,8 @@
 export const personaMessages = {
   personas: {
+    existing: 'Lokaler Entwurf vorhanden',
+    resume: 'Entwurf fortsetzen',
+    replace: 'Entwurf verwerfen und Version aufgreifen',
     sources: 'Lokale Quellen',
     none: 'Keine lokalen Quellen',
     missing: 'Quelle fehlt',
