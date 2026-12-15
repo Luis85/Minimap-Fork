@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { patchIdentity } from '@src/shared/git/ticket-changes'
+import { patchVersion } from '@src/shared/git/ticket-changes'
 import { it, expect, vi } from 'vitest'
 import { absolutePath, entryPath } from '@src/shared/brands'
 import { workflow } from '@src/shared/contract/workflow'
@@ -280,12 +280,10 @@ it('hält manuelle Bestätigungen und lokale Belege auch außerhalb der Übergab
 it('bindet den offenen Stand an Worktree und Inhalt und sichert ihn in der Rückgabe', async () => {
   const { route, sender, input, current } = decisionWorld()
   const stamp = (path: string, letter: string) =>
-    createHash('sha256')
-      .update(patchIdentity(path, current, [letter.repeat(64)]))
-      .digest('hex')
-  const fingerprint = stamp('/tree', 'b')
-  expect(fingerprint).not.toBe(stamp('/other', 'b'))
-  expect(fingerprint).not.toBe(stamp('/tree', 'c'))
+    patchVersion(path, current, [letter.repeat(64)], (text) => createHash('sha256').update(text).digest('hex'))
+  const { fingerprint } = await stamp('/tree', 'b')
+  expect(fingerprint).not.toBe((await stamp('/other', 'b')).fingerprint)
+  expect(fingerprint).not.toBe((await stamp('/tree', 'c')).fingerprint)
   const action = { kind: 'return' as const, task: 'Neu', selected: [] }
   const review = { ...input.review, fingerprint }
   expect((await route.call(workflow.decide, { ...input, review, action }, sender)).write.kind).toBe('saved')

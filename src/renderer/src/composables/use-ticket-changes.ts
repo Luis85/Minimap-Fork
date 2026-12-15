@@ -1,6 +1,6 @@
 import { computed, reactive, ref, shallowRef, watch } from 'vue'
 import { reviewVersion } from '../preview/review-anchor'
-import { ticketWorktrees, changeSummary, patchIdentity } from '../../../shared/git/ticket-changes'
+import { ticketWorktrees, changeSummary, patchVersion } from '../../../shared/git/ticket-changes'
 import type { WorktreeDetails } from '../../../shared/git/worktree-details'
 import type { Ticket } from '../../../shared/workflow/model'
 import { api } from '../app/api'
@@ -31,7 +31,7 @@ function summaryLabel(summary: Summary) {
 }
 
 /** Die Statusliste enthält keine Zeilenzahlen. Nur offene Dateien benötigen einen weiteren Vergleich. */
-async function withOpenLines(path: string, details: WorktreeDetails, live: () => boolean) {
+export async function withOpenLines(path: string, details: WorktreeDetails, live: () => boolean) {
   const stamps: (string | null)[] = []
   const counts = new Map<string, { added: number; deleted: number }>()
   for (const file of details.uncommitted ?? []) {
@@ -48,8 +48,8 @@ async function withOpenLines(path: string, details: WorktreeDetails, live: () =>
       deleted: lines.filter((line) => line.kind === 'removed').length
     })
   }
-  const fingerprint = stamps.length ? await reviewVersion(patchIdentity(path, details, stamps)) : undefined
-  return { total: changeSummary(details, counts), fingerprint }
+  const version = await patchVersion(path, details, stamps, reviewVersion)
+  return { total: changeSummary(details, counts), ...version, partial: !!version.partialFingerprint }
 }
 
 /** Eigener Lesestand pro Ticketansicht, unabhängig vom Worktree unter dem Session-Raster. */
@@ -67,6 +67,8 @@ export function useTicketSummary(ticket: () => Ticket | undefined) {
   const read = ref(0)
   const refresh = () => read.value++
   const fingerprint = ref<string>()
+  const partialFingerprint = ref<string>()
+  const partial = computed(() => !!partialFingerprint.value)
   const details = shallowRef<WorktreeDetails>()
   const summary = shallowRef<Summary>({ reason: 'no-worktree' })
   const label = computed(() => summaryLabel(summary.value))
@@ -87,6 +89,7 @@ export function useTicketSummary(ticket: () => Ticket | undefined) {
       })
       details.value = undefined
       fingerprint.value = undefined
+      partialFingerprint.value = undefined
       if (!tree) {
         summary.value = { reason: worktrees.value.length ? 'choose' : 'no-worktree' }
         return
@@ -111,6 +114,7 @@ export function useTicketSummary(ticket: () => Ticket | undefined) {
         const total = await withOpenLines(tree.path, result, () => live)
         if (live && total) {
           fingerprint.value = total.fingerprint
+          partialFingerprint.value = total.partialFingerprint
           summary.value = total.total
         }
       } catch {
@@ -119,17 +123,16 @@ export function useTicketSummary(ticket: () => Ticket | undefined) {
     },
     { immediate: true }
   )
-  return { worktrees, selected, details, summary, label, select, refresh, fingerprint }
+  return { worktrees, selected, details, summary, label, select, refresh, fingerprint, partialFingerprint, partial }
 }
 
 export function useTicketChanges(ticket: () => Ticket | undefined) {
-  const { worktrees, selected, details, summary, label, select, refresh, fingerprint } = useTicketSummary(ticket)
+  const state = useTicketSummary(ticket)
   const review = useFileAcceptance(
     ticket,
-    () => selected.value?.path,
-    () => details.value
+    () => state.selected.value?.path,
+    () => state.details.value
   )
   const progress = computed(() => review.progress)
-  return reactive({ worktrees, selected, details, summary, label, select, review, progress, refresh, fingerprint })
+  return reactive({ ...state, review, progress })
 }
-export type TicketChanges = ReturnType<typeof useTicketChanges>

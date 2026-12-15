@@ -20,7 +20,7 @@ export function ticketWorktrees(
 
 // Dieselbe geordnete Darstellung für Hauptprozess und Oberfläche. Der Hash
 // verbirgt den lokalen Worktree-Pfad auch im späteren Rückgabekommentar.
-export function patchIdentity(
+function patchIdentity(
   worktree: string,
   detail: Pick<WorktreeDetails, 'head' | 'uncommitted'>,
   stamps: readonly (string | null)[]
@@ -30,6 +30,24 @@ export function patchIdentity(
     detail.head,
     detail.uncommitted?.map(({ path, from, change, staging }, i) => [path, from, change, staging, stamps[i]])
   ])
+}
+
+// Der Teilvergleich erkennt Änderungen der lesbaren Dateien und der Pfade,
+// kann aber nie die Gleichheit aller offenen Inhalte belegen.
+export async function patchVersion(
+  worktree: string,
+  detail: Pick<WorktreeDetails, 'head' | 'uncommitted'>,
+  stamps: readonly (string | null)[],
+  digest: (text: string) => string | Promise<string>
+) {
+  const files = detail.uncommitted
+  const partial =
+    !files ||
+    files.length !== stamps.length ||
+    stamps.includes(null) ||
+    files.some((file) => file.change === 'conflict' || file.path.endsWith('/'))
+  const hash = partial || stamps.length ? await digest(patchIdentity(worktree, detail, stamps)) : undefined
+  return { fingerprint: partial ? undefined : hash, partialFingerprint: partial ? hash : undefined }
 }
 
 type Lines = { added: number; deleted: number }

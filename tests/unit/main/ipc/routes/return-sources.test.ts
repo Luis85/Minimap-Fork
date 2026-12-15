@@ -79,3 +79,14 @@ it('vergleicht Commits und offene Patches und weist fremde Historien ab', async 
   expect(await changedSinceReturn(sources, root, { code: null }, head)).toBeNull()
   expect(git.changedFiles).toHaveBeenCalledOnce()
 })
+
+it.each(['binary', 'too-large', 'unreadable'] as const)(
+  'bescheinigt bei %s keinen vollständigen Inhaltsvergleich',
+  async (reason) => {
+    const trees = { ...setup(), diff: async () => ({ reason }) }
+    const code = await captureCode(root, item, choice, trees, [], memoryAppData().appData)
+    expect(code?.complete).toBe(false)
+    expect(code?.fingerprint).toBeUndefined()
+    expect(code?.partialFingerprint).toMatch(/^[a-f0-9]{64}$/)
+  }
+)

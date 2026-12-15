@@ -38,5 +38,6 @@ export const delivery = {
   stale: (n: number) => (n === 1 ? '1 veralteter Beleg' : n + ' veraltete Belege'),
   unknown: (n: number) => (n === 1 ? '1 Beleg mit unbekanntem Stand' : n + ' Belege mit unbekanntem Stand'),
   running: 'Prüfung läuft',
+  partial: 'Minimap kann nicht alle offenen Dateiinhalte vergleichen. Prüfe sie vor deiner Entscheidung im Worktree.',
   stateChanged: 'Prüfstand geändert. Bitte erneut prüfen.'
 }

@@ -40,5 +40,6 @@ export const delivery: Messages['workflow']['delivery'] = {
   unknown: (n) =>
     n === 1 ? '1 item of evidence with unknown revision' : n + ' items of evidence with unknown revision',
   running: 'Check in progress',
+  partial: 'Minimap cannot compare all uncommitted file contents. Check them in the worktree before deciding.',
   stateChanged: 'Revision changed. Review it again.'
 }

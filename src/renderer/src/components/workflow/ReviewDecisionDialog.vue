@@ -50,7 +50,12 @@ const ticket = shallowRef(props.context.ticket)
 const stand = ref(reviewStand(props.context))
 function selected({ changes }: ReviewContext) {
   return changes.selected
-    ? { worktree: changes.selected.path, head: changes.details?.head ?? null, fingerprint: changes.fingerprint }
+    ? {
+        worktree: changes.selected.path,
+        head: changes.details?.head ?? null,
+        fingerprint: changes.fingerprint,
+        partialFingerprint: changes.partialFingerprint
+      }
     : undefined
 }
 const review = shallowRef(selected(props.context))
@@ -65,6 +70,7 @@ const task = computed({
 const manual = computed(() => manualCount(props.context.decision))
 const warnings = computed(() => {
   const list = acceptanceWarnings(props.context.decision, options.value)
+  if (props.context.changes.partial) list.push(words.value.partial)
   if (props.inconclusive) list.push(t.value.workflow.quickAccept.reason.confirm)
   return list
 })
@@ -146,6 +152,7 @@ async function submit() {
       <div v-if="manual" class="manual-count">{{ t.workflow.guide.manual(manual, context.decision.rows.length) }}</div>
       <ReviewWaiting :path="ticket.path" @open="openQuestion" />
       <template v-if="returning">
+        <p v-if="context.changes.partial" role="status">{{ words.partial }}</p>
         <label class="field"
           ><span class="caption">{{ words.task }} ({{ t.workflow.handoff.required }})</span>
           <textarea
