@@ -3,7 +3,7 @@ import { useReviewChatStore } from '../../stores/review-chat'
 import ReviewWaiting from './ReviewWaiting.vue'
 import { computed, ref, shallowRef, nextTick, watch, onBeforeUnmount, useTemplateRef } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
-import { manualCount } from '../../workflow/guide-points'
+import ReviewDecisionStand from './ReviewDecisionStand.vue'
 import { useReviewActionsStore } from '../../stores/review-actions'
 import type { ReviewContext } from '../../composables/use-review-actions'
 import { acceptanceWarnings, reviewStand } from '../../workflow/review-actions'
@@ -68,7 +68,6 @@ const task = computed({
     handoff.task = text
   }
 })
-const manual = computed(() => manualCount(props.context.decision))
 const warnings = computed(() => {
   const list = acceptanceWarnings(props.context.decision, options.value)
   if (props.context.changes.partial) list.push(words.value.partial)
@@ -148,9 +147,7 @@ async function submit() {
   <WorkflowDialog v-if="!paused" :title="title" :busy="committing" @close="emit('close')" @submit="submit">
     <div class="decision-body">
       <strong>#{{ ticket.number }} {{ ticket.title }}</strong>
-      <div class="stand">{{ words.stand }} · {{ stand }}</div>
-      <p v-if="!review?.head || 'reason' in context.changes.summary" role="status">{{ context.changes.label }}</p>
-      <div v-if="manual" class="manual-count">{{ t.workflow.guide.manual(manual, context.decision.rows.length) }}</div>
+      <ReviewDecisionStand :stand="stand" :context="context" :head="review?.head" />
       <ReviewWaiting :path="ticket.path" @open="openQuestion" />
       <template v-if="returning">
         <p v-if="context.changes.partial" role="status">{{ words.partial }}</p>
@@ -202,11 +199,6 @@ async function submit() {
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.stand {
-  font-size: var(--text-m);
-  color: var(--muted);
-}
-
 .item {
   display: flex;
   align-items: baseline;
