@@ -2,9 +2,9 @@
 // Sessions im Hintergrund, Subagents, Tickets und Zeilen in Transkripten. `afterEach` stellt alles zurück.
 import { mkdir, readFile, rm, stat, utimes, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { byRole, e2eRoot, exists, expect, test } from '../../support/harness.mjs'
-import { project } from '../../support/shared.mjs'
-import { restoreAgents, runAgents } from '../../support/start-state.mjs'
+import { byRole, e2eRoot, exists, test } from '../../support/harness.mjs'
+import { project, ribbonArea, sidebarTab } from '../../support/shared.mjs'
+import { restoreAgents, runAgents, setSettings, writeSettingsFile } from '../../support/start-state.mjs'
 
 export const transcripts = join(e2eRoot, 'claude', 'projects', project.replace(/[^a-zA-Z0-9]/g, '-'))
 export const sessionId = (number) => `00000000-0000-4000-8000-${String(number).padStart(12, '0')}`
@@ -29,14 +29,17 @@ export const background = (id, attachId, status = 'idle') => ({
   startedAt: Date.now()
 })
 
+/** Ein Bereich im Ribbon; sein Name nennt dahinter den Zähler („Sessions, 1 braucht dich“). */
+export const area = (name) => byRole('button', new RegExp(`^${name}(,|$)`), byRole('navigation', 'Bereiche'))
+
 /** Eine Zeile im Transkript einer Session. */
 export const line = (id, entry) => `${JSON.stringify({ sessionId: id, cwd: project, ...entry })}\n`
 
 /**
  * Hängt die Hooks des Jobs an den umgebenden `describe`: schreibt nach jeder Journey `agents.json` der
  * Vorlage zurück und die Transkripte, die Journeys ändern, wie `beforeAll` sie las, samt Zeitstempel; löscht Subagents,
- * Ticket und gestartete Session. Die Seitenleiste steht danach wieder auf „Dateien“ (der Reiter
- * bleibt je Ordner im Profil, die Fälle danach erwarten den Explorer).
+ * Ticket und gestartete Session und stellt den Session-Baum wieder auf „Gruppiert“. Die Seitenleiste steht danach
+ * wieder auf „Dateien“ (der Bereich im Ribbon bleibt je Ordner im Profil, die Fälle danach erwarten den Explorer).
  */
 export function useStartState() {
   const saved = new Map()
@@ -56,11 +59,11 @@ export function useStartState() {
     await rm(scratch, { recursive: true, force: true })
     await rm(transcriptOf(childId), { force: true })
     for (const id of touched) await rm(join(transcripts, id), { recursive: true, force: true })
-    const files = byRole('tab', 'Dateien')
-    if (await exists(files).catch(() => false)) {
-      await files.click()
-      await expect(files).toHaveAttribute('aria-selected', 'true')
-    }
+    // Die Anzeige des Session-Baums bleibt je Ordner im Profil: in der laufenden App und auf der Platte.
+    await writeSettingsFile({ sessionTreeGrouping: {} })
+    await setSettings({ sessionTreeGrouping: {} })
+    // Auf der Startseite gibt es kein Ribbon.
+    if (await exists(ribbonArea('explorer')).catch(() => false)) await sidebarTab('explorer').click()
   })
 
   /**

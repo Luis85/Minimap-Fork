@@ -4,7 +4,7 @@ import { writeFile } from 'node:fs/promises'
 import { lastReply, sessionTitles } from '../../fixtures/fixtures.mjs'
 import { byRole, expect, inPage, innerText, page, test } from '../../support/harness.mjs'
 import { host } from '../../support/driver.mjs'
-import { backToGrid, copyContents, project, readmeShot } from '../../support/shared.mjs'
+import { backToGrid, copyContents, project, readmeShot, sidebarTab } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { useStartState, sessionId, transcriptOf } from './ausgangslage.mjs'
 
@@ -20,8 +20,8 @@ nordlicht(({ openProject }) => {
     test('Der Verlauf der beendeten Session steht als Markdown da, ihr Link geht an den Browser', async () => {
       await test.step('Umgebung öffnen: „Beendet (1)“', async () => {
         await openProject()
-        // Das README-Bild zeigt den Explorer; der Reiter bleibt je Ordner im Profil.
-        await byRole('tab', 'Dateien').click()
+        // Das README-Bild zeigt den Explorer; der Bereich bleibt je Ordner im Profil.
+        await sidebarTab('explorer').click()
         await expect(ended()).toBeEnabled()
       })
 

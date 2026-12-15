@@ -2,7 +2,7 @@
 // und zeigt, was ankommt; als unbekannte Shell schreibt sie unter Windows wie PowerShell, sonst wie POSIX.
 import { join } from 'node:path'
 import { byRole, expect, find, test } from '../../support/harness.mjs'
-import { isWindows, project } from '../../support/shared.mjs'
+import { isWindows, project, sidebarTab } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { joinedBuffer } from '../../support/terminal-text.mjs'
 
@@ -22,7 +22,7 @@ nordlicht(({ openProject }) => {
       await test.step('Umgebung Nordlicht öffnen', async () => {
         await openProject()
         // Die Seitenleiste zeigt, was zuletzt gewählt war; der Explorer steht unter „Dateien“.
-        await byRole('tab', 'Dateien').click()
+        await sidebarTab('explorer').click()
         await expect(fileRow('README.md')).toBeVisible()
       })
 

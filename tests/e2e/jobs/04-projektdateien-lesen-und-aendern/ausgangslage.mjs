@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path'
 import { projectName } from '../../fixtures/fixtures.mjs'
 import { byRole, test } from '../../support/harness.mjs'
 import { host } from '../../support/driver.mjs'
-import { preview, project, restoreMenus } from '../../support/shared.mjs'
+import { preview, project, restoreMenus, sidebarTab } from '../../support/shared.mjs'
 
 /** Der Pfad einer Datei der Umgebung, relativ angegeben wie im Explorer (`docs/Konzept.md`). */
 export const inProject = (path) => join(project, ...path.split('/'))
@@ -30,8 +30,8 @@ export const ask = (question) => byRole('dialog', question)
 /** Ein Eintrag im Menü „Datei“, wie das Kürzel ihn auslöst; echte Tasten erreichen das Menü von macOS nicht. */
 export const chooseInFileMenu = (label) => host.menu.click(['Datei', label], { window: projectName })
 
-/** Die Seitenleiste zeigt, was zuletzt gewählt war; der Explorer steht unter „Dateien“. */
-export const showFiles = () => byRole('tab', 'Dateien').click()
+/** Die Seitenleiste zeigt, was zuletzt gewählt war; der Explorer ist der Bereich „Dateien“ im Ribbon. */
+export const showFiles = () => sidebarTab('explorer').click()
 
 /**
  * Hängt die Hooks des Jobs an den umgebenden `describe` und gibt zurück, womit eine Journey Dateien

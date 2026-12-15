@@ -208,7 +208,7 @@ Datei: `links-aus-der-ausgabe-oeffnen.e2e.mjs` (übernommen von technik/210, Fal
 
 ### Journey (Abzweig): Ein Dateipfad aus der Ausgabe öffnet die Datei im Feld daneben und zeigt sie im Explorer
 
-1. Umgebung Nordlicht öffnen, Reiter „Dateien“, Kachel öffnen → das Terminal.
+1. Umgebung Nordlicht öffnen, Ribbon „Dateien“, Kachel öffnen → das Terminal.
 2. Über `src/navigation.ts` fahren → Handzeiger, kein Tooltip.
 3. Klicken → `src/navigation.ts` im Feld daneben.
 4. Das Terminal der Session bleibt sichtbar.

@@ -4,21 +4,9 @@
 // Auflösen, Starten über Pipes und das Terminal durch den echten Code.
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import {
-  byRole,
-  expect,
-  find,
-  inPage,
-  Key,
-  keys,
-  restartApp,
-  switchTo,
-  test,
-  waitUntil,
-  windows,
-  e2eRoot
-} from '../support/harness.mjs'
+import { byRole, expect, find, inPage, Key, keys, restartApp, test, waitUntil, e2eRoot } from '../support/harness.mjs'
 import { host } from '../support/driver.mjs'
+import { openProject } from '../support/project-window.mjs'
 
 const claudeDir = join(e2eRoot, 'claude')
 
@@ -48,15 +36,11 @@ const terminalText = () =>
     return lines.join('\n')
   })
 
-/** Öffnet die Umgebung Polarstern von der Startseite und wechselt in ihr Fenster. */
-async function openPolarstern() {
-  const known = windows()
-  await find('button*=Polarstern').click()
-  const project = await waitUntil(() => windows().find((candidate) => !known.includes(candidate)), {
-    timeoutMsg: 'Die Umgebung öffnete kein Fenster.'
-  })
-  await switchTo(project)
-}
+/**
+ * Öffnet die Umgebung Polarstern und wechselt in ihr Fenster. Die Specs des Studios laufen in dieser Stufe vorher
+ * und lassen die App offen; `openProject` findet das Fenster am Titel und wartet so lange wie beim Start.
+ */
+const openPolarstern = () => openProject()
 
 // Titel `<Job> › <Use Case>` nach dem Katalog in docs/e2e-teststrategie.md, Schritte als `test.step`.
 // Die Fälle bauen in dieser Reihenfolge aufeinander: Die Session aus „Mit einer Session arbeiten“

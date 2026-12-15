@@ -15,7 +15,7 @@ Aus Nordlicht (`seedFixtures`): Umgebung Nordlicht mit `README.md`, `docs/Konzep
 - **Fenster:** Ansicht (`host.viewport`) und Größe (`resizeContent`) stellt `afterEach` zurück.
 - **Freigaben** (`releaseAfter`): Lauscher am Netz, eine offen gehaltene Datei unter `.minimap`.
 
-Jede Journey öffnet den Reiter „Dateien“ selbst.
+Jede Journey öffnet den Ribbon „Dateien“ selbst.
 
 ## 1. Datei ansehen
 
@@ -27,7 +27,7 @@ Datei: `datei-ansehen.e2e.mjs`
 
 ### Journey: README und Code stehen in der Vorschau, neue Dateien erscheinen von selbst, kopiert wird ohne Zeilennummern
 
-1. Umgebung Nordlicht öffnen, Reiter „Dateien“ → `README.md` im Explorer.
+1. Umgebung Nordlicht öffnen, Ribbon „Dateien“ → `README.md` im Explorer.
 2. Ordner `docs` aufklappen → `Konzept.md`.
 3. `Live-Notiz.md` entsteht von außen in `docs` → erscheint im Explorer.
 4. `Live-Notiz.md` wird von außen gelöscht → verschwindet.
@@ -116,7 +116,7 @@ Datei: `dateien-loeschen.e2e.mjs`
 
 ### Journey: Gelöschte Einträge liegen im Papierkorb, die offene Ansicht schließt sich
 
-1. Umgebung Nordlicht öffnen, Reiter „Dateien“ → `loeschen-1.txt` bis `-4.txt`.
+1. Umgebung Nordlicht öffnen, Ribbon „Dateien“ → `loeschen-1.txt` bis `-4.txt`.
 2. Rechtsklick auf `loeschen-1.txt` → „Löschen …“ wählbar.
 3. „Löschen …“ → Rückfrage „„loeschen-1.txt“ in den Papierkorb verschieben?“
 4. „Löschen“ → der Eintrag ist weg.
@@ -198,7 +198,7 @@ Datei: `im-standardprogramm-oeffnen.e2e.mjs`
 
 ### Journey: Eine .bat startet erst nach „Öffnen“; die Vorgabe zeigt sie nur im Ordner
 
-1. Umgebung Nordlicht öffnen, Reiter „Dateien“ → `start18.bat`.
+1. Umgebung Nordlicht öffnen, Ribbon „Dateien“ → `start18.bat`.
 2. Rechtsklick, „Im Standardprogramm öffnen“ → Rückfrage „„start18.bat“ kann ein Programm starten. Trotzdem öffnen?“, Vorgabe „Im Ordner zeigen“.
 3. „Abbrechen“ → nichts startet, nichts wird gezeigt.
 4. Noch einmal, die Vorgabe → im Ordner gezeigt, nicht gestartet.

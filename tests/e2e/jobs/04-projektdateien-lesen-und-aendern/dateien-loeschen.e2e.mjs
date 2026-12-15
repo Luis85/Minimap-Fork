@@ -36,7 +36,7 @@ nordlicht(({ openProject }) => {
     const { make, track, mockShell, releaseAfter } = useStartState()
 
     test('Gelöschte Einträge liegen im Papierkorb, die offene Ansicht schließt sich', async () => {
-      await test.step('Umgebung Nordlicht öffnen, Reiter „Dateien“', async () => {
+      await test.step('Umgebung Nordlicht öffnen, Ribbon „Dateien“', async () => {
         for (const n of [1, 2, 3, 4]) await make(`loeschen-${n}.txt`, `loeschen-${n}\n`)
         await openProject()
         await showFiles()

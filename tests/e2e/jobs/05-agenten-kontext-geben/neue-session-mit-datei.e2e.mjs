@@ -2,7 +2,7 @@
 // der Treiber fängt es ab (`host.contextMenu`). Die Journey endet im Dialog „Neue Session“: Den Start
 // mit einem Auftrag prüfen die Journeys zum Start einer Session (Freigabe vom 14. Dezember 2026).
 import { byRole, expect, test } from '../../support/harness.mjs'
-import { chooseInEntryMenu, menuOf, restoreMenus } from '../../support/shared.mjs'
+import { chooseInEntryMenu, menuOf, restoreMenus, sidebarTab } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 
 const newSessionWithFile = 'Neue Session mit Datei…'
@@ -17,7 +17,7 @@ nordlicht(({ openProject }) => {
       await test.step('Umgebung Nordlicht öffnen', async () => {
         await openProject()
         // Die Seitenleiste zeigt, was zuletzt gewählt war; der Explorer steht unter „Dateien“.
-        await byRole('tab', 'Dateien').click()
+        await sidebarTab('explorer').click()
         await expect(byRole('treeitem', 'README.md')).toBeVisible()
       })
 

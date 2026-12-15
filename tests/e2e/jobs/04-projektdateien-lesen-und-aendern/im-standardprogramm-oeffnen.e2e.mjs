@@ -29,7 +29,7 @@ nordlicht(({ openProject }) => {
         shown: (await reveal.calls()).length
       })
 
-      await test.step('Umgebung Nordlicht öffnen, Reiter „Dateien“', async () => {
+      await test.step('Umgebung Nordlicht öffnen, Ribbon „Dateien“', async () => {
         await make('start18.bat', '@echo off\r\necho Hallo\r\n')
         message = await mockDialog('message')
         openPath = await mockShell('openPath')

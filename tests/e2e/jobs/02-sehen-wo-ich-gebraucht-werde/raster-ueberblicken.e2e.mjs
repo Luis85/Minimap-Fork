@@ -2,7 +2,7 @@
 // `agents.json` und den Transkripten von Nordlicht, über Hauptprozess und IPC.
 import { projectName, sessionTitles } from '../../fixtures/fixtures.mjs'
 import { Key, byRole, expect, find, findAll, inPage, innerText, keys, page, test } from '../../support/harness.mjs'
-import { assetShot, projectCard, readmeShot, windowTitles } from '../../support/shared.mjs'
+import { assetShot, projectCard, readmeShot, windowTitles, sidebarTab } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { useStartState, background, sessionId } from './ausgangslage.mjs'
 
@@ -41,8 +41,8 @@ nordlicht(({ openProject, startPage }) => {
 
       await test.step('Karte anklicken: Nordlicht im eigenen Fenster, die Startseite ist zu', async () => {
         await openProject()
-        // Das README-Bild zeigt den Explorer; der Reiter bleibt je Ordner im Profil.
-        await byRole('tab', 'Dateien').click()
+        // Das README-Bild zeigt den Explorer; der Bereich bleibt je Ordner im Profil.
+        await sidebarTab('explorer').click()
         await expect.poll(windowTitles).toEqual([projectName])
       })
 
