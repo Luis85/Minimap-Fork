@@ -619,6 +619,23 @@ details.choice-group-wrap[open] > summary .chev { transform: rotate(90deg); }
 .review-page .empty-review { color: var(--muted); margin: 0; padding: 24px var(--page-inline); }
 .review-page .result { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .review-page .result strong { font-size: var(--text-m); }
+.check-feedback, .accepted-summary {
+  display:flex; align-items:flex-start; gap:12px; padding:12px 14px; margin-block:12px;
+  background:var(--surface); border-left:3px solid var(--accent); border-radius:var(--radius-s);
+  overflow-wrap:anywhere; line-height:1.45;
+}
+.check-feedback > .ui-icon, .accepted-summary > .ui-icon { flex:none; margin-top:3px; }
+.check-feedback progress { width:52px; height:12px; margin-top:4px; accent-color:var(--accent); }
+.check-feedback span, .accepted-summary p { display:block; margin:3px 0 0; color:var(--muted); font-size:var(--text-m); }
+.check-feedback.success, .accepted-summary { border-color:var(--green); }
+.check-feedback.success > .ui-icon, .accepted-summary > .ui-icon, .result .accepted { color:var(--green); }
+.accepted-summary h2 { font-size:var(--text-l); line-height:1.35; margin:0; }
+.accepted-summary details { margin-top:6px; font-size:var(--text-m); }
+.accepted-summary summary { cursor:pointer; }
+.accepted-summary ul { padding-inline-start:18px; margin-block:4px; }
+.review-page .result .accepted { display:inline-flex; align-items:center; gap:6px; }
+.review-page .result .accepted .ui-icon { flex:none; }
+.guided .guide-sheet.with-diff .check-feedback { flex:none; }
 @container workflow (max-width: 860px) {
   .review-tabs { gap: 18px; }
 }
@@ -1069,8 +1086,14 @@ small.check-hint {
 .audit-links, .compare-tools, .note-state, .proof-facts dt { color: var(--muted); font-size: var(--text-m); }
 
 .audit-links { gap: 4px 18px; }
+.audit-links .reading-hint { flex-basis:100%; line-height:1.5; }
+.check-feedback { align-items:center; flex-wrap:wrap; }
+.check-feedback > div { flex:1 1 190px; }
+.check-feedback .button { margin-left:auto; }
+.check-feedback:focus, .accepted-summary:focus { outline:none; }
 .audit-links button, .inline-link { display: inline-flex; gap: 4px; align-items: center; background: none; border: 0; padding: 3px 0; color: var(--accent); font: inherit; cursor: pointer; }
-.audit-links button { color: var(--text); }
+.audit-links button { color: var(--accent); }
+.audit-links .button:hover:not(:disabled) { background:none; }
 .inline-link:hover, .audit-links button:hover { color: var(--accent); text-decoration: underline; }
 .audit-links .ui-icon { width: 14px; height: 14px; }
 .audit-meter { display: flex; gap: 3px; margin: 9px 0; }
@@ -1821,7 +1844,7 @@ function reset() {
     expanded: false, collapsed: [], notes: clone(NOTES0), seen: {}, byTopic: false, topic: null, unseenOnly: false, incident: false, suggestion: 'new', guardRunning: false,
     folds: [], drafts: [], editing: null,
     clean:false, drift:false, agreed:false, auto:true, depth:1, manual:false, local:false, events:[],
-    repeated:{}, reviewChecks:{}, busy:{}, rounds:{}, revised:{}, undo:null, allProofs:false, scopeAccepted:false,
+    repeated:{}, reviewChecks:{}, busy:{}, retries:{}, accepted:{}, rounds:{}, revised:{}, undo:null, allProofs:false, scopeAccepted:false,
     reading: {}, chats: {}, chat: null, linked: {}, fileQuery: '', books: {}, bookOpen: false, currentStep: -1, stepQuery: '', pending: false,
     backlogTop: 0, notesOpen: false, filesHidden: null, moved: {}, rework: {}, returned: {}, log: []
   }
@@ -1893,6 +1916,8 @@ function proofFor(t, i) {
   const key = t.id + ':' + i
   if (t.id==='pruefliste/01') return {state:'ok',source:'Minimap',text:'Prüfliste · Test bestanden',sha:wt.head}
   if (!t.main) {
+    if (wt && S.busy[key]) return {state:'running',source:'Minimap',text:'Prüfung läuft …',sha:wt.head}
+    if (wt && S.repeated[key]===wt.head) return {state:'ok',source:'Minimap',text:'kriterium-'+(i+1)+'.test.ts bestanden · '+wt.head,sha:wt.head}
     const b = t.belege === 'gen' ? genBelege(i + 1, wt.head, t.stale ?? [])[i][0] : null
     return { state: !b ? 'missing' : b.sha === wt.head ? 'reported' : 'stale', source: b ? 'Umsetzung' : 'Kein Beleg', text: b?.text ?? '', sha: b?.sha }
   }
@@ -1942,6 +1967,10 @@ function proofSummary(t,includeManual=true) {
   const count = (word) => states.filter((x) => x === word).length
   const ok = count('ok'), reported = count('reported')
   return { manual:proofs.filter(b=>b.manual).length, total: criteria.length, done: criteria.filter((c) => c.done).length, ok, reported, issues: criteria.length - ok - reported, states, proofs, running: count('running') }
+}
+function confirmationSummary(s) {
+  if (s.manual===s.ok) return s.manual+' von '+s.total+' Kriterien von dir bestätigt'
+  return s.ok+' von '+s.total+' Kriterien geprüft · '+s.manual+' von dir bestätigt · '+(s.ok-s.manual)+' weitere nachgewiesen'
 }
 function summaryWord(s) {
   if (!s.total) return 'Keine Kriterien'
@@ -2137,8 +2166,10 @@ function readingLink(t) {
   if (!changesOf(t).files) return ''
   const remaining = unseen()
   const changed = remaining.filter((f)=>readingState(f)==='changed').length
-  return `<button class="inline-link resume-link" data-resume>${remaining.length ? 'Weiterprüfen' : 'Letzte Datei'}${icon('arrow')}</button>
-    <span>${remaining.length ? remaining.length+' ungesehen' : ''}${changed ? ' · davon '+changed+' erneut geändert':''}</span>`
+  const destination=S.reading[t.id]?'Zuletzt gelesene Datei öffnen':'Erste ungesehene Datei öffnen'
+  return `<span class="reading-hint">„Gesehen“ merkt, welche Dateien du im Diff gelesen hast. Die Abnahmekriterien bleiben davon unberührt.${changed?' '+changed+' erneut geändert.':''}</span>
+    ${remaining.length || S.reading[t.id] ? `<button class="inline-link resume-link" data-resume>${destination} ${icon('arrow')}</button>` : ''}
+    <button class="inline-link" data-jump-file="0">Alle Änderungen anzeigen</button>`
 }
 function relatedLink(t, i) {
   if (!t.main || !changesOf(t).files) return ''
@@ -2459,14 +2490,14 @@ function reviewDecisions(t,s,d) {
     if (changedBrief(t)) decisions.push(issueRow('Auftrag','1 geändert · 1 hinzugefügt · 1 entfernt','Abweichung vom vereinbarten Stand',button('brief','data-brief','Auftrag vergleichen')))
     if (d.unavailable) decisions.push(issueRow('Unbekannt','Kein verlässlicher Vergleich möglich','Die Kriterien bleiben einzeln einsehbar.'))
     else if (d.stale) decisions.push(issueRow('Veraltet',plural(d.stale,'Nachweis bezieht sich auf den früheren Stand','Nachweise beziehen sich auf den früheren Stand'),
-      `Geprüft ${HEAD} · jetzt ${wt.head}${wt.open?' · offene Änderungen':''}`,button('stale','data-stand','Stand vergleichen')))
+      `Geprüft ${esc(priorHead(s))} · jetzt ${wt.head}${wt.open?' · offene Änderungen':''}`,button('stale','data-stand','Stand vergleichen')))
     if (d.guard==='unknown' && !d.unavailable && !d.stale) decisions.push(issueRow('Ungeprüft','Speichern ohne Zustellung','',button('guard','data-repeat-guard','Erneut prüfen')))
     if (d.pending.length) {
       const question = d.pending[0].text
       decisions.push(issueRow('Wartet',question.length > 120 ? question.slice(0,117)+'…' : question,
         pendingText(t),button('chat','data-linked-chat','Chat öffnen')))
     }
-    if (s.running || d.guard==='running') decisions.push(issueRow('Läuft',plural(s.running + Number(d.guard==='running'),'Prüfung in Arbeit','Prüfungen in Arbeit'),'',button('plan','data-plan','Prüfplan öffnen')))
+    if ((s.running && !S.retries[t.id]?.indices.some(i=>S.busy[t.id+':'+i])) || d.guard==='running') decisions.push(issueRow('Läuft',plural(s.running + Number(d.guard==='running'),'Prüfung in Arbeit','Prüfungen in Arbeit'),'',button('plan','data-plan','Prüfplan öffnen')))
     if (!d.stale && !d.unavailable) decisions.push(...d.ready.map((n,i)=>correctionRow(n,i,d)))
     if (!grouped) decisions.push(...rows.filter((_,i)=>!['ok','running','stale'].includes(s.states[i])))
     if (outside(t)) decisions.push(issueRow('Zusätzlich','package-lock.json','Keiner Anforderung zugeordnet',button('scope','data-scope','Begründung')))
@@ -2476,7 +2507,7 @@ function reviewDecisions(t,s,d) {
     if (!s.total) decisions.push(issueRow('Auftrag','Keine Abnahmekriterien',''))
   }
   const recheck = round && active
-  const heading = d.primary==='accept' && recheck ? 'Alle Korrekturen bestätigt' : d.title
+  const heading = d.primary==='closed' ? 'Prüfergebnis bei Abnahme' : d.primary==='accept' && recheck ? 'Alle Korrekturen bestätigt' : d.title
   const details = changesOf(t).files
   const newMessages = round ? newAnswers(t) : 0
   return `<section class="exceptions" aria-label="Entscheidung">
@@ -2496,10 +2527,10 @@ function reviewDecisions(t,s,d) {
     </div>` : ''}
     ${open.length ? `<details class="fold-block"><summary>${open.length} Kriterien einzeln ansehen</summary>${list(open)}</details>` : ''}
     ${passed.length ? `<details class="fold-block passed" ${S.allProofs?'open':''}><summary>${plural(passed.length,'nachgewiesene Anforderung','nachgewiesene Anforderungen')}</summary>${list(passed)}</details>` : ''}
-    ${t.main || round || details ? `<details class="fold-block more-checks"><summary>${t.main?'Prüfplan, Dateien und weitere Nachweise':'Dateien und Prüfstände'}</summary>
+    ${t.main || round || details ? `<details class="fold-block more-checks"><summary>${t.main?'Prüfplan, Dateien und weitere Nachweise':(details?'Dateisichtung · '+(details-unseen().length)+' von '+details+' gesehen':'')+(round?(details?' · ':'')+'Prüfverlauf':'')}</summary>
       <div class="audit-links">
         ${t.main ? act('data-plan','Prüfplan') + act('data-brief','Auftragsstand') : ''}
-        ${details ? readingLink(t) + act('data-jump-file="0"','Alle Dateien') : ''}
+        ${details ? readingLink(t) : ''}
         ${round && !active ? act('data-history','Frühere Prüfstände') : ''}
         ${round ? `<span>${s.proofs.filter(p=>p.carried).length} Belege übernommen</span>` : ''}
       </div>
@@ -2508,18 +2539,29 @@ function reviewDecisions(t,s,d) {
     ${t.main && recheck ? `<details class="fold-block" ${S.suggestionOpen?'open':''} data-suggestion-block><summary>${S.suggestion==='include'?'Vorschlag zur Nacharbeit':S.suggestion==='later'?'1 Vorschlag vorgemerkt':'1 Vorschlag außerhalb des Auftrags'}</summary>${suggestion(t)}</details>` : ''}
   </section>`
 }
+function acceptedSummary(t) {
+  const receipt=S.accepted[t.id]
+  if (!receipt || columnOf(t)!=='closed') return ''
+  return `<section class="accepted-summary" tabindex="-1" role="status">${icon('check')}
+    <div><h2>Ticket #${esc(t.num)} abgenommen und geschlossen</h2>
+      <p>Du hast um ${esc(receipt.time)} Uhr ${receipt.head?'den Stand '+esc(receipt.head):'das Ticket'} abgenommen. Das Ticket wurde aus „Zu prüfen“ entfernt.</p>
+      ${receipt.parts.length?`<details><summary>Offene Punkte bei der Abnahme</summary><ul>${receipt.parts.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`:''}
+    </div></section>`
+}
 function reviewOverview(t) {
-  const verdict = verdictOf(t)
+  const verdict = columnOf(t)==='closed' ? null : verdictOf(t)
   const brief = SMALL_TEXT[t.id]?.b
   const s = proofSummary(t)
   const d = decisionFor(t,s)
   const build = columnOf(t)==='build'
   return `<div class="body"><div class="review-content">
+    ${acceptedSummary(t)}
     ${brief || verdict ? `<div class="review-context">
       ${brief ? `<section class="brief"><h2>Auftrag</h2><p class="review-text">${esc(brief)}</p></section>` : ''}
       ${verdict ? `<section class="review-verdict"><h2>Review empfiehlt „${esc(verdict.word)}“ <time>${esc(verdict.when)}</time></h2>
         <p class="review-text">${esc(verdict.reason)}</p></section>` : ''}
     </div>` : ''}
+    ${retryFeedback(t)}
     ${reviewDecisions(t,s,d)}
     ${S.returned[t.id] ? `<details class="fold-block" ${build ? 'open' : ''}><summary>Rückgabekommentar</summary><p class="review-text returned-note">${S.returned[t.id]}</p></details>` : ''}
     ${S.linked[t.id] ? '<button class="button quiet" data-linked-chat>Verknüpften Chat öffnen</button>' : ''}
@@ -2567,27 +2609,54 @@ function inspectCorrection(t, id) {
     <dt>Stand</dt><dd>${esc(worktreeOf(t)?.head ?? 'unbekannt')}</dd></dl>${evidence}`,
     (file>=0 ? act('data-jump-file="'+file+'"','Zum Diff') : '') + confirm)
 }
+function priorHead(s) {
+  return s.proofs.find((b,i)=>s.states[i]==='stale')?.sha ?? 'Unbekannt'
+}
+function automaticStale(t,s) {
+  return s.states.flatMap((st,i)=>st==='stale' && !(t.main && i===5) ? [i] : [])
+}
+function retryFeedback(t) {
+  const run=S.retries[t.id]
+  if (!run || columnOf(t)!=='verify') return ''
+  const s=proofSummary(t), n=run.indices.length
+  const running=run.indices.some(i=>S.busy[t.id+':'+i]===run.token)
+  const outdated=worktreeOf(t)?.head!==run.head || worktreeOf(t)?.open || (t.main && S.opts.nobase)
+  const passed=run.indices.filter(i=>s.states[i]==='ok' && !s.proofs[i].manual).length
+  const done=!running && !outdated && passed===n
+  const label=running ? (n===1?'Eine Prüfung läuft …':n+' automatische Prüfungen laufen …') :
+    outdated ? 'Prüfstand geändert' : passed+' von '+n+' Prüfungen bestanden'
+  const detail=running ? 'Stand '+run.head+' · '+(n===1?'Kriterium ':'Kriterien ')+run.indices.map(i=>i+1).join(', ') :
+    outdated ? 'Bitte den aktuellen Stand erneut vergleichen.' :
+    'Stand '+run.head+' · '+(s.total===s.ok?'Alle Kriterien nachgewiesen':plural(s.total-s.ok,'Kriterium noch offen','Kriterien noch offen'))
+  return `<div class="check-feedback${done?' success':''}" role="status" tabindex="-1">
+    ${running?'<progress aria-label="Prüfungen laufen"></progress>':icon(done?'check':'warning')}
+    <div><strong>${esc(label)}</strong><span>${esc(detail)}</span></div>
+    ${!S.guided && done && s.reported>0 && s.reported===s.total-s.ok ? act('data-check-remaining','Offene Kriterien prüfen') : ''}
+  </div>`
+}
 function standDialog(t) {
   const wt = worktreeOf(t)
   const checks = proofSummary(t)
   const stale = checks.states.flatMap((st,i)=>st==='stale'?[i]:[])
-  const automated = stale.filter(i=>i!==5)
-  const body = `<dl class="proof-facts"><dt>Letzter Nachweis</dt><dd>${esc(checks.proofs[stale[0]]?.sha)}</dd>
+  const automated = automaticStale(t,checks)
+  const body = `<p class="question">${plural(stale.length,'Nachweis stammt','Nachweise stammen')} aus einem früheren Stand. Für die Abnahme zählt der aktuelle Stand.</p>
+    <dl class="proof-facts"><dt>Bisher geprüft</dt><dd><code>${esc(priorHead(checks))}</code></dd>
     <dt>Aktueller Stand</dt><dd>${esc(wt.head)}</dd><dt>Offene Änderungen</dt><dd>${wt.open}</dd>
-    <dt>Veraltet</dt><dd>${stale.length} von ${checks.total} Nachweisen</dd></dl>
+    <dt>Betroffen</dt><dd>${stale.map(i=>'Kriterium '+(i+1)+(checks.proofs[i].name?' · '+esc(checks.proofs[i].name):'')).join('<br>')}</dd></dl>
+    ${!wt.open && automated.length?`<p class="detail">Minimap wiederholt ${plural(automated.length,'automatische Prüfung','automatische Prüfungen')} für <code>${esc(wt.head)}</code>. Die übrigen Kriterien bleiben unverändert.</p>`:''}
     ${wt.open ? '<p class="detail">Erneute Prüfung nach Abschluss der offenen Änderungen</p>' : ''}
-    ${stale.includes(5) ? '<p class="detail">Manuell zu prüfen · Bedienbarkeit mit Tastatur und Screenreader</p>' : ''}`
+    ${t.main && stale.includes(5) ? '<p class="detail">Manuell zu prüfen · Bedienbarkeit mit Tastatur und Screenreader</p>' : ''}`
   const file = wt.open ? allFiles().findIndex(f=>f.open) : 0
   inspection('Stand vergleichen',body,act('data-jump-file="'+file+'"',wt.open?'Offene Änderung ansehen':'Änderungen ansehen') +
-    (!wt.open && stale.includes(5) ? act('data-repeat="5"','Manuell prüfen') : '') +
-    (!wt.open && automated.length ? act('data-retry-stale','Automatische Prüfungen starten') : ''))
+    (t.main && !wt.open && stale.includes(5) ? act('data-repeat="5"','Manuell prüfen') : '') +
+    (!wt.open && automated.length ? `<button class="button primary" type="button" data-retry-stale>${plural(automated.length,'Prüfung','Prüfungen')} starten</button>` : ''))
 }
 function reviewAction(t,d,close) {
   if ('correction' in d) inspectCorrection(t,d.correction)
   else if ('stand' in d) standDialog(t)
   else if ('retryStale' in d) {
     close()
-    runChecks(t,proofSummary(t).states.flatMap((st,i)=>st==='stale' && i!==5 ? [i] : []))
+    runChecks(t,automaticStale(t,proofSummary(t)),false,true)
   }
   else if ('resolve' in d) {
     close()
@@ -2609,7 +2678,11 @@ function refreshReview() {
   if (S.view!=='review' || !S.ticket) return
   const t = ticketById(S.ticket)
   if (S.guided) {
-    app.innerHTML=guidePage(t)
+    const feedback=app.querySelector('.check-feedback')
+    const focused=feedback && document.activeElement===feedback
+    if (S.diff!==null) refreshDiff('#diff-view')
+    else render()
+    if (focused) app.querySelector('.check-feedback')?.focus({preventScroll:true})
     return
   }
   const current = app.querySelector('.review-page .title-row .actions')
@@ -2619,6 +2692,7 @@ function refreshReview() {
   if (!area) return
   const top = area.scrollTop
   const expanded = [...area.querySelectorAll('details[open]')].map(e=>e.querySelector('summary')?.textContent)
+  const feedbackFocused = document.activeElement.matches('.check-feedback')
   const hadFocus = area.contains(document.activeElement)
   area.outerHTML = reviewOverview(t)
   const fresh = app.querySelector('.review-page > .body')
@@ -2626,7 +2700,8 @@ function refreshReview() {
     if (expanded.includes(section.querySelector('summary')?.textContent)) section.open=true
   }
   fresh.scrollTop = top
-  if (hadFocus) (fresh.querySelector('.primary') ?? current.querySelector('.primary'))?.focus()
+  if (feedbackFocused) fresh.querySelector('.check-feedback')?.focus({preventScroll:true})
+  else if (hadFocus) (fresh.querySelector('.primary') ?? current.querySelector('.primary'))?.focus()
 }
 function rememberReading() {
   const view = app.querySelector('#diff-view')
@@ -2649,6 +2724,7 @@ function continueReading() {
   }
   const {byTopic,topic,fileQuery,unseenOnly,mode,filesHidden}=position
   Object.assign(S,{byTopic,topic,fileQuery,unseenOnly,mode,filesHidden,notesOpen:false,bookOpen:false})
+  if (!matchingFiles().includes(index)) Object.assign(S,{topic:null,fileQuery:'',unseenOnly:false})
   selectFile(index)
   const view=app.querySelector('#diff-view')
   if (!view) return
@@ -2862,11 +2938,12 @@ function stepForm(edit) {
 function reviewActions(t) {
   const col = columnOf(t)
   const active = col === 'verify'
-  const priority = decisionFor(t,proofSummary(t)).primary
+  const summary=proofSummary(t)
+  const priority = decisionFor(t,summary).primary
   const next = active ? null : reviewList()[0]
   return active
-    ? `<button class="button${priority==='return'?' primary':''}" data-dialog="return">Zurückgeben …</button><button class="button${priority==='accept'?' primary':''}" data-dialog="accept">Abnehmen</button>`
-    : `<div class="result" role="status"><strong>${col === 'closed' ? 'Abgenommen · Closed' : 'Zurückgegeben · Build'}${col==='build' && S.rework[t.id] ? ' · Nacharbeit gestartet' : ''}</strong>
+    ? `<button class="button${priority==='return'?' primary':''}" data-dialog="return">Zurückgeben …</button><button class="button${priority==='accept'?' primary':''}" data-dialog="accept" ${summary.running?'disabled':''}>Abnehmen</button>`
+    : `<div class="result" role="status">${col==='closed' ? `<strong class="accepted">${icon('check')} Abgenommen</strong>` : `<strong>Zurückgegeben · Build${S.rework[t.id]?' · Nacharbeit gestartet':''}</strong>`}
        ${S.undo?.ticket === t.id ? act('data-undo','Rückgängig') : ''}
        ${next ? `<button class="button" data-open-ticket="${esc(next.id)}">Nächstes Ticket ${icon('arrow')}</button>` : ''}</div>`
 }
@@ -3428,7 +3505,7 @@ function guideTasks(t) {
   const add=(id,kind,title,want,found,action,ref)=>tasks.push({id,kind,title,want,found,action,ref})
   if (d.guard==='failed') add('guard','Schutzbedingung','Notiz speichern, ohne zu senden','0 neue Zustellungen','1 unerwartete Zustellung an Review',act('data-guard','Protokoll prüfen'),'Schutzbedingung · Zustellung')
   if (changedBrief(t)) add('brief','Auftrag','Änderungen am Auftrag prüfen','Freigegebener Entwurf v1','1 geändert · 1 hinzugefügt · 1 entfernt',act('data-brief','Auftrag vergleichen'),'Auftragsstand v1')
-  if (d.stale) add('stale','Prüfstand','Frühere Nachweise prüfen',HEAD,plural(d.stale,'veralteter Nachweis','veraltete Nachweise'),act('data-stand','Stand vergleichen'),'Prüfstand')
+  if (d.stale) add('stale','Prüfstand','Frühere Nachweise prüfen',priorHead(s),plural(d.stale,'veralteter Nachweis','veraltete Nachweise'),act('data-stand','Stand vergleichen'),'Prüfstand')
   if (d.pending.length) add('chat','Rückfrage',pendingText(t),'Antwort vor der Entscheidung',d.pending[0].text,act('data-linked-chat','Chat öffnen'),'Offene Rückfrage')
   if (d.unavailable) add('unknown','Prüfstand',changesOf(t).word ?? 'Stand unbekannt',
     SMALL_TEXT[t.id]?.b ?? titleOf(t),s.total ? s.total+' Kriterien · kein verlässlicher Vergleich möglich' : 'Keine Abnahmekriterien',
@@ -3439,7 +3516,7 @@ function guideTasks(t) {
   }
   const criteria=criteriaOf(t)
   if (!d.unavailable) s.states.forEach((state,i)=>{
-    if (['ok','unknown','stale'].includes(state)) return
+    if (['ok','unknown','stale'].includes(state) || (state==='running' && S.retries[t.id]?.indices.includes(i))) return
     const b=s.proofs[i]
     const action = !t.main ? '' : i===2 && state==='failed' ? act('data-compare','Entwurf vergleichen')
       : i===6 && !fixed(t) ? act('data-test-change','Teständerung öffnen') : act('data-proof="'+i+'"','Prüfung öffnen')
@@ -3472,8 +3549,16 @@ function guideOf(t) {
       g.steps[i]=item
     }
   }
+  const retry=S.retries[t.id]
+  const retrying=retry?.indices.some(i=>S.busy[t.id+':'+i]===retry.token)
   for(const item of g.steps) {
     item.resolved=!work.some(x=>x.id===item.id)
+    if (item.id==='stale' && retrying) {
+      item.resolved=false
+      item.action=''
+      item.kind='Prüfung läuft'
+      item.found='Nachweise werden aktualisiert.'
+    }
     if(item.resolved) item.action=''
   }
   if (keepSummary) g.index=g.steps.length
@@ -3546,16 +3631,17 @@ function guidePage(t) {
         ${act('data-guide-evidence',icon('plus')+(evidenceCount(t,item.id)?'Belege · '+evidenceCount(t,item.id):'Beleg anhängen'))}
         ${act('data-guide-bug','Bug melden')}${bugLinks(t,item.id)}
       </div>` : ''}
+      ${item?.id==='stale' ? retryFeedback(t) : ''}
       ${expanded ? guideRequirement(item) : ''}
       ${expanded ? diffPane(t) : item ? `
       ${demo ? `<div class="guide-example">
         <div><span>Entwurf · nächste Datei</span><strong>Diff <b>Datei</b></strong></div>
         <div><span>Umsetzung · nächste Datei</span><strong><b>Diff</b> Datei</strong></div>
       </div>` : ''}
-      <dl class="guide-facts"><dt>${item.kind==='Korrektur'?'Prüfnotiz':'Vereinbart'}</dt><dd>${esc(demo?'Der gewählte Modus bleibt auch beim Wechsel mit den Pfeiltasten erhalten.':item.want)}</dd>
+      ${item.id==='stale' && S.retries[t.id] && (item.resolved || item.kind==='Prüfung läuft') ? '' : `<dl class="guide-facts"><dt>${item.id==='stale'?'Bisher geprüft':item.kind==='Korrektur'?'Prüfnotiz':'Vereinbart'}</dt><dd>${esc(demo?'Der gewählte Modus bleibt auch beim Wechsel mit den Pfeiltasten erhalten.':item.want)}</dd>
         <dt>${item.resolved?'Stand':'Beobachtet'}</dt><dd>${item.resolved?'In der aktuellen Prüfung nicht mehr offen.':
           item.found==='Kein Beleg' && (g.confirmed[item.id] || evidenceCount(t,item.id)) ? '' : esc(item.found)}
-          ${g.confirmed[item.id]?'<strong>Manuell bestätigt</strong>':''}${evidence.text?`<div>${esc(evidence.text)}</div>`:''}${attachmentLinks(evidence.files)}</dd></dl>
+          ${g.confirmed[item.id]?'<strong>Manuell bestätigt</strong>':''}${evidence.text?`<div>${esc(evidence.text)}</div>`:''}${attachmentLinks(evidence.files)}</dd></dl>`}
       <div class="guide-evidence">${item.action}
         ${active ? noteButton(context,'Prüfnotiz') : ''}
         ${noteCount ? act('data-jump-notes',plural(noteCount,'Notiz öffnen','Notizen öffnen')) : ''}
@@ -3563,7 +3649,7 @@ function guidePage(t) {
       ` : `
         ${length ? `<ul class="guide-summary">${g.steps.map((x,i)=>`<li><button data-guide-index="${i}">${pointLabel(t,x)}<b>${x.resolved?'Erneut geprüft':marks[g.marks[x.id]]??'Nicht gesichtet'}</b></button></li>`).join('')}</ul>` : ''}
         ${bugLinks(t)}
-        ${checks.manual ? `<p class="guide-counts">${checks.manual} von ${checks.total} Kriterien von dir bestätigt · Stand ${esc(worktreeOf(t).head)}</p>` : ''}
+        ${checks.manual ? `<p class="guide-counts">${confirmationSummary(checks)} · Stand ${esc(worktreeOf(t).head)}</p>` : ''}
         ${remaining.length ? `<p class="guide-counts">${remaining.map(esc).join(' · ')}</p>` : checks.manual ? '' : `<p>Alle ${checks.total} Kriterien nachgewiesen.</p>`}
       `}
       ${item ? `
@@ -3576,7 +3662,7 @@ function guidePage(t) {
         <div class="guide-actions">
           ${batch && batch.index+1<batch.ids.length ? act('data-guide-skip','Ticket zurückstellen') : ''}
           <button class="button${remaining.length?' primary':''}" data-dialog="return">Zurückgeben …</button>
-          <button class="button${remaining.length?'':' primary'}" data-dialog="accept">Abnehmen</button>
+          <button class="button${remaining.length?'':' primary'}" data-dialog="accept" ${checks.running?'disabled':''}>Abnehmen</button>
         </div>`}
     </section></div></div></div>`
 }
@@ -3856,6 +3942,13 @@ function guideAction(d,el) {
   }
   if (!S.ticket) return false
   const t=ticketById(S.ticket)
+  if ('checkRemaining' in d) {
+    const g=guideOf(t), checks=proofSummary(t)
+    const index=g.steps.findIndex(item=>!item.resolved && /^c\d+$/.test(item.id) && checks.states[+item.id.slice(1)]==='reported')
+    if (index>=0) { g.index=index; g.atDecision=false }
+    enterGuided(t.id)
+    return true
+  }
   if ('guideEvidence' in d || 'guideBug' in d) {
     const g=guideOf(t), item=g.steps[g.index]
     if ('guideEvidence' in d) evidenceDialog(t,item)
@@ -4382,7 +4475,7 @@ function dialog({ title, body, choice = '', actions, narrow = false, onSubmit })
   const close = () => {
     dlg.close()
     dlg.remove()
-    const fallback = app.querySelector('#guide-title, .run-step[aria-current]') ?? document.getElementById('ticket-title')
+    const fallback = app.querySelector('.accepted-summary') ?? app.querySelector('#guide-title, .run-step[aria-current]') ?? document.getElementById('ticket-title')
     const destination = trigger.isConnected && trigger !== document.body ? trigger : fallback
     destination?.focus({ preventScroll: true })
   }
@@ -4545,7 +4638,7 @@ function proofDialog(t,i) {
     (i===6 && changesOf(t).files ? act('data-test-change','Teständerung') : '') +
     (t.main && (i!==6 || fixed(t)) && !['running','unknown'].includes(b.state) && !worktreeOf(t)?.open ? act('data-repeat="'+i+'"',i === 5 ? 'Manuell prüfen' : 'Prüfung wiederholen') : ''))
 }
-function runChecks(t, indices, independent = false) {
+function runChecks(t, indices, independent = false, retry = false) {
   const state = S
   const head = worktreeOf(t)?.head
   if (changedBrief(t) && indices.some(i=>i===8 || i===9) && !independent) {
@@ -4558,15 +4651,17 @@ function runChecks(t, indices, independent = false) {
   }
   const keys = indices.map((i)=> t.id + ':' + i)
   const token = crypto.randomUUID()
+  if (retry) S.retries[t.id]={indices,head,token}
   for (const key of keys) S.busy[key] = token
   if (!independent) track('repeat')
   render()
+  if (retry) app.querySelector('.check-feedback')?.focus({preventScroll:true})
   setTimeout(()=>{
     if (state !== S) return
     for (const key of keys) {
       if (S.busy[key] !== token) continue
       delete S.busy[key]
-      if (worktreeOf(t)?.head === head && !S.opts.open && !S.opts.nobase) {
+      if (worktreeOf(t)?.head === head && (!t.main || (!S.opts.open && !S.opts.nobase))) {
         S.repeated[key] = head
         S.reviewChecks[key] = independent && S.auto
       }
@@ -4680,6 +4775,7 @@ function noteAction(n) {
 function quickAccept(t,quick) {
   S.confirmed=null
   const previous = S.moved[t.id]
+  S.accepted[t.id]={head:worktreeOf(t)?.head,parts:concerns(t),time:new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})}
   logWrite(ticketFile(t), '<span class="add">+ resolved_from: "ready-for-agent"\n+ **Status:** resolved</span>')
   S.moved[t.id]='closed'; S.diff=null; S.notesOpen=false; S.bookOpen=false; S.chat=null; S.editing=null
   if (quick) {
@@ -4693,7 +4789,10 @@ function quickAccept(t,quick) {
       document.querySelector('[data-undo]')?.remove()
     },15000)
   }
-  if (!advanceSeries(t)) render()
+  if (!advanceSeries(t)) {
+    render()
+    app.querySelector('.accepted-summary')?.focus({preventScroll:true})
+  }
 }
 function checkAction(d,el) {
   const t = S.ticket && ticketById(S.ticket)
@@ -4706,6 +4805,7 @@ function checkAction(d,el) {
   }
   if ('undo' in d && S.undo) {
     const id=S.undo.ticket
+    delete S.accepted[id]
     S.moved[id]=S.undo.previous
     S.undo=null
     track('undo')
@@ -4789,7 +4889,7 @@ function acceptDialog(force=false) {
     title: 'Ticket abnehmen?', narrow:true,
     body: `${decisionTicket(t)}
       <p class="detail">${wt ? `Stand <code>${esc(wt.head)}</code>` : 'Kein Worktree'}</p>
-      ${checks.manual ? `<p class="question">${checks.manual} von ${checks.total} Kriterien von dir bestätigt</p>` : ''}
+      ${checks.manual ? `<p class="question">${confirmationSummary(checks)}</p>` : ''}
       ${parts.length ? `<ul class="affected">${parts.map((part) => `<li>${part}</li>`).join('')}</ul>` : ''}`,
     actions: `${pendingOf(t).length ? act('data-wait-chat','Chat öffnen') : ''}${cancelBtn}<button type="submit" class="button primary">${parts.length ? 'Trotzdem abnehmen' : 'Abnehmen'}</button>`,
     onSubmit() { quickAccept(t,false) }

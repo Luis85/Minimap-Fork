@@ -10,7 +10,7 @@ Agenten liefern schnell, aber ob ein Ergebnis stimmt, kostet den Menschen am mei
 
 Seit 2026-12-14 ist der Bereich ein Feature des Epics **Prüfen und Abnehmen** und dort der führende Bereich: Grilling und Clickdummy für das ganze Epic stehen hier (Tickets 01 und 02). Die Ansicht der Änderungen (G03, G04) ist in den Bereich [Änderungen prüfen](../aenderungen-pruefen/spec.md) gezogen, die Übersicht über alles, was auf eine Prüfung wartet, in die [Prüfliste](../pruefliste/spec.md).
 
-Stand 2026-12-15. Die Entscheidungen Q1–Q62 bilden die Grundlage für den [Clickdummy](issues/02-clickdummy-prueffluss.md). Runde 12 erprobt die Ergebnisse der [Nutzerforschung](research/nutzerabnahme/bericht.md). Runde 13 ordnet die Prüfung nach der nächsten Entscheidung. Runde 14 ergänzt eine geführte Prüfung, eine Prüfserie und Notizen am Befund. Die Abnahme des Clickdummys steht aus.
+Stand 2026-12-15. Die Entscheidungen Q1–Q65 bilden die Grundlage für den [Clickdummy](issues/02-clickdummy-prueffluss.md). Runde 12 erprobt die Ergebnisse der [Nutzerforschung](research/nutzerabnahme/bericht.md). Runde 13 ordnet die Prüfung nach der nächsten Entscheidung. Runde 14 ergänzt eine geführte Prüfung, eine Prüfserie und Notizen am Befund. Die Abnahme des Clickdummys steht aus.
 
 ## Das Epic auf einen Blick
 
@@ -168,6 +168,12 @@ Eine manuelle Bestätigung erfordert eine ausdrücklich beschriftete Aktion (Q60
 - **Q61** Jeder Prüfpunkt bietet Textbelege, Screenshots und Dateien über Auswahl, Einfügen oder Ablegen. Anhänge lassen sich einzeln entfernen. Eine Datei allein bestätigt kein Kriterium. Notizen und Beanstandungen können Anhänge mitführen. Im Clickdummy bleiben sie bis zum Neuladen im Tab. Die dauerhafte Speicherung ist noch offen.
 - **Q62** „Bug melden“ erstellt ein eigenes offenes Ticket unter „Gemeldete Bugs“ im Feature Backlog. Es verknüpft Ursprungsticket, Punkt und Prüfstand in beide Richtungen. Erwartung und vorhandene Belege werden zur Bearbeitung übernommen. Titel und Beobachtung sind erforderlich, Schritte zur Reproduktion optional. Der Prüfpunkt gilt als beanstandet. Die Meldung startet keinen Agenten und gibt das Ursprungsticket nicht automatisch zurück.
 
+### Runde 19 · Rückmeldung in der Detailansicht
+
+- **Q63** „Stand vergleichen“ zeigt die Herkunft der veralteten Nachweise, den aktuellen Stand und die betroffenen Kriterien. Der Start nennt die Zahl der automatischen Prüfungen. Die Prüfung zeigt Fortschritt und Ergebnis je Stand, getrennt von noch offenen Kriterien. Während der Prüfung ist die Abnahme deaktiviert. Eine veränderte Fassung erhält kein positives Ergebnis für den vorherigen Stand.
+- **Q64** Die Einzelabnahme führt zur geschlossenen Ticketansicht. Sie nennt Ticket, Zeitpunkt, Stand und die Entfernung aus „Zu prüfen“. Bei bewusster Abnahme trotz offener Punkte bleiben diese einsehbar. Die schnelle Abnahme bietet weiterhin „Rückgängig“. In einer Serie bleibt die Rückmeldung beim nächsten Ticket und in der Bilanz erhalten.
+- **Q65** Die Dateisichtung ist der persönliche Lesefortschritt im Diff. Ihr Zähler ist unabhängig von der Bestätigung der Kriterien. Nur bei vorhandenem Verlauf darauf verweisen. Wenn ein Filter die zuletzt geöffnete Datei ausblenden würde, zeigt der Wiedereinstieg die Datei in der vollständigen Liste.
+
 ## Runde 12 · Was wir mit Nutzern prüfen wollen
 
 Die [Auswertung von 27 öffentlichen Beiträgen und neun Studien](research/nutzerabnahme/bericht.md) beschreibt, wie Entwickler KI-Arbeit kontrollieren. Die folgenden Vorschläge sind im Clickdummy zu testen. Sie ergänzen die vereinbarten Entscheidungen, ohne neue Freigabepflichten festzulegen.
@@ -176,7 +182,7 @@ Die [Auswertung von 27 öffentlichen Beiträgen und neun Studien](research/nutze
 |---|---|---|
 | Was muss trotz der Änderung weiter funktionieren? | Eine Schutzbedingung nennt Handlung, Erwartung und beobachtete Nebenwirkung. Beispiel: Beim Speichern einer Prüfnotiz darf keine Zustellung entstehen. | U05–U11, Q31, Q34 |
 | Hat sich der Maßstab geändert? | Geänderte Tests und ihre früheren Erwartungen im Zusammenhang mit dem Kriterium öffnen. Eine geänderte Testdatei allein ist kein Fehler. | U08, U09, Q33, Q38 |
-| Wo war ich? | „Weiterprüfen“ führt zum persönlichen Prüfstand. Gesehen bezieht sich auf die konkrete Fassung. Der letzte Stand der Rückgabe und der ursprüngliche Auftrag bleiben getrennt. | U23–U27, Q43–Q46 |
+| Wo war ich? | „Zuletzt gelesene Datei öffnen“ führt zum persönlichen Lesestand. Gesehen bezieht sich auf die konkrete Fassung. Der letzte Stand der Rückgabe und der ursprüngliche Auftrag bleiben getrennt. | U23–U27, Q43–Q46 |
 | Welche Teile gehören zusammen? | Zwischen vollständiger Dateiliste und Gruppierung nach Anforderung wechseln. Beim Sprung vom Kriterium zum Diff bleiben die übrigen betroffenen Dateien erreichbar. | S1, U04, U12–U16, Q21 |
 | Wann ist die Nacharbeit abgeschlossen? | Ein zusätzlicher Vorschlag kann zur späteren Betrachtung vorgemerkt werden. Er erweitert den Auftrag erst durch eine bewusste Entscheidung. Eine beobachtete Abweichung bleibt davon unberührt. | U03, U26, S9, Q47 |
 

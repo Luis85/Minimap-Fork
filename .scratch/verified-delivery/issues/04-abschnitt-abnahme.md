@@ -36,5 +36,7 @@
 - [ ] Jeder Schritt und die Entscheidung zeigen dieselben Datei- und Zeilenzahlen wie „Änderungen“. Ein Klick öffnet den Diff direkt unter dem Prüfpunkt oder der Entscheidung. Schließen bewahrt Position, Notizen und Serie. Ohne belastbare Zahlen steht der Grund im Kopf (Q59).
 - [ ] Manuelle Bestätigungen zählen in Prüfung und Entscheidung für denselben Stand. Navigation bestätigt nichts (Q60).
 - [ ] Belege und Anhänge lassen sich je Prüfpunkt hinzufügen und entfernen. Ein Bugreport erzeugt ein eigenes verknüpftes Ticket im Backlog (Q61, Q62).
+- [ ] Der Standvergleich benennt betroffene Kriterien und zeigt laufende und abgeschlossene Wiederholungen getrennt vom Gesamtfortschritt (Q63).
+- [ ] Der Abschluss benennt Status, Stand und offene Punkte. Die Dateisichtung erklärt ihren eigenen Zähler und zeigt die zuletzt geöffnete Datei auch nach Filterwechsel (Q64, Q65).
 
 ## Comments
