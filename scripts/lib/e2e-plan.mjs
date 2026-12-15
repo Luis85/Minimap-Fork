@@ -1,4 +1,5 @@
-// Aufteilung der E2E-Suite für tests/e2e/parallel.mjs: wie viele Teile zugleich und welche.
+// Aufteilung der E2E-Suite für tests/e2e/parallel.mjs (wie viele Teile zugleich und welche) und für die Teile der
+// CI (`run.mjs --shard=<i>/<n>`).
 import { secondsFor } from './e2e-timings.mjs'
 
 /** Ein Teil braucht etwa so viel Speicher und so viele Kerne (AGENTS.md, Ressourcen). */
@@ -77,6 +78,23 @@ export function e2eChunks(specs, timings, parts) {
     files: ordered.slice(from, to),
     seconds: Math.round(seconds.slice(from, to).reduce((sum, value) => sum + value, 0))
   }))
+}
+
+/**
+ * Die Dateien des Teils `index` von `total` der ersten Stufe für `run.mjs --shard=<i>/<n>` in der CI: dieselbe Teilung
+ * nach gemessener Zeit wie in parallel.mjs (`e2eChunks`), damit die Teile etwa gleich lang laufen (technik/228).
+ * Eine Datei ohne Messung zählt mit dem Median der gemessenen. Ohne jede Messung `undefined`: Dann teilt Playwright
+ * nach Fällen. Gibt es weniger Teile als `total` (weniger Dateien als Teile), bekommt ein überzähliger ein leeres Array.
+ * @param {readonly string[]} specs Namen unter tests/e2e/fake/
+ * @param {Readonly<Record<string, number>>} timings Sekunden je Datei (tests/e2e/timings.json)
+ * @param {number} index 1 ≤ index ≤ total
+ * @param {number} total
+ * @returns {string[] | undefined}
+ */
+export function timedShard(specs, timings, index, total) {
+  const chunks = e2eChunks(specs, timings, total)
+  if (!chunks) return undefined
+  return chunks[index - 1]?.files ?? []
 }
 
 /**
