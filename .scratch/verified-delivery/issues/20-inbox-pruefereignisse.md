@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 20: Inbox-Einträge ohne Zustellung
 
 **What to build:** Einen stabilen Thread pro Ticket bereitstellen und lokale Prüfereignisse unabhängig von adressierten Nachrichten darin darstellen.
@@ -20,3 +24,4 @@ Plan: [Prüfen und Abnehmen](../spec.md), Q30, Q31, Q32, Q76. [Übergabe und Pr�
 ## Comments
 
 - 2026-12-15 · Übergabe an den Autopilot nach Nutzerfreigabe. Die Blocker gelten bis zum Abschluss im Hauptordner.
+- 2026-12-15 · a10295f25 · gebaut in Welle 6, Prüfung am Ende.

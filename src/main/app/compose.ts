@@ -26,6 +26,7 @@ import {
 } from '../explorer'
 import { createBranchWatch, createCheckoutWatch } from '../git'
 import { worktreeParts } from './worktree-parts'
+import { wireReviews } from './wire-reviews'
 import { createLanguage } from '../i18n'
 import type { AppCommands } from '../ports/menu-host'
 import { createQuit, runningShells } from '../quit'
@@ -168,6 +169,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   })
   const quit = createQuit(leave)
   const board = createBoard({
+    appData,
     assignments: createAssignments(files, appData, gitCli),
     files,
     watcher,
@@ -314,6 +316,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   function handleRequests(): void {
     const checkouts = createCheckoutWatch()
     const dependencies: RouteDependencies = {
+      automaticReview: own(wireReviews({ board, appData, worktrees, nativeSessions, files, registry, log })),
       imageNetwork: parts.imageNetwork,
       platform,
       cli,

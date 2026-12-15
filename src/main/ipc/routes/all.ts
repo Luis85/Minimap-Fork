@@ -83,7 +83,7 @@ import { routeStudioNotes } from './studio-notes'
 import { routeStudioHandoffs } from './studio-handoffs'
 import { routeStudioCheck } from './studio-check'
 import { routeTerminal } from './terminal'
-import { routeWorkflow } from './workflow'
+import { routeWorkflow, type WorkflowParts } from './workflow'
 import { routeWorkflowRuns, type RunActors } from './workflow-runs'
 import { routeWorkflows } from './workflows'
 
@@ -123,6 +123,7 @@ export interface RouteDependencies {
   watcher: FileWatcher
   /** Das Board: Gedächtnis des Lesens, Warteschlange und Wächter der Fenster (technik/170). */
   board: Board
+  automaticReview?: WorkflowParts['automaticReview']
   inbox: InboxReadModel
   inboxBackground?: InboxBackground
   inboxCoordinator?: InboxCoordinator | undefined
@@ -333,6 +334,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       routeWorkflowRuns(router, parts),
       routeWorkflows(router, files, registry),
       routeWorkflow(router, {
+        automaticReview: parts.automaticReview,
         inboxCoordinator: parts.inboxCoordinator,
         files,
         board: parts.board,
