@@ -3,9 +3,9 @@
 // `afterEach` wieder; ebenso `agents.json`, `.gitignore` und Ordner außerhalb von Nordlicht.
 import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { byRole, expect, test } from '../../support/harness.mjs'
+import { byRole, exists, expect, test } from '../../support/harness.mjs'
 import { chatRoot, inboxFixture, inboxMarkdown, owner } from '../../support/inbox-fixture.mjs'
-import { project } from '../../support/shared.mjs'
+import { goTo, project, ribbonArea, sidebarTab } from '../../support/shared.mjs'
 import { restoreAgents } from '../../support/start-state.mjs'
 
 export { agentsFile } from '../../support/start-state.mjs'
@@ -65,12 +65,12 @@ export function useStartState({ ignoreChats = false } = {}) {
     if (gitignoreBefore === undefined) await rm(gitignore, { force: true })
     else await writeFile(gitignore, gitignoreBefore)
     await restoreAgents()
+    // Der Bereich im Ribbon bleibt je Ordner im Profil, auch Inbox nach „Gehe zu“: wieder Dateien.
+    if (await exists(ribbonArea('explorer')).catch(() => false)) await sidebarTab('explorer').click()
   })
   return state
 }
 
-/** Der Eintrag „Inbox“ in der Seitenleiste; sein Name endet mit der Zahl offener Nachrichten. */
-const inboxEntry = () => byRole('button', /^Inbox( |$)/)
 export const inboxNav = () => byRole('navigation', 'Inbox')
 const chatList = () => byRole('list', 'Unterhaltungen')
 export const chatRow = (title) => byRole('button', new RegExp(escape(title)), chatList())
@@ -81,12 +81,12 @@ export const newChatButton = () => byRole('button', 'Neue Unterhaltung')
 const emptyInbox = () => byRole('button', /^(Neue Unterhaltung|Agent anlegen)$/)
 
 /**
- * Inbox im Reiter „Work“ öffnen, Ansicht „Nachrichten“ mit allen Chats, ohne Suche, mit der Liste.
- * Reiter, Filter, Suche und die einspaltige Ansicht überstehen das Neuladen zwischen den Journeys.
+ * Inbox über „Gehe zu“ öffnen, Ansicht „Nachrichten“ mit allen Chats, ohne Suche, mit der Liste. Der Bereich
+ * Inbox im Ribbon zeigte die Seite nur, wenn er noch nicht gewählt ist; ein zweiter Klick klappte die
+ * Seitenleiste ein. Reiter, Filter, Suche und die einspaltige Ansicht überstehen das Neuladen zwischen den Journeys.
  */
 export async function openInbox() {
-  await byRole('tab', 'Work').click()
-  await inboxEntry().click()
+  await goTo('inbox')
   await expect(byRole('heading', 'Inbox')).toBeVisible()
   await byRole('button', 'Nachrichten', inboxNav()).click()
   const back = byRole('button', 'Zurück zur Liste')

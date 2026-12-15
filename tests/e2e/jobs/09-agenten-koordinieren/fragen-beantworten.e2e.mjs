@@ -4,6 +4,7 @@ import { byRole, expect, find, test } from '../../support/harness.mjs'
 import { host } from '../../support/driver.mjs'
 import { owner, qaAgent } from '../../support/inbox-fixture.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
+import { backToGrid } from '../../support/shared.mjs'
 import { useStartState, chatText, writeProfile } from './ausgangslage.mjs'
 
 const author = 'agent:inbox-question-author'
@@ -29,14 +30,14 @@ nordlicht(({ openProject }) => {
     test('Entscheidung, Weitergabe und Erledigung liegen als Nachrichten im Chat', async () => {
       let thread
       const ids = []
-      await test.step('Umgebung Nordlicht öffnen, Reiter „Work“', async () => {
+      await test.step('Umgebung Nordlicht öffnen, Sessions', async () => {
         await writeProfile('inbox-question-author', { activation: 'manual' })
         await writeProfile('inbox-question-reviewer', { activation: 'manual' })
         thread = await state.files.thread('Offene Inbox-Probe', { participants: [owner, author, reviewer] })
         for (const number of [1, 2, 3])
           ids.push(await decision(state, thread, `Frage Nummer ${number}`, author, ['Zustimmen', 'Ablehnen']))
         await openProject()
-        await byRole('tab', 'Work').click()
+        await backToGrid()
         await expect(byRole('button', /Offene Inbox-Probe/, needsYou())).toBeVisible()
       })
 
@@ -98,7 +99,7 @@ nordlicht(({ openProject }) => {
         const thread = await state.files.thread('Tastaturprobe Inbox')
         question = await decision(state, thread, 'Welche Fassung soll gelten?', qaAgent, ['Aktuell', 'Später'])
         await openProject()
-        await byRole('tab', 'Work').click()
+        await backToGrid()
         await host.viewport.set(700, 760)
         await expect(byRole('button', /Tastaturprobe Inbox/, needsYou())).toBeVisible()
       })
