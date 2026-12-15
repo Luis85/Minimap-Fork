@@ -37,7 +37,7 @@ const name = computed(() => personas.items.find((item) => item.profile.id === po
       <button type="submit" class="button primary" :disabled="!pool.canSave" data-research-save>
         {{ pool.pending ? words.saving : words.save }}
       </button>
-      <button type="button" class="button" :disabled="pool.pending" data-research-cancel @click="cancel">
+      <button type="button" class="button" :disabled="pool.pending" data-research-cancel @click="emit('cancel')">
         {{ words.cancel }}
       </button>
     </div>

@@ -35,7 +35,7 @@ const scope = { environment: filledPath }
 export const researchPool = {
   list: request('research-pool.list', { in: v.strictObject(scope), out: result, reads: true }),
   create: request('research-pool.create', {
-    in: v.strictObject({ ...scope, ...fields, personaId: v.optional(id) }),
+    in: v.strictObject({ ...scope, ...fields, personaId: v.exactOptional(id) }),
     out: result
   }),
   link: request('research-pool.link', { in: v.strictObject({ ...scope, ...link.entries }), out: result })
