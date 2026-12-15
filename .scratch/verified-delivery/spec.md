@@ -205,6 +205,10 @@ Der Nutzer hat den Prototyp in Runde 23 abgenommen und die Übergabe aller 35 Au
 - **Q76** Der Ticket-Chat erhält einen eigenen lokalen Ereignistyp für Notizen und Korrekturen. Ein Ereignis hat keine Empfänger und ist keine sendbare Nachricht. Adressierte Inbox-Nachrichten behalten ihren Vertrag. Ein stabiler Verweis aus Umgebung, Ticket und Thread wird beim Öffnen gegen den registrierten Hauptordner aufgelöst. Die Nacharbeit erhält bei gewählter Verknüpfung den damaligen Verlauf über einen geprüften Lesezugang. Keine lokalen Absolutpfade oder Zugangsdaten ins Ticket schreiben. Bei fehlender Zuordnung die Quelle als nicht verfügbar kennzeichnen.
 - **Q77** Die in Q53 beschriebene Priorität ist der Ausgangspunkt für die Umsetzung. Bei der Dateiprüfung gilt Q70. Eine manuelle Angabe ohne Commit zählt nicht als aktuelle automatische Prüfung. „braucht dich“ bleibt am Backlog vorrangig vor der Zahl der Prüfungen. Beendete Sessions erhalten keinen Chip. Alttickets bleiben einzeln prüfbar, auch ohne Beleg oder bekannten Worktree. Keine Sammelabnahme.
 
+### UI-Texte nach der Abnahme
+
+- **Q78** In allen Reitern genügen eindeutige Aktionen, Status und konkrete Ergebnisse. Keine Begleittexte, die eine Beschriftung nacherzählen. Der Abschnitt Dateiprüfung zeigt Zähler und verfügbare Links. Fehlende Voraussetzungen, Datenverlust, Zustellung und der Start einer Session bleiben erkennbar.
+
 ## Runde 12 · Was wir mit Nutzern prüfen wollen
 
 Die [Auswertung von 27 öffentlichen Beiträgen und neun Studien](research/nutzerabnahme/bericht.md) beschreibt, wie Entwickler KI-Arbeit kontrollieren. Die folgenden Vorschläge sind im Clickdummy zu testen. Sie ergänzen die vereinbarten Entscheidungen, ohne neue Freigabepflichten festzulegen.
