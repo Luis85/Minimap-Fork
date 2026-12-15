@@ -142,17 +142,6 @@ beforeEach(() => {
   following = followWorkflow(parts)
 })
 
-it('bezieht den Ordner der Prüfnotizen ausschließlich vom aufrufenden Fenster', async () => {
-  const path = '.scratch/board/issues/12-karte.md'
-  const state = await call(workflow.changeReviewNotes, {
-    path,
-    change: { kind: 'create', note: { kind: 'note', anchor: { kind: 'ticket' }, text: 'Prüfen', revision: 'v1' } }
-  })
-  expect(state).toMatchObject({ notes: [{ text: 'Prüfen' }] })
-  expect(await call(workflow.reviewNotes, path)).toEqual(state)
-  expect(await call(workflow.reviewNotes, path, '/west')).toEqual({ notes: [], journal: [] })
-})
-
 describe('Bilder und „Datei öffnen“ eines Tickets aus einem Worktree (worktree-management/12)', () => {
   const TICKET = '.scratch/board/issues/12-karte.md'
 

@@ -94,6 +94,8 @@ describe('nodeGitFiles für die Vorbereitung eines Worktrees (worktree-managemen
   it.skipIf(process.platform === 'win32')('Verknüpfungen: weder gelistet noch kopiert', async () => {
     await writeFile(join(root, 'ziel.txt'), 'z')
     await symlink(join(root, 'ziel.txt'), join(root, 'link.txt'))
+    expect(await nodeGitFiles.readTextInside!(root, 'link.txt', 32)).toBeUndefined()
+    expect(await nodeGitFiles.readReviewFile!(root, 'link.txt', 32)).toEqual({ reason: 'unreadable' })
     expect(await nodeGitFiles.listFiles(root)).toEqual(['ziel.txt'])
     expect(await nodeGitFiles.copyPlainFile(join(root, 'link.txt'), join(root, 'kopie.txt'))).toBe('skipped')
   })
@@ -107,6 +109,9 @@ describe('nodeGitFiles für die Vorbereitung eines Worktrees (worktree-managemen
     await writeFile(join(elsewhere, 'geheim.txt'), 'secret')
     await symlink(elsewhere, join(repo, 'ausbruch'), 'junction')
     const read = (relative: string, max = 1024) => nodeGitFiles.readReviewFile!(repo, relative, max)
+    await writeFile(join(repo, '-p'), 'Inhalt')
+    expect(await nodeGitFiles.readTextInside!(repo, '-p', 32)).toBe('Inhalt')
+    expect(await read('-p')).toEqual({ reason: 'unreadable' })
     expect(await read('sub/ok.txt', 6)).toEqual({ text: 'inhalt' })
     expect(await read('sub/ok.txt', 5)).toEqual({ reason: 'too-large' })
     expect(await read('ausbruch/geheim.txt')).toEqual({ reason: 'unreadable' })

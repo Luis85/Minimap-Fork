@@ -51,3 +51,18 @@ it('verweigert unvollständiges Prüfmaterial', async () => {
   expect(await reviewMaterial(root, item, original, worktrees)).toBeUndefined()
   expect(await reviewMaterial(root, item, null, worktrees)).toBeUndefined()
 })
+
+it('liest erst die committeten, dann die offenen Dateien und lässt umbenannte Ticketdateien aus', async () => {
+  const open = { path: 'b.ts', from: null, change: 'modified' as const, staging: 'unstaged' as const }
+  const uncommitted = [
+    { ...open, path: 'kopie.md', from: item.path },
+    open,
+    { ...open, path: '.minimap/workflow.json' }
+  ]
+  const worktrees = { details: async () => ({ ...details, uncommitted }), diff: vi.fn(async () => diff) }
+  await reviewMaterial(root, item, original, worktrees)
+  expect(worktrees.diff.mock.calls).toEqual([
+    [root, { path: '/tree', source: 'committed', file: 'a.ts' }],
+    [root, { path: '/tree', source: 'open', file: 'b.ts' }]
+  ])
+})
