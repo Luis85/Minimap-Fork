@@ -81,6 +81,13 @@ const moreFilesText = computed(() =>
   margin-bottom: 8px;
 }
 
+.stash-actions .button {
+  max-width: 100%;
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .danger-text {
   color: var(--red);
 }
