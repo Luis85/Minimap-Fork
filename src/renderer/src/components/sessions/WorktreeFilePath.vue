@@ -20,6 +20,5 @@ const t = useMessages()
 <style scoped>
 .rename-arrow {
   margin: 0 0.35em;
-  color: var(--muted);
 }
 </style>

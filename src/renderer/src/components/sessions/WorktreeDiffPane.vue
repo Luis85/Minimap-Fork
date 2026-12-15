@@ -153,6 +153,10 @@ onScopeDispose(
   text-decoration: line-through;
 }
 
+.title :deep(.rename-arrow) {
+  color: var(--muted);
+}
+
 .diff-actions {
   display: flex;
   flex: none;

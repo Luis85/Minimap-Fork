@@ -11,9 +11,12 @@ import { publish } from '../page/publish'
 import type { Page } from '../ports/page'
 
 export class NextLook {
+  private readonly source: LookSource
   private wanted = false
 
-  constructor(private readonly source: LookSource) {}
+  constructor(source: LookSource) {
+    this.source = source
+  }
 
   want(): void {
     this.wanted = true
