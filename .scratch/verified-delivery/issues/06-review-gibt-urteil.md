@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 06: Review gibt ein Urteil, statt das Ticket zu schließen
 
 **What to build:** Die eingebaute Vorlage „Review“ liefert ein Urteil für `## Comments` und lässt das Ticket in der Prüfspalte; dieselbe Regel gilt in `docs/agents/issue-tracker.md` dieses Repos und in der Vorlage der Einrichtung, sodass nur der Mensch schließt.
@@ -24,3 +28,4 @@ Plan: [Prüfen und Abnehmen](../spec.md), Q4, Q14, Q15, Q39. [Übergabe und Prü
 ## Comments
 
 - 2026-12-15 · Übergabe an den Autopilot nach Nutzerfreigabe. Die Blocker gelten bis zum Abschluss im Hauptordner.
+- 2026-12-15 · 512416a22 · gebaut in Welle 2, Prüfung am Ende.

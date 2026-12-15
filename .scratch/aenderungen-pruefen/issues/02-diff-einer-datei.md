@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 02: Diff einer Datei am Port lesen
 
 **What to build:** Der Port `GitCli` liefert den Diff einer Datei seit der Abzweigung und den ihrer offenen Änderungen; der vorhandene Leser der Git-Leiste liefert die Hunks mit Zeilennummern.
@@ -23,3 +27,4 @@ Plan: [Prüfen und Abnehmen](../../verified-delivery/spec.md), [Bereich](../spec
 ## Comments
 
 - 2026-12-15 · Übergabe an den Autopilot nach Nutzerfreigabe. Die Blocker gelten bis zum Abschluss im Hauptordner.
+- 2026-12-15 · b6c25ce49 · gebaut in Welle 2, Prüfung am Ende.

@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 27: Belegstatus und Entscheidungsmodell
 
 **What to build:** Die Zuordnung und Zählung für Prüfliste, Prüfseite und Dialog aus derselben reinen Funktion gewinnen.
@@ -22,3 +26,4 @@ Plan: [Prüfen und Abnehmen](../spec.md), Q11, Q12, Q13, Q35, Q36, Q38, Q49, Q53
 ## Comments
 
 - 2026-12-15 · Übergabe an den Autopilot nach Nutzerfreigabe. Die Blocker gelten bis zum Abschluss im Hauptordner.
+- 2026-12-15 · 14715e734 · gebaut in Welle 2, Prüfung am Ende.
