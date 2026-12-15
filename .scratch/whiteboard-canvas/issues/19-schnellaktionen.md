@@ -1,0 +1,21 @@
+# 19: Schnellaktionen und Kontextmenü
+
+**What to build:** Karten, Rahmen und Kanten erhalten eine kontextbezogene Symbolleiste direkt an der Auswahl. Rechtsklick und Auslassungspunkte öffnen dasselbe Menü.
+
+**Type:** task
+
+**Blocked by:** 18
+
+**Status:** needs-triage
+
+## Abnahmekriterien
+
+- [ ] Die Leiste folgt beim Zoomen und Verschieben der Auswahl. Sie bleibt im Fenster, weicht am Rand aus und verdeckt weder das aktive Element noch seine Anschlüsse.
+- [ ] Textkarte, Haftnotiz und Form sind ineinander umwandelbar. Text, Farbe, Position und Verbindungen bleiben erhalten. Die Umwandlung ist rückgängig zu machen.
+- [ ] Kanten bieten Beziehung, Beschriftung, Richtung, Verlauf, Linienart, Farbe und Entfernen. Klick und Anlegen öffnen keinen Inspektor.
+- [ ] Das Kontextmenü ist auch über Umschalt+F10 erreichbar. Nur die Menüwahl für Details oder Agent öffnet rechts die Seitenleiste. Escape gibt den Fokus zurück.
+- [ ] Ein Rechtsklick beim Texteingeben erhält das native Textmenü. Aktionen auf Referenzen verändern ihre Quellen nicht ungefragt.
+
+## Comments
+
+[Karte](../../whiteboards/prototype/bibliothek/clickdummy.html#bedienung) · [Verbindung](../../whiteboards/prototype/bibliothek/clickdummy.html#relations)

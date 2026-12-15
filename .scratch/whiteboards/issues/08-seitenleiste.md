@@ -13,6 +13,7 @@
 - [ ] Kopfzeile, Listenzeilen, Symbole, Einzüge, Auswahl und Fokus entsprechen den übrigen Ribbon-Bereichen. Der Bereichsname führt zur Übersicht.
 - [ ] Projekt und Persönlich, alle Boards, Vorlagen und Archiv sind erreichbar. Angeheftete Boards folgen der gewählten Ansicht. Die Suche findet Boards und Gruppen auch in geschlossenen Zweigen.
 - [ ] Pfeile klappen Gruppen auf und zu. Der Gruppenname öffnet die Kacheln, der Boardname den Editor. Nur ein Eintrag ist als aktuell markiert.
+- [ ] Zwischen null, einem und mehreren angehefteten Boards ändern sich weder die Position der Gruppennamen noch die Scrollposition des Baums. Weitere Pins bleiben über den eigenen Scrollbereich erreichbar.
 - [ ] Die Leiste lässt sich mit Maus und Tastatur in der Breite ändern und zurücksetzen. Schmale Fenster nutzen die Schublade. Der Gruppenbaum scrollt getrennt von Kopfzeile und Einstellungen.
 
 ## Comments

@@ -20,6 +20,7 @@ epic: "whiteboards"
 10. „Ansicht anpassen“ steuert persönlich sichtbare Werkzeuge, Integrationen, Abschnitte der Seitenleiste und Schnellaktionen. Ausgeblendete Funktionen bleiben über das jeweilige Menü erreichbar. Die Voreinstellung hält den Einstieg einfach.
 11. Das Whiteboards-Panel folgt der bestehenden Minimap-Seitenleiste. Die Kopfzeile bündelt Suche und Anlegen. Darunter stehen Projekt und Persönlich, Bibliothek, angeheftete Boards und der aufklappbare Gruppenbaum.
 12. Anheften und Loslösen sind auf jeder aktiven Whiteboard-Kachel direkt erreichbar. Bearbeiten, Duplizieren und das Kontextmenü sitzen bei der Kachel. Das Menü öffnet an der Karte oder am Mauszeiger.
+13. Die Gruppenliste behält Position und Scrollstand beim Wechsel zwischen Gruppen mit unterschiedlich vielen angehefteten Boards. Nur der Pfeil klappt einen Zweig auf und zu. Der Gruppenname öffnet die Ansicht.
 
 ## Im Entwurf zu prüfen
 

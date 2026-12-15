@@ -15,13 +15,26 @@ epic: "whiteboards"
 
 5. Der Agent soll Inhalte analysieren, Diagramme und Layouts vorschlagen, Tickets anlegen, Sessions starten, Projektdateien bearbeiten und das Board als visuellen Arbeitsauftrag verwenden können.
 6. Die Zeichenfläche füllt den gesamten verfügbaren Arbeitsbereich ohne Innenabstand. Ihr Hintergrund reicht an Kopf- und Fußzeile sowie an die geöffneten Seitenleisten. Werkzeuge liegen darüber.
-7. Links schwebt die vertikale Werkzeugleiste. Oben erscheinen Eigenschaften der aktuellen Auswahl. Der optionale Inspektor rechts wechselt zwischen Details und Agent.
+7. Links schwebt die vertikale Werkzeugleiste. Die Eigenschaften erscheinen unmittelbar über der Auswahl. Der optionale Inspektor rechts wechselt zwischen Details und Agent.
 8. Zur Navigation gehören Verschieben, Zoomen, Einpassen, eine ausblendbare Minimap, benannte Ansichten, Lesezeichen, Elementsuche und eine Liste der Rahmen mit direktem Sprung.
 9. Rahmen bilden verschachtelbare Arbeitsbereiche. Inhalte lassen sich gemeinsam verschieben, skalieren, ein- und ausklappen, automatisch anordnen, präsentieren und als Agentenauftrag auswählen.
 10. Verbindungen können „blockiert“, „implementiert“, „gehört zu“ oder „hängt ab von“ ausdrücken. Typ, Richtung und freie Beschriftung bleiben getrennt. Normale Pfeile bleiben möglich. Der Agent kann die Beziehungen der ausgewählten Elemente auswerten.
 11. Ganze Epics, Features und einzelne Tickets lassen sich visualisieren. Verknüpfte Tickets und Abhängigkeiten sind in beiden Richtungen bearbeitbar. Aus Whiteboard-Elementen können neue Backlog-Strukturen entstehen. Vor der Übernahme ins Backlog steht eine Änderungsvorschau.
 12. Ein Rahmen kann mehrere Agenten-Sessions enthalten. Karten zeigen Agent, Aufgabe, Status und letzte Ausgabe. Der Inspektor bietet Eingabe und Steuerung. Aufgaben, Abhängigkeiten, Rückfragen und Ergebnisübergaben nutzen Sessions, Inbox und Workflows.
 13. Die Übergabe ist je gerichteter Session-Abhängigkeit konfigurierbar. Manuell werden Ergebnis und Start einzeln ausgelöst. Halbautomatisch wartet der vorbereitete Folgeauftrag auf Freigabe. Automatische Übergaben können zusätzlich eine Bedingung oder eine Freigabe verlangen.
+
+14. Das Mausrad zoomt ohne Zusatztaste um den Zeiger. Ziehen mit der linken Maustaste auf freier Fläche spannt im Auswahlmodus einen Rahmen auf. Leertaste und Ziehen, die mittlere Maustaste oder die Hand verschieben die Ansicht.
+15. Sichtbare Anschlüsse erlauben das Verbinden direkt an der Karte. Ein Klick wählt eine Textkarte, Doppelklick oder F2 startet die Bearbeitung. Ein Doppelklick auf freie Fläche legt eine Textkarte an.
+16. Der Auswahlrahmen arbeitet richtungsabhängig. Von links nach rechts werden vollständig umschlossene Karten gewählt, von rechts nach links auch berührte. Eine durchgezogene oder gestrichelte Kontur und ein Statuswort mit Anzahl zeigen die aktuelle Richtung.
+17. In stark verkleinerten Epics bleiben Rahmennamen und die Anzahl der Elemente lesbar. Ein Sprung öffnet den gewählten Ausschnitt.
+18. Die aktive Karte und die aktive Verbindung haben jeweils eine eigene Iconleiste. Textkarte, Haftnotiz und Form lassen sich ineinander umwandeln. Rechtsklick und „…“ öffnen das Kontextmenü. Nur eine ausdrückliche Auswahl im Menü öffnet rechts den Inspektor.
+19. Hilfslinien sowie das Einrasten am Raster und an Objekten sind unabhängig einstellbar. Der Entwurf startet mit Objektfang und Hilfslinien. Alt erlaubt freies Platzieren.
+20. „Form“ öffnet eine Palette. Eine Form lässt sich auf die Zeichenfläche ziehen oder auswählen und mit einem zweiten Klick platzieren.
+21. Ein aktives Element hat acht quadratische Griffe. Vier verändern Höhe oder Breite, vier ziehen an den Ecken. Die runden Anschlüsse liegen außen. Im Entwurf erhält Umschalt beim Ziehen an einer Ecke das Seitenverhältnis. Bei Rahmen verändern die Griffe die Begrenzung, die separate Rahmenaktion skaliert den Inhalt mit.
+
+## Bedienung
+
+[Maus und Tastatur ausprobieren](../whiteboards/prototype/bibliothek/clickdummy.html#bedienung) · [Webrecherche und Abgleich mit dem Vue-Editor](research/bedienung/webrecherche.md) · [Impeccable-Review des Ausgangsstands](research/bedienung/impeccable.md)
 
 ## Im Entwurf zu prüfen
 
@@ -68,5 +81,9 @@ Die gemeinsame Bedienung wird wiederverwendet. BPMN, Ausführung und Überwachun
 - [15 · Sessions im Rahmen bedienen](issues/15-sessionkarten.md)
 - [16 · Aufgaben verteilen und Ergebnisse übergeben](issues/16-uebergaben.md)
 - [17 · Übergaben je Verbindung steuern](issues/17-uebergaberegeln.md)
+- [18 · Auswahl und Bearbeitung im Canvas](issues/18-bedienung.md)
+- [19 · Schnellaktionen und Kontextmenü](issues/19-schnellaktionen.md)
+- [20 · Formpalette und präzises Platzieren](issues/20-formpalette.md)
+- [21 · Größe an acht Griffen ändern](issues/21-groesse.md)
 
 [Editor im Clickdummy](../whiteboards/prototype/bibliothek/clickdummy.html#editor)

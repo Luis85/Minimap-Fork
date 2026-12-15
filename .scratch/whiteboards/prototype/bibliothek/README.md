@@ -1,16 +1,40 @@
-# Whiteboards · Runde 17
+# Whiteboards · Runde 18
+
+## Maus und Tastatur
+
+[Bedienbeispiel öffnen](clickdummy.html#bedienung). Die mittlere Karte ist ausgewählt. Die vier Punkte markieren die Anschlüsse. Die Hilfe steht unten unter „?“.
+
+Die schwebende Leiste an der Auswahl wechselt zwischen Karten, Rahmen und Verbindungen. Über das erste Symbol den Typ wechseln. Eine Form hat zusätzlich einen Knopf mit ihrem Umriss. Bei Pfeilen stehen Beziehung, Beschriftung, Richtung, Linie, Farbe und Entfernen direkt bereit. Rechtsklick oder „…“ öffnet das Kontextmenü. Erst die Wahl von „Details öffnen“ oder „Agent öffnen“ blendet den Inspektor ein. Die Leiste erscheint über dem Element und weicht bei Platzmangel aus. Stark verkleinert führt ein Klick zuerst in die Detailansicht.
+
+[Formpalette öffnen](clickdummy.html#formen). Einen Umriss auf die Fläche ziehen oder erst den Umriss und dann die gewünschte Stelle anklicken. Die Pfeiltasten wechseln innerhalb der Palette, Enter platziert in der Mitte. Escape bricht ab. Unter „Ausrichten“ unten Hilfslinien, Objektfang und Rasterfang einzeln einstellen. Alt deaktiviert das Einrasten für die Dauer der Bewegung.
+
+| Aktion | Bedienung |
+|---|---|
+| Zoomen | Mausrad über der gewünschten Stelle, ohne Strg |
+| Auswählen | Links nach rechts wählt vollständig umschlossene Karten. Rechts nach links wählt auch angeschnittene Karten. Umschalt + Klick ändert die Auswahl. |
+| Ansicht bewegen | Leertaste halten und ziehen, mittlere Taste ziehen oder H für die Hand. V wechselt zur Auswahl. |
+| Karten bewegen | Ziehen oder Pfeiltasten. Umschalt vergrößert den Schritt. Strg bzw. ⌘ + Z nimmt die Bewegung zurück. |
+| Größe ändern | Acht quadratische Griffe. Umschalt an einer Ecke erhält das Seitenverhältnis. Rechtsklick → „Größe ändern“ für Zahlenwerte. |
+| Verbinden | Einen Punkt auf eine andere Karte ziehen oder Start und Ziel anklicken. Alternativ C, Pfeiltasten und Enter. Escape bricht ab. |
+| Text bearbeiten | Doppelklick, Enter, F2 oder das Stiftsymbol. Escape beendet die Eingabe. Ein Doppelklick auf freie Fläche legt Text an. |
 
 ## Seitenleiste und Schnellaktionen
 
 [Seitenleiste](clickdummy.html#sidebar) · [Kontextmenü](clickdummy.html#menu) · [Persönliche Ansicht](clickdummy.html#customize)
 
-In der Kopfzeile suchen oder über das Plus ein Whiteboard, eine Gruppe oder eine Vorlage anlegen. Ein Pfeil öffnet den Zweig, der Gruppenname die Übersicht. Zum Ändern der Breite den rechten Rand ziehen oder dort die Pfeiltasten verwenden. Doppelklick oder Enter setzt die Breite zurück.
+In der Kopfzeile suchen oder über das Plus ein Whiteboard, eine Gruppe oder eine Vorlage anlegen. Ein Pfeil öffnet den Zweig, der Gruppenname die Übersicht. „Angeheftet“ hat einen festen Platz für zwei Zeilen. Weitere Einträge scrollen in diesem Bereich. Zum Prüfen zwischen „Alle Whiteboards“, „Produkt“ und „Entwicklung“ wechseln. Zum Ändern der Breite den rechten Rand ziehen oder dort die Pfeiltasten verwenden. Doppelklick oder Enter setzt die Breite zurück.
 
 Der Pin oben rechts auf der Kachel wirkt direkt in der aktuellen Ansicht. Stift und Kopiersymbol öffnen Bearbeiten und Duplizieren. Rechtsklick, „…“ oder Umschalt+F10 öffnen dasselbe Menü. Mit den Pfeiltasten navigieren und mit Escape schließen.
 
 „Ansicht anpassen“ steht unten in der Seitenleiste. Integrationen sind im Editor standardmäßig unter „…“ rechts oben erreichbar. Bei offenem Inspektor steht das Menü in der Fußzeile. Dort dauerhaft eingeblendete Integrationen sind direkt anwählbar. Offene Inbox-Rückfragen bleiben sichtbar. Ausgeblendete Werkzeuge stehen unter „…“ in der Zeichenpalette.
 
 ## Vorlagen
+
+[Vorlagengruppen öffnen](clickdummy.html#vorlagengruppen). Pfeiltasten oder die kleinen Pfeile an der Gruppe öffnen und schließen die Zweige. Das Symbol neben „Vorlagengruppen“ schaltet alle Zweige um. Der Gruppenname filtert die Kacheln.
+
+In der [Bibliothek](clickdummy.html#templates) eine Vorlage über den Stern favorisieren. Über das [Ordnersymbol](clickdummy.html#organisieren) eine Vorlagengruppe, eine Kategorie und mehrere Labels zuweisen. Kommas trennen Labels. Ein Klick auf #Team filtert direkt, der zweite hebt den Filter auf. Die Leiste filtert nach Gruppe, die Kopfzeile nach Favoriten, Kategorie und Labels. Mehrere ausgewählte Labels müssen gemeinsam vorkommen.
+
+Die drei Beispieldatensätze behalten Favoriten pro Profil und Bereich im Browser. Neu erstellte Vorlagen und ihre Metadaten gelten wie Boardänderungen nur bis zum Neuladen.
 
 [Entscheidungsbaum](clickdummy.html#layout) direkt erstellen. Auch [Projektstart](clickdummy.html#arbeitsvorlage) öffnet standardmäßig nur das Layout. „Arbeitsablauf hinzufügen“ ist freiwillig. Erst dann folgen Thema, aufklappbare Rollen und die Vorschau. „Zurück“ erhält Name und Gruppe. „Anpassen“ kehrt aus der Vorschau zur Konfiguration zurück.
 
@@ -28,7 +52,7 @@ Zum Vergleich unter „Regel bearbeiten“ den Modus „Automatisch“ einstelle
 
 ## Sessions im Rahmen
 
-[Teambeispiel öffnen](clickdummy.html#sessions). Drei simulierte Sessions arbeiten am Inspektor. Über „Inbox“ die Frage von „Interaktion“ öffnen und beantworten. Wenn eine laufende Session ausgewählt ist, ergänzt der Inspektor im Abstand von einigen Sekunden vorbereitete Beispielausgaben.
+[Teambeispiel öffnen](clickdummy.html#sessions). Drei simulierte Sessions arbeiten am Inspektor. Auf „Interaktion“ rechtsklicken und „Session öffnen“ wählen. Dieselbe Rückfrage ist über „Inbox“ erreichbar. Wenn eine laufende Session ausgewählt ist, ergänzt der Inspektor im Abstand von einigen Sekunden vorbereitete Beispielausgaben.
 
 „Umsetzung“ öffnen, „Aufgabe zuweisen“ wählen und das Ticket als Quelle einstellen. Danach „Abschließen“ und das Ergebnis prüfen. „Abnahme“ ist nun bereit. Über „Ergebnis übergeben“ Empfänger und Text prüfen, die Vorschau bestätigen und die Abnahme separat starten. Über „Sessions“ lässt sich eine weitere Beispielsession einfügen. Die Simulation nutzt keine echten Sessionprozesse, Inbox-Nachrichten oder Workflow-Läufe.
 
@@ -36,7 +60,7 @@ Zum Vergleich unter „Regel bearbeiten“ den Modus „Automatisch“ einstelle
 
 [Gesamtes Epic](clickdummy.html#epic) · [Bibliothek mit Blockern](clickdummy.html#backlog) · [Entwurf aus Karten](clickdummy.html#entwurf)
 
-Die Simulation enthält einen eingebetteten Stand des Epics Whiteboards mit drei Features und 31 Tickets. Sie liest und schreibt zur Laufzeit keine Projektdateien. Ein neuer Direktlink lädt den Ausgangsstand.
+Die Simulation enthält einen eingebetteten Stand des Epics Whiteboards mit drei Features und 37 Tickets. Sie liest und schreibt zur Laufzeit keine Projektdateien. Ein neuer Direktlink lädt den Ausgangsstand.
 
 1. Das Epic öffnen. „…“ → „Backlog“ wählen, ein Feature aufklappen und über „Zum Feature“ auf den Rahmen zoomen. Bestehende Tickets werden beim Einfügen übersprungen.
 2. Eine Ticketkarte öffnen. Titel, Beschreibung, Status oder Blocker ändern. Die Vorschau abbrechen oder übernehmen. „Backlog“ bietet auch „Neues Ticket“.
@@ -45,13 +69,13 @@ Die Simulation enthält einen eingebetteten Stand des Epics Whiteboards mit drei
 
 ## Beziehungen
 
-[Beispiel mit vier Beziehungen öffnen](clickdummy.html#relations). Auf eine Linie oder ihre Beschriftung klicken. Im Inspektor Typ, Richtung, Text, Anschlüsse und Darstellung ändern. Neue Pfeile beginnen ohne Beziehung. Bei einer ausgewählten Karte listet „Details“ die Verbindungen auf.
+[Beispiel mit vier Beziehungen öffnen](clickdummy.html#relations). Auf eine Linie oder ihre Beschriftung klicken und die Iconleiste ausprobieren. Rechtsklick → „Details öffnen“ bietet zusätzlich die einzelnen Anschlüsse und ihre Darstellung. Neue Pfeile beginnen ohne Beziehung. Bei einer ausgewählten Karte listet „Details“ die Verbindungen auf.
 
 Mit ausgewählter Verbindung zu „Agent“ wechseln, „Auftrag vorbereiten“ und „Beziehungen auswerten“ wählen. Beide Endpunkte sind vorausgewählt. Die Simulation nennt direkte Voraussetzungen anhand von „blockiert“ und „hängt ab von“. Sie verändert keine Tickets und fragt keine echten Agenten an.
 
 ## Rahmen
 
-[Release planen mit Unterrahmen öffnen](clickdummy.html#frames). Am Kopf ziehen oder mit dem Pfeil einklappen. „Aktionen …“ öffnet Skalierung, automatische Anordnung, Unterrahmen, Präsentation und Agent. Die gleichen Aktionen stehen im Inspektor unter „Details“. Eine Karte gehört zum Rahmen, wenn sie vollständig darin liegt.
+[Release planen mit Unterrahmen öffnen](clickdummy.html#frames). Am Kopf ziehen oder mit dem Pfeil einklappen. Das Ebenensymbol öffnet Skalierung, automatische Anordnung, Unterrahmen, Präsentation und Agent. Die gleichen Aktionen stehen im Inspektor unter „Details“. Eine Karte gehört zum Rahmen, wenn sie vollständig darin liegt.
 
 In der Präsentation mit den Pfeiltasten zwischen „Release planen“, „Vorbereitung“ und „Rückblick“ wechseln. Escape kehrt zum Board zurück. Beim Agentenauftrag die Auswahl prüfen. Der verbundene Rahmen „Rückblick“ bleibt beim Auftrag für „Release planen“ außen vor.
 
@@ -59,7 +83,7 @@ In der Präsentation mit den Pfeiltasten zwischen „Release planen“, „Vorbe
 
 ## Editor
 
-[Großes Whiteboard öffnen](clickdummy.html#navigation). Auf der freien Fläche ziehen, mit Strg und Mausrad zoomen oder die Knöpfe unten nutzen. „Einpassen“ zeigt auch „Rollout“ und „Feedback“. In der Minimap unten rechts klicken oder ziehen. „Minimap“ in der Fußzeile blendet sie aus und wieder ein.
+[Großes Whiteboard öffnen](clickdummy.html#navigation). Mit der Hand verschieben und mit dem Mausrad zoomen oder die Knöpfe unten nutzen. „Einpassen“ zeigt auch „Rollout“ und „Feedback“. In der Minimap unten rechts klicken oder ziehen. „Minimap“ in der Fußzeile blendet sie aus und wieder ein.
 
 Unter „Gehe zu“ den Ausschnitt als Ansicht speichern. Einen Rahmen suchen und anspringen. Über den Stern ein Lesezeichen setzen, die Karte verschieben und das Lesezeichen erneut öffnen. Die Ansicht bleibt am gespeicherten Ort, das Lesezeichen folgt der Karte. Beide bleiben nur bis zum Neuladen im simulierten Profil.
 
@@ -69,7 +93,7 @@ Die Fläche füllt den Arbeitsbereich. Oben links die Seitenleiste umschalten, r
 
 [Details einer Haftnotiz](clickdummy.html#editor&details) öffnen. Rechts zwischen „Details“ und „Agent“ wechseln. „Auftrag vorbereiten“ übernimmt die Auswahl in den Dialog. Mit Escape den Inspektor schließen. Auf schmalen Fenstern liegt er über der Zeichenfläche.
 
-Über „Verknüpfen“ eine Quelle auswählen. Eine verknüpfte Karte anklicken und eine Änderung simulieren. Unter „Agent“ Karten und Auftrag wählen. Die Vorschau abbrechen oder als Haftnotiz übernehmen.
+Über „Verknüpfen“ eine Quelle auswählen. Eine verknüpfte Karte auswählen und ihre Quelle über das Linksymbol aufrufen. Unter „Agent“ Karten und Auftrag wählen. Die Vorschau abbrechen oder als Haftnotiz übernehmen.
 
 ## Rundgang
 
@@ -95,4 +119,4 @@ Zum Vergleich in [Produkt](clickdummy.html#group=0) ist „Onboarding“ angehef
 
 ## Grenzen der Simulation
 
-Die Zeichenfläche ist begrenzt, Rahmen sind visuell und die Miniaturen vereinfacht. Quellen und ihre Aktualisierung sind Beispiele. Die Agentenvorschau verwendet feste Textregeln. Es wird keine Session gestartet. Der Entwurf liest und schreibt keine Projektdateien. Archiv, eine Gruppe pro Board, unangeheftete Boards nach einem Gruppenwechsel und Vorlagen als unabhängige Kopien sind Vorschläge. Beim Verschieben rückt die Kachel in der Reihenfolge der aktuellen Ansicht an die Zielposition. Die Sortierung gilt innerhalb des jeweiligen Abschnitts.
+Die Miniaturen sind vereinfacht. Die Simulation bearbeitet nur Beispieldaten. Quellen und ihre Aktualisierung sind Beispiele. Die Agentenvorschau verwendet feste Textregeln. Es wird keine Session gestartet. Der Entwurf liest und schreibt keine Projektdateien. Archiv, eine Gruppe pro Board, unangeheftete Boards nach einem Gruppenwechsel und Vorlagen als unabhängige Kopien sind Vorschläge. Beim Verschieben rückt die Kachel in der Reihenfolge der aktuellen Ansicht an die Zielposition. Die Sortierung gilt innerhalb des jeweiligen Abschnitts.

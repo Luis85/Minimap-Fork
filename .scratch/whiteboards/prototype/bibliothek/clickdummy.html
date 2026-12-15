@@ -1690,7 +1690,7 @@ dialog.showcase{position:fixed;inset:0;width:100vw;height:100vh;max-width:none;m
 .wire-group.current .wire{stroke-width:3}
 .wire-group.current .wire-hit{stroke:var(--accent);opacity:.14}
 .pen .wire-hit,.pen .wire-label,.edge .wire-hit,.edge .wire-label,.showcase .wire-hit,.showcase .wire-label{pointer-events:none}
-.edge-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.edge-fields{display:grid;grid-template-columns:1fr;gap:8px}
 .edge-fields label{min-width:0;margin:0}
 .edge-form select,.edge-form input{width:100%;min-width:0}
 .edge-form .endpoint{font-weight:550;overflow-wrap:anywhere}
@@ -1972,6 +1972,12 @@ h2 {
 .side-panel .scope{padding:0 12px 12px}
 .side-panel .scope button{flex:1;justify-content:center;min-width:0;font-size:var(--text-m)}
 .side-panel .scroller{overscroll-behavior:contain}
+.pin-section{display:flow-root}
+.pin-section .side-items{align-content:start;height:62px;padding-bottom:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.pin-section{padding-bottom:12px}
+.pin-section .empty-pins{display:flex;align-items:center;gap:7px;min-height:30px;padding:0 8px;color:var(--muted);font-size:var(--text-s)}
+.pin-section .meta{margin-left:auto;padding-inline:8px;font-variant-numeric:tabular-nums}
+.pin-section .side-row .meta{padding:0}
 .side-panel .section-head{display:flex;align-items:center;margin:4px 8px 4px 0;min-height:28px;gap:2px}
 .side-panel .section-head .side-section{margin:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--text-s)}
 .side-panel .side-items>.side-row{width:100%;text-align:left;justify-content:flex-start;background-color:transparent;border-radius:var(--radius-s);padding:0 8px 0 min(calc(8px + var(--depth)*13px),52%);gap:7px}
@@ -2048,6 +2054,199 @@ article .preview{height:140px;padding:12px 16px 4px}
 .side-panel .folder-title .ui-icon{flex:none}
 .side-panel .folder-title{outline-offset:-2px}
 @media(max-width:850px){#app.wide aside.show{display:flex}}
+/* Whiteboard · Auswahl, Anschlüsse und Textbearbeitung */
+.drawing .wall{cursor:default;user-select:none;outline-offset:-2px}
+.drawing .wall:focus-visible{outline:1px solid var(--line-strong)}
+.wall .node{overflow:visible;cursor:move;touch-action:none}
+.wall .node:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.wall .note[readonly]{pointer-events:none;user-select:none}
+.wall .frame .note[readonly]{pointer-events:auto;cursor:move}
+.wall .node.editing .note{pointer-events:auto;cursor:text;user-select:text;background:var(--inset);outline:2px solid var(--accent);outline-offset:-2px}
+.wall .node.editing{z-index:5}
+.wall .node .handle{cursor:move}
+.wall .node .note{border-radius:var(--radius-s)}
+.wall .node.picked{outline:calc(2px / var(--z)) solid var(--accent);outline-offset:calc(2px / var(--z))}
+.wall .port{position:absolute;z-index:4;display:grid;place-items:center;opacity:0;pointer-events:none;touch-action:none;transform:translate(-50%,-50%) scale(calc(1 / var(--z) / var(--s)));width:26px;height:26px;border-radius:50%;padding:0;background:transparent;cursor:crosshair}
+.port::after{content:'';box-sizing:border-box;width:12px;height:12px;border-radius:50%;background:var(--accent);border:2px solid var(--base)}
+.port[data-side=left]{left:0;top:50%}.port[data-side=right]{left:100%;top:50%}
+.port[data-side=top]{left:50%;top:0}.port[data-side=bottom]{left:50%;top:100%}
+.wall:not(.pen,.hand,.moving,.marquee,.dragging) .node:not(.editing):is(:hover,.picked,.over-port,:focus-within)>.port,.wall.edge .node>.port{opacity:1;pointer-events:auto}
+.wall .port:is(:hover,:focus-visible,.magnet)::after{width:16px;height:16px;background:var(--text);outline:2px solid var(--accent)}
+.wall .node.over-port{outline:2px solid var(--accent);outline-offset:3px}
+.wall .node:has(.port:hover){z-index:3}
+.wall .node.frame:has(.port:hover){z-index:2}
+.wall .node.frame .handle{cursor:move}
+.wall .node.frame .port{pointer-events:none}
+.wall .node.frame.picked>.port{pointer-events:auto}
+.wall .node.frame:not(.editing) .note{pointer-events:auto}
+.wall .node.frame.picked{z-index:auto}
+.wall .node.frame>.port{z-index:5}
+.wall .node .ref,.wall .node .worker-card{border-radius:var(--radius-m)}
+.drawing .wall.hand,.drawing .wall.space-pan{cursor:grab}
+.drawing .wall.moving{cursor:grabbing}
+.wall:is(.hand,.moving,.space-pan) .world *{pointer-events:none!important}
+.wall.marquee{cursor:crosshair}
+.wall .selection-box{position:absolute;pointer-events:none;z-index:10;border:1px solid var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.wall .wire-preview{position:absolute;inset:0;pointer-events:none;z-index:9;width:100%;height:100%;overflow:visible}
+.wall .wire-preview path{stroke:var(--accent);stroke-width:2;fill:none;stroke-dasharray:6 4}
+.wall .wire-preview circle{fill:var(--accent)}
+.wall .node .port:focus-visible{outline-offset:0}
+.wall.tiny .node:not(.picked,.over-port) .port{visibility:hidden}
+.wall.tiny .node.picked>.port{visibility:visible}
+.canvas-bars .props .icon-button{width:28px;height:28px;min-height:28px;padding:4px}
+.canvas-bars .props small.count{display:inline;white-space:nowrap}
+.gesture-list{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}
+.gesture-list dt{color:var(--muted)}
+.gesture-list dd{margin:0}
+.wall .node .handle span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wall .node .handle button{min-width:24px;min-height:24px}
+.wall .node.has-more:not(.editing)::after{content:'…';position:absolute;bottom:2px;right:9px;color:var(--text);background:var(--surface);padding:0 3px;border-radius:4px;pointer-events:none}
+.wall .node.editing .note{user-select:text;overscroll-behavior:contain}
+.wall .node:not(.frame) .note[readonly]{overflow:hidden}
+.edge-form details{border-top:1px solid var(--line);padding:10px 0}
+.edge-form summary{cursor:pointer;color:var(--muted)}
+.edge-form summary:hover{color:var(--text)}
+.edge-form .edge-fields{margin-top:10px}
+.wall .wire-group:focus-visible .wire{stroke:var(--accent);stroke-width:4}
+.wall .wire-group:focus-visible{outline:none}
+.statusbar .zoom .active{color:var(--text)}
+.canvas-feedback{position:absolute;bottom:14px;left:14px;z-index:3;max-width:60%;padding:5px 10px;border-radius:var(--radius-m);border:1px solid var(--line);font-size:var(--text-s);background:var(--surface)}
+.canvas-feedback:empty{display:none}
+.wall .selection-box.crossing{border-style:dashed;border-width:2px}
+.selection-mode{position:absolute;z-index:11;padding:3px 8px;border:1px solid var(--line-strong);background:var(--surface);border-radius:var(--radius-s);font-size:12px;pointer-events:none}
+.wall:not(.tiny) .frame-index{display:none}
+.wall.tiny .world .node>*{visibility:hidden}
+.wall.tiny .world .wire-label{visibility:hidden}
+.wall.tiny .node:not(.frame){background:var(--hover)}
+.wall.tiny .node:not(.frame) .port{visibility:hidden}
+.frame-index{display:grid;position:absolute;right:12px;top:104px;gap:3px;max-width:min(240px,49%);max-height:calc(100% - 255px);overflow:auto;background:var(--sidebar);padding:5px;border:1px solid var(--line);border-radius:var(--radius-m);z-index:7}
+.frame-index:empty{display:none}
+.frame-index button{font-size:12px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-height:28px}
+.wall.tiny .node{cursor:zoom-in}
+.wall .node .note[readonly]{cursor:move}
+.wall .node.editing .note{font-size:max(var(--text-m),calc(13px / var(--z) / var(--s)))}
+.wall.multi .node.picked:not(:hover) .port{opacity:0;pointer-events:none}
+.wall.marquee .node .port{visibility:hidden}
+.drawing:has(.wall.marquee) .context{display:none}
+.wall .node .note:focus-visible{outline-offset:-2px}
+.wall .node .handle button:focus-visible{outline-offset:-2px}
+.wall .node .handle{min-height:26px}
+.wall .node:not(.frame) .handle{border-radius:var(--radius-m) var(--radius-m) 0 0}
+.wall.tiny .world .wire-hit{pointer-events:none}
+.wall.tiny .node .port{display:none}
+.wall .node:not(.frame) .handle button{transform:scale(clamp(1,calc(1 / var(--z) / var(--s)),1.6));transform-origin:top right}
+.wall .node .handle{padding-right:3px}
+.wall .node .note{overflow-wrap:anywhere}
+.wall .node.picked .note:read-only{color:var(--text)}
+.wall .node .port:focus-visible::after{border-color:var(--accent)}
+.wall .node.editing{outline-offset:3px}
+.selection-mode{white-space:nowrap;line-height:18px}
+.tpl-filter .active .ui-icon{color:var(--accent)}
+.tpl-filter button[aria-pressed=true]:hover{background:var(--selected)}
+.tag-suggestions .tag,.tpl-filter .tag{min-height:28px}
+.wall .node.editing .port{display:none}
+.wall .node[aria-current=true] .handle{color:var(--text)}
+.canvas-bars .tools.props{max-width:100%}
+.wall .node:focus-visible .handle{color:var(--text)}
+.wall .node.has-more:not(.editing) .note{padding-bottom:10px}
+.jobs .edge-form details[open] summary{color:var(--text)}
+.wall .frame-index button:focus-visible{outline-offset:-2px}
+.tpl-filter select{min-width:0}
+
+.tpl-filter,.tag-suggestions,.tag-line{display:flex;align-items:center;gap:6px;max-width:100%;flex-wrap:wrap}
+.tpl-filter{margin-top:5px}
+.tpl-filter select{max-width:100%}
+.tpl-filter .active{background:var(--selected);color:var(--text);border-color:var(--line-accent)}
+.tpl-filter .active path,.card-pin[aria-pressed=true] path{fill:currentColor}
+.tag-line{height:28px;margin:0 9px 7px;flex-wrap:nowrap;gap:4px;overflow:hidden}
+.tag{min-width:0;max-width:100%;padding:3px 4px;min-height:24px;line-height:18px;border:0;background:transparent;color:var(--muted);font-size:var(--text-s);font-weight:400;border-radius:var(--radius-s);text-overflow:ellipsis;overflow:hidden;white-space:nowrap;outline-offset:-2px}
+.tag::before{content:'#';color:var(--hidden);margin-right:1px}
+.tag:is(:hover,:focus-visible){color:var(--text);background:var(--hover)}
+.tag[aria-pressed=true],.tpl-filter .tag{color:var(--accent);font-weight:550}
+.tag[aria-pressed=true]::before,.tpl-filter .tag::before{color:inherit}
+.tag-suggestions{gap:2px 6px}
+.tag-suggestions .tag[aria-pressed=true]::after{content:' ✓'}
+.tag-line .remaining{font-size:var(--text-s);padding:2px 4px;color:var(--muted);flex:none}
+article.has-tags .card-buttons{top:152px;bottom:auto}
+article.has-tags .card-name{margin:14px 98px 0 12px}
+article.has-tags .card-meta{margin:4px 12px 0;line-height:18px}
+.tag-line:empty{height:6px}
+.tag-line .tag{flex:0 1 auto}
+.tpl-filter [data-a="filterTags"]{background:transparent;border-color:transparent;color:var(--muted)}
+.tpl-filter [data-a="filterTags"]:is(:hover,:focus-visible,.active){background:var(--hover);color:var(--text)}
+[data-a^="star:"][aria-pressed=true]{color:var(--text)}
+.new-folder[hidden]{display:none}
+.canvas-bars .quick-bar{position:absolute;display:flex;align-items:center;gap:2px;background:var(--surface);padding:4px;border:1px solid var(--line-strong);border-radius:var(--radius-m);pointer-events:auto;max-width:calc(100% - 52px);overflow:auto;scrollbar-width:thin}
+.quick-bar[hidden],.drawing:has(.wall:is(.moving,.dragging,.marquee)) .quick-bar{display:none}
+.canvas-bars .quick-bar button{display:inline-flex;align-items:center;justify-content:center;flex:none;width:30px;height:30px;min-height:30px;padding:0;color:var(--text);outline-offset:-2px}
+.quick-bar button:hover,.quick-bar button[aria-expanded=true]{background:var(--hover)}
+.quick-bar button[aria-pressed=true]{color:var(--accent)}
+.quick-bar .shape-outline{width:18px;height:16px}
+.quick-bar .shape-outline path{fill:none;stroke:currentColor}
+.drawing:has(.wall.place) .quick-bar,body:has(.shapes-menu) .quick-bar{display:none}
+.wall.dragging .node.picked:not(.frame){z-index:6}
+.wall .node.shape .note:read-only{color:inherit}
+.wall .node.shape.editing{z-index:8}
+.drawing:has(.wall.moving) .quick-bar{visibility:hidden}
+.wall .node.shape .note{font-weight:500}
+.quick-bar small{padding:0 6px;white-space:nowrap}
+.quick-divider{width:1px;height:17px;background:var(--line-strong);flex:none;margin:0 2px}
+.ink-dot{width:15px;height:15px;display:inline-block;background:var(--ink);border:1px solid var(--text);border-radius:50%}
+.guide{position:absolute;pointer-events:none;z-index:7;background:var(--stage-orchid)}
+.guide.vertical{inset:0 auto 0 0;width:1px}
+.guide.horizontal{inset:0 0 auto 0;height:1px}
+.context-menu.shapes-menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;width:232px;padding:6px;max-height:calc(100vh - 12px)}
+.shapes-menu button[role=menuitem]{flex-direction:column;justify-content:center;gap:5px;font-size:12px;padding:8px 3px;cursor:grab;touch-action:none;user-select:none;outline-offset:-2px}
+.shapes-menu .shape-outline{width:50px;height:29px;overflow:visible}
+.shape-outline path{fill:var(--surface);stroke:var(--ink,var(--muted));stroke-width:1.35}
+.shapes-menu button:hover .shape-outline path,.shapes-menu button:focus-visible .shape-outline path{stroke:var(--accent);fill:var(--selected)}
+.node.shape{border:0;background:transparent;padding:0 19px;justify-content:center;align-items:center;border-radius:0}
+.node.shape .shape-outline{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.node.shape .note{position:relative;flex:none;min-height:32px;height:auto;field-sizing:content;max-height:64px;text-align:center;padding:5px 0}
+.node.shape.diamond .note{max-width:112px;max-height:48px}
+.node.shape .handle{display:none}
+.node.shape:not(.editing) .note:placeholder-shown::placeholder{color:transparent}
+.node.shape.editing .note{max-height:94px;padding:5px}
+.shape-ghost{position:absolute;width:188px;height:108px;transform-origin:top left;pointer-events:none;opacity:.8;z-index:5;--ink:var(--accent)}
+.wall.place,.wall.place .node{cursor:crosshair}
+.wall.place .node>*{pointer-events:none!important}
+.wall.place .node .port{visibility:hidden}
+.statusbar [data-a=snapSettings]{display:flex;align-items:center;gap:5px}
+.statusbar [data-a=snapSettings] svg{width:16px}
+.statusbar [data-a=snapSettings][aria-pressed=true]{color:var(--accent)}
+.context-menu .selected-option{background:var(--selected)}
+.context-menu .selected-option::after{content:'✓';margin-left:auto}
+@media(max-width:850px){.statusbar [data-a=snapSettings] span{display:none}.canvas-bars .quick-bar button{width:28px;height:28px}}
+.node .resize-point{display:none;position:absolute;z-index:5;height:24px;width:24px;padding:0;align-items:center;justify-content:center;transform:translate(-50%,-50%) scale(calc(1 / var(--z) / var(--s)));background:none;touch-action:none}
+.node .resize-point:after{content:'';width:8px;height:8px;box-sizing:border-box;border:1px solid var(--accent);border-radius:2px;background:var(--base)}
+.node .resize-point:hover:after,.node .resize-point:focus-visible:after{background:var(--accent);width:10px;height:10px}
+.wall:not(.tiny,.multi,.hand,.edge,.pen,.place,.moving,.marquee,.dragging) .node.picked:not(.editing,.folded)>.resize-point{display:flex;pointer-events:auto}
+.wall .node.picked:not(.frame){z-index:3}
+.wall .node.picked .handle [data-a^="detail:"]{visibility:hidden}
+.node .resize-point[data-resize=nw]{left:0;top:0;cursor:nwse-resize}
+.node .resize-point[data-resize=ne]{left:100%;top:0;cursor:nesw-resize}
+.node .resize-point[data-resize=sw]{left:0;top:100%;cursor:nesw-resize}
+.node .resize-point[data-resize=se]{left:100%;top:100%;cursor:nwse-resize}
+.node .resize-point[data-resize=n]{left:50%;top:0;cursor:ns-resize}
+.node .resize-point[data-resize=s]{left:50%;top:100%;cursor:ns-resize}
+.node .resize-point[data-resize=w]{left:0;top:50%;cursor:ew-resize}
+.node .resize-point[data-resize=e]{left:100%;top:50%;cursor:ew-resize}
+.wall:not(.edge,.wiring) .node.picked:not(.folded)>.port{transform:translate(-50%,-50%) scale(calc(1 / var(--z) / var(--s))) translate(var(--px,0px),var(--py,0px))}
+.port[data-side=left]{--px:-24px}
+.port[data-side=right]{--px:24px}
+.port[data-side=top]{--py:-24px}
+.port[data-side=bottom]{--py:24px}
+.wall:not(.edge,.wiring) .node.picked .port.occupied:is([data-side=left],[data-side=right]){--py:19px}
+.wall:not(.edge,.wiring) .node.picked .port.occupied:is([data-side=top],[data-side=bottom]){--px:19px}
+.wall.resizing .port,.wall.wiring .resize-point,.wall.resizing .resize-point{visibility:hidden}
+.wall.resizing .node{pointer-events:none}
+.drawing:has(.wall:is(.resizing,.wiring)) .quick-bar{display:none}
+.shape-outline{height:100%;width:100%}
+.node.shape .note{max-height:70%}
+.node.shape.diamond .note{max-width:60%;max-height:50%}
+.resize-readout{position:absolute;z-index:12;pointer-events:none;padding:3px 8px;background:var(--surface);border:1px solid var(--line-strong);color:var(--text);border-radius:var(--radius-s);font-size:12px;font-variant-numeric:tabular-nums}
+.dimensions{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.dimensions input{width:100%}
 </style>
 <div id="app"></div><dialog class="modal-dialog"></dialog>
 <script>
@@ -2122,6 +2321,14 @@ function picker() {
 }
 /* Symbole aus components/ui/AppIcon.vue und die zusätzlichen Whiteboard-Aktionen. */
 const uiIcons = {
+  typeText: 'M4 6V3h12v3M10 3v14M6 17h8',
+  typeSticky: 'M3 3h14v10l-4 4H3z M12 17v-5h5',
+  typeShape: 'M2 3h10v5H8v5H2z M13 8a5 5 0 1 1-5 5 5 5 0 0 1 5-5',
+  connect: 'M3 17L17 3M8 3h9v9',
+  relation: 'M3 6h14m-4-4 4 4-4 4M17 14H3m4-4-4 4 4 4',
+  curve: 'M2 15C13 15 7 5 18 5M14 2l4 3-4 3',
+  magnet: 'M3 3h4v8a3 3 0 0 0 6 0V3h4v8a7 7 0 0 1-14 0zM3 7h4m6 0h4',
+  star: 'M10 2.5l2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.6-4.8 2.6.9-5.4-3.9-3.8 5.4-.8Z',
   folder: 'M2.5 15.5v-10a1 1 0 0 1 1-1h4l2 2h7a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1Z',
   history: 'M3 10a7 7 0 1 1 1.1 3.8M3 5.5V10h4.5M10 6v4l2.5 1.5',
   archive: 'M3 4h14v4H3zM4.5 8v7.5a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V8m-7 3h3',
@@ -2607,7 +2814,7 @@ function selectWorker(b, key) {
   v.edge = null
   v.mode = ''
   v.source = null
-  S.panel = 'agent'
+  if (S.panel) S.panel = 'agent'
   dlg.close()
   refresh(b, i)
   const transcript = $('.transcript')
@@ -2692,7 +2899,7 @@ function crewAction(a, key) {
   const state = workerState(b, node)
   if (a === 'worker') return selectWorker(b, key)
   if (a === 'dependencies') {
-    S.panel = 'details'
+    if (S.panel) S.panel = 'details'
     return refresh(b)
   }
   if (a === 'assign') {
@@ -2879,6 +3086,8 @@ function seed(mode = '') {
     panel: false,
     wide: false,
     crew: demoCrew(),
+    folders: ['Planung', 'Zusammenarbeit'],
+    templateState: null,
     tracker: null,
     navigation: {},
     editor: null,
@@ -2962,6 +3171,9 @@ function seed(mode = '') {
       }))
     })
   }
+  Object.assign(S.items[6], { folder: 0, category: 'Analyse', tags: ['Entscheidung', 'Team'] })
+  Object.assign(S.items[7], { folder: 0, category: 'Planung', tags: ['Woche', 'Zeit'] })
+  Object.assign(S.items[8], { folder: 1, category: 'Planung', tags: ['Team', 'Kick-off'] })
   if (S.space === 'personal' && profile === 'Alex' && !mode) {
     S.items = []
     S.groups = []
@@ -3071,6 +3283,494 @@ function changeGroup(x, group) {
   }
   x.group = group
 }
+function templateState() {
+  return (S.templateState ??= { group: 'all', category: '', tags: [], star: false })
+}
+function templateStars() {
+  const key = 'wb.stars.' + profile + '.' + S.space
+  if (!S.stars) S.stars = {}
+  if (!S.stars[key]) {
+    let data
+    try {
+      data = JSON.parse(localStorage.getItem(key))
+    } catch {}
+    S.stars[key] = new Set(Array.isArray(data) ? data : [])
+  }
+  return S.stars[key]
+}
+function starred(t) {
+  return templateStars().has(t.id)
+}
+function storeStars() {
+  const saved = [...templateStars()].filter((id) => id <= 9 && find(id)?.tpl)
+  localStorage.setItem('wb.stars.' + profile + '.' + S.space, JSON.stringify(saved))
+}
+function uniqueWords(values) {
+  const words = new Map()
+  for (const raw of values) {
+    const value = raw?.trim().replace(/^#+/, '').trim()
+    if (value && !words.has(value.toLowerCase())) words.set(value.toLowerCase(), value)
+  }
+  return [...words.values()]
+}
+function templateValues(kind) {
+  return uniqueWords(list('tpl').flatMap((t) => t[kind] || [])).sort((a, b) =>
+    a.localeCompare(b, 'de'),
+  )
+}
+function templateOpen() {
+  const key = 'wb.templateTree.' + profile + '.' + S.space
+  S.openFolders ??= {}
+  if (!S.openFolders[key]) {
+    let ids
+    try {
+      ids = JSON.parse(localStorage.getItem(key))
+    } catch {}
+    S.openFolders[key] = new Set(Array.isArray(ids) ? ids : [])
+  }
+  return S.openFolders[key]
+}
+function rememberTemplates() {
+  localStorage.setItem(
+    'wb.templateTree.' + profile + '.' + S.space,
+    JSON.stringify([...templateOpen()].filter((id) => ['0', '1', 'none'].includes(id))),
+  )
+}
+function templateBranches() {
+  const items = list('tpl')
+  return [
+    ...S.folders
+      .map((name, i) => ({ id: String(i), name, items: items.filter((t) => t.folder === i) }))
+      .filter((g) => g.name),
+    { id: 'none', name: 'Ohne Gruppe', items: items.filter((t) => !S.folders[t.folder]) },
+  ]
+}
+function folderRow({
+  label,
+  depth = 0,
+  expanded,
+  open,
+  count,
+  selected,
+  toggle,
+  action,
+  title,
+  menu,
+}) {
+  return (
+    '<div class="folder-row' +
+    (selected ? ' current' : '') +
+    '" style="--level:' +
+    Math.min(depth, 6) +
+    '">' +
+    (expanded
+      ? symbolButton(
+          open ? 'down' : 'right',
+          label + (open ? ' einklappen' : ' ausklappen'),
+          toggle,
+          'aria-expanded="' + open + '"',
+          'twisty',
+        )
+      : '<span class="spacer"></span>') +
+    btn(
+      icon('folder') +
+        '<span class="title">' +
+        esc(label) +
+        '</span>' +
+        (enabled('counts') ? '<span class="meta">' + count + '</span>' : ''),
+      action,
+      'folder-title',
+      'title="' + esc(title || label) + '" ' + (selected ? 'aria-current="page"' : ''),
+    ) +
+    (menu
+      ? symbolButton(
+          'more',
+          'Aktionen für ' + label,
+          menu,
+          menu.startsWith('folderMenu') ? 'aria-haspopup="menu"' : '',
+          'folder-more',
+        )
+      : '') +
+    '</div>'
+  )
+}
+function templateGroups() {
+  const state = templateState(),
+    opened = templateOpen(),
+    groups = templateBranches()
+  const any = groups.some((g) => g.items.length && opened.has(g.id))
+  const rows = groups
+    .map(({ id, name, items }) => {
+      const open = opened.has(id)
+      const row = folderRow({
+        label: name,
+        expanded: items.length,
+        open,
+        count: items.length,
+        selected: state.group === id && !S.open,
+        toggle: 'tplToggle:' + id,
+        action: 'tplGroup:' + id,
+        menu: id === 'none' ? '' : 'tplFolder:' + id,
+      })
+      return (
+        row +
+        (open
+          ? items
+              .sort((a, b) => Number(starred(b)) - Number(starred(a)))
+              .map((t) =>
+                sideEntry(
+                  t.name,
+                  'open:' + t.id,
+                  starred(t) ? 'star' : 'layers',
+                  S.open === t.id,
+                  '',
+                  2,
+                ),
+              )
+              .join('')
+          : '')
+      )
+    })
+    .join('')
+  return section(
+    'Vorlagengruppen',
+    sideEntry(
+      'Alle Gruppen',
+      'tplGroup:all',
+      'layers',
+      state.group === 'all' && !S.open,
+      list('tpl').length,
+    ) + rows,
+    symbolButton(
+      any ? 'collapseAll' : 'down',
+      any ? 'Alle Vorlagengruppen zuklappen' : 'Alle Vorlagengruppen aufklappen',
+      'tplFold',
+      'aria-expanded="' + any + '"' + (groups.some((g) => g.items.length) ? '' : ' disabled'),
+    ) + symbolButton('plus', 'Neue Vorlagengruppe', 'tplFolder'),
+  )
+}
+function templateHeader() {
+  const state = templateState()
+  const cats = templateValues('category'),
+    tags = templateValues('tags')
+  return (
+    '<div class="tpl-filter">' +
+    btn(
+      icon('star') + 'Favoriten',
+      'onlyStars',
+      'button ' + (state.star ? 'active' : ''),
+      'aria-pressed="' + state.star + '"',
+    ) +
+    '<select aria-label="Kategorie" id="categoryFilter"><option value="">Alle Kategorien</option>' +
+    cats
+      .map(
+        (c) => '<option ' + (state.category === c ? 'selected' : '') + '>' + esc(c) + '</option>',
+      )
+      .join('') +
+    '</select>' +
+    btn(
+      icon('filter') + 'Labels' + (state.tags.length ? ' · ' + state.tags.length : ''),
+      'filterTags',
+      'button ' + (state.tags.length ? 'active' : ''),
+      tags.length ? '' : 'disabled',
+    ) +
+    (state.group !== 'all' || state.category || state.tags.length || state.star || S.query
+      ? btn('Zurücksetzen', 'resetTemplates', 'button quiet')
+      : '') +
+    '</div>' +
+    (state.tags.length
+      ? '<div class="tpl-filter">' +
+        state.tags.map((t, i) => btn(esc(t) + ' ×', 'untag:' + i, 'tag')).join('') +
+        '</div>'
+      : '')
+  )
+}
+function templateGallery() {
+  const state = templateState(),
+    q = S.query.trim().toLowerCase()
+  const folder = state.group === 'none' ? 'Ohne Gruppe' : S.folders[state.group]
+  const emptyFolder =
+    folder &&
+    !list('tpl').some((t) =>
+      state.group === 'none' ? !S.folders[t.folder] : String(t.folder) === state.group,
+    )
+  const items = list('tpl').filter(
+    (t) =>
+      (!state.star || starred(t)) &&
+      (!state.category || t.category === state.category) &&
+      state.tags.every((tag) => t.tags?.includes(tag)) &&
+      [t.name, S.folders[t.folder], t.category, ...(t.tags || [])].some((value) =>
+        value?.toLowerCase().includes(q),
+      ),
+  )
+  const groups = S.folders
+    .flatMap((name, i) => (name ? [{ id: String(i), name }] : []))
+    .concat({ id: 'none', name: 'Ohne Gruppe' })
+  return (
+    groups
+      .filter((g) => state.group === 'all' || state.group === g.id)
+      .map((g) => {
+        const children = items
+          .filter((t) => (g.id === 'none' ? !S.folders[t.folder] : String(t.folder) === g.id))
+          .sort((a, b) => Number(starred(b)) - Number(starred(a)))
+        if (!children.length) return ''
+        return (
+          '<h3 class="gallery-head">' +
+          icon('folder') +
+          esc(g.name) +
+          ' · ' +
+          children.length +
+          '</h3><div class="grid">' +
+          children.map(tile).join('') +
+          '</div>'
+        )
+      })
+      .join('') ||
+    '<div class="empty"><p>' +
+      (emptyFolder
+        ? 'Keine Vorlagen in „' + esc(folder) + '“'
+        : !list('tpl').length
+          ? 'Noch keine Vorlagen'
+          : state.star && !list('tpl').some(starred)
+            ? 'Noch keine Favoriten'
+            : 'Keine passenden Vorlagen') +
+      '</p>' +
+      (list('tpl').length ? btn('Alle Vorlagen anzeigen', 'resetTemplates', 'button quiet') : '') +
+      '</div>'
+  )
+}
+function templateFields(t) {
+  const state = templateState()
+  const group = t ? t.folder : state.group
+  const cats = templateValues('category'),
+    tags = templateValues('tags')
+  return (
+    '<label>Vorlagengruppe<select name="folder"><option value="-1">Ohne Gruppe</option>' +
+    S.folders
+      .map((g, i) =>
+        g
+          ? '<option value="' +
+            i +
+            '" ' +
+            (i == group ? 'selected' : '') +
+            '>' +
+            esc(g) +
+            '</option>'
+          : '',
+      )
+      .join('') +
+    '<option value="create">＋ Neue Gruppe …</option></select></label>' +
+    '<label class="new-folder" hidden>Gruppenname<input name="folderName" maxlength="60"></label>' +
+    '<label>Kategorie<input name="category" list="tplCategories" maxlength="60" value="' +
+    esc(t?.category || '') +
+    '"></label><datalist id="tplCategories">' +
+    cats.map((c) => '<option value="' + esc(c) + '"></option>').join('') +
+    '</datalist>' +
+    '<label>Labels<input name="tags" placeholder="Mit Komma trennen" value="' +
+    esc((t?.tags || []).join(', ')) +
+    '"></label>' +
+    '<div class="tag-suggestions">' +
+    tags
+      .map((tag, i) =>
+        btn(
+          esc(tag),
+          'suggest:' + i,
+          'tag',
+          'type="button" aria-pressed="' + !!t?.tags?.includes(tag) + '"',
+        ),
+      )
+      .join('') +
+    '</div>'
+  )
+}
+function prepareTemplateFields() {
+  const form = dlg.querySelector('form'),
+    folder = form.elements.folder
+  folder.onchange = () => {
+    const create = folder.value === 'create'
+    $('.new-folder').hidden = !create
+    form.elements.folderName.required = create
+    if (create) form.elements.folderName.focus()
+  }
+  const tags = form.elements.tags
+  const suggestions = [...dlg.querySelectorAll('.tag-suggestions button')]
+  const selected = () => uniqueWords(tags.value.split(','))
+  const update = () =>
+    suggestions.forEach((button) =>
+      button.setAttribute(
+        'aria-pressed',
+        selected().some((t) => t.toLowerCase() === button.textContent.toLowerCase()),
+      ),
+    )
+  tags.oninput = update
+  suggestions.forEach(
+    (button) =>
+      (button.onclick = (e) => {
+        e.preventDefault()
+        e.stopPropagation()
+        const items = selected(),
+          tag = button.textContent
+        tags.value = (
+          items.some((t) => t.toLowerCase() === tag.toLowerCase())
+            ? items.filter((t) => t.toLowerCase() !== tag.toLowerCase())
+            : [...items, tag]
+        ).join(', ')
+        update()
+      }),
+  )
+}
+function organizeTemplate(t) {
+  modal(
+    'Vorlage organisieren',
+    '<p class="cut">' + esc(t.name) + '</p>' + templateFields(t),
+    'Speichern',
+    (f) => {
+      const folder = f.get('folder')
+      if (folder === 'create') {
+        const name = f.get('folderName').trim()
+        if (!name || S.folders.some((g) => g?.toLowerCase() === name.toLowerCase()))
+          return fieldError('folderName', 'Einen neuen Gruppennamen eingeben.')
+        t.folder = S.folders.push(name) - 1
+      } else t.folder = +folder
+      const known = (values) => (text) =>
+        values.find((v) => v.toLowerCase() === text.toLowerCase()) || text
+      t.category = known(templateValues('category'))(f.get('category').trim())
+      t.tags = uniqueWords(f.get('tags').split(',')).map(known(templateValues('tags')))
+      S.templateState = null
+      S.query = ''
+      done('Vorlage organisieren · ' + t.name)
+    },
+  )
+  prepareTemplateFields()
+}
+function fieldError(name, message) {
+  const input = dlg.querySelector('[name="' + name + '"]')
+  input.setCustomValidity(message)
+  input.reportValidity()
+  input.oninput = () => input.setCustomValidity('')
+}
+function templateAction(action, id) {
+  const state = templateState(),
+    t = find(id)
+  if (action === 'tagFilter') {
+    const [item, index] = id.split('.')
+    const label = find(item).tags[index]
+    state.tags = state.tags.includes(label)
+      ? state.tags.filter((t) => t !== label)
+      : [...state.tags, label]
+    render()
+    const match = $('[data-a="tagFilter:' + id + '"]')
+    match?.focus({ preventScroll: true })
+    match?.scrollIntoView({ block: 'nearest' })
+    return
+  }
+  if (action === 'tplToggle' || action === 'tplFold') {
+    const opened = templateOpen()
+    if (action === 'tplToggle') {
+      if (opened.has(id)) opened.delete(id)
+      else opened.add(id)
+    } else {
+      const branches = templateBranches().filter((g) => g.items.length)
+      if (branches.some((g) => opened.has(g.id))) opened.clear()
+      else branches.forEach((g) => opened.add(g.id))
+    }
+    rememberTemplates()
+    const scroll = $('aside .scroller')
+    const y = scroll.scrollTop
+    scroll.innerHTML = sideContents()
+    scroll.scrollTop = y
+    scroll
+      .querySelector('[data-a="' + (action === 'tplToggle' ? action + ':' + id : action) + '"]')
+      ?.focus({ preventScroll: true })
+    return
+  }
+  if (action === 'star') {
+    const stars = templateStars()
+    if (starred(t)) stars.delete(t.id)
+    else stars.add(t.id)
+    storeStars()
+    render()
+    const button = $('[data-a="star:' + id + '"]') || $('[data-a="onlyStars"]')
+    button?.focus({ preventScroll: true })
+    button?.scrollIntoView({ block: 'nearest' })
+    return
+  }
+  if (action === 'organize') return organizeTemplate(t)
+  if (action === 'tplFolder') {
+    const editing = id != null
+    return modal(
+      editing ? 'Vorlagengruppe bearbeiten' : 'Neue Vorlagengruppe',
+      input(editing ? S.folders[id] : '') +
+        (editing ? actionButton('Gruppe auflösen', 'removeFolder:' + id) : ''),
+      editing ? 'Speichern' : 'Erstellen',
+      (f) => {
+        const name = f.get('name').trim()
+        if (S.folders.some((g, i) => i != id && g?.toLowerCase() === name.toLowerCase()))
+          return invalid()
+        if (editing) S.folders[id] = name
+        else {
+          state.group = String(S.folders.push(name) - 1)
+          S.open = 0
+          S.drawer = false
+        }
+        done('Vorlagengruppe · ' + name)
+      },
+    )
+  }
+  if (action === 'removeFolder')
+    return modal(
+      '„' + S.folders[id] + '“ auflösen?',
+      '<p>Die Vorlagen wechseln zu „Ohne Gruppe“.</p>',
+      'Auflösen',
+      () => {
+        S.folders[id] = null
+        list('tpl').forEach((item) => {
+          if (item.folder == id) item.folder = -1
+        })
+        state.group = 'all'
+        done('Vorlagengruppe auflösen')
+      },
+    )
+  if (action === 'filterTags') {
+    return modal(
+      'Nach Labels filtern',
+      templateValues('tags')
+        .map(
+          (tag) =>
+            '<label class="choice"><input name="filter" type="checkbox" value="' +
+            esc(tag) +
+            '" ' +
+            (state.tags.includes(tag) ? 'checked' : '') +
+            '>' +
+            esc(tag) +
+            '</label>',
+        )
+        .join(''),
+      'Anwenden',
+      (f) => {
+        state.tags = f.getAll('filter')
+        dlg.close()
+        render()
+      },
+    )
+  }
+  if (action === 'tplGroup') {
+    if (id !== 'all') {
+      templateOpen().add(id)
+      rememberTemplates()
+    }
+    state.group = id
+    S.drawer = false
+    S.open = 0
+  }
+  if (action === 'onlyStars') state.star = !state.star
+  if (action === 'untag') state.tags.splice(+id, 1)
+  if (action === 'resetTemplates') {
+    S.templateState = null
+    S.query = ''
+  }
+  render()
+}
 function visible() {
   const order = S.orders.get(S.group) ?? []
   const rank = new Map(order.map((id, i) => [id, i]))
@@ -3175,25 +3875,33 @@ function preview(x) {
 function tile(x) {
   const id = x.id
   const detail = x.tpl
-    ? x.notes.length + ' Karten' + (x.work ? ' · Arbeitsablauf optional' : '')
+    ? (x.category || 'Ohne Kategorie') + (x.work ? ' · Ablauf optional' : '')
     : x.missing
       ? 'Datei fehlt'
       : groupName(x.group) || 'Ohne Gruppe'
   const regular = !x.tpl && !x.arch && !x.missing
-  const pin = regular
+  const pin = x.tpl
     ? symbolButton(
-        'pin',
-        pinned(x) ? 'Loslösen' : 'Anheften',
-        'pin:' + id,
-        'aria-pressed="' + pinned(x) + '"',
+        'star',
+        starred(x) ? 'Aus Favoriten entfernen' : 'Favorisieren',
+        'star:' + id,
+        'aria-pressed="' + starred(x) + '"',
         'card-pin',
       )
-    : ''
+    : regular
+      ? symbolButton(
+          'pin',
+          pinned(x) ? 'Loslösen' : 'Anheften',
+          'pin:' + id,
+          'aria-pressed="' + pinned(x) + '"',
+          'card-pin',
+        )
+      : ''
   const quick = x.arch
     ? symbolButton('restore', 'Wiederherstellen', 'archive:' + id)
     : x.tpl
       ? symbolButton('plus', 'Verwenden', 'new:' + id) +
-        symbolButton('rename', 'Umbenennen', 'edit:' + id)
+        symbolButton('folder', 'Vorlage organisieren', 'organize:' + id)
       : x.missing
         ? ''
         : (enabled('quickEdit')
@@ -3201,7 +3909,9 @@ function tile(x) {
             : '') +
           (enabled('quickCopy') ? symbolButton('duplicate', 'Duplizieren', 'clone:' + id) : '')
   return (
-    '<article draggable="' +
+    '<article class="' +
+    (x.tpl ? 'has-tags' : '') +
+    '" draggable="' +
     regular +
     '" data-id="' +
     id +
@@ -3218,6 +3928,35 @@ function tile(x) {
       'title="' + esc(x.name) + '" aria-label="' + esc(x.name + ' · ' + detail) + '"',
     ) +
     pin +
+    (x.tpl
+      ? '<div class="tag-line" title="' +
+        esc((x.tags || []).join(', ')) +
+        '">' +
+        (x.tags || [])
+          .slice(0, 2)
+          .map((t, i) =>
+            btn(
+              esc(t),
+              'tagFilter:' + id + '.' + i,
+              'tag',
+              'aria-pressed="' +
+                templateState().tags.includes(t) +
+                '" title="Nach ' +
+                esc(t) +
+                ' filtern"',
+            ),
+          )
+          .join('') +
+        ((x.tags || []).length > 2
+          ? btn(
+              '+' + (x.tags.length - 2),
+              'organize:' + id,
+              'remaining',
+              'aria-label="Alle Labels anzeigen"',
+            )
+          : '') +
+        '</div>'
+      : '') +
     '<div class="card-buttons">' +
     quick +
     symbolButton(
@@ -3249,6 +3988,8 @@ function cardEntries(x) {
     return [
       item('plus', 'Verwenden', 'new'),
       item('canvas', 'Vorlage öffnen', 'open'),
+      item('star', starred(x) ? 'Aus Favoriten entfernen' : 'Favorisieren', 'star'),
+      item('folder', 'Organisieren …', 'organize'),
       item('rename', 'Umbenennen …', 'edit'),
       null,
       item(
@@ -3279,6 +4020,7 @@ function cardEntries(x) {
 function closeMenu(focus = false) {
   const el = $('.context-menu')
   if (!el) return
+  if (el.classList.contains('shapes-menu')) clearPreview()
   el.remove()
   S.anchor?.setAttribute('aria-expanded', 'false')
   if (focus) S.anchor?.focus({ preventScroll: true })
@@ -3383,7 +4125,11 @@ document.addEventListener(
   true,
 )
 function extras(b) {
-  const menu = []
+  const menu = [
+    menuEntry('panel', 'Details öffnen', 'inspect:details'),
+    menuEntry('magnet', 'Ausrichten …', 'snapSettings'),
+    null,
+  ]
   if (!b.tpl && S.space === 'project') {
     for (const [id, glyph] of [
       ['backlog', 'board'],
@@ -3417,7 +4163,35 @@ function anchored(action, anchor) {
     showCardMenu(anchor.closest('article'))
     return true
   }
+  if (action === 'tool:shape' || a === 'changeShape') {
+    paletteShapes(anchor, a === 'changeShape')
+    return true
+  }
+  if (a === 'detail') {
+    choose(b, +id)
+    popup(anchor, objectEntries(b), 'Elementaktionen')
+    return true
+  }
   const options = {
+    agentMenu: () => [
+      menuEntry('spark', 'Agent öffnen', 'inspect:agent'),
+      menuEntry('history', 'Aufträge', 'jobs'),
+    ],
+    objectMenu: () => objectEntries(b),
+    kindMenu: () =>
+      Object.entries(kindNames).map(([id, name]) => menuEntry(kindIcons[id], name, 'kind:' + id)),
+    colorMenu: () => inkNames.map((name, i) => menuEntry('layers', name, 'ink:' + i)),
+    relationMenu: () =>
+      Object.entries(relations).map(([id, name]) => menuEntry('relation', name, 'relation:' + id)),
+    pathMenu: () => [
+      menuEntry('arrow', 'Direkt', 'route:direct'),
+      menuEntry('curve', 'Kurve', 'route:curve'),
+      menuEntry('workflow', 'Rechtwinklig', 'route:square'),
+      null,
+      menuEntry('minus', 'Durchgezogen', 'stroke:solid'),
+      menuEntry('minus', 'Gestrichelt', 'stroke:dash'),
+      menuEntry('more', 'Gepunktet', 'stroke:dot'),
+    ],
     addMenu: () => [
       menuEntry('canvas', 'Neues Whiteboard …', 'new'),
       menuEntry('folder', 'Neue Gruppe …', 'addgroup'),
@@ -3442,6 +4216,29 @@ function anchored(action, anchor) {
   const entries = options[a]()
   if (!entries[0]) entries.shift()
   popup(anchor, entries, anchor.title || 'Weitere Aktionen')
+  if (['kindMenu', 'colorMenu', 'relationMenu', 'pathMenu'].includes(a)) {
+    const v = viewState(b),
+      n = b.notes[v.selected],
+      m = b.edges[v.edge]?.[2] || {}
+    const current = [
+      'kind:' + (n?.kind || 'text'),
+      'ink:' +
+        (n
+          ? n.color || 0
+          : Math.max(0, ['gray', 'teal', 'purple', 'rose', 'green'].indexOf(m.color))),
+      'relation:' + (m.type || 'plain'),
+      'route:' + (m.path || 'direct'),
+      'stroke:' + (m.style || 'solid'),
+    ]
+    for (const entry of document.querySelectorAll('.context-menu button')) {
+      if (current.includes(entry.dataset.a)) entry.classList.add('selected-option')
+      if (a === 'colorMenu')
+        entry.querySelector('svg').outerHTML =
+          '<span class="ink-dot" style="--ink:var(' +
+          inks[+entry.dataset.a.split(':')[1]] +
+          ')"></span>'
+    }
+  }
   return true
 }
 function cloneBoard(x) {
@@ -3460,6 +4257,7 @@ function cloneBoard(x) {
 }
 
 function gallery() {
+  if (S.group === 'tpl') return templateGallery()
   const items = visible(),
     split = !['tpl', 'arch'].includes(S.group)
   return items.length
@@ -3676,47 +4474,24 @@ function tree(parent = -1, depth = 0) {
   if (parent === -1) ids.push(-1)
   return ids
     .map((i) => {
-      const boards = orderedBoards(i)
-      const kids = i !== -1 && children(i).length
-      const label = i === -1 ? 'Ohne Gruppe' : S.groups[i]
-      const open = !S.collapsed.has(i)
-      const expand = kids || boards.length
-      const selected = S.group == i && !S.open
+      const boards = orderedBoards(i),
+        kids = i !== -1 && children(i).length,
+        label = i === -1 ? 'Ohne Gruppe' : S.groups[i],
+        open = !S.collapsed.has(i)
+      const row = folderRow({
+        label,
+        depth,
+        expanded: kids || boards.length,
+        open,
+        count: boards.length,
+        selected: S.group == i && !S.open,
+        toggle: 'toggle:' + i,
+        action: 'group:' + i,
+        title: groupName(i),
+        menu: i === -1 ? '' : 'folderMenu:' + i,
+      })
       return (
-        '<div class="folder-row' +
-        (selected ? ' current' : '') +
-        '" style="--level:' +
-        Math.min(depth, 6) +
-        '">' +
-        (expand
-          ? symbolButton(
-              open ? 'down' : 'right',
-              label + (open ? ' einklappen' : ' ausklappen'),
-              'toggle:' + i,
-              'aria-expanded="' + open + '"',
-              'twisty',
-            )
-          : '<span class="spacer"></span>') +
-        btn(
-          icon('folder') +
-            '<span class="title">' +
-            esc(label) +
-            '</span>' +
-            (enabled('counts') ? '<span class="meta">' + boards.length + '</span>' : ''),
-          'group:' + i,
-          'folder-title',
-          'title="' + esc(groupName(i) || label) + '" ' + (selected ? 'aria-current="page"' : ''),
-        ) +
-        (i === -1
-          ? ''
-          : symbolButton(
-              'more',
-              'Aktionen für ' + label,
-              'folderMenu:' + i,
-              'aria-haspopup="menu"',
-              'folder-more',
-            )) +
-        '</div>' +
+        row +
         (open
           ? (kids ? tree(i, depth + 1) : '') +
             boards.map((b) => sideBoard(b, i, depth + 1)).join('')
@@ -3738,6 +4513,14 @@ function section(name, content, actions = '') {
 }
 function sideContents() {
   const q = (S.sideQuery || '').trim().toLowerCase()
+  if (q && S.group === 'tpl')
+    return section(
+      'Treffer',
+      list('tpl')
+        .filter((t) => t.name.toLowerCase().includes(q))
+        .map((t) => sideEntry(t.name, 'open:' + t.id, 'layers', S.open === t.id))
+        .join('') || '<p class="side-empty">Keine Treffer</p>',
+    )
   if (q) {
     const results =
       list('all')
@@ -3756,20 +4539,29 @@ function sideContents() {
     nav('tpl', 'Vorlagen', 'layers') +
     nav('arch', 'Archiv', 'archive') +
     '</div>' +
-    (enabled('pins') && pins.length
-      ? section('Angeheftet', pins.map((b) => sideBoard(b, context)).join(''))
-      : '') +
-    (enabled('groups')
-      ? section(
-          'Gruppen',
-          tree(),
-          symbolButton(
-            allClosed ? 'down' : 'collapseAll',
-            allClosed ? 'Alle aufklappen' : 'Alle zuklappen',
-            'fold',
-          ) + symbolButton('plus', 'Neue Gruppe', 'addgroup'),
-        )
-      : '')
+    (S.group === 'tpl'
+      ? templateGroups()
+      : (enabled('pins')
+          ? '<div class="pin-section">' +
+            section(
+              'Angeheftet',
+              pins.map((b) => sideBoard(b, context)).join('') ||
+                '<p class="empty-pins">' + icon('pin') + 'Keine angeheftet</p>',
+              enabled('counts') ? '<span class="meta">' + pins.length + '</span>' : '',
+            ) +
+            '</div>'
+          : '') +
+        (enabled('groups')
+          ? section(
+              'Gruppen',
+              tree(),
+              symbolButton(
+                allClosed ? 'down' : 'collapseAll',
+                allClosed ? 'Alle aufklappen' : 'Alle zuklappen',
+                'fold',
+              ) + symbolButton('plus', 'Neue Gruppe', 'addgroup'),
+            )
+          : ''))
   )
 }
 function sidebar() {
@@ -3909,295 +4701,247 @@ const tools = {
   agent: 'Agent',
 }
 const snapshot = {
-  "epics": {
-    "whiteboards": "Whiteboards"
+  epics: {
+    whiteboards: 'Whiteboards',
   },
-  "features": {
-    "whiteboards": {
-      "epic": "whiteboards",
-      "title": "Whiteboard-Bibliothek"
+  features: {
+    whiteboards: {
+      epic: 'whiteboards',
+      title: 'Whiteboard-Bibliothek',
     },
-    "whiteboard-canvas": {
-      "epic": "whiteboards",
-      "title": "Canvas als Whiteboard"
+    'whiteboard-canvas': {
+      epic: 'whiteboards',
+      title: 'Canvas als Whiteboard',
     },
-    "whiteboard-vorlagen": {
-      "epic": "whiteboards",
-      "title": "Whiteboard-Vorlagen"
-    }
+    'whiteboard-vorlagen': {
+      epic: 'whiteboards',
+      title: 'Whiteboard-Vorlagen',
+    },
   },
-  "tickets": {
-    "whiteboards/01": {
-      "title": "Wie arbeiten wir mit Whiteboards?",
-      "status": "claimed",
-      "blocks": [],
-      "body": ""
+  tickets: {
+    'whiteboards/01': {
+      title: 'Wie arbeiten wir mit Whiteboards?',
+      status: 'claimed',
+      blocks: [],
+      body: '',
     },
-    "whiteboards/02": {
-      "title": "Whiteboards im Ribbon öffnen",
-      "status": "needs-triage",
-      "blocks": [
-        "whiteboards/01"
-      ],
-      "body": "Eine eigene Übersicht in die Navigation aus PR 65 einbinden."
+    'whiteboards/02': {
+      title: 'Whiteboards im Ribbon öffnen',
+      status: 'needs-triage',
+      blocks: ['whiteboards/01'],
+      body: 'Eine eigene Übersicht in die Navigation aus PR 65 einbinden.',
     },
-    "whiteboards/03": {
-      "title": "Boards finden und öffnen",
-      "status": "needs-triage",
-      "blocks": [
-        "whiteboards/02",
-        "whiteboard-canvas/01"
-      ],
-      "body": "Vorhandene Canvas-Dateien als Vorschau anbieten."
+    'whiteboards/03': {
+      title: 'Boards finden und öffnen',
+      status: 'needs-triage',
+      blocks: ['whiteboards/02', 'whiteboard-canvas/01'],
+      body: 'Vorhandene Canvas-Dateien als Vorschau anbieten.',
     },
-    "whiteboards/04": {
-      "title": "Gruppen verwalten",
-      "status": "needs-triage",
-      "blocks": [
-        "whiteboards/03"
-      ],
-      "body": "Gruppen und Untergruppen im Baum erstellen, verschieben, umbenennen, Boards zuordnen und Gruppen auflösen."
+    'whiteboards/04': {
+      title: 'Gruppen verwalten',
+      status: 'needs-triage',
+      blocks: ['whiteboards/03'],
+      body: 'Gruppen und Untergruppen im Baum erstellen, verschieben, umbenennen, Boards zuordnen und Gruppen auflösen.',
     },
-    "whiteboards/05": {
-      "title": "Anheften und manuell sortieren",
-      "status": "needs-triage",
-      "blocks": [
-        "whiteboards/03"
-      ],
-      "body": "Boards je Gruppe und in der Gesamtansicht unabhängig innerhalb der angehefteten und übrigen Kacheln umordnen."
+    'whiteboards/05': {
+      title: 'Anheften und manuell sortieren',
+      status: 'needs-triage',
+      blocks: ['whiteboards/03'],
+      body: 'Boards je Gruppe und in der Gesamtansicht unabhängig innerhalb der angehefteten und übrigen Kacheln umordnen.',
     },
-    "whiteboards/06": {
-      "title": "Persönliche und projektbezogene Whiteboards speichern",
-      "status": "needs-triage",
-      "blocks": [
-        "whiteboards/01"
-      ],
-      "body": "Die Bibliothek je nach Auswahl aus dem Minimap-Profil oder der aktiven Projektumgebung laden und Inhalte im gewählten Bereich speichern. Die persönlichen Prioritäten liegen im Profil."
+    'whiteboards/06': {
+      title: 'Persönliche und projektbezogene Whiteboards speichern',
+      status: 'needs-triage',
+      blocks: ['whiteboards/01'],
+      body: 'Die Bibliothek je nach Auswahl aus dem Minimap-Profil oder der aktiven Projektumgebung laden und Inhalte im gewählten Bereich speichern. Die persönlichen Prioritäten liegen im Profil.',
     },
-    "whiteboards/07": {
-      "title": "Whiteboards kopieren und verschieben",
-      "status": "needs-triage",
-      "blocks": [
-        "whiteboards/03",
-        "whiteboards/04",
-        "whiteboards/06"
-      ],
-      "body": "Ein Whiteboard im Kachelmenü von „Persönlich“ nach „Projekt“ oder umgekehrt übertragen und dabei Zielname und Gruppe wählen."
+    'whiteboards/07': {
+      title: 'Whiteboards kopieren und verschieben',
+      status: 'needs-triage',
+      blocks: ['whiteboards/03', 'whiteboards/04', 'whiteboards/06'],
+      body: 'Ein Whiteboard im Kachelmenü von „Persönlich“ nach „Projekt“ oder umgekehrt übertragen und dabei Zielname und Gruppe wählen.',
     },
-    "whiteboards/08": {
-      "title": "Whiteboards in der Seitenleiste",
-      "status": "needs-triage",
-      "blocks": [
-        "whiteboards/02",
-        "whiteboards/04",
-        "whiteboards/05"
-      ],
-      "body": "Den Bereich Whiteboards mit den Bausteinen des App-Rahmens gestalten. Boards lassen sich direkt über die Seitenleiste finden und öffnen."
+    'whiteboards/08': {
+      title: 'Whiteboards in der Seitenleiste',
+      status: 'needs-triage',
+      blocks: ['whiteboards/02', 'whiteboards/04', 'whiteboards/05'],
+      body: 'Den Bereich Whiteboards mit den Bausteinen des App-Rahmens gestalten. Boards lassen sich direkt über die Seitenleiste finden und öffnen.',
     },
-    "whiteboards/09": {
-      "title": "Persönliche Ansicht anpassen",
-      "status": "needs-triage",
-      "blocks": [
-        "whiteboards/08",
-        "whiteboard-canvas/07"
-      ],
-      "body": "Die Sichtbarkeit der Zeichenwerkzeuge, Integrationen, Kachelaktionen und Seitenleistenabschnitte im lokalen Profil einstellen."
+    'whiteboards/09': {
+      title: 'Persönliche Ansicht anpassen',
+      status: 'needs-triage',
+      blocks: ['whiteboards/08', 'whiteboard-canvas/07'],
+      body: 'Die Sichtbarkeit der Zeichenwerkzeuge, Integrationen, Kachelaktionen und Seitenleistenabschnitte im lokalen Profil einstellen.',
     },
-    "whiteboards/10": {
-      "title": "Schnellaktionen und Kontextmenü",
-      "status": "needs-triage",
-      "blocks": [
-        "whiteboards/03",
-        "whiteboards/05",
-        "whiteboards/07"
-      ],
-      "body": "Aktive Kacheln bieten Anheften, Bearbeiten und Duplizieren direkt an. Weitere Aktionen stehen im Kontextmenü der App."
+    'whiteboards/10': {
+      title: 'Schnellaktionen und Kontextmenü',
+      status: 'needs-triage',
+      blocks: ['whiteboards/03', 'whiteboards/05', 'whiteboards/07'],
+      body: 'Aktive Kacheln bieten Anheften, Bearbeiten und Duplizieren direkt an. Weitere Aktionen stehen im Kontextmenü der App.',
     },
-    "whiteboard-canvas/01": {
-      "title": "Bestehende Canvas öffnen",
-      "status": "needs-triage",
-      "blocks": [
-        "whiteboards/01"
-      ],
-      "body": "Canvas-Dateien der Umgebung über die Bibliothek im bestehenden Editor öffnen."
+    'whiteboard-canvas/01': {
+      title: 'Bestehende Canvas öffnen',
+      status: 'needs-triage',
+      blocks: ['whiteboards/01'],
+      body: 'Canvas-Dateien der Umgebung über die Bibliothek im bestehenden Editor öffnen.',
     },
-    "whiteboard-canvas/02": {
-      "title": "Leeres Whiteboard erstellen",
-      "status": "needs-triage",
-      "blocks": [
-        "whiteboard-canvas/01",
-        "whiteboards/02",
-        "whiteboards/06"
-      ],
-      "body": "Aus der Übersicht eine neue .canvas-Datei anlegen und sofort bearbeiten."
+    'whiteboard-canvas/02': {
+      title: 'Leeres Whiteboard erstellen',
+      status: 'needs-triage',
+      blocks: ['whiteboard-canvas/01', 'whiteboards/02', 'whiteboards/06'],
+      body: 'Aus der Übersicht eine neue .canvas-Datei anlegen und sofort bearbeiten.',
     },
-    "whiteboard-canvas/03": {
-      "title": "Zeichnen und strukturieren",
-      "status": "needs-triage",
-      "blocks": [
-        "whiteboard-canvas/01"
-      ],
-      "body": "Haftnotizen und Freihandlinien ergänzen. Formen, Farben und Pfeile aus der vorhandenen Stilleiste nutzen. Die Erweiterung der Gruppenknoten folgt in [09](09-rahmen.md)."
+    'whiteboard-canvas/03': {
+      title: 'Zeichnen und strukturieren',
+      status: 'needs-triage',
+      blocks: ['whiteboard-canvas/01'],
+      body: 'Haftnotizen und Freihandlinien ergänzen. Formen, Farben und Pfeile aus der vorhandenen Stilleiste nutzen. Die Erweiterung der Gruppenknoten folgt in [09](09-rahmen.md).',
     },
-    "whiteboard-canvas/04": {
-      "title": "Minimap-Inhalte verknüpfen",
-      "status": "needs-triage",
-      "blocks": [
-        "whiteboard-canvas/01"
-      ],
-      "body": "Tickets und Sessions als verknüpfte Karten ergänzen. Die vorhandenen Dateiknoten mit Vorschau für Markdown, Text und Bilder in die gemeinsame Auswahl aufnehmen."
+    'whiteboard-canvas/04': {
+      title: 'Minimap-Inhalte verknüpfen',
+      status: 'needs-triage',
+      blocks: ['whiteboard-canvas/01'],
+      body: 'Tickets und Sessions als verknüpfte Karten ergänzen. Die vorhandenen Dateiknoten mit Vorschau für Markdown, Text und Bilder in die gemeinsame Auswahl aufnehmen.',
     },
-    "whiteboard-canvas/05": {
-      "title": "Mit einem Agenten am Whiteboard arbeiten",
-      "status": "needs-triage",
-      "blocks": [
-        "whiteboard-canvas/03",
-        "whiteboard-canvas/04"
-      ],
-      "body": "Eine Auswahl und einen Auftrag prüfen und das Ergebnis als Änderungsvorschlag am Board ansehen."
+    'whiteboard-canvas/05': {
+      title: 'Mit einem Agenten am Whiteboard arbeiten',
+      status: 'needs-triage',
+      blocks: ['whiteboard-canvas/03', 'whiteboard-canvas/04'],
+      body: 'Eine Auswahl und einen Auftrag prüfen und das Ergebnis als Änderungsvorschlag am Board ansehen.',
     },
-    "whiteboard-canvas/06": {
-      "title": "Projektaktionen aus dem Whiteboard",
-      "status": "needs-triage",
-      "blocks": [
-        "whiteboard-canvas/05"
-      ],
-      "body": "Eine Auswahl oder das Whiteboard als visuellen Auftrag nutzen. Tickets, Sessions und Dateiänderungen über die vorhandenen Projektfunktionen auslösen."
+    'whiteboard-canvas/06': {
+      title: 'Projektaktionen aus dem Whiteboard',
+      status: 'needs-triage',
+      blocks: ['whiteboard-canvas/05'],
+      body: 'Eine Auswahl oder das Whiteboard als visuellen Auftrag nutzen. Tickets, Sessions und Dateiänderungen über die vorhandenen Projektfunktionen auslösen.',
     },
-    "whiteboard-canvas/07": {
-      "title": "Zeichenfläche bis an den App-Rahmen",
-      "status": "needs-triage",
-      "blocks": [
-        "whiteboard-canvas/01",
-        "whiteboards/02"
-      ],
-      "body": "CanvasSurface im Whiteboard ohne Innenabstand über die gesamte verfügbare Fläche anzeigen."
+    'whiteboard-canvas/07': {
+      title: 'Zeichenfläche bis an den App-Rahmen',
+      status: 'needs-triage',
+      blocks: ['whiteboard-canvas/01', 'whiteboards/02'],
+      body: 'CanvasSurface im Whiteboard ohne Innenabstand über die gesamte verfügbare Fläche anzeigen.',
     },
-    "whiteboard-canvas/08": {
-      "title": "Auf großen Whiteboards navigieren",
-      "status": "needs-triage",
-      "blocks": [
-        "whiteboard-canvas/07"
-      ],
-      "body": "Die vorhandene Navigation von CanvasSurface um eine Minimap, benannte Ansichten und eine gemeinsame Suche nach Elementen, Lesezeichen und Rahmen erweitern."
+    'whiteboard-canvas/08': {
+      title: 'Auf großen Whiteboards navigieren',
+      status: 'needs-triage',
+      blocks: ['whiteboard-canvas/07'],
+      body: 'Die vorhandene Navigation von CanvasSurface um eine Minimap, benannte Ansichten und eine gemeinsame Suche nach Elementen, Lesezeichen und Rahmen erweitern.',
     },
-    "whiteboard-canvas/09": {
-      "title": "Verschachtelte Rahmen bearbeiten",
-      "status": "needs-triage",
-      "blocks": [
-        "whiteboard-canvas/03",
-        "whiteboard-canvas/07"
-      ],
-      "body": "Vorhandene Canvas-Gruppen um verschachtelbare Rahmen mit Größenänderung, Ein- und Ausklappen und automatischer Anordnung erweitern."
+    'whiteboard-canvas/09': {
+      title: 'Verschachtelte Rahmen bearbeiten',
+      status: 'needs-triage',
+      blocks: ['whiteboard-canvas/03', 'whiteboard-canvas/07'],
+      body: 'Vorhandene Canvas-Gruppen um verschachtelbare Rahmen mit Größenänderung, Ein- und Ausklappen und automatischer Anordnung erweitern.',
     },
-    "whiteboard-canvas/10": {
-      "title": "Rahmen präsentieren",
-      "status": "needs-triage",
-      "blocks": [
-        "whiteboard-canvas/09"
-      ],
-      "body": "Eine Präsentation am ausgewählten Rahmen beginnen, durch die Rahmen blättern und zur Bearbeitung zurückkehren."
+    'whiteboard-canvas/10': {
+      title: 'Rahmen präsentieren',
+      status: 'needs-triage',
+      blocks: ['whiteboard-canvas/09'],
+      body: 'Eine Präsentation am ausgewählten Rahmen beginnen, durch die Rahmen blättern und zur Bearbeitung zurückkehren.',
     },
-    "whiteboard-canvas/11": {
-      "title": "Beziehungen zwischen Karten",
-      "status": "needs-triage",
-      "blocks": [
-        "whiteboard-canvas/01",
-        "whiteboard-canvas/05"
-      ],
-      "body": "Den vorhandenen Canvas-Kanten einen optionalen Beziehungstyp geben. Im Inspektor Richtung, Typ, Beschriftung und Darstellung bearbeiten. Die Beziehungen in den ausgewählten Agentenkontext aufnehmen."
+    'whiteboard-canvas/11': {
+      title: 'Beziehungen zwischen Karten',
+      status: 'needs-triage',
+      blocks: ['whiteboard-canvas/01', 'whiteboard-canvas/05'],
+      body: 'Den vorhandenen Canvas-Kanten einen optionalen Beziehungstyp geben. Im Inspektor Richtung, Typ, Beschriftung und Darstellung bearbeiten. Die Beziehungen in den ausgewählten Agentenkontext aufnehmen.',
     },
-    "whiteboard-canvas/12": {
-      "title": "Epics und Features visualisieren",
-      "status": "needs-triage",
-      "blocks": [
-        "whiteboard-canvas/04",
-        "whiteboard-canvas/09",
-        "whiteboard-canvas/11"
-      ],
-      "body": "Epics, Features und Tickets des aktiven Feature Backlogs auswählen und als verschachtelte Rahmen und verknüpfte Karten anzeigen."
+    'whiteboard-canvas/12': {
+      title: 'Epics und Features visualisieren',
+      status: 'needs-triage',
+      blocks: ['whiteboard-canvas/04', 'whiteboard-canvas/09', 'whiteboard-canvas/11'],
+      body: 'Epics, Features und Tickets des aktiven Feature Backlogs auswählen und als verschachtelte Rahmen und verknüpfte Karten anzeigen.',
     },
-    "whiteboard-canvas/13": {
-      "title": "Tickets und Blocker abgleichen",
-      "status": "needs-triage",
-      "blocks": [
-        "whiteboard-canvas/12"
-      ],
-      "body": "Verknüpfte Tickets vom Whiteboard bearbeiten und ihre Abhängigkeiten in beide Richtungen mit dem Backlog abgleichen."
+    'whiteboard-canvas/13': {
+      title: 'Tickets und Blocker abgleichen',
+      status: 'needs-triage',
+      blocks: ['whiteboard-canvas/12'],
+      body: 'Verknüpfte Tickets vom Whiteboard bearbeiten und ihre Abhängigkeiten in beide Richtungen mit dem Backlog abgleichen.',
     },
-    "whiteboard-canvas/14": {
-      "title": "Backlog aus Karten entwerfen",
-      "status": "needs-triage",
-      "blocks": [
-        "whiteboard-canvas/13"
-      ],
-      "body": "Aus ausgewählten Karten und Rahmen einen prüfbaren Entwurf für Epic, Features, Tickets und Abhängigkeiten erzeugen."
+    'whiteboard-canvas/14': {
+      title: 'Backlog aus Karten entwerfen',
+      status: 'needs-triage',
+      blocks: ['whiteboard-canvas/13'],
+      body: 'Aus ausgewählten Karten und Rahmen einen prüfbaren Entwurf für Epic, Features, Tickets und Abhängigkeiten erzeugen.',
     },
-    "whiteboard-canvas/15": {
-      "title": "Sessions im Rahmen bedienen",
-      "status": "needs-triage",
-      "blocks": [
-        "whiteboard-canvas/04",
-        "whiteboard-canvas/07",
-        "whiteboard-canvas/09"
-      ],
-      "body": "Mehrere bestehende Sessions in einem Rahmen verknüpfen, ihren Fortschritt verfolgen, Rückfragen beantworten und verfügbare Aktionen im Inspektor ausführen."
+    'whiteboard-canvas/15': {
+      title: 'Sessions im Rahmen bedienen',
+      status: 'needs-triage',
+      blocks: ['whiteboard-canvas/04', 'whiteboard-canvas/07', 'whiteboard-canvas/09'],
+      body: 'Mehrere bestehende Sessions in einem Rahmen verknüpfen, ihren Fortschritt verfolgen, Rückfragen beantworten und verfügbare Aktionen im Inspektor ausführen.',
     },
-    "whiteboard-canvas/16": {
-      "title": "Aufgaben verteilen und Ergebnisse übergeben",
-      "status": "needs-triage",
-      "blocks": [
-        "whiteboard-canvas/11",
-        "whiteboard-canvas/15"
-      ],
-      "body": "Aufgaben aus Karten oder Tickets zuweisen, Voraussetzungen zwischen Sessions zeigen und ausgewählte Ergebnisse an die nächste Session übergeben."
+    'whiteboard-canvas/16': {
+      title: 'Aufgaben verteilen und Ergebnisse übergeben',
+      status: 'needs-triage',
+      blocks: ['whiteboard-canvas/11', 'whiteboard-canvas/15'],
+      body: 'Aufgaben aus Karten oder Tickets zuweisen, Voraussetzungen zwischen Sessions zeigen und ausgewählte Ergebnisse an die nächste Session übergeben.',
     },
-    "whiteboard-canvas/17": {
-      "title": "Übergaben je Verbindung steuern",
-      "status": "needs-triage",
-      "blocks": [
-        "whiteboard-canvas/16"
-      ],
-      "body": "Bei „blockiert“ und „hängt ab von“ zwischen Sessions den Übergabemodus, die Voraussetzung, den Folgeauftrag und die Freigabe einstellen. Die Ausführung an die bestehenden Workflow- und Inbox-Funktionen anbinden."
+    'whiteboard-canvas/17': {
+      title: 'Übergaben je Verbindung steuern',
+      status: 'needs-triage',
+      blocks: ['whiteboard-canvas/16'],
+      body: 'Bei „blockiert“ und „hängt ab von“ zwischen Sessions den Übergabemodus, die Voraussetzung, den Folgeauftrag und die Freigabe einstellen. Die Ausführung an die bestehenden Workflow- und Inbox-Funktionen anbinden.',
     },
-    "whiteboard-vorlagen/01": {
-      "title": "Vorlagen verwalten",
-      "status": "needs-triage",
-      "blocks": [
-        "whiteboards/01",
-        "whiteboard-canvas/01"
-      ],
-      "body": "Ein Board als Vorlage sichern, die Vorlage bearbeiten, umbenennen oder entfernen."
+    'whiteboard-canvas/18': {
+      title: 'Auswahl und Bearbeitung im Canvas',
+      status: 'needs-triage',
+      blocks: ['whiteboard-canvas/07'],
+      body: 'Die vorhandenen Gesten von CanvasSurface, CanvasNode und CanvasTextBody für Whiteboards abstimmen. Auswahl, Verschieben, Verbinden und Textbearbeitung haben jeweils einen klar erkennbaren Zustand.',
     },
-    "whiteboard-vorlagen/02": {
-      "title": "Mit einer Vorlage beginnen",
-      "status": "needs-triage",
-      "blocks": [
-        "whiteboard-vorlagen/01",
-        "whiteboard-canvas/02"
-      ],
-      "body": "Beim Erstellen zwischen leerer Canvas und einer Vorschau aus der Vorlagenbibliothek wählen."
+    'whiteboard-canvas/19': {
+      title: 'Schnellaktionen und Kontextmenü',
+      status: 'needs-triage',
+      blocks: ['whiteboard-canvas/18'],
+      body: 'Karten, Rahmen und Kanten erhalten eine kontextbezogene Symbolleiste direkt an der Auswahl. Rechtsklick und Auslassungspunkte öffnen dasselbe Menü.',
     },
-    "whiteboard-vorlagen/03": {
-      "title": "Arbeitsablauf an einer Vorlage einrichten",
-      "status": "needs-triage",
-      "blocks": [
-        "whiteboard-vorlagen/01",
-        "whiteboard-canvas/17"
-      ],
-      "body": "Über das Vorlagenmenü einen optionalen Arbeitsablauf ergänzen, bearbeiten oder unabhängig vom Layout entfernen."
+    'whiteboard-canvas/20': {
+      title: 'Formpalette und präzises Platzieren',
+      status: 'needs-triage',
+      blocks: ['whiteboard-canvas/18'],
+      body: 'Die acht vorhandenen Canvas-Formen als Palette anbieten. Hilfslinien und das Einrasten an Objekten oder dem Punktraster unterstützen präzise Positionierung.',
     },
-    "whiteboard-vorlagen/04": {
-      "title": "Arbeitsvorlage prüfen und anwenden",
-      "status": "needs-triage",
-      "blocks": [
-        "whiteboard-vorlagen/02",
-        "whiteboard-vorlagen/03",
-        "whiteboard-canvas/14"
-      ],
-      "body": "Einen vorbereiteten Ablauf beim Erstellen bewusst hinzunehmen, anpassen und vor der Übernahme prüfen."
-    }
-  }
+    'whiteboard-canvas/21': {
+      title: 'Größe an acht Griffen ändern',
+      status: 'needs-triage',
+      blocks: ['whiteboard-canvas/18'],
+      body: 'Die vorhandene Größenänderung am ausgewählten Canvas-Knoten mit vier Eck- und vier Seitengriffen bedienen. Die runden Anschlüsse bleiben unterscheidbar und erreichbar.',
+    },
+    'whiteboard-vorlagen/01': {
+      title: 'Vorlagen verwalten',
+      status: 'needs-triage',
+      blocks: ['whiteboards/01', 'whiteboard-canvas/01'],
+      body: 'Ein Board als Vorlage sichern, die Vorlage bearbeiten, umbenennen oder entfernen.',
+    },
+    'whiteboard-vorlagen/02': {
+      title: 'Mit einer Vorlage beginnen',
+      status: 'needs-triage',
+      blocks: ['whiteboard-vorlagen/01', 'whiteboard-canvas/02'],
+      body: 'Beim Erstellen zwischen leerer Canvas und einer Vorschau aus der Vorlagenbibliothek wählen.',
+    },
+    'whiteboard-vorlagen/03': {
+      title: 'Arbeitsablauf an einer Vorlage einrichten',
+      status: 'needs-triage',
+      blocks: ['whiteboard-vorlagen/01', 'whiteboard-canvas/17'],
+      body: 'Über das Vorlagenmenü einen optionalen Arbeitsablauf ergänzen, bearbeiten oder unabhängig vom Layout entfernen.',
+    },
+    'whiteboard-vorlagen/04': {
+      title: 'Arbeitsvorlage prüfen und anwenden',
+      status: 'needs-triage',
+      blocks: ['whiteboard-vorlagen/02', 'whiteboard-vorlagen/03', 'whiteboard-canvas/14'],
+      body: 'Einen vorbereiteten Ablauf beim Erstellen bewusst hinzunehmen, anpassen und vor der Übernahme prüfen.',
+    },
+    'whiteboard-vorlagen/05': {
+      title: 'Vorlagen organisieren',
+      status: 'needs-triage',
+      blocks: ['whiteboard-vorlagen/01'],
+      body: 'Statische und erweiterte Vorlagen in eigenen Gruppen verwalten. Kategorie und Labels über die Kachel oder das Kontextmenü zuordnen.',
+    },
+    'whiteboard-vorlagen/06': {
+      title: 'Favoriten und Filter',
+      status: 'needs-triage',
+      blocks: ['whiteboard-vorlagen/02', 'whiteboard-vorlagen/05'],
+      body: 'Eine Vorlage direkt per Stern favorisieren und über Suche, Gruppe, Kategorie, Labels und Favoriten wiederfinden.',
+    },
+  },
 }
 const statusNames = {
   'needs-triage': 'Zu sichten',
@@ -4842,6 +5586,7 @@ function editEdge(b, k) {
     '<label>Beschriftung<input name="label" maxlength="100" value="' +
     esc(m.label || '') +
     '"></label>' +
+    '<details><summary>Anschlüsse und Darstellung</summary>' +
     pair(field('Startpunkt', 'from', sides), field('Zielpunkt', 'to', sides)) +
     field('Linie', 'style', { solid: 'Durchgezogen', dash: 'Gestrichelt', dot: 'Gepunktet' }) +
     field('Verlauf', 'path', { direct: 'Direkt', square: 'Rechtwinklig', curve: 'Kurve' }) +
@@ -4852,6 +5597,7 @@ function editEdge(b, k) {
       rose: 'Rosa',
       green: 'Grün',
     }) +
+    '</details>' +
     btn('Verbindung entfernen', 'deleteEdge:' + k, 'button', 'type="button"') +
     '</form>'
   )
@@ -4864,7 +5610,8 @@ function edgeAction(action, k) {
     v.source = null
     v.selected = null
     v.edge = k
-    S.panel = 'details'
+    v.manualZoom = true
+    if (S.panel) S.panel = 'details'
   } else {
     historyPoint(b)
     if (action === 'deleteEdge') {
@@ -4892,7 +5639,7 @@ function changeEdge(form) {
   $('.wall .paths g').innerHTML = lines(b)
   paint(b)
 }
-function anchor(n, side, other) {
+function anchorSide(n, side, other) {
   const [x, y, w, h] = box(n),
     [ox, oy, ow, oh] = box(other)
   const dx = ox + ow / 2 - x - w / 2,
@@ -4900,7 +5647,13 @@ function anchor(n, side, other) {
   if (!side || side === 'auto')
     side =
       Math.abs(dx) * h > Math.abs(dy) * w ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'bottom' : 'top'
-  const [sx, sy] = { left: [-1, 0], right: [1, 0], bottom: [0, 1], top: [0, -1] }[side]
+  return side
+}
+function anchor(n, side, other) {
+  const [x, y, w, h] = box(n)
+  const [sx, sy] = { left: [-1, 0], right: [1, 0], bottom: [0, 1], top: [0, -1] }[
+    anchorSide(n, side, other)
+  ]
   return [x + w / 2 + sx * (w / 2 + 4), y + h / 2 + sy * (h / 2 + 4)]
 }
 function connector(b, [a, z, m = {}], k, mini) {
@@ -4974,7 +5727,7 @@ function connector(b, [a, z, m = {}], k, mini) {
   return (
     '<g class="wire-group' +
     (S.editor?.board === b && S.editor.edge === k ? ' current' : '') +
-    '" data-a="edgeEdit:' +
+    '" tabindex="0" role="button" data-a="edgeEdit:' +
     k +
     '" aria-label="' +
     esc(describe(b, b.edges[k])) +
@@ -5039,13 +5792,17 @@ function nodeCard(n, i, v) {
     kind +
     (n.session ? ' worker' : '') +
     (n.ref === 0 ? ' task' : '') +
-    (v.source === i || v.selected === i ? ' picked' : '') +
+    (v.source === i || selection(v).includes(i) ? ' picked' : '') +
     ' ' +
     (n.form || '') +
     (n.folded ? ' folded' : '') +
     '" data-index="' +
     i +
-    '" style="left:' +
+    '" role="group" tabindex="0" aria-label="' +
+    esc(head + ' · ' + (n.text || 'Leere Karte')) +
+    '" style="--s:' +
+    (n.size || 1) +
+    ';left:' +
     n.x * 9 +
     'px;top:' +
     n.y * 6 +
@@ -5059,9 +5816,11 @@ function nodeCard(n, i, v) {
         (n.folded ? 68 : n.h || 260) +
         'px;'
       : '') +
+    (kind !== 'frame' && n.w ? 'width:' + n.w + 'px;height:' + n.h + 'px;' : '') +
     '--ink:var(' +
     inks[n.color || 0] +
     ')">' +
+    (kind === 'shape' ? shapeSvg(n.form || 'pill') : '') +
     '<div class="handle"><span>⠿ ' +
     esc(head) +
     '</span>' +
@@ -5073,21 +5832,28 @@ function nodeCard(n, i, v) {
           'aria-label="' + (n.folded ? 'Aufklappen' : 'Einklappen') + '"',
         )
       : '') +
-    btn('···', 'detail:' + i, '', 'aria-label="Details anzeigen"') +
+    btn(
+      '···',
+      'detail:' + i,
+      '',
+      'aria-label="Details zu ' + esc(n.text || head + ' ' + (i + 1)) + '"',
+    ) +
     '</div>' +
     (n.ref != null
       ? refBody(n)
-      : '<textarea class="note" aria-label="Karte ' +
-        (i + 1) +
+      : '<textarea readonly tabindex="-1" class="note" aria-label="' +
+        esc(head + ' · ' + (n.text || 'Karte ' + (i + 1))) +
         '" data-k="' +
         i +
         '" placeholder="Text">' +
         esc(n.text) +
         '</textarea>') +
+    (v.board ? ports(i) + handles() : '') +
     '</div>'
   )
 }
 const symbols = {
+  hand: 'M6 12V6a1.5 1.5 0 0 1 3 0v5-8a1.5 1.5 0 0 1 3 0v8-7a1.5 1.5 0 0 1 3 0v7-5a1.5 1.5 0 0 1 3 0v9q0 7-6 7-4 0-6-4l-3-5q-1-3 2-2l1 1z',
   select: 'M4 3l15 10-7 1-3 7z',
   text: 'M4 7V4h16v3M12 4v16M8 20h8',
   sticky: 'M4 4h16v11l-5 5H4z M14 20v-6h6',
@@ -5103,9 +5869,16 @@ function toolbar(b) {
   return (
     '<div class="palette" role="group" aria-label="Zeichenwerkzeuge">' +
     Object.entries(symbols)
-      .filter(([id]) => ['select', 'undo'].includes(id) || enabled(id) || v.mode === id)
+      .filter(([id]) => ['select', 'hand', 'undo'].includes(id) || enabled(id) || v.mode === id)
       .map(([id, path]) => {
-        const label = { select: 'Auswahl', undo: 'Rückgängig' }[id] || tools[id]
+        const label =
+          {
+            select: 'Auswahl (V)',
+            hand: 'Hand (H)',
+            edge: 'Karten verbinden (C)',
+            link: 'Projektinhalt verknüpfen',
+            undo: 'Rückgängig',
+          }[id] || tools[id]
         const active = id === (v.mode || 'select')
         return (
           (['pen', 'undo'].includes(id) ? '<hr>' : '') +
@@ -5129,65 +5902,617 @@ function toolbar(b) {
     '</div>'
   )
 }
+const kindNames = { text: 'Textkarte', sticky: 'Haftnotiz', shape: 'Form' }
+const kindIcons = { text: 'typeText', sticky: 'typeSticky', shape: 'typeShape' }
+const inkNames = ['Grau', 'Türkis', 'Violett', 'Rosa', 'Grün']
 function properties(b) {
   const v = viewState(b),
-    n = b.notes[v.selected]
-  if (v.mode)
+    ids = selection(v),
+    i = v.selected,
+    n = b.notes[i]
+  if (v.mode) {
+    const label =
+      v.mode === 'place'
+        ? shapeNames[v.placing] + ' platzieren'
+        : v.mode === 'hand'
+          ? 'Hand'
+          : v.mode === 'pen'
+            ? 'Stift'
+            : v.source == null
+              ? 'Start wählen'
+              : 'Ziel wählen'
     return (
-      '<div class="tools props"><small>' +
-      (v.mode === 'pen' ? 'Stift' : v.source == null ? 'Start wählen' : 'Ziel wählen') +
+      '<div class="tools props"><small class="count">' +
+      label +
       '</small>' +
       btn('Fertig', 'tool:select') +
       '</div>'
     )
-  if (!n) return ''
-  const label = n.ref == null ? tools[n.kind || 'text'] : references[n.ref][0]
-  const colors = ['Grau', 'Türkis', 'Violett', 'Rosa', 'Grün']
-  return (
-    '<div class="tools props"><small>' +
-    label +
-    '</small>' +
-    inks
-      .map((ink, i) =>
-        btn(
-          '<span style="--ink:var(' + ink + ')"></span>',
-          'ink:' + i,
-          'swatch',
-          'title="' +
-            colors[i] +
-            '" aria-label="' +
-            colors[i] +
-            '" aria-pressed="' +
-            ((n.color || 0) === i) +
-            '"',
-        ),
-      )
-      .join('') +
-    (n.kind === 'shape'
-      ? btn(
-          { square: 'Rechteck', round: 'Ellipse' }[n.form] || 'Kapsel',
-          'form',
-          '',
-          'title="Form wechseln"',
+  }
+  const bar = (content) =>
+    '<div class="quick-bar" role="group" aria-label="Schnellbearbeitung">' + content + '</div>'
+  const action = (glyph, name, cmd) => symbolButton(glyph, name, cmd)
+  if (ids.length > 1)
+    return bar(
+      '<small>' +
+        ids.length +
+        ' ausgewählt</small>' +
+        action('expand', 'Auswahl einpassen', 'fitSelection') +
+        action('trash', 'Auswahl entfernen', 'removeSelection') +
+        action('close', 'Auswahl aufheben', 'clearSelection'),
+    )
+  if (!n) {
+    if (v.edge == null || !b.edges[v.edge]) return ''
+    const meta = b.edges[v.edge][2] || {}
+    return bar(
+      action('relation', 'Beziehung ändern', 'relationMenu') +
+        action('rename', 'Beschriftung bearbeiten', 'caption') +
+        action('swap', 'Richtung umkehren', 'reverseEdge:' + v.edge) +
+        action('curve', 'Linie und Verlauf', 'pathMenu') +
+        colorButton(['gray', 'teal', 'purple', 'rose', 'green'].indexOf(meta.color || 'gray')) +
+        action('trash', 'Verbindung entfernen', 'deleteEdge:' + v.edge) +
+        symbolButton('more', 'Weitere Verbindungsaktionen', 'objectMenu', 'aria-haspopup="menu"'),
+    )
+  }
+  const kind = n.kind || 'text',
+    editable = n.ref == null,
+    frame = kind === 'frame'
+  const source = workerKey(n)
+    ? 'worker:' + workerKey(n)
+    : n.ref === 0
+      ? 'ticket:' + ticketFor(n)
+      : 'source:' + n.ref
+  const type =
+    editable && !frame
+      ? symbolButton(
+          kind === 'shape' ? 'swap' : kindIcons[kind] || 'typeText',
+          'Typ ändern · ' + kindNames[kind],
+          'kindMenu',
+          'aria-haspopup="menu"',
         )
-      : '') +
-    (n.ref != null
-      ? btn(
-          'Quelle',
-          workerKey(n)
-            ? 'worker:' + workerKey(n)
-            : n.ref === 0
-              ? 'ticket:' + ticketFor(n)
-              : 'source:' + n.ref,
-        )
-      : '') +
-    (n.kind === 'frame' ? btn('Aktionen …', 'frameMenu') : '') +
-    markButton(b, v.selected) +
-    btn('×', 'drop:' + v.selected, '', 'aria-label="Auswahl entfernen"') +
-    '</div>'
+      : ''
+  const color = colorButton(n.color || 0)
+  const divider = '<span class="quick-divider"></span>'
+  return bar(
+    type +
+      (editable
+        ? action('rename', 'Text bearbeiten (F2)', 'editCard')
+        : workerKey(n)
+          ? symbolButton('chat', 'Sessionaktionen', 'objectMenu', 'aria-haspopup="menu"')
+          : action('link', 'Quelle öffnen', source)) +
+      (kind === 'shape'
+        ? btn(
+            shapeSvg(n.form || 'pill'),
+            'changeShape',
+            'icon-button square',
+            'aria-haspopup="menu" aria-label="Form wechseln" title="Form wechseln"',
+          )
+        : '') +
+      (frame ? action('layers', 'Rahmenaktionen', 'frameMenu') : '') +
+      color +
+      divider +
+      action('connect', 'Verbindung beginnen', 'linkFrom') +
+      (editable && !frame ? action('duplicate', 'Karte duplizieren', 'copyCard') : '') +
+      markButton(b, i) +
+      divider +
+      action('trash', 'Element entfernen', 'drop:' + i) +
+      symbolButton('more', 'Weitere Elementaktionen', 'objectMenu', 'aria-haspopup="menu"'),
   )
 }
+function placeBar(b) {
+  const bar = $('.quick-bar')
+  if (!bar) return
+  const v = viewState(b),
+    ids = selection(v)
+  const wall = $('.wall'),
+    r = wall.getBoundingClientRect(),
+    [w, h] = area()
+  const rects = ids
+    .map((i) => wall.querySelector('[data-index="' + i + '"]')?.getBoundingClientRect())
+    .filter(Boolean)
+  if (!rects.length && v.edge != null) {
+    const wire = wall.querySelector('.wire-group[data-a="edgeEdit:' + v.edge + '"] .wire')
+    if (wire) rects.push(wire.getBoundingClientRect())
+    const label = wire?.parentElement.querySelector('.wire-label rect')
+    if (label) rects.push(label.getBoundingClientRect())
+  }
+  if (!rects.length) {
+    bar.hidden = true
+    return
+  }
+  const left = Math.min(...rects.map((r) => r.left)) - r.left,
+    right = Math.max(...rects.map((r) => r.right)) - r.left
+  const top = Math.min(...rects.map((r) => r.top)) - r.top,
+    bottom = Math.max(...rects.map((r) => r.bottom)) - r.top
+  bar.hidden = right < 0 || left > w || bottom < 0 || top > h || v.zoom < 0.35
+  if (bar.hidden) return
+  let x = Math.max(62, Math.min(w - bar.offsetWidth - 8, (left + right - bar.offsetWidth) / 2))
+  const gap = ids.length === 1 ? 40 : 17
+  const above = top - bar.offsetHeight - gap,
+    below = bottom + gap
+  const start = $('.canvas-bars > .tools:first-child').getBoundingClientRect().right - r.left + 6
+  const end = $('.canvas-bars > .right').getBoundingClientRect()
+  const maxX = (end.width ? end.left - r.left : w) - bar.offsetWidth - 6
+  const fitsAbove = above >= 53 || (above >= 5 && start <= maxX)
+  let y = fitsAbove ? above : below + bar.offsetHeight < h - 8 ? below : 55
+  if (fitsAbove && above < 53) x = Math.max(start, Math.min(x, maxX))
+  if (v.edge != null && !ids.length && fitsAbove) {
+    const [a, z] = b.edges[v.edge]
+    const cards = [a, z]
+      .map((i) => wall.querySelector('[data-index="' + i + '"]')?.getBoundingClientRect())
+      .filter(Boolean)
+    if (cards.length) {
+      const higher = Math.min(...cards.map((c) => c.top)) - r.top - bar.offsetHeight - 12
+      if (higher >= 53 || (higher >= 5 && start <= maxX)) {
+        y = Math.min(y, higher)
+        if (y < 53) x = Math.max(start, Math.min(x, maxX))
+      }
+    }
+  }
+  const base = $('.canvas-bars').getBoundingClientRect()
+  if (ids.length === 1 && y >= 5) {
+    for (const label of wall.querySelectorAll('.wire-label rect')) {
+      const box = label.getBoundingClientRect()
+      if (
+        box.left < r.left + x + bar.offsetWidth &&
+        box.right > r.left + x &&
+        box.top < r.top + y + bar.offsetHeight &&
+        box.bottom > r.top + y
+      ) {
+        const higher = box.top - r.top - bar.offsetHeight - 6
+        if (higher >= 53 || (higher >= 5 && x >= start && x <= maxX)) y = higher
+      }
+    }
+  }
+  bar.style.left = r.left + x - base.left + 'px'
+  bar.style.top = r.top + y - base.top + 'px'
+}
+function quickAction(action, id) {
+  const b = find(S.open),
+    v = viewState(b),
+    n = b.notes[v.selected]
+  if (action === 'snapSettings') return snapSettings()
+  if (action === 'ink' && v.edge == null) return toolAction('ink', id)
+  if (['relation', 'caption', 'route', 'stroke', 'ink'].includes(action)) {
+    const edge = b.edges[v.edge]
+    if (!edge) return
+    const set = (fields) => {
+      historyPoint(b)
+      edge[2] = { ...edge[2], ...fields }
+      dlg.close()
+      refresh(b)
+    }
+    if (action === 'caption')
+      return modal(
+        'Beschriftung bearbeiten',
+        '<label>Beschriftung<input name="caption" maxlength="100" value="' +
+          esc(edge[2]?.label || '') +
+          '"></label>',
+        'Übernehmen',
+        (f) => set({ label: f.get('caption').trim() }),
+      )
+    if (action === 'ink') return set({ color: ['gray', 'teal', 'purple', 'rose', 'green'][+id] })
+    if (action === 'relation')
+      return set({ type: id, routeId: edge[2]?.type === id ? edge[2]?.routeId : undefined })
+    return action === 'route' ? set({ path: id }) : set({ style: id })
+  }
+  if (!n) return
+  if (action === 'linkFrom') return startConnection(b, v.selected, 'auto')
+  if (action === 'copyCard') {
+    historyPoint(b)
+    const next = { ...structuredClone(n), uid: crypto.randomUUID(), x: n.x + 3, y: n.y + 5 }
+    b.notes.push(next)
+    v.selected = b.notes.length - 1
+    v.many = []
+    return refresh(b)
+  }
+  if (action === 'kind') {
+    if (n.ref != null || n.kind === 'frame') return
+    if ((n.kind || 'text') === id) return
+    historyPoint(b)
+    n.kind = id
+    if (id !== 'shape') delete n.form
+    else n.form = 'rectangle'
+    refresh(b)
+    $('.quick-bar [data-a="kindMenu"]')?.focus({ preventScroll: true })
+  }
+}
+function snapPrefs() {
+  const key = 'wb.snapping.' + profile
+  if (!S.snapping) S.snapping = {}
+  if (!S.snapping[key]) {
+    let data
+    try {
+      data = JSON.parse(localStorage.getItem(key))
+    } catch {}
+    S.snapping[key] = {
+      objects: data?.objects !== false,
+      grid: !!data?.grid,
+      guides: data?.guides !== false,
+    }
+  }
+  return S.snapping[key]
+}
+function snapSettings() {
+  const prefs = snapPrefs()
+  const flag = (id, label) =>
+    '<label class="choice"><input type="checkbox" name="' +
+    id +
+    '" ' +
+    (prefs[id] ? 'checked' : '') +
+    '>' +
+    label +
+    '</label>'
+  modal(
+    'Ausrichten',
+    flag('guides', 'Hilfslinien anzeigen') +
+      flag('objects', 'An Objekten einrasten') +
+      flag('grid', 'Am Punktraster einrasten') +
+      '<small>Alt gedrückt halten zum freien Verschieben</small>',
+    'Übernehmen',
+    (f) => {
+      for (const flag of ['guides', 'objects', 'grid']) prefs[flag] = f.has(flag)
+      localStorage.setItem('wb.snapping.' + profile, JSON.stringify(prefs))
+      dlg.close()
+      refresh(find(S.open))
+    },
+  )
+}
+function snapModel(b, group) {
+  const moved = new Set(group.nodes.map((entry) => entry.n))
+  const frames = b.notes.filter((n) => !moved.has(n) && !concealed(b, n)).map(box)
+  const [x, y, w, h] = bounds({ notes: [...moved], lines: [] })
+  return { origin: [x, y], size: [w, h], frames }
+}
+function alignDrag(wall, model, zoom, dx, dy, free) {
+  wall.querySelectorAll('.guide').forEach((el) => el.remove())
+  if (free) return [dx, dy]
+  const prefs = snapPrefs(),
+    v = S.editor
+  const shift = [dx / zoom, dy / zoom]
+  for (const axis of [0, 1]) {
+    if (model.axes && !model.axes[axis]) continue
+    const at = model.origin[axis] + shift[axis]
+    const gridDelta = Math.round(at / 24) * 24 - at
+    let best = Infinity,
+      guide
+    for (const rect of model.frames) {
+      for (const a of [0, 0.5, 1])
+        for (const b of [0, 0.5, 1]) {
+          if ((a === 0.5) !== (b === 0.5)) continue
+          const coord = rect[axis] + rect[axis + 2] * b
+          const delta = coord - at - model.size[axis] * a
+          if (Math.abs(delta) < Math.abs(best) && Math.abs(delta) * zoom <= 6) {
+            best = delta
+            guide = coord
+          }
+        }
+    }
+    if (prefs.objects && guide != null) shift[axis] += best
+    else if (prefs.grid) shift[axis] += gridDelta
+    const aligned = model.origin[axis] + shift[axis]
+    if (
+      prefs.guides &&
+      guide != null &&
+      (prefs.objects || Math.abs(aligned - at - best) * zoom < 1)
+    ) {
+      const line = document.createElement('span')
+      line.className = 'guide ' + (axis ? 'horizontal' : 'vertical')
+      line.style[axis ? 'top' : 'left'] = (guide - (axis ? v.y : v.x)) * zoom + 'px'
+      wall.append(line)
+    }
+  }
+  return shift.map((n) => n * zoom)
+}
+
+function colorButton(i) {
+  return btn(
+    '<span class="ink-dot" style="--ink:var(' + inks[i] + ')"></span>',
+    'colorMenu',
+    'icon-button square',
+    'aria-haspopup="menu" title="Farbe ändern" aria-label="Farbe ändern · ' + inkNames[i] + '"',
+  )
+}
+function objectEntries(b) {
+  const v = viewState(b),
+    i = v.selected,
+    n = b.notes[i]
+  const details = menuEntry('panel', 'Details öffnen', 'inspect:details')
+  const agent = menuEntry('spark', 'Agent öffnen', 'inspect:agent')
+  if (v.edge != null && b.edges[v.edge]) {
+    const list = [
+      menuEntry('rename', 'Beschriftung …', 'caption'),
+      menuEntry('swap', 'Richtung umkehren', 'reverseEdge:' + v.edge),
+    ]
+    if (routeFor(b, v.edge))
+      list.push(menuEntry('workflow', 'Übergabe einrichten …', 'rule:' + v.edge))
+    return [
+      ...list,
+      null,
+      details,
+      agent,
+      null,
+      menuEntry('trash', 'Verbindung entfernen', 'deleteEdge:' + v.edge, false, true),
+    ]
+  }
+  if (!n) return extras(b)
+  if (selection(v).length > 1)
+    return [
+      menuEntry('expand', 'Auswahl einpassen', 'fitSelection'),
+      details,
+      agent,
+      null,
+      menuEntry('trash', 'Auswahl entfernen', 'removeSelection', false, true),
+    ]
+  const list = []
+  if (n.ref == null) list.push(menuEntry('rename', 'Text bearbeiten', 'editCard'))
+  if (!n.folded) list.push(menuEntry('expand', 'Größe ändern …', 'dimensions:' + i))
+  if (n.kind === 'frame') list.push(menuEntry('layers', 'Rahmenaktionen …', 'frameMenu'))
+  else if (n.ref == null) list.push(menuEntry('duplicate', 'Duplizieren', 'copyCard'))
+  else if (workerKey(n)) list.push(menuEntry('chat', 'Session öffnen', 'inspect:agent'))
+  else
+    list.push(
+      menuEntry(
+        'link',
+        'Quelle öffnen',
+        n.ref === 0 ? 'ticket:' + ticketFor(n) : 'source:' + n.ref,
+      ),
+    )
+  list.push(
+    menuEntry('connect', 'Verbindung beginnen', 'linkFrom'),
+    menuEntry(
+      'star',
+      navigation(b).marks.includes(n.uid) ? 'Lesezeichen entfernen' : 'Lesezeichen setzen',
+      'mark:' + i,
+    ),
+    null,
+    details,
+  )
+  if (!workerKey(n)) list.push(agent)
+  list.push(null, menuEntry('trash', 'Element entfernen', 'drop:' + i, false, true))
+  return list
+}
+function canvasMenu(target, point) {
+  const b = find(S.open),
+    v = viewState(b)
+  const node = target.closest('.node'),
+    edge = target.closest('.wire-group')
+  if (node && !selection(v).includes(+node.dataset.index)) choose(b, +node.dataset.index)
+  if (edge) {
+    v.selected = null
+    v.many = []
+    v.edge = +edge.dataset.a.split(':')[1]
+    v.mode = ''
+    v.source = null
+    refresh(b)
+  }
+  if (!edge && !node) choose(b, null)
+  const anchor = $('.quick-bar [data-a="objectMenu"]') || $('.wall')
+  popup(anchor, objectEntries(b), 'Kontextmenü', point)
+}
+document.addEventListener('contextmenu', (e) => {
+  if (!e.target.closest('.wall') || e.target.matches('textarea:not([readonly])')) return
+  e.preventDefault()
+  canvasMenu(e.target, { x: e.clientX, y: e.clientY })
+})
+document.addEventListener('keydown', (e) => {
+  if (dlg.open || !e.target.closest('.wall') || e.target.matches('textarea:not([readonly])')) return
+  if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
+    e.preventDefault()
+    const r = e.target.getBoundingClientRect()
+    canvasMenu(e.target, { x: r.left + 16, y: r.top + 16 })
+  }
+})
+
+const shapeNames = {
+  rectangle: 'Rechteck',
+  pill: 'Kapsel',
+  diamond: 'Raute',
+  parallelogram: 'Parallelogramm',
+  circle: 'Ellipse',
+  'predefined-process': 'Teilprozess',
+  document: 'Dokument',
+  database: 'Datenbank',
+}
+function shapeSvg(type) {
+  const paths = {
+    rectangle: 'M10 1H178Q187 1 187 10V98Q187 107 178 107H10Q1 107 1 98V10Q1 1 10 1Z',
+    pill: 'M54 1H134A53 53 0 0 1 134 107H54A53 53 0 0 1 54 1Z',
+    diamond: 'M94 1L187 54 94 107 1 54Z',
+    parallelogram: 'M35 1H187L153 107H1Z',
+    circle: 'M1 54A93 53 0 1 1 187 54A93 53 0 1 1 1 54Z',
+    'predefined-process': 'M1 1H187V107H1Z M15 1V107 M173 1V107',
+    document: 'M1 1H187V93Q140 112 94 93T1 93Z',
+    database: 'M1 15A93 14 0 0 1 187 15V93A93 14 0 0 1 1 93Z M1 15A93 14 0 0 0 187 15',
+  }
+  return (
+    '<svg class="shape-outline" preserveAspectRatio="none" viewBox="0 0 188 108" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="' +
+    (paths[type] || paths.pill) +
+    '"/></svg>'
+  )
+}
+function paletteShapes(anchor, convert) {
+  closeMenu()
+  const panel = document.createElement('div')
+  panel.className = 'context-menu shapes-menu'
+  panel.setAttribute('role', 'menu')
+  panel.setAttribute('aria-label', convert ? 'Form wechseln' : 'Formen')
+  panel.innerHTML = Object.entries(shapeNames)
+    .map(
+      ([id, name]) =>
+        '<button type="button" role="menuitem" data-shape="' +
+        id +
+        '">' +
+        shapeSvg(id) +
+        '<span>' +
+        name +
+        '</span></button>',
+    )
+    .join('')
+  document.body.append(panel)
+  const r = anchor.getBoundingClientRect()
+  panel.style.left =
+    Math.max(6, Math.min(innerWidth - panel.offsetWidth - 6, convert ? r.left : r.right + 10)) +
+    'px'
+  panel.style.top =
+    Math.max(
+      6,
+      Math.min(innerHeight - panel.offsetHeight - 6, convert ? r.bottom + 6 : r.top - 6),
+    ) + 'px'
+  S.anchor = anchor
+  anchor.setAttribute('aria-expanded', 'true')
+  const buttons = [...panel.querySelectorAll('button')]
+  const select = (type, keyboard = false) => {
+    const b = find(S.open),
+      v = viewState(b)
+    closeMenu()
+    if (convert) {
+      const n = b.notes[v.selected]
+      if (!n || n.ref != null || n.kind === 'frame') return
+      historyPoint(b)
+      n.kind = 'shape'
+      n.form = type
+      refresh(b)
+      return
+    }
+    if (keyboard) {
+      const r = $('.wall').getBoundingClientRect(),
+        [w, h] = area()
+      return placeShape(type, r.left + w / 2, r.top + h / 2, false, true)
+    }
+    v.mode = 'place'
+    v.placing = type
+    v.source = null
+    v.selected = null
+    v.edge = null
+    v.many = []
+    refresh(b)
+    $('.wall').focus({ preventScroll: true })
+  }
+  panel.onkeydown = (e) => {
+    e.stopPropagation()
+    if (e.key === 'Escape' || e.key === 'Tab') {
+      e.preventDefault()
+      return closeMenu(true)
+    }
+    const delta = { ArrowDown: 2, ArrowUp: -2, ArrowRight: 1, ArrowLeft: -1 }[e.key]
+    if (delta) {
+      e.preventDefault()
+      buttons[(buttons.indexOf(e.target) + delta + buttons.length) % buttons.length].focus()
+    }
+  }
+  buttons.forEach((el) => {
+    const id = el.dataset.shape
+    el.onclick = (e) => {
+      e.stopPropagation()
+      select(id, e.detail === 0)
+    }
+    if (convert) return
+    el.onpointerdown = (e) => {
+      if (e.button !== 0) return
+      const x = e.clientX,
+        y = e.clientY
+      let moving = false
+      el.setPointerCapture(e.pointerId)
+      el.onpointermove = (ev) => {
+        if (!moving && Math.hypot(ev.clientX - x, ev.clientY - y) < 5) return
+        moving = true
+        panel.style.opacity = '0'
+        panel.style.pointerEvents = 'none'
+        placeShape(id, ev.clientX, ev.clientY, ev.altKey, false)
+      }
+      const finish = (ev) => {
+        el.onpointermove = el.onpointerup = el.onpointercancel = null
+        if (moving && panel.isConnected) {
+          closeMenu()
+          placeShape(id, ev.clientX, ev.clientY, ev.altKey, ev.type === 'pointerup')
+          clearPreview()
+        }
+      }
+      el.onpointerup = el.onpointercancel = finish
+    }
+  })
+  buttons[0].focus({ preventScroll: true })
+}
+function clearPreview() {
+  document.querySelectorAll('.guide,.shape-ghost').forEach((el) => el.remove())
+}
+function placeShape(type, cx, cy, free, commit) {
+  clearPreview()
+  const b = find(S.open),
+    v = viewState(b),
+    wall = $('.wall'),
+    r = wall.getBoundingClientRect()
+  const [w, h] = area()
+  if (
+    cx < r.left ||
+    cy < r.top ||
+    cx > r.left + w ||
+    cy > r.top + h ||
+    document.elementFromPoint(cx, cy)?.closest('.canvas-bars,.palette,.overview,.jobs')
+  )
+    return
+  const x = v.x + (cx - r.left) / v.zoom - 94,
+    y = v.y + (cy - r.top) / v.zoom - 54
+  const model = {
+    origin: [x, y],
+    size: [188, 108],
+    frames: b.notes.filter((n) => !concealed(b, n)).map(box),
+  }
+  const [dx, dy] = alignDrag(wall, model, v.zoom, 0, 0, free)
+  const a = x + dx / v.zoom,
+    c = y + dy / v.zoom
+  if (!commit) {
+    const ghost = document.createElement('div')
+    ghost.className = 'shape-ghost'
+    ghost.style.left = (a - v.x) * v.zoom + 'px'
+    ghost.style.top = (c - v.y) * v.zoom + 'px'
+    ghost.style.transform = 'scale(' + v.zoom + ')'
+    ghost.innerHTML = shapeSvg(type)
+    wall.append(ghost)
+    return
+  }
+  historyPoint(b)
+  b.notes.push({
+    uid: crypto.randomUUID(),
+    kind: 'shape',
+    form: type,
+    text: '',
+    color: 0,
+    x: a / 9,
+    y: c / 6,
+  })
+  v.mode = ''
+  v.placing = null
+  v.edge = null
+  v.selected = b.notes.length - 1
+  v.many = []
+  v.manualZoom = true
+  refresh(b)
+  $('.wall [data-index="' + v.selected + '"]')?.focus({ preventScroll: true })
+}
+document.addEventListener('pointermove', (e) => {
+  if (!S.open || S.abortGesture || dlg.open) return
+  const v = S.editor
+  if (v?.mode !== 'place') return
+  if (!e.target.closest('.wall')) {
+    clearPreview()
+    return
+  }
+  placeShape(v.placing, e.clientX, e.clientY, e.altKey, false)
+})
+
 function detailBody(b) {
+  const ids = selection(viewState(b))
+  if (ids.length > 1)
+    return (
+      '<h3>' +
+      ids.length +
+      ' ausgewählt</h3>' +
+      ids
+        .map((i) => btn(esc(b.notes[i].text || 'Karte ' + (i + 1)), 'jump:' + i, 'connection'))
+        .join('')
+    )
   const k = viewState(b).edge
   if (k != null && b.edges[k]) return editEdge(b, k)
   const v = viewState(b),
@@ -5246,11 +6571,17 @@ function inspector(b) {
     )
     .join('')
   const body =
-    agent && workerKey(b.notes[v.selected])
+    agent && selection(v).length === 1 && workerKey(b.notes[v.selected])
       ? workerPanel(b, b.notes[v.selected])
       : agent
         ? '<h3>Agent · Simulation</h3><p>' +
-          esc(b.notes[v.selected] ? liveText(b.notes[v.selected]) : b.name) +
+          esc(
+            selection(v).length > 1
+              ? selection(v).length + ' ausgewählte Karten'
+              : b.notes[v.selected]
+                ? liveText(b.notes[v.selected])
+                : b.name,
+          ) +
           '</p>' +
           btn('Auftrag vorbereiten', 'tool:agent', 'button primary') +
           '<h3>Aufträge</h3>' +
@@ -5267,18 +6598,513 @@ function inspector(b) {
     '</div></div>'
   )
 }
-function choose(b, i) {
-  const v = viewState(b)
-  v.selected = i
-  v.edge = null
-  $('.wire-group.current')?.classList.remove('current')
-  document
-    .querySelectorAll('.node')
-    .forEach((el) => el.classList.toggle('picked', i === +el.dataset.index))
-  $('.context').innerHTML = properties(b)
-  if (S.panel) $('.jobs').outerHTML = inspector(b)
+const portSides = { left: 'links', right: 'rechts', top: 'oben', bottom: 'unten' }
+function handles() {
+  const names = {
+    nw: 'oben links',
+    n: 'oben',
+    ne: 'oben rechts',
+    e: 'rechts',
+    se: 'unten rechts',
+    s: 'unten',
+    sw: 'unten links',
+    w: 'links',
+  }
+  return Object.entries(names)
+    .map(
+      ([dir, label]) =>
+        '<button type="button" class="resize-point" tabindex="-1" data-resize="' +
+        dir +
+        '" title="Größe ändern · ' +
+        label +
+        '" aria-label="Größe ändern · ' +
+        label +
+        '"></button>',
+    )
+    .join('')
+}
+function limits(n) {
+  return n.kind === 'frame'
+    ? [190, 112]
+    : n.session
+      ? [218, 148]
+      : n.ref != null
+        ? [160, 100]
+        : [100, 70]
+}
+function dimensions(b, i) {
+  const n = b.notes[i],
+    s = n.size || 1,
+    [, , width, height] = box(n),
+    [mw, mh] = limits(n)
+  const field = (title, key, value, min) =>
+    '<label>' +
+    title +
+    '<input type="number" required name="' +
+    key +
+    '" min="' +
+    Math.ceil(min * s) +
+    '" value="' +
+    Math.round(value) +
+    '"></label>'
+  modal(
+    'Größe ändern',
+    '<div class="dimensions">' +
+      field('Breite', 'width', width, mw) +
+      field('Höhe', 'height', height, mh) +
+      '</div>',
+    'Übernehmen',
+    (f) => {
+      historyPoint(b)
+      n.w = +f.get('width') / s
+      n.h = +f.get('height') / s
+      dlg.close()
+      refresh(b)
+    },
+  )
+}
+function resizeNode(b, wall, e, node, i, dir) {
+  e.preventDefault()
+  const v = viewState(b),
+    n = b.notes[i],
+    s = n.size || 1
+  const [x, y, w, h] = box(n),
+    [mw, mh] = limits(n),
+    rect = wall.getBoundingClientRect()
+  const left = dir.includes('w'),
+    top = dir.includes('n')
+  const horizontal = left || dir.includes('e'),
+    vertical = top || dir.includes('s')
+  const model = {
+    origin: [left ? x : x + w, top ? y : y + h],
+    size: [0, 0],
+    axes: [horizontal, vertical],
+    frames: b.notes.filter((item) => item !== n && !concealed(b, item)).map(box),
+  }
+  const hint = document.createElement('span')
+  hint.className = 'resize-readout'
+  pointing(
+    wall,
+    e,
+    (ev, dx, dy, first) => {
+      if (first) {
+        historyPoint(b)
+        wall.classList.add('resizing')
+        wall.append(hint)
+      }
+      const lock = ev.shiftKey && horizontal && vertical
+      const [mx, my] = alignDrag(wall, model, v.zoom, dx, dy, ev.altKey || lock)
+      let width = horizontal ? Math.max(mw * s, w + (left ? -mx : mx) / v.zoom) : w
+      let height = vertical ? Math.max(mh * s, h + (top ? -my : my) / v.zoom) : h
+      if (lock) {
+        const factor = Math.max(
+          (mw * s) / w,
+          (mh * s) / h,
+          Math.abs(dx / w) > Math.abs(dy / h) ? width / w : height / h,
+        )
+        width = w * factor
+        height = h * factor
+      }
+      Object.assign(n, {
+        x: (left ? x + w - width : x) / 9,
+        y: (top ? y + h - height : y) / 6,
+        w: width / s,
+        h: height / s,
+      })
+      Object.assign(node.style, {
+        left: n.x * 9 + 'px',
+        top: n.y * 6 + 'px',
+        width: n.w + 'px',
+        height: n.h + 'px',
+      })
+      hint.textContent = Math.round(width) + ' × ' + Math.round(height)
+      hint.style.left =
+        Math.max(2, Math.min(wall.clientWidth - 110, ev.clientX - rect.left + 16)) + 'px'
+      hint.style.top =
+        Math.max(2, Math.min(wall.clientHeight - 32, ev.clientY - rect.top + 16)) + 'px'
+      wall.querySelector('.paths g').innerHTML = lines(b)
+    },
+    (ev, dragged) => {
+      if (dragged) {
+        v.manualZoom = true
+        refresh(b)
+      }
+    },
+    (dragged) => {
+      if (dragged) Object.assign(b, v.undo.pop())
+      refresh(b)
+    },
+  )
 }
 
+function ports(i) {
+  const board = find(S.open),
+    occupied = new Set()
+  for (const [a, z, m] of board.edges) {
+    if (a === i) occupied.add(anchorSide(board.notes[i], m?.from, board.notes[z]))
+    if (z === i) occupied.add(anchorSide(board.notes[i], m?.to, board.notes[a]))
+  }
+  return Object.entries(portSides)
+    .map(
+      ([side, label]) =>
+        '<button type="button" class="port' +
+        (occupied.has(side) ? ' occupied' : '') +
+        '" data-side="' +
+        side +
+        '" aria-label="Verbinden · ' +
+        label +
+        '" title="Verbinden · ' +
+        label +
+        '" tabindex="-1"></button>',
+    )
+    .join('')
+}
+function selection(v) {
+  return v.many?.length > 1 && v.many.includes(v.selected)
+    ? v.many
+    : v.selected != null
+      ? [v.selected]
+      : []
+}
+function selectCards(b, ids) {
+  const v = viewState(b)
+  v.many = [...new Set(ids)]
+  v.selected = v.many.at(-1) ?? null
+  v.edge = null
+  $('.wall').classList.toggle('multi', v.many.length > 1)
+  $('.wire-group.current')?.classList.remove('current')
+  document.querySelectorAll('.wall .node').forEach((el) => {
+    const picked = v.many.includes(+el.dataset.index)
+    el.classList.toggle('picked', picked)
+    el.setAttribute('aria-current', String(picked))
+  })
+  $('.context').innerHTML = properties(b)
+  placeBar(b)
+  if (S.panel) $('.jobs').outerHTML = inspector(b)
+}
+function beginEditing(b, i, select = false) {
+  const el = $('.wall [data-index="' + i + '"] .note')
+  if (!el) return
+  if (viewState(b).zoom < 0.6) frameBox(b, box(b.notes[i]), 1)
+  choose(b, i)
+  el.closest('.node').classList.add('editing')
+  el.readOnly = false
+  el.focus({ preventScroll: true })
+  if (select) el.select()
+  else el.setSelectionRange(el.value.length, el.value.length)
+}
+function stopEditing(el) {
+  el.scrollTop = 0
+  el.readOnly = true
+  el.closest('.node')?.classList.remove('editing')
+  el.closest('.node')?.classList.toggle('has-more', el.scrollHeight > el.clientHeight + 1)
+  const card = el.closest('.node')
+  const name = el.value.trim() || 'Leere Karte'
+  card?.setAttribute('aria-label', name)
+  card?.querySelector('[data-a^="detail:"]')?.setAttribute('aria-label', 'Details zu ' + name)
+  delete el.dataset.edited
+}
+function lineEnd(n, side) {
+  const [x, y, w, h] = box(n)
+  return {
+    left: [x, y + h / 2],
+    right: [x + w, y + h / 2],
+    top: [x + w / 2, y],
+    bottom: [x + w / 2, y + h],
+  }[side]
+}
+function feedback(message) {
+  const el = $('.canvas-feedback')
+  if (!el) return
+  el.textContent = message
+  clearTimeout(S.noticeTimer)
+  S.noticeTimer = setTimeout(() => {
+    el.textContent = ''
+  }, 2600)
+}
+function linkCards(b, from, to, first = 'auto', last = 'auto') {
+  const v = viewState(b)
+  if (from === to) return feedback('Andere Karte als Ziel wählen')
+  const existing = b.edges.findIndex(([a, z]) => a === from && z === to)
+  if (existing >= 0) v.edge = existing
+  else if (b.notes[from] && b.notes[to]) {
+    historyPoint(b)
+    b.edges.push([from, to, { from: first, to: last, type: 'plain' }])
+    v.edge = b.edges.length - 1
+  }
+  v.mode = ''
+  v.source = null
+  v.startSide = null
+  v.selected = null
+  v.many = []
+  v.manualZoom = true
+  refresh(b)
+  $('.wall').focus({ preventScroll: true })
+  if (existing >= 0) feedback('Verbindung bereits vorhanden')
+  else feedback('Verbunden')
+}
+function startConnection(b, i, side) {
+  const v = viewState(b)
+  if (v.source != null && v.mode === 'edge') return linkCards(b, v.source, i, v.startSide, side)
+  v.mode = 'edge'
+  v.source = i
+  v.startSide = side
+  v.selected = i
+  v.many = []
+  refresh(b)
+  $('.wall [data-index="' + i + '"]')?.focus({ preventScroll: true })
+}
+function pointing(wall, e, onMove, onDone, cancel = () => {}) {
+  const pointer = e.pointerId
+  const capture =
+    e.target.closest('.node') && !e.target.closest('.port') ? e.target.closest('.node') : wall
+  capture.setPointerCapture(pointer)
+  let dragged = false
+  function move(ev) {
+    if (ev.pointerId !== pointer) return
+    const dx = ev.clientX - e.clientX,
+      dy = ev.clientY - e.clientY
+    if (!dragged && Math.hypot(dx, dy) < 4) return
+    const first = !dragged
+    dragged = true
+    onMove(ev, dx, dy, first)
+  }
+  function end(ev) {
+    if (ev.pointerId != null && ev.pointerId !== pointer) return
+    wall.removeEventListener('pointermove', move)
+    wall.removeEventListener('pointerup', end)
+    wall.removeEventListener('pointercancel', end)
+    wall.removeEventListener('lostpointercapture', end)
+    if (capture.hasPointerCapture(pointer)) capture.releasePointerCapture(pointer)
+    S.abortGesture = null
+    wall.classList.remove('marquee', 'moving', 'dragging', 'resizing', 'wiring')
+    if (ev.type === 'pointerup') onDone(ev, dragged)
+    else cancel(dragged)
+  }
+  S.abortGesture = () => end({ type: 'cancel' })
+  wall.addEventListener('pointermove', move)
+  wall.addEventListener('pointerup', end)
+  wall.addEventListener('pointercancel', end)
+  wall.addEventListener('lostpointercapture', end)
+}
+function connectDrag(b, wall, e, i, side) {
+  const v = viewState(b),
+    r = wall.getBoundingClientRect()
+  const [a, c] = lineEnd(b.notes[i], side)
+  const x = (a - v.x) * v.zoom,
+    y = (c - v.y) * v.zoom
+  let dest = null,
+    endSide = null
+  const preview = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  wall.classList.add('wiring')
+  preview.classList.add('wire-preview')
+  function move(ev) {
+    if (!preview.isConnected) wall.append(preview)
+    wall
+      .querySelectorAll('.magnet,.over-port')
+      .forEach((el) => el.classList.remove('magnet', 'over-port'))
+    const hit = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.node')
+    dest =
+      hit && hit.closest('.wall') === wall && +hit.dataset.index !== i ? +hit.dataset.index : null
+    let u = ev.clientX - r.left,
+      w = ev.clientY - r.top
+    if (dest != null) {
+      hit.classList.add('over-port')
+      let closest = Infinity
+      for (const s in portSides) {
+        const [px, py] = lineEnd(b.notes[dest], s)
+        const distance = Math.hypot((px - v.x) * v.zoom - u, (py - v.y) * v.zoom - w)
+        if (distance < closest) {
+          closest = distance
+          endSide = s
+        }
+      }
+      const [px, py] = lineEnd(b.notes[dest], endSide)
+      u = (px - v.x) * v.zoom
+      w = (py - v.y) * v.zoom
+      hit.querySelector('[data-side="' + endSide + '"]').classList.add('magnet')
+    }
+    preview.innerHTML =
+      '<path d="M' +
+      x +
+      ' ' +
+      y +
+      ' L' +
+      u +
+      ' ' +
+      w +
+      '"/><circle cx="' +
+      u +
+      '" cy="' +
+      w +
+      '" r="4"/>'
+  }
+  pointing(
+    wall,
+    e,
+    move,
+    (ev, dragged) => {
+      if (!dragged) return startConnection(b, i, side)
+      move(ev)
+      if (dest != null) return linkCards(b, i, dest, side, endSide)
+      refresh(b)
+    },
+    () => refresh(b),
+  )
+}
+function marquee(b, wall, e, extend) {
+  const v = viewState(b),
+    r = wall.getBoundingClientRect(),
+    initial = selection(v)
+  const origin = [e.clientX - r.left, e.clientY - r.top]
+  const rect = document.createElement('div')
+  rect.className = 'selection-box'
+  const mode = document.createElement('div')
+  mode.className = 'selection-mode'
+  const candidates = b.notes.flatMap((n, i) => {
+    if (concealed(b, n)) return []
+    const [x, y, w, h] = box(n),
+      l = (x - v.x) * v.zoom,
+      t = (y - v.y) * v.zoom
+    return [
+      { i, l, t, r: l + w * v.zoom, d: t + h * v.zoom, frame: n.kind === 'frame' && !n.folded },
+    ]
+  })
+  const draw = (ev, dx, dy) => {
+    if (!rect.isConnected) {
+      wall.append(rect, mode)
+      wall.classList.add('marquee')
+    }
+    const left = origin[0] + Math.min(0, dx),
+      top = origin[1] + Math.min(0, dy)
+    Object.assign(rect.style, {
+      left: left + 'px',
+      top: top + 'px',
+      width: Math.abs(dx) + 'px',
+      height: Math.abs(dy) + 'px',
+    })
+    const crossing = dx < 0,
+      right = left + Math.abs(dx),
+      bottom = top + Math.abs(dy)
+    rect.classList.toggle('crossing', crossing)
+    const result = candidates
+      .filter(({ l, t, r, d, frame }) => {
+        if (!crossing) return l >= left && t >= top && r <= right && d <= bottom
+        if (frame && left > l && right < r && top > t && bottom < d) return false
+        return l <= right && r >= left && t <= bottom && d >= top
+      })
+      .map((item) => item.i)
+    const ids = extend ? [...new Set([...initial, ...result])] : result
+    mode.textContent = (crossing ? 'Berührt' : 'Vollständig') + ' · ' + ids.length
+    mode.style.left = Math.max(2, Math.min(wall.clientWidth - 128, left)) + 'px'
+    mode.style.top = (top > 90 ? top - 30 : Math.min(wall.clientHeight - 32, bottom + 6)) + 'px'
+    if (selection(v).join() !== ids.join()) selectCards(b, ids)
+  }
+  pointing(
+    wall,
+    e,
+    draw,
+    (ev, dragged) => {
+      if (dragged) draw(ev, ev.clientX - e.clientX, ev.clientY - e.clientY)
+      else if (!extend) choose(b, null)
+      rect.remove()
+      mode.remove()
+    },
+    () => {
+      rect.remove()
+      mode.remove()
+      selectCards(b, initial)
+    },
+  )
+}
+function combinedGroup(b, ids) {
+  const nodes = new Map(),
+    paths = new Map()
+  for (const i of ids) {
+    const group = groupSnapshot(b, b.notes[i])
+    for (const item of group.nodes) nodes.set(item.n, item)
+    for (const line of group.paths) paths.set(line.line, line)
+  }
+  return { nodes: [...nodes.values()], paths: [...paths.values()] }
+}
+function dragSelection(b, wall, e, i) {
+  const v = viewState(b)
+  const group = combinedGroup(b, selection(v)),
+    start = group.nodes[0],
+    model = snapModel(b, group)
+  pointing(
+    wall,
+    e,
+    (ev, dx, dy, first) => {
+      if (first) {
+        historyPoint(b)
+        wall.classList.add('dragging')
+      }
+      const [mx, my] = alignDrag(wall, model, v.zoom, dx, dy, ev.altKey)
+      moveGroup(group, start.x + mx / v.zoom / 9, start.y + my / v.zoom / 6)
+      wall.querySelector('.paths g').innerHTML = lines(b)
+    },
+    (ev, dragged) => {
+      if (dragged) refresh(b)
+      else if (selection(v).length > 1) choose(b, i)
+    },
+    (dragged) => {
+      if (dragged) Object.assign(b, v.undo.pop())
+      refresh(b)
+    },
+  )
+}
+function selectionAction(a) {
+  const b = find(S.open),
+    v = viewState(b),
+    ids = selection(v)
+  if (a === 'editCard') return beginEditing(b, v.selected, true)
+  if (a === 'clearSelection') return choose(b, null)
+  if (a === 'fitSelection')
+    return frameBox(b, bounds({ notes: ids.map((i) => b.notes[i]), lines: [] }), 1.5)
+  if (a === 'removeSelection' && ids.length) {
+    historyPoint(b)
+    const keep = b.notes.filter((n, i) => !ids.includes(i))
+    b.edges = b.edges
+      .filter(([i, j]) => !ids.includes(i) && !ids.includes(j))
+      .map(([i, j, m]) => [keep.indexOf(b.notes[i]), keep.indexOf(b.notes[j]), m])
+    b.notes = keep
+    v.selected = null
+    v.many = []
+    v.edge = null
+    refresh(b)
+  }
+}
+function canvasHelp() {
+  const rows = [
+    ['Links → rechts', 'Vollständig umschlossen'],
+    ['Rechts → links', 'Auch berührte Karten'],
+    ['Auswahl ändern', 'Umschalt + Klick'],
+    ['Karten bewegen', 'Ziehen oder Pfeiltasten'],
+    ['Ansicht verschieben', 'Leertaste + Ziehen oder Mitteltaste'],
+    ['Zoomen', 'Mausrad am Zeiger'],
+    ['Bearbeiten', 'Doppelklick oder F2'],
+    ['Textkarte anlegen', 'Doppelklick auf freie Fläche'],
+    ['Verbinden', 'Punkt ziehen oder Start und Ziel anklicken'],
+    ['Per Tastatur verbinden', 'C, Pfeiltasten und Enter'],
+    ['Größe ändern', 'Quadratische Griffe ziehen. Umschalt an Ecken hält das Verhältnis.'],
+    ['Form einfügen', 'Aus der Palette ziehen oder wählen und klicken'],
+    ['Frei verschieben', 'Alt beim Ziehen'],
+    ['Auswahl / Hand', 'V / H'],
+    ['Alles einpassen', '0'],
+    ['Rückgängig', 'Strg / ⌘ + Z'],
+  ]
+  modal(
+    'Canvas bedienen',
+    '<dl class="gesture-list">' +
+      rows.map(([a, z]) => '<dt>' + a + '</dt><dd>' + z + '</dd>').join('') +
+      '</dl>',
+  )
+}
+
+function choose(b, i) {
+  selectCards(b, i == null ? [] : [i])
+}
 function navigation(b) {
   const key = profile + '/' + b.id
   return (S.navigation[key] ??= { marks: [], views: [], map: true })
@@ -5286,8 +7112,8 @@ function navigation(b) {
 function frameSize(n) {
   const scale = n.size ?? 1
   return [
-    (n.kind === 'frame' ? n.w || 450 : n.session ? 242 : 188) * scale,
-    (n.kind === 'frame' ? n.h || 260 : n.session ? 162 : 108) * scale,
+    (n.w || (n.kind === 'frame' ? 450 : n.session ? 242 : 188)) * scale,
+    (n.h || (n.kind === 'frame' ? 260 : n.session ? 162 : 108)) * scale,
   ]
 }
 function inside(frame, n) {
@@ -5404,7 +7230,7 @@ function frameAction(id) {
   dlg.close()
   if (id === 'play') return present(b, f)
   if (id === 'agent') {
-    S.panel = 'agent'
+    if (S.panel) S.panel = 'agent'
     refresh(b)
     return toolAction('tool', 'agent')
   }
@@ -5436,7 +7262,7 @@ function frameAction(id) {
   expandParents(f, ancestors)
   refresh(b)
   if (id !== 'fold') frameBox(b, box(f), 1.2)
-  if (id === 'child') $('.wall [data-index="' + v.selected + '"] textarea').select()
+  if (id === 'child') beginEditing(b, v.selected, true)
 }
 function expandParents(f, ancestors) {
   let child = f
@@ -5545,10 +7371,33 @@ function paint(b) {
   if (!wall) return
   const dx = -v.x * z,
     dy = -v.y * z
+  wall.style.setProperty('--z', z)
+  wall.classList.toggle('tiny', z < 0.35)
+  wall.classList.toggle('multi', selection(v).length > 1)
+  if (z < 0.35 && !wall.querySelector('.frame-index')) {
+    const index = document.createElement('div')
+    index.className = 'frame-index'
+    index.innerHTML = b.notes
+      .map((n, i) =>
+        n.kind === 'frame' && !concealed(b, n)
+          ? btn(
+              esc(n.text || 'Rahmen') +
+                ' · ' +
+                members(b, n).filter((item) => item.kind !== 'frame').length,
+              'focusFrame:' + i,
+              '',
+              'title="' + esc(n.text) + '"',
+            )
+          : '',
+      )
+      .join('')
+    wall.append(index)
+  }
   wall.firstElementChild.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(' + z + ')'
-  wall.style.backgroundPosition = dx + 'px ' + dy + 'px'
+  placeBar(b)
   const step = 24 * z * 2 ** Math.max(0, Math.ceil(Math.log2(0.65 / z)))
   wall.style.backgroundSize = step + 'px ' + step + 'px'
+  wall.style.backgroundPosition = dx - step / 2 + 'px ' + (dy - step / 2) + 'px'
   $('.scale').textContent = Math.round(z * 100) + ' %'
   const map = $('.overview')
   if (!map) return
@@ -5614,7 +7463,7 @@ function camera(b, x, y, zoom) {
 }
 function zoomAt(b, zoom, cx = area()[0] / 2, cy = area()[1] / 2) {
   const v = viewState(b),
-    z = Math.min(3, Math.max(0.05, zoom))
+    z = Math.min(4, Math.max(0.05, zoom))
   camera(b, v.x + cx / v.zoom - cx / z, v.y + cy / v.zoom - cy / z, z)
 }
 function frameBox(b, [x, y, bw, bh], max = 1) {
@@ -5716,7 +7565,10 @@ function navigateBoard(a, id) {
     if (nav.marks.includes(n.uid)) nav.marks = nav.marks.filter((uid) => uid !== n.uid)
     else nav.marks.push(n.uid)
     if (dlg.open) $('.jump-list').innerHTML = jumpList(b, $('.navigation-search').value)
-    if ($('.context')) $('.context').innerHTML = properties(b)
+    if ($('.context')) {
+      $('.context').innerHTML = properties(b)
+      placeBar(b)
+    }
     return
   }
   dlg.close()
@@ -5758,19 +7610,24 @@ document.addEventListener(
   'wheel',
   (e) => {
     const wall = e.target.closest('.wall')
-    if (!wall || dlg.open || (e.target.matches('textarea') && !e.ctrlKey)) return
+    if (!wall || dlg.open || S.abortGesture) return
+    if (
+      e.target.matches('textarea:not([readonly])') &&
+      e.target.scrollHeight > e.target.clientHeight &&
+      !e.ctrlKey
+    )
+      return
     e.preventDefault()
     const b = find(S.open),
       v = viewState(b),
       r = wall.getBoundingClientRect()
-    if (e.ctrlKey || e.metaKey)
-      zoomAt(b, v.zoom * Math.exp(-e.deltaY * 0.002), e.clientX - r.left, e.clientY - r.top)
-    else
-      camera(
+    const delta = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? r.height : 1)
+    if (delta)
+      zoomAt(
         b,
-        v.x + (e.shiftKey ? e.deltaY : e.deltaX) / v.zoom,
-        v.y + (e.shiftKey ? 0 : e.deltaY) / v.zoom,
-        v.zoom,
+        v.zoom * Math.exp(-Math.max(-180, Math.min(180, delta)) * 0.0016),
+        e.clientX - r.left,
+        e.clientY - r.top,
       )
   },
   { passive: false },
@@ -5783,20 +7640,20 @@ function editor(b) {
   graph(b)
   const v = viewState(b)
   return (
-    '<div class="wall paper ' +
+    '<div tabindex="0" aria-label="Zeichenfläche" class="wall paper ' +
     v.mode +
     '"><div class="world"><svg class="paths" width="100%" height="100%"><defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="var(--muted)"/></marker></defs><g>' +
     lines(b) +
     '</g></svg>' +
     b.notes.map((n, i) => (concealed(b, n) ? '' : nodeCard(n, i, v))).join('') +
-    '</div></div>'
+    '</div><div class="canvas-feedback" role="status"></div></div>'
   )
 }
 function refresh(b, index) {
   render()
   const v = viewState(b)
   const n = b.notes[index ?? v.selected]
-  if (n && (index != null || S.panel)) {
+  if (n && (index != null || S.panel) && !v.mode) {
     const [x, y, w, h] = box(n),
       [vw, vh] = area()
     if (
@@ -5807,7 +7664,7 @@ function refresh(b, index) {
     )
       frameBox(b, box(n), v.zoom)
   }
-  if (index != null) $('[data-index="' + index + '"] textarea')?.focus({ preventScroll: true })
+  if (index != null && b.notes[index]?.ref == null) beginEditing(b, index, true)
 }
 function addCard(b, kind, text = '', ref = null) {
   historyPoint(b)
@@ -5829,7 +7686,11 @@ function toolAction(action, id) {
     i = +id
   if (action === 'attach' && i === 1) return crewAction('crew')
   if (action === 'attach' && i === 0 && S.space === 'project' && !b.tpl) return backlogHome(b)
-  if (action !== 'zoom' && id !== 'agent') v.edge = null
+  if (action !== 'zoom' && id !== 'agent') {
+    v.edge = null
+    v.many = []
+    v.startSide = null
+  }
   if (action === 'ink' || action === 'form') {
     const n = b.notes[v.selected]
     if (!n) return
@@ -5871,7 +7732,11 @@ function toolAction(action, id) {
   v.mode = ''
   v.source = null
   if (action === 'tool') {
-    if (id === 'select') return refresh(b)
+    if (id === 'select') {
+      refresh(b)
+      $('.wall').focus({ preventScroll: true })
+      return
+    }
     if (previous && ['link', 'agent'].includes(id)) refresh(b)
     if (id === 'link')
       return modal(
@@ -5884,7 +7749,9 @@ function toolAction(action, id) {
       )
     if (id === 'agent') {
       const pair = b.edges[v.edge]
-      const frame = b.notes[v.selected]?.kind === 'frame' ? b.notes[v.selected] : null
+      const chosen = selection(v)
+      const frame =
+        chosen.length === 1 && b.notes[v.selected]?.kind === 'frame' ? b.notes[v.selected] : null
       if (!b.notes.length) return modal('Agent · Simulation', '<p>Keine Karten vorhanden</p>')
       return modal(
         frame ? 'Rahmenauftrag · ' + (frame.text || 'Simulation') : 'Agent · Simulation',
@@ -5895,7 +7762,11 @@ function toolAction(action, id) {
               : '<label class="choice"><input type="checkbox" name="cards" value="' +
                 k +
                 '" ' +
-                ((pair ? pair.slice(0, 2).includes(k) : frame || k === (v.selected ?? 0))
+                ((
+                  pair
+                    ? pair.slice(0, 2).includes(k)
+                    : frame || (chosen.length ? chosen.includes(k) : k === 0)
+                )
                   ? 'checked'
                   : '') +
                 '>' +
@@ -5952,80 +7823,252 @@ function toolAction(action, id) {
         },
       )
     }
-    if (['pen', 'edge'].includes(id)) v.mode = previous === id ? '' : id
+    if (['pen', 'hand', 'edge'].includes(id)) v.mode = previous === id ? '' : id
     else return addCard(b, id)
   }
   refresh(b)
+  if (v.mode === 'edge') $('.wall .node')?.focus({ preventScroll: true })
+  else if (action === 'undo') $('.wall').focus({ preventScroll: true })
 }
 document.addEventListener('pointerdown', (e) => {
   const wall = e.target.closest('.wall')
-  if (!wall || e.button !== 0 || e.target.closest('.wire-group')) return
+  if (
+    !wall ||
+    ![0, 1].includes(e.button) ||
+    S.abortGesture ||
+    dlg.open ||
+    e.target.closest('.frame-index')
+  )
+    return
   const b = graph(find(S.open)),
     v = viewState(b),
     node = e.target.closest('.node')
-  const i = node ? +node.dataset.index : null
-  if (v.mode === 'edge' && node) {
+  const i = node ? +node.dataset.index : null,
+    port = e.target.closest('.port')
+  const editing = $('.wall .editing .note')
+  if (e.target === editing && e.button === 0) return
+  if (editing) editing.blur()
+  if (e.button === 1 || S.spaceHeld || v.mode === 'hand') {
     e.preventDefault()
-    if (v.source == null) v.source = i
-    else {
-      if (v.source !== i) {
-        historyPoint(b)
-        b.edges.push([v.source, i])
-        v.edge = b.edges.length - 1
-        v.selected = null
-        S.panel = 'details'
-      }
-      v.source = null
-      v.mode = ''
-    }
-    return refresh(b)
-  }
-  const drawing = v.mode === 'pen'
-  if (!drawing) choose(b, i)
-  if (!drawing && !node) {
-    e.preventDefault()
+    wall.focus({ preventScroll: true })
     const { x, y, zoom } = v
     wall.classList.add('moving')
-    wall.setPointerCapture(e.pointerId)
-    wall.onpointermove = (ev) =>
-      camera(b, x + (e.clientX - ev.clientX) / zoom, y + (e.clientY - ev.clientY) / zoom, zoom)
-    wall.onpointerup = wall.onpointercancel = () => {
-      wall.onpointermove = null
-      wall.classList.remove('moving')
+    pointing(
+      wall,
+      e,
+      (ev, dx, dy) => camera(b, x - dx / zoom, y - dy / zoom, zoom),
+      () => {},
+      () => camera(b, x, y, zoom),
+    )
+    return
+  }
+  if (v.mode === 'place') {
+    e.preventDefault()
+    return placeShape(v.placing, e.clientX, e.clientY, e.altKey, true)
+  }
+  if (e.target.closest('.wire-group')) return
+  if (node && v.zoom < 0.35 && !v.mode) {
+    e.preventDefault()
+    return focusFrame(b, i)
+  }
+  const grip = e.target.closest('.resize-point')
+  if (grip) return resizeNode(b, wall, e, node, i, grip.dataset.resize)
+  if (e.target.closest('.handle button')) return
+  if (v.mode === 'edge' && node) {
+    e.preventDefault()
+    return startConnection(b, i, port?.dataset.side || 'auto')
+  }
+  if (port) {
+    e.preventDefault()
+    choose(b, i)
+    return connectDrag(b, wall, e, i, port.dataset.side)
+  }
+  if (v.mode === 'pen') {
+    e.preventDefault()
+    const r = wall.getBoundingClientRect()
+    const point = (ev) =>
+      [v.x + (ev.clientX - r.left) / v.zoom, v.y + (ev.clientY - r.top) / v.zoom].join(',')
+    historyPoint(b)
+    b.lines.push([point(e)])
+    pointing(
+      wall,
+      e,
+      (ev) => {
+        b.lines.at(-1).push(point(ev))
+        wall.querySelector('.paths g').innerHTML = lines(b)
+      },
+      (ev, dragged) => {
+        if (!dragged) Object.assign(b, v.undo.pop())
+        refresh(b)
+      },
+      () => {
+        Object.assign(b, v.undo.pop())
+        refresh(b)
+      },
+    )
+    return
+  }
+  const extend = e.shiftKey || e.ctrlKey || e.metaKey
+  if (node && extend) {
+    e.preventDefault()
+    const ids = selection(v)
+    selectCards(b, ids.includes(i) ? ids.filter((k) => k !== i) : [...ids, i])
+    wall.focus({ preventScroll: true })
+    pointing(
+      wall,
+      e,
+      () => {},
+      () => {},
+    )
+    return
+  }
+  if (!node) {
+    e.preventDefault()
+    wall.focus({ preventScroll: true })
+    if (v.mode === 'edge') {
+      v.mode = ''
+      v.source = null
+      return refresh(b)
+    }
+    return marquee(b, wall, e, extend)
+  }
+  if (!selection(v).includes(i)) choose(b, i)
+  if (e.target.closest('button') && selection(v).length < 2) return
+  e.preventDefault()
+  node.focus({ preventScroll: true })
+  dragSelection(b, wall, e, i)
+})
+document.addEventListener('dblclick', (e) => {
+  const wall = e.target.closest('.wall')
+  if (!wall || e.target.closest('button,.wire-group,.node.editing') || dlg.open) return
+  const b = find(S.open),
+    v = viewState(b)
+  if (v.mode || S.spaceHeld) return
+  const node = e.target.closest('.node')
+  if (node) return beginEditing(b, +node.dataset.index, true)
+  const r = wall.getBoundingClientRect()
+  historyPoint(b)
+  b.notes.push({
+    text: '',
+    kind: 'text',
+    x: (v.x + (e.clientX - r.left) / v.zoom - 94) / 9,
+    y: (v.y + (e.clientY - r.top) / v.zoom - 54) / 6,
+  })
+  v.selected = b.notes.length - 1
+  v.many = []
+  refresh(b, v.selected)
+})
+function focusFrame(b, i) {
+  const n = b.notes[i]
+  choose(b, i)
+  const [x, y, w, h] = box(n)
+  frameBox(b, [x, y, Math.min(w, 820), Math.min(h, 560)], 1.35)
+}
+function releasePan() {
+  S.spaceHeld = false
+  $('.wall')?.classList.remove('space-pan')
+}
+window.addEventListener('blur', () => {
+  releasePan()
+  S.abortGesture?.()
+})
+document.addEventListener('keyup', (e) => {
+  if (e.code === 'Space') releasePan()
+})
+document.addEventListener('keydown', (e) => {
+  if (!S.open || dlg.open || $('.context-menu')) return
+  if (e.target.matches('.wire-group') && ['Enter', ' '].includes(e.key)) {
+    e.preventDefault()
+    act(e.target.dataset.a)
+    $('.edge-form select')?.focus()
+    return
+  }
+  if (e.target.matches('.note:not([readonly])')) {
+    if (e.key === 'Escape' || (e.key === 'Enter' && (e.ctrlKey || e.metaKey))) {
+      e.preventDefault()
+      e.stopImmediatePropagation()
+      e.target.blur()
+      e.target.closest('.node')?.focus({ preventScroll: true })
     }
     return
   }
-  if (!drawing && (!e.target.closest('.handle') || e.target.closest('button'))) return
-  e.preventDefault()
-  const rect = wall.firstElementChild.getBoundingClientRect()
-  const point = (ev) =>
-    [(ev.clientX - rect.left) / v.zoom, (ev.clientY - rect.top) / v.zoom].join(',')
-  const n = b.notes[i],
-    start = n && { ...n },
-    group = n && groupSnapshot(b, n)
-  let changed = false
-  if (drawing) {
-    historyPoint(b)
-    b.lines.push([point(e)])
-  }
-  wall.setPointerCapture(e.pointerId)
-  wall.onpointermove = (ev) => {
-    if (!changed && !drawing) historyPoint(b)
-    changed = true
-    if (drawing) b.lines.at(-1).push(point(ev))
-    else {
-      moveGroup(
-        group,
-        start.x + (ev.clientX - e.clientX) / v.zoom / 9,
-        start.y + (ev.clientY - e.clientY) / v.zoom / 6,
-      )
+  if (e.target.closest('input,textarea,select,aside,.jobs,.resize-side')) return
+  const b = find(S.open),
+    v = viewState(b),
+    ids = selection(v)
+  if (S.abortGesture) {
+    if (e.key === 'Escape') {
+      e.preventDefault()
+      e.stopImmediatePropagation()
+      S.abortGesture()
     }
-    wall.querySelector('.paths g').innerHTML = lines(b)
+    return
   }
-  wall.onpointerup = wall.onpointercancel = () => {
-    wall.onpointermove = null
-    refresh(b)
+  if (e.code === 'Space' && !e.target.closest('button') && v.mode !== 'edge') {
+    e.preventDefault()
+    S.spaceHeld = true
+    $('.wall').classList.add('space-pan')
+    return
   }
+  const cmd = e.ctrlKey || e.metaKey
+  if (e.key === 'Escape' && ids.length && !v.mode && !S.panel) {
+    e.stopImmediatePropagation()
+    choose(b, null)
+    return
+  }
+  if (cmd && e.key.toLowerCase() === 'a') {
+    e.preventDefault()
+    selectCards(
+      b,
+      b.notes.flatMap((n, i) => (concealed(b, n) ? [] : [i])),
+    )
+    return
+  }
+  if (cmd && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+    e.preventDefault()
+    return toolAction('undo')
+  }
+  if (cmd || e.altKey) return
+  if (e.key.toLowerCase() === 'c') return toolAction('tool', 'edge')
+  if (v.mode === 'edge' && e.target.matches('.wall .node')) {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault()
+      return startConnection(b, +e.target.dataset.index, 'auto')
+    }
+    if (e.key.startsWith('Arrow')) {
+      e.preventDefault()
+      const entries = [...document.querySelectorAll('.wall .node')]
+      const delta = ['ArrowLeft', 'ArrowUp'].includes(e.key) ? -1 : 1
+      return entries[(entries.indexOf(e.target) + delta + entries.length) % entries.length].focus({
+        preventScroll: true,
+      })
+    }
+  }
+  if (e.key === '?') return canvasHelp()
+  if (e.key === '0') return navigateBoard('fit')
+  if (e.key.toLowerCase() === 'h') return toolAction('tool', 'hand')
+  if (e.key.toLowerCase() === 'v') return toolAction('tool', 'select')
+  if (e.target.closest('button')) return
+  if (['Enter', 'F2'].includes(e.key) && ids.length === 1) {
+    e.preventDefault()
+    return beginEditing(b, ids[0], true)
+  }
+  if (e.key === 'Delete' && ids.length) {
+    e.preventDefault()
+    return selectionAction('removeSelection')
+  }
+  const drift = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[
+    e.key
+  ]
+  if (!drift) return
+  e.preventDefault()
+  const [x, y] = drift.map((value) => value * (e.shiftKey ? 10 : 1))
+  if (!ids.length) return camera(b, v.x + (x * 32) / v.zoom, v.y + (y * 32) / v.zoom, v.zoom)
+  const group = combinedGroup(b, ids),
+    origin = group.nodes[0]
+  if (!e.repeat) historyPoint(b)
+  moveGroup(group, origin.x + x / 9, origin.y + y / 6)
+  refresh(b)
 })
 
 function boardPage(b) {
@@ -6055,19 +8098,8 @@ function boardPage(b) {
     '<div class="context">' +
     properties(b) +
     '</div><div class="tools right">' +
-    btn(
-      'Details',
-      'inspect:details',
-      S.panel === 'details' ? 'active' : '',
-      'aria-pressed="' + (S.panel === 'details') + '"',
-    ) +
     (enabled('agent')
-      ? btn(
-          'Agent',
-          'inspect:agent',
-          S.panel === 'agent' ? 'active' : '',
-          'aria-pressed="' + (S.panel === 'agent') + '"',
-        )
+      ? symbolButton('spark', 'Agentenaktionen', 'agentMenu', 'aria-haspopup="menu"')
       : '') +
     symbolButton('more', 'Weitere Aktionen', 'extras', 'aria-haspopup="menu"') +
     '</div></div>' +
@@ -6097,10 +8129,18 @@ function boardPage(b) {
           ? btn('Übergaben', 'deliveries', 'handoff-list')
           : '')
       : '') +
-    (enabled('jobs') ? btn('Aufträge · ' + jobs.length, 'jobs') : '') +
+    (enabled('jobs') ? btn('Aufträge · ' + jobs.length, 'agentMenu') : '') +
     (S.panel ? symbolButton('more', 'Weitere Aktionen', 'extras', 'aria-haspopup="menu"') : '') +
     symbolButton('settings', 'Ansicht anpassen', 'customize') +
     '<div class="zoom">' +
+    btn(
+      icon('magnet') + '<span>Ausrichten</span>',
+      'snapSettings',
+      '',
+      'title="Ausrichten" aria-label="Ausrichten" aria-pressed="' +
+        (snapPrefs().grid || snapPrefs().objects) +
+        '"',
+    ) +
     btn('Gehe zu', 'navigate') +
     btn(
       'Minimap',
@@ -6109,6 +8149,7 @@ function boardPage(b) {
       'aria-pressed="' + navigation(b).map + '"',
     ) +
     btn('Einpassen', 'fit') +
+    btn('?', 'canvasHelp', '', 'aria-label="Canvas bedienen" title="Canvas bedienen (?)"') +
     btn('−', 'zoom:-1', '', 'aria-label="Verkleinern"') +
     '<span class="scale"></span>' +
     btn('＋', 'zoom:1', '', 'aria-label="Vergrößern"') +
@@ -6163,7 +8204,7 @@ function projectAction(b, task, cards, instruction) {
       }
       S.jobs ??= []
       S.jobs.unshift({ action, target, state })
-      S.panel = 'agent'
+      if (S.panel) S.panel = 'agent'
       S.log.unshift('Simulation · ' + action)
       dlg.close()
       refresh(b)
@@ -6172,6 +8213,8 @@ function projectAction(b, task, cards, instruction) {
 }
 function render() {
   const scroll = $('aside .scroller')?.scrollTop || 0
+  const previousPins = $('.pin-section .side-items')
+  const pinScroll = previousPins?.dataset.scope === S.group ? previousPins.scrollTop : 0
   let x = find(S.open),
     t = S.group === 'tpl'
   $('#app').className = (x ? 'editing' : '') + (S.wide && innerWidth > 850 ? ' wide' : '')
@@ -6240,11 +8283,29 @@ function render() {
           ' suchen" value="' +
           esc(S.query) +
           '">') +
+        (t ? templateHeader() : '') +
         '</header><div class="body">' +
         gallery() +
         '</div></main>')
+  if ($('#categoryFilter'))
+    $('#categoryFilter').onchange = (e) => {
+      templateState().category = e.target.value
+      render()
+    }
   bindSide()
+  if (x) {
+    for (const field of document.querySelectorAll('.wall .note')) {
+      field
+        .closest('.node')
+        .classList.toggle('has-more', field.scrollHeight > field.clientHeight + 1)
+    }
+  }
   $('aside .scroller').scrollTop = scroll
+  const pinList = $('.pin-section .side-items')
+  if (pinList) {
+    pinList.dataset.scope = S.group
+    pinList.scrollTop = pinScroll
+  }
 }
 function modal(heading, body, ok = '', submit) {
   dlg.classList.toggle('panel', heading === 'Prototyp')
@@ -6396,6 +8457,13 @@ function saveBoard(board) {
   S.query = ''
   S.panel = false
   if (!board.tpl && !list().includes(board)) S.group = 'all'
+  if (board.tpl) {
+    board.folder = S.group === 'tpl' && +templateState().group >= 0 ? +templateState().group : -1
+    board.tags = []
+    board.category = ''
+    S.group = 'tpl'
+    S.templateState = null
+  }
   done(locations[S.space] + (board.tpl ? 'Vorlagen/' : '') + board.name + '.canvas anlegen')
   if (board.notes.length) frameBox(board, bounds(board), 1)
 }
@@ -6691,7 +8759,7 @@ function freshRole(def) {
 }
 
 function create(tpl, source) {
-  const templates = list('tpl')
+  const templates = list('tpl').sort((a, b) => Number(starred(b)) - Number(starred(a)))
   modal(
     tpl ? (source ? 'Als Vorlage sichern' : 'Neue Vorlage') : 'Neues Whiteboard',
     '<p class="sub">' +
@@ -6710,6 +8778,7 @@ function create(tpl, source) {
                 '" ' +
                 (source === t ? 'selected' : '') +
                 '>' +
+                (starred(t) ? '★ ' : '') +
                 esc(t.name) +
                 '</option>',
             )
@@ -6769,6 +8838,19 @@ function move(x, y) {
   done(title() + ' · Reihenfolge · ' + x.name)
 }
 function act(action) {
+  if (action.startsWith('dimensions:')) return dimensions(find(S.open), +action.split(':')[1])
+  if (
+    /^(tplFold|tplToggle|tagFilter|star|organize|onlyStars|filterTags|tplGroup|tplFolder|removeFolder|untag|resetTemplates)(:|$)/.test(
+      action,
+    )
+  )
+    return templateAction(...action.split(':'))
+  if (/^(kind|linkFrom|copyCard|snapSettings|caption|relation|route|stroke|ink)(:|$)/.test(action))
+    return quickAction(...action.split(':'))
+  if (action.startsWith('focusFrame:')) return focusFrame(find(S.open), +action.split(':')[1])
+  if (action === 'canvasHelp') return canvasHelp()
+  if (['editCard', 'removeSelection', 'clearSelection', 'fitSelection'].includes(action))
+    return selectionAction(action)
   if (/^(deliveries|rule|approve|reject)(:|$)/.test(action))
     return deliveryAction(...action.split(':'))
   let [a, id] = action.split(':'),
@@ -6862,7 +8944,6 @@ function act(action) {
     case 'detail':
       viewState(find(S.open)).edge = null
       viewState(find(S.open)).selected = +id
-      S.panel = 'details'
       return refresh(find(S.open))
     case 'inspect':
     case 'tab':
@@ -6916,6 +8997,8 @@ function act(action) {
           S.log.map((l) => '<p>' + esc(l) + '</p>').join(''),
       )
     case 'reset':
+      localStorage.removeItem('wb.templateTree.' + profile + '.' + S.space)
+      S.openFolders = {}
       localStorage.removeItem(preferenceKey())
       localStorage.removeItem('wb.width')
       for (const space of spaces.values()) space.views = {}
@@ -6943,24 +9026,32 @@ function act(action) {
       localStorage.removeItem(key)
       break
     case 'group':
+      if (id === 'tpl') S.templateState = null
       S.searching = false
       S.sideQuery = ''
       S.panel = false
       S.open = 0
       S.group = id
       reveal(id)
-      if (+id >= -1) {
-        S.collapsed.delete(+id)
-        rememberTree()
-      }
       S.drawer = false
       S.query = ''
       break
     case 'open':
+      if (x.tpl) {
+        S.sideQuery = ''
+        S.searching = false
+        templateOpen().add(S.folders[x.folder] ? String(x.folder) : 'none')
+        rememberTemplates()
+      }
       S.panel = false
       S.drawer = false
       if (x.missing || x.arch) return act('menu:' + id)
-      if(enabled('groups')&&!x.tpl&&(!pinned(x)||!enabled('pins'))){const g=S.groups[x.group]?x.group:-1;reveal(g);S.collapsed.delete(g);rememberTree()}
+      if (enabled('groups') && !x.tpl && (!pinned(x) || !enabled('pins'))) {
+        const g = S.groups[x.group] ? x.group : -1
+        reveal(g)
+        S.collapsed.delete(g)
+        rememberTree()
+      }
       S.open = x.id
       break
     case 'back':
@@ -7044,6 +9135,9 @@ function act(action) {
     case 'delete':
       return modal('Vorlage „' + x.name + '“ entfernen?', '', 'Entfernen', () => {
         S.items = S.items.filter((y) => y !== x)
+        templateStars().delete(x.id)
+        storeStars()
+        S.templateState = null
         done('Vorlage entfernen · ' + x.name)
       })
     case 'edit':
@@ -7079,7 +9173,12 @@ function act(action) {
   render()
 }
 document.addEventListener('focusin', (e) => {
-  if (e.target.matches('.note')) choose(find(S.open), +e.target.dataset.k)
+  if (
+    e.target.matches('.wall .node') &&
+    !S.abortGesture &&
+    !selection(viewState(find(S.open))).includes(+e.target.dataset.index)
+  )
+    choose(find(S.open), +e.target.dataset.index)
 })
 document.addEventListener('keydown', (e) => {
   if (dlg.open && S.slide && ['ArrowRight', 'ArrowLeft'].includes(e.key)) {
@@ -7095,8 +9194,12 @@ document.addEventListener('keydown', (e) => {
     const b = find(S.open),
       v = viewState(b)
     if (v.mode) {
+      const mode = v.mode
       v.mode = ''
       v.source = null
+      refresh(b)
+      $('[data-a="tool:' + mode + '"]')?.focus({ preventScroll: true })
+      return
     } else if (S.panel) S.panel = false
     else v.selected = null
     refresh(b)
@@ -7107,6 +9210,15 @@ document.onclick = (e) => {
   if (b) {
     e.preventDefault()
     const inMenu = b.closest('.context-menu')
+    if (inMenu && b.dataset.a === 'tool:shape') {
+      const origin = S.anchor
+      closeMenu()
+      return paletteShapes(origin, false)
+    }
+    if (b.closest('.wall .node') && b.matches('.ref,.worker-card')) {
+      if (e.detail === 0) choose(find(S.open), +b.closest('.node').dataset.index)
+      return
+    }
     if (inMenu) closeMenu(true)
     if (!inMenu && anchored(b.dataset.a, b)) return
     if (!inMenu) closeMenu()
@@ -7124,7 +9236,7 @@ document.onclick = (e) => {
 }
 document.addEventListener('focusout', (e) => {
   if (e.target.closest('.edge-form')) delete e.target.form.dataset.dirty
-  if (e.target.matches('.note')) delete e.target.dataset.edited
+  if (e.target.matches('.note')) stopEditing(e.target)
 })
 document.addEventListener('submit', (e) => {
   if (e.target.matches('.edge-form')) e.preventDefault()
@@ -7195,7 +9307,11 @@ function start() {
     S.collapsed.delete(0)
     S.drawer = innerWidth <= 850
   }
-  if (h.has('templates')) S.group = 'tpl'
+  if (h.has('templates') || h.has('organisieren') || h.has('vorlagengruppen')) S.group = 'tpl'
+  if (h.has('vorlagengruppen')) {
+    templateOpen().add('0')
+    S.drawer = innerWidth <= 850
+  }
   if (h.has('board')) S.open = find(h.get('board'))?.id || 0
   S.query = h.get('search') || ''
   render()
@@ -7309,6 +9425,25 @@ function start() {
     render()
     frameBox(b, box(b.notes[0]), 1.2)
   }
+  if ((h.has('bedienung') || h.has('formen')) && find(1)) {
+    const b = find(1)
+    b.name = 'Release planen'
+    S.open = 1
+    b.notes = [
+      { kind: 'sticky', color: 4, text: 'Ziel festlegen', x: 14, y: 22 },
+      { kind: 'text', text: 'Entwurf prüfen', x: 47, y: 22 },
+      { kind: 'shape', color: 2, text: 'Freigabe', x: 80, y: 22 },
+      { kind: 'text', text: 'Offene Fragen', x: 14, y: 56 },
+      { kind: 'sticky', color: 1, text: 'Feedback sammeln', x: 47, y: 56 },
+    ]
+    b.edges = [
+      [0, 1],
+      [1, 2],
+      [3, 4],
+    ]
+    viewState(b).selected = 1
+    render()
+  }
   if (h.has('relations') && find(1)) {
     const b = find(1)
     S.open = 1
@@ -7325,17 +9460,23 @@ function start() {
       [0, 2, { type: 'depends', style: 'dash' }],
     ]
     viewState(b).edge = 1
-    S.panel = 'details'
+    S.panel = false
     render()
     frameBox(b, bounds(b), 1.2)
   }
-  if (h.has('details') && S.open) act('detail:3')
-  if (h.has('jobs') && S.open) act('jobs')
+  if (h.has('details') && S.open) {
+    choose(find(S.open), 3)
+    anchored('objectMenu', $('[data-a=objectMenu]'))
+  }
+  if (h.has('jobs') && S.open) anchored('extras', $('[data-a=extras]'))
   if (h.has('new')) act('new')
   if (h.has('layout') && find(7)) create(false, find(7))
   if (h.has('arbeitsvorlage') && find(9)) create(false, find(9))
   if (h.has('copy') && find(1)) act('duplicate:1')
   if (h.has('move') && find(1)) act('relocate:1')
+  if (h.has('organisieren') && find(9)) organizeTemplate(find(9))
+  if (h.has('formen') && S.open)
+    paletteShapes($('[data-a="tool:shape"]') || $('[data-a=moreTools]'), false)
   if (h.has('customize')) customize()
   if (h.has('menu') && $('article')) showCardMenu($('article'))
   if (h.has('panel')) act('panel')

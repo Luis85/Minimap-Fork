@@ -10,6 +10,10 @@ description: "Bibliothek, Canvas und Vorlagen im Ribbon gemeinsam durchspielen u
 
 ## Abnahmekriterien
 
+- [ ] Acht Größenänderungsgriffe, aufklappbare Vorlagengruppen und die stabile Position des Gruppenbaums beim Wechsel der Favoriten sind erprobt.
+- [ ] Schnellaktionen an Karten und Pfeilen, Typwechsel, Formpalette, Hilfslinien und Einrasten sind erprobt. Der rechte Inspektor öffnet ausschließlich über eine Menüwahl.
+- [ ] Gruppieren, Kategorien, Labels und persönliche Favoriten sind bei einfachen Vorlagen und Arbeitsvorlagen erprobt.
+- [ ] Mausradzoom, Auswahlrahmen, sichtbare Anschlüsse und Doppelklick zum Bearbeiten sind mit dem Nutzer durchgespielt.
 - [ ] Seitenleiste, persönliche Werkzeugauswahl und Kachelaktionen sind mit Maus und Tastatur besprochen.
 - [ ] Eine Layoutvorlage und der optionale Arbeitsablauf sind getrennt erprobt. Der Standardweg bleibt ohne zusätzliche Konfiguration nutzbar.
 - [ ] Übergabemodi, Freigabe, Ablehnung und der Start nach mehreren Voraussetzungen sind erprobt.
