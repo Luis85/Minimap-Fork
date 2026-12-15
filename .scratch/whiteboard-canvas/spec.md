@@ -38,7 +38,7 @@ epic: "whiteboards"
 26. Rechtsklick auf freie Fläche zeigt Aktionen zum Einfügen an dieser Stelle. Ein Klick außerhalb oder Escape schließt das Menü.
 27. Freier Text bleibt standardmäßig transparent und rahmenlos. Rahmenart, Rahmenfarbe und Hintergrund lassen sich unabhängig ändern und zurücksetzen.
 28. Im geöffneten Board stehen Lesezeichen in der Seitenleiste und über einen eigenen Zugang in der Fußzeile. Setzen und Entfernen geben sofort Rückmeldung.
-29. Gruppen lassen sich am Titel, am Auswahlrand und über ihre Mitglieder verschieben. Die acht Griffe und „Gruppengröße“ ändern nur die Begrenzung. Positionen, Maße, Abstände und Verbindungen der Mitglieder bleiben unverändert. Auch außerhalb der verkleinerten Begrenzung bleiben die Elemente Teil der Gruppe. Rahmenstil, Rahmenfarbe und Hintergrundfarbe sind unabhängig einstellbar.
+29. Ein Klick auf ein Mitglied wählt nur dieses Element. Am Titel wählt und bewegt man die ganze Gruppe. Ziehen am aktiven Auswahlrand bewegt sie ebenfalls. Die acht Griffe und „Gruppengröße“ ändern nur die Begrenzung. Positionen, Maße, Abstände und Verbindungen der Mitglieder bleiben unverändert. Auch außerhalb der verkleinerten Begrenzung bleiben die Elemente Teil der Gruppe. Rahmenstil, Rahmenfarbe und Hintergrundfarbe sind unabhängig einstellbar.
 30. Beim Entfernen fragt der Editor, ob nur die Gruppe oder auch der Inhalt vom Board entfernt werden soll. „Nur Gruppe entfernen“ ist vorausgewählt. Das gilt entsprechend für Rahmen. „Gruppierung aufheben“ behält die Elemente immer.
 
 ## Bedienung
@@ -99,5 +99,11 @@ Die gemeinsame Bedienung wird wiederverwendet. BPMN, Ausführung und Überwachun
 - [24 · C4-Architekturdiagramme](issues/24-c4.md)
 - [25 · Projektinhalte direkt einfügen](issues/25-projektinhalte.md)
 - [26 · Ausgewählte Elemente gruppieren](issues/26-gruppieren.md)
+- [27 · Studio-Inhalte als gemeinsame Objekte platzieren](issues/27-studio-bezuege.md)
+- [28 · Von der Auswahl zum User-Flow](issues/28-flow-auswahl.md)
+- [29 · Mit einem Actor auf dem Board arbeiten](issues/29-actor-freigabe.md)
+- [30 · Fixierte Flow-Schritte bis zur Abnahme verfolgen](issues/30-flow-abnahme.md)
+
+[Abgleich mit dem Produktstudio](specs/produktstudio.md)
 
 [Editor im Clickdummy](../whiteboards/prototype/bibliothek/clickdummy.html#editor)

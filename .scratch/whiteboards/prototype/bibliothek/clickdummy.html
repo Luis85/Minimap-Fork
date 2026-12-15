@@ -5032,6 +5032,12 @@ const snapshot = {
       blocks: ['whiteboards/03', 'whiteboards/05', 'whiteboards/07'],
       body: 'Aktive Kacheln bieten Anheften, Bearbeiten und Duplizieren direkt an. Weitere Aktionen stehen im Kontextmenü der App.',
     },
+    'whiteboards/11': {
+      title: 'Feature und Fokusboards verbinden',
+      status: 'needs-triage',
+      blocks: ['whiteboards/06', 'whiteboards/07'],
+      body: 'Dieselbe Arbeitsfläche über Ribbon und Feature öffnen und aus einer Auswahl ein verknüpftes Fokusboard anlegen.',
+    },
     'whiteboard-canvas/01': {
       title: 'Bestehende Canvas öffnen',
       status: 'needs-triage',
@@ -5191,7 +5197,31 @@ const snapshot = {
       title: 'Ausgewählte Elemente gruppieren',
       status: 'needs-triage',
       blocks: ['whiteboard-canvas/18', 'whiteboard-canvas/19'],
-      body: 'Zwei oder mehr ausgewählte Nodes sofort als feste Gruppe anlegen und gemeinsam bewegen, skalieren und gestalten. Der Titel ist optional.',
+      body: 'Elemente sofort gruppieren, einzeln bearbeiten und am Gruppentitel gemeinsam bewegen. Größe und Gestaltung der Gruppe sind unabhängig vom Inhalt.',
+    },
+    'whiteboard-canvas/27': {
+      title: 'Studio-Inhalte als gemeinsame Objekte platzieren',
+      status: 'needs-triage',
+      blocks: ['whiteboard-canvas/25', 'whiteboards/11'],
+      body: 'Im bestehenden Projektpicker Persona, Erkenntnis, Versuch und Flow mit verständlicher Herkunft platzieren.',
+    },
+    'whiteboard-canvas/28': {
+      title: 'Von der Auswahl zum User-Flow',
+      status: 'needs-triage',
+      blocks: ['whiteboard-canvas/26', 'whiteboard-canvas/27'],
+      body: 'Einzelne Elemente oder Cluster als geordnete Auswahl zur Flow-Erstellung an das Produktstudio übergeben.',
+    },
+    'whiteboard-canvas/29': {
+      title: 'Mit einem Actor auf dem Board arbeiten',
+      status: 'needs-triage',
+      blocks: ['whiteboard-canvas/05', 'whiteboard-canvas/27'],
+      body: 'Einen Actor auch auf einem leeren Board hinzuziehen und Vorschläge vor der Anwendung prüfen.',
+    },
+    'whiteboard-canvas/30': {
+      title: 'Fixierte Flow-Schritte bis zur Abnahme verfolgen',
+      status: 'needs-triage',
+      blocks: ['whiteboard-canvas/14', 'whiteboard-canvas/28'],
+      body: 'Entscheidung, Variante und Schritt aus einer fixierten Version mit Ticket, Test und Abnahme verbinden.',
     },
     'whiteboard-vorlagen/01': {
       title: 'Vorlagen verwalten',
@@ -5228,6 +5258,12 @@ const snapshot = {
       status: 'needs-triage',
       blocks: ['whiteboard-vorlagen/02', 'whiteboard-vorlagen/05'],
       body: 'Eine Vorlage direkt per Stern favorisieren und über Suche, Gruppe, Kategorie, Labels und Favoriten wiederfinden.',
+    },
+    'whiteboard-vorlagen/07': {
+      title: 'Vorlagen in laufende Boards einfügen und teilen',
+      status: 'needs-triage',
+      blocks: ['whiteboard-vorlagen/02', 'whiteboard-vorlagen/04'],
+      body: 'Vorlagen auf einem gefüllten Board anwenden und ohne private oder projektspezifische Daten austauschen.',
     },
   },
 }
@@ -7469,8 +7505,9 @@ function canvasMenu(target, point) {
   const node = target.closest('.node'),
     edge = target.closest('.wire-group')
   const groupTitle = target.closest('.node-group-name')
-  if (groupTitle) choose(b, +groupTitle.dataset.nodeGroup)
-  if (node && !selection(v).includes(+node.dataset.index)) choose(b, +node.dataset.index)
+  if (groupTitle) chooseGroup(b, groupTitle)
+  if (node && (!selection(v).includes(+node.dataset.index) || isNodeGroup(b, selection(v))))
+    choose(b, +node.dataset.index)
   if (edge) {
     v.selected = null
     v.many = []
@@ -8408,9 +8445,12 @@ function toggleNodeGroup(b, ids, dissolve) {
   $('.wall').focus({ preventScroll: true })
   feedback(dissolve ? 'Gruppierung aufgehoben' : ids.length + ' Elemente gruppiert')
 }
+function chooseGroup(b, title) {
+  selectCards(b, expandNodeGroups(b, [+title.dataset.nodeGroup]))
+}
 function selectCards(b, ids) {
   const v = viewState(b)
-  v.many = expandNodeGroups(b, ids)
+  v.many = ids
   v.selected = v.many.at(-1) ?? null
   v.edge = null
   $('.wall').classList.toggle('multi', v.many.length > 1)
@@ -8686,8 +8726,8 @@ function dragSelection(b, wall, e, i) {
   const group = combinedGroup(b, selection(v)),
     start = group.nodes[0],
     model = snapModel(b, group)
-  const labels = [...wall.querySelectorAll('.node-group-name,.group-surface')].filter((el) =>
-    selection(v).includes(+el.dataset.nodeGroup),
+  const labels = [...wall.querySelectorAll('.node-group-name,.group-surface')].filter(
+    (el) => selection(v).length > 1 && selection(v).includes(+el.dataset.nodeGroup),
   )
   pointing(
     wall,
@@ -8706,7 +8746,7 @@ function dragSelection(b, wall, e, i) {
       if (dragged) {
         v.manualZoom = true
         refresh(b)
-      } else if (selection(v).length > 1) choose(b, i)
+      } else if (i != null && selection(v).length > 1) choose(b, i)
     },
     (dragged) => {
       if (dragged) Object.assign(b, v.undo.pop())
@@ -8716,8 +8756,8 @@ function dragSelection(b, wall, e, i) {
 }
 function removeNodes(b, ids) {
   const picked = ids.map((i) => b.notes[i])
-  const groups = new Set(picked.map(nodeGroupId).filter(Boolean))
-  const frames = picked.filter((n) => n.kind === 'frame' && !nodeGroupId(n))
+  const groups = new Set(picked.length > 1 ? picked.map(nodeGroupId).filter(Boolean) : [])
+  const frames = picked.filter((n) => n.kind === 'frame' && !groups.has(nodeGroupId(n)))
   const affected = new Set([...picked, ...b.notes.filter((n) => groups.has(nodeGroupId(n)))])
   const strokes = new Set()
   for (const n of affected) {
@@ -8743,6 +8783,11 @@ function removeNodes(b, ids) {
       .filter(([i, j]) => index.has(i) && index.has(j))
       .map(([i, j, m]) => [index.get(i), index.get(j), m])
     b.notes = keep
+    const counts = new Map()
+    for (const n of keep)
+      for (const g of n.groupStack || []) counts.set(g.id, (counts.get(g.id) || 0) + 1)
+    for (const n of keep)
+      if (n.groupStack) n.groupStack = n.groupStack.filter((g) => counts.get(g.id) > 1)
     if (withContents) b.lines = b.lines.filter((line) => !strokes.has(line))
     Object.assign(viewState(b), { selected: null, many: [], edge: null, source: null, mode: '' })
     dlg.close()
@@ -9621,9 +9666,9 @@ document.addEventListener('pointerdown', (e) => {
   const title = e.target.closest('.node-group-name')
   if (title) {
     e.preventDefault()
-    choose(b, +title.dataset.nodeGroup)
+    chooseGroup(b, title)
     title.focus({ preventScroll: true })
-    return dragSelection(b, wall, e, +title.dataset.nodeGroup)
+    return dragSelection(b, wall, e, null)
   }
   if (e.target.closest('.group-halo .resize-point'))
     return resizeNode(
@@ -9637,7 +9682,7 @@ document.addEventListener('pointerdown', (e) => {
     )
   if (e.target.closest('.group-halo')) {
     e.preventDefault()
-    return dragSelection(b, wall, e, v.selected)
+    return dragSelection(b, wall, e, null)
   }
   if (e.target.closest('.wire-group')) return
   if (node && v.zoom < 0.35 && !v.mode) {
@@ -9686,7 +9731,10 @@ document.addEventListener('pointerdown', (e) => {
     e.preventDefault()
     const ids = selection(v)
     const unit = expandNodeGroups(b, [i])
-    selectCards(b, ids.includes(i) ? ids.filter((k) => !unit.includes(k)) : [...ids, i])
+    selectCards(
+      b,
+      ids.includes(i) ? ids.filter((k) => !unit.includes(k)) : expandNodeGroups(b, [...ids, i]),
+    )
     wall.focus({ preventScroll: true })
     pointing(
       wall,
@@ -9706,7 +9754,7 @@ document.addEventListener('pointerdown', (e) => {
     }
     return marquee(b, wall, e, extend)
   }
-  if (!selection(v).includes(i)) choose(b, i)
+  if (!selection(v).includes(i) || isNodeGroup(b, selection(v))) choose(b, i)
   if (e.target.closest('button') && selection(v).length < 2) return
   e.preventDefault()
   node.focus({ preventScroll: true })

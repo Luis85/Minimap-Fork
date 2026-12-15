@@ -38,5 +38,8 @@ Der Baum zählt nur direkt zugeordnete Boards. Beim Auflösen rücken Untergrupp
 - [08 · Whiteboards in der Seitenleiste](issues/08-seitenleiste.md)
 - [09 · Persönliche Ansicht anpassen](issues/09-ansicht.md)
 - [10 · Schnellaktionen und Kontextmenü](issues/10-kachelaktionen.md)
+- [11 · Feature und Fokusboards verbinden](issues/11-feature-boards.md)
+
+[Abgleich mit dem Produktstudio](../whiteboard-canvas/specs/produktstudio.md)
 
 [Gemeinsamer Clickdummy](../whiteboards/prototype/bibliothek/clickdummy.html)

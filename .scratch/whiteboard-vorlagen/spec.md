@@ -30,5 +30,8 @@ Eine Vorlage gehört im Clickdummy zu höchstens einer Vorlagengruppe und einer 
 - [04 · Arbeitsvorlage prüfen und anwenden](issues/04-arbeitsvorlage.md)
 - [05 · Vorlagen organisieren](issues/05-organisation.md)
 - [06 · Favoriten und Filter](issues/06-favoriten.md)
+- [07 · Vorlagen in laufende Boards einfügen und teilen](issues/07-studio-vorlagen.md)
+
+[Abgleich mit dem Produktstudio](../whiteboard-canvas/specs/produktstudio.md)
 
 [Gemeinsamer Clickdummy](../whiteboards/prototype/bibliothek/clickdummy.html)

@@ -1,6 +1,6 @@
 # 26: Ausgewählte Elemente gruppieren
 
-**What to build:** Zwei oder mehr ausgewählte Nodes sofort als feste Gruppe anlegen und gemeinsam bewegen, skalieren und gestalten. Der Titel ist optional.
+**What to build:** Elemente sofort gruppieren, einzeln bearbeiten und am Gruppentitel gemeinsam bewegen. Größe und Gestaltung der Gruppe sind unabhängig vom Inhalt.
 
 **Type:** task
 
@@ -11,7 +11,8 @@
 ## Abnahmekriterien
 
 - [ ] Die Mehrfachauswahl bietet „Gruppieren“ in der Auswahlleiste, über „…“, per Rechtsklick und per Strg bzw. ⌘ + G. Einzelne Elemente bieten diese Aktion nicht an.
-- [ ] Ein Klick auf ein Mitglied wählt die Gruppe. Eine gemeinsam verschobene Auswahl bewegt jedes Mitglied genau einmal und lässt nicht gewählte Elemente im Zwischenraum an ihrem Ort.
+- [ ] Auf die freie Fläche klicken und anschließend einen Text mit Rahmen und Hintergrund anklicken. Schon der erste Klick wählt nur den Text mit eigener Leiste und Griffen. Das gilt auch bei aktiver Gruppe. Doppelklick, Rechtsklick, Ziehen und Löschen betreffen nur das jeweilige Element.
+- [ ] Der Gruppentitel wählt die ganze Gruppe. Eine gemeinsam verschobene Auswahl bewegt jedes Mitglied genau einmal und lässt nicht gewählte Elemente im Zwischenraum an ihrem Ort.
 - [ ] Die Gruppe entsteht ohne Eingabe. Ein optionaler Titel ist per Doppelklick, F2, Stiftsymbol oder Kontextmenü bearbeitbar und kann geleert werden. Die Gruppe hat kein Inhaltsfeld. Umbenennen verändert keine enthaltenen Texte.
 - [ ] Ziehen am Gruppentitel oder am Auswahlrand bewegt die Mitglieder gemeinsam. Eine zuvor angepasste Begrenzung wandert mit.
 - [ ] Alle acht Griffe und die numerische Größenangabe ändern ausschließlich die Begrenzung. Positionen, Maße, Abstände, Verbindungen und Zugehörigkeit bleiben auch beim Verkleinern unverändert. Abbruch und Rückgängig stellen nur die Begrenzung wieder her.
