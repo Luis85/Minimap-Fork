@@ -9,9 +9,5 @@ export declare function parseCiArgs(
   packageVersion: string
 ): { version: string; sha: string; out: string } | Problem
 export declare function builderArgs(platform: string, version: string): string[] | undefined
-export declare function packageFileName(platform: 'win32' | 'darwin' | 'linux', version: string, sha: string): string
-export declare function builtPackage(
-  names: string[],
-  platform: 'win32' | 'darwin' | 'linux',
-  version: string
-): { name: string } | Problem
+export declare function packageFileName(platform: string, version: string, sha: string): string
+export declare function builtPackage(names: string[], platform: string, version: string): { name: string } | Problem

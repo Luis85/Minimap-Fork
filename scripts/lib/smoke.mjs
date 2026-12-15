@@ -188,6 +188,7 @@ function removeWork(work) {
   }
 }
 
+/** @returns {never} */
 export function fail(message) {
   console.error(`Rauchtest gescheitert: ${message}`)
   process.exit(1)
