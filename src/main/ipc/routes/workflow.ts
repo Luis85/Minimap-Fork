@@ -16,11 +16,9 @@ import { mergeTemplates, type TemplateFileOrigin } from '../../../shared/workflo
 import {
   saveWorkflowConfig,
   extraDecisions,
-  createPointEvidence,
   createReviewNotes,
   decideTicket,
   createSerially,
-  runbookFor,
   storedWorkflowEntry,
   workflowDefaults,
   readTicketImage,
@@ -61,6 +59,7 @@ import type { ImageResources } from '../../page/image-resources'
 import type { ScopeOf } from '../../page/window-scope'
 import { environmentPathIn } from './window'
 import type { IndependentState } from '../../../shared/workflow/independent-review'
+import { reviewAssetRoutes } from './review-assets'
 import { reviewBinding } from './review-inbox'
 import { readReturns, returnSources, type ReturnSources } from './return-sources'
 import type { InboxCoordinator } from '../../agent-inbox'
@@ -155,23 +154,12 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
     if (!parts.inboxCoordinator) return environmentPathOf(sender)
     return (await reviewBinding(sender, registry, parts.inboxCoordinator))?.root
   }
-  async function book(sender: Page, path: string) {
-    const environment = environmentPathOf(sender)
-    const config = await workflowConfigOf(parts, environment)
-    return runbookFor(files, parts.board.state, environment, config.root, path)
-  }
-  async function evidence(sender: Page) {
-    const base = environmentPathOf(sender)
-    return createPointEvidence(appData, files, parts.board.state, base, (await workflowConfigOf(parts, base)).root)
-  }
   const extras = extraDecisions(appData)
   const history = parts.board?.state?.reviewHistory
   return router.area(workflow, {
     reviewHistory: (_, sender) => history?.read(environmentPathOf(sender)) ?? null,
     setReviewHistory: (enabled, sender) => history?.set(environmentPathOf(sender), enabled) ?? null,
-    pointEvidence: async (path, sender) => (await evidence(sender)).read(path),
-    pointAsset: async ({ path, id }, sender) => (await evidence(sender)).asset(path, id),
-    changePointEvidence: async (input, sender) => (await evidence(sender)).change(input),
+    ...reviewAssetRoutes(parts, environmentPathOf, boardWriteOf),
     extraChoices: (scope, sender) => extras.list(environmentPathOf(sender), scope),
     chooseExtra: (input, sender) => {
       const root = environmentPathOf(sender)
@@ -206,8 +194,6 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
         report: null
       },
     setIndependentReview: (on, sender) => parts.automaticReview?.set(environmentPathOf(sender), on) ?? false,
-    runbook: async (path, sender) => (await book(sender, path)).read(),
-    saveRunbook: async ({ path, version, steps }, sender) => (await book(sender, path)).save(version, steps),
     reviewNotes: async (path, sender) => {
       const root = await notesRoot(sender)
       return root ? notes.read(root, path) : { reason: 'unavailable' as const }

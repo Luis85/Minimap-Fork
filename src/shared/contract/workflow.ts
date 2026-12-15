@@ -6,6 +6,7 @@ import { extraScope, extraChoice, extraChoices } from '../workflow/extra-changes
 import { decisionAction, noteVersions } from '../workflow/review-write'
 import { returnHistory, reviewSelection } from '../workflow/return-history'
 import { evidenceReply, assetReply, assetRequest, changeEvidence } from '../workflow/point-evidence'
+import { bugRequest, bugReply } from '../workflow/review-bug'
 import { assignment } from '../workflow/assignment'
 import { independentState } from '../workflow/independent-review'
 import { reviewNoteChange, reviewNotesReply } from '../workflow/review-notes'
@@ -252,6 +253,7 @@ const storeInRepoResult = schemaOf<StoreInRepoResult>()(
 )
 
 export const workflow = {
+  reportBug: request('workflow.report-bug', { in: bugRequest, out: bugReply }),
   reviewHistory: request('workflow.review-history', { in: none, out: v.nullable(reviewHistory), reads: true }),
   setReviewHistory: request('workflow.set-review-history', { in: v.boolean(), out: v.nullable(reviewHistory) }),
   pointEvidence: request('workflow.point-evidence', { in: filledPath, out: evidenceReply, reads: true }),

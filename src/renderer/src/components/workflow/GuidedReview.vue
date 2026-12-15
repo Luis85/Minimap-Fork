@@ -3,6 +3,7 @@ import { computed, onMounted, useTemplateRef, watch } from 'vue'
 import type { GuidedReview } from '../../composables/use-guided-review'
 import type { RepeatChecks } from '../../composables/use-repeat-checks'
 import type { ReviewContext } from '../../workflow/review-actions'
+import BugLinks from './BugLinks.vue'
 import GuideSummary from './GuideSummary.vue'
 import { useMessages } from '../../composables/use-i18n'
 import TicketChanges from '../git-bar/TicketChanges.vue'
@@ -82,7 +83,9 @@ function key(event: KeyboardEvent) {
         :repeats="repeats"
         @details="$emit('details')"
       />
-      <GuideSummary v-else :guide="guide" :decision="context.decision" />
+      <GuideSummary v-else :guide="guide" :decision="context.decision"
+        ><BugLinks :ticket="context.ticket"
+      /></GuideSummary>
       <GuideVerdict v-if="point" :guide="guide" :point="point" />
       <slot v-else name="actions" />
     </section>

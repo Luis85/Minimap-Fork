@@ -11,6 +11,7 @@ const manual = computed(() => manualCount(props.decision))
 </script>
 <template>
   <div class="guide-summary">
+    <slot />
     <p v-if="manual">{{ words.manual(manual, decision.rows.length) }}</p>
     <ul>
       <li v-for="item in guide.points" :key="item.id">

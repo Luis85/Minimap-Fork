@@ -3,6 +3,7 @@ import { computed, watch } from 'vue'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
 import { useViewStore } from '../../stores/view'
 import { useRunbook } from '../../composables/use-runbook'
+import ReviewBugButton from './ReviewBugButton.vue'
 import PointEvidencePanel from './PointEvidencePanel.vue'
 import RunbookPanel from './RunbookPanel.vue'
 import ReviewActions from './ReviewActions.vue'
@@ -23,7 +24,10 @@ watch(
 </script>
 <template>
   <TicketReview v-if="ticket" :key="ticket.path" :ticket="ticket"
-    ><template #point="{ point }"><PointEvidencePanel :ticket="ticket" :point="point" /></template
+    ><template #point="{ point, guide }"
+      ><ReviewBugButton :ticket="ticket" :point="point" :guide="guide" /><PointEvidencePanel
+        :ticket="ticket"
+        :point="point" /></template
     ><template #actions="context"><ReviewActions v-bind="context" /></template
     ><template #notes="{ notes }"><ReviewNotesPanel :model="notes" :path="ticket.path" /></template
     ><template #runbook="{ notes }"><RunbookPanel :model="book" :notes="notes" /></template

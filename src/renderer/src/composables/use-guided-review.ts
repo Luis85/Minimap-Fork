@@ -102,7 +102,7 @@ export function useGuidedReview({ ticket, original, changes, extras, notes }: In
     if (result !== 'seen' || mark(point) === 'pending') state.value.marks.set(key(point), result)
     advance()
   }
-  async function object(text: string) {
+  async function object(text: string, advanceAfter = true) {
     const point = current.value
     if (!point || busy.value || paused.value || !text.trim() || objection(point)) return false
     busy.value = true
@@ -115,7 +115,7 @@ export function useGuidedReview({ ticket, original, changes, extras, notes }: In
     if (saved) {
       state.value.marks.delete(key(point))
       state.value.objections.delete(key(point))
-      if (current.value?.id === point.id) advance()
+      if (advanceAfter && current.value?.id === point.id) advance()
     }
     return saved
   }
