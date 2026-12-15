@@ -2440,8 +2440,17 @@ dialog:has(.studio-sheet){width:min(580px,96vw)}
 .chat-who .ui-icon,.chat-how .ui-icon{width:12px;height:12px;color:var(--muted)}
 .actor-dot{display:inline-grid;place-items:center;background:var(--stage-teal);color:var(--base);width:19px;height:19px;font-style:normal;font-weight:650;font-size:11px;border-radius:50%}
 .actor-1{background:var(--stage-violet)}.actor-2{background:var(--stage-orchid)}
-.chat-history{overflow:auto;max-height:55vh}
-.chat-history section{border-top:1px solid var(--line);padding:10px 0}
+.chat-dock{grid-template-columns:minmax(0,1fr)}
+.chat-history{max-height:min(310px,34vh);overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;border-bottom:1px solid var(--line);padding:0 6px 6px;margin-bottom:3px;user-select:text}
+.chat-history[hidden]{display:none}
+.drawing:has(.canvas-draft) .chat-history{max-height:clamp(72px,calc(100vh - 550px),200px)}
+.chat-history section{padding:6px 0;font-size:13px;line-height:1.45}
+.chat-history small{display:block;color:var(--accent);font-weight:600;font-size:12px}
+.chat-history .mine small,.chat-history .empty-chat{color:var(--muted)}
+.chat-history .empty-chat{font-size:13px;padding:8px 0}
+.chat-dock [data-a="talk:history"][aria-expanded=true]{color:var(--accent);background:var(--selected)}
+.drawing:has(#board-history:not([hidden])) .canvas-feedback{bottom:auto;top:56px;height:fit-content}
+@container(max-width:690px){.chat-history{max-height:26vh}.drawing:has(#board-history:not([hidden])) .overview{bottom:calc(118px + 26vh)}}
 .chat-history p,.canvas-draft p{white-space:pre-wrap;overflow-wrap:anywhere;margin:5px 0}
 .draft-overlay,.draft-links{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden}
 .draft-overlay{z-index:2}
@@ -9689,7 +9698,10 @@ function zoomAt(b, zoom, cx = area()[0] / 2, cy = area()[1] / 2) {
 function frameBox(b, [x, y, bw, bh], max = 1) {
   const [w, h] = area()
   const chatOpen = !b.tpl && !boardChat(b).fold
-  const bottom = navigation(b).map ? (w < 700 && chatOpen ? 216 : 145) : chatOpen ? 114 : 20
+  const bottom = Math.max(
+    navigation(b).map ? (w < 700 && chatOpen ? 216 : 145) : chatOpen ? 114 : 20,
+    chatOpen && boardChat(b).historyOpen ? ($('.chat-dock')?.offsetHeight || 0) + 35 : 0,
+  )
   const z = Math.max(0.01, Math.min(max, (w - 100) / bw, (h - Math.max(260, bottom + 110)) / bh))
   camera(b, x + bw / 2 - (w + 60) / 2 / z, y + bh / 2 - (h + 108 - bottom) / 2 / z, z)
 }
@@ -9865,7 +9877,15 @@ document.addEventListener(
   { passive: false },
 )
 window.addEventListener('resize', () => {
-  if (S.open) paint(find(S.open))
+  if (!S.open) return
+  const b = find(S.open),
+    v = viewState(b)
+  if ($('#board-history:not([hidden])')) {
+    scrollChat()
+    if (!pending(b) && selection(v).length === 1 && b.notes[v.selected])
+      return frameBox(b, box(b.notes[v.selected]), Math.min(1, v.zoom))
+  }
+  paint(b)
 })
 
 function editor(b) {
@@ -10592,6 +10612,7 @@ function render() {
     }
   bindSide()
   if (x) {
+    scrollChat()
     for (const field of document.querySelectorAll('.wall .node:not(.free-text) .note')) {
       field
         .closest('.node')
@@ -11633,7 +11654,9 @@ function composer(b) {
     disabled = p || b.arch ? 'disabled' : ''
   if (c.fold) return ''
   return (
-    '<form class="chat-dock" aria-label="Board-Chat"><div class="chat-line">' +
+    '<form class="chat-dock" aria-label="Board-Chat">' +
+    chatHistory(c) +
+    '<div class="chat-line">' +
     btn(
       esc(p?.title || chatScope(b).title),
       'talk:scope',
@@ -11662,9 +11685,13 @@ function composer(b) {
       'type="button" title="Zusammenarbeit" aria-haspopup="menu" ' + disabled,
     ) +
     '<span class="chat-fill"></span><small class="chat-sim">Simulation</small>' +
-    chatControl('history', 'Gesprächsverlauf', 'history') +
+    symbolButton(
+      'history',
+      c.historyOpen ? 'Verlauf einklappen' : 'Verlauf ausklappen',
+      'talk:history',
+      'type="button" aria-controls="board-history" aria-expanded="' + !!c.historyOpen + '"',
+    ) +
     chatControl('mic', 'Sprache simulieren', 'voice', disabled) +
-    (!p ? chatControl('down', 'Chat ausblenden', 'fold') : '') +
     '<button type="submit" class="send-chat" aria-label="Senden" title="Senden · Enter" ' +
     (disabled || (!c.draft.trim() ? 'disabled' : '')) +
     '>' +
@@ -11725,21 +11752,46 @@ function actorOptions(b) {
     },
   )
 }
-function chatHistory(b) {
-  const c = boardChat(b)
-  modal(
-    'Gespräch · ' + b.name,
-    '<div class="chat-history">' +
-      (c.history
-        .map(
-          ([by, text]) =>
-            '<section><small>' + esc(by) + '</small><p>' + esc(text) + '</p></section>',
-        )
-        .join('') || '<p>Noch keine Beiträge auf diesem Board.</p>') +
-      '</div>',
+function chatHistory(c) {
+  return (
+    '<div class="chat-history" id="board-history" role="log" tabindex="0" aria-label="Gesprächsverlauf"' +
+    (c.historyOpen ? '' : ' hidden') +
+    '>' +
+    (c.history
+      .map(
+        ([by, text]) =>
+          '<section class="' +
+          (by.startsWith('Du ·') ? 'mine' : 'reply') +
+          '"><small>' +
+          esc(by) +
+          '</small><p>' +
+          esc(text) +
+          '</p></section>',
+      )
+      .join('') || '<p class="empty-chat">Noch keine Beiträge auf diesem Board.</p>') +
+    '</div>'
   )
-  const log = dlg.querySelector('.chat-history')
-  log.scrollTop = log.scrollHeight
+}
+function scrollChat() {
+  const log = $('#board-history')
+  if (log && !log.hidden) log.scrollTop = log.scrollHeight
+}
+function toggleHistory(b) {
+  const c = boardChat(b),
+    log = $('#board-history'),
+    button = $('[data-a="talk:history"]')
+  c.historyOpen = !c.historyOpen
+  log.hidden = !c.historyOpen
+  button.setAttribute('aria-expanded', String(c.historyOpen))
+  button.title = c.historyOpen ? 'Verlauf einklappen' : 'Verlauf ausklappen'
+  button.setAttribute('aria-label', button.title)
+  scrollChat()
+  if (
+    c.historyOpen &&
+    pending(b) &&
+    $('.canvas-draft')?.getBoundingClientRect().bottom > log.getBoundingClientRect().top - 18
+  )
+    locateDraft(b)
 }
 function proposalCurrent(b, p) {
   return (
@@ -11834,7 +11886,7 @@ function locateDraft(b) {
     [w, h] = area(),
     z = v.zoom
   const cx = Math.max(68, (w - el.offsetWidth + 48) / 2),
-    cy = Math.max(82, h - el.offsetHeight - 138)
+    cy = Math.max(82, h - el.offsetHeight - $('.chat-dock').offsetHeight - 50)
   camera(b, p.x - cx / z, p.y - cy / z, z)
 }
 function sendChat(b) {
@@ -11849,7 +11901,8 @@ function sendChat(b) {
   if (!c.mode) {
     c.history.push([name, 'Gehört · Keine Änderung am Board'])
     focusChat(b)
-    return feedback(name + ' hört zu · Im Gespräch gespeichert')
+    if (!c.historyOpen) feedback(name + ' hört zu · Im Gespräch gespeichert')
+    return
   }
   const example = items.some(
     (n) => n.artifact === 'leave' || n.text === 'Was passiert beim Abbrechen?',
@@ -11902,10 +11955,10 @@ function chatAction(cmd, value) {
   const b = find(S.open),
     c = boardChat(b),
     p = pending(b)
-  if (cmd === 'history') return chatHistory(b)
+  if (cmd === 'history') return toggleHistory(b)
   if (cmd === 'locate') return locateDraft(b)
-  if (cmd === 'toggle' || cmd === 'fold') {
-    c.fold = cmd === 'fold' || !c.fold
+  if (cmd === 'toggle') {
+    c.fold = !c.fold
     if (!c.fold) return focusChat(b)
     refresh(b)
     return $('[data-a="talk:toggle"]').focus({ preventScroll: true })

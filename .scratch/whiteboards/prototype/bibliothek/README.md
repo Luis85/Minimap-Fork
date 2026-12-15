@@ -1,4 +1,4 @@
-# Whiteboards · Runde 23
+# Whiteboards · Runde 24
 
 ## Chat und Details
 
@@ -6,7 +6,7 @@
 
 - Über den Namen Alex, Robin oder Sam wählen. Die Einstellungen bieten Cursor, Avatar und eine simulierte Persona-Perspektive. Enter sendet, Umschalt+Enter erzeugt eine neue Zeile. Das Mikrofon simuliert ein Transkript.
 - „Zuhören“ speichert nur einen Gesprächsbeitrag. „Mitschreiben“, „Co-Design“ und „Kritisch prüfen“ zeigen [einen Vorschlag am Board](clickdummy.html#vorschlag). Übernehmen erzeugt eine Notiz mit Urheber. Verwerfen lässt das Board unverändert.
-- Bei [geändertem Stand](clickdummy.html#konflikt) stellt „Neu prüfen“ die Eingabe wieder her. Kontext prüfen und erneut senden. Der Verlauf ist über das Uhrsymbol erreichbar.
+- Bei [geändertem Stand](clickdummy.html#konflikt) stellt „Neu prüfen“ die Eingabe wieder her. Kontext prüfen und erneut senden. Das Uhrsymbol klappt den scrollbaren Verlauf direkt über der Eingabe auf und zu. Nur der Sparkle-Button oben rechts schaltet den gesamten Chat ein und aus.
 - [Details ausprobieren](clickdummy.html#inspektor). Position, Größe und Farbe ändern und anschließend einen Rahmen, eine Verbindung oder mehrere Elemente auswählen. Der Inspektor folgt der Auswahl.
 
 ## Fenster und Produktstudio
