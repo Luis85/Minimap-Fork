@@ -1285,6 +1285,7 @@ small.check-hint {
 .guide-nav .button { min-height: 30px; padding: 6px; }
 .guide-meter { display: flex; gap: 4px; margin: 8px 0 24px; }
 .guide-meter span { flex: 1; background: var(--line-strong); height: 5px; border-radius: var(--radius-s); }
+.guide-meter .confirmed { background: var(--green); }
 .guide-meter .seen { background: var(--muted); }
 .guide-meter .flag { background: var(--red); }
 .guide-meter .here { background: var(--accent); }
@@ -1294,6 +1295,26 @@ small.check-hint {
 .guide-facts dt { color: var(--muted); font-size: var(--text-m); }
 .guide-facts dd { margin: 0; line-height: 1.55; overflow-wrap: anywhere; white-space: pre-wrap; }
 .guide-evidence { margin: 14px 0 22px; }
+.guide-tools { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:12px; }
+.guide-tools .button { min-height:28px; padding:4px 8px; }
+.guide-tools .bug-link { max-width:100%; overflow-wrap:anywhere; }
+.guide-summary small { display:block; margin-top:4px; }
+.upload-zone { border:1px dashed var(--line-strong); border-radius:var(--radius-m); padding:12px; font-size:var(--text-m); color:var(--muted); line-height:1.55; }
+.upload-zone.over { border-color:var(--accent); background:var(--hover); }
+.upload-zone .button { margin-right:6px; }
+.upload-row, .attachment { display:flex; align-items:center; gap:8px; min-width:0; margin-top:5px; }
+.attachment { color:var(--accent); overflow-wrap:anywhere; font-size:var(--text-m); }
+.attachment img { width:52px; height:38px; object-fit:contain; }
+.upload-row .button { margin-left:auto; }
+.guide-sheet.with-diff .guide-tools { margin-top:0; }
+.guide-summary .point-label { display:flex; gap:10px; align-items:baseline; min-width:0; }
+.point-label .excerpt { min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; color:var(--muted); font-size:var(--text-m); }
+.point-label .number { flex:0 1 auto; }
+.point-label:has(.excerpt) .number { flex:none; }
+@container workflow (max-width: 560px) {
+  .guide-summary .point-label { display:grid; grid-template-columns:minmax(0,1fr); gap:4px; }
+  .guide-summary .point-label .number { white-space:normal; }
+}
 .guide-actions { border-top: 1px solid var(--line); padding-top: 16px; }
 .guide-actions .primary { margin-left: auto; }
 .guide-summary { list-style: none; margin: 0; padding: 0; }
@@ -1792,8 +1813,9 @@ const clone = (v) => JSON.parse(JSON.stringify(v))
 
 let S
 function reset() {
-  S = {
-    guided:false, series:null, guides:{}, contextDrafts:{},
+  for (const url of S?.urls ?? []) URL.revokeObjectURL(url)
+  S = { urls:[],
+    guided:false, series:null, guides:{}, contextDrafts:{}, evidence:{}, bugs:[],
     view: 'backlog', ticket: null, diff: null, mode: 'diff', panel: false,
     opts: Object.fromEntries(OPT_KEYS.map((k) => [k, false])),
     expanded: false, collapsed: [], notes: clone(NOTES0), seen: {}, byTopic: false, topic: null, unseenOnly: false, incident: false, suggestion: 'new', guardRunning: false,
@@ -1843,7 +1865,7 @@ const CHECKS = [
   ['Tastaturfokus', '„Gesehen“ erhält Fokus und Leseposition', 'focus.test.ts', 1],
   ['Dateisuche', 'Der alte Pfad code.css findet die umbenannte Datei', 'file-filter.test.ts', 8]
 ]
-const statusLabels = { ok: 'Nachgewiesen', reported: 'Gemeldet', running: 'Läuft', missing: 'Ungeprüft', stale: 'Veraltet', unknown: 'Unbekannt', failed: 'Abweichung' }
+const statusLabels = { flag:'Beanstandet', later:'Zurückgestellt', skipped:'Test ausgesetzt', ok: 'Nachgewiesen', reported: 'Gemeldet', running: 'Läuft', missing: 'Ungeprüft', stale: 'Veraltet', unknown: 'Unbekannt', failed: 'Abweichung' }
 const noteStates = { open: 'Offen', sent: 'Übergeben', working: 'In Bearbeitung', ready: 'Bereit zur Prüfung', done: 'Erledigt' }
 const mainId = 'aenderungen-pruefen/03'
 function noteState(n) { return n.state ?? 'open' }
@@ -1902,17 +1924,28 @@ function proofFor(t, i) {
   const sha = carried || state === 'stale' ? HEAD : wt?.head
   return { name, expected, method, file, state, source, text, sha, carried }
 }
-function proofSummary(t) {
+// Eine manuelle Bestätigung gilt nur für dieselbe Anforderung und denselben Prüfstand.
+function confirmationKey(t,c,b) {
+  const wt=worktreeOf(t)
+  if (!wt || wt.open || !c.done || !['missing','reported'].includes(b.state) || b.source==='Teständerung') return null
+  return JSON.stringify([wt.head,c.label,b.state,b.text,b.source])
+}
+function proofSummary(t,includeManual=true) {
   const criteria = criteriaOf(t)
-  const proofs = criteria.map((c,i) => proofFor(t,i))
+  const proofs = criteria.map((c,i) => {
+    const b=proofFor(t,i)
+    const key=confirmationKey(t,c,b)
+    if (!includeManual || !key || S.guides[t.id]?.confirmed?.['c'+i]!==key) return b
+    return {...b,state:'ok',manual:true,source:'Du',text:'Manuell bestätigt',sha:worktreeOf(t).head}
+  })
   const states = proofs.map((p,i) => criteria[i].done ? p.state : 'missing')
   const count = (word) => states.filter((x) => x === word).length
   const ok = count('ok'), reported = count('reported')
-  return { total: criteria.length, done: criteria.filter((c) => c.done).length, ok, reported, issues: criteria.length - ok - reported, states, proofs, running: count('running') }
+  return { manual:proofs.filter(b=>b.manual).length, total: criteria.length, done: criteria.filter((c) => c.done).length, ok, reported, issues: criteria.length - ok - reported, states, proofs, running: count('running') }
 }
 function summaryWord(s) {
   if (!s.total) return 'Keine Kriterien'
-  if (s.ok === s.total) return 'Alle nachgewiesen'
+  if (s.ok === s.total) return s.manual ? s.ok+' von '+s.total+' geprüft' : 'Alle nachgewiesen'
   return [s.issues && s.issues + ' zu klären', s.reported && s.reported + ' gemeldet'].filter(Boolean).join(' · ')
 }
 function concerns(t) {
@@ -1920,8 +1953,17 @@ function concerns(t) {
   const parts = []
   if (!s.total) parts.push('Keine Abnahmekriterien')
   if (s.done < s.total) parts.push(plural(s.total - s.done, 'offenes Kriterium', 'offene Kriterien'))
-  for (const word of ['failed','reported','running','missing','stale','unknown']) {
-    const n = s.states.filter((x) => x === word).length
+  const labels=s.states.map((state,i)=>{
+    const mark=S.guides[t.id]?.marks['c'+i]
+    if (state==='missing' || state==='reported') {
+      if (mark==='flag') return 'flag'
+      if (mark==='later') return 'later'
+      if (s.proofs[i].source==='Teständerung') return 'skipped'
+    }
+    return state
+  })
+  for (const word of ['failed','reported','running','missing','stale','unknown','flag','later','skipped']) {
+    const n = labels.filter((x) => x === word).length
     if (n) parts.push(n + ' × ' + statusLabels[word])
   }
   if (t.main && S.depth===2 && S.manual !== worktreeOf(t)?.head) parts.push('Menschliche Bestätigung fehlt')
@@ -1932,6 +1974,7 @@ function concerns(t) {
   if (wt?.open) parts.push(plural(wt.open, 'offene Änderung', 'offene Änderungen'))
   if (t.main && S.opts.nobase) parts.push('Basis unbekannt')
   const notes = openNotes(t)
+  if (bugsFor(t).length) parts.push(plural(bugsFor(t).length,'verknüpfter Bug','verknüpfte Bugs'))
   if (notes.length) parts.push(plural(notes.length, 'offene Prüfnotiz', 'offene Prüfnotizen'))
   if (pendingOf(t).length) parts.push(pendingText(t))
   if (verdictOf(t)?.word === 'zurückgeben') parts.push('Review empfiehlt „zurückgeben“')
@@ -2321,7 +2364,7 @@ function backlogPage() {
   return `<div class="workflow"><div class="workflow-page">
     <header><div class="title-row"><div class="heading"><h1 id="page-title" tabindex="-1">Feature Backlog</h1></div>
     <div class="actions"><button type="button" class="button">${icon('plus')} Neues Epic</button><button type="button" class="button">${icon('plus')} Neues Feature</button></div></div></header>
-    <div class="body">${reviewSection()}${epicsStub()}</div>
+    <div class="body">${reviewSection()}${bugSection()}${epicsStub()}</div>
   </div></div>`
 }
 
@@ -2372,6 +2415,7 @@ function criterionRow(t, c, i, s, decision) {
       <div class="evidence">
         <span class="proof-entry">${esc(b.text || b.source)}${b.carried ? ' · übernommen' : ''}</span>
         ${t.main ? `<button class="inline-link" data-proof="${i}" aria-label="Nachweis öffnen · ${esc(b.name)}">${esc(b.source)} ${icon('right')}</button>` : ''}
+        ${esc(evidenceOf(t,'c'+i).text)}${attachmentLinks(evidenceOf(t,'c'+i).files)}
         ${relatedLink(t,i)}
       </div>
     </div>
@@ -2437,10 +2481,11 @@ function reviewDecisions(t,s,d) {
   const newMessages = round ? newAnswers(t) : 0
   return `<section class="exceptions" aria-label="Entscheidung">
     <div class="decision-heading" role="status"><h2 class="${d.guard==='failed'?'guard-failure':''}">${heading}</h2>
-      ${s.total ? `<span>${s.ok} von ${s.total} nachgewiesen</span>` : ''}
+      ${s.total ? `<span>${s.ok} von ${s.total} ${s.manual?'geprüft · '+s.manual+' manuell':'nachgewiesen'}</span>` : ''}
       ${d.primary==='work' ? button('work','data-finish-work','Nacharbeit simulieren') : ''}
     </div>
     ${s.total ? `<div class="audit-meter" aria-hidden="true">${s.states.map(st=>`<i class="${st}"></i>`).join('')}</div>` : ''}
+    ${bugLinks(t)}
     ${decisions.length ? list(decisions) : ''}
     ${S.confirmed?.ticket===t.id && active ? undoConfirmation() : ''}
     ${recheck ? `<div class="round-context">
@@ -2641,7 +2686,7 @@ function reviewNotes(notes, available) {
   }
   const editable = columnOf(ticketById(S.ticket)) === 'verify'
   const ticketRows = general.map((n) => `<li class="ticket-note">
-    <span class="note-text">${n.context ? `<button class="inline-link note-origin" data-context-source="${n.id}">${esc(noteAddress(n))} ${icon('arrow')}</button>` : ''}${esc(n.text)}${n.draft ? ' · Entwurf' : noteAction(n)}</span>
+    <span class="note-text">${n.context ? `<button class="inline-link note-origin" data-context-source="${n.id}">${esc(noteAddress(n))} ${icon('arrow')}</button>` : ''}${esc(n.text)}${n.draft ? ' · Entwurf' : noteAction(n)}${attachmentLinks(n.attachments)}</span>
     <div class="actions">${n.draft ? '' : chatButton(n)}
       ${editable && noteState(n)==='open' ? `<button type="button" class="button quiet" data-edit-ticket-note="${n.id}" ${draft ? 'disabled' : ''}>Bearbeiten</button>
       <button type="button" class="button quiet danger-text" data-delete-ticket-note="${n.id}">Löschen</button>` : ''}</div>
@@ -3107,7 +3152,7 @@ function chatTimeline(t, thread) {
       return `<article class="message" tabindex="-1" data-message="${i}" ${m.noteId ? `data-origin="${m.noteId}"` : ''}>
         <header><span class="who">${esc(m.author)}</span><span class="kind">${esc(m.kind)}</span><time>${esc(m.when)}</time></header>
         ${m.source ? active ? `<button class="chat-source" data-chat-source="${m.noteId}">${esc(m.source)} ↗</button>` : `<span class="to">${esc(m.source)}</span>` : ''}
-        <p>${esc(m.text)}</p>
+        <p>${esc(m.text)}</p>${attachmentLinks(active?.attachments)}
         ${active ? `<span class="to">${noteStates[noteState(active)]}${noteState(active)==='open' ? ' · Nur gespeichert' : ''}</span>` : ''}
         ${m.agent ? `<span class="to">An ${esc(m.agent)} · ${m.answered ? 'erledigt' : 'wartet'}</span>` : ''}
       </article>`
@@ -3379,7 +3424,7 @@ function finishPage() {
       }).join('')}</ul></div></div></div>`
 }
 function guideTasks(t) {
-  const s=proofSummary(t), d=decisionFor(t,s), tasks=[]
+  const s=proofSummary(t,false), d=decisionFor(t,s), tasks=[]
   const add=(id,kind,title,want,found,action,ref)=>tasks.push({id,kind,title,want,found,action,ref})
   if (d.guard==='failed') add('guard','Schutzbedingung','Notiz speichern, ohne zu senden','0 neue Zustellungen','1 unerwartete Zustellung an Review',act('data-guard','Protokoll prüfen'),'Schutzbedingung · Zustellung')
   if (changedBrief(t)) add('brief','Auftrag','Änderungen am Auftrag prüfen','Freigegebener Entwurf v1','1 geändert · 1 hinzugefügt · 1 entfernt',act('data-brief','Auftrag vergleichen'),'Auftragsstand v1')
@@ -3399,7 +3444,8 @@ function guideTasks(t) {
     const action = !t.main ? '' : i===2 && state==='failed' ? act('data-compare','Entwurf vergleichen')
       : i===6 && !fixed(t) ? act('data-test-change','Teständerung öffnen') : act('data-proof="'+i+'"','Prüfung öffnen')
     const name=b.name ?? 'Kriterium '+(i+1)
-    add('c'+i,statusLabels[state],b.expected ?? name,criteria[i].label,b.text || 'Kein Beleg',action,'Kriterium '+(i+1)+' · '+name)
+    add('c'+i,statusLabels[state],b.expected ?? name,criteria[i].label,b.text || 'Kein Beleg',action,name==='Kriterium '+(i+1)?name:'Kriterium '+(i+1)+' · '+name)
+    tasks.at(-1).confirmation=confirmationKey(t,criteria[i],b)
   })
   if (outside(t)) add('scope','Zusatzänderung','package-lock.json','Änderungen innerhalb des Auftrags','Keiner Anforderung zugeordnet',act('data-scope','Begründung ansehen'),'Zusatzänderung · package-lock.json')
   if (t.main && S.depth===2 && S.manual!==worktreeOf(t)?.head) add('risk','Manuell','Fachliche Prüfung','Bestätigung des aktuellen Stands','Bestätigung steht aus',act('data-confirm-risk','Fachlich bestätigen'),'Fachliche Prüfung')
@@ -3410,6 +3456,13 @@ function guideOf(t) {
   const work=guideTasks(t)
   const g=S.guides[t.id] ??= {index:0, steps:[], marks:{}}
   // Ein neuer Befund im Diff darf die geöffnete Entscheidung nicht verdrängen.
+  g.confirmed ??= {}
+  for (const id of Object.keys(g.confirmed)) {
+    if (work.find(item=>item.id===id)?.confirmation!==g.confirmed[id]) {
+      delete g.confirmed[id]
+      delete g.marks[id]
+    }
+  }
   const keepSummary = g.atDecision && g.index===g.steps.length
   for (const item of work) {
     const i=g.steps.findIndex(old=>old.id===item.id)
@@ -3438,8 +3491,14 @@ function guideChanges(t) {
 function guideRequirement(item) {
   if (!item || !/^c\d+$/.test(item.id)) return ''
   const want=esc(item.want)
-  if (item.want.length>170) return `<details class="guide-requirement"><summary>Vereinbarung zum Prüfpunkt</summary>${want}</details>`
+  if (item.want.length>170 || (app.clientWidth<=760 && item.want.length>70)) return `<details class="guide-requirement"><summary>Vereinbarung zum Prüfpunkt</summary>${want}</details>`
   return `<p class="guide-requirement"><b>Vereinbart</b> ${want}</p>`
+}
+function pointLabel(t,item) {
+  const count=evidenceCount(t,item.id)
+  const excerpt=/^Kriterium \d+$/.test(item.title) ? item.want : ''
+  return `<span class="point-label"><span class="number">${esc(item.title)}${count?' · '+plural(count,'Beleg','Belege'):''}</span>
+    ${excerpt?`<span class="excerpt" title="${esc(excerpt)}">${esc(excerpt)}</span>`:''}</span>`
 }
 function guidePage(t) {
   const g=guideOf(t), length=g.steps.length
@@ -3448,10 +3507,15 @@ function guidePage(t) {
   if (item) g.lastPoint=pos
   const expanded=S.diff!==null
   const back=g.lastPoint ?? length-1
-  const marks={seen:'Gesichtet',later:'Zurückgestellt',flag:'Beanstandet'}
+  const marks={confirmed:'Manuell bestätigt',seen:'Gesichtet',later:'Zurückgestellt',flag:'Beanstandet'}
   const active=item && !item.resolved
   const progress=g.steps.map((x,i)=>`<span class="${i===pos?'here':x.resolved?'seen':g.marks[x.id]??''}"></span>`).join('')
   const remaining=concerns(t)
+  const checks=proofSummary(t)
+  const confirming=item?.confirmation && g.marks[item.id]!=='flag'
+  const nextLabel=pos+1===length ? 'Zur Entscheidung' : 'Weiter'
+  const evidence=item && evidenceOf(t,item.id)
+  const advance=confirming ? (pos+1===length?'Bestätigen und zur Entscheidung':'Bestätigen und weiter') : nextLabel
   const outcome=batch?.last
   const demo = item?.id==='c2' && !item.resolved && item.kind==='Abweichung'
   const noteCount = item ? ticketNotes(t).filter(n=>n.context?.key===item.id).length : 0
@@ -3478,6 +3542,10 @@ function guidePage(t) {
       <div class="guide-meter" aria-hidden="true">${progress}</div>` : ''}
       ${S.confirmed?.ticket===t.id ? undoConfirmation() : ''}
       <h2 tabindex="-1" id="guide-title">${item ? esc(item.title) : remaining.length?'Entscheidung zum Ticket':'Bereit zur Abnahme'}</h2>
+      ${item ? `<div class="guide-tools">
+        ${act('data-guide-evidence',icon('plus')+(evidenceCount(t,item.id)?'Belege · '+evidenceCount(t,item.id):'Beleg anhängen'))}
+        ${act('data-guide-bug','Bug melden')}${bugLinks(t,item.id)}
+      </div>` : ''}
       ${expanded ? guideRequirement(item) : ''}
       ${expanded ? diffPane(t) : item ? `
       ${demo ? `<div class="guide-example">
@@ -3485,19 +3553,24 @@ function guidePage(t) {
         <div><span>Umsetzung · nächste Datei</span><strong><b>Diff</b> Datei</strong></div>
       </div>` : ''}
       <dl class="guide-facts"><dt>${item.kind==='Korrektur'?'Prüfnotiz':'Vereinbart'}</dt><dd>${esc(demo?'Der gewählte Modus bleibt auch beim Wechsel mit den Pfeiltasten erhalten.':item.want)}</dd>
-        <dt>${item.resolved?'Stand':'Beobachtet'}</dt><dd>${item.resolved?'In der aktuellen Prüfung nicht mehr offen.':esc(item.found)}</dd></dl>
+        <dt>${item.resolved?'Stand':'Beobachtet'}</dt><dd>${item.resolved?'In der aktuellen Prüfung nicht mehr offen.':
+          item.found==='Kein Beleg' && (g.confirmed[item.id] || evidenceCount(t,item.id)) ? '' : esc(item.found)}
+          ${g.confirmed[item.id]?'<strong>Manuell bestätigt</strong>':''}${evidence.text?`<div>${esc(evidence.text)}</div>`:''}${attachmentLinks(evidence.files)}</dd></dl>
       <div class="guide-evidence">${item.action}
         ${active ? noteButton(context,'Prüfnotiz') : ''}
         ${noteCount ? act('data-jump-notes',plural(noteCount,'Notiz öffnen','Notizen öffnen')) : ''}
       </div>
       ` : `
-        ${length ? `<ul class="guide-summary">${g.steps.map((x,i)=>`<li><button data-guide-index="${i}"><span>${esc(x.title)}</span><b>${x.resolved?'Erneut geprüft':marks[g.marks[x.id]]??'Nicht gesichtet'}</b></button></li>`).join('')}</ul>` : ''}
-        ${remaining.length ? `<p class="guide-counts">${remaining.map(esc).join(' · ')}</p>` : `<p>Alle ${proofSummary(t).total} Kriterien nachgewiesen.</p>`}
+        ${length ? `<ul class="guide-summary">${g.steps.map((x,i)=>`<li><button data-guide-index="${i}">${pointLabel(t,x)}<b>${x.resolved?'Erneut geprüft':marks[g.marks[x.id]]??'Nicht gesichtet'}</b></button></li>`).join('')}</ul>` : ''}
+        ${bugLinks(t)}
+        ${checks.manual ? `<p class="guide-counts">${checks.manual} von ${checks.total} Kriterien von dir bestätigt · Stand ${esc(worktreeOf(t).head)}</p>` : ''}
+        ${remaining.length ? `<p class="guide-counts">${remaining.map(esc).join(' · ')}</p>` : checks.manual ? '' : `<p>Alle ${checks.total} Kriterien nachgewiesen.</p>`}
       `}
       ${item ? `
       <div class="guide-actions">
-        ${active ? act('data-guide-flag','Beanstanden') + act('data-guide-mark="later"','Später prüfen') : ''}
-        <button class="button primary" data-guide-mark="seen">${pos+1===length?'Zur Entscheidung':'Geprüft und weiter'} ${icon('arrow')}</button>
+        ${active ? act('data-guide-flag','Beanstanden') : ''}
+        ${active && g.marks[item.id]!=='flag' ? act('data-guide-mark="later"','Später prüfen') : ''}
+        <button class="button primary" data-guide-mark="seen">${advance} ${icon('arrow')}</button>
       </div>` :
       `
         <div class="guide-actions">
@@ -3509,6 +3582,146 @@ function guidePage(t) {
 }
 
 /* Kontext bleibt an der ursprünglichen Fassung, auch nach einer Korrektur. */
+/* Anhänge bleiben im Tab. Nur Rasterbilder werden hier als Vorschau angezeigt. */
+function attachmentLinks(files=[]) {
+  return files.map(a=>`<a class="attachment" href="${a.url}" download="${esc(a.name)}">${a.image?`<img src="${a.url}" alt="">`:icon('file')}<span>${esc(a.name)}</span></a>`).join('')
+}
+function uploadField() {
+  return `<div class="upload-zone">
+    <input type="file" multiple hidden aria-label="Anhänge auswählen">
+    ${act('data-pick-files',icon('plus')+' Dateien auswählen')}
+    <span>Dateien ablegen oder Screenshot mit Strg+V oder ⌘V einfügen</span>
+    <div data-uploads aria-live="polite"></div>
+  </div><small class="source-caption">Demo · Dateien bleiben nur bis zum Neuladen in diesem Tab.</small>`
+}
+function attachFiles(box,files,update=()=>{}) {
+  const zone=box.querySelector('.upload-zone'), input=zone.querySelector('input')
+  const redraw=()=>{
+    zone.querySelector('[data-uploads]').innerHTML=files.map((a,i)=>`<div class="upload-row">${attachmentLinks([a])}
+      <button type="button" class="button quiet" data-remove-file="${i}" aria-label="${esc(a.name)} entfernen">${icon('close')}</button></div>`).join('')
+    update()
+  }
+  const add=list=>{
+    for (const f of list) {
+      const fingerprint=JSON.stringify([f.name,f.size,f.lastModified,f.type])
+      if (files.some(a=>a.fingerprint===fingerprint)) continue
+      const url=URL.createObjectURL(f)
+      S.urls.push(url)
+      files.push({url,fingerprint,name:f.name,image:/^image\/(png|jpeg|webp|gif)$/i.test(f.type)})
+    }
+    redraw()
+  }
+  zone.querySelector('[data-pick-files]').onclick=()=>input.click()
+  input.onchange=()=>{add(input.files);input.value=''}
+  box.onpaste=e=>{
+    if (e.clipboardData.files.length) {e.preventDefault();add(e.clipboardData.files)}
+  }
+  box.ondragover=e=>{e.preventDefault();zone.classList.add('over')}
+  box.ondragleave=()=>zone.classList.remove('over')
+  box.ondrop=e=>{e.preventDefault();zone.classList.remove('over');add(e.dataTransfer.files)}
+  zone.onclick=e=>{
+    const button=e.target.closest('[data-remove-file]')
+    if (button) { files.splice(+button.dataset.removeFile,1);redraw() }
+  }
+  redraw()
+}
+function evidenceKey(t,key) {
+  return JSON.stringify([t.id,worktreeOf(t)?.head,key])
+}
+function evidenceOf(t,key) {
+  return S.evidence[evidenceKey(t,key)] ?? {files:[],text:''}
+}
+function evidenceCount(t,key) {
+  const entry=evidenceOf(t,key)
+  return entry.files.length+Number(!!entry.text)
+}
+function evidenceDialog(t,item) {
+  const key=evidenceKey(t,item.id)
+  const entry=evidenceOf(t,item.id), files=[...entry.files]
+  const box=dialog({
+    title:'Belege zum Prüfpunkt',
+    body:`<div class="source-caption">#${esc(t.num)} · ${esc(item.title)} · ${esc(worktreeOf(t)?.head ?? 'Stand unbekannt')}</div>
+      <label class="field"><span class="caption">Was hast du geprüft?</span>
+      <textarea name="evidence" autofocus rows="3" placeholder="Test, Ergebnis oder Link …">${esc(entry.text)}</textarea></label>
+      ${uploadField()}`,
+    actions:cancelBtn+'<button type="submit" class="button primary">Belege speichern</button>',
+    onSubmit(form) {
+      const text=form.elements.evidence.value.trim()
+      if (text || files.length) S.evidence[key]={text,files}
+      else delete S.evidence[key]
+      refreshPoint()
+    }
+  })
+  const update=()=>{
+    const empty=!files.length && !box.querySelector('textarea').value.trim()
+    const submit=box.querySelector('[type=submit]')
+    submit.disabled=!S.evidence[key] && empty
+    submit.textContent=S.evidence[key] && empty?'Belege entfernen':'Belege speichern'
+  }
+  box.querySelector('textarea').oninput=update
+  attachFiles(box,files,update)
+}
+function refreshPoint() {
+  if (app.querySelector('#diff-view')) refreshDiff('[data-guide-evidence]')
+  else render()
+}
+function bugsFor(t,key) {
+  return S.bugs.filter(b=>b.origin===t.id && (!key || key===b.key))
+}
+function bugLinks(t,key) {
+  return bugsFor(t,key).map(b=>`<button class="inline-link bug-link" data-bug-id="${b.id}">${esc(b.id)} · ${esc(b.title)}</button>`).join('')
+}
+function bugSection() {
+  if (!S.bugs.length) return ''
+  return section('bugs','Gemeldete Bugs',S.bugs.length,`<ul class="guide-summary">${S.bugs.map(b=>{
+    const t=ticketById(b.origin)
+    return `<li><button data-bug-id="${b.id}"><span>${b.id} · ${esc(b.title)}<small class="source-caption">${esc(featureTitle(t.feature))} · #${esc(t.num)} · ${esc(b.point)}</small></span><b>Offen</b></button></li>`
+  }).join('')}</ul>`)
+}
+function showBug(b) {
+  const t=ticketById(b.origin)
+  const box=inspection(b.id+' · '+b.title,`<div class="source-caption">Offen · ${esc(featureTitle(t.feature))} · #${esc(t.num)} · ${esc(b.point)} · ${esc(b.head)}</div>
+    <dl class="proof-facts">${[['Erwartet',b.expected],['Beobachtet',b.actual],['Schritte',b.steps]].filter(([,v])=>v).map(([k,v])=>`<dt>${k}</dt><dd class="review-text">${esc(v)}</dd>`).join('')}</dl>
+    ${attachmentLinks(b.files)}`,S.view==='backlog'?act('data-origin-ticket','Zu #'+esc(t.num)):'')
+  const origin=box.querySelector('[data-origin-ticket]')
+  if (origin) origin.onclick=()=>{
+    box.querySelector('[data-x]').click()
+    if (columnOf(t)!=='verify') return openTicket(t.id)
+    const g=guideOf(t)
+    g.index=Math.max(0,g.steps.findIndex(x=>x.id===b.key))
+    g.atDecision=false
+    enterGuided(t.id)
+  }
+}
+function reportBug(t,item) {
+  const head=worktreeOf(t)?.head ?? 'Stand unbekannt'
+  const evidence=evidenceOf(t,item.id)
+  const files=[...evidence.files]
+  const box=dialog({
+    title:'Bug melden',
+    body:`<div class="source-caption">Eigenes Ticket im Feature Backlog · ${esc(featureTitle(t.feature))} · #${esc(t.num)} · ${esc(item.title)} · ${esc(head)}</div>
+      <label class="field"><span class="caption">Titel</span><input autofocus required name="title" placeholder="Fehler kurz beschreiben"></label>
+      <label class="field"><span class="caption">Beobachtet</span><textarea rows="2" required name="actual">${esc(evidence.text)}</textarea></label>
+      <label class="field"><span class="caption">Erwartet</span><textarea rows="2" name="expected">${esc(item.want)}</textarea></label>
+      <label class="field"><span class="caption">Schritte zum Reproduzieren (optional)</span><textarea rows="2" name="steps"></textarea></label>
+      ${uploadField()}`,
+    actions:cancelBtn+'<button type="submit" class="button primary">Bug-Ticket anlegen</button>',
+    onSubmit(form) {
+      const data=new FormData(form)
+      for (const field of ['title','actual']) if (!data.get(field).trim()) {form.elements[field].focus();return false}
+      const bug={id:'BUG-'+(S.bugs.length+1),origin:t.id,key:item.id,point:item.title,head,files,
+        title:data.get('title').trim(),actual:data.get('actual').trim(),expected:data.get('expected').trim(),steps:data.get('steps').trim()}
+      S.bugs.push(bug)
+      S.collapsed=S.collapsed.filter(x=>x!=='bugs')
+      const g=S.guides[t.id]
+      delete g.confirmed[item.id]
+      g.marks[item.id]='flag'
+      refreshPoint()
+    }
+  })
+  attachFiles(box,files)
+}
+
 function contextRef(t,label,key) {
   return {label,key,head:worktreeOf(t)?.head ?? 'Stand unbekannt'}
 }
@@ -3520,16 +3733,17 @@ function annotate(ref,flag=false) {
   if (columnOf(t)!=='verify') return
   const draftKey=[t.id,ref.head,ref.key,ref.label].join('|')
   const previous = S.contextDrafts[draftKey] ?? ''
+  const attachments=[...evidenceOf(t,ref.key).files]
   const box=dialog({
     title:flag?'Beanstandung festhalten':'Prüfnotiz hinzufügen',
     body:`<div class="source-caption">${esc(ref.label)}<br><code>#${esc(t.num)} · ${esc(ref.head)}</code></div>
       <label class="field"><span class="caption">${flag?'Was muss sich ändern?':'Prüfnotiz'}</span>
-        <textarea name="body" rows="4" required autofocus>${esc(previous)}</textarea></label>`,
+        <textarea name="body" rows="4" required autofocus>${esc(previous)}</textarea></label>${uploadField()}`,
     actions:cancelBtn+`<button class="button primary" type="submit" ${previous.trim()?'':'disabled'}>${flag?'Speichern und weiter':'Speichern'}</button>`,
     onSubmit(form) {
       const text=form.elements.body.value.trim()
       if (!text) return false
-      const n={ticket:t.id,id:'n'+crypto.randomUUID(),context:ref,text,when:'jetzt'}
+      const n={ticket:t.id,id:'n'+crypto.randomUUID(),context:ref,text,attachments,when:'jetzt'}
       S.notes.push(n)
       delete S.contextDrafts[draftKey]
       recordNote(t.id,n,'Prüfnotiz')
@@ -3544,6 +3758,7 @@ function annotate(ref,flag=false) {
       }
     }
   })
+  attachFiles(box,attachments)
   const field=box.querySelector('textarea')
   field.oninput=()=>{
     S.contextDrafts[draftKey]=field.value
@@ -3590,7 +3805,14 @@ function markPoint(t,mark) {
   const g=guideOf(t)
   const item=g.steps[g.index]
   if (!item) return
-  if (g.marks[item.id]!=='flag' || mark==='flag') g.marks[item.id]=mark
+  if (g.marks[item.id]!=='flag' || mark==='flag') {
+    delete g.confirmed[item.id]
+    if (mark==='seen' && item.confirmation) {
+      g.confirmed[item.id]=item.confirmation
+      mark='confirmed'
+    }
+    g.marks[item.id]=mark
+  }
   g.index++
   render()
   app.querySelector('#guide-title')?.focus({preventScroll:true})
@@ -3634,6 +3856,12 @@ function guideAction(d,el) {
   }
   if (!S.ticket) return false
   const t=ticketById(S.ticket)
+  if ('guideEvidence' in d || 'guideBug' in d) {
+    const g=guideOf(t), item=g.steps[g.index]
+    if ('guideEvidence' in d) evidenceDialog(t,item)
+    else reportBug(t,item)
+    return true
+  }
   if ('guideSkip' in d && inSeries()) {
     const b = S.series
     b.ids.push(...b.ids.splice(b.index,1))
@@ -3770,6 +3998,7 @@ document.addEventListener('click', (e) => {
   const el = e.target.closest('button')
   if (!el) return
   const d = el.dataset
+  if (d.bugId) { showBug(S.bugs.find(b=>b.id===d.bugId)); return }
   if (guideAction(d,el)) return
   if (S.guided && ('jumpNotes' in d || 'flagScope' in d || 'finding' in d)) {
     S.guided=false
@@ -3928,7 +4157,7 @@ document.addEventListener('click', (e) => {
         recordNote(S.ticket, { ...note, text: 'Prüfnotiz entfernt' }, 'Änderung')
         S.notes = S.notes.filter((n) => n.id !== note.id)
         const guide=S.guides[S.ticket]
-        if (note.context && guide && !S.notes.some(n=>n.ticket===S.ticket && n.context?.key===note.context.key)) {
+        if (note.context && guide?.marks[note.context.key]==='flag' && !bugsFor(ticketById(S.ticket),note.context.key).length && !S.notes.some(n=>n.ticket===S.ticket && n.context?.key===note.context.key)) {
           delete guide.marks[note.context.key]
         }
         render()
@@ -4183,7 +4412,7 @@ function returnDialog() {
   const submitLabel = (checked) => checked ? 'Zurückgeben + Nacharbeit' : 'Zurückgeben'
   const noteItems = notes.map((n) => `<label class="choice note-choice"><input type="checkbox" name="note" value="${n.id}" checked>
     <span class="choice-title" title="${esc(noteAddress(n, true))}">${esc(noteAddress(n))}${n.draft ? ' · Entwurf' : ''}${noteStale(n) ? ' · veraltet' : ''}</span>
-    <span class="choice-sub">${esc(n.text)}</span></label>`).join('')
+    <span class="choice-sub">${esc(n.text)}${n.attachments?.length?' · '+esc(n.attachments.map(a=>a.name).join(', ')):''}</span></label>`).join('')
   const dlg = dialog({
     title: 'Zurückgeben',
     body: `${decisionTicket(t)}
@@ -4205,6 +4434,7 @@ function returnDialog() {
       const selected = new FormData(form).getAll('note')
       const chosen = notes.filter((n) => selected.includes(n.id))
       const lines = [`- 2026-12-14, Zurückgegeben: ${esc(reason)}`, ...chosen.map((n) => `  - ${esc(noteAddress(n, true))} — ${esc(n.text).replaceAll('\n', '\n    ')}`)]
+      for (const n of chosen) for (const a of n.attachments ?? []) lines.push('    - Anhang · '+esc(a.name))
       for (const n of chosen.filter((note) => note.draft)) recordNote(t.id, n, n.original ? 'Korrektur' : 'Prüfnotiz')
       const comment = lines.slice(1).map((line) => '<br>' + line).join('')
       if (S.chats[t.id] && form.elements.linkChat?.checked) {
@@ -4300,20 +4530,20 @@ function briefDialog(t) {
     (changedBrief(t) ? act('data-agree','Änderungen bestätigen') : ''), true)
 }
 function proofDialog(t,i) {
-  const b = proofFor(t,i)
+  const b = proofSummary(t).proofs[i]
   const result = b.state === 'ok' ? 'Bestanden' : statusLabels[b.state]
-  inspection(b.name, `<p class="question">${esc(criteriaOf(t)[i].label)}</p>
-    <dl class="proof-facts"><dt>Erwartet</dt><dd>${esc(b.expected)}</dd>
+  inspection(b.name ?? 'Kriterium '+(i+1), `<p class="question">${esc(criteriaOf(t)[i].label)}</p>
+    <dl class="proof-facts"><dt>Erwartet</dt><dd>${esc(b.expected ?? criteriaOf(t)[i].label)}</dd>
       <dt>Ergebnis</dt><dd>${result} · ${esc(b.text)}</dd>
       <dt>Herkunft</dt><dd>${esc(b.source)}</dd>
-      <dt>Prüfung</dt><dd>${esc(b.method)}</dd>
+      <dt>Prüfung</dt><dd>${esc(b.manual?'Manuelle Prüfung':b.method ?? 'Keine automatisierte Prüfung')}</dd>
       <dt>Prüfstand</dt><dd><code>${esc(b.sha ?? 'Unbekannt')}</code></dd>
       ${b.carried ? '<dt>Übernommen</dt><dd>Prüfung und betroffene Dateien unverändert</dd>' : ''}
     </dl>`, (columnOf(t)==='verify' ? noteButton(contextRef(t,'Kriterium '+(i+1)+' · '+b.name,'c'+i)) : '') +
     (changesOf(t).files ? act('data-jump-file="'+b.file+'"','Zum Diff') : '') +
     (i===2 ? act('data-compare','Vergleichen') : '') +
     (i===6 && changesOf(t).files ? act('data-test-change','Teständerung') : '') +
-    ((i!==6 || fixed(t)) && !['running','unknown'].includes(b.state) && !worktreeOf(t)?.open ? act('data-repeat="'+i+'"',i === 5 ? 'Manuell prüfen' : 'Prüfung wiederholen') : ''))
+    (t.main && (i!==6 || fixed(t)) && !['running','unknown'].includes(b.state) && !worktreeOf(t)?.open ? act('data-repeat="'+i+'"',i === 5 ? 'Manuell prüfen' : 'Prüfung wiederholen') : ''))
 }
 function runChecks(t, indices, independent = false) {
   const state = S
@@ -4552,12 +4782,14 @@ function checkAction(d,el) {
 function acceptDialog(force=false) {
   const t = ticketById(S.ticket)
   const parts = concerns(t)
-  if (!parts.length && !force) { quickAccept(t,true); return }
+  const checks=proofSummary(t)
+  if (!parts.length && !force && !checks.manual) { quickAccept(t,true); return }
   const wt = worktreeOf(t)
   dialog({
     title: 'Ticket abnehmen?', narrow:true,
     body: `${decisionTicket(t)}
       <p class="detail">${wt ? `Stand <code>${esc(wt.head)}</code>` : 'Kein Worktree'}</p>
+      ${checks.manual ? `<p class="question">${checks.manual} von ${checks.total} Kriterien von dir bestätigt</p>` : ''}
       ${parts.length ? `<ul class="affected">${parts.map((part) => `<li>${part}</li>`).join('')}</ul>` : ''}`,
     actions: `${pendingOf(t).length ? act('data-wait-chat','Chat öffnen') : ''}${cancelBtn}<button type="submit" class="button primary">${parts.length ? 'Trotzdem abnehmen' : 'Abnehmen'}</button>`,
     onSubmit() { quickAccept(t,false) }

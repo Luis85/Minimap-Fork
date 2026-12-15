@@ -26,8 +26,11 @@
 - [ ] Je Zustand führt eine hervorgehobene Aktion zur nächsten Entscheidung. Die Wiederprüfung zeigt die konkreten Korrekturen und ihre Nachweise. Erfolgreiche Kontrollen und optionale Vorschläge sind aufklappbar (Q53, Q54).
 - [ ] Die Demo lässt sich als Einzelprüfung und als gefilterte Serie durchspielen. Pause und Fortsetzen, Wechsel zur Detailansicht, Notiz am Befund und die Einzelentscheidung je Ticket sind erreichbar (Q55–Q57).
 - [ ] Die geführte Prüfung zeigt das Änderungsvolumen und den direkten Weg zum Diff. Der letzte Pfeil führt nicht zur Entscheidung. Der Rückweg bleibt auf der Entscheidung sichtbar (Q58, Q59).
+- [ ] Manuelle Bestätigungen zählen in Prüfung und Entscheidung für denselben Stand. Navigation bestätigt nichts (Q60).
+- [ ] Belege und Anhänge lassen sich je Prüfpunkt hinzufügen und entfernen. Ein Bugreport erzeugt ein eigenes verknüpftes Ticket im Backlog (Q61, Q62).
 
 ## Comments
+- 2026-12-15, Runde 18: [Neun manuelle Kriterien](../prototype/prueffluss/clickdummy.html#ticket=worktree-management/16&guide=1). Belege, Beanstandung und separates Bug-Ticket ausprobieren.
 - 2026-12-15, Runde 17: [Pause im Diff](../prototype/prueffluss/clickdummy.html#ticket=aenderungen-pruefen/03&guide=2&diff=0). „Pausieren“ hält die Ansicht offen. „Fortsetzen“ gibt sie wieder frei (Q56).
 - 2026-12-15, Runde 16: [Diff im Prüfpunkt](../prototype/prueffluss/clickdummy.html#ticket=verified-delivery/03&guide=2&diff=0). Statusfeld und Dateilinks öffnen die Änderungen innerhalb der geführten Prüfung.
 - 2026-12-15, Runde 15: [Ein Prüfpunkt](../prototype/prueffluss/clickdummy.html#ticket=sessions/54&guide=1), [letzter Punkt mit Diff](../prototype/prueffluss/clickdummy.html#ticket=aenderungen-pruefen/03&guide=5). Navigation, Rücksprung zum Punkt und Wechsel in den Diff in Edge durchgeklickt.

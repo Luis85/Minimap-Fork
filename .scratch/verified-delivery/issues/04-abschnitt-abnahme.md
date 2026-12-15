@@ -34,5 +34,7 @@
 - [ ] Die abschließende Übersicht zeigt zurückgestellte und beanstandete Punkte. Erst die explizite Entscheidung über das Ticket schließt es oder gibt es zurück.
 - [ ] Pfeile, J und K bleiben innerhalb der Prüfpunkte. Zur Entscheidung führt eine beschriftete Aktion. Auf der Entscheidung bleibt die Pfeilleiste am selben Ort und führt zum letzten besuchten Punkt. Das gilt auch bei nur einem Punkt (Q58).
 - [ ] Jeder Schritt und die Entscheidung zeigen dieselben Datei- und Zeilenzahlen wie „Änderungen“. Ein Klick öffnet den Diff direkt unter dem Prüfpunkt oder der Entscheidung. Schließen bewahrt Position, Notizen und Serie. Ohne belastbare Zahlen steht der Grund im Kopf (Q59).
+- [ ] Manuelle Bestätigungen zählen in Prüfung und Entscheidung für denselben Stand. Navigation bestätigt nichts (Q60).
+- [ ] Belege und Anhänge lassen sich je Prüfpunkt hinzufügen und entfernen. Ein Bugreport erzeugt ein eigenes verknüpftes Ticket im Backlog (Q61, Q62).
 
 ## Comments

@@ -10,7 +10,7 @@ Agenten liefern schnell, aber ob ein Ergebnis stimmt, kostet den Menschen am mei
 
 Seit 2026-12-14 ist der Bereich ein Feature des Epics **Prüfen und Abnehmen** und dort der führende Bereich: Grilling und Clickdummy für das ganze Epic stehen hier (Tickets 01 und 02). Die Ansicht der Änderungen (G03, G04) ist in den Bereich [Änderungen prüfen](../aenderungen-pruefen/spec.md) gezogen, die Übersicht über alles, was auf eine Prüfung wartet, in die [Prüfliste](../pruefliste/spec.md).
 
-Stand 2026-12-15. Die Entscheidungen Q1–Q59 bilden die Grundlage für den [Clickdummy](issues/02-clickdummy-prueffluss.md). Runde 12 erprobt die Ergebnisse der [Nutzerforschung](research/nutzerabnahme/bericht.md). Runde 13 ordnet die Prüfung nach der nächsten Entscheidung. Runde 14 ergänzt eine geführte Prüfung, eine Prüfserie und Notizen am Befund. Die Abnahme des Clickdummys steht aus.
+Stand 2026-12-15. Die Entscheidungen Q1–Q62 bilden die Grundlage für den [Clickdummy](issues/02-clickdummy-prueffluss.md). Runde 12 erprobt die Ergebnisse der [Nutzerforschung](research/nutzerabnahme/bericht.md). Runde 13 ordnet die Prüfung nach der nächsten Entscheidung. Runde 14 ergänzt eine geführte Prüfung, eine Prüfserie und Notizen am Befund. Die Abnahme des Clickdummys steht aus.
 
 ## Das Epic auf einen Blick
 
@@ -155,12 +155,18 @@ Bei mehreren gleichzeitigen Befunden erprobt der Entwurf die Reihenfolge Schutzv
 - **Q56** Die Prüfliste bietet eine Serie mit Auswahl nach Prüfbedarf, Nacharbeit, vollständigen Nachweisen, Epic oder Feature. „Pausieren“ hält die Einzelprüfung oder Serie an Ort und Stelle an. „Fortsetzen“ steht am selben Ort. Punkt, Scrollposition, Diff und Notizentwurf bleiben erhalten. Nur die ausdrückliche Navigation zum Feature Backlog verlässt die Prüfung in Richtung Backlog. Nach jeder bewussten Ticketentscheidung folgt das nächste Ticket. Eine gemeinsame Freigabe mehrerer Tickets gibt es nicht.
 - **Q57** Eine Prüfnotiz kann sich zusätzlich auf ein Kriterium, Testergebnis, UI-Element, einen markierten Bereich oder einen Runbook-Schritt beziehen. Die Prüfung übernimmt den Bezug und die Fassung. Der gemeinsame Chat und die Rückgabe erhalten diesen Kontext (Q30–Q32).
 
-Im Entwurf bedeutet „Geprüft und weiter“ eine persönliche Sichtung. „Beanstanden“ speichert eine Notiz und geht zum nächsten Punkt. Bei der Erprobung prüfen, ob diese Unterscheidung klar ist und ob der Nutzer nach einer Unterbrechung denselben Bezug wiederfindet.
+Eine manuelle Bestätigung erfordert eine ausdrücklich beschriftete Aktion (Q60). „Beanstanden“ speichert eine Notiz und geht zum nächsten Punkt. Bei der Erprobung prüfen, ob diese Unterscheidung klar ist und ob der Nutzer nach einer Unterbrechung denselben Bezug wiederfindet.
 
 ### Clickdummy, Runde 15 · Orientierung in der geführten Prüfung
 
 - **Q58** Die Pfeile und die entsprechenden Tasten navigieren zwischen Prüfpunkten. Am letzten Punkt ist der rechte Pfeil deaktiviert. „Zur Entscheidung“ öffnet am letzten Prüfpunkt den Abschluss. Die Pfeilleiste enthält keinen zusätzlichen Link zur Übersicht. Die Entscheidung behält die Navigation am gleichen Ort. „Zurück zu Punkt …“ führt zum zuletzt besuchten Punkt. Bei Tickets ohne Prüfpunkte entfällt die Punktnavigation.
 - **Q59** Auf jedem Punkt und in der Entscheidung zeigt der Kopf die Dateizahl und hinzugefügte sowie entfernte Zeilen des Tickets. Das Statusfeld und Dateilinks aus Nachweisen öffnen den Diff im geführten Ablauf unter dem Titel. Fortschritt, Navigation und Aktionen bleiben erhalten. „Diff schließen“, ein erneuter Klick auf das Feld oder Escape zeigen wieder den Punkt oder die Entscheidung. Beim Weitergehen klappt der Diff ein. Die Leseposition bleibt pro Ticket erhalten. Bei fehlendem Worktree oder unbekannter Basis steht der Grund anstelle einer erfundenen Zahl (Q11).
+
+### Runde 18 · Manuelle Abnahme, Belege und Bugs
+
+- **Q60** „Bestätigen und weiter“ und „Bestätigen und zur Entscheidung“ bestätigen ein manuell prüfbares Kriterium für die aktuelle Anforderung und Fassung. Der Prüfpunkt, die Detailansicht und die Abnahme verwenden denselben Stand und nennen die manuelle Herkunft. Navigation und „Weiter“ allein bestätigen nichts. Beanstandungen und zurückgestellte Punkte bleiben erkennbar. Ausgesetzte Tests, Abweichungen und unklare Stände bleiben offen. Erst „Abnehmen“ entscheidet über das Ticket.
+- **Q61** Jeder Prüfpunkt bietet Textbelege, Screenshots und Dateien über Auswahl, Einfügen oder Ablegen. Anhänge lassen sich einzeln entfernen. Eine Datei allein bestätigt kein Kriterium. Notizen und Beanstandungen können Anhänge mitführen. Im Clickdummy bleiben sie bis zum Neuladen im Tab. Die dauerhafte Speicherung ist noch offen.
+- **Q62** „Bug melden“ erstellt ein eigenes offenes Ticket unter „Gemeldete Bugs“ im Feature Backlog. Es verknüpft Ursprungsticket, Punkt und Prüfstand in beide Richtungen. Erwartung und vorhandene Belege werden zur Bearbeitung übernommen. Titel und Beobachtung sind erforderlich, Schritte zur Reproduktion optional. Der Prüfpunkt gilt als beanstandet. Die Meldung startet keinen Agenten und gibt das Ursprungsticket nicht automatisch zurück.
 
 ## Runde 12 · Was wir mit Nutzern prüfen wollen
 
