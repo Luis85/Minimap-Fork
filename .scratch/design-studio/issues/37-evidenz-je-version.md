@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 37: Quellen je Persona-Version bewerten und lokal nachvollziehen
 
 **What to build:** Die Person ordnet Forschungsnotizen der Annahme einer Persona-Fassung zu und bewertet ihren Bezug. Beim Vergleich bleiben frühere Einschätzungen erhalten.
@@ -24,3 +28,5 @@ Die Beziehung verwendet die stabile Persona-ID, den jeweiligen Versionsstand und
 ## Comments
 
 15.12.2026 · Übergabe an den Autopilot. Die erste Umsetzung bewertet eine zentrale Annahme je Persona. Ein Vergleich konkurrierender Erklärungen bleibt im Prototyp-Ticket 34.
+
+15.12.2026 · `ef18d5382`, `3621f0ed4`. 24 gezielte Tests bestanden. · gebaut in Welle 4, Prüfung am Ende.

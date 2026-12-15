@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 33: Ein ausgewähltes Interviewzitat bewusst ergänzen
 
 **What to build:** Einen markierten Teil einer Interviewaussage samt Zielversion prüfen und ausdrücklich ins Feedback übernehmen.
@@ -24,3 +28,5 @@ Der Clickdummy zeigt die Quelle. Für den neuen Auswahldialog ist R5 maßgeblich
 ## Comments
 
 15.12.2026 · Übergabe an den Autopilot nach Prüfung von Umfang, Abhängigkeiten und Abnahmekriterien. Referenz für den Entwurf ist der Clickdummy bei `a092c22d9`.
+
+15.12.2026 · `097ead54b`, `deaea9099`. 25 gezielte Tests bestanden. · gebaut in Welle 4, Prüfung am Ende.
