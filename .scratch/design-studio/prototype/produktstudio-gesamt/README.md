@@ -8,6 +8,10 @@ Das Ribbon aus PR #65 wechselt den App-Bereich. Links im Studio stehen Ideation 
 
 Der Pfeil neben dem Namen öffnet die Actor-Auswahl. Ein Haken zeigt, wer das nächste Interview führt. Der Stern wählt diesen Actor und speichert ihn als Projektstandard. Ein Klick auf eine andere Zeile wechselt den Actor nur für die aktuelle Auswahl. Laufende Interviews behalten ihren Actor.
 
+## Das erste Interview ausprobieren
+
+Sende „Ich möchte aus Interviewnotizen erkennen, welche Probleme bei mehreren Kunden auftauchen.“ Wähle „Ähnliche Aussagen gruppieren“ und „Originalzitate vergleichen“. Ergänze im Composer „Auch Widersprüche zeigen“. Erst nach dem Senden erscheint die Kombination unter „Richtung“. Der Actor fragt nach zwei schwer einzuordnenden Aussagen. Korrigiere rechts die Formulierung und vergleiche sie mit dem Gespräch. Die Vorschläge und Rückfragen sind für ausgewählte Beispiele vorformuliert.
+
 ## Von der Idee zum ersten User Flow
 
 1. Schreib direkt in den Chat oder wähle eine Beispielsituation. Enter sendet, Umschalt+Enter fügt einen Zeilenumbruch ein. Erst die erste gesendete Nachricht startet die Refinement-Session.

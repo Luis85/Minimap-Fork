@@ -2995,6 +2995,35 @@ h2 {
 #actorOptions .actorDefault:hover{background:var(--selected);color:var(--text)}
 #actorOptions .actorLibrary{width:100%;margin-top:4px;color:var(--muted);font-size:var(--text-m)}
 #actorOptions .actorLibrary .ui-icon{width:27px;height:16px}
+#work .talkArea{min-width:0}
+#work .myReply,#work .actorReply p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;font-size:var(--text-base)}
+#work .myReply{margin:0 0 26px auto;background:var(--surface);width:fit-content;max-width:87%;padding:11px 15px;border-radius:14px 14px 3px 14px}
+#work .actorReply{display:grid;grid-template-columns:28px 1fr;gap:11px;margin-bottom:14px}
+#work .actorReply .avatar{width:28px;height:28px}
+#work .actorReply b{display:block;line-height:28px}
+#work .actorReply p{margin:4px 0 0}
+#work .actorReply+.myReply{margin-top:24px}
+#work .directions{display:grid;gap:4px;margin-left:35px}
+#work .directions button{background:transparent;display:flex;align-items:center;text-align:left;gap:10px;border:0;padding:8px;border-radius:6px;color:var(--text)}
+#work .directions button:hover{background:var(--hover)}
+#work .directions .ui-icon{border:1px solid var(--line-strong);border-radius:4px;width:16px;height:16px;color:transparent;flex:none}
+#work .directions [aria-pressed=true] .ui-icon{background:var(--accent);color:var(--inset)}
+#center #work .conversation .talkInput{background:var(--composer-background);border:1px solid var(--composer-edge);border-radius:var(--composer-radius)}
+#center #work .conversation .talkInput button[aria-label]{background:var(--composer-control);border:1px solid var(--composer-edge)}
+#center #work .conversation .talkInput button:hover{background:var(--hover)}
+#work .conversation .talkSummary{display:flex;flex-direction:column;min-width:0;gap:20px}
+#work .draftHead{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
+#work .draftPaper{flex:1}
+#center #work .draftPaper textarea.summaryField{display:block;width:100%;background:transparent;border:none;border-radius:3px;resize:none;min-height:0;max-height:none;padding:0;line-height:1.55;font-size:var(--text-base);field-sizing:content}
+#center #work .draftPaper textarea[data-key=title]{font-size:var(--text-xl,20px);font-weight:600;line-height:1.3}
+#center #work .draftPaper textarea:focus-visible{outline:1px solid var(--line-strong);outline-offset:4px}
+#work .draftPart{display:grid;gap:6px;margin:21px 0;min-width:0}
+#work .draftPart>span{font-size:var(--text-m);font-weight:550}
+#work .addSection summary{color:var(--muted);cursor:pointer;font-size:var(--text-m)}
+#work .addSection .button{display:block;margin:4px 0}
+#work .talkSummary .talkFoot{border:0}
+@keyframes draftUpdate{0%,45%{box-shadow:-3px 0 var(--accent);background:var(--selected)}100%{background:transparent;box-shadow:-3px 0 transparent}}
+#work .recentEdit{animation:draftUpdate 2.4s ease-out;border-radius:3px;padding:6px 8px;margin:15px -8px}
 #work .actorPick:focus-visible{outline:2px solid var(--accent)}
 #center #work .launch .talkInput {border:1px solid var(--composer-edge);border-radius:var(--composer-radius);background:var(--composer-background)}
 #center #work .launch .talkInput .button{background:var(--composer-control);color:var(--text);border-color:var(--composer-edge)}
@@ -6070,7 +6099,7 @@ const workspace = ((root) => {
     typeof x === 'object' &&
     !Array.isArray(x) &&
     Object.entries(x).every(
-      ([k, v]) => [...prompts.map((a) => a[0]), 'title', 'extra'].includes(k) && typeof v === 'string'
+      ([k, v]) => [...prompts.map((a) => a[0]), 'title', 'extra', 'direction'].includes(k) && typeof v === 'string'
     )
   function validOutput(o) {
     return (
@@ -6438,6 +6467,7 @@ const workspace = ((root) => {
   }
 
   function question(t) {
+    if (t.exploring) return opening(t).question
     const general = prompts[t.q]?.[2]
     if (t.q === 3 && t.values.audience?.trim())
       return 'Woran erkennst du, dass die Idee für „' + t.values.audience.slice(0, 100) + '“ funktioniert?'
@@ -6448,6 +6478,15 @@ const workspace = ((root) => {
       if (t.perspective === 2)
         return 'Was hast du bei der letzten betroffenen Person beobachtet und was hat sie selbst gesagt?'
       const idea = t.values.idea || ''
+      const direction = t.values.direction || ''
+      if (direction.includes('Ähnliche Aussagen gruppieren') && direction.includes('Originalzitate vergleichen'))
+        return 'Bei welchen zwei Aussagen warst du zuletzt unsicher, ob sie wirklich dasselbe Problem beschreiben?'
+      if (direction.includes('Betroffene Kunden zählen'))
+        return 'Wann hat es dir zuletzt gefehlt, zwischen vielen Nennungen und vielen betroffenen Kunden zu unterscheiden?'
+      if (direction.includes('Originalzitate vergleichen'))
+        return 'Wann hat dir zuletzt der genaue Wortlaut gefehlt, um eine Aussage einzuordnen?'
+      if (direction.includes('Ähnliche Aussagen gruppieren'))
+        return 'Wo bist du beim letzten Sortieren der Interviewnotizen ins Stocken geraten?'
       if (/scan|lager|artikel/i.test(idea))
         return 'Bei welchem Schritt im Lager geht heute etwas schief? Was beobachtest du dabei?'
       if (/datei|entwurf/i.test(idea)) return 'Was passiert heute mit dem Entwurf, wenn du die Datei wechselst?'
@@ -6461,17 +6500,14 @@ const workspace = ((root) => {
     const t = currentTalk(),
       answer = raw.trim()
     if (!answer) return
-    const key = prompts[t.q]?.[0] || 'extra'
+    const key = t.exploring ? 'direction' : prompts[t.q]?.[0] || 'extra'
+    freshSection = key
     t.turns.push({ q: question(t), answer, key })
     t.values[key] = [t.values[key], answer].filter(Boolean).join('\n')
-    if (key === 'idea' && !t.values.title)
-      t.values.title =
-        answer
-          .split(/[.!?\n]/)[0]
-          .slice(0, 76)
-          .trim() || 'Neue Idee'
+    if (key === 'idea' && !t.values.title) t.values.title = proposal(answer)[0]
     t.unsent = ''
-    t.q = Math.min(t.q + 1, prompts.length)
+    if (!t.exploring) t.q = Math.min(t.q + 1, prompts.length)
+    t.exploring = key === 'idea'
     while (t.q < prompts.length && t.values[prompts[t.q][0]]?.trim()) t.q++
   }
   function talkNav(t) {
@@ -6485,76 +6521,58 @@ const workspace = ((root) => {
       '</nav>'
     )
   }
+  function proposal(idea) {
+    if (/interview|persona|research|kundenfeedback/i.test(idea))
+      return ['Muster in Interviewnotizen', 'Vielleicht liegt die Schwierigkeit darin, wiederkehrende Probleme über mehrere Gespräche hinweg zu erkennen.', ['Ähnliche Aussagen gruppieren', 'Betroffene Kunden zählen', 'Originalzitate vergleichen']]
+    if (/scan|buchung|lager|artikel/i.test(idea))
+      return ['Sicherer Wareneingang', 'Vielleicht wird ein Artikel doppelt gebucht, weil nach dem ersten Scan die Bestätigung fehlt.', ['Scan sofort bestätigen', 'Doppelbuchungen erkennen', 'Letzte Buchung korrigieren']]
+    if (/datei|entwurf|speicher/i.test(idea))
+      return ['Entwürfe beim Wechsel schützen', 'Vielleicht fehlt beim Wechsel die Gewissheit, dass die letzte Änderung erhalten bleibt.', ['Automatisch sichern', 'Vor dem Wechsel nachfragen', 'Entwurf wiederherstellen']]
+    if (/team|ticket|zuweis/i.test(idea))
+      return ['Arbeit im Team abstimmen', 'Vielleicht beginnen zwei Personen dieselbe Aufgabe, weil nicht sichtbar ist, wer schon daran arbeitet.', ['Zuständigkeit anzeigen', 'Aktivität sichtbar machen', 'Übergabe vereinfachen']]
+    if (/ideen? .*sammeln|spontane ideen/i.test(idea))
+      return ['Ideen im Arbeitsfluss festhalten', 'Vielleicht gehen Ideen verloren, weil du dafür die aktuelle Aufgabe unterbrechen musst.', ['Direkt notieren', 'Kontext übernehmen', 'Später sortieren']]
+    return ['', 'Vielleicht steckt hinter deiner Idee ein Umweg, den du heute immer wieder in Kauf nimmst.', ['Den heutigen Ablauf vereinfachen', 'Fehler vermeiden', 'Mehr Überblick gewinnen']]
+  }
+  function opening(t) {
+    const [,guess,choices] = proposal(t.turns[0].answer)
+    const ask = ['Welche Richtungen möchtest du verfolgen?', 'Welche Ansätze sollten wir technisch untersuchen?', 'Was möchtest du mit Nutzern überprüfen?'][t.perspective] || 'Welche Richtungen möchtest du verfolgen?'
+    return { question: guess + '\n\n' + ask, choices }
+  }
+  let freshSection = ''
+  const draftFields = [prompts[0], ['direction', 'Richtung'], ...prompts.slice(1), ['extra', 'Ergänzungen']]
+  function draftDocument(t) {
+    const field = ([k,label]) => `<label class="draftPart ${freshSection === k ? 'recentEdit' : ''}"><span>${label}</span>
+      <textarea class="summaryField" data-key="${k}" rows="1" placeholder="Ergänzen …">${esc(t.values[k] || '')}</textarea></label>`
+    const missing = draftFields.filter(([k]) => !t.values[k]?.trim() && k !== 'idea')
+    return `<aside class="talkSummary"><div class="draftHead"><h2>Feature-Entwurf</h2><small id="saveStatus">${esc(saveLabel())}</small></div>
+      <div class="draftPaper"><textarea rows="1" aria-label="Arbeitstitel" placeholder="Titel ergänzen" class="summaryField" data-key="title">${esc(t.values.title || '')}</textarea>
+      ${draftFields.filter(([k])=>k === 'idea' || t.values[k]?.trim()).map(field).join('')}
+      ${missing.length ? '<details class="addSection"><summary>Abschnitt ergänzen</summary>' + missing.map(([k,label])=>button('addSection:'+k,label)).join('') + '</details>' : ''}</div>
+      <div class="talkFoot stack">${button('reviewResearch','Feature Research starten','','',!t.values.idea?.trim() || !!t.unsent.trim())}
+      ${t.outputs.length ? button('studyResult','Zur letzten Research') : ''}</div></aside>`
+  }
   function talkView() {
-    const l = S.lab,
-      t = currentTalk()
-    const field = (k, label) =>
-      '<label>' +
-      label +
-      '<textarea class="summaryField" data-key="' +
-      k +
-      '" rows="' +
-      (t.values[k]?.length > 75 ? 3 : 1) +
-      '" placeholder="Offen">' +
-      esc(t.values[k] || '') +
-      '</textarea></label>'
-    const name = t.speaker
-    const transcript = t.turns
-      .map(
-        (turn) =>
-          '<div class="dialogue"><b>' +
-          esc(name) +
-          '</b><p>' +
-          esc(turn.q) +
-          '</p><b>Du</b><p>' +
-          esc(turn.answer) +
-          '</p></div>'
-      )
-      .join('')
-    return (
-      talkNav(t) +
-      '<main class="conversation"><section class="talkArea"><div id="transcriptLog" class="dialogScroll"><div class="row">' +
-      face(t.actor) +
-      '<h2>' +
-      esc(name) +
-      '</h2><small>Interview · Simulation</small></div>' +
-      transcript +
-      '<div class="nextQuestion"><small>' +
-      esc(name) +
-      ' · ' +
-      (prompts[t.q]?.[1] || 'Vertiefung') +
-      '</small><p>' +
-      esc(question(t)) +
-      '</p></div></div>' +
-      '<form id="interviewForm" class="talkInput"><textarea id="talkText" rows="3" maxlength="4000" aria-label="Antwort an den Actor" placeholder="' +
-      (t.q ? 'Deine Antwort …' : 'Beschreibe deine Idee …') +
-      '">' +
-      esc(t.unsent) +
-      '</textarea><div class="row wrap">' +
-      (t.q && t.q < prompts.length ? button('skip', 'Frage offenlassen', '', '', !!t.unsent.trim()) : '') +
-      '<div class="spacer"></div><button class="button" aria-label="Antwort senden">' +
-      icon('send') +
-      ' Senden</button></div></form></section>' +
-      '<aside class="talkSummary stack"><small id="saveStatus">' +
-      esc(saveLabel()) +
-      '</small><div class="row wrap"><h2>Feature-Entwurf</h2><div class="spacer"></div>' +
-      button('editBrief', 'Titel ändern', 'pen') +
-      '</div>' +
-      field('title', 'Arbeitstitel') +
-      prompts.map(([k, label]) => field(k, label)).join('') +
-      (t.values.extra ? field('extra', 'Ergänzungen') : '') +
-      '<div class="talkFoot stack">' +
-      button('reviewResearch', 'Feature Research starten', '', 'primary', !t.values.idea?.trim() || !!t.unsent.trim()) +
-      (t.outputs.length ? button('studyResult', 'Zur letzten Research', '', '') : '') +
-      '</div></aside></main>'
-    )
+    const t = currentTalk()
+    const reply = (text) => `<div class="actorReply">${face(t.actor)}<div><b>${esc(t.speaker)}</b><p>${esc(text)}</p></div></div>`
+    const transcript = t.turns.map((turn,i) =>
+      (i ? reply(turn.q) : '') + '<p class="myReply">' + esc(turn.answer) + '</p>').join('')
+    const options = t.exploring ? '<div class="directions">' + opening(t).choices.map((choice,i) =>
+      `<button type="button" aria-pressed="${t.unsent.split('\n').includes(choice)}" data-act="direction:${i}">${glyph('check')}${esc(choice)}</button>`
+    ).join('') + '</div>' : ''
+    return talkNav(t) + `<main class="conversation">
+      <section class="talkArea"><div id="transcriptLog" class="dialogScroll">${transcript}${reply(question(t))}${options}</div>
+      <form id="interviewForm" class="talkInput"><textarea id="talkText" rows="3" maxlength="4000" aria-label="Antwort an den Actor" placeholder="${t.exploring ? 'Richtungen kombinieren oder selbst antworten …' : 'Deine Antwort …'}">${esc(t.unsent)}</textarea>
+      <div class="row wrap">${t.q < prompts.length ? button('skip','Frage offenlassen','','quiet',!!t.unsent.trim()) : ''}
+      <div class="spacer"></div><button class="button" aria-label="Antwort senden">${icon('send')} Senden</button></div></form></section>
+      ${draftDocument(t)}</main>`
   }
   function asDefinition(v) {
     return (
       '# ' +
       (v.title?.trim() || 'Neue Idee') +
       '\n\n' +
-      [...prompts, ['extra', 'Ergänzungen']]
+      draftFields.filter(([k]) => v[k]?.trim())
         .map(([key, title]) => '## ' + title + '\n\n' + (v[key]?.trim() || 'Offen'))
         .join('\n\n')
     )
@@ -6808,12 +6826,32 @@ const workspace = ((root) => {
         l.selectedTalk = +arg
         l.screen = 'chat'
         break
-      case 'skip':
-        if (!t.unsent.trim()) t.q = Math.min(t.q + 1, prompts.length)
-        break
-      case 'editBrief':
-        root.querySelector('[data-key=title]').focus()
+      case 'direction': {
+        const input = $('#talkText')
+        const choice = opening(t).choices[+arg]
+        const lines = input.value.split('\n')
+        const updated = lines.includes(choice) ? lines.filter(line => line !== choice).join('\n') : [input.value, choice].filter(Boolean).join('\n')
+        if (updated.length > input.maxLength) return true
+        input.value = updated
+        input.dispatchEvent(new Event('input',{bubbles:true}))
+        input.focus()
         return true
+      }
+      case 'addSection': {
+        const part = draftFields.find(([key]) => key === arg)
+        const menu = root.querySelector('.addSection')
+        menu.open = false
+        menu.querySelector('[data-act="addSection:' + arg + '"]').remove()
+        menu.insertAdjacentHTML('beforebegin','<label class="draftPart"><span>'+part[1]+'</span><textarea rows="1" class="summaryField" data-key="'+arg+'"></textarea></label>')
+        menu.previousElementSibling.querySelector('textarea').focus()
+        if (!menu.querySelector('button')) menu.hidden = true
+        return true
+      }
+      case 'skip':
+        if (t.exploring) t.exploring = false
+        else if (!t.unsent.trim()) t.q = Math.min(t.q + 1, prompts.length)
+        while (t.q < prompts.length && t.values[prompts[t.q][0]]?.trim()) t.q++
+        break
       case 'briefing':
         showText('Feature-Definition', asDefinition(t.values))
         return true
@@ -6941,8 +6979,15 @@ const workspace = ((root) => {
       return
     }
     if (!t) return
-    if (el.id === 'talkText') t.unsent = el.value
-    if (el.dataset.key) t.values[el.dataset.key] = el.value
+    if (el.id === 'talkText') {
+      t.unsent = el.value
+      root.querySelectorAll('.directions button').forEach((btn,i) =>
+        btn.setAttribute('aria-pressed',String(t.unsent.split('\n').includes(opening(t).choices[i]))))
+    }
+    if (el.dataset.key) {
+      t.values[el.dataset.key] = el.value
+      if (el.dataset.key === 'title' || el.dataset.key === 'idea') nav('ideas')
+    }
     if (el.dataset.flow !== undefined) t.outputs[t.result].steps[+el.dataset.flow] = el.value
     if (el.id === 'designInput') t.outputs[t.result].notes = el.value
     saveTalks()
@@ -7360,6 +7405,10 @@ const workspace = ((root) => {
       $('#talkText').focus({ preventScroll: true })
       const messages = $('#transcriptLog')
       if (messages) messages.scrollTop = messages.scrollHeight
+      const update = root.querySelector('.recentEdit')
+      if (update && update.closest('.talkSummary').scrollHeight > update.closest('.talkSummary').clientHeight)
+        update.scrollIntoView({block:'center'})
+      freshSection = ''
     }
     if (S.view === 'board') {
       if (fit) fitBoard()

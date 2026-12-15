@@ -2,6 +2,12 @@
 
 Entwurfsstand 15.12.2026 · [I1–I8](../spec.md) · [Gemeinsamer Clickdummy](../prototype/produktstudio-gesamt/clickdummy.html#ideas)
 
+## Nach dem ersten Senden
+
+Die Unterhaltung beginnt mit der tatsächlich gesendeten Idee. Daneben entsteht ein direkt editierbares Dokument. Die erste Hypothese des Actors bleibt im Gespräch. Mehrere vorgeschlagene Richtungen lassen sich an- und abwählen, im Composer umformulieren und durch eigene Beobachtungen ergänzen. Auch eine komplett eigene Antwort ist möglich. Erst das Senden übernimmt die gemeinsame Antwort in den Entwurf. Die nächste Frage vertieft eine konkrete Situation.
+
+Nur ausgearbeitete Abschnitte erscheinen. Die jüngste Ergänzung wird kurz hervorgehoben. Über „Abschnitt ergänzen“ kann die Person vorgreifen. Bereits beantwortete Themen überspringt das Interview. Manuelle Korrekturen bleiben vom Gesprächsverlauf getrennt. Die Übergabe enthält den bearbeiteten Stand.
+
 ## Fachliche Grenzen
 
 | Zustand | Was existiert? | Was löst den Übergang aus? |
