@@ -9,13 +9,13 @@ import { followValue } from '../../../../shared/contract/follow-value'
 import { latest } from '../../util/latest'
 import { readableError, type ReadableError } from '../../errors/readable-error'
 import { useMessages } from '../../composables/use-i18n'
+import { nextEntryIndex } from '../../menus/roving-focus'
 import { shortcutsFor } from '../../menus/shortcuts'
 import {
   type ActionFailure,
   ariaShortcut,
   indexAfterForget,
   needYouCount,
-  nextEntryIndex,
   noEnvironments as listIsEmpty,
   overviewFailed as numbersMissing,
   startCards,

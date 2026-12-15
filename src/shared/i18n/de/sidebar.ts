@@ -38,12 +38,31 @@ export const sidebar = {
     noSessions: 'Keine laufenden Sessions verfügbar.',
     noTerminals: 'Keine Terminals verfügbar.'
   },
-  tabs: { sessions: 'Work', explorer: 'Dateien', worktrees: 'Worktrees', studio: 'Studio' },
+  /** Das Ribbon links der Seitenleiste (app-rahmen/65): Bereiche, Einstellungen, Ein- und Ausklappen. */
+  ribbon: {
+    label: 'Bereiche',
+    /** Der Name eines Bereichs für Vorleser, mit dem Wort seines Zählers (app-rahmen/69). */
+    areaLabel: (name: string, count: string) => `${name}, ${count}`,
+    areas: {
+      workspace: 'Workspace',
+      sessions: 'Sessions',
+      features: 'Feature Backlog',
+      inbox: 'Inbox',
+      workflows: 'Workflows',
+      explorer: 'Dateien',
+      worktrees: 'Worktrees',
+      studio: 'Studio'
+    },
+    settings: 'Einstellungen',
+    expand: 'Leiste ausklappen',
+    collapse: 'Leiste einklappen',
+    /** Unter „Feature Backlog“ im ausgeklappten Ribbon, neutral (app-rahmen/69). */
+    features: (count: number) => (count === 1 ? '1 Feature' : `${count} Features`)
+  },
   sessions: 'Sessions',
   /** Der Reiter „Worktrees“ (worktree-management/09, Spec „Anzeige und Verwaltung“). */
   worktreeList: {
     label: 'Worktrees',
-    count: (count: number) => (count === 1 ? '1 Worktree' : `${count} Worktrees`),
     mainFolder: 'Hauptordner',
     mainLabel: (branch: string, sessions: number) =>
       `Hauptordner${branch ? `, ${branch}` : ''}, ${sessions === 1 ? '1 Session' : `${sessions} Sessions`}`,
@@ -154,10 +173,20 @@ export const sidebar = {
       }
     }
   },
+  /** Die Listen unter Workspace und Feature Backlog (app-rahmen/70); leer ohne Hinweissatz. */
+  lists: {
+    panes: 'Felder der Anordnung',
+    noPanes: 'Keine Felder',
+    features: 'Features',
+    noFeatures: 'Keine Features',
+    tickets: (count: number) => (count === 1 ? '1 Ticket' : `${count} Tickets`)
+  },
+  /** Die Kopfzeile je Bereich (app-rahmen/66): Mit offenem Eintrag führt der Name zurück zur Übersicht. */
+  heading: {
+    backTo: (area: string) => `Zurück zu ${area}`
+  },
   nav: {
-    label: 'Ansichten',
     allSessions: 'Alle Sessions',
-    features: 'Feature Backlog',
     newSessionWithOptions: 'Neue Session mit Optionen …',
     newFeature: 'Neues Feature …'
   },
@@ -180,6 +209,8 @@ export const sidebar = {
   subagents: (count: number) => (count === 1 ? '1 Subagent' : `${count} Subagents`),
   /** Hinter dem Titel einer Session, die schon in einem Feld der Anordnung steht (app-rahmen/39). */
   inField: 'im Feld',
+  /** Ohne Gruppierung (app-rahmen/73): „Feature › Ticketnummer“ oder nur das Feature. */
+  place: (feature: string, ticket?: string) => (ticket ? `${feature} › ${ticket}` : feature),
   /** Hinter Session oder „n beendet“, solange sie archiviert bzw. fortgesetzt wird. */
   archiving: 'wird archiviert …',
   resuming: 'wird fortgesetzt …',

@@ -29,7 +29,7 @@ import type { Environment, RecentEnvironment } from '../../src/shared/environmen
 import type { ExplorerEntry, ExplorerListing, PreviewUpdate } from '../../src/shared/explorer'
 import { messagesFor } from '../../src/shared/i18n'
 import type { Session } from '../../src/shared/session'
-import { settingDefaults } from '../../src/shared/settings'
+import { sampleFolder, sampleSettings } from './sample-settings'
 import type { SetupStatus } from '../../src/shared/setup/model'
 import { defaultConfig } from '../../src/shared/workflow/config'
 import type { Feature, Ticket, WorkflowConfigState, WorkflowSnapshot } from '../../src/shared/workflow/model'
@@ -41,7 +41,7 @@ import { sid } from '../fakes/session-id'
 /** Welche Ansicht das Fenster zeigt: die Umgebung oder die Startseite ohne Umgebung. */
 export type WebView = 'environment' | 'start'
 
-const environment: Environment = { name: 'Nordlicht', path: '/beispiel/nordlicht' }
+const environment: Environment = { name: 'Nordlicht', path: sampleFolder }
 const recent: RecentEnvironment[] = [
   { ...environment, openedAt: Date.UTC(2026, 11, 8, 8, 0) },
   { name: 'Werkstatt', path: '/beispiel/werkstatt', openedAt: Date.UTC(2026, 11, 1, 8, 0) }
@@ -318,7 +318,7 @@ export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de
   answer(clipboard.writeText, same({ ok: true }))
   answer(app.environment, same(view === 'start' ? null : environment))
   answer(app.language, same(language))
-  answer(settings.all, settingDefaults)
+  answer(settings.all, sampleSettings)
   answer(contract.inbox.viewMemory, initialMemory)
   answer(contract.inbox.deferrals, () => ({ revision: 0, entries: {} }))
   answer(contract.inbox.list, () => ({ revision: 1, baseline: 1, threads: [], profiles: [], diagnostics: [] }))

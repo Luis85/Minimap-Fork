@@ -16,7 +16,7 @@
 import * as v from 'valibot'
 import { agentProviderIdSchema, DEFAULT_PROVIDER_ID } from './agent-provider'
 import { historyPolicy } from './markdown-history'
-import { SIDEBAR_TABS } from './contract/app'
+import { RIBBON_AREAS } from './ribbon-areas'
 import { GIT_BAR_MAX_WIDTH, GIT_BAR_MIN_WIDTH, SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH } from './sidebar-width'
 import { isRecord } from './util/as-object'
 import { providerTarget } from './sessions/provider-offer'
@@ -29,6 +29,10 @@ const MAX_ENTRIES = 10_000
 
 /** So viele zugeklappte Zeilen des Session-Baums merkt sich eine Umgebung; ältere fallen weg. */
 export const SESSION_TREE_COLLAPSED_MAX = 300
+
+/** Die Anzeige des Session-Baums (app-rahmen/73): gruppiert oder ohne Gruppierung. */
+const SESSION_TREE_GROUPINGS = ['grouped', 'flat'] as const
+export type SessionTreeGrouping = (typeof SESSION_TREE_GROUPINGS)[number]
 
 const listOf = <S extends v.GenericSchema>(entry: S) => v.pipe(v.array(entry), v.maxLength(MAX_ENTRIES))
 const perFolder = <S extends v.GenericSchema>(entry: S) => v.pipe(v.record(folder, entry), v.maxEntries(MAX_ENTRIES))
@@ -120,8 +124,13 @@ export const SETTINGS = {
   rightSidebarWidth: sidebarWidth,
   /** Seitenleiste im breiten Fenster eingeklappt (app-rahmen/31). */
   sidebarCollapsed: v.optional(v.boolean(), false),
-  /** Der zuletzt gewählte Reiter der Seitenleiste je Ordner (technik/144). */
-  sidebarTabs: v.optional(perFolder(v.picklist(SIDEBAR_TABS)), () => ({})),
+  /** Das Ribbon zeigt Symbol und Beschriftung statt nur Symbole, für alle Ordner (app-rahmen/65). */
+  ribbonExpanded: v.optional(v.boolean(), false),
+  /**
+   * Der zuletzt gewählte Ribbon-Bereich je Ordner (technik/144, app-rahmen/64). Der
+   * Schlüssel bleibt aus der Zeit der Reiter; deren Werte gelten weiter (Entscheidung 14).
+   */
+  sidebarTabs: v.optional(perFolder(v.picklist(RIBBON_AREAS)), () => ({})),
   /** Die Git-Leiste je Umgebung (git/06). */
   gitBar: v.optional(perFolder(gitBar), () => ({})),
   nativeCompanions: v.optional(perFolder(v.picklist(['preview', 'team', 'changes', 'plan'])), () => ({})),
@@ -145,6 +154,11 @@ export const SETTINGS = {
     perFolder(v.pipe(v.array(v.pipe(v.string(), v.maxLength(2000))), v.maxLength(SESSION_TREE_COLLAPSED_MAX))),
     () => ({})
   ),
+  /**
+   * Der Session-Baum je Umgebung gruppiert (Feature › Ticket › Session) oder ohne
+   * Gruppierung als flache Liste (app-rahmen/73); ohne Wahl gruppiert.
+   */
+  sessionTreeGrouping: v.optional(perFolder(v.picklist(SESSION_TREE_GROUPINGS)), () => ({})),
   /** Board: „Nur offene“. */
   workflowOpenOnly: v.optional(v.boolean(), false),
   /** Board: Spalten oder Liste. */

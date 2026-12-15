@@ -3,11 +3,11 @@ import { instanceId, providerTarget, type ProviderTarget } from './sessions/prov
 import { environmentPolicy } from './sessions/provider-policy'
 
 export const targets = {
-  gemini: v.parse(providerTarget, { instanceId: 'gemini', kind: 'terminal' }),
   background: v.parse(providerTarget, { instanceId: 'claude', kind: 'terminal' }),
   direct: v.parse(providerTarget, { instanceId: 'codex', kind: 'terminal' }),
   claudeChat: v.parse(providerTarget, { instanceId: 'claude', kind: 'native' }),
-  chat: v.parse(providerTarget, { instanceId: 'codex', kind: 'native' })
+  chat: v.parse(providerTarget, { instanceId: 'codex', kind: 'native' }),
+  gemini: v.parse(providerTarget, { instanceId: 'gemini', kind: 'terminal' })
 }
 export function sameTarget(a: ProviderTarget, b: ProviderTarget) {
   return a.instanceId === b.instanceId && a.kind === b.kind

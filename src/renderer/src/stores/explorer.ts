@@ -8,6 +8,7 @@ import { useDrawerStore } from './drawer'
 import { useEnvironmentStore } from './environment'
 import { useDocumentFocusStore } from './document-focus'
 import { useSidebarStore } from './sidebar'
+import { useViewStore } from './view'
 import { currentLocale } from '../composables/use-i18n'
 
 /** So lange wartet der Baum höchstens darauf, eine Datei zeigen zu können. */
@@ -75,15 +76,22 @@ export const useExplorerStore = defineStore('explorer', () => {
     revealTimer = setTimeout(endReveal, REVEAL_MS)
   }
 
-  /** Auf ausdrücklichen Wunsch den Explorer einblenden und das Ziel zeigen. */
+  /**
+   * Auf ausdrücklichen Wunsch den Explorer einblenden und das Ziel zeigen. Schmal öffnet er die
+   * Schublade wie der Knopf der Titelzeile, Esc gibt den Fokus dorthin (app-rahmen/68). Auf der
+   * Seite Einstellungen stünde in der Seitenleiste deren Gliederung (Entscheidung 26): Er verlässt
+   * sie wie ein Bereich ohne Übersicht aus dem Ribbon (Entscheidung 28).
+   */
   function showEntry(path: string, folder = false): void {
     const environment = useEnvironmentStore().environment
     if (!environment) return
     useDocumentFocusStore().exit(false)
     const sidebar = useSidebarStore()
     const drawer = useDrawerStore()
-    sidebar.setTab(environment.path, 'explorer')
-    if (drawer.narrow) drawer.open = true
+    const view = useViewStore()
+    sidebar.setArea(environment.path, 'explorer')
+    if (view.page === 'settings') void view.navigate([{ type: 'grid' }, { type: 'unpark' }])
+    if (drawer.narrow) drawer.show('toggle')
     else sidebar.setCollapsed(false)
     reveal(path, folder)
   }

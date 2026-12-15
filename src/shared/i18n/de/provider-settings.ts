@@ -1,6 +1,6 @@
 export const providerSettings = {
   stale:
-    'Die Einstellungen wurden in einem anderen Fenster geändert. Schließe diesen Dialog und öffne ihn erneut, um die aktuellen Regeln zu laden.',
+    'Die Einstellungen wurden in einem anderen Fenster geändert. Lade sie neu, um die aktuellen Regeln zu sehen; deine Änderungen hier gehen dabei verloren.',
   title: 'Anbieter',
   worktreeUnavailable:
     'Der gewählte Worktree ist für den Chat nicht verfügbar. Wähle im Terminal einen vorhandenen Worktree oder den Hauptordner.',
@@ -56,8 +56,6 @@ export const providerSettings = {
   readOnly: 'Nur mit bestätigtem Lesezugriff starten',
   automation: 'Automatische Aufträge zulassen',
   handoffs: 'Übergaben zulassen',
-  skip: 'Überspringen',
-  notice: 'Auch ohne Installation kannst du Dateien und Board öffnen.',
   confirmation: 'Laufende Sessions bleiben geöffnet. Nur neue Starts sperren?',
   confirm: 'Nur neue Starts sperren',
   failed: 'Prüfung oder Speichern fehlgeschlagen. Bitte erneut versuchen.',
@@ -102,17 +100,8 @@ export const providerSettings = {
   checkSession: 'Prüfe das ursprüngliche Konto und den zugehörigen Verlauf.',
   protocol: 'Prüfe die CLI-Version und die Unterstützung für Streaming, Sandbox und Modelle.',
   retryConnection: 'Prüfe die Verbindung erneut und kontrolliere die Installation.',
-  filters: 'Filtern',
-  filtered: 'Filter aktiv',
-  provider: 'Anbieter',
   account: 'Konto',
-  kind: 'Art',
-  state: 'Status',
-  group: 'Gruppieren',
-  original: 'Standard',
-  clear: 'Filter löschen',
   unknown: 'Unbekannt',
-  all: 'Alle',
   observing: 'Nur lesen · Die Bedienung liegt in einem anderen Fenster.',
   recheckOwner: 'Zugriff prüfen',
   native: 'Chat'

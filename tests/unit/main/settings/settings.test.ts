@@ -49,13 +49,15 @@ describe('Einstellungen im Hauptprozess (app-rahmen/50)', () => {
       markdownDoubleClick: true,
       markdownReader: settingDefaults().markdownReader,
       sessionTreeCollapsed: {},
+      sessionTreeGrouping: {},
       nativeCompanions: {},
       defaultProvider: 'claude',
       preferredSessionKind: 'terminal',
       providerActions: {},
       recentSessionTemplates: [],
       workflowLibraryLayout: 'gallery',
-      sessionsLayout: 'cards'
+      sessionsLayout: 'cards',
+      ribbonExpanded: false
     })
     expect(log.info).not.toHaveBeenCalled()
     expect(log.error).not.toHaveBeenCalled()

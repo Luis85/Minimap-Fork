@@ -1,8 +1,8 @@
 // Shells sind keine Sessions (terminal/42, Entscheidung 12): Nur Raster, Felder,
 // Karte, Verlauf, die eigene Gruppe „Terminals“ im Session-Baum (terminal/45,
 // Entscheidung 2), die Terminaltabelle, Umbenennen, die Auswahl „Daneben“
-// (terminal/56), der Direktstart (agent-providers/16) und die gemerkte Anordnung (terminal/48)
-// lesen ihren Store. Kein Status-Zähler, Filter, keine
+// (terminal/56), der Direktstart (agent-providers/16), die gemerkte Anordnung (terminal/48)
+// und die Liste der Felder im Bereich Workspace der Seitenleiste (app-rahmen/70) lesen ihren Store. Kein Status-Zähler, Filter, keine
 // Benachrichtigung, keine Kosten und kein Canvas kennt sie.
 // Ein neuer Leser fällt hier auf und muss bewusst dazukommen.
 import { readdirSync, readFileSync } from 'node:fs'
@@ -37,6 +37,8 @@ it('nur die benannten Ansichten und Aktionen für Shells lesen ihren Store', () 
     'components/frame/PaneMenu.vue',
     'components/frame/RightSidebarContent.vue',
     'components/frame/RightSidebarEmpty.vue',
+    // Bereich Workspace der Seitenleiste: je Feld mit Shell Name und Zustandswort (app-rahmen/70).
+    'components/frame/SidebarWorkspaceList.vue',
     'components/sessions/NewSessionCard.vue',
     // Das Raster, aus EnvironmentView.vue gezogen (app-rahmen/51).
     'components/sessions/SessionOverview.vue',

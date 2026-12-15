@@ -11,8 +11,9 @@
  * Jeder ist ein `<dialog>` in der obersten Ebene; darum stehen sie ohne Hülle
  * nebeneinander.
  */
-import { computed, defineAsyncComponent, ref } from 'vue'
+import { computed, defineAsyncComponent } from 'vue'
 import { useKeys } from '../../composables/use-keys'
+import { useSidebarActions } from '../../composables/use-sidebar-actions'
 import { useSettingsStore } from '../../stores/settings'
 import { useMessages } from '../../composables/use-i18n'
 import { useSessionsStore } from '../../stores/sessions'
@@ -34,7 +35,6 @@ import type { NewSessionRequest } from '../../../../shared/new-session'
 import { dialogRequest, presetSubject, templatePreset, type SessionLink } from '../../sessions/dialog-preset'
 
 const ShellRenameDialog = defineAsyncComponent(() => import('./ShellRenameDialog.vue'))
-const SessionPreferences = defineAsyncComponent(() => import('./SessionPreferences.vue'))
 // Der Dialog „Autopilot“ (always-on-agents/08): erst beim ersten Öffnen.
 const AutopilotDialog = defineAsyncComponent(() => import('./AutopilotDialog.vue'))
 
@@ -50,12 +50,13 @@ const sessions = computed(() => store.sessions ?? [])
 const open = computed(() => dialogs.open)
 
 // Erst die geladene Umgebung hat Session-Befehle. Die Titelzeile gehört auch zur Startseite.
-const preferences = ref(false)
 const settings = useSettingsStore()
+const sidebar = useSidebarActions()
+/** Ein Schnellstart-Platz; „Anbieter“ (`settings`) springt zur Gruppe der Seite Einstellungen (app-rahmen/76). */
 function run(slot: keyof typeof settings.values.providerActions) {
   const action = settings.values.providerActions[slot]
   if (!action) return false
-  if (action === 'settings') preferences.value = true
+  if (action === 'settings') void sidebar.settings('providers')
   else newSessions.openDialog(action === 'dialog' ? undefined : { name: '', prompt: '', target: action })
 }
 useKeys({
@@ -96,7 +97,6 @@ function startFromDialog(request: NewSessionRequest, link?: SessionLink): void {
 </script>
 
 <template>
-  <SessionPreferences v-if="preferences" @close="preferences = false" />
   <TemplatePicker
     v-if="open?.kind === 'file-session'"
     entry="session"
@@ -134,7 +134,7 @@ function startFromDialog(request: NewSessionRequest, link?: SessionLink): void {
     :shell-id="open.shellId"
     @close="dialogs.close('rename-shell')"
   />
-  <AutopilotDialog v-else-if="open?.kind === 'autopilot'" @close="dialogs.close('autopilot')" />
+  <AutopilotDialog v-else-if="open?.kind === 'autopilot'" :tab="open.tab" @close="dialogs.close('autopilot')" />
   <StudioDevUrlDialog
     v-if="studio.dialog?.kind === 'dev-url'"
     :key="studio.dialog.id"

@@ -1,4 +1,4 @@
-/* Unter der Titelzeile (TitleBar.vue in App.vue): Seitenleiste, Arbeitsbereich, Fußzeile. */
+/* Unter der Titelzeile (TitleBar.vue in App.vue): Ribbon, Seitenleiste, Arbeitsbereich, Fußzeile. */
 .environment {
   --side-width: var(--sidebar-width, 252px);
   --left-track: var(--side-width);
@@ -8,9 +8,10 @@
   display: grid;
   /* Siehe `.app-view.fixed` in styles/layout.css: Nichts in der Umgebung schiebt den Rahmen. */
   overflow: clip;
-  grid-template-columns: var(--left-track) minmax(0, 1fr) var(--right-track) var(--git-track);
+  /* Das Ribbon (AppRibbon.vue) bringt seine Breite selbst mit: 44 px oder ausgeklappt. */
+  grid-template-columns: auto var(--left-track) minmax(0, 1fr) var(--right-track) var(--git-track);
   grid-template-rows: minmax(0, 1fr) 30px;
-  grid-template-areas: 'explorer workspace right git' 'status status status status';
+  grid-template-areas: 'ribbon explorer workspace right git' 'status status status status status';
   height: 100%;
 }
 
@@ -25,7 +26,7 @@
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  /* Seamless mit der Titelzeile; zum Arbeitsbereich trennt eine Linie, die in der Titelzeile weiterläuft. */
+  /* Wie die Titelzeile; die Linie unter ihr (`.app-view.lined`) und die eigene senkrechte schließen den Rahmen. */
   background: var(--sidebar);
 }
 
@@ -73,9 +74,8 @@
   flex-direction: column;
   min-width: 0;
   min-height: 0;
+  /* Die Linie darüber zieht `.app-view.lined` (styles/layout.css) über die ganze Breite. */
   container-type: inline-size;
-  /* Die Linie unter der Titelzeile steht nur über dem Arbeitsbereich, nicht über der Seitenleiste. */
-  border-top: 1px solid var(--line);
 }
 
 .content {
@@ -109,11 +109,12 @@
 }
 
 @media (max-width: 760px) {
+  /* Das Ribbon bleibt eingeklappt stehen (app-rahmen/68); die Seitenleiste wird zur Schublade. */
   .environment,
   .environment.git-open {
     --git-track: 0px;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'workspace' 'status';
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: 'ribbon workspace' 'status status';
   }
 
   /* Ziehflächen kennen keinen z-index: Was über der Titelzeile liegen kann, zieht nie das Fenster. */
@@ -136,6 +137,12 @@
   .right-sidebar {
     width: var(--drawer-width, 252px);
     z-index: 41;
+  }
+
+  /* Schublade und Hintergrund liegen rechts vom eingeklappten Ribbon (AppRibbon.vue): Es bleibt bedienbar. */
+  .explorer,
+  .sidebar-scrim {
+    left: var(--ribbon-width);
   }
 
   .explorer {

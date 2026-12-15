@@ -142,9 +142,6 @@ export const board = {
     label: 'Tickets je Zustand'
   },
   board: {
-    back: 'Feature Backlog',
-    backTitle: 'Zurück zum Feature Backlog',
-    backToEpic: (title: string) => `Zurück ins Epic „${title}“`,
     newTicket: 'Neues Ticket',
     newBug: 'Neuer Bug',
     search: 'Tickets suchen',

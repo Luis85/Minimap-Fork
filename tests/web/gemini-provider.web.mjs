@@ -2,13 +2,14 @@ import { test, expect } from '@playwright/test'
 
 test('Gemini übernimmt das gemeinsame Ziel und das aktuelle Modellangebot', async ({ page }) => {
   await page.goto('/?view=mixed')
-  await page.locator('.title-bar .provider-settings').click()
-  const preferences = page.locator('dialog.preferences')
+  await page.locator('#ribbon-settings').click()
+  const preferences = page.locator('#settings-providers')
   await preferences
     .getByRole('combobox', { name: 'Für alle Ordner', exact: true })
     .selectOption({ label: 'Gemini · Terminal' })
   await preferences.locator('button.save').click()
-  await expect(preferences).not.toBeVisible()
+  await expect(preferences.locator('.saved')).toBeVisible()
+  await page.locator('.history-back').click()
   await page.locator('button.new-session').first().click()
   const dialog = page.locator('.new-session-dialog')
   const provider = dialog.locator('select.session-provider')

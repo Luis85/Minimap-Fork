@@ -88,6 +88,8 @@ npm run check:fast
 Remove-Item Env:MINIMAP_TEST_WORKERS
 ```
 
+`npm run typecheck` startet `vue-tsc` mit `node --max-old-space-size=4096`, weil die Typprüfung der Oberfläche mit dem Standard-Heap von Node abbrach (`app-rahmen/75`); für das Ressourcenbudget in `AGENTS.md` zählt der Lauf darum mit bis zu 4 GB.
+
 ## PTY-Konformitätssuite
 
 Eine Suite beschreibt, was jeder `PtyPort`-Adapter (`src/main/ports/pty.ts`) einhalten muss: `started` erfüllt sich immer, `onData` liefert ganze Codepunkte, auch wenn ein Stück auf einem halben Zeichen endet, `onExit` kommt genau einmal nach der letzten Ausgabe (1 MB, Byte für Byte verglichen), auch nachgeliefert an späte Zuhörer, `write`, `resize` und `kill` nach dem Ende sind ohne Wirkung und werfen nicht, `write` vor `started` kommt in Reihenfolge an, `resize(0, 0)` wirft nicht, `kill` erreicht das Programm je Art höchstens einmal und `force` nie, wenn `started` false ist, `force` beendet auch ein Programm, das hangup und terminate ignoriert, ein werfender Zuhörer hält die anderen nicht auf, `shutdown()` beendet jedes lebende Terminal noch im Aufruf mit `host-lost`, zwei Terminals vertauschen keine Ausgabe, Argumente, Arbeitsordner und Umgebung kommen unverändert an; dazu für Adapter mit Helfer `start-timeout` und `host-lost`. Die Fälle stehen als Daten in `fixtures/pty/conformance-cases.json` (Programm, Schritte, Erwartung; die Programme `sleep`, `print`, `stubborn` usw. sind abstrakt, beschrieben in `tests/pty/programs.ts`), die Ausführung in `tests/pty/conformance.ts`. Jeder Adapter bringt nur einen Treiber mit, der die Programme auf sich abbildet; ein Rust-Adapter liest dieselbe JSON-Datei.

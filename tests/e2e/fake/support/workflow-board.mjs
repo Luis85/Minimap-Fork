@@ -1,7 +1,7 @@
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { Key, exists, expect, find, keys, pause, test, waitUntil, e2eRoot } from '../../support/harness.mjs'
-import { project } from './shared.mjs'
+import { project, sidebarTab } from './shared.mjs'
 
 // Hilfen und Tickets der Fälle zum Workflow-Board (04-workflow-board, 04b-…, 04c-…).
 
@@ -33,10 +33,18 @@ export const closeDetails = async () => {
     await expect(find('aside.ticket-details')).not.toBeAttached()
   }
 }
-/** Zurück zur Feature-Übersicht. */
+/**
+ * Zurück zur Feature-Übersicht über die Kopfzeile der Seitenleiste (app-rahmen/66): Das
+ * Board hat keinen eigenen Weg zurück mehr. Ist die Seitenleiste eingeklappt, die
+ * Schublade zu oder ein anderer Bereich gewählt, zeigt das Ribbon erst das Feature Backlog.
+ */
 export const backToFeatures = async () => {
   await closeDetails()
-  await find('.board-page button.back').click()
+  const back = find('#sidebar-heading-features button.heading-link')
+  // Ein Playwright-Locator: `isVisible()` statt `isDisplayed()` aus WebdriverIO.
+  if (!(await back.isVisible())) await sidebarTab('features').click()
+  if ((await back.getAttribute('aria-current')) !== 'page') await back.click()
+  await expect(back).toHaveAttribute('aria-current', 'page')
 }
 export const waitForFile = (path, check, timeoutMsg) =>
   waitUntil(async () => check(await readFile(path, 'utf8').catch(() => '')), { timeoutMsg })
