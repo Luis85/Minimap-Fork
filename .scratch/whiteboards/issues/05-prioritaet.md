@@ -1,6 +1,6 @@
 # 05: Anheften und manuell sortieren
 
-**What to build:** Boards innerhalb der angehefteten und übrigen Kacheln umordnen.
+**What to build:** Boards je Gruppe und in der Gesamtansicht unabhängig innerhalb der angehefteten und übrigen Kacheln umordnen.
 
 **Type:** task
 
@@ -10,6 +10,7 @@
 
 ## Abnahmekriterien
 
+- [ ] Anheften, Loslösen und Umordnen ändern nur die aktuelle Ansicht. Der Wechsel zwischen Gruppe und „Alle Whiteboards“ erhält beide Zustände.
 - [ ] Ziehen und Tastaturaktionen erlauben dieselbe Reihenfolge.
 - [ ] Loslösen, Filtern und erneutes Öffnen verlieren keine Boards oder gespeicherte Ordnung.
 

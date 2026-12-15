@@ -1595,6 +1595,8 @@ function seed(mode = '') {
     group: 'all',
     groups: ['Produkt', 'Entwicklung', 'Workshops', 'Ideen'],
     items: [],
+    orders: new Map(),
+    pins: new Map(),
     log: [],
     id: 0,
     open: 0,
@@ -1631,7 +1633,7 @@ function seed(mode = '') {
       id: j,
       name: titles[i],
       group: [0, 0, 0, 1, 2, -1, 1, -1, -1][i],
-      pin: i < 2,
+
       tpl: i >= 6,
       layout: i % 4,
       notes: samples[i].split('|').map((text, k) => ({ text, ...position(i % 4, k) })),
@@ -1648,8 +1650,10 @@ function seed(mode = '') {
             : 'Plattformübergreifende Whiteboard-Bibliothek und Projektorganisation für verteilte Teams ') +
           (i + 1),
         group: i % 3,
-        pin: false,
+
       })
+  S.pins.set('all', new Set([1, 2]))
+  S.pins.set('0', new Set([3]))
   if (mode === 'missing') Object.assign(S.items[0], { missing: true, group: 99 })
   if (mode === 'empty') {
     S.items = []
@@ -1702,8 +1706,21 @@ function list(g = S.group) {
         : !x.tpl && !x.arch && (g === 'all' || x.group == g || (g == -1 && !S.groups[x.group])),
   )
 }
+function pinned(x) {
+  return S.pins.get(S.group)?.has(x?.id) ?? false
+}
+function changeGroup(x, group) {
+  if (group === x.group) return
+  const old = S.groups[x.group] ? String(x.group) : '-1'
+  S.pins.get(old)?.delete(x.id)
+  const order = S.orders.get(old)
+  if (order) S.orders.set(old, order.filter(id => id !== x.id))
+  x.group = group
+}
 function visible() {
-  return list().filter((x) => x.name.toLowerCase().includes(S.query.toLowerCase()))
+  const order = S.orders.get(S.group) ?? []
+  const rank = new Map(order.map((id, i) => [id, i]))
+  return list().sort((a, b) => (rank.get(a.id) ?? Infinity) - (rank.get(b.id) ?? Infinity)).filter((x) => x.name.toLowerCase().includes(S.query.toLowerCase()))
 }
 function preview(x) {
   if (x.missing) return '<span class="preview paper empty">Datei fehlt</span>'
@@ -1765,13 +1782,13 @@ function gallery() {
   return items.length
     ? [true, false]
         .map((pin) => {
-          let a = items.filter((x) => (split ? x.pin === pin : !pin))
+          let a = items.filter((x) => (split ? pinned(x) === pin : !pin))
           return a.length
             ? '<h3>' +
                 (pin
                   ? 'Angeheftet'
                   : split
-                    ? items.some((b) => b.pin)
+                    ? items.some(pinned)
                       ? 'Weitere Whiteboards'
                       : 'Whiteboards'
                     : 'Vorlagen' === title()
@@ -1974,7 +1991,7 @@ function create(tpl, source) {
         id: ++S.id,
         name,
         group: tpl ? -1 : +f.get('group'),
-        pin: false,
+
         tpl,
         notes: structuredClone(base?.notes || []),
         layout: base?.layout || 0,
@@ -2000,17 +2017,20 @@ function invalid() {
   el.oninput = () => el.setCustomValidity('')
 }
 function move(x, y) {
-  if (!y || y === x || x.pin !== y.pin || x.tpl || y.tpl || x.arch || y.arch) return
-  let to = S.items.indexOf(y)
-  S.items.splice(S.items.indexOf(x), 1)
-  S.items.splice(to, 0, x)
-  done('Reihenfolge · ' + x.name)
+  if (!y || y === x || pinned(x) !== pinned(y) || x.tpl || y.tpl || x.arch || y.arch) return
+  const ids = S.orders.get(S.group) ?? []
+  const order = [...new Set([...ids, ...list().map(b => b.id)])]
+  const to = order.indexOf(y.id)
+  order.splice(order.indexOf(x.id), 1)
+  order.splice(to, 0, x.id)
+  S.orders.set(S.group, order)
+  done(title() + ' · Reihenfolge · ' + x.name)
 }
 function act(action) {
   let [a, id] = action.split(':'),
     x = find(id),
     g = S.group,
-    peers = visible().filter((y) => y.pin === x?.pin),
+    peers = visible().filter((y) => pinned(y) === pinned(x)),
     idx = peers.indexOf(x)
   const item = (name, key, disabled = false) =>
     btn(name, key + ':' + id, 'item', 'type="button" ' + (disabled ? 'disabled' : ''))
@@ -2108,7 +2128,7 @@ function act(action) {
         'Auflösen',
         () => {
           S.items.forEach((b) => {
-            if (b.group == g) b.group = -1
+            if (b.group == g) changeGroup(b, -1)
           })
           S.groups[g] = null
           S.group = 'all'
@@ -2126,7 +2146,7 @@ function act(action) {
               ? item('Verwenden', 'new') +
                 item('Umbenennen', 'edit') +
                 item('Vorlage entfernen', 'delete')
-              : item(x.pin ? 'Loslösen' : 'Anheften', 'pin') +
+              : item(pinned(x) ? 'Loslösen' : 'Anheften', 'pin') +
                 item('Nach vorne', 'up', idx === 0) +
                 item('Nach hinten', 'down', idx === peers.length - 1) +
                 item('Name und Gruppe', 'edit') +
@@ -2152,7 +2172,7 @@ function act(action) {
           )
             return invalid()
           x.name = name
-          if (!x.tpl) x.group = +f.get('group')
+          if (!x.tpl) changeGroup(x, +f.get('group'))
           done('Bearbeiten · ' + x.name)
         },
       )
@@ -2160,8 +2180,10 @@ function act(action) {
       x.arch = !x.arch
       return done((x.arch ? 'Archivieren' : 'Wiederherstellen') + ' · ' + x.name)
     case 'pin':
-      x.pin = !x.pin
-      return done((x.pin ? 'Anheften' : 'Loslösen') + ' · ' + x.name)
+      if (!S.pins.has(g)) S.pins.set(g, new Set())
+      if (pinned(x)) S.pins.get(g).delete(x.id)
+      else S.pins.get(g).add(x.id)
+      return done(title() + (pinned(x) ? ' · Anheften · ' : ' · Loslösen · ') + x.name)
     case 'up':
     case 'down':
       return move(x, peers[idx + (a === 'up' ? -1 : 1)])
@@ -2214,6 +2236,7 @@ function start() {
   dlg.close()
   let h = new URLSearchParams(location.hash.slice(1))
   seed(['stress', 'missing', 'archived', 'empty'].find((m) => h.has(m)))
+  if (h.has('group') && S.groups[h.get('group')]) S.group = h.get('group')
   if (h.has('templates')) S.group = 'tpl'
   if (h.has('board')) S.open = find(h.get('board'))?.id || 0
   S.query = h.get('search') || ''

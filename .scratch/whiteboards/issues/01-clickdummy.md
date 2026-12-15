@@ -13,6 +13,7 @@ description: "Bibliothek, Canvas und Vorlagen im Ribbon gemeinsam durchspielen u
 - [ ] Vorschaukacheln, Gruppen in der Seitenleiste und manuelle Reihenfolge mit Anheften sind erprobt.
 - [ ] Leerer Einstieg, viele Boards, fehlende Datei und Vorlage sind besprochen.
 - [ ] Die Entscheidungen sind in den drei Features festgehalten und der Entwurf ist abgenommen.
+- [ ] Unabhängige Reihenfolge und Anheftungen je Gruppe sind mit der Gesamtansicht verglichen.
 
 ## Comments
 

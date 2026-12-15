@@ -12,10 +12,11 @@ epic: "whiteboards"
 2. Die Übersicht zeigt Vorschaukacheln und die Seitenleiste die Gruppen.
 3. Die Reihenfolge ist manuell. Einzelne Whiteboards lassen sich anheften.
 4. [Canvas](../whiteboard-canvas/spec.md) bleibt der Editor. [Vorlagen](../whiteboard-vorlagen/spec.md) sind ein eigener Teil des Epics.
+5. Jede Gruppe hat ihre eigene Reihenfolge und ihre eigenen angehefteten Whiteboards. „Alle Whiteboards“ und „Ohne Gruppe“ sind ebenfalls unabhängig.
 
 ## Im Entwurf zu prüfen
 
-Gilt die Reihenfolge für die ganze Umgebung oder je Gruppe? Der Entwurf filtert eine gemeinsame Reihenfolge, trennt angeheftete Boards und ordnet jedes Board höchstens einer Gruppe zu. Gruppen sind unabhängig von Dateiordnern. Offen sind persönliche oder geteilte Sortierung sowie der Speicherort für neue Dateien und Metadaten.
+Im Entwurf gehört jedes Board höchstens einer Gruppe an. Bei einem Wechsel startet es in der Zielgruppe ohne Anheftung. Gruppen sind unabhängig von Dateiordnern. Offen sind persönliche oder geteilte Sortierung sowie der Speicherort für neue Dateien und Metadaten.
 
 ## Tickets
 

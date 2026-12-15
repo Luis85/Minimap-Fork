@@ -11,6 +11,7 @@
 ## Abnahmekriterien
 
 - [ ] Auch leere Gruppen sind in der Seitenleiste erreichbar.
+- [ ] Umbenennen erhält die Reihenfolge und Anheftungen der Gruppe. Gruppenwechsel und Auflösen lassen die Priorisierung in „Alle Whiteboards“ unverändert.
 - [ ] Auflösen erhält alle Boards und Dateien.
 
 ## Comments
