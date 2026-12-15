@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 03: Geführte Prüfserie über mehrere Tickets
 
 **What to build:** Eine gefilterte Serie starten, pausieren und fortsetzen. Die Ergebnisliste verlinkt auf jedes einzeln entschiedene Ticket.
@@ -20,3 +24,4 @@ Plan: [Prüfen und Abnehmen](../../verified-delivery/spec.md), [Bereich](../spec
 ## Comments
 
 - 2026-12-15 · Übergabe an den Autopilot nach Nutzerfreigabe. Die Blocker gelten bis zum Abschluss im Hauptordner.
+- 2026-12-15 · aaef03cda, e71072caa, 22767b1c8 · gebaut in Welle 15, Prüfung am Ende.
