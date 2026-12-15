@@ -7,6 +7,7 @@
 import { computed, nextTick, onMounted, useTemplateRef } from 'vue'
 import { addressOf } from '../../../../shared/browser'
 import { surfaceOf } from '../../browser/tabs'
+import { useInterviewsStore } from '../../stores/interviews'
 import { useMessages } from '../../composables/use-i18n'
 import { useKeys } from '../../composables/use-keys'
 import { useBrowserMarkingStore } from '../../stores/browser-marking'
@@ -23,6 +24,7 @@ import BrowserTabBar from './BrowserTabBar.vue'
 import StudioDraftActions from './StudioDraftActions.vue'
 import GuestProblem from './GuestProblem.vue'
 import GuestSurface from './GuestSurface.vue'
+import StudioInterview from '../studio/StudioInterview.vue'
 import StudioNotesColumn from '../studio/StudioNotesColumn.vue'
 
 const props = withDefaults(defineProps<{ hidden?: boolean }>(), { hidden: false })
@@ -47,6 +49,7 @@ const secondary = computed(() => !!notes.draftNote || !!handoffs.preview)
 const showColumn = computed(
   () => notes.placement === 'column' && !notes.columnClosed && !!store.active?.prototypeId && !store.active.chat
 )
+const interviews = useInterviewsStore()
 const t = useMessages()
 const nav = useTemplateRef('nav')
 
@@ -71,67 +74,70 @@ async function changeAddress(): Promise<void> {
 
 // Esc wirkt im Studio wie in der App, auch wenn es aus dem Gast kommt (Ereignis `escape`):
 // zuerst die Auswahl leeren, dann den Markiermodus verlassen (design-studio/13).
-useKeys({ 'studio-escape': () => !props.hidden && marking.escape() })
+useKeys({ 'studio-escape': () => !props.hidden && !interviews.visible && marking.escape() })
 </script>
 
 <template>
   <section class="studio" aria-labelledby="studio-title">
     <h1 id="studio-title" class="visually-hidden">{{ t.browser.heading }}</h1>
-    <BrowserTabBar @new-tab="newTab" />
-    <StudioDraftActions />
-    <template v-if="store.active">
-      <BrowserNavBar ref="nav">
-        <button v-if="reopenNotes" type="button" class="button notes-toggle" @click="notes.columnClosed = false">
-          {{ t.studio.notes.heading(notes.count) }}
-        </button>
-      </BrowserNavBar>
-      <BrowserModeBar :secondary="secondary" />
-      <div class="body">
-        <div class="stage">
-          <GuestSurface
-            v-if="surface === 'guest'"
-            :tab-id="store.active.id"
-            :hidden="props.hidden"
-            :viewport="store.active.viewport"
-            ><template #markers="{ page }"><NoteMarkers :page="page" /></template
-          ></GuestSurface>
-          <GuestProblem
-            v-else-if="surface && surface !== 'blank'"
-            :surface="surface"
-            :address="address"
-            @reload="store.reload()"
-            @close="store.closeTab(store.active.id)"
-            @change-address="changeAddress"
-          />
+    <StudioInterview v-if="interviews.visible" />
+    <template v-else>
+      <BrowserTabBar @new-tab="newTab" />
+      <StudioDraftActions />
+      <template v-if="store.active">
+        <BrowserNavBar ref="nav">
+          <button v-if="reopenNotes" type="button" class="button notes-toggle" @click="notes.columnClosed = false">
+            {{ t.studio.notes.heading(notes.count) }}
+          </button>
+        </BrowserNavBar>
+        <BrowserModeBar :secondary="secondary" />
+        <div class="body">
+          <div class="stage">
+            <GuestSurface
+              v-if="surface === 'guest'"
+              :tab-id="store.active.id"
+              :hidden="props.hidden"
+              :viewport="store.active.viewport"
+              ><template #markers="{ page }"><NoteMarkers :page="page" /></template
+            ></GuestSurface>
+            <GuestProblem
+              v-else-if="surface && surface !== 'blank'"
+              :surface="surface"
+              :address="address"
+              @reload="store.reload()"
+              @close="store.closeTab(store.active.id)"
+              @change-address="changeAddress"
+            />
+          </div>
+          <!-- Die Spalte „Rückmeldungen“ neben der Seite, nie darüber (design-studio/15, N6). -->
+          <StudioNotesColumn v-if="showColumn" class="notes" />
         </div>
-        <!-- Die Spalte „Rückmeldungen“ neben der Seite, nie darüber (design-studio/15, N6). -->
-        <StudioNotesColumn v-if="showColumn" class="notes" />
+      </template>
+      <div v-else class="stage-state">
+        <div class="state-card">
+          <h2>{{ t.browser.empty.title }}</h2>
+          <div class="row-buttons">
+            <button
+              type="button"
+              class="button primary"
+              data-idea-open
+              @click="
+                showPrototypes();
+                ideas.show()
+              "
+            >
+              {{ t.studio.ideas.heading }}
+            </button>
+            <button type="button" class="button open-prototype" @click="showPrototypes()">
+              {{ t.browser.empty.open }}
+            </button>
+            <button type="button" class="button create-prototype" @click="studio.createWithSession()">
+              {{ t.studio.menu.create }}
+            </button>
+          </div>
+        </div>
       </div>
     </template>
-    <div v-else class="stage-state">
-      <div class="state-card">
-        <h2>{{ t.browser.empty.title }}</h2>
-        <div class="row-buttons">
-          <button
-            type="button"
-            class="button primary"
-            data-idea-open
-            @click="
-              showPrototypes();
-              ideas.show()
-            "
-          >
-            {{ t.studio.ideas.heading }}
-          </button>
-          <button type="button" class="button open-prototype" @click="showPrototypes()">
-            {{ t.browser.empty.open }}
-          </button>
-          <button type="button" class="button create-prototype" @click="studio.createWithSession()">
-            {{ t.studio.menu.create }}
-          </button>
-        </div>
-      </div>
-    </div>
   </section>
 </template>
 

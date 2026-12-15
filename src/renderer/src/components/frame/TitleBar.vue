@@ -24,6 +24,7 @@ import { api } from '../../app/api'
 import { useDomEvent } from '../../composables/use-dom-event'
 import { useWindowKey } from '../../composables/use-window-key'
 import { historyShortcut } from '../../frame/history-keys'
+import { useInterviewsStore } from '../../stores/interviews'
 import { useMessages } from '../../composables/use-i18n'
 import { useDialogsStore } from '../../stores/dialogs'
 import { keyLabel } from '../../../../shared/command-keys'
@@ -38,6 +39,7 @@ import ProjectSetup from '../setup/ProjectSetup.vue'
 
 defineProps<{ environment?: Environment | undefined }>()
 
+const interviews = useInterviewsStore()
 const t = useMessages()
 // Erst im Projekt braucht der Zähler die Inbox- und Session-Stores.
 const TitleAttention = defineAsyncComponent(() => import('./TitleAttention.vue'))
@@ -188,6 +190,17 @@ if (!mac) {
         @click="preferences = true"
       >
         <AppIcon name="settings" />
+      </button>
+      <button
+        type="button"
+        class="bar-button"
+        data-ideate-global
+        :title="t.studio.interview.open"
+        :aria-label="t.studio.interview.open"
+        :inert="drawerOpen"
+        @click="interviews.open()"
+      >
+        <AppIcon name="chat" />
       </button>
       <SessionPreferences v-if="preferences" @close="preferences = false" />
     </div>
