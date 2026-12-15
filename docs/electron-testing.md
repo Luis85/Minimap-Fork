@@ -63,7 +63,7 @@ Die Fälle greifen nicht selbst in den Hauptprozess. Menüs, Rechtsklick-Menüs,
 
 ## Unit- und Komponententests
 
-In den beiden Windows-CI-Jobs für `npm test` setzt der Workflow `MINIMAP_SERIAL_IO=1`. Dann laufen die in `ioSuites` aufgeführten Tests für Dateien, SQLite und Kindprozesse im eigenen Projekt `node-io` nach den parallelen Projekten mit einem Worker. Sie fehlen dafür im Projekt `node`, sodass jede Datei genau einmal im selben Abdeckungslauf geprüft wird. Die Fristen und Zusicherungen bleiben unverändert. Zum Nachstellen unter PowerShell:
+In den beiden Windows-CI-Jobs für `npm test` setzt der Workflow `MINIMAP_SERIAL_IO=1`. Dann laufen die in `ioSuites` aufgeführten Tests für Dateien, SQLite und Kindprozesse im eigenen Projekt `node-io` nach den parallelen Projekten mit einem Worker. Sie fehlen dafür im Projekt `node`, sodass jede Datei genau einmal im selben Abdeckungslauf geprüft wird. Die Zusicherungen bleiben unverändert. Fristen: Alle Projekte haben ausdrücklich `testTimeout` 5 s und `hookTimeout` 10 s, das Projekt `node-io` 15 s und 20 s, weil unter Windows jeder Dateizugriff einige Millisekunden kostet und diese Suites je Test Hunderte machen (technik/229). Ein Test mit echten Kindprozessen nennt seine Frist selbst, über der Summe seiner inneren Fristen. Zum Nachstellen unter PowerShell:
 
 ```powershell
 $env:MINIMAP_SERIAL_IO = '1'
