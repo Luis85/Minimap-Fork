@@ -19,7 +19,7 @@ stage: build
 
 ## Comments
 
-Geprüft am 15.12.2026 im Worktree `ci-tempo-1` (Branch `feature/ci-tempo-1`): `npm run format:check`, `npm run check:fast`, `npx vitest run tests/unit/scripts`, `npm run quality:change -- --base d9661abc2` grün; YAML mit `@action-validator/cli` geprüft. `npm run check` scheiterte nur an 5 Unit-Tests ohne Bezug zur Änderung (`setup.test.ts` Timeout, `App.test.ts` Tastenkürzel, `EndedList.test.ts`, `tests/lint/reichweite-der-shells.test.ts`), die einzeln grün liefen (Last durch andere Sessions); `build`, `budget` und `quality` danach grün, `fallow health` dabei ohne gemessene Coverage. Kein CI-Lauf: nichts gepusht.
+Geprüft am 15.12.2026 im Worktree `ci-tempo-1` (Branch `feature/ci-tempo-1`): `npm run format:check`, `npm run check:fast`, `npx vitest run tests/unit/scripts`, `npm run quality:change -- --base d9661abc2` grün; YAML mit `@action-validator/cli` geprüft. `npm run check`: Formatprüfung, Typprüfung und Lint grün; der erste `npm test` scheiterte unter Last anderer Sessions an 5 Tests ohne Bezug zur Änderung (`setup.test.ts` Timeout, `App.test.ts`, `EndedList.test.ts`, `reichweite-der-shells.test.ts`), die einzeln grün liefen. Danach `MINIMAP_TEST_WORKERS=6 npm test` grün (13719 Tests), `build`, `budget`, `quality` und `CI=true npm run quality:health` (0 Funktionen über einer Schwelle) grün. Kein CI-Lauf: nichts gepusht.
 
 - Offen, nur im PR messbar: Rot nach höchstens etwa 4 Minuten bei Formatfehler oder ungenutztem Export. Erwartet: Setup etwa 1–2 min, Format und oxlint Sekunden, `quality:static` etwa 30 s.
 - Die Schnellprüfung ist ein wiederverwendbarer Workflow (`schnellpruefung.yml`), den beide Workflows aufrufen; bei einem PR läuft sie zweimal (je Workflow, `needs` geht nicht über Workflows).
