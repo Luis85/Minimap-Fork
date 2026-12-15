@@ -157,6 +157,12 @@ Der Job „README-Screenshots“ sammelt die Bilder aus den Fake-Teilen, prüft 
 gh run download RUN_ID --name readme-screenshots-macos --dir artifacts/e2e/readme-screenshots-macos
 ```
 
+### Flakes und Quarantäne
+
+`retries` bleibt 0 in E2E und `test:web`: Ein Fall, der nur beim zweiten Versuch besteht, ist ein Befund, kein Erfolg. Ob ein Fall wackelt, misst der Workflow „Flake-Lauf“ (`.github/workflows/flakes.yml`, technik/230). Er läuft jede Nacht auf `main` und von Hand mit der Eingabe `wiederholungen` (Vorgabe 5, höchstens 10). Je System, erst Windows, dann macOS, wiederholt er die Stufe `fake` (`node tests/e2e/run.mjs --stage=fake`) und `test:web` (unter Windows nur Chromium) n-mal und hört bei einem roten Durchgang nicht auf. `scripts/measure/flakes.mjs` wertet die JSON-Berichte von Playwright aus: je Fall Läufe, Fehler und erste Meldung, dazu jeder Durchgang ohne Bericht. Die Tabelle steht in der Zusammenfassung des Laufs, die ganze Liste im Artefakt `flakes-<system>`, Protokolle und Fehlerbilder in `flakes-diagnostics-<system>`.
+
+Quarantäne: Ein Fall mit Fehlern in der Flake-Liste bekommt ein Ursachen-Ticket und kommt in `test.fixme`, mit der Ticketnummer (`<bereich>/<NN>`) im Kommentar darüber; die ESLint-Regel `e2e/fixme-with-ticket` prüft die Nummer, sobald technik/205 auf `main` ist. Das Ticket nennt Fehlerbild, System und Häufigkeit aus der Liste. Ist die Ursache behoben, nimmt es den Fall aus `test.fixme`; der nächste Flake-Lauf bestätigt das.
+
 ## Fehler eingrenzen
 
 | Symptom | Erster Prüfpunkt |
