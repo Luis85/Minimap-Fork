@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 23: Entwurf und Umsetzung im Studio vergleichen
 
 **What to build:** Freigegebene Entwurfsfassung und Umsetzung bei identischem Ansichtsstand vergleichen und Abweichungen annotieren.
@@ -21,3 +25,4 @@ Plan: [Prüfen und Abnehmen](../spec.md), Q37, Q41, Q50, Q57. [Übergabe und Pr�
 ## Comments
 
 - 2026-12-15 · Übergabe an den Autopilot nach Nutzerfreigabe. Die Blocker gelten bis zum Abschluss im Hauptordner.
+- 2026-12-15 · 2016ae09b · gebaut in Welle 10, Prüfung am Ende.

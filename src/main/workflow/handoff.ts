@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util'
 import type { AppData } from '../ports/app-data'
 import type { BoardWrite } from './board'
 import { createPointEvidence } from './point-evidence'
@@ -38,6 +39,11 @@ export async function confirmedHandoff(write: BoardWrite, data: AppData, path: s
   return true
 }
 function subset<T>(selected: T[], valid: T[]) {
-  const keys = new Set(valid.map((item) => JSON.stringify(item)))
-  return selected.every((item) => keys.delete(JSON.stringify(item)))
+  const remaining = new Set(valid)
+  for (const item of selected) {
+    const found = [...remaining].find((value) => isDeepStrictEqual(value, item))
+    if (found === undefined) return false
+    remaining.delete(found)
+  }
+  return true
 }

@@ -2,11 +2,12 @@
 import { useReviewChatStore } from '../../stores/review-chat'
 import ReviewWaiting from './ReviewWaiting.vue'
 import { computed, ref, shallowRef, nextTick, watch, onBeforeUnmount, useTemplateRef } from 'vue'
-import { useMessages, currentLanguage } from '../../composables/use-i18n'
+import { useMessages } from '../../composables/use-i18n'
 import { manualCount } from '../../workflow/guide-points'
 import { useReviewActionsStore } from '../../stores/review-actions'
 import { acceptanceWarnings, reviewStand, type ReviewContext } from '../../workflow/review-actions'
-import { noteLabel } from '../../../../shared/workflow/review-write'
+import { useReviewHandoff } from '../../composables/use-review-handoff'
+import ReviewHandoff from './ReviewHandoff.vue'
 import WorkflowDialog from './WorkflowDialog.vue'
 const props = defineProps<{ context: ReviewContext; kind: 'accept' | 'return'; running: boolean }>()
 const emit = defineEmits<{ close: [] }>()
@@ -37,17 +38,22 @@ onBeforeUnmount(() => {
   if (paused.value) chat.paused = false
 })
 const waiting = computed(() => chat.waiting(props.context.ticket.path).length > 0)
-const task = ref('')
 const start = ref(true)
 const message = ref('')
 const committing = ref(false)
 const ticket = shallowRef(props.context.ticket)
 const stand = ref(reviewStand(props.context))
 const options = computed(() => props.context.notes.notes.filter((note) => note.status !== 'done'))
-const selected = ref(props.context.notes.selection.map((note) => note.id))
+const handoff = useReviewHandoff(ticket.value.path, () => options.value, returning)
+const task = computed({
+  get: () => handoff.task,
+  set: (text: string) => {
+    handoff.task = text
+  }
+})
 const manual = computed(() => manualCount(props.context.decision))
 const warnings = computed(() => acceptanceWarnings(props.context.decision, options.value))
-const blocked = computed(() => committing.value || (returning ? !task.value.trim() : props.running))
+const blocked = computed(() => committing.value || (returning ? handoff.loading || !task.value.trim() : props.running))
 const title = computed(() =>
   returning ? words.value.returnTitle : warnings.value.length ? words.value.confirm : words.value.acceptTitle
 )
@@ -55,6 +61,10 @@ const confirm = computed(() =>
   returning ? (start.value ? words.value.send : words.value.returnTitle) : t.value.workflow.review.accept
 )
 
+const cancelLabel = computed(() => (waiting.value ? t.value.workflow.reviewChat.wait : t.value.workflow.cancel))
+const confirmLabel = computed(() =>
+  waiting.value ? t.value.workflow.reviewChat.continue + ' · ' + confirm.value : confirm.value
+)
 async function submit() {
   if (blocked.value) return
   const context = props.context
@@ -66,9 +76,7 @@ async function submit() {
   }
   committing.value = true
   try {
-    const action = returning
-      ? { kind: 'return' as const, task: task.value.trim(), selected: [...selected.value] }
-      : { kind: 'accept' as const }
+    const action = returning ? handoff.action() : { kind: 'accept' as const }
     const failure = await store.submit({
       review: context.changes.selected
         ? { worktree: context.changes.selected.path, head: context.changes.details?.head ?? null }
@@ -86,7 +94,7 @@ async function submit() {
       ticket.value = context.ticket
       if (failure === words.value.overlap) {
         await context.notes.reload()
-        selected.value = selected.value.filter((id) => options.value.some((note) => note.id === id))
+        handoff.reconcile()
       }
       return
     }
@@ -109,7 +117,7 @@ async function submit() {
       <ReviewWaiting :path="ticket.path" @open="openQuestion" />
       <template v-if="returning">
         <label class="field"
-          ><span class="caption">{{ words.task }}</span>
+          ><span class="caption">{{ words.task }} ({{ t.workflow.handoff.required }})</span>
           <textarea
             ref="taskArea"
             v-model="task"
@@ -121,17 +129,7 @@ async function submit() {
             :disabled="committing"
           />
         </label>
-        <fieldset v-if="options.length" :disabled="committing">
-          <legend>{{ t.workflow.review.notes }}</legend>
-          <label v-for="note in options" :key="note.id" class="item">
-            <input v-model="selected" type="checkbox" :value="note.id" />
-            <span
-              ><strong>{{ noteLabel(note, currentLanguage()) }}</strong> ·
-              {{ note.kind === 'draft' ? words.draft : t.workflow.ticketNotes[note.kind]
-              }}<span class="note-text">{{ note.text }}</span></span
-            >
-          </label>
-        </fieldset>
+        <ReviewHandoff :model="handoff" :path="ticket.path" :disabled="committing" />
         <label class="item"
           ><input v-model="start" type="checkbox" class="start-rework" :disabled="committing" /><span
             >{{ words.start }} · {{ t.workflow.templates.builtin.nacharbeit.name }}</span
@@ -151,10 +149,10 @@ async function submit() {
         :autofocus="!returning"
         @click="emit('close')"
       >
-        {{ waiting ? t.workflow.reviewChat.wait : t.workflow.cancel }}
+        {{ cancelLabel }}
       </button>
       <button type="submit" class="button primary confirm-decision" :disabled="blocked">
-        {{ waiting ? t.workflow.reviewChat.continue + ' · ' + confirm : confirm }}
+        {{ confirmLabel }}
       </button>
     </template>
   </WorkflowDialog>
@@ -170,22 +168,14 @@ async function submit() {
   font-size: var(--text-m);
   color: var(--muted);
 }
-fieldset {
-  padding: 10px 12px;
-  min-width: 0;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-m);
-}
+
 .item {
   display: flex;
   align-items: baseline;
   gap: 8px;
   padding-block: 5px;
 }
-.note-text {
-  display: block;
-  white-space: pre-wrap;
-}
+
 p {
   margin: 0;
   color: var(--red);

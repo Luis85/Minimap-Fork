@@ -5,7 +5,7 @@ import { useWorkflowStateStore } from '../../stores/workflow-state'
 import { useIndependentReviewStore } from '../../stores/independent-review'
 import { useReviewActionsStore } from '../../stores/review-actions'
 import { useMessages } from '../../composables/use-i18n'
-import { formatTime } from '../../util/format'
+import ReviewReceipt from './ReviewReceipt.vue'
 import type { ReviewContext } from '../../workflow/review-actions'
 import ReviewDecisionDialog from './ReviewDecisionDialog.vue'
 
@@ -60,20 +60,7 @@ async function open(kind: 'accept' | 'return') {
 }
 </script>
 <template>
-  <div v-if="receipt" class="decision-result" role="status">
-    <strong>{{ receipt.kind === 'accept' ? words.accepted : words.returned }}</strong>
-    <time>{{ formatTime(receipt.time) }}</time>
-    <span>{{ receipt.stand }}</span>
-    <span>{{ words.removed }}</span>
-    <span v-if="receipt.kind === 'return'" class="rework-state">{{ words.session[receipt.session] }}</span>
-    <span v-if="!receipt.handedOff">{{ words.handoffFailed }}</span>
-    <details v-if="receipt.kind === 'accept' && receipt.warnings.length">
-      <summary>{{ words.openAtClose }}</summary>
-      <ul>
-        <li v-for="line in receipt.warnings" :key="line">{{ line }}</li>
-      </ul>
-    </details>
-  </div>
+  <ReviewReceipt v-if="receipt" :ticket="ticket" :receipt="receipt" />
   <div v-else-if="available" class="ticket-decisions">
     <p v-if="failed" role="alert">{{ t.workflow.ticketNotes.error }}</p>
     <span v-if="running">{{ words.running }}</span>
@@ -122,9 +109,6 @@ async function open(kind: 'accept' | 'return') {
 .decision-result {
   color: var(--muted);
   font-size: var(--text-m);
-}
-strong {
-  color: var(--text);
 }
 p {
   color: var(--red);

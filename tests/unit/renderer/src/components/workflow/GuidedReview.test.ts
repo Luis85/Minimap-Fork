@@ -137,6 +137,11 @@ it('bewahrt beim Zurücknehmen einer Beanstandung die Notiz und erreicht auch de
   await click('.withdraw-point')
   expect(notes).toMatchObject([{ kind: 'note', text: 'Falsche Farbe' }])
   expect(w.find('.fulfil').exists()).toBe(true)
+  await click('.defer')
+  await click('.return-ticket')
+  expect(w.get('.choice-list').text()).toContain('Falsche Farbe')
+  expect(w.get('.handoff-preview').text()).not.toContain('Falsche Farbe')
+  await click('.cancel-decision')
 })
 it('nennt ohne Worktree die offenen Kriterien und bestätigt sie nicht', async () => {
   const { w } = await show(3, false)

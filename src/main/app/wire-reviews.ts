@@ -1,7 +1,9 @@
 import { workflow } from '../../shared/contract/workflow'
 import type { Worktrees } from '../git'
 import type { NativeSessions } from '../sessions'
-import { workflowConfigOf, type Board } from '../workflow'
+import type { AppParts } from './app-parts'
+import type { ScopeOf } from '../page/window-scope'
+import { createAssignments, createBoard, workflowConfigOf, type Board } from '../workflow'
 import { publish } from '../page/publish'
 import type { AppData } from '../ports/app-data'
 import type { WindowRegistry } from '../ports/window-registry'
@@ -18,6 +20,23 @@ interface Parts {
   worktrees: Worktrees
   nativeSessions: NativeSessions
   log: Logger
+}
+
+/** Das Board und das Gedächtnis des vereinbarten Auftrags lesen dieselben Dateien. */
+export function createReviewBoard(
+  { files, watcher, gitCli }: Pick<AppParts, 'files' | 'watcher' | 'gitCli'>,
+  { appData, scopeOf, log }: Pick<Parts, 'appData' | 'log'> & { scopeOf: ScopeOf },
+  worktreesOf: Worktrees['viewsOf']
+): Board {
+  return createBoard({
+    appData,
+    files,
+    watcher,
+    scopeOf,
+    log,
+    worktreesOf,
+    assignments: createAssignments(files, appData, gitCli)
+  })
 }
 
 export function wireReviews(parts: Parts) {

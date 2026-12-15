@@ -92,13 +92,42 @@ it('verweigert fremde Notizen und veraltete Fassungen, übergibt nur ausgewählt
     path,
     hash: files.hash.sha256OfText(next),
     notes: current.notes,
-    action: { kind: 'return' as const, task: 'Neu', selected: [] }
+    action: {
+      kind: 'return' as const,
+      task: 'Neu',
+      selected: [],
+      handoff: {
+        bugs: [],
+        proofs: [],
+        assets: [],
+        chat: {
+          environment: id,
+          ticket: path,
+          threadId: notes[0]!.id,
+          eventKeys: current.journal.map((entry) => entry.key),
+          messageIds: [uid(1)]
+        }
+      }
+    }
   }
+  const wrong = { ...batch.action.handoff.chat, threadId: uid(7) }
+  expect(
+    await route.call(
+      workflow.decide,
+      { ...batch, action: { ...batch.action, handoff: { ...batch.action.handoff, chat: wrong } } },
+      sender
+    )
+  ).toMatchObject({ write: { kind: 'refused' } })
   const both = await Promise.all([
     route.call(workflow.decide, batch, sender),
     route.call(workflow.decide, batch, sender)
   ])
   expect(both.filter((item) => item.write.kind === 'saved')).toHaveLength(1)
+  const linked = await files.readText(root, path)
+  if ('reason' in linked) throw Error(linked.reason)
+  expect(linked.text).toContain('(minimap-review:')
+  expect(linked.text).not.toContain('Bitte nachsehen.')
+  expect(linked.text).not.toContain('/test/')
   inbox.threads[0]!.messages.push(message(4))
   expect(await history()).toMatchObject({
     entries: [
@@ -147,4 +176,28 @@ it('veröffentlicht nach einem Schreibfehler keine Rückgabe und holt nur einen 
   expect(await restart().call(workflow.returnHistory, path, sender)).toMatchObject({
     entries: [{ ticket: { hash: input.hash } }]
   })
+})
+
+it('bezieht den Ordner der Prüfnotizen ausschließlich vom aufrufenden Fenster', async () => {
+  const east = fakePage(10)
+  const west = fakePage(11)
+  const parts = {
+    appData: memoryAppData().appData,
+    registry: {
+      environmentOf: (page: Page) => ({ name: 'Projekt', path: absolutePath(page === east ? '/ost' : '/west') })
+    }
+  } as unknown as WorkflowParts
+  const route = routeHarness<Page>((router) => routeWorkflow(router, parts))
+  const path = '.scratch/board/issues/12-karte.md'
+  const state = await route.call(
+    workflow.changeReviewNotes,
+    {
+      path,
+      change: { kind: 'create', note: { kind: 'note', anchor: { kind: 'ticket' }, text: 'Prüfen', revision: 'v1' } }
+    },
+    east
+  )
+  expect(state).toMatchObject({ notes: [{ text: 'Prüfen' }] })
+  expect(await route.call(workflow.reviewNotes, path, east)).toEqual(state)
+  expect(await route.call(workflow.reviewNotes, path, west)).toEqual({ notes: [], journal: [] })
 })
