@@ -8,7 +8,7 @@ export interface WorktreeDiffRequest {
 }
 
 export const REVIEW_REASONS = ['too-large', 'binary', 'unreadable', 'unknown-worktree', 'unknown-base'] as const
-export type WorktreeDiff = DiffView | { reason: (typeof REVIEW_REASONS)[number] }
+export type WorktreeDiff = (DiffView & { stamp?: string }) | { reason: (typeof REVIEW_REASONS)[number] }
 
 /** Git nennt Dateien mit /, unbekannte Ordner dagegen mit / am Schluss. */
 export function reviewPath(path: string): boolean {

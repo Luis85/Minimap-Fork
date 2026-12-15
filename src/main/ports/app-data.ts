@@ -23,6 +23,7 @@ export const APP_FILES = {
   workspaceLibrary: 'workspace-library.json',
   worktrees: 'worktrees.json',
   worktreeSetup: 'worktree-setup.json',
+  fileReviews: 'file-reviews.json',
   reviewCompletions: 'review-completions.json',
   markdownDrafts: 'markdown-drafts.json',
   providerPolicy: 'provider-policy.json',

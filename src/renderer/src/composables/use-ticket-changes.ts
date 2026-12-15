@@ -5,6 +5,7 @@ import type { Ticket } from '../../../shared/workflow/model'
 import { api } from '../app/api'
 import { useWorkflowSessionsStore } from '../stores/workflow-sessions'
 import { useWorktreesStore } from '../stores/worktrees'
+import { useFileAcceptance } from './use-file-acceptance'
 import { m } from './use-i18n'
 
 type Summary = ReturnType<typeof changeSummary> | { reason: 'no-worktree' | 'choose' | 'loading' | 'unreadable' }
@@ -103,6 +104,12 @@ export function useTicketChanges(ticket: () => Ticket | undefined) {
     },
     { immediate: true }
   )
-  return reactive({ worktrees, selected, details, summary, label, select })
+  const review = useFileAcceptance(
+    ticket,
+    () => selected.value?.path,
+    () => details.value
+  )
+  const progress = computed(() => review.progress)
+  return reactive({ worktrees, selected, details, summary, label, select, review, progress })
 }
 export type TicketChanges = ReturnType<typeof useTicketChanges>

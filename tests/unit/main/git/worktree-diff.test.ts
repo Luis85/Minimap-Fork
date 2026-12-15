@@ -42,7 +42,7 @@ function setup() {
 it('vergleicht eine Umbenennung mit beiden Pfaden am jeweiligen Ort', async () => {
   const { cli, sources } = setup()
   expect(await readWorktreeDiff('/repo', input, snapshot, sources)).toHaveProperty('hunks.0.lines.length', 2)
-  expect(await readWorktreeDiff('/repo', { ...input, source: 'committed' }, snapshot, sources)).toEqual({
+  expect(await readWorktreeDiff('/repo', { ...input, source: 'committed' }, snapshot, sources)).toMatchObject({
     binary: false,
     hunks: []
   })
