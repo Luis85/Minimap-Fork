@@ -77,7 +77,7 @@ export function rasterTiles(input: {
 }
 
 /** Ein Platz im Raster: eine Kachel oder, ohne `tile`, die Karte „Neue Session“. */
-export interface RasterPlace {
+interface RasterPlace {
   key: string
   tile?: RasterTile
 }
