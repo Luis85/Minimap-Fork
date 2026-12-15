@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 28: Schnellabnahme mit Rücknahme
 
 **What to build:** Vollständig nachgewiesene Tickets mit einer bewussten Aktion abschließen und die letzte Schnellabnahme kurzzeitig rückgängig machen.
@@ -20,3 +24,4 @@ Plan: [Prüfen und Abnehmen](../spec.md), Q4, Q51, Q52, Q60, Q64. [Übergabe und
 ## Comments
 
 - 2026-12-15 · Übergabe an den Autopilot nach Nutzerfreigabe. Die Blocker gelten bis zum Abschluss im Hauptordner.
+- 2026-12-15 · 696c3ffc9, 686445be2, 8484dc038 · gebaut in Welle 14, Prüfung am Ende.
