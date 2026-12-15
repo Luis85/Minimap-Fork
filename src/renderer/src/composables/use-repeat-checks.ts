@@ -14,6 +14,7 @@ import { api } from '../app/api'
 import { useWorkflowRunsStore } from '../stores/workflow-runs'
 import { useBrowserTabsStore } from '../stores/browser-tabs'
 import { useViewStore } from '../stores/view'
+import { useVisualReviewStore } from '../stores/visual-review'
 
 export function useRepeatChecks(
   props: { ticket: Ticket; options?: ReviewOptions | undefined },
@@ -108,6 +109,7 @@ export function useRepeatChecks(
       if (generation === request) localErrors.set(index, 'unavailable')
     }
   }
-  return reactive({ options, results, running, repeat, open, head, errors })
+  const compare = (index: number) => useVisualReviewStore().begin(props.ticket, index)
+  return reactive({ options, results, running, repeat, open, head, errors, compare })
 }
 export type RepeatChecks = ReturnType<typeof useRepeatChecks>

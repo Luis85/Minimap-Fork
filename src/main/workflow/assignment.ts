@@ -127,5 +127,15 @@ export function createAssignments(files: EnvironmentFiles, data: AppData, git: P
       current: selected ? await snapshot(selected.base, selected.ticket) : null
     }
   }
-  return { capture, read, begin, view }
+  /** Ein Studio-Tab ohne Prototyp lädt aus dem Hauptordner. Die Datei dort
+   * muss eindeutig dem beim Umsetzungsbeginn gesicherten Entwurf entsprechen. */
+  async function design(root: AbsolutePath, path: string) {
+    const choices = read(root, path)?.sources.filter((item) => /\.html?$/i.test(item.path))
+    const selected = choices?.length === 1 ? choices[0] : undefined
+    if (!selected?.hash || !selected.text) return null
+    const current = await source(files, root, selected.path)
+    if (current.hash !== selected.hash || current.text !== selected.text) return null
+    return { path: selected.path, hash: selected.hash }
+  }
+  return { capture, read, begin, view, design }
 }

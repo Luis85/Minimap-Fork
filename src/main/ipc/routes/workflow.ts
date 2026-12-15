@@ -186,6 +186,7 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
       const root = await notesRoot(sender)
       return root ? notes.change(root, path, change, 'human') : { reason: 'unavailable' as const }
     },
+    reviewDesign: (path, sender) => parts.board.state.assignments?.design(environmentPathOf(sender), path) ?? null,
     assignment: async (path, sender) => {
       const root = environmentPathOf(sender)
       const state = parts.board.state
