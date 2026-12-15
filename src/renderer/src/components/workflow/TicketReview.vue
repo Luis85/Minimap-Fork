@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useGuideStore } from '../../stores/guide'
 import { useReviewChatStore } from '../../stores/review-chat'
 import { computed, nextTick, onMounted, ref, useTemplateRef, watch, shallowRef } from 'vue'
 import type { Ticket } from '../../../../shared/workflow/model'
@@ -37,6 +38,18 @@ function detail() {
 const comparing = ref(false)
 const head = computed(() => changes.details?.head ?? null)
 const counts = computed(() => model.value.decision.counts)
+const guideStore = useGuideStore()
+watch(
+  counts,
+  ({ verified }, _, cleanup) => {
+    const path = props.ticket.path
+    guideStore.progress = { path, verified, total: props.ticket.criteria.length }
+    cleanup(() => {
+      if (guideStore.progress?.path === path) guideStore.progress = undefined
+    })
+  },
+  { immediate: true }
+)
 const extraFile = ref<ExtraChange>()
 const selectedFile = computed(() => {
   const file = extraFile.value ?? initial.value

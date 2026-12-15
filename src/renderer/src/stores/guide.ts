@@ -20,6 +20,7 @@ function session() {
 export const useGuideStore = defineStore('guide', () => {
   const environment = useEnvironmentStore()
   const records = reactive(new Map<string, ReturnType<typeof session>>())
+  const progress = ref<{ path: string; verified: number; total: number }>()
   const requested = ref('')
   function of(path: string) {
     const key = JSON.stringify([environment.environment?.path, path])
@@ -36,5 +37,8 @@ export const useGuideStore = defineStore('guide', () => {
     record.paused = false
     requested.value = path
   }
-  return { of, start, requested }
+  function lookup(path: string) {
+    return records.get(JSON.stringify([environment.environment?.path, path]))
+  }
+  return { of, start, requested, lookup, progress }
 })

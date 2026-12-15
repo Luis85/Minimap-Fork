@@ -65,6 +65,6 @@ Frühere Läufe scheiterten unter anderem am alten Import von `ReviewContext` (T
 
 ## Letzte Entwurfsrunde
 
-Im [Clickdummy](../prototype/prueffluss/clickdummy.html) zeigt die linke Leiste im Backlog die Features mit offenen Prüfungen. Im Ticket wechselt sie zur Prüfliste mit Status und aktueller Auswahl. Ein erneuter Klick auf das gewählte Ticket erhält den Reiter. Der Link „Feature Backlog“ führt zurück. Dieser letzte Entwurf (`3c3c3c661`) betrifft den Prototyp. Die App verwendet die Bereichsleiste aus `main`.
+Im [Clickdummy](../prototype/prueffluss/clickdummy.html) zeigt die linke Leiste im Backlog die Features mit offenen Prüfungen. Im Ticket wechselt sie zur Prüfliste mit Status und aktueller Auswahl. Ein erneuter Klick auf das gewählte Ticket erhält den Reiter. Der Link „Feature Backlog“ führt zurück. Die App übernimmt den Wechsel aus dem Entwurf (`3c3c3c661`). Im Backlog öffnet der Featurename weiterhin das Board. Der Pfeil daneben klappt die Prüftickets auf. Mit Pfeil rechts und links lässt sich die Gruppe an der Tastatur öffnen und schließen. Nach der Entscheidung bleibt das aktuelle Ticket bis zum Wechsel sichtbar und zählt nicht mehr als offen.
 
 Der Nutzertest [V25](../issues/25-nutzertest.md) bleibt separat. Für ihn prüfen, ob der Wechsel zwischen Feature- und Ticketliste verständlich ist und wie schnell man nach einem Ticketwechsel den Prüfstand wiederfindet.

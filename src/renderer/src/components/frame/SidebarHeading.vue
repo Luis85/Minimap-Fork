@@ -80,7 +80,8 @@ const AREA_ACTIONS: Record<RibbonArea | 'settings', () => HeadingSlot[]> = {
     filter,
     collapse()
   ],
-  features: () => [plus(t.value.sidebar.nav.newFeature, () => actions.newFeature())],
+  features: () =>
+    mainView.view.kind === 'review' ? [] : [plus(t.value.sidebar.nav.newFeature, () => actions.newFeature())],
   inbox: () => [],
   workflows: () => [plus(t.value.workflows.newWorkflow, () => void actions.workflows(true))],
   explorer: () => [collapse()],

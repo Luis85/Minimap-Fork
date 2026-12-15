@@ -81,6 +81,7 @@ defineExpose({ focusList })
           v-bind="row.attrs"
           @click="emit('open', row.key)"
         >
+          <slot name="prefix" :row="row" />
           <AppIcon v-if="row.icon" :name="row.icon" class="small" />
           <span class="title">{{ row.title }}</span>
           <span v-if="row.meta" class="meta" :class="row.metaClass">{{ row.meta }}</span>
