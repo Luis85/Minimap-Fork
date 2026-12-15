@@ -1,4 +1,5 @@
 export const review = {
+  showQuestion: 'Frage öffnen',
   showSession: 'Session öffnen',
   open: 'Prüfen',
   overview: 'Abnahme',

@@ -30,6 +30,7 @@ const choice = computed({ get: () => state.selected?.path ?? '', set: state.sele
       <bdi v-else-if="state.selected" :title="state.selected.path">{{ worktreeName(state.selected.path) }}</bdi>
       <span role="status">{{ state.label }}</span>
     </div>
+    <p v-if="notes?.originMissing" role="status">{{ t.workflow.reviewChat.missing }}</p>
     <WorktreeReview
       v-if="state.selected && state.details && hasFiles && state.review.ready"
       :key="JSON.stringify([ticket.path, state.selected.path])"

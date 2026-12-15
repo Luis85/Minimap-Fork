@@ -1,5 +1,5 @@
 import { roleDecision, roleReport } from '../agent-inbox/role-review'
-import { reviewThreadsReply, reviewThreadReply, reviewThreadQuery } from '../agent-inbox/review-thread'
+import { reviewQuestion, reviewThreadsReply, reviewThreadReply, reviewThreadQuery } from '../agent-inbox/review-thread'
 import { diagnosisAction, diagnosisResult } from '../agent-inbox/diagnosis'
 import * as v from 'valibot'
 import {
@@ -52,6 +52,7 @@ const draftSlot = v.union([
   v.pipe(v.string(), v.maxLength(110), v.regex(/^new:agent:[a-z0-9]+(?:-[a-z0-9]+)*$/))
 ])
 export const inbox = {
+  askReview: request('inbox.ask-review', { in: reviewQuestion, out: chatWriteResultSchema }),
   reviewThread: request('inbox.review-thread', { in: reviewThreadQuery, out: reviewThreadReply, reads: true }),
   reviewThreads: request('inbox.review-threads', { in: none, out: reviewThreadsReply, reads: true }),
   deferrals: request('inbox.deferrals', { in: none, out: deferralSnapshot, reads: true }),
