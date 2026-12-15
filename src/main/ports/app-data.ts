@@ -13,6 +13,7 @@ export const APP_FILES = {
   workflow: 'workflow.json',
   reviewTimes: 'review-times.json',
   assignments: 'workflow-assignments.json',
+  independentReviews: 'independent-reviews.json',
   reviewNotes: 'workflow-review-notes.json',
   workflowWorkspaces: 'workflow-workspaces.json',
   workflowPolicy: 'workflow-policy.json',

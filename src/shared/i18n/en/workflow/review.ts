@@ -13,6 +13,17 @@ export const review: Messages['workflow']['review'] = {
   comparisonMissing: 'Current assignment unavailable',
   compare: 'Compare assignment',
   review: 'Review',
+  independent: {
+    option: 'Automatically review new implementations in this folder with Claude',
+    title: 'Independent review',
+    running: 'Running',
+    complete: 'Reviewed',
+    incomplete: 'Incomplete',
+    unavailable: 'Unavailable',
+    stale: 'Outdated',
+    failed: 'Could not save this setting.',
+    unchecked: 'Not checked'
+  },
   accept: 'Accept',
   return: 'Return',
   noVerdict: 'No verdict yet',

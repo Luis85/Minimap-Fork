@@ -12,6 +12,17 @@ export const review = {
   comparisonMissing: 'Aktueller Auftrag nicht verfügbar',
   compare: 'Auftrag vergleichen',
   review: 'Review',
+  independent: {
+    option: 'Neue Umsetzungen in diesem Ordner automatisch mit Claude prüfen',
+    title: 'Unabhängige Review',
+    running: 'Läuft',
+    complete: 'Geprüft',
+    incomplete: 'Unvollständig',
+    unavailable: 'Nicht verfügbar',
+    stale: 'Veraltet',
+    failed: 'Die Einstellung konnte nicht gespeichert werden.',
+    unchecked: 'Nicht geprüft'
+  },
   accept: 'Abnehmen',
   return: 'Zurückgeben',
   noVerdict: 'Noch kein Urteil',
