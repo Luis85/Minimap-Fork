@@ -12,13 +12,14 @@ import QuickUndo from './QuickUndo.vue'
 import GuidedReview from './GuidedReview.vue'
 import RecheckPanel from './RecheckPanel.vue'
 import type { ReviewNote } from '../../../../shared/workflow/review-notes'
+import { correctionCriterion } from '../../workflow/guide-points'
 import { reviewFiles } from '../../git-bar/review-files'
 import RepeatComparison from './RepeatComparison.vue'
 import { useIndependentReviewStore } from '../../stores/independent-review'
 import ReviewTabs from './ReviewTabs.vue'
 import ReviewContextPanel from './ReviewContextPanel.vue'
 import ReviewFindings from './ReviewFindings.vue'
-const props = defineProps<{ ticket: Ticket; options?: ReviewOptions }>()
+const props = defineProps<{ ticket: Ticket; options?: ReviewOptions; selectStep?: (key: string) => Promise<boolean> }>()
 const independent = useIndependentReviewStore()
 watch([() => props.ticket.path, () => props.ticket.hash], ([path], _, cleanup) => cleanup(independent.follow(path)), {
   immediate: true
@@ -131,16 +132,19 @@ async function inspectCorrection(note: ReviewNote) {
     return
   }
   if (anchor.kind === 'criterion' || anchor.kind === 'test') {
-    const index = props.ticket.criteria.findIndex((point, i) => '#' + (i + 1) + ' · ' + point.label === anchor.key)
-    if (index >= 0) {
+    const index = correctionCriterion(anchor.key, props.ticket.criteria)
+    if (index !== undefined) {
       if (model.value.verified.some((row) => row.index === index)) coverage.value?.proofs()
       await nextTick()
       focusCriterion(index)
       return
     }
   }
-  if (anchor.kind === 'runbook') {
+  if (anchor.kind === 'runbook' && (await props.selectStep?.(anchor.key))) {
+    if (!root.value || tab.value !== 'overview') return
     tab.value = 'runbook'
+    await nextTick()
+    root.value?.querySelector<HTMLButtonElement>('[aria-current=step]')?.focus()
     return
   }
   if (anchor.kind === 'ticket' && changes.details) {

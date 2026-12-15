@@ -22,7 +22,27 @@ it('öffnet die letzte Rückgabe, fokussiert die nächste Korrektur und nimmt nu
     anchor: { kind: 'ticket' }
   }))
   const comments = notes.map((n) => '- Korrektur: ' + n.id + '@1 · Korrigiert ' + n.text).join('\n')
-  const current = ticket('02', { stage: 'verify', comments })
+  notes[0]!.anchor = { kind: 'criterion', key: '#1 · Formular' }
+  notes[1]!.anchor = { kind: 'runbook', key: uid(7) }
+  const steps = [6, 7].map((n) => ({
+    id: uid(n),
+    type: 'manual' as const,
+    name: 'Abschnitt ' + n,
+    reference: '',
+    environment: '',
+    command: '',
+    details: '',
+    status: 'open' as const
+  }))
+  api.answer(workflow.runbook, () => ({ steps, version: '1' }))
+  const current = ticket('02', {
+    stage: 'verify',
+    comments,
+    criteria: [
+      { label: 'Start', checked: false },
+      { label: 'Formular', checked: false }
+    ]
+  })
   const original = {
     format: 1 as const,
     hash: 'first',
@@ -94,6 +114,9 @@ it('öffnet die letzte Rückgabe, fokussiert die nächste Korrektur und nimmt nu
     expect(panel.text()).toContain('Vergleichsstand fehlt')
     expect(panel.text()).toContain('Korrigiert Fokus 1')
     expect(wrapper.get('.original').text()).toContain('Original')
+    await panel.get('.inspect').trigger('click')
+    await flushPromises()
+    expect(document.activeElement).toBe(wrapper.get('[data-criterion="1"]').element)
     await panel.get('.confirm-fix').trigger('click')
     await flushPromises()
     expect(document.activeElement).toBe(panel.get('.confirm-fix').element)
@@ -104,6 +127,10 @@ it('öffnet die letzte Rückgabe, fokussiert die nächste Korrektur und nimmt nu
     await flushPromises()
     expect(panel.findAll('.confirm-fix')).toHaveLength(2)
     expect(state.notes.map((n) => n.status)).toEqual(['done', 'ready', 'ready'])
+    await panel.get('.inspect').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[aria-current=step]').text()).toContain('Abschnitt 7')
+    expect(document.activeElement).toBe(wrapper.get('[aria-current=step]').element)
     expect(api.workflow.decide).not.toHaveBeenCalled()
   } finally {
     wrapper.unmount()

@@ -30,7 +30,7 @@ watch(
 </script>
 <template>
   <SeriesResult v-if="series.finished" />
-  <TicketReview v-else-if="ticket" :key="ticket.path" :ticket="ticket"
+  <TicketReview v-else-if="ticket" :key="ticket.path" :ticket="ticket" :select-step="book.reveal"
     ><template #series="{ guide }">
       <template v-if="series.current?.path === ticket.path">
         <span class="series-position">{{
