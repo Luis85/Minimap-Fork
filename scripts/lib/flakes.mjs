@@ -94,24 +94,42 @@ export function flakeList(reports, expected) {
   const tests = new Map()
   /** @type {BrokenRun[]} */
   const broken = []
-  for (const [group, count] of Object.entries(expected)) {
-    for (let run = 1; run <= count; run++) {
-      const outcomes = outcomesOf(reports.find((entry) => entry.group === group && entry.run === run)?.report)
-      if (!outcomes.length) broken.push({ group, run })
-      for (const { key, failed, error } of outcomes) {
-        const id = `${group}\n${key}`
-        const entry = tests.get(id) ?? { group, key, runs: 0, failures: 0, firstError: '' }
-        entry.runs++
-        if (failed) entry.failures++
-        if (failed && !entry.firstError) entry.firstError = error
-        tests.set(id, entry)
-      }
-    }
+  for (const { group, run } of planned(expected)) {
+    const outcomes = outcomesOf(reports.find((entry) => entry.group === group && entry.run === run)?.report)
+    if (!outcomes.length) broken.push({ group, run })
+    for (const outcome of outcomes) count(tests, group, outcome)
   }
   const sorted = [...tests.values()].sort(
     (a, b) => b.failures - a.failures || a.group.localeCompare(b.group) || a.key.localeCompare(b.key)
   )
   return { tests: sorted, broken }
+}
+
+/**
+ * Jeder erwartete Durchgang je Gruppe, gezählt ab 1.
+ * @param {Readonly<Record<string, number>>} expected
+ */
+function planned(expected) {
+  return Object.entries(expected).flatMap(([group, runs]) =>
+    Array.from({ length: runs }, (_, index) => ({ group, run: index + 1 }))
+  )
+}
+
+/**
+ * Zählt einen Lauf eines Falls; die erste Meldung bleibt.
+ * @param {Map<string, FlakeEntry>} tests
+ * @param {string} group
+ * @param {{ key: string, failed: boolean, error: string }} outcome
+ */
+function count(tests, group, { key, failed, error }) {
+  const id = `${group}\n${key}`
+  const entry = tests.get(id) ?? { group, key, runs: 0, failures: 0, firstError: '' }
+  entry.runs++
+  if (failed) {
+    entry.failures++
+    entry.firstError ||= error
+  }
+  tests.set(id, entry)
 }
 
 /** @param {string} text */
