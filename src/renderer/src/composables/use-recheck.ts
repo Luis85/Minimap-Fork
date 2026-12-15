@@ -7,10 +7,16 @@ import type { TicketChanges } from './use-ticket-changes'
 import { api } from '../app/api'
 import { useReviewChatStore } from '../stores/review-chat'
 
-export function useRecheck(ticket: () => Ticket, notes: TicketNotes, changes: TicketChanges) {
+export function useRecheck(
+  ticket: () => Ticket,
+  notes: TicketNotes,
+  changes: TicketChanges,
+  mode: 'review' | 'preview' = 'review'
+) {
   const entries = shallowRef<ReturnSnapshot[]>([])
   const latest = computed(() => entries.value.at(-1))
   const original = computed(() => entries.value.find((entry) => entry.original)?.original)
+  const loading = ref(true)
   const unavailable = ref(false)
   const files = shallowRef<string[] | null>(null)
   const chat = useReviewChatStore()
@@ -21,10 +27,12 @@ export function useRecheck(ticket: () => Ticket, notes: TicketNotes, changes: Ti
       cleanup(() => {
         active = false
       })
+      loading.value = true
       entries.value = []
       unavailable.value = false
       const history = await api.workflow.returnHistory(path).catch(() => ({ reason: 'unavailable' }))
       if (!active) return
+      loading.value = false
       if (history && 'entries' in history) entries.value = history.entries
       else unavailable.value = !!history
     },
@@ -45,6 +53,7 @@ export function useRecheck(ticket: () => Ticket, notes: TicketNotes, changes: Ti
   const failed = ref(false)
   const busy = ref(false)
   watch(rows, async (all) => {
+    if (mode === 'preview') return
     const targets = all.filter((row) => row.report).map(({ note }) => ({ id: note.id, version: note.version }))
     if (targets.length) failed.value = !(await notes.change({ kind: 'correct', targets }))
   })
@@ -83,6 +92,7 @@ export function useRecheck(ticket: () => Ticket, notes: TicketNotes, changes: Ti
   }
   return reactive({
     latest,
+    loading,
     original,
     answers,
     files,

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, useTemplateRef } from 'vue'
+import { ref, computed, nextTick, onMounted, useTemplateRef } from 'vue'
 import { reviewColumn } from '../../../../shared/workflow/board'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
 import { useWorkflowNavigationStore } from '../../stores/workflow-navigation'
@@ -8,7 +8,12 @@ import { useMessages } from '../../composables/use-i18n'
 import BacklogSection from './BacklogSection.vue'
 import ReviewRow from './ReviewRow.vue'
 
+import SeriesSetup from './SeriesSetup.vue'
+import { useReviewSeriesStore } from '../../stores/review-series'
 const props = defineProps<{ environmentPath?: string | undefined }>()
+const selecting = ref(false)
+const series = useReviewSeriesStore()
+const labels = computed(() => words.value.workflow.reviewSeries)
 const board = useWorkflowStateStore()
 const navigation = useWorkflowNavigationStore()
 const sections = useBacklogSectionsStore()
@@ -47,6 +52,17 @@ onMounted(async () => {
     :attention="{ needsYou: 0, running: 0 }"
     @toggle="sections.toggle(environmentPath, 'review')"
   >
+    <template #entry>
+      <div class="series-entry" v-if="board.reviewTickets.length">
+        <button type="button" class="button quiet" @click="selecting = true">
+          {{ series.current ? labels.choose : labels.start }}
+        </button>
+        <button type="button" v-if="series.current" class="button quiet" @click="series.resume()">
+          {{ labels.resume }}
+        </button>
+      </div>
+      <SeriesSetup v-if="selecting" @close="selecting = false" />
+    </template>
     <template v-if="open">
       <p v-if="!shown.length">{{ words.workflow.reviewList.empty }}</p>
       <ul v-else ref="list" class="review-list">
@@ -75,6 +91,12 @@ onMounted(async () => {
   </BacklogSection>
 </template>
 <style scoped>
+.series-entry {
+  margin-inline-start: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
 .review-section {
   margin-bottom: 20px;
 }
