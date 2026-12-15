@@ -1,4 +1,4 @@
-import { computed, shallowRef, watch } from 'vue'
+import { computed, shallowRef, watch, ref, onScopeDispose } from 'vue'
 import { useIndependentReviewStore } from '../stores/independent-review'
 import { useReviewChatStore } from '../stores/review-chat'
 import { useWorkflowSessionsStore } from '../stores/workflow-sessions'
@@ -21,6 +21,13 @@ export function useReviewOverview(
 ) {
   const independent = useIndependentReviewStore()
   const preview = shallowRef<ReviewOptions['independent']>()
+  const refresh = ref(0)
+  if (mode === 'preview')
+    onScopeDispose(
+      api.workflow.onIndependentReviewChanged((path) => {
+        if (!path || path === props.ticket.path) refresh.value++
+      })
+    )
   const sessions = useWorkflowSessionsStore()
   const chats = useReviewChatStore()
   const question = computed(() => chats.waiting(props.ticket.path)[0])
@@ -32,7 +39,7 @@ export function useReviewOverview(
   const repeats = useRepeatChecks(props, changes)
   const scope = shallowRef<AssignmentView>()
   watch(
-    [() => props.ticket.path, () => props.ticket.hash, () => changes.selected] as const,
+    [() => props.ticket.path, () => props.ticket.hash, () => changes.selected, refresh] as const,
     async ([path], _, cleanup) => {
       let live = true
       cleanup(() => {

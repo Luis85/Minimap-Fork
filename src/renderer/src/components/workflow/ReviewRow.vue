@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { useRepeatChecks } from '../../composables/use-repeat-checks'
+import { computed, reactive } from 'vue'
 import type { Ticket } from '../../../../shared/workflow/model'
 import { latestReviewVerdict } from '../../../../shared/workflow/review-verdict'
 import { reviewDecision } from '../../../../shared/workflow/review-decision'
@@ -13,12 +14,14 @@ const emit = defineEmits<{ open: [] }>()
 const now = useNow()
 const t = useMessages()
 const words = computed(() => t.value.workflow.reviewList)
-const { details, label } = useTicketSummary(() => props.ticket)
+const summary = useTicketSummary(() => props.ticket)
+const { details, label } = summary
+const repeats = useRepeatChecks(props, reactive(summary))
 const verdict = computed(() => latestReviewVerdict(props.ticket))
 const checked = computed(() => props.ticket.criteria.filter((item) => item.checked).length)
 const status = computed(() => {
   const text = t.value.workflow.board.reviewDecision
-  const counts = reviewDecision(props.ticket.criteria, details.value ?? null).evidenceCounts
+  const counts = reviewDecision(props.ticket.criteria, details.value ?? null, repeats.options).evidenceCounts
   if (!props.ticket.criteria.length) return text.empty
   const states = (['stale', 'unknown', 'missing', 'current'] as const).filter((key) => counts[key])
   return states.map((key) => (states.length === 1 ? text[key] : counts[key] + ' ' + text[key])).join(' · ')
