@@ -1,6 +1,6 @@
-# 23: Vorlagen, Galerie und Werkzeuge verwalten
+# 23: Vorlagen, Favoriten und Werkzeuge verwalten
 
-**What to build:** Vorlagen, Galerie und Werkzeuge verwalten und das Ergebnis für Phase 7 (Erweiterungen) nachweisen.
+**What to build:** Nutzer können Interaktionen als Favoriten anheften und als Vorlagen oder Werkzeuge wiederverwenden.
 
 **Type:** task
 
@@ -12,7 +12,7 @@ Grundlage: [Q41, Q48, Q58–59, Q69](../specs/entscheidungen.md) · [Plan und Qu
 
 ## Abnahmekriterien
 
-- [ ] Lokale Miniaturen und Favoriten funktionieren ohne Gaststart. Standardansicht bleibt die Liste.
+- [ ] Das Sidepanel zeigt ausschließlich eine Liste. Angeheftete Favoriten erscheinen oben, ohne dafür einen Gast zu starten.
 - [ ] Bereinigungsvorschau trennt App-, persönliche, Projekt- und Teamvorlagen. Importierte Inhalte durchlaufen die Prüfung.
 - [ ] Gespeicherte Werkzeuge funktionieren offline und markieren agentenabhängige Funktionen.
 

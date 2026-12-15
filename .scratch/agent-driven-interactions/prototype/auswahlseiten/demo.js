@@ -24,7 +24,6 @@ const hints = {
   chat: 'Session ein- oder ausblenden',
   focus: 'Fokusmodus umschalten · Esc zum Verlassen',
   more: 'Weitere Aktionen',
-  gallery: 'Listenansicht oder Galerie',
   send: 'An die Session senden · Strg+Enter',
   later: 'Zurückstellen · Esc',
   reset: 'Simulation zurücksetzen',
@@ -126,8 +125,7 @@ function entries() {
           return ''
         return btn(
           'item:' + i,
-          (s.gallery ? '<span class="preview">' + icon(k) + '</span>' : '') +
-            '<span class="row">' +
+          '<span class="row">' +
             icon(k) +
             t +
             '</span><small>' +
@@ -147,10 +145,7 @@ function entries() {
 }
 function sidebar() {
   return (
-    '<aside><div class="stack"><div class="row"><h2 class="grow">Interaktionen</h2>' +
-    btn('gallery', icon(s.gallery ? 'list' : 'grid'), 'quiet', 'aria-label="Ansicht wechseln"') +
-    '</div>' +
-    btn('templates', icon('grid') + 'Vorlagen', 'templateButton') +
+    '<aside class="interactionList"><div class="stack"><h2>Interaktionen</h2>' +
     '<input type="search" data-key="search" aria-label="Suche" placeholder="Titel oder Session suchen" value="' +
     esc(s.search) +
     '"><select aria-label="Status" data-key="filter">' +
@@ -163,7 +158,9 @@ function sidebar() {
       .join('') +
     '</select></div><div id="entries">' +
     entries() +
-    '</div></aside>'
+    '</div>' +
+    btn('templates', icon('grid') + 'Vorlagen', 'quiet templateButton') +
+    '</aside>'
   )
 }
 function chat() {
@@ -283,10 +280,7 @@ function render(keep = false) {
       '</nav>'
   const tools = active
     ? '<div class="tools">' +
-      (home && !s.focus
-        ? btn('list', icon('list'), 'quiet', 'aria-label="Liste umschalten"') +
-          (!s.list || s.showChat ? btn('templates', icon('grid') + 'Vorlagen', 'quiet') : '')
-        : '') +
+      (home && !s.focus ? btn('list', icon('list'), 'quiet', 'aria-label="Liste umschalten"') : '') +
       '<div class="grow"><strong>' +
       name +
       '</strong>' +
@@ -476,9 +470,6 @@ function act(action) {
       break
     case 'item':
       choose(i)
-      break
-    case 'gallery':
-      s.gallery = !s.gallery
       break
     case 'clear':
       s.search = ''
@@ -696,7 +687,6 @@ function act(action) {
   render(
     [
       'expand',
-      'gallery',
       'chat',
       'message',
       'annotate',

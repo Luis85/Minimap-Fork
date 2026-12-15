@@ -60,7 +60,7 @@ Ein freigegebener Stand erreicht Studio, Board und den richtigen Workflow-Zweig.
 
 Wiederverwendung, Export und ein zweiter Provider sind separat abgenommen.
 
-- [23 · Vorlagen, Galerie und Werkzeuge verwalten](../issues/23-bibliothek.md) nach 20, 22
+- [23 · Vorlagen, Favoriten und Werkzeuge verwalten](../issues/23-bibliothek.md) nach 20, 22
 - [24 · Interaktionen sicher exportieren](../issues/24-export.md) nach 23
 - [25 · Zweiten Provider mit demselben Vertrag anbinden](../issues/25-provider.md) nach 20, 22
 

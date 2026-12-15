@@ -79,7 +79,7 @@ Alle achtzig Empfehlungen wurden in neun Runden vom Nutzer bestätigt. Die Formu
 - **Q55** Vergleich mit geteilter Fläche, Ausrichtung, Synchronisierung, Ausblenden, Vollbild und Differenzen.
 - **Q56** Optionale Kommunikationsleiste nutzt die zugehörige Session ohne zweiten Schreiber.
 - **Q57** Fokusmodus blendet Navigation aus und behält die notwendigen App-Aktionen.
-- **Q58** Liste als Standard, alternativ Galerie mit lokalen Miniaturen.
+- **Q58** Nach der Clickdummy-Prüfung geändert. Das Sidepanel zeigt Interaktionen ausschließlich als Liste.
 - **Q59** Angeheftete Favoriten sind unabhängig vom Status erreichbar.
 - **Q60** Kontextabhängige Kürzel respektieren Eingabefelder und vorhandene Belegungen.
 

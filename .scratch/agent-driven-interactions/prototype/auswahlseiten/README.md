@@ -25,7 +25,7 @@ In „Sessions“ hat jede Session einen festen Typ. Die Auswahl der Session wec
 
 Die Seite läuft auf Deutsch im Browser. Antworten und Zustände leben bis zum Neuladen im Arbeitsspeicher. Dialoge, Agentenmeldungen, Dateidiff, Status und Berechtigungen verwenden Beispieldaten. Es gibt keine Anbindung an MCP, Netzwerk, Projektdateien, laufende Sessions oder eine echte Sandbox. Die beiden Empfehlungen im Grilling führen zu vorgegebenen Folgefragen. Die Chatantwort im offenen Vergleich verwendet eine kompakte Variante unabhängig vom Nachrichtentext.
 
-Bereichskommentare verwenden vorgegebene Anker. Versionen demonstrieren Abstände. Galerie und Vorlagen zeigen Symbole und vier Beispiele. Die Konfiguration ist ein zweistufiges Formular auf einer Seite. Einstellungen veranschaulichen die Optionen. Echte Fensterübergabe, freie Punktannotation, vollständiger Katalog, Export, persistente Zustellung und Providerprüfung gehören zum [Umsetzungsplan](../../specs/umsetzung.md).
+Bereichskommentare verwenden vorgegebene Anker. Versionen demonstrieren Abstände. Die Vorlagenbibliothek zeigt vier Beispiele. Die Konfiguration ist ein zweistufiges Formular auf einer Seite. Einstellungen veranschaulichen die Optionen. Echte Fensterübergabe, freie Punktannotation, vollständiger Katalog, Export, persistente Zustellung und Providerprüfung gehören zum [Umsetzungsplan](../../specs/umsetzung.md).
 
 ## Für die gemeinsame Abnahme
 

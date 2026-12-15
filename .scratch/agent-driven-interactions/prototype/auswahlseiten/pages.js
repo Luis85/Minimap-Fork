@@ -244,10 +244,7 @@ function receipt() {
 }
 function library() {
   return (
-    header(
-      'Vorlagen',
-      'Wähle einen Ausgangspunkt für eine neue Simulation. Deine bisherigen Seiten bleiben erhalten.'
-    ) +
+      header('Vorlagen', 'Agenten nutzen diese Vorlagen, um dir Fragen zu stellen oder Varianten zu zeigen.') +
     '<div class="grid">' +
     items
       .map(

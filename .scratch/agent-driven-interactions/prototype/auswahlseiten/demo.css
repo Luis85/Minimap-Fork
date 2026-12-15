@@ -863,7 +863,22 @@ h1:focus {
   }
 }
 
+.interactionList {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.interactionList > .stack {
+  flex: none;
+}
+#entries {
+  flex: 1;
+  min-height: 96px;
+  overflow: auto;
+}
 .templateButton {
+  flex: none;
+  margin-top: 8px;
   justify-content: flex-start;
   font-size: 13px;
 }
