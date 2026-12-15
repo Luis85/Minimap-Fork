@@ -1,0 +1,91 @@
+import { afterEach, expect, it } from 'vitest'
+import { flushPromises } from '@vue/test-utils'
+import StudioPanel from '@src/renderer/src/components/studio/StudioPanel.vue'
+import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
+import { contract } from '@src/shared/contract'
+import { mountWithApp } from '@tests/unit/mount'
+
+const profile = {
+  id: 'c605ff90-37ae-4d33-b2c8-4086c984fe07',
+  name: 'Mira',
+  role: 'Lager',
+  goal: 'Zählen',
+  conditions: 'Lärm'
+}
+const item = { profile, version: 'v1' }
+let mounted: { unmount(): void }
+afterEach(() => mounted.unmount())
+
+async function setup() {
+  const { wrapper, api } = mountWithApp(StudioPanel, { attach: true })
+  mounted = wrapper
+  const env = useEnvironmentStore()
+  env.environment = { path: '/A', name: 'A' }
+  api.answer(contract.researchPool.list, () => ({ notes: [] }))
+  api.answer(contract.personas.list, () => ({ items: [], problems: [] }))
+  const field = (name: string) => wrapper.get<HTMLInputElement>('[data-persona-' + name + ']')
+  async function click(name: string) {
+    await field(name).trigger('click')
+    await flushPromises()
+  }
+  await wrapper.get('[data-research-open]').trigger('click')
+  await flushPromises()
+  return { env, api, wrapper, field, click }
+}
+
+it('erlaubt ein Profil ohne Notiz erst mit vollständigen Pflichtfeldern', async () => {
+  const { api, click, field, wrapper } = await setup()
+  await click('open')
+  await click('new')
+  await click('cancel')
+  expect(api.personas.save).not.toHaveBeenCalled()
+  await click('new')
+  for (const key of ['name', 'role', 'goal'] as const) await field(key).setValue(profile[key])
+  await field('conditions').setValue(' ')
+  expect(field('save').element.disabled).toBe(true)
+  await field('conditions').setValue(profile.conditions)
+  api.answer(contract.personas.save, ({ profile: saved }) => ({ profile: saved, version: 'v1' }))
+  await click('save')
+  expect(wrapper.text()).toContain(profile.conditions)
+  expect(api.personas.save).toHaveBeenCalledOnce()
+  expect(api.researchPool.create).not.toHaveBeenCalled()
+})
+
+it('zeigt Defekte neben gültigen Profilen und schützt den Entwurf bei Konflikten', async () => {
+  const { api, click, field, wrapper, env } = await setup()
+  api.personas.list.mockResolvedValueOnce({ items: [item], problems: ['alt.json'] })
+  await click('open')
+  expect(wrapper.text()).toContain('alt.json')
+  await click('row')
+  await click('edit')
+  await field('name').setValue('Jan')
+  api.personas.save.mockResolvedValueOnce({ reason: 'changed' })
+  await click('save')
+  expect(api.personas.save).toHaveBeenCalledWith({
+    environment: '/A',
+    profile: { ...profile, name: 'Jan' },
+    version: 'v1'
+  })
+  expect(field('name').element.value).toBe('Jan')
+  expect(wrapper.get('[role=alert]').text()).toBeTruthy()
+  env.environment = { path: '/B', name: 'B' }
+  await flushPromises()
+  expect(wrapper.text()).not.toContain('Mira')
+  expect(wrapper.find('[data-persona-name]').exists()).toBe(false)
+})
+
+it('ignoriert verspätete Ergebnisse beim Ordnerwechsel', async () => {
+  const { api, click, wrapper, env } = await setup()
+  let finish!: () => void
+  api.personas.list.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        finish = () => resolve({ items: [item], problems: [] })
+      })
+  )
+  await click('open')
+  env.environment = { path: '/B', name: 'B' }
+  finish()
+  await flushPromises()
+  expect(wrapper.text()).not.toContain('Mira')
+})
