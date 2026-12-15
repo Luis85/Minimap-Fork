@@ -60,6 +60,7 @@ onMounted(() => input.value?.focus())
           <input v-model="store.includeResearch" type="checkbox" :disabled="store.pending" data-idea-research />
           {{ words.research }}
         </label>
+        <small v-if="!store.current && store.includeResearch">{{ words.sources }}</small>
         <p v-if="store.pending || store.error" role="status" data-idea-status>
           {{ store.error ? words.error[store.error] : store.job ? words.running : words.waiting }}
         </p>

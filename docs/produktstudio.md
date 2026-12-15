@@ -4,7 +4,7 @@
 
 [Clickdummy und Rundgang durch die zweite Runde](../.scratch/design-studio/prototype/produktstudio/README.md)
 
-Dieser Entwurf beschreibt die gewünschte Zusammenarbeit. Der [Forschungsstand](produktstudio-research.md) zeigt, welche Teile es bereits gibt, welche Annahmen offen sind und was wir zuerst prüfen wollen.
+Dieser Entwurf beschreibt die gewünschte Zusammenarbeit. Der [Forschungsstand](produktstudio-research.md) dokumentiert die erste Untersuchung. Der folgende Einstieg beschreibt die Umsetzung von Ticket 28 im Entwicklungszweig. Das gemeinsame Whiteboard und das persistente Team bleiben Zielbild.
 
 „Produktstudio“ bezeichnet hier die gesamte Produktidee. Das [Studio](../.scratch/design-studio/spec.md) bleibt der Ort, an dem Teams Prototypen öffnen, kommentieren und prüfen. Das Whiteboard liefert den gewählten Entwurf und die Gründe dafür.
 
@@ -20,7 +20,17 @@ Die Person beschreibt eine Feature-Idee und startet den ersten spielbaren Entwur
 
 Beim Ausprobieren bleibt das Feedback neben der Interaktion sichtbar. Die Person benennt die störende Stelle, prüft die vorgeschlagene Änderung und probiert sie direkt aus. Jede Runde hält den Ausgangsstand, die Rückmeldung und die Änderung zusammen. Ein früherer Stand bleibt als Ausgangspunkt für eine Alternative erreichbar.
 
-Die Recherche soll vor allem die nächste ausprobierbare Frage liefern. In der Discovery messen wir zusätzlich die Zeit von der Idee bis zur ersten eigenen Handlung und vom Feedback bis zum geänderten Verhalten. Der aktuelle Clickdummy simuliert diesen Weg mit drei vorbereiteten Mustern.
+Die Recherche soll vor allem die nächste ausprobierbare Frage liefern. In der Discovery messen wir zusätzlich die Zeit von der Idee bis zur ersten eigenen Handlung und vom Feedback bis zum geänderten Verhalten. Der HTML-Clickdummy der zweiten Entwurfsrunde simuliert diesen Weg mit drei vorbereiteten Mustern.
+
+### In der App ausprobieren
+
+1. Öffne in der Seitenleiste **Studio → Idee ausprobieren**. Beschreibe die gewünschte Handlung, etwa „Ich möchte zwischen zwei Dateien wechseln. Wenn ich eine geänderte Datei verlasse, frag mich vorher, ob ich die Änderung verwerfen will.“
+2. Wähle bei Bedarf **Parallel recherchieren** und dann **Clickdummy erstellen**. Prüfe die einmalige Freigabe. Die App verwendet den für Hintergrundaufgaben eingerichteten KI-Anbieter. Dafür brauchst du eine gültige Anmeldung. Je nach Anbieter können Kosten entstehen.
+3. Ändere Text im ersten Entwurf und wechsle die Datei. Die optionale KI-Recherche untersucht nebenher Ziel, Alternativen und Risiken anhand der Idee und, soweit verfügbar, der Projekttexte `README.md` und `PRODUCT.md`. Sie ist eine erste Prüfung von Annahmen. Eine externe Marktstudie oder ein vollständiges Discovery-Dossier wird dabei nicht erstellt.
+4. Gib unter **Was soll sich ändern?** beispielsweise „Bitte ohne Rückfrage wechseln und den Entwurf behalten“ ein. Über **Ins Feedback übernehmen** kannst du eine einzelne Erkenntnis ergänzen. Wähle **Nächste Version erstellen**. Wechsle im neuen Entwurf die Datei und prüfe, ob dein Text bei der Rückkehr noch da ist.
+5. Öffne eine frühere Version im **Verlauf**, um sie erneut auszuprobieren oder auf dieser Grundlage weiterzuarbeiten. Bei einem Fehler bleibt die Eingabe am Ausgangsstand erhalten. Wenn die Tableiste voll ist, schließe einen Tab und öffne die gespeicherte Version im Verlauf.
+
+Die App speichert je Version eine eigenständige HTML-Datei und die Zuordnung von Idee, Ausgangsversion und Feedback im Projekt unter `.minimap/studio/ideas/<id>/`. Diese Dateien können mit dem Projekt geteilt werden. Unversendete Eingaben und einzelne Rechercheergebnisse bleiben im Fenster. Die Vorschau läuft als isolierter Studio-Gast. Das Studio prüft vorab Form und Skriptsyntax des Entwurfs. Ob das Ergebnis der Idee entspricht, beurteilst du beim Ausprobieren.
 
 ## Ein konkreter Weg durch das Studio
 

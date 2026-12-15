@@ -156,6 +156,12 @@ Zeilen je Datei: ESLint meldet mehr als 400 Codezeilen je Datei unter `src/` und
 
 Vor dem Verschieben einer Datei: `eslint-suppressions.json` zählt je Datei; ein Umzug einer Datei mit Ausnahme bricht die Ratsche. Die Lint-Tests nennen keine echten Dateien unter `src/` (codebase-quality/74).
 
+### Ideen im Studio
+
+Für design-studio/28 verwaltet der Store `studio-ideas.ts` die Eingabe je Ausgangsstand, den Verlauf und die optionale Recherche. Eine Freigabe in `ipc/routes/ideation.ts` gilt für ein Fenster und einen Ordner. Entwurf und Recherche starten höchstens einmal je Freigabe, jeweils mit eigener reservierter Session über `providers/read-only-reply.ts`. Die Recherche kann nach dem ersten Entwurf weiterlaufen.
+
+Der Hauptprozess prüft den Modelltext in `studio/ideation.ts`. Die Skriptprüfung kompiliert nur. Die Ausführung erfolgt über die bestehenden Gastregeln des Studios. `studio/idea-files.ts` legt `index.html` exklusiv in einem neuen Versionsordner an und veröffentlicht den Stand mit `version.json`. Vor einer weiteren Runde prüft er den Inhalt gegen die gespeicherte Prüfsumme. Der Renderer öffnet die relative Projektdatei über das Studio und ordnet die Rückmeldung erst nach erfolgreichem Tabwechsel dem neuen Stand zu.
+
 ## Fehler und Ergebnisse
 
 Das Muster (Paket 2.12, technik/173): Ein Ergebnis trägt den Wert (Aktionen: `{ ok: true, … }`) oder einen `reason` aus einer geschlossenen Menge von Zeichenketten (Ports: `Refused<R>`; Aktionen an Sessions: `{ ok: false, failure }`), nie einen freien Text. Eine Ausnahme ist nur für das, was nicht vorkommen darf (`Failed` bis zu `ipcError`). Neue Stellen folgen dem Muster, vorhandene bei Berührung; die alten `*Result`-Formen (siehe unten) werden nicht auf einen Schlag umgebaut.

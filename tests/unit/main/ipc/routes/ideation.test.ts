@@ -10,6 +10,7 @@ import { WindowScope } from '@src/main/page/window-scope'
 import type { Page } from '@src/main/ports/page'
 import { ideation } from '@src/shared/contract/ideation'
 import { routeIdeation } from '@src/main/ipc/routes/ideation'
+import { deferred } from './terminal-route-harness'
 
 let root: AbsolutePath
 beforeEach(async () => {
@@ -19,7 +20,7 @@ afterEach(async () => {
   await rm(root, { recursive: true, force: true })
 })
 const request = { idea: 'Bei einem Buch die gelesene Seite markieren', research: true }
-function setup() {
+function setup(waitForReply?: (signal: AbortSignal) => Promise<void>) {
   const page = fakePage(7)
   const other = fakePage(8)
   const scope = new WindowScope(vi.fn())
@@ -37,8 +38,9 @@ function setup() {
         id: 'local',
         authStatus: async () => 'signed-in',
         turns: {
-          async *startTurn(input) {
+          async *startTurn(input, signal) {
             yield { kind: 'session-bound', sessionId: input.session.id }
+            await waitForReply?.(signal)
             const body =
               input.agentId === 'studio-research'
                 ? 'ungültig'
@@ -72,6 +74,22 @@ it('einmalige Freigabe je Fenster, kein zweiter Start und kein Blockieren durch 
   expect(version).toMatchObject({ idea: request.idea })
   expect(await call(ideation.history, undefined, page)).toEqual({ versions: [version] })
   expect(await call(ideation.research, job, page)).toHaveProperty('reason')
+})
+
+it('bricht laufende Aufträge beim Schließen des Fensters ab und ignoriert verspätete Ergebnisse', async () => {
+  const started = deferred<AbortSignal>()
+  const finish = deferred<void>()
+  const { call, page, scope, start } = setup((signal) => {
+    started.resolve(signal)
+    return finish.promise
+  })
+  const job = await start(false)
+  const result = call(ideation.generate, job, page)
+  const signal = await started.promise
+  scope.dispose()
+  expect(signal.aborted).toBe(true)
+  finish.resolve()
+  expect(await result).toEqual({ reason: 'cancelled' })
 })
 
 it('verweigert Starts ohne Freigabe und ungültige Zuordnungen vor einem Modellaufruf', async () => {

@@ -15,6 +15,7 @@ import { focusMenuOpener } from '../../composables/use-menu-focus'
 import { toMenuItems, type MenuItem } from '../../menus/menu-items'
 import { useSessionsStore } from '../../stores/sessions'
 import { useStudioIdeasStore } from '../../stores/studio-ideas'
+import StudioOtherFiles from './StudioOtherFiles.vue'
 import StudioIdeas from './StudioIdeas.vue'
 import { useStudioStore } from '../../stores/studio'
 import { studioRow } from '../../studio/studio-rows'
@@ -29,8 +30,8 @@ const sessions = useSessionsStore()
 const list = useTemplateRef('list')
 
 const rows = computed(() => studio.prototypes.map((entry) => studioRow(entry, sessions.sessions ?? [])))
-const unset = computed(() => studio.snapshot.unset)
-const problems = computed(() => studio.snapshot.problems)
+const empty = computed(() => !rows.value.length && !studio.snapshot.unset.length)
+const ideaLabel = computed(() => (ideas.pending ? t.value.studio.ideas.running : t.value.studio.ideas.heading))
 
 const menu = ref<{ id: number; target: string | null; x: number; y: number }>()
 let menuCount = 0
@@ -108,7 +109,7 @@ defineExpose({ focusList })
   <StudioIdeas v-if="ideas.visible" class="studio-panel" />
   <div v-else class="studio-panel">
     <button type="button" class="button idea-entry" data-idea-open @click="ideas.show()">
-      {{ ideas.pending ? t.studio.ideas.running : t.studio.ideas.heading }}
+      {{ ideaLabel }}
     </button>
     <div class="head">
       <h2 class="heading">{{ t.studio.heading }}</h2>
@@ -145,7 +146,7 @@ defineExpose({ focusList })
           {{ t.studio.start.retry }}
         </button>
       </div>
-      <p v-if="!rows.length && !unset.length" class="empty">{{ t.studio.empty }}</p>
+      <p v-if="empty" class="empty">{{ t.studio.empty }}</p>
       <ul v-if="rows.length" class="side-items" :aria-label="t.studio.heading">
         <StudioPrototypeRow
           v-for="row in rows"
@@ -156,32 +157,7 @@ defineExpose({ focusList })
           @menu="(x, y, opener) => showMenu(row.id, x, y, opener)"
         />
       </ul>
-      <template v-if="unset.length">
-        <h3 id="studio-unset" class="side-section">{{ t.studio.unset(unset.length) }}</h3>
-        <ul class="side-items" aria-labelledby="studio-unset">
-          <li
-            v-for="clickdummy in unset"
-            :key="clickdummy.path"
-            class="unset"
-            tabindex="0"
-            data-studio-unset
-            @click="studio.openUnset(clickdummy)"
-            @keydown.enter.prevent="studio.openUnset(clickdummy)"
-          >
-            <span class="name">{{ clickdummy.area }} · {{ clickdummy.topic }}</span>
-            <span class="path" :title="clickdummy.path">{{ clickdummy.path }}</span>
-          </li>
-        </ul>
-      </template>
-      <template v-if="problems.length">
-        <h3 id="studio-problems" class="side-section">{{ t.studio.problems(problems.length) }}</h3>
-        <ul class="side-items" aria-labelledby="studio-problems">
-          <li v-for="problem in problems" :key="problem.file" class="problem">
-            <span class="path" :title="problem.file">{{ problem.file }}</span>
-            <span class="reason">{{ t.studio.problem[problem.reason] }}</span>
-          </li>
-        </ul>
-      </template>
+      <StudioOtherFiles />
     </div>
   </div>
 </template>
@@ -226,49 +202,11 @@ defineExpose({ focusList })
   text-align: center;
 }
 
-.unset,
 .problem {
   display: grid;
   gap: 1px;
   min-width: 0;
   padding: 6px 8px;
   border-radius: var(--radius-s);
-}
-
-.unset {
-  cursor: pointer;
-}
-
-.unset:hover {
-  background: var(--hover);
-}
-
-.unset:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
-}
-
-.name {
-  overflow: hidden;
-  font-size: var(--text-m);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.path,
-.reason {
-  overflow: hidden;
-  color: var(--muted);
-  font-size: var(--text-s);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.path {
-  font-family: var(--mono);
-}
-
-.reason {
-  color: var(--red);
 }
 </style>

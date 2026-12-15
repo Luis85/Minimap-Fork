@@ -39,6 +39,8 @@ describe('Ideen im Studio', () => {
     for (const [input, abort] of started.mock.calls) {
       expect(input).toMatchObject({ cwd: env, capabilityProfile: 'read-only', session: { kind: 'new' } })
       expect(abort).toBe(signal)
+      if (input.agentId === 'studio-research') expect(input.prompt).toContain('README.md')
+      else expect(input.prompt).toContain('Do not use tools or read files')
       expect(input.prompt.split('\n').at(-1)).toBe(JSON.stringify({ idea: request.idea }))
       ids.add(input.session.id)
     }

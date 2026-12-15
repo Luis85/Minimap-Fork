@@ -69,3 +69,17 @@ it('veröffentlicht nach Abbruch oder Schreibfehler keinen halbfertigen Stand', 
   expect(await saveIdea(files, root, next, request, html, current)).toEqual({ reason: 'storage' })
   expect(await ideaHistory(files, root)).toEqual({ versions: [] })
 })
+
+it('räumt bei Widerruf zwischen Seite und Metadaten nur die selbst geschriebene Seite auf', async () => {
+  const files = { ...environmentFiles }
+  let allowed = true
+  const create = files.createExclusive
+  vi.spyOn(files, 'createExclusive').mockImplementationOnce(async (...args) => {
+    const result = await create(...args)
+    allowed = false
+    return result
+  })
+  expect(await saveIdea(files, root, first, request, html, () => allowed)).toEqual({ reason: 'cancelled' })
+  expect(await ideaHistory(files, root)).toEqual({ versions: [] })
+  expect(await previousIdea(files, root, update)).toEqual({ reason: 'missing' })
+})
