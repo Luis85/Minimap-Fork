@@ -8,6 +8,9 @@ const reviewDate = v.pipe(
   v.check((date) => Number.isFinite(Date.parse(date)) && new Date(date).toISOString().startsWith(date))
 )
 
+// Die Schlüsselwörter im Ticketformat sind unabhängig von der Sprache der Oberfläche.
+export const verdictWords = { accept: 'abnehmen', return: 'zurückgeben' } as const
+
 export interface ReviewVerdict {
   date: string
   verdict: 'accept' | 'return'

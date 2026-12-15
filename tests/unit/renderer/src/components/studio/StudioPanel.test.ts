@@ -76,7 +76,8 @@ describe('Reiter „Studio“ (design-studio/08, Q17)', () => {
 
   it('spricht Englisch mit denselben Schlüsseln', async () => {
     const { wrapper } = await panel('en')
-    expect(wrapper.text()).toContain('Prototypes')
+    // „Prototypes“ benennt die Liste; die Kopfzeile „Studio“ trägt die Seitenleiste (app-rahmen/66).
+    expect(wrapper.get('ul.side-items').attributes('aria-label')).toBe('Prototypes')
     expect(wrapper.text()).toContain('2 open')
     expect(wrapper.text()).toContain('Not set up (1)')
   })

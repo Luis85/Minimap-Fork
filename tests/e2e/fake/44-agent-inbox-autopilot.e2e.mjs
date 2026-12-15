@@ -3,7 +3,7 @@ import { mkdir, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { e2eRoot, expect, find, inPage, test, waitUntil } from '../support/harness.mjs'
 import { nordlicht } from './support/nordlicht.mjs'
-import { project } from './support/shared.mjs'
+import { backToGrid, project } from './support/shared.mjs'
 
 const sessionId = '13a70caf-0000-4000-8000-000000000415'
 const attachId = sessionId.slice(0, 8)
@@ -147,7 +147,7 @@ nordlicht(({ openProject }) => {
           timeoutMsg: 'Der freie Orchestrator hielt nicht an.'
         }
       )
-      await find('button.view-row*=Alle Sessions').click()
+      await backToGrid()
       const attention = find('button*=' + title, find('.inbox-attention-links'))
       await expect(attention).toBeVisible()
       await attention.click()

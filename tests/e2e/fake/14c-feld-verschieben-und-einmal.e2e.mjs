@@ -14,7 +14,16 @@ import {
   waitUntil,
   e2eRoot
 } from '../support/harness.mjs'
-import { project, goTo, sidebarTab, treeRow, menuOf, chooseInEntryMenu, restoreMenus } from './support/shared.mjs'
+import {
+  project,
+  goTo,
+  ribbonArea,
+  sidebarTab,
+  treeRow,
+  menuOf,
+  chooseInEntryMenu,
+  restoreMenus
+} from './support/shared.mjs'
 import { nordlicht } from './support/nordlicht.mjs'
 import { openInWorkspace } from './support/workspace-fields.mjs'
 
@@ -392,8 +401,8 @@ nordlicht(({ openProject }) => {
         await fileRow('README.md').click()
         await expect(find('.item-detail .file-preview h1')).toContainText('README', innerText)
         await expect(fields()).toHaveCount(2)
-        await sidebarTab('sessions').click()
-        await find('button*=Workspace').click()
+        // „Gehe zu → Workspace“ wählt den Bereich und stellt die Anordnung wieder her (app-rahmen/65).
+        await goTo('workspace')
         await sidebarTab('explorer').click()
         await expect(find('section.field:nth-of-type(2) .file-preview h1')).toContainText(second, innerText)
 
@@ -454,8 +463,11 @@ nordlicht(({ openProject }) => {
         await inField.click()
         await expect(find('.item-detail .pane')).toBeVisible()
         await expect(fields()).toHaveCount(2)
-        await find('button*=Workspace').click()
+        await ribbonArea('workspace').click()
         await expect(fields().nth(1)).toHaveClass(/\bactive\b/)
+        // Der Bereich Workspace hat (bis app-rahmen/70) keinen Baum: zurück zu Sessions, die Anordnung bleibt.
+        await sidebarTab('sessions').click()
+        await expect(fields()).toHaveCount(2)
 
         // Die Session aus dem fremden Terminal an den äußeren Rand: eine neue Zeile über die ganze Breite.
         const reading = treeRow(sessionTitles.active)

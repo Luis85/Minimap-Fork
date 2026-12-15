@@ -330,7 +330,7 @@ describe('EnvironmentView: Schublade und Fokus im Arbeitsbereich (app-rahmen/51)
   })
 })
 
-it('der Workspace-Eintrag zählt die behaltenen Felder und stellt dieselbe Anordnung wieder her', async () => {
+it('Workspace im Ribbon stellt dieselbe Anordnung wieder her (app-rahmen/65)', async () => {
   const { wrapper } = await view(true)
   const main = useViewStore()
   await main.open({ kind: 'file', path: 'a.md' })
@@ -343,15 +343,17 @@ it('der Workspace-Eintrag zählt die behaltenen Felder und stellt dieselbe Anord
   await flushPromises()
   expect(main.maximized).toBeUndefined()
   expect(wrapper.get('.item-detail .field').element).toBe(pane)
-  const row = wrapper.get('.views .view-row')
-  expect(row.get('.name').text()).toBe('Workspace')
-  expect(row.get('.count').text()).toBe('2')
+  const row = wrapper.get('#ribbon-workspace')
+  expect(row.attributes('aria-label')).toBe('Workspace')
+  // Ohne gemerkten Bereich ist Workspace schon gewählt: Ein anderer Bereich zuerst, sonst klappte der Klick die Leiste ein.
+  await wrapper.get('#ribbon-explorer').trigger('click')
+  await flushPromises()
   await row.trigger('click')
   await flushPromises()
   expect(main.view.kind).toBe('open')
   expect(main.arrangement).toBe(workspace)
   expect(wrapper.get(`[data-pane="${main.activePane}"]`).element).toBe(pane)
-  expect(row.attributes('aria-current')).toBe('page')
+  expect(row.attributes('aria-current')).toBe('true')
 })
 
 it('öffnet den Workspace-Umschalter aus einem Feld vor dessen Tastaturbehandlung', async () => {

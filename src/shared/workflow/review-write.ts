@@ -1,5 +1,5 @@
 import * as v from 'valibot'
-import type { ReviewVerdict } from './review-verdict'
+import { verdictWords, type ReviewVerdict } from './review-verdict'
 import type { ChangeFacts } from './apply-change'
 import type { Language } from '../i18n'
 import { messagesFor } from '../i18n'
@@ -58,7 +58,7 @@ interface Context {
   facts: ChangeFacts
 }
 function addRecommendation(text: string, { date, verdict, reason }: ReviewVerdict) {
-  const label = verdict === 'accept' ? 'abnehmen' : 'zurückgeben'
+  const label = verdictWords[verdict]
   const result = appendComment(text, date + ', Review: ' + label + ' — ' + reason)
   return limited(result)
 }

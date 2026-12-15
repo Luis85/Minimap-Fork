@@ -2,7 +2,7 @@ import * as v from 'valibot'
 import { contract } from '../../src/shared/contract'
 import { storedLayout } from '../../src/shared/contract/stored-layout'
 import { conversation } from '../../src/shared/contract/native'
-import { settingDefaults } from '../../src/shared/settings'
+import { sampleSettings } from './sample-settings'
 import type { FakeTransport } from '../support/fake-transport'
 
 /** Eine App-Daten-Ablage im Testfenster überlebt den Neuaufbau der Seite. */
@@ -150,7 +150,7 @@ export function mixedSessions(fake: FakeTransport, sent?: () => void) {
     path === names.path && approved?.[0] === 'npm ci' ? { ok: true } : { ok: false, reason: 'unknown' }
   )
   answer(settings.all, () => ({
-    ...settingDefaults(),
+    ...sampleSettings(),
     preferredSessionKind: sessionStorage.getItem('kind') === 'native' ? 'native' : 'terminal'
   }))
   answer(settings.set, (change) => {

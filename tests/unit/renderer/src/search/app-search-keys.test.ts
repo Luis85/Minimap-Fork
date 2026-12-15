@@ -81,7 +81,7 @@ describe('Tasten der Suche (suche/02, Q6)', () => {
   })
 })
 
-describe('`/` im Reiter „Work“ (suche/07, Q27)', () => {
+describe('`/` im Bereich Sessions der Seitenleiste (suche/07, Q27)', () => {
   const press = (key: string, fields: Partial<AppSearchKeyPress> = {}) => ({
     key,
     altKey: false,

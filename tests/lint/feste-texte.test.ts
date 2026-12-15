@@ -25,7 +25,7 @@ const allowed: { file: string; text: string; why: string }[] = [
     why: 'Beispieladresse im Feld, kein Satz (design-studio/08)'
   },
   {
-    file: 'src/main/sessions/independent-review.ts',
+    file: 'src/shared/workflow/review-verdict.ts',
     text: 'zurückgeben',
     why: 'Festes Schlüsselwort für das maschinenlesbare Urteil im Ticket (Q14)'
   },

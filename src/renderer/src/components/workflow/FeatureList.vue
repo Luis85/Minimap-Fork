@@ -155,7 +155,7 @@ useKeys({
 </script>
 
 <template>
-  <section class="page features" :class="{ 'epic-page has-back': openCard }" aria-labelledby="features-title">
+  <section class="page features" :class="{ 'epic-page': openCard }" aria-labelledby="features-title">
     <FeatureEpicHeader v-if="openCard" :card="openCard" :configure-title="configureTitle" />
     <FeatureBacklogHeader
       v-else

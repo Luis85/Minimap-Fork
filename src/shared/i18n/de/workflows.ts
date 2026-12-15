@@ -18,5 +18,7 @@ export const workflows = {
   name: 'Name',
   create: 'Entwurf anlegen',
   empty: 'Noch keine Workflows in diesem Projekt.',
+  /** Die Liste der Seitenleiste, wenn die Bibliothek nicht lädt: Zustand als Wort (app-rahmen/71). */
+  loadFailed: 'Laden gescheitert',
   missing: 'Der gewählte Workflow ist in diesem Projekt nicht verfügbar.'
 }

@@ -45,16 +45,10 @@ describe('TitleBar (app-rahmen/28)', () => {
     key('keydown', { key: 'F7', ctrlKey: true })
     expect(useDialogsStore().open).toBeFalsy()
   })
-  it('lässt die Einrichtung ohne installierten Anbieter öffnen und überspringen', async () => {
-    await import('@src/renderer/src/components/dialogs/SessionPreferences.vue')
-    const { wrapper, api } = mountBar({ environment })
-    await wrapper.get('button.provider-settings').trigger('click')
-    await vi.waitFor(() => expect(wrapper.find('button.skip').exists()).toBe(true), { timeout: 5000 })
-    expect(api.native.connection).not.toHaveBeenCalled()
-    await wrapper.get('button.skip').trigger('click')
-    expect(wrapper.find('dialog').exists()).toBe(false)
-    expect(wrapper.get('.sidebar-toggle').attributes('disabled')).toBeUndefined()
-    expect(api.providers.savePreferences).not.toHaveBeenCalled()
+  it('trägt kein Zahnrad für die Anbieter mehr; der Weg dorthin ist die Seite Einstellungen (app-rahmen/76)', () => {
+    const { wrapper } = mountBar({ environment })
+    expect(wrapper.find('button.provider-settings').exists()).toBe(false)
+    expect(wrapper.find('button[aria-label="Anbieter"]').exists()).toBe(false)
   })
   it('Startseite, Laden, Hinweis: nur ☰ und Ziehfläche, ohne die Teile einer Umgebung', () => {
     const { wrapper } = mountBar()

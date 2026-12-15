@@ -19,6 +19,7 @@ import { useViewStore } from '../../stores/view'
 import ArchiveList from '../sessions/ArchiveList.vue'
 import EndedList from '../sessions/EndedList.vue'
 import PageLoading from './PageLoading.vue'
+import SettingsPage from './SettingsPage.vue'
 
 /** Ab wann eine Seite, deren Code noch lädt, den Platzhalter zeigt: Kommt sie früher, blitzt nichts auf. */
 const PAGE_LOADING_DELAY_MS = 300
@@ -68,6 +69,7 @@ const components: Record<PageKind, Component> = {
   inbox: InboxView,
   workflows: WorkflowsView,
   studio: StudioView,
+  settings: SettingsPage,
   features: WorkflowView,
   board: WorkflowView
 }
@@ -81,7 +83,11 @@ const pageProps = computed(() => {
   return page.value === 'studio' ? { hidden: props.hidden } : {}
 })
 
-/** Zeigt sich eine Seite ohne Angaben, auch per Zurück und Vor, bekommt ihre Überschrift den Fokus. */
+/**
+ * Zeigt sich eine Seite ohne Angaben, auch per Zurück und Vor, bekommt ihre Überschrift den
+ * Fokus. Hat die Seite ihn schon selbst gesetzt (Einstellungen mit Sprung zu einer Gruppe,
+ * app-rahmen/75), bleibt er dort.
+ */
 watch(
   () => mainView.page,
   async (kind) => {
@@ -89,6 +95,7 @@ watch(
     await nextTick()
     if (mainView.page !== kind || props.hidden) return
     const root: unknown = current.value?.$el
+    if (root instanceof HTMLElement && root.contains(document.activeElement)) return
     const heading = root instanceof HTMLElement ? root.querySelector<HTMLHeadingElement>('h1') : undefined
     if (heading) {
       heading.tabIndex = -1

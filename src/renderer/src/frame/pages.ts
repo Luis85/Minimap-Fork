@@ -10,7 +10,7 @@
  */
 
 /** Seiten ohne Angaben: Der Name allein ist die Ansicht. */
-const simplePages = ['archive', 'ended', 'inbox', 'studio'] as const
+const simplePages = ['archive', 'ended', 'inbox', 'studio', 'settings'] as const
 export type SimplePage = (typeof simplePages)[number]
 
 /** Alle Hauptseiten einschließlich Board und Workflow-Bibliothek. */

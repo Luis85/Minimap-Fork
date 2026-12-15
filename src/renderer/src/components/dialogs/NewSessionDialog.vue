@@ -21,6 +21,7 @@ import { anyLinkable } from '../../workflow/link-ticket'
 import { useProviderSettingsStore } from '../../stores/provider-settings'
 import { useDialogDirectStart } from '../../composables/use-direct-start'
 import { useSessionTarget } from '../../composables/use-session-target'
+import { useSidebarActions } from '../../composables/use-sidebar-actions'
 import NativeNewWorktree from './NativeNewWorktree.vue'
 import NewAgentOptions from './NewAgentOptions.vue'
 import SessionStartApproval from './SessionStartApproval.vue'
@@ -38,10 +39,11 @@ import { NO_WORKTREE, NEW_WORKTREE } from '../../sessions/worktree-choice'
 const props = defineProps<{ preset?: DialogPreset | undefined }>()
 const emit = defineEmits<{ cancel: []; start: [request: NewSessionRequest, ticket?: SessionLink] }>()
 
-const { kind, key, choices, selected, loaded, native, direct, reload, status, available, offer } = useSessionTarget(
+const { kind, key, choices, selected, loaded, native, direct, status, available, offer } = useSessionTarget(
   props.preset
 )
 const providers = useProviderSettingsStore()
+const sidebar = useSidebarActions()
 const { directPending, directFailed, startDirect } = useDialogDirectStart(() => emit('cancel'))
 const agent = useTemplateRef('agent')
 const folderSearch = useTemplateRef('folderSearch')
@@ -164,6 +166,12 @@ async function startAgent() {
     useNewSessionStore().showAgent(started, agentTicket)
   }
 }
+/** Das Zahnrad bei der Session-Art: schließt wie Abbrechen und springt zur Gruppe Anbieter (Entscheidung 28). */
+function openProviderSettings() {
+  emit('cancel')
+  void sidebar.settings('providers')
+}
+
 function submit(): void {
   if (startBlocked.value) return
   if (direct.value) {
@@ -265,7 +273,7 @@ function keydown(event: KeyboardEvent): void {
         :disabled="busy"
         :key-of="key"
         :status="targetStatus"
-        @reload="reload()"
+        @settings="openProviderSettings"
       />
       <KeepAlive>
         <NewAgentOptions

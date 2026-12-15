@@ -3,7 +3,8 @@ import { nextTick } from 'vue'
 import { mountWithApp } from '@tests/unit/mount'
 import { session } from '@tests/unit/builders'
 import { sids } from '@tests/fakes/session-id'
-import SidebarViews from '@src/renderer/src/components/frame/SidebarViews.vue'
+import AppRibbon from '@src/renderer/src/components/frame/AppRibbon.vue'
+import { useSidebarStore } from '@src/renderer/src/stores/sidebar'
 import SessionTile from '@src/renderer/src/components/sessions/SessionTile.vue'
 import SessionHeader from '@src/renderer/src/components/sessions/SessionHeader.vue'
 import NativeChatIdentity from '@src/renderer/src/components/sessions/NativeChatIdentity.vue'
@@ -18,7 +19,10 @@ afterEach(() => {
 })
 
 it('zählt nur die Prüfliste, lässt „braucht dich“ vor und kehrt nach der letzten Prüfung zur Featurezahl zurück', async () => {
-  const { wrapper } = mountWithApp(SidebarViews)
+  const { wrapper } = mountWithApp(AppRibbon, {
+    props: { environmentPath: '/demo', choose: () => Promise.resolve() }
+  })
+  useSidebarStore().setRibbonExpanded(true)
   mounts.push(wrapper)
   const board = openBoard({
     tickets: [
@@ -28,19 +32,20 @@ it('zählt nur die Prüfliste, lässt „braucht dich“ vor und kehrt nach der 
     ]
   })
   const sessions = useSessionsStore()
-  const backlog = () => wrapper.findAll('.view-row').find((row) => row.text().includes('Feature Backlog'))!
+  const backlog = () => wrapper.get('#ribbon-features')
   await nextTick()
-  expect(backlog().get('.count').text()).toBe('2 zu prüfen')
+  expect(backlog().get('.word').text()).toBe('2 zu prüfen')
+  expect(backlog().attributes('aria-label')).toBe('Feature Backlog, 2 zu prüfen')
   sessions.sessions = [{ ...active, status: 'needs-you' }]
   await nextTick()
-  expect(backlog().get('.count').text()).toBe('1 braucht dich')
-  expect(backlog().attributes('aria-label')).toBe('Feature Backlog: 1 Ticket braucht dich')
+  expect(backlog().get('.word').text()).toBe('1 braucht dich')
+  expect(backlog().attributes('aria-label')).toBe('Feature Backlog, 1 braucht dich')
   sessions.sessions = [{ ...active, status: 'ended', location: 'nowhere' }]
   await nextTick()
-  expect(backlog().get('.count').text()).toBe('2 zu prüfen')
+  expect(backlog().get('.word').text()).toBe('2 zu prüfen')
   board.snapshot = { ...board.snapshot!, tickets: [{ ...waiting, stage: 'build' }] }
   await nextTick()
-  expect(backlog().get('.count').text()).toBe('1')
+  expect(backlog().get('.word').text()).toBe('1 Feature')
   expect(backlog().text()).not.toContain('zu prüfen')
 })
 

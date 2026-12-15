@@ -39,12 +39,16 @@ const workflow = defaultConfig(
   'B'
 )
 
-async function mountDialog(state: AutopilotView, saved: AutopilotConfig = DEFAULT_AUTOPILOT) {
+async function mountDialog(
+  state: AutopilotView,
+  saved: AutopilotConfig = DEFAULT_AUTOPILOT,
+  props: { tab?: 'tickets' | 'settings' } = {}
+) {
   const main = { config: saved }
   const api = createFakeApi()
   api.answer(contract.autopilot.config, () => main.config)
   api.answer(contract.autopilot.saveConfig, (next) => void (main.config = next))
-  const mounted = mountWithApp(AutopilotDialog, { api, attach: true })
+  const mounted = mountWithApp(AutopilotDialog, { api, attach: true, props })
   const board = useWorkflowStateStore()
   board.config = workflow
   board.snapshot = {
@@ -280,5 +284,16 @@ describe('Tastatur', () => {
     await wrapper.get('#autopilot-tab-tickets').trigger('keydown', { key: 'ArrowRight' })
     expect(wrapper.get('#autopilot-tab-settings').attributes('aria-selected')).toBe('true')
     expect(wrapper.get('#autopilot-tab-settings').attributes('tabindex')).toBe('0')
+  })
+})
+
+describe('Reiter beim Öffnen (app-rahmen/75)', () => {
+  it('ohne Angabe auf „Tickets“, von der Seite Einstellungen auf „Einstellungen“', async () => {
+    const plain = await mountDialog(view())
+    expect(plain.wrapper.get('#autopilot-tab-tickets').attributes('aria-selected')).toBe('true')
+    plain.wrapper.unmount()
+    const { wrapper } = await mountDialog(view(), DEFAULT_AUTOPILOT, { tab: 'settings' })
+    expect(wrapper.get('#autopilot-tab-settings').attributes('aria-selected')).toBe('true')
+    expect(document.activeElement?.id).toBe('autopilot-tab-settings')
   })
 })
