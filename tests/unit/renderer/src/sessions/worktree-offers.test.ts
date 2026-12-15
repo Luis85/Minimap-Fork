@@ -212,6 +212,42 @@ describe('Eine Regel für Menü ⋯, Reiter und Kopf der Ansicht (worktree-manag
       ])
     })
 
+    /** Das Menü ⋯: „—“ steht für einen Strich. */
+    const menu = (worktree: Parameters<typeof entriesOf>[0], ticket?: TicketProgress) => {
+      const { entries, offers } = entriesOf(worktree)
+      return splitStep(entries, worktreeStep(worktree, offers, ticket), offers).entries.flatMap(
+        ({ label, separated }) => (separated ? ['—', label] : [label])
+      )
+    }
+
+    it('im Menü ⋯ steht der Schritt zuerst, jeder Abschnitt behält seinen Strich (worktree-management/32)', () => {
+      // „Zusammenführen …“ eröffnete seinen Abschnitt: Der Strich geht auf „Aufräumen“ über.
+      expect(menu(view({ kind: 'ahead', commits: 2 }), 'done')).toEqual([
+        'Zusammenführen …',
+        '—',
+        ...open,
+        '—',
+        'Pfad kopieren',
+        '—',
+        'Aufräumen',
+        'Worktree entfernen …'
+      ])
+      expect(menu(merged())).toEqual(['Aufräumen', '—', ...open, '—', 'Pfad kopieren', '—', 'Zusammenführen …'])
+      expect(menu({ ...view({ kind: 'clean' }), unprepared: true })[0]).toBe('Vorbereiten')
+    })
+
+    it('ohne Schritt bleibt das Menü ⋯, wie das Register es nennt', () => {
+      expect(menu(view({ kind: 'ahead', commits: 2 }), 'open')).toEqual([
+        ...open,
+        '—',
+        'Pfad kopieren',
+        '—',
+        'Zusammenführen …',
+        'Aufräumen',
+        'Worktree entfernen …'
+      ])
+    })
+
     it('gesperrt steht nur da, was ein Wort dazu hat', () => {
       expect(head(merged(), undefined, [working])).toEqual(['Aufräumen · 1 Session läuft', ...open, 'Pfad kopieren'])
       expect(head(merged('feature-x'), undefined, [], 1)).toEqual([

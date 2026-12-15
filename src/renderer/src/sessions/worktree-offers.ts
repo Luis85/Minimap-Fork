@@ -72,12 +72,30 @@ export function worktreeMenuState(
 
 /** Die Einträge eines Worktrees, aufgeteilt in den einen Schritt und alles andere. */
 export interface WorktreeActions {
-  /** Alle Einträge wie im Menü ⋯, auch der Schritt. */
+  /** Alle Einträge in der Folge des Menüs ⋯: der Schritt zuerst, dann die des Registers. */
   entries: MenuEntry<WorktreeMenuCommandId>[]
   /** Der Schritt mit seinem Namen, gesperrt mit dem Wort, warum; fehlt er, ist nichts hervorgehoben (Q45). */
   step: MenuEntry<WorktreeMenuCommandId> | undefined
   /** Die Werkzeuge neben dem Schritt: alles andere, was geht oder mit einem Wort gesperrt ist. */
   tools: MenuEntry<WorktreeMenuCommandId>[]
+}
+
+/**
+ * Der Schritt als erster Eintrag (worktree-management/32), darunter ein Strich und
+ * der Rest wie im Register. Der Strich vor dem Schritt geht auf den Eintrag über,
+ * der ihm folgte; sonst verlöre dessen Abschnitt seinen.
+ */
+function stepFirst(
+  entries: MenuEntry<WorktreeMenuCommandId>[],
+  step: MenuEntry<WorktreeMenuCommandId> | undefined
+): MenuEntry<WorktreeMenuCommandId>[] {
+  if (!step) return entries
+  const at = entries.indexOf(step)
+  const rest = entries.toSpliced(at, 1).map((entry, index) => {
+    const inherited = index === at && step.separated
+    return { ...entry, separated: index === 0 || entry.separated || inherited }
+  })
+  return [{ ...step, separated: false }, ...rest]
 }
 
 /**
@@ -90,9 +108,10 @@ export function splitStep(
   step: WorktreeStep | undefined,
   offers: WorktreeOffers
 ): WorktreeActions {
+  const first = entries.find(({ id }) => id === step?.id)
   return {
-    entries,
-    step: entries.find(({ id }) => id === step?.id),
+    entries: stepFirst(entries, first),
+    step: first,
     tools: entries.filter(({ id, enabled }) => id !== step?.id && (enabled || heldOf(id, offers) !== ''))
   }
 }

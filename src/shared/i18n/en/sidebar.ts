@@ -68,7 +68,6 @@ export const sidebar: SidebarMessages = {
     more: (count) => `+${count}`,
     moreLabel: (count) => (count === 1 ? '1 more session' : `${count} more sessions`),
     actions: (name) => `Actions for ${name}`,
-    cleanUp: 'Clean up',
     held: {
       sessions: (count) => (count === 1 ? '1 session running' : `${count} sessions running`),
       terminals: (count) => (count === 1 ? '1 terminal open' : `${count} terminals open`)

@@ -10,14 +10,12 @@
  * ebenso Rechtsklick (Q30).
  */
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
-import { worktreeName, type WorktreeView } from '../../../../shared/git/worktrees'
+import { worktreeName } from '../../../../shared/git/worktrees'
 import type { Session } from '../../../../shared/session'
 import { useMessages } from '../../composables/use-i18n'
 import { toMenuItems, type MenuItem } from '../../menus/menu-items'
 import { sessionsIn, worktreeSections } from '../../sessions/worktree-list'
 import { useWorktreeActions } from '../../composables/use-worktree-actions'
-import { useWorktreeOffers } from '../../composables/use-worktree-offers'
-import { heldOf } from '../../sessions/worktree-offers'
 import { focusNextEntry } from '../../menus/roving-focus'
 import { useGitBranchStore } from '../../stores/git-branch'
 import { useSessionsStore } from '../../stores/sessions'
@@ -41,7 +39,6 @@ const sessions = useSessionsStore()
 const workflow = useWorkflowStateStore()
 const gitBranch = useGitBranchStore()
 const view = useViewStore()
-const offersOf = useWorktreeOffers()
 const { actionsOf, runsOf } = useWorktreeActions()
 const list = useTemplateRef('list')
 
@@ -142,20 +139,14 @@ const menuWorktree = computed(() => store.worktrees.find(({ path }) => path === 
 const menuLabel = computed(() =>
   menuWorktree.value ? t.value.sidebar.worktreeList.actions(worktreeName(menuWorktree.value.path)) : ''
 )
-/** Gesperrt mit dem Wort, warum; neben der Basis statt „Aufräumen“ „Worktree entfernen …“ (worktree-management/18). */
+/** Der Schritt zuerst (worktree-management/32); Gesperrtes mit dem Wort, warum (worktree-management/18). */
 const menuItems = computed<MenuItem[]>(() => {
   const worktree = menuWorktree.value
   if (!worktree) return []
   return toMenuItems(actionsOf(worktree).entries, runsOf(worktree.path))
 })
-
-/** Was an jedem Worktree geht, einmal je Änderung, nicht je Zeile und Frage. */
-const rowOffers = computed(() => new Map(store.worktrees.map((worktree) => [worktree.path, offersOf(worktree)])))
-const rowOffersOf = (worktree: WorktreeView) => rowOffers.value.get(worktree.path) ?? offersOf(worktree)
-const offerCleanUp = (worktree: WorktreeView): boolean =>
-  store.offers.cleanUp && rowOffersOf(worktree).cleanUp === 'offered'
-/** Gesperrtes „Aufräumen“ sagt, warum (worktree-management/18); leer, wenn es nicht gesperrt ist. */
-const cleanUpHeld = (worktree: WorktreeView): string => heldOf('worktree-clean-up', rowOffersOf(worktree))
+/** Der Schritt je Zeile, einmal je Änderung und nicht bei jedem Wechsel des Fokus. */
+const steps = computed(() => new Map(store.worktrees.map((worktree) => [worktree.path, actionsOf(worktree).step])))
 
 // Der Branch des Hauptordners kommt vom selben Beobachter wie in der Statusleiste.
 let releaseBranch: (() => void) | undefined
@@ -193,13 +184,11 @@ defineExpose({ focusList })
               :feature-title="featureTitle"
               :active="activeKey === worktree.path"
               :current="currentKey === worktree.path"
-              :offer-clean-up="offerCleanUp(worktree)"
-              :clean-up-held="cleanUpHeld(worktree)"
+              :step="steps.get(worktree.path)"
               :ticket="workflow.ticketProgressOf(worktree.owner)"
               @open="open(worktree.path)"
               @open-session="emit('open-session', $event)"
               @menu="(x, y, opener) => showMenu(worktree.path, x, y, opener)"
-              @clean-up="store.cleanUp(worktree.path)"
             />
           </ul>
         </template>
