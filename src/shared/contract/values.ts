@@ -5,6 +5,7 @@
 import * as v from 'valibot'
 import { sessionIdSchema } from '../brands'
 import { failureSchema, type Failure } from '../failure'
+import { FULL_HASH } from '../git/history'
 import { MAX_PANE_ID, PANE_ID } from '../pane'
 import { FILE_REASONS } from '../file-problem'
 import type { TerminalSize } from '../terminal'
@@ -82,8 +83,8 @@ export const filledPath = v.pipe(v.string(), v.nonEmpty(), v.maxLength(MAX_PATH)
  */
 export const entry = v.pipe(path, v.brand('EntryPath'))
 
-/** Ein voller Hash, wie `git log` ihn nennt (SHA-1 oder SHA-256). */
-export const fullHash = v.pipe(v.string(), v.regex(/^[0-9a-f]{40}(?:[0-9a-f]{24})?$/))
+/** Ein voller Hash (`isFullHash`), als Muster, damit er auch im Manifest des Vertrags steht. */
+export const fullHash = v.pipe(v.string(), v.regex(FULL_HASH))
 
 /** Ein Eintrag, der nicht leer sein darf. */
 export const filledEntry = v.pipe(filledPath, v.brand('EntryPath'))
