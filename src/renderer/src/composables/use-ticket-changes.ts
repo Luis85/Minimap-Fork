@@ -136,3 +136,4 @@ export function useTicketChanges(ticket: () => Ticket | undefined) {
   const progress = computed(() => review.progress)
   return reactive({ ...state, review, progress })
 }
+export type TicketChanges = ReturnType<typeof useTicketChanges>

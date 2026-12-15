@@ -151,6 +151,8 @@ nordlicht(({ openProject }) => {
       const task = () => find('textarea.rework-task')
       const submit = () => find('button.confirm-decision')
       const open = async (title) => {
+        // Das Ergebnis ist schon sichtbar, während der Dialog die übergebenen Notizen neu einliest.
+        await expect(task()).not.toBeAttached()
         await showFeatures()
         await find('button.review-row*=' + title).click()
         await find('button.return-ticket').click()
