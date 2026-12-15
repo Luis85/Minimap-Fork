@@ -11,8 +11,14 @@ import type { GitAnswer } from './git-availability'
 /** So viele Commits liest `git log` höchstens; wie viele es insgesamt sind, sagt `rev-list --count`. */
 export const MAX_DETAIL_COMMITS = 100
 
-/** So viele committete Dateien gehen höchstens an die Seite; die Zahl aller kommt mit. */
-export const MAX_DETAIL_FILES = 500
+/**
+ * So viele committete Dateien gehen höchstens an die Seite; die Zahl aller kommt mit.
+ * So viel, dass der Filter der Ansicht (Q54) praktisch jede findet; gezeigt werden sie in Teilen.
+ */
+export const MAX_DETAIL_FILES = 5000
+
+/** Dasselbe für einen einzelnen Commit: ohne Filter, und viele davon bleiben im Speicher. */
+export const MAX_COMMIT_FILES = 500
 
 /** Ein Commit des Branches, den die Basis nicht hat. `time` in Millisekunden. */
 export interface BranchCommit {
@@ -70,7 +76,7 @@ export interface WorktreeDetails {
 /**
  * Was ein aufgeklappter Commit der Liste zeigt (worktree-management/34): der Rest
  * der Nachricht ohne die erste Zeile und seine Dateien gegen den ersten Elter,
- * höchstens `MAX_DETAIL_FILES`; `fileCount` zählt alle.
+ * höchstens `MAX_COMMIT_FILES`; `fileCount` zählt alle.
  */
 export interface WorktreeCommit {
   body: string

@@ -124,14 +124,14 @@ describe('Diff und Filter der Dateien (worktree-management/30)', () => {
 describe('Lange Listen', () => {
   const list = Array.from({ length: 30 }, (_, index) => index)
 
-  it('zeigen zuerst einen Teil, aufgeklappt alle gelesenen', () => {
-    expect(cappedList(list, { total: 30, cap: 20, expanded: false })).toMatchObject({ more: 10, beyond: 0 })
-    expect(cappedList(list, { total: 30, cap: 20, expanded: true })).toMatchObject({ more: 0, beyond: 0 })
+  it('zeigen zuerst einen Teil, dann mehr', () => {
+    expect(cappedList(list, { total: 30, limit: 20 })).toMatchObject({ more: 10, beyond: 0 })
+    expect(cappedList(list, { total: 30, limit: 520 })).toMatchObject({ more: 0, beyond: 0 })
   })
 
   it('nennen, was über der Grenze des Hauptprozesses liegt, erst nach dem Aufklappen', () => {
-    expect(cappedList(list, { total: 130, cap: 20, expanded: false })).toMatchObject({ more: 10, beyond: 0 })
-    expect(cappedList(list, { total: 130, cap: 20, expanded: true })).toMatchObject({ more: 0, beyond: 100 })
+    expect(cappedList(list, { total: 130, limit: 20 })).toMatchObject({ more: 10, beyond: 0 })
+    expect(cappedList(list, { total: 130, limit: 30 })).toMatchObject({ more: 0, beyond: 100 })
   })
 })
 

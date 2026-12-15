@@ -187,6 +187,24 @@ describe('Ansicht eines Worktrees: was passiert ist (worktree-management/16)', (
     expect(files!.get('.count').text()).toBe('25')
   })
 
+  it('sehr lange Listen wachsen je Klick um 500 Zeilen, der Filter sucht in allen (Q54)', async () => {
+    const many = Array.from({ length: 1200 }, (_, index) => ({
+      path: `f${index}.txt`,
+      from: null,
+      change: 'added' as const,
+      added: 1,
+      deleted: 0
+    }))
+    const { wrapper } = await open(() => details({ files: many, fileCount: 1200 }))
+    const files = wrapper.findAll('.worktree-files')[0]!
+    const state = () => [files.findAll('.file-row').length, files.get('.more').text()]
+    expect(state()).toEqual([20, 'und 1180 weitere'])
+    await files.get('button.more').trigger('click')
+    expect(state()).toEqual([520, 'und 680 weitere'])
+    await files.get('input.search').setValue('f1199')
+    expect(files.get('.count').text()).toBe('1 von 1200')
+  })
+
   it('lange Listen zeigen „und n weitere“, ein Klick klappt sie auf', async () => {
     const many = Array.from({ length: 25 }, (_, index) => ({
       path: `f${index}.txt`,

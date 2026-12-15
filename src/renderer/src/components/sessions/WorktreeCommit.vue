@@ -30,7 +30,7 @@ const words = computed(() => t.value.environment.worktree.details)
 const commits = useWorktreeCommitsStore()
 const bodyId = useId()
 const root = useTemplateRef('root')
-const expanded = ref(false)
+const limit = ref(SHOWN_FILES)
 
 const open = computed(() => commits.opened.has(props.commit.hash))
 const read = computed(() => (open.value ? commits.reads.get(props.commit.hash) : undefined))
@@ -44,7 +44,7 @@ useReturnFocus({
   hidden: () => props.hidden,
   owns: ({ worktree, comparison }) => worktree === props.place.worktree && commitOf(comparison) === props.commit.hash,
   rows: () => rows.value,
-  expanded,
+  limit,
   fallback: (element) => [
     element.querySelector<HTMLElement>('.commit-row'),
     element.closest('section')?.querySelector<HTMLElement>('.section-toggle')
@@ -75,13 +75,7 @@ useReturnFocus({
       <template v-else-if="content">
         <p v-if="content.body" class="commit-message">{{ content.body }}</p>
         <p v-if="!rows.length" class="empty">{{ words.noChanges }}</p>
-        <WorktreeCappedList
-          v-else
-          v-model:expanded="expanded"
-          :items="rows"
-          :total="content.fileCount"
-          :cap="SHOWN_FILES"
-        >
+        <WorktreeCappedList v-else v-model:limit="limit" :items="rows" :total="content.fileCount">
           <template #item="{ item: row }">
             <WorktreeFileRow :row="row" @open="emit('open', row)" @diff="emit('diff', row)" />
           </template>

@@ -21,6 +21,9 @@ export const SHOWN_COMMITS = 10
 /** So viele Dateien zeigt eine Liste zuerst. */
 export const SHOWN_FILES = 20
 
+/** Um so viele Zeilen wächst eine Liste mit „und n weitere“: Tausende auf einmal hielten die Seite auf. */
+export const MORE_ROWS = 500
+
 /** Ein Commit kurz, wie `git log --oneline` ihn meist zeigt. */
 export const shortHash = (hash: string): string => hash.slice(0, 8)
 
@@ -147,15 +150,14 @@ export function filteredRows(rows: readonly FileRow[], query: string): readonly 
 }
 
 /**
- * Der Teil einer Liste, den die Ansicht zeigt: zuerst `cap`, aufgeklappt alle
- * gelesenen. `more`: wie viele hinter dem Knopf „und n weitere“ warten;
+ * Der Teil einer Liste, den die Ansicht zeigt: die ersten `limit`. `more`: wie viele hinter dem Knopf „und n weitere“ warten;
  * `beyond`: wie viele es gibt, die nicht gelesen sind (über der Grenze des Hauptprozesses).
  */
 export function cappedList<T>(
   list: readonly T[],
-  { total, cap, expanded }: { total: number; cap: number; expanded: boolean }
+  { total, limit }: { total: number; limit: number }
 ): { shown: readonly T[]; more: number; beyond: number } {
-  const shown = expanded ? list : list.slice(0, cap)
+  const shown = list.slice(0, limit)
   const beyond = Math.max(0, total - list.length)
   return { shown, more: list.length - shown.length, beyond: shown.length === list.length ? beyond : 0 }
 }

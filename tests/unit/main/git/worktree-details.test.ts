@@ -111,8 +111,8 @@ describe('worktreeDetails: was im Worktree passiert ist', () => {
     })
   })
 
-  it('kappt die Dateien und zählt alle', async () => {
-    const many = Array.from({ length: 501 }, (_, index) => `f${index}.txt`)
+  it('gibt bis zu 5000 Dateien an die Seite, damit der Filter sie findet, und zählt alle (Q54)', async () => {
+    const many = Array.from({ length: 5001 }, (_, index) => `f${index}.txt`)
     const stdout =
       many.map((path) => `:000000 100644 0000000 1111111 A\0${path}\0`).join('') +
       many.map((path) => `1\t0\t${path}\0`).join('')
@@ -122,8 +122,8 @@ describe('worktreeDetails: was im Worktree passiert ist', () => {
       sourcesOf(gitWith({ changedFiles: gitOutput(stdout) })),
       memoryOf()
     )
-    expect(result).toMatchObject({ ok: true, fileCount: 501 })
-    expect(result.ok && result.files?.length).toBe(500)
+    expect(result).toMatchObject({ ok: true, fileCount: 5001 })
+    expect(result.ok && result.files?.length).toBe(5000)
   })
 
   it('unbekannter Worktree: `unknown`; Git sagt nichts Lesbares: `git`', async () => {

@@ -8,7 +8,7 @@
 import { commitBodyOf } from '../../shared/git/commit-details'
 import {
   changedFilesOf,
-  MAX_DETAIL_FILES,
+  MAX_COMMIT_FILES,
   type BranchCommit,
   type WorktreeCommit,
   type WorktreeCommitReason
@@ -47,7 +47,7 @@ export function createWorktreeCommits(cli: Pick<GitCli, 'branchCommitMessage' | 
     const body = commitBodyOf(message)
     const files = changedFilesOf(diff)
     if (body === undefined || !files) return undefined
-    return { body, files: files.slice(0, MAX_DETAIL_FILES), fileCount: files.length }
+    return { body, files: files.slice(0, MAX_COMMIT_FILES), fileCount: files.length }
   }
 
   return {

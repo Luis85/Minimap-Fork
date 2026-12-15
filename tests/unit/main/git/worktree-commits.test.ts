@@ -4,7 +4,7 @@ import lineTable from '@fixtures/git/diff-lines.json'
 import { createWorktreeReads } from '@src/main/git/worktree-reads'
 import { MAX_KEPT_COMMITS, MAX_KEPT_LISTS } from '@src/main/git/worktree-commits'
 import type { GitRun } from '@src/main/ports/git-cli'
-import { MAX_DETAIL_FILES } from '@src/shared/git/worktree-details'
+import { MAX_COMMIT_FILES } from '@src/shared/git/worktree-details'
 import { fakeGitCli, gitOutput } from '../../../fakes/git-cli'
 import { fakeWorktreeFiles } from '../../../fakes/worktree-files'
 
@@ -93,7 +93,7 @@ describe('Inhalt eines Commits aus der Liste der Ansicht', () => {
   })
 
   it('nennt höchstens so viele Dateien wie die Ansicht und zählt alle', async () => {
-    const names = Array.from({ length: MAX_DETAIL_FILES + 1 }, (_, index) => `f${index}`)
+    const names = Array.from({ length: MAX_COMMIT_FILES + 1 }, (_, index) => `f${index}`)
     const { details, commitContent, diffIn } = setup(undefined, {
       branchCommitFiles: gitOutput(
         names.map((name) => `:000000 100644 0000000 6772730 A\0${name}\0`).join('') +
@@ -102,9 +102,9 @@ describe('Inhalt eines Commits aus der Liste der Ansicht', () => {
     })
     await details('/repo', KARTE)
     const read = await commitContent('/repo', KARTE, HASH)
-    expect(read.ok && [read.files.length, read.fileCount]).toEqual([MAX_DETAIL_FILES, MAX_DETAIL_FILES + 1])
-    expect(await diffIn(names[MAX_DETAIL_FILES - 1]!)).toMatchObject({ ok: true })
-    expect(await diffIn(names[MAX_DETAIL_FILES]!)).toEqual(unlisted)
+    expect(read.ok && [read.files.length, read.fileCount]).toEqual([MAX_COMMIT_FILES, MAX_COMMIT_FILES + 1])
+    expect(await diffIn(names[MAX_COMMIT_FILES - 1]!)).toMatchObject({ ok: true })
+    expect(await diffIn(names[MAX_COMMIT_FILES]!)).toEqual(unlisted)
   })
 
   it.each(['branchCommitMessage', 'branchCommitFiles'] as const)(

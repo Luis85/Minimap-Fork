@@ -30,7 +30,7 @@ const t = useMessages()
 const words = computed(() => t.value.environment.worktree.details)
 const files = useWorktreeFilesStore()
 const root = useTemplateRef<ComponentPublicInstance>('root')
-const expanded = ref(false)
+const limit = ref(SHOWN_FILES)
 
 const filtering = computed(() => files.filters[props.section].trim() !== '')
 const shown = computed(() => props.rows && filteredRows(props.rows, files.filters[props.section]))
@@ -48,7 +48,7 @@ useReturnFocus({
   hidden: () => props.hidden,
   owns: (target) => !!props.rows?.some(({ diff }) => diff && sameWorktreeDiff(diff, target)),
   rows: () => shown.value ?? [],
-  expanded,
+  limit,
   fallback: (element) => [element.querySelector<HTMLElement>('.section-toggle')]
 })
 </script>
@@ -56,14 +56,13 @@ useReturnFocus({
 <template>
   <WorktreeListSection
     ref="root"
-    v-model:expanded="expanded"
+    v-model:limit="limit"
     class="worktree-files"
     :section="section"
     :heading="heading"
     :items="shown"
     :total="filtering ? (shown?.length ?? 0) : total"
     :unfiltered="total"
-    :cap="SHOWN_FILES"
     :empty="filtering ? words.noMatches : words.noChanges"
   >
     <template v-if="filtering && shown" #count>{{ words.matches(shown.length, total) }}</template>
