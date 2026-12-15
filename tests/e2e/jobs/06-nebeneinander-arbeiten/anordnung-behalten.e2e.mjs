@@ -5,7 +5,16 @@ import { join } from 'node:path'
 import { projectName } from '../../fixtures/fixtures.mjs'
 import { Key, byRole, expect, exists, find, findAll, inPage, keys, pointer, test } from '../../support/harness.mjs'
 import { host } from '../../support/driver.mjs'
-import { backToGrid, chooseInEntryMenu, goTo, menuOf, project, restoreMenus } from '../../support/shared.mjs'
+import {
+  backToGrid,
+  chooseInEntryMenu,
+  goTo,
+  menuOf,
+  project,
+  restoreMenus,
+  ribbonArea,
+  sidebarTab
+} from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import {
   activeField,
@@ -47,7 +56,7 @@ nordlicht(({ openProject, restartAndOpenProject }) => {
 
       await test.step('Umgebung Nordlicht öffnen, README.md anklicken', async () => {
         await openProject()
-        await byRole('tab', 'Dateien').click()
+        await sidebarTab('explorer').click()
         await fileRow('README.md').click()
         await expect(fields()).toHaveCount(1)
       })
@@ -154,8 +163,8 @@ nordlicht(({ openProject, restartAndOpenProject }) => {
         await expect(editorIn(fields().nth(1))).toHaveValue('notiz')
       })
 
-      await test.step('Reiter „Work“, Seitenleiste 80 px breiter ziehen', async () => {
-        await byRole('tab', 'Work').click()
+      await test.step('Bereich „Dateien“ im Ribbon, Seitenleiste 80 px breiter ziehen', async () => {
+        await sidebarTab('explorer').click()
         widthBefore = Number(await sidebarSeparator().getAttribute('aria-valuenow'))
         await pointer.moveTo(sidebarSeparator())
         await pointer.down()
@@ -184,8 +193,8 @@ nordlicht(({ openProject, restartAndOpenProject }) => {
         await expect(openWorkspace()).toBeVisible()
       })
 
-      await test.step('Reiter „Work“ ist gewählt, die Seitenleiste hat die neue Breite', async () => {
-        await expect(byRole('tab', 'Work')).toHaveAttribute('aria-selected', 'true')
+      await test.step('Bereich „Dateien“ ist gewählt, die Seitenleiste hat die neue Breite', async () => {
+        await expect(ribbonArea('explorer')).toHaveAttribute('aria-current', 'true')
         await expect(sidebarSeparator()).toHaveAttribute('aria-valuenow', String(widthBefore + 80))
       })
 

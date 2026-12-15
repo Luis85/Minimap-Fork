@@ -1,7 +1,7 @@
 // Job 06 „Nebeneinander arbeiten“, Use Case 3 (job.md). Die Session hängt am nachgebauten `claude attach`
 // (tests/e2e/fixtures/terminal-fixture.cjs); Menü und Kontextmenü kommen über den Hauptprozess (`host.*`).
 import { Key, byRole, expect, find, inPage, keys, releaseInput, test } from '../../support/harness.mjs'
-import { chooseInEntryMenu, goTo, liveText, menuOf, restoreMenus } from '../../support/shared.mjs'
+import { chooseInEntryMenu, goTo, liveText, menuOf, restoreMenus, sidebarTab } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import {
   useStartState,
@@ -39,7 +39,7 @@ nordlicht(({ openProject }) => {
       await test.step('Umgebung Nordlicht öffnen, Kachel „Startseite entwerfen“ öffnen', async () => {
         await runInBackground({ first: attachId })
         await openProject()
-        await byRole('tab', 'Dateien').click()
+        await sidebarTab('explorer').click()
         await attachStarted(attachId)
         await openTile(sessions.first.title).click()
         await expect(terminalInput()).toBeAttached()

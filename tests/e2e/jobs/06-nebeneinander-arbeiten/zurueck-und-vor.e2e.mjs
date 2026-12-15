@@ -3,7 +3,7 @@
 import { readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { byRole, expect, find, inPage, keys, test } from '../../support/harness.mjs'
-import { chooseInEntryMenu, goTo, menuOf, project, restoreMenus } from '../../support/shared.mjs'
+import { chooseInEntryMenu, goTo, menuOf, project, restoreMenus, sidebarTab } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import {
   askDialog,
@@ -50,7 +50,7 @@ nordlicht(({ openProject }) => {
 
       await test.step('Umgebung Nordlicht öffnen, README.md anklicken', async () => {
         await openProject()
-        await byRole('tab', 'Dateien').click()
+        await sidebarTab('explorer').click()
         await fileRow('README.md').click()
         await expect.poll(shownFiles).toEqual(['README.md'])
       })
@@ -136,7 +136,7 @@ nordlicht(({ openProject }) => {
       await test.step('Umgebung Nordlicht öffnen, README.md anklicken', async () => {
         await writeFile(join(project, gone), 'weg')
         await openProject()
-        await byRole('tab', 'Dateien').click()
+        await sidebarTab('explorer').click()
         await fileRow('README.md').click()
         await expect.poll(shownFiles).toEqual(['README.md'])
       })

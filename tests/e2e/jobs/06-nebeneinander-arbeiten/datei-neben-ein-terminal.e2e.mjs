@@ -2,7 +2,7 @@
 // (tests/e2e/fixtures/terminal-fixture.cjs), die Shell ist `tests/e2e/fixtures/fake-shell.cjs`.
 import { byRole, expect, find, inPage, keys, page, pointer, releaseInput, test } from '../../support/harness.mjs'
 import { host } from '../../support/driver.mjs'
-import { backToGrid, expectFirstFrame } from '../../support/shared.mjs'
+import { backToGrid, expectFirstFrame, sidebarTab } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import {
   activeField,
@@ -50,7 +50,7 @@ nordlicht(({ openProject }) => {
         await runInBackground({ first: attachId })
         await openProject()
         // Die Seitenleiste zeigt, was zuletzt gewählt war; der Explorer steht unter „Dateien“.
-        await byRole('tab', 'Dateien').click()
+        await sidebarTab('explorer').click()
         await attachStarted(attachId)
         await openTile(sessions.first.title).click()
         await expect(terminalInput()).toBeAttached()
@@ -118,7 +118,7 @@ nordlicht(({ openProject }) => {
 
       await test.step('Umgebung Nordlicht öffnen, Neues Terminal', async () => {
         await openProject()
-        await byRole('tab', 'Dateien').click()
+        await sidebarTab('explorer').click()
         await host.menu.clickIdOnPage('new-terminal', page())
         await expect.poll(shellText).toContain('fake$')
       })

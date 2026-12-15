@@ -12,7 +12,7 @@ Aus Nordlicht (`seedFixtures`): Umgebung Nordlicht mit `README.md` und `docs/Kon
 
 - **Sessions im Hintergrund:** „Startseite entwerfen“ (`…0003`) und, wo eine Journey zwei braucht, „Navigation abstimmen“ (`…0001`) als `background`, `idle` in `agents.json`, je Journey mit eigener `attachId`. `afterEach` schreibt `agents.json` der Vorlage zurück (aus `seedFixtures`, nicht von der Platte).
 - **Dateien:** `zweite-notiz.md` („zwei“), `dritte-notiz.md` („drei“) und `notiz.txt` („notiz“) im Projekt; `afterEach` schreibt sie zurück, `afterAll` löscht sie.
-- **Profil:** Breite und Reiter der Seitenleiste (`settings.json`) setzt `afterEach` auf die Vorlage zurück (keine gewählt): über die App, denn der Hauptprozess liest die Datei nur einmal, und in die Datei für den nächsten Start. `workspace-library.json` (Vorlagen und Ansichten) löscht Use Case 6 vor jeder Journey und am Ende, ohne Fenster der Umgebung. `layouts.json` setzt der Rahmen `nordlicht()` zurück.
+- **Profil:** Breite und Bereich der Seitenleiste (`settings.json`) setzt `afterEach` auf die Vorlage zurück (keine gewählt): über die App, denn der Hauptprozess liest die Datei nur einmal, und in die Datei für den nächsten Start. `workspace-library.json` (Vorlagen und Ansichten) löscht Use Case 6 vor jeder Journey und am Ende, ohne Fenster der Umgebung. `layouts.json` setzt der Rahmen `nordlicht()` zurück.
 
 ## 1. Datei neben ein Terminal ziehen
 
@@ -24,7 +24,7 @@ Datei: `datei-neben-ein-terminal.e2e.mjs`
 
 ### Journey: README.md steht neben der Session, und nur die aktive Hälfte bekommt die Tastatur
 
-1. Umgebung Nordlicht öffnen, Reiter „Dateien“, Kachel „Startseite entwerfen“ öffnen → Terminal der Session.
+1. Umgebung Nordlicht öffnen, Bereich „Dateien“ im Ribbon, Kachel „Startseite entwerfen“ öffnen → Terminal der Session.
 2. `README.md` an den rechten Rand ziehen und halten → „Rechts öffnen“ über dem Feld, noch ein Feld.
 3. Loslassen, „abc“ tippen → zwei Felder, die Datei ist aktiv.
 4. Ins Terminal klicken → die Tastatur ist im Terminal.
@@ -37,7 +37,7 @@ Datei: `datei-neben-ein-terminal.e2e.mjs`
 
 ### Journey: README.md öffnet sich am Rand einer Shell daneben, die Shell bekommt nichts
 
-1. Umgebung Nordlicht öffnen, Reiter „Dateien“, Neues Terminal → Shell im Feld mit der Eingabezeile `fake$`.
+1. Umgebung Nordlicht öffnen, Bereich „Dateien“ im Ribbon, Neues Terminal → Shell im Feld mit der Eingabezeile `fake$`.
 2. `README.md` an den rechten Rand der Shell ziehen und halten → „Rechts öffnen“ über dem Feld.
 3. Loslassen → zwei Felder, rechts `README.md`.
 4. „Pfad?“ in die Shell tippen (Klick ins Terminal) → Puffer der Shell: `fake$ Pfad?`, ohne `README`.
@@ -63,7 +63,7 @@ Datei: `session-daneben-oeffnen.e2e.mjs`
 
 ### Journey: Ein Terminal daneben läuft ohne zweiten Prozess, ein neues kommt darunter
 
-1. Umgebung Nordlicht öffnen, Reiter „Dateien“, Neues Terminal → Shell im Feld, eine Shell im Hauptprozess.
+1. Umgebung Nordlicht öffnen, Bereich „Dateien“ im Ribbon, Neues Terminal → Shell im Feld, eine Shell im Hauptprozess.
 2. Feld schließen (Gehe zu) → leeres Feld; die Shell läuft weiter.
 3. `README.md` anklicken → die Datei im Feld.
 4. „Daneben“ → Popup mit „Neue Session“ und „Neues Terminal“ vorn, die Shell wählbar.
@@ -82,7 +82,7 @@ Datei: `felder-anordnen.e2e.mjs`
 
 ### Journey: Drei Felder entstehen über das Menü, die Session wandert mit ihrem Terminal
 
-1. Umgebung Nordlicht öffnen, Reiter „Dateien“, Kachel „Startseite entwerfen“ öffnen → Terminal der Session.
+1. Umgebung Nordlicht öffnen, Bereich „Dateien“ im Ribbon, Kachel „Startseite entwerfen“ öffnen → Terminal der Session.
 2. Rechtsklick auf `README.md` → Menü mit „Rechts daneben öffnen“ und „Darunter öffnen“.
 3. „Rechts daneben öffnen“ → zwei Felder; die Zeile `README.md` trägt „· im Feld“.
 4. Rechtsklick auf `zweite-notiz.md`, „Darunter öffnen“ → drei Felder, ein waagerechter Teiler.
@@ -99,12 +99,12 @@ Datei: `felder-anordnen.e2e.mjs`
 Datei: `anordnung-behalten.e2e.mjs`
 
 - **Auslöser:** Zurück zum Raster, Fenster schließen, die App neu starten; danach „Workspace öffnen“.
-- **Ergebnis:** Felder, Teilerlage, aktives Feld und ungespeicherte Änderungen stehen unverändert wieder da; nach dem Neustart aus `layouts.json`, mit Breite und Reiter der Seitenleiste.
+- **Ergebnis:** Felder, Teilerlage, aktives Feld und ungespeicherte Änderungen stehen unverändert wieder da; nach dem Neustart aus `layouts.json`, mit Breite und Bereich der Seitenleiste.
 - **Grenzen:** Menü des Hauptprozesses, Schließen des Fensters, `layouts.json` und `settings.json`, Neustart, Speichern auf die Platte.
 
 ### Journey: Felder, Teiler und Ungespeichertes stehen nach dem Raster unverändert wieder da
 
-1. Umgebung Nordlicht öffnen, Reiter „Dateien“, `README.md` anklicken → ein Feld.
+1. Umgebung Nordlicht öffnen, Bereich „Dateien“ im Ribbon, `README.md` anklicken → ein Feld.
 2. Rechtsklick auf `notiz.txt`, „Rechts daneben öffnen“ → zwei Felder, rechts „notiz“.
 3. „ neu“ ans Ende tippen → das Feld zeigt Ungespeichertes.
 4. Teiler zwei Schritte nach rechts → der Teiler steht über 50 %.
@@ -120,11 +120,11 @@ Datei: `anordnung-behalten.e2e.mjs`
 1. Umgebung Nordlicht öffnen, Kachel „Navigation abstimmen“ → Leseansicht.
 2. Gehe zu › Rechts teilen → zwei Felder, rechts „Leeres Feld“.
 3. „Datei wählen“, `notiz.txt` → die Datei im rechten Feld.
-4. Reiter „Work“, Seitenleiste 80 px breiter ziehen → `settings.json` hat die neue Breite.
+4. Bereich „Dateien“ im Ribbon, Seitenleiste 80 px breiter ziehen → `settings.json` hat die neue Breite.
 5. Zurück zum Raster → die Kachel „Navigation abstimmen“ trägt „in der Anordnung“.
 6. `layouts.json` → zwei Felder, das rechte aktiv.
 7. App neu starten, Nordlicht öffnen → Raster mit „Workspace öffnen“.
-8. Reiter „Work“ ist gewählt → die Seitenleiste hat die neue Breite.
+8. Bereich „Dateien“ ist gewählt → die Seitenleiste hat die neue Breite.
 9. „Workspace öffnen“ → zwei Felder, rechts aktiv `notiz.txt`.
 
 ## 5. Frühere Anordnung zurückholen
@@ -137,7 +137,7 @@ Datei: `zurueck-und-vor.e2e.mjs`
 
 ### Journey: Zurück und Vor stellen Anordnungen her, ohne Ungespeichertes zu verlieren
 
-1. Umgebung Nordlicht öffnen, Reiter „Dateien“, `README.md` anklicken → ein Feld.
+1. Umgebung Nordlicht öffnen, Bereich „Dateien“ im Ribbon, `README.md` anklicken → ein Feld.
 2. Rechtsklick auf `notiz.txt`, „Rechts daneben öffnen“ → zwei Felder.
 3. „ neu“ ans Ende tippen → das Feld zeigt Ungespeichertes.
 4. Rechtsklick auf `zweite-notiz.md`, „Darunter öffnen“ → drei Felder.
@@ -151,7 +151,7 @@ Datei: `zurueck-und-vor.e2e.mjs`
 
 ### Journey: Eine gelöschte Datei fällt beim Zurück weg, ihr Nachbar bekommt den Platz
 
-1. Umgebung Nordlicht öffnen, Reiter „Dateien“, `README.md` anklicken → ein Feld.
+1. Umgebung Nordlicht öffnen, Bereich „Dateien“ im Ribbon, `README.md` anklicken → ein Feld.
 2. Rechtsklick auf `weg.md`, „Rechts daneben öffnen“ → zwei Felder.
 3. Rechtsklick auf `dritte-notiz.md`, „Darunter öffnen“ → drei Felder.
 4. `weg.md` auf der Platte löschen → die Zeile verschwindet aus dem Explorer.

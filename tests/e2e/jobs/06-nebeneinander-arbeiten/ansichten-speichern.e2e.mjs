@@ -2,6 +2,7 @@
 // `workspace-library.json` im Profil; die Shells sind `tests/e2e/fixtures/fake-shell.cjs`.
 import { Key, byRole, expect, find, findAll, inPage, keys, page, test } from '../../support/harness.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
+import { sidebarTab } from '../../support/shared.mjs'
 import { useStartState, editorIn, keptShells, note, openWorkspace, second } from './ausgangslage.mjs'
 
 const preset = 'Review-Aufteilung'
@@ -32,7 +33,8 @@ async function openPicker() {
   const menu = byRole('button', 'Workspace-Menü öffnen')
   if (await menu.isVisible()) await menu.click()
   else {
-    await byRole('tab', 'Work').click()
+    // Das Plus in der Kopfzeile des Bereichs Workspace (app-rahmen/66).
+    await sidebarTab('workspace').click()
     await byRole('button', 'Workspace wechseln').click()
   }
   await expect(byRole('searchbox', 'Anordnungen suchen …', picker())).toBeFocused()
