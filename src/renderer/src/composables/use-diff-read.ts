@@ -1,7 +1,6 @@
 import { computed, shallowRef } from 'vue'
 import { countedLines, diffLinesOf, type DiffView } from '../../../shared/git/diff-lines'
 import type { GitPatch } from '../../../shared/git/git-bar'
-import { reportError } from '../errors/report-error'
 import { latest } from '../util/latest'
 
 type DiffAnswer<T, R> = ({ ok: true } & T) | { ok: false; reason: R }
@@ -12,11 +11,11 @@ const sameAnswer = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JS
 /**
  * Liest den Diff eines Feldes (git/06, worktree-management/30): `ask` fragt den
  * Hauptprozess, nur die letzte Antwort zählt, und beim Neulesen bleibt der Stand
- * bis zur Antwort, bei gleichem Inhalt auch danach. `purpose` steht im Protokoll, wenn die Anfrage selbst scheitert (`git`).
+ * bis zur Antwort, bei gleichem Inhalt auch danach. `failed` erfährt, wenn die Anfrage selbst scheitert (`git`).
  */
 export function useDiffRead<T extends GitPatch, R extends string>(
-  purpose: string,
-  ask: () => Promise<DiffAnswer<T, R>>
+  ask: () => Promise<DiffAnswer<T, R>>,
+  failed: (error: unknown) => void
 ) {
   const read = shallowRef<DiffRead<T, R | 'git'>>()
   const next = latest()
@@ -32,7 +31,7 @@ export function useDiffRead<T extends GitPatch, R extends string>(
         ? { kind: 'read', view: diffLinesOf(result.patch), answer: result }
         : { kind: 'failed', reason: result.reason }
     } catch (error) {
-      reportError(purpose, error)
+      failed(error)
       answer = { kind: 'failed', reason: 'git' }
     }
     if (current()) read.value = answer

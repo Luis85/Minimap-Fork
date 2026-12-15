@@ -15,9 +15,9 @@ import { pathPlatformFor } from '../../../../shared/path-containment'
 import { api } from '../../app/api'
 import { useDiffRead } from '../../composables/use-diff-read'
 import { useMessages } from '../../composables/use-i18n'
-import { useOverlayEscape } from '../../composables/use-overlay-escape'
-import { usePaneHandle } from '../../composables/use-pane-handle'
+import { useOverlayPane } from '../../composables/use-overlay-pane'
 import { useUnchangedLooks, useWorktreeReports } from '../../composables/use-worktree-details'
+import { reportError } from '../../errors/report-error'
 import { activePaneOf } from '../../frame/main-view'
 import { comparisonLabel, fileTarget } from '../../sessions/worktree-details'
 import { useEnvironmentStore } from '../../stores/environment'
@@ -36,13 +36,11 @@ const mainView = useViewStore()
 const files = useWorktreeFilesStore()
 const environment = useEnvironmentStore()
 const root = useTemplateRef('root')
-const handle = usePaneHandle(() => props.pane)
-useOverlayEscape(() => props.pane)
-const active = computed(() => mainView.isSplit && mainView.activePane === props.pane)
+const { handle, active } = useOverlayPane(() => props.pane)
 
 const { load, answer, view, counts, truncated, reason } = useDiffRead(
-  'Diff aus der Ansicht eines Worktrees lesen',
-  () => api.git.worktreeDiff(props.target)
+  () => api.git.worktreeDiff(props.target),
+  (error) => reportError('Diff aus der Ansicht eines Worktrees lesen', error)
 )
 /** Als Feld der Anordnung bleibt es hinter dem Raster stehen; dort liest es nicht. */
 const visible = computed(() => mainView.panes.some(({ id }) => id === props.pane))
