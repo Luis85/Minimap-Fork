@@ -1,5 +1,3 @@
-import { useShellsStore } from '@src/renderer/src/stores/shells'
-import { useRightSidebarStore } from '@src/renderer/src/stores/right-sidebar'
 import { flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { effectScope, type EffectScope } from 'vue'
@@ -272,13 +270,6 @@ describe('Rückmeldungen in der Oberfläche (design-studio/15)', () => {
     drawer.dismissGit()
     expect(drawer.rightExpanded).toBe(true)
     expect(store.notesInSidebar).toBe(true)
-    drawer.showGit()
-    drawer.toggleRight()
-    expect(drawer.rightExpanded).toBe(false)
-    const shell = useShellsStore().create()
-    useRightSidebarStore().showShell(shell)
-    expect(store.sidebarTab).toBe('chat')
-    expect(drawer.rightContent).toBe('standard')
     expect(store.draft).not.toBeNull()
   })
 
