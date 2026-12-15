@@ -192,8 +192,8 @@ export const useStudioIdeasStore = defineStore('studio-ideas', () => {
   }
 
   async function submit(): Promise<void> {
-    const text = draft.value.trim()
-    if (pending.value || !text || text.length > 4000) return
+    const text = current.value ? draft.value : draft.value.trim()
+    if (pending.value || !text.trim() || text.length > 4000) return
     if (selected.value && !listed.value) return
     initialPath = path.value
     const request = requestFor(text)

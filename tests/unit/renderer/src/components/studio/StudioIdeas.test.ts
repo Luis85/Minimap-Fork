@@ -346,7 +346,7 @@ it('übernimmt nur den bestätigten eigenen Text und startet erst nach dem Sende
   })
 })
 
-const quote = 'Änderung\nübernehmen'
+const quote = 'Änderung\nübernehmen \n'
 const source = 'GeheimA ' + quote + ' GeheimB'
 async function quoteCase(kind: 'interview' | 'observation' = 'interview') {
   const { wrapper, api, submit, input, click } = await setup()

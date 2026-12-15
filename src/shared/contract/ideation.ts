@@ -6,7 +6,7 @@ const text = v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(4000))
 const requestFields = {
   idea: text,
   parent: v.optional(id),
-  feedback: v.optional(text)
+  feedback: v.optional(v.pipe(v.string(), v.regex(/\S/), v.maxLength(4000)))
 }
 const start = v.strictObject({ ...requestFields, research: v.boolean() })
 const job = v.strictObject({ id })
