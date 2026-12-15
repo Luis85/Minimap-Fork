@@ -1,0 +1,19 @@
+---
+description: "Bibliothek, Canvas und Vorlagen im Ribbon gemeinsam durchspielen und Entscheidungen festhalten."
+---
+
+# 01: Wie arbeiten wir mit Whiteboards?
+
+**Type:** prototype
+
+**Status:** claimed
+
+## Abnahmekriterien
+
+- [ ] Vorschaukacheln, Gruppen in der Seitenleiste und manuelle Reihenfolge mit Anheften sind erprobt.
+- [ ] Leerer Einstieg, viele Boards, fehlende Datei und Vorlage sind besprochen.
+- [ ] Die Entscheidungen sind in den drei Features festgehalten und der Entwurf ist abgenommen.
+
+## Comments
+
+[Clickdummy](../../whiteboards/prototype/bibliothek/clickdummy.html) · [Rundgang](../../whiteboards/prototype/bibliothek/README.md)

@@ -1,0 +1,35 @@
+---
+title: "Canvas als Whiteboard"
+description: "Bestehende und neue JSON-Canvas-Dateien im vertrauten Editor bearbeiten."
+epic: "whiteboards"
+---
+
+# Canvas als Whiteboard
+
+## Entscheidungen
+
+1. Whiteboards bauen auf der bestehenden [Canvas-Spezifikation](../../docs/superpowers/specs/2026-12-04-canvas-design.md), dem [Plan](../../docs/superpowers/plans/2026-12-04-canvas.md) und [ADR 0009](../../docs/adr/0009-vue-flow-fuer-canvas.md) auf.
+2. [Bibliothek](../whiteboards/spec.md) und Explorer öffnen dieselbe Datei. Eine Gruppe der Bibliothek ist keine Gruppe von Knoten.
+
+## Bestand und Abgrenzung
+
+Die ursprünglichen Tickets behalten Nummer, Prüfstand und Blocker. Die folgenden Verweise bündeln die Vorarbeiten.
+
+- [dateien/21 · Unit-Test „meldet höchstens 50 Dateien“ schwankt unter Last](../dateien/issues/21-canvas-watch-test-schwankt.md)
+- [technik/49 · Rückfrage in der App statt `window.confirm` beim Verlassen einer Canvas](../technik/issues/49-rueckfrage-in-der-app-beim-verlassen-einer-canvas.md)
+- [technik/122 · Vorschauen der Canvas nicht mehr in einem Ereignis](../technik/issues/122-canvas-vorschauen-nicht-in-einem-ereignis.md)
+- [technik/142 · Canvas und Konfigurationsdialoge nachladen; Startzeit messen; Budget](../technik/issues/142-nachladen-startzeit-und-budget.md)
+- [codebase-quality/15 · Komplexität in Explorer und Canvas senken](../codebase-quality/issues/15-komplexitaet-explorer-canvas.md)
+- [codebase-quality/23 · CRAP: Komponententests für CanvasView](../codebase-quality/issues/23-crap-komponenten-canvas.md)
+- [codebase-quality/58 · Canvas-Logik aus den Komponenten herausziehen und prüfen](../codebase-quality/issues/58-canvas-logik-aus-komponenten.md)
+- [workflows/02 · Canvas-Bedienung gemeinsam nutzen](../workflows/issues/02-canvas-bedienung-gemeinsam-nutzen.md)
+- [workflows/08 · Workflow-Modus im Canvas modellieren](../workflows/issues/08-workflow-modus-im-canvas-modellieren.md)
+
+Die gemeinsame Bedienung wird wiederverwendet. BPMN, Ausführung und Überwachung bleiben bei Workflows.
+
+## Tickets
+
+- [01 · Bestehende Canvas öffnen](issues/01-bestand.md)
+- [02 · Leeres Whiteboard erstellen](issues/02-erstellen.md)
+
+[Gemeinsamer Clickdummy](../whiteboards/prototype/bibliothek/clickdummy.html)

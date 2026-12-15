@@ -1,0 +1,28 @@
+---
+title: "Whiteboard-Bibliothek"
+description: "Whiteboards der Umgebung über das Ribbon erreichen, als Vorschau durchsuchen, in Gruppen ordnen und priorisieren."
+epic: "whiteboards"
+---
+
+# Whiteboard-Bibliothek
+
+## Entscheidungen
+
+1. Whiteboards erhält in [PR 65](https://github.com/MichaelKayos/Minimap/pull/65) einen eigenen Ribbon-Eintrag mit Übersichtsseite. Grundlage ist der Stand 4364c6c2c.
+2. Die Übersicht zeigt Vorschaukacheln und die Seitenleiste die Gruppen.
+3. Die Reihenfolge ist manuell. Einzelne Whiteboards lassen sich anheften.
+4. [Canvas](../whiteboard-canvas/spec.md) bleibt der Editor. [Vorlagen](../whiteboard-vorlagen/spec.md) sind ein eigener Teil des Epics.
+
+## Im Entwurf zu prüfen
+
+Gilt die Reihenfolge für die ganze Umgebung oder je Gruppe? Der Entwurf filtert eine gemeinsame Reihenfolge, trennt angeheftete Boards und ordnet jedes Board höchstens einer Gruppe zu. Gruppen sind unabhängig von Dateiordnern. Offen sind persönliche oder geteilte Sortierung sowie der Speicherort für neue Dateien und Metadaten.
+
+## Tickets
+
+- [01 · Wie arbeiten wir mit Whiteboards?](issues/01-clickdummy.md)
+- [02 · Whiteboards im Ribbon öffnen](issues/02-ribbon.md)
+- [03 · Boards finden und öffnen](issues/03-uebersicht.md)
+- [04 · Gruppen verwalten](issues/04-gruppen.md)
+- [05 · Anheften und manuell sortieren](issues/05-prioritaet.md)
+
+[Gemeinsamer Clickdummy](../whiteboards/prototype/bibliothek/clickdummy.html)

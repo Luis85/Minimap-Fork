@@ -1,0 +1,19 @@
+# Whiteboards · Runde 1
+
+[Clickdummy öffnen](clickdummy.html) oder die Datei im Desktop-Browser öffnen. Keine Installation. Der Rahmen übernimmt die Ribbon-Anordnung aus PR 65 und die Stile aus Minimap. Nur Whiteboards ist aktiv. Die Beispiele sind erfunden. Neu laden verwirft Änderungen. Nur die eingeklappte Gruppenliste bleibt lokal gemerkt.
+
+## Rundgang
+
+1. Über das Plus neben Gruppen eine Gruppe anlegen. „Neues Whiteboard“ öffnen und „Projektstart“ auswählen. Die Vorschau prüfen, einen Namen vergeben und erstellen.
+2. Eine Textkarte ändern, eine weitere hinzufügen und zur Gruppe zurückkehren. Die Kachel im Menü anheften. In „Alle Whiteboards“ mit der Maus auf eine andere angeheftete Kachel ziehen oder im Menü nach vorne verschieben.
+3. Über „Name und Gruppe“ die Zuordnung ändern. In der Seitenleiste eine Gruppe wählen und über „Gruppe bearbeiten“ umbenennen oder auflösen.
+4. Eine Kachel als Vorlage sichern. Unter „Vorlagen“ die Kopie öffnen, bearbeiten und verwenden. Im Kachelmenü umbenennen oder entfernen.
+5. Über „Prototyp“ das Änderungsprotokoll prüfen oder die Beispieldaten zurücksetzen.
+
+## Direkteinstiege
+
+[Erstellen](clickdummy.html#new) · [Editor](clickdummy.html#board=1) · [Vorlagen](clickdummy.html#templates) · [Suche](clickdummy.html#search=Release) · [48 Boards](clickdummy.html#stress) · [Leer](clickdummy.html#empty) · [Alles archiviert](clickdummy.html#archived) · [Verweis fehlt](clickdummy.html#missing) · [Prototyp](clickdummy.html#panel)
+
+## Grenzen der Simulation
+
+Der Editor zeigt bearbeitbare Textkarten. Die Verbindungen der Miniaturen sind illustrativ. Der Entwurf liest und schreibt keine Projektdateien. Archiv, eine Gruppe pro Board, gemeinsame Sortierung und Vorlagen als unabhängige Kopien sind Vorschläge. Beim Verschieben rückt die Kachel in der gemeinsamen Reihenfolge an die Zielposition. Die Sortierung gilt innerhalb des jeweiligen Abschnitts.
