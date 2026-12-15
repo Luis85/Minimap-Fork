@@ -10,8 +10,9 @@
 
 ## Abnahmekriterien
 
+- [ ] „Umfang anpassen“ zeigt die vorausgewählten Beanstandungen, Bugs, zugehörigen Belege und Entwürfe. Der bearbeitete Auftrag bleibt bei Auswahländerungen erhalten. Nur die bestätigte Auswahl gelangt in den Kommentar. Die Chatverknüpfung ist optional und der Sessionstart am Knopf erkennbar (Q67).
 - [ ] „Abnehmen“ setzt `**Status:** resolved` und `resolved_from` wie das Schließen im Board; bei offenen Kriterien, fehlenden oder veralteten Belegen fragt Minimap einmal nach und nennt die Zahl („2 Kriterien ohne Beleg. Trotzdem abnehmen?“).
-- [ ] „Zurückgeben …“ öffnet einen Dialog mit Pflichtfeld „Grund“ und den offenen Prüfnotizen des Tickets (an- und abwählbar); bestätigt schreibt Minimap einen datierten Eintrag unter `## Comments` (Grund, Prüfnotizen als `Datei:Zeile (alt/neu) — Text` oder `Gesamtes Ticket — Text`; erst hier gelangen Prüfnotizen ins Ticket, Q19), setzt `stage` auf die Bauspalte und behält den Status.
+- [ ] „Zurückgeben …“ öffnet einen Dialog mit Pflichtfeld „Nacharbeitsauftrag“ und den offenen Prüfnotizen des Tickets (an- und abwählbar); bestätigt schreibt Minimap einen datierten Eintrag unter `## Comments` (Grund, Prüfnotizen als `Datei:Zeile (alt/neu) — Text` oder `Gesamtes Ticket — Text`; erst hier gelangen Prüfnotizen ins Ticket, Q19), setzt `stage` auf die Bauspalte und behält den Status.
 - [ ] Der Dialog „Zurückgeben“ bietet „Danach Session starten“ mit der Vorlage „Nacharbeit“ an (Q16, Q22). Mit Haken startet erst nach erfolgreicher Rückgabe eine neue Session, ohne weiteren Dialog. Ohne Haken, bei Abbruch oder Schreibfehler startet keine Session. Minimap schreibt nie in eine laufende Session.
 - [ ] Die eingebaute Vorlage „Nacharbeit“ (Einstieg `ticket`, de und en) bittet, den letzten Rückgabe-Kommentar abzuarbeiten, die Belege zu erneuern und das Ticket wieder in die Prüfspalte zu schieben.
 - [ ] Ohne Prüfspalte in der Konfiguration erscheinen beide Knöpfe nicht. Minimap schreibt dabei nur ins Ticket, nie in Git.

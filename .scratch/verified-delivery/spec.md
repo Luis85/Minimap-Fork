@@ -10,7 +10,7 @@ Agenten liefern schnell, aber ob ein Ergebnis stimmt, kostet den Menschen am mei
 
 Seit 2026-12-14 ist der Bereich ein Feature des Epics **Prüfen und Abnehmen** und dort der führende Bereich: Grilling und Clickdummy für das ganze Epic stehen hier (Tickets 01 und 02). Die Ansicht der Änderungen (G03, G04) ist in den Bereich [Änderungen prüfen](../aenderungen-pruefen/spec.md) gezogen, die Übersicht über alles, was auf eine Prüfung wartet, in die [Prüfliste](../pruefliste/spec.md).
 
-Stand 2026-12-15. Die Entscheidungen Q1–Q65 bilden die Grundlage für den [Clickdummy](issues/02-clickdummy-prueffluss.md). Runde 12 erprobt die Ergebnisse der [Nutzerforschung](research/nutzerabnahme/bericht.md). Runde 13 ordnet die Prüfung nach der nächsten Entscheidung. Runde 14 ergänzt eine geführte Prüfung, eine Prüfserie und Notizen am Befund. Die Abnahme des Clickdummys steht aus.
+Stand 2026-12-15. Die Entscheidungen Q1–Q67 bilden die Grundlage für den [Clickdummy](issues/02-clickdummy-prueffluss.md). Runde 12 erprobt die Ergebnisse der [Nutzerforschung](research/nutzerabnahme/bericht.md). Runde 13 ordnet die Prüfung nach der nächsten Entscheidung. Runde 14 ergänzt eine geführte Prüfung, eine Prüfserie und Notizen am Befund. Die Abnahme des Clickdummys steht aus.
 
 ## Das Epic auf einen Blick
 
@@ -159,12 +159,12 @@ Eine manuelle Bestätigung erfordert eine ausdrücklich beschriftete Aktion (Q60
 
 ### Clickdummy, Runde 15 · Orientierung in der geführten Prüfung
 
-- **Q58** Die Pfeile und die entsprechenden Tasten navigieren zwischen Prüfpunkten. Am letzten Punkt ist der rechte Pfeil deaktiviert. „Zur Entscheidung“ öffnet am letzten Prüfpunkt den Abschluss. Die Pfeilleiste enthält keinen zusätzlichen Link zur Übersicht. Die Entscheidung behält die Navigation am gleichen Ort. „Zurück zu Punkt …“ führt zum zuletzt besuchten Punkt. Bei Tickets ohne Prüfpunkte entfällt die Punktnavigation.
+- **Q58** Die Pfeile und die entsprechenden Tasten navigieren zwischen Prüfpunkten. Am letzten Punkt ist der rechte Pfeil deaktiviert. Nach dem letzten Urteil folgt der Abschluss. Bei Punkten ohne manuelle Bestätigung führt auch „Zur Entscheidung“ dorthin. Die Pfeilleiste enthält keinen zusätzlichen Link zur Übersicht. Die Entscheidung behält die Navigation am gleichen Ort. „Zurück zu Punkt …“ führt zum zuletzt besuchten Punkt. Bei Tickets ohne Prüfpunkte entfällt die Punktnavigation.
 - **Q59** Auf jedem Punkt und in der Entscheidung zeigt der Kopf die Dateizahl und hinzugefügte sowie entfernte Zeilen des Tickets. Das Statusfeld und Dateilinks aus Nachweisen öffnen den Diff im geführten Ablauf unter dem Titel. Fortschritt, Navigation und Aktionen bleiben erhalten. „Diff schließen“, ein erneuter Klick auf das Feld oder Escape zeigen wieder den Punkt oder die Entscheidung. Beim Weitergehen klappt der Diff ein. Die Leseposition bleibt pro Ticket erhalten. Bei fehlendem Worktree oder unbekannter Basis steht der Grund anstelle einer erfundenen Zahl (Q11).
 
 ### Runde 18 · Manuelle Abnahme, Belege und Bugs
 
-- **Q60** „Bestätigen und weiter“ und „Bestätigen und zur Entscheidung“ bestätigen ein manuell prüfbares Kriterium für die aktuelle Anforderung und Fassung. Der Prüfpunkt, die Detailansicht und die Abnahme verwenden denselben Stand und nennen die manuelle Herkunft. Navigation und „Weiter“ allein bestätigen nichts. Beanstandungen und zurückgestellte Punkte bleiben erkennbar. Ausgesetzte Tests, Abweichungen und unklare Stände bleiben offen. Erst „Abnehmen“ entscheidet über das Ticket.
+- **Q60** „Erfüllt“ bestätigt ein manuell prüfbares Kriterium für die aktuelle Anforderung und Fassung. Der Prüfpunkt, die Detailansicht und die Abnahme verwenden denselben Stand und nennen die manuelle Herkunft. Navigation allein bestätigt nichts. Beanstandungen und zurückgestellte Punkte bleiben erkennbar. Ausgesetzte Tests, Abweichungen und unklare Stände bleiben offen. Erst „Abnehmen“ entscheidet über das Ticket.
 - **Q61** Jeder Prüfpunkt bietet Textbelege, Screenshots und Dateien über Auswahl, Einfügen oder Ablegen. Anhänge lassen sich einzeln entfernen. Eine Datei allein bestätigt kein Kriterium. Notizen und Beanstandungen können Anhänge mitführen. Im Clickdummy bleiben sie bis zum Neuladen im Tab. Die dauerhafte Speicherung ist noch offen.
 - **Q62** „Bug melden“ erstellt ein eigenes offenes Ticket unter „Gemeldete Bugs“ im Feature Backlog. Es verknüpft Ursprungsticket, Punkt und Prüfstand in beide Richtungen. Erwartung und vorhandene Belege werden zur Bearbeitung übernommen. Titel und Beobachtung sind erforderlich, Schritte zur Reproduktion optional. Der Prüfpunkt gilt als beanstandet. Die Meldung startet keinen Agenten und gibt das Ursprungsticket nicht automatisch zurück.
 
@@ -173,6 +173,11 @@ Eine manuelle Bestätigung erfordert eine ausdrücklich beschriftete Aktion (Q60
 - **Q63** „Stand vergleichen“ zeigt die Herkunft der veralteten Nachweise, den aktuellen Stand und die betroffenen Kriterien. Der Start nennt die Zahl der automatischen Prüfungen. Die Prüfung zeigt Fortschritt und Ergebnis je Stand, getrennt von noch offenen Kriterien. Während der Prüfung ist die Abnahme deaktiviert. Eine veränderte Fassung erhält kein positives Ergebnis für den vorherigen Stand.
 - **Q64** Die Einzelabnahme führt zur geschlossenen Ticketansicht. Sie nennt Ticket, Zeitpunkt, Stand und die Entfernung aus „Zu prüfen“. Bei bewusster Abnahme trotz offener Punkte bleiben diese einsehbar. Die schnelle Abnahme bietet weiterhin „Rückgängig“. In einer Serie bleibt die Rückmeldung beim nächsten Ticket und in der Bilanz erhalten.
 - **Q65** Die Dateisichtung ist der persönliche Lesefortschritt im Diff. Ihr Zähler ist unabhängig von der Bestätigung der Kriterien. Nur bei vorhandenem Verlauf darauf verweisen. Wenn ein Filter die zuletzt geöffnete Datei ausblenden würde, zeigt der Wiedereinstieg die Datei in der vollständigen Liste.
+
+### Runde 20 · Urteil und Nacharbeitsauftrag
+
+- **Q66** „Erfüllt“ bestätigt ein manuell prüfbares Kriterium und führt unmittelbar zum nächsten Prüfpunkt. Am letzten Punkt kündigt ein Hinweis die Entscheidung an. Pfeile ändern kein Urteil. Ausgesetzte Tests, unklare Stände und Abweichungen lassen sich nicht manuell grün markieren. „Beanstandung zurücknehmen“ bewahrt die Notiz und die Verknüpfung eines separat gemeldeten Bugs. Beide sind danach optional für die Übergabe.
+- **Q67** „Zurückgeben“ stellt den Nacharbeitsauftrag im selben Dialog zusammen. Beanstandungen, verknüpfte Bugs, zugehörige Belege und nicht leere Notizentwürfe sind vorausgewählt. Allgemeine Prüfnotizen lassen sich über „Umfang anpassen“ ergänzen. Der Auftrag ist editierbar. Ein manuell bearbeiteter Text bleibt bei Änderungen der Auswahl und einem Wechsel zum Chat erhalten. Der gesamte Inbox-Chat ist eine bewusste Zusatzoption und wird bei Abwahl wieder deaktiviert (Q32). Die Session mit Vorlage „Nacharbeit“ bleibt im Beispiel vorausgewählt. Die Schaltfläche nennt den Sessionstart ausdrücklich. Der Rückgabekommentar enthält die ausgewählten Inhalte, der Prüfverlauf den damaligen Stand.
 
 ## Runde 12 · Was wir mit Nutzern prüfen wollen
 

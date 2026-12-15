@@ -947,8 +947,20 @@ small.check-hint {
 
 /* Beim Scrollen bleibt sichtbar, ob die Rückgabe eine Session startet. */
 .workflow-dialog .session-choice { flex: none; padding: 0 16px 12px; }
-.workflow-dialog .notes-field { flex: 1 1 auto; min-height: 100px; }
-.workflow-dialog .notes-field .choice-list { min-height: 0; }
+.handoff { flex:none; border-block:1px solid var(--line); padding-block:10px; }
+.handoff summary { font-weight:550; color:var(--accent); padding-block:3px; }
+.handoff summary span { color:var(--muted); font-size:var(--text-m); font-weight:400; margin-left:6px; }
+.handoff .choice-list { margin-top:10px; }
+.handoff-preview { overflow-wrap:anywhere; }
+.handoff-preview { display:grid; gap:9px; margin-top:8px; }
+.handoff-preview p { margin:2px 0 0; font-size:var(--text-m); line-height:1.45; white-space:pre-wrap; }
+.handoff details[open] + .handoff-preview { display:none; }
+.handoff .attachment { margin:0; }
+.workflow-dialog .handoff .choice-title { font-family:var(--sans); }
+.workflow-dialog:has([name=reason]) .chat-context { flex:none; }
+.workflow-dialog:has([name=reason]) .session-choice { padding-top:10px; border-top:1px solid var(--line); }
+.workflow-dialog:has([name=reason]) .dialog-actions { border:0; padding-top:0; }
+.workflow-dialog:has([name=reason]) .fields { overscroll-behavior:contain; }
 @media (max-height: 650px) {
   .workflow-dialog .session-choice { flex-direction: row; align-items: center; flex-wrap: wrap; }
   .chat-context { flex-basis: 100%; display: flex; align-items: baseline; flex-wrap: wrap; }
@@ -1339,7 +1351,9 @@ small.check-hint {
   .guide-summary .point-label .number { white-space:normal; }
 }
 .guide-actions { border-top: 1px solid var(--line); padding-top: 16px; }
-.guide-actions .primary { margin-left: auto; }
+.guide-actions .primary, .guide-actions .guide-next { margin-left: auto; }
+.guide-end-hint { display:block; color:var(--muted); font-size:var(--text-m); margin:8px 0; text-align:right; }
+.guide-sheet.with-diff .guide-end-hint { margin-bottom:0; }
 .guide-summary { list-style: none; margin: 0; padding: 0; }
 .series-outcome, .guide-summary button { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; width: 100%; border: 0; border-bottom: 1px solid var(--line); text-align: left; padding: 12px 8px; background: transparent; color: var(--text); font: inherit; overflow-wrap: anywhere; cursor: pointer; }
 .series-outcome:hover, .guide-summary button:hover { background: var(--hover); }
@@ -1956,6 +1970,8 @@ function confirmationKey(t,c,b) {
   return JSON.stringify([wt.head,c.label,b.state,b.text,b.source])
 }
 function proofSummary(t,includeManual=true) {
+  // Während der Nacharbeit bleibt der Prüfstand der Rückgabe sichtbar.
+  if (columnOf(t)==='build' && lastRound(t)) return lastRound(t).checks
   const criteria = criteriaOf(t)
   const proofs = criteria.map((c,i) => {
     const b=proofFor(t,i)
@@ -2237,7 +2253,7 @@ function testChangeDialog(t) {
 function flagFinding(t, type) {
   const text = type==='test' ? 'Übersprungenen Test für die Zeilenart wieder aktivieren und ausführen.' : 'Beim Speichern der Zeilennotiz wurde ohne Senden eine Zustellung angelegt. Erwartet sind 0.'
   if (!ticketNotes(t).some(n=>n.finding===type && noteState(n)!=='done')) {
-    const n={id:'n'+crypto.randomUUID(),ticket:t.id,finding:type,text}
+    const n={id:'n'+crypto.randomUUID(),ticket:t.id,finding:type,objection:true,text}
     S.notes.push(n)
     recordNote(t.id,n,'Prüfnotiz')
   }
@@ -2762,7 +2778,7 @@ function reviewNotes(notes, available) {
   }
   const editable = columnOf(ticketById(S.ticket)) === 'verify'
   const ticketRows = general.map((n) => `<li class="ticket-note">
-    <span class="note-text">${n.context ? `<button class="inline-link note-origin" data-context-source="${n.id}">${esc(noteAddress(n))} ${icon('arrow')}</button>` : ''}${esc(n.text)}${n.draft ? ' · Entwurf' : noteAction(n)}${attachmentLinks(n.attachments)}</span>
+    <span class="note-text">${n.context ? `<button class="inline-link note-origin" data-context-source="${n.id}">${esc(noteAddress(n))} ${icon('arrow')}</button>` : ''}${n.objection?'<strong>Beanstandung · </strong>':''}${esc(n.text)}${n.draft ? ' · Entwurf' : noteAction(n)}${attachmentLinks(n.attachments)}</span>
     <div class="actions">${n.draft ? '' : chatButton(n)}
       ${editable && noteState(n)==='open' ? `<button type="button" class="button quiet" data-edit-ticket-note="${n.id}" ${draft ? 'disabled' : ''}>Bearbeiten</button>
       <button type="button" class="button quiet danger-text" data-delete-ticket-note="${n.id}">Löschen</button>` : ''}</div>
@@ -3508,7 +3524,7 @@ function guideTasks(t) {
   if (d.stale) add('stale','Prüfstand','Frühere Nachweise prüfen',priorHead(s),plural(d.stale,'veralteter Nachweis','veraltete Nachweise'),act('data-stand','Stand vergleichen'),'Prüfstand')
   if (d.pending.length) add('chat','Rückfrage',pendingText(t),'Antwort vor der Entscheidung',d.pending[0].text,act('data-linked-chat','Chat öffnen'),'Offene Rückfrage')
   if (d.unavailable) add('unknown','Prüfstand',changesOf(t).word ?? 'Stand unbekannt',
-    SMALL_TEXT[t.id]?.b ?? titleOf(t),s.total ? s.total+' Kriterien · kein verlässlicher Vergleich möglich' : 'Keine Abnahmekriterien',
+    SMALL_TEXT[t.id]?.b ?? titleOf(t),s.total ? s.total+' Kriterien offen · kein verlässlicher Vergleich möglich' : 'Keine Abnahmekriterien',
     act('data-guide-details','Kriterien ansehen'),'Prüfstand')
   for (const n of d.ready) {
     const [title,detail,action]=correctionInfo(n)
@@ -3521,7 +3537,8 @@ function guideTasks(t) {
     const action = !t.main ? '' : i===2 && state==='failed' ? act('data-compare','Entwurf vergleichen')
       : i===6 && !fixed(t) ? act('data-test-change','Teständerung öffnen') : act('data-proof="'+i+'"','Prüfung öffnen')
     const name=b.name ?? 'Kriterium '+(i+1)
-    add('c'+i,statusLabels[state],b.expected ?? name,criteria[i].label,b.text || 'Kein Beleg',action,name==='Kriterium '+(i+1)?name:'Kriterium '+(i+1)+' · '+name)
+    const want=t.main && i===2 && state==='failed' ? 'Der gewählte Modus bleibt auch beim Wechsel mit den Pfeiltasten erhalten.' : criteria[i].label
+    add('c'+i,statusLabels[state],b.expected ?? name,want,b.text || 'Kein Beleg',action,name==='Kriterium '+(i+1)?name:'Kriterium '+(i+1)+' · '+name)
     tasks.at(-1).confirmation=confirmationKey(t,criteria[i],b)
   })
   if (outside(t)) add('scope','Zusatzänderung','package-lock.json','Änderungen innerhalb des Auftrags','Keiner Anforderung zugeordnet',act('data-scope','Begründung ansehen'),'Zusatzänderung · package-lock.json')
@@ -3592,15 +3609,14 @@ function guidePage(t) {
   if (item) g.lastPoint=pos
   const expanded=S.diff!==null
   const back=g.lastPoint ?? length-1
-  const marks={confirmed:'Manuell bestätigt',seen:'Gesichtet',later:'Zurückgestellt',flag:'Beanstandet'}
+  const marks={confirmed:'Erfüllt · manuell',seen:'Gesichtet',later:'Zurückgestellt',flag:'Beanstandet'}
   const active=item && !item.resolved
   const progress=g.steps.map((x,i)=>`<span class="${i===pos?'here':x.resolved?'seen':g.marks[x.id]??''}"></span>`).join('')
   const remaining=concerns(t)
   const checks=proofSummary(t)
   const confirming=item?.confirmation && g.marks[item.id]!=='flag'
-  const nextLabel=pos+1===length ? 'Zur Entscheidung' : 'Weiter'
+  const flagged=item && g.marks[item.id]==='flag'
   const evidence=item && evidenceOf(t,item.id)
-  const advance=confirming ? (pos+1===length?'Bestätigen und zur Entscheidung':'Bestätigen und weiter') : nextLabel
   const outcome=batch?.last
   const demo = item?.id==='c2' && !item.resolved && item.kind==='Abweichung'
   const noteCount = item ? ticketNotes(t).filter(n=>n.context?.key===item.id).length : 0
@@ -3617,8 +3633,8 @@ function guidePage(t) {
     </header>
     <div class="body"><section class="guide-sheet${expanded?' with-diff':''}">
       ${length ? `<div class="guide-position">
-        <b>${item ? 'Punkt '+(pos+1)+' von '+length : 'Entscheidung'}</b>
-        ${item ? `<span>${item.resolved?'Erneut geprüft':marks[g.marks[item.id]] ?? item.kind}</span>` : ''}
+        <b>${item?.id==='unknown' ? 'Prüfstand klären' : item ? 'Punkt '+(pos+1)+' von '+length : 'Entscheidung'}</b>
+        ${item && item.id!=='unknown' ? `<span>${item.resolved?'Erneut geprüft':marks[g.marks[item.id]] ?? item.kind}</span>` : ''}
         <nav class="guide-nav" aria-label="Prüfpunkte">
           <button type="button" class="button" aria-label="${item?'Voriger Punkt':'Zurück zu Punkt '+(back+1)}" data-guide-move="-1" ${item && pos===0?'disabled':''}>${item?'':'Zurück zu Punkt '+(back+1)}${icon('left')}</button>
           <button type="button" class="button" aria-label="Nächster Punkt" data-guide-move="1" ${pos+1>=length?'disabled':''}>${icon('right')}</button>
@@ -3638,7 +3654,7 @@ function guidePage(t) {
         <div><span>Entwurf · nächste Datei</span><strong>Diff <b>Datei</b></strong></div>
         <div><span>Umsetzung · nächste Datei</span><strong><b>Diff</b> Datei</strong></div>
       </div>` : ''}
-      ${item.id==='stale' && S.retries[t.id] && (item.resolved || item.kind==='Prüfung läuft') ? '' : `<dl class="guide-facts"><dt>${item.id==='stale'?'Bisher geprüft':item.kind==='Korrektur'?'Prüfnotiz':'Vereinbart'}</dt><dd>${esc(demo?'Der gewählte Modus bleibt auch beim Wechsel mit den Pfeiltasten erhalten.':item.want)}</dd>
+      ${item.id==='stale' && S.retries[t.id] && (item.resolved || item.kind==='Prüfung läuft') ? '' : `<dl class="guide-facts"><dt>${item.id==='stale'?'Bisher geprüft':item.kind==='Korrektur'?'Prüfnotiz':'Vereinbart'}</dt><dd>${esc(item.want)}</dd>
         <dt>${item.resolved?'Stand':'Beobachtet'}</dt><dd>${item.resolved?'In der aktuellen Prüfung nicht mehr offen.':
           item.found==='Kein Beleg' && (g.confirmed[item.id] || evidenceCount(t,item.id)) ? '' : esc(item.found)}
           ${g.confirmed[item.id]?'<strong>Manuell bestätigt</strong>':''}${evidence.text?`<div>${esc(evidence.text)}</div>`:''}${attachmentLinks(evidence.files)}</dd></dl>`}
@@ -3653,10 +3669,12 @@ function guidePage(t) {
         ${remaining.length ? `<p class="guide-counts">${remaining.map(esc).join(' · ')}</p>` : checks.manual ? '' : `<p>Alle ${checks.total} Kriterien nachgewiesen.</p>`}
       `}
       ${item ? `
+      ${confirming && pos+1===length ? '<small class="guide-end-hint">Danach folgt die Entscheidung über das Ticket.</small>' : ''}
       <div class="guide-actions">
-        ${active ? act('data-guide-flag','Beanstanden') : ''}
-        ${active && g.marks[item.id]!=='flag' ? act('data-guide-mark="later"','Später prüfen') : ''}
-        <button class="button primary" data-guide-mark="seen">${advance} ${icon('arrow')}</button>
+        ${flagged ? act('data-guide-retract','Beanstandung zurücknehmen') : active ?
+          act('data-guide-flag','Beanstanden')+act('data-guide-mark="later"','Später prüfen') : ''}
+        ${confirming && active ? `<button class="button primary" data-guide-mark="confirmed">${icon('check')} Erfüllt</button>` :
+          `<button class="button quiet guide-next" data-guide-next>${pos+1===length?'Zur Entscheidung':'Nächster Punkt'} ${icon('arrow')}</button>`}
       </div>` :
       `
         <div class="guide-actions">
@@ -3786,6 +3804,7 @@ function reportBug(t,item) {
   const box=dialog({
     title:'Bug melden',
     body:`<div class="source-caption">Eigenes Ticket im Feature Backlog · ${esc(featureTitle(t.feature))} · #${esc(t.num)} · ${esc(item.title)} · ${esc(head)}</div>
+      <p class="detail">Der Bug bleibt mit dem Ticket verknüpft und der Prüfpunkt wird beanstandet.</p>
       <label class="field"><span class="caption">Titel</span><input autofocus required name="title" placeholder="Fehler kurz beschreiben"></label>
       <label class="field"><span class="caption">Beobachtet</span><textarea rows="2" required name="actual">${esc(evidence.text)}</textarea></label>
       <label class="field"><span class="caption">Erwartet</span><textarea rows="2" name="expected">${esc(item.want)}</textarea></label>
@@ -3817,7 +3836,7 @@ function noteButton(ref,label='Prüfnotiz') {
 function annotate(ref,flag=false) {
   const t=ticketById(S.ticket)
   if (columnOf(t)!=='verify') return
-  const draftKey=[t.id,ref.head,ref.key,ref.label].join('|')
+  const draftKey=[t.id,ref.head,ref.key,ref.label,flag?'flag':'note'].join('|')
   const previous = S.contextDrafts[draftKey] ?? ''
   const attachments=[...evidenceOf(t,ref.key).files]
   const box=dialog({
@@ -3829,10 +3848,10 @@ function annotate(ref,flag=false) {
     onSubmit(form) {
       const text=form.elements.body.value.trim()
       if (!text) return false
-      const n={ticket:t.id,id:'n'+crypto.randomUUID(),context:ref,text,attachments,when:'jetzt'}
+      const n={ticket:t.id,id:'n'+crypto.randomUUID(),context:ref,text,attachments,objection:flag,when:'jetzt'}
       S.notes.push(n)
       delete S.contextDrafts[draftKey]
-      recordNote(t.id,n,'Prüfnotiz')
+      recordNote(t.id,n,flag?'Beanstandung':'Prüfnotiz')
       if (flag) markPoint(t,'flag')
       else {
         if (!S.guided) {
@@ -3891,14 +3910,10 @@ function markPoint(t,mark) {
   const g=guideOf(t)
   const item=g.steps[g.index]
   if (!item) return
-  if (g.marks[item.id]!=='flag' || mark==='flag') {
-    delete g.confirmed[item.id]
-    if (mark==='seen' && item.confirmation) {
-      g.confirmed[item.id]=item.confirmation
-      mark='confirmed'
-    }
-    g.marks[item.id]=mark
-  }
+  if (mark==='confirmed' && (!item.confirmation || item.resolved || g.marks[item.id]==='flag')) return
+  delete g.confirmed[item.id]
+  if (mark==='confirmed') g.confirmed[item.id]=item.confirmation
+  g.marks[item.id]=mark
   g.index++
   render()
   app.querySelector('#guide-title')?.focus({preventScroll:true})
@@ -3998,6 +4013,24 @@ function guideAction(d,el) {
     collapseGuideDiff()
     render()
     app.querySelector('#guide-title')?.focus({preventScroll:true})
+  } else if ('guideNext' in d) {
+    const g=guideOf(t)
+    collapseGuideDiff()
+    g.index=Math.min(g.index+1,g.steps.length)
+    render()
+    app.querySelector('#guide-title')?.focus({preventScroll:true})
+  } else if ('guideRetract' in d) {
+    const g=guideOf(t), key=g.steps[g.index].id
+    const flags=S.notes.filter(n=>n.ticket===t.id && n.context?.key===key && n.objection)
+    for (const n of flags) {
+      n.objection=false
+      const draft=S.drafts.find(x=>x.id===n.id)
+      if (draft) draft.objection=false
+    }
+    for (const b of bugsFor(t,key)) b.detached=true
+    delete g.marks[key]
+    refreshPoint()
+    app.querySelector('[data-guide-flag]')?.focus({preventScroll:true})
   } else if ('guideMark' in d) markPoint(t,d.guideMark)
   else if ('guideFlag' in d) {
     const g=guideOf(t), item=g.steps[g.index]
@@ -4234,7 +4267,7 @@ document.addEventListener('click', (e) => {
   }
   if ('addTicketNote' in d || d.editTicketNote) {
     const saved = S.notes.find((n) => n.id === d.editTicketNote)
-    S.drafts.push({ id: saved?.id ?? 'n' + crypto.randomUUID(), original: saved?.id, context:saved?.context, ticket: S.ticket, draft: true, text: saved?.text ?? '' })
+    S.drafts.push({ ...saved, id: saved?.id ?? 'n' + crypto.randomUUID(), original: saved?.id, context:saved?.context, ticket: S.ticket, draft: true, text: saved?.text ?? '' })
     render()
     app.querySelector('#ticket-note-editor textarea').focus()
     return
@@ -4250,7 +4283,7 @@ document.addEventListener('click', (e) => {
         recordNote(S.ticket, { ...note, text: 'Prüfnotiz entfernt' }, 'Änderung')
         S.notes = S.notes.filter((n) => n.id !== note.id)
         const guide=S.guides[S.ticket]
-        if (note.context && guide?.marks[note.context.key]==='flag' && !bugsFor(ticketById(S.ticket),note.context.key).length && !S.notes.some(n=>n.ticket===S.ticket && n.context?.key===note.context.key)) {
+        if (note.objection && note.context && guide?.marks[note.context.key]==='flag' && !bugsFor(ticketById(S.ticket),note.context.key).some(b=>!b.detached) && !S.notes.some(n=>n.ticket===S.ticket && n.objection && n.context?.key===note.context.key)) {
           delete guide.marks[note.context.key]
         }
         render()
@@ -4419,7 +4452,7 @@ document.addEventListener('keydown', (e) => {
       else setGuidePaused(true)
       return
     }
-    if (e.target.closest('#diff-view') && ['ArrowLeft','ArrowRight'].includes(e.key)) return
+    if (e.target.closest('.diff-pane')) return
     if (['j','k','ArrowLeft','ArrowRight'].includes(e.key)) {
       e.preventDefault()
       const delta=['j','ArrowRight'].includes(e.key)?1:-1
@@ -4496,82 +4529,157 @@ function ticketFile(t) { return `.scratch/${t.feature}/issues/${t.num}-….md` }
 function decisionTicket(t) {
   return `<p class="question decision-ticket"><code>#${esc(t.num)}</code> ${esc(titleOf(t))}</p>`
 }
+/* Rückgabe und Prüfverlauf verwenden dieselbe Auswahl. */
+function handoffItems(t) {
+  const entries=[]
+  const notes=openNotes(t)
+  for (const n of notes) {
+    const kind=n.draft?'Entwurf':n.objection?'Beanstandung':'Prüfnotiz'
+    entries.push({name:'note',id:n.id,label:kind+' · '+noteAddress(n)+(noteStale(n)?' · veraltet':''),
+      text:n.text,selected:!!(n.objection || n.draft),note:n})
+  }
+  for (const b of bugsFor(t)) {
+    const text=[b.actual,b.expected && 'Erwartet: '+b.expected,b.steps && 'Schritte: '+b.steps].filter(Boolean).join('\n')
+    entries.push({name:'bug',id:b.id,label:b.id+' · '+b.title+' · '+b.point+' · '+b.head,text,selected:!b.detached,bug:b})
+  }
+  const sources=[...entries]
+  const files=new Map()
+  function addFiles(list,label,selected,source) {
+    for (const file of list ?? []) {
+      const match=files.get(file.fingerprint)
+      if (match) {
+        if (selected) match.selected=true
+        if (source) match.sources.push(source)
+        continue
+      }
+      files.set(file.fingerprint,{name:'attachment',id:file.url,label:'Datei · '+label,text:file.name,file,selected,sources:source?[source]:[]})
+    }
+  }
+  for (const point of S.guides[t.id]?.steps ?? []) {
+    const evidence=evidenceOf(t,point.id)
+    const linked=sources.filter(x=>x.note?.context?.key===point.id || x.bug?.key===point.id)
+    const selected=linked.length ? linked.some(x=>x.selected) : !S.guides[t.id].confirmed[point.id]
+    const label=point.title+' · '+(worktreeOf(t)?.head ?? 'Stand unbekannt')
+    if (evidence.text) entries.push({name:'proof',id:point.id,label:'Beleg · '+label,text:evidence.text,selected,sources:linked})
+    if (linked.length) for (const source of linked) addFiles(evidence.files,label,source.selected,source)
+    else addFiles(evidence.files,label,selected)
+  }
+  for (const source of sources) {
+    const label=source.bug?.point ?? noteAddress(source.note)
+    addFiles(source.note?.attachments ?? source.bug?.files,label,source.selected,source)
+  }
+  return [...entries,...files.values()].sort((a,b)=>Number(b.selected)-Number(a.selected))
+}
+function handoffReason(items) {
+  const actions=items.filter(x=>x.note || x.bug)
+  if (!actions.length) return items.length?'Bitte prüfe die beigefügten Belege und dokumentiere das Ergebnis.':''
+  if (actions.length===1 && actions[0].bug) return 'Bitte behebe '+actions[0].bug.id+' und prüfe das erwartete Verhalten erneut.'
+  if (actions.length===1) {
+    const n=actions[0].note
+    const target=n.context?.label ?? noteAddress(n)
+    return 'Bitte prüfe den Hinweis ('+target+') und aktualisiere den Nachweis.'
+  }
+  return 'Bitte bearbeite die folgenden Punkte und aktualisiere die zugehörigen Nachweise.'
+}
+function handoffChoices(items) {
+  return items.map(x=>`<label class="choice note-choice">
+    <input type="checkbox" name="${x.name}" value="${esc(x.id)}" ${x.selected?'checked':''}>
+    <span class="choice-title">${esc(x.label)}</span>
+    <span class="choice-sub">${esc(x.text)}</span>
+  </label>`).join('')
+}
 function returnDialog() {
-  const t = ticketById(S.ticket)
-  const notes = openNotes(t)
-  const thread = S.chats[t.id]
-  const canLink = Boolean(thread || notes.length)
-  const start = !hash.has('nostart')
-  const submitLabel = (checked) => checked ? 'Zurückgeben + Nacharbeit' : 'Zurückgeben'
-  const noteItems = notes.map((n) => `<label class="choice note-choice"><input type="checkbox" name="note" value="${n.id}" checked>
-    <span class="choice-title" title="${esc(noteAddress(n, true))}">${esc(noteAddress(n))}${n.draft ? ' · Entwurf' : ''}${noteStale(n) ? ' · veraltet' : ''}</span>
-    <span class="choice-sub">${esc(n.text)}${n.attachments?.length?' · '+esc(n.attachments.map(a=>a.name).join(', ')):''}</span></label>`).join('')
-  const dlg = dialog({
-    title: 'Zurückgeben',
-    body: `${decisionTicket(t)}
+  const t=ticketById(S.ticket), thread=S.chats[t.id], items=handoffItems(t)
+  const draft=S.returnDraft?.id===t.id ? S.returnDraft : null
+  const canLink=Boolean(thread || items.some(x=>x.note))
+  const start=draft?.start ?? !hash.has('nostart')
+  const dlg=dialog({
+    title:'Zurückgeben',
+    body:`${decisionTicket(t)}
       ${pendingOf(t).length ? `<p class="question">${esc(pendingText(t))} ${act('data-wait-chat','Chat öffnen')}</p>` : ''}
-      <label class="field"><span class="caption">Grund (Pflichtfeld)</span><textarea name="reason" rows="3" required autofocus></textarea></label>
-      ${notes.length ? `<div class="field notes-field"><div class="caption note-heading"><span>Prüfnotizen</span><output id="note-sel">${notes.length} von ${notes.length} ausgewählt</output></div><div class="choice-list scroll">${noteItems}</div></div>` : ''}`,
-    choice: `<div class="session-choice">
-        ${canLink ? `<div class="chat-context">
-          <label class="toggle check-toggle"><input type="checkbox" name="linkChat" checked> Gesamten Inbox-Chat verknüpfen</label>
-          <small>${thread ? plural(thread.messages.length, 'Nachricht', 'Nachrichten') + ' · einschließlich früherer Fassungen' : 'Mit den ausgewählten Entwürfen'}</small>
-        </div>` : ''}
-        <label class="toggle check-toggle"><input type="checkbox" name="session" aria-describedby="session-template" ${start ? 'checked' : ''}> Danach Session starten</label>
-        <small id="session-template" class="toggle-hint check-hint">Vorlage „Nacharbeit“</small>
-      </div>`,
-    actions: `${cancelBtn}<button type="submit" class="button primary" disabled>${submitLabel(start)}</button>`,
+      <label class="field"><span class="caption">Nacharbeitsauftrag (Pflichtfeld)</span>
+        <textarea name="reason" rows="3" required autofocus placeholder="Was soll vor der nächsten Prüfung geändert werden?"></textarea>
+      </label>
+      ${items.length?`<div class="handoff">
+        <details><summary>Umfang anpassen <span data-count></span></summary>
+          <div class="choice-list">${handoffChoices(items)}</div>
+        </details>
+        <div class="handoff-preview" aria-live="polite"></div>
+      </div>`:''}
+      ${canLink?`<div class="chat-context">
+        <label class="toggle check-toggle"><input type="checkbox" name="linkChat"> Gesamten Inbox-Chat verknüpfen</label>
+        <small>${thread?plural(thread.messages.length,'Nachricht','Nachrichten')+' · auch abgewählte Notizen und frühere Fassungen':'Mit den ausgewählten Entwürfen'}</small>
+      </div>`:''}`,
+    choice:`<div class="session-choice">
+      <label class="toggle check-toggle"><input type="checkbox" name="session" aria-describedby="session-template" ${start?'checked':''}> Danach Session starten</label>
+      <small id="session-template" class="toggle-hint check-hint">Vorlage „Nacharbeit“</small>
+    </div>`,
+    actions:cancelBtn+'<button type="submit" class="button primary">Zurückgeben</button>',
     onSubmit(form) {
-      const reason = form.reason.value.trim()
-      if (!reason) { form.reason.setAttribute('aria-invalid', 'true'); form.reason.focus(); return false }
-      const selected = new FormData(form).getAll('note')
-      const chosen = notes.filter((n) => selected.includes(n.id))
-      const lines = [`- 2026-12-14, Zurückgegeben: ${esc(reason)}`, ...chosen.map((n) => `  - ${esc(noteAddress(n, true))} — ${esc(n.text).replaceAll('\n', '\n    ')}`)]
-      for (const n of chosen) for (const a of n.attachments ?? []) lines.push('    - Anhang · '+esc(a.name))
-      for (const n of chosen.filter((note) => note.draft)) recordNote(t.id, n, n.original ? 'Korrektur' : 'Prüfnotiz')
-      const comment = lines.slice(1).map((line) => '<br>' + line).join('')
-      if (S.chats[t.id] && form.elements.linkChat?.checked) {
-        S.linked[t.id] = true
-        lines.push(`  - [Inbox-Chat](../../../.minimap/chats/${S.chats[t.id].id}/thread.md)`)
+      const reason=form.elements.reason.value.trim()
+      if (!reason) { form.elements.reason.focus(); return false }
+      const selected=selection()
+      const chosen=selected.filter(x=>x.note).map(x=>x.note)
+      const lines=[`- ${new Date().toLocaleDateString('sv-SE')}, Zurückgegeben: ${esc(reason)}`]
+      for (const x of selected) {
+        const label=x.note ? (x.note.objection?'Beanstandung · ':'')+noteAddress(x.note,true) : x.label
+        lines.push('  - '+esc(label)+' — '+esc(x.text).replaceAll('\n','\n    '))
       }
-      logWrite(ticketFile(t), `<span class="add">+ stage: build</span>\n…\n## Comments\n${lines.map((l) => `<span class="add">+ ${l}</span>`).join('\n')}`)
-      S.returned[t.id] = `<b>2026-12-14, Zurückgegeben</b> — ${esc(reason)}${comment}`
+      for (const n of chosen.filter(n=>n.draft)) recordNote(t.id,n,n.original?'Korrektur':'Prüfnotiz')
+      S.linked[t.id]=!!(S.chats[t.id] && form.elements.linkChat?.checked)
+      if (S.linked[t.id]) lines.push(`  - [Inbox-Chat](../../../.minimap/chats/${S.chats[t.id].id}/thread.md)`)
+      logWrite(ticketFile(t),`<span class="add">+ stage: build</span>\n…\n## Comments\n${lines.map(l=>`<span class="add">+ ${l}</span>`).join('\n')}`)
+      const attachments=selected.filter(x=>x.file).map(x=>x.file)
+      S.returned[t.id]=`<b>Nacharbeitsauftrag</b>\n${esc(reason)}`+selected.filter(x=>!x.file).map(x=>'\n\n'+esc(x.label)+'\n'+esc(x.text)).join('')+attachmentLinks(attachments)
       snapshot(t,reason,chosen)
+      lastRound(t).handoff=selected.filter(x=>!x.note).map(x=>({label:x.label,text:x.text,file:x.file}))
       delete S.guides[t.id]
-      S.drafts = S.drafts.filter((n) => !selected.includes(n.id))
-      S.moved[t.id] = 'build'; S.diff = null; S.notesOpen = false; S.bookOpen = false; S.editing = null
-      S.rework[t.id] = form.session.checked
-      if (form.session.checked) {
-        for (const n of S.notes) if (selected.includes(n.id)) n.state='working'
+      S.drafts=S.drafts.filter(n=>!chosen.some(x=>x.id===n.id))
+      Object.assign(S,{diff:null,notesOpen:false,bookOpen:false,editing:null})
+      S.moved[t.id]='build'
+      S.rework[t.id]=form.elements.session.checked
+      if (S.rework[t.id]) {
+        for (const n of S.notes) if (chosen.some(x=>x.id===n.id)) n.state='working'
+        logWrite('Session', `Neue Session mit Vorlage „Nacharbeit“ am Ticket ${esc(t.feature)}/${t.num},\nim Worktree ${esc(worktreeOf(t)?.name ?? '–')}${S.linked[t.id]?'\nKontext: Inbox-Chat zum Ticket':''}`)
       }
-      if (form.session.checked) logWrite('Session', `Neue Session mit Vorlage „Nacharbeit“ am Ticket ${esc(t.feature)}/${t.num},\nim Worktree ${esc(worktreeOf(t)?.name ?? '–')}${S.linked[t.id] ? '\nKontext: Inbox-Chat zum Ticket' : ''}`)
       if (!advanceSeries(t)) render()
     }
   })
-  if (S.returnDraft?.id===t.id) {
-    const draft = S.returnDraft
-    const form = dlg.querySelector('form')
-    form.elements.reason.value=draft.reason
-    form.elements.session.checked=draft.start
-    if (form.elements.linkChat) form.elements.linkChat.checked=draft.link
-    for (const input of form.querySelectorAll('[name=note]')) input.checked=draft.selected.includes(input.value)
-    if (notes.length) dlg.querySelector('#note-sel').textContent=form.querySelectorAll('input[name=note]:checked').length+' von '+notes.length+' ausgewählt'
-    form.querySelector('[type=submit]').disabled=!draft.reason.trim()
-    form.querySelector('[type=submit]').textContent=submitLabel(draft.start)
+  const form=dlg.querySelector('form'), reason=form.elements.reason, link=form.elements.linkChat
+  const inputs=[...form.querySelectorAll('.handoff input')]
+  const submit=form.querySelector('[type=submit]')
+  const selection=()=>items.filter((x,i)=>inputs[i].checked)
+  if (draft) {
+    for (const input of inputs) input.checked=draft.selected.includes(input.value)
+    if (link) link.checked=draft.link
     S.returnDraft=null
   }
-  dlg.querySelector('textarea').addEventListener('input', (e) => {
-    dlg.querySelector('[type=submit]').disabled = !e.target.value.trim()
+  let automatic=draft?.automatic ?? true
+  reason.value=draft?.reason ?? handoffReason(selection())
+  function update() {
+    const chosen=selection()
+    if (automatic) reason.value=handoffReason(chosen)
+    reason.dataset.automatic=String(automatic)
+    submit.disabled=!reason.value.trim()
+    submit.textContent=form.elements.session.checked?'Zurückgeben und Session starten':'Zurückgeben'
+    if (link) link.disabled=!thread && !chosen.some(x=>x.note)
+    if (!items.length) return
+    dlg.querySelector('[data-count]').textContent=chosen.length+' von '+items.length+' ausgewählt'
+    const files=chosen.filter(x=>x.file).map(x=>x.file)
+    dlg.querySelector('.handoff-preview').innerHTML=chosen.length ?
+      chosen.filter(x=>!x.file).map(x=>`<div><small>${esc(x.label)}</small><p>${esc(x.bug?x.bug.actual:x.text)}</p></div>`).join('')+attachmentLinks(files)
+      : '<small>Keine weiteren Inhalte ausgewählt.</small>'
+  }
+  reason.oninput=()=>{automatic=false;submit.disabled=!reason.value.trim();reason.dataset.automatic='false'}
+  form.elements.session.onchange=update
+  inputs.forEach((input,i)=>input.onchange=()=>{
+    if (!input.checked && link) link.checked=false
+    items.forEach((entry,k)=>{
+      if (entry.sources?.includes(items[i])) inputs[k].checked=entry.sources.some(x=>inputs[items.indexOf(x)].checked)
+    })
+    update()
   })
-  dlg.querySelector('[name=session]').addEventListener('change', (e) => {
-    dlg.querySelector('[type=submit]').textContent = submitLabel(e.target.checked)
-  })
-  dlg.querySelectorAll('[name=note]').forEach((input) => input.addEventListener('change', () => {
-    const link = dlg.querySelector('[name=linkChat]')
-    if (!input.checked) link.checked = false
-    link.disabled = !thread && !dlg.querySelector('input[name=note]:checked')
-    dlg.querySelector('#note-sel').textContent = `${dlg.querySelectorAll('input[name=note]:checked').length} von ${notes.length} ausgewählt`
-  }))
+  update()
 }
 function inspection(title, body, actions = '', wide = false) {
   const box = dialog({ title, body, actions: '<button type="button" class="button" data-close>Schließen</button>' + actions })
@@ -4677,10 +4785,11 @@ function scopeDialog(t) {
     act('data-jump-file="12"','Zum Diff') + act('data-flag-scope','Beanstanden') + act('data-allow-scope','Änderung akzeptieren'))
 }
 function historyDialog(t) {
-  inspection('Prüfstände', S.rounds[t.id].map((r,i)=>`<details ${i===S.rounds[t.id].length-1?'open':''}><summary>Rückgabe ${i+1} · ${esc(r.head)} · ${r.messages} Nachrichten</summary>
-    <p>${esc(r.reason)}</p><p class="detail">${r.files.length} Dateien · ${r.notes.length} Notizen · ${r.checks.ok} von ${r.checks.total} nachgewiesen</p>
+  inspection('Prüfstände', S.rounds[t.id].map((r,i)=>`<details ${i===S.rounds[t.id].length-1?'open':''}><summary>Rückgabe ${i+1} · ${esc(r.head)} · ${plural(r.messages,'Nachricht','Nachrichten')}</summary>
+    <p>${esc(r.reason)}</p><p class="detail">${r.files.length} Dateien · ${plural(r.selected.length,'übergebene Notiz','übergebene Notizen')} · ${r.checks.ok} von ${r.checks.total} nachgewiesen</p>
     ${r.guard ? `<p>Schutzbedingung · ${r.guard==='failed'?'1 unerwartete Zustellung':r.guard==='ok'?'0 Zustellungen':'Nicht bestätigt'}</p>` : ''}
-    ${r.notes.map((n)=>`<p>${esc(noteAddress(n))} · ${esc(n.text)}</p>`).join('')}
+    ${r.notes.filter(n=>r.selected.includes(n.id)).map(n=>`<p>${esc(noteAddress(n))} · ${esc(n.text)}</p>`).join('')}
+    ${(r.handoff ?? []).map(x=>x.file ? attachmentLinks([x.file]) : `<p class="review-text">${esc(x.label)} · ${esc(x.text)}</p>`).join('')}
     <ol class="plan-list">${r.criteria.map((c,j)=>`<li><strong>${statusLabels[r.checks.states[j]]}</strong> · ${esc(c.label)}<br>${esc(r.checks.proofs[j].text)}</li>`).join('')}</ol>
     <details><summary>Chat zum Zeitpunkt der Rückgabe</summary>${r.chat.map((m)=>`<p><b>${esc(m.author)}</b> · ${esc(m.text)}</p>`).join('')}</details>
     <details><summary>Geprüfte Dateien</summary>${r.files.map((file)=>`<details><summary>${esc(file.path)}</summary><pre>${esc(file.diff ?? file.reason)}</pre></details>`).join('')}</details></details>`).join(''), '', true)
@@ -4835,7 +4944,7 @@ function checkAction(d,el) {
   }
   if ('waitChat' in d) {
     const form = el.closest('form')
-    if (form.elements.reason) S.returnDraft = { id:t.id, reason:form.elements.reason.value, selected:new FormData(form).getAll('note'), start:form.elements.session.checked, link:form.elements.linkChat?.checked }
+    if (form.elements.reason) S.returnDraft = { id:t.id, reason:form.elements.reason.value, automatic:form.elements.reason.dataset.automatic==='true', selected:[...form.querySelectorAll('.handoff input:checked')].map(x=>x.value), start:form.elements.session.checked, link:form.elements.linkChat?.checked }
     close(); showChat(t.id)
   }
   else if ('proof' in d) proofDialog(t,+d.proof)
@@ -4849,7 +4958,7 @@ function checkAction(d,el) {
   else if ('flagScope' in d) {
     close()
     if (!S.notes.some((n)=>n.scope)) {
-      const n = {id:crypto.randomUUID(),ticket:t.id,scope:true,text:'Änderung an package-lock.json zurücknehmen oder begründen.'}
+      const n = {id:crypto.randomUUID(),ticket:t.id,scope:true,objection:true,text:'Änderung an package-lock.json zurücknehmen oder begründen.'}
       S.notes.push(n)
       recordNote(t.id,n,'Prüfnotiz')
     }
@@ -4909,6 +5018,22 @@ document.getElementById('proto-reset').addEventListener('click', () => {
   syncOpts(); renderLog(); render()
 })
 
+// Eigener Einstieg für die Vorschau des Nacharbeitsauftrags.
+function sampleHandoff(t) {
+  const g=guideOf(t)
+  const point=g.steps.find(x=>x.id==='c2'), test=g.steps.find(x=>x.id==='c6')
+  if (!point || !test) return
+  const head=worktreeOf(t).head
+  S.bugs.push({id:'BUG-1',origin:t.id,key:point.id,point:'Kriterium 3',head,files:[],
+    title:'Dateiwechsel setzt den Modus zurück',actual:'Nach dem Wechsel ist „Diff“ aktiv.',
+    expected:point.want,steps:'„Datei“ wählen und mit Alt+↓ zur nächsten Datei wechseln.'})
+  const note={id:'n'+crypto.randomUUID(),ticket:t.id,context:contextRef(t,test.ref,test.id),objection:true,
+    text:'Den ausgesetzten Test zur Zeilenart wieder aktivieren.',when:'jetzt'}
+  S.notes.push(note)
+  recordNote(t.id,note,'Beanstandung',true)
+  S.evidence[evidenceKey(t,test.id)]={text:'file-diff.test.ts · it.todo für die Zeilenart',files:[]}
+  g.marks[point.id]=g.marks[test.id]='flag'
+}
 /* ---------- Einstieg über den Hash ---------- */
 reset()
 const hash = new URLSearchParams(location.hash.slice(1))
@@ -4933,6 +5058,7 @@ if (hash.has('waiting')) {
   S.chats[mainId].messages.push({author:'Du', kind:'Nachricht', text:'Gilt das auch beim Wechsel mit den Pfeiltasten?', agent:'Review', when:'vor 3 Min.'})
 }
 if (hash.has('again') && S.ticket) replay(ticketById(S.ticket))
+if (hash.has('handoff') && S.ticket===mainId) sampleHandoff(mainTicket())
 if (hash.has('chat') && S.chats[S.ticket]) S.chat = S.ticket
 S.bookOpen = hash.has('runbook')
 S.currentStep = Number(hash.get('step')) - 1

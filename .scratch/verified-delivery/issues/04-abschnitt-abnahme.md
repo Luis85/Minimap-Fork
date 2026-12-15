@@ -38,5 +38,6 @@
 - [ ] Belege und Anhänge lassen sich je Prüfpunkt hinzufügen und entfernen. Ein Bugreport erzeugt ein eigenes verknüpftes Ticket im Backlog (Q61, Q62).
 - [ ] Der Standvergleich benennt betroffene Kriterien und zeigt laufende und abgeschlossene Wiederholungen getrennt vom Gesamtfortschritt (Q63).
 - [ ] Der Abschluss benennt Status, Stand und offene Punkte. Die Dateisichtung erklärt ihren eigenen Zähler und zeigt die zuletzt geöffnete Datei auch nach Filterwechsel (Q64, Q65).
+- [ ] „Erfüllt“ bestätigt und führt weiter. Manuelle Bestätigung bleibt von reiner Navigation getrennt. Zurücknehmen einer Beanstandung bewahrt Notizen und Bugverweise (Q66).
 
 ## Comments
