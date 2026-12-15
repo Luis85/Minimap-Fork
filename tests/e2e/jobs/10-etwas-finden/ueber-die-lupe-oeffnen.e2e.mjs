@@ -5,7 +5,7 @@
 import { projectName, sessionTitles } from '../../fixtures/fixtures.mjs'
 import { Key, byRole, expect, keys, test } from '../../support/harness.mjs'
 import { host } from '../../support/driver.mjs'
-import { isMac } from '../../support/shared.mjs'
+import { expectFirstFrame, isMac } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { waitForInboxFixture } from '../../support/inbox-fixture.mjs'
 import {
@@ -111,6 +111,7 @@ nordlicht(({ openProject }) => {
       await test.step('Kachel öffnen: die Tastatur ist im Terminal', async () => {
         await byRole('button', `Session öffnen: ${sessionTitle}`).click()
         await expect(terminalInput()).toBeFocused()
+        await expectFirstFrame()
       })
 
       await test.step('Strg+K: die Suche mit dem Feld vorn', async () => {

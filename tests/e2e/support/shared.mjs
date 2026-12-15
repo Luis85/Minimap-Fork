@@ -345,3 +345,9 @@ export async function confirmParallel() {
   await expect(find('button.cancel', question)).toBeFocused()
   await find('button=Einmal parallel starten', question).click()
 }
+
+/**
+ * Das Terminal hat sein erstes Bild: Bis dahin zeigt es die Schritte des Aufbaus, und Getipptes
+ * käme als Eingefügtes an (`TerminalPane.vue`). Nach dem Öffnen einer Kachel vor dem ersten Tippen.
+ */
+export const expectFirstFrame = () => expect(byRole('list', 'Aufbau der Session')).toHaveCount(0)
