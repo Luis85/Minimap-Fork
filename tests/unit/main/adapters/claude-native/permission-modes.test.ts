@@ -1,7 +1,7 @@
 import * as v from 'valibot'
 import { describe, expect, it, vi } from 'vitest'
 import { readOutput } from '@src/main/adapters/claude-native/output'
-import { permissionModes } from '@src/main/adapters/claude-native/protocol'
+import { unattendedModes } from '@src/main/adapters/claude-native/protocol'
 import { capabilities, printArgs, promptText } from '@src/main/adapters/claude-native/request'
 import { nativeCapabilities, nativeStart, permittedNativeProfiles } from '@src/shared/sessions/native-provider'
 import { nativeSessionId, type NativeProfile } from '@src/shared/sessions/native-values'
@@ -48,17 +48,17 @@ function bind(profile: NativeProfile, data: object) {
 
 describe('Erkennung der Modi aus --help', () => {
   it('belegt Arbeitsordner und Ohne Rückfragen nur mit Modus und Freigabeoption', () => {
-    expect(permissionModes(modeHelp)).toEqual({ workspace: true, bypass: true })
-    expect(permissionModes(modeHelp.replace('--allow-dangerously-skip-permissions', ''))).toEqual({
+    expect(unattendedModes(modeHelp)).toEqual({ workspace: true, bypass: true })
+    expect(unattendedModes(modeHelp.replace('--allow-dangerously-skip-permissions', ''))).toEqual({
       workspace: true,
       bypass: false
     })
-    expect(permissionModes(modeHelp.replace('"acceptEdits", ', ''))).toEqual({ workspace: false, bypass: true })
+    expect(unattendedModes(modeHelp.replace('"acceptEdits", ', ''))).toEqual({ workspace: false, bypass: true })
   })
 
   it('nimmt ohne Auswahlliste keinen Modus an', () => {
-    expect(permissionModes(help)).toEqual({ workspace: false, bypass: false })
-    expect(permissionModes('--permission-mode <mode> bypassPermissions acceptEdits')).toEqual({
+    expect(unattendedModes(help)).toEqual({ workspace: false, bypass: false })
+    expect(unattendedModes('--permission-mode <mode> bypassPermissions acceptEdits')).toEqual({
       workspace: false,
       bypass: false
     })

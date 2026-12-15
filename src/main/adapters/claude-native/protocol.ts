@@ -33,7 +33,7 @@ export type ClaudeRuntime = RuntimeReport & { modes: ClaudeModes }
 const noModes: ClaudeModes = { workspace: false, bypass: false }
 
 /** Liest die Auswahl hinter `--permission-mode` (`choices: "a", "b"`). Ohne Liste gilt kein Modus als belegt. */
-export function permissionModes(help: string): ClaudeModes {
+export function unattendedModes(help: string): ClaudeModes {
   const choices = /--permission-mode\b[^(]*\(choices:([^)]*)\)/.exec(help)?.[1] ?? ''
   const modes = new Set(Array.from(choices.matchAll(/"([A-Za-z]+)"/g), (match) => match[1]))
   return {
@@ -85,7 +85,7 @@ export async function probeClaude(
     const help = await probe(print, signal, '--help')
     if ('reason' in help) return blocked(help.reason, version)
     if (!qualifiedFlags(help.value)) return blocked('incompatible', version)
-    return { version, protocol: 'approval', reason: null, modes: permissionModes(help.value) }
+    return { version, protocol: 'approval', reason: null, modes: unattendedModes(help.value) }
   } catch {
     return blocked('unavailable')
   }
