@@ -4,7 +4,7 @@
 // Pfad eine Datei ist, prüft der Hauptprozess echt.
 import { Key, byRole, exists, expect, find, keys, pointer, test } from '../../support/harness.mjs'
 import { host } from '../../support/driver.mjs'
-import { preview, readmeShot } from '../../support/shared.mjs'
+import { preview, readmeShot, expectFirstFrame } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { textCenter } from '../../support/terminal-text.mjs'
 import { useStartState, openTile, sessionPane, sessionTitle, terminalInput } from './ausgangslage.mjs'
@@ -88,6 +88,7 @@ nordlicht(({ openProject }) => {
       await test.step('Esc: die Tastatur ist wieder im Terminal', async () => {
         await keys(Key.Escape)
         await expect(terminalInput()).toBeFocused()
+        await expectFirstFrame()
       })
 
       await test.step('Nichts ging an den Browser', async () => {

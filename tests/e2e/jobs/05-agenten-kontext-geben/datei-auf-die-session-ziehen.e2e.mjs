@@ -3,6 +3,7 @@
 import { byRole, expect, find, test } from '../../support/harness.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { useStartState, pasted, received, sessionTitle } from './ausgangslage.mjs'
+import { expectFirstFrame } from '../../support/shared.mjs'
 
 const attachId = 'ziehen05'
 const fileRow = (name) => byRole('treeitem', name)
@@ -41,6 +42,7 @@ nordlicht(({ openProject }) => {
       await test.step('README.md aufs Terminal ziehen', async () => {
         await fileRow('README.md').dragTo(terminal())
         await expect(terminalInput()).toBeFocused()
+        await expectFirstFrame()
       })
 
       await test.step('Ordner docs aufs Terminal ziehen', async () => {

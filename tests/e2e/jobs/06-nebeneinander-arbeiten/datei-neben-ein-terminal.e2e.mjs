@@ -2,7 +2,7 @@
 // (tests/e2e/fixtures/terminal-fixture.cjs), die Shell ist `tests/e2e/fixtures/fake-shell.cjs`.
 import { byRole, expect, find, inPage, keys, page, pointer, releaseInput, test } from '../../support/harness.mjs'
 import { host } from '../../support/driver.mjs'
-import { backToGrid } from '../../support/shared.mjs'
+import { backToGrid, expectFirstFrame } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import {
   activeField,
@@ -71,6 +71,7 @@ nordlicht(({ openProject }) => {
       await test.step('Ins Terminal klicken', async () => {
         await terminalInput().click({ force: true })
         await expect(terminalInput()).toBeFocused()
+        await expectFirstFrame()
       })
 
       await test.step('„x“ tippen', async () => {
@@ -87,6 +88,7 @@ nordlicht(({ openProject }) => {
         await pointer.up()
         await expect.poll(dividerAt).toBeLessThan(45)
         await expect(terminalInput()).toBeFocused()
+        await expectFirstFrame()
         dividerBefore = await dividerAt()
       })
 

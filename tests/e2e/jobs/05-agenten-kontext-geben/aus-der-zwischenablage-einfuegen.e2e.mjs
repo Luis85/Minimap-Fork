@@ -3,7 +3,7 @@
 // der Datei-Explorer. Die Eingabe kommt im nachgebauten `attach` an.
 import { execFileSync } from 'node:child_process'
 import { Key, byRole, expect, find, keys, test } from '../../support/harness.mjs'
-import { isWindows } from '../../support/shared.mjs'
+import { isWindows, expectFirstFrame } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { useStartState, pasted, received, sessionTitle } from './ausgangslage.mjs'
 
@@ -37,6 +37,7 @@ nordlicht(({ openProject }) => {
           await attachStarted(attachId)
           await byRole('button', `Session öffnen: ${sessionTitle}`).click()
           await expect(terminalInput()).toBeFocused()
+          await expectFirstFrame()
         })
 
         await test.step('Bild in die Zwischenablage legen, Strg+V', async () => {

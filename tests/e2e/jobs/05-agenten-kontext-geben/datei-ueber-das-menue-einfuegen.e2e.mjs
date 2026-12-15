@@ -1,7 +1,7 @@
 // Job 05 „Agenten Kontext geben“, Use Case 2 (job.md). Das Rechtsklick-Menü baut der Hauptprozess;
 // der Treiber fängt es ab (`host.contextMenu`). Die Eingabe kommt im nachgebauten `attach` an.
 import { byRole, expect, find, test } from '../../support/harness.mjs'
-import { chooseInEntryMenu, menuOf, restoreMenus } from '../../support/shared.mjs'
+import { chooseInEntryMenu, menuOf, restoreMenus, expectFirstFrame } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { useStartState, pasted, received, sessionTitle } from './ausgangslage.mjs'
 
@@ -35,6 +35,7 @@ nordlicht(({ openProject }) => {
       await test.step(`„${insertInto}“ wählen`, async () => {
         await chooseInEntryMenu(insertInto)
         await expect(terminalInput()).toBeFocused()
+        await expectFirstFrame()
       })
 
       await test.step('Mitschrift: @README.md als Eingefügtes, ohne Enter', async () => {

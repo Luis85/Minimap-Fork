@@ -6,7 +6,7 @@
 import { projectName, sessionTitles } from '../../fixtures/fixtures.mjs'
 import { expect, find, inPage, test } from '../../support/harness.mjs'
 import { host } from '../../support/driver.mjs'
-import { isWindows, liveText, withDialogs } from '../../support/shared.mjs'
+import { isWindows, liveText, withDialogs, expectFirstFrame } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { useStartState, openTile, received, sessionTitle, terminalInput } from './ausgangslage.mjs'
 
@@ -31,6 +31,7 @@ const focusIn = () =>
 async function intoTerminal() {
   await terminalScreen().click()
   await expect(terminalInput()).toBeFocused()
+  await expectFirstFrame()
 }
 
 nordlicht(({ openProject }) => {

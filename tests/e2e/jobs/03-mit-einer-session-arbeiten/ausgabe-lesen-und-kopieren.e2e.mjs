@@ -2,7 +2,7 @@
 // Renderers an, wie von der PTY, damit die Folge auf jeder Plattform dieselbe ist (terminal/69).
 import { Key, expect, inPage, keys, test } from '../../support/harness.mjs'
 import { host } from '../../support/driver.mjs'
-import { isMac } from '../../support/shared.mjs'
+import { isMac, expectFirstFrame } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { anchorState, selectWrappedLine, writeTerminal } from '../../support/terminal-text.mjs'
 import { useStartState, openTile, terminalInput, terminalText } from './ausgangslage.mjs'
@@ -76,6 +76,7 @@ nordlicht(({ openProject }) => {
 
       await test.step(isMac ? 'Cmd+C' : 'Strg+C', async () => {
         await expect(terminalInput()).toBeFocused()
+        await expectFirstFrame()
         await host.clipboard.clear()
         if (isMac) await inPage(() => document.execCommand('copy'))
         else await keys(Key.Ctrl, 'c')
