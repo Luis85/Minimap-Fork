@@ -163,6 +163,7 @@ export const environment: EnvironmentMessages = {
         conflict: 'conflict'
       },
       staging: { staged: 'staged', partly: 'partly staged' },
+      renamedTo: 'to',
       binary: 'binary',
       lines: (added, deleted) => `${added} added, ${deleted} removed`,
       openFailed: 'The file could not be opened.',

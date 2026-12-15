@@ -137,7 +137,7 @@ nordlicht(({ openProject }) => {
 
       await find('button[aria-label="Diff von src/neu.ts in bbbbbbbb"]', body).click()
       const pane = find('.worktree-diff')
-      await expect(find('h1', pane)).toHaveText('src/alt.ts→src/neu.ts')
+      await expect(find('h1', pane)).toHaveText('src/alt.ts→ nach src/neu.ts')
       await expect(find('.facts', pane)).toHaveText(/umbenannt[^]*\+1 −0[^]*Commit bbbbbbbb/)
       await expect(find('tr.added .text', pane)).toHaveText('im Commit')
       await find('button.back', pane).click()

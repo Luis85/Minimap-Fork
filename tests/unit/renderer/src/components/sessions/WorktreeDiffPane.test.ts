@@ -8,6 +8,7 @@ import { useWorktreesStore } from '@src/renderer/src/stores/worktrees'
 import { git } from '@src/shared/contract/git'
 import type { WorktreeDiff, WorktreeDiffReason, WorktreeDiffTarget } from '@src/shared/git/worktree-diff'
 import { createFakeApi } from '@tests/unit/fake-api'
+import { spokenText } from '@tests/unit/spoken-text'
 import { mountWithApp } from '@tests/unit/mount'
 
 vi.mock('@src/renderer/src/errors/report-error', () => ({ reportError: vi.fn() }))
@@ -83,7 +84,8 @@ describe('WorktreeDiffPane: der Diff einer Datei (worktree-management/30)', () =
     const { wrapper, facts } = await mountPane(() =>
       diff({ change: 'renamed', from: 'src/alt.ts', range: { base: 'main', tip: 'f'.repeat(40) } })
     )
-    expect(wrapper.get('h1').text()).toBe('src/alt.ts→src/neu.ts')
+    expect(wrapper.get('h1 [aria-hidden="true"]').text()).toBe('→')
+    expect(spokenText(wrapper.get('h1').element)).toBe('src/alt.ts nach src/neu.ts')
     expect(facts()).toEqual(['umbenannt', '+12 −3', 'ffffffff ← main'])
   })
 

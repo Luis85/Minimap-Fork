@@ -25,6 +25,7 @@ import { useViewStore } from '../../stores/view'
 import { useWorktreeFilesStore } from '../../stores/worktree-files'
 import PaneActions from '../frame/PaneActions.vue'
 import DiffBody from '../ui/DiffBody.vue'
+import WorktreeFilePath from './WorktreeFilePath.vue'
 import '../frame/pane-bar.css'
 
 const props = defineProps<{ pane: PaneId; target: WorktreeDiffTarget }>()
@@ -103,8 +104,7 @@ onScopeDispose(
       </nav>
       <div class="identity">
         <h1 class="title truncate" :class="{ gone: answer?.change === 'deleted' }">
-          <template v-if="answer?.from"><bdi>{{ answer.from }}</bdi><span class="rename-arrow">→</span></template
-          ><bdi>{{ target.path }}</bdi>
+          <WorktreeFilePath :path="target.path" :from="answer?.from" />
         </h1>
         <p class="facts truncate">
           <span v-if="answer" class="fact">{{ words.changes[answer.change] }}</span>
@@ -148,13 +148,8 @@ onScopeDispose(
   flex: 1;
 }
 
-.gone bdi {
+.gone {
   text-decoration: line-through;
-}
-
-.rename-arrow {
-  margin: 0 0.35em;
-  color: var(--muted);
 }
 
 .diff-actions {

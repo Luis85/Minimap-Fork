@@ -9,6 +9,7 @@ import { computed } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { diffLabel, type FileRow } from '../../sessions/worktree-details'
 import AppIcon from '../ui/AppIcon.vue'
+import WorktreeFilePath from './WorktreeFilePath.vue'
 
 const props = defineProps<{ row: FileRow }>()
 const emit = defineEmits<{ open: []; diff: [] }>()
@@ -26,9 +27,7 @@ const counted = computed(() => (props.row.lines === 'binary' ? undefined : props
       class="path truncate"
       @click="row.target && emit('open')"
     >
-      <template v-if="row.from"
-        ><bdi>{{ row.from }}</bdi><span class="rename-arrow" aria-hidden="true">→</span></template
-      ><bdi>{{ row.path }}</bdi>
+      <WorktreeFilePath :path="row.path" :from="row.from" />
     </component>
     <button v-if="row.diff" type="button" class="diff-button" :aria-label="diffLabel(row.diff)" @click="emit('diff')">
       <AppIcon name="diff" class="small" />
@@ -134,8 +133,5 @@ button.path::after {
 
 .deleted {
   color: var(--red);
-}
-.rename-arrow {
-  margin: 0 0.35em;
 }
 </style>

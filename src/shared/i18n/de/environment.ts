@@ -215,6 +215,8 @@ export const environment = {
         Exclude<Staging, 'unstaged'>,
         string
       >,
+      /** Zwischen altem und neuem Pfad, vorgelesen statt des Pfeils. */
+      renamedTo: 'nach',
       binary: 'binär',
       lines: (added: number, deleted: number) => `${added} hinzugefügt, ${deleted} entfernt`,
       openFailed: 'Die Datei ließ sich nicht öffnen.',
