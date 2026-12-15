@@ -82,6 +82,16 @@ Das Board ergänzt diese Felder im Frontmatter eines Tickets. Lass sie, wie sie 
 
 Wegen dieses Vorrangs verschiebt das Board ein Ticket mit `needs-triage` oder `needs-info` nicht in eine andere Spalte: Eine Triage (oder der von Hand gesetzte Status) verschiebt es, indem sie den Status ändert. Neue Tickets beginnen als `needs-triage` ohne `stage`.
 
+### Belege zu Abnahmekriterien
+
+Schreibe direkt unter jedes abgehakte Kriterium eine oder mehrere Zeilen der Form `  - Beleg: <art> · <text> · <commit>`. Rücke jede Zeile mit zwei Leerzeichen ein. Die Arten sind `test`, `befehl`, `screenshot`, `commit` und `manuell`. Nenne kurz Befehl und Ergebnis. Lange Logs bleiben außerhalb des Tickets. Gib den vollständigen oder gekürzten Hash des geprüften Commits an. Nur bei `manuell` dürfen der letzte Trenner und der Hash entfallen. Für Screenshots gelten die Bildregeln unten. Jede Zeile gilt als Meldung der umsetzenden Session. Eine unabhängige Bestätigung lässt sich daraus nicht ableiten.
+
+```md
+- [x] Dialog öffnet sich
+  - Beleg: test · npm test bestanden · 123abcd
+  - Beleg: screenshot · ![Dialog](assets/03-dialog-1.png) · 123abcd
+```
+
 ### Bilder: `issues/assets/`
 
 Screenshots und andere Bilder eines Tickets liegen im Ordner `issues/assets/` des Features, benannt nach dem Ticket als `<NN>-<slug>-<i>.<ext>` (`03-knopf-fehlt-1.png`), und werden mit einem Pfad relativ zum Ticket verlinkt: `![Screenshot 1](assets/03-knopf-fehlt-1.png)`. So schreibt das Board sie, wenn ein Bug mit eingefügten oder hineingezogenen Bildern angelegt wird (PNG, JPEG, WebP oder GIF, je höchstens 10 MB, höchstens 5). Verwende nie eine Nummer, die in `assets/` schon Bilder hat.

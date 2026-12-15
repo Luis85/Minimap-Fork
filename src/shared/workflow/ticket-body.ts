@@ -4,6 +4,7 @@
  * Checklisten-Zeilen und die `##`-Abschnitte davor.
  */
 import type { Criterion, TicketSection } from './model'
+import { readEvidence } from './evidence'
 
 /** Ein Abschnitt für Kommentare: Was darin steht, gehört nicht zu den Angaben des Tickets. */
 export const COMMENTS_HEADING = /^##[ \t]+(?:Comments|Kommentare)[ \t]*$/i
@@ -65,8 +66,32 @@ export function criterionMatches(body: string): RegExpMatchArray[] {
   return [...ticketPart(body).matchAll(CRITERION)]
 }
 
+/** Leser und Schreiber behandeln die unmittelbar folgenden Angaben als Teil
+ * des Kriteriums. Auch ein ungültiger Beleg darf beim Löschen nicht zum
+ * vorherigen Kriterium wandern. Fremde Zeilen bleiben unangetastet. */
+export function criterionBlock(body: string, match: RegExpMatchArray) {
+  let end = match.index! + match[0].length
+  const indent = /^[ \t]*/.exec(match[0])![0] + '  - '
+  const evidence = []
+  while (body.startsWith('\n' + indent, end)) {
+    const start = end + 1 + indent.length
+    const newline = body.indexOf('\n', start)
+    const until = newline < 0 ? body.length : newline
+    const line = body.slice(start, until)
+    if (line.startsWith('Beleg:')) {
+      const report = readEvidence(line.slice('Beleg:'.length))
+      if (report) evidence.push(report)
+    } else if (!line.startsWith('Prüfung:')) break
+    end = until
+  }
+  return { end, evidence }
+}
+
 export function criteriaOf(body: string): Criterion[] {
-  return criterionMatches(body).map((match) => ({ checked: match[2] !== ' ', label: (match[4] ?? '').trim() }))
+  return criterionMatches(body).map((match) => {
+    const { evidence } = criterionBlock(body, match)
+    return { checked: match[2] !== ' ', label: (match[4] ?? '').trim(), ...(evidence.length && { evidence }) }
+  })
 }
 
 /** Ersetzt die Zeile des Kriteriums `index`; `line` bekommt die gefundene Zeile. */

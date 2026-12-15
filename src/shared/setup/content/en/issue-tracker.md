@@ -82,6 +82,16 @@ The board adds these to a ticket's frontmatter. Leave them as they are, and keep
 
 Because of that precedence, the board does not move a ticket that is `needs-triage` or `needs-info` to another column: a triage (or setting the status by hand) moves it by changing the status. New tickets start as `needs-triage` without `stage`.
 
+### Evidence for acceptance criteria
+
+Under each ticked criterion, add one or more lines in the form `  - Beleg: <art> · <text> · <commit>`. Keep the two leading spaces and the German keywords in every language. Use `test`, `befehl` (command), `screenshot`, `commit` or `manuell` (manual). Give the command and its result briefly. Keep long logs out of the ticket. Include the full or abbreviated hash of the commit you checked. Only `manuell` may omit the last separator and hash. Screenshots follow the image rules below. Each line records a report from the implementing session and carries no independent confirmation.
+
+```md
+- [x] Dialog opens
+  - Beleg: test · npm test passed · 123abcd
+  - Beleg: screenshot · ![Dialog](assets/03-dialog-1.png) · 123abcd
+```
+
 ### Images: `issues/assets/`
 
 Screenshots and other images of a ticket live in the feature's `issues/assets/` folder, named `<NN>-<slug>-<i>.<ext>` after the ticket (`03-button-missing-1.png`), and are linked with a path relative to the ticket: `![Screenshot 1](assets/03-button-missing-1.png)`. The board writes them this way when a bug is created with pasted or dropped images (PNG, JPEG, WebP or GIF, at most 10 MB each, at most 5). Never reuse a number that already has images in `assets/`.
