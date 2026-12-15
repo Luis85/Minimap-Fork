@@ -6,6 +6,7 @@ import type { ReviewContext } from '../../workflow/review-actions'
 import { manualCount } from '../../workflow/guide-points'
 import { useMessages } from '../../composables/use-i18n'
 import TicketChanges from '../git-bar/TicketChanges.vue'
+import BugLinks from './BugLinks.vue'
 import GuidePoint from './GuidePoint.vue'
 import GuideVerdict from './GuideVerdict.vue'
 
@@ -127,6 +128,7 @@ function key(event: KeyboardEvent) {
         @details="$emit('details')"
       />
       <div v-else class="guide-summary">
+        <BugLinks :ticket="context.ticket" />
         <p v-if="manual">{{ words.manual(manual, context.decision.rows.length) }}</p>
         <ul>
           <li v-for="item in guide.points" :key="item.id">

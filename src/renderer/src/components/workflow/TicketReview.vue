@@ -6,6 +6,7 @@ import type { Ticket } from '../../../../shared/workflow/model'
 import type { ReviewOptions, ReviewOverview } from '../../../../shared/workflow/review-overview'
 import { useMessages } from '../../composables/use-i18n'
 import type { ExtraChange } from '../../composables/use-extra-changes'
+import BugLinks from './BugLinks.vue'
 import ExtraChanges from './ExtraChanges.vue'
 import { useReviewOverview } from '../../composables/use-review-overview'
 import { useTerminalsStore } from '../../stores/terminals'
@@ -265,6 +266,7 @@ function proofs() {
         >
           {{ words.showCriteria }}
         </button>
+        <BugLinks :ticket="ticket" />
         <ExtraChanges :extras="extras" @diff="openDiff" />
         <section v-if="model.open.length">
           <h2 class="section-head">{{ words.criteria }}</h2>
