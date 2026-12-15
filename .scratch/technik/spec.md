@@ -16,7 +16,7 @@ Der Bereich sammelt die Tickets mehrerer früherer Features. Jedes Ticket nennt 
 - [Tauri-Bereitschaft](specs/tauri-readiness.md): Umbauten in der Electron-App, damit ein späterer Wechsel zu Rust und Tauri ein Tausch des Backends ist und kein Neuschreiben.
 - [Fundament](specs/fundament.md): Was der Review vom 8. Dezember 2026 fand: Fehler beheben, Leitplanken schließen, Nähte vollenden, Zusammenbau und Oberfläche ordnen.
 - [Politur](specs/politur.md): Was der zweite Review vom 9. Dezember 2026 fand: die Prüfschleife sichern, Restfehler beheben, Nähte vollenden und den Aufwand für eine gewöhnliche Änderung senken.
-- [Kern und Client](specs/kern-und-client.md): Der Vertrag geht über jede Verbindung, nicht nur über ein Fenster; zuerst für den Erweiterungs-Host, der Kern bleibt im Hauptprozess (ADR 0023, Entwurf).
+- [Kern und Client](specs/kern-und-client.md): Der Vertrag geht über jede Verbindung, nicht nur über ein Fenster; zuerst für den Erweiterungs-Host, der Kern bleibt im Hauptprozess (ADR 0023, entschieden am 15. Dezember 2026).
 
 Dazu:
 

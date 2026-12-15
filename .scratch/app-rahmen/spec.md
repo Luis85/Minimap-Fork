@@ -15,6 +15,7 @@ Der Bereich sammelt die Tickets mehrerer früherer Features. Jedes Ticket nennt 
 - [Felder im Hauptbereich](specs/felder.md): Der Hauptbereich lässt sich wie ein Terminal-Multiplexer beliebig oft neben- und untereinander teilen, je Feld eine Session oder Datei, gemerkt je Umgebung; Tickets 37 bis 44, entschieden in 36.
 - [Feste Anordnungsvorlagen und gespeicherte Ansichten](specs/gespeicherte-anordnungen.md) (Entwurf) untersucht füllbare Vorlagen und den Wechsel zwischen benannten Ansichten.
 - [Ribbon und Seitenleiste](specs/seitenleiste.md): Eine Symbolleiste links wird die Hauptnavigation, die Seitenleiste zeigt den Inhalt des gewählten Bereichs; Tickets 64 bis 76.
+- [Schließen in den Tray](../../docs/adr/0024-schliessen-legt-das-fenster-in-den-tray.md) (ADR 0024): Der Knopf Schließen verbirgt das Fenster, ein Tray hält die App, Beenden nur über Tray, App-Menü oder Cmd+Q; Tickets 77 bis 81.
 
 Tickets aus Features, deren Spezifikation in einem anderen Bereich liegt:
 

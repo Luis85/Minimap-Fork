@@ -1,6 +1,6 @@
 # Ein Vertrag über jede Verbindung, der Kern bleibt im Hauptprozess
 
-**Status: Entwurf**, noch nicht entschieden. Plan: [Kern und Client](../../.scratch/technik/specs/kern-und-client.md). Research: [Zusammenfassung](../../.scratch/technik/research/kern-und-client/zusammenfassung.md). Maßstab ist der offene PR #49 (Bereich `erweiterungen`, ADR 0021 „Eine Plugin-API für Kern und Nutzer“, noch nicht in `main`). Ergänzt [ADR 0014](0014-ausgaben-und-ereignisse-als-schemas.md) und [ADR 0015](0015-hauptprozess-als-duenne-schicht.md); [ADR 0001](0001-electron-statt-tauri.md) gilt weiter.
+Entschieden im Grilling vom 15. Dezember 2026 (Q1–Q23, unten). Plan: [Kern und Client](../../.scratch/technik/specs/kern-und-client.md). Research: [Zusammenfassung](../../.scratch/technik/research/kern-und-client/zusammenfassung.md). Maßstab ist der offene PR #49 (Bereich `erweiterungen`, ADR 0021 „Eine Plugin-API für Kern und Nutzer“, noch nicht in `main`). Ergänzt [ADR 0014](0014-ausgaben-und-ereignisse-als-schemas.md) und [ADR 0015](0015-hauptprozess-als-duenne-schicht.md); [ADR 0001](0001-electron-statt-tauri.md) gilt weiter.
 
 **Ausgangslage.** Minimap ist innerhalb der App schon API-first. Aller Verkehr zwischen Oberfläche und Hauptprozess geht über den Vertrag in `src/shared/contract/` (Valibot, ADR 0002 und 0014). Die Oberfläche baut ihr `window.minimap` mit `createApi(transport)` aus einem schmalen `Transport`, dessen Zusagen eine Konformitätssuite prüft (`tests/unit/shared/contract/transport-conformance.ts`). Die Routen kennen nur den Port `Page` (`src/main/ports/page.ts`: `id`, `send`, `isDestroyed`, `isCrashed`, `isLoading`), nicht `WebContents`. Electron steht nur in `src/main/app/` und `src/main/adapters/electron/`.
 
@@ -12,10 +12,10 @@ Was fehlt, damit etwas anderes als ein Fenster Client sein kann:
 
 PR #49 braucht davon genau eines: Die Haupt-Teile der Nutzer-Erweiterungen laufen in einem gemeinsamen Erweiterungs-Host (`utilityProcess`, Q12) und reden per MessagePort mit dem Hauptprozess, geprüft mit denselben Schemas auf beiden Seiten (Q20, erweiterungen/12). Ein solcher Host ist ein Client ohne Fenster. Mehrere Clients je Session, Fernzugriff oder Sessions, die die App überdauern, verlangt PR #49 nicht.
 
-**Entscheidung (Vorschlag).**
+**Entscheidung.**
 
 - **Prozessmodell: Der Kern bleibt im Hauptprozess von Electron.** PTYs, Sessions, Agent-Provider, SQLite, Wächter und Board bleiben, wo sie sind; kein eigener Kern-Prozess, kein Daemon. Clients sind die Fenster (wie heute), der Erweiterungs-Host aus PR #49 und später, falls ein Grilling es will, ein lokaler Client wie die CLI. Neue Prozesse entstehen nur als Clients oder als Helfer hinter einem Port (wie der PTY-Helfer unter Windows, ADR 0008).
-- **Eine Verbindung statt einer Seite.** Ein neuer Port `Connection` in `src/main/ports/connection.ts` ersetzt `Page` als Absender jeder Route: `id: ConnectionId` (Marke, Text, vom Kern vergeben), `kind: 'window' | 'extension-host' | 'local'`, `send(channel, value)`, `isClosed()`. `Page` bleibt als `WindowConnection` (`kind: 'window'` plus `isCrashed`, `isLoading`, die Nummer des Fensters). Der Bereich je Verbindung (`ConnectionScope`) ist der heutige `WindowScope` ohne Electron: Er endet, wenn die Verbindung schließt; `reloading` gibt es nur bei Fenstern. Besitz (Terminals, Abos, Vorschau-Tickets, Grenzen je Absender) hängt am Bereich, wie heute. Wem eine Umgebung zugeordnet ist, sagt das Register der Verbindungen: bei einem Fenster das Fenster-Register, bei anderen der `hello` der Verbindung bzw. der Aufruf (offene Frage 3).
+- **Eine Verbindung statt einer Seite.** Ein neuer Port `Connection` in `src/main/ports/connection.ts` ersetzt `Page` als Absender jeder Route: `id: ConnectionId` (Marke, Text, vom Kern vergeben), `kind: 'window' | 'extension-host' | 'local'`, `send(channel, value)`, `isClosed()`. `Page` bleibt als `WindowConnection` (`kind: 'window'` plus `isCrashed`, `isLoading`, die Nummer des Fensters). Der Bereich je Verbindung (`ConnectionScope`) ist der heutige `WindowScope` ohne Electron: Er endet, wenn die Verbindung schließt; `reloading` gibt es nur bei Fenstern. Besitz (Terminals, Abos, Vorschau-Tickets, Grenzen je Absender) hängt am Bereich, wie heute. Wem eine Umgebung zugeordnet ist, sagt das Register der Verbindungen: bei einem Fenster das Fenster-Register, beim Erweiterungs-Host der Ordner im Aufruf (Q15), bei einem lokalen Client der `hello`.
 - **Was ein Client darf, steht im Vertrag.** Ein Eintrag bekommt optional `clients` (Vorgabe: nur `window`). Der Router prüft vor dem Handler zuerst die Art der Verbindung gegen `clients`, dann die Eingabe; sonst `refused` mit Art, kein Handler läuft. Freigeschaltet für den Erweiterungs-Host wird nur, was API v1 aus PR #49 braucht (Q21: Dateien lesen und `update` mit `expect`, Sessions lesen und über „Neue Session“ starten, Tickets lesen und über `writeTicket` schreiben, Einstellungen, Daten). Session-Terminals (`terminal.*`, `shell.*`) bleiben `window`. Damit ist die Sicherheitsgurt-Regel „kein Schreiben in Session-Terminals“ (Q6) für Haupt-Teile eine Prüfung des Routers, nicht nur eine Lücke in der API. Für Renderer-Teile im Fenster ändert sich nichts (PR #49, getragenes Risiko).
 - **Transport und Protokoll: dieselben Zusagen, ein geordneter Strom je Verbindung.** Der Router bekommt eine Naht `ConnectionIpc` neben `RouterIpc`: Ein Adapter meldet Verbindungen an und liefert je Verbindung Rahmen in der Reihenfolge des Eingangs. Die Rahmen sind Daten, ohne Electron (`src/shared/contract/frames.ts`):
   - `hello { protocol, build, token? }` vom Client, `welcome { connection, boot }` vom Kern (`boot` wie heute `Transport.boot`: Host und Sprache);
@@ -56,7 +56,7 @@ PR #49 braucht davon genau eines: Die Haupt-Teile der Nutzer-Erweiterungen laufe
 - **Kern als eigener Prozess** (`utilityProcess` oder Node), Electron als dünne Hülle: verdoppelt den Weg jeder Anfrage, braucht den PTY-Helfer unter Windows ohne Electron (ADR 0008) und einen zweiten Weg für alles, was nur mit Electron geht. Wiedervorlage, wenn ein Absturz im Kern messbar die Fenster mitnimmt oder ein Grilling „Kern ohne Electron“ beschließt.
 - **Daemon** mit Sessions über das Beenden der App hinaus, mehreren Clients je Session und Fernzugriff (wie herdr): siehe Warum. Wiedervorlage nur, wenn Shells das Beenden überdauern sollen oder ein Fernzugriff gewollt ist; dann zuerst `@xterm/headless` und Serialisieren statt Rohpuffer (`shell-replay.ts`).
 - **gRPC oder HTTP mit Codeerzeugung:** Der Vertrag ist schon das Schema; Valibot an beiden Enden reicht, und das Vertrags-Manifest mit Codeerzeugung steht in der Tauri-Bereitschaft unter „Bewusst nicht jetzt“.
-- **Direkter MessagePort zwischen Fenster und Erweiterungs-Host** für `ext.<id>.*`: spart einen Sprung, verliert aber die eine Stelle, die die Art der Verbindung prüft und die Verbindung des Fensters kennt. Erst nach einer Messung (offene Frage 2).
+- **Direkter MessagePort zwischen Fenster und Erweiterungs-Host** für `ext.<id>.*`: spart einen Sprung, verliert aber die eine Stelle, die die Art der Verbindung prüft und die Verbindung des Fensters kennt. Erst nach einer Messung (Q14).
 - **Token in der Adresse des WebSockets:** steht in Protokollen und im Verlauf.
 
 **Folgen.**
@@ -64,12 +64,18 @@ PR #49 braucht davon genau eines: Die Haupt-Teile der Nutzer-Erweiterungen laufe
 - `Page` in den Routen wird `Connection`; was ein Fenster braucht, nimmt `WindowConnection` und ist im Vertrag `window`. Der Übersetzer zeigt jede Route, die mehr annimmt, als sie bekommt.
 - Ein neuer Eintrag im Vertrag ist für andere Clients gesperrt, bis er `clients` nennt. Die Sperre ist die Vorgabe.
 - Der lokale Client (Socket mit Token) wird nur gebaut, wenn das Grilling der CLI ([the-minimap-cli](../../.scratch/the-minimap-cli/spec.md)) einen Live-Zugriff auf die laufende App will. Bis dahin höchstens als Schalter im Entwicklungsbuild für `dev:web`.
-- `always-on-agents/09` (Autopilot ohne Fenster) bleibt im Hauptprozess und braucht diesen ADR nicht; Sessions, die der Autopilot startet, gehören weiter Claude Code.
+- `always-on-agents/09` (Autopilot ohne Fenster) löst der Tray aus ADR 0024: Ein verborgenes Fenster zählt als offener Ordner; Sessions, die der Autopilot startet, gehören weiter Claude Code.
 
-**Offene Fragen.**
+**Grilling vom 15. Dezember 2026.** Alle Vorschläge angenommen:
 
-1. Reicht der Kern im Hauptprozess, oder soll Minimap auf Dauer ohne Fenster laufen (Tray, always-on-agents/09) und dafür einen Kern ohne Electron bekommen?
-2. `ext.<id>.*` aus dem Renderer-Teil: über den Hauptprozess weitergereicht (eine Prüfstelle, Vorschlag) oder per direktem MessagePort zum Erweiterungs-Host (PR #49 Q20)?
-3. Welcher Umgebung gehört ein Aufruf des Erweiterungs-Hosts: dem „aktiven Ordner“ (Q21), einem Ordner je Aufruf oder einer Verbindung je Umgebung?
-4. Soll die CLI die laufende App live erreichen (technik/209), und dürfen Agenten in Sessions das Token sehen?
-5. Ist `build` gleich dem Kern als Bedingung zu streng für eine CLI, die getrennt aktualisiert wird?
+- Q1 Kern im Hauptprozess, kein eigener Kern-Prozess, kein Daemon. Der „Kern-Server“ ist der Hauptprozess, die Fenster verbinden sich mit ihm (Q7).
+- Q2 Betrieb ohne Fenster über den Tray im laufenden Prozess; Beenden beendet alles. Regeln dazu: [ADR 0024](0024-schliessen-legt-das-fenster-in-den-tray.md) (Q7–Q13, Q17–Q20).
+- Q3 Die CLI arbeitet zuerst ohne laufende App über dieselben Module; Live-Zugriff ist ein eigenes Grilling (technik/209).
+- Q4 `clients` je Eintrag als Erlaubnisliste, Vorgabe `window`.
+- Q5 `terminal.*` und `shell.*` nie für andere Clients; eine Ausnahme bräuchte einen eigenen ADR.
+- Q6 Der MessagePort ist die Berechtigung des Erweiterungs-Hosts; Grenze gegen Versehen, nicht gegen bösartige Erweiterungen (ADR 0021 aus PR #49).
+- Q14 `ext.<id>.*` aus dem Renderer-Teil geht über den Hauptprozess (Fenster → Kern → Erweiterungs-Host); ein direkter Port erst nach einer Messung. Weicht von PR #49 Q20 ab.
+- Q15 Jeder Aufruf des Erweiterungs-Hosts nennt seinen Ordner; der Kern prüft, dass ein Fenster ihn zeigt (auch verborgen) und die Erweiterung dort vertraut ist. Bei weitergereichten Aufrufen setzt der Kern den Ordner des Fensters.
+- Q16 Spike technik/210 ruht; technik/211 wartet auf technik/209. Kein TCP im ausgelieferten Build.
+- Q22 Reihenfolge: erweiterungen/02 → technik/205 → 206 → erweiterungen/03–05 → technik/207 → 208 → erweiterungen/12; Tray daneben.
+- Q23 Sichtbarkeit eines Tokens für Agenten, Gleichheit von `build` zwischen CLI und Kern und alles zum Socket bleiben offen in technik/209.

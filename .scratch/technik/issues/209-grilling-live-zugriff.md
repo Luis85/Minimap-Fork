@@ -20,3 +20,5 @@ Plan: [Kern und Client](../specs/kern-und-client.md), [ADR 0023](../../../docs/a
 - [ ] Ergebnis in `the-minimap-cli/spec.md` und als Nachtrag zu ADR 0023; 211 entsprechend triagiert.
 
 ## Comments
+
+2026-12-15: Aus dem Grilling zu ADR 0023 hierher verschoben (Q23), noch offen: Dürfen Agenten in Sessions das Token sehen? Muss `build` von CLI und Kern gleich sein, oder reicht `protocol`? Alles zum Socket (Ort, Einstellung, Freigaben). Bis dahin arbeitet die CLI ohne laufende App über dieselben Module (Q3).

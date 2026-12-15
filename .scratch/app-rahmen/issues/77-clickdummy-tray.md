@@ -1,0 +1,18 @@
+# 77: Clickdummy: Tray-Menü und Hinweis beim ersten Schließen
+
+**What to build:** Clickdummy im echten Stil der App für das Menü des Trays (Ordner zeigen, Autopilot als Wort, Inbox im Hintergrund, Beenden), den Tooltip und den einmaligen Hinweis beim ersten Schließen, auf Deutsch und Englisch.
+
+**Type:** prototype
+
+**Status:** ready-for-human
+
+Plan: [ADR 0024](../../../docs/adr/0024-schliessen-legt-das-fenster-in-den-tray.md).
+
+## Abnahmekriterien
+
+- [ ] Clickdummy unter `prototype/tray/` mit dem Skill `ui-clickdummy`.
+- [ ] Zeigt das Menü mit zwei Ordnern (einer verborgen), Autopilot an und aus, Inbox im Hintergrund mit Notstopp, und das Menü unter macOS in der Menüleiste.
+- [ ] Zeigt den Hinweis beim ersten Schließen, ruhig, mit Tastatur zu schließen.
+- [ ] Texte de und en vom Product Owner abgenommen.
+
+## Comments
