@@ -1,6 +1,7 @@
 import * as v from 'valibot'
 import type { AbsolutePath } from '../../../shared/brands'
 import { parseWorktreeList } from '../../../shared/git/worktree-output'
+import { uncommittedOf } from '../../../shared/git/worktree-details'
 import { taskEffect } from '../../../shared/workflows/effects'
 import { gitAction, workflowIsolation } from '../../../shared/workflows/git'
 import { APP_FILES, type AppData } from '../../ports/app-data'
@@ -96,7 +97,7 @@ export function workspaces(parts: Sources) {
 
   async function allocate(input: Context, key: string) {
     const root = input.environment
-    const base = text(await cli.head(root))
+    const base = input.run.review?.head ?? text(await cli.head(root))
     if (!base || !/^[a-f0-9]{40}(?:[a-f0-9]{24})?$/.test(base)) return unavailable
     if (input.signal?.aborted || (input.stillAllowed && !(await input.stillAllowed()))) return changed
     if (!save(data, key, null)) return changed
@@ -129,6 +130,11 @@ export function workspaces(parts: Sources) {
     if (!branch) return changed
     const action = gitAction(node)
     if (!branch.length && workflowIsolation(run.definition, node) === 'workspace') {
+      if (run.review) {
+        const status = await cli.status(environment)
+        const current = 'reason' in status || status.exitCode !== 0 ? undefined : uncommittedOf(status.stdout)
+        if (current?.head !== run.review.head || current.files.length) return changed
+      }
       return action?.operation === 'cleanup' ? changed : { cwd: environment }
     }
     try {

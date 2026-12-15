@@ -11,6 +11,7 @@ import { useWorkflowNavigationStore } from '../../stores/workflow-navigation'
 import TicketChanges from '../git-bar/TicketChanges.vue'
 import ReviewAssignment from './ReviewAssignment.vue'
 import ReviewCriteria from './ReviewCriteria.vue'
+import RepeatComparison from './RepeatComparison.vue'
 import ReviewExtras from './ReviewExtras.vue'
 import IndependentReview from './IndependentReview.vue'
 
@@ -20,10 +21,11 @@ const terminals = useTerminalsStore()
 const t = useMessages()
 const words = computed(() => t.value.workflow.review)
 const tab = ref<'overview' | 'changes' | 'notes' | 'runbook'>('overview')
-const { scope, differences, changes, model, waiting, notes, extras } = useReviewOverview(
+const { scope, differences, changes, model, waiting, notes, extras, repeats } = useReviewOverview(
   props,
   () => tab.value === 'notes'
 )
+const comparing = ref(false)
 const counts = computed(() => model.value.decision.counts)
 const verdict = computed(() => model.value.verdict)
 const extraFile = ref<ExtraChange>()
@@ -75,7 +77,8 @@ function visit(group: Group) {
     case 'showVerdict':
       return review.value?.focus()
     case 'showState':
-      return showChanges()
+      comparing.value = true
+      return nextTick(() => content.value?.querySelector<HTMLElement>('.repeat-comparison')?.focus())
     case 'showCriteria':
     case 'inspect':
       return content.value?.querySelector<HTMLElement>('[data-criterion="' + group.rows[0]?.index + '"]')?.focus()
@@ -169,8 +172,16 @@ function proofs() {
             </button>
           </div>
         </section>
+        <RepeatComparison
+          v-if="comparing"
+          :rows="[...model.open, ...model.verified]"
+          :head="changes.details?.head ?? null"
+          :repeats="repeats"
+          @changes="showChanges"
+          @close="comparing = false"
+        />
         <button
-          v-else-if="!$slots['actions'] && model.verified.length"
+          v-if="!model.groups.length && !$slots['actions'] && model.verified.length"
           type="button"
           class="button primary"
           @click="proofs"
@@ -180,12 +191,12 @@ function proofs() {
         <ExtraChanges :extras="extras" @diff="openDiff" />
         <section v-if="model.open.length">
           <h2 class="section-head">{{ words.criteria }}</h2>
-          <ReviewCriteria :rows="model.open" />
+          <ReviewCriteria :rows="model.open" :repeats="repeats" />
         </section>
         <slot name="actions" v-bind="context" />
         <details v-if="model.verified.length" ref="verified" class="proofs">
           <summary>{{ t.workflow.board.reviewDecision.verified }} · {{ model.verified.length }}</summary>
-          <ReviewCriteria :rows="model.verified" />
+          <ReviewCriteria :rows="model.verified" :repeats="repeats" />
         </details>
         <details class="suggestions" v-if="extras.suggestions.length">
           <summary>{{ t.workflow.extraChanges.suggestions }} · {{ extras.suggestions.length }}</summary>

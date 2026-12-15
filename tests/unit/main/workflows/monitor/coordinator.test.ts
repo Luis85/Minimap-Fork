@@ -4,6 +4,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createAppData } from '@src/main/adapters/app-data'
 import { fakeWorkflowHttp } from '@tests/fakes/workflow-http'
+import { repetitions } from '@src/shared/workflow/repeat-check'
+import { ticket } from '@tests/unit/builders'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import {
   createExternalExecutor,
@@ -100,6 +102,37 @@ it('startet erst nach Auswahl aller Rechte und setzt nach einer menschlichen Ant
   expect(await monitor.control(reply)).toHaveProperty('reason')
   expect(seen).toEqual(['a', 'a', 'b'])
   expect(changed).toHaveBeenCalled()
+})
+
+it('wiederholt nur eine bereits freigegebene Fassung und bindet das Journal an den Prüfpunkt', async () => {
+  const { monitor, start, list, state } = setup([
+    { available: () => true, execute: async () => ({ value: { kind: 'complete' } }) }
+  ])
+  const input = { ...version, path: '.scratch/demo/issues/01-test.md', index: 0, hash: 'v1', head: 'a'.repeat(40) }
+  expect(await monitor.repeat(input, async () => true)).toEqual({ reason: 'denied' })
+  expect(list()).toEqual([])
+  await start()
+  await vi.waitFor(() => expect(state()?.status).toBe('completed'))
+  expect(await monitor.repeat(input, async () => false)).toEqual({ reason: 'changed' })
+  const { runId } = value(await monitor.repeat(input, async () => true))
+  await vi.waitFor(() => expect(state()?.status).toBe('completed'))
+  expect(list()[0]?.run).toMatchObject({ runId, review: input })
+  const point = ticket({
+    path: input.path,
+    hash: input.hash,
+    criteria: [
+      {
+        label: 'Dialog',
+        checked: true,
+        plan: { kind: 'standard', expectation: 'OK', reference: { kind: 'workflow', ...version } }
+      }
+    ]
+  })
+  expect(repetitions(point, list()).get(0)).toEqual({ input, runId, outcome: 'passed' })
+  const file = list()[0]!.run.approved!.file
+  await monitor.revoke(file)
+  expect(await monitor.repeat(input, async () => true)).toEqual({ reason: 'denied' })
+  expect(list()).toHaveLength(2)
 })
 
 it('blockiert fehlende Ausführung, statt eine Aufgabe automatisch abzuschließen', async () => {

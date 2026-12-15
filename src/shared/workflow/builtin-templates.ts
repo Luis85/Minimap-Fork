@@ -1,7 +1,7 @@
 /**
  * Der eingebaute Satz Session-Vorlagen (Herkunft `builtin`, „Vorgabe“;
  * .scratch/session-templates/spec.md, „Vorgaben statt stiller Migration“):
- * sechs Startvorlagen, drei Vorlagen, die den Text aus `prompt`,
+ * sieben Startvorlagen, drei Vorlagen, die den Text aus `prompt`,
  * `featurePrompt` und `boardPrompt` der Workflow-Konfiguration übernehmen,
  * eine für die Session im Epic, vier für Sessions ohne Feature, eine an
  * einem Worktree, „Clickdummy“ für „Prototyp erstellen“ im Studio
@@ -54,6 +54,7 @@ export const builtinTemplateIds = [
   'grilling',
   'umsetzen',
   'review',
+  'nacharbeit',
   'bug-diagnose',
   'recherche',
   'ticket-bearbeiten',
@@ -359,7 +360,7 @@ export function adoptsConfigPrompts(files: readonly Pick<SessionTemplate, 'entri
 const configured = (value: string | undefined, fallback: string): string => (value && value.trim() ? value : fallback)
 
 /**
- * Der eingebaute Satz in der Sprache der App (achtzehn Vorlagen, Herkunft
+ * Der eingebaute Satz in der Sprache der App (neunzehn Vorlagen, Herkunft
  * `builtin`, feste IDs, in der Folge von `builtinTemplateIds`).
  *
  * `source` ist die Workflow-Konfiguration: Aus ihr kommen die Spalte
@@ -400,6 +401,20 @@ export function builtinTemplates(language: Language, source: BuiltinSource, adop
       review?.id
     ),
     make('review', own.review, ['ticket']),
+    make(
+      'nacharbeit',
+      {
+        prompt:
+          language === 'de'
+            ? 'Arbeite den letzten Rückgabe-Kommentar unter ## Comments in {{datei}} ab. Prüfe jede Korrektur, erneuere die Belege mit Commit und schiebe das Ticket anschließend wieder in die Prüfspalte ' +
+              (review?.id ?? '') +
+              '. Schließe es nicht.'
+            : 'Address the latest return comment under ## Comments in {{file}}. Check each correction, renew the evidence with the commit and move the ticket back to the review column ' +
+              (review?.id ?? '') +
+              '. Leave it open.'
+      },
+      ['ticket']
+    ),
     make('bug-diagnose', own['bug-diagnose'], ['bug-ticket', 'new-bug'], ['bug-ticket', 'new-bug']),
     make('recherche', own.recherche, ['ticket', 'new-feature']),
     make(

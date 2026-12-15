@@ -11,6 +11,7 @@ type Report = TicketEvidence & { outcome: 'reported' }
 /** Unabhängige Ergebnisse stammen aus der jeweiligen Prüfung, nie aus dem Ticket.
  * Der Aufrufer ordnet nur die aktiven Prüfungen der betreffenden Anforderung zu. */
 interface Check {
+  runId?: string
   source: 'automation' | 'reviewer' | 'human'
   text: string
   commit: string | null
@@ -77,12 +78,19 @@ function assess(criterion: Criterion, tree: Revision, options: Options): Assesse
   return [...reports, ...checks.map((check) => assessOne(check, check))]
 }
 
+function supersedesReport(entry: Assessed) {
+  return entry.source === 'automation' && entry.runId && entry.outcome === 'passed' && entry.status === 'current'
+}
+
 function evaluate(criterion: Criterion, evidence: Assessed[]) {
   const reasons = new Set<Reason>()
   if (!criterion.checked) reasons.add('open')
   if (!evidence.length) reasons.add('missing')
+  const repeated = evidence.some(supersedesReport)
   for (const { status, outcome } of evidence) {
-    if (status !== 'current') reasons.add(status)
+    // Frühere Meldungen bleiben sichtbar. Eine aktuelle Wiederholung ersetzt
+    // ihren alten Prüfstand, nie einen Fehlschlag einer unabhängigen Quelle.
+    if (status !== 'current' && !(repeated && outcome === 'reported' && status === 'stale')) reasons.add(status)
     if (outcome !== 'passed' && outcome !== 'reported') reasons.add(outcome)
   }
   const passed = evidence.some(({ outcome }) => outcome === 'passed')

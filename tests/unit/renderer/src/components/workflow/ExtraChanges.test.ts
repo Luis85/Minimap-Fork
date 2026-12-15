@@ -82,6 +82,7 @@ async function setup() {
 }
 it('nennt die Begründung und die fehlende Antwort, lässt Vorschläge zu und springt in den richtigen Diff', async () => {
   const { w, api } = await setup()
+  expect(w.get('.finding').text()).toContain('Ohne Zuordnung')
   expect(w.get('.extra-changes').text()).toContain('Parser benötigt')
   expect(w.get('.extra-changes').text()).toContain('Begründung fehlt')
   expect(w.get('.suggestions').attributes('open')).toBeUndefined()
@@ -89,6 +90,8 @@ it('nennt die Begründung und die fehlende Antwort, lässt Vorschläge zu und sp
   await w.get('.extra-diff').trigger('click')
   await flushPromises()
   expect(w.get('.review .title').text()).toBe('package.json')
+  await w.get('.diff-pane > button').trigger('click')
+  expect(w.find('.extra-changes').exists()).toBe(true)
 })
 it('trennt die Zustimmung von der Dateiannahme und öffnet eine geänderte Fassung erneut', async () => {
   const { w, api, update } = await setup()

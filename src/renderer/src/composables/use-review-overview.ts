@@ -7,6 +7,7 @@ import type { Ticket } from '../../../shared/workflow/model'
 import { useTicketNotes } from './use-ticket-notes'
 import { useExtraChanges } from './use-extra-changes'
 import { useTicketChanges } from './use-ticket-changes'
+import { useRepeatChecks } from './use-repeat-checks'
 
 type AssignmentView = Awaited<ReturnType<typeof api.workflow.assignment>>
 export function useReviewOverview(
@@ -19,6 +20,7 @@ export function useReviewOverview(
     return running?.status === 'needs-you' ? running : undefined
   })
   const changes = useTicketChanges(() => props.ticket)
+  const repeats = useRepeatChecks(props, changes)
   const scope = shallowRef<AssignmentView>()
   watch(
     [() => props.ticket.path, () => props.ticket.hash, () => changes.selected] as const,
@@ -43,13 +45,13 @@ export function useReviewOverview(
   )
   const extras = useExtraChanges(() => props.ticket, scope, changes, notes)
   const options = computed<ReviewOptions>(() => {
-    const findings = [...(props.options?.findings ?? [])]
+    const findings = [...(repeats.options.findings ?? [])]
     if (waiting.value) findings.push('question')
     if (extras.open.length) findings.push('unassigned')
-    return { ...props.options, findings }
+    return { ...repeats.options, findings }
   })
   const model = computed(() =>
     reviewOverview(props.ticket, changes.details ?? null, differences.value.length > 0, options.value)
   )
-  return { scope, differences, model, changes, waiting, extras, notes }
+  return { scope, differences, model, changes, waiting, extras, notes, repeats }
 }

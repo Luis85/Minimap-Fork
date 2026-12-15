@@ -17,6 +17,7 @@ import {
   saveWorkflowConfig,
   extraDecisions,
   createReviewNotes,
+  decideTicket,
   runbookFor,
   storedWorkflowEntry,
   workflowDefaults,
@@ -157,6 +158,12 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
   return router.area(workflow, {
     extraChoices: (scope, sender) => extras.list(environmentPathOf(sender), scope),
     chooseExtra: (input, sender) => extras.choose(environmentPathOf(sender), input, input.choice),
+    decide: async (input, sender) => {
+      const board = await boardWriteOf(parts, environmentPathOf(sender))
+      const result = await decideTicket(board, await notesRoot(sender), notes, input)
+      parts.board.watch.refreshWorkflow(sender)
+      return result
+    },
     independentReview: (path, sender) =>
       parts.automaticReview?.read(environmentPathOf(sender), path) ?? {
         enabled: false,

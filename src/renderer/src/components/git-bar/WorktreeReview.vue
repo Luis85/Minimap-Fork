@@ -12,6 +12,7 @@ import { useWorktreeReview } from '../../composables/use-worktree-review'
 import type { ReviewFile } from '../../git-bar/review-files'
 import GitDiffHeader from './GitDiffHeader.vue'
 import GitDiffTable from './GitDiffTable.vue'
+import AppIcon from '../ui/AppIcon.vue'
 import LoadingNotice from '../ui/LoadingNotice.vue'
 
 const props = defineProps<{
@@ -195,7 +196,7 @@ function toggle() {
               @keydown.up.stop.prevent="move($event, -1)"
               @keydown.down.stop.prevent="move($event, 1)"
             >
-              +
+              <AppIcon name="plus" />
             </button>
             <slot name="line" :file="current" :line="line" />
           </template>
@@ -210,7 +211,9 @@ function toggle() {
 </template>
 <style scoped>
 .review .note-line {
-  display: inline-block;
+  display: inline-flex;
+  justify-content: center;
+  vertical-align: middle;
   padding: 0;
   width: 1.55em;
   line-height: 1.4;

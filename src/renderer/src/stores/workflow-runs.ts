@@ -12,6 +12,7 @@ import type {
   CatchUp
 } from '../../../shared/contract/workflow-runs'
 import type { EffectPlan } from '../../../shared/workflows/effects'
+import type { RepeatInput } from '../../../shared/workflow/repeat-check'
 
 export const useWorkflowRunsStore = defineStore('workflow-runs', () => {
   const items = shallowRef<MonitoredRun[]>([])
@@ -54,7 +55,10 @@ export const useWorkflowRunsStore = defineStore('workflow-runs', () => {
         problem.value = result.reason
       } else items.value = result.items
     } catch {
-      if (generation === ticket) problem.value = 'unavailable'
+      if (generation === ticket) {
+        items.value = []
+        problem.value = 'unavailable'
+      }
     }
   }
   const follow = followOnce(() => {
@@ -130,6 +134,15 @@ export const useWorkflowRunsStore = defineStore('workflow-runs', () => {
     return !!response && 'ok' in response
   }
   return {
+    async repeat(input: RepeatInput) {
+      try {
+        const answer = await api.workflowRuns.repeat(input)
+        if ('runId' in answer) await refresh()
+        return answer
+      } catch {
+        return { reason: 'unavailable' as const }
+      }
+    },
     automation,
     loadTriggers,
     configure,

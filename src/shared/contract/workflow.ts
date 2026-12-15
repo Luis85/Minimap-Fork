@@ -2,6 +2,7 @@
 import * as v from 'valibot'
 import { runbookState, runbookReply } from '../workflow/runbook'
 import { extraScope, extraChoice, extraChoices } from '../workflow/extra-changes'
+import { decisionAction, noteVersions } from '../workflow/review-write'
 import { assignment } from '../workflow/assignment'
 import { independentState } from '../workflow/independent-review'
 import { reviewNoteChange, reviewNotesReply } from '../workflow/review-notes'
@@ -252,6 +253,10 @@ export const workflow = {
   chooseExtra: request('workflow.choose-extra', {
     in: v.object({ ...extraScope.entries, choice: extraChoice }),
     out: v.boolean()
+  }),
+  decide: request('workflow.decide', {
+    in: v.object({ path: filledEntry, hash: text(128), notes: noteVersions, action: decisionAction }),
+    out: v.object({ write: ticketWriteResult, handedOff: v.boolean() })
   }),
   independentReview: request('workflow.independent-review', { in: filledPath, out: independentState, reads: true }),
   setIndependentReview: request('workflow.set-independent-review', { in: v.boolean(), out: v.boolean() }),

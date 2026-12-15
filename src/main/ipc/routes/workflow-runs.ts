@@ -18,6 +18,9 @@ import {
 } from '../../workflows'
 import type { AppRouter } from '../sender'
 import { environmentPathIn } from './window'
+import { workflowConfigOf, type Board } from '../../workflow'
+import type { Worktrees } from '../../git'
+import { repeatInput, type RepeatInput } from '../../../shared/workflow/repeat-check'
 
 export interface RunActors {
   prepareWorkspace?: PrepareWorkspace | undefined
@@ -25,12 +28,29 @@ export interface RunActors {
   authority: WorkflowAuthority
 }
 interface Options {
+  board?: Board
+  worktrees?: Pick<Worktrees, 'details' | 'ticketWorktree'>
   gitCli: Pick<GitCli, 'head'>
   files: EnvironmentFiles
   appData: AppData
   registry: WindowRegistry
   workflowCipher?: WorkflowCipher | undefined
   workflowActors?: RunActors | undefined
+}
+
+async function currentReview(parts: Options, environment: AbsolutePath, input: RepeatInput) {
+  const { board, worktrees } = parts
+  if (!board || !worktrees) return false
+  const config = await workflowConfigOf(parts, environment)
+  const snapshot = await board.read(environment, config.root)
+  const item = snapshot.tickets.find((t) => t.path === input.path)
+  if (!item || item.hash !== input.hash) return false
+  const bound = repeatInput(item, input.index, input.head)
+  if (!bound || bound.id !== input.id || bound.version !== input.version) return false
+  const path = item.worktree ?? (await worktrees.ticketWorktree(environment, item.path))
+  if (typeof path !== 'string') return false
+  const details = await worktrees.details(environment, path)
+  return details.ok && details.head === input.head && details.uncommitted?.length === 0
 }
 
 export function routeWorkflowRuns(router: AppRouter, parts: Options) {
@@ -77,6 +97,18 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
     return local
   }
   const routes = router.area(workflowRuns, {
+    repeat: (input, sender) => {
+      const root = path(sender)
+      return monitor(sender).repeat(
+        input,
+        async () =>
+          (await currentReview(parts, root, input)) &&
+          !closed &&
+          !sender.isDestroyed() &&
+          parts.registry.environmentOf(sender)?.path === root,
+        sender
+      )
+    },
     triggers: (_, sender) => monitor(sender).triggers.status(),
     activate: (input, sender) => monitor(sender).triggers.activate(input),
     deactivate: (input, sender) => monitor(sender).triggers.deactivate(input.file),

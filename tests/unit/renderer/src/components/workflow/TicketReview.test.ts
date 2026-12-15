@@ -5,6 +5,8 @@ import { createFakeApi } from '@tests/unit/fake-api'
 import { git } from '@src/shared/contract/git'
 import { useWorktreesStore } from '@src/renderer/src/stores/worktrees'
 import { workflow } from '@src/shared/contract/workflow'
+import { workflowRuns } from '@src/shared/contract/workflow-runs'
+import { readCheckPlan } from '@src/shared/workflow/check-plan'
 import { sessionIdFrom } from '@src/shared/brands'
 import { openBoard, ticket } from './workflow-fixture'
 import { useWorkflowNavigationStore } from '@src/renderer/src/stores/workflow-navigation'
@@ -147,6 +149,54 @@ it('trennt bestätigte Kriterien von der Dateiannahme und öffnet die zuletzt ge
   await flushPromises()
   expect(wrapper.text()).toContain(file.path)
 })
+it('vergleicht frühere Stände, wiederholt nur den festen Plan und zeigt die fehlende Freigabe', async () => {
+  const api = setup()
+  const head = 'a'.repeat(40)
+  const seen: string[] = []
+  api.answer(git.worktreeDetails, () => ({
+    ok: true,
+    locked: false,
+    head,
+    ahead: 1,
+    behind: 0,
+    commits: [],
+    files: [],
+    fileCount: 0,
+    uncommitted: []
+  }))
+  api.answer(git.fileReview, () => null)
+  api.answer(workflowRuns.repeat, (input) => {
+    seen.push(input.id + '@' + input.version)
+    return { reason: 'denied' }
+  })
+  api.answer(workflowRuns.list, () => ({ items: [] }))
+  const row = { ...item.criteria[1]!, plan: readCheckPlan('standard · Erwartung · workflow:dialog@v1')! }
+  const current = { ...item, hash: 'ticket', criteria: [row] }
+  const { wrapper } = mountWithApp(TicketReview, { api, props: { ticket: current } })
+  close = () => wrapper.unmount()
+  useWorktreesStore().worktrees = [
+    {
+      path: '/w',
+      owner: { kind: 'ticket', feature: 'alpha', number: '02' },
+      base: 'main',
+      branch: 'neu',
+      state: null,
+      since: 10
+    }
+  ]
+  await flushPromises()
+  const compare = wrapper.findAll('button').find((button) => button.text() === 'Stand vergleichen')!
+  await compare.trigger('click')
+  const panel = wrapper.get('.repeat-comparison')
+  expect(panel.text()).toContain('abcd')
+  expect(panel.text()).toContain('aaaaaaaa')
+  expect(panel.text()).toContain('Filter')
+  await panel.get('button.repeat-all').trigger('click')
+  await flushPromises()
+  expect(seen).toEqual(['dialog@v1'])
+  expect(wrapper.text()).toContain('Freigabe fehlt')
+})
+
 it('bietet den direkten Einstieg nur für die Prüfspalte an', async () => {
   const api = setup()
   api.workflow.existing.mockResolvedValue({})
