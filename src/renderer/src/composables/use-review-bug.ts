@@ -4,9 +4,11 @@ import type { Ticket } from '../../../shared/workflow/model'
 import { samePoint, type PointAsset } from '../../../shared/workflow/point-evidence'
 import type { BugRequest } from '../../../shared/workflow/review-bug'
 import type { GuidedReview } from './use-guided-review'
+import { useReviewWritesStore } from '../stores/review-writes'
 import { api } from '../app/api'
 
 export function useReviewBug(props: { point: GuidePoint; ticket: Ticket; guide: GuidedReview }) {
+  const writes = useReviewWritesStore()
   const draft = ref<BugRequest>()
   const assets = shallowRef<PointAsset[]>([])
   const busy = ref(false)
@@ -74,7 +76,7 @@ export function useReviewBug(props: { point: GuidePoint; ticket: Ticket; guide: 
     busy.value = true
     try {
       if (!created.value) {
-        const reply = await api.workflow.reportBug({ ...input, title: input.title.trim(), actual: input.actual.trim() })
+        const reply = await writes.reportBug({ ...input, title: input.title.trim(), actual: input.actual.trim() })
         if ('reason' in reply) {
           failure.value = reply.reason
           return
