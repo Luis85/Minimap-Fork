@@ -12,7 +12,7 @@ epic: "whiteboards"
 
 ## Im Entwurf zu prüfen
 
-Vorlagen sind zunächst Kopien pro Umgebung. Zu klären sind mitgelieferte Vorlagen, projektübergreifende Nutzung und der Umgang mit relativen Dateiverweisen.
+Der Entwurf trennt eigene Vorlagen nach „Persönlich“ und „Projekt“. Zu klären sind mitgelieferte Vorlagen, projektübergreifende Nutzung und der Umgang mit relativen Dateiverweisen.
 
 ## Tickets
 

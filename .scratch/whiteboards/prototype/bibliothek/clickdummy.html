@@ -1531,7 +1531,7 @@ body{--ribbon-width:44px;--ribbon-open-width:176px}
 #app{height:100vh;display:grid;grid-template:"top top top" 40px "ribbon side page" 1fr /auto 218px minmax(0,1fr)}
 .top,.row,footer{display:flex;align-items:center;gap:8px}
 .top{grid-area:top;background:var(--sidebar);padding:0 12px;border-bottom:1px solid var(--line)}
-.top button:first-of-type,footer button:first-of-type{margin-left:auto}
+.top > button:last-child,footer button:first-of-type{margin-left:auto}
 aside{background:var(--sidebar);border-right:1px solid var(--line);padding:12px;overflow:auto}
 main{grid-area:page}
 h2,h3,p{margin:0}h2{font-size:15px}h3{font-weight:550;font-size:13px;color:var(--muted);margin:22px 0 10px}
@@ -1578,9 +1578,27 @@ dialog select{max-width:100%;min-width:0}
 <script>
 const $ = (q) => document.querySelector(q),
   esc = (x) => String(x).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;')
-const S = {},
-  dlg = $('dialog'),
-  key = 'minimap.whiteboards.fold'
+const dlg = $('dialog')
+const spaces = new Map()
+const labels = { project: 'Projekt', personal: 'Persönlich' }
+const locations = { project: '.minimap/whiteboards/', personal: 'Minimap-Profil/Whiteboards/' }
+let S, key
+function switchSpace(space) {
+  key = 'minimap.whiteboards.fold.' + space
+  if (!spaces.has(space)) {
+    S = { space }
+    spaces.set(space, S)
+    seed()
+  } else S = spaces.get(space)
+  S.drawer = false
+  S.drag = 0
+}
+function picker() {
+  return '<div class="segmented" role="group" aria-label="Speicherbereich">' +
+    Object.entries(labels).map(([id, name]) =>
+      btn(name, 'space:' + id, '', 'aria-pressed="' + (S.space === id) + '"')
+    ).join('') + '</div>'
+}
 const paths = [
   'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
   'M3 4h18v13H9l-6 4z',
@@ -1645,6 +1663,14 @@ function seed(mode = '') {
       tpl: i >= 6,
       layout: i % 4,
       notes: samples[i].split('|').map((text, k) => ({ text, ...position(i % 4, k) })),
+    })
+  }
+  if (S.space === 'personal') {
+    S.groups = ['Planung', 'Lernen', 'Skizzen', 'Später', 'Ziele', 'Quartal']
+    const personal = ['Meine Woche', 'Lernziele', 'Leseliste', 'Notizen', 'Bilderwand', 'Einfälle', 'Tagesplan', 'Mindmap', 'Lernkarte']
+    S.items.forEach((item, i) => {
+      item.name = personal[i]
+      item.notes = ['Heute', 'Morgen', 'Später'].map((text,k) => ({text, ...position(item.layout,k)}))
     })
   }
   if (mode === 'stress')
@@ -1868,7 +1894,7 @@ function render() {
     t = S.group === 'tpl'
   $('#app').innerHTML =
     '<div class="top"><b>Minimap</b> / Whiteboards ' +
-    btn('Prototyp', 'panel') +
+    picker() + btn('Prototyp', 'panel') +
     '</div><nav class="ribbon">' +
     [
       'Workspace',
@@ -2000,6 +2026,7 @@ function create(tpl, source) {
   const templates = list('tpl')
   modal(
     tpl ? 'Neue Vorlage' : 'Neues Whiteboard',
+    '<p class="sub">' + labels[S.space] + ' · ' + locations[S.space] + (tpl ? 'Vorlagen/' : '') + '</p>' +
     input(source?.name || '') +
       (tpl
         ? ''
@@ -2037,7 +2064,7 @@ function create(tpl, source) {
       S.open = x.id
       S.query = ''
       if (!tpl && !list().includes(x)) S.group = 'all'
-      done((tpl ? 'Vorlagen/' : '') + name + '.canvas anlegen')
+      done(locations[S.space] + (tpl ? 'Vorlagen/' : '') + name + '.canvas anlegen')
     },
   )
   if (!tpl) {
@@ -2074,6 +2101,9 @@ function act(action) {
   switch (a) {
     case 'close':
       return dlg.close()
+    case 'space':
+      switchSpace(id)
+      break
     case 'panel':
       return modal(
         'Prototyp',
@@ -2093,7 +2123,7 @@ function act(action) {
             ),
           )
           .join('') +
-          '<h3>Simulierte Änderungen</h3>' +
+          '<h3>Simulierte Änderungen · ' + labels[S.space] + '</h3>' +
           S.log.map((l) => '<p>' + esc(l) + '</p>').join(''),
       )
     case 'reset':
@@ -2288,6 +2318,8 @@ document.ondragend = () => {
 function start() {
   dlg.close()
   let h = new URLSearchParams(location.hash.slice(1))
+  spaces.clear()
+  switchSpace(h.has('personal') ? 'personal' : 'project')
   seed(['stress', 'missing', 'archived', 'empty'].find((m) => h.has(m)))
   if (h.has('group') && S.groups[h.get('group')]) {
     S.group = h.get('group')

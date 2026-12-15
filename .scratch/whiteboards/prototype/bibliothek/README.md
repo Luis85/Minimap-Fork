@@ -1,8 +1,10 @@
-# Whiteboards · Runde 3
+# Whiteboards · Runde 4
 
 [Clickdummy öffnen](clickdummy.html) oder die Datei im Desktop-Browser öffnen. Keine Installation. Der Rahmen übernimmt die Ribbon-Anordnung aus PR 65 und die Stile aus Minimap. Nur Whiteboards ist aktiv. Die Beispiele sind erfunden. Neu laden verwirft Änderungen. Nur der Aufklappzustand der Gruppen bleibt lokal gemerkt.
 
 ## Rundgang
+
+Im Kopf zwischen [Projekt](clickdummy.html) und [Persönlich](clickdummy.html#personal) wechseln. Über den Umschalter bleiben Änderungen je Bereich erhalten. Über die Direktlinks startet die Simulation neu. Ein gleichnamiges Board in beiden Bereichen anlegen, bearbeiten und Suche, Archiv sowie Vorlagen vergleichen. Die Zielpfade im Dialog sind Beispiele.
 
 [Produkt / Konzeption / Recherche](clickdummy.html#group=5) öffnet die dritte Ebene. Über „Untergruppe“ weiter verzweigen. Unter „Gruppe bearbeiten“ die übergeordnete Gruppe ändern. Die Zahlen zählen direkt zugeordnete Boards. Beim Auflösen rücken Untergruppen eine Ebene nach oben.
 

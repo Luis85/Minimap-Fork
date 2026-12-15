@@ -10,6 +10,7 @@
 
 ## Abnahmekriterien
 
+- [ ] Der aktive Speicherbereich ist auch bei schmalem Fenster und im Editor sichtbar und umschaltbar.
 - [ ] Ribbon und „Gehe zu“ öffnen dieselbe Übersicht mit Vorschaukacheln und Gruppen in der Seitenleiste.
 - [ ] Zurück, Vor, Tastatur und schmale Ansicht folgen dem App-Rahmen.
 

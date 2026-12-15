@@ -4,12 +4,13 @@
 
 **Type:** task
 
-**Blocked by:** 01, whiteboards/02
+**Blocked by:** 01, whiteboards/02, whiteboards/06
 
 **Status:** needs-triage
 
 ## Abnahmekriterien
 
+- [ ] Vor dem Erstellen ist das Ziel sichtbar. Gleichnamige Whiteboards in unterschiedlichen Bereichen sind möglich.
 - [ ] Name und Ziel werden geprüft. Abbruch und Namenskollision überschreiben nichts.
 - [ ] Nach dem Speichern zeigt die Vorschau den aktuellen Inhalt und Zurück erhält den Filter.
 

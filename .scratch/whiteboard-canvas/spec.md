@@ -10,6 +10,7 @@ epic: "whiteboards"
 
 1. Whiteboards bauen auf der bestehenden [Canvas-Spezifikation](../../docs/superpowers/specs/2026-12-04-canvas-design.md), dem [Plan](../../docs/superpowers/plans/2026-12-04-canvas.md) und [ADR 0009](../../docs/adr/0009-vue-flow-fuer-canvas.md) auf.
 2. [Bibliothek](../whiteboards/spec.md) und Explorer öffnen dieselbe Datei. Eine Gruppe der Bibliothek ist keine Gruppe von Knoten.
+3. Neue Whiteboards entstehen im ausgewählten Speicherbereich. Bestehende Canvas-Dateien der Umgebung bleiben am ursprünglichen Ort und sind über „Projekt“ erreichbar.
 
 ## Bestand und Abgrenzung
 
