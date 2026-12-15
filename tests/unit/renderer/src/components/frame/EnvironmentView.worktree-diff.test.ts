@@ -8,6 +8,7 @@ import type { WorktreeView } from '@src/shared/git/worktrees'
 import { useSidebarActions } from '@src/renderer/src/composables/use-sidebar-actions'
 import EnvironmentView from '@src/renderer/src/components/frame/EnvironmentView.vue'
 import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
+import { useSessionFilters } from '@src/renderer/src/stores/session-filters'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { useWorktreeFilesStore } from '@src/renderer/src/stores/worktree-files'
 
@@ -171,6 +172,23 @@ describe('EnvironmentView: Diff einer Datei aus der Ansicht eines Worktrees (wor
     await open(null)
     await open(PATH)
     expect((wrapper.get('.worktree-files input').element as HTMLInputElement).value).toBe('')
+  })
+
+  it('Esc leert zuerst das Suchfeld, der Statusfilter der Sessions bleibt; im leeren Feld hebt Esc ihn auf', async () => {
+    const { wrapper, open } = await view()
+    const status = () => useSessionFilters().selection.status ?? []
+    await open(PATH)
+    useSessionFilters().pickStatus('free')
+    const field = wrapper.get('.worktree-files input')
+    await field.setValue('f3')
+    const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+    field.element.dispatchEvent(escape)
+    await flushPromises()
+    expect((field.element as HTMLInputElement).value).toBe('')
+    expect(escape.defaultPrevented).toBe(true)
+    expect(status()).toEqual(['free'])
+    await field.trigger('keydown', { key: 'Escape' })
+    expect(status()).toEqual([])
   })
 
   it('eine gelöschte Datei hat nur ±; dort steht danach der Fokus', async () => {

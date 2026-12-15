@@ -35,6 +35,13 @@ const expanded = ref(false)
 const filtering = computed(() => files.filters[props.section].trim() !== '')
 const shown = computed(() => props.rows && filteredRows(props.rows, files.filters[props.section]))
 
+/** Esc leert zuerst das Feld; erst im leeren geht Esc weiter, etwa an den Statusfilter der Sessions. */
+function clearFilter(event: KeyboardEvent): void {
+  if (!files.filters[props.section]) return
+  files.filters[props.section] = ''
+  event.preventDefault()
+}
+
 // Ist die Datei weggefiltert oder die Liste zugeklappt, geht der Fokus auf ihre Überschrift.
 useReturnFocus({
   root: () => root.value?.$el,
@@ -68,6 +75,7 @@ useReturnFocus({
           class="search"
           :placeholder="words.filter"
           :aria-label="words.filterOf(heading)"
+          @keydown.esc="clearFilter"
         />
       </span>
     </template>
