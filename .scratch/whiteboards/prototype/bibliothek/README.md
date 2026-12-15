@@ -1,4 +1,4 @@
-# Whiteboards · Runde 24
+# Whiteboards · Runde 25
 
 ## Chat und Details
 
@@ -17,9 +17,9 @@
 
 1. Im Desktop die Karte „Datei verlassen“ doppelklicken. Über „Nächste Version“ einen Schritt ändern und A3 veröffentlichen. Im Browser bleibt A2 fixiert.
 2. A2 öffnen und „Schritte auf dem Board zeigen“ wählen. Der Fehlerpfad zweigt von der Entscheidung ab. Den Schritt „Abbrechen“ doppelklicken und ein Prüfticket erstellen. Über die Quelle des Tickets die Beobachtung dokumentieren. Erst nach bestandenem Test ist die separate Freigabe wählbar.
-3. Unten mehrere Texte mit Umschalt auswählen. Über „Studio“ einen eigenen Flow erstellen, die Schritte ordnen oder ein Fokusboard anlegen. Beim Fokusboard bleiben freie Inhalte Kopien. Für Studio-Objekte kann man zwischen gemeinsamem Stand und unabhängiger Kopie wählen. „Studio“ führt zur Auswahl zurück.
-4. Über „Inhalt“ und den Filter „Studio“ weitere Objekte platzieren. „Studio“ bietet außerdem eine Vorschau für simulierte Interviewpassagen und das Einfügen einer Vorlage. „Struktur als Vorlage teilen“ speichert nur neutrale Platzhalter und Verbindungen in der simulierten Bibliothek.
-5. Über „Studio“ und „Actor hinzuziehen“ die Eingabe am unteren Rand fokussieren. Während ein Vorschlag offen ist, eine Notiz verschieben und den geänderten Stand prüfen.
+3. Unten mehrere Texte mit Umschalt auswählen. Per Rechtsklick einen eigenen Flow erstellen, die Schritte ordnen oder ein Fokusboard anlegen. Beim Fokusboard bleiben freie Inhalte Kopien. Für Studio-Objekte kann man zwischen gemeinsamem Stand und unabhängiger Kopie wählen. Oben rechts führt „…“ → „Produktstudio“ → „Zurück zur Auswahl“ zum Ursprung.
+4. Über „Inhalt“ und den Filter „Studio“ weitere Objekte platzieren. „…“ → „Produktstudio“ bietet außerdem eine Vorschau für simulierte Interviewpassagen und das Einfügen einer Vorlage. „Struktur als Vorlage teilen“ speichert nur neutrale Platzhalter und Verbindungen in der simulierten Bibliothek.
+5. Den Chat über den Sparkle-Button einblenden. Während ein Vorschlag offen ist, eine Notiz verschieben und den geänderten Stand prüfen. Zur Bibliothek führt „Alle Whiteboards“ in der linken Seitenleiste.
 
 ## Gruppieren, Text und Lesezeichen
 

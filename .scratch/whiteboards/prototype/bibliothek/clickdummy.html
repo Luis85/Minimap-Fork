@@ -2404,8 +2404,6 @@ article.has-tags .card-meta{margin:4px 12px 0;line-height:18px}
 .desktop-frame .frame-heading .cut{text-align:center}
 .window-frame.folded .window-lights{display:none}
 .wall .node.frame.window-frame.folded .frame-heading{border-radius:9px}
-.canvas-bars .studio-launch{display:inline-flex;align-items:center;gap:5px;flex-shrink:0}
-@container(max-width:740px){.studio-launch span{display:none}}
 dialog:has(.studio-sheet){width:min(580px,96vw)}
 .studio-sheet li{margin:8px 0;overflow-wrap:anywhere}
 .studio-sheet li small{display:block;color:var(--muted)}
@@ -4481,6 +4479,7 @@ function extras(b) {
     null,
   ]
   if (!b.tpl && S.space === 'project') {
+    menu.push(menuEntry('layers', 'Produktstudio …', 'studioMenu'))
     for (const [id, glyph] of [
       ['backlog', 'board'],
       ['crew', 'chat'],
@@ -4523,10 +4522,6 @@ function anchored(action, anchor) {
   }
   if (a === 'menu') {
     showCardMenu(anchor.closest('article'))
-    return true
-  }
-  if (a === 'studioMenu') {
-    studioMenu(b, anchor)
     return true
   }
   if (action === 'tool:link' || a === 'addContent') {
@@ -10382,7 +10377,6 @@ function boardPage(b) {
   const panel = inspector(b)
   const controls =
     '<div class="tools">' +
-    btn('←', 'back', '', 'aria-label="Zurück zur Bibliothek"') +
     '<h1 class="name cut" title="' +
     esc(b.name) +
     '">' +
@@ -10394,14 +10388,6 @@ function boardPage(b) {
       'add-content',
       'title="Projektinhalt einfügen (I)" aria-label="Projektinhalt einfügen" aria-haspopup="dialog"',
     ) +
-    (inStudio(b)
-      ? btn(
-          icon('layers') + '<span>Studio</span>',
-          'studioMenu',
-          'studio-launch',
-          'aria-label="Produktstudio" title="Produktstudio" aria-haspopup="menu"',
-        )
-      : '') +
     '</div>'
   return (
     '<main class="workspace-board"><div class="drawing"><div class="canvas-bars">' +
@@ -12577,9 +12563,6 @@ function act(action) {
       }
       S.open = x.id
       break
-    case 'back':
-      S.open = 0
-      break
     case 'tool':
     case 'ink':
     case 'form':
@@ -12733,6 +12716,7 @@ document.onclick = (e) => {
   if (b) {
     e.preventDefault()
     const inMenu = b.closest('.context-menu')
+    if (inMenu && b.dataset.a === 'studioMenu') return studioMenu(find(S.open), S.anchor)
     if (inMenu && b.dataset.a === 'tool:link') {
       const origin = S.anchor
       closeMenu()
