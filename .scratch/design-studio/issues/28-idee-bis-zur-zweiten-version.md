@@ -30,3 +30,27 @@ Der Einstieg liegt unter **Studio → Idee ausprobieren**. Die Erzeugung und die
 - `npm run quality:change` gegen das lokale `main` (abb81a62a) meldete `complexity: 332 findings · duplication: 1 clone group · diff risk: 3 findings · 2646 changed files`. Der Stand vor Ticket 28 enthält bereits den identischen Block in GitDiffPane und GitRemoteBranchesPane. Gegen die tatsächliche PR-Basis `origin/main` und gegen den Ticketstart `877197a16` bestanden die Änderungsprüfungen.
 - 73 gezielte Tests, Build und Einstiegslimit bestanden. Dev-App bei 1030 und 1280 Pixeln mit eigenem Testordner geprüft. Die lokale Electron-Suite lief in vier Teilen. Drei Zwischenablagefälle schlugen mit parallelen Fenstern fehl. Im erneuten Lauf der Dateien 01, 02, 11 und 71 bestanden alle 19 Fälle. Die sieben WebKit-Fälle der nativen Vorschau bestanden lokal dreimal nach einem Zeitlimit in der CI.
 - Fall 71 mit Ersatz-CLI und echter Studio-Ansicht. Erster Lauf bis zur Rückfrage 4.346 ms, erster erfolgreicher Durchlauf des zweiten Schritts bis zur Rückkehr 4.235 ms. Im letzten gemeinsamen Lauf 4.324 ms und 4.362 ms. Die Modellqualität und die Dauer mit einem echten Anbieter sind offen.
+
+### Zweiter Gesamtcheck nach der Korrektur
+
+Bei `fd3c3e36c` bestand der Schemaexport. Der zweite lokale Lauf von `npm run check` kam durch Format, Typprüfung und Lint. Die Teststufe meldete in der Agent Inbox:
+
+```text
+tests/unit/main/agent-inbox/claims.test.ts:132:3
+TestTimeoutError: Test timed out in 5000ms.
+tests/unit/main/agent-inbox/claims.test.ts:145:3
+TestTimeoutError: Test timed out in 5000ms.
+Tests  2 failed | 13323 passed | 40 skipped (13365)
+```
+
+Separat mit einem Worker bestanden alle 14 Tests dieser Datei. In der [Windows-CI](https://github.com/MichaelKayos/Minimap/actions/runs/49440537615/job/152188713572) und der [macOS-CI mit Node 26](https://github.com/MichaelKayos/Minimap/actions/runs/49440537615/job/152188713052) bestanden die ausgeführten Unit-Tests. Die Qualitätsprüfung meldete anschließend:
+
+```text
+src/renderer/src/components/git-bar/GitDiffPane.vue:35-39
+src/renderer/src/components/git-bar/GitRemoteBranchesPane.vue:36-41
+dup:83adb8af
+src/renderer/src/components/frame/EnvironmentView.vue:224 <template>
+1 Funktionen über einer Schwelle, Deckel 0
+```
+
+Die drei Dateien sind gegenüber der PR-Basis unverändert. Wie vereinbart bleibt die Behebung außerhalb von Ticket 28. Ohne grünen Gesamtcheck bleiben die Kriterien offen und das Ticket in der bisherigen Spalte.
