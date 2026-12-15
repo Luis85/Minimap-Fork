@@ -38,12 +38,12 @@ const subParts = computed(() => {
   if (!state.branch) return [{ text: t.value.gitBar.detached, mono: false, fetched: false }]
   const parts: { text: string; mono: boolean; fetched: boolean; title?: string | undefined }[] = []
   if (state.upstream) {
-    parts.push({ text: state.upstream, mono: true, fetched: false })
+    parts.push({ text: state.upstream, mono: true, fetched: false, title: state.upstream })
     if (even.value) parts.push({ text: t.value.gitBar.even, mono: false, fetched: false })
   } else {
     parts.push({ text: t.value.gitBar.noUpstream, mono: false, fetched: false })
   }
-  parts.push({ text: fetchedText.value, mono: false, fetched: true, title: fetchedTitle.value })
+  parts.push({ text: fetchedText.value, mono: false, fetched: true, title: fetchedTitle.value ?? fetchedText.value })
   return parts
 })
 </script>
@@ -87,6 +87,7 @@ const subParts = computed(() => {
 
 <style scoped>
 .git-head {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: 1px;
@@ -138,6 +139,8 @@ const subParts = computed(() => {
 
 .sub {
   display: flex;
+  flex-wrap: wrap;
+  row-gap: 2px;
   min-width: 0;
   margin: 0;
   padding-left: 20px;
@@ -151,6 +154,22 @@ const subParts = computed(() => {
   font-family: var(--mono);
 }
 
+.sub > span {
+  max-width: 100%;
+}
+@container (max-width: 325px) {
+  .sub .sep:has(+ .fetched) {
+    display: none;
+  }
+  .sub .fetched {
+    flex-basis: 100%;
+  }
+}
+.sub .fetched {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .sep {
   margin-inline: 6px;
 }
