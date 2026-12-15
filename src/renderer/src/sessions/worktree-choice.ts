@@ -36,7 +36,7 @@ interface WorktreeField {
 export function worktreeField(
   form: WorktreeForm | undefined,
   worktrees: readonly WorktreeView[],
-  ticketOf: TicketOf = () => undefined
+  ticketOf: TicketOf
 ): WorktreeField {
   if (!form) return { canCreate: false, existing: [] }
   if (form.unavailable) {

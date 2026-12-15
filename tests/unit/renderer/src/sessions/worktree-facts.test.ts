@@ -10,6 +10,9 @@ import {
 import type { TicketProgress } from '@src/shared/git/worktree-preselect'
 import type { WorktreeView } from '@src/shared/git/worktrees'
 
+/** Das Board kennt kein Ticket zum Besitzer. */
+const noTicket = () => undefined
+
 describe('Faktenwörter in fester Reihenfolge (worktree-management/28, Q46, Q52)', () => {
   const ahead = { kind: 'ahead', commits: 3 } as const
   type View = Parameters<typeof worktreeStateText>[0]
@@ -62,12 +65,12 @@ describe('Worktree einer Session', () => {
   }
 
   it('im Hauptordner nichts', () => {
-    expect(sessionWorktree({}, [view])).toBeUndefined()
-    expect(sessionWorktree(undefined, [view])).toBeUndefined()
+    expect(sessionWorktree({}, [view], noTicket)).toBeUndefined()
+    expect(sessionWorktree(undefined, [view], noTicket)).toBeUndefined()
   })
 
   it('Name, Zustand und Branch', () => {
-    expect(sessionWorktree({ worktree: '/repo.worktrees/a' }, [view])).toEqual({
+    expect(sessionWorktree({ worktree: '/repo.worktrees/a' }, [view], noTicket)).toEqual({
       name: 'a',
       state: 'offene Änderungen',
       branch: 'minimap/a'
@@ -75,7 +78,7 @@ describe('Worktree einer Session', () => {
   })
 
   it('ist er entfernt, nur „Worktree entfernt“, auf Kachel und Kopfzeile (worktree-management/11)', () => {
-    expect(sessionWorktree({ worktreeRemoved: true }, [view])).toEqual({
+    expect(sessionWorktree({ worktreeRemoved: true }, [view], noTicket)).toEqual({
       name: 'Worktree entfernt',
       state: '',
       branch: ''
@@ -99,14 +102,18 @@ describe('Worktree einer Session', () => {
     expect(sessionWorktree({ worktree: '/repo.worktrees/a' }, [ahead], () => 'open')?.state).toBe(
       '2 Commits voraus · 3 Commits zurück'
     )
-    expect(sessionWorktree({ worktree: '/repo.worktrees/a' }, [ahead])?.state).toBe(
+    expect(sessionWorktree({ worktree: '/repo.worktrees/a' }, [ahead], noTicket)?.state).toBe(
       '2 Commits voraus · 3 Commits zurück'
     )
   })
 
   it('noch ohne Stand der Worktrees nur der Name', () => {
-    expect(sessionWorktree({ worktree: '/repo.worktrees/a' }, [{ ...view, state: null }])?.state).toBe('')
-    expect(sessionWorktree({ worktree: '/repo.worktrees/a' }, [])).toEqual({ name: 'a', state: '', branch: '' })
+    expect(sessionWorktree({ worktree: '/repo.worktrees/a' }, [{ ...view, state: null }], noTicket)?.state).toBe('')
+    expect(sessionWorktree({ worktree: '/repo.worktrees/a' }, [], noTicket)).toEqual({
+      name: 'a',
+      state: '',
+      branch: ''
+    })
   })
 })
 
@@ -160,7 +167,7 @@ describe('„nicht vorbereitet“ im selben Zustandstext: Reiter, Kopf der Ansic
       since: 0,
       unprepared: true
     }
-    expect(sessionWorktree({ worktree: '/repo.worktrees/a' }, [view])?.state).toBe(
+    expect(sessionWorktree({ worktree: '/repo.worktrees/a' }, [view], noTicket)?.state).toBe(
       'offene Änderungen · nicht vorbereitet'
     )
   })
