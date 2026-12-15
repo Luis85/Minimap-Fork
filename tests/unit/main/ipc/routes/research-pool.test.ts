@@ -1,0 +1,131 @@
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { createAppData } from '@src/main/adapters/app-data'
+import { environmentFiles } from '@src/main/adapters/node-files/text-files'
+import { APP_FILES } from '@src/main/ports/app-data'
+import { absolutePath, type AbsolutePath } from '@src/shared/brands'
+import { researchPool, type ResearchDraft } from '@src/shared/contract/research-pool'
+import { fakePage } from '@tests/fakes/page'
+import { allRoutes } from './all-routes'
+
+const page = fakePage(7)
+const draft: ResearchDraft = { kind: 'interview', source: 'Fall 22', text: '  Testmarker-Kiesel-29\nZeile zwei  ' }
+let home: string
+let environment: AbsolutePath
+let file: string
+
+beforeEach(async () => {
+  home = await mkdtemp(join(tmpdir(), 'minimap-research-'))
+  environment = absolutePath(join(home, 'projekt'))
+  file = join(home, 'profil', APP_FILES.researchPool)
+  await mkdir(environment)
+  await mkdir(join(home, 'profil'))
+})
+afterEach(async () => {
+  await rm(home, { recursive: true, force: true })
+})
+
+function setup(startTurn = vi.fn()) {
+  const appData = createAppData((name) => join(home, 'profil', name))
+  const roots = new Map([[page.id, environment]])
+  const registry = {
+    environmentOf({ id }: { id: number }) {
+      const path = roots.get(id)
+      return path ? { name: 'Test', path } : null
+    }
+  }
+  const route = allRoutes({
+    registry,
+    appData,
+    files: environmentFiles,
+    assistantProvider: { turns: { startTurn } }
+  })
+  return { ...route, appData, roots }
+}
+
+it('bewahrt wortgleiche Eingaben mit eigenen Kennungen nur im Profil, auch nach Neustart', async () => {
+  const startTurn = vi.fn()
+  const first = setup(startTurn)
+  expect(await first.call(researchPool.list, { environment }, page)).toEqual({ notes: [] })
+  const one = await first.call(researchPool.create, { environment, ...draft }, page)
+  const two = await first.call(researchPool.create, { environment, ...draft }, page)
+  if ('reason' in one || 'reason' in two) throw new Error('Anlegen fehlgeschlagen')
+  expect(two.notes).toEqual([expect.objectContaining(draft), ...one.notes])
+  expect(two.notes[0]?.id).not.toBe(one.notes[0]?.id)
+  const next = setup(startTurn)
+  expect(await next.call(researchPool.list, { environment }, page)).toEqual(two)
+  expect(await readFile(file, 'utf8')).toContain('Testmarker-Kiesel-29')
+  expect(await readdir(environment)).toEqual([])
+  expect(startTurn).not.toHaveBeenCalled()
+  expect(first.log).not.toHaveBeenCalled()
+  expect(next.log).not.toHaveBeenCalled()
+})
+
+it('beachtet den Fensterordner auch bei verspäteten Anfragen und erhält andere Sammlungen', async () => {
+  const { roots, call } = setup()
+  const other = fakePage(9)
+  const path = absolutePath(join(home, 'zweites'))
+  const first = await call(researchPool.create, { environment, ...draft }, page)
+  expect(await call(researchPool.list, { environment }, other)).toEqual({ reason: 'unavailable' })
+  roots.set(other.id, path)
+  expect(await call(researchPool.list, { environment }, other)).toEqual({ reason: 'unavailable' })
+  expect(await call(researchPool.create, { environment, ...draft }, other)).toEqual({ reason: 'unavailable' })
+  expect(await call(researchPool.list, { environment: path }, other)).toEqual({ notes: [] })
+  const second = await call(researchPool.create, { environment: path, ...draft, kind: 'observation' }, other)
+  expect(second).toMatchObject({ notes: [{ kind: 'observation' }] })
+  expect(await call(researchPool.list, { environment }, page)).toEqual(first)
+})
+
+it.each([{ source: ' \t' }, { text: '\n' }])('verwirft leere Pflichtfelder %o vor dem Schreiben', async (empty) => {
+  const { call, appData, log } = setup()
+  const write = vi.spyOn(appData, 'update')
+  await expect(call(researchPool.create, { environment, ...draft, ...empty }, page)).rejects.toThrow()
+  expect(write).not.toHaveBeenCalled()
+  expect(String(log.mock.calls)).not.toContain('Testmarker-Kiesel-29')
+})
+
+it.each([
+  ['{', 'corrupt'],
+  ['[]', 'corrupt'],
+  ['{}', 'corrupt'],
+  ['{"version":2}', 'newer'],
+  ['{"environments":[{"path":"/anderer","notes":[{}]}]}', 'corrupt']
+])('erhält unlesbare oder neuere Daten unverändert (%s)', async (content, reason) => {
+  const { call, appData } = setup()
+  const write = vi.spyOn(appData, 'update')
+  await writeFile(file, content)
+  expect(await call(researchPool.list, { environment }, page)).toEqual({ reason })
+  expect(await call(researchPool.create, { environment, ...draft }, page)).toEqual({ reason })
+  expect(write).not.toHaveBeenCalled()
+  expect(await readFile(file, 'utf8')).toBe(content)
+})
+
+it('meldet Lese- und Schreibfehler ohne Rohtext', async () => {
+  const { call, appData, log } = setup()
+  vi.spyOn(appData, 'readChecked').mockReturnValueOnce({ ok: false, reason: 'io' })
+  expect(await call(researchPool.list, { environment }, page)).toEqual({ reason: 'failed' })
+  vi.spyOn(appData, 'update').mockImplementation(() => {
+    throw new Error(draft.text)
+  })
+  expect(await call(researchPool.create, { environment, ...draft }, page)).toEqual({ reason: 'failed' })
+  expect(log).not.toHaveBeenCalled()
+})
+
+it('erkennt einen Austausch nach der Prüfung und einen ausgelassenen Schreibvorgang', async () => {
+  const { call, appData } = setup()
+  const changed = { environments: [{ path: environment, notes: [] }] }
+  let replacement: unknown = changed
+  const update = vi
+    .spyOn(appData, 'update')
+    .mockImplementationOnce((_file, change) => {
+      replacement = change(changed)
+    })
+    .mockImplementationOnce(() => {})
+  const input = { environment, ...draft }
+  expect(await call(researchPool.create, input, page)).toEqual({ reason: 'failed' })
+  expect(await call(researchPool.create, input, page)).toEqual({ reason: 'failed' })
+  expect(replacement).toBeUndefined()
+  expect(update).toHaveBeenCalledTimes(2)
+})
