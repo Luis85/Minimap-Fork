@@ -1,0 +1,131 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import { columnOf, isReviewColumn, isArchived, isClosed } from '../../../../shared/workflow/board'
+import { useWorkflowStateStore } from '../../stores/workflow-state'
+import { useIndependentReviewStore } from '../../stores/independent-review'
+import { useReviewActionsStore } from '../../stores/review-actions'
+import { useMessages } from '../../composables/use-i18n'
+import { formatTime } from '../../util/format'
+import type { ReviewContext } from '../../workflow/review-actions'
+import ReviewDecisionDialog from './ReviewDecisionDialog.vue'
+
+const props = defineProps<ReviewContext>()
+const state = useWorkflowStateStore()
+const store = useReviewActionsStore()
+const t = useMessages()
+const words = computed(() => t.value.workflow.delivery)
+const dialog = ref<'accept' | 'return'>()
+const preparing = ref(false)
+const failed = ref(false)
+const busy = computed(() => preparing.value || store.busy.has(props.ticket.path))
+const receipt = computed(() => store.receipts.get(props.ticket.path))
+const available = computed(() => {
+  const config = state.config
+  const { ticket } = props
+  return (
+    !!config &&
+    !state.isSunset(ticket.feature) &&
+    !isClosed(ticket) &&
+    !isArchived(ticket) &&
+    isReviewColumn(columnOf(ticket, config), config)
+  )
+})
+watch(
+  available,
+  (show) => {
+    if (show) store.receipts.delete(props.ticket.path)
+  },
+  { immediate: true }
+)
+const independent = useIndependentReviewStore()
+const running = computed(() => props.decision.reasons.includes('running') || independent.state?.state === 'running')
+const acceptFirst = computed(
+  () =>
+    props.tab === 'overview' && props.decision.next === 'accept' && !props.notes.notes.some((n) => n.status !== 'done')
+)
+async function open(kind: 'accept' | 'return') {
+  if (busy.value || dialog.value) return
+  preparing.value = true
+  const notes = props.notes
+  let ready = await notes.flush()
+  const editing = notes.editor
+  if (ready && editing?.existing && editing.existing.kind !== 'draft' && editing.text !== editing.existing.text)
+    ready = await notes.save()
+  if (ready || !editing) ready = await notes.reload()
+  preparing.value = false
+  failed.value = !ready
+  if (ready) dialog.value = kind
+}
+</script>
+<template>
+  <div v-if="receipt" class="decision-result" role="status">
+    <strong>{{ receipt.kind === 'accept' ? words.accepted : words.returned }}</strong>
+    <time>{{ formatTime(receipt.time) }}</time>
+    <span>{{ receipt.stand }}</span>
+    <span>{{ words.removed }}</span>
+    <span v-if="receipt.kind === 'return'" class="rework-state">{{ words.session[receipt.session] }}</span>
+    <span v-if="!receipt.handedOff">{{ words.handoffFailed }}</span>
+    <details v-if="receipt.kind === 'accept' && receipt.warnings.length">
+      <summary>{{ words.openAtClose }}</summary>
+      <ul>
+        <li v-for="line in receipt.warnings" :key="line">{{ line }}</li>
+      </ul>
+    </details>
+  </div>
+  <div v-else-if="available" class="ticket-decisions">
+    <p v-if="failed" role="alert">{{ t.workflow.ticketNotes.error }}</p>
+    <span v-if="running">{{ words.running }}</span>
+    <button
+      type="button"
+      class="button return-ticket"
+      :class="{
+        primary: (decision.next === 'return' || (decision.next === 'accept' && !acceptFirst)) && tab === 'overview'
+      }"
+      :disabled="busy"
+      @click="open('return')"
+    >
+      {{ words.giveBack }}
+    </button>
+    <button
+      type="button"
+      class="button accept-ticket"
+      :class="{ primary: acceptFirst }"
+      :disabled="busy || running"
+      @click="open('accept')"
+    >
+      {{ tab === 'changes' ? words.acceptTicket : t.workflow.review.accept }}
+    </button>
+  </div>
+  <ReviewDecisionDialog v-if="dialog" :context="props" :kind="dialog" :running="running" @close="dialog = undefined" />
+</template>
+<style scoped>
+.ticket-decisions,
+.decision-result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding-block: 12px;
+  flex: none;
+  overflow-wrap: anywhere;
+}
+.ticket-decisions {
+  justify-content: flex-end;
+}
+.review-page > .ticket-decisions,
+.review-page > .decision-result {
+  padding-inline: var(--page-inline);
+  border-top: 1px solid var(--line);
+}
+.decision-result {
+  color: var(--muted);
+  font-size: var(--text-m);
+}
+strong {
+  color: var(--text);
+}
+p {
+  color: var(--red);
+  margin: 0 auto 0 0;
+}
+</style>

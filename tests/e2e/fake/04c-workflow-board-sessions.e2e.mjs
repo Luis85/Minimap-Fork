@@ -34,6 +34,57 @@ nordlicht(({ openProject }) => {
   test.describe('Workflow-Board (workflow-board/09)', () => {
     useBoardTickets()
 
+    test('gibt erst nach bestätigtem Schreiben zurück und startet höchstens eine neue Nacharbeit', async () => {
+      const agents = await readFile(agentsFile, 'utf8')
+      const body = (title) => '---\nstage: verify\n---\n# ' + title + '\n\n**Status:** ready-for-agent\n'
+      const plain = ticket('04-ohne.md')
+      const failed = ticket('05-fehler.md')
+      // Das Wort im Ticketpfad erreicht den Fake über die eingebaute Vorlage.
+      const success = ticket('06-Autopilot-Ersatz.md')
+      const task = () => find('textarea.rework-task')
+      const submit = () => find('button.confirm-decision')
+      const open = async (title) => {
+        await showFeatures()
+        await find('button.review-row*=' + title).click()
+        await find('button.return-ticket').click()
+        await task().fill('Suche korrigieren')
+      }
+      try {
+        await writeFile(plain, body('04: Ohne Start'))
+        await writeFile(failed, body('05: Fehlversuch'))
+        await writeFile(success, body('06: Nacharbeiten'))
+        await openProject()
+        await open('Ohne Start')
+        await find('button.cancel-decision').click()
+        expect(await readFile(plain, 'utf8')).toBe(body('04: Ohne Start'))
+        await find('button.return-ticket').click()
+        await task().fill('Neuer Auftrag')
+        await writeFile(plain, body('04: Ohne Start') + '\nNeue Zeile\n')
+        await submit().click()
+        await expect(find('dialog [role="alert"]')).toBeVisible()
+        await expect(task()).toHaveValue('Neuer Auftrag')
+        await find('input.start-rework').click()
+        await submit().click()
+        await expect(find('.rework-state')).toHaveText('Keine Session gestartet')
+        expect(await readFile(plain, 'utf8')).toContain('Neuer Auftrag')
+        await open('Fehlversuch')
+        await submit().click()
+        await expect(find('.rework-state')).toHaveText('Nacharbeit konnte nicht gestartet werden')
+        expect(await readFile(failed, 'utf8')).toContain('stage: build')
+        await open('Nacharbeiten')
+        await submit().evaluate((element) => {
+          element.click()
+          element.click()
+        })
+        await expect(find('.rework-state')).toHaveText('Nacharbeit gestartet')
+        expect(await readFile(success, 'utf8')).toContain('00000000-0000-4000-8000-000000000030')
+        const started = JSON.parse(await readFile(agentsFile, 'utf8')).filter((agent) => agent.id === 'auto30')
+        expect(started).toHaveLength(1)
+      } finally {
+        await writeFile(agentsFile, agents)
+      }
+    })
+
     test('merkt sich „Danach gleich eine Session starten“ je Dialog und zeigt die gestartete Session (workflow-board/39, 53)', async () => {
       // Mit diesem Auftrag gelingt `claude --bg` in der nachgebauten Plattform ohne Rückfrage (tests/fakes/platform.ts).
       await mkdir(minimapDir, { recursive: true })
