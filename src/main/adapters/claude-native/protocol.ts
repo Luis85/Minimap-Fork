@@ -24,7 +24,8 @@ const required = [
   '--resume',
   '--session-id'
 ]
-const qualified = '2.1.346'
+/** Die erste Version, mit der Freigaben geprüft wurden; neuere 2.x mit denselben Optionen gelten mit (kompatibilitaet.md). */
+const minimumPatch = 346
 
 function qualifiedFlags(help: string) {
   const flags = new Set(help.match(/--[A-Za-z][A-Za-z-]*/g))
@@ -55,11 +56,12 @@ export async function inspectClaude(
     const version = /^(\d{1,5}\.\d{1,5}\.\d{1,5}) \(Claude Code\)$/.exec(result.value.trim())?.[1]
     if (!version) return blockedRuntime('incompatible')
     const [major, minor, patch] = version.split('.').map(Number)
-    if (major !== 2 || !minor || (minor === 1 && Number(patch) < 346)) return blockedRuntime('incompatible', version)
+    if (major !== 2 || !minor || (minor === 1 && Number(patch) < minimumPatch))
+      return blockedRuntime('incompatible', version)
     const help = await probe(print, signal, '--help')
     if ('reason' in help) return blockedRuntime(help.reason, version)
     if (!qualifiedFlags(help.value)) return blockedRuntime('incompatible', version)
-    return { version, protocol: version === qualified ? 'approval' : 'read-only', reason: null }
+    return { version, protocol: 'approval', reason: null }
   } catch {
     return blockedRuntime('unavailable')
   }
