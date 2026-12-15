@@ -13,6 +13,10 @@ it('D31 übernimmt nur Einzelziele des aktiven Branches und keine impliziten Lö
     target: 'fork/main'
   })
   expect(pushPlan(facts, 'current', [':refs/heads/side'])).toBeUndefined()
+  const same = { ...facts, tracked: 'main' }
+  expect(pushPlan(same, 'simple', [':refs/heads/side'])).toEqual({ remote: 'origin', target: 'main' })
+  expect(pushPlan(same, 'nothing', [':refs/heads/side'])?.choices).toEqual(['main'])
+  expect(pushPlan(same, 'simple', [':refs/heads/main'])).toBeUndefined()
   expect(pushPlan(facts, 'unknown', [])).toBeUndefined()
   expect(pushPlan({ ...facts, remote: 'fork' }, 'simple', [])?.target).toBe('main')
 })

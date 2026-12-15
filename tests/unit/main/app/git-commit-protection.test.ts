@@ -90,10 +90,15 @@ async function setup({ onTestFinished }: TestContext) {
         updates++
         await beforeUpdate?.()
       }
-      const result = await promisify(execFile)('git', args, { cwd, env, windowsHide: true })
+      // Wie im Git-Port ist ein fehlender Konfigurationswert ein Exitcode, keine Ausnahme.
+      const result = await new Promise<{ stdout: string; stderr: string; exitCode: number }>((resolve) => {
+        execFile('git', args, { cwd, env, windowsHide: true }, (error, stdout, stderr) =>
+          resolve({ exitCode: error ? Number(error.code) : 0, stdout, stderr })
+        )
+      })
       if (args.includes('commit-tree')) await afterTree?.()
       if (update && loseResult) return { reason: 'timeout' }
-      return { ...result, exitCode: 0 }
+      return result
     }
   })
   const platform = process.platform === 'win32' ? 'win32' : 'posix'

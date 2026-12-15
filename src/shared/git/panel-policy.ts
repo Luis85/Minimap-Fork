@@ -47,9 +47,19 @@ function mapped(branch: string, spec: string) {
   if (branch.startsWith(stem) && target.endsWith('*')) return target.slice(0, -1) + branch.slice(stem.length)
 }
 
+/** Ein fremder Löschauftrag ist kein Ziel. Nur ein gleichnamiger eindeutiger
+ * Upstream bleibt dann für den ausdrücklich angeforderten Einzel-Push zulässig. */
+function onlyForeignDeletes(facts: Facts, specs: string[]) {
+  if (facts.remote !== facts.upstream || facts.branch !== facts.tracked) return false
+  return specs.every(
+    (spec) =>
+      spec.startsWith(':' + prefix) && spec !== ':' + prefix + facts.branch && safe(spec.slice(1 + prefix.length))
+  )
+}
+
 export function pushPlan(facts: Facts, mode: string, specs: string[]) {
   const { branch, remote, tracked, upstream } = facts
-  if (specs.length) {
+  if (specs.length && !onlyForeignDeletes(facts, specs)) {
     const targets = specs.map((spec) => mapped(branch, spec)).filter((t): t is string => !!t)
     return choices(remote, targets, false)
   }
