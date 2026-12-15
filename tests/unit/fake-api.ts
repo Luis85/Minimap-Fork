@@ -93,13 +93,20 @@ export function createFakeApi(overrides: FakeApiOverrides = {}): FakeApi {
       policy: null
     }
   }))
-  fake.answer(contract.providers.targets, () => [targets.background, targets.chat])
-  fake.answer(contract.providers.offer, () => ({
+  fake.answer(contract.providers.targets, () => [targets.background, targets.chat, targets.gemini])
+  fake.answer(contract.providers.offer, (target) => ({
     value: {
-      target: targets.background,
+      target,
       state: 'ready',
       actions: ['start'],
-      options: { models: models.map((id) => ({ id, efforts: [...efforts], defaultEffort: null })), profiles: [] }
+      options: {
+        models: (target.instanceId === 'gemini' ? ['gemini-4-neon-high', 'gemini-test-dynamic'] : models).map((id) => ({
+          id,
+          efforts: [...efforts],
+          defaultEffort: null
+        })),
+        profiles: []
+      }
     }
   }))
   // Die Suche lädt beim Öffnen, was zuletzt verwendet wurde (suche/05); ohne Vorgabe ist nichts gemerkt.

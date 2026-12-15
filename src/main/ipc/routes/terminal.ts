@@ -78,7 +78,14 @@ function checkDirectAttach(
       : undefined
   if (!root || !prepared) return notInBackground()
   const permission = () =>
-    attachFailure(dependencies.terminalAllowed, environmentOfAsking()?.path, root, prepared.cwd, launch?.model)
+    attachFailure(
+      dependencies.terminalAllowed,
+      environmentOfAsking()?.path,
+      root,
+      prepared.cwd,
+      launch?.model,
+      prepared.instanceId
+    )
   return (
     permission() ?? {
       id: sessionId,
@@ -129,15 +136,16 @@ function attachFailure(
   current: string | undefined,
   root: string,
   cwd?: string,
-  model?: string
+  model?: string,
+  instanceId?: string
 ): Failure | undefined {
   if (current !== root) return notInBackground()
-  if (allowed && !allowed(root, cwd, model))
+  if (allowed && !allowed(root, cwd, model, instanceId))
     return { kind: 'invalid-input', message: messages().failures.common.executionDenied }
 }
 
 export interface TerminalDependencies {
-  terminalAllowed?: (root: string, cwd?: string, model?: string) => boolean
+  terminalAllowed?: (root: string, cwd?: string, model?: string, instanceId?: string) => boolean
   pty: Pick<PtyPort, 'reconnect'>
   data: Pick<ClaudeData, 'liveJobAttachId'>
   sessions: Pick<Sessions, 'listedNow' | 'listedAfresh' | 'sessionInEnvironment' | 'attachCwd'> &

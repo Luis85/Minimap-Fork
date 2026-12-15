@@ -119,7 +119,7 @@ Optionale Flags für Agent-Inbox/Autopilot:
 - `--mode <plan|accept-edits|auto>` und `--dangerously-skip-permissions` für `capabilityProfile`:
   - `read-only` → `--mode plan`
   - `edit` → `--mode accept-edits`
-  - `full` → `--mode auto --dangerously-skip-permissions`
+  - `full` → `--mode auto` (Freigabeprüfung bleibt gemäß ADR 0019 erhalten)
 - `--print-timeout <duration>` (z. B. `300s`) zusätzlich zum `AbortSignal`
 - `--disable-slash-commands` für saubere nicht-interaktive Turns
 

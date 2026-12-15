@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, toRaw } from 'vue'
-import type { AgentProviderId } from '../../../../shared/agent-provider'
 import { useProviderSettingsStore } from '../../stores/provider-settings'
 import { useSettingsStore } from '../../stores/settings'
 import { useMessages } from '../../composables/use-i18n'
@@ -16,7 +15,6 @@ const emit = defineEmits<{ close: [] }>()
 const store = useProviderSettingsStore()
 const settings = useSettingsStore()
 const actions = ref({ ...settings.values.providerActions })
-const defaultProvider = ref<AgentProviderId>(settings.values.defaultProvider)
 const t = useMessages()
 const words = computed(() => t.value.providerSettings)
 const draft = ref<SavePreferences>()
@@ -58,6 +56,9 @@ function manage() {
   const item = draft.value
   if (item) item.policy = item.policy ? null : { trusted: false, autonomous: false, handoffs: false, readOnly: true }
 }
+function defaultForSetup(target: ProviderTarget) {
+  return target.instanceId === targets.gemini.instanceId ? 'gemini' : 'claude'
+}
 async function save(confirmed = false) {
   if (!draft.value || saving.value) return
   const input = toRaw(draft.value)
@@ -75,7 +76,7 @@ async function save(confirmed = false) {
     const reason = await store.save({ ...input, confirm: confirmed })
     if (!reason) {
       settings.set('providerActions', toRaw(actions.value))
-      settings.set('defaultProvider', defaultProvider.value)
+      settings.set('defaultProvider', defaultForSetup(input.primary))
       emit('close')
     } else if (reason === 'confirm-disable') confirm.value = true
     else {
@@ -103,17 +104,6 @@ async function save(confirmed = false) {
       <p v-if="problem" role="alert">{{ problem }}</p>
       <template v-if="draft">
         <p class="hint">{{ words.notice }}</p>
-        <section>
-          <h2>{{ words.defaultProvider }}</h2>
-          <label class="field">
-            <span class="caption">{{ words.defaultProvider }}</span>
-            <select v-model="defaultProvider" class="default-provider">
-              <option value="claude">{{ words.claudeShort }}</option>
-              <option value="gemini">{{ words.gemini }}</option>
-            </select>
-          </label>
-          <small class="hint">{{ words.defaultProviderHint }}</small>
-        </section>
         <ProviderDefaults v-model="draft" v-model:actions="actions" />
         <small role="status">{{ description }}</small>
         <section>

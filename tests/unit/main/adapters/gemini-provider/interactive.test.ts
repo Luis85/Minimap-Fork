@@ -2,6 +2,7 @@ import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
+import { absolutePath } from '@src/shared/brands'
 import { sid } from '@tests/fakes/session-id'
 import {
   buildGeminiResumeCommand,
@@ -97,7 +98,7 @@ describe('Gemini interaktive Befehle (interactive.ts)', () => {
       () => '/tmp/unused',
       'darwin'
     )
-    const started = await direct.startCommand({ folder: '' }, '/repo')
+    const started = await direct.startCommand({ folder: '' }, absolutePath('/repo'))
     expect(started.ok).toBe(false)
     if (!started.ok) expect(started.failure.kind).toBe('not-started')
 
@@ -157,5 +158,25 @@ describe('Gemini interaktive Befehle (interactive.ts)', () => {
     expect(byId.get(idFree)).toMatchObject({ kind: 'interactive', state: 'done', cwd: '/repo' })
     expect(byId.get(idFree)?.status).toBeUndefined()
     expect(byId.has(idIdle)).toBe(false)
+  })
+
+  it('bindet nur einen eindeutigen neuen Verlauf mit passendem Auftrag', async () => {
+    const dir = await makeDataDir()
+    const direct = createGeminiDirectTerminal(
+      async () => '/agy',
+      () => dir,
+      'darwin'
+    )
+    const row = (conversationId: string) => JSON.stringify({ conversationId, display: 'Anfrage', workspace: '/app' })
+    const first = sid('4b8bd2e2-ffdc-450c-b141-053dd203c54b')
+    const file = join(dir, 'history.jsonl')
+    await writeFile(file, row(first))
+    const discover = (prompt: string) => direct.discoverStartedSession!('/app', new Set(), prompt)
+    expect(await direct.discoverStartedSession!('/app', new Set())).toBeUndefined()
+    expect(await direct.discoverStartedSession!('/app', new Set(), undefined, '> Anfrage')).toBe(first)
+    expect(await discover('Andere Anfrage')).toBeUndefined()
+    expect(await discover('Anfrage')).toBe(first)
+    await writeFile(file, row(first) + '\n' + row('6b909245-4935-409f-9ebe-05c5d72b0cc3'))
+    expect(await discover('Anfrage')).toBeUndefined()
   })
 })

@@ -72,9 +72,11 @@ it('prüft den Programmpfad unabhängig von der Anmeldung und fordert eine Entsc
 it('lässt den globalen Standard-Anbieter wählen und speichert ihn über settings.set', async () => {
   const { wrapper, api, pinia } = await setup()
   const settings = useSettingsStore(pinia)
-  const select = wrapper.get('select.default-provider')
-  expect((select.element as HTMLSelectElement).value).toBe('claude')
-  await select.setValue('gemini')
+  const select = wrapper.get<HTMLSelectElement>('select')
+  const option = Array.from(select.element.options).find((item) => item.textContent?.includes('Gemini'))
+  expect(option).toBeDefined()
+  select.element.selectedIndex = option!.index
+  await select.trigger('change')
   await wrapper.get('button.save').trigger('click')
   await flushPromises()
   expect(settings.values.defaultProvider).toBe('gemini')

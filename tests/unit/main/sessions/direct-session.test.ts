@@ -101,6 +101,7 @@ describe('Interaktive direkte PTY-Sessions (Start, Resume, Stop, Modell-Vertrag)
     expect(cliSpy).not.toHaveBeenCalled()
     expect(startCommand).toHaveBeenCalledOnce()
     expect(localTerminals.takeDirectCommand(fixedId, owner)).toEqual({
+      instanceId: 'gemini',
       command: {
         file: '/opt/homebrew/bin/agy',
         args: ['--model', 'gemini-4-neon-high', '--mode', 'auto', '-i', 'Bitte prüfen'],
@@ -289,7 +290,7 @@ describe('Interaktive direkte PTY-Sessions (Start, Resume, Stop, Modell-Vertrag)
     const taken = localTerminals.takeDirectCommand(placeholderId, owner)
     expect(taken?.discoverSessionId).toBeDefined()
     await expect(taken?.discoverSessionId?.()).resolves.toBe(discoveredId)
-    expect(discoverStartedSession).toHaveBeenCalledWith(folder, new Set([knownId]))
+    expect(discoverStartedSession).toHaveBeenCalledWith(folder, new Set([knownId]), undefined, undefined)
     scopes.dispose()
   })
 })

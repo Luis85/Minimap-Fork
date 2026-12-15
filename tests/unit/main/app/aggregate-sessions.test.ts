@@ -3,7 +3,10 @@ import { absolutePath, type SessionId } from '@src/shared/brands'
 import { Failed } from '@src/shared/failure'
 import type { AgentProvider, AgentSessions } from '@src/main/ports/agent-provider'
 import type { LocatedSession, TranscriptIndex } from '@src/main/ports/agent-session-data'
-import { aggregateSessionProviders } from '@src/main/app/aggregate-sessions'
+import { fakeClaudeData } from '@tests/fakes/claude-data'
+import { memoryAppData } from '@tests/fakes/app-data'
+import { createProviderRegistry, createSessionOwnership } from '@src/main/providers'
+import { aggregateSessionProviders, composeSessionParts } from '@src/main/app/aggregate-sessions'
 import { sid } from '@tests/fakes/session-id'
 
 function fakeIndex(
@@ -170,4 +173,56 @@ describe('aggregateSessionProviders', () => {
       })
     ).rejects.toThrow(Failed)
   })
+})
+
+it('verwendet dasselbe registrierte Modul für Start, Verlauf und Fortsetzung', async () => {
+  const root = absolutePath('/work')
+  const local = sid('local')
+  const conversation = sid('remote')
+  const primary = {
+    id: 'claude',
+    authStatus: async () => 'signed-in' as const,
+    sessions: fakeSessions({ listed: [], index: fakeIndex({}) })
+  }
+  const catalogue = fakeSessions({
+    listed: [{ sessionId: conversation, cwd: root, summary: 'Titel', providerId: 'gemini', lastModified: 1 }],
+    agents: [{ sessionId: conversation }],
+    index: fakeIndex({ [conversation]: { history: ['Text'] } })
+  })
+  let active = true
+  const registry = createProviderRegistry(() => active)
+  const command = { file: 'agy', args: [], env: {}, startMarker: null }
+  const launch = vi.fn(async () => ({ value: command }))
+  const resumeCommand = vi.fn(async () => ({ ok: true as const, value: command }))
+  registry.register({
+    instanceId: 'gemini',
+    catalogue,
+    authStatus: primary.authStatus,
+    terminal: {
+      strategy: 'direct',
+      launch,
+      sessions: { resumeCommand },
+      availability: async () => ({ value: { models: [{ id: 'live', efforts: [], defaultEffort: null }] } })
+    }
+  })
+  const { appData } = memoryAppData()
+  const open = () => composeSessionParts(primary, registry, fakeClaudeData().data, appData, createSessionOwnership())
+  const first = open()
+  const direct = first.directTerminalFor('gemini')!
+  expect((await direct.startCommand({ folder: '', model: 'other' }, root)).ok).toBe(false)
+  expect((await direct.startCommand({ folder: '', model: 'live' }, root)).ok).toBe(true)
+  expect(launch).toHaveBeenCalledOnce()
+  expect(direct.bind!(local, conversation)).toBe(true)
+  const next = open()
+  expect(await next.data.listSessions()).toMatchObject([{ sessionId: local }])
+  expect(await next.cli.listAgents()).toMatchObject([{ sessionId: local }])
+  const index = await next.data.watchTranscripts(() => {})
+  expect(await index.historyOf(local)).toMatchObject([{ text: 'Text' }])
+  index.close()
+  expect(await next.directTerminalOf(conversation)).toBeNull()
+  await (await next.directTerminalOf(local))!.resumeCommand(local, root)
+  expect(resumeCommand).toHaveBeenCalledWith(conversation, root, undefined)
+  active = false
+  expect(await next.directTerminalOf(local)).toBeNull()
+  expect(next.directTerminalFor('gemini')).toBeUndefined()
 })

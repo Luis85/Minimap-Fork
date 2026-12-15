@@ -187,7 +187,7 @@ export function createTerminals({ scopeOf, ownership, worktreeRootsOf = () => []
           (effect) =>
             openAttachPty(
               ptyParts,
-              target.discoverSessionId ? { ...target, onDiscovered: (discovered) => changed(discovered) } : target,
+              target.discoverSessionId ? { ...target, onDiscovered: () => changed() } : target,
               { ...effect, connection: steps.connection },
               asking,
               dispatchTerminal

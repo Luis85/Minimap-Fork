@@ -32,17 +32,28 @@ export async function launchDirect(
     return { failure: { kind: 'gone', message: messages().failures.common.launchDenied } }
   progress('launching')
   const knownIds = direct.discoverStartedSession
-    ? await (direct.snapshotKnownIds?.(cwd).catch(() => new Set<SessionId>()) ?? Promise.resolve(new Set<SessionId>()))
+    ? await direct.snapshotKnownIds?.(cwd).catch(() => undefined)
     : undefined
   const built = await direct.startCommand(filled, cwd, env)
   if (!built.ok) return { failure: built.failure }
   progress('discovering')
   const sessionId = dependencies.createSessionId?.() ?? sessionIdFrom(globalThis.crypto.randomUUID())!
   const discoverSessionId =
-    direct.discoverStartedSession && knownIds ? () => direct.discoverStartedSession!(cwd, knownIds) : undefined
+    direct.discoverStartedSession && knownIds
+      ? async (output?: string) => {
+          const found = await direct.discoverStartedSession!(cwd, knownIds, filled.prompt, output)
+          if (!found || (direct.bind && !direct.bind(sessionId, found))) return undefined
+          return found
+        }
+      : undefined
   return {
     sessionId,
     cwd,
-    directCommand: { command: built.value, cwd, ...(discoverSessionId && { discoverSessionId }) }
+    directCommand: {
+      command: built.value,
+      cwd,
+      instanceId: filled.providerId,
+      ...(discoverSessionId && { discoverSessionId })
+    }
   }
 }

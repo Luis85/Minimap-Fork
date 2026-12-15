@@ -3,9 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { autopilot as autopilotContract } from '@src/shared/contract/autopilot'
 import { DEFAULT_AUTOPILOT, readAutopilotConfig, startSettingsOf } from '@src/shared/autopilot/config'
 import { startTicketUnattended } from '@src/main/autopilot/start-ticket'
-import type { DirectTerminalSessions } from '@src/main/ports/agent-provider'
 import type { ClaudeProcess } from '@src/main/ports/claude-cli'
-import type { StartInput } from '@src/shared/sessions/provider-io'
 import { sid } from '@tests/fakes/session-id'
 import { environment, started, startDependencies, TICKET, useStartWorld, worktree } from './start-ticket-world'
 
@@ -28,21 +26,12 @@ describe('Autopilot-Konfiguration mit Anbieter-Wahl', () => {
     expect(defaultSettings.provider).toBeUndefined()
   })
 
-  it('übergibt provider als providerId an den Session-Start', async () => {
+  it('weicht bei fehlenden Turns nie auf Claude aus', async () => {
     const runClaude = vi.fn<ClaudeProcess['runClaude']>(started)
     const { deps } = startDependencies(runClaude)
-    const seenInputs: StartInput[] = []
-    const originalStart = deps.cli.startInBackground
-    deps.cli.startInBackground = async (input, cwd, env) => {
-      seenInputs.push(input)
-      return originalStart(input, cwd, env)
-    }
-
     const result = await startTicketUnattended(deps, environment, TICKET, { provider: 'gemini' })
-
-    expect(result).toEqual({ sessionId: 'volle-id', worktree })
-    expect(seenInputs).toHaveLength(1)
-    expect(seenInputs[0]?.providerId).toBe('gemini')
+    expect(result).toMatchObject({ reason: 'start-failed' })
+    expect(runClaude).not.toHaveBeenCalled()
   })
 
   it('akzeptiert Gemini-Modell-IDs in readAutopilotConfig und im Autopilot-Vertrag', () => {
@@ -54,30 +43,25 @@ describe('Autopilot-Konfiguration mit Anbieter-Wahl', () => {
     expect(parsed.success).toBe(true)
   })
 
-  it('nutzt directTerminalFor beim Autopilot-Start mit provider gemini statt claude --bg', async () => {
+  it('verknüpft die bestätigte Gesprächs-ID des Gemini-Turns ohne Terminal', async () => {
     const runClaude = vi.fn<ClaudeProcess['runClaude']>(started)
     const { deps } = startDependencies(runClaude)
-    const directStart = vi.fn<DirectTerminalSessions['startCommand']>(async () => ({
-      ok: true,
-      value: { file: '/opt/homebrew/bin/agy', args: ['--model', 'gemini-4-neon-high'], env: {}, startMarker: null }
-    }))
-    const directId = sid('55555555-ffdc-450c-b141-053dd203c54b')
-    deps.directTerminalFor = (providerId) =>
-      providerId === 'gemini'
+    const sessionId = sid('55555555-ffdc-450c-b141-053dd203c54b')
+    deps.turnsFor = (id) =>
+      id === 'gemini'
         ? {
-            startCommand: directStart,
-            resumeCommand: async () => ({ ok: false, failure: { kind: 'cli-failed', message: 'unused' } })
+            async *startTurn(input) {
+              expect(input).toMatchObject({ cwd: worktree, model: 'gemini-4-neon-high', capabilityProfile: 'edit' })
+              yield { kind: 'session-bound', sessionId }
+              yield { kind: 'result', decision: { kind: 'no_reply' } }
+            }
           }
         : undefined
-    deps.createSessionId = () => directId
-
     const result = await startTicketUnattended(deps, environment, TICKET, {
       provider: 'gemini',
       model: 'gemini-4-neon-high'
     })
-
-    expect(result).toEqual({ sessionId: directId, worktree })
-    expect(directStart).toHaveBeenCalledOnce()
+    expect(result).toEqual({ sessionId, worktree })
     expect(runClaude).not.toHaveBeenCalled()
   })
 })

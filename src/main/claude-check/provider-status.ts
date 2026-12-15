@@ -26,7 +26,7 @@ export interface ProviderStatusKeeper {
 }
 
 interface ProviderStatusOptions {
-  providers: readonly AgentProvider[]
+  providers: readonly Pick<AgentProvider, 'id' | 'authStatus'>[]
   checkClaude: () => Promise<ClaudeStatus>
   changed: (status: ProvidersCheckStatus) => void
   onError?: (error: unknown) => void
@@ -56,7 +56,7 @@ export function providerStatusKeeper(options: ProviderStatusOptions): ProviderSt
     provider
   }: {
     id: AgentProviderId
-    provider: AgentProvider
+    provider: Pick<AgentProvider, 'id' | 'authStatus'>
   }): Promise<ProviderCheckEntry> {
     try {
       if (id === DEFAULT_PROVIDER_ID) return mapClaudeStatus(id, await checkClaude())

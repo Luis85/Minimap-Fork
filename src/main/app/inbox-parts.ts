@@ -30,7 +30,7 @@ import type { Logger } from '../ports/logger'
 import type { Sessions } from '../sessions'
 import type { Terminals } from '../terminal'
 import { appAutopilotQuestions } from './inbox-autopilot'
-import type { AgentProviderRegistry, ProviderPolicy } from '../providers'
+import type { ProviderRegistry, ProviderPolicy } from '../providers'
 import { inboxTurnContext } from './inbox-turn-context'
 
 import type { AppData } from '../ports/app-data'
@@ -48,7 +48,7 @@ type Parts = {
   log: Logger
   appFiles: AppFiles
   agentProvider: AgentProvider
-  agentRegistry?: AgentProviderRegistry | undefined
+  providers?: ProviderRegistry | undefined
   platform: PlatformId
   terminals: Pick<Terminals, 'isAttached' | 'withBackgroundLease'>
   /** Vor dem Fortsetzen einer gestoppten Session: neues Token für das Studio-Werkzeug (design-studio/24). */
@@ -134,12 +134,12 @@ export function createAppInbox(
     turnContext.templateOf,
     readDelivery
   )
-  const wrapTurns = (provider: AgentProvider): AgentProvider =>
+  const wrapTurns = (provider: Pick<AgentProvider, 'id' | 'turns' | 'authStatus'>) =>
     provider.turns ? { ...provider, turns: parts.policy.turns(provider.turns, provider.id) } : provider
-  const providerFor = parts.agentRegistry
+  const providerFor = parts.providers
     ? (kind: InboxProvider) => {
         const id = inboxProviderId(kind)
-        const found = id ? parts.agentRegistry?.get(id) : undefined
+        const found = id ? parts.providers?.agent(id) : undefined
         return found ? wrapTurns(found) : undefined
       }
     : undefined

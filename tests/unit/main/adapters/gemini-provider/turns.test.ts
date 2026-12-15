@@ -162,13 +162,13 @@ describe('geminiTurns', () => {
     for (const [profile, expected] of [
       ['read-only', ['--mode', 'plan']],
       ['edit', ['--mode', 'accept-edits']],
-      ['full', ['--mode', 'auto', '--dangerously-skip-permissions']]
+      ['full', ['--mode', 'auto']]
     ] as const) {
       const { turns, captured } = createHarness()
       await collect(turns.startTurn(turnInput({ capabilityProfile: profile }), new AbortController().signal))
       const args = captured[0]?.args ?? []
       for (const flag of expected) expect(args).toContain(flag)
-      if (profile !== 'full') expect(args).not.toContain('--dangerously-skip-permissions')
+      expect(args).not.toContain('--dangerously-skip-permissions')
     }
   })
 

@@ -87,7 +87,7 @@ export interface AttachTarget {
   /** Direkter Befehl für Anbieter ohne Hintergrund-Attach. */
   command?: TerminalCommand | undefined
   /** Ermittelt nach dem Start einer neuen direkten PTY-Session die echte Session-ID beim Anbieter. */
-  discoverSessionId?: (() => Promise<SessionId | undefined>) | undefined
+  discoverSessionId?: ((output?: string) => Promise<SessionId | undefined>) | undefined
   onDiscovered?: ((sessionId: SessionId) => void) | undefined
   cwd: string
 }
@@ -243,18 +243,20 @@ const DISCOVERY_INTERVAL_MS = 1500
 function watchDirectDiscovery(
   pty: PtyHandle,
   placeholderId: SessionId,
-  discover: () => Promise<SessionId | undefined>,
+  discover: (output?: string) => Promise<SessionId | undefined>,
   onDiscovered: (sessionId: SessionId) => void
 ): void {
   let done = false
   let probing = false
   let lastProbe = 0
+  let output = ''
   const canProbe = (force: boolean, now: number): boolean =>
     !done && !probing && (force || now - lastProbe >= DISCOVERY_INTERVAL_MS)
   const accept = (found: SessionId | undefined): void => {
     if (done || !found || found === placeholderId) return
     done = true
     dataListener.dispose()
+    output = ''
     onDiscovered(found)
   }
   const probe = (force: boolean): void => {
@@ -262,14 +264,18 @@ function watchDirectDiscovery(
     if (!canProbe(force, now)) return
     lastProbe = now
     probing = true
-    void discover()
+    void discover(output)
       .then(accept)
       .catch(() => {})
       .finally(() => {
         probing = false
       })
   }
-  const dataListener = pty.onData(() => probe(false))
+  const dataListener = pty.onData((data) => {
+    // Nur zur Zuordnung bis zum ersten bestätigten Gespräch, nie ins Protokoll schreiben.
+    output = (output + data).slice(-8192)
+    probe(false)
+  })
   pty.onExit(() => {
     dataListener.dispose()
     probe(true)

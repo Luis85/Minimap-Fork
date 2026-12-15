@@ -123,7 +123,7 @@ export function hostParts(platform: HostPlatform = systemPlatform): AppParts {
       const gemini = geminiProvider(platform, fileWatcher)
       return {
         agentProvider: claude,
-        agentProviders: [claude, gemini],
+        additionalProviders: [gemini],
         sessionPreferences: data,
         dialog: electronDialog(windowOfPage),
         shell: electronShell,

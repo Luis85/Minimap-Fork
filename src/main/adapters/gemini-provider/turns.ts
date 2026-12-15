@@ -44,7 +44,7 @@ const KILL_GRACE_MS = 1_500
 function modeFlags(profile: CapabilityProfile): readonly string[] {
   if (profile === 'read-only') return ['--mode', 'plan']
   if (profile === 'edit') return ['--mode', 'accept-edits']
-  return ['--mode', 'auto', '--dangerously-skip-permissions']
+  return ['--mode', 'auto']
 }
 
 function buildGeminiTurnArgs(input: TurnInput, now: number): string[] {

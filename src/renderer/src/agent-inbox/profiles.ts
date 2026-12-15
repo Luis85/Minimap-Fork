@@ -43,7 +43,7 @@ export function editableProfile(profile?: AgentProfile, repairId?: string): Inbo
     name: profile.name,
     description: profile.description ?? '',
     body: profile.body ?? '',
-    model: modelChoice(profile.model),
+    model: profile.provider === 'gemini' ? (profile.model ?? 'default') : modelChoice(profile.model),
     effort: inboxProfileEfforts.find((e) => e === profile.effort) ?? 'default',
     template: profile.template,
     activation: profile.activation,

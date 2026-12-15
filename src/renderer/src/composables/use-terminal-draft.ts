@@ -7,7 +7,7 @@ import {
   type FolderList,
   type NewSessionChoices
 } from '../../../shared/new-session'
-import type { ProviderOffer } from '../../../shared/sessions/provider-offer'
+import type { ProviderOffer, ProviderTarget } from '../../../shared/sessions/provider-offer'
 import { targets, sameTarget } from '../../../shared/provider-settings'
 import { api } from '../app/api'
 import { useMessages } from './use-i18n'
@@ -16,14 +16,12 @@ import {
   isProviderBlocked,
   optionSummary as summarize,
   providerAvailability,
-  resolveInitialProvider,
   type NewSessionInput
 } from '../sessions/new-session-form'
 import { readableError, type ReadableError } from '../errors/readable-error'
 import { reportError } from '../errors/report-error'
 import { useEnvironmentStore } from '../stores/environment'
 import { useNewSessionStore } from '../stores/new-session'
-import { useSettingsStore } from '../stores/settings'
 import { useStartupStore } from '../stores/startup'
 import type { DialogPreset } from '../sessions/dialog-preset'
 
@@ -44,10 +42,9 @@ function applyProviderChoices(
 }
 
 function applyAgentPreset(input: NewSessionInput, agent: NonNullable<DialogPreset['agent']>): void {
-  input.providerId = DEFAULT_PROVIDER_ID
-  input.permissionMode = 'manual'
-  if (agent.mode === 'configured' && sameTarget(agent.target, targets.background)) {
-    input.model = models.find((model) => model === agent.model) ?? ''
+  if (input.providerId === 'claude') input.permissionMode = 'manual'
+  if (agent.mode === 'configured' && agent.target.kind === 'terminal') {
+    input.model = agent.model
     input.effort = efforts.find((effort) => effort === agent.effort) ?? ''
   }
 }
@@ -56,7 +53,8 @@ export function useTerminalDraft(
   input: NewSessionInput,
   preset: DialogPreset | undefined,
   offer: Ref<ProviderOffer | undefined>,
-  direct: Ref<boolean>
+  direct: Ref<boolean>,
+  selected: Ref<ProviderTarget | undefined>
 ) {
   const t = useMessages()
   const environmentName = ref('')
@@ -66,7 +64,6 @@ export function useTerminalDraft(
   const ready = ref(false)
   const failure = ref<ReadableError>()
   const environments = useEnvironmentStore()
-  const settings = useSettingsStore()
   const startup = useStartupStore()
   /**
    * Mit Ticket-Vorgabe zählen Ticket und Auftrag: Anbieter, Modell, Aufwand und
@@ -78,14 +75,13 @@ export function useTerminalDraft(
   /** Werte für `claude` und `agy`, in jeder Sprache gleich; nur die Beschriftung folgt ihr. */
   const options = computed(() => {
     const all = newSessionOptions(t.value, defaults.value)
-    if (input.providerId === 'gemini') {
-      const custom = preset?.model
-      const hasCustom =
-        custom && !models.some((item) => item === custom) && !all.geminiModels.some((item) => item.value === custom)
-      return hasCustom ? { ...all, geminiModels: [...all.geminiModels, { value: custom, label: custom }] } : all
-    }
     if (!offer.value || !('value' in offer.value) || direct.value) return all
     const offeredModels = offer.value.value.options.models
+    if (input.providerId === 'gemini')
+      return {
+        ...all,
+        geminiModels: [...all.geminiModels, ...offeredModels.map(({ id }) => ({ value: id, label: id }))]
+      }
     const model = offeredModels.find((item) => item.id === input.model)
     return {
       ...all,
@@ -94,13 +90,23 @@ export function useTerminalDraft(
     }
   })
 
-  // Bei Anbieterwechsel ein Modell des anderen Anbieters auf Standard zurücksetzen.
+  // Die Instanz im gemeinsamen Ziel bestimmt auch die Eingabe für den Session-Start.
   watch(
-    () => input.providerId,
-    (next) => {
-      const validModels = next === 'gemini' ? options.value.geminiModels : options.value.models
-      if (input.model && !validModels.some((item) => item.value === input.model)) input.model = ''
-    }
+    selected,
+    (target) => {
+      if (!target || target.kind !== 'terminal') return
+      const id = sameTarget(target, targets.gemini) ? 'gemini' : DEFAULT_PROVIDER_ID
+      if (id === input.providerId) return
+      input.providerId = id
+      input.model = ''
+      input.permissionMode = ''
+      input.mode = ''
+      input.effort = ''
+      if (preset?.provider === id && preset.model) input.model = preset.model
+      if (preset?.agent?.mode === 'configured' && sameTarget(target, preset.agent.target))
+        applyAgentPreset(input, preset.agent)
+    },
+    { flush: 'sync', immediate: true }
   )
 
   // Die Einstellungen eines Projekts hängen am Startordner, der Effort auch am
@@ -127,12 +133,6 @@ export function useTerminalDraft(
   async function load(): Promise<void> {
     const [form, environment] = await Promise.all([api.newSession.form(), environments.load()])
     environmentName.value = environment?.name ?? ''
-    input.providerId = resolveInitialProvider({
-      presetProvider: preset?.provider,
-      defaultProvider: settings.values.defaultProvider,
-      providers: startup.providers,
-      stateOf: (id) => providerAvailability(id, startup.providerState(id), startup.sessionBlock)
-    })
     input.folder = form.choices.folder
     applyProviderChoices(input, form.choices, preset?.model ?? form.choices.model)
     input.effort = form.choices.effort ?? ''
@@ -201,7 +201,6 @@ export function useTerminalDraft(
 
   /** Zurück auf „Standard“, auch für den Schnellstart: Die gemerkte Wahl ist vergessen. */
   async function reset(): Promise<void> {
-    input.providerId = DEFAULT_PROVIDER_ID
     input.folder = ''
     input.model = ''
     input.effort = ''

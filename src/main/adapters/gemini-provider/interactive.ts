@@ -127,16 +127,20 @@ export function createGeminiDirectTerminal(
       }
       return known
     },
-    async discoverStartedSession(cwd, knownIds) {
+    async discoverStartedSession(cwd, knownIds, prompt, output) {
       const history = await readGeminiHistory(resolveDataDir())
       const candidates = [...history.entries()].filter(
         ([sessionId, record]) =>
           !knownIds.has(sessionId) && record.cwd !== undefined && cwdMatches(cwd, record.cwd, pathPlatform)
       )
-      const recordTime = (record: { lastTimestamp?: number | undefined; firstTimestamp?: number | undefined }) =>
-        record.lastTimestamp ?? record.firstTimestamp ?? 0
-      candidates.sort(([, a], [, b]) => recordTime(b) - recordTime(a))
-      return candidates[0]?.[0]
+      // Gleichzeitige Starts im selben Ordner sind kein Identitätsnachweis.
+      const candidate = candidates.length === 1 ? candidates[0] : undefined
+      if (!candidate) return
+      const [id, record] = candidate
+      if (prompt) return record.firstPrompt === prompt.trim() ? id : undefined
+      // Beim leeren Start liefert erst die eigene PTY einen Bezug zum Verlauf.
+      if (output?.includes(id) || (record.firstPrompt && output?.includes(record.firstPrompt))) return id
+      return undefined
     }
   }
 }

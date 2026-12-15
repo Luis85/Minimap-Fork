@@ -6,7 +6,11 @@
  * Fehler einzelner Zusatz-Anbieter werden abgefangen, damit der Standardanbieter
  * unabhängig arbeitsfähig bleibt.
  */
-import type { AgentProviderId } from '../../shared/agent-provider'
+import { messages } from '../../shared/i18n/current'
+import { directAliases, translatedCatalogue } from './direct-aliases'
+import type { AppData } from '../ports/app-data'
+import type { SessionOwnership } from '../providers'
+import type { DirectTerminalSessions } from '../ports/agent-provider'
 import type { SessionId } from '../../shared/brands'
 import { Failed } from '../../shared/failure'
 import type { HistoryEntry } from '../../shared/session'
@@ -14,7 +18,7 @@ import type { ListedAgent } from '../../shared/sessions/provider-io'
 import type { AgentProvider, AgentSessions, SessionListingOptions } from '../ports/agent-provider'
 import type { LocatedSession, TranscriptChange, TranscriptIndex, TranscriptSummary } from '../ports/agent-session-data'
 import type { SessionPreferences } from '../ports/claude-data'
-import type { AgentProviderRegistry } from '../providers'
+import type { ProviderRegistry } from '../providers'
 import { sessionParts } from './session-parts'
 
 function hasSummaryContent(summary: TranscriptSummary): boolean {
@@ -75,7 +79,10 @@ function mergeTranscriptIndexes(primary: TranscriptIndex, extras: readonly Trans
   }
 }
 
-export function aggregateSessionProviders(primary: AgentSessions, extras: readonly AgentProvider[]): AgentSessions {
+export function aggregateSessionProviders(
+  primary: AgentSessions,
+  extras: readonly { sessions?: Pick<AgentSessions, 'listAgents' | 'listSessions' | 'metadata'> | undefined }[]
+): AgentSessions {
   const additional = extras.flatMap((provider) => (provider.sessions ? [provider.sessions] : []))
   if (!additional.length) return primary
 
@@ -144,16 +151,53 @@ export function aggregateSessionProviders(primary: AgentSessions, extras: readon
 /** Verbindet die Session-Teile des Hauptprozesses mit allen registrierten Anbietern. */
 export function composeSessionParts(
   primary: AgentProvider & { sessions: AgentSessions },
-  agentRegistry: AgentProviderRegistry,
-  preferences: SessionPreferences
+  providers: ProviderRegistry,
+  preferences: SessionPreferences,
+  data: AppData,
+  ownership: SessionOwnership
 ) {
-  const extras = agentRegistry.list().filter((provider) => provider.id !== primary.id)
+  const aliases = directAliases(data, ownership)
+  const extras = providers
+    .agents()
+    .flatMap(({ id, sessions }) =>
+      sessions ? [{ sessions: translatedCatalogue(sessions, aliases.forInstance(id)) }] : []
+    )
   const parts = sessionParts(aggregateSessionProviders(primary.sessions, extras), preferences)
-  const directTerminalFor = (providerId?: AgentProviderId) =>
-    agentRegistry.resolve(providerId)?.sessions?.directTerminal
+  function directTerminalFor(providerId?: string): DirectTerminalSessions | undefined {
+    if (!providerId) return
+    const terminal = providers.resolve(providerId)?.terminal
+    if (terminal?.strategy !== 'direct' || !terminal.sessions) return
+    const module = terminal.sessions
+    const ids = aliases.forInstance(providerId)
+    return {
+      ...module,
+      instanceId: providerId,
+      bind: ids.bind,
+      async startCommand(input, cwd, env) {
+        const target = providers.targets().find((item) => item.kind === 'terminal' && item.instanceId === providerId)
+        if (target) {
+          const offer = await providers.offer({
+            kind: 'terminal',
+            instanceId: target.instanceId,
+            ...(input.model && { options: { model: input.model, effort: input.effort } })
+          })
+          if ('value' in offer) {
+            const { model, effort, mode, prompt } = input
+            const launched = await terminal.launch(cwd, { model, effort, mode }, prompt, env)
+            if ('value' in launched) return { ok: true, value: launched.value }
+            return { ok: false, failure: { kind: 'not-started', message: messages().failures.common.launchDenied } }
+          }
+        }
+        return { ok: false, failure: { kind: 'invalid-input', message: messages().failures.common.executionDenied } }
+      },
+      resumeCommand: (id, cwd, env) => module.resumeCommand(ids.remote(id), cwd, env)
+    }
+  }
   const directTerminalOf = async (sessionId: SessionId) => {
-    const info = await parts.data.getSessionInfo(sessionId).catch(() => undefined)
-    return info?.providerId ? agentRegistry.resolve(info.providerId)?.sessions?.directTerminal : undefined
+    if (aliases.isAlias(sessionId)) return null
+    const provider = aliases.providerOf(sessionId) ?? (await parts.data.getSessionInfo(sessionId))?.providerId
+    if (!provider || provider === primary.id) return undefined
+    return directTerminalFor(provider) ?? null
   }
   return { ...parts, directTerminalFor, directTerminalOf }
 }

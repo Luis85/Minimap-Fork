@@ -4,7 +4,7 @@
  */
 import type { Disposable } from '../ports/disposable'
 import { reserveSessionFolder, type SessionFolderUse } from './session-folder'
-import type { AgentProviderId } from '../../shared/agent-provider'
+import { DEFAULT_PROVIDER_ID, type AgentProviderId } from '../../shared/agent-provider'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { DirectTerminalSessions } from '../ports/agent-provider'
 import { Failed, failureOf, type Failure } from '../../shared/failure'
@@ -39,7 +39,7 @@ export type { StartInput }
 /** Was der Start von außen braucht. Kommt aus dem Zusammenbau (app/compose.ts). */
 export interface NewSessionDependencies extends ManualWriter {
   literalPrompt?: boolean
-  terminalAllowed?: (root: string, cwd?: string, model?: string) => boolean
+  terminalAllowed?: (root: string, cwd?: string, model?: string, instanceId?: string) => boolean
   /** Bei verwalteten Starts unmittelbar vor dem CLI-Aufruf erneut prüfen. */
   canLaunch?: () => Promise<boolean>
   /** Direkter PTY-Start für Anbieter ohne Hintergrund-Attach. */
@@ -329,7 +329,7 @@ async function placeWithWorktree(
 
 type StartedOutcome = { sessionId: SessionId; attachId: AttachId; cwd: AbsolutePath } | DirectStartOutcome
 
-function launchPrepared(
+async function launchPrepared(
   dependencies: NewSessionDependencies,
   filled: StartInput,
   cwd: AbsolutePath,
@@ -343,6 +343,8 @@ function launchPrepared(
 ): Promise<StartedOutcome> {
   const direct = dependencies.directTerminalFor?.(filled.providerId)
   if (direct) return launchDirect(dependencies, direct, filled, cwd, env, options.progress)
+  if (filled.providerId && filled.providerId !== DEFAULT_PROVIDER_ID)
+    return { failure: { kind: 'invalid-input', message: messages().failures.common.executionDenied } }
   const launchInput = options.toolConfig ? { ...filled, mcpConfig: options.toolConfig } : filled
   return launch(dependencies, launchInput, cwd, env, {
     progress: options.progress,
@@ -364,7 +366,8 @@ async function start(
   if (!cwd) {
     return { failure: { kind: 'invalid-input', message: messages().failures.newSession.notAFolder(input.folder) } }
   }
-  const allowed = () => !dependencies.terminalAllowed || dependencies.terminalAllowed(environmentPath, cwd, input.model)
+  const allowed = () =>
+    !dependencies.terminalAllowed || dependencies.terminalAllowed(environmentPath, cwd, input.model, input.providerId)
   const denied = () => ({
     failure: { kind: 'invalid-input' as const, message: messages().failures.common.executionDenied }
   })
@@ -441,7 +444,12 @@ export function startNewSession(
   const allowed = dependencies.terminalAllowed
   if (
     allowed &&
-    !allowed(environmentPath, worktree?.kind === 'existing' ? worktree.path : environmentPath, input.model)
+    !allowed(
+      environmentPath,
+      worktree?.kind === 'existing' ? worktree.path : environmentPath,
+      input.model,
+      input.providerId
+    )
   )
     return Promise.resolve({
       ok: false,

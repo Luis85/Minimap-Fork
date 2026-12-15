@@ -2,10 +2,13 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { absolutePath } from '@src/shared/brands'
+import { createProviderRegistry } from '@src/main/providers'
+import { targets } from '@src/shared/provider-settings'
 import { geminiProvider } from '@src/main/adapters/gemini-provider'
 import type { HostPlatform } from '@src/main/ports/host-platform'
 import { fakeFileWatcher } from '@tests/fakes/file-watcher'
-import { aid, sid } from '@tests/fakes/session-id'
+import { sid } from '@tests/fakes/session-id'
 
 function fakePlatform(): Pick<HostPlatform, 'id' | 'shellVariables'> {
   return {
@@ -21,7 +24,7 @@ describe('geminiProvider', () => {
     await Promise.all(tempDirs.splice(0).map((dir) => rm(dir, { recursive: true, force: true })))
   })
 
-  it('stellt AgentProvider mit id gemini, authStatus, listModels und sessions bereit', async () => {
+  it('registriert Gemini mit direktem Terminal, Modellangebot, Verlauf und Turns', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'minimap-agy-provider-'))
     tempDirs.push(dir)
 
@@ -64,36 +67,57 @@ describe('geminiProvider', () => {
       }
     })
 
-    expect(provider.id).toBe('gemini')
+    const registry = createProviderRegistry()
+    expect(registry.register(provider)).toEqual({ value: true })
+    expect(registry.register(provider)).toEqual({ reason: 'duplicate-instance' })
+    expect(registry.targets()).toEqual([targets.gemini])
+    expect(registry.agent('gemini')?.turns).toBe(provider.turns)
+    expect(await registry.offer({ ...targets.gemini, kind: 'terminal', options: { model: 'unknown' } })).toEqual({
+      reason: 'invalid-options'
+    })
+    expect(provider.instanceId).toBe('gemini')
     await expect(provider.authStatus()).resolves.toBe('signed-in')
-    await expect(provider.listModels()).resolves.toEqual([{ id: 'gemini-4-neon-high', label: 'Gemini 4 Neon (High)' }])
+    await expect(provider.terminal.availability()).resolves.toMatchObject({
+      value: { models: [{ id: 'gemini-4-neon-high' }] }
+    })
+    expect(provider.terminal.strategy).toBe('direct')
+    const cwd = absolutePath('/work')
+    const launch = await provider.terminal.launch(
+      cwd,
+      { model: 'gemini-4-neon-high', effort: 'high', mode: 'plan' },
+      'Auftrag',
+      { MINIMAP_WORKTREE: '/work' }
+    )
+    expect(launch).toMatchObject({
+      value: {
+        args: ['--model', 'gemini-4-neon-high', '--mode', 'plan', '--effort', 'high', '-i', 'Auftrag'],
+        env: { MINIMAP_WORKTREE: '/work' }
+      }
+    })
+    expect(await provider.terminal.launch(cwd, { effort: 'invalid' }, undefined, undefined)).toEqual({
+      reason: 'unavailable'
+    })
 
-    const listed = await provider.sessions.listSessions()
+    const listed = await provider.catalogue.listSessions()
     expect(listed.ok).toBe(true)
     if (listed.ok) {
       expect(listed.value).toHaveLength(1)
       expect(listed.value[0]?.providerId).toBe('gemini')
     }
 
-    const index = await provider.sessions.metadata.watchTranscripts(() => {})
-    const history = await provider.sessions.historyOf(index, sessionId)
+    const index = await provider.catalogue.metadata.watchTranscripts(() => {})
+    const history = await provider.catalogue.historyOf(index, sessionId)
     expect(history).toEqual({
       ok: true,
       value: [{ kind: 'message', role: 'user', text: 'Erste Nachricht' }]
     })
     index.close()
 
-    await expect(provider.sessions.probes.version()).resolves.toBe('1.5.30')
-
-    // Interaktive/Hintergrund-Aktionen scheitern sauber als SessionResult ohne Exception
-    expect(provider.sessions.attach(aid('12345678')).ok).toBe(false)
-    expect((await provider.sessions.stop(aid('12345678'))).ok).toBe(false)
-    expect((await provider.sessions.remove(aid('12345678'))).ok).toBe(false)
-    expect((await provider.sessions.resumeInBackground(sessionId, '/Users/dev/Projekte/App')).ok).toBe(false)
+    await expect(provider.catalogue.probes.version()).resolves.toBe('1.5.30')
 
     // Zurückhaltung: renameSession / archiveSession und alle Lesezugriffe verändern settings.json niemals
-    await provider.sessions.metadata.renameSession(sessionId, 'Neuer Titel', '/Users/dev/Projekte/App')
-    await provider.sessions.metadata.archiveSession(sessionId, '/Users/dev/Projekte/App')
+    await provider.catalogue.metadata.renameSession(sessionId, 'Neuer Titel', '/Users/dev/Projekte/App')
+    await provider.catalogue.metadata.archiveSession(sessionId, '/Users/dev/Projekte/App')
     const afterSettings = await readFile(settingsPath, 'utf8')
     expect(afterSettings).toBe(originalSettings)
   })

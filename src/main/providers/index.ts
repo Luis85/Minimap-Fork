@@ -1,5 +1,4 @@
 import * as v from 'valibot'
-export { createAgentProviderRegistry, type AgentProviderRegistry } from './agent-registry'
 export { createProviderPreferences, type ProviderPreferencesPort, type ResolveExecutable } from './preferences'
 export { createProviderPolicy, type ProviderPolicy } from './policy'
 import { nativeCapabilities, permittedNativeProfiles } from '../../shared/sessions/native-provider'
@@ -91,6 +90,19 @@ export function createProviderRegistry(active: (id: string) => boolean = () => t
     const result = await bounded(() => probe(input, instance))
     return active(input.instanceId) ? result : { reason: 'unknown-target' }
   }
-  return { register, targets, offer, resolve }
+  function agent(id: string, purpose: 'start' | 'existing' = 'start') {
+    const instance = resolve(id, purpose)
+    if (!instance?.authStatus) return undefined
+    return {
+      id: instance.instanceId,
+      authStatus: instance.authStatus,
+      ...(instance.turns && { turns: instance.turns }),
+      ...(instance.catalogue && { sessions: instance.catalogue })
+    }
+  }
+  function agents() {
+    return [...instances.keys()].flatMap((id) => agent(id, 'existing') ?? [])
+  }
+  return { register, targets, offer, resolve, agent, agents }
 }
 export type ProviderRegistry = ReturnType<typeof createProviderRegistry>

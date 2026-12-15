@@ -33,7 +33,6 @@ import SessionTargetChoice from './SessionTargetChoice.vue'
 import NewSessionSummary from './NewSessionSummary.vue'
 import NewSessionSettings from './NewSessionSettings.vue'
 import NewSessionActions from './NewSessionActions.vue'
-import ProviderSegment from '../sessions/ProviderSegment.vue'
 import type { DialogPreset, SessionLink } from '../../sessions/dialog-preset'
 import { useNewSessionWorktree } from '../../composables/use-new-session-worktree'
 import { NO_WORKTREE, NEW_WORKTREE } from '../../sessions/worktree-choice'
@@ -80,7 +79,7 @@ const {
   changed,
   reset,
   optionsOpen
-} = useTerminalDraft(input, props.preset, offer, direct)
+} = useTerminalDraft(input, props.preset, offer, direct, selected)
 const shortcut = shortcutsFor(api.host)
 const t = useMessages()
 // Worktree, Basis und der Absatz für den Agenten (worktree-management/04, 05, 07).
@@ -123,7 +122,10 @@ const confirmLabel = computed(() => {
   return templateProfile(requirement) === 'approval' ? labels.confirmCoding : labels.confirmRead
 })
 const confirmed = ref(false)
-watch([kind, () => input.permissionMode, () => agent.value?.profile], () => (confirmed.value = false))
+watch(
+  [kind, () => input.providerId, () => input.mode, () => input.permissionMode, () => agent.value?.profile],
+  () => (confirmed.value = false)
+)
 const studioBlocked = computed(
   () => !!props.preset?.prototype && !!selected.value && !supportsStudioStart(selected.value)
 )
@@ -314,7 +316,6 @@ function keydown(event: KeyboardEvent): void {
         :invalid="invalidTerminal"
       />
       <template v-if="background">
-        <ProviderSegment v-model="input.providerId" :disabled="locked" />
         <NewSessionSummary v-if="ticket" v-model="optionsOpen" :option-summary="optionSummary" :bypass="bypass" />
         <NewSessionSettings
           v-show="optionsOpen"

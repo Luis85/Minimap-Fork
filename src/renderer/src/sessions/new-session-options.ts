@@ -19,14 +19,6 @@ import {
   type SessionModel
 } from '../../../shared/new-session'
 
-/** Auswahl bekannter Gemini-Modelle für die Antigravity CLI (`--model`). */
-export const geminiModelChoices = [
-  { value: 'gemini-4-neon-high', label: 'Gemini 4 Neon High' },
-  { value: 'gemini-4-neon-medium', label: 'Gemini 4 Neon Medium' },
-  { value: 'gemini-4-carbon-medium', label: 'Gemini 4 Carbon Medium' },
-  { value: 'gemini-4-hydrogen-medium', label: 'Gemini 4 Hydrogen Medium' }
-] as const
-
 export interface Option<Value extends string> {
   /** `''` heißt „Standard“: kein Schalter. */
   value: Value | ''
@@ -64,7 +56,7 @@ export function newSessionOptions(messages: Messages, defaults: ClaudeDefaults):
   const geminiModeOf = (mode: GeminiMode) => text.geminiModes[mode]
   return {
     models: list(models, (model) => modelAliases[model].name, defaults.model),
-    geminiModels: [{ value: '', label: text.standard(undefined) }, ...geminiModelChoices],
+    geminiModels: [{ value: '', label: text.standard(undefined) }],
     efforts: list(efforts, (effort) => effort, defaults.effort),
     permissionModes: list(permissionModes, (mode) => modeOf(mode).name, defaults.permissionMode).map((option) =>
       option.value === ''

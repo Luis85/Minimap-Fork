@@ -444,6 +444,7 @@ describe('ConfigTemplatesTab: Anbieter und Modell', () => {
       .find((label) => label.get('.caption').text() === 'Anbieter')!
       .get('select')
     await providerSelect.setValue('gemini')
+    await settle()
     await field(wrapper, 'Modell').get('select').setValue('gemini-4-neon-high')
     await wrapper.vm.save()
     await settle()

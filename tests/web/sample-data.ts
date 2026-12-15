@@ -312,7 +312,9 @@ function sampleProviders({ answer }: FakeTransport) {
     if (sameTarget(target, targets.direct) && !value.direct) return { reason: 'unavailable' }
     const options = sameTarget(target, targets.background)
       ? models.map((id) => ({ id, efforts: [...efforts], defaultEffort: null }))
-      : []
+      : sameTarget(target, targets.gemini)
+        ? [{ id: 'gemini-demo', efforts: [...efforts], defaultEffort: null }]
+        : []
     return {
       value: {
         target,
@@ -375,7 +377,10 @@ export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de
   answer(app.recheckClaude, same({ state: 'ok' }))
   const okProviders = {
     state: 'ok' as const,
-    providers: [{ id: 'claude' as const, state: 'ready' as const }],
+    providers: [
+      { id: 'claude' as const, state: 'ready' as const },
+      { id: 'gemini' as const, state: 'ready' as const }
+    ],
     anyReady: true
   }
   answer(app.providersStatus, same(okProviders))

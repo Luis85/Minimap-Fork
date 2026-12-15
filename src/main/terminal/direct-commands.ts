@@ -8,8 +8,9 @@ import type { TerminalCommand } from '../ports/agent-provider'
 
 export interface DirectCommand {
   readonly command: TerminalCommand
+  readonly instanceId?: string | undefined
   readonly cwd: string
-  readonly discoverSessionId?: (() => Promise<SessionId | undefined>) | undefined
+  readonly discoverSessionId?: ((output?: string) => Promise<SessionId | undefined>) | undefined
 }
 
 export function createDirectCommands() {
@@ -25,6 +26,7 @@ export function createDirectCommands() {
       return {
         command: entry.command,
         cwd: entry.cwd,
+        ...(entry.instanceId && { instanceId: entry.instanceId }),
         ...(entry.discoverSessionId && { discoverSessionId: entry.discoverSessionId })
       }
     },

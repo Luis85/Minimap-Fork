@@ -196,6 +196,5 @@ export function isStartBlocked(state: {
   if (state.incompatible || state.unconfirmed) return true
   if (state.mode === 'native') return !state.available || state.nativeBlocked
   if (state.mode === 'direct') return !state.available || state.directBlocked
-  if (state.providerId === 'gemini') return state.terminalBlocked
   return !state.available || state.terminalBlocked
 }

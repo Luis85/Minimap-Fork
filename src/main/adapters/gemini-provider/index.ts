@@ -4,12 +4,13 @@
  * Konversationen/Transkripte unter `~/.gemini/antigravity-cli/` als `AgentProvider`.
  */
 import { homedir } from 'node:os'
-import type { AgentProvider, AgentSessions, AgentTurns } from '../../ports/agent-provider'
+import { efforts } from '../../../shared/agent-provider'
+import type { ProviderInstance } from '../../ports/provider-instance'
 import type { DesktopArchive, SessionMetadata } from '../../ports/agent-session-data'
 import type { FileWatcher } from '../../ports/file-watcher'
 import type { HostPlatform } from '../../ports/host-platform'
 import { fromSession, sessionReadSupport } from '../turn-stream'
-import { createGeminiCli, defaultGeminiDataDir, findAgyBinary, type GeminiCliDeps, type GeminiModel } from './cli'
+import { createGeminiCli, defaultGeminiDataDir, findAgyBinary, type GeminiCliDeps } from './cli'
 import { listGeminiSessions } from './conversations'
 import { createGeminiDirectTerminal, listGeminiAgents } from './interactive'
 import { watchGeminiTranscripts } from './transcript'
@@ -17,21 +18,6 @@ import { geminiTurns, type GeminiPrintRunner } from './turns'
 
 interface GeminiProviderDeps extends GeminiCliDeps {
   print?: GeminiPrintRunner | undefined
-}
-
-interface GeminiProvider extends AgentProvider {
-  readonly id: 'gemini'
-  readonly sessions: AgentSessions
-  readonly turns: AgentTurns
-  listModels(): Promise<GeminiModel[]>
-}
-
-const NOT_SUPPORTED_FAILURE = {
-  ok: false as const,
-  failure: {
-    kind: 'cli-failed' as const,
-    message: 'Interactive Gemini sessions are not supported on this path.'
-  }
 }
 
 const EMPTY_DESKTOP_ARCHIVE: DesktopArchive = {
@@ -43,7 +29,7 @@ export function geminiProvider(
   platform: Pick<HostPlatform, 'id' | 'shellVariables'>,
   watcher: FileWatcher,
   deps: GeminiProviderDeps = {}
-): GeminiProvider {
+) {
   const cli = createGeminiCli(platform, deps)
   const home = deps.homeDir ?? homedir
   const resolveBinary = deps.findBinary ?? (() => findAgyBinary(platform, home()))
@@ -72,20 +58,35 @@ export function geminiProvider(
     liveJobAttachId: async () => undefined
   }
 
+  const sessions = createGeminiDirectTerminal(() => cli.resolveBinary(), resolveDataDir, platform.id)
   return {
-    id: 'gemini',
+    instanceId: 'gemini',
     authStatus: () => cli.authStatus(),
-    listModels: () => cli.listModels(),
     turns,
-    sessions: {
-      directTerminal: createGeminiDirectTerminal(() => cli.resolveBinary(), resolveDataDir, platform.id),
+    terminal: {
+      strategy: 'direct',
+      sessions,
+      async availability() {
+        const status = await cli.authStatus()
+        if (status !== 'signed-in')
+          return { reason: status === 'signed-out' ? ('permission-required' as const) : ('unavailable' as const) }
+        const models = await cli.listModels()
+        return { value: { models: models.map(({ id }) => ({ id, efforts: [...efforts], defaultEffort: null })) } }
+      },
+      async launch(cwd, options, prompt, env) {
+        const effort = efforts.find((item) => item === options.effort)
+        if (options.effort && !effort) return { reason: 'unavailable' as const }
+        const reply = await sessions.startCommand(
+          { folder: '', model: options.model, mode: options.mode, effort, ...(prompt && { prompt }) },
+          cwd,
+          env
+        )
+        return reply.ok ? { value: reply.value } : { reason: 'unavailable' as const }
+      }
+    },
+    catalogue: {
       listAgents: () => fromSession(() => listGeminiAgents(resolveDataDir(), () => cli.listConversationsRaw())),
-      startInBackground: async () => NOT_SUPPORTED_FAILURE,
-      resumeInBackground: async () => NOT_SUPPORTED_FAILURE,
-      attach: () => NOT_SUPPORTED_FAILURE,
-      stop: async () => NOT_SUPPORTED_FAILURE,
-      remove: async () => NOT_SUPPORTED_FAILURE,
       ...sessionReadSupport(loadSessions, cli, metadata)
     }
-  }
+  } satisfies ProviderInstance
 }

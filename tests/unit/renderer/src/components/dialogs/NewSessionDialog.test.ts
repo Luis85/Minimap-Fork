@@ -2,6 +2,7 @@ import { flushPromises } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 import { describe, expect, it } from 'vitest'
 import { useSettingsStore } from '@src/renderer/src/stores/settings'
+import { targets } from '@src/shared/provider-settings'
 import { useStartupStore } from '@src/renderer/src/stores/startup'
 import { mountDialog, startButton, ticketPreset } from './new-session-dialog-fakes'
 
@@ -213,10 +214,31 @@ describe('NewSessionDialog', () => {
   })
 
   describe('Anbieter-Auswahl (Claude / Gemini)', () => {
+    it('sperrt einen Anbieterwechsel bei einer an Claude gebundenen Vorlage', async () => {
+      const { wrapper } = await mountDialog({
+        name: 'Test',
+        prompt: 'Test',
+        agent: { mode: 'bound', target: targets.background }
+      })
+      await wrapper.get('select.session-provider').setValue('gemini')
+      await flushPromises()
+      expect(startButton(wrapper).attributes('disabled')).toBeDefined()
+      expect(wrapper.find('button[data-provider]').exists()).toBe(false)
+      wrapper.unmount()
+    })
+    it('sperrt Gemini bei einem verweigerten Angebot', async () => {
+      const { wrapper } = await mountDialog(
+        { name: 'Test', prompt: 'Test', provider: 'gemini' },
+        { providers: { offer: async () => ({ reason: 'permission-required' }) } }
+      )
+      expect(startButton(wrapper).attributes('disabled')).toBeDefined()
+      wrapper.unmount()
+    })
     it('wechselt zwischen Claude und Gemini, passt die Optionen an und übergibt providerId und mode', async () => {
       const { wrapper } = await mountDialog()
-      const geminiBtn = wrapper.get('button[data-provider="gemini"]')
-      await geminiBtn.trigger('click')
+      await wrapper.get('select.session-provider').setValue('gemini')
+      await flushPromises()
+      expect(wrapper.get('#new-session-options').text()).toContain('gemini-test-dynamic')
       const selects = wrapper.findAll('#new-session-options select')
       expect(selects).toHaveLength(3)
       await selects[0]!.setValue('gemini-4-neon-high')
@@ -235,7 +257,8 @@ describe('NewSessionDialog', () => {
 
     it('zeigt bei Ticket-Vorgabe Anbieter und Gemini-Optionen in der eingeklappten Zusammenfassung', async () => {
       const { wrapper } = await mountDialog(ticketPreset)
-      await wrapper.get('button[data-provider="gemini"]').trigger('click')
+      await wrapper.get('select.session-provider').setValue('gemini')
+      await flushPromises()
       const summary = wrapper.get('button.options-summary')
       expect(summary.findAll('.summary-item').map((item) => item.text())).toEqual([
         'Anbieter Gemini',
@@ -258,15 +281,16 @@ describe('NewSessionDialog', () => {
         ]
       }
       const { wrapper } = await mountDialog(undefined, {}, pinia)
-      expect(wrapper.get('button[data-provider="claude"]').text()).toContain('nicht installiert')
-      expect(wrapper.get('button[data-provider="gemini"]').text()).toContain('bereit')
+      expect(wrapper.get<HTMLSelectElement>('select.session-provider').element.value).toBe('gemini')
       // Standard-Anbieter Claude ist nicht verfügbar -> automatischer Fallback auf Gemini.
       expect(startButton(wrapper).attributes('disabled')).toBeUndefined()
 
-      await wrapper.get('button[data-provider="claude"]').trigger('click')
+      await wrapper.get('select.session-provider').setValue('claude')
+      await flushPromises()
       expect(startButton(wrapper).attributes('disabled')).toBeDefined()
 
-      await wrapper.get('button[data-provider="gemini"]').trigger('click')
+      await wrapper.get('select.session-provider').setValue('gemini')
+      await flushPromises()
       expect(startButton(wrapper).attributes('disabled')).toBeUndefined()
       await startButton(wrapper).trigger('click')
       expect(wrapper.emitted('start')![0]![0]).toMatchObject({ providerId: 'gemini' })
@@ -286,17 +310,16 @@ describe('NewSessionDialog', () => {
       }
       const { wrapper } = await mountDialog(undefined, {}, pinia)
       expect(startButton(wrapper).attributes('disabled')).toBeUndefined()
-      await wrapper.get('button[data-provider="gemini"]').trigger('click')
-      expect(wrapper.get('button[data-provider="gemini"]').text()).toContain('Anmeldung nötig')
-      expect(wrapper.get('.provider-hint').text()).toContain('agy login')
+      await wrapper.get('select.session-provider').setValue('gemini')
+      await flushPromises()
+      expect(wrapper.text()).toContain('agy login')
       expect(startButton(wrapper).attributes('disabled')).toBeDefined()
       wrapper.unmount()
     })
 
     it('wählt den globalen Standard-Anbieter aus den Einstellungen vor', async () => {
       const pinia = createPinia()
-      const settings = useSettingsStore(pinia)
-      settings.values = { ...settings.values, defaultProvider: 'gemini' }
+
       const startup = useStartupStore(pinia)
       startup.providersStatus = {
         state: 'ok',
@@ -306,7 +329,26 @@ describe('NewSessionDialog', () => {
           { id: 'gemini', state: 'ready' }
         ]
       }
-      const { wrapper } = await mountDialog(undefined, {}, pinia)
+      const { wrapper } = await mountDialog(
+        undefined,
+        {
+          providers: {
+            preferences: async () => ({
+              value: {
+                primary: targets.gemini,
+                folder: null,
+                last: null,
+                policy: null,
+                file: null,
+                remember: false,
+                direct: false,
+                disabled: []
+              }
+            })
+          }
+        },
+        pinia
+      )
       await startButton(wrapper).trigger('click')
       expect(wrapper.emitted('start')![0]![0]).toMatchObject({ providerId: 'gemini' })
       wrapper.unmount()
@@ -323,6 +365,7 @@ describe('NewSessionDialog', () => {
           { id: 'gemini', state: 'ready' }
         ]
       }
+      useSettingsStore(pinia).values.preferredSessionKind = 'native'
       const { wrapper } = await mountDialog(
         { name: 'Review', prompt: 'Prüfen', provider: 'gemini', model: 'gemini-4-neon-high' },
         {},
@@ -331,7 +374,8 @@ describe('NewSessionDialog', () => {
       expect((wrapper.findAll('#new-session-options select')[0]!.element as HTMLSelectElement).value).toBe(
         'gemini-4-neon-high'
       )
-      await wrapper.get('button[data-provider="claude"]').trigger('click')
+      await wrapper.get('select.session-provider').setValue('claude')
+      await flushPromises()
       await wrapper.findAll('#new-session-options select')[0]!.setValue('sonnet')
       await startButton(wrapper).trigger('click')
       expect(wrapper.emitted('start')![0]![0]).toMatchObject({ providerId: 'claude', model: 'sonnet' })

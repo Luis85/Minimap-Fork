@@ -1,3 +1,8 @@
+import { composeSessionParts } from './aggregate-sessions'
+import { targets } from '../../shared/provider-settings'
+import { pathPlatformFor } from '../../shared/path-containment'
+import type { Settings } from '../settings'
+import { createProviderPolicy, createSessionOwnership, type SessionOwnership } from '../providers'
 import { efforts, models } from '../../shared/new-session'
 import { messages } from '../../shared/i18n/current'
 import { app as appContract } from '../../shared/contract/app'
@@ -16,10 +21,8 @@ import type { createLifecycle } from './lifecycle'
 import type { ProviderTarget } from '../../shared/sessions/provider-offer'
 import type { Broadcast } from '../page/publish'
 import {
-  createAgentProviderRegistry,
   createProviderPreferences,
   createProviderRegistry,
-  type AgentProviderRegistry,
   type ProviderRegistry,
   type ProviderPolicy
 } from '../providers'
@@ -99,16 +102,47 @@ export function appProviders(
   return providers
 }
 
+export function automaticTurns(
+  providers: ProviderRegistry,
+  policy: ProviderPolicy,
+  turnOwnership: SessionOwnership,
+  own: ReturnType<typeof createLifecycle>['own']
+) {
+  const abort = new AbortController()
+  own({ dispose: () => abort.abort() })
+  return {
+    turnSignal: abort.signal,
+    turnOwnership,
+    turnsFor(id: string) {
+      const turns = providers.resolve(id)?.turns
+      return turns && policy.turns(turns, id)
+    }
+  }
+}
+
+function registerAdditional(providers: ProviderRegistry, configuredProviders: readonly ProviderInstance[] = []) {
+  for (const instance of configuredProviders) {
+    if ('reason' in providers.register(instance)) throw new Error(messages().failures.providerRegistry.invalid)
+  }
+}
+
 export function composeProviders(
-  parts: Pick<AppParts, 'native' | 'resolveCodex' | 'directTerminal'>,
-  background: AgentProvider & { sessions: AgentSessions },
+  parts: AppParts,
+  {
+    agentProvider: background,
+    sessionPreferences,
+    additionalProviders: configuredProviders
+  }: ReturnType<AppParts['logged']>,
   appData: AppData,
   appFiles: AppFiles,
   own: ReturnType<typeof createLifecycle>['own'],
-  fallback: () => ProviderTarget,
-  status: () => ClaudeStatus,
-  configuredProviders?: readonly AgentProvider[]
+  settings: () => Settings,
+  status: () => ClaudeStatus
 ) {
+  function fallback(): ProviderTarget {
+    if (settings().get('preferredSessionKind') === 'native') return targets.chat
+    return settings().get('defaultProvider') === 'gemini' ? targets.gemini : targets.background
+  }
   const preferences = createProviderPreferences(appData, fallback, () => providers.targets('all'), parts.resolveCodex)
   const owners = parts.native.owners?.(appFiles)
   const nativeProvider = own(parts.native.codex(appFiles, owners))
@@ -121,11 +155,25 @@ export function composeProviders(
     parts.native.claude && own(parts.native.claude(owners))
   )
   const agentProvider = backgroundProvider(providers, background.id)
-  const agentRegistry = createAgentProviderRegistry([
+  registerAdditional(providers, configuredProviders)
+  const ownership = createSessionOwnership()
+  const session = composeSessionParts(agentProvider, providers, sessionPreferences, appData, ownership)
+  const policy = createProviderPolicy(
+    appData,
+    pathPlatformFor(parts.platform.id),
+    agentProvider.id,
+    preferences.enabled
+  )
+  return {
+    preferences,
+    providers,
     agentProvider,
-    ...(configuredProviders ?? []).filter((provider) => provider.id !== agentProvider.id)
-  ])
-  return { preferences, providers, agentProvider, agentRegistry, nativeProvider, previousWriter: owners?.occupied }
+    nativeProvider,
+    previousWriter: owners?.occupied,
+    session,
+    policy,
+    ownership
+  }
 }
 
 /** Verbindet die bisherige Claude-Prüfung mit der anbieteragnostischen Startprüfung (gemini-integration/02). */
@@ -133,10 +181,10 @@ export function composeStartupStatus(parts: {
   platform: HostPlatform
   cli: ClaudeCli
   log: Logger
-  agentRegistry: AgentProviderRegistry
+  providers: ProviderRegistry
   broadcast: Broadcast
 }) {
-  const { platform, cli, log, agentRegistry, broadcast } = parts
+  const { platform, cli, log, providers, broadcast } = parts
   const claudeReady = createClaudeReady()
   let claudeOk = false
   let anyProviderReady = false
@@ -151,7 +199,7 @@ export function composeStartupStatus(parts: {
     (error) => log.error('Claude Code prüfen', error)
   )
   const providersStatus = providerStatusKeeper({
-    providers: agentRegistry.list(),
+    providers: providers.agents(),
     checkClaude: () => claudeStatus.recheck(),
     changed: (status) => {
       anyProviderReady = status.anyReady

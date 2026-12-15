@@ -212,11 +212,13 @@ export function autopilotEntryOf(type: string): AutopilotEntry | undefined {
 
 /** Eine Vorlage darf weder den Anbieter noch das für den Autopiloten gewählte Modell still wechseln. */
 export function acceptsAutopilotTemplate(
-  { agent }: SessionTemplate,
-  settings: Pick<AutopilotStartSettings, 'model' | 'effort'>
+  { agent, provider, model }: SessionTemplate,
+  settings: Pick<AutopilotStartSettings, 'model' | 'effort' | 'provider'>
 ) {
+  if (provider && provider !== (settings.provider ?? 'claude')) return false
+  if (model && model !== settings.model) return false
   if (!agent) return true
-  if (!acceptsTemplate(agent, targets.background)) return false
+  if (!acceptsTemplate(agent, settings.provider === 'gemini' ? targets.gemini : targets.background)) return false
   return agent.mode !== 'configured' || (agent.model === settings.model && agent.effort === (settings.effort ?? null))
 }
 
@@ -230,7 +232,7 @@ export function autopilotTemplate(
   entry: AutopilotEntry,
   builtin: readonly SessionTemplate[],
   wanted?: string,
-  settings: Pick<AutopilotStartSettings, 'model' | 'effort'> = {}
+  settings: Pick<AutopilotStartSettings, 'model' | 'effort' | 'provider'> = {}
 ): SessionTemplate | undefined {
   const chosen =
     wanted === undefined ? undefined : templatesFor(templates, entry, builtin).find(({ id }) => id === wanted)
