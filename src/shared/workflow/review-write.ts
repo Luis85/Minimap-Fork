@@ -3,6 +3,7 @@ import type { ChangeFacts } from './apply-change'
 import type { Language } from '../i18n'
 import { messagesFor } from '../i18n'
 import { canMove, columnOf, isArchived, isClosed, isReviewColumn, openBlockers } from './board'
+import { handoff, type Handoff } from './review-handoff'
 import { appendComment, resolveTicket, setField } from './markdown'
 import type { Ticket, WorkflowConfig } from './model'
 import type { ReviewNote } from './review-notes'
@@ -13,6 +14,7 @@ export const decisionAction = v.variant('kind', [
   v.strictObject({
     kind: v.literal('return'),
     task: v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(50000)),
+    handoff: v.optional(handoff),
     selected: v.pipe(v.array(id), v.maxLength(1000))
   })
 ])
@@ -23,6 +25,7 @@ export interface ReviewChange {
   action: DecisionAction
   date: string
   notes: ReviewNote[]
+  snapshotId?: string
 }
 
 export function noteLabel({ anchor, revision }: ReviewNote, language: Language) {
@@ -33,6 +36,19 @@ export function noteLabel({ anchor, revision }: ReviewNote, language: Language) 
   return anchor.path + ':' + range + ' (' + words[anchor.side] + ')'
 }
 
+function references(scope: Handoff | undefined, language: Language, id?: string) {
+  if (!scope) return []
+  const words = messagesFor(language).workflow.handoff
+  const bugs = scope.bugs.map(
+    (bug) => '[#' + bug.number + '](' + encodeURIComponent(bug.path.split('/').at(-1)!) + ') — ' + bug.title
+  )
+  const proofs = scope.proofs.map(
+    (proof) => words.proof + ' · ' + proof.anchorKey + ' · ' + proof.revision + ' — ' + proof.text
+  )
+  const assets = scope.assets.map((file) => '[' + file.name.replace(/[\[\]\\]/g, '') + '](' + file.src + ')')
+  const link = scope.chat && id ? ['[' + words.chat + '](minimap-review:' + id + ')'] : []
+  return [...bugs, ...proofs, ...assets, ...link]
+}
 interface Context {
   ticket: Ticket
   text: string
@@ -40,7 +56,10 @@ interface Context {
   language: Language
   facts: ChangeFacts
 }
-export function reviewWrite({ ticket, text, config, language, facts }: Context, { action, date, notes }: ReviewChange) {
+export function reviewWrite(
+  { ticket, text, config, language, facts }: Context,
+  { action, date, notes, snapshotId }: ReviewChange
+) {
   if (isClosed(ticket) || isArchived(ticket)) return { refused: 'closed' } as const
   if (facts.featureSunset) return { refused: 'sunset' } as const
   if (!isReviewColumn(columnOf(ticket, config), config)) return { refused: 'column' } as const
@@ -53,7 +72,11 @@ export function reviewWrite({ ticket, text, config, language, facts }: Context, 
   if (!canMove(ticket, stage, config) || isReviewColumn(stage, config)) return { refused: 'column' } as const
   const label = messagesFor(language).workflow.delivery.returned
   const notesText = notes.map((note) => noteLabel(note, language) + ' — ' + note.text)
-  const comment = [date + ', ' + label + ' — ' + action.task, ...notesText].join(' · ')
+  const comment = [
+    date + ', ' + label + ' — ' + action.task,
+    ...notesText,
+    ...references(action.handoff, language, snapshotId)
+  ].join(' · ')
   const result = appendComment(setField(text, 'stage', stage), comment)
   return new TextEncoder().encode(result).length > 1000000 ? ({ refused: 'limit' } as const) : { text: result }
 }

@@ -1,4 +1,5 @@
 import { computed, ref, shallowRef, watch, onScopeDispose } from 'vue'
+import { useReviewWritesStore } from '../stores/review-writes'
 import { api } from '../app/api'
 import { MAX_TICKET_IMAGE_BYTES } from '../../../shared/workflow/model'
 import {
@@ -15,6 +16,7 @@ type Target = PointEvidence['target']
 
 /** Eingaben erfassen ihren Bezug vor dem Lesen der Bytes, auch beim Wechsel des Prüfpunkts. */
 export function usePointEvidence(ticket: () => string, point: () => GuidePoint) {
+  const writes = useReviewWritesStore()
   const target = ref<Target>('point')
   const entries = shallowRef<PointEvidence[]>([])
   const error = ref<Reason>()
@@ -78,7 +80,7 @@ export function usePointEvidence(ticket: () => string, point: () => GuidePoint) 
             if (own === generation) error.value = change
             continue
           }
-          const result = await api.workflow.changePointEvidence({ ...input, change })
+          const result = await writes.changePointEvidence({ ...input, change })
           if (own === generation) apply(result)
         }
       } catch {

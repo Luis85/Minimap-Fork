@@ -11,7 +11,7 @@ const name = v.pipe(
   v.maxLength(255),
   v.check((value) => !value.includes('/') && relativePath(value) === value)
 )
-const asset = v.object({
+export const pointAsset = v.object({
   id,
   name,
   src: v.pipe(v.string(), v.regex(/^assets\/\d+-proof-[a-f0-9-]{36}-1\.(?:png|jpg|webp|gif|bin)$/)),
@@ -20,7 +20,8 @@ const asset = v.object({
   hash: v.pipe(v.string(), v.regex(/^[a-f0-9]{64}$/))
 })
 const point = { pointId: key, revision: key, anchorKey: key, target: v.picklist(['point', 'objection']) }
-const evidence = v.object({ ...point, text, files: v.array(asset) })
+export const pointProof = v.object({ ...point, text })
+const evidence = v.object({ ...point, text, files: v.array(pointAsset) })
 export const evidenceState = v.object({ entries: v.array(evidence) })
 const refusal = v.object({ reason: v.picklist(['size', 'count', 'invalid', 'failed', 'changed', 'missing']) })
 export const evidenceReply = v.union([evidenceState, refusal])
@@ -42,7 +43,7 @@ export const changeEvidence = v.object({
 export type EvidenceChange = v.InferOutput<typeof changeEvidence>
 export type EvidenceReply = v.InferOutput<typeof evidenceReply>
 export type PointEvidence = v.InferOutput<typeof evidence>
-export type PointAsset = v.InferOutput<typeof asset>
+export type PointAsset = v.InferOutput<typeof pointAsset>
 
 export function samePoint(
   a: Pick<PointEvidence, 'pointId' | 'revision'>,

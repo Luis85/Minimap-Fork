@@ -3,6 +3,8 @@ import type { DecisionAction } from '../../shared/workflow/review-write'
 import type { ReviewNote } from '../../shared/workflow/review-notes'
 import type { BoardWrite } from './board'
 import type { createReviewNotes } from './review-notes'
+import { confirmedHandoff } from './handoff'
+import { linkedChatMatches } from '../../shared/workflow/review-handoff'
 import { updateTicket } from './write-ticket'
 import { randomUUID } from 'node:crypto'
 import type { ReturnSnapshot, ReviewSelection } from '../../shared/workflow/return-history'
@@ -56,11 +58,16 @@ export async function decideTicket(
     const write = await updateTicket(board, path, hash, change)
     return { write, handedOff: write.kind === 'saved' }
   }
+  if (action.handoff && !(await confirmedHandoff(board, capture.data, path, action.handoff))) return refused
   const archive = returnArchive(capture.data, root, path)
   const id = randomUUID()
   let prepared = false
-  const write = await updateTicket(board, path, hash, change, async (ticket, next) => {
+  const write = await updateTicket(board, path, hash, { ...change, snapshotId: id }, async (ticket, next) => {
     const sources = await capture.sources(ticket, input.review)
+    const link = action.handoff?.chat
+    const chat = sources.chat
+    if (link && (!chat?.messages || chat.pending || !linkedChatMatches(link, { ...chat, messages: chat.messages })))
+      return false
     const original = board.state.assignments?.read(board.environmentPath, path) ?? null
     if (!original) sources.missing.push('assignment')
     prepared = archive.prepare({
