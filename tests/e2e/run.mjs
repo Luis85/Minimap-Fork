@@ -175,13 +175,14 @@ if (process.platform === 'linux') {
 const minimumPassed = { fake: 134, real: 25, sprache: 1, englisch: 1 }
 /**
  * Mit MINIMAP_E2E_GREP oder einer Auswahl von Dateien läuft absichtlich nur ein Teil; dann genügt ein bestandener
- * Fall. Ein Teil von `--shard` trägt seinen Anteil an der Mindestzahl, auch nach Zeit (am 15. Dezember 2026 hatten
- * die drei Teile 100, 83 und 66 Fälle bei 26 verlangten).
+ * Fall. Ein Teil von `--shard` trägt seinen Anteil an der Mindestzahl. Teile nach Zeit sind nach Fällen ungleich
+ * (nach technik/224 unter Windows 37 Fälle in Teil 1 bei 44 als gleichem Anteil): Sie tragen die Hälfte ihres
+ * Anteils, genug gegen einen leeren oder falsch gefilterten Teil.
  */
 const minimumFor = (stage) =>
   process.env.MINIMAP_E2E_GREP || (files && !timedFiles)
     ? 1
-    : Math.max(1, Math.floor((minimumPassed[stage] ?? 1) / shardCount))
+    : Math.max(1, Math.floor((minimumPassed[stage] ?? 1) / shardCount / (timedFiles ? 2 : 1)))
 
 /** Startet Playwright für eine Stufe in einem eigenen, temporären Testprofil. */
 async function runStage(stage, prepare) {
