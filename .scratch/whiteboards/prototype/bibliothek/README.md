@@ -1,4 +1,20 @@
-# Whiteboards · Runde 18
+# Whiteboards · Runde 19
+
+## Projektinhalte und freie Elemente
+
+[Projektinhalt einfügen](clickdummy.html#projekt) über „+ Inhalt“, das Linksymbol oder I. Nach Titel, Pfad, Ticketnummer oder Beschreibung suchen und bei Bedarf auf einen Typ einschränken. Klick und Enter fügen direkt ein. Einzelne Elemente lassen sich auch an die gewünschte Stelle ziehen. „Anzeigen“ springt zu einer bereits vorhandenen Quelle. Die rechte Seitenleiste bleibt dabei geschlossen.
+
+Die Suche verwendet die eingebetteten Tickets und Beispielquellen. „Bild auswählen“ öffnet die lokale Dateiauswahl. Ein selbst gewähltes Bild bleibt im Browser und verschwindet beim Neuladen. Es wird nicht hochgeladen.
+
+[Text und Bild](clickdummy.html#text) zeigen eine Überschrift, Absätze, eine Liste und das Minimap-Logo. Ein Doppelklick auf Text öffnet die Markdown-Quelle. Markierten Text über B und I oder Strg bzw. ⌘ mit B und I formatieren. Über ¶ oder H1 bis H3 den Absatzstil wechseln. Das Typmenü am Element zeigt jede Form als eigene Zeile.
+
+Der Clickdummy enthält die Browserfassung von markdown-it 15.0.3 aus den Projektabhängigkeiten samt Lizenz. HTML und das Laden von Bildern und Links aus dem Markdown-Text sind deaktiviert. Für die spätere App-Umsetzung bleibt die vorhandene Markdown-Komponente zuständig.
+
+## C4
+
+[Palette](clickdummy.html#c4palette) · [Containerdiagramm](clickdummy.html#c4)
+
+Links „Form“ wählen und auf „C4“ wechseln. Elemente auf die Fläche ziehen oder auswählen und per Klick setzen. Doppelklick öffnet Name, Typ, Verantwortung, Technologie und externe Kennzeichnung. Grenzen dienen als Rahmen. Die Pfeile können in ihrer eigenen Leiste beschriftet werden.
 
 ## Maus und Tastatur
 
@@ -38,7 +54,7 @@ Die drei Beispieldatensätze behalten Favoriten pro Profil und Bereich im Browse
 
 [Entscheidungsbaum](clickdummy.html#layout) direkt erstellen. Auch [Projektstart](clickdummy.html#arbeitsvorlage) öffnet standardmäßig nur das Layout. „Arbeitsablauf hinzufügen“ ist freiwillig. Erst dann folgen Thema, aufklappbare Rollen und die Vorschau. „Zurück“ erhält Name und Gruppe. „Anpassen“ kehrt aus der Vorschau zur Konfiguration zurück.
 
-Unter [Vorlagen](clickdummy.html#templates) über das Kachelmenü einen Ablauf einrichten, bearbeiten oder entfernen. Die Platzhalter `{{Thema}}` und `{{Name}}` werden beim Anwenden des Ablaufs ersetzt. Die Simulation zeigt eine lineare Abfolge und optional ein Feature mit einem Ticket je Rolle. Sie startet keine Session. Beim einfachen Kopieren werden Verknüpfungen zu Textkarten.
+Unter [Vorlagen](clickdummy.html#templates) über das Kachelmenü einen Ablauf einrichten, bearbeiten oder entfernen. Die Platzhalter `{{Thema}}` und `{{Name}}` werden beim Anwenden des Ablaufs ersetzt. Die Simulation zeigt eine lineare Abfolge und optional ein Feature mit einem Ticket je Rolle. Sie startet keine Session. Beim einfachen Kopieren werden Verknüpfungen zu freiem Text.
 
 ## Übergaben
 
@@ -60,7 +76,7 @@ Zum Vergleich unter „Regel bearbeiten“ den Modus „Automatisch“ einstelle
 
 [Gesamtes Epic](clickdummy.html#epic) · [Bibliothek mit Blockern](clickdummy.html#backlog) · [Entwurf aus Karten](clickdummy.html#entwurf)
 
-Die Simulation enthält einen eingebetteten Stand des Epics Whiteboards mit drei Features und 37 Tickets. Sie liest und schreibt zur Laufzeit keine Projektdateien. Ein neuer Direktlink lädt den Ausgangsstand.
+Die Simulation enthält einen eingebetteten Stand des Epics Whiteboards mit drei Features und 41 Tickets. Sie liest und schreibt zur Laufzeit keine Projektdateien. Ein neuer Direktlink lädt den Ausgangsstand.
 
 1. Das Epic öffnen. „…“ → „Backlog“ wählen, ein Feature aufklappen und über „Zum Feature“ auf den Rahmen zoomen. Bestehende Tickets werden beim Einfügen übersprungen.
 2. Eine Ticketkarte öffnen. Titel, Beschreibung, Status oder Blocker ändern. Die Vorschau abbrechen oder übernehmen. „Backlog“ bietet auch „Neues Ticket“.
@@ -93,7 +109,7 @@ Die Fläche füllt den Arbeitsbereich. Oben links die Seitenleiste umschalten, r
 
 [Details einer Haftnotiz](clickdummy.html#editor&details) öffnen. Rechts zwischen „Details“ und „Agent“ wechseln. „Auftrag vorbereiten“ übernimmt die Auswahl in den Dialog. Mit Escape den Inspektor schließen. Auf schmalen Fenstern liegt er über der Zeichenfläche.
 
-Über „Verknüpfen“ eine Quelle auswählen. Eine verknüpfte Karte auswählen und ihre Quelle über das Linksymbol aufrufen. Unter „Agent“ Karten und Auftrag wählen. Die Vorschau abbrechen oder als Haftnotiz übernehmen.
+Über „+ Inhalt“ eine Quelle auswählen. Eine verknüpfte Karte auswählen und ihre Quelle über das Linksymbol aufrufen. Unter „Agent“ Karten und Auftrag wählen. Die Vorschau abbrechen oder als Haftnotiz übernehmen.
 
 ## Rundgang
 
@@ -108,7 +124,7 @@ In der Seitenleiste zwischen [Projekt](clickdummy.html) und [Persönlich](clickd
 Zum Vergleich in [Produkt](clickdummy.html#group=0) ist „Onboarding“ angeheftet. Unter „Alle Whiteboards“ sind es „Release planen“ und „Navigation“. Anheften und Sortieren wirken jeweils nur in der geöffneten Ansicht.
 
 1. Über das Plus neben Gruppen eine Gruppe anlegen. „Neues Whiteboard“ öffnen und „Projektstart“ auswählen. Die Vorschau prüfen, einen Namen vergeben und erstellen.
-2. Eine Textkarte ändern, eine weitere hinzufügen und zur Gruppe zurückkehren. Die Kachel über das Pin-Symbol anheften. In „Alle Whiteboards“ separat anheften und mit der Maus auf eine andere angeheftete Kachel ziehen oder im Menü nach vorne verschieben.
+2. Einen Text ändern, einen weiteren hinzufügen und zur Gruppe zurückkehren. Die Kachel über das Pin-Symbol anheften. In „Alle Whiteboards“ separat anheften und mit der Maus auf eine andere angeheftete Kachel ziehen oder im Menü nach vorne verschieben.
 3. Über „Name und Gruppe“ die Zuordnung ändern. In der Seitenleiste eine Gruppe wählen und über „Gruppe bearbeiten“ umbenennen oder auflösen.
 4. Eine Kachel als Vorlage sichern. Unter „Vorlagen“ die Kopie öffnen, bearbeiten und verwenden. Im Kachelmenü umbenennen oder entfernen.
 5. Über „Prototyp“ das Änderungsprotokoll prüfen oder die Beispieldaten zurücksetzen.

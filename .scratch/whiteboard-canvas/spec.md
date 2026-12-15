@@ -31,6 +31,9 @@ epic: "whiteboards"
 19. Hilfslinien sowie das Einrasten am Raster und an Objekten sind unabhängig einstellbar. Der Entwurf startet mit Objektfang und Hilfslinien. Alt erlaubt freies Platzieren.
 20. „Form“ öffnet eine Palette. Eine Form lässt sich auf die Zeichenfläche ziehen oder auswählen und mit einem zweiten Klick platzieren.
 21. Ein aktives Element hat acht quadratische Griffe. Vier verändern Höhe oder Breite, vier ziehen an den Ecken. Die runden Anschlüsse liegen außen. Im Entwurf erhält Umschalt beim Ziehen an einer Ecke das Seitenverhältnis. Bei Rahmen verändern die Griffe die Begrenzung, die separate Rahmenaktion skaliert den Inhalt mit.
+22. Text steht als Markdown-Absatz oder Überschrift frei auf der Fläche. Bilder zeigen nur das Bild. Beide haben weder Kopfzeile noch Kartenrand oder Hintergrund. Auswahl und Bearbeiten dürfen vorübergehend Griffe zeigen.
+23. Die linke Palette zeigt Grundformen und C4 in getrennten Reitern. Die Iconleiste am Element zeigt die Typen und Formen als kompakte Liste neben dem Auslöser.
+24. Projektinhalte kommen aus einer gemeinsamen durchsuchbaren Auswahl. „+ Inhalt“, das Linksymbol und die Taste I öffnen dieselbe Liste. Das Einfügen einer bestehenden Quelle erfordert keine weiteren Dialoge.
 
 ## Bedienung
 
@@ -85,5 +88,9 @@ Die gemeinsame Bedienung wird wiederverwendet. BPMN, Ausführung und Überwachun
 - [19 · Schnellaktionen und Kontextmenü](issues/19-schnellaktionen.md)
 - [20 · Formpalette und präzises Platzieren](issues/20-formpalette.md)
 - [21 · Größe an acht Griffen ändern](issues/21-groesse.md)
+- [22 · Freier Markdown-Text](issues/22-markdown-text.md)
+- [23 · Bilder ohne Kartenrahmen](issues/23-bilder.md)
+- [24 · C4-Architekturdiagramme](issues/24-c4.md)
+- [25 · Projektinhalte direkt einfügen](issues/25-projektinhalte.md)
 
 [Editor im Clickdummy](../whiteboards/prototype/bibliothek/clickdummy.html#editor)

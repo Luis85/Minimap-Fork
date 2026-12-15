@@ -32,3 +32,9 @@ Für den Whiteboard-Einstieg den vorhandenen Controller nutzen. `selectionOnDrag
 3. Über einen Punkt ziehen und die Vorschau am Ziel prüfen. Dieselbe Verbindung per Klick und Tastatur versuchen. Der bestehende Pfeil bleibt eindeutig.
 4. Text auswählen, bearbeiten und mit Escape verlassen. Pfeiltasten innerhalb des Textes bewegen den Cursor. Längere Notizen scrollen separat.
 5. In der Gesamtansicht eines Epics zu einem Rahmen springen und mit der Tastatur zurück zur Bearbeitung wechseln.
+
+## C4-Architekturdiagramme
+
+Die [C4-Abstraktionen](https://c4model.com/abstractions) beschreiben Personen, Softwaresysteme, Container, Komponenten und Code. Anwendungen und Datenspeicher gehören zur Container-Ebene. Die [Notationshinweise](https://c4model.com/diagrams/notation) empfehlen verständliche Typen und Beschreibungen, Technologieangaben für Container und Komponenten sowie gerichtete, beschriftete Beziehungen mit Protokoll. Die [Deployment-Sicht](https://c4model.com/diagrams/deployment) ergänzt Ausführungsknoten, Instanzen und Infrastruktur.
+
+Der Entwurf nutzt die Minimap-Gestaltung mit ausgeschriebenen Typen und einem Kennzeichen für externe Systeme. Die Umrisse sind eine lokale Darstellungsentscheidung. Die Palette ist ein Zeichenwerkzeug. Modellvalidierung, automatisches Zerlegen einer Ebene und Export in ein C4-Austauschformat sind nicht Bestandteil des Clickdummys.
