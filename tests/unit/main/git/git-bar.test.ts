@@ -66,10 +66,7 @@ describe('readWorkingState (git/06)', () => {
       }
     })
     expect(statusSpy).toHaveBeenCalledWith('/repo', 'removal')
-    expect(cli.calls.map(({ args }) => args)).toEqual([
-      ['/repo', true],
-      ['/repo', false]
-    ])
+    expect(cli.calls.map(({ args }) => args)).toEqual([['/repo', true], ['/repo', false], ['/repo']])
   })
 
   it('löst Dateien in nicht verfolgten Ordnern einzeln auf', async () => {
@@ -80,6 +77,12 @@ describe('readWorkingState (git/06)', () => {
     const statusSpy = vi.spyOn(cli, 'status')
     expect(await readWorkingState('/repo', git)).toEqual({
       ok: true,
+      review: expect.objectContaining({
+        branch: 'main',
+        head: HASH,
+        stamp: expect.any(String),
+        location: expect.any(String)
+      }),
       head: HASH,
       branch: 'main',
       upstream: null,

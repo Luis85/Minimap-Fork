@@ -39,6 +39,16 @@ export const useGitActionsStore = defineStore('gitActions', () => {
 
   /** Ausgabe und Abfrage kommen aus dem Hauptprozess; nur die des laufenden Laufs zählen. */
   const follow = followOnce(() => [
+    api.gitActions.onPublishing(({ requestId, force }) => {
+      const now = running.value
+      if (now?.requestId === requestId)
+        running.value = { ...now, action: force ? { kind: 'force-push' } : { kind: 'push' }, open: false, output: '' }
+    }),
+    api.gitActions.onQuestion(({ requestId, ...question }) => {
+      void useDialogsStore()
+        .confirm({ ...question, destructive: true, name: 'git-publish-confirm' })
+        .then((confirmed) => api.gitActions.answer({ requestId, confirmed }))
+    }),
     api.gitActions.onOutput(({ requestId, data }) => {
       const now = running.value
       if (now?.requestId === requestId)

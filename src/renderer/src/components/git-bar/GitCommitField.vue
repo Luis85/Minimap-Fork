@@ -15,7 +15,7 @@ import type { WorkingState } from '../../../../shared/git/working-changes'
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
 import { usePopupMenu } from '../../composables/use-popup-menu'
-import { canCommit, stagedCount } from '../../git-bar/commit-rules'
+import { canAmend, canCommit, stagedCount } from '../../git-bar/commit-rules'
 import { suggestBlockReason } from '../../git-bar/commit-suggest-rules'
 import { useGitCommitStore } from '../../stores/git-commit'
 import { useGitCommitSuggestStore } from '../../stores/git-commit-suggest'
@@ -39,7 +39,10 @@ const facts = computed(() => ({
   hasHead: props.state.head !== null,
   busy: commit.busy || suggest.suggesting
 }))
-const menuState = computed(() => ({ canCommit: !!props.state.review && canCommit(facts.value) }))
+const menuState = computed(() => ({
+  canCommit: !!props.state.review && canCommit(facts.value),
+  canAmend: !!props.state.review && canAmend(facts.value)
+}))
 const entries = computed(() => menuEntries(gitCommitMenuCommands, t.value, menuState.value, api.host.id))
 const suggestBlock = computed(() =>
   suggestBlockReason({
@@ -58,6 +61,8 @@ const suggestLabel = computed(() => {
 })
 const failure = computed(() => {
   const now = commit.failure
+  if (now?.reason === 'changed-commit') return t.value.gitActions.reasons['changed-commit']
+  if (now?.step === 'push') return t.value.gitCommit.pushFailed(t.value.gitActions.reasons[now.reason])
   if (now?.step === 'commit' && now.reason === 'refused') return t.value.gitCommit.refused
   if (now) return t.value.gitCommit.failure(t.value.gitCommit.steps[now.step], t.value.gitActions.reasons[now.reason])
   return suggest.failure ? t.value.gitCommitSuggest.reasons[suggest.failure] : undefined
@@ -113,9 +118,10 @@ async function show(focusFirst: boolean): Promise<void> {
 }
 
 function choose(id: GitCommitMenuCommandId, enabled: boolean): void {
-  if (!enabled || id !== 'git-commit') return
+  if (!enabled) return
   hide(true)
-  void commit.commit(props.state.review)
+  if (id === 'git-commit-push') void commit.commitAndPush(props.state)
+  else void commit.commit(props.state.review, { amend: id === 'git-amend' })
 }
 
 /** Mod+Enter in der Nachricht: Commit, wenn er geht. */
@@ -200,7 +206,6 @@ function onMessageKey(event: KeyboardEvent): void {
             <kbd v-if="entry.keys" class="keys" aria-hidden="true">{{ keyLabel(entry.keys) }}</kbd>
           </button>
         </template>
-        <p class="limits">{{ t.gitCommit.limits }}</p>
       </div>
     </div>
     <p v-if="staged && !state.review" class="limits">{{ t.gitCommit.unavailable }}</p>

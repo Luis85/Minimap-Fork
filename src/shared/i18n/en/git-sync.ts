@@ -14,8 +14,22 @@ export const gitSync: GitSyncMessages = {
   justNow: 'just now',
   terminalLabel: 'Git terminal',
   commitKept: 'Commit kept',
-  forceUnavailable:
-    'Force Push is disabled because the target may change. Check the branch and remote in the terminal.',
+  changed: {
+    title: 'Reviewed the changed commit?',
+    body: (commit, target) => commit + ' differs from the original selection.\nPush to ' + target + '?',
+    action: 'Push'
+  },
+  force: {
+    title: 'Push rejected',
+    body: (target, source, expected) =>
+      target +
+      '\nReplace remote tip ' +
+      expected +
+      ' with ' +
+      source +
+      '? Commits not included will lose their branch reference.',
+    action: 'Force Push'
+  },
   remotePicker: {
     title: 'Choose remote for push',
     body: (branch) => `No upstream is set for “${branch}” yet. Which remote should it push to?`,

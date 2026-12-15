@@ -24,7 +24,16 @@ export const gitCommit = {
     push: 'Push nach dem Commit'
   },
   failure: (step: string, reason: string) => `${step}: ${reason}`,
-  refused: 'Stand erneut prüfen. Bei Hooks, Signaturpflicht oder laufender Integration im Terminal committen.',
-  unavailable: 'Kein bestätigter Stand. Bitte im Terminal committen.',
-  limits: 'Nach dem Commit separat pushen. Zum Ändern des letzten Commits das Terminal verwenden.'
+  refused: 'Stand oder Ziel geändert. Bitte erneut prüfen.',
+  unavailable: 'Kein bestätigter Stand. Bitte erneut prüfen.',
+  pushFailed: (reason: string) => 'Commit bleibt erhalten · ' + reason,
+  amendWarning: {
+    title: 'Letzten Commit ändern?',
+    body: (branch: string, head: string) =>
+      branch +
+      ' · ' +
+      head +
+      '\nDer Commit ist veröffentlicht oder sein Veröffentlichungsstand ist unklar. Ein späterer Push kann einen Force Push erfordern.',
+    action: 'Commit ändern'
+  }
 }

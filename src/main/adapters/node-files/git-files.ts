@@ -8,6 +8,7 @@ import { absolutePath } from '../../../shared/brands'
 import { containsPath, isRelativeInside } from '../../../shared/path-containment'
 import type { FileCopy, GitFiles, PlainCopy, PreparationFiles, WorktreeFiles } from '../../ports/git-files'
 import { pathPlatform } from '../platform'
+import { acquireIndex } from './commit-index'
 import { readTextAt } from './read'
 
 /** Größer ist keine Datei, die die Vorbereitung steuert. */
@@ -51,6 +52,7 @@ async function nearestExisting(folder: string): Promise<string> {
 }
 
 export const nodeGitFiles: GitFiles & WorktreeFiles & PreparationFiles = {
+  acquireIndex,
   async kind(entry) {
     try {
       const info = await stat(entry)

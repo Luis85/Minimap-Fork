@@ -27,6 +27,28 @@ const actions = (): GitAction[] => api.gitActions.run.mock.calls.map(([{ action 
 const review = { head: 'a'.repeat(40), branch: 'main', location: '1'.repeat(64), stamp: '2'.repeat(64) }
 
 describe('Vormerken und Commit (git-integration/05)', () => {
+  it('bei abgelehntem Push steht der Commit fest und wird nicht erneut angefordert', async () => {
+    const store = useGitCommitStore()
+    store.message = 'Fertig'
+    api.gitActions.run.mockResolvedValueOnce({ ok: false, commitKept: true, reason: 'rejected' })
+    expect(
+      await store.commitAndPush({ review, head: review.head, branch: 'main', upstream: 'origin/main', changes: [] })
+    ).toBe(false)
+    expect(store.message).toBe('')
+    expect(store.failure).toMatchObject({ step: 'push', reason: 'rejected' })
+    expect(actions()).toEqual([{ kind: 'commit', manual: true, publish: {}, review, message: 'Fertig' }])
+  })
+
+  it('Commit & Push ohne Upstream nutzt das gewählte Remote schon im Auftrag', async () => {
+    const store = useGitCommitStore()
+    store.message = 'Erster'
+    expect(await store.commitAndPush({ review, head: review.head, branch: 'main', upstream: null, changes: [] })).toBe(
+      true
+    )
+    expect(actions()).toEqual([
+      { kind: 'commit', manual: true, publish: { remote: 'origin' }, review, message: 'Erster' }
+    ])
+  })
   it('＋ und − laufen ohne Rückfrage und lesen „Änderungen“ neu; ohne Pfade nichts', async () => {
     const store = useGitCommitStore()
     expect(await store.stage(['a.txt'])).toBe(true)
@@ -44,7 +66,7 @@ describe('Vormerken und Commit (git-integration/05)', () => {
     const store = useGitCommitStore()
     store.message = '  Leiste: Commit-Feld \n'
     expect(await store.commit(review)).toBe(true)
-    expect(actions()).toEqual([{ kind: 'commit', review, message: 'Leiste: Commit-Feld' }])
+    expect(actions()).toEqual([{ kind: 'commit', manual: true, review, message: 'Leiste: Commit-Feld' }])
     expect(store.message).toBe('')
     expect(api.gitBar.history).toHaveBeenCalled()
   })
@@ -75,7 +97,7 @@ describe('Vormerken und Commit (git-integration/05)', () => {
     store.message = 'Fix'
     expect(await store.commit(review)).toBe(false)
     expect(store.message).toBe('Fix')
-    expect(actions()).toEqual([{ kind: 'commit', message: 'Fix', review }])
+    expect(actions()).toEqual([{ kind: 'commit', manual: true, message: 'Fix', review }])
   })
 
   it('neue Nachricht während eines laufenden Commits bleibt erhalten', async () => {

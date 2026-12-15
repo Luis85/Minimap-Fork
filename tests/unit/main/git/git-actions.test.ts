@@ -1,4 +1,6 @@
+import { createHash } from 'node:crypto'
 import path from 'node:path'
+import { commitLocation } from '@src/main/git/commit-review'
 import { describe, expect, it, vi } from 'vitest'
 import { createGitActions, type ActionCaller } from '@src/main/git/git-actions'
 import type { GitCli, GitRun } from '@src/main/ports/git-cli'
@@ -8,6 +10,13 @@ import type { GitAction } from '@src/shared/git/git-actions'
 import { fakeGitCli, gitOutput } from '@tests/fakes/git-cli'
 import { fakePtyPort } from '@tests/fakes/pty'
 
+const source = {
+  push: { remote: 'origin', target: 'main', endpoint: createHash('sha256').update('push').digest('hex') },
+  head: 'a'.repeat(40),
+  branch: 'main',
+  location: commitLocation({ checkout: '/repo', repository: '/repo/.git' }),
+  stamp: '0'.repeat(64)
+}
 const repo = absolutePath('/repo')
 const shell = { file: '/usr/bin/git', args: [], env: {}, name: 'git' }
 
@@ -15,7 +24,7 @@ const shell = { file: '/usr/bin/git', args: [], env: {}, name: 'git' }
 const status = (ahead: number | null, behind = 0, conflicts = 0): GitRun =>
   gitOutput(
     [
-      '# branch.oid abc',
+      '# branch.oid ' + source.head,
       '# branch.head main',
       ...(ahead === null ? [] : [`# branch.ab +${ahead} -${behind}`]),
       ...Array.from({ length: conflicts }, (_, index) => `u UU N... 1 2 3 4 a b c f${index}`),
@@ -193,10 +202,11 @@ describe('Fetch, Pull und Push sichtbar (I6)', () => {
     const { run, ptys } = setup(
       fakeGitCli({
         status: status(1, 1),
+        pushUrls: (_repo, _remote, write) => gitOutput(write ? 'push' : 'fetch'),
         pushTargets: gitOutput('*\0refs/heads/main\0origin\0refs/heads/main\0origin\n')
       })
     )
-    const pushed = run({ kind: 'push' })
+    const pushed = run({ kind: 'push', source })
     await tick()
     ptys.last().output('!\trefs/heads/main:refs/heads/main\t[rejected] (fetch first)\r\nDone\r\nerror: failed\r\n')
     ptys.last().exit({ code: 1 })

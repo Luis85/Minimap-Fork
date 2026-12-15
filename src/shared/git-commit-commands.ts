@@ -8,6 +8,7 @@ import type { Group } from './command-types'
 /** Was das Menü über das Commit-Feld weiß (`canCommit` in `git-bar/commit-rules.ts`). */
 interface GitCommitMenuState {
   canCommit: boolean
+  canAmend: boolean
 }
 
 export const gitCommitMenuCommands = {
@@ -20,12 +21,12 @@ export const gitCommitMenuCommands = {
   },
   'git-commit-push': {
     title: (m) => m.gitCommit.menu.commitPush,
-    enabled: () => false,
+    enabled: (s) => s.canCommit,
     section: 'commit'
   },
   'git-amend': {
     title: (m) => m.gitCommit.menu.amend,
-    enabled: () => false,
+    enabled: (s) => s.canAmend,
     section: 'amend'
   }
 } as const satisfies Group<string, GitCommitMenuState>

@@ -27,6 +27,8 @@ export interface WorkingChange extends UncommittedFile {
 export interface CommitReview {
   branch: string
   head: string
+  remotesStamp?: string
+  push?: { remote: string; target: string; endpoint: string }
   stamp: string
   location: string
 }

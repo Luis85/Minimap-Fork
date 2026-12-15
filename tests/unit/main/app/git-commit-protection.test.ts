@@ -13,7 +13,7 @@ import { fakePtyPort } from '@tests/fakes/pty'
 
 for (const kind of ['push', 'force-push'] as const)
   it(`P1-C: ${kind} übernimmt keine konfigurierte Löschung oder Spiegelung`, { timeout: 60000 }, async (context) => {
-    const { cwd, git, cli } = await setup(context)
+    const { cwd, git, cli, read, before } = await setup(context)
     const bare = path.join(cwd, 'ziel.git')
     await git('init', '--bare', '--quiet', bare)
     await git('remote', 'add', 'origin', bare)
@@ -21,6 +21,8 @@ for (const kind of ['push', 'force-push'] as const)
     await git('push', '-u', 'origin', 'main')
     await git('config', 'remote.origin.push', ':refs/heads/topic')
     expect(await git('push', '--dry-run', '--porcelain')).toContain('[deleted]')
+    const state = await read()
+    if (!state.ok || !state.review) throw Error('Stand fehlt')
     const ptys = fakePtyPort()
     const spawn = ptys.port.spawn.bind(ptys.port)
     ptys.port.spawn = (request) => {
@@ -35,7 +37,12 @@ for (const kind of ['push', 'force-push'] as const)
       visible: { pty: ptys.port, gitTerminal: async () => ({ file: 'git', name: 'git', args: [], env: {} }) },
       refresh: vi.fn()
     })
-    const pending = service.run(cwd, { kind }, { page: 1, requestId: 1, output: vi.fn(), prompt: vi.fn() })
+    const pending = service.run(cwd, kind === 'push' ? { kind, source: state.review } : { kind }, {
+      page: 1,
+      requestId: 1,
+      output: vi.fn(),
+      prompt: vi.fn()
+    })
     if (kind === 'force-push') {
       expect(await pending).toEqual({ ok: false, reason: 'refused' })
       expect(ptys.spawned).toHaveLength(0)
@@ -45,7 +52,7 @@ for (const kind of ['push', 'force-push'] as const)
     expect(await pending).toEqual({ ok: true })
     expect(ptys.spawned).toHaveLength(1)
     const args = ptys.last().request.args
-    expect(args.slice(-2)).toEqual(['origin', 'refs/heads/main:refs/heads/main'])
+    expect(args.slice(-2)).toEqual(['origin', before + ':refs/heads/main'])
     expect(args).not.toContain('--force-with-lease')
     await git(...args)
     await git('config', 'remote.origin.mirror', 'true')

@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, shallowRef } from 'vue'
 import type { GitActionOutcome, GitActionReason, PullMode, VisibleAction } from '../../../shared/git/git-actions'
+import type { WorkingState } from '../../../shared/git/working-changes'
 import { api } from '../app/api'
 import { reportError } from '../errors/report-error'
 import { remoteChoice } from '../git-bar/sync-rules'
@@ -141,11 +142,22 @@ export const useGitSyncStore = defineStore('git-sync', () => {
   }
 
   /** Erster Push ohne Upstream (`push -u`, I14): direkt bei einem Remote, sonst nach Wahl. */
-  async function pushWithUpstream(branch: string, afterCommit?: boolean): Promise<boolean> {
+  async function selectRemote(branch: string) {
     const choice = remoteChoice(remotes.value)
-    const remote = choice.kind === 'direct' ? choice.remote : await pickRemote(branch, choice.remotes, choice.preferred)
+    return choice.kind === 'direct' ? choice.remote : pickRemote(branch, choice.remotes, choice.preferred)
+  }
+
+  async function pushWithUpstream(state: WorkingState, afterCommit?: boolean) {
+    if (!state.branch) return false
+    const branch = state.branch
+    const remote = await selectRemote(branch)
     if (!remote) return false
-    const action: VisibleAction = { kind: 'push-upstream', remote, branch }
+    const action: VisibleAction = {
+      kind: 'push-upstream',
+      remote,
+      branch,
+      ...(state.review && { source: state.review })
+    }
     const result = await actions.run(action)
     reloadAfterSync()
     if (!result.ok) recordFailure(action, result, afterCommit)
@@ -156,13 +168,12 @@ export const useGitSyncStore = defineStore('git-sync', () => {
   async function push(options: { afterCommit?: boolean } = {}): Promise<boolean> {
     failure.value = undefined
     const state = working.read.kind === 'read' ? working.read.state : undefined
-    if (state?.branch && state.upstream === null) return pushWithUpstream(state.branch, options.afterCommit)
+    if (state?.branch && state.upstream === null) return pushWithUpstream(state, options.afterCommit)
 
-    const action: VisibleAction = { kind: 'push' }
+    const action: VisibleAction = { kind: 'push', ...(state?.review && { source: state.review }) }
     const result = await actions.run(action)
     reloadAfterSync()
     if (result.ok) return true
-    if (result.reason === 'no-upstream' && state?.branch) return pushWithUpstream(state.branch, options.afterCommit)
     recordFailure(action, result, options.afterCommit)
     return false
   }
@@ -177,6 +188,8 @@ export const useGitSyncStore = defineStore('git-sync', () => {
     chooseRemote,
     cancelRemote,
     setDivergedHandler,
+    selectRemote,
+    reloadAfterSync,
     fetch,
     pull,
     pullMode,

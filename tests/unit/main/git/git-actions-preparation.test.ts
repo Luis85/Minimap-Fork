@@ -1,4 +1,6 @@
+import { createHash } from 'node:crypto'
 import path from 'node:path'
+import { commitLocation } from '@src/main/git/commit-review'
 import { expect, it, vi } from 'vitest'
 import { createGitActions } from '@src/main/git/git-actions'
 import type { GitFiles } from '@src/main/ports/git-files'
@@ -6,6 +8,13 @@ import { absolutePath } from '@src/shared/brands'
 import { fakeGitCli, gitOutput } from '@tests/fakes/git-cli'
 import { fakePtyPort } from '@tests/fakes/pty'
 
+const source = {
+  push: { remote: 'origin', target: 'main', endpoint: createHash('sha256').update('origin.git').digest('hex') },
+  head: 'a'.repeat(40),
+  branch: 'main',
+  location: commitLocation({ checkout: '/repo', repository: '/repo/.git' }),
+  stamp: '0'.repeat(64)
+}
 const root = absolutePath('/repo')
 const caller = { page: 7, requestId: 1, output: vi.fn(), prompt: vi.fn() }
 
@@ -173,7 +182,10 @@ it.each([0, 143])('P1-E: Erst Exit %i gibt die Sperre frei, bekannter Erfolg ble
     entered.resume()
     return start(args)
   }
-  const first = actions.run(root, { kind: 'push-upstream', remote: 'origin', branch: 'main' }, caller)
+  cli.pushUrls = async () => gitOutput('origin.git')
+  cli.status = async () => gitOutput('# branch.oid ' + source.head + '\0# branch.head main\0# branch.ab +0 -0\0')
+  cli.pushTargets = async () => gitOutput('*\0refs/heads/main\0origin\0refs/heads/main\0origin\n')
+  const first = actions.run(root, { kind: 'push', source }, caller)
   await entered.waiting
   actions.cancelPage(7)
   actions.cancel(7, 1)

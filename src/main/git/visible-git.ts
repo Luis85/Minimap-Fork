@@ -23,7 +23,7 @@ const KEPT_OUTPUT_CHARS = 64_000
 const START_SIZE = { cols: 100, rows: 12 }
 
 /** Wie ein sichtbarer Lauf endete: Exit-Code und Ausgabe, oder warum es keinen gab. */
-type VisibleGitEnd =
+export type VisibleGitEnd =
   | { exitCode: number; output: string }
   | { reason: 'missing' | 'cancelled' | 'failed' | 'lost' | 'refused' | 'interrupted' }
 
@@ -45,6 +45,7 @@ export interface VisibleGitParts {
 }
 
 interface VisibleGitListeners {
+  indexFile?: string
   current?(): boolean
   validate?(): Promise<boolean>
   /** Jede Ausgabe, auch solange das Terminal zu ist: Die Oberfläche zeigt sie beim Aufklappen. */
@@ -67,15 +68,18 @@ export function runVisibleGit(
     const command = await parts.gitTerminal().catch(() => undefined)
     if (cancelled || listeners.current?.() === false) return { reason: 'cancelled' }
     if (!command) return { reason: 'missing' }
-    if (listeners.validate && !(await listeners.validate())) return { reason: 'refused' }
+    if (listeners.validate && !(await listeners.validate().catch(() => false))) return { reason: 'refused' }
     if (cancelled || listeners.current?.() === false) return { reason: 'cancelled' }
     const started = parts.pty.spawn({
       file: command.file,
       args: [...command.args, ...args],
       cwd: repo,
-      env: Object.fromEntries(
-        Object.entries(command.env).filter((entry): entry is [string, string] => entry[1] !== undefined)
-      ),
+      env: {
+        ...Object.fromEntries(
+          Object.entries(command.env).filter((entry): entry is [string, string] => entry[1] !== undefined)
+        ),
+        ...(listeners.indexFile && { GIT_INDEX_FILE: listeners.indexFile })
+      },
       ...size,
       tree: 'session'
     })

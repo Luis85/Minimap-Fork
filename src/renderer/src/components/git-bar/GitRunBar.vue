@@ -20,7 +20,18 @@ const sync = useGitSyncStore()
 
 const running = computed(() => {
   const now = actions.running
-  return now && isVisibleAction(now.action) ? { ...now, action: now.action } : undefined
+  if (!now) return undefined
+  if (isVisibleAction(now.action))
+    return { ...now, title: actionTitle(now.action), command: actionCommandText(now.action) }
+  if (now.action.kind === 'amend')
+    return { ...now, title: t.value.gitCommit.steps.amend, command: 'git commit --amend' }
+  if (now.action.kind === 'commit' && now.action.manual)
+    return {
+      ...now,
+      title: now.action.publish ? t.value.gitCommit.menu.commitPush : t.value.gitCommit.menu.commit,
+      command: 'git commit'
+    }
+  return undefined
 })
 
 const failure = computed(() => sync.failure)
@@ -28,7 +39,6 @@ const failureText = computed(() => {
   const now = failure.value
   if (!now) return undefined
   const reason = t.value.gitActions.reasons[now.reason]
-  if (now.reason === 'rejected') return reason + ' · ' + t.value.gitSync.forceUnavailable
   return now.commitKept ? `${reason} · ${t.value.gitSync.commitKept}` : reason
 })
 </script>
@@ -36,9 +46,7 @@ const failureText = computed(() => {
 <template>
   <template v-if="running">
     <div class="run-line" role="status">
-      <span class="what" :title="actionCommandText(running.action)">
-        <strong>{{ actionTitle(running.action) }}</strong> {{ actionCommandText(running.action) }}
-      </span>
+      <span class="what" :title="running.command"> <strong>{{ running.title }}</strong> {{ running.command }} </span>
       <button type="button" class="button quiet small" data-action="cancel" @click="actions.cancel()">
         {{ t.gitSync.cancel }}
       </button>

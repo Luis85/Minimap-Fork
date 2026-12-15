@@ -33,6 +33,8 @@ export function canPush(
 ): boolean {
   if (!state || state.branch === null || busy) return false
   if (state.upstream === null) return state.head !== null
+  const to = state.review?.push
+  if (to && to.remote + '/' + to.target !== state.upstream) return state.head !== null
   return (checkout?.ahead ?? 0) > 0
 }
 

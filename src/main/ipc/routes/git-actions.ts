@@ -11,6 +11,7 @@ import {
   type GitAuthorization,
   type GitCheckoutWatch
 } from '../../git'
+import { windowQuestions } from '../../page/window-question'
 import { publish } from '../../page/publish'
 import { WindowPart, type ScopeOf } from '../../page/window-scope'
 import type { Disposable } from '../../ports/disposable'
@@ -79,7 +80,10 @@ export function routeGitActions(
       }
     }))
   }
+  const questions = windowQuestions(false)
+  const pending = new Map<string, () => void>()
   const route = router.area(gitActions, {
+    answer: ({ requestId, confirmed }, sender) => questions.answer(requestId, confirmed, sender),
     requirement: async ({ refresh }, sender) => {
       const installation = (await platform.gitSupport?.check(refresh)) ?? {
         state: 'unusable' as const,
@@ -96,6 +100,16 @@ export function routeGitActions(
       const scope = scopeOf(sender)
       return actions.run(environment.path, action, {
         page: sender.id,
+        publishing: (force) => publish(sender, gitActions.publishing, { requestId, force }),
+        confirm: (question) => {
+          const key = sender.id + ':' + requestId
+          return questions
+            .ask(sender, scopeOf, (id) => {
+              pending.set(key, () => questions.answer(id, false, sender))
+              publish(sender, gitActions.question, { requestId: id, ...question })
+            })
+            .finally(() => pending.delete(key))
+        },
         current: () => scope.alive && registry.environmentOf(sender)?.path === environment.path,
         ...(authorize && { authorize: (...args: Parameters<GitAuthorization>) => authorize(...args, sender) }),
         requestId,
@@ -105,7 +119,10 @@ export function routeGitActions(
     },
     input: ({ requestId, data }, sender) => actions.input(sender.id, requestId, data),
     resize: ({ requestId, cols, rows }, sender) => actions.resize(sender.id, requestId, cols, rows),
-    cancel: async ({ requestId }, sender) => actions.cancel(sender.id, requestId),
+    cancel: async ({ requestId }, sender) => {
+      actions.cancel(sender.id, requestId)
+      pending.get(sender.id + ':' + requestId)?.()
+    },
     sessionsInFolder: async (_input, sender) => {
       const environment = registry.environmentOf(sender)
       if (!environment) return null
@@ -128,6 +145,7 @@ export function routeGitActions(
     dispose() {
       route.dispose()
       actions.dispose()
+      for (const cancel of pending.values()) cancel()
       suggest.dispose()
     }
   }

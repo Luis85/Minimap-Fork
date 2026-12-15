@@ -38,6 +38,8 @@ export const gitActions = {
   unknownOccupancy:
     'Git-Aktion angehalten. Die Belegung des Arbeitsordners konnte nicht geprüft werden. Bitte erneut versuchen.',
   reasons: {
+    'changed-commit': 'Der Commit enthält unerwartete Änderungen. Prüfe den Verlauf vor dem Push.',
+    tracking: 'Push gelungen. Upstream konnte nicht gesetzt werden.',
     refused: 'Abgelehnt',
     busy: 'Läuft schon',
     missing: 'Kein Git',

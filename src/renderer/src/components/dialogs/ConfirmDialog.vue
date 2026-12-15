@@ -78,6 +78,7 @@ function alternative() {
 .confirm-dialog {
   width: min(430px, calc(100vw - 24px));
 }
+.git-publish-confirm .detail,
 .writer-question .detail {
   white-space: pre-line;
   overflow-wrap: anywhere;

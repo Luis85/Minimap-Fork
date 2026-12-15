@@ -18,7 +18,14 @@ import { requestId, sessionId } from './values'
 const name = v.pipe(v.string(), v.minLength(1), v.maxLength(1024))
 const digest = v.pipe(v.string(), v.regex(/^[a-f0-9]{64}$/))
 export const commitReview = schemaOf<CommitReview>()(
-  v.object({ branch: name, head: name, stamp: digest, location: digest })
+  v.object({
+    branch: name,
+    head: name,
+    stamp: digest,
+    remotesStamp: v.exactOptional(digest),
+    location: digest,
+    push: v.exactOptional(v.object({ remote: name, target: name, endpoint: digest }))
+  })
 )
 const paths = v.pipe(v.array(v.pipe(v.string(), v.minLength(1), v.maxLength(4096))), v.maxLength(MAX_ACTION_PATHS))
 const text = v.pipe(v.string(), v.maxLength(MAX_MESSAGE_CHARS))
@@ -31,8 +38,14 @@ const action = schemaOf<GitAction>()(
   v.variant('kind', [
     v.object({ kind: v.literal('stage'), paths }),
     v.object({ kind: v.literal('unstage'), paths }),
-    v.object({ kind: v.literal('commit'), message: text, review: v.exactOptional(commitReview) }),
-    v.object({ kind: v.literal('amend'), message: v.exactOptional(text) }),
+    v.object({
+      kind: v.literal('commit'),
+      message: text,
+      review: v.exactOptional(commitReview),
+      manual: v.exactOptional(v.literal(true)),
+      publish: v.exactOptional(v.object({ remote: v.exactOptional(name) }))
+    }),
+    v.object({ kind: v.literal('amend'), message: v.exactOptional(text), review: v.exactOptional(commitReview) }),
     v.object({ kind: v.literal('switch'), branch: name }),
     v.object({ kind: v.literal('create-branch'), branch: name }),
     v.object({ kind: v.literal('track'), ...remoteBranch }),
@@ -46,8 +59,8 @@ const action = schemaOf<GitAction>()(
     v.object({ kind: v.literal('continue'), operation }),
     v.object({ kind: v.literal('fetch') }),
     v.object({ kind: v.literal('pull'), mode: v.picklist(['ff-only', 'merge', 'rebase']) }),
-    v.object({ kind: v.literal('push') }),
-    v.object({ kind: v.literal('push-upstream'), ...remoteBranch }),
+    v.object({ kind: v.literal('push'), source: v.exactOptional(commitReview) }),
+    v.object({ kind: v.literal('push-upstream'), source: v.exactOptional(commitReview), ...remoteBranch }),
     v.object({ kind: v.literal('force-push') }),
     v.object({ kind: v.literal('delete-remote-branch'), ...remoteBranch })
   ])
@@ -55,8 +68,14 @@ const action = schemaOf<GitAction>()(
 
 const result = schemaOf<GitActionOutcome>()(
   v.variant('ok', [
-    v.object({ ok: v.literal(true) }),
-    v.object({ ok: v.literal(false), reason: v.picklist(GIT_ACTION_REASONS), gitMessage: v.exactOptional(v.string()) })
+    v.object({ ok: v.literal(true), commit: v.exactOptional(name) }),
+    v.object({
+      ok: v.literal(false),
+      reason: v.picklist(GIT_ACTION_REASONS),
+      gitMessage: v.exactOptional(v.string()),
+      commitKept: v.exactOptional(v.literal(true)),
+      changed: v.exactOptional(name)
+    })
   ])
 )
 
@@ -75,6 +94,12 @@ const folderSessions = schemaOf<FolderSession[]>()(
 const runOf = v.object({ requestId })
 
 export const gitActions = {
+  publishing: event('git-actions.publishing', v.object({ requestId, force: v.boolean() })),
+  question: event(
+    'git-actions.question',
+    v.object({ requestId, title: v.string(), body: v.string(), action: v.string() })
+  ),
+  answer: message('git-actions.answer', { in: v.object({ requestId, confirmed: v.boolean() }) }),
   installationChanged: event('git-actions.installation-changed', gitInstallation),
   requirement: request('git-actions.requirement', {
     in: v.object({ refresh: v.boolean() }),

@@ -68,7 +68,7 @@ describe('GitCommitField (git-integration/05)', () => {
 
     await main.trigger('click')
     await flushPromises()
-    expect(ranActions(api)).toEqual([{ kind: 'commit', review, message: 'Leiste: Commit-Feld' }])
+    expect(ranActions(api)).toEqual([{ kind: 'commit', manual: true, review, message: 'Leiste: Commit-Feld' }])
     expect((textarea.element as HTMLTextAreaElement).value).toBe('')
     expect(api.gitBar.workingState).toHaveBeenCalled()
     expect(api.gitBar.history).toHaveBeenCalled()
@@ -91,29 +91,41 @@ describe('GitCommitField (git-integration/05)', () => {
     await textarea.setValue('Schnell-Commit')
     await textarea.trigger('keydown', { key: 'Enter', ctrlKey: true })
     await flushPromises()
-    expect(ranActions(api)).toEqual([{ kind: 'commit', review, message: 'Schnell-Commit' }])
+    expect(ranActions(api)).toEqual([{ kind: 'commit', manual: true, review, message: 'Schnell-Commit' }])
   })
 
-  it('Amend und automatischer Push bleiben auch mit vorgemerkten Dateien gesperrt', async () => {
+  it.each(['git-commit-push', 'git-amend'])('das Menü startet %s mit der angezeigten Auswahl', async (id) => {
     const { wrapper, api } = mountField()
     await wrapper.get('textarea.commit-message').setValue('Änderung')
     await wrapper.get('.commit-actions .more').trigger('click')
-    const menu = wrapper.get('[role="menu"]')
-    expect(menu.text()).toContain('separat pushen')
-    for (const id of ['git-commit-push', 'git-amend']) {
-      const button = menu.get('[data-command="' + id + '"]')
-      expect(button.attributes('aria-disabled')).toBe('true')
-      await button.trigger('click')
-    }
-    expect(api.gitActions.run).not.toHaveBeenCalled()
+    const button = wrapper.get('[data-command="' + id + '"]')
+    expect(button.attributes('aria-disabled')).toBeUndefined()
+    await button.trigger('click')
+    await flushPromises()
+    expect(ranActions(api)).toEqual([
+      id === 'git-amend'
+        ? { kind: 'amend', review, message: 'Änderung' }
+        : { kind: 'commit', manual: true, review, message: 'Änderung', publish: {} }
+    ])
   })
 
-  it('ohne bestätigten Stand bleibt der Terminalweg sichtbar', async () => {
+  it('Amend behält ohne Nachricht den alten Text und braucht einen Elternstand', async () => {
+    const { wrapper, api } = mountField()
+    await wrapper.get('.commit-actions .more').trigger('click')
+    await wrapper.get('[data-command="git-amend"]').trigger('click')
+    await flushPromises()
+    expect(ranActions(api)).toEqual([{ kind: 'amend', review }])
+    await wrapper.setProps({ state: stateOf({ head: null }) })
+    await wrapper.get('.commit-actions .more').trigger('click')
+    expect(wrapper.get('[data-command="git-amend"]').attributes('aria-disabled')).toBe('true')
+  })
+
+  it('ohne bestätigten Stand bleibt der Auftrag gesperrt', async () => {
     const state = stateOf()
     delete state.review
     const { wrapper, api } = mountField(state)
     await wrapper.get('textarea.commit-message').setValue('Änderung')
-    expect(wrapper.text()).toContain('Terminal')
+    expect(wrapper.text()).toContain('erneut prüfen')
     await wrapper.get('textarea.commit-message').trigger('keydown', { key: 'Enter', ctrlKey: true })
     expect(api.gitActions.run).not.toHaveBeenCalled()
   })

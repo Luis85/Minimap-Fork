@@ -7,7 +7,8 @@ import { folderKey, type PathPlatform } from '../../shared/path-containment'
 import type { GitFiles } from '../ports/git-files'
 import type { GitCli } from '../ports/git-cli'
 
-interface Resources {
+export interface Resources {
+  gitDir: string
   root: string
   checkout: string
   repository: string
@@ -36,7 +37,7 @@ export function actionResources(files: GitFiles, paths: path.PlatformPath, platf
     // Auch ein anders benanntes verknüpftes Arbeitsverzeichnis kann seinen
     // gemeinsamen Speicher über commondir beziehen. Solche Ziele sind nicht freigegeben.
     if (await files.kind(paths.join(git.folder, 'commondir'))) return 'worktree'
-    return { root: root.folder, checkout: root.key, repository: git.key }
+    return { root: root.folder, gitDir: git.folder, checkout: root.key, repository: git.key }
   }
 
   function occupied(target: Resources) {

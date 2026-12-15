@@ -33,6 +33,8 @@ export const gitActions: typeof German = {
   },
   unknownOccupancy: 'Git action stopped. Could not check who is using the working folder. Please try again.',
   reasons: {
+    'changed-commit': 'The commit differs from the review. Check history before pushing.',
+    tracking: 'Push succeeded. The upstream could not be set.',
     refused: 'Refused',
     busy: 'Already running',
     missing: 'No Git',

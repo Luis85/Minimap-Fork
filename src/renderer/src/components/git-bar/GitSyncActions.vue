@@ -31,9 +31,12 @@ const pullAllowed = computed(() => canPull(props.state, busy.value))
 const pushAllowed = computed(() => canPush(props.state, checkout.checkout, busy.value))
 
 const pullLabel = computed(() => t.value.gitSync.pullCount(behind.value))
-const pushLabel = computed(() =>
-  props.state.upstream === null ? t.value.gitSync.pushUpstream : t.value.gitSync.pushCount(ahead.value)
-)
+const pushLabel = computed(() => {
+  const to = props.state.review?.push
+  if (to && to.remote + '/' + to.target !== props.state.upstream)
+    return t.value.gitSync.push + ' · ' + to.remote + '/' + to.target
+  return props.state.upstream === null ? t.value.gitSync.pushUpstream : t.value.gitSync.pushCount(ahead.value)
+})
 const pushBusy = computed(
   () => runningKind.value === 'push' || runningKind.value === 'push-upstream' || runningKind.value === 'force-push'
 )

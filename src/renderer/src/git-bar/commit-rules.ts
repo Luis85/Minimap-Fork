@@ -40,6 +40,11 @@ export function canCommit({ message, staged, busy }: CommitFacts): boolean {
   return !busy && staged > 0 && message.trim() !== ''
 }
 
+/** Die Nachricht allein darf einen vorhandenen Commit ersetzen. */
+export function canAmend({ message, staged, busy, hasHead }: CommitFacts): boolean {
+  return !busy && hasHead && (staged > 0 || message.trim() !== '')
+}
+
 export function cleanMessage(message: string): string | undefined {
   const trimmed = message.trim()
   return trimmed === '' ? undefined : trimmed

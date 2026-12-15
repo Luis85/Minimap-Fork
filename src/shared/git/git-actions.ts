@@ -32,9 +32,8 @@ interface StashAt {
 export type GitAction =
   | { kind: 'stage'; paths: string[] }
   | { kind: 'unstage'; paths: string[] }
-  | { kind: 'commit'; message: string; review?: CommitReview }
-  /** Frühere Amend-Anfragen werden im Hauptprozess abgelehnt. */
-  | { kind: 'amend'; message?: string }
+  | { kind: 'commit'; message: string; review?: CommitReview; manual?: true; publish?: { remote?: string } }
+  | { kind: 'amend'; message?: string; review?: CommitReview }
   | { kind: 'switch'; branch: string }
   | { kind: 'create-branch'; branch: string }
   /** `switch --track <remote>/<branch>` (I25). */
@@ -51,9 +50,9 @@ export type GitAction =
   | { kind: 'continue'; operation: OpenOperation }
   | { kind: 'fetch' }
   | { kind: 'pull'; mode: PullMode }
-  | { kind: 'push' }
+  | { kind: 'push'; source?: CommitReview }
   /** Erster Push eines Branches: `push -u <remote> <branch>` (I14). */
-  | ({ kind: 'push-upstream' } & RemoteBranch)
+  | ({ kind: 'push-upstream'; source?: CommitReview } & RemoteBranch)
   /** Nur für frühere Aufträge. Der Hauptprozess verweigert Force Push ohne gebundene Freigabe. */
   | { kind: 'force-push' }
   /** Frühere Remote-Löschaufträge werden im Hauptprozess verweigert (I19). */
@@ -137,10 +136,14 @@ export const GIT_ACTION_REASONS = [
   'not-merged',
   'local-changes',
   'cancelled',
-  'uncertain'
+  'uncertain',
+  'changed-commit',
+  'tracking'
 ] as const
 
 export type GitActionReason = (typeof GIT_ACTION_REASONS)[number]
 
 /** Wie eine Aktion endete; bei `failed` und `rejected` mit Git's erster Zeile, nur zum Zeigen. */
-export type GitActionOutcome = { ok: true } | { ok: false; reason: GitActionReason; gitMessage?: string }
+export type GitActionOutcome =
+  | { ok: true; commit?: string }
+  | { ok: false; reason: GitActionReason; gitMessage?: string; commitKept?: true; changed?: string }

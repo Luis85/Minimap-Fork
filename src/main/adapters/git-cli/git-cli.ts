@@ -4,7 +4,7 @@
  * gestartet über die Plattform, die weiß, wo `git` liegt und wie es startet.
  */
 import { is } from 'valibot'
-import { stagedArgs } from './publish-status'
+import { stagedArgs, rootDelta } from './publish-status'
 import { workflowCommit } from './confirmed-commit'
 import { markdownPath } from '../../../shared/markdown-draft'
 import { isSafeRefName } from '../../../shared/git/ref-name'
@@ -84,12 +84,31 @@ export function gitCliOn(platform: Pick<HostPlatform, 'runGit'>): GitCli {
     ...gitWriteOn(platform),
     ...gitBarCommands(inRepo),
     effectiveRoot: (repo) => inRepo(repo, ['rev-parse', '--show-toplevel']),
+    pushRemotes: (repo) => inRepo(repo, ['remote', '-v']),
     pushTargets: (repo) =>
       inRepo(repo, [
         'for-each-ref',
-        '--format=%(HEAD)%00%(refname)%00%(upstream:remotename)%00%(upstream:remoteref)%00%(push:remotename)',
+        '--format=%(HEAD)%00%(refname)%00%(upstream:remotename)%00%(upstream:remoteref)%00%(push:remotename)%00%(push:remoteref)%00%(objectname)',
         'refs/heads'
       ]),
+    pushUrls: (repo, remote, write) =>
+      withRefs([remote], () => inRepo(repo, ['remote', 'get-url', ...(write ? ['--push'] : []), '--all', remote])),
+    panelCommitInfo: (repo, hash) =>
+      FULL_HASH.test(hash)
+        ? inRepo(repo, ['--no-replace-objects', 'show', '--no-show-signature', '-s', '--format=%P%x00%B', hash, '--'])
+        : Promise.resolve(REFUSED),
+    panelCommitDelta: (repo, base, hash) =>
+      FULL_HASH.test(hash) && (base === '(initial)' || FULL_HASH.test(base))
+        ? inRepo(repo, ['--no-replace-objects', ...(base === '(initial)' ? rootDelta(hash) : stagedArgs(base, hash))])
+        : Promise.resolve(REFUSED),
+    publishedRefs: (repo, hash) =>
+      FULL_HASH.test(hash)
+        ? inRepo(repo, ['for-each-ref', '--count=1', '--format=%(refname)', '--contains=' + hash, 'refs/remotes'])
+        : Promise.resolve(REFUSED),
+    setTracking: (repo, branch, remote) =>
+      withRefs([branch, remote], () =>
+        inRepo(repo, ['branch', '--set-upstream-to=' + remote + '/' + branch, '--', branch])
+      ),
     workflowSafe: (repo) =>
       inRepo(repo, [
         'config',

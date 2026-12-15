@@ -6,6 +6,7 @@ import { fakeApi } from '../../../api-module'
 import type { FakeApi } from '../../../fake-api'
 import type { GitActionOutcome } from '@src/shared/git/git-actions'
 import { useGitActionsStore } from '@src/renderer/src/stores/git-actions'
+import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
 import { sid } from '@tests/fakes/session-id'
 
 let api: FakeApi
@@ -28,6 +29,33 @@ function held() {
 }
 
 describe('Git-Aktionen der Leiste (git-integration/04)', () => {
+  it('wechselt erst beim eigenen Push die Laufzeile und beantwortet die Rückfrage genau einmal', async () => {
+    const store = following()
+    const answer = held()
+    api.gitActions.run.mockReturnValue(answer.promise)
+    const pending = store.run({ kind: 'commit', manual: true, message: 'A', publish: {} })
+    await flushPromises()
+    const requestId = store.running!.requestId
+    api.emit('gitActions.publishing', { requestId: requestId + 1, force: false })
+    expect(store.running?.action.kind).toBe('commit')
+    api.emit('gitActions.publishing', { requestId, force: false })
+    expect(store.running?.action.kind).toBe('push')
+    api.emit('gitActions.question', {
+      requestId: 8,
+      title: 'Push abgewiesen',
+      body: 'origin/main',
+      action: 'Force Push'
+    })
+    const dialogs = useDialogsStore()
+    expect(dialogs.question).toMatchObject({ destructive: true, body: 'origin/main' })
+    dialogs.answer(true)
+    await flushPromises()
+    expect(api.gitActions.answer).toHaveBeenCalledExactlyOnceWith({ requestId: 8, confirmed: true })
+    api.emit('gitActions.publishing', { requestId, force: true })
+    expect(store.running?.action.kind).toBe('force-push')
+    answer.give({ ok: true })
+    expect(await pending).toEqual({ ok: true })
+  })
   it('Fetch: Ausgabe sammelt sich, die Abfrage klappt das Terminal auf, Tasten gehen an den Lauf', async () => {
     const store = following()
     const answer = held()

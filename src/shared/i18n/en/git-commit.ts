@@ -23,7 +23,16 @@ export const gitCommit: typeof German = {
     push: 'Push after commit'
   },
   failure: (step, reason) => `${step}: ${reason}`,
-  refused: 'Review the changes again. For hooks, required signing or an ongoing integration, commit in the terminal.',
-  unavailable: 'No verified selection. Commit in the terminal.',
-  limits: 'Push separately after committing. Use the terminal to amend the last commit.'
+  refused: 'The selection or target changed. Review it again.',
+  unavailable: 'No verified selection. Review the current state.',
+  pushFailed: (reason) => 'Commit kept · ' + reason,
+  amendWarning: {
+    title: 'Amend last commit?',
+    body: (branch, head) =>
+      branch +
+      ' · ' +
+      head +
+      '\nThis commit is published or its publication status is unknown. A later push may require Force Push.',
+    action: 'Amend commit'
+  }
 }

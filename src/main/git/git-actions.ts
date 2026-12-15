@@ -13,7 +13,10 @@ import type { AbsolutePath } from '../../shared/brands'
 import { failureReason, lastOutputLine } from '../../shared/git/action-outcome'
 import { visibleArgs } from '../../shared/git/action-args'
 import { parseCheckoutStatus } from '../../shared/git/checkout-status'
-import { actionResources } from './action-resources'
+import { panelCommit } from './panel-commit'
+import { intended, publishCommit } from './panel-push'
+import type { PanelRun, PanelQuestion } from './panel-run'
+import { actionResources, type Resources } from './action-resources'
 import { pathRulesFor } from './path-rules'
 import { gitMessageOf } from '../../shared/git/git-message'
 import {
@@ -47,6 +50,8 @@ export interface ActionCaller {
   requestId: number
   current?(): boolean
   authorize?: GitAuthorization
+  confirm?(question: PanelQuestion): Promise<boolean>
+  publishing?(force: boolean): void
   output(data: string): void
   prompt(): void
 }
@@ -96,31 +101,13 @@ const NEEDS_UPSTREAM: readonly GitAction['kind'][] = ['pull', 'push']
 function unsupported(action: GitAction) {
   if (action.kind === 'discard') return action.untracked.length > 0
   if (action.kind === 'stash-apply') return !action.hash
-  const blocked: readonly GitAction['kind'][] = [
-    'force-push',
-    'delete-remote-branch',
-    'amend',
-    'stash-pop',
-    'stash-drop'
-  ]
+  const blocked: readonly GitAction['kind'][] = ['force-push', 'delete-remote-branch', 'stash-pop', 'stash-drop']
   return blocked.includes(action.kind)
-}
-
-/** Nur ein gleichnamiger, eindeutiger Upstream am selben Push-Ziel.
- * Für abweichende Publikationsregeln bleibt das Terminal. */
-async function commandFor(cli: GitCli, repo: string, action: VisibleAction) {
-  if (action.kind !== 'push') return visibleArgs(action)
-  const result = await cli.pushTargets(repo)
-  if ('reason' in result || result.exitCode !== 0 || result.stdout.includes('\ufffd')) return
-  const heads = result.stdout.split(/\r?\n/).filter((line) => line.startsWith('*\0'))
-  if (heads.length !== 1) return
-  const [, local, remote, destination, push] = heads[0]!.split('\0')
-  if (!local?.startsWith('refs/heads/') || local !== destination || !remote || remote !== push) return
-  return visibleArgs(action, { remote, branch: local.slice('refs/heads/'.length) })
 }
 
 export function createGitActions(parts: GitActionParts) {
   const resources = actionResources(parts.files, parts.paths ?? pathRulesFor(parts.platform), parts.platform)
+  const pendingReview = new Map<string, string>()
   const runs = new Map<string, Request>()
   let disposed = false
   const runKey = (page: number, requestId: number): string => `${page}:${requestId}`
@@ -164,45 +151,80 @@ export function createGitActions(parts: GitActionParts) {
     return before.ahead === null ? fail('no-upstream') : undefined
   }
 
-  async function visible(
-    repo: string,
-    action: VisibleAction,
+  function panel(
+    target: Resources,
     caller: ActionCaller,
     request: Request,
     validate: () => Promise<boolean>
-  ): Promise<GitActionOutcome> {
+  ): PanelRun {
+    const current = () => !request.unsafe && request.current()
+    return {
+      cli: parts.cli,
+      files: parts.files,
+      target,
+      current,
+      validate,
+      pendingReview,
+      uncertain: () => {
+        request.unsafe = true
+      },
+      confirm: (question) => (current() && caller.confirm ? caller.confirm(question) : Promise.resolve(false)),
+      async launch(args, verify, indexFile) {
+        if (!current()) return { reason: 'cancelled' }
+        if (args[0] === 'push') caller.publishing?.(args.some((arg) => arg.startsWith('--force-with-lease=')))
+        const run = runVisibleGit(parts.visible, target.root, args, {
+          output: (text) => {
+            if (current()) caller.output(text)
+          },
+          prompt: () => {
+            if (current()) caller.prompt()
+          },
+          validate: async () => (await verify()) && current() && (await validate()),
+          current,
+          ...(indexFile && { indexFile })
+        })
+        request.visible = run
+        const end = await run.done
+        await request.settled
+        delete request.visible
+        if ('reason' in end && end.reason === 'lost') request.unsafe = true
+        return end
+      }
+    }
+  }
+
+  async function push(run: PanelRun, action: Extract<VisibleAction, { kind: 'push' | 'push-upstream' }>) {
+    const source = action.source
+    if (!source || source.location !== commitLocation(run.target)) return fail('refused')
+    if (action.kind === 'push-upstream' && action.branch !== source.branch) return fail('refused')
+    const to = await intended(run, source, action.kind === 'push-upstream' ? action.remote : undefined)
+    if (!to) return fail('refused')
+    return publishCommit(run, to, source.head)
+  }
+
+  async function visible(run: PanelRun, action: VisibleAction, request: Request): Promise<GitActionOutcome> {
+    const repo = run.target.root
     const problem = await upstreamProblem(repo, action, request)
     if (problem) return problem
-    if (!request.current()) return fail('cancelled')
-    const args = await commandFor(parts.cli, repo, action)
-    if (!request.current()) return fail('cancelled')
+    if (!run.current()) return fail('cancelled')
+    if (action.kind === 'push' || action.kind === 'push-upstream') return push(run, action)
+    const args = visibleArgs(action)
     if (!args) return fail('refused')
-    const run = runVisibleGit(parts.visible, repo, args, {
-      output: (text) => {
-        if (request.current()) caller.output(text)
-      },
-      prompt: () => {
-        if (request.current()) caller.prompt()
-      },
-      validate,
-      current: request.current
-    })
-    request.visible = run
-    const end = await run.done
-    // Der PTY-Port garantiert das Ende aller erfassten Nachkommen spätestens
-    // eine Sekunde nach kill. Der Exit der Wurzel kann davor eintreffen.
-    await request.settled
+    const end = await run.launch(args, async () => true)
     if ('reason' in end) {
-      if (end.reason === 'lost') {
-        request.unsafe = true
-        return fail('uncertain')
-      }
+      if (end.reason === 'lost') return fail('uncertain')
       if (end.reason === 'interrupted') return fail(action.kind === 'fetch' ? 'cancelled' : 'uncertain')
       return fail(end.reason)
     }
     if (end.exitCode === 0) return { ok: true }
     const reason = failureReason(action, end.exitCode, await checkoutAfter(repo), end.output)
     return fail(reason, gitMessageOf({ stderr: lastOutputLine(end.output) ?? '' }))
+  }
+
+  function dispatch(action: GitAction, request: Request, run: PanelRun) {
+    if (action.kind === 'amend' || (action.kind === 'commit' && action.manual)) return panelCommit(run, action)
+    if (isVisibleAction(action)) return visible(run, action, request)
+    return quiet(run.target.root, action, request, run.validate)
   }
 
   async function execute(
@@ -214,7 +236,8 @@ export function createGitActions(parts: GitActionParts) {
     const target = await resources.resolve(folder)
     if (!request.current()) return fail('cancelled')
     if (typeof target === 'string') return fail(target)
-    if (action.kind === 'commit' && action.review?.location !== commitLocation(target)) return fail('refused')
+    if ((action.kind === 'commit' || action.kind === 'amend') && action.review?.location !== commitLocation(target))
+      return fail('refused')
     if (resources.occupied(target)) return fail('busy')
     const permission = await caller.authorize?.(folder, target.root, action, { ...caller, current: request.current })
     if (typeof permission === 'string') return fail(request.current() ? permission : 'cancelled')
@@ -226,9 +249,7 @@ export function createGitActions(parts: GitActionParts) {
       const valid = await validate()
       if (!request.current()) return fail('cancelled')
       if (!valid) return fail('refused')
-      return await (isVisibleAction(action)
-        ? visible(target.root, action, caller, request, validate)
-        : quiet(target.root, action, request, validate))
+      return await dispatch(action, request, panel(target, caller, request, validate))
     } finally {
       // Ohne bestätigtes Prozessende bleibt die Arbeitskopie bis zum App-Ende geschützt.
       if (!request.unsafe) {

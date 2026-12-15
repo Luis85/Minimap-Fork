@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { MAX_MESSAGE_CHARS } from '../../shared/git/action-args'
 import type { GitAction } from '../../shared/git/git-actions'
-import type { WorkingState } from '../../shared/git/working-changes'
+import type { WorkingState, CommitReview } from '../../shared/git/working-changes'
 import type { PathPlatform } from '../../shared/path-containment'
 import type { GitCli } from '../ports/git-cli'
 import type { GitFiles } from '../ports/git-files'
@@ -33,7 +33,7 @@ function recordChange(rows: Map<string, string>, line: string, from?: string) {
   }
 }
 
-function stagedStamp(status: string) {
+export function stagedStamp(status: string) {
   const records = status.split('\0')
   const rows = new Map<string, string>()
   for (let i = 0; i < records.length; i++) {
@@ -41,7 +41,6 @@ function stagedStamp(status: string) {
     if (line.startsWith('1 ')) recordChange(rows, line)
     if (line.startsWith('2 ')) recordChange(rows, line, records[++i])
   }
-  if (!rows.size) return
   const entries = [...rows].sort(([a], [b]) => Buffer.compare(Buffer.from(a), Buffer.from(b)))
   return digest(entries.map(([path, meta]) => meta + '\0' + path + '\0').join(''))
 }
@@ -52,14 +51,13 @@ export async function commitReviewOf(
   platform: PathPlatform,
   state: WorkingState,
   status: string
-) {
+): Promise<CommitReview | undefined> {
   const { head, branch } = state
-  if (!head || !branch || status.includes('\ufffd') || state.changes.some((file) => file.change === 'conflict')) return
+  if (!branch || status.includes('\ufffd') || state.changes.some((file) => file.change === 'conflict')) return
   const stamp = stagedStamp(status)
-  if (!stamp) return
   const resource = await actionResources(files, pathRulesFor(platform), platform).resolve(top)
   if (typeof resource === 'string') return
-  return { head, branch, stamp, location: commitLocation(resource) }
+  return { head: head ?? '(initial)', branch, stamp, location: commitLocation(resource) }
 }
 
 /** Kein erneutes Lesen des Index als Freigabe. Der Port vergleicht den bestätigten
