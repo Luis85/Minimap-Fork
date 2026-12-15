@@ -1,0 +1,58 @@
+import { it, expect, vi } from 'vitest'
+import { absolutePath } from '@src/shared/brands'
+import { ticket } from '@tests/unit/builders'
+import { memoryAppData } from '@tests/fakes/app-data'
+import { captureCode } from '@src/main/ipc/routes/return-sources'
+
+const root = absolutePath('/test')
+const item = ticket({ worktree: '/tree' })
+const head = 'a'.repeat(40)
+const choice = { worktree: '/tree', head }
+const file = { path: 'a.ts', from: null, change: 'untracked' as const, staging: 'unstaged' as const }
+function setup() {
+  const details = vi.fn(async () => ({
+    ok: true as const,
+    head,
+    locked: false,
+    files: [],
+    fileCount: 0,
+    uncommitted: [file],
+    commits: [],
+    ahead: 0,
+    behind: 0
+  }))
+  return {
+    details,
+    viewsOf: () => [
+      { path: '/tree', owner: { kind: 'none' as const }, since: 1, base: 'main', branch: 'new', state: null }
+    ],
+    diff: vi.fn(async () => ({
+      binary: false,
+      hunks: [{ header: '@@', lines: [{ kind: 'added' as const, text: 'neu', old: null, new: 1 }] }]
+    })),
+    reviewText: vi.fn(async () => ({ text: 'neu\n' }))
+  }
+}
+it('sichert den offenen Patch und den vollständigen Inhalt neuer Dateien im gewählten Worktree', async () => {
+  const trees = setup()
+  const captured = await captureCode(root, item, choice, trees, [], memoryAppData().appData)
+  expect(captured).toMatchObject({
+    head,
+    worktree: '/tree',
+    open: [{ ...file, patch: { hunks: [{ header: '@@' }] }, text: 'neu\n' }]
+  })
+})
+it('ersetzt einen verschwundenen oder fremden Worktree nie durch eine andere Kopie', async () => {
+  const trees = setup()
+  const data = memoryAppData().appData
+  expect(await captureCode(root, item, { ...choice, worktree: '/other' }, trees, [], data)).toBeNull()
+  expect(trees.details).not.toHaveBeenCalled()
+  const gone = { ...trees, details: async () => ({ ok: false as const, reason: 'unknown' as const }) }
+  expect(await captureCode(root, item, choice, gone, [], data)).toBeNull()
+  expect(trees.diff).not.toHaveBeenCalled()
+})
+it('kennzeichnet eine nicht mehr vollständig lesbare neue Datei als fehlend', async () => {
+  const trees = { ...setup(), reviewText: async () => ({ reason: 'unreadable' as const }) }
+  const result = await captureCode(root, item, choice, trees, [], memoryAppData().appData)
+  expect(result).toMatchObject({ open: [{ path: 'a.ts', text: null }], complete: false })
+})

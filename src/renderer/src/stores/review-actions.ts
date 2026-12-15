@@ -3,6 +3,7 @@ import { ref, shallowReactive } from 'vue'
 import { sessionName } from '../../../shared/workflow/prompt'
 import type { Ticket } from '../../../shared/workflow/model'
 import type { DecisionAction } from '../../../shared/workflow/review-write'
+import type { ReviewSelection } from '../../../shared/workflow/return-history'
 import type { ReviewNote } from '../../../shared/workflow/review-notes'
 import { api } from '../app/api'
 import { m } from '../composables/use-i18n'
@@ -11,6 +12,7 @@ import { useWorkflowTemplatesStore } from './workflow-templates'
 import { useWorkflowWritesStore } from './workflow-writes'
 
 interface Submission {
+  review?: ReviewSelection | undefined
   ticket: Ticket
   action: DecisionAction
   notes: ReviewNote[]
@@ -60,6 +62,7 @@ export const useReviewActionsStore = defineStore('review-actions', () => {
     busy.value.add(path)
     try {
       const { write, handedOff } = await api.workflow.decide({
+        review: input.review,
         path,
         hash,
         action,

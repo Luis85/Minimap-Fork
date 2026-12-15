@@ -43,6 +43,9 @@ async function submit() {
       ? { kind: 'return' as const, task: task.value.trim(), selected: [...selected.value] }
       : { kind: 'accept' as const }
     const failure = await store.submit({
+      review: context.changes.selected
+        ? { worktree: context.changes.selected.path, head: context.changes.details?.head ?? null }
+        : undefined,
       ticket: ticket.value,
       action,
       start: start.value,

@@ -18,6 +18,8 @@ import {
   extraDecisions,
   createReviewNotes,
   decideTicket,
+  createSerially,
+  returnArchive,
   runbookFor,
   storedWorkflowEntry,
   workflowDefaults,
@@ -60,11 +62,13 @@ import type { ScopeOf } from '../../page/window-scope'
 import { environmentPathIn } from './window'
 import type { IndependentState } from '../../../shared/workflow/independent-review'
 import { reviewBinding } from './review-inbox'
+import { returnSources, type ReturnSources } from './return-sources'
 import type { InboxCoordinator } from '../../agent-inbox'
 import type { Page } from '../../ports/page'
 
 /** Was die Routen des Boards brauchen. Kommt aus dem Zusammenbau (`app/compose.ts`). */
 export interface WorkflowParts {
+  returnSources?: ReturnSources
   reviewBusy?: (root: AbsolutePath, path: string) => boolean
   automaticReview?:
     | {
@@ -146,6 +150,7 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
   const { files, appData, registry } = parts
   const environmentPathOf = environmentPathIn(registry)
   const notes = createReviewNotes(appData)
+  const serial = createSerially()
   async function notesRoot(sender: Page) {
     if (!parts.inboxCoordinator) return environmentPathOf(sender)
     return (await reviewBinding(sender, registry, parts.inboxCoordinator))?.root
@@ -159,12 +164,26 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
   return router.area(workflow, {
     extraChoices: (scope, sender) => extras.list(environmentPathOf(sender), scope),
     chooseExtra: (input, sender) => extras.choose(environmentPathOf(sender), input, input.choice),
+    returnHistory: async (path, sender) => {
+      const root = await notesRoot(sender)
+      if (!root) return { reason: 'unavailable' as const }
+      const environment = environmentPathOf(sender)
+      return serial(JSON.stringify([root, path]), () =>
+        returnArchive(appData, root, path).history(async () => {
+          const base = await copyOfTicket(parts.board.state, files, environment, path)
+          const current = await files.readText(base ?? environment, path)
+          return 'text' in current ? files.hash.sha256OfText(current.text) : undefined
+        })
+      )
+    },
     decide: async (input, sender) => {
       const board = await boardWriteOf(parts, environmentPathOf(sender))
       const root = await notesRoot(sender)
       if (input.action.kind === 'accept' && parts.reviewBusy?.(board.environmentPath, input.path))
         return { write: { kind: 'refused', reason: 'gone' }, handedOff: false } as const
-      const result = await decideTicket(board, root, notes, input)
+      const result = await serial(JSON.stringify([root, input.path]), () =>
+        decideTicket(board, root, notes, input, returnSources(parts, sender, root, board.environmentPath))
+      )
       parts.board.watch.refreshWorkflow(sender)
       return result
     },
@@ -184,7 +203,9 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
     },
     changeReviewNotes: async ({ path, change }, sender) => {
       const root = await notesRoot(sender)
-      return root ? notes.change(root, path, change, 'human') : { reason: 'unavailable' as const }
+      return root
+        ? serial(JSON.stringify([root, path]), async () => notes.change(root, path, change, 'human'))
+        : { reason: 'unavailable' as const }
     },
     assignment: async (path, sender) => {
       const root = environmentPathOf(sender)

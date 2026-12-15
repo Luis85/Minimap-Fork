@@ -85,13 +85,14 @@ export async function updateTicket(
   write: BoardWrite,
   path: EntryPath,
   hash: string,
-  change: Change
+  change: Change,
+  prepare?: (ticket: Ticket, next: string) => Promise<boolean>
 ): Promise<TicketWriteResult> {
   const entry = ticketTarget(write.config.root, path)
   if (!entry) return { kind: 'refused', reason: 'outside' }
   const { state, files, environmentPath } = write
   const copy = await ticketCopy(files, environmentPath, entry, state.worktreesOf?.(environmentPath) ?? [])
-  return writeTicket(write, entry, hash, change, copy)
+  return writeTicket(write, entry, hash, change, copy, prepare)
 }
 
 type TicketRefusal = Extract<TicketWriteResult, { kind: 'refused' }>['reason']
@@ -110,7 +111,8 @@ export async function writeTicket(
   path: EntryPath,
   hash: string | undefined,
   change: Change,
-  copy?: AbsolutePath
+  copy?: AbsolutePath,
+  prepare?: (ticket: Ticket, next: string) => Promise<boolean>
 ): Promise<TicketWriteResult> {
   const { files, environmentPath, config, language } = write
   let refused: TicketRefusal | undefined
@@ -128,6 +130,10 @@ export async function writeTicket(
       }
       const facts = await gatherFacts(write, ticket, change)
       const applied = applyTicketChange(ticket, text, change, facts, config, language)
+      if ('text' in applied && prepare && !(await prepare(marked(ticket)!, applied.text))) {
+        refused = 'gone'
+        return undefined
+      }
       refused = 'refused' in applied ? applied.refused : undefined
       return 'text' in applied ? applied.text : undefined
     },

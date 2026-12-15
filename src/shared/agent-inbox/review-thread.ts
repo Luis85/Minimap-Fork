@@ -21,7 +21,7 @@ export const reviewQuestion = v.strictObject({
   reference: v.optional(reference)
 })
 export type ReviewQuestion = v.InferOutput<typeof reviewQuestion>
-const thread = v.object({
+export const thread = v.object({
   reference,
   events: v.array(reviewEvent),
   chatId: v.optional(inboxIdSchema),
