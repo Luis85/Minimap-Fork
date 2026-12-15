@@ -1,8 +1,11 @@
 name: Prüfungen
 
-# Typprüfung, ESLint, Unit-Tests, PTY-Konformität, Rauchtest im Browser und fallow auf beiden Systemen, für jeden Pull Request und
-# jeden Push auf main. E2E läuft getrennt in electron-e2e.yml. Node kommt aus .nvmrc (24); ein weiterer Lauf
-# unter macOS prüft Node 26, die zweite Version aus `engines` in package.json.
+# Zuerst die Schnellprüfung (schnellpruefung.yml: Format, oxlint, fallow ohne Coverage, Typprüfung), danach auf macOS
+# und Windows ESLint, Unit-Tests, Build mit Budget, fallow mit Coverage, PTY-Konformität und Rauchtest im Browser, für
+# jeden Pull Request und jeden Push auf main. E2E läuft getrennt in electron-e2e.yml. Node kommt aus .nvmrc (24).
+# Ein weiterer Lauf unter macOS prüft Node 26, die zweite Version aus `engines` in package.json, nur mit Typprüfung
+# und Unit-Tests (technik/227): Was nicht von der Node-Version abhängt, prüft Node 24.
+# Browser: WebKit nur auf macOS, unter Windows nur Chromium (technik/227; dort scheiterte WebKit an Klick-Timeouts).
 # Push nur auf main: Sonst lief jeder Push auf einen Branch mit Pull Request doppelt (push und pull_request),
 # und die gleichzeitigen macOS-Jobs warteten ohne Runner bis zum Timeout.
 on:
@@ -20,19 +23,27 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  schnellpruefung:
+    name: Schnellprüfung
+    uses: ./.github/workflows/schnellpruefung.yml
+
   checks:
-    name: Typprüfung, ESLint, Unit-Tests und fallow (${{ matrix.platform }}${{ matrix.node && format(', Node {0}', matrix.node) || '' }})
+    name: ${{ matrix.full && 'ESLint, Unit-Tests und fallow' || 'Typprüfung und Unit-Tests' }} (${{ matrix.platform }}${{ matrix.node && format(', Node {0}', matrix.node) || '' }})
+    needs: schnellpruefung
     strategy:
       fail-fast: false
       matrix:
         include:
           - platform: macos
             runner: macos-15
+            full: true
           - platform: windows
             runner: windows-2025
+            full: true
           - platform: macos
             runner: macos-15
             node: 26
+            full: false
     runs-on: ${{ matrix.runner }}
     # Beide macOS-Läufe erreichten beim PTY-Test die 25-Minuten-Grenze, noch vor den Browsern.
     timeout-minutes: ${{ matrix.platform == 'macos' && 45 || 25 }}
@@ -42,48 +53,51 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      # npm ci, unter Windows das Addon (der PTY-Test lädt den frischen Bau aus dem Prebuild-Ordner, terminal/58), auf
+      # macOS unter Node 24 die Browser für den Rauchtest; Electron, Addon und Browser aus dem Cache.
+      - uses: ./.github/actions/setup
         with:
           # Ohne `node` in der Matrix ist der Wert leer, dann gilt .nvmrc.
           node-version: ${{ matrix.node }}
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      # Der PTY-Test lädt den frischen Bau aus dem Prebuild-Ordner (terminal/58).
-      - run: npm run native:job-object
-        if: matrix.platform == 'windows'
-      - run: npm run format:check
+          job-object: ${{ matrix.platform == 'windows' }}
+          browsers: ${{ matrix.full && matrix.platform == 'macos' && 'chromium webkit' || '' }}
+      # Formatprüfung, oxlint, fallow ohne Coverage und die Typprüfung unter Node 24 stehen in der Schnellprüfung.
       - run: npm run typecheck
-        # Auf macOS erschöpft bereits die Typprüfung den Standard-Heap von Node 24.
+        if: ${{ !matrix.full }}
+        # Auf macOS erschöpfte die Typprüfung den Standard-Heap von Node 24; der Wert gilt auf allen Systemen.
         env:
-          NODE_OPTIONS: ${{ runner.os == 'macOS' && '--max-old-space-size=4096' || '' }}
-      - run: npm run lint
+          NODE_OPTIONS: --max-old-space-size=4096
+      - run: npm run lint:eslint
+        if: matrix.full
         # Auf macOS erreicht ESLint mit den TypeScript-Projekten die 2-GiB-Grenze von Node 24.
         env:
           NODE_OPTIONS: --max-old-space-size=4096
-      # Schreibt auch coverage/coverage-final.json, die der nächste Schritt an fallow gibt (CRAP mit
+      # Schreibt auch coverage/coverage-final.json, die quality:health an fallow gibt (CRAP mit
       # gemessener Abdeckung, codebase-quality/13). Kein zweiter Testlauf.
       - run: npm test
         env:
           MINIMAP_SERIAL_IO: ${{ runner.os == 'Windows' && '1' || '0' }}
       # Budget des Einstiegs am gebauten Paket (codebase-quality/74).
       - run: npm run build
+        if: matrix.full
       - run: npm run budget
-      # Blockierend (scripts/quality/quality.mjs): toter Code, Kreise, Grenzen, Duplikate und jede Funktion über
-      # einer Schwelle für Komplexität oder CRAP lassen den Schritt fehlschlagen. Lange Dateien prüft ESLint.
-      - run: npm run quality
+        if: matrix.full
+      # Blockierend (scripts/quality/quality.mjs --health): jede Funktion über einer Schwelle für Komplexität oder
+      # CRAP, gemessen mit der Coverage aus npm test. Den Rest von fallow prüft die Schnellprüfung.
+      - run: npm run quality:health
+        if: matrix.full
       # Echtes node-pty (technik/103); unter Windows überspringt die Suite die Linux- und macOS-Fälle.
       - run: npm run test:pty
-      # Rauchtest im Browser: Chromium und WebKit kommen nicht mit npm ci, siehe docs/electron-testing.md.
-      - run: npx playwright install chromium webkit
-        if: matrix.platform == 'macos'
+        if: matrix.full
+      # Rauchtest im Browser: Chromium und WebKit kommen nicht mit npm ci, sondern aus dem Schritt setup.
       - run: npm run test:web
-        if: matrix.platform == 'macos'
+        if: matrix.full && matrix.platform == 'macos'
 
-  # Unter Windows blieben nach PTY und Qualität zweimal nur etwa vier Minuten
-  # bis zur Jobgrenze. Beide Browser laufen mit eigener Installation am gleichen Stand.
+  # Unter Windows blieben nach PTY und Qualität zweimal nur etwa vier Minuten bis zur Jobgrenze. Nur Chromium:
+  # WebKit scheiterte unter Windows an Klick-Timeouts, nie auf macOS (technik/227); WebKit prüft der macOS-Job.
   windows-web:
-    name: Browser (Windows, Chromium und WebKit)
+    name: Browser (Windows, Chromium)
+    needs: schnellpruefung
     runs-on: windows-2025
     timeout-minutes: 25
     env:
@@ -92,11 +106,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      - uses: ./.github/actions/setup
         with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      - run: npm run native:job-object
-      - run: npx playwright install chromium webkit
-      - run: npm run test:web
+          browsers: chromium
+      - run: npm run test:web -- --project=chromium
