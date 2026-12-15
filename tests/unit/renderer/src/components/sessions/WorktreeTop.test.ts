@@ -112,13 +112,12 @@ describe('WorktreeTop: Zustand und Schritt (worktree-management/24, 28)', () => 
     expect(step(wrapper)).toEqual([])
   })
 
-  it('„Pfad kopieren“ unter den Werkzeugen; keine Faktenzeile und keine Statuszähler mehr (Q52)', async () => {
+  it('„Pfad kopieren“ unter den Werkzeugen; die Fakten stehen in einer einzigen Zeile (Q52)', async () => {
     const { wrapper, api } = await top(worktree())
     const copy = wrapper.findAll('.tools button').find((button) => button.text() === 'Pfad kopieren')
     await copy!.trigger('click')
     expect(api.clipboard.writeText).toHaveBeenCalledWith(PATH)
-    expect(wrapper.find('.worktree-facts').exists()).toBe(false)
-    expect(wrapper.find('.counts').exists()).toBe(false)
+    expect(wrapper.findAll('.meta')).toHaveLength(1)
   })
 
   it('fehlt: „Eintrag entfernen …“ öffnet die Rückfrage', async () => {
@@ -252,11 +251,11 @@ describe('WorktreeTop: der Hauptordner als eigenes Objekt (worktree-management/3
     expect(line(wrapper)).toEqual(['offene Änderungen'])
   })
 
-  it('nur die Werkzeuge, für den Ordner der Umgebung; kein Schritt, keine Faktenzeile, keine Zähler', async () => {
+  it('nur die Werkzeuge, für den Ordner der Umgebung; kein Schritt, eine einzige Faktenzeile', async () => {
     const { wrapper, api } = await mainTop('main', ['main'], 1)
     expect(step(wrapper)).toEqual([])
     expect(tools(wrapper)).toEqual(['Im Explorer öffnen', 'Im Terminal öffnen', 'Pfad kopieren'])
-    expect(wrapper.find('.worktree-facts, .counts, .list-buttons').exists()).toBe(false)
+    expect(wrapper.findAll('.meta')).toHaveLength(1)
     api.git.openFolder.mockResolvedValue({ ok: true })
     const openShell = vi.spyOn(useShellsStore(), 'openNew').mockReturnValue(undefined)
     for (const button of wrapper.findAll('.tools button')) await button.trigger('click')
