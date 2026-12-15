@@ -11,6 +11,7 @@ import { useMessages } from '../../composables/use-i18n'
 import { useKeys } from '../../composables/use-keys'
 import { useBrowserMarkingStore } from '../../stores/browser-marking'
 import { useBrowserTabsStore } from '../../stores/browser-tabs'
+import { useResearchPoolStore } from '../../stores/research-pool'
 import { useStudioIdeasStore } from '../../stores/studio-ideas'
 import { useStudioStore } from '../../stores/studio'
 import { useStudioHandoffsStore } from '../../stores/studio-handoffs'
@@ -30,6 +31,14 @@ const store = useBrowserTabsStore()
 const marking = useBrowserMarkingStore()
 const studio = useStudioStore()
 const ideas = useStudioIdeasStore()
+const pool = useResearchPoolStore()
+
+function showPrototypes(): void {
+  pool.visible = false
+  ideas.visible = false
+  studio.showList()
+}
+
 const notes = useStudioNotesStore()
 const handoffs = useStudioHandoffsStore()
 const reopenNotes = computed(() => notes.columnClosed && notes.placement === 'column' && !!store.active?.prototypeId)
@@ -108,13 +117,13 @@ useKeys({ 'studio-escape': () => !props.hidden && marking.escape() })
             class="button primary"
             data-idea-open
             @click="
-              studio.showList();
+              showPrototypes();
               ideas.show()
             "
           >
             {{ t.studio.ideas.heading }}
           </button>
-          <button type="button" class="button open-prototype" @click="studio.showList()">
+          <button type="button" class="button open-prototype" @click="showPrototypes()">
             {{ t.browser.empty.open }}
           </button>
           <button type="button" class="button create-prototype" @click="studio.createWithSession()">

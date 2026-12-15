@@ -1,0 +1,85 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useMessages } from '../../composables/use-i18n'
+import { useResearchPoolStore } from '../../stores/research-pool'
+import AppIcon from '../ui/AppIcon.vue'
+
+defineEmits<{ start: [] }>()
+const pool = useResearchPoolStore()
+const t = useMessages()
+const words = computed(() => t.value.studio.pool)
+</script>
+<template>
+  <p v-if="pool.pending" role="status">{{ words.loading }}</p>
+  <template v-else-if="pool.error">
+    <p role="alert" data-research-error><strong>{{ words.readError }}</strong> {{ words.error[pool.error] }}</p>
+    <button type="button" class="button" data-research-retry @click="pool.show()">{{ words.retry }}</button>
+  </template>
+  <template v-else>
+    <template v-if="!pool.notes.length">
+      <h3>{{ words.empty }}</h3>
+      <p class="quiet">{{ words.local }}</p>
+    </template>
+    <button type="button" class="button primary" data-research-new @click="$emit('start')">
+      <AppIcon name="plus" />{{ words.add }}
+    </button>
+    <template v-if="pool.notes.length">
+      <div class="actions">
+        <strong role="status">{{
+          pool.filter === 'all' ? words.count(pool.notes.length) : words.unassignedCount(pool.notes.length)
+        }}</strong>
+        <select v-model="pool.filter" :aria-label="words.filter" data-research-filter>
+          <option value="all">{{ words.all }}</option>
+          <option value="unassigned">{{ words.unassigned }}</option>
+        </select>
+      </div>
+      <!-- Bis zur ersten Zuordnung gehören alle Notizen zu „Ohne Persona“. -->
+      <ul class="side-items">
+        <li v-for="note in pool.notes" :key="note.id">
+          <button type="button" class="row" :data-research-note="note.id" @click="pool.selected = note">
+            <span class="quiet">{{ words.kinds[note.kind] }}</span>
+            <strong>{{ note.source }}</strong>
+            <span class="truncate">{{ note.text }}</span>
+          </button>
+        </li>
+      </ul>
+    </template>
+  </template>
+</template>
+<style scoped>
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+select {
+  max-width: 100%;
+}
+h3,
+p {
+  margin: 0;
+  font-size: inherit;
+}
+.quiet {
+  font-size: var(--text-s);
+  color: var(--muted);
+}
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  padding: 9px;
+  width: 100%;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-s);
+}
+.row:hover {
+  background: var(--hover);
+}
+</style>

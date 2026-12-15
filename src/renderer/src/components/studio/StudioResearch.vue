@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, useTemplateRef, watch } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useResearchPoolStore } from '../../stores/research-pool'
+import ResearchNoteList from './ResearchNoteList.vue'
 import AppIcon from '../ui/AppIcon.vue'
 
 defineEmits<{ back: [] }>()
@@ -10,16 +11,16 @@ const t = useMessages()
 const words = computed(() => t.value.studio.pool)
 const back = useTemplateRef('back')
 const kind = useTemplateRef('kind')
-const add = useTemplateRef('add')
+
 const detail = useTemplateRef('detail')
-const list = useTemplateRef('list')
+const content = useTemplateRef('content')
 
 onMounted(() => back.value?.focus())
 watch(
   () => pool.selected,
   (note, previous) => {
     if (note) detail.value?.focus()
-    else if (previous) list.value?.querySelector<HTMLElement>(`[data-research-note="${previous.id}"]`)?.focus()
+    else if (previous) content.value?.querySelector<HTMLElement>(`[data-research-note="${previous.id}"]`)?.focus()
   },
   { flush: 'post' }
 )
@@ -33,7 +34,7 @@ async function cancel(): Promise<void> {
   pool.draft = undefined
   if (pool.error) await pool.show()
   await nextTick()
-  add.value?.focus()
+  content.value?.querySelector<HTMLElement>('[data-research-new]')?.focus()
 }
 </script>
 
@@ -54,7 +55,7 @@ async function cancel(): Promise<void> {
       </button>
       <h2>{{ words.heading }}</h2>
     </header>
-    <div class="content">
+    <div ref="content" class="content">
       <form v-if="pool.draft" @submit.prevent="pool.save()" @keydown.esc.stop.prevent="!pool.pending && cancel()">
         <label
           >{{ words.kind }}
@@ -92,41 +93,7 @@ async function cancel(): Promise<void> {
         <p>{{ pool.selected.text }}</p>
         <small class="quiet">{{ words.identifier }} {{ pool.selected.id }}</small>
       </article>
-      <p v-else-if="pool.pending" role="status">{{ words.loading }}</p>
-      <template v-else-if="pool.error">
-        <p role="alert" data-research-error><strong>{{ words.readError }}</strong> {{ words.error[pool.error] }}</p>
-        <button type="button" class="button" data-research-retry @click="pool.show()">{{ words.retry }}</button>
-      </template>
-      <template v-else>
-        <template v-if="!pool.notes.length">
-          <h3>{{ words.empty }}</h3>
-          <p class="quiet">{{ words.local }}</p>
-        </template>
-        <button ref="add" type="button" class="button primary" data-research-new @click="start">
-          <AppIcon name="plus" />{{ words.add }}
-        </button>
-        <template v-if="pool.notes.length">
-          <div class="actions">
-            <strong role="status">{{
-              pool.filter === 'all' ? words.count(pool.notes.length) : words.unassignedCount(pool.notes.length)
-            }}</strong>
-            <select v-model="pool.filter" :aria-label="words.filter" data-research-filter>
-              <option value="all">{{ words.all }}</option>
-              <option value="unassigned">{{ words.unassigned }}</option>
-            </select>
-          </div>
-          <!-- Bis zur ersten Zuordnung gehören alle Notizen zu „Ohne Persona“. -->
-          <ul ref="list" class="side-items">
-            <li v-for="note in pool.notes" :key="note.id">
-              <button type="button" class="row" :data-research-note="note.id" @click="pool.selected = note">
-                <span class="quiet">{{ words.kinds[note.kind] }}</span>
-                <strong>{{ note.source }}</strong>
-                <span class="excerpt">{{ note.text }}</span>
-              </button>
-            </li>
-          </ul>
-        </template>
-      </template>
+      <ResearchNoteList v-else @start="start" />
     </div>
   </section>
 </template>
@@ -157,8 +124,7 @@ p {
 .content,
 form,
 label,
-article,
-.row {
+article {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
@@ -170,7 +136,6 @@ article,
   line-height: 1.45;
 }
 label,
-.row,
 article {
   gap: 4px;
 }
@@ -201,24 +166,5 @@ article small {
   border-top: 1px solid var(--line);
   padding-top: 8px;
   user-select: text;
-}
-.row {
-  padding: 9px;
-  width: 100%;
-  color: inherit;
-  text-align: left;
-  cursor: pointer;
-  background: transparent;
-  border: 0;
-  border-radius: var(--radius-s);
-}
-.row:hover {
-  background: var(--hover);
-}
-.excerpt {
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
 }
 </style>
