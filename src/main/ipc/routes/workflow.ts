@@ -15,6 +15,7 @@ import type { RootProblem } from '../../../shared/workflow/model'
 import { mergeTemplates, type TemplateFileOrigin } from '../../../shared/workflow/templates'
 import {
   saveWorkflowConfig,
+  extraDecisions,
   createReviewNotes,
   decideTicket,
   runbookFor,
@@ -153,7 +154,10 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
     const config = await workflowConfigOf(parts, environment)
     return runbookFor(files, parts.board.state, environment, config.root, path)
   }
+  const extras = extraDecisions(appData)
   return router.area(workflow, {
+    extraChoices: (scope, sender) => extras.list(environmentPathOf(sender), scope),
+    chooseExtra: (input, sender) => extras.choose(environmentPathOf(sender), input, input.choice),
     decide: async (input, sender) => {
       const board = await boardWriteOf(parts, environmentPathOf(sender))
       const result = await decideTicket(board, await notesRoot(sender), notes, input)

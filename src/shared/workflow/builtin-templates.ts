@@ -86,6 +86,11 @@ interface Words {
   prompt: string
 }
 
+/** Abweichungen bleiben Berichte, bis der Mensch darüber entscheidet. */
+const explainChanges: Record<Language, string> = {
+  de: 'Begründe unter ## Comments jede Änderung ohne Zuordnung zum ursprünglichen Auftrag oder einer übergebenen Prüfnotiz je Datei mit `- Zusatzänderung: <Pfad relativ zum Projekt> · <Begründung>`. Nicht umgesetzte Ideen separat als `- Vorschlag: <Text>`.',
+  en: 'Under ## Comments explain every change outside the original assignment and handed-off review notes, one line per file: `- Zusatzänderung: <project-relative path> · <reason>`. Record unimplemented ideas separately as `- Vorschlag: <text>`.'
+}
 /** Die Texte der sechs Startvorlagen, je Sprache. Namen und Beschreibungen stehen im Katalog der Oberfläche. */
 const starters: Record<
   Language,
@@ -326,7 +331,8 @@ function autoWords(language: Language, id: AutoId): Words {
       parts.unattended,
       parts.steps.join('\n'),
       parts.red,
-      parts.report
+      parts.report,
+      explainChanges[language]
     ].join('\n\n')
   }
 }
@@ -387,7 +393,13 @@ export function builtinTemplates(language: Language, source: BuiltinSource, adop
   return [
     make('neue-session', own['neue-session'], ['feature-session'], ['feature-session']),
     make('grilling', own.grilling, ['ticket', 'new-feature']),
-    make('umsetzen', own.umsetzen, ['ticket', 'new-ticket'], [], review?.id),
+    make(
+      'umsetzen',
+      { prompt: own.umsetzen.prompt + '\n\n' + explainChanges[language] },
+      ['ticket', 'new-ticket'],
+      [],
+      review?.id
+    ),
     make('review', own.review, ['ticket']),
     make('nacharbeit', { prompt: messagesFor(language).workflow.delivery.reworkPrompt(review?.id ?? '') }, ['ticket']),
     make('bug-diagnose', own['bug-diagnose'], ['bug-ticket', 'new-bug'], ['bug-ticket', 'new-bug']),
