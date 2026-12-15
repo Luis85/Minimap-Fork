@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { byRole, e2eRoot, expect, inPage, test, waitUntil } from '../../support/harness.mjs'
 import { approveInboxRole } from '../../support/inbox-role.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
-import { project, treeRow } from '../../support/shared.mjs'
+import { project, sidebarTab, treeRow } from '../../support/shared.mjs'
 import {
   agentsFile,
   useStartState,
@@ -121,7 +121,7 @@ nordlicht(({ openProject }) => {
         await expect(deliveryButton('E2E Verlauf')).toContainText('erledigt')
       })
 
-      await test.step('Claude Code führt die Session mit Transkript im Hintergrund, Reiter „Work“', async () => {
+      await test.step('Claude Code führt die Session mit Transkript im Hintergrund, Bereich Sessions', async () => {
         // Wie Claude Code selbst: Transkript mit Titel und ein Eintrag in `agents.json`.
         const [threadId] = await newChats(state.chats)
         const sessionId = await waitUntil(() =>
@@ -159,7 +159,7 @@ nordlicht(({ openProject }) => {
         }
         await writeFile(agentsFile, JSON.stringify(agents))
         await waitUntil(() => inPage(async (id) => 'ok' in (await window.minimap.inbox.transcript(id)), sessionId))
-        await byRole('tab', 'Work').click()
+        await sidebarTab('sessions').click()
         await treeRow(visible.title).waitFor()
         await expect(treeRow(title)).toHaveCount(0)
       })

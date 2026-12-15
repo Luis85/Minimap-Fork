@@ -1,5 +1,5 @@
 // Eigenschaft: Mit zwanzig Kacheln, darunter Shells, zeigt jede ihr Terminal in derselben Größe, unter
-// macOS mit WebGL (ADR 0003), und das Raster bleibt in 1920 × 1080 und 1200 × 800 lesbar, ohne dass der
+// macOS mit WebGL (ADR 0003), und das Raster bleibt in 1920 × 1080 und 1244 × 800 lesbar, ohne dass der
 // Hauptprozess hängt. Übernommen aus dem alten Fall 05c-raster-zwanzig-kacheln (terminal/42, technik/218).
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -135,7 +135,7 @@ nordlicht(({ openProject }) => {
       })
     })
 
-    test('Zwanzig Sessions: der Hauptprozess hängt nicht, und 1200 × 800 zeigt zwei Spalten mit 80 Zeichen', async () => {
+    test('Zwanzig Sessions: der Hauptprozess hängt nicht, und 1244 × 800 zeigt zwei Spalten mit 80 Zeichen', async () => {
       await test.step('Drei Sessions, Umgebung Nordlicht öffnen', async () => {
         await run(backgroundSessions(3, '03', 'raster'))
         await openProject()
@@ -167,8 +167,10 @@ nordlicht(({ openProject }) => {
         return result
       })
 
-      await test.step('1200 × 800: zwei Spalten, jede Kachel zeigt 80 Zeichen', async () => {
-        const small = await measure(1200, 800)
+      await test.step('1244 × 800: zwei Spalten, jede Kachel zeigt 80 Zeichen', async () => {
+        // Das Ribbon (app-rahmen/65) ist 44 px breit; bei 1200 × 800 fehlen dem Raster damit 44 px für die zweite
+        // Spalte (80 Spalten des Terminals je Kachel, sessions/33). 1244 × 800 gibt ihm die Breite von früher 1200 × 800.
+        const small = await measure(1244, 800)
         console.log('MESSUNG12', JSON.stringify({ large, small, main: delay }))
         expect(small.columns).toBe(2)
         expect(small.shownColumns).toBeGreaterThanOrEqual(80)

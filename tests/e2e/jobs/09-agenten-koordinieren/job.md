@@ -10,7 +10,7 @@ Aus Nordlicht (`seedFixtures`): Umgebung Nordlicht ohne `.minimap/chats/`, `.min
 
 `ausgangslage.mjs` legt vor jeder Journey `.minimap/chats/` und `.minimap/agents/` an und merkt sich, was darin liegt. `afterEach` löscht, was die Journey dort angelegt hat (von außen oder über die Inbox), dazu vorgemerkte Pfade außerhalb von Nordlicht (`extra`), und stellt `agents.json` und `.gitignore` wieder her. Chats, Nachrichten und Profile schreibt die Journey wie ein Agent von außen (`tests/e2e/support/inbox-fixture.mjs`). Use Case 2 und 6 tragen `/.minimap/chats/` in `.gitignore` ein, damit nach dem ersten Chat keine Frage dazu kommt.
 
-Was im Profil der App bleibt: Freigaben von Rollen und das Journal der Zustellungen. Darum hat jede Journey, die eine Rolle freigibt, ihren eigenen Agenten. Reiter, Filter, Suche und die einspaltige Ansicht der Inbox überstehen das Neuladen; `openInbox()` stellt „Nachrichten“, „Alle“, keine Suche und die Liste her.
+Was im Profil der App bleibt: Freigaben von Rollen und das Journal der Zustellungen. Darum hat jede Journey, die eine Rolle freigibt, ihren eigenen Agenten. Reiter, Filter, Suche und die einspaltige Ansicht der Inbox überstehen das Neuladen; `openInbox()` stellt „Nachrichten“, „Alle“, keine Suche und die Liste her. `openInbox()` geht über „Gehe zu → Inbox“, denn ein Klick auf den schon gewählten Bereich im Ribbon klappte die Seitenleiste ein; `afterEach` wählt danach wieder Dateien im Ribbon.
 
 ## 1. Nachrichten der Agenten lesen
 
@@ -27,6 +27,15 @@ Datei: `nachrichten-lesen.e2e.mjs`
 3. Chat öffnen → Überschrift „Projektübergabe“.
 4. „Details“ → Bereich „Details“.
 5. „Details schließen“ → der Bereich ist weg.
+
+### Abzweig: Aus der Seitenleiste steht die Frage unter „Braucht dich“ und öffnet sich, der offene Chat ist markiert
+
+Andere Grenze: die Liste der Seitenleiste unter dem Bereich Inbox des Ribbons (app-rahmen/71), nicht die Seite Inbox. Übernommen aus `22e-seitenleiste-inbox`.
+
+1. Ein Agent fragt im Chat „Seitenleiste fragt“, einer schreibt nur zur Info in „Seitenleiste plaudert“, Umgebung Nordlicht öffnen → Seitenleiste.
+2. Inbox im Ribbon → „Seitenleiste fragt“ unter „Braucht dich“, „Seitenleiste plaudert“ unter „Weitere Unterhaltungen“, keiner markiert.
+3. „Seitenleiste fragt“ → die Frage auf der Seite Inbox, der Eintrag ist markiert (`aria-current`).
+4. „Seitenleiste plaudert“ → er ist markiert, „Seitenleiste fragt“ nicht mehr.
 
 ## 2. Einen Chat beginnen
 
@@ -67,13 +76,13 @@ Datei: `chat-abschliessen.e2e.mjs`
 
 Datei: `fragen-beantworten.e2e.mjs`
 
-- **Auslöser:** Eintrag unter „Was dich braucht“ in der Seitenleiste; Entscheiden, Weitergeben oder Erledigen an der Frage.
+- **Auslöser:** Eintrag unter „Was dich braucht“ über dem Raster (Seite Sessions); Entscheiden, Weitergeben oder Erledigen an der Frage.
 - **Ergebnis:** Jede Antwort liegt als neue Nachricht von `human:owner` im Chat; die Frage ist zu.
-- **Grenzen:** Fenster (Seitenleiste und Inbox), Dialoge, IPC, Dateisystem.
+- **Grenzen:** Fenster (Raster und Inbox), Dialoge, IPC, Dateisystem.
 
 ### Journey: Entscheidung, Weitergabe und Erledigung liegen als Nachrichten im Chat
 
-1. Chat „Offene Inbox-Probe“ mit drei Entscheidungsfragen von außen, Umgebung Nordlicht öffnen, Reiter „Work“ → Eintrag unter „Was dich braucht“.
+1. Chat „Offene Inbox-Probe“ mit drei Entscheidungsfragen von außen, Umgebung Nordlicht öffnen, Sessions („Zurück zu den Sessions“) → Eintrag unter „Was dich braucht“.
 2. Eintrag wählen → Frage 1, „Entscheiden“ gesperrt.
 3. Frage 1: „Zustimmen“, „Entscheiden“ → die Frage ist zu.
 4. Frage 2: „Weitere Optionen zur Antwort“, „Weitergeben …“ → Dialog „Frage weitergeben“.
@@ -86,7 +95,7 @@ Datei: `fragen-beantworten.e2e.mjs`
 
 Andere Grenze: Fokus im Fenster (Tastatur), schmales Fenster mit einer Spalte.
 
-1. Chat „Tastaturprobe Inbox“ mit einer Entscheidungsfrage, Umgebung Nordlicht öffnen, 700 × 760 → Eintrag unter „Was dich braucht“.
+1. Chat „Tastaturprobe Inbox“ mit einer Entscheidungsfrage, Umgebung Nordlicht öffnen, Sessions, 700 × 760 → Eintrag unter „Was dich braucht“.
 2. Enter auf den Eintrag → die Frage hat den Fokus.
 3. Leertaste auf „Aktuell“ → „Entscheiden“ bedienbar.
 4. Enter auf „Weitere Optionen zur Antwort“ → „Erledigen …“.
@@ -147,7 +156,7 @@ Andere Grenze: Transkript und `agents.json` von Claude Code auf der Platte.
 
 1. Agent „E2E Verlauf“ freigeben → „Neue Unterhaltung“.
 2. „INBOX_REPLY“ an „E2E Verlauf“ → „erledigt“.
-3. Claude Code führt die Session mit Transkript und Titel „Privater Inbox-Turn“ im Hintergrund, daneben eine gewöhnliche, Reiter „Work“ → die gewöhnliche steht da, keine Zeile „Privater Inbox-Turn“.
+3. Claude Code führt die Session mit Transkript und Titel „Privater Inbox-Turn“ im Hintergrund, daneben eine gewöhnliche, Bereich Sessions → die gewöhnliche steht da, keine Zeile „Privater Inbox-Turn“.
 4. Inbox, Chat und Zustellung öffnen → „Verlauf ansehen“.
 5. „Verlauf ansehen“ → der Text aus dem Transkript.
 6. → „nur lesen“.
@@ -182,7 +191,7 @@ Datei: `autopilot-fortsetzen.e2e.mjs`
 ### Journey: Die Antwort aus der Inbox setzt den angehaltenen Autopilot-Lauf mit genau diesem Text fort
 
 1. Orchestrator frei im Hintergrund, Lauf und Frage von außen, Umgebung Nordlicht öffnen → der Lauf wartet.
-2. „Alle Sessions“ → die Frage unter „Was dich braucht“.
+2. „Zurück zu den Sessions“ → die Frage unter „Was dich braucht“.
 3. Frage öffnen, Antwort schreiben → steht im Feld.
 4. „Antworten“ → der Lauf ist fortgesetzt.
 5. Mitschrift → `--bg --resume <Session> -- <Antwort>`.

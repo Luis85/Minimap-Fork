@@ -1,9 +1,9 @@
 // Job 11 „Eine Shell nutzen“, Use Case 5 (job.md), übernommen von technik/209 (69-terminals-ausgabe-links).
 // Die Ausgabe kommt am Eingang des Renderers an, wie von der PTY, damit die Folge auf jeder Plattform dieselbe
 // ist (terminal/69). Den Browser ersetzt `host.mockShell('openUrl')`.
-import { Key, byRole, exists, expect, find, inPage, keys, pointer, test } from '../../support/harness.mjs'
+import { Key, exists, expect, find, inPage, keys, pointer, test } from '../../support/harness.mjs'
 import { host } from '../../support/driver.mjs'
-import { isMac, preview } from '../../support/shared.mjs'
+import { isMac, preview, sidebarTab } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { anchorState, selectWrappedLine, textCenter, writeTerminal } from '../../support/terminal-text.mjs'
 import { useStartState, bufferText, newTerminal, shellInput, shellPane } from './ausgangslage.mjs'
@@ -18,8 +18,8 @@ const height = 800
 /** Umgebung Nordlicht öffnen und eine Shell starten; sie meldet sich mit der Tastatur darin. */
 async function openShell(openProject) {
   await openProject()
-  // Im Reiter „Sessions“ hieße auch das Plus der Gruppe „Terminals“ so.
-  await byRole('tab', 'Dateien').click()
+  // Im Bereich Sessions hieße auch das Plus der Gruppe „Terminals“ so.
+  await sidebarTab('explorer').click()
   await newTerminal().click()
   await expect.poll(bufferText).toContain('fake$')
 }

@@ -1,7 +1,7 @@
 // Job 14 „Abläufe für Agenten entwerfen“, Use Case 1 (job.md).
 import { expect, byRole, find, test } from '../../support/harness.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
-import { canvas, inspector, palette, readWorkflow, sidebarTab, useStartState } from './ausgangslage.mjs'
+import { canvas, inspector, openWorkflows, palette, readWorkflow, useStartState } from './ausgangslage.mjs'
 
 const file = 'E2E-Revision.bpmn'
 /** Ein Sequenzfluss im Diagramm, benannt nach Quelle und Ziel; als SVG-Pfad mal ohne Fläche, darum nur angehängt. */
@@ -28,10 +28,10 @@ nordlicht(({ openProject }) => {
     test('Der neue Ablauf liegt als BPMN im Projekt, und die Simulation lässt die Datei unverändert', async () => {
       let saved = ''
 
-      await test.step('Umgebung Nordlicht öffnen, im Reiter „Work“ „Neuer Workflow“', async () => {
+      await test.step('Umgebung Nordlicht öffnen, Workflows im Ribbon, „Neuer Workflow“', async () => {
         await openProject()
-        await sidebarTab('Work').click()
-        await byRole('button', 'Neuer Workflow', byRole('navigation', 'Ansichten')).click()
+        await openWorkflows()
+        await byRole('button', 'Neuer Workflow', find('main')).click()
         await expect(newDialog()).toBeVisible()
       })
 

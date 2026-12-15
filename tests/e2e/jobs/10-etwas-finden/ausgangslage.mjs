@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { sessionTitles } from '../../fixtures/fixtures.mjs'
 import { Key, byRole, exists, expect, keys, test } from '../../support/harness.mjs'
-import { project } from '../../support/shared.mjs'
+import { project, ribbonArea, sidebarTab } from '../../support/shared.mjs'
 import { attachStarted, restoreAgents, runInBackground } from '../../support/start-state.mjs'
 
 export { received } from '../../support/start-state.mjs'
@@ -21,8 +21,8 @@ const chatFolder = `.minimap/chats/${chatId}`
 /** Die beendete Session aus Nordlicht (`seedFixtures`), die eine Journey im Hintergrund laufen lässt. */
 export const sessionTitle = sessionTitles.finished
 
-// Die Suche und ihre Teile, wie der Nutzer sie sieht. Die Reiter „Dateien“ und „Sessions“ gibt es
-// auch in der Seitenleiste: Alles der Suche steht darum im Dialog.
+// Die Suche und ihre Teile, wie der Nutzer sie sieht. „Dateien“ und „Sessions“ heißen auch Bereiche
+// im Ribbon: Alles der Suche steht darum im Dialog.
 export const searchDialog = () => byRole('dialog', 'Suche')
 export const searchField = () => byRole('combobox', 'Suchen', searchDialog())
 export const searchTab = (name) => byRole('tab', name, searchDialog())
@@ -32,13 +32,11 @@ export const hit = (start) => byRole('option', start, searchDialog())
 export const selectedHit = (start) => searchDialog().getByRole('option', { name: start, selected: true }).first()
 /** Die Lupe in der Titelzeile. */
 export const searchButton = () => byRole('button', 'Suchen')
-/** Die Seitenleiste, am Reiter erkannt: „Dateien“ oder „Work“. */
-export const sidebarTab = (name) => byRole('tab', name)
 
 /**
  * Hängt die Hooks des Jobs an den umgebenden `describe` und gibt zurück, womit eine Journey ihre
  * Ausgangslage herstellt. `afterEach` schreibt `agents.json` zurück, löscht, was `make` und `seedChat`
- * anlegten, und stellt die Seitenleiste wieder auf „Dateien“ (der Reiter bleibt je Ordner im Profil).
+ * anlegten, und stellt die Seitenleiste wieder auf „Dateien“ (der Bereich im Ribbon bleibt je Ordner im Profil).
  */
 export function useStartState() {
   /** Pfade, die `afterEach` löscht: jeweils der oberste Ordner, den es vorher nicht gab. */
@@ -56,11 +54,7 @@ export function useStartState() {
       await keys(Key.Escape)
       await expect(searchDialog()).not.toBeAttached()
     }
-    const files = sidebarTab('Dateien')
-    if (await exists(files).catch(() => false)) {
-      await files.click()
-      await expect(files).toHaveAttribute('aria-selected', 'true')
-    }
+    if (await exists(ribbonArea('explorer')).catch(() => false)) await sidebarTab('explorer').click()
   })
 
   /** Merkt sich den obersten Teil von `path`, den es noch nicht gibt; `afterEach` löscht ihn. */

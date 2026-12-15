@@ -4,9 +4,9 @@
 import { copyFile, mkdir, readFile, readdir, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { byRole, exists, expect, test } from '../../support/harness.mjs'
+import { byRole, exists, expect, find, test } from '../../support/harness.mjs'
 import { host } from '../../support/driver.mjs'
-import { project } from '../../support/shared.mjs'
+import { project, ribbonArea, sidebarTab } from '../../support/shared.mjs'
 
 /** Der Ordner der Abläufe im Projekt. */
 const workflowFolder = join(project, '.minimap', 'workflows')
@@ -21,9 +21,6 @@ export const readRuns = async () => readFile(join(await host.paths.userData(), '
 
 const approvalFixture = fileURLToPath(new URL('../../../../fixtures/workflows/human-approval.bpmn', import.meta.url))
 
-/** Die Seitenleiste, am Reiter erkannt: „Dateien“ oder „Work“. */
-export const sidebarTab = (name) => byRole('tab', name)
-
 /** Hängt die Hooks des Jobs an den umgebenden `describe`. */
 export function useStartState() {
   test.beforeEach(async () => {
@@ -31,11 +28,7 @@ export function useStartState() {
   })
   test.afterEach(async () => {
     await rm(workflowFolder, { recursive: true, force: true })
-    const files = sidebarTab('Dateien')
-    if (await exists(files).catch(() => false)) {
-      await files.click()
-      await expect(files).toHaveAttribute('aria-selected', 'true')
-    }
+    if (await exists(ribbonArea('explorer')).catch(() => false)) await sidebarTab('explorer').click()
   })
 
   /** Legt den Ablauf „E2E Review“ (Start, Aufgabe „Review“ mit Bestätigung, Ende) von außen an. */
@@ -47,15 +40,17 @@ export function useStartState() {
   return { placeApproval }
 }
 
-/** Die Ansicht „Workflows“ über den Reiter „Work“ der Seitenleiste. */
+/**
+ * Die Seite „Workflows“ über den Bereich Workflows im Ribbon. `afterEach` stellt Dateien ein, darum ist
+ * Workflows vorher nicht gewählt, und der Klick zeigt die Seite.
+ */
 export async function openWorkflows() {
-  await sidebarTab('Work').click()
-  await byRole('button', 'Workflows', byRole('navigation', 'Ansichten')).click()
-  await expect(byRole('heading', 'Workflows')).toBeVisible()
+  await sidebarTab('workflows').click()
+  await expect(byRole('heading', 'Workflows', find('main'))).toBeVisible()
 }
 
-/** Die Zeichenfläche des Editors mit Palette, Diagramm und Inspektor. */
-export const canvas = () => byRole('region', 'Workflows')
+/** Die Zeichenfläche des Editors mit Palette, Diagramm und Inspektor; der Bereich der Seitenleiste heißt ebenso. */
+export const canvas = () => byRole('region', 'Workflows', find('main'))
 export const palette = () => byRole('complementary', 'Elemente', canvas())
 export const inspector = () => byRole('complementary', 'Inspektor', canvas())
 export const monitor = () => byRole('region', 'Laufmonitor')

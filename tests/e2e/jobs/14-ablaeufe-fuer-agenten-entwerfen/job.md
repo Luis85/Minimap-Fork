@@ -16,13 +16,13 @@ Was im Profil der App bleibt: das Journal der Läufe (`workflow-runs.json`). Ein
 
 Datei: `ablauf-entwerfen-und-durchspielen.e2e.mjs`
 
-- **Auslöser:** „Neuer Workflow“ in der Seitenleiste, Elemente aus der Palette anfügen, „Speichern“, dann „Simulieren“ mit „Schritt“ und „Überarbeiten“.
+- **Auslöser:** „Neuer Workflow“ auf der Seite Workflows, Elemente aus der Palette anfügen, „Speichern“, dann „Simulieren“ mit „Schritt“ und „Überarbeiten“.
 - **Ergebnis:** Der Ablauf liegt als BPMN unter `.minimap/workflows/`; die Simulation spielt ihn mit Testdaten durch und schreibt nichts in die Datei.
 - **Grenzen:** Dialog und Zeichenfläche im Fenster, IPC, Dateisystem.
 
 ### Journey: Der neue Ablauf liegt als BPMN im Projekt, und die Simulation lässt die Datei unverändert
 
-1. Umgebung Nordlicht öffnen, im Reiter „Work“ „Neuer Workflow“ → Dialog „Neuer Workflow“.
+1. Umgebung Nordlicht öffnen, Workflows im Ribbon, „Neuer Workflow“ → Dialog „Neuer Workflow“.
 2. Name „E2E-Revision“, „Entwurf anlegen“ → Überschrift „E2E-Revision“.
 3. „Start“ aus der Palette → „Element anfügen“ im Inspektor.
 4. Prompt anfügen, Abschluss „Bestätigung“ → Sequenzfluss Start → Prompt, Haken gesetzt.
@@ -45,7 +45,7 @@ Datei: `ablauf-freigeben-und-ausfuehren.e2e.mjs`
 
 ### Journey: Die veröffentlichte Fassung liegt im Projekt, und der Lauf schließt nach der Bestätigung im Monitor ab
 
-1. „E2E Review“ von außen anlegen, Umgebung Nordlicht öffnen, „Workflows“ → Karte „E2E Review“ als Entwurf.
+1. „E2E Review“ von außen anlegen, Umgebung Nordlicht öffnen, Workflows im Ribbon → Karte „E2E Review“ als Entwurf.
 2. Entwurf öffnen → Überschrift „E2E Review“.
 3. „Veröffentlichen“ → Dialog mit Zielfassung „v1“.
 4. Im Dialog „Veröffentlichen“ → „Lauf starten“, der Dialog ist zu.

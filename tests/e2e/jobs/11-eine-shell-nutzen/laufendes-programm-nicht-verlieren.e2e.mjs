@@ -11,7 +11,8 @@ import {
   project,
   switchFolder,
   switchToNewWindow,
-  withDialogs
+  withDialogs,
+  sidebarTab
 } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { useStartState, bufferText, newTerminal, other, otherName, shellInput } from './ausgangslage.mjs'
@@ -22,8 +23,8 @@ const closeQuestion = () => question('Fenster schließen? 1 Terminal wird geschl
 /** Umgebung Nordlicht öffnen, eine Shell starten und darin `warten`. */
 async function shellWithProgram(openProject) {
   await openProject()
-  // Im Reiter „Sessions“ hieße auch das Plus der Gruppe „Terminals“ so.
-  await byRole('tab', 'Dateien').click()
+  // Im Bereich Sessions hieße auch das Plus der Gruppe „Terminals“ so.
+  await sidebarTab('explorer').click()
   await newTerminal().click()
   await expect.poll(bufferText).toContain('fake$')
   await expect(shellInput()).toBeFocused()
@@ -132,7 +133,7 @@ nordlicht(({ openProject }) => {
         })
 
         await test.step('In Westlicht „Neues Terminal“, ohne Programm', async () => {
-          await byRole('tab', 'Dateien').click()
+          await sidebarTab('explorer').click()
           await newTerminal().click()
           await expect.poll(bufferText).toContain('fake$')
         })

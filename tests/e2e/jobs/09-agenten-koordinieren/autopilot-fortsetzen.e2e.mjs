@@ -8,7 +8,7 @@ import { join } from 'node:path'
 import { byRole, e2eRoot, expect, find, inPage, test, waitUntil } from '../../support/harness.mjs'
 import { publish, snapshot } from '../../support/inbox-fixture.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
-import { project } from '../../support/shared.mjs'
+import { backToGrid, project } from '../../support/shared.mjs'
 import { agentsFile, useStartState, chatRoot, openInbox } from './ausgangslage.mjs'
 
 const sessionId = '13a70caf-0000-4000-8000-000000000415'
@@ -95,8 +95,8 @@ nordlicht(({ openProject }) => {
         await expect.poll(runPhase, { timeout: 20_000 }).toBe('waiting')
       })
 
-      await test.step('„Alle Sessions“: Die Frage steht unter „Was dich braucht“', async () => {
-        await byRole('button', /^Alle Sessions/).click()
+      await test.step('„Zurück zu den Sessions“: Die Frage steht unter „Was dich braucht“', async () => {
+        await backToGrid()
         await expect(byRole('button', new RegExp(title), byRole('region', 'Was dich braucht'))).toBeVisible()
       })
 

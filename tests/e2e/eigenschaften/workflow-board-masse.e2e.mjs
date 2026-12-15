@@ -99,7 +99,8 @@ nordlicht(({ openProject }) => {
       await test.step('Umgebung Nordlicht öffnen, Board Alpha', async () => {
         await openProject()
         await showFeatures()
-        await find('button*=Alpha', byRole('region', 'Feature Backlog')).click()
+        // Der Bereich Feature Backlog der Seitenleiste heißt wie die Seite: die Seite im Hauptbereich.
+        await find('button*=Alpha', byRole('region', 'Feature Backlog', find('main'))).click()
         await expect(board()).toBeVisible()
       })
 
