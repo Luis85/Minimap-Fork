@@ -8,6 +8,7 @@ import { review } from './review'
 import { runbook } from './runbook'
 import { extraChanges } from './extra-changes'
 import { guide } from './guide'
+import { pointEvidence } from './point-evidence'
 import { board } from './board'
 import { ticket } from './ticket'
 import { dialogs } from './dialogs'
@@ -24,6 +25,7 @@ export const workflow = {
   runbook,
   extraChanges,
   guide,
+  pointEvidence,
   ...board,
   ...ticket,
   ...dialogs,

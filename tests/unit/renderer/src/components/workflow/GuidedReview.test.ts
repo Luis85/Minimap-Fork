@@ -144,3 +144,31 @@ it('nennt ohne Worktree die offenen Kriterien und bestätigt sie nicht', async (
   expect(w.get('.guided').text()).toContain('3 Kriterien offen')
   expect(w.find('.fulfil').exists()).toBe(false)
 })
+
+it('behält den abgelegten Beleg nach Abbruch der Rückgabe, ohne ein Urteil zu erzeugen', async () => {
+  const { w, api, click } = await show()
+  const replies = {
+    entries: [
+      {
+        pointId: 'criterion:0',
+        revision: 'a'.repeat(40) + ':h02',
+        target: 'point' as const,
+        anchorKey: 'Eins',
+        text: 'Beobachtung',
+        files: []
+      }
+    ]
+  }
+  api.answer(workflow.changePointEvidence, () => replies)
+  api.answer(workflow.pointEvidence, () => replies)
+  await w.get('.point-evidence textarea').setValue('Beobachtung')
+  await click('.save-evidence')
+  await click('.defer')
+  await click('.return-ticket')
+  await click('.cancel-decision')
+  await click('.guide-prev')
+  expect(w.get<HTMLTextAreaElement>('.point-evidence textarea').element.value).toBe('Beobachtung')
+  expect(w.get('.review-meta').text()).toContain('0 nachgewiesen')
+  expect(api.workflow.decide).not.toHaveBeenCalled()
+  expect(api.workflow.changePointEvidence).toHaveBeenCalledOnce()
+})
