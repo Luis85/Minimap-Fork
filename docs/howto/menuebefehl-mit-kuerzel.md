@@ -6,7 +6,7 @@ Beispiele: „Datei suchen“ (`file-search`, ans Fenster, ausgeführt in `src/r
 
 ## Tasten
 
-Eine Schreibweise: Accelerator von Electron, `Mod` ist Cmd unter macOS und Strg sonst (`'Mod+Shift+G'`). Unterscheiden sich die Systeme mehr, je System: `{ darwin: 'Command+O', other: 'Control+Shift+O' }`. Unter Windows und Linux Strg+Umschalt, wo Strg allein `claude` gehört (Kommentar oben in `src/shared/app-menu-commands.ts`); `menuLettersWithCtrlShift` gibt diese Buchstaben dem Terminal, ohne dass man etwas einträgt. `scope: 'app'` für Kürzel des App-Menüs. Tooltips nehmen das Kürzel aus `shortcutsFor(host).command(kennung)` in `src/renderer/src/menus/shortcuts.ts`.
+Eine Schreibweise: Accelerator von Electron, `Mod` ist Cmd unter macOS und Strg sonst (`'Mod+Shift+G'`). Unterscheiden sich die Systeme mehr, je System: `{ darwin: 'Command+O', other: 'Control+Shift+O' }`. Unter Windows und Linux Strg+Umschalt, wo Strg allein `claude` gehört (Kommentar oben in `src/shared/app-menu-commands.ts`); `menuLettersWithCtrlShift` gibt diese Buchstaben dem Terminal, ohne dass man etwas einträgt; ebenso `menuFunctionKeys` eine Funktionstaste ohne Zusatztaste (F1 für die Übersicht der Tastenkürzel), die xterm.js sonst als Escape-Folge an `claude` schickte. Strg+/ meiden: Das Terminal schickt dafür Strg+_, in Claude Code „Rückgängig“. `scope: 'app'` für Kürzel des App-Menüs. Tooltips nehmen das Kürzel aus `shortcutsFor(host).command(kennung)` in `src/renderer/src/menus/shortcuts.ts`.
 
 ## Weg ans Fenster (`window: true`), in dieser Reihenfolge
 
@@ -19,6 +19,10 @@ Für „Gehe zu“ (`menu: 'go'`) statt 1 und 3: `go('name', abschnitt, tasten)`
 ## Weg im Hauptprozess (ohne `window`)
 
 1. und 2. wie oben, ohne `window`. 3. Handler in der Tabelle `commands` in `src/main/menu/menu.ts`; sie ist vollständig getypt (`Required<Handlers<MainCommandId, MenuContext>>`), ein fehlender Handler scheitert beim Übersetzen. Ein Eintrag mit Häkchen oder Untermenü bekommt dazu seine Angaben in `extras` in `src/main/adapters/electron/menu-template.ts`.
+
+## Übersicht der Tastenkürzel
+
+Ein Befehl mit Taste braucht einen Platz in der Übersicht: Eintrag in `commandPlaces` in `src/shared/key-overview.ts` (Rezept [Kürzel in der Übersicht](kuerzel-in-der-uebersicht.md)); sonst scheitern Typprüfung oder Test.
 
 ## Tests
 

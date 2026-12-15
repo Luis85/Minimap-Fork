@@ -35,6 +35,7 @@ const WORKFLOW = ['jobs/07-', 'jobs/08-parallel-in-worktrees-arbeiten/tickets', 
 const FRAME = [J06]
 const GIT = [J13]
 const WORKFLOWS = ['jobs/14-']
+const KEY_OVERVIEW = ['jobs/15-']
 
 /**
  * Bereiche der Oberfläche → Anfänge der Spec-Pfade relativ zu tests/e2e/ (Job-Ordner, Use Cases,
@@ -91,6 +92,8 @@ export const AREAS = [
   [`${RENDERER}workflow/`, WORKFLOW],
   [`${COMPONENTS}workflow/`, WORKFLOW],
   [`${RENDERER}stores/workflow`, WORKFLOW],
+  [`${COMPONENTS}dialogs/KeyOverview`, KEY_OVERVIEW],
+  [`${RENDERER}menus/key-overview`, KEY_OVERVIEW],
   [`${RENDERER}frame/`, FRAME],
   [`${COMPONENTS}frame/`, FRAME],
   [`${RENDERER}stores/layout-memory`, FRAME],
