@@ -11,7 +11,7 @@ import type { FolderSession } from '../../../../shared/git/main-folder-sessions'
 import type { GitDiffTarget } from '../../../../shared/git/git-bar'
 import type { WorkingState } from '../../../../shared/git/working-changes'
 import { useMessages } from '../../composables/use-i18n'
-import { operationHeading } from '../../git-bar/conflict-rules'
+import { operationHeading, unresolved } from '../../git-bar/conflict-rules'
 import { changeGroups } from '../../git-bar/file-rows'
 import { stashOutcomeText } from '../../git-bar/stash-rows'
 import { useGitDiscardStore } from '../../stores/git-discard'
@@ -59,7 +59,9 @@ async function submitStash(message: string): Promise<void> {
 const groups = computed(() => changeGroups(props.state.changes))
 const operation = computed(() => checkout.checkout?.operation ?? null)
 const operationText = computed(() =>
-  operation.value ? operationHeading(operation.value, groups.value.conflicts.length) : undefined
+  operation.value
+    ? operationHeading(operation.value, unresolved(groups.value.conflicts.length, checkout.checkout?.conflicts))
+    : undefined
 )
 const busy = computed(() => !!actions.running)
 const changeCount = computed(() => (props.state.changes.length > 0 ? props.state.changes.length : undefined))

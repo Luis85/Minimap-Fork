@@ -137,6 +137,9 @@ describe('GitChanges (git-integration/05)', () => {
     expect(wrapper.get('.operation').text()).toBe('Merge läuft – 1 Konflikt')
 
     const clean = mountChanges({ ...state, changes: [] })
+    useGitCheckoutStore().checkout = { changes: 0, conflicts: 1, ahead: 0, behind: 0, operation: 'merge' }
+    await flushPromises()
+    expect(clean.wrapper.get('.operation').text()).toBe('Merge läuft – 1 Konflikt')
     useGitCheckoutStore().checkout = { changes: 0, conflicts: 0, ahead: 0, behind: 0, operation: 'rebase' }
     await flushPromises()
     expect(clean.wrapper.get('.operation').text()).toBe('Rebase läuft – Konflikte gelöst')
