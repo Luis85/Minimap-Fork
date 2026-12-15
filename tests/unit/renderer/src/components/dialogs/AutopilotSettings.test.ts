@@ -113,3 +113,17 @@ describe('Reiter „Einstellungen“ im Dialog „Autopilot“', () => {
     expect(lastChange(wrapper)).toEqual(draftOf(DEFAULT_AUTOPILOT))
   })
 })
+
+it('wechselt zum Gemini-Turn mit angebotenem Modell und ohne Claude-Berechtigungsmodus', async () => {
+  const wrapper = await mountSettings({ ...draftOf(DEFAULT_AUTOPILOT), model: 'opus' })
+  await wrapper.get('select.provider').setValue('gemini')
+  const draft = lastChange(wrapper)!
+  expect(draft.provider).toBe('gemini')
+  expect(draft.model).toBeUndefined()
+  await wrapper.setProps({ draft })
+  await flushPromises()
+  expect(wrapper.find('select.permission-mode').exists()).toBe(false)
+  await wrapper.get('select.model').setValue('gemini-test-dynamic')
+  expect(lastChange(wrapper)?.model).toBe('gemini-test-dynamic')
+  wrapper.unmount()
+})

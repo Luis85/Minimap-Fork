@@ -234,8 +234,14 @@ export async function seedBuiltinTemplates(
   templates: readonly SessionTemplate[]
 ): Promise<SeedEntry[]> {
   const done: SeedEntry[] = []
-  for (const { id, name, description, entries, defaults, target, prompt } of templates) {
-    const result = await writeTemplate(files, store, id, { name, description, entries, defaults, target, prompt }, null)
+  for (const { id, name, description, entries, defaults, target, provider, model, prompt } of templates) {
+    const result = await writeTemplate(
+      files,
+      store,
+      id,
+      { name, description, entries, defaults, target, provider, model, prompt },
+      null
+    )
     if (result.kind === 'saved') done.push({ id, action: 'create' })
     else if (result.kind === 'refused') done.push({ id, action: 'skip', reason: 'refused' })
     else if (result.kind === 'failed')

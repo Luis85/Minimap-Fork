@@ -113,14 +113,14 @@ function quickBackground() {
  * Ordner, Worktree und Modell wählt man dort.
  */
 function continueWithTemplate(choice: TemplateChoice): void {
-  const { id, agent } = choice.template
+  const { id, agent, provider, model } = choice.template
   settings.set(
     'recentSessionTemplates',
     [id, ...settings.values.recentSessionTemplates.filter((item) => item !== id)].slice(0, 3)
   )
   const prompt = workflowTemplates.promptOf(choice, { kind: 'session' })
-  if (!agent) return openDialog(prompt)
-  newSessions.openDialog({ name: '', prompt, worktree: props.worktree, ...templatePreset(agent) })
+  if (!agent && !provider && !model) return openDialog(prompt)
+  newSessions.openDialog({ name: '', prompt, worktree: props.worktree, ...templatePreset(choice.template) })
 }
 
 onMounted(() => {

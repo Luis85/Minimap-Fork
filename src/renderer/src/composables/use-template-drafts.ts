@@ -37,6 +37,8 @@ import {
   renamed,
   seedCounts,
   shadowKind,
+  withModel,
+  withProvider,
   withTarget
 } from '../workflow/template-tab'
 
@@ -170,6 +172,14 @@ export function useTemplateDrafts(focusName: () => void) {
 
   function setOrigin(value: string): void {
     if (draft.value) edit({ ...draft.value, origin: originOf(value) })
+  }
+
+  function setProvider(value: string): void {
+    if (draft.value) edit(withProvider(draft.value, value))
+  }
+
+  function setModel(value: string): void {
+    if (draft.value) edit(withModel(draft.value, value))
   }
 
   /** Je Einstieg eine Zeile: angeboten?, was dort Standard ist, und ob „Zum Standard machen“ geht. */
@@ -411,6 +421,8 @@ export function useTemplateDrafts(focusName: () => void) {
     setName,
     setTarget,
     setOrigin,
+    setProvider,
+    setModel,
     entryRows,
     filePath,
     quietNotes,

@@ -125,8 +125,9 @@ export function createStopFromWindow(question: Pick<StopQuestions, 'askStop'>) {
     }
     try {
       const fresh = deps.platform.id === 'win32'
+      const isDirect = deps.terminals.isDirectTerminal?.(sessionId) ?? false
       const result =
-        fresh && deps.terminals.hasTerminalWork(sessionId)
+        isDirect || (fresh && deps.terminals.hasTerminalWork(sessionId))
           ? await stopWithTerminal(request)
           : await stopListed(request, fresh)
       return result.ok ? result : failed(result.failure)

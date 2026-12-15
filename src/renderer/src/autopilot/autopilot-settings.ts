@@ -41,6 +41,7 @@ function normalized(draft: AutopilotDraft): string {
   const { scope, templates, model, effort, permissionMode, trigger, concurrency } = draft
   return JSON.stringify({
     trigger,
+    provider: draft.provider,
     concurrency,
     scope:
       scope.kind === 'all' ? scope : { ...scope, features: [...scope.features].sort(), epics: [...scope.epics].sort() },
@@ -253,7 +254,7 @@ export type TemplateRefusal = TargetRefusal | 'agent'
  * nichts, und nichts wird abgelehnt.
  */
 export function draftTemplateRefusals(
-  draft: Pick<AutopilotDraft, 'templates' | 'trigger' | 'model' | 'effort'>,
+  draft: Pick<AutopilotDraft, 'templates' | 'trigger' | 'model' | 'effort' | 'provider'>,
   workflow: WorkflowConfig,
   templatesOf: (entry: AutopilotEntry) => EntryTemplates
 ): Partial<Record<AutopilotEntry, TemplateRefusal>> {

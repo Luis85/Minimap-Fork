@@ -18,8 +18,3 @@ small,
   color: var(--muted);
   font-size: var(--text-s);
 }
-code {
-  display: block;
-  user-select: text;
-  padding: 6px 0;
-}

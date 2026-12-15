@@ -224,7 +224,12 @@ describe('SetupDialog', () => {
       await flushPromises()
       await mounted.wrapper.get('form').trigger('submit')
       await flushPromises()
-      expect(start).toHaveBeenCalledWith({ prompt: 'Prüfe alles', name: 'Einrichtung', ticket: '/o/.scratch/01.md' })
+      expect(start).toHaveBeenCalledWith({
+        prompt: 'Prüfe alles',
+        name: 'Einrichtung',
+        ticket: '/o/.scratch/01.md',
+        providerId: 'claude'
+      })
       expect(mounted.wrapper.emitted('close')).toHaveLength(1)
       expect(notice).toHaveBeenCalledWith(de.setup.dialog.done(1))
       mounted.wrapper.unmount()
@@ -337,5 +342,30 @@ describe('SetupDialog', () => {
     await flushPromises()
     expect(api.setup.run).toHaveBeenCalledWith({ root: '.scratch', language: 'en' })
     wrapper.unmount()
+  })
+
+  it('bietet für die Einrichtungs-Session die Anbieter-Auswahl an und reicht providerId weiter', async () => {
+    const mounted = mountWithApp(SetupDialog, {
+      props: { environmentName: 'Ostlicht' },
+      attach: true,
+      api: {
+        setup: {
+          plan: () => Promise.resolve(ready()),
+          run: () => Promise.resolve({ kind: 'done', created: ['AGENTS.md'], initPrompt: 'Prüfe alles' } as SetupResult)
+        }
+      }
+    })
+    const start = vi.spyOn(useWorkflowBoardStore(mounted.pinia), 'startSetupSession').mockResolvedValue()
+    await flushPromises()
+    await mounted.wrapper.get('button[data-provider="gemini"]').trigger('click')
+    await mounted.wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(start).toHaveBeenCalledWith({
+      prompt: 'Prüfe alles',
+      name: 'Einrichtung',
+      ticket: undefined,
+      providerId: 'gemini'
+    })
+    mounted.wrapper.unmount()
   })
 })

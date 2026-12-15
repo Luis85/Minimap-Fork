@@ -4,7 +4,9 @@ for (const provider of ['claude', 'codex']) {
     await page.goto('/?view=mixed&tree=1')
     await page.locator('#ribbon-settings').click()
     const settings = page.locator('#settings-providers')
-    await settings.locator('select').first().selectOption({ label: 'Codex · Chat' })
+    await settings
+      .getByRole('combobox', { name: 'Für alle Ordner', exact: true })
+      .selectOption({ label: 'Codex · Chat' })
     await settings.locator('button.save').click()
     await expect(settings.locator('.saved')).toBeVisible()
     await page.locator('.history-back').click()

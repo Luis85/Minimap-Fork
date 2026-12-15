@@ -5,6 +5,7 @@
  * Das Lesen aus Agent SDK, Transkripten und Abfrage steht in
  * `src/main/sessions/session-list.ts`, der Zwischenspeicher in `session-inventory.ts`.
  */
+import type { AgentProviderId } from '../agent-provider'
 import type { AbsolutePath, SessionId } from '../brands'
 import { inEnvironment } from '../git/worktrees'
 import type { PathPlatform } from '../path-containment'
@@ -26,6 +27,7 @@ import { subagentStatus } from './subagent-status'
  */
 interface ListedSession {
   sessionId: SessionId
+  providerId?: AgentProviderId | undefined
   cwd: AbsolutePath
   summary: string
   lastModified: number

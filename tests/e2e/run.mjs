@@ -7,8 +7,9 @@ import { fileURLToPath } from 'node:url'
 import { installFakeClaude } from '../fake-claude/install.mjs'
 import { seedFixtures } from './fixtures/fixtures.mjs'
 import { emptyLoginHome } from '../../scripts/lib/login-home.mjs'
-import { KERN, e2eFiles, fileFilters, reportName, stageSpecs } from '../../scripts/lib/e2e-plan.mjs'
+import { KERN, e2eFiles, fileFilters, reportName, stageSpecs, timedShard } from '../../scripts/lib/e2e-plan.mjs'
 import { affectedSpecs } from '../../scripts/lib/e2e-affected.mjs'
+import { timedSpecs } from './timed-specs.mjs'
 
 const screenshots = process.argv.includes('--screenshots')
 // `--real-only`: nur die zweite Stufe, etwa beim Arbeiten an ihr.
@@ -19,8 +20,10 @@ const only = process.argv.find((arg) => arg.startsWith('--stage='))?.slice('--st
 const skipped = (
   process.argv.find((arg) => arg.startsWith('--skip-stage='))?.slice('--skip-stage='.length) ?? ''
 ).split(',')
-// `--shard=<i>/<n>`: nur der i-te von n Teilen der Fälle (Playwright `--shard`), damit die CI die
-// Stufe auf parallele Jobs verteilt und keiner das Joblimit erreicht. Nur mit einer Stufe.
+// `--shard=<i>/<n>`: nur der i-te von n Teilen, damit die CI die Stufe auf parallele Jobs verteilt und keiner das
+// Joblimit erreicht. Nur mit einer Stufe. Die erste Stufe (`--stage=fake` oder `--screenshots`) teilt nach den Zeiten
+// in tests/e2e/timings.json wie parallel.mjs (technik/228), die übrigen und ein Lauf ohne Messung nach Fällen
+// (Playwright `--shard`).
 const shard = process.argv.find((arg) => arg.startsWith('--shard='))?.slice('--shard='.length)
 const shardParts = shard?.match(/^(\d+)\/(\d+)$/)
 if (shard !== undefined) {
@@ -93,7 +96,24 @@ function affectedFilters(argv) {
 const affected = affectedFilters(process.argv)
 // `--list` mit `--affected`: nur nennen, nicht fahren.
 if (affected && process.argv.includes('--list')) process.exit(0)
-const files = affected ? affected.filters : e2eFiles(process.argv)
+
+/** Die Dateien des Teils nach Zeit (`--shard` der ersten Stufe ohne eigene Auswahl), sonst `undefined`. */
+async function timedShardFiles() {
+  if (!shardParts || !(only === 'fake' || screenshots) || affected || e2eFiles(process.argv)) return undefined
+  const timed = await timedSpecs()
+  const chosen = timed && timedShard(timed.specs, timed.timings, Number(shardParts[1]), Number(shardParts[2]))
+  if (!chosen) return undefined
+  if (!chosen.length) {
+    console.log(`--shard=${shard}: Weniger Spec-Dateien als Teile, dieser Teil bleibt leer.`)
+    process.exit(0)
+  }
+  console.log(`Teil ${shard} nach Zeit (tests/e2e/timings.json): ${chosen.join(', ')}`)
+  return chosen
+}
+const timedFiles = await timedShardFiles()
+const files = affected ? affected.filters : timedFiles ? fileFilters(timedFiles) : e2eFiles(process.argv)
+// Ein Teil nach Zeit hat seine Dateien schon; Playwright teilt dann nicht noch einmal.
+const playwrightShard = timedFiles ? undefined : shard
 const firstStageOnly = files !== undefined || affected !== undefined
 
 const artifacts = resolve(import.meta.dirname, '../../artifacts/e2e')
@@ -154,11 +174,14 @@ if (process.platform === 'linux') {
  */
 const minimumPassed = { fake: 134, real: 25, sprache: 1, englisch: 1 }
 /**
- * Mit MINIMAP_E2E_GREP läuft absichtlich nur ein Teil; dann genügt ein bestandener Fall.
- * Ein Teil von `--shard` trägt seinen Anteil an der Mindestzahl.
+ * Mit MINIMAP_E2E_GREP oder einer Auswahl von Dateien läuft absichtlich nur ein Teil; dann genügt ein bestandener
+ * Fall. Ein Teil von `--shard` trägt seinen Anteil an der Mindestzahl, auch nach Zeit (am 15. Dezember 2026 hatten
+ * die drei Teile 100, 83 und 66 Fälle bei 26 verlangten).
  */
 const minimumFor = (stage) =>
-  process.env.MINIMAP_E2E_GREP || files ? 1 : Math.max(1, Math.floor((minimumPassed[stage] ?? 1) / shardCount))
+  process.env.MINIMAP_E2E_GREP || (files && !timedFiles)
+    ? 1
+    : Math.max(1, Math.floor((minimumPassed[stage] ?? 1) / shardCount))
 
 /** Startet Playwright für eine Stufe in einem eigenen, temporären Testprofil. */
 async function runStage(stage, prepare) {
@@ -183,7 +206,7 @@ async function runStage(stage, prepare) {
       'test',
       '--config',
       config,
-      ...(shard ? ['--shard', shard] : []),
+      ...(playwrightShard ? ['--shard', playwrightShard] : []),
       ...(stage === 'fake' ? (files ?? []) : [])
     ]
     const [file, ...args] = display ? [...display, ...command] : command

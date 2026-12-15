@@ -10,8 +10,8 @@ import { mkdir, mkdtemp, readFile } from 'node:fs/promises'
 import { availableParallelism, freemem } from 'node:os'
 import { join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
-import { MAX_REPEATS, e2eChunks, e2eJobs, e2eParts, failedTests, stageSpecs } from '../../scripts/lib/e2e-plan.mjs'
-import { parseTimings } from '../../scripts/lib/e2e-timings.mjs'
+import { MAX_REPEATS, e2eChunks, e2eJobs, e2eParts, failedTests } from '../../scripts/lib/e2e-plan.mjs'
+import { timedSpecs } from './timed-specs.mjs'
 
 const requested = process.argv.find((arg) => arg.startsWith('--jobs='))?.slice('--jobs='.length)
 const jobs = e2eJobs(requested, { cores: availableParallelism(), freeBytes: freemem() })
@@ -38,13 +38,8 @@ async function runPart(label, args, env) {
  * ersten Stufe, die keine Dateiliste kennt.
  */
 async function timedChunks() {
-  if (process.env.MINIMAP_E2E_INBOX_BENCH === '1') return undefined
-  const specs = stageSpecs(import.meta.dirname)
-  const timings = await readFile(join(import.meta.dirname, 'timings.json'), 'utf8').then(
-    (text) => parseTimings(JSON.parse(text)),
-    () => ({})
-  )
-  return e2eChunks(specs, timings, jobs)
+  const timed = await timedSpecs()
+  return timed && e2eChunks(timed.specs, timed.timings, jobs)
 }
 
 const chunks = await timedChunks()
