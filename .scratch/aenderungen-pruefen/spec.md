@@ -42,6 +42,7 @@ Seite-an-Seite-Ansicht, Syntaxhervorhebung über die der Vorschau hinaus, Diff z
 
 ## Verwandt
 
+- [Nutzerforschung zur Abnahme](../verified-delivery/research/nutzerabnahme/bericht.md): Die persönliche Sichtung kann mitten in der Prüfung enden. Der Clickdummy erprobt den Wiedereinstieg bei ungelesenen und erneut geänderten Dateien sowie eine zweite Sortierung nach Anforderungen. Der vollständige Diff bleibt zugänglich.
 - [Verified Delivery](../verified-delivery/spec.md): Abnahme, Belege, Zurückgeben.
 - [Worktree Management](../worktree-management/spec.md): Worktree-Ansicht (16), ADR 0016.
 - [Dateien](../dateien/spec.md): Vorschau im Feld.

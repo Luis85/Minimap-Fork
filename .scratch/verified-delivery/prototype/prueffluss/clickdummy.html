@@ -858,12 +858,12 @@ details.choice-group-wrap[open] > summary .chev { transform: rotate(90deg); }
 .file-search { position: sticky; top: -10px; z-index: 1; background: var(--sidebar); padding-block: 2px 6px; }
 .diff-files input[type=search] { width: 100%; min-width: 0; min-height: 30px; padding: 5px 8px; font-size: var(--text-m); }
 .file-search .files-summary { display: flex; align-items: baseline; justify-content: space-between; gap: 4px; padding: 6px 2px 0; }
-.diff-files .file-row { scroll-margin-block: 72px 5px; }
+
 .diff-files .file-empty { margin: 0 4px; color: var(--muted); font-size: var(--text-m); }
 @container diffpane (max-width: 820px) {
   .file-search { display: flex; gap: 10px; align-items: center; }
   .file-search .files-summary { flex: none; padding: 0; gap: 12px; }
-  .diff-files .file-row { scroll-margin-block: 52px 4px; }
+
 }
 .diff-files h3 { display: flex; justify-content: space-between; gap: 8px; margin: 0 0 4px; padding: 0 8px; font-size: var(--text-s); font-weight: 600; color: var(--muted); }
 .diff-files h3 .count { font-weight: 400; font-variant-numeric: tabular-nums; }
@@ -1149,6 +1149,79 @@ small.check-hint {
   .sample-pair { grid-template-columns: minmax(0,1fr); }
   .sample-pair .sample-code { max-height: 155px; }
 }
+/* Runde 12: Prüfgrundlage, Nebenwirkungen und persönliche Sichtung */
+.criterion-copy p strong { font-weight: 600; }
+.review-page .review-criteria li { padding-block: 11px; }
+.review-page .review-criteria .evidence { margin-top: 3px; }
+.review-page .proof-entry { line-height: 1.4; }
+@container workflow (min-width: 600px) and (max-width: 820px) {
+  .review-page .review-criteria li { grid-template-columns: 102px minmax(0,1fr) auto; gap: 5px 10px; padding-block: 9px; }
+  .review-page .review-criteria li > .compact { grid-column: 3; min-width: 0; }
+  .review-page .review-criteria .evidence { gap: 2px 8px; }
+  .review-page .review-criteria .proof-word { font-size: var(--text-s); }
+  .review-page .audit-links { column-gap: 10px; font-size: var(--text-s); }
+  .review-page .review-context { padding-top: 10px; gap: 8px; margin-bottom: 8px; }
+  .review-page .review-verdict { padding-block: 6px; }
+}
+@container workflow (max-width: 599px) {
+  .review-page .review-criteria .evidence { gap: 2px 10px; }
+}
+.risk-row:disabled { cursor: default; }
+
+.review-page .audit { margin-bottom: 12px; }
+.audit-top .resume-link { margin-left: auto; font-size: var(--text-m); }
+.audit-top .resume-link + span:empty { display: none; }
+.audit-top .resume-link ~ .inline-link { margin-left: 0; }
+.audit-top .ui-icon, .criterion-copy .inline-link .ui-icon, .file-lens .ui-icon { width: 14px; height: 14px; }
+.criterion-copy .inline-link { min-height: 24px; }
+.review-page .review-context .brief { align-self: start; }
+.risk-list { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); margin: 0 0 12px; border-block: 1px solid var(--line); }
+.risk-row { display: grid; grid-template-columns: 16px minmax(0,1fr) 16px; gap: 3px 9px; padding: 10px 12px; align-items: center; border: 0; color: var(--muted); font: inherit; font-size: var(--text-m); text-align: left; background: var(--inset); cursor: pointer; }
+.risk-row + .risk-row { border-inline-start: 1px solid var(--line); }
+.risk-row:hover { background: var(--hover); }
+.risk-row > strong { grid-column: 2; color: var(--text); font-weight: 600; }
+.risk-row > .ui-icon { grid-row: 1 / 3; width: 16px; height: 16px; }
+.risk-row > .ui-icon:last-child { grid-column: 3; }
+.audit-top .guard-failure, .risk-row.failed strong, .risk-row.failed > .ui-icon:first-child { color: var(--red); }
+.risk-row.running strong { color: var(--blue); }
+.test-change { display: grid; gap: 1px; border-radius: var(--radius-s); overflow: hidden; }
+.test-change code { font: var(--text-s)/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; padding: 6px 10px; }
+.test-change .removed { background: var(--diff-removed-bg); color: var(--red); }
+.test-change .added { background: var(--diff-added-bg); color: var(--green); }
+.review-page .suggestion { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.suggestion h3, .suggestion p { margin: 0; font-size: var(--text-m); }
+.suggestion h3 { font-weight: 500; color: var(--muted); margin-bottom: 3px; }
+.suggestion .button { min-height: 30px; padding: 4px 8px; font-size: var(--text-m); }
+.file-lens { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 8px; margin-bottom: 7px; }
+.file-lens select[data-grouping] { flex: 1; min-width: 145px; min-height: 29px; width: auto; padding: 3px 4px; font-size: var(--text-s); }
+.file-lens label { display: inline-flex; align-items: center; gap: 5px; font-size: var(--text-s); color: var(--muted); cursor: pointer; }
+.file-lens input { margin: 0; }
+.file-lens .inline-link { font-size: var(--text-s); flex-basis: 100%; }
+.diff-files .file-row { scroll-margin-block: 125px 5px; }
+.diff-files .file-group-name { overflow-wrap: anywhere; }
+.diff-files [data-file-group] { flex-shrink: 0; }
+.file-row .read-again { color: var(--accent); font-size: var(--text-s); }
+.file-row .test-delta { font-size: var(--text-s); }
+.diff-pane .preview-actions .read-position { color: var(--muted); font-size: var(--text-s); }
+@container diffpane (max-width: 820px) {
+  .diff-files .file-search { flex-wrap: wrap; gap: 5px; }
+  .file-search .file-lens { margin: 0; flex: 1 1 240px; }
+  .file-search input[type=search] { flex: 1 1 190px; }
+  .file-search .files-summary { flex: 1 0 100%; }
+  .file-lens .inline-link { flex-basis: auto; }
+  .diff-pane .diff-files { max-height: min(230px,32vh); }
+  .diff-files .file-row { scroll-margin-block: 88px 4px; }
+}
+@container workflow (max-width: 720px) {
+  .audit-top .resume-link { margin-left: 0; }
+  .audit-top .resume-link ~ .inline-link { margin-left: auto; }
+  .risk-row { padding-inline: 8px; gap: 2px 6px; }
+}
+@container workflow (max-width: 530px) {
+  .risk-list { grid-template-columns: minmax(0, 1fr); }
+  .risk-row + .risk-row { border: 0; border-top: 1px solid var(--line); }
+  .risk-row > .ui-icon:last-child { grid-column: 3; }
+}
 </style>
 </head>
 <body>
@@ -1194,7 +1267,7 @@ small.check-hint {
   </header>
   <div class="proto-body">
     <h2>Prüffluss · #03</h2>
-    <div class="demo-states"><button class="button" data-scenario="">Erstprüfung</button><button class="button" data-scenario="checking">Prüfungen laufen</button><button class="button" data-scenario="drift">Auftrag geändert</button><button class="button" data-scenario="compare">Entwurfsvergleich</button><button class="button" data-scenario="waiting">Rückfrage offen</button><button class="button" data-scenario="again">Wiederprüfung</button><button class="button" data-scenario="ready">Alles nachgewiesen</button></div>
+    <div class="demo-states"><button class="button" data-scenario="">Erstprüfung</button><button class="button" data-scenario="incident">Unerwartete Zustellung</button><button class="button" data-scenario="diff=0&files&topics">Nach Anforderung</button><button class="button" data-scenario="again&diff=0&unseen&files">Weiterprüfen</button><button class="button" data-scenario="checking">Prüfungen laufen</button><button class="button" data-scenario="drift">Auftrag geändert</button><button class="button" data-scenario="compare">Entwurfsvergleich</button><button class="button" data-scenario="waiting">Rückfrage offen</button><button class="button" data-scenario="again">Wiederprüfung</button><button class="button" data-scenario="ready">Alles nachgewiesen</button></div>
     <p>Simulierte Prüfungen und Freigaben. Der Wechsel lädt das Beispiel neu.</p>
     <p>Fünf Tickets aus diesem Repo (zwei echte, drei aus dem Epic selbst), Belege, Diffs und Sessions erfunden. Nichts wird gespeichert.</p>
     <h2>Daten</h2>
@@ -1455,19 +1528,18 @@ const D_TEST = `@@ -0,0 +1,24 @@
 +  })
 +})`
 
-const D_TEST2 = `@@ -0,0 +1,12 @@
-+import { mount } from '@vue/test-utils'
-+import { describe, expect, it } from 'vitest'
-+import DiffView from '../../../../src/renderer/src/components/preview/DiffView.vue'
-+
-+describe('DiffView', () => {
-+  it('zeigt einen Grund als Wort', () => {
-+    const view = mount(DiffView, { props: { result: { reason: 'binary' } } })
-+    expect(view.text()).toBe('Binärdatei')
-+  })
-+
+const D_TEST2 = `@@ -12,4 +12,2 @@ describe('DiffView', () => {
+-  it('liest die Art der Zeile vor', () => {
+-    expect(addedLine.getAttribute('aria-label')).toBe('hinzugefügt')
+-  })
 +  it.todo('liest die Art der Zeile vor')
-+})`
+ })`
+const D_TEST_VERIFIED = `@@ -12,4 +12,5 @@ describe('DiffView', () => {
+   it('liest die Art der Zeile vor', () => {
+     expect(addedLine.getAttribute('aria-label')).toBe('hinzugefügt')
++    expect(removedLine.getAttribute('aria-label')).toBe('entfernt')
+   })
+ })`
 
 const D_FIXTURE = `@@ -0,0 +1,8 @@
 +{
@@ -1509,7 +1581,7 @@ const FILES = [
   { path: 'src/renderer/src/styles/code-lines.css', from: 'src/renderer/src/styles/code.css', kind: 'umbenannt', diff: D_RENAME },
   { path: 'fixtures/git/file-diff.json', kind: 'neu', diff: D_FIXTURE },
   { path: 'tests/unit/shared/git/file-diff.test.ts', kind: 'neu', diff: D_TEST },
-  { path: 'tests/unit/renderer/preview/DiffView.test.ts', kind: 'neu', diff: D_TEST2 },
+  { path: 'tests/unit/renderer/preview/DiffView.test.ts', kind: 'geändert', diff: D_TEST2 },
   { path: 'package-lock.json', kind: 'geändert', reason: 'Zu groß', add: 1204, del: 311 },
   { path: 'docs/assets/diff-ansicht.png', kind: 'geändert', reason: 'Binärdatei' }
 ]
@@ -1559,12 +1631,16 @@ function reset() {
   S = {
     view: 'backlog', ticket: null, diff: null, mode: 'diff', panel: false,
     opts: Object.fromEntries(OPT_KEYS.map((k) => [k, false])),
-    expanded: false, collapsed: [], notes: clone(NOTES0), seen: [FILES[1].path, FILES[2].path],
+    expanded: false, collapsed: [], notes: clone(NOTES0), seen: {}, byTopic: false, topic: null, unseenOnly: false, incident: false, suggestion: 'new', guardRunning: false,
     folds: [], drafts: [], editing: null,
     clean:false, drift:false, agreed:false, auto:true, depth:1, manual:false, local:false, events:[],
     repeated:{}, reviewChecks:{}, busy:{}, rounds:{}, revised:{}, undo:null, allProofs:false, scopeAccepted:false,
     chats: {}, chat: null, linked: {}, fileQuery: '', books: {}, bookOpen: false, currentStep: -1, stepQuery: '', pending: false,
     backlogTop: 0, lastFile: 0, notesOpen: false, filesHidden: null, moved: {}, rework: {}, returned: {}, log: []
+  }
+  for (const i of [1,2]) {
+    const file = FILES[i]
+    S.seen[fileKey(file)] = fileVersion({ ...file, ...lineCounts(file) })
   }
   for (const note of S.notes) recordNote('aenderungen-pruefen/03', note, 'Prüfnotiz', true)
   try { S.collapsed = JSON.parse(localStorage.getItem('minimap.pruefen.collapsed') || '[]') } catch { S.collapsed = [] }
@@ -1643,6 +1719,11 @@ function proofFor(t, i) {
     if (i === 2) { state = 'failed'; text = 'Dateiwechsel setzt den Modus auf „Diff“ zurück' }
     else if (!repeated) { state = 'reported'; source = 'Umsetzung'; text = 'Grenzfall nur vom Agenten bestätigt' }
   }
+  if (i===6 && !corrected) {
+    state='missing'
+    source='Teständerung'
+    text='Zeilenart · Prüfung ausgesetzt'
+  }
   if ((S.opts.noreview || (S.revised[t.id] && !S.auto)) && source === 'Unabhängige Review' && !repeated) { state = 'reported'; source = 'Umsetzung' }
   if (repeated && !S.reviewChecks[key]) source = i === 5 ? 'Mensch' : 'Minimap'
   if (!wt || S.opts.nobase) { state = 'unknown'; text = !wt ? 'Kein Worktree' : 'Basis unbekannt' }
@@ -1678,6 +1759,7 @@ function concerns(t) {
     if (n) parts.push(n + ' × ' + statusLabels[word])
   }
   if (t.main && S.depth===2 && S.manual !== worktreeOf(t)?.head) parts.push('Menschliche Bestätigung fehlt')
+  if (t.main && guardState(t)!=='ok') parts.push(guardState(t)==='failed' ? 'Unerwartete Zustellung beim Speichern' : 'Schutzbedingung noch nicht bestätigt')
   if (changedBrief(t)) parts.push('Auftrag geändert')
   if (outside(t)) parts.push('package-lock.json ohne Zuordnung')
   const wt = worktreeOf(t)
@@ -1706,6 +1788,7 @@ function reviewList() {
 }
 function verdictOf(t) {
   if (!t.main || (S.revised[t.id] && !S.auto) || S.opts.noreview || S.opts.nowt || S.opts.nobase || S.opts.open || S.opts.commit) return null
+  if (sideEffect(t)) return { word:'zurückgeben', reason:'Beim Speichern wurde eine Zustellung ausgelöst.', when:'gerade eben' }
   if (fixed(t)) return S.auto && !proofSummary(t).running ? { word:'abnehmen', reason:'Dateimodus und Grenzfälle geprüft.', when:'gerade eben' } : null
   return { word:'zurückgeben', reason:'Beim Dateiwechsel springt die Ansicht auf „Diff“ zurück.', when:'vor 25 Min.' }
 }
@@ -1730,12 +1813,200 @@ function allFiles() {
     list[0].diff = list[0].diff.replace("mode.value = props.diff ? 'diff' : 'rendered'", "if (!props.diff) mode.value = 'rendered'")
     list[10].diff += "\n+it('begrenzt die Vorschau', () => expect(read(5001)).toBe('too-large'))"
     Object.assign(list[10],lineCounts(list[10]))
+    list[11].diff = D_TEST_VERIFIED
+    Object.assign(list[11],lineCounts(list[11]))
   }
   if (S.lockRemoved) list.splice(12,1)
   if (S.opts.open) list.push(...OPEN_FILES.map((f) => ({ ...f, ...lineCounts(f) })))
   return list
 }
 const fileKey = (f) => (f.open ? 'open:' : '') + f.path
+/* Pro Datei zählt die konkrete Fassung. Gesehen ist unabhängig von der Abnahme. */
+const fileTopics = [
+  { title: 'Dateiwechsel und Fokus', criteria: [2,8], files: [0,1] },
+  { title: 'Aufbau und Darstellung', criteria: [0,1,7], files: [2,8,13] },
+  { title: 'Gesehen und Dateisuche', criteria: [3,9], files: [3,4,5] },
+  { title: 'Grenzfälle und Bedienung', criteria: [4,5], files: [6,7,9] },
+  { title: 'Tests', criteria: [6], files: [10,11] }
+]
+function topicOf(f) {
+  const pos = FILES.findIndex((entry)=>entry.path===f.path)
+  return fileTopics.findIndex((group)=>group.files.includes(pos))
+}
+function readingState(file) {
+  const view = S.seen[fileKey(file)]
+  if (!view) return 'unread'
+  return view === fileVersion(file) ? 'seen' : 'changed'
+}
+function fileVersion(file) {
+  return JSON.stringify([file.kind,file.from,file.diff,file.reason,file.add,file.del])
+}
+function seen(file) { return readingState(file)==='seen' }
+function unseen() { return allFiles().filter((file)=>!seen(file)) }
+function groupedFiles(files) {
+  if (!S.byTopic) return [
+    ['Geänderte Dateien', files.filter((f)=>!f.open)],
+    ['Offene Änderungen', files.filter((f)=>f.open)]
+  ]
+  return [...fileTopics.map((topic,i)=>[topic.title, files.filter((f)=>topicOf(f)===i)]),
+    ['Ohne Zuordnung',files.filter((f)=>topicOf(f)===-1)]]
+}
+function matchesReading(file) {
+  return (!S.unseenOnly || !seen(file)) && (S.topic===null || topicOf(file)===S.topic)
+}
+function resumeReview() {
+  const files = allFiles()
+  const changed = files.findIndex((f)=>readingState(f)==='changed')
+  const last = files.findIndex((f)=>fileKey(f)===S.readingAt)
+  const next = last < 0 ? -1 : files.findIndex((f,i)=>i>=last && !seen(f))
+  const resume = changed >= 0 ? changed : next >= 0 ? next : files.findIndex((f)=>!seen(f))
+  openFiles({index: Math.max(0,resume), unseenOnly:resume>=0})
+}
+function openFiles({index,unseenOnly=false,topic=null,byTopic=false}) {
+  Object.assign(S,{fileQuery:'',unseenOnly,topic,byTopic,notesOpen:false,bookOpen:false,mode:'diff'})
+  if (byTopic) S.filesHidden=false
+  selectFile(index)
+  app.querySelector('#diff-view')?.focus({preventScroll:true})
+}
+function fileListTools() {
+  return `<div class="file-lens">
+    <select aria-label="Dateien gruppieren" data-grouping>
+      <option value="files" ${!S.byTopic?'selected':''}>Nach Datei</option>
+      <option value="topic" ${S.byTopic?'selected':''}>Nach Anforderung</option>
+    </select>
+    <label><input type="checkbox" data-unseen ${S.unseenOnly?'checked':''}> Ungesehen</label>
+    ${S.topic!==null ? `<button class="inline-link" data-clear-topic>Alle Anforderungen ${icon('close')}</button>` : ''}
+  </div>`
+}
+function readingLink(t) {
+  if (!t.main || !changesOf(t).files) return ''
+  const remaining = unseen()
+  const changed = remaining.filter((f)=>readingState(f)==='changed').length
+  return `<button class="inline-link resume-link" data-resume>${remaining.length ? 'Weiterprüfen' : 'Alle Dateien gesehen'}${icon('arrow')}</button>
+    <span>${remaining.length ? remaining.length+' ungesehen' : ''}${changed ? ' · davon '+changed+' erneut geändert':''}</span>`
+}
+function relatedLink(t, i) {
+  if (!t.main || !changesOf(t).files) return ''
+  const topic = fileTopics.findIndex((g)=>g.criteria.includes(i))
+  if (topic===-1) return ''
+  const count = allFiles().filter(f=>topicOf(f)===topic).length
+  return `<button class="inline-link" data-topic="${topic}">${plural(count,'Datei','Dateien')} ${icon('right')}</button>`
+}
+
+/* Zusätzliche Prüfungen stehen neben dem Auftrag und zählen nicht als weitere Kriterien. */
+function sideEffect(t) { return t.main && S.incident && !S.revised[t.id] }
+function guardState(t) {
+  const wt = worktreeOf(t)
+  if (!wt || S.opts.nobase || wt.open || S.opts.commit) return 'unknown'
+  if (S.guardRunning) return 'running'
+  return sideEffect(t) ? 'failed' : 'ok'
+}
+function safeguards(t) {
+  if (!t.main) return ''
+  const state = guardState(t)
+  const outcome = {ok:'0 Zustellungen', failed:'1 unerwartete Zustellung', unknown:'Nicht geprüft', running:'Prüfung läuft'}[state]
+  const test = !changesOf(t).files ? 'Nicht verfügbar' : fixed(t) ? 'Test aktiv · Grenztest ergänzt' : '1 Test ausgesetzt'
+  return `<section class="risk-list" aria-label="Schutzbedingungen und Prüfgrundlage">
+    <button class="risk-row ${state}" data-guard>
+      ${icon(state==='ok'?'check':state==='failed'?'warning':'minus')}
+      <span>Notiz speichern, ohne zu senden</span><strong>${outcome}</strong>${icon('right')}
+    </button>
+    <button class="risk-row ${fixed(t)?'ok':'caution'}" data-test-change ${changesOf(t).files?'':'disabled'}>
+      ${icon(fixed(t)?'check':'warning')}<span>Änderungen an Tests</span><strong>${test}</strong>${icon('right')}
+    </button>
+  </section>`
+}
+function guardDialog(t) {
+  const state = guardState(t)
+  const failed = state==='failed'
+  const known = failed || state==='ok'
+  const observed = !known ? 'Kein aktuelles Ergebnis' : failed ? '1 Zustellung an Review' : '0 Zustellungen'
+  inspection('Schutzbedingung', `<p class="question">Beim Speichern einer Prüfnotiz entsteht keine Agentenzustellung.</p>
+    <dl class="proof-facts"><dt>Aktion</dt><dd>Zeilennotiz speichern</dd>
+    <dt>Erwartet</dt><dd>1 Chat · 0 Zustellungen</dd>
+    <dt>Beobachtet</dt><dd>${known?'1 Chat · ':''}${observed}</dd>
+    <dt>Quelle</dt><dd>Inbox-Journal · Prüfprofil</dd>
+    <dt>Stand</dt><dd>${esc(worktreeOf(t)?.head ?? 'Unbekannt')}</dd></dl>
+    ${known ? `<details open><summary>Prüfprotokoll</summary><ol class="plan-list">
+      <li>Notiz gespeichert · FilePreview.vue:54</li><li>Eintrag im bestehenden Ticket-Chat</li>
+      <li>${failed?'Zustellung #17 an Review · ohne Sendeaktion':'Warteschlange unverändert · kein Agent gestartet'}</li>
+    </ol></details>` : ''}`,
+    (known && columnOf(t)==='verify' ? act('data-repeat-guard','Erneut prüfen') : '') +
+    (failed && columnOf(t)==='verify' ? act('data-finding="guard"','Beanstanden') : ''))
+}
+function testChangeDialog(t) {
+  const corrected = fixed(t)
+  const buttons = changesOf(t).files ? act('data-jump-file="11"','Test-Diff öffnen') + act('data-jump-file="10"','Grenztest öffnen') : ''
+  inspection('Änderungen an Tests', `<p class="question"><strong>DiffView.test.ts</strong> · Zeilenart vorlesen</p>
+    <div class="test-change">${corrected
+      ? `<code class="removed">− it.todo('liest die Art der Zeile vor')</code><code class="added">+ it('liest die Art der Zeile vor', …)</code>`
+      : `<code class="removed">− it('liest die Art der Zeile vor', …)</code><code class="added">+ it.todo('liest die Art der Zeile vor')</code>`}</div>
+    <p class="detail">${corrected?'Nacharbeit · Die Prüfung wurde wieder aktiviert.':'Test ausgesetzt · Die letzte Ausführung hat diese Erwartung übersprungen.'}</p>
+    <p class="question"><strong>file-diff.test.ts</strong> · Obergrenze</p>
+    <p class="detail">${corrected?'5.001 Zeilen · „Zu groß“ geprüft':'Kein Test für 5.001 Zeilen in dieser Datei'}</p>`,
+    buttons +
+    (!corrected && columnOf(t)==='verify' ? act('data-finding="test"','Beanstanden') : ''))
+}
+function flagFinding(t, type) {
+  const text = type==='test' ? 'Übersprungenen Test für die Zeilenart wieder aktivieren und ausführen.' : 'Beim Speichern der Zeilennotiz wurde ohne Senden eine Zustellung angelegt. Erwartet sind 0.'
+  if (!ticketNotes(t).some(n=>n.finding===type && noteState(n)!=='done')) {
+    const n={id:'n'+crypto.randomUUID(),ticket:t.id,finding:type,text}
+    S.notes.push(n)
+    recordNote(t.id,n,'Prüfnotiz')
+  }
+  app.querySelector('[data-review=notes]').click()
+}
+function suggestion(t) {
+  if (!t.main || !lastRound(t) || columnOf(t)==='build') return ''
+  const kept = S.suggestion==='later'
+  const added = ticketNotes(t).some(n=>n.finding==='suggestion')
+  return `<section class="suggestion">
+    <div><h3>${added?'Als Prüfnotiz übernommen':kept?'Für später vorgemerkt':'Vorschlag außerhalb des Auftrags'}</h3>
+      <p>Zuletzt verwendete Dateifilter speichern</p></div>
+    <div class="actions">${added ? act('data-jump-notes','Notiz öffnen') :
+      columnOf(t)!=='verify' ? '' : kept ? act('data-suggest="reset"','Zurückholen') :
+      act('data-suggest="later"','Für später') + act('data-suggest="include"','Zur Nacharbeit')}</div>
+  </section>`
+}
+function researchAction(t,d,close) {
+  if (!t.main) return false
+  if ('resume' in d) resumeReview()
+  else if ('topic' in d) {
+    close()
+    const topic = +d.topic
+    openFiles({index: allFiles().findIndex(f=>topicOf(f)===topic), topic,byTopic:true})
+  }
+  else if ('clearTopic' in d) {
+    S.topic=null
+    refreshDiff('[data-grouping]')
+  }
+  else if ('guard' in d) guardDialog(t)
+  else if ('testChange' in d) { close(); testChangeDialog(t) }
+  else if ('repeatGuard' in d) {
+    close()
+    const state=S
+    S.guardRunning=true
+    render()
+    setTimeout(()=>{
+      if (state!==S) return
+      S.guardRunning=false
+      if (S.ticket===t.id && S.diff===null && !S.notesOpen && !S.bookOpen && !S.chat) render()
+    },1100)
+  }
+  else if (d.finding) { close(); flagFinding(t,d.finding) }
+  else if (d.suggest) {
+    S.suggestion=d.suggest
+    if (d.suggest==='include') {
+      const n={id:'n'+crypto.randomUUID(),ticket:t.id,finding:'suggestion',text:'Zuletzt verwendete Dateifilter speichern.'}
+      S.notes.push(n)
+      recordNote(t.id,n,'Prüfnotiz')
+    }
+    render()
+  }
+  else return false
+  return true
+}
+
 function ticketNotes(t) {
   const belongs = (n) => n.ticket ? n.ticket === t.id : t.main
   const drafts = S.drafts.filter((n) =>
@@ -1838,14 +2109,15 @@ function criterionRow(t, c, i, s) {
   const visual = t.main && i === 2
   return `<li data-row="${i}">${reviewStatus(s.states[i])}
     <div class="criterion-copy">
-      <p>${c.done ? '' : '<strong class="open-criterion">Offen</strong>'}${esc(c.label)}</p>
+      <p>${c.done ? '' : '<strong class="open-criterion">Offen</strong>'}${t.main ? `<strong>${esc(b.expected)}</strong>` : esc(c.label)}</p>
       <div class="evidence">
         <span class="proof-entry"><span class="source">${esc(b.source)}</span>${esc(b.text)}
         ${b.sha ? `<code>${esc(b.sha)}</code>` : ''}${b.carried ? ' · übernommen' : ''}</span>
-        ${t.main ? `<button class="inline-link" data-proof="${i}">Prüfung öffnen</button>` : ''}
+        ${t.main ? `<button class="inline-link" data-proof="${i}" aria-label="Kriterium und Prüfung öffnen · ${esc(b.name)}">Prüfung öffnen</button>` : ''}
+        ${relatedLink(t,i)}
       </div>
     </div>
-    ${t.main && s.states[i] !== 'ok' ? `<button class="button compact" ${visual ? 'data-compare' : `data-repeat="${i}"`} ${b.state === 'running' || b.state === 'unknown' ? 'disabled' : ''}>${visual ? 'Vergleichen' : b.state === 'running' ? 'Läuft …' : i === 5 ? 'Manuell prüfen' : 'Prüfen'}</button>` : ''}
+    ${t.main && i===6 && !fixed(t) && changesOf(t).files ? '<button class="button compact" data-test-change>Test prüfen</button>' : t.main && s.states[i] !== 'ok' ? `<button class="button compact" ${visual ? 'data-compare' : `data-repeat="${i}"`} ${b.state === 'running' || b.state === 'unknown' ? 'disabled' : ''}>${visual ? 'Vergleichen' : b.state === 'running' ? 'Läuft …' : i === 5 ? 'Manuell prüfen' : 'Prüfen'}</button>` : ''}
   </li>`
 }
 function evidenceRows(t, s) {
@@ -1868,9 +2140,13 @@ function auditSummary(t, s) {
   const ch = changesOf(t)
   const verified = s.proofs.filter((p) => p.state === 'ok' && p.source === 'Unabhängige Review').length
   return `<section class="audit" aria-label="Prüfstand">
-    <div class="audit-top"><h2>${s.ok} von ${s.total} nachgewiesen</h2>
+    <div class="audit-top">
+      ${t.main && guardState(t)==='failed'
+        ? `<h2 class="guard-failure">Schutzbedingung verletzt</h2><span>${s.ok} von ${s.total} Kriterien nachgewiesen</span>`
+        : `<h2>${s.ok} von ${s.total} nachgewiesen</h2>`}
       ${s.running ? `<span role="status">${s.running} in Prüfung</span>` : ''}
       ${verified ? `<span>${verified} unabhängig geprüft</span>` : ''}
+      ${readingLink(t)}
       ${t.main ? '<button class="inline-link" data-plan>Prüfplan</button>' : ''}
     </div>
     <div class="audit-meter">${s.states.map((st,i)=> t.main
@@ -1912,7 +2188,9 @@ function reviewOverview(t) {
         <p class="review-text">${esc(verdict.reason)}</p></section>` : ''}
     </div>` : ''}
     ${auditSummary(t,s)}
+    ${safeguards(t)}
     ${evidenceRows(t,s)}
+    ${suggestion(t)}
     ${S.returned[t.id] ? `<details ${build ? 'open' : ''}><summary>Rückgabekommentar</summary><p class="review-text returned-note">${S.returned[t.id]}</p></details>` : ''}
     ${S.linked[t.id] ? '<button class="button quiet" data-linked-chat>Verknüpften Chat öffnen</button>' : ''}
     ${t.main ? `<details><summary>Sessions und Kommentare</summary>
@@ -2125,9 +2403,10 @@ function reviewPage(t) {
   const notes = openNotes(t)
   const col = columnOf(t)
   const active = col === 'verify'
+  const failedGuard = t.main && guardState(t)==='failed'
   const next = active ? null : reviewList()[0]
   const actions = active
-    ? `<button class="button" data-dialog="return">Zurückgeben …</button><button class="button primary" data-dialog="accept">Abnehmen</button>`
+    ? `<button class="button${failedGuard?' primary':''}" data-dialog="return">Zurückgeben …</button><button class="button${failedGuard?'':' primary'}" data-dialog="accept">Abnehmen</button>`
     : `<div class="result" role="status"><strong>${col === 'closed' ? 'Abgenommen · Closed' : 'Zurückgegeben · Build'}${col==='build' && S.rework[t.id] ? ' · Nacharbeit gestartet' : ''}</strong>
        ${S.undo?.ticket === t.id ? act('data-undo','Rückgängig') : ''}
        ${next ? `<button class="button" data-open-ticket="${esc(next.id)}">Nächstes Ticket ${icon('arrow')}</button>` : ''}</div>`
@@ -2265,16 +2544,17 @@ function showFilesState() {
 }
 function matchingFiles() {
   const query = S.fileQuery.trim().toLowerCase().replaceAll('\\', '/')
-  return allFiles().flatMap((f, index) =>
-    [f.path, f.from].some((path) => path?.toLowerCase().includes(query)) ? [index] : []
-  )
+  const files = allFiles()
+  return groupedFiles(files).flatMap(([,items])=>items
+    .filter((f)=>matchesReading(f) && [f.path, f.from].some((path)=>path?.toLowerCase().includes(query)))
+    .map((f)=>files.indexOf(f)))
 }
 function applyFileFilter() {
   const panel = document.getElementById('diff-files')
   if (!panel) return
   const indices = matchingFiles()
   const at = indices.indexOf(S.diff)
-  const searching = !!S.fileQuery.trim()
+  const searching = !!S.fileQuery.trim() || S.unseenOnly || S.topic!==null
   const count = indices.length
   for (const group of panel.querySelectorAll('[data-file-group]')) {
     let visible = 0
@@ -2288,7 +2568,7 @@ function applyFileFilter() {
   }
   panel.querySelector('[data-results]').textContent = searching ? count + ' Treffer' : ''
   panel.querySelector('.file-empty').hidden = count > 0
-  const position = at === -1 ? count + ' Treffer' : (at + 1) + ' von ' + count
+  const position = at === -1 ? count + (S.unseenOnly ? ' ungesehen' : ' Treffer') : (at + 1) + ' von ' + count
   app.querySelector('.preview-actions .pos').textContent = position
   app.querySelector('[data-step="-1"]').disabled = !count || at === 0
   app.querySelector('[data-step="1"]').disabled = !count || at === count - 1
@@ -2303,15 +2583,14 @@ function diffPane(t) {
   const idx = Math.min(S.diff ?? 0, files.length - 1)
   S.diff = idx
   const f = files[idx]
-  const committed = files.filter((x) => !x.open)
-  const open = files.filter((x) => x.open)
-  const seenCount = files.filter((x) => S.seen.includes(fileKey(x))).length
+  S.readingAt = fileKey(f)
+  const seenCount = files.filter(seen).length
   const row = (x) => {
     const i = files.indexOf(x)
-    const seen = S.seen.includes(fileKey(x))
+    const read = readingState(x)
     const nc = x.open ? 0 : ticketNotes(t).filter((n) => n.file === x.path).length
     return `<li><button type="button" class="file-row" data-file="${i}" ${i === idx ? 'aria-current="true"' : ''} title="${esc(x.path)} · ${esc(x.kind)}">
-      ${seen ? icon('check', 'seen on') : '<span class="seen" aria-hidden="true"></span>'}<span class="path"><bdi>${esc(x.path.split('/').slice(-2).join('/'))}</bdi></span>
+      ${read==='seen' ? icon('check','seen on') : read==='changed' ? '<span class="read-again" title="Seit der Sichtung geändert">Erneut</span>' : '<span class="seen" aria-hidden="true"></span>'}<span class="path"><bdi>${esc(x.path.split('/').slice(-2).join('/'))}</bdi></span>
       ${nc ? `<span class="note-count" title="${plural(nc, 'Prüfnotiz', 'Prüfnotizen')}">${icon('note')}${nc}</span>` : ''}
       <span class="lines">${x.reason === 'Binärdatei' ? 'binär' : `<span class="added">+${x.add}</span> <span class="deleted">−${x.del}</span>`}</span></button></li>`
   }
@@ -2338,17 +2617,17 @@ function diffPane(t) {
         <button type="button" class="button square" data-step="-1" aria-label="Vorige Datei" title="Vorige Datei (Alt+↑)" ${idx === 0 ? 'disabled' : ''}>${icon('up')}</button>
         <button type="button" class="button square" data-step="1" aria-label="Nächste Datei" title="Nächste Datei (Alt+↓)" ${idx === files.length - 1 ? 'disabled' : ''}>${icon('down')}</button>
         <div class="segmented" role="group" aria-label="Ansicht"><button type="button" data-mode="diff" aria-pressed="${!showFile}">Diff</button><button type="button" data-mode="file" aria-pressed="${showFile}" ${f.reason || f.kind === 'gelöscht' ? 'disabled' : ''}>Datei</button></div>
-        <label class="seen-toggle"><input type="checkbox" data-seen ${S.seen.includes(fileKey(f)) ? 'checked' : ''}> Gesehen</label>
+        <label class="seen-toggle"><input type="checkbox" data-seen ${seen(f) ? 'checked' : ''}> Gesehen</label>
       </div>
     <div class="diff-body ${hidden ? 'files-hidden' : ''}">
       <nav id="diff-files" class="diff-files" ${hidden ? 'hidden' : ''} aria-label="Dateien">
         <div class="file-search">
+          ${fileListTools()}
           <input type="search" data-file-search aria-label="Dateien nach Name oder Pfad filtern" placeholder="Dateien filtern …" value="${esc(S.fileQuery)}">
           <p class="files-summary"><span><b>${seenCount}</b> von ${files.length} gesehen</span><span data-results role="status"></span></p>
         </div>
-        <p class="file-empty" hidden>Keine passenden Dateien</p>
-        <div data-file-group><h3>Geänderte Dateien <span class="count">${committed.length}</span></h3><ul>${committed.map(row).join('')}</ul></div>
-        ${open.length ? `<div data-file-group><h3>Offene Änderungen <span class="count">${open.length}</span></h3><ul>${open.map(row).join('')}</ul></div>` : ''}
+        <p class="file-empty" hidden>Keine passenden Dateien <button class="inline-link" data-reset-files>Filter zurücksetzen</button></p>
+        ${groupedFiles(files).map(([name,items])=>`<div data-file-group><h3><span class="file-group-name">${esc(name)}</span><span class="count">${items.length}</span></h3><ul>${items.map(row).join('')}</ul></div>`).join('')}
       </nav>
       <div class="diff-view" id="diff-view" tabindex="0" aria-label="${esc(f.path)}">${diffTable(f)}</div>
     </div>
@@ -2517,12 +2796,16 @@ function syncHash() {
   if (S.view === 'sessions') p.set('view', 'sessions')
   if (S.view === 'review' && S.ticket) {
     p.set('ticket', S.ticket)
+    if (S.incident && S.ticket===mainId) p.set('incident','')
     if (S.clean && S.ticket===mainId) p.set('ready','')
     if (S.drift && S.ticket===mainId) p.set('drift','')
     if (S.revised[S.ticket]) p.set('again','')
     if (S.diff !== null) {
       p.set('diff', String(S.diff))
       if (S.fileQuery) p.set('path', S.fileQuery)
+      if (S.byTopic) p.set('topics','')
+      if (S.topic!==null) p.set('group',String(S.topic))
+      if (S.unseenOnly) p.set('unseen','')
       if (S.filesHidden === true) p.set('code', '')
       if (S.filesHidden === false) p.set('files', '')
       if (S.mode === 'file') p.set('mode', 'file')
@@ -2560,7 +2843,7 @@ function refreshDiff(focus) {
 }
 function openTicket(id) {
   if (S.view === 'backlog') S.backlogTop = app.querySelector('.body').scrollTop
-  Object.assign(S, { view: 'review', ticket: id, chat: null, diff: null, notesTop: 0, fileQuery: '', editing: null, lastFile: 0, diffPosition: null, mode: 'diff', allProofs: false, notesOpen: false, bookOpen: false, currentStep: -1, stepQuery: '', pending: false })
+  Object.assign(S, { view: 'review', ticket: id, chat: null, diff: null, byTopic:false, topic:null, unseenOnly:false, notesTop: 0, fileQuery: '', editing: null, lastFile: 0, diffPosition: null, mode: 'diff', allProofs: false, notesOpen: false, bookOpen: false, currentStep: -1, stepQuery: '', pending: false })
   render()
   document.getElementById('ticket-title')?.focus({ preventScroll: true })
 }
@@ -2655,6 +2938,13 @@ document.addEventListener('click', (e) => {
     return
   }
 
+  if ('resetFiles' in d) {
+    S.fileQuery=''
+    S.topic=null
+    S.unseenOnly=false
+    refreshDiff('[data-file-search]')
+    return
+  }
   if (d.files !== undefined) {
     S.filesHidden = !document.getElementById('diff-files').hidden
     showFilesState()
@@ -2719,7 +3009,7 @@ document.addEventListener('click', (e) => {
     const n = ticketNotes(ticketById(S.ticket)).find((x) => x.id === d.gotoNote)
     S.notesOpen = false
     S.diff = allFiles().findIndex((f) => f.path === n.file && !f.open)
-    if (!matchingFiles().includes(S.diff)) S.fileQuery = ''
+    if (!matchingFiles().includes(S.diff)) Object.assign(S,{fileQuery:'',unseenOnly:false,topic:null})
     S.mode = 'diff'
     S.editing = n.draft ? n : null
     render()
@@ -2772,6 +3062,17 @@ document.addEventListener('input', (e) => {
   }
 })
 document.addEventListener('change', (e) => {
+  if (e.target.matches('[data-grouping]')) {
+    S.byTopic = e.target.value==='topic'
+    S.topic = null
+    refreshDiff('[data-grouping]')
+    return
+  }
+  if (e.target.matches('[data-unseen]')) {
+    S.unseenOnly = e.target.checked
+    refreshDiff('[data-unseen]')
+    return
+  }
   if (e.target.matches('#chat-compose select')) { S.chats[S.chat].agent = e.target.value; return }
   if (e.target.matches('[data-step-status]')) {
     const steps = S.books[S.ticket]
@@ -2787,7 +3088,8 @@ document.addEventListener('change', (e) => {
   }
   if (e.target.matches('[data-seen]')) {
     const f = allFiles()[S.diff]; const k = fileKey(f)
-    S.seen = e.target.checked ? [...S.seen, k] : S.seen.filter((x) => x !== k)
+    if (e.target.checked) S.seen[k] = fileVersion(f)
+    else delete S.seen[k]
     refreshDiff('[data-seen]')
   }
   if (e.target.matches('[data-opt]')) { S.opts[e.target.dataset.opt] = e.target.checked; render() }
@@ -3049,7 +3351,8 @@ function proofDialog(t,i) {
       ${b.carried ? '<dt>Übernommen</dt><dd>Prüfung und betroffene Dateien unverändert</dd>' : ''}
     </dl>`, (changesOf(t).files ? act('data-jump-file="'+b.file+'"','Zum Diff') : '') +
     (i===2 ? act('data-compare','Vergleichen') : '') +
-    (!['running','unknown'].includes(b.state) && !worktreeOf(t)?.open ? act('data-repeat="'+i+'"',i === 5 ? 'Manuell prüfen' : 'Prüfung wiederholen') : ''))
+    (i===6 && changesOf(t).files ? act('data-test-change','Teständerung') : '') +
+    ((i!==6 || fixed(t)) && !['running','unknown'].includes(b.state) && !worktreeOf(t)?.open ? act('data-repeat="'+i+'"',i === 5 ? 'Manuell prüfen' : 'Prüfung wiederholen') : ''))
 }
 function runChecks(t, indices, independent = false) {
   const state = S
@@ -3095,6 +3398,7 @@ function scopeDialog(t) {
 function historyDialog(t) {
   inspection('Prüfstände', S.rounds[t.id].map((r,i)=>`<details ${i===S.rounds[t.id].length-1?'open':''}><summary>Rückgabe ${i+1} · ${esc(r.head)} · ${r.messages} Nachrichten</summary>
     <p>${esc(r.reason)}</p><p class="detail">${r.files.length} Dateien · ${r.notes.length} Notizen · ${r.checks.ok} von ${r.checks.total} nachgewiesen</p>
+    ${r.guard ? `<p>Schutzbedingung · ${r.guard==='failed'?'1 unerwartete Zustellung':r.guard==='ok'?'0 Zustellungen':'Nicht bestätigt'}</p>` : ''}
     ${r.notes.map((n)=>`<p>${esc(noteAddress(n))} · ${esc(n.text)}</p>`).join('')}
     <ol class="plan-list">${r.criteria.map((c,j)=>`<li><strong>${statusLabels[r.checks.states[j]]}</strong> · ${esc(c.label)}<br>${esc(r.checks.proofs[j].text)}</li>`).join('')}</ol>
     <details><summary>Chat zum Zeitpunkt der Rückgabe</summary>${r.chat.map((m)=>`<p><b>${esc(m.author)}</b> · ${esc(m.text)}</p>`).join('')}</details>
@@ -3138,7 +3442,7 @@ function drawCompare(box,t) {
 function snapshot(t,reason,chosen) {
   const chat = S.chats[t.id]?.messages ?? []
   const round = clone({head: worktreeOf(t)?.head ?? 'unbekannt', reason, criteria: criteriaOf(t),
-    checks:proofSummary(t), notes:ticketNotes(t), files:t.main && changesOf(t).files ? allFiles() : [],
+    checks:proofSummary(t), guard:t.main ? guardState(t) : null, notes:ticketNotes(t), files:t.main && changesOf(t).files ? allFiles() : [],
     messages:chat.length, chat, selected:chosen.map((n)=>n.id)})
   ;(S.rounds[t.id] ??= []).push(round)
   for (const n of chosen) {
@@ -3160,7 +3464,8 @@ function finishWork(t, seed=false) {
     S.opts.commit = false
     S.opts.open = false
     if (!S.scopeAccepted) S.lockRemoved = true
-    S.seen = S.seen.filter((path)=>![FILES[0].path,FILES[10].path,FILES[12].path].includes(path))
+    if (S.incident) S.guardRunning=false
+
   }
   if (S.chats[t.id]) S.chats[t.id].messages.push({author:'Umsetzung',kind:'Antwort',when:'jetzt',
     text:t.main?'Der Dateimodus bleibt erhalten. Der Grenztest für 5.001 Zeilen ist ergänzt.':'Korrekturen zur Prüfung bereit.'})
@@ -3172,6 +3477,10 @@ function finishWork(t, seed=false) {
   else if (!seed) render()
 }
 function replay(t) {
+  if (t.main) {
+    const files=allFiles()
+    for (const i of [0,10,11]) S.seen[fileKey(files[i])]=fileVersion(files[i])
+  }
   snapshot(t,'Dateimodus und Grenzfall nachprüfen',openNotes(t))
   finishWork(t,true)
 }
@@ -3214,6 +3523,7 @@ function checkAction(d,el) {
     return true
   }
   if (!t) return false
+  if (researchAction(t,d,close)) return true
   if ('layout' in d || 'sampleNext' in d || 'sampleReset' in d || 'sampleMode' in d) {
     const c=S.comparison
     if (d.layout) c.mode=d.layout
@@ -3250,8 +3560,7 @@ function checkAction(d,el) {
   }
   else if ('jumpNotes' in d) app.querySelector('[data-review=notes]').click()
   else if ('jumpFile' in d) {
-    close(); S.notesOpen=false; S.bookOpen=false; S.mode='diff'; S.fileQuery=''
-    selectFile(+d.jumpFile)
+    close(); openFiles({index:+d.jumpFile})
   }
   else if ('newFiles' in d) {
     inspection('Seit der Rückgabe', changedFiles(t).map(f=> f.index < 0
@@ -3312,6 +3621,11 @@ for (const k of OPT_KEYS) if (hash.has(k)) S.opts[k] = true
 if (hash.has('all')) S.expanded = true
 if (hash.get('view') === 'sessions') S.view = 'sessions'
 if (hash.get('ticket') && ticketById(hash.get('ticket'))) { S.view = 'review'; S.ticket = hash.get('ticket') }
+S.incident = hash.has('incident')
+S.byTopic = hash.has('topics')
+S.unseenOnly = hash.has('unseen')
+const requestedGroup = hash.get('group')
+if (S.byTopic && requestedGroup && /^[0-4]$/.test(requestedGroup)) S.topic=Number(requestedGroup)
 S.clean = hash.has('ready')
 S.drift = hash.has('drift')
 if (S.clean) {

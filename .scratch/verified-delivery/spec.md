@@ -10,7 +10,7 @@ Agenten liefern schnell, aber ob ein Ergebnis stimmt, kostet den Menschen am mei
 
 Seit 2026-12-14 ist der Bereich ein Feature des Epics **Prüfen und Abnehmen** und dort der führende Bereich: Grilling und Clickdummy für das ganze Epic stehen hier (Tickets 01 und 02). Die Ansicht der Änderungen (G03, G04) ist in den Bereich [Änderungen prüfen](../aenderungen-pruefen/spec.md) gezogen, die Übersicht über alles, was auf eine Prüfung wartet, in die [Prüfliste](../pruefliste/spec.md).
 
-Stand 2026-12-15. Nach dem [ersten Grilling](issues/01-umfang-klaeren.md) und sieben Runden am [Clickdummy](issues/02-clickdummy-prueffluss.md) sind Q33–Q52 zu Auftrag, Prüfung, Vertrauen, Wiederprüfung und Abnahme vereinbart. Die Abnahme des Clickdummys steht aus.
+Stand 2026-12-15. Die Entscheidungen Q1–Q52 bilden die Grundlage für den [Clickdummy](issues/02-clickdummy-prueffluss.md). Runde 12 erprobt die Ergebnisse der [Nutzerforschung](research/nutzerabnahme/bericht.md). Die Abnahme des Clickdummys steht aus.
 
 ## Das Epic auf einen Blick
 
@@ -141,6 +141,20 @@ Herleitung und Wortlaut in [01](issues/01-umfang-klaeren.md) unter „Comments�
 - **Q50** Die visuelle Prüfung bietet „Nebeneinander“, „Überlagerung“ mit verschiebbarem Regler und „Unterschiede“ mit hervorgehobenen Abweichungen. Der Prüftab macht die Umsetzung interaktiv zugänglich (Q37).
 - **Q51** Vor Abnahme und Rückgabe zeigt Minimap ausstehende Antworten mit Empfänger und Wartezeit. Der Nutzer kann abwarten, die Frage öffnen oder bewusst trotzdem entscheiden. Eine spätere Antwort gehört zur damaligen Prüfung und verändert die abgeschickte Rückgabe nicht.
 - **Q52** Ein Klick auf „Abnehmen“ genügt, wenn alle vereinbarten Prüfungen erfolgreich, alle Kriterien nachgewiesen und weder unbestätigte Zusatzänderungen noch offene Beanstandungen oder Rückfragen vorhanden sind. Die Abnahme lässt sich kurzzeitig rückgängig machen. Bei Abweichungen bleibt die bewusste Bestätigung erhalten. Nur ein Mensch schließt das Ticket (Q4).
+
+## Runde 12 · Was wir mit Nutzern prüfen wollen
+
+Die [Auswertung von 27 öffentlichen Beiträgen und neun Studien](research/nutzerabnahme/bericht.md) beschreibt, wie Entwickler KI-Arbeit kontrollieren. Die folgenden Vorschläge sind im Clickdummy zu testen. Sie ergänzen die vereinbarten Entscheidungen, ohne neue Freigabepflichten festzulegen.
+
+| Nutzerfrage | Vorschlag für die Prüfung | Bezug |
+|---|---|---|
+| Was muss trotz der Änderung weiter funktionieren? | Eine Schutzbedingung nennt Handlung, Erwartung und beobachtete Nebenwirkung. Beispiel: Beim Speichern einer Prüfnotiz darf keine Zustellung entstehen. | U05–U11, Q31, Q34 |
+| Hat sich der Maßstab geändert? | Geänderte Tests und ihre früheren Erwartungen im Zusammenhang mit dem Kriterium öffnen. Eine geänderte Testdatei allein ist kein Fehler. | U08, U09, Q33, Q38 |
+| Wo war ich? | „Weiterprüfen“ führt zum persönlichen Prüfstand. Gesehen bezieht sich auf die konkrete Fassung. Der letzte Stand der Rückgabe und der ursprüngliche Auftrag bleiben getrennt. | U23–U27, Q43–Q46 |
+| Welche Teile gehören zusammen? | Zwischen vollständiger Dateiliste und Gruppierung nach Anforderung wechseln. Beim Sprung vom Kriterium zum Diff bleiben die übrigen betroffenen Dateien erreichbar. | S1, U04, U12–U16, Q21 |
+| Wann ist die Nacharbeit abgeschlossen? | Ein zusätzlicher Vorschlag kann zur späteren Betrachtung vorgemerkt werden. Er erweitert den Auftrag erst durch eine bewusste Entscheidung. Eine beobachtete Abweichung bleibt davon unberührt. | U03, U26, S9, Q47 |
+
+Für den Test mit fünf Personen gelten die [Aufgaben aus der Nutzerforschung](research/nutzerabnahme/bericht.md#7--was-mit-echten-nutzern-zu-prüfen-bleibt) und Q8. Neben der Prüfzeit erfassen wir Fehlfreigaben, unbegründete Rückgaben und die Stelle, an der die Person den ausschlaggebenden Nachweis gefunden hat. Kürzere Prüfzeiten bei mehr übersehenen Fehlern sind kein Erfolg.
 
 ## Kandidaten aus der Recherche vom 2026-12-10
 
