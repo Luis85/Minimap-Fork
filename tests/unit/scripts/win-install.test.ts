@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   installProblems,
   minimapUninstall,
+  nothingLeft,
   quietUninstall,
   uninstallEntries,
   uninstallProblems
@@ -78,12 +79,23 @@ describe('installProblems', () => {
   })
 })
 
+describe('nothingLeft', () => {
+  it('ist erst fertig, wenn auch der Eintrag in der Registry nach dem Programmordner weg ist', () => {
+    expect(nothingLeft({ dirLeft: false, entryLeft: false, startMenuLeft: false })).toBe(true)
+    expect(nothingLeft({ dirLeft: false, entryLeft: true, startMenuLeft: false })).toBe(false)
+    expect(nothingLeft({ dirLeft: true, entryLeft: false, startMenuLeft: false })).toBe(false)
+    expect(nothingLeft({ dirLeft: false, entryLeft: false, startMenuLeft: true })).toBe(false)
+  })
+})
+
 describe('uninstallProblems', () => {
-  it('verlangt, dass Programmordner und Eintrag weg sind und Benutzerdaten bleiben', () => {
-    expect(uninstallProblems({ dirLeft: false, entryLeft: false, userDataKept: true })).toEqual([])
-    expect(uninstallProblems({ dirLeft: true, entryLeft: true, userDataKept: false })).toEqual([
+  it('verlangt, dass Programmordner, Eintrag und Startmenü weg sind und Benutzerdaten bleiben', () => {
+    const gone = { dirLeft: false, entryLeft: false, startMenuLeft: false }
+    expect(uninstallProblems({ ...gone, userDataKept: true })).toEqual([])
+    expect(uninstallProblems({ dirLeft: true, entryLeft: true, startMenuLeft: true, userDataKept: false })).toEqual([
       expect.stringContaining('Programmordner'),
       expect.stringContaining('Registry'),
+      expect.stringContaining('Startmenü'),
       expect.stringContaining('Benutzerdaten')
     ])
   })

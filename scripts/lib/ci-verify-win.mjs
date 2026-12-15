@@ -5,11 +5,12 @@
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { setTimeout as pause } from 'node:timers/promises'
 import { ciFail, packageScript, report, step } from './ci-steps.mjs'
+import { until } from './devtools.mjs'
 import {
   installProblems,
   minimapUninstall,
+  nothingLeft,
   quietUninstall,
   uninstallEntries,
   uninstallProblems
@@ -19,7 +20,10 @@ import {
 const envDir = (name) => process.env[name] ?? ''
 
 const UNINSTALL_KEY = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall'
-/** Das Deinstallationsprogramm kopiert sich nach %TEMP% und kehrt sofort zurück; so lange darf es dauern. */
+/**
+ * Das Deinstallationsprogramm kopiert sich nach %TEMP% und kehrt sofort zurück;
+ * Programmordner, Registry und Startmenü räumt es danach auf. So lange darf es dauern.
+ */
 const UNINSTALL_TIMEOUT = 120_000
 
 function minimapEntry() {
@@ -34,10 +38,14 @@ function shortcuts() {
   return { startMenu: existsSync(startMenu), desktop: existsSync(desktop) }
 }
 
-async function gone(dir) {
-  const end = Date.now() + UNINSTALL_TIMEOUT
-  while (existsSync(dir) && Date.now() < end) await pause(1000)
-  return !existsSync(dir)
+/** Was vom installierten Paket in `dir` noch da ist. */
+function leftovers(dir) {
+  return { dirLeft: existsSync(dir), entryLeft: minimapEntry() !== undefined, startMenuLeft: shortcuts().startMenu }
+}
+
+/** Wartet mit einer Frist für alles, bis nichts mehr da ist; sonst der letzte Stand. */
+async function settledLeftovers(dir) {
+  return (await until(() => leftovers(dir), nothingLeft, UNINSTALL_TIMEOUT)) ?? leftovers(dir)
 }
 
 /**
@@ -64,8 +72,7 @@ export async function verifyWindows(installer) {
   packageScript('Installierte App starten', 'smoke-win-package.mjs', [uninstall.dir])
   const userData = markUserData()
   step('Still deinstallieren', uninstall.program, uninstall.args)
-  const dirLeft = !(await gone(uninstall.dir))
-  const found = { dirLeft, entryLeft: minimapEntry() !== undefined, userDataKept: userData.kept() }
+  const found = { ...(await settledLeftovers(uninstall.dir)), userDataKept: userData.kept() }
   userData.clean()
   report(uninstallProblems(found))
   console.log('Installiert, geprüft, gestartet und still deinstalliert; Benutzerdaten blieben.')

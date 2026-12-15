@@ -42,13 +42,23 @@ export function installProblems({ startMenu, desktop }) {
 }
 
 /**
- * Nach dem Deinstallieren: Programmordner und Eintrag in der Registry sind weg,
- * Benutzerdaten bleiben (`userDataKept`: eine vorher angelegte Datei darin ist noch da).
+ * Ist das Deinstallieren fertig? Das Deinstallationsprogramm löscht den
+ * Programmordner vor dem Eintrag in der Registry; erst wenn alles weg ist, ist es durch.
  */
-export function uninstallProblems({ dirLeft, entryLeft, userDataKept }) {
+export function nothingLeft({ dirLeft, entryLeft, startMenuLeft }) {
+  return !dirLeft && !entryLeft && !startMenuLeft
+}
+
+/**
+ * Nach dem Deinstallieren: Programmordner, Eintrag in der Registry und Eintrag
+ * im Startmenü sind weg, Benutzerdaten bleiben (`userDataKept`: eine vorher
+ * angelegte Datei darin ist noch da).
+ */
+export function uninstallProblems({ dirLeft, entryLeft, startMenuLeft, userDataKept }) {
   const problems = []
   if (dirLeft) problems.push('Der Programmordner ist nach dem Deinstallieren noch da.')
   if (entryLeft) problems.push('Der Eintrag in der Registry ist nach dem Deinstallieren noch da.')
+  if (startMenuLeft) problems.push('Der Eintrag im Startmenü ist nach dem Deinstallieren noch da.')
   if (!userDataKept) problems.push('Das Deinstallieren hat die Benutzerdaten gelöscht.')
   return problems
 }

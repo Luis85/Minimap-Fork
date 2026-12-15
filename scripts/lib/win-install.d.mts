@@ -6,8 +6,6 @@ export declare function quietUninstall(
   entry: UninstallEntry | undefined
 ): { program: string; args: string[]; dir: string } | { problem: string }
 export declare function installProblems(found: { startMenu: boolean; desktop: boolean }): string[]
-export declare function uninstallProblems(found: {
-  dirLeft: boolean
-  entryLeft: boolean
-  userDataKept: boolean
-}): string[]
+export type Leftovers = { dirLeft: boolean; entryLeft: boolean; startMenuLeft: boolean }
+export declare function nothingLeft(left: Leftovers): boolean
+export declare function uninstallProblems(found: Leftovers & { userDataKept: boolean }): string[]
