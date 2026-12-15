@@ -156,7 +156,7 @@ defineExpose({ reveal, focusCurrent })
         role="region"
         aria-labelledby="sidebar-heading-name-workspace"
       >
-        <SidebarHeading area="workspace" />
+        <SidebarHeading area="workspace" @add-workspace="workspaceList?.saveNew()" />
         <SidebarWorkspaceList ref="workspaceList" :folder-name="environmentName" />
       </div>
       <div

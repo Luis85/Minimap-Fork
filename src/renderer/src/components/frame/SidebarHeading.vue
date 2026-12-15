@@ -32,7 +32,7 @@ const props = defineProps<{
   /** Das Menü, das das Plus öffnet (Studio): ob es offen ist und seine Id. */
   menu?: { open: boolean; id: string } | undefined
 }>()
-const emit = defineEmits<{ collapse: []; 'add-prototype': [opener: HTMLElement] }>()
+const emit = defineEmits<{ collapse: []; 'add-prototype': [opener: HTMLElement]; 'add-workspace': [] }>()
 
 const t = useMessages()
 const mainView = useViewStore()
@@ -65,6 +65,8 @@ interface HeadingAction {
   popup?: 'menu' | 'dialog'
   /** Der Umschalter der Workspaces hängt sich an dieses Plus (`use-workspace-switcher.ts`). */
   switcher?: true
+  /** Gerade nicht möglich, etwa „Neuer Workspace …“ ohne Anordnung. */
+  disabled?: boolean
 }
 
 /** „Filtern“ in Sessions: Knopf mit eigenem Menü (`SessionFilterMenu.vue`, app-rahmen/72). */
@@ -90,7 +92,14 @@ const plus = (label: string, run: HeadingAction['run'], more: Partial<HeadingAct
  * zuklappen. Das Plus im Workspace öffnet den Umschalter mit Vorlagen und „Als Ansicht speichern …“.
  */
 const AREA_ACTIONS: Record<HeadingArea | 'settings', () => HeadingSlot[]> = {
-  workspace: () => [plus(t.value.workspace.add, (opener) => switcher.show(opener, 'start'), { popup: 'dialog' })],
+  // Speichert die aktuelle Anordnung unter neuem Namen als Workspace; die Liste trägt den Dialog.
+  workspace: () => [
+    plus(t.value.workspace.add, () => emit('add-workspace'), {
+      title: t.value.workspace.addTitle,
+      popup: 'dialog',
+      disabled: !mainView.arrangement || !library.ready || library.pending
+    })
+  ],
   sessions: () => [
     plus(t.value.sidebar.nav.newSessionWithOptions, () => void actions.newSessionDialog(), {
       title: shortcut.titled(t.value.sidebar.nav.newSessionWithOptions, 'new-session-dialog')
@@ -179,6 +188,7 @@ async function openOverview(): Promise<void> {
         :data-action="action.key"
         :aria-label="action.label"
         :title="action.title ?? action.label"
+        :disabled="action.disabled"
         v-bind="popupAttrs(action)"
         @click="action.run($event.currentTarget as HTMLElement)"
       >
@@ -292,6 +302,7 @@ h2 {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .workspace-trigger :deep(.ui-icon) {

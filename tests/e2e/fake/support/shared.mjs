@@ -34,7 +34,7 @@ export const showFeatures = () => goTo('features')
 /** Der Knopf zurück ins Raster auf den Seiten „Beendet“ und „Archiv“. */
 export const listBack = () => find('.session-list button.back')
 /** Ein Bereich im Ribbon (app-rahmen/65). */
-export const ribbonArea = (name) => find(`#ribbon-${name}`)
+const ribbonArea = (name) => find(`#ribbon-${name}`)
 /**
  * Zeigt einen Bereich in der Seitenleiste, über das Ribbon. Er gilt je Ordner: Wer
  * „Sessions“ wählt, stellt danach Dateien (`explorer`) wieder ein. `click()` klappt die

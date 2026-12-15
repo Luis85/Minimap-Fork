@@ -17,7 +17,7 @@ references:
 
 - Der Ribbon-Bereich Sessions entfällt. Der Zähler „braucht dich“ wandert auf Workspace. Ein gemerktes `sessions` öffnet Workspace, und „Gehe zu › Sessions“ (Strg+Umschalt+S) bringt den Fokus in den Session-Baum des Workspace.
 - Die Liste zeigt die Arbeitsanordnung, eine ungespeicherte Ansicht und die gespeicherten Ansichten, ohne Anordnungsvorlagen. Die Vorlagen gibt es beim Anlegen.
-- Das Plus „Neuer Workspace …“ öffnet den Umschalter mit Vorlagen und „Als Ansicht speichern …“. Unter dem aktiven Workspace stehen eingerückt die Felder seiner Anordnung.
+- Das Plus „Neuer Workspace …“ fragt gleich nach einem Namen und speichert die aktuelle Anordnung als neuen Workspace, der danach aktiv ist (Nachtrag 2026-12-15, zuerst öffnete es den Umschalter). Unter dem aktiven Workspace stehen eingerückt die Felder seiner Anordnung.
 - Der aktive Workspace steht neben dem Namen als Text mit Chevron, nicht als Knopf im Aussehen. Er öffnet den Umschalter mit allen Workspaces und ersetzt die Anzeige in der Statusleiste.
 
 ## Acceptance criteria
@@ -35,5 +35,5 @@ references:
 - 2026-12-15: `npm run check:fast` (NODE_ENV=test, 2 Worker) grün: 978 Testdateien, 9114 Tests. `npm run quality:change` ohne Fund. Der volle `npm run check` lief nicht: Auf diesem Rechner waren nur etwa 2 GB frei, und ESLint läuft dann aus dem Speicher (bekannt). Das muss die CI oder die Prüfung nachholen.
 - E2E (fake), nur die betroffenen Dateien: 02, 03, 05, 14c, 14d, 15, 16, 22, 22b bis 22j, 25, 31 und 43 bestehen. Die ganze Suite (`npm run test:e2e:parallel`) lief nicht.
 - Live in der Dev-App geprüft (`npm run live`, leerer Testordner): sieben Bereiche im Ribbon, Workspaces oben mit dem eingerückten Feld eines Terminals, darunter der Abschnitt Sessions, der Umschalter am Chevron. „Workspace“ wird nicht gekürzt, der Name des aktiven Workspace kürzt sich zuerst.
-- Abweichung und offene Frage: Plus und Chevron öffnen denselben Umschalter. Nach der Entscheidung zum Plus kam der Chevron dazu. Sinnvoll wäre, das Plus gleich „Als Ansicht speichern …“ fragen zu lassen. Das bleibt der Prüfung überlassen.
+- Plus und Chevron öffneten zuerst denselben Umschalter. Auf Wunsch des Nutzers speichert das Plus jetzt direkt; ohne Anordnung ist es deaktiviert.
 - Der Chevron zeigt auch ohne Anordnung „Aktuelle Anordnung“, weil er der Weg zu allen Workspaces ist. Die Statusleiste zeigte früher nichts ohne Anordnung.

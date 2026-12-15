@@ -14,6 +14,7 @@ import { worktreeName } from '../../../../shared/git/worktrees'
 import { useMessages } from '../../composables/use-i18n'
 import { useSidebarActions } from '../../composables/use-sidebar-actions'
 import { useWorkspacePickerActions } from '../../composables/use-workspace-picker-actions'
+import { toStored } from '../../frame/layout-memory'
 import { paneRows } from '../../frame/sidebar-lists'
 import { workspaceRows, workspaceTarget } from '../../frame/sidebar-workspace-rows'
 import { titleOf } from '../../sessions/status'
@@ -112,7 +113,13 @@ watch(picker.error, (error) => {
   if (error && !picker.name.value) notices.showNotice(error)
 })
 
-defineExpose({ focusList: () => list.value?.focusList() })
+/** „Neuer Workspace …“ in der Kopfzeile: die aktuelle Anordnung unter neuem Namen speichern; danach ist sie aktiv. */
+function saveNew(): void {
+  if (view.arrangement && library.ready && !library.pending)
+    picker.askName('view', undefined, toStored(view.arrangement, true))
+}
+
+defineExpose({ focusList: () => list.value?.focusList(), saveNew })
 </script>
 
 <template>

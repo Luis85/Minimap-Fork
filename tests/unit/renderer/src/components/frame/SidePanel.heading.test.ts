@@ -1,4 +1,4 @@
-import { flushPromises } from '@vue/test-utils'
+import { DOMWrapper, flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
 import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
@@ -94,18 +94,33 @@ describe('Kopfzeile je Bereich: Name und genau seine Aktionen (app-rahmen/66)', 
 })
 
 describe('Kopfzeile: die Aktionen öffnen dasselbe wie vorher (app-rahmen/66)', () => {
-  it('Workspace: das Plus „Neuer Workspace …“ öffnet den Umschalter an sich, ohne dessen Anker zu tragen', async () => {
+  it('Workspace: das Plus „Neuer Workspace …“ speichert die Anordnung unter neuem Namen, ohne Anordnung ist es aus', async () => {
     const wrapper = await panel('workspace')
+    const library = useWorkspaceLibraryStore()
+    library.ready = true
     const plus = heading(wrapper, 'workspace').get('[data-action="plus"]')
+    expect(plus.attributes('aria-label')).toBe('Neuer Workspace …')
+    expect(plus.attributes('title')).toBe('Neuer Workspace …: aktuelle Anordnung unter neuem Namen speichern')
     expect(plus.attributes('aria-haspopup')).toBe('dialog')
-    expect(plus.attributes('title')).toBe('Neuer Workspace …')
-    // Den Anker für das Kürzel des Umschalters trägt jetzt der aktive Workspace neben dem Namen.
+    // Den Anker für das Kürzel des Umschalters trägt der aktive Workspace neben dem Namen.
     expect(plus.attributes('data-workspace-side')).toBeUndefined()
+    expect(plus.attributes('disabled')).toBeDefined()
+
+    await useViewStore().open({ kind: 'file', path: 'docs/plan.md' })
+    await flushPromises()
+    expect(plus.attributes('disabled')).toBeUndefined()
+    const save = vi.spyOn(library, 'saveView').mockResolvedValue({ ok: true })
     await plus.trigger('click')
-    const switcher = useWorkspaceSwitcherStore()
-    expect(switcher.open).toBe(true)
-    expect(switcher.anchor?.align).toBe('start')
-    expect(switcher.anchor?.origin).toBe(plus.element)
+    await flushPromises()
+    // Gleich der Namensdialog „Als Ansicht speichern“, kein Umschalter dazwischen.
+    expect(useWorkspaceSwitcherStore().open).toBe(false)
+    const body = new DOMWrapper(document.body)
+    expect(body.get('.workspace-name h1').text()).toBe('Als Ansicht speichern')
+    await body.get('.workspace-name input').setValue('Umsetzung')
+    await body.get('.workspace-name form').trigger('submit')
+    await flushPromises()
+    expect(save).toHaveBeenCalledWith('Umsetzung')
+    expect(body.find('.workspace-name').exists()).toBe(false)
   })
 
   it('Workspace: neben dem Namen steht der aktive Workspace mit Chevron und öffnet den Umschalter', async () => {
