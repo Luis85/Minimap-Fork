@@ -37,6 +37,10 @@ export const gitActions: typeof German = {
     'applied-kept': 'Applied. Stash kept. Do not apply again.',
     'applied-uncertain': 'Applied. Check the stash list before continuing. Do not apply again.',
     partial: 'Discard incomplete. Check the file list.',
+    'index-recovery':
+      'Commit interrupted. Check HEAD and the saved index.lock before continuing. Do not retry blindly.',
+    'remote-recovery': 'Deletion uncertain. Check the remote branch and HEAD.lock after Git exits.',
+    'deleted-locked': 'Branch deleted. Check the remaining HEAD.lock on the remote.',
     'remote-unsupported': 'Cannot lock the default branch. Check the remote.',
     tracking: 'Push succeeded. The upstream could not be set.',
     refused: 'Refused',

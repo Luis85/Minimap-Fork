@@ -138,3 +138,25 @@ describe('useGitSyncStore (git-integration/08)', () => {
     expect(sync.failure).toMatchObject({ reason: 'failed', commitKept: true, gitMessage: 'network error' })
   })
 })
+
+it('D31 verlangt ein einzelnes Ziel und übernimmt nur die ausdrückliche Auswahl', async () => {
+  const sync = useGitSyncStore()
+  const review = {
+    branch: 'main',
+    head: 'a'.repeat(40),
+    stamp: 'b'.repeat(64),
+    location: 'c'.repeat(64),
+    push: { remote: 'origin', target: '', endpoint: 'd'.repeat(64), choices: ['main', 'stable'] }
+  }
+  api.gitBar.workingState.mockResolvedValue({ ok: true, ...workingState({ review }) })
+  await useGitWorkingStore().load()
+  const cancel = sync.push()
+  expect(sync.remotePicker).toMatchObject({ remotes: ['origin/main', 'origin/stable'], preferred: '', target: true })
+  sync.cancelRemote()
+  expect(await cancel).toBe(false)
+  expect(actions()).toEqual([])
+  const job = sync.push()
+  sync.chooseRemote('origin/stable')
+  expect(await job).toBe(true)
+  expect(actions()).toMatchObject([{ kind: 'push', source: { push: { remote: 'origin', target: 'stable' } } }])
+})

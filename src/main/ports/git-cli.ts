@@ -95,6 +95,8 @@ export interface GitCli extends GitWriteCommands, GitBarCli {
   effectiveRoot(repo: string): Promise<GitRun>
   /** Aktueller Branch mit vollständigem Upstream und Push-Remote. */
   pushRemotes(repo: string): Promise<GitRun>
+  pushConfig(repo: string, remote?: string): Promise<GitRun>
+  containsCommit(repo: string, ancestor: string, head: string): Promise<GitRun>
   pushTargets(repo: string): Promise<GitRun>
   pushUrls(repo: string, remote: string, write: boolean): Promise<GitRun>
   panelCommitInfo(repo: string, hash: string): Promise<GitRun>

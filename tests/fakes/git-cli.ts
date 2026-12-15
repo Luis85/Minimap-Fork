@@ -33,6 +33,8 @@ const WORKTREE_COMMANDS = Object.keys({
   readBlob: true,
   currentBranch: true,
   pushRemotes: true,
+  pushConfig: true,
+  containsCommit: true,
   pushTargets: true,
   pushUrls: true,
   panelCommitInfo: true,

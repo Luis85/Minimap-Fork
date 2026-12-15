@@ -10,7 +10,10 @@ export interface GitFiles extends GitFacts {
   fileStamp?(root: string, path: string): Promise<string | undefined>
   recoveryFolder?(gitDir: string): Promise<string | undefined>
   secureFile?(root: string, folder: string, path: string, stamp: string): Promise<'saved' | 'changed' | 'refused'>
-  bareHead?(url: string, lock: boolean): Promise<{ branch: string; id: string; release(): Promise<void> } | undefined>
+  bareHead?(
+    url: string,
+    lock: boolean
+  ): Promise<{ branch: string; id: string; release(keep?: boolean): Promise<boolean> } | undefined>
   /** Exklusive Arbeitsfassung des Index für den interaktiven Commit. */
   acquireIndex?(gitDir: string): Promise<{ path: string; finish(commit: boolean): Promise<boolean> } | undefined>
   /** Physische Zuordnung für schreibende Git-Aktionen, beim Dateiadapter immer vorhanden. */

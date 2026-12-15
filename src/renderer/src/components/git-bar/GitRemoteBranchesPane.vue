@@ -10,7 +10,7 @@ import type { PaneId } from '../../../../shared/pane'
 import type { RemoteBranchInfo } from '../../../../shared/git/branches'
 import { useMessages } from '../../composables/use-i18n'
 import { useGitPane } from '../../composables/use-git-pane'
-import { branchOutcomeText, trackingLocalBranch } from '../../git-bar/branch-rules'
+import { branchOutcomeText, remoteDelete, trackingLocalBranch } from '../../git-bar/branch-rules'
 import { formatFetchedStand } from '../../git-bar/sync-rules'
 import { useGitActionsStore } from '../../stores/git-actions'
 import { useGitBarStore } from '../../stores/git-bar'
@@ -41,17 +41,13 @@ const branchOutcome = computed(() => {
 const rows = computed(() =>
   (info.value?.remote ?? []).map((remote) => {
     const local = info.value ? trackingLocalBranch(info.value.local, remote.name) : undefined
-    const isDefault = info.value?.defaultRemote === remote.name
+
     return {
       remote,
       localName: local?.name,
       showCheckout: !local,
       commitInfo: commitSummary(remote),
-      deleteTitle: isDefault
-        ? t.value.gitBranches.remote.defaultLocked
-        : remote.proof
-          ? t.value.gitBranches.remote.deleteTitle(remote.name)
-          : t.value.gitBranches.remote.deleteUnavailable
+      ...remoteDelete(remote, info.value?.defaultRemote, busy.value)
     }
   })
 )
@@ -99,6 +95,15 @@ function checkout(name: string): void {
     <GitRunBar v-if="!bar.open" />
 
     <div class="content">
+      <button
+        v-if="info?.manager"
+        class="button small quiet"
+        data-action="manage-branches"
+        type="button"
+        @click="branches.manageBranches()"
+      >
+        {{ t.gitBranches.remote.manage + info.manager.host }} ↗
+      </button>
       <GitOutcomeBanner
         v-if="branchOutcome"
         class="pane-outcome"
@@ -142,7 +147,7 @@ function checkout(name: string): void {
                   type="button"
                   class="button small quiet"
                   data-action="delete"
-                  :disabled="busy || !row.remote.proof || row.remote.name === info?.defaultRemote"
+                  :disabled="row.deleteDisabled"
                   @click="branches.deleteRemote(row.remote)"
                   :title="row.deleteTitle"
                   :aria-label="row.deleteTitle"

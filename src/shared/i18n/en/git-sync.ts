@@ -30,6 +30,13 @@ export const gitSync: GitSyncMessages = {
       '? Commits not included will lose their branch reference.',
     action: 'Force Push'
   },
+  targetPicker: {
+    title: 'Choose push destination',
+    body: (branch: string) => 'Select one destination for ' + branch + '. Only this branch will be updated.',
+    label: 'Destination',
+    action: 'Push'
+  },
+  chooseTarget: 'Push · Choose destination …',
   remotePicker: {
     title: 'Choose remote for push',
     body: (branch) => `No upstream is set for “${branch}” yet. Which remote should it push to?`,

@@ -18,7 +18,11 @@ export const slow = { timeout: 90000 }
  * Nur die Ausgabe und der Exit laufen über den PTY-Ersatz. */
 export async function setup({ onTestFinished }: TestContext) {
   const dir = await mkdtemp(path.join(await realpath(tmpdir()), 'git-panel-'))
-  onTestFinished(() => rm(dir, { recursive: true, force: true, maxRetries: 5 }))
+  const processes: Promise<void>[] = []
+  onTestFinished(async () => {
+    await Promise.all(processes)
+    await rm(dir, { recursive: true, force: true, maxRetries: 5 })
+  })
   const cwd = absolutePath(path.join(dir, 'repo'))
   const bare = path.join(dir, 'remote.git')
   await mkdir(cwd)
@@ -53,10 +57,15 @@ export async function setup({ onTestFinished }: TestContext) {
   pty.port.spawn = (request) => {
     const handle = spawn(request)
     const term = pty.last()
-    execFile(request.file, request.args, { cwd, env: request.env, windowsHide: true }, (error, stdout, stderr) => {
-      term.output(stdout + stderr)
-      term.exit({ code: error ? Number(error.code) : 0 })
-    })
+    processes.push(
+      new Promise<void>((resolve) => {
+        execFile(request.file, request.args, { cwd, env: request.env, windowsHide: true }, (error, stdout, stderr) => {
+          term.output(stdout + stderr)
+          term.exit({ code: error ? Number(error.code) : 0 })
+          resolve()
+        })
+      })
+    )
     return handle
   }
   const sources = {

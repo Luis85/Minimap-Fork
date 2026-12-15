@@ -22,9 +22,17 @@ export const commitReview = schemaOf<CommitReview>()(
     branch: name,
     head: name,
     stamp: digest,
+    chooseRemote: v.exactOptional(v.literal(true)),
     remotesStamp: v.exactOptional(digest),
     location: digest,
-    push: v.exactOptional(v.object({ remote: name, target: name, endpoint: digest }))
+    push: v.exactOptional(
+      v.object({
+        remote: name,
+        target: v.pipe(v.string(), v.maxLength(1024)),
+        endpoint: digest,
+        choices: v.exactOptional(v.array(name))
+      })
+    )
   })
 )
 const paths = v.pipe(v.array(v.pipe(v.string(), v.minLength(1), v.maxLength(4096))), v.maxLength(MAX_ACTION_PATHS))

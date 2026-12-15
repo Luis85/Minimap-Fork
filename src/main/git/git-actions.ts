@@ -111,7 +111,7 @@ function unsupported(action: GitAction) {
 
 export function createGitActions(parts: GitActionParts) {
   const resources = actionResources(parts.files, parts.paths ?? pathRulesFor(parts.platform), parts.platform)
-  const pendingReview = new Map<string, string>()
+  const pendingReview = new Map<string, Set<string>>()
   const runs = new Map<string, Request>()
   let disposed = false
   const runKey = (page: number, requestId: number): string => `${page}:${requestId}`
@@ -173,10 +173,9 @@ export function createGitActions(parts: GitActionParts) {
         request.unsafe = true
       },
       confirm: (question) => (current() && caller.confirm ? caller.confirm(question) : Promise.resolve(false)),
-      async launch(args, verify, indexFile) {
+      async launch(args, verify, { indexFile, publishing } = {}) {
         if (!current()) return { reason: 'cancelled' }
-        if (args[0] === 'push' && !args.some((arg) => arg.startsWith(':refs/heads/')))
-          caller.publishing?.(args.some((arg) => arg.startsWith('--force-with-lease=')))
+        if (publishing !== undefined) caller.publishing?.(publishing)
         const run = runVisibleGit(parts.visible, target.root, args, {
           output: (text) => {
             if (current()) caller.output(text)

@@ -23,13 +23,13 @@ import { commitCountOf } from '../../shared/git/worktree-output'
 import { isRelativeInside, type PathPlatform } from '../../shared/path-containment'
 import type { GitBarCli, GitCli, GitRun } from '../ports/git-cli'
 import type { GitFiles } from '../ports/git-files'
-import { displayedPush, remotesStamp } from './panel-push'
+import { displayedPush, firstPublication } from './panel-push'
 import { commitReviewOf } from './commit-review'
 import { pathRulesFor } from './path-rules'
 
 /** Was die Leiste von außen braucht. */
 export interface GitBarSources {
-  cli: GitBarCli & Pick<GitCli, 'status' | 'countCommits' | 'pushRemotes' | 'pushTargets' | 'pushUrls'>
+  cli: GitBarCli & Pick<GitCli, 'status' | 'countCommits' | 'pushRemotes' | 'pushConfig' | 'pushTargets' | 'pushUrls'>
   files: GitFiles
   /** Die Pfadregeln, nach denen der Checkout gesucht wird. */
   platform: PathPlatform
@@ -79,8 +79,8 @@ export function readWorkingState(environment: string, sources: GitBarSources): P
       const push = await displayedPush(sources.cli, top, review.branch).catch(() => undefined)
       if (push) review.push = push
     } else {
-      const stamp = await remotesStamp(sources.cli, top).catch(() => undefined)
-      if (stamp) review.remotesStamp = stamp
+      const first = await firstPublication(sources.cli, top).catch(() => undefined)
+      if (first) Object.assign(review, first)
     }
     return { ok: true, ...state, review }
   })
@@ -230,10 +230,11 @@ export function readBranches(environment: string, sources: GitBarSources): Promi
     if (!local) return { ok: false, reason: reasonOf(localRun) }
     const remote = remoteBranchesOf(remoteRun)
     if (!remote) return { ok: false, reason: reasonOf(remoteRun) }
+    const info: BranchesInfo = { local, ...remote }
     if (remote.remote.some((b) => b.tip)) {
       const target = await actionResources(sources.files, pathRulesFor(sources.platform), sources.platform).resolve(top)
-      if (typeof target !== 'string') await qualifyRemote(sources, target, remote)
+      if (typeof target !== 'string') await qualifyRemote(sources, target, info)
     }
-    return { ok: true, local, remote: remote.remote, defaultRemote: remote.defaultRemote }
+    return { ok: true, ...info }
   })
 }

@@ -85,6 +85,14 @@ export function gitCliOn(platform: Pick<HostPlatform, 'runGit'>): GitCli {
     ...gitBarCommands(inRepo),
     effectiveRoot: (repo) => inRepo(repo, ['rev-parse', '--show-toplevel']),
     pushRemotes: (repo) => inRepo(repo, ['remote', '-v']),
+    pushConfig: (repo, remote) =>
+      remote === undefined
+        ? inRepo(repo, ['config', '-z', '--get', 'push.default'])
+        : withRefs([remote], () => inRepo(repo, ['config', '-z', '--get-all', 'remote.' + remote + '.push'])),
+    containsCommit: (repo, ancestor, head) =>
+      FULL_HASH.test(ancestor) && FULL_HASH.test(head)
+        ? inRepo(repo, ['--no-replace-objects', 'merge-base', '--is-ancestor', ancestor, head])
+        : Promise.resolve(REFUSED),
     pushTargets: (repo) =>
       inRepo(repo, [
         'for-each-ref',

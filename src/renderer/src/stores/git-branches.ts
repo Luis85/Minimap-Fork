@@ -51,7 +51,12 @@ export const useGitBranchesStore = defineStore('git-branches', () => {
       answer = result.ok
         ? {
             kind: 'read',
-            info: { local: result.local, remote: result.remote, defaultRemote: result.defaultRemote }
+            info: {
+              local: result.local,
+              remote: result.remote,
+              defaultRemote: result.defaultRemote,
+              ...(result.manager && { manager: result.manager })
+            }
           }
         : { kind: 'failed', reason: result.reason }
     } catch (error) {
@@ -235,6 +240,10 @@ export const useGitBranchesStore = defineStore('git-branches', () => {
     checkoutRemote,
     createBranch,
     deleteBranch,
+    manageBranches() {
+      const manager = read.value.kind === 'read' ? read.value.info.manager : undefined
+      if (manager) api.app.openExternal({ url: manager.url })
+    },
     deleteRemote,
     fetchRemote,
     clearOutcome

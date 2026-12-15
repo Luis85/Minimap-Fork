@@ -5,7 +5,7 @@
  * laufende Befehle und Session-Rückfragen betitelt sind.
  */
 import type { CheckoutStatus } from '../../../shared/git/checkout-status'
-import type { PullMode, VisibleAction } from '../../../shared/git/git-actions'
+import { isVisibleAction, type GitAction, type PullMode, type VisibleAction } from '../../../shared/git/git-actions'
 import type { FolderSession } from '../../../shared/git/main-folder-sessions'
 import type { WorkingState } from '../../../shared/git/working-changes'
 import { m } from '../composables/use-i18n'
@@ -93,4 +93,12 @@ export function sessionGuardBody(sessions: readonly FolderSession[]): string {
   const heading = m().gitActions.sessionsWorking(sessions.length)
   const names = sessions.map((session) => `• ${session.title?.trim() || m().gitStashes.unnamedSession}`).join('\n')
   return `${heading}:\n${names}`
+}
+
+export function runLabel(action: GitAction) {
+  if (isVisibleAction(action)) return { title: actionTitle(action), command: actionCommandText(action) }
+  const words = m().gitCommit
+  if (action.kind === 'amend') return { title: words.steps.amend, command: 'git commit --amend' }
+  if (action.kind === 'commit' && action.manual)
+    return { title: action.publish ? words.menu.commitPush : words.menu.commit, command: 'git commit' }
 }

@@ -5,7 +5,12 @@ import { defineStore } from 'pinia'
 import { computed, shallowRef } from 'vue'
 import type { GitAction } from '../../../shared/git/git-actions'
 import type { FolderSession } from '../../../shared/git/main-folder-sessions'
-import { discardOutcomeText, discardSelection, type DiscardSelection } from '../git-bar/discard-rules'
+import {
+  canConfirmDiscard,
+  discardOutcomeText,
+  discardSelection,
+  type DiscardSelection
+} from '../git-bar/discard-rules'
 import type { GitFileRow } from '../git-bar/file-rows'
 import { useGitActionsStore } from './git-actions'
 import { useGitWorkingStore } from './git-working'
@@ -58,7 +63,7 @@ export const useGitDiscardStore = defineStore('git-discard', () => {
   /** Führt das bestätigte Verwerfen aus und lädt „Änderungen“ neu; bei Fehler bleibt der Dialog mit dem Grund offen. */
   async function confirm(): Promise<boolean> {
     const current = pending.value
-    if (!current || (current.untracked.length && !current.proof) || actions.running) return false
+    if (!current || !canConfirmDiscard(current, busy.value)) return false
     pending.value = { ...current, error: undefined }
     const result = await actions.run({
       kind: 'discard',

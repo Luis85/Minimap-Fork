@@ -182,6 +182,7 @@ it.each([0, 143])('P1-E: Erst Exit %i gibt die Sperre frei, bekannter Erfolg ble
     entered.resume()
     return start(args)
   }
+  cli.pushConfig = async () => gitOutput('', 1)
   cli.pushUrls = async () => gitOutput('origin.git')
   cli.status = async () => gitOutput('# branch.oid ' + source.head + '\0# branch.head main\0# branch.ab +0 -0\0')
   cli.pushTargets = async () => gitOutput('*\0refs/heads/main\0origin\0refs/heads/main\0origin\n')

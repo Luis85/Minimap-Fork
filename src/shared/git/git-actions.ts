@@ -142,6 +142,9 @@ export const GIT_ACTION_REASONS = [
   'applied-kept',
   'applied-uncertain',
   'partial',
+  'index-recovery',
+  'remote-recovery',
+  'deleted-locked',
   'remote-unsupported'
 ] as const
 

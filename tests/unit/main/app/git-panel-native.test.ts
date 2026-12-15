@@ -54,6 +54,7 @@ it('beim Force-Push-Dialog entwerten ein Branchwechsel und ein neues Remote die 
   await git('push', 'origin', 'main')
   await git('switch', '-c', 'topic', old)
   await git('branch', '--set-upstream-to=origin/main')
+  await git('config', 'push.default', 'upstream')
   await git('commit', '--allow-empty', '-qm', 'Lokal')
   const source = await review()
   confirm.mockImplementationOnce(async () => {
@@ -67,6 +68,7 @@ it('beim Force-Push-Dialog entwerten ein Branchwechsel und ein neues Remote die 
     return true
   })
   expect(await run({ kind: 'push', source })).toMatchObject({ reason: 'refused' })
+  expect(confirm).toHaveBeenCalledTimes(2)
   expect(pty.spawned.filter((t) => t.request.args.some((arg) => arg.startsWith('--force')))).toHaveLength(0)
   expect(await remote('rev-parse', 'main')).toBe(published)
 })
@@ -206,6 +208,7 @@ it('abweichendes Ziel und Ablehnung beim kombinierten Push behalten genau einen 
   const { start, stage, review, run, git, remote, hook } = await setup(ctx)
   const old = await start()
   await git('push', '-u', 'origin', 'main:stable')
+  await git('config', 'push.default', 'upstream')
   const block = await hook('pre-receive', 'exit 1')
   expect(
     await run({ kind: 'commit', manual: true, review: await stage('Neu'), message: 'Zwei', publish: {} })
@@ -228,6 +231,7 @@ it('nach Ablehnung schützt die ausdrückliche Lease auch vor Fetch und einem ne
   const latest = await git('rev-parse', 'HEAD')
   await git('switch', '-c', 'local', old)
   await git('branch', '--set-upstream-to=origin/main')
+  await git('config', 'push.default', 'upstream')
   await git('commit', '--allow-empty', '-qm', 'Lokal')
   const source = await review()
   confirm.mockImplementationOnce(async () => {

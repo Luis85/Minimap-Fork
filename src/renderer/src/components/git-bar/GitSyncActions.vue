@@ -33,6 +33,7 @@ const pushAllowed = computed(() => canPush(props.state, checkout.checkout, busy.
 const pullLabel = computed(() => t.value.gitSync.pullCount(behind.value))
 const pushLabel = computed(() => {
   const to = props.state.review?.push
+  if (to?.choices) return t.value.gitSync.chooseTarget
   if (to && to.remote + '/' + to.target !== props.state.upstream)
     return t.value.gitSync.push + ' · ' + to.remote + '/' + to.target
   return props.state.upstream === null ? t.value.gitSync.pushUpstream : t.value.gitSync.pushCount(ahead.value)

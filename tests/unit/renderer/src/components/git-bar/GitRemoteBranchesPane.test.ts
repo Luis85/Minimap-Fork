@@ -16,11 +16,12 @@ afterEach(() => {
   unmount = undefined
 })
 
-function mountPane(defaultRemote: string | null = 'main', qualified = false) {
+function mountPane(defaultRemote: string | null = 'main', qualified = false, hosted = false) {
   const api = createFakeApi()
   api.answer(contract.gitBar.branches, () => ({
     ok: true,
     defaultRemote,
+    ...(hosted && { manager: { host: 'GitHub', url: 'https://github.com/org/demo/branches' } }),
     local: [
       {
         name: 'main',
@@ -154,4 +155,13 @@ describe('GitRemoteBranchesPane (git-integration/11)', () => {
     await wrapper.get('.run-line [data-action="cancel"]').trigger('click')
     expect(api.gitActions.cancel).toHaveBeenCalledWith({ requestId: 9 })
   })
+})
+
+it('D34 öffnet die Branchverwaltung nur durch Klick und löscht dabei nichts', async () => {
+  const { wrapper, api } = mountPane('main', false, true)
+  await flushPromises()
+  expect(api.app.openExternal).not.toHaveBeenCalled()
+  await wrapper.get('[data-action="manage-branches"]').trigger('click')
+  expect(api.app.openExternal).toHaveBeenCalledWith({ url: 'https://github.com/org/demo/branches' })
+  expect(api.gitActions.run).not.toHaveBeenCalled()
 })

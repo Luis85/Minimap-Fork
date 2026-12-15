@@ -33,6 +33,13 @@ export const gitSync = {
     action: 'Force Push'
   },
   /** Wahl des Remotes beim ersten Push ohne Upstream, wenn mehrere Remotes da sind (I14). */
+  targetPicker: {
+    title: 'Push-Ziel wählen',
+    body: (branch: string) => 'Ein Ziel für ' + branch + ' wählen. Nur dieser Branch wird aktualisiert.',
+    label: 'Ziel',
+    action: 'Push'
+  },
+  chooseTarget: 'Push · Ziel wählen …',
   remotePicker: {
     title: 'Remote für Push wählen',
     body: (branch: string) => `Für „${branch}“ ist noch kein Upstream gesetzt. Auf welches Remote soll gepusht werden?`,

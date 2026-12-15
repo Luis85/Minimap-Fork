@@ -176,3 +176,24 @@ it('schützt geänderten Standard, andere Adresse und vorgerückte Spitze', slow
   expect(await remove()).toMatchObject({ ok: false })
   expect(await remote('rev-parse', 'side')).toBe(tip)
 })
+
+it('D33 meldet eine bereits erfolgte Löschung getrennt von einer fremden Sperre', slow, async (ctx) => {
+  const { remove, remote, confirm, sources, bare } = await published(ctx)
+  const original = sources.files.bareHead!
+  sources.files.bareHead = async (url, lock) => {
+    const head = await original(url, lock)
+    if (!lock || !head) return head
+    return {
+      ...head,
+      async release(keep) {
+        await rename(join(bare, 'HEAD.lock'), join(bare, 'frueher'))
+        await writeFile(join(bare, 'HEAD.lock'), 'fremd')
+        return head.release(keep)
+      }
+    }
+  }
+  confirm.mockResolvedValue(true)
+  expect(await remove()).toMatchObject({ reason: 'deleted-locked' })
+  expect(await remote('branch', '--list', 'side')).toBe('')
+  expect(await readFile(join(bare, 'HEAD.lock'), 'utf8')).toBe('fremd')
+})

@@ -202,6 +202,7 @@ describe('Fetch, Pull und Push sichtbar (I6)', () => {
     const { run, ptys } = setup(
       fakeGitCli({
         status: status(1, 1),
+        pushConfig: gitOutput('', 1),
         pushUrls: (_repo, _remote, write) => gitOutput(write ? 'push' : 'fetch'),
         pushTargets: gitOutput('*\0refs/heads/main\0origin\0refs/heads/main\0origin\n')
       })

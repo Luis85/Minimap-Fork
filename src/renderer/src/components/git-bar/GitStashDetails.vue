@@ -8,7 +8,7 @@ import { computed } from 'vue'
 import type { GitDiffTarget } from '../../../../shared/git/git-bar'
 import type { Stash } from '../../../../shared/git/stashes'
 import { useMessages } from '../../composables/use-i18n'
-import { stashFileRows } from '../../git-bar/stash-rows'
+import { canRemoveStash, stashFileRows } from '../../git-bar/stash-rows'
 import type { StashFilesRead } from '../../stores/git-stashes'
 import LoadingNotice from '../ui/LoadingNotice.vue'
 import GitDetailsFiles from './GitDetailsFiles.vue'
@@ -42,13 +42,13 @@ const moreFilesText = computed(() =>
       <button type="button" class="button small quiet" :disabled="busy" @click="emit('apply')">
         {{ t.gitStashes.apply }}
       </button>
-      <button type="button" class="button small quiet" :disabled="busy || !stash.proof" @click="emit('pop')">
+      <button type="button" class="button small quiet" :disabled="!canRemoveStash(stash, busy)" @click="emit('pop')">
         {{ t.gitStashes.pop }}
       </button>
       <button
         type="button"
         class="button small quiet danger-text"
-        :disabled="busy || !stash.proof"
+        :disabled="!canRemoveStash(stash, busy)"
         @click="emit('drop')"
       >
         {{ t.gitStashes.drop }}

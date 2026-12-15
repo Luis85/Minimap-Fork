@@ -46,6 +46,7 @@ export interface RemoteBranchInfo {
 
 /** Lokale Branches und Branches auf `origin` zusammen. */
 export interface BranchesInfo {
+  manager?: { host: string; url: string }
   local: LocalBranch[]
   remote: RemoteBranchInfo[]
   /** Standard-Branch von `origin` aus `refs/remotes/origin/HEAD`, oder `null`. */

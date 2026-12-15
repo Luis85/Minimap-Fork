@@ -42,6 +42,10 @@ export const gitActions = {
     'applied-kept': 'Angewendet, Stash behalten. Nicht erneut anwenden.',
     'applied-uncertain': 'Angewendet. Stash-Liste prüfen. Nicht erneut anwenden.',
     partial: 'Verwerfen unvollständig. Dateiliste prüfen.',
+    'index-recovery':
+      'Commit unterbrochen. HEAD und die gesicherte index.lock vor dem Fortfahren prüfen. Nicht ungeprüft wiederholen.',
+    'remote-recovery': 'Löschung ungewiss. Nach Ende des Git-Prozesses Remote-Branch und HEAD.lock prüfen.',
+    'deleted-locked': 'Branch gelöscht. Verbliebene HEAD.lock am Remote prüfen.',
     'remote-unsupported': 'Standardbranch lässt sich nicht sperren. Remote prüfen.',
     tracking: 'Push gelungen. Upstream konnte nicht gesetzt werden.',
     refused: 'Abgelehnt',

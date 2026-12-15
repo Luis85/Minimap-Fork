@@ -61,6 +61,7 @@ export const gitBranches = {
     deleteTitle: (branch: string) => 'origin/' + branch + ' löschen?',
     deleteBody: (tip: string) =>
       'Der Remote-Branch mit Stand ' + tip + ' wird gelöscht. Lokale Branches bleiben, ihr Upstream-Ziel entfällt.',
+    manage: 'Branches verwalten auf ',
     deleteUnavailable: 'Standardbranch beim Löschen nicht sicher geschützt. Beim Git-Anbieter löschen.'
   },
   outcome: (word: string) => `Branch: ${word}`

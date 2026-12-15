@@ -104,12 +104,20 @@ export const useGitCommitStore = defineStore('git-commit', () => {
   async function commitAndPush(state: WorkingState) {
     if (!state.review || busy.value) return false
     const original = message.value
+    if (state.review.push?.choices) {
+      selecting.value = true
+      const chosen = await sync.selectTarget(state.review).finally(() => {
+        selecting.value = false
+      })
+      if (!chosen || original !== message.value) return false
+      return commit(chosen, { publish: {} })
+    }
     const publish: { remote?: string } = {}
     if (!state.upstream) {
       selecting.value = true
       try {
         await sync.loadSyncInfo()
-        const remote = await sync.selectRemote(state.review.branch)
+        const remote = await sync.selectRemote(state.review.branch, state.review.chooseRemote)
         if (!remote || original !== message.value) return false
         publish.remote = remote
       } finally {

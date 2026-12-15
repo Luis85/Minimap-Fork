@@ -1,12 +1,11 @@
 import { createHash } from 'node:crypto'
 import { messages } from '../../shared/i18n/current'
 import { OPERATION_MARKERS } from '../../shared/git/checkout-status'
-import { MAX_MESSAGE_CHARS } from '../../shared/git/action-args'
+import { validCommit } from '../../shared/git/panel-policy'
 import type { GitAction, GitActionOutcome } from '../../shared/git/git-actions'
 import { lastOutputLine } from '../../shared/git/action-outcome'
 import { isFullHash } from '../../shared/git/history'
 import type { CommitReview } from '../../shared/git/working-changes'
-import { isSafeRefName } from '../../shared/git/ref-name'
 import { stagedStamp } from './commit-review'
 import { failure, output, readHead, type PanelRun } from './panel-run'
 import { intended, publishCommit } from './panel-push'
@@ -63,11 +62,11 @@ async function commitWithIndex(run: PanelRun, action: Commit, review: CommitRevi
   if (!index) return { reason: 'refused' }
   let end: VisibleGitEnd
   try {
-    end = await run.launch(argumentsFor(action), () => currentReview(run, review), index.path)
+    end = await run.launch(argumentsFor(action), () => currentReview(run, review), { indexFile: index.path })
   } catch {
     return { reason: 'lost' }
   }
-  if ('reason' in end && end.reason === 'lost') return end
+  if ('reason' in end && (end.reason === 'lost' || end.reason === 'interrupted')) return end
   const success = 'exitCode' in end && end.exitCode === 0
   if (!(await index.finish(success))) return { reason: 'lost' }
   return end
@@ -93,17 +92,27 @@ async function complete(
   const result = await afterCommit(run, review, parents, action.message?.trim() || previous.message)
   if (!result) return kept(failure('uncertain'))
   if (result.changed) {
-    run.pendingReview.set(run.target.repository, result.head)
+    remember(run, result.head)
     return { ok: false, reason: 'changed-commit', commitKept: true, changed: result.head }
   }
   return { ok: true, commit: result.head }
 }
 
-function validInput(action: Commit, review: CommitReview) {
-  if (!isSafeRefName(review.branch) || action.message?.includes('\0')) return false
-  if ((action.message?.length ?? 0) > MAX_MESSAGE_CHARS) return false
-  if (action.kind === 'amend') return isFullHash(review.head) && (!!action.message?.trim() || review.stamp !== hash(''))
-  return !!action.message.trim() && review.stamp !== hash('')
+function remember(run: PanelRun, head: string) {
+  const key = run.target.repository
+  const pending = run.pendingReview.get(key) ?? new Set<string>()
+  pending.add(head)
+  run.pendingReview.set(key, pending)
+}
+
+async function recovery(run: PanelRun, review: CommitReview): Promise<GitActionOutcome> {
+  run.uncertain()
+  const next = readHead(output(await run.cli.status(run.target.root)))
+  if (next && next.branch === review.branch && next.head !== review.head && isFullHash(next.head)) {
+    remember(run, next.head)
+    return { ok: false, reason: 'index-recovery', changed: next.head }
+  }
+  return failure('index-recovery')
 }
 
 async function commitLocal(run: PanelRun, action: Commit, review: CommitReview): Promise<GitActionOutcome> {
@@ -111,15 +120,16 @@ async function commitLocal(run: PanelRun, action: Commit, review: CommitReview):
   const previous = await inspect(run, review.head)
   if (!previous || !run.current()) return failure('refused')
   const end = await commitWithIndex(run, action, review)
-  if ('reason' in end && end.reason === 'lost') run.uncertain()
-  if ('reason' in end) return failure(end.reason === 'interrupted' || end.reason === 'lost' ? 'uncertain' : end.reason)
+  if ('reason' in end)
+    return end.reason === 'lost' || end.reason === 'interrupted' ? recovery(run, review) : failure(end.reason)
   if (end.exitCode) return failure('failed', lastOutputLine(end.output))
   return complete(run, action, review, previous).catch(() => kept(failure('uncertain')))
 }
 
 export async function panelCommit(run: PanelRun, action: Commit): Promise<GitActionOutcome> {
   const review = action.review
-  if (!review || !validInput(action, review) || !(await currentReview(run, review))) return failure('refused')
+  if (!review || !validCommit(action, review, review.stamp !== hash('')) || !(await currentReview(run, review)))
+    return failure('refused')
   if (action.kind === 'amend' || !action.publish) return commitLocal(run, action, review)
   const target = await intended(run, review, action.publish.remote)
   const result = await commitLocal(run, action, review)

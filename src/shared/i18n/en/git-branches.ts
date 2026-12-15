@@ -63,6 +63,7 @@ export const gitBranches: GitBranchesMessages = {
     deleteTitle: (branch: string) => 'Delete origin/' + branch + '?',
     deleteBody: (tip: string) =>
       'The remote branch at ' + tip + ' will be deleted. Local branches stay, but lose their upstream target.',
+    manage: 'Manage branches on ',
     deleteUnavailable: 'Cannot protect the default branch during deletion. Delete on your Git host.'
   },
   outcome: (word: string) => `Branch: ${word}`

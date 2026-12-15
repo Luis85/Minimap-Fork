@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, shallowRef } from 'vue'
 import type { GitActionOutcome, GitActionReason, PullMode, VisibleAction } from '../../../shared/git/git-actions'
-import type { WorkingState } from '../../../shared/git/working-changes'
+import type { CommitReview, WorkingState } from '../../../shared/git/working-changes'
 import { api } from '../app/api'
 import { reportError } from '../errors/report-error'
 import { remoteChoice } from '../git-bar/sync-rules'
@@ -24,6 +24,7 @@ export interface RemotePicker {
   branch: string
   remotes: string[]
   preferred: string
+  target?: boolean
 }
 
 /** Nahtstelle für Ticket 09: übernimmt Pull bei `diverged` (Dialog „Mergen / Rebasen / Abbrechen“). */
@@ -86,10 +87,11 @@ export const useGitSyncStore = defineStore('git-sync', () => {
   }
 
   /** Öffnet den Remote-Dialog für `push -u` bei mehreren Remotes (I14). */
-  function pickRemote(branch: string, list: string[], preferred: string): Promise<string | undefined> {
+  function pickRemote(branch: string, list: string[], preferred: string, target = false): Promise<string | undefined> {
+    if (remotePicker.value) return Promise.resolve(undefined)
     return new Promise((resolve) => {
       resolveRemote = resolve
-      remotePicker.value = { branch, remotes: list, preferred }
+      remotePicker.value = { branch, remotes: list, preferred, ...(target && { target }) }
     })
   }
 
@@ -142,15 +144,25 @@ export const useGitSyncStore = defineStore('git-sync', () => {
   }
 
   /** Erster Push ohne Upstream (`push -u`, I14): direkt bei einem Remote, sonst nach Wahl. */
-  async function selectRemote(branch: string) {
+  async function selectRemote(branch: string, explicit = false) {
+    if (explicit) return remotes.value.length ? pickRemote(branch, remotes.value, '') : undefined
     const choice = remoteChoice(remotes.value)
     return choice.kind === 'direct' ? choice.remote : pickRemote(branch, choice.remotes, choice.preferred)
+  }
+
+  async function selectTarget(review: CommitReview) {
+    const push = review.push
+    if (!push?.choices) return review
+    const list = push.choices.map((name) => push.remote + '/' + name)
+    const selected = await pickRemote(review.branch, list, '', true)
+    if (!selected || !list.includes(selected)) return
+    return { ...review, push: { ...push, target: selected.slice(push.remote.length + 1) } }
   }
 
   async function pushWithUpstream(state: WorkingState, afterCommit?: boolean) {
     if (!state.branch) return false
     const branch = state.branch
-    const remote = await selectRemote(branch)
+    const remote = await selectRemote(branch, state.review?.chooseRemote)
     if (!remote) return false
     const action: VisibleAction = {
       kind: 'push-upstream',
@@ -170,7 +182,9 @@ export const useGitSyncStore = defineStore('git-sync', () => {
     const state = working.read.kind === 'read' ? working.read.state : undefined
     if (state?.branch && state.upstream === null) return pushWithUpstream(state, options.afterCommit)
 
-    const action: VisibleAction = { kind: 'push', ...(state?.review && { source: state.review }) }
+    const source = state?.review?.push?.choices ? await selectTarget(state.review) : state?.review
+    if (state?.review && !source) return false
+    const action: VisibleAction = { kind: 'push', ...(source && { source }) }
     const result = await actions.run(action)
     reloadAfterSync()
     if (result.ok) return true
@@ -189,6 +203,7 @@ export const useGitSyncStore = defineStore('git-sync', () => {
     cancelRemote,
     setDivergedHandler,
     selectRemote,
+    selectTarget,
     reloadAfterSync,
     fetch,
     pull,

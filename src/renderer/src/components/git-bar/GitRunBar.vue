@@ -6,9 +6,8 @@
  * Scheiterte der letzte Lauf, steht der Grund als Wort mit ✕.
  */
 import { computed } from 'vue'
-import { isVisibleAction } from '../../../../shared/git/git-actions'
 import { useMessages } from '../../composables/use-i18n'
-import { actionCommandText, actionTitle } from '../../git-bar/sync-rules'
+import { actionTitle, runLabel } from '../../git-bar/sync-rules'
 import { useGitActionsStore } from '../../stores/git-actions'
 import { useGitSyncStore } from '../../stores/git-sync'
 import AppIcon from '../ui/AppIcon.vue'
@@ -21,17 +20,8 @@ const sync = useGitSyncStore()
 const running = computed(() => {
   const now = actions.running
   if (!now) return undefined
-  if (isVisibleAction(now.action))
-    return { ...now, title: actionTitle(now.action), command: actionCommandText(now.action) }
-  if (now.action.kind === 'amend')
-    return { ...now, title: t.value.gitCommit.steps.amend, command: 'git commit --amend' }
-  if (now.action.kind === 'commit' && now.action.manual)
-    return {
-      ...now,
-      title: now.action.publish ? t.value.gitCommit.menu.commitPush : t.value.gitCommit.menu.commit,
-      command: 'git commit'
-    }
-  return undefined
+  const label = runLabel(now.action)
+  return label ? { ...now, ...label } : undefined
 })
 
 const failure = computed(() => sync.failure)

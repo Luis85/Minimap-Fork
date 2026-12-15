@@ -54,3 +54,7 @@ export function discardOutcomeText(reason: GitActionReason, gitMessage?: string)
   const word = gitDiscard.outcome(gitActions.reasons[reason])
   return gitMessage ? `${word} — ${gitMessage}` : word
 }
+
+export function canConfirmDiscard(selection: { untracked: string[]; proof?: string } | undefined, busy: boolean) {
+  return !!selection && !busy && (!selection.untracked.length || !!selection.proof)
+}

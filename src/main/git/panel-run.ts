@@ -17,10 +17,14 @@ export interface PanelRun {
   target: Resources
   current(): boolean
   uncertain(): void
-  pendingReview: Map<string, string>
+  pendingReview: Map<string, Set<string>>
   validate(): Promise<boolean>
   confirm(question: PanelQuestion): Promise<boolean>
-  launch(args: string[], verify: () => Promise<boolean>, indexFile?: string): Promise<VisibleGitEnd>
+  launch(
+    args: string[],
+    verify: () => Promise<boolean>,
+    options?: { indexFile?: string; publishing?: boolean }
+  ): Promise<VisibleGitEnd>
 }
 
 export const failure = (reason: GitActionReason, gitMessage?: string): GitActionOutcome =>

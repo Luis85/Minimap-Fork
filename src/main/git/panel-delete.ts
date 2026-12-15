@@ -1,5 +1,7 @@
+import { branchManager } from '../../shared/git/branch-manager'
+import { publicationFailure } from '../../shared/git/panel-policy'
 import { createHash } from 'node:crypto'
-import { remoteBranchesOf, type RemoteBranchInfo } from '../../shared/git/branches'
+import { remoteBranchesOf, type BranchesInfo } from '../../shared/git/branches'
 import type { GitAction, GitActionOutcome } from '../../shared/git/git-actions'
 import { isSafeRefName } from '../../shared/git/ref-name'
 import { messages } from '../../shared/i18n/current'
@@ -12,16 +14,21 @@ import { output, failure, type PanelRun } from './panel-run'
 type Reader = { cli: Pick<GitCli, 'pushUrls'>; files: GitFiles }
 type Delete = Extract<GitAction, { kind: 'delete-remote-branch' }>
 
-async function destination({ files, cli }: Reader, target: Resources, lock: boolean) {
+async function address({ files, cli }: Reader, target: Resources) {
   if (!files.bareHead) return
   const urls = await Promise.all(
     [true, false].map(async (write) => output(await cli.pushUrls(target.root, 'origin', write))?.replace(/\r?\n$/, ''))
   )
   const [url, fetch] = urls
   if (!url || url !== fetch || /[\r\n\0]/.test(url)) return
-  const head = await files.bareHead(url, lock)
+  return url
+}
+async function destination(reader: Reader, target: Resources, lock: boolean, url?: string) {
+  const endpoint = url ?? (await address(reader, target))
+  if (!endpoint) return
+  const head = await reader.files.bareHead?.(endpoint, lock)
   if (!head) return
-  const stamp = [commitLocation(target), url, head.id, head.branch]
+  const stamp = [commitLocation(target), endpoint, head.id, head.branch]
   return {
     ...head,
     proof: (name: string, tip: string) =>
@@ -31,12 +38,15 @@ async function destination({ files, cli }: Reader, target: Resources, lock: bool
   }
 }
 
-export async function qualifyRemote(
-  reader: Reader,
-  target: Resources,
-  info: { remote: RemoteBranchInfo[]; defaultRemote: string | null }
-) {
-  const to = await destination(reader, target, false)
+export async function qualifyRemote(reader: Reader, target: Resources, info: BranchesInfo) {
+  const url = await address(reader, target)
+  if (!url) return
+  const manager = branchManager(url)
+  if (manager) {
+    info.manager = manager
+    return
+  }
+  const to = await destination(reader, target, false, url)
   if (!to) return
   info.defaultRemote = to.branch
   for (const row of info.remote) {
@@ -62,17 +72,37 @@ export async function deleteRemote(run: PanelRun, action: Delete): Promise<GitAc
   if (!run.current() || !(await run.validate()) || !(await valid(run, action))) return failure('refused')
   const to = await destination(run, run.target, true)
   if (!to) return failure('remote-unsupported')
-  try {
-    if (to.branch === branch || to.proof(branch, tip) !== action.proof) return failure('refused')
-    const ref = 'refs/heads/' + branch
-    const result = await run.launch(
-      ['push', '--porcelain', '--no-follow-tags', '--force-with-lease=' + ref + ':' + tip, 'origin', ':' + ref],
+  if (to.branch === branch || to.proof(branch, tip) !== action.proof) {
+    return failure((await to.release()) ? 'refused' : 'remote-recovery')
+  }
+  return executeDeletion(run, action, tip, to.release)
+}
+async function executeDeletion(
+  run: PanelRun,
+  action: Delete,
+  tip: string,
+  release: (keep?: boolean) => Promise<boolean>
+): Promise<GitActionOutcome> {
+  const ref = 'refs/heads/' + action.branch
+  const result = await run
+    .launch(
+      [
+        'push',
+        '--porcelain',
+        '--no-follow-tags',
+        '--recurse-submodules=no',
+        '--force-with-lease=' + ref + ':' + tip,
+        'origin',
+        ':' + ref
+      ],
       () => valid(run, action)
     )
-    if ('reason' in result)
-      return failure(result.reason === 'lost' || result.reason === 'interrupted' ? 'uncertain' : result.reason)
-    return result.exitCode === 0 ? { ok: true } : failure('rejected')
-  } finally {
-    await to.release()
-  }
+    .catch(() => ({ reason: 'lost' as const }))
+  const lost = 'reason' in result && publicationFailure(result.reason) === 'uncertain'
+  if (lost) run.uncertain()
+  const released = await release(lost)
+  if (!released || lost)
+    return failure(!('reason' in result) && !result.exitCode ? 'deleted-locked' : 'remote-recovery')
+  if ('reason' in result) return failure(publicationFailure(result.reason))
+  return result.exitCode === 0 ? { ok: true } : failure('rejected')
 }

@@ -135,6 +135,7 @@ const branchesInfo = schemaOf<BranchesInfo>()(
   v.object({
     local: v.array(localBranch),
     remote: v.array(remoteBranch),
+    manager: v.exactOptional(v.object({ host: v.string(), url: v.string() })),
     defaultRemote: v.nullable(v.string())
   })
 )
