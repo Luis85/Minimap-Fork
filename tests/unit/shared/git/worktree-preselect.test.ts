@@ -57,6 +57,7 @@ describe('Wie weit das Ticket des Worktrees ist (worktree-management/24, 28, Q17
     { feature: 'board', number: '07', status: 'claimed', stage: 'verify' },
     { feature: 'board', number: '08', status: 'wontfix', stage: 'verify' },
     { feature: 'board', number: '09', status: 'needs-info', stage: 'verify' },
+    { feature: 'board', number: '10', status: 'ready-for-human', stage: '' },
     { feature: 'Neue Karte', number: '01', status: 'resolved', stage: '' }
   ]
   const config = defaultConfig(
@@ -78,6 +79,7 @@ describe('Wie weit das Ticket des Worktrees ist (worktree-management/24, 28, Q17
     ['Nummer ohne führende Null', { kind: 'ticket', feature: 'board', number: '4' } as const, 'done'],
     ['offen', { kind: 'ticket', feature: 'board', number: '05' } as const, 'open'],
     ['in der Prüfspalte', { kind: 'ticket', feature: 'board', number: '07' } as const, 'review'],
+    ['über seinen Status in der Prüfspalte', { kind: 'ticket', feature: 'board', number: '10' } as const, 'review'],
     ['wontfix ist weder offen noch erledigt', { kind: 'ticket', feature: 'board', number: '08' } as const, undefined],
     [
       'in der Triage zählt der Status, nicht `stage`',
