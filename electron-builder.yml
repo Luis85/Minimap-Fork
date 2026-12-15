@@ -87,6 +87,16 @@ win:
       # Der Helfer lädt ihn aus resources/job-object (`jobObjectAddon` in win32/pty.ts).
       - from: native/job-object/prebuilds/win32-x64/job_object.node
         to: job-object/job_object.node
+# Windows-Installer (release-workflow/02, ADR 0020): ein Klick, pro Benutzer, ohne
+# Administratorrechte, keine Desktop-Verknüpfung, Nutzerdaten bleiben beim Entfernen.
+# (`allowElevation` gilt nur für den assistentengeführten Installer, darum fehlt es.)
+# Die Ziele gibt das CI-Skript auf der Kommandozeile vor (`--win nsis`).
+nsis:
+  oneClick: true
+  perMachine: false
+  createDesktopShortcut: false
+  createStartMenuShortcut: true
+  deleteAppDataOnUninstall: false
 # Linux: ein Ordner zum Starten (dist/linux-unpacked/minimap) und ein AppImage.
 # Wie unter Windows die volle Liste, damit nicht das ganze Repository ins Paket kommt.
 linux:
