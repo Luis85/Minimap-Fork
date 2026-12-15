@@ -39,6 +39,8 @@ const measurement = v.object({
   required: v.array(id),
   inputs: v.array(v.object({ id, hash: digest }))
 })
+export const basisPair = v.object({ original: measurement, current: measurement })
+export type BasisPair = v.InferOutput<typeof basisPair>
 
 /** Auch zwei identisch lückenhafte Messungen sind kein Nachweis. */
 function fingerprints(value: Measurement | null) {

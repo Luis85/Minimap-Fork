@@ -151,6 +151,7 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
       void checks.retry(owner.environment.path, owner.page).catch(() => undefined)
   })
   const routes = router.area(workflowRuns, {
+    basis: ({ runId, head }, sender) => monitor(sender).basis(runId, head),
     repeat: (input, sender) => repeat(path(sender), sender, input),
     triggers: (_, sender) => monitor(sender).triggers.status(),
     activate: (input, sender) => monitor(sender).triggers.activate(input),

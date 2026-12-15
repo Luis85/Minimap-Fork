@@ -1,4 +1,6 @@
 export const review = {
+  reused: 'Grundlagen unverändert',
+  basisMissing: 'Grundlagen unvollständig',
   showQuestion: 'Frage öffnen',
   showSession: 'Session öffnen',
   open: 'Prüfen',

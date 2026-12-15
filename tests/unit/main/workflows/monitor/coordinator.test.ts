@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { createAppData } from '@src/main/adapters/app-data'
 import { fakeWorkflowHttp } from '@tests/fakes/workflow-http'
 import { repetitions } from '@src/shared/workflow/repeat-check'
+import { compareBasis } from '@src/shared/workflow/evidence-basis'
 import { ticket } from '@tests/unit/builders'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import {
@@ -141,6 +142,42 @@ it('wiederholt nur eine bereits freigegebene Fassung und bindet das Journal an d
   await monitor.revoke(file)
   expect(await monitor.repeat(input, async () => true)).toEqual({ reason: 'denied' })
   expect(list()).toHaveLength(2)
+})
+
+it('misst ausschließlich lokale Regeln und verwirft die Grundlage nach Eingabe- oder Laufzeitwechsel', async () => {
+  const rule: WorkflowDefinition = {
+    ...version,
+    name: 'Freigabe',
+    lanes: [],
+    settings: { startFields: [{ name: 'go', type: 'boolean', default: true }] },
+    nodes: [
+      { ...box, id: 's', kind: 'start' },
+      { ...box, id: 'decision', kind: 'exclusive' },
+      { ...box, id: 'end', kind: 'end' },
+      definition.nodes[1]!
+    ],
+    flows: [
+      { id: 'one', sourceId: 's', targetId: 'decision' },
+      { id: 'two', sourceId: 'decision', targetId: 'end', condition: 'start.go == true' },
+      { id: 'fallback', sourceId: 'decision', targetId: 'a' },
+      { id: 'confirmed', sourceId: 'a', targetId: 'end' }
+    ]
+  }
+  const { monitor, state, start } = setup([{ available: () => true, execute: vi.fn() }], undefined, rule)
+  await start()
+  const input = { ...version, path: 'ticket', hash: 'ticketversion', index: 0, head: 'a'.repeat(40) }
+  const { runId } = value(await monitor.repeat(input, async () => true))
+  expect(state()?.status).toBe('completed')
+  const criterion = { label: 'Freigabe', checked: true }
+  const tree = { head: 'b'.repeat(40), uncommitted: [] }
+  const compare = async () => {
+    const pair = await monitor.basis(runId, tree.head)
+    return compareBasis(pair ? { ...pair, criterion, tree } : undefined, criterion, tree, input.head)
+  }
+  expect(await compare()).toBe('unchanged')
+  expect(await setup([], undefined, rule).monitor.basis(runId, tree.head)).toBeNull()
+  rule.settings = { startFields: [{ name: 'go', type: 'boolean', default: false }] }
+  expect(await compare()).toBe('changed')
 })
 
 it('belegt die automatische Wiederholung nur einmal über parallele Meldungen und einen Neustart', async () => {

@@ -1,4 +1,5 @@
 import { computed, reactive, watch } from 'vue'
+import { useRuleBasis } from './use-rule-basis'
 import {
   planIndexes,
   repeatInput,
@@ -18,7 +19,7 @@ import { useVisualReviewStore } from '../stores/visual-review'
 
 export function useRepeatChecks(
   props: { ticket: Ticket; options?: ReviewOptions | undefined },
-  changes: TicketChanges
+  changes: Pick<TicketChanges, 'details' | 'selected'>
 ) {
   const runs = useWorkflowRunsStore()
   const view = useViewStore()
@@ -29,6 +30,7 @@ export function useRepeatChecks(
   )
   const pending = reactive(new Set<number>())
   const results = computed(() => repetitions(props.ticket, runs.items))
+  const withBasis = useRuleBasis(results, () => changes.details)
   const errors = computed(() => {
     const messages = new Map(localErrors)
     for (const row of background.value) {
@@ -42,7 +44,7 @@ export function useRepeatChecks(
     return messages
   })
   const options = computed(() => {
-    const result = repeatOptions(props.ticket, results.value.values(), props.options)
+    const result = withBasis(repeatOptions(props.ticket, results.value.values(), props.options))
     if (
       pending.size ||
       background.value.some((row) => row.state === 'pending') ||
