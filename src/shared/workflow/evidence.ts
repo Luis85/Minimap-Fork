@@ -19,7 +19,7 @@ export const reportedEvidence = v.pipe(
     source: v.literal('implementer'),
     kind: v.picklist(['test', 'befehl', 'screenshot', 'commit', 'manuell']),
     text: v.pipe(v.string(), v.nonEmpty()),
-    commit: v.optional(v.pipe(v.string(), v.regex(/^[0-9a-f]{4,64}$/i)))
+    commit: v.optional(v.pipe(v.string(), v.regex(/^[0-9a-fA-F]{4,64}$/)))
   }),
   v.check(({ kind, commit }) => kind === 'manuell' || commit !== undefined),
   v.check(({ kind, text }) => kind !== 'screenshot' || isScreenshot(text))
