@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto'
+import { patchIdentity } from '@src/shared/git/ticket-changes'
 import { it, expect, vi } from 'vitest'
 import { absolutePath, entryPath } from '@src/shared/brands'
 import { workflow } from '@src/shared/contract/workflow'
@@ -200,4 +202,92 @@ it('bezieht den Ordner der Prüfnotizen ausschließlich vom aufrufenden Fenster'
   expect(state).toMatchObject({ notes: [{ text: 'Prüfen' }] })
   expect(await route.call(workflow.reviewNotes, path, east)).toEqual(state)
   expect(await route.call(workflow.reviewNotes, path, west)).toEqual({ notes: [], journal: [] })
+})
+
+function decisionWorld() {
+  const root = absolutePath('/test')
+  const path = entryPath('.scratch/alpha/issues/02-test.md')
+  const text = '---\nstage: verify\n---\n# 02: Test\n\n**Status:** ready-for-agent\n\n- [x] Dialog\n'
+  const files = memoryFiles({ [path]: text })
+  const { appData } = memoryAppData()
+  const sender = fakePage(2)
+  const head = 'a'.repeat(40)
+  const tree = {
+    path: '/tree',
+    owner: { kind: 'ticket', feature: 'alpha', number: '02' },
+    base: 'main',
+    since: 1,
+    state: null
+  }
+  const dirty = [{ path: 'a.ts', from: null, change: 'modified', staging: 'unstaged' } as const]
+  const current = { ok: true, head, files: [], fileCount: 0, uncommitted: dirty }
+  const trees = {
+    viewsOf: () => [tree],
+    details: async () => current,
+    diff: async () => ({ stamp: 'b'.repeat(64), binary: false, hunks: [] })
+  }
+  const parts = {
+    files,
+    appData,
+    returnSources: { sessions: async () => [], trees },
+    registry: { environmentOf: () => ({ path: root }) },
+    board: { state: { readWorkflow: createWorkflowReader() }, watch: { refreshWorkflow: vi.fn() } }
+  } as unknown as WorkflowParts
+  const route = routeHarness<Page>((router) => routeWorkflow(router, parts))
+  const input = { path, hash: files.hash.sha256OfText(text), notes: [], review: { worktree: tree.path, head } }
+  return { route, sender, input, current }
+}
+it('verweigert Abnahme und Rückgabe bei anderem Patch gleicher Dateizahl oder neuem Commit', async () => {
+  const { route, sender, input, current } = decisionWorld()
+  const review = { ...input.review, fingerprint: 'c'.repeat(64) }
+  for (const action of [{ kind: 'accept' } as const, { kind: 'return' as const, task: 'Neu', selected: [] }]) {
+    expect(await route.call(workflow.decide, { ...input, review, action }, sender)).toMatchObject({
+      revisionChanged: true,
+      write: { kind: 'refused' }
+    })
+  }
+  current.uncommitted = []
+  current.head = 'b'.repeat(40)
+  const action = { kind: 'accept' } as const
+  expect((await route.call(workflow.decide, { ...input, action }, sender)).write.kind).not.toBe('saved')
+  current.head = input.review.head
+  expect((await route.call(workflow.decide, { ...input, action }, sender)).write.kind).toBe('saved')
+})
+it('hält manuelle Bestätigungen und lokale Belege auch außerhalb der Übergabe fest', async () => {
+  const { route, sender, input, current } = decisionWorld()
+  current.uncommitted = []
+  const { path } = input
+  const evidence = {
+    path,
+    pointId: 'criterion:0',
+    revision: current.head + ':' + input.hash,
+    anchorKey: 'Dialog',
+    target: 'point' as const
+  }
+  const save = (text: string) =>
+    route.call(workflow.changePointEvidence, { ...evidence, change: { kind: 'text', text } }, sender)
+  await save('Lokal')
+  const action = { kind: 'return' as const, task: 'Neu', selected: [] }
+  const result = await route.call(workflow.decide, { ...input, action, confirmed: [0] }, sender)
+  expect(result.write.kind).toBe('saved')
+  if (result.write.kind === 'saved') expect(result.write.ticket.comments).not.toContain('Lokal')
+  await save('Später')
+  expect(await route.call(workflow.returnHistory, path, sender)).toMatchObject({
+    entries: [{ confirmed: [0], evidence: [{ text: 'Lokal' }] }]
+  })
+})
+
+it('bindet den offenen Stand an Worktree und Inhalt und sichert ihn in der Rückgabe', async () => {
+  const { route, sender, input, current } = decisionWorld()
+  const stamp = (path: string, letter: string) =>
+    createHash('sha256')
+      .update(patchIdentity(path, current, [letter.repeat(64)]))
+      .digest('hex')
+  const fingerprint = stamp('/tree', 'b')
+  expect(fingerprint).not.toBe(stamp('/other', 'b'))
+  expect(fingerprint).not.toBe(stamp('/tree', 'c'))
+  const action = { kind: 'return' as const, task: 'Neu', selected: [] }
+  const review = { ...input.review, fingerprint }
+  expect((await route.call(workflow.decide, { ...input, review, action }, sender)).write.kind).toBe('saved')
+  expect(await route.call(workflow.returnHistory, input.path, sender)).toMatchObject({ entries: [{ code: review }] })
 })

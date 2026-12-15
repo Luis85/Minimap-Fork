@@ -178,3 +178,20 @@ it('behält den abgelegten Beleg nach Abbruch der Rückgabe, ohne ein Urteil zu 
   expect(api.workflow.decide).not.toHaveBeenCalled()
   expect(api.workflow.changePointEvidence).toHaveBeenCalledOnce()
 })
+
+it('gibt manuelle Urteile außerhalb der Auswahl mit und erhält den Text bei Standkonflikt', async () => {
+  const { api, w, click } = await show()
+  await click('.fulfil')
+  await click('.return-ticket')
+  await w.get('.rework-task').setValue('Korrektur')
+  api.workflow.decide.mockResolvedValue({
+    write: { kind: 'refused', reason: 'gone' },
+    handedOff: false,
+    revisionChanged: true
+  })
+  await w.get('dialog form').trigger('submit')
+  await flushPromises()
+  expect(api.workflow.decide).toHaveBeenCalledWith(expect.objectContaining({ confirmed: [0] }))
+  expect(w.get('.decision-body').text()).toContain('Prüfstand geändert')
+  expect((w.get('.rework-task').element as HTMLTextAreaElement).value).toBe('Korrektur')
+})

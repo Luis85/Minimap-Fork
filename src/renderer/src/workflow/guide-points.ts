@@ -96,10 +96,11 @@ export function guidePoints(
   overview: ReviewOverview,
   head: string | null,
   extras: ExtraChange[],
-  unavailable?: string
+  unavailable?: string,
+  fingerprint?: string
 ) {
   const { guide } = m().workflow
-  const revision = (head ?? 'unknown') + ':' + ticket.hash
+  const revision = (head ?? fingerprint ?? 'unknown') + ':' + ticket.hash
   const points = findings(ticket, overview, revision, extras)
   if (unavailable && overview.open.length) {
     points.push({

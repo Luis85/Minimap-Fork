@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { copyOfTicket, returnArchive } from '../../workflow'
 import type { AbsolutePath, EntryPath } from '../../../shared/brands'
-import { ticketWorktrees } from '../../../shared/git/ticket-changes'
+import { ticketWorktrees, patchIdentity } from '../../../shared/git/ticket-changes'
 import { changedFilesOf, type UncommittedFile } from '../../../shared/git/worktree-details'
 import { isFullHash } from '../../../shared/git/history'
 import type { GitCli } from '../../ports/git-cli'
@@ -76,15 +76,20 @@ export async function captureCode(
   const open = await openChanges(root, worktree, trees, uncommitted ?? [])
   const after = await trees.details(root, worktree)
   const stable = after.ok && after.head === head && JSON.stringify(after.uncommitted) === JSON.stringify(uncommitted)
-  const complete = !!(
-    stable &&
-    head &&
-    files &&
-    files.length === current.fileCount &&
-    uncommitted &&
-    open.every(completePatch)
-  )
-  return { worktree, head, files, open, accepted, complete }
+  if (!stable) return null
+  const complete = !!(head && files && files.length === current.fileCount && uncommitted && open.every(completePatch))
+  const fingerprint = open.length
+    ? createHash('sha256')
+        .update(
+          patchIdentity(
+            worktree,
+            current,
+            open.map((file) => file.patch?.stamp ?? null)
+          )
+        )
+        .digest('hex')
+    : undefined
+  return { worktree, head, files, open, accepted, complete, fingerprint }
 }
 
 async function captureChat(
@@ -109,16 +114,17 @@ export function returnSources(
   root: AbsolutePath | undefined,
   environment: AbsolutePath
 ) {
+  async function codeOf(item: Ticket, selection: ReviewSelection | undefined) {
+    const source = parts.returnSources
+    if (!source || !selection) return null
+    const sessions = await source.sessions(environment).catch(() => [])
+    return captureCode(environment, item, selection, source.trees, sessions, parts.appData).catch(() => null)
+  }
   return {
+    codeOf,
     data: parts.appData,
     async sources(item: Ticket, selection: ReviewSelection | undefined) {
       const missing: ReturnSnapshot['missing'] = []
-      const source = parts.returnSources
-      const sessions = source ? await source.sessions(environment).catch(() => []) : []
-      const code = source
-        ? await captureCode(environment, item, selection, source.trees, sessions, parts.appData).catch(() => null)
-        : null
-      if (!code?.complete) missing.push('code')
       const chat = root ? await captureChat(parts, sender, root, item.path).catch(() => null) : null
       if (!chat?.messages || chat.pending) missing.push('chat')
       const runs = createWorkflowRuns(parts.appData, environment).list()
@@ -134,6 +140,8 @@ export function returnSources(
       if ('reason' in runs) missing.push('checks')
       const independent = (await parts.automaticReview?.read(environment, item.path).catch(() => null)) ?? null
       if (!independent || independent.state === 'unavailable') missing.push('independent')
+      const code = await codeOf(item, selection)
+      if (!code?.complete) missing.push('code')
       return { code, chat, checks, independent, missing }
     }
   }

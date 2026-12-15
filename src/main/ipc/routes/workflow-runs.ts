@@ -32,7 +32,7 @@ export interface RunActors {
 }
 interface Options {
   board?: Board
-  worktrees?: Pick<Worktrees, 'details' | 'ticketWorktree'>
+  worktrees?: Pick<Worktrees, 'details' | 'ticketWorktree'> & Partial<Pick<Worktrees, 'onViewsChanged'>>
   gitCli: Pick<GitCli, 'head'>
   files: EnvironmentFiles
   appData: AppData
@@ -145,6 +145,11 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
       })
       .catch(() => undefined)
   })
+  const trees = parts.worktrees?.onViewsChanged?.((path) => {
+    const owner = parts.registry.environmentPages().find(({ environment }) => environment.path === path)
+    if (owner && live(owner.environment.path, owner.page))
+      void checks.retry(owner.environment.path, owner.page).catch(() => undefined)
+  })
   const routes = router.area(workflowRuns, {
     repeat: (input, sender) => repeat(path(sender), sender, input),
     triggers: (_, sender) => monitor(sender).triggers.status(),
@@ -174,6 +179,7 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
     dispose() {
       closed = true
       watch?.dispose()
+      trees?.dispose()
       for (const timer of polls) timer.close()
       routes.dispose()
     }

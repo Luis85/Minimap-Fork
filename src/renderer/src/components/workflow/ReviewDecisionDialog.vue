@@ -48,6 +48,12 @@ const message = ref('')
 const committing = ref(false)
 const ticket = shallowRef(props.context.ticket)
 const stand = ref(reviewStand(props.context))
+function selected({ changes }: ReviewContext) {
+  return changes.selected
+    ? { worktree: changes.selected.path, head: changes.details?.head ?? null, fingerprint: changes.fingerprint }
+    : undefined
+}
+const review = shallowRef(selected(props.context))
 const options = computed(() => props.context.notes.notes.filter((note) => note.status !== 'done'))
 const handoff = useReviewHandoff(ticket.value.path, () => options.value, returning)
 const task = computed({
@@ -62,7 +68,12 @@ const warnings = computed(() => {
   if (props.inconclusive) list.push(t.value.workflow.quickAccept.reason.confirm)
   return list
 })
-const blocked = computed(() => committing.value || (returning ? handoff.loading || !task.value.trim() : props.running))
+const loading = computed(
+  () => 'reason' in props.context.changes.summary && props.context.changes.summary.reason === 'loading'
+)
+const blocked = computed(
+  () => loading.value || committing.value || (returning ? handoff.loading || !task.value.trim() : props.running)
+)
 const title = computed(() =>
   returning ? words.value.returnTitle : warnings.value.length ? words.value.confirm : words.value.acceptTitle
 )
@@ -78,6 +89,7 @@ async function showFailure(context: ReviewContext, failure: string) {
   message.value = failure
   await nextTick()
   ticket.value = context.ticket
+  if (failure === words.value.stateChanged) context.changes.refresh()
   if (failure === words.value.overlap) {
     await context.notes.reload()
     handoff.reconcile()
@@ -87,7 +99,9 @@ async function submit() {
   if (blocked.value) return
   const context = props.context
   const live = reviewStand(context)
-  if (live !== stand.value) {
+  const current = selected(context)
+  if (live !== stand.value || JSON.stringify(current) !== JSON.stringify(review.value)) {
+    review.value = current
     stand.value = live
     message.value = words.value.stateChanged
     return
@@ -96,9 +110,12 @@ async function submit() {
   try {
     const action = returning ? handoff.action() : { kind: 'accept' as const }
     const failure = await store.submit({
-      review: context.changes.selected
-        ? { worktree: context.changes.selected.path, head: context.changes.details?.head ?? null }
-        : undefined,
+      review: review.value,
+      confirmed: context.decision.rows.flatMap((row, index) =>
+        row.evidence.some((e) => e.source === 'human' && e.outcome === 'passed' && e.status === 'current')
+          ? [index]
+          : []
+      ),
       ticket: ticket.value,
       action,
       start: start.value,
@@ -125,6 +142,7 @@ async function submit() {
     <div class="decision-body">
       <strong>#{{ ticket.number }} {{ ticket.title }}</strong>
       <div class="stand">{{ words.stand }} · {{ stand }}</div>
+      <p v-if="!review?.head || 'reason' in context.changes.summary" role="status">{{ context.changes.label }}</p>
       <div v-if="manual" class="manual-count">{{ t.workflow.guide.manual(manual, context.decision.rows.length) }}</div>
       <ReviewWaiting :path="ticket.path" @open="openQuestion" />
       <template v-if="returning">

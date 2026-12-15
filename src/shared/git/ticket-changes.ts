@@ -18,6 +18,20 @@ export function ticketWorktrees(
     .sort((a, b) => b.since - a.since || compareText(a.path, b.path))
 }
 
+// Dieselbe geordnete Darstellung für Hauptprozess und Oberfläche. Der Hash
+// verbirgt den lokalen Worktree-Pfad auch im späteren Rückgabekommentar.
+export function patchIdentity(
+  worktree: string,
+  detail: Pick<WorktreeDetails, 'head' | 'uncommitted'>,
+  stamps: readonly (string | null)[]
+) {
+  return JSON.stringify([
+    worktree,
+    detail.head,
+    detail.uncommitted?.map(({ path, from, change, staging }, i) => [path, from, change, staging, stamps[i]])
+  ])
+}
+
 type Lines = { added: number; deleted: number }
 type Comparison = Pick<WorktreeDetails, 'files' | 'fileCount' | 'head' | 'uncommitted'>
 const incomplete = { reason: 'incomplete' } as const

@@ -35,6 +35,20 @@ const revisions = computed(() => [props.previous.code?.head, props.head].map((ha
       {{ path }}
     </button>
   </details>
+  <details v-if="previous.confirmed?.length || previous.evidence?.length || previous.missing.includes('evidence')">
+    <summary>
+      {{ t.workflow.delivery.stand }} ·
+      {{ previous.code?.fingerprint?.slice(0, 8) ?? previous.code?.head?.slice(0, 8) ?? words.unknown }}
+    </summary>
+    <p v-for="i in previous.confirmed" :key="i">
+      {{ t.workflow.guide.human }} · {{ previous.ticket.criteria[i]?.label }}
+    </p>
+    <p v-for="(proof, i) in previous.evidence" :key="proof.pointId + i">
+      {{ proof.anchorKey }} · {{ proof.revision }} · {{ proof.text }}
+      <span v-for="file in proof.files" :key="file.id"> · {{ file.name }}</span>
+    </p>
+    <p v-if="previous.missing.includes('evidence')">{{ words.missing }}</p>
+  </details>
   <details v-if="state.done.length">
     <summary>{{ words.done }} · {{ state.done.length }}</summary>
     <p v-for="row in state.done" :key="row.note.id">{{ row.original.text }} · {{ row.detail }}</p>

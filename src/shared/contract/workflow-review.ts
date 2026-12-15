@@ -3,7 +3,7 @@ import { reviewHistory } from '../workflow/review-history'
 import { runbookState, runbookReply } from '../workflow/runbook'
 import { extraScope, extraChoice, extraChoices } from '../workflow/extra-changes'
 import { decisionAction, noteVersions } from '../workflow/review-write'
-import { returnHistory, reviewSelection } from '../workflow/return-history'
+import { returnHistory, reviewSelection, confirmations } from '../workflow/return-history'
 import { evidenceReply, assetReply, assetRequest, changeEvidence } from '../workflow/point-evidence'
 import { bugRequest, bugReply } from '../workflow/review-bug'
 import { assignment } from '../workflow/assignment'
@@ -52,9 +52,10 @@ export const reviewRequests = {
       hash: text(128),
       notes: noteVersions,
       action: decisionAction,
+      confirmed: v.optional(confirmations),
       review: v.optional(reviewSelection)
     }),
-    out: v.object({ write: ticketWriteResult, handedOff: v.boolean() })
+    out: v.object({ write: ticketWriteResult, handedOff: v.boolean(), revisionChanged: v.optional(v.boolean()) })
   }),
   independentReview: request('workflow.independent-review', { in: filledPath, out: independentState, reads: true }),
   setIndependentReview: request('workflow.set-independent-review', { in: v.boolean(), out: v.boolean() }),

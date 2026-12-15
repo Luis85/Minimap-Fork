@@ -1,5 +1,6 @@
 import { computed, reactive, ref, shallowRef, watch } from 'vue'
-import { ticketWorktrees, changeSummary } from '../../../shared/git/ticket-changes'
+import { reviewVersion } from '../preview/review-anchor'
+import { ticketWorktrees, changeSummary, patchIdentity } from '../../../shared/git/ticket-changes'
 import type { WorktreeDetails } from '../../../shared/git/worktree-details'
 import type { Ticket } from '../../../shared/workflow/model'
 import { api } from '../app/api'
@@ -31,18 +32,24 @@ function summaryLabel(summary: Summary) {
 
 /** Die Statusliste enthält keine Zeilenzahlen. Nur offene Dateien benötigen einen weiteren Vergleich. */
 async function withOpenLines(path: string, details: WorktreeDetails, live: () => boolean) {
+  const stamps: (string | null)[] = []
   const counts = new Map<string, { added: number; deleted: number }>()
   for (const file of details.uncommitted ?? []) {
-    if (!live() || file.path.endsWith('/') || file.change === 'conflict') break
+    if (!live()) return
     const patch = await api.git.worktreeDiff({ path, file: file.path, source: 'open' })
-    if ('reason' in patch || patch.binary) break
+    if ('reason' in patch || patch.binary) {
+      stamps.push(null)
+      continue
+    }
+    stamps.push(patch.stamp ?? null)
     const lines = patch.hunks.flatMap((hunk) => hunk.lines)
     counts.set(file.path, {
       added: lines.filter((line) => line.kind === 'added').length,
       deleted: lines.filter((line) => line.kind === 'removed').length
     })
   }
-  return changeSummary(details, counts)
+  const fingerprint = stamps.length ? await reviewVersion(patchIdentity(path, details, stamps)) : undefined
+  return { total: changeSummary(details, counts), fingerprint }
 }
 
 /** Eigener Lesestand pro Ticketansicht, unabhängig vom Worktree unter dem Session-Raster. */
@@ -57,6 +64,9 @@ export function useTicketSummary(ticket: () => Ticket | undefined) {
   const selected = computed(() =>
     worktrees.value.length === 1 ? worktrees.value[0] : worktrees.value.find((item) => item.path === choice.value)
   )
+  const read = ref(0)
+  const refresh = () => read.value++
+  const fingerprint = ref<string>()
   const details = shallowRef<WorktreeDetails>()
   const summary = shallowRef<Summary>({ reason: 'no-worktree' })
   const label = computed(() => summaryLabel(summary.value))
@@ -69,13 +79,14 @@ export function useTicketSummary(ticket: () => Ticket | undefined) {
     { flush: 'sync' }
   )
   watch(
-    [selected, () => ticket()?.path, () => store.worktrees, () => worktrees.value.length] as const,
+    [selected, () => ticket()?.path, () => store.worktrees, () => worktrees.value.length, read] as const,
     async ([tree], _, cleanup) => {
       let live = true
       cleanup(() => {
         live = false
       })
       details.value = undefined
+      fingerprint.value = undefined
       if (!tree) {
         summary.value = { reason: worktrees.value.length ? 'choose' : 'no-worktree' }
         return
@@ -98,24 +109,27 @@ export function useTicketSummary(ticket: () => Ticket | undefined) {
         }
         details.value = result
         const total = await withOpenLines(tree.path, result, () => live)
-        if (live) summary.value = total
+        if (live && total) {
+          fingerprint.value = total.fingerprint
+          summary.value = total.total
+        }
       } catch {
         if (live) summary.value = { reason: details.value ? 'incomplete' : 'unreadable' }
       }
     },
     { immediate: true }
   )
-  return { worktrees, selected, details, summary, label, select }
+  return { worktrees, selected, details, summary, label, select, refresh, fingerprint }
 }
 
 export function useTicketChanges(ticket: () => Ticket | undefined) {
-  const { worktrees, selected, details, summary, label, select } = useTicketSummary(ticket)
+  const { worktrees, selected, details, summary, label, select, refresh, fingerprint } = useTicketSummary(ticket)
   const review = useFileAcceptance(
     ticket,
     () => selected.value?.path,
     () => details.value
   )
   const progress = computed(() => review.progress)
-  return reactive({ worktrees, selected, details, summary, label, select, review, progress })
+  return reactive({ worktrees, selected, details, summary, label, select, review, progress, refresh, fingerprint })
 }
 export type TicketChanges = ReturnType<typeof useTicketChanges>

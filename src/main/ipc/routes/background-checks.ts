@@ -32,6 +32,8 @@ function markFailure(group: BackgroundStatus[], reason: string) {
 /** Die Vormerkung endet mit der Übergabe ans Laufjournal. Ohne passenden
  * ursprünglichen Auftrag bleibt eine Prüfung manuell erreichbar. */
 export function backgroundChecks(parts: Parts) {
+  const waiting = new WeakMap<BackgroundStatus, { item: Ticket; group: BackgroundStatus[] }>()
+  const updates = new Map<AbsolutePath, number>()
   const previous = new Map<AbsolutePath, Set<string>>()
   const statuses = new Map<AbsolutePath, BackgroundStatus[]>()
   const status = (root: AbsolutePath) => statuses.get(root) ?? []
@@ -42,10 +44,18 @@ export function backgroundChecks(parts: Parts) {
     const first = group[0]!
     const live = () => status(root).includes(first)
     try {
-      const head = await parts.head(root, item)
+      const before = updates.get(root)
+      let head = await parts.head(root, item)
+      // Der Commit kann bereits während der ersten Git-Abfrage gemeldet worden sein.
+      if (!head && live() && updates.get(root) !== before) head = await parts.head(root, item)
       const input = repeatInput(item, first.index, head)
       if (!live()) return
-      const result = input ? await parts.start(root, page, input) : { reason: 'changed' }
+      if (!input) {
+        waiting.set(first, { item, group })
+        markFailure(group, 'changed')
+        return
+      }
+      const result = await parts.start(root, page, input)
       if (!live()) return
       if ('runId' in result)
         statuses.set(
@@ -79,6 +89,21 @@ export function backgroundChecks(parts: Parts) {
     return tasks
   }
 
+  /** Nur die beim Spaltenwechsel vorgemerkten Prüfungen erneut aufgreifen.
+   * Eine Ablehnung oder einen abgebrochenen Lauf nie automatisch wiederholen. */
+  async function retry(root: AbsolutePath, page: Page) {
+    updates.set(root, (updates.get(root) ?? 0) + 1)
+    const tasks = []
+    for (const row of status(root)) {
+      const job = waiting.get(row)
+      if (!job) continue
+      waiting.delete(row)
+      for (const entry of job.group) entry.state = 'pending'
+      tasks.push(launch(root, page, job.item, job.group))
+    }
+    if (tasks.length) parts.changed(root)
+    await Promise.all(tasks)
+  }
   async function observe(root: AbsolutePath, page: Page, tickets: Ticket[], config: WorkflowConfig) {
     const before = previous.get(root)
     const active = tickets.filter((t) => isOpenWork(t) && isReviewColumn(columnOf(t, config), config))
@@ -87,9 +112,10 @@ export function backgroundChecks(parts: Parts) {
     const old = status(root)
     const kept = old.filter((row) => active.some((t) => t.path === row.path && t.hash === row.hash))
     statuses.set(root, kept)
+    const retrying = retry(root, page)
     const tasks = active.flatMap((item) => (before.has(item.path) ? [] : prepare(root, page, item)))
     if (tasks.length || kept.length !== old.length) parts.changed(root)
-    await Promise.all(tasks)
+    await Promise.all([...tasks, retrying])
   }
-  return { observe, busy, status }
+  return { observe, busy, status, retry }
 }

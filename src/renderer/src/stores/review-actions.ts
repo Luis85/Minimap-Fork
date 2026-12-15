@@ -15,6 +15,7 @@ import { useWorkflowTemplatesStore } from './workflow-templates'
 import { useWorkflowWritesStore } from './workflow-writes'
 
 interface Submission {
+  confirmed?: number[]
   review?: ReviewSelection | undefined
   ticket: Ticket
   action: DecisionAction
@@ -117,13 +118,15 @@ export const useReviewActionsStore = defineStore('review-actions', () => {
     if (busy.value.has(path) || writes.isBusy(path)) return labels.saving
     busy.value.add(path)
     try {
-      const { write, handedOff } = await api.workflow.decide({
+      const { write, handedOff, revisionChanged } = await api.workflow.decide({
         review: input.review,
+        confirmed: input.confirmed,
         path,
         hash,
         action,
         notes: notes.map(({ id, version }) => ({ id, version }))
       })
+      if (revisionChanged) return delivery.stateChanged
       if (write.kind !== 'saved') return refusal(write)
       await record(input, write.ticket, handedOff)
       return undefined
