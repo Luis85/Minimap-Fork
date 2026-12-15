@@ -36,7 +36,7 @@ export async function reviewTimes(
     times[ticket.path] = next[ticket.path] =
       since === undefined ? await modified(files, root, ticket, now) : (since ?? now)
   }
-  const known = new Set(snapshot.tickets.map((ticket) => ticket.path))
+  const known = new Set<string>(snapshot.tickets.map((ticket) => ticket.path))
   for (const path of Object.keys(previous)) {
     if (known.has(path) && times[path] === undefined) next[path] = null
     else if (!known.has(path) && !snapshot.unreadable.length) delete next[path]
