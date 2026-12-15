@@ -39,7 +39,7 @@ import { CHECK_RED_LINE } from '../autopilot/check-red'
 import { messagesFor, type Language } from '../i18n'
 import { reviewColumn } from './board'
 import type { WorkflowConfig } from './model'
-import { defaultBoardPrompts, defaultFeaturePrompts, defaultPrompts } from './prompt'
+import { defaultBoardPrompts, defaultFeaturePrompts, defaultPrompts, reviewTasks } from './prompt'
 import type { SessionTemplate, TemplateEntry } from './templates'
 
 /** Was der eingebaute Satz von der Workflow-Konfiguration braucht. */
@@ -105,7 +105,8 @@ const starters: Record<
     },
     review: {
       prompt:
-        '/code-review Prüfe die Arbeit zu {{datei}} gegen {{spezifikation}}.\n\nLies zuerst CLAUDE.md und docs/agents/issue-tracker.md, Abschnitt zur Nachprüfung. Prüfe jedes abgehakte Kriterium selbst, statt dem Haken zu glauben. Stimmt alles, schließ das Ticket; sonst halte unter „Comments“ fest, was fehlt, und gib es zurück zum Bauen.'
+        '/code-review Prüfe die Arbeit zu {{datei}} gegen {{spezifikation}}.\n\nLies zuerst CLAUDE.md und docs/agents/issue-tracker.md, Abschnitt zur Nachprüfung. ' +
+        reviewTasks.de
     },
     'bug-diagnose': {
       prompt:
@@ -131,7 +132,8 @@ const starters: Record<
     },
     review: {
       prompt:
-        '/code-review Review the work for {{file}} against {{spec}}.\n\nRead CLAUDE.md and docs/agents/issue-tracker.md first, the part on reviewing. Verify every ticked criterion yourself instead of trusting the tick. If everything holds, close the ticket; otherwise record under "Comments" what is missing and send it back to build.'
+        '/code-review Review the work for {{file}} against {{spec}}.\n\nRead CLAUDE.md and docs/agents/issue-tracker.md first, the part on reviewing. ' +
+        reviewTasks.en
     },
     'bug-diagnose': {
       prompt:

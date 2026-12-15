@@ -229,7 +229,7 @@ The built-in contents are a generic copy of this repository's own `docs/agents/`
 
 ## Closing implementation tickets
 
-Implementing a ticket, including via `/implement`, ends in review, not in closing it. A review session or the user closes it after checking. Update the ticket file in the same commit as the work, or in a follow-up commit.
+Implementing a ticket, including via `/implement`, ends in review, not in closing it. A review session gives a verdict. Only the user closes the ticket. Update the ticket file in the same commit as the work, or in a follow-up commit.
 
 When implementing:
 
@@ -239,13 +239,12 @@ When implementing:
 - Otherwise keep the current status and column, and add a note under `## Comments` saying what is missing and why.
 - Record deviations, known limits and anything not verified (for example only tested against a fake `claude`) under `## Comments`. Ticking a criterion does not hide them.
 
-When reviewing (a ticket in the review column):
+When reviewing a ticket, verify the commit and each ticked criterion against its evidence yourself. Leave the ticket in review. Do not edit the code, ticket, checkboxes, status or `stage`. Return one line for `## Comments` with today's date (YYYY-MM-DD) and a reason. Keep the verdict words as shown.
 
-- Check the commit for the ticket and verify every ticked criterion yourself instead of trusting the tick.
-- Everything holds: set `**Status:** resolved`.
-- Otherwise untick the criteria that do not hold, note under `## Comments` what is missing, and send the ticket back to build by setting `stage` to the build column's ID (`build`, "Bauen", by default).
+- `- <Datum>, Review: abnehmen — <Begründung>`
+- `- <Datum>, Review: zurückgeben — <Begründung>`
 
-Without a review column in the board's configuration, the implementing session closes the ticket itself: all criteria ticked, set `**Status:** resolved`.
+An independent review is read-only. The user can copy the line into `## Comments` without granting write access. The last valid line wins. Only the user decides whether to accept or send back the work. On boards without a review column, leave the ticket open for that decision.
 
 `resolved` is the only "finished" status; do not use `done`. Wayfinding tickets (`research`, `prototype`, `grilling`) still resolve themselves, see "Wayfinding operations".
 

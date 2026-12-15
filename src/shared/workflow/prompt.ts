@@ -12,8 +12,8 @@ import type { Feature, Ticket, WorkflowConfig } from './model'
 export { sessionPhase } from './board'
 
 export const defaultPrompts: Record<Language, string> = {
-  de: 'Bearbeite {{datei}}.\n\nLies zuerst CLAUDE.md und docs/agents/issue-tracker.md. Ziehe {{spezifikation}} heran.\n\n{{referenzen}}{{auftrag}}\n\nBerichte über Ergebnis, Prüfungen und offene Entscheidungen. Ergänze Abweichungen unter „Comments“.',
-  en: 'Work on {{file}}.\n\nRead CLAUDE.md and docs/agents/issue-tracker.md first. Use {{spec}}.\n\n{{references}}{{task}}\n\nReport the result, the checks you ran and open decisions. Add deviations under "Comments".'
+  de: 'Bearbeite {{datei}}.\n\nLies zuerst CLAUDE.md und docs/agents/issue-tracker.md. Ziehe {{spezifikation}} heran.\n\n{{referenzen}}{{auftrag}}\n\nBerichte über Ergebnis, Prüfungen und offene Entscheidungen. Nenne auch Abweichungen.',
+  en: 'Work on {{file}}.\n\nRead CLAUDE.md and docs/agents/issue-tracker.md first. Use {{spec}}.\n\n{{references}}{{task}}\n\nReport the result, the checks you ran and open decisions. Include any deviations.'
 }
 
 /**
@@ -23,6 +23,13 @@ export const defaultPrompts: Record<Language, string> = {
 export const defaultFeaturePrompts: Record<Language, string> = {
   de: 'Wir beginnen das Feature „{{name}}“ in {{ordner}}/. Dein Ticket ist {{ticket}}.\n\nLies zuerst CLAUDE.md und docs/agents/issue-tracker.md, falls es sie gibt. Die Spezifikation steht in {{spezifikation}}.\n\n{{beschreibung}}Frag mich nach Ziel, Nutzern, Umfang, Grenzen und offenen Fragen, immer nur eine Frage auf einmal. Halte die Antworten in der Spezifikation fest und den Stand im Ticket. Wenn das Bild klar ist, schlag mir Tickets vor und lege sie nach meiner Zustimmung unter {{ordner}}/issues/ an.',
   en: 'We are starting the feature "{{name}}" in {{folder}}/. Your ticket is {{ticket}}.\n\nRead CLAUDE.md and docs/agents/issue-tracker.md first, if they exist. The spec is in {{spec}}.\n\n{{description}}Ask me about the goal, users, scope, limits and open questions, one question at a time. Record the answers in the spec and the progress in the ticket. Once the picture is clear, propose tickets and, after I agree, create them under {{folder}}/issues/.'
+}
+
+const verdictLines = '`- <Datum>, Review: abnehmen — <Begründung>` / `- <Datum>, Review: zurückgeben — <Begründung>`'
+
+export const reviewTasks: Record<Language, string> = {
+  de: `Prüfe nach, was umgesetzt wurde, setze nichts Neues um. Prüfe den Commit und jedes abgehakte Kriterium mit seinem Beleg selbst. Lass Ticket und Code unverändert. Nur der Nutzer schließt das Ticket. Gib für ## Comments genau eine Zeile mit heutigem Datum (JJJJ-MM-TT) und Begründung zurück. Wähle die passende Form aus ${verdictLines}.`,
+  en: `Review what was implemented. Check the commit and verify every ticked criterion and its evidence yourself. Leave the ticket and code unchanged. Only the user closes the ticket. Return one line for ## Comments with today's date (YYYY-MM-DD) and your reason. Keep the verdict words as shown in ${verdictLines}.`
 }
 
 /** Was je Ticket-Typ zu tun ist. */
@@ -54,8 +61,7 @@ const tasks: Record<Language, Record<string, string>> = {
  */
 const phaseTasks: Record<Language, Record<Exclude<SessionPhase, 'build'>, string>> = {
   de: {
-    review:
-      'Prüfe nach, was umgesetzt wurde, setze nichts Neues um. Prüfe den Commit zum Ticket und jedes Abnahmekriterium selbst, statt den Haken zu glauben. Stimmt alles, schließ das Ticket mit Status resolved; sonst halte unter „Comments“ fest, was fehlt, nimm die Haken der offenen Kriterien zurück und gib es zurück zum Bauen.',
+    review: reviewTasks.de,
     triage:
       'Triagiere das Ticket nach docs/agents/triage-labels.md, setze es noch nicht um. Prüfe es gegen Spezifikation und Karte und kläre offene Punkte mit mir, immer nur eine Frage auf einmal. Schärfe Beschreibung und Abnahmekriterien und setze danach den Status: ready-for-agent, ready-for-human, needs-info oder wontfix.',
     clarify:
@@ -64,8 +70,7 @@ const phaseTasks: Record<Language, Record<Exclude<SessionPhase, 'build'>, string
       'Das Ticket ist für die Umsetzung durch einen Menschen vorgesehen (ready-for-human). Setze es nicht selbstständig um: Unterstütze mich mit Erklärungen, Hinweisen und Prüfungen, wenn ich darum bitte.'
   },
   en: {
-    review:
-      'Review what was implemented; do not implement anything new. Check the commit for the ticket and verify every acceptance criterion yourself instead of trusting the tick. If everything holds, close the ticket with the status resolved; otherwise record under "Comments" what is missing, untick the open criteria and send it back to build.',
+    review: reviewTasks.en,
     triage:
       'Triage the ticket following docs/agents/triage-labels.md; do not implement it yet. Check it against the spec and the map and resolve open points with me, one question at a time. Sharpen the description and acceptance criteria, then set the status: ready-for-agent, ready-for-human, needs-info or wontfix.',
     clarify:
@@ -89,16 +94,10 @@ const buildEnds: Record<Language, (title: string, id: string) => string> = {
     `Then tick every criterion that is met and checked, and move the ticket to the column "${title}": set stage: ${id} in the frontmatter. Do not set the status to resolved; the ticket is closed only after the review.`
 }
 
-/** Wohin die Nachprüfung ein Ticket zurückgibt, das nicht stimmt: die Spalte zum Bauen, sonst nur in Worten. */
-const reviewReturns: Record<Language, (title: string, id: string) => string> = {
-  de: (title, id) => ` Zurück heißt: Setze im Frontmatter stage: ${id} („${title}“).`,
-  en: (title, id) => ` Back means: set stage: ${id} ("${title}") in the frontmatter.`
-}
-
 /** Die Typen, deren Bau-Session in „Nachprüfen“ endet. */
 const implementing = new Set(['task', 'bug'])
 
-/** Der Auftrag nach Phase und Typ, mit dem Weg nach „Nachprüfen“ und zurück, wenn es die Spalten gibt. */
+/** Der Auftrag nach Phase und Typ, mit dem Weg nach „Nachprüfen“ bei einer Bau-Session. */
 function taskFor(
   ticket: Pick<Ticket, 'type'>,
   phase: SessionPhase,
@@ -112,9 +111,7 @@ function taskFor(
     const review = reviewColumn(config)
     return implementing.has(type) && review ? `${task} ${buildEnds[language](review.title, review.id)}` : task
   }
-  const task = phaseTasks[language][phase]
-  const build = phase === 'review' ? config.columns.find(({ id }) => id === config.sessionTarget) : undefined
-  return build ? task + reviewReturns[language](build.title, build.id) : task
+  return phaseTasks[language][phase]
 }
 
 const labels: Record<
