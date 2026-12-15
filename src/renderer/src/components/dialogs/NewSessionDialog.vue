@@ -19,7 +19,7 @@ import { useStartupStore } from '../../stores/startup'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
 import { anyLinkable } from '../../workflow/link-ticket'
 import { useProviderSettingsStore } from '../../stores/provider-settings'
-import { useDirectStart } from '../../composables/use-direct-start'
+import { useDialogDirectStart } from '../../composables/use-direct-start'
 import { useSessionTarget } from '../../composables/use-session-target'
 import NativeNewWorktree from './NativeNewWorktree.vue'
 import NewAgentOptions from './NewAgentOptions.vue'
@@ -42,9 +42,7 @@ const { kind, key, choices, selected, loaded, native, direct, reload, status, av
   props.preset
 )
 const providers = useProviderSettingsStore()
-const launchDirect = useDirectStart()
-const directPending = ref(false)
-const directFailed = ref(false)
+const { directPending, directFailed, startDirect } = useDialogDirectStart(() => emit('cancel'))
 const agent = useTemplateRef('agent')
 const folderSearch = useTemplateRef('folderSearch')
 const linkSearch = useTemplateRef('linkSearch')
@@ -166,32 +164,11 @@ async function startAgent() {
     useNewSessionStore().showAgent(started, agentTicket)
   }
 }
-async function startDirect() {
-  const target = selected.value
-  if (!target || !folderSearch.value?.settle()) return
-  directPending.value = true
-  directFailed.value = false
-  try {
-    const started = await launchDirect(target, {
-      name: input.name,
-      prompt: input.prompt,
-      ...(input.folder && { folder: input.folder })
-    })
-    if (!started) {
-      directFailed.value = true
-      return
-    }
-    emit('cancel')
-  } catch {
-    directFailed.value = true
-  } finally {
-    directPending.value = false
-  }
-}
 function submit(): void {
   if (startBlocked.value) return
   if (direct.value) {
-    void startDirect()
+    const target = selected.value
+    if (target && folderSearch.value?.settle()) void startDirect(target, input)
     return
   }
   if (native.value) {
