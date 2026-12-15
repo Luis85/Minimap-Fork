@@ -1,4 +1,10 @@
-# Whiteboards · Runde 10
+# Whiteboards · Runde 11
+
+## Rahmen
+
+[Release planen mit Unterrahmen öffnen](clickdummy.html#frames). Am Kopf ziehen oder mit dem Pfeil einklappen. „Aktionen …“ öffnet Skalierung, automatische Anordnung, Unterrahmen, Präsentation und Agent. Die gleichen Aktionen stehen im Inspektor unter „Details“. Eine Karte gehört zum Rahmen, wenn sie vollständig darin liegt.
+
+In der Präsentation mit den Pfeiltasten zwischen „Release planen“, „Vorbereitung“ und „Rückblick“ wechseln. Escape kehrt zum Board zurück. Beim Agentenauftrag die Auswahl prüfen. Der verbundene Rahmen „Rückblick“ bleibt beim Auftrag für „Release planen“ außen vor.
 
 [Clickdummy öffnen](clickdummy.html) oder die Datei im Desktop-Browser öffnen. Keine Installation. Der Rahmen übernimmt die Ribbon-Anordnung aus PR 65 und die Stile aus Minimap. Nur Whiteboards ist aktiv. Die Beispiele sind erfunden. Neu laden verwirft Änderungen. Nur der Aufklappzustand der Gruppen bleibt lokal gemerkt.
 

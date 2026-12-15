@@ -1,6 +1,6 @@
 # 03: Zeichnen und strukturieren
 
-**What to build:** Haftnotizen und Freihandlinien ergänzen. Rahmen auf Basis der bestehenden Gruppenknoten prüfen. Formen, Farben und Pfeile aus der vorhandenen Stilleiste nutzen.
+**What to build:** Haftnotizen und Freihandlinien ergänzen. Formen, Farben und Pfeile aus der vorhandenen Stilleiste nutzen. Die Erweiterung der Gruppenknoten folgt in [09](09-rahmen.md).
 
 **Type:** task
 

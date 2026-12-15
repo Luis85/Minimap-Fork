@@ -1670,6 +1670,26 @@ dialog select{max-width:100%;min-width:0}
 .navigation-search{width:100%;margin-bottom:8px}
 .statusbar{gap:6px;white-space:nowrap;overflow-x:auto}
 @media(max-width:850px){.drawing:has(+.jobs) .overview{right:260px;width:134px;height:86px}.statusbar>.cut{display:none}.statusbar button{padding-inline:4px}}
+.node{transform-origin:top left}
+.node.frame{border:1px dashed var(--ink);background:color-mix(in srgb,var(--ink) 4%,transparent);pointer-events:none}
+.node.frame>.handle,.node.frame>.note{pointer-events:auto}
+.pen .node.frame>*,.edge .node.frame>*{pointer-events:none}
+.edge .world .node.frame{pointer-events:auto}
+.node.frame>.handle{background:var(--surface);border-radius:var(--radius-m)}
+.node.frame>.note{font-weight:600;min-height:32px;height:32px;padding:2px 9px}
+.node.frame.folded{background:var(--surface);border-style:solid}
+.frame-controls{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.frame-controls .button{margin:0}
+dialog.showcase{position:fixed;inset:0;width:100vw;height:100vh;max-width:none;max-height:none;padding:0;border:0;border-radius:0;background:var(--base);overflow:hidden}
+.showcase .slide{position:absolute;inset:0 0 56px;overflow:hidden}
+.showcase .world{transform-origin:0 0}
+.showcase .handle button,.showcase .node.frame>.handle{visibility:hidden}
+.showcase .paths{overflow:visible}
+.showcase .bar{position:absolute;inset:auto 0 0;display:flex;gap:14px;align-items:center;padding:10px 18px;background:var(--sidebar);border-top:1px solid var(--line)}
+.bar b{flex:1}
+.frame-options{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.frame-options .button{margin:0}
+@container(max-width:600px){.canvas-bars .props:has([data-a="frameMenu"]){max-width:calc(100% - 55px)}}
 </style>
 <div id="app"></div><dialog class="modal-dialog"></dialog>
 <script>
@@ -2159,28 +2179,38 @@ function liveText(n) {
   const r = references[n.ref]
   return r[1] + ' · ' + r[S.updates?.[n.ref] ? 4 : 3]
 }
+function visibleLines(b) {
+  const hidden = new Set(b.notes.filter((f) => f.folded).flatMap((f) => framePaths(b, f)))
+  return b.lines.filter((line) => !hidden.has(line))
+}
 function lines(b) {
   return (
     b.edges
       .map(([a, z]) => {
         const f = b.notes[a],
           t = b.notes[z]
-        const dx = (t.x - f.x) * 9,
-          dy = (t.y - f.y) * 6
-        const ratio = Math.max(Math.abs(dx) / 98, Math.abs(dy) / 60, 1)
+        if (concealed(b, f) || concealed(b, t)) return ''
+        const [fx, fy, fw, fh] = box(f),
+          [tx, ty, tw, th] = box(t)
+        const dx = tx + tw / 2 - fx - fw / 2,
+          dy = ty + th / 2 - fy - fh / 2
+        const ratio = Math.max(Math.abs(dx) / (tw / 2 + 4), Math.abs(dy) / (th / 2 + 6), 1)
         return (
           '<line x1="' +
-          (f.x * 9 + 94) +
+          (fx + fw / 2) +
           '" y1="' +
-          (f.y * 6 + 54) +
+          (fy + fh / 2) +
           '" x2="' +
-          (t.x * 9 + 94 - dx / ratio) +
+          (tx + tw / 2 - dx / ratio) +
           '" y2="' +
-          (t.y * 6 + 54 - dy / ratio) +
+          (ty + th / 2 - dy / ratio) +
           '" marker-end="url(#arrow)"/>'
         )
       })
-      .join('') + b.lines.map((line) => '<polyline points="' + line.join(' ') + '"/>').join('')
+      .join('') +
+    visibleLines(b)
+      .map((line) => '<polyline points="' + line.join(' ') + '"/>')
+      .join('')
   )
 }
 function refBody(n) {
@@ -2212,18 +2242,37 @@ function nodeCard(n, i, v) {
     (v.source === i || v.selected === i ? ' picked' : '') +
     ' ' +
     (n.form || '') +
+    (n.folded ? ' folded' : '') +
     '" data-index="' +
     i +
     '" style="left:' +
     n.x * 9 +
     'px;top:' +
     n.y * 6 +
-    'px;--ink:var(' +
+    'px;transform:scale(' +
+    (n.size || 1) +
+    ');' +
+    (kind === 'frame'
+      ? 'width:' +
+        (n.folded ? 220 : n.w || 450) +
+        'px;height:' +
+        (n.folded ? 68 : n.h || 260) +
+        'px;'
+      : '') +
+    '--ink:var(' +
     inks[n.color || 0] +
     ')">' +
     '<div class="handle"><span>⠿ ' +
     head +
     '</span>' +
+    (kind === 'frame'
+      ? btn(
+          n.folded ? '›' : '⌄',
+          'collapse:' + i,
+          '',
+          'aria-label="' + (n.folded ? 'Aufklappen' : 'Einklappen') + '"',
+        )
+      : '') +
     btn('···', 'detail:' + i, '', 'aria-label="Details anzeigen"') +
     '</div>' +
     (n.ref != null
@@ -2321,6 +2370,7 @@ function properties(b) {
         )
       : '') +
     (n.ref != null ? btn('Quelle', 'source:' + n.ref) : '') +
+    (n.kind === 'frame' ? btn('Aktionen …', 'frameMenu') : '') +
     markButton(b, v.selected) +
     btn('×', 'drop:' + v.selected, '', 'aria-label="Auswahl entfernen"') +
     '</div>'
@@ -2350,6 +2400,7 @@ function detailBody(b) {
     pair('Position', Math.round(n.x * 9) + ' / ' + Math.round(n.y * 6)) +
     pair('Verbindungen', b.edges.filter((edge) => edge.includes(v.selected)).length) +
     '</dl>' +
+    (n.kind === 'frame' ? frameOptions(b, n) : '') +
     (n.ref != null ? btn('Quelle öffnen', 'source:' + n.ref, 'button') : '')
   )
 }
@@ -2402,8 +2453,240 @@ function navigation(b) {
   const key = profile + '/' + b.id
   return (S.navigation[key] ??= { marks: [], views: [], map: true })
 }
+function frameSize(n) {
+  const scale = n.size ?? 1
+  return [
+    (n.kind === 'frame' ? n.w || 450 : 188) * scale,
+    (n.kind === 'frame' ? n.h || 260 : 108) * scale,
+  ]
+}
+function inside(frame, n) {
+  if (!frame || frame === n || frame.kind !== 'frame') return false
+  const [w, h] = frameSize(frame),
+    [a, c] = frameSize(n)
+  const dx = (n.x - frame.x) * 9,
+    dy = (n.y - frame.y) * 6
+  return (
+    dx >= -0.001 && dy >= -0.001 && dx + a <= w + 0.001 && dy + c <= h + 0.001 && (a < w || c < h)
+  )
+}
+function members(b, n) {
+  return b.notes.filter((item) => inside(n, item))
+}
+function frameParents(b, n) {
+  return b.notes
+    .filter((f) => inside(f, n))
+    .sort((a, z) => frameSize(a)[0] * frameSize(a)[1] - frameSize(z)[0] * frameSize(z)[1])
+}
+function concealed(b, n) {
+  return b.notes.some((f) => f.folded && inside(f, n))
+}
+function framePaths(b, f) {
+  if (f?.kind !== 'frame') return []
+  const [w, h] = frameSize(f)
+  return b.lines.filter(
+    (line) =>
+      line.length &&
+      line.every((p) => {
+        const [x, y] = p.split(',').map(Number)
+        return x >= f.x * 9 && y >= f.y * 6 && x <= f.x * 9 + w && y <= f.y * 6 + h
+      }),
+  )
+}
+function groupSnapshot(b, f) {
+  return {
+    nodes: [f, ...members(b, f)].map((n) => ({ n, x: n.x, y: n.y, size: n.size || 1 })),
+    paths: framePaths(b, f).map((line) => ({
+      line,
+      points: line.map((p) => p.split(',').map(Number)),
+    })),
+  }
+}
+function moveGroup(group, x, y, scale = 1) {
+  const origin = group.nodes[0]
+  for (const item of group.nodes) {
+    const n = item.n
+    n.x = x + (item.x - origin.x) * scale
+    n.y = y + (item.y - origin.y) * scale
+    n.size = item.size * scale
+    const el = $('.wall [data-index="' + find(S.open).notes.indexOf(n) + '"]')
+    if (el) {
+      el.style.left = n.x * 9 + 'px'
+      el.style.top = n.y * 6 + 'px'
+    }
+  }
+  for (const { line, points } of group.paths)
+    points.forEach(
+      ([a, c], i) =>
+        (line[i] = x * 9 + (a - origin.x * 9) * scale + ',' + (y * 6 + (c - origin.y * 6) * scale)),
+    )
+}
+function arrangeFrame(b, f, layout) {
+  const direct = members(b, f).filter((n) => frameParents(b, n)[0] === f)
+  if (!direct.length) return
+  const groups = direct.map((n) => groupSnapshot(b, n))
+  const cols =
+    layout === 'row' ? direct.length : layout === 'column' ? 1 : Math.ceil(Math.sqrt(direct.length))
+  const s = f.size || 1
+  const cellW = Math.max(...direct.map((n) => frameSize(n)[0])) + 20 * s
+  const cellH = Math.max(...direct.map((n) => frameSize(n)[1])) + 20 * s
+  groups.forEach((g, k) =>
+    moveGroup(
+      g,
+      f.x + (20 * s + (k % cols) * cellW) / 9,
+      f.y + (80 * s + Math.floor(k / cols) * cellH) / 6,
+    ),
+  )
+  f.w = 20 + (cols * cellW) / s
+  f.h = 80 + (Math.ceil(groups.length / cols) * cellH) / s
+  f.folded = false
+}
+function frameOptions(b, f) {
+  const count = members(b, f).length
+  const option = (name, a, disabled = false) =>
+    btn(name, a, 'button', 'type="button" ' + (disabled ? 'disabled' : ''))
+  return (
+    '<small>' +
+    count +
+    ' Elemente · ' +
+    Math.round((f.size || 1) * 100) +
+    ' %</small><div class="frame-options">' +
+    option(f.folded ? 'Aufklappen' : 'Einklappen', 'frame:fold') +
+    option('− 20 %', 'frame:shrink', (f.size || 1) <= 0.4) +
+    option('＋ 20 %', 'frame:grow', (f.size || 1) >= 3) +
+    option('Unterrahmen', 'frame:child') +
+    option('Präsentieren', 'frame:play') +
+    option('Agent', 'frame:agent') +
+    '</div><h3>Automatisch anordnen</h3><div class="frame-options">' +
+    option('Reihe', 'frame:row', !count) +
+    option('Spalte', 'frame:column', !count) +
+    option('Raster', 'frame:grid', !count) +
+    '</div>'
+  )
+}
+function frameAction(id) {
+  const b = find(S.open),
+    v = viewState(b),
+    f = b.notes[v.selected]
+  if (f?.kind !== 'frame') return
+  if (!id) return modal(f.text || 'Rahmen', frameOptions(b, f))
+  dlg.close()
+  if (id === 'play') return present(b, f)
+  if (id === 'agent') {
+    S.panel = 'agent'
+    refresh(b)
+    return toolAction('tool', 'agent')
+  }
+  historyPoint(b)
+  const ancestors = frameParents(b, f)
+  if (id === 'fold') f.folded = !f.folded
+  else if (id === 'child') {
+    const s = f.size || 1
+    const y = Math.max(
+      80 * s,
+      ...members(b, f).map((n) => (n.y - f.y) * 6 + frameSize(n)[1] + 16 * s),
+    )
+    f.folded = false
+    f.w = Math.max(f.w || 450, 490)
+    f.h = (y + 280 * s) / s
+    b.notes.push({
+      uid: crypto.randomUUID(),
+      kind: 'frame',
+      text: 'Unterrahmen',
+      x: f.x + (20 * s) / 9,
+      y: f.y + y / 6,
+      size: s,
+      color: 2,
+    })
+    v.selected = b.notes.length - 1
+  } else if (['grow', 'shrink'].includes(id)) {
+    moveGroup(groupSnapshot(b, f), f.x, f.y, id === 'grow' ? 1.2 : 0.8)
+  } else arrangeFrame(b, f, id)
+  expandParents(f, ancestors)
+  refresh(b)
+  if (id !== 'fold') frameBox(b, box(f), 1.2)
+  if (id === 'child') $('.wall [data-index="' + v.selected + '"] textarea').select()
+}
+function expandParents(f, ancestors) {
+  let child = f
+  for (const parent of ancestors) {
+    const s = parent.size || 1,
+      [w, h] = frameSize(child)
+    parent.w = Math.max(parent.w || 450, ((child.x - parent.x) * 9 + w) / s + 16)
+    parent.h = Math.max(parent.h || 260, ((child.y - parent.y) * 6 + h) / s + 16)
+    child = parent
+  }
+}
+function present(b, f) {
+  const list = []
+  const append = (parent) =>
+    b.notes
+      .filter((n) => n.kind === 'frame' && frameParents(b, n)[0] === parent)
+      .forEach((n) => {
+        list.push(n)
+        append(n)
+      })
+  append(undefined)
+  let index = Math.max(0, list.indexOf(f))
+  function show() {
+    const current = list[index]
+    const included = [current, ...members(b, current)]
+    const slide = {
+      notes: included.map((n) => ({ ...n, folded: false })),
+      lines: framePaths(b, current),
+      edges: b.edges
+        .map((pair) => pair.map((i) => included.indexOf(b.notes[i])))
+        .filter((pair) => pair.every((i) => i >= 0)),
+    }
+    const [x, y, w, h] = box(slide.notes[0])
+    const z = Math.min((innerWidth - 60) / w, (innerHeight - 110) / h)
+    const transform =
+      'translate(' +
+      (innerWidth / 2 - (x + w / 2) * z) +
+      'px,' +
+      ((innerHeight - 56) / 2 - (y + h / 2) * z) +
+      'px) scale(' +
+      z +
+      ')'
+    dlg.innerHTML =
+      '<div class="slide" inert><div class="world" style="transform:' +
+      transform +
+      '"><svg class="paths" width="100%" height="100%"><g>' +
+      lines(slide) +
+      '</g></svg>' +
+      slide.notes.map((n, i) => nodeCard(n, i, {})).join('') +
+      '</div></div><div class="bar"><b class="cut">' +
+      esc(current.text || 'Rahmen') +
+      '</b><small>' +
+      (index + 1) +
+      ' / ' +
+      list.length +
+      '</small>' +
+      btn('← Zurück', 'slide:-1', 'button', index === 0 ? 'disabled' : '') +
+      btn('Weiter →', 'slide:1', 'button', index === list.length - 1 ? 'disabled' : '') +
+      btn('Beenden', 'close', 'button') +
+      '</div>'
+  }
+  dlg.classList.remove('panel')
+  dlg.classList.add('showcase')
+  S.slide = (delta) => {
+    index = Math.max(0, Math.min(list.length - 1, index + delta))
+    show()
+  }
+  show()
+  dlg.showModal()
+}
+dlg.addEventListener('close', () => {
+  if (!dlg.open) {
+    dlg.classList.remove('showcase')
+    S.slide = null
+  }
+})
+window.addEventListener('resize', () => S.slide?.(0))
+
 function box(n) {
-  return [n.x * 9, n.y * 6, n.kind === 'frame' ? 450 : 188, n.kind === 'frame' ? 260 : 108]
+  const [w, h] = frameSize(n)
+  return [n.x * 9, n.y * 6, n.folded ? 220 * (n.size || 1) : w, n.folded ? 68 * (n.size || 1) : h]
 }
 function area() {
   const wall = $('.wall')
@@ -2420,8 +2703,8 @@ function bounds(b) {
     r = Math.max(r, a + w)
     d = Math.max(d, c + h)
   }
-  b.notes.forEach((n) => extend(...box(n)))
-  for (const line of b.lines) for (const p of line) extend(...p.split(',').map(Number))
+  b.notes.filter((n) => !concealed(b, n)).forEach((n) => extend(...box(n)))
+  for (const line of visibleLines(b)) for (const p of line) extend(...p.split(',').map(Number))
   return x === Infinity ? [0, 0, 800, 540] : [x, y, Math.max(1, r - x), Math.max(1, d - y)]
 }
 function paint(b) {
@@ -2462,6 +2745,7 @@ function paint(b) {
     '</g>' +
     b.notes
       .map((n, i) => {
+        if (concealed(b, n)) return ''
         const [a, c, l, t] = box(n)
         return (
           '<rect x="' +
@@ -2613,6 +2897,7 @@ function navigateBoard(a, id) {
     v.mode = ''
     v.source = null
     v.selected = i
+    for (const f of frameParents(b, b.notes[i])) f.folded = false
     refresh(b)
     frameBox(b, box(b.notes[i]), 1.2)
   }
@@ -2671,7 +2956,7 @@ function editor(b) {
     '"><div class="world"><svg class="paths" width="100%" height="100%"><defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="var(--muted)"/></marker></defs><g>' +
     lines(b) +
     '</g></svg>' +
-    b.notes.map((n, i) => nodeCard(n, i, v)).join('') +
+    b.notes.map((n, i) => (concealed(b, n) ? '' : nodeCard(n, i, v))).join('') +
     '</div></div>'
   )
 }
@@ -2763,24 +3048,27 @@ function toolAction(action, id) {
           .join(''),
       )
     if (id === 'agent') {
+      const frame = b.notes[v.selected]?.kind === 'frame' ? b.notes[v.selected] : null
       if (!b.notes.length) return modal('Agent · Simulation', '<p>Keine Karten vorhanden</p>')
       return modal(
-        'Agent · Simulation',
+        frame ? 'Rahmenauftrag · ' + (frame.text || 'Simulation') : 'Agent · Simulation',
         b.notes
-          .map(
-            (n, k) =>
-              '<label class="choice"><input type="checkbox" name="cards" value="' +
-              k +
-              '" ' +
-              (k === (v.selected ?? 0) ? 'checked' : '') +
-              '>' +
-              esc(liveText(n) || 'Karte ' + (k + 1)) +
-              '</label>',
+          .map((n, k) =>
+            frame && frame !== n && !inside(frame, n)
+              ? ''
+              : '<label class="choice"><input type="checkbox" name="cards" value="' +
+                k +
+                '" ' +
+                (frame || k === (v.selected ?? 0) ? 'checked' : '') +
+                '>' +
+                esc(liveText(n) || 'Karte ' + (k + 1)) +
+                '</label>',
           )
           .join('') +
-          '<label>Auftrag<select name="task"><option>Zusammenfassen</option><option>Offene Fragen sammeln</option><option value="layout">Auswahl anordnen</option>' +
+          '<label>Auftrag<select name="task"><option>Zusammenfassen</option><option>Offene Fragen sammeln</option>' +
+          (frame ? '<option value="layout">Gesamten Rahmen anordnen</option>' : '<option value="layout">Auswahl anordnen</option>') +
           (S.space === 'project' && !b.tpl
-            ? '<option value="ticket">Ticket erstellen</option><option value="session">Neue Session starten</option><option value="file">Projektdatei ergänzen</option><option value="job">Whiteboard als Auftrag</option>'
+            ? '<option value="ticket">Ticket erstellen</option><option value="session">Neue Session starten</option><option value="file">Projektdatei ergänzen</option><option value="job">' + (frame ? 'Rahmen als Auftrag' : 'Whiteboard als Auftrag') + '</option>'
             : '') +
           '</select></label><label>Anweisung<textarea name="instruction" rows="2"></textarea></label>',
         'Vorschau',
@@ -2791,6 +3079,13 @@ function toolAction(action, id) {
               toolAction('tool', 'agent'),
             )
           const task = f.get('task')
+          if (frame && task === 'layout' && cards.length !== members(b, frame).length + 1) {
+            const field = dlg.querySelector('[name=task]')
+            field.setCustomValidity('Für das Rahmenlayout alle Elemente auswählen.')
+            field.reportValidity()
+            field.form.onchange = () => field.setCustomValidity('')
+            return
+          }
           if (['layout', 'ticket', 'session', 'file', 'job'].includes(task)) {
             cards.indices = f.getAll('cards').map(Number)
             return projectAction(b, task, cards, f.get('instruction'))
@@ -2854,7 +3149,8 @@ document.addEventListener('pointerdown', (e) => {
   const point = (ev) =>
     [(ev.clientX - rect.left) / v.zoom, (ev.clientY - rect.top) / v.zoom].join(',')
   const n = b.notes[i],
-    start = n && { ...n }
+    start = n && { ...n },
+    group = n && groupSnapshot(b, n)
   let changed = false
   if (drawing) {
     historyPoint(b)
@@ -2866,10 +3162,11 @@ document.addEventListener('pointerdown', (e) => {
     changed = true
     if (drawing) b.lines.at(-1).push(point(ev))
     else {
-      n.x = start.x + (ev.clientX - e.clientX) / v.zoom / 9
-      n.y = start.y + (ev.clientY - e.clientY) / v.zoom / 6
-      node.style.left = n.x * 9 + 'px'
-      node.style.top = n.y * 6 + 'px'
+      moveGroup(
+        group,
+        start.x + (ev.clientX - e.clientX) / v.zoom / 9,
+        start.y + (ev.clientY - e.clientY) / v.zoom / 6,
+      )
     }
     wall.querySelector('.paths g').innerHTML = lines(b)
   }
@@ -2948,13 +3245,15 @@ function boardPage(b) {
 }
 function projectAction(b, task, cards, instruction) {
   const subject = instruction.trim() || cards[0]
+  const selected = b.notes[viewState(b).selected]
+  const frameName = selected?.kind === 'frame' ? selected.text || 'Rahmen' : ''
   const actions = {
     ticket: ['Ticket erstellen', '.scratch/whiteboards/issues/ · ' + subject, 'Entwurf erstellt'],
     session: ['Neue Session starten', 'Neue Session · ' + subject, 'Start simuliert'],
     file: ['Projektdatei ergänzen', 'README.md\n+ ' + subject, 'Änderung simuliert'],
     job: [
-      'Whiteboard als Auftrag',
-      'Neue Session · ' + b.name + '\n' + subject,
+      frameName ? 'Rahmen als Auftrag' : 'Whiteboard als Auftrag',
+      'Neue Session · ' + (frameName || b.name) + '\n' + subject,
       'Auftrag simuliert',
     ],
     layout: [
@@ -2978,9 +3277,16 @@ function projectAction(b, task, cards, instruction) {
     () => {
       if (task === 'layout') {
         historyPoint(b)
-        cards.indices.forEach((index, k) =>
-          Object.assign(b.notes[index], { x: 14 + (k % 3) * 29, y: 18 + Math.floor(k / 3) * 24 }),
-        )
+        const frame = b.notes[viewState(b).selected]
+        if (frame?.kind === 'frame') {
+          const ancestors = frameParents(b, frame)
+          arrangeFrame(b, frame, 'grid')
+          expandParents(frame, ancestors)
+        }
+        else
+          cards.indices.forEach((index, k) =>
+            Object.assign(b.notes[index], { x: 14 + (k % 3) * 29, y: 18 + Math.floor(k / 3) * 24 }),
+          )
       }
       S.jobs ??= []
       S.jobs.unshift({ action, target, state })
@@ -3257,6 +3563,15 @@ function act(action) {
   switch (a) {
     case 'close':
       return dlg.close()
+    case 'slide':
+      return S.slide?.(+id)
+    case 'frameMenu':
+      return frameAction()
+    case 'frame':
+      return frameAction(id)
+    case 'collapse':
+      viewState(find(S.open)).selected = +id
+      return frameAction('fold')
     case 'side':
       if (innerWidth <= 850) {
         S.drawer = !S.drawer
@@ -3470,6 +3785,10 @@ document.addEventListener('focusin', (e) => {
   if (e.target.matches('.note')) choose(find(S.open), +e.target.dataset.k)
 })
 document.addEventListener('keydown', (e) => {
+  if (dlg.open && S.slide && ['ArrowRight', 'ArrowLeft'].includes(e.key)) {
+    e.preventDefault()
+    return S.slide(e.key === 'ArrowRight' ? 1 : -1)
+  }
   if (e.key === 'Escape' && S.open && !dlg.open) {
     const b = find(S.open),
       v = viewState(b)
@@ -3568,6 +3887,30 @@ function start() {
     nav.marks.push(b.notes[6].uid)
     nav.views.push({ name: 'Start', x: 0, y: 0, zoom: viewState(b).zoom })
     paint(b)
+  }
+  if (h.has('frames') && find(1)) {
+    const b = find(1)
+    S.open = 1
+    b.notes = [
+      { kind: 'frame', text: 'Release planen', x: 10, y: 15, w: 860, h: 490 },
+      { kind: 'frame', text: 'Vorbereitung', x: 13, y: 30, w: 450, h: 365, color: 2 },
+      { kind: 'link', ref: 0, text: 'Whiteboards #04', x: 16, y: 44 },
+      { kind: 'link', ref: 1, text: 'Navigation prüfen', x: 39, y: 44 },
+      { kind: 'sticky', color: 4, text: 'Freigabe einholen', x: 16, y: 66 },
+      { kind: 'shape', color: 1, text: 'Veröffentlichen', x: 76, y: 45 },
+      { kind: 'frame', text: 'Rückblick', x: 126, y: 15, w: 470, h: 290 },
+      { kind: 'sticky', text: 'Was lief gut?', x: 129, y: 32, color: 4 },
+      { kind: 'sticky', text: 'Was ändern wir?', x: 153, y: 32, color: 3 },
+    ]
+    b.edges = [
+      [2, 3],
+      [2, 4],
+      [3, 5],
+      [5, 7],
+    ]
+    viewState(b).selected = 0
+    render()
+    frameBox(b, box(b.notes[0]), 1.2)
   }
   if (h.has('details') && S.open) act('detail:3')
   if (h.has('jobs') && S.open) act('jobs')

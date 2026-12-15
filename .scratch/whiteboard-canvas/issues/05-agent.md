@@ -10,6 +10,7 @@
 
 ## Abnahmekriterien
 
+- [ ] Ein Rahmenauftrag zeigt nur den gewählten Rahmen mit seinem Inhalt einschließlich Unterrahmen. Eine Verbindung nach außen erweitert die Auswahl nicht. Die Vorschau berücksichtigt abgewählte Karten.
 - [ ] Aus der Auswahl lassen sich Diagramme, Gruppen, Verbindungen und Layouts als Vorschlag erzeugen.
 - [ ] Vor dem Senden sind Auftrag, Empfänger und Umfang sichtbar. Nur bestätigte Inhalte werden übergeben.
 - [ ] Vorschläge lassen sich prüfen, verwerfen, übernehmen und rückgängig machen. Geänderte Karten werden nicht still überschrieben.
