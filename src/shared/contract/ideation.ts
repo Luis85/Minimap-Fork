@@ -14,7 +14,7 @@ export const ideaVersion = v.strictObject({
   ...requestFields,
   id,
   createdAt: v.pipe(v.string(), v.isoTimestamp()),
-  path: v.pipe(v.string(), v.regex(/^\.minimap\/studio\/ideas\/[a-f0-9-]{36}\/index\.html$/u))
+  path: v.pipe(v.string(), v.regex(/^\.minimap\/studio\/ideas\/[a-f0-9-]{36}\/index\.html$/))
 })
 const refused = v.object({
   reason: v.picklist([
