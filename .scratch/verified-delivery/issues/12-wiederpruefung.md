@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 12: Seit deiner letzten Prüfung
 
 **What to build:** Die letzte erfolgreiche Rückgabe aus 21 mit der aktuellen Fassung vergleichen. Die Prüfseite priorisiert Korrekturen, neue Antworten und verbliebene Beanstandungen.
@@ -24,3 +28,4 @@ Plan: [Prüfen und Abnehmen](../spec.md), Q33, Q43, Q44, Q45, Q53, Q54. [Überga
 ## Comments
 
 - 2026-12-15 · Übergabe an den Autopilot nach Nutzerfreigabe. Die Blocker gelten bis zum Abschluss im Hauptordner.
+- 2026-12-15 · a9e81d0b7, 7592e1693, 87cd5b5ea · gebaut in Welle 13, Prüfung am Ende.
