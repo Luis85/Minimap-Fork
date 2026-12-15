@@ -6,6 +6,12 @@ Der Ribbon zählt in dieser Umgebung alle offenen Entscheidungen, unabhängig vo
 
 Der Sessionreiter „Interaktion“ zeigt bei mehreren Fragen zuerst die kompakte Auswahl. Eine neue Seite darf nur bei aktiver Session ohne Texteingabe, Auswahl oder offenen Dialog in den Vordergrund. Nie den Betriebssystemfokus stehlen. Der Wechsel zurück zum Terminal erhält den Entwurf. Die Kommunikationsleiste benutzt denselben Sessionkanal. Bei fehlendem Schreibrecht zeigt sie den Grund.
 
+## Direktlink in der Terminal-Session
+
+Wenn der Agent den Verweis ausgeben kann, steht im Terminal ein unterstrichener Link mit dem Titel der Interaktion. Der Klick wechselt in derselben Session zur Seite oder nach dem Abschluss zur Antwort. Der Sessionkopf bleibt der zweite Einstieg, auch wenn der Provider den Verweis nicht anzeigt.
+
+Für die Umsetzung den [Terminal-Linkhandler](../../../src/renderer/src/composables/use-terminal-links.ts) und die [Zielprüfung](../../../src/renderer/src/terminal/terminal-links.ts) um einen internen Zieltyp ergänzen. Ein vom Controller ausgegebener Verweis enthält keine Zugangsdaten. Die App prüft Umgebung, Session und Interaktions-ID beim Öffnen. Keine Weiterleitung an den Systembrowser, keine Eingabe in das Terminal und keine Aktion allein durch die Ausgabe des Links. Mit echter Provider-Ausgabe prüfen, ob OSC 8 oder ein eigener xterm-Linkanbieter für sichtbare Verweise nötig ist.
+
 ## Übersicht und Rahmen
 
 Eine Session behält ihren Typ. In der Agenten-Session wechselt man zwischen Gespräch und Interaktion, in der Terminal-Session zwischen Terminal und Interaktion. Der Sessionkopf bleibt erhalten. Der Sessionname in der Interaktionsübersicht führt zur Quelle. Die native Frage ohne HTML bleibt im Gespräch und zählt nicht als Interaktionsseite.

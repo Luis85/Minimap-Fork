@@ -702,6 +702,14 @@ function act(action) {
   if (a === 'compose') $('.composer textarea')?.focus()
 }
 document.addEventListener('click', (e) => {
+  const link = e.target.closest('a.interactionLink')
+  if (link && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
+    e.preventDefault()
+    if (interactionTargets.get(link.hash) !== currentSession()) return
+    s.page = 'session'
+    act('open')
+    return
+  }
   const button = e.target.closest('button[data-act]')
   if (button) act(button.dataset.act)
 })
@@ -759,5 +767,10 @@ if (location.hash === '#terminal') {
   s.term = true
 }
 if (location.hash === '#vergleich') choose(1)
+if (interactionTargets.has(location.hash)) {
+  s.page = 'session'
+  s.id = interactionTargets.get(location.hash)
+  s.term = false
+}
 render()
 started = true

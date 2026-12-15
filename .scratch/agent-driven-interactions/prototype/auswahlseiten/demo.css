@@ -1012,6 +1012,16 @@ h1:focus {
     Consolas,
     monospace;
 }
+.interactionLink {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.interactionLink:hover,
+.interactionLink:focus-visible {
+  color: var(--text);
+  text-decoration-thickness: 2px;
+}
 .consoleIntro,
 .toolLog {
   color: var(--dim);

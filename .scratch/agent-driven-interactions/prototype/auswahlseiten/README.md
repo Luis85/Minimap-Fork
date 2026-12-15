@@ -16,7 +16,7 @@
 In „Sessions“ hat jede Session einen festen Typ. Die Auswahl der Session wechselt auch die zugeordnete Interaktion. Auf kleinen Flächen öffnet das Listensymbol im Sessionkopf die Auswahl. In „Interaktionen“ führt der Sessionname zurück zur Quelle.
 
 - [Produktplanung](index.html#session) zeigt das Gespräch, die Antwortkarte und das Eingabefeld. Eine [einfache Frage](index.html#frage) gehört zur separaten Session „Zusammenfassung“ und zählt nicht als Interaktionsseite.
-- [Frontend](index.html#terminal) zeigt den Claude-Code-Aufruf im Terminal. Den Vergleich über den App-Rahmen öffnen, eine Variante senden und im Register „Terminal“ den Eingang prüfen. Der Rückweg simuliert MCP. Es wird keine Eingabe in ein echtes Terminal geschrieben.
+- [Frontend](index.html#terminal) zeigt den Claude-Code-Aufruf im Terminal. Den unterstrichenen Link „Navigation vergleichen · Interaktion öffnen“ anklicken oder mit Tab und Enter öffnen. Eine Variante senden und im Register „Terminal“ den Eingang prüfen. Derselbe Link öffnet jetzt die Antwort. Der App-Rahmen bleibt als zweiter Einstieg verfügbar. Die Simulation schreibt keine Eingabe in ein echtes Terminal.
 - „Desktop“ und „Technik“ zeigen Konfiguration und Informationsseite. Die Entwürfe der einzelnen Sessions bleiben beim Wechsel getrennt.
 
 [Technische Prüfung und Grenzen](../../specs/native-sessions.md).

@@ -157,6 +157,11 @@ function composer(i) {
     '</div></div>'
   )
 }
+const interactionTargets = new Map([
+  ['#interaktion-navigation', 1],
+  ['#interaktion-architektur', 3]
+])
+
 function terminal(i = s.id) {
   const { prompt, reply } = examples[i]
   const waiting = needsReply(i)
@@ -174,7 +179,12 @@ function terminal(i = s.id) {
     '</div><div>● ' +
     reply +
     '</div><div class="toolLog">↳ minimap-interactions · create_interaction<br>  ' +
+    '<a class="interactionLink" href="' +
+    [...interactionTargets].find(([, id]) => id === i)[0] +
+    '">' +
     items[i][0] +
+    (done(i) ? ' · Antwort ansehen' : ' · Interaktion öffnen') +
+    '</a>' +
     '<br>  ' +
     tool +
     '</div>' +
