@@ -67,14 +67,17 @@ async function createObservation(text) {
 
 nordlicht(({ openProject, restartAndOpenProject }) => {
   test('Research bewahrt das Feedback und öffnet die lokale Beobachtung nach Neustart ohne Freigabedialog', async () => {
+    // Zwei vollständige App-Starts und der Vergleich aller Projektdateien.
+    test.setTimeout(90_000)
     await openProject()
     const guest = await prepareFeedback()
     const before = await projectFiles()
     const marker = randomUUID()
     const text = `Nach zwei Sekunden scannt P-02 erneut.\nPrüfzeichen ${marker}`
-    const id = await withDialogs(async ({ message }) => {
+    let id
+    await withDialogs(async ({ message }) => {
       await find('[data-research-open]').click()
-      const saved = await createObservation(text)
+      id = await createObservation(text)
       expect(await readFile(pool, 'utf8')).toContain(marker)
       await find('[data-research-back]').click()
       await expect(find('[data-idea-input]')).toHaveValue(feedback)
@@ -82,7 +85,6 @@ nordlicht(({ openProject, restartAndOpenProject }) => {
       expect(await host.browser.act(Number(guest), 'bounds')).toBeTruthy()
       expect(await projectFiles()).toEqual(before)
       expect(await message.calls()).toHaveLength(0)
-      return saved
     })
 
     await restartAndOpenProject()

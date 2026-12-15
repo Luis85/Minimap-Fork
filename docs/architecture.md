@@ -162,6 +162,10 @@ Für design-studio/28 verwaltet der Store `studio-ideas.ts` die Eingabe je Ausga
 
 Der Hauptprozess prüft den Modelltext in `studio/ideation.ts`. Die Skriptprüfung kompiliert nur. Die Ausführung erfolgt über die bestehenden Gastregeln des Studios. `studio/idea-files.ts` legt `index.html` exklusiv in einem neuen Versionsordner an und veröffentlicht den Stand mit `version.json`. Vor einer weiteren Runde prüft er den Inhalt gegen die gespeicherte Prüfsumme. Der Renderer öffnet die relative Projektdatei über das Studio und ordnet die Rückmeldung erst nach erfolgreichem Tabwechsel dem neuen Stand zu.
 
+### Lokaler Research-Pool
+
+Für design-studio/29 liest und ergänzt der Hauptprozess über `src/main/studio/research-pool.ts` eine Sammlung pro Umgebung in `APP_FILES.researchPool`. Die Route vergleicht den erwarteten Ordner mit der Umgebung des sendenden Fensters. Der Store verwirft veraltete Antworten beim Wechsel. Nur eine fehlende Datei beginnt als leere Sammlung. Der AppData-Port prüft beim Schreiben mit `onCorrupt: 'preserve'` erneut, ob die Datei lesbar ist. Fremde Änderungen werden nicht ersetzt. Im Unterschied zur optionalen KI-Analyse eines Ideenentwurfs hat dieser Weg keinen Modellzugriff.
+
 ## Fehler und Ergebnisse
 
 Das Muster (Paket 2.12, technik/173): Ein Ergebnis trägt den Wert (Aktionen: `{ ok: true, … }`) oder einen `reason` aus einer geschlossenen Menge von Zeichenketten (Ports: `Refused<R>`; Aktionen an Sessions: `{ ok: false, failure }`), nie einen freien Text. Eine Ausnahme ist nur für das, was nicht vorkommen darf (`Failed` bis zu `ipcError`). Neue Stellen folgen dem Muster, vorhandene bei Berührung; die alten `*Result`-Formen (siehe unten) werden nicht auf einen Schlag umgebaut.

@@ -32,6 +32,16 @@ Die Recherche soll vor allem die nächste ausprobierbare Frage liefern. In der D
 
 Die App speichert je Version eine eigenständige HTML-Datei und die Zuordnung von Idee, Ausgangsversion und Feedback im Projekt unter `.minimap/studio/ideas/<id>/`. Diese Dateien können mit dem Projekt geteilt werden. Unversendete Eingaben und einzelne Rechercheergebnisse bleiben im Fenster. Die Vorschau läuft als isolierter Studio-Gast. Das Studio prüft vorab Form und Skriptsyntax des Entwurfs. Ob das Ergebnis der Idee entspricht, beurteilst du beim Ausprobieren.
 
+## Research-Pool in der App
+
+Im Studio öffnet **Research** die lokale Notizsammlung des Projektordners. Das geht auch aus einem laufenden Ideenentwurf. Die Rückkehr lässt den geöffneten Clickdummy und das ungesendete Feedback stehen.
+
+1. **Notiz anlegen** wählen, Interview oder Beobachtung auswählen und Quelle oder Fallkürzel sowie den Wortlaut erfassen.
+2. Speichern und den vollständigen Text mit seiner Kennung prüfen. Zwei wortgleiche Eingaben sind getrennte Notizen.
+3. Zur Liste zurückkehren oder später im selben Projekt erneut **Research** öffnen. Bis zur Umsetzung der Persona-Zuordnungen enthält „Ohne Persona“ alle Notizen.
+
+Die Datei `research-pool.json` liegt im lokalen Minimap-Profil. Der Pool trennt die Daten nach Projektordner. Die App legt beim Erfassen keine Projektdateien an und beauftragt kein Modell. Das Feld „Quelle“ ist kein Auftrag zum Abruf einer Webseite. Bei einem Schreibfehler bleibt der Text zur Korrektur oder zum erneuten Versuch im Formular.
+
 ## Ein konkreter Weg durch das Studio
 
 Beim Bearbeiten einer Datei wechselt jemand in eine andere Session. Was soll mit den ungespeicherten Änderungen passieren? Der [heutige Ablauf](user-flows.md#18a-datei-bearbeiten) beschreibt unter anderem Speichern, Verwerfen und Abbrechen. Im Workshop spielt das Team eine Änderung durch.
