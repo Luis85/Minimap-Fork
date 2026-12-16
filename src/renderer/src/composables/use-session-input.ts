@@ -162,6 +162,9 @@ export function useSessionInput(inputs: SessionInputs, services: SessionInputSer
     cleanups.push(() => element.removeEventListener('mousemove', keepSelection, true))
   }
 
+  // Außerhalb des Vollbilds nimmt das Terminal nichts an.
+  watch(inputs.fullscreen, syncInsertable)
+
   return {
     pasteNotice,
     paste,

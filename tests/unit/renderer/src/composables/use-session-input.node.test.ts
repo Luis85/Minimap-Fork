@@ -8,6 +8,7 @@ import type { TerminalAction, TerminalKeys } from '@src/renderer/src/terminal/te
 
 function setup(options: { shown?: boolean; fullscreen?: boolean; keys?: boolean; clipboard?: unknown } = {}) {
   const shown = ref(options.shown ?? true)
+  const fullscreen = ref(options.fullscreen ?? true)
   const attachState = ref<AttachState>('running')
   const terminal = {
     pasted: [] as string[],
@@ -45,7 +46,7 @@ function setup(options: { shown?: boolean; fullscreen?: boolean; keys?: boolean;
         terminal: terminal as unknown as Terminal,
         keys,
         attachState,
-        fullscreen: () => options.fullscreen ?? true,
+        fullscreen: () => fullscreen.value,
         hasKeys: () => true,
         covered: () => false,
         shown: () => shown.value,
@@ -58,7 +59,7 @@ function setup(options: { shown?: boolean; fullscreen?: boolean; keys?: boolean;
     )
   )!
   const perform = () => services.bindKeys.mock.calls[0]?.[1] as (action: TerminalAction) => void
-  return { input, services, terminal, shown, attachState, perform, end: () => (alive = false), scope }
+  return { input, services, terminal, shown, fullscreen, attachState, perform, end: () => (alive = false), scope }
 }
 
 describe('useSessionInput (was ins Terminal einer Session geht)', () => {
@@ -93,6 +94,13 @@ describe('useSessionInput (was ins Terminal einer Session geht)', () => {
     const tile = setup({ fullscreen: false })
     tile.input.syncInsertable()
     expect(tile.services.entryMenu.setInsertable).not.toHaveBeenCalled()
+  })
+
+  it('beim Wechsel aus dem Vollbild nimmt das Terminal nichts mehr an (technik/249)', async () => {
+    const { services, fullscreen } = setup()
+    fullscreen.value = false
+    await nextTick()
+    expect(services.entryMenu.clearInsertable).toHaveBeenCalledWith('s1', expect.any(Function))
   })
 
   it('Strg+V fügt Text ein; Kopieren nimmt die Markierung und hebt sie auf', async () => {
