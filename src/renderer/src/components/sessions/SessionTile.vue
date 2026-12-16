@@ -1,22 +1,20 @@
 <script setup lang="ts">
 import { computed, useTemplateRef } from 'vue'
-import { hasId, isSettled, type TileSession } from '../../sessions/raster-tiles'
+import { isSettled, type TileSession } from '../../sessions/raster-tiles'
 import { tileWorktree } from '../../sessions/worktree-facts'
 import { useMessages } from '../../composables/use-i18n'
 import { shortModel } from '../../sessions/model-name'
 import { useNow } from '../../composables/use-now'
 import { useSidebarDragSource } from '../../composables/use-sidebar-drag-source'
 import { useTileSlot } from '../../composables/use-tile-slot'
+import { useTileTerminal } from '../../composables/use-tile-terminal'
 import {
   canOpen,
-  hasFailed,
-  isStarting,
   pulseDelay,
   startStatusText,
   startTitle,
   tileOriginLine,
-  tileSummary,
-  tileSurface
+  tileSummary
 } from '../../sessions/session-facts'
 import { runsElsewhere } from '../../../../shared/session'
 import { endingStatus, statusClass, sessionStatusTitle } from '../../sessions/status'
@@ -78,34 +76,18 @@ const now = useNow()
 
 // Neu gesetzt, sobald der Status wechselt.
 const pulse = computed(() => pulseDelay(props.session.status, Date.now()))
-const hasTerminal = computed(() => !!props.session.id && terminals.openIds.includes(props.session.id))
+const { hasTerminal, hasSurface, build, starting, failed, surface, retry } = useTileTerminal(
+  () => props.session,
+  () => !!props.provisional,
+  { terminals, retryNewSession: () => void newSessions.retryNewSession() }
+)
 // Auch die Meldung eines gescheiterten Terminals soll man öffnen können.
 const openable = computed(() => props.provisional || hasTerminal.value || canOpen(props.session))
-/** Der Aufbau: ohne ID der des Starts. */
-const build = computed(() => (props.session.id ? terminals.builds.get(props.session.id) : terminals.newSession?.build))
-/** Eine Terminal-Fläche hat die Kachel, sobald es ein Terminal gibt oder die Session startet. */
-const hasSurface = computed(() => hasTerminal.value || !!props.provisional)
 
 useTileSlot(() => props.session.id, useTemplateRef('slot'), useTemplateRef('tile'), {
   slot: (id, element) => emit('slot', id, element),
   setVisible: (id, visible) => terminals.setTileVisible(id, visible)
 })
-/** Das Terminal wartet, bis es anhängen darf. */
-const queued = computed(() => hasId(props.session) && terminals.waitsForTurn(props.session.id))
-
-/** Die neue Session heißt „startet“, bis das Terminal steht, oder „gescheitert“. */
-const starting = computed(() => isStarting(build.value))
-const failed = computed(() => hasFailed(build.value, !props.session.id && !!terminals.newSession?.failure))
-
-/** Was die Terminal-Fläche zeigt, solange es kein Bild gibt (T1): nur hier, einmal. */
-const surface = computed(() =>
-  tileSurface({
-    hasSurface: hasSurface.value,
-    build: build.value,
-    failed: failed.value,
-    queued: queued.value
-  })
-)
 
 /** Bis zum Titel der gewünschte Name, bei einer neuen Session sonst „Neue Session“, nie „–“ (L3). */
 const titleText = computed(() => startTitle(props.session, build.value, !!props.provisional))
@@ -151,12 +133,6 @@ function showMenu(): void {
 
 function open(): void {
   if (openable.value) emit('open')
-}
-
-/** Neue Session: der Start noch einmal; sonst das Terminal neu anhängen. */
-function retry(): void {
-  if (!props.session.id) void newSessions.retryNewSession()
-  else terminals.retryAttach(props.session.id)
 }
 </script>
 
