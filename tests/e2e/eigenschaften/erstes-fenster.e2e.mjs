@@ -15,7 +15,8 @@ test.describe('Eigenschaft › Erstes Fenster', () => {
     })
 
     await test.step('Inhalt: so groß wie das Fenster, der Rahmen hat keine Titelleiste des Systems', async () => {
-      expect(await inPage(() => [window.innerWidth, window.innerHeight])).toEqual([1024, outer])
+      // Die Seite erfährt die Größe des Fensters einen Augenblick nach dem System.
+      await expect.poll(() => inPage(() => [window.innerWidth, window.innerHeight])).toEqual([1024, outer])
     })
 
     await test.step('Höhe 684; macOS kürzt sie auf den Arbeitsbereich des Bildschirms', async () => {
