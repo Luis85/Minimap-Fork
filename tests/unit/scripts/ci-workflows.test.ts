@@ -65,7 +65,7 @@ describe('Electron-E2E in CI (technik/226)', () => {
   })
 
   it('führt je System einen eigenen Strang aus, Windows wartet nicht auf macOS', () => {
-    for (const system of ['windows', 'macos'])
+    for (const system of ['linux', 'windows', 'macos'])
       expect(caller[system]).toMatchObject({
         needs: 'schnellpruefung',
         uses: './.github/workflows/electron-e2e-plattform.yml',
@@ -75,7 +75,10 @@ describe('Electron-E2E in CI (technik/226)', () => {
 
   it('führt die Fake-Stufe in drei Teilen und die weiteren Stufen einmal aus', () => {
     expect(runs(platform).filter(([, run]) => run.startsWith('node tests/e2e/run.mjs'))).toEqual([
-      ['electron', 'node tests/e2e/run.mjs --screenshots --shard=${{ matrix.shard }}/3'],
+      [
+        'electron',
+        "node tests/e2e/run.mjs ${{ inputs.screenshots && '--screenshots' || '--stage=fake' }} --shard=${{ matrix.shard }}/3"
+      ],
       ['electron-stages', 'node tests/e2e/run.mjs --stage=real'],
       ['electron-stages', 'node tests/e2e/run.mjs --stage=sprache'],
       ['electron-stages', 'node tests/e2e/run.mjs --stage=englisch']
@@ -86,42 +89,58 @@ describe('Electron-E2E in CI (technik/226)', () => {
   it('startet keinen Folgejob nach einem roten Teil', () => {
     for (const job of ['electron-stages', 'screenshots', 'package']) {
       expect(needsOf(platform[job]?.needs), job).toContain('electron')
-      expect(platform[job]?.if, job).toBeUndefined()
+      expect(String(platform[job]?.if ?? ''), job).not.toMatch(/always|cancelled|failure/)
     }
   })
 })
 
-describe('macOS entlastet, WebKit nur auf macOS (technik/227)', () => {
-  const jobs = jobsOf('checks.yml')
+describe('E2E bei Pull Requests nur unter Linux (technik/232)', () => {
+  const checks = jobsOf('checks.yml')
+  const e2e = jobsOf('electron-e2e.yml')
+  const label = /alle-systeme/
 
-  it('hat höchstens zwei macOS-Läufe, davon einer voll', () => {
-    const matrix = v.parse(
-      v.object({
-        include: v.array(v.object({ platform: v.string(), node: v.optional(v.number()), full: v.boolean() }))
-      }),
-      jobs['checks']?.strategy?.matrix
-    )
-    const macos = matrix.include.filter(({ platform }) => platform === 'macos')
-    expect(macos.map(({ node, full }) => ({ node, full }))).toEqual([
-      { node: undefined, full: true },
-      { node: 26, full: false }
-    ])
+  it('startet macOS und Windows in der E2E nur außerhalb von Pull Requests oder mit dem Label', () => {
+    for (const system of ['windows', 'macos']) {
+      expect(String(e2e[system]?.if), system).toMatch(/github\.event_name != 'pull_request'/)
+      expect(String(e2e[system]?.if), system).toMatch(label)
+    }
+    expect(String(e2e['linux']?.if)).not.toMatch(label)
   })
 
-  it('prüft unter Node 26 nur Typen und Unit-Tests', () => {
-    const always = ['npm ci', 'npm run native:job-object', 'npm test']
-    for (const { run, if: condition } of jobs['checks']?.steps ?? []) {
-      if (!run || always.includes(run)) continue
+  it('erzeugt README-Screenshots nur unter macOS außerhalb von Pull Requests', () => {
+    expect(e2e['macos']?.with?.['screenshots']).toBe("${{ github.event_name != 'pull_request' }}")
+    for (const system of ['linux', 'windows']) expect(e2e[system]?.with?.['screenshots'], system).toBeUndefined()
+  })
+
+  it('prüft ESLint, Coverage, fallow und PTY unter Linux, Node 26 nur mit Typen und Unit-Tests', () => {
+    expect(checks['checks']?.['runs-on']).toBe('ubuntu-24.04')
+    const matrix = v.parse(
+      v.object({ include: v.array(v.object({ node: v.optional(v.number()), full: v.boolean() })) }),
+      checks['checks']?.strategy?.matrix
+    )
+    expect(matrix.include).toEqual([{ full: true }, { node: 26, full: false }])
+    for (const { run, if: condition } of checks['checks']?.steps ?? []) {
+      if (!run || run === 'npm test') continue
       expect(String(condition), run).toMatch(run === 'npm run typecheck' ? /!matrix\.full/ : /^matrix\.full/)
     }
   })
 
-  it('startet unter Windows kein WebKit', () => {
-    const steps = jobs['windows-web']?.steps ?? []
-    expect(steps.find(({ uses }) => uses === './.github/actions/setup')?.with).toEqual({ browsers: 'chromium' })
-    expect(steps.flatMap(({ run }) => (run?.includes('test:web') ? [run] : []))).toEqual([
-      'npm run test:web -- --project=chromium'
+  it('hat je Pull Request unter macOS und Windows genau einen Job: Addon, Unit, PTY, Browser unter macOS und Paket', () => {
+    const matrix = v.parse(
+      v.object({ include: v.array(v.object({ platform: v.string(), runner: v.string(), package: v.string() })) }),
+      checks['plattform']?.strategy?.matrix
+    )
+    expect(matrix.include.map(({ platform }) => platform)).toEqual(['macos', 'windows'])
+    expect(runs({ plattform: checks['plattform']! }).map(([, run]) => run)).toEqual([
+      'npm run native:job-object',
+      'npm test',
+      'npm run test:pty',
+      'npm run test:web',
+      'npm run build:${{ matrix.package }}',
+      'node scripts/package/smoke-${{ matrix.package }}-package.mjs'
     ])
+    const others = Object.entries(checks).filter(([job]) => job !== 'plattform' && job !== 'schnellpruefung')
+    for (const [job, { 'runs-on': runner }] of others) expect(String(runner), job).toMatch(/^ubuntu-/)
   })
 })
 
@@ -141,9 +160,10 @@ describe('Setup sparen (technik/228)', () => {
   it('richtet jeden Job über die gemeinsame Aktion ein, mit npm ci nur dort', () => {
     for (const name of ['checks.yml', 'electron-e2e.yml', 'electron-e2e-plattform.yml', 'schnellpruefung.yml']) {
       const jobs = jobsOf(name)
-      // Nur das Paket baut das Addon selbst: check-win-package.mjs vergleicht mit build/Release/.
+      // Nur das Paket und der Plattform-Job bauen das Addon selbst: check-win-package.mjs vergleicht mit build/Release/.
       const own = runs(jobs).filter(
-        ([job, run]) => run.includes('npm ci') || (run.includes('native:job-object') && job !== 'package')
+        ([job, run]) =>
+          run.includes('npm ci') || (run.includes('native:job-object') && job !== 'package' && job !== 'plattform')
       )
       expect(own).toEqual([])
       for (const [job, { steps, uses }] of Object.entries(jobs))
@@ -170,22 +190,23 @@ describe('Entwürfe nur mit Grundprüfungen', () => {
     return v.parse(v.object({ on }), parse(readFileSync(file, 'utf8'))).on.pull_request.types
   }
 
-  it.each(['checks.yml', 'electron-e2e.yml'])('%s: startet neu, sobald der Pull Request bereit ist', (name) => {
-    expect(triggers(name)).toEqual(['opened', 'synchronize', 'reopened', 'ready_for_review'])
+  it('checks.yml: startet neu, sobald der Pull Request bereit ist', () => {
+    expect(triggers('checks.yml')).toEqual(['opened', 'synchronize', 'reopened', 'ready_for_review'])
   })
 
-  it('checks.yml: bei Entwürfen nur Schnellprüfung, ESLint und Unit-Tests unter Linux', () => {
+  it('electron-e2e.yml: startet neu, sobald der Pull Request bereit ist, und mit dem Label', () => {
+    expect(triggers('electron-e2e.yml')).toEqual(['opened', 'synchronize', 'reopened', 'ready_for_review', 'labeled'])
+  })
+
+  it('checks.yml: bei Entwürfen nur die Linux-Jobs', () => {
     const jobs = jobsOf('checks.yml')
     expect(jobs['schnellpruefung']?.if).toBeUndefined()
-    expect(jobs['entwurf']?.if).toBe("github.event_name == 'pull_request' && github.event.pull_request.draft")
-    expect(jobs['entwurf']?.['runs-on']).toBe('ubuntu-24.04')
-    expect(runs({ entwurf: jobs['entwurf']! }).map(([, run]) => run)).toEqual(['npm run lint:eslint', 'npm test'])
-    for (const [job, { if: condition }] of Object.entries(jobs))
-      if (job !== 'schnellpruefung' && job !== 'entwurf') expect(condition, job).toBe(ready)
+    expect(jobs['checks']?.if).toBeUndefined()
+    expect(jobs['plattform']?.if).toBe(ready)
   })
 
   it('electron-e2e.yml: bei Entwürfen kein Job', () => {
     for (const [job, { if: condition }] of Object.entries(jobsOf('electron-e2e.yml')))
-      expect(condition, job).toBe(ready)
+      expect(String(condition), job).toMatch(/!github\.event\.pull_request\.draft/)
   })
 })
