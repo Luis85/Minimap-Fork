@@ -1,8 +1,8 @@
 # Vorbereitung für den Autopiloten · 16. Dezember 2026
 
-Alle **68 Tickets** bleiben wie die bisherige Auswahl auf `needs-triage`. Der Nutzer hat die Vorbereitung auf [Draft-PR #75](https://github.com/MichaelKayos/Minimap/pull/75) beauftragt. 64 Aufträge sind für die spätere unbeaufsichtigte Umsetzung vorbereitet. 05, 25, 33 und N50 erfordern eine Person. Es wurde kein Start freigegeben.
+Alle **71 Tickets** bleiben wie die bisherige Auswahl auf `needs-triage`. Der Nutzer hat die Vorbereitung auf [Draft-PR #75](https://github.com/MichaelKayos/Minimap/pull/75) beauftragt. 67 Aufträge sind für die spätere unbeaufsichtigte Umsetzung vorbereitet. 05, 25, 33 und N50 erfordern eine Person. Es wurde kein Start freigegeben.
 
-01–60 gehören zu Agent Driven Interactions. N46–N53 gehören zu Native Agenten-Sessions. **46** prüft die MCP-Kurzformate, **N46** liefert die nativen Inhaltsblöcke. Die bereits bestehenden nativen Tickets 01–45 bleiben unberührt.
+01–63 gehören zu Agent Driven Interactions. N46–N53 gehören zu Native Agenten-Sessions. **46** prüft die MCP-Kurzformate, **N46** liefert die nativen Inhaltsblöcke. Die bereits bestehenden nativen Tickets 01–45 bleiben unberührt.
 
 ## Ablauf
 
@@ -88,6 +88,9 @@ Die Aufträge 53–58 sind die sechs Fachkomponenten. 59 definiert und versionie
 | [58](../../agent-driven-interactions/issues/58-auswirkungen.md) | task | 42, 50 | Autopilot | needs-triage | Änderungsfolgen und Testumfang auswählen |
 | [59](../../agent-driven-interactions/issues/59-definitionen.md) | task | 13, 23, 42 | Autopilot | needs-triage | Komponenten über MCP definieren und versionieren |
 | [60](../../agent-driven-interactions/issues/60-wiederverwendung.md) | task | 46, 59, native-agent-sessions/47 | Autopilot | needs-triage | Eigene Komponenten ohne Zusatzcode verwenden |
+| [61](../../agent-driven-interactions/issues/61-dev-browser.md) | task | 20, 34 | Autopilot | needs-triage | Dev-Browser aus der Session öffnen |
+| [62](../../agent-driven-interactions/issues/62-dev-prueftab.md) | task | 61 | Autopilot | needs-triage | Prüfaktionen und Widerruf ans Studio-Gateway binden |
+| [63](../../agent-driven-interactions/issues/63-dev-iteration.md) | task | 62, 17 | Autopilot | needs-triage | Feedback, Prüfnachweis und neue Fassung verbinden |
 | [N46](../../native-agent-sessions/issues/46-verlaufsbloecke.md) | task | – | Autopilot | needs-triage | Renderer und Rückfälle |
 | [N47](../../native-agent-sessions/issues/47-inline-composer.md) | task | 46, agent-driven-interactions/07 | Autopilot | needs-triage | Composer und Inline-Bindung |
 | [N48](../../native-agent-sessions/issues/48-codeverlauf.md) | task | 46 | Autopilot | needs-triage | Coding und Review |
@@ -458,6 +461,24 @@ Erweitere den lokalen Katalog um define_component mit validate und save. Nutze s
 [Eigene Komponenten ohne Zusatzcode verwenden](../issues/60-wiederverwendung.md) · [Fachplan](komponenten.md)
 
 Rendere registrierte Komponenten anhand der Definition. Binde die fünf Feldtypen, Versionsauswahl und Antwortvorschau in Chat, Terminal-Link und Katalog ein.
+
+### Auftrag 61
+
+[Dev-Browser aus der Session öffnen](../issues/61-dev-browser.md) · [Dev-Browser](dev-browser.md)
+
+Öffne über open_dev_browser die registrierte Studio-Quelle der Session und erhalte die Gesprächsposition.
+
+### Auftrag 62
+
+[Prüfaktionen und Widerruf ans Studio-Gateway binden](../issues/62-dev-prueftab.md) · [Dev-Browser](dev-browser.md)
+
+Ergänze die bestehende Studio-Prüfung um Textfelder, Auswahllisten, Scrollen und Viewportwechsel. Binde Ref, Sitzung und Dokumentstand an jeden Aufruf.
+
+### Auftrag 63
+
+[Feedback, Prüfnachweis und neue Fassung verbinden](../issues/63-dev-iteration.md) · [Dev-Browser](dev-browser.md)
+
+Verbinde die bestätigten Studio-Hinweise und die erneute Prüfung mit einer expliziten Übernahme der neuen Fassung.
 
 ### Chat 46
 

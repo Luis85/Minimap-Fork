@@ -94,3 +94,6 @@ Die sieben Beispiele ergänzen die sechs bisherigen Ansichten. Die Übergabe ist
 - [Änderungsfolgen](index.html#impact) · Ausgangspunkt wechseln und in der Vorschau nur noch erreichbare Prüfbereiche erwarten.
 
 Im [Baukasten](index.html#baukasten) eine Agentendefinition einfügen oder das Release-Beispiel ändern. „Vorschau prüfen“, speichern und beantworten. Danach „Neue Version“ wählen. Vorherige Antworten dürfen nicht übernommen werden. Nach einem Neuladen bleibt die gespeicherte Definition in diesem Browser verfügbar, die Sessionantworten werden verworfen. Ein Klick auf „Definition exportieren“ erzeugt einen echten JSON-Download. „Neu starten“ setzt die Simulation zurück und lässt gespeicherte Definitionen im Browser bestehen.
+## Dev-Browser
+
+[Lokale Vorschau öffnen](dev.html#stil) oder im Gespräch über „+“ und „Dev-Browser öffnen“ starten. In der eigenen Ansicht eine Richtung auswählen, Stelle markieren und kommentieren. Im Prüftab eine andere Richtung ausprobieren. Die eigene Auswahl bleibt erhalten. Der direkte HTML-Weg simuliert den Agenten. Für echte Agentenaktionen den [stdio-Prototyp](../../specs/dev-browser.md) verwenden.

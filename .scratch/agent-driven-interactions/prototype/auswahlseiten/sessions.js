@@ -226,6 +226,7 @@ function terminalAction() {
     '<div class="actions"><strong class="grow">' +
     items[s.id][0] +
     '</strong>' +
+    btn('devBrowser', 'Dev-Browser', 'quiet') +
     btn('open', openLabel(s.id), needsReply(s.id) ? 'primary' : '') +
     '</div>'
   )

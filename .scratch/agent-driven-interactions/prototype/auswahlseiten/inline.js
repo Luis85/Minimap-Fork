@@ -125,7 +125,10 @@ function inlineAction(a) {
         btn('inlineAsk', 'Rückfrage zu „' + esc(topicFor(i)) + '“') +
         (i === 0 && !done(i) && s.guide.page >= 0 ? btn('inlineOwn', 'Eigene Antwort verfassen') : '') +
         btn('inlineRequest', 'Interaktiv darstellen …')
-    return pop('Aktionen im Gespräch', actions + btn('dayPicker', icon('grid') + 'Komponenten für den Alltag'))
+    return pop(
+      'Aktionen im Gespräch',
+      actions + btn('dayPicker', icon('grid') + 'Komponenten für den Alltag') + btn('devBrowser', 'Dev-Browser öffnen')
+    )
   }
   if (a === 'inlineRequest')
     return pop(

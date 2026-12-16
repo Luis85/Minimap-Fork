@@ -240,7 +240,8 @@ function workMenu(i) {
       btn('workCite', 'Antwort zitieren') +
       btn('workContext', 'Kontext prüfen') +
       btn('workHandoff', 'Übergabe vorbereiten') +
-      btn('dayPicker', icon('grid') + 'Komponenten für den Alltag')
+      btn('dayPicker', icon('grid') + 'Komponenten für den Alltag') +
+      btn('devBrowser', 'Dev-Browser öffnen')
   )
 }
 function searchBar() {

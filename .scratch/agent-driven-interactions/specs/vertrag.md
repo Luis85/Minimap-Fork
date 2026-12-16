@@ -118,3 +118,7 @@ Beispiel für die freigegebene Nutzlast eines Quizversuchs im Ereignis quiz_resu
 Die Variante aggregate enthält keine Lösungsschlüssel, Einzelantworten, Hinweise oder Zeitverläufe. Bei scope selected sind nur bestätigte Aufgaben-IDs und Antworten erlaubt. Der Host erstellt den Umschlag aus dem geprüften lokalen Zustand. get_state, Diagnose, Exporte und Live-Übertragung dürfen diese Grenze nicht umgehen. Der lokale Schlüssel ist für Lernzwecke sichtbar und kein Sicherheitsmerkmal.
 
 Bedingungen referenzieren stabile IDs und erlaubte Vergleichsoperatoren. Keine frei ausführbaren Ausdrücke im Datenvertrag. Beim Veröffentlichen unbekannte Ziele, Zyklen, unerreichbare Pflichtaufgaben, widersprüchliche Lösungen, ungültige Gewichte und fehlende Quellenkennzeichnung ablehnen. Bei Änderung der Voraussetzungen alle abhängigen Zweige neu bewerten. Der Controller berechnet die aktive Menge vor Bewertung und Versand erneut. Eine alte Revision ergibt conflict. Ein doppelter Abschluss mit derselben Ereignis-ID löst keinen zweiten Versuch oder Auftrag aus.
+
+## Dev-Browser
+
+Die [optionale Browserfunktion](dev-browser.md) ergänzt die Interaktionswerkzeuge. open_dev_browser bindet die Ansicht an den aktuellen Prototyp. Die Freigabe zum Testen bleibt eine eigene, zeitlich begrenzte Entscheidung. Das lokale Werkzeug minimap-dev-preview ist ein separat startbarer Prototyp. In der App bleibt das Design Studio für die Prüfung zuständig.

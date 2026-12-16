@@ -442,6 +442,15 @@ function act(action) {
   if (['kitAdd', 'kitSave', 'kitCheck'].includes(a)) return componentAction(a)
   if (modal.open && !['visualMapCheck', 'visualMapApply'].includes(a)) modal.close()
   if (a.startsWith('kit')) return componentAction(a)
+  if (a === 'devBrowser') {
+    const hash = ['grilling', 'vergleich', 'konfiguration', 'architektur', 'quiz', 'report', 'stil'][s.id]
+    window.open(
+      'dev.html#' + (s.work === codingId ? 'code' : s.work === insightsId ? 'arbeit' : s.quick ? 'frage' : hash),
+      '_blank',
+      'noopener'
+    )
+    return
+  }
   if (a.startsWith('model')) return modelAction(a, n)
   if (a.startsWith('visual')) return visualAction(a, n)
   if (a.startsWith('day')) return dayAction(a, n)
@@ -603,6 +612,7 @@ function act(action) {
         'Weitere Aktionen',
         btn('pin', s.pinned.includes(id) ? 'Anheften lösen' : 'Anheften') +
           btn('source', 'Zur Session') +
+          btn('devBrowser', 'Im Dev-Browser öffnen') +
           btn('settings', 'Einstellungen') +
           btn('focus', 'Fokusmodus umschalten')
       )
@@ -865,6 +875,7 @@ function showExample() {
   if (location.hash === '#quiz') choose(4)
   if (location.hash === '#report') choose(5)
   if (location.hash === '#vergleich') choose(1)
+  if (location.hash === '#konfiguration') choose(2)
   if (location.hash === '#komponenten') s.page = 'templates'
   if (location.hash === '#baukasten') {
     s.page = 'templates'

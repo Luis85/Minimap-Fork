@@ -140,3 +140,4 @@ Die Präzisierung zu Q7, Q12 und Q56 legt den Chat als primären Arbeitsort der 
 - **E11** Sechs weitere Bausteine ergänzen die Arbeit an Architektur, Verträgen, Datenhaltung, Ausfällen, Berechtigungen und Änderungsfolgen. Sie geben prüfbare Entwürfe zurück.
 - **E12** Agenten sollen eigene Komponenten durch deklarative Felder ohne Plugin-Code erstellen, prüfen, versionieren und mit frischen Eingaben wiederverwenden. [Vertrag und Beispiele](komponenten.md).
 - **Q85** Auch die ergänzten Tickets werden für den Orchestrator vorbereitet. Die Status bleiben unverändert. Veröffentlichung auf Draft-PR #75 ohne Freigabe zum Start.
+- **E13** Ein Agent kann für einen zugeordneten Clickdummy einen Dev-Browser öffnen und nach Freigabe interaktiv am Entwurf arbeiten. Nutzeransicht und isolierter Prüftab bleiben getrennt. [Ablauf und Grenzen](dev-browser.md).

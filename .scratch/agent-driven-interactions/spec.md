@@ -10,9 +10,11 @@ Die erste Ansicht beantwortet eine Frage. Was muss ich entscheiden, was kann ich
 
 ## Entwicklungsstand
 
-Die [Umsetzung](specs/umsetzung.md#vor-dem-ersten-lauf) umfasst 60 Aufträge in diesem Bereich und acht im nativen Chat. Die [Übergabe](specs/uebergabe.md) enthält Abhängigkeiten, Prüfschritte und die vier manuellen Nachweise. Alle Aufgaben bleiben in der Triage.
+Die [Umsetzung](specs/umsetzung.md#vor-dem-ersten-lauf) umfasst 63 Aufträge in diesem Bereich und acht im nativen Chat. Die [Übergabe](specs/uebergabe.md) enthält Abhängigkeiten, Prüfschritte und die vier manuellen Nachweise. Alle Aufgaben bleiben in der Triage.
 
 ## Pläne
+
+- [Dev-Browser und Agentenzugriff](specs/dev-browser.md) · [Vorschau](prototype/auswahlseiten/dev.html#stil)
 
 - [Sechs Fachkomponenten und wiederverwendbare Agentendefinitionen](specs/komponenten.md) · [Komponentenbaukasten](prototype/auswahlseiten/index.html#baukasten)
 

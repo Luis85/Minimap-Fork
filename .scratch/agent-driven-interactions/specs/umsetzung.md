@@ -93,6 +93,12 @@ Ein freigegebener Stand erreicht Studio, Board und den richtigen Workflow-Zweig.
 - [38 · Geprüfte Dokumentänderungen übernehmen](../issues/38-uebernahme.md) nach 19
 - [31 · Prüfstände vergleichen und Folgeauftrag vorbereiten](../issues/31-bericht-vergleich.md) nach 30, 38
 
+### Dev-Browser und Studio
+
+- [61 · Dev-Browser aus der Session öffnen](../issues/61-dev-browser.md) nach 20, 34
+- [62 · Prüfaktionen und Widerruf ans Studio-Gateway binden](../issues/62-dev-prueftab.md) nach 61
+- [63 · Feedback, Prüfnachweis und neue Fassung verbinden](../issues/63-dev-iteration.md) nach 62, 17
+
 ## 7. Erweiterungen
 
 Wiederverwendung, Export und ein zweiter Provider sind separat abgenommen.
