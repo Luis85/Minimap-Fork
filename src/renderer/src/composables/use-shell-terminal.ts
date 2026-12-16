@@ -25,7 +25,7 @@ export interface ShellTerminalProps {
   target?: HTMLElement | undefined
 }
 
-export interface ShellTerminal {
+interface ShellTerminal {
   view: TerminalViewModel
   /** Etwas, das die Shell annimmt, schwebt über ihrem Terminal (`useShellDrop`). */
   dragOverShell: Ref<boolean>

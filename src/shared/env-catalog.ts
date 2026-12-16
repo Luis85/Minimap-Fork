@@ -15,7 +15,7 @@
 import * as v from 'valibot'
 
 /** Wofür eine Variable da ist (Q32). */
-export type EnvKind = 'development' | 'test' | 'diagnostics'
+type EnvKind = 'development' | 'test' | 'diagnostics'
 
 /** Ein Eintrag des Katalogs: `schema` prüft den Text, sonst gilt `fallback`. */
 export interface EnvEntry<T, F> {
@@ -103,12 +103,10 @@ export type EnvValues<C extends Catalog = typeof ENV_CATALOG> = {
 }
 
 /** `process.env` oder ein Objekt wie es. */
-export type EnvSource = Readonly<Record<string, string | undefined>>
+type EnvSource = Readonly<Record<string, string | undefined>>
 
 /** Was ins Protokoll gehört. `value` fehlt bei Geheimnissen; unbekannte Variablen tragen nie einen Wert. */
-export type EnvNote =
-  | { kind: 'invalid'; name: string; value?: string; fallback: unknown }
-  | { kind: 'unknown'; name: string }
+type EnvNote = { kind: 'invalid'; name: string; value?: string; fallback: unknown } | { kind: 'unknown'; name: string }
 
 export interface EnvReading<C extends Catalog = typeof ENV_CATALOG> {
   values: EnvValues<C>

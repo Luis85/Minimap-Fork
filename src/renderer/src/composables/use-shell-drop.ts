@@ -6,7 +6,7 @@ import { useEnvironmentStore } from '../stores/environment'
 import { useShellsStore } from '../stores/shells'
 import { shellDropText } from '../terminal/shell-drop'
 
-export interface ShellDropSetup {
+interface ShellDropSetup {
   shellId: () => string
   /** Die Stelle, an der das Terminal hängt. */
   target: () => HTMLElement | undefined

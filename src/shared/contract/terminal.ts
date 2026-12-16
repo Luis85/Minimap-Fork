@@ -31,7 +31,7 @@ const screen = schemaOf<TerminalScreen>()(
 )
 
 /** Wie ein Prozess in einem Pseudoterminal endete (`PtyExit`); auch für das Terminal eines Starts. */
-export const ptyExit = schemaOf<PtyExit>()(
+const ptyExit = schemaOf<PtyExit>()(
   v.variant('kind', [
     v.object({
       kind: v.literal('exited'),

@@ -30,7 +30,7 @@ export type TerminalTarget =
  * Ein Terminal, wie die Routen es nennen (`TerminalId` mit der Verbindung des
  * Fensters), oder, im Kern, gleich mit seinem Schlüssel.
  */
-export type TerminalRef = { terminalId: TerminalId; connection?: string | undefined } | TerminalTarget
+type TerminalRef = { terminalId: TerminalId; connection?: string | undefined } | TerminalTarget
 
 /** Die Art und der Schlüssel des Terminals mit dieser Kennung; `undefined`, wenn der Lebenszyklus es nicht kennt. */
 export function targetOf(

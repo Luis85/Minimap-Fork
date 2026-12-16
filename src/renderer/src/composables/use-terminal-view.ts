@@ -11,7 +11,7 @@ import { resizeThrottle, terminalSizingFor, type ResizeThrottle } from '../termi
 import { useOutputAcks } from './use-output-acks'
 import { useXterm, type Xterm, type XtermSetup } from './use-xterm'
 
-export interface TerminalViewSetup extends XtermSetup {
+interface TerminalViewSetup extends XtermSetup {
   /** Das Terminal einer Session: Es nimmt deren aktuelle Verbindung (`terminalConnections`); sonst eine eigene. */
   sessionId?: SessionId
   /** Was ein Link in der Ausgabe öffnet (`WebLinksAddon`); ohne Angabe erkennt xterm keine. */
@@ -31,7 +31,7 @@ export interface ClipboardPaste {
   notice?(): void
 }
 
-export interface TerminalActions {
+interface TerminalActions {
   /** Das Terminal gehört noch zu dieser Hülle; sonst tut keine Taste etwas. */
   alive(): boolean
   /** Ob der Rechtsklick dem Terminal gehört. */

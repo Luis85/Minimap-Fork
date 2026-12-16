@@ -93,7 +93,7 @@ export function sparkline(
     .join(' ')
 }
 
-export interface MonitorRow {
+interface MonitorRow {
   pid: number
   /** Die Art als Wort. */
   kind: string

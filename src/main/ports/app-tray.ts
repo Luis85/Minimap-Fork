@@ -9,7 +9,7 @@
 import type { Disposable } from './disposable'
 
 /** Ein offener Ordner: Sein Eintrag „Zeigen“ holt das Fenster der Seite nach vorn. */
-export interface AppTrayFolder {
+interface AppTrayFolder {
   page: number
   name: string
 }

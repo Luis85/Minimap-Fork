@@ -26,7 +26,7 @@ export interface TrayParts {
 }
 
 /** Die Einträge der Inbox mit ihrem Notstopp. */
-export type TrayInboxEntries = AppTrayInbox & { emergency(): Promise<boolean> }
+type TrayInboxEntries = AppTrayInbox & { emergency(): Promise<boolean> }
 
 /** Der Autopilot über alle offenen Ordner als ein Wort: angehalten vor an vor aus, wie im Knopf. */
 export function autopilotWord(states: readonly (Autopilot | undefined)[]): AppTrayAutopilot {

@@ -9,7 +9,7 @@ import type { MonitorSnapshot } from '../../../shared/system-monitor/snapshot'
 import { cpuText, memoryText, type HistorySample, type MonitorHistory } from './monitor-rows'
 
 /** Der Schlüssel ihres Verlaufs; keine echte PID ist negativ. */
-export const CLAUDE_CODE_HISTORY = -1
+const CLAUDE_CODE_HISTORY = -1
 
 export interface ClaudeCodeRow {
   name: string

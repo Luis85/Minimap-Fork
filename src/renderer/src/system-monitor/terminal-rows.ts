@@ -15,7 +15,7 @@ import {
 import { cpuText, memoryText, type HistorySample, type MonitorHistory } from './monitor-rows'
 
 /** Ein Prozess in einem Terminal, Werte und Art als Wort. */
-export interface TerminalProcessRow {
+interface TerminalProcessRow {
   pid: number
   name: string
   /** Die Art des Terminals, in dem er läuft. */
@@ -27,7 +27,7 @@ export interface TerminalProcessRow {
   samples: readonly HistorySample[]
 }
 
-export interface TerminalBlock {
+interface TerminalBlock {
   terminalId: TerminalId
   name: string
   kind: string

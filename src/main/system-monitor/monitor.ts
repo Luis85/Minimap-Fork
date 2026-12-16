@@ -37,7 +37,7 @@ import type { Terminals, TerminalTree } from '../terminal'
 import { claudeCodeEstimate } from './claude-code'
 
 /** So oft misst der Monitor, solange eine Seite ihn zeigt (Q28). */
-export const MONITOR_MS = 2_000
+const MONITOR_MS = 2_000
 
 /** Das Abo eines Fensters; es endet mit dem Fenster. */
 class MonitorOfWindow implements Disposable {

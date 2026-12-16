@@ -77,7 +77,7 @@ export interface MonitorSnapshot {
   claudeCode: ClaudeCodeEstimate
 }
 
-export interface MonitorTotal {
+interface MonitorTotal {
   cpuPercent: number
   memoryBytes: number
 }
@@ -100,7 +100,7 @@ export function monitorTotal(processes: readonly Values[]): MonitorTotal {
   )
 }
 
-export interface TerminalGroup {
+interface TerminalGroup {
   folder?: MonitoredTerminal['folder']
   terminals: MonitoredTerminal[]
 }
