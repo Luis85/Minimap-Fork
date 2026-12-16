@@ -39,7 +39,10 @@ export function typecheckSteps(node, root) {
   ]
 }
 
-/** `check:fast`: Typprüfung, oxlint und die betroffenen Tests der Projekte node, node-io, dom und ssr (`changed`: Argumente). */
+/**
+ * `check:fast`: Typprüfung, oxlint und die betroffenen Tests der Projekte node, node-io, dom, renderer-node und ssr
+ * (`changed`: Argumente).
+ */
 export function checkFastSteps(node, root, changed) {
   const vitest = join(root, 'node_modules', 'vitest', 'vitest.mjs')
   const oxlint = join(root, 'node_modules', 'oxlint', 'bin', 'oxlint')
@@ -60,6 +63,8 @@ export function checkFastSteps(node, root, changed) {
         'node-io',
         '--project',
         'dom',
+        '--project',
+        'renderer-node',
         '--project',
         'ssr'
       ]

@@ -120,7 +120,7 @@ export default defineConfig({
           }
         },
         {
-          // Oberfläche: Stores, Logik und Komponenten in happy-dom (ADR 0010).
+          // Oberfläche: Komponenten und alles, was ein DOM braucht, in happy-dom (ADR 0010).
           plugins: [vue(), fakeApiModule()],
           resolve: resolveAlias,
           define: { __MINIMAP_E2E__: 'false' },
@@ -134,8 +134,24 @@ export default defineConfig({
             // (codebase-quality/72, ADR 0010). Gemessen: Spitze 2,3 GB, 56 s auf 8 Kernen und 7 GB.
             pool: 'threads',
             include: ['tests/unit/renderer/**/*.test.ts'],
-            exclude: [...exclude, 'tests/unit/renderer/**/*.ssr.test.ts'],
+            exclude: [...exclude, 'tests/unit/renderer/**/*.ssr.test.ts', 'tests/unit/renderer/**/*.node.test.ts'],
             setupFiles: ['./tests/unit/setup-dom.ts']
+          }
+        },
+        {
+          // Reine Logik der Oberfläche (Module neben Komponenten, Stores ohne DOM): `*.node.test.ts` ohne happy-dom
+          // (technik/248). Das Anlegen von happy-dom je Datei kostete mehr als die Tests selbst: Dieselben 60 Dateien
+          // brauchten unter Last etwa 45 s in `dom` und 11 s in `node`. Ohne `setup-dom.ts`: Fake-API und Sprache je
+          // Test hätten die Laufzeit verdoppelt (241 Dateien unter Last 114 s statt 66 s). Eine Datei hat damit eine
+          // Fake-API für alle ihre Tests; braucht sie je Test eine frische, setzt sie sie in ihrem `beforeEach`.
+          plugins: [vue(), fakeApiModule()],
+          resolve: resolveAlias,
+          define: { __MINIMAP_E2E__: 'false' },
+          test: {
+            name: 'renderer-node',
+            environment: 'node',
+            include: ['tests/unit/renderer/**/*.node.test.ts'],
+            exclude
           }
         },
         {

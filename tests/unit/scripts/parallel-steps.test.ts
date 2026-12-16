@@ -71,7 +71,7 @@ describe('typecheckSteps', () => {
 })
 
 describe('checkFastSteps', () => {
-  it('nimmt Typprüfung, oxlint und die betroffenen Tests der Projekte node, node-io, dom und ssr', () => {
+  it('nimmt Typprüfung, oxlint und die betroffenen Tests der Projekte node, node-io, dom, renderer-node und ssr', () => {
     const steps = checkFastSteps('node', '/r', ['--changed', 'main'])
     expect(steps.map(({ name }) => name)).toEqual([
       ...typecheckSteps('node', '/r').map(({ name }) => name),
@@ -89,6 +89,8 @@ describe('checkFastSteps', () => {
       'node-io',
       '--project',
       'dom',
+      '--project',
+      'renderer-node',
       '--project',
       'ssr'
     ])
