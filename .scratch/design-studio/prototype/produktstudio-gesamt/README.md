@@ -24,6 +24,12 @@ Der Pfeil neben dem Namen öffnet die Actor-Auswahl. Ein Haken zeigt, wer das n�
 
 Aufträge, Nachrichten und Antwortentwürfe dieser Probe sind erfunden und nur in diesem Tab bis zum Neuladen vorhanden. Die vollständigen Zustell- und Einstellungswege sind separat in [Inbox V2](../../../agent-inbox/prototype/agent-inbox-v2/README.md) dokumentiert. Die fachlichen Ausschnitte im Studio sind eigene Beispielansichten. Sie verändern weder bestehende Boards noch Projektdateien oder Interviews. Es gibt keinen echten Versand, keine fortlaufende Ausführung und keinen Zugriff auf fremde Projektordner.
 
+### Direkt mit einem Actor sprechen
+
+Öffne [Alex](clickdummy.html#profile=0), [Robin](clickdummy.html#profile=1) oder [Sam](clickdummy.html#profile=2). Schreib ohne Betreff in den Composer. Nach dem Senden siehst du die Unterhaltung mit einer simulierten ersten Rückfrage. Öffne das Profil erneut. Die Eingabe ist für eine neue Nachricht bereit, das bisherige Gespräch steht unter „Gespräch fortsetzen“. Unter „Nachrichten“ findest du denselben Verlauf. „Profil bearbeiten“ führt separat zur Bibliothek.
+
+Bei [27 Profilen](clickdummy.html#agents&stress) kannst du Aufträge, Inbox und Verwaltung einklappen und die Profile nach Name oder Rolle filtern. Suche beispielsweise nach „Sam 27“ und drücke Enter. Die Einträge und Entwürfe dieser Probe gelten nur im aktuellen Tab bis zum Neuladen.
+
 ## Das erste Interview ausprobieren
 
 Sende „Ich möchte aus Interviewnotizen erkennen, welche Probleme bei mehreren Kunden auftauchen.“ Wähle „Ähnliche Aussagen gruppieren“ und „Originalzitate vergleichen“. Ergänze im Composer „Auch Widersprüche zeigen“. Erst nach dem Senden erscheint die Kombination unter „Richtung“. Der Actor fragt nach zwei schwer einzuordnenden Aussagen. Korrigiere rechts die Formulierung und vergleiche sie mit dem Gespräch. Die Vorschläge und Rückfragen sind für ausgewählte Beispiele vorformuliert.

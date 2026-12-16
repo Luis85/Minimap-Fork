@@ -31,6 +31,7 @@ Produktentscheidungen vom 16. Dezember 2026 für die nächste Iteration. Der Cli
 - **G4** Bei einer Konsultation kann die Person unter „Agents und Inbox“ Empfänger, Kontext und Rechte prüfen und einmalig erlauben oder ablehnen. Inhaltliche Änderungen prüft sie im zuständigen Werkzeug.
 - **G5** Nachrichten und Aufträge teilen die Übersicht des aktuellen Projektordners. „Braucht dich“ zählt jede offene Entscheidung einmal. Lesen, Antworten und Freigeben sind getrennte Aktionen.
 - **G6** [Actor-Bibliothek](../design-studio/prototype/produktstudio-gesamt/clickdummy.html#actors) und [Akteure & Teams](../design-studio/prototype/produktstudio-gesamt/clickdummy.html#team) sind in „Agents und Inbox“ zu Hause. Im Studio bleiben die Actor-Auswahl, der Gesprächsverlauf und die fachlichen Werkzeuge.
+- **G7** Aufträge, Inbox, Verwaltung und Profile lassen sich unabhängig einklappen. Ein Profil öffnet eine [eigene Gesprächsseite](../design-studio/prototype/produktstudio-gesamt/clickdummy.html#profile=0). Der Composer für eine neue Nachricht steht im Vordergrund. Darunter lassen sich frühere Gespräche mit diesem Agenten fortsetzen. Die Profilpflege ist eine eigene Aktion.
 
 ## Pläne und Entwürfe
 

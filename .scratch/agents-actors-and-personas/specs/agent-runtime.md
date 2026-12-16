@@ -1,8 +1,8 @@
 # Agents und Inbox · Leitstelle und Ausführung
 
-16. Dezember 2026 · [Produktentscheidungen G1–G6](../spec.md) · [Framework-Vergleich](../research/agent-runtime/vergleich.md) · [Leitstelle im Clickdummy](../../design-studio/prototype/produktstudio-gesamt/clickdummy.html#agents)
+16. Dezember 2026 · [Produktentscheidungen G1–G7](../spec.md) · [Framework-Vergleich](../research/agent-runtime/vergleich.md) · [Leitstelle im Clickdummy](../../design-studio/prototype/produktstudio-gesamt/clickdummy.html#agents)
 
-**Entwurfsstand.** G1–G6 sind entschieden. Die Aufteilung und Typen auf dieser Seite sind ein Vorschlag. Die App besitzt heute die eigenständige Inbox. Der gemeinsame Bereich ist im Clickdummy erprobt. Die erste Probe soll beantworten, ob ein einziger, wiederaufnehmbarer Auftrag von Alex an Sam verständlich und sicher bleibt, wenn sich währenddessen der Entwurf ändert.
+**Entwurfsstand.** G1–G7 sind entschieden. Die Aufteilung und Typen auf dieser Seite sind ein Vorschlag. Die App besitzt heute die eigenständige Inbox. Der gemeinsame Bereich ist im Clickdummy erprobt. Die erste Probe soll beantworten, ob ein einziger, wiederaufnehmbarer Auftrag von Alex an Sam verständlich und sicher bleibt, wenn sich währenddessen der Entwurf ändert.
 
 ## Was die Person erlebt
 
@@ -29,6 +29,16 @@ Die Leitstelle zeigt auch „Keine offenen Entscheidungen“, „Wiederverbindun
 **Navigation.** Der direkte Ribbon-Einstieg öffnet die Übersicht. Ein Treffer aus der Suche muss genau den ausgewählten Chat und gegebenenfalls die Nachricht öffnen. `#agents` und `#inbox` sind zwei Einstiege im Clickdummy. Sie adressieren denselben Bereich. `#actors` und `#team` wechseln ebenfalls dorthin. Die Rückkehr ins Studio stellt den zuletzt verwendeten Studio-Kontext wieder her. Auf schmalen Flächen öffnet die Auswahl die Detailansicht mit „Zur Liste“.
 
 **Grenze des Entwurfs.** Die Probe simuliert Unterhaltungen im Arbeitsspeicher. In der App müssen Suche, Zustellhistorie, Zurückstellen, Kommunikationseinstellungen und Rechte aus [Inbox V2](../../agent-inbox/specs/agent-inbox-v2.md) weiter erreichbar bleiben. Ihre genaue Platzierung ist offen. Die Zusammenführung der Ansichten erlaubt weder eine zweite Zustellschleife noch eine Migration von Chatdaten ohne eigenen Auftrag.
+
+### Profil und Direktnachrichten
+
+Die vier Abschnitte im Seitenpanel lassen sich unabhängig einklappen. Übersicht und „Braucht dich“ bleiben erreichbar. Bei umfangreichen Profilen filtert die Suche die Liste nach Name und Rolle. Im [Versuch mit 27 Profilen](../../design-studio/prototype/produktstudio-gesamt/clickdummy.html#agents&stress) öffnet Enter den ersten Treffer. Die Zahl am Abschnitt bezeichnet den Gesamtbestand.
+
+Ein Klick auf [Alex](../../design-studio/prototype/produktstudio-gesamt/clickdummy.html#profile=0) führt zur eigenen Profilseite. Avatar, Name und Rolle stehen über der fokussierten Eingabe. Ein Betreff ist nicht erforderlich. Erst die erste gesendete Nachricht erzeugt eine Unterhaltung. Für den Titel verwendet die Simulation die erste Zeile. „Profil bearbeiten“ öffnet die Actor-Bibliothek.
+
+Beim erneuten Aufruf steht die Eingabe für ein neues Gespräch bereit. Ein ungesendeter erster Text bleibt dem jeweiligen Agenten zugeordnet. „Gespräch fortsetzen“ zeigt die aktiven Unterhaltungen dieses Agenten mit den zuletzt bearbeiteten zuerst. Profil und Inbox greifen auf dieselbe Unterhaltung und denselben Antwortentwurf zu. Ein Profilwechsel übernimmt keinen fremden Text. Eine Unterhaltung erteilt keine technischen Rechte.
+
+Im Clickdummy bleiben Entwürfe bis zum Neuladen im Tab. Die Zahlen in den Profillinks sind feste Beispielpositionen. Die App muss stabile Agenten- und Gesprächskennungen pro Projekt verwenden. Der direkte Chat ist unabhängig von einem Ideation-Interview.
 
 ## Was bereits vorhanden ist
 

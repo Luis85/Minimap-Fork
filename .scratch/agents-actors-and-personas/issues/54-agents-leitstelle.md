@@ -6,7 +6,7 @@
 
 **Status:** needs-info
 
-[G1–G6](../spec.md) · [Software-Design und Prüfplan](../specs/agent-runtime.md) · [Framework-Vergleich](../research/agent-runtime/vergleich.md)
+[G1–G7](../spec.md) · [Software-Design und Prüfplan](../specs/agent-runtime.md) · [Framework-Vergleich](../research/agent-runtime/vergleich.md)
 
 ## Abnahmekriterien
 
@@ -16,6 +16,9 @@
 - [ ] Die Übersicht zählt die gemeinsame Scan-Rückfrage aus Auftrag und Chat nur einmal. Die Nachricht kann gelesen und beantwortet werden, ohne eine Freigabe auszulösen.
 - [ ] „Neue Nachricht“, Antwortentwurf, Ungelesen, Archiv und Wiederherstellung sind auch bei schmalem Fenster erreichbar. Ein Link aus der Inbox führt in den gemeinsamen Bereich.
 - [ ] Die Verwaltung von Profilen, Akteuren und Teams ist ausschließlich im gemeinsamen Bereich erreichbar. Der Interview-Link führt dorthin und die Rückkehr erhält die angefangene Antwort.
+- [ ] Die vier Abschnitte lassen sich einzeln ein- und ausklappen. Bei vielen Profilen führen Name und Rolle zum passenden Actor. Die Auswahl geht auch per Tastatur.
+- [ ] Ein Profil öffnet die eigene Gesprächsseite mit Eingabefokus. Beim erneuten Öffnen kann die Person direkt eine neue Nachricht schreiben oder darunter ein früheres Gespräch desselben Agents fortsetzen.
+- [ ] Ein Entwurf für Alex bleibt beim Wechsel zu Sam getrennt. Profil und Inbox zeigen dieselbe Unterhaltung ohne doppelte Nachrichten. Archivierte Chats bleiben im Archiv.
 
 ## Comments
 
@@ -26,3 +29,6 @@
 
 
 16.12.2026 · Im Browser bei 700, 1030 und 1280 Pixeln geprüft. Die verknüpfte Frage erscheint in zwei Filtern und wird einmal gezählt. Antworten, ungelesen markieren, Archiv und Rückweg aus beiden Verwaltungsansichten wurden mit Beispieldaten durchgespielt. Ein ungesendeter Interviewtext blieb beim Wechsel erhalten. Die echte Zustellung und die Zuordnung mehrerer Fenster sind weiterhin offen.
+
+
+16.12.2026 · [Profilseite](../../design-studio/prototype/produktstudio-gesamt/clickdummy.html#profile=0) und [27 Profile](../../design-studio/prototype/produktstudio-gesamt/clickdummy.html#agents&stress) bei 700, 1030 und 1280 Pixeln geprüft. Die Simulation trennt neue Nachrichten von Antworten und bewahrt Entwürfe während des Tab-Wechsels innerhalb des Clickdummys.
