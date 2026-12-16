@@ -5,7 +5,13 @@ import { Key, exists, expect, find, inPage, keys, pointer, test } from '../../su
 import { host } from '../../support/driver.mjs'
 import { isMac, preview, sidebarTab } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
-import { anchorState, selectWrappedLine, textCenter, writeTerminal } from '../../support/terminal-text.mjs'
+import {
+  anchorState,
+  selectWrappedLine,
+  settledTerminal,
+  textCenter,
+  writeTerminal
+} from '../../support/terminal-text.mjs'
 import { useStartState, bufferText, newTerminal, shellInput, shellPane } from './ausgangslage.mjs'
 
 const terminalHost = '.shell-pane .stage .host'
@@ -72,6 +78,7 @@ nordlicht(({ openProject }) => {
         await openShell(openProject)
         await host.viewport.set(narrow, height)
         await expect(shellInput()).toBeFocused()
+        await settledTerminal(terminalHost)
       })
 
       await test.step('Lange Ausgabe kommt an, zur Stelle „Anker 1120“ scrollen', async () => {

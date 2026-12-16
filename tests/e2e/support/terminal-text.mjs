@@ -2,7 +2,7 @@
 // Renderers, wie von der PTY, damit die Folge auf jeder Plattform dieselbe ist (terminal/69); Puffer als
 // Text; Scrollstand; Auswahl; Lage eines Textes. Jede Hilfe nimmt den Selektor des Elements, an dem
 // `minimapTerminal` hängt; die Funktionen in `inPage` laufen in der Seite und sehen nur ihr Argument.
-import { inPage } from './harness.mjs'
+import { expect, inPage } from './harness.mjs'
 
 /** Schreibt Ausgabe in das Terminal unter `selector`, Stück für Stück. */
 export const writeTerminal = (selector, chunks) =>
@@ -94,3 +94,25 @@ export const textCenter = (selector, text) =>
     },
     { selector, wanted: text }
   )
+
+/**
+ * Wartet, bis das Terminal unter `selector` seine Größe nicht mehr ändert. Unter Linux passte es sich nach dem
+ * Wechsel der Fensterbreite erst später an; der neue Umbruch verschob dann den Ausschnitt nach einem Sprung.
+ */
+export async function settledTerminal(selector) {
+  let last
+  await expect
+    .poll(
+      async () => {
+        const size = await inPage((selector) => {
+          const terminal = document.querySelector(selector)?.minimapTerminal
+          return terminal ? `${terminal.cols}×${terminal.rows}` : null
+        }, selector)
+        const stable = size !== null && size === last
+        last = size
+        return stable
+      },
+      { intervals: [300] }
+    )
+    .toBe(true)
+}

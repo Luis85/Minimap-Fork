@@ -4,7 +4,7 @@ import { Key, expect, inPage, keys, test } from '../../support/harness.mjs'
 import { host } from '../../support/driver.mjs'
 import { isMac, expectFirstFrame } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
-import { anchorState, selectWrappedLine, writeTerminal } from '../../support/terminal-text.mjs'
+import { anchorState, selectWrappedLine, settledTerminal, writeTerminal } from '../../support/terminal-text.mjs'
 import { useStartState, openTile, terminalInput, terminalText } from './ausgangslage.mjs'
 
 const title = 'Unicode-Auswahl'
@@ -38,6 +38,7 @@ nordlicht(({ openProject }) => {
         await openTile(title).click()
         // Das Bild von attach steht, erst dann kommt die Ausgabe dazu.
         await expect.poll(() => terminalText()).toContain('Bereit.')
+        await settledTerminal(terminalHost)
       })
 
       await test.step('Lange Ausgabe kommt an, zur Stelle „Anker 1120“ scrollen', async () => {
