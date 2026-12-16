@@ -21,3 +21,5 @@ Alex bittet Sam um eine Gegenprobe zu einer Annahme. Der Auftrag umfasst einen F
 ## Comments
 
 16.12.2026 · Aus der Produktstudio-Discovery übernommen. Die Entscheidung steht noch aus.
+
+16.12.2026 · G4 verlangt bei der gezeigten Konsultation eine einmalige Entscheidung über Kontext und Rechte. Die Fachentscheidung bleibt im Werkzeug. 55 prüft die technische Bindung. Weiterdelegation ist für die erste Probe ausgeschlossen. [Software-Design](../specs/agent-runtime.md) · [Vergleich](../research/agent-runtime/vergleich.md) · [Agents](../../design-studio/prototype/produktstudio-gesamt/clickdummy.html#agents)

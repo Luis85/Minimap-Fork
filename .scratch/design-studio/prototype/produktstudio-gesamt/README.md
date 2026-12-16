@@ -10,6 +10,18 @@ Das Ribbon aus PR #65 wechselt den App-Bereich. Links im Studio stehen Ideation 
 
 Der Pfeil neben dem Namen öffnet die Actor-Auswahl. Ein Haken zeigt, wer das nächste Interview führt. Der Stern wählt diesen Actor und speichert ihn als Projektstandard. Ein Klick auf eine andere Zeile wechselt den Actor nur für die aktuelle Auswahl. Laufende Interviews behalten ihren Actor.
 
+## Agents im Ribbon
+
+[Leitstelle öffnen](clickdummy.html#agents) · [Entscheidungen und Software-Design](../../../agents-actors-and-personas/specs/agent-runtime.md)
+
+1. Wähle im Ribbon den Roboter zwischen Inbox und Workflows. „Braucht dich“ enthält eine einmalige Anfrage und eine fachliche Rückfrage. Unter „Läuft“ arbeitet Robin. Die Profile führen in die vorhandene Bibliothek.
+2. Prüfe bei „Gegenprobe mit Sam“ den Ausschnitt, Empfänger und Umfang. „Ablehnen“ beendet den Vorgang. Unter „Simulation“ lässt sich das Beispiel zurücksetzen.
+3. Wähle „Einmal erlauben“ und dann im aufgeklappten Simulationsbereich „Antwort empfangen“. „Im Studio prüfen“ führt zum beispielhaften Schritt. Nur dort lässt sich der Inhalt übernehmen oder verwerfen.
+4. Wiederhole die Probe. Veröffentliche diesmal A3, bevor Sams Antwort zu A2 eintrifft. Der ältere Vorschlag lässt sich nicht auf A3 anwenden. Mit „Bestätigung unterbrechen“ und „Ergebnis abgleichen“ simulierst du eine fehlende Quittung ohne erneuten Versand.
+5. Beantworte die zweite Frage im Studio und kehre über „Agents“ zurück. Filter und Statuswörter zeigen das Ergebnis.
+
+Die drei Aufträge sind erfunden und nur in diesem Tab bis zum Neuladen vorhanden. Die fachlichen Ausschnitte im Studio sind eigene Beispielansichten. Sie verändern weder bestehende Boards noch Projektdateien oder Interviews. Es gibt keinen echten Versand, keine fortlaufende Ausführung und keinen Zugriff auf fremde Projektordner.
+
 ## Das erste Interview ausprobieren
 
 Sende „Ich möchte aus Interviewnotizen erkennen, welche Probleme bei mehreren Kunden auftauchen.“ Wähle „Ähnliche Aussagen gruppieren“ und „Originalzitate vergleichen“. Ergänze im Composer „Auch Widersprüche zeigen“. Erst nach dem Senden erscheint die Kombination unter „Richtung“. Der Actor fragt nach zwei schwer einzuordnenden Aussagen. Korrigiere rechts die Formulierung und vergleiche sie mit dem Gespräch. Die Vorschläge und Rückfragen sind für ausgewählte Beispiele vorformuliert.

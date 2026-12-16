@@ -21,3 +21,5 @@ Dieselbe aufgezeichnete Folge aus Auswahl, Zielwechsel, Rückfrage, abgelehntem 
 ## Comments
 
 16.12.2026 · Aus der Produktstudio-Discovery übernommen. Die Entscheidung steht noch aus.
+
+16.12.2026 · Drei parallele Literaturrecherchen und eine ausführbare Vorprobe liegen vor. Acht Tests der einfachen Regeln bestanden. Der praktische Vergleich von Behavior Trees, GOAP und Ereignisregeln steht noch aus. [Software-Design](../specs/agent-runtime.md) · [Vergleich](../research/agent-runtime/vergleich.md) · [Agents](../../design-studio/prototype/produktstudio-gesamt/clickdummy.html#agents)

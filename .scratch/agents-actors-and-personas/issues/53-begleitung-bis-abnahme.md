@@ -21,3 +21,5 @@ Ein Team fixiert Variante A2, entwickelt A3 weiter und prüft parallel ein Ticke
 ## Comments
 
 16.12.2026 · Aus der Produktstudio-Discovery übernommen. Die Entscheidung steht noch aus.
+
+16.12.2026 · G2–G4 trennen die projektgebundene Leitstelle von der inhaltlichen Abnahme im zuständigen Werkzeug. Die Probe mit A2 und A3 zeigt den Rückweg. [Software-Design](../specs/agent-runtime.md) · [Vergleich](../research/agent-runtime/vergleich.md) · [Agents](../../design-studio/prototype/produktstudio-gesamt/clickdummy.html#agents)

@@ -204,8 +204,20 @@ Ein Beteiligter mit eigener Identität, der in einem betrachteten System eine **
 _English_: Actor
 
 **KI-Teammitglied** (Produktstudio):
-Ein konfigurierbarer **Akteur**, der im Interview oder Workshop mitarbeitet. Persönlichkeit und Eigeninitiative gehören zum Profil. Die Bindung an einen **Agenten** der Inbox und an die ausführende Session bleibt eine eigene Entscheidung. Siehe [Agents, Actors, and Personas](.scratch/agents-actors-and-personas/spec.md).
+Ein **Agent**, der als **Akteur** an einer Aufgabe mitarbeitet. Alex bleibt derselbe Agent, wenn er vom Interview in einen Workshop wechselt. Seine Rolle und die erlaubten Handlungen gelten im jeweiligen Zusammenhang.
 _English_: AI team member
+
+**Agent** (Agents):
+Ein adressierbarer Beteiligter mit stabiler Identität. Ein Agent kann in unterschiedlichen Rollen auftreten. Gleichnamige Profile begründen keine gemeinsame Identität.
+_English_: Agent
+
+**Agentenauftrag** (Agents):
+Eine abgegrenzte Aufgabe für einen Agenten in einem Projektordner. Der Auftrag kann auf eine Rückfrage oder Freigabe warten und umfasst gegebenenfalls mehrere Ausführungsversuche.
+_English_: Agent run
+
+**Konsultation** (Agents):
+Ein Agent holt zu einer bestimmten Frage einen zweiten Agenten hinzu und bleibt für die ursprüngliche Aufgabe verantwortlich. Der hinzugezogene Agent erhält den dafür freigegebenen Ausschnitt.
+_English_: Consultation
 
 **Rolle** (Produktstudio):
 Die Aufgabe oder Verantwortung eines **Akteurs** in einem bestimmten Zusammenhang. Mehrere Akteure können dieselbe Rolle übernehmen, ein Akteur kann je nach Ablauf mehrere Rollen haben.
@@ -251,10 +263,10 @@ _English_: Group
 Ein Zusammenschluss von **Akteuren**, die mit verteilten **Rollen** an einem gemeinsamen Ziel arbeiten. Ein Akteur kann in verschiedenen Teams unterschiedliche Rollen übernehmen.
 _English_: Team
 
-**Agent** (Agent Inbox):
-Eine benannte Rolle, an die man in der Inbox schreibt: ein Profil `.minimap/agents/<id>.md` mit stabiler ID, Beschreibung, Rollenprompt, Provider, erlaubten Empfängern (`allowed_targets`) und Rechten (`capability_profile`). Je Agent und *Chat* gehört genau eine kurzlebige Claude-Session dazu, die nur die Inbox fortsetzt und die in Raster und Session-Baum nicht erscheint. Ein Agent ist keine Session und kein Subagent. Plan in `.scratch/agent-inbox/spec.md`. Im Code `AgentProfile`.
+**Agentenprofil** (Agent Inbox):
+Die im Projekt adressierbare Beschreibung eines **Agenten** in der Inbox: ein Profil `.minimap/agents/<id>.md` mit stabiler ID, Beschreibung, Rollenprompt, Provider, erlaubten Empfängern (`allowed_targets`) und Rechten (`capability_profile`). Je Agent und *Chat* gehört genau eine kurzlebige Claude-Session dazu, die nur die Inbox fortsetzt und die in Raster und Session-Baum nicht erscheint. Ein Agent ist keine Session und kein Subagent. Plan in `.scratch/agent-inbox/spec.md`. Im Code `AgentProfile`.
 _Avoid_: Bot, Assistent; Agent als Wort für eine Session
-_English_: Agent
+_English_: Agent profile
 
 **Chat** (Agent Inbox):
 Ein dauerhaftes Gespräch in der Inbox zwischen dem Nutzer und *Agenten*: ein Ordner `.minimap/chats/<uuid>/` mit `thread.md` und einer Datei je *Nachricht*. Ein Chat ist keine Session. Im Code `Thread`.

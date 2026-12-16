@@ -1,6 +1,6 @@
 # 39: Actor, Rolle und ausführenden Agenten zuordnen
 
-**What to build:** Wann soll ein KI-Teammitglied ein vorhandenes Agentenprofil verwenden, und was bleibt beim Wechsel des Anbieters gleich?
+**What to build:** Wie verknüpfen wir eine stabile Agentenidentität mit vorhandenen Profilen, ohne Gespräche oder Rechte gleichnamiger Personen zu vermischen?
 
 **Type:** grilling
 
@@ -21,3 +21,5 @@ Alex moderiert im Studio und prüft später eine Lösung. Jan übernimmt je nach
 ## Comments
 
 16.12.2026 · Aus der Produktstudio-Discovery übernommen. Die Entscheidung steht noch aus.
+
+16.12.2026 · G1 legt die stabile Identität von Alex fest. Offen sind die Zuordnung bestehender Inbox-Profile, das Lösen einer Bindung und die Migration bei gleichnamigen Profilen. [Software-Design](../specs/agent-runtime.md) · [Vergleich](../research/agent-runtime/vergleich.md) · [Agents](../../design-studio/prototype/produktstudio-gesamt/clickdummy.html#agents)

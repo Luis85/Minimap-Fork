@@ -15,9 +15,20 @@ Wer eine Idee entwickelt, kann sie mit Alex, Robin oder Sam im [Interview](../de
 | Begriff | Beispiel | Was bleibt getrennt? |
 |---|---|---|
 | Actor | Alex, Jan, Scanner S4 oder Warenwirtschaft | Eine Identität kann in mehreren Systemen und Abläufen unterschiedliche Rollen haben. |
-| Agent | Ein adressierbarer Experte in der Agent Inbox | Profil, Rolle, technischer Anbieter und einzelne Ausführung haben eigene Lebenszyklen. Wie ein Actor an einen Agenten gebunden wird, ist offen. |
+| Agent | Ein adressierbarer Experte in der Agent Inbox | Profil, Rolle, technischer Anbieter und einzelne Ausführung haben eigene Lebenszyklen. Alex bleibt in Interview, Inbox und Whiteboard derselbe Agent. Rechte gelten im jeweiligen Kontext. |
 | Persona | Mira in der Frühschicht | Eine versionierte Nutzerperspektive kann von Alex vertreten werden oder als Simulation auftreten. Ihre Antworten sind Hypothesen. |
 | Gruppe und Team | „Im Lager“ und „Wareneingang“ | Das Merkmal verbindet die Gruppe. Das gemeinsame Ziel und die verteilten Aufgaben bestimmen das Team. |
+
+## Agents im Ribbon
+
+[Leitstelle ausprobieren](../design-studio/prototype/produktstudio-gesamt/clickdummy.html#agents) · [Software-Design](specs/agent-runtime.md) · [Quellen und Alternativen](research/agent-runtime/vergleich.md)
+
+Produktentscheidungen vom 16. Dezember 2026 für die nächste Iteration. Der Clickdummy simuliert den Ablauf. Die App verwendet bislang die separaten Interview- und Inbox-Profile.
+
+- **G1** Alex hat eine stabile Agentenidentität. Interaktion, Rolle, Persona-Perspektive und wirksame Rechte hängen vom Einsatz ab.
+- **G2** „Agents“ erhält ein eigenes Ribbon-Symbol und eine eigene Übersicht. Laufende Aufträge, Rückfragen und Freigaben stehen vor der Profilpflege.
+- **G3** Ein Fenster zeigt ausschließlich den aktuell geöffneten Projektordner. Ein verbundener Worktree erweitert den sichtbaren Umfang nicht.
+- **G4** Bei einer Konsultation kann die Person in Agents Empfänger, Kontext und Rechte prüfen und einmalig erlauben oder ablehnen. Inhaltliche Änderungen prüft sie im zuständigen Werkzeug.
 
 ## Pläne und Entwürfe
 
@@ -75,6 +86,12 @@ Die folgenden Fragen stehen in Clarify. Eine Freigabe zur Umsetzung erfordert ei
 
 - [52 · Interview an Feature Research und den ersten User Flow übergeben](issues/52-research-uebergabe.md)
 - [53 · Actor-Beiträge vom Entwurf bis zur Abnahme verfolgen](issues/53-begleitung-bis-abnahme.md)
+
+**Leitstelle und Ausführung**
+
+- [54 · Aufträge und offene Entscheidungen im Agents-Ribbon prüfen](issues/54-agents-leitstelle.md)
+- [55 · Eine Konsultation genau einmal erlauben](issues/55-konsultation-freigeben.md)
+- [56 · Wiederanlauf und Ausführungsgrenzen vergleichen](issues/56-runtime-vergleich.md)
 
 ## Zusammenarbeit und Grenzen
 

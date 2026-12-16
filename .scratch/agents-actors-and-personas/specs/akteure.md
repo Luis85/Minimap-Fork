@@ -14,7 +14,7 @@ Im Studio entwerfen Menschen und KI-Teammitglieder eine Anwendung für den Waren
 | Scanner S4 | Testgegenstand mit vorgegebenem Verhalten | Maschine, die Artikelnummer und Scan-ID meldet |
 | Warenwirtschaft | Simulierte Gegenstelle | Externes System, das die Buchung bestätigt oder ablehnt |
 
-Ein Beteiligter kann in mehreren Sichten vorkommen. Für jede Beteiligung halten wir fest, um welches System, welchen Ablauf, welchen Schritt und welche Rolle es geht. Ein Scanner ist aus Sicht der Anwendung extern. Betrachtet das Team die gesamte Lagertechnik, kann derselbe Scanner innerhalb der Systemgrenze liegen.
+Alex bleibt in Interview, Inbox und auf dem Board derselbe Agent. Der [Entwurf der Laufzeit](agent-runtime.md) trennt diese Identität von seinen Rollen, Ausführungen und Freigaben. Ein Beteiligter kann in mehreren Sichten vorkommen. Für jede Beteiligung halten wir fest, um welches System, welchen Ablauf, welchen Schritt und welche Rolle es geht. Ein Scanner ist aus Sicht der Anwendung extern. Betrachtet das Team die gesamte Lagertechnik, kann derselbe Scanner innerhalb der Systemgrenze liegen.
 
 ## Entscheidungen der Entwurfsrunde
 

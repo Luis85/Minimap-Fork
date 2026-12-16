@@ -25,10 +25,12 @@ Für eine wiederholbare Prüfung braucht die Steuerung dieselben Ereignisse, Reg
 
 ## Schnittstellen
 
+[Leitstelle und Laufzeit](agent-runtime.md) konkretisiert die Identität und die einmalige Konsultation aus G1–G4. Die [Auswahlseiten aus Agent Driven Interactions](https://github.com/MichaelKayos/Minimap/blob/97a83bd4b0dd1bbb11ff4c3e0ade9dec926a8235/.scratch/agent-driven-interactions/spec.md) sind eine mögliche Quelle für offene Entscheidungen. Der fachliche Vergleich verbleibt in der Auswahlseite. Eine technische Verbindung ist noch nicht umgesetzt.
+
 | Verantwortung | Übergabe und Grenze |
 |---|---|
 | Agents, Actors, and Personas | Liefert die beteiligte Identität, ihre Rolle im betrachteten System, die gewählte Perspektive und den für den Auftrag freigegebenen Kontext. |
-| [Agent Inbox](../../agent-inbox/spec.md) | Verwaltet adressierbare Agentenprofile. Ob und wie ein KI-Actor ein solches Profil verwendet, klärt [39](../issues/39-identitaet-und-agenten.md). Eine Persona erhält dadurch keine Zustelladresse. |
+| [Agent Inbox](../../agent-inbox/spec.md) | Verwaltet adressierbare Agentenprofile. Alex behält seine Identität. Die [Zuordnung bestehender Profile](../issues/39-identitaet-und-agenten.md) darf keine Rechte übertragen. Eine Persona erhält dadurch keine Zustelladresse. |
 | [Agent Providers](../../agent-providers/spec.md) | Führt Modellaufträge aus. Eine Ausführung kann enden, während Identität, Gespräch und Entwurf erhalten bleiben. Der Wechsel des Anbieters erfordert eine neue Freigabe. |
 | [Design Studio](../../design-studio/spec.md) | Verwaltet Prototypen, Versionen, Feedback und Prüfungen. Die Übergabe aus dem Pool benennt die aktive Zielversion. Im Interview bleibt die erste Research eine gesonderte Entscheidung. |
 | Whiteboards | Stellt die Arbeitsfläche, Auswahl, Platzierungen, Rückverweise und Änderungsvorschau bereit. Die Rolle im Arbeitsprozess bleibt von den beteiligten Akteuren im modellierten System getrennt. |

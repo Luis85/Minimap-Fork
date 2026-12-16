@@ -21,3 +21,5 @@ Ein freigegebener Auftrag läuft, das Zeitbudget endet und ein zweiter Actor bit
 ## Comments
 
 16.12.2026 · Aus der Produktstudio-Discovery übernommen. Die Entscheidung steht noch aus.
+
+16.12.2026 · Die Zustände „Stopp angefordert“ und „Ausgang unklar“ sind im Entwurf getrennt. Offen bleiben Budgetvorgaben und die Regeln für eine Ausführung nach dem Schließen des letzten Fensters. [Software-Design](../specs/agent-runtime.md) · [Vergleich](../research/agent-runtime/vergleich.md) · [Agents](../../design-studio/prototype/produktstudio-gesamt/clickdummy.html#agents)
