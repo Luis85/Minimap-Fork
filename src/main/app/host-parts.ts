@@ -51,6 +51,7 @@ import type { AppShell } from '../ports/app-shell'
 import type { HostPlatform } from '../ports/host-platform'
 import { createWindows } from '../windows'
 import type { AppParts } from './compose'
+import { envValue, readEnv } from '../../shared/env-catalog'
 
 /**
  * `platform`: das System, nach dem sich CLI, Dateien von Claude Code und PTY
@@ -60,6 +61,9 @@ export function hostParts(platform: HostPlatform = systemPlatform): AppParts {
   const executable = (file?: string) => resolveCodex(platform.id, file)
   return {
     platform,
+    // Der Katalog der Umgebungsvariablen (technik/212): hier am Rand gelesen, `compose` schreibt die Befunde ins Protokoll.
+    env: readEnv(process.env),
+    fixedLanguage: () => envValue(process.env, 'MINIMAP_LANGUAGE'),
     resolveCodex: executable,
     ...(platform.id === 'win32' &&
       process.arch === 'x64' && {

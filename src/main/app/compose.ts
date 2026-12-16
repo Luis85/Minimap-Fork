@@ -61,6 +61,7 @@ import { createImageResources, IMAGE_SCHEME } from '../page/image-resources'
 import { guardEveryPage } from '../page/page-guards'
 import { createBoard, followWorkflow } from '../workflow'
 import type { AppParts } from './app-parts'
+import { reportEnvNotes } from '../../shared/env-catalog'
 export type { AppParts } from './app-parts'
 
 /** Wie `appId` in electron-builder.yml: Taskleiste und Blinken gehören so zum Programm Minimap. */
@@ -97,6 +98,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   // Das eine Protokoll des Prozesses; jeder Teil bekommt es von hier (technik/147).
   const log = folderLog(appFiles.logFolder())
   failure.log = log
+  reportEnvNotes(log, parts.env?.notes ?? [])
   // Die eine Liste der Ressourcen: Abbau und Beenden entstehen daraus (technik/163).
   const lifecycle = createLifecycle(log)
   failure.lifecycle = lifecycle
@@ -177,7 +179,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const previewTickets = createPreviewTickets()
   // Die Fenster entstehen erst nach der Sprache; gemeldet wird eine Einstellung nur, wenn es sie gibt.
   const settings = createSettings({ appData, broadcast: (entry, value) => broadcast(entry, value), log })
-  const language = createLanguage(settings, () => shell.preferredLanguages())
+  const language = createLanguage(settings, () => shell.preferredLanguages(), parts.fixedLanguage)
   // Erst beim Schließen oder Wechseln gelesen; `registry` steht dann längst (terminal/44).
   const mayCloseShells = (page: Page, closing = false) =>
     chats.closeNativeWindow(page, registry, nativeSessions, terminals, quit, dialog, scopeOf, (root) =>
