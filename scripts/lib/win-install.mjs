@@ -3,7 +3,9 @@
 // `reg query` lesen und urteilen, ob Installieren und Deinstallieren taten,
 // was sie sollen (Entscheidung 5). Läuft ohne Windows, darum Pfade nach Windows-Regeln.
 import { win32 } from 'node:path'
+import { parse } from 'yaml'
 
+const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const VALUE = /^ {4}(.+?) {4}(REG_[A-Z_]+)(?: {4}(.*))?$/
 
 /** Die Schlüssel aus `reg query <Schlüssel> /s` mit ihren Werten als Text. */
@@ -21,6 +23,23 @@ export function uninstallEntries(output) {
 /** Der Eintrag von Minimap: electron-builder schreibt `<productName> <Version>` als Anzeigenamen. */
 export function minimapUninstall(entries) {
   return entries.find(({ values }) => /^Minimap( |$)/.test(values.DisplayName ?? ''))
+}
+
+/** Die feste GUID des Installers aus dem Text von electron-builder.yml (`nsis.guid`, release-workflow/03). */
+export function nsisGuid(builderYaml) {
+  const guid = parse(builderYaml)?.nsis?.guid
+  if (typeof guid === 'string' && GUID.test(guid)) return { guid }
+  return { problem: `In electron-builder.yml steht unter nsis.guid keine GUID: ${guid}` }
+}
+
+/**
+ * Der Eintrag zum Deinstallieren muss unter der festen GUID liegen: electron-builder nennt den
+ * Schlüssel unter `…\Uninstall` nach `nsis.guid`, ohne geschweifte Klammern (NsisTarget, UNINSTALL_APP_KEY).
+ */
+export function uninstallKeyProblems(entry, guid) {
+  const key = (entry?.key ?? '').toLowerCase()
+  if (key.endsWith(`\\uninstall\\${guid.toLowerCase()}`)) return []
+  return [`Der Eintrag zum Deinstallieren liegt nicht unter der GUID ${guid}: ${entry?.key}`]
 }
 
 /** Programm und Argumente für das stille Deinstallieren, dazu der Programmordner, in dem das Programm liegt. */
