@@ -35,7 +35,7 @@ const { dragOverTerminal } = drop
       @dragover="drop.dragOver"
       @dragleave="drop.dragLeave"
       @drop="drop.drop"
-      :data-session="sessionId"
+      :data-terminal-session="sessionId"
       :data-terminal="terminalId"
     >
       <TerminalView class="host terminal-host" :class="{ waiting: !shown }" :view="view" />
