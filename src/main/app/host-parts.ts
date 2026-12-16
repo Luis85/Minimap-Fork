@@ -45,7 +45,8 @@ import {
   listProcesses,
   noSystemProcesses,
   psSystemProcesses,
-  sharedProcessList
+  sharedProcessList,
+  type SharedProcessList
 } from '../adapters/node-pty/process-list'
 import { unixPty } from '../adapters/node-pty/unix'
 import { jobObjectAddon, windowsPty } from '../adapters/node-pty/win32/pty'
@@ -56,7 +57,8 @@ import { ripgrepTextSearch } from '../adapters/ripgrep/text-search'
 import type { AppIpcEvent } from '../ipc/sender'
 import { installMenu } from '../menu'
 import type { AppShell } from '../ports/app-shell'
-import type { HostPlatform } from '../ports/host-platform'
+import type { AppTray } from '../ports/app-tray'
+import type { HostPlatform, PlatformId } from '../ports/host-platform'
 import { createWindows } from '../windows'
 import type { AppParts } from './compose'
 import { envValue, readEnv } from '../../shared/env-catalog'
@@ -67,7 +69,6 @@ import { envValue, readEnv } from '../../shared/env-catalog'
  */
 export function hostParts(platform: HostPlatform = systemPlatform): AppParts {
   const executable = (file?: string) => resolveCodex(platform.id, file)
-  // Unter macOS und Linux ein `ps` für die Terminals (`tree()`) und den Systemmonitor (systemmonitor/03).
   const processList = sharedProcessList(listProcesses)
   return {
     platform,
@@ -75,10 +76,7 @@ export function hostParts(platform: HostPlatform = systemPlatform): AppParts {
     env: readEnv(process.env),
     fixedLanguage: () => envValue(process.env, 'MINIMAP_LANGUAGE'),
     resolveCodex: executable,
-    ...(platform.id === 'win32' &&
-      process.arch === 'x64' && {
-        directTerminal: (settings) => codexTerminal(settings, executable, () => platform.shellTerminal().env)
-      }),
+    ...directTerminalOn(platform, executable),
     imageNetwork,
     files: environmentFiles,
     browserHost: (log, consoleLine) =>
@@ -92,17 +90,11 @@ export function hostParts(platform: HostPlatform = systemPlatform): AppParts {
     inboxJournal,
     inboxHost,
     notifyInbox,
-    // Unter Linux nur mit einem StatusNotifierWatcher am Session-DBus (app-rahmen/81).
-    appTray: appTray(platform.id, platform.id === 'linux' ? () => statusNotifierWatched() : undefined),
+    appTray: trayOn(platform.id),
     gitFiles: nodeGitFiles,
     gitCli: gitCliOn(platform),
     setupShell: setupShellOn(platform),
-    // Unter Windows laufen alle Terminals im PTY-Helfer (`adapters/node-pty/win32/`),
-    // unter macOS und Linux im Hauptprozess.
-    pty: (log, appFiles) =>
-      platform.id === 'win32'
-        ? windowsPty(log, jobObjectAddon({ packaged: appFiles.info().packaged, bundled: appFiles.bundled }))
-        : unixPty(log, undefined, undefined, processList),
+    pty: ptyOn(platform.id, processList),
     appData: createAppData,
     native: {
       inventory: nativeInventory(platform, environmentFiles),
@@ -123,7 +115,7 @@ export function hostParts(platform: HostPlatform = systemPlatform): AppParts {
     menu: installMenu,
     diagnostics: electronDiagnostics,
     processMetrics: electronProcessMetrics(),
-    systemProcesses: platform.id === 'win32' ? noSystemProcesses : psSystemProcesses(processList),
+    systemProcesses: systemProcessesOn(platform.id, processList),
     // Die Quellpolicy der Gäste (S9): eigenes Schema für Projekt-HTML, abweisender Proxy (design-studio/11).
     captureStore: studioCaptures,
     // Das Studio-Werkzeug `report_result` (design-studio/24): Pipe und Dateien für `--mcp-config`.
@@ -148,6 +140,37 @@ export function hostParts(platform: HostPlatform = systemPlatform): AppParts {
       }
     }
   }
+}
+
+/** Unter Windows x64 startet Codex direkt im Terminal (`directTerminal`), sonst gibt es den Baustein nicht. */
+export function directTerminalOn(
+  platform: HostPlatform,
+  executable: NonNullable<AppParts['resolveCodex']>,
+  arch: string = process.arch
+): Pick<AppParts, 'directTerminal'> {
+  if (platform.id !== 'win32' || arch !== 'x64') return {}
+  return { directTerminal: (settings) => codexTerminal(settings, executable, () => platform.shellTerminal().env) }
+}
+
+/** Der Tray der App; unter Linux nur mit einem StatusNotifierWatcher am Session-DBus (app-rahmen/81). */
+export function trayOn(system: PlatformId): AppTray {
+  return appTray(system, system === 'linux' ? () => statusNotifierWatched() : undefined)
+}
+
+/**
+ * Unter Windows laufen alle Terminals im PTY-Helfer (`adapters/node-pty/win32/`),
+ * unter macOS und Linux im Hauptprozess, mit dem geteilten `ps` (`tree()`).
+ */
+export function ptyOn(system: PlatformId, processList: SharedProcessList): AppParts['pty'] {
+  if (system === 'win32')
+    return (log, appFiles) =>
+      windowsPty(log, jobObjectAddon({ packaged: appFiles.info().packaged, bundled: appFiles.bundled }))
+  return (log) => unixPty(log, undefined, undefined, processList)
+}
+
+/** Der Systemmonitor (systemmonitor/03) liest unter macOS und Linux dasselbe `ps` wie die Terminals, unter Windows nichts. */
+export function systemProcessesOn(system: PlatformId, processList: SharedProcessList): AppParts['systemProcesses'] {
+  return system === 'win32' ? noSystemProcesses : psSystemProcesses(processList)
 }
 
 /** Die Hülle der App von Electron (technik/123). */
