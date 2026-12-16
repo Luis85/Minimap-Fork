@@ -18,7 +18,7 @@ Stand: Konzept v0.4 vom 2026-12-11 übernommen, Grilling vom 2026-12-11 abgeschl
 
 ## Agents, Actors, and Personas
 
-[Das eigene Feature im Epic Agentic Development](../agents-actors-and-personas/spec.md) führt die Entscheidungen A1–A13 und I1–I22, die Pläne für Research und Interview sowie die bisherigen Tickets 29–38 unter ihren Nummern weiter. Der [direkte Einstieg über Ticket 28](issues/28-idee-bis-zur-zweiten-version.md) und der [gemeinsame Clickdummy](prototype/produktstudio-gesamt/README.md) bleiben hier.
+[Das eigene Feature im Epic Agentic Development](../agents-actors-and-personas/spec.md) führt die Entscheidungen A1–A13 und I1–I23, die Pläne für Research und Interview sowie die bisherigen Tickets 29–38 unter ihren Nummern weiter. Der [direkte Einstieg über Ticket 28](issues/28-idee-bis-zur-zweiten-version.md) und der [gemeinsame Clickdummy](prototype/produktstudio-gesamt/README.md) bleiben hier.
 
 ## Pläne
 

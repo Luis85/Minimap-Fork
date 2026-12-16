@@ -6,7 +6,7 @@
 
 Die Datei läuft direkt im Desktop-Browser. Alle Beispieldaten sind erfunden. Bitte keine echten Interviewdaten eingeben. Ab dem ersten Senden speichert der Clickdummy Interviews, offene Antworten, Entwürfe und simulierte Research-Stände im lokalen Browserspeicher je Beispielprojekt. Ein [zweites Beispielprojekt](clickdummy.html?projekt=nordlicht#ideas) simuliert den Ordnerwechsel. Unter „Prototyp“ lassen sich die Interviewdaten des aktuellen Beispiels löschen. Ohne verfügbaren Browserspeicher bleiben sie nur im Tab. Die übrigen Ansichten starten beim Neuladen neu.
 
-Das Ribbon aus PR #65 wechselt den App-Bereich. Im Studio bleiben Ideation und Suche oben. Der Chat gehört zum geöffneten Projekt. Die drei Bereiche darunter lassen sich unabhängig einklappen. Sie zeigen im Versuch zunächst je drei zuletzt verwendete Einträge. Die Reihenfolge gilt für den Tab. „Alle anzeigen“ erweitert nur den jeweiligen Bereich.
+Das Ribbon aus PR #65 wechselt den App-Bereich. Im Studio bleiben Ideation und Suche oben. Der Chat gehört zum geöffneten Projekt. Die drei Bereiche darunter lassen sich unabhängig einklappen. Sie zeigen im Versuch zunächst je drei Einträge. Favoriten stehen oben, der zuletzt gesetzte Stern zuerst. Freie Plätze zeigen die zuletzt verwendeten Einträge. „Alle anzeigen“ erweitert nur den jeweiligen Bereich.
 
 Der Pfeil neben dem Namen öffnet die Actor-Auswahl. Ein Haken zeigt, wer das nächste Interview führt. Der Stern wählt diesen Actor und speichert ihn als Projektstandard. Ein Klick auf eine andere Zeile wechselt den Actor nur für die aktuelle Auswahl. Laufende Interviews behalten ihren Actor.
 
@@ -17,6 +17,10 @@ Der [große Beispielbestand](clickdummy.html?bestand=gross#ideas) enthält 38 In
 1. Öffne alle Interviews und scrolle. Ideation, Suche und die Überschrift des aktuellen Bereichs bleiben erreichbar.
 2. Klappe „Features“ ein und suche nach „F-04 User“. Enter öffnet den passenden User Flow. Escape leert die Suche. Pfeiltasten wechseln zwischen Treffern.
 3. Suche „Rechnung korrigieren“ und öffne den Prototyp. Er startet bei #48. Der Verlauf und die Versionsauswahl enthalten nur seine vier Versionen. Wechsle zu #45. Die Sidebar kennzeichnet #48 als neueste Version und öffnet sie beim nächsten Klick.
+
+4. Markiere je einen Eintrag in Interviews, Features und Prototypen mit dem Stern. Prüfe, dass die geöffnete Ansicht stehen bleibt und die Suche auch weitere Favoriten findet. Mit „Rückgängig“ kannst du die letzte Markierung zurücknehmen.
+
+Die Sterne für gespeicherte Interviews und Features bleiben im normalen Beispielprojekt im Browser erhalten. Das große Beispiel und neue Prototypen behalten ihre Sterne nur im Tab. Der [Prüfbericht](../../../agents-actors-and-personas/research/agent-runtime/review-studio-favoriten.md) enthält die Ergebnisse für Maus und Tastatur.
 
 ## Agents und Inbox
 

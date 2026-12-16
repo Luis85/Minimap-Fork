@@ -3001,7 +3001,26 @@ h2 {
  #profileRows{min-height:0;max-height:none;overflow-y:auto}
 }
 #studioSide .agentGroup .deskPerson{padding-block:4px}
-#studioSide .profileEntry{display:flex;align-items:center;margin:0 8px;gap:2px;border-radius:var(--radius-m)}
+#studioSide :is(.profileEntry,.studioEntry){display:flex;align-items:center;margin:0 8px;gap:2px;border-radius:var(--radius-m)}
+#studioSide .studioEntry .navRow{flex:1;min-width:0;width:auto;margin:0;padding-right:2px;background:transparent}
+#studioSide .studioEntry:has([aria-current]){background:var(--selected)}
+#studioSide .studioEntry:has([aria-current]) .navRow{background:transparent}
+#studioSide .studioEntry .navRow:hover{background:transparent}
+#studioSide .studioEntry:not(:has([aria-current])):hover{background:var(--hover)}
+#studioSide .studioEntry .profileStar{align-self:center;scroll-margin-block:6px}
+#studioSide .studioEntry .profileStar svg{stroke-width:2}
+#studioSide .studioEntry:hover .profileStar[aria-pressed=false]{color:var(--text)}
+#studioSide .studioTop .sidebar-heading small{font-size:var(--text-s);color:var(--muted)}
+#studioSide #starNotice{display:flex;align-items:center;gap:6px;flex:none;margin:0 10px;padding:8px 0 0;border-top:1px solid var(--line);font-size:var(--text-s)}
+#studioSide #starNotice[hidden]{display:none}
+#studioSide #starNotice span{display:grid;min-width:0;gap:3px;flex:1}
+#studioSide #starNotice small{font-size:inherit;color:var(--muted)}
+#studioSide #starNotice b{font-weight:550}
+#studioSide #starNotice button{flex:none;padding:6px 5px;color:var(--accent);border:0;background:none;font:inherit;border-radius:var(--radius-m)}
+#studioSide #starNotice button:hover{background:var(--hover)}
+#studioSide #starNotice button:focus-visible{outline:2px solid var(--accent)}
+#studioSide #studioLists{overflow-anchor:none}
+#studioSide .studioEntry .profileStar:focus-visible{outline-offset:-3px}
 #studioSide .profileEntry .deskPerson{flex:1;min-width:0;margin:0;background:transparent}
 #studioSide .profileEntry .deskPerson .truncate{min-width:0;flex:1}
 #studioSide .agentStatus{display:inline-flex;align-items:center;gap:5px;margin-left:auto;flex:none;color:var(--muted);font-size:var(--text-s);font-weight:400}
@@ -4647,7 +4666,10 @@ try{
 function starButton(index){
   const who=workspace.data.actors[index],active=favorites.has(profileKey(index))
   const label=clean(who.name+(active?' aus Favoriten entfernen':' zu Favoriten hinzufügen'))
-  return `<button type="button" class="profileStar" data-star="${index}" aria-pressed="${active}" aria-label="${label}" title="${label}">
+  return favoriteButton('data-star',index,label,active)
+}
+function favoriteButton(attribute,key,label,active){
+  return `<button type="button" class="profileStar" ${attribute}="${clean(key)}" aria-pressed="${active}" aria-label="${label}" title="${label}">
     <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="${active?'currentColor':'none'}" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="m12 2 3 6.5 7 .9-5.1 5 1.3 7-6.2-3.5-6.2 3.5 1.3-7-5.1-5 7-.9Z"/></svg></button>`
 }
 document.addEventListener('click',e=>{
@@ -5872,6 +5894,93 @@ const studioList = {
   query:'', folded:new Set(), all:new Set(), searchFolded:new Set(),
   recent:new Map(), clock:0, selected:'', scroll:0
 }
+const studioFavoriteKey='minimap.studio.sidebar-stars.v1:'+location.pathname+':'+initialProject()
+const studioDemo=new URLSearchParams(location.search).get('bestand')==='gross'
+const studioStars=new Set()
+if(!studioDemo){
+  try{
+    const saved=JSON.parse(localStorage.getItem(studioFavoriteKey)||'[]')
+    if(Array.isArray(saved))for(const id of saved)if(typeof id==='string')studioStars.add(id)
+  }catch{}
+}
+function studioEntry(row,key,title){
+  const active=studioStars.has(key)
+  const type=key.startsWith('talk')?'Interview':key.startsWith('feature')?'Feature':'Prototyp'
+  const label=clean(type+' „'+title+'“'+(active?' aus Favoriten entfernen':' zu Favoriten hinzufügen'))
+  return '<div class="studioEntry">'+row+favoriteButton('data-studio-star',key,label,active)+'</div>'
+}
+function saveStudioStars(){
+  if(studioDemo)return true
+  try{
+    // Neu erzeugte Prototypen bleiben samt Versionsverlauf im aktuellen Tab.
+    localStorage.setItem(studioFavoriteKey,JSON.stringify([...studioStars].filter(id=>!id.startsWith('round'))))
+    return true
+  }catch{return false}
+}
+function markStudioStar(key,active){
+  if(active)studioStars.add(key)
+  else studioStars.delete(key)
+  return saveStudioStars()
+}
+function visibleStar(key){
+  return [...document.querySelectorAll('#studioLists [data-studio-star]')].find(el=>el.dataset.studioStar===key&&el.offsetWidth)
+}
+function focusStudioStar(key,section){
+  const target=visibleStar(key)||$global('#list-'+section+' .studioMore')||$global('[data-side="fold:'+section+'"]')
+  if(!target)return
+  target.focus({preventScroll:true})
+  const list=$global('#studioLists')
+  const box=list.getBoundingClientRect(),row=target.getBoundingClientRect()
+  const top=box.top+target.closest('.sideGroup').querySelector('h3').offsetHeight+6
+  if(row.top<top)list.scrollTop-=top-row.top
+  else if(row.bottom>box.bottom-4)list.scrollTop+=row.bottom-box.bottom+4
+}
+function showStarNotice(key,section,title,active,saved,previous){
+  const panel=$global('#starNotice')
+  clearTimeout(studioList.noticeTimer)
+  panel.hidden=false
+  const label=active?'Favorisiert':'Entfernt'
+  const note=!saved||studioDemo||key.startsWith('round')?' · Nur im Tab':''
+  panel.innerHTML=`<span role="status"><b class="truncate">${clean(title)}</b><small>${label}${note}</small></span><button type="button">Rückgängig</button>`
+  panel.querySelector('button').onclick=()=>{
+    studioStars.clear()
+    previous.forEach(id=>studioStars.add(id))
+    if(!saveStudioStars())$global('#footContext').textContent='Favoriten nur in diesem Tab'
+    panel.hidden=true
+    updateSide()
+    focusStudioStar(key,section)
+  }
+  function hide(){
+    if(!panel.isConnected)return
+    if(panel.matches(':hover,:focus-within'))studioList.noticeTimer=setTimeout(hide,1000)
+    else panel.hidden=true
+  }
+  studioList.noticeTimer=setTimeout(hide,6500)
+}
+function toggleStudioStar(button,keyboard){
+  const key=button.dataset.studioStar
+  const group=button.closest('.sideGroup'),section=group.dataset.section
+  const title=button.closest('.studioEntry').querySelector('.navRow').title
+  const list=$global('#studioLists')
+  const anchor=[...group.querySelectorAll('[data-studio-star]')].find(el=>
+    el!==button&&el.getBoundingClientRect().bottom>list.getBoundingClientRect().top+36)
+  const before=anchor?.getBoundingClientRect().top
+  const previous=[...studioStars]
+  const active=!studioStars.has(key)
+  const saved=markStudioStar(key,active)
+  updateSide()
+  showStarNotice(key,section,title,active,saved,previous)
+  if(keyboard){
+    focusStudioStar(key,section)
+  }else if(anchor&&list.scrollTop){
+    const same=visibleStar(anchor.dataset.studioStar)
+    if(same)list.scrollTop+=same.getBoundingClientRect().top-before
+  }
+}
+$global('#studioSide').addEventListener('click',event=>{
+  const button=event.target.closest('[data-studio-star]')
+  if(button&&event.detail<2)toggleStudioStar(button,event.detail===0)
+})
 const studioTools = [
   ['persona','chat','Personas'], ['pool','inbox','Research-Pool'],
   ['board','board','Whiteboard'], ['flow','split','User Flows'],
@@ -5884,8 +5993,8 @@ function currentTool(key){
 function featureNode(id,title,info,matchingTools){
   const active=frameState.scope===id
   const open=studioList.query.trim()?Boolean(matchingTools)!==studioList.searchFolded.has(id):frameState.expanded.has(id)
-  const row=linkRow('toggle:'+id,open?'down':'right',title,false,info?id:'').replace(
-    'data-side=', 'aria-expanded="'+open+'" data-side=')
+  const row=studioEntry(linkRow('toggle:'+id,open?'down':'right',title,false,info?id:'').replace(
+    'data-side=', 'aria-expanded="'+open+'" data-side='),'feature'+id,title)
   if(!open)return row
   const research=info&&(!matchingTools||matchingTools.has('research'))
     ?linkRow('feature:'+id,'file','Feature Research',active&&shell.active==='ideas'&&workspace.data.lab.screen==='result',info.count):''
@@ -5945,6 +6054,7 @@ function studioGroups(data,studio){
 function renderStudioLists(host,data,studio){
   const state=studioList
   const groups=studioGroups(data,studio)
+  const favoriteRank=new Map(studio?[...studioStars].map((key,i)=>[key,i+1]):[])
   const query=state.query.trim().toLocaleLowerCase('de')
   const words=query.split(/\s+/)
   const match=values=>{
@@ -5966,17 +6076,24 @@ function renderStudioLists(host,data,studio){
       if(!query||match(item.search))return true
       item.matches=new Set(item.tools?.filter(([, ,title])=>match([...item.search,title])).map(([key])=>key))
       return item.matches.size>0
-    }).sort((a,b)=>(state.recent.get(b.key)||0)-(state.recent.get(a.key)||0))
+    }).sort((a,b)=>(favoriteRank.get(b.key)||0)-(favoriteRank.get(a.key)||0)||
+      (state.recent.get(b.key)||0)-(state.recent.get(a.key)||0))
     count+=items.length
     if(query&&!items.length)return ''
     const open=!(query?state.searchFolded:state.folded).has(id)
+    const limit=3
+    if(changed&&!query&&items.findIndex(item=>item.active)>=limit)state.all.add(id)
     const showAll=query||state.all.has(id)
-    const more=!query&&items.length>3
+    const more=!query&&items.length>limit
+    const body=items.slice(0,showAll?items.length:limit).map(item=>{
+      const row=item.row(item.matches)
+      return studio&&id!=='features'?studioEntry(row,item.key,item.search[0]):row
+    }).join('')
     return `<section class="sideGroup" data-section="${id}">
       <h3><button type="button" class="studioFold" aria-expanded="${open}" aria-controls="list-${id}" data-side="fold:${id}">${glyph(open?'down':'right')}${label}<small>${items.length}</small></button>
       ${id==='prototypes'?'<button type="button" class="icon-button" data-side="add" aria-label="Prototyp hinzufügen" title="Prototyp hinzufügen">'+glyph('plus')+'</button>':''}</h3>
       <div id="list-${id}" ${open?'':'hidden'}>
-      ${items.slice(0,showAll?items.length:3).map(item=>item.row(item.matches)).join('')||'<p class="sideEmpty">'+empty+'</p>'}
+      ${body||'<p class="sideEmpty">'+empty+'</p>'}
       ${more?'<button type="button" class="studioMore" data-side="more:'+id+'">'+(showAll?'Weniger anzeigen':'Alle '+items.length+' anzeigen')+'</button>':''}</div>
       </section>`
   }).join('')||'<p class="sideEmpty">Keine Treffer im Projekt.</p>'
@@ -5999,11 +6116,12 @@ function updateSide(){
     host.scrollTop=0
     host.innerHTML=`<div class="studioTop" data-list-area="${frameState.area}">
       <div class="sidebar-heading"><h2><button class="heading-link" data-side="${studio?'start':'backlog'}">${title}</button></h2>
+      ${studioDemo?'<small title="Beispieldaten und Sterne werden beim Neuladen zurückgesetzt.">Demo · nur im Tab</small>':''}
       <button type="button" class="icon-button" data-side="start" title="Idee ausarbeiten" aria-label="Idee ausarbeiten">${glyph('plus')}</button></div>
       ${linkRow('start','chat',studio?'Ideation':'Idee ausarbeiten')}
       <div class="studioFind">${glyph('search')}<input type="search" id="studioQuery" autocomplete="off" placeholder="Im Studio suchen" aria-label="Interviews, Features und Prototypen durchsuchen" aria-controls="studioLists">
       <button type="button" class="icon-button" data-side="clearFind" aria-label="Suche leeren" hidden>${glyph('close')}</button></div>
-      <span role="status" id="studioMatches"></span></div><div id="studioLists"></div>`
+      <span role="status" id="studioMatches"></span></div><div id="studioLists"></div><div id="starNotice" hidden></div>`
     host.querySelector('#studioQuery').oninput=e=>{
       if(!studioList.query)studioList.scroll=host.querySelector('#studioLists').scrollTop
       studioList.query=e.target.value
@@ -6036,7 +6154,7 @@ function studioKeys(event){
     pickSide('clearFind')
     return
   }
-  const buttons=[...$global('#studioLists').querySelectorAll('button')].filter(el=>el.offsetWidth)
+  const buttons=[...$global('#studioLists').querySelectorAll('button')].filter(el=>el.offsetWidth&&!el.hasAttribute('data-studio-star'))
   if(searching){
     if(!['ArrowDown','Enter'].includes(event.key))return
     const first=buttons.find(b=>b.classList.contains('navRow'))
@@ -6049,7 +6167,7 @@ function studioKeys(event){
     else first?.focus()
     return
   }
-  const index=buttons.indexOf(event.target)
+  const index=buttons.indexOf(event.target.closest('.studioEntry')?.querySelector('.navRow')||event.target)
   if(index<0||!keys.includes(event.key))return
   event.preventDefault()
   const next={ArrowDown:buttons[index+1],ArrowUp:buttons[index-1]||field,Home:buttons[0],End:buttons.at(-1)}
@@ -8884,7 +9002,7 @@ const workspace = ((root) => {
   // Die übrigen Bereiche, Forschungsnotizen und Prüfergebnisse sind nicht Teil dieses Speichers.
   const projects = ['Minimap', 'Nordlicht']
   const project = new URLSearchParams(location.search).get('projekt') === 'nordlicht' ? 1 : 0
-  const largeStudio=new URLSearchParams(location.search).get('bestand')==='gross'
+  const largeStudio=studioDemo
   const interviewKey = 'minimap.studio.interviews.v1:' + location.pathname + ':' + projects[project]
   let unavailable = '',
     lastRead = null
@@ -9031,6 +9149,7 @@ const workspace = ((root) => {
     panel.querySelector('#wipeNow').onclick = () => {
       try {
         localStorage.removeItem(interviewKey)
+        localStorage.setItem(studioFavoriteKey,JSON.stringify([...studioStars].filter(id=>id.startsWith('prototype')||id==='featuresample')))
         location.hash = 'ideas'
         location.reload()
       } catch {
