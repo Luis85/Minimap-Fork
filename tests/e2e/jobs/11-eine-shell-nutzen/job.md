@@ -144,7 +144,7 @@ Datei: `ausgabe-der-shell-nutzen.e2e.mjs` (Fälle übernommen von technik/209)
 3. Weitere Ausgabe → der Anker bleibt oben.
 4. Fenster breiter und wieder schmal → der Anker höchstens zwei Zeilen daneben.
 5. Die umgebrochene Zeile auswählen → über mehrere Zeilen, ganz.
-6. Strg+C (macOS: Cmd+C) → die Zeile unverändert in der Zwischenablage.
+6. Kopieren (`copyTerminalSelection`) → die Zeile unverändert in der Zwischenablage.
 
 ### Journey (Abzweig, Browser): Ein Web-Link öffnet im Browser, ein Dateipfad bleibt Text
 

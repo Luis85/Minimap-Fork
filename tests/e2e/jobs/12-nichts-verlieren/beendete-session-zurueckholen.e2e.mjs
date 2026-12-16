@@ -3,14 +3,14 @@
 // Session `…0016` legt sie als `weiter16` wieder an; deren `attach` schreibt `eingabe-weiter16`. Neben den
 // laufenden Sessions der Vorlage fragt die App vor dem Fortsetzen nach einem zweiten Schreiber.
 import { byRole, expect, findAll, inPage, test } from '../../support/harness.mjs'
-import { confirmParallel, isWindows, writerQuestion } from '../../support/shared.mjs'
+import { confirmParallel, writerQuestion } from '../../support/shared.mjs'
+import { confirmStopWhereAsked } from '../../support/system.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { attachRunning, attachStarted, useStartState } from './ausgangslage.mjs'
 
 const title = 'Rückgängig-Probe'
 const sessionId = '00000000-0000-4000-8000-000000000016'
 const tile = () => findAll('article').filter({ has: byRole('button', `Session öffnen: ${title}`) })
-const stopQuestion = () => byRole('alertdialog', `„${title}“ beenden?`)
 const operations = () => byRole('complementary', 'Session-Vorgänge')
 const resume = () => byRole('button', 'Fortsetzen', operations())
 /** Wo der Hauptprozess die Session sieht (`nowhere`: kein Terminal, keine Unterhaltung). */
@@ -35,8 +35,7 @@ nordlicht(({ openProject }) => {
 
       await test.step('■ auf der Kachel', async () => {
         await byRole('button', 'Session beenden', tile()).click()
-        // Unter Windows fragt die App vor dem Trennen des offenen Terminals.
-        if (isWindows) await byRole('button', 'Beenden', stopQuestion()).click()
+        await confirmStopWhereAsked(title)
         await expect(operations()).toContainText('Session beendet')
         // Die Meldung allein belegt nicht, dass der Hauptprozess den bisherigen Ort schon verworfen hat.
         await expect.poll(location).toBe('nowhere')

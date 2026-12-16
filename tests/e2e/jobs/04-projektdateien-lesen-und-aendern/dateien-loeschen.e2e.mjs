@@ -1,9 +1,9 @@
 // Job 04 „Projektdateien lesen und ändern“, Use Case 4 (job.md). Das Rechtsklick-Menü baut der
 // Hauptprozess; der Treiber fängt es ab (`host.contextMenu`). Der Papierkorb ist im Hauptweg echt, in den
 // Abzweigen scheitert er über `host.mockShell('trash')`; die Probe des Datei-Ports bleibt echt.
-import { chmod, open, stat } from 'node:fs/promises'
-import { Key, byRole, expect, find, keys, test } from '../../support/harness.mjs'
-import { chooseInEntryMenu, isMac, menuOf, project } from '../../support/shared.mjs'
+import { byRole, expect, find, keys, test } from '../../support/harness.mjs'
+import { chooseInEntryMenu, menuOf, project } from '../../support/shared.mjs'
+import { deleteKeys, pinFolder, primaryKey } from '../../support/system.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { ask, useStartState, editor, fileRow, inProject, onDisk, showFiles } from './ausgangslage.mjs'
 
@@ -17,19 +17,8 @@ async function deleteViaMenu(name) {
   await chooseInEntryMenu('Löschen …')
 }
 
-/**
- * Hält `.minimap` an seinem Platz: Papierkorb und Probe des Datei-Ports scheitern daran. Unter Windows
- * hält eine offene Datei darin den Ordner, sonst fehlen im Ordner darüber die Rechte. Gibt die Freigabe zurück.
- */
-async function pin() {
-  if (process.platform === 'win32') {
-    const handle = await open(inProject('.minimap/test.json'), 'r')
-    return () => handle.close()
-  }
-  const { mode } = await stat(project)
-  await chmod(project, 0o555)
-  return () => chmod(project, mode)
-}
+/** Hält `.minimap` an seinem Platz: Papierkorb und Probe des Datei-Ports scheitern daran. Gibt die Freigabe zurück. */
+const pin = () => pinFolder({ parent: project, inside: inProject('.minimap/test.json') })
 
 nordlicht(({ openProject }) => {
   test.describe('Projektdateien lesen und ändern › Dateien löschen', () => {
@@ -66,13 +55,13 @@ nordlicht(({ openProject }) => {
         await expect(editor()).toHaveValue('loeschen-2\n')
       })
 
-      await test.step(`${isMac ? 'Cmd' : 'Strg'}-Klick auf loeschen-3.txt`, async () => {
-        await fileRow('loeschen-3.txt').click({ modifiers: [isMac ? Key.Meta : Key.Ctrl] })
+      await test.step('Mit der Kürzeltaste auf loeschen-3.txt klicken', async () => {
+        await fileRow('loeschen-3.txt').click({ modifiers: [primaryKey] })
         await expect(fileRow('loeschen-3.txt')).toHaveAttribute('aria-selected', 'true')
       })
 
-      await test.step(isMac ? 'Cmd+Rückschritt' : 'Entf', async () => {
-        await keys(...(isMac ? [Key.Meta, Key.Backspace] : [Key.Delete]))
+      await test.step('Taste zum Löschen', async () => {
+        await keys(...deleteKeys)
         await expect(ask('2 Einträge in den Papierkorb verschieben?')).toBeVisible()
       })
 

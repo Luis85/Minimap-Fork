@@ -425,8 +425,11 @@ export const host = {
     /**
      * Lässt die Oberfläche von `window` nach 100 ms abstürzen; mit `kill` endet der
      * Prozess des Renderers hart. Die Seite bleibt für `evaluateCrashed` gemerkt.
+     * Ohne Angabe endet er unter Linux hart: Dort schreibt ein Absturz erst einen
+     * Core-Dump, das dauert. Ein beendeter Renderer meldet sich sofort („killed“),
+     * und die App behandelt jedes Ende außer „clean-exit“ gleich.
      */
-    crash: (window, { kill }) =>
+    crash: (window, { kill = process.platform === 'linux' } = {}) =>
       onWindow(
         window,
         (target, kill) => {

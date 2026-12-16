@@ -1,9 +1,10 @@
 // Job 11 „Eine Shell nutzen“, Use Case 5 (job.md), übernommen von technik/209 (69-terminals-ausgabe-links).
 // Die Ausgabe kommt am Eingang des Renderers an, wie von der PTY, damit die Folge auf jeder Plattform dieselbe
 // ist (terminal/69). Den Browser ersetzt `host.mockShell('openUrl')`.
-import { Key, exists, expect, find, inPage, keys, pointer, test } from '../../support/harness.mjs'
+import { exists, expect, find, pointer, test } from '../../support/harness.mjs'
 import { host } from '../../support/driver.mjs'
-import { isMac, preview, sidebarTab } from '../../support/shared.mjs'
+import { preview, sidebarTab } from '../../support/shared.mjs'
+import { copyTerminalSelection } from '../../support/system.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import {
   anchorState,
@@ -117,11 +118,10 @@ nordlicht(({ openProject }) => {
         })
       })
 
-      await test.step(isMac ? 'Cmd+C' : 'Strg+C', async () => {
+      await test.step('Kopieren', async () => {
         await expect(shellInput()).toBeFocused()
         await host.clipboard.clear()
-        if (isMac) await inPage(() => document.execCommand('copy'))
-        else await keys(Key.Ctrl, 'c')
+        await copyTerminalSelection()
         await expect.poll(async () => (await host.clipboard.read()).trimEnd()).toBe(longLine)
       })
     })

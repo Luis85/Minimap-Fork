@@ -19,6 +19,7 @@ import {
   waitUntil
 } from '../../support/harness.mjs'
 import { project, sidebarTab } from '../../support/shared.mjs'
+import { folderKey, gitPath } from '../../support/folders.mjs'
 import { agentsFile, restoreAgents, runInBackground as runSessions } from '../../support/start-state.mjs'
 
 const answersFile = join(e2eRoot, 'git-antworten.json')
@@ -27,8 +28,7 @@ const minimapDir = join(project, '.minimap')
 const scratch = join(project, '.scratch')
 export const gitDir = join(project, '.git')
 
-/** Wie Git Ordner nennt: unter Windows mit `/`. */
-export const gitPath = (path) => path.replaceAll('\\', '/')
+export { gitPath } from '../../support/folders.mjs'
 const head = (letter) => letter.repeat(40)
 const version = { args: ['--version'], stdout: 'git version 2.48.1\n' }
 const listArgs = ['-c', 'core.longpaths=true', 'worktree', 'list', '--porcelain']
@@ -95,9 +95,7 @@ export async function put(path, text) {
   await writeFile(path, text)
 }
 
-/** Unter Windows ohne Groß und klein und mit `\`: so vergleicht das System Ordner. */
-export const normalFolder = (path) => (process.platform === 'win32' ? path.replaceAll('/', '\\').toLowerCase() : path)
-const sameFolder = (a, b) => normalFolder(a) === normalFolder(b)
+const sameFolder = (a, b) => folderKey(a) === folderKey(b)
 
 /**
  * Der Startordner der Session, die das Ersatzteil von `claude --bg` mit dieser Kennung in `agents.json`

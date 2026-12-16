@@ -581,6 +581,11 @@ export default tseslint.config(
   // Journeys finden über Rolle und Namen; instabile Journeys und Eigenschaften nennen ihr Ticket (technik/205, scripts/lib/eslint-e2e.mjs).
   { files: ['tests/e2e/**/*.mjs'], plugins: { e2e: e2ePlugin }, rules: { 'e2e/fixme-with-ticket': 'error' } },
   { files: ['tests/e2e/jobs/**/*.mjs'], rules: { 'e2e/named-selectors': 'error' } },
+  // Journeys und Eigenschaften fragen das System nicht ab; das tun die Hilfen unter tests/e2e/support/ (technik/233, ADR 0023).
+  {
+    files: ['tests/e2e/jobs/**/*.mjs', 'tests/e2e/eigenschaften/**/*.mjs'],
+    rules: { 'e2e/no-platform-checks': 'error' }
+  },
   {
     files: ['src/renderer/**', mirror('src/renderer/**')],
     languageOptions: { globals: { ...globals.browser, __MINIMAP_E2E__: 'readonly' } }

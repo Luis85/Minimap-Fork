@@ -4,7 +4,7 @@
 
 **Type:** grilling
 
-**Status:** needs-triage
+**Status:** resolved
 
 Bezug: [Spezifikation](../spec.md), [updates/01](../../updates/issues/01-grilling-updates.md), [release/01](../../release/issues/01-release-stand-festlegen.md), [release/02](../../release/issues/02-pakete-veroeffentlichen.md), [technik/107](../../technik/issues/107-entscheidung-signieren-vor-veroeffentlichung.md), `.github/workflows/`.
 
@@ -18,9 +18,10 @@ Zu klären, unter anderem:
 
 ## Abnahmekriterien
 
-- [ ] Die Entscheidungen stehen in der Spezifikation.
-- [ ] Die Umsetzung ist in Tickets unter `issues/` geschnitten; `updates/02` nennt das Ticket, auf das es wartet.
+- [x] Die Entscheidungen stehen in der Spezifikation.
+- [x] Die Umsetzung ist in Tickets unter `issues/` geschnitten; `updates/02` nennt das Ticket, auf das es wartet.
 
 ## Comments
 
 - 2026-12-12, angelegt aus dem Grilling von `updates/01` (Q9, Q16).
+- 2026-12-15, Grilling geführt: 18 Entscheidungen in der [Spezifikation](../spec.md). Der Installer entsteht zuerst als Test-Build ohne Release (02); `appId` (03), Release-Entwurf (04) und Changelog (05) folgen. Abweichend vom Grilling Updates startet der Workflow nur von Hand, nicht durch einen Tag; den Tag legt der Workflow selbst an.

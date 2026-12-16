@@ -137,9 +137,7 @@ nordlicht(({ openProject, start }) => {
         await test.step('Die Oberfläche stürzt ab: das Fenster fragt mit „Neu laden“ vorn', async () => {
           // Der Treiber steht dabei auf der Startseite: Am abgestürzten Tab bliebe er hängen („tab crashed“).
           await showStartPage()
-          // Unter Linux schreibt ein Absturz erst einen Core-Dump, das dauert. Ein beendeter Renderer meldet
-          // sich sofort („killed“), und die App behandelt jedes Ende außer „clean-exit“ gleich.
-          await host.window.crash(projectName, { kill: process.platform === 'linux' })
+          await host.window.crash(projectName)
           await waitForCalls(message, 1)
           const [, options] = (await message.calls())[0]
           expect(options.message).toBe('Die Ansicht ist abgestürzt')

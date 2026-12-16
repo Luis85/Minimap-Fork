@@ -1,11 +1,11 @@
-// Eigenschaft: Mit zwanzig Kacheln, darunter Shells, zeigt jede ihr Terminal in derselben Größe, unter
-// macOS mit WebGL (ADR 0003), und das Raster bleibt in 1920 × 1080 und 1244 × 800 lesbar, ohne dass der
+// Eigenschaft: Mit zwanzig Kacheln, darunter Shells, zeigt jede ihr Terminal in derselben Größe, und
+// das Raster bleibt in 1920 × 1080 und 1244 × 800 lesbar, ohne dass der
 // Hauptprozess hängt. Übernommen aus dem alten Fall 05c-raster-zwanzig-kacheln (terminal/42, technik/218).
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { e2eRoot, expect, find, findAll, inPage, pause, screenshot, test, waitUntil } from '../support/harness.mjs'
 import { host } from '../support/driver.mjs'
-import { backToGrid, backgroundSessions, isMac } from '../support/shared.mjs'
+import { backToGrid, backgroundSessions } from '../support/shared.mjs'
 import { nordlicht } from '../support/nordlicht.mjs'
 
 const agentsFile = join(e2eRoot, 'agents.json')
@@ -17,7 +17,7 @@ async function run(sessions) {
   await writeFile(agentsFile, JSON.stringify([...seeded, ...sessions]))
 }
 
-/** Je Kachel: Spalten, Zeilen, Breite einer Zelle, ob WebGL zeichnet und ob das Bild da ist. */
+/** Je Kachel: Spalten, Zeilen, Breite einer Zelle und ob das Bild da ist. */
 const tiles = () =>
   inPage(() =>
     [...document.querySelectorAll('article.has-live .host')].map((host) => {
@@ -27,7 +27,6 @@ const tiles = () =>
         cols: terminal?.cols,
         rows: terminal?.rows,
         cell: cell && Math.round(cell.width * 1000) / 1000,
-        webgl: !!host.querySelector('canvas'),
         shown: !host.classList.contains('waiting')
       }
     })
@@ -127,11 +126,9 @@ nordlicht(({ openProject }) => {
         return now
       })
 
-      await test.step('Alle Terminals haben dieselben Spalten, Zeilen und Zellen; unter macOS zeichnet jedes mit WebGL', async () => {
+      await test.step('Alle Terminals haben dieselben Spalten, Zeilen und Zellen', async () => {
         expect(new Set(measured.map(({ cols, rows }) => `${cols}x${rows}`)).size).toBe(1)
         expect(new Set(measured.map(({ cell }) => cell)).size).toBe(1)
-        // Unter macOS zeichnet jede Kachel mit WebGL, auch die der Shells: Kein Kontext ging verloren (ADR 0003).
-        if (isMac) expect(measured.every((tile) => tile.webgl)).toBe(true)
       })
     })
 
@@ -178,8 +175,9 @@ nordlicht(({ openProject }) => {
       })
     })
 
-    test('Unter Linux zeichnen zwanzig PTYs im DOM und behalten nach einer Größenänderung dieselbe Spaltenzahl', async () => {
-      test.skip(process.platform !== 'linux', 'Die Linux-Entscheidung steht in ADR 0003.')
+    // Welchen Zeichner ein System nimmt (ADR 0003), prüft terminal-look.test.ts; hier gilt nur, dass alle
+    // zwanzig PTYs dieselbe Größe melden und kein WebGL-Kontext verloren geht (technik/233).
+    test('Zwanzig PTYs behalten nach einer Größenänderung dieselbe Spaltenzahl', async () => {
       const projectWindow = { containing: 'Nordlicht' }
       const count = 20
       const report = () =>
@@ -190,8 +188,7 @@ nordlicht(({ openProject }) => {
             return {
               cols: terminal?.cols,
               size: `${terminal?.cols}x${terminal?.rows}`,
-              ptyLine: terminal?.buffer.active.getLine(1)?.translateToString(true),
-              webgl: !!host.querySelector('canvas')
+              ptyLine: terminal?.buffer.active.getLine(1)?.translateToString(true)
             }
           })
         }))
@@ -202,12 +199,10 @@ nordlicht(({ openProject }) => {
             const now = await report()
             const ready =
               now.screens.length === count &&
-              now.screens.every(
-                (tile) => !tile.webgl && tile.cols !== previousCols && tile.ptyLine === `Größe ${tile.size}`
-              )
+              now.screens.every((tile) => tile.cols !== previousCols && tile.ptyLine === `Größe ${tile.size}`)
             return (now.contextLost || ready) && now
           },
-          { timeout: 20_000, timeoutMsg: 'Nicht jede PTY zeichnet mit der aktuellen Größe ihrer Kachel im DOM.' }
+          { timeout: 20_000, timeoutMsg: 'Nicht jede PTY zeichnet mit der aktuellen Größe ihrer Kachel.' }
         )
         expect(contextLost, 'Eine Kachel hat ihren WebGL-Kontext verloren.').toBe(false)
         expect([...new Set(screens.map((tile) => tile.ptyLine))]).toEqual([screens[0].ptyLine])
@@ -230,7 +225,7 @@ nordlicht(({ openProject }) => {
         return size
       })
       try {
-        const first = await test.step('Zwanzig Sessions: jede PTY meldet dieselbe Größe im DOM', () =>
+        const first = await test.step('Zwanzig Sessions: jede PTY meldet dieselbe Größe', () =>
           run(backgroundSessions(count, '03', 'echt-raster')).then(() => ptySize()))
         await test.step('240 px breiter: jede PTY meldet die neue Größe', async () => {
           await host.window.resize(projectWindow, width + 240, height)
