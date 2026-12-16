@@ -29,13 +29,15 @@ interface TreeMenuDeps {
   archiveAll: (key: string, sessions: readonly Session[]) => Promise<void>
   archivingFolds: Ref<Set<string>>
   /** Was der Baum nach außen meldet (seine `emit`s). */
-  emits: {
-    openBeside: (session: Session) => void
-    openTicket: (path: string) => void
-    newTicketSession: (path: string) => void
-    newFeatureSession: (id: string) => void
-    newSession: () => void
-  }
+  /** Die Ereignisse des Baums (SessionTree.vue), die das Menü auslöst. */
+  emit: TreeMenuEmit
+}
+
+interface TreeMenuEmit {
+  (event: 'open-beside', session: Session): void
+  (event: 'open-ticket' | 'new-ticket-session', path: string): void
+  (event: 'new-feature-session', id: string): void
+  (event: 'new-session'): void
 }
 
 /**
@@ -44,7 +46,7 @@ interface TreeMenuDeps {
  * Befehle (`treeHeadingCommands`). Mit der Maus oder der Tastatur geöffnet.
  */
 export function useSessionTreeMenu(deps: TreeMenuDeps) {
-  const { rowOf, rowElement, emits } = deps
+  const { rowOf, rowElement, emit } = deps
   const dialogs = useDialogsStore()
   const sessionMenu = useSessionMenuStore()
   /** Neue Session und Fortsetzen sind aus, solange Claude Code nicht bereit ist (app-rahmen/32). */
@@ -83,7 +85,7 @@ export function useSessionTreeMenu(deps: TreeMenuDeps) {
     const ticket = sessionMenu.ticketOf(session)
     return toMenuItems(sessionMenu.entries(session, 'tree'), {
       'session-open': () => deps.openSession(session),
-      'session-beside': () => emits.openBeside(session),
+      'session-beside': () => emit('open-beside', session),
       'session-right-sidebar': () => sessionMenu.choose({ sessionId: session.id, action: 'session-right-sidebar' }),
       'session-rename': () => {
         // Der Dialog gibt den Fokus beim Schließen dorthin zurück, wo er beim Öffnen stand: auf die Zeile.
@@ -91,7 +93,7 @@ export function useSessionTreeMenu(deps: TreeMenuDeps) {
         dialogs.openRename(session)
       },
       'session-archive': () => void deps.archive(session, title),
-      'session-ticket': () => ticket && emits.openTicket(ticket),
+      'session-ticket': () => ticket && emit('open-ticket', ticket),
       'session-link': () => {
         // Wie beim Umbenennen: Der Dialog gibt den Fokus beim Schließen an die Zeile zurück.
         rowElement(`s:${session.id}`)?.focus()
@@ -122,11 +124,11 @@ export function useSessionTreeMenu(deps: TreeMenuDeps) {
     }
     return toMenuItems(menuEntries(treeHeadingCommands, t.value, state, api.host.id), {
       'tree-archive-all': () => fold && void deps.archiveAll(fold.key, sessions),
-      'ticket-open': () => ticket && emits.openTicket(ticket),
+      'ticket-open': () => ticket && emit('open-ticket', ticket),
       'tree-new-session': () => {
-        if (ticket) emits.newTicketSession(ticket)
-        else if (feature) emits.newFeatureSession(feature.id)
-        else if (node.kind === 'loose') emits.newSession()
+        if (ticket) emit('new-ticket-session', ticket)
+        else if (feature) emit('new-feature-session', feature.id)
+        else if (node.kind === 'loose') emit('new-session')
       },
       'tree-new-terminal': () => deps.newTerminal(node),
       'tree-toggle': () => deps.toggle(row)

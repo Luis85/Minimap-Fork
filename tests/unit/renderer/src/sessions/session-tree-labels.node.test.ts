@@ -3,7 +3,7 @@ import { entryPath } from '@src/shared/brands'
 import { messagesFor } from '@src/shared/i18n'
 import type { Session } from '@src/shared/session'
 import type { TreeNode, TreeRow } from '@src/renderer/src/sessions/session-tree'
-import { busyWordOf, rowLabel, type TreeLabelFacts } from '@src/renderer/src/sessions/session-tree-labels'
+import { busyWordOf, rowInField, rowLabel, type TreeLabelFacts } from '@src/renderer/src/sessions/session-tree-labels'
 import { session } from '../../../builders'
 
 const words = messagesFor('de')
@@ -105,5 +105,17 @@ describe('busyWordOf', () => {
       children: []
     }
     expect(busyWordOf(loose, facts())).toBeUndefined()
+  })
+})
+
+describe('rowInField (technik/248)', () => {
+  it('Sessions und Shells nach ihrem Feld, Überschriften nie', () => {
+    const shell = { kind: 'shell', key: 'sh:1', shell: { id: '1' }, children: [] } as unknown as TreeNode<Session>
+    const inField = { inField: () => true, shellInField: (id: string) => id === '1' }
+    expect(rowInField(sessionNode('a'), inField)).toBe(true)
+    expect(rowInField(shell, { ...inField, shellInField: () => false })).toBe(false)
+    expect(rowInField(shell, inField)).toBe(true)
+    const heading = { kind: 'loose', key: 'loose', children: [] } as unknown as TreeNode<Session>
+    expect(rowInField(heading, inField)).toBe(false)
   })
 })
