@@ -1,8 +1,9 @@
 /**
  * Das Abo der Seite „Systemmonitor“ (systemmonitor/01, Spec Q28): Solange die
- * Seite steht, sichtbar ist und das Fenster nicht verborgen (Tray, minimiert),
- * misst der Hauptprozess alle 2 s und schickt den Stand. Sonst meldet sie sich
- * ab, und es wird nichts gemessen. Der Verlauf der letzten 60 s bleibt im
+ * Seite steht und sichtbar ist, misst der Hauptprozess alle 2 s und schickt den
+ * Stand. Sonst meldet sie sich ab, und es wird nichts gemessen. Ob das Fenster
+ * verborgen (Tray) oder minimiert ist, prüft der Hauptprozess selbst: Ohne
+ * Bremse im Hintergrund (app-rahmen/79) bleibt `visibilityState` dann `visible`. Der Verlauf der letzten 60 s bleibt im
  * Speicher dieser Seite; geschlossen ist er weg.
  */
 import { onBeforeUnmount, onMounted, shallowRef, watch, type ShallowRef } from 'vue'

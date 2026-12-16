@@ -283,6 +283,11 @@ export function createWindows(
       native.ofPage({ id: pageId })?.bringToFront()
     },
 
+    pageShown(pageId) {
+      const window = native.ofPage({ id: pageId })
+      return window !== null && window.isVisible() && !window.isMinimized()
+    },
+
     pages() {
       return native.all().map((window) => window.page)
     },

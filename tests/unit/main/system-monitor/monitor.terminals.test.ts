@@ -36,7 +36,8 @@ function setUp(trees: TerminalTree[], shown?: TerminalToShow, system: SystemProc
   const registry = {
     environmentOf: (page: Pick<Page, 'id'>) =>
       page.id === repo.id ? { name: 'repo', path: absolutePath('/p/repo') } : null,
-    focusPage: vi.fn()
+    focusPage: vi.fn(),
+    pageShown: () => true
   }
   const systemMonitor = createSystemMonitor({
     metrics: fakeProcessMetrics([]),

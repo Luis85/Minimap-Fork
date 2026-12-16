@@ -63,6 +63,7 @@ export interface AppWindow {
   hide(): void
   /** Verborgen oder nicht; ein minimiertes Fenster gilt als sichtbar. */
   isVisible(): boolean
+  isMinimized(): boolean
   /** Fortschritt in der Taskleiste: unbestimmt an oder aus. */
   setBusy(busy: boolean): void
   /** Blinken in der Taskleiste, unter Linux der Dringlichkeits-Hinweis. */

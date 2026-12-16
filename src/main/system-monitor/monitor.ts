@@ -2,8 +2,10 @@
  * Der Systemmonitor im Hauptprozess (systemmonitor/01, Spec Q28): misst je
  * Fenster alle 2 s, solange dessen Seite „Systemmonitor“ sichtbar ist, und
  * schickt den Stand als `monitor.snapshot`. Ohne Abo misst er nichts: Die
- * Seite meldet sich ab, wenn sie schließt oder das Fenster verborgen ist; mit
- * dem Fenster endet das Abo von selbst. Nichts landet auf der Platte; den
+ * Seite meldet sich ab, wenn sie schließt oder verdeckt ist; mit dem Fenster
+ * endet das Abo von selbst. Ist das Fenster verborgen oder minimiert
+ * (`pageShown`), misst er auch mit Abo nicht: Die Seite merkt das ohne Bremse
+ * im Hintergrund nicht selbst (app-rahmen/79). Nichts landet auf der Platte; den
  * Verlauf von 60 s hält die Seite.
  *
  * Die Schleife ist `poll` (technik/167). Jede Messung ist ein neuer Stand
@@ -39,6 +41,9 @@ import { claudeCodeEstimate } from './claude-code'
 /** So oft misst der Monitor, solange eine Seite ihn zeigt (Q28). */
 const MONITOR_MS = 2_000
 
+/** Der Takt eines verborgenen oder minimierten Fensters: nichts gemessen, nichts geschickt. */
+const NOT_SHOWN = 'not-shown'
+
 /** Das Abo eines Fensters; es endet mit dem Fenster. */
 class MonitorOfWindow implements Disposable {
   close: (() => void) | undefined
@@ -53,7 +58,7 @@ interface SystemMonitorParts {
   metrics: ProcessMetrics
   system: SystemProcesses
   terminals: Pick<Terminals, 'processTrees' | 'terminalToShow'>
-  registry: Pick<WindowRegistry, 'environmentOf' | 'focusPage'>
+  registry: Pick<WindowRegistry, 'environmentOf' | 'focusPage' | 'pageShown'>
   scopeOf: ScopeOf
   log: Pick<Logger, 'error'>
 }
@@ -105,11 +110,13 @@ export function createSystemMonitor({ metrics, system, terminals, registry, scop
     const watcher = watchers.of(scope, () => new MonitorOfWindow())
     // Eine Seite, die schon weg ist, bekommt kein Abo mehr.
     if (watcher.close || !scope.alive) return
-    const poller = poll<MonitorSnapshot>({
-      look: measure,
+    const poller = poll<MonitorSnapshot | typeof NOT_SHOWN>({
+      // Die Seite meldet das Verbergen nicht ab (app-rahmen/79): Der Hauptprozess fragt je Takt selbst. So bleibt
+      // es beim Grundabstand, und wieder zu sehen kommt der nächste Stand binnen 2 s.
+      look: async () => (registry.pageShown(page.id) ? measure() : NOT_SHOWN),
       same: () => false,
       async apply(snapshot, live) {
-        if (live()) publish(page, monitor.snapshot, snapshot)
+        if (live() && snapshot !== NOT_SHOWN) publish(page, monitor.snapshot, snapshot)
         return true
       },
       ms: MONITOR_MS,

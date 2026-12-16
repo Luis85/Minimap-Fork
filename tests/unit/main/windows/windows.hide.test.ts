@@ -43,6 +43,7 @@ const noticesOf = (window: FakeWindow) =>
 
 beforeEach(async () => {
   electron.created.length = 0
+  electron.options.length = 0
   electron.focused = undefined
   vi.clearAllMocks()
   state.windowStateOf.mockReturnValue({ x: 10, y: 20, width: 900, height: 600, maximized: false })
@@ -72,6 +73,28 @@ describe('Schließen verbirgt das Fenster (app-rahmen/79)', () => {
     expect(windows.registry.environmentPages().map(({ environment }) => environment.path)).toEqual([environment.path])
     expect(windows.registry.environmentOf(window.webContents)).toEqual(environment)
     expect(inbox.dispose).not.toHaveBeenCalled()
+  })
+
+  it('ohne Bremse im Hintergrund: Ein verborgenes Fenster verarbeitet und bestätigt die Ausgabe seiner Terminals (terminal/78)', () => {
+    openWindow(environment)
+    windows.showStartWindow()
+    // Gebremst liefe xterm kaum, und die Flusskontrolle hielte die PTY an (`output-flow.ts`).
+    expect(electron.options).toHaveLength(2)
+    for (const options of electron.options)
+      expect(options).toMatchObject({ webPreferences: { backgroundThrottling: false, sandbox: true } })
+  })
+
+  it('pageShown: zu sehen nur offen, nicht verborgen und nicht minimiert (Systemmonitor, Spec Q28)', () => {
+    const window = openWindow(environment)
+    const id = window.webContents.id
+    expect(windows.registry.pageShown(id)).toBe(true)
+    window.emit('close', closeEvent())
+    expect(windows.registry.pageShown(id)).toBe(false)
+    windows.registry.focusPage(id)
+    expect(windows.registry.pageShown(id)).toBe(true)
+    Object.assign(window, { minimized: true })
+    expect(windows.registry.pageShown(id)).toBe(false)
+    expect(windows.registry.pageShown(id + 1000)).toBe(false)
   })
 
   it('verbirgt auch die Startseite: jedes Fenster für sich', () => {

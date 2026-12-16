@@ -32,6 +32,12 @@ export interface WindowRegistry {
   focusedPage(): Page | null
   /** Das Fenster der Seite nach vorn. Ohne offenes Fenster geschieht nichts. */
   focusPage(pageId: number): void
+  /**
+   * Ob das Fenster der Seite zu sehen ist: offen, nicht verborgen (Tray), nicht
+   * minimiert. Die Seite selbst weiß das nicht: Ohne Bremse im Hintergrund
+   * (app-rahmen/79) bleibt sie für die Page Visibility API immer sichtbar.
+   */
+  pageShown(pageId: number): boolean
   /** Die Seiten aller offenen Fenster. */
   pages(): Page[]
   /** Die Seiten der offenen Umgebungs-Fenster, mit ihrer Umgebung. */

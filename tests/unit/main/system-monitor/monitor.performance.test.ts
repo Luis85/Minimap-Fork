@@ -22,11 +22,14 @@ const log = { error: vi.fn(), info: vi.fn() }
 
 beforeEach(() => vi.useFakeTimers())
 afterEach(() => {
+  hiddenPages.clear()
   scopes.dispose()
   vi.useRealTimers()
 })
 
-const registry = { environmentOf: () => null, focusPage: vi.fn() }
+/** Zu sehen sind alle Fenster, außer den verborgenen oder minimierten in `hiddenPages`. */
+const hiddenPages = new Set<number>()
+const registry = { environmentOf: () => null, focusPage: vi.fn(), pageShown: (id: number) => !hiddenPages.has(id) }
 
 function setUp() {
   const metrics = fakeProcessMetrics()
@@ -94,6 +97,22 @@ describe('Leistungsvertrag: Messungen des Systemmonitors', () => {
     const before = metrics.measured
     await vi.advanceTimersByTimeAsync(60_000)
     expect(metrics.measured).toBe(before)
+  })
+
+  it('im verborgenen oder minimierten Fenster keine Messung, auch mit Abo; wieder zu sehen, binnen 2 s die nächste (Q28)', async () => {
+    // Ohne Bremse im Hintergrund (app-rahmen/79) meldet die Seite das Verbergen nicht mehr selbst ab.
+    const { metrics, systemMonitor } = setUp()
+    const page = fakePage(8)
+    systemMonitor.watch(page)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(metrics.measured).toBe(1)
+    hiddenPages.add(page.id)
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(metrics.measured).toBe(1)
+    expect(page.send).toHaveBeenCalledTimes(1)
+    hiddenPages.delete(page.id)
+    await vi.advanceTimersByTimeAsync(2_000)
+    expect(metrics.measured).toBe(2)
   })
 
   it('mit dem Ende des Fensters keine Messung mehr', async () => {

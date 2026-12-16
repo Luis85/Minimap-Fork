@@ -90,6 +90,7 @@ function wrap(window: BrowserWindow): AppWindow {
       window.setFullScreen(false)
     },
     isVisible: () => window.isVisible(),
+    isMinimized: () => window.isMinimized(),
     setBusy(busy) {
       if (busy) window.setProgressBar(2, { mode: 'indeterminate' })
       else window.setProgressBar(-1)
@@ -153,6 +154,10 @@ export function electronWindowHost({ host, packaged, log }: WindowHostOptions): 
           nodeIntegration: false,
           // Die Rechtschreibprüfung von Chromium unterstreicht Code und Befehle und lädt Wörterbücher nach.
           spellcheck: false,
+          // Verborgen (Tray, minimiert) verarbeitet xterm die Ausgabe weiter und bestätigt sie; gebremst hielte die
+          // Flusskontrolle die PTY an, und ein Agent stünde (app-rahmen/79, terminal/78). Damit bleibt die Seite für
+          // die Page Visibility API sichtbar: Was nur im sichtbaren Fenster laufen soll, fragt `windowShown`.
+          backgroundThrottling: false,
           // So kennt die Seite ihre Sprache schon beim ersten Bild.
           additionalArguments: [`${LANGUAGE_ARGUMENT}${language}`]
         }
