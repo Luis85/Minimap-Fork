@@ -159,7 +159,7 @@ Der Job „README-Screenshots“ (nur macOS außerhalb von Pull Requests) sammel
 gh run download RUN_ID --name readme-screenshots-macos --dir artifacts/e2e/readme-screenshots-macos
 ```
 
-Pakete (`pakete.yml`, Workflow „Pakete“, Ticket `release-workflow/02`) startet von Hand unter **Actions → Pakete → Run workflow** mit der Art `Test-Build`. Der Lauf baut den NSIS-Installer (Windows x64), das zip (macOS arm64) und das AppImage (Linux x64) mit der Version `<version>-ci.<Lauf>`, installiert und startet jedes Paket auf seinem Runner (Updater aus) und legt die Pakete samt `SHA256SUMS.txt` als Artefakt `minimap-<version>-<sha>` ab. Es entsteht kein Release. GitHub startet einen Workflow mit `workflow_dispatch` nur, wenn die Datei auf `main` liegt.
+Pakete (`pakete.yml`, Workflow „Pakete“, Tickets `release-workflow/02` und `06`) startet von Hand unter **Actions → Pakete → Run workflow** mit der Art `Test-Build` oder `Beta-Release`. Der Lauf baut den NSIS-Installer (Windows x64), das zip (macOS arm64) und das AppImage (Linux x64), installiert und startet jedes Paket auf seinem Runner (Updater aus) und legt die Pakete samt `SHA256SUMS.txt` als Artefakt `minimap-<version>-<sha>` ab. Der `Test-Build` hat die Version `<version>-ci.<Lauf>` und legt kein Release an. Das `Beta-Release` (nur für einen Commit in `main`) ruft vorher `checks.yml` und `electron-e2e.yml` am selben Commit auf allen drei Systemen auf, baut mit der Version `<version>-beta.<Lauf>` und legt danach einen Release-Entwurf als Pre-release mit Herkunftsbescheinigung an; Ablauf bis zum Veröffentlichen in [Beta-Release anlegen](howto/beta-release.md). GitHub startet einen Workflow mit `workflow_dispatch` nur, wenn die Datei auf `main` liegt.
 
 ### Flakes und Quarantäne
 

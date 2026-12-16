@@ -1,11 +1,14 @@
-// Die Installation des Windows-Pakets im Workflow (release-workflow/02): Eintrag in der Registry lesen, Urteile, ohne Windows.
+// Die Installation des Windows-Pakets im Workflow (release-workflow/02, 03): Eintrag in der Registry lesen, Urteile, ohne Windows.
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
   installProblems,
   minimapUninstall,
   nothingLeft,
+  nsisGuid,
   quietUninstall,
   uninstallEntries,
+  uninstallKeyProblems,
   uninstallProblems
 } from '../../../scripts/lib/win-install.mjs'
 
@@ -16,7 +19,7 @@ const output = [
   'HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Andere App',
   '    DisplayName    REG_SZ    Minimapper',
   '',
-  'HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\9e6e8a3a-0b2c-5d1e-8f3b-1a2b3c4d5e6f',
+  'HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\5e167e24-beed-4df1-9fdd-b21e08121f7b',
   '    DisplayName    REG_SZ    Minimap 0.1.0-ci.3',
   `    UninstallString    REG_SZ    "${programs}\\Uninstall Minimap.exe" /currentuser`,
   `    QuietUninstallString    REG_SZ    "${programs}\\Uninstall Minimap.exe" /currentuser /S`,
@@ -98,5 +101,39 @@ describe('uninstallProblems', () => {
       expect.stringContaining('Startmenü'),
       expect.stringContaining('Benutzerdaten')
     ])
+  })
+})
+
+describe('nsisGuid', () => {
+  it('liest die feste GUID aus electron-builder.yml', () => {
+    const builder = readFileSync(new URL('../../../electron-builder.yml', import.meta.url), 'utf8')
+    expect(nsisGuid(builder)).toEqual({ guid: '5e167e24-beed-4df1-9fdd-b21e08121f7b' })
+  })
+
+  it('meldet eine fehlende GUID und eine in geschweiften Klammern', () => {
+    expect(nsisGuid('nsis:\n  oneClick: true\n')).toEqual({ problem: expect.stringContaining('nsis.guid') })
+    expect(nsisGuid('appId: x\n')).toEqual({ problem: expect.stringContaining('nsis.guid') })
+    expect(nsisGuid('nsis:\n  guid: "{5e167e24-beed-4df1-9fdd-b21e08121f7b}"\n')).toEqual({
+      problem: expect.stringContaining('nsis.guid')
+    })
+  })
+})
+
+describe('uninstallKeyProblems', () => {
+  const guid = '5e167e24-beed-4df1-9fdd-b21e08121f7b'
+
+  it('nimmt den Eintrag unter der festen GUID an, auch in anderer Schreibweise', () => {
+    const entry = minimapUninstall(uninstallEntries(output))
+    expect(uninstallKeyProblems(entry, guid)).toEqual([])
+    expect(uninstallKeyProblems(entry, guid.toUpperCase())).toEqual([])
+  })
+
+  it('meldet einen Eintrag unter einer aus der appId abgeleiteten GUID und einen fehlenden', () => {
+    const derived = {
+      key: 'HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\9e6e8a3a-0b2c',
+      values: {}
+    }
+    expect(uninstallKeyProblems(derived, guid)).toEqual([expect.stringContaining(guid)])
+    expect(uninstallKeyProblems(undefined, guid)).toEqual([expect.stringContaining(guid)])
   })
 })

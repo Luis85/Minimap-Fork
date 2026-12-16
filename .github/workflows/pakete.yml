@@ -1,8 +1,13 @@
 name: Pakete
 
-# Baut installierbare Pakete für Windows x64, macOS arm64 und Linux x64, startet jedes
-# auf seinem Runner und legt sie samt SHA256SUMS.txt als Artefakt ab (release-workflow/02).
-# Kein Release, kein Updater. Der Release-Entwurf kommt mit release-workflow/04.
+# Baut installierbare Pakete für Windows x64, macOS arm64 und Linux x64, startet jedes auf seinem Runner und legt sie
+# samt SHA256SUMS.txt als Artefakt ab (release-workflow/02). Zwei Arten, nur von Hand (Entscheidungen 2, 3 und 19):
+# - Test-Build: Version `<package.json>-ci.<Lauf>`, nur Artefakte, kein Release.
+# - Beta-Release (release-workflow/06): Der Commit muss in main liegen. Erst laufen checks.yml und electron-e2e.yml am
+#   selben Commit (`workflow_call`, alle drei Systeme), dann die Bau-Jobs mit Version `<package.json>-beta.<Lauf>`.
+#   Erst nach allen drei Plattformen legt der Job release einen Entwurf als Pre-release mit Herkunftsbescheinigung an.
+#   Veröffentlicht wird von Hand (docs/howto/beta-release.md); den Tag legt GitHub erst dabei an.
+# Kein Updater, kein Update-Feed (`publish: null`). Volle Releases kommen mit release-workflow/04.
 on:
   workflow_dispatch:
     inputs:
@@ -13,6 +18,9 @@ on:
         default: Test-Build
         options:
           - Test-Build
+          - Beta-Release
+
+# Nur der Job release schreibt (Entscheidung 18); alle anderen lesen nur.
 
 permissions:
   contents: read
@@ -23,28 +31,61 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # Version `<version aus package.json>-ci.<Lauf>` und kurze Commit-ID für alle Pakete.
+  # Art des Laufs (ohne Eingabe Test-Build), Version, kurze Commit-ID und Titel des Releases für alle Jobs.
+  # Bei einer Beta dazu: Der Commit liegt in main (Entscheidung 12).
   version:
     name: Version
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
+      kind: ${{ steps.v.outputs.kind }}
       version: ${{ steps.v.outputs.version }}
       sha: ${{ steps.v.outputs.sha }}
+      title: ${{ steps.v.outputs.title }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+          # Mit der ganzen Geschichte samt origin/main, für die Prüfung unten.
+          fetch-depth: 0
       - id: v
         shell: bash
         env:
           RUN_NUMBER: ${{ github.run_number }}
           COMMIT: ${{ github.sha }}
-        run: node scripts/package/ci-version.mjs "$RUN_NUMBER" "$COMMIT" >> "$GITHUB_OUTPUT"
+          ART: ${{ inputs.art }}
+        run: node scripts/package/ci-version.mjs "$RUN_NUMBER" "$COMMIT" "$ART" >> "$GITHUB_OUTPUT"
+      - name: Prüfe, dass der Commit in main liegt
+        if: steps.v.outputs.kind == 'beta'
+        shell: bash
+        env:
+          COMMIT: ${{ github.sha }}
+        run: |
+          if ! git merge-base --is-ancestor "$COMMIT" origin/main; then
+            echo "::error::Eine Beta entsteht nur aus einem Commit in main; $COMMIT liegt nicht in origin/main."
+            exit 1
+          fi
+
+  # Nur bei einer Beta: die Prüfungen von Pull Requests und die E2E aller Systeme am selben Commit (Entscheidung 23).
+  pruefungen:
+    name: Prüfungen
+    needs: version
+    if: needs.version.outputs.kind == 'beta'
+    uses: ./.github/workflows/checks.yml
+
+  e2e:
+    name: Electron E2E
+    needs: version
+    if: needs.version.outputs.kind == 'beta'
+    uses: ./.github/workflows/electron-e2e.yml
 
   windows:
     name: Paket für Windows x64
-    needs: version
+    needs: [version, pruefungen, e2e]
+    # Test-Build: Prüfungen und E2E sind übersprungen, gebaut wird trotzdem. Beta: nur nach beiden grün.
+    if: >-
+      !cancelled() && needs.version.result == 'success' &&
+      (needs.version.outputs.kind == 'ci' || (needs.pruefungen.result == 'success' && needs.e2e.result == 'success'))
     runs-on: windows-2025
     timeout-minutes: 30
     steps:
@@ -74,7 +115,11 @@ jobs:
 
   macos:
     name: Paket für macOS arm64
-    needs: version
+    needs: [version, pruefungen, e2e]
+    # Test-Build: Prüfungen und E2E sind übersprungen, gebaut wird trotzdem. Beta: nur nach beiden grün.
+    if: >-
+      !cancelled() && needs.version.result == 'success' &&
+      (needs.version.outputs.kind == 'ci' || (needs.pruefungen.result == 'success' && needs.e2e.result == 'success'))
     runs-on: macos-15
     timeout-minutes: 35
     steps:
@@ -102,7 +147,11 @@ jobs:
 
   linux:
     name: Paket für Linux x64
-    needs: version
+    needs: [version, pruefungen, e2e]
+    # Test-Build: Prüfungen und E2E sind übersprungen, gebaut wird trotzdem. Beta: nur nach beiden grün.
+    if: >-
+      !cancelled() && needs.version.result == 'success' &&
+      (needs.version.outputs.kind == 'ci' || (needs.pruefungen.result == 'success' && needs.e2e.result == 'success'))
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -138,9 +187,13 @@ jobs:
           if-no-files-found: error
 
   # Sammelt die Pakete der drei Systeme, schreibt SHA256SUMS.txt und legt alles als ein Artefakt ab.
+  # Ein übersprungener Job weiter vorn (Prüfungen beim Test-Build) überspränge ohne eigene Bedingung auch diesen.
   sammeln:
     name: Pakete sammeln
     needs: [version, windows, macos, linux]
+    if: >-
+      !cancelled() && needs.windows.result == 'success' && needs.macos.result == 'success' &&
+      needs.linux.result == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -161,3 +214,57 @@ jobs:
           name: minimap-${{ needs.version.outputs.version }}-${{ needs.version.outputs.sha }}
           path: artifacts/alle/*
           if-no-files-found: error
+
+  # Nur bei einer Beta und nur nach allen drei Plattformen (Entscheidung 14): Herkunftsbescheinigung über alle Pakete,
+  # dann ein Release-Entwurf als Pre-release mit allen Dateien. Der Tag `v<Version>` entsteht erst beim Veröffentlichen.
+  # Der einzige Job mit Schreibrechten (Entscheidung 18). Werte stehen in `env`, nie als Ausdruck in `run`.
+  release:
+    name: Beta-Release-Entwurf
+    needs: [version, sammeln]
+    if: ${{ !cancelled() && needs.version.outputs.kind == 'beta' && needs.sammeln.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      attestations: write
+      id-token: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      VERSION: ${{ needs.version.outputs.version }}
+      COMMIT: ${{ github.sha }}
+      TITLE: ${{ needs.version.outputs.title }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: minimap-${{ needs.version.outputs.version }}-${{ needs.version.outputs.sha }}
+          path: artifacts/release
+      # Auch ein Entwurf belegt den Namen des Tags; ein zweiter Versuch desselben Laufs bricht hier ab.
+      - name: Prüfe, dass es Tag und Release noch nicht gibt
+        shell: bash
+        run: |
+          if gh api "repos/$REPO/git/ref/tags/v$VERSION" --silent 2>/dev/null; then
+            echo "::error::Den Tag v$VERSION gibt es schon."
+            exit 1
+          fi
+          if gh release list --repo "$REPO" --limit 1000 --json tagName --jq '.[].tagName' | grep -Fxq "v$VERSION"; then
+            echo "::error::Ein Release mit dem Tag v$VERSION gibt es schon, vielleicht als Entwurf."
+            exit 1
+          fi
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: artifacts/release/Minimap-*
+      - name: Schreibe den Text des Releases
+        shell: bash
+        run: node scripts/package/release-notes.mjs "$VERSION" "$COMMIT" "$REPO" > "$RUNNER_TEMP/notes.md"
+      - name: Lege den Entwurf an
+        shell: bash
+        run: >-
+          gh release create "v$VERSION" artifacts/release/* --repo "$REPO" --draft --prerelease --target "$COMMIT"
+          --title "$TITLE" --notes-file "$RUNNER_TEMP/notes.md"
