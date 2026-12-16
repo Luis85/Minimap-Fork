@@ -4,11 +4,18 @@ import type { MarkdownBlock } from './markdown-blocks'
  * Zeilennummern und der Auftrag an den Arbeits-Thread. Reine Entscheidungen
  * ohne Oberfläche.
  */
-import { PREVIEW_HTML_BYTES, type FilePreview } from '../../../shared/explorer'
+import { entryName, PREVIEW_HTML_BYTES, type FilePreview } from '../../../shared/explorer'
 import type { Language } from '../../../shared/i18n'
 import type { CanvasMode } from '../canvas/notice'
+import { visibleName } from '../terminal/mention'
 import { lineCount } from './line-count'
 import type { RenderJob } from './render-job'
+
+/** Die Namen einer Datei in der Vorschau: ihr Name und, für die Anzeige, Name und Pfad mit „�“ für unsichere Zeichen. */
+export function previewNames(path: string): { name: string; label: string; pathLabel: string } {
+  const name = entryName(path)
+  return { name, label: visibleName(name), pathLabel: visibleName(path) }
+}
 
 /** `1048576` Byte als „1 MB“. */
 export const megabytes = (bytes: number): string => `${bytes / (1024 * 1024)} MB`

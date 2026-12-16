@@ -1,12 +1,10 @@
 <script setup lang="ts">
-import { defineAsyncComponent, useTemplateRef } from 'vue'
-import { entryName } from '../../../../shared/explorer'
+import { defineAsyncComponent, onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
 import type { PaneId } from '../../../../shared/pane'
 import { previewSlots } from '../../frame/pane-slots'
 import { useSettingsStore } from '../../stores/settings'
 import { useMessages } from '../../composables/use-i18n'
-import { visibleName } from '../../terminal/mention'
-import { isMarkdownName, savesOnRequest } from '../../preview/file-view'
+import { isMarkdownName, previewNames, savesOnRequest } from '../../preview/file-view'
 import ContextMenu from '../ui/ContextMenu.vue'
 import { useExternalChanges } from '../../composables/use-markdown-changes'
 import { useFileViews } from '../../composables/use-file-views'
@@ -60,9 +58,7 @@ const emit = defineEmits<{ back: []; close: [] }>()
 const t = useMessages()
 const settings = useSettingsStore()
 const mainView = useViewStore()
-const name = entryName(props.path)
-const label = visibleName(name)
-const pathLabel = visibleName(props.path)
+const { name, label, pathLabel } = previewNames(props.path)
 /** Das Öffnen im Standardprogramm: läuft es noch, und warum es nicht ging. */
 const { opening, failure: openFailure, label: openLabel, open: openExternally } = useExternalOpen()
 const content = useTemplateRef('content')
@@ -134,6 +130,8 @@ const { leave, keydown } = useViewLeave(
 )
 const backup = isMarkdown ? useMarkdownDraft(props.path, session, preview) : undefined
 useWindowKey(keydown)
+onMounted(feed.start)
+onBeforeUnmount(feed.stop)
 </script>
 
 <template>
