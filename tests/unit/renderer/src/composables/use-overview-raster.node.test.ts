@@ -3,7 +3,12 @@ import { reactive, ref } from 'vue'
 import { session } from '@tests/unit/builders'
 import type { Session } from '@src/shared/session'
 import { useOverviewRaster } from '@src/renderer/src/composables/use-overview-raster'
-import { matchesSession, matchesShell, type Selection } from '@src/renderer/src/sessions/session-identity'
+import {
+  matchesSession,
+  matchesShell,
+  type Grouping,
+  type Selection
+} from '@src/renderer/src/sessions/session-identity'
 import type { ShellEntry } from '@src/renderer/src/stores/shells'
 
 const shell = (id: string, folder: string): ShellEntry => ({ id, state: 'open', connected: true, folder })
@@ -13,7 +18,7 @@ function setup(inRaster: Session[]) {
   const table = ref(false)
   const selection = ref<Selection>({})
   const filters = reactive({
-    group: 'default' as const,
+    group: 'default' as Grouping,
     selection,
     active: false,
     acceptsIdentity: (one: Parameters<typeof matchesSession>[0]) =>
@@ -82,6 +87,19 @@ describe('useOverviewRaster: was das Raster der Übersicht zeigt (technik/248)',
       'karte',
       'running'
     ])
+  })
+
+  it('in der Ansicht eines Worktrees gilt die Gruppierung nicht: „braucht dich“ bleibt vorn (worktree-management/29)', () => {
+    const byKind = [
+      session({ id: 'n', status: 'needs-you', kind: 'terminal', worktree: '/umgebung/wt' }),
+      session({ id: 'r', status: 'running', kind: 'native', worktree: '/umgebung/wt' })
+    ]
+    const { raster, worktree, filters } = setup(byKind)
+    filters.group = 'kind'
+    const order = () => raster.tiles.value.map(({ session }) => session.status)
+    expect(order()).toEqual(['running', 'needs-you'])
+    worktree.value = { path: '/umgebung/wt' }
+    expect(order()).toEqual(['needs-you', 'running'])
   })
 
   it('die Zeile der Filter steht in der Ansicht eines Worktrees nur mit gesetztem Filter, die Zähler gelten dem ganzen Raster', () => {
