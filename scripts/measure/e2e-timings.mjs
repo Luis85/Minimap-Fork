@@ -7,7 +7,7 @@
 // tests/e2e/parallel.mjs die Teile bildet; Dateien ohne neue Messung behalten ihre Zeit.
 import { readdir, readFile, stat, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
-import { SPEC_SUFFIX } from '../lib/e2e-plan.mjs'
+import { stageSpecs } from '../lib/e2e-plan.mjs'
 import { fileTimings, parseTimings, slowestTests, specTimings } from '../lib/e2e-timings.mjs'
 
 const args = process.argv.slice(2)
@@ -51,8 +51,7 @@ async function writeTimings() {
     (text) => parseTimings(JSON.parse(text)),
     () => ({})
   )
-  const specs = (await readdir(join(e2e, 'fake'))).filter((name) => name.endsWith(SPEC_SUFFIX))
-  const timings = specTimings(parsed, known, specs)
+  const timings = specTimings(parsed, known, stageSpecs(e2e))
   await writeFile(target, `${JSON.stringify(timings, null, 2)}\n`)
   console.log(`\n${Object.keys(timings).length} Zeiten in ${target} (aus ${fake.join(', ')}).`)
 }

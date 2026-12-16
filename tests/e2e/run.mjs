@@ -1,6 +1,5 @@
 import { execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { readdirSync } from 'node:fs'
 import { access, copyFile, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { delimiter, join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
@@ -8,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { installFakeClaude } from '../fake-claude/install.mjs'
 import { seedFixtures } from './fixtures/fixtures.mjs'
 import { emptyLoginHome } from '../../scripts/lib/login-home.mjs'
-import { KERN, SPEC_SUFFIX, e2eFiles, fileFilters, reportName, timedShard } from '../../scripts/lib/e2e-plan.mjs'
+import { KERN, e2eFiles, fileFilters, reportName, stageSpecs, timedShard } from '../../scripts/lib/e2e-plan.mjs'
 import { affectedSpecs } from '../../scripts/lib/e2e-affected.mjs'
 import { timedSpecs } from './timed-specs.mjs'
 
@@ -73,7 +72,7 @@ function affectedFilters(argv) {
   const arg = argv.find((entry) => entry === '--affected' || entry.startsWith('--affected='))
   if (arg === undefined) return undefined
   const ref = arg.slice('--affected='.length) || 'main'
-  const specs = readdirSync(join(import.meta.dirname, 'fake')).filter((name) => name.endsWith(SPEC_SUFFIX))
+  const specs = stageSpecs(import.meta.dirname)
   const changed = changedPaths(ref)
   const selection = changed
     ? affectedSpecs(changed, specs)
@@ -91,7 +90,7 @@ function affectedFilters(argv) {
   return { filters: fileFilters(names) }
 }
 
-// `--files=07,22b` (Anfänge der Dateinamen, oder ganze Namen), `--kern` oder `--affected`: nur
+// `--files=07,raster` (Anfänge der Job-Ordner und Eigenschaften, oder Pfade ab tests/e2e/), `--kern` oder `--affected`: nur
 // diese Dateien der ersten Stufe, für die schnelle Rückmeldung beim Arbeiten
 // (scripts/lib/e2e-plan.mjs). Ohne `--stage` nur die erste Stufe.
 const affected = affectedFilters(process.argv)
@@ -168,19 +167,22 @@ if (process.platform === 'linux') {
 
 /**
  * Mindestzahl bestandener Fälle je Stufe: Ein Lauf, der kaum etwas findet (falscher Filter, Specs
- * verschoben), gilt nicht als Erfolg. Bewusst unter dem Ist (Fake ~250, Real 31, davon drei nur
- * unter Windows), damit einzelne Fälle dazukommen oder wegfallen dürfen.
+ * verschoben), gilt nicht als Erfolg. Bewusst unter dem Ist, damit einzelne Fälle dazukommen oder
+ * wegfallen dürfen: Fake 90 % der Journeys und Eigenschaften, abgerundet (technik/224: 149 Fälle, davon
+ * 134), als Puffer für plattformabhängig übersprungene Fälle (vier nur unter Windows, einer nur unter
+ * Linux) und ungleiche Teile; Real ~80 % von 31 Fällen, davon drei nur unter Windows.
  */
-const minimumPassed = { fake: 80, real: 25, sprache: 1, englisch: 1 }
+const minimumPassed = { fake: 134, real: 25, sprache: 1, englisch: 1 }
 /**
  * Mit MINIMAP_E2E_GREP oder einer Auswahl von Dateien läuft absichtlich nur ein Teil; dann genügt ein bestandener
- * Fall. Ein Teil von `--shard` trägt seinen Anteil an der Mindestzahl, auch nach Zeit (am 15. Dezember 2026 hatten
- * die drei Teile 100, 83 und 66 Fälle bei 26 verlangten).
+ * Fall. Ein Teil von `--shard` trägt seinen Anteil an der Mindestzahl. Teile nach Zeit sind nach Fällen ungleich
+ * (nach technik/224 unter Windows 37 Fälle in Teil 1 bei 44 als gleichem Anteil): Sie tragen die Hälfte ihres
+ * Anteils, genug gegen einen leeren oder falsch gefilterten Teil.
  */
 const minimumFor = (stage) =>
   process.env.MINIMAP_E2E_GREP || (files && !timedFiles)
     ? 1
-    : Math.max(1, Math.floor((minimumPassed[stage] ?? 1) / shardCount))
+    : Math.max(1, Math.floor((minimumPassed[stage] ?? 1) / shardCount / (timedFiles ? 2 : 1)))
 
 /** Startet Playwright für eine Stufe in einem eigenen, temporären Testprofil. */
 async function runStage(stage, prepare) {
