@@ -15,7 +15,9 @@ async function findings(filePath: string, script: string): Promise<string[]> {
     ? `<script setup lang="ts">\n${script}\n</script>\n<template><span /></template>\n`
     : `${script}\n`
   const [result] = await eslint.lintText(code, { filePath })
-  return (result?.messages ?? []).flatMap((message) => (rules.includes(message.ruleId ?? '') ? [message.ruleId] : []))
+  return (result?.messages ?? []).flatMap((message) =>
+    message.ruleId !== null && rules.includes(message.ruleId) ? [message.ruleId] : []
+  )
 }
 
 const decision =
