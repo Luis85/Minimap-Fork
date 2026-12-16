@@ -106,7 +106,7 @@ async function extrasClear(
       (row) => row.path === file.path && row.source === 'committed' && row.decision === 'accept'
     )
     if (!saved) return false
-    const patch = await sources.trees.diff(environment, { path: worktree, file: file.path, source: 'committed' })
+    const patch = await sources.trees.reviewDiff(environment, { path: worktree, file: file.path, source: 'committed' })
     if ('reason' in patch || saved.stamp !== patch.stamp) return false
   }
   return true

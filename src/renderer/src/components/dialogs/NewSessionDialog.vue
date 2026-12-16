@@ -1,18 +1,11 @@
 <script setup lang="ts">
-import { computed, reactive, ref, useTemplateRef, watch } from 'vue'
-import { supportsStudioStart } from '../../../../shared/studio/session-target'
-import { acceptsTemplate, templateProfile } from '../../../../shared/workflow/template-agent'
+import { computed, reactive, ref, useTemplateRef } from 'vue'
 import type { NewSessionRequest } from '../../../../shared/new-session'
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
 import { useTerminalDraft } from '../../composables/use-terminal-draft'
-import {
-  emptyNewSessionInput,
-  isStartBlocked,
-  isStartShortcut,
-  startRequest,
-  ticketLinkFor
-} from '../../sessions/new-session-form'
+import { emptyNewSessionInput } from '../../sessions/new-session-form'
+import { useNewSessionStart } from '../../composables/use-new-session-start'
 import { shortcutsFor } from '../../menus/shortcuts'
 import AppIcon from '../ui/AppIcon.vue'
 import ErrorDetails from '../ui/ErrorDetails.vue'
@@ -24,7 +17,7 @@ import { useNewSessionStore } from '../../stores/new-session'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
 import { anyLinkable } from '../../workflow/link-ticket'
 import { useProviderSettingsStore } from '../../stores/provider-settings'
-import { useDialogDirectStart } from '../../composables/use-direct-start'
+import { useDirectStart } from '../../composables/use-direct-start'
 import { useSessionTarget } from '../../composables/use-session-target'
 import { useSidebarActions } from '../../composables/use-sidebar-actions'
 import NativeNewWorktree from './NativeNewWorktree.vue'
@@ -50,7 +43,7 @@ const { kind, key, choices, selected, loaded, native, direct, status, available,
 )
 const providers = useProviderSettingsStore()
 const sidebar = useSidebarActions()
-const { directPending, directFailed, startDirect } = useDialogDirectStart(() => emit('cancel'))
+const launchDirect = useDirectStart()
 const agent = useTemplateRef('agent')
 const folderSearch = useTemplateRef('folderSearch')
 const linkSearch = useTemplateRef('linkSearch')
@@ -84,23 +77,15 @@ const shortcut = shortcutsFor(api.host)
 const t = useMessages()
 // Worktree, Basis und der Absatz für den Agenten (worktree-management/04, 05, 07).
 const background = computed(() => !native.value && !direct.value)
-const { worktreeChoice, worktreeBase, worktreeInfo, requestedWorktree } = useNewSessionWorktree(
-  props.preset,
-  input,
-  computed(() => !background.value)
-)
+const { worktreeChoice, worktreeBase, worktreeInfo, requestedWorktree, chatFolder, canCreate, chooseWorktree } =
+  useNewSessionWorktree(
+    props.preset,
+    input,
+    computed(() => !background.value)
+  )
 const directLink = computed(() => !!(props.preset?.ticket || worktreeChoice.value !== NO_WORKTREE || link.value))
-const chatFolder = computed(() => (worktreeChoice.value === NO_WORKTREE ? undefined : worktreeChoice.value))
-const preparing = ref(false)
-const created = ref(false)
-const canCreate = computed(() => !!worktreeInfo.value?.names && !!worktreeInfo.value?.base && !created.value)
-function chooseWorktree(path: string) {
-  // Die Wahl baut das Kind ab, bevor sein finally den Vorbereitungszustand zurückmelden kann.
-  preparing.value = false
-  worktreeChoice.value = path
-  created.value = true
-}
-const chatBlocked = computed(() => native.value && worktreeChoice.value === NEW_WORKTREE)
+const pending = ref(false)
+const preparing = computed(() => pending.value || securing.value)
 const requirement = props.preset?.agent
 const ticket = props.preset?.ticket
 const moveTitle = ticket?.moveTo?.title
@@ -110,125 +95,68 @@ const subtitle = computed(() =>
 const rows = props.preset ? 9 : 4
 const locked = computed(() => !!agent.value?.locked || directPending.value || preparing.value)
 const busy = computed(() => !loaded.value || locked.value)
+const startHint = computed(() => (native.value || direct.value ? undefined : providerStartHint.value))
 const invalidTerminal = computed(() => background.value && invalidChoice.value)
-const provisionTarget = computed(() =>
-  chatBlocked.value && available.value && !incompatible.value ? selected.value : undefined
-)
-const chat = computed(() =>
-  native.value && !chatBlocked.value && available.value && !incompatible.value ? selected.value : undefined
-)
-const confirmLabel = computed(() => {
-  if (!requirement) return ''
-  const labels = t.value.providerSettings
-  if (!native.value) return labels.confirmTerminal
-  return templateProfile(requirement) === 'approval' ? labels.confirmCoding : labels.confirmRead
-})
-const confirmed = ref(false)
-watch(
-  [kind, () => input.providerId, () => input.mode, () => input.permissionMode, () => agent.value?.profile],
-  () => (confirmed.value = false)
-)
-const studioBlocked = computed(
-  () => !!props.preset?.prototype && !!selected.value && !supportsStudioStart(selected.value)
-)
-const incompatible = computed(() => studioBlocked.value || templateIncompatible.value)
-const templateIncompatible = computed(() => {
-  if (!requirement || !selected.value) return false
-  if (!acceptsTemplate(requirement, selected.value)) return true
-  if (requirement.mode !== 'configured' || native.value) return false
-  return direct.value || input.model !== requirement.model || (input.effort || null) !== requirement.effort
-})
-const startBlocked = computed(() =>
-  isStartBlocked({
-    incompatible: incompatible.value,
-    unconfirmed: !!requirement && !confirmed.value,
-    mode: native.value ? 'native' : direct.value ? 'direct' : 'terminal',
-    available: available.value,
-    nativeBlocked: chatBlocked.value || !agent.value?.canStart,
-    directBlocked: directPending.value || directLink.value,
-    providerId: input.providerId,
-    terminalBlocked: !ready.value || selectedProviderBlocked.value || invalidChoice.value
-  })
+const {
+  confirmed,
+  confirmLabel,
+  templateIncompatible,
+  provisionTarget,
+  chat,
+  targetStatus,
+  securing,
+  assignmentFailed,
+  startBlocked,
+  directPending,
+  directFailed,
+  submit,
+  keydown
+} = useNewSessionStart(
+  {
+    preset: props.preset,
+    input,
+    kind,
+    native,
+    direct,
+    available,
+    selected,
+    status,
+    startHint,
+    ready,
+    selectedProviderBlocked,
+    invalidChoice,
+    directLink,
+    chatBlocked: () => native.value && worktreeChoice.value === NEW_WORKTREE,
+    moveTicket,
+    link,
+    requestedWorktree,
+    modifier: shortcut.modifier,
+    agent: () => agent.value ?? undefined,
+    settleFolder: () => folderSearch.value?.settle(),
+    settleLink: () => linkSearch.value?.settle()
+  },
+  {
+    beginAssignment: (path) => board.beginAssignment(path),
+    launchDirect,
+    remember: (target) => void providers.remember(target),
+    showAgent: (session, ticket) => useNewSessionStore().showAgent(session, ticket),
+    start: (request, ticket) => emit('start', request, ticket),
+    close: () => emit('cancel')
+  }
 )
 
-// Auch wenn nach dem Start erst die Übersicht erneut geladen werden muss, gilt die ursprüngliche Zuordnung.
-let agentTicket: SessionLink | undefined
-async function startAgent() {
-  if (preparing.value || !agent.value || !agent.value.canStart || linkSearch.value?.settle() === false) return
-  if (!agent.value.accepted) agentTicket = ticketLinkFor(props.preset, moveTicket.value, link.value)
-  if (!agent.value.accepted && agentTicket && 'path' in agentTicket) {
-    assignmentFailed.value = false
-    const current = agent.value
-    preparing.value = true
-    const secured = await board.beginAssignment(agentTicket.path)
-    preparing.value = false
-    if (!secured) {
-      assignmentFailed.value = true
-      return
-    }
-    if (agent.value !== current) return
-  }
-  const started = await agent.value.start(input.name, input.prompt)
-  if (started && agent.value && selected.value) {
-    void providers.remember(selected.value)
-    useNewSessionStore().showAgent(started, agentTicket)
-  }
-}
 /** Das Zahnrad bei der Session-Art: schließt wie Abbrechen und springt zur Gruppe Anbieter (Entscheidung 28). */
 function openProviderSettings() {
   emit('cancel')
   void sidebar.settings('providers')
 }
 
-function submit(): void {
-  if (startBlocked.value) return
-  if (direct.value) {
-    const target = selected.value
-    if (target && folderSearch.value?.settle()) void startDirect(target, input)
-    return
-  }
-  if (native.value) return void startAgent()
-  if (
-    !ready.value ||
-    selectedProviderBlocked.value ||
-    !folderSearch.value?.settle() ||
-    linkSearch.value?.settle() === false
-  ) {
-    return
-  }
-  const worktree = requestedWorktree()
-  emit(
-    'start',
-    { ...startRequest(input), ...(worktree && { worktree }) },
-    ticketLinkFor(props.preset, moveTicket.value, link.value)
-  )
-}
-
 const terminalFailure = computed(() => (native.value || direct.value ? undefined : failure.value))
 const showReset = computed(() => !native.value && !direct.value && changed.value)
-const startHint = computed(() => (native.value || direct.value ? undefined : providerStartHint.value))
 const startLabel = computed(() => {
   const labels = t.value.sessionDialogs.newSession
   return agent.value?.accepted ? labels.native.openSession : labels.start
 })
-
-const assignmentFailed = ref(false)
-const targetStatus = computed(() =>
-  assignmentFailed.value
-    ? t.value.workflow.board.assignmentFailed
-    : studioBlocked.value
-      ? t.value.studio.reasons['unsupported-session']
-      : startHint.value
-        ? startHint.value + ' · ' + t.value.sessionDialogs.newSession.native.alternative
-        : status.value
-)
-
-function keydown(event: KeyboardEvent): void {
-  const { matches, start } = isStartShortcut(event, shortcut.modifier)
-  if (!matches) return
-  event.preventDefault()
-  if (start) submit()
-}
 </script>
 
 <template>
@@ -282,7 +210,7 @@ function keydown(event: KeyboardEvent): void {
         :selected="selected"
         :disabled="busy"
         :key-of="key"
-        :status="targetStatus"
+        :status="assignmentFailed ? t.workflow.board.assignmentFailed : targetStatus"
         @settings="openProviderSettings"
       />
       <KeepAlive>
@@ -303,7 +231,7 @@ function keydown(event: KeyboardEvent): void {
         :info="worktreeInfo"
         :request="requestedWorktree()"
         v-model:base="worktreeBase"
-        v-model:pending="preparing"
+        v-model:pending="pending"
         @use="chooseWorktree"
         @back="worktreeChoice = NO_WORKTREE"
       />

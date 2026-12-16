@@ -6,7 +6,7 @@ import type { GitCli, GitRun } from '../../src/main/ports/git-cli'
 import { WRITE_COMMANDS } from './git-write'
 
 /** Die Befehle für Worktrees; jeder Aufruf landet mit seinen Argumenten in `calls`. */
-type WorktreeCommand = Exclude<keyof GitCli, 'version' | 'status'>
+type WorktreeCommand = Exclude<keyof GitCli, 'version' | 'status' | 'guarded' | 'effectiveRoot'>
 
 type Answer<Args extends unknown[]> = GitRun | ((...args: Args) => GitRun)
 
@@ -32,6 +32,15 @@ const WORKTREE_COMMANDS = Object.keys({
   headEntry: true,
   readBlob: true,
   currentBranch: true,
+  pushRemotes: true,
+  pushConfig: true,
+  containsCommit: true,
+  pushTargets: true,
+  pushUrls: true,
+  panelCommitInfo: true,
+  panelCommitDelta: true,
+  publishedRefs: true,
+  setTracking: true,
   listBranches: true,
   addWorktree: true,
   listWorktrees: true,
@@ -42,6 +51,7 @@ const WORKTREE_COMMANDS = Object.keys({
   branchPatch: true,
   openPatch: true,
   changedFiles: true,
+  fileDiff: true,
   isMerged: true,
   sameContent: true,
   unlockWorktree: true,
@@ -86,6 +96,7 @@ export function fakeGitCli(
     statusCalls,
     calls,
     version: async () => answers.version ?? missing,
+    effectiveRoot: async (folder) => gitOutput(folder + '\n'),
     async status(folder) {
       statusCalls.push(folder)
       const answer = answers.status ?? missing

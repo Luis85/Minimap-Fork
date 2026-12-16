@@ -121,7 +121,7 @@ it('trennt bestätigte Kriterien von der Dateiannahme und öffnet die zuletzt ge
     accepted: [file],
     position: { ...file, scroll: 0, fileMode: false, query: '', filter: 'all', group: 'file' }
   }))
-  api.answer(git.worktreeDiff, () => ({ stamp: file.stamp, hunks: [], binary: false }))
+  api.answer(git.reviewDiff, () => ({ stamp: file.stamp, hunks: [], binary: false }))
   api.answer(git.worktreeText, () => ({ text: 'A' }))
   api.answer(git.saveFileReview, () => true)
   const verified = { label: 'Geprüft', checked: true }
@@ -307,7 +307,7 @@ it('prüft veraltete Zeilen beim direkten Einstieg in den Notizreiter', async ()
     fileCount: 1,
     uncommitted: []
   }))
-  api.answer(git.worktreeDiff, () => ({ binary: false, hunks: [] }))
+  api.answer(git.reviewDiff, () => ({ binary: false, hunks: [] }))
   const { wrapper } = mountWithApp(ReviewPage, { api })
   close = () => wrapper.unmount()
   openBoard({ tickets: [item] })

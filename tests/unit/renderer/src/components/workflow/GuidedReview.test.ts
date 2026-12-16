@@ -51,8 +51,8 @@ async function show(n = 1, available = true, opaque = false) {
     fileCount: 1,
     uncommitted: opaque ? [{ path: 'a.ts', change: 'modified', staging: 'unstaged', from: null }] : []
   }))
-  api.answer(git.worktreeDiff, () => ({ stamp: head.padEnd(64, 'a'), hunks: [], binary: false }))
-  if (opaque) api.answer(git.worktreeDiff, () => ({ reason: 'binary' }))
+  api.answer(git.reviewDiff, () => ({ stamp: head.padEnd(64, 'a'), hunks: [], binary: false }))
+  if (opaque) api.answer(git.reviewDiff, () => ({ reason: 'binary' }))
   api.answer(git.worktreeText, () => ({ text: 'x' }))
   api.answer(git.fileReview, () => null)
   api.answer(git.saveFileReview, () => true)

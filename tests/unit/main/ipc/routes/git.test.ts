@@ -31,8 +31,11 @@ const worktrees = {
   show: vi.fn(),
   rootsOf: () => ['/repo.worktrees/a'],
   reviewText: async () => ({ text: 'x' }),
-  diff: vi.fn(async () => ({ binary: false, hunks: [] })),
+  reviewDiff: vi.fn(async () => ({ binary: false, hunks: [] })),
   details: vi.fn(async () => ({ ok: false as const, reason: 'git' as const })),
+  announceNextLook: vi.fn(),
+  commitContent: async () => ({ ok: false as const, reason: 'git' as const }),
+  diff: async () => ({ ok: false as const, reason: 'git' as const }),
   fileIn: knownFile,
   fileForPreview: knownFile,
   cleanUpPreview: vi.fn(async () => ({ ok: false as const, reason: 'unknown' as const })),
@@ -175,11 +178,11 @@ describe('Ansicht eines Worktrees (worktree-management/16)', () => {
   it('liefert den Prüfdiff nur in der Umgebung des Fensters', async () => {
     page = pageWith(19)
     const input = { path: '/repo.worktrees/a', file: 'f', source: 'open' as const }
-    expect(await route().call(git.worktreeDiff, input, page)).toEqual({ binary: false, hunks: [] })
+    expect(await route().call(git.reviewDiff, input, page)).toEqual({ binary: false, hunks: [] })
     expect(await route().call(git.worktreeText, input, page)).toEqual({ text: 'x' })
-    expect(worktrees.diff).toHaveBeenCalledWith('/repo', input)
+    expect(worktrees.reviewDiff).toHaveBeenCalledWith('/repo', input)
     const none = routeHarness<Page>((router) => routeWith(router, fakeGitCli(), { environmentOf: () => null }))
-    expect(await none.call(git.worktreeDiff, input, page)).toEqual({ reason: 'unknown-worktree' })
+    expect(await none.call(git.reviewDiff, input, page)).toEqual({ reason: 'unknown-worktree' })
   })
 
   it('worktreeDetails fragt für die Umgebung des Fensters, auch den Hauptordner', async () => {

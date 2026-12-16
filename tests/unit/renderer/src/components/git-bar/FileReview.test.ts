@@ -33,7 +33,7 @@ function setup() {
     fileCount: 3,
     uncommitted: []
   }))
-  api.answer(git.worktreeDiff, () => ({
+  api.answer(git.reviewDiff, () => ({
     ...diffLinesOf('@@ -1 +1 @@\n-x\n+' + version + '\n'),
     stamp: version.repeat(64)
   }))

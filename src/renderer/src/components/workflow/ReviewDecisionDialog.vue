@@ -7,7 +7,7 @@ import ReviewDecisionStand from './ReviewDecisionStand.vue'
 import { useReviewActionsStore } from '../../stores/review-actions'
 import type { ReviewContext } from '../../composables/use-review-actions'
 import { acceptanceWarnings, reviewStand } from '../../workflow/review-actions'
-import { useReviewHandoff } from '../../composables/use-review-handoff'
+import { useTicketHandoff } from '../../composables/use-ticket-handoff'
 import ReviewHandoff from './ReviewHandoff.vue'
 import WorkflowDialog from './WorkflowDialog.vue'
 const props = defineProps<{
@@ -61,7 +61,7 @@ function selected({ changes }: ReviewContext) {
 }
 const review = shallowRef(selected(props.context))
 const options = computed(() => props.context.notes.notes.filter((note) => note.status !== 'done'))
-const handoff = useReviewHandoff(ticket.value.path, () => options.value, returning)
+const handoff = useTicketHandoff(ticket.value.path, () => options.value, returning)
 const task = computed({
   get: () => handoff.task,
   set: (text: string) => {

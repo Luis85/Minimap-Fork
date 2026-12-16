@@ -27,7 +27,7 @@ export function useGuidedReview({ ticket, original, changes, extras, notes }: In
   const busy = ref(false)
   const failed = ref(false)
   const file = ref<Pick<ReviewFile, 'path' | 'source'>>()
-  const head = computed(() => (changes.details?.uncommitted?.length === 0 ? changes.details.head : null))
+  const head = computed(() => (changes.details?.uncommitted?.length === 0 ? (changes.details.head ?? null) : null))
   // Ohne lesbaren Patch darf eine neue Lesung keine älteren Belege übernehmen.
   const revision = computed(() => (changes.partial ? 'unknown:' + crypto.randomUUID() : changes.fingerprint))
   const points = computed(() =>

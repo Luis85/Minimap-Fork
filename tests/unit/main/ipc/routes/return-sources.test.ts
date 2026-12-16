@@ -27,7 +27,7 @@ function setup() {
     viewsOf: () => [
       { path: '/tree', owner: { kind: 'none' as const }, since: 1, base: 'main', branch: 'new', state: null }
     ],
-    diff: vi.fn(async () => ({
+    reviewDiff: vi.fn(async () => ({
       binary: false,
       hunks: [{ header: '@@', lines: [{ kind: 'added' as const, text: 'neu', old: null, new: 1 }] }]
     })),
@@ -50,7 +50,7 @@ it('ersetzt einen verschwundenen oder fremden Worktree nie durch eine andere Kop
   expect(trees.details).not.toHaveBeenCalled()
   const gone = { ...trees, details: async () => ({ ok: false as const, reason: 'unknown' as const }) }
   expect(await captureCode(root, item, choice, gone, [], data)).toBeNull()
-  expect(trees.diff).not.toHaveBeenCalled()
+  expect(trees.reviewDiff).not.toHaveBeenCalled()
 })
 it('kennzeichnet eine nicht mehr vollständig lesbare neue Datei als fehlend', async () => {
   const trees = { ...setup(), reviewText: async () => ({ reason: 'unreadable' as const }) }
@@ -68,7 +68,7 @@ it('vergleicht Commits und offene Patches und weist fremde Historien ab', async 
   }
   const sources = {
     git,
-    trees: { ...trees, diff: async () => ({ ...(await trees.diff()), stamp: 'a'.repeat(64) }) },
+    trees: { ...trees, reviewDiff: async () => ({ ...(await trees.reviewDiff()), stamp: 'a'.repeat(64) }) },
     inbox: { current: () => undefined },
     sessions: async () => []
   }
@@ -83,7 +83,7 @@ it('vergleicht Commits und offene Patches und weist fremde Historien ab', async 
 it.each(['binary', 'too-large', 'unreadable'] as const)(
   'bescheinigt bei %s keinen vollständigen Inhaltsvergleich',
   async (reason) => {
-    const trees = { ...setup(), diff: async () => ({ reason }) }
+    const trees = { ...setup(), reviewDiff: async () => ({ reason }) }
     const code = await captureCode(root, item, choice, trees, [], memoryAppData().appData)
     expect(code?.complete).toBe(false)
     expect(code?.fingerprint).toBeUndefined()

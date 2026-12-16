@@ -86,7 +86,7 @@ it('verweigert fremde Notizen und veraltete Fassungen, übergibt nur ausgewählt
   parts.returnSources = {
     sessions: async () => [],
     inbox: { current: () => inbox },
-    trees: { viewsOf: () => [], details: vi.fn(), diff: vi.fn(), reviewText: vi.fn() }
+    trees: { viewsOf: () => [], details: vi.fn(), reviewDiff: vi.fn(), reviewText: vi.fn() }
   }
   const next = text + '\n- [x] Dialog\n  - Beleg: test · OK · 123abcd\n'
   await files.update(root, path, () => next)
@@ -226,7 +226,7 @@ function decisionWorld() {
   const trees = {
     viewsOf: () => [tree],
     details: async () => current,
-    diff: async () => ({ stamp: 'b'.repeat(64), binary: false, hunks: [] })
+    reviewDiff: async () => ({ stamp: 'b'.repeat(64), binary: false, hunks: [] })
   }
   const parts = {
     files,

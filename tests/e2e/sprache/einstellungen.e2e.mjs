@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect, find, inPage, restartApp, test, waitUntil, e2eRoot } from '../support/harness.mjs'
 import { host } from '../support/driver.mjs'
-import { openProject } from '../fake/support/session-tree.mjs'
+import { openProject } from '../support/session-tree.mjs'
 
 const settingsFile = join(e2eRoot, 'profile', 'settings.json')
 

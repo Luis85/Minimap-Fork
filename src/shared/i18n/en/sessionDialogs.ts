@@ -94,13 +94,7 @@ export const sessionDialogs: SessionDialogsMessages = {
       switchNamedState: (name, state) => `Worktree ${name} · ${state}`,
       newFailed: (reason) => `No new worktree: ${reason}`,
       noName: 'no free name or location',
-      busy: {
-        title: (name) => `A session is already running in ${name}`,
-        session: 'Session',
-        open: 'Switch to session',
-        here: 'Start here anyway',
-        newWorktree: 'New worktree'
-      }
+      active: (count) => `${count} active`
     },
     provider: 'Provider',
     model: 'Model',

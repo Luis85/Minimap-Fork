@@ -302,6 +302,8 @@
     "docs/**",
     // Stylesheets der HTML-Fixtures (fixtures/design-studio/kundenportal): Die Seiten laden sie per <link>,
     // das fallow in HTML-Dateien außerhalb der Einstiege nicht verfolgt. Testdaten, kein App-Code.
-    "fixtures/**/*.css"
+    "fixtures/**/*.css",
+    // Proben der typbasierten Regeln (tests/lint/typbasiert.test.ts): oxlint liest sie als Dateien, kein Import.
+    "tests/lint/typbasiert-proben/**"
   ]
 }

@@ -19,7 +19,7 @@ async function verify(worktree: string, files: ReviewFile[], state: FileReview, 
     if (!live()) break
     const key = fileKey(file)
     if (!wanted.has(key)) continue
-    const patch = await api.git.worktreeDiff({ path: worktree, file: file.path, source: file.source })
+    const patch = await api.git.reviewDiff({ path: worktree, file: file.path, source: file.source })
     if ('stamp' in patch && patch.stamp) stamps.set(key, patch.stamp)
   }
   return stamps

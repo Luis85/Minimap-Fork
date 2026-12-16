@@ -171,7 +171,7 @@ function inspectAnchors(
         live = false
       })
       for (const [key, input] of files) {
-        const result = await api.git.worktreeDiff({ path, ...input }).catch(() => undefined)
+        const result = await api.git.reviewDiff({ path, ...input }).catch(() => undefined)
         if (!live) return
         if (!result) continue
         const rows = 'reason' in result ? [] : result.hunks.flatMap((h) => h.lines)

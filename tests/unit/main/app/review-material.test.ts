@@ -38,16 +38,16 @@ const diff = {
   binary: false
 }
 it('trennt Original und tatsächlichen Diff vom Urteil und den Häkchen der umsetzenden Session', async () => {
-  const worktrees = { details: vi.fn(async () => details), diff: vi.fn(async () => diff) }
+  const worktrees = { details: vi.fn(async () => details), reviewDiff: vi.fn(async () => diff) }
   const result = await reviewMaterial(root, item, original, worktrees)
   expect(result?.brief).toContain('Schließen')
   expect(result?.brief).toContain('code change')
   expect(result?.brief).not.toContain('Fremdes Kriterium')
   expect(result?.brief).not.toContain('Beurteilung')
-  expect(worktrees.diff).toHaveBeenCalledTimes(1)
+  expect(worktrees.reviewDiff).toHaveBeenCalledTimes(1)
 })
 it('verweigert unvollständiges Prüfmaterial', async () => {
-  const worktrees = { details: async () => details, diff: async () => ({ reason: 'too-large' as const }) }
+  const worktrees = { details: async () => details, reviewDiff: async () => ({ reason: 'too-large' as const }) }
   expect(await reviewMaterial(root, item, original, worktrees)).toBeUndefined()
   expect(await reviewMaterial(root, item, null, worktrees)).toBeUndefined()
 })
@@ -59,9 +59,9 @@ it('liest erst die committeten, dann die offenen Dateien und lässt umbenannte T
     open,
     { ...open, path: '.minimap/workflow.json' }
   ]
-  const worktrees = { details: async () => ({ ...details, uncommitted }), diff: vi.fn(async () => diff) }
+  const worktrees = { details: async () => ({ ...details, uncommitted }), reviewDiff: vi.fn(async () => diff) }
   await reviewMaterial(root, item, original, worktrees)
-  expect(worktrees.diff.mock.calls).toEqual([
+  expect(worktrees.reviewDiff.mock.calls).toEqual([
     [root, { path: '/tree', source: 'committed', file: 'a.ts' }],
     [root, { path: '/tree', source: 'open', file: 'b.ts' }]
   ])

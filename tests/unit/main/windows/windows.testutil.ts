@@ -61,11 +61,14 @@ export type Windows = typeof import('@src/main/adapters/electron/windows') & App
 export const appData = fakeAppData()
 export const dialog = { message: vi.fn() }
 /** Die Rückfrage vor dem Schließen, ersetzt; der Zusammenbau reicht sie (technik/170). */
-export const leave = { askToLeave: vi.fn(), closed: vi.fn() }
+export const leave = { askToLeave: vi.fn(), stillAllowed: vi.fn(() => true), closed: vi.fn() }
 /** Die Rückfrage nach Shells mit laufendem Programm (terminal/44), ersetzt; ohne solche `true`. */
 export const mayCloseShells = vi.fn(async (_page: unknown) => true)
 /** Die Bereiche der Fenster, wie der Zusammenbau sie reicht. */
 export const scopes = createWindowScopes(vi.fn())
+
+/** Die gewählte Sprache der App; ein Test stellt sie mit `mockReturnValue` um. */
+export const chosenLanguage = vi.fn((): 'de' | 'en' => 'de')
 
 /** Das Protokoll, das der Zusammenbau sonst reicht. */
 export const log = { error: vi.fn(), info: vi.fn() }
@@ -94,7 +97,7 @@ export function loaderFor(electron: ElectronFake, quitting: () => boolean) {
           logFolder: () => 'C:/Users/x/AppData/Roaming/Minimap/logs'
         },
         appData,
-        language: { chosenLanguage: () => 'de' },
+        language: { chosenLanguage },
         dialog,
         scopeOf: scopes.scopeOf,
         leave,

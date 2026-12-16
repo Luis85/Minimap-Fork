@@ -28,7 +28,7 @@ Ein Befehl mit Taste braucht einen Platz in der Übersicht: Eintrag in `commandP
 
 - `tests/unit/shared/commands.test.ts`: Kürzel je System, jede Taste trifft ihren Befehl, keine zwei Befehle eines Bereichs teilen eine Taste, kein Kürzel der Oberfläche nimmt eine Taste des App-Menüs.
 - `tests/unit/main/adapters/electron/menu-template.test.ts` (Eintrag, Kürzel, gesperrt ohne Umgebung; wer ihn ausführt) und `tests/unit/main/menu/app-menu-items.test.ts` (was `menu.ts` nachschaltet; feste Liste der Einträge mit `inEnvironment`).
-- „Gehe zu“: `tests/unit/renderer/src/frame/go-commands.test.ts`. Im Test der Oberfläche: `api.emit('app.commandRequested', 'kennung')`.
+- „Gehe zu“: `tests/unit/renderer/src/frame/go-commands.node.test.ts`. Im Test der Oberfläche: `api.emit('app.commandRequested', 'kennung')`.
 - E2E: Eintrag über den Treiber klicken, `host.menu.clickId('kennung')` (`tests/e2e/support/driver.mjs`).
 
 ## Kürzel der Oberfläche (ohne Menüeintrag)

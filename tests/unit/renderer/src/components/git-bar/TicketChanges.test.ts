@@ -31,7 +31,7 @@ function show() {
     fileCount: 1,
     uncommitted: [{ path: 'offen', change: 'modified', from: null, staging: 'unstaged' }]
   }))
-  api.answer(git.worktreeDiff, () => diffLinesOf('@@ -1 +1 @@\n-alt\n+neu\n'))
+  api.answer(git.reviewDiff, () => diffLinesOf('@@ -1 +1 @@\n-alt\n+neu\n'))
   api.answer(git.worktreeText, () => ({ text: 'neu' }))
   const { wrapper } = mountWithApp(TicketChanges, { api, props: { ticket: ticket() } })
   close = () => wrapper.unmount()
@@ -54,11 +54,11 @@ it('verwirft eine verspätete Antwort beim Wechsel der Quelle', async () => {
   release({ ok: false, reason: 'git' })
   await flushPromises()
   expect(wrapper.text()).toContain('2 Dateien, +4 −3')
-  expect(api.git.worktreeDiff).not.toHaveBeenCalledWith(expect.objectContaining({ path: '/a' }))
+  expect(api.git.reviewDiff).not.toHaveBeenCalledWith(expect.objectContaining({ path: '/a' }))
 })
 it('behält offene Dateien bei unvollständiger Summe erreichbar und zeigt keinen Nullstand', async () => {
   const { wrapper, store, api } = show()
-  api.answer(git.worktreeDiff, () => ({ reason: 'binary' }))
+  api.answer(git.reviewDiff, () => ({ reason: 'binary' }))
   store.worktrees = [tree]
   await flushPromises()
   expect(wrapper.text()).toContain('Änderungen nicht vollständig ermittelbar')
@@ -72,7 +72,7 @@ it('liest ohne Worktree oder Basis keinen Diff', async () => {
   await flushPromises()
   expect(wrapper.text()).toContain('Basis unbekannt')
   expect(api.git.worktreeDetails).not.toHaveBeenCalled()
-  expect(api.git.worktreeDiff).not.toHaveBeenCalled()
+  expect(api.git.reviewDiff).not.toHaveBeenCalled()
 })
 it('liest bei zwei Worktrees ausschließlich die gewählte Quelle und erneuert sie bei Änderungen', async () => {
   const { wrapper, store, api } = show()
@@ -86,7 +86,7 @@ it('liest bei zwei Worktrees ausschließlich die gewählte Quelle und erneuert s
   expect(api.git.worktreeDetails).toHaveBeenCalledExactlyOnceWith({ path: '/a' })
   expect(wrapper.text()).toContain('2 Dateien, +4 −3')
   expect(wrapper.text()).toContain('Datei 1 von 2')
-  expect(api.git.worktreeDiff).not.toHaveBeenCalledWith(expect.objectContaining({ path: '/b' }))
+  expect(api.git.reviewDiff).not.toHaveBeenCalledWith(expect.objectContaining({ path: '/b' }))
   store.worktrees = [{ ...tree, head: 'neu' }, recent]
   await flushPromises()
   expect(api.git.worktreeDetails).toHaveBeenCalledTimes(2)

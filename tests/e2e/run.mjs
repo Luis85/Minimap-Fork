@@ -1,6 +1,5 @@
 import { execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { readdirSync } from 'node:fs'
 import { access, copyFile, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { delimiter, join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
@@ -8,8 +7,9 @@ import { fileURLToPath } from 'node:url'
 import { installFakeClaude } from '../fake-claude/install.mjs'
 import { seedFixtures } from './fixtures/fixtures.mjs'
 import { emptyLoginHome } from '../../scripts/lib/login-home.mjs'
-import { KERN, SPEC_SUFFIX, e2eFiles, fileFilters, reportName } from '../../scripts/lib/e2e-plan.mjs'
+import { KERN, e2eFiles, fileFilters, reportName, stageSpecs, timedShard } from '../../scripts/lib/e2e-plan.mjs'
 import { affectedSpecs } from '../../scripts/lib/e2e-affected.mjs'
+import { timedSpecs } from './timed-specs.mjs'
 
 const screenshots = process.argv.includes('--screenshots')
 // `--real-only`: nur die zweite Stufe, etwa beim Arbeiten an ihr.
@@ -20,8 +20,10 @@ const only = process.argv.find((arg) => arg.startsWith('--stage='))?.slice('--st
 const skipped = (
   process.argv.find((arg) => arg.startsWith('--skip-stage='))?.slice('--skip-stage='.length) ?? ''
 ).split(',')
-// `--shard=<i>/<n>`: nur der i-te von n Teilen der Fälle (Playwright `--shard`), damit die CI die
-// Stufe auf parallele Jobs verteilt und keiner das Joblimit erreicht. Nur mit einer Stufe.
+// `--shard=<i>/<n>`: nur der i-te von n Teilen, damit die CI die Stufe auf parallele Jobs verteilt und keiner das
+// Joblimit erreicht. Nur mit einer Stufe. Die erste Stufe (`--stage=fake` oder `--screenshots`) teilt nach den Zeiten
+// in tests/e2e/timings.json wie parallel.mjs (technik/228), die übrigen und ein Lauf ohne Messung nach Fällen
+// (Playwright `--shard`).
 const shard = process.argv.find((arg) => arg.startsWith('--shard='))?.slice('--shard='.length)
 const shardParts = shard?.match(/^(\d+)\/(\d+)$/)
 if (shard !== undefined) {
@@ -70,7 +72,7 @@ function affectedFilters(argv) {
   const arg = argv.find((entry) => entry === '--affected' || entry.startsWith('--affected='))
   if (arg === undefined) return undefined
   const ref = arg.slice('--affected='.length) || 'main'
-  const specs = readdirSync(join(import.meta.dirname, 'fake')).filter((name) => name.endsWith(SPEC_SUFFIX))
+  const specs = stageSpecs(import.meta.dirname)
   const changed = changedPaths(ref)
   const selection = changed
     ? affectedSpecs(changed, specs)
@@ -88,13 +90,30 @@ function affectedFilters(argv) {
   return { filters: fileFilters(names) }
 }
 
-// `--files=07,22b` (Anfänge der Dateinamen, oder ganze Namen), `--kern` oder `--affected`: nur
+// `--files=07,raster` (Anfänge der Job-Ordner und Eigenschaften, oder Pfade ab tests/e2e/), `--kern` oder `--affected`: nur
 // diese Dateien der ersten Stufe, für die schnelle Rückmeldung beim Arbeiten
 // (scripts/lib/e2e-plan.mjs). Ohne `--stage` nur die erste Stufe.
 const affected = affectedFilters(process.argv)
 // `--list` mit `--affected`: nur nennen, nicht fahren.
 if (affected && process.argv.includes('--list')) process.exit(0)
-const files = affected ? affected.filters : e2eFiles(process.argv)
+
+/** Die Dateien des Teils nach Zeit (`--shard` der ersten Stufe ohne eigene Auswahl), sonst `undefined`. */
+async function timedShardFiles() {
+  if (!shardParts || !(only === 'fake' || screenshots) || affected || e2eFiles(process.argv)) return undefined
+  const timed = await timedSpecs()
+  const chosen = timed && timedShard(timed.specs, timed.timings, Number(shardParts[1]), Number(shardParts[2]))
+  if (!chosen) return undefined
+  if (!chosen.length) {
+    console.log(`--shard=${shard}: Weniger Spec-Dateien als Teile, dieser Teil bleibt leer.`)
+    process.exit(0)
+  }
+  console.log(`Teil ${shard} nach Zeit (tests/e2e/timings.json): ${chosen.join(', ')}`)
+  return chosen
+}
+const timedFiles = await timedShardFiles()
+const files = affected ? affected.filters : timedFiles ? fileFilters(timedFiles) : e2eFiles(process.argv)
+// Ein Teil nach Zeit hat seine Dateien schon; Playwright teilt dann nicht noch einmal.
+const playwrightShard = timedFiles ? undefined : shard
 const firstStageOnly = files !== undefined || affected !== undefined
 
 const artifacts = resolve(import.meta.dirname, '../../artifacts/e2e')
@@ -145,19 +164,37 @@ if (process.platform === 'linux') {
     process.exit(1)
   }
 }
+// Unter macOS gibt es kein xvfb-run: Ohne `MINIMAP_E2E_DISPLAY=host` (und nicht in der CI)
+// starten die E2E-Fenster im Hintergrund, damit sie beim Arbeiten nicht den Fokus nehmen.
+if (process.platform === 'darwin' && !process.env.CI) {
+  if (process.env.MINIMAP_E2E_DISPLAY === 'host') {
+    console.log('E2E im Vordergrund (MINIMAP_E2E_DISPLAY=host).')
+  } else {
+    process.env.MINIMAP_E2E_BACKGROUND ??= '1'
+    if (process.env.MINIMAP_E2E_BACKGROUND === '1') {
+      console.log('E2E im Hintergrund ohne Fokus (MINIMAP_E2E_DISPLAY=host für Vordergrund).')
+    }
+  }
+}
 
 /**
  * Mindestzahl bestandener Fälle je Stufe: Ein Lauf, der kaum etwas findet (falscher Filter, Specs
- * verschoben), gilt nicht als Erfolg. Bewusst unter dem Ist (Fake ~100, Real 31, davon drei nur
- * unter Windows), damit einzelne Fälle dazukommen oder wegfallen dürfen.
+ * verschoben), gilt nicht als Erfolg. Bewusst unter dem Ist, damit einzelne Fälle dazukommen oder
+ * wegfallen dürfen: Fake 90 % der Journeys und Eigenschaften, abgerundet (app-rahmen/77: 146 Fälle, davon
+ * 131), als Puffer für ungleiche Teile; übersprungen wird unter keinem System ein Fall (Plattformverhalten
+ * prüfen Unit-, Komponenten- und PTY-Tests). Real ~80 % von 31 Fällen, davon drei nur unter Windows.
  */
-const minimumPassed = { fake: 80, real: 25, sprache: 1, englisch: 1 }
+const minimumPassed = { fake: 131, real: 25, sprache: 1, englisch: 1 }
 /**
- * Mit MINIMAP_E2E_GREP läuft absichtlich nur ein Teil; dann genügt ein bestandener Fall.
- * Ein Teil von `--shard` trägt seinen Anteil an der Mindestzahl.
+ * Mit MINIMAP_E2E_GREP oder einer Auswahl von Dateien läuft absichtlich nur ein Teil; dann genügt ein bestandener
+ * Fall. Ein Teil von `--shard` trägt seinen Anteil an der Mindestzahl. Teile nach Zeit sind nach Fällen ungleich
+ * (nach technik/224 unter Windows 37 Fälle in Teil 1 bei 44 als gleichem Anteil): Sie tragen die Hälfte ihres
+ * Anteils, genug gegen einen leeren oder falsch gefilterten Teil.
  */
 const minimumFor = (stage) =>
-  process.env.MINIMAP_E2E_GREP || files ? 1 : Math.max(1, Math.floor((minimumPassed[stage] ?? 1) / shardCount))
+  process.env.MINIMAP_E2E_GREP || (files && !timedFiles)
+    ? 1
+    : Math.max(1, Math.floor((minimumPassed[stage] ?? 1) / shardCount / (timedFiles ? 2 : 1)))
 
 /** Startet Playwright für eine Stufe in einem eigenen, temporären Testprofil. */
 async function runStage(stage, prepare) {
@@ -182,7 +219,7 @@ async function runStage(stage, prepare) {
       'test',
       '--config',
       config,
-      ...(shard ? ['--shard', shard] : []),
+      ...(playwrightShard ? ['--shard', playwrightShard] : []),
       ...(stage === 'fake' ? (files ?? []) : [])
     ]
     const [file, ...args] = display ? [...display, ...command] : command
@@ -245,7 +282,14 @@ async function prepareReal(root, env) {
   // Unter Linux und macOS sucht die App `claude` über eine Login-Shell. Mit den Profilen
   // des Nutzers stünde dort sein echtes `claude` (etwa aus ~/.local/bin) vor dem
   // nachgebauten (technik/46). Windows kennt keine Login-Shell.
-  if (process.platform !== 'win32') Object.assign(env, emptyLoginHome(join(root, 'home')))
+  const home = join(root, 'home')
+  if (process.platform !== 'win32') Object.assign(env, emptyLoginHome(home))
+  if (process.platform === 'darwin') {
+    // /etc/zprofile stellt über path_helper das ältere /usr/bin/git vor das Git des Runners.
+    // Nur im Testprofil die ursprüngliche Reihenfolge samt nachgebautem claude wiederherstellen.
+    env.MINIMAP_E2E_LOGIN_PATH = env[pathKey]
+    await writeFile(join(home, '.zprofile'), 'export PATH="$MINIMAP_E2E_LOGIN_PATH"\n')
+  }
   return undefined
 }
 

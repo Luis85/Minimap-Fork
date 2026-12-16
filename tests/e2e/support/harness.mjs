@@ -56,8 +56,9 @@ async function launch() {
     env: definedEnvironment(),
     timeout: 30_000
   })
+  const background = process.env.MINIMAP_E2E_BACKGROUND === '1'
   forwardLogs(app)
-  if (process.env.MINIMAP_E2E_FOCUS_EMULATION === '1') {
+  if (process.env.MINIMAP_E2E_FOCUS_EMULATION === '1' || background) {
     app.windows().forEach(emulateFocus)
     app.on('window', emulateFocus)
   }
@@ -66,7 +67,7 @@ async function launch() {
   // Ein neuer Windows-Renderer brauchte unter Last bis zu 60 s (codebase-quality/60).
   const first = await app.firstWindow({ timeout: process.platform === 'win32' ? 60_000 : 30_000 })
   session.current = first
-  await first.bringToFront()
+  if (!background) await first.bringToFront()
   return app
 }
 
@@ -191,7 +192,7 @@ export function windows() {
 export async function switchTo(target) {
   if (target.isClosed()) throw new Error('Das Fenster ist geschlossen.')
   session.current = target
-  await target.bringToFront()
+  if (process.env.MINIMAP_E2E_BACKGROUND !== '1') await target.bringToFront()
   return target
 }
 
@@ -535,20 +536,23 @@ export function findAll(text, within) {
 }
 
 /**
+ * Das erste Element mit dieser Rolle und diesem zugänglichen Namen im aktuellen Fenster oder in
+ * `within`, wie der Nutzer es sieht (Playwright `getByRole`, Name genau). In Journeys der Weg,
+ * Elemente zu finden (docs/e2e-teststrategie.md).
+ * @param {Parameters<import('@playwright/test').Page['getByRole']>[0]} role
+ * @param {string | RegExp} name
+ * @param {import('@playwright/test').Locator} [within]
+ * @returns {import('@playwright/test').Locator}
+ */
+export function byRole(role, name, within) {
+  return (within ?? page()).getByRole(role, { name, exact: true }).first()
+}
+
+/**
  * Option für `toHaveText` und `toContainText`: vergleicht den sichtbaren Text
  * (innerText) wie früher WebdriverIO, nicht textContent.
  */
 export const innerText = Object.freeze({ useInnerText: true })
-
-/** Ein RegExp, das `text` wörtlich enthält, etwa für `toHaveAttribute` (früher `expect.stringContaining`). */
-export function containing(text) {
-  return new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
-}
-
-/** Der sichtbare Text wie früher `getText()`: innerText ohne Rand. */
-export async function textOf(locator) {
-  return (await locator.innerText()).trim()
-}
 
 /** Ob mindestens ein Element passt, ohne zu warten (früher `isExisting()`). */
 export async function exists(locator) {
@@ -580,6 +584,22 @@ async function centerOf(locator) {
 // ---------------------------------------------------------------------------
 // Testgerüst: eine App je Worker, Fehlerbild und gesehene Texte je Fall
 
+/** Was am Ende des laufenden Falls freigegeben wird, nach seinen `afterEach` (`atTestEnd`). */
+const testEnd = []
+
+/**
+ * Läuft am Ende des laufenden Falls, nach den `afterEach` aller Describe-Blöcke, auch nach einem Fehler.
+ * Etwa für eine Sperre, die der Fall bis zuletzt hält (tests/e2e/support/clipboard.mjs).
+ * @param {() => Promise<void>} release
+ */
+export function atTestEnd(release) {
+  testEnd.push(release)
+}
+
+/** Journeys nach Jobs (tests/e2e/jobs/) haben 120 s, die Eigenschaften und die übrigen Stufen 45 s (playwright.config.mjs). */
+const journey = /[\\/]e2e[\\/]jobs[\\/]/
+const journeyTimeout = 120_000
+
 export const test = base.extend(
   /** @type {*} */ ({
     minimapApp: [
@@ -599,8 +619,14 @@ export const test = base.extend(
     minimapTest: [
       // oxlint-disable-next-line no-empty-pattern -- Playwright liest die Fixture-Abhängigkeiten aus dem Muster.
       async ({}, use, testInfo) => {
+        if (journey.test(testInfo.file)) testInfo.setTimeout(journeyTimeout)
         if (process.env.MINIMAP_E2E_SEEN) await watchTexts(session.app).catch(() => {})
-        await use()
+        try {
+          await use()
+        } finally {
+          for (const release of testEnd.splice(0).reverse())
+            await release().catch((error) => console.warn(`Freigabe am Ende des Falls: ${error?.message ?? error}`))
+        }
         if (process.env.MINIMAP_E2E_SEEN) await saveTexts(session.app, stage, testInfo.title).catch(() => {})
         if (testInfo.status === testInfo.expectedStatus) return
         const name = testInfo.title

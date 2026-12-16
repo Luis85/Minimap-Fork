@@ -36,7 +36,7 @@ export async function withOpenLines(path: string, details: WorktreeDetails, live
   const counts = new Map<string, { added: number; deleted: number }>()
   for (const file of details.uncommitted ?? []) {
     if (!live()) return
-    const patch = await api.git.worktreeDiff({ path, file: file.path, source: 'open' })
+    const patch = await api.git.reviewDiff({ path, file: file.path, source: 'open' })
     if ('reason' in patch || patch.binary) {
       stamps.push(null)
       continue

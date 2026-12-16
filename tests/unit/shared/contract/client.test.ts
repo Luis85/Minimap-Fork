@@ -271,6 +271,7 @@ describe('createApi', () => {
       'markdownHead',
       'onBranch',
       'onCheckout',
+      'onLooked',
       'onPreparation',
       'onWorktreeSupport',
       'onWorktrees',
@@ -280,6 +281,7 @@ describe('createApi', () => {
       'removeEntries',
       'removeEntriesPreview',
       'removeWorktree',
+      'reviewDiff',
       'revokeSetupApproval',
       'saveFileReview',
       'setupApproval',
@@ -287,6 +289,7 @@ describe('createApi', () => {
       'watchBranch',
       'watchCheckout',
       'watchWorktrees',
+      'worktreeCommit',
       'worktreeDetails',
       'worktreeDiff',
       'worktreeText'

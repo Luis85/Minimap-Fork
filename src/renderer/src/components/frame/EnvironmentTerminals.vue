@@ -42,7 +42,11 @@ function shellTargetOf(id: string): HTMLElement | undefined {
       :key="`${id}#${terminals.attempts.get(id) ?? 0}`"
       :session-id="id"
       :fullscreen="view.paneOfTerminal(id) !== undefined || sidebar.terminalId === id"
-      :sidebar-active="sidebar.terminalId === id ? drawer.rightExpanded && !sidebar.followsTab : undefined"
+      :sidebar-active="
+        sidebar.terminalId === id
+          ? drawer.rightContent === 'standard' && drawer.rightExpanded && !sidebar.followsTab
+          : undefined
+      "
       :target="targetOf(id)"
     />
     <ShellTerminal
@@ -50,7 +54,9 @@ function shellTargetOf(id: string): HTMLElement | undefined {
       :key="`shell:${shell.id}`"
       :shell-id="shell.id"
       :fullscreen="shells.paneOf(shell.id) !== undefined || sidebar.shellId === shell.id"
-      :sidebar-active="sidebar.shellId === shell.id ? drawer.rightExpanded : undefined"
+      :sidebar-active="
+        sidebar.shellId === shell.id ? drawer.rightContent === 'standard' && drawer.rightExpanded : undefined
+      "
       :target="shellTargetOf(shell.id)"
     />
   </div>

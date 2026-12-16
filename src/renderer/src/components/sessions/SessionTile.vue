@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, onUnmounted, useTemplateRef, watch } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import { hasId, isSettled, type TileSession } from '../../sessions/raster-tiles'
 import { tileWorktree } from '../../sessions/worktree-facts'
 import { useMessages } from '../../composables/use-i18n'
 import { shortModel } from '../../sessions/model-name'
 import { useNow } from '../../composables/use-now'
 import { useSidebarDragSource } from '../../composables/use-sidebar-drag-source'
+import { useTileSlot } from '../../composables/use-tile-slot'
 import {
   canOpen,
   hasFailed,
@@ -13,12 +14,12 @@ import {
   pulseDelay,
   startStatusText,
   startTitle,
-  tileOrigin,
+  tileOriginLine,
   tileSummary,
   tileSurface
 } from '../../sessions/session-facts'
 import { runsElsewhere } from '../../../../shared/session'
-import { endingStatus, originIcon, originTitle, statusClass, sessionStatusTitle } from '../../sessions/status'
+import { endingStatus, statusClass, sessionStatusTitle } from '../../sessions/status'
 import { providerOf } from '../../sessions/session-identity'
 import { useTerminalsStore } from '../../stores/terminals'
 import { useSessionsStore } from '../../stores/sessions'
@@ -85,36 +86,9 @@ const build = computed(() => (props.session.id ? terminals.builds.get(props.sess
 /** Eine Terminal-Fläche hat die Kachel, sobald es ein Terminal gibt oder die Session startet. */
 const hasSurface = computed(() => hasTerminal.value || !!props.provisional)
 
-const slot = useTemplateRef('slot')
-// Ohne ID gibt es noch kein Terminal, das hierher ziehen könnte.
-watch(
-  [slot, () => props.session.id],
-  ([element, id], [, before]) => {
-    if (before && before !== id) emit('slot', before, undefined)
-    if (id) emit('slot', id, element ?? undefined)
-  },
-  { flush: 'post' }
-)
-onUnmounted(() => {
-  if (props.session.id) emit('slot', props.session.id, undefined)
-})
-
-// Sichtbare Kacheln hängen vor den übrigen an (`attach-queue.ts`).
-const tile = useTemplateRef('tile')
-const visibility = new IntersectionObserver(([entry]) => {
-  if (entry && props.session.id) terminals.setTileVisible(props.session.id, entry.isIntersecting)
-})
-watch(
-  tile,
-  (element) => {
-    visibility.disconnect()
-    if (element) visibility.observe(element)
-  },
-  { flush: 'post' }
-)
-onUnmounted(() => {
-  visibility.disconnect()
-  if (props.session.id) terminals.setTileVisible(props.session.id, false)
+useTileSlot(() => props.session.id, useTemplateRef('slot'), useTemplateRef('tile'), {
+  slot: (id, element) => emit('slot', id, element),
+  setVisible: (id, visible) => terminals.setTileVisible(id, visible)
 })
 /** Das Terminal wartet, bis es anhängen darf. */
 const queued = computed(() => hasId(props.session) && terminals.waitsForTurn(props.session.id))
@@ -158,13 +132,7 @@ const placedText = computed(() =>
   inSidebar.value ? t.value.sidebar.inRightSidebar : t.value.environment.view.inLayout
 )
 /** Die Herkunft; fehlt, wenn sich nichts sagen lässt (sessions/40). */
-const origin = computed(() => {
-  const { session, provisional } = props
-  if (session.kind === 'native') return undefined
-  const icon = originIcon(session)
-  const text = tileOrigin(session, !!provisional)
-  return text ? { icon, text, title: icon ? originTitle(session) : text } : undefined
-})
+const origin = computed(() => tileOriginLine(props.session, !!props.provisional))
 /** Nur der Name des Worktrees, direkt nach dem Status (Q27), oder „Worktree entfernt“; leer im Hauptordner und ohne Git. */
 const worktree = computed(() => (props.withoutWorktree ? '' : tileWorktree(props.session)))
 

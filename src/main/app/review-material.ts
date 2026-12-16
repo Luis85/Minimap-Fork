@@ -17,7 +17,7 @@ export async function reviewMaterial(
   root: AbsolutePath,
   item: Ticket,
   original: Assignment | null,
-  trees: Pick<Worktrees, 'details' | 'diff'>
+  trees: Pick<Worktrees, 'details' | 'reviewDiff'>
 ) {
   const path = item.worktree
   if (!path || !original || !original.criteria.length || original.sources.some((s) => s.text === null)) return
@@ -44,13 +44,18 @@ function* reviewFiles(files: CommittedFile[], uncommitted: UncommittedFile[]) {
   }
 }
 
-async function changesOf(root: AbsolutePath, path: string, details: WorktreeDetails, trees: Pick<Worktrees, 'diff'>) {
+async function changesOf(
+  root: AbsolutePath,
+  path: string,
+  details: WorktreeDetails,
+  trees: Pick<Worktrees, 'reviewDiff'>
+) {
   const { files, uncommitted } = details
   if (!files || !uncommitted || files.length !== details.fileCount) return
   const changes = []
   let remaining = MAX_PROMPT
   for (const { source, entry } of reviewFiles(files, uncommitted)) {
-    const patch = await trees.diff(root, { path, source, file: entry.path })
+    const patch = await trees.reviewDiff(root, { path, source, file: entry.path })
     if ('reason' in patch || patch.binary) return
     const change = { source, path: entry.path, from: entry.from, change: entry.change, hunks: patch.hunks }
     remaining -= JSON.stringify(change).length

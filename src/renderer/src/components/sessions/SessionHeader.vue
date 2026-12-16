@@ -110,7 +110,7 @@ const agentList = computed(() => subagentTooltip(session.value?.subagents))
 /** Im Worktree stehen Worktree und Branch an Stelle des Orts, außer „automatisch“ (`headerOrigin`). */
 const originText = computed(() => headerOrigin(session.value ?? {}, !!worktree.value))
 /** Der Worktree der Session: Name, Zustand als Wort und Branch (worktree-management/08). */
-const worktree = computed(() => sessionWorktree(session.value, worktrees.worktrees, workflow.tickets))
+const worktree = computed(() => sessionWorktree(session.value, worktrees.worktrees, workflow.ticketProgressOf))
 /** Ein Worktree, den Git noch nennt, hat eine Ansicht: Der Name führt zu ihr (worktree-management/22). */
 const worktreePath = computed(() => {
   const path = session.value?.worktree

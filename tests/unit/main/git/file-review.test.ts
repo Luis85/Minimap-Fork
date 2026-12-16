@@ -1,7 +1,7 @@
 import { it, expect } from 'vitest'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { fileReviews } from '@src/main/git/file-review'
-import { reviewPatch } from '@src/main/git/worktree-diff'
+import { reviewPatch } from '@src/main/git/review-diff'
 it('trennt die lokale Dateiprüfung nach Umgebung, Ticket und Worktree', () => {
   const state = { accepted: [], position: null }
   const store = fileReviews(memoryAppData().appData)

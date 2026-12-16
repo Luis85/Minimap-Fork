@@ -73,8 +73,7 @@ function launch(options?: Partial<NewSessionDependencies>) {
         providers,
         ownership: createSessionOwnership(),
         policy: { allows: () => true },
-        nativeSessions: { claimWriter },
-        system: { dialog: { message: vi.fn() } }
+        nativeSessions: { claimWriter }
       }
     }
   )(owner)

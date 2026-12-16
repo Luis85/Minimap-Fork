@@ -4,7 +4,7 @@ import type { ReviewFile, ReviewLine } from '../../git-bar/review-files'
 import type { useLineNotes } from '../../composables/use-line-notes'
 import { useMessages } from '../../composables/use-i18n'
 import AppIcon from '../ui/AppIcon.vue'
-import GitDiffTable from './GitDiffTable.vue'
+import GitDiffTable from '../ui/DiffTable.vue'
 const props = defineProps<{
   current: ReviewFile
   view: DiffView

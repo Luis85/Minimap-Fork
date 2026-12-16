@@ -17,7 +17,7 @@ import type { Page } from '../../ports/page'
 import type { WorkflowParts } from './workflow'
 import { reviewInboxRoutes } from './review-inbox'
 
-type Trees = Pick<Worktrees, 'details' | 'viewsOf' | 'diff' | 'reviewText'>
+type Trees = Pick<Worktrees, 'details' | 'viewsOf' | 'reviewDiff' | 'reviewText'>
 export interface ReturnSources {
   git?: Pick<GitCli, 'changedFiles' | 'isMerged'>
   trees: Trees
@@ -27,7 +27,7 @@ export interface ReturnSources {
 
 async function openFile(root: AbsolutePath, path: string, file: UncommittedFile, trees: Trees) {
   const request = { path, file: file.path, source: 'open' as const }
-  const diff = await trees.diff(root, request)
+  const diff = await trees.reviewDiff(root, request)
   const patch = 'reason' in diff || diff.binary ? null : diff
   if (file.change !== 'untracked' && file.change !== 'added') return { ...file, patch, text: null }
   const source = await trees.reviewText(root, request)
@@ -71,7 +71,7 @@ export async function captureCode(
   const worktree = selected.path
   const current = await trees.details(root, worktree)
   if (!current.ok || (choice && current.head !== choice.head)) return null
-  const { head, files, uncommitted } = current
+  const { head = null, files, uncommitted } = current
   const accepted = fileReviews(data).read(root, { ticket: item.path, worktree })?.accepted ?? []
   const open = await openChanges(root, worktree, trees, uncommitted ?? [])
   const after = await trees.details(root, worktree)
@@ -190,7 +190,7 @@ export async function changedSinceReturn(
   if (!changed) return null
   const old = new Map(code.open.map((file) => [file.path, file.patch?.stamp]))
   for (const entry of details.uncommitted) {
-    const patch = await trees.diff(root, { path, file: entry.path, source: 'open' })
+    const patch = await trees.reviewDiff(root, { path, file: entry.path, source: 'open' })
     if ('reason' in patch || !patch.stamp) return null
     if (old.get(entry.path) !== patch.stamp) changed.add(entry.path)
     old.delete(entry.path)

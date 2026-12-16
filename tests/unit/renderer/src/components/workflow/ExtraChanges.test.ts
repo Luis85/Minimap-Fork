@@ -47,7 +47,7 @@ async function setup() {
     fileCount: 3,
     uncommitted: []
   }))
-  api.answer(git.worktreeDiff, () => ({ stamp, hunks: [], binary: false }))
+  api.answer(git.reviewDiff, () => ({ stamp, hunks: [], binary: false }))
   api.answer(git.worktreeText, () => ({ text: 'x' }))
   api.answer(git.fileReview, () => null)
   api.answer(git.saveFileReview, () => true)

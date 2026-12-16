@@ -18,6 +18,7 @@ import globals from 'globals'
 import oxlint from 'eslint-plugin-oxlint'
 import tseslint from 'typescript-eslint'
 import { runnerImport } from 'vite'
+import { e2ePlugin } from './scripts/lib/eslint-e2e.mjs'
 
 const tests = ['**/*.test.ts', 'tests/**']
 /** Die Unit-Tests liegen unter tests/unit/ in der Struktur von src/ (technik/92). */
@@ -522,37 +523,47 @@ const harnessRestriction = {
   group: ['**/harness.mjs'],
   importNames: ['evaluateMain', 'nextWindow', 'windowIdOf', 'cdp'],
   message:
-    'Ein E2E-Fall greift nicht in den Hauptprozess: Das tut der Treiber (tests/e2e/support/driver.mjs, technik/83, 106).'
+    'Ein E2E-Test greift nicht in den Hauptprozess: Das tut der Treiber (tests/e2e/support/driver.mjs, technik/83, 106).'
 }
 const blankMessage = 'Links öffnen über api.app.openExternal({ url }), nicht über target="_blank" (app-rahmen/33).'
 const blankTarget = { key: 'target', value: '_blank', message: blankMessage }
 /** Ein führender Unterstrich markiert absichtlich ungenutzte Namen. */
 const underscore = { argsIgnorePattern: '^_', varsIgnorePattern: '^_', destructuredArrayIgnorePattern: '^_' }
 
+/**
+ * Logik gehört in TypeScript neben die Komponente (ADR 0010, technik/248): Nur dort prüft oxlint mit Typen vergessene
+ * Promises und `switch` ohne alle Fälle. Darum kein `switch` in .vue und höchstens 150 Zeilen im Skript
+ * (tests/lint/logik-neben-komponenten.test.ts).
+ */
+const componentLogic = {
+  rules: {
+    'no-switch': {
+      meta: {
+        type: 'suggestion',
+        schema: [],
+        messages: {
+          moved:
+            'Kein switch in einer Komponente: Die Entscheidung gehört in ein reines Modul neben der Komponente, wo oxlint prüft, dass kein Fall fehlt.'
+        }
+      },
+      create: (context) => ({ SwitchStatement: (node) => context.report({ node, messageId: 'moved' }) })
+    }
+  }
+}
+
 export default tseslint.config(
   {
-    ignores: 'out out-e2e out-e2e-real dist release artifacts coverage .scratch .claude/worktrees'
-      .split(' ')
-      .map((folder) => `${folder}/**`)
+    ignores:
+      'out out-e2e out-e2e-real dist release artifacts coverage .scratch .claude/worktrees tests/lint/typbasiert-proben'
+        .split(' ')
+        .map((folder) => `${folder}/**`)
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   ...vue.configs['flat/essential'],
   { files: ['**/*.vue'], languageOptions: { parserOptions: { parser: tseslint.parser } } },
-  {
-    // Typbasierte Regeln für Quelltext und Tests (codebase-quality/65, 76): vergessene Promises, Promises, wo keins erwartet
-    // wird, `switch` ohne alle Fälle. oxlint kann sie nur mit oxlint-tsgolint. projectService findet das Projekt jeder
-    // Datei über tsconfig.json; eine Datei, die keins kennt, ist ein Fehler beim Lesen (tests/lint/ohne-typen.ts).
-    files: ['src/**/*.{ts,vue}', 'tests/**/*.ts'],
-    languageOptions: {
-      parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname, extraFileExtensions: ['.vue'] }
-    },
-    rules: {
-      '@typescript-eslint/no-floating-promises': 'error',
-      '@typescript-eslint/no-misused-promises': 'error',
-      '@typescript-eslint/switch-exhaustiveness-check': 'error'
-    }
-  },
+  // Die typbasierten Regeln (vergessene Promises, `switch` ohne alle Fälle) prüft oxlint mit oxlint-tsgolint
+  // (technik/248, `.oxlintrc.json`, tests/lint/typbasiert.test.ts); mit Typinformation brauchte ESLint Minuten.
   // Zeilen je Datei ohne Leer- und Kommentarzeilen (codebase-quality/85): ein Fehler, seit keine Datei mehr darüber liegt.
   ...[
     ['src/**/*.{ts,vue}', 400],
@@ -572,10 +583,18 @@ export default tseslint.config(
   // Zeilen mit `tests: 'only'` für Testhilfen, tests/lint und E2E; die Spiegel unter tests/unit: Blöcke je Ort.
   { files: ['tests/**/*.{ts,mjs,cjs}'], rules: { 'no-restricted-imports': ['error', { patterns: testPatterns }] } },
   {
-    // Die E2E-Fälle greifen nicht selbst in den Hauptprozess, sondern rufen den Treiber (`host.*`, technik/83, 106).
+    // Die E2E-Tests greifen nicht selbst in den Hauptprozess, sondern rufen den Treiber (`host.*`, technik/83, 106).
     // Die Namen des Geschirrs, die nur er braucht, und ein Namespace-Import des Geschirrs sind dort verboten.
     files: ['tests/e2e/**/*.e2e.mjs'],
     rules: { 'no-restricted-imports': ['error', { patterns: [harnessRestriction, ...testPatterns] }] }
+  },
+  // Journeys finden über Rolle und Namen; instabile Journeys und Eigenschaften nennen ihr Ticket (technik/205, scripts/lib/eslint-e2e.mjs).
+  { files: ['tests/e2e/**/*.mjs'], plugins: { e2e: e2ePlugin }, rules: { 'e2e/fixme-with-ticket': 'error' } },
+  { files: ['tests/e2e/jobs/**/*.mjs'], rules: { 'e2e/named-selectors': 'error' } },
+  // Journeys und Eigenschaften fragen das System nicht ab; das tun die Hilfen unter tests/e2e/support/ (technik/233, ADR 0023).
+  {
+    files: ['tests/e2e/jobs/**/*.mjs', 'tests/e2e/eigenschaften/**/*.mjs'],
+    rules: { 'e2e/no-platform-checks': 'error' }
   },
   {
     files: ['src/renderer/**', mirror('src/renderer/**')],
@@ -587,6 +606,14 @@ export default tseslint.config(
   ...placeBlocks,
   // Links in Vorlagen öffnen über api.app.openExternal: Der Hauptprozess erlaubt kein Fenster der App (app-rahmen/33).
   { files: ['src/renderer/**/*.vue'], rules: { 'vue/no-restricted-static-attribute': ['error', blankTarget] } },
+  {
+    files: ['src/renderer/**/*.vue'],
+    plugins: { components: componentLogic },
+    rules: {
+      'components/no-switch': 'error',
+      'vue/max-lines-per-block': ['error', { script: 150, skipBlankLines: true }]
+    }
+  },
   // Muss zuletzt stehen: Schaltet ab, was oxlint schon prüft. withNursery, weil oxlint
   // no-useless-assignment als „nursery“ führt; ohne die Option liefe die Regel in beiden.
   ...oxlint.buildFromOxlintConfigFile(resolve(import.meta.dirname, '.oxlintrc.json'), { withNursery: true })

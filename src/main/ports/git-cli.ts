@@ -16,8 +16,10 @@
  * Die Ansicht eines Worktrees (worktree-management/16) liest nur: `commitLog`,
  * `changedFiles`, dazu `countCommits` in beide Richtungen und `status`. Den
  * Squash-Merge erkennen `committedPaths` (über alles, `.`) und `sameContent`
- * (worktree-management/17). Die Git-Leiste (git/06, ADR 0022) liest nur, mit
- * den Befehlen aus `GitBarCli`; was sie bedeuten, entscheiden `history.ts`,
+ * (worktree-management/17), den Diff einer Datei liest `fileDiff`
+ * (worktree-management/30), einen ihrer Commits (34) die Befehle der
+ * Git-Leiste: `commitMessage`, `commitFiles`, `commitPatch`. Die Git-Leiste
+ * (git/06, ADR 0022) liest nur, mit den Befehlen aus `GitBarCli`; was sie bedeuten, entscheiden `history.ts`,
  * `commit-details.ts`, `working-changes.ts` und `diff-lines.ts`.
  */
 import type { GitRunReason } from '../../shared/git/git-availability'
@@ -54,12 +56,13 @@ export interface GitBarCli {
   /** `git show -s --no-color --no-show-signature -z --format=<MESSAGE_FORMAT> <hash> --`: Nachricht, Autor, Zeit. */
   commitMessage(repo: string, hash: string): Promise<GitRun>
   /**
-   * `git show --no-color --no-ext-diff --no-textconv -m --first-parent -z --raw --numstat -M --format= <hash> --`:
-   * die Dateien des Commits gegen seinen ersten Elter, die Wurzel gegen nichts.
+   * `git -c log.diffMerges=separate show --no-color --no-ext-diff --no-textconv --no-show-signature --root -m --first-parent -z --raw --numstat -M --format= <hash> --`:
+   * die Dateien des Commits gegen seinen ersten Elter, die Wurzel gegen nichts,
+   * auch wenn `log.diffMerges`, `log.showRoot` oder `log.showSignature` anderes einstellen.
    */
   commitFiles(repo: string, hash: string): Promise<GitRun>
   /**
-   * `git --literal-pathspecs show --no-color --no-ext-diff --no-textconv -m --first-parent -M --format= <hash> -- <paths…>`:
+   * `git -c log.diffMerges=separate --literal-pathspecs show --no-color --no-ext-diff --no-textconv --no-show-signature --root -m --first-parent -M --format= <hash> -- <paths…>`:
    * der Diff einer Datei des Commits; bei Umbenennung beide Pfade.
    */
   commitPatch(repo: string, hash: string, paths: readonly string[]): Promise<GitRun>
@@ -83,6 +86,12 @@ export interface GitBarCli {
   remoteBranches(repo: string): Promise<GitRun>
 }
 
+/** Der Vergleich einer committeten Datei: der Branch (oder Commit) gegen seine Abzweigung von der Basis. */
+interface FileDiffRange {
+  base: string
+  branch: string
+}
+
 /** SHA-256 über den vollständigen Indexvergleich gegen den genannten Elternstand. */
 export interface ConfirmedIndex {
   branch: string
@@ -95,6 +104,20 @@ export interface GitCli extends GitWriteCommands, GitBarCli {
   branchPatch(repo: string, base: string, branch: string, paths: readonly string[]): Promise<GitRun>
   /** Offene Änderungen im Worktree gegen HEAD, einschließlich vorgemerkter Änderungen. */
   openPatch(folder: string, paths: readonly string[]): Promise<GitRun>
+  /** Effektive Arbeitskopie nach Auswertung der Git-Konfiguration, auch bei core.worktree. */
+  effectiveRoot(repo: string): Promise<GitRun>
+  /** Aktueller Branch mit vollständigem Upstream und Push-Remote. */
+  pushRemotes(repo: string): Promise<GitRun>
+  pushConfig(repo: string, remote?: string): Promise<GitRun>
+  containsCommit(repo: string, ancestor: string, head: string): Promise<GitRun>
+  pushTargets(repo: string): Promise<GitRun>
+  pushUrls(repo: string, remote: string, write: boolean): Promise<GitRun>
+  panelCommitInfo(repo: string, hash: string): Promise<GitRun>
+  panelCommitDelta(repo: string, base: string, hash: string): Promise<GitRun>
+  publishedRefs(repo: string, hash: string): Promise<GitRun>
+  setTracking(repo: string, branch: string, remote: string, target: string): Promise<GitRun>
+  /** Die Plattform prüft unmittelbar nach der Programmsuche nochmals Ordner und Widerruf. */
+  guarded?(current: () => boolean, validate: () => Promise<boolean>, timedOut: () => void): GitCli
   /** ADR 0021. Konfiguration mit externen Treibern, Hooks oder umgelenkten Arbeitsordnern sperrt den Zugriff. */
   workflowSafe(repo: string): Promise<GitRun>
   workflowTip(repo: string, branch: string): Promise<GitRun>
@@ -146,6 +169,15 @@ export interface GitCli extends GitWriteCommands, GitBarCli {
    * Abzweigung, nicht gegen den heutigen Stand der Basis.
    */
   changedFiles(repo: string, base: string, branch: string): Promise<GitRun>
+  /**
+   * Der Diff einer Datei aus der Ansicht eines Worktrees, nur lesend (worktree-management/30):
+   * `git --literal-pathspecs diff --no-color --no-ext-diff --no-textconv -M <base>...<branch> -- <paths…>`
+   * im Hauptordner; mit `'HEAD'`
+   * `git --literal-pathspecs diff --no-color --no-ext-diff --no-textconv -M HEAD -- <paths…>`
+   * im Ordner `folder`, über den er etwas sagt. Den Diff in einem Commit liest
+   * `commitPatch`. Bei Umbenennung beide Pfade; ohne Pfad startet kein `git`.
+   */
+  fileDiff(folder: string, against: FileDiffRange | 'HEAD', paths: readonly string[]): Promise<GitRun>
   /** `git merge-base --is-ancestor -- <branch> <base>`: Exit 0, wenn die Basis den Branch enthält. */
   isMerged(repo: string, branch: string, base: string): Promise<GitRun>
   /**

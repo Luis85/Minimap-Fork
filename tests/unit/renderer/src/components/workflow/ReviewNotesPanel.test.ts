@@ -40,7 +40,7 @@ async function show() {
     fileCount: 2,
     uncommitted: []
   }))
-  api.answer(git.worktreeDiff, () => ({ ...diffLinesOf('@@ -1 +1,2 @@\n-alt\n+neu\n+mehr\n'), stamp: 'a'.repeat(64) }))
+  api.answer(git.reviewDiff, () => ({ ...diffLinesOf('@@ -1 +1,2 @@\n-alt\n+neu\n+mehr\n'), stamp: 'a'.repeat(64) }))
   api.answer(git.worktreeText, () => ({ text: 'neu\nmehr' }))
   const host = defineComponent({
     components: { ReviewNotesPanel, WorktreeReview },

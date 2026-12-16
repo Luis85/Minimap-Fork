@@ -2,7 +2,7 @@ import { computed, ref, shallowRef, watch } from 'vue'
 import { api } from '../app/api'
 import { reviewFiles, type ReviewFile, contextGaps } from '../git-bar/review-files'
 import type { WorktreeDetails } from '../../../shared/git/worktree-details'
-import type { WorktreeDiff } from '../../../shared/git/worktree-diff'
+import type { ReviewDiff } from '../../../shared/git/review-diff'
 import { reportError } from '../errors/report-error'
 
 interface ReviewInput {
@@ -17,7 +17,7 @@ export function useWorktreeReview(props: ReviewInput) {
   const head = ref('')
   const index = ref(0)
   const current = computed(() => files.value[index.value])
-  const patch = shallowRef<WorktreeDiff>()
+  const patch = shallowRef<ReviewDiff>()
   const text = shallowRef<Answer>()
   const fileMode = ref(false)
   const showFile = computed(() => fileMode.value && !!current.value && current.value.change !== 'deleted')
@@ -87,7 +87,7 @@ export function useWorktreeReview(props: ReviewInput) {
       const input = { path: props.worktree, file: file.path, source: file.source }
       try {
         const [diff, read] = await Promise.all([
-          api.git.worktreeDiff(input),
+          api.git.reviewDiff(input),
           file.change === 'deleted' ? undefined : api.git.worktreeText(input)
         ])
         if (live) {

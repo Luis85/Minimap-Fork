@@ -12,7 +12,7 @@ import { extraChanges, type ExtraChoice, type ExtraScope } from '../../../shared
 type Target = Pick<ExtraChoice, 'path' | 'source'>
 
 async function stampOf(scope: ExtraScope, file: Target) {
-  const patch = await api.git.worktreeDiff({ path: scope.worktree, file: file.path, source: file.source })
+  const patch = await api.git.reviewDiff({ path: scope.worktree, file: file.path, source: file.source })
   return patch && 'stamp' in patch ? patch.stamp : undefined
 }
 

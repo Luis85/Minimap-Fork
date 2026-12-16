@@ -8,7 +8,7 @@ import { useNativeFind } from '../../composables/use-native-find'
 import type { PaneId } from '../../../../shared/pane'
 import { useMessages } from '../../composables/use-i18n'
 import { useNativeChat } from '../../composables/use-native-chat'
-import { isAtEnd } from '../../sessions/reading'
+import { useFollowEnd } from '../../composables/use-follow-end'
 import { useViewStore } from '../../stores/view'
 import AppIcon from '../ui/AppIcon.vue'
 import NativeDecision from './NativeDecision.vue'
@@ -95,11 +95,7 @@ const planPanel = computed(() =>
     : undefined
 )
 const skipHistory = computed(() => editable.value && rows.length > 0)
-const { searching, closeFind, find } = useNativeFind(history, canFind, search, findButton)
-function toggleFind() {
-  if (searching.value) closeFind()
-  else find()
-}
+const { searching, closeFind, toggleFind } = useNativeFind(history, canFind, search, findButton)
 function restorePrompt(text: string, retry: boolean, source: EventTarget | null) {
   promptRestore.value?.restore(text, retry, source)
 }
@@ -145,30 +141,7 @@ async function leaveHistory() {
 watch([() => props.sessionId, () => snapshot.value?.phase, disconnected], () => {
   browsing.value = false
 })
-const atEnd = ref(true)
-function scroll() {
-  if (history.value) atEnd.value = isAtEnd(history.value)
-}
-function latest() {
-  if (history.value) history.value.scrollTop = history.value.scrollHeight
-  atEnd.value = true
-}
-// Auch beim Wachsen der Eingabe am Gesprächsende bleiben, sofern dort gelesen wird.
-watch(history, (element, _, cleanup) => {
-  if (!element || typeof ResizeObserver === 'undefined') return
-  const observer = new ResizeObserver(() => {
-    if (atEnd.value && !searching.value) latest()
-  })
-  observer.observe(element)
-  cleanup(() => observer.disconnect())
-})
-watch(
-  [snapshot, texts],
-  () => {
-    if (atEnd.value && !searching.value) latest()
-  },
-  { flush: 'post' }
-)
+const { atEnd, scroll, latest } = useFollowEnd(history, () => searching.value, [snapshot, texts])
 
 function quote(text: string) {
   draft.quote = text

@@ -11,6 +11,11 @@ export const browser: BrowserMessages = {
     body: 'The draft could not be saved locally. Cancel to keep the tab and your text open.',
     action: 'Try again'
   },
+  draftLeave: {
+    body: 'The Studio comment could not be saved. If you discard changes, only unsaved changes will be lost when closing. The last saved version will be kept.',
+    keep: 'Keep editing',
+    discard: 'Discard unsaved changes'
+  },
   newTab: 'New tab',
   closeTab: 'Close tab',
   limit: 'At most 8 tabs',

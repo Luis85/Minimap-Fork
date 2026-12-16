@@ -18,9 +18,18 @@ async function commit(
   run: GitCall,
   view: PublishView,
   message: string,
-  allowed: () => boolean
+  allowed: () => boolean,
+  policy: GitCall
 ): Promise<NativeReply<GitPublishOutcome>> {
-  const result = await confirmedCommit(run, view.status.cwd, view.status, message, (raw) => raw === view.raw, allowed)
+  const result = await confirmedCommit(
+    run,
+    view.status.cwd,
+    view.status,
+    message,
+    (raw) => raw === view.raw,
+    allowed,
+    policy
+  )
   if ('reason' in result) return commitRefusals[result.reason]
   return { value: { action: 'commit', hash: result.hash } }
 }
@@ -64,7 +73,7 @@ export function nativePublish(platform: Pick<HostPlatform, 'runGit'>, gh: GitHub
       return githubAction(gh, fresh.status, input, fresh.baseHash, allowed)
     if (!(await ready(git(platform, true), cwd, input.action === 'push'))) return unsupported
     if (!allowed()) return denied
-    if (input.action === 'commit') return commit(run, fresh, input.message, allowed)
+    if (input.action === 'commit') return commit(run, fresh, input.message, allowed, git(platform, true))
     return push(run, fresh)
   }
   return {

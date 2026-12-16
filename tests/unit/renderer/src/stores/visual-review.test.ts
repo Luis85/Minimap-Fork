@@ -60,7 +60,7 @@ it('wechselt vom bestätigten Entwurf zum Prüftab und vom markierten Bereich zu
   let stamp = 'a'.repeat(64)
   let root = worktree
   api.answer(git.worktreeDetails, () => details)
-  api.answer(git.worktreeDiff, () => ({ stamp, binary: false, hunks: [] }))
+  api.answer(git.reviewDiff, () => ({ stamp, binary: false, hunks: [] }))
   const fingerprint = (await withOpenLines(worktree, details, () => true))!.fingerprint!
   const selection = { worktree, head, fingerprint }
   api.answer(studio.resolveSource, () => ({ kind: 'file', where: 'session', root, path: 'app.html' }))

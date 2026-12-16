@@ -9,7 +9,7 @@ import { createQuitQuestion } from './quit-question'
 import { createStopFromWindow } from './stop-from-window'
 import { createStopQuestion } from './stop-question'
 
-export function createQuit(leave: Pick<Leave, 'askToLeave'>) {
+export function createQuit(leave: Pick<Leave, 'askToLeave' | 'stillAllowed'>) {
   const quitQuestion = createQuitQuestion()
   const stopQuestion = createStopQuestion()
   return {

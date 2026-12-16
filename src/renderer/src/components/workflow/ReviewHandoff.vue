@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
-import type { ReviewHandoff } from '../../composables/use-review-handoff'
+import type { TicketHandoff } from '../../composables/use-ticket-handoff'
 import PointAssetLink from './PointAssetLink.vue'
-defineProps<{ model: ReviewHandoff; path: string; disabled: boolean }>()
+defineProps<{ model: TicketHandoff; path: string; disabled: boolean }>()
 const t = useMessages()
 const words = computed(() => t.value.workflow.handoff)
 </script>

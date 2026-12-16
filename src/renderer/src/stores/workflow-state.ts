@@ -10,6 +10,7 @@ import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
 import type { SaveConfigResult } from '../../../shared/contract/workflow'
 import { reviewTickets as waitingTickets } from '../../../shared/workflow/review-list'
+import { ticketProgressLookup } from '../../../shared/git/worktree-preselect'
 import { moveRefusal, restorableTickets, statusColumn, type MoveRefusal } from '../../../shared/workflow/board'
 import type {
   ConfigSource,
@@ -83,6 +84,9 @@ export const useWorkflowStateStore = defineStore('workflow-state', () => {
   function ticketsOf(id: string): Ticket[] {
     return tickets.value.filter(({ feature: owner }) => owner === id)
   }
+
+  /** Wie weit das Ticket ist, dem ein Worktree gehört: offen, in Prüfung oder erledigt (worktree-management/28). */
+  const ticketProgressOf = computed(() => ticketProgressLookup(tickets.value, config.value))
 
   /** Ein eingestelltes Feature bekommt keine neue Arbeit: keine Session, kein neues Ticket. */
   const isSunset = (id: string | undefined): boolean => !!features.value.find((one) => one.id === id)?.sunset
@@ -173,6 +177,7 @@ export const useWorkflowStateStore = defineStore('workflow-state', () => {
     featureTickets,
     ticket,
     ticketsOf,
+    ticketProgressOf,
     view,
     featureId,
     epicId,

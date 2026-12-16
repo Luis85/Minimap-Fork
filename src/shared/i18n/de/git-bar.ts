@@ -8,7 +8,6 @@ export const gitBar = {
   /** Knopf in der Statusleiste: Branch und Zustand öffnen und schließen die Leiste. */
   toggle: 'Git-Leiste',
   close: 'Git-Leiste schließen',
-  resizer: 'Breite der Git-Leiste',
   detached: 'HEAD losgelöst',
   noUpstream: 'kein Upstream',
   even: 'gleichauf',
@@ -68,6 +67,7 @@ export const gitBar = {
     moreFiles: (count: number) => `+${count} weitere`
   },
   review: {
+    inspect: 'Dateien prüfen',
     accept: 'Datei akzeptieren',
     undo: 'Akzeptiert',
     nextOpen: 'Nächste offene Datei',

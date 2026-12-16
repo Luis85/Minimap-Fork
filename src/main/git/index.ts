@@ -1,6 +1,7 @@
 /** Einstieg von src/main/git: nur, was andere Ordner brauchen (codebase-quality/77). */
 export { fileReviews } from './file-review'
 export { readMarkdownHead } from './markdown-head'
+export { inspectRepository } from './git-requirement'
 export { createNativeFolders } from './native-folders'
 export { readInboxCheckout } from './branch'
 export { createBranchWatch, type BranchWatch } from './branch-watch'
@@ -9,7 +10,7 @@ export { createWorktrees, type Worktrees } from './worktree-watch'
 export { createWorktreePreparation, type WorktreePreparation } from './prepare-worktree'
 export { createSetupApprovals, type SetupApprovals } from './setup-approval'
 export { createPrepareAgain } from './prepare-again'
-export { createGitActions } from './git-actions'
+export { createGitActions, type GitAuthorization } from './git-actions'
 export { createCommitSuggest } from './commit-suggest'
 export {
   readBranches,

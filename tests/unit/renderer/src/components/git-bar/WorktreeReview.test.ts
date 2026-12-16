@@ -28,7 +28,7 @@ async function show(language: 'de' | 'en' = 'de', overlap = false) {
     behind: 0,
     commits: []
   }))
-  api.answer(git.worktreeDiff, ({ file }) =>
+  api.answer(git.reviewDiff, ({ file }) =>
     file === 'c' ? { reason: 'binary' } : diffLinesOf('@@ -3 +3 @@\n-alt\n+neu\n')
   )
   api.answer(git.worktreeText, ({ file }) => ({ text: file + '\nzwei\nneu\n' }))
