@@ -54,6 +54,8 @@ epic: "whiteboards"
 39. Die [Studio-Integration](specs/produktstudio.md) für gemeinsame Objekte, Flows, Actors und Abnahme wartet auf die gemeinsame Freigabe. Der freigegebene Editor verwendet keine vorläufigen Studio-IDs oder eine zweite Actor-Laufzeit. Der Composer ist in 31 unabhängig umsetzbar. Das Uhrsymbol klappt den Verlauf oberhalb der Eingabe auf und zu. Der Sparkle-Button oben rechts ist der einzige Schalter für den gesamten Chat. Es gibt keinen zweiten Ausblende-Chevron.
 40. Über der Fläche stehen links Boardname und „Inhalt“. Die Seitenleiste führt zur Bibliothek. Der rechte Inspektor zeigt je nach Auswahl Inhalt, Position, Größe, Darstellung, Verbindungen und passende Aktionen. Für den Chat wird kein Panel geöffnet.
 
+41. Freihandstriche liegen beim Zeichnen und danach über Karten, Bildern, Rahmen und Verbindungen. Außerhalb des Zeichenmodus lassen sie Klicks durch. Stift, Pinsel und Textmarker merken sich ihre Einstellungen getrennt. Die Palette zeigt den Strich mit Farbe, Dicke, Deckkraft und Spitze vorab. Der Radierer entfernt ganze Freihandstriche. Rückgängig stellt die entfernten Striche mit ihrem Stil wieder her.
+
 ## Bedienung
 
 [Maus und Tastatur ausprobieren](../whiteboards/prototype/bibliothek/clickdummy.html#bedienung) · [Webrecherche und Abgleich mit dem Vue-Editor](research/bedienung/webrecherche.md) · [Impeccable-Review des Ausgangsstands](research/bedienung/impeccable.md)

@@ -2521,6 +2521,37 @@ dialog:has(.studio-sheet){width:min(580px,96vw)}
 .detail-pane select{max-width:100%}
 .detail-pane .connection{font-size:13px;padding:6px 3px}
 @media(max-width:850px){.drawing:has(+.detail-pane) .canvas-bars{right:302px}.drawing:has(+.detail-pane) .overview{right:300px}}
+.world>.freehand{position:absolute;inset:0;overflow:visible;pointer-events:none;z-index:9}
+.wall.pen .world *{pointer-events:none!important}
+.wall.pen.erasing{cursor:cell}
+.pen-bar button{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.pen-bar i{width:13px;height:13px;border-radius:50%;border:1px solid var(--line-strong)}
+.pen-bar [aria-pressed=true]{color:var(--accent);background:var(--selected)}
+.context-menu.ink-panel{width:302px;max-width:calc(100vw - 12px);padding:10px 12px 8px;box-shadow:0 12px 28px #0003;overscroll-behavior:contain}
+.ink-panel .ink-tools,.ink-panel .ink-tips{display:grid;grid-template-columns:repeat(4,1fr);gap:3px}
+.ink-panel button{font-size:12px;padding:6px 3px;border-radius:6px;cursor:pointer}
+.ink-panel button:hover{background:var(--hover)}
+.ink-panel button[aria-pressed=true]{background:var(--selected);color:var(--accent)}
+.ink-panel button[aria-pressed=true] .ui-icon{color:inherit}
+.ink-tools button,.ink-tips button{display:grid;place-items:center;gap:4px}
+.ink-tools .ui-icon{width:19px;height:19px}
+.ink-sample{margin:10px 0;border-radius:7px;overflow:hidden;border:1px solid var(--line)}
+.ink-sample svg{display:block;width:100%}
+.ink-panel .ink-heading,.ink-panel .ink-bottom{display:flex;align-items:center;justify-content:space-between;margin:10px 0 6px;font-size:12px;color:var(--muted)}
+.ink-heading label{margin:0;display:flex;align-items:center;gap:5px;font:12px Consolas,monospace;cursor:pointer}
+.ink-heading input[type=color]{width:22px;height:22px;min-height:0;padding:0;border:none;background:none;cursor:pointer}
+.ink-panel .pen-colors{display:flex;justify-content:space-between;margin-bottom:12px}
+.ink-panel .pen-colors button{display:grid;place-items:center;width:25px;height:25px;padding:2px;border-radius:50%;background:none;border:1px solid transparent}
+.ink-panel .pen-colors button:before{content:'';border-radius:50%;width:17px;height:17px;background:var(--shade);box-shadow:0 0 0 1px var(--line-strong)}
+.ink-panel .pen-colors button:hover{border-color:var(--muted)}
+.ink-panel .pen-colors button[aria-pressed=true]{border-color:var(--accent)}
+.ink-panel .pen-range{display:grid;grid-template-columns:65px 1fr 43px;align-items:center;gap:6px;font-size:12px;color:var(--text);margin:8px 0}
+.pen-range output{text-align:right;font-variant-numeric:tabular-nums}
+.ink-panel input[type=range]{width:100%;height:21px;padding:0;background:none;accent-color:var(--accent);cursor:pointer}
+.ink-tips svg{width:36px;height:14px}
+.ink-panel .ink-bottom{border-top:1px solid var(--line);margin:10px 0 0;padding-top:6px}
+.ink-bottom button[data-finish]{margin-left:auto;color:var(--accent)}
+.ink-panel p{font-size:13px;line-height:1.5;margin:12px 3px}
 </style>
 <div id="app"></div><dialog class="modal-dialog"></dialog>
 <script data-library="markdown-it 15.0.3">
@@ -2648,6 +2679,9 @@ const uiIcons = {
   mic: 'M7 5a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM4 9a6 6 0 0 0 12 0M10 15v3M7 18h6',
   sendUp: 'M10 16V4M4 10l6-6 6 6',
   pointerMark: 'M2 2l15 7-6 2-2 6z',
+  rubber: 'M2 12l9-10 7 6-9 10H7ZM6 8l7 6M9 18h9',
+  paintBrush: 'M8 11Q10 5 17 2Q15 9 10 13ZM9 13Q11 18 2 17C5 16 3 12 7 12Z',
+  highlighter: 'M8 14l-2-2 8-10 5 4-8 10ZM6 13l-4 4h6l1-2M2 18h15',
   history: 'M3 10a7 7 0 1 1 1.1 3.8M3 5.5V10h4.5M10 6v4l2.5 1.5',
   archive: 'M3 4h14v4H3zM4.5 8v7.5a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V8m-7 3h3',
   plus: 'M10 4v12M4 10h12',
@@ -4229,11 +4263,17 @@ function preview(x) {
     1.5 / scale +
     '">' +
     links +
-    visibleLines(x)
-      .map((line) => '<polyline points="' + line.join(' ') + '"/>')
-      .join('') +
     '</g>' +
     x.notes.map(renderNode).join('') +
+    '<g transform="translate(' +
+    ox +
+    ' ' +
+    oy +
+    ') scale(' +
+    scale +
+    ')">' +
+    inkContent(x) +
+    '</g>' +
     '</svg>'
   )
 }
@@ -4531,6 +4571,20 @@ function anchored(action, anchor) {
     return true
   }
   const b = find(S.open)
+  if (a === 'penOptions') {
+    penPopup(anchor)
+    return true
+  }
+  if (a === 'eraseInk') {
+    const c = penState()
+    if (c.tool === 'eraser') c.tool = c.last || 'pen'
+    else {
+      c.last = c.tool
+      c.tool = 'eraser'
+    }
+    refresh(b)
+    return true
+  }
   if (a === 'groupStyle') {
     decorateText(b, $('.quick-bar [data-a=surfaceMenu]'))
     return true
@@ -6170,7 +6224,7 @@ function changeEdge(form) {
   b.edges[k][2] = { ...previous, ...Object.fromEntries(new FormData(form)) }
   if (previous?.type !== b.edges[k][2].type) delete b.edges[k][2].routeId
   if (document.activeElement?.name === 'type') return refresh(b)
-  $('.wall .paths g').innerHTML = lines(b)
+  repaintLines(b)
   paint(b)
 }
 function anchorSide(n, side, other) {
@@ -6276,13 +6330,412 @@ function connector(b, [a, z, m = {}], k, mini) {
     '</g>'
   )
 }
-function lines(b, mini = false) {
+// Freihand liegt über dem Inhalt. Alte Linien sind reine Punktlisten.
+const penColors = [
+  '#eef2fa',
+  '#171c24',
+  '#97baff',
+  '#47d7c1',
+  '#91d773',
+  '#ffd15c',
+  '#ff9555',
+  '#ff747d',
+  '#ef95cd',
+  '#be99ff',
+]
+const penPresets = {
+  pen: { name: 'Stift', tip: 'round', color: penColors[2], width: 4, opacity: 100 },
+  brush: { name: 'Pinsel', tip: 'brush', color: penColors[3], width: 12, opacity: 100 },
+  marker: { name: 'Textmarker', tip: 'flat', color: penColors[5], width: 22, opacity: 42 },
+}
+function penState() {
+  S.pens ??= {}
+  return (S.pens[profile] ??= { tool: 'pen', presets: structuredClone(penPresets) })
+}
+const penStyle = () => penState().presets[penState().tool]
+const strokePoints = (line) => line.points ?? line
+function inkShape(line) {
+  const { width = 2, tip = 'round', color = 'var(--muted)', opacity = 100 } = line
+  const pts = strokePoints(line)
+  if (!pts.length) return ''
+  const attrs = ' opacity="' + opacity / 100 + '"'
+  if (pts.length === 1) {
+    const [x, y] = pts[0].split(',')
+    return (
+      '<circle cx="' +
+      x +
+      '" cy="' +
+      y +
+      '" r="' +
+      width / 2 +
+      '" fill="' +
+      color +
+      '" stroke="none"' +
+      attrs +
+      '/>'
+    )
+  }
+  const points = pts.map((p) => p.split(',').map(Number))
+  if (tip === 'brush' || tip === 'chisel') {
+    const left = [],
+      right = []
+    for (let i = 0; i < points.length; i++) {
+      const [x, y] = points[i],
+        a = points[Math.max(0, i - 1)],
+        z = points[Math.min(points.length - 1, i + 1)]
+      const length = Math.hypot(z[0] - a[0], z[1] - a[1]) || 1
+      const ratio = i / (points.length - 1)
+      const radius =
+        (width / 2) * (tip === 'chisel' ? 1 : Math.min(1, 0.24 + ratio * 5, 0.09 + (1 - ratio) * 4))
+      const dx = radius * (tip === 'chisel' ? -0.42 : (z[1] - a[1]) / length)
+      const dy = radius * (tip === 'chisel' ? 0.91 : (a[0] - z[0]) / length)
+      left.push(x + dx + ',' + (y + dy))
+      right.push(x - dx + ',' + (y - dy))
+    }
+    return (
+      '<path d="M' +
+      left.join(' L') +
+      ' L' +
+      right.reverse().join(' L') +
+      'Z" fill="' +
+      color +
+      '" stroke="' +
+      color +
+      '" stroke-width=".8" stroke-linejoin="round"' +
+      attrs +
+      '/>'
+    )
+  }
+  let d = 'M' + pts[0]
+  for (let i = 1; i < points.length - 1; i++) {
+    const [x, y] = points[i],
+      z = points[i + 1]
+    d += ' Q' + pts[i] + ' ' + (x + z[0]) / 2 + ',' + (y + z[1]) / 2
+  }
   return (
-    b.edges.map((edge, k) => connector(b, edge, k, mini)).join('') +
-    visibleLines(b)
-      .map((line) => '<polyline points="' + line.join(' ') + '"/>')
-      .join('')
+    '<path d="' +
+    d +
+    ' L' +
+    pts.at(-1) +
+    '" fill="none" stroke="' +
+    color +
+    '" stroke-width="' +
+    width +
+    '" stroke-linecap="' +
+    (tip === 'flat' ? 'butt' : 'round') +
+    '" stroke-linejoin="round"' +
+    attrs +
+    '/>'
   )
+}
+function inkContent(b) {
+  return visibleLines(b).map(inkShape).join('')
+}
+function inkLayer(b) {
+  return (
+    '<svg class="freehand" width="100%" height="100%" aria-hidden="true">' +
+    inkContent(b) +
+    '</svg>'
+  )
+}
+function repaintLines(b) {
+  $('.wall .paths g').innerHTML = lines(b)
+  $('.wall .freehand').innerHTML = inkContent(b)
+}
+function inkSample(style) {
+  const points = Array.from({ length: 61 }, (_, i) =>
+    [14 + i * 4, 25 + 8 * Math.sin(i / 6)].join(','),
+  )
+  return '<svg viewBox="0 0 268 50" aria-hidden="true">' + inkShape({ ...style, points }) + '</svg>'
+}
+function penBar() {
+  const style = penStyle()
+  const label = style ? style.name + ' · ' + style.width + ' px' : 'Radierer'
+  return (
+    '<div class="tools props pen-bar">' +
+    btn(
+      (style ? '<i style="background:' + style.color + '"></i>' : icon('rubber')) +
+        label +
+        icon('down'),
+      'penOptions',
+      '',
+      'aria-haspopup="dialog" title="Stift einstellen"',
+    ) +
+    symbolButton('rubber', 'Ganze Striche radieren', 'eraseInk', 'aria-pressed="' + !style + '"') +
+    btn('Fertig', 'tool:select') +
+    '</div>'
+  )
+}
+function penPopup(anchor) {
+  closeMenu()
+  const panel = document.createElement('div')
+  panel.className = 'context-menu ink-panel'
+  panel.setAttribute('role', 'dialog')
+  panel.setAttribute('aria-label', 'Stift einstellen')
+  S.anchor = anchor
+  anchor.setAttribute('aria-expanded', 'true')
+  const state = penState()
+  const row = (name, label, min, max, unit) =>
+    '<label class="pen-range">' +
+    label +
+    '<input type="range" min="' +
+    min +
+    '" max="' +
+    max +
+    '" name="' +
+    name +
+    '" value="' +
+    penStyle()[name] +
+    '"><output>' +
+    penStyle()[name] +
+    unit +
+    '</output></label>'
+  function draw() {
+    const style = penStyle()
+    panel.innerHTML =
+      '<div class="ink-tools">' +
+      Object.entries({ ...penPresets, eraser: { name: 'Radierer' } })
+        .map(
+          ([id, t]) =>
+            '<button type="button" data-pen="' +
+            id +
+            '" aria-pressed="' +
+            (state.tool === id) +
+            '">' +
+            icon(
+              { pen: 'rename', brush: 'paintBrush', marker: 'highlighter', eraser: 'rubber' }[id],
+            ) +
+            t.name +
+            '</button>',
+        )
+        .join('') +
+      '</div>' +
+      (style
+        ? '<div class="ink-sample paper">' +
+          inkSample(style) +
+          '</div><div class="ink-heading">Farbe<label title="Eigene Farbe"><input type="color" aria-label="Eigene Farbe" value="' +
+          style.color +
+          '"><span>' +
+          style.color.toUpperCase() +
+          '</span></label></div>' +
+          '<div class="pen-colors">' +
+          penColors
+            .map(
+              (c, i) =>
+                '<button type="button" data-shade="' +
+                c +
+                '" title="' +
+                [
+                  'Weiß',
+                  'Schwarz',
+                  'Blau',
+                  'Türkis',
+                  'Grün',
+                  'Gelb',
+                  'Orange',
+                  'Rot',
+                  'Rosa',
+                  'Violett',
+                ][i] +
+                '" style="--shade:' +
+                c +
+                '" aria-pressed="' +
+                (style.color === c) +
+                '"></button>',
+            )
+            .join('') +
+          '</div>' +
+          row('width', 'Dicke', 1, 32, ' px') +
+          row('opacity', 'Deckkraft', 10, 100, ' %') +
+          '<div class="ink-heading">Spitze</div><div class="ink-tips">' +
+          Object.entries({ round: 'Rund', flat: 'Flach', brush: 'Pinsel', chisel: 'Schräg' })
+            .map(
+              ([id, label]) =>
+                '<button type="button" data-tip="' +
+                id +
+                '" aria-pressed="' +
+                (style.tip === id) +
+                '"><svg viewBox="0 0 40 14" aria-hidden="true">' +
+                inkShape({
+                  points: ['6,7', '15,7', '24,7', '34,7'],
+                  width: 8,
+                  tip: id,
+                  color: 'currentColor',
+                }) +
+                '</svg>' +
+                label +
+                '</button>',
+            )
+            .join('') +
+          '</div>'
+        : '<p>Über einen Strich ziehen oder ihn anklicken, um ihn vollständig zu entfernen.</p>') +
+      '<div class="ink-bottom">' +
+      (style ? '<button type="button" data-reset>Zurücksetzen</button>' : '') +
+      '<button type="button" data-finish>' +
+      (style ? 'Zeichnen' : 'Radieren') +
+      '</button></div>'
+  }
+  function locate() {
+    const r = anchor.getBoundingClientRect(),
+      wall = $('.wall').getBoundingClientRect()
+    panel.style.left =
+      Math.max(
+        6,
+        Math.min(
+          innerWidth - panel.offsetWidth - 6,
+          anchor.closest('.palette') ? r.right + 10 : r.left,
+        ),
+      ) + 'px'
+    panel.style.top =
+      Math.max(
+        6,
+        Math.min(
+          innerHeight - panel.offsetHeight - 6,
+          anchor.closest('.palette')
+            ? Math.max(wall.top + 8, r.top - panel.offsetHeight / 2)
+            : r.bottom + 6,
+        ),
+      ) + 'px'
+  }
+  function sync() {
+    const el = $('.pen-bar')
+    const viaBar = el.contains(anchor)
+    el.outerHTML = penBar()
+    if (viaBar) {
+      anchor = $('[data-a=penOptions]')
+      S.anchor = anchor
+      anchor.setAttribute('aria-expanded', 'true')
+    }
+    $('.wall').classList.toggle('erasing', !penStyle())
+  }
+  draw()
+  document.body.append(panel)
+  locate()
+  panel.onclick = (e) => {
+    const el = e.target.closest('button')
+    if (!el) return
+    if (el.hasAttribute('data-finish')) return closeMenu(true)
+    const { pen, shade, tip } = el.dataset
+    if (pen) state.tool = pen
+    else if (shade) penStyle().color = shade
+    else if (tip) penStyle().tip = tip
+    else if (el.hasAttribute('data-reset'))
+      state.presets[state.tool] = { ...penPresets[state.tool] }
+    draw()
+    sync()
+    locate()
+    panel
+      .querySelector(
+        pen
+          ? '[data-pen="' + pen + '"]'
+          : tip
+            ? '[data-tip="' + tip + '"]'
+            : shade
+              ? '[data-shade="' + shade + '"]'
+              : '[data-reset]',
+      )
+      ?.focus({ preventScroll: true })
+  }
+  panel.oninput = (e) => {
+    const field = e.target,
+      style = penStyle()
+    if (field.type === 'color') {
+      style.color = field.value
+      field.nextElementSibling.textContent = style.color.toUpperCase()
+      for (const el of panel.querySelectorAll('[data-shade]'))
+        el.setAttribute('aria-pressed', String(el.dataset.shade === style.color))
+    } else {
+      style[field.name] = +field.value
+      field.nextElementSibling.textContent = field.value + (field.name === 'width' ? ' px' : ' %')
+    }
+    panel.querySelector('.ink-sample').innerHTML = inkSample(style)
+    sync()
+  }
+  panel.onkeydown = (e) => {
+    e.stopPropagation()
+    if (e.key === 'Escape') {
+      e.preventDefault()
+      closeMenu(true)
+    }
+  }
+  panel.querySelector('[data-pen][aria-pressed=true]').focus({ preventScroll: true })
+}
+
+function drawInk(b, wall, e) {
+  e.preventDefault()
+  wall.focus({ preventScroll: true })
+  const r = wall.getBoundingClientRect(),
+    v = viewState(b),
+    layer = wall.querySelector('.freehand'),
+    style = penStyle()
+  const point = (ev) => [v.x + (ev.clientX - r.left) / v.zoom, v.y + (ev.clientY - r.top) / v.zoom]
+  const stroke = style ? { ...style, points: [point(e).join(',')] } : null
+  const visible = visibleLines(b),
+    removed = new Set()
+  let sample
+  if (stroke) {
+    sample = document.createElementNS('http://www.w3.org/2000/svg', 'g')
+    layer.append(sample)
+    sample.innerHTML = inkShape(stroke)
+  }
+  function eraseAt(x, y) {
+    const p = new DOMPoint(x, y)
+    for (let i = visible.length - 1; i >= 0; i--) {
+      const shape = layer.children[i]
+      if (!shape || removed.has(visible[i])) continue
+      if (
+        (shape.getAttribute('fill') !== 'none' && shape.isPointInFill(p)) ||
+        shape.isPointInStroke(p)
+      ) {
+        removed.add(visible[i])
+        shape.style.visibility = 'hidden'
+        break
+      }
+    }
+  }
+  let last = point(e)
+  function erase(ev) {
+    const next = point(ev)
+    const dx = next[0] - last[0],
+      dy = next[1] - last[1]
+    const steps = Math.max(1, Math.ceil((Math.hypot(dx, dy) * v.zoom) / 2))
+    for (let i = 1; i <= steps; i++) eraseAt(last[0] + (dx * i) / steps, last[1] + (dy * i) / steps)
+    last = next
+  }
+  if (!stroke) erase(e)
+  let frame
+  function update(ev) {
+    if (!stroke) return erase(ev)
+    const next = point(ev).join(',')
+    if (stroke.points.at(-1) !== next) stroke.points.push(next)
+    if (!frame)
+      frame = requestAnimationFrame(() => {
+        frame = 0
+        sample.innerHTML = inkShape(stroke)
+      })
+  }
+  pointing(
+    wall,
+    e,
+    update,
+    (ev, dragged) => {
+      if (dragged) update(ev)
+      cancelAnimationFrame(frame)
+      if (stroke || removed.size) {
+        historyPoint(b)
+        if (stroke) b.lines.push(stroke)
+        else b.lines = b.lines.filter((line) => !removed.has(line))
+      }
+      refresh(b)
+    },
+    () => {
+      cancelAnimationFrame(frame)
+      layer.innerHTML = inkContent(b)
+    },
+  )
+}
+function lines(b, mini = false) {
+  return b.edges.map((edge, k) => connector(b, edge, k, mini)).join('')
 }
 function refBody(n) {
   if (n.artifact) {
@@ -7284,17 +7737,16 @@ function properties(b) {
     ids = selection(v),
     i = v.selected,
     n = b.notes[i]
+  if (v.mode === 'pen') return penBar()
   if (v.mode) {
     const label =
       v.mode === 'place'
         ? (frameNames[v.placing] || shapeNames[v.placing] || c4Types[v.placing]) + ' platzieren'
         : v.mode === 'hand'
           ? 'Hand'
-          : v.mode === 'pen'
-            ? 'Stift'
-            : v.source == null
-              ? 'Start wählen'
-              : 'Ziel wählen'
+          : v.source == null
+            ? 'Start wählen'
+            : 'Ziel wählen'
     return (
       '<div class="tools props"><small class="count">' +
       label +
@@ -8637,7 +9089,7 @@ function resizeNode(b, wall, e, node, i, dir, geometry = null) {
         Math.max(2, Math.min(wall.clientWidth - 110, ev.clientX - rect.left + 16)) + 'px'
       hint.style.top =
         Math.max(2, Math.min(wall.clientHeight - 32, ev.clientY - rect.top + 16)) + 'px'
-      wall.querySelector('.paths g').innerHTML = lines(b)
+      repaintLines(b)
     },
     (ev, dragged) => {
       if (dragged) {
@@ -8898,7 +9350,7 @@ function decorateText(b, anchor) {
     node.style.cssText += ';' + textSurface(n)
     node.style.height = frameSize(n)[1] / (n.size || 1) + 'px'
     for (const el of node.querySelectorAll('.md-body,.note')) el.style.cssText = textStyle(n)
-    $('.wall .paths g').innerHTML = lines(b)
+    repaintLines(b)
     $('[data-a="undo"]').disabled = false
     anchor.setAttribute('aria-pressed', String(!!n.border || n.background != null))
     paint(b)
@@ -9063,7 +9515,7 @@ function stopEditing(el) {
       note = board.notes[+el.dataset.k]
     card.querySelector('.md-body').innerHTML = renderText(el.value)
     card.style.height = frameSize(note)[1] / (note.size || 1) + 'px'
-    $('.wall .paths g').innerHTML = lines(board)
+    repaintLines(board)
     paint(board)
   }
   const name = el.value.trim() || 'Leere Karte'
@@ -9132,7 +9584,7 @@ function pointing(wall, e, onMove, onDone, cancel = () => {}) {
     if (ev.pointerId !== pointer) return
     const dx = ev.clientX - e.clientX,
       dy = ev.clientY - e.clientY
-    if (!dragged && Math.hypot(dx, dy) < 4) return
+    if (!dragged && !wall.classList.contains('pen') && Math.hypot(dx, dy) < 4) return
     const first = !dragged
     dragged = true
     onMove(ev, dx, dy, first)
@@ -9314,7 +9766,7 @@ function dragSelection(b, wall, e, i) {
       const [mx, my] = alignDrag(wall, model, v.zoom, dx, dy, ev.altKey)
       moveGroup(group, start.x + mx / v.zoom / 9, start.y + my / v.zoom / 6)
       for (const label of labels) label.style.translate = mx / v.zoom + 'px ' + my / v.zoom + 'px'
-      wall.querySelector('.paths g').innerHTML = lines(b)
+      repaintLines(b)
     },
     (ev, dragged) => {
       if (dragged) {
@@ -9493,8 +9945,8 @@ function framePaths(b, f) {
   const [w, h] = frameSize(f)
   return b.lines.filter(
     (line) =>
-      line.length &&
-      line.every((p) => {
+      strokePoints(line).length &&
+      strokePoints(line).every((p) => {
         const [x, y] = p.split(',').map(Number)
         return x >= f.x * 9 && y >= f.y * 6 && x <= f.x * 9 + w && y <= f.y * 6 + h
       }),
@@ -9505,7 +9957,8 @@ function groupSnapshot(b, f) {
     nodes: [f, ...members(b, f)].map((n) => ({ n, x: n.x, y: n.y, size: n.size || 1 })),
     paths: framePaths(b, f).map((line) => ({
       line,
-      points: line.map((p) => p.split(',').map(Number)),
+      width: line.width,
+      points: strokePoints(line).map((p) => p.split(',').map(Number)),
     })),
   }
 }
@@ -9522,11 +9975,14 @@ function moveGroup(group, x, y, scale = 1) {
       el.style.top = n.y * 6 + 'px'
     }
   }
-  for (const { line, points } of group.paths)
+  for (const { line, points, width } of group.paths) {
+    if (width != null) line.width = width * scale
     points.forEach(
       ([a, c], i) =>
-        (line[i] = x * 9 + (a - origin.x * 9) * scale + ',' + (y * 6 + (c - origin.y * 6) * scale)),
+        (strokePoints(line)[i] =
+          x * 9 + (a - origin.x * 9) * scale + ',' + (y * 6 + (c - origin.y * 6) * scale)),
     )
+  }
 }
 function arrangeFrame(b, f, layout) {
   const direct = members(b, f).filter((n) => frameParents(b, n)[0] === f)
@@ -9658,6 +10114,7 @@ function present(b, f) {
       lines(slide) +
       '</g></svg>' +
       slide.notes.map((n, i) => nodeCard(n, i, {})).join('') +
+      inkLayer(slide) +
       '</div></div><div class="bar"><b class="cut">' +
       esc(current.text || frameNames[current.frameType] || 'Rahmen') +
       '</b><small>' +
@@ -9711,7 +10168,13 @@ function bounds(b, includeGroups = true) {
   }
   b.notes.filter((n) => !concealed(b, n)).forEach((n) => extend(...box(n)))
   if (includeGroups) for (const region of groupRegions(b)) extend(...region.rect)
-  for (const line of visibleLines(b)) for (const p of line) extend(...p.split(',').map(Number))
+  for (const line of visibleLines(b)) {
+    const radius = (line.width || 2) / 2
+    for (const p of strokePoints(line)) {
+      const [px, py] = p.split(',').map(Number)
+      extend(px - radius, py - radius, radius * 2, radius * 2)
+    }
+  }
   return x === Infinity ? [0, 0, 800, 540] : [x, y, Math.max(1, r - x), Math.max(1, d - y)]
 }
 function paint(b) {
@@ -9811,6 +10274,7 @@ function paint(b) {
         )
       })
       .join('') +
+    inkContent(b) +
     '<rect x="' +
     v.x +
     '" y="' +
@@ -10032,11 +10496,13 @@ function editor(b) {
   return (
     '<div tabindex="0" aria-label="Zeichenfläche" class="wall paper ' +
     v.mode +
+    (v.mode === 'pen' && !penStyle() ? ' erasing' : '') +
     '"><div class="world"><svg class="paths" width="100%" height="100%"><defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="var(--muted)"/></marker></defs><g>' +
     lines(b) +
     '</g></svg>' +
     b.notes.map((n, i) => (concealed(b, n) ? '' : nodeCard(n, i, v))).join('') +
     nodeGroupLabels(b) +
+    inkLayer(b) +
     '</div><div class="canvas-feedback" role="status"></div></div>'
   )
 }
@@ -10115,7 +10581,13 @@ function toolAction(action, id) {
   }
   if (action === 'attach') return addCard(b, 'link', references[i][1], i)
   if (action === 'zoom') return zoomAt(b, v.zoom + i * 0.1)
-  if (action === 'undo' && v.undo.length) Object.assign(b, v.undo.pop())
+  if (action === 'undo' && v.undo.length) {
+    Object.assign(b, v.undo.pop())
+    if (v.mode === 'pen') {
+      refresh(b)
+      return $('.wall').focus({ preventScroll: true })
+    }
+  }
   if (action === 'color') {
     historyPoint(b)
     b.notes[i].color = ((b.notes[i].color || 0) + 1) % inks.length
@@ -10207,7 +10679,13 @@ function toolAction(action, id) {
         },
       )
     }
-    if (['pen', 'hand', 'edge'].includes(id)) v.mode = previous === id ? '' : id
+    if (id === 'pen') {
+      v.mode = 'pen'
+      v.selected = null
+      refresh(b)
+      return penPopup($('[data-a="tool:pen"]') || $('[data-a=penOptions]'))
+    }
+    if (['hand', 'edge'].includes(id)) v.mode = previous === id ? '' : id
     else return addCard(b, id)
   }
   refresh(b)
@@ -10246,6 +10724,7 @@ document.addEventListener('pointerdown', (e) => {
     )
     return
   }
+  if (v.mode === 'pen') return drawInk(b, wall, e)
   if (v.mode === 'place') {
     e.preventDefault()
     return placeShape(v.placing, e.clientX, e.clientY, e.altKey, true)
@@ -10288,31 +10767,7 @@ document.addEventListener('pointerdown', (e) => {
     choose(b, i)
     return connectDrag(b, wall, e, i, port.dataset.side)
   }
-  if (v.mode === 'pen') {
-    e.preventDefault()
-    const r = wall.getBoundingClientRect()
-    const point = (ev) =>
-      [v.x + (ev.clientX - r.left) / v.zoom, v.y + (ev.clientY - r.top) / v.zoom].join(',')
-    historyPoint(b)
-    b.lines.push([point(e)])
-    pointing(
-      wall,
-      e,
-      (ev) => {
-        b.lines.at(-1).push(point(ev))
-        wall.querySelector('.paths g').innerHTML = lines(b)
-      },
-      (ev, dragged) => {
-        if (!dragged) Object.assign(b, v.undo.pop())
-        refresh(b)
-      },
-      () => {
-        Object.assign(b, v.undo.pop())
-        refresh(b)
-      },
-    )
-    return
-  }
+
   const extend = e.shiftKey || e.ctrlKey || e.metaKey
   if (node && extend) {
     e.preventDefault()
@@ -11705,12 +12160,13 @@ function templateInsert(b) {
       b.notes.push(...doc.notes)
       b.edges.push(...doc.edges.map(([i, j, m]) => [i + start, j + start, m]))
       b.lines.push(
-        ...doc.lines.map((line) =>
-          line.map((point) => {
+        ...doc.lines.map((line) => ({
+          ...(line.points ? line : {}),
+          points: strokePoints(line).map((point) => {
             const [a, c] = point.split(',').map(Number)
             return a + dx + ',' + (c + dy)
           }),
-        ),
+        })),
       )
       dlg.close()
       refresh(b)
@@ -12980,7 +13436,7 @@ function start() {
   if (h.has('board')) S.open = find(h.get('board'))?.id || 0
   S.query = h.get('search') || ''
   render()
-  if (h.has('editor') && find(1)) {
+  if ((h.has('editor') || h.has('stift')) && find(1)) {
     S.open = 1
     render()
   }
@@ -13312,6 +13768,7 @@ function start() {
     render()
     paletteShapes($('[data-a="tool:shape"]') || $('[data-a=moreTools]'), 'c4')
   }
+  if (h.has('stift') && S.open) toolAction('tool', 'pen')
   if (h.has('panel')) act('panel')
 }
 window.onhashchange = start

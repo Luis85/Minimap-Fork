@@ -1,6 +1,12 @@
-# Whiteboards · Runde 26
+# Whiteboards · Runde 27
 
-Am 15. Dezember 2026 abgenommen. Die [Übergabe](../../specs/uebergabe.md) ordnet die 45 freigegebenen und fünf zurückgestellten Aufgaben zu. Der Clickdummy enthält weiterhin die Studio-Simulation zur späteren Abstimmung.
+Runde 26 wurde am 15. Dezember 2026 abgenommen. Die [Übergabe](../../specs/uebergabe.md) ordnet die 45 freigegebenen und fünf zurückgestellten Aufgaben zu. Der Clickdummy enthält weiterhin die Studio-Simulation zur späteren Abstimmung.
+
+## Freihand
+
+[Stiftpalette öffnen](clickdummy.html#stift). Stift, Pinsel oder Textmarker wählen und die Spitze, Farbe, Dicke und Deckkraft an der Vorschau einstellen. Die Einstellungen bleiben je Werkzeug bis zum Neuladen erhalten. „Zeichnen“ schließt die Palette. Die Leiste oben öffnet sie wieder. „Fertig“ beendet den Zeichenmodus.
+
+Über eine Karte zeichnen. Der Strich liegt vor dem Inhalt. Nach dem Wechsel zur Auswahl lässt sich die Karte durch den Strich hindurch anklicken. Der Radierer löscht ganze Striche durch Anklicken oder Überstreichen. Escape bricht eine laufende Geste ab. Rückgängig stellt auch mehrere gemeinsam entfernte Striche wieder her.
 
 ## Chat und Details
 
@@ -140,7 +146,7 @@ Unter „Gehe zu“ den Ausschnitt als Ansicht speichern. Einen Rahmen suchen un
 
 Die Fläche füllt den Arbeitsbereich. Oben links die Seitenleiste umschalten, rechts über [Aufträge](clickdummy.html#editor&jobs) die Ergebnisse einblenden. Im Projekt unter „Projektauftrag vorbereiten“ eine Auswahl anordnen oder Ticket, Session, Dateiänderung und visuellen Auftrag simulieren. Die Vorschau zeigt Kontext und Ziel. Projektaktionen erzeugen ausschließlich Einträge im simulierten Auftragsverlauf.
 
-[Release planen öffnen](clickdummy.html#editor). Links ein Werkzeug wählen. Karten an der Kopfzeile ziehen und oben die Farbe oder Form wechseln. Für einen Pfeil zuerst Start und dann Ziel anklicken. Den Stift zum Zeichnen einschalten und durch erneutes Anklicken ausschalten. Mit ↶ die letzte Änderung zurücknehmen.
+[Release planen öffnen](clickdummy.html#editor). Links ein Werkzeug wählen. Karten an der Kopfzeile ziehen und oben die Farbe oder Form wechseln. Für einen Pfeil zuerst Start und dann Ziel anklicken. Den Stift zum Zeichnen einschalten und über „Fertig“ zur Auswahl zurückkehren. Mit ↶ die letzte Änderung zurücknehmen.
 
 [Details einer Haftnotiz](clickdummy.html#inspektor) öffnen. Escape schließt den Inspektor. Über „Im Chat besprechen“ im Kontextmenü wird die Auswahl zum Kontext für den nächsten Beitrag.
 
