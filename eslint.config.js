@@ -650,6 +650,13 @@ export default tseslint.config(
   { files: ['**/*.vue'], languageOptions: { parserOptions: { parser: tseslint.parser } } },
   // Die typbasierten Regeln (vergessene Promises, `switch` ohne alle Fälle) prüft oxlint mit oxlint-tsgolint
   // (technik/248, `.oxlintrc.json`, tests/lint/typbasiert.test.ts); mit Typinformation brauchte ESLint Minuten.
+  // Nur `minimap/pty-handle-control` (terminal/76) braucht in ESLint noch Typen, und nur dort, wo sie gilt: im
+  // Hauptprozess ohne Tests (`ptyHandleControl` unter allowedCalls). Ohne sie meldete die Regel nichts.
+  {
+    files: ['src/main/**/*.ts'],
+    ignores: tests,
+    languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname } }
+  },
   // Zeilen je Datei ohne Leer- und Kommentarzeilen (codebase-quality/85): ein Fehler, seit keine Datei mehr darüber liegt.
   ...[
     ['src/**/*.{ts,vue}', 400],
