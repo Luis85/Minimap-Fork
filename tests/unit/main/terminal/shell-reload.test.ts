@@ -91,14 +91,14 @@ describe('Shell-Ausgabe beim Wiederverbinden (terminal/65)', () => {
       { shellId: 'r', connection: current, phase: 'replay', data: '' },
       { shellId: 'r', connection: current, phase: 'live', data: live }
     ])
-    terminals.writeShell(owner, 'r', '\x1b[5n', old)
-    terminals.resizeShell(owner, 'r', { cols: 120, rows: 35 }, old)
+    terminals.write({ kind: 'shell', shellId: 'r', connection: old }, '\x1b[5n', owner)
+    terminals.resize({ kind: 'shell', shellId: 'r', connection: old }, { cols: 120, rows: 35 }, owner)
     terminals.ackShell(owner, 'r', live.length, old)
     expect(pty.written).toEqual([])
     expect(pty.resized).toEqual([])
     expect(pty.paused).toBe(true)
-    terminals.writeShell(owner, 'r', 'dir\r', current)
-    terminals.resizeShell(owner, 'r', { cols: 121, rows: 36 }, current)
+    terminals.write({ kind: 'shell', shellId: 'r', connection: current }, 'dir\r', owner)
+    terminals.resize({ kind: 'shell', shellId: 'r', connection: current }, { cols: 121, rows: 36 }, owner)
     terminals.ackShell(owner, 'r', live.length, current)
     expect(pty.written).toEqual(['dir\r'])
     expect(pty.resized).toEqual([[121, 36]])

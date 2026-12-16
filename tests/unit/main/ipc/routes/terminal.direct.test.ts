@@ -77,7 +77,7 @@ describe('Ein direktes Terminal übersteht das Neuladen seines Fensters (termina
     expect(app.terminals.isAttached(sessionId)).toBe(true)
 
     // Ohne Fenster nimmt es keine Eingabe an.
-    app.terminals.writeTerminal(sessionId, 'x', page)
+    app.terminals.write({ kind: 'session', sessionId }, 'x', page)
     expect(agent.written).toEqual([])
 
     expect(await app.attach(sessionId, page, NEW)).toEqual({ ok: true, attached: true })
@@ -95,7 +95,7 @@ describe('Ein direktes Terminal übersteht das Neuladen seines Fensters (termina
         expect.objectContaining({ sessionId, data: expect.stringContaining('weiter'), connection: NEW })
       )
     )
-    app.terminals.writeTerminal(sessionId, 'y', page)
+    app.terminals.write({ kind: 'session', sessionId }, 'y', page)
     expect(agent.written).toEqual(['y'])
   })
 

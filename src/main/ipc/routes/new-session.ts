@@ -133,10 +133,7 @@ export interface NewSessionRouteDependencies extends NewSessionDependencies {
   data: NewSessionDependencies['data'] & Pick<ClaudeData, 'settingsVariables' | 'claudeDefaults'>
   pty: PtyPort
   terminals: NewSessionDependencies['terminals'] &
-    Pick<
-      Terminals,
-      'openStartTerminal' | 'stopStartTerminal' | 'writeStartTerminal' | 'resizeStartTerminal' | 'closeStartTerminal'
-    >
+    Pick<Terminals, 'openStartTerminal' | 'stopStartTerminal' | 'write' | 'resize' | 'close'>
   appData: AppData
   registry: Pick<WindowRegistry, 'environmentOf'>
   log: Logger
@@ -277,8 +274,9 @@ export function routeNewSession(router: AppRouter, dependencies: NewSessionRoute
       return prepares && !form.unavailable ? { ...form, prepares } : form
     },
     folders: (_input, sender) => listFolders(files, environmentPathOf(sender)),
-    writeTerminal: ({ requestId, data }, sender) => terminals.writeStartTerminal(sender, requestId, data),
-    resizeTerminal: ({ requestId, size }, sender) => terminals.resizeStartTerminal(sender, requestId, size),
-    closeTerminal: ({ requestId }, sender) => terminals.closeStartTerminal(sender, requestId)
+    // Der eine Weg hinein (terminal/76): dieselben Funktionen wie für Sessions und Shells.
+    writeTerminal: ({ requestId, data }, sender) => terminals.write({ kind: 'start', requestId }, data, sender),
+    resizeTerminal: ({ requestId, size }, sender) => terminals.resize({ kind: 'start', requestId }, size, sender),
+    closeTerminal: ({ requestId }, sender) => terminals.close({ kind: 'start', requestId }, sender)
   })
 }

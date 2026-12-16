@@ -21,13 +21,13 @@ export interface ShellDependencies {
   terminals: Pick<
     Terminals,
     | 'openShell'
-    | 'writeShell'
-    | 'resizeShell'
+    | 'write'
+    | 'resize'
+    | 'close'
     | 'ackShell'
     | 'shellPrograms'
     | 'shellsOf'
     | 'forgetShell'
-    | 'closeShell'
     | 'numberShell'
     | 'renameShell'
   >
@@ -230,13 +230,16 @@ export function routeShell(router: AppRouter, parts: ShellDependencies): Disposa
     },
     close: ({ shellId }, sender) => {
       pending.find(scopeOf(sender))?.cancel(shellId)
-      terminals.closeShell(sender, shellId)
+      terminals.close({ kind: 'shell', shellId }, sender)
     },
+    // Der eine Weg hinein (terminal/76): dieselben Funktionen wie für Sessions und Start-Terminals.
     write: ({ shellId, data, connection }, sender) => {
-      if (direct.connected(sender, shellId, connection)) terminals.writeShell(sender, shellId, data, connection)
+      if (direct.connected(sender, shellId, connection))
+        terminals.write({ kind: 'shell', shellId, connection }, data, sender)
     },
     resize: ({ shellId, size, connection }, sender) => {
-      if (direct.connected(sender, shellId, connection)) terminals.resizeShell(sender, shellId, size, connection)
+      if (direct.connected(sender, shellId, connection))
+        terminals.resize({ kind: 'shell', shellId, connection }, size, sender)
     },
     ack: ({ shellId, chars, connection }, sender) => {
       if (direct.connected(sender, shellId, connection)) terminals.ackShell(sender, shellId, chars, connection)

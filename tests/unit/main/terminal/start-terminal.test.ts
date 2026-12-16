@@ -7,6 +7,7 @@ import { COLLECTED_LIMIT, runInStartTerminal } from '@src/main/terminal/start-te
 import { createTerminals } from '@src/main/terminal/terminals'
 import { fakePtyPort } from '../../../fakes/pty'
 import { SHOW_ALL_AFTER_MS } from '@src/shared/terminal/terminal-lifecycle'
+import type { TerminalSize } from '@src/shared/terminal'
 
 /** Die Bereiche der Fenster, wie der Zusammenbau sie reicht. */
 const scopes = createWindowScopes(vi.fn())
@@ -45,7 +46,13 @@ const terminals = createTerminals({
   log,
   scopeOf: scopes.scopeOf
 })
-const { closeStartTerminal, resizeStartTerminal, writeStartTerminal } = terminals
+/** Der eine Weg hinein (terminal/76) für das Start-Terminal `requestId` des Fensters. */
+const start = (requestId: number) => ({ kind: 'start', requestId }) as const
+const writeStartTerminal = (owner: Page, requestId: number, data: string) =>
+  terminals.write(start(requestId), data, owner)
+const resizeStartTerminal = (owner: Page, requestId: number, size: TerminalSize) =>
+  terminals.resize(start(requestId), size, owner)
+const closeStartTerminal = (owner: Page, requestId: number) => terminals.close(start(requestId), owner)
 const size = { cols: 100, rows: 30 }
 const ok = { kind: 'exited', code: 0, beforeOutput: false, killed: false }
 

@@ -7,7 +7,8 @@
  * einzige Ausführer ihrer Wirkungen (technik/129, terminal/29), mit dem Zustand
  * im Objekt aus `createTerminals`, das der Zusammenbau einmal anlegt. Was eine
  * Wirkung an einer PTY tut: `terminal-runtime.ts`; die Schritte des Anhängens:
- * `attach-attempt.ts`; das Bild eines Terminals: `screen-requests.ts`.
+ * `attach-attempt.ts`; das Bild eines Terminals: `screen-requests.ts`; der eine
+ * Weg hinein (Schreiben, Größe, Schließen): `terminal-control.ts`.
  */
 import { failureOf, type Failure } from '../../shared/failure'
 import { messages } from '../../shared/i18n/current'
@@ -48,6 +49,7 @@ import type { StartedJob } from '../../shared/sessions/session-access-model'
 import type { SessionOwnership } from '../providers'
 import { createDirectCommands, type DirectCommand } from './direct-commands'
 import { terminalOwnership, typingAccess } from './terminal-ownership'
+import { terminalControl } from './terminal-control'
 
 /** Ein Fortsetzen, bis sein Ergebnis da ist. */
 interface ResumeRun {
@@ -400,23 +402,14 @@ export function createTerminals({ scopeOf, ownership, worktreeRootsOf = () => []
       return results.every((result) => result.status === 'fulfilled' && result.value.ok)
     },
     ...typingAccess(mayEnter, dispatch),
-    writeTerminal(sessionId: SessionId, data: string, owner: Page): void {
-      dispatchTerminal({ type: 'write', sessionId, owner: owner.id, data })
-    },
-    /** Das Fenster baut das Terminal ab, auf Wunsch zur neuen ID `movedTo` (siehe `terminal.detach`). */
-    detachTerminal(sessionId: SessionId, owner: Page, movedTo?: SessionId, connection?: string): void {
-      if (connection !== undefined) {
-        dispatch({ type: 'attach-cancel', sessionId, owner: owner.id, connection })
-        if (attachedRuntime(sessionId)?.connection !== connection) return
-      }
-      dispatchTerminal({ type: 'detach', sessionId, owner: owner.id, ...(movedTo !== undefined && { movedTo }) })
-    },
+    /**
+     * Der eine Weg in jedes Terminal (terminal/76): `write`, `resize` und `close`
+     * für Sessions, Shells und Start-Terminals, geprüft gegen Besitz und `nextAccess`.
+     */
+    ...terminalControl(dispatch, dispatchTerminal, (sessionId) => attachedRuntime(sessionId)?.connection),
     /** Nach `/clear` (`clearedFrom`): Das `attach` der alten ID endet, bevor eines für `movedTo` startet (terminal/32). */
     clearedTerminal(sessionId: SessionId, movedTo: SessionId): void {
       dispatchTerminal({ type: 'cleared', sessionId, movedTo })
-    },
-    resizeTerminal(sessionId: SessionId, size: TerminalSize, owner: Page): void {
-      dispatchTerminal({ type: 'resize', sessionId, owner: owner.id, size })
     },
 
     /** Nur das Fenster, das gefragt wurde, darf antworten. */
@@ -470,17 +463,6 @@ export function createTerminals({ scopeOf, ownership, worktreeRootsOf = () => []
       endWithWindow(owner)
       return effects.find((effect): effect is Extract<LifecycleEffect, { kind: 'spawn' }> => effect.kind === 'spawn')!
         .pty
-    },
-    /** Nur das Fenster, das gestartet hat, tippt und ändert die Größe. */
-    writeStartTerminal(owner: Page, requestId: number, data: string): void {
-      dispatchTerminal({ type: 'start-write', owner: owner.id, requestId, data })
-    },
-    resizeStartTerminal(owner: Page, requestId: number, size: TerminalSize): void {
-      dispatchTerminal({ type: 'start-resize', owner: owner.id, requestId, size })
-    },
-    /** Das Fenster verlässt die Bestätigung: Claude Code hört auf, ohne Session. */
-    closeStartTerminal(owner: Page, requestId: number): void {
-      dispatchTerminal({ type: 'start-close', owner: owner.id, requestId })
     },
     /** Die App beendet genau diesen Start (`openStartTerminal`). */
     stopStartTerminal(pty: number): void {

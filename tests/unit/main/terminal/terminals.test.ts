@@ -50,11 +50,11 @@ it('sperrt manuelle Eingaben während einer reservierten Anweisung und gibt dana
   expect(terminals.beginPrompt(sessionId)).toBe(true)
   const slot = terminals.terminalForInput(sessionId)!
   slot.write('Anweisung')
-  terminals.writeTerminal(sessionId, 'fremd', owner)
+  terminals.write({ kind: 'session', sessionId: sessionId }, 'fremd', owner)
   slot.write('\r')
   terminals.endPrompt(sessionId)
-  terminals.writeTerminal(sessionId, 'falsches Fenster', fakePage(pageId()))
-  terminals.writeTerminal(sessionId, 'wieder frei', owner)
+  terminals.write({ kind: 'session', sessionId: sessionId }, 'falsches Fenster', fakePage(pageId()))
+  terminals.write({ kind: 'session', sessionId: sessionId }, 'wieder frei', owner)
   expect(ptys.last().written).toEqual(['Anweisung', '\r', 'wieder frei'])
   scopes.endScopeOf(owner)
 })
@@ -106,7 +106,7 @@ it('schreibt Zeiten des Terminals in die Aufzeichnung, ohne Inhalte', async () =
       log
     )
     ptys.last().output('Inhalt')
-    terminals.resizeTerminal(sid('zeiten-test'), { cols: 100, rows: 30 }, owner)
+    terminals.resize({ kind: 'session', sessionId: sid('zeiten-test') }, { cols: 100, rows: 30 }, owner)
     await vi.advanceTimersByTimeAsync(1_000)
     await terminals.closeTerminal(sid('zeiten-test'))
 
@@ -205,15 +205,15 @@ it('startet die PTY mit der Größe, die während des Anhängens kam (T10)', asy
     lookUp: async () => target.attachId,
     check: async () => target
   })
-  terminals.resizeTerminal(target.id, { cols: 120, rows: 40 }, owner)
+  terminals.resize({ kind: 'session', sessionId: target.id }, { cols: 120, rows: 40 }, owner)
   // Ein anderes Fenster ändert nichts an diesem Anhängen.
-  terminals.resizeTerminal(target.id, { cols: 10, rows: 5 }, other)
+  terminals.resize({ kind: 'session', sessionId: target.id }, { cols: 10, rows: 5 }, other)
   await expect(attaching).resolves.toEqual(attached)
   scopes.endScopeOf(owner)
   // Das endende `attach` muss zu Ende sein, bevor ein neues läuft (terminal/24).
   ptys.last().exit()
   // Ohne laufendes Anhängen bleibt keine Größe hängen.
-  terminals.resizeTerminal(sid('groesse-test'), { cols: 99, rows: 33 }, owner)
+  terminals.resize({ kind: 'session', sessionId: sid('groesse-test') }, { cols: 99, rows: 33 }, owner)
   await attachTerminal(
     platform,
     { id: sid('groesse-test'), attachId: checkedAttachId('abc'), cwd: '' },

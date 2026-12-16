@@ -37,13 +37,13 @@ function harness(environmentOf: (page: Page) => OpenEnvironment | null, fileChec
       shell: chosen.name as string,
       folder: cwd as string
     })),
-    writeShell: vi.fn(),
-    resizeShell: vi.fn(),
+    write: vi.fn(),
+    resize: vi.fn(),
     ackShell: vi.fn(),
     shellPrograms: vi.fn<Terminals['shellPrograms']>(async () => []),
     shellsOf: vi.fn(() => [{ shellId: '2', shell: 'zsh', folder: '/u/src', ended: true }]),
     forgetShell: vi.fn(),
-    closeShell: vi.fn(),
+    close: vi.fn(),
     numberShell: vi.fn(),
     renameShell: vi.fn()
   }
@@ -373,8 +373,9 @@ it('reicht Tippen, Größe und Bestätigung mit dem Fenster weiter: Der Lebenszy
   route.send(shell.resize, { shellId: 's1', size: { cols: 100, rows: 40 } }, page)
   route.send(shell.ack, { shellId: 's1', chars: 5_000 }, page)
   expect(terminals.ackShell).toHaveBeenCalledExactlyOnceWith(page, 's1', 5_000, undefined)
-  expect(terminals.writeShell).toHaveBeenCalledExactlyOnceWith(page, 's1', 'dir\r', undefined)
-  expect(terminals.resizeShell).toHaveBeenCalledExactlyOnceWith(page, 's1', { cols: 100, rows: 40 }, undefined)
+  const target = { kind: 'shell', shellId: 's1', connection: undefined }
+  expect(terminals.write).toHaveBeenCalledExactlyOnceWith(target, 'dir\r', page)
+  expect(terminals.resize).toHaveBeenCalledExactlyOnceWith(target, { cols: 100, rows: 40 }, page)
 })
 
 it('lehnt eine leere oder zu lange Nummer ab', async () => {
@@ -449,5 +450,5 @@ it('reicht den Namen an die Shell des Fensters, das sie umbenennt', () => {
 it('schließt die Shell des Fensters, das fragt (terminal/43)', () => {
   const { route, terminals } = harness(() => environment)
   route.send(shell.close, { shellId: '3' }, page)
-  expect(terminals.closeShell).toHaveBeenCalledExactlyOnceWith(page, '3')
+  expect(terminals.close).toHaveBeenCalledExactlyOnceWith({ kind: 'shell', shellId: '3' }, page)
 })

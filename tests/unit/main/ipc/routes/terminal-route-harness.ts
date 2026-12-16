@@ -96,7 +96,7 @@ export function world(terminalAllowed?: TerminalDependencies['terminalAllowed'])
       route.call(terminal.showElsewhere, includeResuming ? { sessionId, includeResuming: true } : sessionId, asking),
     commitFocus: (permit: number, asking: Page) => route.call(terminal.focusElsewhere, permit, asking),
     detach: (sessionId: SessionId, owner: Page, movedTo?: SessionId) =>
-      terminals.detachTerminal(sessionId, owner, movedTo),
+      terminals.close({ kind: 'session', sessionId }, owner, movedTo),
     /** Die kurze ID, mit der die letzte PTY anhängt. */
     attachedWith: (): string | undefined => ptys.spawned.at(-1)?.request.args[1],
     /** Ein Start im Fenster; er läuft, bis `finish` ihm Session und kurze ID gibt. */
