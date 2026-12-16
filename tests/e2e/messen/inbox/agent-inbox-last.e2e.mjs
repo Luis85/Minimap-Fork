@@ -13,9 +13,9 @@ import {
   publish,
   showInbox,
   snapshot
-} from '../../fake/support/inbox-fixture.mjs'
-import { nordlicht } from '../../fake/support/nordlicht.mjs'
-import { backToGrid } from '../../fake/support/shared.mjs'
+} from '../../support/inbox-fixture.mjs'
+import { nordlicht } from '../../support/nordlicht.mjs'
+import { backToGrid } from '../../support/shared.mjs'
 
 const threads = 100
 const messagesPerThread = 100

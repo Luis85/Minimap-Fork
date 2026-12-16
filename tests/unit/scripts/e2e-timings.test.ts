@@ -62,19 +62,20 @@ describe('tests/e2e/timings.json', () => {
   })
 
   it('trägt Sekunden je Spec-Name ein, ersetzt ältere Messungen und behält die übrigen', () => {
-    const reports = [fake('fake/b.e2e.mjs', 12_345), fake('fake/c.e2e.mjs', 1_000)]
-    const known = { 'a.e2e.mjs': 7, 'b.e2e.mjs': 99 }
-    expect(specTimings(reports, known, ['a.e2e.mjs', 'b.e2e.mjs', 'c.e2e.mjs'])).toEqual({
-      'a.e2e.mjs': 7,
-      'b.e2e.mjs': 12.3,
-      'c.e2e.mjs': 1
+    const reports = [fake('jobs/02-x/b.e2e.mjs', 12_345), fake('eigenschaften/c.e2e.mjs', 1_000)]
+    const known = { 'jobs/01-x/a.e2e.mjs': 7, 'jobs/02-x/b.e2e.mjs': 99 }
+    const present = ['eigenschaften/c.e2e.mjs', 'jobs/01-x/a.e2e.mjs', 'jobs/02-x/b.e2e.mjs']
+    expect(specTimings(reports, known, present)).toEqual({
+      'eigenschaften/c.e2e.mjs': 1,
+      'jobs/01-x/a.e2e.mjs': 7,
+      'jobs/02-x/b.e2e.mjs': 12.3
     })
   })
 
   it('lässt Dateien weg, die es nicht mehr gibt, und Dateien anderer Stufen', () => {
-    const reports = [fake('fake\\neu.e2e.mjs', 2_000), fake('messen/inbox/last.e2e.mjs', 5_000)]
-    const timings = specTimings(reports, { 'weg.e2e.mjs': 3 }, ['neu.e2e.mjs'])
-    expect(timings).toEqual({ 'neu.e2e.mjs': 2 })
+    const reports = [fake('jobs\\03-x\\neu.e2e.mjs', 2_000), fake('messen/inbox/last.e2e.mjs', 5_000)]
+    const timings = specTimings(reports, { '01-erster-start.e2e.mjs': 3 }, ['jobs/03-x/neu.e2e.mjs'])
+    expect(timings).toEqual({ 'jobs/03-x/neu.e2e.mjs': 2 })
   })
 
   it('schreibt die Namen sortiert', () => {
