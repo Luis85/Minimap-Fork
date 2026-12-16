@@ -2,7 +2,15 @@
  * Ein `PtyHandle` und ein `PtyPort` für Tests: Der Test bestimmt Start,
  * Ausgabe und Ende und liest, was ankam.
  */
-import type { PtyExit, PtyHandle, PtyPort, PtyProcess, PtyProcessEnd, PtySpawnRequest } from '../../src/main/ports/pty'
+import type {
+  PtyExit,
+  PtyHandle,
+  PtyPort,
+  PtyProcess,
+  PtyProcessEnd,
+  PtySpawnRequest,
+  TreeAge
+} from '@src/main/ports/pty'
 
 type Disposable = ReturnType<PtyHandle['onData']>
 
@@ -24,6 +32,8 @@ export interface FakePty extends PtyHandle {
   below: readonly PtyProcess[] | undefined
   /** Wie oft `tree` gefragt wurde. */
   readonly treeQueries: number
+  /** Je Frage an `tree`, wie alt die Antwort sein darf (terminal/74). */
+  readonly treeAges: TreeAge[]
   /** Startet die PTY; bis dahin wartet `started`. */
   start(running?: boolean): void
   /** Das Programm schreibt; angehalten (`pause`) kommt es erst mit `resume` an. */
@@ -116,6 +126,7 @@ export function fakePty(request: PtySpawnRequest, options: FakePtyOptions = {}):
     get treeQueries() {
       return queries
     },
+    treeAges: [],
     get exited() {
       return exited
     },
@@ -168,8 +179,9 @@ export function fakePty(request: PtySpawnRequest, options: FakePtyOptions = {}):
         if (running && !exited) options.onKill?.(pty, mode)
       })
     },
-    tree() {
+    tree(age = 'fresh') {
       queries++
+      pty.treeAges.push(age)
       return Promise.resolve(exited ? [] : pty.below)
     },
     onData: (listener) => data.add(listener),

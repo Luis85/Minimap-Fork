@@ -79,17 +79,38 @@ describe('Eine Abfrage für alle Terminals (sharedProcessList, terminal/49, term
     expect(list).toHaveBeenCalledOnce()
   })
 
-  it(`eine Antwort gilt ${TREE_MAX_AGE_MS} ms ab dem Start von ps; wer danach fragt, bekommt ein neues`, async () => {
+  it(`für den Systemmonitor (recent) gilt eine Antwort ${TREE_MAX_AGE_MS} ms ab dem Start von ps; wer danach fragt, bekommt ein neues`, async () => {
     let now = 0
     const list = vi.fn<ListProcesses>(async () => '  5  1  5 pts/1 0.0 4 zsh\n')
     const snapshot = sharedProcessList(list, () => now)
-    const first = await snapshot()
+    const first = await snapshot('recent')
     now = TREE_MAX_AGE_MS - 1
-    expect(await snapshot()).toBe(first)
+    expect(await snapshot('recent')).toBe(first)
     expect(list).toHaveBeenCalledOnce()
     now = TREE_MAX_AGE_MS
-    expect(await snapshot()).not.toBe(first)
+    expect(await snapshot('recent')).not.toBe(first)
     expect(list).toHaveBeenCalledTimes(2)
+  })
+
+  it('eine Frage vor dem Schließen oder Beenden (fresh) nimmt keine fertige Antwort, auch keine junge: neues ps', async () => {
+    const list = vi.fn<ListProcesses>(async () => '  5  1  5 pts/1 0.0 4 zsh\n')
+    const snapshot = sharedProcessList(list, () => 0)
+    const monitor = await snapshot('recent')
+    // vim startete eben; die Antwort des Monitors kennt es nicht.
+    expect(await snapshot()).not.toBe(monitor)
+    expect(await snapshot('fresh')).not.toBe(monitor)
+    expect(list).toHaveBeenCalledTimes(3)
+  })
+
+  it('eine Frage vor dem Schließen (fresh) teilt sich ein laufendes ps', async () => {
+    let answer!: (text: string | undefined) => void
+    const list = vi.fn<ListProcesses>(() => new Promise((resolve) => (answer = resolve)))
+    const snapshot = sharedProcessList(list, () => 0)
+    const monitor = snapshot('recent')
+    const question = snapshot('fresh')
+    answer('  5  1  5 pts/1 0.0 4 zsh\n')
+    expect(await question).toBe(await monitor)
+    expect(list).toHaveBeenCalledOnce()
   })
 
   it('ein gescheitertes ps gilt nicht weiter: die nächste Frage fragt neu', async () => {
@@ -193,7 +214,7 @@ describe('Prozesse des Systems für den Systemmonitor (systemmonitor/03)', () =>
     const list = vi.fn<ListProcesses>(async () => ps)
     const shared = sharedProcessList(list)
     const pty = unixPty(log, nodePty(200).spawn, noGroups, shared).spawn(request)
-    const [tree, all] = await Promise.all([pty.tree(), psSystemProcesses(shared).list()])
+    const [tree, all] = await Promise.all([pty.tree('recent'), psSystemProcesses(shared).list()])
     expect(tree).toHaveLength(1)
     expect(all?.map(({ pid, ppid }) => [pid, ppid])).toEqual([
       [100, 1],
@@ -202,6 +223,17 @@ describe('Prozesse des Systems für den Systemmonitor (systemmonitor/03)', () =>
       [300, 100]
     ])
     expect(list).toHaveBeenCalledOnce()
+  })
+
+  it('der Systemmonitor nimmt eine junge Antwort, die Frage vor dem Schließen nicht', async () => {
+    const list = vi.fn<ListProcesses>(async () => ps)
+    const shared = sharedProcessList(list, () => 0)
+    const pty = unixPty(log, nodePty(200).spawn, noGroups, shared).spawn(request)
+    await psSystemProcesses(shared).list()
+    await pty.tree('recent')
+    expect(list).toHaveBeenCalledOnce()
+    await pty.tree()
+    expect(list).toHaveBeenCalledTimes(2)
   })
 
   it('unter Windows keine Liste: nicht feststellbar', async () => {

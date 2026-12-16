@@ -65,6 +65,8 @@ describe('Terminals für den Systemmonitor (systemmonitor/02)', () => {
       { terminalId: expect.any(String), kind: 'attach', owner, processes: undefined }
     ])
     expect([shell.treeQueries, attach.treeQueries]).toEqual([1, 1])
+    // Der Systemmonitor darf eine junge Antwort teilen (terminal/74).
+    expect([...shell.treeAges, ...attach.treeAges]).toEqual(['recent', 'recent'])
     expect([...shell.kills, ...attach.kills]).toEqual([])
   })
 

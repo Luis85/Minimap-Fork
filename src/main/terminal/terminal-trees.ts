@@ -51,8 +51,8 @@ const labelOf = ({ shellInfo }: Runtime): string | undefined =>
 
 /**
  * Leistungsvertrag (systemmonitor/02): je Aufruf genau eine Abfrage von
- * `tree()` je Terminal, alle zugleich; unter Unix teilen sie sich so eine
- * Abfrage von `ps` (terminal/74).
+ * `tree('recent')` je Terminal, alle zugleich; unter Unix teilen sie sich so
+ * eine Abfrage von `ps`, auch mit der Prozessliste des Systems (terminal/74).
  */
 export function terminalTreesOf(lifecycle: Lifecycle, runtimes: Runtimes): Promise<TerminalTree[]> {
   return Promise.all(
@@ -63,7 +63,7 @@ export function terminalTreesOf(lifecycle: Lifecycle, runtimes: Runtimes): Promi
         kind: runtime.kind,
         owner: runtime.owner,
         ...(label !== undefined && { label }),
-        processes: await runtime.pty.tree()
+        processes: await runtime.pty.tree('recent')
       }
     })
   )

@@ -3,8 +3,8 @@
  * Konvention: `*.performance.test.ts` zählt Vorgänge und misst nie Zeit).
  * Gezählt wird, wie oft der Unix-Adapter `ps` startet: einmal je Abfrage für
  * alle Terminals zusammen, nicht einmal je Terminal. Das trägt die Frage beim
- * Beenden (alle Shells zugleich) und den Systemmonitor (alle Terminals kurz
- * nacheinander, systemmonitor/02).
+ * Beenden (alle Shells zugleich, `fresh`) und den Systemmonitor (alle
+ * Terminals kurz nacheinander, `recent`, systemmonitor/02).
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { sharedProcessList, TREE_MAX_AGE_MS, type ListProcesses } from '@src/main/adapters/node-pty/process-list'
@@ -62,12 +62,20 @@ describe(`Leistungsvertrag: ps je Abfrage von tree() für ${TERMINALS} Terminals
     vi.useFakeTimers()
     const { list, all } = terminals()
     for (const pty of all) {
-      await pty.tree()
+      await pty.tree('recent')
       await vi.advanceTimersByTimeAsync(TREE_MAX_AGE_MS / (TERMINALS * 2))
     }
     expect(list).toHaveBeenCalledTimes(1)
     await vi.advanceTimersByTimeAsync(TREE_MAX_AGE_MS)
-    await Promise.all(all.map((pty) => pty.tree()))
+    await Promise.all(all.map((pty) => pty.tree('recent')))
     expect(list).toHaveBeenCalledTimes(2)
+  })
+
+  it('Fragen vor dem Schließen (fresh) nacheinander: je ein neues ps, keine fertige Antwort', async () => {
+    const { list, all } = terminals()
+    await all[0]!.tree('recent')
+    await all[1]!.tree()
+    await all[2]!.tree()
+    expect(list).toHaveBeenCalledTimes(3)
   })
 })

@@ -252,6 +252,8 @@ describe('Shell: ein Terminal ohne Claude im Fenster (terminal/42)', () => {
       { shellId: 'p3', program: { running: true }, same: true }
     ])
     expect(idle.treeQueries).toBe(1)
+    // Vor dem Schließen oder Beenden zählt, was jetzt läuft: keine junge Antwort des Systemmonitors (terminal/74).
+    expect(idle.treeAges).toEqual(['fresh'])
     expect(foreign.treeQueries).toBe(0)
 
     expect(await terminals.shellPrograms({ owner, shellId: 'p2' })).toEqual([

@@ -3,8 +3,8 @@
  * mit Elternteil, Befehlszeile, CPU und Speicher, damit der Systemmonitor
  * Claude Code außerhalb von Minimap schätzen kann (`system-monitor/claude-code.ts`).
  *
- * Unter macOS und Linux dieselbe Abfrage von `ps`, aus der `tree()` die
- * Prozesse der Terminals nennt (`adapters/node-pty/process-list.ts`): Wer
+ * Unter macOS und Linux dieselbe Abfrage von `ps`, aus der `tree('recent')`
+ * die Prozesse der Terminals nennt (`adapters/node-pty/process-list.ts`): Wer
  * während einer Abfrage oder bis 1 s nach ihrem Start fragt, bekommt dieselbe
  * Antwort. Unter Windows gibt es keine Liste (`noSystemProcesses`).
  */

@@ -9,6 +9,7 @@
  */
 import { execFile } from 'node:child_process'
 import * as v from 'valibot'
+import type { TreeAge } from '../../ports/pty'
 import type { SystemProcesses } from '../../ports/system-processes'
 import type { ProcessRow, ProcessTable } from './process-tree'
 
@@ -20,8 +21,10 @@ const LIST_LIMIT_MS = 2_000
 
 /**
  * So lange nach ihrem Start gilt eine Antwort von `ps` für jede weitere Frage
- * (terminal/74): Ein Systemmonitor, der alle Terminals kurz nacheinander fragt,
- * kostet so ein `ps`, nicht eines je Terminal.
+ * mit `recent` (terminal/74): Ein Systemmonitor, der alle Terminals kurz
+ * nacheinander fragt, kostet so ein `ps`, nicht eines je Terminal. Fragen vor
+ * dem Schließen oder Beenden (`fresh`) nehmen nie eine fertige Antwort: Ein
+ * eben gestartetes `vim` fehlte darin, und das harte Ende träfe es ohne Rückfrage.
  */
 export const TREE_MAX_AGE_MS = 1_000
 
@@ -104,14 +107,16 @@ export function parseProcessList(text: string): ProcessRow[] {
 }
 
 /**
- * Eine Abfrage für alle, die fragen, während sie läuft, und bis
+ * Eine Abfrage für alle, die fragen, während sie läuft, und mit `recent` bis
  * `TREE_MAX_AGE_MS` nach ihrem Start: 20 Shells kosten ein `ps`. Eine
  * gescheiterte Abfrage gilt nur für die, die auf sie gewartet haben.
  */
 export function sharedProcessList(list: ListProcesses, now: () => number = Date.now): SharedProcessList {
   let latest: { since: number; running: boolean; table: Promise<ProcessTable | undefined> } | undefined
-  return () => {
-    if (latest && (latest.running || now() - latest.since < TREE_MAX_AGE_MS)) return latest.table
+  const usable = (age: TreeAge): boolean =>
+    latest !== undefined && (latest.running || (age === 'recent' && now() - latest.since < TREE_MAX_AGE_MS))
+  return (age = 'fresh') => {
+    if (latest && usable(age)) return latest.table
     const asked = {
       since: now(),
       running: true,
@@ -128,12 +133,12 @@ export function sharedProcessList(list: ListProcesses, now: () => number = Date.
   }
 }
 
-/** Die geteilte Abfrage (`sharedProcessList`), wie `unixPty` und `psSystemProcesses` sie nehmen. */
-export type SharedProcessList = () => Promise<ProcessTable | undefined>
+/** Die geteilte Abfrage (`sharedProcessList`), wie `unixPty` und `psSystemProcesses` sie nehmen; Vorgabe `fresh`. */
+export type SharedProcessList = (age?: TreeAge) => Promise<ProcessTable | undefined>
 
-/** Der Port `SystemProcesses` unter macOS und Linux: dieselbe Abfrage wie `tree()`, kein zweites `ps`. */
+/** Der Port `SystemProcesses` unter macOS und Linux: dieselbe Abfrage wie `tree('recent')`, kein zweites `ps`. */
 export function psSystemProcesses(processList: SharedProcessList): SystemProcesses {
-  return { list: processList }
+  return { list: () => processList('recent') }
 }
 
 /**

@@ -53,6 +53,14 @@ export interface PtyProcess {
   readonly memory?: number
 }
 
+/**
+ * Wie alt die Antwort von `PtyHandle.tree` sein darf (terminal/74): `fresh`
+ * (Vorgabe) für Fragen vor dem Schließen oder Beenden, die wissen müssen, was
+ * jetzt läuft; `recent` für den Systemmonitor, der eine Antwort bis
+ * `TREE_MAX_AGE_MS` alt mit anderen teilt.
+ */
+export type TreeAge = 'fresh' | 'recent'
+
 /** Was der Adapter für die Prozessinstanz dieses Handles belegen kann. */
 export type PtyProcessEnd = 'root-exited' | 'never-started'
 
@@ -111,11 +119,11 @@ export interface PtyHandle {
    * flachste zuerst; je Prozess PID, Name, CPU und Speicher (`PtyProcess`).
    *
    * Unter Unix aus einer Abfrage von `ps` für alle Terminals des Ports
-   * zusammen: Wer fragt, während sie läuft oder bis 1 s nach ihrem Start,
-   * bekommt dieselbe Antwort (`TREE_MAX_AGE_MS` in `process-list.ts`). Die
-   * Werte sind also höchstens 1 s älter als der Aufruf, dazu die Laufzeit von
-   * `ps` (höchstens 2 s). Bei `session` auch, wer am Terminal hängt, aber seinen
-   * Elternteil verloren hat.
+   * zusammen (`TreeAge`): Wer fragt, während sie läuft, bekommt dieselbe
+   * Antwort; mit `recent` auch bis 1 s nach ihrem Start (`TREE_MAX_AGE_MS` in
+   * `process-list.ts`), dann sind die Werte bis 1 s älter als der Aufruf, dazu
+   * die Laufzeit von `ps` (höchstens 2 s). Bei `session` auch, wer am Terminal
+   * hängt, aber seinen Elternteil verloren hat.
    *
    * Unter Windows aus seinem Job-Objekt (terminal/25), bei jedem Aufruf neu
    * gefragt: PID und Dateiname, ohne CPU und Speicher, bis terminal/75 die
@@ -125,7 +133,7 @@ export interface PtyHandle {
    * oder keine Antwort binnen 2 s). Nach dem Ende `[]`. Wirft nie und erfüllt
    * sich binnen 2 s.
    */
-  tree(): Promise<readonly PtyProcess[] | undefined>
+  tree(age?: TreeAge): Promise<readonly PtyProcess[] | undefined>
   /**
    * Nur ganze Codepunkte; Stücke dürfen zusammengefasst sein. Ein Zuhörer, der
    * wirft, hält die anderen nicht auf. Der Port bremst nicht: Über rund 25 MB/s

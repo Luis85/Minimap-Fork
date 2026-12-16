@@ -211,9 +211,9 @@ export function unixPty(
             ending.add(tree)
             tree.kill(mode)
           },
-          async tree() {
+          async tree(age) {
             if (!root) return undefined
-            const rows = await processList()
+            const rows = await processList(age)
             return rows && processesBelow(rows, root, request.tree, system.self)
           },
           exitOf: ({ exitCode, signal }, facts) => ({

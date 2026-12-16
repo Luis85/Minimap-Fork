@@ -4,7 +4,7 @@
  */
 import type { Disposable } from '../../ports/disposable'
 import type { Logger } from '../../ports/logger'
-import type { PtyExit, PtyHandle, PtyProcess, PtyProcessEnd } from '../../ports/pty'
+import type { PtyExit, PtyHandle, PtyProcess, PtyProcessEnd, TreeAge } from '../../ports/pty'
 
 export type KillMode = Parameters<PtyHandle['kill']>[0]
 
@@ -28,7 +28,7 @@ interface HandleOptions<E> {
   /** Macht aus dem gemeldeten Ende die Fakten des Ports. */
   exitOf(raw: E, facts: { beforeOutput: boolean; killed: boolean }): PtyExit
   /** Die Prozesse unter dem Prozess, solange er läuft (terminal/49, terminal/74); `undefined`: nicht feststellbar. */
-  tree(): Promise<readonly PtyProcess[] | undefined>
+  tree(age: TreeAge): Promise<readonly PtyProcess[] | undefined>
   log: Logger
 }
 
@@ -139,10 +139,10 @@ export function ptyHandle<E>(raw: RawPty<E>, options: HandleOptions<E>): Adapter
       if (mode === 'force') void started.then((running) => running && send(mode))
       else send(mode)
     },
-    async tree() {
+    async tree(age = 'fresh') {
       if (ending) return []
       try {
-        return await options.tree()
+        return await options.tree(age)
       } catch (error) {
         log.error('Prozesse unter dem Terminal', error)
         return undefined
