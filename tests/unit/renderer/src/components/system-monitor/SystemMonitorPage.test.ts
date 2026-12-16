@@ -6,6 +6,8 @@ import { sampleAppProcesses } from '@tests/fakes/process-metrics'
 import { tid } from '@tests/fakes/terminal-id'
 import type { MonitoredTerminal } from '@src/shared/system-monitor/snapshot'
 
+const none = { state: 'none' } as const
+
 let unmount: (() => void) | undefined
 afterEach(() => {
   unmount?.()
@@ -38,7 +40,7 @@ describe('Seite „Systemmonitor“ (systemmonitor/01)', () => {
 
   it('zeigt eine echte Tabelle mit Spaltenköpfen, je Prozess eine Zeile mit Art und Werten als Wort', async () => {
     const { wrapper, api } = mountPage()
-    api.emit('monitor.snapshot', { app: sampleAppProcesses(), terminals: [] })
+    api.emit('monitor.snapshot', { app: sampleAppProcesses(), terminals: [], claudeCode: none })
     await flushPromises()
     const heads = wrapper.findAll('thead th')
     expect(heads.map((head) => head.attributes('scope'))).toEqual(Array(6).fill('col'))
@@ -53,7 +55,7 @@ describe('Seite „Systemmonitor“ (systemmonitor/01)', () => {
 
   it('bewertet nichts mit Farbe: keine Klasse und kein Stil für Status an Zeilen oder Zellen', async () => {
     const { wrapper, api } = mountPage()
-    api.emit('monitor.snapshot', { app: sampleAppProcesses(), terminals: [] })
+    api.emit('monitor.snapshot', { app: sampleAppProcesses(), terminals: [], claudeCode: none })
     await flushPromises()
     for (const cell of wrapper.findAll('tbody tr, tbody th, tbody td')) {
       expect(cell.attributes('style')).toBeUndefined()
@@ -90,7 +92,7 @@ describe('Seite „Systemmonitor“ (systemmonitor/01)', () => {
 
   it('Englisch', async () => {
     const { wrapper, api } = mountPage({}, 'en')
-    api.emit('monitor.snapshot', { app: sampleAppProcesses(), terminals: [] })
+    api.emit('monitor.snapshot', { app: sampleAppProcesses(), terminals: [], claudeCode: none })
     await flushPromises()
     expect(wrapper.get('h1').text()).toBe('System monitor')
     expect(cellsOf(wrapper.findAll('tbody tr')[0]!).slice(0, 4)).toEqual([
@@ -122,7 +124,7 @@ describe('Seite „Systemmonitor“: Terminals (systemmonitor/02)', () => {
 
   it('je Ordner die Terminals und ihre Prozesse; Werte, die fehlen, als „nicht verfügbar“', async () => {
     const { wrapper, api } = mountPage()
-    api.emit('monitor.snapshot', { app: [], terminals })
+    api.emit('monitor.snapshot', { app: [], terminals, claudeCode: none })
     await flushPromises()
     const table = wrapper.get('.terminals-table')
     expect(table.get('tbody th[scope="rowgroup"]').text()).toBe('repo')
@@ -133,7 +135,7 @@ describe('Seite „Systemmonitor“: Terminals (systemmonitor/02)', () => {
 
   it('„Zeigen“ fragt den Hauptprozess nach dem Terminal; kein Knopf beendet etwas', async () => {
     const { wrapper, api } = mountPage()
-    api.emit('monitor.snapshot', { app: [], terminals })
+    api.emit('monitor.snapshot', { app: [], terminals, claudeCode: none })
     await flushPromises()
     const buttons = wrapper.findAll('.terminals-table button')
     expect(buttons.map((button) => button.text())).toEqual(['Zeigen', 'Zeigen'])
@@ -144,7 +146,7 @@ describe('Seite „Systemmonitor“: Terminals (systemmonitor/02)', () => {
 
   it('ohne Terminal ein ruhiger Satz statt einer leeren Tabelle', async () => {
     const { wrapper, api } = mountPage()
-    api.emit('monitor.snapshot', { app: sampleAppProcesses(), terminals: [] })
+    api.emit('monitor.snapshot', { app: sampleAppProcesses(), terminals: [], claudeCode: none })
     await flushPromises()
     expect(wrapper.find('.terminals-table').exists()).toBe(false)
     expect(wrapper.get('.terminals-none').text()).toBe('Kein Terminal offen.')

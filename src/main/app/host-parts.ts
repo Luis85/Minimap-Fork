@@ -40,6 +40,12 @@ import { gitCliOn } from '../adapters/git-cli/git-cli'
 import { nativeIndex } from '../adapters/git-cli/native-index'
 import { nodeGitFiles } from '../adapters/node-files/git-files'
 import { environmentFiles } from '../adapters/node-files/text-files'
+import {
+  listProcesses,
+  noSystemProcesses,
+  psSystemProcesses,
+  sharedProcessList
+} from '../adapters/node-pty/process-list'
 import { unixPty } from '../adapters/node-pty/unix'
 import { jobObjectAddon, windowsPty } from '../adapters/node-pty/win32/pty'
 import { platform as systemPlatform } from '../adapters/platform'
@@ -60,6 +66,8 @@ import { envValue, readEnv } from '../../shared/env-catalog'
  */
 export function hostParts(platform: HostPlatform = systemPlatform): AppParts {
   const executable = (file?: string) => resolveCodex(platform.id, file)
+  // Unter macOS und Linux ein `ps` für die Terminals (`tree()`) und den Systemmonitor (systemmonitor/03).
+  const processList = sharedProcessList(listProcesses)
   return {
     platform,
     // Der Katalog der Umgebungsvariablen (technik/212): hier am Rand gelesen, `compose` schreibt die Befunde ins Protokoll.
@@ -92,7 +100,7 @@ export function hostParts(platform: HostPlatform = systemPlatform): AppParts {
     pty: (log, appFiles) =>
       platform.id === 'win32'
         ? windowsPty(log, jobObjectAddon({ packaged: appFiles.info().packaged, bundled: appFiles.bundled }))
-        : unixPty(log),
+        : unixPty(log, undefined, undefined, processList),
     appData: createAppData,
     native: {
       inventory: nativeInventory(platform, environmentFiles),
@@ -113,6 +121,7 @@ export function hostParts(platform: HostPlatform = systemPlatform): AppParts {
     menu: installMenu,
     diagnostics: electronDiagnostics,
     processMetrics: electronProcessMetrics(),
+    systemProcesses: platform.id === 'win32' ? noSystemProcesses : psSystemProcesses(processList),
     // Die Quellpolicy der Gäste (S9): eigenes Schema für Projekt-HTML, abweisender Proxy (design-studio/11).
     captureStore: studioCaptures,
     // Das Studio-Werkzeug `report_result` (design-studio/24): Pipe und Dateien für `--mcp-config`.

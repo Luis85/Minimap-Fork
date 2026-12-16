@@ -12,6 +12,7 @@ import {
 import type { AppProcess, MonitorSnapshot } from '@src/shared/system-monitor/snapshot'
 
 const MB = 1024 * 1024
+const none = { state: 'none' } as const
 const process = (pid: number, kind: AppProcess['kind'], cpuPercent: number, memoryBytes = MB): AppProcess => ({
   pid,
   kind,
@@ -36,6 +37,7 @@ describe('Systemmonitor: Werte als Text', () => {
 
   it('die Summe oben zählt alle Prozesse zusammen', () => {
     const snapshot: MonitorSnapshot = {
+      claudeCode: none,
       app: [process(1, 'main', 1, 100 * MB), process(2, 'gpu', 2.5, 50 * MB)],
       terminals: []
     }
@@ -80,6 +82,7 @@ describe('Systemmonitor: Verlauf der letzten 60 s', () => {
 describe('Systemmonitor: Zeilen der Tabelle', () => {
   it('ordnet nach Art und nennt Art und Werte als Wort', () => {
     const snapshot: MonitorSnapshot = {
+      claudeCode: none,
       terminals: [],
       app: [{ ...process(7, 'window', 2), label: 'nordlicht' }, process(1, 'main', 1, 180 * MB)]
     }

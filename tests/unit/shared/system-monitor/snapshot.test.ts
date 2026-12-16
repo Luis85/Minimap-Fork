@@ -53,8 +53,9 @@ describe('Systemmonitor: Terminals (systemmonitor/02)', () => {
     ...(processes && { processes })
   })
 
-  it('die Summe zählt die Prozesse der Terminals mit, Werte, die fehlen, nicht', () => {
+  it('die Summe zählt die Prozesse der Terminals mit, Werte, die fehlen, nicht, Claude Code außerhalb von Minimap auch nicht', () => {
     const snapshot = {
+      claudeCode: { state: 'found' as const, processes: 2, cpuPercent: 40, memoryBytes: 4000 },
       app: [process(1, 'main', 1, 100)],
       terminals: [
         terminal(1, 'a', [{ pid: 5, command: 'npm', cpuPercent: 2, memoryBytes: 50 }]),
@@ -78,7 +79,28 @@ describe('Systemmonitor: Terminals (systemmonitor/02)', () => {
   })
 
   it('der Vertrag nimmt Prozesse ohne Werte und Terminals ohne Prozesse an', () => {
-    const snapshot = { app: [], terminals: [terminal(1, 'a', [{ pid: 6, command: 'node.exe' }]), terminal(2)] }
+    const snapshot = {
+      app: [],
+      terminals: [terminal(1, 'a', [{ pid: 6, command: 'node.exe' }]), terminal(2)],
+      claudeCode: { state: 'unavailable' as const }
+    }
     expect(v.parse(monitor.snapshot.value, snapshot)).toEqual(snapshot)
+  })
+
+  it('der Vertrag nimmt Claude Code als Schätzung oder als Wort, nie mit Werten ohne Prozess', () => {
+    const base = { app: [], terminals: [] }
+    for (const claudeCode of [
+      { state: 'found', processes: 3, cpuPercent: 1.5, memoryBytes: 2048 },
+      { state: 'none' },
+      { state: 'unavailable' }
+    ])
+      expect(v.parse(monitor.snapshot.value, { ...base, claudeCode })).toEqual({ ...base, claudeCode })
+    for (const claudeCode of [
+      undefined,
+      { state: 'found', processes: 0, cpuPercent: 0, memoryBytes: 0 },
+      { state: 'found', processes: 1 },
+      { state: 'gone' }
+    ])
+      expect(v.safeParse(monitor.snapshot.value, { ...base, claudeCode }).success).toBe(false)
   })
 })

@@ -7,7 +7,8 @@
  * Die Terminals (systemmonitor/02) stehen in `terminals`; „Zeigen“ (`show`)
  * holt das Fenster eines Terminals nach vorn, auch aus dem Tray, und öffnet
  * dort sein Feld. Keine Anfrage beendet einen Prozess (Spec Q25). Die Zeile
- * „Claude Code“ (03) kommt als weiteres Feld des Stands dazu.
+ * „Claude Code“ (systemmonitor/03) steht in `claudeCode`: eine Schätzung, nie
+ * je Session, ohne Aktion.
  */
 import * as v from 'valibot'
 import { terminalIdSchema } from '../brands'
@@ -37,9 +38,21 @@ const terminal = v.object({
   )
 })
 
+const claudeCode = v.variant('state', [
+  v.object({
+    state: v.literal('found'),
+    processes: v.pipe(v.number(), v.integer(), v.minValue(1)),
+    cpuPercent: amount,
+    memoryBytes: amount
+  }),
+  v.object({ state: v.literal('none') }),
+  v.object({ state: v.literal('unavailable') })
+])
+
 const snapshot = schemaOf<MonitorSnapshot>()(
   v.object({
     terminals: v.array(terminal),
+    claudeCode,
     app: v.array(
       v.object({
         pid,

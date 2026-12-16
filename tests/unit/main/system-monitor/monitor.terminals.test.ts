@@ -6,6 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createWindowScopes } from '@src/main/page/window-scope'
 import type { Page } from '@src/main/ports/page'
+import type { SystemProcess } from '@src/main/ports/system-processes'
 import { createSystemMonitor } from '@src/main/system-monitor'
 import type { TerminalToShow, TerminalTree } from '@src/main/terminal'
 import { absolutePath } from '@src/shared/brands'
@@ -30,7 +31,7 @@ afterEach(() => {
 const repo = fakePage(11)
 const start = fakePage(12)
 
-function setUp(trees: TerminalTree[], shown?: TerminalToShow) {
+function setUp(trees: TerminalTree[], shown?: TerminalToShow, system: SystemProcess[] | undefined = undefined) {
   const terminals = { processTrees: vi.fn(async () => trees), terminalToShow: vi.fn(() => shown) }
   const registry = {
     environmentOf: (page: Pick<Page, 'id'>) =>
@@ -39,6 +40,7 @@ function setUp(trees: TerminalTree[], shown?: TerminalToShow) {
   }
   const systemMonitor = createSystemMonitor({
     metrics: fakeProcessMetrics([]),
+    system: { list: async () => system },
     terminals,
     registry,
     scopeOf: scopes.scopeOf,
@@ -81,7 +83,8 @@ describe('Systemmonitor: Terminals (systemmonitor/02)', () => {
           processes: [{ pid: 301, command: long.slice(0, PROCESS_COMMAND_MAX) }]
         },
         { terminalId: tid(3), kind: 'start' }
-      ]
+      ],
+      claudeCode: { state: 'unavailable' }
     })
   })
 
@@ -109,5 +112,25 @@ describe('Systemmonitor: Terminals (systemmonitor/02)', () => {
     const { systemMonitor, registry } = setUp([])
     expect(systemMonitor.show(tid(7))).toBe(false)
     expect(registry.focusPage).not.toHaveBeenCalled()
+  })
+
+  it('Claude Code: zählt claude außerhalb von Minimap, nie in den Terminals oder unter Electron', async () => {
+    const { systemMonitor } = setUp(
+      [{ terminalId: tid(1), kind: 'shell', owner: repo, processes: [{ pid: 300, command: 'claude' }] }],
+      undefined,
+      [
+        // Im Terminal, ohne steuerndes Terminal umgehängt: über die PID aus `tree()` erkannt.
+        { pid: 300, ppid: 1, command: 'claude', cpu: 9, memory: 9000 },
+        { pid: 400, ppid: 1, command: 'claude --bg-daemon', cpu: 1, memory: 1000 },
+        { pid: 401, ppid: 400, command: 'claude --session a', cpu: 2, memory: 2000 }
+      ]
+    )
+    const page = fakePage(2)
+    systemMonitor.watch(page)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(page.send).toHaveBeenCalledWith(
+      monitor.snapshot.channel,
+      expect.objectContaining({ claudeCode: { state: 'found', processes: 2, cpuPercent: 3, memoryBytes: 3000 } })
+    )
   })
 })

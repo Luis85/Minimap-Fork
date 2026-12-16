@@ -2,7 +2,9 @@ import { EventEmitter } from 'node:events'
 import { describe, expect, it, vi } from 'vitest'
 import table from '@fixtures/shell-program/process-lists.json'
 import {
+  noSystemProcesses,
   parseProcessList,
+  psSystemProcesses,
   sharedProcessList,
   TREE_MAX_AGE_MS,
   type ListProcesses
@@ -140,13 +142,13 @@ const ps = [
 describe('PTY unter Unix: tree() nennt die Prozesse unter dem Terminal (terminal/49, terminal/74)', () => {
   it('nennt die Nachkommen der Shell; zwei Shells zugleich kosten ein ps', async () => {
     const list = vi.fn<ListProcesses>(async () => ps)
-    const port = unixPty(log, nodePty(200).spawn, noGroups, list)
-    const other = unixPty(log, nodePty(300).spawn, noGroups, list)
+    const port = unixPty(log, nodePty(200).spawn, noGroups, sharedProcessList(list))
+    const other = unixPty(log, nodePty(300).spawn, noGroups, sharedProcessList(list))
     const [busy, idle] = [port.spawn(request), other.spawn(request)]
     expect(await busy.tree()).toEqual([{ pid: 201, command: 'npm run dev', cpu: 7.5, memory: 40000 * 1024 }])
     expect(await idle.tree()).toEqual([])
 
-    const shared = unixPty(log, nodePty(200).spawn, noGroups, list)
+    const shared = unixPty(log, nodePty(200).spawn, noGroups, sharedProcessList(list))
     list.mockClear()
     const [a, b] = [shared.spawn(request), shared.spawn(request)]
     await Promise.all([a.tree(), b.tree()])
@@ -155,12 +157,22 @@ describe('PTY unter Unix: tree() nennt die Prozesse unter dem Terminal (terminal
 
   it('ohne ps oder ohne PID: nicht feststellbar', async () => {
     expect(
-      await unixPty(log, nodePty(200).spawn, noGroups, async () => undefined)
+      await unixPty(
+        log,
+        nodePty(200).spawn,
+        noGroups,
+        sharedProcessList(async () => undefined)
+      )
         .spawn(request)
         .tree()
     ).toBeUndefined()
     expect(
-      await unixPty(log, nodePty(undefined).spawn, noGroups, async () => ps)
+      await unixPty(
+        log,
+        nodePty(undefined).spawn,
+        noGroups,
+        sharedProcessList(async () => ps)
+      )
         .spawn(request)
         .tree()
     ).toBeUndefined()
@@ -169,9 +181,30 @@ describe('PTY unter Unix: tree() nennt die Prozesse unter dem Terminal (terminal
   it('nach dem Ende keine Prozesse, ohne ps', async () => {
     const list = vi.fn<ListProcesses>(async () => ps)
     const node = nodePty(200)
-    const pty = unixPty(log, node.spawn, noGroups, list).spawn(request)
+    const pty = unixPty(log, node.spawn, noGroups, sharedProcessList(list)).spawn(request)
     node.exit()
     await vi.waitFor(() => expect(pty.tree()).resolves.toEqual([]))
     expect(list).not.toHaveBeenCalled()
+  })
+})
+
+describe('Prozesse des Systems für den Systemmonitor (systemmonitor/03)', () => {
+  it('Terminals und Systemmonitor teilen ein ps je Takt', async () => {
+    const list = vi.fn<ListProcesses>(async () => ps)
+    const shared = sharedProcessList(list)
+    const pty = unixPty(log, nodePty(200).spawn, noGroups, shared).spawn(request)
+    const [tree, all] = await Promise.all([pty.tree(), psSystemProcesses(shared).list()])
+    expect(tree).toHaveLength(1)
+    expect(all?.map(({ pid, ppid }) => [pid, ppid])).toEqual([
+      [100, 1],
+      [200, 100],
+      [201, 200],
+      [300, 100]
+    ])
+    expect(list).toHaveBeenCalledOnce()
+  })
+
+  it('unter Windows keine Liste: nicht feststellbar', async () => {
+    expect(await noSystemProcesses.list()).toBeUndefined()
   })
 })

@@ -14,6 +14,10 @@
  * ihres Fensters. „Zeigen“ holt das Fenster eines Terminals nach vorn, auch
  * aus dem Tray, und sagt ihm, welches Feld es öffnen soll. Nichts hier beendet
  * einen Prozess (Spec Q25).
+ *
+ * Die Zeile „Claude Code“ (systemmonitor/03) schätzt `claude-code.ts` aus der
+ * Prozessliste des Systems (Port `SystemProcesses`), ohne die Prozesse von
+ * Electron und der Terminals. Unter Unix ist das dasselbe `ps` wie für `tree()`.
  */
 import type { TerminalId } from '../../shared/brands'
 import { monitor } from '../../shared/contract/monitor'
@@ -27,8 +31,10 @@ import type { Disposable } from '../ports/disposable'
 import type { Logger } from '../ports/logger'
 import type { Page } from '../ports/page'
 import type { ProcessMetrics } from '../ports/process-metrics'
+import type { SystemProcesses } from '../ports/system-processes'
 import type { WindowRegistry } from '../ports/window-registry'
 import type { Terminals, TerminalTree } from '../terminal'
+import { claudeCodeEstimate } from './claude-code'
 
 /** So oft misst der Monitor, solange eine Seite ihn zeigt (Q28). */
 export const MONITOR_MS = 2_000
@@ -45,6 +51,7 @@ class MonitorOfWindow implements Disposable {
 
 interface SystemMonitorParts {
   metrics: ProcessMetrics
+  system: SystemProcesses
   terminals: Pick<Terminals, 'processTrees' | 'terminalToShow'>
   registry: Pick<WindowRegistry, 'environmentOf' | 'focusPage'>
   scopeOf: ScopeOf
@@ -74,13 +81,22 @@ function monitoredOf(
 }
 
 /** Der Zusammenbau baut das einmal; so teilen zwei Zusammenbauten kein Abo (technik/177). */
-export function createSystemMonitor({ metrics, terminals, registry, scopeOf, log }: SystemMonitorParts) {
+export function createSystemMonitor({ metrics, system, terminals, registry, scopeOf, log }: SystemMonitorParts) {
   const watchers = new WindowPart<MonitorOfWindow>()
 
   async function measure(): Promise<MonitorSnapshot> {
     const app = metrics.appProcesses()
-    const trees = await terminals.processTrees()
-    return { app, terminals: trees.map((tree) => monitoredOf(tree, registry)) }
+    // Zugleich gefragt: Unter Unix teilen sich beide ein `ps` (terminal/74).
+    const [trees, all] = await Promise.all([terminals.processTrees(), system.list()])
+    const minimap = new Set([
+      ...app.map(({ pid }) => pid),
+      ...trees.flatMap(({ processes }) => (processes ?? []).map(({ pid }) => pid))
+    ])
+    return {
+      app,
+      terminals: trees.map((tree) => monitoredOf(tree, registry)),
+      claudeCode: claudeCodeEstimate(all, minimap)
+    }
   }
 
   /** Ab jetzt misst er für dieses Fenster; der erste Stand kommt sofort. Ein zweites Abo ändert nichts. */

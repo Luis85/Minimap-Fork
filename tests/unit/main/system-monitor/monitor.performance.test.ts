@@ -4,7 +4,9 @@
  * sichtbar), dann alle 2 s; ohne Abo, nach `unwatch` und mit dem Ende des
  * Fensters keine einzige Messung. Die Terminals (systemmonitor/02): je Takt
  * genau eine Abfrage von `tree()` je Terminal, alle zugleich (unter Unix ein
- * `ps` für alle, terminal/74); ohne Abo keine.
+ * `ps` für alle, terminal/74); ohne Abo keine. Die Zeile „Claude Code“
+ * (systemmonitor/03): je Takt eine Abfrage der Prozesse des Systems, zugleich
+ * mit `tree()` (unter Unix dasselbe `ps`); ohne Abo keine.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createWindowScopes } from '@src/main/page/window-scope'
@@ -28,6 +30,7 @@ const registry = { environmentOf: () => null, focusPage: vi.fn() }
 
 function setUp() {
   const metrics = fakeProcessMetrics()
+  const system = { list: vi.fn(async () => undefined) }
   const ptys = fakePtyPort()
   const terminals = createTerminals({
     attachSession: () => ({ file: 'claude', args: [], env: {}, startMarker: null }),
@@ -35,8 +38,8 @@ function setUp() {
     log,
     scopeOf: scopes.scopeOf
   })
-  const systemMonitor = createSystemMonitor({ metrics, terminals, registry, scopeOf: scopes.scopeOf, log })
-  return { metrics, systemMonitor, terminals, ptys }
+  const systemMonitor = createSystemMonitor({ metrics, system, terminals, registry, scopeOf: scopes.scopeOf, log })
+  return { metrics, system, systemMonitor, terminals, ptys }
 }
 
 const TERMINALS = 5
@@ -63,7 +66,11 @@ describe('Leistungsvertrag: Messungen des Systemmonitors', () => {
     systemMonitor.watch(page)
     await vi.advanceTimersByTimeAsync(0)
     expect(metrics.measured).toBe(1)
-    expect(page.send).toHaveBeenCalledWith(monitor.snapshot.channel, { app: metrics.processes, terminals: [] })
+    expect(page.send).toHaveBeenCalledWith(monitor.snapshot.channel, {
+      app: metrics.processes,
+      terminals: [],
+      claudeCode: { state: 'unavailable' }
+    })
     await vi.advanceTimersByTimeAsync(60_000)
     expect(metrics.measured).toBe(31)
     expect(page.send).toHaveBeenCalledTimes(31)
@@ -136,5 +143,18 @@ describe('Leistungsvertrag: Messungen des Systemmonitors', () => {
     systemMonitor.unwatch(page)
     await vi.advanceTimersByTimeAsync(60_000)
     expect(queries()).toEqual(Array(TERMINALS).fill(6))
+  })
+
+  it('je Takt eine Abfrage der Prozesse des Systems für Claude Code, ohne Abo keine', async () => {
+    const { system, systemMonitor } = setUp()
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(system.list).not.toHaveBeenCalled()
+    const page = fakePage(8)
+    systemMonitor.watch(page)
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(system.list).toHaveBeenCalledTimes(6)
+    systemMonitor.unwatch(page)
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(system.list).toHaveBeenCalledTimes(6)
   })
 })

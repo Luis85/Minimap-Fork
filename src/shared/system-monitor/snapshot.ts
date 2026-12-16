@@ -2,8 +2,8 @@
  * Was der Systemmonitor zeigt (systemmonitor/01, Spec Q24, Q27): je Prozess
  * von Electron CPU, Speicher und Art, oben eine Summe. Nur zum Ansehen; keine
  * Schwelle, keine Bewertung. Die Terminals (systemmonitor/02) und die Zeile
- * „Claude Code“ (systemmonitor/03) kommen als weitere Felder an
- * `MonitorSnapshot` dazu, nicht als neue Art hier.
+ * „Claude Code“ (systemmonitor/03) sind weitere Felder an `MonitorSnapshot`,
+ * keine neue Art hier.
  */
 import type { TerminalId } from '../brands'
 import type { TerminalKind } from '../terminal'
@@ -56,11 +56,25 @@ export interface MonitoredTerminal {
   processes?: TerminalProcess[]
 }
 
+/**
+ * Die Zeile „Claude Code (Hintergrunddienst)“ (systemmonitor/03, Spec Q31):
+ * eine Schätzung über die Prozesse namens `claude` außerhalb der Prozessbäume
+ * von Minimap, nie je Session aufgeschlüsselt. `none`: keiner gefunden;
+ * `unavailable`: Minimap konnte die Prozesse des Systems nicht lesen (unter
+ * Windows immer). Werte, die das System nicht nannte, zählen nicht.
+ */
+export type ClaudeCodeEstimate =
+  | { state: 'found'; processes: number; cpuPercent: number; memoryBytes: number }
+  | { state: 'none' }
+  | { state: 'unavailable' }
+
 /** Ein Stand des Monitors, alle 2 s neu, solange eine Seite ihn zeigt. */
 export interface MonitorSnapshot {
   app: AppProcess[]
   /** Die Terminals in der Folge ihres Öffnens (systemmonitor/02). */
   terminals: MonitoredTerminal[]
+  /** Nicht von Minimap; zählt nicht zur Summe oben (systemmonitor/03). */
+  claudeCode: ClaudeCodeEstimate
 }
 
 export interface MonitorTotal {

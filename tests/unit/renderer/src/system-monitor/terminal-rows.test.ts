@@ -6,6 +6,7 @@ import type { MonitoredTerminal, MonitorSnapshot } from '@src/shared/system-moni
 import { tid } from '@tests/fakes/terminal-id'
 
 const MB = 1024 * 1024
+const none = { state: 'none' } as const
 const repo = { name: 'repo', path: '/p/repo' }
 
 afterEach(() => setLanguage('de'))
@@ -26,7 +27,7 @@ const terminals: MonitoredTerminal[] = [
 
 describe('Systemmonitor: Terminals als Text (systemmonitor/02)', () => {
   it('je Ordner die Terminals mit Art als Wort und „Zeigen“, darunter ihre Prozesse; fehlende Werte als „nicht verfügbar“', () => {
-    const snapshot: MonitorSnapshot = { app: [], terminals }
+    const snapshot: MonitorSnapshot = { app: [], terminals, claudeCode: none }
     const history = appendHistory(new Map(), [{ pid: 300, cpuPercent: 2 }], 1_000)
     const groups = terminalRows(snapshot, history)
     expect(groups.map(({ folder }) => folder)).toEqual(['repo', 'Ohne Ordner'])
@@ -56,7 +57,7 @@ describe('Systemmonitor: Terminals als Text (systemmonitor/02)', () => {
 
   it('Englisch', () => {
     setLanguage('en')
-    const [group] = terminalRows({ app: [], terminals: [terminals[1]!] }, new Map())
+    const [group] = terminalRows({ app: [], terminals: [terminals[1]!], claudeCode: none }, new Map())
     expect(group!.terminals[0]).toMatchObject({ kind: 'Agent direct', showLabel: 'Show Agent direct' })
     expect(group!.terminals[0]!.processes[0]!.cpu).toBe('not available')
   })

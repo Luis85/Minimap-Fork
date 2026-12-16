@@ -31,7 +31,7 @@ import { OUTPUT_BATCH_MS, outputBatcher } from '../../../shared/terminal/termina
 import type { Logger } from '../../ports/logger'
 import type { PtyPort, PtyProcessTree } from '../../ports/pty'
 import { openFailedPty, ptyHandle, type KillMode } from './handle'
-import { listProcesses, sharedProcessList, type ListProcesses } from './process-list'
+import { listProcesses, sharedProcessList, type SharedProcessList } from './process-list'
 import {
   killTargets,
   processesBelow,
@@ -149,7 +149,8 @@ export function unixPty(
   log: Logger,
   spawn: NodePtySpawn = spawnNodePty,
   system: UnixProcesses = psProcesses(),
-  list: ListProcesses = listProcesses
+  /** Ein `ps` für alle Terminals, die zugleich oder kurz nacheinander fragen (terminal/49, terminal/74), und für den Systemmonitor (systemmonitor/03). */
+  processList: SharedProcessList = sharedProcessList(listProcesses)
 ): PtyPort {
   /** Die lebenden Terminals, je mit dem, was `shutdown` für sie tut. */
   const live = new Set<(table: TableNow) => void>()
@@ -157,8 +158,6 @@ export function unixPty(
   const ending = new Set<TreeEnding>()
   /** Die Bäume der lebenden Terminals, für `beginQuit`. */
   const living = new Set<TreeEnding>()
-  /** Ein `ps` für alle Terminals, die zugleich oder kurz nacheinander fragen (terminal/49, terminal/74). */
-  const processList = sharedProcessList(list)
   return {
     spawn(request) {
       let pty: ReturnType<NodePtySpawn>

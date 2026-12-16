@@ -7,7 +7,7 @@
  * nacheinander, systemmonitor/02).
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { TREE_MAX_AGE_MS, type ListProcesses } from '@src/main/adapters/node-pty/process-list'
+import { sharedProcessList, TREE_MAX_AGE_MS, type ListProcesses } from '@src/main/adapters/node-pty/process-list'
 import type { UnixProcesses } from '@src/main/adapters/node-pty/process-tree'
 import { unixPty, type NodePtySpawn } from '@src/main/adapters/node-pty/unix'
 
@@ -44,7 +44,7 @@ const PS = Array.from(
 
 function terminals() {
   const list = vi.fn<ListProcesses>(async () => PS)
-  const port = unixPty(log, nodePtys(), noGroups, list)
+  const port = unixPty(log, nodePtys(), noGroups, sharedProcessList(list))
   const request = { file: '/bin/zsh', args: [], cwd: '/', env: {}, cols: 80, rows: 24, tree: 'session' as const }
   const all = Array.from({ length: TERMINALS }, () => port.spawn(request))
   return { list, all }

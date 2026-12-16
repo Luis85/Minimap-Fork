@@ -6,9 +6,11 @@
  * Dev-Server, ein angehängter und ein direkter Agent, ein Start-Terminal,
  * dessen Prozesse sich nicht feststellen ließen, und ein Prozess ohne Werte
  * wie unter Windows ohne terminal/75. „Zeigen“ antwortet immer mit Erfolg.
+ * Dazu die Zeile „Claude Code“ (systemmonitor/03): drei Prozesse außerhalb von
+ * Minimap, die CPU leicht schwankend.
  */
 import { contract } from '../../src/shared/contract'
-import type { AppProcess, MonitoredTerminal } from '../../src/shared/system-monitor/snapshot'
+import type { AppProcess, ClaudeCodeEstimate, MonitoredTerminal } from '../../src/shared/system-monitor/snapshot'
 import { sampleAppProcesses } from '../fakes/process-metrics'
 import { tid } from '../fakes/terminal-id'
 import type { FakeTransport } from '../support/fake-transport'
@@ -58,6 +60,13 @@ const terminals = (tick: number): MonitoredTerminal[] => [
   { terminalId: tid(5), kind: 'shell', folder: website, label: 'Build', processes: [] }
 ]
 
+const claudeCode = (tick: number): ClaudeCodeEstimate => ({
+  state: 'found',
+  processes: 3,
+  cpuPercent: 1.2 + Math.sin(tick / 4) * 0.8,
+  memoryBytes: 470 * MB
+})
+
 export function sampleMonitor({ answer, emit }: FakeTransport): void {
   const { monitor } = contract
   let timer: ReturnType<typeof setInterval> | undefined
@@ -68,7 +77,7 @@ export function sampleMonitor({ answer, emit }: FakeTransport): void {
       ...process,
       cpuPercent: Math.max(0, process.cpuPercent + Math.sin(tick / 3 + index) * (index === 1 ? 3 : 0.5))
     }))
-    emit(monitor.snapshot, { app, terminals: terminals(tick) })
+    emit(monitor.snapshot, { app, terminals: terminals(tick), claudeCode: claudeCode(tick) })
   }
   answer(monitor.watch, () => {
     clearInterval(timer)

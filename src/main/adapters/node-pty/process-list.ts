@@ -3,10 +3,13 @@
  * mit Befehlszeilen, CPU und Speicher für alle Terminals, die zugleich oder
  * kurz nacheinander fragen. Was davon unter einem Terminal läuft, rechnet
  * `processesBelow` (`process-tree.ts`) wie für das Beenden. Nur auf Anfrage,
- * nie laufend.
+ * nie laufend. Dieselbe Abfrage liest der Systemmonitor als Port
+ * `SystemProcesses` für die Zeile „Claude Code“ (systemmonitor/03); der
+ * Zusammenbau gibt beiden dieselbe `sharedProcessList`.
  */
 import { execFile } from 'node:child_process'
 import * as v from 'valibot'
+import type { SystemProcesses } from '../../ports/system-processes'
 import type { ProcessRow, ProcessTable } from './process-tree'
 
 /** Die rohe Ausgabe von `ps`; `undefined`, wenn es scheiterte oder zu lange brauchte. */
@@ -105,10 +108,7 @@ export function parseProcessList(text: string): ProcessRow[] {
  * `TREE_MAX_AGE_MS` nach ihrem Start: 20 Shells kosten ein `ps`. Eine
  * gescheiterte Abfrage gilt nur für die, die auf sie gewartet haben.
  */
-export function sharedProcessList(
-  list: ListProcesses,
-  now: () => number = Date.now
-): () => Promise<ProcessTable | undefined> {
+export function sharedProcessList(list: ListProcesses, now: () => number = Date.now): SharedProcessList {
   let latest: { since: number; running: boolean; table: Promise<ProcessTable | undefined> } | undefined
   return () => {
     if (latest && (latest.running || now() - latest.since < TREE_MAX_AGE_MS)) return latest.table
@@ -127,3 +127,18 @@ export function sharedProcessList(
     return asked.table
   }
 }
+
+/** Die geteilte Abfrage (`sharedProcessList`), wie `unixPty` und `psSystemProcesses` sie nehmen. */
+export type SharedProcessList = () => Promise<ProcessTable | undefined>
+
+/** Der Port `SystemProcesses` unter macOS und Linux: dieselbe Abfrage wie `tree()`, kein zweites `ps`. */
+export function psSystemProcesses(processList: SharedProcessList): SystemProcesses {
+  return { list: processList }
+}
+
+/**
+ * Unter Windows keine Prozessliste des Systems (systemmonitor/03): ohne neue
+ * native Abhängigkeit nur über eine PowerShell je Takt, und ohne Elternkette
+ * (`tasklist`) nicht verlässlich von den Terminals zu trennen.
+ */
+export const noSystemProcesses: SystemProcesses = { list: async () => undefined }
