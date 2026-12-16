@@ -3,7 +3,7 @@
  * Gruppe „Allgemein“ der Seite Einstellungen (app-rahmen/75), für alle Ordner: Sprache,
  * Knopf Schließen und Automatisch speichern. Beide folgen auch der Wahl im Menü (Entscheidung 21).
  */
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeUnmount, ref, useId } from 'vue'
 import { followValue } from '../../../../shared/contract/follow-value'
 import { CLOSE_BUTTONS, type CloseButton } from '../../../../shared/settings'
 import { LANGUAGES, languageNames, type LanguageSetting } from '../../../../shared/i18n'
@@ -27,6 +27,8 @@ const autoSave = computed({
 })
 /** „Knopf Schließen“: das Fenster in den Tray verbergen oder beenden (app-rahmen/80). */
 const trayAvailable = ref(true)
+/** Der Grund ohne Tray beschreibt die Auswahl, gehört aber nicht zu ihrem Namen. */
+const unavailableId = useId()
 // Unter Linux kommt das Symbol erst nach der Antwort über DBus (app-rahmen/81): dann folgt die Seite.
 const stopTray = followValue(
   api.app.onTrayAvailableChanged,
@@ -56,7 +58,7 @@ const languages = computed(() => [
     </label>
     <label
       >{{ t.settingsPage.closeButton.label }}
-      <select v-model="closeButton" name="close-button">
+      <select v-model="closeButton" name="close-button" :aria-describedby="trayAvailable ? undefined : unavailableId">
         <option
           v-for="option in CLOSE_BUTTONS"
           :key="option"
@@ -66,8 +68,8 @@ const languages = computed(() => [
           {{ t.settingsPage.closeButton[option] }}
         </option>
       </select>
-      <small v-if="!trayAvailable" role="status">{{ t.settingsPage.closeButton.unavailable }}</small>
     </label>
+    <small v-if="!trayAvailable" :id="unavailableId" role="status">{{ t.settingsPage.closeButton.unavailable }}</small>
     <label class="check"><input v-model="autoSave" type="checkbox" name="auto-save" />{{ t.menu.file.autoSave }}</label>
   </div>
 </template>

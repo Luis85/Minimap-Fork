@@ -166,6 +166,15 @@ describe('Seite Einstellungen: Knopf Schließen (ADR 0025, app-rahmen/80)', () =
     expect(wrapper.get('#settings-general').text()).not.toContain('Nicht verfügbar')
   })
 
+  it('ohne Tray: der Grund beschreibt die Auswahl (aria-describedby), steht aber nicht in ihrem Namen', async () => {
+    const { wrapper } = await page({}, 'de', false)
+    const select = wrapper.get<HTMLSelectElement>('select[name=close-button]')
+    const status = wrapper.get('#settings-general [role=status]')
+    expect(select.element.closest('label')!.contains(status.element)).toBe(false)
+    expect(status.attributes('id')).toBeTruthy()
+    expect(select.attributes('aria-describedby')).toBe(status.attributes('id'))
+  })
+
   it('ohne Tray, Englisch', async () => {
     const { wrapper } = await page({}, 'en', false)
     expect(wrapper.get('#settings-general').text()).toContain('Not available')
