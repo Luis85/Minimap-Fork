@@ -167,6 +167,31 @@ const fixmeWithTicket = {
 }
 
 const platformFlags = new Set(['isMac', 'isWindows'])
+const osModules = new Set(['node:os', 'os'])
+
+/**
+ * Der Name eines Schlüssels: `a.name` oder `a['name']`, sonst `undefined`.
+ * @param {{ type: string, name?: string, value?: unknown }} key
+ */
+export function keyName(key) {
+  return key.type === 'Identifier' ? key.name : typeof key.value === 'string' ? key.value : undefined
+}
+
+/**
+ * Ob ein Zugriff `process.platform` (oder `process['platform']`) ist.
+ * @param {{ object: { type: string, name?: string }, property: { type: string, name?: string, value?: unknown } }} node
+ */
+export function isProcessPlatform(node) {
+  return node.object.type === 'Identifier' && node.object.name === 'process' && keyName(node.property) === 'platform'
+}
+
+/**
+ * Ob ein Import aus `node:os` das System verrät: `platform` oder der ganze Modul (Namensraum, Vorgabe).
+ * @param {{ type: string, imported?: { type: string, name?: string, value?: unknown } }} specifier
+ */
+export function revealsPlatform(specifier) {
+  return specifier.type !== 'ImportSpecifier' || (!!specifier.imported && keyName(specifier.imported) === 'platform')
+}
 
 /** @type {import('eslint').Rule.RuleModule} */
 const noPlatformChecks = {
@@ -184,22 +209,12 @@ const noPlatformChecks = {
         if (platformFlags.has(node.name)) context.report({ node, messageId: 'platform' })
       },
       MemberExpression(node) {
-        const { object, property } = node
-        const name = node.computed
-          ? property.type === 'Literal' && property.value
-          : property.type === 'Identifier' && property.name
-        if (object.type === 'Identifier' && object.name === 'process' && name === 'platform') {
-          context.report({ node, messageId: 'platform' })
-        }
+        if (isProcessPlatform(node)) context.report({ node, messageId: 'platform' })
       },
       ImportDeclaration(node) {
-        if (node.source.value !== 'node:os' && node.source.value !== 'os') return
-        for (const specifier of node.specifiers) {
-          const imported = specifier.type === 'ImportSpecifier' ? specifier.imported : undefined
-          const name = imported?.type === 'Identifier' ? imported.name : imported?.value
-          if (specifier.type !== 'ImportSpecifier' || name === 'platform') {
-            context.report({ node: specifier, messageId: 'platform' })
-          }
+        if (!osModules.has(String(node.source.value))) return
+        for (const specifier of node.specifiers.filter(revealsPlatform)) {
+          context.report({ node: specifier, messageId: 'platform' })
         }
       }
     }
