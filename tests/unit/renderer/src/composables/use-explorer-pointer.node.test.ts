@@ -11,7 +11,7 @@ const folder = { kind: 'folder', path: 'src', expandable: true } as unknown as E
 const click = (keys: Partial<MouseEvent> = {}) =>
   ({ metaKey: false, ctrlKey: false, shiftKey: false, ...keys }) as MouseEvent
 
-function setup(options: { shown?: boolean; inField?: boolean; mention?: string } = {}) {
+function setup(options: { shown?: boolean; inField?: boolean; mention?: string | undefined } = {}) {
   const selection = ref<string[]>([])
   const anchorPath = ref<string>()
   const cursorPath = ref<string>()

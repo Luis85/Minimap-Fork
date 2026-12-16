@@ -60,14 +60,14 @@ describe('useSessionTreeControls: Tastatur und Kontextmenü des Session-Baums (t
     setup()
     const event = {} as KeyboardEvent
     const row = { node: { key: 's:1' } }
-    const openMenu = keys.deps!.openMenu as (event: KeyboardEvent, row: unknown) => void
+    const openMenu = keys.deps!['openMenu'] as (event: KeyboardEvent, row: unknown) => void
     openMenu(event, row)
     expect(menu.fromKeyboard).toHaveBeenCalledWith(event, row)
   })
 
   it('das Menü gibt den Fokus über die Tastatur an den Baum zurück und bekommt Fokus, Zeilen und Archiv', () => {
     const { controls, deps } = setup()
-    expect(menu.deps?.focusTree).toBe(keys.focusTree)
+    expect(menu.deps?.['focusTree']).toBe(keys.focusTree)
     expect(controls.focusTree).toBe(keys.focusTree)
     expect(menu.deps).toMatchObject({
       rowOf: deps.focus.rowOf,

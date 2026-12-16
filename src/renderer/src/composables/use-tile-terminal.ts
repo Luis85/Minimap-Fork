@@ -26,13 +26,22 @@ export function useTileTerminal(
   services: TileTerminalServices
 ) {
   const { terminals } = services
-  const hasTerminal = computed(() => !!session().id && terminals.openIds.includes(session().id))
+  const hasTerminal = computed(() => {
+    const id = session().id
+    return !!id && terminals.openIds.includes(id)
+  })
   /** Der Aufbau: ohne ID der des Starts. */
-  const build = computed(() => (session().id ? terminals.builds.get(session().id) : terminals.newSession?.build))
+  const build = computed(() => {
+    const id = session().id
+    return id ? terminals.builds.get(id) : terminals.newSession?.build
+  })
   /** Eine Terminal-Fläche hat die Kachel, sobald es ein Terminal gibt oder die Session startet. */
   const hasSurface = computed(() => hasTerminal.value || provisional())
   /** Das Terminal wartet, bis es anhängen darf. */
-  const queued = computed(() => hasId(session()) && terminals.waitsForTurn(session().id))
+  const queued = computed(() => {
+    const tile = session()
+    return hasId(tile) && terminals.waitsForTurn(tile.id)
+  })
   /** Die neue Session heißt „startet“, bis das Terminal steht, oder „gescheitert“. */
   const starting = computed(() => isStarting(build.value))
   const failed = computed(() => hasFailed(build.value, !session().id && !!terminals.newSession?.failure))

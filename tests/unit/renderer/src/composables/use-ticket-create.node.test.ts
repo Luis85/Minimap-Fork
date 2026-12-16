@@ -17,7 +17,10 @@ const fields: TicketFields = {
   expected: '',
   steps: ''
 }
-const created = { kind: 'created', path: 'features/a/issues/03-absturz.md' } as CreateResult
+const created = { kind: 'created', path: 'features/a/issues/03-absturz.md' } as Extract<
+  CreateResult,
+  { kind: 'created' }
+>
 const image = { type: 'image/png', data: new Uint8Array([1]) } as TicketImage
 
 function setup(options: { bug?: boolean; ready?: boolean; startNow?: boolean; result?: Promise<CreateResult> } = {}) {

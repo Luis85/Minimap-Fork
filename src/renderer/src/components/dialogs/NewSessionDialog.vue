@@ -28,7 +28,7 @@ import NewSessionSettings from './NewSessionSettings.vue'
 import NewSessionActions from './NewSessionActions.vue'
 import type { DialogPreset, SessionLink } from '../../sessions/dialog-preset'
 import { useNewSessionWorktree } from '../../composables/use-new-session-worktree'
-import { NEW_WORKTREE } from '../../sessions/worktree-choice'
+import { NEW_WORKTREE, NO_WORKTREE } from '../../sessions/worktree-choice'
 import { useNewSessionTicket } from '../../composables/use-new-session-ticket'
 
 /**
