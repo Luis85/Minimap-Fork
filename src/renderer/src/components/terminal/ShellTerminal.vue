@@ -8,7 +8,7 @@ import { useShellDrop } from '../../composables/use-shell-drop'
 import { useShellStream } from '../../composables/use-shell-stream'
 import { useXterm } from '../../composables/use-xterm'
 import { useTerminalFocus } from '../../composables/use-terminal-intent'
-import { useShellKeyboard } from '../../composables/use-shell-keyboard'
+import { shellKeyboard } from '../../terminal/shell-keyboard'
 import { reportError } from '../../errors/report-error'
 import { useDialogsStore } from '../../stores/dialogs'
 import { useDragStore } from '../../stores/drag'
@@ -75,7 +75,7 @@ const focus = useTerminalFocus(
   ],
   () => keyboard.activate()
 )
-const keyboard = useShellKeyboard(
+const keyboard = shellKeyboard(
   {
     shellId,
     connection,

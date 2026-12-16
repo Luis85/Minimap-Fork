@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { useShellKeyboard, type ShellKeyboardServices } from '@src/renderer/src/composables/use-shell-keyboard'
+import { shellKeyboard, type ShellKeyboardServices } from '@src/renderer/src/terminal/shell-keyboard'
 import type { TerminalAction } from '@src/renderer/src/terminal/terminal-keys'
 
 afterEach(() => vi.unstubAllGlobals())
@@ -27,7 +27,7 @@ function setup(
     fit: vi.fn(),
     bindKeys: vi.fn()
   }
-  const keyboard = useShellKeyboard(
+  const keyboard = shellKeyboard(
     {
       shellId: 'sh1',
       connection: 'c1',
@@ -48,7 +48,7 @@ function setup(
   return { keyboard, terminal, services }
 }
 
-describe('useShellKeyboard: Tastatur einer Shell (technik/249)', () => {
+describe('shellKeyboard: Tastatur einer Shell (technik/249)', () => {
   it('im Feld bekommt das Terminal die Tastatur, außerhalb gibt es sie ab', () => {
     vi.stubGlobal('document', { activeElement: null })
     const { keyboard, terminal, services } = setup()

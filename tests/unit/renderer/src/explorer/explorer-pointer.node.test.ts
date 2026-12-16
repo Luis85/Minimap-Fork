@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import type { EntryRow } from '@src/renderer/src/composables/use-explorer-keys'
-import { useExplorerPointer } from '@src/renderer/src/composables/use-explorer-pointer'
+import { explorerPointer } from '@src/renderer/src/explorer/explorer-pointer'
 
 beforeEach(() => vi.stubGlobal('requestAnimationFrame', () => 0))
 afterEach(() => vi.unstubAllGlobals())
@@ -22,7 +22,7 @@ function setup(options: { shown?: boolean; inField?: boolean; mention?: string |
     opened: vi.fn(),
     fileDragStarted: vi.fn()
   }
-  const pointer = useExplorerPointer(
+  const pointer = explorerPointer(
     {
       isMac: false,
       selection,
@@ -38,7 +38,7 @@ function setup(options: { shown?: boolean; inField?: boolean; mention?: string |
   return { pointer, services, selection, anchorPath, cursorPath }
 }
 
-describe('useExplorerPointer: Klicken und Ziehen im Datei-Baum (technik/249)', () => {
+describe('explorerPointer: Klicken und Ziehen im Datei-Baum (technik/249)', () => {
   it('ein Klick öffnet die Datei und meldet sie erst, wenn sie gezeigt ist', async () => {
     const { pointer, services, cursorPath } = setup()
     pointer.pointed(click(), file('a.md'))

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { api } from '../../app/api'
 import { useExplorerKeys, type EntryRow } from '../../composables/use-explorer-keys'
-import { useExplorerPointer } from '../../composables/use-explorer-pointer'
+import { explorerPointer } from '../../explorer/explorer-pointer'
 import { useExplorerSelection } from '../../composables/use-explorer-selection'
 import { useExplorerViewport } from '../../composables/use-explorer-viewport'
 import { useMessages } from '../../composables/use-i18n'
@@ -52,7 +52,7 @@ const viewport = useExplorerViewport({
   endReveal: () => store.endReveal()
 })
 const { scrollTop, cursorPath, first, visible, cursorIndex, activeDescendant } = viewport
-const { clicked, pointed, dragStarted } = useExplorerPointer(
+const { clicked, pointed, dragStarted } = explorerPointer(
   {
     isMac,
     selection,

@@ -1,16 +1,18 @@
-import type { Ref } from 'vue'
-import { startFileDrag } from '../explorer/file-drag'
-import { clickOutcome } from '../explorer/explorer-view'
+import { startFileDrag } from './file-drag'
+import { clickOutcome } from './explorer-view'
 import { measureAfterPaint } from '../util/performance'
-import type { EntryRow } from './use-explorer-keys'
+import type { EntryRow } from '../composables/use-explorer-keys'
+
+/** Ein Wert, den der Baum hält und hier gesetzt wird (ein `Ref` der Komponente passt). */
+type Held<T> = { value: T }
 
 interface PointerInputs {
   /** macOS wählt mit Cmd einzeln dazu, die anderen mit Strg. */
   isMac: boolean
   /** Die Auswahl, ihr Anker (`useExplorerSelection`) und die Zeile unter dem Cursor (`useExplorerViewport`). */
-  selection: Ref<string[]>
-  anchorPath: Ref<string | undefined>
-  cursorPath: Ref<string | undefined>
+  selection: Held<string[]>
+  anchorPath: Held<string | undefined>
+  cursorPath: Held<string | undefined>
   /** Die Datei im aktiven Feld. */
   active: () => string | undefined
   /** Die Pfade aller Einträge in der Reihenfolge des Baums. */
@@ -39,7 +41,7 @@ export interface PointerServices {
  * Umschalt-Klick wählt bis zu ihm, sonst öffnet der Klick: einen Ordner klappt er auf oder zu,
  * eine Datei zeigt er im Hauptbereich. Gezogen wird, was sich aufs Terminal einfügen lässt.
  */
-export function useExplorerPointer(inputs: PointerInputs, services: PointerServices) {
+export function explorerPointer(inputs: PointerInputs, services: PointerServices) {
   const { selection, anchorPath, cursorPath } = inputs
 
   function clicked(row: EntryRow): void {

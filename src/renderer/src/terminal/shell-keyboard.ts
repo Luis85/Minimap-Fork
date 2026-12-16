@@ -1,8 +1,8 @@
 import type { Terminal } from '@xterm/xterm'
 import type { MinimapApi } from '../../../shared/contract'
-import { pasteStepOf } from '../terminal/clipboard-paste'
-import { terminalKeysFor, type TerminalAction, type TerminalKeys } from '../terminal/terminal-keys'
-import { holdsFocus } from './use-terminal-intent'
+import { pasteStepOf } from './clipboard-paste'
+import { terminalKeysFor, type TerminalAction, type TerminalKeys } from './terminal-keys'
+import { holdsFocus } from '../composables/use-terminal-intent'
 
 /** Was die Tastatur einer Shell schreibt, liest und bindet; die Komponente reicht API und xterm herein. */
 export interface ShellKeyboardServices {
@@ -47,7 +47,7 @@ interface ShellKeyboardInputs {
  * Kopfzeile, die Suche, ein Umbenennen noch „Daneben“ sie hält. Strg+V, Strg+C mit Markierung,
  * Umschalt+Enter und der Rechtsklick unter Windows und Linux wie bei einer Session.
  */
-export function useShellKeyboard(inputs: ShellKeyboardInputs, services: ShellKeyboardServices) {
+export function shellKeyboard(inputs: ShellKeyboardInputs, services: ShellKeyboardServices) {
   const { shellId, connection, terminal } = inputs
   /** Kopieren und Einfügen mit Strg unter Windows und Linux, wie im Terminal einer Session; F1 bleibt bei der Shell. */
   const keys = terminalKeysFor(services.api.host, 'shell')
