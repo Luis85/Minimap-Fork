@@ -264,7 +264,6 @@ watch(
   flex-direction: column;
   min-height: 0;
   overflow-y: auto;
-  scrollbar-width: thin;
 }
 
 strong {
