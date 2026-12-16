@@ -25,3 +25,5 @@ Plan: [Ein Terminal-Modell](../specs/ein-terminal-modell.md), [ADR 0026](../../.
 2026-12-16: Entscheidung des Nutzers zur offenen Frage: sichtbares git und Dev-Server bleiben in diesem Lauf bei `startProgram`; eigenes Ticket terminal/80.
 
 2026-12-16 (Orchestrator, Abschluss): Prüfungen auf dem integrierten Stand: lokal `quality:change -- --base origin/main` ohne Befund, `check:fast -- origin/main` grün (12147 bestanden); die CI (`checks.yml`) trägt der Orchestrator nach. Reviews (Spec, Integration, Standards): kein P0, P1 und P2 behoben. Review-Fixes: 075621d80 (automatische Eingabe geht durch den Lebenszyklus). Von Hand bleibt nichts. Sichtbares git und Dev-Server bleiben bei `startProgram` (terminal/80).
+
+2026-12-16 (Orchestrator, CI): `checks.yml` auf `feature/pr85-bau` (Lauf 49864779830): Schnellprüfung, ESLint, Unit-Tests mit Coverage, Build mit Budget, fallow mit Coverage und Node 26 grün; Plattform Windows grün im zweiten Versuch (erst zwei Fälle in `App.test.ts` wackelig, unverändert, zuvor grün), samt Rauchtest des Pakets; Plattform macOS bekam keinen Runner (nach 15 min ohne Schritt abgebrochen) und ist offen.
