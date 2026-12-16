@@ -4,6 +4,7 @@ import {
   canTakeOver,
   groupHistory,
   isAtEnd,
+  liveLine,
   mergeRendered,
   toolLabel,
   toolSummary,
@@ -157,5 +158,19 @@ describe('toolLabel und toolSummary', () => {
     ]
     expect(toolSummary(tools)).toBe('Read ×4, Edit, Grep ×2, Bash …')
     expect(toolSummary(tools.slice(0, 2))).toBe('Read ×4, Edit')
+  })
+})
+
+describe('liveLine (technik/248)', () => {
+  it('nennt am Ende, was die Session tut; bei „braucht dich“, worauf sie wartet', () => {
+    expect(liveLine({ status: 'running' }, true, 'Antworte dort.')).toMatchObject({ status: 'running' })
+    const waiting = liveLine({ status: 'needs-you', waitingFor: 'Freigabe' }, true, 'Antworte dort.')
+    expect(waiting?.detail).toMatch(/^[A-ZÄÖÜ].*\. Antworte dort\.$/)
+  })
+
+  it('fehlt bei beendeten Sessions und ohne gezeigten Verlauf', () => {
+    expect(liveLine({ status: 'ended' }, true, '')).toBeUndefined()
+    expect(liveLine({ status: 'running' }, false, '')).toBeUndefined()
+    expect(liveLine(undefined, true, '')).toBeUndefined()
   })
 })
