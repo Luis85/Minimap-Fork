@@ -1,3 +1,6 @@
+---
+stage: build
+---
 # 212: Katalog der Umgebungsvariablen
 
 **What to build:** Ein Katalog aller `MINIMAP_*`-Variablen als Valibot-Schema, einmal am Start am Rand gelesen und als Teil weitergereicht; ein Lint verbietet `process.env` außerhalb davon und der Adapter, die es für Kindprozesse brauchen.
@@ -16,3 +19,5 @@ Plan: [12-Factor](../specs/twelve-factor.md), [docs/twelve-factor.md](../../../d
 - [ ] Lint mit Test unter `tests/lint/`; `PATH` und die Umgebung der Kindprozesse bleiben in ihren Adaptern.
 
 ## Comments
+
+2026-12-16: Gebaut in Welle 1, Prüfung am Ende (Commits 7c72d1571, 091e2cc6f, 87d5d3e3f, 0bb3ec402). check:fast grün. Abweichung: `MINIMAP_LANGUAGE` wird bei jeder Frage neu gelesen (`fixedLanguage`), weil der E2E-Treiber die Variable im laufenden Prozess setzt; die Warnung für unbekannte Variablen steht bis technik/213 als `info`.
