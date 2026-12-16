@@ -60,11 +60,7 @@ describe('Befehls-Register (technik/140)', () => {
       folderMenuCommands,
       boardNewMenuCommands,
       entryMenuCommands,
-      ribbonAreaCommands,
-      ribbonShowCommands,
-      ribbonResetCommands,
-      studioMenuCommands,
-      studioAddCommands,
+      ...[studioMenuCommands, studioAddCommands, ribbonAreaCommands, ribbonShowCommands, ribbonResetCommands],
       uiCommands
     ]
     const all = groups.flatMap((group) => Object.keys(group))
