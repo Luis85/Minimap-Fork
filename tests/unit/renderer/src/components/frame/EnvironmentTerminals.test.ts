@@ -27,9 +27,10 @@ async function untilAllAttached(api: ReturnType<typeof mountWithApp>['api'], ans
   for (let round = 0; round < 5; round++) {
     await vi.advanceTimersByTimeAsync(200)
     for (const [request] of api.terminal.attach.mock.calls) {
-      const { sessionId, connection } = request
-      if (answered.has(connection!)) continue
-      answered.add(connection!)
+      const sessionId = tiles.find((id) => id === request.sessionId)!
+      const connection = request.connection!
+      if (answered.has(connection)) continue
+      answered.add(connection)
       api.emitFor('terminal.data', sessionId, { sessionId, connection, data: 'Bereit.\r\n' })
     }
   }
@@ -62,7 +63,7 @@ it('nach einem Absturz des Helfers hängt jede Kachel von selbst neu an, mit ein
     for (const [index, sessionId] of tiles.entries()) {
       api.emitFor('terminal.exit', sessionId, {
         sessionId,
-        connection: before[index],
+        connection: before[index]!,
         exit: { kind: 'host-lost' }
       })
     }
