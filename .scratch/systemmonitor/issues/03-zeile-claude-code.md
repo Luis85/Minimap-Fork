@@ -1,3 +1,6 @@
+---
+stage: build
+---
 # 03: Zeile „Claude Code (Hintergrunddienst)“
 
 **What to build:** Eine Zeile zählt nach bestem Bemühen die Prozesse namens `claude` außerhalb der Prozessbäume von Minimap zusammen, als Schätzung beschriftet und als nicht von Minimap markiert.
@@ -17,3 +20,5 @@ Plan: [spec.md](../spec.md).
 - [ ] Keine Änderung an Claude Code, kein Aufruf von dessen Befehlen für die Messung.
 
 ## Comments
+
+2026-12-16: Gebaut in Welle 3, Prüfung am Ende (Commits 67d407c7e, 0059fa25a, b039a27e8). check:fast gegen origin/main auf diesem Stand grün (12100 bestanden). Live-Prüfung steht aus. Entscheidungen zur Abnahme: Windows zeigt immer „nicht verfügbar“ (`tasklist` liefert keinen Elternprozess, PowerShell alle 2 s wäre nicht ruhig); gezählt werden nur Prozesse namens `claude` (auch `node`/`bun` mit dem Skript, Pfade unter `@anthropic-ai/claude-code/` oder `…/claude/versions/<x.y.z>`), nicht ihre Kinder; zu Minimap gehört, was über die Elternkette an Electron oder einem Terminal hängt; die Zeile zählt nicht zur Summe; eigene Tabelle „Nicht von Minimap“. Terminals und Systemmonitor teilen ein `ps` je Takt (`SharedProcessList`).
