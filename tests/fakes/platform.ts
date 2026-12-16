@@ -11,20 +11,20 @@ if (!root || !isAbsolute(root)) throw new Error('Minimap-E2E benötigt ein tempo
 export const fixtureRoot = root
 export const terminalFixture = resolve(import.meta.dirname, '../../tests/e2e/fixtures/terminal-fixture.cjs')
 const isWindows = process.platform === 'win32'
-/** Mit diesem ersten Auftrag gelingt `claude --bg`. Wie in tests/e2e/fake. */
+/** Mit diesem ersten Auftrag gelingt `claude --bg` (tests/e2e/jobs/03-mit-einer-session-arbeiten). */
 const SLOW_START_PROMPT = 'langsamer Start'
 const SLOW_START_SESSION = '00000000-0000-4000-8000-000000000009'
 /**
  * Enthält der Auftrag diesen Text, gelingt `claude --bg` sofort: der Start ohne
  * Klick (always-on-agents/03), dessen Auftrag aus einer Vorlage und dem Absatz
- * für den Agenten besteht. Wie in tests/e2e/fake/30-autopilot-start.e2e.mjs.
+ * für den Agenten besteht. Wie in der Journey des Autopiloten.
  */
 const AUTOPILOT_PROMPT = 'Autopilot-Ersatz'
 const AUTOPILOT_SESSION = '00000000-0000-4000-8000-000000000030'
-/** Wie in tests/e2e/fake: Ihr `claude --bg --resume` gelingt. */
+/** Ihr `claude --bg --resume` gelingt. */
 const RESUMABLE_SESSION = '00000000-0000-4000-8000-000000000016'
 
-/** Aufzeichnungen für `git`, die ein Fall ins Testprofil legt; ohne die Datei fehlt `git`. */
+/** Aufzeichnungen für Git. Ohne Datei ist Git installiert, aber kein Repository eingerichtet. */
 const GIT_ANSWERS = 'git-antworten.json'
 
 /**
@@ -234,6 +234,21 @@ async function printInboxTurn(
   return { exitCode: 0, stderr: '' }
 }
 
+function recordedAnswer(
+  answers: RecordedGit[],
+  args: readonly string[],
+  options: Parameters<HostPlatform['runGit']>[1]
+): RecordedGit | undefined {
+  const recorded = answers.find(
+    (item) => argsMatch(item.args, args) && (item.cwd === undefined || sameFolder(item.cwd, options.cwd))
+  )
+  if (args.length === 1 && args[0] === '--version') {
+    options.inspect?.('git-test')
+    return recorded ?? { args: ['--version'], stdout: 'git version 2.48.1\n' }
+  }
+  return recorded
+}
+
 // Ersatz für die Plattform im E2E-Build: die Grenze zum externen Claude-Prozess.
 export const platform: HostPlatform = {
   // Das echte System: Menü, Kürzel und Schrift richten sich danach.
@@ -304,19 +319,18 @@ export const platform: HostPlatform = {
   managedSettingsDir: () => join(fixtureRoot, 'managed-settings'),
   desktopSessionsDirs: () => [join(fixtureRoot, 'desktop-sessions')],
   // Wie in adapters/platform/win32.ts und darwin.ts: Auch Bilder aus den Tests zeigen den echten Befehl.
-  // Ohne git: Die Statusleiste zeigt im E2E nur den Branch (ADR 0017). Liegt `git-antworten.json`
-  // im Testprofil, antwortet git mit diesen Aufzeichnungen (worktree-management/08), sonst fehlt es.
+  // Git ist installiert. Den Repository-Stand steuert git-antworten.json im Testprofil.
   async runGit(args, options) {
     const answers = await readFile(join(fixtureRoot, GIT_ANSWERS), 'utf8').then(
       (text): RecordedGit[] => JSON.parse(text),
       () => []
     )
-    const recorded = answers.find(
-      (answer) => argsMatch(answer.args, args) && (answer.cwd === undefined || sameFolder(answer.cwd, options.cwd))
-    )
+    const recorded = recordedAnswer(answers, args, options)
     if (recorded?.addsWorktree) await addWorktree(args, answers, options.cwd)
     if (recorded?.removesWorktree) await removeWorktree(args, answers)
-    return recorded ? { stdout: recorded.stdout, stderr: '', exitCode: recorded.exitCode ?? 0 } : { reason: 'missing' }
+    return recorded
+      ? { stdout: recorded.stdout, stderr: '', exitCode: recorded.exitCode ?? 0 }
+      : { stdout: '', stderr: '', exitCode: 128 }
   },
   claudeInstallCommand: isWindows
     ? 'irm https://claude.ai/install.ps1 | iex'

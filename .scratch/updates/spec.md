@@ -29,7 +29,7 @@ Aus dem Grilling ([01](issues/01-grilling-updates.md)), Runde 1, 2026-12-12.
 
 Runde 2, 2026-12-12.
 
-8. **Release-Build.** Ein GitHub-Actions-Workflow startet bei einem Tag `v*`, baut macOS, Windows und Linux parallel und lädt Pakete, `latest*.yml` und Blockmaps als **Entwurf** eines Releases hoch. Veröffentlicht wird der Entwurf von Hand. Der Workflow bricht ab, wenn Tag und Version in `package.json` nicht übereinstimmen.
+8. **Release-Build.** Ein GitHub-Actions-Workflow startet bei einem Tag `v*`, baut macOS, Windows und Linux parallel und lädt Pakete, `latest*.yml` und Blockmaps als **Entwurf** eines Releases hoch. Veröffentlicht wird der Entwurf von Hand. Der Workflow bricht ab, wenn Tag und Version in `package.json` nicht übereinstimmen. *Geändert im Grilling [release-workflow/01](../release-workflow/issues/01-grilling-release-workflow.md), 2026-12-15: Der Workflow startet nur von Hand und legt den Tag selbst an, siehe [Release-Workflow](../release-workflow/spec.md).*
 9. **Eigenes Feature „Release-Workflow“.** Release-Workflow und Regeln für Version und Tag sind ein eigenes Feature im Epic `releasing-and-publishing`. „Updates“ deckt nur ab, was die App tut, und seine Tickets warten auf dieses Feature. `release/02` verweist darauf; der Bereich `release` bleibt im Epic `early-access-release`.
 10. **Windows-Installer.** NSIS, pro Benutzer (`%LOCALAPPDATA%`), One-Click, ohne Administratorrechte. So installieren sich Updates ohne UAC-Abfrage. Unsigniert warnt SmartScreen bei der ersten Installation.
 11. **Einstellungen.** „Automatisch nach Updates suchen“ und „Vorabversionen einbeziehen“ sind Häkchen im App-Menü neben „Nach Updates suchen …“, gespeichert in `settings.json`. Kein Einstellungsfenster.

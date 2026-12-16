@@ -47,7 +47,12 @@ export function electronDiagnostics(appFiles: DiagnosticFiles, log: Pick<Logger,
    * kein Ziel; nichts verlässt den Rechner. Vor `ready` aufzurufen.
    */
   function startCrashReports(): void {
-    crashReporter.start({ uploadToServer: false })
+    // Im E2E-Bau nicht an den System-Crash-Handler weiterreichen (macOS: ReportCrash/.ips und
+    // „Electron wurde unerwartet beendet“ bei gewollten Absturztests); Crashpad schreibt weiter `.dmp`.
+    crashReporter.start({
+      uploadToServer: false,
+      ...(import.meta.env.MINIMAP_E2E_SEAMS === 'on' ? { ignoreSystemCrashHandler: true } : {})
+    })
     void pruneCrashReports(crashFolder(), CRASH_REPORTS_KEPT).catch((error: unknown) =>
       log.error('crash-reports.prune', error)
     )

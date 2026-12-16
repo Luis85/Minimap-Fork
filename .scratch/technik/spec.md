@@ -18,6 +18,7 @@ Der Bereich sammelt die Tickets mehrerer früherer Features. Jedes Ticket nennt 
 - [Politur](specs/politur.md): Was der zweite Review vom 9. Dezember 2026 fand: die Prüfschleife sichern, Restfehler beheben, Nähte vollenden und den Aufwand für eine gewöhnliche Änderung senken.
 - [Kern und Client](specs/kern-und-client.md): Der Vertrag geht über jede Verbindung, nicht nur über ein Fenster; zuerst für den Erweiterungs-Host, der Kern bleibt im Hauptprozess (ADR 0024, entschieden am 15. Dezember 2026).
 - [12-Factor](specs/twelve-factor.md): Was die Twelve-Factor App für Minimap bedeutet; umgesetzt werden Konfiguration, Wegwerfbarkeit, Parität und Logs (Tickets 244 bis 247).
+- [E2E-Suite nach Jobs](specs/e2e-journeys.md): Die E2E-Suite wird von Einzelfällen auf Journeys nach Jobs umgebaut, mit Gerüst, Pilot, elf Jobs, Eigenschaften und Abschluss (technik/205 bis 219).
 
 Dazu:
 

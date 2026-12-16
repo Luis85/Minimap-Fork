@@ -5,6 +5,7 @@ import { api } from '../app/api'
 import { reportError } from '../errors/report-error'
 import { useDialogsStore } from '../stores/dialogs'
 import { useDragStore } from '../stores/drag'
+import { useEnvironmentStore } from '../stores/environment'
 import { useOverlaysStore } from '../stores/overlays'
 import { useShellsStore } from '../stores/shells'
 import { useViewStore } from '../stores/view'
@@ -40,7 +41,7 @@ interface ShellTerminal {
  * Shell selbst (`shell.open`), sobald es seine Größe kennt, ohne Start-Schritte.
  * Nach dem Neuladen des Fensters öffnet es so die Shell, die weiterlief: Ihr
  * Puffer kommt als erste Ausgabe, bei einer beendeten danach ihr Ende
- * (terminal/48). Aufbau, Größe, WebGL, Tasten, Einfügen und Quittung kommen aus
+ * (terminal/48). Aufbau, Größe, Tasten, Einfügen und Quittung kommen aus
  * dem Kern `useTerminalView` (terminal/79).
  */
 export function useShellTerminal(props: ShellTerminalProps): ShellTerminal {
@@ -50,6 +51,7 @@ export function useShellTerminal(props: ShellTerminalProps): ShellTerminal {
   const dialogs = useDialogsStore()
   const drag = useDragStore()
   const overlays = useOverlaysStore()
+  const environment = useEnvironmentStore()
   const shellId = props.shellId
   let unmounted = false
   const currentMount = (): boolean => !unmounted && props.shellId === shellId
@@ -104,7 +106,6 @@ export function useShellTerminal(props: ShellTerminalProps): ShellTerminal {
   function activate(): void {
     if (unmounted || !terminal.element) return
     if (!props.fullscreen) return terminal.blur()
-    view.useWebgl()
     view.fit()
     if (!hasKeys.value) return terminal.blur()
     if (!overlays.covered && !keysHeldElsewhere()) terminal.focus()
@@ -200,13 +201,16 @@ export function useShellTerminal(props: ShellTerminalProps): ShellTerminal {
     }
   }
 
-  const dragOverShell = useShellDrop({
-    shellId: () => props.shellId,
-    target: () => props.target,
-    paste(text) {
-      terminal.paste(text)
+  const { dragOverShell } = useShellDrop(() => props.target, {
+    entry: () => shells.byId(props.shellId),
+    system: api.host.id,
+    root: () => environment.environment?.path,
+    pathOfFile: (file) => api.pathOfFile(file),
+    paste: (text) => terminal.paste(text),
+    focus: () => {
       if (props.fullscreen && hasKeys.value) terminal.focus()
-    }
+    },
+    dragging: () => drag.dragging
   })
 
   onMounted(async () => {

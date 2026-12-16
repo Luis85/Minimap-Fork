@@ -1,3 +1,4 @@
+import { availableParallelism } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import vue from '@vitejs/plugin-vue'
 import type { Plugin } from 'vite'
@@ -34,8 +35,9 @@ const isRealApi = (id: string | undefined): boolean => normalize(id ?? '') === n
 // Worktrees anderer Sessions liegen im Projektordner und haben eigene Tests.
 const exclude = [...configDefaults.exclude, '.claude/worktrees/**', '**/*.pty.test.ts']
 
-// Auf Windows-Runnern konkurrierten diese Tests um Dateizugriffe und Prozessstarts.
-// Dieselbe Liste trennt sie aus dem parallelen Lauf ab und führt sie einzeln aus.
+// Tests mit vielen echten Dateizugriffen und Prozessstarts: eigenes Projekt `node-io` mit längeren Fristen, überall
+// (technik/248; vorher nur in der CI, lokal liefen sie unter Last in die 5 s). Auf Windows-Runnern konkurrierten sie um
+// Dateizugriffe und Prozessstarts; dort (`MINIMAP_SERIAL_IO=1`) laufen sie nach den anderen mit einem Worker.
 // `setup/setup` legt in einem Fall alle Startvorlagen mit `fsync` an und lief parallel in die Frist (technik/229).
 const ioSuites = [
   'adapters/sqlite/conformance',
@@ -44,12 +46,16 @@ const ioSuites = [
   'agent-inbox/publication',
   'agent-inbox/thread-writer',
   'app/session-migration',
+  'explorer/watch',
   'ipc/routes/studio',
   'setup/setup'
 ].map((suite) => `tests/unit/main/${suite}.test.ts`)
 
+// Ohne MINIMAP_TEST_WORKERS lokal höchstens die Hälfte der Kerne (technik/248): Mit der Vorgabe von Vitest (alle Kerne
+// bis auf einen) und mehreren Sessions zugleich scheiterten Worker schon beim Start, und Tests liefen in ihre Fristen.
+// In der CI (`CI` gesetzt) gilt die Vorgabe von Vitest: Dort läuft nur dieser Lauf.
 function testWorkerLimit(value: string | undefined): number | undefined {
-  if (value === undefined) return undefined
+  if (value === undefined) return process.env['CI'] ? undefined : Math.max(1, Math.floor(availableParallelism() / 2))
   const limit = Number(value)
   if (/\D/.test(value) || !Number.isSafeInteger(limit) || limit < 1) {
     throw new Error('MINIMAP_TEST_WORKERS muss eine positive ganze Zahl sein')
@@ -61,7 +67,7 @@ export default defineConfig({
   // Die PTY-Suite importiert nur resolveAlias und liest das Worker-Limit darum nicht.
   get test(): InlineConfig {
     const maxWorkers = testWorkerLimit(process.env['MINIMAP_TEST_WORKERS'])
-    const serial = process.env['MINIMAP_SERIAL_IO'] === '1' ? ioSuites : []
+    const serial = process.env['MINIMAP_SERIAL_IO'] === '1'
     return {
       ...(maxWorkers === undefined ? {} : { maxWorkers }),
       // Ein vergessenes `.only` lässt den Lauf scheitern, auch ohne gesetztes CI.
@@ -82,30 +88,25 @@ export default defineConfig({
             name: 'node',
             environment: 'node',
             include: ['tests/**/*.test.ts'],
-            exclude: [...exclude, 'tests/unit/renderer/**', 'tests/lint/**', ...serial]
+            exclude: [...exclude, 'tests/unit/renderer/**', 'tests/lint/**', ...ioSuites]
           }
         },
-        ...(serial.length
-          ? [
-              {
-                resolve: resolveAlias,
-                test: {
-                  name: 'node-io',
-                  environment: 'node',
-                  include: serial,
-                  exclude,
-                  sequence: { groupOrder: 1 },
-                  maxWorkers: 1,
-                  // Eigene Fristen für Windows: Dort kostet jeder Dateizugriff einige (lokal gemessen 2 bis 5)
-                  // Millisekunden, `fsync` mehr, und diese Suites machen je Test Hunderte davon (Messung in
-                  // technik/229: ein Auftrag samt Anspruch weit über 100 Zugriffe). Einzeln liefen sie in der CI in
-                  // 0,5 bis 6 s je Datei; die Fristen geben Raum für einen langsamen Runner, nicht für Warten.
-                  testTimeout: 15_000,
-                  hookTimeout: 20_000
-                }
-              }
-            ]
-          : []),
+        {
+          resolve: resolveAlias,
+          test: {
+            name: 'node-io',
+            environment: 'node',
+            include: ioSuites,
+            exclude,
+            ...(serial ? { sequence: { groupOrder: 1 }, maxWorkers: 1 } : {}),
+            // Eigene Fristen: Unter Windows kostet jeder Dateizugriff einige (lokal gemessen 2 bis 5) Millisekunden,
+            // `fsync` mehr, und diese Suites machen je Test Hunderte davon (Messung in technik/229: ein Auftrag samt
+            // Anspruch weit über 100 Zugriffe). Einzeln liefen sie in der CI in 0,5 bis 6 s je Datei; die Fristen
+            // geben Raum für einen langsamen Runner oder einen belasteten Rechner, nicht für Warten.
+            testTimeout: 15_000,
+            hookTimeout: 20_000
+          }
+        },
         {
           // Regeln für den Quelltext (tests/lint/): Sie starten ESLint und dauern lange, darum ein
           // eigenes Projekt. `check:fast` lässt es aus, `npm test` und `check` führen es aus
@@ -119,7 +120,7 @@ export default defineConfig({
           }
         },
         {
-          // Oberfläche: Stores, Logik und Komponenten in happy-dom (ADR 0010).
+          // Oberfläche: Komponenten und alles, was ein DOM braucht, in happy-dom (ADR 0010).
           plugins: [vue(), fakeApiModule()],
           resolve: resolveAlias,
           define: { __MINIMAP_E2E__: 'false' },
@@ -133,8 +134,24 @@ export default defineConfig({
             // (codebase-quality/72, ADR 0010). Gemessen: Spitze 2,3 GB, 56 s auf 8 Kernen und 7 GB.
             pool: 'threads',
             include: ['tests/unit/renderer/**/*.test.ts'],
-            exclude: [...exclude, 'tests/unit/renderer/**/*.ssr.test.ts'],
+            exclude: [...exclude, 'tests/unit/renderer/**/*.ssr.test.ts', 'tests/unit/renderer/**/*.node.test.ts'],
             setupFiles: ['./tests/unit/setup-dom.ts']
+          }
+        },
+        {
+          // Reine Logik der Oberfläche (Module neben Komponenten, Stores ohne DOM): `*.node.test.ts` ohne happy-dom
+          // (technik/248). Das Anlegen von happy-dom je Datei kostete mehr als die Tests selbst: Dieselben 60 Dateien
+          // brauchten unter Last etwa 45 s in `dom` und 11 s in `node`. Ohne `setup-dom.ts`: Fake-API und Sprache je
+          // Test hätten die Laufzeit verdoppelt (241 Dateien unter Last 114 s statt 66 s). Eine Datei hat damit eine
+          // Fake-API für alle ihre Tests; braucht sie je Test eine frische, setzt sie sie in ihrem `beforeEach`.
+          plugins: [vue(), fakeApiModule()],
+          resolve: resolveAlias,
+          define: { __MINIMAP_E2E__: 'false' },
+          test: {
+            name: 'renderer-node',
+            environment: 'node',
+            include: ['tests/unit/renderer/**/*.node.test.ts'],
+            exclude
           }
         },
         {
@@ -160,6 +177,9 @@ export default defineConfig({
         provider: 'v8',
         reporter: ['json'],
         reportsDirectory: 'coverage',
+        // Auch nach einem roten Test: Sonst fehlt coverage-final.json, und `npm run quality` prüft CRAP still nicht
+        // (technik/248).
+        reportOnFailure: true,
         // Auch Dateien, die kein Test lädt; sie zählen dann als ungetestet statt geschätzt. Mit .vue:
         // Das Vue-Plugin der Projekte dom und ssr übersetzt die Komponenten, und die SSR-Tests (render.testutil.ts) laden
         // viele davon. Sie erreichen nur den Weg bis vor onMounted; Handler und Logik nach dem

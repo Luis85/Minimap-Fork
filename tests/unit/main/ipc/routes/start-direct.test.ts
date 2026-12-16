@@ -31,7 +31,6 @@ it.each([
     const providers = createProviderRegistry()
     const ownership = createSessionOwnership()
     const allows = vi.fn(() => true)
-    const message = vi.fn().mockResolvedValue(0)
     const folders = createNativeFolders({
       platform: 'win32',
       linked: async () => [],
@@ -64,7 +63,7 @@ it.each([
         },
         pathPlatform: 'win32',
         scopeOf: scopes.scopeOf,
-        direct: { providers, ownership, policy: { allows }, nativeSessions: folders, system: { dialog: { message } } }
+        direct: { providers, ownership, policy: { allows }, nativeSessions: folders }
       })
     )
     const request = { instanceId: 'local', ...(folder && { folder }), prompt: '--äh & x' }
@@ -83,8 +82,9 @@ it.each([
       const id = sessionIdFrom(shellId.slice('agent-'.length))!
       expect(ownership.reserve(id)).toBeUndefined()
       expect(await folders.claim(environment.path, undefined, true)).toEqual({ reason: 'busy' })
-      expect(await start()).toHaveProperty('reason')
-      expect(message).toHaveBeenCalledWith(owner, expect.objectContaining({ defaultId: 0, cancelId: 0 }))
+      expect(await folders.claimWriter(environment.path, environment.path, { kind: 'workflow' })).toEqual({
+        reason: 'busy'
+      })
       const pty = ptys.last()
       expect(pty.request).toMatchObject({ file: 'cli.exe', args: ['--', request.prompt], cwd })
       const old = '11c32579-2b7c-42d7-9e97-181c3100ec84'
@@ -123,12 +123,15 @@ it.each([
       expect(pty.written).toEqual(['neu'])
       expect(await route.call(shell.program, { shellId }, owner)).toEqual({ running: true, command: 'local' })
       pty.exit()
-      const chat = await folders.claim(environment.path, undefined, true, { kind: 'chat', canShare: () => true })
+      const chat = await folders.claim(environment.path, undefined, true, {
+        kind: 'chat',
+        attended: true,
+        canShare: () => true
+      })
       expect(chat).toHaveProperty('value')
       expect(ownership.reserve(id)).toBeDefined()
       expect(await reconnect(current)).toEqual(cancelled)
       expect(ptys.spawned).toHaveLength(1)
-      message.mockResolvedValueOnce(1)
       expect(await start()).toHaveProperty('value')
       if ('value' in chat) chat.value.dispose()
       expect(await folders.claim(environment.path, undefined, true)).toEqual({ reason: 'busy' })

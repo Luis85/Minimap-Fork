@@ -14,8 +14,9 @@ const props = defineProps<{ question: ConfirmQuestion }>()
 const emit = defineEmits<{ answer: [confirmed: boolean] }>()
 const t = useMessages()
 function alternative() {
+  const choice = props.question.alternative
   emit('answer', false)
-  props.question.alternative?.choose()
+  choice?.choose()
 }
 </script>
 
@@ -24,7 +25,6 @@ function alternative() {
     v-slot="{ close, answer }"
     once
     required
-    :return-focus="props.question.name === 'writer-question'"
     class="modal-dialog question-dialog confirm-dialog"
     :class="props.question.name"
     role="alertdialog"
@@ -52,14 +52,19 @@ function alternative() {
       das eigentlich dem Terminal galt, richtet nichts an. Ja braucht dann einen Klick oder Tab.
     -->
     <div class="actions">
-      <button type="button" class="button quiet cancel" :autofocus="!!props.question.destructive" @click="close">
+      <button
+        type="button"
+        class="button quiet cancel"
+        :autofocus="!!props.question.destructive || !!props.question.preferCancel"
+        @click="close"
+      >
         {{ props.question.cancel ?? t.sessionDialogs.cancel }} <kbd>Esc</kbd>
       </button>
       <button
         type="button"
         class="button confirm"
         :class="props.question.destructive ? 'danger' : 'primary'"
-        :autofocus="!props.question.destructive"
+        :autofocus="!props.question.destructive && !props.question.preferCancel"
         @click="answer(() => emit('answer', true))"
       >
         {{ props.question.action }}
@@ -73,13 +78,10 @@ function alternative() {
 .confirm-dialog {
   width: min(430px, calc(100vw - 24px));
 }
-.writer-question .detail {
+.git-publish-confirm .detail {
   white-space: pre-line;
   overflow-wrap: anywhere;
   max-height: 45vh;
   overflow: auto;
-}
-.writer-question .actions {
-  flex-wrap: wrap;
 }
 </style>

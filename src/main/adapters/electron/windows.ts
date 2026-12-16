@@ -58,6 +58,10 @@ export function pageOfWindow(window: BaseWindow | null | undefined): Page | null
   return BrowserWindow.getAllWindows().find((open) => !open.isDestroyed() && open.id === window.id)?.webContents ?? null
 }
 
+/** Nur im E2E-Bau: Fenster im Hintergrund öffnen, ohne unter macOS den Fokus des Nutzers zu nehmen. */
+const backgroundForTest = (): boolean =>
+  import.meta.env.MINIMAP_E2E_SEAMS === 'on' && process.env['MINIMAP_E2E_BACKGROUND'] === '1'
+
 /** Je `BrowserWindow` ein Objekt des Ports, damit dasselbe Fenster dasselbe Objekt bleibt. */
 const wrapped = new WeakMap<BrowserWindow, AppWindow>()
 
@@ -79,6 +83,10 @@ function wrap(window: BrowserWindow): AppWindow {
     setTitle: (title) => window.setTitle(title),
     bringToFront() {
       if (window.isMinimized()) window.restore()
+      if (backgroundForTest()) {
+        window.showInactive()
+        return
+      }
       window.show()
       window.focus()
     },
@@ -132,8 +140,10 @@ export function electronWindowHost({ host, packaged, log }: WindowHostOptions): 
 
   return {
     open({ title, state, minimum, language, icon }) {
+      const background = backgroundForTest()
       const window = new BrowserWindow({
         title,
+        show: !background,
         // Keine Titelleiste und keine Menüleiste des Systems: Die Titelzeile zeichnet die Seite (ADR 0012).
         ...frameOptions(host),
         ...(icon ? { icon } : {}),
@@ -162,6 +172,7 @@ export function electronWindowHost({ host, packaged, log }: WindowHostOptions): 
           additionalArguments: [`${LANGUAGE_ARGUMENT}${language}`]
         }
       })
+      if (background) window.showInactive()
       // Sonst ersetzt der <title> der Seite den Namen der Umgebung.
       window.on('page-title-updated', (event) => event.preventDefault())
       // Der Zoom gilt je Ursprung und überlebt das Neuladen: Die Fensterknöpfe passen sich nach jedem Laden an.

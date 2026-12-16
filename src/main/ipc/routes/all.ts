@@ -63,7 +63,7 @@ import { routeInboxJobs } from './inbox-jobs'
 import { routeInboxAccess } from './inbox-access'
 import type { InboxAccess } from '../../agent-inbox'
 import { routeNewSession, type NewSessionRouteDependencies } from './new-session'
-import { writerQuestions } from './confirm-writer'
+import { gitWriterAuthorization } from './git-writer'
 import { chatTerminal } from './handoff-terminal'
 import { routeNative } from './native'
 import type { ChatPreview } from '../../browser'
@@ -125,6 +125,9 @@ export interface RouteDependencies {
     | 'agentWorktreeOf'
     | 'locationFolderOf'
     | 'details'
+    | 'announceNextLook'
+    | 'commitContent'
+    | 'diff'
     | 'fileIn'
     | 'fileForPreview'
     | 'cleanUpPreview'
@@ -222,8 +225,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
   const { gitFiles, gitCli, files, watcher, registry, system, appData, appFiles, list, log, scopes } = parts
   const { scopeOf } = scopes
   const setupAllowed = setupPolicy(parts)
-  const writers = writerQuestions(scopeOf)
-  const checkout = { nativeSessions: parts.nativeSessions, system: { dialog: writers.dialog } }
+  const checkout = { nativeSessions: parts.nativeSessions }
   const newSessionParts: NewSessionRouteDependencies = {
     ...parts,
     holdBackground: list?.holdBackground,
@@ -259,8 +261,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         chatTerminal(newSessionParts, shellParts),
         jobs,
         parts.preview,
-        parts.extensions,
-        writers.dialog
+        parts.extensions
       ),
       routeProviders(
         router,
@@ -297,6 +298,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         previews: parts.previews
       }),
       ...routeGitBarAreas(router, {
+        authorize: gitWriterAuthorization(parts.nativeSessions, system.dialog, gitCli),
         gitCli,
         gitFiles,
         pty,
@@ -384,7 +386,6 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       routeSessions(router, {
         ...sessions,
         checkout,
-        writerAnswer: writers.answer,
         resume: { ...sessions?.resume, terminalAllowed: parts.policy?.terminal, holdBackground: list?.holdBackground },
         quit: parts.quit,
         list,

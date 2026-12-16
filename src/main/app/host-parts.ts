@@ -51,6 +51,7 @@ import {
 import { unixPty } from '../adapters/node-pty/unix'
 import { jobObjectAddon, windowsPty } from '../adapters/node-pty/win32/pty'
 import { platform as systemPlatform } from '../adapters/platform'
+import { withRequiredGit } from '../adapters/platform/required-git'
 import { setupShellOn } from '../adapters/setup-shell/setup-shell'
 import { studioToolHost } from '../adapters/studio-tool/host'
 import { ripgrepTextSearch } from '../adapters/ripgrep/text-search'
@@ -67,7 +68,8 @@ import { envValue, readEnv } from '../../shared/env-catalog'
  * `platform`: das System, nach dem sich CLI, Dateien von Claude Code und PTY
  * richten. Der E2E-Einstieg gibt einen Ersatz (`tests/fakes/platform.ts`).
  */
-export function hostParts(platform: HostPlatform = systemPlatform): AppParts {
+export function hostParts(host: HostPlatform = systemPlatform): AppParts {
+  const platform = withRequiredGit(host)
   const executable = (file?: string) => resolveCodex(platform.id, file)
   const processList = sharedProcessList(listProcesses)
   return {

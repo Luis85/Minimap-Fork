@@ -74,22 +74,19 @@ export function blinkFollowsMotion(terminal: { options: ITerminalOptions }, quer
 }
 
 export interface TerminalDrawing {
-  /**
-   * Mit WebGL zeichnen. WebGL rundet die Zelle auf ganze Bildpunkte, das DOM
-   * nicht: Wechselt ein Terminal den Zeichner, ändert sich seine Spaltenzahl.
-   */
-  webgl: boolean
+  /** Nur die Vorschau skaliert. Die gemessene PTY-Größe bleibt unverändert. */
+  previewScale: number
   /** Eine mitgelieferte Schrift, die vor dem ersten Zeichnen geladen sein muss. */
   font?: { family: string; source: string }
 }
 
 /**
- * Windows und Linux zeichnen im DOM: Chromium erlaubt 16 WebGL-Kontexte je
- * Fenster. Nach einem Kontextverlust kann sich die Spaltenzahl der Kachel
- * ändern (ADR 0003). Die mitgelieferte Schrift hält die Zeichenbreite
+ * Alle Terminals zeichnen im DOM, damit das Kontextlimit von Chromium bei
+ * vielen Kacheln keinen Wechsel der Zellbreite auslöst (ADR 0003). Die mitgelieferte Schrift hält die Zeichenbreite
  * unabhängig von den installierten Schriften (ADR 0004).
  */
 export function terminalDrawingFor(host: Pick<HostInfo, 'id'>): TerminalDrawing {
-  if (host.id === 'darwin') return { webgl: true }
-  return { webgl: false, font: { family: 'Cascadia Mono', source: cascadiaMono } }
+  // 80 Menlo-Zellen mit je knapp 7,83 px müssen in 394 px einer 428-px-Kachel passen.
+  if (host.id === 'darwin') return { previewScale: 0.625 }
+  return { previewScale: 0.64, font: { family: 'Cascadia Mono', source: cascadiaMono } }
 }

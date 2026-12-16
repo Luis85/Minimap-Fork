@@ -566,6 +566,30 @@ export function gitDiffOf(content: Content | undefined): Extract<Content, { kind
   return content?.kind === 'gitDiff' ? content : undefined
 }
 
+/** Der Diff einer Datei aus der Ansicht eines Worktrees in einem Feld (worktree-management/30). */
+export function worktreeDiffOf(content: Content | undefined): Extract<Content, { kind: 'worktreeDiff' }> | undefined {
+  return content?.kind === 'worktreeDiff' ? content : undefined
+}
+
+/**
+ * Der Worktree der Übersicht (`null` der Hauptordner), auch wenn ein Overlay über ihr
+ * liegt: So bleibt sie dahinter stehen, mit Listen, Filter und Fokus (worktree-management/30).
+ */
+export function overviewWorktreeOf(view: View): { path: string | null } | undefined {
+  const shown = underOf(view) ?? view
+  return shown.kind === 'worktree' ? { path: shown.path } : undefined
+}
+
+/**
+ * Der Worktree, in dem man gerade ist (`null` der Hauptordner): seine Ansicht oder der Diff
+ * einer ihrer Dateien darüber. Dort starten „Neue Session“ und „Neues Terminal“, und der
+ * Reiter markiert ihn; über jedem anderen Overlay und im Feld der Anordnung keiner.
+ */
+export function worktreeHereOf(view: View): { path: string | null } | undefined {
+  const here = view.kind === 'worktree' || !!worktreeDiffOf(activePaneOf(view)?.content)
+  return here ? overviewWorktreeOf(view) : undefined
+}
+
 /** Die Tabelle der Remote-Branches auf `origin` in einem Feld (git-integration/11, I18). */
 export function gitRemoteBranchesOf(content: Content | undefined): boolean {
   return content?.kind === 'gitRemoteBranches'

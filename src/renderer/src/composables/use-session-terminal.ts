@@ -377,7 +377,6 @@ export function useSessionTerminal(props: SessionTerminalProps) {
   function activate(): void {
     if (!currentMount() || !terminal.element) return
     if (!props.fullscreen) return terminal.blur()
-    view.useWebgl()
     fit()
     // In der geteilten Ansicht gehört die Tastatur nur der aktiven Hälfte.
     if (!hasKeys.value) return terminal.blur()

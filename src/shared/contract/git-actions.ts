@@ -8,12 +8,35 @@ import * as v from 'valibot'
 import { MAX_ACTION_PATHS, MAX_MESSAGE_CHARS } from '../git/action-args'
 import { COMMIT_SUGGEST_REASONS, type CommitSuggestOutcome } from '../git/commit-suggest'
 import { GIT_ACTION_REASONS, type GitAction, type GitActionOutcome } from '../git/git-actions'
+import type { CommitReview } from '../git/working-changes'
 import type { FolderSession } from '../git/main-folder-sessions'
+import { gitInstallation, gitRequirement } from '../git/git-requirement'
 import { sessionStatuses } from '../session'
 import { event, message, none, nothing, request, schemaOf } from './define'
 import { requestId, sessionId } from './values'
 
 const name = v.pipe(v.string(), v.minLength(1), v.maxLength(1024))
+const digest = v.pipe(v.string(), v.regex(/^[a-f0-9]{64}$/))
+export const commitReview = schemaOf<CommitReview>()(
+  v.object({
+    branch: name,
+    head: name,
+    stamp: digest,
+    firstTargets: v.exactOptional(v.array(v.object({ remote: name, targets: v.array(name) }))),
+    firstTarget: v.exactOptional(name),
+    chooseRemote: v.exactOptional(v.literal(true)),
+    remotesStamp: v.exactOptional(digest),
+    location: digest,
+    push: v.exactOptional(
+      v.object({
+        remote: name,
+        target: v.pipe(v.string(), v.maxLength(1024)),
+        endpoint: digest,
+        choices: v.exactOptional(v.array(name))
+      })
+    )
+  })
+)
 const paths = v.pipe(v.array(v.pipe(v.string(), v.minLength(1), v.maxLength(4096))), v.maxLength(MAX_ACTION_PATHS))
 const text = v.pipe(v.string(), v.maxLength(MAX_MESSAGE_CHARS))
 const stash = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
@@ -25,32 +48,63 @@ const action = schemaOf<GitAction>()(
   v.variant('kind', [
     v.object({ kind: v.literal('stage'), paths }),
     v.object({ kind: v.literal('unstage'), paths }),
-    v.object({ kind: v.literal('commit'), message: text }),
-    v.object({ kind: v.literal('amend'), message: v.exactOptional(text) }),
+    v.object({
+      kind: v.literal('commit'),
+      message: text,
+      review: v.exactOptional(commitReview),
+      manual: v.exactOptional(v.literal(true)),
+      publish: v.exactOptional(v.object({ remote: v.exactOptional(name) }))
+    }),
+    v.object({ kind: v.literal('amend'), message: v.exactOptional(text), review: v.exactOptional(commitReview) }),
     v.object({ kind: v.literal('switch'), branch: name }),
     v.object({ kind: v.literal('create-branch'), branch: name }),
     v.object({ kind: v.literal('track'), ...remoteBranch }),
     v.object({ kind: v.literal('delete-branch'), branch: name, force: v.exactOptional(v.boolean()) }),
-    v.object({ kind: v.literal('discard'), tracked: paths, untracked: paths }),
+    v.object({ kind: v.literal('discard'), tracked: paths, untracked: paths, proof: v.exactOptional(digest) }),
     v.object({ kind: v.literal('stash-push'), message: v.exactOptional(text) }),
-    v.object({ kind: v.literal('stash-apply'), index: stash }),
-    v.object({ kind: v.literal('stash-pop'), index: stash }),
-    v.object({ kind: v.literal('stash-drop'), index: stash }),
+    v.object({ kind: v.literal('stash-apply'), index: stash, hash: v.exactOptional(name) }),
+    v.object({
+      kind: v.literal('stash-pop'),
+      index: stash,
+      hash: v.exactOptional(name),
+      proof: v.exactOptional(digest)
+    }),
+    v.object({
+      kind: v.literal('stash-drop'),
+      index: stash,
+      hash: v.exactOptional(name),
+      proof: v.exactOptional(digest)
+    }),
     v.object({ kind: v.literal('abort'), operation }),
     v.object({ kind: v.literal('continue'), operation }),
     v.object({ kind: v.literal('fetch') }),
     v.object({ kind: v.literal('pull'), mode: v.picklist(['ff-only', 'merge', 'rebase']) }),
-    v.object({ kind: v.literal('push') }),
-    v.object({ kind: v.literal('push-upstream'), ...remoteBranch }),
+    v.object({ kind: v.literal('push'), source: v.exactOptional(commitReview) }),
+    v.object({ kind: v.literal('push-upstream'), source: v.exactOptional(commitReview), ...remoteBranch }),
     v.object({ kind: v.literal('force-push') }),
-    v.object({ kind: v.literal('delete-remote-branch'), ...remoteBranch })
+    v.object({
+      kind: v.literal('delete-remote-branch'),
+      ...remoteBranch,
+      proof: v.exactOptional(digest),
+      tip: v.exactOptional(name)
+    })
   ])
 )
 
+const receipt = v.exactOptional(
+  v.object({ folder: v.string(), saved: paths, restored: paths, remaining: v.array(v.string()) })
+)
 const result = schemaOf<GitActionOutcome>()(
   v.variant('ok', [
-    v.object({ ok: v.literal(true) }),
-    v.object({ ok: v.literal(false), reason: v.picklist(GIT_ACTION_REASONS), gitMessage: v.exactOptional(v.string()) })
+    v.object({ ok: v.literal(true), commit: v.exactOptional(name), discard: receipt }),
+    v.object({
+      ok: v.literal(false),
+      reason: v.picklist(GIT_ACTION_REASONS),
+      gitMessage: v.exactOptional(v.string()),
+      commitKept: v.exactOptional(v.literal(true)),
+      changed: v.exactOptional(name),
+      discard: receipt
+    })
   ])
 )
 
@@ -69,13 +123,30 @@ const folderSessions = schemaOf<FolderSession[]>()(
 const runOf = v.object({ requestId })
 
 export const gitActions = {
+  discardPreview: request('git-actions.discard-preview', {
+    in: v.object({ tracked: paths, untracked: paths }),
+    out: v.nullable(digest),
+    reads: true
+  }),
+  publishing: event('git-actions.publishing', v.object({ requestId, force: v.boolean() })),
+  question: event(
+    'git-actions.question',
+    v.object({ requestId, title: v.string(), body: v.string(), action: v.string() })
+  ),
+  answer: message('git-actions.answer', { in: v.object({ requestId, confirmed: v.boolean() }) }),
+  installationChanged: event('git-actions.installation-changed', gitInstallation),
+  requirement: request('git-actions.requirement', {
+    in: v.object({ refresh: v.boolean() }),
+    out: gitRequirement,
+    reads: true
+  }),
   /**
    * Führt eine Aktion im Hauptordner aus und wartet auf ihr Ende. Höchstens
    * eine je Ordner zugleich (sonst `busy`); danach kommt der Zustand des
    * Checkouts neu (`git.checkout`). Fetch, Pull und Push laufen sichtbar: ihre
    * Ausgabe kommt als `output`, eine Abfrage von Git als `prompt` (I6), beides
-   * mit derselben `requestId`. Ob vorher nach Sessions gefragt wird (I4),
-   * entscheidet die Oberfläche mit `sessionsInFolder`.
+   * mit derselben `requestId`. Die Oberfläche zeigt die Sitzungsliste vorab.
+   * Die Belegung prüft der Hauptprozess bei der Ausführung erneut (I4).
    */
   run: request('git-actions.run', { in: v.object({ requestId, action }), out: result }),
   /** Was der Nutzer im aufgeklappten Terminal des Laufs `requestId` tippt; geht nur an dieses `git`. */
@@ -97,9 +168,13 @@ export const gitActions = {
   /**
    * Die Sessions, die gerade im Hauptordner arbeiten (nicht in einem Worktree,
    * nicht beendet), frisch gelesen: für die Rückfrage vor Wechseln, Pull,
-   * Verwerfen und Stash (I4).
+   * Verwerfen und Stash (I4). null, wenn sich die Belegung nicht klären lässt.
    */
-  sessionsInFolder: request('git-actions.sessions-in-folder', { in: none, out: folderSessions, reads: true }),
+  sessionsInFolder: request('git-actions.sessions-in-folder', {
+    in: none,
+    out: v.nullable(v.union([folderSessions, v.literal('preview-unavailable')])),
+    reads: true
+  }),
   /** Schlägt über `claude -p` eine Commit-Nachricht aus dem vorgemerkten Diff im Hauptordner vor (git-integration/07, I10). */
   suggestCommit: request('git-actions.suggest-commit', { in: runOf, out: suggestResult }),
   /** Bricht den laufenden Vorschlag `requestId` dieses Fensters ab. */

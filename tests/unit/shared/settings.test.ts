@@ -30,6 +30,8 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
       rightSidebarWidth: null,
       sidebarCollapsed: false,
       ribbonExpanded: false,
+      ribbonOrder: [],
+      ribbonHidden: [],
       sidebarTabs: {},
       nativeCompanions: {},
       defaultProvider: 'claude',
@@ -41,6 +43,7 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
       gitBar: {},
       sessionTreeCollapsed: {},
       sessionTreeGrouping: {},
+      worktreeSections: {},
       workflowOpenOnly: false,
       workflowLibraryLayout: 'gallery',
       workflowLayout: 'board',
@@ -113,6 +116,12 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
     })
   })
 
+  it('aus Reihenfolge und Ausgeblendeten des Ribbons fallen nur fremde Bereiche (app-rahmen/77)', () => {
+    const { values, invalid } = readSettings({ ribbonOrder: ['studio', 'fremd'], ribbonHidden: ['inbox', 7] })
+    expect(invalid).toEqual([])
+    expect(values).toMatchObject({ ribbonOrder: ['studio'], ribbonHidden: ['inbox'] })
+  })
+
   describe('gemerkter Ribbon-Bereich in `sidebarTabs` (app-rahmen/64, Entscheidung 14)', () => {
     it('die alten Reiter lesen sich unverändert; ein fremder Wert fällt nur für seinen Ordner weg', () => {
       const { values, invalid } = readSettings(sidebarTabs)
@@ -136,6 +145,14 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
       sessionTreeGrouping: { '/a': 'flat', '/b': 'grouped', '/c': 'tabelle', '/d': 1 }
     })
     expect(values.sessionTreeGrouping).toEqual({ '/a': 'flat', '/b': 'grouped' })
+    expect(invalid).toEqual([])
+  })
+
+  it('Abschnitte der Ansicht eines Worktrees (worktree-management/29): ein fremder fällt weg, die anderen bleiben', () => {
+    const { values, invalid } = readSettings({
+      worktreeSections: { commits: false, ended: true, files: 'zu', archiv: true }
+    })
+    expect(values.worktreeSections).toEqual({ commits: false, ended: true })
     expect(invalid).toEqual([])
   })
 })

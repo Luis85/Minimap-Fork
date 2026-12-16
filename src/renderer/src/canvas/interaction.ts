@@ -248,3 +248,9 @@ export function doubleClickAddsText(editable: boolean, target: EventTarget | nul
   if (!target.closest('.vue-flow')) return false
   return !target.closest(DOUBLE_CLICK_EXCLUDED)
 }
+
+/** Der Text eines Textknotens zum Bearbeiten; `undefined` für einen anderen oder fehlenden Knoten. */
+export function nodeText(doc: CanvasDoc | undefined, id: string): string | undefined {
+  const found = doc?.nodes.find((n) => n.id === id)
+  return found && found.type === 'text' ? (found.text ?? '') : undefined
+}

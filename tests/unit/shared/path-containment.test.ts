@@ -43,12 +43,19 @@ describe('sameFolder', () => {
     expect(sameFolder('/repo', '/repo/sub', 'posix')).toBe(false)
     expect(sameFolder('/repo/sub', '/repo', 'posix')).toBe(false)
   })
+
+  it('Schreibung: unter Linux exakt, unter macOS und Windows nachsichtig (technik/233)', () => {
+    expect(sameFolder('/Repo', '/repo', 'posix')).toBe(false)
+    expect(sameFolder('/Repo', '/repo', 'darwin')).toBe(true)
+    expect(sameFolder('C:\\Repo', 'c:\\repo', 'win32')).toBe(true)
+  })
 })
 
 describe('folderKey', () => {
   it('unter Windows mit `/` und klein, sonst wie er ist', () => {
     expect(folderKey('C:\\Repo.worktrees\\A', 'win32')).toBe('c:/repo.worktrees/a')
     expect(folderKey('/Repo/A', 'posix')).toBe('/Repo/A')
+    expect(folderKey('/Users/a/Repo', 'darwin')).toBe('/Users/a/Repo')
   })
 })
 

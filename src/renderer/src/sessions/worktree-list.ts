@@ -83,3 +83,31 @@ export function ownerParts(
   const feature = featureTitle(owner.feature) || owner.feature
   return owner.kind === 'ticket' ? { feature, number: `#${owner.number}` } : { feature }
 }
+
+/**
+ * Offene Worktrees, darunter „Zusammengeführt (n)“ mit Überschrift; leere Gruppen fehlen. Für Vorleser
+ * gehören die offenen direkt zum Baum, die zusammengeführten bilden eine Gruppe mit der Überschrift als
+ * Namen (worktree-management/33).
+ */
+export function worktreeGroups(worktrees: readonly WorktreeView[], merged: (count: number) => string) {
+  const sections = worktreeSections(worktrees)
+  return [
+    { id: 'worktrees-open', heading: '', worktrees: sections.open, aria: { role: 'none' } },
+    {
+      id: 'worktrees-merged',
+      heading: merged(sections.merged.length),
+      worktrees: sections.merged,
+      aria: { role: 'group', 'aria-labelledby': 'worktrees-merged' }
+    }
+  ].filter((group) => group.worktrees.length)
+}
+
+/**
+ * Was eine Taste an einem Eintrag tut: wandern (wie auf der Startseite), die Ansicht öffnen
+ * oder das Menü (Umschalt+F10, Kontextmenü-Taste); mit Umschalt sonst nichts.
+ */
+export function worktreeKeyAction(key: string, shift: boolean): 'move' | 'open' | 'menu' | undefined {
+  if (key === 'ContextMenu' || (key === 'F10' && shift)) return 'menu'
+  if (shift) return undefined
+  return key === 'Enter' ? 'open' : 'move'
+}

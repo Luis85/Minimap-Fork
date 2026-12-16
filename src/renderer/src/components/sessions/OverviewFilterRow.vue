@@ -12,6 +12,8 @@ import { useSessionFilters } from '../../stores/session-filters'
 import AppIcon from '../ui/AppIcon.vue'
 import GroupingSelect from './GroupingSelect.vue'
 
+/** In der Ansicht eines Worktrees ohne „Gruppieren“: Dort steht „braucht dich“ immer zuerst (worktree-management/29). */
+defineProps<{ withoutGrouping?: boolean }>()
 /** Die Filter sind gelöscht; die Seite setzt den Fokus auf ihre Überschrift. */
 const emit = defineEmits<{ cleared: [] }>()
 const filters = useSessionFilters()
@@ -41,7 +43,7 @@ async function clearAll(): Promise<void> {
         <AppIcon name="close" />
       </button>
     </div>
-    <GroupingSelect class="grouping" />
+    <GroupingSelect v-if="!withoutGrouping" class="grouping" />
   </div>
 </template>
 

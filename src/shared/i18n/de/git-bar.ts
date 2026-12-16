@@ -8,7 +8,6 @@ export const gitBar = {
   /** Knopf in der Statusleiste: Branch und Zustand öffnen und schließen die Leiste. */
   toggle: 'Git-Leiste',
   close: 'Git-Leiste schließen',
-  resizer: 'Breite der Git-Leiste',
   detached: 'HEAD losgelöst',
   noUpstream: 'kein Upstream',
   even: 'gleichauf',

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
  * Gruppe „Allgemein“ der Seite Einstellungen (app-rahmen/75), für alle Ordner: Sprache,
- * Knopf Schließen und Automatisch speichern. Beide folgen auch der Wahl im Menü (Entscheidung 21).
+ * Knopf Schließen und Automatisch speichern, beide folgen auch der Wahl im Menü (Entscheidung 21),
+ * und welche Bereiche das Ribbon zeigt, in seiner Reihenfolge (app-rahmen/77).
  */
 import { computed, onBeforeUnmount, ref, useId } from 'vue'
 import { followValue } from '../../../../shared/contract/follow-value'
@@ -11,10 +12,12 @@ import { api } from '../../app/api'
 import { reportError } from '../../errors/report-error'
 import { useMessages } from '../../composables/use-i18n'
 import { shownCloseButton } from '../../settings/close-button'
+import { useRibbonLayout } from '../../composables/use-ribbon-layout'
 import { useSettingsStore } from '../../stores/settings'
 
 const t = useMessages()
 const settings = useSettingsStore()
+const { order, isHidden, setHidden } = useRibbonLayout()
 
 /** Die Sprache geht über den Hauptprozess, wie im Menü (`settings.setLanguage`). */
 const language = computed({
@@ -73,5 +76,16 @@ const languages = computed(() => [
       t.settingsPage.closeButton.unavailable
     }}</small>
     <label class="check"><input v-model="autoSave" type="checkbox" name="auto-save" />{{ t.menu.file.autoSave }}</label>
+  </div>
+  <h3 id="settings-ribbon-areas">{{ t.settingsPage.ribbonAreas }}</h3>
+  <div class="settings-fields" role="group" aria-labelledby="settings-ribbon-areas">
+    <label v-for="area in order" :key="area" class="check"
+      ><input
+        type="checkbox"
+        :name="`ribbon-${area}`"
+        :checked="!isHidden(area)"
+        @change="setHidden(area, !($event.target as HTMLInputElement).checked)"
+      />{{ t.sidebar.ribbon.areas[area] }}</label
+    >
   </div>
 </template>

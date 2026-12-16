@@ -196,6 +196,21 @@ describe('SessionTree', () => {
     expect(rowHtml(html, 'data-key="f:hosted"')).toContain('<span class="title">In anderer App</span> </li>')
   })
 
+  // Wie Kachel, Kopfzeile und Auswahl daneben (session-without-title.ssr.test.ts), aus technik/209.
+  it('nennt eine Session ohne Titel wie überall nach ihrer ersten Nachricht', async () => {
+    useSessionsStore().sessions = [
+      session('a', {
+        title: undefined,
+        status: 'free',
+        lastMessage: 'Ich habe die Tests angesehen und zwei Fehler gefunden.'
+      })
+    ]
+    const html = await render()
+    const name = 'Unbenannte Session: Ich habe die Tests angesehen und …'
+    expect(attributesOf(html, 'data-key="s:a"')['aria-label']).toBe(`${name}, frei`)
+    expect(rowHtml(html, 'data-key="s:a"')).toContain(`<span class="title">${name}</span>`)
+  })
+
   it('setzt ohne aktuelle Session den Tabindex auf die erste Zeile', async () => {
     useSessionsStore().sessions = [session('a'), session('b')]
     const html = await render()

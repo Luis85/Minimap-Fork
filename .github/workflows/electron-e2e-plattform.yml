@@ -1,7 +1,9 @@
 name: Electron E2E je System
 
-# Die Electron-E2E eines Systems, aufgerufen von electron-e2e.yml: bei jedem Pull Request für Linux, nachts, von Hand
-# und mit dem Label `alle-systeme` auch für macOS und Windows (technik/232, ADR 0023). Ein eigener
+# Die Electron-E2E eines Systems (technik/232, ADR 0023), aufgerufen von electron-e2e.yml (nachts, von Hand und mit dem
+# Label `alle-systeme`), von checks.yml (Linux bei jedem bereiten Pull Request) und von pakete.yml vor einem Beta-Release
+# je System (release-workflow/07). Kein `concurrency`: Mehrere Aufrufe aus einem Lauf laufen nebeneinander, es gilt die
+# Gruppe des Aufrufers. Ein eigener
 # Workflow je System, damit die Folgejobs nur auf die Teile ihres Systems warten: `needs` wartet auf die ganze Matrix
 # eines Jobs, und `fail-fast` bricht die ganze Matrix ab.
 # Zuerst baut der Job build die Testbuilds einmal (technik/228). Die Fake-Stufe läuft danach in drei Teilen, geteilt

@@ -1,45 +1,19 @@
 <script setup lang="ts">
-import {
-  computed,
-  defineAsyncComponent,
-  nextTick,
-  onBeforeUnmount,
-  onMounted,
-  ref,
-  shallowRef,
-  useTemplateRef,
-  watch
-} from 'vue'
-import { entryName, isHtmlFile, type FilePreview } from '../../../../shared/explorer'
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
+import { entryName } from '../../../../shared/explorer'
 import type { PaneId } from '../../../../shared/pane'
 import { previewSlots } from '../../frame/pane-slots'
 import { useSettingsStore } from '../../stores/settings'
-import { readerStyle } from '../../preview/reader-style'
 import { useMessages } from '../../composables/use-i18n'
 import { visibleName } from '../../terminal/mention'
-import type { CanvasMode } from '../../canvas/notice'
-import { createEditorSession } from '../../composables/use-editor-session'
-import type { Notice } from '../../composables/use-edit-model'
-import { handlesEscape, leaveKind } from '../../preview/escape'
-import {
-  canvasBannerKey,
-  clampSelection,
-  isCanvasUsable,
-  isMarkdownName,
-  isOwnUpdate,
-  isTruncated,
-  savesOnRequest,
-  shownText,
-  showsCanvas,
-  showsModeSwitch
-} from '../../preview/file-view'
-import { headingFor } from '../../preview/document-link'
-import { scrollToCaret, type LineTarget } from '../../preview/line-target'
+import { isMarkdownName, savesOnRequest } from '../../preview/file-view'
 import ContextMenu from '../ui/ContextMenu.vue'
 import { useExternalChanges } from '../../composables/use-markdown-changes'
+import { useFileViews } from '../../composables/use-file-views'
 import { useMarkdownMode } from '../../composables/use-markdown-mode'
-import { useRenderedPreview } from '../../composables/use-rendered-preview'
-import { htmlModeOf } from '../../preview/html-mode'
+import { usePreviewFeed } from '../../composables/use-preview-feed'
+import { usePreviewJump } from '../../composables/use-preview-jump'
+import { useViewLeave } from '../../composables/use-view-leave'
 import { useEditingStore } from '../../stores/editing'
 import { useDocumentFocusStore } from '../../stores/document-focus'
 import { useViewHistoryStore } from '../../stores/view-history'
@@ -49,8 +23,6 @@ import DocumentConflict from './DocumentConflict.vue'
 import DraftNotice from './DraftNotice.vue'
 import FilePreviewNotices from './FilePreviewNotices.vue'
 import FilePreviewBar from './FilePreviewBar.vue'
-import { toLf } from '../../../../shared/text-shape'
-import type { ComparisonBase } from '../../composables/use-comparison-base'
 import DocumentActions from './DocumentActions.vue'
 import TaskProgress from './TaskProgress.vue'
 import DocumentLayout from './DocumentLayout.vue'
@@ -94,167 +66,49 @@ const edits = useEditingStore()
 const name = entryName(props.path)
 const label = visibleName(name)
 const pathLabel = visibleName(props.path)
-const isMarkdown = isMarkdownName(name)
-const isCanvas = name.toLowerCase().endsWith('.canvas')
-const isHtml = isHtmlFile(name)
-
-const preview = shallowRef<FilePreview>()
-const firstVersion = shallowRef<ComparisonBase>()
-/** Bei Markdown und HTML: der Quelltext statt der Darstellung. */
-const showSource = ref(false)
 /** Das Öffnen im Standardprogramm: läuft es noch, und warum es nicht ging. */
 const { opening, failure: openFailure, label: openLabel, open: openExternally } = useExternalOpen()
-
-/** Der Text im Editor und was beim Speichern und bei Änderungen von außen gilt. */
-const session = createEditorSession({
-  path: props.path,
-  name: label,
-  save: (request) => edits.savePreview(request),
-  confirmOverwrite: () => edits.askOverwrite(label),
-  show(shown) {
-    preview.value = shown
-    openFailure.value = ''
-  },
-  autoSave: () => edits.autoSave
-})
-const { model, guard, saveNow } = session
-const external = useExternalChanges(model)
-// Eine Canvas schreibt nur die Canvas-Ansicht, nie der Texteditor: sonst schrieben zwei in dieselbe Datei.
-const editable = computed(() => !isCanvas && model.editing.value)
-const dirty = model.dirty
-const diskHash = computed(() => (model.notice.value || model.saving.value ? null : (model.base.value?.hash ?? null)))
 const content = useTemplateRef('content')
-
-// Große Markdown-Dateien liest FilePreviewContent abschnittsweise, nie als ganzen Auftrag.
-const paged = computed(() => preview.value?.kind === 'text' && preview.value.markdownMode)
-const text = computed(() => (paged.value ? undefined : shownText(editable.value, model.draft.value, preview.value)))
-const mode = ref(settings.values.markdownMode)
-const asMarkdown = computed((): boolean => isMarkdown && (mode.value !== 'source' || !!paged.value))
-const markdownSource = computed((): boolean => isMarkdown && mode.value !== 'read' && !paged.value)
-/** Bei HTML: Rahmen, „zu groß“ oder Quelltext; sonst `undefined`. */
-const htmlMode = computed(() => (isHtml ? htmlModeOf(preview.value, showSource.value) : undefined))
-/** Die Adresse des Rahmens, solange er zu sehen ist. */
-const frameUrl = computed(() => (htmlMode.value?.show === 'frame' ? htmlMode.value.url : undefined))
-const htmlTooLarge = computed(() => htmlMode.value?.show === 'too-large')
-/** Der Text ist zu sehen (als Code oder Markdown), nicht der Rahmen oder „zu groß“. */
-const showsText = computed(() => htmlMode.value === undefined || htmlMode.value.show === 'source')
-
-/** Wie die Canvas-Ansicht ihre Datei sieht; ohne brauchbaren Stand zeigt die Vorschau den Quelltext. */
-const canvasMode = ref<CanvasMode>('loading')
-const canvasUsable = computed(() => isCanvasUsable(canvasMode.value))
-/** Die Canvas steht an Stelle von Text und Bild. */
-const showCanvas = computed(() => showsCanvas(isCanvas, showSource.value, canvasMode.value))
-const canvasBanner = computed(() => {
-  const key = canvasBannerKey(isCanvas, showSource.value, canvasMode.value)
-  return key ? t.value.files.canvas[key] : undefined
-})
-const modeSwitch = computed(() =>
-  showsModeSwitch({
-    rendersText: isMarkdown || isHtml,
-    hasText: text.value !== undefined,
-    isCanvas,
-    canvasUsable: canvasUsable.value
-  })
-)
-
-const noticeText = computed(() => {
-  const texts: Record<Notice, string> = t.value.files.editing.notice
-  return model.notice.value ? texts[model.notice.value] : ''
-})
-
-// Wird es eingeschaltet, während es Änderungen gibt, speichert es auch diese.
-watch(
-  () => edits.autoSave,
-  (on) => session.autoSaveChanged(on)
-)
-
-/** Der Hauptprozess meldet jeden neuen Stand der Datei. */
-function received(update: FilePreview): void {
-  if (isMarkdown && !firstVersion.value && update.kind === 'text' && !update.truncated && !update.markdownMode)
-    firstVersion.value = { path: props.path, revision: update.hash, text: toLf(update.text) }
-  const field = content.value?.area
-  const caret =
-    field && document.activeElement === field ? { start: field.selectionStart, end: field.selectionEnd } : undefined
-  model.accept(update)
-  // Auch wenn der Editor den Stand nicht übernimmt: Bis hier war nichts zu sehen.
-  if (!preview.value) preview.value = update
-  openFailure.value = ''
-  // Lädt der Editor nach, rückt die Schreibmarke so wenig wie möglich.
-  if (caret) {
-    void nextTick(() => {
-      const area = content.value?.area
-      const { start, end } = clampSelection(caret, area?.value.length ?? 0)
-      area?.setSelectionRange(start, end)
-    })
-  }
-}
-
-const body = useTemplateRef<HTMLElement>('body')
-const readerPresentation = computed(() =>
-  asMarkdown.value
-    ? { style: readerStyle(settings.values.markdownReader), 'data-reader-theme': settings.values.markdownReader.theme }
-    : {}
-)
-const navigation = useTemplateRef('navigation')
 const conflict = useTemplateRef('conflict')
-/** Ein Sprung zur Zeile, der auf dieses Feld wartet (terminal/60). */
-const jump = computed(() => mainView.jumpOf(props.pane))
-
-function prepareJump(target: LineTarget) {
-  if (target.heading && isMarkdown && !asMarkdown.value) mode.value = 'read'
-  if (target.endLine === undefined || paged.value) return
-  if (isMarkdown && !markdownSource.value) {
-    if (target.withinDocument) useViewHistoryStore().jump()
-    mode.value = 'source'
+const body = useTemplateRef<HTMLElement>('body')
+const navigation = useTemplateRef('navigation')
+/** Der Text im Editor und was beim Speichern und bei Änderungen von außen gilt. */
+const feed = usePreviewFeed(
+  {
+    path: props.path,
+    pane: props.pane,
+    name: label,
+    isMarkdown: isMarkdownName(name),
+    area: () => content.value?.area,
+    focused: () => document.activeElement,
+    canSave: () => !conflict.value?.open && savesOnRequest(props.active, editable.value)
+  },
+  {
+    edits,
+    slots: previewSlots,
+    preview: api.preview,
+    followSave: (save) => followCommands({ save }),
+    clearFailure: () => (openFailure.value = '')
   }
-  if (isHtml) showSource.value = true
-}
-
-/**
- * Springt zur Zeile, sobald die Vorschau dieser Datei steht, und nur einmal:
- * Danach bewegt sich die Schreibmarke frei, und ein Neuladen springt nicht
- * zurück. Große Dokumente haben eine eigene abschnittsweise Navigation.
- */
-function showHeading(root: HTMLElement, fragment: string, withinDocument = false) {
-  const heading = headingFor(root, fragment)
-  if (heading) {
-    if (withinDocument) useViewHistoryStore().jump()
-    navigation.value?.reveal(heading)
-    heading.scrollIntoView({ block: 'start' })
-  } else openFailure.value = t.value.files.markdown.missingHeading
-}
-
-async function jumpToLine(): Promise<void> {
-  const target = jump.value
-  if (target?.path !== props.path || !preview.value) return
-  prepareJump(target)
-  await nextTick()
-  if (target.heading && asMarkdown.value && pending.value) return
-  if (jump.value !== target) return
-  mainView.takeJump(props.pane, target)
-  if (paged.value) return content.value?.jumpPage(target)
-  if (target.heading && body.value) {
-    return showHeading(body.value, target.heading, target.withinDocument)
-  }
-  const spot = content.value?.place(target)
-  if (spot) scrollToCaret(spot, content.value?.area, body.value)
-}
-
-// Bei HTML erst mit dem Quelltext: Erst dann gibt es Code einzufärben.
-const {
-  html: renderedHtml,
-  pending,
-  blocks,
-  renderedSource
-} = useRenderedPreview(
-  text,
-  asMarkdown,
-  name,
-  'file',
-  computed(() => showsText.value && (!isMarkdown || asMarkdown.value))
 )
+const { preview, firstVersion, session, diskHash, reload } = feed
+const { model } = session
+const views = useFileViews({
+  name,
+  preview: () => preview.value,
+  editing: () => model.editing.value,
+  draft: () => model.draft.value,
+  mode: settings.values.markdownMode,
+  notice: () => model.notice.value,
+  reader: () => settings.values.markdownReader
+})
+const { isMarkdown, isCanvas, showSource, mode, canvasMode, editable, paged, text, asMarkdown, markdownSource } = views
+const { frameUrl, htmlTooLarge, showCanvas, canvasBanner, modeSwitch, truncated, noticeText } = views
+const { readerPresentation, renderedHtml, pending, blocks, renderedSource, taskSource } = views
+const external = useExternalChanges(model)
+const dirty = model.dirty
+
 const readerBody = computed(() => content.value?.splitReader ?? body.value)
-const taskSource = computed(() => (asMarkdown.value && renderedHtml.value ? renderedSource.value : undefined))
 const { switchTo, fromReader, menu } = useMarkdownMode({
   path: props.path,
   mode,
@@ -266,77 +120,41 @@ const { switchTo, fromReader, menu } = useMarkdownMode({
   place: (target) => content.value?.place(target),
   cursor: () => content.value?.cursor()
 })
-watch([jump, preview, pending], () => void jumpToLine(), { immediate: true })
-
-// Der Rahmen zeigt die ganze Datei, „zu groß“ sagt selbst warum.
-const truncated = computed(() => showsText.value && !paged.value && isTruncated(preview.value))
+usePreviewJump(
+  views,
+  {
+    path: props.path,
+    jump: () => mainView.jumpOf(props.pane),
+    preview: () => preview.value,
+    pending: () => pending.value,
+    content: () => content.value,
+    body: () => body.value,
+    reveal: (heading) => navigation.value?.reveal(heading)
+  },
+  {
+    take: (target) => mainView.takeJump(props.pane, target),
+    remember: () => useViewHistoryStore().jump(),
+    missingHeading: () => (openFailure.value = t.value.files.markdown.missingHeading)
+  }
+)
 
 function openFile(): void {
   void openExternally(props.path)
 }
 
-/** Zurück zur Übersicht oder, in der geteilten Ansicht, dieses Feld schließen. Eine Canvas mit ungeschriebenen Änderungen fragt im Store (`registerLeaveGuard`). */
-function leave(how: 'back' | 'close' = leaveKind(props.split)): void {
-  if (how === 'close') emit('close')
-  else emit('back')
-}
-
-/**
- * „Neu laden“ im Menü der Kopfzeile: Der Hauptprozess liest die Datei sofort
- * neu und meldet sie wie jede Änderung (`received`). Ungespeicherte Änderungen
- * bleiben; weicht die Datei ab, fragt die Leiste wie bei einer Änderung von außen.
- */
-function reload(): void {
-  api.preview.show({ slot: props.pane, path: props.path })
-}
-
-function onKeydown(event: KeyboardEvent): void {
-  // Liegt ein Overlay über dieser Ansicht, gehört Esc ihm (`useWindowKey`). Esc
-  // schließt nie ein Feld (app-rahmen/41): Es führt zurück zum Raster.
-  if (!handlesEscape(event, props.active)) return
-  // Ein vergrößertes Feld stellt zuerst die Anordnung wieder her (app-rahmen/42).
-  if (documentFocus.exit() || mainView.restore()) {
-    event.preventDefault()
-    return
+const { leave, keydown } = useViewLeave(
+  { active: () => props.active, split: () => props.split },
+  {
+    back: () => emit('back'),
+    close: () => emit('close'),
+    exitFocus: () => documentFocus.exit(),
+    restore: () => mainView.restore()
   }
-  // Sonst schlösse dieses Esc eine Rückfrage, die dabei erst aufgeht.
-  event.preventDefault()
-  leave('back')
-}
-
-// Rückte ihr Feld an einen anderen Platz, gelten ihre Änderungen weiter.
-const held = edits.take(props.path)
-if (held) model.restore(held)
+)
 const backup = isMarkdown ? useMarkdownDraft(props.path, session, preview) : undefined
-
-let unsubscribe: (() => void) | undefined
-let unsubscribeSave: (() => void) | undefined
-useWindowKey(onKeydown)
-onMounted(() => {
-  edits.register(props.pane, guard)
-  unsubscribe = api.preview.onUpdate((update) => {
-    // Kann noch zur vorigen Datei gehören oder zu einem anderen Feld.
-    if (!isOwnUpdate(update, { pane: props.pane, path: props.path })) return
-    received(update.preview)
-  })
-  // Nur das aktive Feld reagiert auf Cmd+S.
-  unsubscribeSave = followCommands({
-    save: () => {
-      if (!conflict.value?.open && savesOnRequest(props.active, editable.value)) void saveNow()
-    }
-  })
-  previewSlots.claim(props.pane, guard)
-  api.preview.show({ slot: props.pane, path: props.path })
-})
-// Vor der nächsten Vorschau, sonst beendete diese deren Beobachtung.
-onBeforeUnmount(() => {
-  unsubscribe?.()
-  unsubscribeSave?.()
-  session.dispose()
-  edits.unregister(props.pane, guard)
-  // Hat eine neue Ansicht desselben Feldes den Slot schon genommen, bleibt ihr Wächter (`pane-slots.ts`).
-  if (previewSlots.release(props.pane, guard)) api.preview.show({ slot: props.pane })
-})
+useWindowKey(keydown)
+onMounted(feed.start)
+onBeforeUnmount(feed.stop)
 </script>
 
 <template>

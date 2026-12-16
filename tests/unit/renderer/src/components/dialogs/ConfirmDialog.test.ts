@@ -19,14 +19,20 @@ function mountQuestion(question: ConfirmQuestion = stop) {
 }
 
 describe('ConfirmDialog (app-rahmen/52)', () => {
-  it('lehnt paralleles Schreiben bei der Alternative genau einmal ab', async () => {
+  it('wählt beim Verlassen von Studio das Verwerfen genau einmal und lehnt erneutes Speichern ab', async () => {
     const choose = vi.fn()
-    const { wrapper, answers } = mountQuestion({ ...stop, alternative: { label: 'Eigener Worktree', choose } })
+    const { wrapper, answers } = mountQuestion({
+      ...stop,
+      name: 'studio-draft-leave',
+      action: 'Erneut sichern',
+      alternative: { label: 'Entwurf verwerfen', choose }
+    })
     await wrapper.get('button.alternative').trigger('click')
     expect(answers()).toEqual([[false]])
     expect(choose).toHaveBeenCalledOnce()
     wrapper.unmount()
   })
+
   it('öffnet sich modal als Rückfrage mit Frage, Erklärung und Kennung', () => {
     const { wrapper } = mountQuestion()
     const dialog = wrapper.get('dialog')

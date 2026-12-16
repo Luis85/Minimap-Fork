@@ -1,3 +1,4 @@
+import { useStudioNotesStore } from './studio-notes'
 import { useEnvironmentStore } from './environment'
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef, watch } from 'vue'
@@ -87,13 +88,18 @@ export const useRightSidebarStore = defineStore('rightSidebar', () => {
     studioSidebar.stop()
   }
 
+  function showDocked() {
+    drawer.revealRight()
+    const notes = useStudioNotesStore()
+    if (notes.inSidebar) notes.sidebarTab = 'chat'
+  }
   function moveSession(session: Session): void {
     if (!canMoveSession(session)) return
     takeOver()
     const pane = sessionPane(session.id)
     if (pane) void view.navigate({ type: 'move-to-sidebar', pane: pane.id })
     selection.value = terminals.contentFor(session)
-    drawer.revealRight()
+    showDocked()
   }
 
   async function showSession(session: Session): Promise<void> {
@@ -112,7 +118,7 @@ export const useRightSidebarStore = defineStore('rightSidebar', () => {
     const pane = shellPane(id)
     if (pane) void view.navigate({ type: 'move-to-sidebar', pane: pane.id })
     selection.value = { kind: 'shell', shell: id }
-    drawer.revealRight()
+    showDocked()
   }
 
   function createChatShell(cwd?: string): void {
@@ -134,7 +140,7 @@ export const useRightSidebarStore = defineStore('rightSidebar', () => {
       await useNewSessionStore().startForSidebar((id: SessionId, confirmed) => {
         if (!latestMove()) return
         selection.value = { kind: 'session', id, reading: false }
-        if (confirmed) drawer.revealRight()
+        if (confirmed) showDocked()
       })
     } finally {
       starting.value = false

@@ -63,7 +63,9 @@ const lastNames = (folder: string): string[] | undefined =>
 /** Der Wächter hat etwas bemerkt. */
 const touched = (watcher: FakeWatch | undefined, name: string): void => watcher?.touch(name)
 
-describe('Der Baum folgt dem Dateisystem (dateien/22)', () => {
+// Echte Ordner und Verweise: Ein Fall wartet bis zu viermal `settle`, die Vorgabe von 5 s je Test ließ diesen Raum
+// unter Last nie zu (Windows-Runner: Zeitüberschreitung vor dem zweiten Warten). Frist wie die IO-Suites.
+describe('Der Baum folgt dem Dateisystem (dateien/22)', { timeout: 15_000 }, () => {
   it('meldet den Inhalt beim Zeigen, dann jede Änderung, sonst nichts', async () => {
     await mkdir(join(environment, 'docs'))
     await writeFile(join(environment, 'docs', 'Konzept.md'), '#')

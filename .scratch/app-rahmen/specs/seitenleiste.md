@@ -39,6 +39,7 @@ Eine schmale Symbolleiste ganz links, das **Ribbon**, wird die Hauptnavigation d
 29. **Statusfilter ohne Selbstaufhebung** (2026-12-14, Produktverantwortlicher): Hat keine Session mehr den gefilterten Status, bleibt der gemeinsame Statusfilter stehen; Raster und Baum zeigen den leeren Treffer mit „Filter löschen“ (74). Eine Selbstaufhebung würde die Wahl im Filtermenü still ändern.
 30. **Rasterbreite mit Ribbon** (2026-12-14, Produktverantwortlicher): Zwei Spalten im Raster erst ab 1244 px Fensterbreite; Kachelgröße (sessions/33) und Breite der Seitenleiste bleiben (65).
 31. **Zwei Reihenfolgen** (2026-12-14, Produktverantwortlicher): Ohne Gruppierung ordnet nach Entscheidung 8 (braucht dich, läuft, frei); der gruppierte Baum und die Rasterkacheln behalten ihre Reihenfolge (braucht dich, frei, läuft) (73).
+32. **Ribbon anpassen** (2026-12-16, Wunsch eines Nutzers): Bereiche lassen sich im Ribbon ziehen und ausblenden, für alle Ordner gemerkt. Ohne eigene Wahl gilt die Reihenfolge aus Entscheidung 2. Einstellungen und Ein-/Ausklappen stehen fest; „Gehe zu“, Suche, Kürzel und die Summe in der Titelzeile bleiben davon unberührt (77).
 
 ## Tickets
 
@@ -57,6 +58,7 @@ Eine schmale Symbolleiste ganz links, das **Ribbon**, wird die Hauptnavigation d
 | [74](../issues/74-sessions-seite-filtert-mit.md) | Sessions-Seite filtert mit | 72 |
 | [75](../issues/75-seite-einstellungen.md) | Seite Einstellungen: Allgemein, Dokumente, Dieser Ordner, Gliederung, Gehe zu | 65, 66 |
 | [76](../issues/76-anbieter-auf-der-seite-einstellungen.md) | Anbieter auf der Seite Einstellungen; Dialog und Zahnrad entfallen | 75 |
+| [77](../issues/77-ribbon-anpassen.md) | Ribbon anpassen: Bereiche ziehen und ausblenden | 65, 75 |
 
 Reihenfolge: 64 baut nur um. Dann 65, das Ribbon ersetzt den Umschalter; ab hier zeigen Workspace, Feature Backlog, Inbox und Workflows bis 70 und 71 nur ihre Seite im Hauptbereich und eine leere Seitenleiste, und „Einstellungen“ öffnet bis 75 eine leere Seite. Danach laufen 66, 67, 68 und 69 parallel, nach 66 dann 70, 71, 72 und 75 parallel, nach 72 zuletzt 73 und 74, nach 75 dann 76. Der Umbau geht als Ganzes nach `main`, nicht Ticket für Ticket, weil die Zwischenstände nach 65 unvollständig sind. Wer ein Verhalten eines späteren Tickets braucht, wartet auf dieses Ticket; die Kriterien stehen jeweils dort.
 

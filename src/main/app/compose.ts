@@ -65,7 +65,7 @@ import type { AppParts } from './app-parts'
 export type { AppParts } from './app-parts'
 
 /** Wie `appId` in electron-builder.yml: Taskleiste und Blinken gehören so zum Programm Minimap. */
-const APP_USER_MODEL_ID = 'local.minimap'
+const APP_USER_MODEL_ID = 'io.github.michaelkayos.minimap'
 
 /**
  * Baut den Hauptprozess und startet ihn, sobald die Hülle bereit ist. Einmal je

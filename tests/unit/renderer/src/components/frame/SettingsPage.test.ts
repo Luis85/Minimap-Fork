@@ -5,6 +5,7 @@ import { absolutePath } from '@src/shared/brands'
 import { readerDefaults, settingDefaults, type SettingValues } from '@src/shared/settings'
 import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
 import { useSettingsStore } from '@src/renderer/src/stores/settings'
+import { RIBBON_AREAS } from '@src/shared/ribbon-areas'
 import SettingsPage from '@src/renderer/src/components/frame/SettingsPage.vue'
 
 let mounted: { unmount(): void } | undefined
@@ -77,7 +78,9 @@ describe('Seite Einstellungen: Gruppen (app-rahmen/75)', () => {
         'selection-actions',
         'short-code',
         'theme',
-        'width'
+        'width',
+        // Die Bereiche in der Leiste (app-rahmen/77).
+        ...RIBBON_AREAS.map((area) => `ribbon-${area}`)
       ].sort()
     )
     const text = wrapper.text()

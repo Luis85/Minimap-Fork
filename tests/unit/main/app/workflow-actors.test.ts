@@ -159,9 +159,9 @@ describe('Ausführer im Hauptprozess', () => {
         expect(run).toHaveBeenCalledOnce()
         expect(hold).toHaveBeenCalledOnce()
         expect(dispose).not.toHaveBeenCalled()
-        expect(await nativeSessions.claimWriter(folder, folder, { kind: 'direct', confirm: async () => true })).toEqual(
-          { reason: 'busy' }
-        )
+        expect(await nativeSessions.claimWriter(folder, folder, { kind: 'direct', attended: true })).toEqual({
+          reason: 'busy'
+        })
         expect(await actor?.execute(input)).toMatchObject({ value: { kind: 'reject', blockedBy: 'checkout-busy' } })
         expect(run).toHaveBeenCalledOnce()
         const { attachId } = hold.mock.calls[0]![0]

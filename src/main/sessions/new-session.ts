@@ -382,7 +382,7 @@ async function start(
   try {
     if (dependencies.reserveManual) {
       const lease = await dependencies.reserveManual(cwd)
-      if (!lease) return { failure: { kind: 'busy', message: messages().nativeChat.writer.title } }
+      if (!lease) return { failure: { kind: 'busy', message: messages().nativeChat.writer.busy } }
       reservation = backgroundWriter(dependencies, cwd, lease)
       if (!allowed()) return denied()
     }

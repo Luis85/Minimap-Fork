@@ -24,14 +24,16 @@ const KEPT_OUTPUT_CHARS = 64_000
 const START_SIZE = { cols: 100, rows: 12 }
 
 /** Wie ein sichtbarer Lauf endete: Exit-Code und Ausgabe, oder warum es keinen gab. */
-type VisibleGitEnd = { exitCode: number; output: string } | { reason: 'missing' | 'cancelled' | 'failed' }
+export type VisibleGitEnd =
+  | { exitCode: number; output: string }
+  | { reason: 'missing' | 'cancelled' | 'failed' | 'lost' | 'refused' | 'interrupted' }
 
 export interface VisibleGitRun {
   /** Was der Nutzer im aufgeklappten Terminal tippt. */
   input(data: string): void
   resize(cols: number, rows: number): void
   /** „Abbrechen“: beendet `git` und alles, was es startete. */
-  cancel(): void
+  cancel(): boolean
   readonly done: Promise<VisibleGitEnd>
 }
 
@@ -44,6 +46,9 @@ export interface VisibleGitParts {
 }
 
 interface VisibleGitListeners {
+  indexFile?: string
+  current?(): boolean
+  validate?(): Promise<boolean>
   /** Jede Ausgabe, auch solange das Terminal zu ist: Die Oberfläche zeigt sie beim Aufklappen. */
   output(data: string): void
   /** Git fragt etwas: Das Terminal klappt auf. Höchstens einmal je Lauf. */
@@ -62,15 +67,20 @@ export function runVisibleGit(
   let size = START_SIZE
   const done = (async (): Promise<VisibleGitEnd> => {
     const command = await parts.gitTerminal().catch(() => undefined)
-    if (cancelled) return { reason: 'cancelled' }
+    if (cancelled || listeners.current?.() === false) return { reason: 'cancelled' }
     if (!command) return { reason: 'missing' }
+    if (listeners.validate && !(await listeners.validate().catch(() => false))) return { reason: 'refused' }
+    if (cancelled || listeners.current?.() === false) return { reason: 'cancelled' }
     const started = startProgram(parts.pty, {
       file: command.file,
       args: [...command.args, ...args],
       cwd: repo,
-      env: Object.fromEntries(
-        Object.entries(command.env).filter((entry): entry is [string, string] => entry[1] !== undefined)
-      ),
+      env: {
+        ...Object.fromEntries(
+          Object.entries(command.env).filter((entry): entry is [string, string] => entry[1] !== undefined)
+        ),
+        ...(listeners.indexFile && { GIT_INDEX_FILE: listeners.indexFile })
+      },
       ...size,
       tree: 'session'
     })
@@ -85,7 +95,9 @@ export function runVisibleGit(
     },
     cancel() {
       cancelled = true
-      handle?.stop('terminate')
+      if (!handle) return false
+      handle.stop('terminate')
+      return true
     },
     done
   }
@@ -117,13 +129,16 @@ function watch(
     else if (state === 'partial') quiet = setTimeout(prompt, quietMs)
   })
   return new Promise((resolve) => {
-    const exit = handle.onExit((ended) => {
+    const exit = handle.onExit((ended, proof) => {
       clearTimeout(quiet)
       data.dispose()
       exit.dispose()
-      if (cancelled() || (ended.kind === 'exited' && ended.killed)) resolve({ reason: 'cancelled' })
-      else if (ended.kind === 'exited') resolve({ exitCode: ended.code, output })
-      else resolve({ reason: 'failed' })
+      // Auch bei bestätigtem Wurzelende fehlen Exitcode und Nachweis über Git-Kinder.
+      if (ended.kind !== 'exited' && proof !== 'never-started') resolve({ reason: 'lost' })
+      else if (ended.kind !== 'exited') resolve({ reason: 'failed' })
+      // killed bezeichnet die Anforderung. Git kann vor dem Signal erfolgreich geendet haben.
+      else if (ended.signal || (ended.code !== 0 && (ended.killed || cancelled()))) resolve({ reason: 'interrupted' })
+      else resolve({ exitCode: ended.code, output })
     })
   })
 }

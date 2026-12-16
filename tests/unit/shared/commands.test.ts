@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { ribbonAreaCommands, ribbonResetCommands, ribbonShowCommands } from '@src/shared/ribbon-menu-commands'
 import { studioAddCommands, studioMenuCommands } from '@src/shared/studio-menu-commands'
 import { appMenuCommands, appMenuKeys, menuLettersWithCtrlShift } from '@src/shared/app-menu-commands'
 import {
@@ -59,8 +60,7 @@ describe('Befehls-Register (technik/140)', () => {
       folderMenuCommands,
       boardNewMenuCommands,
       entryMenuCommands,
-      studioMenuCommands,
-      studioAddCommands,
+      ...[studioMenuCommands, studioAddCommands, ribbonAreaCommands, ribbonShowCommands, ribbonResetCommands],
       uiCommands
     ]
     const all = groups.flatMap((group) => Object.keys(group))

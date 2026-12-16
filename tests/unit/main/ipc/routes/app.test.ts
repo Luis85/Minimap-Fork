@@ -27,7 +27,7 @@ const dependencies = (windows: AppRouteDependencies['windows']): AppRouteDepende
   registry: { environmentOf: vi.fn(), focusPage: vi.fn() },
   scopes,
   shell: host.shell,
-  leave: { answerLeave: vi.fn() },
+  leave: { answerLeave: vi.fn(), checkingLeave: vi.fn() },
   quit: { quitAnswerReceived: vi.fn() },
   language: { chosenLanguage: vi.fn(), setLanguageSetting: vi.fn() },
   layouts: { remembered: vi.fn(), writer: vi.fn() },
