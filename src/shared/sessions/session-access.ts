@@ -273,13 +273,15 @@ function admit(state: SessionAccess, { attempt: id, generation, attachId, size }
   if (attempt?.phase !== 'ready' || attempt.generation !== generation) return same(state)
   const blocked = admissionBlocked(state, id, attempt)
   if (blocked) return blocked
-  const { sessionId, owner } = attempt
+  const { sessionId, owner, direct, connection } = attempt
   const admitted = terminal(withAttempt(state, id, { ...attempt, phase: 'over' }), {
     type: 'attach',
     sessionId,
     ...(attachId !== undefined && { attachId }),
     owner,
-    size
+    size,
+    ...(direct && { direct }),
+    ...(connection !== undefined && { connection })
   })
   return { state: admitted.state, effects: [...admitted.effects, { kind: 'attach-admitted' }] }
 }

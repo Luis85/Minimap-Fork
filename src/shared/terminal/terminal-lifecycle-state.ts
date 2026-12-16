@@ -10,12 +10,13 @@ import type { KillMode, Ending, EndingTimer, EndingEffect } from './terminal-end
 /** Fängt der Befehl so lange nicht an, wird alles gezeigt, etwa eine Rückfrage der Shell. */
 export const SHOW_ALL_AFTER_MS = 10_000
 /**
- * So lange hält die App eine Shell nach dem Neuladen ihres Fensters, bis die
- * neue Seite sie wieder öffnet; dann endet sie wie beim Schließen (terminal/48, wie VS Code).
+ * So lange hält die App eine Shell oder ein direktes Terminal nach dem Neuladen
+ * ihres Fensters, bis die neue Seite sie wieder öffnet; dann enden sie wie beim
+ * Schließen (terminal/48, terminal/73, wie VS Code).
  */
 export const RECONNECT_WITHIN_MS = 60_000
 
-/** `reconnect`: die Frist einer Shell nach dem Neuladen ihres Fensters (terminal/48). */
+/** `reconnect`: die Frist einer Shell oder eines direkten Terminals nach dem Neuladen ihres Fensters (terminal/48, terminal/73). */
 export type LifecycleTimer = EndingTimer | 'show-all' | 'reconnect'
 
 export interface Waiting {
@@ -33,6 +34,13 @@ export interface Attached {
   /** Die `id` des Fensters, das das Terminal zeigt. */
   readonly owner: number
   readonly started: boolean
+  /** Ein direktes Terminal (Codex, Gemini): Die PTY ist der Agent selbst, kein `claude attach` (terminal/73). */
+  readonly direct?: true
+  /**
+   * Nur ein direktes: Das Fenster lädt neu. Bis die neue Seite die Session
+   * wieder anhängt, ruhen Ein- und Ausgabe (terminal/73; den Puffer bringt terminal/78).
+   */
+  readonly away?: true
 }
 
 export interface Detached {
@@ -108,6 +116,10 @@ export type LifecycleEvent =
       readonly attachId?: AttachId | undefined
       readonly owner: number
       readonly size: TerminalSize
+      /** Ein direktes Terminal: Es übersteht das Neuladen seines Fensters (terminal/73). */
+      readonly direct?: true
+      /** Die Verbindung im Fenster; zählt nur, wenn die neue Seite ein gehaltenes Terminal wieder anhängt. */
+      readonly connection?: string
     }
   | { readonly type: 'resize'; readonly sessionId: SessionId; readonly owner: number; readonly size: TerminalSize }
   | { readonly type: 'write'; readonly sessionId: SessionId; readonly owner: number; readonly data: string }
@@ -127,7 +139,7 @@ export type LifecycleEvent =
   | { readonly type: 'cleared'; readonly sessionId: SessionId; readonly movedTo: SessionId }
   /** Vor dem Beenden der Session: trennen und dem Fenster sagen, warum. */
   | { readonly type: 'close'; readonly sessionId: SessionId }
-  /** Der Bereich des Fensters endet; mit `reload`, weil es neu lädt: Dann bleiben seine Shells (terminal/48). */
+  /** Der Bereich des Fensters endet; mit `reload`, weil es neu lädt: Dann bleiben seine Shells und direkten Terminals (terminal/48, terminal/73). */
   | { readonly type: 'detach-window'; readonly owner: number; readonly reload?: true }
   /** Die App endet. */
   | { readonly type: 'detach-all' }
@@ -188,6 +200,8 @@ export type LifecycleEffect =
   | { readonly kind: 'show'; readonly pty: number; readonly data: string }
   /** Das vor der Startmarke Zurückgehaltene doch zeigen. */
   | { readonly kind: 'show-held'; readonly pty: number }
+  /** Die neue Seite hängt das gehaltene direkte Terminal wieder an: Ausgabe und Ende gehen an diese Verbindung (terminal/73). */
+  | { readonly kind: 'reattached'; readonly pty: number; readonly connection?: string }
   /** Danach zeigt das Fenster von dieser PTY nichts mehr. */
   | { readonly kind: 'end-output'; readonly pty: number }
   | {

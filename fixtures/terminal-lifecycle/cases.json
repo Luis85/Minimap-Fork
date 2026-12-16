@@ -5056,6 +5056,528 @@
           ]
         }
       ]
+    },
+    {
+      "note": "Ein direktes Terminal (Codex, Gemini) übersteht das Neuladen wie eine Shell (terminal/73): Es bleibt ohne Fenster mit einer Frist von 60 s, Ausgabe und Eingabe ruhen; hängt die neue Seite die Session wieder an, startet kein zweiter Prozess, die Verbindung wechselt und die Größe gilt",
+      "steps": [
+        {
+          "event": {
+            "type": "attach",
+            "sessionId": "s",
+            "owner": 1,
+            "size": {
+              "cols": 80,
+              "rows": 24
+            },
+            "direct": true,
+            "connection": "alt"
+          },
+          "effects": [
+            {
+              "kind": "spawn",
+              "sessionId": "s",
+              "pty": 1,
+              "size": {
+                "cols": 80,
+                "rows": 24
+              }
+            },
+            {
+              "kind": "set-timer",
+              "pty": 1,
+              "timer": "show-all",
+              "ms": 10000
+            },
+            {
+              "kind": "changed"
+            }
+          ]
+        },
+        {
+          "event": {
+            "type": "started",
+            "pty": 1
+          },
+          "effects": []
+        },
+        {
+          "event": {
+            "type": "output",
+            "pty": 1,
+            "data": "codex> "
+          },
+          "effects": [
+            {
+              "kind": "show",
+              "pty": 1,
+              "data": "codex> "
+            }
+          ]
+        },
+        {
+          "event": {
+            "type": "detach-window",
+            "owner": 1,
+            "reload": true
+          },
+          "effects": [
+            {
+              "kind": "set-timer",
+              "pty": 1,
+              "timer": "reconnect",
+              "ms": 60000
+            }
+          ]
+        },
+        {
+          "event": {
+            "type": "output",
+            "pty": 1,
+            "data": "arbeitet"
+          },
+          "effects": []
+        },
+        {
+          "event": {
+            "type": "write",
+            "sessionId": "s",
+            "owner": 1,
+            "data": "x"
+          },
+          "effects": []
+        },
+        {
+          "event": {
+            "type": "resize",
+            "sessionId": "s",
+            "owner": 1,
+            "size": {
+              "cols": 100,
+              "rows": 30
+            }
+          },
+          "effects": []
+        },
+        {
+          "event": {
+            "type": "attach",
+            "sessionId": "s",
+            "owner": 2,
+            "size": {
+              "cols": 80,
+              "rows": 24
+            }
+          },
+          "effects": [
+            {
+              "kind": "refused",
+              "reason": "elsewhere"
+            }
+          ]
+        },
+        {
+          "event": {
+            "type": "attach",
+            "sessionId": "s",
+            "owner": 1,
+            "size": {
+              "cols": 100,
+              "rows": 30
+            },
+            "direct": true,
+            "connection": "neu"
+          },
+          "effects": [
+            {
+              "kind": "clear-timer",
+              "pty": 1,
+              "timer": "reconnect"
+            },
+            {
+              "kind": "reattached",
+              "pty": 1,
+              "connection": "neu"
+            },
+            {
+              "kind": "resize",
+              "pty": 1,
+              "size": {
+                "cols": 100,
+                "rows": 30
+              }
+            }
+          ]
+        },
+        {
+          "event": {
+            "type": "attach",
+            "sessionId": "s",
+            "owner": 1,
+            "size": {
+              "cols": 100,
+              "rows": 30
+            },
+            "direct": true,
+            "connection": "neu"
+          },
+          "effects": []
+        },
+        {
+          "event": {
+            "type": "output",
+            "pty": 1,
+            "data": "fertig"
+          },
+          "effects": [
+            {
+              "kind": "show",
+              "pty": 1,
+              "data": "fertig"
+            }
+          ]
+        },
+        {
+          "event": {
+            "type": "write",
+            "sessionId": "s",
+            "owner": 1,
+            "data": "y"
+          },
+          "effects": [
+            {
+              "kind": "write",
+              "pty": 1,
+              "data": "y"
+            }
+          ]
+        }
+      ],
+      "left": {
+        "attached": [
+          "s"
+        ],
+        "ending": []
+      }
+    },
+    {
+      "note": "Hängt keine neue Seite das gehaltene direkte Terminal innerhalb der Frist wieder an, endet es wie beim Schließen des Fensters (terminal/73)",
+      "steps": [
+        {
+          "event": {
+            "type": "attach",
+            "sessionId": "s",
+            "owner": 1,
+            "size": {
+              "cols": 80,
+              "rows": 24
+            },
+            "direct": true,
+            "connection": "alt"
+          },
+          "effects": [
+            {
+              "kind": "spawn",
+              "sessionId": "s",
+              "pty": 1,
+              "size": {
+                "cols": 80,
+                "rows": 24
+              }
+            },
+            {
+              "kind": "set-timer",
+              "pty": 1,
+              "timer": "show-all",
+              "ms": 10000
+            },
+            {
+              "kind": "changed"
+            }
+          ]
+        },
+        {
+          "event": {
+            "type": "started",
+            "pty": 1
+          },
+          "effects": []
+        },
+        {
+          "event": {
+            "type": "detach-window",
+            "owner": 1,
+            "reload": true
+          },
+          "effects": [
+            {
+              "kind": "set-timer",
+              "pty": 1,
+              "timer": "reconnect",
+              "ms": 60000
+            }
+          ]
+        },
+        {
+          "event": {
+            "type": "timeout",
+            "pty": 1,
+            "timer": "reconnect"
+          },
+          "effects": [
+            {
+              "kind": "clear-timer",
+              "pty": 1,
+              "timer": "show-all"
+            },
+            {
+              "kind": "end-output",
+              "pty": 1
+            },
+            {
+              "kind": "set-timer",
+              "pty": 1,
+              "timer": "force",
+              "ms": 3000
+            },
+            {
+              "kind": "kill",
+              "pty": 1,
+              "mode": "hangup"
+            },
+            {
+              "kind": "changed"
+            }
+          ]
+        },
+        {
+          "event": {
+            "type": "timeout",
+            "pty": 1,
+            "timer": "reconnect"
+          },
+          "effects": []
+        }
+      ],
+      "left": {
+        "attached": [],
+        "ending": [
+          "1"
+        ]
+      }
+    },
+    {
+      "note": "Schließt das Fenster, bevor die neue Seite das gehaltene direkte Terminal wieder anhängt, endet es gleich und verliert seine Frist; endet der Agent ohne Fenster selbst, fällt die Frist auch weg (terminal/73)",
+      "steps": [
+        {
+          "event": {
+            "type": "attach",
+            "sessionId": "s",
+            "owner": 1,
+            "size": {
+              "cols": 80,
+              "rows": 24
+            },
+            "direct": true,
+            "connection": "alt"
+          },
+          "effects": [
+            {
+              "kind": "spawn",
+              "sessionId": "s",
+              "pty": 1,
+              "size": {
+                "cols": 80,
+                "rows": 24
+              }
+            },
+            {
+              "kind": "set-timer",
+              "pty": 1,
+              "timer": "show-all",
+              "ms": 10000
+            },
+            {
+              "kind": "changed"
+            }
+          ]
+        },
+        {
+          "event": {
+            "type": "started",
+            "pty": 1
+          },
+          "effects": []
+        },
+        {
+          "event": {
+            "type": "detach-window",
+            "owner": 1,
+            "reload": true
+          },
+          "effects": [
+            {
+              "kind": "set-timer",
+              "pty": 1,
+              "timer": "reconnect",
+              "ms": 60000
+            }
+          ]
+        },
+        {
+          "event": {
+            "type": "detach-window",
+            "owner": 1
+          },
+          "effects": [
+            {
+              "kind": "clear-timer",
+              "pty": 1,
+              "timer": "reconnect"
+            },
+            {
+              "kind": "clear-timer",
+              "pty": 1,
+              "timer": "show-all"
+            },
+            {
+              "kind": "end-output",
+              "pty": 1
+            },
+            {
+              "kind": "set-timer",
+              "pty": 1,
+              "timer": "force",
+              "ms": 3000
+            },
+            {
+              "kind": "kill",
+              "pty": 1,
+              "mode": "hangup"
+            },
+            {
+              "kind": "changed"
+            }
+          ]
+        }
+      ],
+      "left": {
+        "attached": [],
+        "ending": [
+          "1"
+        ]
+      }
+    },
+    {
+      "note": "Endet ein gehaltenes direktes Terminal von selbst, bevor die neue Seite es wieder anhängt, fällt seine Frist weg (terminal/73)",
+      "steps": [
+        {
+          "event": {
+            "type": "attach",
+            "sessionId": "s",
+            "owner": 1,
+            "size": {
+              "cols": 80,
+              "rows": 24
+            },
+            "direct": true,
+            "connection": "alt"
+          },
+          "effects": [
+            {
+              "kind": "spawn",
+              "sessionId": "s",
+              "pty": 1,
+              "size": {
+                "cols": 80,
+                "rows": 24
+              }
+            },
+            {
+              "kind": "set-timer",
+              "pty": 1,
+              "timer": "show-all",
+              "ms": 10000
+            },
+            {
+              "kind": "changed"
+            }
+          ]
+        },
+        {
+          "event": {
+            "type": "started",
+            "pty": 1
+          },
+          "effects": []
+        },
+        {
+          "event": {
+            "type": "detach-window",
+            "owner": 1,
+            "reload": true
+          },
+          "effects": [
+            {
+              "kind": "set-timer",
+              "pty": 1,
+              "timer": "reconnect",
+              "ms": 60000
+            }
+          ]
+        },
+        {
+          "event": {
+            "type": "exit",
+            "pty": 1,
+            "exit": {
+              "kind": "exited",
+              "code": 0,
+              "beforeOutput": false,
+              "killed": false
+            },
+            "processEnded": true
+          },
+          "effects": [
+            {
+              "kind": "clear-timer",
+              "pty": 1,
+              "timer": "reconnect"
+            },
+            {
+              "kind": "clear-timer",
+              "pty": 1,
+              "timer": "show-all"
+            },
+            {
+              "kind": "show-held",
+              "pty": 1
+            },
+            {
+              "kind": "end-output",
+              "pty": 1
+            },
+            {
+              "kind": "report-exit",
+              "pty": 1,
+              "sessionId": "s",
+              "exit": {
+                "kind": "exited",
+                "code": 0,
+                "beforeOutput": false,
+                "killed": false
+              }
+            },
+            {
+              "kind": "changed",
+              "exitedId": "s"
+            }
+          ]
+        }
+      ],
+      "left": {
+        "attached": [],
+        "ending": []
+      }
     }
   ]
 }
