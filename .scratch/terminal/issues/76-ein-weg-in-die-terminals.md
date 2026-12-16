@@ -29,3 +29,5 @@ Plan: [Ein Terminal-Modell](../specs/ein-terminal-modell.md), [ADR 0026](../../.
 2026-12-16 (Orchestrator, CI): `checks.yml` auf `feature/pr85-bau` (Lauf 49864779830): Schnellprüfung, ESLint, Unit-Tests mit Coverage, Build mit Budget, fallow mit Coverage und Node 26 grün; Plattform Windows grün im zweiten Versuch (erst zwei Fälle in `App.test.ts` wackelig, unverändert, zuvor grün), samt Rauchtest des Pakets; Plattform macOS bekam keinen Runner (nach 15 min ohne Schritt abgebrochen) und ist offen.
 
 2026-12-17 (Orchestrator, Merge von main): main hat `projectService` in ESLint abgeschaltet, damit prüfte `pty-handle-control` nichts mehr. ESLint liest Typen jetzt wieder, nur für `src/main/**/*.ts` ohne Tests (43c71f0e8, etwa 15 s und 2,3 GB). Entscheidung des Nutzers am 17.12.: so behalten.
+
+2026-12-17 (Orchestrator, nach Merge von main): `checks.yml` auf f036b65d1 (Lauf 49932637159) ganz grün, auch Plattform macOS und Windows; `read-model.test.ts` der Inbox scheiterte einmal, unverändert vom Lauf, im Wiederholungslauf grün. E2E Linux läuft im PR.
