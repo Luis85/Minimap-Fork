@@ -270,7 +270,14 @@ async function prepareReal(root, env) {
   // Unter Linux und macOS sucht die App `claude` über eine Login-Shell. Mit den Profilen
   // des Nutzers stünde dort sein echtes `claude` (etwa aus ~/.local/bin) vor dem
   // nachgebauten (technik/46). Windows kennt keine Login-Shell.
-  if (process.platform !== 'win32') Object.assign(env, emptyLoginHome(join(root, 'home')))
+  const home = join(root, 'home')
+  if (process.platform !== 'win32') Object.assign(env, emptyLoginHome(home))
+  if (process.platform === 'darwin') {
+    // /etc/zprofile stellt über path_helper das ältere /usr/bin/git vor das Git des Runners.
+    // Nur im Testprofil die ursprüngliche Reihenfolge samt nachgebautem claude wiederherstellen.
+    env.MINIMAP_E2E_LOGIN_PATH = env[pathKey]
+    await writeFile(join(home, '.zprofile'), 'export PATH="$MINIMAP_E2E_LOGIN_PATH"\n')
+  }
   return undefined
 }
 
