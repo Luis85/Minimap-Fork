@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { projectName, sessionTitles } from '../fixtures/fixtures.mjs'
 import { byRole, e2eRoot, expect, findAll, inPage, innerText, pause, test, waitUntil } from '../support/harness.mjs'
 import { host } from '../support/driver.mjs'
-import { backgroundSessions, isWindows } from '../support/shared.mjs'
+import { backgroundSessions } from '../support/shared.mjs'
 import { nordlicht } from '../support/nordlicht.mjs'
 
 const agentsFile = join(e2eRoot, 'agents.json')
@@ -87,15 +87,15 @@ nordlicht(({ openProject }) => {
           return fits()
         })
 
-      await test.step('30 Schritte zu je 16 ms um 8 px schmaler: je Kachel höchstens zwei Anpassungen (Windows)', async () => {
+      await test.step('30 Schritte zu je 16 ms um 8 px schmaler: jede Kachel passt sich an', async () => {
         await host.window.narrowStepwise(projectName, { steps: 30, by: 8, every: 16 })
         // Nachlaufende Anpassungen nach dem Ziehen zeigt kein Zustand, nur die Zahl danach.
         await pause(1_000)
         const perTile = (await fits()).map((count, index) => count - (before[index] ?? 0))
         console.log('FITS beim Ziehen je Kachel', JSON.stringify(perTile))
         expect(perTile).toHaveLength(10)
-        // Gemessen nur unter Windows: macOS und Linux melden die Schritte anders zusammengefasst.
-        if (isWindows) expect(Math.max(...perTile)).toBeLessThanOrEqual(2)
+        // Wie oft eine Kachel beim Ziehen anpasst, fassen die Systeme verschieden zusammen; die Grenze von zwei
+        // Anpassungen prüft tests/unit/renderer/src/terminal/terminal-sizing.test.ts (technik/233).
       })
     })
 

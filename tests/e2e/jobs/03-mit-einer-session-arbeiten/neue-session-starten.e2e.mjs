@@ -18,8 +18,8 @@ import { nordlicht } from '../../support/nordlicht.mjs'
 import { useStartState, pasted, received, startSteps, terminalInput } from './ausgangslage.mjs'
 
 const newSession = () => byRole('button', /^Neue Session/)
-// Unter Linux schickt die Tastatur „ü“ je nach Belegung als „[“, darum dort ohne Umlaut.
-const early = process.platform === 'linux' ? 'frueh' : 'früh'
+// Ohne Umlaut: Unter Linux schickt die Tastatur „ü“ je nach Belegung als „[“.
+const early = 'frueh'
 /** Was das Terminal zeigt, in dem Claude Code beim Start nachfragt. */
 // ohne Namen: xterm-Zeilen haben keinen Namen.
 const question = () => inPage(() => document.querySelector('.start-terminal .xterm-rows')?.textContent ?? '')

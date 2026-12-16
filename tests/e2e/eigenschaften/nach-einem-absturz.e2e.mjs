@@ -53,7 +53,7 @@ test.describe('Eigenschaft › Nach einem Absturz', () => {
         const files = await filesUnder(crashpad)
         // Für das Ticket und die CI: So sieht die Ablage auf diesem System aus.
         console.log(
-          `[absturzberichte] ${process.platform}: Ordner ${JSON.stringify([...new Set(files.map(folderOf))])}, Dateien ${JSON.stringify(files)}`
+          `[absturzberichte] Ordner ${JSON.stringify([...new Set(files.map(folderOf))])}, Dateien ${JSON.stringify(files)}`
         )
         for (const dump of await dumps()) expect(CRASH_REPORT_FOLDERS, `Ordner von ${dump}`).toContain(folderOf(dump))
       })
