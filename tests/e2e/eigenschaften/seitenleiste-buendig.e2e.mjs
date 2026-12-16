@@ -2,7 +2,7 @@
 // der Name des Bereichs und die ersten Zeilen bei 16 px (app-rahmen/66). Ohne Gruppierung beginnt auch die Zeile
 // einer Session bei 16 px, ohne Pfeilspalte, und hinter dem Titel steht „· Feature › Nr“ nur, wenn es bei 252 px
 // ganz in die Zeile passt (app-rahmen/73). happy-dom misst kein Layout. Übernommen aus 22c und 22h (technik/222);
-// Wörter und Ordnung prüfen SidePanel.heading.test.ts, session-flat-list.test.ts und SessionTree.flat.test.ts.
+// Wörter und Ordnung prüfen SidePanel.heading.test.ts, session-flat-list.node.test.ts und SessionTree.flat.test.ts.
 import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { sessionTitles } from '../fixtures/fixtures.mjs'

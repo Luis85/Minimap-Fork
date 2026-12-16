@@ -1,6 +1,6 @@
 /**
  * Der Start an Ticket und Feature im Worktree (worktree-management/05, 07, Q12,
- * Q24): aus `workflow-board.test.ts` herausgelöst, damit beide Dateien unter
+ * Q24): aus `workflow-board.node.test.ts` herausgelöst, damit beide Dateien unter
  * `max-lines` bleiben.
  */
 import { createPinia, setActivePinia } from 'pinia'

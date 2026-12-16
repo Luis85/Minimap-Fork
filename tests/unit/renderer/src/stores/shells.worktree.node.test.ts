@@ -8,7 +8,7 @@ import { useViewStore } from '@src/renderer/src/stores/view'
 import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
 import { useRightSidebarStore } from '@src/renderer/src/stores/right-sidebar'
 
-// Shells im Ordner eines Worktrees (worktree-management/22); die übrigen Fälle in shells.test.ts.
+// Shells im Ordner eines Worktrees (worktree-management/22); die übrigen Fälle in shells.node.test.ts.
 
 const shell = (id: string): Content => ({ kind: 'shell', shell: id })
 
