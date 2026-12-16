@@ -1,6 +1,6 @@
 # Research Kern und Client: PR #49, Rex, herdr
 
-Stand 15. Dezember 2026. Grundlage für [ADR 0023](../../../../docs/adr/0023-ein-vertrag-ueber-jede-verbindung-kein-daemon.md) und den Plan [Kern und Client](../../specs/kern-und-client.md). Rex und herdr wurden aus ihren öffentlichen Seiten, Dokus und (bei herdr) dem Quelltext gelesen; was dort nicht stand, ist als **unbelegt** markiert. Seiten Dritter sind als solche genannt.
+Stand 15. Dezember 2026. Grundlage für [ADR 0024](../../../../docs/adr/0024-ein-vertrag-ueber-jede-verbindung-kein-daemon.md) und den Plan [Kern und Client](../../specs/kern-und-client.md). Rex und herdr wurden aus ihren öffentlichen Seiten, Dokus und (bei herdr) dem Quelltext gelesen; was dort nicht stand, ist als **unbelegt** markiert. Seiten Dritter sind als solche genannt.
 
 ## PR #49: Erweiterungen (Plugin-Architektur)
 
@@ -57,11 +57,11 @@ Quellen: Repository https://github.com/herdrdev/herdr (Rust, Apache-2.0; früher
 
 ## Was sich zu übernehmen lohnt
 
-- **Handshake mit Version und Ticket** (Rex HELLO mit einmaligem Ticket, herdr `PROTOCOL_VERSION`): übernommen als `hello`/`welcome` mit `protocol` und `build` (ADR 0023).
+- **Handshake mit Version und Ticket** (Rex HELLO mit einmaligem Ticket, herdr `PROTOCOL_VERSION`): übernommen als `hello`/`welcome` mit `protocol` und `build` (ADR 0024).
 - **Lieber trennen als Ereignisse auslassen** (Rex, 8 MiB): Für einen späteren Socket schließt der Kern eine Verbindung, die zu weit zurückliegt; der Client verbindet neu und liest den Stand.
 - **Ein schreibender Besitzer, viele Beobachter** (herdr): passt zu „nie zwei Prozesse in eine Session“; falls je mehrere Clients eine Session zeigen, dann nur so, und entschieden in `nextAccess`.
 - **Schutz über Dateirechte des Sockets plus nur lokal; Fernzugriff nur über SSH** (beide): übernommen; Minimap legt zusätzlich ein Token dazu, weil ein Socket unter den App-Daten auch Prozesse desselben Nutzers erreicht, etwa Agenten in Sessions.
 - **Heikle Methoden nur auf dem lokalen Weg** (Rex 403 über TCP): als `clients` im Vertrag.
 - **Öffentliche API als Schema, CLI darüber** (beide): Minimap hat das Schema schon (Vertrag); die CLI kann es nutzen, wenn ihr Grilling einen Live-Zugriff will.
 
-Nicht übernommen: Server, der PTYs und Sessions über die App hinaus besitzt (Claude Code tut das schon); Hooks oder Änderungen an Claude Code; Emulator im Kern (erst bei Bedarf, siehe ADR 0023 „Verworfen“).
+Nicht übernommen: Server, der PTYs und Sessions über die App hinaus besitzt (Claude Code tut das schon); Hooks oder Änderungen an Claude Code; Emulator im Kern (erst bei Bedarf, siehe ADR 0024 „Verworfen“).

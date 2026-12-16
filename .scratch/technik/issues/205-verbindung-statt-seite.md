@@ -6,9 +6,9 @@
 
 **Blocked by:** terminal/77
 
-**Status:** needs-triage — entschieden in ADR 0023; wird ready-for-agent, sobald PR #49 in main ist (Reihenfolge Q22)
+**Status:** needs-triage — entschieden in ADR 0024; wird ready-for-agent, sobald PR #49 in main ist (Reihenfolge Q22)
 
-Plan: [Kern und Client](../specs/kern-und-client.md), [ADR 0023](../../../docs/adr/0023-ein-vertrag-ueber-jede-verbindung-kein-daemon.md).
+Plan: [Kern und Client](../specs/kern-und-client.md), [ADR 0024](../../../docs/adr/0024-ein-vertrag-ueber-jede-verbindung-kein-daemon.md).
 
 ## Abnahmekriterien
 

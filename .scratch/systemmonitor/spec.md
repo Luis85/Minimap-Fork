@@ -5,7 +5,7 @@ description: "Eine Seite zeigt die laufenden Prozesse von Minimap und seinen Ter
 
 # Systemmonitor
 
-Entschieden im Grilling vom 16. Dezember 2026 (Q24–Q31), das mit [ADR 0023](../../docs/adr/0023-ein-vertrag-ueber-jede-verbindung-kein-daemon.md) begann. Grundlage für die Terminals: [Ein Terminal-Modell](../terminal/specs/ein-terminal-modell.md), `tree()` aus terminal/74.
+Entschieden im Grilling vom 16. Dezember 2026 (Q24–Q31), das mit [ADR 0024](../../docs/adr/0024-ein-vertrag-ueber-jede-verbindung-kein-daemon.md) begann. Grundlage für die Terminals: [Ein Terminal-Modell](../terminal/specs/ein-terminal-modell.md), `tree()` aus terminal/74.
 
 ## Entscheidungen
 

@@ -8,13 +8,13 @@
 
 **Status:** ready-for-agent
 
-Plan: [Ein Terminal-Modell](../specs/ein-terminal-modell.md), [ADR 0025](../../../docs/adr/0025-ein-terminal-modell.md).
+Plan: [Ein Terminal-Modell](../specs/ein-terminal-modell.md), [ADR 0026](../../../docs/adr/0026-ein-terminal-modell.md).
 
 ## Abnahmekriterien
 
 - [ ] Ein langsames Fenster bremst nur sein eigenes Terminal (Test mit falscher Uhr).
 - [ ] Ein direktes Terminal zeigt nach dem Neuladen den letzten Bildschirm (Puffer `shell-replay.ts`, umbenannt in einen Puffer für Terminals).
-- [ ] `claude attach` und Start-Terminal ohne Puffer, wie in ADR 0025.
+- [ ] `claude attach` und Start-Terminal ohne Puffer, wie in ADR 0026.
 - [ ] Leistungsvertrag `terminal-output.performance.test.ts` angepasst und begründet.
 
 ## Comments

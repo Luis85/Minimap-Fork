@@ -1,8 +1,8 @@
 # Schließen legt das Fenster in den Tray
 
-Entschieden im Grilling vom 15. Dezember 2026 (Q7–Q13, Q17–Q20), zusammen mit [ADR 0023](0023-ein-vertrag-ueber-jede-verbindung-kein-daemon.md). Tickets: [app-rahmen/78–81](../../.scratch/app-rahmen/spec.md). Löst [always-on-agents/09](../../.scratch/always-on-agents/issues/09-autopilot-ohne-fenster.md).
+Entschieden im Grilling vom 15. Dezember 2026 (Q7–Q13, Q17–Q20), zusammen mit [ADR 0024](0024-ein-vertrag-ueber-jede-verbindung-kein-daemon.md). Tickets: [app-rahmen/78–81](../../.scratch/app-rahmen/spec.md). Löst [always-on-agents/09](../../.scratch/always-on-agents/issues/09-autopilot-ohne-fenster.md).
 
-**Ausgangslage.** Der Hauptprozess ist der Kern (ADR 0023); die Fenster sind seine Clients. Heute endet ein Fenster mit dem Schließen, und mit seinem Bereich enden seine Terminals: `claude attach` (die Session läuft in Claude Code weiter) und seine Shells (ADR 0018). Unter Windows und Linux beendet das letzte geschlossene Fenster die App, außer die Inbox stellt im Hintergrund zu (agent-inbox/48: dann bleibt ein Symbol im Statusbereich mit Status, „Öffnen“, Notstopp und „Beenden“, `src/main/adapters/electron/inbox-tray.ts`). Der Autopilot beobachtet nur Ordner, die ein Fenster zeigt.
+**Ausgangslage.** Der Hauptprozess ist der Kern (ADR 0024); die Fenster sind seine Clients. Heute endet ein Fenster mit dem Schließen, und mit seinem Bereich enden seine Terminals: `claude attach` (die Session läuft in Claude Code weiter) und seine Shells (ADR 0018). Unter Windows und Linux beendet das letzte geschlossene Fenster die App, außer die Inbox stellt im Hintergrund zu (agent-inbox/48: dann bleibt ein Symbol im Statusbereich mit Status, „Öffnen“, Notstopp und „Beenden“, `src/main/adapters/electron/inbox-tray.ts`). Der Autopilot beobachtet nur Ordner, die ein Fenster zeigt.
 
 **Entscheidung.**
 
@@ -28,7 +28,7 @@ Entschieden im Grilling vom 15. Dezember 2026 (Q7–Q13, Q17–Q20), zusammen mi
 
 - **Fenster zerstören und Shells ohne Fenster halten** (wie beim Neuladen, terminal/48, aber unbegrenzt): neue Regeln für Besitz und Puffer, ohne Gewinn gegenüber dem Verbergen.
 - **Nur das letzte Fenster in den Tray:** Wer eines von zwei Fenstern schließt, verlöre dessen Shells.
-- **Start bei der Anmeldung, Kern über das Beenden hinaus:** siehe ADR 0023.
+- **Start bei der Anmeldung, Kern über das Beenden hinaus:** siehe ADR 0024.
 - **Eigene Pause verborgener Seiten:** neuer Zustand und Nachholen; erst, wenn eine Messung es verlangt.
 
 **Folgen.**
