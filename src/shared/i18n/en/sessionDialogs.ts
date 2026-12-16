@@ -94,17 +94,34 @@ export const sessionDialogs: SessionDialogsMessages = {
       switchNamedState: (name, state) => `Worktree ${name} · ${state}`,
       newFailed: (reason) => `No new worktree: ${reason}`,
       noName: 'no free name or location',
-      busy: {
-        title: (name) => `A session is already running in ${name}`,
-        session: 'Session',
-        open: 'Switch to session',
-        here: 'Start here anyway',
-        newWorktree: 'New worktree'
-      }
+      active: (count) => `${count} active`
     },
+    provider: 'Provider',
     model: 'Model',
+    mode: 'Mode',
     effort: 'Effort',
     permissionMode: 'Permission mode',
+    providerStates: {
+      ready: 'ready',
+      checking: 'checking',
+      'signed-out': 'sign-in required',
+      unavailable: 'not installed'
+    },
+    providerHints: {
+      claude: {
+        'signed-out': 'Sign in to Claude Code to start a Claude session.',
+        unavailable: 'Claude Code CLI is not installed. You can still start with another available provider.'
+      },
+      gemini: {
+        'signed-out': 'Run “agy login” in the terminal to start a Gemini session.',
+        unavailable: 'Antigravity CLI (agy) is not installed. You can still start with another available provider.'
+      }
+    },
+    geminiModes: {
+      auto: { name: 'Automatic', explanation: 'Decides which actions run without asking.' },
+      'accept-edits': { name: 'Accept edits', explanation: 'Edits files without asking, asks before commands.' },
+      plan: { name: 'Plan only', explanation: 'Reads and proposes, changes nothing.' }
+    },
     standard: (current) => (current ? `Default (currently ${current})` : 'Default'),
     bypassWarning: 'without any prompts',
     permissionModes: {
@@ -127,7 +144,13 @@ export const sessionDialogs: SessionDialogsMessages = {
     noLink: 'Nothing',
     linkHits: 'Tickets and features',
     clearLink: 'Remove link',
-    summaryLabels: { model: 'Model', effort: 'Effort', permissionMode: 'Permissions' },
+    summaryLabels: {
+      provider: 'Provider',
+      model: 'Model',
+      effort: 'Effort',
+      permissionMode: 'Permissions',
+      mode: 'Mode'
+    },
     standardShort: 'Default',
     change: 'change',
     collapse: 'collapse',

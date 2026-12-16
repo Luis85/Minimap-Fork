@@ -36,6 +36,7 @@ const exclude = [...configDefaults.exclude, '.claude/worktrees/**', '**/*.pty.te
 
 // Auf Windows-Runnern konkurrierten diese Tests um Dateizugriffe und Prozessstarts.
 // Dieselbe Liste trennt sie aus dem parallelen Lauf ab und führt sie einzeln aus.
+// `setup/setup` legt in einem Fall alle Startvorlagen mit `fsync` an und lief parallel in die Frist (technik/229).
 const ioSuites = [
   'adapters/sqlite/conformance',
   'agent-inbox/claims',
@@ -43,7 +44,9 @@ const ioSuites = [
   'agent-inbox/publication',
   'agent-inbox/thread-writer',
   'app/session-migration',
-  'ipc/routes/studio'
+  'explorer/watch',
+  'ipc/routes/studio',
+  'setup/setup'
 ].map((suite) => `tests/unit/main/${suite}.test.ts`)
 
 function testWorkerLimit(value: string | undefined): number | undefined {
@@ -64,6 +67,11 @@ export default defineConfig({
       ...(maxWorkers === undefined ? {} : { maxWorkers }),
       // Ein vergessenes `.only` lässt den Lauf scheitern, auch ohne gesetztes CI.
       allowOnly: false,
+      // Fristen ausdrücklich statt stiller Vorgaben (technik/229), gleich den Vorgaben von Vitest: Ein Unit-Test,
+      // der länger als 5 s braucht, ist ein Befund, keine Frage der Frist. Hooks legen oft Ordner, Profile oder
+      // Datenbanken an und haben das Doppelte. Ein Test mit echten Prozessen nennt seine Frist selbst.
+      testTimeout: 5_000,
+      hookTimeout: 10_000,
       // Am Ende: welche Tests übersprungen wurden und warum.
       reporters: ['default', './tests/skipped-reporter.ts'],
       projects: [
@@ -88,7 +96,13 @@ export default defineConfig({
                   include: serial,
                   exclude,
                   sequence: { groupOrder: 1 },
-                  maxWorkers: 1
+                  maxWorkers: 1,
+                  // Eigene Fristen für Windows: Dort kostet jeder Dateizugriff einige (lokal gemessen 2 bis 5)
+                  // Millisekunden, `fsync` mehr, und diese Suites machen je Test Hunderte davon (Messung in
+                  // technik/229: ein Auftrag samt Anspruch weit über 100 Zugriffe). Einzeln liefen sie in der CI in
+                  // 0,5 bis 6 s je Datei; die Fristen geben Raum für einen langsamen Runner, nicht für Warten.
+                  testTimeout: 15_000,
+                  hookTimeout: 20_000
                 }
               }
             ]

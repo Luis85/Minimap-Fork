@@ -433,3 +433,27 @@ describe('ConfigTemplatesTab: Vorgaben als Dateien anlegen', () => {
     wrapper.unmount()
   })
 })
+
+describe('ConfigTemplatesTab: Anbieter und Modell', () => {
+  it('lässt Anbieter und Modell bearbeiten und speichert sie in der Vorlage', async () => {
+    const repo = templateFile('review', { name: 'Review', prompt: 'Prüfen', hash: 'h1' })
+    const { wrapper, api } = mountTab([repo])
+    await itemNamed(wrapper, 'Review').trigger('click')
+    const providerSelect = wrapper
+      .findAll('label.field')
+      .find((label) => label.get('.caption').text() === 'Anbieter')!
+      .get('select')
+    await providerSelect.setValue('gemini')
+    await settle()
+    await field(wrapper, 'Modell').get('select').setValue('gemini-4-neon-high')
+    await wrapper.vm.save()
+    await settle()
+    expect(api.workflow.saveTemplate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: 'review',
+        template: expect.objectContaining({ provider: 'gemini', model: 'gemini-4-neon-high' })
+      })
+    )
+    wrapper.unmount()
+  })
+})

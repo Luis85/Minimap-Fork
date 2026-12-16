@@ -16,6 +16,7 @@ import { studioCaptures } from '../adapters/app-data/studio-captures'
 import { createAppData } from '../adapters/app-data'
 import { claudeCli } from '../adapters/claude-cli'
 import { claudeProvider, claudeTurnSettings } from '../adapters/claude-provider'
+import { geminiProvider } from '../adapters/gemini-provider'
 import { nativeClaudeProvider } from '../adapters/claude-native'
 import { nativeInventory } from '../adapters/node-files/native-inventory'
 import { nativeExtensions } from '../adapters/extensions'
@@ -118,8 +119,11 @@ export function hostParts(platform: HostPlatform = systemPlatform): AppParts {
       }),
     logged: (log) => {
       const data = claudeData(platform, log, fileWatcher)
+      const claude = claudeProvider(platform, claudeCli(platform), data, claudeTurnSettings(platform))
+      const gemini = geminiProvider(platform, fileWatcher)
       return {
-        agentProvider: claudeProvider(platform, claudeCli(platform), data, claudeTurnSettings(platform)),
+        agentProvider: claude,
+        additionalProviders: [gemini],
         sessionPreferences: data,
         dialog: electronDialog(windowOfPage),
         shell: electronShell,

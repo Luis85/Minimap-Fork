@@ -4,14 +4,16 @@
  */
 import type { Disposable } from '../ports/disposable'
 import { reserveSessionFolder, type SessionFolderUse } from './session-folder'
+import { DEFAULT_PROVIDER_ID, type AgentProviderId } from '../../shared/agent-provider'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
+import type { DirectTerminalSessions } from '../ports/agent-provider'
 import { Failed, failureOf, type Failure } from '../../shared/failure'
 import { messages } from '../../shared/i18n/current'
 import type { StartSessionResult } from '../../shared/session'
 import type { CopyNote, StartPhase } from '../../shared/session-progress'
 import { timeOperation } from '../../shared/util/timing'
 import { pathPlatformFor, sameFolder } from '../../shared/path-containment'
-import { fillWorktreePlaceholders, worktreeEnvironment, type AgentWorktree } from '../../shared/git/worktree-agent'
+import { worktreeEnvironment, type AgentWorktree } from '../../shared/git/worktree-agent'
 import {
   preparationCancelled,
   type NewWorktreeFailure,
@@ -22,6 +24,7 @@ import type { SetupOrigin } from '../../shared/git/worktree-setup'
 import { gitFolder } from '../../shared/git/worktrees'
 import type { WorktreeRequest } from '../../shared/new-session'
 import { launch } from './launch-background'
+import { launchDirect, prepareStartInput, type DirectStartOutcome } from './direct-start'
 import { backgroundWriter, type ManualWriter } from './background-writer'
 import { resolveFolder } from '../environment'
 import type { AttachId, ClaudeCli, ShellResult, StartInput } from '../ports/claude-cli'
@@ -36,9 +39,13 @@ export type { StartInput }
 /** Was der Start von außen braucht. Kommt aus dem Zusammenbau (app/compose.ts). */
 export interface NewSessionDependencies extends ManualWriter {
   literalPrompt?: boolean
-  terminalAllowed?: (root: string, cwd?: string, model?: string) => boolean
+  terminalAllowed?: (root: string, cwd?: string, model?: string, instanceId?: string) => boolean
   /** Bei verwalteten Starts unmittelbar vor dem CLI-Aufruf erneut prüfen. */
   canLaunch?: () => Promise<boolean>
+  /** Direkter PTY-Start für Anbieter ohne Hintergrund-Attach. */
+  directTerminalFor?: ((providerId?: AgentProviderId) => DirectTerminalSessions | undefined) | undefined
+  /** Erzeugt eine eindeutige Session-ID für direkte PTY-Starts (Standard: UUID). */
+  createSessionId?: (() => SessionId) | undefined
   platform: Pick<HostPlatform, 'id'>
   cli: Pick<ClaudeCli, 'startInBackground'>
   data: Pick<ClaudeData, 'startedSessionId' | 'bypassDisclaimerAccepted'>
@@ -320,6 +327,32 @@ async function placeWithWorktree(
   return place
 }
 
+type StartedOutcome = { sessionId: SessionId; attachId: AttachId; cwd: AbsolutePath } | DirectStartOutcome
+
+async function launchPrepared(
+  dependencies: NewSessionDependencies,
+  filled: StartInput,
+  cwd: AbsolutePath,
+  env: Readonly<Record<string, string>> | undefined,
+  options: {
+    toolConfig?: string | undefined
+    progress: (phase: StartPhase) => void
+    viaTerminal: RunInTerminal | undefined
+    accepted?: ReturnType<typeof backgroundWriter>['accepted'] | undefined
+  }
+): Promise<StartedOutcome> {
+  const direct = dependencies.directTerminalFor?.(filled.providerId)
+  if (direct) return launchDirect(dependencies, direct, filled, cwd, env, options.progress)
+  if (filled.providerId && filled.providerId !== DEFAULT_PROVIDER_ID)
+    return { failure: { kind: 'invalid-input', message: messages().failures.common.executionDenied } }
+  const launchInput = options.toolConfig ? { ...filled, mcpConfig: options.toolConfig } : filled
+  return launch(dependencies, launchInput, cwd, env, {
+    progress: options.progress,
+    viaTerminal: options.viaTerminal,
+    accepted: options.accepted
+  })
+}
+
 async function start(
   dependencies: NewSessionDependencies,
   environmentPath: AbsolutePath,
@@ -327,23 +360,21 @@ async function start(
   progress: (phase: StartPhase) => void,
   viaTerminal: RunInTerminal | undefined,
   place: () => Promise<Place>
-): Promise<{ sessionId: SessionId; attachId: AttachId; cwd: AbsolutePath } | { failure: Failure }> {
+): Promise<StartedOutcome> {
   const { path: root, worktree } = await place()
   const cwd = await resolveFolder(dependencies.files, root, input.folder)
   if (!cwd) {
     return { failure: { kind: 'invalid-input', message: messages().failures.newSession.notAFolder(input.folder) } }
   }
-  const allowed = () => !dependencies.terminalAllowed || dependencies.terminalAllowed(environmentPath, cwd, input.model)
+  const allowed = () =>
+    !dependencies.terminalAllowed || dependencies.terminalAllowed(environmentPath, cwd, input.model, input.providerId)
   const denied = () => ({
     failure: { kind: 'invalid-input' as const, message: messages().failures.common.executionDenied }
   })
   if (!allowed()) return denied()
   // Was der Agent über seinen Worktree erfährt: Platzhalter jeder Vorlage, ohne Worktree leer, und die Variablen.
   const env = worktree && worktreeEnvironment(worktree)
-  const filled: StartInput =
-    input.prompt === undefined || dependencies.literalPrompt
-      ? input
-      : { ...input, prompt: fillWorktreePlaceholders(input.prompt, worktree) }
+  const filled = prepareStartInput(input, worktree, dependencies.literalPrompt)
   // Aus dem Studio: das Werkzeug `report_result` nur bei diesem ersten Start (design-studio/24).
   const tool = input.studio ? await dependencies.studioTool?.start(environmentPath, root) : undefined
   let reservation: ReturnType<typeof backgroundWriter> | undefined
@@ -351,11 +382,12 @@ async function start(
   try {
     if (dependencies.reserveManual) {
       const lease = await dependencies.reserveManual(cwd)
-      if (!lease) return { failure: { kind: 'busy', message: messages().nativeChat.writer.title } }
+      if (!lease) return { failure: { kind: 'busy', message: messages().nativeChat.writer.busy } }
       reservation = backgroundWriter(dependencies, cwd, lease)
       if (!allowed()) return denied()
     }
-    const started = await launch(dependencies, tool ? { ...filled, mcpConfig: tool.config } : filled, cwd, env, {
+    const started = await launchPrepared(dependencies, filled, cwd, env, {
+      toolConfig: tool?.config,
       progress,
       viaTerminal,
       accepted: reservation?.accepted
@@ -412,7 +444,12 @@ export function startNewSession(
   const allowed = dependencies.terminalAllowed
   if (
     allowed &&
-    !allowed(environmentPath, worktree?.kind === 'existing' ? worktree.path : environmentPath, input.model)
+    !allowed(
+      environmentPath,
+      worktree?.kind === 'existing' ? worktree.path : environmentPath,
+      input.model,
+      input.providerId
+    )
   )
     return Promise.resolve({
       ok: false,
@@ -436,9 +473,13 @@ export function startNewSession(
           done()
           return startFailure(result.failure, notes)
         }
-        const { sessionId, attachId, cwd } = result
-        done({ id: sessionId, attachId, launch: { root: environmentPath, cwd, model: input.model } })
-        return { ok: true, sessionId }
+        const launchContext = { root: environmentPath, cwd: result.cwd, model: input.model }
+        if ('directCommand' in result) {
+          done({ id: result.sessionId, direct: true, directCommand: result.directCommand, launch: launchContext })
+          return { ok: true, sessionId: result.sessionId }
+        }
+        done({ id: result.sessionId, attachId: result.attachId, launch: launchContext })
+        return { ok: true, sessionId: result.sessionId }
       },
       (error: unknown): StartSessionResult => {
         // Auch bei der Frage nach den Befehlen: Der Start endet, nichts wartet auf die Antwort.

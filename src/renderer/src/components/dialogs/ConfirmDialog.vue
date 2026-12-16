@@ -13,10 +13,6 @@ import ModalDialog from '../ui/ModalDialog.vue'
 const props = defineProps<{ question: ConfirmQuestion }>()
 const emit = defineEmits<{ answer: [confirmed: boolean] }>()
 const t = useMessages()
-function alternative() {
-  emit('answer', false)
-  props.question.alternative?.choose()
-}
 </script>
 
 <template>
@@ -24,7 +20,6 @@ function alternative() {
     v-slot="{ close, answer }"
     once
     required
-    :return-focus="props.question.name === 'writer-question'"
     class="modal-dialog question-dialog confirm-dialog"
     :class="props.question.name"
     role="alertdialog"
@@ -39,14 +34,6 @@ function alternative() {
       </button>
     </header>
     <p v-if="props.question.body" id="confirm-detail" class="detail">{{ props.question.body }}</p>
-    <button
-      v-if="props.question.alternative"
-      type="button"
-      class="button quiet alternative"
-      @click="answer(alternative)"
-    >
-      {{ props.question.alternative.label }}
-    </button>
     <!--
       Zerstört Ja etwas, liegt der Fokus auf „Abbrechen“: Enter oder ein Tippen,
       das eigentlich dem Terminal galt, richtet nichts an. Ja braucht dann einen Klick oder Tab.
@@ -72,14 +59,5 @@ function alternative() {
 /* Rahmen, Kopf, Erklärung und Knopfleiste: `modal-dialog` und `question-dialog` in styles/dialogs.css. */
 .confirm-dialog {
   width: min(430px, calc(100vw - 24px));
-}
-.writer-question .detail {
-  white-space: pre-line;
-  overflow-wrap: anywhere;
-  max-height: 45vh;
-  overflow: auto;
-}
-.writer-question .actions {
-  flex-wrap: wrap;
 }
 </style>

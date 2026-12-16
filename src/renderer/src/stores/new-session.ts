@@ -197,7 +197,7 @@ export const useNewSessionStore = defineStore('newSession', () => {
       return fullscreenFailed(current, result, terminal)
     }
     const { sessionId } = result
-    void providerSettings.remember(targets.background)
+    void providerSettings.remember(state.request?.providerId === 'gemini' ? targets.gemini : targets.background)
     // Ein schon angehängtes Terminal setzt seine Schritte fort.
     terminals.builds.set(
       sessionId,

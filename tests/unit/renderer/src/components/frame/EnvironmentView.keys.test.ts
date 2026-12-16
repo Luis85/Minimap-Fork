@@ -16,9 +16,11 @@ import { useViewStore } from '@src/renderer/src/stores/view'
 import { useWorkflowBoardStore } from '@src/renderer/src/stores/workflow-board'
 import { useWorkflowDialogsStore } from '@src/renderer/src/stores/workflow-dialogs'
 import EnvironmentView from '@src/renderer/src/components/frame/EnvironmentView.vue'
+import MainPages from '@src/renderer/src/components/frame/MainPages.vue'
 import { useSidebarActions } from '@src/renderer/src/composables/use-sidebar-actions'
 import { settingDefaults } from '@src/shared/settings'
-import { environment, finished, stubs, viewFor } from './EnvironmentView.testutil'
+import { session } from '@tests/unit/builders'
+import { environment, finished, live, review, stubs, viewFor } from './EnvironmentView.testutil'
 
 // Das Board lädt die Umgebung erst beim Öffnen nach (defineAsyncComponent); ein Stub nach Namen greift dort nicht.
 vi.mock('@src/renderer/src/components/workflow/WorkflowView.vue', () => ({
@@ -373,5 +375,21 @@ describe('EnvironmentView: Listen statt des Rasters', () => {
     void useViewStore().navigate({ type: 'show', content: { kind: 'file', path: 'a.md' } })
     await flushPromises()
     expect(document.activeElement).not.toBe(heading)
+  })
+
+  // Früher E2E (alter Fall 02-umgebung-und-sessions, Ende von Fall 02-b), nach unten gezogen mit technik/218.
+  it('„Zurück zum Raster“ aus dem Archiv gibt den Fokus an „Archiv (…)“ zurück', async () => {
+    const archived = session({ id: 'd', title: 'Abgelegt', status: 'free', location: 'nowhere', archived: true })
+    const { wrapper } = await view([review, finished, live, archived])
+    const archive = wrapper.findAll('button').find((button) => button.text().startsWith('Archiv ('))
+    if (!archive) throw new Error('Kein Knopf „Archiv (…)“ im Raster.')
+    archive.element.focus()
+    await archive.trigger('click')
+    await flushPromises()
+    expect(document.activeElement).toBe(wrapper.get('.archive h1').element)
+    // Der Knopf „Raster“ der Liste meldet `back` über MainPages; die Liste ist hier nachgebaut.
+    wrapper.findComponent(MainPages).vm.$emit('back')
+    await flushPromises()
+    expect(document.activeElement).toBe(archive.element)
   })
 })

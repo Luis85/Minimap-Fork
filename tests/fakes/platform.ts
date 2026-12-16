@@ -11,17 +11,17 @@ if (!root || !isAbsolute(root)) throw new Error('Minimap-E2E benötigt ein tempo
 export const fixtureRoot = root
 export const terminalFixture = resolve(import.meta.dirname, '../../tests/e2e/fixtures/terminal-fixture.cjs')
 const isWindows = process.platform === 'win32'
-/** Mit diesem ersten Auftrag gelingt `claude --bg`. Wie in tests/e2e/fake. */
+/** Mit diesem ersten Auftrag gelingt `claude --bg` (tests/e2e/jobs/03-mit-einer-session-arbeiten). */
 const SLOW_START_PROMPT = 'langsamer Start'
 const SLOW_START_SESSION = '00000000-0000-4000-8000-000000000009'
 /**
  * Enthält der Auftrag diesen Text, gelingt `claude --bg` sofort: der Start ohne
  * Klick (always-on-agents/03), dessen Auftrag aus einer Vorlage und dem Absatz
- * für den Agenten besteht. Wie in tests/e2e/fake/30-autopilot-start.e2e.mjs.
+ * für den Agenten besteht. Wie in der Journey des Autopiloten.
  */
 const AUTOPILOT_PROMPT = 'Autopilot-Ersatz'
 const AUTOPILOT_SESSION = '00000000-0000-4000-8000-000000000030'
-/** Wie in tests/e2e/fake: Ihr `claude --bg --resume` gelingt. */
+/** Ihr `claude --bg --resume` gelingt. */
 const RESUMABLE_SESSION = '00000000-0000-4000-8000-000000000016'
 
 /** Aufzeichnungen für `git`, die ein Fall ins Testprofil legt; ohne die Datei fehlt `git`. */
