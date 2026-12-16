@@ -2,7 +2,7 @@
 // Ereignisse für `nextAccess` mit dem Fenster, das fragt. Was daraus an der PTY folgt, prüfen terminals*.test.ts.
 import { describe, expect, it } from 'vitest'
 import { sid } from '../../../fakes/session-id'
-import { terminalControl } from '@src/main/terminal/terminal-control'
+import { terminalControl, type TerminalTarget } from '@src/main/terminal/terminal-control'
 import type { AccessEvent } from '@src/shared/sessions/session-access'
 import type { LifecycleEvent } from '@src/shared/terminal/terminal-lifecycle'
 import { fakePage } from '../../../fakes/page'
@@ -24,11 +24,12 @@ const size = { cols: 100, rows: 30 }
 describe('terminalControl', () => {
   it('schreibt und ändert die Größe jeder Art mit dem Fenster, das fragt', () => {
     const { way, lifecycle } = control()
-    for (const target of [
+    const targets: TerminalTarget[] = [
       { kind: 'session', sessionId: sid('s') },
       { kind: 'shell', shellId: 'a', connection: 'c1' },
       { kind: 'start', requestId: 7 }
-    ] as const) {
+    ]
+    for (const target of targets) {
       way.write(target, 'x', owner)
       way.resize(target, size, owner)
     }
