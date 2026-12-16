@@ -3142,6 +3142,58 @@ h2 {
  #work .treeNode{padding:7px}
  #work .treeLeaves .button{white-space:normal}
 }
+/* Auftragsdetails verwenden den Direktchat inklusive des nativen Composers. */
+#agentDesk:has(.jobWorkspace){container-type:inline-size}
+#agentDesk .jobWorkspace{display:grid;grid-template-columns:minmax(0,1fr) clamp(294px,32%,380px);min-height:0;flex:1}
+#agentDesk .jobWorkspace .profilePage{min-width:0;padding:16px clamp(14px,2.4cqi,30px)}
+#agentDesk .jobWorkspace .profileHero{height:48px;gap:10px;margin-bottom:18px}
+#agentDesk .jobWorkspace .profileHero .avatar{width:36px;height:36px}
+#agentDesk .jobWorkspace .profileHero b{font-size:var(--text-l);font-weight:600}
+#agentDesk .jobWorkspace .profileHero span{font-size:var(--text-m)}
+#agentDesk .jobWorkspace .profileHero .avatar{display:flex}
+#agentDesk .jobTitle h1{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:var(--text-l);letter-spacing:normal}
+#agentDesk .jobTitle{flex-wrap:nowrap;padding-inline:14px}
+#agentDesk .jobTitle .button{flex:none}
+#agentDesk .jobSwitch{display:none}
+#agentDesk .jobWorkspace .profileLog blockquote{white-space:pre-wrap;border-left:2px solid var(--line-strong);padding-left:10px;overflow:auto;max-height:12em}
+#agentDesk .jobTitle .backLabel{margin-left:3px}
+#agentDesk .jobWorkspace .jobRail .jobMeta .state{max-width:100%}
+#agentDesk .jobRail{min-height:0;overflow:auto;scrollbar-width:thin;padding:20px;background:var(--sidebar);border-left:1px solid var(--line);font-size:var(--text-m);line-height:1.55;overflow-wrap:anywhere}
+#agentDesk .jobRail h2{margin:0 0 9px;font-size:var(--text-base);font-weight:600;letter-spacing:normal}
+#agentDesk .jobRail p{margin:0;color:var(--muted);white-space:pre-wrap}
+#agentDesk .jobRail section+section{margin-top:22px;border-top:1px solid var(--line);padding-top:18px}
+#agentDesk .jobRail .jobMeta{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+#agentDesk .jobMeta h2{margin:0}
+#agentDesk .jobSteps{list-style:none;padding:0;margin:14px 0 0}
+#agentDesk .jobSteps li{display:grid;grid-template-columns:18px 1fr;gap:10px;position:relative;color:var(--muted)}
+#agentDesk .jobSteps li:not(:last-child){padding-bottom:18px}
+#agentDesk .jobSteps li:not(:last-child):before{content:'';position:absolute;left:8px;top:21px;bottom:2px;width:1px;background:var(--line-strong)}
+#agentDesk .jobSteps i{height:17px;width:17px;display:grid;place-items:center;border:1px solid var(--line-strong);border-radius:50%;font-size:11px;font-style:normal;margin-top:1px;box-sizing:border-box}
+#agentDesk .jobSteps i svg{width:12px;height:12px}
+#agentDesk .jobSteps .past i{color:var(--green,#77c49f);border-color:currentColor}
+#agentDesk .jobSteps [aria-current] i{background:var(--accent);border-color:transparent;color:var(--inset)}
+#agentDesk .jobSteps [aria-current] b{color:var(--text);font-weight:600}
+#agentDesk .jobSteps small{display:block;color:var(--muted);margin-top:3px}
+#agentDesk .jobFile{display:flex;gap:9px;align-items:center;width:100%;padding:10px 0;background:none;color:var(--text);text-align:left;border:0;font:inherit;cursor:pointer}
+#agentDesk .jobFile svg{flex:none;width:16px;height:16px;color:var(--muted)}
+#agentDesk .jobFile:hover span{color:var(--accent)}
+#agentDesk .jobFile span{flex:1}
+#agentDesk .jobFile small{display:block;font-size:var(--text-s)}
+#agentDesk .jobRail .button{white-space:normal;height:auto;min-height:30px}
+#agentDesk .jobRail .deskActions{gap:6px;margin-top:10px}
+#agentDesk .jobRail .deskRecord{margin:16px 0 0}
+#agentDesk .jobRail dl{grid-template-columns:1fr;gap:0;margin:12px 0}
+#agentDesk .jobRail dd{margin:0 0 8px}
+#agentDesk .jobRail .contextText{padding:10px}
+#agentDesk .jobRail .contextText p{color:var(--text)}
+@container(max-width:730px){
+ #agentDesk .jobWorkspace{grid-template-columns:minmax(0,1fr)}
+ #agentDesk .jobWorkspace:not(.inspect) .jobRail,#agentDesk .jobWorkspace.inspect .profilePage{display:none}
+ #agentDesk .jobSwitch{display:inline-flex}
+ #agentDesk .jobTitle{padding-inline:6px;gap:4px}
+ #agentDesk .jobTitle .state,#agentDesk .jobTitle .backLabel{display:none}
+ #agentDesk .jobRail{border:0}
+}
 /* Profilchat · feste Eingabe, Bedienleiste nach sessions/native-composer.css */
 #agentDesk:has(.profilePage){overflow:hidden}
 #agentDesk .deskHead{flex:none}
@@ -3677,7 +3729,7 @@ function jobRow(t){
     tone:['needs','running'].includes(group)?group:'',order:true}
 }
 function jobCard(j){
-  const target=j.order?'jobChat-'+j.id:'jobDetail-'+j.id
+  const target='jobDetail-'+j.id
   return `<article class="card ${j.group==='needs'?'needs-you':''}" data-job="${j.id}">
     <div class="card-top">${workspace.face(j.person)}${clean(workspace.data.actors[j.person].name)}</div>
     <h3><button type="button" data-desk="${target}">${j.title}</button></h3>
@@ -3714,14 +3766,115 @@ function createJob(){
   submit.disabled=true
   title.oninput=()=>submit.disabled=!title.value.trim()
 }
-function jobContext(t){
-  const controls=t.stage==='running'&&!localDrafts.get(t.id)?.active?deskButton('askJob','Rückfrage simulieren','quiet')+deskButton('finishJob','Abschluss simulieren','quiet'):''
-  return `<div class="jobContext" aria-live="polite">${runLabel(jobRow(t))}${controls}</div>`
+const orderId=t=>t?.stage?t.id:t?.orderId
+const orderRow=t=>deskJobs().find(j=>j.id===orderId(t))
+function openOrder(id){
+  const j=deskJobs().find(item=>item.id===id)
+  if(!j)return pickSide('desk:jobs')
+  const key=id==='expert'?id+j.person:id
+  let t=threadFor(key)
+  if(!t){
+    const text=id==='scan'?'Ich vergleiche die Scan-IDs im Testplan. Zwei Meldungen tragen dieselbe ID. Den ersten Vergleich findest du im Zwischenstand.':
+      j.person===0?'Ich möchte Sam für eine Gegenprobe hinzuziehen. Prüfe bitte zuerst den Kontext und die Rechte.':
+      'Ich prüfe, ob ein zweiter Scan von einer doppelten Zustellung zu unterscheiden ist.'
+    t={id:key,orderId:id,person:j.person,subject:id==='expert'?'Gegenprobe · A2':j.title,source:j.source,text,draft:'',replies:[]}
+    rememberConversation(t)
+  }
+  if(!t.stage)t.orderId=id
+  t.archived=false
+  openProfile(t.person,t.id)
+}
+function orderSnapshot(t){
+  const j=orderRow(t)
+  const files=[]
+  let brief,steps,at,note,actions=''
+  const file=(title,kind,body)=>files.push({title,kind,body})
+  if(t.stage){
+    brief=t.brief||t.subject
+    steps=['Ziel klären','Auftrag vorbereiten','Auftrag bearbeiten','Ergebnis festhalten']
+    at={intake:0,ready:1,running:2,needs:t.brief?2:0,finished:4}[t.stage]
+    note={intake:'Das gewünschte Ergebnis ist noch offen.',ready:'Der Agent startet automatisch.',running:'Die Bearbeitung läuft.',needs:'Antwort im Chat erforderlich.'}[t.stage]
+    if(t.brief)file('Vereinbartes Ziel','Zwischenstand',t.subject+'\n\n'+t.brief)
+    if(t.stage==='finished')file('Gesprächsprotokoll','Ergebnis der Simulation',t.report)
+    if(t.stage==='running'&&!localDrafts.get(t.id)?.active)actions=deskButton('askJob','Rückfrage simulieren','quiet')+deskButton('finishJob','Abschluss simulieren','quiet')
+  }else if(j.id==='scan'){
+    brief='Prüfen, ob Scanner S4 denselben Artikel zweimal an den Wareneingang meldet.'
+    steps=['Testereignisse einlesen','Scan-IDs vergleichen','Bestandsänderung prüfen','Prüfbericht erstellen']
+    at=desk.scan==='done'?4:desk.scanStep||1
+    note=desk.scan==='stopped'?'Prüfung hier gestoppt.':at===1?'Zwei Meldungen mit derselben ID gefunden.':at===2?'Zwei Buchungen für Artikel 17.':'Ich fasse die Abweichung zusammen.'
+    file('Vergleich der Scan-IDs','Zwischenstand','Scanner S4 · Testplan Wareneingang\n\n10:14:02,120   Scan 0842 · Artikel 17\n10:14:02,320   Scan 0842 · Artikel 17\n\nBeide Meldungen haben dieselbe Scan-ID. Der Abstand beträgt 200 ms. Als Nächstes prüfe ich die Bestandsänderung.')
+    if(at>=2)file('Bestandsabgleich','Zwischenstand','Artikel 17 · Scan 0842\n\nVor dem Scan: 12 Stück\nDanach: 14 Stück\nErwartet: 13 Stück\n\nDer Bestand ist um eine Einheit zu hoch.')
+    if(at===4)file('Prüfbericht · Scanner S4','Ergebnis','Ein Scan hat zwei Buchungen ausgelöst.\n\nErwartet: Bestand +1\nBeobachtet: Bestand +2\n\nEmpfehlung: Weitere Meldungen mit derselben Scan-ID ignorieren. Eine neue Scan-ID muss weiterhin zählen.')
+    actions=deskButton('plan','Zum Testplan','quiet')+(desk.scan==='progress'?deskButton('stopScan','Prüfung stoppen','quiet')+(at<3?deskButton('stepScan','Nächsten Schritt simulieren'):'')+deskButton('finishScan','Abschluss simulieren'):'')
+  }else if(j.id==='question'){
+    brief='Klären, warum der Bestand nach einem Scan um zwei steigt.'
+    steps=['Beobachtung erfassen','Zweiten Scan einordnen','Entscheidung dokumentieren']
+    at=desk.answer?3:1
+    note='Die fachliche Entscheidung ist im Studio offen.'
+    file('Beobachtung im Test','Zwischenstand','Mira wartet nach einem Scan auf die Bestätigung. Der Bestand steigt um zwei.')
+    if(desk.answer)file('Entscheidung im Studio','Ergebnis',desk.answer)
+    actions=deskButton('askOrigin',desk.answer?'Im Studio ansehen':'Scan im Studio klären')
+  }else{
+    brief=probe
+    steps=['Kontext auswählen','Freigabe prüfen','Gegenprobe durchführen','Vorschlag im Studio prüfen']
+    const state=desk.expert
+    at={permission:1,rejected:1,progress:2,stopped:2,unclear:2,review:3,changed:3,done:4,dismissed:3}[state]
+    note=state==='permission'?'Einmalige Freigabe erforderlich.':state==='changed'?'A2 ist überholt. A3 ist aktuell.':j.label
+    if(at>=3)file('Gegenprobe · A2',state==='changed'?'Veraltet':'Ergebnis',advice)
+    actions=expertDetails(true)
+  }
+  return {j,brief,steps,at,note,files,actions}
+}
+function orderRail(t){
+  const {j,brief,steps,at,note,files,actions}=orderSnapshot(t)
+  return `<aside class="jobRail" aria-label="Auftragsübersicht" tabindex="-1">
+    <section><div class="jobMeta"><h2>Auftrag</h2>${runLabel(j)}</div><p>${clean(brief)}</p></section>
+    <section><div class="jobMeta"><h2>Fortschritt</h2><small>${at} von ${steps.length} erledigt</small></div>
+    <ol class="jobSteps">${steps.map((label,i)=>`<li ${i<at?'class="past"':i===at?'aria-current="step"':''}><i aria-hidden="true">${i<at?glyph('check'):i+1}</i><span>${i===at?'<b>'+label+'</b><small>'+note+'</small>':label}</span></li>`).join('')}</ol></section>
+    <section><h2>Ergebnisse</h2>${files.map((f,i)=>`<button type="button" class="jobFile" data-desk="file-${i}">${glyph('file')}<span>${f.title}<small>${f.kind}</small></span>${glyph('right')}</button>`).join('')||'<p>Noch keine Ergebnisse.</p>'}</section>
+    ${actions?'<section>'+(j.id==='expert'?actions:'<div class="deskActions">'+actions+'</div>')+'</section>':''}
+    </aside>`
+}
+function jobPage(t,form){
+  const j=orderRow(t)
+  const actor=workspace.data.actors[t.person]
+  return `<header class="deskHead jobTitle"><button class="button quiet" data-desk="jobBoard" aria-label="Zurück zu Aufträgen">${glyph('left')}<span class="backLabel">Aufträge</span></button>
+    <h1 title="${j.title}">${j.title}</h1><small class="backLabel">Simulation</small>
+    <button class="button quiet jobSwitch" data-desk="inspect" aria-expanded="false">Details</button></header>
+    <div class="jobWorkspace">
+    <section class="profilePage withHistory">
+      <div class="profileHero">${workspace.face(t.person)}<div><b>${clean(actor.name)}</b><span>${clean(actor.role)}</span></div></div>
+      <div class="profileScroll"><div class="profileLog">${profileHistory(t)}</div></div>${form}
+    </section>${orderRail(t)}</div>`
+}
+function toggleOrder(inspect){
+  const container=$global('.jobWorkspace')
+  container.classList.toggle('inspect',inspect)
+  const button=$global('.jobSwitch')
+  button.textContent=inspect?'Chat':'Details'
+  button.setAttribute('aria-expanded',String(inspect))
+  if(inspect)container.querySelector('.jobRail').focus({preventScroll:true})
+  else deskInput().focus()
+}
+function previewResult(index){
+  const f=orderSnapshot(currentThread()).files[index]
+  const s=nativeState()
+  nativeDialog(f.title,`<small>${f.kind} · Simulation</small><div class="taskPreview">${clean(f.body)}</div>
+    ${submitLine(s.quote?'Zitat ersetzen':'Im Chat zitieren')}`,()=>{
+    taskDialog.close()
+    s.quote=f.title+'\n'+f.body
+    toggleOrder(false)
+    paintNative()
+  })
 }
 function updateJob(t){
   if(shell.active==='profile'&&profileView.thread===t.id){
-    const context=$global('#agentDesk .jobContext')
-    if(context)context.outerHTML=jobContext(t)
+    const rail=$global('#agentDesk .jobRail')
+    if(rail){
+      const offset=rail.scrollTop
+      rail.outerHTML=orderRail(t)
+      $global('#agentDesk .jobRail').scrollTop=offset
+    }
     updateSide()
   }else if(shell.active==='agents'&&desk.filter==='jobs'){
     const board=$global('#agentDesk .columns')
@@ -3760,7 +3913,10 @@ function simulateJob(op){
   const ask=op==='askJob'
   t.stage=ask?'needs':'finished'
   t.needs=ask
-  if(!ask)t.outcome='Erledigt'
+  if(!ask){
+    t.outcome='Erledigt'
+    t.report=[t.subject,t.text,...t.replies.map((r,i)=>'Du · '+r+'\n'+(t.responses[i]||''))].join('\n\n')
+  }
   t.responses[t.replies.length-1]+='\n\n'+(ask?'Welche Einschränkung soll ich bei der Umsetzung besonders beachten?':'Simulation abgeschlossen. Der Auftrag ist beendet.')
   showProfileTurn(t)
 }
@@ -3804,7 +3960,7 @@ function messageRow(t) {
 }
 function deskRows(filter) {
   const jobs=deskJobs()
-  const messages=desk.threads.filter(t=>filter==='archive'?t.archived:!t.archived).map(messageRow)
+  const messages=desk.threads.filter(t=>filter==='archive'?t.archived:!t.archived).filter(t=>messageFilters.includes(filter)||!t.orderId||t.orderId===t.id).map(messageRow)
   if(messageFilters.includes(filter)) return messages.filter(t=>filter!=='unread'||t.unread)
   if(filter==='jobs') return jobs
   const rows=jobs.concat(messages.filter(m=>!jobs.some(j=>j.id===m.id)))
@@ -4244,12 +4400,16 @@ function enqueueDirect(s){
 }
 function showProfileTurn(t){
   if(shell.active==='profile'&&profileView.thread===t.id&&!taskDialog.open&&nativeMenu.hidden) {
+    const inspect=!!$global('.jobWorkspace.inspect')
+    const offset=$global('.jobRail')?.scrollTop
     const field=deskInput()
     const pos=[field.selectionStart,field.selectionEnd]
     const scroll=field.scrollTop
     openProfile(t.person,t.id)
     deskInput().setSelectionRange(...pos)
     deskInput().scrollTop=scroll
+    if(inspect)toggleOrder(true)
+    if(offset&&$global('.jobRail'))$global('.jobRail').scrollTop=offset
   }else if(shell.active==='profile'&&profileView.thread===t.id) {
     const log=$global('#agentDesk .profileLog')
     if(log){
@@ -4258,6 +4418,7 @@ function showProfileTurn(t){
       log.innerHTML=temp.content.querySelector('.profileLog').innerHTML
       log.parentElement.scrollTop=log.parentElement.scrollHeight
     }
+    if(t.stage)updateJob(t)
     paintNative()
   }
 }
@@ -4267,7 +4428,10 @@ function completeDirect(s,t,aborted=false){
   const run=s.active
   s.active=null
   t.responses??=[]
-  t.responses[run.index]=aborted?'Antwort gestoppt.':t.stage?clarifyJob(t,run):run.access==='Planmodus'?
+  t.responses[run.index]=aborted?'Antwort gestoppt.':t.stage?clarifyJob(t,run):
+    t.orderId==='scan'?(run.quote?.startsWith('Bestandsabgleich')||run.quote?.startsWith('Prüfbericht')?'Bei einem Scan hätte der Bestand von 12 auf 13 steigen sollen. Die zweite Buchung erklärt den Stand von 14.':run.quote?'Beide Meldungen tragen die ID 0842. Das spricht für eine doppelte Zustellung. Ein neuer Scan hätte eine eigene ID.':'Die beiden Meldungen liegen 200 ms auseinander. Ich vergleiche die Scan-ID mit den Buchungen.'):
+    t.orderId==='question'?'Die Entscheidung bleibt im Testplan offen. Du kannst sie in den Auftragsdetails im Studio klären.':
+    t.orderId==='expert'?'Die Nachricht ist im Gespräch festgehalten. Für die Gegenprobe gilt weiterhin der Freigabestand in den Auftragsdetails.':run.access==='Planmodus'?
     'Planentwurf · 1. Ausgangslage festhalten. 2. Den kleinsten Ablauf durchspielen. 3. Ergebnis mit der Ausgangslage vergleichen.':
     run.steer?'Ich berücksichtige die Korrektur. Welches Ergebnis möchtest du zuerst prüfen?':
     run.review?'Ich prüfe den Schritt „Scan bestätigen“. Woran erkennst du eine doppelte Zustellung?':
@@ -4291,7 +4455,7 @@ function startDirect(s,t,item){
   rememberConversation(t)
   s.active={...item,index}
   if(s.access===accessLevels[4])s.access='Nur lesen'
-  s.timer=setTimeout(()=>completeDirect(s,t),t.stage?1400:15000)
+  s.timer=setTimeout(()=>completeDirect(s,t),orderId(t)?1400:15000)
   showProfileTurn(t)
 }
 function sendDirect(){
@@ -4510,13 +4674,14 @@ function profileChat(){
     </button>`
   }).join('')
   const form=profileComposer(active||{draft:profileView.drafts.get(index)||''})
+  if(orderId(active)&&orderRow(active)?.person===index)return jobPage(active,form)
   return `<header class="deskHead"><button type="button" class="button quiet" data-desk="${active?.stage?'jobBoard':'overview'}">${glyph('left')} ${active?.stage?'Aufträge':'Übersicht'}</button>
     <div class="spacer"></div>${active?deskButton('newDirect',glyph('plus')+' Neues Gespräch','quiet'):''}
     ${deskButton('configure',glyph('settings')+' Profil bearbeiten','quiet')}</header>
     <section class="profilePage ${active?'withHistory':''}">
       <div class="profileHero">${workspace.face(index)}<div><h1 title="${name}">${name}</h1><span title="${clean(actor.role)}">${clean(actor.role)}</span></div>${starButton(index)}</div>
       <div class="profileScroll">
-      ${active?`<div class="profileLog">${active.direct?'':'<h2>'+clean(active.subject)+'</h2>'}${profileHistory(active)}${active.stage?jobContext(active):''}
+      ${active?`<div class="profileLog">${active.direct?'':'<h2>'+clean(active.subject)+'</h2>'}${profileHistory(active)}
       ${active.id==='question'?deskButton('askOrigin',desk.answer?'Im Studio ansehen':'Scan im Studio klären','quiet'):''}</div>`:''}
       ${!active&&recent?`<section class="recentThreads"><h2>Gespräch fortsetzen</h2>${recent}</section>`:''}
       </div>${form}
@@ -4622,7 +4787,7 @@ function runLabel(j) {
 const excerpt = 'Nach einem Scan wartet Mira auf die Bestätigung. Zwei Meldungen mit derselben Scan-ID können eintreffen.'
 const probe = 'Wie unterscheiden wir einen zweiten Artikel von einer doppelt zugestellten Meldung?'
 const advice = 'Zeige die ausstehende Bestätigung sofort an. Zähle dieselbe Scan-ID einmal und lasse einen neuen Scan mit eigener ID zu.'
-function expertDetails() {
+function expertDetails(compact=false) {
   const state = desk.expert
   const sam = clean(workspace.data.actors[2].name)
   const alex = clean(workspace.data.actors[0].name)
@@ -4646,8 +4811,7 @@ function expertDetails() {
     changed:'Sam hat A2 geprüft. Inzwischen ist A3 aktuell.',
     done:'Der Vorschlag wurde im Studio übernommen.',dismissed:'Der Vorschlag wurde im Studio verworfen.'
   }
-  return `<h2>Gegenprobe mit ${sam}</h2><small>Wareneingang / Scan bestätigen · A2</small>
-    <p>${probe}</p><div class="contextText"><small>Ausgewählter Kontext</small><p>${excerpt}</p></div>
+  return `${compact?'<h2>Gegenprobe · A2</h2>':'<h2>Gegenprobe mit '+sam+'</h2><small>Wareneingang / Scan bestätigen · A2</small><p>'+probe+'</p>'}<div class="contextText"><small>Ausgewählter Kontext</small><p>${excerpt}</p></div>
     ${state==='permission'?access:'<p>'+info[state]+'</p>'}
     <div class="deskActions">${controls[state]?.() || ''}</div>
     <details class="deskRecord"><summary>Verlauf · ${desk.history.length}</summary><ol>${desk.history.map(x=>'<li>'+clean(x)+'</li>').join('')}</ol></details>
@@ -4668,7 +4832,7 @@ function deskDetails(j) {
     ${desk.answer ? '<p>'+clean(desk.answer)+'</p>' : ''}
     <div class="deskActions">${deskButton('askOrigin',desk.answer?'Im Studio ansehen':'Scan im Studio klären',desk.answer?'quiet':'primary')}${deskButton('thread','Unterhaltung öffnen','quiet')}</div>`
   return header+`<h2>Testereignisse prüfen</h2><small>${j.source}</small>
-    <p>${desk.scan==='progress'?clean(p.name)+' vergleicht die Scan-IDs im Testplan.':'Prüfung gestoppt.'}</p>
+    <p>${desk.scan==='progress'?clean(p.name)+' vergleicht die Scan-IDs im Testplan.':desk.scan==='done'?'Prüfbericht verfügbar.':'Prüfung gestoppt.'}</p>
     <div class="deskActions">${deskButton('plan','Zum Testplan')}${desk.scan==='progress'?deskButton('stopScan','Prüfung stoppen'):''}</div>`
 }
 function renderAgentDesk() {
@@ -4691,7 +4855,8 @@ function renderAgentDesk() {
     <section class="deskDetails" aria-live="polite" tabindex="-1">${deskButton('list',glyph('left')+' Zur Liste','quiet deskBack')}${detail}</section></div>`
 }
 function deskSource(route) {
-  const back=deskButton('back',glyph('left')+' Agents und Inbox','quiet')
+  const sourceId=route==='agent-question'?'question':'expert'
+  const back=orderId(currentThread())===sourceId?deskButton('jobDetail-'+sourceId,glyph('left')+' Zum Auftrag','quiet'):deskButton('back',glyph('left')+' Agents und Inbox','quiet')
   const ask=route==='agent-question'
   const title=ask?'Testplan · Wareneingang':'User Flow · Wareneingang'
   const question=`<h2>Was wurde beobachtet?</h2><p>Mira wartet auf die Bestätigung. Der Bestand steigt um zwei.</p>
@@ -4759,13 +4924,16 @@ function openDesk(route='agents') {
     node.querySelector('[data-desk="back"]')?.focus({preventScroll:true})
   }
   $global('#footContext').textContent='Lokale Simulation'
-  const target=route==='agents'&&desk.filter==='jobs'?'jobs':route==='profile'?'profile='+profileView.person+(initial.has('stress')?'&stress':''):route==='agents' && messageFilters.includes(desk.filter)?'inbox':route
+  const target=route==='profile'&&currentThread()?.orderId&&node.querySelector('.jobWorkspace')?'job='+currentThread().orderId:route==='agents'&&desk.filter==='jobs'?'jobs':route==='profile'?'profile='+profileView.person+(initial.has('stress')?'&stress':''):route==='agents' && messageFilters.includes(desk.filter)?'inbox':route
   if (location.hash!=='#'+target) history.replaceState(null,'','#'+target)
 }
 function actInDesk(op) {
   if(op==='createJob')return createJob()
+  if(op==='inspect')return toggleOrder(!$global('.jobWorkspace').classList.contains('inspect'))
+  if(op.startsWith('file-'))return previewResult(Number(op.slice(5)))
+  const viewed=shell.active==='profile'?orderId(currentThread()):null
   if(op==='jobBoard'){
-    const id=shell.active==='profile'?profileView.thread:desk.selected
+    const id=viewed||desk.selected
     pickSide('desk:jobs')
     $global('#agentDesk [data-job="'+id+'"] button')?.focus()
     return
@@ -4776,10 +4944,7 @@ function actInDesk(op) {
     t.archived=false
     return openProfile(t.person,t.id)
   }
-  if(op.startsWith('jobDetail-')){
-    desk.filter='all'
-    op='select-'+op.slice(10)
-  }
+  if(op.startsWith('jobDetail-'))return openOrder(op.slice(10))
   if (op.startsWith('person-')) return openProfile(Number(op.split('-')[1]))
   if (op==='newDirect') return openProfile(profileView.person)
   if (op.startsWith('resume-')) return openProfile(profileView.person,op.slice(7))
@@ -4857,6 +5022,15 @@ function actInDesk(op) {
     desk.answer=op==='two'?'Zwei Artikel':'Dieselbe Meldung zweimal'
     return openDesk('agent-question')
   }
+  if(op==='stepScan'&&desk.scan==='progress'){
+    desk.scanStep=Math.min(3,(desk.scanStep||1)+1)
+    const rail=$global('#agentDesk .jobRail')
+    rail.outerHTML=orderRail(currentThread())
+    const control=$global('[data-desk="stepScan"]')||$global('[data-desk="finishScan"]')
+    control?.focus()
+    return
+  }
+  if(op==='finishScan'&&desk.scan==='progress')desk.scan='done'
   if (op==='stopScan') {
     desk.scan='stopped'
     desk.filter='all'
@@ -4890,6 +5064,7 @@ function actInDesk(op) {
       return openDesk('agent-review')
     }
   }
+  if(viewed&&['allow','deny','stop','arrive','lost','newer','reconcile','reset','stopScan','finishScan'].includes(op))return openOrder(viewed)
   openDesk()
   if (desk.detail && !['archive','cancelCompose','markUnread','all'].includes(op)) {
     const details = $global('#agentDesk .deskDetails')
@@ -5390,6 +5565,7 @@ function jump(route) {
 }
 function selectScene() {
   const stage = initialRoute
+  if(stage==='job')return openOrder(initial.get('job'))
   if (stage === 'actors' && initial.has('tab')) {
     jump('actors')
     const tab=Number(initial.get('tab'))
@@ -5423,6 +5599,7 @@ function saveComment() {
   openPanel()
 }
 function describe() {
+  if (shell.active === 'profile'&&orderId(currentThread()))return 'Auftrag · '+currentThread().subject
   if (shell.active === 'profile') return 'Profil · '+workspace.data.actors[profileView.person].name
   if (shell.active === 'agents') return 'Agents und Inbox · '+deskNames[desk.filter]
   if (shell.active.startsWith('agent-')) return 'Studio · Wareneingang'

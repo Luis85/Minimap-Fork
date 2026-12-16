@@ -43,6 +43,7 @@ Produktentscheidungen vom 16. Dezember 2026 für die nächste Iteration. Der Cli
 - **G16** Das Testergebnis zeigt zuerst die gewählte Aktion mit Ziel und Erfolgskriterium. Geprüfte Alternativen und ihre Ausschlussgründe lassen sich darunter aufklappen.
 - **G17** Unter „Aufträge“ nutzt das [Kanban-Board](../design-studio/prototype/produktstudio-gesamt/clickdummy.html#jobs) die Darstellung des Feature-Boards mit Inbox, Bereit, Läuft, Braucht dich und Beendet. Ein Titel genügt. Die Person kann den vorausgewählten Agent wechseln und klärt das Ziel im zugehörigen Direktchat.
 - **G18** Sobald genügend Informationen vorliegen, wechselt der Auftrag über „Bereit“ automatisch nach „Läuft“. Erforderliche Rechte und fachliche Freigaben bleiben getrennt. Rückfragen landen einmal unter „Braucht dich“.
+- **G19** Jede Karte öffnet die [Auftragsdetails](../design-studio/prototype/produktstudio-gesamt/clickdummy.html#job=scan). Der Direktchat ist die Hauptfläche. Rechts stehen Auftrag, Arbeitsschritte mit aktuellem Schritt, Zwischenstände und Ergebnisse. Eine Vorschau lässt sich im Chat zitieren, ohne den Entwurf zu überschreiben.
 
 ## Pläne und Entwürfe
 

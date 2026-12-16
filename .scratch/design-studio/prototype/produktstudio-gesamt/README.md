@@ -49,6 +49,13 @@ Vorlagen bleiben im lokalen Browser gespeichert. Eine gespeicherte Vorlage enth�
 
 Der Tab merkt sich den zuletzt gewählten Agent für den nächsten Auftrag. Beim Neuladen werden die Beispielaufträge zurückgesetzt. Die Probe erkennt einzelne unklare Antworten per Textregel und simuliert den Start nach 4,5 Sekunden.
 
+### Auftragsdetails
+
+1. Öffne [Testereignisse prüfen](clickdummy.html#job=scan) über die Karte unter „Läuft“. Rechts zeigt der markierte Schritt, welche Scan-IDs Robin vergleicht. Auf schmalen Fenstern wechselt „Details“ zur Übersicht.
+2. Tippe „Wie erklärst du die Abweichung?“ und öffne „Vergleich der Scan-IDs“. Mit „Im Chat zitieren“ erscheint der Zwischenstand als Bezug über dem unveränderten Entwurf. Sende die Frage.
+3. Wähle „Nächsten Schritt simulieren“ und öffne den Bestandsabgleich. Nach „Abschluss simulieren“ steht der Prüfbericht neben den Zwischenständen bereit. Über „Aufträge“ kehrst du zur Karte zurück.
+4. Bei „Gegenprobe mit Sam“ prüfst du Kontext und Rechte vor dem Agentenwechsel. Eine Nachricht ersetzt keine Freigabe. Die fachliche Prüfung bleibt im Studio.
+
 ### KI-Profile und Agent-Editor
 
 Unter „Braucht dich“ öffnet ein Klick auf den Namen den Direktchat. Der kleine Stern heftet das Profil oberhalb der übrigen Direktchats an. Mehrere Favoriten sind möglich. Der Stern in der Actor-Auswahl der Ideation setzt weiterhin den Interview-Standard.
