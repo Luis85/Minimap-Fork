@@ -1,0 +1,87 @@
+import type { Ref } from 'vue'
+import { startFileDrag } from '../explorer/file-drag'
+import { clickOutcome } from '../explorer/explorer-view'
+import { measureAfterPaint } from '../util/performance'
+import type { EntryRow } from './use-explorer-keys'
+
+interface PointerInputs {
+  /** macOS wählt mit Cmd einzeln dazu, die anderen mit Strg. */
+  isMac: boolean
+  /** Die Auswahl, ihr Anker (`useExplorerSelection`) und die Zeile unter dem Cursor (`useExplorerViewport`). */
+  selection: Ref<string[]>
+  anchorPath: Ref<string | undefined>
+  cursorPath: Ref<string | undefined>
+  /** Die Datei im aktiven Feld. */
+  active: () => string | undefined
+  /** Die Pfade aller Einträge in der Reihenfolge des Baums. */
+  entryPaths: () => readonly string[]
+  /** Die Datei steht schon in einem Feld. */
+  inField: (row: EntryRow) => boolean
+  /** Was die Zeile beim Ziehen aufs Terminal einfügt. */
+  mention: (row: EntryRow) => string | undefined
+}
+
+/** Was ein Klick oder Ziehen auslöst; der Baum reicht Stores, Fokus und `emit` herein. */
+export interface PointerServices {
+  focusTree: () => void
+  /** Klappt einen Ordner auf oder zu (`useExplorerStore().toggle`). */
+  toggle: (path: string) => void
+  /** Zeigt die Datei im Hauptbereich; `false`, wenn eine Canvas mit Änderungen es abwendet. */
+  showFile: (path: string) => Promise<boolean>
+  /** Die Datei ist geöffnet (`emit('open-file')`). */
+  opened: (path: string) => void
+  /** Eine Datei zieht in die Randzonen (`useDragStore().fileDragStarted`). */
+  fileDragStarted: (path: string) => void
+}
+
+/**
+ * Klicken und Ziehen im Datei-Baum (technik/249): Strg/Cmd-Klick schaltet einen Eintrag um,
+ * Umschalt-Klick wählt bis zu ihm, sonst öffnet der Klick: einen Ordner klappt er auf oder zu,
+ * eine Datei zeigt er im Hauptbereich. Gezogen wird, was sich aufs Terminal einfügen lässt.
+ */
+export function useExplorerPointer(inputs: PointerInputs, services: PointerServices) {
+  const { selection, anchorPath, cursorPath } = inputs
+
+  function clicked(row: EntryRow): void {
+    cursorPath.value = row.path
+    services.focusTree()
+    if (row.expandable) {
+      measureAfterPaint('minimap.explorer.toggle-folder')
+      services.toggle(row.path)
+    } else if (row.kind === 'file') {
+      measureAfterPaint('minimap.explorer.open-file')
+      // Eine Canvas mit Änderungen fragt erst; wer danach den Fokus setzt, kommt erst nach dem Wechsel dran.
+      void services.showFile(row.path).then((shown) => shown && services.opened(row.path))
+    }
+  }
+
+  function pointed(event: MouseEvent, row: EntryRow): void {
+    const toggle = inputs.isMac ? event.metaKey : event.ctrlKey
+    const outcome = clickOutcome(
+      { selection: selection.value, anchor: anchorPath.value, cursor: cursorPath.value, active: inputs.active() },
+      inputs.entryPaths(),
+      row.path,
+      { toggle, shift: event.shiftKey }
+    )
+    anchorPath.value = outcome.anchor
+    if (outcome.kind === 'open') {
+      selection.value = []
+      clicked(row)
+      return
+    }
+    services.focusTree()
+    selection.value = outcome.selection
+    cursorPath.value = row.path
+  }
+
+  function dragStarted(event: DragEvent, row: EntryRow): void {
+    const mention = inputs.mention(row)
+    if (mention === undefined || !event.dataTransfer) return event.preventDefault()
+    startFileDrag(event.dataTransfer, mention, row.path, row.kind)
+    // Ein Ordner und eine Datei, die schon in einem Feld steht (app-rahmen/39), gehen nur
+    // als `@pfad` ins Terminal: keine Randzonen.
+    if (row.kind === 'file' && !inputs.inField(row)) services.fileDragStarted(row.path)
+  }
+
+  return { clicked, pointed, dragStarted }
+}
