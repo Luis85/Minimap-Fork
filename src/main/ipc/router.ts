@@ -151,12 +151,13 @@ export function createRouter<Event extends IpcEventLike>(
         }
         // Eine Nachricht hat niemanden, der auf einen Fehler wartet: Wirft der Handler
         // oder lehnt er ab, protokolliert der Router und meldet es dem Fenster.
+        // Das Protokoll wirft nicht (`diagnostics/logger.ts`); auch ein gescheiterter Hinweis steht darin (technik/245).
         const failed = (error: unknown): void => {
+          log(`Nachricht ${channel}`, error)
           try {
-            log(`Nachricht ${channel}`, error)
             onMessageFailed(event.sender, error)
           } catch (reporting) {
-            console.error('Fehler einer Nachricht melden:', reporting)
+            log('Fehler einer Nachricht melden', reporting)
           }
         }
         try {
