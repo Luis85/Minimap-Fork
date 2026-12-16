@@ -83,3 +83,33 @@ export function ownerParts(
   const feature = featureTitle(owner.feature) || owner.feature
   return owner.kind === 'ticket' ? { feature, number: `#${owner.number}` } : { feature }
 }
+
+/** Die Wörter des Reiters, soweit die Gruppen sie brauchen. */
+interface GroupWords {
+  label: string
+  merged: (count: number) => string
+}
+
+/** Offene Worktrees, darunter „Zusammengeführt (n)“ mit Überschrift; leere Gruppen fehlen. */
+export function worktreeGroups(worktrees: readonly WorktreeView[], words: GroupWords) {
+  const { open, merged } = worktreeSections(worktrees)
+  return [
+    { id: 'worktrees-open', heading: '', worktrees: open, aria: { 'aria-label': words.label } },
+    {
+      id: 'worktrees-merged',
+      heading: words.merged(merged.length),
+      worktrees: merged,
+      aria: { 'aria-labelledby': 'worktrees-merged' }
+    }
+  ].filter((group) => group.worktrees.length)
+}
+
+/**
+ * Was eine Taste an einem Eintrag tut: wandern (wie auf der Startseite), die Ansicht öffnen
+ * oder das Menü (Umschalt+F10, Kontextmenü-Taste); mit Umschalt sonst nichts.
+ */
+export function worktreeKeyAction(key: string, shift: boolean): 'move' | 'open' | 'menu' | undefined {
+  if (key === 'ContextMenu' || (key === 'F10' && shift)) return 'menu'
+  if (shift) return undefined
+  return key === 'Enter' ? 'open' : 'move'
+}

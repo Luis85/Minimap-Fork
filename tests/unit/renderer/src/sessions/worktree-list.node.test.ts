@@ -4,6 +4,8 @@ import {
   ownerParts,
   sessionPreview,
   sessionsIn,
+  worktreeGroups,
+  worktreeKeyAction,
   worktreeSections
 } from '@src/renderer/src/sessions/worktree-list'
 import type { WorktreeState, WorktreeView } from '@src/shared/git/worktrees'
@@ -142,5 +144,27 @@ describe('Terminals in der Ansicht eines Worktrees', () => {
     const opening = [{ id: 'neu', worktree: roots[0]! }, ...shells]
     expect(shellsIn(opening, roots[0]!, roots, 'win32').map((one) => one.id)).toEqual(['neu', 'a'])
     expect(shellsIn(opening, null, roots, 'win32').map((one) => one.id)).not.toContain('neu')
+  })
+})
+
+describe('Gruppen und Tasten im Reiter „Worktrees“ (technik/248)', () => {
+  const words = { label: 'Worktrees', merged: (count: number) => `Zusammengeführt (${count})` }
+
+  it('offene ohne Überschrift, Zusammengeführte mit Zahl darunter; leere Gruppen fehlen', () => {
+    const groups = worktreeGroups([view('a', 1, { kind: 'merged' }), view('b', 2)], words)
+    expect(groups.map(({ id, heading, worktrees }) => [id, heading, worktrees.map(({ path }) => path)])).toEqual([
+      ['worktrees-open', '', ['b']],
+      ['worktrees-merged', 'Zusammengeführt (1)', ['a']]
+    ])
+    expect(groups[0]!.aria).toEqual({ 'aria-label': 'Worktrees' })
+    expect(worktreeGroups([view('b', 2)], words).map(({ id }) => id)).toEqual(['worktrees-open'])
+  })
+
+  it('Enter öffnet, Umschalt+F10 und die Kontextmenü-Taste zeigen das Menü, mit Umschalt sonst nichts', () => {
+    expect(worktreeKeyAction('Enter', false)).toBe('open')
+    expect(worktreeKeyAction('ArrowDown', false)).toBe('move')
+    expect(worktreeKeyAction('F10', true)).toBe('menu')
+    expect(worktreeKeyAction('ContextMenu', false)).toBe('menu')
+    expect(worktreeKeyAction('Enter', true)).toBeUndefined()
   })
 })

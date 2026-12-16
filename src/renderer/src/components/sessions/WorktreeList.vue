@@ -17,7 +17,7 @@ import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
 import { toMenuItems, type MenuItem } from '../../menus/menu-items'
 import { ticketDone } from '../../../../shared/git/worktree-preselect'
-import { sessionsIn, worktreeSections } from '../../sessions/worktree-list'
+import { sessionsIn, worktreeGroups, worktreeKeyAction } from '../../sessions/worktree-list'
 import { useWorktreeOffers } from '../../composables/use-worktree-offers'
 import { heldLabels, heldOf, worktreeMenuState } from '../../sessions/worktree-offers'
 import { focusNextEntry } from '../../menus/roving-focus'
@@ -52,18 +52,7 @@ const list = useTemplateRef('list')
 const MAIN = '\0main'
 
 /** Offene Worktrees, darunter „Zusammengeführt (n)“; leere Gruppen fehlen. */
-const groups = computed(() => {
-  const { open, merged } = worktreeSections(store.worktrees)
-  return [
-    { id: 'worktrees-open', heading: '', worktrees: open, aria: { 'aria-label': t.value.sidebar.worktreeList.label } },
-    {
-      id: 'worktrees-merged',
-      heading: t.value.sidebar.worktreeList.merged(merged.length),
-      worktrees: merged,
-      aria: { 'aria-labelledby': 'worktrees-merged' }
-    }
-  ].filter(({ worktrees }) => worktrees.length)
-})
+const groups = computed(() => worktreeGroups(store.worktrees, t.value.sidebar.worktreeList))
 const visibleKeys = computed(() => [
   MAIN,
   ...groups.value.flatMap(({ worktrees }) => worktrees.map(({ path }) => path))
@@ -96,27 +85,16 @@ function open(key: string): void {
   emit('open-worktree', key === MAIN ? null : key)
 }
 
-/** Was eine Taste am Eintrag tut: wandern (wie auf der Startseite), öffnen oder das Menü. */
-function actionOf(event: KeyboardEvent): 'move' | 'open' | 'menu' | undefined {
-  if (event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey)) return 'menu'
-  if (event.shiftKey) return undefined
-  return event.key === 'Enter' ? 'open' : 'move'
-}
-
 /** ↑/↓, Pos1/Ende, Enter und das Menü, nur am Eintrag selbst, nicht an Knöpfen darin. */
 function onKeydown(event: KeyboardEvent): void {
   const item = event.target as HTMLElement
   if (!item.matches('[data-worktree-item]') || event.altKey || event.ctrlKey || event.metaKey) return
-  const action = actionOf(event)
-  if (action === 'move') return moveFrom(item, event)
+  const action = worktreeKeyAction(event.key, event.shiftKey)
+  if (action === 'move') return focusNextEntry(event, items(), item)
   if (!action) return
   event.preventDefault()
   if (action === 'open') open(keyOf(item))
   else menuFromKeyboard(item)
-}
-
-function moveFrom(item: HTMLElement, event: KeyboardEvent): void {
-  focusNextEntry(event, items(), item)
 }
 
 /** Das Menü am Eintrag; der Hauptordner hat keins (Q29). */
