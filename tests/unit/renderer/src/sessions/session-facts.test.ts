@@ -13,6 +13,7 @@ import {
   subagentCount,
   subagentTooltip,
   tileOrigin,
+  tileOriginLine,
   tileSummary,
   tileSurface
 } from '@src/renderer/src/sessions/session-facts'
@@ -249,5 +250,23 @@ describe('canOpen (technik/143)', () => {
     expect(canOpen(session({ location: 'terminal' }))).toBe(true)
     expect(canOpen(session({ location: 'nowhere' }))).toBe(true)
     expect(canOpen(session({ location: undefined }))).toBe(false)
+  })
+})
+
+describe('tileOriginLine (technik/248)', () => {
+  it('mit Symbol erklärt der Tooltip die Herkunft, ohne Symbol wiederholt er das Wort', () => {
+    const background = tileOriginLine({ location: 'background' }, false)
+    expect(background).toMatchObject({ icon: 'layers', text: 'Hintergrund' })
+    expect(background!.title).not.toBe('Hintergrund')
+    expect(tileOriginLine({ automatic: true }, false)).toEqual({
+      icon: undefined,
+      text: 'automatisch',
+      title: 'automatisch'
+    })
+  })
+
+  it('native Sessions und Kacheln ohne Herkunft zeigen keine', () => {
+    expect(tileOriginLine({ location: 'background', kind: 'native' }, false)).toBeUndefined()
+    expect(tileOriginLine({}, false)).toBeUndefined()
   })
 })
