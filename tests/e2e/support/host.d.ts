@@ -50,8 +50,6 @@ export interface InputLatency {
 export interface Host {
   /** Das Menü der App. */
   menu: {
-    /** Die Beschriftungen der obersten Ebene. */
-    labels(): Promise<string[]>
     /** Klickt den Eintrag unter `path`; liefert Kürzel und Haken. */
     click(
       path: string[],
@@ -134,7 +132,6 @@ export interface Host {
     closeAllExcept(title: string): Promise<void>
     /** Ob `window` das einzige Fenster ist und sich weiterverwenden lässt. */
     isOnlyAndUsable(window: WindowSelector): Promise<boolean>
-    webPreferences(): Promise<{ sandbox: boolean | undefined; contextIsolation: boolean; nodeIntegration: boolean }>
     /** Zählt, wie oft die App `window` nach vorn holt; den Stand liest `focusCalls`. */
     countFocus(window: WindowSelector): Promise<void>
     focusCalls(): Promise<number>

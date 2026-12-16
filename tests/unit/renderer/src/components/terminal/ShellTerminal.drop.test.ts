@@ -128,6 +128,16 @@ describe('ShellTerminal: Dateien und Ordner hineinziehen (terminal/61)', () => {
     target.remove()
   })
 
+  it('in der Kachel: ein Ordner aus dem Baum geht als absoluter Pfad, ohne Tastatur (technik/206)', async () => {
+    const { wrapper, target, terminal } = await mountWithTarget(false)
+    expect(dragOn('dragover', target, fromTree('docs', 'folder')).defaultPrevented).toBe(true)
+    dragOn('drop', target, fromTree('docs', 'folder'))
+    expect(terminal.pasted).toEqual(["'/home/ich/Minimap/docs' "])
+    expect(terminal.focused).toBe(false)
+    wrapper.unmount()
+    target.remove()
+  })
+
   it('eine beendete Shell nimmt nichts an', async () => {
     const { wrapper, api, target, terminal } = await mountWithTarget(true)
     api.emitFor('shell.exit', '1', {

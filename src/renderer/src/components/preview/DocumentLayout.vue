@@ -315,8 +315,6 @@ async function jump(entry?: OutlineEntry): Promise<void> {
 progress {
   flex: none;
   width: clamp(32px, 8cqw, 100px);
-  height: 5px;
-  accent-color: var(--accent);
 }
 .document-start {
   flex: none;
