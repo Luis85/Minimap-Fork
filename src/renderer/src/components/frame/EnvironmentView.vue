@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { computed, defineAsyncComponent, onMounted, ref, useTemplateRef, watch } from 'vue'
 import type { Environment } from '../../../../shared/environment'
 import { useMessages } from '../../composables/use-i18n'
-import { useDomEvent } from '../../composables/use-dom-event'
+import { useEnvironmentScope } from '../../composables/use-environment-scope'
 import { useEnvironmentFollowers } from '../../composables/use-environment-followers'
 import { useGoCommands } from '../../composables/use-go-commands'
 import { useNewTerminalKey } from '../../composables/use-new-terminal-key'
@@ -14,6 +14,7 @@ import { useTerminalSlots } from '../../composables/use-terminal-slots'
 import { useViewHistory } from '../../composables/use-view-history'
 import { useWorkspaceSidebarDrop } from '../../composables/use-workspace-sidebar-drop'
 import { useWorkspaceSwitcherKey } from '../../composables/use-workspace-switcher'
+import { useWorkspaceFocus } from '../../composables/use-workspace-focus'
 import { isFullscreen } from '../../frame/workspace-view'
 import { isSimplePage } from '../../frame/pages'
 import { activePaneElement } from '../../frame/pane-element'
@@ -92,19 +93,20 @@ const showLayout = computed(() => !!(mainView.arrangement || mainView.detail))
 /** Die Session des aktiven Feldes, im Session-Baum hervorgehoben. */
 const activeContextSessionId = computed(() => mainView.activeTerminal ?? mainView.activeReading)
 
-/** Das aktive Feld; mit `inside` sein Terminal oder seine Vorschau. */
-function activePane(inside = false): HTMLElement | undefined {
-  return content.value ? activePaneElement(mainView.activePane, inside, content.value) : undefined
-}
-
-/** Nach der Schublade: ins aktive Feld oder zurück ins Raster; `false`, wenn es kein Ziel gibt. */
-function focusWorkspace(): boolean {
-  const target = fullscreen.value ? (activePane(true) ?? (mainView.detail ? activePane() : undefined)) : undefined
-  target?.focus({ preventScroll: true })
-  // Eine Seite setzt den Fokus selbst auf ihre Überschrift (`MainPages.vue`).
-  if (!overviewHidden.value) overview.value?.restoreFocus()
-  return !fullscreen.value || !!target
-}
+const { focusWorkspace, focusActiveWorkspace, openArrangement, backToGrid } = useWorkspaceFocus({
+  paneElement: (inside) => (content.value ? activePaneElement(mainView.activePane, inside, content.value) : undefined),
+  fullscreen: () => fullscreen.value,
+  overviewHidden: () => overviewHidden.value,
+  overlaid: () => newSessionOpen.value || drawerVisible.value,
+  hasDetail: () => !!mainView.detail,
+  restoreOverview: () => overview.value?.restoreFocus(),
+  navigate: (type) => mainView.navigate({ type }),
+  closeDrawers: () => {
+    drawer.close()
+    drawer.closeRightDrawer()
+  },
+  openActive: () => workspace.openActive()
+})
 
 const sidebarDrawer = useSidebarDrawer(() => sidePanel.value ?? undefined, focusWorkspace)
 const { drawerVisible, sidebarClosed, sidebarStyle, dismissDrawer, toggleSidebar } = sidebarDrawer
@@ -125,32 +127,6 @@ const {
   drop: dropInWorkspace
 } = useWorkspaceSidebarDrop()
 
-/**
- * „Workspace öffnen“ (app-rahmen/43): die behaltene Anordnung, wie sie war; die
- * Tastatur geht an ihr zuletzt aktives Feld.
- */
-async function openArrangement(): Promise<void> {
-  if ((await workspace.openActive()).ok) await focusActiveWorkspace()
-}
-
-async function focusActiveWorkspace(): Promise<void> {
-  drawer.close()
-  drawer.closeRightDrawer()
-  await nextTick()
-  ;(activePane(true) ?? activePane())?.focus()
-}
-
-/**
- * Aus dem Vollbild zurück dorthin, wo es geöffnet wurde, etwa ins Board; von
- * einer Seite selbst zurück ins Raster. Der Fokus kommt zurück, wenn das Raster da ist.
- */
-async function backToGrid(): Promise<void> {
-  await mainView.navigate(fullscreen.value ? { type: 'park' } : { type: 'grid' })
-  await nextTick()
-  if (overviewHidden.value || newSessionOpen.value || drawerVisible.value) return
-  overview.value?.restoreFocus()
-}
-
 // Zurück und Vor in der Titelzeile (app-rahmen/30).
 useViewHistory()
 useWorkspaceSwitcherKey()
@@ -162,12 +138,12 @@ watch(newSessionOpen, (open) => {
   if (open && isSimplePage(mainView.page)) void mainView.navigate({ type: 'grid' })
 })
 
-// Bricht man ab oder lässt irgendwo sonst los, geht die Ansicht zurück ins
-// Vollbild. Das Ende meldet der Browser an der Quelle; verschwindet sie, kommt es
-// nicht an. Darum auch am Fenster, und zwar immer: Sonst bliebe das Ziehen hängen,
-// solange keine Randzonen da sind.
-useDomEvent('window', 'dragend', () => drag.fileDragEnded())
-useDomEvent('window', 'drop', () => drag.fileDragEnded())
+// Epic, Umschalter und ein hängendes Ziehen enden mit der Umgebung.
+useEnvironmentScope(() => props.environment.path, {
+  withoutEpic: () => navigation.withoutEpic(),
+  closeSwitcher: () => workspaceSwitcher.close(),
+  dragEnded: () => drag.fileDragEnded()
+})
 
 // Die Shells vom Neuladen kommen zurück (terminal/48); neue tragen den Vorsatz der Seite und warten nicht darauf.
 onMounted(() => void shells.restore())
@@ -183,15 +159,6 @@ useEnvironmentFollowers({
     sessions: () => overview.value?.tileSessions() ?? [],
     currentId: () => activeContextSessionId.value
   })
-})
-// Ein geöffnetes Epic wird nicht in eine andere Umgebung mitgenommen (workflow-board/49).
-watch(
-  () => props.environment.path,
-  () => navigation.withoutEpic()
-)
-onBeforeUnmount(() => {
-  navigation.withoutEpic()
-  workspaceSwitcher.close()
 })
 </script>
 
