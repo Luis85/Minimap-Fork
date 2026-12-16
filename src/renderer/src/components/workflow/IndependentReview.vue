@@ -11,10 +11,13 @@ const words = computed(() => t.value.workflow.review)
 </script>
 <template>
   <div v-if="store.state" class="independent-review">
-    <label>
-      <input type="checkbox" :checked="store.state.enabled" :disabled="store.busy" @change="store.toggle()" />
-      {{ words.independent.option }}
-    </label>
+    <details>
+      <summary>{{ words.reviewSettings }}</summary>
+      <label>
+        <input type="checkbox" :checked="store.state.enabled" :disabled="store.busy" @change="store.toggle()" />
+        {{ words.independent.option }}
+      </label>
+    </details>
     <p v-if="store.failed" role="alert">{{ words.independent.failed }}</p>
     <IndependentRecommendation :state="store.state" :ticket="ticket" />
   </div>
@@ -25,7 +28,13 @@ const words = computed(() => t.value.workflow.review)
   overflow-wrap: anywhere;
   line-height: 1.5;
 }
+summary {
+  cursor: pointer;
+  font-size: var(--text-m);
+  color: var(--accent);
+}
 label {
+  margin-top: 8px;
   display: flex;
   align-items: baseline;
   gap: 6px;

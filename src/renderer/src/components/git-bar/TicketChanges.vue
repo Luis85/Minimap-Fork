@@ -30,6 +30,18 @@ const choice = computed({ get: () => state.selected?.path ?? '', set: state.sele
       <bdi v-else-if="state.selected" :title="state.selected.path">{{ worktreeName(state.selected.path) }}</bdi>
       <span role="status">{{ state.label }}</span>
     </div>
+    <div
+      v-if="
+        !state.details &&
+        'reason' in state.summary &&
+        state.summary.reason !== 'loading' &&
+        state.summary.reason !== 'choose'
+      "
+      class="unavailable"
+    >
+      <span>{{ t.workflow.review.noRevision }}</span>
+      <slot name="unavailable" />
+    </div>
     <p v-if="notes?.originMissing" role="status">{{ t.workflow.reviewChat.missing }}</p>
     <WorktreeReview
       v-if="state.selected && state.details && hasFiles && state.review.ready"
@@ -50,6 +62,15 @@ const choice = computed({ get: () => state.selected?.path ?? '', set: state.sele
   </section>
 </template>
 <style scoped>
+.unavailable {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 18px var(--page-inline);
+  color: var(--muted);
+  font-size: var(--text-m);
+}
 .ticket-changes {
   display: flex;
   flex-direction: column;

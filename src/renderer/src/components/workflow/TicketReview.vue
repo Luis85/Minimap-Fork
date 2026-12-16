@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useGuideStore } from '../../stores/guide'
+import { useWorkflowStateStore } from '../../stores/workflow-state'
 import { useReviewChatStore } from '../../stores/review-chat'
 import { computed, nextTick, onMounted, ref, useTemplateRef, watch, shallowRef } from 'vue'
 import type { Ticket } from '../../../../shared/workflow/model'
@@ -20,7 +21,16 @@ import { useIndependentReviewStore } from '../../stores/independent-review'
 import ReviewTabs from './ReviewTabs.vue'
 import ReviewContextPanel from './ReviewContextPanel.vue'
 import ReviewFindings from './ReviewFindings.vue'
-const props = defineProps<{ ticket: Ticket; options?: ReviewOptions; selectStep?: (key: string) => Promise<boolean> }>()
+const props = defineProps<{
+  ticket: Ticket
+  options?: ReviewOptions
+  editingStep?: boolean
+  selectStep?: (key: string) => Promise<boolean>
+}>()
+const board = useWorkflowStateStore()
+const featureTitle = computed(
+  () => board.features.find((f) => f.id === props.ticket.feature)?.title ?? props.ticket.feature
+)
 const independent = useIndependentReviewStore()
 watch([() => props.ticket.path, () => props.ticket.hash], ([path], _, cleanup) => cleanup(independent.follow(path)), {
   immediate: true
@@ -170,6 +180,14 @@ function compareRevision() {
   comparing.value = true
   void nextTick(() => content.value?.querySelector<HTMLElement>('.repeat-comparison')?.focus())
 }
+async function inspectCriterion(index?: number) {
+  if (guide.active) guide.leave()
+  tab.value = 'overview'
+  await nextTick()
+  const target = index ?? model.value.open[0]?.index
+  if (target !== undefined) focusCriterion(target)
+  else heading.value?.focus()
+}
 function focusCriterion(index: number | undefined) {
   content.value?.querySelector<HTMLElement>('[data-criterion="' + index + '"]')?.focus()
 }
@@ -177,7 +195,7 @@ function focusCriterion(index: number | undefined) {
 <template>
   <section ref="reviewRoot" class="page review-page">
     <header>
-      <div class="crumbs">{{ ticket.feature }} / {{ words.title }}</div>
+      <div class="crumbs">{{ featureTitle }} / {{ words.title }}</div>
       <h1 class="page-title" tabindex="-1" ref="heading"><span>#{{ ticket.number }}</span> {{ ticket.title }}</h1>
       <div class="review-meta">
         <span>{{ words.count(counts.verified, counts.reported, counts.attention) }}</span>
@@ -206,7 +224,14 @@ function focusCriterion(index: number | undefined) {
     </ReviewTabs>
     <QuickUndo />
     <p v-if="unavailable" class="notice" role="status">{{ t.workflow.reviewChat.missing }}</p>
-    <GuidedReview v-if="guide.active" :guide="guide" :context="context" :repeats="repeats" @details="detail">
+    <GuidedReview
+      @inspect="inspectCriterion"
+      v-if="guide.active"
+      :guide="guide"
+      :context="context"
+      :repeats="repeats"
+      @details="detail"
+    >
       <template #point="{ point }"><slot name="point" v-bind="context" :point="point" :guide="guide" /></template>
       <template #actions><slot name="actions" v-bind="context" /></template>
     </GuidedReview>
@@ -258,13 +283,18 @@ function focusCriterion(index: number | undefined) {
           {{ t.workflow.extraChanges.back }}
         </button>
         <TicketChanges :ticket="ticket" :changes="changes" :notes="notes" v-bind="selectedFile"
-          ><template #line="data"><slot name="line" v-bind="data" :notes="notes" /></template
-        ></TicketChanges>
+          ><template #line="data"><slot name="line" v-bind="data" :notes="notes" /></template>
+          <template #unavailable>
+            <button type="button" class="button quiet inspect-criteria" @click="inspectCriterion()">
+              {{ words.showCriteria }}
+            </button>
+          </template>
+        </TicketChanges>
       </div>
       <div v-else class="body">
         <div class="review-content"><slot :name="tab" v-bind="context" /></div>
       </div>
-      <slot name="actions" v-bind="context" />
+      <slot v-if="!(tab === 'runbook' && editingStep)" name="actions" v-bind="context" />
     </template>
   </section>
 </template>

@@ -12,7 +12,7 @@ import GuidePoint from './GuidePoint.vue'
 import GuideVerdict from './GuideVerdict.vue'
 
 const props = defineProps<{ guide: GuidedReview; context: ReviewContext; repeats: RepeatChecks }>()
-defineEmits<{ details: [] }>()
+defineEmits<{ details: []; inspect: [index?: number] }>()
 const t = useMessages()
 const words = computed(() => t.value.workflow.guide)
 const point = computed(() => props.guide.current)
@@ -62,7 +62,9 @@ function key(event: KeyboardEvent) {
   >
     <section class="guide-sheet" :class="{ expanded: guide.diff }">
       <GuideNavigation :guide="guide" :changes="changes" @toggle="toggle" />
-      <h2 ref="heading" tabindex="-1">{{ point?.title ?? words.decisionTitle }}</h2>
+      <h2 ref="heading" tabindex="-1" :class="{ 'visually-hidden': !point }">
+        {{ point?.title ?? words.decisionTitle }}
+      </h2>
       <slot v-if="point" name="point" :point="point" />
       <template v-if="guide.diff">
         <p v-if="point">{{ point.expected }}</p>
@@ -82,8 +84,9 @@ function key(event: KeyboardEvent) {
         :guide="guide"
         :repeats="repeats"
         @details="$emit('details')"
+        @inspect="$emit('inspect')"
       />
-      <GuideSummary v-else :guide="guide" :decision="context.decision"
+      <GuideSummary v-else @inspect="$emit('inspect', $event)" :guide="guide" :decision="context.decision"
         ><BugLinks :ticket="context.ticket"
       /></GuideSummary>
       <GuideVerdict v-if="point" :guide="guide" :point="point" />

@@ -18,6 +18,7 @@ const groups = computed(() => noteGroups(props.model.notes))
       :title="t.workflow.review.notes"
       :add="words.add"
       action="add-note"
+      :disabled="!!model.editor"
       @create="model.open({ kind: 'ticket' })"
       ><slot
     /></ReviewTabHeader>

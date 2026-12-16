@@ -38,8 +38,8 @@ const targets = computed<Partial<Record<Group['reason'], keyof typeof visits | u
       question: questionTarget.value,
       correction: recheck.latest ? 'showCorrection' : model.value.verdict ? 'showVerdict' : undefined,
       stale: changes.details ? 'showState' : undefined,
-      open: 'showCriteria',
-      missing: 'showCriteria'
+      open: 'showOpen',
+      missing: 'showMissing'
     }) as const
 )
 function target(group: Group) {
@@ -56,7 +56,8 @@ const visits = {
   showRecheck: () => emit('correction'),
   showCorrection: () => emit('correction'),
   showState: () => emit('revision'),
-  showCriteria: inspect,
+  showOpen: inspect,
+  showMissing: inspect,
   inspect,
   inspectTicket: () => nav.openTicket(props.ticket.path)
 }
@@ -69,7 +70,10 @@ function visit(group: Group) {
 </script>
 <template>
   <section v-if="model.groups.length">
-    <h2 class="section-head">{{ words.findings }}</h2>
+    <h2 class="section-head">
+      {{ words.findings }}
+      <small v-if="model.open.length && model.groups.length > 1"> · {{ words.affected(model.open.length) }}</small>
+    </h2>
     <div class="finding" v-for="(group, i) in model.groups" :key="group.reason">
       <span>{{ words.reason[group.reason] }} <small v-if="group.rows.length">· {{ group.rows.length }}</small></span>
       <button
@@ -85,6 +89,8 @@ function visit(group: Group) {
 </template>
 <style scoped>
 small {
+  font-size: var(--text-s);
+  font-weight: 400;
   color: var(--muted);
 }
 .finding {

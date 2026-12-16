@@ -38,7 +38,7 @@ export const review = {
   files: 'Dateiprüfung',
   last: 'Zuletzt gelesene Datei öffnen',
   fileProgress: (n: number, total: number) => n + ' von ' + total + ' akzeptiert',
-  inspect: 'Belege prüfen',
+  inspect: 'Beleg ansehen',
   inspectChanges: 'Änderungen prüfen',
   inspectTicket: 'Ticket öffnen',
   showVerdict: 'Review ansehen',
@@ -59,6 +59,11 @@ export const review = {
     done: 'Von dir bestätigt',
     retained: 'Unverändert nachgewiesen'
   },
+  reviewSettings: 'Review-Einstellungen',
+  noRevision: 'Ohne Codevergleich lässt sich der Stand der Belege nicht bestätigen.',
+  showOpen: 'Offene Kriterien ansehen',
+  showMissing: 'Fehlende Belege ansehen',
+  affected: (n: number) => (n === 1 ? '1 Kriterium betroffen' : n + ' Kriterien betroffen'),
   showCriteria: 'Kriterien ansehen',
   showState: 'Stand vergleichen',
   visual: {

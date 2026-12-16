@@ -149,7 +149,7 @@ defineExpose({ focusList })
   inset: 12px auto 12px 0;
   width: 3px;
   background: var(--accent);
-  border-radius: 3px;
+  border-radius: var(--radius-round);
 }
 .number {
   font-family: var(--mono);

@@ -8,6 +8,7 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { projectName } from '../../fixtures/fixtures.mjs'
 import { Key, expect, find, findAll, innerText, keys, test, waitUntil, e2eRoot } from '../../support/harness.mjs'
+import { statusArgs } from './ausgangslage.mjs'
 import { withSeriesProof } from '../../support/series-proof.mjs'
 import { project, showFeatures, lockTicket } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
@@ -82,7 +83,7 @@ nordlicht(({ openProject }) => {
         JSON.stringify([
           ...answers(true),
           {
-            args: ['--no-optional-locks', 'status', '--porcelain=v2', '--branch', '-z'],
+            args: statusArgs,
             cwd: gitPath(worktree),
             stdout: '# branch.oid ' + 'b'.repeat(40) + '\0# branch.head ' + branch + '\0'
           },
@@ -126,7 +127,7 @@ nordlicht(({ openProject }) => {
         JSON.stringify([
           ...answers(true),
           {
-            args: ['--no-optional-locks', 'status', '--porcelain=v2', '--branch', '-z'],
+            args: statusArgs,
             cwd: gitPath(worktree),
             stdout: '# branch.oid ' + 'b'.repeat(40) + '\0# branch.head ' + branch + '\0'
           },

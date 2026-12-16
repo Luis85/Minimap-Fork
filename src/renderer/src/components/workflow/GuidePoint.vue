@@ -12,7 +12,7 @@ import ReviewWaiting from './ReviewWaiting.vue'
 import ReviewNoteEditor from './ReviewNoteEditor.vue'
 
 const props = defineProps<{ point: GuidePoint; context: ReviewContext; guide: GuidedReview; repeats: RepeatChecks }>()
-defineEmits<{ details: [] }>()
+defineEmits<{ details: []; inspect: [] }>()
 const t = useMessages()
 const chats = useReviewChatStore()
 const words = computed(() => t.value.workflow.guide)
@@ -75,6 +75,9 @@ const observed = computed(() =>
       @click="context.extras.choose(point.extra, 'accept')"
     >
       {{ t.workflow.extraChanges.allow }}
+    </button>
+    <button v-else-if="point.id === 'stand'" class="button quiet" type="button" @click="$emit('inspect')">
+      {{ t.workflow.review.showCriteria }}
     </button>
     <button v-else-if="!point.row" class="button quiet" type="button" @click="$emit('details')">
       {{ words.details }}

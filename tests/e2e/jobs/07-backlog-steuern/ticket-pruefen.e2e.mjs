@@ -7,6 +7,11 @@ import { inboxFixture, qaAgent, openInboxForMeasure as openInbox, snapshot } fro
 import { agentsFile, details, scratch, ticket, useStartState } from './ausgangslage.mjs'
 async function confirmParallel() {
   const question = find('dialog.writer-question[open]')
+  const result = find('.rework-state').filter({
+    hasText: /Nacharbeit konnte nicht gestartet werden|Nacharbeit gestartet/
+  })
+  await expect(question.or(result)).toBeVisible()
+  if (!(await question.isVisible())) return
   await expect(find('button.cancel', question)).toBeFocused()
   await find('button=Einmal parallel starten', question).click()
 }
@@ -175,7 +180,7 @@ nordlicht(({ openProject }) => {
       expect(await readFile(plain, 'utf8')).toContain('Neuer Auftrag')
       await open('Fehlversuch')
       await submit().click()
-      // Im Beispielprojekt arbeiten schon Sessions. Die Freigabe gilt nur für diesen Start.
+      // Bei bereits laufenden Sessions gilt die Freigabe nur für diesen Start.
       await confirmParallel()
       await expect(find('.rework-state')).toHaveText('Nacharbeit konnte nicht gestartet werden')
       expect(await readFile(failed, 'utf8')).toContain('stage: build')

@@ -39,7 +39,7 @@ export const review: Messages['workflow']['review'] = {
   files: 'File review',
   last: 'Open last viewed file',
   fileProgress: (n, total) => n + ' of ' + total + ' accepted',
-  inspect: 'Review evidence',
+  inspect: 'View evidence',
   inspectChanges: 'Review changes',
   inspectTicket: 'Open ticket',
   showVerdict: 'View review',
@@ -60,6 +60,11 @@ export const review: Messages['workflow']['review'] = {
     done: 'Confirmed by you',
     retained: 'Still verified'
   },
+  reviewSettings: 'Review settings',
+  noRevision: 'Without a code comparison, the evidence cannot be verified against this revision.',
+  showOpen: 'View open criteria',
+  showMissing: 'View missing evidence',
+  affected: (n) => (n === 1 ? '1 criterion affected' : n + ' criteria affected'),
   showCriteria: 'View criteria',
   showState: 'Compare revisions',
   visual: {

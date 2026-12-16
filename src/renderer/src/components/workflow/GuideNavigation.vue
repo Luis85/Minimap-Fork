@@ -60,7 +60,7 @@ const status = computed(() => {
       </button>
     </nav>
   </div>
-  <div class="meter" aria-hidden="true">
+  <div v-if="total > 1" class="meter" aria-hidden="true">
     <span v-for="item in guide.points" :key="item.id" :class="[guide.mark(item), { here: item.id === point?.id }]" />
   </div>
 </template>
