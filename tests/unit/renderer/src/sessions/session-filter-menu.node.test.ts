@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { messagesFor } from '@src/shared/i18n'
 import type { Session } from '@src/shared/session'
 import {
@@ -7,6 +7,7 @@ import {
   filterMenu,
   fittedCount,
   identityFiltered,
+  menuSections,
   shownGroups
 } from '@src/renderer/src/sessions/session-filter-menu'
 import { matchesSession } from '@src/renderer/src/sessions/session-identity'
@@ -138,5 +139,30 @@ describe('Zahlen im Menü wie der Baum nach der Wahl (app-rahmen/72)', () => {
     expect(shownWithEnded).toHaveLength(ended.count)
     // „Alle“ einer Gruppe zählt, was der Baum ohne diese Gruppe zeigt: hier alle drei.
     expect(menu.groups.find(({ key }) => key === 'kind')!.entries[0]!.count).toBe(3)
+  })
+})
+
+describe('Einträge des Menüs mit Wort und Klick (technik/248)', () => {
+  it('Status mit Häkchen, die Gruppen mit einer Wahl und zuletzt „Anzeige“ ohne Zahl; ein Klick ruft die passende Aktion', () => {
+    const actions = { toggleStatus: vi.fn(), choose: vi.fn(), setGrouping: vi.fn() }
+    const sections = menuSections(filterMenu(nine, { status: ['free'] }), words, 'flat', actions)
+    expect(sections.map(({ key }) => key)).toEqual(['status', 'provider', 'kind', 'account', 'display'])
+    const [status, provider, , , display] = sections
+    expect(status!.items.find(({ key }) => key === 'free')).toMatchObject({
+      role: 'menuitemcheckbox',
+      word: words.status.session.free,
+      checked: true,
+      count: 2
+    })
+    expect(display!.items.map(({ word, checked, count }) => ({ word, checked, count }))).toEqual([
+      { word: words.sessionFilters.grouped, checked: false, count: undefined },
+      { word: words.sessionFilters.flat, checked: true, count: undefined }
+    ])
+    status!.items[0]!.pick()
+    expect(actions.toggleStatus).toHaveBeenCalledWith('needs-you')
+    provider!.items.find(({ key }) => key === 'codex')!.pick()
+    expect(actions.choose).toHaveBeenCalledWith('provider', 'codex')
+    display!.items[0]!.pick()
+    expect(actions.setGrouping).toHaveBeenCalledWith('grouped')
   })
 })
