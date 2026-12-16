@@ -5,7 +5,7 @@
 // tests/unit/main/autopilot/, tests/unit/shared/autopilot/ und tests/unit/renderer/src/autopilot/.
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { byRole, expect, page, test } from '../../support/harness.mjs'
+import { byRole, expect, inPage, page, test } from '../../support/harness.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import {
   autopilotOn,
@@ -91,7 +91,14 @@ nordlicht(({ openProject, startPage }) => {
       await test.step('Autopilot für Nordlicht an, Umgebung Nordlicht öffnen', async () => {
         await autopilotOn()
         await openProject()
-        await expect(tile()).toContainText(/Worktree\s*alpha-02/)
+        await expect(tile())
+          .toContainText(/Worktree\s*alpha-02/)
+          .catch(async (error) => {
+            // Diagnose für den Fall, der nur in der Linux-CI scheitert: Warum hält der Wächter #02 nicht für abholbar?
+            const state = await inPage(() => window.minimap.autopilot.state()).catch((failed) => String(failed))
+            console.log('Autopilot-Stand beim Fehlschlag:', JSON.stringify(state))
+            throw error
+          })
       })
 
       await test.step('Die Kopie im Worktree trägt Spalte und Session', async () => {
