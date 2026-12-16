@@ -456,6 +456,15 @@ describe('Ordner verschieden geschrieben (folderKey)', () => {
     await settled()
     expect(w.autopilot.stateOf(absolutePath('/REPO')).known).toBe(true)
   })
+
+  it('unterscheidet unter Linux die Schreibweise (technik/233)', async () => {
+    const w = world(undefined, 'posix')
+    w.open()
+    w.dialog(true)
+    await settled()
+    expect(w.autopilot.stateOf(absolutePath('/REPO')).known).toBe(false)
+    expect(w.autopilot.stateOf(absolutePath('/repo')).known).toBe(true)
+  })
 })
 
 describe('Ohne Fenster der Umgebung', () => {
