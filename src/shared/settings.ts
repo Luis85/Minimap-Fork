@@ -16,7 +16,7 @@
 import * as v from 'valibot'
 import { agentProviderIdSchema, DEFAULT_PROVIDER_ID } from './agent-provider'
 import { historyPolicy } from './markdown-history'
-import { STORED_RIBBON_AREAS, isRibbonArea, type RibbonArea } from './ribbon-areas'
+import { RIBBON_AREAS, STORED_RIBBON_AREAS, type RibbonArea } from './ribbon-areas'
 import { GIT_BAR_MAX_WIDTH, GIT_BAR_MIN_WIDTH, SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH } from './sidebar-width'
 import { isRecord } from './util/as-object'
 import { providerTarget } from './sessions/provider-offer'
@@ -37,12 +37,8 @@ export type SessionTreeGrouping = (typeof SESSION_TREE_GROUPINGS)[number]
 const listOf = <S extends v.GenericSchema>(entry: S) => v.pipe(v.array(entry), v.maxLength(MAX_ENTRIES))
 const perFolder = <S extends v.GenericSchema>(entry: S) => v.pipe(v.record(folder, entry), v.maxEntries(MAX_ENTRIES))
 
-/** Ein gemerktes `sessions` aus der Zeit vor dem Workspace mit Session-Baum fällt weg. */
-const ribbonAreaList = v.pipe(
-  v.array(v.picklist(STORED_RIBBON_AREAS)),
-  v.maxLength(STORED_RIBBON_AREAS.length),
-  v.transform((areas): RibbonArea[] => areas.filter(isRibbonArea))
-)
+/** Ein gemerktes `sessions` aus der Zeit vor dem Workspace mit Session-Baum fällt beim Lesen weg (`salvage`). */
+const ribbonAreaList = v.pipe(v.array(v.picklist(RIBBON_AREAS)), v.maxLength(RIBBON_AREAS.length))
 
 const sidebarWidth = v.optional(
   v.nullable(v.pipe(v.number(), v.integer(), v.minValue(SIDEBAR_MIN_WIDTH), v.maxValue(SIDEBAR_MAX_WIDTH))),
