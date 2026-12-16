@@ -3594,6 +3594,63 @@ h2 {
 #center #work .conversation .talkInput button[aria-label]{background:var(--composer-control);border:1px solid var(--composer-edge)}
 #center #work .conversation .talkInput button:hover{background:var(--hover)}
 #work .conversation .talkSummary{display:flex;flex-direction:column;min-width:0;gap:20px}
+#work .researchNotice:empty{display:none}
+#work .researchNotice:not(:empty){display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:var(--text-m);flex-wrap:wrap}
+#work .researchNotice .spacer{min-width:120px}
+#work .researchNotice small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:38ch}
+#work .researchNotice .avatar{width:26px;height:26px}
+#work .researchNav b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:40%;min-width:0}
+#work .researchLayout{grid-template-columns:minmax(0,1.15fr) minmax(340px,1fr)}
+#work .researchLayout .talkArea{padding:18px clamp(14px,2.4vw,36px)}
+#work .researchLayout .talkSummary{gap:14px}
+#work .researchLayout .talkSummary>*{flex:none}
+#work .researchLayout summary,#work .briefReview summary{font-weight:550;cursor:pointer;font-size:var(--text-m)}
+#work .researchLayout .talkFoot{margin-top:auto;z-index:2}
+#work .flowPaper .talkFoot button{width:100%}
+#work .flowControls{display:grid;gap:8px}
+#work .flowControls label{overflow-wrap:anywhere}
+#work .researchLayout .talkInput button{white-space:normal}
+#work .flowControls label{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);align-items:center}
+#work .guidedSteps{display:grid;gap:4px;overflow-wrap:anywhere}
+#work .guidedSteps b{font-weight:550;line-height:1.45}
+#work .walkTrack{display:flex;gap:5px}
+#work .walkTrack button{padding:10px 0;flex:1;background:none;border:0;cursor:pointer}
+#work .walkTrack button:before{display:block;content:'';height:3px;background:var(--line-strong);border-radius:3px}
+#work .walkTrack button.passed:before,#work .walkTrack button:hover:before{background:var(--accent)}
+#work .briefIntro ol{padding-left:22px;line-height:1.65}
+#work .briefIntro label{margin-bottom:10px}
+#work .researchLayout .flowPaper .stepBody textarea{min-height:40px}
+#work .researchLayout .flowPaper .flowPath{margin:0}
+#work .flowControls label,#work .flowControls select{min-width:0;width:100%}
+#work .flowPath{list-style:none;padding:0;margin:0}
+#work .flowPath li{display:flex;gap:10px;align-items:flex-start;position:relative;padding-bottom:14px}
+#work .flowPath li:last-child{padding-bottom:0}
+#work .flowPath li:not(:last-child):before{content:'';position:absolute;top:24px;bottom:0;left:11px;width:1px;background:var(--line-strong)}
+#work .stepNumber{display:grid;place-items:center;flex:none;width:24px;height:24px;background:var(--surface);border:1px solid var(--line-strong);border-radius:50%;font-size:var(--text-s);font-variant-numeric:tabular-nums}
+#work .flowPath li:last-child .stepNumber{color:var(--accent);border-color:var(--accent)}
+#work .stepBody{flex:1;min-width:0}
+#work .stepBody textarea{min-height:44px;display:block;width:100%;margin-top:4px;line-height:1.4;padding:7px 9px;font-size:var(--text-m);resize:vertical;field-sizing:content}
+#work .stepButtons{display:flex;flex-direction:column}
+#work .stepButtons button{min-height:26px;width:26px;padding:0}
+#work .evidence{margin:18px 0 18px 36px}
+#work .evidence label{display:flex;flex-direction:row;align-items:flex-start;gap:10px;padding:12px 0;border-bottom:1px solid var(--line);color:var(--text);line-height:1.5;overflow-wrap:anywhere;cursor:pointer}
+#work .evidence label b{display:block;font-weight:550;color:var(--muted);font-size:var(--text-s)}
+#work .evidence input{width:15px;height:15px;flex:none;margin-top:3px}
+#work .researchDiff{font-size:var(--text-m);color:var(--amber);line-height:1.45}
+#work #dialog .briefReview textarea{margin:12px 0;width:100%}
+#work #dialog .briefReview ol{padding-left:22px;line-height:1.65;overflow-wrap:anywhere}
+#work #dialog .briefIntro{overflow-wrap:anywhere;line-height:1.55}
+#center #work #flowMessage,#center #work #flowMessage:is(:focus,:hover,:active,:focus-visible){display:block;font:inherit;line-height:1.5;resize:none;background:transparent;outline:0;box-shadow:none;border:0;transition:none;padding:4px;width:100%;color:var(--text)}
+@container(max-width:680px){
+ #work .researchNav{flex-wrap:wrap;height:auto}
+ #work .researchNav b,#work .researchNav small{display:none}
+ #work .researchNotice small{max-width:23ch}
+ #work .researchLayout{display:block;overflow:auto}
+ #work .researchLayout .talkArea{height:60vh;min-height:360px}
+ #work .researchLayout .talkSummary{overflow:visible}
+ #work .evidence{margin-left:0}
+ #work .flowControls label{grid-template-columns:1fr}
+}
 #work .draftHead{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
 #work .draftPaper{flex:1}
 #work .draftPart{display:grid;gap:6px;margin:21px 0;min-width:0}
@@ -3861,7 +3918,13 @@ function orderSnapshot(t){
     note={intake:'Das gewünschte Ergebnis ist noch offen.',ready:t.stage==='ready'?queueNote(t):'',running:'Die Bearbeitung läuft.',needs:'Antwort im Chat erforderlich.'}[t.stage]
     if(t.brief)file('Vereinbartes Ziel','Zwischenstand',t.subject+'\n\n'+t.brief)
     if(t.stage==='finished')file(t.exampleResult?'Arbeitsergebnis':'Gesprächsprotokoll','Ergebnis der Simulation',t.report)
-    if(t.stage==='running'&&!localDrafts.get(t.id)?.active)actions=deskButton('askJob','Rückfrage simulieren','quiet')+deskButton('finishJob','Abschluss simulieren','quiet')
+    if(t.researchRef){
+      steps=['Interviewstand übernehmen','Prüffrage und Gegenprobe abgleichen','Ersten User Flow vorschlagen']
+      at=t.stage==='finished'?3:t.stage==='running'?1:0
+      if(t.stage==='running')note='Research läuft im Studio.'
+      actions=deskButton('studioResearch',t.stage==='finished'?'Flow im Studio prüfen':'Zur Research im Studio')
+    }
+    else if(t.stage==='running'&&!localDrafts.get(t.id)?.active)actions=deskButton('askJob','Rückfrage simulieren','quiet')+deskButton('finishJob','Abschluss simulieren','quiet')
   }else if(j.id==='scan'){
     brief='Prüfen, ob Scanner S4 denselben Artikel zweimal an den Wareneingang meldet.'
     steps=['Testereignisse einlesen','Scan-IDs vergleichen','Bestandsänderung prüfen','Prüfbericht erstellen']
@@ -4008,7 +4071,7 @@ function scheduleNext(person){
     q.draining=false
     q.paused=false
   }
-  if(!(alwaysOn(person)||q.draining)||q.paused||!q.ready.length)return
+  if(!(alwaysOn(person)||q.draining||q.ready[0]?.researchRef)||q.paused||!q.ready.length)return
   if(active){
     // Die beiden Beispielaufträge belegen ebenfalls einen Platz.
     if(!active.order&&!q.exampleTimer){
@@ -4030,7 +4093,7 @@ function scheduleNext(person){
 }
 function startQueued(person){
   const q=backlogOf(person)
-  if(!(alwaysOn(person)||q.draining)||q.paused||runningOrder(person)||!q.ready.length)return
+  if(!(alwaysOn(person)||q.draining||q.ready[0]?.researchRef)||q.paused||runningOrder(person)||!q.ready.length)return
   clearTimeout(q.start)
   const next=q.ready.shift()
   if(!q.ready.length)q.manual=false
@@ -4040,11 +4103,12 @@ function startQueued(person){
     scheduleNext(person)
   }else{
     next.stage='running'
+    if(next.researchRef)workspace.updateResearch(next.researchRef,false)
     next.timer=setTimeout(function finish(){
       if(next.stage!=='running')return
       if(localDrafts.get(next.id)?.active){next.timer=setTimeout(finish,1000);return}
       finishOrder(next,false)
-    },20000)
+    },next.researchRef?8500:20000)
   }
   refreshBacklog(person)
 }
@@ -4056,9 +4120,13 @@ function finishOrder(t,ask){
     t.outcome='Erledigt'
     t.report=t.exampleResult||[t.subject,t.text,...t.replies.map((r,i)=>'Du · '+r+'\n'+(t.responses[i]||''))].join('\n\n')
   }
-  const msg=ask?'Welche Einschränkung soll ich bei der Umsetzung besonders beachten?':'Simulation abgeschlossen. Das Ergebnis ist in den Auftragsdetails verfügbar.'
+  const msg=t.researchRef?'Mein Vorschlag ist bereit. Öffne den User Flow im Studio, um die Schritte zu prüfen.':ask?'Welche Einschränkung soll ich bei der Umsetzung besonders beachten?':'Simulation abgeschlossen. Das Ergebnis ist in den Auftragsdetails verfügbar.'
   if(t.replies.length)t.responses[t.replies.length-1]=(t.responses.at(-1)||'')+'\n\n'+msg
   else t.text+='\n\n'+msg
+  if(t.researchRef&&!ask){
+    workspace.updateResearch(t.researchRef,true)
+    t.unread=true
+  }
   scheduleNext(t.person)
   if(shell.active==='profile'&&profileView.thread===t.id){
     const log=$global('#agentDesk .profileLog')
@@ -5449,6 +5517,15 @@ function openDesk(route='agents') {
   if (location.hash!=='#'+target) history.replaceState(null,'','#'+target)
 }
 function actInDesk(op) {
+  if(op==='studioResearch'){
+    const o=currentThread().researchRef,l=workspace.data.lab
+    const index=l.talks.findIndex(t=>t.outputs.includes(o))
+    if(index<0)return
+    l.selectedTalk=index
+    l.talks[index].result=l.talks[index].outputs.indexOf(o)
+    l.screen='result'
+    return studioTarget('ideas')
+  }
   if(op.startsWith('proposal-'))return handleProposal(op)
   if(op==='queue'){
     backlogPerson=profileView.person
@@ -5755,7 +5832,7 @@ function updateSide() {
   const isBacklog = frameState.area === 'backlog'
   const interviews = data.talks
     .flatMap((t, i) =>
-      t.feature
+      t.feature&&!t.outputs.at(-1)?.pending&&!t.outputs.at(-1)?.unseen&&!t.unsent.trim()
         ? []
         : [
             linkRow(
@@ -5773,7 +5850,7 @@ function updateSide() {
       linkRow(
         'round:' + i,
         'studio',
-        '#' + (i + 1) + ' · ' + r.idea,
+        '#' + (i + 1) + ' · ' + (r.submitted?.values.title||r.idea),
         shell.active === 'ideas' && data.screen === 'play' && i === data.current
       )
     )
@@ -8536,6 +8613,13 @@ const workspace = ((root) => {
     source: 'Wareneingang · Fiktives Beispiel',
     labels: ['Artikel scannen', 'Bestätigen']
   })
+  scenarios.push({
+    title:'Eigene Schrittfolge',idea:'Einen eigenen Ablauf erproben',
+    question:'Welche Handlung führt am schnellsten zum gewünschten Ergebnis?',
+    risk:'An welcher Stelle könnte die Person abbrechen oder sich irren?',
+    task:'Spiele die Schritte durch und prüfe, ob das Ergebnis zur Idee passt.',
+    choices:['Direkter Übergang','Mit Bestätigung'],labels:['Weiter','Zurück'],source:'Freie Schrittfolge · Simulation'
+  })
   function labState() {
     return {
       text: '',
@@ -8585,6 +8669,7 @@ const workspace = ((root) => {
       [/mit bestätigung|erst bestätigen/i, /ohne bestätigung|sofort|direkt einfügen/i],
       [/nur ton/i, /sichtbar|status|doppelt|bestandsänderung/i]
     ]
+    rules.push([/direkt|ohne bestätigung/i,/mit bestätigung|nachfragen/i])
     const mode = rules[r.k].findIndex((pattern) => pattern.test(text))
     if (mode >= 0) {
       l.choice = mode
@@ -8661,6 +8746,9 @@ const workspace = ((root) => {
       Array.isArray(o.checks) &&
       o.checks.length === o.items.length &&
       o.checks.every((v) => typeof v === 'boolean') &&
+      (o.review===undefined||Array.isArray(o.review)&&o.review.every(row=>strings(row)&&row.length===2))&&
+      (o.message===undefined||typeof o.message==='string')&&
+      (o.mode===undefined||Number.isInteger(o.mode)&&!!scenarios[o.kind].choices[o.mode])&&
       typeof o.notes === 'string'
     )
   }
@@ -8786,7 +8874,7 @@ const workspace = ((root) => {
     const l = S.lab
     const links = l.talks
       .map((t, i) => ({ t, i }))
-      .filter(({ t }) => !t.feature)
+      .filter(({ t }) => !t.feature||t.outputs.at(-1)?.pending||t.outputs.at(-1)?.unseen||t.unsent.trim())
       .reverse()
       .map(
         ({ t, i }) =>
@@ -8795,10 +8883,8 @@ const workspace = ((root) => {
           '"><span>' +
           esc(t.values.title || t.values.idea) +
           '</span><small>' +
-          esc(t.speaker) +
-          ' · ' +
-          t.turns.length +
-          (t.turns.length === 1 ? ' Antwort' : ' Antworten') +
+          esc(t.speaker) + ' · ' +
+          (t.outputs.at(-1)?.pending?'Research offen':t.outputs.at(-1)?.unseen?'Flow vorgeschlagen':t.turns.length+(t.turns.length===1?' Antwort':' Antworten')) +
           '</small></button>'
       )
       .join('')
@@ -9443,8 +9529,8 @@ const workspace = ((root) => {
       }).join('')}
       <div id="signalPlace">${signalNote(t)}</div>
       ${sectionPicker(missing)}${archived(t)}</div>
-      <div class="talkFoot stack">${!initiativeOf(t) ? button('checkDraft',t.speaker+' um Einschätzung bitten','','quiet',!!t.deep || !!t.signal || !!t.suggestion || !!t.queued) : ''}${button('reviewResearch','Feature Research starten','','',!t.values.idea?.trim() || !!t.unsent.trim())}
-      ${t.outputs.length ? button('studyResult','Zur letzten Research') : ''}</div></aside>`
+      <div class="talkFoot stack">${!initiativeOf(t) ? button('checkDraft',t.speaker+' um Einschätzung bitten','','quiet',!!t.deep || !!t.signal || !!t.suggestion || !!t.queued) : ''}${button('reviewResearch',t.outputs.at(-1)?.pending?'Research läuft':t.outputs.length?'Neue Research-Runde':'Feature Research starten','','',!!t.outputs.at(-1)?.pending||!t.values.idea?.trim() || !!t.unsent.trim())}
+      </div></aside>`
   }
   function talkView() {
     const t = currentTalk()
@@ -9458,6 +9544,7 @@ const workspace = ((root) => {
     ).join('') + '</div>' : ''
     return talkNav(t) + `<main class="conversation">
       <section class="talkArea"><div id="transcriptLog" class="dialogScroll">${transcript}${reply(t.asked)}${options}</div>
+      <div id="researchNotice" class="researchNotice" role="status">${researchNotice(t)}</div>
       <form id="interviewForm" class="talkInput"><textarea id="talkText" rows="3" maxlength="4000" aria-label="Antwort an den Actor" placeholder="${choices.length ? 'Richtungen kombinieren oder selbst antworten …' : 'Deine Antwort …'}">${esc(t.unsent)}</textarea>
       <div class="row wrap">${t.signal || t.deep || t.q < prompts.length ? button('skip','Frage offenlassen','','quiet',!!t.unsent.trim()) : ''}
       <div class="spacer"></div><button class="button" aria-label="Antwort senden">${icon('send')} Senden</button></div></form></section>
@@ -9499,8 +9586,125 @@ const workspace = ((root) => {
         button('copyBrief', 'Kopieren', '', 'primary')
     )
   }
+  // Research bleibt an den freigegebenen Interviewstand gebunden.
+  function researchBrief(o){
+    return researchOrder(o.values,o.destination||currentTalk()?.feature)+(o.focus?'\n\n## Schwerpunkt\n\n'+o.focus:'')
+  }
+  function researchJob(o){
+    return desk.threads.find(j=>j.researchRef===o)
+  }
+  function runResearch(t,o){
+    if(researchJob(o))return
+    const person=S.actors[t.actor]?t.actor:0
+    const j={id:'job'+desk.threads.length,person,subject:'Feature Research · '+(o.values.title||o.values.idea),
+      source:t.feature,stage:'ready',brief:o.focus||o.items[0][1],text:'Ich prüfe den freigegebenen Interviewstand. Du kannst im Studio weiterarbeiten.',
+      draft:'',replies:[],responses:[],researchRef:o,exampleResult:o.steps.join(' → ')}
+    o.pending=true
+    rememberConversation(j)
+    enqueueOrder(j)
+    if(!runningOrder(person)&&backlogOf(person).ready[0]===j)startQueued(person)
+  }
+  function updateResearch(o,done){
+    const t=S.lab.talks.find(talk=>talk.outputs.includes(o))
+    if(!t)return
+    if(done){
+      o.pending=false
+      o.unseen=true
+      saveTalks()
+    }
+    if(!root.hidden&&S.view==='ideas'){
+      if(S.lab.screen==='start'){
+        const links=$('.recentTalks')
+        if(links)links.outerHTML=interviewLinks()
+      }
+      if(currentTalk()===t){
+        if(S.lab.screen==='chat'&&t.outputs.at(-1)===o){
+          const status=$('#researchNotice')
+          if(status)status.innerHTML=researchNotice(t)
+          const start=$('[data-act=reviewResearch]')
+          if(start){
+            start.disabled=!!o.pending||!!t.unsent.trim()||!t.values.idea?.trim()
+            start.textContent=o.pending?'Research läuft':'Neue Research-Runde'
+          }
+        }
+        if(S.lab.screen==='result'&&t.outputs[t.result]===o&&$('#researchWaiting'))redraw()
+      }
+      if(done&&!(currentTalk()===t&&['chat','result'].includes(S.lab.screen)))tell(t.speaker+' hat einen User Flow vorgeschlagen.')
+    }
+    if(frameState.area==='studio')updateSide()
+  }
+  function researchNotice(t){
+    const o=t.outputs.at(-1)
+    if(!o)return ''
+    if(!o.pending)return face(t.actor)+'<div class="spacer"><b>'+esc(t.speaker)+' · Vorschlag bereit</b><small>'+o.steps.length+' Schritte · '+esc(scenarios[o.kind].title)+'</small></div>'+button('studyResult','Flow prüfen','','primary')
+    const j=researchJob(o)
+    const status=!j?'Unterbrochen':j.stage==='ready'?'Wartet im Backlog':'Research läuft'
+    return face(t.actor)+'<div class="spacer"><b>'+esc(t.speaker)+' · '+status+'</b><small>'+esc(o.focus||o.items[0][1])+'</small></div>'+button('studyResult','Details')
+  }
+  function researchWaiting(t,o){
+    const j=researchJob(o),running=j?.stage==='running'
+    return `<section class="stack" id="researchWaiting"><h2>${esc(t.speaker)} · ${running?'Research läuft':j?'Wartet im Backlog':'Simulation unterbrochen'}</h2>
+      <p>${esc(o.focus||o.items[0][1])}</p>
+      <small>${running?'Du kannst das Interview fortsetzen. Neue Antworten bleiben im Entwurf für die nächste Runde.':j?'Der Agent bearbeitet jeweils einen Auftrag. Prüfe bei Bedarf die Reihenfolge im persönlichen Backlog.':'Nach dem Neuladen kannst du diese Runde mit ihrem bisherigen Stand fortsetzen.'}</small>
+      <div class="row wrap">${button('resumeTalk','Interview fortsetzen','','primary')}${running?button('researchNow','Simulation abschließen'):!j?button('researchRestart','Runde fortsetzen'):button('agentQueue','Zum Direktchat')}</div></section>`
+  }
+  const firstTests=[
+    'Beim Wechsel der Datei entscheidet sich, ob der Entwurf erhalten bleibt. Wir testen den Wechsel und die Rückkehr zusammen.',
+    'Die Übernahme allein zeigt noch keine Doppelarbeit. Erst der Perspektivwechsel macht sichtbar, was die zweite Person sieht.',
+    'Ich würde zuerst die Erfassung bis zum Wiederfinden testen. So lässt sich prüfen, ob eine Bestätigung hilft oder den Gedankenfluss unterbricht.',
+    'Zwischen Scan und Bestätigung kann Mira erneut scannen. Eine sichtbare Rückmeldung macht diese Wartezeit prüfbar.',
+    'Ich schlage einen kurzen Weg von der Ausgangssituation zur ersten Handlung vor. Die Schritte rechts werden zu klickbaren Stationen. Welche Handlung möchtest du zuerst testen?'
+  ]
+  function flowChat(t,o){
+    const line=message=>`<div class="actorReply">${face(t.actor)}<div><b>${esc(t.speaker)}</b><p>${esc(message)}</p></div></div>`
+    const turns=(o.review||[]).map(([user,answer])=>'<p class="myReply">'+esc(user)+'</p>'+line(answer)).join('')
+    const changed=asDefinition(t.values)!==asDefinition(o.values)
+    return `<section class="talkArea">
+      <div class="dialogScroll" id="flowLog">
+        ${changed?'<p class="researchDiff">Seit dem Start hat sich der Entwurf geändert. Dieser Vorschlag bezieht sich auf den freigegebenen Stand.</p>':''}
+        ${line(firstTests[o.kind])}
+        <details class="evidence" open><summary>Prüffragen und Experiment · Simulation</summary>
+          ${o.items.map(([label,txt],i)=>`<label><input type="checkbox" data-use="${i}" ${o.checks[i]?'checked':''}><span><b>${esc(label)}</b>${esc(txt)}</span></label>`).join('')}
+          ${button('finding','Befund mit Quelle ergänzen','plus')}
+        </details>
+        ${turns}
+        ${scenarios[o.kind].choices[o.alternative]?button('useAlternative','„'+scenarios[o.kind].choices[o.alternative]+'“ wählen','',''):''}
+        <div class="row wrap">${button('flowReason','Warum dieser Flow?')}${button('flowAlternative','Alternative zeigen')}</div>
+      </div>
+      <form class="talkInput" id="flowForm"><textarea id="flowMessage" maxlength="1600" rows="2" placeholder="Änderung beschreiben oder „Schritt 2: …“" aria-label="Flow mit ${esc(t.speaker)} verfeinern">${esc(o.message||'')}</textarea>
+      <div class="row"><small>Mit ${esc(t.speaker)} verfeinern</small><div class="spacer"></div><button class="button" aria-label="Änderung senden">${icon('send')} Senden</button></div></form></section>`
+  }
+  function discussFlow(o,text){
+    const msg=text.trim()
+    if(!msg)return
+    const step=msg.match(/^(?:ändere\s+)?schritt\s+(\d+)\s*(?::|in\s+|zu\s+)(.+)$/is)
+    const extra=msg.match(/^(?:neuer schritt|ergänze|schritt hinzufügen)\s*:?\s+(.+)/is)
+    let reply
+    if(step){
+      const index=Number(step[1])-1
+      if(index<0||index>=o.steps.length||!step[2].trim())reply='Bitte nenne einen vorhandenen Schritt und seinen neuen Text.'
+      else {o.steps[index]=step[2].trim();reply='Schritt '+(index+1)+' lautet jetzt „'+o.steps[index]+'“.'}
+    }else if(extra){
+      o.steps.push(extra[1].trim())
+      reply='Ich habe den Schritt am Ende ergänzt. Du kannst ihn rechts verschieben.'
+    }else if(/alternativ|anders/i.test(msg)){
+      const mode=(o.mode+1)%scenarios[o.kind].choices.length
+      o.alternative=mode
+      reply='Eine Alternative wäre „'+scenarios[o.kind].choices[mode]+'“. Vergleiche beide Varianten anhand dieser Frage: '+scenarios[o.kind].question
+    }else if(/warum|weshalb/i.test(msg)){
+      reply='Ausgangspunkt ist „'+(o.values.problem||o.values.idea)+'“. Der Flow soll zeigen, ob „'+(o.values.outcome||o.steps.at(-1))+'“ gelingt. Offen bleibt: '+o.items[1][1]
+    }else{
+      o.notes=[o.notes,msg].filter(Boolean).join('\n')
+      reply='Ich habe deinen Hinweis für die Übergabe festgehalten. Für eine konkrete Änderung kannst du „Schritt 2: …“ oder „Neuer Schritt: …“ schreiben.'
+    }
+    o.review??=[]
+    o.review.push([msg,reply])
+    redraw()
+    $('#flowMessage')?.focus({preventScroll:true})
+  }
   function reviewResearch() {
     const t = currentTalk()
+    if(t.outputs.at(-1)?.pending)return
     if (!t.values.idea?.trim() || t.unsent.trim()) {
       tell('Bitte erst deine Idee oder offene Antwort senden')
       return
@@ -9508,12 +9712,14 @@ const workspace = ((root) => {
     modal(
       t.feature ? 'Neue Research-Runde' : 'Feature Research starten?',
       featureChoice(t) +
-        '<small>Simulation · feature-discovery-research</small><textarea aria-label="Research-Auftrag" readonly rows="13" id="brief">' +
-        esc(researchOrder(t.values, t.feature || (backlog().length ? '' : 'new'))) +
-        '</textarea>' +
-        button('copyOrder', 'Auftrag kopieren', '', ''),
+        `<div class="briefIntro"><b>${esc(t.values.title||t.values.idea)}</b><p>${esc(t.values.problem||t.values.idea)}</p>
+        <small>${esc(t.speaker)} arbeitet mit diesem Stand weiter. Neue Antworten bleiben im Interview. Lokale Simulation.</small></div>
+        <label>Was soll ${esc(t.speaker)} zuerst prüfen?<textarea id="researchFocus" rows="3" maxlength="1600" required>${esc(t.values.questions||scenarios[patternOf(t.values.idea)].question)}</textarea></label>
+        <details class="briefReview"><summary>Auftrag für feature-discovery-research</summary><textarea aria-label="Research-Auftrag" readonly rows="8" id="brief"></textarea>${button('copyOrder','Auftrag kopieren','','')}</details>`,
       t.feature || backlog().length ? 'Research starten' : 'Feature anlegen und Research starten',
       ({ destination }) => {
+        const focus=$('#researchFocus').value.trim()
+        const target=t.feature||destination||'new'
         if (!t.feature)
           t.feature =
             destination && destination !== 'new' ? destination : 'F-' + String(backlog().length + 1).padStart(2, '0')
@@ -9523,11 +9729,11 @@ const workspace = ((root) => {
         t.outputs.push({
           sequence: S.lab.talks.reduce((sum, talk) => sum + talk.outputs.length, 0) + 1,
           values: v,
-          kind: k,
+          kind: k,focus,destination:target,mode:k===3?1:0,
           steps: suggestSteps(k, v),
           checks: [true, true, true],
           items: [
-            ['Prüffrage', v.questions || spec.question],
+            ['Prüffrage', focus],
             ['Gegenprobe', spec.risk],
             ['Experiment', spec.task]
           ],
@@ -9535,15 +9741,18 @@ const workspace = ((root) => {
         })
         t.result = t.outputs.length - 1
         log(t.feature + ' · Feature Research ausdrücklich gestartet')
-        S.lab.screen = 'result'
+        runResearch(t,t.outputs[t.result])
         redraw()
       }
     )
-    const destination = $('#destination')
-    if (destination)
-      destination.onchange = () => {
-        $('#brief').value = researchOrder(t.values, destination.value)
-      }
+    const destination=$('#destination'),focus=$('#researchFocus')
+    const update=()=>{
+      focus.setCustomValidity(focus.value.trim()?'':'Bitte eine Prüffrage eingeben.')
+      $('#brief').value=researchBrief({values:t.values,focus:focus.value.trim(),destination:t.feature||destination?.value||(destination?'':'new')})
+    }
+    if(destination)destination.onchange=update
+    focus.oninput=update
+    update()
   }
   function suggestSteps(k, v) {
     const examples = [
@@ -9567,54 +9776,27 @@ const workspace = ((root) => {
         'Gebuchte Stückzahl kontrollieren'
       ]
     ]
+    if(k===4)return [v.today||v.problem||v.idea,v.flow||'Erste Aktion auswählen',v.outcome||'Ergebnis prüfen']
     const steps = examples[k].slice()
     if (v.flow?.trim()) steps[1] = v.flow
     if (v.outcome?.trim()) steps[steps.length - 1] = v.outcome
     return steps
   }
   function editFlow(o) {
-    const t = currentTalk()
-    return (
-      '<section class="stack"><div class="row">' +
-      face(t.actor) +
-      '<div class="spacer"><h2>Erster User Flow</h2><small>Vorschlag von ' +
-      esc(t.speaker) +
-      ' · editierbar</small></div></div>' +
-      o.steps
-        .map(
-          (v, i) =>
-            '<div class="row editorStep"><span class="avatar">' +
-            (i + 1) +
-            '</span><textarea rows="2" data-flow="' +
-            i +
-            '" aria-label="Schritt ' +
-            (i + 1) +
-            '">' +
-            esc(v) +
-            '</textarea>' +
-            button('raise:' + i, '↑', '', 'quiet', i === 0).replace(
-              '<button',
-              '<button aria-label="Schritt ' + (i + 1) + ' nach oben"'
-            ) +
-            tool('removeStep:' + i, 'Schritt ' + (i + 1) + ' entfernen', 'trash', o.steps.length <= 1) +
-            '</div>'
-        )
-        .join('') +
-      '<div class="row wrap">' +
-      button('moreStep', 'Schritt', 'plus', '') +
-      button('resetSteps', 'Vorschlag wiederherstellen', 'undo') +
-      '</div>' +
-      '<details class="box"><summary>Feature-Definition · Research ' +
-      (featureHistory(t.feature).findIndex((item) => item.output === o) + 1) +
-      '</summary>' +
-      prompts
-        .map(([key, label]) => '<p><small>' + label + '</small><br>' + esc(o.values[key] || 'Offen') + '</p>')
-        .join('') +
-      '</details><div class="row wrap">' +
-      button('showDefinition', 'Definition öffnen', '', '') +
-      button('toBoard', 'Aufs Whiteboard') +
-      '</div></section>'
-    )
+    const t=currentTalk()
+    return `<aside class="talkSummary flowPaper">
+      <div class="draftHead"><h2>Erster User Flow</h2><small>${o.steps.length} Schritte</small></div>
+      <div class="flowControls"><label>Muster<select id="skillKind">${options(scenarios.map(s=>s.title),o.kind)}</select></label>
+        <label>Variante<select id="firstMode">${options(scenarios[o.kind].choices,o.mode)}</select></label></div>
+      <ol class="flowPath">${o.steps.map((v,i)=>`<li><span class="stepNumber">${i+1}</span><div class="stepBody">
+        <small>${!i?'Einstieg':i===o.steps.length-1?'Ergebnis':'Aktion'}</small>
+        <textarea rows="2" data-flow="${i}" aria-label="Schritt ${i+1}">${esc(v)}</textarea></div>
+        <div class="stepButtons">${button('raise:'+i,'↑','','quiet',!i).replace('<button','<button aria-label="Schritt '+(i+1)+' nach oben"')}${tool('removeStep:'+i,'Schritt '+(i+1)+' entfernen','trash',o.steps.length<=1)}</div></li>`).join('')}</ol>
+      <div class="row wrap">${button('moreStep','Schritt','plus','')}${button('resetSteps','Zurücksetzen','undo')}</div>
+      <details ${o.notes?'open':''}><summary>Hinweise für das Design</summary><textarea id="designInput" rows="3" aria-label="Ergänzung für das Design">${esc(o.notes)}</textarea></details>
+      <details><summary>Grundlage der Research</summary>${prompts.filter(([key])=>o.values[key]).map(([key,label])=>'<p><small>'+label+'</small><br>'+esc(o.values[key])+'</p>').join('')}
+        <div class="row wrap">${button('showDefinition','Definition öffnen')}${button('researchPrompt','Research-Auftrag')}${button('toBoard','Aufs Whiteboard')}</div></details>
+      <div class="talkFoot">${button('designPrompt','Übergabe prüfen','','primary')}</div></aside>`
   }
 
   function designOrder(o) {
@@ -9624,7 +9806,8 @@ const workspace = ((root) => {
       .join('\n')
     return (
       'Nutze den Projekt-Skill ui-clickdummy. Baue einen klickbaren Entwurf für den folgenden User Flow im bestehenden Produktstil. Prüfe Start, zentrale Handlung, Ergebnis, Abbruch und einen Fehlerfall. Verwende fiktive Daten.\n\n' +
-      asDefinition(o.values) +
+      asDefinition(o.values) + '\n\nInteraktionsmuster: '+scenarios[o.kind].title+' · '+scenarios[o.kind].choices[o.mode||0] +
+      '\nHauptaktion: '+(o.caption||scenarios[o.kind].labels[0])+
       '\n\n## Erster User Flow (für den Clickdummy maßgeblich)\n\n' +
       o.steps.map((v, i) => i + 1 + '. ' + v).join('\n') +
       '\n\n## Auswahl aus der Research (Simulation, noch zu prüfen)\n\n' +
@@ -9633,54 +9816,15 @@ const workspace = ((root) => {
       (o.notes.trim() || 'Offen')
     )
   }
-  function researchView() {
-    const t = currentTalk(),
-      o = t.outputs[t.result],
-      v = o.values
-    return (
-      '<nav>' +
-      button('home', 'Feature Backlog') +
-      button('resumeTalk', 'Interview fortsetzen') +
-      '<div class="spacer"></div><small>Feature · ' +
-      t.feature +
-      '</small><select id="researchRound" aria-label="Research-Runde">' +
-      options(
-        featureHistory(t.feature).map((_, i) => 'Research ' + (i + 1)),
-        featureHistory(t.feature).findIndex((item) => item.output === o)
-      ) +
-      '</select></nav><main><div class="sheet stack"><h1>' +
-      esc(v.title || v.idea) +
-      '</h1><div class="row wrap"><b>Feature Research · Simulation</b><div class="spacer"></div>' +
-      button('researchPrompt', 'Research-Auftrag', '', '') +
-      '</div><div class="flowgrid">' +
-      editFlow(o) +
-      '<aside class="stack"><h2>Für den Clickdummy auswählen</h2><p class="sub">Vorschläge aus der Simulation und eigene Befunde</p>' +
-      o.items
-        .map(
-          ([label, txt], i) =>
-            '<label class="box"><span><input type="checkbox" data-use="' +
-            i +
-            '" ' +
-            (o.checks[i] ? 'checked' : '') +
-            '> ' +
-            esc(label) +
-            '</span><span>' +
-            esc(txt) +
-            '</span></label>'
-        )
-        .join('') +
-      button('finding', 'Befund aus Dossier ergänzen', 'plus', '') +
-      '<label>Ergänzung für das Design<textarea id="designInput" rows="3" placeholder="Welche Interaktion soll erlebbar sein?">' +
-      esc(o.notes) +
-      '</textarea></label><label>Lokales Beispielmuster<select id="skillKind">' +
-      options(
-        scenarios.map((s) => s.title),
-        o.kind
-      ) +
-      '</select></label>' +
-      button('designPrompt', 'Übergabe prüfen', '', 'primary') +
-      '</aside></div></div></main>'
-    )
+  function researchView(){
+    const t=currentTalk(),o=t.outputs[t.result],v=o.values
+    o.mode??=o.kind===3?1:0
+    const history=featureHistory(t.feature)
+    const nav=`<nav class="researchNav">${button('resumeTalk','Interview fortsetzen')}<b>${esc(v.title||v.idea)}</b>
+      <div class="spacer"></div><small>${esc(t.feature)} · Simulation</small>
+      <select id="researchRound" aria-label="Research-Runde">${options(history.map((_,i)=>'Research '+(i+1)),history.findIndex(item=>item.output===o))}</select></nav>`
+    if(o.pending)return nav+'<main><div class="sheet">'+researchWaiting(t,o)+'</div></main>'
+    return nav+`<main class="conversation researchLayout">${flowChat(t,o)}${editFlow(o)}</main>`
   }
   function patternOf(text) {
     if (detectSignal({idea:text}) === 'capture' || /spontane ideen|ideen? .*(festhalten|sammeln)/i.test(text)) return 2
@@ -9690,7 +9834,7 @@ const workspace = ((root) => {
         ? 0
         : /team|ticket|zuweis/i.test(text)
           ? 1
-          : 2
+          : /idee|gedanke|notiz|erfass/i.test(text)?2:4
   }
   function talkAction(op, arg) {
     const l = S.lab,
@@ -9821,14 +9965,36 @@ const workspace = ((root) => {
       case 'reviewResearch':
         reviewResearch()
         return true
+      case 'useAlternative':{
+        const o=t.outputs[t.result]
+        if(scenarios[o.kind].choices[o.alternative])o.mode=o.alternative
+        delete o.alternative
+        break
+      }
+      case 'flowReason':
+      case 'flowAlternative':
+        discussFlow(t.outputs[t.result],op==='flowReason'?'Warum dieser Flow?':'Alternative zeigen')
+        return true
+      case 'researchRestart':
+        runResearch(t,t.outputs[t.result])
+        break
+      case 'researchNow': {
+        const j=researchJob(t.outputs[t.result])
+        if(j?.stage==='running')finishOrder(j,false)
+        return true
+      }
+      case 'agentQueue':
+        openProfile(t.actor)
+        return true
       case 'studyResult':
+        t.result=t.outputs.length-1
         l.screen = 'result'
         break
       case 'resumeTalk':
         l.screen = 'chat'
         break
       case 'researchPrompt':
-        showText('Research-Auftrag', researchOrder(t.outputs[t.result].values, t.feature))
+        showText('Research-Auftrag', researchBrief(t.outputs[t.result]))
         return true
       case 'showDefinition':
         showText('Feature-Definition', asDefinition(t.outputs[t.result].values))
@@ -9878,6 +10044,12 @@ const workspace = ((root) => {
       }
       case 'designPrompt': {
         const o = t.outputs[t.result]
+        if(o.message?.trim()){
+          $('#flowMessage').focus()
+          tell('Bitte erst die offene Nachricht senden oder leeren.')
+          return true
+        }
+        if(o.kind===4&&o.steps.length<2){tell('Ergänze mindestens einen zweiten Schritt.');return true}
         const empty = o.steps.findIndex((v) => !v.trim())
         if (empty >= 0) {
           root.querySelectorAll('[data-flow]')[empty].focus()
@@ -9885,15 +10057,21 @@ const workspace = ((root) => {
           return true
         }
         modal(
-          'Übergabe an ui-clickdummy',
-          '<textarea aria-label="Clickdummy-Auftrag" readonly id="brief" rows="14">' +
-            esc(designOrder(o)) +
-            '</textarea>' +
-            button('copyOrder', 'Auftrag kopieren', '', ''),
-          'Übergabe freigeben · Simulation',
-          () => {
+          'Ersten User Flow freigeben',
+          `<div class="briefIntro"><b>${esc(o.values.title||o.values.idea)}</b><p>${esc(scenarios[o.kind].title)} · ${esc(scenarios[o.kind].choices[o.mode])}</p>
+          <ol>${o.steps.map(step=>'<li>'+esc(step)+'</li>').join('')}</ol>
+          <label>Beschriftung der Hauptaktion<input required name="firstAction" id="firstAction" maxlength="35" value="${esc(o.caption||scenarios[o.kind].labels[0])}"></label>
+          <small>${o.checks.filter(Boolean).length} Research-Beiträge · Lokale Simulation mit vorbereitetem Interaktionsmuster</small>
+          ${o.notes?'<p>'+esc(o.notes)+'</p>':''}</div>
+          <details class="briefReview"><summary>Auftrag für ui-clickdummy</summary>
+          <textarea aria-label="Clickdummy-Auftrag" readonly id="brief" rows="8">${esc(designOrder(o))}</textarea>${button('copyOrder','Auftrag kopieren','','')}</details>`,
+          'Freigeben und ausprobieren',
+          ({firstAction}) => {
+            o.caption=firstAction.trim()
             openIdea(S, o.values.idea, o.kind)
             const r = l.rounds[l.current]
+            r.mode=o.mode||0
+            r.caption=o.caption
             r.talk = l.selectedTalk
             r.output = t.result
             r.research = true
@@ -9904,6 +10082,11 @@ const workspace = ((root) => {
             redraw()
           }
         )
+        $('#firstAction').oninput=e=>{
+          const caption=e.target.value.trim()
+          e.target.setCustomValidity(caption?'':'Bitte eine Beschriftung eintragen.')
+          $('#brief').value=designOrder({...o,caption})
+        }
         return true
       }
       case 'toDefinition': {
@@ -9951,12 +10134,13 @@ const workspace = ((root) => {
       const action = $('[data-act=discussSignal]')
       if (action && !t.deferSignal) action.textContent = t.unsent.trim() ? 'Nach Antwort vertiefen' : 'Im Chat vertiefen'
     }
+    if(el.id==='flowMessage')t.outputs[t.result].message=el.value
     if (el.dataset.flow !== undefined) t.outputs[t.result].steps[+el.dataset.flow] = el.value
     if (el.id === 'designInput') t.outputs[t.result].notes = el.value
     saveTalks()
     if ($('#interviewForm') && S.lab.screen === 'chat') {
       const researchButton = $('[data-act=reviewResearch]')
-      researchButton.disabled = !t.values.idea?.trim() || !!t.unsent.trim()
+      researchButton.disabled = !!t.outputs.at(-1)?.pending||!t.values.idea?.trim() || !!t.unsent.trim()
       const skip = $('[data-act=skip]')
       if (skip) skip.disabled = !!t.unsent.trim()
     }
@@ -9967,7 +10151,15 @@ const workspace = ((root) => {
     if (el.name === 'initiative' && $('#initiativeHelp')) $('#initiativeHelp').textContent = initiativeHelp[+el.value]
     if (!t) return
     if (el.dataset.use !== undefined) t.outputs[t.result].checks[+el.dataset.use] = el.checked
-    if (el.id === 'skillKind') t.outputs[t.result].kind = +el.value
+    if(el.id==='firstMode'){t.outputs[t.result].mode=+el.value;delete t.outputs[t.result].alternative;root.querySelector('[data-act=useAlternative]')?.remove()}
+    if(el.id==='skillKind'){
+      const o=t.outputs[t.result]
+      o.kind=+el.value
+      delete o.caption
+      delete o.alternative
+      o.mode=0
+      redraw()
+    }
     if (el.id === 'researchRound') {
       const entry = featureHistory(t.feature)[+el.value]
       S.lab.selectedTalk = entry.i
@@ -9978,6 +10170,16 @@ const workspace = ((root) => {
   })
 
   function sampleApp(r, u) {
+    if(r.k===4){
+      const index=u.walk||0,steps=r.submitted.steps
+      const end=index===steps.length-1
+      return `<small>Schritt ${index+1} von ${steps.length} · ${end?'Ergebnis':index?'Aktion':'Einstieg'}</small>
+        <h2>${esc(steps[index])}</h2>
+        ${u.confirmNext?'<p>Weiter zu „'+esc(steps[index+1])+'“?</p>':''}
+        <div class="row wrap">
+        ${u.confirmNext?button('test:cancel','Abbrechen')+button('test:advance','Bestätigen','','primary'):
+          button('walk:'+Math.max(0,index-1),'Zurück','','quiet',!index)+(end?button('restart','Neu spielen','','primary'):button('test:advance',r.caption,'','primary'))}</div>`
+    }
     if (r.k === 3)
       return (
         '<h2>Wareneingang · Artikel 724</h2><p class="large">' +
@@ -10078,6 +10280,17 @@ const workspace = ((root) => {
         .join('')
     )
   }
+  function guidedSteps(r,u){
+    const steps=r.submitted?.steps
+    if(!steps)return ''
+    const index=Math.min(u.walk||0,steps.length-1)
+    return `<div class="guidedSteps">
+      <div class="row"><small>Freigegebener Flow · ${index+1} von ${steps.length}</small><div class="spacer"></div>
+        ${r.k===4?'':button('walk:'+(index-1),'Zurück','','quiet',!index)+button('walk:'+(index+1),'Weiter','','quiet',index===steps.length-1)}</div>
+      ${r.k===4?'':'<b>'+esc(steps[index])+'</b>'}
+      <div class="walkTrack">${steps.map((step,i)=>`<button data-act="walk:${i}" title="${esc(step)}" aria-label="Schritt ${i+1}: ${esc(step)}" ${i===index?'aria-current="step"':''} class="${i<=index?'passed':''}"></button>`).join('')}</div>
+    </div>`
+  }
   function ideation() {
     const l = S.lab,
       r = l.rounds[l.current]
@@ -10114,13 +10327,13 @@ const workspace = ((root) => {
       .reverse()
       .join('')
     return `<nav>${button('home', 'Feature Backlog')}<b>Clickdummy</b><div class="spacer"></div><small>Lokale Simulation</small>${button('toDefinition', r.research ? 'Zur Research' : 'Idee ausarbeiten')}</nav>
- <main><div class="lab"><div class="stack"><h1>${esc(r.idea)}</h1>
+ <main><div class="lab"><div class="stack"><h1>${esc(r.submitted?.values.title||r.idea)}</h1>
  <div class="row wrap"><select id="roundPicker" aria-label="Versuch">${options(
    l.rounds.map((v, i) => '#' + (i + 1) + ' · ' + scenarios[v.k].choices[v.mode]),
    l.current
  )}</select><div class="spacer"></div>${button('restart', 'Neu spielen', 'undo')}</div>
- ${r.persona ? '<div class="briefing">' + esc(r.persona) + '</div>' : ''}<div class="stage"><div class="box stack">${sampleApp(r, u)}</div></div>
- <div class="row">${face(S.active)}<span>${esc(r.design || spec.task)}</span></div><div class="row wrap">${button('asFlow', 'Als User Flow öffnen', 'flow', '')}${button('roundToBoard', 'Aufs Whiteboard', 'board', '')}<button class="button quiet" data-go="persona">Persona prüfen</button>${r.k === 3 ? button('testPlan', 'Testplan vorbereiten') : ''}</div>
+ ${guidedSteps(r,u)}${r.persona ? '<div class="briefing">' + esc(r.persona) + '</div>' : ''}<div class="stage"><div class="box stack">${sampleApp(r, u)}</div></div>
+ <div class="row">${face(l.talks[r.talk]?.actor??S.active)}<span>${esc(r.design || spec.task)}</span></div><div class="row wrap">${button('asFlow', 'Als User Flow öffnen', 'flow', '')}${button('roundToBoard', 'Aufs Whiteboard', 'board', '')}<button class="button quiet" data-go="persona">Persona prüfen</button>${r.k === 3 ? button('testPlan', 'Testplan vorbereiten') : ''}</div>
  ${r.comment ? '<div class="testrow"><small>Feedback aus #' + (r.parent + 1) + ' · ' + esc(r.target) + '</small><p>' + esc(r.comment) + '</p></div>' : ''}</div>
  <aside class="stack"><div class="row wrap">${tabs}</div>${l.tab === 'feedback' ? feedback : l.tab === 'research' ? research : history}</aside></div></main>`
   }
@@ -10134,6 +10347,7 @@ const workspace = ((root) => {
       l.start = false
       prepare(l)
     } else if (op === 'labtab') l.tab = ['feedback', 'research', 'history'][+arg]
+    else if (op === 'walk'){u.walk=+arg;u.confirmNext=false}
     else if (op === 'restart') restart(l)
     else if (op === 'copyBrief') {
       const el = $('#brief')
@@ -10144,7 +10358,11 @@ const workspace = ((root) => {
       } else el.focus()
       return true
     } else if (op === 'test') {
-      if (r.k === 3) {
+      if(r.k===4){
+        if(arg==='cancel')u.confirmNext=false
+        else if(r.mode&&!u.confirmNext)u.confirmNext=true
+        else{u.walk=Math.min((u.walk||0)+1,r.submitted.steps.length-1);u.confirmNext=false}
+      }else if (r.k === 3) {
         if (arg === 'scan') u.pending = (u.pending || 0) + 1
         else {
           u.count = (u.count || 0) + u.pending
@@ -10177,6 +10395,15 @@ const workspace = ((root) => {
     const l = S.lab,
       r = l.rounds[l.current],
       u = l.runs[l.current]
+    if(id==='flowForm'){
+      const t=currentTalk(),o=t.outputs[t.result]
+      if(o.message?.trim()){
+        const text=o.message
+        o.message=''
+        discussFlow(o,text)
+      }
+      return
+    }
     if (id === 'interviewForm') {
       submitTalk()
       return
@@ -10519,6 +10746,10 @@ const workspace = ((root) => {
   }
   function redraw(fit = false) {
     visibleTreeStep.disconnect()
+    if(S.view==='ideas'&&S.lab.screen==='result'){
+      const t=currentTalk(),o=t?.outputs[t.result]
+      if(o?.unseen)delete o.unseen
+    }
     saveTalks()
     if (S.view === 'ideas') {
       const l = S.lab,
@@ -10532,6 +10763,11 @@ const workspace = ((root) => {
     }
     if (!root.hidden) nav(S.view === 'ideas' && S.lab.screen === 'home' ? 'backlog' : S.view)
     $('#workApp').innerHTML = { ideas: ideation, actors: library, board: board, flow: flow }[S.view]()
+    const flowLog=$('#flowLog')
+    if(flowLog&&currentTalk().outputs[currentTalk().result].review?.length){
+      flowLog.scrollTop=flowLog.scrollHeight
+      requestAnimationFrame(()=>{if(flowLog.isConnected)flowLog.scrollTop=flowLog.scrollHeight})
+    }
     if ($('#missingProfile')) $('#missingProfile').hidden=!!$('.list .on')
     if ($('#talkText')) {
       $('#talkText').focus({ preventScroll: true })
@@ -11941,6 +12177,7 @@ const workspace = ((root) => {
     }
   })
   root.addEventListener('keydown', (e) => {
+    if(e.target.id==='flowMessage'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();e.target.form.requestSubmit();return}
     if (e.target.id === 'talkText' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
       e.preventDefault()
       $('#interviewForm').requestSubmit()
@@ -12139,6 +12376,7 @@ const workspace = ((root) => {
   return {
     data: S,
     face,
+    updateResearch,
     setAlwaysOn,
     learnPreference,
     simulateAnswer,

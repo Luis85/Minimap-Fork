@@ -18,7 +18,7 @@ Stand: Konzept v0.4 vom 2026-12-11 übernommen, Grilling vom 2026-12-11 abgeschl
 
 ## Agents, Actors, and Personas
 
-[Das eigene Feature im Epic Agentic Development](../agents-actors-and-personas/spec.md) führt die Entscheidungen A1–A13 und I1–I14, die Pläne für Research und Interview sowie die bisherigen Tickets 29–38 unter ihren Nummern weiter. Der [direkte Einstieg über Ticket 28](issues/28-idee-bis-zur-zweiten-version.md) und der [gemeinsame Clickdummy](prototype/produktstudio-gesamt/README.md) bleiben hier.
+[Das eigene Feature im Epic Agentic Development](../agents-actors-and-personas/spec.md) führt die Entscheidungen A1–A13 und I1–I16, die Pläne für Research und Interview sowie die bisherigen Tickets 29–38 unter ihren Nummern weiter. Der [direkte Einstieg über Ticket 28](issues/28-idee-bis-zur-zweiten-version.md) und der [gemeinsame Clickdummy](prototype/produktstudio-gesamt/README.md) bleiben hier.
 
 ## Pläne
 
@@ -127,3 +127,6 @@ Betroffen: Q3 und Q22 (S1, S4), Q4 (S6), Q6, Q7, Q10 und Q14 (S2, S5, S7, S8; `h
 ## Clickdummy
 
 Runde 2 am 2026-12-11 abgenommen ([Clickdummy](prototype/design-studio/clickdummy.html), [README](prototype/design-studio/README.md)). Er zeigt Q1–Q22 und N1–N15; bei 700 px liegt die rechte Leiste über der Seite.
+
+
+[Ticket 61](../agents-actors-and-personas/issues/61-research-zum-flow.md) erprobt die Übergabe vom laufenden Interview über die Research zum spielbaren User Flow im gemeinsamen Clickdummy.

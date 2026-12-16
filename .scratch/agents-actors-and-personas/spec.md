@@ -118,6 +118,7 @@ Die folgenden Fragen stehen in Clarify. Eine Freigabe zur Umsetzung erfordert ei
 - [58 · Agent-Editor und Entscheidungsweg prüfen](issues/58-agent-editor.md)
 - [59 · Auftragsboard und Klärung im Direktchat](issues/59-auftragsboard.md)
 - [60 · Always-on und wiederkehrende Aufgaben](issues/60-wiederkehrende-aufgaben.md)
+- [61 · Vom Interview über die Research zum ersten klickbaren Flow](issues/61-research-zum-flow.md)
 
 ## Zusammenarbeit und Grenzen
 
@@ -162,5 +163,7 @@ Die Entscheidungen bauen auf [P1 und P2](../design-studio/spec.md) auf. Ticket 3
 - **I12** Alex, Robin und Sam bilden die erste Auswahl. Der Projektstandard und die Eigeninitiative je Actor sind einstellbar. Die drei Stufen sind „Auf Nachfrage“, „Hinweise am Entwurf“ und „Aktiv im Gespräch“. Auf der höchsten Stufe ergänzt der Actor Vor- und Nachteile direkt am Hinweis. Nur die Person wechselt das Thema. Eigene Vorlagen folgen später.
 - **I13** Hypothese und kombinierbare Richtungen bleiben bis zur Antwort im Gespräch. Der Entwurf wächst abschnittsweise. Überschrift und „Abschnitt ergänzen“ öffnen den Editor im Dialog. Erst die Bestätigung ändert den Text. Der Chat behält seine ursprüngliche Frage und die begonnene Antwort.
 - **I14** Hinweise starten zweizeilig eingeklappt. Ausblenden ist umkehrbar. Wer eine Vertiefung mit angefangener Antwort wählt, sendet diese zuerst. Vorschläge bleiben bis zur Übernahme getrennt. Details im [Interviewablauf](specs/ideation-interview.md).
+- **I15** Nach dem ausdrücklichen Start läuft die Research im Hintergrund. Das Interview bleibt offen. Der Auftrag nutzt eine Kopie des Entwurfs und die bestätigte Prüffrage. Der Actor meldet den fertigen Vorschlag am Gespräch, ohne eine angefangene Antwort zu verändern oder die Ansicht zu wechseln.
+- **I16** Beim Prüfen des Vorschlags stehen links Chat und Research-Beiträge, rechts die editierbare Schrittfolge. Die Person kann Alternativen vergleichen, Schritte umordnen und den Vorschlag im Gespräch präzisieren. Die Freigabe übergibt die gewählte Variante, die Schrittfolge, die ausgewählten Beiträge und den Text der Hauptaktion. [Prüfweg 61](issues/61-research-zum-flow.md)
 
 [Rundgang durch die Ideation](../design-studio/prototype/produktstudio-gesamt/README.md) · [Entscheidungen und offene Fragen](specs/ideation-interview.md)
