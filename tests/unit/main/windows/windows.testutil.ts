@@ -68,7 +68,7 @@ export const mayCloseShells = vi.fn(async (_page: unknown) => true)
 export const scopes = createWindowScopes(vi.fn())
 
 /** Das Protokoll, das der Zusammenbau sonst reicht. */
-export const log = { error: vi.fn(), info: vi.fn() }
+export const log = { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() }
 /** Die Bildschirme, wie `AppShell.workAreas` sie meldet. */
 export const workAreas = [{ x: 0, y: 0, width: 1920, height: 1040 }]
 

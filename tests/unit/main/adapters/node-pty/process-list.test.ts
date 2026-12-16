@@ -129,7 +129,7 @@ const request = {
   rows: 24,
   tree: 'session' as const
 }
-const log = { error: vi.fn(), info: vi.fn() }
+const log = { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() }
 const ps = [
   '  100    1  100 ??      3.0 90000 /Applications/Minimap.app',
   '  200  100  200 ttys001 0.0  2000 -zsh',

@@ -31,8 +31,9 @@ const catalog = {
 /** Alles, was im Protokoll steht, als ein Text. */
 function logged(notes: Parameters<typeof reportEnvNotes>[1]) {
   const info = vi.fn()
-  reportEnvNotes({ info }, notes)
-  return { info, text: JSON.stringify(info.mock.calls) }
+  const warn = vi.fn()
+  reportEnvNotes({ info, warn }, notes)
+  return { info, warn, text: JSON.stringify([...info.mock.calls, ...warn.mock.calls]) }
 }
 
 describe('Katalog der Umgebungsvariablen', () => {
@@ -77,8 +78,10 @@ describe('Katalog der Umgebungsvariablen', () => {
       },
       catalog
     )
-    const { info, text } = logged(reading.notes)
-    expect(info.mock.calls).toEqual([['env.unknown', { names: ['MINIMAP_AUCH_FREMD', 'MINIMAP_TIPPFEHLER'] }]])
+    const { info, warn, text } = logged(reading.notes)
+    // Die Stufe `warn` kam mit technik/213.
+    expect(warn.mock.calls).toEqual([['env.unknown', { names: ['MINIMAP_AUCH_FREMD', 'MINIMAP_TIPPFEHLER'] }]])
+    expect(info).not.toHaveBeenCalled()
     for (const value of ['wert-eins', 'geheim-zwei', 'wert-drei']) expect(text).not.toContain(value)
   })
 

@@ -32,7 +32,7 @@ const id = aid
 export function world(terminalAllowed?: TerminalDependencies['terminalAllowed']) {
   const scopes = createWindowScopes(vi.fn())
   const ptys = fakePtyPort()
-  const log = { error: vi.fn(), info: vi.fn() }
+  const log = { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() }
   const home: OpenEnvironment = { path: ENVIRONMENT, name: 'umgebung' }
   const environmentOf = vi.fn<(page: { id: number }) => OpenEnvironment | null>(() => home)
   const focusPage = vi.fn<(pageId: number) => void>()

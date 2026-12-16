@@ -19,6 +19,13 @@ import type { PtyPort } from '@src/main/ports/pty'
 
 useComposeFolder()
 
+/** Die Zeile `Start der App`, die das Protokoll auf stdout schrieb (technik/213). */
+function startFailure(stdout: { mock: { calls: unknown[][] } }): unknown {
+  return stdout.mock.calls
+    .map(([line]) => JSON.parse(String(line)) as Record<string, unknown>)
+    .find((entry) => entry['operation'] === 'Start der App')
+}
+
 describe('compose', () => {
   it('startet in fester Reihenfolge: erst die Instanz, dann Ordner und Ereignisse, nach „bereit“ Rechte, Routen, Menü und Fenster', async () => {
     const { shell } = fakeShell()
@@ -206,14 +213,14 @@ describe('compose', () => {
   it('zeigt einen Fehler beim Start und endet mit 1', async () => {
     const host = parts()
     const { shell, spy } = fakeShell({ ready: Promise.reject(new Error('kaputt')) })
-    const printed = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const printed = vi.spyOn(console, 'log').mockImplementation(() => {})
 
     const composed = compose(host, shell)
     await settle()
 
     expect(host.system.dialog.fatal).toHaveBeenCalledOnce()
     expect(spy.exit).toHaveBeenCalledWith(1)
-    expect(printed).toHaveBeenCalledWith('Start der App:', expect.any(Error))
+    expect(startFailure(printed)).toMatchObject({ level: 'error', message: 'kaputt' })
     printed.mockRestore()
     composed.dispose()
   })
@@ -225,7 +232,7 @@ describe('compose', () => {
     spy.useDarkTheme.mockImplementation(() => {
       throw new Error('Thema kaputt')
     })
-    const printed = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const printed = vi.spyOn(console, 'log').mockImplementation(() => {})
 
     expect(() => compose(host, shell)).not.toThrow()
     await settle()
@@ -235,7 +242,7 @@ describe('compose', () => {
       expect.stringContaining('Thema kaputt')
     )
     expect(spy.exit).toHaveBeenCalledWith(1)
-    expect(printed).toHaveBeenCalledWith('Start der App:', new Error('Thema kaputt'))
+    expect(startFailure(printed)).toMatchObject({ level: 'error', message: 'Thema kaputt' })
     // Abgebaut, was schon angemeldet war; kein Fenster entsteht.
     expect(registered()).toEqual({ ipc: 0, events: [], permissions: 0, schemes: [], menus: 0 })
     expect(processListeners()).toBe(before)
@@ -243,17 +250,17 @@ describe('compose', () => {
     printed.mockRestore()
   })
 
-  it('auch ein Fehler vor dem Protokoll endet mit exit(1), der Fehler steht auf der Konsole (app-rahmen/37)', () => {
+  it('auch ein Fehler vor dem Protokoll endet mit exit(1), der Fehler steht auf stdout (app-rahmen/37, technik/213)', () => {
     const { shell, spy } = fakeShell()
     spy.info.mockImplementation(() => {
       throw new Error('kein Profil')
     })
-    const printed = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const printed = vi.spyOn(console, 'log').mockImplementation(() => {})
 
     expect(() => compose(parts(), shell)).not.toThrow()
 
     expect(spy.exit).toHaveBeenCalledWith(1)
-    expect(printed).toHaveBeenCalledWith('Start der App:', new Error('kein Profil'))
+    expect(startFailure(printed)).toMatchObject({ level: 'error', message: 'kein Profil' })
     printed.mockRestore()
   })
 

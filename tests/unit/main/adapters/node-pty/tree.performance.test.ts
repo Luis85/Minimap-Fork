@@ -16,7 +16,7 @@ afterEach(() => {
 })
 
 const TERMINALS = 20
-const log = { error: vi.fn(), info: vi.fn() }
+const log = { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() }
 /** Kein Baum, der beendet würde: Der Test zählt nur die Prozessliste. */
 const noGroups: UnixProcesses = { self: 1, snapshot: async () => [], snapshotNow: () => [], kill() {} }
 

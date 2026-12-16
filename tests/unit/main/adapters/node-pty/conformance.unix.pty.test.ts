@@ -11,7 +11,7 @@ import { describeConformance, type ConformanceDriver } from '@tests/pty/conforma
 import { byKind, type ConformanceProgram, type ProgramHandlers } from '@tests/pty/programs'
 import { unixPty, type NodePtySpawn } from '@src/main/adapters/node-pty/unix'
 
-const log = { error: () => {}, info: () => {} }
+const log = { error: () => {}, warn: () => {}, info: () => {}, debug: () => {} }
 
 /** Die UTF-8-Bytes als Befehl für `printf`, jedes Byte oktal. */
 const printfBytes = (bytes: Iterable<number>): string =>

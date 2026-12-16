@@ -46,7 +46,7 @@ import { ownTerminalDrain, quitWaitMs, terminalDrain } from './quit-drain'
 import { quitFlow, quitTimeouts } from './quit-flow'
 import { createLifecycle } from './lifecycle'
 import { closeBehavior, quitsWhenAllClosed, showOnActivate } from './window-lifecycle'
-import { folderLog, logUncaught, createStartReport, processStartClock } from '../diagnostics'
+import { logUncaught, createStartReport, processLog, processStartClock } from '../diagnostics'
 import { failStart, type StartFailure } from './start-failure'
 import { createRouter } from '../ipc/router'
 import { withWorkflowActors } from './workflow-actors'
@@ -62,7 +62,6 @@ import { createImageResources, IMAGE_SCHEME } from '../page/image-resources'
 import { guardEveryPage } from '../page/page-guards'
 import { createBoard, followWorkflow } from '../workflow'
 import type { AppParts } from './app-parts'
-import { reportEnvNotes } from '../../shared/env-catalog'
 export type { AppParts } from './app-parts'
 
 /** Wie `appId` in electron-builder.yml: Taskleiste und Blinken gehören so zum Programm Minimap. */
@@ -96,10 +95,10 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   // So früh wie möglich: Auch Fehler beim Start landen in der Datei.
   // Vor dem Protokoll: Die Ordner der App kennt sonst nur die Hülle.
   const appFiles = createAppFiles(shell.info())
-  // Das eine Protokoll des Prozesses; jeder Teil bekommt es von hier (technik/147).
-  const log = folderLog(appFiles.logFolder())
+  // Das eine Protokoll des Prozesses; jeder Teil bekommt es von hier (technik/147). Jede Zeile auch auf
+  // stdout, mit der Kennung der Anfrage, die der Router vergibt; Stufe und Befunde aus dem Katalog (technik/213).
+  const { log, requests } = processLog(appFiles.logFolder(), parts.env, { ...appFiles.info(), platform: platform.id })
   failure.log = log
-  reportEnvNotes(log, parts.env?.notes ?? [])
   // Die eine Liste der Ressourcen: Abbau und Beenden entstehen daraus (technik/163).
   const lifecycle = createLifecycle(log)
   failure.lifecycle = lifecycle
@@ -300,9 +299,9 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const { claudeReady, claudeStatus, providersStatus } = startupStatus
 
   /** Alle Anfragen der Oberfläche laufen über den Vertrag (`shared/contract`). */
-  const router = createRouter(shell.ipc, fromAppWindow(windows), log.error, (sender, error) =>
+  const failedNotice = (sender: AppIpcEvent['sender'], error: unknown) =>
     showNotice(dialog, sender, { message: messages().failures.router.messageFailed, detail: detailOf(error) })
-  )
+  const router = createRouter(shell.ipc, fromAppWindow(windows), log.error, failedNotice, requests.run)
 
   /** Das Menü der App; es entsteht erst nach den Routen, darum fragt `app.runCommand` es erst beim Aufruf. */
   let appMenu: AppCommands | undefined

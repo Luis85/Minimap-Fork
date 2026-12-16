@@ -43,7 +43,7 @@ export const ENV_CATALOG = {
   MINIMAP_LANGUAGE: { schema: v.picklist(['de', 'en']), fallback: undefined, kind: 'test', secret: false },
   /** Name des Prüfprofils im Temp-Ordner für die Paketprobe `--qualify-session-storage` (`qualifyStorage`). */
   MINIMAP_QUALIFICATION: { schema: v.string(), fallback: undefined, kind: 'test', secret: false },
-  /** Wie viel das Protokoll schreibt; `debug` nur zur Diagnose (Q33, umgesetzt mit technik/213). */
+  /** Wie viel das Protokoll schreibt; `debug` nur zur Diagnose (Q33, technik/213, `folderLog`). */
   MINIMAP_LOG_LEVEL: {
     schema: v.picklist(['error', 'warn', 'info', 'debug']),
     fallback: 'info',
@@ -165,7 +165,10 @@ export function envValue<K extends keyof typeof ENV_CATALOG>(source: EnvSource, 
 
 /** Schreibt die Befunde ins Protokoll: je ungültigem Wert eine Zeile, die unbekannten Namen in einer Warnzeile. */
 export function reportEnvNotes(
-  log: { info(operation: string, details: Record<string, unknown>): void },
+  log: {
+    info(operation: string, details: Record<string, unknown>): void
+    warn(operation: string, details: Record<string, unknown>): void
+  },
   notes: readonly EnvNote[]
 ): void {
   const unknown: string[] = []
@@ -178,6 +181,5 @@ export function reportEnvNotes(
         fallback: note.fallback
       })
   }
-  // Bis technik/213 die Stufen bringt, steht die Warnung als Zeile `info`.
-  if (unknown.length > 0) log.info('env.unknown', { names: unknown })
+  if (unknown.length > 0) log.warn('env.unknown', { names: unknown })
 }

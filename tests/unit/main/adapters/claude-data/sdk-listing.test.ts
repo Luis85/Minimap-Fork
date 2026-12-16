@@ -113,10 +113,7 @@ beforeEach(async () => {
   const { claudeData } = await import('@src/main/adapters/claude-data')
   data = claudeData(
     { claudeDir: () => home, desktopSessionsDirs: () => [] } as unknown as Parameters<typeof claudeData>[0],
-    {
-      error: () => {},
-      info: () => {}
-    },
+    { error: () => {}, warn: () => {}, info: () => {}, debug: () => {} },
     fakeFileWatcher()
   )
 })

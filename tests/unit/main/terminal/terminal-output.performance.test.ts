@@ -45,7 +45,7 @@ function fakeNodePty() {
 /** Ein Terminal an einer Seite; `sent` sind die Sendungen mit Ausgabe, die bei der Oberfläche ankommen. */
 async function counting() {
   vi.useFakeTimers()
-  const log = { error: vi.fn(), info: vi.fn() }
+  const log = { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() }
   const node = fakeNodePty()
   const scopes = createWindowScopes(vi.fn())
   const terminals = createTerminals({

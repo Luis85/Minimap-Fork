@@ -28,7 +28,7 @@ vi.mock('@src/shared/util/timing', () => ({
   timeOperation: (_name: string, run: () => unknown) => run()
 }))
 
-const log = { error: () => {}, info: () => {} }
+const log = { error: () => {}, warn: () => {}, info: () => {}, debug: () => {} }
 
 // Die Frist für den Start (30 s) lässt `passStartLimit` verstreichen; sonst läuft die Zeit mit.
 beforeEach(() => void vi.useFakeTimers({ shouldAdvanceTime: true }))

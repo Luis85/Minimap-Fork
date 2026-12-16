@@ -140,22 +140,32 @@ async function answerQuitQuestion(app) {
   await Promise.race([armed.catch(() => {}), pause(2_000)])
 }
 
+/**
+ * Die Stufe einer Meldung: Der Hauptprozess schreibt jede Zeile als JSON mit `level` über
+ * `console.log` auf stdout (technik/213); sonst gilt die Art des Aufrufs (`warning`, `error`).
+ */
+function levelOf(source, message) {
+  if (source !== 'main' || message.type() !== 'log') return message.type()
+  try {
+    const level = JSON.parse(message.text())?.level
+    return level === 'warn' ? 'warning' : level === 'error' ? 'error' : 'log'
+  } catch {
+    return 'log'
+  }
+}
+
 /** Gibt Warnungen und Fehler aus Haupt- und Renderer-Prozess aus (wie `captureMainProcessLogs`). */
 function forwardLogs(app) {
   const show = (source, message) => {
-    if (message.type() === 'warning' || message.type() === 'error') {
-      console.log(`[${source}:${message.type()}] ${message.text()}`)
+    const level = levelOf(source, message)
+    if (level === 'warning' || level === 'error') {
+      console.log(`[${source}:${level}] ${message.text()}`)
     }
     // Eine Abweichung vom Vertrag, die der Hauptprozess protokolliert (`src/main/page/outgoing.ts`,
     // im E2E-Build an): `run.mjs` lässt die Stufe scheitern, sobald die Datei etwas enthält
     // (technik/171). Synchron: Die Zeile muss stehen, bevor der Worker endet.
     const mismatches = process.env.MINIMAP_E2E_MISMATCHES
-    if (
-      mismatches &&
-      source === 'main' &&
-      message.type() === 'error' &&
-      message.text().includes('passt nicht zum Vertrag')
-    )
+    if (mismatches && source === 'main' && level === 'error' && message.text().includes('passt nicht zum Vertrag'))
       appendFileSync(mismatches, message.text().split('\n')[0] + '\n')
   }
   app.on('console', (message) => show('main', message))
