@@ -1,6 +1,7 @@
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import { useViewStore } from '@src/renderer/src/stores/view'
+import { useViewHistoryStore } from '@src/renderer/src/stores/view-history'
 import { viewFor } from './EnvironmentView.testutil'
 
 let mounted: { unmount(): void } | undefined
@@ -28,5 +29,16 @@ describe('EnvironmentView: Systemmonitor (systemmonitor/01)', () => {
     await flushPromises()
     expect(useViewStore().page).toBeUndefined()
     expect(api.monitor.unwatch).toHaveBeenCalledTimes(1)
+  })
+
+  it('noch einmal, während die Seite steht: kein neuer Schritt für Zurück', async () => {
+    const { api } = await view()
+    api.emit('app.commandRequested', 'system-monitor')
+    await flushPromises()
+    api.emit('app.commandRequested', 'system-monitor')
+    await flushPromises()
+    await useViewHistoryStore().back()
+    await flushPromises()
+    expect(useViewStore().page).toBeUndefined()
   })
 })
