@@ -239,7 +239,8 @@ function workMenu(i) {
     btn('inlineAsk', 'Rückfrage stellen') +
       btn('workCite', 'Antwort zitieren') +
       btn('workContext', 'Kontext prüfen') +
-      btn('workHandoff', 'Übergabe vorbereiten')
+      btn('workHandoff', 'Übergabe vorbereiten') +
+      btn('dayPicker', icon('grid') + 'Komponenten für den Alltag')
   )
 }
 function searchBar() {

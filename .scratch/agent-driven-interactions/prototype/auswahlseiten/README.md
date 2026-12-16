@@ -50,10 +50,26 @@ In „Sessions“ hat jede Session einen festen Typ. In der nativen Session blei
 
 Die Seite läuft auf Deutsch im Browser. Antworten und Zustände leben bis zum Neuladen im Arbeitsspeicher. Dialoge, Agentenmeldungen, Dateidiff, Status und Berechtigungen verwenden Beispieldaten. Es gibt keine Anbindung an MCP, Projektdateien, laufende Sessions oder eine echte Sandbox. Nur der ausdrückliche Klick auf eine Quellstelle öffnet GitHub. Grilling verwendet bekannte lokale Bedingungen. Freitext wird ohne automatische Interpretation weitergegeben. Der Bericht zitiert den festen Quellstand 97a83bd4b. Seine Verlaufsdaten sind simuliert. Das Quiz umfasst vier automatisch auswertbare Aufgaben. Die weiteren Aufgabenarten und eine manuelle Bewertung sind in der Spezifikation beschrieben. Die Chatantwort im offenen Vergleich verwendet eine kompakte Variante unabhängig vom Nachrichtentext.
 
-Bereichskommentare verwenden vorgegebene Anker. Versionen demonstrieren Abstände. Der Komponentenkatalog zeigt sechs Beispiele. Die Konfiguration ist ein zweistufiges Formular auf einer Seite. Einstellungen veranschaulichen die Optionen. Echte Fensterübergabe, freie Punktannotation, vollständiger Katalog, Export, persistente Zustellung und Providerprüfung gehören zum [Umsetzungsplan](../../specs/umsetzung.md).
+Bereichskommentare verwenden vorgegebene Anker. Versionen demonstrieren Abstände. Der Komponentenkatalog zeigt sechs bisherige Abläufe und sieben weitere Alltagsbeispiele. Die Konfiguration ist ein zweistufiges Formular auf einer Seite. Einstellungen veranschaulichen die Optionen. Echte Fensterübergabe, freie Punktannotation, vollständiger Katalog, Export, persistente Zustellung und Providerprüfung gehören zum [Umsetzungsplan](../../specs/umsetzung.md).
 
 ## Leitfragen der Designprüfung
 
 - Ist klar, wann die Auswahl lokal bleibt, wann der Agent sie erhält und wann das Projekt geändert würde?
 - Welche Informationen fehlen beim Wechsel zwischen Terminal, Übersicht und einer weiteren Frage?
 - Bleiben die App-Aktionen neben den vom Agenten gestalteten Inhalten eindeutig erkennbar?
+
+## Alltagskomponenten ausprobieren
+
+Im [Katalog](index.html#komponenten) ein Beispiel öffnen, die Eingabe ändern und „Antwort prüfen“ wählen. „MCP-Beispiel anzeigen“ zeigt die Argumente des Agenten und die geplante Antwort. Die Katalogvorschau sendet nichts.
+
+Im [Gespräch](index.html#session) über das Plus im Composer „Komponenten für den Alltag“ öffnen. Eine vorhandene Nachricht bleibt beim Wechsel im Eingabefeld. Die simulierte Antwort kann erst nach Prüfung an das Gespräch übergeben werden. Ein Wechsel zu einer anderen Komponente erhält den lokalen Entwurf pro Session. Neuladen verwirft die Simulation.
+
+- [Tagesplanung](index.html#budget) · Zeit reduzieren und die Auswahl neu ordnen.
+- [Auftragsrahmen](index.html#scope) · Aufgabe, Grenzen und prüfbares Ziel festlegen.
+- [Quellenauswahl](index.html#sources) · Nur einzelne Belege auswählen und die übertragenen IDs prüfen.
+- [Entscheidungsmatrix](index.html#matrix) · Gewichtungen verschieben und eine eigene Wahl treffen.
+- [Sammelreview](index.html#batch) · Drei Vorschläge unabhängig voneinander einordnen.
+- [Fehlerprotokoll](index.html#bug) · Beobachtung und Erwartung getrennt erfassen.
+- [Übergabe](index.html#handoff) · Ergebnis und nächsten Schritt mit Zuständigkeit vorbereiten.
+
+Die sieben Beispiele ergänzen die sechs bisherigen Ansichten. Die Übergabe ist ein Entwurf ohne echten Empfänger. Der MCP-Entwurf enthält keine laufende Provider-Verbindung.

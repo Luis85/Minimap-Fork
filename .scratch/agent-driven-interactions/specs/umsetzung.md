@@ -40,6 +40,16 @@ Eine Seite lässt sich per Daten, Komponenten oder eigenem Paket erstellen und p
 - [13 · Standardvorlagen und Suchwerkzeuge liefern](../issues/13-katalog.md) nach 11, 12, 36, 37
 - [14 · Agenten mit Dokumentation und Skill unterstützen](../issues/14-skill.md) nach 13
 
+### Ergänzung zu Phase 3 · Alltag und MCP
+
+[Agenten-Kurzformat](mcp/README.md). Die folgenden Ergänzungen werden separat triagiert. Der ursprüngliche Übergabestand bleibt erhalten.
+
+- [42 · MCP-Kurzformat und Rückweg umsetzen](../issues/42-mcp-kurzformat.md) nach 01, 02
+- [43 · Tagesplanung und Auftragsrahmen bereitstellen](../issues/43-planung.md) nach 11, 42
+- [44 · Matrix und Sammelreview bereitstellen](../issues/44-matrix-review.md) nach 37, 42
+- [45 · Quellen, Fehler und Übergabe strukturiert erfassen](../issues/45-arbeitskontext.md) nach 11, 42
+- [46 · Komponenten über MCP auffindbar machen](../issues/46-mcp-beispiele.md) nach 13, 43, 44, 45
+
 ## 4. Geführtes Grilling, Quiz und Bericht
 
 Eine geführte Entscheidung endet mit einer geprüften Änderung der Spezifikation. Quiz und Bericht werden separat geprüft. Der Basiskatalog enthält Beispiele für beide Zwecke, bevor die vollständigen Abläufe in Phase 4 umgesetzt werden.

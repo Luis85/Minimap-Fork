@@ -158,7 +158,15 @@ function interactionBody() {
 }
 function transcript(i) {
   return s.chat[i]
-    .map((entry) => '<div class="prompt">' + esc(entry.text) + '</div><p>' + entry.reply + '</p>')
+    .map(
+      (entry) =>
+        '<div class="prompt">' +
+        esc(entry.text) +
+        '</div><p>' +
+        entry.reply +
+        '</p>' +
+        (entry.payload ? '<details><summary>Übermittelte Daten</summary>' + data(entry.payload) + '</details>' : '')
+    )
     .join('')
 }
 const interactionTargets = new Map([

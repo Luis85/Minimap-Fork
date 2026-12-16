@@ -176,10 +176,10 @@ function receipt() {
 }
 function library() {
   return (
-    header(
-      'Komponenten',
-      'Mit diesen Bausteinen stellen dir Agenten Fragen, zeigen Varianten oder erklären Zusammenhänge.'
-    ) +
+    header('Komponenten', 'Probiere aus, wie dir ein Agent die nächste Entscheidung erleichtern kann.') +
+    '<h2>Im Arbeitsalltag</h2>' +
+    toolList('dayPreviewTool') +
+    '<h2>Geführte Abläufe und Ansichten</h2>' +
     '<div class="grid">' +
     items
       .map(

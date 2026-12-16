@@ -126,3 +126,8 @@ Die Präzisierung zu Q7, Q12 und Q56 legt den Chat als primären Arbeitsort der 
 - **E4** Die native Session bietet die Aufgabe direkt im Gespräch an. Der Composer erhält seinen Entwurf über Kontextwechsel hinweg. Die Großansicht ist freiwillig.
 - **E5** Im Terminal führt ein klickbarer Link zur gebundenen Entscheidung. Der Sessionkopf bleibt als zweiter Einstieg erhalten.
 - **E6** Im nativen Verlauf bleiben die Sprechblasen rechts. Bedienbare Inhalte für Code, Daten und Wissensarbeit folgen der Leseachse. Freigaben bleiben im App-Rahmen.
+
+## Ergänzung zum Arbeitsalltag
+
+- **E7** Der Nutzer möchte weitere Bausteine für die tägliche Zusammenarbeit. Der Entwurf erprobt Tagesplanung, Auftragsrahmen, Quellenauswahl, Entscheidungsmatrix, Sammelreview, Fehlerprotokoll und Übergabe.
+- **E8** Der Nutzer möchte einen möglichst einfachen MCP-Zugang. Das [Kurzformat](mcp/README.md) nutzt einen gemeinsamen Erstellaufruf, kontextgebundene Standardwerte und Dokumentation je Typ. Die neuen Aufträge bleiben zur Triage vorgelegt.

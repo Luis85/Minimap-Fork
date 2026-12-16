@@ -2,12 +2,16 @@
 
 MCP-Transport und Produktvertrag werden separat versioniert. Die folgenden Namen sind Implementierungsvorschläge zu Q22–Q30. Alle Schreibaufrufe erhalten einen requestKey. Identische Wiederholung im selben Principal- und Umgebungskontext liefert dasselbe Ergebnis, andere Daten zum selben Schlüssel ergeben conflict. Eine fremde Session kann keine Ziel-ID vorgeben.
 
+## Einstieg für Agenten
+
+Das [Kurzformat](mcp/README.md) ergänzt create_interaction. Nur requestKey und content sind dafür Pflicht. Die App leitet Standardwerte ab und liefert für den gewählten Typ einen festen Antwortvertrag. Die elf ausführbaren Beispiele sind eine Auswahl der häufigsten Aufrufe. Erweiterte Konfiguration, freie Schemata und Custom-Seiten verwenden den ausführlichen Vertrag. Der Server veröffentlicht je Fähigkeit nur eine Werkzeugdefinition mit beiden akzeptierten Formen.
+
 ## Kernwerkzeuge
 
 | Tool | Eingabe | Ergebnis |
 | --- | --- | --- |
 | get_capabilities | optionale majorVersion | Stufen, Bibliotheken, Limits, Dokumentationsversion, freigegebene Präferenzen, Anzeige und Provider-Fähigkeiten |
-| create_interaction | Titel, purpose, mode, level, content, optional schema, expiresAt und Hauptaktion | interactionId, version, revision, state |
+| create_interaction | requestKey, content, optional title, purpose, mode, level, schema, expiresAt, waitMs und Hauptaktion | interactionId, version, state, cursor, optional event und revision |
 | update_interaction | interactionId, baseVersion, vollständiger Inhalt oder Liste stabiler Bereichs-IDs mit Ersatzinhalt | Entwurfs-ID, Prüfung, danach neue Version oder conflict |
 | wait_for_response | interactionId, afterSequence, waitMs | nächstes freigegebenes Ereignis oder pending mit Cursor |
 | get_response | interactionId, afterSequence, optional ackThrough | Ereignisse in Reihenfolge, nächster Cursor und bestätigter Stand |
@@ -61,7 +65,7 @@ Eine Empfehlung ist keine Vorauswahl. Compose verwendet einen typisierten Kompon
 
 Das Ergebnis steht in structuredContent und inhaltsgleich als JSON-Text. Varianten des Umschlags sind quiz_result, answer, custom_answer mit text, request mit action und Daten, feedback mit Anker und Kommentar, correction mit supersedes, declined, expired und closed. Nur die strukturierte Antwort unterliegt dem optionalen Nutzschema. Eigener Text erfüllt keine erforderliche Auswahl und löst keine automatische Workflow-Freigabe aus.
 
-Der Empfänger bestätigt nur zusammenhängend erhaltene Sequenzen über ackThrough. Abruf ist wiederholbar. Auch ein leerer Abruf darf den Cursor nicht über ungelesene Ereignisse setzen. Blocking ist eine Arbeitsanweisung für den Agenten. create liefert sofort eine ID. wait ist begrenzt und abbrechbar. pending beendet keine Frage. Kein enges Polling. Ohne Push nach einer Wartefrist später abrufen. Eine explizite Ablaufzeit prüft der Hauptprozess auch beim Neustart.
+Der Empfänger bestätigt nur zusammenhängend erhaltene Sequenzen über ackThrough. Abruf ist wiederholbar. Auch ein leerer Abruf darf den Cursor nicht über ungelesene Ereignisse setzen. Blocking ist eine Arbeitsanweisung für den Agenten. Ohne waitMs liefert create sofort eine ID. Bei kurzem Warten kann das erste Ereignis direkt mitkommen. wait ist begrenzt und abbrechbar. pending beendet keine Frage. Kein enges Polling. Ohne Push nach einer Wartefrist später abrufen. Eine explizite Ablaufzeit prüft der Hauptprozess auch beim Neustart.
 
 ## SDK im Gast
 

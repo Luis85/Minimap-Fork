@@ -2,6 +2,8 @@
 
 Gemäß Q82 und Q83 bleiben alle 49 Tickets auf `needs-triage`. Der Nutzer hat ausschließlich die Vorbereitung auf [Draft-PR #75](https://github.com/MichaelKayos/Minimap/pull/75) beauftragt. Die Empfehlungen für 45 automatisierbare und vier manuelle Aufträge gelten erst nach einer gesonderten Freigabe. N bezeichnet die neuen Chat-Tickets im Bereich Native Agenten-Sessions. Die dortigen Tickets 01–45 bleiben unberührt.
 
+Die fünf später ergänzten [Aufträge 42–46 für Alltag und MCP](umsetzung.md) stehen separat auf needs-triage. Sie gehören nicht zur ursprünglichen Auswahl von 49 Tickets. Die gleich nummerierten Tickets im Bereich Native Agenten-Sessions sind unabhängig davon.
+
 ## Ablauf
 
 Die [Designentscheidungen](entscheidungen.md) und die [Prüfwege](../prototype/auswahlseiten/README.md) gelten zusammen mit den Kriterien des einzelnen Auftrags. Die [Abnahmeregeln](umsetzung.md#gemeinsame-abnahme) gelten für alle Tickets. Die Verweise im Abschnitt Aufträge sind Einstiegspunkte. Nur den beschriebenen Umfang bearbeiten. Keine reale Nutzersession oder persönlichen Konten für unbeaufsichtigte Tests verwenden.

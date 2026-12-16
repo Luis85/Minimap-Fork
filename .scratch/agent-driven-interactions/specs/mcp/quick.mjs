@@ -1,0 +1,176 @@
+// Ausführbarer Vertragsentwurf. Keine Netzwerkverbindung und keine Session erforderlich.
+import assert from 'node:assert/strict'
+import '../../prototype/auswahlseiten/quick.js'
+const { quickRequest, exampleRequests } = globalThis.minimapExamples
+const types = Object.keys(exampleRequests)
+const text = { type: 'string', minLength: 1, maxLength: 2000, pattern: '\\S' }
+const id = { type: 'string', pattern: '^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}$' }
+const integer = (minimum, maximum) => ({ type: 'integer', minimum, maximum })
+const object = (properties, optional = []) => ({
+  type: 'object',
+  properties,
+  required: Object.keys(properties).filter((k) => !optional.includes(k)),
+  additionalProperties: false
+})
+const list = (items, minItems = 1) => ({ type: 'array', items, minItems, maxItems: 50 })
+const named = { id, label: text }
+const options = list(object(named), 2)
+const steps = { id, question: text, options }
+const score = integer(0, 5)
+const fields = {
+  choice: { question: text, options },
+  budget: { minutes: integer(1, 1440), tasks: list(object({ ...named, minutes: integer(1, 1440) })) },
+  scope: { subject: text },
+  sources: { options: list(object({ ...named, detail: text }, ['detail'])) },
+  matrix: {
+    criteria: list(object({ ...named, weight: score })),
+    variants: list(object({ ...named, scores: list(score) }), 2)
+  },
+  batch: { items: list(object(named)) },
+  bug: { subject: text, platforms: list(object(named)) },
+  handoff: { subject: text },
+  grilling: { steps: list(object({ ...steps, when: object({ step: id, equals: id }) }, ['when'])) },
+  quiz: {
+    title: text,
+    items: list(object({ ...steps, correct: { ...list(id), uniqueItems: true }, explanation: text }))
+  },
+  report: {
+    title: text,
+    revision: id,
+    findings: list({
+      ...object({ id, text, source: text, unverified: { const: true } }, ['source', 'unverified']),
+      oneOf: [{ required: ['source'] }, { required: ['unverified'] }]
+    })
+  }
+}
+const common = { requestKey: id, waitMs: integer(0, 30000) }
+const input = (type) => object({ ...common, content: object({ type: { const: type }, ...fields[type] }) }, ['waitMs'])
+const output = object(
+  {
+    interactionId: id,
+    version: integer(1, 2147483647),
+    revision: integer(1, 2147483647),
+    state: { enum: ['pending', 'answered', 'published', 'declined', 'expired', 'closed', 'cancelled'] },
+    cursor: integer(0, 2147483647),
+    event: { type: 'object' }
+  },
+  ['event', 'revision']
+)
+const catalog = {
+  choice: 'Choose one option. Pass question and options [{id,label}].',
+  budget: 'Order tasks within a time budget.',
+  scope: 'Agree on scope, exclusions and acceptance.',
+  sources: 'Pick source IDs. Grants no file access.',
+  matrix: 'Compare options using adjustable weights.',
+  batch: 'Accept, defer or reject each suggestion.',
+  bug: 'Collect steps, expected and actual behavior.',
+  handoff: 'Prepare a handoff without sending it.',
+  grilling: 'Ask linked questions in a single flow.',
+  quiz: 'Practice locally. Never assume users shared results.',
+  report: 'Publish findings with evidence or explicit gaps.'
+}
+const tools = [
+  {
+    name: 'create_interaction',
+    description:
+      'Ask in the current Minimap session. For a choice send requestKey and content {type:"choice",question,options:[{id,label},…]}. Reuse the key on retry. For other types get_docs("quick/<type>"). pending means wait, never ask twice.',
+    inputSchema: object(
+      {
+        ...common,
+        content: {
+          type: 'object',
+          required: ['type'],
+          properties: { type: { enum: types } },
+          additionalProperties: true
+        }
+      },
+      ['waitMs']
+    ),
+    outputSchema: output
+  },
+  {
+    name: 'wait_for_response',
+    description: 'Resume the same interaction with its last acknowledged cursor. Timing out does not answer it.',
+    inputSchema: object({ interactionId: id, afterSequence: integer(0, 2147483647), waitMs: common.waitMs }, [
+      'waitMs'
+    ]),
+    outputSchema: output
+  },
+  {
+    name: 'get_capabilities',
+    description: 'List supported interaction types, limits and defaults for this session.',
+    inputSchema: object({})
+  },
+  {
+    name: 'get_docs',
+    description: 'Get exactly one quick schema, a sample call and its response contract.',
+    inputSchema: object({ path: { enum: types.map((t) => 'quick/' + t) } })
+  }
+]
+const resultKeys = {
+  choice: 'optionId',
+  budget: 'minutes, taskIds[]',
+  scope: 'include, exclude, acceptance',
+  sources: 'sourceIds[]',
+  matrix: 'variantId, weights[{id, weight}]',
+  batch: 'decisions[{id, action}]',
+  bug: 'platformId, steps, expected, actual',
+  handoff: 'result, open, next, owner',
+  grilling: 'answers[{stepId, optionId|text, comment?}]',
+  quiz: 'quiz_result only after sharing',
+  report: 'request only after explicit user action'
+}
+function example(type) {
+  const args = quickRequest(type)
+  return {
+    intent: catalog[type],
+    inputSchema: input(type),
+    call: { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'create_interaction', arguments: args } },
+    payload: resultKeys[type]
+  }
+}
+// Fachregeln nach erfolgreicher Schema-Prüfung. Referenzen sind auf den lokalen Block beschränkt.
+function valid(c) {
+  for (const rows of Object.values(c))
+    if (Array.isArray(rows) && new Set(rows.map((r) => r.id)).size !== rows.length) return false
+  if (c.type === 'matrix')
+    return c.criteria.some((k) => k.weight > 0) && c.variants.every((v) => v.scores.length === c.criteria.length)
+  if (c.type === 'grilling' || c.type === 'quiz') {
+    const seen = new Map()
+    for (const row of c.steps ?? c.items) {
+      const ids = new Set(row.options.map((x) => x.id))
+      if (ids.size !== row.options.length || row.correct?.some((k) => !ids.has(k))) return false
+      if (row.when && !seen.get(row.when.step)?.has(row.when.equals)) return false
+      seen.set(row.id, ids)
+    }
+  }
+  return true
+}
+const key = process.argv[2] || 'list'
+if (key === 'check') {
+  assert.deepEqual(types, Object.keys(fields))
+  for (const t of types) {
+    assert(catalog[t] && resultKeys[t])
+    const c = quickRequest(t).content
+    assert(valid(c), t)
+    assert.deepEqual(Object.keys(c).sort(), ['type', ...Object.keys(fields[t])].sort())
+  }
+  for (const [t, change] of [
+    ['matrix', (c) => c.variants[0].scores.pop()],
+    ['quiz', (c) => (c.items[0].correct = ['missing'])],
+    ['grilling', (c) => (c.steps[1].when.step = 'duration')],
+    ['choice', (c) => (c.options[1].id = c.options[0].id)]
+  ]) {
+    const c = structuredClone(quickRequest(t).content)
+    change(c)
+    assert(!valid(c))
+  }
+  console.log(types.length + ' Beispiele und 4 negative Fachfälle geprüft.')
+} else if (key === 'list') console.log(JSON.stringify({ tools }, null, 2))
+else if (key === 'index') console.log(JSON.stringify(catalog, null, 2))
+else if (key === 'all' || types.includes(key))
+  console.log(JSON.stringify(key === 'all' ? types.map(example) : example(key), null, 2))
+else {
+  console.error('Verfügbar: list, index, all, check, ' + types.join(', '))
+  process.exitCode = 1
+}

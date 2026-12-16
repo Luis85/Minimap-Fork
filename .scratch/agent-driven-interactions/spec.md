@@ -10,6 +10,8 @@ Die erste Ansicht beantwortet eine Frage. Was muss ich entscheiden, was kann ich
 
 ## Pläne
 
+- [Alltagskomponenten im Clickdummy](prototype/auswahlseiten/index.html#komponenten) · [MCP-Kurzformat für Agenten](specs/mcp/README.md) · [Werkzeugbeschreibungen und Beispiele](specs/mcp/quick.mjs)
+
 - [Übergabe an den Autopiloten](specs/uebergabe.md)
 
 - [Nativer Chatverlauf und Composer](specs/chatverlauf.md) · [Produktrecherche](research/auswahlseiten/chat.md) · [Komponenten und Tickets](../native-agent-sessions/spec.md)

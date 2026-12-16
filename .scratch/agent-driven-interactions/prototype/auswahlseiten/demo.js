@@ -59,6 +59,7 @@ const check = (k, t) =>
   '<label class="row"><input type="checkbox" data-key="' + k + '" ' + (s[k] ? 'checked' : '') + '>' + t + '</label>'
 const initial = () => ({
   page: 'home',
+  daily: {},
   guide: newGuide(),
   quiz: newQuiz(),
   report: newReport(),
@@ -284,14 +285,16 @@ function render(keep = false) {
           return btn(
             id,
             icon(k) + '<span>' + t + '</span>' + (count ? '<b>' + total + '</b>' : ''),
-            s.page === id || (s.page === 'templates' && id === 'home') ? 'active' : 'quiet',
+            s.page === id || (['templates', 'daily'].includes(s.page) && id === 'home') ? 'active' : 'quiet',
             'title="' +
               t +
               '" aria-label="' +
               t +
               (count ? ', ' + total + ' offen' : '') +
               '"' +
-              (s.page === id || (s.page === 'templates' && id === 'home') ? ' aria-current="page"' : '')
+              (s.page === id || (['templates', 'daily'].includes(s.page) && id === 'home')
+                ? ' aria-current="page"'
+                : '')
           )
         })
         .join('') +
@@ -331,11 +334,13 @@ function render(keep = false) {
     ? interactionBody()
     : session
       ? native
-        ? nativeSession()
+        ? nativeSession() + dayPanel()
         : terminal()
-      : s.page === 'templates'
-        ? '<div>' + btn('fromTemplates', '← Entscheidungen', 'quiet') + '</div>' + library()
-        : settings()
+      : s.page === 'daily'
+        ? dayPanel()
+        : s.page === 'templates'
+          ? '<div>' + btn('fromTemplates', '← Entscheidungen', 'quiet') + '</div>' + library()
+          : settings()
   $('#app').innerHTML =
     top +
     '<div class="shell">' +
@@ -432,6 +437,7 @@ function act(action) {
     return
   }
   if (modal.open) modal.close()
+  if (a.startsWith('day')) return dayAction(a, n)
   if (a.startsWith('inline')) return inlineAction(a)
   if (inConversation() && a === 'guideOwn') return inlineAction('inlineOwn')
   if (inConversation() && a === 'later') return inlineAction('inlineFold')
@@ -735,6 +741,7 @@ document.addEventListener('click', (e) => {
   if (button) act(button.dataset.act)
 })
 document.addEventListener('input', (e) => {
+  if (e.target.dataset.day) return dayInput(e.target)
   const el = e.target,
     k = el.dataset.key
   if (el.dataset.flow === 'quiz') return quizInput(el)
@@ -834,6 +841,8 @@ function showExample() {
   if (location.hash === '#quiz') choose(4)
   if (location.hash === '#report') choose(5)
   if (location.hash === '#vergleich') choose(1)
+  if (location.hash === '#komponenten') s.page = 'templates'
+  if (dailyTools.some(([id]) => location.hash === '#' + id)) return dayAction('dayPreviewTool', location.hash.slice(1))
   if (interactionTargets.has(location.hash)) {
     s.page = 'session'
     s.id = interactionTargets.get(location.hash)

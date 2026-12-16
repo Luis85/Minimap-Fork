@@ -13,7 +13,13 @@ function nativeSession() {
     (s.quick || (s.folded[i] && !done(i)) ? '<p>' + reply + '</p>' : '') +
     '</div>' +
     transcript(i) +
-    (s.quick ? (s.quickSent ? questionCard() : '') : inlineInteraction(i)) +
+    (s.quick
+      ? s.quickSent
+        ? questionCard()
+        : ''
+      : dayState().selected
+        ? '<small>' + items[i][0] + ' · Beim Schließen des Werkzeugs geht es hier weiter.</small>'
+        : inlineInteraction(i)) +
     '</div>'
   )
 }
@@ -117,7 +123,7 @@ function inlineAction(a) {
         btn('inlineAsk', 'Rückfrage zu „' + esc(topicFor(i)) + '“') +
         (i === 0 && !done(i) && s.guide.page >= 0 ? btn('inlineOwn', 'Eigene Antwort verfassen') : '') +
         btn('inlineRequest', 'Interaktiv darstellen …')
-    return pop('Aktionen im Gespräch', actions)
+    return pop('Aktionen im Gespräch', actions + btn('dayPicker', icon('grid') + 'Komponenten für den Alltag'))
   }
   if (a === 'inlineRequest')
     return pop(
