@@ -8,7 +8,7 @@ import { join } from 'node:path'
 import { sessionTitles } from '../fixtures/fixtures.mjs'
 import { Key, expect, find, inPage, keys, test } from '../support/harness.mjs'
 import { setSettings, writeSettingsFile } from '../support/start-state.mjs'
-import { aside, choose, project, seedTicket, scratch, showSessions } from '../support/session-tree.mjs'
+import { aside, choose, treeProject as project, seedTicket, scratch, showSessions } from '../support/session-tree.mjs'
 import { nordlicht } from '../support/nordlicht.mjs'
 
 /** Ein Feature mit Ticket und ein Clickdummy ohne Prototyp: Studio zeigt ihn unter „Nicht eingerichtet“. */

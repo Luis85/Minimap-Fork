@@ -2,7 +2,7 @@ import { expect, find, inPage, switchTo, test, waitUntil } from '../../support/h
 import { host } from '../../support/driver.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { shotTo } from '../../support/shared.mjs'
-import { inboxFixture, owner, qaAgent, openInbox, deliverySnapshot } from '../../support/inbox-fixture.mjs'
+import { inboxFixture, owner, qaAgent, openInboxForMeasure, deliverySnapshot } from '../../support/inbox-fixture.mjs'
 
 const review = 'agent:inbox-ansicht-review'
 const build = 'agent:inbox-ansicht-build'
@@ -97,7 +97,7 @@ nordlicht(({ openProject }) => {
     try {
       const { task, questionId } = await example(files)
       const projectWindow = await openProject()
-      await openInbox()
+      await openInboxForMeasure()
       // Die manuelle Aktivierung liefert eine sichtbare Zustellung ohne Modellaufruf.
       const job = await files.message(task, 'Bitte prüfe die Änderungen unter Windows.', { to: [review] })
       await waitUntil(async () => (await deliverySnapshot()).deliveries.some((row) => row.messageId === job), {

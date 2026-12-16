@@ -157,6 +157,36 @@ describe('useNativePreviewSession: Vorschau einer nativen Session (technik/248)'
     expect(allowed.services.close).toHaveBeenCalledWith(true)
   })
 
+  it('hängt den ganzen Bildschirm an oder meldet failed, wenn die Aufnahme fehlt', async () => {
+    const shot = {
+      kind: 'area',
+      seq: 2,
+      tabId: 'tab-1',
+      documentEpoch: 3,
+      area: { x: 0, y: 0, width: 800, height: 600 },
+      capture: { captureId: 'c2' }
+    } as unknown as CommentRequest
+    const taken = setup({ images: true })
+    taken.tabs.value = [ownTab]
+    taken.services.screen.mockResolvedValueOnce(shot)
+    taken.services.request.mockResolvedValueOnce({ image: new Uint8Array([1]) })
+    await taken.desk.add(undefined, true)
+    expect(taken.services.screen).toHaveBeenCalledWith('tab-1', 3, { width: 800, height: 600, scale: 1 })
+    expect(taken.draft.attachments).toHaveLength(1)
+
+    const missing = setup({ images: true })
+    missing.tabs.value = [ownTab]
+    await missing.desk.add(undefined, true)
+    expect(missing.desk.problem.value).toBe(nativeActions().failed)
+    expect(missing.services.close).not.toHaveBeenCalled()
+  })
+
+  it('nimmt ohne offenen Tab keine Aufnahme', async () => {
+    const { desk, services } = setup({ images: true })
+    await desk.add(undefined, true)
+    expect(services.screen).not.toHaveBeenCalled()
+  })
+
   it('meldet limit, wenn die Belege den Entwurf über die Grenze brächten', async () => {
     const { desk, services, draft } = setup()
     draft.text = 'x'.repeat(MAX_PROMPT)

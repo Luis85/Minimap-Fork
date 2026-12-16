@@ -7,8 +7,8 @@ import { goTo } from './shared.mjs'
 // Hilfen zur Seitenleiste und zum Session-Baum (Eigenschaft „Seitenleiste bündig“, Stufe sprache).
 
 const root = e2eRoot
-export const project = join(root, projectName)
-export const scratch = join(project, '.scratch', 'baum')
+export const treeProject = join(root, projectName)
+export const scratch = join(treeProject, '.scratch', 'baum')
 const sessionId = (number) => `00000000-0000-4000-8000-${String(number).padStart(12, '0')}`
 
 /** Ein Bereich im Ribbon (app-rahmen/65). */
