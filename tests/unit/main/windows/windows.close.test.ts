@@ -56,7 +56,7 @@ describe('Rückfrage beim Schließen', () => {
     const event = closeEvent()
     window.emit('close', event)
     expect(event.preventDefault).toHaveBeenCalled()
-    expect(leave.askToLeave).toHaveBeenCalledWith(window.webContents, dialog, scopes.scopeOf)
+    expect(leave.askToLeave).toHaveBeenCalledWith(window.webContents, dialog, scopes.scopeOf, expect.any(Symbol))
     await vi.waitFor(() => expect(window.close).toHaveBeenCalledOnce())
     // Das erneute close geht ohne Rückfrage durch.
     expect(leave.askToLeave).toHaveBeenCalledOnce()
@@ -120,6 +120,17 @@ describe('Rückfrage beim Schließen', () => {
     expect(window.close).not.toHaveBeenCalled()
     window.emit('close', closeEvent())
     await vi.waitFor(() => expect(mayCloseShells).toHaveBeenCalledTimes(2))
+    expect(leave.closed).not.toHaveBeenCalled()
+  })
+
+  it('lässt beim Umgebungswechsel nach widerrufener Freigabe das alte Fenster offen', async () => {
+    leave.askToLeave.mockResolvedValue(true)
+    leave.stillAllowed.mockReturnValueOnce(false)
+    const window = openWindow(environment)
+    window.close.mockImplementationOnce(() => void window.emit('close', closeEvent()))
+    windows.registry.closePage(window.webContents.id, true)
+    await vi.waitFor(() => expect(leave.stillAllowed).toHaveBeenCalledOnce())
+    expect(window.close).toHaveBeenCalledOnce()
     expect(leave.closed).not.toHaveBeenCalled()
   })
 

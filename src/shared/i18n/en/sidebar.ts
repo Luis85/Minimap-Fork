@@ -53,6 +53,14 @@ export const sidebar: SidebarMessages = {
     settings: 'Settings',
     expand: 'Expand bar',
     collapse: 'Collapse bar',
+    menu: {
+      label: 'Customize bar',
+      hide: 'Hide',
+      up: 'Move up',
+      down: 'Move down',
+      show: (name) => `Show ${name}`,
+      reset: 'Reset'
+    },
     features: (count) => (count === 1 ? '1 feature' : `${count} features`)
   },
   sessions: 'Sessions',

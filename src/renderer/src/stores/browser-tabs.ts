@@ -49,8 +49,9 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
   const limited = ref(false)
   const mode = ref<BrowserMode>('browse')
   const draft = shallowRef<CommentDraft | null>(null)
-  const { unsaved, persist, protectDraft, discardDraft, resetPersistence } = createDraftPersistence(draft, (value) =>
-    api.browser.save(stored(value))
+  const { unsaved, persist, protectDraft, discardDraft, resetPersistence, followDraft } = createDraftPersistence(
+    draft,
+    (value) => api.browser.save(stored(value))
   )
   /**
    * Der Rahmen der Seite je Tab, wie die Gastfläche ihn zuletzt gerechnet hat
@@ -406,6 +407,7 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
   }
 
   const follow = followOnce(() => [
+    ...followDraft(() => useViewStore().page === 'studio'),
     api.browser.onSnapshotChanged((snapshot) => {
       if (snapshot.seq <= seq) return
       seq = snapshot.seq

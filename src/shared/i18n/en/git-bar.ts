@@ -4,7 +4,6 @@ export const gitBar: GitBarMessages = {
   label: 'Git',
   toggle: 'Git bar',
   close: 'Close Git bar',
-  resizer: 'Git bar width',
   detached: 'HEAD detached',
   noUpstream: 'no upstream',
   even: 'up to date',

@@ -168,11 +168,11 @@ if (process.platform === 'linux') {
 /**
  * Mindestzahl bestandener Fälle je Stufe: Ein Lauf, der kaum etwas findet (falscher Filter, Specs
  * verschoben), gilt nicht als Erfolg. Bewusst unter dem Ist, damit einzelne Fälle dazukommen oder
- * wegfallen dürfen: Fake 90 % der Journeys und Eigenschaften, abgerundet (technik/233: 145 Fälle, davon
- * 130), als Puffer für ungleiche Teile; übersprungen wird unter keinem System ein Fall (Plattformverhalten
+ * wegfallen dürfen: Fake 90 % der Journeys und Eigenschaften, abgerundet (app-rahmen/77: 146 Fälle, davon
+ * 131), als Puffer für ungleiche Teile; übersprungen wird unter keinem System ein Fall (Plattformverhalten
  * prüfen Unit-, Komponenten- und PTY-Tests). Real ~80 % von 31 Fällen, davon drei nur unter Windows.
  */
-const minimumPassed = { fake: 130, real: 25, sprache: 1, englisch: 1 }
+const minimumPassed = { fake: 131, real: 25, sprache: 1, englisch: 1 }
 /**
  * Mit MINIMAP_E2E_GREP oder einer Auswahl von Dateien läuft absichtlich nur ein Teil; dann genügt ein bestandener
  * Fall. Ein Teil von `--shard` trägt seinen Anteil an der Mindestzahl. Teile nach Zeit sind nach Fällen ungleich
@@ -270,7 +270,14 @@ async function prepareReal(root, env) {
   // Unter Linux und macOS sucht die App `claude` über eine Login-Shell. Mit den Profilen
   // des Nutzers stünde dort sein echtes `claude` (etwa aus ~/.local/bin) vor dem
   // nachgebauten (technik/46). Windows kennt keine Login-Shell.
-  if (process.platform !== 'win32') Object.assign(env, emptyLoginHome(join(root, 'home')))
+  const home = join(root, 'home')
+  if (process.platform !== 'win32') Object.assign(env, emptyLoginHome(home))
+  if (process.platform === 'darwin') {
+    // /etc/zprofile stellt über path_helper das ältere /usr/bin/git vor das Git des Runners.
+    // Nur im Testprofil die ursprüngliche Reihenfolge samt nachgebautem claude wiederherstellen.
+    env.MINIMAP_E2E_LOGIN_PATH = env[pathKey]
+    await writeFile(join(home, '.zprofile'), 'export PATH="$MINIMAP_E2E_LOGIN_PATH"\n')
+  }
   return undefined
 }
 

@@ -30,6 +30,8 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
       rightSidebarWidth: null,
       sidebarCollapsed: false,
       ribbonExpanded: false,
+      ribbonOrder: [],
+      ribbonHidden: [],
       sidebarTabs: {},
       nativeCompanions: {},
       defaultProvider: 'claude',
@@ -101,6 +103,21 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
       values: settingDefaults(),
       invalid: ['defaultProvider']
     })
+  })
+
+  it('aus Reihenfolge und Ausgeblendeten des Ribbons fallen nur fremde Bereiche (app-rahmen/77)', () => {
+    const { values, invalid } = readSettings({ ribbonOrder: ['studio', 'fremd'], ribbonHidden: ['inbox', 7] })
+    expect(invalid).toEqual([])
+    expect(values).toMatchObject({ ribbonOrder: ['studio'], ribbonHidden: ['inbox'] })
+  })
+
+  it('ein gemerktes „sessions“ fällt aus Reihenfolge und Ausgeblendeten, seit es im Workspace aufgegangen ist', () => {
+    const { values, invalid } = readSettings({
+      ribbonOrder: ['workspace', 'sessions', 'studio'],
+      ribbonHidden: ['sessions', 'inbox']
+    })
+    expect(invalid).toEqual([])
+    expect(values).toMatchObject({ ribbonOrder: ['workspace', 'studio'], ribbonHidden: ['inbox'] })
   })
 
   describe('gemerkter Ribbon-Bereich in `sidebarTabs` (app-rahmen/64, Entscheidung 14)', () => {

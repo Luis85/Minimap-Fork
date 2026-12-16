@@ -63,6 +63,7 @@ import { routeInboxJobs } from './inbox-jobs'
 import { routeInboxAccess } from './inbox-access'
 import type { InboxAccess } from '../../agent-inbox'
 import { routeNewSession, type NewSessionRouteDependencies } from './new-session'
+import { gitWriterAuthorization } from './git-writer'
 import { chatTerminal } from './handoff-terminal'
 import { routeNative } from './native'
 import type { ChatPreview } from '../../browser'
@@ -288,6 +289,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         previews: parts.previews
       }),
       ...routeGitBarAreas(router, {
+        authorize: gitWriterAuthorization(parts.nativeSessions, system.dialog, gitCli),
         gitCli,
         gitFiles,
         pty,

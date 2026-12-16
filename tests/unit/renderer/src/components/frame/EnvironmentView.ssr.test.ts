@@ -54,7 +54,7 @@ describe('EnvironmentView', () => {
     expect(html).not.toContain('search-trigger')
     // Das Ribbon links der Seitenleiste ersetzt Umschalter und Zeilen über dem Baum (app-rahmen/65).
     expect(html).toMatch(
-      /^<div class="environment"[^>]*> <nav id="environment-ribbon" class="ribbon"[^>]*aria-label="Bereiche"[^>]*> <ul class="ribbon-areas"> <li> <button [^>]*id="ribbon-workspace"/
+      /^<div class="environment"[^>]*> <nav id="environment-ribbon" class="ribbon"[^>]*aria-label="Bereiche"[^>]*> <ul class="ribbon-areas"> <li[^>]*> <button [^>]*id="ribbon-workspace"/
     )
     expect(html).not.toContain('role="tablist"')
     expect(html).not.toContain('class="views"')

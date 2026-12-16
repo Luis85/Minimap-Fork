@@ -15,3 +15,15 @@ Nach der Freigabe verwenden Chat und Workflow dieselbe Operation. `write-tree` l
 - Git bestimmt Autor und Committer wie gewohnt aus seiner Umgebung und Konfiguration. Die App setzt keine eigene Identität. Die bestätigte Nachricht geht direkt an `commit-tree`. Es gibt keinen Editor oder Hook zur nachträglichen Bearbeitung.
 - Projekte mit eigenen Hooks, gesetztem `core.hooksPath`, verpflichtender Signatur (`commit.gpgSign`) oder laufenden Integrationsoperationen benötigen den normalen Git-Weg im Terminal. Für verwaltete Commits sind Hooks und Signatur deaktiviert. Das gilt auch bei ausdrücklich erlaubter Parallelität.
 - Die Operation schützt den bestätigten Baum und die Zielreferenz. Sie sperrt keine anderen Programme und kann keine verlorene Antwort als Beleg für ein Scheitern werten.
+
+## Stand der Stabilisierung vor der Wiederherstellung der Git-Leiste
+
+Nach der Zusammenführung von PR #34 und #56 trugen zwei Entscheidungen die Nummer 0022. Die [Git-Leiste](0022-git-leiste-liest-und-schreibt.md) behält diese Nummer. Der bestätigte Baum ist ADR 0023.
+
+Die Vorgaben dieser Entscheidung gelten für Chat und Workflow. Die manuelle Leiste prüft ebenfalls die angezeigte Auswahl. Im interaktiven Terminal können Hooks und Signatur den tatsächlichen Commit beeinflussen. Die Regeln zum Prüfen abweichender Ergebnisse stehen in ADR 0025.
+
+Die Git-Leiste erlaubt auch Erstcommit und Amend. Diese Bedienwege erweitern die Rechte der Automatik nicht.
+
+## Ergänzung aus Welle 2
+
+Für interaktive Commits der Git-Leiste gilt [ADR 0025](0025-manuell-committen-und-pushen.md). Der strengere Weg für Chat und Workflow bleibt unverändert.

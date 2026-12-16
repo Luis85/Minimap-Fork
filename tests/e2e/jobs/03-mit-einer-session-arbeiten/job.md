@@ -25,7 +25,7 @@ Datei: `neue-session-starten.e2e.mjs`
 ### Journey: Vor dem ersten Bild Getipptes kommt als Eingefügtes in der neuen Session an
 
 1. Umgebung Nordlicht öffnen → „Neue Session“ bedienbar.
-2. „Mit Optionen“ → Feld „Erste Nachricht“; die Wahl „Worktree“ nennt die laufenden Sessions im Ordner („Kein Git · 2 aktiv“, ADR 0024) (README-Bild `neue-session`).
+2. „Mit Optionen“ → Feld „Erste Nachricht“; die Wahl „Worktree“ nennt die laufenden Sessions im Ordner („Kein Repo · 2 aktiv“, ADR 0024) (README-Bild `neue-session`).
 3. „langsamer Start“, „Starten“ → ohne Rückfrage, obwohl die Vorlage laufende Sessions im Ordner hat: Schritte „Aufbau der Session“.
 4. „frueh“ tippen → „Schon getippt: frueh“ (ohne Umlaut: unter Linux schickt die Tastatur „ü“ je nach Belegung als „[“).
 5. Auf die Schritte klicken, „ klick“ tippen → „Schon getippt: frueh klick“ (README-Bild `start-erstes-bild`).

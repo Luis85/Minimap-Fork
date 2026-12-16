@@ -18,6 +18,7 @@ import type { Command, Group } from './command-types'
 import { paneMenuCommands } from './pane-menu-commands'
 import type { WorktreeMenuCommandId } from './worktree-menu-commands'
 import type { GitCommitMenuCommandId } from './git-commit-commands'
+import type { RibbonMenuCommandId } from './ribbon-menu-commands'
 import type { StudioAddCommandId, StudioMenuCommandId } from './studio-menu-commands'
 
 export type { Command, Group } from './command-types'
@@ -346,6 +347,7 @@ export type CommandId =
   | EpicMenuCommandId
   | PaneMenuCommandId
   | WorktreeMenuCommandId
+  | RibbonMenuCommandId
   | StudioMenuCommandId
   | StudioAddCommandId
   | ShellMenuCommandId

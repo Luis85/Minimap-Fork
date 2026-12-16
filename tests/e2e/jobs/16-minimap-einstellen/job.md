@@ -8,7 +8,7 @@
 
 Aus Nordlicht (`seedFixtures`): Umgebung Nordlicht mit ihren Sessions, Dateien in der Seitenleiste.
 
-`ausgangslage.mjs` stellt nach jeder Journey zurück, was sie einstellt: Automatisch speichern aus, Dateien als gemerkten Bereich (über die App und in `settings.json`) und Claude Code im Terminal als Vorgabe des Anbieters.
+`ausgangslage.mjs` stellt nach jeder Journey zurück, was sie einstellt: Automatisch speichern aus, Dateien als gemerkten Bereich (über die App und in `settings.json`), Reihenfolge und Auswahl der Bereiche im Ribbon und Claude Code im Terminal als Vorgabe des Anbieters.
 
 Ersatzteile: keine über Nordlicht hinaus. Echt sind Fenster, Fokus, IPC, das Menü des Hauptprozesses und die gespeicherten Einstellungen.
 
@@ -50,3 +50,21 @@ Was darunter liegt: Rückfrage, stale, Tastatur und was „Speichern“ schreibt
 4. „Sessions“ im Ribbon → die Seite Sessions, die Einstellungen sind zu.
 5. „Mit Optionen“ → der Dialog „Neue Session“ mit Anbieter Codex und Session-Art Chat.
 6. Esc → der Dialog ist zu.
+
+## 3. Die Leiste anpassen
+
+Datei: `leiste-anpassen.e2e.mjs`
+
+- **Auslöser:** Einen Bereich im Ribbon ziehen; Rechtsklick auf einen Bereich und „Ausblenden“; ein Häkchen unter „Bereiche in der Leiste“.
+- **Ergebnis:** Das Ribbon zeigt die gewählten Bereiche in der eigenen Reihenfolge, auch nach einem Neustart.
+- **Grenzen:** Ziehen im echten Fenster, `settings.json` über einen Neustart.
+
+Was darunter liegt: Menü, Tastatur, Zurücksetzen und die Lücke beim Ziehen (`tests/unit/renderer/src/components/frame/AppRibbon.customise.test.ts`), Reihenfolge als Regel (`tests/unit/renderer/src/frame/ribbon-order.test.ts`), die Häkchen (`tests/unit/renderer/src/components/settings/SettingsGeneral.test.ts`).
+
+### Journey: Gezogene Reihenfolge und ausgeblendeter Bereich gelten nach dem Neustart
+
+1. Umgebung Nordlicht öffnen → das Ribbon beginnt mit Workspace.
+2. „Studio“ vor „Workspace“ ziehen → Studio steht zuoberst, Workspace darunter.
+3. Rechtsklick auf „Inbox“, „Ausblenden“ → Inbox fehlt im Ribbon.
+4. Minimap neu starten, Nordlicht öffnen → Studio steht zuoberst, Inbox fehlt.
+5. „Einstellungen“, „Inbox“ anhaken → Inbox steht wieder im Ribbon.

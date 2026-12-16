@@ -12,13 +12,11 @@ import { diffLinesOf, type DiffView } from '../../../../shared/git/diff-lines'
 import type { GitBarReason, GitDiffTarget } from '../../../../shared/git/git-bar'
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
-import { useOverlayEscape } from '../../composables/use-overlay-escape'
-import { usePaneHandle } from '../../composables/use-pane-handle'
+import { useGitPane } from '../../composables/use-git-pane'
 import { reportError } from '../../errors/report-error'
 import { shortHash } from '../../git-bar/commit-labels'
 import { splitPath } from '../../git-bar/file-rows'
 import { latest } from '../../util/latest'
-import { useViewStore } from '../../stores/view'
 import LoadingNotice from '../ui/LoadingNotice.vue'
 import PaneActions from '../frame/PaneActions.vue'
 import GitDiffTable from './GitDiffTable.vue'
@@ -32,10 +30,7 @@ type DiffRead =
   | { kind: 'failed'; reason: GitBarReason }
 
 const t = useMessages()
-const mainView = useViewStore()
-const handle = usePaneHandle(() => props.pane)
-useOverlayEscape(() => props.pane)
-const active = computed(() => mainView.isSplit && mainView.activePane === props.pane)
+const { handle, active } = useGitPane(() => props.pane)
 const read = shallowRef<DiffRead>({ kind: 'reading' })
 const next = latest()
 
@@ -43,7 +38,7 @@ const parts = computed(() => splitPath(props.target.path))
 const origin = computed(() => {
   const target = props.target
   if (target.kind === 'commit') return shortHash(target.hash)
-  if (target.kind === 'stash') return t.value.gitStashes.diffOrigin(target.index)
+  if (target.kind === 'stash') return `${t.value.gitStashes.diffOrigin(target.index)} · ${shortHash(target.hash)}`
   return target.kind === 'staged'
     ? `${t.value.gitBar.diff.working} · ${t.value.gitBar.diff.staged}`
     : t.value.gitBar.diff.working

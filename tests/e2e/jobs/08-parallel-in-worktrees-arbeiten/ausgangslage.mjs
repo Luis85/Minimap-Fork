@@ -32,7 +32,7 @@ export { gitPath } from '../../support/folders.mjs'
 const head = (letter) => letter.repeat(40)
 const version = { args: ['--version'], stdout: 'git version 2.48.1\n' }
 const listArgs = ['-c', 'core.longpaths=true', 'worktree', 'list', '--porcelain']
-export const statusArgs = ['--no-optional-locks', 'status', '--porcelain=v2', '--branch', '-z']
+export const statusArgs = ['--no-optional-locks', '--no-replace-objects', 'status', '--porcelain=v2', '--branch', '-z']
 const mainEntry = (commit = head('d')) => `worktree ${gitPath(project)}\nHEAD ${commit}\nbranch refs/heads/main\n\n`
 
 /** git legt die Antworten für den nächsten Aufruf hin; das Ersatzteil liest sie bei jedem Aufruf neu. */

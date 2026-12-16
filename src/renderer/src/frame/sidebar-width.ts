@@ -65,17 +65,3 @@ export function stepWidth(
 export function drawerWidth(stored: number, windowWidth: number): number {
   return Math.min(stored, windowWidth - RIBBON_WIDTH - DRAWER_MARGIN)
 }
-
-/** Eine andere Leiste als die Seitenleisten (die Git-Leiste, git/06): ihre Breite und ihre Grenzen. */
-export interface ResizedPanel {
-  shown: number
-  width: number
-  max: number
-  min: number
-  reset: number
-  /** Die `id` der Leiste für `aria-controls`. */
-  id: string
-  preview(px: number): void
-  save(px: number): void
-  saveSoon(px: number): void
-}

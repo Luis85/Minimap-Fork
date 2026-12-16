@@ -28,3 +28,5 @@ Dazu einmal in einem PR-Lauf von PR #81 (System nicht mehr belegt), dort beim Ne
 ## Comments
 
 - 2026-12-16, angelegt und die drei Fälle der Datei auf **allen** Systemen in `test.describe.fixme` (Quarantäne nach `docs/e2e-teststrategie.md`; die Regel `e2e/no-platform-checks` erlaubt keine Abfrage nur für macOS, Entscheidung des Nutzers). Solange prüft kein System die zwanzig Kacheln. Mindestzahl `fake: 130` bleibt erfüllt (145 Fälle, 3 übersprungen).
+
+- 16.12.2026 · PR #84 aktiviert die drei Rasterfälle wieder. Die Kontextgrenze war im [macOS-Lauf](https://github.com/MichaelKayos/Minimap/actions/runs/49769384321/job/153335913638) sichtbar. Der DOM-Zeichner mit Menlo und angepasster Vorschau zeigte [81 Spalten bei 1244 × 800 und gleiche PTY-Größen nach dem Verbreitern](https://github.com/MichaelKayos/Minimap/actions/runs/49785110022/job/153382960735). Siehe [ADR 0003](../../../docs/adr/0003-terminals-unter-windows-ohne-webgl.md). Der gesonderte mehrfache Flake-Lauf bleibt offen.
