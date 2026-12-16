@@ -261,9 +261,9 @@ nordlicht(({ openProject }) => {
           /** @type {*} */ ({ type: 'longtask' })
         )
         window.m08.echo = async () => {
-          // Die Kennung des Terminals (terminal/77) steht an seinem Element, neben der Session.
-          const terminalId = /** @type {*} */ (document.querySelector(`.host[data-session="${session}"]`))?.dataset
-            .terminal
+          // Die Kennung des Terminals (terminal/77) steht an seiner Fläche, neben der Session.
+          const terminalId = /** @type {*} */ (document.querySelector(`[data-terminal][data-session="${session}"]`))
+            ?.dataset.terminal
           for (let i = 0; i < 20; i++) {
             const mark = String.fromCharCode(97 + (i % 26))
             const start = performance.now()

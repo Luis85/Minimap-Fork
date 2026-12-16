@@ -406,9 +406,7 @@ describe('Ende und Schließen (terminal/43)', () => {
     await shells.close('1')
     expect(useEditingStore().asking).toBeUndefined()
     expect(api.terminal.close).toHaveBeenCalledExactlyOnceWith({ terminalId: tid(3) })
-    expect(api.shell.forget).not.toHaveBeenCalled()
-    expect(shells.shells).toEqual([])
-    expect(view.layout).toBeUndefined()
+    expect([api.shell.forget.mock.calls, shells.shells, view.layout]).toEqual([[], [], undefined])
   })
 
   it('läuft ein Programm, fragt sie mit seinem Namen; ohne Zustimmung bleibt sie', async () => {
@@ -433,8 +431,7 @@ describe('Ende und Schließen (terminal/43)', () => {
     await shells.close('1')
     editing.asking!.resolve('cancel')
     await closing
-    expect(api.shell.forget).not.toHaveBeenCalled()
-    expect(api.terminal.close).not.toHaveBeenCalled()
+    expect([...api.shell.forget.mock.calls, ...api.terminal.close.mock.calls]).toEqual([])
     expect(shells.byId('1')?.state).toBe('open')
     expect(contents()).toEqual([shell('1')])
   })

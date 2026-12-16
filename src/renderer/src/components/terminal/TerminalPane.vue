@@ -4,7 +4,8 @@ import { WebLinksAddon } from '@xterm/addon-web-links'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { isPlaceholderLine, SETTLE_GIVE_UP_MS, settleDetector } from '../../../../shared/screen-settle'
 import type { SessionId, TerminalId } from '../../../../shared/brands'
-import { exitCodeOfPty, type PtyExit } from '../../../../shared/terminal'
+import { exitCodeOfPty } from '../../../../shared/terminal'
+import type { PtyExit, TerminalData, TerminalExit, TerminalOpened } from '../../../../shared/terminal'
 import { pathPlatformFor } from '../../../../shared/path-containment'
 import { terminalNotice } from '../../../../shared/terminal-notice'
 import { api } from '../../app/api'
@@ -198,9 +199,7 @@ function input(data: string): void {
  */
 const terminalId = ref<TerminalId>()
 
-function write(data: string): void {
-  if (terminalId.value) api.terminal.write({ terminalId: terminalId.value, data })
-}
+const write = (data: string) => void (terminalId.value && api.terminal.write({ terminalId: terminalId.value, data }))
 
 // Was vor dem ersten Bild getippt wurde, auch vor der ID der Session, kommt als
 // Eingefügtes an. Das kann auch erst ankommen, wenn das Bild schon steht.
@@ -319,24 +318,21 @@ let resizes: ResizeThrottle | undefined
 
 /** Hört auf Ausgabe, Bildschirm-Anfragen und das Ende der Session, bis die Komponente geht. */
 function listen(sessionId: SessionId): void {
-  const ours = (connection: string | undefined): boolean =>
-    currentMount() && store.connections.current({ sessionId, ...(connection !== undefined && { connection }) })
-  const received = ({ data, connection }: { data: string; connection?: string }): void => {
-    if (!ours(connection) || attachState.value === 'ended') return
+  // Nur die eigene Verbindung: Ein alter Versuch derselben Session schreibt nicht mehr hinein.
+  const ours = (event: { connection?: string }) => currentMount() && store.connections.current({ ...event, sessionId })
+  const opened = ({ terminalId: id }: TerminalOpened): void => void (terminalId.value = id)
+  const data = (event: TerminalData): void => {
+    if (!ours(event) || attachState.value === 'ended') return
     if (attachState.value === 'starting') {
       setAttachState('running')
       store.buildProgress(sessionId, 'output', attempt)
       store.attachDone(turn)
     }
-    screen.receive(data)
-    terminal.write(data)
+    screen.receive(event.data)
+    terminal.write(event.data)
   }
   cleanups.push(
-    followTerminal(api.terminal, identity.connection, {
-      opened: (opened) => void (terminalId.value = opened.terminalId),
-      data: received,
-      exit
-    }),
+    followTerminal(api.terminal, identity.connection, { opened, data, exit }),
     api.terminal.onReadScreen(sessionId, (request) => {
       // Erst wenn alle Ausgabe von davor gezeichnet ist.
       if (!currentMount() || !store.connections.current(request)) return
@@ -345,8 +341,8 @@ function listen(sessionId: SessionId): void {
       })
     })
   )
-  function exit({ exit, connection }: { exit: PtyExit; connection?: string }): void {
-    if (!ours(connection) || attachState.value === 'ended') return
+  function exit({ exit, ...event }: TerminalExit): void {
+    if (!ours(event) || attachState.value === 'ended') return
     setAttachState('ended')
     screen.dispose()
     store.attachDone(turn)
@@ -410,9 +406,8 @@ async function attach(): Promise<void> {
     const size = { cols: terminal.cols, rows: terminal.rows }
     // Ab jetzt bekommt die PTY nur neue, echte Größen; unter Windows gebremst.
     resizes = resizeThrottle(
-      (next) => {
-        if (currentMount() && terminalId.value) api.terminal.resize({ terminalId: terminalId.value, size: next })
-      },
+      (next) =>
+        void (currentMount() && terminalId.value && api.terminal.resize({ terminalId: terminalId.value, size: next })),
       sizing.resizeIntervalMs,
       size
     )
@@ -497,14 +492,10 @@ onUnmounted(() => {
       @dragover="dragOver"
       @dragleave="dragLeave"
       @drop="drop"
+      :data-session="sessionId"
+      :data-terminal="terminalId"
     >
-      <div
-        ref="host"
-        class="host terminal-host"
-        :class="{ waiting: !shown }"
-        :data-session="sessionId"
-        :data-terminal="terminalId"
-      ></div>
+      <div ref="host" class="host terminal-host" :class="{ waiting: !shown }"></div>
       <TerminalPasteNotice v-if="pasteNotice" />
       <SessionReconnect v-if="fullscreen && restartBlocked" @retry="store.retryAttach(sessionId)" />
       <TerminalLostBanner

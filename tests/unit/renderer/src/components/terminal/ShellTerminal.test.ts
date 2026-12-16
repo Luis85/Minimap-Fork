@@ -3,13 +3,14 @@ import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
 import { useFakeApi } from '@tests/unit/api-module'
-import { createFakeApi, type FakeApi } from '@tests/unit/fake-api'
+import { createFakeApi } from '@tests/unit/fake-api'
 import { useShellsStore } from '@src/renderer/src/stores/shells'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import ShellTerminal from '@src/renderer/src/components/terminal/ShellTerminal.vue'
 import { xterm } from './xterm.testutil'
+import { coreOpen, laterApi, opened, output, shellEnd } from './shell-core.testutil'
 import type { ShellOpened } from '@src/shared/terminal'
-import { openTerminal, tid } from '@tests/fakes/terminal-id'
+import { tid } from '@tests/fakes/terminal-id'
 
 vi.mock('@xterm/xterm', async () => ({ Terminal: (await import('./xterm.testutil')).FakeTerminal }))
 vi.mock('@xterm/addon-fit', () => ({
@@ -33,47 +34,6 @@ vi.mock('@xterm/addon-webgl', () => ({
 beforeEach(() => {
   xterm.instances.length = 0
 })
-
-const opened = { ok: true, shell: 'pwsh', folder: 'C:\\arbeit\\projekt' } as const
-
-/**
- * `shell.open` wie der Kern (terminal/77): Ist die Shell offen, meldet er ihr
- * Terminal für die Verbindung mit `terminal.opened`, vor dem Puffer und vor der Antwort.
- */
-function coreOpen(api: () => FakeApi | undefined, result: ShellOpened = opened, replay?: string, wait?: Promise<void>) {
-  return async ({ connection }: { connection?: string }): Promise<ShellOpened> => {
-    await wait
-    const fake = api()
-    if (!result.ok || connection === undefined || !fake) return result
-    const terminalId = openTerminal(fake, connection, 1, 'shell')
-    if (replay !== undefined) fake.emitFor('terminal.data', terminalId, { terminalId, phase: 'replay', data: replay })
-    return result
-  }
-}
-
-/** Die Fake-API eines Falls, sobald er montiert ist; `coreOpen` braucht sie erst beim Öffnen. */
-function laterApi() {
-  const holder: { api?: FakeApi } = {}
-  return { holder, api: () => holder.api }
-}
-
-/** Ausgabe des Terminals der Shell `1`, wie der Kern sie schickt. */
-const output = (api: FakeApi, phase: 'replay' | 'live', data: string, connection?: string) =>
-  api.emitFor('terminal.data', tid(1), {
-    terminalId: tid(1),
-    phase,
-    data,
-    ...(connection !== undefined && { connection })
-  })
-
-/** Das Ende des Terminals der Shell `1`. */
-const shellEnd = (api: FakeApi, code: number, connection?: string) =>
-  api.emitFor('terminal.exit', tid(1), {
-    terminalId: tid(1),
-    kind: 'shell',
-    exit: { kind: 'exited', code, beforeOutput: false, killed: false },
-    ...(connection !== undefined && { connection })
-  })
 
 /** Eine Shell im Vollbild, wie nach „Neues Terminal“ ohne Anordnung. */
 function mountShell(fullscreen = true, startIn?: string | { worktree: string }) {
