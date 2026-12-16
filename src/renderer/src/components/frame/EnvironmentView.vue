@@ -190,6 +190,12 @@ newSessions.onQuickStart(useQuickStartHere())
 useEnvironmentFollowers({
   'sidebar-toggle': () => void toggleSidebar(),
   'git-bar-toggle': () => gitBar.toggle(),
+  // Die Seite „Systemmonitor“ aus dem Menü „Diagnose“ (systemmonitor/01); die Anordnung bleibt dahinter behalten.
+  'system-monitor': () => {
+    drawer.close()
+    drag.closePicker()
+    void mainView.navigate([{ type: 'park' }, { type: 'page', kind: 'monitor' }])
+  },
   ...useGoCommands({
     backToGrid,
     showArea: areas.show,

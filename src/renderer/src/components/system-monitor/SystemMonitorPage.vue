@@ -1,0 +1,90 @@
+<script setup lang="ts">
+/**
+ * Die Seite „Systemmonitor“ (systemmonitor/01, Spec Q24–Q28): die Prozesse von
+ * Electron mit Art, CPU, Speicher und einer Linie der letzten 60 s, oben die
+ * Summe. Nur zum Ansehen, keine Aktion an einem Prozess (Q25). Alles als Wort,
+ * keine Farbe für eine Bewertung (Q27). Gemessen wird nur, solange die Seite
+ * sichtbar ist (`use-system-monitor.ts`).
+ *
+ * Tastatur: „Raster“, dann die Tabelle als Fläche, die mit den Pfeiltasten rollt.
+ */
+import { computed } from 'vue'
+import { appShortcut as shortcut } from '../../app/shortcut'
+import { useMessages } from '../../composables/use-i18n'
+import { useSystemMonitor } from '../../composables/use-system-monitor'
+import { HISTORY_MS, monitorRows, sparkline, totalText } from '../../system-monitor/monitor-rows'
+import AppIcon from '../ui/AppIcon.vue'
+import LoadingNotice from '../ui/LoadingNotice.vue'
+
+const props = withDefaults(defineProps<{ hidden?: boolean }>(), { hidden: false })
+defineEmits<{ back: [] }>()
+
+/** Die Fläche der Linie je Zeile, in Einheiten des `viewBox`. */
+const LINE = { width: 60, height: 16 }
+
+const t = useMessages()
+const { snapshot, history } = useSystemMonitor(() => props.hidden)
+// `t` im computed: Ein Wechsel der Sprache schreibt die Werte neu.
+const total = computed(() => (t.value && snapshot.value ? totalText(snapshot.value) : ''))
+const rows = computed(() => (t.value && snapshot.value ? monitorRows(snapshot.value, history.value) : []))
+</script>
+
+<template>
+  <section class="page has-back system-monitor" aria-labelledby="system-monitor-title">
+    <header>
+      <button
+        type="button"
+        class="button quiet back back-link"
+        :title="shortcut.titled(t.sessionDialogs.lists.backToGrid, 'go-backToGrid')"
+        @click="$emit('back')"
+      >
+        <AppIcon name="back" /> {{ t.sessionDialogs.lists.grid }}
+      </button>
+      <h1 id="system-monitor-title" class="page-title">{{ t.systemMonitor.title }}</h1>
+      <p class="intro">{{ t.systemMonitor.intro }}</p>
+      <p v-if="snapshot" class="total">{{ total }}</p>
+    </header>
+    <!-- Eine Fläche im Tabulator, damit die Tabelle auch ohne Maus rollt. -->
+    <div class="body" tabindex="0" role="region" :aria-label="t.systemMonitor.region">
+      <LoadingNotice v-if="!snapshot" :label="t.systemMonitor.waiting" />
+      <table v-else class="monitor-table">
+        <caption class="visually-hidden">
+          {{ t.systemMonitor.caption }}
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">{{ t.systemMonitor.columns.process }}</th>
+            <th scope="col">{{ t.systemMonitor.columns.kind }}</th>
+            <th scope="col" class="number">{{ t.systemMonitor.columns.pid }}</th>
+            <th scope="col" class="number">{{ t.systemMonitor.columns.cpu }}</th>
+            <th scope="col" class="number">{{ t.systemMonitor.columns.memory }}</th>
+            <th scope="col">{{ t.systemMonitor.columns.history }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="row in rows" :key="row.pid">
+            <th scope="row" class="name">
+              <span class="truncate" :title="row.name">{{ row.name }}</span>
+            </th>
+            <td>{{ row.kind }}</td>
+            <td class="number">{{ row.pid }}</td>
+            <td class="number">{{ row.cpu }}</td>
+            <td class="number">{{ row.memory }}</td>
+            <td class="history">
+              <svg
+                role="img"
+                :aria-label="row.history"
+                :viewBox="`0 0 ${LINE.width} ${LINE.height}`"
+                preserveAspectRatio="none"
+              >
+                <polyline :points="sparkline(row.samples, HISTORY_MS, LINE)" />
+              </svg>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</template>
+
+<style scoped src="./system-monitor.css"></style>

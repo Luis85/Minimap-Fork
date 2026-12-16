@@ -30,7 +30,8 @@ describe('Einträge, die das Menü der App nachschaltet (technik/140)', () => {
       'new-terminal',
       'project-setup',
       'save',
-      'sidebar-toggle'
+      'sidebar-toggle',
+      'system-monitor'
     ])
     expect([...NEEDS_CLAUDE].sort()).toEqual(['new-session', 'new-session-dialog'])
   })

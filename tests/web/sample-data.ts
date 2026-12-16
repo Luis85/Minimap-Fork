@@ -1,4 +1,5 @@
 import { sampleProviders } from './sample-providers'
+import { sampleMonitor } from './sample-monitor'
 import { reviewVersion } from '../../src/renderer/src/preview/review-anchor'
 import { toLf } from '../../src/shared/text-shape'
 import { sampleHandoff } from './sample-handoff'
@@ -282,6 +283,7 @@ function sampleMarkdown(mib: number): string {
 export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de') {
   const fake = createFakeTransport({ host: { id: 'linux' }, language })
   sampleProviders(fake, environment.path)
+  sampleMonitor(fake)
   const { answer, emit } = fake
   const {
     app,

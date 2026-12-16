@@ -88,7 +88,8 @@ export const menu = {
     stop: 'Aufzeichnung speichern',
     openFolder: 'Diagnoseordner öffnen',
     openCrashFolder: 'Absturzberichte-Ordner öffnen',
-    devTools: 'Entwicklerwerkzeuge öffnen'
+    devTools: 'Entwicklerwerkzeuge öffnen',
+    systemMonitor: 'Systemmonitor'
   },
   window: {
     label: 'Fenster',

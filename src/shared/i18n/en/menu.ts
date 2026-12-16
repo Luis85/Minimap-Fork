@@ -77,7 +77,8 @@ export const menu: MenuMessages = {
     stop: 'Save Recording',
     openFolder: 'Open Diagnostics Folder',
     openCrashFolder: 'Open Crash Reports Folder',
-    devTools: 'Open Developer Tools'
+    devTools: 'Open Developer Tools',
+    systemMonitor: 'System Monitor'
   },
   window: {
     label: 'Window',

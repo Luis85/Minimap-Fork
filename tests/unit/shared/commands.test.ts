@@ -344,6 +344,7 @@ describe('Befehls-Register (technik/140)', () => {
       'e',
       'f',
       'g',
+      'j',
       'm',
       'n',
       'o',
