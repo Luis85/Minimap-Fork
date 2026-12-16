@@ -1,6 +1,12 @@
-# Whiteboards · Runde 27
+# Whiteboards · Runde 28
 
 Runde 26 wurde am 15. Dezember 2026 abgenommen. Die [Übergabe](../../specs/uebergabe.md) ordnet die 45 freigegebenen und fünf zurückgestellten Aufgaben zu. Der Clickdummy enthält weiterhin die Studio-Simulation zur späteren Abstimmung.
+
+## Export
+
+[Exportvorschau öffnen](clickdummy.html#export). Im Editor oben rechts oder an einer Whiteboard-Kachel „…“ → „Exportieren …“ wählen. PNG ist voreingestellt. PDF erzeugt eine einzelne Seite mit einem gerasterten Bild. Beide Formate laden eine echte Datei mit dem Boardnamen herunter.
+
+Die Vorschau umfasst auch Inhalte außerhalb des sichtbaren Ausschnitts. Eingeklappte Rahmen lassen sich für den Export öffnen. Das Board selbst bleibt unverändert. Chat, private Session-Ausgaben und offene Vorschläge bleiben aus der Datei. Der Clickdummy begrenzt das Bild auf 8192 Pixel pro Seite und 24 Megapixel und reduziert bei großen Boards die Auflösung.
 
 ## Freihand
 
@@ -117,7 +123,7 @@ Zum Vergleich unter „Regel bearbeiten“ den Modus „Automatisch“ einstelle
 
 [Gesamtes Epic](clickdummy.html#epic) · [Bibliothek mit Blockern](clickdummy.html#backlog) · [Entwurf aus Karten](clickdummy.html#entwurf)
 
-Die Simulation enthält einen eingebetteten Stand des Epics Whiteboards mit drei Features und 51 Tickets. Sie liest und schreibt zur Laufzeit keine Projektdateien. Ein neuer Direktlink lädt den Ausgangsstand.
+Die Simulation enthält einen eingebetteten Stand des Epics Whiteboards mit drei Features und 52 Tickets. Sie liest und schreibt zur Laufzeit keine Projektdateien. Ein neuer Direktlink lädt den Ausgangsstand.
 
 1. Das Epic öffnen. „…“ → „Backlog“ wählen, ein Feature aufklappen und über „Zum Feature“ auf den Rahmen zoomen. Bestehende Tickets werden beim Einfügen übersprungen.
 2. Eine Ticketkarte öffnen. Titel, Beschreibung, Status oder Blocker ändern. Die Vorschau abbrechen oder übernehmen. „Backlog“ bietet auch „Neues Ticket“.

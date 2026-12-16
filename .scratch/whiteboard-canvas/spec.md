@@ -56,6 +56,8 @@ epic: "whiteboards"
 
 41. Freihandstriche liegen beim Zeichnen und danach über Karten, Bildern, Rahmen und Verbindungen. Außerhalb des Zeichenmodus lassen sie Klicks durch. Stift, Pinsel und Textmarker merken sich ihre Einstellungen getrennt. Die Palette zeigt den Strich mit Farbe, Dicke, Deckkraft und Spitze vorab. Der Radierer entfernt ganze Freihandstriche. Rückgängig stellt die entfernten Striche mit ihrem Stil wieder her.
 
+42. „Exportieren …“ ist für Whiteboards über die Kachel und „…“ im Editor erreichbar. PNG und PDF enthalten den vollständigen Boardinhalt unabhängig von Zoom und Ausschnitt. Die Vorschau zeigt den Klappzustand und bietet bei Bedarf das Öffnen aller Rahmen nur für den Export an. Die PDF hat eine Seite im Seitenverhältnis des Inhalts. Private Session-Ausgaben, Chat, Vorschläge und Bedienelemente bleiben außerhalb der Datei.
+
 ## Bedienung
 
 [Maus und Tastatur ausprobieren](../whiteboards/prototype/bibliothek/clickdummy.html#bedienung) · [Webrecherche und Abgleich mit dem Vue-Editor](research/bedienung/webrecherche.md) · [Impeccable-Review des Ausgangsstands](research/bedienung/impeccable.md)
@@ -115,6 +117,7 @@ Die gemeinsame Bedienung wird wiederverwendet. BPMN, Ausführung und Überwachun
 - [31 · Board-Chat und Verlauf am Canvas](issues/31-board-chat.md)
 - [32 · Freigegebene Übergaben genau einmal ausführen](issues/32-automatische-uebergabe.md)
 - [33 · Terminal, Desktop und Browser als Rahmen](issues/33-fensterrahmen.md)
+- [34 · Whiteboard als PNG oder PDF exportieren](issues/34-export.md)
 
 [Abgleich mit dem Produktstudio](specs/produktstudio.md)
 
