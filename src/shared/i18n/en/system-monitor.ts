@@ -38,6 +38,19 @@ export const systemMonitor: SystemMonitorMessages = {
     direct: 'Agent direct',
     start: 'Start terminal'
   },
+  claudeCode: {
+    title: 'Not from Minimap',
+    caption: 'Processes outside Minimap, estimated',
+    name: 'Claude Code (background service)',
+    kind: 'not from Minimap',
+    estimate: (value: string) => `about ${value}`,
+    basis: (count: number) =>
+      count === 1
+        ? 'Estimated from 1 process named claude outside Minimap.'
+        : `Estimated from ${count} processes named claude outside Minimap.`,
+    none: 'not found',
+    unavailable: 'not available'
+  },
   total: (cpu: string, memory: string) => `Total: ${cpu} CPU, ${memory} memory`,
   history: (peak: string) => `CPU over the last 60 s, at most ${peak}`
 }

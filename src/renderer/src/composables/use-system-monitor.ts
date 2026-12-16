@@ -9,6 +9,7 @@ import { onBeforeUnmount, onMounted, shallowRef, watch, type ShallowRef } from '
 import { monitorProcesses, type MonitorSnapshot } from '../../../shared/system-monitor/snapshot'
 import { api } from '../app/api'
 import { reportError } from '../errors/report-error'
+import { claudeCodeSample } from '../system-monitor/claude-code-row'
 import { appendHistory, type MonitorHistory } from '../system-monitor/monitor-rows'
 import { useDomEvent } from './use-dom-event'
 
@@ -27,7 +28,8 @@ export function useSystemMonitor(hidden: () => boolean): SystemMonitorFeed {
 
   const stop = api.monitor.onSnapshot((next) => {
     snapshot.value = next
-    history.value = appendHistory(history.value, monitorProcesses(next), Date.now())
+    // Dazu die Zeile „Claude Code“ (systemmonitor/03) unter einem eigenen Schlüssel.
+    history.value = appendHistory(history.value, [...monitorProcesses(next), ...claudeCodeSample(next)], Date.now())
   })
 
   /** Abo, wenn die Seite zu sehen ist; sonst abmelden. */

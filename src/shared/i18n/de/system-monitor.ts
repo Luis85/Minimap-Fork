@@ -45,6 +45,26 @@ export const systemMonitor = {
     direct: 'Agent direkt',
     start: 'Start-Terminal'
   },
+  /**
+   * Die Zeile „Claude Code“ (systemmonitor/03): nicht von Minimap, nur eine
+   * Schätzung, nie je Session.
+   */
+  claudeCode: {
+    title: 'Nicht von Minimap',
+    caption: 'Prozesse außerhalb von Minimap, geschätzt',
+    name: 'Claude Code (Hintergrunddienst)',
+    kind: 'nicht von Minimap',
+    /** Ein Wert als Schätzung; er ist schon formatiert. */
+    estimate: (value: string) => `etwa ${value}`,
+    /** Woraus die Schätzung stammt. */
+    basis: (count: number) =>
+      count === 1
+        ? 'Geschätzt aus 1 Prozess namens claude außerhalb von Minimap.'
+        : `Geschätzt aus ${count} Prozessen namens claude außerhalb von Minimap.`,
+    none: 'nicht gefunden',
+    /** Minimap kann die Prozesse des Systems nicht lesen, etwa unter Windows. */
+    unavailable: 'nicht verfügbar'
+  },
   /** Die Summe oben; die Werte sind schon formatiert. */
   total: (cpu: string, memory: string) => `Zusammen: ${cpu} CPU, ${memory} Speicher`,
   /** Was ein Screenreader statt der Linie hört. */

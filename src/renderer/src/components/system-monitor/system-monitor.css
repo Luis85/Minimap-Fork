@@ -125,3 +125,14 @@ tbody tr:last-child > * {
   margin-inline-end: 12px;
   color: var(--muted);
 }
+
+/* „Nicht von Minimap“ (SystemMonitorOutside.vue, systemmonitor/03): eine Zeile Claude Code als Schätzung. */
+.outside-word {
+  color: var(--muted);
+}
+
+.outside-note {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: var(--text-s);
+}
