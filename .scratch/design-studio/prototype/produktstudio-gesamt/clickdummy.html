@@ -2904,6 +2904,12 @@ h2 {
 #studioSide .agentGroup .deskPerson{padding-block:4px}
 #studioSide .profileEntry{display:flex;align-items:center;margin:0 8px;gap:2px;border-radius:var(--radius-m)}
 #studioSide .profileEntry .deskPerson{flex:1;min-width:0;margin:0;background:transparent}
+#studioSide .profileEntry .deskPerson .truncate{min-width:0;flex:1}
+#studioSide .agentStatus{display:inline-flex;align-items:center;gap:5px;margin-left:auto;flex:none;color:var(--muted);font-size:var(--text-s);font-weight:400}
+#studioSide .agentStatus:before{content:'';width:6px;height:6px;border-radius:50%;background:var(--muted)}
+#studioSide .agentStatus[data-tone="busy"]:before{background:var(--accent)}
+#studioSide .agentStatus[data-tone="waiting"]:before{background:var(--amber)}
+#studioSide .agentStatus[data-tone="free"]:before{background:var(--green,#77c49f)}
 #studioSide .profileEntry:has(.deskPerson[aria-current]){background:var(--selected)}
 #studioSide .profileEntry:not(:has(.deskPerson[aria-current])):hover{background:var(--hover)}
 :is(#agentDesk,#studioSide) .profileStar{flex:none;display:grid;place-items:center;background:transparent;color:var(--muted);border:0;border-radius:var(--radius-s);width:29px;height:29px;padding:0;cursor:pointer}
@@ -2956,6 +2962,14 @@ h2 {
 #agentDesk .backlogPerson{justify-content:flex-start;gap:12px;overflow-wrap:anywhere}
 #agentDesk .backlogPerson small{display:block}
 #agentDesk .backlogPerson .button{margin-left:auto}
+#agentDesk .autoSwitch{display:inline-flex;align-items:center;gap:7px;cursor:pointer;background:none;color:var(--text);border:0;font:inherit;font-size:var(--text-m);padding:6px}
+#agentDesk .autoSwitch span{border-radius:16px;background:var(--muted);padding:3px;width:30px;box-sizing:border-box}
+#agentDesk .autoSwitch span:before{display:block;content:'';border-radius:50%;height:12px;width:12px;background:var(--inset)}
+#agentDesk .autoSwitch[aria-checked=true] span{background:var(--accent)}
+#agentDesk .autoSwitch[aria-checked=true] span:before{margin-left:auto}
+#agentDesk .planOffer{display:grid;gap:6px;max-width:520px;margin:12px 0;padding:14px 16px;border:1px solid var(--line);border-radius:var(--radius-m);background:var(--surface);font-size:var(--text-m);overflow-wrap:anywhere}
+#agentDesk .planOffer b{font-size:var(--text-base);font-weight:550;white-space:pre-wrap}
+#agentDesk .offerActions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 #agentDesk .scheduledItem{padding:10px 0;border-bottom:1px solid var(--line)}
 #agentDesk .scheduledItem .backlogRow{padding:0}
 #agentDesk .scheduledItem .backlogRow .button{width:auto;font-size:var(--text-m)}
@@ -4105,18 +4119,118 @@ function storePlans(i){
   try{localStorage.setItem(planKey(i),JSON.stringify(plansFor(i)))}
   catch{planWarning='Zeitpläne nur in diesem Tab verfügbar.'}
 }
-function editPlan(i,p){
-  const preset=p||{title:'',task:'',days:[0,1,2,3,4],time:'09:00',type:'week',interval:1}
-  nativeDialog(p?'Zeitplan bearbeiten':'Wiederkehrende Aufgabe',`
+// Die lokale Chatprobe erkennt Zeitangaben. Erst die explizite Aktivierung erzeugt einen Plan.
+const weekNames=['montag','dienstag','mittwoch','donnerstag','freitag','samstag','sonntag']
+const recurrenceHint=/(?:\b(?:täglich|stündlich|minütlich|wöchentlich|werktags|wochentags|regelmäßig|wiederkehrend\w*|zeitplan|jeden\s+(?:tag|morgen|abend|werktag)|jede\s+(?:woche|stunde|minute)|alle\s+(?:\d+|[a-zü]+)\s*(?:min|std|stund))|(?:montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag)s?\b)/i
+function proposeSchedule(t,run){
+  const numbers=['eine','zwei','drei','vier','fünf','sechs','sieben','acht','neun','zehn','elf','zwölf']
+  const raw=run.text.trim().replace(/\balle\s+([a-zü]+)\s+(?=stunden|minuten)/gi,(match,word)=>{
+    const n=numbers.indexOf(word.toLowerCase())
+    return n<0?match:'alle '+(n+1)+' '
+  }).replace(/\bjeden werktag\b/gi,'werktags')
+  const pending=t.planQuestion
+  const previous=t.proposals?.[run.index-1]
+  const correction=previous&&!previous.state&&/^(?:doch|lieber|stattdessen|ändere|besser|um\s+\d|nur\s+|nein,)/i.test(raw)
+  if(!pending&&!correction&&!recurrenceHint.test(raw))return ''
+  if(/^(?:abbrechen|vergiss es|kein zeitplan|verwerfen|stopp)[.!]?$/i.test(raw)){
+    delete t.planQuestion
+    return 'Ich habe keinen Zeitplan angelegt.'
+  }
+  const seed=pending||(correction?previous.plan:null)
+  const p={title:'',task:'',days:[],time:'',type:'',interval:1,...seed}
+  const rest=raw.toLowerCase()
+  if(!seed&&!/(?:jeden|jede woche|immer|wöchentlich|täglich|werktags|wochentags|regelmäßig|wiederkehrend|zeitplan|alle\s+\d+|stündlich|minütlich|jede minute|jede stunde|(?:montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag)s\b|\bbis\s+(?:montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag))/.test(rest))return ''
+  const interval=rest.match(/\b(?:alle\s*(\d{1,4})\s*(min(?:uten?)?|std|stunden?)|jede\s+(minute|stunde)|(stündlich|minütlich))\b/)
+  const clock=rest.match(/(?:\bum\s+|^|\b)(\d{1,2})(?:[:.](\d{2})(?:\s*uhr)?|\s*uhr)\b/)||rest.match(/\bum\s+(\d{1,2})\b/)||(seed&&rest.match(/^(\d{1,2})$/))
+  const days=weekNames.map((name,i)=>new RegExp('\\b'+name+'s?\\b').test(rest)?i:-1).filter(d=>d>=0)
+  const range=rest.match(/\b(montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag)s?\s*(?:bis|–|-)\s*(montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag)s?\b/)
+  if(range){
+    const from=weekNames.indexOf(range[1]),to=weekNames.indexOf(range[2])
+    for(let i=from;i!==to;i=(i+1)%7)if(!days.includes(i))days.push(i)
+  }
+  if(interval){
+    p.type=(interval[2]||interval[3]||interval[4]).startsWith('min')?'minutes':'hours'
+    p.interval=Number(interval[1]||1)
+    if(p.interval<1||p.interval>999)p.type=''
+  }else if(days.length||/wochentags|werktags|wöchentlich|jede woche/.test(rest)){
+    p.type='week'
+    if(days.length)p.days=days.sort((a,b)=>a-b)
+    else if(/werktags|wochentags/.test(rest))p.days=[0,1,2,3,4]
+  }else if(/täglich|jeden (?:tag|morgen|abend)/.test(rest))p.type='day'
+  if(clock)p.time=+clock[1]<24&&+(clock[2]||0)<60?clock[1].padStart(2,'0')+':'+(clock[2]||'00'):''
+  if(!p.task){
+    const task=raw.replace(/\b(?:alle\s*\d+\s*(?:min(?:uten?)?|std|stunden?)|jede\s+(?:minute|stunde|woche)|jeden\s+(?:tag|morgen|abend|werktag)|täglich|wöchentlich|stündlich|minütlich|werktags|wochentags|regelmäßig)\b/gi,' ')
+      .replace(/(?:\b(?:jeden|immer|am|von|bis|und)\s+)?\b(?:montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag)s?\b[,]?/gi,' ')
+      .replace(/(?:\bum\s+)\d{1,2}(?:[:.]\d\d)?(?:\s*uhr)?|\b\d{1,2}(?:[:.]\d\d(?:\s*uhr)?|\s*uhr)\b/gi,' ')
+      .replace(/^\s*(?:bitte\s+)?um\s+\d{1,2}\s*$/i,'')
+      .replace(/^[\s,.:–-]+|[\s,.!?]+$/g,'').replace(/\s+/g,' ')
+    if(task&&!/^(?:bitte|immer|zeitplan|erstelle (?:mir )?einen zeitplan)$/i.test(task)){
+      p.task=task.charAt(0).toUpperCase()+task.slice(1)
+      p.title=p.task.slice(0,75)
+    }
+  }
+  t.planQuestion=p
+  if(!p.type)return 'Wie oft soll ich das wiederholen? Zum Beispiel täglich oder alle 30 Minuten.'
+  if(p.type==='week'&&!p.days.length)return 'An welchen Wochentagen soll ich das erledigen?'
+  if(['day','week'].includes(p.type)&&!p.time)return 'Um welche Uhrzeit soll ich das einplanen? Ich verwende deine Ortszeit.'
+  if(!p.task)return 'Was genau soll ich bei jedem Termin erledigen?'
+  delete t.planQuestion
+  if(correction)previous.state='Ersetzt'
+  p.time||='09:00'
+  t.proposals??={}
+  t.proposals[run.index]={plan:p}
+  return 'Hier ist mein Vorschlag. Du kannst den Auftrag und die Wiederholung vor dem Aktivieren ändern.'
+}
+function proposalView(t,index){
+  const item=t.proposals?.[index]
+  if(!item)return ''
+  const p=item.plan
+  const button=(key,title,style)=>deskButton('proposal-'+key+'-'+index,title,style)
+  return `<section class="planOffer" data-proposal="${index}" data-thread="${t.id}">
+    <small>Zeitplan · ${clean(item.state||'Vorschlag')}</small>
+    <b>${clean(p.title)}</b>
+    ${p.task!==p.title?'<div>'+clean(p.task)+'</div>':''}
+    <div>${clean(planLabel(p))}</div>
+    ${item.state?'':'<small>Ortszeit · Nächster Termin '+dateLabel(nextDue(p))+' · '+(alwaysOn(t.person)?'Always-on':'Manueller Start im Backlog')+'</small>'}
+    ${item.state?'':'<div class="offerActions">'+button('activate','Aktivieren','primary')+button('edit','Anpassen','quiet')+button('discard','Verwerfen','quiet')+'</div>'}
+  </section>`
+}
+function handleProposal(op){
+  const [,action,index]=op.split('-')
+  const el=$global('#agentDesk [data-proposal="'+index+'"]')
+  const t=threadFor(el?.dataset.thread)
+  const item=t?.proposals?.[index]
+  if(!item||item.state)return
+  const refresh=()=>{
+    const card=$global('#agentDesk [data-proposal="'+index+'"][data-thread="'+t.id+'"]')
+    if(card)card.outerHTML=proposalView(t,index)
+  }
+  if(action==='edit')return editPlan(t.person,null,item.plan,values=>{item.plan=values;refresh()})
+  if(action==='activate'){
+    const p=item.plan
+    plansFor(t.person).push({...p,id:crypto.randomUUID(),enabled:true,log:[],due:nextDue(p)})
+    storePlans(t.person)
+    item.state=planWarning?'Im Tab aktiviert':'Aktiviert'
+  }else item.state='Verworfen'
+  refresh()
+}
+function editPlan(i,p,proposal,apply){
+  const preset=proposal||p||{title:'',task:'',days:[0,1,2,3,4],time:'09:00',type:'week',interval:1}
+  nativeDialog(proposal?'Vorschlag anpassen':p?'Zeitplan bearbeiten':'Wiederkehrende Aufgabe',`
     <label class="jobField">Titel<input name="title" value="${clean(preset.title)}" maxlength="120" required placeholder="Wöchentlicher Projektüberblick"></label>
     <label class="jobField">Auftrag für ${clean(workspace.data.actors[i].name)}<textarea name="task" rows="3" required maxlength="2000" placeholder="Fasse die offenen Entscheidungen im Projekt zusammen.">${clean(preset.task)}</textarea></label>
     <div class="planGrid"><label class="jobField">Wiederholung<select name="type">${Object.entries(planTypes).map(([v,label])=>'<option value="'+v+'" '+(v===preset.type?'selected':'')+'>'+label+'</option>').join('')}</select></label>
     <label class="jobField">Intervall<input type="number" min="1" max="999" name="interval" required value="${preset.interval}"></label>
     <label class="jobField">Ortszeit<input name="time" type="time" required value="${preset.time}"></label></div>
     <fieldset class="planDays"><legend>Wochentage</legend>${planDays.map((name,d)=>`<label><input type="checkbox" name="day" value="${d}" ${preset.days.includes(d)?'checked':''}>${name}</label>`).join('')}</fieldset>
-    <small role="status" id="nextPlan"></small><small>Lokale Simulation im offenen Tab. Solange der vorherige Auftrag offen ist, entfällt der nächste Termin.</small>${submitLine('Zeitplan speichern')}`,()=>{
+    <small role="status" id="nextPlan"></small><small>Lokale Simulation im offenen Tab. Solange der vorherige Auftrag offen ist, entfällt der nächste Termin.</small>${submitLine(proposal?'Vorschlag übernehmen':'Zeitplan speichern')}`,()=>{
       const values=readPlan()
       if(!values.title||!values.task||!values.due)return
+      if(proposal){
+        taskDialog.close()
+        apply(values)
+        return
+      }
       if(p)Object.assign(p,values)
       else plansFor(i).push({...values,id:crypto.randomUUID(),enabled:true,log:[]})
       storePlans(i)
@@ -4235,7 +4349,8 @@ function backlogPage(){
   return `<header class="deskHead jobHeading">${deskButton('queue-chat',glyph('left')+' Direktchat','quiet')}<h1>Backlog</h1>
     ${deskButton('queue-new',glyph('plus')+' Neuer Auftrag','primary')}</header>
     <section class="backlogPage"><div class="backlogPerson">${workspace.face(backlogPerson)}
-    <div><b>${clean(agent.name)}</b><small>${clean(agent.role)} · ${alwaysOn(backlogPerson)?'Always-on':'Manueller Start'}</small></div>
+    <div><b>${clean(agent.name)}</b><small>${clean(agent.role)}</small></div>
+    <button class="autoSwitch" type="button" role="switch" aria-checked="${alwaysOn(backlogPerson)}" data-desk="queue-mode"><span></span>Always-on</button>
     ${deskButton('queue-settings',glyph('settings')+' Profil bearbeiten','quiet')}</div>
     <div class="backlogContent">${backlogContent()}</div></section>`
 }
@@ -4247,6 +4362,17 @@ function backlogAction(op){
     q.draining=true
     q.paused=false
     if(!runningOrder(person))return startQueued(person)
+  }
+  if(action==='mode'){
+    const warning=workspace.setAlwaysOn(person,!alwaysOn(person))
+    q.draining=false
+    q.paused=false
+    scheduleNext(person)
+    const control=$global('.autoSwitch')
+    control.setAttribute('aria-checked',String(alwaysOn(person)))
+    renderBacklogContent()
+    $global('#footContext').textContent=warning||(alwaysOn(person)?'Always-on aktiv · Lokale Simulation':'Always-on aus · Keine weiteren automatischen Starts')
+    return
   }
   if(action==='chat')return openProfile(person,backlogThread)
   if(action==='new'){preferredAgent=person;return createJob()}
@@ -4372,7 +4498,18 @@ document.addEventListener('click',e=>{
   else $global('[data-group="profiles"] summary')?.focus()
   if(!stored)$global('#footContext').textContent='Favoriten nur in diesem Tab'
 })
+function agentStatus(i,rows){
+  const jobs=rows.filter(j=>j.person===i)
+  const q=backlogs.get(i)
+  if(desk.threads.some(t=>t.person===i&&localDrafts.get(t.id)?.active))return ['busy','Antwortet']
+  if(jobs.some(j=>j.group==='running'))return ['busy','Arbeitet']
+  if(jobs.some(j=>j.group==='needs'||j.group==='intake'))return ['waiting','Wartet']
+  if(q?.paused)return ['idle','Pausiert']
+  if(q?.ready.length)return ['idle','Bereit']
+  return ['free','Frei']
+}
 function profileRows(){
+  const jobs=deskJobs()
   const actors=workspace.data.actors
   const q=profileView.query.trim().toLocaleLowerCase('de')
   const indices=actors.map((_,i)=>i)
@@ -4383,8 +4520,9 @@ function profileRows(){
     const actor=actors[i]
     if(![actor.name,actor.role].join(' ').toLocaleLowerCase('de').includes(q))return ''
     const selected=shell.active==='profile'&&profileView.person===i||shell.active==='agents'&&desk.filter==='queue'&&backlogPerson===i
-    const label=clean(actor.name+' · '+actor.role+' · Direktchat öffnen')
-    return `<div class="profileEntry"><button type="button" class="navRow deskPerson" data-desk="person-${i}" ${selected?'aria-current="page"':''} title="${label}" aria-label="${label}">${workspace.face(i)}<span class="truncate">${clean(actor.name)}</span></button>${starButton(i)}</div>`
+    const [tone,status]=agentStatus(i,jobs)
+    const label=clean(actor.name+' · '+actor.role+' · '+status+(alwaysOn(i)?' · Always-on':'')+' · Direktchat öffnen')
+    return `<div class="profileEntry"><button type="button" class="navRow deskPerson" data-desk="person-${i}" ${selected?'aria-current="page"':''} title="${label}" aria-label="${label}">${workspace.face(i)}<span class="truncate">${clean(actor.name)}</span><span class="agentStatus" data-tone="${tone}">${status}</span></button>${starButton(i)}</div>`
   }).join('')
   return rows||'<p class="sideEmpty">Keine Treffer</p>'
 }
@@ -4801,7 +4939,8 @@ function completeDirect(s,t,aborted=false){
   const run=s.active
   s.active=null
   t.responses??=[]
-  t.responses[run.index]=aborted?'Antwort gestoppt.':t.stage?clarifyJob(t,run):
+  const proposal=aborted?'':proposeSchedule(t,run)
+  t.responses[run.index]=aborted?'Antwort gestoppt.':proposal?proposal:t.stage?clarifyJob(t,run):
     t.orderId==='scan'?(run.quote?.startsWith('Bestandsabgleich')||run.quote?.startsWith('Prüfbericht')?'Bei einem Scan hätte der Bestand von 12 auf 13 steigen sollen. Die zweite Buchung erklärt den Stand von 14.':run.quote?'Beide Meldungen tragen die ID 0842. Das spricht für eine doppelte Zustellung. Ein neuer Scan hätte eine eigene ID.':'Die beiden Meldungen liegen 200 ms auseinander. Ich vergleiche die Scan-ID mit den Buchungen.'):
     t.orderId==='question'?'Die Entscheidung bleibt im Testplan offen. Du kannst sie in den Auftragsdetails im Studio klären.':
     t.orderId==='expert'?'Die Nachricht ist im Gespräch festgehalten. Für die Gegenprobe gilt weiterhin der Freigabestand in den Auftragsdetails.':run.access==='Planmodus'?
@@ -4809,7 +4948,7 @@ function completeDirect(s,t,aborted=false){
     run.steer?'Ich berücksichtige die Korrektur. Welches Ergebnis möchtest du zuerst prüfen?':
     run.review?'Ich prüfe den Schritt „Scan bestätigen“. Woran erkennst du eine doppelte Zustellung?':
     workspace.simulateAnswer(t.person)
-  if(!aborted&&workspace.learnPreference(t.person,run.text))t.responses[run.index]+='\n\nIm Projekt gemerkt. Du kannst den Eintrag unter „Gedächtnis“ entfernen.'
+  if(!aborted&&!proposal&&workspace.learnPreference(t.person,run.text))t.responses[run.index]+='\n\nIm Projekt gemerkt. Du kannst den Eintrag unter „Gedächtnis“ entfernen.'
   if(aborted)s.paused=true
   if(!aborted&&!s.paused&&s.queue[0]?.access==='Nur lesen')startDirect(s,t,s.queue.shift())
   else {
@@ -4817,6 +4956,7 @@ function completeDirect(s,t,aborted=false){
     if(shell.active!=='profile'||profileView.thread!==t.id)t.unread=true
     showProfileTurn(t)
     if(t.stage&&(shell.active!=='profile'||profileView.thread!==t.id))updateJob(t)
+    else if(frameState.area==='agents'&&(shell.active!=='profile'||profileView.thread!==t.id))updateSide()
   }
 }
 function startDirect(s,t,item){
@@ -4828,7 +4968,7 @@ function startDirect(s,t,item){
   rememberConversation(t)
   s.active={...item,index}
   if(s.access===accessLevels[4])s.access='Nur lesen'
-  s.timer=setTimeout(()=>completeDirect(s,t),orderId(t)?1400:15000)
+  s.timer=setTimeout(()=>completeDirect(s,t),orderId(t)||recurrenceHint.test(item.text)||t.planQuestion||t.proposals?.[index-1]?1400:15000)
   showProfileTurn(t)
 }
 function sendDirect(){
@@ -4857,7 +4997,7 @@ function profileHistory(t){
     ${toolButton('quote', 'Auf Nachricht antworten',glyph('chat')+' Zitieren').replace('class="nativeTool"', 'class="nativeTool quoteAction" data-quote="'+clean(text)+'"')}</div>`
   return (t.text?line(author,t.text):'')+t.replies.map((r,i)=>{
     const meta=t.metadata?.[i]
-    return line('Du',r,true,meta)+(meta?.steer?line('Korrektur',meta.steer,true):'')+(t.responses?.[i]?line(author+' · Simulation',t.responses[i]):'')
+    return line('Du',r,true,meta)+(meta?.steer?line('Korrektur',meta.steer,true):'')+(t.responses?.[i]?line(author+' · Simulation',t.responses[i]):'')+proposalView(t,i)
   }).join('')+(t.id==='question'&&desk.answer?line('Im Studio beantwortet',t.answer||desk.answer):'')
 }
 function previewLocal(item){
@@ -5065,7 +5205,7 @@ function profileChat(){
 function conversationLog(t){
   return `<section class="messagesLog" aria-label="Gespräch">
     ${t.text?'<p>'+clean(t.text)+'</p>':''}
-    ${t.replies.map((r,i)=>'<p class="sentText"><small>Du</small>'+clean(r)+'</p>'+(t.responses?.[i]?'<p><small>'+clean(workspace.data.actors[t.person].name)+' · Simulation</small>'+clean(t.responses[i])+'</p>':'')).join('')}
+    ${t.replies.map((r,i)=>'<p class="sentText"><small>Du</small>'+clean(r)+'</p>'+(t.responses?.[i]?'<p><small>'+clean(workspace.data.actors[t.person].name)+' · Simulation</small>'+clean(t.responses[i])+'</p>':'')+proposalView(t,i)).join('')}
     ${t.id==='question'&&desk.answer?'<p><small>Im Studio beantwortet</small>'+clean(desk.answer)+'</p>':''}
     </section>`
 }
@@ -5127,9 +5267,10 @@ function submitDeskMessage(event) {
     desk.compose={person:0,subject:'',draft:''}
   }
   const index=t.replies.push(t.draft)-1
-  if(t.stage){
+  const proposal=proposeSchedule(t,{text:t.draft,index})
+  if(proposal||t.stage){
     t.responses??=[]
-    t.responses[index]=clarifyJob(t,{text:t.draft.trim()})
+    t.responses[index]=proposal||clarifyJob(t,{text:t.draft.trim()})
   }else t.needs=false
   t.draft=''
   t.unread=false
@@ -5308,6 +5449,7 @@ function openDesk(route='agents') {
   if (location.hash!=='#'+target) history.replaceState(null,'','#'+target)
 }
 function actInDesk(op) {
+  if(op.startsWith('proposal-'))return handleProposal(op)
   if(op==='queue'){
     backlogPerson=profileView.person
     backlogThread=profileView.thread
@@ -10238,6 +10380,14 @@ const workspace = ((root) => {
   function profileDirty(i){
     return editor.drafts.has(i)&&JSON.stringify(editor.drafts.get(i))!==JSON.stringify(currentConfig(i))
   }
+  function setAlwaysOn(i,enabled){
+    const config=currentConfig(i)
+    config.alwaysOn=enabled
+    bindProfile(i,config)
+    persistAgent(i,config)
+    if(editor.drafts.has(i))editor.drafts.get(i).alwaysOn=enabled
+    return editor.warning
+  }
   function learnPreference(index,message){
     const a=currentConfig(index)
     if(!a.learn)return
@@ -11989,6 +12139,7 @@ const workspace = ((root) => {
   return {
     data: S,
     face,
+    setAlwaysOn,
     learnPreference,
     simulateAnswer,
     features: backlog,

@@ -48,6 +48,9 @@ Produktentscheidungen vom 16. Dezember 2026 für die nächste Iteration. Der Cli
 - **G21** Wartet ein Auftrag auf eine Antwort, kann der Agent den nächsten bereiten Auftrag übernehmen. Nach der Klärung wird der wartende Auftrag wieder eingeordnet. Ein laufender Auftrag wird dadurch nicht unterbrochen. Freigaben bleiben auf ihren jeweiligen Zweck begrenzt.
 - **G22** „Always-on-Agent“ ist eine Einstellung pro KI-Profil. Der Agent arbeitet sein eigenes Backlog selbstständig ab. Ohne Always-on genügt ein Start für die gesamte Warteschlange. Sobald kein Auftrag mehr läuft oder bereit ist, endet der Durchlauf. Der Wechsel des Modus beendet keinen laufenden Auftrag.
 - **G23** Ein Agent kann wiederkehrende Aufgaben erhalten. Der Zeitplan erzeugt fällige Aufträge im persönlichen Backlog. Die Einstellung Always-on regelt den Start. Die [Zeitpläne](issues/60-wiederkehrende-aufgaben.md) unterstützen Minuten- und Stundenintervalle sowie tägliche und wöchentliche Termine mit Uhrzeit und Wochentagen. Ist der vorherige Auftrag noch offen, wird der Termin übersprungen und im Verlauf vermerkt.
+- **G24** Eine wiederkehrende Aufgabe im Chat führt zu einem Zeitplanvorschlag. Fehlende Angaben klärt der Agent im Gespräch. Erst „Aktivieren“ legt den Zeitplan an. Anpassen und Verwerfen erzeugen keinen Auftrag.
+- **G25** Der Always-on-Schalter im persönlichen Backlog und die Einstellung im KI-Profil teilen denselben gespeicherten Wert. Der Schalter im Backlog wirkt sofort. Andere Profilentwürfe bleiben unberührt.
+- **G26** In der Direktchat-Liste stehen Statuspunkt und Statuswort vor dem Favoritenstern. Sie zeigen die aktuelle Tätigkeit. Always-on ist eine separate Einstellung.
 
 ## Pläne und Entwürfe
 

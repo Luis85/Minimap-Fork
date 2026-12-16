@@ -58,6 +58,15 @@ Der Tab merkt sich den zuletzt gewählten Agent für den nächsten Auftrag. Beim
 
 Die Probe läuft nur im offenen Tab. Ein freier Always-on-Agent startet nach 4,5 Sekunden. Ein neuer Auftrag endet nach rund 20 Sekunden mit einem simulierten Protokoll, die drei Beispiele haben vorbereitete Ergebnisse. Die interaktiven Beispiele zu Scanner und Gegenprobe laufen bei wartenden Folgeaufträgen selbstständig bis zur nächsten Entscheidung. Neuladen setzt die Simulation zurück.
 
+### Zeitplan aus dem Direktchat
+
+1. Schreibe [Robin](clickdummy.html#profile=1) „Fasse mir jeden Montag und Mittwoch um 9 Uhr die offenen Tickets zusammen.“
+2. Wähle „Anpassen“, ändere die Uhrzeit und übernimm den Vorschlag. Im Backlog gibt es noch keinen Zeitplan. Erst „Aktivieren“ speichert ihn.
+3. Probiere „Prüfe täglich die Inbox“ und antworte auf die Rückfrage mit „Um 8 Uhr“. Mit „Lieber um 10:30 Uhr“ kannst du die Uhrzeit korrigieren. Verwirf den Vorschlag.
+4. Schalte Always-on im Backlog um. Öffne „Profil bearbeiten“ und prüfe den gespeicherten Wert. Die Direktchat-Liste zeigt mit Punkt und Wort den Arbeitszustand. Beim Antworten hat „Antwortet“ Vorrang, danach folgen laufende Aufträge, Rückfragen, pausierte Starts, bereite Aufträge und „Frei“.
+
+Die Erkennung nutzt deutsche Textmuster und simulierte Antworten. Unbestätigte Vorschläge bleiben im offenen Tab.
+
 ### Wiederkehrende Aufgaben
 
 1. Öffne [Alex im Direktchat](clickdummy.html#profile=0) → Backlog → „Zeitplan“. Gib Titel und Auftrag ein. Wähle beispielsweise Montag und Mittwoch um 09:00 Uhr. Prüfe den nächsten Termin und speichere.

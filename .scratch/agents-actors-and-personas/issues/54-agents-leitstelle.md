@@ -19,6 +19,7 @@
 - [ ] Die vier Abschnitte lassen sich einzeln ein- und ausklappen. Bei vielen Profilen führen Name und Rolle zum passenden Actor. Die Auswahl geht auch per Tastatur.
 - [ ] Ein Profil öffnet die eigene Gesprächsseite mit Eingabefokus. Beim erneuten Öffnen kann die Person direkt eine neue Nachricht schreiben oder darunter ein früheres Gespräch desselben Agents fortsetzen.
 - [ ] Ein Entwurf für Alex bleibt beim Wechsel zu Sam getrennt. Profil und Inbox zeigen dieselbe Unterhaltung ohne doppelte Nachrichten. Archivierte Chats bleiben im Archiv.
+- [ ] Der Statuspunkt im Direktchat zeigt mit einem Statuswort, ob der Agent antwortet, arbeitet, wartet, pausiert, bereit oder frei ist. Ein Profilwechsel lässt laufende Antworten und Aufträge weiterlaufen.
 - [ ] Beim Öffnen einer Nachricht bleibt der Composer unter dem scrollbaren Verlauf sichtbar. Im Archiv stellt erst „Wiederherstellen und senden“ die Unterhaltung wieder her.
 - [ ] Aus „Läuft“ öffnet ein Klick den vollständigen Auftragschat. Die Rückkehr zur Liste und erneutes Öffnen erhalten den Entwurf.
 
