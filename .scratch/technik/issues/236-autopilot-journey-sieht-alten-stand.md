@@ -25,3 +25,5 @@ Zweiter Fehler dieses Falls nach Pull Request MichaelKayos/Minimap#73 (15.12.202
 - [ ] Ist es die App: ein Unit-Test zeigt das Verhalten beim Wiederöffnen innerhalb von `SETTLE_MS`.
 
 ## Comments
+
+Dritter Fehler im Folgelauf von #88 (16.12.2026): Die Kachel erschien, aber die Kopie im Worktree bekam weder `stage` noch `sessions:`; auch hier sah der Wächter offenbar noch den Lauf des ersten Falls. Abhilfe in der Journey: Der zweite Fall startet Minimap neu (`restartAndOpenProject`), wie es Q10 meint (Schalter aus einem früheren Lauf); lokal unter Windows Job 07 dreimal grün. Offen bleibt die Frage an die App: Soll der Wächter beim Schließen des letzten Fensters eines Ordners sein Gedächtnis (`startsByFolder`) räumen?
