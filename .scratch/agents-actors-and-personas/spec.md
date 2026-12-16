@@ -119,6 +119,7 @@ Die folgenden Fragen stehen in Clarify. Eine Freigabe zur Umsetzung erfordert ei
 - [59 · Auftragsboard und Klärung im Direktchat](issues/59-auftragsboard.md)
 - [60 · Always-on und wiederkehrende Aufgaben](issues/60-wiederkehrende-aufgaben.md)
 - [61 · Vom Interview über die Research zum ersten klickbaren Flow](issues/61-research-zum-flow.md)
+- [62 · Elementfeedback gemeinsam zur nächsten Version entwickeln](issues/62-elementfeedback.md)
 
 ## Zusammenarbeit und Grenzen
 
@@ -165,5 +166,7 @@ Die Entscheidungen bauen auf [P1 und P2](../design-studio/spec.md) auf. Ticket 3
 - **I14** Hinweise starten zweizeilig eingeklappt. Ausblenden ist umkehrbar. Wer eine Vertiefung mit angefangener Antwort wählt, sendet diese zuerst. Vorschläge bleiben bis zur Übernahme getrennt. Details im [Interviewablauf](specs/ideation-interview.md).
 - **I15** Nach dem ausdrücklichen Start läuft die Research im Hintergrund. Das Interview bleibt offen. Der Auftrag nutzt eine Kopie des Entwurfs und die bestätigte Prüffrage. Der Actor meldet den fertigen Vorschlag am Gespräch, ohne eine angefangene Antwort zu verändern oder die Ansicht zu wechseln.
 - **I16** Beim Prüfen des Vorschlags stehen links Chat und Research-Beiträge, rechts die editierbare Schrittfolge. Die Person kann Alternativen vergleichen, Schritte umordnen und den Vorschlag im Gespräch präzisieren. Die Freigabe übergibt die gewählte Variante, die Schrittfolge, die ausgewählten Beiträge und den Text der Hauptaktion. [Prüfweg 61](issues/61-research-zum-flow.md)
+- **I17** Nur im Kommentarmodus wählt ein Klick das Element statt seiner Aktion. Jeder Kommentar gehört zu einer Version und hält den Testzustand fest. „Zustand ansehen“ öffnet eine Kopie. „Zurück zum Test“ führt zum eigenen laufenden Versuch zurück.
+- **I18** Die Person sammelt Kommentare und bespricht sie mit dem Agenten. Der gemeinsame Änderungsvorschlag lässt sich im Prototyp zwischen Original und Vorschau vergleichen und weiter verfeinern. Erst die Freigabe erzeugt eine neue spielbare Version. [Prüfweg 62](issues/62-elementfeedback.md)
 
 [Rundgang durch die Ideation](../design-studio/prototype/produktstudio-gesamt/README.md) · [Entscheidungen und offene Fragen](specs/ideation-interview.md)

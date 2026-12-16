@@ -120,6 +120,17 @@ Antworte auf die Frage zur Zielgruppe mit „Produktteam“. Beginne eine Antwor
 7. Wähle „Übergabe prüfen“. Ändere die Beschriftung der Hauptaktion. Der Auftrag für `ui-clickdummy` ist aufklappbar und kopierbar. Erst „Freigeben und ausprobieren“ öffnet den Prototyp. Die vorbereiteten Muster zeigen die Schritte als Wegweiser. Im Muster „Eigene Schrittfolge“ führt die Hauptaktion von Station zu Station.
 8. Probiere „Zur Research“ und „Interview fortsetzen“. Auch eine ungesendete Antwort bleibt stehen. Weitere Runden sind über die Auswahl „Research-Runde“ erreichbar. „Als User Flow öffnen“ überträgt die freigegebene Fassung in den Flow-Editor.
 
+## Elementfeedback und gemeinsame Freigabe
+
+1. Öffne [Dateiwechsel](clickdummy.html#testen). Wähle „Kommentieren“ und klicke „Session wechseln“. Schreibe `Nenne den Button „Wechseln“`. Speichere den Kommentar. Die Schaltfläche führt ihre eigentliche Aktion dabei nicht aus.
+2. Kommentiere die Überschrift mit „Bitte deutlicher hervorheben“. Beende den Modus mit Escape. Klicke jetzt „Session wechseln“ und lasse die Rückfrage offen.
+3. Öffne „Zustand ansehen“ bei Kommentar 1. In der Testkopie siehst du die Datei vor dem Wechsel. „Zurück zum Test“ führt wieder zur offenen Rückfrage.
+4. Wähle „Änderungen vorschlagen“. Wechsle zwischen „Original“ und „Vorschau“. Frage im Chat „Warum Kommentar 2?“ oder schreibe `Hauptaktion „Wechsel starten“`. Unter „Vorschlag anpassen“ lassen sich die Änderungen direkt bearbeiten.
+5. „Freigeben und neue Version testen“ erzeugt die nächste Version. Über „Verlauf“ kannst du die Ausgangsversion mit ihren Kommentaren wieder aufrufen.
+6. Gegenprobe im Wareneingang mit Schutz vor Doppelscan. Kommentiere die gesperrte Schaltfläche während der Buchung. Beende den Modus und empfange die Antwort. Die Kopie zeigt weiter die ausstehende Bestätigung, der laufende Test die gebuchte Menge.
+
+Die Probe ist lokal im offenen Tab. Sie unterstützt die Studio-Testmuster und die freie Schrittfolge. Die Agentenantworten sind simuliert. Beschriftungen in Anführungszeichen, Hinweise, Hervorhebungen und die vorbereiteten Varianten sind direkt erprobbar.
+
 ## [Ticket 35](../../../agents-actors-and-personas/issues/35-journey-zum-test.md) · Test ohne sichtbares Vorergebnis
 
 1. Öffne [die Journey](clickdummy.html#journey) und wähle am Schritt „Bestätigung abwarten“ den Testplan. Alternativ übergibt „Testplan vorbereiten“ aus dem Wareneingangs-Entwurf die Aufgabe. Der bestehende freie Test ist weiterhin über „Frei testen“ erreichbar.
