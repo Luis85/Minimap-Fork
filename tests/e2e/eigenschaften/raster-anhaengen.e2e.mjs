@@ -87,7 +87,7 @@ nordlicht(({ openProject }) => {
           return fits()
         })
 
-      await test.step('30 Schritte zu je 16 ms um 8 px schmaler: jede Kachel passt sich an', async () => {
+      await test.step('30 Schritte zu je 16 ms um 8 px schmaler: alle zehn Kacheln zählen ihre Anpassungen', async () => {
         await host.window.narrowStepwise(projectName, { steps: 30, by: 8, every: 16 })
         // Nachlaufende Anpassungen nach dem Ziehen zeigt kein Zustand, nur die Zahl danach.
         await pause(1_000)
