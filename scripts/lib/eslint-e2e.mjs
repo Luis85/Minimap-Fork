@@ -1,5 +1,6 @@
-// Zwei Regeln für die E2E-Suite (technik/205, docs/e2e-teststrategie.md), in eslint.config.js als
-// lokales Plugin `e2e`. Beide hängen an Kommentaren, die `no-restricted-syntax` nicht sieht.
+// Drei Regeln für die E2E-Suite (technik/205, 233, docs/e2e-teststrategie.md), in eslint.config.js als
+// lokales Plugin `e2e`. Die ersten beiden hängen an Kommentaren, die `no-restricted-syntax` nicht sieht; die
+// dritte steht hier, weil ein eigener Block mit `no-restricted-*` die Optionen der übrigen Blöcke ersetzte.
 // - `named-selectors` (nur tests/e2e/jobs/**): Ein fester Selektor-Text mit CSS-Klasse, ID oder XPath
 //   als erstes Argument von `find`/`findAll` oder einer Methode `querySelector`, `querySelectorAll`,
 //   `locator` oder `closest` nur mit dem Kommentar `// ohne Namen: <warum>` direkt darüber.
@@ -7,6 +8,9 @@
 //   Ein Selektor aus einer Variablen ist nicht zu prüfen und bleibt unbemerkt.
 // - `fixme-with-ticket` (tests/e2e/**): `test.fixme` und `test.describe.fixme` nur mit einer
 //   Ticketnummer `<bereich>/<NN>` im Kommentar direkt darüber; `<bereich>` ist ein Ordner unter `.scratch/`.
+// - `no-platform-checks` (tests/e2e/jobs/**, tests/e2e/eigenschaften/**): kein `isMac`, `isWindows`,
+//   `process.platform` und kein `platform` aus `node:os`. Was der Treiber je System anders tun muss, steht in
+//   tests/e2e/support/; Plattformverhalten prüfen Unit-, Komponenten- und PTY-Tests (technik/233, ADR 0023).
 
 import { readdirSync } from 'node:fs'
 
@@ -162,8 +166,52 @@ const fixmeWithTicket = {
   }
 }
 
+const platformFlags = new Set(['isMac', 'isWindows'])
+
+/** @type {import('eslint').Rule.RuleModule} */
+const noPlatformChecks = {
+  meta: {
+    type: 'problem',
+    messages: {
+      platform:
+        'Journeys und Eigenschaften prüfen das System nicht (isMac, isWindows, process.platform, platform()). Was der Treiber je System anders tun muss, gehört nach tests/e2e/support/; Plattformverhalten prüfen Unit-, Komponenten- und PTY-Tests im Job „Plattform“ (docs/e2e-teststrategie.md, technik/233).'
+    },
+    schema: []
+  },
+  create(context) {
+    return {
+      Identifier(node) {
+        if (platformFlags.has(node.name)) context.report({ node, messageId: 'platform' })
+      },
+      MemberExpression(node) {
+        const { object, property } = node
+        const name = node.computed
+          ? property.type === 'Literal' && property.value
+          : property.type === 'Identifier' && property.name
+        if (object.type === 'Identifier' && object.name === 'process' && name === 'platform') {
+          context.report({ node, messageId: 'platform' })
+        }
+      },
+      ImportDeclaration(node) {
+        if (node.source.value !== 'node:os' && node.source.value !== 'os') return
+        for (const specifier of node.specifiers) {
+          const imported = specifier.type === 'ImportSpecifier' ? specifier.imported : undefined
+          const name = imported?.type === 'Identifier' ? imported.name : imported?.value
+          if (specifier.type !== 'ImportSpecifier' || name === 'platform') {
+            context.report({ node: specifier, messageId: 'platform' })
+          }
+        }
+      }
+    }
+  }
+}
+
 /** Das Plugin `e2e` für eslint.config.js. */
 export const e2ePlugin = {
   meta: { name: 'minimap-e2e' },
-  rules: { 'named-selectors': namedSelectors, 'fixme-with-ticket': fixmeWithTicket }
+  rules: {
+    'named-selectors': namedSelectors,
+    'fixme-with-ticket': fixmeWithTicket,
+    'no-platform-checks': noPlatformChecks
+  }
 }
