@@ -107,6 +107,7 @@
     "node-gyp": "13.2.0",
     "oxfmt": "0.82.0",
     "oxlint": "1.97.0",
+    "oxlint-tsgolint": "7.0.2009",
     "pele": "1.13.0",
     "pinia": "4.1.0",
     "rolldown": "1.2.19",

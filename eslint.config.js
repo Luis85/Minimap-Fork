@@ -532,31 +532,17 @@ const underscore = { argsIgnorePattern: '^_', varsIgnorePattern: '^_', destructu
 
 export default tseslint.config(
   {
-    ignores: 'out out-e2e out-e2e-real dist release artifacts coverage .scratch .claude/worktrees'
-      .split(' ')
-      .map((folder) => `${folder}/**`)
+    ignores:
+      'out out-e2e out-e2e-real dist release artifacts coverage .scratch .claude/worktrees tests/lint/typbasiert-proben'
+        .split(' ')
+        .map((folder) => `${folder}/**`)
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   ...vue.configs['flat/essential'],
   { files: ['**/*.vue'], languageOptions: { parserOptions: { parser: tseslint.parser } } },
-  {
-    // Typbasierte Regeln für Quelltext und Tests (codebase-quality/65, 76): vergessene Promises, Promises, wo keins erwartet
-    // wird, `switch` ohne alle Fälle. oxlint kann sie nur mit oxlint-tsgolint. projectService findet das Projekt jeder
-    // Datei über tsconfig.json; eine Datei, die keins kennt, ist ein Fehler beim Lesen (tests/lint/ohne-typen.ts).
-    // Ohne .vue (technik/248): Mit Typinformation für die Komponenten kostete ESLint für src/renderer 988 statt 70 s.
-    // Logik gehört in TypeScript neben die Komponente (ADR 0010), dort prüfen die Regeln weiter. `extraFileExtensions`
-    // bleibt: Die Programme der .ts-Dateien kennen so die importierten Komponenten.
-    files: ['src/**/*.ts', 'tests/**/*.ts'],
-    languageOptions: {
-      parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname, extraFileExtensions: ['.vue'] }
-    },
-    rules: {
-      '@typescript-eslint/no-floating-promises': 'error',
-      '@typescript-eslint/no-misused-promises': 'error',
-      '@typescript-eslint/switch-exhaustiveness-check': 'error'
-    }
-  },
+  // Die typbasierten Regeln (vergessene Promises, `switch` ohne alle Fälle) prüft oxlint mit oxlint-tsgolint
+  // (technik/248, `.oxlintrc.json`, tests/lint/typbasiert.test.ts); mit Typinformation brauchte ESLint Minuten.
   // Zeilen je Datei ohne Leer- und Kommentarzeilen (codebase-quality/85): ein Fehler, seit keine Datei mehr darüber liegt.
   ...[
     ['src/**/*.{ts,vue}', 400],
