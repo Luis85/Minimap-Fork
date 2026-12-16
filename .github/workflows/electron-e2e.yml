@@ -1,33 +1,62 @@
 name: Electron E2E
 
-# Bei Pull Requests gegen main und weiter von Hand. Typprüfung und Unit-Tests laufen nur in checks.yml (technik/226).
-# Reihenfolge: zuerst die Schnellprüfung (schnellpruefung.yml), dann je System ein eigener Strang
-# (electron-e2e-plattform.yml): Fake-Stufe in drei Teilen, danach weitere Stufen, README-Screenshots und Paket.
-# Windows wartet nicht auf macOS, und ein roter Teil hält nur die Folgejobs seines Systems an.
-# macOS-Runner: Die drei Fake-Teile und die zwei macOS-Jobs aus checks.yml belegen die fünf Runner; die weiteren
-# Stufen und das Paket starten erst nach den Teilen. Ein sechster paralleler Job wartete früher ohne Runner bis zum
-# Abbruch.
+# Die E2E-Suite läuft bei jedem Pull Request gegen main nur unter Linux (technik/232, ADR 0023): Die Fake-Stufe ersetzt
+# Plattform, `claude` und Terminal und prüft darum auf jedem System dasselbe. Was ein System eigen hat, prüfen die
+# Unit-, Komponenten- und PTY-Tests im Job „Plattform“ von checks.yml. macOS und Windows laufen hier nachts auf main,
+# von Hand und bei einem Pull Request mit dem Label `alle-systeme`; die README-Screenshots entstehen nur unter macOS
+# außerhalb von Pull Requests. Typprüfung und Unit-Tests laufen nur in checks.yml (technik/226).
+# Reihenfolge je System (electron-e2e-plattform.yml): Testbuild, Fake-Stufe in drei Teilen, dann weitere Stufen,
+# Screenshots und Paket. Windows wartet nicht auf macOS, und ein roter Teil hält nur die Folgejobs seines Systems an.
+# Entwürfe: Hier läuft nichts, jeder Job prüft `draft`. `ready_for_review` startet den Workflow, sobald der Pull Request
+# bereit ist.
 on:
   pull_request:
     branches: [main]
+    # `labeled`: Das Label `alle-systeme` startet macOS und Windows, ohne auf einen neuen Push zu warten.
+    types: [opened, synchronize, reopened, ready_for_review, labeled]
+  schedule:
+    # 01:23 UTC: vor dem Flake-Lauf (flakes.yml, 02:17), nicht zur vollen Stunde.
+    - cron: '23 1 * * *'
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# Ein neuer Push macht den Lauf für den alten Stand überflüssig. Der Lauf nach dem Label hat eine eigene Gruppe, damit
+# er den Linux-Lauf des Pushs nicht abbricht; ein anderes Label startet nichts.
 concurrency:
-  group: e2e-${{ github.event_name }}-${{ github.ref }}
+  group: e2e-${{ github.event_name }}-${{ github.ref }}-${{ github.event.action == 'labeled' && 'label' || 'push' }}
   cancel-in-progress: true
 
 jobs:
   # Erstes Tor (technik/225): Format, oxlint, fallow ohne Coverage und Typprüfung auf Linux. Alle übrigen Jobs warten darauf.
   schnellpruefung:
     name: Schnellprüfung
+    if: >-
+      (github.event_name != 'pull_request' || !github.event.pull_request.draft) &&
+      (github.event.action != 'labeled' || github.event.label.name == 'alle-systeme')
     uses: ./.github/workflows/schnellpruefung.yml
+
+  linux:
+    name: Linux
+    needs: schnellpruefung
+    if: (github.event_name != 'pull_request' || !github.event.pull_request.draft) && github.event.action != 'labeled'
+    uses: ./.github/workflows/electron-e2e-plattform.yml
+    with:
+      platform: linux
+      runner: ubuntu-24.04
+      timeout: 20
+      package: linux
+      package-timeout: 20
 
   windows:
     name: Windows
     needs: schnellpruefung
+    if: >-
+      github.event_name != 'pull_request' ||
+      (!github.event.pull_request.draft && github.event.action == 'labeled' && github.event.label.name == 'alle-systeme') ||
+      (!github.event.pull_request.draft && github.event.action != 'labeled' &&
+      contains(github.event.pull_request.labels.*.name, 'alle-systeme'))
     uses: ./.github/workflows/electron-e2e-plattform.yml
     with:
       platform: windows
@@ -39,6 +68,11 @@ jobs:
   macos:
     name: macOS
     needs: schnellpruefung
+    if: >-
+      github.event_name != 'pull_request' ||
+      (!github.event.pull_request.draft && github.event.action == 'labeled' && github.event.label.name == 'alle-systeme') ||
+      (!github.event.pull_request.draft && github.event.action != 'labeled' &&
+      contains(github.event.pull_request.labels.*.name, 'alle-systeme'))
     uses: ./.github/workflows/electron-e2e-plattform.yml
     with:
       platform: macos
@@ -46,24 +80,4 @@ jobs:
       timeout: 35
       package: mac
       package-timeout: 35
-
-  linux-package:
-    name: Paket für Linux x64
-    needs: schnellpruefung
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-      - run: npm run build:linux
-        timeout-minutes: 8
-      # Ubuntu 24.04 sperrt unprivilegierte User-Namespaces per AppArmor; ohne sie startet die
-      # Sandbox von Chromium nicht. Die App läuft weiter mit Sandbox, nicht mit --no-sandbox.
-      - name: Erlaube User-Namespaces für die Sandbox
-        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-      # Ohne Anzeige startet sich der Test selbst unter xvfb-run.
-      - name: Starte das Paket
-        run: node scripts/package/smoke-linux-package.mjs
-        timeout-minutes: 3
+      screenshots: ${{ github.event_name != 'pull_request' }}

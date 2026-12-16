@@ -1,8 +1,8 @@
 name: Flake-Lauf
 
 # Nachts auf main und von Hand (technik/230): Die E2E-Stufe `fake` und der Rauchtest im Browser (`test:web`) laufen
-# n-mal hintereinander je System. Die Flake-Liste (Läufe, Fehler und erste Meldung je Fall) steht in der
-# Zusammenfassung des Laufs und als Artefakt. Sie entscheidet über die Quarantäne (docs/electron-testing.md,
+# n-mal hintereinander je System (Linux, Windows, macOS). Die Flake-Liste (Läufe, Fehler und erste Meldung je Fall)
+# steht in der Zusammenfassung des Laufs und als Artefakt. Sie entscheidet über die Quarantäne (docs/electron-testing.md,
 # „Flakes und Quarantäne“); `retries` bleibt 0.
 on:
   schedule:
@@ -60,9 +60,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # Linux zuerst: Dort laufen die E2E bei jedem Pull Request (technik/232, ADR 0023).
+          - platform: linux
+            runner: ubuntu-24.04
+            browsers: chromium webkit
+            web: ''
           - platform: windows
             runner: windows-2025
-            # WebKit nur unter macOS (Spec CI-Tempo, Entscheidung 5).
+            # WebKit nicht unter Windows (Spec CI-Tempo, Entscheidung 5).
             browsers: chromium
             web: --project=chromium
           - platform: macos
@@ -88,8 +93,13 @@ jobs:
         timeout-minutes: 3
       - run: npm run build:e2e
         timeout-minutes: 3
-      - run: npx playwright install ${{ matrix.browsers }}
+      - run: npx playwright install ${{ runner.os == 'Linux' && '--with-deps' || '' }} ${{ matrix.browsers }}
         timeout-minutes: 5
+      # Ubuntu 24.04 sperrt unprivilegierte User-Namespaces per AppArmor; ohne sie startet die Sandbox von Chromium
+      # nicht. run.mjs startet die Stufe selbst unter xvfb-run.
+      - name: Erlaube User-Namespaces für die Sandbox
+        if: runner.os == 'Linux'
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       # Ein roter Durchgang hält die Schleife nicht an: Jeder Bericht zählt. tests/e2e/run.mjs legt seinen Bericht
       # als fake-result.json bei den Protokollen ab (MINIMAP_E2E_ARTIFACTS); fehlt er, nennt die Auswertung den
       # Durchgang ohne Bericht.

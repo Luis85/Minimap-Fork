@@ -40,9 +40,9 @@ it('läuft nachts und von Hand mit fünf Durchgängen als Vorgabe', () => {
   expect(jobs.plan.steps[0]?.run).toContain('^([1-9]|10)$')
 })
 
-it('fährt Windows und macOS nacheinander, mit der Frist aus dem Plan', () => {
+it('fährt Linux, Windows und macOS nacheinander, mit der Frist aus dem Plan', () => {
   expect(jobs.flakes.strategy['max-parallel']).toBe(1)
-  expect(jobs.flakes.strategy.matrix.include.map(({ platform }) => platform)).toEqual(['windows', 'macos'])
+  expect(jobs.flakes.strategy.matrix.include.map(({ platform }) => platform)).toEqual(['linux', 'windows', 'macos'])
   expect(jobs.flakes['timeout-minutes']).toBe('${{ fromJSON(needs.plan.outputs.minuten) }}')
 })
 
