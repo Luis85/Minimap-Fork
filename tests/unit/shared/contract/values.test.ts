@@ -24,7 +24,6 @@ describe('Obergrenzen im Vertrag (A13)', () => {
     const atLimit = 'x'.repeat(MAX_TERMINAL_TEXT)
     expect(accepts(terminal.write.input, { terminalId: 't1', data: atLimit })).toBe(true)
     expect(accepts(terminal.write.input, { terminalId: 't1', data: `${atLimit}x` })).toBe(false)
-    expect(accepts(newSession.writeTerminal.input, { requestId: 1, data: `${atLimit}x` })).toBe(false)
   })
 
   it('weist zu lange erste Nachricht und zu lange Namen ab', () => {

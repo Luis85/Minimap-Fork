@@ -8,12 +8,11 @@
  * (`openStartTerminal` in `terminals.ts`): Hier entstehen nur die PTY, die
  * Ausgabe und das Ergebnis (terminal/29).
  */
-import { newSession } from '../../shared/contract/new-session'
 import { terminal } from '../../shared/contract/terminal'
 import { terminalLaunchFailure } from '../../shared/sessions/background-writer'
 import { messages } from '../../shared/i18n/current'
 import type { Failure } from '../../shared/failure'
-import { exitCodeOfPty, type StartScreen, type StartTerminalData, type StartTerminalExit } from '../../shared/terminal'
+import { exitCodeOfPty, type StartScreen } from '../../shared/terminal'
 import { startFilter, steadyCursor } from '../../shared/terminal/terminal-output'
 import { publish } from '../page/publish'
 import type { Page } from '../ports/page'
@@ -57,10 +56,7 @@ export function runInStartTerminal(
     const pty = terminals.openStartTerminal(owner, requestId, size, (start, terminalId) => {
       const via = connection !== undefined ? { connection } : {}
       // Nur fürs Fenster: Das Ergebnis bekommt die Ausgabe, wie sie kam (terminal/26).
-      const cursor = steadyCursor((data) => {
-        publish(owner, terminal.data, { terminalId, phase: 'live', data, ...via })
-        publish(owner, newSession.terminalData, { requestId, data } satisfies StartTerminalData)
-      })
+      const cursor = steadyCursor((data) => publish(owner, terminal.data, { terminalId, phase: 'live', data, ...via }))
       return {
         kind: 'start',
         ...via,
@@ -86,10 +82,6 @@ export function runInStartTerminal(
         ended(exit) {
           done = true
           stop?.removeEventListener('abort', stopNow)
-          // Ging es nicht wie gewohnt zu Ende, schreibt das Fenster den Grund ins Terminal.
-          if (exit) {
-            publish(owner, newSession.terminalExit, { requestId, exit } satisfies StartTerminalExit)
-          }
           const failure = terminalLaunchFailure(exit, messages().failures)
           resolve({
             stdout: collected,

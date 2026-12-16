@@ -8,15 +8,6 @@ export interface TerminalSize {
 }
 
 /**
- * Ausgabe aus dem Terminal, in dem `claude --bg` beim Start einer neuen
- * Session eine Bestätigung verlangt. `requestId` ist die des Starts.
- */
-export interface StartTerminalData {
-  requestId: number
-  data: string
-}
-
-/**
  * Größe und Verbindung des Start-Terminals im Fenster (terminal/77): Mit der
  * Verbindung meldet der Kern es mit `terminal.opened`.
  */
@@ -100,12 +91,6 @@ export function exitCodeOfPty(exit: PtyExit): number {
   return exit.kind === 'exited' ? exitCodeOf({ exitCode: exit.code, signal: exit.signal }) : 1
 }
 
-/** Das Ende des Starts einer neuen Session in ihrem Terminal. `requestId` ist die des Starts. */
-export interface StartTerminalExit {
-  requestId: number
-  exit: PtyExit
-}
-
 /**
  * Das Ende eines Terminals jeder Art: Bei einer Session hat es keinen
  * `attach`-Prozess mehr, eine Shell oder ein Start endete. `exit.kind`
@@ -139,21 +124,6 @@ export interface TerminalScreen {
   /** Zeile und Spalte der Schreibmarke, von 0 an. */
   cursorRow: number
   cursorColumn: number
-}
-
-/** Ausgabe aus einer Shell (terminal/42); `shellId` ist die Nummer, die das Fenster vergab. */
-export interface ShellData {
-  shellId: string
-  connection?: string
-  phase: 'replay' | 'live'
-  data: string
-}
-
-/** Das Ende einer Shell, die von selbst endete. */
-export interface ShellExit {
-  shellId: string
-  connection?: string
-  exit: PtyExit
 }
 
 /**

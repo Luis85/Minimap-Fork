@@ -16,10 +16,9 @@ import {
 } from '../new-session'
 import { WORKTREE_UNAVAILABLE } from '../git/new-worktree'
 import type { StartSessionResult } from '../session'
-import type { StartTerminalData, StartTerminalExit } from '../terminal'
 import { event, message, none, nothing, request, schemaOf } from './define'
-import { ptyExit, terminalConnection } from './terminal'
-import { failure, filledPath, name, path, prompt, requestId, sessionId, size, terminalText } from './values'
+import { terminalConnection } from './terminal'
+import { failure, filledPath, name, path, prompt, requestId, sessionId, size } from './values'
 
 const claudeModel = v.optional(v.picklist(models))
 const sessionModel = v.optional(sessionModelSchema)
@@ -177,22 +176,6 @@ export const newSession = {
     ),
     reads: true
   }),
-  /** Die Ausgabe des Terminals eines Starts. */
-  terminalData: event(
-    'new-session.terminal-data',
-    schemaOf<StartTerminalData>()(v.object({ requestId: v.number(), data: v.string() }))
-  ),
-  /** Das Ende des Prozesses im Terminal eines Starts; den Hinweis dazu schreibt das Fenster. */
-  terminalExit: event(
-    'new-session.terminal-exit',
-    schemaOf<StartTerminalExit>()(v.object({ requestId: v.number(), exit: ptyExit }))
-  ),
-  /** Eingabe in das Terminal eines Starts. */
-  writeTerminal: message('new-session.write-terminal', {
-    in: v.object({ requestId, data: terminalText }),
-    reads: true
-  }),
-  resizeTerminal: message('new-session.resize-terminal', { in: v.object({ requestId, size }), reads: true }),
   /**
    * „Abbrechen“ am laufenden Schritt „Worktree anlegen“, „Dateien kopieren“
    * oder „Vorbereiten“ (worktree-management/19): bricht den Start mit dieser

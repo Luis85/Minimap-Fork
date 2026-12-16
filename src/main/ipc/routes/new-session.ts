@@ -132,8 +132,7 @@ export interface NewSessionRouteDependencies extends NewSessionDependencies {
   platform: NewSessionDependencies['platform'] & Pick<HostPlatform, 'claudeTerminal' | 'shellVariables'>
   data: NewSessionDependencies['data'] & Pick<ClaudeData, 'settingsVariables' | 'claudeDefaults'>
   pty: PtyPort
-  terminals: NewSessionDependencies['terminals'] &
-    Pick<Terminals, 'openStartTerminal' | 'stopStartTerminal' | 'write' | 'resize' | 'close'>
+  terminals: NewSessionDependencies['terminals'] & Pick<Terminals, 'openStartTerminal' | 'stopStartTerminal' | 'close'>
   appData: AppData
   registry: Pick<WindowRegistry, 'environmentOf'>
   log: Logger
@@ -287,8 +286,6 @@ export function routeNewSession(router: AppRouter, dependencies: NewSessionRoute
     },
     folders: (_input, sender) => listFolders(files, environmentPathOf(sender)),
     // Der eine Weg hinein (terminal/76): dieselben Funktionen wie für Sessions und Shells.
-    writeTerminal: ({ requestId, data }, sender) => terminals.write({ kind: 'start', requestId }, data, sender),
-    resizeTerminal: ({ requestId, size }, sender) => terminals.resize({ kind: 'start', requestId }, size, sender),
     closeTerminal: ({ requestId }, sender) => terminals.close({ kind: 'start', requestId }, sender)
   })
 }

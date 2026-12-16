@@ -15,7 +15,6 @@ import {
   type LifecycleTimer
 } from '../../shared/terminal/terminal-lifecycle'
 import { terminal } from '../../shared/contract/terminal'
-import { shell } from '../../shared/contract/shell'
 import type { PtyExit, TerminalData, TerminalKind, TerminalSize } from '../../shared/terminal'
 import { publish } from '../page/publish'
 import type { Page } from '../ports/page'
@@ -121,11 +120,9 @@ export function announceTerminal({ owner, connection, terminalId, kind }: Runtim
 /** Ausgabe an das Fenster, das das Terminal gerade zeigt, unter seiner Kennung. */
 export function publishTerminalData(own: Runtime | undefined, phase: TerminalData['phase'], data: string): void {
   if (!own) return
-  const { owner, terminalId, connection, shellId } = own
+  const { owner, terminalId, connection } = own
   if (data) own.flow?.sent(data.length)
-  const via = connection !== undefined ? { connection } : {}
-  publish(owner, terminal.data, { terminalId, phase, data, ...via })
-  if (shellId !== undefined) publish(owner, shell.data, { shellId, phase, data, ...via })
+  publish(owner, terminal.data, { terminalId, phase, data, ...(connection !== undefined && { connection }) })
 }
 
 /** Das Ende eines Terminals ohne Session an sein Fenster; das einer Session meldet `report-exit`. */
@@ -192,10 +189,7 @@ export function lifecyclePerformers(
     },
     'shell-exit'({ pty, exit }) {
       const own = runtime(pty)
-      if (own?.shellId === undefined) return
-      publishExit(own, exit)
-      const { owner, shellId, connection } = own
-      publish(owner, shell.exit, { shellId, exit, ...(connection !== undefined && { connection }) })
+      if (own?.shellId !== undefined) publishExit(own, exit)
     },
     'shell-acked'({ pty, chars, connection }) {
       const own = runtime(pty)

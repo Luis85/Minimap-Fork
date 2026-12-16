@@ -509,6 +509,6 @@ export function createTerminals({ scopeOf, ownership, worktreeRootsOf = () => []
       return kept ? { shell: kept.shell, folder: kept.folder } : { shell: command.name, folder: cwd }
     },
     shellsOf: keptShells,
-    ...shellAccess(() => state.terminals.shells, runtimes, dispatchTerminal)
+    ...shellAccess(() => state.terminals.shells, runtimes)
   }
 }

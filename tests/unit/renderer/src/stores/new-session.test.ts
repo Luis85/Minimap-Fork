@@ -123,7 +123,6 @@ describe('„In Minimap bestätigen“', () => {
       expect(terminals.newSession?.requestId).not.toBe(requestId)
       expect(terminals.newSession?.build.restartBlocked).toBeUndefined()
       expect(api.newSession.start).toHaveBeenCalledOnce()
-      void requestId
     }
   )
 
@@ -131,10 +130,15 @@ describe('„In Minimap bestätigen“', () => {
     newSessions.follow()
     failed(trust)
     newSessions.confirmNewSession()
-    const requestId = terminals.newSession!.requestId
     api.newSession.start.mockResolvedValueOnce({ ok: true, sessionId: sid('neu') })
-    newSessions.startInTerminal({ size: { cols: 80, rows: 24 } })
-    api.emit('newSession.terminalExit', { requestId, exit: { kind: 'host-lost', restartBlocked: true } })
+    const connection = '6f1d1c55-3c3e-4a1e-9a43-1f0f6d2b7c11'
+    newSessions.startInTerminal({ size: { cols: 80, rows: 24 }, connection })
+    api.emitFor('terminal.exit', tid(5), {
+      terminalId: tid(5),
+      kind: 'start',
+      connection,
+      exit: { kind: 'host-lost', restartBlocked: true }
+    })
     await vi.waitFor(() => expect(terminals.newSession).toBeUndefined())
     expect(terminals.openIds).toEqual(['neu'])
     expect(terminals.builds.get(sid('neu'))?.restartBlocked).toBeUndefined()
