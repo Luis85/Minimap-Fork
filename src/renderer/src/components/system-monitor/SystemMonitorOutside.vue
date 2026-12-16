@@ -7,7 +7,8 @@
  */
 import { useMessages } from '../../composables/use-i18n'
 import type { ClaudeCodeRow } from '../../system-monitor/claude-code-row'
-import { HISTORY_MS, sparkline } from '../../system-monitor/monitor-rows'
+import SystemMonitorHead from './SystemMonitorHead.vue'
+import SystemMonitorLine from './SystemMonitorLine.vue'
 
 defineProps<{ row: ClaudeCodeRow; line: { width: number; height: number } }>()
 
@@ -20,16 +21,7 @@ const t = useMessages()
     <caption class="visually-hidden">
       {{ t.systemMonitor.claudeCode.caption }}
     </caption>
-    <thead>
-      <tr>
-        <th scope="col">{{ t.systemMonitor.columns.process }}</th>
-        <th scope="col">{{ t.systemMonitor.columns.kind }}</th>
-        <th scope="col" class="number">{{ t.systemMonitor.columns.pid }}</th>
-        <th scope="col" class="number">{{ t.systemMonitor.columns.cpu }}</th>
-        <th scope="col" class="number">{{ t.systemMonitor.columns.memory }}</th>
-        <th scope="col">{{ t.systemMonitor.columns.history }}</th>
-      </tr>
-    </thead>
+    <SystemMonitorHead />
     <tbody>
       <tr>
         <th scope="row" class="name">
@@ -42,14 +34,7 @@ const t = useMessages()
           <td class="number">{{ row.cpu }}</td>
           <td class="number">{{ row.memory }}</td>
           <td class="history">
-            <svg
-              role="img"
-              :aria-label="row.history"
-              :viewBox="`0 0 ${line.width} ${line.height}`"
-              preserveAspectRatio="none"
-            >
-              <polyline :points="sparkline(row.samples, HISTORY_MS, line)" />
-            </svg>
+            <SystemMonitorLine :samples="row.samples" :label="row.history" :line="line" />
           </td>
         </template>
       </tr>

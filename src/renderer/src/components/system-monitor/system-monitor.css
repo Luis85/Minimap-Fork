@@ -38,7 +38,9 @@ td {
   text-align: start;
 }
 
-thead th {
+/* Kopf der Tabelle und Zeile des Ordners (systemmonitor/02) sehen gleich aus. */
+thead th,
+.folder {
   color: var(--muted);
   background: var(--inset);
   font-size: var(--text-s);
@@ -53,7 +55,9 @@ thead th:last-child {
   border-start-end-radius: var(--radius-m);
 }
 
-tbody tr:last-child > * {
+/* Die letzte Zeile jeder Gruppe ohne Linie; die Zeile im Kopf hat nur Zellen mit `scope="col"`. */
+tr:last-child > td,
+tr:last-child > [scope='row'] {
   border-bottom: 0;
 }
 
@@ -100,13 +104,6 @@ tbody tr:last-child > * {
 .terminals-none {
   margin: 0;
   color: var(--muted);
-}
-
-.folder {
-  color: var(--muted);
-  background: var(--inset);
-  font-size: var(--text-s);
-  font-weight: 600;
 }
 
 .terminal .name {

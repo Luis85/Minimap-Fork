@@ -26,6 +26,9 @@ function mountPage(props: { hidden?: boolean } = {}, language: 'de' | 'en' = 'de
   return mounted
 }
 
+/** Die Tabelle der Terminals (systemmonitor/02), über ihre Überschrift. */
+const TERMINALS_TABLE = 'table[aria-labelledby="system-monitor-terminals"]'
+
 const cellsOf = (row: { findAll(selector: string): { text(): string }[] }) =>
   row.findAll('th, td').map((cell) => cell.text())
 
@@ -126,7 +129,7 @@ describe('Seite „Systemmonitor“: Terminals (systemmonitor/02)', () => {
     const { wrapper, api } = mountPage()
     api.emit('monitor.snapshot', { app: [], terminals, claudeCode: none })
     await flushPromises()
-    const table = wrapper.get('.terminals-table')
+    const table = wrapper.get(TERMINALS_TABLE)
     expect(table.get('tbody th[scope="rowgroup"]').text()).toBe('repo')
     const rows = table.findAll('tbody tr').map(cellsOf)
     expect(rows).toContainEqual(['npm run dev', 'Shell', '300', '2,0\u00a0%', '60 MB', ''])
@@ -137,7 +140,7 @@ describe('Seite „Systemmonitor“: Terminals (systemmonitor/02)', () => {
     const { wrapper, api } = mountPage()
     api.emit('monitor.snapshot', { app: [], terminals, claudeCode: none })
     await flushPromises()
-    const buttons = wrapper.findAll('.terminals-table button')
+    const buttons = wrapper.findAll(`${TERMINALS_TABLE} button`)
     expect(buttons.map((button) => button.text())).toEqual(['Zeigen', 'Zeigen'])
     expect(buttons[0]!.attributes('aria-label')).toBe('zsh zeigen')
     await buttons[1]!.trigger('click')
@@ -148,7 +151,7 @@ describe('Seite „Systemmonitor“: Terminals (systemmonitor/02)', () => {
     const { wrapper, api } = mountPage()
     api.emit('monitor.snapshot', { app: sampleAppProcesses(), terminals: [], claudeCode: none })
     await flushPromises()
-    expect(wrapper.find('.terminals-table').exists()).toBe(false)
+    expect(wrapper.find(TERMINALS_TABLE).exists()).toBe(false)
     expect(wrapper.get('.terminals-none').text()).toBe('Kein Terminal offen.')
   })
 })

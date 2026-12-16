@@ -14,9 +14,11 @@ import { computed } from 'vue'
 import { appShortcut as shortcut } from '../../app/shortcut'
 import { useMessages } from '../../composables/use-i18n'
 import { useSystemMonitor } from '../../composables/use-system-monitor'
-import { HISTORY_MS, monitorRows, sparkline, totalText } from '../../system-monitor/monitor-rows'
+import { monitorRows, totalText } from '../../system-monitor/monitor-rows'
 import { terminalRows } from '../../system-monitor/terminal-rows'
 import { claudeCodeRow } from '../../system-monitor/claude-code-row'
+import SystemMonitorHead from './SystemMonitorHead.vue'
+import SystemMonitorProcess from './SystemMonitorProcess.vue'
 import SystemMonitorTerminals from './SystemMonitorTerminals.vue'
 import SystemMonitorOutside from './SystemMonitorOutside.vue'
 import AppIcon from '../ui/AppIcon.vue'
@@ -61,36 +63,9 @@ const claudeCode = computed(() =>
         <caption class="visually-hidden">
           {{ t.systemMonitor.caption }}
         </caption>
-        <thead>
-          <tr>
-            <th scope="col">{{ t.systemMonitor.columns.process }}</th>
-            <th scope="col">{{ t.systemMonitor.columns.kind }}</th>
-            <th scope="col" class="number">{{ t.systemMonitor.columns.pid }}</th>
-            <th scope="col" class="number">{{ t.systemMonitor.columns.cpu }}</th>
-            <th scope="col" class="number">{{ t.systemMonitor.columns.memory }}</th>
-            <th scope="col">{{ t.systemMonitor.columns.history }}</th>
-          </tr>
-        </thead>
+        <SystemMonitorHead />
         <tbody>
-          <tr v-for="row in rows" :key="row.pid">
-            <th scope="row" class="name">
-              <span class="truncate" :title="row.name">{{ row.name }}</span>
-            </th>
-            <td>{{ row.kind }}</td>
-            <td class="number">{{ row.pid }}</td>
-            <td class="number">{{ row.cpu }}</td>
-            <td class="number">{{ row.memory }}</td>
-            <td class="history">
-              <svg
-                role="img"
-                :aria-label="row.history"
-                :viewBox="`0 0 ${LINE.width} ${LINE.height}`"
-                preserveAspectRatio="none"
-              >
-                <polyline :points="sparkline(row.samples, HISTORY_MS, LINE)" />
-              </svg>
-            </td>
-          </tr>
+          <SystemMonitorProcess v-for="row in rows" :key="row.pid" :row="row" :line="LINE" />
         </tbody>
       </table>
       <SystemMonitorTerminals v-if="snapshot" :groups="terminals" :line="LINE" />
