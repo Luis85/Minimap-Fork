@@ -76,6 +76,8 @@ jobs:
   # E2E starten daneben, ohne auf sie zu warten (der Commit liegt in main, sie war dort schon grün). Die Pakete warten
   # trotzdem auf sie. Die Eingaben der E2E-Stränge gleichen denen in electron-e2e.yml (ein Test vergleicht sie), ohne
   # README-Screenshots; den Rauchtest im Browser (dev:web, kein Paket) fahren nur die nächtlichen Läufe.
+  # macOS ohne E2E-Strang (Entscheidung 29): Das Konto hat fünf macOS-Runner für alle Branches, der Strang allein braucht
+  # sechs Jobs. Vor einer Beta prüfen „Plattform (macos)“ und der Paket-Job das System; die macOS-E2E laufen nachts.
   # Systemübergreifend, Voraussetzung aller drei Pakete.
   pruefungen:
     name: Prüfungen
@@ -125,18 +127,6 @@ jobs:
       package: win
       package-timeout: 20
 
-  e2e-macos:
-    name: E2E macOS
-    needs: version
-    if: needs.version.outputs.kind == 'beta'
-    uses: ./.github/workflows/electron-e2e-plattform.yml
-    with:
-      platform: macos
-      runner: macos-15
-      timeout: 35
-      package: mac
-      package-timeout: 35
-
   windows:
     name: Paket für Windows x64
     needs: [version, pruefungen, plattform-windows, e2e-windows]
@@ -177,13 +167,12 @@ jobs:
 
   macos:
     name: Paket für macOS arm64
-    needs: [version, pruefungen, plattform-macos, e2e-macos]
+    needs: [version, pruefungen, plattform-macos]
     # Test-Build: Prüfungen und E2E sind übersprungen, gebaut wird trotzdem. Beta: nur nach den systemübergreifenden
     # Prüfungen und denen dieses Systems (Entscheidung 26).
     if: >-
       !cancelled() && needs.version.result == 'success' && (needs.version.outputs.kind == 'ci' ||
-      (needs.pruefungen.result == 'success' && needs.plattform-macos.result == 'success' &&
-      needs.e2e-macos.result == 'success'))
+      (needs.pruefungen.result == 'success' && needs.plattform-macos.result == 'success'))
     runs-on: macos-15
     timeout-minutes: 35
     steps:
