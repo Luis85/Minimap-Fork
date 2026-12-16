@@ -9,6 +9,9 @@ name: Electron E2E
 # Screenshots und Paket. Windows wartet nicht auf macOS, und ein roter Teil hält nur die Folgejobs seines Systems an.
 # Entwürfe: Hier läuft nichts, jeder Job prüft `draft`. `ready_for_review` startet den Workflow, sobald der Pull Request
 # bereit ist.
+# pakete.yml ruft den Workflow vor einem Beta-Release am selben Commit auf (`workflow_call`, release-workflow/06). Dort
+# ist `github.event_name` das Ereignis des Aufrufers (`workflow_dispatch`): Linux, Windows und macOS laufen wie nachts,
+# macOS mit den README-Screenshots.
 on:
   pull_request:
     branches: [main]
@@ -18,14 +21,16 @@ on:
     # 01:23 UTC: vor dem Flake-Lauf (flakes.yml, 02:17), nicht zur vollen Stunde.
     - cron: '23 1 * * *'
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
 
 # Ein neuer Push macht den Lauf für den alten Stand überflüssig. Der Lauf nach dem Label hat eine eigene Gruppe, damit
-# er den Linux-Lauf des Pushs nicht abbricht; ein anderes Label startet nichts.
+# er den Linux-Lauf des Pushs nicht abbricht; ein anderes Label startet nichts. `github.workflow` ist aufgerufen aus
+# pakete.yml dessen Name: Ein Lauf von Hand auf main und der Aufruf vor einer Beta brechen einander nicht ab.
 concurrency:
-  group: e2e-${{ github.event_name }}-${{ github.ref }}-${{ github.event.action == 'labeled' && 'label' || 'push' }}
+  group: e2e-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}-${{ github.event.action == 'labeled' && 'label' || 'push' }}
   cancel-in-progress: true
 
 jobs:
