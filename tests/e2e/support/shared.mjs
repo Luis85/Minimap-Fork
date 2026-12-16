@@ -73,8 +73,6 @@ export async function allSessions() {
   if ((await link.getAttribute('aria-current')) !== 'page') await link.click()
   await expect(find('h1=Sessions')).toBeVisible()
 }
-/** Die Arbeitsanordnung in der Liste der Workspaces: Ein Klick zeigt sie wieder im Hauptbereich. */
-export const currentWorkspaceRow = () => find('#sidebar-panel-workspace li[data-key="workspace:current"]')
 /** Eine Zeile im Session-Baum der Seitenleiste. */
 export const treeRow = (title) => find(`#session-tree li[aria-label^="${title}, "]`)
 /** Der Live-Bereich des Fensters (T17). Versteckt, deshalb über textContent. */

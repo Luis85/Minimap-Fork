@@ -152,6 +152,25 @@ describe('Seitenleiste Workspace: die Workspaces und die Felder des aktiven (app
     ])
   })
 
+  it('Esc schließt das Kontextmenü und gibt den Fokus an die Zeile zurück, ein Klick daneben nicht', async () => {
+    const wrapper = await panel('workspace')
+    library()
+    await flushPromises()
+    const saved = row(wrapper, 'Umsetzung')
+    await saved.trigger('contextmenu')
+    key('Escape', wrapper.get('[role="menu"]').element)
+    await flushPromises()
+    expect(wrapper.find('[role="menu"]').exists()).toBe(false)
+    expect(document.activeElement).toBe(saved.element)
+
+    await saved.trigger('contextmenu')
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+    await flushPromises()
+    expect(wrapper.find('[role="menu"]').exists()).toBe(false)
+    expect(document.activeElement).not.toBe(saved.element)
+  })
+
   it('ohne Anordnung steht die Arbeitsanordnung mit 0 Feldern; auf Englisch aus dem Katalog', async () => {
     const wrapper = await panel('workspace')
     expect(titles(wrapper)).toEqual(['Aktuelle Anordnung'])
