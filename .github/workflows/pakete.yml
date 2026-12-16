@@ -3,10 +3,15 @@ name: Pakete
 # Baut installierbare Pakete für Windows x64, macOS arm64 und Linux x64, startet jedes auf seinem Runner und legt sie
 # samt SHA256SUMS.txt als Artefakt ab (release-workflow/02). Zwei Arten, nur von Hand (Entscheidungen 2, 3 und 19):
 # - Test-Build: Version `<package.json>-ci.<Lauf>`, nur Artefakte, kein Release.
-# - Beta-Release (release-workflow/06): Der Commit muss in main liegen. Erst laufen checks.yml und electron-e2e.yml am
-#   selben Commit (`workflow_call`, alle drei Systeme), dann die Bau-Jobs mit Version `<package.json>-beta.<Lauf>`.
-#   Erst nach allen drei Plattformen legt der Job release einen Entwurf als Pre-release mit Herkunftsbescheinigung an.
-#   Veröffentlicht wird von Hand (docs/howto/beta-release.md); den Tag legt GitHub erst dabei an.
+# - Beta-Release (release-workflow/06, 07): Der Commit muss in main liegen. Vor den Bau-Jobs mit Version
+#   `<package.json>-beta.<Lauf>` laufen am selben Commit die Prüfungen, aufgeteilt nach System (Entscheidung 26): die
+#   systemübergreifenden (checks.yml `teil: linux`: Schnellprüfung, ESLint, Unit-Tests mit Coverage und fallow, Node 26)
+#   für alle drei Pakete, dazu je System „Plattform“ (checks.yml `teil: windows` oder `macos`) und der E2E-Strang
+#   (electron-e2e-plattform.yml). Jedes Paket wartet nur auf die übergreifenden und die seines Systems; ein rotes oder
+#   ausbleibendes macOS hält Windows und Linux nicht auf. Sobald ein Paket gelungen ist, legt der Job release einen
+#   Entwurf als Pre-release mit Herkunftsbescheinigung an; sein Text nennt die fehlenden Systeme (Entscheidung 27).
+#   „Re-run failed jobs“ im selben Lauf liefert sie in denselben Entwurf nach (Entscheidung 28). Veröffentlicht wird
+#   von Hand (docs/howto/beta-release.md); den Tag legt GitHub erst dabei an.
 # Kein Updater, kein Update-Feed (`publish: null`). Volle Releases kommen mit release-workflow/04.
 on:
   workflow_dispatch:
@@ -66,26 +71,81 @@ jobs:
             exit 1
           fi
 
-  # Nur bei einer Beta: die Prüfungen von Pull Requests und die E2E aller Systeme am selben Commit (Entscheidung 23).
+  # Nur bei einer Beta, am selben Commit (Entscheidungen 23 und 26). Ein Aufrufer kann nur auf einen ganzen aufgerufenen
+  # Workflow warten, darum je System ein eigener Aufruf. Die Schnellprüfung läuft einmal, im Teil linux; Plattform und
+  # E2E starten daneben, ohne auf sie zu warten (der Commit liegt in main, sie war dort schon grün). Die Pakete warten
+  # trotzdem auf sie. Die Eingaben der E2E-Stränge gleichen denen in electron-e2e.yml (ein Test vergleicht sie), ohne
+  # README-Screenshots; den Rauchtest im Browser (dev:web, kein Paket) fahren nur die nächtlichen Läufe.
+  # Systemübergreifend, Voraussetzung aller drei Pakete.
   pruefungen:
     name: Prüfungen
     needs: version
     if: needs.version.outputs.kind == 'beta'
     uses: ./.github/workflows/checks.yml
+    with:
+      teil: linux
 
-  e2e:
-    name: Electron E2E
+  plattform-windows:
+    name: Plattform Windows
     needs: version
     if: needs.version.outputs.kind == 'beta'
-    uses: ./.github/workflows/electron-e2e.yml
+    uses: ./.github/workflows/checks.yml
+    with:
+      teil: windows
+
+  plattform-macos:
+    name: Plattform macOS
+    needs: version
+    if: needs.version.outputs.kind == 'beta'
+    uses: ./.github/workflows/checks.yml
+    with:
+      teil: macos
+
+  e2e-linux:
+    name: E2E Linux
+    needs: version
+    if: needs.version.outputs.kind == 'beta'
+    uses: ./.github/workflows/electron-e2e-plattform.yml
+    with:
+      platform: linux
+      runner: ubuntu-24.04
+      timeout: 20
+      package: linux
+      package-timeout: 20
+
+  e2e-windows:
+    name: E2E Windows
+    needs: version
+    if: needs.version.outputs.kind == 'beta'
+    uses: ./.github/workflows/electron-e2e-plattform.yml
+    with:
+      platform: windows
+      runner: windows-2025
+      timeout: 15
+      package: win
+      package-timeout: 20
+
+  e2e-macos:
+    name: E2E macOS
+    needs: version
+    if: needs.version.outputs.kind == 'beta'
+    uses: ./.github/workflows/electron-e2e-plattform.yml
+    with:
+      platform: macos
+      runner: macos-15
+      timeout: 35
+      package: mac
+      package-timeout: 35
 
   windows:
     name: Paket für Windows x64
-    needs: [version, pruefungen, e2e]
-    # Test-Build: Prüfungen und E2E sind übersprungen, gebaut wird trotzdem. Beta: nur nach beiden grün.
+    needs: [version, pruefungen, plattform-windows, e2e-windows]
+    # Test-Build: Prüfungen und E2E sind übersprungen, gebaut wird trotzdem. Beta: nur nach den systemübergreifenden
+    # Prüfungen und denen dieses Systems (Entscheidung 26).
     if: >-
-      !cancelled() && needs.version.result == 'success' &&
-      (needs.version.outputs.kind == 'ci' || (needs.pruefungen.result == 'success' && needs.e2e.result == 'success'))
+      !cancelled() && needs.version.result == 'success' && (needs.version.outputs.kind == 'ci' ||
+      (needs.pruefungen.result == 'success' && needs.plattform-windows.result == 'success' &&
+      needs.e2e-windows.result == 'success'))
     runs-on: windows-2025
     timeout-minutes: 30
     steps:
@@ -112,14 +172,18 @@ jobs:
           name: paket-windows-${{ needs.version.outputs.version }}-${{ needs.version.outputs.sha }}
           path: artifacts/pakete/*
           if-no-files-found: error
+          # Nach „Re-run all jobs“ ersetzt der neue Versuch das Paket des ersten.
+          overwrite: true
 
   macos:
     name: Paket für macOS arm64
-    needs: [version, pruefungen, e2e]
-    # Test-Build: Prüfungen und E2E sind übersprungen, gebaut wird trotzdem. Beta: nur nach beiden grün.
+    needs: [version, pruefungen, plattform-macos, e2e-macos]
+    # Test-Build: Prüfungen und E2E sind übersprungen, gebaut wird trotzdem. Beta: nur nach den systemübergreifenden
+    # Prüfungen und denen dieses Systems (Entscheidung 26).
     if: >-
-      !cancelled() && needs.version.result == 'success' &&
-      (needs.version.outputs.kind == 'ci' || (needs.pruefungen.result == 'success' && needs.e2e.result == 'success'))
+      !cancelled() && needs.version.result == 'success' && (needs.version.outputs.kind == 'ci' ||
+      (needs.pruefungen.result == 'success' && needs.plattform-macos.result == 'success' &&
+      needs.e2e-macos.result == 'success'))
     runs-on: macos-15
     timeout-minutes: 35
     steps:
@@ -144,14 +208,17 @@ jobs:
           name: paket-macos-${{ needs.version.outputs.version }}-${{ needs.version.outputs.sha }}
           path: artifacts/pakete/*
           if-no-files-found: error
+          # Nach „Re-run all jobs“ ersetzt der neue Versuch das Paket des ersten.
+          overwrite: true
 
   linux:
     name: Paket für Linux x64
-    needs: [version, pruefungen, e2e]
-    # Test-Build: Prüfungen und E2E sind übersprungen, gebaut wird trotzdem. Beta: nur nach beiden grün.
+    needs: [version, pruefungen, e2e-linux]
+    # Test-Build: Prüfungen und E2E sind übersprungen, gebaut wird trotzdem. Beta: nur nach den systemübergreifenden
+    # Prüfungen und denen dieses Systems (Entscheidung 26).
     if: >-
-      !cancelled() && needs.version.result == 'success' &&
-      (needs.version.outputs.kind == 'ci' || (needs.pruefungen.result == 'success' && needs.e2e.result == 'success'))
+      !cancelled() && needs.version.result == 'success' && (needs.version.outputs.kind == 'ci' ||
+      (needs.pruefungen.result == 'success' && needs.e2e-linux.result == 'success'))
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -185,17 +252,27 @@ jobs:
           name: paket-linux-${{ needs.version.outputs.version }}-${{ needs.version.outputs.sha }}
           path: artifacts/pakete/*
           if-no-files-found: error
+          # Nach „Re-run all jobs“ ersetzt der neue Versuch das Paket des ersten.
+          overwrite: true
 
-  # Sammelt die Pakete der drei Systeme, schreibt SHA256SUMS.txt und legt alles als ein Artefakt ab.
-  # Ein übersprungener Job weiter vorn (Prüfungen beim Test-Build) überspränge ohne eigene Bedingung auch diesen.
+  # Sammelt die gelungenen Pakete, schreibt SHA256SUMS.txt über sie und legt alles als ein Artefakt ab. Gibt aus, welche
+  # Systeme da sind und welche fehlen. Test-Build: nur mit allen drei (Entscheidung 14); Beta: ab einem Paket
+  # (Entscheidung 27). Ohne eigene Bedingung überspränge ein übersprungener oder roter Job weiter vorn auch diesen.
+  # Hängt an allen drei Paket-Jobs: „Re-run failed jobs“ startet die roten Jobs und alle, die von ihnen abhängen, neu.
+  # Ein nachgeliefertes Paket startet so auch sammeln und release neu; die Pakete der anderen Systeme liegen als Artefakt
+  # des ersten Versuchs im selben Lauf und werden mitgesammelt.
   sammeln:
     name: Pakete sammeln
     needs: [version, windows, macos, linux]
     if: >-
-      !cancelled() && needs.windows.result == 'success' && needs.macos.result == 'success' &&
-      needs.linux.result == 'success'
+      !cancelled() && ((needs.windows.result == 'success' && needs.macos.result == 'success' &&
+      needs.linux.result == 'success') || (needs.version.outputs.kind == 'beta' && (needs.windows.result == 'success' ||
+      needs.macos.result == 'success' || needs.linux.result == 'success')))
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    outputs:
+      present: ${{ steps.parts.outputs.present }}
+      missing: ${{ steps.parts.outputs.missing }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -203,24 +280,37 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .nvmrc
+      # Nur die Artefakte, die es gibt: Ein fehlendes System hat keines.
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           pattern: paket-*
           merge-multiple: true
           path: artifacts/alle
+      - id: parts
+        name: Ermittle vorhandene und fehlende Systeme
+        shell: bash
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+          SHA: ${{ needs.version.outputs.sha }}
+        run: node scripts/package/release-draft.mjs parts artifacts/alle "$VERSION" "$SHA" | tee -a "$GITHUB_OUTPUT"
       - run: node scripts/package/checksums.mjs artifacts/alle
+      # `overwrite`: Nach „Re-run failed jobs“ ersetzt der neue Versuch das Artefakt des ersten.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: minimap-${{ needs.version.outputs.version }}-${{ needs.version.outputs.sha }}
           path: artifacts/alle/*
           if-no-files-found: error
+          overwrite: true
 
-  # Nur bei einer Beta und nur nach allen drei Plattformen (Entscheidung 14): Herkunftsbescheinigung über alle Pakete,
+  # Nur bei einer Beta, sobald sammeln gelungen ist (Entscheidung 27): Herkunftsbescheinigung über die vorhandenen Pakete,
   # dann ein Release-Entwurf als Pre-release mit allen Dateien. Der Tag `v<Version>` entsteht erst beim Veröffentlichen.
+  # Gibt es schon einen Entwurf dieser Version aus diesem Lauf (Markierung mit der Lauf-ID im Text), ergänzt der Job ihn:
+  # Pakete und SHA256SUMS.txt mit `--clobber`, Text neu (Entscheidung 28). Ein veröffentlichtes Release oder ein Entwurf
+  # eines anderen Laufs bricht ab. Hängt wie sammeln an allen drei Paket-Jobs, damit ein Neustart ihn mitnimmt.
   # Der einzige Job mit Schreibrechten (Entscheidung 18). Werte stehen in `env`, nie als Ausdruck in `run`.
   release:
     name: Beta-Release-Entwurf
-    needs: [version, sammeln]
+    needs: [version, windows, macos, linux, sammeln]
     if: ${{ !cancelled() && needs.version.outputs.kind == 'beta' && needs.sammeln.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -234,6 +324,8 @@ jobs:
       VERSION: ${{ needs.version.outputs.version }}
       COMMIT: ${{ github.sha }}
       TITLE: ${{ needs.version.outputs.title }}
+      RUN_ID: ${{ github.run_id }}
+      MISSING: ${{ needs.sammeln.outputs.missing }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -245,26 +337,34 @@ jobs:
         with:
           name: minimap-${{ needs.version.outputs.version }}-${{ needs.version.outputs.sha }}
           path: artifacts/release
-      # Auch ein Entwurf belegt den Namen des Tags; ein zweiter Versuch desselben Laufs bricht hier ab.
-      - name: Prüfe, dass es Tag und Release noch nicht gibt
+      # Ein Tag entsteht erst beim Veröffentlichen; gibt es ihn schon, ist die Version vergeben. Ein Entwurf hat keinen
+      # Tag, darum danach die Liste aller Releases samt Entwürfen (bei `gh release view` sähe ein Fehler der API aus wie
+      # „gibt es nicht“). Ein Fehler von `gh api` bricht hier ab, statt einen zweiten Entwurf anzulegen.
+      - name: Prüfe, ob es Tag oder Release schon gibt
+        id: plan
         shell: bash
         run: |
           if gh api "repos/$REPO/git/ref/tags/v$VERSION" --silent 2>/dev/null; then
             echo "::error::Den Tag v$VERSION gibt es schon."
             exit 1
           fi
-          if gh release list --repo "$REPO" --limit 1000 --json tagName --jq '.[].tagName' | grep -Fxq "v$VERSION"; then
-            echo "::error::Ein Release mit dem Tag v$VERSION gibt es schon, vielleicht als Entwurf."
-            exit 1
-          fi
+          gh api "repos/$REPO/releases" --paginate --slurp > "$RUNNER_TEMP/releases.json"
+          node scripts/package/release-draft.mjs plan "$RUNNER_TEMP/releases.json" "v$VERSION" "$RUN_ID" | tee -a "$GITHUB_OUTPUT"
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: artifacts/release/Minimap-*
       - name: Schreibe den Text des Releases
         shell: bash
-        run: node scripts/package/release-notes.mjs "$VERSION" "$COMMIT" "$REPO" > "$RUNNER_TEMP/notes.md"
+        run: node scripts/package/release-notes.mjs "$VERSION" "$COMMIT" "$REPO" "$RUN_ID" "$MISSING" > "$RUNNER_TEMP/notes.md"
       - name: Lege den Entwurf an
+        if: steps.plan.outputs.mode == 'create'
         shell: bash
         run: >-
           gh release create "v$VERSION" artifacts/release/* --repo "$REPO" --draft --prerelease --target "$COMMIT"
           --title "$TITLE" --notes-file "$RUNNER_TEMP/notes.md"
+      - name: Ergänze den Entwurf dieses Laufs
+        if: steps.plan.outputs.mode == 'update'
+        shell: bash
+        run: |
+          gh release upload "v$VERSION" artifacts/release/* --repo "$REPO" --clobber
+          gh release edit "v$VERSION" --repo "$REPO" --notes-file "$RUNNER_TEMP/notes.md"

@@ -1,5 +1,6 @@
-// Der Workflow pakete.yml (release-workflow/02, 06): Arten des Laufs, Prüfungen vor einer Beta, Bedingungen der
-// Bau-Jobs, Rechte und der Release-Entwurf. Ob GitHub ihn so ausführt, zeigt erst ein Lauf von Hand.
+// Der Workflow pakete.yml (release-workflow/02, 06, 07): Arten des Laufs, Prüfungen je System vor einer Beta,
+// Bedingungen der Bau-Jobs, Teil-Entwurf, Rechte und der Release-Entwurf. Ob GitHub ihn so ausführt, zeigt erst ein
+// Lauf von Hand.
 import { readFileSync } from 'node:fs'
 import { parse } from 'yaml'
 import * as v from 'valibot'
@@ -16,6 +17,8 @@ const job = v.object({
   needs: v.optional(v.union([v.string(), v.array(v.string())])),
   if: v.optional(v.string()),
   uses: v.optional(v.string()),
+  with: v.optional(v.record(v.string(), v.unknown())),
+  outputs: v.optional(v.record(v.string(), v.string())),
   permissions: v.optional(v.record(v.string(), v.string())),
   env: v.optional(v.record(v.string(), v.string())),
   steps: v.optional(v.array(step), [])
@@ -57,57 +60,141 @@ describe('Arten des Laufs', () => {
   })
 })
 
-describe('Prüfungen vor einer Beta (Entscheidung 23)', () => {
-  it('ruft checks.yml und electron-e2e.yml nur bei einer Beta auf', () => {
-    expect(jobs['pruefungen']).toMatchObject({ uses: './.github/workflows/checks.yml', needs: 'version' })
-    expect(jobs['e2e']).toMatchObject({ uses: './.github/workflows/electron-e2e.yml', needs: 'version' })
-    for (const name of ['pruefungen', 'e2e']) expect(jobs[name]?.if, name).toBe("needs.version.outputs.kind == 'beta'")
+describe('Prüfungen je System vor einer Beta (Entscheidungen 23 und 26)', () => {
+  const calls = {
+    pruefungen: ['checks.yml', { teil: 'linux' }],
+    'plattform-windows': ['checks.yml', { teil: 'windows' }],
+    'plattform-macos': ['checks.yml', { teil: 'macos' }],
+    'e2e-linux': ['electron-e2e-plattform.yml', { platform: 'linux' }],
+    'e2e-windows': ['electron-e2e-plattform.yml', { platform: 'windows' }],
+    'e2e-macos': ['electron-e2e-plattform.yml', { platform: 'macos' }]
+  } as const
+
+  it.each(Object.entries(calls))('%s: ruft den Teil nur bei einer Beta auf', (name, [file, inputs]) => {
+    expect(jobs[name]).toMatchObject({ uses: `./.github/workflows/${file}`, needs: 'version', with: inputs })
+    expect(jobs[name]?.if).toBe("needs.version.outputs.kind == 'beta'")
   })
 
-  it.each(['checks.yml', 'electron-e2e.yml'])('%s lässt sich aufrufen', (name) => {
+  it.each(['checks.yml', 'electron-e2e-plattform.yml'])('%s lässt sich aufrufen', (name) => {
     expect(v.parse(v.object({ on: v.record(v.string(), v.unknown()) }), read(name)).on).toHaveProperty('workflow_call')
   })
 
-  it('baut beim Test-Build trotz übersprungener Prüfungen, bei einer Beta erst nach beiden grün', () => {
+  it('übergibt den E2E-Strängen dieselben Eingaben wie electron-e2e.yml, ohne README-Screenshots', () => {
+    const nightly = v.parse(workflow, { ...read('electron-e2e.yml'), permissions: {} }).jobs
     for (const system of builds) {
-      expect(needsOf(jobs[system]?.needs), system).toEqual(['version', 'pruefungen', 'e2e'])
-      const condition = jobs[system]?.if ?? ''
-      expect(condition, system).toMatch(/^!cancelled\(\) && needs\.version\.result == 'success'/)
-      expect(condition, system).toContain("needs.version.outputs.kind == 'ci' ||")
-      expect(condition, system).toContain("needs.pruefungen.result == 'success' && needs.e2e.result == 'success'")
+      const { screenshots, ...inputs } = nightly[system]?.with ?? {}
+      expect(screenshots === undefined || system === 'macos', system).toBe(true)
+      expect(jobs[`e2e-${system}`]?.with, system).toEqual(inputs)
     }
   })
 
-  it('sammelt nur, wenn alle drei Plattformen grün sind', () => {
-    expect(needsOf(jobs['sammeln']?.needs)).toEqual(['version', ...builds])
-    for (const system of builds) expect(jobs['sammeln']?.if).toContain(`needs.${system}.result == 'success'`)
+  const own = {
+    windows: ['plattform-windows', 'e2e-windows'],
+    macos: ['plattform-macos', 'e2e-macos'],
+    linux: ['e2e-linux']
+  } as const
+
+  it.each(builds)('%s: wartet nur auf die übergreifenden Prüfungen und die seines Systems', (system) => {
+    expect(needsOf(jobs[system]?.needs)).toEqual(['version', 'pruefungen', ...own[system]])
+    const condition = (jobs[system]?.if ?? '').replaceAll(/\s+/g, ' ')
+    const checks = ['pruefungen', ...own[system]].map((job) => `needs.${job}.result == 'success'`).join(' && ')
+    expect(condition).toBe(
+      `!cancelled() && needs.version.result == 'success' && (needs.version.outputs.kind == 'ci' || (${checks}))`
+    )
+  })
+
+  it('lässt kein Paket auf ein fremdes System warten', () => {
+    for (const system of builds)
+      for (const other of builds.filter((name) => name !== system))
+        expect(needsOf(jobs[system]?.needs).join(' '), system).not.toContain(other)
   })
 })
 
-describe('Release-Entwurf (Entscheidungen 14, 16 und 18)', () => {
-  const release = jobs['release']
-  const runs = (release?.steps ?? []).flatMap(({ run }) => (run ? [run] : []))
+describe('Sammeln mit einem Teil (Entscheidung 27)', () => {
+  const sammeln = jobs['sammeln']
+  const condition = (sammeln?.if ?? '').replaceAll(/\s+/g, ' ')
 
-  it('legt nur bei einer Beta nach dem Sammeln einen Entwurf als Pre-release am Commit an', () => {
-    expect(needsOf(release?.needs)).toEqual(['version', 'sammeln'])
+  it('hängt an allen drei Paket-Jobs, damit ein Neustart eines Pakets sammeln mitnimmt', () => {
+    expect(needsOf(sammeln?.needs)).toEqual(['version', ...builds])
+  })
+
+  it('sammelt beim Test-Build nur alle drei, bei einer Beta ab einem gelungenen Paket', () => {
+    const all = builds.map((system) => `needs.${system}.result == 'success'`)
+    expect(condition).toBe(
+      `!cancelled() && ((${all.join(' && ')}) || (needs.version.outputs.kind == 'beta' && (${all.join(' || ')})))`
+    )
+  })
+
+  it('lädt die vorhandenen Pakete, nennt vorhandene und fehlende Systeme und rechnet die Prüfsummen über sie', () => {
+    const steps = sammeln?.steps ?? []
+    expect(steps.find(({ uses }) => uses?.startsWith('actions/download-artifact@'))?.with).toMatchObject({
+      pattern: 'paket-*'
+    })
+    const parts = steps.findIndex(({ run }) => run?.includes('release-draft.mjs parts'))
+    expect(steps[parts]?.run).toContain('"$GITHUB_OUTPUT"')
+    expect(steps.findIndex(({ run }) => run?.includes('checksums.mjs'))).toBeGreaterThan(parts)
+    expect(sammeln?.outputs).toEqual({
+      present: '${{ steps.parts.outputs.present }}',
+      missing: '${{ steps.parts.outputs.missing }}'
+    })
+  })
+
+  it('überschreibt beim Neustart die Artefakte des ersten Versuchs', () => {
+    for (const name of [...builds, 'sammeln']) {
+      const upload = jobs[name]?.steps.find(({ uses }) => uses?.startsWith('actions/upload-artifact@'))
+      expect(upload?.with?.['overwrite'], name).toBe(true)
+    }
+  })
+})
+
+describe('Release-Entwurf (Entscheidungen 16, 18, 27 und 28)', () => {
+  const release = jobs['release']
+  const steps = release?.steps ?? []
+  const runs = steps.flatMap(({ run }) => (run ? [run] : []))
+  const index = (part: string) => runs.findIndex((run) => run.includes(part))
+
+  it('legt nur bei einer Beta nach dem Sammeln an und hängt an allen drei Paket-Jobs', () => {
+    expect(needsOf(release?.needs)).toEqual(['version', ...builds, 'sammeln'])
     expect(release?.if).toBe(
       "${{ !cancelled() && needs.version.outputs.kind == 'beta' && needs.sammeln.result == 'success' }}"
     )
-    const create = runs.find((run) => run.startsWith('gh release create'))
-    for (const part of ['"v$VERSION"', '--draft', '--prerelease', '--target "$COMMIT"', '--title "$TITLE"'])
-      expect(create, part).toContain(part)
-    expect(release?.env).toMatchObject({ COMMIT: '${{ github.sha }}', REPO: '${{ github.repository }}' })
+    expect(release?.env).toMatchObject({
+      COMMIT: '${{ github.sha }}',
+      REPO: '${{ github.repository }}',
+      RUN_ID: '${{ github.run_id }}',
+      MISSING: '${{ needs.sammeln.outputs.missing }}'
+    })
   })
 
-  it('bricht vor allem anderen ab, wenn es den Tag oder ein Release dazu schon gibt', () => {
-    const check = runs.findIndex((run) => run.includes('git/ref/tags/v$VERSION'))
+  it('bricht vor allem anderen ab, wenn es den Tag gibt, und entscheidet aus allen Releases samt Entwürfen', () => {
+    const check = index('git/ref/tags/v$VERSION')
     expect(check).toBeGreaterThanOrEqual(0)
-    expect(runs[check]).toContain('gh release list')
-    expect(runs.findIndex((run) => run.startsWith('gh release create'))).toBeGreaterThan(check)
+    expect(runs[check]).toContain('gh api "repos/$REPO/releases" --paginate --slurp')
+    expect(runs[check]).toContain('release-draft.mjs plan "$RUNNER_TEMP/releases.json" "v$VERSION" "$RUN_ID"')
+    expect(index('gh release create')).toBeGreaterThan(check)
+    expect(index('gh release upload')).toBeGreaterThan(check)
   })
 
-  it('bescheinigt die Herkunft aller Pakete mit einer auf einen Commit festgelegten Action', () => {
-    const attest = release?.steps.find(({ uses }) => uses?.startsWith('actions/attest-build-provenance@'))
+  it('schreibt den Text mit Lauf-ID und fehlenden Systemen', () => {
+    expect(runs[index('release-notes.mjs')]).toContain('"$VERSION" "$COMMIT" "$REPO" "$RUN_ID" "$MISSING"')
+  })
+
+  it('legt einen neuen Entwurf als Pre-release am Commit an', () => {
+    const create = steps.find(({ run }) => run?.startsWith('gh release create'))
+    expect(create?.if).toBe("steps.plan.outputs.mode == 'create'")
+    for (const part of ['"v$VERSION"', '--draft', '--prerelease', '--target "$COMMIT"', '--title "$TITLE"'])
+      expect(create?.run, part).toContain(part)
+  })
+
+  it('ergänzt den Entwurf desselben Laufs: alle Dateien ersetzt, Text neu', () => {
+    const update = steps.find(({ run }) => run?.includes('gh release upload'))
+    expect(update?.if).toBe("steps.plan.outputs.mode == 'update'")
+    expect(update?.run).toContain('gh release upload "v$VERSION" artifacts/release/* --repo "$REPO" --clobber')
+    expect(update?.run).toContain('gh release edit "v$VERSION" --repo "$REPO" --notes-file "$RUNNER_TEMP/notes.md"')
+  })
+
+  it('bescheinigt die Herkunft der vorhandenen Pakete mit einer auf einen Commit festgelegten Action', () => {
+    const attest = steps.find(({ uses }) => uses?.startsWith('actions/attest-build-provenance@'))
     expect(attest?.uses).toMatch(/@[0-9a-f]{40}$/)
     expect(attest?.with).toEqual({ 'subject-path': 'artifacts/release/Minimap-*' })
   })
