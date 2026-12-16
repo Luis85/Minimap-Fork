@@ -37,6 +37,13 @@ describe('routeGitBar (git/06)', () => {
       ok: true,
       head: HASH,
       branch: 'main',
+      // Auch ohne vorgemerkte Dateien braucht Amend den bestätigten Elternstand.
+      review: {
+        head: HASH,
+        branch: 'main',
+        location: expect.stringMatching(/^[a-f0-9]{64}$/),
+        stamp: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'
+      },
       upstream: null,
       changes: []
     })

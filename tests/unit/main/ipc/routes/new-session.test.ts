@@ -53,7 +53,7 @@ it.each(['belegt', 'Umgebung gewechselt', 'Erlaubnis widerrufen'])(
     })
     const dependencies = {
       registry: { environmentOf: () => ({ path }) },
-      checkout: { nativeSessions: { claimWriter }, system: { dialog: { message: vi.fn() } } },
+      checkout: { nativeSessions: { claimWriter } },
       platform: { id: 'linux' },
       files: { kind: async () => 'folder' },
       terminalAllowed: () => allowed,

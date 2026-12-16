@@ -58,7 +58,7 @@ onBeforeUnmount(() => {
       type="button"
       class="git-toggle"
       :aria-expanded="gitBar.open"
-      :aria-controls="gitBar.open ? 'environment-git-bar' : undefined"
+      aria-controls="environment-right-sidebar"
       :title="shortcut.titled(t.gitBar.toggle, 'git-bar-toggle')"
       @click="gitBar.toggle()"
     >

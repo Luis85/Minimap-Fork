@@ -14,6 +14,8 @@ import { worktreeName, type WorktreeView } from '../../../shared/git/worktrees'
 import type { WorktreeForm, WorktreeRequest } from '../../../shared/new-session'
 import { m } from '../composables/use-i18n'
 import { worktreeKnownState, type TicketOf } from './worktree-facts'
+import type { Session } from '../../../shared/session'
+import { isLiveSession } from '../../../shared/workflow/board'
 
 /** Die Wahl im Feld: `none`, `new` oder der Pfad eines vorhandenen Worktrees (immer absolut). */
 export type WorktreeChoice = string
@@ -21,27 +23,45 @@ export type WorktreeChoice = string
 export const NO_WORKTREE = 'none'
 export const NEW_WORKTREE = 'new'
 
-/** Was das Feld zeigt. `unavailable`: das Wort, warum es aus ist; `canCreate`: ob „Neuer Worktree“ geht. */
+/**
+ * Was das Feld zeigt. `none`: der Eintrag für den Hauptordner; `unavailable`:
+ * das Wort, warum es aus ist; `canCreate`: ob „Neuer Worktree“ geht. Jeder
+ * Ordner nennt die Zahl seiner laufenden Sessions (ADR 0024).
+ */
 interface WorktreeField {
+  none: string
   unavailable?: string
   canCreate: boolean
   existing: { value: string; label: string }[]
 }
 
+type LiveSession = Pick<Session, 'worktree' | 'status'> & Partial<Pick<Session, 'archived' | 'location'>>
+
+/** Der Name eines Ordners, mit „n aktiv“, wenn dort Sessions laufen; `worktree` leer: der Hauptordner. */
+function withActive(label: string, sessions: readonly LiveSession[], worktree?: string): string {
+  const count = sessions.filter((session) => session.worktree === worktree && isLiveSession(session)).length
+  return count ? `${label} · ${m().sessionDialogs.newSession.worktree.active(count)}` : label
+}
+
 /**
- * Das Feld aus dem, was der Hauptprozess sagt, und den Worktrees der Umgebung.
- * Ein Worktree, dessen Ordner fehlt, steht nicht zur Wahl. Solange die Antwort
- * fehlt, ist es aus, ohne Wort. Der Zustand steht da wie in Kopf und Reiter.
+ * Das Feld aus dem, was der Hauptprozess sagt, den Worktrees und den Sessions
+ * der Umgebung. Ein Worktree, dessen Ordner fehlt, steht nicht zur Wahl.
+ * Solange die Antwort fehlt, ist es aus, ohne Wort. Der Zustand steht da wie in
+ * Kopf und Reiter.
  */
 export function worktreeField(
   form: WorktreeForm | undefined,
   worktrees: readonly WorktreeView[],
-  ticketOf: TicketOf
+  ticketOf: TicketOf,
+  sessions: readonly LiveSession[] = []
 ): WorktreeField {
-  if (!form) return { canCreate: false, existing: [] }
+  const words = m().sessionDialogs.newSession.worktree
+  const none = withActive(words.none, sessions)
+  if (!form) return { none, canCreate: false, existing: [] }
   if (form.unavailable) {
     return {
-      unavailable: m().sessionDialogs.newSession.worktree.unavailable[form.unavailable],
+      none,
+      unavailable: withActive(words.unavailable[form.unavailable], sessions),
       canCreate: false,
       existing: []
     }
@@ -51,9 +71,9 @@ export function worktreeField(
     .map((worktree) => {
       const word = worktreeKnownState(worktree, ticketOf)
       const name = worktreeName(worktree.path)
-      return { value: worktree.path, label: word ? `${name} · ${word}` : name }
+      return { value: worktree.path, label: withActive(word ? `${name} · ${word}` : name, sessions, worktree.path) }
     })
-  return { canCreate: form.base !== undefined && form.names !== undefined, existing }
+  return { none, canCreate: form.base !== undefined && form.names !== undefined, existing }
 }
 
 /** Welche Art die Wahl ist. */
@@ -150,7 +170,7 @@ export function worktreeNote(
 }
 
 /** Der Absatz, den die Vorschau für den vorhandenen Worktree `path` einsetzt; `undefined`, wenn er unbekannt ist. */
-export function existingWorktreeNote(
+function existingWorktreeNote(
   path: string,
   worktrees: readonly WorktreeView[],
   ticket: string | undefined,

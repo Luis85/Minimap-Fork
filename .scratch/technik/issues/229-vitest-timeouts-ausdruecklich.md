@@ -39,3 +39,9 @@ stage: verify
 **Lokal unter Last.** Ein paralleler Lauf `npx vitest run --project node` auf diesem Rechner, während andere Sessions `check` und E2E fuhren (CPU 100 %), scheiterte mit 10 Zeitüberschreitungen (`claims`, `interoperability`, `sdk-listing`, `turns`, `workflow`). Seriell (`MINIMAP_SERIAL_IO=1 npx vitest run --project node-io`) liefen alle acht IO-Suites grün (117 Tests, 95 s).
 
 **Prüfung.** `npm run check` grün mit `MINIMAP_SERIAL_IO=1 MINIMAP_TEST_WORKERS=6` (wie die Windows-CI; der Rechner war durch andere Sessions ausgelastet, 1358 Testdateien bestanden). Ein erster Lauf mit 8 Workern scheiterte unter Last an drei `dom`-Dateien, die diese Änderung nicht berührt (`App.test.ts` Tastenkürzel-Übersicht, `MainPages.test.ts` „Wird geladen …“, `EndedList.test.ts` Reihenfolge); einzeln liefen sie grün. `npm run quality:change -- --base d9661abc2` ohne Befund (das lokale `main` stand auf einem älteren Stand).
+
+Nachtrag 2026-12-16 (rote Plattform-Jobs auf main bei `7daef669`):
+
+- `tests/unit/main/explorer/watch.test.ts` (dateien/30), Windows: „Test timed out in 5000ms“. Jeder Fall wartet bis zu viermal `settle` (je 5 s), hatte als Ganzes aber nur die Vorgabe von 5 s. Die Suite bekommt 15 s wie die IO-Suites und läuft unter Windows mit ihnen seriell (`ioSuites` in `vitest.config.ts`).
+- `tests/unit/renderer/src/App.test.ts` (hotkeys-anzeigen/03), macOS: `openKeyOverview()` gab `false`. Lokal unter Last nachgestellt: Der Store zeigte die offene Suche des vorigen Falls. Die asynchrone Suche des alten Mounts lädt erst nach dessen Ende fertig, ihr Setup setzt die aktive Pinia zurück, und `useDialogsStore()` ohne Argument greift auf den alten Store. Die Fälle holen den Store jetzt über `pinia` ihres eigenen Mounts. Danach war der volle Lauf des `dom`-Projekts grün (659 Dateien).
+- Offen: 176 Testdateien unter `tests/unit/renderer` rufen Stores ohne `pinia` auf. Gefährdet sind die, deren Mount asynchrone Komponenten nachlädt.

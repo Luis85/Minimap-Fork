@@ -24,7 +24,7 @@ describe('Aliase in Tests (codebase-quality/81)', { timeout: 30_000 }, () => {
       'tests/support/probe.ts',
       'tests/lint/probe.test.ts',
       'tests/e2e/support/probe.mjs',
-      'tests/e2e/fake/probe.e2e.mjs'
+      'tests/e2e/eigenschaften/probe.e2e.mjs'
     ]) {
       expect([file, await findings(file, deep)]).toEqual([file, [deepMessage]])
     }

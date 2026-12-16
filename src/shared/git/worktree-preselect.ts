@@ -4,12 +4,11 @@
  * vorausgewählt, sonst der des Features, sonst ein neuer, wenn die
  * Voreinstellung des Ordners an ist, sonst keiner; unter mehreren nach der
  * Regel, nach der auch der Autopilot wählt (Q48). Läuft im gewählten
- * Worktree schon eine Session, fragt Minimap zuerst. Reine Funktionen; Fälle
- * in `fixtures/git/worktree-preselect.json`.
+ * Worktree schon eine Session, startet Minimap trotzdem (ADR 0024). Reine
+ * Funktionen; Fälle in `fixtures/git/worktree-preselect.json`.
  */
-import { columnOf, isClosed, isLiveSession, isOpenWork, isReviewColumn } from '../workflow/board'
+import { columnOf, isClosed, isOpenWork, isReviewColumn } from '../workflow/board'
 import type { Ticket, WorkflowConfig } from '../workflow/model'
-import { sessionStatuses, type Session } from '../session'
 import { compareText } from '../util/compare'
 import { slugOf } from './new-worktree'
 import { worktreeName, type WorktreeOwner, type WorktreeView } from './worktrees'
@@ -156,23 +155,4 @@ export function preselectWorktree(
     (feature === undefined ? undefined : existingOf(worktrees, (owner) => ownsFeature(owner, feature)))
   if (path !== undefined) return { kind: 'existing', path }
   return preferNew ? { kind: 'new' } : { kind: 'none' }
-}
-
-/** Die Dringlichkeit in der Reihenfolge von `sessionStatuses`; eine eben gefundene Session ohne Status zählt wie „läuft“. */
-const urgency = ({ status }: Pick<Session, 'status'>): number => sessionStatuses.indexOf(status ?? 'running')
-
-/**
- * Die Session, nach der die Rückfrage fragt (Q12): eine im Worktree `path`,
- * deren Prozess noch lebt (wie bei laufenden Ticket-Sessions, `liveSession`),
- * die dringendste zuerst. `undefined`: Es läuft dort keine.
- */
-export function sessionInWorktree<
-  T extends Pick<Session, 'worktree' | 'status' | 'archived'> & Partial<Pick<Session, 'location'>>
->(path: string, sessions: readonly T[]): T | undefined {
-  let found: T | undefined
-  for (const session of sessions) {
-    if (session.worktree !== path || !isLiveSession(session)) continue
-    if (!found || urgency(session) < urgency(found)) found = session
-  }
-  return found
 }

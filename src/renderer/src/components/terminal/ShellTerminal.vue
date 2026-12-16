@@ -30,7 +30,7 @@ import { titlePerFrame } from '../../terminal/shell-title'
  * die erste Ausgabe kommt, steht dort kurz „Terminal wird verbunden“. Nach dem
  * Neuladen des Fensters öffnet es so die Shell, die weiterlief: Ihr Puffer kommt
  * als erste Ausgabe, bei einer beendeten danach ihr Ende (terminal/48).
- * Aufbau, Größe, WebGL und Tasten wie beim Terminal einer Session (`useXterm`).
+ * Aufbau, Größe und Tasten wie beim Terminal einer Session (`useXterm`).
  */
 const props = withDefaults(
   defineProps<{
@@ -61,7 +61,7 @@ const currentMount = (): boolean => !unmounted && props.shellId === shellId
 const currentConnection = (other: string | undefined): boolean =>
   currentMount() && (other === undefined || other === connection)
 
-const { terminal, openLive, fit, useWebgl, bindKeys } = useXterm(host, {
+const { terminal, openLive, fit, bindKeys } = useXterm(host, {
   addons: () => [new WebLinksAddon((_event, url) => api.app.openExternal({ url }))],
   resized: () => fits.request(props.fullscreen)
 })
@@ -111,7 +111,6 @@ function keysHeldElsewhere(): boolean {
 function activate(): void {
   if (unmounted || !terminal.element) return
   if (!props.fullscreen) return terminal.blur()
-  useWebgl()
   fit()
   if (!hasKeys.value) return terminal.blur()
   if (!overlays.covered && !keysHeldElsewhere()) terminal.focus()

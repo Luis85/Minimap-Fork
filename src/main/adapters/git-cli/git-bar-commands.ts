@@ -16,7 +16,7 @@ type InRepo = (repo: string, args: readonly string[]) => Promise<GitRun>
 const REFUSED: GitRun = { reason: 'refused' }
 
 /** Nur lesen, nichts sperren; Diffs ohne Farben, ohne externes Programm, ohne Umwandlung. */
-const READ = '--no-optional-locks'
+const READ = ['--no-optional-locks', '--no-replace-objects'] as const
 const LOG = ['log', '--no-color', '--no-show-signature', '-z'] as const
 const DIFF_OPTIONS = ['--no-color', '--no-ext-diff', '--no-textconv'] as const
 /** Ohne das zeigte `-m` einen Merge so, wie `log.diffMerges` es einstellt; Git vor 2.31 kennt den Schlüssel nicht und überliest ihn. */
@@ -41,7 +41,7 @@ export function gitBarCommands(inRepo: InRepo): GitBarCli {
   return {
     history: (repo, count) =>
       inRepo(repo, [
-        READ,
+        ...READ,
         ...LOG,
         '--first-parent',
         `--max-count=${Math.max(1, Math.min(MAX_HISTORY_COMMITS + 1, Math.floor(count)))}`,
@@ -52,7 +52,7 @@ export function gitBarCommands(inRepo: InRepo): GitBarCli {
     mergedCommits: (repo, base, merged) =>
       withHashes([base, merged], () =>
         inRepo(repo, [
-          READ,
+          ...READ,
           ...LOG,
           `--max-count=${MAX_MERGED_COMMITS}`,
           `--format=${HISTORY_FORMAT}`,
@@ -63,7 +63,7 @@ export function gitBarCommands(inRepo: InRepo): GitBarCli {
     commitMessage: (repo, hash) =>
       withHashes([hash], () =>
         inRepo(repo, [
-          READ,
+          ...READ,
           'show',
           '-s',
           '--no-color',
@@ -76,31 +76,37 @@ export function gitBarCommands(inRepo: InRepo): GitBarCli {
       ),
     commitFiles: (repo, hash) =>
       withHashes([hash], () =>
-        inRepo(repo, [READ, ...MERGES, ...SHOW, '-z', '--raw', '--numstat', '-M', '--format=', hash, '--'])
+        inRepo(repo, [...READ, ...MERGES, ...SHOW, '-z', '--raw', '--numstat', '-M', '--format=', hash, '--'])
       ),
     commitPatch: (repo, hash, paths) =>
       withHashes([hash], () =>
         withPaths(paths, () =>
-          inRepo(repo, [READ, ...MERGES, '--literal-pathspecs', ...SHOW, '-M', '--format=', hash, '--', ...paths])
+          inRepo(repo, [...READ, ...MERGES, '--literal-pathspecs', ...SHOW, '-M', '--format=', hash, '--', ...paths])
         )
       ),
     workingFiles: (repo, staged) =>
-      inRepo(repo, [READ, 'diff', ...cached(staged), ...DIFF_OPTIONS, '-z', '--raw', '--numstat', '-M', '--']),
+      inRepo(repo, [...READ, 'diff', ...cached(staged), ...DIFF_OPTIONS, '-z', '--raw', '--numstat', '-M', '--']),
     workingPatch: (repo, staged, paths) =>
       withPaths(paths, () =>
-        inRepo(repo, [READ, '--literal-pathspecs', 'diff', ...cached(staged), ...DIFF_OPTIONS, '-M', '--', ...paths])
+        inRepo(repo, [...READ, '--literal-pathspecs', 'diff', ...cached(staged), ...DIFF_OPTIONS, '-M', '--', ...paths])
       ),
-    stagedDiff: (repo) => inRepo(repo, [READ, 'diff', '--cached', ...DIFF_OPTIONS, '-M', '--']),
-    stashList: (repo) => inRepo(repo, [READ, 'stash', 'list', '-z', '--no-color', `--format=${STASH_LIST_FORMAT}`]),
+    stagedDiff: (repo) => inRepo(repo, [...READ, 'diff', '--cached', ...DIFF_OPTIONS, '-M', '--']),
+    stashList: (repo) => inRepo(repo, [...READ, 'stash', 'list', '-z', '--no-color', `--format=${STASH_LIST_FORMAT}`]),
     stashFiles: (repo, hash) =>
       withHashes([hash], () =>
-        inRepo(repo, [READ, 'stash', 'show', ...DIFF_OPTIONS, '-z', '--raw', '--numstat', '-M', hash])
+        inRepo(repo, [...READ, 'stash', 'show', ...DIFF_OPTIONS, '-z', '--raw', '--numstat', '-M', hash])
       ),
     localBranches: (repo) =>
-      inRepo(repo, [READ, 'for-each-ref', '--sort=-committerdate', `--format=${LOCAL_BRANCHES_FORMAT}`, 'refs/heads']),
+      inRepo(repo, [
+        ...READ,
+        'for-each-ref',
+        '--sort=-committerdate',
+        `--format=${LOCAL_BRANCHES_FORMAT}`,
+        'refs/heads'
+      ]),
     remoteBranches: (repo) =>
       inRepo(repo, [
-        READ,
+        ...READ,
         'for-each-ref',
         '--sort=-committerdate',
         `--format=${REMOTE_BRANCHES_FORMAT}`,

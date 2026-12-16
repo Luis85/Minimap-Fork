@@ -33,7 +33,7 @@ const parts = computed(() => splitPath(props.target.path))
 const origin = computed(() => {
   const target = props.target
   if (target.kind === 'commit') return shortHash(target.hash)
-  if (target.kind === 'stash') return t.value.gitStashes.diffOrigin(target.index)
+  if (target.kind === 'stash') return `${t.value.gitStashes.diffOrigin(target.index)} · ${shortHash(target.hash)}`
   return target.kind === 'staged'
     ? `${t.value.gitBar.diff.working} · ${t.value.gitBar.diff.staged}`
     : t.value.gitBar.diff.working

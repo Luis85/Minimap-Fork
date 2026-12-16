@@ -394,7 +394,6 @@ function followLink(event: MouseEvent): void {
 
 .markdown-view :deep(.property-value input[type='checkbox']) {
   margin: 0;
-  accent-color: var(--accent);
 }
 
 /* Aufgaben und Wahrheitswerte sind hier nur Anzeige: nicht blass wie gesperrte Felder (styles/fields.css). */

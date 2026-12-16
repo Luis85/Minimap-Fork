@@ -7,6 +7,20 @@ import type { GitFacts } from '../../shared/git/git-location'
 
 /** Der Zugriff auf die Dateien außerhalb der App. */
 export interface GitFiles extends GitFacts {
+  fileStamp?(root: string, path: string): Promise<string | undefined>
+  recoveryFolder?(gitDir: string): Promise<string | undefined>
+  secureFile?(root: string, folder: string, path: string, stamp: string): Promise<'saved' | 'changed' | 'refused'>
+  bareHead?(
+    url: string,
+    lock: boolean
+  ): Promise<
+    { branch: string; id: string; held(): Promise<boolean>; release(keep?: boolean): Promise<boolean> } | undefined
+  >
+  /** Exklusive Arbeitsfassung des Index für den interaktiven Commit. */
+  acquireIndex?(gitDir: string): Promise<{ path: string; finish(commit: boolean): Promise<boolean> } | undefined>
+  /** Physische Zuordnung für schreibende Git-Aktionen, beim Dateiadapter immer vorhanden. */
+  realPath?: WorktreeFiles['realPath']
+  directoryId?: WorktreeFiles['directoryId']
   /** Änderungszeit einer Datei in Millisekunden (z. B. `FETCH_HEAD`, I7); nichts, wenn sie fehlt. */
   mtime?(path: string): Promise<number | undefined>
   /** Eine Textdatei bis `maxBytes`, ohne Verknüpfung am Ende (git/06, git-integration/08). */

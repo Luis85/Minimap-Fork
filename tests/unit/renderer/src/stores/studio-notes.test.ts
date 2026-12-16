@@ -265,6 +265,12 @@ describe('Rückmeldungen in der Oberfläche (design-studio/15)', () => {
     expect(store.inSidebar).toBe(true)
     store.edit(known)
     expect(store.sidebarTab).toBe('notes')
+    const drawer = useDrawerStore()
+    drawer.showGit()
+    drawer.dismissGit()
+    expect(drawer.rightExpanded).toBe(true)
+    expect(store.notesInSidebar).toBe(true)
+    expect(store.draft).not.toBeNull()
   })
 
   it('Löschen nur gegen den gelesenen Stand; changed lässt die Rückmeldung stehen', async () => {

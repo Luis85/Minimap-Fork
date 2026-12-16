@@ -32,7 +32,9 @@ function harness(environment: string | null) {
 describe('routeGitBar: Stashes (git-integration/10)', () => {
   it('liest Liste und Dateien für die Umgebung des Fensters', async () => {
     const { route } = harness('/repo')
-    expect(await route.call(gitBar.stashes, undefined, page)).toEqual({ ok: true, stashes: listCase.expected })
+    const list = await route.call(gitBar.stashes, undefined, page)
+    expect(list).toMatchObject({ ok: true, stashes: listCase.expected })
+    expect(list.ok && list.stashes[0]?.proof).toMatch(/^[a-f0-9]{64}$/)
     const read = await route.call(gitBar.stashFiles, { hash: HASH, untracked: null }, page)
     expect(read.ok && read.files.map(({ path }) => path)).toEqual(['liesmich.md', 'src/karte.ts'])
   })

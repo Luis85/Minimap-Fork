@@ -311,7 +311,7 @@ describe('EnvironmentView: Ansicht eines Worktrees (worktree-management/09)', ()
     )
   })
 
-  it('„Neue Session“ startet mit der gemerkten Wahl im Worktree, nicht im Hauptordner; läuft dort eine, fragt sie erst (worktree-management/05)', async () => {
+  it('„Neue Session“ startet mit der gemerkten Wahl im Worktree, nicht im Hauptordner; läuft dort eine, ohne Rückfrage (ADR 0024)', async () => {
     const { wrapper, api, open } = await view()
     await open(board.path)
     // „Mit Optionen“ und „Mit Vorlage“ wie im Raster, ohne Schalter: Es ist schon dieser Worktree.
@@ -320,20 +320,11 @@ describe('EnvironmentView: Ansicht eines Worktrees (worktree-management/09)', ()
     const start = wrapper.get('.raster .new-card .new-session')
     expect(start.text()).toContain('Neue Session')
     api.newSession.choices.mockResolvedValue({ folder: '', model: 'opus' })
+    api.newSession.start.mockResolvedValueOnce({ ok: true, sessionId: sid('neu') })
     await start.trigger('click')
     await flushPromises()
-    // In board-12 läuft schon eine Session: Erst die Rückfrage, dann „Trotzdem hier starten“.
-    expect(api.newSession.start).not.toHaveBeenCalled()
-    expect(wrapper.get('dialog[open].worktree-busy h1').text()).toBe('In board-12 läuft schon eine Session')
-    // Das Statuswort in seiner Farbe, dazu der Worktree mit Zustand (Clickdummy `#dialog=busy`).
-    expect(wrapper.get('.worktree-busy .busy-session .status-word').classes()).toContain('status-needs-you')
-    const texts = (selector: string) =>
-      wrapper.findAll(`.worktree-busy ${selector} > :not(.sep)`).map((part) => part.text())
-    expect(texts('.busy-session')).toEqual(['braucht dich', 'Im Worktree'])
-    expect(texts('.busy-worktree').filter(Boolean)).toEqual(['board-12', '2 Commits voraus'])
-    api.newSession.start.mockResolvedValueOnce({ ok: true, sessionId: sid('neu') })
-    await wrapper.get('.worktree-busy .busy-here').trigger('click')
-    await flushPromises()
+    // In board-12 läuft schon eine Session: Der Start geht trotzdem gleich dort los.
+    expect(wrapper.find('dialog[open]').exists()).toBe(false)
     expect(api.newSession.start).toHaveBeenCalledWith(
       expect.objectContaining({
         request: { folder: '', model: 'opus', name: '', prompt: '', worktree: { kind: 'existing', path: board.path } }
@@ -349,11 +340,13 @@ describe('EnvironmentView: Ansicht eines Worktrees (worktree-management/09)', ()
     await open(board.path)
     api.emit('app.commandRequested', 'new-session')
     await flushPromises()
-    // In board-12 läuft schon eine Session: dieselbe Rückfrage wie bei der Karte.
-    expect(wrapper.get('dialog[open].worktree-busy h1').text()).toBe('In board-12 läuft schon eine Session')
-    await wrapper.get('.worktree-busy button.quiet').trigger('click')
-    await flushPromises()
-    expect(api.newSession.start).not.toHaveBeenCalled()
+    // In board-12 läuft schon eine Session: wie bei der Karte ohne Rückfrage.
+    expect(wrapper.find('dialog[open]').exists()).toBe(false)
+    expect(api.newSession.start).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        request: expect.objectContaining({ worktree: { kind: 'existing', path: board.path } })
+      })
+    )
 
     // Auch mit der Voreinstellung „in einem Worktree“ startet sie im Hauptordner.
     useWorkflowStateStore().config = { ...defaultConfig(titles, 'P', 'F', 'B'), worktreeDefault: true }
@@ -362,7 +355,7 @@ describe('EnvironmentView: Ansicht eines Worktrees (worktree-management/09)', ()
     await flushPromises()
     expect(api.newSession.worktreeForm).not.toHaveBeenCalled()
     // Der gewohnte Schnellstart: ohne Anfrage, also ohne Worktree.
-    expect(api.newSession.start).toHaveBeenCalledWith({ requestId: expect.any(Number) })
+    expect(api.newSession.start).toHaveBeenLastCalledWith({ requestId: expect.any(Number) })
   })
 
   it('„Mit Optionen“ in der Ansicht eines Worktrees öffnet den Dialog mit diesem Worktree (Q28)', async () => {

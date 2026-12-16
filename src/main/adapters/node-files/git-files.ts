@@ -1,3 +1,5 @@
+import { fileStamp, recoveryFolder, secureFile } from './recoverable-discard'
+import { bareHead } from './bare-head'
 /**
  * Adapter zum Port `ports/git-files.ts`: Dateien außerhalb der App mit `node:fs`.
  */
@@ -8,6 +10,7 @@ import { absolutePath } from '../../../shared/brands'
 import { containsPath, isRelativeInside } from '../../../shared/path-containment'
 import type { FileCopy, FileStart, GitFiles, PlainCopy, PreparationFiles, WorktreeFiles } from '../../ports/git-files'
 import { pathPlatform } from '../platform'
+import { acquireIndex } from './commit-index'
 import { readBytesAt, readTextAt } from './read'
 
 /** Größer ist keine Datei, die die Vorbereitung steuert. */
@@ -63,6 +66,11 @@ async function targetInside(root: string, relative: string): Promise<string | un
 }
 
 export const nodeGitFiles: GitFiles & WorktreeFiles & PreparationFiles = {
+  acquireIndex,
+  fileStamp,
+  recoveryFolder,
+  secureFile,
+  bareHead,
   async kind(entry) {
     try {
       const info = await stat(entry)

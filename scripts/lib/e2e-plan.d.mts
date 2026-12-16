@@ -21,3 +21,5 @@ export declare function fileFilters(names: readonly string[]): string[] | undefi
 export declare const SPEC_SUFFIX: string
 export declare const MAX_REPEATS: number
 export declare function failedTests(report: unknown): { file: string; title: string }[]
+export declare const SPEC_FOLDERS: string[]
+export declare function stageSpecs(e2e: string): string[]

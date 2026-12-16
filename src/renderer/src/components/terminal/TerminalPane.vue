@@ -100,7 +100,6 @@ const {
   terminal,
   openLive,
   fit,
-  useWebgl,
   bindKeys: bindTerminalKeys
 } = useXterm(host, {
   options: {
@@ -427,7 +426,6 @@ function attachFailed(sessionId: TerminalData['sessionId'], reason: string): voi
 function activate(): void {
   if (!currentMount() || !terminal.element) return
   if (!props.fullscreen) return terminal.blur()
-  useWebgl()
   fit()
   // In der geteilten Ansicht gehört die Tastatur nur der aktiven Hälfte.
   if (!hasKeys.value) return terminal.blur()
