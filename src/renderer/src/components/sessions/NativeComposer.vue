@@ -16,6 +16,7 @@ import NativeOptions from './NativeOptions.vue'
 import NativeReferencePicker from './NativeReferencePicker.vue'
 import NativeAttachmentNotices from './NativeAttachmentNotices.vue'
 import { imageFile } from '../../../../shared/sessions/native-context'
+import { composerTexts } from '../../sessions/native-composer'
 
 const props = defineProps<{
   sessionId: SessionId
@@ -31,15 +32,12 @@ const handoff = useMarkdownHandoffStore()
 const emit = defineEmits<{ submit: []; interrupt: []; context: [button: HTMLElement] }>()
 const messages = useMessages()
 const t = computed(() => messages.value.nativeReferences)
-const sendLabel = computed(() => (draft.planning ? messages.value.nativePlan.create : messages.value.nativeChat.send))
 const field = useTemplateRef('field')
 const skillText = useTemplateRef('skillText')
 const selectedSkills = computed(() =>
   draft.references.filter((item) => item.kind === 'skill').map((item) => '/' + item.id)
 )
 const listId = useId()
-const addLabel = computed(() => (skills.value ? t.value.addBoth : t.value.add))
-const addTitle = computed(() => (skills.value ? t.value.addBoth : t.value.files + ' (@)'))
 const addControls = computed(() => (query.value ? listId : undefined))
 const activeOption = computed(() => (matches.value.length ? listId + '-' + active.value : undefined))
 const imageWarning = computed(() => !images.value && draft.attachments.some((file) => imageFile.test(file.name)))
@@ -47,13 +45,8 @@ const discardBlocked = computed(() => props.busy || draft.review?.state === 'pen
 const lockedReview = computed(() => !!draft.review && (discardBlocked.value || !!draft.review.commandId))
 const interruptDisabled = computed(() => props.busy || props.snapshot?.phase !== 'active' || !!props.snapshot.control)
 const skills = computed(() => props.capabilities?.features.skills === 'confirmed')
-const placeholder = computed(() =>
-  draft.planning
-    ? messages.value.nativePlan.mode
-    : skills.value
-      ? messages.value.nativeChat.withSkills
-      : messages.value.nativeChat.placeholder
-)
+/** Senden, Hinzufügen und Platzhalter, je nach Plan-Modus und Skills. */
+const texts = computed(() => composerTexts({ planning: !!draft.planning, skills: skills.value }, messages.value))
 const {
   query,
   active,
@@ -201,7 +194,7 @@ function removeFromMessage(index: number) {
         v-model="draft.text"
         :readonly="lockedReview"
         :aria-label="messages.nativeChat.message"
-        :placeholder="placeholder"
+        :placeholder="texts.placeholder"
         rows="1"
         maxlength="100000"
         @keydown="enter"
@@ -226,8 +219,8 @@ function removeFromMessage(index: number) {
       <button
         type="button"
         class="button quiet add"
-        :aria-label="addLabel"
-        :title="addTitle"
+        :aria-label="texts.add"
+        :title="texts.addTitle"
         :aria-expanded="!!query"
         :aria-controls="addControls"
         @mousedown.prevent
@@ -266,8 +259,8 @@ function removeFromMessage(index: number) {
       <button
         type="submit"
         class="button send"
-        :aria-label="sendLabel"
-        :title="sendLabel + ' · ' + t.keys"
+        :aria-label="texts.send"
+        :title="texts.send + ' · ' + t.keys"
         :class="{ primary: !waiting }"
         :disabled="!canSend"
       >
