@@ -10,6 +10,7 @@ import type { ProviderInstance } from '../ports/provider-instance'
 import type { MenuParts } from '../menu'
 import type { Diagnostics } from '../ports/diagnostics'
 import type { TextSearch } from '../ports/text-search'
+import type { ProcessMetrics } from '../ports/process-metrics'
 import type { AppCommands, MenuHost } from '../ports/menu-host'
 import type { NativeIndex } from '../ports/native-index'
 import type { StudioAppParts } from './studio-parts'
@@ -72,6 +73,8 @@ export interface AppParts extends InboxPorts, StudioAppParts {
   menu(parts: MenuParts): Disposable & AppCommands
   /** Die Performance-Aufzeichnung im Ordner `diagnostics` der App-Daten (Port `Diagnostics`). */
   diagnostics(appFiles: Pick<AppFiles, 'file' | 'info'>, log: Pick<Logger, 'error'>): Diagnostics
+  /** CPU und Speicher der Prozesse von Electron für den Systemmonitor (Port `ProcessMetrics`, systemmonitor/01). */
+  processMetrics: ProcessMetrics
   /**
    * Die Teile, die ins Protokoll schreiben. Den Ordner der Protokolle kennt erst
    * die Hülle; `compose` legt das Protokoll an und baut damit diese Teile (technik/147).

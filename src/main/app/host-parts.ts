@@ -30,6 +30,7 @@ import { createDenyProxy } from '../adapters/electron/guest-proxy'
 import { electronClipboard } from '../adapters/electron/clipboard'
 import { electronDialog } from '../adapters/electron/dialog'
 import { electronDiagnostics } from '../adapters/electron/diagnostics'
+import { electronProcessMetrics } from '../adapters/electron/process-metrics'
 import { electronMenuHost } from '../adapters/electron/menus'
 import { electronShell } from '../adapters/electron/shell'
 import { electronWindowHost, windowOfPage } from '../adapters/electron/windows'
@@ -111,6 +112,7 @@ export function hostParts(platform: HostPlatform = systemPlatform): AppParts {
     menus: electronMenuHost(platform.id),
     menu: installMenu,
     diagnostics: electronDiagnostics,
+    processMetrics: electronProcessMetrics(),
     // Die Quellpolicy der Gäste (S9): eigenes Schema für Projekt-HTML, abweisender Proxy (design-studio/11).
     captureStore: studioCaptures,
     // Das Studio-Werkzeug `report_result` (design-studio/24): Pipe und Dateien für `--mcp-config`.

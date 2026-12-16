@@ -18,6 +18,7 @@ import { inboxExchange } from './inbox-exchange'
 import { inboxArtifacts } from './inbox-artifacts'
 import { inboxJobs } from './inbox-jobs'
 import { inboxAccess } from './inbox-access'
+import { monitor } from './monitor'
 import { newSession } from './new-session'
 import { native } from './native'
 import { extensions } from './extensions'
@@ -73,7 +74,8 @@ export const contract = {
   studioHandoffs,
   studioCheck,
   autopilot,
-  recent
+  recent,
+  monitor
 }
 
 /** Jeder Eintrag des Vertrags, flach. */

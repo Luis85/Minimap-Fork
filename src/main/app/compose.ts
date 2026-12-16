@@ -25,6 +25,7 @@ import {
   handlePreviewScheme
 } from '../explorer'
 import { createBranchWatch, createCheckoutWatch } from '../git'
+import { createSystemMonitor } from '../system-monitor'
 import { worktreeParts } from './worktree-parts'
 import { createLanguage } from '../i18n'
 import type { AppCommands } from '../ports/menu-host'
@@ -368,6 +369,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       log,
       startReport,
       autopilot,
+      systemMonitor: createSystemMonitor({ metrics: parts.processMetrics, scopeOf, log }),
       ...studio
     }
     own(routeAll(router, withWorkflowActors(dependencies, setupShell, gitFiles, parts.workflowHttp)))

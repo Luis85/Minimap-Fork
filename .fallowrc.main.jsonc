@@ -57,6 +57,11 @@
       { "name": "rename", "patterns": ["src/main/rename/**"], "publicFiles": ["src/main/rename/index.ts"] },
       { "name": "sessions", "patterns": ["src/main/sessions/**"], "publicFiles": ["src/main/sessions/index.ts"] },
       { "name": "studio", "patterns": ["src/main/studio/**"], "publicFiles": ["src/main/studio/index.ts"] },
+      {
+        "name": "system-monitor",
+        "patterns": ["src/main/system-monitor/**"],
+        "publicFiles": ["src/main/system-monitor/index.ts"]
+      },
       { "name": "setup", "patterns": ["src/main/setup/**"], "publicFiles": ["src/main/setup/index.ts"] },
       { "name": "settings", "patterns": ["src/main/settings/**"], "publicFiles": ["src/main/settings/index.ts"] },
       { "name": "terminal", "patterns": ["src/main/terminal/**"], "publicFiles": ["src/main/terminal/index.ts"] },
@@ -87,6 +92,8 @@
       { "from": "workflow", "allow": ["lifecycle", "page"] },
       { "from": "workflows", "allow": [] },
       { "from": "studio", "allow": ["page"] },
+      // Der Systemmonitor schickt seinen Stand über `publish` und endet mit dem Fensterbereich (systemmonitor/01).
+      { "from": "system-monitor", "allow": ["page"] },
       // Board und Einrichtung nichts aus dem Explorer (technik/71): Auflösen und Lesen gehen über den Port.
       { "from": "setup", "allow": ["workflow"] },
       { "from": "terminal", "allow": ["page", "providers", "rename"] },
@@ -124,6 +131,7 @@
           "settings",
           "setup",
           "studio",
+          "system-monitor",
           "terminal",
           "windows",
           "workflow",
