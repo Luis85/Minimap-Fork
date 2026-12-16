@@ -9,26 +9,32 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { draftPlan, releaseParts } from '../lib/release-draft.mjs'
 
-const [command, path, ...rest] = process.argv.slice(2)
-
-function parts() {
-  const [version, sha] = rest
-  const found = releaseParts(readdirSync(path), version, sha)
+/** @param {string} dir @param {string} version @param {string} sha */
+function parts(dir, version, sha) {
+  const found = releaseParts(readdirSync(dir), version, sha)
   if ('problem' in found) return found
   return { text: `present=${found.present.join(',')}\nmissing=${found.missing.join(',')}\n` }
 }
 
-function plan() {
-  const [tag, runId] = rest
+/** @param {string} file @param {string} tag @param {string} runId */
+function plan(file, tag, runId) {
   // `--slurp` legt die Seiten der Liste in ein äußeres Array.
-  const releases = [JSON.parse(readFileSync(path, 'utf8'))].flat(2)
+  const releases = [JSON.parse(readFileSync(file, 'utf8'))].flat(2)
   const decided = draftPlan(releases, tag, runId)
   if ('problem' in decided) return decided
   return { text: `mode=${decided.mode}\n` }
 }
 
+/** @type {Record<string, (a: string, b: string, c: string) => { text: string } | { problem: string }>} */
 const commands = { parts, plan }
-const result = Object.hasOwn(commands, command) ? commands[command]() : { problem: `Unbekannter Befehl: ${command}` }
+const [command = '', a, b, c] = process.argv.slice(2)
+const run = Object.hasOwn(commands, command) ? commands[command] : undefined
+const result =
+  run && a && b && c
+    ? run(a, b, c)
+    : {
+        problem: `Aufruf: release-draft.mjs parts|plan <Pfad> <Wert> <Wert>, nicht: ${process.argv.slice(2).join(' ')}`
+      }
 if ('problem' in result) {
   // Auf stderr: stdout geht in `$GITHUB_OUTPUT`.
   console.error(`::error::${result.problem}`)

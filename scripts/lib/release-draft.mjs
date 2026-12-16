@@ -3,7 +3,10 @@
 // Release derselben Version tut. Ergebnisse statt Ausnahmen: `{ problem }` mit deutscher Meldung.
 import { packageFileName } from './ci-package.mjs'
 
-/** Die Systeme eines Release in fester Reihenfolge: Kennung im Workflow und Plattform von Node. */
+/**
+ * Die Systeme eines Release in fester Reihenfolge: Kennung im Workflow und Plattform von Node.
+ * @type {[string, string][]}
+ */
 const SYSTEMS = [
   ['windows', 'win32'],
   ['macos', 'darwin'],

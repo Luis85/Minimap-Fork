@@ -15,8 +15,11 @@ name: Prüfungen
 # Node kommt aus .nvmrc (24). Push nur auf main: Sonst lief jeder Push auf einen Branch mit Pull Request doppelt.
 # Entwürfe: nur die Linux-Prüfungen ohne E2E. `ready_for_review` löst den Workflow neu aus.
 # Der nächtliche Lauf füllt auch die Caches von macOS und Windows auf main, die Pull Requests mitlesen.
-# pakete.yml ruft den Workflow vor einem Beta-Release am selben Commit auf (`workflow_call`, release-workflow/06). Dort
-# ist `github.event_name` das Ereignis des Aufrufers (`workflow_dispatch`): Alle Jobs laufen, auch macOS und Windows.
+# pakete.yml ruft den Workflow vor einem Beta-Release am selben Commit dreimal auf (`workflow_call`, release-workflow/06
+# und 07), je mit einem Teil, damit jedes Paket nur auf sein System wartet: `teil: linux` sind Schnellprüfung, Umfang und
+# die Linux-Jobs ohne Plattform, `teil: windows` oder `teil: macos` nur der Job „Plattform“ dieses Systems, ohne
+# Schnellprüfung (sie läuft im Teil linux). Dort ist `github.event_name` das Ereignis des Aufrufers (`workflow_dispatch`).
+# Ohne Eingabe (alle anderen Auslöser) ist `inputs.teil` leer: Alles läuft wie ohne Teile.
 on:
   push:
     branches: [main]
@@ -27,20 +30,29 @@ on:
     - cron: '41 0 * * *'
   workflow_dispatch:
   workflow_call:
+    inputs:
+      teil:
+        description: linux, windows, macos oder alle
+        type: string
+        default: alle
 
 permissions:
   contents: read
 
 # Ein neuer Push auf einen Pull Request macht den Lauf für den alten Stand überflüssig. Auf main hat jeder Commit seine
 # eigene Gruppe: Ein Merge kurz nach dem anderen bricht den Lauf davor nicht ab und verdrängt ihn nicht aus der Warteschlange.
-# Aufgerufen aus pakete.yml ist `github.workflow` dessen Name: eine eigene Gruppe.
+# Aufgerufen aus pakete.yml ist `github.workflow` dessen Name: eine eigene Gruppe, je Teil eine, damit die drei Aufrufe
+# eines Laufs einander nicht verdrängen. Ohne Teil bleibt der Name der Gruppe wie bisher.
 concurrency:
-  group: checks-${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  group: checks-${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}${{ inputs.teil && format('-{0}', inputs.teil) || '' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Nicht in den Teilen windows und macos: Den Aufruf mit `teil: linux` hat derselbe Aufrufer schon. Ist sie
+  # übersprungen, sind es auch ESLint, Unit-Tests und Node 26 (implizites `success()`); nur „Plattform“ läuft trotzdem.
   schnellpruefung:
     name: Schnellprüfung
+    if: inputs.teil != 'windows' && inputs.teil != 'macos'
     uses: ./.github/workflows/schnellpruefung.yml
 
   # Welche Prüfungen der Pull Request braucht, aus seinen Dateien gegenüber der Basis (alle Pushes zusammen). Außerhalb
@@ -157,7 +169,8 @@ jobs:
   gruen:
     name: CI grün
     needs: [schnellpruefung, umfang, eslint, unit, node26, e2e]
-    if: ${{ !cancelled() }}
+    # In den Teilen windows und macos gibt es keine Linux-Prüfung zusammenzufassen.
+    if: ${{ !cancelled() && inputs.teil != 'windows' && inputs.teil != 'macos' }}
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
@@ -175,24 +188,28 @@ jobs:
     name: Plattform (${{ matrix.platform }})
     needs: [schnellpruefung, umfang]
     # Nicht beim Push auf main (das deckt der nächtliche Lauf), nicht bei Entwürfen und nicht bei reiner Doku.
+    # Die Schnellprüfung muss grün sein; übersprungen ist sie nur in den Teilen windows und macos (siehe dort). Darum
+    # `!cancelled()` statt des impliziten `success()`, das bei einem übersprungenen `needs` nicht startete.
     if: >-
-      github.event_name != 'push' && (github.event_name != 'pull_request' ||
+      !cancelled() && needs.umfang.result == 'success' &&
+      (needs.schnellpruefung.result == 'success' || needs.schnellpruefung.result == 'skipped') &&
+      inputs.teil != 'linux' && github.event_name != 'push' && (github.event_name != 'pull_request' ||
       (!github.event.pull_request.draft && needs.umfang.outputs.code == 'true'))
     strategy:
       fail-fast: false
+      # Im Teil windows oder macos nur dieses System, sonst beide. Runner und Paket hängen am System statt an
+      # `include`: Ein Eintrag in `include` für ein System, das die Liste nicht hat, legte es neu an.
       matrix:
-        include:
-          - platform: macos
-            runner: macos-15
-            package: mac
-          - platform: windows
-            runner: windows-2025
-            package: win
-    runs-on: ${{ matrix.runner }}
+        platform: >-
+          ${{ fromJSON(contains(fromJSON('["macos","windows"]'), inputs.teil) && format('["{0}"]', inputs.teil) ||
+          '["macos","windows"]') }}
+    runs-on: ${{ matrix.platform == 'macos' && 'macos-15' || 'windows-2025' }}
     # Die Wartezeit auf einen Runner zählt mit; unter macOS wartete ein Job oft lange.
     timeout-minutes: ${{ matrix.platform == 'macos' && 60 || 40 }}
     env:
       TZ: Etc/UTC
+      # Endung von build:<Paket> und smoke-<Paket>-package.mjs.
+      PACKAGE: ${{ matrix.platform == 'macos' && 'mac' || 'win' }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -216,8 +233,8 @@ jobs:
         timeout-minutes: 10
       # Bau und Prüfung des Inhalts samt Start des mitgelieferten ripgrep (check-*-package.mjs, Teil von build:*),
       # dann ein Start der App mit frischem Profil, nachgebautem `claude` und angehängtem Terminal.
-      - run: npm run build:${{ matrix.package }}
+      - run: npm run build:${{ env.PACKAGE }}
         timeout-minutes: 10
       - name: Starte das Paket
-        run: node scripts/package/smoke-${{ matrix.package }}-package.mjs
+        run: node scripts/package/smoke-${{ env.PACKAGE }}-package.mjs
         timeout-minutes: 3

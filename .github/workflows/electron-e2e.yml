@@ -9,9 +9,8 @@ name: Electron E2E
 # - von Hand Linux, mit `systeme: alle` auch macOS, Windows und der Rauchtest;
 # - bei einem bereiten Pull Request mit dem Label `alle-systeme` macOS, Windows und der Rauchtest. Ohne das Label
 #   startet ein Pull Request hier keinen Job.
-# - aufgerufen aus pakete.yml vor einem Beta-Release (`workflow_call`, release-workflow/06): alle Systeme wie nachts,
-#   macOS mit den README-Screenshots. `github.event_name` ist dort das Ereignis des Aufrufers (`workflow_dispatch`),
-#   die Vorgaben der Eingaben unter `workflow_call` wählen alle Systeme und die Screenshots.
+# Vor einem Beta-Release ruft pakete.yml nicht diesen Workflow, sondern electron-e2e-plattform.yml je System selbst auf
+# (release-workflow/07): Jedes Paket wartet nur auf den Strang seines Systems.
 # Reihenfolge je System (electron-e2e-plattform.yml): Testbuild, Fake-Stufe in drei Teilen, dann weitere Stufen,
 # Screenshots und Paket. Windows wartet nicht auf macOS, und ein roter Teil hält nur die Folgejobs seines Systems an.
 on:
@@ -29,21 +28,12 @@ on:
         type: choice
         options: [linux, alle]
         default: linux
-  workflow_call:
-    inputs:
-      systeme:
-        type: string
-        default: alle
-      screenshots:
-        type: boolean
-        default: true
 
 permissions:
   contents: read
 
 # Ein neuer Push macht den Lauf für den alten Stand überflüssig. Der Lauf nach dem Label hat eine eigene Gruppe, damit
-# ein Push ihn nicht abbricht, bevor er begonnen hat; ein anderes Label startet nichts. `github.workflow` ist aufgerufen
-# aus pakete.yml dessen Name: Ein Lauf von Hand auf main und der Aufruf vor einer Beta brechen einander nicht ab.
+# ein Push ihn nicht abbricht, bevor er begonnen hat; ein anderes Label startet nichts.
 concurrency:
   group: e2e-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}-${{ github.event.action == 'labeled' && 'label' || 'push' }}
   cancel-in-progress: true
@@ -103,7 +93,7 @@ jobs:
       timeout: 35
       package: mac
       package-timeout: 35
-      screenshots: ${{ github.event_name == 'schedule' || inputs.screenshots == true }}
+      screenshots: ${{ github.event_name == 'schedule' }}
 
   # Rauchtest im Browser gegen `dev:web` (tests/web/): unter Linux brach eine Leiste bei 200 % um (technik/235), darum
   # unter macOS. 170 Fälle mit einem Worker brauchen gut 10 Minuten; im Pull Request nur mit dem Label.
