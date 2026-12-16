@@ -3,4 +3,6 @@ export declare function releaseNotes(input: {
   version: string | undefined
   commit: string | undefined
   repo: string | undefined
+  runId: string | number | undefined
+  missing?: string[]
 }): { text: string } | { problem: string }
