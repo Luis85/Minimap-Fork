@@ -401,9 +401,12 @@ describe('Ende und Schließen (terminal/43)', () => {
     const api = fakeApi()
     api.answer(contract.shell.program, () => ({ running: false }))
     shells.openNew()
+    // Der Kern hat ihr Terminal gemeldet (terminal/77): Geschlossen wird es über seine Kennung.
+    shells.terminalOpened('1', tid(3))
     await shells.close('1')
     expect(useEditingStore().asking).toBeUndefined()
-    expect(api.shell.close).toHaveBeenCalledExactlyOnceWith({ shellId: '1' })
+    expect(api.terminal.close).toHaveBeenCalledExactlyOnceWith({ terminalId: tid(3) })
+    expect(api.shell.forget).not.toHaveBeenCalled()
     expect(shells.shells).toEqual([])
     expect(view.layout).toBeUndefined()
   })
@@ -430,7 +433,8 @@ describe('Ende und Schließen (terminal/43)', () => {
     await shells.close('1')
     editing.asking!.resolve('cancel')
     await closing
-    expect(api.shell.close).not.toHaveBeenCalled()
+    expect(api.shell.forget).not.toHaveBeenCalled()
+    expect(api.terminal.close).not.toHaveBeenCalled()
     expect(shells.byId('1')?.state).toBe('open')
     expect(contents()).toEqual([shell('1')])
   })
@@ -445,7 +449,8 @@ describe('Ende und Schließen (terminal/43)', () => {
     expect(editing.asking?.message).toBe('Ein Programm läuft noch. Schließen?')
     editing.asking!.resolve('close')
     await closing
-    expect(api.shell.close).toHaveBeenCalledExactlyOnceWith({ shellId: '1' })
+    // Noch ohne Kennung: über die Nummer, die auch ein ausstehendes Öffnen abbricht.
+    expect(api.shell.forget).toHaveBeenCalledExactlyOnceWith({ shellId: '1' })
     expect(shells.shells).toEqual([])
   })
 
@@ -457,7 +462,7 @@ describe('Ende und Schließen (terminal/43)', () => {
     shells.exited('1', exit(1))
     await shells.close('1')
     expect(ask).not.toHaveBeenCalled()
-    expect(api.shell.close).toHaveBeenCalledExactlyOnceWith({ shellId: '1' })
+    expect(api.shell.forget).toHaveBeenCalledExactlyOnceWith({ shellId: '1' })
     expect(shells.shells).toEqual([])
   })
 
@@ -469,7 +474,7 @@ describe('Ende und Schließen (terminal/43)', () => {
     await shells.close('1')
     expect(shells.shells).toEqual([])
     expect(contents()).toEqual([file('a.md')])
-    expect(api.shell.close).toHaveBeenCalledOnce()
+    expect(api.shell.forget).toHaveBeenCalledOnce()
   })
 
   it('„Neu öffnen“: eine neue Shell im selben Ordner an derselben Stelle im Raster und im selben Feld; die alte vergisst der Hauptprozess', () => {

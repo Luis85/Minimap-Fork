@@ -420,7 +420,7 @@ describe('Shell: ein Terminal ohne Claude im Fenster (terminal/42)', () => {
       expect(told.slice(-2)).toEqual(['terminal.data', 'terminal.exit'])
       expect(data(owner).at(-1)).toEqual({ terminalId: expect.any(String), phase: 'replay', data: 'Fehler\r\n' })
 
-      terminals.forgetShell(owner, 'r5')
+      terminals.close({ kind: 'shell', shellId: 'r5' }, owner)
       expect(terminals.shellsOf(owner)).toEqual([])
     })
 

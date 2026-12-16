@@ -14,6 +14,7 @@ import { useViewStore } from '@src/renderer/src/stores/view'
 import { sid } from '@tests/fakes/session-id'
 import { targets } from '@src/shared/provider-settings'
 import { useProviderSettingsStore } from '@src/renderer/src/stores/provider-settings'
+import { tid } from '@tests/fakes/terminal-id'
 
 /** Die Fake-API dieses Tests (`tests/unit/setup-dom.ts` legt je Test eine frische an). */
 let api: FakeApi
@@ -103,9 +104,13 @@ describe('„In Minimap bestätigen“', () => {
       newSessions.confirmNewSession()
       const requestId = terminals.newSession!.requestId
       api.newSession.start.mockResolvedValueOnce({ ok: false, failure: { kind: 'cli-failed', message: 'Fehler' } })
-      newSessions.startInTerminal({ cols: 80, rows: 24 })
-      api.emit('newSession.terminalExit', {
-        requestId: requestId + Number(foreign),
+      const own = '6f1d1c55-3c3e-4a1e-9a43-1f0f6d2b7c11'
+      newSessions.startInTerminal({ size: { cols: 80, rows: 24 }, connection: own })
+      const connection = foreign ? '0b4f3c2e-8d5e-4c77-9a7e-2f4f0e6b1a10' : own
+      api.emitFor('terminal.exit', tid(5), {
+        terminalId: tid(5),
+        kind: 'start',
+        connection,
         exit: { kind: 'host-lost', restartBlocked: true }
       })
       await vi.waitFor(() => expect(terminals.newSession?.failure).toBeDefined())
@@ -118,6 +123,7 @@ describe('„In Minimap bestätigen“', () => {
       expect(terminals.newSession?.requestId).not.toBe(requestId)
       expect(terminals.newSession?.build.restartBlocked).toBeUndefined()
       expect(api.newSession.start).toHaveBeenCalledOnce()
+      void requestId
     }
   )
 
@@ -127,7 +133,7 @@ describe('„In Minimap bestätigen“', () => {
     newSessions.confirmNewSession()
     const requestId = terminals.newSession!.requestId
     api.newSession.start.mockResolvedValueOnce({ ok: true, sessionId: sid('neu') })
-    newSessions.startInTerminal({ cols: 80, rows: 24 })
+    newSessions.startInTerminal({ size: { cols: 80, rows: 24 } })
     api.emit('newSession.terminalExit', { requestId, exit: { kind: 'host-lost', restartBlocked: true } })
     await vi.waitFor(() => expect(terminals.newSession).toBeUndefined())
     expect(terminals.openIds).toEqual(['neu'])
@@ -160,7 +166,7 @@ describe('„In Minimap bestätigen“', () => {
     await sidebar.createSession()
     expect(terminals.newSession?.inTerminal).toBe(true)
     expect(drawer.rightDrawerVisible).toBe(false)
-    newSessions.startInTerminal({ cols: 80, rows: 24 })
+    newSessions.startInTerminal({ size: { cols: 80, rows: 24 } })
 
     await vi.waitFor(() => expect(sidebar.terminalId).toBe('neu'))
     expect(drawer.rightDrawerVisible).toBe(true)
@@ -417,7 +423,7 @@ describe('Start im Vollbild mit offener Anordnung: Sie wird behalten, nicht verw
     expect(arrangement()).toEqual([file, canvas])
     // Der Start im Terminal gelingt: Die Session kommt in ein neues Feld der Anordnung.
     api.newSession.start.mockResolvedValueOnce({ ok: true, sessionId: sid('neu') })
-    newSessions.startInTerminal({ cols: 80, rows: 24 })
+    newSessions.startInTerminal({ size: { cols: 80, rows: 24 } })
     await vi.waitFor(() => expect(mainView.activeTerminal).toBe('neu'))
     expect(arrangement()).toEqual([file, canvas, { kind: 'session', id: 'neu', reading: false }])
   })

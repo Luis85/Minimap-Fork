@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, useTemplateRef } from 'vue'
-import type { TerminalSize } from '../../../../shared/terminal'
+import type { TerminalId } from '../../../../shared/brands'
+import type { StartScreen } from '../../../../shared/terminal'
 import { terminalNotice } from '../../../../shared/terminal-notice'
 import { api } from '../../app/api'
 import { m } from '../../composables/use-i18n'
 import { useXterm } from '../../composables/use-xterm'
 import { useTerminalIntent } from '../../composables/use-terminal-intent'
+import { followTerminal } from '../../terminal/terminal-follow'
 import { useOverlaysStore } from '../../stores/overlays'
 
 /**
@@ -14,7 +16,10 @@ import { useOverlaysStore } from '../../stores/overlays'
  * der Start ab: Claude Code hört dann ohne Session auf.
  */
 const props = defineProps<{ requestId: number }>()
-const emit = defineEmits<{ ready: [size: TerminalSize] }>()
+const emit = defineEmits<{ ready: [screen: StartScreen] }>()
+/** Die Verbindung dieses Terminals; der Kern nennt dazu mit `terminal.opened` die Kennung (terminal/77). */
+const connection = crypto.randomUUID()
+let terminalId: TerminalId | undefined
 
 const host = useTemplateRef('host')
 const { terminal, open, fit } = useXterm(host)
@@ -27,23 +32,28 @@ onMounted(async () => {
   if (!(await open()) || !host.value) return
   fit()
   cleanups.push(
-    api.newSession.onTerminalData(({ requestId, data }) => {
-      if (requestId === props.requestId) terminal.write(data)
-    }),
-    // Ging es nicht wie gewohnt zu Ende, steht der Grund im Terminal, in der Sprache der App.
-    api.newSession.onTerminalExit(({ requestId, exit }) => {
-      const notice = requestId === props.requestId ? terminalNotice(exit, m().failures.terminal) : undefined
-      if (notice) terminal.write(notice)
+    followTerminal(api.terminal, connection, {
+      opened: (opened) => void (terminalId = opened.terminalId),
+      data: ({ data }) => terminal.write(data),
+      // Ging es nicht wie gewohnt zu Ende, steht der Grund im Terminal, in der Sprache der App.
+      exit: ({ exit }) => {
+        const notice = terminalNotice(exit, m().failures.terminal)
+        if (notice) terminal.write(notice)
+      }
     })
   )
-  const input = terminal.onData((data) => api.newSession.writeTerminal({ requestId: props.requestId, data }))
-  const resize = terminal.onResize((size) => api.newSession.resizeTerminal({ requestId: props.requestId, size }))
+  const input = terminal.onData((data) => {
+    if (terminalId) api.terminal.write({ terminalId, connection, data })
+  })
+  const resize = terminal.onResize((size) => {
+    if (terminalId) api.terminal.resize({ terminalId, connection, size })
+  })
   cleanups.push(
     () => input.dispose(),
     () => resize.dispose()
   )
   if (stillWanted() && !overlays.covered) terminal.focus()
-  emit('ready', { cols: terminal.cols, rows: terminal.rows })
+  emit('ready', { size: { cols: terminal.cols, rows: terminal.rows }, connection })
 })
 
 onUnmounted(() => {

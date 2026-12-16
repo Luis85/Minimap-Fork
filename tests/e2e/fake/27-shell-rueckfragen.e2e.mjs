@@ -51,15 +51,15 @@ async function shellWithProgram() {
   await waitUntil(async () => (await screenOf()).includes('WARTEN'), { timeoutMsg: 'Das Programm startet nicht.' })
 }
 
-/** Die zuletzt geöffnete Shell dieses Fensters. */
-const newestShell = async () => (await inPage(() => window.minimap.shell.kept())).at(-1)?.shellId ?? ''
+/** Die Kennung des Terminals der zuletzt geöffneten Shell dieses Fensters (terminal/77). */
+const newestShell = async () => (await inPage(() => window.minimap.shell.kept())).at(-1)?.terminalId ?? ''
 
 /** Hält das Programm an und beendet die Shell mit `exit`: Der nächste Fall beginnt ohne sie. */
 async function endShell() {
-  const shellId = await newestShell()
-  await inPage((id) => window.minimap.shell.write({ shellId: id, data: '\x03' }), shellId)
+  const terminalId = await newestShell()
+  await inPage((id) => window.minimap.terminal.write({ terminalId: id, data: '\x03' }), terminalId)
   await waitUntil(async () => (await screenOf()).includes('WARTEN ENDE'), { timeoutMsg: '^C kommt nicht an.' })
-  await inPage((id) => window.minimap.shell.write({ shellId: id, data: 'exit\r' }), shellId)
+  await inPage((id) => window.minimap.terminal.write({ terminalId: id, data: 'exit\r' }), terminalId)
   await waitUntil(async () => !(await inPage(() => window.minimap.shell.kept())).length, {
     timeoutMsg: 'Die Shell endet nicht.'
   })
@@ -141,8 +141,8 @@ nordlicht(({ openProject }) => {
     test('ohne laufendes Programm schließt ein Wechsel der Umgebung das Fenster ohne Rückfrage', async () => {
       const first = await openProject()
       await shellWithProgram()
-      const shellId = await newestShell()
-      await inPage((id) => window.minimap.shell.write({ shellId: id, data: '\x03' }), shellId)
+      const terminalId = await newestShell()
+      await inPage((id) => window.minimap.terminal.write({ terminalId: id, data: '\x03' }), terminalId)
       await waitUntil(async () => (await screenOf()).includes('WARTEN ENDE'), { timeoutMsg: '^C kommt nicht an.' })
       await withDialogs(async ({ choose, message }) => {
         await pick(choose, other)

@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
+import type { TerminalId } from '../../../shared/brands'
 import type { PaneId } from '../../../shared/pane'
 import type { PtyExit, ShellKept, ShellOpened } from '../../../shared/terminal'
 import { cleanShellName } from '../../../shared/terminal/shell-name'
@@ -58,6 +59,8 @@ export interface ShellEntry {
   name?: string
   /** Sie überstand das Neuladen: Ihr Terminal bekommt zuerst ihren Puffer (terminal/48). */
   fromReload?: true
+  /** Die Kennung ihres Terminals, sobald der Kern sie nennt (`terminal.opened`, terminal/77). */
+  terminalId?: TerminalId
 }
 
 /**
@@ -284,6 +287,11 @@ export const useShellsStore = defineStore('shells', () => {
     if (name) api.shell.rename({ shellId: id, name })
   }
 
+  /** Der Kern nennt die Kennung ihres Terminals: Schließen geht ab jetzt über `terminal.close`. */
+  function terminalOpened(id: string, terminalId: TerminalId): void {
+    if (byId(id) && byId(id)?.terminalId !== terminalId) change(id, { terminalId })
+  }
+
   /** Die erste Ausgabe ist da: Die Shell ist verbunden. */
   function connected(id: string): void {
     if (byId(id)?.connected === false) change(id, { connected: true })
@@ -295,7 +303,7 @@ export const useShellsStore = defineStore('shells', () => {
   }
 
   /**
-   * Die Shell endete von selbst (`shell.exit`): mit Code 0 verschwinden Kachel
+   * Die Shell endete von selbst (`terminal.exit`): mit Code 0 verschwinden Kachel
    * und Feld, sonst bleiben sie mit dem Zustand als Wort (Entscheidung 8 und 10).
    */
   function exited(id: string, exit: PtyExit): void {
@@ -354,7 +362,10 @@ export const useShellsStore = defineStore('shells', () => {
     try {
       if (shell.state === 'open' && !(await agreesToClose(id))) return
       if (!byId(id) || isLocked(id)) return
-      api.shell.close({ shellId: id })
+      // Ohne Kennung (noch beim Öffnen) über die Nummer: `forget` bricht das Öffnen ab und beendet, was schon läuft.
+      const { terminalId } = byId(id)!
+      if (terminalId) api.terminal.close({ terminalId })
+      else api.shell.forget({ shellId: id })
       remove(id)
     } finally {
       closing.delete(id)
@@ -497,6 +508,7 @@ export const useShellsStore = defineStore('shells', () => {
     openInto,
     show,
     opened,
+    terminalOpened,
     connected,
     ended,
     exited,

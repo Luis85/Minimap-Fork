@@ -120,7 +120,11 @@ export const shell = {
       )
     })
   }),
-  /** Das Fenster braucht die beendete Shell nicht mehr (etwa nach „Schließen“, terminal/43). */
+  /**
+   * Das Fenster braucht die Shell nicht mehr, auch bevor es die Kennung ihres
+   * Terminals kennt (terminal/77): Ein ausstehendes Öffnen bricht ab, eine
+   * offene endet wie mit `terminal.close`, eine beendete fällt heraus (terminal/43).
+   */
   forget: message('shell.forget', { in: v.object({ shellId }), reads: true }),
   /**
    * Das Fenster schließt die Shell (terminal/43): Eine offene endet mit allem,

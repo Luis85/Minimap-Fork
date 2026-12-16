@@ -27,7 +27,6 @@ export interface ShellDependencies {
     | 'ackShell'
     | 'shellPrograms'
     | 'shellsOf'
-    | 'forgetShell'
     | 'numberShell'
     | 'renameShell'
   >
@@ -224,9 +223,10 @@ export function routeShell(router: AppRouter, parts: ShellDependencies): Disposa
     kept: (_input, sender) => (sender.isDestroyed() ? [] : terminals.shellsOf(sender)),
     numbered: ({ shellId, number }, sender) => terminals.numberShell(sender, shellId, number),
     rename: ({ shellId, name }, sender) => terminals.renameShell(sender, shellId, name),
+    // Auch vor der Kennung: Ein ausstehendes Öffnen bricht ab, eine offene endet, eine beendete fällt heraus.
     forget: ({ shellId }, sender) => {
       pending.find(scopeOf(sender))?.cancel(shellId)
-      terminals.forgetShell(sender, shellId)
+      terminals.close({ kind: 'shell', shellId }, sender)
     },
     close: ({ shellId }, sender) => {
       pending.find(scopeOf(sender))?.cancel(shellId)

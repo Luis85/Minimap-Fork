@@ -98,7 +98,7 @@ nordlicht(({ openProject }) => {
     await tile.locator('.open-session').click()
     await expect(findAll('.shell-pane')).toHaveCount(1)
     await expect(find('.shell-pane h1')).toHaveText(name, innerText)
-    await inPage((shellId) => window.minimap.shell.write({ shellId, data: '\x03' }), kept[0]?.shellId ?? '')
+    await inPage((terminalId) => window.minimap.terminal.write({ terminalId, data: '\x03' }), kept[0]?.terminalId ?? '')
     await waitUntil(async () => (await bufferText()).includes('TICKEN ENDE'), { timeoutMsg: '^C kommt nicht an.' })
 
     // Eine neue Shell der neu geladenen Seite trägt deren Vorsatz: Keine Nummer kommt zweimal,

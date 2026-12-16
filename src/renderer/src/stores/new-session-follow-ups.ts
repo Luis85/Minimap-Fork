@@ -6,7 +6,7 @@
  * gibt diese Funktionen unverändert weiter.
  */
 import { startsAnyway } from '../../../shared/failure'
-import type { TerminalSize } from '../../../shared/terminal'
+import type { StartScreen } from '../../../shared/terminal'
 import { api } from '../app/api'
 import { reportError } from '../errors/report-error'
 import type { LaunchRequest, SessionLink } from '../sessions/dialog-preset'
@@ -23,7 +23,7 @@ interface FollowUpParts {
   dialogs: ReturnType<typeof useDialogsStore>
   nextRequestId(): number
   show(state: NewSessionState): void
-  launch(state: NewSessionState, terminal?: TerminalSize): Promise<void>
+  launch(state: NewSessionState, terminal?: StartScreen): Promise<void>
   confirm(
     request: LaunchRequest | undefined,
     ticket: SessionLink | undefined,

@@ -65,7 +65,10 @@ nordlicht(({ openProject }) => {
 
     // Wieder beendet, zurück im Raster: ✕ auf der Kachel entfernt sie. Über die API, nicht
     // über die Tastatur: Wo nach dem Klick auf „Neu öffnen“ der Fokus steht, prüft dieser Fall nicht.
-    await inPage((shellId) => window.minimap.shell.write({ shellId, data: 'exit 3\r' }), now[0]?.shellId ?? '')
+    await inPage(
+      (terminalId) => window.minimap.terminal.write({ terminalId, data: 'exit 3\r' }),
+      now[0]?.terminalId ?? ''
+    )
     await goTo('backToGrid')
     const tile = find('.raster > article.shell')
     await expect(tile.locator('.state-word')).toHaveText('beendet (Code 3)', innerText)

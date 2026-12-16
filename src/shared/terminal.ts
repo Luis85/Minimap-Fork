@@ -17,6 +17,15 @@ export interface StartTerminalData {
 }
 
 /**
+ * Größe und Verbindung des Start-Terminals im Fenster (terminal/77): Mit der
+ * Verbindung meldet der Kern es mit `terminal.opened`.
+ */
+export interface StartScreen {
+  size: TerminalSize
+  connection?: string | undefined
+}
+
+/**
  * Ergebnis von `terminal.attach`. `attached: false`: ohne Fehler nicht
  * angehängt, weil ein anderes Fenster die Session offen, reserviert oder
  * fortgesetzt hat, oder die Seite beim Warten neu lud.

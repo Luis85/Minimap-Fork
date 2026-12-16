@@ -21,9 +21,6 @@ export function shellAccess(
       const info = openShellInfo(shells(), runtimes, owner, shellId)
       if (info) info.name = name
     },
-    forgetShell(owner: Page, shellId: string): void {
-      dispatchTerminal({ type: 'shell-forget', owner: owner.id, shellId })
-    },
     ackShell(owner: Page, shellId: string, chars: number, connection?: string): void {
       dispatchTerminal({
         type: 'shell-ack',

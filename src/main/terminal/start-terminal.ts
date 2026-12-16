@@ -13,7 +13,7 @@ import { terminal } from '../../shared/contract/terminal'
 import { terminalLaunchFailure } from '../../shared/sessions/background-writer'
 import { messages } from '../../shared/i18n/current'
 import type { Failure } from '../../shared/failure'
-import { exitCodeOfPty, type StartTerminalData, type StartTerminalExit, type TerminalSize } from '../../shared/terminal'
+import { exitCodeOfPty, type StartScreen, type StartTerminalData, type StartTerminalExit } from '../../shared/terminal'
 import { startFilter, steadyCursor } from '../../shared/terminal/terminal-output'
 import { publish } from '../page/publish'
 import type { Page } from '../ports/page'
@@ -29,12 +29,6 @@ import type { Terminals } from './terminals'
  * Gelesen wird daraus nur die ID am Schluss; der Rest ging schon ans Fenster.
  */
 export const COLLECTED_LIMIT = 64 * 1024
-
-/** Größe und Verbindung des Start-Terminals im Fenster (terminal/77). */
-export interface StartScreen {
-  size: TerminalSize
-  connection?: string | undefined
-}
 
 /**
  * Führt `claude <args>` in einer PTY aus und schickt die Ausgabe dem Fenster.

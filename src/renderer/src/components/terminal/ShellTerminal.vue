@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { WebLinksAddon } from '@xterm/addon-web-links'
 import { computed, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue'
+import type { TerminalId } from '../../../../shared/brands'
+import type { TerminalData, TerminalExit } from '../../../../shared/terminal'
 import { outputAcks } from '../../../../shared/terminal/output-flow'
 import { terminalNotice } from '../../../../shared/terminal-notice'
 import { api } from '../../app/api'
@@ -21,6 +23,7 @@ import { terminalKeysFor, type TerminalAction } from '../../terminal/terminal-ke
 import { shellDropText } from '../../terminal/shell-drop'
 import { fitScheduler, resizeThrottle, terminalSizingFor } from '../../terminal/terminal-sizing'
 import { titlePerFrame } from '../../terminal/shell-title'
+import { followTerminal } from '../../terminal/terminal-follow'
 
 /**
  * Das Terminal einer Shell (terminal/42): wie das einer Session zieht es
@@ -56,6 +59,8 @@ const overlays = useOverlaysStore()
 const host = useTemplateRef('host')
 const shellId = props.shellId
 const connection = crypto.randomUUID()
+/** Die Kennung des Terminals, sobald der Kern es für diese Verbindung meldet (`terminal.opened`, terminal/77). */
+let terminalId: TerminalId | undefined
 let unmounted = false
 const currentMount = (): boolean => !unmounted && props.shellId === shellId
 const currentConnection = (other: string | undefined): boolean =>
@@ -71,7 +76,7 @@ const sizing = terminalSizingFor(api.host)
 const fits = fitScheduler(fit, sizing)
 /** Neue Größen gehen gebremst an die PTY, wie bei den Sessions. */
 const resizes = resizeThrottle((size) => {
-  if (currentMount()) api.shell.resize({ shellId, size, connection })
+  if (currentMount() && terminalId) api.terminal.resize({ terminalId, size, connection })
 }, sizing.resizeIntervalMs)
 const cleanups: (() => void)[] = [() => fits.dispose(), () => resizes.dispose()]
 const focus = useTerminalFocus(
@@ -120,7 +125,7 @@ function activate(): void {
 /** Strg+V, Strg+C mit Markierung, Umschalt+Enter und der Rechtsklick unter Windows und Linux, wie bei einer Session. */
 async function perform(action: TerminalAction): Promise<void> {
   if (!currentMount()) return
-  if (action.kind === 'send') return api.shell.write({ shellId, connection, data: action.data })
+  if (action.kind === 'send') return write(action.data)
   if (action.kind === 'copy') {
     void api.clipboard.writeText(terminal.getSelection())
     return terminal.clearSelection()
@@ -146,32 +151,46 @@ useDomEvent('document', 'visibilitychange', () => {
   if (currentMount() && document.visibilityState === 'hidden') acks?.hidden()
 })
 
+function write(data: string): void {
+  if (terminalId) api.terminal.write({ terminalId, connection, data })
+}
+
 function listen(): void {
-  const flow = outputAcks((chars) => api.shell.ack({ shellId, chars, connection }))
+  const flow = outputAcks((chars) => {
+    if (terminalId) api.terminal.ack({ terminalId, chars, connection })
+  })
   acks = flow
   cleanups.push(
-    api.shell.onData(shellId, ({ data, phase, connection: source }) => {
-      if (!currentConnection(source)) return
-      if (phase === 'replay') stream = data ? 'replay' : 'live'
-      else if (stream === 'waiting') stream = 'live'
-      if (!data) return
-      shells.connected(shellId)
-      const done = flow.received(data.length, document.visibilityState !== 'hidden')
-      terminal.write(data, () => {
-        if (!currentMount()) return
-        if (phase === 'replay') stream = 'live'
-        done()
-      })
-    }),
-    api.shell.onExit(shellId, ({ exit, connection: source }) => {
-      if (!currentConnection(source)) return
-      // Ging es nicht wie gewohnt zu Ende, steht der Grund im Terminal, in der Sprache der App.
-      const notice = terminalNotice(exit, m().failures.terminal)
-      if (notice) terminal.write(notice)
-      // Mit Code 0 gehen Kachel und Feld, sonst bleibt die letzte Ausgabe lesbar (terminal/43).
-      shells.exited(shellId, exit)
+    followTerminal(api.terminal, connection, {
+      opened: (opened) => {
+        terminalId = opened.terminalId
+        if (currentMount()) shells.terminalOpened(shellId, opened.terminalId)
+      },
+      data: received,
+      exit: ended
     })
   )
+  function received({ data, phase, connection: source }: TerminalData): void {
+    if (!currentConnection(source)) return
+    if (phase === 'replay') stream = data ? 'replay' : 'live'
+    else if (stream === 'waiting') stream = 'live'
+    if (!data) return
+    shells.connected(shellId)
+    const done = flow.received(data.length, document.visibilityState !== 'hidden')
+    terminal.write(data, () => {
+      if (!currentMount()) return
+      if (phase === 'replay') stream = 'live'
+      done()
+    })
+  }
+  function ended({ exit, connection: source }: TerminalExit): void {
+    if (!currentConnection(source)) return
+    // Ging es nicht wie gewohnt zu Ende, steht der Grund im Terminal, in der Sprache der App.
+    const notice = terminalNotice(exit, m().failures.terminal)
+    if (notice) terminal.write(notice)
+    // Mit Code 0 gehen Kachel und Feld, sonst bleibt die letzte Ausgabe lesbar (terminal/43).
+    shells.exited(shellId, exit)
+  }
 }
 
 /** Der Titel aus OSC 0/2, höchstens einmal je Bild (terminal/47). */
@@ -189,7 +208,7 @@ function forward(): void {
   const entry = shells.byId(shellId)
   if (entry?.fromReload || entry?.connected) stream = 'waiting'
   const input = terminal.onData((data) => {
-    if (currentMount() && stream === 'live') api.shell.write({ shellId, connection, data })
+    if (currentMount() && stream === 'live') write(data)
   })
   const resize = terminal.onResize((size) => resizes.request(size))
   cleanups.push(

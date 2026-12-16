@@ -43,7 +43,6 @@ function harness(environmentOf: (page: Page) => OpenEnvironment | null, fileChec
     ackShell: vi.fn(),
     shellPrograms: vi.fn<Terminals['shellPrograms']>(async () => []),
     shellsOf: vi.fn(() => [{ shellId: '2', terminalId: terminalIdOf(9), shell: 'zsh', folder: '/u/src', ended: true }]),
-    forgetShell: vi.fn(),
     close: vi.fn(),
     numberShell: vi.fn(),
     renameShell: vi.fn()
@@ -435,7 +434,8 @@ it('nennt die Shells, die das Neuladen überstanden, und vergisst eine beendete 
   expect(terminals.shellsOf).toHaveBeenCalledExactlyOnceWith(page)
   expect(await route.call(shell.kept, undefined, { id: 8, isDestroyed: () => true } as Page)).toEqual([])
   route.send(shell.forget, { shellId: '2' }, page)
-  expect(terminals.forgetShell).toHaveBeenCalledExactlyOnceWith(page, '2')
+  // Auch eine offene: `forget` gilt, bevor das Fenster die Kennung kennt (terminal/77).
+  expect(terminals.close).toHaveBeenCalledExactlyOnceWith({ kind: 'shell', shellId: '2' }, page)
 })
 
 it('reicht die Nummer gleicher Titel an die Shell des Fensters, das sie meldet (Entscheidung 19)', () => {
