@@ -150,13 +150,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const { routes, onEnvironmentOpen, tray } = composeInbox(
     parts,
     { ...inboxParts, platform: platform.id, data: appData, policy, wake: (id) => studioTool.wake(id) },
-    {
-      own,
-      sessions: () => sessions,
-      windows: () => windows,
-      quitting: () => quitting,
-      autopilot: () => autopilot
-    }
+    { own, sessions: () => sessions, windows: () => windows, quitting: () => quitting, autopilot: () => autopilot }
   )
   const { inboxBackground, inboxDelivery } = routes
   const startReport = createStartReport(log, startClock)
