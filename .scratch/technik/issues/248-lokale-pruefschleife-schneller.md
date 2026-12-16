@@ -21,7 +21,9 @@ Entscheidungen:
 4. Ohne `MINIMAP_TEST_WORKERS` nimmt Vitest höchstens die Hälfte der Kerne.
 5. Die Suites in `ioSuites` haben überall ihre längeren Fristen; nur der eigene, serielle Lauf bleibt der CI vorbehalten.
 6. `workflow.test.ts` liest eine feste Fixture statt der echten Tickets.
-7. ESLint mit Typinformation: Die Wirkung, `.vue` auszunehmen, wird gemessen und dem Nutzer zur Entscheidung vorgelegt.
+7. ESLint mit Typinformation: Die Wirkung, `.vue` auszunehmen, wird gemessen und dem Nutzer zur Entscheidung vorgelegt. Gemessen: `src/renderer` 988 s mit, 70 s ohne Typinformation für `.vue`. Der Nutzer hat entschieden: `.vue` raus.
+8. Die drei typbasierten Regeln prüft oxlint mit oxlint-tsgolint statt ESLint (Nutzer, 16.12.). oxlint prüft `.vue` ebenfalls nicht mit Typen (oxc-project/oxc#30135); ein Test meldet, sobald es das tut.
+9. Testbarkeit der Komponenten im selben Zug (Nutzer, 16.12.): Projekt `renderer-node` für reine Renderer-Tests (`*.node.test.ts`); in `.vue` kein `switch` und höchstens 150 Skriptzeilen (Liste `longScripts` schrumpft nur); `createBusy` und die Abläufe von acht Komponenten (NativePreview, ReviewHandoff, NativeFork, DiagramTools, InboxProfileDialogs, InboxChatActions, InboxComposer, InboxNewChat) in Composables mit eingesetzten Diensten.
 
 **Type:** task
 
@@ -36,5 +38,9 @@ Entscheidungen:
 - [ ] `workflow.test.ts` liest keine Dateien unter `.scratch/`, `App.test.ts:219` ist ursächlich behoben.
 - [ ] Die zwei langsamsten Unit-Dateien sind geteilt oder kürzer.
 - [ ] `AGENTS.md` und `docs/electron-testing.md` nennen die neuen Zeiten.
+- [ ] Die typbasierten Regeln laufen in oxlint für `.ts`; ESLint hat keine Typinformation mehr; `tests/lint/typbasiert.test.ts` sah sie rot.
+- [ ] `renderer-node` läuft in `check`, `check:fast`, `test:watch` und Stryker; reine Renderer-Tests liegen dort.
+- [ ] ESLint meldet `switch` und Skripte über 150 Zeilen in `.vue`; `longScripts` nennt nur Komponenten darüber.
+- [ ] Die acht Komponenten verdrahten nur; ihre Abläufe haben reine Tests in `renderer-node`.
 
 ## Comments
