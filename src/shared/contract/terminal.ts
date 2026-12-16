@@ -105,7 +105,7 @@ export const terminal = {
   /** Eingabe in ein Terminal; ein fremdes Fenster schreibt nichts (der eine Weg hinein, terminal/76). */
   write: message('terminal.write', { in: v.object({ terminalId, connection, data: terminalText }), reads: true }),
   resize: message('terminal.resize', { in: v.object({ terminalId, connection, size }), reads: true }),
-  /** Das Terminal hat so viele Zeichen von `data` verarbeitet (Flusskontrolle, `output-flow.ts`; heute nur Shells). */
+  /** Das Terminal hat so viele Zeichen von `data` verarbeitet (Flusskontrolle, `output-flow.ts`; jede Art, terminal/78). */
   ack: message('terminal.ack', {
     in: v.object({
       terminalId,

@@ -3161,7 +3161,7 @@
           },
           "effects": [
             {
-              "kind": "shell-acked",
+              "kind": "acked",
               "pty": 1,
               "chars": 5000
             }
@@ -3752,7 +3752,7 @@
               "ms": 60000
             },
             {
-              "kind": "shell-away",
+              "kind": "away",
               "pty": 1
             }
           ]
@@ -3765,7 +3765,7 @@
           },
           "effects": [
             {
-              "kind": "shell-hold",
+              "kind": "hold",
               "pty": 1,
               "data": "dev läuft"
             }
@@ -3806,7 +3806,7 @@
               "timer": "reconnect"
             },
             {
-              "kind": "shell-replay",
+              "kind": "replay",
               "pty": 1,
               "rows": 30
             },
@@ -3920,7 +3920,7 @@
               "ms": 60000
             },
             {
-              "kind": "shell-away",
+              "kind": "away",
               "pty": 1
             }
           ]
@@ -4030,7 +4030,7 @@
               "ms": 60000
             },
             {
-              "kind": "shell-away",
+              "kind": "away",
               "pty": 1
             }
           ]
@@ -4106,7 +4106,7 @@
               "ms": 60000
             },
             {
-              "kind": "shell-away",
+              "kind": "away",
               "pty": 1
             }
           ]
@@ -4166,7 +4166,7 @@
               "ms": 60000
             },
             {
-              "kind": "shell-away",
+              "kind": "away",
               "pty": 1
             }
           ]
@@ -4241,7 +4241,7 @@
               "ms": 60000
             },
             {
-              "kind": "shell-away",
+              "kind": "away",
               "pty": 1
             }
           ]
@@ -4282,7 +4282,7 @@
           },
           "effects": [
             {
-              "kind": "shell-replay",
+              "kind": "replay",
               "pty": 1
             },
             {
@@ -4374,7 +4374,7 @@
               "ms": 60000
             },
             {
-              "kind": "shell-away",
+              "kind": "away",
               "pty": 1
             }
           ]
@@ -4513,7 +4513,7 @@
           },
           "effects": [
             {
-              "kind": "shell-replay",
+              "kind": "replay",
               "pty": 1
             },
             {
@@ -4636,7 +4636,7 @@
               "ms": 60000
             },
             {
-              "kind": "shell-away",
+              "kind": "away",
               "pty": 2
             }
           ]
@@ -5025,7 +5025,7 @@
               "ms": 60000
             },
             {
-              "kind": "shell-away",
+              "kind": "away",
               "pty": 1
             }
           ]
@@ -5058,7 +5058,7 @@
       ]
     },
     {
-      "note": "Ein direktes Terminal (Codex, Gemini) übersteht das Neuladen wie eine Shell (terminal/73): Es bleibt ohne Fenster mit einer Frist von 60 s, Ausgabe und Eingabe ruhen; hängt die neue Seite die Session wieder an, startet kein zweiter Prozess, die Verbindung wechselt und die Größe gilt",
+      "note": "Ein direktes Terminal (Codex, Gemini) übersteht das Neuladen wie eine Shell (terminal/73): Es bleibt ohne Fenster mit einer Frist von 60 s, die Eingabe ruht, die Ausgabe geht in den Puffer (terminal/78); hängt die neue Seite die Session wieder an, startet kein zweiter Prozess, die Verbindung wechselt, sie bekommt den Puffer, und die Größe gilt",
       "steps": [
         {
           "event": {
@@ -5126,6 +5126,10 @@
               "pty": 1,
               "timer": "reconnect",
               "ms": 60000
+            },
+            {
+              "kind": "away",
+              "pty": 1
             }
           ]
         },
@@ -5135,7 +5139,13 @@
             "pty": 1,
             "data": "arbeitet"
           },
-          "effects": []
+          "effects": [
+            {
+              "kind": "hold",
+              "pty": 1,
+              "data": "arbeitet"
+            }
+          ]
         },
         {
           "event": {
@@ -5194,8 +5204,9 @@
               "timer": "reconnect"
             },
             {
-              "kind": "reattached",
+              "kind": "replay",
               "pty": 1,
+              "rows": 30,
               "connection": "neu"
             },
             {
@@ -5314,6 +5325,10 @@
               "pty": 1,
               "timer": "reconnect",
               "ms": 60000
+            },
+            {
+              "kind": "away",
+              "pty": 1
             }
           ]
         },
@@ -5420,6 +5435,10 @@
               "pty": 1,
               "timer": "reconnect",
               "ms": 60000
+            },
+            {
+              "kind": "away",
+              "pty": 1
             }
           ]
         },
@@ -5522,6 +5541,10 @@
               "pty": 1,
               "timer": "reconnect",
               "ms": 60000
+            },
+            {
+              "kind": "away",
+              "pty": 1
             }
           ]
         },
@@ -5578,6 +5601,233 @@
         "attached": [],
         "ending": []
       }
+    },
+    {
+      "note": "Quittung für jede Art (terminal/78): Nur das Fenster, das ein Session-Terminal zeigt, bestätigt seine Ausgabe; ein fremdes Fenster und ein gehaltenes direktes Terminal bestätigen nichts",
+      "steps": [
+        {
+          "event": {
+            "type": "attach",
+            "sessionId": "s",
+            "owner": 1,
+            "size": {
+              "cols": 80,
+              "rows": 24
+            },
+            "attachId": "kurz-s"
+          },
+          "effects": [
+            {
+              "kind": "spawn",
+              "sessionId": "s",
+              "pty": 1,
+              "size": {
+                "cols": 80,
+                "rows": 24
+              }
+            },
+            {
+              "kind": "set-timer",
+              "pty": 1,
+              "timer": "show-all",
+              "ms": 10000
+            },
+            {
+              "kind": "changed"
+            }
+          ]
+        },
+        {
+          "event": {
+            "type": "ack",
+            "sessionId": "s",
+            "owner": 1,
+            "chars": 5000,
+            "connection": "a"
+          },
+          "effects": [
+            {
+              "kind": "acked",
+              "pty": 1,
+              "chars": 5000,
+              "connection": "a"
+            }
+          ]
+        },
+        {
+          "event": {
+            "type": "ack",
+            "sessionId": "s",
+            "owner": 2,
+            "chars": 5000
+          },
+          "effects": []
+        },
+        {
+          "event": {
+            "type": "attach",
+            "sessionId": "d",
+            "owner": 1,
+            "size": {
+              "cols": 80,
+              "rows": 24
+            },
+            "direct": true,
+            "connection": "alt"
+          },
+          "effects": [
+            {
+              "kind": "spawn",
+              "sessionId": "d",
+              "pty": 2,
+              "size": {
+                "cols": 80,
+                "rows": 24
+              }
+            },
+            {
+              "kind": "set-timer",
+              "pty": 2,
+              "timer": "show-all",
+              "ms": 10000
+            },
+            {
+              "kind": "changed"
+            }
+          ]
+        },
+        {
+          "event": {
+            "type": "started",
+            "pty": 2
+          },
+          "effects": []
+        },
+        {
+          "event": {
+            "type": "ack",
+            "sessionId": "d",
+            "owner": 1,
+            "chars": 5000
+          },
+          "effects": [
+            {
+              "kind": "acked",
+              "pty": 2,
+              "chars": 5000
+            }
+          ]
+        },
+        {
+          "event": {
+            "type": "detach-window",
+            "owner": 1,
+            "reload": true
+          },
+          "effects": [
+            {
+              "kind": "clear-timer",
+              "pty": 1,
+              "timer": "show-all"
+            },
+            {
+              "kind": "end-output",
+              "pty": 1
+            },
+            {
+              "kind": "kill",
+              "pty": 1,
+              "mode": "hangup"
+            },
+            {
+              "kind": "changed"
+            },
+            {
+              "kind": "set-timer",
+              "pty": 2,
+              "timer": "reconnect",
+              "ms": 60000
+            },
+            {
+              "kind": "away",
+              "pty": 2
+            }
+          ]
+        },
+        {
+          "event": {
+            "type": "ack",
+            "sessionId": "d",
+            "owner": 1,
+            "chars": 5000
+          },
+          "effects": []
+        }
+      ],
+      "left": {
+        "attached": [
+          "d"
+        ],
+        "ending": [
+          "1"
+        ]
+      }
+    },
+    {
+      "note": "Quittung für das Start-Terminal (terminal/78): nur aus seinem Fenster",
+      "steps": [
+        {
+          "event": {
+            "type": "start",
+            "owner": 1,
+            "requestId": 7,
+            "size": {
+              "cols": 80,
+              "rows": 24
+            }
+          },
+          "effects": [
+            {
+              "kind": "spawn",
+              "pty": 1,
+              "size": {
+                "cols": 80,
+                "rows": 24
+              }
+            },
+            {
+              "kind": "set-timer",
+              "pty": 1,
+              "timer": "show-all",
+              "ms": 10000
+            }
+          ]
+        },
+        {
+          "event": {
+            "type": "start-ack",
+            "owner": 1,
+            "requestId": 7,
+            "chars": 5000
+          },
+          "effects": [
+            {
+              "kind": "acked",
+              "pty": 1,
+              "chars": 5000
+            }
+          ]
+        },
+        {
+          "event": {
+            "type": "start-ack",
+            "owner": 2,
+            "requestId": 7,
+            "chars": 5000
+          },
+          "effects": []
+        }
+      ]
     }
   ]
 }

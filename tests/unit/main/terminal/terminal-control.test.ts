@@ -75,14 +75,18 @@ describe('terminalControl', () => {
     expect([...lifecycle, ...access]).toEqual([])
   })
 
-  it('quittiert nur Shells; die Shell eines Agenten nur mit Verbindung', () => {
+  // terminal/78: Die Quittung gilt für jede Art (ADR 0026 Q38).
+  it('quittiert jede Art mit dem Fenster, das fragt; die Shell eines Agenten nur mit Verbindung', () => {
     const { way, lifecycle } = control()
-    way.ack({ terminalId: terminalIdOf(1) }, 5, owner)
+    way.ack({ terminalId: terminalIdOf(1), connection: 'c0' }, 5, owner)
+    way.ack({ terminalId: terminalIdOf(2) }, 5, owner)
     way.ack({ terminalId: terminalIdOf(3), connection: 'c1' }, 5, owner)
     way.ack({ terminalId: terminalIdOf(4) }, 5, owner)
     way.write({ terminalId: terminalIdOf(4) }, 'x', owner)
     way.write({ terminalId: terminalIdOf(4), connection: 'c2' }, 'y', owner)
     expect(lifecycle).toEqual([
+      { type: 'ack', sessionId: sid('s'), owner: owner.id, chars: 5, connection: 'c0' },
+      { type: 'start-ack', owner: owner.id, requestId: 7, chars: 5 },
       { type: 'shell-ack', owner: owner.id, shellId: 'a', chars: 5, connection: 'c1' },
       { type: 'shell-write', owner: owner.id, shellId: 'agent-1', data: 'y', connection: 'c2' }
     ])

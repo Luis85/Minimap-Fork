@@ -55,7 +55,7 @@ interface TerminalEvent {
 
 /**
  * Ausgabe aus einem Terminal jeder Art. `replay`: der Puffer beim
- * Wiederverbinden (heute nur Shells, terminal/48), vor jeder Live-Ausgabe,
+ * Wiederverbinden (Shells und direkte Terminals, terminal/48, terminal/78), vor jeder Live-Ausgabe,
  * auch wenn er leer ist.
  */
 export interface TerminalData extends TerminalEvent {

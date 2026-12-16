@@ -127,3 +127,38 @@ describe('Ein direktes Terminal übersteht das Neuladen seines Fensters (termina
     expect(app.terminals.isAttached(sessionId)).toBe(false)
   })
 })
+
+describe('Ein direktes Terminal zeigt nach dem Neuladen den letzten Bildschirm (terminal/78)', () => {
+  it('die neue Seite bekommt zuerst den Puffer mit der Ausgabe von vor und während des Neuladens, dann live', async () => {
+    const app = world()
+    const page = fakePage(7)
+    const sessionId = sid('gemini-puffer')
+    const done = app.terminals.beginStart(page, ENVIRONMENT, 'posix')
+    const command = { file: '/opt/homebrew/bin/agy', args: [], env: {}, startMarker: null }
+    done({
+      id: sessionId,
+      direct: true,
+      directCommand: { command, cwd: ENVIRONMENT },
+      launch: { root: ENVIRONMENT, cwd: ENVIRONMENT }
+    })
+    expect(await app.attach(sessionId, page, OLD)).toEqual({ ok: true, attached: true })
+    const agent = app.ptys.last()
+    agent.start()
+    await Promise.resolve()
+    agent.output('gemini> ')
+    app.scopes.endScopeOf(page, 'reload')
+    agent.output('arbeitet\r\n')
+
+    page.send.mockClear()
+    expect(await app.attach(sessionId, page, NEW)).toEqual({ ok: true, attached: true })
+    agent.output('weiter')
+    const data = () => page.send.mock.calls.filter(([channel]) => channel === 'terminal.data').map(([, value]) => value)
+    await vi.waitFor(() => expect(data().at(-1)).toMatchObject({ phase: 'live', data: 'weiter', connection: NEW }))
+    expect(data()[0]).toEqual({
+      terminalId: expect.any(String),
+      phase: 'replay',
+      data: 'gemini> arbeitet\r\n',
+      connection: NEW
+    })
+  })
+})

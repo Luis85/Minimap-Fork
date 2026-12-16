@@ -18,7 +18,7 @@ import { ptyOfTerminal } from './terminal-ids'
 /**
  * Welches Terminal gemeint ist, mit dem Schlüssel seiner Art im Lebenszyklus.
  * `session`: das Terminal der Session (Anhängen oder direkt); seine
- * `connection` zählt nur beim Schließen. `shell`: eine Shell, mit ihrer
+ * `connection` zählt beim Schließen und bei der Quittung. `shell`: eine Shell, mit ihrer
  * Verbindung (terminal/48). `start`: das Start-Terminal `requestId`.
  */
 export type TerminalTarget =
@@ -103,18 +103,28 @@ export function terminalControl(
     },
     /**
      * Das Fenster hat so viele Zeichen der Ausgabe verarbeitet (Flusskontrolle,
-     * `output-flow.ts`). Heute nur bei Shells; die anderen Arten folgen mit terminal/78.
+     * `output-flow.ts`), für jede Art (terminal/78); ein fremdes Fenster bestätigt nichts.
      */
     ack(ref: TerminalRef, chars: number, owner: Page): void {
       const target = resolve(ref)
-      if (target?.kind !== 'shell') return
-      dispatchTerminal({
-        type: 'shell-ack',
-        owner: owner.id,
-        shellId: target.shellId,
-        chars,
-        ...viaConnection(target.connection)
-      })
+      if (!target) return
+      if (target.kind === 'session')
+        dispatchTerminal({
+          type: 'ack',
+          sessionId: target.sessionId,
+          owner: owner.id,
+          chars,
+          ...viaConnection(target.connection)
+        })
+      else if (target.kind === 'shell')
+        dispatchTerminal({
+          type: 'shell-ack',
+          owner: owner.id,
+          shellId: target.shellId,
+          chars,
+          ...viaConnection(target.connection)
+        })
+      else dispatchTerminal({ type: 'start-ack', owner: owner.id, requestId: target.requestId, chars })
     },
     /**
      * Das Fenster schließt das Terminal. Bei einer Session baut es die Kachel ab,

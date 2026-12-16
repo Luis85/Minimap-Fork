@@ -8,13 +8,11 @@
  * (`openStartTerminal` in `terminals.ts`): Hier entstehen nur die PTY, die
  * Ausgabe und das Ergebnis (terminal/29).
  */
-import { terminal } from '../../shared/contract/terminal'
 import { terminalLaunchFailure } from '../../shared/sessions/background-writer'
 import { messages } from '../../shared/i18n/current'
 import type { Failure } from '../../shared/failure'
 import { exitCodeOfPty, type StartScreen } from '../../shared/terminal'
 import { startFilter, steadyCursor } from '../../shared/terminal/terminal-output'
-import { publish } from '../page/publish'
 import type { Page } from '../ports/page'
 import type { ShellResult } from '../ports/claude-cli'
 import type { HostPlatform } from '../ports/host-platform'
@@ -53,13 +51,12 @@ export function runInStartTerminal(
     let done = false
     let collected = ''
     const command = platform.claudeTerminal(args)
-    const pty = terminals.openStartTerminal(owner, requestId, size, (start, terminalId) => {
-      const via = connection !== undefined ? { connection } : {}
-      // Nur fürs Fenster: Das Ergebnis bekommt die Ausgabe, wie sie kam (terminal/26).
-      const cursor = steadyCursor((data) => publish(owner, terminal.data, { terminalId, phase: 'live', data, ...via }))
+    const pty = terminals.openStartTerminal(owner, requestId, size, (start, show) => {
+      // Nur fürs Fenster, mit Flusskontrolle (terminal/78): Das Ergebnis bekommt die Ausgabe, wie sie kam (terminal/26).
+      const cursor = steadyCursor(show)
       return {
         kind: 'start',
-        ...via,
+        ...(connection !== undefined && { connection }),
         pty: ptyPort.spawn({
           file: command.file,
           args: command.args,

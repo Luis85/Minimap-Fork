@@ -18,7 +18,7 @@
 import { terminalStreamBoundary } from '../../shared/terminal/stream-boundary'
 import { trackShellTitle, withoutQueries } from './escape-sequences'
 
-export const SHELL_REPLAY = {
+export const TERMINAL_REPLAY = {
   /** Rund 1 MiB: Ein Zeichen in JavaScript sind 2 Byte (UTF-16). */
   maxChars: 512 * 1024,
   /** Zeilen über den letzten Bildschirm hinaus; so viele hält auch xterm.js (`scrollback`). */
@@ -28,7 +28,7 @@ export const SHELL_REPLAY = {
 /** Kleine Stücke werden zusammengelegt, damit das Abschneiden vorn nicht an Tausenden von Einzelzeichen hängt. */
 const JOIN_BELOW_CHARS = 4096
 
-export interface ShellReplay {
+export interface TerminalReplay {
   push(data: string): void
   /** Die Zahl der Zeilen des Bildschirms: Der Puffer hält sie zusätzlich zu `scrollbackLines`. */
   resize(rows: number): void
@@ -44,7 +44,7 @@ const countLines = (text: string): number => {
   return count
 }
 
-export function shellReplay(rows: number, limits: { maxChars: number; scrollbackLines: number } = SHELL_REPLAY) {
+export function terminalReplay(rows: number, limits: { maxChars: number; scrollbackLines: number } = TERMINAL_REPLAY) {
   const chunks: string[] = []
   const lineCounts: number[] = []
   let chars = 0
@@ -120,5 +120,5 @@ export function shellReplay(rows: number, limits: { maxChars: number; scrollback
       return named + withoutQueries(chunks.join(''))
     },
     title: titles.latest
-  } satisfies ShellReplay
+  } satisfies TerminalReplay
 }

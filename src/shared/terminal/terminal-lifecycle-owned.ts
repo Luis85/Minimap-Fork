@@ -122,6 +122,15 @@ export function startWrite(
   return { state, effects: pty === undefined ? [] : [{ kind: 'write', pty, data }] }
 }
 
+/** Nur das Fenster des Starts bestätigt seine Ausgabe (terminal/78). */
+export function startAck(
+  state: Lifecycle,
+  { owner, requestId, chars }: { owner: number; requestId: number; chars: number }
+): LifecycleStep {
+  const pty = liveStart(state, owner, requestId)
+  return { state, effects: pty === undefined ? [] : [{ kind: 'acked', pty, chars }] }
+}
+
 export function startResize(
   state: Lifecycle,
   { owner, requestId, size }: { owner: number; requestId: number; size: TerminalSize }
@@ -204,7 +213,7 @@ function reopenShell(state: Lifecycle, pty: number, size: TerminalSize, connecti
     return {
       state,
       effects: [
-        { kind: 'shell-replay', pty, ...receiver },
+        { kind: 'replay', pty, ...receiver },
         { kind: 'shell-exit', pty, exit: shell.exited }
       ]
     }
@@ -214,7 +223,7 @@ function reopenShell(state: Lifecycle, pty: number, size: TerminalSize, connecti
     state: withOwned(state, 'shells', pty, back(shell)),
     effects: [
       { kind: 'clear-timer', pty, timer: 'reconnect' },
-      { kind: 'shell-replay', pty, rows: size.rows, ...receiver },
+      { kind: 'replay', pty, rows: size.rows, ...receiver },
       { kind: 'resize', pty, size }
     ]
   }
@@ -236,14 +245,14 @@ export function shellResize(state: Lifecycle, { owner, shellId, size, connection
 export function shellAck(state: Lifecycle, { owner, shellId, chars, connection }: Of<'shell-ack'>): LifecycleStep {
   const pty = shownShell(state, owner, shellId)
   const receiver = connection === undefined ? {} : { connection }
-  return { state, effects: pty === undefined ? [] : [{ kind: 'shell-acked', pty, chars, ...receiver }] }
+  return { state, effects: pty === undefined ? [] : [{ kind: 'acked', pty, chars, ...receiver }] }
 }
 
 /** Eine endende Shell hat kein Fenster mehr; lädt ihr Fenster neu, kommt die Ausgabe nur in den Puffer. */
 export function shellOutput(state: Lifecycle, pty: number, data: string): LifecycleStep {
   const shell = state.shells[pty]!
   if (shell.ending || shell.exited) return same(state)
-  return { state, effects: [shell.away ? { kind: 'shell-hold', pty, data } : { kind: 'show', pty, data }] }
+  return { state, effects: [shell.away ? { kind: 'hold', pty, data } : { kind: 'show', pty, data }] }
 }
 
 /**
@@ -264,7 +273,7 @@ export function holdShells(done: LifecycleStep, owner: number): LifecycleStep {
         effects: [
           ...step.effects,
           { kind: 'set-timer', pty, timer: 'reconnect', ms: RECONNECT_WITHIN_MS },
-          { kind: 'shell-away', pty }
+          { kind: 'away', pty }
         ]
       }),
       done

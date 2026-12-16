@@ -25,7 +25,7 @@ import type { Logger } from '../ports/logger'
 import type { PtyHandle, PtyPort } from '../ports/pty'
 import { namedTimers, ptyEnvironment } from './terminal-pty'
 import { terminalTimings, type TerminalTimings } from './terminal-timings'
-import { shellReplay, type ShellReplay } from './shell-replay'
+import { terminalReplay, type TerminalReplay } from './terminal-replay'
 import type { SessionId, TerminalId } from '../../shared/brands'
 import { terminalIdOf } from './terminal-ids'
 
@@ -65,10 +65,14 @@ export interface Runtime {
   folderUse?: Disposable | undefined
   /** Nur bei einer Shell: ihre Nummer im Fenster, für Ausgabe und Ende. */
   shellId?: string
-  /** Nur bei einer Shell: die Flusskontrolle ihrer Ausgabe (`output-flow.ts`). */
-  flow?: OutputFlow
-  /** Nur bei einer Shell: ihre letzte Ausgabe fürs Neuladen des Fensters (terminal/48). */
-  replay?: ShellReplay
+  /** Die Flusskontrolle der Ausgabe (`output-flow.ts`), für jede Art (terminal/78); `trackPty` legt sie an. */
+  flow: OutputFlow
+  /**
+   * Nur bei einer Shell und einem direkten Terminal: die letzte Ausgabe fürs
+   * Neuladen des Fensters (terminal/48, terminal/78). `claude attach` zeichnet
+   * neu, ein Start-Terminal endet mit dem Neuladen (ADR 0026).
+   */
+  replay?: TerminalReplay
   /**
    * Nur bei einer Shell: welche es ist und wo sie startete, für die neue Seite
    * nach dem Neuladen; `number` ist die Nummer gleicher Titel, die das Fenster
@@ -78,7 +82,7 @@ export interface Runtime {
 }
 
 /** Was ein Terminal mitbringt; Zeitgeber, das Warten aufs Ende und die Ereignisse der PTY kommen in `trackPty` dazu. */
-export type RuntimeParts = Omit<Runtime, 'terminalId' | 'timers' | 'settled' | 'settle' | 'endOutput'>
+export type RuntimeParts = Omit<Runtime, 'terminalId' | 'flow' | 'timers' | 'settled' | 'settle' | 'endOutput'>
 
 /** Startet die PTY zur Wirkung `spawn`. */
 export type Spawn = (effect: Extract<LifecycleEffect, { kind: 'spawn' }>) => Runtime
@@ -121,7 +125,7 @@ export function announceTerminal({ owner, connection, terminalId, kind }: Runtim
 export function publishTerminalData(own: Runtime | undefined, phase: TerminalData['phase'], data: string): void {
   if (!own) return
   const { owner, terminalId, connection } = own
-  if (data) own.flow?.sent(data.length)
+  if (data) own.flow.sent(data.length)
   publish(owner, terminal.data, { terminalId, phase, data, ...(connection !== undefined && { connection }) })
 }
 
@@ -191,32 +195,23 @@ export function lifecyclePerformers(
       const own = runtime(pty)
       if (own?.shellId !== undefined) publishExit(own, exit)
     },
-    'shell-acked'({ pty, chars, connection }) {
-      const own = runtime(pty)
-      if (own?.connection === connection) own?.flow?.acked(chars)
-    },
-    reattached({ pty, connection }) {
-      const own = runtime(pty)
-      if (!own) return
-      own.connection = connection
-      announceTerminal(own)
-    },
+    acked: ({ pty, chars, connection }) => connected(pty, connection)?.flow.acked(chars),
     'shell-reopened'({ pty, connection }) {
       const own = runtime(pty)
       if (!own) return
       own.connection = connection
       announceTerminal(own)
       publishTerminalData(own, 'replay', '')
-      own.flow?.reset()
+      own.flow.reset()
     },
-    'shell-hold': ({ pty, data }) => runtime(pty)?.replay?.push(data),
-    'shell-away': ({ pty }) => runtime(pty)?.flow?.reset(),
-    'shell-replay'({ pty, rows, connection }) {
+    hold: ({ pty, data }) => runtime(pty)?.replay?.push(data),
+    away: ({ pty }) => runtime(pty)?.flow.reset(),
+    replay({ pty, rows, connection }) {
       const own = runtime(pty)
-      if (own?.shellId === undefined || !own.replay) return
+      if (!own?.replay) return
       own.connection = connection
       announceTerminal(own)
-      own.flow?.reset()
+      own.flow.reset()
       if (rows !== undefined) own.replay.resize(rows)
       publishTerminalData(own, 'replay', own.replay.text())
     }
@@ -275,6 +270,7 @@ export function trackPty(id: number, parts: RuntimeParts, dispatch: (event: Life
   return {
     ...parts,
     terminalId,
+    flow: outputFlow(pty),
     timers,
     settled,
     settle,
@@ -359,9 +355,14 @@ export function openAttachPty(
   if (session.discoverSessionId && session.onDiscovered) {
     watchDirectDiscovery(pty, session.id, session.discoverSessionId, session.onDiscovered)
   }
+  // Nur ein direktes Terminal übersteht das Neuladen; die neue Seite bekommt seinen Puffer (terminal/78).
+  const replay = session.command ? terminalReplay(size.rows) : undefined
   // An die Verbindung, der das Terminal gerade gehört: Nach dem Neuladen wechselt sie (terminal/73).
   // Ausgabe kommt erst nach dem Start, also nach `tracked`.
-  const cursor = steadyCursor((data) => publishTerminalData(tracked, 'live', data))
+  const cursor = steadyCursor((data) => {
+    replay?.push(data)
+    publishTerminalData(tracked, 'live', data)
+  })
   // Hinter dem Filter: Die Login-Shell vor der Startmarke zählt nicht (terminal/26).
   const tracked = trackPty(
     id,
@@ -375,6 +376,7 @@ export function openAttachPty(
       ...(session.command && {
         direct: { id: session.id, cwd: session.cwd, ...(session.permission && { permission: session.permission }) }
       }),
+      ...(replay && { replay }),
       filter: startFilter(command.startMarker, (data) => cursor.push(data)),
       cursor,
       log
@@ -429,7 +431,7 @@ export function openShellPty(
     rows: size.rows,
     tree: 'session'
   })
-  const replay = shellReplay(size.rows)
+  const replay = terminalReplay(size.rows)
   const send = (data: string): void => {
     replay.push(data)
     publishTerminalData(current(), 'live', data)
@@ -446,7 +448,6 @@ export function openShellPty(
       cursor: { push: send, end() {} },
       shellId,
       folderUse,
-      flow: outputFlow(pty),
       replay,
       shellInfo: { shell: command.name, folder: cwd, ...(opening.agent && { agent: opening.agent }) }
     },

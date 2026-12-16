@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createWindowScopes } from '@src/main/page/window-scope'
 import { createTerminals } from '@src/main/terminal/terminals'
-import { SHELL_REPLAY } from '@src/main/terminal/shell-replay'
+import { TERMINAL_REPLAY } from '@src/main/terminal/terminal-replay'
 import { fakePage } from '@tests/fakes/page'
 import { fakePtyPort } from '@tests/fakes/pty'
 
@@ -67,7 +67,7 @@ describe('Shell-Ausgabe beim Wiederverbinden (terminal/65)', () => {
 
   it('kennzeichnet einen gekürzten Puffer ohne zusätzliches sichtbares Zeichen', () => {
     const { owner, ptys, scopes, data, openShell } = harness()
-    const text = 'x'.repeat(SHELL_REPLAY.maxChars)
+    const text = 'x'.repeat(TERMINAL_REPLAY.maxChars)
     openShell('r')
     const pty = ptys.last()
     scopes.endScopeOf(owner, 'reload')

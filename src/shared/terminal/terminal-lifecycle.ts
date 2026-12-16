@@ -56,6 +56,7 @@ import {
   shellResize,
   shellUnclaimed,
   shellWrite,
+  startAck,
   startResize,
   startWrite,
   stepOwned,
@@ -116,16 +117,23 @@ function startSize(state: Lifecycle, { sessionId, owner, size }: Of<'attach'>): 
 
 /**
  * Die neue Seite hängt das gehaltene direkte Terminal wieder an (terminal/73):
- * Es startet kein zweiter Prozess; Ausgabe und Ende gehen an ihre Verbindung, ihre Größe gilt.
+ * Es startet kein zweiter Prozess; Ausgabe und Ende gehen an ihre Verbindung,
+ * sie bekommt den Puffer (terminal/78), ihre Größe gilt.
  */
 function reattach(state: Lifecycle, { away: _away, ...open }: Attached, event: Of<'attach'>): LifecycleStep {
   const { pty } = open
+  const size = startSize(state, event)
   return {
     state: { ...state, attached: { ...state.attached, [open.sessionId]: open } },
     effects: [
       { kind: 'clear-timer', pty, timer: 'reconnect' },
-      { kind: 'reattached', pty, ...(event.connection !== undefined && { connection: event.connection }) },
-      { kind: 'resize', pty, size: startSize(state, event) }
+      {
+        kind: 'replay',
+        pty,
+        rows: size.rows,
+        ...(event.connection !== undefined && { connection: event.connection })
+      },
+      { kind: 'resize', pty, size }
     ]
   }
 }
@@ -179,6 +187,13 @@ function write(state: Lifecycle, { sessionId, owner, data }: Of<'write'>): Lifec
   return { state, effects: open && shown(open, owner) ? [{ kind: 'write', pty: open.pty, data }] : [] }
 }
 
+/** Nur das Fenster, das das Terminal zeigt, bestätigt seine Ausgabe (terminal/78). */
+function ack(state: Lifecycle, { sessionId, owner, chars, connection }: Of<'ack'>): LifecycleStep {
+  const open = state.attached[sessionId]
+  if (!open || !shown(open, owner)) return same(state)
+  return { state, effects: [{ kind: 'acked', pty: open.pty, chars, ...(connection !== undefined && { connection }) }] }
+}
+
 /** Der Wartezustand kann enden, während der Prozess noch ungeklärt ist. */
 function stepDetached(state: Lifecycle, pty: number, event: EndingEvent, processEnded?: true): LifecycleStep {
   const detached = state.ending[pty]
@@ -205,14 +220,14 @@ function started(state: Lifecycle, { pty }: { pty: number }): LifecycleStep {
   return { state: { ...state, attached: { ...state.attached, [sessionId]: { ...open, started: true } } }, effects: [] }
 }
 
-/** Ausgabe zeigt nur das offene Terminal; ein getrenntes und ein gehaltenes schweigen (den Puffer bringt terminal/78). */
+/** Ausgabe zeigt nur das offene Terminal; ein getrenntes schweigt, ein gehaltenes schreibt in seinen Puffer (terminal/78). */
 function output(state: Lifecycle, { pty, data }: { pty: number; data: string }): LifecycleStep {
   // Ein Start zeigt alles bis zu seinem Ende: Das Ergebnis liest daraus die ID der Session.
   if (pty in state.starts) return { state, effects: [{ kind: 'show', pty, data }] }
   if (pty in state.shells) return shellOutput(state, pty, data)
   const sessionId = sessionOf(state, pty)
-  const quiet = sessionId === undefined || state.attached[sessionId]!.away
-  return { state, effects: quiet ? [] : [{ kind: 'show', pty, data }] }
+  if (sessionId === undefined) return same(state)
+  return { state, effects: [{ kind: state.attached[sessionId]!.away ? 'hold' : 'show', pty, data }] }
 }
 
 /** Ein gehaltenes Terminal verliert seine Frist, wenn es vorher endet. */
@@ -335,7 +350,8 @@ function cleared(state: Lifecycle, event: Of<'cleared'>): LifecycleStep {
 /**
  * Das Fenster lädt neu (terminal/73): Seine direkten Terminals laufen weiter
  * wie seine Shells, und die neue Seite hat `RECONNECT_WITHIN_MS`, sie wieder
- * anzuhängen. Ein schon gehaltenes behält seine Frist.
+ * anzuhängen. Ein schon gehaltenes behält seine Frist. Was das alte Fenster
+ * nicht bestätigt hat, zählt nicht mehr (`away`, terminal/78).
  */
 function holdDirect(done: LifecycleStep, owner: number): LifecycleStep {
   return Object.values(done.state.attached)
@@ -343,7 +359,11 @@ function holdDirect(done: LifecycleStep, owner: number): LifecycleStep {
     .reduce<LifecycleStep>(
       (step, open) => ({
         state: { ...step.state, attached: { ...step.state.attached, [open.sessionId]: { ...open, away: true } } },
-        effects: [...step.effects, { kind: 'set-timer', pty: open.pty, timer: 'reconnect', ms: RECONNECT_WITHIN_MS }]
+        effects: [
+          ...step.effects,
+          { kind: 'set-timer', pty: open.pty, timer: 'reconnect', ms: RECONNECT_WITHIN_MS },
+          { kind: 'away', pty: open.pty }
+        ]
       }),
       done
     )
@@ -403,6 +423,7 @@ const handlers: Handlers = {
   attach,
   resize,
   write,
+  ack,
   started,
   output,
   exit,
@@ -419,6 +440,7 @@ const handlers: Handlers = {
   start: openStart,
   'start-write': startWrite,
   'start-resize': startResize,
+  'start-ack': startAck,
   'start-close': (state, { owner, requestId }) => endStart(state, liveStart(state, owner, requestId)),
   'start-stop': (state, { pty }) => endStart(state, pty),
   'shell-open': openShell,

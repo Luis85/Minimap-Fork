@@ -37,6 +37,7 @@ import {
   openShellPty,
   shellOpeningEvent,
   pendingExitsOf,
+  publishTerminalData,
   trackPty,
   type AttachTarget,
   type PtyParts,
@@ -46,7 +47,6 @@ import {
   type Spawn
 } from './terminal-runtime'
 import type { SessionId, TerminalId } from '../../shared/brands'
-import { terminalIdOf } from './terminal-ids'
 import type { StartedJob } from '../../shared/sessions/session-access-model'
 import type { SessionOwnership } from '../providers'
 import { createDirectCommands, type DirectCommand } from './direct-commands'
@@ -462,17 +462,22 @@ export function createTerminals({ scopeOf, ownership, worktreeRootsOf = () => []
 
     /**
      * Öffnet das Start-Terminal `requestId` des Fensters; ein laufendes mit
-     * derselben Nummer endet. `open` startet die PTY. Es endet mit dem Bereich des
-     * Fensters. Das Ergebnis ist seine Nummer für `stopStartTerminal`.
+     * derselben Nummer endet. `open` startet die PTY; was es dem Fenster zeigt,
+     * geht über `show` (mit Flusskontrolle, terminal/78). Es endet mit dem Bereich
+     * des Fensters. Das Ergebnis ist seine Nummer für `stopStartTerminal`.
      */
     openStartTerminal(
       owner: Page,
       requestId: number,
       size: TerminalSize,
-      open: (size: TerminalSize, terminalId: TerminalId) => RuntimeParts
+      open: (size: TerminalSize, show: (data: string) => void) => RuntimeParts
     ) {
       const effects = dispatchTerminal({ type: 'start', owner: owner.id, requestId, size }, (effect) => {
-        const tracked = trackPty(effect.pty, open(effect.size, terminalIdOf(effect.pty)), dispatchTerminal)
+        const tracked: Runtime = trackPty(
+          effect.pty,
+          open(effect.size, (data) => publishTerminalData(tracked, 'live', data)),
+          dispatchTerminal
+        )
         announceTerminal(tracked)
         return tracked
       })
