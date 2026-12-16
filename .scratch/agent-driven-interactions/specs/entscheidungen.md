@@ -141,3 +141,4 @@ Die Präzisierung zu Q7, Q12 und Q56 legt den Chat als primären Arbeitsort der 
 - **E12** Agenten sollen eigene Komponenten durch deklarative Felder ohne Plugin-Code erstellen, prüfen, versionieren und mit frischen Eingaben wiederverwenden. [Vertrag und Beispiele](komponenten.md).
 - **Q85** Auch die ergänzten Tickets werden für den Orchestrator vorbereitet. Die Status bleiben unverändert. Veröffentlichung auf Draft-PR #75 ohne Freigabe zum Start.
 - **E13** Ein Agent kann für einen zugeordneten Clickdummy einen Dev-Browser öffnen und nach Freigabe interaktiv am Entwurf arbeiten. Nutzeransicht und isolierter Prüftab bleiben getrennt. [Ablauf und Grenzen](dev-browser.md).
+- **Q86** Die Dev-Browser-Aufträge 61–63 werden für den Orchestrator vorbereitet. Die Status aller Tickets bleiben unverändert. Veröffentlichung nur über Draft-PR #75 ohne Freigabe zum Start.

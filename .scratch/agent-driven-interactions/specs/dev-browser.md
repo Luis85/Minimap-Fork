@@ -52,3 +52,30 @@ Der direkt geöffnete HTML-Clickdummy veranschaulicht Freigabe und Rückmeldung 
 Der stdio-Prototyp ist ein Entwicklungswerkzeug für eigene, vertrauenswürdige statische Projekte. Er stellt lokale HTML-, Skript-, CSS-, Bild- und Schriftdateien aus dem gewählten Ordner über Playwright-Routen bereit. Versteckte Dateien, Symlinks und node_modules bleiben außen vor. Die Grenzwerte sind 500 Dateien und 24 MiB. Es wird kein Port geöffnet. Der Prototyp steuert keine bestehende Browserinstanz. Er ersetzt weder die produktive Gastisolation noch eine Freigabe für fremde Webanwendungen. Aktive Dev-Server, HMR, externe Seiten und echtes Schreiben in Nutzersessions sind nicht Bestandteil dieses Versuchs.
 
 Die App übernimmt die vorhandenen Regeln aus [Design Studio](../../design-studio/spec.md), [check-tab.ts](../../../src/shared/studio/check-tab.ts) und [tool-gateway.ts](../../../src/main/studio/tool-gateway.ts). Der registrierte Prototyp, die authentisierte Session und die Berechtigung je Werkzeug sind getrennte Größen. Der Produktadapter nutzt das Studio-Gateway und den bestehenden BrowserHost. Eine unterstützte lokale Dev-URL bleibt an die registrierte Herkunft gebunden. Keine zusätzliche globale Agentenkonfiguration. Die neuen Prüfaktionen erhalten eigene Valibot-Schemas, geschlossene Fehlergründe und Fähigkeiten je Provider. Die bestehenden Werkzeuge check_open und report_result bleiben beim Studio.
+
+## Werkzeugmatrix
+
+Die drei Aufträge erweitern das vorhandene Studio. Die Beispieldateien unter .scratch sind eine Bedienprobe. Die App startet dafür weder einen zusätzlichen Playwright-Prozess noch einen zweiten MCP-Server. Maßgeblich sind [Studio Q19, S9 und S10](../../design-studio/spec.md), die [Schutzgrenzen](sicherheit.md) und die [Versionierung](vertrag.md). Der Hauptprozess prüft den Absender und ermittelt das Ziel aus dem registrierten Prototyp der Umgebung und dem authentisierten Lauf.
+
+| Auftrag | Aktion | Voraussetzung und Ergebnis |
+| --- | --- | --- |
+| 61 | open_dev_browser | Ohne freie Zieladresse. Bei genau einer zugeordneten Quelle diese öffnen. Bei mehreren nur den explizit ausgewählten registrierten Prototyp zulassen. Fehlendes oder mehrdeutiges Ziel ablehnen. Wiederholungen derselben Bindung liefern dieselbe Ansicht. |
+| 61 | dev_status, dev_close | Nur die eigene Bindung. Status enthält Kennung, Fassung, Rechteumfang und Frist. Schließen entzieht den Zugriff und beendet den Prüftab. Die Nutzeransicht bleibt unter Kontrolle des Nutzers. |
+| 62 | check_snapshot, check_expect, check_capture | observe oder test. Es gelten die vorhandenen Studio-Verträge einschließlich der Varianten für sichtbares Element und Route sowie der App-Beleg-ID. Die vereinfachte Textprüfung und direkte PNG-Rückgabe im Prototyp ändern den Produktvertrag nicht. |
+| 62 | check_open, check_click | Nur test. Die bisherige Beschränkung auf dieselbe registrierte Herkunft bzw. eine gültige Referenz bleibt bestehen. |
+| 62 | check_fill, check_select | Nur test. ref plus maximal 2.000 Zeichen Text für einfache Eingaben bzw. ein eindeutiger sichtbarer Optionsname mit höchstens 200 Zeichen. Unzulässiger Feldtyp, mehrdeutige Option und alte Referenz scheitern ohne Eingabe. |
+| 62 | check_scroll, dev_resize | Nur test. ref plus ganzzahlige Verschiebung von −2.000 bis 2.000 Pixeln bzw. Breite von 320 bis 1.920 Pixeln. Ein Größenwechsel verändert ausschließlich den Prüftab. |
+| 63 | dev_feedback | Authentisierte Bindung und explizit gesendeter Hinweis. Abruf ist von der Bedienfreigabe getrennt. after bezeichnet die zuletzt verarbeitete ID innerhalb dieser Bindung. Höchstens 20 Einträge in aufsteigender Reihenfolge. Empfänger dedupliziert über Bindung und ID. |
+| 63 | dev_refresh | Nur test. Prüfe den erwarteten Ausgangsstand vor der Veröffentlichung erneut. Ein neuer Stand entwertet die bisherigen Elementverweise. report_result bindet nur tatsächlich erzeugte Belege an die passende Fassung. |
+
+### Ablauf und Fehler
+
+- Beim Öffnen besteht keine Prüffreigabe. Der Nutzer wählt den Umfang. Die Frist folgt der Studio-Konstante APPROVAL_MAX_MS. Bei Ablauf, Widerruf, neuem Grant oder Tabverlust prüft der Host unmittelbar vor Eingabe und Rückgabe erneut. Kein Übertragen alter Verweise oder Belege auf eine neue Bindung.
+- Die App verwendet [geschlossene Studio-Fehlergründe](../../../src/shared/studio/studio-refusal.ts). Ungültige Nutzdaten, fremde Session, fehlende Freigabe, falscher Umfang und widerrufene Freigabe sind unterscheidbar. Ein fehlgeschlagener Test bleibt ein Prüfergebnis. Weder Fehler noch ein sichtbarer Button beweisen einen erfolgreichen Test.
+- Der Nutzer erhält eine Vorschau der geprüften Fassung mit ihrem Stand. Bei Konflikt, Ablehnung oder Ladefehler bleibt der Nutzerentwurf erhalten. Bei einer frei laufenden lokalen Dev-URL ohne festhaltbaren Stand muss die App auf die fehlende Versionsbindung hinweisen. Sie darf dafür keinen reproduzierbaren Versionsnachweis behaupten.
+
+### Referenzprüfung und Produktabnahme
+
+Ab Projektwurzel führt `node .scratch/agent-driven-interactions/specs/mcp/dev-browser-check.mjs --view=stil` den lokalen Browserdurchstich aus. Er belegt nur den Referenzprototyp. Die drei Tickets benötigen jeweils eigene automatisierte Tests gegen die App. Den gemeinsamen E2E-Fall aus 63 mit zwei isolierten Fassungen und einer synthetischen Eingabe ausführen. Für native und Terminal-Sessions die getrennten Einstiegspfade aus 61 berücksichtigen. Keine echten Konten, Nutzerordner oder laufenden Sessions einbeziehen.
+
+Für jedes Ticket gelten die [gemeinsamen Abnahmeregeln](umsetzung.md#gemeinsame-abnahme). Abweichungen und nicht durchgeführte Prüfungen unter Comments festhalten. Ein grüner Referenzlauf setzt kein Kriterium des Produktcodes auf erledigt.

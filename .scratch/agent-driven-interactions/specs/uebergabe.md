@@ -24,6 +24,10 @@ Die Ergänzung 47–52 umfasst Stilauswahl und C4. Die ursprüngliche Übergabe 
 
 Die Aufträge 53–58 sind die sechs Fachkomponenten. 59 definiert und versioniert agentenerstellte Bausteine, 60 verwendet sie im Chat und über den Terminal-Link. Die Prüfungen aus 47–52 wurden um konkrete Testgrenzen und ausführbare Beispiele ergänzt. Pro Typ gilt der eigene Nachweis, insgesamt sind 20 Erstellformate vorgesehen. Nur die vier bereits benannten manuellen Prüfungen brauchen reale Personen.
 
+## Dev-Browser
+
+Alle drei Aufträge sind für die spätere unbeaufsichtigte Umsetzung vorbereitet. 61 benötigt den Studio-Austausch aus 20 und die Terminal-Verknüpfung aus 34. Die native Composer-Anbindung N47 ist über 20 und 18 abgedeckt. 62 baut auf 61 auf. 63 verwendet 62 und den Versionsvertrag aus 17. Die [Produktabnahme](dev-browser.md#referenzprüfung-und-produktabnahme) trennt den lokalen Versuch von den benötigten App-Tests. Die Zuordnung zum Autopiloten ändert gemäß Q86 keinen Boardstatus.
+
 ## Zuständigkeiten
 
 | Ticket | Typ | Blocker | Empfehlung | Status bei Vorbereitung | Grund |
@@ -88,9 +92,9 @@ Die Aufträge 53–58 sind die sechs Fachkomponenten. 59 definiert und versionie
 | [58](../../agent-driven-interactions/issues/58-auswirkungen.md) | task | 42, 50 | Autopilot | needs-triage | Änderungsfolgen und Testumfang auswählen |
 | [59](../../agent-driven-interactions/issues/59-definitionen.md) | task | 13, 23, 42 | Autopilot | needs-triage | Komponenten über MCP definieren und versionieren |
 | [60](../../agent-driven-interactions/issues/60-wiederverwendung.md) | task | 46, 59, native-agent-sessions/47 | Autopilot | needs-triage | Eigene Komponenten ohne Zusatzcode verwenden |
-| [61](../../agent-driven-interactions/issues/61-dev-browser.md) | task | 20, 34 | Autopilot | needs-triage | Dev-Browser aus der Session öffnen |
-| [62](../../agent-driven-interactions/issues/62-dev-prueftab.md) | task | 61 | Autopilot | needs-triage | Prüfaktionen und Widerruf ans Studio-Gateway binden |
-| [63](../../agent-driven-interactions/issues/63-dev-iteration.md) | task | 62, 17 | Autopilot | needs-triage | Feedback, Prüfnachweis und neue Fassung verbinden |
+| [61](../../agent-driven-interactions/issues/61-dev-browser.md) | task | 20, 34 | Autopilot | needs-triage | Quellenbindung und Lebenszyklus |
+| [62](../../agent-driven-interactions/issues/62-dev-prueftab.md) | task | 61 | Autopilot | needs-triage | Freigabematrix mit Testuhr |
+| [63](../../agent-driven-interactions/issues/63-dev-iteration.md) | task | 62, 17 | Autopilot | needs-triage | Versionierte Hinweise und Übernahme im E2E-Test |
 | [N46](../../native-agent-sessions/issues/46-verlaufsbloecke.md) | task | – | Autopilot | needs-triage | Renderer und Rückfälle |
 | [N47](../../native-agent-sessions/issues/47-inline-composer.md) | task | 46, agent-driven-interactions/07 | Autopilot | needs-triage | Composer und Inline-Bindung |
 | [N48](../../native-agent-sessions/issues/48-codeverlauf.md) | task | 46 | Autopilot | needs-triage | Coding und Review |

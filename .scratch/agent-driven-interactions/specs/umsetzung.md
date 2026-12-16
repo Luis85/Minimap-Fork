@@ -95,6 +95,8 @@ Ein freigegebener Stand erreicht Studio, Board und den richtigen Workflow-Zweig.
 
 ### Dev-Browser und Studio
 
+[Produktvertrag und Prüfgrenzen](dev-browser.md#werkzeugmatrix). 61 verbindet Studio-Quelle und Einstieg, 62 ergänzt isolierte Prüfaktionen, 63 schließt die Rückmeldeschleife. Die Reihenfolge ist durch Blocker gesichert. Für die automatisierten Nachweise genügen lokale Testprojekte, Testuhr und Provider-Doubles.
+
 - [61 · Dev-Browser aus der Session öffnen](../issues/61-dev-browser.md) nach 20, 34
 - [62 · Prüfaktionen und Widerruf ans Studio-Gateway binden](../issues/62-dev-prueftab.md) nach 61
 - [63 · Feedback, Prüfnachweis und neue Fassung verbinden](../issues/63-dev-iteration.md) nach 62, 17

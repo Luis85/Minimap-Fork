@@ -122,3 +122,5 @@ Bedingungen referenzieren stabile IDs und erlaubte Vergleichsoperatoren. Keine f
 ## Dev-Browser
 
 Die [optionale Browserfunktion](dev-browser.md) ergänzt die Interaktionswerkzeuge. open_dev_browser bindet die Ansicht an den aktuellen Prototyp. Die Freigabe zum Testen bleibt eine eigene, zeitlich begrenzte Entscheidung. Das lokale Werkzeug minimap-dev-preview ist ein separat startbarer Prototyp. In der App bleibt das Design Studio für die Prüfung zuständig.
+
+Die [Werkzeugmatrix](dev-browser.md#werkzeugmatrix) trennt Öffnungsrecht, befristete Prüfaktionen und die ausdrückliche Freigabe einer Rückmeldung. Für die App gelten die vorhandenen Studio-Schemas und Belegregeln.
