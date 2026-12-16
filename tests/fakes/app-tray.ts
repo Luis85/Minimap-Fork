@@ -24,3 +24,25 @@ export function fakeAppTray({ available = true }: { available?: boolean } = {}) 
   }
   return fake
 }
+
+/** Was der E2E-Treiber vom Tray sieht (`host.tray`): die Aktionen und der zuletzt gemeldete Zustand. */
+export interface ExposedAppTray {
+  actions: AppTrayActions
+  state: AppTrayState | undefined
+}
+
+/**
+ * Ersatz des Ports für den E2E-Einstieg (app-rahmen/79): ein Tray, den der
+ * Treiber über `globalThis.__minimapTray` bedient, statt ein Symbol des Systems
+ * anzuklicken. Ohne ihn hat die E2E-App keinen Tray, und Schließen schließt.
+ */
+export function exposedAppTray(): AppTray {
+  return (actions) => {
+    const exposed: ExposedAppTray = { actions, state: undefined }
+    ;(globalThis as { __minimapTray?: ExposedAppTray }).__minimapTray = exposed
+    return {
+      update: (state) => void (exposed.state = state),
+      dispose: () => void delete (globalThis as { __minimapTray?: ExposedAppTray }).__minimapTray
+    }
+  }
+}

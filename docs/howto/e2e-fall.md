@@ -16,6 +16,7 @@ Beispiele: Fall „Umbenennen“ (`tests/e2e/fake/19-umbenennen.e2e.mjs`, vorhan
 
 - Warten mit `expect(…)` (wartet selbst bis zu 10 s) oder `waitUntil(…)`.
 - Jeder Fall beginnt mit genau einem Fenster; der Rahmen lädt das Fenster der Umgebung danach neu.
+- Die E2E-App hat keinen Tray, darum schließt Schließen ein Fenster wie ohne Tray (ADR 0025, Ticket 81). Ein Fall mit Tray startet die App mit `restartApp({ env: { MINIMAP_E2E_TRAY: '1' } })` neu, bedient den Tray über `host.tray` und startet sie danach ohne neu (Vorbild `tests/e2e/fake/72-schliessen-verbirgt.e2e.mjs`).
 - Text, den der Fall sucht, ist der deutsche (`tests/e2e/run.mjs` setzt `MINIMAP_LANGUAGE=de`); Englisch prüft nur die Stufe `tests/e2e/sprache/`.
 
 ## Ausführen

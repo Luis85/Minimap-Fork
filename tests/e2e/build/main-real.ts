@@ -18,7 +18,9 @@ compose(
       ;(globalThis as { __minimapBrowserHost?: unknown }).__minimapBrowserHost = browserHost
       return browserHost
     },
-    logged: (log) => ({ ...parts.logged(log), ...replaceableSystemHost(log) })
+    logged: (log) => ({ ...parts.logged(log), ...replaceableSystemHost(log) }),
+    // Ohne Tray schließt Schließen wie bisher (Ticket 81); darauf baut das Schließen der Fenster in den Fällen.
+    appTray: () => undefined
   },
   hostShell
 )

@@ -4,6 +4,7 @@
 // `tests/lint/harnessRestriction in eslint.config.js` hält die Fälle davon frei.
 // Die Form von `host` steht in `host.d.ts`; `npm run typecheck` prüft beides gegeneinander.
 import { browserDriver } from './browser-driver.mjs'
+import { trayDriver } from './tray-driver.mjs'
 import { cdp, evaluateMain, nextWindow, page, windowIdOf } from './harness.mjs'
 import { holdFolderKind } from './folder-kind-gate.mjs'
 
@@ -284,6 +285,9 @@ export const host = {
       )
   },
 
+  /** Der Tray der App, nur nach einem Neustart mit `MINIMAP_E2E_TRAY=1` (app-rahmen/79). */
+  tray: trayDriver(main),
+
   /**
    * Ersetzt eine Methode des Ports `DialogHost` (`message`, `chooseFolder`, `fatal`).
    * `message` löst mit der Nummer des Knopfs auf, `chooseFolder` mit einem Pfad
@@ -311,8 +315,11 @@ export const host = {
           .sort()
       ),
 
-    /** Wie viele Fenster offen sind. */
+    /** Wie viele Fenster offen sind, verborgene mitgezählt. */
     count: () => main((electron) => electron.BrowserWindow.getAllWindows().length),
+
+    /** Ob `window` zu sehen ist; ein verborgenes nicht (app-rahmen/79). */
+    visible: (window) => onWindow(window, (target) => target?.isVisible() ?? false),
 
     /** Ob ein Fenster der App im Vollbild ist. */
     anyFullScreen: () =>
