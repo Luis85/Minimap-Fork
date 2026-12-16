@@ -132,6 +132,10 @@ describe('claude unter Windows einmal suchen (A7)', () => {
     expect(deps.find).toHaveBeenCalledTimes(2)
   })
 
+  it('nennt den Installationsbefehl für PowerShell (technik/233)', () => {
+    expect(platformWith().platform.claudeInstallCommand).toBe('irm https://claude.ai/install.ps1 | iex')
+  })
+
   it('prüft vor einem Terminal, ob das Gemerkte noch da ist', () => {
     const { deps, present, platform } = platformWith()
     platform.claudeTerminal(['attach', 'a'])

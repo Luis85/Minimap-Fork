@@ -51,6 +51,7 @@ describe('Einstellungen im Hauptprozess (app-rahmen/50)', () => {
       sessionTreeCollapsed: {},
       sessionTreeGrouping: {},
       nativeCompanions: {},
+      defaultProvider: 'claude',
       preferredSessionKind: 'terminal',
       providerActions: {},
       recentSessionTemplates: [],

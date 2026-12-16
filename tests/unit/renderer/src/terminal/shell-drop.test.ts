@@ -34,6 +34,18 @@ describe('Was ein Ablegen auf einer Shell einfügt', () => {
     )
   })
 
+  it('nimmt den Eintrag unter Linux mit / und POSIX-Quoting (technik/233)', () => {
+    expect(shellDropText({ shell: 'bash', system: 'linux', root: '/home/ich/M' }, 'docs/a b.md', files())).toBe(
+      "'/home/ich/M/docs/a b.md' "
+    )
+  })
+
+  it('schreibt unter Windows die Dateien von außen ohne bekannte Shell wie PowerShell (technik/233)', () => {
+    expect(
+      shellDropText({ shell: undefined, system: 'win32', root: 'C:\\r' }, undefined, files('C:\\a b\\c.txt'))
+    ).toBe('"C:\\a b\\c.txt" ')
+  })
+
   it('nimmt sonst die Dateien von außen, mehrere durch Leerzeichen getrennt', () => {
     expect(
       shellDropText({ shell: 'bash', system: 'linux', root: '/r' }, undefined, files('/home/a b', '/home/c'))

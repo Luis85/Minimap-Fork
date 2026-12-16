@@ -1,0 +1,163 @@
+name: Pakete
+
+# Baut installierbare Pakete für Windows x64, macOS arm64 und Linux x64, startet jedes
+# auf seinem Runner und legt sie samt SHA256SUMS.txt als Artefakt ab (release-workflow/02).
+# Kein Release, kein Updater. Der Release-Entwurf kommt mit release-workflow/04.
+on:
+  workflow_dispatch:
+    inputs:
+      art:
+        description: Art des Laufs
+        type: choice
+        required: true
+        default: Test-Build
+        options:
+          - Test-Build
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pakete-${{ github.ref }}
+  # Ein zweiter Lauf von Hand bricht den ersten nicht ab, er wartet.
+  cancel-in-progress: false
+
+jobs:
+  # Version `<version aus package.json>-ci.<Lauf>` und kurze Commit-ID für alle Pakete.
+  version:
+    name: Version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      sha: ${{ steps.v.outputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - id: v
+        shell: bash
+        env:
+          RUN_NUMBER: ${{ github.run_number }}
+          COMMIT: ${{ github.sha }}
+        run: node scripts/package/ci-version.mjs "$RUN_NUMBER" "$COMMIT" >> "$GITHUB_OUTPUT"
+
+  windows:
+    name: Paket für Windows x64
+    needs: version
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+        timeout-minutes: 5
+      - run: npm run native:job-object
+        timeout-minutes: 3
+      # pwsh, nicht bash: In Git Bash stünde dessen GNU-tar vor dem bsdtar aus System32.
+      - name: Baue, installiere und starte das Paket
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+          SHA: ${{ needs.version.outputs.sha }}
+        run: node scripts/package/ci-package.mjs --version "$env:VERSION" --sha "$env:SHA" --out artifacts/pakete
+        timeout-minutes: 20
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: paket-windows-${{ needs.version.outputs.version }}-${{ needs.version.outputs.sha }}
+          path: artifacts/pakete/*
+          if-no-files-found: error
+
+  macos:
+    name: Paket für macOS arm64
+    needs: version
+    runs-on: macos-15
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+        timeout-minutes: 5
+      - name: Baue, installiere und starte das Paket
+        shell: bash
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+          SHA: ${{ needs.version.outputs.sha }}
+        run: node scripts/package/ci-package.mjs --version "$VERSION" --sha "$SHA" --out artifacts/pakete
+        timeout-minutes: 20
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: paket-macos-${{ needs.version.outputs.version }}-${{ needs.version.outputs.sha }}
+          path: artifacts/pakete/*
+          if-no-files-found: error
+
+  linux:
+    name: Paket für Linux x64
+    needs: version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+        timeout-minutes: 5
+      # Das AppImage hängt sich über FUSE ein: Die statische Laufzeit von electron-builder 27 nutzt
+      # fusermount3 (fuse3); libfuse2t64 deckt ältere Laufzeiten ab.
+      - name: Installiere FUSE
+        run: sudo apt-get update && sudo apt-get install -y fuse3 libfuse2t64
+        timeout-minutes: 3
+      # Ubuntu 24.04 sperrt unprivilegierte User-Namespaces per AppArmor; ohne sie startet die
+      # Sandbox von Chromium nicht. Die App läuft weiter mit Sandbox, nicht mit --no-sandbox.
+      - name: Erlaube User-Namespaces für die Sandbox
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Baue, installiere und starte das Paket
+        shell: bash
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+          SHA: ${{ needs.version.outputs.sha }}
+        run: node scripts/package/ci-package.mjs --version "$VERSION" --sha "$SHA" --out artifacts/pakete
+        timeout-minutes: 20
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: paket-linux-${{ needs.version.outputs.version }}-${{ needs.version.outputs.sha }}
+          path: artifacts/pakete/*
+          if-no-files-found: error
+
+  # Sammelt die Pakete der drei Systeme, schreibt SHA256SUMS.txt und legt alles als ein Artefakt ab.
+  sammeln:
+    name: Pakete sammeln
+    needs: [version, windows, macos, linux]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          pattern: paket-*
+          merge-multiple: true
+          path: artifacts/alle
+      - run: node scripts/package/checksums.mjs artifacts/alle
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: minimap-${{ needs.version.outputs.version }}-${{ needs.version.outputs.sha }}
+          path: artifacts/alle/*
+          if-no-files-found: error

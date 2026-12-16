@@ -60,6 +60,7 @@ describe('NewSessionDialog', () => {
     )
     expect(html).toContain(
       '<button type="button" class="options-summary" aria-controls="new-session-options" aria-expanded="false">\n' +
+        '<span class="summary-item">\n<span class="caption">Anbieter</span> <span class="summary-value">Claude</span> </span>\n' +
         '<span class="summary-item">\n<span class="caption">Modell</span> <span class="summary-value">Standard</span> </span>\n' +
         '<span class="summary-item">\n<span class="caption">Aufwand</span> <span class="summary-value">Standard</span> </span>\n' +
         '<span class="summary-item">\n<span class="caption">Rechte</span> <span class="summary-value">Standard</span> </span>\n' +

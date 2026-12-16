@@ -1,9 +1,11 @@
 /** Vertrag für den Bereich Neue Session. */
 import * as v from 'valibot'
+import { agentProviderIdSchema, geminiModeSchema } from '../agent-provider'
 import {
   efforts,
   models,
   permissionModes,
+  sessionModelSchema,
   type ClaudeDefaults,
   type FolderList,
   type NewSessionChoices,
@@ -19,7 +21,8 @@ import { event, message, none, nothing, request, schemaOf } from './define'
 import { ptyExit } from './terminal'
 import { failure, filledPath, name, path, prompt, requestId, sessionId, size, terminalText } from './values'
 
-const model = v.optional(v.picklist(models))
+const claudeModel = v.optional(v.picklist(models))
+const sessionModel = v.optional(sessionModelSchema)
 
 /** Ordnername eines Features als Besitzer (worktree-management/05); ob er taugt, prüft `worktreePurpose`. */
 const featureName = v.pipe(v.string(), v.nonEmpty(), v.maxLength(255))
@@ -50,9 +53,11 @@ const newSessionRequest = schemaOf<NewSessionRequest>()(
   v.object({
     remember: v.optional(v.literal(false)),
     folder: path,
-    model,
+    providerId: v.optional(agentProviderIdSchema),
+    model: sessionModel,
     effort: v.optional(v.picklist(efforts)),
     permissionMode: v.optional(v.picklist(permissionModes)),
+    mode: v.optional(geminiModeSchema),
     name,
     prompt,
     worktree: v.optional(worktreeRequest),
@@ -75,9 +80,11 @@ const worktreeForm = schemaOf<WorktreeForm>()(
 const choices = schemaOf<NewSessionChoices>()(
   v.object({
     folder: v.string(),
-    model,
+    providerId: v.optional(agentProviderIdSchema),
+    model: sessionModel,
     effort: v.optional(v.picklist(efforts)),
-    permissionMode: v.optional(v.picklist(permissionModes))
+    permissionMode: v.optional(v.picklist(permissionModes)),
+    mode: v.optional(geminiModeSchema)
   })
 )
 
@@ -153,7 +160,7 @@ export const newSession = {
    * gälte. `model` ist die Wahl im Dialog: Der Effort kann davon abhängen.
    */
   claudeDefaults: request('new-session.claude-defaults', {
-    in: v.object({ folder: path, model }),
+    in: v.object({ folder: path, model: claudeModel }),
     out: schemaOf<ClaudeDefaults>()(
       v.object({
         model: v.optional(v.string()),

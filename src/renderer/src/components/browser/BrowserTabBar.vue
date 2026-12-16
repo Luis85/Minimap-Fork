@@ -92,7 +92,6 @@ async function close(id: string): Promise<void> {
   overflow: auto hidden;
   background: var(--sidebar);
   border-bottom: 1px solid var(--line);
-  scrollbar-width: thin;
 }
 
 .btab {

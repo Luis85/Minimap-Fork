@@ -8,8 +8,9 @@
  * gelesen mit `readAutopilotConfig`. Reine Funktionen.
  */
 import * as v from 'valibot'
+import { agentProviderIdSchema, type AgentProviderId } from '../agent-provider'
 import { MAX_NAME } from '../contract/values'
-import { efforts, models, type Effort, type Model } from '../new-session'
+import { efforts, sessionModelSchema, type Effort, type SessionModel } from '../new-session'
 import { asObject } from '../util/as-object'
 import { orUndefined } from '../util/lenient'
 import type { WorkflowConfig } from '../workflow/model'
@@ -40,8 +41,10 @@ export interface AutopilotConfig {
   concurrency: number
   /** Die gewählte Vorlage je Einstieg (Q26). */
   templates: AutopilotTemplates
+  /** Ohne Wert der Standardanbieter (`DEFAULT_PROVIDER_ID`). */
+  provider?: AgentProviderId | undefined
   /** Ohne Wert „Standard“ (Q16). */
-  model?: Model | undefined
+  model?: SessionModel | undefined
   effort?: Effort | undefined
   /** Ohne Wert „Automatisch“ (Q15); „Alles erlauben“ nie. */
   permissionMode?: AutopilotPermissionMode | undefined
@@ -86,7 +89,8 @@ const storedConfig = v.object({
   templates: orUndefined(
     v.object({ 'auto-ticket': orUndefined(nameSchema), 'auto-bug-ticket': orUndefined(nameSchema) })
   ),
-  model: orUndefined(v.picklist(models)),
+  provider: orUndefined(agentProviderIdSchema),
+  model: orUndefined(sessionModelSchema),
   effort: orUndefined(v.picklist(efforts)),
   permissionMode: orUndefined(v.picklist(autopilotPermissionModes))
 })
@@ -98,7 +102,7 @@ const storedConfig = v.object({
 export function readAutopilotConfig(stored: unknown): AutopilotConfig {
   const parsed = v.safeParse(storedConfig, asObject(stored))
   if (!parsed.success) return DEFAULT_AUTOPILOT
-  const { trigger, scope, on, concurrency, templates, model, effort, permissionMode } = parsed.output
+  const { trigger, scope, on, concurrency, templates, provider, model, effort, permissionMode } = parsed.output
   const ticket = templates?.['auto-ticket']
   const bug = templates?.['auto-bug-ticket']
   return {
@@ -110,6 +114,7 @@ export function readAutopilotConfig(stored: unknown): AutopilotConfig {
       ...(ticket !== undefined && { 'auto-ticket': ticket }),
       ...(bug !== undefined && { 'auto-bug-ticket': bug })
     },
+    ...(provider && { provider }),
     ...(model && { model }),
     ...(effort && { effort }),
     ...(permissionMode && { permissionMode })
@@ -118,10 +123,11 @@ export function readAutopilotConfig(stored: unknown): AutopilotConfig {
 
 /** Was der Start ohne Klick aus der Konfiguration bekommt (always-on-agents/03). */
 export function startSettingsOf(config: AutopilotConfig): AutopilotStartSettings {
-  const { model, effort, permissionMode, templates, trigger } = config
+  const { provider, model, effort, permissionMode, templates, trigger } = config
   return {
     templates,
     trigger,
+    ...(provider && { provider }),
     ...(model && { model }),
     ...(effort && { effort }),
     ...(permissionMode && { permissionMode })

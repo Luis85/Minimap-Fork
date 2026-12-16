@@ -6,6 +6,7 @@
  * Änderung geht als neuer Entwurf an den Dialog; gespeichert wird erst mit
  * „Übernehmen“ (Q31).
  */
+import { useGeminiModels } from '../../composables/use-gemini-models'
 import { computed, shallowRef } from 'vue'
 import { MAX_CONCURRENCY, type AutopilotScope } from '../../../../shared/autopilot/config'
 import type { AutopilotEntry } from '../../../../shared/autopilot/unattended-start'
@@ -105,7 +106,24 @@ const templateFields = computed(() =>
   })
 )
 
-const setModel = (value: string): void => emit('change', withModel(props.draft, value))
+const gemini = useGeminiModels(() => props.draft.provider === 'gemini')
+const selectedProvider = computed(() => props.draft.provider ?? 'claude')
+const offeredModels = computed(() =>
+  selectedProvider.value === 'gemini'
+    ? [
+        { value: '', label: t.value.autopilot.settings.standard },
+        ...gemini.value.map((value) => ({ value, label: value }))
+      ]
+    : choices.value.models
+)
+function setProvider(value: string) {
+  const { model: _model, permissionMode: _mode, provider: _provider, ...rest } = props.draft
+  emit('change', value === 'gemini' ? { ...rest, provider: 'gemini' } : rest)
+}
+function setModel(value: string) {
+  if (props.draft.provider !== 'gemini') return emit('change', withModel(props.draft, value))
+  set({ model: gemini.value.find((id) => id === value) })
+}
 const setEffort = (value: string): void => emit('change', withEffort(props.draft, value))
 const setMode = (value: string): void => emit('change', withPermissionMode(props.draft, value))
 </script>
@@ -189,11 +207,18 @@ const setMode = (value: string): void => emit('change', withPermissionMode(props
 
   <section class="group" aria-labelledby="autopilot-session">
     <h2 id="autopilot-session">{{ t.autopilot.settings.session }}</h2>
+    <label class="field"
+      ><span class="caption">{{ t.sessionDialogs.newSession.provider }}</span>
+      <select class="provider" :value="selectedProvider" @change="setProvider(valueOf($event))">
+        <option value="claude">{{ t.providerSettings.claudeShort }}</option>
+        <option value="gemini">{{ t.providerSettings.gemini }}</option>
+      </select>
+    </label>
     <div class="triple">
       <label class="field">
         <span class="caption">{{ t.autopilot.settings.model }}</span>
         <select class="model" :value="draft.model ?? ''" @change="setModel(valueOf($event))">
-          <option v-for="option in choices.models" :key="option.value" :value="option.value">{{ option.label }}</option>
+          <option v-for="option in offeredModels" :key="option.value" :value="option.value">{{ option.label }}</option>
         </select>
       </label>
       <label class="field">
@@ -204,7 +229,7 @@ const setMode = (value: string): void => emit('change', withPermissionMode(props
           </option>
         </select>
       </label>
-      <label class="field">
+      <label v-if="draft.provider !== 'gemini'" class="field">
         <span class="caption">{{ t.autopilot.settings.permissionMode }}</span>
         <select class="permission-mode" :value="permissionChoice(draft)" @change="setMode(valueOf($event))">
           <option v-for="option in choices.permissionModes" :key="option.value" :value="option.value">

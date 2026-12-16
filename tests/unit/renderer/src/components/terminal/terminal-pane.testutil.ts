@@ -16,6 +16,9 @@ export const xterm = {
     pasted: string[]
     focus: ReturnType<typeof vi.fn>
     keyHandler?: (event: KeyboardEvent) => boolean
+    element: HTMLElement | undefined
+    /** Die Markierung; leer heißt: nichts markiert. */
+    selection: string
   }[]
 }
 
@@ -68,8 +71,15 @@ vi.mock('@xterm/xterm', () => ({
     paste(text: string): void {
       this.pasted.push(text)
     }
+    selection = ''
     hasSelection(): boolean {
-      return false
+      return this.selection !== ''
+    }
+    getSelection(): string {
+      return this.selection
+    }
+    clearSelection(): void {
+      this.selection = ''
     }
     attachCustomKeyEventHandler(handler: (event: KeyboardEvent) => boolean): void {
       this.keyHandler = handler

@@ -6,6 +6,7 @@ import { native } from '@src/shared/contract/native'
 import { accountId } from '@src/shared/sessions/native-values'
 import type { NativeCapabilities, NativeConnection } from '@src/shared/sessions/native-provider'
 import { useProviderSettingsStore } from '@src/renderer/src/stores/provider-settings'
+import { useStartupStore } from '@src/renderer/src/stores/startup'
 import ProviderConnections from '@src/renderer/src/components/settings/ProviderConnections.vue'
 
 const ready: NativeConnection = { state: 'ready', subscription: true, accountId: parse(accountId, 'test') }
@@ -20,7 +21,7 @@ function setup() {
   const store = useProviderSettingsStore(pinia)
   api.answer(native.connection, () => ready)
   api.answer(native.capabilities, () => ({ value: capabilities }))
-  return { wrapper, api, store, status: () => wrapper.get('[role=status]').text() }
+  return { wrapper, api, store, pinia, status: () => wrapper.get('[role=status]').text() }
 }
 it('zeigt den Stand von Anmeldung, Version und Abmeldung einschließlich einer gesperrten Abmeldung', async () => {
   const { wrapper, api, store, status } = setup()
@@ -122,5 +123,32 @@ it('erklärt abgelehnte Fähigkeiten, fehlende Schutzmaßnahmen und einen IPC-Au
   expect(store.login).toBe(false)
   expect(store.connection).toMatchObject({ state: 'unavailable' })
   expect(status()).toContain('nicht erreichbar')
+  wrapper.unmount()
+})
+it('zeigt den CLI-Status aller registrierten Anbieter als Wort inkl. agy login und Prüfen-Button', async () => {
+  const { wrapper, api, pinia } = setup()
+  const startup = useStartupStore(pinia)
+  startup.providersStatus = {
+    state: 'ok',
+    anyReady: true,
+    providers: [
+      { id: 'claude', state: 'ready', version: '2.1.0' },
+      { id: 'gemini', state: 'signed-out' }
+    ]
+  }
+  await flushPromises()
+  const overview = wrapper.get('.cli-status')
+  expect(overview.text()).toContain('Claude Code')
+  expect(overview.text()).toContain('claude')
+  expect(overview.text()).toContain('bereit')
+  expect(overview.text()).toContain('2.1.0')
+  expect(overview.text()).toContain('Gemini')
+  expect(overview.text()).toContain('agy')
+  expect(overview.text()).toContain('Anmeldung nötig')
+  expect(overview.text()).toContain('agy login')
+
+  await overview.get('button.cli-recheck').trigger('click')
+  await flushPromises()
+  expect(api.app.recheckProviders).toHaveBeenCalled()
   wrapper.unmount()
 })

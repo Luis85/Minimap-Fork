@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
-import { targets } from '../../../../shared/provider-settings'
+import { providerName } from '../../sessions/session-identity'
 import type { ProviderTarget } from '../../../../shared/sessions/provider-offer'
 import AppIcon from '../ui/AppIcon.vue'
 const props = defineProps<{
@@ -24,9 +24,7 @@ const only = computed(() =>
   providers.value.length === 1 && props.selected ? name(props.selected.instanceId) : undefined
 )
 function name(id: string) {
-  if (id === targets.background.instanceId) return words.value.claude
-  if (id === targets.chat.instanceId) return words.value.codex
-  return id
+  return providerName(id, words.value)
 }
 const provider = computed({
   get: () => props.selected?.instanceId ?? '',

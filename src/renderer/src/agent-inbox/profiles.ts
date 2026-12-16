@@ -15,7 +15,7 @@ const fileReason = v.picklist(FILE_REASONS)
 
 export type ProfileDialog = { kind: 'list' } | { kind: 'new' } | { kind: 'edit'; id: string; version: string }
 
-export function modelChoice(value: string | undefined): InboxProfileFields['model'] {
+export function modelChoice(value: string | undefined): (typeof inboxProfileModels)[number] {
   return (
     inboxProfileModels.find((model) => model === value) ??
     models.find((model) => modelAliases[model].model === value) ??
@@ -43,7 +43,7 @@ export function editableProfile(profile?: AgentProfile, repairId?: string): Inbo
     name: profile.name,
     description: profile.description ?? '',
     body: profile.body ?? '',
-    model: modelChoice(profile.model),
+    model: profile.provider === 'gemini' ? (profile.model ?? 'default') : modelChoice(profile.model),
     effort: inboxProfileEfforts.find((e) => e === profile.effort) ?? 'default',
     template: profile.template,
     activation: profile.activation,
