@@ -69,7 +69,9 @@ const languages = computed(() => [
         </option>
       </select>
     </label>
-    <small v-if="!trayAvailable" :id="unavailableId" role="status">{{ t.settingsPage.closeButton.unavailable }}</small>
+    <small v-if="!trayAvailable" :id="unavailableId" class="field-hint" role="status">{{
+      t.settingsPage.closeButton.unavailable
+    }}</small>
     <label class="check"><input v-model="autoSave" type="checkbox" name="auto-save" />{{ t.menu.file.autoSave }}</label>
   </div>
 </template>

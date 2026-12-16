@@ -49,7 +49,7 @@
 }
 
 /* Ein Hinweis zur Auswahl darüber (aria-describedby), dicht an ihr. */
-.settings-page .settings-fields > label + small {
+.settings-page .field-hint {
   margin-top: -6px;
 }
 
