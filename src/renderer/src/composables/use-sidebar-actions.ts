@@ -46,8 +46,8 @@ export function useOpenSession(): (session: Session) => void {
   }
 }
 
-/** Die Bereiche mit Übersichtsseite im Hauptbereich; Dateien und Worktrees haben keine. */
-export type OverviewArea = Exclude<RibbonArea, 'explorer' | 'worktrees'>
+/** Ein Bereich mit Übersicht, dazu der Abschnitt Sessions im Workspace mit dem Raster „Alle Sessions“. */
+export type OverviewArea = Exclude<RibbonArea, 'explorer' | 'worktrees'> | 'sessions'
 
 /** Nach einer Session oder Datei aus der Schublade geht der Fokus in den Arbeitsbereich. */
 const intoWorkspace = { focusWorkspace: true }

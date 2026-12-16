@@ -18,6 +18,7 @@ afterEach(() => {
   mounted = undefined
 })
 
+/** Gemerkt ist das frühere „sessions“: Es gilt als Workspace, seit Sessions dort steht. */
 async function ribbon(values: Partial<SettingValues> = { sidebarTabs: { [folder]: 'sessions' } }) {
   const choose = vi.fn<(area: RibbonArea) => Promise<void>>().mockResolvedValue(undefined)
   const { wrapper, api } = mountWithApp(AppRibbon, {
@@ -36,12 +37,11 @@ const buttons = (wrapper: Wrapper) => wrapper.findAll('button')
 const names = (wrapper: Wrapper) => buttons(wrapper).map((button) => button.attributes('aria-label'))
 
 describe('AppRibbon: Bereiche, Einstellungen und Ein-/Ausklappen (app-rahmen/65)', () => {
-  it('nav „Bereiche“ mit den acht Bereichen in der Reihenfolge der Spec, darunter Einstellungen und Ausklappen', async () => {
+  it('nav „Bereiche“ mit den sieben Bereichen in der Reihenfolge der Spec, darunter Einstellungen und Ausklappen', async () => {
     const { wrapper } = await ribbon()
     expect(wrapper.get('nav').attributes('aria-label')).toBe('Bereiche')
     expect(names(wrapper)).toEqual([
       'Workspace',
-      'Sessions',
       'Feature Backlog',
       'Inbox',
       'Workflows',
@@ -55,21 +55,21 @@ describe('AppRibbon: Bereiche, Einstellungen und Ein-/Ausklappen (app-rahmen/65)
     expect(wrapper.findAll('ul')[1]!.findAll('button')).toHaveLength(2)
   })
 
-  it('der gewählte Bereich trägt aria-current="true"; nur Dateien, Sessions und Feature Backlog haben ein Kürzel', async () => {
+  it('der gewählte Bereich trägt aria-current="true"; nur Dateien und Feature Backlog haben ein Kürzel', async () => {
     const { wrapper } = await ribbon()
     const all = buttons(wrapper)
+    // Das gemerkte „sessions“ wählt den Workspace.
     expect(all.map((button) => button.attributes('aria-current'))).toEqual([
-      undefined,
       'true',
       ...Array<undefined>(8).fill(undefined)
     ])
+    // Strg+Umschalt+S bleibt unter „Gehe zu“, gehört aber zu keinem Knopf mehr.
+    expect(wrapper.find('#ribbon-sessions').exists()).toBe(false)
     const keyed = all.filter((button) => button.attributes('aria-keyshortcuts'))
-    expect(keyed.map((button) => button.attributes('aria-label'))).toEqual(['Sessions', 'Feature Backlog', 'Dateien'])
+    expect(keyed.map((button) => button.attributes('aria-label'))).toEqual(['Feature Backlog', 'Dateien'])
     expect(wrapper.get('#ribbon-explorer').attributes('aria-keyshortcuts')).toBe('Control+Shift+E')
     expect(wrapper.get('#ribbon-explorer').attributes('title')).toMatch(/^Dateien \(.+\+E\)$/)
     expect(wrapper.get('#ribbon-inbox').attributes('title')).toBe('Inbox')
-    // Aus dem E2E-Fall „zeigt die Kürzel in den Tooltips“ (technik/209), früher am Reiter „Work“.
-    expect(wrapper.get('#ribbon-sessions').attributes('title')).toBe('Sessions (Ctrl+Shift+S)')
   })
 
   it('ohne gemerkten Bereich ist Workspace gewählt', async () => {
@@ -96,7 +96,7 @@ describe('AppRibbon: Bereiche, Einstellungen und Ein-/Ausklappen (app-rahmen/65)
     // Neustart mit dem gemerkten Wert.
     const restarted = await ribbon({ ribbonExpanded: true })
     expect(restarted.wrapper.get('nav').classes()).toContain('open')
-    expect(restarted.wrapper.findAll('.label')).toHaveLength(10)
+    expect(restarted.wrapper.findAll('.label')).toHaveLength(9)
   })
 
   it('ein Klick auf einen Bereich geht an die Umgebung; der Fokus bleibt am Knopf', async () => {
@@ -115,11 +115,11 @@ describe('AppRibbon: Tastatur', () => {
     const { wrapper } = await ribbon()
     const all = buttons(wrapper)
     expect(all.filter((button) => button.attributes('tabindex') === '0').map((b) => b.attributes('id'))).toEqual([
-      'ribbon-sessions'
+      'ribbon-workspace'
     ])
     const focused = () => document.activeElement?.id
-    ;(all[1]!.element as HTMLElement).focus()
-    await all[1]!.trigger('keydown', { key: 'ArrowDown' })
+    ;(all[0]!.element as HTMLElement).focus()
+    await all[0]!.trigger('keydown', { key: 'ArrowDown' })
     expect(focused()).toBe('ribbon-features')
     await wrapper.get('#ribbon-features').trigger('keydown', { key: 'End' })
     expect(focused()).toBe('ribbon-toggle')
@@ -135,7 +135,7 @@ describe('AppRibbon: Tastatur', () => {
     // Der Tabstopp wandert mit dem Fokus (rovender Tabindex).
     await flushPromises()
     expect(wrapper.get('#ribbon-workspace').attributes('tabindex')).toBe('0')
-    expect(wrapper.get('#ribbon-sessions').attributes('tabindex')).toBe('-1')
+    expect(wrapper.get('#ribbon-features').attributes('tabindex')).toBe('-1')
   })
 })
 
@@ -146,8 +146,8 @@ describe('AppRibbon: Knopf „Einstellungen“ (Entscheidung 15)', () => {
     await flushPromises()
     expect(useViewStore().page).toBe('settings')
     expect(wrapper.get('#ribbon-settings').attributes('aria-current')).toBe('page')
-    expect(wrapper.get('#ribbon-sessions').attributes('aria-current')).toBe('true')
-    expect(useSidebarStore().areaOf(folder)).toBe('sessions')
+    expect(wrapper.get('#ribbon-workspace').attributes('aria-current')).toBe('true')
+    expect(useSidebarStore().areaOf(folder)).toBe('workspace')
     // Klappt die Seitenleiste weder ein noch aus.
     expect(choose).not.toHaveBeenCalled()
     expect(useSidebarStore().collapsed).toBe(false)
@@ -164,9 +164,11 @@ describe('AppRibbon: der Bereich folgt der Seite (app-rahmen/65)', () => {
     await useViewStore().navigate([{ type: 'park' }, { type: 'page', kind: 'inbox' }])
     await flushPromises()
     expect(useSidebarStore().areaOf(folder)).toBe('inbox')
+    // Das Raster „Alle Sessions“ gehört jetzt zum Workspace.
     await useViewStore().navigate({ type: 'grid' })
     await flushPromises()
-    expect(useSidebarStore().areaOf(folder)).toBe('sessions')
+    expect(useSidebarStore().areaOf(folder)).toBe('workspace')
+    expect(wrapper.get('#ribbon-workspace').attributes('aria-current')).toBe('true')
   })
 
   it('Dateien und Worktrees bleiben stehen', async () => {
@@ -222,6 +224,6 @@ describe('AppRibbon: schmales Fenster (app-rahmen/68)', () => {
     drawer.narrow = true
     drawer.show('ribbon')
     drawer.focusOpener()
-    expect(document.activeElement).toBe(wrapper.get('#ribbon-sessions').element)
+    expect(document.activeElement).toBe(wrapper.get('#ribbon-workspace').element)
   })
 })

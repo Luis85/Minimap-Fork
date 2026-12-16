@@ -29,7 +29,7 @@ nordlicht(({ openProject }) => {
       await test.step('Ticket „Zwei“ nennt die laufende Session, Umgebung Nordlicht öffnen, Bereich „Sessions“', async () => {
         await writeFile(ticket('02-zwei.md'), `---\nsessions: ["${running}"]\n---\n${ticketTwo}`)
         await openProject()
-        await sidebarTab('sessions').click()
+        await sidebarTab('workspace').click()
         await expect(heading()).toBeVisible({ timeout: 20_000 })
       })
 

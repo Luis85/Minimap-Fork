@@ -63,6 +63,22 @@ describe('useGoCommands: führt den Schritt aus planGo aus', () => {
     expect(context.showArea).toHaveBeenCalledWith('explorer', { overview: false, focus: true })
   })
 
+  it('Sessions: der Workspace mit dem Fokus im Abschnitt Sessions', () => {
+    const { context, handlers } = setup({
+      do: 'area',
+      area: 'workspace',
+      overview: false,
+      focus: true,
+      section: 'sessions'
+    })
+    handlers['go-sessions']()
+    expect(context.showArea).toHaveBeenCalledExactlyOnceWith('workspace', {
+      overview: false,
+      focus: true,
+      section: 'sessions'
+    })
+  })
+
   it('öffnet die Session und deckt sie im Baum auf', () => {
     const next = session({ id: 's7' })
     const { context, handlers } = setup({ do: 'openSession', session: next })

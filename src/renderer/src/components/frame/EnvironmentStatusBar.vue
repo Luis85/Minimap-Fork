@@ -13,19 +13,11 @@ import { useInboxDelivery } from '../../stores/inbox-delivery'
 import { useGitBarStore } from '../../stores/git-bar'
 import { useGitBranchStore } from '../../stores/git-branch'
 import { useGitCheckoutStore } from '../../stores/git-checkout'
-import { useViewStore } from '../../stores/view'
-import { useWorkspaceLibraryStore } from '../../stores/workspace-library'
 import AppIcon from '../ui/AppIcon.vue'
 
 defineProps<{ path: string }>()
 
 const t = useMessages()
-const library = useWorkspaceLibraryStore()
-const view = useViewStore()
-const activeName = computed(() => {
-  if (!view.arrangement) return undefined
-  return library.activeName ?? t.value.workspace.current
-})
 const delivery = useInboxDelivery()
 /** Der Git-Branch der Umgebung; den Beobachter teilt sie mit dem Umschalter der Titelzeile. */
 const store = useGitBranchStore()
@@ -52,7 +44,6 @@ onBeforeUnmount(() => {
 <template>
   <footer class="statusbar">
     <AppIcon name="folder" /> <span :title="path">{{ path }}</span>
-    <span class="workspace-context" :title="activeName">{{ activeName }}</span>
     <button
       v-if="gitBranch"
       type="button"
@@ -100,9 +91,7 @@ onBeforeUnmount(() => {
   text-overflow: ellipsis;
 }
 
-.workspace-context {
-  min-width: 0;
-  max-width: 35%;
+.statusbar > .git-toggle {
   margin-inline-start: auto;
 }
 

@@ -84,7 +84,7 @@ describe('EnvironmentView', () => {
     expect(html).not.toContain('class="fullscreen')
     expect(html).toContain('</main> <div class="parking" inert> </div>')
     expect(html).toMatch(
-      /<footer class="statusbar"> <svg[^>]*>.*?<\/svg> <span title="C:\/arbeit\/projekt">C:\/arbeit\/projekt<\/span> <span class="workspace-context"> <\/span> <\/footer> <\/div>$/
+      /<footer class="statusbar"> <svg[^>]*>.*?<\/svg> <span title="C:\/arbeit\/projekt">C:\/arbeit\/projekt<\/span> <\/footer> <\/div>$/
     )
     expect(html).not.toContain('operation-stack')
   })
@@ -150,7 +150,11 @@ describe('EnvironmentView', () => {
     expect(html).toContain(
       '</main> <div class="parking" inert> <div class="pane terminal-surface" data-terminal-session="a">'
     )
-    expect(html).toContain('<span class="workspace-context" title="Aktuelle Anordnung">Aktuelle Anordnung</span>')
+    // Der aktive Workspace steht in der Kopfzeile der Seitenleiste, nicht mehr in der Statusleiste.
+    expect(html).not.toContain('workspace-context')
+    expect(html).toMatch(
+      /<button type="button" class="workspace-trigger" data-workspace-side[^>]*aria-label="Workspace: Aktuelle Anordnung, wechseln"[^>]*> <span class="workspace-current">Aktuelle Anordnung<\/span>/
+    )
     // Ein Feld allein: ✕ (es bleibt leer stehen), kein Teiler, nicht hervorgehoben.
     expect(html).toContain('close-pane')
     expect(html).not.toContain('data-divider')

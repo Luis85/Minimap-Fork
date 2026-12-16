@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, reactive, ref, watch } from 'vue'
-import { DEFAULT_RIBBON_AREA, type RibbonArea } from '../../../shared/ribbon-areas'
+import { DEFAULT_RIBBON_AREA, ribbonAreaOf, type RibbonArea } from '../../../shared/ribbon-areas'
 import { DEFAULT_WIDTH, drawerWidth, MAX_ABS_WIDTH, MIN_WIDTH, maxWidthFor, shownWidth } from '../frame/sidebar-width'
 import { useDomEvent } from '../composables/use-dom-event'
 import { followOnce } from '../composables/use-followers'
@@ -91,9 +91,10 @@ export const useSidebarStore = defineStore('sidebar', () => {
     return []
   })
 
-  /** Der Ribbon-Bereich eines Ordners; ohne gemerkten Workspace (app-rahmen/65). */
+  /** Der Ribbon-Bereich eines Ordners; ohne gemerkten Workspace (app-rahmen/65), ein gemerktes `sessions` auch. */
   function areaOf(folder: string): RibbonArea {
-    return areas.value[folder] ?? DEFAULT_RIBBON_AREA
+    const stored = areas.value[folder]
+    return stored ? ribbonAreaOf(stored) : DEFAULT_RIBBON_AREA
   }
 
   /** Merkt den Bereich eines Ordners sofort, auch über einen Neustart. */

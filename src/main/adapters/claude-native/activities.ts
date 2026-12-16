@@ -1,10 +1,10 @@
 import * as v from 'valibot'
-import { actionId, subject, type tool } from '../../../shared/sessions/native-values'
+import { actionId, subject, type NativeProfile, type tool } from '../../../shared/sessions/native-values'
 import { stripVTControlCharacters } from '../../../shared/terminal/vt-control'
 
 type Tool = v.InferOutput<typeof tool>
 export interface OutputHooks {
-  profile: 'read-only' | 'approval'
+  profile: NativeProfile
   shell?: boolean
   initialized(): void
   control(data: unknown): void
@@ -17,7 +17,7 @@ export interface OutputHooks {
 const initialization = v.object({
   tools: v.array(v.string()),
   apiKeySource: v.optional(v.picklist(['none', 'oauth'])),
-  permissionMode: v.optional(v.picklist(['default', 'dontAsk'])),
+  permissionMode: v.optional(v.picklist(['default', 'dontAsk', 'acceptEdits', 'bypassPermissions'])),
   mcp_servers: v.optional(v.pipe(v.array(v.unknown()), v.empty()))
 })
 const call = v.object({ id: actionId, name: v.string(), input: v.optional(v.unknown()) })
@@ -48,9 +48,20 @@ const textParts = v.array(v.object({ type: v.literal('text'), text: v.string() }
 
 function permitted(name: string, hooks: OutputHooks | undefined) {
   if (!hooks) return false
-  if (name === 'Bash') return hooks.profile === 'approval' && hooks.shell === true
-  if (name === 'Edit' || name === 'Write') return hooks.profile === 'approval'
+  if (name === 'Bash') return hooks.profile === 'bypass' || (hooks.profile === 'approval' && hooks.shell === true)
+  if (name === 'Edit' || name === 'Write') return hooks.profile !== 'read-only'
   return name === 'Read' || name === 'Glob' || name === 'Grep' || name === 'AskUserQuestion'
+}
+
+/**
+ * Ein Profil ohne Einzelfreigabe gilt nur, wenn die CLI genau diesen Modus meldet.
+ * Meldet sie ihn bei einem Profil mit Freigaben, lehnt der Lauf ab statt still ohne Rückfrage zu ändern.
+ */
+function expectedMode(mode: string | undefined, hooks: OutputHooks | undefined) {
+  const profile = hooks?.profile ?? 'read-only'
+  if (profile === 'workspace') return mode === 'acceptEdits'
+  if (profile === 'bypass') return mode === 'bypassPermissions'
+  return mode === undefined || mode === 'default' || mode === 'dontAsk'
 }
 
 /** Exakter Befehl für den Vergleich mit der Freigabe. Datei- und Antwortinhalte bleiben bei der CLI. */
@@ -117,6 +128,7 @@ export function activities(hooks: OutputHooks | undefined) {
   function initialize(data: unknown) {
     const parsed = v.safeParse(initialization, data)
     if (!parsed.success || !parsed.output.tools.every((name) => permitted(name, hooks))) return false
+    if (!expectedMode(parsed.output.permissionMode, hooks)) return false
     for (const name of parsed.output.tools) names.add(name)
     return true
   }

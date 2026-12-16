@@ -56,13 +56,13 @@ const badgeSum = (wrapper: Wrapper) =>
 const titleCount = (title: VueWrapper) => Number.parseInt(title.text(), 10) || 0
 
 describe('AppRibbon: Zahl auf dem Symbol, eingeklappt (app-rahmen/69)', () => {
-  it('nur Sessions und Inbox tragen eine Zahl; sie ist für Vorleser still, der Name des Knopfs trägt das Wort', async () => {
+  it('nur die Sessions (am Workspace) und die Inbox tragen eine Zahl; sie ist für Vorleser still, der Name des Knopfs trägt das Wort', async () => {
     const { wrapper } = await frame()
     expect(wrapper.get('nav').classes()).not.toContain('open')
     expect(wrapper.findAll('.badge').map((element) => element.text())).toEqual(['3', '2'])
-    expect(badge(wrapper, 'sessions').attributes('aria-hidden')).toBe('true')
+    expect(badge(wrapper, 'workspace').attributes('aria-hidden')).toBe('true')
     expect(badge(wrapper, 'inbox').attributes('aria-hidden')).toBe('true')
-    expect(wrapper.get('#ribbon-sessions').attributes('aria-label')).toBe('Sessions, 3 brauchen dich')
+    expect(wrapper.get('#ribbon-workspace').attributes('aria-label')).toBe('Workspace, 3 brauchen dich')
     expect(wrapper.get('#ribbon-inbox').attributes('aria-label')).toBe('Inbox, 2 brauchen dich')
     // Eingeklappt steht kein Wort neben dem Symbol: Es steht in der Titelzeile.
     expect(wrapper.find('.word').exists()).toBe(false)
@@ -77,15 +77,15 @@ describe('AppRibbon: Zahl auf dem Symbol, eingeklappt (app-rahmen/69)', () => {
     expect(RIBBON_WIDTH).toBe(44)
     expect(button).toMatch(/\.badge \{\s*position: absolute;/)
     expect(button).toMatch(/\.ribbon-item \{\s*position: relative;/)
-    expect(badge(wrapper, 'sessions').element.parentElement?.id).toBe('ribbon-sessions')
+    expect(badge(wrapper, 'workspace').element.parentElement?.id).toBe('ribbon-workspace')
   })
 
   it('ab 10 steht „9+“ auf dem Symbol, das Wort nennt die ganze Zahl', async () => {
     const { wrapper } = await frame()
     useSessionsStore().sessions = needing(12)
     await flushPromises()
-    expect(badge(wrapper, 'sessions').text()).toBe('9+')
-    expect(wrapper.get('#ribbon-sessions').attributes('aria-label')).toBe('Sessions, 12 brauchen dich')
+    expect(badge(wrapper, 'workspace').text()).toBe('9+')
+    expect(wrapper.get('#ribbon-workspace').attributes('aria-label')).toBe('Workspace, 12 brauchen dich')
   })
 
   it('im schmalen Fenster bleibt die Zahl, auch wenn das Ribbon gemerkt ausgeklappt ist', async () => {
@@ -115,11 +115,11 @@ describe('AppRibbon: Titelzeile ist die Summe der Zahlen im Ribbon (app-rahmen/6
 })
 
 describe('AppRibbon: Wörter unter dem Namen, ausgeklappt (app-rahmen/69)', () => {
-  it('Sessions und Inbox in Amber, keine Zahl auf dem Symbol, Feature Backlog ohne Amber', async () => {
+  it('Sessions (am Workspace) und Inbox in Amber, keine Zahl auf dem Symbol, Feature Backlog ohne Amber', async () => {
     const { wrapper } = await frame({ ribbonExpanded: true })
     expect(wrapper.get('nav').classes()).toContain('open')
     expect(wrapper.find('.badge').exists()).toBe(false)
-    const sessions = wrapper.get('#ribbon-sessions .word')
+    const sessions = wrapper.get('#ribbon-workspace .word')
     expect(sessions.text()).toBe('3 brauchen dich')
     expect(sessions.classes()).toEqual(expect.arrayContaining(['status-word', 'status-needs-you']))
     expect(wrapper.get('#ribbon-inbox .word').classes()).toContain('status-needs-you')
@@ -131,9 +131,9 @@ describe('AppRibbon: Wörter unter dem Namen, ausgeklappt (app-rahmen/69)', () =
     const { wrapper } = await frame({ ribbonExpanded: true })
     useSessionsStore().sessions = [session({ id: 'a', status: 'running' })]
     await flushPromises()
-    const word = wrapper.get('#ribbon-sessions .word')
+    const word = wrapper.get('#ribbon-workspace .word')
     expect(word.text()).toBe('1 läuft')
     expect(word.classes()).toContain('status-running')
-    expect(wrapper.get('#ribbon-sessions').attributes('aria-label')).toBe('Sessions, 1 läuft')
+    expect(wrapper.get('#ribbon-workspace').attributes('aria-label')).toBe('Workspace, 1 läuft')
   })
 })
