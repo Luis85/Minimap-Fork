@@ -16,7 +16,7 @@ type Identity = Pick<Session, 'kind' | 'status' | 'providerId' | 'accountNumber'
 const menuStatuses: readonly SessionStatus[] = ['needs-you', 'running', 'free', 'ended']
 
 /** Die Gruppen mit einer Wahl, in der Reihenfolge des Menüs. */
-export type IdentityKey = 'provider' | 'kind' | 'account'
+type IdentityKey = 'provider' | 'kind' | 'account'
 type IdentityValue = string | number
 
 interface MenuEntry<V> {
@@ -141,11 +141,11 @@ export const identityFiltered = (selection: Selection): boolean =>
   !!(selection.provider || selection.kind || selection.account)
 
 /** Das Wort eines Status im Filter. */
-export const statusWord = (status: StatusChoice, words: Messages): string =>
+const statusWord = (status: StatusChoice, words: Messages): string =>
   status === 'unknown' ? words.providerSettings.unknown : words.status.session[status]
 
 /** Das Wort eines Eintrags im Menü; `chip` nennt beim Konto ohne Nummer „Konto unbekannt“. */
-export function entryWord(key: IdentityKey, value: IdentityValue, words: Messages, chip = false): string {
+function entryWord(key: IdentityKey, value: IdentityValue, words: Messages, chip = false): string {
   const labels = words.providerSettings
   const filterWords = words.sessionFilters
   if (value === ALL[key]) return filterWords.all
@@ -173,7 +173,7 @@ export function fittedCount(total: number, fits: (shown: number) => boolean): nu
 }
 
 /** Ein Eintrag des Menüs, wie `SessionFilterItem.vue` ihn zeigt. */
-export interface MenuItem {
+interface MenuItem {
   key: string
   role: 'menuitemcheckbox' | 'menuitemradio'
   word: string
@@ -184,7 +184,7 @@ export interface MenuItem {
 }
 
 /** Was ein Klick auf einen Eintrag ändert; die Komponente reicht den Store herein. */
-export interface MenuActions {
+interface MenuActions {
   toggleStatus: (status: SessionStatus) => void
   choose: (key: IdentityKey, value: IdentityValue) => void
   setGrouping: (grouping: SessionTreeGrouping) => void

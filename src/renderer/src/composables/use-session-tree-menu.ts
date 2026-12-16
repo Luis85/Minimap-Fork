@@ -28,7 +28,6 @@ interface TreeMenuDeps {
   archive: (session: Session, title: string) => Promise<void>
   archiveAll: (key: string, sessions: readonly Session[]) => Promise<void>
   archivingFolds: Ref<Set<string>>
-  /** Was der Baum nach außen meldet (seine `emit`s). */
   /** Die Ereignisse des Baums (SessionTree.vue), die das Menü auslöst. */
   emit: TreeMenuEmit
 }
@@ -109,12 +108,28 @@ export function useSessionTreeMenu(deps: TreeMenuDeps) {
     return shellMenuItems(id, () => rowElement(shellKey(id))?.focus())
   }
 
+  /** Worauf sich die Befehle einer Überschrift beziehen: „n beendet“ mit Sessions, Ticket oder Feature. */
+  function headingTarget(node: TreeRow['node']) {
+    const fold = node.kind === 'fold' ? node : undefined
+    return {
+      fold,
+      sessions: fold ? sessionsUnder(fold).filter((session) => session.kind !== 'native') : [],
+      ticket: node.kind === 'ticket' ? node.ticket.path : undefined,
+      feature: node.kind === 'feature' ? board.features.find(({ id }) => id === node.feature) : undefined
+    }
+  }
+
+  /** „Neue Session hier starten“: am Ticket, am Feature oder ohne Verknüpfung. */
+  function newSessionAt(node: TreeRow['node'], target: ReturnType<typeof headingTarget>): void {
+    if (target.ticket) emit('new-ticket-session', target.ticket)
+    else if (target.feature) emit('new-feature-session', target.feature.id)
+    else if (node.kind === 'loose') emit('new-session')
+  }
+
   function headingItems(row: TreeRow): MenuItem[] {
     const { node } = row
-    const fold = node.kind === 'fold' ? node : undefined
-    const sessions = fold ? sessionsUnder(fold).filter((session) => session.kind !== 'native') : []
-    const ticket = node.kind === 'ticket' ? node.ticket.path : undefined
-    const feature = node.kind === 'feature' ? board.features.find(({ id }) => id === node.feature) : undefined
+    const target = headingTarget(node)
+    const { fold, sessions, ticket, feature } = target
     const state: TreeHeadingState = {
       kind: node.kind === 'hosted' || node.kind === 'session' || node.kind === 'shell' ? 'other' : node.kind,
       expanded: row.expanded,
@@ -125,11 +140,7 @@ export function useSessionTreeMenu(deps: TreeMenuDeps) {
     return toMenuItems(menuEntries(treeHeadingCommands, t.value, state, api.host.id), {
       'tree-archive-all': () => fold && void deps.archiveAll(fold.key, sessions),
       'ticket-open': () => ticket && emit('open-ticket', ticket),
-      'tree-new-session': () => {
-        if (ticket) emit('new-ticket-session', ticket)
-        else if (feature) emit('new-feature-session', feature.id)
-        else if (node.kind === 'loose') emit('new-session')
-      },
+      'tree-new-session': () => newSessionAt(node, target),
       'tree-new-terminal': () => deps.newTerminal(node),
       'tree-toggle': () => deps.toggle(row)
     })

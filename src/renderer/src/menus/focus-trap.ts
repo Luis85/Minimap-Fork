@@ -8,12 +8,15 @@ const FOCUSABLE = 'button:not(:disabled), [tabindex="0"]'
  */
 export function trapTab(popup: HTMLElement | null | undefined, event: KeyboardEvent): void {
   const targets = [...(popup?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])]
-  const [firstTarget] = targets
-  const lastTarget = targets.at(-1)
-  if (!firstTarget || !lastTarget) return event.preventDefault()
-  const active = document.activeElement
-  const inside = active instanceof HTMLElement && popup?.contains(active) === true && active !== popup
-  if (inside && active !== (event.shiftKey ? firstTarget : lastTarget)) return
+  const first = targets[0]
+  const last = targets.at(-1)
+  if (!first || !last) return event.preventDefault()
+  const [edge, other] = event.shiftKey ? [first, last] : [last, first]
+  if (inside(popup, document.activeElement) && document.activeElement !== edge) return
   event.preventDefault()
-  ;(event.shiftKey ? lastTarget : firstTarget).focus({ preventScroll: true })
+  other.focus({ preventScroll: true })
 }
+
+/** Liegt der Fokus in einem Ziel des Popups, nicht auf dem Popup selbst? */
+const inside = (popup: HTMLElement | null | undefined, active: Element | null): boolean =>
+  active instanceof HTMLElement && popup?.contains(active) === true && active !== popup
