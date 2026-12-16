@@ -319,6 +319,7 @@ export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de
   answer(clipboard.writeImage, (bytes) => ({ ok: bytes.length > 8 && bytes[0] === 137 && bytes[1] === 80 }))
   answer(clipboard.writeText, same({ ok: true }))
   answer(app.environment, same(view === 'start' ? null : environment))
+  answer(app.trayAvailable, same(true))
   answer(app.language, same(language))
   answer(settings.all, sampleSettings)
   answer(contract.inbox.viewMemory, initialMemory)

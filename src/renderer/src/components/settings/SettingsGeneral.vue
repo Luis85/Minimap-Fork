@@ -3,9 +3,11 @@
  * Gruppe „Allgemein“ der Seite Einstellungen (app-rahmen/75), für alle Ordner: Sprache,
  * Knopf Schließen und Automatisch speichern. Beide folgen auch der Wahl im Menü (Entscheidung 21).
  */
-import { computed } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { CLOSE_BUTTONS, type CloseButton } from '../../../../shared/settings'
 import { LANGUAGES, languageNames, type LanguageSetting } from '../../../../shared/i18n'
+import { api } from '../../app/api'
+import { reportError } from '../../errors/report-error'
 import { useMessages } from '../../composables/use-i18n'
 import { useSettingsStore } from '../../stores/settings'
 
@@ -22,8 +24,16 @@ const autoSave = computed({
   set: (value: boolean) => settings.set('autoSave', value)
 })
 /** „Knopf Schließen“: das Fenster in den Tray verbergen oder beenden (app-rahmen/80). */
+const trayAvailable = ref(true)
+onMounted(() => {
+  api.app
+    .trayAvailable()
+    .then((available) => (trayAvailable.value = available))
+    .catch((error: unknown) => reportError('Tray prüfen', error))
+})
+/** Ohne Tray schließt der Knopf immer wie „Beenden“ (ADR 0025, app-rahmen/81); gespeichert bleibt die Wahl. */
 const closeButton = computed({
-  get: () => settings.values.closeButton,
+  get: () => (trayAvailable.value ? settings.values.closeButton : 'quit'),
   set: (value: CloseButton) => settings.set('closeButton', value)
 })
 /** Die Namen der Sprachen stehen in ihrer eigenen Sprache. */
@@ -44,10 +54,16 @@ const languages = computed(() => [
     <label
       >{{ t.settingsPage.closeButton.label }}
       <select v-model="closeButton" name="close-button">
-        <option v-for="option in CLOSE_BUTTONS" :key="option" :value="option">
+        <option
+          v-for="option in CLOSE_BUTTONS"
+          :key="option"
+          :value="option"
+          :disabled="option === 'tray' && !trayAvailable"
+        >
           {{ t.settingsPage.closeButton[option] }}
         </option>
       </select>
+      <small v-if="!trayAvailable" role="status">{{ t.settingsPage.closeButton.unavailable }}</small>
     </label>
     <label class="check"><input v-model="autoSave" type="checkbox" name="auto-save" />{{ t.menu.file.autoSave }}</label>
   </div>

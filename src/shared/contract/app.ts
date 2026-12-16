@@ -124,6 +124,8 @@ export const app = {
   environment: request('app.environment', { in: none, out: v.nullable(environment), reads: true }),
   /** Öffnet die Startseite oder holt ihr Fenster nach vorn. */
   showStartPage: request('app.show-start-page', { in: none, out: nothing, reads: true }),
+  /** Ob ein Symbol im Statusbereich steht (ADR 0025); ohne gilt „Knopf Schließen: In den Tray“ nicht (app-rahmen/81). */
+  trayAvailable: request('app.tray-available', { in: none, out: v.boolean(), reads: true }),
   /** Die Sprache der App jetzt. Das Fenster kennt sie schon beim Laden; nach „Neu laden“ kann die von dort veraltet sein. */
   language: request('app.language', { in: none, out: language, reads: true }),
   /** Die Sprache wurde im Menü umgestellt. Geht an alle Fenster. */

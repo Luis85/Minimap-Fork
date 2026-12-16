@@ -369,6 +369,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       workspaceLibrary: createWorkspaceLibrary(appData, log),
       log,
       startReport,
+      tray,
       autopilot,
       systemMonitor: createSystemMonitor({ metrics: parts.processMetrics, terminals, registry, scopeOf, log }),
       ...studio

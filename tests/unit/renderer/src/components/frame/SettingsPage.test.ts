@@ -15,11 +15,14 @@ afterEach(() => {
 
 const folder = '/projekte/demo'
 
-async function page(values: Partial<SettingValues> = {}, language: 'de' | 'en' = 'de') {
+async function page(values: Partial<SettingValues> = {}, language: 'de' | 'en' = 'de', tray = true) {
   const result = mountWithApp(SettingsPage, {
     language,
     attach: true,
-    api: { settings: { all: () => Promise.resolve({ ...settingDefaults(), ...values }) } }
+    api: {
+      app: { trayAvailable: () => Promise.resolve(tray) },
+      settings: { all: () => Promise.resolve({ ...settingDefaults(), ...values }) }
+    }
   })
   mounted = result.wrapper
   useEnvironmentStore().environment = { name: 'demo', path: absolutePath(folder) }
@@ -140,6 +143,21 @@ describe('Seite Einstellungen: Knopf Schließen (ADR 0025, app-rahmen/80)', () =
     api.emit('settings.changed', { key: 'closeButton', value: 'tray' })
     await flushPromises()
     expect(select.element.value).toBe('tray')
+  })
+
+  it('ohne Tray: „In den Tray“ nicht wählbar, „Beenden“ gilt sichtbar, der Grund steht als Wort (app-rahmen/81)', async () => {
+    const { wrapper } = await page({}, 'de', false)
+    const select = wrapper.get<HTMLSelectElement>('select[name=close-button]')
+    const options = select.findAll('option')
+    expect(options[0]!.attributes('disabled')).toBeDefined()
+    expect(select.element.value).toBe('quit')
+    expect(wrapper.get('#settings-general').text()).toContain('Nicht verfügbar')
+    expect(wrapper.get('#settings-general').text()).toContain('keinen Statusbereich')
+  })
+
+  it('ohne Tray, Englisch', async () => {
+    const { wrapper } = await page({}, 'en', false)
+    expect(wrapper.get('#settings-general').text()).toContain('Not available')
   })
 
   it('Englisch aus dem Katalog', async () => {

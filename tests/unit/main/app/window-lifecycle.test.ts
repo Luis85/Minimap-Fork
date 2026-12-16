@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { createAppTray } from '@src/main/app/tray-parts'
 import { activateShows, closeBehavior, quitsWhenAllClosed } from '@src/main/app/window-lifecycle'
 
 // Die Verdrahtung an die Hülle prüft `compose.test.ts`.
@@ -28,6 +29,35 @@ describe('Knopf Schließen (ADR 0025, app-rahmen/80)', () => {
     expect(behavior.hidesOnClose()).toBe(false)
     settings.set('closeButton', 'tray')
     expect(behavior.hidesOnClose()).toBe(true)
+  })
+})
+
+describe('Linux ohne Tray (ADR 0025, app-rahmen/81)', () => {
+  const parts = {
+    windows: () => ({
+      bringAppToFront: () => undefined,
+      registry: { focusPage: () => true, environmentPages: () => [] }
+    }),
+    autopilot: () => ({ stateOf: () => ({ on: false, paused: false }) }),
+    quitting: () => ({ isQuitting: () => false, request: () => undefined })
+  }
+
+  it('Ersatz des Ports liefert undefined: Schließen schließt wie mit „beenden“, auch beim letzten Fenster', () => {
+    const tray = createAppTray(() => undefined, parts as never)
+    tray.start()
+    expect(tray.available()).toBe(false)
+    const values: Record<string, unknown> = { closeButton: 'tray', closeHintShown: false }
+    const settings = { get: (key: string) => values[key], set: () => undefined }
+    const { hidesOnClose } = closeBehavior(tray, settings as never)
+    expect(hidesOnClose()).toBe(false)
+    for (const platform of ['win32', 'linux', 'darwin'] as const)
+      expect(quitsWhenAllClosed(platform, hidesOnClose())).toBe(platform !== 'darwin')
+  })
+
+  it('mit Symbol bleibt die Wahl „in den Tray“ wirksam', () => {
+    const tray = createAppTray(() => ({ update: () => undefined, dispose: () => undefined }), parts as never)
+    tray.start()
+    expect(tray.available()).toBe(true)
   })
 })
 

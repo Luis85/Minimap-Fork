@@ -193,6 +193,8 @@ export interface RouteDependencies {
   log: FolderLog
   /** Die Zeile `start` im Protokoll (technik/151). */
   startReport: StartReporter
+  /** Der Tray der App (app-rahmen/81). */
+  tray: { available(): boolean }
   /** Die Wächter des Autopilots je Ordner (always-on-agents/04). */
   autopilot: Autopilot
   /** Die Browser-Tabs des Studios (design-studio/09). */
