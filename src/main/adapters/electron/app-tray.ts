@@ -6,7 +6,7 @@
  */
 import { dialog, Menu, nativeImage, Tray, type MenuItemConstructorOptions } from 'electron'
 import { messages } from '../../../shared/i18n/current'
-import type { AppTray, AppTrayActions, AppTrayState } from '../../ports/app-tray'
+import type { AppTray, AppTrayActions, AppTraySymbol, AppTrayState } from '../../ports/app-tray'
 import type { PlatformId } from '../../ports/host-platform'
 
 /**
@@ -74,8 +74,22 @@ function items(state: AppTrayState, actions: AppTrayActions): MenuItemConstructo
   ]
 }
 
-export function appTray(system: PlatformId): AppTray {
-  return (actions) => {
+/**
+ * `statusArea`: unter Linux die Frage, ob ein StatusNotifierWatcher am
+ * Session-DBus hängt (`adapters/platform/status-notifier.ts`, app-rahmen/81),
+ * gestellt beim Anlegen, also einmal nach dem Start. Ohne ihn wirft `new Tray`
+ * etwa unter GNOME ohne AppIndicator nicht, das Symbol bliebe aber unsichtbar;
+ * ein verborgenes Fenster wäre nicht mehr erreichbar.
+ */
+export function appTray(system: PlatformId): (actions: AppTrayActions) => AppTraySymbol | undefined
+export function appTray(system: PlatformId, statusArea?: () => Promise<boolean>): AppTray
+export function appTray(system: PlatformId, statusArea?: () => Promise<boolean>): AppTray {
+  if (!statusArea) return create(system)
+  return async (actions) => ((await statusArea()) ? create(system)(actions) : undefined)
+}
+
+function create(system: PlatformId) {
+  return (actions: AppTrayActions): AppTraySymbol | undefined => {
     let tray: Tray
     try {
       tray = new Tray(symbol(system))

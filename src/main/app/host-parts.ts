@@ -8,6 +8,7 @@ import { safeStorage } from 'electron'
 import { workflowHttp } from '../adapters/node-https/workflow-http'
 import { electronWorkflowCipher } from '../adapters/electron/workflow-cipher'
 import { appTray } from '../adapters/electron/app-tray'
+import { statusNotifierWatched } from '../adapters/platform/status-notifier'
 import { notifyInbox } from '../adapters/electron/inbox-notice'
 import { inboxHost } from '../adapters/app-data/inbox-host'
 import { imageNetwork } from '../adapters/node-https/image'
@@ -91,7 +92,8 @@ export function hostParts(platform: HostPlatform = systemPlatform): AppParts {
     inboxJournal,
     inboxHost,
     notifyInbox,
-    appTray: appTray(platform.id),
+    // Unter Linux nur mit einem StatusNotifierWatcher am Session-DBus (app-rahmen/81).
+    appTray: appTray(platform.id, platform.id === 'linux' ? () => statusNotifierWatched() : undefined),
     gitFiles: nodeGitFiles,
     gitCli: gitCliOn(platform),
     setupShell: setupShellOn(platform),

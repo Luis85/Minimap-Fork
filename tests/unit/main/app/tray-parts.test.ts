@@ -94,6 +94,42 @@ describe('Tray der App', () => {
     expect(fake.states).toEqual([])
     expect(createAppTray(undefined, { windows: vi.fn(), autopilot: vi.fn(), quitting: vi.fn() }).start()).toBeDefined()
   })
+
+  it('wartet auf ein Symbol, das erst nach der Prüfung des Statusbereichs kommt (app-rahmen/81)', async () => {
+    const fake = fakeAppTray()
+    let arrive: (present: boolean) => void = () => undefined
+    const present = new Promise<boolean>((resolve) => (arrive = resolve))
+    const tray = createAppTray(async (actions) => ((await present) ? fake.port(actions) : undefined), {
+      windows: () => ({
+        bringAppToFront: vi.fn(),
+        registry: { environmentPages: () => [folder(3, 'nordlicht')], focusPage: vi.fn() }
+      }),
+      autopilot: () => ({ stateOf: () => ({ on: false }) }),
+      quitting: () => ({ isQuitting: () => false, request: vi.fn() })
+    })
+    tray.start()
+    // Bis zur Antwort gilt der Tray als fehlend: Schließen schließt wie bisher.
+    expect(tray.available()).toBe(false)
+    arrive(true)
+    await vi.waitFor(() => expect(tray.available()).toBe(true))
+    expect(fake.last()).toEqual({ folders: [{ page: 3, name: 'nordlicht' }], autopilot: 'off' })
+  })
+
+  it('räumt ein Symbol ab, das erst nach dem Abbau kommt', async () => {
+    const fake = fakeAppTray()
+    let arrive: (present: boolean) => void = () => undefined
+    const present = new Promise<boolean>((resolve) => (arrive = resolve))
+    const tray = createAppTray(async (actions) => ((await present) ? fake.port(actions) : undefined), {
+      windows: vi.fn(),
+      autopilot: vi.fn(),
+      quitting: vi.fn()
+    })
+    tray.start().dispose()
+    arrive(true)
+    await vi.waitFor(() => expect(fake.disposed).toBe(1))
+    expect(tray.available()).toBe(false)
+    expect(fake.states).toEqual([])
+  })
 })
 
 describe('autopilotWord', () => {

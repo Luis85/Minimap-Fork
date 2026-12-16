@@ -41,5 +41,12 @@ export interface AppTrayActions {
   quit(): void
 }
 
-/** Legt das Symbol an; `undefined`, wenn das System keinen Statusbereich hat. */
-export type AppTray = (actions: AppTrayActions) => (Disposable & { update(state: AppTrayState): void }) | undefined
+/** Das angelegte Symbol. */
+export type AppTraySymbol = Disposable & { update(state: AppTrayState): void }
+
+/**
+ * Legt das Symbol an; `undefined`, wenn das System keinen Statusbereich hat.
+ * Unter Linux erst nach der Frage an den Session-DBus (app-rahmen/81), daher
+ * auch als Versprechen; bis zur Antwort gilt der Tray als fehlend.
+ */
+export type AppTray = (actions: AppTrayActions) => AppTraySymbol | undefined | Promise<AppTraySymbol | undefined>

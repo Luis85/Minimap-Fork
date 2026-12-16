@@ -7,7 +7,7 @@
  */
 import type { AbsolutePath } from '../../shared/brands'
 import type { AutopilotState } from '../../shared/autopilot/watch'
-import type { AppTray, AppTrayAutopilot, AppTrayInbox } from '../ports/app-tray'
+import type { AppTray, AppTrayAutopilot, AppTrayInbox, AppTraySymbol } from '../ports/app-tray'
 import type { Disposable } from '../ports/disposable'
 import type { Page } from '../ports/page'
 import type { OpenEnvironment, WindowRegistry } from '../ports/window-registry'
@@ -36,7 +36,7 @@ export function autopilotWord(states: readonly (Autopilot | undefined)[]): AppTr
 }
 
 export function createAppTray(port: AppTray | undefined, { windows, autopilot, quitting }: TrayParts) {
-  let symbol: ReturnType<AppTray>
+  let symbol: AppTraySymbol | undefined
   let inbox: TrayInboxEntries | undefined
   const unlessQuitting = (show: () => void) => {
     if (!quitting().isQuitting()) show()
@@ -52,17 +52,29 @@ export function createAppTray(port: AppTray | undefined, { windows, autopilot, q
     })
   }
 
-  /** Erst nach `ready` der Hülle: Vorher legt Electron kein Symbol an. */
+  /**
+   * Erst nach `ready` der Hülle: Vorher legt Electron kein Symbol an. Kommt das
+   * Symbol später (Linux, app-rahmen/81), gilt der Tray bis dahin als fehlend;
+   * kommt es nach dem Abbau, wird es gleich wieder abgeräumt.
+   */
   function start(): Disposable {
-    symbol = port?.({
+    let disposed = false
+    const created = port?.({
       showLast: () => unlessQuitting(() => windows().bringAppToFront()),
       show: (page) => unlessQuitting(() => windows().registry.focusPage(page)),
       emergency: async () => (inbox ? inbox.emergency() : false),
       quit: () => void quitting().request()
     })
-    refresh()
+    const place = (arrived: AppTraySymbol | undefined) => {
+      if (disposed) return arrived?.dispose()
+      symbol = arrived
+      refresh()
+    }
+    if (created instanceof Promise) void created.then(place, () => undefined)
+    else place(created)
     return {
       dispose() {
+        disposed = true
         symbol?.dispose()
         symbol = undefined
       }

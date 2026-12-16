@@ -36,4 +36,5 @@ Entschieden im Grilling vom 15. Dezember 2026 (Q7–Q13, Q17–Q20), zusammen mi
 - `window.on('close')` (`src/main/windows/windows.ts`) fragt nicht mehr nach laufenden Shells, wenn das Fenster nur verborgen wird; die Frage kommt beim Beenden.
 - `window-all-closed` und `quitsWhenAllClosed` gelten nur noch mit der Einstellung „beenden“ oder ohne Tray.
 - Der Port `InboxTray` wird zum Tray der App; die Inbox liefert ihre Einträge zu.
+- Unter Linux gilt der Tray nur als vorhanden, wenn auf dem Session-DBus `org.kde.StatusNotifierWatcher` einen Besitzer hat (app-rahmen/81, `src/main/adapters/platform/status-notifier.ts`, gefragt mit `gdbus`, sonst `dbus-send`, einmal beim Anlegen des Trays). Fehlt das Werkzeug oder ist die Antwort unklar: kein Tray.
 - Ein verborgenes Fenster braucht Speicher und etwas Rechenzeit; gemessen wird, bevor etwas dagegen gebaut wird.

@@ -181,4 +181,15 @@ describe('Tray der App', () => {
     })
     expect(appTray('linux')(actions())).toBeUndefined()
   })
+
+  it('legt unter Linux ohne Besitzer des StatusNotifierWatcher kein Symbol an (app-rahmen/81)', async () => {
+    expect(await appTray('linux', async () => false)(actions())).toBeUndefined()
+    expect(fake.bitmap).not.toHaveBeenCalled()
+  })
+
+  it('legt unter Linux mit Besitzer des StatusNotifierWatcher das Symbol an', async () => {
+    const tray = await appTray('linux', async () => true)(actions())
+    tray?.update(state)
+    expect(fake.setContextMenu).toHaveBeenCalledOnce()
+  })
 })
