@@ -23,12 +23,6 @@ vi.mock('@src/renderer/src/composables/use-terminal-font', () => ({
 }))
 
 vi.mock('@xterm/addon-web-links', () => ({ WebLinksAddon: class {} }))
-vi.mock('@xterm/addon-webgl', () => ({
-  WebglAddon: class {
-    onContextLoss(): void {}
-    dispose(): void {}
-  }
-}))
 
 beforeEach(() => {
   xterm.instances.length = 0

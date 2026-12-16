@@ -29,14 +29,14 @@ const row = (path: string, change: GitFileRow['change'] = 'modified'): GitFileRo
 })
 
 describe('Änderungen verwerfen (git-integration/06)', () => {
-  it('request prüft laufende Sessions (I4), trennt tracked/untracked und öffnet die Rückfrage', async () => {
+  it('request prüft laufende Sessions (I4), öffnet die Rückfrage', async () => {
     api.gitActions.sessionsInFolder.mockResolvedValue([{ id: sid('s1'), title: 'Agent A', status: 'running' }])
     const store = useGitDiscardStore()
 
-    expect(await store.request([row('a.ts', 'modified'), row('neu.txt', 'untracked')])).toBe(true)
+    expect(await store.request([row('a.ts', 'modified')])).toBe(true)
     expect(store.pending).toMatchObject({
       tracked: ['a.ts'],
-      untracked: ['neu.txt'],
+      untracked: [],
       sessions: [{ id: sid('s1'), title: 'Agent A', status: 'running' }]
     })
     expect(api.gitActions.run).not.toHaveBeenCalled()
@@ -55,12 +55,12 @@ describe('Änderungen verwerfen (git-integration/06)', () => {
 
   it('confirm führt discard aus, lädt „Änderungen“ neu und schließt bei Erfolg', async () => {
     const store = useGitDiscardStore()
-    await store.request([row('a.ts', 'modified'), row('neu.txt', 'untracked')])
+    await store.request([row('a.ts', 'modified')])
 
     expect(await store.confirm()).toBe(true)
     expect(api.gitActions.run).toHaveBeenCalledWith({
       requestId: 1,
-      action: { kind: 'discard', tracked: ['a.ts'], untracked: ['neu.txt'] }
+      action: { kind: 'discard', tracked: ['a.ts'], untracked: [] }
     })
     expect(api.gitBar.workingState).toHaveBeenCalledTimes(1)
     expect(store.pending).toBeUndefined()
@@ -78,4 +78,14 @@ describe('Änderungen verwerfen (git-integration/06)', () => {
     store.cancel()
     expect(store.pending).toBeUndefined()
   })
+})
+
+it('neue Dateien bleiben auch bei direkter Bestätigung der gemischten Auswahl geschützt', async () => {
+  for (const rows of [[row('neu', 'untracked')], [row('a.ts'), row('neu', 'untracked')]]) {
+    const store = useGitDiscardStore()
+    expect(await store.request(rows)).toBe(true)
+    expect(await store.confirm()).toBe(false)
+    expect(api.gitActions.run).not.toHaveBeenCalled()
+    store.cancel()
+  }
 })

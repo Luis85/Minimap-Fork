@@ -10,7 +10,7 @@ import type { ClaudePrintOptions, ClaudePrintResult, ShellResult } from '../../p
 import type { HostPlatform } from '../../ports/host-platform'
 import { existsSync } from 'node:fs'
 import type { GitRun } from '../../ports/git-cli'
-import { findInFolders, gitEnvironment, gitRunner, gitTerminalCommand, isFile } from './git-launch'
+import { findInFolders, gitEnvironment, gitRunner, gitTerminalCommand, hasGitOverrides, isFile } from './git-launch'
 import { claudeEnvironment, findClaudeLaunch, searchFoldersOf, type ClaudeLaunch } from './win32-launch'
 import printWorker from './claude-print-process?modulePath'
 import {
@@ -78,6 +78,7 @@ export async function runGitInWorker(
   signal?: AbortSignal
 ): Promise<GitRun> {
   const text = messages().failures.platform
+  if (hasGitOverrides(process.env)) return { reason: 'refused' }
   if (signal?.aborted) return { reason: 'failed' }
   try {
     const run = await startInWorker(

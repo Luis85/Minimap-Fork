@@ -27,7 +27,7 @@ function setup(overrides: Partial<GitActionsRouteParts> = {}) {
   const checkouts = { refreshGitCheckout: vi.fn() }
   const scopes = createWindowScopes(() => undefined)
   const parts: GitActionsRouteParts = {
-    gitCli: fakeGitCli({ status, commit: gitOutput('') }),
+    gitCli: fakeGitCli({ status, stage: gitOutput('') }),
     gitFiles: files,
     pty: ptys.port,
     platform: { gitTerminal: async () => ({ file: '/usr/bin/git', args: [], env: {}, name: 'git' }) },
@@ -53,12 +53,90 @@ function setup(overrides: Partial<GitActionsRouteParts> = {}) {
 }
 
 describe('Route git-actions (git-integration/04)', () => {
+  it('liest beim erneuten Prüfen den Versionsstand und das Repository des Absenders', async () => {
+    const installation = { state: 'ready', file: '/git', version: '2.45.0' } as const
+    const check = vi.fn(async () => installation)
+    const { route, page, elsewhere } = setup({
+      platform: { gitTerminal: async () => undefined, gitSupport: { check, ready: () => true } },
+      gitCli: fakeGitCli({ head: gitOutput('', 1) })
+    })
+    expect(await route.call(gitActions.requirement, { refresh: true }, page)).toEqual({
+      installation,
+      repository: 'no-commits'
+    })
+    expect(check).toHaveBeenCalledWith(true)
+    expect(await route.call(gitActions.requirement, { refresh: false }, elsewhere)).toEqual({
+      installation,
+      repository: 'unchecked'
+    })
+  })
+
+  it('eine fehlende Vorschau überstimmt niemals die verbindliche Belegung', async () => {
+    const gitCli = fakeGitCli({ switchBranch: gitOutput('') })
+    const { route, page } = setup({
+      gitCli,
+      sessions: { environmentSessions: vi.fn().mockRejectedValue(new Error('Vorschau fehlt')) },
+      authorize: async () => 'busy'
+    })
+    expect(await route.call(gitActions.sessionsInFolder, undefined, page)).toBe('preview-unavailable')
+    expect(await route.call(gitActions.run, { requestId: 1, action: { kind: 'switch', branch: 'neu' } }, page)).toEqual(
+      { ok: false, reason: 'busy' }
+    )
+    expect(gitCli.calls).toEqual([])
+  })
   it('führt die Aktion im Hauptordner des Fensters aus und liest danach jedes Fenster des Ordners neu', async () => {
     const { route, page, other, checkouts } = setup()
-    expect(await route.call(gitActions.run, { requestId: 1, action: { kind: 'commit', message: 'm' } }, page)).toEqual({
+    expect(await route.call(gitActions.run, { requestId: 1, action: { kind: 'stage', paths: ['m'] } }, page)).toEqual({
       ok: true
     })
     expect(checkouts.refreshGitCheckout.mock.calls.map(([target]) => target)).toEqual([page, other])
+  })
+
+  it('weist frühere Stash-Aufträge aus zwei Fenstern ohne Git-Aufruf zurück', async () => {
+    const gitCli = fakeGitCli()
+    const { route, page, other } = setup({ gitCli })
+    for (const sender of [page, other]) {
+      for (const kind of ['stash-drop', 'stash-pop', 'stash-apply'] as const) {
+        expect(await route.call(gitActions.run, { requestId: 1, action: { kind, index: 0 } }, sender)).toEqual({
+          ok: false,
+          reason: 'refused'
+        })
+      }
+    }
+    expect(gitCli.calls).toEqual([])
+  })
+
+  it('P1-C: Ein direkter Löschauftrag startet auch für Nebenbranches keinen Push', async () => {
+    const { route, page, ptys } = setup()
+    for (const branch of ['main', 'trunk', 'feature/alt']) {
+      const action = { kind: 'delete-remote-branch', remote: 'origin', branch } as const
+      expect(await route.call(gitActions.run, { requestId: 1, action }, page)).toEqual({ ok: false, reason: 'refused' })
+    }
+    expect(ptys.spawned).toHaveLength(0)
+  })
+
+  it('weist frühere Commit- und Amend-Aufträge ohne geprüfte Vormerkung zurück', async () => {
+    const gitCli = fakeGitCli()
+    const { route, page } = setup({ gitCli })
+    for (const kind of ['commit', 'amend'] as const) {
+      expect(await route.call(gitActions.run, { requestId: 1, action: { kind, message: 'm' } }, page)).toEqual({
+        ok: false,
+        reason: 'refused'
+      })
+    }
+    expect(gitCli.calls).toEqual([])
+  })
+
+  it('auch der alte Force-Push-Auftrag endet ohne Git und ohne Terminal', async () => {
+    const gitCli = fakeGitCli({ status })
+    const { route, page, ptys } = setup({ gitCli })
+    expect(await route.call(gitActions.run, { requestId: 1, action: { kind: 'force-push' } }, page)).toEqual({
+      ok: false,
+      reason: 'refused'
+    })
+    expect(gitCli.calls).toEqual([])
+    expect(gitCli.statusCalls).toEqual([])
+    expect(ptys.spawned).toHaveLength(0)
   })
 
   it('ohne Umgebung: missing', async () => {
@@ -83,6 +161,23 @@ describe('Route git-actions (git-integration/04)', () => {
     await route.call(gitActions.cancel, { requestId: 9 }, page)
     ptys.last().exit({ code: 130 })
     expect(await fetched).toEqual({ ok: false, reason: 'cancelled' })
+  })
+
+  it('P1-A: unbekannte Belegung und fehlende Freigabe werden nicht als leer gewertet', async () => {
+    const gitCli = fakeGitCli({ switchBranch: gitOutput('') })
+    const { route, page, elsewhere } = setup({
+      gitCli,
+      sessions: {
+        environmentSessions: async () => [
+          { id: sid('a'), cwd: '/repo', lastActivity: 0, archived: false, status: 'running' }
+        ]
+      }
+    })
+    for (const sender of [page, elsewhere])
+      expect(await route.call(gitActions.sessionsInFolder, undefined, sender)).toBeNull()
+    const action = { kind: 'switch', branch: 'neu' } as const
+    expect(await route.call(gitActions.run, { requestId: 1, action }, page)).toEqual({ ok: false, reason: 'refused' })
+    expect(gitCli.calls).toEqual([])
   })
 
   it('nennt die Sessions, die im Hauptordner laufen (I4)', async () => {
@@ -175,4 +270,29 @@ describe('Route git-actions (git-integration/04)', () => {
     expect(await nextFetch).toEqual({ ok: false, reason: 'cancelled' })
     expect(await nextSuggest).toEqual({ ok: false, reason: 'cancelled' })
   })
+})
+
+it('P1-E: Nach Neuladen gilt die alte Freigabe nicht mehr, auch bei gleicher Anfrage-ID', async () => {
+  let resume!: () => void
+  const pause = new Promise<void>((resolve) => {
+    resume = resolve
+  })
+  const release = vi.fn()
+  const gitCli = fakeGitCli({ stage: gitOutput('') })
+  const authorize = vi.fn(async () => {
+    await pause
+    return { dispose: release }
+  })
+  const { route, page, scopes } = setup({ gitCli, authorize })
+  const request = { requestId: 5, action: { kind: 'stage' as const, paths: ['a'] } }
+  const first = route.call(gitActions.run, request, page)
+  await vi.waitFor(() => expect(authorize).toHaveBeenCalledOnce())
+  scopes.endScopeOf(page, 'reload')
+  resume()
+  expect(await first).toEqual({ ok: false, reason: 'cancelled' })
+  expect(gitCli.calls).toEqual([])
+  expect(release).toHaveBeenCalledOnce()
+  expect(await route.call(gitActions.run, request, page)).toEqual({ ok: true })
+  expect(authorize).toHaveBeenCalledTimes(2)
+  expect(gitCli.calls).toHaveLength(1)
 })

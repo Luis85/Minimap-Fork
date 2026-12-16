@@ -24,3 +24,7 @@ Mehrere Sessions in einem Ordner sind beim manuellen Start ein Zustand, über de
 - Das Abnahmekriterium von IR-06 „meldet vor der zweiten Wirkung den Konflikt“ erfüllt beim manuellen Start die Anzeige in der Ordnerwahl, keine Rückfrage mehr. Unbeaufsichtigte Starts werden wie bisher zurückgestellt.
 - `coveredByConsent` und die Zustimmung je Start entfallen. `terminalOccupancy` meldet nur noch frei, `blocked` oder `shared`.
 - Ausgeschlossen ist eine dauerhafte Einstellung „nie wieder fragen“. Eine Rückfrage, die man abschalten muss, ist die falsche Voreinstellung.
+
+## Abgrenzung zur Git-Leiste
+
+Die Regel zum Start einer Session gilt unabhängig von der einmaligen Zustimmung vor einem manuellen Git-Eingriff (Git-Integration I4). Die Git-Leiste prüft die konkreten Schreiber erneut unmittelbar vor der Wirkung. Ein Wechsel der Session-Identität entwertet die Zustimmung auch bei unveränderter Anzahl. Die Rückfrage erfolgt über den Systemdialog für Git. Eine neue Session benötigt dafür keinen eigenen Dialog.

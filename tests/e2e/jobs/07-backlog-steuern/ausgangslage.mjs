@@ -174,7 +174,7 @@ const freshRepo = () => [
     addsWorktree: true
   },
   {
-    args: ['--no-optional-locks', 'status', '--porcelain=v2', '--branch', '-z'],
+    args: ['--no-optional-locks', '--no-replace-objects', 'status', '--porcelain=v2', '--branch', '-z'],
     stdout: `# branch.oid ${head}\0# branch.head main\0? .scratch/alpha/issues/02-zwei.md\0`
   },
   { args: ['rev-list', '--count', '*', '--'], cwd: project, stdout: '0\n' }

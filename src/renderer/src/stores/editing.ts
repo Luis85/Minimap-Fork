@@ -53,17 +53,19 @@ export const useEditingStore = defineStore('editing', () => {
   let queue: Promise<unknown> = Promise.resolve()
   let askCount = 0
   /** Weitere Ansichten, die vor dem Schließen gefragt werden, etwa eine Canvas (`terminals.registerLeaveGuard`). */
-  const leaveChecks = new Set<() => Promise<boolean>>()
+  type LeaveCheck = (revoke: () => void, acknowledge: () => void) => Promise<boolean>
+  const leaveChecks = new Set<LeaveCheck>()
 
   /** Fragt `check` vor dem Schließen des Fensters und dem Beenden, vor den Dateien im Editor. */
-  function addLeaveCheck(check: () => Promise<boolean>): () => void {
+  function addLeaveCheck(check: LeaveCheck): () => void {
     leaveChecks.add(check)
     return () => leaveChecks.delete(check)
   }
 
   /** Fenster schließen, App beenden: erst die weiteren Ansichten, dann die Dateien im Editor. */
-  async function confirmWindowLeave(drafts: DraftReference[]): Promise<boolean> {
-    for (const check of leaveChecks) if (!(await check())) return false
+  async function confirmWindowLeave(drafts: DraftReference[], revoke: () => void, requestId: number): Promise<boolean> {
+    for (const check of leaveChecks)
+      if (!(await check(revoke, () => api.app.checkingLeave({ requestId })))) return false
     return confirmLeave('all', drafts)
   }
 
@@ -190,9 +192,18 @@ export const useEditingStore = defineStore('editing', () => {
     // Fenster schließen und App beenden: Der Hauptprozess wartet auf die Antwort.
     api.app.onLeaveRequested((requestId) => {
       const drafts: DraftReference[] = []
-      void confirmWindowLeave(drafts)
+      let revoked = false
+      let approved = false
+      function revoke() {
+        revoked = true
+        if (approved) api.app.answerLeave({ requestId, allowed: false })
+      }
+      void confirmWindowLeave(drafts, revoke, requestId)
         .catch(() => false)
-        .then((allowed) => api.app.answerLeave({ requestId, allowed, ...(allowed && drafts.length ? { drafts } : {}) }))
+        .then((result) => {
+          approved = result && !revoked
+          api.app.answerLeave({ requestId, allowed: approved, ...(approved && drafts.length ? { drafts } : {}) })
+        })
     })
   ])
 

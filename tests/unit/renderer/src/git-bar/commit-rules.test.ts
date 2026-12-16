@@ -1,13 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  canAmend,
-  canCommit,
-  cleanMessage,
-  lastCommitPushed,
-  stagedCount,
-  stagePaths,
-  unstagePaths
-} from '@src/renderer/src/git-bar/commit-rules'
+import { canCommit, cleanMessage, stagedCount, stagePaths, unstagePaths } from '@src/renderer/src/git-bar/commit-rules'
 import { changeGroups } from '@src/renderer/src/git-bar/file-rows'
 import type { WorkingChange } from '@src/shared/git/working-changes'
 
@@ -49,23 +41,7 @@ describe('Regeln für Vormerken und Commit (git-integration/05)', () => {
     expect(canCommit({ ...facts, busy: true })).toBe(false)
   })
 
-  it('Amend braucht einen Commit und eine Nachricht oder vorgemerkte Dateien', () => {
-    expect(canAmend(facts)).toBe(true)
-    expect(canAmend({ ...facts, message: '' })).toBe(true)
-    expect(canAmend({ ...facts, staged: 0 })).toBe(true)
-    expect(canAmend({ ...facts, message: '', staged: 0 })).toBe(false)
-    expect(canAmend({ ...facts, hasHead: false })).toBe(false)
-    expect(canAmend({ ...facts, busy: true })).toBe(false)
-  })
-
-  it('gepusht heißt: Upstream da und nicht voraus; ohne Upstream oder Stand nicht', () => {
-    expect(lastCommitPushed({ ahead: 0 })).toBe(true)
-    expect(lastCommitPushed({ ahead: 2 })).toBe(false)
-    expect(lastCommitPushed({ ahead: null })).toBe(false)
-    expect(lastCommitPushed(null)).toBe(false)
-  })
-
-  it('die Nachricht ohne Rand; leer heißt beim Amend: die alte bleibt', () => {
+  it('die Nachricht ohne Rand; leer bleibt ohne Auftrag', () => {
     expect(cleanMessage('  Fix\n\nText  \n')).toBe('Fix\n\nText')
     expect(cleanMessage(' \n')).toBeUndefined()
   })

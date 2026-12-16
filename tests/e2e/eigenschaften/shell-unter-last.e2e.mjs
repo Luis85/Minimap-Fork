@@ -89,7 +89,7 @@ nordlicht(({ openProject }) => {
         await inPage(() => {
           window.m42.echoRun = window.m42.echo()
         })
-        // Aus dem Puffer gelesen: Zeilen im DOM gibt es nur unter Windows, unter macOS zeichnet WebGL.
+        // Der Terminalpuffer bleibt auch beim Neuzeichnen die Quelle für die Zeilen.
         await waitUntil(async () => /ENDE \d+/.test(await screenOf()), {
           timeout: 120_000,
           interval: 250,

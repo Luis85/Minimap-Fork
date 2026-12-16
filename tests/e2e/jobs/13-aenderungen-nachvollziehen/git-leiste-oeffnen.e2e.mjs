@@ -27,6 +27,10 @@ nordlicht(({ openProject }) => {
       await test.step('Branch und Zustand in der Statusleiste anklicken', async () => {
         await gitToggle().click()
         await expect(gitBar()).toBeVisible()
+        await expect(gitToggle()).toHaveAttribute('aria-controls', 'environment-right-sidebar')
+        const right = byRole('complementary', 'Rechte Seitenleiste')
+        await expect(right.getByRole('separator', { name: 'Breite der rechten Seitenleiste' })).toHaveCount(1)
+        await expect(gitBar().getByRole('separator', { name: /Breite/ })).toHaveCount(0)
         await expect(gitToggle()).toHaveAttribute('aria-expanded', 'true')
       })
 
