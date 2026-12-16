@@ -11,7 +11,7 @@ import { absolutePath } from '@src/shared/brands'
 import { inboxHost } from '@src/main/adapters/app-data/inbox-host'
 import { nodeGitFiles } from '@src/main/adapters/node-files/git-files'
 import { APP_FILES } from '@src/main/ports/app-data'
-import type { InboxTrayActions } from '@src/main/ports/inbox-tray'
+import { fakeAppTray } from '@tests/fakes/app-tray'
 import { compose } from '@src/main/app/compose'
 import { createFakeWebContents } from '@tests/unit/fake-window'
 import { fakeShell, host, parts, processListeners, run, settle, started, useComposeFolder } from './compose-fakes'
@@ -274,24 +274,25 @@ describe('compose', () => {
 
   it('beendet unter Windows ohne Zustimmung auch bei vorhandener Hintergrundfunktion', async () => {
     const { shell, spy, emit } = fakeShell()
-    const tray = vi.fn()
-    const composed = compose({ ...parts('win32'), inboxTray: tray }, shell)
+    const tray = fakeAppTray()
+    const composed = compose({ ...parts('win32'), appTray: tray.port }, shell)
     await settle()
     emit('window-all-closed')
     await vi.waitFor(() => expect(spy.quit).toHaveBeenCalledOnce())
-    expect(tray).not.toHaveBeenCalled()
+    // Der Tray der App steht (app-rahmen/78), aber ohne Einträge der Inbox.
+    expect(tray.created).toBe(1)
+    expect(tray.states.some((state) => state.inbox)).toBe(false)
     composed.dispose()
   })
 
   it('behält eine genehmigte Hintergrundzustellung bis zum ausdrücklichen Beenden', async () => {
     const { shell, spy, emit } = fakeShell()
-    const dispose = vi.fn()
-    const tray = vi.fn((_actions: InboxTrayActions) => ({ update: vi.fn(), dispose }))
+    const tray = fakeAppTray()
     const given = parts('win32')
     const composed = compose(
       {
         ...given,
-        inboxTray: tray,
+        appTray: tray.port,
         gitFiles: nodeGitFiles,
         inboxHost: (file) => ({
           ...inboxHost(file),
@@ -310,18 +311,31 @@ describe('compose', () => {
     )
     await settle()
     const window = host.windowParts.at(-1)?.onEnvironmentOpen?.(absolutePath(run.folder))
-    await vi.waitFor(() => expect(tray).toHaveBeenCalledOnce())
+    await vi.waitFor(() => expect(tray.last()?.inbox).toMatchObject({ roots: 1 }))
     window?.dispose()
     emit('window-all-closed')
     await settle()
     expect(spy.quit).not.toHaveBeenCalled()
-    const actions = tray.mock.calls[0]![0]
-    actions.open()
-    expect(started.order).toContain('fenster.start')
-    actions.quit()
+    // Linksklick und „Beenden“ gehören dem Tray der App (app-rahmen/78), der Notstopp der Inbox.
+    tray.actions?.showLast()
+    expect(started.order).toContain('fenster.nachVorn')
+    tray.actions?.quit()
     await vi.waitFor(() => expect(spy.quit).toHaveBeenCalledOnce())
     composed.dispose()
-    expect(dispose).toHaveBeenCalledOnce()
+    expect(tray.created).toBe(1)
+    expect(tray.disposed).toBe(1)
+  })
+
+  it('stellt den Tray der App ab „bereit“ bis zum Abbau auf, ohne Inbox im Hintergrund (app-rahmen/78)', async () => {
+    const { shell } = fakeShell()
+    const tray = fakeAppTray()
+    const composed = compose({ ...parts('darwin'), appTray: tray.port }, shell)
+    expect(tray.created).toBe(0)
+    await settle()
+    expect(tray.created).toBe(1)
+    expect(tray.last()).toEqual({ folders: [], autopilot: 'off' })
+    composed.dispose()
+    expect(tray.disposed).toBe(1)
   })
 
   it('bleibt auf macOS ohne Fenster offen', async () => {

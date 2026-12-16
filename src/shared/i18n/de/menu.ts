@@ -95,6 +95,17 @@ export const menu = {
     minimize: 'Minimieren',
     zoom: 'Zoomen',
     front: 'Alle nach vorn bringen'
+  },
+  /**
+   * Der Tray der App (ADR 0025, app-rahmen/78): festes Symbol, Tooltip mit dem
+   * Autopilot als Wort (`autopilot.on`, `off`, `paused`), im Menü je offenem
+   * Ordner „Zeigen“, der Autopilot, die Einträge der Inbox und „Beenden“.
+   */
+  tray: {
+    tooltip: (autopilot: string) => `Minimap · Autopilot ${autopilot}`,
+    show: (folder: string) => `${folder} zeigen`,
+    autopilot: (word: string) => `Autopilot ${word}`,
+    quit: 'Minimap beenden'
   }
 }
 

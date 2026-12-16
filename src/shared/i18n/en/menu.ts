@@ -84,5 +84,11 @@ export const menu: MenuMessages = {
     minimize: 'Minimize',
     zoom: 'Zoom',
     front: 'Bring All to Front'
+  },
+  tray: {
+    tooltip: (autopilot) => `Minimap · Autopilot ${autopilot}`,
+    show: (folder) => `Show ${folder}`,
+    autopilot: (word) => `Autopilot ${word}`,
+    quit: 'Quit Minimap'
   }
 }

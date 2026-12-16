@@ -4,8 +4,7 @@ import { join } from 'node:path'
 import { fakeAppData } from '@tests/fakes/app-data'
 import { absolutePath } from '@src/shared/brands'
 import type { InboxSnapshot } from '@src/shared/agent-inbox/model'
-import type { InboxTrayActions } from '@src/main/ports/inbox-tray'
-import { createInboxBackground } from '@src/main/agent-inbox/background'
+import { createInboxBackground, type InboxTraySlot } from '@src/main/agent-inbox/background'
 import { createInboxDelivery } from '@src/main/agent-inbox/delivery-service'
 import { fixtureRuntime, message, noReply, snapshot } from './delivery-fixture'
 
@@ -42,17 +41,16 @@ function setup() {
       log: { error: vi.fn() }
     })
   const delivery = create()
-  const dispose = vi.fn()
-  const update = vi.fn()
-  const tray = vi.fn((_actions: InboxTrayActions) => ({ dispose, update }))
-  const parts = { delivery, data, tray, open: vi.fn(), quit: vi.fn() }
+  // Der Platz der Inbox im Tray der App (app-rahmen/78): Einträge zuliefern statt eines eigenen Symbols.
+  const tray = { available: vi.fn(() => true), inbox: vi.fn<InboxTraySlot['inbox']>() }
+  const shown = () => tray.inbox.mock.calls.at(-1)?.[0]
+  const parts = { delivery, data, tray }
   const background = createInboxBackground(parts)
   return {
     background,
     values,
     parts,
-    dispose,
-    update,
+    shown,
     startTurn,
     unwatch,
     create,
@@ -71,31 +69,27 @@ describe('Ausführung ohne Umgebungsfenster', () => {
     send()
     await parts.delivery.shutdown()
     expect(startTurn).not.toHaveBeenCalled()
-    expect(parts.tray).not.toHaveBeenCalled()
+    expect(parts.tray.inbox).not.toHaveBeenCalledWith(expect.objectContaining({ roots: 1 }))
     expect(unwatch).toHaveBeenCalledOnce()
   })
 
   it('behält eine Beobachtung je bestätigtem Stamm, stoppt global und bleibt beim Wiederöffnen pausiert', async () => {
-    const { background, parts, create, send, startTurn, dispose, unwatch, update } = setup()
+    const { background, parts, create, send, startTurn, unwatch, shown } = setup()
     const window = parts.delivery.subscribe(root, vi.fn())
     expect(background.apply(root, id, true)).toBe('on')
     expect(background.apply(root, id)).toBe('on')
     window.dispose()
     expect(unwatch).not.toHaveBeenCalled()
-    expect(parts.tray).toHaveBeenCalledOnce()
+    expect(shown()).toMatchObject({ roots: 1, running: 0 })
     await parts.delivery.read(root)
     send()
     await vi.waitFor(() => expect(startTurn).toHaveBeenCalledOnce())
-    const actions = parts.tray.mock.calls[0]![0]
-    actions.open()
-    expect(parts.open).toHaveBeenCalledOnce()
-    expect(await actions.emergency()).toBe(true)
+    // „Öffnen“ und „Beenden“ gehören jetzt dem Tray der App (app-rahmen/78), der Notstopp bleibt bei der Inbox.
+    expect(await shown()?.emergency()).toBe(true)
     expect((await parts.delivery.read(root)).settings.paused).toBe(true)
-    expect(update).toHaveBeenCalledWith({ roots: 1, paused: 1, running: 0 })
-    actions.quit()
-    expect(parts.quit).toHaveBeenCalledOnce()
+    expect(shown()).toMatchObject({ roots: 1, paused: 1, running: 0 })
     background.dispose()
-    expect(dispose).toHaveBeenCalledOnce()
+    expect(shown()).toBeUndefined()
     await parts.delivery.shutdown()
     const delivery = create()
     const restart = createInboxBackground({ ...parts, delivery })
@@ -105,20 +99,21 @@ describe('Ausführung ohne Umgebungsfenster', () => {
     send()
     expect(restart.apply(root, id, false)).toBe('off')
     expect(restart.active()).toBe(false)
-    expect(dispose).toHaveBeenCalledTimes(2)
+    expect(shown()).toBeUndefined()
     await delivery.shutdown()
     expect(startTurn).toHaveBeenCalledOnce()
   })
 
   it('beginnt ohne verfügbaren Systemstatus oder bei fehlgeschlagenem Speichern keine Ausführung', async () => {
-    const { parts, dispose, unwatch } = setup()
-    const unavailable = createInboxBackground({ ...parts, tray: () => undefined })
+    const { parts, unwatch, shown } = setup()
+    const unavailable = createInboxBackground({ ...parts, tray: { ...parts.tray, available: () => false } })
     expect(unavailable.apply(root, id, true)).toBe('unavailable')
+    expect(parts.tray.inbox).not.toHaveBeenCalled()
     parts.data.setKey = vi.fn()
     const refused = createInboxBackground(parts)
     expect(refused.apply(root, id, true)).toBe('unavailable')
     expect(refused.active()).toBe(false)
-    expect(dispose).toHaveBeenCalledOnce()
+    expect(shown()).toBeUndefined()
     expect(unwatch).not.toHaveBeenCalled()
     await parts.delivery.shutdown()
   })

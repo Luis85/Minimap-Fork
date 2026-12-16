@@ -7,7 +7,7 @@
 import { safeStorage } from 'electron'
 import { workflowHttp } from '../adapters/node-https/workflow-http'
 import { electronWorkflowCipher } from '../adapters/electron/workflow-cipher'
-import { inboxTray } from '../adapters/electron/inbox-tray'
+import { appTray } from '../adapters/electron/app-tray'
 import { notifyInbox } from '../adapters/electron/inbox-notice'
 import { inboxHost } from '../adapters/app-data/inbox-host'
 import { imageNetwork } from '../adapters/node-https/image'
@@ -82,7 +82,7 @@ export function hostParts(platform: HostPlatform = systemPlatform): AppParts {
     inboxJournal,
     inboxHost,
     notifyInbox,
-    inboxTray,
+    appTray: appTray(platform.id),
     gitFiles: nodeGitFiles,
     gitCli: gitCliOn(platform),
     setupShell: setupShellOn(platform),

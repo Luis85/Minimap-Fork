@@ -147,14 +147,15 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     worktreeRootsOf: (environmentPath) => worktrees.rootsOf(environmentPath)
   })
   const inboxParts = { files, watcher, log, gitFiles, appFiles, agentProvider, providers, terminals, gitCli }
-  const { routes, onEnvironmentOpen } = composeInbox(
+  const { routes, onEnvironmentOpen, tray } = composeInbox(
     parts,
     { ...inboxParts, platform: platform.id, data: appData, policy, wake: (id) => studioTool.wake(id) },
     {
       own,
       sessions: () => sessions,
       windows: () => windows,
-      quitting: () => quitting
+      quitting: () => quitting,
+      autopilot: () => autopilot
     }
   )
   const { inboxBackground, inboxDelivery } = routes
@@ -280,7 +281,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
         scopeOf,
         log,
         terminalAllowed: policy.automation,
-        nativeFolders
+        nativeFolders,
+        changed: tray.refresh
       },
       { board, sessions, nativeSessions, worktrees: { ...worktrees, prepare: preparation.prepare } },
       parts.exposeUnattendedStart
@@ -460,6 +462,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
           log
         })
       )
+      // Der eine Tray der App (ADR 0025), solange sie läuft.
+      own(tray.start())
       windows.showStartWindow()
       startReport.window(registry.startPage()?.id)
       // Nach dem ersten Fenster: Es lädt seine Projekte, während die Anbieter antworten.
