@@ -19,7 +19,7 @@ Der Pfeil neben dem Namen öffnet die Actor-Auswahl. Ein Haken zeigt, wer das n�
 3. Wähle „Einmal erlauben“ und dann im aufgeklappten Simulationsbereich „Antwort empfangen“. „Im Studio prüfen“ führt zum beispielhaften Schritt. Nur dort lässt sich der Inhalt übernehmen oder verwerfen.
 4. Wiederhole die Probe. Veröffentliche diesmal A3, bevor Sams Antwort zu A2 eintrifft. Der ältere Vorschlag lässt sich nicht auf A3 anwenden. Mit „Bestätigung unterbrechen“ und „Ergebnis abgleichen“ simulierst du eine fehlende Quittung ohne erneuten Versand.
 5. Öffne „Zweiten Scan einordnen“ und dann „Unterhaltung öffnen“. Eine Chatnachricht lässt die fachliche Frage offen. Wähle „Scan im Studio klären“ und kehre über „Agents und Inbox“ zurück. Die offene Frage verschwindet aus „Braucht dich“.
-6. Öffne „Ungelesen“, antworte auf die Nachricht zu Ticket 61 oder erstelle eine neue Nachricht. Ohne Betreff wird die erste Textzeile zum Titel. „Als ungelesen markieren“ hält den Filter und setzt den Fokus auf die Unterhaltung. Enter sendet, Umschalt+Enter fügt eine Zeile ein. Archiviere eine erledigte Unterhaltung und stelle sie aus dem Archiv wieder her.
+6. Öffne „Ungelesen“, antworte auf die Nachricht zu Ticket 61 oder erstelle eine neue Nachricht. Ohne Betreff wird die erste Textzeile zum Titel. „Als ungelesen markieren“ hält den Filter und setzt den Fokus auf die Unterhaltung. Enter sendet, Umschalt+Enter fügt eine Zeile ein. Archiviere eine erledigte Unterhaltung. Im Archiv bleibt der Composer sichtbar. „Wiederherstellen und senden“ holt das Gespräch mit der Antwort zurück in die Inbox.
 7. Klappe links „Verwaltung“ auf und öffne die KI-Profile oder „Akteure & Teams“. Beide gehören zum gemeinsamen Bereich. Aus der Ideation führt der Link im Actor-Menü zu den KI-Profilen. Mit dem Studio-Symbol kehrst du zurück.
 
 Aufträge, Nachrichten und Antwortentwürfe dieser Probe sind erfunden und nur in diesem Tab bis zum Neuladen vorhanden. Die vollständigen Zustell- und Einstellungswege sind separat in [Inbox V2](../../../agent-inbox/prototype/agent-inbox-v2/README.md) dokumentiert. Die fachlichen Ausschnitte im Studio sind eigene Beispielansichten. Sie verändern weder bestehende Boards noch Projektdateien oder Interviews. Es gibt keinen echten Versand, keine fortlaufende Ausführung und keinen Zugriff auf fremde Projektordner.
@@ -51,14 +51,14 @@ Der Tab merkt sich den zuletzt gewählten Agent für den nächsten Auftrag. Beim
 
 ### Auftragsdetails
 
-1. Öffne [Testereignisse prüfen](clickdummy.html#job=scan) über die Karte unter „Läuft“. Rechts zeigt der markierte Schritt, welche Scan-IDs Robin vergleicht. Auf schmalen Fenstern wechselt „Details“ zur Übersicht.
+1. Öffne [Testereignisse prüfen](clickdummy.html#job=scan) über die Karte auf dem Board oder per Klick in der Liste „Läuft“. Der Zurück-Button führt zum jeweiligen Einstieg. Rechts zeigt der markierte Schritt, welche Scan-IDs Robin vergleicht. Auf schmalen Fenstern wechselt „Details“ zur Übersicht.
 2. Tippe „Wie erklärst du die Abweichung?“ und öffne „Vergleich der Scan-IDs“. Mit „Im Chat zitieren“ erscheint der Zwischenstand als Bezug über dem unveränderten Entwurf. Sende die Frage.
 3. Wähle „Nächsten Schritt simulieren“ und öffne den Bestandsabgleich. Nach „Abschluss simulieren“ steht der Prüfbericht neben den Zwischenständen bereit. Über „Aufträge“ kehrst du zur Karte zurück.
 4. Bei „Gegenprobe mit Sam“ prüfst du Kontext und Rechte vor dem Agentenwechsel. Eine Nachricht ersetzt keine Freigabe. Die fachliche Prüfung bleibt im Studio.
 
 ### KI-Profile und Agent-Editor
 
-Unter „Braucht dich“ öffnet ein Klick auf den Namen den Direktchat. Der kleine Stern heftet das Profil oberhalb der übrigen Direktchats an. Mehrere Favoriten sind möglich. Der Stern in der Actor-Auswahl der Ideation setzt weiterhin den Interview-Standard.
+Im Abschnitt „Direktchat“ öffnet ein Klick auf den Namen das Gespräch. Der kleine Stern verschiebt das Profil an den Anfang derselben Liste. Mehrere Favoriten sind möglich. Der Stern in der Actor-Auswahl der Ideation setzt weiterhin den Interview-Standard.
 
 1. Öffne [KI-Profile](clickdummy.html#actors). Wähle Alex oder erstelle einen Agenten. Vergleiche die Sprachproben unter „Persönlichkeit“.
 2. Wähle [Fähigkeiten](clickdummy.html#actors&tab=1). Ändere einen Skill und ein Werkzeug getrennt. Aktiviere bei Bedarf „Experten konsultieren“.

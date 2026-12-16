@@ -15,7 +15,7 @@
 - [ ] Bei unveränderter Testszene lässt sich eine andere Aktion allein durch Verschieben zweier Ziele auslösen. Erledigung und Erfolgskriterium bleiben dem richtigen Ziel zugeordnet.
 - [ ] Äste lassen sich verschieben. Neue Bedingungen und Aktionen sind editierbar. Der Test zeigt pro Schritt die geprüfte Bedingung, die Entscheidung und beim Ergebnis das maßgebliche Ziel.
 - [ ] Automatisch gelernte und eigene Erinnerungen lassen sich einsehen, bearbeiten und entfernen. Ein zweites Projekt und ein Profil aus Vorlage übernehmen keine dieser Einträge.
-- [ ] Mehrere Direktchat-Favoriten bleiben unabhängig vom Interview-Standard auch bei eingeklappter Liste erreichbar.
+- [ ] Favoriten stehen einmal am Anfang der Direktchat-Liste, zählen zum Gesamtbestand und werden mit ihr eingeklappt. Der Interview-Standard bleibt unabhängig.
 - [ ] Vor der App-Umsetzung sind das Verhalten bei konkurrierenden Profiländerungen, die genauen Lerngrenzen und die Freigabe einer neuen Profilversion entschieden.
 - [ ] Neue Äste stehen vor „Immer“. Verschieben dahinter warnt und bietet eine Korrektur an. Die gewählte Reihenfolge bleibt bis zur Korrektur bestehen.
 - [ ] Aktion, Ziel und Erfolgskriterium stehen über den aufklappbaren Alternativen. Ausschlussgründe und ungeprüfte Aktionen lassen sich unterscheiden.

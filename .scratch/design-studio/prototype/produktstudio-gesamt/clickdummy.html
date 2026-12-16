@@ -2902,7 +2902,6 @@ h2 {
  #profileRows{min-height:0;max-height:none;overflow-y:auto}
 }
 #studioSide .agentGroup .deskPerson{padding-block:4px}
-#studioSide #favoriteRows{max-height:24dvh;overflow-y:auto;scrollbar-width:thin;flex:none;margin-top:3px}
 #studioSide .profileEntry{display:flex;align-items:center;margin:0 8px;gap:2px;border-radius:var(--radius-m)}
 #studioSide .profileEntry .deskPerson{flex:1;min-width:0;margin:0;background:transparent}
 #studioSide .profileEntry:has(.deskPerson[aria-current]){background:var(--selected)}
@@ -3334,6 +3333,14 @@ h2 {
 /* Nachrichten verwenden dieselben Composer-Tokens wie das Interview. */
 #agentDesk .deskJob span:not(.avatar){min-width:0}
 #agentDesk .rowPreview{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#agentDesk .deskGrid:has(.messageReading){min-height:0}
+#agentDesk .deskDetails:has(.messageReading){min-height:0;overflow:hidden;padding-bottom:14px}
+#agentDesk .deskDetails:has(.messageReading) .deskBack{align-self:flex-start;flex:none}
+#agentDesk .messageReading{min-height:0;flex:1;overflow:auto;scrollbar-width:thin;padding-right:4px}
+#agentDesk .messageReading+#deskCompose{flex:none}
+#agentDesk .messageReading+#deskCompose .messageInput{margin:10px 0 0}
+@container(min-width:681px){#agentDesk .deskDetails:has(.messageReading){display:flex;flex-direction:column}}
+@container(max-width:680px){#agentDesk .deskGrid.reading .deskDetails:has(.messageReading){display:flex;flex-direction:column}}
 #agentDesk .messagesLog p{white-space:pre-wrap;overflow-wrap:anywhere;margin:16px 0}
 #agentDesk .messagesLog p small{display:block;margin-bottom:4px}
 #agentDesk .sentText{background:var(--surface);padding:10px 14px;border-radius:var(--radius-m);margin-left:10%}
@@ -3838,7 +3845,9 @@ function orderRail(t){
 function jobPage(t,form){
   const j=orderRow(t)
   const actor=workspace.data.actors[t.person]
-  return `<header class="deskHead jobTitle"><button class="button quiet" data-desk="jobBoard" aria-label="Zurück zu Aufträgen">${glyph('left')}<span class="backLabel">Aufträge</span></button>
+  const origin=desk.orderReturn?.id===j.id?desk.orderReturn.filter:null
+  const label=origin?deskNames[origin]:'Aufträge'
+  return `<header class="deskHead jobTitle"><button class="button quiet" data-desk="${origin?'jobList':'jobBoard'}" aria-label="Zurück zu ${label}">${glyph('left')}<span class="backLabel">${label}</span></button>
     <h1 title="${j.title}">${j.title}</h1><small class="backLabel">Simulation</small>
     <button class="button quiet jobSwitch" data-desk="inspect" aria-expanded="false">Details</button></header>
     <div class="jobWorkspace">
@@ -3998,20 +4007,21 @@ document.addEventListener('click',e=>{
   else $global('[data-group="profiles"] summary')?.focus()
   if(!stored)$global('#footContext').textContent='Favoriten nur in diesem Tab'
 })
-function profileRows(pinned=false){
+function profileRows(){
   const actors=workspace.data.actors
   const q=profileView.query.trim().toLocaleLowerCase('de')
   const indices=actors.map((_,i)=>i)
-  const order=actors.length>5&&!q&&!pinned?[...new Set([...profileView.recent,...indices])]:indices
+  const pinned=indices.filter(i=>favorites.has(profileKey(i)))
+  const recent=actors.length>5&&!q?profileView.recent:[]
+  const order=[...new Set([...pinned,...recent,...indices])]
   const rows=order.map(i=>{
     const actor=actors[i]
-    if(favorites.has(profileKey(i))!==pinned)return ''
-    if(!pinned&&![actor.name,actor.role].join(' ').toLocaleLowerCase('de').includes(q))return ''
+    if(![actor.name,actor.role].join(' ').toLocaleLowerCase('de').includes(q))return ''
     const selected=shell.active==='profile'&&profileView.person===i
     const label=clean(actor.name+' · '+actor.role+' · Direktchat öffnen')
     return `<div class="profileEntry"><button type="button" class="navRow deskPerson" data-desk="person-${i}" ${selected?'aria-current="page"':''} title="${label}" aria-label="${label}">${workspace.face(i)}<span class="truncate">${clean(actor.name)}</span></button>${starButton(i)}</div>`
   }).join('')
-  return rows||(pinned?'':'<p class="sideEmpty">'+(q?'Keine weiteren Treffer':'Alle Profile angeheftet')+'</p>')
+  return rows||'<p class="sideEmpty">Keine Treffer</p>'
 }
 function sideDisclosure(id,label,body,count=''){
   return `<details class="agentGroup" data-group="${id}" ${profileView.folded.has(id)?'':'open'}>
@@ -4019,7 +4029,6 @@ function sideDisclosure(id,label,body,count=''){
 }
 function renderAgentSide() {
   const who = workspace.data.actors
-  const pinned=who.filter((_,i)=>favorites.has(profileKey(i))).length
   const side=$global('#studioSide')
   const top=side.scrollTop
   const pick = (id,icon)=>linkRow('desk:'+id,icon,deskNames[id],shell.active==='agents'&&desk.filter===id,deskRows(id).length)
@@ -4027,8 +4036,7 @@ function renderAgentSide() {
   side.innerHTML =
     '<div class="sidebar-heading"><h2><button class="heading-link" data-side="desk:all">Agents und Inbox</button></h2></div>'+
     pick('all','cards') + pick('needs','inbox')+
-    (pinned?'<div id="favoriteRows" role="group" aria-label="Favoriten">'+profileRows(true)+'</div>':'')+
-    sideDisclosure('profiles','Direktchat',search+'<div id="profileRows">'+profileRows()+'</div>',who.length-pinned)+
+    sideDisclosure('profiles','Direktchat',search+'<div id="profileRows">'+profileRows()+'</div>',who.length)+
     sideDisclosure('jobs','Aufträge',pick('jobs','workflow')+pick('running','arrow')+pick('finished','check'))+
     sideDisclosure('inbox','Inbox',pick('inbox','chat')+pick('unread','inbox')+pick('archive','folder'))+
     sideDisclosure('manage','Verwaltung',linkRow('actors','agents','KI-Profile',shell.active==='actors')+linkRow('team','cards','Akteure & Teams',shell.active==='team'))
@@ -4062,7 +4070,7 @@ function renderAgentSide() {
     if(event.isComposing)return
     if(event.key==='Enter'||event.key==='ArrowDown'){
       event.preventDefault()
-      const first=rows.querySelector('.deskPerson')||[...side.querySelectorAll('#favoriteRows .deskPerson')].find(el=>el.title.toLowerCase().includes(input.value.toLowerCase()))
+      const first=rows.querySelector('.deskPerson')
       if(event.key==='Enter')first?.click()
       else first?.focus()
     }
@@ -4723,40 +4731,47 @@ function chatForm(t) {
     <label>Betreff (optional)<input name="subject" maxlength="110" placeholder="Erste Zeile der Nachricht" value="${clean(t.subject)}"></label>`:''}
     <div class="messageInput"><textarea name="body" aria-label="${pending?'Nachricht zum Scan':'Nachricht'}" rows="3" maxlength="4000" required placeholder="${placeholder}">${clean(t.draft)}</textarea>
     <div class="deskActions">${fresh?deskButton('cancelCompose','Abbrechen','quiet'):''}
-    <button class="button" type="submit" ${!t.draft.trim()?'disabled':''}>${glyph('arrow')} ${pending?'Nachricht senden':'Senden'}</button></div></div></form>`
+    <button class="button" type="submit" ${!t.draft.trim()?'disabled':''}>${glyph('arrow')} ${t.archived?'Wiederherstellen und senden':pending?'Nachricht senden':'Senden'}</button></div></div></form>`
 }
 function messageDetails(j,header) {
   const t=threadFor(j.id)
   const pending=t.id==='question'&&desk.question==='question'
-  return header+`<h2>${j.title}</h2><small>${clean(t.source)}</small>
+  return '<div class="messageReading">'+header+`<h2>${j.title}</h2><small>${clean(t.source)}</small>
     ${conversationLog(t)}
     <div class="deskActions">
-    ${t.stage?deskButton('jobChat-'+t.id,'Zum Auftragschat','primary'):''}
+    ${t.stage?deskButton('jobChat-'+t.id,'Zum Auftragschat','primary')+deskButton('jobBoard','Zum Board','quiet'):''}
+    ${!j.message&&t.id==='question'?deskButton('thread','Unterhaltung öffnen','quiet'):''}
     ${t.id==='question'?deskButton('askOrigin',pending?'Scan im Studio klären':'Im Studio ansehen',pending?'primary':'quiet'):''}
     ${t.archived ? deskButton('unarchive','Wiederherstellen') :
       deskButton('markUnread','Als ungelesen markieren','quiet')+(!pending&&!t.needs?deskButton('archive','Archivieren','quiet'):'')}
-    </div>${t.archived||t.stage?'':chatForm(t)}`
+    </div></div>${chatForm(t)}`
 }
 function submitDeskMessage(event) {
   event.preventDefault()
   const form=event.target
   if(form.hasAttribute('data-direct'))return sendDirect()
   let t=currentComposer(form)
-  if(!t||t.archived||!t.draft.trim())return
+  if(!t||!t.draft.trim())return
+  t.archived=false
   if(!t.id) {
     const subject=t.subject?.trim() || Array.from(t.draft.trim().split(/\r?\n/,1)[0].trim()).slice(0,110).join('')
     t={...t,id:'msg'+desk.threads.length,subject,source:'Direktnachricht',text:'',replies:[],archived:false,direct:false}
     desk.compose={person:0,subject:'',draft:''}
   }
-  t.replies.push(t.draft)
+  const index=t.replies.push(t.draft)-1
+  if(t.stage){
+    t.responses??=[]
+    t.responses[index]=clarifyJob(t,{text:t.draft.trim()})
+  }else t.needs=false
   t.draft=''
-  t.needs=false
   t.unread=false
   rememberConversation(t)
   desk.selected=t.id
   desk.detail=true
   desk.filter='inbox'
   openDesk()
+  const reader=$global('#agentDesk .messageReading')
+  if(reader)reader.scrollTop=reader.scrollHeight
   $global('#deskCompose textarea')?.focus()
 }
 $global('#agentDesk').addEventListener('submit',submitDeskMessage)
@@ -4825,12 +4840,8 @@ function deskDetails(j) {
   const p = workspace.data.actors[j.person]
   const header = `<div class="deskTitle"><div class="personLine">${workspace.face(j.person)}<div><b>${clean(p.name)}</b><small>${clean(p.role)}</small></div></div>${runLabel(j)}</div>`
   if (j.message) return messageDetails(j,header)
-  if (j.order) return header+'<h2>'+j.title+'</h2>'+conversationLog(threadFor(j.id))+'<div class="deskActions">'+deskButton('jobChat-'+j.id,'Zum Auftragschat','primary')+deskButton('jobBoard','Zum Board','quiet')+'</div>'
+  if (j.order||j.id==='question')return messageDetails(j,header)
   if (j.id==='expert') return header+expertDetails()
-  if (j.id==='question') return header+`<h2>Zweiten Scan einordnen</h2><small>${j.source}</small>
-    <p>Wurde ein zweiter Artikel gescannt oder kam die Meldung doppelt an?</p>
-    ${desk.answer ? '<p>'+clean(desk.answer)+'</p>' : ''}
-    <div class="deskActions">${deskButton('askOrigin',desk.answer?'Im Studio ansehen':'Scan im Studio klären',desk.answer?'quiet':'primary')}${deskButton('thread','Unterhaltung öffnen','quiet')}</div>`
   return header+`<h2>Testereignisse prüfen</h2><small>${j.source}</small>
     <p>${desk.scan==='progress'?clean(p.name)+' vergleicht die Scan-IDs im Testplan.':desk.scan==='done'?'Prüfbericht verfügbar.':'Prüfung gestoppt.'}</p>
     <div class="deskActions">${deskButton('plan','Zum Testplan')}${desk.scan==='progress'?deskButton('stopScan','Prüfung stoppen'):''}</div>`
@@ -4932,6 +4943,16 @@ function actInDesk(op) {
   if(op==='inspect')return toggleOrder(!$global('.jobWorkspace').classList.contains('inspect'))
   if(op.startsWith('file-'))return previewResult(Number(op.slice(5)))
   const viewed=shell.active==='profile'?orderId(currentThread()):null
+  if(op==='jobList'){
+    const {id,filter}=desk.orderReturn
+    desk.orderReturn=null
+    desk.filter=filter
+    desk.selected=id
+    desk.detail=false
+    jump('agents')
+    focusDeskRow()
+    return
+  }
   if(op==='jobBoard'){
     const id=viewed||desk.selected
     pickSide('desk:jobs')
@@ -4944,8 +4965,14 @@ function actInDesk(op) {
     t.archived=false
     return openProfile(t.person,t.id)
   }
-  if(op.startsWith('jobDetail-'))return openOrder(op.slice(10))
-  if (op.startsWith('person-')) return openProfile(Number(op.split('-')[1]))
+  if(op.startsWith('jobDetail-')){
+    if(shell.active==='agents')desk.orderReturn=null
+    return openOrder(op.slice(10))
+  }
+  if (op.startsWith('person-')){
+    desk.orderReturn=null
+    return openProfile(Number(op.split('-')[1]))
+  }
   if (op==='newDirect') return openProfile(profileView.person)
   if (op.startsWith('resume-')) return openProfile(profileView.person,op.slice(7))
   if (op==='overview') return pickSide('desk:all')
@@ -4966,6 +4993,10 @@ function actInDesk(op) {
   if(['archive','cancelCompose','markUnread','all'].includes(op)) desk.detail=false
   if (op.startsWith('select-')) {
     desk.selected=op.slice(7)
+    if(deskRows(desk.filter).some(j=>j.id===desk.selected&&j.group==='running')){
+      desk.orderReturn={id:desk.selected,filter:desk.filter}
+      return openOrder(desk.selected)
+    }
     const thread=threadFor(desk.selected)
     if(thread)thread.unread=false
     if(desk.filter==='unread')desk.filter='inbox'
@@ -5314,6 +5345,7 @@ function pickSide(cmd) {
   const [op, id, key] = cmd.split(':')
   const l = workspace.data.lab
   if (op === 'desk') {
+    desk.orderReturn=null
     desk.filter=id
     desk.detail=false
     desk.selected=id==='all'?'expert':''
