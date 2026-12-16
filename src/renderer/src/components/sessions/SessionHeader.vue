@@ -16,7 +16,7 @@ import {
 import type { PaneId } from '../../../../shared/pane'
 import { endingStatus, originTitle, statusClass, statusHint } from '../../sessions/status'
 import { useNoticesStore } from '../../stores/notices'
-import { providerLabel } from '../../sessions/session-identity'
+import { providerOf } from '../../sessions/session-identity'
 import { stopOption, useTerminalsStore } from '../../stores/terminals'
 import { useSessionsStore } from '../../stores/sessions'
 import { useViewStore } from '../../stores/view'
@@ -31,6 +31,7 @@ import PaneCloseButton from '../frame/PaneCloseButton.vue'
 import ResumeButton from './ResumeButton.vue'
 import SplitSessionButton from './SplitSessionButton.vue'
 import SessionWorktree from './SessionWorktree.vue'
+import ProviderBadge from './ProviderBadge.vue'
 import type { SessionId } from '../../../../shared/brands'
 
 /**
@@ -142,7 +143,7 @@ const active = computed(() => mainView.isSplit && props.pane !== undefined && ma
           <span class="status-word" :class="{ empty: !statusText, busy: !!ending }" :title="statusTitle"
             ><span v-if="ending" class="spinner small" aria-hidden="true"></span>{{ statusText }}</span
           >
-          <span v-if="session" class="fact">{{ providerLabel(session, t.providerSettings) }}</span>
+          <ProviderBadge v-if="session" :provider-id="providerOf(session)" class="provider-fact" />
           <SessionWorktree v-if="worktree" class="fact" :worktree="worktree" :path="worktreePath" />
           <span v-if="session?.model" class="fact model" :title="t.environment.sessionHeader.model">{{
             session.model
@@ -382,6 +383,7 @@ const active = computed(() => mainView.isSplit && props.pane !== undefined && ma
     overflow: hidden;
   }
   .facts .fact:not(.session-worktree),
+  .facts .provider-fact,
   .facts .session-worktree.stateless,
   .facts .session-worktree :deep(.worktree),
   /* Mit dem Namen geht auch sein Chip, sonst bliebe ein leerer Rahmen stehen. */

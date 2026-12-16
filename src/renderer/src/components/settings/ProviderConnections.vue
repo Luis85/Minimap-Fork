@@ -4,13 +4,12 @@ import type { NativeConnection } from '../../../../shared/sessions/native-provid
 import { api } from '../../app/api'
 import { computed, onBeforeUnmount, shallowRef, ref } from 'vue'
 import { useProviderSettingsStore } from '../../stores/provider-settings'
-import { useStartupStore } from '../../stores/startup'
 import { useMessages } from '../../composables/use-i18n'
+import ProviderCliStatus from './ProviderCliStatus.vue'
 import ProviderExecutable from './ProviderExecutable.vue'
 import { recovery, failureHint } from '../../sessions/provider-diagnostics'
 
 const store = useProviderSettingsStore()
-const startup = useStartupStore()
 const t = useMessages()
 const words = computed(() => t.value.providerSettings)
 const native = computed(() => t.value.sessionDialogs.newSession.native)
@@ -52,20 +51,7 @@ onBeforeUnmount(() => {
 })
 </script>
 <template>
-  <details>
-    <summary>
-      {{ words.background }} ·
-      {{ startup.checking ? words.waiting : startup.problem ? words.missing : words.installed }}
-    </summary>
-    <div class="stack">
-      <code v-if="startup.problem">{{ startup.problem.fix.command || words.claudeInstall }}</code>
-      <div>
-        <button class="button" type="button" :disabled="startup.checking" @click="startup.recheck()">
-          {{ words.check }}
-        </button>
-      </div>
-    </div>
-  </details>
+  <ProviderCliStatus />
   <ProviderExecutable v-if="store.supportsDirect" />
   <details open>
     <summary>{{ words.chat }}</summary>

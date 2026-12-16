@@ -5,6 +5,7 @@ import type { ClaudePrintOptions, ClaudeProcess } from '../../ports/claude-cli'
 import { parsedJson } from '../../../shared/workflow/repo-config'
 import { ClaudeTurnOutput } from './turn-output'
 import { REPORT_RESULT_TOOL } from '../../../shared/studio/studio-tool'
+import { DECISION_JSON, formatTurnPrompt, streamTurnEvents } from '../turn-stream'
 import type { ClaudeTurnSettings } from './turn-settings'
 
 type Print = NonNullable<ClaudeProcess['printClaude']>
@@ -14,7 +15,6 @@ const authSchema = v.object({
   apiProvider: v.optional(v.string())
 })
 const scopeArgs = ['--setting-sources', '']
-const maxPrompt = 64 * 1024
 
 export async function claudePrintAuth(print: Print, options: ClaudePrintOptions) {
   let text = ''
@@ -32,27 +32,6 @@ export async function claudePrintAuth(print: Print, options: ClaudePrintOptions)
     ? 'signed-in'
     : 'signed-out'
 }
-
-const decisionJson = JSON.stringify({
-  type: 'object',
-  properties: {
-    kind: { enum: ['reply', 'no_reply', 'delegate', 'request_human'] },
-    body: { type: 'string', maxLength: 60000 },
-    targets: {
-      type: 'array',
-      minItems: 2,
-      maxItems: 99,
-      items: { type: 'string', pattern: '^agent:[a-z0-9]+(?:-[a-z0-9]+)*$' }
-    },
-    target: { type: 'string', pattern: '^agent:[a-z0-9]+(?:-[a-z0-9]+)*$' }
-  },
-  required: ['kind'],
-  additionalProperties: false
-})
-const providerContext = [
-  'Return a structured decision: reply, no_reply, delegate, or request_human.',
-  'reply and request_human require a body. delegate requires a body and a target from the allowed recipients.'
-].join(' ')
 
 /**
  * Nie die MCP-Server des Nutzers (`--strict-mcp-config`); erlaubt sind nur das
@@ -103,7 +82,7 @@ function turnArgs(input: TurnInput, permissions: object, command?: string): stri
     '--settings',
     JSON.stringify({ disableAllHooks: true, permissions: rules }),
     '--json-schema',
-    decisionJson,
+    DECISION_JSON,
     session.kind === 'new' ? '--session-id' : '--resume',
     session.id
   ]
@@ -119,36 +98,11 @@ async function* stream(
   args: string[],
   options: ClaudePrintOptions
 ): AsyncGenerator<TurnEvent> {
-  const events: TurnEvent[] = []
-  const stop = new AbortController()
-  let wake: (() => void) | undefined
-  const output = new ClaudeTurnOutput(input.session, (event) => {
-    events.push(event)
-    wake?.()
+  yield* streamTurnEvents(options.signal, async (signal, emit) => {
+    const output = new ClaudeTurnOutput(input.session, emit)
+    const result = await print(args, { ...options, signal }, (text) => output.read(text))
+    return output.end(result)
   })
-  const finished = print(args, { ...options, signal: AbortSignal.any([options.signal, stop.signal]) }, (text) =>
-    output.read(text)
-  )
-    .then((result) => output.end(result))
-    .catch((): TurnEvent => ({ kind: 'failure', reason: 'unclear' }))
-    .then((terminal) => {
-      events.push(terminal)
-      wake?.()
-    })
-  try {
-    for (;;) {
-      const event = events.shift()
-      if (!event) {
-        await new Promise<void>((ready) => (wake = ready))
-        continue
-      }
-      yield event
-      if (event.kind === 'result' || event.kind === 'failure') break
-    }
-  } finally {
-    stop.abort()
-    await finished
-  }
 }
 
 export function claudeTurns(print: Print, policy: ClaudeTurnSettings): AgentTurns {
@@ -185,9 +139,7 @@ export function claudeTurns(print: Print, policy: ClaudeTurnSettings): AgentTurn
         yield { kind: 'failure', reason: 'permission-required' }
         return
       }
-      const stdin = Buffer.from(providerContext + '\n\n' + input.prompt, 'utf8')
-        .subarray(0, maxPrompt)
-        .toString('utf8')
+      const stdin = formatTurnPrompt(input.prompt)
       yield { kind: 'started' }
       yield* stream(print, input, turnArgs(input, permissions, command), {
         cwd,

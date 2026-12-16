@@ -12,6 +12,7 @@
  */
 import { defineStore } from 'pinia'
 import { shallowRef, watch } from 'vue'
+import type { AgentProviderId } from '../../../shared/agent-provider'
 import { followValue } from '../../../shared/contract/follow-value'
 import { sessionInWorktree } from '../../../shared/git/worktree-preselect'
 import type { Ticket, WorkflowEpic, WorkflowSnapshot } from '../../../shared/workflow/model'
@@ -24,7 +25,7 @@ import { errorText } from '../errors/readable-error'
 import { reportError } from '../errors/report-error'
 import type { TemplateChoice, TicketStart } from '../workflow/template-picker'
 import { phaseAction, phaseExplain } from '../workflow/ticket-words'
-import { templatePreset, type SessionLink } from '../sessions/dialog-preset'
+import { applyProviderOverrides, templatePreset, type SessionLink } from '../sessions/dialog-preset'
 import { useNewSessionStore } from './new-session'
 import { useNoticesStore } from './notices'
 import { useTerminalsStore } from './terminals'
@@ -212,7 +213,7 @@ export const useWorkflowBoardStore = defineStore('workflow', () => {
     const phase = boardSessions.phaseOf(found)
     newSessions.openDialog({
       name: sessionName(found),
-      ...templatePreset(template.agent),
+      ...templatePreset(template),
       prompt,
       feature: found.feature,
       ticket: {
@@ -227,9 +228,15 @@ export const useWorkflowBoardStore = defineStore('workflow', () => {
   }
 
   /** Startet gleich eine Session mit den gemerkten Optionen des Formulars, im Ordner der Umgebung, ohne Dialog. */
-  async function startFromForm(name: string, prompt: string, link?: SessionLink): Promise<void> {
+  async function startFromForm(
+    name: string,
+    prompt: string,
+    link?: SessionLink,
+    providerId?: AgentProviderId
+  ): Promise<void> {
     const { choices } = await api.newSession.form()
-    await newSessions.startNewSession({ ...choices, folder: '', name, prompt }, link)
+    const merged = applyProviderOverrides(choices, { providerId })
+    await newSessions.startNewSession({ ...merged, folder: '', name, prompt }, link)
   }
 
   /**
@@ -259,7 +266,7 @@ export const useWorkflowBoardStore = defineStore('workflow', () => {
       await useWorktreesStore().startAt(
         ticketStartSubject(found),
         state.worktreeDefault,
-        { name: sessionName(found), prompt },
+        { name: sessionName(found), prompt, providerId: template.provider, model: template.model },
         { path, stage }
       )
     } catch (error) {
@@ -275,11 +282,11 @@ export const useWorkflowBoardStore = defineStore('workflow', () => {
    * Verknüpfung: Der Auftrag nennt das Ticket ohnehin.
    */
   async function startSetupSession(
-    start: { prompt: string; name: string; ticket?: string | undefined },
+    start: { prompt: string; name: string; ticket?: string | undefined; providerId?: AgentProviderId | undefined },
     wait = 5000
   ): Promise<void> {
     const linked = start.ticket !== undefined && (await ticketRead(start.ticket, wait))
-    await startFromForm(start.name, start.prompt, linked ? { path: start.ticket! } : undefined)
+    await startFromForm(start.name, start.prompt, linked ? { path: start.ticket! } : undefined, start.providerId)
   }
 
   /** Wartet, bis das Board das Ticket kennt. `false` nach `wait` ms. */
@@ -337,8 +344,9 @@ export const useWorkflowBoardStore = defineStore('workflow', () => {
       })
       // „Mit Optionen…“: derselbe Prompt und dieselbe Verknüpfung, Ordner und Modell im Dialog.
       if (feature.choice?.withOptions || template.agent)
-        return newSessions.openDialog({ name: feature.title, prompt, link: ticket, ...templatePreset(template.agent) })
-      await newSessions.startNewSession({ ...choices, folder: '', name: feature.title, prompt }, ticket)
+        return newSessions.openDialog({ name: feature.title, prompt, link: ticket, ...templatePreset(template) })
+      const merged = applyProviderOverrides(choices, { providerId: template.provider, model: template.model })
+      await newSessions.startNewSession({ ...merged, folder: '', name: feature.title, prompt }, ticket)
     } catch (error) {
       reportError('Session zum Feature starten', error)
       notices.showNotice(m().workflow.newFeature.sessionFailed(errorText(error)))
@@ -365,13 +373,13 @@ export const useWorkflowBoardStore = defineStore('workflow', () => {
           prompt,
           link,
           feature: owner.id,
-          ...templatePreset(template.agent)
+          ...templatePreset(template)
         })
       // Den Worktree legt der Schalter neben „▶ Neue Session“ fest (worktree-management/05).
       await useWorktreesStore().startAt(
         { feature: owner.id },
         state.worktreeDefault,
-        { name: owner.title, prompt },
+        { name: owner.title, prompt, providerId: template.provider, model: template.model },
         link
       )
     } catch (error) {
@@ -394,9 +402,10 @@ export const useWorkflowBoardStore = defineStore('workflow', () => {
     try {
       const prompt = workflowTemplates.promptOf(choice ?? { template }, { kind: 'epic', epic })
       if (choice?.withOptions || template.agent)
-        return newSessions.openDialog({ name: epic.title, prompt, ...templatePreset(template.agent) })
+        return newSessions.openDialog({ name: epic.title, prompt, ...templatePreset(template) })
       const { choices } = await api.newSession.form()
-      await newSessions.startNewSession({ ...choices, folder: '', name: epic.title, prompt })
+      const merged = applyProviderOverrides(choices, { providerId: template.provider, model: template.model })
+      await newSessions.startNewSession({ ...merged, folder: '', name: epic.title, prompt })
     } catch (error) {
       reportError('Session im Epic starten', error)
       notices.showNotice(m().workflow.board.sessionFailed(errorText(error)))

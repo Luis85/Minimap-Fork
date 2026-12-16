@@ -35,6 +35,9 @@ function memoryAppData(): AppData & { stored: Map<AppFile, unknown> } {
 
 const id = 'pr-01m9k00000000000aa'
 const clickdummy = '.scratch/kunden/prototype/liste/clickdummy.html'
+// Die Route liest den Ordner mit echten Dateizugriffen neu. Unter Last in der Windows-CI brauchte das mehr als die
+// Vorgabe von `vi.waitFor` (1 s, technik/229); die Frist bleibt unter der des Tests.
+const settled = { timeout: 4_000, interval: 20 }
 
 describe('Route des Studios', () => {
   let directory: string
@@ -83,7 +86,7 @@ describe('Route des Studios', () => {
   it('legt einen Clickdummy als Prototyp an, ein zweiter Klick mit derselben ID bekommt exists', async () => {
     const route = setUp()
     await route.call(studio.show, undefined, page)
-    await vi.waitFor(() => expect(snapshots().at(-1)?.unset).toHaveLength(1))
+    await vi.waitFor(() => expect(snapshots().at(-1)?.unset).toHaveLength(1), settled)
     const input = { id, name: 'liste', source: { kind: 'file' as const, path: clickdummy } }
     expect(await route.call(studio.create, input, page)).toEqual({ ok: true })
     expect(await route.call(studio.create, input, page)).toEqual({ reason: 'exists' })
@@ -200,15 +203,18 @@ describe('Route des Studios', () => {
         await route.call(studio.assign, { id: prototype, session: sid('s-1') }, page)
       }
     }
+    const sourceIs = (prototype: string, path: string) =>
+      vi.waitFor(() => expect(sourceOf(prototype)?.source).toEqual({ kind: 'file', path }), settled)
     /** Wartet, bis der Stand diese Clickdummies als nicht eingerichtet zeigt: Er ist nach dem Schreiben gelesen. */
-    const unsetAre = (paths: string[]) => vi.waitFor(() => expect(last()?.unset.map(({ path }) => path)).toEqual(paths))
+    const unsetAre = (paths: string[]) =>
+      vi.waitFor(() => expect(last()?.unset.map(({ path }) => path)).toEqual(paths), settled)
 
     it('übernimmt den Clickdummy, den die Session des Prototyps schreibt; einer, der schon lag, bleibt nicht eingerichtet', async () => {
       const route = setUp()
       await started(route, [id])
       expect(last()).toMatchObject({ prototypes: [{ id, source: null }], unset: [{ path: clickdummy }] })
       await write(env, written)
-      await vi.waitFor(() => expect(sourceOf(id)?.source).toEqual({ kind: 'file', path: written }))
+      await sourceIs(id, written)
       expect(last()?.unset.map(({ path }) => path)).toEqual([clickdummy])
     })
 
@@ -220,7 +226,7 @@ describe('Route des Studios', () => {
       const route = setUp()
       await started(route, [id])
       await write(worktree, written)
-      await vi.waitFor(() => expect(sourceOf(id)?.source).toEqual({ kind: 'file', path: written }))
+      await sourceIs(id, written)
       expect(last()?.unset.map(({ path }) => path)).toEqual([clickdummy])
       expect(await readdir(worktree)).toEqual(['.scratch'])
       expect(await route.call(studio.resolveSource, { id }, page)).toMatchObject({ root: worktree, where: 'session' })
@@ -238,7 +244,7 @@ describe('Route des Studios', () => {
       sessions = [{ id: sid('s-1'), cwd: worktree, worktree, lastActivity: 0, archived: false } as Session]
       // Die Oberfläche sieht den Worktree in der Liste der Sessions und lässt neu lesen.
       await route.call(studio.show, undefined, page)
-      await vi.waitFor(() => expect(sourceOf(id)?.source).toEqual({ kind: 'file', path: written }))
+      await sourceIs(id, written)
     })
 
     it('übernimmt nichts, wenn nicht eindeutig ist, wem der neue Clickdummy gehört', async () => {

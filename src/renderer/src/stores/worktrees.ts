@@ -8,12 +8,13 @@ import type { RemoveWorktreeReason } from '../../../shared/git/worktree-remove'
 import { promptForWorktree } from '../../../shared/git/worktree-agent'
 import { preselectWorktree, sessionInWorktree } from '../../../shared/git/worktree-preselect'
 import { worktreeName, type WorktreeSupport, type WorktreeView } from '../../../shared/git/worktrees'
+import type { AgentProviderId } from '../../../shared/agent-provider'
 import type { SessionId } from '../../../shared/brands'
-import type { WorktreeRequest } from '../../../shared/new-session'
+import type { SessionModel, WorktreeRequest } from '../../../shared/new-session'
 import { sessionLookup } from '../../../shared/workflow/board'
 import { followOnce } from '../composables/use-followers'
 import { currentLanguage, m } from '../composables/use-i18n'
-import type { LaunchRequest, SessionLink } from '../sessions/dialog-preset'
+import { applyProviderOverrides, type LaunchRequest, type SessionLink } from '../sessions/dialog-preset'
 import { mergeRequest } from '../sessions/worktree-merge'
 import { reportError } from '../errors/report-error'
 import { pathPlatformFor } from '../../../shared/path-containment'
@@ -429,18 +430,28 @@ export const useWorktreesStore = defineStore('worktrees', () => {
   async function startAt(
     subject: StartSubject,
     preferNew: boolean,
-    session: { name: string; prompt: string },
+    session: {
+      name: string
+      prompt: string
+      providerId?: AgentProviderId | undefined
+      model?: SessionModel | undefined
+    },
     ticket?: SessionLink
   ): Promise<void> {
+    const { providerId, model, ...text } = session
     const choice = choiceFor(subject, preferNew)
     if (choice === NEW_WORKTREE) {
-      const rest = async () => ({ ...(await api.newSession.choices()), folder: '', ...session })
+      const rest = async () => ({
+        ...applyProviderOverrides(await api.newSession.choices(), { providerId, model }),
+        folder: '',
+        ...text
+      })
       return startInNew(subject, rest, ticket)
     }
     const extra = await requestFor(choice, subject)
     if (!extra) return
-    const choices = await api.newSession.choices()
-    await start({ ...choices, folder: '', ...session, ...extra }, ticket, subject)
+    const choices = applyProviderOverrides(await api.newSession.choices(), { providerId, model })
+    await start({ ...choices, folder: '', ...text, ...extra }, ticket, subject)
   }
 
   /**

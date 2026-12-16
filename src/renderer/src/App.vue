@@ -3,6 +3,7 @@ import { computed, defineAsyncComponent, onMounted, shallowRef } from 'vue'
 import type { QuitChoice, QuitQuestion } from '../../shared/contract/app'
 import BackgroundStatus from './components/sessions/BackgroundStatus.vue'
 import LoadingNotice from './components/ui/LoadingNotice.vue'
+import EnvironmentLoading from './components/frame/EnvironmentLoading.vue'
 import StartPage from './components/start/StartPage.vue'
 import TitleBar from './components/frame/TitleBar.vue'
 import { liveText } from './composables/use-announcer'
@@ -23,7 +24,11 @@ import { questionMarkOpens } from './util/typing-target'
 
 // Die Umgebung lädt nach (technik/180): Sie bringt xterm.js mit, rund 1 MB. Die Startseite bleibt im Einstieg,
 // ein eigener Teil kostete beim Start rund 70 ms (technik/180, Nachmessung, Paket 6.18).
-const EnvironmentView = defineAsyncComponent(() => import('./components/frame/EnvironmentView.vue'))
+const EnvironmentView = defineAsyncComponent({
+  loader: () => import('./components/frame/EnvironmentView.vue'),
+  loadingComponent: EnvironmentLoading,
+  delay: 0
+})
 // Die Suche erst beim ersten Öffnen (Budget des Einstiegs).
 const AppSearch = defineAsyncComponent(() => import('./components/search/AppSearch.vue'))
 // Die Übersicht der Tastenkürzel ebenso (hotkeys-anzeigen/03).

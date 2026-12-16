@@ -81,6 +81,12 @@ describe('Entwurf', () => {
     expect(draftDirty({ ...base, prompt: 'anders' }, base)).toBe(true)
     expect(draftDirty({ ...base, origin: 'local' }, base)).toBe(true)
     expect(draftDirty({ ...base, target: '' }, base)).toBe(true)
+    expect(draftDirty({ ...base, provider: 'gemini' }, base)).toBe(true)
+    expect(draftDirty({ ...base, model: 'opus' }, base)).toBe(true)
+    expect(contentOf({ ...base, provider: 'gemini', model: 'gemini-4-neon-high' })).toMatchObject({
+      provider: 'gemini',
+      model: 'gemini-4-neon-high'
+    })
   })
 
   it('legt eine eingebaute Vorlage an dem gewählten Ort an', () => {

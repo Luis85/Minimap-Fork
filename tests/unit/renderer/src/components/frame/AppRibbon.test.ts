@@ -70,6 +70,8 @@ describe('AppRibbon: Bereiche, Einstellungen und Ein-/Ausklappen (app-rahmen/65)
     expect(wrapper.get('#ribbon-explorer').attributes('aria-keyshortcuts')).toBe('Control+Shift+E')
     expect(wrapper.get('#ribbon-explorer').attributes('title')).toMatch(/^Dateien \(.+\+E\)$/)
     expect(wrapper.get('#ribbon-inbox').attributes('title')).toBe('Inbox')
+    // Aus dem E2E-Fall „zeigt die Kürzel in den Tooltips“ (technik/209), früher am Reiter „Work“.
+    expect(wrapper.get('#ribbon-sessions').attributes('title')).toBe('Sessions (Ctrl+Shift+S)')
   })
 
   it('ohne gemerkten Bereich ist Workspace gewählt', async () => {

@@ -32,7 +32,8 @@ export const environment: EnvironmentMessages = {
     forwardTitle: (shortcut: string) => `Forward (${shortcut})`
   },
   app: {
-    opening: 'Opening Minimap …'
+    opening: 'Opening Minimap …',
+    loadingProject: (name: string) => `Loading the project view for “${name}” …`
   },
   background: {
     claude: 'Checking Claude Code …',
