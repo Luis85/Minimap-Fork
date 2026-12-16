@@ -35,7 +35,10 @@ describe('Systemmonitor: Werte als Text', () => {
   })
 
   it('die Summe oben zählt alle Prozesse zusammen', () => {
-    const snapshot: MonitorSnapshot = { app: [process(1, 'main', 1, 100 * MB), process(2, 'gpu', 2.5, 50 * MB)] }
+    const snapshot: MonitorSnapshot = {
+      app: [process(1, 'main', 1, 100 * MB), process(2, 'gpu', 2.5, 50 * MB)],
+      terminals: []
+    }
     expect(totalText(snapshot)).toBe('Zusammen: 3,5\u00a0% CPU, 150 MB Speicher')
   })
 })
@@ -77,6 +80,7 @@ describe('Systemmonitor: Verlauf der letzten 60 s', () => {
 describe('Systemmonitor: Zeilen der Tabelle', () => {
   it('ordnet nach Art und nennt Art und Werte als Wort', () => {
     const snapshot: MonitorSnapshot = {
+      terminals: [],
       app: [{ ...process(7, 'window', 2), label: 'nordlicht' }, process(1, 'main', 1, 180 * MB)]
     }
     const history = appendHistory(new Map(), snapshot.app, 0)

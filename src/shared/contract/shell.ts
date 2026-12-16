@@ -10,7 +10,7 @@ import * as v from 'valibot'
 import type { ShellKept, ShellOpened } from '../terminal'
 import { PROGRAM_COMMAND_MAX, type ShellProgram } from '../terminal/shell-program'
 import { cleanShellName, SHELL_NAME_MAX } from '../terminal/shell-name'
-import { message, none, request, schemaOf } from './define'
+import { event, message, none, request, schemaOf } from './define'
 import { entry, filledPath, size } from './values'
 import { instanceId } from '../sessions/provider-offer'
 import { terminalIdSchema } from '../brands'
@@ -37,6 +37,8 @@ const program = schemaOf<ShellProgram>()(
 )
 
 export const shell = {
+  /** Dieses Fenster soll die Shell zeigen (Systemmonitor, „Zeigen“, systemmonitor/02). */
+  show: event('shell.show', shellId),
   startAgent: request('shell.start-agent', {
     in: v.strictObject({
       instanceId,

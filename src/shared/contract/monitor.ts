@@ -4,21 +4,45 @@
  * (`onSnapshot`); verdeckt oder geschlossen meldet sie sich ab (`unwatch`).
  * Ohne Abo misst der Hauptprozess nichts (Spec Q28).
  *
- * Die Terminals (systemmonitor/02) und die Zeile „Claude Code“ (03) kommen als
- * weitere Felder des Stands dazu.
+ * Die Terminals (systemmonitor/02) stehen in `terminals`; „Zeigen“ (`show`)
+ * holt das Fenster eines Terminals nach vorn, auch aus dem Tray, und öffnet
+ * dort sein Feld. Keine Anfrage beendet einen Prozess (Spec Q25). Die Zeile
+ * „Claude Code“ (03) kommt als weiteres Feld des Stands dazu.
  */
 import * as v from 'valibot'
-import { APP_PROCESS_KINDS, type MonitorSnapshot } from '../system-monitor/snapshot'
+import { terminalIdSchema } from '../brands'
+import { APP_PROCESS_KINDS, PROCESS_COMMAND_MAX, type MonitorSnapshot } from '../system-monitor/snapshot'
 import { event, message, none, request, nothing, schemaOf } from './define'
 
 // Ohne `v.finite()`: Das Manifest in JSON Schema kennt es nicht; endliche Werte sichert der Adapter.
 const amount = v.pipe(v.number(), v.minValue(0))
 
+const pid = v.pipe(v.number(), v.integer(), v.minValue(0))
+
+const terminal = v.object({
+  terminalId: terminalIdSchema,
+  kind: v.picklist(['attach', 'start', 'direct', 'shell']),
+  folder: v.exactOptional(v.object({ name: v.string(), path: v.string() })),
+  label: v.exactOptional(v.string()),
+  processes: v.exactOptional(
+    v.array(
+      v.object({
+        pid,
+        command: v.pipe(v.string(), v.maxLength(PROCESS_COMMAND_MAX)),
+        // Fehlt unter Windows bis terminal/75: Die Seite zeigt „nicht verfügbar“.
+        cpuPercent: v.exactOptional(amount),
+        memoryBytes: v.exactOptional(amount)
+      })
+    )
+  )
+})
+
 const snapshot = schemaOf<MonitorSnapshot>()(
   v.object({
+    terminals: v.array(terminal),
     app: v.array(
       v.object({
-        pid: v.pipe(v.number(), v.integer(), v.minValue(0)),
+        pid,
         kind: v.picklist(APP_PROCESS_KINDS),
         cpuPercent: amount,
         memoryBytes: amount,
@@ -33,5 +57,11 @@ export const monitor = {
   watch: request('monitor.watch', { in: none, out: nothing, reads: true }),
   /** Die Seite ist zu oder verdeckt: nicht mehr messen. */
   unwatch: message('monitor.unwatch', { in: none, reads: true }),
+  /**
+   * „Zeigen“: das Fenster des Terminals nach vorn, auch verborgen im Tray, und
+   * dort sein Feld (`terminal.show` für eine Session, `shell.show` für eine
+   * Shell). `false`: Das Terminal ist nicht mehr offen. Ändert nichts im Backend.
+   */
+  show: request('monitor.show', { in: v.object({ terminalId: terminalIdSchema }), out: v.boolean(), reads: true }),
   snapshot: event('monitor.snapshot', snapshot)
 }

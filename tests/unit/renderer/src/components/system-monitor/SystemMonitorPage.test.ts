@@ -36,7 +36,7 @@ describe('Seite „Systemmonitor“ (systemmonitor/01)', () => {
 
   it('zeigt eine echte Tabelle mit Spaltenköpfen, je Prozess eine Zeile mit Art und Werten als Wort', async () => {
     const { wrapper, api } = mountPage()
-    api.emit('monitor.snapshot', { app: sampleAppProcesses() })
+    api.emit('monitor.snapshot', { app: sampleAppProcesses(), terminals: [] })
     await flushPromises()
     const heads = wrapper.findAll('thead th')
     expect(heads.map((head) => head.attributes('scope'))).toEqual(Array(6).fill('col'))
@@ -51,7 +51,7 @@ describe('Seite „Systemmonitor“ (systemmonitor/01)', () => {
 
   it('bewertet nichts mit Farbe: keine Klasse und kein Stil für Status an Zeilen oder Zellen', async () => {
     const { wrapper, api } = mountPage()
-    api.emit('monitor.snapshot', { app: sampleAppProcesses() })
+    api.emit('monitor.snapshot', { app: sampleAppProcesses(), terminals: [] })
     await flushPromises()
     for (const cell of wrapper.findAll('tbody tr, tbody th, tbody td')) {
       expect(cell.attributes('style')).toBeUndefined()
@@ -88,7 +88,7 @@ describe('Seite „Systemmonitor“ (systemmonitor/01)', () => {
 
   it('Englisch', async () => {
     const { wrapper, api } = mountPage({}, 'en')
-    api.emit('monitor.snapshot', { app: sampleAppProcesses() })
+    api.emit('monitor.snapshot', { app: sampleAppProcesses(), terminals: [] })
     await flushPromises()
     expect(wrapper.get('h1').text()).toBe('System monitor')
     expect(cellsOf(wrapper.findAll('tbody tr')[0]!).slice(0, 4)).toEqual([

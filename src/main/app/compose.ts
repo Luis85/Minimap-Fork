@@ -371,7 +371,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       log,
       startReport,
       autopilot,
-      systemMonitor: createSystemMonitor({ metrics: parts.processMetrics, scopeOf, log }),
+      systemMonitor: createSystemMonitor({ metrics: parts.processMetrics, terminals, registry, scopeOf, log }),
       ...studio
     }
     own(routeAll(router, withWorkflowActors(dependencies, setupShell, gitFiles, parts.workflowHttp)))

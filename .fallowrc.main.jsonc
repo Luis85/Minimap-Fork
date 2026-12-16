@@ -92,8 +92,9 @@
       { "from": "workflow", "allow": ["lifecycle", "page"] },
       { "from": "workflows", "allow": [] },
       { "from": "studio", "allow": ["page"] },
-      // Der Systemmonitor schickt seinen Stand über `publish` und endet mit dem Fensterbereich (systemmonitor/01).
-      { "from": "system-monitor", "allow": ["page"] },
+      // Der Systemmonitor schickt seinen Stand über `publish` und endet mit dem Fensterbereich (systemmonitor/01);
+      // die Terminals nennen ihm ihre Prozessbäume und wohin „Zeigen“ führt (systemmonitor/02).
+      { "from": "system-monitor", "allow": ["page", "terminal"] },
       // Board und Einrichtung nichts aus dem Explorer (technik/71): Auflösen und Lesen gehen über den Port.
       { "from": "setup", "allow": ["workflow"] },
       { "from": "terminal", "allow": ["page", "providers", "rename"] },

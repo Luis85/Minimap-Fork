@@ -2,7 +2,9 @@
  * Leistungsvertrag des Systemmonitors (systemmonitor/01, Spec Q28): zählt
  * Messungen mit falscher Uhr, misst nie Zeit. Gemessen wird nur mit Abo (Seite
  * sichtbar), dann alle 2 s; ohne Abo, nach `unwatch` und mit dem Ende des
- * Fensters keine einzige Messung.
+ * Fensters keine einzige Messung. Die Terminals (systemmonitor/02): je Takt
+ * genau eine Abfrage von `tree()` je Terminal, alle zugleich (unter Unix ein
+ * `ps` für alle, terminal/74); ohne Abo keine.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createWindowScopes } from '@src/main/page/window-scope'
@@ -10,6 +12,8 @@ import { createSystemMonitor } from '@src/main/system-monitor'
 import { monitor } from '@src/shared/contract/monitor'
 import { fakePage } from '@tests/fakes/page'
 import { fakeProcessMetrics } from '@tests/fakes/process-metrics'
+import { fakePtyPort } from '@tests/fakes/pty'
+import { createTerminals } from '@src/main/terminal'
 
 const scopes = createWindowScopes(vi.fn())
 const log = { error: vi.fn(), info: vi.fn() }
@@ -20,10 +24,30 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+const registry = { environmentOf: () => null, focusPage: vi.fn() }
+
 function setUp() {
   const metrics = fakeProcessMetrics()
-  const systemMonitor = createSystemMonitor({ metrics, scopeOf: scopes.scopeOf, log })
-  return { metrics, systemMonitor }
+  const ptys = fakePtyPort()
+  const terminals = createTerminals({
+    attachSession: () => ({ file: 'claude', args: [], env: {}, startMarker: null }),
+    pty: ptys.port,
+    log,
+    scopeOf: scopes.scopeOf
+  })
+  const systemMonitor = createSystemMonitor({ metrics, terminals, registry, scopeOf: scopes.scopeOf, log })
+  return { metrics, systemMonitor, terminals, ptys }
+}
+
+const TERMINALS = 5
+const zsh = { file: '/bin/zsh', args: [], env: {}, name: 'zsh' }
+
+/** Fünf Shells in einem anderen Fenster; die Abfragen von `tree()` je Shell. */
+function withShells(terminals: ReturnType<typeof setUp>['terminals'], ptys: ReturnType<typeof setUp>['ptys']) {
+  const owner = fakePage(90)
+  for (let index = 0; index < TERMINALS; index++)
+    terminals.openShell(owner, `s${index}`, { cols: 80, rows: 24 }, { command: zsh, cwd: '/repo' })
+  return () => ptys.spawned.map((pty) => pty.treeQueries)
 }
 
 describe('Leistungsvertrag: Messungen des Systemmonitors', () => {
@@ -39,7 +63,7 @@ describe('Leistungsvertrag: Messungen des Systemmonitors', () => {
     systemMonitor.watch(page)
     await vi.advanceTimersByTimeAsync(0)
     expect(metrics.measured).toBe(1)
-    expect(page.send).toHaveBeenCalledWith(monitor.snapshot.channel, { app: metrics.processes })
+    expect(page.send).toHaveBeenCalledWith(monitor.snapshot.channel, { app: metrics.processes, terminals: [] })
     await vi.advanceTimersByTimeAsync(60_000)
     expect(metrics.measured).toBe(31)
     expect(page.send).toHaveBeenCalledTimes(31)
@@ -96,5 +120,21 @@ describe('Leistungsvertrag: Messungen des Systemmonitors', () => {
     await vi.advanceTimersByTimeAsync(2_000)
     expect(log.error).toHaveBeenCalledWith('Systemmonitor messen', expect.any(Error))
     expect(failing).toHaveBeenCalledTimes(2)
+  })
+
+  it(`je Takt eine Abfrage von tree() für jedes von ${TERMINALS} Terminals, ohne Abo keine`, async () => {
+    const { systemMonitor, terminals, ptys } = setUp()
+    const queries = withShells(terminals, ptys)
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(queries()).toEqual(Array(TERMINALS).fill(0))
+    const page = fakePage(7)
+    systemMonitor.watch(page)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(queries()).toEqual(Array(TERMINALS).fill(1))
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(queries()).toEqual(Array(TERMINALS).fill(6))
+    systemMonitor.unwatch(page)
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(queries()).toEqual(Array(TERMINALS).fill(6))
   })
 })

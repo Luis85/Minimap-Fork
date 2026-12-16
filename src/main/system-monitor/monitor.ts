@@ -8,9 +8,18 @@
  *
  * Die Schleife ist `poll` (technik/167). Jede Messung ist ein neuer Stand
  * (`same` immer falsch), so bleibt es beim Grundabstand.
+ *
+ * Die Terminals (systemmonitor/02) kommen aus `terminals.processTrees`: je
+ * Takt eine Abfrage von `tree()` je Terminal, gruppiert nach der Umgebung
+ * ihres Fensters. „Zeigen“ holt das Fenster eines Terminals nach vorn, auch
+ * aus dem Tray, und sagt ihm, welches Feld es öffnen soll. Nichts hier beendet
+ * einen Prozess (Spec Q25).
  */
+import type { TerminalId } from '../../shared/brands'
 import { monitor } from '../../shared/contract/monitor'
-import type { MonitorSnapshot } from '../../shared/system-monitor/snapshot'
+import { shell } from '../../shared/contract/shell'
+import { terminal } from '../../shared/contract/terminal'
+import { PROCESS_COMMAND_MAX, type MonitoredTerminal, type MonitorSnapshot } from '../../shared/system-monitor/snapshot'
 import { poll } from '../../shared/util/follow'
 import { publish } from '../page/publish'
 import { WindowPart, type ScopeOf } from '../page/window-scope'
@@ -18,6 +27,8 @@ import type { Disposable } from '../ports/disposable'
 import type { Logger } from '../ports/logger'
 import type { Page } from '../ports/page'
 import type { ProcessMetrics } from '../ports/process-metrics'
+import type { WindowRegistry } from '../ports/window-registry'
+import type { Terminals, TerminalTree } from '../terminal'
 
 /** So oft misst der Monitor, solange eine Seite ihn zeigt (Q28). */
 export const MONITOR_MS = 2_000
@@ -34,13 +45,43 @@ class MonitorOfWindow implements Disposable {
 
 interface SystemMonitorParts {
   metrics: ProcessMetrics
+  terminals: Pick<Terminals, 'processTrees' | 'terminalToShow'>
+  registry: Pick<WindowRegistry, 'environmentOf' | 'focusPage'>
   scopeOf: ScopeOf
   log: Pick<Logger, 'error'>
 }
 
+/** Ein Terminal für den Stand: mit dem Ordner seines Fensters, die Werte unter den Namen des Stands. */
+function monitoredOf(
+  { terminalId, kind, owner, label, processes }: TerminalTree,
+  registry: SystemMonitorParts['registry']
+): MonitoredTerminal {
+  const environment = registry.environmentOf(owner)
+  return {
+    terminalId,
+    kind,
+    ...(environment && { folder: { name: environment.name, path: environment.path } }),
+    ...(label !== undefined && { label }),
+    ...(processes && {
+      processes: processes.map(({ pid, command, cpu, memory }) => ({
+        pid,
+        command: command.slice(0, PROCESS_COMMAND_MAX),
+        ...(cpu !== undefined && { cpuPercent: cpu }),
+        ...(memory !== undefined && { memoryBytes: memory })
+      }))
+    })
+  }
+}
+
 /** Der Zusammenbau baut das einmal; so teilen zwei Zusammenbauten kein Abo (technik/177). */
-export function createSystemMonitor({ metrics, scopeOf, log }: SystemMonitorParts) {
+export function createSystemMonitor({ metrics, terminals, registry, scopeOf, log }: SystemMonitorParts) {
   const watchers = new WindowPart<MonitorOfWindow>()
+
+  async function measure(): Promise<MonitorSnapshot> {
+    const app = metrics.appProcesses()
+    const trees = await terminals.processTrees()
+    return { app, terminals: trees.map((tree) => monitoredOf(tree, registry)) }
+  }
 
   /** Ab jetzt misst er für dieses Fenster; der erste Stand kommt sofort. Ein zweites Abo ändert nichts. */
   function watch(page: Page): void {
@@ -49,7 +90,7 @@ export function createSystemMonitor({ metrics, scopeOf, log }: SystemMonitorPart
     // Eine Seite, die schon weg ist, bekommt kein Abo mehr.
     if (watcher.close || !scope.alive) return
     const poller = poll<MonitorSnapshot>({
-      look: async () => ({ app: metrics.appProcesses() }),
+      look: measure,
       same: () => false,
       async apply(snapshot, live) {
         if (live()) publish(page, monitor.snapshot, snapshot)
@@ -66,7 +107,22 @@ export function createSystemMonitor({ metrics, scopeOf, log }: SystemMonitorPart
     watchers.find(scopeOf(page))?.dispose()
   }
 
-  return { watch, unwatch }
+  /**
+   * „Zeigen“: das Fenster des Terminals nach vorn, auch verborgen im Tray
+   * (`focusPage` zeigt es), und dort sein Feld. Ein Start-Terminal hat kein
+   * Feld; es steht im Fenster, solange der Start läuft. `false`: nicht mehr offen.
+   */
+  function show(terminalId: TerminalId): boolean {
+    const found = terminals.terminalToShow(terminalId)
+    if (!found || found.owner.isDestroyed()) return false
+    const { owner, target } = found
+    registry.focusPage(owner.id)
+    if (target.kind === 'session') publish(owner, terminal.show, target.sessionId)
+    else if (target.kind === 'shell') publish(owner, shell.show, target.shellId)
+    return true
+  }
+
+  return { watch, unwatch, show }
 }
 
 export type SystemMonitor = ReturnType<typeof createSystemMonitor>

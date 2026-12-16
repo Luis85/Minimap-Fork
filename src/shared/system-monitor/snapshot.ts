@@ -5,6 +5,8 @@
  * „Claude Code“ (systemmonitor/03) kommen als weitere Felder an
  * `MonitorSnapshot` dazu, nicht als neue Art hier.
  */
+import type { TerminalId } from '../brands'
+import type { TerminalKind } from '../terminal'
 
 /**
  * Die Arten der Prozesse von Electron, in der Folge der Tabelle. `helper`: ein
@@ -26,9 +28,39 @@ export interface AppProcess {
   label?: string
 }
 
+/** So lang darf der Name eines Prozesses im Stand sein; längere kürzt der Hauptprozess. */
+export const PROCESS_COMMAND_MAX = 1_000
+
+/**
+ * Ein Prozess unter dem Prozess eines Terminals (systemmonitor/02, aus
+ * `PtyHandle.tree`). Die Werte fehlen, wo das System sie nicht nennt: unter
+ * Windows bis terminal/75 immer; die Seite zeigt dann „nicht verfügbar“.
+ */
+export interface TerminalProcess {
+  pid: number
+  /** Unter Unix die Befehlszeile, unter Windows der Dateiname; leer, wenn beides fehlt. */
+  command: string
+  cpuPercent?: number
+  memoryBytes?: number
+}
+
+/** Ein offenes Terminal von Minimap mit den Prozessen darunter (systemmonitor/02). */
+export interface MonitoredTerminal {
+  terminalId: TerminalId
+  kind: TerminalKind
+  /** Die Umgebung des Fensters, in dem das Terminal steht; fehlt, wenn das Fenster keine zeigt. */
+  folder?: { name: string; path: string }
+  /** Nur bei einer Shell: ihr Name oder ihr Programm. */
+  label?: string
+  /** Ohne den Prozess des Terminals selbst; fehlt, wenn es sich nicht feststellen ließ. */
+  processes?: TerminalProcess[]
+}
+
 /** Ein Stand des Monitors, alle 2 s neu, solange eine Seite ihn zeigt. */
 export interface MonitorSnapshot {
   app: AppProcess[]
+  /** Die Terminals in der Folge ihres Öffnens (systemmonitor/02). */
+  terminals: MonitoredTerminal[]
 }
 
 export interface MonitorTotal {
@@ -36,14 +68,47 @@ export interface MonitorTotal {
   memoryBytes: number
 }
 
-/** Die Summe oben auf der Seite. */
-export function monitorTotal(processes: readonly Pick<AppProcess, 'cpuPercent' | 'memoryBytes'>[]): MonitorTotal {
-  return processes.reduce(
-    (total, { cpuPercent, memoryBytes }) => ({
+type Values = Partial<Pick<AppProcess, 'cpuPercent' | 'memoryBytes'>>
+
+/** Jeder Prozess des Stands: die von Electron, dann die der Terminals. */
+export function monitorProcesses(snapshot: MonitorSnapshot): Values[] {
+  return [...snapshot.app, ...snapshot.terminals.flatMap(({ processes }) => processes ?? [])]
+}
+
+/** Die Summe oben auf der Seite; ein Wert, der fehlt, zählt nicht. */
+export function monitorTotal(processes: readonly Values[]): MonitorTotal {
+  return processes.reduce<MonitorTotal>(
+    (total, { cpuPercent = 0, memoryBytes = 0 }) => ({
       cpuPercent: total.cpuPercent + cpuPercent,
       memoryBytes: total.memoryBytes + memoryBytes
     }),
     { cpuPercent: 0, memoryBytes: 0 }
+  )
+}
+
+export interface TerminalGroup {
+  folder?: MonitoredTerminal['folder']
+  terminals: MonitoredTerminal[]
+}
+
+/**
+ * Die Terminals je Ordner (Spec Q24): die Ordner nach Name, darin die
+ * Terminals in ihrer Folge; Terminals ohne Ordner zuletzt. Nie nach Last.
+ */
+export function terminalGroups(terminals: readonly MonitoredTerminal[]): TerminalGroup[] {
+  const groups = new Map<string | undefined, TerminalGroup>()
+  for (const terminal of terminals) {
+    const key = terminal.folder?.path
+    const group = groups.get(key) ?? { ...(terminal.folder && { folder: terminal.folder }), terminals: [] }
+    group.terminals.push(terminal)
+    groups.set(key, group)
+  }
+  const rank = (group: TerminalGroup): string => group.folder?.name ?? ''
+  return [...groups.values()].sort(
+    (a, b) =>
+      Number(!a.folder) - Number(!b.folder) ||
+      rank(a).localeCompare(rank(b)) ||
+      (a.folder?.path ?? '').localeCompare(b.folder?.path ?? '')
   )
 }
 
