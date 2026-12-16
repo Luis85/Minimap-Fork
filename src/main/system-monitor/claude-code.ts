@@ -25,7 +25,7 @@ import type { SystemProcess } from '../ports/system-processes'
 import type { ClaudeCodeEstimate } from '../../shared/system-monitor/snapshot'
 
 /** Programme, die ein Skript ausführen: Dann zählt das Skript als Name. */
-const RUNTIMES = new Set(['node', 'bun'])
+const RUNTIMES: readonly string[] = ['node', 'bun']
 
 /** Der Name ohne Ordner und ohne `.exe`. */
 function baseName(path: string): string {
@@ -50,7 +50,7 @@ function isClaudeProgram(path: string): boolean {
 export function isClaudeCommand(command: string): boolean {
   const [program = '', ...rest] = command.trim().split(/\s+/)
   if (isClaudeProgram(program)) return true
-  if (!RUNTIMES.has(baseName(program))) return false
+  if (!RUNTIMES.includes(baseName(program))) return false
   const script = rest.find((word) => !word.startsWith('-'))
   return script !== undefined && isClaudeProgram(script)
 }
