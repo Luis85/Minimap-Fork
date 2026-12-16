@@ -43,10 +43,8 @@ export const domEventFile = 'src/renderer/src/composables/use-dom-event.ts'
 export const commandKeysFile = 'src/renderer/src/composables/use-keys.ts'
 export const ownWindowKeys = [
   'src/renderer/src/composables/use-canvas-keys.ts',
-  'src/renderer/src/components/sessions/SessionPicker.vue',
   'src/renderer/src/components/preview/FilePreview.vue',
   'src/renderer/src/components/preview/TicketCopyPreview.vue',
-  'src/renderer/src/components/sessions/ReadingView.vue',
   'src/renderer/src/composables/use-sidebar-drawer.ts',
   'src/renderer/src/composables/use-new-terminal-key.ts',
   'src/renderer/src/composables/use-overlay-escape.ts',
@@ -537,24 +535,9 @@ const underscore = { argsIgnorePattern: '^_', varsIgnorePattern: '^_', destructu
  * meldet einen Eintrag, der nicht mehr darüber liegt).
  */
 export const longScripts = [
-  'src/renderer/src/components/canvas/CanvasView.vue',
   'src/renderer/src/components/dialogs/NewSessionDialog.vue',
   'src/renderer/src/components/explorer/FileExplorer.vue',
-  'src/renderer/src/components/frame/AppRibbon.vue',
-  'src/renderer/src/components/frame/EnvironmentView.vue',
-  'src/renderer/src/components/frame/LayoutPane.vue',
-  'src/renderer/src/components/frame/WorkspaceSwitcher.vue',
   'src/renderer/src/components/preview/FilePreview.vue',
-  'src/renderer/src/components/sessions/NativeChat.vue',
-  'src/renderer/src/components/sessions/ReadingView.vue',
-  'src/renderer/src/components/sessions/SessionFilterMenu.vue',
-  'src/renderer/src/components/sessions/SessionOverview.vue',
-  'src/renderer/src/components/sessions/SessionPicker.vue',
-  'src/renderer/src/components/sessions/SessionTile.vue',
-  'src/renderer/src/components/sessions/SessionTree.vue',
-  'src/renderer/src/components/sessions/WorktreeList.vue',
-  'src/renderer/src/components/setup/SetupDialog.vue',
-  'src/renderer/src/components/start/StartPage.vue',
   'src/renderer/src/components/terminal/ShellTerminal.vue',
   'src/renderer/src/components/terminal/TerminalPane.vue',
   'src/renderer/src/components/workflow/NewFeatureDialog.vue',

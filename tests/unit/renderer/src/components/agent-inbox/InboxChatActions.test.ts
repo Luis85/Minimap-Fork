@@ -2,6 +2,7 @@
 // `use-inbox-chat-actions.ts` mit den richtigen Argumenten aus; die Abläufe selbst prüft
 // `use-inbox-chat-actions.node.test.ts`.
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { MinimapApi } from '@src/shared/contract'
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { mountWithApp } from '@tests/unit/mount'
 import { message, snapshot } from '@tests/fakes/inbox-snapshot'
@@ -34,15 +35,17 @@ async function show(
     footer?: boolean
     lifecycle?: 'open' | 'archived'
     incoming?: boolean
-    change?: () => Promise<unknown>
+    change?: MinimapApi['inbox']['changeChat']
   } = {}
 ) {
   const thread = chat(options)
   const { wrapper, pinia, api } = mountWithApp(InboxChatActions, {
-    props: { thread, footer: options.footer },
+    props: { thread, ...(options.footer === undefined ? {} : { footer: options.footer }) },
     api: {
       inbox: {
-        changeChat: vi.fn(options.change ?? (async () => ({ ok: true, id: thread.id }))),
+        changeChat: vi.fn<MinimapApi['inbox']['changeChat']>(
+          options.change ?? (async () => ({ ok: true, id: thread.id }))
+        ),
         pauseThread: vi.fn().mockResolvedValue({ ok: true }),
         deliveries: vi.fn().mockResolvedValue({ deliveries: [] }),
         updateView: vi.fn().mockResolvedValue(true)
@@ -112,7 +115,7 @@ describe('InboxChatActions: Menü am offenen Chat (technik/248)', () => {
 
   it('pausiert die Zustellung und sperrt den Eintrag, solange die Antwort aussteht', async () => {
     const { api, item, thread } = await show()
-    const answer = deferred<unknown>()
+    const answer = deferred<Awaited<ReturnType<MinimapApi['inbox']['changeChat']>>>()
     api.inbox.pauseThread.mockReturnValue(answer.promise as never)
     await item(m().inbox.delivery.chain.pause).trigger('click')
     expect(api.inbox.pauseThread).toHaveBeenCalledWith({ threadId: thread.id, paused: true })
@@ -169,7 +172,7 @@ describe('InboxChatActions: archivierter Chat (technik/248)', () => {
   })
 
   it('öffnet aus der Fußzeile wieder und sperrt beide Knöpfe, solange es läuft', async () => {
-    const answer = deferred<unknown>()
+    const answer = deferred<Awaited<ReturnType<MinimapApi['inbox']['changeChat']>>>()
     const { wrapper, api, thread } = await show({ footer: true, lifecycle: 'archived', change: () => answer.promise })
     const [reopen, remove] = wrapper.findAll('.archive-actions button')
     await reopen!.trigger('click')

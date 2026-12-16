@@ -1,6 +1,7 @@
 // Verdrahtung des Dialogs „Neuer Chat“ (technik/248); den Ablauf von „Senden“ prüft
 // `use-inbox-new-chat.node.test.ts`, Entwürfe je Platz `InboxPosting.test.ts`.
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { MinimapApi } from '@src/shared/contract'
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { mountWithApp } from '@tests/unit/mount'
 import { message, snapshot } from '@tests/fakes/inbox-snapshot'
@@ -21,14 +22,16 @@ afterEach(() => {
   mounted = undefined
 })
 
-async function open(options: { chats?: boolean; create?: () => Promise<unknown>; offered?: boolean } = {}) {
+async function open(options: { chats?: boolean; create?: MinimapApi['inbox']['createChat']; offered?: boolean } = {}) {
   const { wrapper, pinia, api } = mountWithApp(InboxNewChat, {
     props: { recipient: 'agent:tester' },
     api: {
       inbox: {
         chatDraft: vi.fn().mockResolvedValue(null),
         saveChatDraft: vi.fn().mockResolvedValue({ ok: true }),
-        createChat: vi.fn(options.create ?? (async () => ({ ok: true, id: message(5).id }))),
+        createChat: vi.fn<MinimapApi['inbox']['createChat']>(
+          options.create ?? (async () => ({ ok: true, id: message(5).id }))
+        ),
         ignoreOffered: vi.fn().mockResolvedValue(options.offered ?? false),
         ignoreChats: vi.fn().mockResolvedValue({ ok: true })
       }
@@ -74,7 +77,7 @@ describe('InboxNewChat: Verdrahtung (technik/248)', () => {
   })
 
   it('sperrt Eingaben und Abbrechen, solange angelegt wird, und zeigt danach den Fehler', async () => {
-    const answer = deferred<unknown>()
+    const answer = deferred<Awaited<ReturnType<MinimapApi['inbox']['createChat']>>>()
     const { wrapper, send, cancel } = await open({ create: () => answer.promise })
     await wrapper.get('textarea').setValue('Bitte prüfen')
     await wrapper.get('form').trigger('submit')

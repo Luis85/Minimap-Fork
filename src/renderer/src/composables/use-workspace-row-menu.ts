@@ -1,7 +1,7 @@
 import { computed, nextTick, shallowRef } from 'vue'
 import { menuEntries, workspaceMenuCommands } from '../../../shared/commands'
 import type { StoredLayout } from '../../../shared/contract/stored-layout'
-import type { PlatformId } from '../../../shared/host'
+import type { HostInfo } from '../../../shared/host'
 import type { WorkspacePickerEntry } from '../frame/workspace-switcher'
 import { toMenuItems } from '../menus/menu-items'
 import { useMessages } from './use-i18n'
@@ -17,7 +17,7 @@ interface RowMenu {
 
 /** Was das Menü einer Zeile auslöst; die Komponente reicht Store, Auswahl und Aktionen herein. */
 export interface RowMenuServices {
-  host: PlatformId
+  host: HostInfo['id']
   /** Die Bibliothek lädt oder schreibt gerade: kein Menü. */
   blocked: () => boolean
   /** Ob die Auswahl noch offen ist; nur dann geht der Fokus zurück an die Zeile. */
