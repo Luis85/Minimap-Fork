@@ -1,12 +1,12 @@
 # Agents und Inbox · Leitstelle und Ausführung
 
-16. Dezember 2026 · [Produktentscheidungen G1–G7](../spec.md) · [Framework-Vergleich](../research/agent-runtime/vergleich.md) · [Leitstelle im Clickdummy](../../design-studio/prototype/produktstudio-gesamt/clickdummy.html#agents)
+16. Dezember 2026 · [Produktentscheidungen G1–G10](../spec.md) · [Framework-Vergleich](../research/agent-runtime/vergleich.md) · [Leitstelle im Clickdummy](../../design-studio/prototype/produktstudio-gesamt/clickdummy.html#agents)
 
-**Entwurfsstand.** G1–G7 sind entschieden. Die Aufteilung und Typen auf dieser Seite sind ein Vorschlag. Die App besitzt heute die eigenständige Inbox. Der gemeinsame Bereich ist im Clickdummy erprobt. Die erste Probe soll beantworten, ob ein einziger, wiederaufnehmbarer Auftrag von Alex an Sam verständlich und sicher bleibt, wenn sich währenddessen der Entwurf ändert.
+**Entwurfsstand.** G1–G10 sind entschieden. Die Aufteilung und Typen auf dieser Seite sind ein Vorschlag. Die App besitzt heute die eigenständige Inbox. Der gemeinsame Bereich ist im Clickdummy erprobt. Die erste Probe soll beantworten, ob ein einziger, wiederaufnehmbarer Auftrag von Alex an Sam verständlich und sicher bleibt, wenn sich währenddessen der Entwurf ändert.
 
 ## Was die Person erlebt
 
-Im Projekt „Minimap“ öffnet das Roboter-Symbol **Agents und Inbox**. Links stehen Übersicht, „Braucht dich“, Aufträge und Nachrichten. Die Actor-Bibliothek, Akteure & Teams und einzelne Profile sind dort ebenfalls erreichbar. Beim Öffnen steht die nächste Entscheidung oben. Jede Zeile benennt Tätigkeit, Agent, Ursprung und Status in Worten. Eine neue Anmerkung unterbricht das Schreiben im Studio nicht.
+Im Projekt „Minimap“ öffnet das Roboter-Symbol **Agents und Inbox**. Links stehen Übersicht, „Braucht dich“, Aufträge und Nachrichten. Die KI-Profile, Akteure & Teams und einzelne Profile sind dort ebenfalls erreichbar. Beim Öffnen steht die nächste Entscheidung oben. Jede Zeile benennt Tätigkeit, Agent, Ursprung und Status in Worten. Eine neue Anmerkung unterbricht das Schreiben im Studio nicht.
 
 1. Alex moderiert die Arbeit am Wareneingang. Er möchte Sam die Frage stellen, wie sich zwei bewusste Scans von einer doppelten Zustellung unterscheiden lassen.
 2. In „Agents und Inbox“ sieht die Person die genaue Frage, den Auszug aus A2, Empfänger, Zweck und Grenzen. Sie darf einmal erlauben oder ablehnen. Sam darf eine Antwort liefern. Er darf weder die Projektdateien durchsuchen noch weitere Agents hinzuziehen.
@@ -21,7 +21,7 @@ Die Leitstelle zeigt auch „Keine offenen Entscheidungen“, „Wiederverbindun
 |---|---|---|
 | [Übersicht](../../design-studio/prototype/produktstudio-gesamt/clickdummy.html#agents) | Entscheidungen zuerst, danach laufende Arbeit, Nachrichten und Abschlüsse | Gemeinsame Projektion im Hauptprozess |
 | [Nachrichten](../../design-studio/prototype/produktstudio-gesamt/clickdummy.html#inbox) | Unterhaltungen, ungelesene Nachrichten, Archiv und neue Direktnachrichten | [Agent Inbox](../../agent-inbox/spec.md) behält Nachrichten, Zustellung und Lesestand |
-| [Actor-Bibliothek](../../design-studio/prototype/produktstudio-gesamt/clickdummy.html#actors) | Profile, Vorlagen und Verhalten | Das ausgewählte Profil bleibt auch über die Actor-Auswahl im Studio erreichbar |
+| [KI-Profile](../../design-studio/prototype/produktstudio-gesamt/clickdummy.html#actors) | Profile, Vorlagen und Verhalten | Das ausgewählte Profil bleibt auch über die Actor-Auswahl im Studio erreichbar |
 | [Akteure & Teams](../../design-studio/prototype/produktstudio-gesamt/clickdummy.html#team) | Gruppen, Teams, Rollen und technische Beteiligte | Maschinen und simulierte Personas erhalten dadurch keine Inbox-Adresse |
 
 **Zählen.** Die Probe enthält drei Aufträge und vier Unterhaltungen. „Zweiten Scan einordnen“ verweist auf dieselbe Rückfrage in beiden Listen. In der Übersicht erscheinen deshalb sechs Einträge. Der Bezug muss über eine stabile Kennung erfolgen. Der Betreff ist kein Schlüssel. Ungelesen und „Braucht dich“ sind unabhängig. Eine gewöhnliche Antwort kann eine Frage im Chat klären. Sie bestätigt keinen Zugriff und ersetzt keine fachliche Entscheidung im Studio.
@@ -32,13 +32,29 @@ Die Leitstelle zeigt auch „Keine offenen Entscheidungen“, „Wiederverbindun
 
 ### Profil und Direktnachrichten
 
-Die vier Abschnitte im Seitenpanel lassen sich unabhängig einklappen. Die Verwaltung ist zu Beginn eingeklappt. „Profile · Direktchat“ führt zur Unterhaltung, die Actor-Bibliothek zur Pflege. Übersicht und „Braucht dich“ bleiben erreichbar. Bei umfangreichen Profilen filtert die Suche die Liste nach Name und Rolle. Im [Versuch mit 27 Profilen](../../design-studio/prototype/produktstudio-gesamt/clickdummy.html#agents&stress) öffnet Enter den ersten Treffer. Die Zahl am Abschnitt bezeichnet den Gesamtbestand.
+Die vier Abschnitte im Seitenpanel lassen sich unabhängig einklappen. Die Verwaltung ist zu Beginn eingeklappt. „Direktchat“ führt zur Unterhaltung, die KI-Profile zur Pflege. Übersicht und „Braucht dich“ bleiben erreichbar. Bei umfangreichen Profilen filtert die Suche die Liste nach Name und Rolle. Im [Versuch mit 27 Profilen](../../design-studio/prototype/produktstudio-gesamt/clickdummy.html#agents&stress) öffnet Enter den ersten Treffer. Die Zahl am Abschnitt bezeichnet den Gesamtbestand.
 
-Ein Klick auf [Alex](../../design-studio/prototype/produktstudio-gesamt/clickdummy.html#profile=0) führt zur eigenen Profilseite. Avatar, Name und Rolle stehen über der fokussierten Eingabe. Auch beim Einstieg über „Neue Nachricht“ ist der Betreff optional. Leerzeichen allein lassen sich nicht senden. Erst die erste gesendete Nachricht erzeugt eine Unterhaltung. Für den Titel verwendet die Simulation die erste Zeile. „Profil bearbeiten“ öffnet die Actor-Bibliothek.
+Ein Klick auf [Alex](../../design-studio/prototype/produktstudio-gesamt/clickdummy.html#profile=0) führt zur eigenen Profilseite. Avatar, Name und Rolle stehen über der unten verankerten Eingabe. Auch beim Einstieg über „Neue Nachricht“ ist der Betreff optional. Leerzeichen allein lassen sich nicht senden. Erst die erste gesendete Nachricht erzeugt eine Unterhaltung. Für den Titel verwendet die Simulation die erste Zeile. „Profil bearbeiten“ öffnet die KI-Profile.
 
 Beim erneuten Aufruf steht die Eingabe für ein neues Gespräch bereit. Ein ungesendeter erster Text bleibt dem jeweiligen Agenten zugeordnet. „Gespräch fortsetzen“ zeigt die aktiven Unterhaltungen dieses Agenten mit den zuletzt bearbeiteten zuerst. Profil und Inbox greifen auf dieselbe Unterhaltung und denselben Antwortentwurf zu. Die Liste zeigt „Rückfrage“, „Entwurf“ und „Ungelesen“ unabhängig voneinander. Ein Profilwechsel übernimmt keinen fremden Text. Eine Unterhaltung erteilt keine technischen Rechte.
 
 Im Clickdummy bleiben Entwürfe bis zum Neuladen im Tab. Die Zahlen in den Profillinks sind feste Beispielpositionen. Die App muss stabile Agenten- und Gesprächskennungen pro Projekt verwenden. Der direkte Chat ist unabhängig von einem Ideation-Interview.
+
+### Gemeinsamer Composer
+
+G8–G10 betreffen den Profilchat. In der produktiven App sollte der [NativeComposer](../../../src/renderer/src/components/sessions/NativeComposer.vue) über eine gemeinsame Präsentationskomponente an die jeweilige Unterhaltung gebunden werden. Der Direktchat erhält ein eigenes Modell für den Entwurf. Die Anwendung darf aus einer Agenten-ID keine Anbieter-Session erraten. Für eine laufende Session gelten ihre vorhandene Reservierung und ihre Berechtigungen.
+
+| Bedienweg | Verhalten in der Probe |
+|---|---|
+| Direktchat öffnen | Gleichbleibende Eingabefläche am unteren Rand. Kopfzeile mit gekürztem Langnamen, scrollbarer Verlauf und separate Liste früherer Gespräche. |
+| Standardaufgaben | „Vorlagen“ und die ersten passenden Aufgaben. Bearbeiten, Sortieren, Zuordnen und Löschen im Dialog. Einsetzen, Anhängen oder Ersetzen ist vom Senden getrennt. |
+| Bezüge | Plus, @, /, Projektdateien, Zeilenbezug, Skills, Dateiauswahl, Drag-and-drop, Einfügen, Vorschau, Namenskollision und Entfernen. Zitat oder beispielhafte Review-Übergabe sind getrennte Bezüge. |
+| Auftrag | Zugriffsprofil, Planmodus, Modell und Aufwand, Kontextanzeige, Unterbrechen und Umlenken. Aktive und nächste Einstellungen bleiben unterscheidbar. |
+| Warteschlange | Einreihen, Bearbeiten, Umsortieren, Entfernen, Pausieren, einzeln Senden und Rücknahme in einen leeren Entwurf. Während der Bearbeitung pausiert die Folge. |
+
+**Daten.** Vorlagen enthalten nur Namen, Text, Reihenfolge und Zuordnung. Sie verleihen keine Rechte. Für den Clickdummy bleiben sie je HTML-Pfad und Beispielprojekt im lokalen Browserspeicher. Es gibt keine automatische Synchronisation. Entwürfe für neue Nachrichten gehören zum jeweiligen Agenten, Antworten zur Unterhaltung. Die App muss stabile Identitäten verwenden und bei Konflikten fremde Änderungen erhalten.
+
+**Grenzen.** Der Browser simuliert Antworten, Dateibeispiele, Berechtigungen, Kontextverbrauch und Zeitabläufe. Bei selbst gewählten Anhängen ist nur die lokale Bild- und Textvorschau real. Office-Dateien werden nicht extrahiert. Der Entwurf simuliert keine echte Anbieteranmeldung, Wiederherstellung lokaler Dateien, parallelen Schreibzugriffe oder Befehlsausführung. Zustellfehler, Konfliktauflösung und unbestätigte Starts brauchen die nativen Verträge. Diese Punkte prüft [57](../issues/57-profil-composer.md).
 
 ## Was bereits vorhanden ist
 

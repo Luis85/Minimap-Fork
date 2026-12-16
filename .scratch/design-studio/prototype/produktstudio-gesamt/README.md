@@ -12,7 +12,7 @@ Der Pfeil neben dem Namen öffnet die Actor-Auswahl. Ein Haken zeigt, wer das n�
 
 ## Agents und Inbox
 
-[Übersicht](clickdummy.html#agents) · [Nachrichten](clickdummy.html#inbox) · [Actor-Bibliothek](clickdummy.html#actors) · [Akteure & Teams](clickdummy.html#team) · [Entscheidungen und Software-Design](../../../agents-actors-and-personas/specs/agent-runtime.md)
+[Übersicht](clickdummy.html#agents) · [Nachrichten](clickdummy.html#inbox) · [KI-Profile](clickdummy.html#actors) · [Akteure & Teams](clickdummy.html#team) · [Entscheidungen und Software-Design](../../../agents-actors-and-personas/specs/agent-runtime.md)
 
 1. Wähle im Ribbon den Roboter zwischen Feature Backlog und Workflows. Unter „Braucht dich“ stehen eine Freigabe, eine fachliche Rückfrage und die Nachricht zu Ticket 61. Unter „Läuft“ arbeitet Robin.
 2. Prüfe bei „Gegenprobe mit Sam“ den Ausschnitt, Empfänger und Umfang. „Ablehnen“ beendet den Vorgang. Unter „Simulation“ lässt sich das Beispiel zurücksetzen.
@@ -20,15 +20,25 @@ Der Pfeil neben dem Namen öffnet die Actor-Auswahl. Ein Haken zeigt, wer das n�
 4. Wiederhole die Probe. Veröffentliche diesmal A3, bevor Sams Antwort zu A2 eintrifft. Der ältere Vorschlag lässt sich nicht auf A3 anwenden. Mit „Bestätigung unterbrechen“ und „Ergebnis abgleichen“ simulierst du eine fehlende Quittung ohne erneuten Versand.
 5. Öffne „Zweiten Scan einordnen“ und dann „Unterhaltung öffnen“. Eine Chatnachricht lässt die fachliche Frage offen. Wähle „Scan im Studio klären“ und kehre über „Agents und Inbox“ zurück. Die offene Frage verschwindet aus „Braucht dich“.
 6. Öffne „Ungelesen“, antworte auf die Nachricht zu Ticket 61 oder erstelle eine neue Nachricht. Ohne Betreff wird die erste Textzeile zum Titel. „Als ungelesen markieren“ hält den Filter und setzt den Fokus auf die Unterhaltung. Enter sendet, Umschalt+Enter fügt eine Zeile ein. Archiviere eine erledigte Unterhaltung und stelle sie aus dem Archiv wieder her.
-7. Klappe links „Verwaltung“ auf und öffne die Actor-Bibliothek oder „Akteure & Teams“. Beide gehören zum gemeinsamen Bereich. Aus der Ideation führt der Link im Actor-Menü zur Bibliothek. Mit dem Studio-Symbol kehrst du zurück.
+7. Klappe links „Verwaltung“ auf und öffne die KI-Profile oder „Akteure & Teams“. Beide gehören zum gemeinsamen Bereich. Aus der Ideation führt der Link im Actor-Menü zu den KI-Profilen. Mit dem Studio-Symbol kehrst du zurück.
 
 Aufträge, Nachrichten und Antwortentwürfe dieser Probe sind erfunden und nur in diesem Tab bis zum Neuladen vorhanden. Die vollständigen Zustell- und Einstellungswege sind separat in [Inbox V2](../../../agent-inbox/prototype/agent-inbox-v2/README.md) dokumentiert. Die fachlichen Ausschnitte im Studio sind eigene Beispielansichten. Sie verändern weder bestehende Boards noch Projektdateien oder Interviews. Es gibt keinen echten Versand, keine fortlaufende Ausführung und keinen Zugriff auf fremde Projektordner.
 
 ### Direkt mit einem Actor sprechen
 
-Öffne [Alex](clickdummy.html#profile=0), [Robin](clickdummy.html#profile=1) oder [Sam](clickdummy.html#profile=2). Schreib ohne Betreff in den Composer. Nach dem Senden siehst du die Unterhaltung mit einer simulierten ersten Rückfrage. Öffne das Profil erneut. Die Eingabe ist für eine neue Nachricht bereit, das bisherige Gespräch steht unter „Gespräch fortsetzen“. Unter „Nachrichten“ findest du denselben Verlauf. „Profil bearbeiten“ führt separat zur Bibliothek.
+Öffne [Alex](clickdummy.html#profile=0), [Robin](clickdummy.html#profile=1) oder [Sam](clickdummy.html#profile=2). Schreib ohne Betreff in den Composer. Nach dem Senden siehst du die Unterhaltung mit einer simulierten ersten Rückfrage. Öffne das Profil erneut. Die Eingabe ist für eine neue Nachricht bereit, das bisherige Gespräch steht unter „Gespräch fortsetzen“. Unter „Nachrichten“ findest du denselben Verlauf. „Profil bearbeiten“ führt separat zu den KI-Profilen.
 
 Bei [27 Profilen](clickdummy.html#agents&stress) bleibt die Suche über der Profilliste sichtbar. Filtere nach Name oder Rolle. Mit den Pfeiltasten wechselst du zwischen Treffern, mit Pos1 und Ende zum ersten und letzten Eintrag. Suche beispielsweise nach „Sam 27“ und drücke Enter. Die Einträge und Entwürfe dieser Probe gelten nur im aktuellen Tab bis zum Neuladen.
+
+### Standardaufgaben und Native-Session-Composer
+
+1. Öffne [Alex](clickdummy.html#profile=0). „Vorlagen → Vorlagen verwalten“ öffnet die Projektliste. Lege eine Aufgabe an, wähle „Alle Agents“ oder einzelne Namen und speichere sie. Über die Bearbeitung kannst du die Reihenfolge ändern. Die ersten passenden Aufgaben stehen direkt an der Eingabe.
+2. Tippe zuerst einen Satz. Wähle eine Vorlage und probiere „Anhängen“, „Ersetzen“ oder „Abbrechen“ aus. Erst Enter oder der Pfeil sendet. Umschalt+Enter erzeugt eine weitere Zeile.
+3. Wähle über **+** einen Bezug. **@** filtert Beispielpfade, **/** Skills. Pfeiltasten und Enter bestätigen, Escape schließt die Auswahl. Eigene Dateien lassen sich einfügen, ablegen oder auswählen. Für die lokale Vorschau nur erfundene Testdaten nutzen.
+4. Über das Schild wählst du die Berechtigung und den Planmodus. Stelle Modell und Aufwand ein. Der Kreis öffnet den simulierten Kontext. Nach dem Senden kannst du unterbrechen, umlenken oder eine Nachricht einreihen. „Antwort simulieren“ schließt den Versuch vorzeitig ab. Über „Zitieren“ nimmst du Bezug auf einen Beitrag.
+5. Wechsle zwischen Alex und Sam. Die Eingabe bleibt unten, auch wenn ein Profil mehr Gespräche hat. Die [Aufgaben](clickdummy.html?projekt=nordlicht#profile=0) im zweiten Beispielprojekt werden separat gespeichert.
+
+Vorlagen bleiben im lokalen Browser gespeichert. Eine gespeicherte Vorlage enthält keine Anhänge oder Zugriffsrechte. Die [Grenzen der Simulation](../../../agents-actors-and-personas/specs/agent-runtime.md#gemeinsamer-composer) gelten für alle Profilchats.
 
 ## Das erste Interview ausprobieren
 
@@ -36,7 +46,7 @@ Sende „Ich möchte aus Interviewnotizen erkennen, welche Probleme bei mehreren
 
 ## Eigeninitiative ausprobieren
 
-Öffne die [Actor-Bibliothek](clickdummy.html#actors), wähle einen Actor und speichere seine „Eigeninitiative im Interview“. Sende in der Ideation beispielsweise „Ich möchte spontane Ideen schnell festhalten. Vor dem Speichern ist eine Pflichtkategorie erforderlich.“ Wechsle die Stufe und öffne das Interview erneut. Vergleiche den Hinweis am Entwurf und die unveränderte Frage im Chat. „Im Chat vertiefen“ öffnet die Abwägung. Für einen zweiten Fall probiere „Jeder Scan soll nur einmal zählen.“
+Öffne die [KI-Profile](clickdummy.html#actors), wähle einen Actor und speichere seine „Eigeninitiative im Interview“. Sende in der Ideation beispielsweise „Ich möchte spontane Ideen schnell festhalten. Vor dem Speichern ist eine Pflichtkategorie erforderlich.“ Wechsle die Stufe und öffne das Interview erneut. Vergleiche den Hinweis am Entwurf und die unveränderte Frage im Chat. „Im Chat vertiefen“ öffnet die Abwägung. Für einen zweiten Fall probiere „Jeder Scan soll nur einmal zählen.“
 
 Die Anmerkungen starten eingeklappt. Öffne den Kurztext rechts, wähle „Ausblenden“ und klappe unter „Abschnitt ergänzen“ die Liste „Ausgeblendet“ auf. „Wieder einblenden“ bringt die Anmerkung zurück. Die Liste bleibt beim Fortsetzen erhalten.
 
@@ -68,7 +78,7 @@ Antworte auf die Frage zur Zielgruppe mit „Produktteam“. Beginne eine Antwor
 3. **Versionen.** Vergleiche v1 und v2. Wähle v1 im Verlauf, um sie als neuen Entwurf zu öffnen. Verwerfen lässt v2 unverändert. „Teamansicht“ zeigt nur den freigegebenen Projektanteil. Die Ansicht simuliert einen zweiten Rechner.
 4. **Research.** Unter „Notizen“ gelangst du zu den Quellen, zur Gruppierung und zur Journey. Öffne am Schritt „Bestätigung abwarten“ den Test. Vergleiche A und C mit derselben Scan-ID. Vergleiche anschließend A und D mit einer verzögerten normalen Antwort. In D ist ein zweiter Druck weiter möglich. Ein Probelauf oder eine simulierte Persona erzeugt von sich aus keine Beobachtung.
 5. **Ideation.** Öffne „Als Feedback verwenden“ am Profil oder an einer Erkenntnis. Ein Interview liefert über „Originalzitat auswählen“ ausschließlich die markierte Passage nach einer Vorschau. Spiele den Versuch, öffne ihn als User Flow und fixiere seinen Stand. Über „Zum Versuch“ kommst du zurück. Erstelle eine neue Version und öffne sie wieder als Flow. Die fixierte Fassung bleibt daneben erhalten.
-6. **Weiter verfeinern.** Auf dem Whiteboard lassen sich eine Persona mit Versionsangabe, eine Erkenntnis, ein Versuch oder die Schritte eines Flows als Momentaufnahme ablegen. Unter „Team“ teilen sich Actor-Bibliothek und Akteursverzeichnis dieselben KI-Mitglieder. Unter „Prüfen“ kannst du Rückmeldungen aus dem Kundenportal aufs Board übernehmen. Der ältere Studio-Entwurf v0.4 ist dort als Archiv auswählbar.
+6. **Weiter verfeinern.** Auf dem Whiteboard lassen sich eine Persona mit Versionsangabe, eine Erkenntnis, ein Versuch oder die Schritte eines Flows als Momentaufnahme ablegen. Unter „Team“ teilen sich KI-Profile und Akteursverzeichnis dieselben KI-Mitglieder. Unter „Prüfen“ kannst du Rückmeldungen aus dem Kundenportal aufs Board übernehmen. Der ältere Studio-Entwurf v0.4 ist dort als Archiv auswählbar.
 
 ## Rückmeldungen zur Oberfläche
 
@@ -80,7 +90,7 @@ Oben rechts „Prototyp“ öffnen, Beobachtung festhalten und weiterklicken. De
 |---|---|
 | Personen und Material | [Profil](clickdummy.html#persona), [Pool](clickdummy.html#pool), [Notizen](clickdummy.html#notizen), [Cluster](clickdummy.html#cluster), [Journey](clickdummy.html#journey), [Test](clickdummy.html#test) |
 | Gestaltung | [Dateiwechsel](clickdummy.html#testen), [Board](clickdummy.html#board), [Vorschlag](clickdummy.html#vorschlag), [Konflikt](clickdummy.html#konflikt), [Varianten](clickdummy.html#vergleich), [Abnahme](clickdummy.html#abnahme) |
-| Zusammenarbeit | [Team](clickdummy.html#team), [Actor-Bibliothek](clickdummy.html#actors), [Prüfaufträge](clickdummy.html#review), [Rundgang](clickdummy.html#persona&panel) |
+| Zusammenarbeit | [Team](clickdummy.html#team), [KI-Profile](clickdummy.html#actors), [Prüfaufträge](clickdummy.html#review), [Rundgang](clickdummy.html#persona&panel) |
 | Randfälle | [Leeres Board und leere Sammlung](clickdummy.html#leer), [Viele Notizen und Actors](clickdummy.html#stress) |
 
 ## Grenzen der Simulation

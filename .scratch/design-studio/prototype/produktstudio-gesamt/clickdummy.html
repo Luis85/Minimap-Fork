@@ -2904,16 +2904,131 @@ h2 {
 #studioSide .agentGroup .deskPerson{padding-block:4px}
 #studioSide .agentGroup .deskPerson:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 #agentDesk .deskHead .spacer{flex:1}
-#agentDesk .profilePage{box-sizing:border-box;width:min(760px,100%);margin:clamp(40px,11vh,124px) auto 0;padding:0 clamp(20px,4vw,48px) 32px}
-#agentDesk .profileHero{display:flex;align-items:center;gap:15px;margin-bottom:24px;min-width:0;overflow-wrap:anywhere}
-#agentDesk .profileHero .avatar{width:56px;height:56px}
-#agentDesk .profileHero h1{font-size:var(--text-display);line-height:1.2;letter-spacing:-.025em;margin:0 0 4px}
+/* Profilchat · feste Eingabe, Bedienleiste nach sessions/native-composer.css */
+#agentDesk:has(.profilePage){overflow:hidden}
+#agentDesk .deskHead{flex:none}
+#agentDesk .profilePage{display:grid;grid-template-rows:auto minmax(0,1fr) auto;flex:1;min-height:0;margin:0 auto;width:min(820px,100%);box-sizing:border-box;padding:20px clamp(16px,3vw,40px) 18px;container-type:inline-size}
+#agentDesk .profileHero{display:flex;align-items:center;gap:14px;min-width:0;height:66px;margin-bottom:12px}
+#agentDesk .profileHero .avatar{width:48px;height:48px}
+#agentDesk .profileHero div{min-width:0}
+#agentDesk .profileHero h1,#agentDesk .profileHero div span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#agentDesk .profileHero h1{font-size:22px;line-height:1.3;letter-spacing:-.02em;margin:0 0 3px}
 #agentDesk .profileHero div span{color:var(--muted)}
-#agentDesk .profilePage .messageInput{padding:16px;margin:0}
-#agentDesk .profilePage .messageInput textarea{font-size:16px}
-#agentDesk .profilePage .messageInput button{padding:6px 12px}
+#agentDesk .profileScroll{overflow:auto;min-height:0;overscroll-behavior:contain;scrollbar-width:thin;padding:4px 5px 16px 0;overflow-wrap:anywhere;line-height:1.55}
 #agentDesk .profilePage h2{margin:0 0 10px;font-size:var(--text-base);font-weight:550;letter-spacing:normal}
-#agentDesk .recentThreads{margin:36px 0 0}
+#agentDesk .recentThreads{margin:12px 0 0}
+#agentDesk .profilePage .sentText{margin-left:auto;max-width:84%;width:fit-content}
+#agentDesk .profilePage .messageInput{padding:12px 11px 8px;margin:0;background:var(--composer-background)}
+#agentDesk #deskCompose[data-direct] .messageInput textarea{font-size:var(--text-base);line-height:1.45;padding:2px 3px;field-sizing:fixed;resize:none;height:clamp(54px,10vh,102px);overflow-y:auto;scrollbar-width:thin}
+#agentDesk .profilePage .deskActions{margin:10px 0 0;gap:4px;display:flex;align-items:center;flex-wrap:nowrap}
+#agentDesk .nativeTool{border:0;background:none;color:var(--composer-label);display:inline-flex;align-items:center;justify-content:center;gap:5px;border-radius:var(--radius-m);cursor:pointer;padding:4px 6px;min-height:28px;min-width:28px;font-size:var(--text-s);font-weight:500;white-space:nowrap}
+#agentDesk .nativeTool:hover:not(:disabled),#agentDesk .nativeTool[aria-expanded=true]{background:var(--composer-control);color:var(--text)}
+#agentDesk .nativeTool:disabled{opacity:.55;cursor:default}
+#agentDesk .nativeTool .ui-icon{width:16px;height:16px;flex:none}
+#agentDesk .nativeTool[data-nc="files"]{margin-right:auto}
+#agentDesk #deskCompose[data-direct] .nativeSend{border-radius:50%;width:30px;height:30px;flex:none;padding:0;display:grid;place-items:center;background:var(--primary-fill);color:var(--on-primary)}
+#agentDesk #deskCompose[data-direct] .nativeSend:disabled{color:var(--composer-label);background:var(--composer-control)}
+#agentDesk .nativeSend .ui-icon{transform:rotate(-90deg)}
+#agentDesk .quickTasks{display:flex;align-items:center;gap:6px;min-width:0;margin:10px 0 8px;min-height:30px}
+#agentDesk .quickTasks .nativeTool:first-child{color:var(--accent);flex:none}
+#agentDesk .quickTasks [data-nc^="use:"]{overflow:hidden;display:block;text-overflow:ellipsis;min-width:0;max-width:34%;color:var(--muted)}
+#agentDesk .profilePage #deskCompose{position:relative;min-width:0}
+#agentDesk .profilePage .nativeExtras{overflow:auto;max-height:min(19vh,166px);font-size:var(--text-m);scrollbar-width:thin}
+#agentDesk .chipBar,#agentDesk .queueLine,#agentDesk .runLine{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+#agentDesk .runLine,#agentDesk .queueLine{padding:4px 0}
+#agentDesk .chipBar>span{display:flex;align-items:center;min-width:0;max-width:100%;border-radius:var(--radius-m);background:var(--composer-control)}
+#agentDesk .chipBar .nativeTool:first-child{overflow:hidden;text-overflow:ellipsis;max-width:calc(100% - 28px);display:block;text-align:left}
+#agentDesk .queueLine span,#agentDesk .runLine span{flex:1;min-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#agentDesk .runLine span{color:var(--accent)}
+#agentDesk .nativeExtras [role=alert]{color:var(--amber);margin:4px 0}
+#agentDesk .quoteAction{margin-top:3px;display:block;color:var(--muted)}
+#agentDesk .sentText .quoteAction{margin-left:auto}
+#agentDesk .profileLog p{white-space:pre-wrap;overflow-wrap:anywhere}
+#agentDesk .profileLog p small{display:block}
+#agentDesk .profileLog .sentText{border-radius:var(--radius-m);background:var(--surface);padding:10px 14px}
+#agentDesk .profileLog blockquote{margin:3px 0 8px;color:var(--muted);font-size:var(--text-m)}
+#agentDesk .profileLog .metaLine{color:var(--muted);font-size:var(--text-s)}
+#nativeMenu{position:fixed;inset:auto;margin:0;z-index:15;box-sizing:border-box;width:min(360px,calc(100vw - 24px));padding:6px;overflow:auto;overscroll-behavior:contain;background:var(--surface);color:var(--text);border:1px solid var(--line-strong);border-radius:var(--radius-l);font-size:var(--text-m)}
+#nativeMenu button,#taskDialog .taskRow{display:flex;align-items:center;gap:8px;text-align:left;width:100%;background:none;color:var(--text);border:0;border-radius:var(--radius-m);padding:8px 10px;font:inherit;cursor:pointer;min-height:32px;overflow-wrap:anywhere}
+#nativeMenu button:hover,#nativeMenu button.active,#taskDialog .taskRow:hover{background:var(--hover)}
+#nativeMenu button[aria-pressed=true]{color:var(--accent);background:var(--selected)}
+#nativeMenu small,#taskDialog small{font-size:var(--text-s);color:var(--muted)}
+#nativeMenu h3{margin:10px 10px 4px;color:var(--muted);font-size:var(--text-s)}
+#nativeMenu input{width:100%;margin-bottom:5px}
+#nativeMenu .menuTabs{display:flex;align-items:center;gap:3px;margin-bottom:6px}
+#nativeMenu .menuTabs button{width:auto}
+#nativeMenu .ui-icon{flex:none}
+#taskDialog{box-sizing:border-box;width:min(548px,calc(100vw - 32px));max-height:85dvh;padding:20px;overflow:auto;overscroll-behavior:contain;color:var(--text);background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--radius-l);font-size:var(--text-base)}
+#taskDialog::backdrop{background:var(--backdrop)}
+#taskDialog form{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+#taskDialog label{display:grid;gap:6px;min-width:0}
+#taskDialog input:not([type=checkbox]),#taskDialog textarea{box-sizing:border-box;width:100%;font:inherit}
+#taskDialog [role=alert]:empty{display:none}
+#taskDialog .taskRow span{min-width:0}
+#taskDialog fieldset{min-width:0}
+#taskDialog .taskRow small{margin-top:3px}
+#taskDialog :is(button,input,textarea):focus-visible,#nativeMenu :is(button,input):focus-visible{outline:2px solid var(--accent);outline-offset:-1px}
+#nativeMenu [data-nc=manage]{color:var(--accent)}
+#agentDesk .profileLog .chatLine{margin:0 0 16px;max-width:100%;overflow-wrap:anywhere}
+#agentDesk .chatLine .chatValue{white-space:pre-wrap}
+#agentDesk .chatLine small{display:block}
+#agentDesk .profilePage .sentText{margin-left:auto;background:var(--surface);border-radius:var(--radius-m);padding:10px 14px}
+#agentDesk .profileLog .quoteAction{font-weight:400;padding:2px 0;min-height:22px}
+#agentDesk .nativeExtras{margin-bottom:3px}
+#agentDesk .nativeExtras .chipBar:empty{display:none}
+#agentDesk .nativeExtras:empty{display:none}
+#agentDesk .nativeTool{font-family:inherit}
+#agentDesk .nativeTool svg{flex:none}
+#agentDesk .profileLog .metaLine{margin-top:6px}
+#study .feed button[aria-pressed=true]{background:var(--selected);color:var(--accent)}
+#study #teamDetail{scroll-margin:16px}
+#study .teamHeading+div .feed button{border-radius:var(--radius-m)}
+#work #missingProfile{color:var(--amber);overflow-wrap:anywhere}
+#work #profile h2{overflow-wrap:anywhere}
+
+#taskDialog .dialogLine{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#taskDialog h2{font-size:18px;margin:0 auto 0 0}
+#taskDialog .taskRow{justify-content:space-between;border:0}
+#taskDialog .taskRow span{flex:1}
+#taskDialog .taskRow small{display:block}
+#taskDialog fieldset{margin:0;padding:0;border:0;display:grid;gap:8px}
+#taskDialog legend{margin-bottom:6px}
+#taskDialog .taskPeople{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:7px;max-height:136px;overflow:auto}
+#taskDialog .taskPeople label{display:flex;align-items:center;gap:8px;overflow-wrap:anywhere}
+#taskDialog input[type=checkbox]{width:16px;height:16px;flex:none}
+#taskDialog textarea{width:100%;min-height:128px}
+#taskDialog .taskPreview{white-space:pre-wrap;max-height:32vh;overflow:auto;padding:12px;background:var(--inset);border-radius:var(--radius-m);overflow-wrap:anywhere}
+#taskDialog .button{white-space:normal;height:auto;min-height:32px}
+#taskDialog dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px}
+#taskDialog dd{margin:0;overflow-wrap:anywhere}
+#taskDialog dt{color:var(--muted)}
+#taskDialog [role=alert]{color:var(--amber)}
+#study .actorSelected{background:var(--selected);color:var(--accent)}
+#study .actorSelected b{color:var(--accent)}
+#study #teamDetail:focus-visible{outline:2px solid var(--accent)}
+#study #toTeamList{display:none}
+@container(max-width:780px){#study #toTeamList{display:inline-flex}}
+@container(max-width:555px){
+ #agentDesk .nativeTool .permText,#agentDesk .nativeTool .effortText{display:none}
+ #agentDesk .quickTasks [data-nc^="use:"]:nth-of-type(3){display:none}
+ #agentDesk .quickTasks [data-nc^="use:"]{max-width:55%}
+}
+@container(max-width:380px){
+ #agentDesk .nativeTool .meterText,#agentDesk .nativeTool .modelText{display:none}
+ #agentDesk .profileHero .avatar{width:38px;height:38px}
+ #agentDesk .profileHero h1{font-size:var(--text-l)}
+ #agentDesk .profileHero{height:48px;margin-bottom:6px}
+ #agentDesk .profilePage{padding:12px}
+ #agentDesk .deskHead{gap:4px}
+}
+@media(max-height:610px){
+ #agentDesk .profilePage{padding-block:4px}
+ #agentDesk .profileHero{height:40px;margin-bottom:0}
+ #agentDesk .profileHero .avatar{width:32px;height:32px}
+ #agentDesk .profileHero h1{font-size:var(--text-l)}
+ #agentDesk .profileHero div span{font-size:var(--text-s)}
+ #agentDesk .profilePage .nativeExtras{max-height:12vh}
+}
 #agentDesk .recentConversation{display:grid;grid-template-columns:16px minmax(0,1fr) auto 16px;align-items:center;gap:4px 10px;width:100%;text-align:left;color:var(--text);background:none;border:0;border-radius:var(--radius-m);padding:10px 8px;font:inherit;cursor:pointer}
 #agentDesk .recentConversation:hover{background:var(--hover)}
 #agentDesk .recentConversation .subject{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -2926,17 +3041,6 @@ h2 {
  #agentDesk .recentConversation .ui-icon:last-child{grid-column:3;grid-row:1}
 }
 #agentDesk .recentConversation .ui-icon{color:var(--muted);width:16px;height:16px}
-#agentDesk .profilePage.withHistory{margin-top:24px;display:flex;flex-direction:column;flex:1;min-height:0}
-#agentDesk .withHistory .profileHero .avatar{width:36px;height:36px}
-#agentDesk .withHistory .profileHero h1{font-size:var(--text-l)}
-#agentDesk .profileLog{flex:1;min-height:110px;overflow:auto;line-height:1.55;padding-right:6px;margin-bottom:16px;scrollbar-width:thin}
-#agentDesk .profilePage .sentText{margin-left:auto;max-width:84%;width:fit-content}
-@container(max-width:480px){
- #agentDesk .profileHero .avatar{width:44px;height:44px}
- #agentDesk .profileHero h1{font-size:var(--text-xl,22px)}
- #agentDesk .profilePage{margin-top:34px}
- #agentDesk .deskHead{gap:4px}
-}
 /* Nachrichten verwenden dieselben Composer-Tokens wie das Interview. */
 #agentDesk .deskJob span:not(.avatar){min-width:0}
 #agentDesk .rowPreview{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
@@ -3241,6 +3345,8 @@ h2 {
 <iframe hidden id="outside" title="Übrige App-Bereiche im Entwurf von PR 65"></iframe>
 <div id="center">
 <main id="agentDesk" hidden></main>
+<dialog id="taskDialog"></dialog>
+<div id="nativeMenu" aria-label="Composer-Auswahl" hidden></div>
 <div id="study" hidden><main id="researchApp"></main><dialog id="modal"></dialog></div>
 <div id="work" hidden><div id="workApp"></div><dialog id="dialog"></dialog><div role="status" id="announce"></div></div>
 <section id="review" hidden>
@@ -3368,10 +3474,14 @@ function deskRows(filter) {
   return filter==='all'?rows:rows.filter(j=>j.group===filter)
 }
 // Navigation und Entwürfe bleiben im lokalen Beispielszenario.
-const profileView={person:0,thread:'',drafts:new Map(),folded:new Set(['manage']),query:''}
+const profileView={person:0,thread:'',recent:[],drafts:new Map(),folded:new Set(['manage']),query:''}
 function profileRows(){
   const q=profileView.query.trim().toLocaleLowerCase('de')
-  return workspace.data.actors.map((actor,i)=>{
+  const actors=workspace.data.actors
+  const indices=actors.map((_,i)=>i)
+  const order=actors.length>5&&!q?[...new Set([...profileView.recent,...indices])]:indices
+  return order.map(i=>{
+    const actor=actors[i]
     if(![actor.name,actor.role].join(' ').toLocaleLowerCase('de').includes(q))return ''
     const selected=shell.active==='profile'&&profileView.person===i
     const label=clean(actor.name+' · '+actor.role+' · Direktchat öffnen')
@@ -3393,8 +3503,8 @@ function renderAgentSide() {
     pick('all','cards') + pick('needs','inbox')+
     sideDisclosure('jobs','Aufträge',pick('jobs','workflow')+pick('running','arrow')+pick('finished','check'))+
     sideDisclosure('inbox','Inbox',pick('inbox','chat')+pick('unread','inbox')+pick('archive','folder'))+
-    sideDisclosure('manage','Verwaltung',linkRow('actors','agents','Actor-Bibliothek',shell.active==='actors')+linkRow('team','cards','Akteure & Teams',shell.active==='team'))+
-    sideDisclosure('profiles','Profile · Direktchat',search+'<div id="profileRows">'+profileRows()+'</div>',who.length)
+    sideDisclosure('manage','Verwaltung',linkRow('actors','agents','KI-Profile',shell.active==='actors')+linkRow('team','cards','Akteure & Teams',shell.active==='team'))+
+    sideDisclosure('profiles','Direktchat',search+'<div id="profileRows">'+profileRows()+'</div>',who.length)
   for(const section of side.querySelectorAll('.agentGroup')){
     section.ontoggle=()=>{
       if(!section.isConnected)return
@@ -3436,6 +3546,575 @@ function renderAgentSide() {
   side.scrollTop=top
   side.querySelector('.deskPerson[aria-current]')?.scrollIntoView({block:'nearest'})
 }
+// Standardaufgaben sind lokale Textvorlagen. Keine Rechte, Dateien oder Aufträge werden gespeichert.
+const taskKey='minimap.studio.tasks.v1:'+location.pathname+':'+(initialProject())
+function initialProject(){return new URLSearchParams(location.search).get('projekt')==='nordlicht'?'nordlicht':'minimap'}
+const taskDialog=$global('#taskDialog')
+const nativeMenu=$global('#nativeMenu')
+const deskInput=()=> $global('#deskCompose textarea')
+const localDrafts=new Map()
+const nativeState=()=> {
+  const key=profileView.thread||'new-'+profileView.person
+  if(!localDrafts.has(key))localDrafts.set(key,{refs:[],collisions:[],quote:'',queue:[],paused:false,model:'Sonnet 4.6',effort:'Mittel',access:'Nur lesen',active:null,notice:''})
+  return localDrafts.get(key)
+}
+function toolButton(key,label,content=clean(label),disabled=false){
+  return `<button class="nativeTool" type="button" data-nc="${key}" aria-label="${clean(label)}" title="${clean(label)}" ${disabled?'disabled':''}>${content}</button>`
+}
+const dialogButton=(key,text,primary=false)=>`<button class="button ${primary?'primary':''}" type="button" data-nc="${key}">${clean(text)}</button>`
+function nativeDialog(title,body,save){
+  hideNativeMenu()
+  taskDialog.innerHTML=`<form class="stack"><div class="dialogLine"><h2>${clean(title)}</h2>${dialogButton('close','Schließen')}</div>${body}</form>`
+  taskDialog.setAttribute('aria-label',title)
+  taskDialog.querySelector('form').onsubmit=e=>{e.preventDefault();if(save)save(new FormData(e.target))}
+  if(!taskDialog.open)taskDialog.showModal()
+  taskDialog.querySelector('input:not([type=checkbox]),textarea,button.taskRow')?.focus()
+}
+function submitLine(label,back='close'){
+  return `<div class="dialogLine">${dialogButton(back,'Abbrechen')}<div style="flex:1"></div><button class="button primary">${label}</button></div>`
+}
+const initialTasks=[
+  {name:'Idee schärfen',text:'Stelle mir eine konkrete Rückfrage zu meiner Idee. Hilf mir, Problem und gewünschtes Ergebnis zu trennen.',people:[]},
+  {name:'Gegenprobe',text:'Welche Annahme ist am unsichersten? Schlage eine Gegenprobe vor und nenne eine alternative Erklärung.',people:[]},
+  {name:'User Flow skizzieren',text:'Skizziere einen ersten User Flow mit Auslöser, Schritten, einer Entscheidung und einem Fehlerfall.',people:['builtin:0']},
+  {name:'Technische Risiken',text:'Prüfe die technischen Risiken und schlage den kleinsten überprüfbaren Versuch vor.',people:['builtin:1']},
+  {name:'Interview vorbereiten',text:'Formuliere drei offene Fragen für ein Nutzerinterview, ohne eine Lösung vorzugeben.',people:['builtin:2']}
+]
+let savedTasks,taskWarning=''
+function loadTasks(){
+  try{
+    savedTasks=localStorage.getItem(taskKey)
+    if(savedTasks===null)return initialTasks
+    const list=JSON.parse(savedTasks)
+    if(Array.isArray(list)&&list.every(t=>typeof t?.name==='string'&&t.name.trim()&&typeof t.text==='string'&&t.text.trim()&&Array.isArray(t.people)&&t.people.every(p=>typeof p==='string')))return list
+    taskWarning='Gespeicherte Vorlagen nicht lesbar. Änderungen bleiben in diesem Tab.'
+  }catch{taskWarning='Lokaler Speicher nicht verfügbar. Änderungen bleiben in diesem Tab.'}
+  return initialTasks
+}
+let tasks=loadTasks()
+function profileKey(i){
+  if(i<3)return 'builtin:'+i
+  const p=workspace.data.actors[i]
+  return p.taskIdentity??=(initial.has('stress')&&i<27?'example:'+i:'custom:'+crypto.randomUUID())
+}
+function taskPeople(task) {
+  if(!task.people.length)return 'Alle Agents'
+  const people=workspace.data.actors
+  return task.people.map(key=>people.find((p,i)=>key===profileKey(i))?.name||'Profil nicht verfügbar').join(', ')
+}
+function taskList(all=false){
+  return tasks.map((task,i)=>({task,i})).filter(({task})=>all||!task.people.length||task.people.includes(profileKey(profileView.person)))
+}
+function quickTasks(){
+  return toolButton('tasks','Standardaufgaben',glyph('cards')+' Vorlagen '+glyph('down'))+
+    taskList().slice(0,2).map(({task,i})=>toolButton('use:'+i,task.name)).join('')
+}
+function showTaskList(){
+  nativeDialog('Standardaufgaben',`<small>${clean($global('#folderName').textContent)} · Lokal im Browser</small>
+    ${taskWarning?'<p role="alert">'+clean(taskWarning)+'</p>':''}
+    <div>${taskList(true).map(({task,i})=>`<button type="button" class="taskRow" data-nc="edit:${i}"><span>${clean(task.name)}<small>${clean(taskPeople(task))}</small></span>${glyph('right')}</button>`).join('')||'<p>Noch keine Vorlagen</p>'}</div>
+    ${dialogButton('edit:-1','Vorlage anlegen',true)}`)
+}
+function saveTasks(list) {
+  tasks=list
+  if(!taskWarning)try{
+    if(localStorage.getItem(taskKey)!==savedTasks)taskWarning='Anderer Stand im Browser. Änderungen bleiben in diesem Tab.'
+    else {const raw=JSON.stringify(tasks);localStorage.setItem(taskKey,raw);savedTasks=raw}
+  }catch{taskWarning='Änderungen bleiben nur in diesem Tab.'}
+  $global('.quickTasks').innerHTML=quickTasks()
+  showTaskList()
+}
+function editTask(index) {
+  const original=tasks[index]||{name:'',text:'',people:[]}
+  const actors=workspace.data.actors
+  nativeDialog(index<0?'Vorlage anlegen':'Vorlage bearbeiten',`
+    <label>Name<input name="label" maxlength="60" required value="${clean(original.name)}"></label>
+    <label>Aufgabe<textarea name="text" maxlength="12000" required>${clean(original.text)}</textarea></label>
+    <fieldset><legend>Im Chat anbieten</legend><div class="taskPeople">
+    <label><input type="checkbox" name="everyone" ${!original.people.length?'checked':''}>Alle Agents</label>
+    ${actors.map((p,i)=>`<label><input type="checkbox" name="who" value="${profileKey(i)}" ${original.people.includes(profileKey(i))?'checked':''}>${clean(p.name)}</label>`).join('')}</div></fieldset>
+    ${index<0?'':`<div class="dialogLine">${index>0?dialogButton('up:'+index,'Nach oben'):''}${index<tasks.length-1?dialogButton('down:'+index,'Nach unten'):''}${dialogButton('delete:'+index,'Löschen …')}</div>`}
+    <div role="alert"></div>${submitLine('Speichern','manage')}`, data=>{
+      const name=data.get('label').trim(),text=data.get('text').trim(),people=data.getAll('who')
+      const err=taskDialog.querySelector('[role=alert]')
+      if(!name||!text){err.textContent='Name und Aufgabe ausfüllen.';return}
+      if(!data.has('everyone')&&!people.length){err.textContent='Wähle mindestens einen Agenten oder „Alle Agents“.';return}
+      if(tasks.some((t,i)=>i!==index&&t.name.toLowerCase()===name.toLowerCase())){err.textContent='Dieser Name ist bereits vergeben.';return}
+      const next=[...tasks]
+      next[index<0?next.length:index]={name,text,people:data.has('everyone')?[]:people}
+      saveTasks(next)
+    })
+  taskDialog.querySelector('form').oninput=()=>{
+    for(const button of taskDialog.querySelectorAll('[data-nc^="up:"],[data-nc^="down:"],[data-nc^="delete:"]')) {
+      button.disabled=true
+      button.title='Änderungen zuerst speichern'
+    }
+  }
+  taskDialog.querySelector('.taskPeople').onchange=e=>{
+    if(e.target.name==='everyone'&&e.target.checked)taskDialog.querySelectorAll('[name=who]').forEach(x=>x.checked=false)
+    if(e.target.name==='who'&&e.target.checked)taskDialog.querySelector('[name=everyone]').checked=false
+  }
+}
+function setComposerText(value){
+  const input=deskInput()
+  if(value.length>input.maxLength){nativeState().notice='Der Text überschreitet 100.000 Zeichen.';paintNative();return false}
+  input.value=value
+  input.dispatchEvent(new Event('input',{bubbles:true}))
+  input.focus({preventScroll:true})
+  input.setSelectionRange(value.length,value.length)
+  return true
+}
+function insertTask(index,action){
+  const task=tasks[index]
+  if(!task||!taskList().some(item=>item.i===index))return
+  const input=deskInput()
+  hideNativeMenu()
+  if(input.value.trim()&&!action){
+    nativeDialog('Text vorhanden',`<strong>${clean(task.name)}</strong><div class="taskPreview">${clean(task.text)}</div><div class="dialogLine">${dialogButton('close','Abbrechen')}${dialogButton('replace:'+index,'Ersetzen')}${dialogButton('append:'+index,'Anhängen',true)}</div>`)
+    return
+  }
+  taskDialog.close()
+  setComposerText(action==='append'?input.value+'\n\n'+task.text:task.text)
+}
+const accessLevels=['Nur lesen','Planmodus','Mit Dateifreigabe','Erst fragen','Arbeitsordner freigeben']
+const modelList=['Sonnet 4.6','Opus 4.6','GPT-5.4','Textmodell · Demo']
+const efforts=['Niedrig','Mittel','Hoch']
+const projectFiles=['README.md','PRODUCT.md','GLOSSARY.md','docs/architecture.md','.scratch/agents-actors-and-personas/spec.md','src/main/studio/interview-turn.ts']
+const skillList=['feature-discovery-research','ui-clickdummy','implement-ticket','product-review','live-check']
+const directForm=()=> $global('#deskCompose[data-direct]')
+const currentThread=()=>threadFor(profileView.thread)
+const toolIcon=path=>`<svg class="ui-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`
+const shield=toolIcon('M10 2 17 5v5q0 5-7 8-7-3-7-8V5ZM7 9l2 2 4-4')
+const meter=toolIcon('M10 2a8 8 0 1 1-8 8 8 8 0 0 1 8-8Zm0 0v8l6 5')
+function profileComposer(t){
+  const name=workspace.data.actors[profileView.person].name
+  return `<form id="deskCompose" data-direct data-thread="${t.id||''}" aria-label="Nachricht an ${clean(name)}">
+    <div class="nativeExtras"></div>
+    <div class="quickTasks">${quickTasks()}</div>
+    <div class="messageInput">
+      <textarea name="body" aria-label="Nachricht an ${clean(name)}" rows="3" maxlength="100000" required
+        placeholder="Schreib ${clean(name)} eine Nachricht …" title="Enter zum Senden · Umschalt+Enter für eine neue Zeile">${clean(t.draft)}</textarea>
+      <div class="deskActions"></div>
+    </div>
+    <input type="file" multiple hidden id="directFiles">
+  </form>`
+}
+function chip(id,label,remove){
+  return `<span>${toolButton(id,label)}${toolButton(remove,label+' entfernen',glyph('close'))}</span>`
+}
+function nativeError(s){
+  if(s.collisions.length)return 'Gleichnamigen Anhang prüfen.'
+  if(s.model===modelList[3]&&s.refs.some(r=>r.image))return 'Wähle ein Modell mit Bildunterstützung oder entferne das Bild.'
+  return ''
+}
+function queueRows(s){
+  return s.queue.length?`<div class="queueLine"><b>Warteschlange · ${s.queue.length}</b><small>${s.paused?'Pausiert':'Aktiv'}</small>
+    ${toolButton(s.paused?'next':'pause',s.paused?'Nächste senden':'Pausieren',undefined,s.paused&&!!s.active)}
+    </div>`+s.queue.map((item,i)=>`<div class="queueLine"><span>${clean(item.text)}</span>
+    ${toolButton('qedit:'+i,'Bearbeiten')}${toolButton('earlier:'+i,'Nach oben','↑',!i)}
+    ${toolButton('later:'+i,'Nach unten','↓',i===s.queue.length-1)}${toolButton('recover:'+i,'In Entwurf übernehmen',glyph('file'))}
+    ${toolButton('qremove:'+i,'Entfernen',glyph('close'))}</div>`).join(''):''
+}
+function paintNative(){
+  const form=directForm()
+  if(!form)return
+  const s=nativeState(), text=deskInput().value.trim(),running=s.active
+  const extra=form.querySelector('.nativeExtras')
+  const error=nativeError(s)
+  const chips=s.refs.map((ref,i)=>chip('preview:'+i,(ref.kind==='skill'?'/':'')+ref.name,'remove:'+i)).join('')
+  const steerable=!!text&&!s.refs.length&&!s.quote&&!s.review&&running?.access===s.access
+  const queueable=!!text&&!error&&!s.review&&s.access!=='Arbeitsordner freigeben'&&s.queue.length<50
+  extra.innerHTML=`<div class="chipBar">${s.quote?chip('quoteView','„'+s.quote.slice(0,50)+'“','unquote'):''}${chips}</div>
+    ${s.review?'<div class="queueLine"><span>Review · Scan bestätigen · A2</span>'+toolButton('discardReview','Übergabe verwerfen')+'</div>':''}
+    ${s.collisions.length?`<div class="queueLine"><span>${clean(s.collisions[0].name)} · Schon angehängt</span>${toolButton('keepFile','Behalten')}${toolButton('replaceFile','Ersetzen')}</div>`:''}
+    ${s.notice||error?`<p role="alert">${clean(s.notice||error)} ${toolButton('clearNotice','Schließen',glyph('close'))}</p>`:''}
+    ${queueRows(s)}
+    ${running?`<div class="runLine"><span>Läuft · ${clean(running.model)} · ${running.effort}</span>
+      ${text?toolButton('steer','Jetzt umlenken',undefined,!steerable)+toolButton('enqueue','Einreihen',undefined,!queueable):''}
+      ${toolButton('complete','Antwort simulieren')}</div>`:''}`
+  const send=running?'Einreihen':s.access==='Planmodus'?'Plan erstellen':'Senden'
+  const used=usage(s)
+  form.querySelector('.deskActions').innerHTML=toolButton('files','Dateien und Skills',glyph('plus'))+
+    toolButton('access','Berechtigungen · '+s.access,shield+'<span class="permText">'+s.access+'</span>'+glyph('down'),!!running)+
+    toolButton('models','Modell und Aufwand · '+s.model+' · '+s.effort,glyph('agents')+'<span class="modelText">'+s.model+'</span><span class="effortText">'+s.effort+'</span>'+glyph('down'))+
+    toolButton('context','Kontext · '+used+' %',meter+'<span class="meterText">'+used+' %</span>')+
+    (running?toolButton('stopRun','Unterbrechen',toolIcon('M5 5h10v10H5Z')):'')+
+    `<button class="button nativeSend" type="submit" title="${send}" aria-label="${send}" ${(running?!queueable:!text||error)?'disabled':''}>${glyph('arrow')}</button>`
+  deskInput().placeholder=running?'Entwurf für die nächste Nachricht …':s.access==='Planmodus'?'Beschreibe dein Ziel …':'Schreib '+workspace.data.actors[profileView.person].name+' eine Nachricht …'
+  const prop=s.active?'Berechtigungen sind während des Auftrags gesperrt.':''
+  if(prop)form.querySelector('[data-nc=access]').title=prop
+}
+function usage(s){
+  return Math.min(100,Math.ceil(((currentThread()?.replies.join('').length||0)+deskInput().value.length+s.refs.length*450)/4000))
+}
+function contextView(s){
+  const row=(k,v)=>'<dt>'+k+'</dt><dd>'+clean(v)+'</dd>'
+  nativeDialog('Kontext',`<dl>${row('Arbeitsordner',initialProject())}${row('Branch','codex/produktstudio-discovery')}
+    ${row('Anbieter','Simulation · kein Versand')}${row('Kontext belegt',usage(s)+' % · Schätzung')}
+    ${row('Aktiv',s.active?[s.active.model,s.active.effort,s.active.access].join(' · '):'Kein laufender Auftrag')}
+    ${row('Nächster Auftrag',[s.model,s.effort,s.access].join(' · '))}
+    ${row('Entwurfsbezüge',s.refs.map(r=>r.name).join(', ')||'Keine Bezüge')}
+    ${row('Antwortbezug',s.quote||'Keiner')}</dl>${dialogButton('files','Dateien und Skills')}`)
+}
+let menuKind='',menuToken=null,optionIndex=0,menuOwner
+function hideNativeMenu(){
+  nativeMenu.hidden=true
+  nativeMenu.innerHTML=''
+  menuKind=''
+  menuToken=null
+  deskInput()?.removeAttribute('aria-activedescendant')
+  deskInput()?.removeAttribute('aria-controls')
+  menuOwner?.setAttribute('aria-expanded','false')
+}
+function nativePopup(kind,owner,token=null){
+  if(taskDialog.open)taskDialog.close()
+  hideNativeMenu()
+  menuKind=kind
+  menuOwner=owner
+  menuToken=token
+  optionIndex=0
+  nativeMenu.hidden=false
+  const s=nativeState()
+  const items=(type,list,selected)=>list.map((name,i)=>`<button type="button" data-nc="${type}:${i}" aria-pressed="${selected===name}">${clean(name)}${selected===name?glyph('check'):''}</button>`).join('')
+  const menuButton=(key,title)=>`<button type="button" data-nc="${key}">${title}</button>`
+  const isPicker=['files','skills'].includes(kind)
+  if(kind==='access')nativeMenu.innerHTML='<h3>Berechtigungen · Simulation</h3>'+items('setAccess',accessLevels,s.access)
+  if(kind==='models')nativeMenu.innerHTML='<h3>Modell · Simulation</h3>'+items('setModel',modelList,s.model)+'<h3>Aufwand</h3>'+items('effort',efforts,s.effort)
+  if(kind==='tasks')nativeMenu.innerHTML='<h3>Standardaufgaben</h3>'+
+    (taskList().map(({task,i})=>menuButton('use:'+i,clean(task.name))).join('')||'<p>Keine passenden Vorlagen</p>')+
+    menuButton('manage',glyph('settings')+' Vorlagen verwalten')
+  if(isPicker) {
+    nativeMenu.innerHTML=`<div class="menuTabs">
+      ${menuButton('files','Dateien · @')}${menuButton('skills','Skills · /')}</div>
+      ${token?'':'<input type="search" aria-label="Bezüge filtern" placeholder="Suchen …">'}
+      <div id="nativeMatches" role="listbox" aria-label="Treffer"></div>
+      ${kind==='files'? menuButton('browse',glyph('plus')+' Vom Computer auswählen …')+menuButton('line','Zeilenbezug · README.md:12')+menuButton('review','Review-Übergabe · Beispiel'):''}`
+    nativeMenu.querySelector('[data-nc='+kind+']').setAttribute('aria-pressed','true')
+    function filter(value) {
+      const rows=(kind==='skills'?skillList:projectFiles).map((name,i)=>({name,i})).filter(x=>x.name.toLowerCase().includes(value.toLowerCase()))
+      nativeMenu.querySelector('#nativeMatches').innerHTML=rows.map(({name,i})=>`<button role="option" type="button" data-choice id="match-${kind}-${i}" data-nc="pick${kind}:${i}">${kind==='skills'?'/':glyph('file')}${clean(name)}</button>`).join('')||'<p>Keine Treffer</p>'
+      optionIndex=0
+      highlightMatch()
+    }
+    filter(token?.value||'')
+    const input=nativeMenu.querySelector('input')
+    if(input)input.oninput=()=>filter(input.value)
+  }
+  const rect=(owner?.isConnected?owner:directForm()).getBoundingClientRect()
+  nativeMenu.style.maxHeight=Math.min(380,innerHeight-30)+'px'
+  const h=nativeMenu.offsetHeight
+  const above=rect.top-h-6
+  nativeMenu.style.top=Math.max(8,above>8?above:Math.min(innerHeight-h-8,rect.bottom+6))+'px'
+  nativeMenu.style.left=Math.max(8,Math.min(innerWidth-nativeMenu.offsetWidth-8,rect.left))+'px'
+  if(!token){
+    owner?.setAttribute('aria-expanded','true')
+    const target=nativeMenu.querySelector('input')||nativeMenu.querySelector('button')
+    target?.focus({preventScroll:true})
+  }
+}
+function highlightMatch(){
+  const buttons=nativeMenu.querySelectorAll('[data-choice]')
+  buttons.forEach((b,i)=>{b.classList.toggle('active',i===optionIndex);b.setAttribute('aria-selected',String(i===optionIndex))})
+  const field=nativeMenu.querySelector('input')||deskInput()
+  field?.setAttribute('aria-controls','nativeMatches')
+  if(buttons.length)field?.setAttribute('aria-activedescendant',buttons[optionIndex].id)
+  buttons[optionIndex]?.scrollIntoView({block:'nearest'})
+}
+function detectReference(){
+  const input=deskInput()
+  const match=input.value.slice(0,input.selectionStart).match(/(?:^|\s)([@/])([^\s@/]*)$/)
+  if(!match){if(menuToken)hideNativeMenu();return}
+  nativePopup(match[1]==='@'?'files':'skills',input,{value:match[2],start:input.selectionStart-match[2].length-1,end:input.selectionStart})
+}
+function addRef(s,item){
+  if(s.refs.some(r=>r.kind===item.kind&&r.name===item.name)){
+    if(item.kind==='attachment')s.collisions.push(item)
+    return
+  }
+  if(s.refs.length>=50){s.notice='Höchstens 50 Bezüge.';return}
+  s.refs.push(item)
+}
+function attachFiles(files){
+  const s=nativeState()
+  for(const file of files) {
+    const name=file.name
+    if(!/\.(txt|md|log|csv|tsv|json|xml|html|css|js|ts|vue|py|rs|go|java|ya?ml|toml|docx|xlsx|png|jpe?g|webp)$/i.test(name)){
+      s.notice='Format nicht unterstützt · '+name
+      continue
+    }
+    if(/\.(png|jpe?g|webp)$/i.test(name)&&s.model===modelList[3]){s.notice='Dieses Modell unterstützt keine Bilder.';continue}
+    const attachments=s.refs.filter(r=>r.kind==='attachment'&&r.name!==name)
+    if(attachments.length>=8||attachments.reduce((n,r)=>n+r.size,file.size)>16*1024*1024){
+      s.notice='Maximal acht Anhänge mit zusammen 16 MB.'
+      continue
+    }
+    addRef(s,{kind:'attachment',name,file,image:/\.(png|jpe?g|webp)$/i.test(name),size:file.size})
+  }
+  paintNative()
+}
+function captureDirect(){
+  const s=nativeState()
+  return {text:deskInput().value.trim(),refs:s.refs,quote:s.quote,review:s.review,model:s.model,effort:s.effort,access:s.access}
+}
+function clearDirect(s){
+  s.quote='';s.refs=[];s.review=false;s.notice='';s.collisions=[]
+}
+function enqueueDirect(s){
+  if(!deskInput().value.trim()||s.queue.length>=50||s.access===accessLevels[4]||s.review||nativeError(s))return
+  const item=captureDirect()
+  s.queue.push(item)
+  if(item.access!=='Nur lesen')s.paused=true
+  clearDirect(s)
+  setComposerText('')
+}
+function showProfileTurn(t){
+  if(shell.active==='profile'&&profileView.thread===t.id&&!taskDialog.open&&nativeMenu.hidden) {
+    const field=deskInput()
+    const pos=[field.selectionStart,field.selectionEnd]
+    const scroll=field.scrollTop
+    openProfile(t.person,t.id)
+    deskInput().setSelectionRange(...pos)
+    deskInput().scrollTop=scroll
+  }else if(shell.active==='profile'&&profileView.thread===t.id) {
+    const log=$global('#agentDesk .profileLog')
+    if(log){
+      const temp=document.createElement('template')
+      temp.innerHTML=profileChat()
+      log.innerHTML=temp.content.querySelector('.profileLog').innerHTML
+      log.parentElement.scrollTop=log.parentElement.scrollHeight
+    }
+    paintNative()
+  }
+}
+function completeDirect(s,t,aborted=false){
+  if(!s.active)return
+  clearTimeout(s.timer)
+  const run=s.active
+  s.active=null
+  const first=['Was möchtest du für die Person verändern, die das später benutzt?', 'Welche Systeme und Daten sind an diesem Ablauf beteiligt?', 'Was hast du in der letzten Beobachtung dazu gesehen?']
+  t.responses??=[]
+  t.responses[run.index]=aborted?'Auftrag gestoppt.':run.access==='Planmodus'?
+    'Planentwurf · 1. Ausgangslage festhalten. 2. Den kleinsten Ablauf durchspielen. 3. Ergebnis mit der Ausgangslage vergleichen.':
+    run.steer?'Ich berücksichtige die Korrektur. Welches Ergebnis möchtest du zuerst prüfen?':
+    run.review?'Ich prüfe den Schritt „Scan bestätigen“. Woran erkennst du eine doppelte Zustellung?':
+    first[workspace.data.actors[t.person].person]||'Was möchtest du gemeinsam klären?'
+  if(aborted)s.paused=true
+  if(!aborted&&!s.paused&&s.queue[0]?.access==='Nur lesen')startDirect(s,t,s.queue.shift())
+  else {
+    if(s.queue.length)s.paused=true
+    if(shell.active!=='profile'||profileView.thread!==t.id)t.unread=true
+    showProfileTurn(t)
+  }
+}
+function startDirect(s,t,item){
+  const index=t.replies.push(item.text)-1
+  t.metadata??=[]
+  t.metadata[index]=item
+  t.needs=false
+  t.unread=false
+  rememberConversation(t)
+  s.active={...item,index}
+  if(s.access===accessLevels[4])s.access='Nur lesen'
+  s.timer=setTimeout(()=>completeDirect(s,t),15000)
+  showProfileTurn(t)
+}
+function sendDirect(){
+  const s=nativeState()
+  if(!deskInput().value.trim()||nativeError(s))return
+  if(s.active)return enqueueDirect(s)
+  const item=captureDirect()
+  let t=currentThread()
+  if(!t){
+    const person=profileView.person
+    t={id:'msg'+desk.threads.length,person,subject:Array.from(item.text.split('\n')[0]).slice(0,110).join(''),source:'Direktnachricht',text:'',replies:[],draft:'',direct:true}
+    localDrafts.delete('new-'+person)
+    localDrafts.set(t.id,s)
+    profileView.drafts.delete(person)
+    profileView.thread=t.id
+  }
+  t.draft=''
+  clearDirect(s)
+  startDirect(s,t,item)
+}
+function profileHistory(t){
+  const author=clean(workspace.data.actors[t.person].name)
+  const line=(name,text,own=false,meta)=>`<div class="chatLine ${own?'sentText':''}"><small>${name}</small>
+    ${meta?.quote?'<blockquote>'+clean(meta.quote)+'</blockquote>':''}<div class="chatValue">${clean(text)}</div>
+    ${meta?'<small class="metaLine">'+clean([meta.model,meta.effort,meta.access,...meta.refs.map(r=>r.name)].join(' · '))+'</small>':''}
+    ${toolButton('quote', 'Auf Nachricht antworten',glyph('chat')+' Zitieren').replace('class="nativeTool"', 'class="nativeTool quoteAction" data-quote="'+clean(text)+'"')}</div>`
+  return (t.text?line(author,t.text):'')+t.replies.map((r,i)=>{
+    const meta=t.metadata?.[i]
+    return line('Du',r,true,meta)+(meta?.steer?line('Korrektur',meta.steer,true):'')+(t.responses?.[i]?line(author+' · Simulation',t.responses[i]):'')
+  }).join('')+(t.id==='question'&&desk.answer?line('Im Studio beantwortet',t.answer||desk.answer):'')
+}
+function previewLocal(item){
+  nativeDialog(item.name,'<div class="taskPreview" id="localPreview">Vorschau wird geladen …</div>')
+  const host=taskDialog.querySelector('#localPreview')
+  if(item.image){
+    const img=new Image()
+    const url=URL.createObjectURL(item.file)
+    img.alt=item.name
+    img.style.maxWidth='100%'
+    img.onload=()=>URL.revokeObjectURL(url)
+    img.onerror=()=>{URL.revokeObjectURL(url);host.textContent='Bild nicht lesbar.'}
+    img.src=url
+    host.replaceChildren(img)
+    return
+  }
+  if(/\.(docx|xlsx)$/i.test(item.name)){
+    host.textContent=item.name+' · '+item.size+' Bytes · Office-Textextraktion nur in der nativen App.'
+    return
+  }
+  item.file.slice(0,64000).text().then(text=>host.textContent=text+(item.size>64000?' …':''),()=>host.textContent='Datei nicht lesbar.')
+}
+function nativeAction(button){
+  const [op,key]=button.dataset.nc.split(':')
+  const s=nativeState(), t=currentThread(),idx=Number(key),input=deskInput()
+  if(['files','skills','access','models','tasks'].includes(op)) {
+    if(op==='access'&&s.active)return
+    if(menuKind===op&&button===menuOwner){hideNativeMenu();input.focus();return}
+    nativePopup(op,button.closest('#nativeMenu')?input:button,menuToken)
+    return
+  }
+  const token=menuToken
+  hideNativeMenu()
+  if(op==='close'){taskDialog.close();input.focus();return}
+  if(op==='manage')return showTaskList()
+  if(op==='edit')return editTask(idx)
+  if(op==='delete')return nativeDialog('Vorlage löschen?',`<p>${clean(tasks[idx].name)}</p>${submitLine('Löschen','edit:'+idx)}`,()=>saveTasks(tasks.filter((_,i)=>i!==idx)))
+  if(op==='up'||op==='down'){
+    const list=tasks.slice()
+    list.splice(idx+(op==='up'?-1:1),0,...list.splice(idx,1))
+    return saveTasks(list)
+  }
+  if(['use','append','replace'].includes(op))return insertTask(idx,op==='use'?null:op)
+  if(op==='context')return contextView(s)
+  if(op==='setModel'){s.model=modelList[idx];if(idx===3)s.effort='Mittel'}
+  if(op==='effort')s.effort=efforts[idx]
+  if(op==='setAccess'&&!s.active){
+    if(idx===4)return nativeDialog('Arbeitsordner freigeben?',`<p>Für einen simulierten Auftrag sind Dateiänderungen und Befehle im Arbeitsordner ohne Rückfrage erlaubt.</p>${submitLine('Einmal erlauben')}`,()=>{s.access=accessLevels[idx];taskDialog.close();paintNative();input.focus()})
+    s.access=accessLevels[idx]
+  }
+  if(op==='browse')return $global('#directFiles').click()
+  if(op==='pickfiles'||op==='pickskills'){
+    const skill=op==='pickskills',name=(skill?skillList:projectFiles)[idx]
+    addRef(s,{kind:skill?'skill':'file',name})
+    const start=token?.start??input.selectionStart,end=token?.end??input.selectionEnd
+    const text=skill?'/'+name+' ':''
+    input.setRangeText(text,start,end,'end')
+    input.dispatchEvent(new Event('input',{bubbles:true}))
+  }
+  if(op==='line')addRef(s,{kind:'line',name:'README.md:12'})
+  if(op==='remove'){
+    const [item]=s.refs.splice(idx,1)
+    if(item.kind==='skill')setComposerText(input.value.replace('/'+item.name,'').trimStart())
+    if(item.kind==='attachment')s.collisions=s.collisions.filter(file=>file.name!==item.name)
+  }
+  if(op==='preview'||op==='quoteView') {
+    const item=s.refs[idx]
+    if(op==='preview'&&item?.file)return previewLocal(item)
+    const detail=op==='quoteView'?s.quote:item.kind==='attachment'?item.name+' · '+item.size+' Bytes · Nur Dateiname und Größe werden simuliert.':item.name
+    return nativeDialog('Vorschau','<div class="taskPreview">'+clean(detail)+'</div>')
+  }
+  if(op==='replaceFile'||op==='keepFile'){
+    const next=s.collisions.shift()
+    if(op==='replaceFile'){
+      const refs=s.refs.map(r=>r.kind==='attachment'&&r.name===next.name?next:r)
+      if(refs.reduce((sum,r)=>sum+(r.size||0),0)>16*1024*1024)s.notice='Die Anhänge überschreiten 16 MB.'
+      else s.refs=refs
+    }
+  }
+  if(op==='quote')s.quote=button.dataset.quote
+  if(op==='unquote')s.quote=''
+  if(op==='review'){
+    if(s.active||s.queue.length)s.notice='Schließe zuerst die laufenden Aufträge ab.'
+    else if(input.value.trim()||s.refs.length||s.quote)s.notice='Leere den Entwurf vor der Review-Übergabe.'
+    else {s.review=true;setComposerText('Prüfe am Schritt „Scan bestätigen“ die Rückmeldung bei einer doppelten Zustellung.')}
+  }
+  if(op==='discardReview'){s.review=false;setComposerText('')}
+  if(op==='clearNotice')s.notice=''
+  if(op==='enqueue')return enqueueDirect(s)
+  if(op==='pause')s.paused=true
+  if(op==='next'&&!s.active&&s.queue.length){
+    const item=s.queue[0]
+    if(item.access!=='Nur lesen'&&item.access!==s.access)s.notice='Prüfe zuerst die Berechtigungen der Nachricht.'
+    else {s.paused=false;return startDirect(s,t,s.queue.shift())}
+  }
+  if(op==='qedit'){s.paused=true;paintNative();return nativeDialog('Nachricht bearbeiten',`<textarea required name="text" maxlength="100000">${clean(s.queue[idx].text)}</textarea>${submitLine('Übernehmen')}`,data=>{
+    if(!data.get('text').trim())return
+    s.queue[idx].text=data.get('text');taskDialog.close();paintNative();input.focus()
+  })}
+  if(op==='qremove')s.queue.splice(idx,1)
+  if(op==='earlier'||op==='later')s.queue.splice(idx+(op==='earlier'?-1:1),0,...s.queue.splice(idx,1))
+  if(op==='recover'){
+    if(input.value.trim()||s.refs.length||s.quote||s.review)s.notice='Leere zuerst den aktuellen Entwurf.'
+    else {
+      const item=s.queue.splice(idx,1)[0]
+      Object.assign(s,{refs:item.refs,quote:item.quote,access:'Nur lesen'})
+      setComposerText(item.text)
+    }
+  }
+  if(op==='steer'&&s.active){
+    const text=input.value.trim()
+    t.metadata[s.active.index].steer=text
+    s.active.steer=text
+    setComposerText('')
+    return showProfileTurn(t)
+  }
+  if(op==='stopRun'||op==='complete')return completeDirect(s,t,op==='stopRun')
+  paintNative()
+  input.focus({preventScroll:true})
+}
+document.addEventListener('click',event=>{
+  const button=event.target.closest('[data-nc]')
+  if(button&&directForm()){event.preventDefault();nativeAction(button)}
+})
+document.addEventListener('pointerdown',event=>{
+  if(!nativeMenu.hidden&&!nativeMenu.contains(event.target)&&!event.target.closest('[data-nc]'))hideNativeMenu()
+})
+document.addEventListener('keydown',event=>{
+  if(nativeMenu.hidden)return
+  if(event.key==='Escape'){
+    event.preventDefault()
+    event.stopPropagation()
+    hideNativeMenu()
+    deskInput()?.focus()
+    return
+  }
+  if(event.key==='Tab'){hideNativeMenu();return}
+  if(!['ArrowUp','ArrowDown','Enter'].includes(event.key)||event.isComposing)return
+  const filter=event.target.matches('textarea,input')
+  const rows=[...nativeMenu.querySelectorAll(filter?'[data-choice]':'button')]
+  if(event.key==='Enter'&&!filter)return
+  event.preventDefault()
+  event.stopPropagation()
+  if(!rows.length)return
+  if(event.key==='Enter')rows[optionIndex]?.click()
+  else{
+    optionIndex=((filter?optionIndex:rows.indexOf(event.target))+(event.key==='ArrowDown'?1:-1)+rows.length)%rows.length
+    if(filter)highlightMatch()
+    else rows[optionIndex].focus()
+  }
+},true)
+window.addEventListener('resize',hideNativeMenu)
+const profileHost=$global('#agentDesk')
+profileHost.addEventListener('change',e=>{
+  if(e.target.id!=='directFiles')return
+  attachFiles([...e.target.files])
+  e.target.value=''
+  deskInput().focus()
+})
+profileHost.addEventListener('dragover',e=>{if(e.target.closest('[data-direct]'))e.preventDefault()})
+profileHost.addEventListener('drop',e=>{
+  if(!e.target.closest('[data-direct]'))return
+  e.preventDefault()
+  attachFiles([...e.dataTransfer.files])
+})
+profileHost.addEventListener('paste',e=>{
+  if(!directForm()||!e.clipboardData?.files.length)return
+  e.preventDefault()
+  attachFiles([...e.clipboardData.files])
+})
 function profileChat(){
   const index=profileView.person
   const actor=workspace.data.actors[index]
@@ -3453,16 +4132,17 @@ function profileChat(){
       ${glyph('chat')}<span class="subject">${row.title}</span>${marks?'<span class="marks">'+marks+'</span>':''}${glyph('right')}
     </button>`
   }).join('')
-  const form=chatForm(active||{draft:profileView.drafts.get(index)||''},true)
+  const form=profileComposer(active||{draft:profileView.drafts.get(index)||''})
   return `<header class="deskHead"><button type="button" class="button quiet" data-desk="overview">${glyph('left')} Übersicht</button>
     <div class="spacer"></div>${active?deskButton('newDirect',glyph('plus')+' Neues Gespräch','quiet'):''}
     ${deskButton('configure',glyph('settings')+' Profil bearbeiten','quiet')}</header>
     <section class="profilePage ${active?'withHistory':''}">
-      <div class="profileHero">${workspace.face(index)}<div><h1>${name}</h1><span>${clean(actor.role)}</span></div></div>
-      ${active?`<div class="profileLog">${active.direct?'':'<h2>'+clean(active.subject)+'</h2>'}${conversationLog(active)}
+      <div class="profileHero">${workspace.face(index)}<div><h1 title="${name}">${name}</h1><span title="${clean(actor.role)}">${clean(actor.role)}</span></div></div>
+      <div class="profileScroll">
+      ${active?`<div class="profileLog">${active.direct?'':'<h2>'+clean(active.subject)+'</h2>'}${profileHistory(active)}
       ${active.id==='question'?deskButton('askOrigin',desk.answer?'Im Studio ansehen':'Scan im Studio klären','quiet'):''}</div>`:''}
-      ${form}
       ${!active&&recent?`<section class="recentThreads"><h2>Gespräch fortsetzen</h2>${recent}</section>`:''}
+      </div>${form}
     </section>`
 }
 function conversationLog(t){
@@ -3472,8 +4152,12 @@ function conversationLog(t){
     ${t.id==='question'&&desk.answer?'<p><small>Im Studio beantwortet</small>'+clean(desk.answer)+'</p>':''}
     </section>`
 }
+function rememberProfile(index){
+  profileView.recent=[index,...profileView.recent.filter(i=>i!==index)].slice(0,4)
+}
 function openProfile(index,thread=''){
   if(!workspace.data.actors[index])return jump('agents')
+  if (shell.active==='profile' && profileView.person!==index) rememberProfile(profileView.person)
   profileView.person=index
   profileView.thread=thread
   if(thread)threadFor(thread).unread=false
@@ -3487,15 +4171,15 @@ function currentComposer(form){
 function rememberConversation(t){
   desk.threads= [t,...desk.threads.filter(x=>x!==t)]
 }
-function chatForm(t,direct=false) {
-  const fresh=!t.id&&!direct
+function chatForm(t) {
+  const fresh=!t.id
   const people=workspace.data.actors
   const pending=t.id==='question' && desk.question==='question'
-  const placeholder=pending ? 'Nachricht zum Scan …' : direct&&!t.id ? 'Schreib '+clean(people[profileView.person].name)+' eine Nachricht …' : fresh ? 'Nachricht schreiben …' : 'Antwort schreiben …'
-  return `<form id="deskCompose" ${direct?'data-direct':''} data-thread="${t.id||''}">
+  const placeholder=pending ? 'Nachricht zum Scan …' : fresh ? 'Nachricht schreiben …' : 'Antwort schreiben …'
+  return `<form id="deskCompose" data-thread="${t.id||''}">
     ${fresh?`<h2>Neue Nachricht</h2><label>Empfänger<select name="recipient">${people.map((p,i)=>`<option value="${i}" ${i===t.person?'selected':''}>${clean(p.name)} · ${clean(p.role)}</option>`).join('')}</select></label>
     <label>Betreff (optional)<input name="subject" maxlength="110" placeholder="Erste Zeile der Nachricht" value="${clean(t.subject)}"></label>`:''}
-    <div class="messageInput"><textarea name="body" aria-label="${direct?'Nachricht an '+clean(people[profileView.person].name):pending?'Nachricht zum Scan':'Nachricht'}" rows="${direct&&!t.id?5:3}" maxlength="4000" required placeholder="${placeholder}">${clean(t.draft)}</textarea>
+    <div class="messageInput"><textarea name="body" aria-label="${pending?'Nachricht zum Scan':'Nachricht'}" rows="3" maxlength="4000" required placeholder="${placeholder}">${clean(t.draft)}</textarea>
     <div class="deskActions">${fresh?deskButton('cancelCompose','Abbrechen','quiet'):''}
     <button class="button" type="submit" ${!t.draft.trim()?'disabled':''}>${glyph('arrow')} ${pending?'Nachricht senden':'Senden'}</button></div></div></form>`
 }
@@ -3513,25 +4197,19 @@ function messageDetails(j,header) {
 function submitDeskMessage(event) {
   event.preventDefault()
   const form=event.target
-  const direct=form.hasAttribute('data-direct')
+  if(form.hasAttribute('data-direct'))return sendDirect()
   let t=currentComposer(form)
   if(!t||t.archived||!t.draft.trim())return
   if(!t.id) {
     const subject=t.subject?.trim() || Array.from(t.draft.trim().split(/\r?\n/,1)[0].trim()).slice(0,110).join('')
-    t={...t,id:'msg'+desk.threads.length,subject,source:'Direktnachricht',text:'',replies:[],archived:false,direct}
-    if(direct)profileView.drafts.delete(t.person)
-    else desk.compose={person:0,subject:'',draft:''}
+    t={...t,id:'msg'+desk.threads.length,subject,source:'Direktnachricht',text:'',replies:[],archived:false,direct:false}
+    desk.compose={person:0,subject:'',draft:''}
   }
   t.replies.push(t.draft)
-  if(t.direct&&t.replies.length===1){
-    const first=['Was möchtest du für die Person verändern, die das später benutzt?', 'Welche Systeme und Daten sind an diesem Ablauf beteiligt?', 'Was hast du in der letzten Beobachtung dazu gesehen?']
-    t.responses=[first[workspace.data.actors[t.person].person]||'Was möchtest du gemeinsam klären?']
-  }
   t.draft=''
   t.needs=false
   t.unread=false
   rememberConversation(t)
-  if(direct)return openProfile(t.person,t.id)
   desk.selected=t.id
   desk.detail=true
   desk.filter='inbox'
@@ -3552,7 +4230,13 @@ $global('#agentDesk').addEventListener('input',event=>{
       t.person=Number(data.get('recipient'))
     }
   }
-  form.querySelector('[type=submit]').disabled=!t.draft.trim()
+  if(form.hasAttribute('data-direct')){
+    nativeState().notice=''
+    const s=nativeState()
+    s.refs=s.refs.filter(item=>item.kind!=='skill'||t.draft.split(/\s+/).includes('/'+item.name))
+    paintNative()
+    detectReference()
+  } else form.querySelector('[type=submit]').disabled=!t.draft.trim()
 })
 function runLabel(j) {
   return `<small class="state ${j.tone}">${j.label}</small>`
@@ -3659,6 +4343,7 @@ function focusDeskRow() {
 }
 let deskScroll={filter:'',top:0}
 function openDesk(route='agents') {
+  hideNativeMenu()
   const node=$global('#agentDesk')
   const previous=node.querySelector('.deskQueue')
   if (previous?.offsetWidth) {
@@ -3671,8 +4356,9 @@ function openDesk(route='agents') {
   updateSide()
   node.innerHTML=route==='profile'?profileChat():route==='agents'?renderAgentDesk():deskSource(route)
   if(route==='profile'){
-    const log=node.querySelector('.profileLog')
-    if(log)log.scrollTop=log.scrollHeight
+    paintNative()
+    const log=node.querySelector('.profileScroll')
+    if(profileView.thread)log.scrollTop=log.scrollHeight
     const input=node.querySelector('textarea')
     input.focus({preventScroll:true})
     input.setSelectionRange(input.value.length,input.value.length)
@@ -4133,6 +4819,7 @@ function toggleSide() {
     $global('#outside').contentWindow?.showArea?.(frameState.area, frameState.closed)
 }
 function chooseArea(key) {
+  hideNativeMenu()
   if (key === 'settings') {
     const d = $global('#sideActions')
     d.innerHTML =
@@ -4271,6 +4958,8 @@ window.studioChanged = (id) => {
   }
 }
 function jump(route) {
+  if(shell.active==='profile'&&route!=='profile')rememberProfile(profileView.person)
+  hideNativeMenu()
   if(route==='inbox') {
     route='agents'
     desk.filter='inbox'
@@ -4374,7 +5063,7 @@ function openPanel() {
       ['testplan', '6 · Testplan wiederholen'],
       ['board', '7 · Whiteboard'],
       ['flow', '8 · User Flow'],
-      ['actors', '9 · Actor-Bibliothek'],
+      ['actors', '9 · KI-Profile'],
       ['review', '10 · Prüfaufträge']
     ]
       .map(([key, title]) => '<button class="button" data-go="' + key + '">' + title + '</button>')
@@ -5622,6 +6311,7 @@ const lab = ((root) => {
       if (S.view === 3) render()
     }, delay)
   }
+  let teamOrigin=0
   function teamView() {
     const a = S.actors[S.focus],
       t = S.teams[S.team],
@@ -5640,7 +6330,7 @@ const lab = ((root) => {
       S.actors
         .map((x, i) =>
           x.roles[S.team]
-            ? '<button data-a="profile:' +
+            ? '<button aria-pressed="' + (S.focus === i) + '" aria-controls="teamDetail" data-a="profile:' +
               i +
               '"><div class="line"><b>' +
               esc(x.name) +
@@ -5658,7 +6348,7 @@ const lab = ((root) => {
       ids
         .map(
           (i) =>
-            '<button data-a="profile:' +
+            '<button aria-pressed="' + (S.focus === i) + '" aria-controls="teamDetail" data-a="profile:' +
             i +
             '"><div class="line"><b>' +
             esc(S.actors[i].name) +
@@ -5668,7 +6358,7 @@ const lab = ((root) => {
         )
         .join('') +
       (ids.length ? '' : '<p>Noch keine Mitglieder</p>') +
-      '</div></section><aside class="rail"><div class="line"><h2>' +
+      '</div></section><aside class="rail" id="teamDetail" tabindex="-1" aria-label="'+esc(a.name)+'"><button type="button" class="button quiet" id="toTeamList" data-a="backToMember">Zurück zur Auswahl</button><div class="line"><h2>' +
       esc(a.name) +
       '</h2>' +
       btn('change', 'Bearbeiten') +
@@ -5890,9 +6580,27 @@ const lab = ((root) => {
         )
         return
       }
-      case 'profile':
+      case 'profile': {
+        const choices=[...root.querySelectorAll('[data-a="profile:'+j+'"]')]
+        teamOrigin=Math.max(0,choices.indexOf(document.activeElement))
         S.focus = j
-        break
+        render()
+        const detail=$('#teamDetail')
+        const narrowTeam=$('#toTeamList').offsetWidth>0
+        const rows=root.querySelectorAll('[data-a="profile:'+j+'"]')
+        if(narrowTeam) {
+          detail.focus({preventScroll:true})
+          detail.scrollIntoView({block:'start'})
+        } else (rows[teamOrigin]||rows[0])?.focus({preventScroll:true})
+        return
+      }
+      case 'backToMember': {
+        const rows=root.querySelectorAll('[data-a="profile:'+S.focus+'"]')
+        const row=rows[teamOrigin]||rows[0]||$('#groupSelect')
+        row.focus({preventScroll:true})
+        row.scrollIntoView({block:'center'})
+        return
+      }
       case 'actor':
         actorForm(true)
         return
@@ -7208,7 +7916,7 @@ const workspace = ((root) => {
           </button>
         </div>`
       }).join('') +
-      '<button type="button" class="actorLibrary" data-go="actors">' + glyph('cards') + 'Actor-Bibliothek</button></div></div>'
+      '<button type="button" class="actorLibrary" data-go="actors">' + glyph('cards') + 'KI-Profile</button></div></div>'
     )
   }
   function toggleSpeaker(open) {
@@ -8500,6 +9208,7 @@ const workspace = ((root) => {
     }
     if (!root.hidden) nav(S.view === 'ideas' && S.lab.screen === 'home' ? 'backlog' : S.view)
     $('#workApp').innerHTML = { ideas: ideation, actors: library, board: board, flow: flow }[S.view]()
+    if ($('#missingProfile')) $('#missingProfile').hidden=!!$('.list .on')
     if ($('#talkText')) {
       $('#talkText').focus({ preventScroll: true })
       const messages = $('#transcriptLog')
@@ -8523,17 +9232,17 @@ const workspace = ((root) => {
   function library() {
     const a = S.actors[S.edit]
     return (
-      '<main><div class="sheet stack"><div class="row libraryHeading"><h1>Actor-Bibliothek</h1><span class="sub">' +
+      '<main><div class="sheet stack"><div class="row libraryHeading"><h1>KI-Profile</h1><span class="sub">' +
       S.actors.length +
       '</span><div class="spacer"></div>' +
       button('newActor', 'Aus Vorlage', 'plus', '') +
-      '</div><div class="library"><div class="stack"><input id="filter" type="search" placeholder="Actors suchen" aria-label="Actors suchen" value="' +
+      '</div><div class="library"><div class="stack"><input id="filter" type="search" placeholder="KI-Profile suchen" aria-label="KI-Profile suchen" value="' +
       esc(S.query) +
       '"><div class="list">' +
       list() +
       '</div></div><form id="profile" class="box stack"><div class="row">' +
       face(S.edit) +
-      '<h2>Profil bearbeiten</h2></div><div class="cols"><label>Name<input name="name" required maxlength="45" value="' +
+      '<h2>'+esc(a.name)+' bearbeiten</h2></div><small id="missingProfile" role="status" hidden>Aktuelles Profil liegt außerhalb der Treffer.</small><div class="cols"><label>Name<input name="name" required maxlength="45" value="' +
       esc(a.name) +
       '"></label><label>Rolle<input name="role" required maxlength="60" value="' +
       esc(a.role) +
@@ -9368,6 +10077,7 @@ const workspace = ((root) => {
     if (e.target.id === 'filter') {
       S.query = e.target.value
       $('.list').innerHTML = list()
+      $('#missingProfile').hidden=!!$('.list .on')
     }
     if (e.target.id === 'input') S.input = e.target.value
   })

@@ -30,8 +30,11 @@ Produktentscheidungen vom 16. Dezember 2026 für die nächste Iteration. Der Cli
 - **G3** Ein Fenster zeigt ausschließlich den aktuell geöffneten Projektordner. Ein verbundener Worktree erweitert den sichtbaren Umfang nicht.
 - **G4** Bei einer Konsultation kann die Person unter „Agents und Inbox“ Empfänger, Kontext und Rechte prüfen und einmalig erlauben oder ablehnen. Inhaltliche Änderungen prüft sie im zuständigen Werkzeug.
 - **G5** Nachrichten und Aufträge teilen die Übersicht des aktuellen Projektordners. „Braucht dich“ zählt jede offene Entscheidung einmal. Lesen, Antworten und Freigeben sind getrennte Aktionen.
-- **G6** [Actor-Bibliothek](../design-studio/prototype/produktstudio-gesamt/clickdummy.html#actors) und [Akteure & Teams](../design-studio/prototype/produktstudio-gesamt/clickdummy.html#team) sind in „Agents und Inbox“ zu Hause. Im Studio bleiben die Actor-Auswahl, der Gesprächsverlauf und die fachlichen Werkzeuge.
+- **G6** [KI-Profile](../design-studio/prototype/produktstudio-gesamt/clickdummy.html#actors) und [Akteure & Teams](../design-studio/prototype/produktstudio-gesamt/clickdummy.html#team) sind in „Agents und Inbox“ zu Hause. Im Studio bleiben die Actor-Auswahl, der Gesprächsverlauf und die fachlichen Werkzeuge.
 - **G7** Aufträge, Inbox, Verwaltung und Profile lassen sich unabhängig einklappen. Ein Profil öffnet eine [eigene Gesprächsseite](../design-studio/prototype/produktstudio-gesamt/clickdummy.html#profile=0). Der Composer für eine neue Nachricht steht im Vordergrund. Darunter lassen sich frühere Gespräche mit diesem Agenten fortsetzen. Die Profilpflege ist eine eigene Aktion.
+- **G8** „KI-Profile“ dient der Bearbeitung, „Akteure & Teams“ der Zugehörigkeit und „Direktchat“ dem Schreiben. Der Composer bleibt beim Profil- und Gesprächswechsel unten verankert. Profil und Gesprächsliste oder Verlauf stehen darüber.
+- **G9** Der Profilchat erhält die Funktionen des Native-Session-Composers. Der jeweilige Anbieter und die tatsächlich erteilten Berechtigungen bestimmen, welche Aktionen zulässig sind. Der blinkende Cursor ist der einzige Fokusindikator des Chatfelds.
+- **G10** Standardaufgaben sind eine Liste je Projektordner. Die Person kann eine Vorlage allen oder einzelnen Agents anbieten. Die Auswahl fügt bearbeitbaren Text ein. Ein vorhandener Entwurf darf nur bewusst ersetzt oder ergänzt werden. Allein die Auswahl startet keinen Auftrag.
 
 ## Pläne und Entwürfe
 
@@ -39,7 +42,7 @@ Produktentscheidungen vom 16. Dezember 2026 für die nächste Iteration. Der Cli
 - [Zusammenarbeit mit KI-Teammitgliedern](specs/zusammenarbeit.md) beschreibt Präsenz, Projektwissen, Delegation, Rechte, Vorlagen und die offenen Architekturvarianten.
 - [Interview und Freigabe](specs/ideation-interview.md) dokumentiert den Weg von der ersten Nachricht zum überarbeiteten Entwurf und die geplante Übergabe.
 - [Research, Personas und Evidenz](specs/research-im-studio.md) enthält R1–R6, Ablage und Prüffälle für die Weiterentwicklung von Personas.
-- [Gemeinsamer Clickdummy](../design-studio/prototype/produktstudio-gesamt/README.md) verbindet [Actor-Bibliothek](../design-studio/prototype/produktstudio-gesamt/clickdummy.html#actors), [Teams](../design-studio/prototype/produktstudio-gesamt/clickdummy.html#team), [Personas](../design-studio/prototype/produktstudio-gesamt/clickdummy.html#persona), [Quellen](../design-studio/prototype/produktstudio-gesamt/clickdummy.html#pool) und [Testplan](../design-studio/prototype/produktstudio-gesamt/clickdummy.html#testplan). Der [Einzelentwurf](prototype/akteure/README.md) bleibt als Referenz für die erste Research-Runde erhalten.
+- [Gemeinsamer Clickdummy](../design-studio/prototype/produktstudio-gesamt/README.md) verbindet [KI-Profile](../design-studio/prototype/produktstudio-gesamt/clickdummy.html#actors), [Teams](../design-studio/prototype/produktstudio-gesamt/clickdummy.html#team), [Personas](../design-studio/prototype/produktstudio-gesamt/clickdummy.html#persona), [Quellen](../design-studio/prototype/produktstudio-gesamt/clickdummy.html#pool) und [Testplan](../design-studio/prototype/produktstudio-gesamt/clickdummy.html#testplan). Der [Einzelentwurf](prototype/akteure/README.md) bleibt als Referenz für die erste Research-Runde erhalten.
 - [Forschungsbericht](../../docs/produktstudio-research.md) und [Studio-Handbuch](../../docs/produktstudio.md) ordnen die Arbeit in den gesamten Produktablauf ein.
 
 ## Tickets
@@ -95,6 +98,7 @@ Die folgenden Fragen stehen in Clarify. Eine Freigabe zur Umsetzung erfordert ei
 - [54 · Agents und Inbox als gemeinsamen Bereich prüfen](issues/54-agents-leitstelle.md)
 - [55 · Eine Konsultation genau einmal erlauben](issues/55-konsultation-freigeben.md)
 - [56 · Wiederanlauf und Ausführungsgrenzen vergleichen](issues/56-runtime-vergleich.md)
+- [57 · Profil-Composer und Standardaufgaben gegen die native Session prüfen](issues/57-profil-composer.md)
 
 ## Zusammenarbeit und Grenzen
 
