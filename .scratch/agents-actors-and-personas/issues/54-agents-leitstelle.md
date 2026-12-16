@@ -32,3 +32,5 @@
 
 
 16.12.2026 · [Profilseite](../../design-studio/prototype/produktstudio-gesamt/clickdummy.html#profile=0) und [27 Profile](../../design-studio/prototype/produktstudio-gesamt/clickdummy.html#agents&stress) bei 700, 1030 und 1280 Pixeln geprüft. Die Simulation trennt neue Nachrichten von Antworten und bewahrt Entwürfe während des Tab-Wechsels innerhalb des Clickdummys.
+
+16.12.2026 · Impeccable-Review und Überarbeitung im [Clickdummy](../../design-studio/prototype/produktstudio-gesamt/clickdummy.html#agents&stress). Die Ausgangsbewertung war 30/40. Bei 1030 × 800 sind acht Profile vollständig sichtbar. Ein leerer Betreff übernimmt die erste Textzeile. Offene Rückfragen sind in den letzten Gesprächen erkennbar. „Nachricht senden“ lässt die fachliche Entscheidung im Studio offen. Nach „Als ungelesen markieren“ bleiben Filter und Tastaturfokus erhalten. Die Liste zeigt bei schmalem Fenster keine Auswahl ohne sichtbare Detailansicht. Die Simulation wurde in Chromium mit 390, 700, 1030 und 1280 Pixeln geprüft.

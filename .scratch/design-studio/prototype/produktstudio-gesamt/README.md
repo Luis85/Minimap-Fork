@@ -18,9 +18,9 @@ Der Pfeil neben dem Namen öffnet die Actor-Auswahl. Ein Haken zeigt, wer das n�
 2. Prüfe bei „Gegenprobe mit Sam“ den Ausschnitt, Empfänger und Umfang. „Ablehnen“ beendet den Vorgang. Unter „Simulation“ lässt sich das Beispiel zurücksetzen.
 3. Wähle „Einmal erlauben“ und dann im aufgeklappten Simulationsbereich „Antwort empfangen“. „Im Studio prüfen“ führt zum beispielhaften Schritt. Nur dort lässt sich der Inhalt übernehmen oder verwerfen.
 4. Wiederhole die Probe. Veröffentliche diesmal A3, bevor Sams Antwort zu A2 eintrifft. Der ältere Vorschlag lässt sich nicht auf A3 anwenden. Mit „Bestätigung unterbrechen“ und „Ergebnis abgleichen“ simulierst du eine fehlende Quittung ohne erneuten Versand.
-5. Öffne „Zweiten Scan einordnen“ und dann „Unterhaltung öffnen“. Eine Chatnachricht lässt die fachliche Frage offen. Wähle „Im Studio beantworten“ und kehre über „Agents und Inbox“ zurück. Die offene Frage verschwindet aus „Braucht dich“.
-6. Öffne „Ungelesen“, antworte auf die Nachricht zu Ticket 61 oder erstelle eine neue Nachricht. Enter sendet, Umschalt+Enter fügt eine Zeile ein. Archiviere eine erledigte Unterhaltung und stelle sie aus dem Archiv wieder her.
-7. Öffne die Actor-Bibliothek oder „Akteure & Teams“ über das linke Panel. Beide gehören zum gemeinsamen Bereich. Aus der Ideation führt der Link im Actor-Menü zur Bibliothek. Mit dem Studio-Symbol kehrst du zurück.
+5. Öffne „Zweiten Scan einordnen“ und dann „Unterhaltung öffnen“. Eine Chatnachricht lässt die fachliche Frage offen. Wähle „Scan im Studio klären“ und kehre über „Agents und Inbox“ zurück. Die offene Frage verschwindet aus „Braucht dich“.
+6. Öffne „Ungelesen“, antworte auf die Nachricht zu Ticket 61 oder erstelle eine neue Nachricht. Ohne Betreff wird die erste Textzeile zum Titel. „Als ungelesen markieren“ hält den Filter und setzt den Fokus auf die Unterhaltung. Enter sendet, Umschalt+Enter fügt eine Zeile ein. Archiviere eine erledigte Unterhaltung und stelle sie aus dem Archiv wieder her.
+7. Klappe links „Verwaltung“ auf und öffne die Actor-Bibliothek oder „Akteure & Teams“. Beide gehören zum gemeinsamen Bereich. Aus der Ideation führt der Link im Actor-Menü zur Bibliothek. Mit dem Studio-Symbol kehrst du zurück.
 
 Aufträge, Nachrichten und Antwortentwürfe dieser Probe sind erfunden und nur in diesem Tab bis zum Neuladen vorhanden. Die vollständigen Zustell- und Einstellungswege sind separat in [Inbox V2](../../../agent-inbox/prototype/agent-inbox-v2/README.md) dokumentiert. Die fachlichen Ausschnitte im Studio sind eigene Beispielansichten. Sie verändern weder bestehende Boards noch Projektdateien oder Interviews. Es gibt keinen echten Versand, keine fortlaufende Ausführung und keinen Zugriff auf fremde Projektordner.
 
@@ -28,7 +28,7 @@ Aufträge, Nachrichten und Antwortentwürfe dieser Probe sind erfunden und nur i
 
 Öffne [Alex](clickdummy.html#profile=0), [Robin](clickdummy.html#profile=1) oder [Sam](clickdummy.html#profile=2). Schreib ohne Betreff in den Composer. Nach dem Senden siehst du die Unterhaltung mit einer simulierten ersten Rückfrage. Öffne das Profil erneut. Die Eingabe ist für eine neue Nachricht bereit, das bisherige Gespräch steht unter „Gespräch fortsetzen“. Unter „Nachrichten“ findest du denselben Verlauf. „Profil bearbeiten“ führt separat zur Bibliothek.
 
-Bei [27 Profilen](clickdummy.html#agents&stress) kannst du Aufträge, Inbox und Verwaltung einklappen und die Profile nach Name oder Rolle filtern. Suche beispielsweise nach „Sam 27“ und drücke Enter. Die Einträge und Entwürfe dieser Probe gelten nur im aktuellen Tab bis zum Neuladen.
+Bei [27 Profilen](clickdummy.html#agents&stress) bleibt die Suche über der Profilliste sichtbar. Filtere nach Name oder Rolle. Mit den Pfeiltasten wechselst du zwischen Treffern, mit Pos1 und Ende zum ersten und letzten Eintrag. Suche beispielsweise nach „Sam 27“ und drücke Enter. Die Einträge und Entwürfe dieser Probe gelten nur im aktuellen Tab bis zum Neuladen.
 
 ## Das erste Interview ausprobieren
 
