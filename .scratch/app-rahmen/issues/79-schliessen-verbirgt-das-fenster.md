@@ -21,3 +21,5 @@ Plan: [ADR 0025](../../../docs/adr/0025-schliessen-legt-das-fenster-in-den-tray.
 ## Comments
 
 Risiko: Wege, die heute am Zerstören hängen (`window-all-closed`, `quitsWhenAllClosed`, gemerkter Fensterzustand in `window-state-store.ts`, Rückfrage bei Absturz in `page-health.ts`).
+
+2026-12-16: Entscheidung des Nutzers (aus app-rahmen/78): Steht kein „Zeigen“ eines Ordners im Menü des Trays, erscheint dort „Minimap öffnen“ (zeigt das zuletzt benutzte Fenster), damit unter Linux ohne ankommenden Linksklick das verborgene Fenster erreichbar bleibt. Gehört zu diesem Ticket.
