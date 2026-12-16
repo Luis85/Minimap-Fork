@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CanvasDoc } from '@src/shared/canvas/model'
-import { noticeActions, noticeView, type NoticeTexts } from '@src/renderer/src/canvas/notice'
+import { noticeActions, noticeView, openBanner, type NoticeTexts } from '@src/renderer/src/canvas/notice'
 
 const texts: NoticeTexts = {
   overwritten: (what, more) => `überschrieben: ${what} +${more}`,
@@ -50,5 +50,15 @@ describe('noticeActions', () => {
     expect(noticeActions('deleted')).toEqual(['restore', 'close'])
     expect(noticeActions('saveFailed')).toEqual(['retry'])
     expect(noticeActions('invalid')).toEqual([])
+  })
+})
+
+describe('openBanner: Hinweis beim Öffnen im Standardprogramm (technik/248)', () => {
+  const open = { opening: 'öffnet', openFailed: (reason: string) => `nicht geöffnet: ${reason}` }
+
+  it('meldet das Öffnen als Status und ein Scheitern als Alarm, sonst nichts', () => {
+    expect(openBanner(true, 'alt', open)).toEqual({ role: 'status', busy: true, text: 'öffnet' })
+    expect(openBanner(false, 'fehlt', open)).toEqual({ role: 'alert', busy: undefined, text: 'nicht geöffnet: fehlt' })
+    expect(openBanner(false, '', open)).toBeUndefined()
   })
 })

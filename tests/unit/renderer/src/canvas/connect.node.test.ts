@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { asSide, createConnector } from '@src/renderer/src/canvas/connect'
+import { applyConnect, asSide, createConnector } from '@src/renderer/src/canvas/connect'
+import type { CanvasDoc } from '@src/shared/canvas/model'
 
 const conn = (source: string, sourceHandle: string | null, target: string, targetHandle: string | null) => ({
   source,
@@ -166,5 +167,27 @@ describe('Kante umhängen', () => {
     c.reconnectStart('e', 'target')
     c.reconnectEnd()
     expect(c.connectEnd(() => ({ node: 'x', side: 'right' }))).toBeUndefined()
+  })
+})
+
+describe('applyConnect: was eine gemeldete Kante am Dokument ändert (technik/248)', () => {
+  const doc = {
+    nodes: [
+      { id: 'a', type: 'text', x: 0, y: 0, width: 10, height: 10 },
+      { id: 'b', type: 'text', x: 50, y: 0, width: 10, height: 10 },
+      { id: 'c', type: 'text', x: 100, y: 0, width: 10, height: 10 }
+    ],
+    edges: [{ id: 'e1', fromNode: 'a', fromSide: 'right', toNode: 'b', toSide: 'left' }]
+  } as CanvasDoc
+
+  it('legt eine neue Kante mit beiden Enden an', () => {
+    const next = applyConnect(doc, { kind: 'connect', fromNode: 'b', fromSide: 'right', toNode: 'c', toSide: 'left' })
+    expect(next.edges).toHaveLength(2)
+    expect(next.edges[1]).toMatchObject({ fromNode: 'b', fromSide: 'right', toNode: 'c', toSide: 'left' })
+  })
+
+  it('hängt ein Ende einer Kante an einen anderen Knoten', () => {
+    const next = applyConnect(doc, { kind: 'reconnect', edge: 'e1', end: 'to', node: 'c', side: 'top' })
+    expect(next.edges).toEqual([{ id: 'e1', fromNode: 'a', fromSide: 'right', toNode: 'c', toSide: 'top' }])
   })
 })
