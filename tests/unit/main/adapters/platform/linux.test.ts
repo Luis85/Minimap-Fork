@@ -105,6 +105,11 @@ describe('Linux: claude einmal auflösen, dann direkt starten', () => {
     })
   })
 
+  it('nennt den Installationsbefehl mit curl und bash (technik/233)', () => {
+    const platform = createLinuxPlatform(vi.fn<LoginShell>(), vi.fn<DirectRun>(), '/bin/bash')
+    expect(platform.claudeInstallCommand).toBe('curl -fsSL https://claude.ai/install.sh | bash')
+  })
+
   it('startet ein Terminal über die Login-Shell, solange claude nicht aufgelöst ist', () => {
     const platform = createLinuxPlatform(vi.fn<LoginShell>(), vi.fn<DirectRun>(), '/usr/bin/zsh')
     expect(platform.claudeTerminal(['attach', 'abc']).file).toBe('/usr/bin/zsh')
