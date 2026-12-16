@@ -1,4 +1,4 @@
-import { computed, nextTick, shallowRef, watch } from 'vue'
+import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, shallowRef, watch } from 'vue'
 import type { FilePreview } from '../../../shared/explorer'
 import type { MinimapApi } from '../../../shared/contract'
 import type { PaneId } from '../../../shared/pane'
@@ -138,5 +138,10 @@ export function usePreviewFeed(inputs: PreviewFeedInputs, services: PreviewFeedS
   /** Der Stand auf der Platte, gegen den „Änderungen“ vergleicht; offen, solange eine Frage aussteht oder gespeichert wird. */
   const diskHash = computed(() => (model.notice.value || model.saving.value ? null : (model.base.value?.hash ?? null)))
 
+  // In einer Komponente meldet sie sich beim Einhängen an und beim Aushängen ab.
+  if (getCurrentInstance()) {
+    onMounted(start)
+    onBeforeUnmount(stop)
+  }
   return { preview, firstVersion, session, diskHash, start, stop, reload }
 }

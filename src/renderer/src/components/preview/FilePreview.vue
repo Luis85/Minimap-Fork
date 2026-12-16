@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
+import { defineAsyncComponent, useTemplateRef } from 'vue'
 import { entryName } from '../../../../shared/explorer'
 import type { PaneId } from '../../../../shared/pane'
 import { previewSlots } from '../../frame/pane-slots'
@@ -10,9 +10,8 @@ import { isMarkdownName, savesOnRequest } from '../../preview/file-view'
 import ContextMenu from '../ui/ContextMenu.vue'
 import { useExternalChanges } from '../../composables/use-markdown-changes'
 import { useFileViews } from '../../composables/use-file-views'
-import { useMarkdownMode } from '../../composables/use-markdown-mode'
 import { usePreviewFeed } from '../../composables/use-preview-feed'
-import { usePreviewJump } from '../../composables/use-preview-jump'
+import { usePreviewPlace } from '../../composables/use-preview-place'
 import { useViewLeave } from '../../composables/use-view-leave'
 import { useEditingStore } from '../../stores/editing'
 import { useDocumentFocusStore } from '../../stores/document-focus'
@@ -61,8 +60,6 @@ const emit = defineEmits<{ back: []; close: [] }>()
 const t = useMessages()
 const settings = useSettingsStore()
 const mainView = useViewStore()
-const documentFocus = useDocumentFocusStore()
-const edits = useEditingStore()
 const name = entryName(props.path)
 const label = visibleName(name)
 const pathLabel = visibleName(props.path)
@@ -84,7 +81,7 @@ const feed = usePreviewFeed(
     canSave: () => !conflict.value?.open && savesOnRequest(props.active, editable.value)
   },
   {
-    edits,
+    edits: useEditingStore(),
     slots: previewSlots,
     preview: api.preview,
     followSave: (save) => followCommands({ save }),
@@ -108,28 +105,16 @@ const { readerPresentation, renderedHtml, pending, blocks, renderedSource, taskS
 const external = useExternalChanges(model)
 const dirty = model.dirty
 
-const readerBody = computed(() => content.value?.splitReader ?? body.value)
-const { switchTo, fromReader, menu } = useMarkdownMode({
-  path: props.path,
-  mode,
-  enabled: () => isMarkdown && modeSwitch.value && !paged.value,
-  active: () => props.active,
-  blocks,
-  reveal: (target) => navigation.value?.reveal(target),
-  body,
-  place: (target) => content.value?.place(target),
-  cursor: () => content.value?.cursor()
-})
-usePreviewJump(
+const { readerBody, switchTo, fromReader, menu } = usePreviewPlace(
   views,
   {
     path: props.path,
+    active: () => props.active,
     jump: () => mainView.jumpOf(props.pane),
     preview: () => preview.value,
-    pending: () => pending.value,
     content: () => content.value,
-    body: () => body.value,
-    reveal: (heading) => navigation.value?.reveal(heading)
+    body,
+    reveal: (target) => navigation.value?.reveal(target)
   },
   {
     take: (target) => mainView.takeJump(props.pane, target),
@@ -138,23 +123,17 @@ usePreviewJump(
   }
 )
 
-function openFile(): void {
-  void openExternally(props.path)
-}
-
 const { leave, keydown } = useViewLeave(
   { active: () => props.active, split: () => props.split },
   {
     back: () => emit('back'),
     close: () => emit('close'),
-    exitFocus: () => documentFocus.exit(),
+    exitFocus: () => useDocumentFocusStore().exit(),
     restore: () => mainView.restore()
   }
 )
 const backup = isMarkdown ? useMarkdownDraft(props.path, session, preview) : undefined
 useWindowKey(keydown)
-onMounted(feed.start)
-onBeforeUnmount(feed.stop)
 </script>
 
 <template>
@@ -204,7 +183,7 @@ onBeforeUnmount(feed.stop)
       :notice-text="noticeText"
       :failure="model.failure.value"
       :canvas-banner="canvasBanner"
-      @open="openFile"
+      @open="openExternally(path)"
       @reload="session.reloadFromDisk"
       @keep="session.keepMine"
     />
@@ -269,7 +248,7 @@ onBeforeUnmount(feed.stop)
           :pending="pending"
           :html-too-large="htmlTooLarge"
           :opening="opening"
-          @open="openFile"
+          @open="openExternally(path)"
           @input="session.input"
         />
       </div>
