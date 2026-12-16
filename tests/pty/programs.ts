@@ -14,6 +14,12 @@ export type ConformanceProgram =
   | { kind: 'cut'; text: string; at: number }
   | { kind: 'show-launch'; args: string[]; probe: string }
   /**
+   * Ein Kindprozess (terminal/74): Das Programm startet ein Kind, das still
+   * weiterläuft, meldet `child <PID>` mit Zeilenumbruch und wartet bis zum
+   * Beenden; für `tree()` am Port.
+   */
+  | { kind: 'child' }
+  /**
    * Ein Prozessbaum (terminal/25): Die Shell startet einen Prozess, der hangup
    * und terminate ignoriert, und meldet `survivor <PID>`: in eigener Gruppe (wie
    * ein Job), in ihrer (wie `claude` hinter der Login-Shell), `orphan` am
@@ -66,6 +72,7 @@ const printedBy: ProgramHandlers<[cwd: string], string | undefined> = {
   sleep: unknownText,
   stubborn: unknownText,
   tree: unknownText,
+  child: unknownText,
   unopenable: unknownText
 }
 

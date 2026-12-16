@@ -90,7 +90,8 @@ const commands: ProgramHandlers<[], { file: string; args: string[] }> = {
   'show-launch': (program) =>
     sh('for a; do printf "[%s]" "$a"; done; printf "[%s][%s]" "$(pwd -P)" "$MINIMAP_PROBE"', ...program.args),
   missing: () => ({ file: '/nonexistent/minimap-pty-test', args: [] }),
-  tree
+  tree,
+  child: () => sh(`sleep 30 & printf 'child %s\\n' "$!"; wait`)
 }
 
 /** Lebt der Prozess noch? Ein Zombie zählt als beendet (unter Linux aus /proc gelesen). */
@@ -146,6 +147,7 @@ const driver: ConformanceDriver = {
       },
       shutdown: () => port.shutdown(),
       beginQuit: () => port.beginQuit(),
+      tree: { values: true },
       processes: {
         alive,
         reap(pid) {
@@ -173,5 +175,6 @@ const driver: ConformanceDriver = {
 
 describeConformance('PtyPort-Konformität: node-pty unter Unix', driver, {
   skip: process.platform === 'win32',
-  processes: true
+  processes: true,
+  tree: true
 })
