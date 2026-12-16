@@ -230,7 +230,8 @@ export function unixPty(
         if (tree) {
           ending.delete(tree)
           tree.now(table)
-        } else handle.kill('hangup')
+        } else signal(UNIX_SIGNALS.hangup)
+        // Unmittelbar am Prozess, nicht über `handle.kill`: Das Ende ist `host-lost`, kein Beenden durch die App.
         end({ kind: 'host-lost' })
       }
       live.add(stop)

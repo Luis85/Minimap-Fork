@@ -244,6 +244,57 @@ const windowKeyEvent = '[arguments.0.value=/^key(down|up|press)$/]'
 export const nodeGlobalNames =
   'process Buffer require module __dirname __filename global setImmediate clearImmediate'.split(' ')
 
+/** Wo `write`, `resize` und `kill` eines `PtyHandle` stehen dürfen (`allowedCalls.ptyHandleControl`, terminal/76). */
+export const ptyHandleOwners = ['src/main/terminal/**']
+const ptyHandleMembers = ['write', 'resize', 'kill']
+/**
+ * Ein Weg in die Terminals (terminal/76, ADR 0026 Q40): `write`, `resize` und `kill` eines `PtyHandle` meldet diese
+ * Regel. Sie prüft am Typ, nicht am Namen: `write` heißt auch das Schreiben in einen Stream oder eine Datei, `kill`
+ * auch `process.kill`, und ein Selektor sieht nicht, welches Objekt vor dem Punkt steht. Gemeldet wird ein Zugriff
+ * (Aufruf, `bind`, Weiterreichen) oder ein Destrukturieren, dessen Mitglied am Interface `PtyHandle` in
+ * src/main/ports/pty.ts deklariert ist, auch über `Pick<PtyHandle, …>`. Ohne Typinformation (die Proben unter
+ * tests/lint, `ohne-typen.ts`) meldet sie nichts; geprüft in tests/lint/ein-weg-in-die-terminals.test.ts.
+ */
+const ptyHandleControl = {
+  meta: {
+    type: 'problem',
+    schema: [],
+    messages: {
+      control:
+        '{{name}} eines PtyHandle nur in src/main/terminal: Schreiben, Größe und Schließen gehen über terminals (createTerminals), das Besitz und nextAccess prüft (ADR 0026, terminal/76). Ein Programm ohne Lebenszyklus startet über createProgramRuns.'
+    }
+  },
+  create(context) {
+    const services = context.sourceCode.parserServices
+    if (!services?.program || !services.esTreeNodeToTSNodeMap) return {}
+    const checker = services.program.getTypeChecker()
+    const onHandle = (symbol) =>
+      (symbol?.declarations ?? []).some(
+        (declaration) =>
+          declaration.parent?.name?.text === 'PtyHandle' &&
+          declaration.getSourceFile().fileName.replaceAll('\\', '/').endsWith('src/main/ports/pty.ts')
+      )
+    const check = (node, name, tsNode) => {
+      if (!ptyHandleMembers.includes(name)) return
+      const symbol = checker.getSymbolAtLocation(tsNode)
+      if (onHandle(symbol)) context.report({ node, messageId: 'control', data: { name } })
+    }
+    return {
+      MemberExpression(node) {
+        const name = node.computed ? node.property.value : node.property.name
+        check(node, name, services.esTreeNodeToTSNodeMap.get(node.property))
+      },
+      'ObjectPattern > Property'(node) {
+        if (node.computed || node.key.type !== 'Identifier' || !ptyHandleMembers.includes(node.key.name)) return
+        // Das Mitglied des destrukturierten Typs: Der Schlüssel allein kennt sein Symbol nicht immer.
+        const pattern = services.esTreeNodeToTSNodeMap.get(node.parent)
+        const member = checker.getTypeAtLocation(pattern).getProperty(node.key.name)
+        if (onHandle(member)) context.report({ node, messageId: 'control', data: { name: node.key.name } })
+      }
+    }
+  }
+}
+
 /**
  * Die Liste erlaubter Aufrufe, wie `allowedModules`: `selectors` für `no-restricted-syntax`, `properties` für
  * `no-restricted-properties`, `globals` für `no-restricted-globals`. `message` ist dort ein Text oder ein Text je Name.
@@ -461,6 +512,13 @@ const allowedCalls = {
     allowed: ['src/renderer/src/app/**'],
     message: 'Nur der API-Zugang in src/renderer/src/app greift auf window.minimap zu.'
   },
+  // Ein Weg in die Terminals (terminal/76, ADR 0026 Q40): Schreiben, Größe und Schließen einer PTY nur über
+  // `terminals` in src/main/terminal; die Regel prüft am Typ (`ptyHandleControl` oben). Tests prüfen den Port direkt.
+  ptyHandleControl: {
+    rules: { 'minimap/pty-handle-control': 'error' },
+    in: ['src/main/**'],
+    allowed: ptyHandleOwners
+  },
   // `v-html` nur für HTML, das maskiert ist, bevor es ins DOM geht (codebase-quality/88, geprüft in
   // tests/unit/renderer/src/preview/untrusted-html.test.ts): Code aus `preview/highlight.ts` (Shiki maskiert den Text),
   // Markdown aus `preview/markdown.ts` (markdown-it mit `html: false`, Links nur ins Netz, keine Bilder, Diagramme von Pele).
@@ -611,6 +669,8 @@ export default tseslint.config(
   },
   // Die Oberfläche (ohne Tests) kennt die Node-Globals nicht.
   { files: ['src/renderer/**/*.{ts,vue}'], ignores: tests, languageOptions: { globals: nodeOnlyGlobals } },
+  // Eigene Regeln, eingeschaltet je Ort über `rules` in allowedCalls (terminal/76).
+  { plugins: { minimap: { rules: { 'pty-handle-control': ptyHandleControl } } } },
   // `no-restricted-imports`, `-syntax`, `-properties` und `-globals` aus allowedModules und allowedCalls, je Ort ein Block.
   ...placeBlocks,
   // Links in Vorlagen öffnen über api.app.openExternal: Der Hauptprozess erlaubt kein Fenster der App (app-rahmen/33).

@@ -79,9 +79,9 @@
       { "from": "rename", "allow": [] },
       { "from": "page", "allow": ["diagnostics", "lifecycle"] },
       // Die Browser-Tabs des Studios melden ihren Stand über `publish` und schließen mit dem Fensterbereich.
-      { "from": "browser", "allow": ["page"] },
+      { "from": "browser", "allow": ["page", "terminal"] },
       { "from": "environment", "allow": ["page"] },
-      { "from": "git", "allow": ["page"] },
+      { "from": "git", "allow": ["page", "terminal"] },
       { "from": "settings", "allow": ["page"] },
       { "from": "i18n", "allow": ["settings"] },
       { "from": "workflow", "allow": ["lifecycle", "page"] },

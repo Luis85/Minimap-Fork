@@ -2,3 +2,4 @@
 export { runInStartTerminal } from './start-terminal'
 export { createTerminals, type Terminals } from './terminals'
 export type { DirectCommand } from './direct-commands'
+export { startProgram, type ProgramRun } from './program-run'
