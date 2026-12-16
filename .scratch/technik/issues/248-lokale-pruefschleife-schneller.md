@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 248: Lokale Prüfschleife schneller und stabil
@@ -31,16 +31,18 @@ Entscheidungen:
 
 ## Abnahmekriterien
 
-- [ ] `npm run typecheck` startet die vier Prüfungen nebeneinander und scheitert, wenn eine scheitert.
-- [ ] `check:fast` startet Typprüfung, oxlint und Vitest nebeneinander und scheitert, wenn eines scheitert.
-- [ ] `coverage.reportOnFailure` ist `true`, die Vorgabe für Worker ist die Hälfte der Kerne.
-- [ ] `ioSuites` haben auch lokal 15 s / 20 s.
-- [ ] `workflow.test.ts` liest keine Dateien unter `.scratch/`, `App.test.ts:219` ist ursächlich behoben.
-- [ ] Die zwei langsamsten Unit-Dateien sind geteilt oder kürzer.
-- [ ] `AGENTS.md` und `docs/electron-testing.md` nennen die neuen Zeiten.
-- [ ] Die typbasierten Regeln laufen in oxlint für `.ts`; ESLint hat keine Typinformation mehr; `tests/lint/typbasiert.test.ts` sah sie rot.
-- [ ] `renderer-node` läuft in `check`, `check:fast`, `test:watch` und Stryker; reine Renderer-Tests liegen dort.
-- [ ] ESLint meldet `switch` und Skripte über 150 Zeilen in `.vue`; `longScripts` nennt nur Komponenten darüber.
-- [ ] Die acht Komponenten verdrahten nur; ihre Abläufe haben reine Tests in `renderer-node`.
+- [x] `npm run typecheck` startet die vier Prüfungen nebeneinander und scheitert, wenn eine scheitert.
+- [x] `check:fast` startet Typprüfung, oxlint und Vitest nebeneinander und scheitert, wenn eines scheitert.
+- [x] `coverage.reportOnFailure` ist `true`, die Vorgabe für Worker ist die Hälfte der Kerne.
+- [x] `ioSuites` haben auch lokal 15 s / 20 s.
+- [x] `workflow.test.ts` liest keine Dateien unter `.scratch/`, `App.test.ts:219` ist ursächlich behoben.
+- [x] Die zwei langsamsten Unit-Dateien sind geteilt oder kürzer.
+- [x] `AGENTS.md` und `docs/electron-testing.md` nennen die neuen Zeiten.
+- [x] Die typbasierten Regeln laufen in oxlint für `.ts`; ESLint hat keine Typinformation mehr; `tests/lint/typbasiert.test.ts` sah sie rot.
+- [x] `renderer-node` läuft in `check`, `check:fast`, `test:watch` und Stryker; reine Renderer-Tests liegen dort.
+- [x] ESLint meldet `switch` und Skripte über 150 Zeilen in `.vue`; `longScripts` nennt nur Komponenten darüber.
+- [x] Die acht Komponenten verdrahten nur; ihre Abläufe haben reine Tests in `renderer-node`.
 
 ## Comments
+
+- 16.12.2026: Umgesetzt auf `perf/lokale-pruefschleife`. `npm run check` grün (824 s unter Last, 14 233 Tests), `npm run quality:change` ohne Befund, E2E-Eigenschaft „Seitenleiste bündig“ grün (umbenannte Hilfe `treeProject`). Gemessen unter Last: Typprüfung nebeneinander 183 statt 240 s, Folgelauf vue-tsc 29 statt 102 s; ESLint ganz 102 s statt 619 s (1751 s mit Typinformation für .vue); oxlint mit Typen 16–20 s; Oberfläche `dom` + `renderer-node` 709 statt 1028 s. Von Hand prüfen: InboxChatActions, DiagramTools und InboxNewChat haben keinen eigenen Komponententest (Verdrahtung nur per vue-tsc). Nicht gelaufen: die Messsuite `messen/inbox` (nur Umbenennung `openInboxForMeasure`). Offen, außerhalb des Tickets: `.vue` prüft kein Werkzeug mehr mit Typen (oxc-project/oxc#30135); `longScripts` nennt noch 23 Komponenten.
