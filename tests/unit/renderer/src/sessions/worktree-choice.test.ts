@@ -50,6 +50,7 @@ const worktrees: WorktreeView[] = [
 describe('Das Feld „Worktree“ (worktree-management/04)', () => {
   it('vorhandene Worktrees mit Zustand als Wort, ohne die fehlenden', () => {
     expect(worktreeField(form, worktrees)).toEqual({
+      none: 'Keiner',
       canCreate: true,
       existing: [
         { value: '/repo.worktrees/board-12', label: 'board-12 · 2 Commits voraus' },
@@ -66,14 +67,37 @@ describe('Das Feld „Worktree“ (worktree-management/04)', () => {
     ['not-main', 'Kein Hauptordner']
   ] as const)('aus, mit dem Grund als Wort: %s', (unavailable, word) => {
     expect(worktreeField({ unavailable, bases: [], dirty: false, short: 'x' }, worktrees)).toEqual({
+      none: 'Keiner',
       unavailable: word,
       canCreate: false,
       existing: []
     })
   })
 
+  it('nennt laufende Sessions je Ordner, ohne beendete, archivierte oder ohne Ort (ADR 0024)', () => {
+    const live = { status: 'running', location: 'app' } as const
+    const sessions = [
+      { ...live, worktree: undefined },
+      { ...live, worktree: undefined, status: 'free' as const, location: 'background' as const },
+      { ...live, worktree: undefined, status: 'ended' as const },
+      { ...live, worktree: undefined, archived: true },
+      { ...live, worktree: undefined, location: 'nowhere' as const },
+      { ...live, worktree: '/repo.worktrees/board-12' }
+    ]
+    expect(worktreeField(form, worktrees, sessions)).toMatchObject({
+      none: 'Keiner · 2 aktiv',
+      existing: [
+        { value: '/repo.worktrees/board-12', label: 'board-12 · 2 Commits voraus · 1 aktiv' },
+        { value: '/repo.worktrees/idle', label: 'idle' }
+      ]
+    })
+    expect(worktreeField({ unavailable: 'no-git', bases: [], dirty: false, short: 'x' }, [], sessions)).toMatchObject({
+      unavailable: 'Kein Git · 2 aktiv'
+    })
+  })
+
   it('ohne Antwort aus, ohne Wort; ohne Basis kein neuer', () => {
-    expect(worktreeField(undefined, worktrees)).toEqual({ canCreate: false, existing: [] })
+    expect(worktreeField(undefined, worktrees)).toEqual({ none: 'Keiner', canCreate: false, existing: [] })
     expect(worktreeField({ ...form, base: undefined }, []).canCreate).toBe(false)
   })
 

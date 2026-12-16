@@ -1,9 +1,8 @@
 // Job 12 „Nichts verlieren“, Use Case 3 (job.md). `claude stop` und `claude --resume` sind
 // nachgebaut (tests/fakes/platform.ts): Stop nimmt die Session aus `agents.json`, `--resume` der
 // Session `…0016` legt sie als `weiter16` wieder an; deren `attach` schreibt `eingabe-weiter16`. Neben den
-// laufenden Sessions der Vorlage fragt die App vor dem Fortsetzen nach einem zweiten Schreiber.
-import { byRole, expect, findAll, inPage, test } from '../../support/harness.mjs'
-import { confirmParallel, writerQuestion } from '../../support/shared.mjs'
+// laufenden Sessions der Vorlage setzt die App ohne Rückfrage fort (ADR 0024).
+import { byRole, expect, find, findAll, inPage, test } from '../../support/harness.mjs'
 import { confirmStopWhereAsked } from '../../support/system.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { attachRunning, attachStarted, useStartState } from './ausgangslage.mjs'
@@ -46,15 +45,14 @@ nordlicht(({ openProject }) => {
         await expect(resume()).toBeEnabled()
       })
 
-      await test.step('„Fortsetzen“: der Hinweis ist weg, die App fragt nach dem zweiten Schreiber', async () => {
+      await test.step('„Fortsetzen“: der Hinweis ist weg', async () => {
         await resume().click()
         await expect(resume()).not.toBeAttached()
-        await expect(writerQuestion()).toBeVisible()
       })
 
-      await test.step('„Einmal parallel starten“: das Terminal der fortgesetzten Session hängt wieder an (PTY)', async () => {
-        await confirmParallel()
+      await test.step('Ohne Rückfrage hängt das Terminal der fortgesetzten Session wieder an (PTY)', async () => {
         await expect.poll(() => attachRunning('weiter16'), { timeout: 15_000 }).toBe(true)
+        await expect(find('[role="alertdialog"]')).not.toBeAttached()
       })
     })
   })

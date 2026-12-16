@@ -1,5 +1,5 @@
-// Die reinen Teile des Paketbaus im Workflow (release-workflow/02): Version des
-// Test-Builds, Aufruf von electron-builder, Name des abgelegten Pakets und sein
+// Die reinen Teile des Paketbaus im Workflow (release-workflow/02, 06): Version des
+// Test-Builds oder der Beta, Aufruf von electron-builder, Name des abgelegten Pakets und sein
 // Fund in dist/. Ergebnisse statt Ausnahmen: `{ problem }` mit deutscher Meldung.
 
 const SEMVER = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/
@@ -26,20 +26,55 @@ const TARGETS = {
   }
 }
 
-/** Die Version des Test-Builds: `<Version aus package.json>-ci.<Laufnummer>`. */
-export function ciVersion(packageVersion, runNumber) {
+/**
+ * Die Arten des Laufs (Eingabe `art` von pakete.yml), ihr Kürzel in der Version und ihr Wort im
+ * Titel: Test-Build `-ci.<Lauf>` (Entscheidung 7), Beta-Release `-beta.<Lauf>` (Entscheidung 20).
+ */
+const KINDS = new Map([
+  ['Test-Build', { kind: 'ci', label: 'Test-Build' }],
+  ['Beta-Release', { kind: 'beta', label: 'Beta' }]
+])
+const LABELS = new Map([...KINDS.values()].map(({ kind, label }) => [kind, label]))
+const RELEASE = /^\d+\.\d+\.\d+$/
+
+/** Die Art des Laufs aus der Eingabe `art`; ein Lauf ohne Eingabe ist ein Test-Build. */
+export function runKind(art) {
+  const found = KINDS.get(art || 'Test-Build')
+  return found ? { kind: found.kind } : { problem: `Unbekannte Art des Laufs: ${art}` }
+}
+
+/**
+ * Die Version des Pakets: `<Version aus package.json>-<Art>.<Laufnummer>`, Art `ci` (Test-Build) oder
+ * `beta`. Eine Beta braucht in package.json eine Version ohne Vorabteil, sonst hieße sie 0.3.0-beta.1-beta.7.
+ */
+export function ciVersion(packageVersion, runNumber, kind = 'ci') {
   if (!SEMVER.test(String(packageVersion)))
     return { problem: `Die Version aus package.json ist kein SemVer: ${packageVersion}` }
   if (!/^\d+$/.test(String(runNumber ?? ''))) return { problem: `Die Laufnummer ist keine ganze Zahl: ${runNumber}` }
-  return { version: `${packageVersion}-ci.${Number(runNumber)}` }
+  if (!LABELS.has(kind)) return { problem: `Unbekannte Art des Laufs: ${kind}` }
+  if (kind === 'beta' && !RELEASE.test(packageVersion))
+    return { problem: `Eine Beta braucht in package.json eine Version ohne Vorabteil: ${packageVersion}` }
+  return { version: `${packageVersion}-${kind}.${Number(runNumber)}` }
 }
 
-/** Die Ausgaben des Jobs `version` für `$GITHUB_OUTPUT`: Version des Test-Builds und kurzer SHA (7 Zeichen). */
-export function ciOutputs(packageVersion, runNumber, commit) {
-  const version = ciVersion(packageVersion, runNumber)
+/**
+ * Die Ausgaben des Jobs `version` für `$GITHUB_OUTPUT`: Art, Version, Basis aus package.json, Laufnummer,
+ * kurzer SHA (7 Zeichen) und Titel des Releases, etwa „Minimap 0.1.0 Beta 7 (9da0949)“ (Entscheidung 21).
+ */
+export function ciOutputs(packageVersion, runNumber, commit, art) {
+  const kind = runKind(art)
+  if ('problem' in kind) return kind
+  const version = ciVersion(packageVersion, runNumber, kind.kind)
   if ('problem' in version) return version
   if (!COMMIT.test(commit ?? '')) return { problem: `Der Commit ist kein SHA: ${commit}` }
-  return { text: `version=${version.version}\nsha=${commit.slice(0, 7)}\n` }
+  const [run, sha] = [Number(runNumber), commit.slice(0, 7)]
+  const title = `Minimap ${packageVersion} ${LABELS.get(kind.kind)} ${run} (${sha})`
+  const outputs = { kind: kind.kind, version: version.version, base: packageVersion, run, sha, title }
+  return {
+    text: Object.entries(outputs)
+      .map(([key, value]) => `${key}=${value}\n`)
+      .join('')
+  }
 }
 
 /** Liest `--version <v>`, `--sha <kurzer SHA>` und `[--out <Ordner>]`. */

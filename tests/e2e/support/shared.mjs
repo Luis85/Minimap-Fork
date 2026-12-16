@@ -364,20 +364,6 @@ export async function expectGrid() {
 export const copyWholePreview = () => copyContents('[aria-label="Inhalt der Datei"]')
 
 /**
- * Rückfrage des Hauptprozesses vor einem Start neben einer laufenden Session im selben Ordner.
- * Die Wahl des Ordners gilt nicht als Zustimmung.
- */
-export const writerQuestion = () => byRole('alertdialog', 'Ein anderer Auftrag kann diese Dateien ändern')
-
-/** Nur für bewusst parallele Starts neben den laufenden Sessions der Vorlage; der Fokus liegt auf dem Abbruch. */
-export async function confirmParallel() {
-  const question = writerQuestion()
-  // „Abbrechen“ oder „Zurück zur Ordnerwahl“, je nachdem, woher der Start kam.
-  await expect(find('button.cancel', question)).toBeFocused()
-  await find('button=Einmal parallel starten', question).click()
-}
-
-/**
  * Das Terminal hat sein erstes Bild: Bis dahin zeigt es die Schritte des Aufbaus, und Getipptes
  * käme als Eingefügtes an (`TerminalPane.vue`). Nach dem Öffnen einer Kachel vor dem ersten Tippen.
  */

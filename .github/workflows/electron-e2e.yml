@@ -1,31 +1,41 @@
 name: Electron E2E
 
-# Die E2E-Suite läuft bei jedem Pull Request gegen main nur unter Linux (technik/232, ADR 0023): Die Fake-Stufe ersetzt
-# Plattform, `claude` und Terminal und prüft darum auf jedem System dasselbe. Was ein System eigen hat, prüfen die
-# Unit-, Komponenten- und PTY-Tests im Job „Plattform“ von checks.yml. macOS und Windows laufen hier nachts auf main,
-# von Hand und bei einem Pull Request mit dem Label `alle-systeme`; die README-Screenshots entstehen nur unter macOS
-# außerhalb von Pull Requests. Typprüfung und Unit-Tests laufen nur in checks.yml (technik/226).
+# Die E2E-Suite außerhalb der Pull-Request-Prüfung (technik/232, technik/237, ADR 0023). Bei jedem Pull Request läuft
+# sie nur unter Linux, als Job „E2E (Linux)“ in checks.yml: Die Fake-Stufe ersetzt Plattform, `claude` und Terminal und
+# prüft darum auf jedem System dasselbe. Was ein System eigen hat, prüft der Job „Plattform“ in checks.yml.
+# Hier laufen:
+# - nachts auf main alle drei Systeme, die README-Screenshots unter macOS und der Rauchtest im Browser unter macOS
+#   (`test:web`, Chromium und WebKit; Schrift und Layout sind Sache des Systems, technik/235);
+# - von Hand Linux, mit `systeme: alle` auch macOS, Windows und der Rauchtest;
+# - bei einem bereiten Pull Request mit dem Label `alle-systeme` macOS, Windows und der Rauchtest. Ohne das Label
+#   startet ein Pull Request hier keinen Job.
+# Vor einem Beta-Release ruft pakete.yml nicht diesen Workflow, sondern electron-e2e-plattform.yml je System selbst auf
+# (release-workflow/07): Jedes Paket wartet nur auf den Strang seines Systems.
 # Reihenfolge je System (electron-e2e-plattform.yml): Testbuild, Fake-Stufe in drei Teilen, dann weitere Stufen,
 # Screenshots und Paket. Windows wartet nicht auf macOS, und ein roter Teil hält nur die Folgejobs seines Systems an.
-# Entwürfe: Hier läuft nichts, jeder Job prüft `draft`. `ready_for_review` startet den Workflow, sobald der Pull Request
-# bereit ist.
 on:
   pull_request:
     branches: [main]
     # `labeled`: Das Label `alle-systeme` startet macOS und Windows, ohne auf einen neuen Push zu warten.
     types: [opened, synchronize, reopened, ready_for_review, labeled]
   schedule:
-    # 01:23 UTC: vor dem Flake-Lauf (flakes.yml, 02:17), nicht zur vollen Stunde.
+    # 01:23 UTC: nach den nächtlichen Prüfungen (checks.yml, 00:41), vor dem Flake-Lauf (flakes.yml, 02:17).
     - cron: '23 1 * * *'
   workflow_dispatch:
+    inputs:
+      systeme:
+        description: linux oder alle (dann auch macOS, Windows und der Rauchtest im Browser)
+        type: choice
+        options: [linux, alle]
+        default: linux
 
 permissions:
   contents: read
 
 # Ein neuer Push macht den Lauf für den alten Stand überflüssig. Der Lauf nach dem Label hat eine eigene Gruppe, damit
-# er den Linux-Lauf des Pushs nicht abbricht; ein anderes Label startet nichts.
+# ein Push ihn nicht abbricht, bevor er begonnen hat; ein anderes Label startet nichts.
 concurrency:
-  group: e2e-${{ github.event_name }}-${{ github.ref }}-${{ github.event.action == 'labeled' && 'label' || 'push' }}
+  group: e2e-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}-${{ github.event.action == 'labeled' && 'label' || 'push' }}
   cancel-in-progress: true
 
 jobs:
@@ -33,14 +43,15 @@ jobs:
   schnellpruefung:
     name: Schnellprüfung
     if: >-
-      (github.event_name != 'pull_request' || !github.event.pull_request.draft) &&
-      (github.event.action != 'labeled' || github.event.label.name == 'alle-systeme')
+      github.event_name != 'pull_request' || (!github.event.pull_request.draft && (
+        (github.event.action == 'labeled' && github.event.label.name == 'alle-systeme') ||
+        (github.event.action != 'labeled' && contains(github.event.pull_request.labels.*.name, 'alle-systeme'))))
     uses: ./.github/workflows/schnellpruefung.yml
 
   linux:
     name: Linux
     needs: schnellpruefung
-    if: (github.event_name != 'pull_request' || !github.event.pull_request.draft) && github.event.action != 'labeled'
+    if: github.event_name != 'pull_request'
     uses: ./.github/workflows/electron-e2e-plattform.yml
     with:
       platform: linux
@@ -53,10 +64,11 @@ jobs:
     name: Windows
     needs: schnellpruefung
     if: >-
-      github.event_name != 'pull_request' ||
-      (!github.event.pull_request.draft && github.event.action == 'labeled' && github.event.label.name == 'alle-systeme') ||
-      (!github.event.pull_request.draft && github.event.action != 'labeled' &&
-      contains(github.event.pull_request.labels.*.name, 'alle-systeme'))
+      github.event_name == 'schedule' ||
+      (github.event_name == 'workflow_dispatch' && inputs.systeme == 'alle') ||
+      (github.event_name == 'pull_request' && !github.event.pull_request.draft && (
+        (github.event.action == 'labeled' && github.event.label.name == 'alle-systeme') ||
+        (github.event.action != 'labeled' && contains(github.event.pull_request.labels.*.name, 'alle-systeme'))))
     uses: ./.github/workflows/electron-e2e-plattform.yml
     with:
       platform: windows
@@ -69,10 +81,11 @@ jobs:
     name: macOS
     needs: schnellpruefung
     if: >-
-      github.event_name != 'pull_request' ||
-      (!github.event.pull_request.draft && github.event.action == 'labeled' && github.event.label.name == 'alle-systeme') ||
-      (!github.event.pull_request.draft && github.event.action != 'labeled' &&
-      contains(github.event.pull_request.labels.*.name, 'alle-systeme'))
+      github.event_name == 'schedule' ||
+      (github.event_name == 'workflow_dispatch' && inputs.systeme == 'alle') ||
+      (github.event_name == 'pull_request' && !github.event.pull_request.draft && (
+        (github.event.action == 'labeled' && github.event.label.name == 'alle-systeme') ||
+        (github.event.action != 'labeled' && contains(github.event.pull_request.labels.*.name, 'alle-systeme'))))
     uses: ./.github/workflows/electron-e2e-plattform.yml
     with:
       platform: macos
@@ -80,4 +93,31 @@ jobs:
       timeout: 35
       package: mac
       package-timeout: 35
-      screenshots: ${{ github.event_name != 'pull_request' }}
+      screenshots: ${{ github.event_name == 'schedule' }}
+
+  # Rauchtest im Browser gegen `dev:web` (tests/web/): unter Linux brach eine Leiste bei 200 % um (technik/235), darum
+  # unter macOS. 170 Fälle mit einem Worker brauchen gut 10 Minuten; im Pull Request nur mit dem Label.
+  browser:
+    name: Rauchtest im Browser (macOS)
+    needs: schnellpruefung
+    if: >-
+      github.event_name == 'schedule' ||
+      (github.event_name == 'workflow_dispatch' && inputs.systeme == 'alle') ||
+      (github.event_name == 'pull_request' && !github.event.pull_request.draft && (
+        (github.event.action == 'labeled' && github.event.label.name == 'alle-systeme') ||
+        (github.event.action != 'labeled' && contains(github.event.pull_request.labels.*.name, 'alle-systeme'))))
+    runs-on: macos-15
+    # Die Wartezeit auf einen Runner zählt mit.
+    timeout-minutes: 35
+    env:
+      TZ: Etc/UTC
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # npm ci, Chromium und WebKit; Electron und Browser aus dem Cache.
+      - uses: ./.github/actions/setup
+        with:
+          browsers: chromium webkit
+      - run: npm run test:web
+        timeout-minutes: 20
