@@ -100,7 +100,7 @@ jobs:
             package: win
     runs-on: ${{ matrix.runner }}
     # Die Wartezeit auf einen Runner zählt mit; unter macOS wartete ein Job oft lange.
-    timeout-minutes: ${{ matrix.platform == 'macos' && 50 || 40 }}
+    timeout-minutes: ${{ matrix.platform == 'macos' && 60 || 40 }}
     env:
       TZ: Etc/UTC
     steps:
@@ -126,9 +126,10 @@ jobs:
       - run: npm run test:pty
         timeout-minutes: 10
       # Rauchtest im Browser: Chromium und WebKit kommen nicht mit npm ci, sondern aus dem Schritt setup.
+      # 170 Fälle mit einem Worker brauchen unter macOS gut 10 Minuten (161 nach 10 Minuten am 16.12.2026).
       - run: npm run test:web
         if: matrix.platform == 'macos'
-        timeout-minutes: 10
+        timeout-minutes: 20
       # Bau und Prüfung des Inhalts samt Start des mitgelieferten ripgrep (check-*-package.mjs, Teil von build:*),
       # dann ein Start der App mit frischem Profil, nachgebautem `claude` und angehängtem Terminal.
       - run: npm run build:${{ matrix.package }}
