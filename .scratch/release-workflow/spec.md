@@ -40,6 +40,26 @@ Aus dem Grilling [01](issues/01-grilling-release-workflow.md), 2026-12-15.
 17. **Text des Releases.** Englisch. Vorerst kein `CHANGELOG.md` (Ticket 05). Der Workflow legt einen festen Text an: Version, Hinweise zu SmartScreen und Gatekeeper, wie man Prüfsummen und Herkunft kontrolliert. Wer veröffentlicht, ergänzt den Inhalt vorher im Entwurf von Hand. Der Text erscheint später in der App (`updates/05`).
 18. **Rechte.** Nur der letzte Job bekommt `contents: write` und `attestations: write` (mit `id-token: write`), alle Bau-Jobs lesen nur. Actions von Fremden werden auf einen Commit-SHA festgelegt. Signier-Secrets aus `technik/107` kommen später in eine Umgebung `release`.
 
+## Beta-Releases (Runde 2, 2026-12-16)
+
+Der Test-Build reichte nur als Artefakt in Actions; Nutzer sollen Betas als GitHub-Release herunterladen können. Diese Entscheidungen ziehen einen Teil von Ticket 04 vor und weichen für die Beta-Phase von 10, 11 und 13 ab; 04 bleibt für volle Releases mit Updater.
+
+19. **Art „Beta-Release“.** `pakete.yml` bekommt neben „Test-Build“ die Art „Beta-Release“ (Ticket 06). Sie baut wie der Test-Build und legt danach einen Release-**Entwurf** an. Veröffentlicht wird von Hand (wie 14 und 17).
+20. **Version.** `package.json` bleibt `0.1.0`, kein Release-PR je Beta. Die Version im Paket ist `<package.json>-beta.<Laufnummer>`, etwa `0.1.0-beta.7`: eindeutig und aufsteigend. Der Commit-Hash steht nicht in der Version (nicht ordnungsfähig), sondern in Dateinamen und Text.
+21. **Namen.** Dateinamen wie im Test-Build mit Hash: `Minimap-Setup-0.1.0-beta.7-9da0949-x64.exe`, `Minimap-0.1.0-beta.7-9da0949-arm64-mac.zip`, `Minimap-0.1.0-beta.7-9da0949-x86_64.AppImage`, dazu `SHA256SUMS.txt`. Tag `v0.1.0-beta.7`, Titel „Minimap 0.1.0 Beta 7 (9da0949)“.
+22. **Pre-release.** Jede Beta ist auf GitHub als Pre-release markiert. Ein späteres `0.1.0` gilt nach SemVer als neuer als jede `0.1.0-beta.N`.
+23. **Prüfungen.** Vor dem Bau laufen `checks.yml` und `electron-e2e.yml` (alle Systeme) am gewählten Commit; erst wenn beide grün sind, wird gebaut. Der Commit muss in `main` liegen.
+24. **Text und Herkunft.** Englischer fester Text: Version, Commit, Hinweise zu SmartScreen und Gatekeeper, Prüfen der Prüfsummen; Herkunftsbescheinigung wie 16. Kein Update-Feed (`publish: null` bleibt), Updater aus.
+25. **`appId` vorher.** Vor der ersten Beta wird die `appId` auf `io.github.michaelkayos.minimap` geändert und die GUID des Windows-Installers fest in `nsis.guid` geschrieben (Ticket 03). Die Benutzerdaten hängen am Produktnamen `Minimap` und bleiben. Wer einen Test-Build installiert hat, deinstalliert ihn vor der ersten Beta einmal; das steht im Text der ersten Beta.
+
+## Plattformen unabhängig (Runde 3, 2026-12-16)
+
+Der erste Beta-Lauf scheiterte, weil ein einziger macOS-Job keinen Runner bekam; dann entstand gar nichts. Diese Entscheidungen ersetzen für Beta-Releases Entscheidung 14 („alles oder nichts“) und schärfen 23.
+
+26. **Prüfungen je Plattform.** Die systemübergreifenden Prüfungen (Schnellprüfung; ESLint, Unit-Tests mit Coverage und fallow unter Linux; Node 26) sind Voraussetzung für alle drei Pakete. Darüber hinaus wartet jedes Paket nur auf die Prüfungen seines Systems: Windows auf „Plattform (windows)“ und den E2E-Strang Windows, macOS auf „Plattform (macos)“ und den E2E-Strang macOS, Linux auf den E2E-Strang Linux. Ein rotes oder ausbleibendes macOS hält Windows und Linux nicht auf.
+27. **Entwurf mit einem Teil.** Der Entwurf entsteht, sobald mindestens ein Paket gebaut, installiert und gestartet wurde. `SHA256SUMS.txt` und Herkunftsbescheinigung decken die vorhandenen Pakete ab. Der Text nennt die fehlenden Systeme („not included in this build“).
+28. **Nachliefern.** „Re-run failed jobs“ im selben Lauf (gleiche Version) ergänzt den bestehenden Entwurf: fehlende Pakete werden angehängt, `SHA256SUMS.txt` und Text neu geschrieben. Ist das Release schon veröffentlicht, bricht der Job ab; gibt es einen Entwurf mit dieser Version aus einem anderen Lauf, ebenso.
+
 ## Tickets
 
 [issues/](issues/)
@@ -48,3 +68,5 @@ Aus dem Grilling [01](issues/01-grilling-release-workflow.md), 2026-12-15.
 - [03](issues/03-app-id-festlegen.md) `appId` dauerhaft festlegen
 - [04](issues/04-release-entwurf.md) Release-Entwurf
 - [05](issues/05-changelog.md) Changelog
+- [06](issues/06-beta-release.md) Beta-Release
+- [07](issues/07-plattformen-unabhaengig.md) Plattformen unabhängig

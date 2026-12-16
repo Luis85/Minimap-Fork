@@ -3,7 +3,6 @@
 // Codex startet der E2E-Build tests/e2e/fixtures/direct-agent.cjs mit denselben Argumenten wie die App
 // (tests/e2e/build/main.ts): Es schreibt seine Argumente als `ARGS-<base64>` und je Enter `PTY-<pid>-<n>`.
 import { Key, byRole, expect, find, findAll, inPage, keys, page, test } from '../../support/harness.mjs'
-import { confirmParallel } from '../../support/shared.mjs'
 import { joinedBuffer } from '../../support/terminal-text.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 
@@ -71,8 +70,7 @@ nordlicht(({ openProject }) => {
       await test.step('Auftrag mit Anführungszeichen, & und %PATH%, „Starten“', async () => {
         await byRole('textbox', /^Erste Nachricht/, newSessionDialog()).fill(prompt)
         await byRole('button', /^Starten/, newSessionDialog()).click()
-        // Neben den laufenden Sessions der Vorlage fragt die App, ob ein zweiter Schreiber starten soll.
-        await confirmParallel()
+        // Neben den laufenden Sessions der Vorlage startet die App ohne Rückfrage (ADR 0024).
         await expect(terminalPane()).toBeVisible()
       })
 

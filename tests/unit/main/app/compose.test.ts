@@ -6,6 +6,8 @@
  */
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { parse } from 'yaml'
+import * as v from 'valibot'
 import { describe, expect, it, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import { inboxHost } from '@src/main/adapters/app-data/inbox-host'
@@ -199,8 +201,19 @@ describe('compose', () => {
 
     compose(parts('win32'), shell)
 
-    expect(spy.setAppUserModelId).toHaveBeenCalledWith('local.minimap')
+    expect(spy.setAppUserModelId).toHaveBeenCalledWith('io.github.michaelkayos.minimap')
     expect(started.order[0]).toBe('hülle.appId')
+  })
+
+  // release-workflow/03: Weichen sie ab, gehören Taskleiste und Blinken unter Windows nicht zum installierten Programm.
+  it('setzt als App-ID genau die appId aus electron-builder.yml', () => {
+    const builder = readFileSync(new URL('../../../../electron-builder.yml', import.meta.url), 'utf8')
+    const { appId } = v.parse(v.object({ appId: v.string() }), parse(builder))
+    const { shell, spy } = fakeShell({ single: false })
+
+    compose(parts('win32'), shell)
+
+    expect(spy.setAppUserModelId).toHaveBeenCalledWith(appId)
   })
 
   it('zeigt einen Fehler beim Start und endet mit 1', async () => {

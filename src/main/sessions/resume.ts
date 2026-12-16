@@ -133,7 +133,7 @@ async function resumeInFolder(context: ResumeContext): Promise<ResumeClaim> {
   const found = await deps.whereabouts(sessionId)
   if (found.running || !deps.reserveManual) return continueSession(context, found)
   const lease = await deps.reserveManual(cwd)
-  if (!lease) return refused('busy', messages().nativeChat.writer.title)
+  if (!lease) return refused('busy', messages().nativeChat.writer.busy)
   const writer = backgroundWriter(deps, cwd, lease)
   try {
     // Während der Rückfrage kann sich die Session oder ihr Arbeitsordner geändert haben.

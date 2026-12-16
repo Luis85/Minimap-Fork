@@ -32,6 +32,11 @@ const missing: ClaudeStatus = {
 }
 const folder: Environment = { name: 'Nordlicht', path: '/p/Nordlicht' }
 
+/**
+ * Stores immer über `pinia` des eigenen Mounts holen: Lädt eine asynchrone Komponente eines früheren Falls (die Suche)
+ * erst nach dessen Ende fertig, setzt ihr Setup die aktive Pinia zurück auf die alte, und `useDialogsStore()` ohne
+ * Argument sähe deren offene Suche (unter Last in der CI).
+ */
 async function mountApp(
   environment: Environment | null,
   status: ClaudeStatus,
@@ -196,12 +201,12 @@ describe('App', () => {
   ])(
     'Mod+K öffnet die Suche %s und nimmt die Taste dem Element (suche/02, Q20)',
     async (_where, environment) => {
-      const { wrapper, api } = await mountApp(environment, ok, { attach: true })
+      const { wrapper, api, pinia } = await mountApp(environment, ok, { attach: true })
       const modifier = api.host.id === 'darwin' ? { metaKey: true } : { ctrlKey: true }
       const event = new KeyboardEvent('keydown', { key: 'k', bubbles: true, cancelable: true, ...modifier })
       wrapper.get('header').element.dispatchEvent(event)
       expect(event.defaultPrevented).toBe(true)
-      expect(useDialogsStore().open).toEqual({ kind: 'app-search', tab: 'all' })
+      expect(useDialogsStore(pinia).open).toEqual({ kind: 'app-search', tab: 'all' })
       // Die Suche lädt erst beim ersten Öffnen nach.
       // Ihr Bündel zieht seit suche/03 die Stores der Umgebung mit: Kalt geladen dauert das im Test länger.
       await vi.waitFor(() => expect(wrapper.find('dialog.app-search').exists()).toBe(true), 10_000)
@@ -215,13 +220,13 @@ describe('App', () => {
   ])(
     'zeigt die Übersicht der Tastenkürzel %s (hotkeys-anzeigen/03)',
     async (_where, environment, withGrid) => {
-      const { wrapper } = await mountApp(environment, ok, { attach: true })
-      expect(useDialogsStore().openKeyOverview()).toBe(true)
+      const { wrapper, pinia } = await mountApp(environment, ok, { attach: true })
+      expect(useDialogsStore(pinia).openKeyOverview()).toBe(true)
       await vi.waitFor(() => expect(wrapper.find('dialog.key-overview').exists()).toBe(true), 10_000)
       expect(wrapper.find('#key-area-general').exists()).toBe(true)
       expect(wrapper.find('#key-area-grid').exists()).toBe(withGrid)
       await wrapper.get('dialog.key-overview button.close').trigger('click')
-      expect(useDialogsStore().open).toBeUndefined()
+      expect(useDialogsStore(pinia).open).toBeUndefined()
       expect(wrapper.find('dialog.key-overview').exists()).toBe(false)
     },
     15_000
@@ -239,10 +244,10 @@ describe('App', () => {
   ])(
     '`?` öffnet die Übersicht %s, außerhalb von Eingaben (hotkeys-anzeigen/04)',
     async (_where, environment) => {
-      const { wrapper } = await mountApp(environment, ok, { attach: true })
+      const { wrapper, pinia } = await mountApp(environment, ok, { attach: true })
       const event = questionMark(wrapper.get('header').element)
       expect(event.defaultPrevented).toBe(true)
-      expect(useDialogsStore().open).toEqual({ kind: 'key-overview' })
+      expect(useDialogsStore(pinia).open).toEqual({ kind: 'key-overview' })
       // Der Dialog lädt nach; erst danach endet der Fall, sonst meldete er sich im nächsten an.
       await vi.waitFor(() => expect(wrapper.find('dialog.key-overview').exists()).toBe(true), 10_000)
     },
@@ -250,15 +255,15 @@ describe('App', () => {
   )
 
   it('`?` öffnet nichts in einem Eingabefeld (dort bleibt es ein Zeichen) und nicht über der Suche', async () => {
-    const { wrapper } = await mountApp(null, ok, { attach: true })
+    const { wrapper, pinia } = await mountApp(null, ok, { attach: true })
     const field = document.body.appendChild(document.createElement('input'))
     expect(questionMark(field).defaultPrevented).toBe(false)
     field.remove()
-    expect(useDialogsStore().open).toBeUndefined()
-    expect(useDialogsStore().openAppSearch()).toBe(true)
+    expect(useDialogsStore(pinia).open).toBeUndefined()
+    expect(useDialogsStore(pinia).openAppSearch()).toBe(true)
     const event = questionMark(wrapper.get('header').element)
     expect(event.defaultPrevented).toBe(false)
-    expect(useDialogsStore().open).toEqual({ kind: 'app-search', tab: 'all' })
+    expect(useDialogsStore(pinia).open).toEqual({ kind: 'app-search', tab: 'all' })
     await vi.waitFor(() => expect(wrapper.find('dialog.app-search').exists()).toBe(true), 10_000)
   }, 15_000)
 
@@ -268,22 +273,22 @@ describe('App', () => {
   ])(
     '„Hilfe → Tastenkürzel“ und sein Kürzel schalten die Übersicht %s um',
     async (_where, environment) => {
-      const { wrapper, api } = await mountApp(environment, ok, { attach: true })
+      const { wrapper, api, pinia } = await mountApp(environment, ok, { attach: true })
       api.emit('app.commandRequested', 'key-overview')
-      expect(useDialogsStore().open).toEqual({ kind: 'key-overview' })
+      expect(useDialogsStore(pinia).open).toEqual({ kind: 'key-overview' })
       await vi.waitFor(() => expect(wrapper.find('dialog.key-overview').exists()).toBe(true), 10_000)
       api.emit('app.commandRequested', 'key-overview')
-      expect(useDialogsStore().open).toBeUndefined()
+      expect(useDialogsStore(pinia).open).toBeUndefined()
       await vi.waitFor(() => expect(wrapper.find('dialog.key-overview').exists()).toBe(false))
     },
     15_000
   )
 
   it('das Kürzel öffnet die Übersicht nicht über einem anderen Dialog', async () => {
-    const { wrapper, api } = await mountApp(null, ok, { attach: true })
-    expect(useDialogsStore().openAppSearch()).toBe(true)
+    const { wrapper, api, pinia } = await mountApp(null, ok, { attach: true })
+    expect(useDialogsStore(pinia).openAppSearch()).toBe(true)
     api.emit('app.commandRequested', 'key-overview')
-    expect(useDialogsStore().open).toEqual({ kind: 'app-search', tab: 'all' })
+    expect(useDialogsStore(pinia).open).toEqual({ kind: 'app-search', tab: 'all' })
     await vi.waitFor(() => expect(wrapper.find('dialog.app-search').exists()).toBe(true), 10_000)
   }, 15_000)
 

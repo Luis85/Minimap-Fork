@@ -89,11 +89,9 @@ Datei: `worktree-zusammenfuehren.e2e.mjs`
 2. Eintrag anklicken → Ansicht „karte-12“.
 3. „Zusammenführen …“ → „Session mit Vorlage starten“, „Worktree zusammenführen“ gewählt.
 4. → Der Prompt nennt Worktree, `Branch: minimap/board/12-karte` und `Basis: main`.
-5. „Session starten“ → Rückfrage „In karte-12 läuft schon eine Session“.
-6. „Trotzdem hier starten“ → die Rückfrage ist zu; die Rückfrage „Ein anderer Auftrag kann diese Dateien ändern“ steht da (die Wahl des Ordners gilt nicht als Zustimmung).
-7. „Einmal parallel starten“, auch für den Start im Terminal → keine Rückfrage mehr.
-8. Claude Code fragt im Terminal nach dem Vertrauen, „j“ → der Kopf nennt „Worktree karte-12“.
-9. `agents.json` → die neue Session startete in `Nordlicht.worktrees/karte-12`.
+5. „Session starten“ → der Dialog ist zu, ohne Rückfrage zur laufenden Session (ADR 0024).
+6. Claude Code fragt im Terminal nach dem Vertrauen, „j“ → der Kopf nennt „Worktree karte-12“.
+7. `agents.json` → die neue Session startete in `Nordlicht.worktrees/karte-12`.
 
 ## 4. Tickets aus Worktrees im Board sehen
 

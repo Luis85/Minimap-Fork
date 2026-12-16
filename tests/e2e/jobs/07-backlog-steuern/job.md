@@ -41,17 +41,16 @@ Datei: `feature-anlegen.e2e.mjs`
 
 - **Auslöser:** „Neues Feature“ im Feature Backlog, „Anlegen + Feature klären“.
 - **Ergebnis:** Ordner mit `spec.md` und dem Ticket „Erstes Konzept“; eine Session klärt das Feature und hängt am Ticket.
-- **Grenzen:** Dateisystem, Rückfrage des Hauptprozesses zu parallelen Schreibern, Start im Terminal (nachgebautes `claude --bg` mit Rückfrage), IPC, Fenster (Vollbild und zurück).
+- **Grenzen:** Dateisystem, Start im Terminal (nachgebautes `claude --bg` mit Rückfrage), IPC, Fenster (Vollbild und zurück).
 
 ### Journey: Das neue Feature liegt mit spec.md und erstem Ticket in .scratch, und eine Session hängt am Ticket
 
 1. Umgebung Nordlicht öffnen, im Feature Backlog „Neues Feature“ → Dialog „Neues Feature“.
 2. Name „Beta Ändern“ → „.scratch/beta-aendern/spec.md · issues/“.
-3. „Anlegen + Feature klären“ → der Dialog schließt sich; die Rückfrage „Ein anderer Auftrag kann diese Dateien ändern“ nennt die laufende Terminal-Session, Fokus auf dem Abbruch.
-4. „Einmal parallel starten“, auch für den Start im Terminal → keine Rückfrage mehr.
-5. Dem Ordner vertrauen (j) → Session im Vollbild mit dem Chip „Ticket #01 aus Beta Ändern“.
-6. Zurück → Board „Beta Ändern“, „Erstes Konzept“ im Eingang.
-7. Dateien → `spec.md` mit `title: "Beta Ändern"`, `01-erstes-konzept.md` mit `sessions:`, ohne `stage`.
+3. „Anlegen + Feature klären“ → der Dialog schließt sich.
+4. Dem Ordner vertrauen (j), ohne Rückfrage zur laufenden Terminal-Session (ADR 0024) → Session im Vollbild mit dem Chip „Ticket #01 aus Beta Ändern“.
+5. Zurück → Board „Beta Ändern“, „Erstes Konzept“ im Eingang.
+6. Dateien → `spec.md` mit `title: "Beta Ändern"`, `01-erstes-konzept.md` mit `sessions:`, ohne `stage`.
 
 ## 3. Ticket anlegen
 
@@ -65,18 +64,17 @@ Datei: `ticket-anlegen.e2e.mjs`
 
 1. Umgebung Nordlicht öffnen, Board Alpha → Spalte „Eingang“.
 2. „Neues Ticket“, Haken für die Session → angehakt.
-3. Titel „Direkt“, „Anlegen + Ticket bearbeiten“ → Rückfrage „Ein anderer Auftrag kann diese Dateien ändern“.
-4. „Einmal parallel starten“ → Session im Vollbild mit dem Chip „Ticket #04 aus Alpha“.
-5. Zurück → Board mit den Details „#04 Direkt“.
-6. → „Direkt“ im Eingang.
-7. `04-direkt.md` → `sessions: ["…0009"]`, `needs-triage`, ohne `stage`.
+3. Titel „Direkt“, „Anlegen + Ticket bearbeiten“ → ohne Rückfrage Session im Vollbild mit dem Chip „Ticket #04 aus Alpha“.
+4. Zurück → Board mit den Details „#04 Direkt“.
+5. → „Direkt“ im Eingang.
+6. `04-direkt.md` → `sessions: ["…0009"]`, `needs-triage`, ohne `stage`.
 
 ### Abzweig: Scheitert die Verknüpfung am schreibgeschützten Ticket, holt „Erneut verknüpfen“ sie nach
 
-Andere Grenze: Schreibfehler des Dateisystems, dazu der Start im Terminal mit Rückfrage.
+Andere Grenze: Schreibfehler des Dateisystems, dazu der Start im Terminal.
 
 1. Umgebung Nordlicht öffnen, Board Alpha → Spalte „Eingang“.
-2. Ticket „Vier“ mit Session anlegen, zweimal „Einmal parallel starten“ (vor dem ersten Versuch und vor dem Start im Terminal) → keine Rückfrage mehr.
+2. Ticket „Vier“ mit Session anlegen → der Dialog schließt sich.
 3. `04-vier.md` schreibschützen, dem Ordner vertrauen → im Kopf der Session „Die Verknüpfung mit Alpha #04 ist gescheitert“.
 4. `04-vier.md` → ohne `sessions:`.
 5. Schutz aufheben, zurück ins Board → „Erneut verknüpfen“ in den Details.
@@ -152,11 +150,10 @@ Datei: `session-am-ticket-starten.e2e.mjs`
 1. Umgebung Nordlicht öffnen, Board Alpha → „Zwei“ in „Bereit“.
 2. An „Zwei“ „Vorlage wählen …“ → „Session mit Vorlage starten“, „Für #02 Zwei“.
 3. Den Auftrag durch „langsamer Start“ ersetzen → im Feld „Prompt“.
-4. „Session starten“ → Rückfrage „Ein anderer Auftrag kann diese Dateien ändern“.
-5. „Einmal parallel starten“ → Session im Vollbild mit dem Chip „Ticket #02 aus Alpha“.
-6. Zurück → Board Alpha, nicht das Raster (workflow-board/38).
-7. → „Zwei“ in „Bauen“.
-8. `02-zwei.md` → `sessions: ["…0009"]` und `stage: build`.
+4. „Session starten“ → ohne Rückfrage Session im Vollbild mit dem Chip „Ticket #02 aus Alpha“.
+5. Zurück → Board Alpha, nicht das Raster (workflow-board/38).
+6. → „Zwei“ in „Bauen“.
+7. `02-zwei.md` → `sessions: ["…0009"]` und `stage: build`.
 
 ### Abzweig: Läuft schon eine Session am Ticket, führt die Rückfrage zu ihr und Zurück wieder ins Board
 

@@ -1,4 +1,4 @@
-import { coveredByConsent, type Occupancy } from '../../shared/sessions/checkout-occupancy'
+import type { Occupancy } from '../../shared/sessions/checkout-occupancy'
 import { createHash } from 'node:crypto'
 import { gitFolder } from '../../shared/git/worktrees'
 import type { AbsolutePath } from '../../shared/brands'
@@ -45,20 +45,14 @@ export function createNativeFolders(sources: Sources): NativeFolders {
   const missing = { reason: 'missing-folder' } as const
   async function reserve(root: AbsolutePath, folder: Checkout, owner?: CheckoutWriter) {
     if (!owner) return take(root, folder)
-    const occupancy = async () => {
-      if (await sources.previousWriter?.(folder.path)) return 'blocked' as const
-      return (await sources.occupied(root))(folder.path, owner)
-    }
-    const external = await occupancy()
+    const external: Occupancy = (await sources.previousWriter?.(folder.path))
+      ? 'blocked'
+      : (await sources.occupied(root))(folder.path, owner)
     const previous = writing(folder)
     if (!external && !previous.length) return take(root, folder, owner)
-    if (external === 'blocked' || !owner.confirm || !previous.every((item) => item.owner.canShare?.())) return busy
-    const names = previous.map(({ owner }) => ({ kind: owner.kind, label: owner.label }))
-    if (external) for (const label of external.labels) names.push({ kind: 'terminal', label })
-    if (!(await owner.confirm(folder.path, names))) return busy
-    const latest = await occupancy()
-    if (!coveredByConsent(external, latest)) return busy
-    if (writing(folder).some((item) => !previous.includes(item) || !item.owner.canShare?.())) return busy
+    // Geteilt wird nur zwischen Starts mit einem Menschen davor, ohne Rückfrage (ADR 0024).
+    const shared = previous.every((item) => item.owner.attended && item.owner.canShare?.())
+    if (external === 'blocked' || !owner.attended || !shared) return busy
     return take(root, folder, owner)
   }
   async function take(root: AbsolutePath, folder: Checkout, owner?: CheckoutWriter) {
