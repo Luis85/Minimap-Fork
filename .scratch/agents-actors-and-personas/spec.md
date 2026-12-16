@@ -120,6 +120,7 @@ Die folgenden Fragen stehen in Clarify. Eine Freigabe zur Umsetzung erfordert ei
 - [60 · Always-on und wiederkehrende Aufgaben](issues/60-wiederkehrende-aufgaben.md)
 - [61 · Vom Interview über die Research zum ersten klickbaren Flow](issues/61-research-zum-flow.md)
 - [62 · Elementfeedback gemeinsam zur nächsten Version entwickeln](issues/62-elementfeedback.md)
+- [63 · Gemeinsame Index- und CRUD-Ansichten](issues/63-index-und-verwaltung.md)
 
 ## Zusammenarbeit und Grenzen
 
@@ -170,8 +171,11 @@ Die Entscheidungen bauen auf [P1 und P2](../design-studio/spec.md) auf. Ticket 3
 - **I18** Die Person sammelt Kommentare und bespricht sie mit dem Agenten. Der gemeinsame Änderungsvorschlag lässt sich im Prototyp zwischen Original und Vorschau vergleichen und weiter verfeinern. Erst die Freigabe erzeugt eine neue spielbare Version. [Prüfweg 62](issues/62-elementfeedback.md)
 - **I19** Im vorbereiteten Muster folgt der Testfortschritt den tatsächlichen Aktionen. Der eigene Leitfaden bleibt separat aufklappbar. In der freien Schrittfolge gehört jeder Schritt zum Test.
 - **I20** Die zweite Version ist sofort spielbar. Die Änderungsliste nennt die freigegebenen Anpassungen mit Gründen und führt zur damaligen Diskussion. [Impeccable-Review und Nachprüfung](research/agent-runtime/review-studio-flow.md)
-- **I21** Ideation und Suche bleiben oben in der Studio-Sidebar sichtbar. Interviews, Features und Prototypen lassen sich getrennt einklappen. Jeder Bereich zeigt Favoriten zuerst, dann die zuletzt verwendeten Einträge. „Alle anzeigen“ öffnet den ganzen Bereich. Die Suche erfasst auch eingeklappte und weitere Einträge.
+- **I21** Ideation und Suche bleiben oben in der Studio-Sidebar sichtbar. Interviews, Features und Prototypen lassen sich getrennt einklappen. Jeder Bereich zeigt Favoriten zuerst, dann die zuletzt verwendeten Einträge. „Alle anzeigen“ öffnet den zugehörigen Index. Die Suche erfasst auch eingeklappte und weitere Einträge.
 - **I22** Ein Prototyp hat genau eine Zeile. Sie öffnet die neueste Version. Frühere Versionen sind im Verlauf und in der Versionsauswahl dieses Prototyps erreichbar. [Großer Beispielbestand](../design-studio/prototype/produktstudio-gesamt/clickdummy.html?bestand=gross#ideas)
 - **I23** Interviews, Features und Prototypen lassen sich einzeln favorisieren. Favoriten stehen einmal am Anfang ihres Abschnitts und werden mit diesem eingeklappt. Der Stern eines Prototyps gilt für alle Versionen. Das Markieren öffnet weder den Eintrag noch dessen Werkzeuge. [Review und Prüfweg](research/agent-runtime/review-studio-favoriten.md)
+- **I24** In jedem ausgeklappten Abschnitt bleiben alle aktiven Favoriten sichtbar. Darunter folgen bis zu drei zuletzt verwendete weitere Einträge ohne Duplikate.
+- **I25** „Alle anzeigen“ öffnet den Index der jeweiligen Art im Hauptbereich. Interviews, Features und Prototypen teilen [Index und CRUD-Ansicht](specs/index-und-verwaltung.md) als wiederverwendbares Muster für die App.
+- **I26** Archivieren und Wiederherstellen betreffen jeweils nur einen Eintrag. Verknüpfungen bleiben erhalten. Die Archivierung eines Prototyps gilt für seine gesamte Versionsfamilie.
 
 [Rundgang durch die Ideation](../design-studio/prototype/produktstudio-gesamt/README.md) · [Entscheidungen und offene Fragen](specs/ideation-interview.md)

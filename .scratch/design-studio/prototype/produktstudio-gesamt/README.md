@@ -6,7 +6,7 @@
 
 Die Datei läuft direkt im Desktop-Browser. Alle Beispieldaten sind erfunden. Bitte keine echten Interviewdaten eingeben. Ab dem ersten Senden speichert der Clickdummy Interviews, offene Antworten, Entwürfe und simulierte Research-Stände im lokalen Browserspeicher je Beispielprojekt. Ein [zweites Beispielprojekt](clickdummy.html?projekt=nordlicht#ideas) simuliert den Ordnerwechsel. Unter „Prototyp“ lassen sich die Interviewdaten des aktuellen Beispiels löschen. Ohne verfügbaren Browserspeicher bleiben sie nur im Tab. Die übrigen Ansichten starten beim Neuladen neu.
 
-Das Ribbon aus PR #65 wechselt den App-Bereich. Im Studio bleiben Ideation und Suche oben. Der Chat gehört zum geöffneten Projekt. Die drei Bereiche darunter lassen sich unabhängig einklappen. Sie zeigen im Versuch zunächst je drei Einträge. Favoriten stehen oben, der zuletzt gesetzte Stern zuerst. Freie Plätze zeigen die zuletzt verwendeten Einträge. „Alle anzeigen“ erweitert nur den jeweiligen Bereich.
+Das Ribbon aus PR #65 wechselt den App-Bereich. Im Studio bleiben Ideation und Suche oben. Der Chat gehört zum geöffneten Projekt. Die drei Bereiche darunter lassen sich unabhängig einklappen. Alle aktiven Favoriten stehen oben, der zuletzt gesetzte Stern zuerst. Darunter folgen bis zu drei zuletzt verwendete weitere Einträge. „Alle anzeigen“ öffnet den Index im Hauptbereich.
 
 Der Pfeil neben dem Namen öffnet die Actor-Auswahl. Ein Haken zeigt, wer das nächste Interview führt. Der Stern wählt diesen Actor und speichert ihn als Projektstandard. Ein Klick auf eine andere Zeile wechselt den Actor nur für die aktuelle Auswahl. Laufende Interviews behalten ihren Actor.
 
@@ -14,13 +14,24 @@ Der Pfeil neben dem Namen öffnet die Actor-Auswahl. Ein Haken zeigt, wer das n�
 
 Der [große Beispielbestand](clickdummy.html?bestand=gross#ideas) enthält 38 Interviews, 26 Features und 12 Prototypen mit je vier Versionen. Das bestehende Wareneingangsbeispiel, die Kundenportal-Ansichten und das Archiv kommen hinzu. In diesem Modus werden die gespeicherten Interviews weder gelesen noch überschrieben. Neuladen setzt die Beispielinterviews und Prototypen zurück.
 
-1. Öffne alle Interviews und scrolle. Ideation, Suche und die Überschrift des aktuellen Bereichs bleiben erreichbar.
+1. Öffne „Alle anzeigen“ bei Interviews und markiere vier Interviews. Der Index zeigt 38 Interviews. Die Sidebar zeigt die vier Favoriten und drei weitere Einträge.
 2. Klappe „Features“ ein und suche nach „F-04 User“. Enter öffnet den passenden User Flow. Escape leert die Suche. Pfeiltasten wechseln zwischen Treffern.
 3. Suche „Rechnung korrigieren“ und öffne den Prototyp. Er startet bei #48. Der Verlauf und die Versionsauswahl enthalten nur seine vier Versionen. Wechsle zu #45. Die Sidebar kennzeichnet #48 als neueste Version und öffnet sie beim nächsten Klick.
 
 4. Markiere je einen Eintrag in Interviews, Features und Prototypen mit dem Stern. Prüfe, dass die geöffnete Ansicht stehen bleibt und die Suche auch weitere Favoriten findet. Mit „Rückgängig“ kannst du die letzte Markierung zurücknehmen.
 
 Die Sterne für gespeicherte Interviews und Features bleiben im normalen Beispielprojekt im Browser erhalten. Das große Beispiel und neue Prototypen behalten ihre Sterne nur im Tab. Der [Prüfbericht](../../../agents-actors-and-personas/research/agent-runtime/review-studio-favoriten.md) enthält die Ergebnisse für Maus und Tastatur.
+
+### Index und Verwaltung
+
+[Interviews](clickdummy.html?bestand=gross#interviews) · [Features](clickdummy.html?bestand=gross#features) · [Prototypen](clickdummy.html?bestand=gross#prototypes) · [Komponentenvertrag für die App](../../../agents-actors-and-personas/specs/index-und-verwaltung.md)
+
+1. Suche im Interview-Index nach „Bestellung stornieren“. Ein Klick auf den Namen zeigt die Details. „Öffnen“ führt direkt zum Gespräch.
+2. Ändere über „Bearbeiten“ den Anzeigenamen und die Notiz. Das ursprüngliche Interview bleibt als Quelle erhalten.
+3. Archiviere nur das Interview. Öffne es im Archiv und folge dem verknüpften Feature. Der Prototyp und das Feature bleiben aktiv. Kehre über die Verknüpfung zum archivierten Interview zurück und stelle es wieder her.
+4. Über „Neues Feature“ wählst du ein Interview oder beginnst eine Idee. Erst der Research-Start legt das Feature an. „Neuer Prototyp“ bietet vorhandene Flows und den Einstieg für externe Quellen an.
+
+Die Verwaltung speichert Anzeigenamen, Notizen und Archivstatus im lokalen Browser je Beispielprojekt. Der große Bestand und neu erzeugte Prototypen bleiben auf den offenen Tab beschränkt.
 
 ## Agents und Inbox
 

@@ -2953,6 +2953,60 @@ h2 {
 #studioSide .children .navRow .ui-icon{width:15px;height:15px}
 #studioSide .sideGroup{flex:none}
 #studioSide:has(.studioTop){overflow:hidden;padding-bottom:0}
+#studioIndex{min-height:0;display:flex;flex-direction:column;flex:1;background:var(--base);font-size:var(--text-base);line-height:1.5;--index-x:clamp(16px,3cqi,36px)}
+#studioIndex h1:focus{outline:none}
+#studioIndex h1{font-size:21px;letter-spacing:-.02em;line-height:1.3;margin:0}
+#studioIndex small{font-size:var(--text-m);color:var(--muted)}
+#studioIndex .indexBar,#studioIndex .indexFilters,#studioIndex .indexInfo,#studioIndex .recordActions,#studioIndex .recordMeta{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#studioIndex .indexBar{justify-content:space-between;min-height:56px;padding:12px var(--index-x);background:var(--sidebar);border-bottom:1px solid var(--line)}
+#studioIndex .indexFilters{padding:20px var(--index-x) 10px}
+#studioIndex .catalogFind{display:flex;align-items:center;flex:1 1 180px;border:1px solid var(--line-strong);border-radius:var(--radius-m);padding:0 10px;gap:8px;min-width:0;background:var(--inset);color:var(--muted)}
+#studioIndex .catalogFind:focus-within{border-color:var(--accent)}
+#studioIndex input,#studioIndex textarea,#studioIndex select{min-width:0;max-width:100%;font:inherit;font-size:var(--text-m);padding:8px 10px;background:var(--inset);border:1px solid var(--line-strong);border-radius:var(--radius-m);color:var(--text)}
+#studioIndex .catalogFind input{width:100%;border:0;outline:0;box-shadow:none;padding-inline:0;background:none}
+#studioIndex button{cursor:pointer}
+#studioIndex .scopeFilter{display:flex;gap:2px}
+#studioIndex .scopeFilter button,#studioIndex .recordName{background:none;color:var(--text);border:0;text-align:left;font:inherit;padding:7px 10px;border-radius:var(--radius-m);font-size:var(--text-m)}
+#studioIndex .scopeFilter button:hover,#studioIndex .indexRow:not(.indexHeader):hover{background:var(--hover)}
+#studioIndex .scopeFilter button[aria-pressed=true]{background:var(--selected);color:var(--accent)}
+#studioIndex .indexInfo{justify-content:space-between;padding:0 var(--index-x) 10px}
+#studioIndex .indexList,#studioIndex .recordScroll{overflow:auto;min-height:0;scroll-padding-block:45px;padding:0 var(--index-x) 25px;scrollbar-width:thin}
+#studioIndex .indexRow{display:grid;grid-template-columns:30px minmax(0,1fr) minmax(80px,15%) minmax(125px,20%) 122px;gap:10px;align-items:center;min-height:52px;border-bottom:1px solid var(--line);font-size:var(--text-m);overflow-wrap:anywhere}
+#studioIndex .indexHeader{position:sticky;top:0;z-index:1;background:var(--base,#111419);font-size:var(--text-s);font-weight:550;color:var(--muted);min-height:36px}
+#studioIndex .indexRow .button{justify-self:end}
+#studioIndex .recordName{padding:8px 0;font-weight:550;overflow-wrap:anywhere}
+#studioIndex .recordName:hover{color:var(--accent)}
+#studioIndex .recordName small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:400}
+#studioIndex .indexRow>.ui-icon{justify-self:center;width:16px;color:var(--muted)}
+#studioIndex .reference,#studioIndex .recordStatus{color:var(--muted)}
+#studioIndex .recordSheet{max-width:700px;margin:32px auto;overflow-wrap:anywhere}
+#studioIndex .recordSheet h1{font-size:24px;margin:10px 0 16px}
+#studioIndex .recordSheet h2{font-size:var(--text-base);margin:24px 0 6px}
+#studioIndex .recordSheet p{line-height:1.65;white-space:pre-wrap}
+#studioIndex .recordActions{margin:22px 0}
+#studioIndex .linkedRow{width:100%;min-height:42px;height:auto;white-space:normal;justify-content:flex-start;text-align:left}
+#studioIndex .linkedRow small{margin-left:auto}
+#studioIndex #recordEdit label{display:grid;gap:6px;margin:16px 0}
+#studioIndex .indexEmpty{margin:40px 0;text-align:center;color:var(--muted)}
+#studioIndex :is(button,input:not([type=search]),select,textarea):focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+#studioSide #studioLists .studioMore[aria-current]{color:var(--accent);background:var(--selected)}
+#studioSide #studioLists .studioMore{display:inline-flex;align-items:center;gap:4px}
+#studioSide #studioLists .studioMore .ui-icon{height:13px;width:13px}
+#studioSide .studioRecent{margin:4px 16px 2px 38px;font-size:var(--text-s);color:var(--muted)}
+@container(max-width:680px){
+ #studioIndex .indexHeader{display:none}
+ #studioIndex .indexRow{grid-template-columns:28px minmax(0,1fr) auto;gap:2px 8px;padding:7px 0}
+ #studioIndex .indexRow .button{grid-area:1/3/3/4}
+ #studioIndex .reference{display:none}
+ #studioIndex .recordStatus{grid-column:2;font-size:var(--text-s)}
+ #studioIndex .recordName{padding-block:3px}
+ #studioIndex .indexFilters{padding-top:12px;gap:6px}
+ #studioIndex .catalogFind{flex-basis:100%}
+ #studioIndex .scopeFilter button{padding-inline:6px}
+ #studioIndex .indexFilters select{flex:1;min-width:95px}
+ #studioIndex .indexBar{gap:6px;padding-block:8px}
+ #studioIndex .indexBar h1{font-size:var(--text-l)}
+}
 #studioSide .studioTop{flex:none}
 #studioLists{flex:1;min-height:0;overflow:auto;scrollbar-width:thin;padding:0 0 16px;scroll-padding-block:36px 6px;overscroll-behavior:contain}
 #studioSide .studioFind{display:flex;align-items:center;margin:10px 12px 4px;padding:0 6px 0 9px;min-height:32px;gap:7px;background:var(--inset);border:1px solid var(--line);border-radius:var(--radius-m);color:var(--muted)}
@@ -3030,11 +3084,11 @@ h2 {
 #studioSide .agentStatus[data-tone="free"]:before{background:var(--green,#77c49f)}
 #studioSide .profileEntry:has(.deskPerson[aria-current]){background:var(--selected)}
 #studioSide .profileEntry:not(:has(.deskPerson[aria-current])):hover{background:var(--hover)}
-:is(#agentDesk,#studioSide) .profileStar{flex:none;display:grid;place-items:center;background:transparent;color:var(--muted);border:0;border-radius:var(--radius-s);width:29px;height:29px;padding:0;cursor:pointer}
-:is(#agentDesk,#studioSide) .profileStar svg{width:12px;height:12px}
+:is(#agentDesk,#studioSide,#studioIndex) .profileStar{flex:none;display:grid;place-items:center;background:transparent;color:var(--muted);border:0;border-radius:var(--radius-s);width:29px;height:29px;padding:0;cursor:pointer}
+:is(#agentDesk,#studioSide,#studioIndex) .profileStar svg{width:12px;height:12px}
 #studioSide .profileStar svg{width:11px;height:11px}
-:is(#agentDesk,#studioSide) .profileStar[aria-pressed=true]{color:var(--accent)}
-:is(#agentDesk,#studioSide) .profileStar:hover{color:var(--text);background:var(--hover)}
+:is(#agentDesk,#studioSide,#studioIndex) .profileStar[aria-pressed=true]{color:var(--accent)}
+:is(#agentDesk,#studioSide,#studioIndex) .profileStar:hover{color:var(--text);background:var(--hover)}
 #studioSide .profileStar:focus-visible{outline:2px solid var(--accent)}
 #agentDesk .profileHero div{flex:0 1 auto}
 #studioSide .agentGroup[data-group="profiles"][open]:not(:has(#profileSearch)){min-height:64px}
@@ -3874,6 +3928,7 @@ h2 {
 <aside id="studioSide" aria-label="Studio-Navigation"></aside>
 <iframe hidden id="outside" title="Übrige App-Bereiche im Entwurf von PR 65"></iframe>
 <div id="center">
+<main id="studioIndex" hidden></main>
 <main id="agentDesk" hidden></main>
 <dialog id="taskDialog"></dialog>
 <div id="nativeMenu" aria-label="Composer-Auswahl" hidden></div>
@@ -5891,7 +5946,7 @@ function linkRow(cmd, icon, label, selected = false, count = '') {
 }
 // Nur die Reihenfolge zuletzt geöffneter Einträge gilt für diesen Tab.
 const studioList = {
-  query:'', folded:new Set(), all:new Set(), searchFolded:new Set(),
+  query:'', folded:new Set(), searchFolded:new Set(),
   recent:new Map(), clock:0, selected:'', scroll:0
 }
 const studioFavoriteKey='minimap.studio.sidebar-stars.v1:'+location.pathname+':'+initialProject()
@@ -5945,6 +6000,7 @@ function showStarNotice(key,section,title,active,saved,previous){
   panel.querySelector('button').onclick=()=>{
     studioStars.clear()
     previous.forEach(id=>studioStars.add(id))
+    if(!catalogHost.hidden)catalogRows(true)
     if(!saveStudioStars())$global('#footContext').textContent='Favoriten nur in diesem Tab'
     panel.hidden=true
     updateSide()
@@ -5969,6 +6025,7 @@ function toggleStudioStar(button,keyboard){
   const active=!studioStars.has(key)
   const saved=markStudioStar(key,active)
   updateSide()
+  if(!catalogHost.hidden)catalogRows(true)
   showStarNotice(key,section,title,active,saved,previous)
   if(keyboard){
     focusStudioStar(key,section)
@@ -6007,22 +6064,251 @@ function prototypeRoots(rounds){
   rounds.forEach((r,i)=>roots.push(r.parent==null?i:roots[r.parent]))
   return roots
 }
+// Gemeinsame Index- und Detailansichten. Nur der Adapter kennt die Studio-Objekte.
+const catalogKinds={
+  interviews:{name:'Interviews',one:'Interview',create:'Neues Interview',icon:'chat',column:'Agent'},
+  features:{name:'Features',one:'Feature',create:'Neues Feature',icon:'board',column:'Kennung'},
+  prototypes:{name:'Prototypen',one:'Prototyp',create:'Neuer Prototyp',icon:'studio',column:'Version'}
+}
+const catalogHost=$global('#studioIndex')
+const catalogKey=studioFavoriteKey+':records'
+const catalogMeta=new Map()
+let catalogWarning=''
+if(!studioDemo)try{
+  const saved=JSON.parse(localStorage.getItem(catalogKey)||'[]')
+  for(const [key,item] of saved){
+    if(typeof key==='string'&&typeof item?.name==='string'&&typeof item.note==='string'&&typeof item.archived==='boolean')catalogMeta.set(key,item)
+  }
+}catch{catalogWarning='Gespeicherte Einträge konnten nicht gelesen werden.'}
+function saveCatalog(){
+  if(studioDemo)return
+  try{
+    localStorage.setItem(catalogKey,JSON.stringify([...catalogMeta].filter(([key])=>!key.startsWith('round'))))
+  }catch{catalogWarning='Änderungen bleiben nur in diesem Tab.'}
+}
+const archivedRecord=key=>catalogMeta.get(key)?.archived===true
+const catalogName=(key,fallback)=>catalogMeta.get(key)?.name||fallback
+const catalogViews=new Map()
+function catalogState(kind){
+  if(!catalogViews.has(kind))catalogViews.set(kind,{filter:'active',query:'',sort:'recent',key:null,mode:'index',scroll:0})
+  return catalogViews.get(kind)
+}
+function catalogRecords(){
+  return studioGroups(workspace.data.lab,true).flatMap(([kind,,rows])=>rows.map(row=>({
+    ...row,kind,name:row.search[0],archived:archivedRecord(row.key),note:catalogMeta.get(row.key)?.note||'',
+    starred:studioStars.has(row.key)
+  })))
+}
+const catalogButton=(action,label,style='quiet',key='')=>`<button type="button" class="button ${style}" data-catalog="${action}" data-key="${clean(key)}">${label}</button>`
+function catalogIndex(kind,view){
+  const cfg=catalogKinds[kind]
+  return `<header class="indexBar"><h1>${cfg.name}</h1>
+    ${catalogButton('create',glyph('plus')+cfg.create,'primary')}</header>
+    <div class="indexFilters">
+      <label class="catalogFind">${glyph('search')}<input type="search" aria-label="${cfg.name} durchsuchen" placeholder="${cfg.name} durchsuchen" value="${clean(view.query)}"></label>
+      <div class="scopeFilter" role="group" aria-label="Bestand">${[['active','Aktiv'],['stars','Favoriten'],['archive','Archiv']].map(([key,label])=>`<button type="button" data-catalog="filter" data-key="${key}" aria-pressed="${view.filter===key}">${label}</button>`).join('')}</div>
+      <select aria-label="Sortierung" id="indexSort">${[['recent','Zuletzt verwendet'],['name','Name A–Z'],['reverse','Name Z–A']].map(([key,label])=>`<option value="${key}" ${view.sort===key?'selected':''}>${label}</option>`).join('')}</select>
+    </div>
+    <div class="indexInfo"><small role="status" id="recordCount"></small><small>${clean(catalogWarning||(studioDemo?'Beispielbestand · Nur im Tab':''))}</small></div>
+    <div class="indexList"></div>`
+}
+function catalogRows(keepPosition=false){
+  const kind=shell.active,cfg=catalogKinds[kind],view=catalogState(kind)
+  const list=catalogHost.querySelector('.indexList')
+  if(!cfg||!list)return
+  const top=keepPosition?list.scrollTop:0
+  const terms=view.query.trim().toLocaleLowerCase('de').split(/\s+/)
+  const rows=catalogRecords().filter(row=>{
+    if(row.kind!==kind||row.archived!==(view.filter==='archive')||(view.filter==='stars'&&!row.starred))return false
+    const text=[...row.search,...(row.tools||[]).map(tool=>tool[2]),row.note,row.status,row.reference].join(' ').toLocaleLowerCase('de')
+    return terms.every(q=>text.includes(q))
+  })
+  rows.sort((a,b)=>view.sort==='recent'?(studioList.recent.get(b.key)||0)-(studioList.recent.get(a.key)||0):
+    a.name.localeCompare(b.name,'de',{numeric:true})*(view.sort==='name'?1:-1))
+  catalogHost.querySelector('#recordCount').textContent=rows.length+' '+(rows.length===1?cfg.one:cfg.name)
+  const empty=view.query.trim()?'Keine passenden Einträge.':view.filter==='archive'?'Das Archiv ist leer.':view.filter==='stars'?'Noch keine Favoriten.':'Noch keine aktiven Einträge.'
+  list.innerHTML=rows.length?`<div class="indexRow indexHeader"><span></span><span>Name</span><span>${cfg.column}</span><span>Status</span><span></span></div>`+rows.map(row=>{
+    const button=favoriteButton('data-catalog-star',row.key,clean(row.name+(row.starred?' aus Favoriten entfernen':' zu Favoriten hinzufügen')),row.starred)
+    return `<div class="indexRow" data-record="${clean(row.key)}">
+      ${row.archived?glyph(cfg.icon):button}
+      <button type="button" data-catalog="detail" class="recordName" title="Details anzeigen" data-key="${clean(row.key)}">${clean(row.name)}${row.note?'<small>'+clean(row.note)+'</small>':''}</button>
+      <span class="reference">${clean(row.reference)}</span><span class="recordStatus">${clean(row.archived?'Archiviert':row.status)}</span>
+      ${row.archived?catalogButton('restore','Wiederherstellen','quiet',row.key):catalogButton('open','Öffnen '+glyph('right'),'quiet',row.key)}
+    </div>`
+  }).join(''):`<div class="indexEmpty"><p>${empty}</p>${view.query||view.filter!=='active'?catalogButton('clear','Alle aktiven Einträge anzeigen'):''}</div>`
+  list.scrollTop=top
+}
+function catalogDetail(row,mode,records){
+  const cfg=catalogKinds[row.kind],edit=mode==='edit',confirm=mode==='archive'
+  const linked=records.filter(other=>other.key!==row.key&&row.feature&&other.feature===row.feature)
+  const back=catalogButton('back',glyph('left')+cfg.name)
+  const summary=`<div class="recordMeta"><small>${cfg.one} · ${clean(row.reference)}</small><small>${clean(row.archived?'Archiviert':row.status)}</small></div>`
+  return `<header class="indexBar">${edit||confirm?catalogButton('detail',glyph('left')+' Details','quiet',row.key):back}</header>
+    <div class="recordScroll"><article class="recordSheet">${summary}
+      ${edit?`<form id="recordEdit"><h1>${cfg.one} bearbeiten</h1>
+        <label>Name<input name="name" required maxlength="200" value="${clean(row.name)}"></label>
+        <label>Notiz<textarea name="note" rows="5" maxlength="1600" placeholder="Kontext für die Übersicht …">${clean(row.note)}</textarea></label>
+        <div class="recordActions"><button class="button primary" type="submit">Speichern</button>${catalogButton('detail','Abbrechen','quiet',row.key)}</div></form>`:
+      `<h1>${clean(row.name)}</h1>${confirm?`<p>Nur diesen Eintrag archivieren? Er verschwindet aus der Sidebar. Verknüpfungen und Favoriten bleiben erhalten. Im Archiv kannst du ihn wiederherstellen.</p>
+        <div class="recordActions">${catalogButton('archiveNow','Archivieren','primary',row.key)}${catalogButton('detail','Abbrechen','quiet',row.key)}</div>`:
+        `<p>${clean(row.summary)}</p>${row.note?'<h2>Notiz</h2><p>'+clean(row.note)+'</p>':''}
+        <div class="recordActions">${row.archived?catalogButton('restore','Wiederherstellen','primary',row.key):
+        catalogButton('open','Öffnen','primary',row.key)+catalogButton('edit','Bearbeiten','',row.key)+catalogButton('archive','Archivieren','quiet',row.key)}</div>`}`}
+      ${!edit&&linked.length?'<h2>Im selben Feature</h2>'+linked.map(other=>catalogButton('related',glyph(catalogKinds[other.kind].icon)+clean(other.name)+'<small>'+(catalogKinds[other.kind].one+(other.archived?' · Archiviert':''))+'</small>','quiet linkedRow',other.key)).join(''):''}
+      ${catalogWarning?'<p role="alert">'+clean(catalogWarning)+'</p>':''}
+    </article></div>`
+}
+function renderCatalog(){
+  const kind=shell.active,view=catalogState(kind)
+  const records=view.mode==='index'?[]:catalogRecords(),record=records.find(item=>item.kind===kind&&item.key===view.key)
+  if(!record)view.mode='index'
+  if(view.mode==='index'){
+    catalogHost.innerHTML=catalogIndex(kind,view)
+    catalogRows()
+    catalogHost.querySelector('.indexList').scrollTop=view.scroll
+  }else catalogHost.innerHTML=catalogDetail(record,view.mode,records)
+  const heading=catalogHost.querySelector('h1')
+  heading.tabIndex=-1
+  const target=catalogHost.querySelector('#recordEdit input')||heading
+  target.focus({preventScroll:true})
+}
+function catalogSave(row,fields){
+  catalogMeta.set(row.key,{name:row.name,note:row.note,archived:row.archived,...fields})
+  saveCatalog()
+  updateSide()
+}
+function indexAction(action,key){
+  const kind=shell.active,view=catalogState(kind)
+  const record=key&&action!=='filter'?catalogRecords().find(item=>item.key===key):null
+  if(action==='filter'||action==='clear'){
+    view.filter=action==='filter'?key:'active'
+    if(action==='clear')view.query=''
+    view.scroll=0
+    renderCatalog()
+    catalogHost.querySelector('[aria-pressed=true]')?.focus()
+    return
+  }
+  if(action==='create'){
+    if(kind==='interviews')return studioTarget('start')
+    if(kind==='prototypes')return choosePrototypeSource()
+    return chooseInterview()
+  }
+  if(action==='back'){
+    view.mode='index'
+    renderCatalog()
+    const previous=[...catalogHost.querySelectorAll('.recordName')].find(el=>el.dataset.key===view.key)
+    previous?.focus()
+    return
+  }
+  if(!record)return
+  if(action==='open')return pickSide(record.open)
+  if(action==='detail'||action==='related'){
+    studioList.recent.set(record.key,++studioList.clock)
+    updateSide()
+  }
+  if(action==='related'){
+    const other=catalogState(record.kind)
+    other.mode='detail'
+    other.key=key
+    return studioTarget(record.kind)
+  }
+  if(view.mode==='index')view.scroll=catalogHost.querySelector('.indexList').scrollTop
+  if(action==='archiveNow'||action==='restore'){
+    catalogSave(record,{archived:action==='archiveNow'})
+    view.mode='index'
+    view.key=null
+    view.filter=action==='archiveNow'?'archive':'active'
+    view.query=''
+    view.scroll=0
+    renderCatalog()
+    ;[...catalogHost.querySelectorAll('.recordName')].find(btn=>btn.dataset.key===key)?.focus()
+    return
+  }
+  view.key=key
+  view.mode=action
+  renderCatalog()
+}
+function choosePrototypeSource(){
+  const features=workspace.features().filter(f=>!archivedRecord('feature'+f.t.feature)&&!f.output.pending)
+  nativeDialog('Neuer Prototyp',`<label class="jobField">Grundlage<select name="source">
+    ${features.map(f=>'<option value="feature:'+f.t.feature+'">'+clean(f.title)+' · '+f.t.feature+'</option>').join('')}
+    <option value="external">Prototyp oder Dev-URL hinzufügen</option>
+    <option value="start">Neue Idee ausarbeiten</option>
+    </select></label><small>Bei einem Feature prüfst du zuerst den User Flow. Deine Freigabe erstellt die erste Version.</small>${submitLine('Weiter')}`,form=>{
+      taskDialog.close()
+      const source=form.get('source')
+      if(source==='external')return studioMenu()
+      pickSide(source)
+    })
+}
+function chooseInterview(){
+  const talks=catalogRecords().filter(row=>row.kind==='interviews'&&!row.feature&&!row.archived)
+  nativeDialog('Neues Feature',`<p>Wähle ein Interview oder beginne mit einer Idee. Das Feature entsteht mit dem Start der Feature Research.</p>
+    <label class="jobField">Grundlage<select name="source"><option value="start">Neue Idee ausarbeiten</option>
+    ${talks.map(row=>'<option value="'+row.open+'">'+clean(row.name)+'</option>').join('')}</select></label>${submitLine('Zum Interview')}`,form=>{
+      taskDialog.close()
+      pickSide(form.get('source'))
+    })
+}
+catalogHost.addEventListener('click',event=>{
+  const star=event.target.closest('[data-catalog-star]')
+  if(star){
+    const key=star.dataset.catalogStar
+    const notice=$global('#starNotice')
+    if(notice)notice.hidden=true
+    if(!markStudioStar(key,!studioStars.has(key)))catalogWarning='Favoriten nur in diesem Tab'
+    updateSide()
+    catalogRows(true)
+    const next=[...catalogHost.querySelectorAll('[data-catalog-star]')].find(el=>el.dataset.catalogStar===key)
+    ;(next||catalogHost.querySelector('[aria-pressed=true]'))?.focus({preventScroll:true})
+    return
+  }
+  const action=event.target.closest('[data-catalog]')
+  if(action)indexAction(action.dataset.catalog,action.dataset.key)
+})
+catalogHost.addEventListener('input',event=>{
+  if(event.target.matches('.catalogFind input')){
+    catalogState(shell.active).query=event.target.value
+    catalogRows()
+  }
+  if(event.target.name==='name')event.target.setCustomValidity(event.target.value.trim()?'':'Bitte einen Namen eingeben.')
+})
+catalogHost.addEventListener('change',event=>{
+  if(event.target.id==='indexSort'){
+    catalogState(shell.active).sort=event.target.value
+    catalogRows()
+  }
+})
+catalogHost.addEventListener('submit',event=>{
+  event.preventDefault()
+  const view=catalogState(shell.active),fields=new FormData(event.target)
+  const row=catalogRecords().find(item=>item.key===view.key)
+  const name=fields.get('name').trim()
+  if(!row||!name)return
+  catalogSave(row,{name,note:fields.get('note').trim()})
+  view.mode='detail'
+  renderCatalog()
+})
 function studioGroups(data,studio){
   const interviews=data.talks.map((t,i)=>{
-    const title=t.values.title||t.values.idea
+    const title=catalogName('talk'+i,t.values.title||t.values.idea)
     const status=workspace.interviewStatus(t)
     const active=shell.active==='ideas'&&data.screen==='chat'&&i===data.selectedTalk
-    return {key:'talk'+i,active,search:[title,t.speaker,status,t.feature],
+    return {key:'talk'+i,active,feature:t.feature,reference:t.speaker,status,open:'interview:'+i,summary:t.values.idea,search:[title,t.speaker,status,t.feature],
       row:()=>linkRow('interview:'+i,'chat',title,active,status)}
   }).reverse()
   const features=workspace.features().reverse()
   if(studio)features.push({title:'Wareneingang · Beispiel'})
   const featureRows=features.map(f=>{
     const id=f.t?.feature||'sample'
+    const title=catalogName('feature'+id,f.title)
     const active=studio&&frameState.scope===id&&((shell.active==='ideas'&&data.screen==='result')||studioTools.some(([key])=>currentTool(key)))
-    return {key:'feature'+id,active,search:[f.title,id],
+    return {key:'feature'+id,active,feature:id,search:[title,id],reference:f.t?id:'Beispiel',
+      status:f.t?f.count+(f.count===1?' Research-Runde':' Research-Runden'):'Vorlage',
+      summary:f.t?.values.idea||'Beispiel für den Wareneingang und die Prüfung von Scan-Ereignissen.',
+      open:f.t?'feature:'+id:'tool:sample:flow',
       tools:studio?[...studioTools,...(f.t?[['research','file','Feature Research']]:[])]:[],
-      row:matches=>studio?featureNode(id,f.title,f.t?f:null,matches):linkRow('feature:'+id,'board',f.title,false,id)}
+      row:matches=>studio?featureNode(id,title,f.t?f:null,matches):linkRow('feature:'+id,'board',title,false,id)}
   })
   const groups=[
     ['interviews','Interviews',interviews,'Keine offenen Interviews'],
@@ -6030,13 +6316,17 @@ function studioGroups(data,studio){
   ]
   if(!studio)return groups
   const prototypes=[]
-  const roots=prototypeRoots(data.rounds),latest=new Map()
-  roots.forEach((base,i)=>latest.set(base,i))
+  const roots=prototypeRoots(data.rounds),latest=new Map(),counts=new Map()
+  roots.forEach((base,i)=>{
+    latest.set(base,i)
+    counts.set(base,(counts.get(base)||0)+1)
+  })
   for(const [base,i] of [...latest].reverse()){
-    const r=data.rounds[i],title=r.submitted?.values.title||r.idea
+    const r=data.rounds[i],title=catalogName('round'+base,r.submitted?.values.title||r.idea)
     const active=shell.active==='ideas'&&data.screen==='play'&&roots[data.current]===base
     const version=(active&&data.current!==i?'Neueste ':'')+'#'+(i+1)
-    prototypes.push({key:'round'+base,active,search:[title,'#'+(i+1),data.talks[r.talk]?.feature],
+    prototypes.push({key:'round'+base,active,feature:data.talks[r.talk]?.feature,
+      open:'round:'+i,reference:'#'+(i+1),status:counts.get(base)+(counts.get(base)===1?' Version':' Versionen'),summary:r.idea,search:[title,'#'+(i+1),data.talks[r.talk]?.feature],
       row:()=>linkRow('round:'+i,'studio',title,active,version)})
   }
   const existing=$global('#legacy').contentWindow?.prototypesForStudio?.()||[
@@ -6045,8 +6335,10 @@ function studioGroups(data,studio){
   for(const item of [...existing,{id:'archive',name:'Studio v0.4 · Archiv'}]){
     const archive=item.id==='archive'
     const active=shell.active==='review'&&frameState.proto===item.id
-    prototypes.push({key:'prototype'+item.id,active,search:[item.name],
-      row:()=>linkRow(archive?'archive':'prototype:'+item.id,archive?'file':'studio',item.name,active,item.count?item.count+' offen':'')})
+    const title=catalogName('prototype'+item.id,item.name)
+    prototypes.push({key:'prototype'+item.id,active,search:[title],open:archive?'archive':'prototype:'+item.id,
+      reference:archive?'v0.4':'Extern',status:archive?'Beispiel':(item.count||0)+' offen',summary:item.name,
+      row:()=>linkRow(archive?'archive':'prototype:'+item.id,archive?'file':'studio',title,active,item.count?item.count+' offen':'')})
   }
   groups.push(['prototypes','Prototypen',prototypes,'Keine Prototypen'])
   return groups
@@ -6073,6 +6365,7 @@ function renderStudioLists(host,data,studio){
   list.innerHTML=groups.map(([id,label,rows,empty])=>{
     if(changed&&rows.some(r=>r.active))state.folded.delete(id)
     const items=rows.filter(item=>{
+      if(archivedRecord(item.key))return false
       if(!query||match(item.search))return true
       item.matches=new Set(item.tools?.filter(([, ,title])=>match([...item.search,title])).map(([key])=>key))
       return item.matches.size>0
@@ -6081,20 +6374,22 @@ function renderStudioLists(host,data,studio){
     count+=items.length
     if(query&&!items.length)return ''
     const open=!(query?state.searchFolded:state.folded).has(id)
-    const limit=3
-    if(changed&&!query&&items.findIndex(item=>item.active)>=limit)state.all.add(id)
-    const showAll=query||state.all.has(id)
-    const more=!query&&items.length>limit
-    const body=items.slice(0,showAll?items.length:limit).map(item=>{
+    const pinned=items.filter(item=>favoriteRank.has(item.key))
+    const recent=items.filter(item=>!favoriteRank.has(item.key))
+    const renderRow=item=>{
       const row=item.row(item.matches)
       return studio&&id!=='features'?studioEntry(row,item.key,item.search[0]):row
-    }).join('')
+    }
+    const body=query?items.map(renderRow).join(''):
+      pinned.map(renderRow).join('')+
+      (pinned.length&&recent.length?'<div class="studioRecent">Zuletzt verwendet</div>':'')+
+      recent.slice(0,3).map(renderRow).join('')
     return `<section class="sideGroup" data-section="${id}">
       <h3><button type="button" class="studioFold" aria-expanded="${open}" aria-controls="list-${id}" data-side="fold:${id}">${glyph(open?'down':'right')}${label}<small>${items.length}</small></button>
       ${id==='prototypes'?'<button type="button" class="icon-button" data-side="add" aria-label="Prototyp hinzufügen" title="Prototyp hinzufügen">'+glyph('plus')+'</button>':''}</h3>
       <div id="list-${id}" ${open?'':'hidden'}>
       ${body||'<p class="sideEmpty">'+empty+'</p>'}
-      ${more?'<button type="button" class="studioMore" data-side="more:'+id+'">'+(showAll?'Weniger anzeigen':'Alle '+items.length+' anzeigen')+'</button>':''}</div>
+      <button type="button" class="studioMore" data-side="more:${id}" aria-label="Alle ${label} anzeigen" ${shell.active===id?'aria-current="page"':''}>Alle anzeigen ${glyph('right')}</button></div>
       </section>`
   }).join('')||'<p class="sideEmpty">Keine Treffer im Projekt.</p>'
   host.querySelector('#studioMatches').textContent=query?count+' Treffer':''
@@ -6197,7 +6492,7 @@ function nav(route) {
   updateSide()
   const feature = workspace.features().find((f) => f.t.feature === frameState.scope)
   $global('#footContext').textContent =
-    feature && !management && route !== 'ideas' && route !== 'backlog' && route !== 'review'
+    feature && !management && !Object.hasOwn(catalogKinds,route) && route !== 'ideas' && route !== 'backlog' && route !== 'review'
       ? feature.title + ' · Simulation'
       : 'Lokale Simulation'
   if (shell.ready && route !== location.hash.slice(1).split('&')[0]) history.replaceState(null, '', '#' + route)
@@ -6230,17 +6525,19 @@ function pickSide(cmd) {
     search.focus()
     return
   }
-  if(op==='fold'||op==='more'){
-    const set=op==='more'?studioList.all:studioList.query.trim()?studioList.searchFolded:studioList.folded
+  if(op==='more'){
+    const view=catalogState(id)
+    Object.assign(view,{mode:'index',key:null,filter:'active',query:studioList.query,scroll:0})
+    studioList.query=''
+    $global('#studioQuery').value=''
+    return studioTarget(id)
+  }
+  if(op==='fold'){
+    const set=studioList.query.trim()?studioList.searchFolded:studioList.folded
     if(set.has(id))set.delete(id)
     else set.add(id)
     updateSide()
-    const control=$global('#studioLists [data-side="'+cmd+'"]')
-    if(op==='more'){
-      const head=$global('#studioLists [data-side="fold:'+id+'"]')
-      head?.scrollIntoView({block:'start'})
-      head?.focus({preventScroll:true})
-    }else control?.focus({preventScroll:true})
+    $global('#studioLists [data-side="'+cmd+'"]')?.focus({preventScroll:true})
     return
   }
   if(studioList.query&&!['toggle','add'].includes(op)){
@@ -6249,7 +6546,7 @@ function pickSide(cmd) {
     if(field)field.value=''
   }
   if (op === 'add') {
-    studioMenu()
+    choosePrototypeSource()
     return
   }
   if (op === 'toggle') {
@@ -6453,13 +6750,9 @@ $global('#studioSide').addEventListener('keydown', (e) => {
 
 window.showPrototypePicker = () => {
   studioList.folded.delete('prototypes')
-  studioList.all.add('prototypes')
   studioList.query=''
-  if($global('#studioQuery'))$global('#studioQuery').value=''
-  frameState.closed = false
-  drawRibbon()
-  updateSide()
-  $global('#studioSide [data-side^="prototype:"]')?.focus()
+  frameState.closed=false
+  studioTarget('prototypes')
 }
 window.studioChanged = (id) => {
   if (shell.active === 'review' && id && frameState.proto !== 'archive') {
@@ -6482,6 +6775,8 @@ function jump(route) {
     route = 'ideas'
   }
   if(route==='agent-review' && !['changed','review','done','dismissed'].includes(desk.expert)) route='agents'
+  const index=Object.hasOwn(catalogKinds,route)
+  catalogHost.hidden=!index
   const inDesk = ['agents','profile','agent-review','agent-question'].includes(route)
   $global('#agentDesk').hidden = !inDesk
   const work = workPages.includes(route),
@@ -6489,7 +6784,8 @@ function jump(route) {
   $global('#work').hidden = !work
   $global('#study').hidden = !research
   $global('#review').hidden = route !== 'review'
-  if (inDesk) openDesk(route)
+  if(index){nav(route);renderCatalog()}
+  else if (inDesk) openDesk(route)
   else if (work) workspace.open(route)
   else if (research) lab.open(route)
   else if (route === 'review') {
@@ -6537,6 +6833,7 @@ function saveComment() {
   openPanel()
 }
 function describe() {
+  if(Object.hasOwn(catalogKinds,shell.active))return 'Studio · '+catalogKinds[shell.active].name
   if (shell.active === 'profile'&&orderId(currentThread()))return 'Auftrag · '+currentThread().subject
   if (shell.active === 'profile') return 'Profil · '+workspace.data.actors[profileView.person].name
   if (shell.active === 'agents') return 'Agents und Inbox · '+deskNames[desk.filter]
@@ -6670,7 +6967,7 @@ document.addEventListener('click', (e) => {
 })
 window.addEventListener('hashchange', () => {
   const key = location.hash.slice(1).split('&')[0]
-  if ([...workPages, ...studyPages, 'review','jobs'].includes(key)) jump(key)
+  if ([...workPages, ...studyPages, 'review','jobs',...Object.keys(catalogKinds)].includes(key)) jump(key)
 })
 function mountReview() {
   const frame = $global('#legacy')
@@ -9149,6 +9446,8 @@ const workspace = ((root) => {
     panel.querySelector('#wipeNow').onclick = () => {
       try {
         localStorage.removeItem(interviewKey)
+        for(const key of catalogMeta.keys())if(key.startsWith('talk')||key.startsWith('featureF-'))catalogMeta.delete(key)
+        saveCatalog()
         localStorage.setItem(studioFavoriteKey,JSON.stringify([...studioStars].filter(id=>id.startsWith('prototype')||id==='featuresample')))
         location.hash = 'ideas'
         location.reload()
@@ -9200,13 +9499,14 @@ const workspace = ((root) => {
     const l = S.lab
     const links = l.talks
       .map((t, i) => ({ t, i }))
+      .filter(({i})=>!archivedRecord('talk'+i))
       .reverse()
       .map(
         ({ t, i }) =>
           '<button type="button" class="talkLink" data-act="continue:' +
           i +
           '"><span>' +
-          esc(t.values.title || t.values.idea) +
+          esc(catalogName('talk'+i,t.values.title || t.values.idea)) +
           '</span><small>' +
           esc(t.speaker) + ' · ' +
           interviewStatus(t) +
@@ -9542,7 +9842,7 @@ const workspace = ((root) => {
     return [...new Set(S.lab.talks.map((t) => t.feature).filter(Boolean))].map((id) => {
       const history = featureHistory(id)
       const first = history[0].output.values
-      return { ...history.at(-1), title: first.title || first.idea, count: history.length }
+      return { ...history.at(-1), title: catalogName('feature'+id,first.title || first.idea), count: history.length }
     })
   }
   function featureChoice(t) {
@@ -9556,7 +9856,7 @@ const workspace = ((root) => {
       )
     const title = t.values.title || t.values.idea
     const keys = words(title)
-    const candidates = backlog()
+    const candidates = backlog().filter(f=>!archivedRecord('feature'+f.t.feature))
       .map((item) => ({
         ...item,
         score:
@@ -9587,7 +9887,9 @@ const workspace = ((root) => {
   }
   function welcome() {
     const l = S.lab
-    const features = backlog()
+    const visibleFeatures=backlog().filter(f=>!archivedRecord('feature'+f.t.feature))
+    const bases=prototypeRoots(l.rounds)
+    const features = visibleFeatures
       .reverse()
       .map(({ t, i, title, count }) => {
         return (
@@ -9607,16 +9909,16 @@ const workspace = ((root) => {
       '<main class="page features"><header><div class="title-row"><div><h1>Feature Backlog</h1><small>Produktstudio · Lokale Simulation</small></div><div class="actions">' +
       button('begin', 'Idee ausarbeiten', 'plus', 'primary') +
       '</div></div></header><div class="body"><div class="sheet stack"><h2>Features · ' +
-      backlog().length +
+      visibleFeatures.length +
       '</h2>' +
       (features || '<small>Noch keine Features</small>') +
       '<hr>' +
       interviewLinks() +
-      (l.rounds.length
+      (l.rounds.some((_,i)=>!archivedRecord('round'+bases[i]))
         ? '<hr><h2>Clickdummies</h2>' +
           l.rounds
             .map((r, j) =>
-              button('round:' + j, '#' + (j + 1) + ' · ' + r.idea.slice(0, 40) + ' · ' + scenarios[r.k].choices[r.mode])
+              archivedRecord('round'+bases[j])?'':button('round:' + j, '#' + (j + 1) + ' · ' + catalogName('round'+bases[j],r.idea).slice(0, 40) + ' · ' + scenarios[r.k].choices[r.mode])
             )
             .reverse()
             .join('')
@@ -9966,6 +10268,7 @@ const workspace = ((root) => {
       if(done&&!(currentTalk()===t&&['chat','result'].includes(S.lab.screen)))tell(t.speaker+' hat einen User Flow vorgeschlagen.')
     }
     if(frameState.area==='studio')updateSide()
+    if(!catalogHost.hidden)catalogRows(true)
   }
   function researchNotice(t){
     const o=t.outputs.at(-1)
@@ -10049,7 +10352,7 @@ const workspace = ((root) => {
         <small>${esc(t.speaker)} arbeitet mit diesem Stand weiter. Neue Antworten bleiben im Interview. Lokale Simulation.</small></div>
         <label>Was soll ${esc(t.speaker)} zuerst prüfen?<textarea id="researchFocus" rows="3" maxlength="1600" required>${esc(t.values.questions||scenarios[patternOf(t.values.idea)].question)}</textarea></label>
         <details class="briefReview"><summary>Auftrag für feature-discovery-research</summary><textarea aria-label="Research-Auftrag" readonly rows="8" id="brief"></textarea>${button('copyOrder','Auftrag kopieren','','')}</details>`,
-      t.feature || backlog().length ? 'Research starten' : 'Feature anlegen und Research starten',
+      t.feature || backlog().some(f=>!archivedRecord('feature'+f.t.feature)) ? 'Research starten' : 'Feature anlegen und Research starten',
       ({ destination }) => {
         const focus=$('#researchFocus').value.trim()
         const target=t.feature||destination||'new'
@@ -11094,7 +11397,7 @@ const workspace = ((root) => {
       .reverse()
       .join('')
     return `<nav>${button('home', 'Feature Backlog')}<b>Clickdummy</b><div class="spacer"></div><small>Lokale Simulation</small>${button('toDefinition', r.research ? 'Zur Research' : 'Idee ausarbeiten')}</nav>
- <main><div class="lab iterating"><div class="stack prototypePane"><h1>${esc(r.submitted?.values.title||r.idea)}</h1>
+ <main><div class="lab iterating"><div class="stack prototypePane"><h1>${esc(catalogName('round'+roots[l.current],r.submitted?.values.title||r.idea))}</h1>
  <div class="row wrap"><select id="roundPicker" aria-label="Prototyp-Version">${versions.map(({v,i})=>'<option value="'+i+'" '+(i===l.current?'selected':'')+'>#'+(i+1)+' · '+esc(shortModes(v.k)[v.mode])+'</option>').join('')}</select><div class="spacer"></div>${button('restart', 'Neu spielen', 'undo')}</div>
  ${guidedSteps(testVersion(l),u)}${showPrototype(l,r)}${r.persona ? '<div class="briefing">' + esc(r.persona) + '</div>' : ''}<div class="stage ${l.marking?'marking':''}"><div class="box stack">${markedSample(testVersion(l),u,l)}</div></div>
  <div class="row">${face(l.talks[r.talk]?.actor??S.active)}<span>${esc(r.design || spec.task)}</span></div><div class="row wrap">${button('asFlow', 'Als User Flow öffnen', 'flow', '')}${button('roundToBoard', 'Aufs Whiteboard', 'board', '')}<button class="button quiet" data-go="persona">Persona prüfen</button>${r.k === 3 ? button('testPlan', 'Testplan vorbereiten') : ''}</div>
