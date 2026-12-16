@@ -1,41 +1,78 @@
 /**
  * Der eine Weg in ein Terminal (terminal/76, ADR 0026 Q40): Schreiben, Größe
- * ändern und Schließen, für jede Art mit denselben drei Funktionen. Jede wird
+ * ändern, Quittung und Schließen, für jede Art mit denselben Funktionen. Jede wird
  * ein Ereignis für `nextAccess` mit dem Fenster, das fragt; ob es das Terminal
  * besitzt und was daraus an der PTY folgt, entscheidet der Lebenszyklus
  * (`shared/terminal/terminal-lifecycle.ts`), ausgeführt von `dispatch` in
- * `terminals.ts`. Die Routen von Sessions (`terminal.*`), Shells (`shell.*`)
- * und Start-Terminals (`new-session.*`) rufen nur diese. Aus `terminals.ts`
- * ausgelagert wie `shellAccess`.
+ * `terminals.ts`. Die Routen (`terminal.*`, terminal/77) nennen das Terminal
+ * mit seiner `TerminalId`; daraus wird hier die Art und ihr Schlüssel im
+ * Lebenszyklus (`targetOf`). Aus `terminals.ts` ausgelagert wie `shellAccess`.
  */
-import type { SessionId } from '../../shared/brands'
+import type { SessionId, TerminalId } from '../../shared/brands'
 import type { AccessEffect, AccessEvent } from '../../shared/sessions/session-access'
-import type { LifecycleEvent } from '../../shared/terminal/terminal-lifecycle'
+import type { Lifecycle, LifecycleEvent } from '../../shared/terminal/terminal-lifecycle'
 import type { TerminalSize } from '../../shared/terminal'
 import type { Page } from '../ports/page'
+import { ptyOfTerminal } from './terminal-ids'
 
 /**
- * Welches Terminal des Fensters gemeint ist, bis terminal/77 eine `TerminalId`
- * bringt. `session`: das Terminal der Session (Anhängen oder direkt); seine
- * `connection` zählt nur beim Schließen (`terminal.detach`). `shell`: eine Shell,
- * mit ihrer Verbindung (terminal/48). `start`: das Start-Terminal `requestId`.
+ * Welches Terminal gemeint ist, mit dem Schlüssel seiner Art im Lebenszyklus.
+ * `session`: das Terminal der Session (Anhängen oder direkt); seine
+ * `connection` zählt nur beim Schließen. `shell`: eine Shell, mit ihrer
+ * Verbindung (terminal/48). `start`: das Start-Terminal `requestId`.
  */
 export type TerminalTarget =
   | { kind: 'session'; sessionId: SessionId; connection?: string | undefined }
   | { kind: 'shell'; shellId: string; connection?: string | undefined }
   | { kind: 'start'; requestId: number }
 
+/**
+ * Ein Terminal, wie die Routen es nennen (`TerminalId` mit der Verbindung des
+ * Fensters), oder, im Kern, gleich mit seinem Schlüssel.
+ */
+export type TerminalRef = { terminalId: TerminalId; connection?: string | undefined } | TerminalTarget
+
+/** Die Art und der Schlüssel des Terminals mit dieser Kennung; `undefined`, wenn der Lebenszyklus es nicht kennt. */
+export function targetOf(
+  lifecycle: Lifecycle,
+  terminalId: TerminalId,
+  connection?: string
+): TerminalTarget | undefined {
+  const pty = ptyOfTerminal(terminalId)
+  if (pty === undefined) return undefined
+  const shell = lifecycle.shells[pty]
+  if (shell) return { kind: 'shell', shellId: shell.shellId, connection }
+  const start = lifecycle.starts[pty]
+  if (start) return { kind: 'start', requestId: start.requestId }
+  const session = Object.values(lifecycle.attached).find((open) => open.pty === pty)
+  return session && { kind: 'session', sessionId: session.sessionId, connection }
+}
+
 /** Die Verbindung, nur wenn es eine gibt: Die Ereignisse kennen kein `undefined` dafür. */
 const viaConnection = (connection: string | undefined) => (connection !== undefined ? { connection } : {})
+
+/**
+ * Eine Shell eines Agenten (`shell.startAgent`) nimmt nur etwas von der
+ * Verbindung an, die sie zuletzt geöffnet hat; ohne Verbindung nichts.
+ */
+const refusesWithout = (target: TerminalTarget): boolean =>
+  target.kind === 'shell' && target.shellId.startsWith('agent-') && target.connection === undefined
 
 export function terminalControl(
   dispatch: (event: AccessEvent) => readonly AccessEffect[],
   dispatchTerminal: (event: LifecycleEvent) => unknown,
-  attachedConnection: (sessionId: SessionId) => string | undefined
+  attachedConnection: (sessionId: SessionId) => string | undefined,
+  lifecycle: () => Lifecycle
 ) {
+  const resolve = (ref: TerminalRef): TerminalTarget | undefined => {
+    const target = 'terminalId' in ref ? targetOf(lifecycle(), ref.terminalId, ref.connection) : ref
+    return target && !refusesWithout(target) ? target : undefined
+  }
   return {
     /** Was das Fenster `owner` ins Terminal tippt; ein fremdes Fenster schreibt nichts. */
-    write(target: TerminalTarget, data: string, owner: Page): void {
+    write(ref: TerminalRef, data: string, owner: Page): void {
+      const target = resolve(ref)
+      if (!target) return
       if (target.kind === 'session')
         dispatchTerminal({ type: 'write', sessionId: target.sessionId, owner: owner.id, data })
       else if (target.kind === 'shell')
@@ -49,7 +86,9 @@ export function terminalControl(
       else dispatchTerminal({ type: 'start-write', owner: owner.id, requestId: target.requestId, data })
     },
     /** Die Größe, die das Fenster `owner` meldet; ein fremdes Fenster ändert nichts. */
-    resize(target: TerminalTarget, size: TerminalSize, owner: Page): void {
+    resize(ref: TerminalRef, size: TerminalSize, owner: Page): void {
+      const target = resolve(ref)
+      if (!target) return
       if (target.kind === 'session')
         dispatchTerminal({ type: 'resize', sessionId: target.sessionId, owner: owner.id, size })
       else if (target.kind === 'shell')
@@ -63,11 +102,28 @@ export function terminalControl(
       else dispatchTerminal({ type: 'start-resize', owner: owner.id, requestId: target.requestId, size })
     },
     /**
+     * Das Fenster hat so viele Zeichen der Ausgabe verarbeitet (Flusskontrolle,
+     * `output-flow.ts`). Heute nur bei Shells; die anderen Arten folgen mit terminal/78.
+     */
+    ack(ref: TerminalRef, chars: number, owner: Page): void {
+      const target = resolve(ref)
+      if (target?.kind !== 'shell') return
+      dispatchTerminal({
+        type: 'shell-ack',
+        owner: owner.id,
+        shellId: target.shellId,
+        chars,
+        ...viaConnection(target.connection)
+      })
+    },
+    /**
      * Das Fenster schließt das Terminal. Bei einer Session baut es die Kachel ab,
      * auf Wunsch zur neuen ID `movedTo` (siehe `terminal.detach`); mit Verbindung
      * nur, wenn es noch ihre ist. Ein Start-Terminal endet ohne Session.
      */
-    close(target: TerminalTarget, owner: Page, movedTo?: SessionId): void {
+    close(ref: TerminalRef, owner: Page, movedTo?: SessionId): void {
+      const target = 'terminalId' in ref ? targetOf(lifecycle(), ref.terminalId, ref.connection) : ref
+      if (!target) return
       if (target.kind === 'shell')
         return void dispatchTerminal({ type: 'shell-close', owner: owner.id, shellId: target.shellId })
       if (target.kind === 'start')

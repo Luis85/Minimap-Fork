@@ -1,5 +1,5 @@
 import type { Failure } from './failure'
-import type { SessionId } from './brands'
+import type { SessionId, TerminalId } from './brands'
 
 /** Größe eines Terminals in Zeichen. */
 export interface TerminalSize {
@@ -29,8 +29,37 @@ export interface TerminalConnection {
   connection?: string
 }
 
-/** Ausgabe aus dem Terminal einer Session. */
-export interface TerminalData extends TerminalConnection {
+/**
+ * Die Art eines Terminals (ADR 0026 Q37): `attach` (`claude attach` einer
+ * Session), `direct` (die PTY ist der Agent einer Session, etwa Gemini),
+ * `start` (Start-Terminal, `claude --bg`) und `shell` (auch Codex als Shell).
+ */
+export type TerminalKind = 'attach' | 'start' | 'direct' | 'shell'
+
+/**
+ * Der Kern hat für die Verbindung `connection` ein Terminal geöffnet oder
+ * wieder verbunden (terminal/77). Er meldet es vor jeder Ausgabe dieser
+ * Verbindung; ab dann kommen `data` und `exit` unter `terminalId`.
+ */
+export interface TerminalOpened {
+  connection: string
+  terminalId: TerminalId
+  kind: TerminalKind
+}
+
+/** Was jedes Ereignis eines Terminals trägt: seine Kennung und die Verbindung, für die es gilt. */
+interface TerminalEvent {
+  terminalId: TerminalId
+  connection?: string
+}
+
+/**
+ * Ausgabe aus einem Terminal jeder Art. `replay`: der Puffer beim
+ * Wiederverbinden (heute nur Shells, terminal/48), vor jeder Live-Ausgabe,
+ * auch wenn er leer ist.
+ */
+export interface TerminalData extends TerminalEvent {
+  phase: 'replay' | 'live'
   data: string
 }
 
@@ -69,12 +98,16 @@ export interface StartTerminalExit {
 }
 
 /**
- * Das Terminal einer Session hat keinen `attach`-Prozess mehr. `exit.kind`
- * `host-lost`: Der Prozess, der die Terminals hält, ist abgestürzt; die
+ * Das Ende eines Terminals jeder Art: Bei einer Session hat es keinen
+ * `attach`-Prozess mehr, eine Shell oder ein Start endete. `exit.kind`
+ * `host-lost`: Der Prozess, der die Terminals hält, ist abgestürzt; eine
  * Session läuft weiter. Den Hinweis dazu schreibt die Oberfläche (`terminalNotice`).
  */
-export interface TerminalExit extends TerminalConnection {
+export interface TerminalExit extends TerminalEvent {
+  kind: TerminalKind
   exit: PtyExit
+  /** Nur bei `attach` und `direct`: die Session des Terminals. */
+  sessionId?: SessionId
   /** Die App hat es selbst beendet, weil sie die Session beendet. */
   stopping?: boolean
 }
@@ -136,6 +169,8 @@ export interface ShellKept {
   /** Direkter Anbieter im Terminal, ohne bestätigte externe Gesprächs-ID. */
   agent?: string
   shellId: string
+  /** Die Kennung ihres Terminals (terminal/77). */
+  terminalId: TerminalId
   shell: string
   folder: string
   ended: boolean

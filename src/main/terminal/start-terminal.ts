@@ -9,6 +9,7 @@
  * Ausgabe und das Ergebnis (terminal/29).
  */
 import { newSession } from '../../shared/contract/new-session'
+import { terminal } from '../../shared/contract/terminal'
 import { terminalLaunchFailure } from '../../shared/sessions/background-writer'
 import { messages } from '../../shared/i18n/current'
 import type { Failure } from '../../shared/failure'
@@ -29,6 +30,12 @@ import type { Terminals } from './terminals'
  */
 export const COLLECTED_LIMIT = 64 * 1024
 
+/** Größe und Verbindung des Start-Terminals im Fenster (terminal/77). */
+export interface StartScreen {
+  size: TerminalSize
+  connection?: string | undefined
+}
+
 /**
  * Führt `claude <args>` in einer PTY aus und schickt die Ausgabe dem Fenster.
  * Das Ergebnis sieht aus wie das eines Aufrufs über Pipes, mit allem in
@@ -39,7 +46,7 @@ export function runInStartTerminal(
   platform: Pick<HostPlatform, 'claudeTerminal'>,
   args: readonly string[],
   cwd: string,
-  size: TerminalSize,
+  { size, connection }: StartScreen,
   owner: Page,
   requestId: number,
   ptyPort: PtyPort,
@@ -53,12 +60,16 @@ export function runInStartTerminal(
     let done = false
     let collected = ''
     const command = platform.claudeTerminal(args)
-    const pty = terminals.openStartTerminal(owner, requestId, size, (start) => {
+    const pty = terminals.openStartTerminal(owner, requestId, size, (start, terminalId) => {
+      const via = connection !== undefined ? { connection } : {}
       // Nur fürs Fenster: Das Ergebnis bekommt die Ausgabe, wie sie kam (terminal/26).
       const cursor = steadyCursor((data) => {
+        publish(owner, terminal.data, { terminalId, phase: 'live', data, ...via })
         publish(owner, newSession.terminalData, { requestId, data } satisfies StartTerminalData)
       })
       return {
+        kind: 'start',
+        ...via,
         pty: ptyPort.spawn({
           file: command.file,
           args: command.args,

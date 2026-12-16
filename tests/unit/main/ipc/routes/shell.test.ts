@@ -7,6 +7,7 @@ import { createTerminals, type Terminals } from '@src/main/terminal'
 import { createWindowScopes } from '@src/main/page/window-scope'
 import type { EntryKind, Resolved } from '@src/main/ports/environment-files'
 import { routeHarness } from '@tests/support/route-harness'
+import { terminalIdOf } from '@src/main/terminal/terminal-ids'
 import { fakePage } from '@tests/fakes/page'
 import { fakePtyPort } from '@tests/fakes/pty'
 import { command, environment, files } from './shell-environment'
@@ -41,7 +42,7 @@ function harness(environmentOf: (page: Page) => OpenEnvironment | null, fileChec
     resize: vi.fn(),
     ackShell: vi.fn(),
     shellPrograms: vi.fn<Terminals['shellPrograms']>(async () => []),
-    shellsOf: vi.fn(() => [{ shellId: '2', shell: 'zsh', folder: '/u/src', ended: true }]),
+    shellsOf: vi.fn(() => [{ shellId: '2', terminalId: terminalIdOf(9), shell: 'zsh', folder: '/u/src', ended: true }]),
     forgetShell: vi.fn(),
     close: vi.fn(),
     numberShell: vi.fn(),
@@ -403,7 +404,9 @@ it('eine Shell, die nicht offen ist, hat kein Programm', async () => {
 
 it('eine Shell, die schon läuft, prüft ihren Ordner nicht noch einmal: Er kann inzwischen fehlen (terminal/46, 48)', async () => {
   const { route, terminals } = harness(() => environment)
-  terminals.shellsOf.mockReturnValueOnce([{ shellId: '7', shell: 'pwsh', folder: 'D:\\nordlicht\\weg', ended: false }])
+  terminals.shellsOf.mockReturnValueOnce([
+    { shellId: '7', terminalId: terminalIdOf(7), shell: 'pwsh', folder: 'D:\\nordlicht\\weg', ended: false }
+  ])
   terminals.openShell.mockReturnValueOnce({ shell: 'pwsh', folder: 'D:\\nordlicht\\weg' })
   const size = { cols: 80, rows: 24 }
   expect(await route.call(shell.open, { shellId: '7', size, folder: 'weg', retained: true }, page)).toEqual({
@@ -427,7 +430,7 @@ it('nach dem Neuladen nennt das Öffnen Shell und Ordner der laufenden Shell, ni
 it('nennt die Shells, die das Neuladen überstanden, und vergisst eine beendete für das Fenster (terminal/48)', async () => {
   const { route, terminals } = harness(() => environment)
   expect(await route.call(shell.kept, undefined, page)).toEqual([
-    { shellId: '2', shell: 'zsh', folder: '/u/src', ended: true }
+    { shellId: '2', terminalId: terminalIdOf(9), shell: 'zsh', folder: '/u/src', ended: true }
   ])
   expect(terminals.shellsOf).toHaveBeenCalledExactlyOnceWith(page)
   expect(await route.call(shell.kept, undefined, { id: 8, isDestroyed: () => true } as Page)).toEqual([])

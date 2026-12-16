@@ -10,6 +10,7 @@ import { useShellsStore } from '@src/renderer/src/stores/shells'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
 import { useEditingStore } from '@src/renderer/src/stores/editing'
+import { tid } from '@tests/fakes/terminal-id'
 
 const file = (path: string): Content => ({ kind: 'file', path })
 const shell = (id: string): Content => ({ kind: 'shell', shell: id })
@@ -36,7 +37,7 @@ describe('Shells des Fensters (terminal/42)', () => {
 
   it('zeigt den eigenen Namen nach einem Neuladen', async () => {
     fakeApi().answer(shellContract.kept, () => [
-      { shellId: '1', shell: 'zsh', folder: '/repo', ended: false, name: 'Build', title: 'vim' }
+      { shellId: '1', terminalId: tid(1), shell: 'zsh', folder: '/repo', ended: false, name: 'Build', title: 'vim' }
     ])
     await shells.restore()
     expect(shells.titleOf('1')).toBe('Build')
@@ -226,8 +227,8 @@ describe('Läuft in der Shell ein Programm? (terminal/49)', () => {
 
 describe('nach dem Neuladen des Fensters (terminal/48)', () => {
   const kept = [
-    { shellId: '1', shell: 'pwsh', folder: 'D:\\nordlicht', ended: false },
-    { shellId: '3', shell: 'pwsh', folder: 'D:\\nordlicht\\src', ended: true }
+    { shellId: '1', terminalId: tid(1), shell: 'pwsh', folder: 'D:\\nordlicht', ended: false },
+    { shellId: '3', terminalId: tid(3), shell: 'pwsh', folder: 'D:\\nordlicht\\src', ended: true }
   ]
 
   it('stehen die Shells wieder da, in ihrer Reihenfolge, mit Zustand, Shell und Ordner', async () => {
@@ -301,8 +302,8 @@ describe('Nummern gleicher Titel über das Neuladen (Entscheidung 19, terminal/4
   const opened = { ok: true as const, shell: 'pwsh', folder: root.path }
   /** Vor dem Neuladen: drei Shells auf dieselbe Nummer, die erste schon geschlossen. */
   const survivors = (extra: { title?: string } = {}) => [
-    { shellId: '2', shell: 'pwsh', folder: root.path, ended: false, number: 2, ...extra },
-    { shellId: '3', shell: 'pwsh', folder: root.path, ended: false, number: 3, ...extra }
+    { shellId: '2', terminalId: tid(2), shell: 'pwsh', folder: root.path, ended: false, number: 2, ...extra },
+    { shellId: '3', terminalId: tid(3), shell: 'pwsh', folder: root.path, ended: false, number: 3, ...extra }
   ]
 
   beforeEach(() => {

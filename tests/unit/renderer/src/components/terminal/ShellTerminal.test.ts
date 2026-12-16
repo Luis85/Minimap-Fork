@@ -9,6 +9,7 @@ import { useViewStore } from '@src/renderer/src/stores/view'
 import ShellTerminal from '@src/renderer/src/components/terminal/ShellTerminal.vue'
 import { xterm } from './xterm.testutil'
 import type { ShellOpened } from '@src/shared/terminal'
+import { tid } from '@tests/fakes/terminal-id'
 
 vi.mock('@xterm/xterm', async () => ({ Terminal: (await import('./xterm.testutil')).FakeTerminal }))
 vi.mock('@xterm/addon-fit', () => ({
@@ -232,7 +233,10 @@ describe('ShellTerminal (terminal/42)', () => {
       const api = useFakeApi(
         createFakeApi({
           shell: {
-            kept: () => Promise.resolve([{ shellId: '1', shell: 'pwsh', folder: 'C:\\arbeit\\projekt', ended: false }]),
+            kept: () =>
+              Promise.resolve([
+                { shellId: '1', terminalId: tid(1), shell: 'pwsh', folder: 'C:\\arbeit\\projekt', ended: false }
+              ]),
             open: async () => {
               await wait
               if (result.ok) api.emitFor('shell.data', '1', { shellId: '1', phase: 'replay', data: replay })

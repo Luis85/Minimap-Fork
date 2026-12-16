@@ -14,6 +14,7 @@ import { event, message, none, request, schemaOf } from './define'
 import { ptyExit } from './terminal'
 import { entry, filledPath, size, terminalText } from './values'
 import { instanceId } from '../sessions/provider-offer'
+import { terminalIdSchema } from '../brands'
 
 /** Die Nummer einer Shell in ihrem Fenster. */
 const shellId = v.pipe(v.string(), v.nonEmpty(), v.maxLength(64))
@@ -85,6 +86,7 @@ export const shell = {
       schemaOf<ShellKept>()(
         v.object({
           shellId: v.string(),
+          terminalId: terminalIdSchema,
           agent: v.exactOptional(v.string()),
           shell: v.string(),
           folder: v.string(),

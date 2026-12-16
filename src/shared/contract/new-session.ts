@@ -18,7 +18,7 @@ import { WORKTREE_UNAVAILABLE } from '../git/new-worktree'
 import type { StartSessionResult } from '../session'
 import type { StartTerminalData, StartTerminalExit } from '../terminal'
 import { event, message, none, nothing, request, schemaOf } from './define'
-import { ptyExit } from './terminal'
+import { ptyExit, terminalConnection } from './terminal'
 import { failure, filledPath, name, path, prompt, requestId, sessionId, size, terminalText } from './values'
 
 const claudeModel = v.optional(v.picklist(models))
@@ -124,10 +124,17 @@ export const newSession = {
    * der Schnellstart mit den gemerkten Werten. Der Fortschritt kommt als
    * `sessions.progress` mit dieser `requestId`. Mit `terminal` läuft der Start
    * in einem Terminal dieser Größe, das das Fenster zeigt: Dort fragt Claude
-   * Code selbst nach Bestätigungen. Seine Ausgabe kommt als `terminalData`.
+   * Code selbst nach Bestätigungen. Mit `connection` meldet der Kern es mit
+   * `terminal.opened`; Ausgabe und Ende kommen als `terminal.data` und
+   * `terminal.exit` unter seiner Kennung (terminal/77).
    */
   start: request('new-session.start', {
-    in: v.object({ request: v.optional(newSessionRequest), requestId, terminal: v.optional(size) }),
+    in: v.object({
+      request: v.optional(newSessionRequest),
+      requestId,
+      terminal: v.optional(size),
+      connection: v.exactOptional(terminalConnection)
+    }),
     out: startResult
   }),
   /** Womit der Dialog beginnt. */

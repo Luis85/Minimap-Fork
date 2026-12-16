@@ -3,7 +3,8 @@ import { attachFollowUp, exitFollowUp } from '../../sessions/attach-outcome'
 import { WebLinksAddon } from '@xterm/addon-web-links'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { isPlaceholderLine, SETTLE_GIVE_UP_MS, settleDetector } from '../../../../shared/screen-settle'
-import { exitCodeOfPty, type PtyExit, type TerminalData } from '../../../../shared/terminal'
+import type { SessionId, TerminalId } from '../../../../shared/brands'
+import { exitCodeOfPty, type PtyExit } from '../../../../shared/terminal'
 import { pathPlatformFor } from '../../../../shared/path-containment'
 import { terminalNotice } from '../../../../shared/terminal-notice'
 import { api } from '../../app/api'
@@ -34,6 +35,7 @@ import {
 import { isComplete } from '../../sessions/start-steps'
 import { fileLinkProvider, type FileLinkSetup } from '../../terminal/file-links'
 import { screenLines, screenOf } from '../../terminal/terminal-screen'
+import { followTerminal } from '../../terminal/terminal-follow'
 import { resizeThrottle, terminalSizingFor, type ResizeThrottle } from '../../terminal/terminal-sizing'
 import TerminalLinkLayer from './TerminalLinkLayer.vue'
 import TerminalLostBanner from './TerminalLostBanner.vue'
@@ -47,7 +49,7 @@ import SessionReconnect from '../sessions/SessionReconnect.vue'
  */
 const props = withDefaults(
   defineProps<{
-    sessionId: TerminalData['sessionId']
+    sessionId: SessionId
     /** Im Vollbild, also bedienbar. */
     fullscreen: boolean
     sidebarActive?: boolean | undefined
@@ -187,7 +189,17 @@ const screen = settleDetector(
 function input(data: string): void {
   if (!currentMount()) return
   const send = store.typeEarly(props.sessionId, data, shown.value)
-  if (send) api.terminal.write({ sessionId: props.sessionId, data: send })
+  if (send) write(send)
+}
+
+/**
+ * Die Kennung des Terminals, sobald der Kern es für diese Verbindung meldet
+ * (`terminal.opened`, terminal/77); vorher gibt es keine PTY, in die etwas ginge.
+ */
+const terminalId = ref<TerminalId>()
+
+function write(data: string): void {
+  if (terminalId.value) api.terminal.write({ terminalId: terminalId.value, data })
 }
 
 // Was vor dem ersten Bild getippt wurde, auch vor der ID der Session, kommt als
@@ -253,7 +265,7 @@ async function perform(action: TerminalAction): Promise<void> {
     void api.clipboard.writeText(terminal.getSelection())
     terminal.clearSelection()
   } else if (action.kind === 'send') {
-    api.terminal.write({ sessionId: props.sessionId, data: action.data })
+    write(action.data)
   } else if (action.kind === 'paste') {
     await pasteFromClipboard()
   }
@@ -262,13 +274,12 @@ async function perform(action: TerminalAction): Promise<void> {
 /** Strg+V: Text wie eingefügt, ein Bild als Taste für claude, sonst ein kurzer Hinweis. */
 async function pasteFromClipboard(): Promise<void> {
   if (!props.fullscreen || !hasKeys.value || overlays.covered || attachState.value === 'ended') return
-  const { sessionId } = props
   const stillWanted = focus.intent(true, terminal.element)
   const content = await api.clipboard.readPaste()
   if (!stillWanted()) return
   const step = pasteStepOf(content, keys?.pasteImage)
   if (step.kind === 'insert') paste(step.text)
-  else if (step.kind === 'image') api.terminal.write({ sessionId, data: step.data })
+  else if (step.kind === 'image') write(step.data)
   else showPasteNotice()
 }
 
@@ -307,17 +318,24 @@ const resized = useSessionTerminalFit(fit, () => props.fullscreen, currentMount,
 let resizes: ResizeThrottle | undefined
 
 /** Hört auf Ausgabe, Bildschirm-Anfragen und das Ende der Session, bis die Komponente geht. */
-function listen(sessionId: TerminalData['sessionId']): void {
+function listen(sessionId: SessionId): void {
+  const ours = (connection: string | undefined): boolean =>
+    currentMount() && store.connections.current({ sessionId, ...(connection !== undefined && { connection }) })
+  const received = ({ data, connection }: { data: string; connection?: string }): void => {
+    if (!ours(connection) || attachState.value === 'ended') return
+    if (attachState.value === 'starting') {
+      setAttachState('running')
+      store.buildProgress(sessionId, 'output', attempt)
+      store.attachDone(turn)
+    }
+    screen.receive(data)
+    terminal.write(data)
+  }
   cleanups.push(
-    api.terminal.onData(sessionId, (output) => {
-      if (!currentMount() || !store.connections.current(output) || attachState.value === 'ended') return
-      if (attachState.value === 'starting') {
-        setAttachState('running')
-        store.buildProgress(sessionId, 'output', attempt)
-        store.attachDone(turn)
-      }
-      screen.receive(output.data)
-      terminal.write(output.data)
+    followTerminal(api.terminal, identity.connection, {
+      opened: (opened) => void (terminalId.value = opened.terminalId),
+      data: received,
+      exit
     }),
     api.terminal.onReadScreen(sessionId, (request) => {
       // Erst wenn alle Ausgabe von davor gezeichnet ist.
@@ -325,20 +343,20 @@ function listen(sessionId: TerminalData['sessionId']): void {
       terminal.write('', () => {
         if (currentMount()) api.terminal.sendScreen({ requestId: request.requestId, screen: screenOf(terminal) })
       })
-    }),
-    api.terminal.onExit(sessionId, (exit) => {
-      if (!currentMount() || !store.connections.current(exit) || attachState.value === 'ended') return
-      setAttachState('ended')
-      screen.dispose()
-      store.attachDone(turn)
-      if (exit.exit.kind === 'host-lost' && exit.exit.restartBlocked)
-        return store.buildProgress(sessionId, 'restart-blocked', attempt)
-      // Ging es nicht wie gewohnt zu Ende, steht der Grund im Terminal, in der Sprache der App.
-      const notice = terminalNotice(exit.exit, m().failures.terminal)
-      if (notice) terminal.write(notice)
-      ended(exit.exit)
     })
   )
+  function exit({ exit, connection }: { exit: PtyExit; connection?: string }): void {
+    if (!ours(connection) || attachState.value === 'ended') return
+    setAttachState('ended')
+    screen.dispose()
+    store.attachDone(turn)
+    if (exit.kind === 'host-lost' && exit.restartBlocked)
+      return store.buildProgress(sessionId, 'restart-blocked', attempt)
+    // Ging es nicht wie gewohnt zu Ende, steht der Grund im Terminal, in der Sprache der App.
+    const notice = terminalNotice(exit, m().failures.terminal)
+    if (notice) terminal.write(notice)
+    ended(exit)
+  }
 }
 
 /** Nach dem Ende der Session: Bei Fehler zeigt das Banner den Weg weiter. */
@@ -358,11 +376,7 @@ function ended(exit: PtyExit): void {
 }
 
 /** Nach der Antwort des Hauptprozesses: aufräumen, was inzwischen nicht mehr gebraucht wird, dann weiter. */
-async function settleAttach(
-  sessionId: TerminalData['sessionId'],
-  attached: boolean,
-  stillWanted: () => boolean
-): Promise<void> {
+async function settleAttach(sessionId: SessionId, attached: boolean, stillWanted: () => boolean): Promise<void> {
   const next = attachFollowUp(attached ? 'attached' : 'elsewhere', !currentMount())
   // Ein alter Versuch räumt nur die eigene Verbindung auf, auch wenn die Session schon wieder ein Feld hat.
   if (next === 'detach') return store.detach(identity.sessionId, identity.connection)
@@ -397,7 +411,7 @@ async function attach(): Promise<void> {
     // Ab jetzt bekommt die PTY nur neue, echte Größen; unter Windows gebremst.
     resizes = resizeThrottle(
       (next) => {
-        if (currentMount()) api.terminal.resize({ sessionId, size: next })
+        if (currentMount() && terminalId.value) api.terminal.resize({ terminalId: terminalId.value, size: next })
       },
       sizing.resizeIntervalMs,
       size
@@ -412,7 +426,7 @@ async function attach(): Promise<void> {
 }
 
 /** Das Anhängen ist gescheitert (`busy`, `elsewhere` oder Unerwartetes): Der Grund steht im Terminal. */
-function attachFailed(sessionId: TerminalData['sessionId'], reason: string): void {
+function attachFailed(sessionId: SessionId, reason: string): void {
   if (attachFollowUp('failed', !currentMount()) === 'nothing') return
   store.attachDone(turn)
   setAttachState('ended')
@@ -484,7 +498,13 @@ onUnmounted(() => {
       @dragleave="dragLeave"
       @drop="drop"
     >
-      <div ref="host" class="host terminal-host" :class="{ waiting: !shown }"></div>
+      <div
+        ref="host"
+        class="host terminal-host"
+        :class="{ waiting: !shown }"
+        :data-session="sessionId"
+        :data-terminal="terminalId"
+      ></div>
       <TerminalPasteNotice v-if="pasteNotice" />
       <SessionReconnect v-if="fullscreen && restartBlocked" @retry="store.retryAttach(sessionId)" />
       <TerminalLostBanner

@@ -80,7 +80,14 @@ describe('Ein direktes Terminal übersteht das Neuladen seines Fensters (termina
     app.terminals.write({ kind: 'session', sessionId }, 'x', page)
     expect(agent.written).toEqual([])
 
+    page.send.mockClear()
     expect(await app.attach(sessionId, page, NEW)).toEqual({ ok: true, attached: true })
+    // Dieselbe Kennung für die neue Verbindung (terminal/77): Das Terminal lebt weiter.
+    expect(page.send).toHaveBeenCalledWith('terminal.opened', {
+      connection: NEW,
+      terminalId: expect.any(String),
+      kind: 'direct'
+    })
     expect(app.ptys.spawned).toHaveLength(1)
     expect(agent.kills).toEqual([])
     expect(app.sessions.listedNow).not.toHaveBeenCalled()
@@ -92,7 +99,7 @@ describe('Ein direktes Terminal übersteht das Neuladen seines Fensters (termina
     await vi.waitFor(() =>
       expect(page.send).toHaveBeenCalledWith(
         'terminal.data',
-        expect.objectContaining({ sessionId, data: expect.stringContaining('weiter'), connection: NEW })
+        expect.objectContaining({ data: expect.stringContaining('weiter'), connection: NEW })
       )
     )
     app.terminals.write({ kind: 'session', sessionId }, 'y', page)

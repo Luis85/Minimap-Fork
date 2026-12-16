@@ -56,6 +56,7 @@ export function keptShellsOf(shells: Shells, runtimes: Runtimes, owner: Page): S
       return [
         {
           shellId: entry.shellId,
+          terminalId: runtime.terminalId,
           ...info,
           ended: entry.exited !== undefined,
           ...(title === undefined ? {} : { title })

@@ -16,6 +16,7 @@ import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
 import { useExplorerStore } from '@src/renderer/src/stores/explorer'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { sid } from '@tests/fakes/session-id'
+import { openedConnection, openTerminal } from '@tests/fakes/terminal-id'
 
 const exited = { kind: 'exited', code: 0, beforeOutput: false, killed: false } as const
 
@@ -87,8 +88,14 @@ describe('TerminalPane: verspätetes Anhängen', () => {
     await vi.waitFor(() => expect(api.terminal.attach).toHaveBeenCalledOnce())
     const connection = api.terminal.attach.mock.calls[0]![0].connection!
 
-    api.emitFor('terminal.data', sessionId, { sessionId, connection: crypto.randomUUID(), data: 'alt' })
-    api.emitFor('terminal.data', sessionId, { sessionId, connection, data: 'aktuell' })
+    const terminalId = openTerminal(api, connection)
+    api.emitFor('terminal.data', terminalId, {
+      terminalId,
+      connection: crypto.randomUUID(),
+      phase: 'live',
+      data: 'alt'
+    })
+    api.emitFor('terminal.data', terminalId, { terminalId, connection, phase: 'live', data: 'aktuell' })
 
     expect(xterm.instances[0]!.written).toEqual(['aktuell'])
     wrapper.unmount()
@@ -135,7 +142,13 @@ describe('TerminalPane: Hinweis zum Ende', () => {
       store.follow()
       await flushPromises()
       if (shown) store.buildProgress(sessionId, 'settled', 0)
-      api.emitFor('terminal.exit', sessionId, { sessionId, exit: { kind: 'host-lost', restartBlocked: true } })
+      const terminalId = openTerminal(api, openedConnection(api))
+      api.emitFor('terminal.exit', terminalId, {
+        terminalId,
+        kind: 'attach',
+        sessionId,
+        exit: { kind: 'host-lost', restartBlocked: true }
+      })
       await flushPromises()
       expect(useNoticesStore().notice).toBeUndefined()
       expect(store.attempts.has(sessionId)).toBe(false)
@@ -156,7 +169,8 @@ describe('TerminalPane: Hinweis zum Ende', () => {
       language
     })
     await flushPromises()
-    return { ...result, terminal: xterm.instances[0]! }
+    const terminalId = openTerminal(result.api, openedConnection(result.api))
+    return { ...result, terminal: xterm.instances[0]!, terminalId }
   }
 
   it.each([
@@ -169,15 +183,15 @@ describe('TerminalPane: Hinweis zum Ende', () => {
     ['en', { kind: 'host-lost' }, '\r\nThe terminal connection was lost.\r\n'],
     ['en', { ...exited, code: 1, beforeOutput: true }, 'The terminal could not be started (code 1).\r\n']
   ] as const)('zeigt es in der Sprache der App (%s: %o)', async (language, exit: PtyExit, text) => {
-    const { wrapper, api, terminal } = await mounted(language)
-    api.emitFor('terminal.exit', 'a', { sessionId: sid('a'), exit })
+    const { wrapper, api, terminal, terminalId } = await mounted(language)
+    api.emitFor('terminal.exit', terminalId, { terminalId, kind: 'attach', sessionId: sid('a'), exit })
     expect(terminal.written[0]).toBe(text)
     wrapper.unmount()
   })
 
   it('schreibt zu einem gewöhnlichen Ende keinen Hinweis', async () => {
-    const { wrapper, api, terminal } = await mounted('de')
-    api.emitFor('terminal.exit', 'a', { sessionId: sid('a'), exit: exited })
+    const { wrapper, api, terminal, terminalId } = await mounted('de')
+    api.emitFor('terminal.exit', terminalId, { terminalId, kind: 'attach', sessionId: sid('a'), exit: exited })
     expect(terminal.written).toEqual([])
     wrapper.unmount()
   })

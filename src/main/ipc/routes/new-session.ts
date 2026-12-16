@@ -204,7 +204,7 @@ export function routeNewSession(router: AppRouter, dependencies: NewSessionRoute
         running.end()
       }
     },
-    start: ({ request, requestId, terminal }, sender) =>
+    start: ({ request, requestId, terminal, connection }, sender) =>
       timeOperation('sessions:start', async () => {
         const path = environmentPathOf(sender)
         // Ohne `await` vor einer Eingabe aus dem Dialog: Sie ist schon vollständig.
@@ -214,7 +214,19 @@ export function routeNewSession(router: AppRouter, dependencies: NewSessionRoute
         const viaTerminal: RunInTerminal | undefined =
           terminal &&
           ((args, cwd, stop, env) =>
-            runInStartTerminal(platform, args, cwd, terminal, sender, requestId, pty, log, terminals, stop, env))
+            runInStartTerminal(
+              platform,
+              args,
+              cwd,
+              { size: terminal, connection },
+              sender,
+              requestId,
+              pty,
+              log,
+              terminals,
+              stop,
+              env
+            ))
         const output = outputReporter(sender, requestId)
         const progress = (phase: StartPhase) => {
           output.flush()

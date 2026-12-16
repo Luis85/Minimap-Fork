@@ -115,10 +115,15 @@ describe('Wem ein Terminal gehört', () => {
       ptys.last().exit({ code: 3 })
 
       expect(owner.send.mock.calls).toEqual([
-        [terminal.data.channel, { sessionId: 'ende-test', data: 'Hallo' }],
+        [terminal.data.channel, { terminalId: expect.any(String), phase: 'live', data: 'Hallo' }],
         [
           terminal.exit.channel,
-          { sessionId: 'ende-test', exit: { kind: 'exited', code: 3, beforeOutput: false, killed: false } }
+          {
+            terminalId: expect.any(String),
+            kind: 'attach',
+            sessionId: 'ende-test',
+            exit: { kind: 'exited', code: 3, beforeOutput: false, killed: false }
+          }
         ]
       ])
       // Erst geöffnet, dann von selbst beendet: mit der ID.
@@ -160,6 +165,8 @@ describe('Wem ein Terminal gehört', () => {
       [
         terminal.exit.channel,
         {
+          terminalId: expect.any(String),
+          kind: 'attach',
           sessionId: 'getrennt-test',
           exit: { kind: 'exited', code: 0, beforeOutput: false, killed: true },
           stopping: true
@@ -193,6 +200,8 @@ describe('Wem ein Terminal gehört', () => {
         [
           terminal.exit.channel,
           {
+            terminalId: expect.any(String),
+            kind: 'attach',
             sessionId: 'sofort-test',
             exit: { kind: 'exited', code: 0, beforeOutput: false, killed: true },
             stopping: true

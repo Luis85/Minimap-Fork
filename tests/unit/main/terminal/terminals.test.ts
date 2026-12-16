@@ -242,6 +242,8 @@ it('meldet den Verlust als PtyExit mit der Verbindung des Attach', async () => {
   })
   ptys.last().exit({ kind: 'host-lost' })
   expect(owner.send).toHaveBeenCalledWith(terminal.exit.channel, {
+    terminalId: expect.any(String),
+    kind: 'attach',
     sessionId: 'verloren-test',
     connection,
     exit: { kind: 'host-lost' }
@@ -262,8 +264,11 @@ it('schreibt keinen Hinweis in die Ausgabe: Das Ende trägt nur die Tatsache', a
   ptys.last().output('Hallo')
   ptys.last().exit({ kind: 'host-lost' })
   expect(owner.send.mock.calls.map(([channel, value]) => [channel, value])).toEqual([
-    [terminal.data.channel, { sessionId: 'hinweis-test', data: 'Hallo' }],
-    [terminal.exit.channel, { sessionId: 'hinweis-test', exit: { kind: 'host-lost' } }]
+    [terminal.data.channel, { terminalId: expect.any(String), phase: 'live', data: 'Hallo' }],
+    [
+      terminal.exit.channel,
+      { terminalId: expect.any(String), kind: 'attach', sessionId: 'hinweis-test', exit: { kind: 'host-lost' } }
+    ]
   ])
 })
 

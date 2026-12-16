@@ -515,10 +515,18 @@ export const useTerminalsStore = defineStore('terminals', () => {
       dialogs.close('app-search')
       show(sessionId)
     }),
-    api.terminal.onExit((event) => {
-      const { sessionId } = event
-      if (replaced(sessionId)) return
-      const end = connections.end(event, Date.now())
+    // Jedes Ende ohne Schlüssel; hier zählen nur die Terminals von Sessions.
+    api.terminal.onExit(({ sessionId, connection, exit, stopping }) => {
+      if (sessionId === undefined || replaced(sessionId)) return
+      const end = connections.end(
+        {
+          sessionId,
+          exit,
+          ...(connection !== undefined && { connection }),
+          ...(stopping !== undefined && { stopping })
+        },
+        Date.now()
+      )
       if (end === 'stopped') showStopped(sessionId)
       // Ohne Fehler: getrennt mit Ctrl+Z oder die Session ist beendet. War sie
       // im Vollbild, sagt ein Hinweis im Raster, warum die Ansicht wechselte.

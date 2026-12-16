@@ -31,6 +31,7 @@ import { createOpenStarts } from './open-starts'
 import { accessPerformers } from './access-performers'
 import { createBackgroundLeases } from './background-leases'
 import {
+  announceTerminal,
   forgetUnknown,
   openAttachPty,
   openShellPty,
@@ -44,7 +45,8 @@ import {
   type ShellOpening,
   type Spawn
 } from './terminal-runtime'
-import type { SessionId } from '../../shared/brands'
+import type { SessionId, TerminalId } from '../../shared/brands'
+import { terminalIdOf } from './terminal-ids'
 import type { StartedJob } from '../../shared/sessions/session-access-model'
 import type { SessionOwnership } from '../providers'
 import { createDirectCommands, type DirectCommand } from './direct-commands'
@@ -403,10 +405,16 @@ export function createTerminals({ scopeOf, ownership, worktreeRootsOf = () => []
     },
     ...typingAccess(mayEnter, dispatch),
     /**
-     * Der eine Weg in jedes Terminal (terminal/76): `write`, `resize` und `close`
-     * für Sessions, Shells und Start-Terminals, geprüft gegen Besitz und `nextAccess`.
+     * Der eine Weg in jedes Terminal (terminal/76): `write`, `resize`, `ack` und `close`
+     * für Sessions, Shells und Start-Terminals, nach `TerminalId` (terminal/77),
+     * geprüft gegen Besitz und `nextAccess`.
      */
-    ...terminalControl(dispatch, dispatchTerminal, (sessionId) => attachedRuntime(sessionId)?.connection),
+    ...terminalControl(
+      dispatch,
+      dispatchTerminal,
+      (sessionId) => attachedRuntime(sessionId)?.connection,
+      () => state.terminals
+    ),
     /** Nach `/clear` (`clearedFrom`): Das `attach` der alten ID endet, bevor eines für `movedTo` startet (terminal/32). */
     clearedTerminal(sessionId: SessionId, movedTo: SessionId): void {
       dispatchTerminal({ type: 'cleared', sessionId, movedTo })
@@ -456,10 +464,17 @@ export function createTerminals({ scopeOf, ownership, worktreeRootsOf = () => []
      * derselben Nummer endet. `open` startet die PTY. Es endet mit dem Bereich des
      * Fensters. Das Ergebnis ist seine Nummer für `stopStartTerminal`.
      */
-    openStartTerminal(owner: Page, requestId: number, size: TerminalSize, open: (size: TerminalSize) => RuntimeParts) {
-      const effects = dispatchTerminal({ type: 'start', owner: owner.id, requestId, size }, (effect) =>
-        trackPty(effect.pty, open(effect.size), dispatchTerminal)
-      )
+    openStartTerminal(
+      owner: Page,
+      requestId: number,
+      size: TerminalSize,
+      open: (size: TerminalSize, terminalId: TerminalId) => RuntimeParts
+    ) {
+      const effects = dispatchTerminal({ type: 'start', owner: owner.id, requestId, size }, (effect) => {
+        const tracked = trackPty(effect.pty, open(effect.size, terminalIdOf(effect.pty)), dispatchTerminal)
+        announceTerminal(tracked)
+        return tracked
+      })
       endWithWindow(owner)
       return effects.find((effect): effect is Extract<LifecycleEffect, { kind: 'spawn' }> => effect.kind === 'spawn')!
         .pty

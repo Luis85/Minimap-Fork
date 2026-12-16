@@ -160,7 +160,14 @@ export interface TerminalDependencies {
   /** Die Terminals und der Zugang zu den Sessions, einmal im Zusammenbau gebaut. */
   terminals: Pick<
     Terminals,
-    'attachSession' | 'terminalOwner' | 'resumingWindow' | 'write' | 'resize' | 'close' | 'terminalScreenReceived'
+    | 'attachSession'
+    | 'terminalOwner'
+    | 'resumingWindow'
+    | 'write'
+    | 'resize'
+    | 'ack'
+    | 'close'
+    | 'terminalScreenReceived'
   > &
     Partial<Pick<Terminals, 'takeDirectCommand' | 'heldDirect'>>
   log: Logger
@@ -177,9 +184,11 @@ export function routeTerminal(router: AppRouter, dependencies: TerminalDependenc
         : windowFocus.prepare(input.sessionId, sender, input.includeResuming),
     focusElsewhere: (permit, sender) => windowFocus.focus(permit, sender),
     attach: (input, sender) => timeOperation('terminal:attach', () => attach(input, sender, dependencies)),
-    // Der eine Weg hinein (terminal/76): dieselben Funktionen wie für Shells und Start-Terminals.
-    write: ({ sessionId, data }, sender) => terminals.write({ kind: 'session', sessionId }, data, sender),
-    resize: ({ sessionId, size }, sender) => terminals.resize({ kind: 'session', sessionId }, size, sender),
+    // Der eine Weg hinein (terminal/76) für jede Art, nach der Kennung (terminal/77).
+    write: ({ terminalId, connection, data }, sender) => terminals.write({ terminalId, connection }, data, sender),
+    resize: ({ terminalId, connection, size }, sender) => terminals.resize({ terminalId, connection }, size, sender),
+    ack: ({ terminalId, connection, chars }, sender) => terminals.ack({ terminalId, connection }, chars, sender),
+    close: ({ terminalId, connection }, sender) => terminals.close({ terminalId, connection }, sender),
     detach: ({ sessionId, movedTo, connection }, sender) =>
       terminals.close({ kind: 'session', sessionId, connection }, sender, movedTo),
     sendScreen: ({ requestId, screen }, sender) => terminals.terminalScreenReceived(requestId, screen, sender)
