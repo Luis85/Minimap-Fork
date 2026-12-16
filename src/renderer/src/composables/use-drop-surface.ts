@@ -23,16 +23,17 @@ export function useDropSurface(
   /** Ein Wechsel auf ein Kind der Fläche ist kein Verlassen. */
   function dragLeave(event: DragEvent): void {
     const surface = event.currentTarget
-    if (surface instanceof HTMLElement && event.relatedTarget instanceof Node && surface.contains(event.relatedTarget))
-      return
-    over.value = false
+    const next = event.relatedTarget
+    const inside = surface instanceof HTMLElement && next instanceof Node && surface.contains(next)
+    if (!inside) over.value = false
   }
 
+  /** Nimmt die Fläche den Zug an, gehört er ihr: kein Öffnen der Datei durch den Browser. */
   function drop(event: DragEvent): void {
     over.value = false
-    if (!takes(event)) return
-    event.preventDefault()
-    dropped(event.dataTransfer)
+    const taken = takes(event)
+    if (taken) event.preventDefault()
+    if (taken) dropped(event.dataTransfer)
   }
 
   watch(dragging, (now) => {

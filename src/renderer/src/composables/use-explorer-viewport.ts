@@ -4,7 +4,7 @@ import { cursorRowIndex, firstRendered, renderedCount, revealScrollTop, ROW_HEIG
 import type { ExplorerRow } from '../stores/explorer'
 
 /** Was der Ausschnitt vom Element liest, das scrollt; in Tests ein schlichtes Objekt. */
-export interface ScrollBox {
+interface ScrollBox {
   scrollTop: number
   clientHeight: number
 }

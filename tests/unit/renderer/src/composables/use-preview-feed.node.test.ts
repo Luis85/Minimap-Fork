@@ -86,6 +86,7 @@ describe('usePreviewFeed (die Datei einer Vorschau und ihr Stand)', () => {
     refused.send({ slot: pane, path: 'Plan.md', preview: text('eins') })
     refused.feed.session.input('zwei')
     refused.save()
+    await new Promise((resolve) => setTimeout(resolve, 50))
     expect(refused.services.edits.savePreview).not.toHaveBeenCalled()
   })
 

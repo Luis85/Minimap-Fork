@@ -97,6 +97,17 @@ describe('useShellStream (terminal/42, terminal/48)', () => {
     expect(services.shell.write).toHaveBeenCalledWith({ shellId: 's1', connection: 'c1', data: 'ls\r' })
   })
 
+  it('wird die Seite verdeckt, bestätigt es noch nicht gezeichnete Ausgabe sofort; sichtbar wartet es', async () => {
+    const { services, stream, send } = setup()
+    await stream.start()
+    send({ data: 'hallo', phase: 'live', connection: 'c1' })
+    stream.visibilityChanged()
+    expect(services.shell.ack).not.toHaveBeenCalled()
+    services.hidden = () => true
+    stream.visibilityChanged()
+    expect(services.shell.ack).toHaveBeenCalledWith({ shellId: 's1', chars: 5, connection: 'c1' })
+  })
+
   it('Ausgabe und Ende einer anderen Verbindung erreichen das Terminal nicht', async () => {
     const { terminal, services, stream, send, exit } = setup()
     await stream.start()

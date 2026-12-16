@@ -93,9 +93,7 @@ const stream = useShellStream(
     report: (error) => reportError('Shell öffnen', error)
   }
 )
-useDomEvent('document', 'visibilitychange', () => {
-  if (document.visibilityState === 'hidden') stream.pageHidden()
-})
+useDomEvent('document', 'visibilitychange', stream.visibilityChanged)
 const { dragOverShell } = useShellDrop(() => props.target, {
   entry: () => shells.byId(props.shellId),
   system: api.host.id,
@@ -132,7 +130,10 @@ async function perform(action: TerminalAction): Promise<void> {
     void api.clipboard.writeText(terminal.getSelection())
     return terminal.clearSelection()
   }
-  if (action.kind !== 'paste') return
+  if (action.kind === 'paste') await pasteFromClipboard()
+}
+
+async function pasteFromClipboard(): Promise<void> {
   if (!props.fullscreen || !hasKeys.value || overlays.covered || shells.byId(shellId)?.state !== 'open') return
   const stillWanted = focus.intent(true, terminal.element)
   const content = await api.clipboard.readPaste()

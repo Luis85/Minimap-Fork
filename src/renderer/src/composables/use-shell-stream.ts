@@ -12,7 +12,7 @@ import { m } from './use-i18n'
 type Shells = ReturnType<typeof useShellsStore>
 
 /** Was der Strom vom Terminal braucht; in Tests ein schlichtes Objekt. */
-export type StreamTerminal = Pick<Terminal, 'cols' | 'rows' | 'write'> & {
+type StreamTerminal = Pick<Terminal, 'cols' | 'rows' | 'write'> & {
   onData(listener: (data: string) => void): IDisposable
   onResize(listener: (size: { cols: number; rows: number }) => void): IDisposable
   onTitleChange(listener: (title: string) => void): IDisposable
@@ -141,8 +141,9 @@ export function useShellStream(inputs: ShellStreamInputs, services: ShellStreamS
   return {
     start,
     /** Das Fenster wurde verborgen: Was schon kam, gilt als gezeichnet. */
-    pageHidden: () => {
-      if (current()) acks?.hidden()
+    /** Die Seite wechselt ihre Sichtbarkeit; wird sie verdeckt, quittiert es sofort (`hidden`). */
+    visibilityChanged: () => {
+      if (current() && services.hidden()) acks?.hidden()
     },
     dispose: () => cleanups.forEach((cleanup) => cleanup())
   }

@@ -8,7 +8,7 @@ interface LeaveInputs {
 }
 
 /** Wohin das Verlassen führt; die Ansicht reicht `emit` und Stores herein. */
-export interface LeaveServices {
+interface LeaveServices {
   back: () => void
   close: () => void
   /** Verlässt die Lese-Fokusansicht; `true`, wenn sie offen war (`useDocumentFocusStore().exit`). */
