@@ -169,7 +169,11 @@ describe('EnvironmentView: Seitenleiste ein- und ausklappen (app-rahmen/31)', ()
     vi.spyOn(useWorkflowBoardStore(), 'follow').mockImplementation(() => {})
     const { wrapper, api } = mountWithApp(EnvironmentView, {
       props: { environment },
-      api: { settings: { all: () => Promise.resolve({ ...settingDefaults(), sidebarCollapsed: true }) } },
+      api: {
+        settings: { all: () => Promise.resolve({ ...settingDefaults(), sidebarCollapsed: true }) },
+        // Wie in `viewFor`: Ohne gemerkte Wahl schrieb die Karte „Neue Session“ einen TypeError auf stderr.
+        newSession: { choices: () => Promise.resolve({ folder: '' }) }
+      },
       pinia,
       stubs,
       attach: true
