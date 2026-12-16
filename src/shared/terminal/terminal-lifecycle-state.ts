@@ -122,7 +122,14 @@ export type LifecycleEvent =
       readonly connection?: string
     }
   | { readonly type: 'resize'; readonly sessionId: SessionId; readonly owner: number; readonly size: TerminalSize }
-  | { readonly type: 'write'; readonly sessionId: SessionId; readonly owner: number; readonly data: string }
+  | {
+      readonly type: 'write'
+      readonly sessionId: SessionId
+      readonly owner: number
+      readonly data: string
+      /** Automatische Eingabe (`terminalForInput`): Sie hält die Sperre `prompt` selbst und kommt durch sie. */
+      readonly automated?: true
+    }
   /** Das Fenster hat so viele Zeichen der Ausgabe verarbeitet (Flusskontrolle für jede Art, terminal/78). */
   | {
       readonly type: 'ack'

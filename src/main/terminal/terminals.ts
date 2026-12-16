@@ -435,10 +435,11 @@ export function createTerminals({ scopeOf, ownership, worktreeRootsOf = () => []
       const isCurrent = (): boolean => attachedRuntime(sessionId) === attachment
       return {
         screen: async () => (isCurrent() ? screens.ask(attachment.owner, sessionId, attachment.connection) : undefined),
+        // Derselbe Weg wie `write` (terminal/76): Ein gehaltenes Terminal (`away`) nimmt nichts an.
         write(data) {
           if (!isCurrent()) return false
-          attachment.pty.write(data)
-          return true
+          const event = { type: 'write', sessionId, owner: attachment.owner.id, data, automated: true } as const
+          return dispatchTerminal(event).some((effect) => effect.kind === 'write')
         }
       }
     },

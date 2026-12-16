@@ -415,7 +415,7 @@ function windowGone(state: SessionAccess, { owner, reload }: { owner: number; re
  */
 function terminal(state: SessionAccess, event: LifecycleEvent): AccessStep {
   // Zwischen automatisiertem Einfügen und Enter darf keine manuelle Eingabe an dasselbe PTY gelangen.
-  if (event.type === 'write' && state.typing[event.sessionId] === 'prompt') return same(state)
+  if (event.type === 'write' && !event.automated && state.typing[event.sessionId] === 'prompt') return same(state)
   const step = nextTerminals(state.terminals, event)
   const settled = step.effects.flatMap((effect) =>
     effect.kind === 'settled' && effect.pty in state.terminals.ending ? [effect.pty] : []
