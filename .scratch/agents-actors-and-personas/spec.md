@@ -170,5 +170,7 @@ Die Entscheidungen bauen auf [P1 und P2](../design-studio/spec.md) auf. Ticket 3
 - **I18** Die Person sammelt Kommentare und bespricht sie mit dem Agenten. Der gemeinsame Änderungsvorschlag lässt sich im Prototyp zwischen Original und Vorschau vergleichen und weiter verfeinern. Erst die Freigabe erzeugt eine neue spielbare Version. [Prüfweg 62](issues/62-elementfeedback.md)
 - **I19** Im vorbereiteten Muster folgt der Testfortschritt den tatsächlichen Aktionen. Der eigene Leitfaden bleibt separat aufklappbar. In der freien Schrittfolge gehört jeder Schritt zum Test.
 - **I20** Die zweite Version ist sofort spielbar. Die Änderungsliste nennt die freigegebenen Anpassungen mit Gründen und führt zur damaligen Diskussion. [Impeccable-Review und Nachprüfung](research/agent-runtime/review-studio-flow.md)
+- **I21** Ideation und Suche bleiben oben in der Studio-Sidebar sichtbar. Interviews, Features und Prototypen lassen sich getrennt einklappen. Jeder Bereich zeigt zunächst die zuletzt verwendeten Einträge. „Alle anzeigen“ öffnet den ganzen Bereich. Die Suche erfasst auch eingeklappte und weitere Einträge.
+- **I22** Ein Prototyp hat genau eine Zeile. Sie öffnet die neueste Version. Frühere Versionen sind im Verlauf und in der Versionsauswahl dieses Prototyps erreichbar. [Großer Beispielbestand](../design-studio/prototype/produktstudio-gesamt/clickdummy.html?bestand=gross#ideas)
 
 [Rundgang durch die Ideation](../design-studio/prototype/produktstudio-gesamt/README.md) · [Entscheidungen und offene Fragen](specs/ideation-interview.md)

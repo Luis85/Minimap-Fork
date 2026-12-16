@@ -2952,6 +2952,34 @@ h2 {
 #studioSide .children .navRow{padding-left:30px}
 #studioSide .children .navRow .ui-icon{width:15px;height:15px}
 #studioSide .sideGroup{flex:none}
+#studioSide:has(.studioTop){overflow:hidden;padding-bottom:0}
+#studioSide .studioTop{flex:none}
+#studioLists{flex:1;min-height:0;overflow:auto;scrollbar-width:thin;padding:0 0 16px;scroll-padding-block:36px 6px;overscroll-behavior:contain}
+#studioSide .studioFind{display:flex;align-items:center;margin:10px 12px 4px;padding:0 6px 0 9px;min-height:32px;gap:7px;background:var(--inset);border:1px solid var(--line);border-radius:var(--radius-m);color:var(--muted)}
+#studioSide .studioFind:focus-within{border-color:var(--accent)}
+#studioSide .studioFind .ui-icon{width:15px;height:15px;flex:none}
+#studioSide #studioQuery{min-width:0;width:100%;border:0;outline:none;box-shadow:none;background:transparent;color:var(--text);font:inherit;padding:5px 0}
+#studioQuery::-webkit-search-cancel-button{display:none}
+#studioSide .studioFind button{flex:none;width:22px;height:22px;min-height:22px}
+#studioMatches{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#studioSide #studioLists h3{margin:8px 0 2px;padding:0 8px;gap:0;align-items:center;position:sticky;top:0;z-index:1;background:var(--sidebar)}
+#studioSide #studioLists .studioFold{font-size:var(--text-m)}
+#studioSide #studioLists .studioFold{display:flex;align-items:center;flex:1;gap:6px;height:30px;padding:0 8px;min-width:0;border:0;border-radius:var(--radius-m);font:inherit;color:var(--muted);background:none}
+#studioSide #studioLists .studioFold .ui-icon{width:14px;height:14px}
+#studioSide .studioFold small{margin-left:auto;font-variant-numeric:tabular-nums}
+#studioSide #studioLists .studioMore{font-size:var(--text-s);font-weight:500;min-height:27px;border:0;border-radius:var(--radius-m);color:var(--muted);background:none;padding:0 8px;margin:0 8px 0 32px}
+#studioSide #studioLists :is(.studioFold,.studioMore):hover{background:var(--hover);color:var(--text)}
+#studioSide #studioLists button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+#studioSide #studioLists .sideEmpty{margin:8px 16px 8px 36px}
+#studioSide #studioLists .navRow small{flex:none}
+#studioSide #studioLists .children{margin-left:21px;border-left:1px solid var(--line)}
+#studioSide #studioLists .children .navRow{padding-left:6px}
+#studioSide #studioLists .sideGroup:has([aria-current]) .studioFold[aria-expanded=false]{color:var(--accent)}
+#studioSide #studioLists .navRow[aria-expanded=false]:has(small){font-weight:500}
+@media(max-height:460px){
+ #studioSide .studioTop .sidebar-heading{display:none}
+ #studioSide .studioFind{margin-top:4px}
+}
 #studioSide .truncate{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* Gemeinsame Navigation und direkte Gespräche mit einem Agenten. */
 #studioSide .agentGroup{flex:none;margin-top:8px}
@@ -5839,155 +5867,193 @@ function linkRow(cmd, icon, label, selected = false, count = '') {
     '</button>'
   )
 }
-function block(label, rows, count = '') {
-  return (
-    '<section class="sideGroup"><h3>' +
-    label +
-    (label === 'Prototypen'
-      ? '<button type="button" class="icon-button" data-side="add" aria-label="Prototyp hinzufügen" title="Prototyp hinzufügen">' +
-        glyph('plus') +
-        '</button>'
-      : '') +
-    (count !== '' ? '<small>' + count + '</small>' : '') +
-    '</h3>' +
-    rows +
-    '</section>'
-  )
+// Nur die Reihenfolge zuletzt geöffneter Einträge gilt für diesen Tab.
+const studioList = {
+  query:'', folded:new Set(), all:new Set(), searchFolded:new Set(),
+  recent:new Map(), clock:0, selected:'', scroll:0
 }
-function featureNode(id, title, info) {
-  const active = frameState.scope === id,
-    open = frameState.expanded.has(id)
-  const row = linkRow('toggle:' + id, open ? 'down' : 'right', title, false).replace(
-    'data-side=',
-    'aria-expanded="' + open + '" data-side='
-  )
-  if (!open) return row
-  const tools = [
-    ['persona', 'chat', 'Personas'],
-    ['pool', 'inbox', 'Research-Pool'],
-    ['board', 'board', 'Whiteboard'],
-    ['flow', 'split', 'User Flows'],
-    ['journey', 'workflow', 'Journey Map'],
-    ['testplan', 'check', 'Testpläne']
-  ]
-  const results = info
-    ? linkRow(
-        'feature:' + id,
-        'file',
-        'Feature Research',
-        active && shell.active === 'ideas' && workspace.data.lab.screen === 'result',
-        info.count
-      )
-    : ''
-  return (
-    row +
-    '<div class="children">' +
-    results +
-    tools
-      .map(([key, icon, name]) =>
-        linkRow(
-          'tool:' + id + ':' + key,
-          icon,
-          name,
-          active &&
-            (shell.active === key ||
-              (key === 'pool' && ['notizen', 'cluster'].includes(shell.active)) ||
-              (key === 'testplan' && shell.active === 'test'))
-        )
-      )
-      .join('') +
-    '</div>'
-  )
+const studioTools = [
+  ['persona','chat','Personas'], ['pool','inbox','Research-Pool'],
+  ['board','board','Whiteboard'], ['flow','split','User Flows'],
+  ['journey','workflow','Journey Map'], ['testplan','check','Testpläne']
+]
+function currentTool(key){
+  return shell.active===key || (key==='pool'&&['notizen','cluster'].includes(shell.active)) ||
+    (key==='testplan'&&shell.active==='test')
 }
-function updateSide() {
-  if (frameState.area === 'agents') return renderAgentSide()
-  if (!['studio', 'backlog', 'agents'].includes(frameState.area)) return
-  const data = workspace.data.lab
-  const isBacklog = frameState.area === 'backlog'
-  const interviews = data.talks
-    .map((t, i) => linkRow(
-      'interview:' + i,
-      'chat',
-      t.values.title || t.values.idea,
-      shell.active === 'ideas' && data.screen === 'chat' && i === data.selectedTalk,
-      workspace.interviewStatus(t)
-    ))
-    .reverse()
-  const features = workspace.features()
-  const rounds = data.rounds
-    .map((r, i) =>
-      linkRow(
-        'round:' + i,
-        'studio',
-        '#' + (i + 1) + ' · ' + (r.submitted?.values.title||r.idea),
-        shell.active === 'ideas' && data.screen === 'play' && i === data.current
-      )
-    )
-    .reverse()
-  const host = $global('#studioSide')
-  const top = host.scrollTop
-  const studio = frameState.area === 'studio'
-  const existing = $global('#legacy').contentWindow?.prototypesForStudio?.() || [
-    { id: 'p-file', name: 'Kundenportal', count: 3 },
-    { id: 'p-dev', name: 'Kundenportal (Dev)', count: 1 }
+function featureNode(id,title,info,matchingTools){
+  const active=frameState.scope===id
+  const open=studioList.query.trim()?Boolean(matchingTools)!==studioList.searchFolded.has(id):frameState.expanded.has(id)
+  const row=linkRow('toggle:'+id,open?'down':'right',title,false,info?id:'').replace(
+    'data-side=', 'aria-expanded="'+open+'" data-side=')
+  if(!open)return row
+  const research=info&&(!matchingTools||matchingTools.has('research'))
+    ?linkRow('feature:'+id,'file','Feature Research',active&&shell.active==='ideas'&&workspace.data.lab.screen==='result',info.count):''
+  const tools=studioTools.filter(([key])=>!matchingTools||matchingTools.has(key))
+    .map(([key,icon,label])=>linkRow('tool:'+id+':'+key,icon,label,active&&currentTool(key))).join('')
+  return row+'<div class="children">'+research+tools+'</div>'
+}
+function prototypeRoots(rounds){
+  const roots=[]
+  rounds.forEach((r,i)=>roots.push(r.parent==null?i:roots[r.parent]))
+  return roots
+}
+function studioGroups(data,studio){
+  const interviews=data.talks.map((t,i)=>{
+    const title=t.values.title||t.values.idea
+    const status=workspace.interviewStatus(t)
+    const active=shell.active==='ideas'&&data.screen==='chat'&&i===data.selectedTalk
+    return {key:'talk'+i,active,search:[title,t.speaker,status,t.feature],
+      row:()=>linkRow('interview:'+i,'chat',title,active,status)}
+  }).reverse()
+  const features=workspace.features().reverse()
+  if(studio)features.push({title:'Wareneingang · Beispiel'})
+  const featureRows=features.map(f=>{
+    const id=f.t?.feature||'sample'
+    const active=studio&&frameState.scope===id&&((shell.active==='ideas'&&data.screen==='result')||studioTools.some(([key])=>currentTool(key)))
+    return {key:'feature'+id,active,search:[f.title,id],
+      tools:studio?[...studioTools,...(f.t?[['research','file','Feature Research']]:[])]:[],
+      row:matches=>studio?featureNode(id,f.title,f.t?f:null,matches):linkRow('feature:'+id,'board',f.title,false,id)}
+  })
+  const groups=[
+    ['interviews','Interviews',interviews,'Keine offenen Interviews'],
+    ['features','Features',featureRows,'Noch keine Features']
   ]
-  const title = studio ? 'Studio' : 'Feature Backlog'
-  host.innerHTML =
-    '<div class="sidebar-heading"><h2><button class="heading-link" data-side="' +
-    (studio ? 'start' : 'backlog') +
-    '">' +
-    title +
-    '</button></h2><button type="button" class="icon-button" data-side="start" title="Idee ausarbeiten" aria-label="Idee ausarbeiten">' +
-    glyph('plus') +
-    '</button></div>' +
-    linkRow(
-      'start',
-      'chat',
-      isBacklog ? 'Idee ausarbeiten' : 'Ideation',
-      studio && shell.active === 'ideas' && data.screen === 'start'
-    ) +
-    block(
-      'Aktive Interviews',
-      interviews.join('') || '<p class="sideEmpty">Keine offenen Interviews</p>',
-      interviews.length
-    ) +
-    block(
-      'Features',
-      features
-        .map((f) =>
-          isBacklog ? linkRow('feature:' + f.t.feature, 'board', f.title) : featureNode(f.t.feature, f.title, f)
-        )
-        .join('') +
-        (isBacklog
-          ? features.length
-            ? ''
-            : '<p class="sideEmpty">Noch keine Features</p>'
-          : featureNode('sample', 'Wareneingang · Beispiel'))
-    ) +
-    (studio
-      ? block(
-          'Prototypen',
-          rounds.join('') +
-            existing
-              .map((p) =>
-                linkRow(
-                  'prototype:' + p.id,
-                  'studio',
-                  p.name,
-                  shell.active === 'review' && frameState.proto === p.id,
-                  p.count ? p.count + ' offen' : ''
-                )
-              )
-              .join('') +
-            linkRow(
-              'archive',
-              'file',
-              'Studio v0.4 · Archiv',
-              shell.active === 'review' && frameState.proto === 'archive'
-            )
-        )
-      : '')
-  host.scrollTop = top
+  if(!studio)return groups
+  const prototypes=[]
+  const roots=prototypeRoots(data.rounds),latest=new Map()
+  roots.forEach((base,i)=>latest.set(base,i))
+  for(const [base,i] of [...latest].reverse()){
+    const r=data.rounds[i],title=r.submitted?.values.title||r.idea
+    const active=shell.active==='ideas'&&data.screen==='play'&&roots[data.current]===base
+    const version=(active&&data.current!==i?'Neueste ':'')+'#'+(i+1)
+    prototypes.push({key:'round'+base,active,search:[title,'#'+(i+1),data.talks[r.talk]?.feature],
+      row:()=>linkRow('round:'+i,'studio',title,active,version)})
+  }
+  const existing=$global('#legacy').contentWindow?.prototypesForStudio?.()||[
+    {id:'p-file',name:'Kundenportal',count:3},{id:'p-dev',name:'Kundenportal (Dev)',count:1}
+  ]
+  for(const item of [...existing,{id:'archive',name:'Studio v0.4 · Archiv'}]){
+    const archive=item.id==='archive'
+    const active=shell.active==='review'&&frameState.proto===item.id
+    prototypes.push({key:'prototype'+item.id,active,search:[item.name],
+      row:()=>linkRow(archive?'archive':'prototype:'+item.id,archive?'file':'studio',item.name,active,item.count?item.count+' offen':'')})
+  }
+  groups.push(['prototypes','Prototypen',prototypes,'Keine Prototypen'])
+  return groups
+}
+function renderStudioLists(host,data,studio){
+  const state=studioList
+  const groups=studioGroups(data,studio)
+  const query=state.query.trim().toLocaleLowerCase('de')
+  const words=query.split(/\s+/)
+  const match=values=>{
+    const value=values.join(' ').toLocaleLowerCase('de')
+    return words.every(w=>value.includes(w))
+  }
+  const list=host.querySelector('#studioLists')
+  const top=list.scrollTop
+  const current=groups.flatMap(([, ,items])=>items).find(item=>item.active)?.key||''
+  const changed=state.selected!==current
+  if(changed){
+    state.selected=current
+    if(current)state.recent.set(current,++state.clock)
+  }
+  let count=0
+  list.innerHTML=groups.map(([id,label,rows,empty])=>{
+    if(changed&&rows.some(r=>r.active))state.folded.delete(id)
+    const items=rows.filter(item=>{
+      if(!query||match(item.search))return true
+      item.matches=new Set(item.tools?.filter(([, ,title])=>match([...item.search,title])).map(([key])=>key))
+      return item.matches.size>0
+    }).sort((a,b)=>(state.recent.get(b.key)||0)-(state.recent.get(a.key)||0))
+    count+=items.length
+    if(query&&!items.length)return ''
+    const open=!(query?state.searchFolded:state.folded).has(id)
+    const showAll=query||state.all.has(id)
+    const more=!query&&items.length>3
+    return `<section class="sideGroup" data-section="${id}">
+      <h3><button type="button" class="studioFold" aria-expanded="${open}" aria-controls="list-${id}" data-side="fold:${id}">${glyph(open?'down':'right')}${label}<small>${items.length}</small></button>
+      ${id==='prototypes'?'<button type="button" class="icon-button" data-side="add" aria-label="Prototyp hinzufügen" title="Prototyp hinzufügen">'+glyph('plus')+'</button>':''}</h3>
+      <div id="list-${id}" ${open?'':'hidden'}>
+      ${items.slice(0,showAll?items.length:3).map(item=>item.row(item.matches)).join('')||'<p class="sideEmpty">'+empty+'</p>'}
+      ${more?'<button type="button" class="studioMore" data-side="more:'+id+'">'+(showAll?'Weniger anzeigen':'Alle '+items.length+' anzeigen')+'</button>':''}</div>
+      </section>`
+  }).join('')||'<p class="sideEmpty">Keine Treffer im Projekt.</p>'
+  host.querySelector('#studioMatches').textContent=query?count+' Treffer':''
+  host.querySelector('[data-side="clearFind"]').hidden=!state.query
+  list.scrollTop=top
+  if(changed&&!query){
+    const active=list.querySelector('[aria-current="page"]')
+    if(active)active.scrollIntoView({block:'nearest'})
+    else list.scrollTop=0
+  }
+}
+function updateSide(){
+  if(frameState.area==='agents')return renderAgentSide()
+  if(!['studio','backlog'].includes(frameState.area))return
+  const data=workspace.data.lab,host=$global('#studioSide'),studio=frameState.area==='studio'
+  const title=studio?'Studio':'Feature Backlog'
+  if(host.querySelector('.studioTop')?.dataset.listArea!==frameState.area){
+    studioList.query=''
+    host.scrollTop=0
+    host.innerHTML=`<div class="studioTop" data-list-area="${frameState.area}">
+      <div class="sidebar-heading"><h2><button class="heading-link" data-side="${studio?'start':'backlog'}">${title}</button></h2>
+      <button type="button" class="icon-button" data-side="start" title="Idee ausarbeiten" aria-label="Idee ausarbeiten">${glyph('plus')}</button></div>
+      ${linkRow('start','chat',studio?'Ideation':'Idee ausarbeiten')}
+      <div class="studioFind">${glyph('search')}<input type="search" id="studioQuery" autocomplete="off" placeholder="Im Studio suchen" aria-label="Interviews, Features und Prototypen durchsuchen" aria-controls="studioLists">
+      <button type="button" class="icon-button" data-side="clearFind" aria-label="Suche leeren" hidden>${glyph('close')}</button></div>
+      <span role="status" id="studioMatches"></span></div><div id="studioLists"></div>`
+    host.querySelector('#studioQuery').oninput=e=>{
+      if(!studioList.query)studioList.scroll=host.querySelector('#studioLists').scrollTop
+      studioList.query=e.target.value
+      studioList.searchFolded.clear()
+      renderStudioLists(host,data,studio)
+      host.querySelector('#studioLists').scrollTop=studioList.query?0:studioList.scroll
+    }
+    host.onkeydown=studioKeys
+  }
+  const start=host.querySelector('.studioTop .navRow')
+  if(studio&&shell.active==='ideas'&&data.screen==='start')start.setAttribute('aria-current','page')
+  else start.removeAttribute('aria-current')
+  renderStudioLists(host,data,studio)
+}
+function studioKeys(event){
+  if(event.isComposing||event.altKey||event.metaKey||event.ctrlKey)return
+  const field=$global('#studioQuery')
+  const keys=['ArrowDown','ArrowUp','Home','End']
+  const searching=event.target===field
+  if(event.key==='Escape'&&narrow.matches&&!studioList.query){
+    event.preventDefault()
+    event.stopPropagation()
+    toggleSide()
+    $global('#sideSwitch').focus()
+    return
+  }
+  if(event.key==='Escape'&&studioList.query){
+    event.preventDefault()
+    event.stopPropagation()
+    pickSide('clearFind')
+    return
+  }
+  const buttons=[...$global('#studioLists').querySelectorAll('button')].filter(el=>el.offsetWidth)
+  if(searching){
+    if(!['ArrowDown','Enter'].includes(event.key))return
+    const first=buttons.find(b=>b.classList.contains('navRow'))
+    event.preventDefault()
+    if(event.key==='Enter'&&studioList.query.trim()){
+      const match=first?.closest('[data-section="features"]')?.querySelector('.children .navRow')
+      const target=match||first
+      target?.click()
+    }
+    else first?.focus()
+    return
+  }
+  const index=buttons.indexOf(event.target)
+  if(index<0||!keys.includes(event.key))return
+  event.preventDefault()
+  const next={ArrowDown:buttons[index+1],ArrowUp:buttons[index-1]||field,Home:buttons[0],End:buttons.at(-1)}
+  next[event.key]?.focus()
 }
 function nav(route) {
   shell.active = route
@@ -6039,12 +6105,37 @@ function pickSide(cmd) {
     focusDeskRow()
     return
   }
+  if(op==='clearFind'){
+    const search=$global('#studioQuery')
+    search.value=''
+    search.dispatchEvent(new Event('input'))
+    search.focus()
+    return
+  }
+  if(op==='fold'||op==='more'){
+    const set=op==='more'?studioList.all:studioList.query.trim()?studioList.searchFolded:studioList.folded
+    if(set.has(id))set.delete(id)
+    else set.add(id)
+    updateSide()
+    const control=$global('#studioLists [data-side="'+cmd+'"]')
+    if(op==='more'){
+      const head=$global('#studioLists [data-side="fold:'+id+'"]')
+      head?.scrollIntoView({block:'start'})
+      head?.focus({preventScroll:true})
+    }else control?.focus({preventScroll:true})
+    return
+  }
+  if(studioList.query&&!['toggle','add'].includes(op)){
+    studioList.query=''
+    const field=$global('#studioQuery')
+    if(field)field.value=''
+  }
   if (op === 'add') {
     studioMenu()
     return
   }
   if (op === 'toggle') {
-    const set = frameState.expanded
+    const set = studioList.query.trim()?studioList.searchFolded:frameState.expanded
     if (set.has(id)) set.delete(id)
     else set.add(id)
     updateSide()
@@ -6053,6 +6144,7 @@ function pickSide(cmd) {
   }
   if (op === 'tool') {
     frameState.scope = id
+    frameState.expanded.add(id)
     workspace.scope(id)
     studioTarget(key)
     return
@@ -6107,6 +6199,11 @@ function showOutside(key) {
 function toggleSide() {
   frameState.closed = !frameState.closed
   drawRibbon()
+  if(!frameState.closed&&['studio','backlog'].includes(frameState.area)){
+    const current=$global('#studioLists [aria-current="page"]')
+    current?.scrollIntoView({block:'nearest'})
+    if(narrow.matches)$global('#studioQuery')?.focus({preventScroll:true})
+  }
   if (!['studio', 'backlog', 'agents'].includes(frameState.area))
     $global('#outside').contentWindow?.showArea?.(frameState.area, frameState.closed)
 }
@@ -6237,6 +6334,10 @@ $global('#studioSide').addEventListener('keydown', (e) => {
 })
 
 window.showPrototypePicker = () => {
+  studioList.folded.delete('prototypes')
+  studioList.all.add('prototypes')
+  studioList.query=''
+  if($global('#studioQuery'))$global('#studioQuery').value=''
   frameState.closed = false
   drawRibbon()
   updateSide()
@@ -8783,6 +8884,7 @@ const workspace = ((root) => {
   // Die übrigen Bereiche, Forschungsnotizen und Prüfergebnisse sind nicht Teil dieses Speichers.
   const projects = ['Minimap', 'Nordlicht']
   const project = new URLSearchParams(location.search).get('projekt') === 'nordlicht' ? 1 : 0
+  const largeStudio=new URLSearchParams(location.search).get('bestand')==='gross'
   const interviewKey = 'minimap.studio.interviews.v1:' + location.pathname + ':' + projects[project]
   let unavailable = '',
     lastRead = null
@@ -8840,7 +8942,41 @@ const workspace = ((root) => {
         : /^F-\d+$/.test(t.feature) && Number.isInteger(t.result) && !!t.outputs[t.result])
     )
   }
+  // Eigenständige Navigationsprobe. Projekteigene Interviews bleiben unangetastet.
+  function demoInterviews(){
+    const titles=[
+      'Bestellung stornieren','Lieferadresse ändern','Retouren prüfen','Warenkorb teilen',
+      'Lieferzeit wählen','Guthaben einlösen','Paket verfolgen','Beleg herunterladen',
+      'Abholung planen','Artikel vormerken','Lagerbestand prüfen','Rechnung korrigieren',
+      'Etikett erstellen','Kundenkonto sperren','Zahlung bestätigen','Versandart ändern',
+      'Rechte zuweisen','Anmeldung vereinfachen','Zugang wiederherstellen','Paket umleiten',
+      'Verfügbarkeit anzeigen','Schicht übergeben','Lieferung aufteilen','Lieferanten vergleichen',
+      'Bestellung freigeben','Konto einrichten','Persönliche Benachrichtigungen verwalten',
+      'Kategorien sortieren','Suchverlauf löschen','Zahlungsart wechseln','Lieferung bewerten',
+      'Kundendaten exportieren','Kontakt hinzufügen','Bestellhistorie filtern','Paket zurückgeben',
+      'Rechnung teilen','Abholort ändern','Lieferfenster reservieren'
+    ]
+    const l=S.lab
+    titles.forEach((title,i)=>{
+      const actor=i%3,person=S.actors[actor],idea='Ich möchte „'+title+'“ im Kundenportal ausprobieren.'
+      const values={idea,title},feature=i<26?'F-'+String(i+1).padStart(2,'0'):null
+      const t={values,q:1,turns:[{q:prompts[0][2],answer:idea}],unsent:'',feature,outputs:[],actor,
+        speaker:person.name,role:person.role,initiative:1,perspective:actor}
+      l.talks.push(t)
+      if(!feature)return
+      const output={sequence:i+1,values:structuredClone(values),kind:4,mode:0,steps:['Kundenportal öffnen',title,'Ergebnis prüfen'],
+        checks:[true,true,true],items:[['Prüffrage',scenarios[4].question],['Gegenprobe',scenarios[4].risk],['Experiment',scenarios[4].task]],notes:''}
+      t.outputs.push(output)
+      t.result=0
+      if(i>=12)return
+      for(let v=0;v<4;v++){
+        l.rounds.push({idea,k:4,mode:v%2,caption:['Weiter','Prüfen','Fortfahren','Bestätigen'][v],
+          parent:v?l.rounds.length-1:null,comment:'',target:'Hauptaktion',research:true,talk:i,output:0,submitted:structuredClone(output)})
+      }
+    })
+  }
   function loadTalks() {
+    if(largeStudio)return demoInterviews()
     try {
       lastRead = localStorage.getItem(interviewKey)
       if (lastRead === null) return
@@ -8858,7 +8994,7 @@ const workspace = ((root) => {
     }
   }
   function saveTalks() {
-    if (unavailable || !S.lab.talks.length) return
+    if (largeStudio || unavailable || !S.lab.talks.length) return
     const raw = JSON.stringify(S.lab.talks)
     if (raw === lastRead) return
     try {
@@ -8875,9 +9011,10 @@ const workspace = ((root) => {
     if (msg) msg.textContent = saveLabel()
   }
   function saveLabel() {
-    return unavailable || 'Lokal · ' + projects[project]
+    return largeStudio?'Beispielbestand · Nur im Tab':unavailable || 'Lokal · ' + projects[project]
   }
   function projectSettings() {
+    if(largeStudio)return '<hr><h3>Großer Beispielbestand</h3><p>Diese Interviews und Prototypen bleiben in diesem Tab. Neu laden setzt sie zurück.</p>'
     return (
       '<hr><h3>Interviewdaten · ' +
       projects[project] +
@@ -10828,19 +10965,18 @@ const workspace = ((root) => {
           .join('') +
         button('toDefinition', 'Zur Research', '', '')
       : button('toDefinition', 'Idee ausarbeiten', '', '')
-    const history = l.rounds
+    const roots=prototypeRoots(l.rounds)
+    const versions=l.rounds.map((v,i)=>({v,i})).filter(({i})=>roots[i]===roots[l.current])
+    const history = versions
       .map(
-        (v, i) =>
+        ({v,i}) =>
           `<div class="stack testrow">${button('round:' + i, '#' + (i + 1) + ' · ' + scenarios[v.k].choices[v.mode], '', i === l.current ? 'on' : '')}<small>${v.parent === null ? esc(v.idea) : 'Aus #' + (v.parent + 1) + ' · ' + esc(v.target)}</small><p>${esc(v.comment)}</p></div>`
       )
       .reverse()
       .join('')
     return `<nav>${button('home', 'Feature Backlog')}<b>Clickdummy</b><div class="spacer"></div><small>Lokale Simulation</small>${button('toDefinition', r.research ? 'Zur Research' : 'Idee ausarbeiten')}</nav>
  <main><div class="lab iterating"><div class="stack prototypePane"><h1>${esc(r.submitted?.values.title||r.idea)}</h1>
- <div class="row wrap"><select id="roundPicker" aria-label="Prototyp-Version">${options(
-   l.rounds.map((v, i) => '#' + (i + 1) + ' · ' + shortModes(v.k)[v.mode]),
-   l.current
- )}</select><div class="spacer"></div>${button('restart', 'Neu spielen', 'undo')}</div>
+ <div class="row wrap"><select id="roundPicker" aria-label="Prototyp-Version">${versions.map(({v,i})=>'<option value="'+i+'" '+(i===l.current?'selected':'')+'>#'+(i+1)+' · '+esc(shortModes(v.k)[v.mode])+'</option>').join('')}</select><div class="spacer"></div>${button('restart', 'Neu spielen', 'undo')}</div>
  ${guidedSteps(testVersion(l),u)}${showPrototype(l,r)}${r.persona ? '<div class="briefing">' + esc(r.persona) + '</div>' : ''}<div class="stage ${l.marking?'marking':''}"><div class="box stack">${markedSample(testVersion(l),u,l)}</div></div>
  <div class="row">${face(l.talks[r.talk]?.actor??S.active)}<span>${esc(r.design || spec.task)}</span></div><div class="row wrap">${button('asFlow', 'Als User Flow öffnen', 'flow', '')}${button('roundToBoard', 'Aufs Whiteboard', 'board', '')}<button class="button quiet" data-go="persona">Persona prüfen</button>${r.k === 3 ? button('testPlan', 'Testplan vorbereiten') : ''}</div>
  ${r.comment&&!r.approval ? '<div class="testrow"><small>Feedback aus #' + (r.parent + 1) + ' · ' + esc(r.target) + '</small><p>' + esc(r.comment) + '</p></div>' : ''}</div>
