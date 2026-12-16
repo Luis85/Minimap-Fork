@@ -21,6 +21,10 @@ on:
           - Beta-Release
 
 # Nur der Job release schreibt (Entscheidung 18); alle anderen lesen nur.
+  # VORÜBERGEHEND (release-workflow/03): ein Test-Build-Lauf vor dem Merge. Wird gleich wieder entfernt.
+  push:
+    branches: [feature/release-workflow-02-test-build]
+
 permissions:
   contents: read
 
