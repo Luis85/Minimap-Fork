@@ -31,3 +31,5 @@ Das direkte Terminal wird gehalten wie eine Shell (Frist `RECONNECT_WITHIN_MS`) 
 ## Comments
 
 Aus dem Code gelesen am 2026-12-16 (`detachWindow` in `src/shared/terminal/terminal-lifecycle.ts`), noch nicht nachgestellt. Der Puffer für das Bild nach dem Neuladen kommt mit 78; hier reicht, dass der Prozess lebt.
+
+2026-12-16: Nachgestellt im Lebenszyklus (Fälle zu terminal/73 in `fixtures/terminal-lifecycle/cases.json`): Vor der Änderung beendete `detach-window` mit `reload` ein direktes Terminal (`kill` `hangup`); betroffen ist der Weg über `directCommand` (Gemini). Codex läuft als Shell mit `agent` und überstand das Neuladen schon (E2E 70).
