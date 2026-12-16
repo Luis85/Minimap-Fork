@@ -148,7 +148,7 @@ Datei: `beendete-fortsetzen.e2e.mjs`
 
 ## 6. Sessions filtern
 
-Datei: `sessions-filtern.e2e.mjs`. Übernommen aus 22f, 22h und 22i (technik/222). Zahlen, Wörter, Ordnung und die Tasten des Menüs im Einzelnen prüfen `SessionFilterMenu.test.ts`, `SessionOverview.filters.test.ts` und `session-flat-list.test.ts`; die Maße bei 16 und 252 px die Eigenschaft `eigenschaften/seitenleiste-buendig.e2e.mjs`.
+Datei: `sessions-filtern.e2e.mjs`. Übernommen aus 22f, 22h und 22i (technik/222). Zahlen, Wörter, Ordnung und die Tasten des Menüs im Einzelnen prüfen `SessionFilterMenu.test.ts`, `SessionOverview.filters.test.ts` und `session-flat-list.node.test.ts`; die Maße bei 16 und 252 px die Eigenschaft `eigenschaften/seitenleiste-buendig.e2e.mjs`.
 
 - **Auslöser:** „Filtern“ in der Kopfzeile von Sessions (Tastatur oder Klick), ein Zähler auf der Seite Sessions, „Anzeige“ im selben Menü.
 - **Ergebnis:** Seitenleiste und Seite Sessions zeigen nur, was zum Status passt, mit „Filter aktiv: …“ an beiden Stellen; Seite und Menü heben den Filter auf. „Ohne Gruppierung“ steht die Liste flach, auch nach einem Neustart.

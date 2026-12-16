@@ -95,7 +95,7 @@ nordlicht(({ openProject }) => {
         console.log('FITS beim Ziehen je Kachel', JSON.stringify(perTile))
         expect(perTile).toHaveLength(10)
         // Wie oft eine Kachel beim Ziehen anpasst, fassen die Systeme verschieden zusammen; die Grenze von zwei
-        // Anpassungen prüft tests/unit/renderer/src/terminal/terminal-sizing.test.ts (technik/233).
+        // Anpassungen prüft tests/unit/renderer/src/terminal/terminal-sizing.node.test.ts (technik/233).
       })
     })
 

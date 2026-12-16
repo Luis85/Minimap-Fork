@@ -1,4 +1,6 @@
+import type { Messages } from '../../../shared/i18n'
 import type { Session } from '../../../shared/session'
+import type { Edge } from '../frame/layout'
 import { canOpen } from './session-facts'
 
 /** Jede Session ist höchstens einmal offen: die Sessions aller Felder, ohne Leeres. */
@@ -52,4 +54,89 @@ export type PickerChoice =
 /** Nur „Neue Session“ braucht Claude Code; „Neues Terminal“ sperrt nichts (Entscheidung 23). */
 export function isNewBlocked(what: NewKind, sessionBlock: string | undefined): boolean {
   return what === 'session' && sessionBlock !== undefined
+}
+
+/** Was gewählt ist, als Schlüssel der gedrückten Karte: `new:session`, `session:<id>`, `shell:<id>`. */
+export function pressedKey(choice: PickerChoice | undefined): string | undefined {
+  return choice && (choice.kind === 'new' ? `new:${choice.what}` : `${choice.kind}:${choice.id}`)
+}
+
+/** Je Seite das kurze Wort auf dem Knopf, der lange Name für Screenreader und die Pfeiltaste. */
+const pickerEdges = [
+  { edge: 'left', word: 'left', name: 'openLeft', key: 'ArrowLeft', arrow: '←' },
+  { edge: 'right', word: 'right', name: 'openRight', key: 'ArrowRight', arrow: '→' },
+  { edge: 'top', word: 'top', name: 'openTop', key: 'ArrowUp', arrow: '↑' },
+  { edge: 'bottom', word: 'bottom', name: 'openBottom', key: 'ArrowDown', arrow: '↓' }
+] as const satisfies readonly { edge: Edge; word: string; name: string; key: string; arrow: string }[]
+
+/** Die Seite, an die eine Pfeiltaste die Wahl legt; sonst keine. */
+export const edgeOfKey = (key: string): Edge | undefined => pickerEdges.find((side) => side.key === key)?.edge
+
+/** Die Seiten-Knöpfe: kurzes Wort mit Pfeiltaste, der lange Name als zugänglicher Name. */
+export function sideChoices(words: Messages['environment']['picker']) {
+  return pickerEdges.map(({ edge, word, name, key, arrow }) => ({
+    edge,
+    key,
+    arrow,
+    word: words[word],
+    name: words[name]
+  }))
+}
+
+/**
+ * Die beiden Karten für Neues, nur daneben, nicht für ein leeres Feld (`into`). Gesperrt
+ * nennt „Neue Session“ als Titel, warum (`blockText`), sonst steht dort ihr Name.
+ */
+export function newCards(
+  into: boolean,
+  words: Messages,
+  block: { session: string | undefined; text: string | undefined }
+) {
+  if (into) return []
+  const cards = [
+    { what: 'session', icon: 'plus', label: words.sessionDialogs.newSession.native.newTerminalSession },
+    { what: 'shell', icon: 'terminal', label: words.environment.shell.newTerminal }
+  ] as const
+  return cards.map((card) => {
+    const blocked = isNewBlocked(card.what, block.session)
+    return { ...card, blocked, title: (blocked && block.text) || card.label }
+  })
+}
+
+interface PickerListInput {
+  /** Die Sessions, die Anbieter, Art und Konto der Filter durchlassen. */
+  sessions: readonly Session[]
+  /** Die Terminals mit `blocked`, wenn sie schon in einem Feld stehen. */
+  shells: readonly { shell: { id: string }; blocked: boolean }[]
+  openHere: ReadonlySet<string>
+  unavailable: (session: Session) => boolean
+  titleOf: (session: Session) => string
+  words: Parameters<typeof cardTitle>[2]
+  /** Für ein leeres Feld: Die Wahl kommt hinein, statt daneben. */
+  into: boolean
+}
+
+/**
+ * Die Karten der Sessions im Popup: Was man wählen kann, steht vorn; gesperrte Karten folgen,
+ * damit sie das Raster nicht zerstückeln, mit Titel und Grund. Dazu, was sich wählen lässt
+ * (`available`), und für ein leeres Feld, ob es gar nichts gibt (`noItems`) oder nichts Freies
+ * (`nothingToChoose`).
+ */
+export function pickerSessions(input: PickerListInput) {
+  const choosable = input.sessions.filter((session) => !input.unavailable(session))
+  const ordered = [...choosable, ...input.sessions.filter(input.unavailable)]
+  const available = [
+    ...choosable.map(({ id }): PickerChoice => ({ kind: 'session', id })),
+    ...input.shells
+      .filter(({ blocked }) => !blocked)
+      .map(({ shell }): PickerChoice => ({ kind: 'shell', id: shell.id }))
+  ]
+  const rows = ordered.map((session): PickerSessionRow => {
+    const state = { openHere: input.openHere.has(session.id), unavailable: input.unavailable(session) }
+    const title = cardTitle(input.titleOf(session), state, input.words)
+    return { session, blocked: state.unavailable, reason: blockReason(state), title }
+  })
+  const noItems = input.into && !input.sessions.length && !input.shells.length
+  const nothingToChoose = input.into && !available.length
+  return { rows, available, noItems, nothingToChoose, hasGrid: rows.length > 0 || input.shells.length > 0 || noItems }
 }

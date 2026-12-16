@@ -22,7 +22,7 @@ Go down the ladder and stop at the first layer that can observe the result from 
 | Layer | Observes | Lives in | Helpers | Runs in |
 | --- | --- | --- | --- | --- |
 | Unit `node` | logic in `src/main`, `src/shared`, `src/preload`, `scripts/` | `tests/unit/<path in src>/<Name>.test.ts` | port fakes `tests/fakes/`, `tests/unit/builders.ts`, `sid`/`sids` from `tests/fakes/session-id.ts`, `tests/unit/fake-window.ts`, data from `fixtures/<area>/` | `npm test` |
-| Unit `dom` (pure module) | logic next to a component (`.ts` in `src/renderer/`) | `tests/unit/renderer/src/…` | as above | `npm test` |
+| Unit `renderer-node` (pure module) | logic next to a component (`.ts` in `src/renderer/`) or a store, without DOM and without `.vue` | `tests/unit/renderer/src/…/<Name>.node.test.ts` (no happy-dom, no `setup-dom.ts`: one fake API per file; reset it in `beforeEach` with `useFakeApi(createFakeApi())` if a test needs a fresh one) | as above, `fakeApi()` from `tests/unit/api-module.ts` | `npm test` |
 | Component `dom` | wiring to the API, events, focus, roles and texts in the DOM of one component | `tests/unit/renderer/src/…/<Name>.test.ts` | `mountWithApp()` (`tests/unit/mount.ts`), fake API from the contract (`api.emit(…)`), never `vi.mock` of `app/api` | `npm test` |
 | SSR | markup of a component without a DOM | `<Name>.ssr.test.ts` beside it | `renderHtml` (`tests/unit/renderer/src/components/render.testutil.ts`) | `npm test` |
 | Lint rule | a rule of ESLint or fallow fires and allows what it should | `tests/lint/<regel>.test.ts` | | `npx vitest run --project lint` |

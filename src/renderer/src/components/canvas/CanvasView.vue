@@ -6,13 +6,9 @@
  * `use-canvas-editing.ts`, `use-canvas-connect.ts` und `use-canvas-keys.ts`. Der Ausschnitt passt sich nur beim
  * ersten Stand an.
  */
-import type { Node as FlowNode } from '@xyflow/vue'
-import { computed, markRaw, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
-import { addEdge, moveNodes, resizeNode, setNodeFields } from '../../../../shared/canvas/edit'
+import { computed, markRaw, onBeforeUnmount, onMounted, provide, reactive, ref, watch } from 'vue'
+import { moveNodes, resizeNode, setNodeFields } from '../../../../shared/canvas/edit'
 import type { PaneId } from '../../../../shared/pane'
-import { api } from '../../app/api'
-import { canvasSlots } from '../../frame/pane-slots'
-import { useDomEvent } from '../../composables/use-dom-event'
 import { useExternalOpen } from '../../composables/use-external-open'
 import type { CanvasTheme } from '../../canvas/colors'
 import { canvasContextKey, type CanvasContext } from '../../composables/use-canvas-context'
@@ -22,15 +18,16 @@ import { useCanvasSurface } from '../../composables/use-canvas-surface'
 import { useCanvasKeys } from '../../composables/use-canvas-keys'
 import { useCanvasNotice } from '../../composables/use-canvas-notice'
 import { createCanvasDocument } from '../../composables/use-canvas-document'
-import type { CanvasMode } from '../../canvas/notice'
+import { applyConnect } from '../../canvas/connect'
+import { openBanner as bannerOfOpen, type CanvasMode } from '../../canvas/notice'
 import { collapsedGroups, toFlow } from '../../canvas/flow'
-import { doubleClickAddsText, dragSet, moveSelection, reconnectEdge } from '../../canvas/interaction'
+import { dragSet, nodeText } from '../../canvas/interaction'
 import { useCanvasLeave } from '../../composables/use-canvas-leave'
+import { useCanvasSync } from '../../composables/use-canvas-sync'
 import { markerColors as colorsOfEdges } from '../../canvas/sources'
 import { createTextEdit } from '../../composables/use-text-edit'
 import { useMessages } from '../../composables/use-i18n'
 import { useEditingStore } from '../../stores/editing'
-import { useLeaveGuardsStore } from '../../stores/leave-guards'
 import FileSearch from '../search/FileSearch.vue'
 import LoadingNotice from '../ui/LoadingNotice.vue'
 import CanvasEdge from './CanvasEdge.vue'
@@ -50,17 +47,17 @@ const props = defineProps<{
 const emit = defineEmits<{ mode: [mode: CanvasMode]; close: [] }>()
 
 const t = useMessages()
-const guards = useLeaveGuardsStore()
 const editing = useEditingStore()
 /** Die App ist immer dunkel (`nativeTheme.themeSource`). */
 const theme: CanvasTheme = 'dark'
 
+const setTimer = (fn: () => void, ms: number) => {
+  const id = setTimeout(fn, ms)
+  return () => clearTimeout(id)
+}
 const canvas = createCanvasDocument({
   save: (text, baseHash, create) => editing.saveCanvas({ path: props.path, baseHash, text, create }),
-  setTimer: (fn, ms) => {
-    const id = setTimeout(fn, ms)
-    return () => clearTimeout(id)
-  }
+  setTimer
 })
 watch(canvas.mode, (mode) => emit('mode', mode), { immediate: true })
 
@@ -83,20 +80,13 @@ const controller = useCanvasSurface({
   hold: canvas.hold,
   expand: (ids) => (canvas.doc.value ? dragSet(canvas.doc.value, ids) : ids),
   move: (ids, dx, dy) => canvas.apply((d) => moveNodes(d, ids, dx, dy)),
-  connect: (action) => {
-    if (action.kind === 'connect') {
-      const { fromNode, fromSide, toNode, toSide } = action
-      canvas.apply((d) => addEdge(d, { fromNode, fromSide, toNode, toSide }).doc)
-    } else {
-      canvas.apply((d) => reconnectEdge(d, action.edge, action.end, action.node, action.side))
-    }
-  }
+  connect: (action) => canvas.apply((d) => applyConnect(d, action))
 })
 const { uid, store, surface, clearSelection } = controller
 const markerColors = computed(() => colorsOfEdges(canvas.doc.value, theme))
 
 // --- Dateiknoten und Markdown ---
-const { files, image, htmls, sendWatched } = useCanvasContent({
+const { files, lookup, sendWatched } = useCanvasContent({
   pane: props.pane,
   path: props.path,
   doc: canvas.doc,
@@ -106,17 +96,11 @@ const { files, image, htmls, sendWatched } = useCanvasContent({
 
 // --- Bearbeiten ---
 const edit = createTextEdit({
-  textOf: (id) => {
-    const found = canvas.doc.value?.nodes.find((n) => n.id === id)
-    return found && found.type === 'text' ? (found.text ?? '') : undefined
-  },
+  textOf: (id) => nodeText(canvas.doc.value, id),
   commit: (id, text, undoGroup) => canvas.apply((d) => setNodeFields(d, [id], { text }), { undoGroup }),
   hold: (id) => canvas.hold(id),
   canEdit: () => canvas.canEdit.value,
-  setTimer: (fn, ms) => {
-    const id = setTimeout(fn, ms)
-    return () => clearTimeout(id)
-  }
+  setTimer
 })
 
 // Ruhte die Datei, kommt vorgemerkter Text jetzt ins Dokument.
@@ -124,19 +108,14 @@ watch(canvas.canEdit, (can) => can && edit.resume())
 
 const externalOpen = useExternalOpen()
 /** Hinweis über der Fläche, solange eine Datei im Standardprogramm aufgeht oder wenn es nicht ging. */
-const openBanner = computed(() => {
-  if (externalOpen.opening.value) return { role: 'status', busy: true, text: t.value.files.preview.opening }
-  const reason = externalOpen.failure.value
-  return reason ? { role: 'alert', busy: undefined, text: t.value.files.preview.openFailed(reason) } : undefined
-})
+const openBanner = computed(() =>
+  bannerOfOpen(externalOpen.opening.value, externalOpen.failure.value, t.value.files.preview)
+)
 
 provide(canvasContextKey, {
   theme,
   uid,
-  html: (key) => htmls.value[key],
-  file: (path) => files.value[path]?.preview,
-  resolved: (path) => files.value[path]?.path,
-  image,
+  ...lookup,
   openFile: (path) => void externalOpen.open(path),
   editable: () => editable.value,
   edit,
@@ -147,56 +126,29 @@ provide(canvasContextKey, {
   }
 } satisfies CanvasContext)
 
-const {
-  selectedNodes,
-  selectedEdges,
-  selection,
-  hasSelection,
-  remove,
-  addText,
-  addGroup,
-  addLink,
-  searching,
-  addFile,
-  onNodeFields,
-  onNodeStyle,
-  onEdgeFields,
-  onEdgeStyle,
-  onFlip
-} = useCanvasEditing({
-  canvas,
-  flow: controller.flow,
-  selected: controller.selection,
-  clearSelection,
-  surface: () => surface.value,
-  files,
-  edit
-})
-
-/** Doppelklick auf die leere Fläche legt einen Textknoten an der Mausposition an. */
-function onDoubleClick(event: MouseEvent): void {
-  if (!doubleClickAddsText(editable.value, event.target)) return
-  void addText(controller.flow.screenToFlowPosition({ x: event.clientX, y: event.clientY }))
-}
-
-function onNodeDoubleClick({ node }: { node: FlowNode }): void {
-  if (editable.value && node.type === 'text') edit.begin(node.id)
-}
+/** Auswahl, Leisten und neue Knoten; `reactive`, damit die Vorlage Werte statt Refs sieht. */
+const bars = reactive(
+  useCanvasEditing({
+    canvas,
+    flow: controller.flow,
+    selected: controller.selection,
+    clearSelection,
+    surface: () => surface.value,
+    files,
+    edit
+  })
+)
 
 useCanvasKeys({
   undo: canvas.undo,
   redo: canvas.redo,
-  move: (dx, dy) => {
-    const chosen = selection.value
-    // Aufeinanderfolgende Pfeiltasten auf derselben Auswahl sind ein Schritt.
-    canvas.apply((d) => moveSelection(d, chosen, dx, dy), { undoGroup: `arrows:${[...chosen.nodes].sort().join(',')}` })
-  },
+  move: bars.moveBy,
   root: () => root.value,
   usable: () => usable.value,
   active: () => props.active,
   editable: () => editable.value,
-  hasSelection: () => hasSelection.value,
-  remove,
+  hasSelection: () => bars.hasSelection,
+  remove: bars.remove,
   clearSelection,
   selectAll: controller.selectAll
 })
@@ -204,41 +156,13 @@ useCanvasKeys({
 // --- Hinweise und Schließen ---
 const { notice, noticeButtons } = useCanvasNotice(canvas, () => emit('close'))
 
-const { hasUnsaved, confirmLeave, prepareLeave, onUnload, close } = useCanvasLeave({
-  path: props.path,
-  usable: () => usable.value,
-  canvas,
-  edit
-})
-defineExpose({ confirmLeave })
+const leave = useCanvasLeave({ path: props.path, usable: () => usable.value, canvas, edit })
+defineExpose({ confirmLeave: leave.confirmLeave })
 
-// --- Wächter ---
-const unsubscribe: (() => void)[] = []
-useDomEvent('window', 'beforeunload', onUnload)
-onMounted(() => {
-  guards.registerLeaveGuard(props.pane, confirmLeave, hasUnsaved, prepareLeave)
-  unsubscribe.push(
-    api.canvas.onUpdate((update) => {
-      // Kann noch zur vorigen Canvas gehören oder zu einem anderen Feld.
-      if (update.slot !== props.pane || update.path !== props.path) return
-      canvas.receive(update.state)
-    }),
-    api.canvas.onFiles((update) => {
-      if (update.slot !== props.pane) return
-      files.value = { ...files.value, ...update.files }
-    })
-  )
-  canvasSlots.claim(props.pane, confirmLeave)
-  api.canvas.show({ slot: props.pane, path: props.path })
-  sendWatched(true)
-})
-onBeforeUnmount(() => {
-  guards.unregisterLeaveGuard(props.pane, confirmLeave)
-  for (const off of unsubscribe) off()
-  // Nur wer den Slot noch hält, beendet die Beobachtung, nicht die einer neuen Ansicht desselben Feldes (`pane-slots.ts`).
-  if (canvasSlots.release(props.pane, confirmLeave)) api.canvas.show({ slot: props.pane })
-  close()
-})
+// --- Wächter, Stand vom Hauptprozess und Slot des Feldes ---
+const sync = useCanvasSync({ pane: props.pane, path: props.path, canvas, files, sendWatched, leave })
+onMounted(sync.start)
+onBeforeUnmount(sync.stop)
 </script>
 
 <template>
@@ -258,30 +182,30 @@ onBeforeUnmount(() => {
         :controller="controller"
         :node-types="nodeTypes"
         :edge-types="edgeTypes"
-        @dblclick="onDoubleClick"
-        @node-double-click="onNodeDoubleClick"
+        @dblclick="bars.onDoubleClick"
+        @node-double-click="bars.onNodeDoubleClick"
       >
         <template #markers><CanvasMarkers :uid="uid" :colors="markerColors" /></template>
         <CanvasToolbar
           :disabled="!editable"
-          @text="addText()"
-          @file="searching = true"
-          @link="addLink"
-          @group="addGroup"
+          @text="bars.addText()"
+          @file="bars.searching = true"
+          @link="bars.addLink"
+          @group="bars.addGroup"
         />
         <CanvasStyleBar
-          v-if="editable && hasSelection"
-          :nodes="selectedNodes"
-          :edges="selectedEdges"
-          @node-fields="onNodeFields"
-          @node-style="onNodeStyle"
-          @edge-fields="onEdgeFields"
-          @edge-style="onEdgeStyle"
-          @flip="onFlip"
-          @remove="remove"
+          v-if="editable && bars.hasSelection"
+          :nodes="bars.selectedNodes"
+          :edges="bars.selectedEdges"
+          @node-fields="bars.onNodeFields"
+          @node-style="bars.onNodeStyle"
+          @edge-fields="bars.onEdgeFields"
+          @edge-style="bars.onEdgeStyle"
+          @flip="bars.onFlip"
+          @remove="bars.remove"
         />
       </CanvasSurface>
-      <FileSearch v-if="searching" @close="searching = false" @open="addFile" />
+      <FileSearch v-if="bars.searching" @close="bars.searching = false" @open="bars.addFile" />
     </template>
   </div>
 </template>
