@@ -26,7 +26,7 @@ import EpicField from './EpicField.vue'
 import {
   canCreateFeature,
   createFeatureRequest,
-  featureFailure,
+  featureFailureText,
   featureSubject,
   offersComplete,
   resultPath as pathOf,
@@ -120,20 +120,10 @@ function editSlug(event: Event): void {
 }
 
 function describe(result: Exclude<CreateResult, { kind: 'created' }>): string {
-  const text = t.value.workflow.newFeature
-  const failure = featureFailure(result)
-  switch (failure.kind) {
-    case 'exists':
-      return text.exists
-    case 'reserved':
-      return text.reserved
-    case 'invalidRoot':
-      return text.invalidRoot
-    case 'invalidName':
-      return text.invalidName
-    case 'partial':
-      return `${t.value.workflow.ticket.writeFailed(failure.message)} ${text.partial(failure.created)}`
-  }
+  return featureFailureText(result, {
+    ...t.value.workflow.newFeature,
+    writeFailed: t.value.workflow.ticket.writeFailed
+  })
 }
 
 /**

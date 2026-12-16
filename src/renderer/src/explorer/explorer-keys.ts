@@ -2,7 +2,7 @@
  * Was eine Pfeil- oder Seitentaste im Datei-Baum tut, in einem Ergebnis, das `FileExplorer.vue` nur noch
  * umsetzt. Die Ziele rechnet `explorer-navigation.ts`. Rein, ohne Oberfläche.
  */
-import { leftTarget, pageTarget, rightTarget, type TreeRow } from './explorer-navigation'
+import { jumpsByTyping, leftTarget, pageTarget, rightTarget, type TreeRow } from './explorer-navigation'
 
 export type { TreeRow }
 
@@ -61,4 +61,29 @@ export function siblingPlaces(rows: readonly { kind: string; depth: number }[]):
     return { group, position: group.size }
   })
   return groups.map((entry) => (entry ? { position: entry.position, size: entry.group.size } : undefined))
+}
+
+/**
+ * Was eine Taste außer den Bewegungen tut (technik/248, vorher ein `switch` in `FileExplorer.vue`): zum Eintrag mit
+ * dem Anfang springen (`jump`), öffnen (`open`), das Menü zeigen (`menu`), die Auswahl leeren (`clear`), nichts tun,
+ * aber die Taste schlucken (`used`), oder nichts (`none`): Dann gehört die Taste anderen.
+ */
+export type TreeKey = 'jump' | 'open' | 'menu' | 'clear' | 'used' | 'none'
+
+/** Der Zustand, den die Entscheidung braucht: wiederholte Taste, Umschalt, gerade beim Tippen, etwas ausgewählt. */
+interface TreeKeyState {
+  repeat: boolean
+  shiftKey: boolean
+  typing: boolean
+  selected: boolean
+}
+
+export function treeKey(key: string, state: TreeKeyState): TreeKey {
+  // Mitten im Tippen gehört das Leerzeichen zum Namen.
+  if (key === ' ' && state.typing) return 'jump'
+  if (key === ' ' || key === 'Enter') return state.repeat ? 'used' : 'open'
+  if (key === 'ContextMenu' || (key === 'F10' && state.shiftKey)) return 'menu'
+  if (key === 'F10') return 'none'
+  if (key === 'Escape') return state.selected ? 'clear' : 'none'
+  return jumpsByTyping(key) ? 'jump' : 'none'
 }

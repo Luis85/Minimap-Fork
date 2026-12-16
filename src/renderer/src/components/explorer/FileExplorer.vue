@@ -5,14 +5,7 @@ import { useMessages } from '../../composables/use-i18n'
 import { measureAfterPaint } from '../../util/performance'
 import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue'
 import { startFileDrag } from '../../explorer/file-drag'
-import {
-  isDeleteKey,
-  jumpsByTyping,
-  nextSelectable,
-  pageSize,
-  scrollTopToShow,
-  TypeAhead
-} from '../../explorer/explorer-navigation'
+import { isDeleteKey, nextSelectable, pageSize, scrollTopToShow, TypeAhead } from '../../explorer/explorer-navigation'
 import {
   clickOutcome,
   cursorRowIndex,
@@ -34,7 +27,7 @@ import { useStartReportStore } from '../../stores/start-report'
 import { useDragStore } from '../../stores/drag'
 import { useEntryMenuStore } from '../../stores/entry-menu'
 import { useViewStore } from '../../stores/view'
-import { siblingPlaces, treeMove } from '../../explorer/explorer-keys'
+import { siblingPlaces, treeKey, treeMove } from '../../explorer/explorer-keys'
 import ExplorerEntryRow from './ExplorerEntryRow.vue'
 import ExplorerHeader from './ExplorerHeader.vue'
 
@@ -292,29 +285,18 @@ function keyUsed(event: KeyboardEvent, index: number, row: EntryRow): boolean {
 
 /** Tasten außer den Bewegungen: öffnen, Menü, Auswahl leeren, Tippen zum Springen. */
 function otherKeyUsed(event: KeyboardEvent, index: number, row: EntryRow): boolean {
-  switch (event.key) {
-    case ' ':
-      // Mitten im Tippen gehört das Leerzeichen zum Namen.
-      if (typeAhead.typing()) jumpByTyping(event.key, index)
-      else if (!event.repeat) clicked(row)
-      return true
-    case 'Enter':
-      if (!event.repeat) clicked(row)
-      return true
-    case 'ContextMenu':
-    case 'F10':
-      if (event.key === 'F10' && !event.shiftKey) return false
-      showMenu(row)
-      return true
-    case 'Escape':
-      if (!selection.value.length) return false
-      selection.value = []
-      return true
-    default:
-      if (!jumpsByTyping(event.key)) return false
-      jumpByTyping(event.key, index)
-      return true
+  const state = {
+    repeat: event.repeat,
+    shiftKey: event.shiftKey,
+    typing: typeAhead.typing(),
+    selected: selection.value.length > 0
   }
+  const action = treeKey(event.key, state)
+  if (action === 'jump') jumpByTyping(event.key, index)
+  else if (action === 'open') clicked(row)
+  else if (action === 'menu') showMenu(row)
+  else if (action === 'clear') selection.value = []
+  return action !== 'none'
 }
 
 /**

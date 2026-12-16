@@ -530,6 +530,56 @@ const blankTarget = { key: 'target', value: '_blank', message: blankMessage }
 /** Ein führender Unterstrich markiert absichtlich ungenutzte Namen. */
 const underscore = { argsIgnorePattern: '^_', varsIgnorePattern: '^_', destructuredArrayIgnorePattern: '^_' }
 
+/**
+ * Logik gehört in TypeScript neben die Komponente (ADR 0010, technik/248): Nur dort prüft oxlint mit Typen vergessene
+ * Promises und `switch` ohne alle Fälle. Darum kein `switch` in .vue und höchstens 150 Zeilen im Skript. Die Liste
+ * nennt die Komponenten, die beim Einführen darüber lagen; sie darf nur schrumpfen (tests/lint/logik-neben-komponenten.test.ts
+ * meldet einen Eintrag, der nicht mehr darüber liegt).
+ */
+export const longScripts = [
+  'src/renderer/src/components/agent-inbox/InboxProfileDialogs.vue',
+  'src/renderer/src/components/canvas/CanvasView.vue',
+  'src/renderer/src/components/dialogs/NewSessionDialog.vue',
+  'src/renderer/src/components/explorer/FileExplorer.vue',
+  'src/renderer/src/components/frame/AppRibbon.vue',
+  'src/renderer/src/components/frame/EnvironmentView.vue',
+  'src/renderer/src/components/frame/LayoutPane.vue',
+  'src/renderer/src/components/frame/WorkspaceSwitcher.vue',
+  'src/renderer/src/components/preview/FilePreview.vue',
+  'src/renderer/src/components/preview/ReviewHandoff.vue',
+  'src/renderer/src/components/sessions/NativeChat.vue',
+  'src/renderer/src/components/sessions/NativePreview.vue',
+  'src/renderer/src/components/sessions/ReadingView.vue',
+  'src/renderer/src/components/sessions/SessionFilterMenu.vue',
+  'src/renderer/src/components/sessions/SessionOverview.vue',
+  'src/renderer/src/components/sessions/SessionPicker.vue',
+  'src/renderer/src/components/sessions/SessionTile.vue',
+  'src/renderer/src/components/sessions/SessionTree.vue',
+  'src/renderer/src/components/sessions/WorktreeList.vue',
+  'src/renderer/src/components/setup/SetupDialog.vue',
+  'src/renderer/src/components/start/StartPage.vue',
+  'src/renderer/src/components/terminal/ShellTerminal.vue',
+  'src/renderer/src/components/terminal/TerminalPane.vue',
+  'src/renderer/src/components/workflow/NewFeatureDialog.vue',
+  'src/renderer/src/components/workflow/WorkflowBoard.vue',
+  'src/renderer/src/components/workflow/WorkflowConfigDialog.vue'
+]
+const componentLogic = {
+  rules: {
+    'no-switch': {
+      meta: {
+        type: 'suggestion',
+        schema: [],
+        messages: {
+          moved:
+            'Kein switch in einer Komponente: Die Entscheidung gehört in ein reines Modul neben der Komponente, wo oxlint prüft, dass kein Fall fehlt.'
+        }
+      },
+      create: (context) => ({ SwitchStatement: (node) => context.report({ node, messageId: 'moved' }) })
+    }
+  }
+}
+
 export default tseslint.config(
   {
     ignores:
@@ -585,6 +635,15 @@ export default tseslint.config(
   ...placeBlocks,
   // Links in Vorlagen öffnen über api.app.openExternal: Der Hauptprozess erlaubt kein Fenster der App (app-rahmen/33).
   { files: ['src/renderer/**/*.vue'], rules: { 'vue/no-restricted-static-attribute': ['error', blankTarget] } },
+  {
+    files: ['src/renderer/**/*.vue'],
+    plugins: { components: componentLogic },
+    rules: {
+      'components/no-switch': 'error',
+      'vue/max-lines-per-block': ['error', { script: 150, skipBlankLines: true }]
+    }
+  },
+  { files: longScripts, rules: { 'vue/max-lines-per-block': 'off' } },
   // Muss zuletzt stehen: Schaltet ab, was oxlint schon prüft. withNursery, weil oxlint
   // no-useless-assignment als „nursery“ führt; ohne die Option liefe die Regel in beiden.
   ...oxlint.buildFromOxlintConfigFile(resolve(import.meta.dirname, '.oxlintrc.json'), { withNursery: true })
