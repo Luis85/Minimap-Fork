@@ -7,7 +7,8 @@ import { m } from '../../composables/use-i18n'
 import { useShellDrop } from '../../composables/use-shell-drop'
 import { useShellStream } from '../../composables/use-shell-stream'
 import { useXterm } from '../../composables/use-xterm'
-import { holdsFocus, useTerminalFocus } from '../../composables/use-terminal-intent'
+import { useTerminalFocus } from '../../composables/use-terminal-intent'
+import { useShellKeyboard } from '../../composables/use-shell-keyboard'
 import { reportError } from '../../errors/report-error'
 import { useDialogsStore } from '../../stores/dialogs'
 import { useDragStore } from '../../stores/drag'
@@ -15,8 +16,6 @@ import { useEnvironmentStore } from '../../stores/environment'
 import { useShellsStore } from '../../stores/shells'
 import { useViewStore } from '../../stores/view'
 import { useOverlaysStore } from '../../stores/overlays'
-import { pasteStepOf } from '../../terminal/clipboard-paste'
-import { terminalKeysFor, type TerminalAction } from '../../terminal/terminal-keys'
 import { fitScheduler, terminalSizingFor } from '../../terminal/terminal-sizing'
 
 /**
@@ -60,8 +59,6 @@ const { terminal, openLive, fit, bindKeys } = useXterm(host, {
   addons: () => [new WebLinksAddon((_event, url) => api.app.openExternal({ url }))],
   resized: () => fits.request(props.fullscreen)
 })
-/** Kopieren und Einfügen mit Strg unter Windows und Linux, wie im Terminal einer Session; F1 bleibt bei der Shell. */
-const keys = terminalKeysFor(api.host, 'shell')
 const sizing = terminalSizingFor(api.host)
 const fits = fitScheduler(fit, sizing)
 const focus = useTerminalFocus(
@@ -76,7 +73,25 @@ const focus = useTerminalFocus(
     () => props.shellId,
     () => shells.byId(props.shellId)?.state
   ],
-  activate
+  () => keyboard.activate()
+)
+const keyboard = useShellKeyboard(
+  {
+    shellId,
+    connection,
+    terminal,
+    fullscreen: () => props.fullscreen,
+    hasKeys: () => hasKeys.value,
+    covered: () => overlays.covered,
+    state: () => shells.byId(shellId)?.state,
+    target: () => props.target,
+    dialog: () => dialogs.open?.kind,
+    pickerOpen: () => drag.pickerOpen,
+    alive: () => !unmounted,
+    current: currentMount,
+    intent: () => focus.intent(true, terminal.element)
+  },
+  { api, fit: () => fit(), bindKeys: (...args) => bindKeys(...args) }
 )
 const stream = useShellStream(
   { shellId, connection, terminal, current: currentMount, resizeIntervalMs: sizing.resizeIntervalMs },
@@ -106,50 +121,9 @@ const { dragOverShell } = useShellDrop(() => props.target, {
   dragging: () => drag.dragging
 })
 
-/** Die Kopfzeile des Feldes, die Suche, ein Dialog oder das Fenster „Daneben“ hat die Tastatur und behält sie. */
-function keysHeldElsewhere(): boolean {
-  if (holdsFocus(props.target?.closest('.shell-pane'))) return true
-  const kind = dialogs.open?.kind
-  return kind === 'rename' || kind === 'rename-shell' || kind === 'app-search' || drag.pickerOpen
-}
-
-/** Die Tastatur nur im aktiven Feld. */
-function activate(): void {
-  if (unmounted || !terminal.element) return
-  if (!props.fullscreen) return terminal.blur()
-  fit()
-  if (!hasKeys.value) return terminal.blur()
-  if (!overlays.covered && !keysHeldElsewhere()) terminal.focus()
-}
-
-/** Strg+V, Strg+C mit Markierung, Umschalt+Enter und der Rechtsklick unter Windows und Linux, wie bei einer Session. */
-async function perform(action: TerminalAction): Promise<void> {
-  if (!currentMount()) return
-  if (action.kind === 'send') return api.shell.write({ shellId, connection, data: action.data })
-  if (action.kind === 'copy') {
-    void api.clipboard.writeText(terminal.getSelection())
-    return terminal.clearSelection()
-  }
-  if (action.kind === 'paste') await pasteFromClipboard()
-}
-
-async function pasteFromClipboard(): Promise<void> {
-  if (!props.fullscreen || !hasKeys.value || overlays.covered || shells.byId(shellId)?.state !== 'open') return
-  const stillWanted = focus.intent(true, terminal.element)
-  const content = await api.clipboard.readPaste()
-  if (!stillWanted()) return
-  const step = pasteStepOf(content, undefined)
-  if (step.kind === 'insert') terminal.paste(step.text)
-}
-
 onMounted(async () => {
   if (!(await focus.open(openLive))) return
-  if (keys)
-    bindKeys(
-      keys,
-      (action) => void perform(action),
-      () => props.fullscreen
-    )
+  keyboard.bind()
   await stream.start()
 })
 
