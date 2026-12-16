@@ -13,17 +13,21 @@ name: Prüfungen
 # Node kommt aus .nvmrc (24). Push nur auf main: Sonst lief jeder Push auf einen Branch mit Pull Request doppelt.
 # Entwürfe: nur die Linux-Jobs. Die Plattform-Jobs starten erst, wenn der Pull Request bereit ist; dafür löst
 # `ready_for_review` den Workflow neu aus.
+# pakete.yml ruft den Workflow vor einem Beta-Release am selben Commit auf (`workflow_call`, release-workflow/06). Dort
+# ist `github.event_name` das Ereignis des Aufrufers (`workflow_dispatch`): Alle Jobs laufen, auch macOS und Windows.
 on:
   push:
     branches: [main]
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
 
-# Ein neuer Push macht den Lauf für den alten Stand derselben Referenz überflüssig.
+# Ein neuer Push macht den Lauf für den alten Stand derselben Referenz überflüssig. Aufgerufen aus pakete.yml ist
+# `github.workflow` dessen Name: Die Gruppe ist eine eigene, ein Lauf von Hand bricht den Aufruf nicht ab.
 concurrency:
   group: checks-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
