@@ -12,7 +12,7 @@ Eine Beta ist ein GitHub-Release als Pre-release mit den Paketen für Windows x6
 1. **Starten:** Actions → Pakete → Run workflow, Branch `main`, Art `Beta-Release`.
 2. **Warten:** Am selben Commit laufen die Prüfungen, aufgeteilt nach System (rund eine Stunde, macOS wartet oft auf einen Runner):
    - systemübergreifend „Prüfungen“ (`checks.yml` mit `teil: linux`: Schnellprüfung, ESLint, Unit-Tests mit Coverage, fallow, Node 26), Voraussetzung aller drei Pakete;
-   - je System „Plattform Windows“ und „Plattform macOS“ (`checks.yml` mit `teil: windows` oder `macos`) und „E2E Linux“, „E2E Windows“, „E2E macOS“ (`electron-e2e-plattform.yml`).
+   - je System „Plattform Windows“ und „Plattform macOS“ (`checks.yml` mit `teil: windows` oder `macos`) und „E2E Linux“, „E2E Windows“ (`electron-e2e-plattform.yml`). Unter macOS laufen vor einer Beta nur „Plattform macOS“ und der Paket-Job, keine E2E: Das Konto hat fünf macOS-Runner, der E2E-Strang allein bräuchte sechs. Die macOS-E2E laufen nachts auf `main`.
 
    Jedes Paket wartet nur auf die systemübergreifenden Prüfungen und die seines Systems, baut dann, installiert und startet. Ein rotes oder ausbleibendes macOS hält Windows und Linux nicht auf.
 3. **Entwurf prüfen:** Sobald mindestens ein Paket gelungen ist, steht unter Releases der Entwurf mit den vorhandenen Paketen, `SHA256SUMS.txt` über sie und einem festen englischen Text. Fehlt ein System, nennt der Text es („Not included in this build: …“) und lässt seine Zeile unter „Downloads“ weg. Mindestens ein Paket herunterladen, Prüfsumme und Herkunft nachrechnen (`gh attestation verify <Datei> --repo <Besitzer>/<Repository>`) und das Paket starten.

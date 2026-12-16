@@ -8,7 +8,7 @@
 import type { Session, SessionStatus, Subagent } from '../../../shared/session'
 import { m } from '../composables/use-i18n'
 import { connectingLine, failureLine, isComplete, stepLine, type Build } from './start-steps'
-import { originWord, sessionStatusWord, subagentLabel, subagentName, titleOf } from './status'
+import { originIcon, originTitle, originWord, sessionStatusWord, subagentLabel, subagentName, titleOf } from './status'
 
 /** Ist der Ort bekannt, geht die Session auf: als Terminal oder als Leseansicht. */
 export function canOpen(session: Pick<Session, 'location'>): boolean {
@@ -99,6 +99,21 @@ export function tileOrigin(
   // Dieselbe Bedingung wie in `originWord`: Ohne sie sagte es nur „unbekannt“.
   if (provisional || (!session.origin && session.location !== 'background' && !session.automatic)) return ''
   return originWord(session)
+}
+
+/**
+ * Die Herkunft auf der Kachel mit Symbol und Tooltip; fehlt bei nativen Sessions und wenn
+ * sich nichts sagen lässt (`tileOrigin`). Mit Symbol erklärt der Tooltip die Herkunft,
+ * sonst wiederholt er das Wort.
+ */
+export function tileOriginLine(
+  session: Pick<Session, 'origin' | 'location'> & Partial<Pick<Session, 'automatic' | 'kind'>>,
+  provisional: boolean
+): { icon: ReturnType<typeof originIcon>; text: string; title: string } | undefined {
+  if (session.kind === 'native') return undefined
+  const icon = originIcon(session)
+  const text = tileOrigin(session, provisional)
+  return text ? { icon, text, title: icon ? originTitle(session) : text } : undefined
 }
 
 /**

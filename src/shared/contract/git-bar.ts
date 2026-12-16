@@ -12,15 +12,13 @@ import { commitReview } from './git-actions'
 import type { WorkingState } from '../git/working-changes'
 import type { GitSyncInfo } from '../git/remotes'
 import { FILE_CHANGES, STAGINGS, UNCOMMITTED_CHANGES } from '../git/worktree-details'
-import { filledPath } from './values'
+import { filledPath, fullHash as hash } from './values'
 import { none, request, schemaOf } from './define'
 
 const count = v.pipe(v.number(), v.integer(), v.minValue(0))
 const lines = v.nullable(count)
 const time = v.pipe(v.number(), v.minValue(0))
 const lineCount = v.nullable(v.object({ added: lines, deleted: lines }))
-/** Ein voller Hash, wie `git log` ihn nennt (SHA-1 oder SHA-256). */
-const hash = v.pipe(v.string(), v.regex(/^[0-9a-f]{40}(?:[0-9a-f]{24})?$/))
 const from = v.nullable(filledPath)
 
 const failed = v.object({ ok: v.literal(false), reason: v.picklist(GIT_BAR_REASONS) })

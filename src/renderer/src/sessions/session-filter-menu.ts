@@ -7,6 +7,7 @@
 import type { Session, SessionStatus } from '../../../shared/session'
 import type { Messages } from '../../../shared/i18n'
 import { targets } from '../../../shared/provider-settings'
+import type { SessionTreeGrouping } from '../../../shared/settings'
 import { matchesSession, providerName, providerOf, type Selection, type StatusChoice } from './session-identity'
 
 type Identity = Pick<Session, 'kind' | 'status' | 'providerId' | 'accountNumber'>
@@ -15,7 +16,7 @@ type Identity = Pick<Session, 'kind' | 'status' | 'providerId' | 'accountNumber'
 const menuStatuses: readonly SessionStatus[] = ['needs-you', 'running', 'free', 'ended']
 
 /** Die Gruppen mit einer Wahl, in der Reihenfolge des Menüs. */
-export type IdentityKey = 'provider' | 'kind' | 'account'
+type IdentityKey = 'provider' | 'kind' | 'account'
 type IdentityValue = string | number
 
 interface MenuEntry<V> {
@@ -140,11 +141,11 @@ export const identityFiltered = (selection: Selection): boolean =>
   !!(selection.provider || selection.kind || selection.account)
 
 /** Das Wort eines Status im Filter. */
-export const statusWord = (status: StatusChoice, words: Messages): string =>
+const statusWord = (status: StatusChoice, words: Messages): string =>
   status === 'unknown' ? words.providerSettings.unknown : words.status.session[status]
 
 /** Das Wort eines Eintrags im Menü; `chip` nennt beim Konto ohne Nummer „Konto unbekannt“. */
-export function entryWord(key: IdentityKey, value: IdentityValue, words: Messages, chip = false): string {
+function entryWord(key: IdentityKey, value: IdentityValue, words: Messages, chip = false): string {
   const labels = words.providerSettings
   const filterWords = words.sessionFilters
   if (value === ALL[key]) return filterWords.all
@@ -169,4 +170,66 @@ export function activeFilterWords(selection: Selection, words: Messages): string
 export function fittedCount(total: number, fits: (shown: number) => boolean): number {
   for (let shown = total; shown > 1; shown--) if (fits(shown)) return shown
   return Math.min(total, 1)
+}
+
+/** Ein Eintrag des Menüs, wie `SessionFilterItem.vue` ihn zeigt. */
+interface MenuItem {
+  key: string
+  role: 'menuitemcheckbox' | 'menuitemradio'
+  word: string
+  /** Fehlt bei „Anzeige“: Die Wahl filtert nicht. */
+  count?: number
+  checked: boolean
+  pick(): void
+}
+
+/** Was ein Klick auf einen Eintrag ändert; die Komponente reicht den Store herein. */
+interface MenuActions {
+  toggleStatus: (status: SessionStatus) => void
+  choose: (key: IdentityKey, value: IdentityValue) => void
+  setGrouping: (grouping: SessionTreeGrouping) => void
+}
+
+/**
+ * Die Gruppen des Menüs mit Wörtern und Klicks: Status, dann Anbieter, Art und Konto, soweit
+ * sie stehen, zuletzt „Anzeige“ (gruppiert oder ohne Gruppierung, app-rahmen/73).
+ */
+export function menuSections(
+  view: FilterMenu,
+  words: Messages,
+  grouping: SessionTreeGrouping,
+  actions: MenuActions
+): { key: string; label: string; items: MenuItem[] }[] {
+  const filterWords = words.sessionFilters
+  const status = view.statuses.map((entry): MenuItem => ({
+    key: entry.value,
+    role: 'menuitemcheckbox',
+    word: statusWord(entry.value, words),
+    count: entry.count,
+    checked: entry.checked,
+    pick: () => actions.toggleStatus(entry.value)
+  }))
+  const display = (['grouped', 'flat'] as const).map((value): MenuItem => ({
+    key: value,
+    role: 'menuitemradio',
+    word: filterWords[value],
+    checked: grouping === value,
+    pick: () => actions.setGrouping(value)
+  }))
+  return [
+    { key: 'status', label: filterWords.state, items: status },
+    ...view.groups.map((group) => ({
+      key: group.key,
+      label: filterWords[group.key],
+      items: group.entries.map((entry): MenuItem => ({
+        key: String(entry.value),
+        role: 'menuitemradio',
+        word: entryWord(group.key, entry.value, words),
+        count: entry.count,
+        checked: entry.checked,
+        pick: () => actions.choose(group.key, entry.value)
+      }))
+    })),
+    { key: 'display', label: filterWords.display, items: display }
+  ]
 }

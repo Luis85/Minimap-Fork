@@ -124,7 +124,7 @@ export async function selectInboxMessages() {
   }
 }
 
-export async function openInbox() {
+export async function openInboxForMeasure() {
   await showInbox()
   await expect(find('h1=Inbox')).toBeVisible()
   await waitUntil(async () => (await snapshot()).baseline > 0)

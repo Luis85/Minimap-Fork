@@ -25,6 +25,9 @@ export function useNewSessionWorktree(
   worktreeBase: Ref<string>
   worktreeInfo: Ref<WorktreeForm | undefined>
   requestedWorktree: () => WorktreeRequest | undefined
+  chatFolder: Readonly<Ref<string | undefined>>
+  canCreate: Readonly<Ref<boolean>>
+  chooseWorktree: (path: string) => void
 } {
   const subject = presetSubject(preset)
   const worktrees = useWorktreesStore()
@@ -77,5 +80,15 @@ export function useNewSessionWorktree(
   const requestedWorktree = (): WorktreeRequest | undefined =>
     worktreeRequest(worktreeChoice.value, worktreeInfo.value, worktreeBase.value, subject)
 
-  return { worktreeChoice, worktreeBase, worktreeInfo, requestedWorktree }
+  /** Der Ordner für den Chat: der gewählte Worktree, ohne Worktree der der Umgebung. */
+  const chatFolder = computed(() => (worktreeChoice.value === NO_WORKTREE ? undefined : worktreeChoice.value))
+  /** Ein im Dialog angelegter Worktree ist gewählt; ein zweiter wird nicht angeboten. */
+  const created = ref(false)
+  const canCreate = computed(() => !!worktreeInfo.value?.names && !!worktreeInfo.value?.base && !created.value)
+  function chooseWorktree(path: string): void {
+    worktreeChoice.value = path
+    created.value = true
+  }
+
+  return { worktreeChoice, worktreeBase, worktreeInfo, requestedWorktree, chatFolder, canCreate, chooseWorktree }
 }

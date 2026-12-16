@@ -4,7 +4,7 @@
  * offenen Terminals aus den Stores.
  */
 import type { WorktreeView } from '../../../shared/git/worktrees'
-import { worktreeOffers, type WorktreeOffers } from '../sessions/worktree-offers'
+import { worktreeOffers, type WorktreeOffers } from '../../../shared/git/worktree-step'
 import { sessionsIn } from '../sessions/worktree-list'
 import { useSessionsStore } from '../stores/sessions'
 import { useWorktreesStore } from '../stores/worktrees'

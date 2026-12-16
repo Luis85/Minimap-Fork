@@ -66,8 +66,7 @@ describe('Prüfungen je System vor einer Beta (Entscheidungen 23 und 26)', () =>
     'plattform-windows': ['checks.yml', { teil: 'windows' }],
     'plattform-macos': ['checks.yml', { teil: 'macos' }],
     'e2e-linux': ['electron-e2e-plattform.yml', { platform: 'linux' }],
-    'e2e-windows': ['electron-e2e-plattform.yml', { platform: 'windows' }],
-    'e2e-macos': ['electron-e2e-plattform.yml', { platform: 'macos' }]
+    'e2e-windows': ['electron-e2e-plattform.yml', { platform: 'windows' }]
   } as const
 
   it.each(Object.entries(calls))('%s: ruft den Teil nur bei einer Beta auf', (name, [file, inputs]) => {
@@ -79,18 +78,20 @@ describe('Prüfungen je System vor einer Beta (Entscheidungen 23 und 26)', () =>
     expect(v.parse(v.object({ on: v.record(v.string(), v.unknown()) }), read(name)).on).toHaveProperty('workflow_call')
   })
 
-  it('übergibt den E2E-Strängen dieselben Eingaben wie electron-e2e.yml, ohne README-Screenshots', () => {
+  it('übergibt den E2E-Strängen dieselben Eingaben wie electron-e2e.yml', () => {
     const nightly = v.parse(workflow, { ...read('electron-e2e.yml'), permissions: {} }).jobs
-    for (const system of builds) {
-      const { screenshots, ...inputs } = nightly[system]?.with ?? {}
-      expect(screenshots === undefined || system === 'macos', system).toBe(true)
-      expect(jobs[`e2e-${system}`]?.with, system).toEqual(inputs)
-    }
+    for (const system of ['windows', 'linux'])
+      expect(jobs[`e2e-${system}`]?.with, system).toEqual(nightly[system]?.with)
+  })
+
+  it('startet vor einer Beta keinen E2E-Strang unter macOS, der die fünf macOS-Runner belegt (Entscheidung 29)', () => {
+    const strands = Object.values(jobs).filter(({ uses }) => uses?.endsWith('/electron-e2e-plattform.yml'))
+    expect(strands.map(({ with: inputs }) => inputs?.['platform'])).toEqual(['linux', 'windows'])
   })
 
   const own = {
     windows: ['plattform-windows', 'e2e-windows'],
-    macos: ['plattform-macos', 'e2e-macos'],
+    macos: ['plattform-macos'],
     linux: ['e2e-linux']
   } as const
 

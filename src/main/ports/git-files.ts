@@ -40,6 +40,12 @@ export interface WorktreeFiles extends Pick<GitFacts, 'kind'> {
   /** Die Identität desselben Ordners bleibt über Umbenennungen seiner Dateien erhalten. */
   directoryId(path: string): Promise<string | undefined>
   /**
+   * Der Anfang einer Datei innerhalb von `root`, höchstens `maxBytes`
+   * (worktree-management/30); folgt keiner Verknüpfung aus `root` hinaus und
+   * keiner am Ende. Nichts, wenn sie fehlt, keine Datei ist oder draußen liegt.
+   */
+  readStartInside(root: string, relative: string, maxBytes: number): Promise<FileStart | undefined>
+  /**
    * Kopiert eine Datei in den Worktree `root`, etwa die Datei des Tickets in
    * einen neuen Worktree (worktree-management/04); legt fehlende Ordner an und
    * ersetzt eine vorhandene Datei. Führt das Ziel über eine Verknüpfung aus
@@ -47,6 +53,9 @@ export interface WorktreeFiles extends Pick<GitFacts, 'kind'> {
    */
   copyFile(from: string, to: string, root: string): Promise<FileCopy>
 }
+
+/** Der Anfang einer Datei: ihr Text, `truncated`, wenn sie länger ist, oder `binary` (mit Nullbyte, wie Git es sieht). */
+export type FileStart = { text: string; truncated: boolean } | 'binary'
 
 /**
  * Wie eine Datei in einen Worktree kam: `copied`, oder warum nicht: `outside`

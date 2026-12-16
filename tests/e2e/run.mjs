@@ -164,15 +164,27 @@ if (process.platform === 'linux') {
     process.exit(1)
   }
 }
+// Unter macOS gibt es kein xvfb-run: Ohne `MINIMAP_E2E_DISPLAY=host` (und nicht in der CI)
+// starten die E2E-Fenster im Hintergrund, damit sie beim Arbeiten nicht den Fokus nehmen.
+if (process.platform === 'darwin' && !process.env.CI) {
+  if (process.env.MINIMAP_E2E_DISPLAY === 'host') {
+    console.log('E2E im Vordergrund (MINIMAP_E2E_DISPLAY=host).')
+  } else {
+    process.env.MINIMAP_E2E_BACKGROUND ??= '1'
+    if (process.env.MINIMAP_E2E_BACKGROUND === '1') {
+      console.log('E2E im Hintergrund ohne Fokus (MINIMAP_E2E_DISPLAY=host für Vordergrund).')
+    }
+  }
+}
 
 /**
  * Mindestzahl bestandener Fälle je Stufe: Ein Lauf, der kaum etwas findet (falscher Filter, Specs
  * verschoben), gilt nicht als Erfolg. Bewusst unter dem Ist, damit einzelne Fälle dazukommen oder
- * wegfallen dürfen: Fake 90 % der Journeys und Eigenschaften, abgerundet (technik/233: 145 Fälle, davon
- * 130), als Puffer für ungleiche Teile; übersprungen wird unter keinem System ein Fall (Plattformverhalten
+ * wegfallen dürfen: Fake 90 % der Journeys und Eigenschaften, abgerundet (app-rahmen/77: 146 Fälle, davon
+ * 131), als Puffer für ungleiche Teile; übersprungen wird unter keinem System ein Fall (Plattformverhalten
  * prüfen Unit-, Komponenten- und PTY-Tests). Real ~80 % von 31 Fällen, davon drei nur unter Windows.
  */
-const minimumPassed = { fake: 130, real: 25, sprache: 1, englisch: 1 }
+const minimumPassed = { fake: 131, real: 25, sprache: 1, englisch: 1 }
 /**
  * Mit MINIMAP_E2E_GREP oder einer Auswahl von Dateien läuft absichtlich nur ein Teil; dann genügt ein bestandener
  * Fall. Ein Teil von `--shard` trägt seinen Anteil an der Mindestzahl. Teile nach Zeit sind nach Fällen ungleich

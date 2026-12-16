@@ -402,10 +402,17 @@ export const host = {
     countFocus: (window) =>
       onWindow(window, (target) => {
         const focus = target.focus.bind(target)
+        const showInactive = target.showInactive.bind(target)
         globalThis.minimapFocusCalls = 0
         target.focus = () => {
           globalThis.minimapFocusCalls += 1
           focus()
+        }
+        if (process.env.MINIMAP_E2E_BACKGROUND === '1') {
+          target.showInactive = () => {
+            globalThis.minimapFocusCalls += 1
+            showInactive()
+          }
         }
       }),
     focusCalls: () => main(() => globalThis.minimapFocusCalls),
@@ -415,7 +422,7 @@ export const host = {
       onWindow(
         window,
         (target, [keyCode, modifiers]) => {
-          target.focus()
+          if (process.env.MINIMAP_E2E_BACKGROUND !== '1') target.focus()
           target.webContents.sendInputEvent({ type: 'keyDown', keyCode, modifiers })
           target.webContents.sendInputEvent({ type: 'keyUp', keyCode, modifiers })
         },

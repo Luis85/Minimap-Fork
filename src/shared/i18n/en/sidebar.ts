@@ -53,6 +53,14 @@ export const sidebar: SidebarMessages = {
     settings: 'Settings',
     expand: 'Expand bar',
     collapse: 'Collapse bar',
+    menu: {
+      label: 'Customize bar',
+      hide: 'Hide',
+      up: 'Move up',
+      down: 'Move down',
+      show: (name) => `Show ${name}`,
+      reset: 'Reset'
+    },
     features: (count) => (count === 1 ? '1 feature' : `${count} features`)
   },
   sessions: 'Sessions',
@@ -68,11 +76,13 @@ export const sidebar: SidebarMessages = {
     more: (count) => `+${count}`,
     moreLabel: (count) => (count === 1 ? '1 more session' : `${count} more sessions`),
     actions: (name) => `Actions for ${name}`,
-    cleanUp: 'Clean up',
     held: {
       sessions: (count) => (count === 1 ? '1 session running' : `${count} sessions running`),
       terminals: (count) => (count === 1 ? '1 terminal open' : `${count} terminals open`)
     },
+    tools: 'Tools',
+    trail: 'Way back',
+    stepChanged: (name, step) => `${name}: ${step ?? 'no step'}`,
     menu: {
       openFolder: { darwin: 'Open in Finder', win32: 'Open in Explorer', linux: 'Open in file manager' },
       openTerminal: 'Open in terminal',

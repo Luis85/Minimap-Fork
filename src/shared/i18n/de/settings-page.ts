@@ -4,6 +4,8 @@ import { providerSettings } from './provider-settings'
 export const settingsPage = {
   /** Die Gruppen der Seite und der Gliederung; „Anbieter“ ist der Titel des früheren Dialogs (app-rahmen/76). */
   groups: { general: 'Allgemein', documents: 'Dokumente', providers: providerSettings.title, folder: 'Dieser Ordner' },
+  /** Welche Bereiche das Ribbon zeigt (app-rahmen/77). */
+  ribbonAreas: 'Bereiche in der Leiste',
   images: 'Freigaben externer Bilder',
   decisions: { allow: 'Erlaubt', block: 'Blockiert' },
   remove: 'Entfernen',
