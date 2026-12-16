@@ -123,10 +123,10 @@ export function useSidebarActions() {
       if (shown && group) settingsPage.jumpTo(group)
     },
     /** Die Seite „Systemmonitor“ aus dem Menü „Diagnose“ (systemmonitor/01); die Anordnung bleibt dahinter behalten. */
-    async systemMonitor(): Promise<void> {
+    systemMonitor(): void {
       drawer.close()
       drag.closePicker()
-      await mainView.navigate([{ type: 'park' }, { type: 'page', kind: 'monitor' }])
+      void mainView.navigate([{ type: 'park' }, { type: 'page', kind: 'monitor' }])
     },
     /**
      * Ein Bereich ohne Übersicht (Dateien, Worktrees) aus dem Ribbon verlässt die Seite
