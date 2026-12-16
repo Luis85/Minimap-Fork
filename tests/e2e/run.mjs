@@ -164,6 +164,18 @@ if (process.platform === 'linux') {
     process.exit(1)
   }
 }
+// Unter macOS gibt es kein xvfb-run: Ohne `MINIMAP_E2E_DISPLAY=host` (und nicht in der CI)
+// starten die E2E-Fenster im Hintergrund, damit sie beim Arbeiten nicht den Fokus nehmen.
+if (process.platform === 'darwin' && !process.env.CI) {
+  if (process.env.MINIMAP_E2E_DISPLAY === 'host') {
+    console.log('E2E im Vordergrund (MINIMAP_E2E_DISPLAY=host).')
+  } else {
+    process.env.MINIMAP_E2E_BACKGROUND ??= '1'
+    if (process.env.MINIMAP_E2E_BACKGROUND === '1') {
+      console.log('E2E im Hintergrund ohne Fokus (MINIMAP_E2E_DISPLAY=host für Vordergrund).')
+    }
+  }
+}
 
 /**
  * Mindestzahl bestandener Fälle je Stufe: Ein Lauf, der kaum etwas findet (falscher Filter, Specs

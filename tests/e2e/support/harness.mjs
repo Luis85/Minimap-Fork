@@ -56,8 +56,9 @@ async function launch() {
     env: definedEnvironment(),
     timeout: 30_000
   })
+  const background = process.env.MINIMAP_E2E_BACKGROUND === '1'
   forwardLogs(app)
-  if (process.env.MINIMAP_E2E_FOCUS_EMULATION === '1') {
+  if (process.env.MINIMAP_E2E_FOCUS_EMULATION === '1' || background) {
     app.windows().forEach(emulateFocus)
     app.on('window', emulateFocus)
   }
@@ -66,7 +67,7 @@ async function launch() {
   // Ein neuer Windows-Renderer brauchte unter Last bis zu 60 s (codebase-quality/60).
   const first = await app.firstWindow({ timeout: process.platform === 'win32' ? 60_000 : 30_000 })
   session.current = first
-  await first.bringToFront()
+  if (!background) await first.bringToFront()
   return app
 }
 
@@ -191,7 +192,7 @@ export function windows() {
 export async function switchTo(target) {
   if (target.isClosed()) throw new Error('Das Fenster ist geschlossen.')
   session.current = target
-  await target.bringToFront()
+  if (process.env.MINIMAP_E2E_BACKGROUND !== '1') await target.bringToFront()
   return target
 }
 
