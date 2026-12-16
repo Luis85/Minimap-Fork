@@ -4,7 +4,10 @@ import { describe, expect, it } from 'vitest'
 import {
   e2ePlugin,
   isFixme,
+  isProcessPlatform,
+  keyName,
   methodSelectorArgument,
+  revealsPlatform,
   selectorArgument,
   ticketPattern
 } from '../../../scripts/lib/eslint-e2e.mjs'
@@ -152,5 +155,50 @@ describe('die Regeln im Linter', () => {
     expect(ruleIds("test.fixme('Fall', () => {})")).toEqual(['e2e/fixme-with-ticket'])
     expect(ruleIds("// technik/205\ntest.describe.fixme('Gruppe', () => {})")).toEqual([])
     expect(ruleIds("/* technik/205 */\n\n// wackelt\ntest.fixme('Fall', () => {})")).toEqual(['e2e/fixme-with-ticket'])
+  })
+})
+
+describe('Hilfen der Regel „noPlatformChecks“ (technik/233)', () => {
+  const id = (name: string) => ({ type: 'Identifier', name })
+  const text = (value: unknown) => ({ type: 'Literal', value })
+
+  it('liest den Namen eines Schlüssels als Name oder Text', () => {
+    expect(keyName(id('platform'))).toBe('platform')
+    expect(keyName(text('platform'))).toBe('platform')
+    expect(keyName(text(1))).toBeUndefined()
+  })
+
+  it('erkennt process.platform und process["platform"], nichts anderes', () => {
+    expect(isProcessPlatform({ object: id('process'), property: id('platform') })).toBe(true)
+    expect(isProcessPlatform({ object: id('process'), property: text('platform') })).toBe(true)
+    expect(isProcessPlatform({ object: id('process'), property: id('cwd') })).toBe(false)
+    expect(isProcessPlatform({ object: id('os'), property: id('platform') })).toBe(false)
+    expect(isProcessPlatform({ object: { type: 'ThisExpression' }, property: id('platform') })).toBe(false)
+  })
+
+  it('meldet aus node:os platform und den ganzen Modul, nicht tmpdir', () => {
+    expect(revealsPlatform({ type: 'ImportSpecifier', imported: id('platform') })).toBe(true)
+    expect(revealsPlatform({ type: 'ImportSpecifier', imported: text('platform') })).toBe(true)
+    expect(revealsPlatform({ type: 'ImportNamespaceSpecifier' })).toBe(true)
+    expect(revealsPlatform({ type: 'ImportDefaultSpecifier' })).toBe(true)
+    expect(revealsPlatform({ type: 'ImportSpecifier', imported: id('tmpdir') })).toBe(false)
+  })
+
+  it('meldet im Linter isMac, process.platform und platform aus node:os', () => {
+    const config = {
+      languageOptions: { ecmaVersion: 'latest' as const, sourceType: 'module' as const },
+      plugins: { e2e: e2ePlugin },
+      rules: { 'e2e/no-platform-checks': 'error' as const }
+    }
+    // Je Regel einmal: `import { isMac }` trifft Name und Import.
+    const ids = (code: string) => [
+      ...new Set(new Linter({ configType: 'flat' }).verify(code, config).map((message) => message.ruleId ?? ''))
+    ]
+    expect(ids("import { isMac } from './shared.mjs'")).toEqual(['e2e/no-platform-checks'])
+    expect(ids('export const a = process.platform')).toEqual(['e2e/no-platform-checks'])
+    expect(ids("import { platform, tmpdir } from 'node:os'\nexport const b = tmpdir()")).toEqual([
+      'e2e/no-platform-checks'
+    ])
+    expect(ids("import { tmpdir } from 'fs'\nexport const c = process.cwd() + tmpdir")).toEqual([])
   })
 })

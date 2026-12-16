@@ -14,7 +14,7 @@ stage: build
 
 - [x] Ein Workflow mit `schedule` und `workflow_dispatch` wiederholt Fake-Stufe und `test:web` n-mal je System und berichtet die Flake-Liste.
 - [x] Die Auswertung ist ein Skript unter `scripts/` mit Unit-Tests.
-- [ ] `docs/e2e-teststrategie.md` und `.claude/skills/testing/SKILL.md` nennen Flake-Liste und Quarantäne.
+- [x] `docs/e2e-teststrategie.md` und `.claude/skills/testing/SKILL.md` nennen Flake-Liste und Quarantäne.
 - [x] Das Ursachen-Ticket für `15-tastatur` liegt unter `.scratch/technik/issues/`.
 
 ## Comments
@@ -26,3 +26,7 @@ stage: build
 - Ursachen-Ticket: technik/231.
 - Offen, Kriterium 3: `docs/e2e-teststrategie.md` und `.claude/skills/testing/SKILL.md` gibt es auf `main` noch nicht (sie kommen mit dem E2E-Branch, technik/205 ff.). Flake-Liste und Quarantäne stehen darum vorerst in `docs/electron-testing.md` („Flakes und Quarantäne“). Nach dem Zusammenführen gehören je ein kurzer Absatz in beide Dateien; die Regel `e2e/fixme-with-ticket` kommt ebenfalls erst mit technik/205.
 - 2026-12-15 (Nutzer): Schwelle der Quarantäne: zwei Fehler in zehn Läufen (wie `docs/e2e-teststrategie.md`), nicht schon ein Fehler in der Liste. In `docs/electron-testing.md` übernommen.
+
+### Kriterium 3 (16.12.2026, technik/233)
+
+- `docs/e2e-teststrategie.md` („Laufzeit und Stabilität“) nennt den Flake-Lauf mit seiner Liste und die Quarantäne: zwei Fehler in zehn Durchgängen eines Systems → Ursachen-Ticket und `test.fixme` mit Ticketnummer (Regel `e2e/fixme-with-ticket`), `retries` 0; Verweis auf `docs/electron-testing.md` („Flakes und Quarantäne“). `.claude/skills/testing/SKILL.md` (Schritt 5) sagt dasselbe knapp. Mitgenommen im Branch `feature/plattformfaelle-3`.

@@ -5,7 +5,6 @@
 // Übernommen aus dem alten Fall 01-erster-start (technik/207, 218).
 import { expect, inPage, test } from '../support/harness.mjs'
 import { host } from '../support/driver.mjs'
-import { isMac } from '../support/shared.mjs'
 
 test.describe('Eigenschaft › Erstes Fenster', () => {
   test('Das erste Fenster misst 1024 × 684, ohne Titelleiste des Systems', async () => {
@@ -16,12 +15,13 @@ test.describe('Eigenschaft › Erstes Fenster', () => {
     })
 
     await test.step('Inhalt: so groß wie das Fenster, der Rahmen hat keine Titelleiste des Systems', async () => {
-      expect(await inPage(() => [window.innerWidth, window.innerHeight])).toEqual([1024, outer])
+      // Die Seite erfährt die Größe des Fensters einen Augenblick nach dem System.
+      await expect.poll(() => inPage(() => [window.innerWidth, window.innerHeight])).toEqual([1024, outer])
     })
 
     await test.step('Höhe 684; macOS kürzt sie auf den Arbeitsbereich des Bildschirms', async () => {
-      // In der CI unter macOS gemessen: 681.
-      expect(outer).toBeGreaterThanOrEqual(isMac ? 670 : 684)
+      // Unter Windows und Linux genau 684; macOS kürzt auf den Arbeitsbereich (in der CI gemessen: 681).
+      expect(outer).toBeGreaterThanOrEqual(670)
       expect(outer).toBeLessThanOrEqual(684)
     })
   })

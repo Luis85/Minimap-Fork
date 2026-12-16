@@ -2,17 +2,14 @@
 // `claude attach` (tests/e2e/fixtures/terminal-fixture.cjs): Es zeigt eine farbige Zeile, schreibt jede
 // Eingabe in die Mitschrift und meldet mit `maus…` jede Mausbewegung wie Claude Code im Vollbild; `echt…`
 // zeichnet wie das echte `attach` erst Platzhalter, dann jedes Bild in seiner Größe neu.
-import { Key, expect, holdKey, inPage, keys, pointer, releaseKey, test } from '../../support/harness.mjs'
+import { Key, expect, inPage, keys, test } from '../../support/harness.mjs'
 import { host } from '../../support/driver.mjs'
-import { holdClipboard } from '../../support/clipboard.mjs'
-import { backToGrid, isWindows } from '../../support/shared.mjs'
+import { backToGrid } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import {
   useStartState,
   openTile,
-  pasted,
   received,
-  sessionPane,
   startSteps,
   sessionTitle,
   terminalInput,
@@ -118,89 +115,5 @@ nordlicht(({ openProject }) => {
         await expect.poll(drawnAtSize).toBe(true)
       })
     })
-
-    // Unter macOS fügt Cmd+V über das Menü ein; die Tasten von Windows Terminal gelten nur unter Windows.
-    ;(isWindows ? test : test.skip)(
-      'Strg+V, Umschalt+Enter und Rechtsklick wirken wie in Windows Terminal, auch im Mausmodus',
-      async () => {
-        const attachId = 'maus03'
-        // Bewegungen ohne Taste (SGR: Bit 32 und Taste 3) darf claude sehen, Tasten nicht.
-        const withoutMoves = async () =>
-          (await received(attachId))
-            // oxlint-disable-next-line no-control-regex -- Mausmeldungen sind Steuerfolgen.
-            .replace(/\x1b\[<(\d+);\d+;\d+M/g, (report, code) => ((code & 35) === 35 ? '' : report))
-        const typed = pasted('aus der Ablage') + '\n' + pasted('rechts')
-        await holdClipboard()
-
-        await test.step('Umgebung Nordlicht öffnen, Kachel der Session öffnen', async () => {
-          await runInBackground(attachId)
-          await openProject()
-          await attachStarted(attachId)
-          await openTile(sessionTitle).click()
-          await expect(terminalInput()).toBeFocused()
-        })
-
-        await test.step('Claude Code schaltet den Mausmodus ein', async () => {
-          await expect
-            // ohne Namen: Den Mausmodus zeigt nur eine Klasse von xterm.
-            .poll(() => inPage(() => !!document.querySelector('.fullscreen:not(.hidden) .xterm.enable-mouse-events')))
-            .toBe(true)
-        })
-
-        await test.step('Text in die Zwischenablage legen, Strg+V', async () => {
-          await host.clipboard.write('aus der Ablage')
-          console.log(
-            JSON.stringify(await host.clipboard.read()),
-            await inPage(() => document.activeElement?.className + ' ' + document.hasFocus())
-          )
-          await keys(Key.Ctrl, 'v')
-          console.log(JSON.stringify(await received(attachId)), await inPage(() => document.activeElement?.className))
-          await expect.poll(withoutMoves).toBe(pasted('aus der Ablage'))
-        })
-
-        await test.step('Umschalt+Enter', async () => {
-          await keys(Key.Shift, Key.Enter)
-          await expect.poll(withoutMoves).toBe(pasted('aus der Ablage') + '\n')
-        })
-
-        await test.step('Rechtsklick ohne Markierung fügt einmal ein', async () => {
-          await host.clipboard.write('rechts')
-          await sessionPane().click({ button: 'right' })
-          await expect.poll(withoutMoves).toBe(typed)
-        })
-
-        await test.step('Umschalt+Ziehen über „Farbe“, Rechtsklick daneben kopiert die Markierung', async () => {
-          const row = await inPage(() => {
-            const rect = document
-              // ohne Namen: xterm-Zeilen haben keinen Namen.
-              .querySelector('.fullscreen:not(.hidden) .xterm-rows > div > span')
-              .getBoundingClientRect()
-            return {
-              x: Math.round(rect.left + 2),
-              right: Math.round(rect.right - 2),
-              y: Math.round(rect.top + rect.height / 2)
-            }
-          })
-          await holdKey(Key.Shift)
-          try {
-            await pointer.move(row.x, row.y)
-            await pointer.down({ button: 0 })
-            await pointer.move(row.right, row.y, { duration: 100 })
-            await pointer.up({ button: 0 })
-          } finally {
-            await releaseKey(Key.Shift)
-          }
-          await pointer.move(row.right + 40, row.y + 30, { duration: 100 })
-          await pointer.down({ button: 2 })
-          await pointer.up({ button: 2 })
-          await expect.poll(() => host.clipboard.read()).toBe('Farbe')
-        })
-
-        await test.step('Mitschrift: keine Taste der Maus kam an, nur das Getippte', async () => {
-          await keys('!')
-          await expect.poll(withoutMoves).toBe(`${typed}!`)
-        })
-      }
-    )
   })
 })

@@ -4,11 +4,11 @@
 import { byRole, expect, page, restartApp, test } from '../../support/harness.mjs'
 import { host } from '../../support/driver.mjs'
 import { holdClipboard } from '../../support/clipboard.mjs'
-import { assetShot, isWindows } from '../../support/shared.mjs'
+import { assetShot } from '../../support/shared.mjs'
+import { installCommand as command } from '../../support/system.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { useMissingClaude } from './ausgangslage.mjs'
 
-const command = isWindows ? 'irm https://claude.ai/install.ps1 | iex' : 'curl -fsSL https://claude.ai/install.sh | bash'
 const warning = () => byRole('button', 'Claude Code nicht verfügbar')
 const troubleshoot = () => byRole('dialog', 'Claude Code ist nicht bereit')
 

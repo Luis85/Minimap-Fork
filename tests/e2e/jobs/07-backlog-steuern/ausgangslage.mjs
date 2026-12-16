@@ -7,6 +7,7 @@ import { projectName } from '../../fixtures/fixtures.mjs'
 import { byRole, e2eRoot, expect, find, inPage, keys, test, waitUntil } from '../../support/harness.mjs'
 import { host } from '../../support/driver.mjs'
 import { project, sidebarTab } from '../../support/shared.mjs'
+import { folderKey, gitPath } from '../../support/folders.mjs'
 import { restoreAgents, setSettings } from '../../support/start-state.mjs'
 
 export { agentsFile } from '../../support/start-state.mjs'
@@ -153,7 +154,6 @@ export const autopilotWorktree = join(worktreesDir, 'alpha-02')
 /** Die Session, die das Ersatzteil von `claude --bg` für den Autopilot startet. */
 export const autopilotSession = '00000000-0000-4000-8000-000000000030'
 /** Wie Git Ordner nennt: unter Windows mit `/`. */
-const gitPath = (path) => path.replaceAll('\\', '/')
 const head = 'd'.repeat(40)
 
 /** Ein Repo auf `main` ohne Worktrees; #02 ist nicht committet, darum kopiert Minimap es in den neuen Worktree. */
@@ -185,16 +185,13 @@ const autopilotFiles = async () => {
   const userData = await host.paths.userData()
   return { config: join(userData, 'autopilot.json'), runs: join(userData, 'autopilot-runs.json') }
 }
-/** Der Schlüssel des Ordners in den App-Daten (`folderKey`): unter Windows mit `/` und klein. */
-const folderKey = async () => {
-  const path = await realpath(project)
-  return process.platform === 'win32' ? gitPath(path).toLowerCase() : path
-}
+/** Der Schlüssel des Ordners Nordlicht in den App-Daten (`folderKey`). */
+const projectKey = async () => folderKey(await realpath(project))
 
 /** Der gespeicherte Schalter des Autopilots für Nordlicht. */
 export async function autopilotSavedOn() {
   const text = await readFile((await autopilotFiles()).config, 'utf8').catch(() => '{}')
-  return JSON.parse(text)[await folderKey()]?.config?.on
+  return JSON.parse(text)[await projectKey()]?.config?.on
 }
 
 /** Schaltet den Autopilot für Nordlicht ein, wie ein früherer „Einschalten“; vor `openProject()` aufrufen. */
@@ -206,13 +203,13 @@ export async function autopilotOn() {
     concurrency: 1,
     templates: { 'auto-ticket': 'autopilot-ersatz' }
   }
-  await writeFile((await autopilotFiles()).config, JSON.stringify({ [await folderKey()]: { config } }))
+  await writeFile((await autopilotFiles()).config, JSON.stringify({ [await projectKey()]: { config } }))
 }
 
 /** Die Läufe des Autopilots für Nordlicht, wie der Verlauf sie hält. */
 export async function autopilotRuns() {
   const text = await readFile((await autopilotFiles()).runs, 'utf8').catch(() => '{}')
-  return JSON.parse(text)[await folderKey()] ?? []
+  return JSON.parse(text)[await projectKey()] ?? []
 }
 
 /**
