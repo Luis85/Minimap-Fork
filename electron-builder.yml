@@ -1,4 +1,4 @@
-appId: local.minimap
+appId: io.github.michaelkayos.minimap
 productName: Minimap
 directories:
   output: dist
@@ -96,6 +96,12 @@ win:
 # (`allowElevation` gilt nur für den assistentengeführten Installer, darum fehlt es.)
 # Die Ziele gibt das CI-Skript auf der Kommandozeile vor (`--win nsis`).
 nsis:
+  # Feste GUID (release-workflow/03, Entscheidung 25), einmal zufällig erzeugt. Sie ist der Name des Eintrags in
+  # HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall (ohne geschweifte Klammern) und erkennt beim
+  # Installieren eine vorhandene Installation. Ohne sie leitet electron-builder die GUID aus appId ab.
+  # Nie ändern: Ein neuer Installer fände die alte Installation nicht mehr, und in „Apps & Features“ stünde
+  # Minimap zweimal. Die Windows-Prüfung in pakete.yml liest sie hier (scripts/lib/ci-verify-win.mjs).
+  guid: 5e167e24-beed-4df1-9fdd-b21e08121f7b
   oneClick: true
   perMachine: false
   createDesktopShortcut: false

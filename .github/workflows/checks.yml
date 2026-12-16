@@ -15,6 +15,8 @@ name: Prüfungen
 # Node kommt aus .nvmrc (24). Push nur auf main: Sonst lief jeder Push auf einen Branch mit Pull Request doppelt.
 # Entwürfe: nur die Linux-Prüfungen ohne E2E. `ready_for_review` löst den Workflow neu aus.
 # Der nächtliche Lauf füllt auch die Caches von macOS und Windows auf main, die Pull Requests mitlesen.
+# pakete.yml ruft den Workflow vor einem Beta-Release am selben Commit auf (`workflow_call`, release-workflow/06). Dort
+# ist `github.event_name` das Ereignis des Aufrufers (`workflow_dispatch`): Alle Jobs laufen, auch macOS und Windows.
 on:
   push:
     branches: [main]
@@ -24,14 +26,16 @@ on:
     # 00:41 UTC: vor der nächtlichen E2E (01:23) und dem Flake-Lauf (02:17), nicht zur vollen Stunde.
     - cron: '41 0 * * *'
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
 
 # Ein neuer Push auf einen Pull Request macht den Lauf für den alten Stand überflüssig. Auf main hat jeder Commit seine
 # eigene Gruppe: Ein Merge kurz nach dem anderen bricht den Lauf davor nicht ab und verdrängt ihn nicht aus der Warteschlange.
+# Aufgerufen aus pakete.yml ist `github.workflow` dessen Name: eine eigene Gruppe.
 concurrency:
-  group: checks-${{ github.event_name }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  group: checks-${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -40,36 +44,32 @@ jobs:
     uses: ./.github/workflows/schnellpruefung.yml
 
   # Welche Prüfungen der Pull Request braucht, aus seinen Dateien gegenüber der Basis (alle Pushes zusammen). Außerhalb
-  # von Pull Requests gilt alles. Kein npm ci: Das Skript braucht nur Node.
+  # von Pull Requests gilt alles. Kein npm ci: Das Skript braucht nur Node. Ohne zusätzliches Recht (`pull-requests`):
+  # pakete.yml ruft den Workflow nur mit `contents: read` auf. Darum aus Git statt aus der API, ohne Dateiinhalte.
   umfang:
     name: Umfang
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    permissions:
-      contents: read
-      pull-requests: read
     outputs:
       code: ${{ steps.umfang.outputs.code }}
       abhaengigkeiten: ${{ steps.umfang.outputs.abhaengigkeiten }}
     steps:
       - uses: actions/checkout@v7
+        if: github.event_name == 'pull_request'
         with:
           persist-credentials: false
-          sparse-checkout: |
-            scripts/lib/ci-umfang.mjs
-            scripts/quality/ci-umfang.mjs
-          sparse-checkout-cone-mode: false
+          fetch-depth: 0
+          filter: blob:none
       - id: umfang
         shell: bash
         env:
-          GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number }}
+          BASIS: ${{ github.event.pull_request.base.sha }}
+          STAND: ${{ github.event.pull_request.head.sha }}
         run: |
-          if [ -z "$PR" ]; then
+          if [ -z "$STAND" ]; then
             printf 'code=true\nabhaengigkeiten=true\n' >> "$GITHUB_OUTPUT"
           else
-            gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --paginate --jq '.[].filename' \
-              | node scripts/quality/ci-umfang.mjs | tee -a "$GITHUB_OUTPUT"
+            git diff --name-only "$BASIS...$STAND" | node scripts/quality/ci-umfang.mjs | tee -a "$GITHUB_OUTPUT"
           fi
 
   # ESLint allein: Mit den TypeScript-Projekten braucht es gut 5 Minuten, so lange wie die Unit-Tests daneben. Kein

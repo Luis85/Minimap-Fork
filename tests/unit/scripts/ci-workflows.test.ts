@@ -125,6 +125,23 @@ describe('macOS und Windows sparsam (technik/232, technik/237)', () => {
     expect(runList(e2e, 'browser')).toEqual(['npm run test:web'])
   })
 
+  it('wählt alle Systeme und Screenshots, wenn pakete.yml den Workflow vor einer Beta aufruft', () => {
+    const on = v.parse(
+      v.object({
+        on: v.object({
+          workflow_call: v.object({
+            inputs: v.object({
+              systeme: v.object({ default: v.string() }),
+              screenshots: v.object({ default: v.boolean() })
+            })
+          })
+        })
+      }),
+      raw('electron-e2e.yml')
+    )
+    expect(on.on.workflow_call.inputs).toMatchObject({ systeme: { default: 'alle' }, screenshots: { default: true } })
+  })
+
   it('startet von Hand nur Linux, wenn niemand alle Systeme wählt', () => {
     const on = v.parse(
       v.object({
@@ -139,8 +156,10 @@ describe('macOS und Windows sparsam (technik/232, technik/237)', () => {
     expect(on.on.workflow_dispatch.inputs.systeme).toMatchObject({ default: 'linux', options: ['linux', 'alle'] })
   })
 
-  it('erzeugt README-Screenshots nur im nächtlichen Lauf unter macOS', () => {
-    expect(e2e['macos']?.with?.['screenshots']).toBe("${{ github.event_name == 'schedule' }}")
+  it('erzeugt README-Screenshots nur unter macOS, nachts und vor einer Beta (release-workflow/06)', () => {
+    expect(e2e['macos']?.with?.['screenshots']).toBe(
+      "${{ github.event_name == 'schedule' || inputs.screenshots == true }}"
+    )
     for (const system of ['linux', 'windows']) expect(e2e[system]?.with?.['screenshots'], system).toBeUndefined()
   })
 
@@ -212,7 +231,8 @@ describe('Doku-PRs und das Tor „CI grün“ (technik/237)', () => {
       expect(condition(checks, job), job).toMatch(/needs\.umfang\.outputs\.code == 'true'/)
     }
     expect(runList(checks, 'umfang').join('\n')).toContain('node scripts/quality/ci-umfang.mjs')
-    expect(checks['umfang']?.permissions).toEqual({ contents: 'read', 'pull-requests': 'read' })
+    // Ohne zusätzliches Recht: pakete.yml ruft checks.yml nur mit `contents: read` auf.
+    expect(checks['umfang']?.permissions).toBeUndefined()
   })
 
   it('fasst die Linux-Jobs zusammen, ohne macOS und Windows, und wird bei failure oder cancelled rot', () => {

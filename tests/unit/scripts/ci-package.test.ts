@@ -1,4 +1,4 @@
-// Der Paketbau im Workflow (release-workflow/02): Version, Aufruf, Name und Fund des Pakets, ohne Bau.
+// Der Paketbau im Workflow (release-workflow/02, 06): Version, Aufruf, Name und Fund des Pakets, ohne Bau.
 import { describe, expect, it } from 'vitest'
 import {
   builderArgs,
@@ -6,7 +6,8 @@ import {
   ciOutputs,
   ciVersion,
   packageFileName,
-  parseCiArgs
+  parseCiArgs,
+  runKind
 } from '../../../scripts/lib/ci-package.mjs'
 
 describe('ciVersion', () => {
@@ -29,13 +30,64 @@ describe('ciVersion', () => {
   })
 })
 
-describe('ciOutputs', () => {
-  it('gibt Version und kurzen SHA für $GITHUB_OUTPUT aus', () => {
-    expect(ciOutputs('0.1.0', '12', 'abc1234def5678')).toEqual({ text: 'version=0.1.0-ci.12\nsha=abc1234\n' })
+describe('ciVersion für eine Beta (release-workflow/06)', () => {
+  it('hängt -beta.<Lauf> an die Version aus package.json', () => {
+    expect(ciVersion('0.1.0', '7', 'beta')).toEqual({ version: '0.1.0-beta.7' })
+    expect(ciVersion('0.1.0', '7', 'ci')).toEqual({ version: '0.1.0-ci.7' })
   })
 
-  it('reicht die Meldung einer falschen Laufnummer durch und weist einen falschen Commit zurück', () => {
+  it('weist eine Version aus package.json mit Vorabteil und eine unbekannte Art zurück', () => {
+    expect(ciVersion('0.3.0-beta.1', '7', 'beta')).toEqual({ problem: expect.stringContaining('Vorabteil') })
+    expect(ciVersion('0.1.0', '7', 'rc')).toEqual({ problem: expect.stringContaining('Art') })
+  })
+})
+
+describe('runKind', () => {
+  it('kennt Test-Build und Beta-Release; ohne Eingabe ist es ein Test-Build', () => {
+    expect(runKind('Test-Build')).toEqual({ kind: 'ci' })
+    expect(runKind('Beta-Release')).toEqual({ kind: 'beta' })
+    expect(runKind('')).toEqual({ kind: 'ci' })
+    expect(runKind(undefined)).toEqual({ kind: 'ci' })
+  })
+
+  it('weist eine andere Art zurück, auch einen Namen aus dem Prototyp', () => {
+    for (const art of ['Release', 'beta-release', 'toString'])
+      expect(runKind(art)).toEqual({ problem: expect.stringContaining(art) })
+  })
+})
+
+describe('ciOutputs', () => {
+  it('gibt für einen Test-Build Art, Version, Basis, Lauf, kurzen SHA und Titel für $GITHUB_OUTPUT aus', () => {
+    expect(ciOutputs('0.1.0', '12', 'abc1234def5678')).toEqual({
+      text: [
+        'kind=ci',
+        'version=0.1.0-ci.12',
+        'base=0.1.0',
+        'run=12',
+        'sha=abc1234',
+        'title=Minimap 0.1.0 Test-Build 12 (abc1234)',
+        ''
+      ].join('\n')
+    })
+  })
+
+  it('gibt für eine Beta Version und Titel nach Entscheidung 21 aus', () => {
+    expect(ciOutputs('0.1.0', '007', '9da0949f00ba4', 'Beta-Release')).toEqual({
+      text: [
+        'kind=beta',
+        'version=0.1.0-beta.7',
+        'base=0.1.0',
+        'run=7',
+        'sha=9da0949',
+        'title=Minimap 0.1.0 Beta 7 (9da0949)',
+        ''
+      ].join('\n')
+    })
+  })
+
+  it('reicht die Meldung einer falschen Laufnummer und Art durch und weist einen falschen Commit zurück', () => {
     expect(ciOutputs('0.1.0', 'x', 'abc1234')).toEqual({ problem: expect.stringContaining('Laufnummer') })
+    expect(ciOutputs('0.1.0', '1', 'abc1234', 'Release')).toEqual({ problem: expect.stringContaining('Art') })
     expect(ciOutputs('0.1.0', '1', undefined)).toEqual({ problem: expect.stringContaining('Commit') })
     expect(ciOutputs('0.1.0', '1', 'main')).toEqual({ problem: expect.stringContaining('Commit') })
   })

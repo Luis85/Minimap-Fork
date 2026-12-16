@@ -9,3 +9,5 @@ export declare function installProblems(found: { startMenu: boolean; desktop: bo
 export type Leftovers = { dirLeft: boolean; entryLeft: boolean; startMenuLeft: boolean }
 export declare function nothingLeft(left: Leftovers): boolean
 export declare function uninstallProblems(found: Leftovers & { userDataKept: boolean }): string[]
+export declare function nsisGuid(builderYaml: string): { guid: string } | { problem: string }
+export declare function uninstallKeyProblems(entry: UninstallEntry | undefined, guid: string): string[]
