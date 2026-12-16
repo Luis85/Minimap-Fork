@@ -75,7 +75,7 @@ export const selectWrappedLine = (selector, prefix) =>
 export const textCenter = (selector, text) =>
   inPage(
     ({ selector, wanted }) => {
-      // Aus Puffer und Zellgröße gerechnet: Zeilen im DOM gibt es nur unter Windows, unter macOS zeichnet WebGL.
+      // Der Terminalpuffer bleibt auch beim Neuzeichnen die Quelle für die Zeilen.
       const element = document.querySelector(selector)
       const terminal = element?.minimapTerminal
       const cell = terminal?._core?._renderService?.dimensions?.css?.cell

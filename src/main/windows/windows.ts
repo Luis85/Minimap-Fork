@@ -37,7 +37,7 @@ export interface WindowParts {
   dialog: Pick<DialogHost, 'message'>
   scopeOf: ScopeOf
   /** Die Rückfrage vor dem Schließen; ihren Zustand baut der Zusammenbau (`createLeave`). */
-  leave: Pick<Leave, 'askToLeave' | 'closed'>
+  leave: Pick<Leave, 'askToLeave' | 'closed' | 'stillAllowed'>
   /** Fragt nach laufenden Shells und Aufträgen (terminal/44). */
   mayCloseShells(page: Page): Promise<ClosePermission | false>
   /** Der Zusteller übersteht das Neuladen einer Seite, solange das Fenster offen bleibt. */
@@ -94,11 +94,12 @@ export function createWindows(
     window.on('closed', () => leave.closed(pageId, confirmed || quitting() ? root : undefined))
 
     async function closeIfAllowed(prior: ClosePermission | undefined) {
-      if (!(await leave.askToLeave(window.page, dialog, scopeOf)) || window.isDestroyed()) return
+      const transition = Symbol()
+      if (!(await leave.askToLeave(window.page, dialog, scopeOf, transition)) || window.isDestroyed()) return
       const permission = prior ?? (await mayCloseShells(window.page))
-      if (!permission || window.isDestroyed()) return
+      if (!permission || window.isDestroyed() || !leave.stillAllowed(window.page, transition)) return
       if (permission !== true && (await permission.stop()) === false) return
-      if (window.isDestroyed()) return
+      if (window.isDestroyed() || !leave.stillAllowed(window.page, transition)) return
       confirmed = true
       window.close()
     }

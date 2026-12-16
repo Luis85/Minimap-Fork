@@ -162,11 +162,13 @@ export function composeProviders(
   registerAdditional(providers, configuredProviders)
   const ownership = createSessionOwnership()
   const session = composeSessionParts(agentProvider, providers, sessionPreferences, appData, ownership)
+  void parts.platform.gitSupport?.check()
   const policy = createProviderPolicy(
     appData,
     pathPlatformFor(parts.platform.id),
     agentProvider.id,
-    preferences.enabled
+    preferences.enabled,
+    parts.platform.gitSupport?.ready
   )
   return {
     preferences,

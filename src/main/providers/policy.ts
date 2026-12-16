@@ -33,11 +33,13 @@ export function createProviderPolicy(
   data: Pick<AppData, 'readChecked'>,
   platform: PathPlatform,
   backgroundId: string,
-  enabled?: (use: ProviderUse) => boolean
+  enabled?: (use: ProviderUse) => boolean,
+  developmentReady: () => boolean = () => true
 ) {
   const rules = (root: string, cwd = root) => localRules(data, platform, root, cwd)
-  const allows = (root: string, use: ProviderUse, cwd = root) =>
+  const permitted = (root: string, use: ProviderUse, cwd = root) =>
     (!enabled || enabled(use)) && rules(root, cwd).every((rule) => permitsProvider(rule, use))
+  const allows = (root: string, use: ProviderUse, cwd = root) => developmentReady() && permitted(root, use, cwd)
   const terminal = (root: string, cwd = root, model?: string, instanceId = backgroundId) =>
     allows(root, { instanceId, kind: 'terminal', model }, cwd)
   const automation = (root: string, cwd = root, model?: string, instanceId = backgroundId) =>
@@ -75,12 +77,13 @@ export function createProviderPolicy(
         const policies = data.readChecked(APP_FILES.providerPolicy)
         if (!policies.ok || Object.keys(policies.value ?? {}).length) return false
       }
-      return terminal(root, cwd, model, instanceId)
+      // Laufende Arbeit darf auch bei defektem Git wieder angebunden werden.
+      return permitted(root, { instanceId: instanceId ?? backgroundId, kind: 'terminal', model }, cwd)
     },
     automation,
     turns,
     offer,
-    setup: (root: string) => rules(root).every((rule) => rule.trusted && !rule.readOnly)
+    setup: (root: string) => developmentReady() && rules(root).every((rule) => rule.trusted && !rule.readOnly)
   }
 }
 export type ProviderPolicy = ReturnType<typeof createProviderPolicy>

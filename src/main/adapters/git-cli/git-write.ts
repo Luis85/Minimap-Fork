@@ -22,18 +22,14 @@ export function gitWriteOn(platform: Pick<HostPlatform, 'runGit'>): GitWriteComm
   return {
     stage: (repo, paths) => run(repo, writeArgs.stage(paths)),
     unstage: (repo, paths) => run(repo, writeArgs.unstage(paths)),
-    commit: (repo, message) => run(repo, writeArgs.commit(message)),
-    amend: (repo, message) => run(repo, writeArgs.amend(message)),
     switchBranch: (repo, branch) => run(repo, writeArgs.switchBranch(branch)),
     createBranch: (repo, branch) => run(repo, writeArgs.createBranch(branch)),
     trackBranch: (repo, remote, branch) => run(repo, writeArgs.trackBranch(remote, branch)),
     deleteLocalBranch: (repo, branch, force) => run(repo, writeArgs.deleteLocalBranch(branch, force)),
     restoreFiles: (repo, paths) => run(repo, writeArgs.restoreFiles(paths)),
-    cleanFiles: (repo, paths) => run(repo, writeArgs.cleanFiles(paths)),
     stashPush: (repo, message) => run(repo, writeArgs.stashPush(message)),
-    stashApply: (repo, index) => run(repo, writeArgs.stashApply(index)),
-    stashPop: (repo, index) => run(repo, writeArgs.stashPop(index)),
     stashDrop: (repo, index) => run(repo, writeArgs.stashDrop(index)),
+    stashApply: (repo, hash) => run(repo, writeArgs.stashApply(hash)),
     abortOperation: (repo, operation) => run(repo, writeArgs.abortOperation(operation)),
     continueOperation: (repo, operation) => run(repo, writeArgs.continueOperation(operation))
   }

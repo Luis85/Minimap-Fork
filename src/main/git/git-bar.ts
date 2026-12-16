@@ -1,3 +1,6 @@
+import { actionResources } from './action-resources'
+import { stashStamp } from './panel-stash'
+import { qualifyRemote } from './panel-delete'
 /**
  * Was die Git-Leiste liest (git/06, ADR 0022): Änderungen im Arbeitsordner,
  * die Linie des aktuellen Branches mit dem, was ihre Merges hereinholten, die
@@ -20,11 +23,13 @@ import { commitCountOf } from '../../shared/git/worktree-output'
 import { isRelativeInside, type PathPlatform } from '../../shared/path-containment'
 import type { GitBarCli, GitCli, GitRun } from '../ports/git-cli'
 import type { GitFiles } from '../ports/git-files'
+import { displayedPush, firstPublication } from './panel-push'
+import { commitReviewOf } from './commit-review'
 import { pathRulesFor } from './path-rules'
 
 /** Was die Leiste von außen braucht. */
 export interface GitBarSources {
-  cli: GitBarCli & Pick<GitCli, 'status' | 'countCommits'>
+  cli: GitBarCli & Pick<GitCli, 'status' | 'countCommits' | 'pushRemotes' | 'pushConfig' | 'pushTargets' | 'pushUrls'>
   files: GitFiles
   /** Die Pfadregeln, nach denen der Checkout gesucht wird. */
   platform: PathPlatform
@@ -42,24 +47,27 @@ const PARALLEL_MERGES = 4
 /** Der Grund zu einem Lauf, der nichts Lesbares brachte: Git fehlt, oder es sagte etwas anderes. */
 const reasonOf = (run: GitRun): GitBarReason => ('reason' in run && run.reason === 'missing' ? 'missing' : 'git')
 
-/** Der oberste Ordner des Checkouts der Umgebung; nichts außerhalb eines Repos. */
-async function topOf(environment: string, files: GitFiles, platform: PathPlatform): Promise<string | undefined> {
-  return (await locateGit(environment, files, pathRulesFor(platform)).catch(() => undefined))?.folder
-}
-
 /** Startet `read` im obersten Ordner; ohne Repo `no-repo`. */
 async function inCheckout<T>(
   environment: string,
   { files, platform }: Pick<GitBarSources, 'files' | 'platform'>,
-  read: (top: string) => Promise<Answer<T>>
+  read: (top: string, gitDir: string | undefined) => Promise<Answer<T>>
 ): Promise<Answer<T>> {
-  const top = await topOf(environment, files, platform)
-  return top === undefined ? { ok: false, reason: 'no-repo' } : read(top)
+  const location = await locateGit(environment, files, pathRulesFor(platform)).catch(() => undefined)
+  return location ? read(location.folder, location.gitDir) : { ok: false, reason: 'no-repo' }
+}
+
+/** Beim extern gestarteten Merge ist der Upstream nicht unbedingt der zusammengeführte Branch. */
+async function mergeSubject(sources: GitBarSources, gitDir: string | undefined) {
+  if (!gitDir || !sources.files.readTextInside) return
+  if ((await sources.files.kind(pathRulesFor(sources.platform).join(gitDir, 'MERGE_HEAD'))) !== 'file') return
+  const message = await sources.files.readTextInside(gitDir, 'MERGE_MSG', 65536)
+  return message?.split(/\r?\n/, 1)[0]?.trim()
 }
 
 /** Branch, Upstream und die Dateien im Arbeitsordner mit ihren Zeilen. */
 export function readWorkingState(environment: string, sources: GitBarSources): Promise<Answer<WorkingState>> {
-  return inCheckout<WorkingState>(environment, sources, async (top) => {
+  return inCheckout<WorkingState>(environment, sources, async (top, gitDir) => {
     const [status, staged, unstaged] = await Promise.all([
       sources.cli.status(top, 'removal'),
       sources.cli.workingFiles(top, true),
@@ -67,7 +75,19 @@ export function readWorkingState(environment: string, sources: GitBarSources): P
     ])
     if ('reason' in status || status.exitCode !== 0) return { ok: false, reason: reasonOf(status) }
     const state = workingStateOf(status.stdout, staged, unstaged)
-    return state ? { ok: true, ...state } : { ok: false, reason: 'git' }
+    if (!state) return { ok: false, reason: 'git' }
+    const subject = await mergeSubject(sources, gitDir)
+    if (subject) state.mergeSubject = subject
+    const review = await commitReviewOf(top, sources.files, sources.platform, state, status.stdout)
+    if (!review) return { ok: true, ...state }
+    if (state.upstream) {
+      const push = await displayedPush(sources.cli, top, review.branch).catch(() => undefined)
+      if (push) review.push = push
+    } else {
+      const first = await firstPublication(sources.cli, top, review.branch).catch(() => undefined)
+      if (first) Object.assign(review, first)
+    }
+    return { ok: true, ...state, review }
   })
 }
 
@@ -150,8 +170,13 @@ export function readPatch(
 /** Die Stashes, neueste zuerst (git-integration/10). */
 export function readStashes(environment: string, sources: GitBarSources): Promise<Answer<{ stashes: Stash[] }>> {
   return inCheckout<{ stashes: Stash[] }>(environment, sources, async (top) => {
+    const target = await actionResources(sources.files, pathRulesFor(sources.platform), sources.platform).resolve(top)
     const run = await sources.cli.stashList(top)
     const stashes = stashListOf(run)
+    if (stashes?.length && typeof target !== 'string' && !('reason' in run)) {
+      const proof = stashStamp(target, run.stdout)
+      for (const item of stashes) item.proof = proof
+    }
     return stashes ? { ok: true, stashes } : { ok: false, reason: reasonOf(run) }
   })
 }
@@ -210,6 +235,11 @@ export function readBranches(environment: string, sources: GitBarSources): Promi
     if (!local) return { ok: false, reason: reasonOf(localRun) }
     const remote = remoteBranchesOf(remoteRun)
     if (!remote) return { ok: false, reason: reasonOf(remoteRun) }
-    return { ok: true, local, remote: remote.remote, defaultRemote: remote.defaultRemote }
+    const info: BranchesInfo = { local, ...remote }
+    if (sources.files.bareHead) {
+      const target = await actionResources(sources.files, pathRulesFor(sources.platform), sources.platform).resolve(top)
+      if (typeof target !== 'string') await qualifyRemote(sources, target, info)
+    }
+    return { ok: true, ...info }
   })
 }

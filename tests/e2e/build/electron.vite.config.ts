@@ -11,7 +11,7 @@ export const e2eMainDefine = {
 
 export default defineConfig({
   ...appConfig,
-  // Farben einer Zelle zeigt xterm.js mit WebGL nur im Canvas: Der Test fragt das Terminal selbst.
+  // Der Test fragt die Zellfarben direkt am Terminal ab.
   renderer: { ...appConfig.renderer, define: { __MINIMAP_E2E__: 'true' } },
   main: {
     // Was der Hauptprozess schickt, prüft er gegen den Vertrag und protokolliert Abweichungen
