@@ -232,10 +232,10 @@ describe('Shell: ein Terminal ohne Claude im Fenster (terminal/42)', () => {
     const unknown = ptys.last()
     openShell(other, 'p1', ptys.port)
     const foreign = ptys.last()
-    busy.below = [{ command: 'npm run dev' }]
+    busy.below = [{ pid: 201, command: 'npm run dev' }]
     unknown.below = undefined
-    foreign.below = [{ command: 'sleep 600' }]
-    expect(busy.processQueries).toBe(0)
+    foreign.below = [{ pid: 301, command: 'sleep 600' }]
+    expect(busy.treeQueries).toBe(0)
 
     const programs = await terminals.shellPrograms({ owner })
     expect(programs.map(({ shellId, program, owner: of }) => ({ shellId, program, same: of === owner }))).toEqual([
@@ -244,8 +244,8 @@ describe('Shell: ein Terminal ohne Claude im Fenster (terminal/42)', () => {
       // Nicht feststellbar: lieber einmal zu viel fragen.
       { shellId: 'p3', program: { running: true }, same: true }
     ])
-    expect(idle.processQueries).toBe(1)
-    expect(foreign.processQueries).toBe(0)
+    expect(idle.treeQueries).toBe(1)
+    expect(foreign.treeQueries).toBe(0)
 
     expect(await terminals.shellPrograms({ owner, shellId: 'p2' })).toEqual([
       { owner, shellId: 'p2', program: { running: false } }
@@ -261,7 +261,7 @@ describe('Shell: ein Terminal ohne Claude im Fenster (terminal/42)', () => {
       const owner = page()
       openShell(owner, 'l1', ptys.port)
       const slow = ptys.last()
-      slow.processes = () => new Promise(() => {})
+      slow.tree = () => new Promise(() => {})
       openShell(owner, 'l2', ptys.port)
       ptys.last().below = []
       const answer = terminals.shellPrograms({ owner, limitMs: 1500 })
@@ -279,14 +279,14 @@ describe('Shell: ein Terminal ohne Claude im Fenster (terminal/42)', () => {
     const ptys = fakePtyPort()
     const owner = page()
     openShell(owner, 'q1', ptys.port)
-    ptys.last().below = [{ command: 'vim' }]
+    ptys.last().below = [{ pid: 401, command: 'vim' }]
     ptys.last().exit({ code: 1 })
     openShell(owner, 'q2', ptys.port)
     const ending = ptys.last()
-    ending.below = [{ command: 'vim' }]
+    ending.below = [{ pid: 401, command: 'vim' }]
     scopes.endScopeOf(owner)
     expect(await terminals.shellPrograms({ owner })).toEqual([])
-    expect(ending.processQueries).toBe(0)
+    expect(ending.treeQueries).toBe(0)
     ending.exit({ killed: true })
   })
 

@@ -28,14 +28,14 @@ export interface ShellQuery {
 }
 
 /**
- * Die Prozesse unter einer Shell, höchstens `limitMs` lang abgewartet (terminal/44). Bleibt die
+ * Die Prozesse unter einer Shell (`PtyHandle.tree`, terminal/74), höchstens `limitMs` lang abgewartet (terminal/44). Bleibt die
  * Antwort aus, `undefined`: Das gilt wie jedes Nicht-Wissen als laufendes Programm.
  */
-function processesWithin(pty: PtyHandle, limitMs: number | undefined): ReturnType<PtyHandle['processes']> {
-  if (limitMs === undefined) return pty.processes()
+function processesWithin(pty: PtyHandle, limitMs: number | undefined): ReturnType<PtyHandle['tree']> {
+  if (limitMs === undefined) return pty.tree()
   let timer: ReturnType<typeof setTimeout> | undefined
   const late = new Promise<undefined>((resolve) => (timer = setTimeout(resolve, limitMs, undefined)))
-  return Promise.race([pty.processes(), late]).finally(() => clearTimeout(timer))
+  return Promise.race([pty.tree(), late]).finally(() => clearTimeout(timer))
 }
 
 /**

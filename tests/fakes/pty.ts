@@ -18,12 +18,12 @@ export interface FakePty extends PtyHandle {
   readonly paused: boolean
   readonly flow: Array<'pause' | 'resume'>
   /**
-   * Die Prozesse unter ihrem Prozess, die `processes` nennt, solange sie läuft
-   * (terminal/49); `undefined`: nicht feststellbar. Anfangs keine.
+   * Die Prozesse unter ihrem Prozess, die `tree` nennt, solange sie läuft
+   * (terminal/49, terminal/74); `undefined`: nicht feststellbar. Anfangs keine.
    */
   below: readonly PtyProcess[] | undefined
-  /** Wie oft `processes` gefragt wurde. */
-  readonly processQueries: number
+  /** Wie oft `tree` gefragt wurde. */
+  readonly treeQueries: number
   /** Startet die PTY; bis dahin wartet `started`. */
   start(running?: boolean): void
   /** Das Programm schreibt; angehalten (`pause`) kommt es erst mit `resume` an. */
@@ -113,7 +113,7 @@ export function fakePty(request: PtySpawnRequest, options: FakePtyOptions = {}):
     },
     started,
     below: [],
-    get processQueries() {
+    get treeQueries() {
       return queries
     },
     get exited() {
@@ -168,7 +168,7 @@ export function fakePty(request: PtySpawnRequest, options: FakePtyOptions = {}):
         if (running && !exited) options.onKill?.(pty, mode)
       })
     },
-    processes() {
+    tree() {
       queries++
       return Promise.resolve(exited ? [] : pty.below)
     },

@@ -75,13 +75,13 @@ function alive(pid: number): boolean {
 function startTree(pty: PtyHandle, dir: string, detached: boolean) {
   const listener = pty.onData((data) => {
     if (data.includes('root')) {
-      void pty.processes().then((list) => {
+      void pty.tree().then((list) => {
         if (list) writeFileSync(join(dir, 'start'), '')
       })
     }
     if (!data.includes('child')) return
     listener.dispose()
-    void pty.processes().then((list) => {
+    void pty.tree().then((list) => {
       // detached hat zusätzlich einen lebenden Zwischenprozess.
       const nodes = list?.filter(({ command }) => command.toLowerCase() === 'node.exe')
       if (nodes?.length === (detached ? 2 : 1)) writeFileSync(join(dir, 'listed'), '')

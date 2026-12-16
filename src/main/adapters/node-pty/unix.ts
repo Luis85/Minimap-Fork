@@ -22,8 +22,9 @@
  * Terminal vorher endet. Jede spätere Momentaufnahme kommt hinzu; die Art des
  * Baums gilt auch hier, der Hintergrunddienst von Claude Code bleibt.
  *
- * Die Prozesse unter einem Terminal nennt `ps` mit Befehlszeile
- * (`process-list.ts`, terminal/49), dieselbe Rechnung wie für das Ende.
+ * Die Prozesse unter einem Terminal (`tree`) nennt `ps` mit Befehlszeile, CPU
+ * und Speicher (`process-list.ts`, terminal/49, terminal/74), dieselbe
+ * Rechnung wie für das Ende; eine Abfrage für alle Terminals des Ports.
  */
 import { spawn as spawnNodePty, type IPty, type IPtyForkOptions } from 'node-pty'
 import { OUTPUT_BATCH_MS, outputBatcher } from '../../../shared/terminal/terminal-output'
@@ -156,7 +157,7 @@ export function unixPty(
   const ending = new Set<TreeEnding>()
   /** Die Bäume der lebenden Terminals, für `beginQuit`. */
   const living = new Set<TreeEnding>()
-  /** Ein `ps` für alle Terminals, die zugleich fragen (terminal/49). */
+  /** Ein `ps` für alle Terminals, die zugleich oder kurz nacheinander fragen (terminal/49, terminal/74). */
   const processList = sharedProcessList(list)
   return {
     spawn(request) {
@@ -211,7 +212,7 @@ export function unixPty(
             ending.add(tree)
             tree.kill(mode)
           },
-          async processes() {
+          async tree() {
             if (!root) return undefined
             const rows = await processList()
             return rows && processesBelow(rows, root, request.tree, system.self)
