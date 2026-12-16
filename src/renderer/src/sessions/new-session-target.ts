@@ -43,9 +43,9 @@ export function confirmLabelOf(requirement: TemplateAgent | undefined, native: b
  * sonst der Hinweis des Anbieters mit der Alternative, sonst der Zustand des Ziels.
  */
 export function targetStatusOf(
-  state: { studioBlocked: boolean; startHint: string | undefined; status: string | undefined },
+  state: { studioBlocked: boolean; startHint: string | undefined; status: string },
   texts: { unsupported: string; alternative: string }
-): string | undefined {
+): string {
   if (state.studioBlocked) return texts.unsupported
   return state.startHint ? `${state.startHint} · ${texts.alternative}` : state.status
 }

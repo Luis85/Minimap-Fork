@@ -9,7 +9,7 @@ import { ref, watch } from 'vue'
 export function useDropSurface(
   takes: (event: DragEvent) => boolean,
   dropped: (transfer: DataTransfer | null) => void,
-  dragging: () => boolean
+  dragging: () => unknown
 ) {
   const over = ref(false)
 

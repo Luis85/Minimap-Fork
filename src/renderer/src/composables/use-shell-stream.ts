@@ -41,7 +41,7 @@ interface ShellStreamInputs {
   /** Ob die Komponente noch dieselbe Shell zeigt. */
   current: () => boolean
   /** Wie oft neue Größen an die PTY gehen (`terminalSizingFor`). */
-  resizeIntervalMs: number
+  resizeIntervalMs: number | undefined
 }
 
 /**

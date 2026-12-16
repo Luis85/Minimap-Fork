@@ -31,7 +31,7 @@ interface StartInputs {
   available: Value<boolean>
   selected: Value<ProviderTarget | undefined>
   /** Der Zustand des Ziels unter der Wahl der Session-Art (`useSessionTarget`). */
-  status: Value<string | undefined>
+  status: Value<string>
   /** Der Hinweis des Anbieters zum Start im Terminal. */
   startHint: Value<string | undefined>
   ready: Value<boolean>

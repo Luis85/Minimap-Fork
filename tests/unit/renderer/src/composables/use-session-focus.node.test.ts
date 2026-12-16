@@ -1,4 +1,5 @@
 import type { Terminal } from '@xterm/xterm'
+import type { SessionId } from '@src/shared/brands'
 import { describe, expect, it, vi } from 'vitest'
 import { effectScope, nextTick, reactive, ref } from 'vue'
 import { useSessionFocus, type FocusServices } from '@src/renderer/src/composables/use-session-focus'
@@ -19,7 +20,7 @@ function setup(options: { sidebarActive?: boolean; dialog?: string; mainKeys?: b
   const focus = effectScope().run(() =>
     useSessionFocus(
       {
-        sessionId: () => 's1',
+        sessionId: () => 's1' as SessionId,
         fullscreen: () => fullscreen.value,
         target: () => undefined,
         sidebarActive: () => options.sidebarActive,

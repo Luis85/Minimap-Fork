@@ -1,4 +1,5 @@
 import type { Terminal } from '@xterm/xterm'
+import type { SessionId } from '@src/shared/brands'
 import { describe, expect, it, vi } from 'vitest'
 import { useSessionAttach, type AttachServices } from '@src/renderer/src/composables/use-session-attach'
 import type { PtyExit } from '@src/shared/terminal'
@@ -54,7 +55,7 @@ function setup(options: { shown?: boolean; attach?: unknown } = {}) {
   const fit = vi.fn()
   const session = useSessionAttach(
     {
-      sessionId: 's1',
+      sessionId: 's1' as SessionId,
       terminal: terminal as unknown as Terminal,
       shown: () => options.shown ?? true,
       sizing: {},

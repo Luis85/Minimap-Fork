@@ -1,4 +1,5 @@
 import type { Terminal } from '@xterm/xterm'
+import type { SessionId } from '@src/shared/brands'
 import { describe, expect, it, vi } from 'vitest'
 import { effectScope, nextTick, ref } from 'vue'
 import type { AttachState } from '@src/renderer/src/composables/use-session-attach'
@@ -40,7 +41,7 @@ function setup(options: { shown?: boolean; fullscreen?: boolean; keys?: boolean;
   const input = scope.run(() =>
     useSessionInput(
       {
-        sessionId: 's1',
+        sessionId: 's1' as SessionId,
         terminal: terminal as unknown as Terminal,
         keys,
         attachState,

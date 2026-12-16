@@ -16,7 +16,7 @@ export interface ShellDropServices {
   paste: (text: string) => void
   /** Gibt dem Terminal die Tastatur, wenn sein Feld aktiv ist. */
   focus: () => void
-  dragging: () => boolean
+  dragging: () => unknown
 }
 
 /**

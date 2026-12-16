@@ -99,7 +99,7 @@ describe('useExplorerKeys (Tastatur im Datei-Baum)', () => {
   it('nach dem Löschen ist die Auswahl leer und der Cursor auf dem nächsten Eintrag, der bleibt', async () => {
     const { viewport, choice, services, deleting } = setup()
     choice.selection.value = ['b.md']
-    deleting.value = { deleted: undefined }
+    deleting.value = {}
     await nextTick()
     deleting.value = { deleted: ['b.md'] }
     await nextTick()
