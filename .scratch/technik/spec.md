@@ -17,6 +17,7 @@ Der Bereich sammelt die Tickets mehrerer früherer Features. Jedes Ticket nennt 
 - [Fundament](specs/fundament.md): Was der Review vom 8. Dezember 2026 fand: Fehler beheben, Leitplanken schließen, Nähte vollenden, Zusammenbau und Oberfläche ordnen.
 - [Politur](specs/politur.md): Was der zweite Review vom 9. Dezember 2026 fand: die Prüfschleife sichern, Restfehler beheben, Nähte vollenden und den Aufwand für eine gewöhnliche Änderung senken.
 - [E2E-Suite nach Jobs](specs/e2e-journeys.md): Die E2E-Suite wird von Einzelfällen auf Journeys nach Jobs umgebaut, mit Gerüst, Pilot, elf Jobs, Eigenschaften und Abschluss (technik/205 bis 219).
+- [Clickdummy-Werkbank](specs/clickdummy-werkbank.md): Clickdummies setzen die echten Vue-Komponenten, Stores und Stile im Browser zusammen, mit Dev-Server und statischem Build; nur für die Entwicklung (technik/249 bis 253).
 
 Dazu:
 
