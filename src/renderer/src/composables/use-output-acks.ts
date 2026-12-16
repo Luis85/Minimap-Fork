@@ -7,8 +7,9 @@ import { useDomEvent } from './use-dom-event'
  * Die Quittung der Ausgabe eines Terminals (Flusskontrolle, `output-flow.ts`),
  * seit terminal/78 für jede Art: Was xterm gezeichnet hat, bestätigt das Fenster
  * dem Hauptprozess mit `terminal.ack`, sonst hält dessen PTY nach `highChars`
- * an. Im verborgenen Fenster schon beim Empfang, wie bei der Shell
- * (`ShellTerminal.vue`); ab terminal/79 nutzt `TerminalView` dies für alle Arten.
+ * an. Im verborgenen Fenster schon beim Empfang: Ein Build im minimierten
+ * Fenster läuft so schnell wie im sichtbaren. Seit terminal/79 nutzt der Kern
+ * `useTerminalView` dies für alle Arten.
  *
  * Das Ergebnis meldet ein angekommenes Stück; sein Rückruf gehört an
  * `terminal.write`. Vor `terminal.opened` (ohne Kennung) bestätigt es nichts.

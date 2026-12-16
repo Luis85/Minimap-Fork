@@ -11,7 +11,6 @@ import { useSessionWindowFocus } from './session-window-focus'
 import { readingOf, type NavigationStep } from '../frame/main-view'
 import { resolveWith } from '../frame/layout-memory'
 import { readableFailure } from '../errors/readable-error'
-import { terminalConnections } from '../terminal/terminal-connections'
 import { canOpen } from '../sessions/session-facts'
 import { titleOf } from '../sessions/status'
 import type { LaunchRequest, SessionLink } from '../sessions/dialog-preset'
@@ -19,6 +18,7 @@ import { useDialogsStore } from './dialogs'
 import { useNoticesStore } from './notices'
 import { useShellsStore } from './shells'
 import { useStartupStore } from './startup'
+import { useTerminalConnectionsStore } from './terminal-connections'
 import { useViewStore, type DropTarget } from './view'
 import type { PaneId } from '../../../shared/pane'
 import type { Content, Pane } from '../frame/layout'
@@ -113,7 +113,8 @@ export const useTerminalsStore = defineStore('terminals', () => {
   const resumeFailures = shallowReactive(new Map<SessionId, Failure>())
   /** Die Sessions, wie `syncWithSessions` sie zuletzt bekommen hat. */
   let lastSessions: Session[] = []
-  const connections = terminalConnections()
+  /** Je Session die aktuelle Verbindung ihres Terminals (`useTerminalConnectionsStore`, terminal/79). */
+  const connections = useTerminalConnectionsStore().sessions
   const { newFocusIntent, guardFocusOrder, showElsewhere, leaveToOtherWindow } = useSessionWindowFocus(remove)
   function replaced(sessionId: SessionId): boolean {
     if (openIds.value.includes(sessionId)) return false
@@ -565,7 +566,6 @@ export const useTerminalsStore = defineStore('terminals', () => {
     typeAhead,
     builds,
     attempts,
-    connections,
     buildStarted,
     buildProgress,
     takeTyped,

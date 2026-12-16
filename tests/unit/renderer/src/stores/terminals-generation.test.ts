@@ -2,6 +2,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { expect, it, vi } from 'vitest'
 import { useTerminalsStore } from '@src/renderer/src/stores/terminals'
 import { useViewStore } from '@src/renderer/src/stores/view'
+import { useTerminalConnectionsStore } from '@src/renderer/src/stores/terminal-connections'
 import { RECONNECT_AGAIN_AFTER_MS } from '@src/renderer/src/sessions/reconnect'
 import { terminalConnections } from '@src/renderer/src/terminal/terminal-connections'
 import { sid } from '@tests/fakes/session-id'
@@ -42,8 +43,8 @@ it('nach erneutem Verbinden zählt nur das erste Ende der aktuellen Verbindung',
     terminals.follow()
     const sessionId = sid('s')
     await terminals.open(sessionId)
-    const old = terminals.connections.open(sessionId)
-    const current = terminals.connections.open(sessionId)
+    const old = useTerminalConnectionsStore().connect(sessionId)
+    const current = useTerminalConnectionsStore().connect(sessionId)
     const lost = (connection: string) =>
       api.emitFor('terminal.exit', sessionId, {
         terminalId: tid(1),
