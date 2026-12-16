@@ -33,10 +33,10 @@ const { busy, renaming, title, failed, menu, menuFailed, renameDisabled, change,
     openQuestions: () => store.rows.find(({ thread }) => thread.id === props.thread.id)?.questions ?? 0
   },
   {
-    change: writes.change,
-    pause: delivery.pauseThread,
-    deliveries: writes.deliveries,
-    confirm: dialogs.confirm,
+    change: (input) => writes.change(input),
+    pause: (threadId, paused) => delivery.pauseThread(threadId, paused),
+    deliveries: () => writes.deliveries(),
+    confirm: (question) => dialogs.confirm(question),
     close,
     unread() {
       close()

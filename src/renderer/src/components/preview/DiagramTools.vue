@@ -54,7 +54,7 @@ async function png() {
 const { busy, run, feedback, format, name, problem, copy, ask, save } = useDiagramExport(() => props.path, {
   png,
   parts: () => diagramParts(svg),
-  exportDiagram: edits.exportDiagram,
+  exportDiagram: (request) => edits.exportDiagram(request),
   writeText: () => api.clipboard.writeText(code?.textContent ?? '').catch(() => undefined),
   disposed: () => disposed
 })
