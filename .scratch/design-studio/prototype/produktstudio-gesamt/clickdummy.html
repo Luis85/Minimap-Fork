@@ -2950,6 +2950,24 @@ h2 {
 #agentDesk .jobBoard .card:hover{border-color:var(--line-strong)}
 #agentDesk .jobBoard .dot{background:var(--stage-color,var(--muted))}
 #agentDesk .jobHeading .button{margin-left:auto}
+#agentDesk .backlogPage{width:min(100%,850px);box-sizing:border-box;margin:0 auto;padding:24px clamp(14px,4vw,40px) 48px;line-height:1.55}
+#agentDesk .backlogPerson,#agentDesk .backlogLine,#agentDesk .backlogRow{display:flex;align-items:center;gap:8px}
+#agentDesk .backlogPerson,#agentDesk .backlogLine{flex-wrap:wrap;justify-content:space-between}
+#agentDesk #backlogPerson{flex:1;min-width:120px;max-width:100%;font:inherit;font-weight:600;color:var(--text);background:var(--sidebar);padding:8px;border-radius:var(--radius-m);border:1px solid var(--line)}
+#agentDesk .backlogLine{margin-top:24px;padding-bottom:7px;border-bottom:1px solid var(--line)}
+#agentDesk .backlogLine h2{margin:0;font-size:var(--text-l)}
+#agentDesk .backlogPage p,#agentDesk .rank{color:var(--muted);font-size:var(--text-m)}
+#agentDesk .backlogRow{padding:10px 6px;border-radius:var(--radius-m)}
+#agentDesk .backlogRow:hover{background:var(--hover)}
+#agentDesk .backlogName{flex:1;min-width:0;background:none;color:var(--text);font:inherit;text-align:left;border:0;cursor:pointer;overflow-wrap:anywhere}
+#agentDesk .backlogName b{font-weight:550}
+#agentDesk .backlogName small{display:block}
+#agentDesk .backlogRow .button{width:30px;font-size:16px}
+#agentDesk .backlogRow .button:disabled{opacity:.3}
+#agentDesk .rank{width:20px;text-align:center;font-variant-numeric:tabular-nums}
+#agentDesk .jobHeading .button+.button{margin-left:0}
+#agentDesk .jobHeading .button{flex:none}
+
 #agentDesk .deskHead.jobHeading small{margin:0}
 @container(min-width:950px) and (max-width:1243px){
  #agentDesk .jobBoard .columns{grid-auto-columns:minmax(0,1fr);gap:9px}
@@ -3720,7 +3738,7 @@ function newAgentDesk() {
 }
 let desk = newAgentDesk()
 const runStatus = {
-  permission:['Freigabe offen','needs'],question:['Rückfrage','needs'],progress:['Läuft','running'],
+  ready:['Bereit','ready'],permission:['Freigabe offen','needs'],question:['Rückfrage','needs'],progress:['Läuft','running'],
   review:['Vorschlag bereit','needs'],changed:['Stand geändert','needs'],unclear:['Ausgang unklar','needs'],
   rejected:['Abgelehnt',''],stopped:['Gestoppt',''],done:['Erledigt',''],dismissed:['Verworfen','']
 }
@@ -3735,20 +3753,22 @@ function jobRow(t){
   return {id:t.id,title:clean(t.subject),person:t.person,source:clean(t.brief||'Auftrag im Direktchat klären'),group,label,
     tone:['needs','running'].includes(group)?group:'',order:true}
 }
+function queueIndex(j){return backlogOf(j.person).ready.findIndex(t=>t.id===j.id)}
 function jobCard(j){
   const target='jobDetail-'+j.id
   return `<article class="card ${j.group==='needs'?'needs-you':''}" data-job="${j.id}">
     <div class="card-top">${workspace.face(j.person)}${clean(workspace.data.actors[j.person].name)}</div>
     <h3><button type="button" data-desk="${target}">${j.title}</button></h3>
-    <small>${j.source}</small><div class="card-footer">${runLabel(j)}${glyph(j.order?'chat':'right')}</div></article>`
+    <small>${j.source}</small><div class="card-footer">${runLabel(j)}${j.group==='ready'?'<small>Platz '+(queueIndex(j)+1)+'</small>':''}${glyph(j.order?'chat':'right')}</div></article>`
 }
 function jobBoard(columnsOnly=false){
   const rows=deskJobs()
   const heading=`<header class="deskHead jobHeading"><h1>Aufträge</h1><small>${clean($global('#folderName').textContent)} · Simulation</small>
-    ${deskButton('createJob',glyph('plus')+' Neuer Auftrag','primary')}</header>`
+    ${deskButton('queue','Agenten-Backlog','quiet')}${deskButton('createJob',glyph('plus')+' Neuer Auftrag','primary')}</header>`
   return `${columnsOnly?'':heading}<section class="jobBoard" aria-label="Auftragsboard"><div class="columns" tabindex="0" aria-label="Aufträge nach Status">
     ${jobStages.map(([id,label,color])=>{
       const items=rows.filter(j=>j.group===id)
+      if(id==='ready')items.sort((a,b)=>a.person-b.person||queueIndex(a)-queueIndex(b))
       return `<section class="column" data-stage="${id}"><div class="column-head"><span class="dot" style="--stage-color:${color}"></span><h2>${label}</h2><span class="count">${items.length}</span></div>
         <div class="cards">${items.map(jobCard).join('')}${id==='intake'?'<button type="button" class="add-ticket" data-desk="createJob">'+glyph('plus')+' Auftrag anlegen</button>':items.length?'':'<p class="empty">Keine Aufträge</p>'}</div></section>`
     }).join('')}</div></section>`
@@ -3765,6 +3785,7 @@ function createJob(){
       const t={id:'job'+desk.threads.length,subject,person:preferredAgent,source:'Auftragsboard',stage:'intake',
         text:'Welches konkrete Ergebnis soll ich für „'+subject+'“ liefern? Woran erkennst du, dass es passt?',draft:'',replies:[]}
       rememberConversation(t)
+      desk.orderReturn=desk.filter==='queue'?{id:t.id,filter:'queue'}:null
       taskDialog.close()
       openProfile(t.person,t.id)
     })
@@ -3800,9 +3821,9 @@ function orderSnapshot(t){
     brief=t.brief||t.subject
     steps=['Ziel klären','Auftrag vorbereiten','Auftrag bearbeiten','Ergebnis festhalten']
     at={intake:0,ready:1,running:2,needs:t.brief?2:0,finished:4}[t.stage]
-    note={intake:'Das gewünschte Ergebnis ist noch offen.',ready:'Der Agent startet automatisch.',running:'Die Bearbeitung läuft.',needs:'Antwort im Chat erforderlich.'}[t.stage]
+    note={intake:'Das gewünschte Ergebnis ist noch offen.',ready:t.stage==='ready'?queueNote(t):'',running:'Die Bearbeitung läuft.',needs:'Antwort im Chat erforderlich.'}[t.stage]
     if(t.brief)file('Vereinbartes Ziel','Zwischenstand',t.subject+'\n\n'+t.brief)
-    if(t.stage==='finished')file('Gesprächsprotokoll','Ergebnis der Simulation',t.report)
+    if(t.stage==='finished')file(t.exampleResult?'Arbeitsergebnis':'Gesprächsprotokoll','Ergebnis der Simulation',t.report)
     if(t.stage==='running'&&!localDrafts.get(t.id)?.active)actions=deskButton('askJob','Rückfrage simulieren','quiet')+deskButton('finishJob','Abschluss simulieren','quiet')
   }else if(j.id==='scan'){
     brief='Prüfen, ob Scanner S4 denselben Artikel zweimal an den Wareneingang meldet.'
@@ -3825,7 +3846,7 @@ function orderSnapshot(t){
     brief=probe
     steps=['Kontext auswählen','Freigabe prüfen','Gegenprobe durchführen','Vorschlag im Studio prüfen']
     const state=desk.expert
-    at={permission:1,rejected:1,progress:2,stopped:2,unclear:2,review:3,changed:3,done:4,dismissed:3}[state]
+    at={ready:2,permission:1,rejected:1,progress:2,stopped:2,unclear:2,review:3,changed:3,done:4,dismissed:3}[state]
     note=state==='permission'?'Einmalige Freigabe erforderlich.':state==='changed'?'A2 ist überholt. A3 ist aktuell.':j.label
     if(at>=3)file('Gegenprobe · A2',state==='changed'?'Veraltet':'Ergebnis',advice)
     actions=expertDetails(true)
@@ -3840,7 +3861,7 @@ function orderRail(t){
     <ol class="jobSteps">${steps.map((label,i)=>`<li ${i<at?'class="past"':i===at?'aria-current="step"':''}><i aria-hidden="true">${i<at?glyph('check'):i+1}</i><span>${i===at?'<b>'+label+'</b><small>'+note+'</small>':label}</span></li>`).join('')}</ol></section>
     <section><h2>Ergebnisse</h2>${files.map((f,i)=>`<button type="button" class="jobFile" data-desk="file-${i}">${glyph('file')}<span>${f.title}<small>${f.kind}</small></span>${glyph('right')}</button>`).join('')||'<p>Noch keine Ergebnisse.</p>'}</section>
     ${actions?'<section>'+(j.id==='expert'?actions:'<div class="deskActions">'+actions+'</div>')+'</section>':''}
-    </aside>`
+    <section>${deskButton('queue','Agenten-Backlog','quiet')}</section></aside>`
 }
 function jobPage(t,form){
   const j=orderRow(t)
@@ -3877,7 +3898,7 @@ function previewResult(index){
   })
 }
 function updateJob(t){
-  if(shell.active==='profile'&&profileView.thread===t.id){
+  if(t&&shell.active==='profile'&&profileView.thread===t.id){
     const rail=$global('#agentDesk .jobRail')
     if(rail){
       const offset=rail.scrollTop
@@ -3885,6 +3906,8 @@ function updateJob(t){
       $global('#agentDesk .jobRail').scrollTop=offset
     }
     updateSide()
+  }else if(shell.active==='agents'&&desk.filter==='queue'){
+    renderBacklogContent()
   }else if(shell.active==='agents'&&desk.filter==='jobs'){
     const board=$global('#agentDesk .columns')
     const left=board.scrollLeft
@@ -3899,6 +3922,174 @@ function updateJob(t){
   }else if(shell.active==='agents'&&['all','needs','running','finished'].includes(desk.filter)&&!deskInput())openDesk()
   else if(frameState.area==='agents')updateSide()
 }
+// Pro Agent gibt es einen Starttimer und genau einen laufenden Auftrag.
+// Die Simulation bleibt beim Wechsel der Ansicht im selben Tab aktiv.
+const backlogs=new Map()
+let backlogPerson=0,arrival=0
+function backlogOf(person){
+  if(!backlogs.has(person))backlogs.set(person,{paused:false,manual:false,ready:[],sample:false})
+  return backlogs.get(person)
+}
+function priority(t){
+  if(t.id==='expert')return [0,'Einmalige Freigabe liegt vor']
+  if(t.resuming)return [1,'Rückfrage geklärt · angefangene Arbeit fortsetzen']
+  if(/\b(dringend|blockiert|blocker|kritisch|heute)\b/i.test(t.subject+' '+t.brief))return [2,'Als dringend oder zeitkritisch beschrieben']
+  return [3,'Reihenfolge der geklärten Aufträge']
+}
+function prioritize(q){
+  q.ready.sort((a,b)=>priority(a)[0]-priority(b)[0]||a.arrival-b.arrival)
+}
+function enqueueOrder(t){
+  const q=backlogOf(t.person)
+  t.arrival=++arrival
+  q.ready.push(t)
+  if(!q.manual)prioritize(q)
+  scheduleNext(t.person)
+}
+function runningOrder(person){
+  return deskJobs().find(j=>j.person===person&&j.group==='running')
+}
+function renderBacklogContent(){
+  const el=$global('#agentDesk .backlogContent')
+  const focus=document.activeElement.dataset.desk
+  el.innerHTML=backlogContent()
+  if(focus)el.querySelector('[data-desk="'+focus+'"]:not(:disabled)')?.focus({preventScroll:true})
+  updateSide()
+}
+function refreshBacklog(person){
+  const visibleOrder=shell.active==='profile'&&orderId(currentThread())&&profileView.person===person
+  updateJob(visibleOrder?currentThread():null)
+}
+function scheduleNext(person){
+  const q=backlogOf(person)
+  clearTimeout(q.start)
+  if(q.paused||!q.ready.length)return
+  const active=runningOrder(person)
+  if(active){
+    // Die beiden Beispielaufträge belegen ebenfalls einen Platz.
+    if(!active.order&&!q.exampleTimer){
+      q.exampleTimer=setTimeout(()=>{
+        q.exampleTimer=null
+        if(runningOrder(person)?.id!==active.id)return
+        if(active.id==='scan')desk.scan='done'
+        else{
+          desk.expert=desk.revision==='A2'?'review':'changed'
+          desk.history.push('Gegenprobe abgeschlossen. Prüfung im Studio offen.')
+        }
+        scheduleNext(person)
+        refreshBacklog(person)
+      },16000)
+    }
+    return
+  }
+  q.start=setTimeout(()=>{
+    if(q.paused||runningOrder(person)||!q.ready.length)return
+    const next=q.ready.shift()
+    if(!q.ready.length)q.manual=false
+    if(next.id==='expert'){
+      desk.expert='progress'
+      desk.history.push('Gegenprobe gestartet.')
+      scheduleNext(person)
+    }else{
+      next.stage='running'
+      next.timer=setTimeout(function finish(){
+        if(next.stage!=='running')return
+        if(localDrafts.get(next.id)?.active){next.timer=setTimeout(finish,1000);return}
+        finishOrder(next,false)
+      },20000)
+    }
+    refreshBacklog(person)
+  },4500)
+}
+function finishOrder(t,ask){
+  clearTimeout(t.timer)
+  t.stage=ask?'needs':'finished'
+  t.needs=ask
+  if(!ask){
+    t.outcome='Erledigt'
+    t.report=t.exampleResult||[t.subject,t.text,...t.replies.map((r,i)=>'Du · '+r+'\n'+(t.responses[i]||''))].join('\n\n')
+  }
+  const msg=ask?'Welche Einschränkung soll ich bei der Umsetzung besonders beachten?':'Simulation abgeschlossen. Das Ergebnis ist in den Auftragsdetails verfügbar.'
+  if(t.replies.length)t.responses[t.replies.length-1]=(t.responses.at(-1)||'')+'\n\n'+msg
+  else t.text+='\n\n'+msg
+  scheduleNext(t.person)
+  if(shell.active==='profile'&&profileView.thread===t.id){
+    const log=$global('#agentDesk .profileLog')
+    log.innerHTML=profileHistory(t)
+    log.parentElement.scrollTop=log.parentElement.scrollHeight
+  }
+  refreshBacklog(t.person)
+}
+function queueNote(t){
+  const q=backlogOf(t.person)
+  return 'Platz '+(q.ready.indexOf(t)+1)+' · '+(q.paused?'Weitere Starts pausiert':q.manual?'Deine Reihenfolge':priority(t)[1])
+}
+function backlogContent(){
+  const q=backlogOf(backlogPerson)
+  const rows=deskJobs().filter(j=>j.person===backlogPerson)
+  const active=rows.find(j=>j.group==='running')
+  const waiting=rows.filter(j=>['needs','intake'].includes(j.group))
+  const done=rows.filter(j=>j.group==='finished')
+  const entry=(j,reason=j.label,n=-1)=>{
+    const move=(dir,label,symbol,disabled)=>`<button class="button quiet" aria-label="${label} · ${j.title}" title="${label}" data-desk="queue-${dir}-${j.id}" ${disabled?'disabled':''}>${symbol}</button>`
+    return `<div class="backlogRow" data-order="${j.id}">
+      ${n>=0?'<span class="rank">'+(n+1)+'</span>':''}
+      <button class="backlogName" data-desk="queue-open-${j.id}"><b>${j.title}</b><small>${clean(reason)}</small></button>
+      ${n>=0?move('up','Nach oben','↑',!n)+move('down','Nach unten','↓',n===q.ready.length-1):''}</div>`
+  }
+  return `<div class="backlogLine"><h2>${active?'Läuft':'Aktueller Auftrag'}</h2>
+    ${deskButton('queue-pause',q.paused?'Starts fortsetzen':'Weitere Starts pausieren','quiet')}</div>
+    ${active?entry(active,active.order?'In Bearbeitung · läuft im Hintergrund':active.label):'<p>'+(q.paused?'Starts pausiert.':q.ready.length?'Der erste Auftrag startet gleich.':'Kein laufender Auftrag.')+'</p>'}
+    <div class="backlogLine"><h2>Bereit · ${q.ready.length}</h2>${q.manual?deskButton('queue-auto','Agent priorisieren lassen','quiet'):''}</div>
+    <p>${q.paused&&active?'Weitere Starts pausiert. ':''}${q.manual?'Deine Reihenfolge gilt. Neue Aufträge folgen am Ende.':'Der Agent priorisiert und startet einen Auftrag nach dem anderen.'}</p>
+    ${q.ready.map((t,i)=>entry(rows.find(j=>j.id===t.id),q.manual?'Von dir eingeordnet':priority(t)[1],i)).join('')}
+    ${!q.sample?deskButton('queue-demo',glyph('plus')+' Drei Beispielaufträge laden','quiet'):''}
+    ${waiting.length?'<div class="backlogLine"><h2>Wartet auf dich · '+waiting.length+'</h2></div>'+waiting.map(j=>entry(j)).join(''):''}
+    ${done.length?'<div class="backlogLine"><h2>Beendet · '+done.length+'</h2></div>'+done.map(j=>entry(j)).join(''):''}`
+}
+function backlogPage(){
+  const who=workspace.data.actors
+  return `<header class="deskHead jobHeading"><h1>Agenten-Backlog</h1><small>Lokale Simulation</small>${deskButton('queue-new',glyph('plus')+' Neuer Auftrag','primary')}</header>
+    <section class="backlogPage"><div class="backlogPerson">${workspace.face(backlogPerson)}
+    <select aria-label="Backlog für Agent" id="backlogPerson">${who.map((a,i)=>'<option value="'+i+'" '+(i===backlogPerson?'selected':'')+'>'+clean(a.name)+' · '+clean(a.role)+'</option>').join('')}</select>
+    ${deskButton('jobBoard','Kanban-Board','quiet')}</div>
+    <div class="backlogContent">${backlogContent()}</div></section>`
+}
+function backlogAction(op){
+  const person=backlogPerson,q=backlogOf(person)
+  const [,action,id]=op.split('-')
+  if(action==='new'){preferredAgent=person;return createJob()}
+  if(action==='open'){desk.orderReturn={id,filter:'queue'};return openOrder(id)}
+  if(action==='demo'&&!q.sample){
+    q.sample=true
+    for(const [subject,brief,exampleResult] of [
+      ['Interview vorbereiten','Eine Frage zum Scan entwerfen','Was erwartest du nach dem ersten Signal des Scanners?'],
+      ['Doppelbuchung heute prüfen','Den kritischen Testfall beschreiben','Zweimal dieselbe Scan-ID senden. Der Bestand darf nur um eins steigen.'],
+      ['Feedback bündeln','Themen im Wareneingang gruppieren','Zwei Themen im Beispiel: fehlende Bestätigung und doppelte Buchungen.']
+    ]){
+      const t={id:'job'+desk.threads.length,person,subject,brief,exampleResult,source:'Beispielauftrag',stage:'ready',text:brief,draft:'',replies:[],responses:[]}
+      rememberConversation(t)
+      enqueueOrder(t)
+    }
+  }
+  if(action==='pause')q.paused=!q.paused
+  if(action==='auto'){q.manual=false;prioritize(q)}
+  if(action==='up'||action==='down'){
+    const i=q.ready.findIndex(t=>t.id===id),to=i+(action==='up'?-1:1)
+    if(i<0||!q.ready[to])return
+    q.ready.splice(to,0,q.ready.splice(i,1)[0])
+    q.manual=true
+  }
+  scheduleNext(person)
+  refreshBacklog(person)
+  if(id)$global('[data-desk="queue-open-'+id+'"]')?.focus()
+}
+$global('#agentDesk').addEventListener('change',e=>{
+  if(e.target.id!=='backlogPerson')return
+  backlogPerson=Number(e.target.value)
+  openDesk()
+  $global('#backlogPerson').focus()
+})
 function clarifyJob(t,run){
   if(!['intake','needs'].includes(t.stage))return 'Deine Ergänzung zu „'+t.subject+'“ ist im Gespräch festgehalten.'
   if(/^(ja|nein|ok(ay)?|weiß nicht|keine ahnung|vielleicht|mach mal|egal)[.!? ]*$/i.test(run.text.trim())){
@@ -3906,28 +4097,17 @@ function clarifyJob(t,run){
     t.needs=true
     return 'Mir fehlt noch ein konkretes Ergebnis. Soll ich zum Beispiel eine Empfehlung formulieren oder mehrere Varianten vergleichen?'
   }
+  t.resuming=!!t.brief
   t.brief=t.brief? t.brief+' · '+run.text : run.text
   t.stage='ready'
   t.needs=false
-  setTimeout(()=>{
-    if(t.stage!=='ready')return
-    t.stage='running'
-    updateJob(t)
-  },4500)
-  return 'Der Auftrag ist bereit. Ich starte automatisch. Vereinbartes Ergebnis\n'+t.brief
+  enqueueOrder(t)
+  return 'Der Auftrag ist bereit. '+queueNote(t)+'. Vereinbartes Ergebnis\n'+t.brief
 }
 function simulateJob(op){
   const t=currentThread()
   if(t?.stage!=='running'||localDrafts.get(t.id)?.active)return
-  const ask=op==='askJob'
-  t.stage=ask?'needs':'finished'
-  t.needs=ask
-  if(!ask){
-    t.outcome='Erledigt'
-    t.report=[t.subject,t.text,...t.replies.map((r,i)=>'Du · '+r+'\n'+(t.responses[i]||''))].join('\n\n')
-  }
-  t.responses[t.replies.length-1]+='\n\n'+(ask?'Welche Einschränkung soll ich bei der Umsetzung besonders beachten?':'Simulation abgeschlossen. Der Auftrag ist beendet.')
-  showProfileTurn(t)
+  finishOrder(t,op==='askJob')
 }
 function deskJobs() {
   return [
@@ -3959,7 +4139,7 @@ $global('#agentDesk').addEventListener('keydown',event=>{
     if(!form.querySelector('[type=submit]').disabled) form.requestSubmit()
   }
 })
-const deskNames={all:'Übersicht',jobs:'Kanban-Board',needs:'Braucht dich',running:'Läuft',finished:'Beendet',inbox:'Nachrichten',unread:'Ungelesen',archive:'Archiv'}
+const deskNames={queue:'Agenten-Backlog',all:'Übersicht',jobs:'Kanban-Board',needs:'Braucht dich',running:'Läuft',finished:'Beendet',inbox:'Nachrichten',unread:'Ungelesen',archive:'Archiv'}
 const threadFor=id=>desk.threads.find(t=>t.id===id)
 function messageRow(t) {
   const agent=workspace.data.actors[t.person]
@@ -3971,6 +4151,7 @@ function deskRows(filter) {
   const jobs=deskJobs()
   const messages=desk.threads.filter(t=>filter==='archive'?t.archived:!t.archived).filter(t=>messageFilters.includes(filter)||!t.orderId||t.orderId===t.id).map(messageRow)
   if(messageFilters.includes(filter)) return messages.filter(t=>filter!=='unread'||t.unread)
+  if(filter==='queue')return jobs.filter(j=>j.group==='ready')
   if(filter==='jobs') return jobs
   const rows=jobs.concat(messages.filter(m=>!jobs.some(j=>j.id===m.id)))
   return filter==='all'?rows:rows.filter(j=>j.group===filter)
@@ -4037,7 +4218,7 @@ function renderAgentSide() {
     '<div class="sidebar-heading"><h2><button class="heading-link" data-side="desk:all">Agents und Inbox</button></h2></div>'+
     pick('all','cards') + pick('needs','inbox')+
     sideDisclosure('profiles','Direktchat',search+'<div id="profileRows">'+profileRows()+'</div>',who.length)+
-    sideDisclosure('jobs','Aufträge',pick('jobs','workflow')+pick('running','arrow')+pick('finished','check'))+
+    sideDisclosure('jobs','Aufträge',pick('jobs','workflow')+pick('queue','cards')+pick('running','arrow')+pick('finished','check'))+
     sideDisclosure('inbox','Inbox',pick('inbox','chat')+pick('unread','inbox')+pick('archive','folder'))+
     sideDisclosure('manage','Verwaltung',linkRow('actors','agents','KI-Profile',shell.active==='actors')+linkRow('team','cards','Akteure & Teams',shell.active==='team'))
   for(const section of side.querySelectorAll('.agentGroup')){
@@ -4818,7 +4999,7 @@ function expertDetails(compact=false) {
     <dt>Anbieter</dt><dd>Simulator · keine Kosten</dd>
     <dt>Ausgeschlossen</dt><dd>Dateizugriff, Rohnotizen, Änderungen und weitere Delegation</dd></dl>`
   const info = {
-    permission:'',progress:'Sam prüft die ausgewählte Situation.',
+    ready:'Freigabe erteilt. Die Gegenprobe wartet in Sams Backlog.',permission:'',progress:'Sam prüft die ausgewählte Situation.',
     unclear:'Die Bestätigung fehlt. Die Anfrage wird nicht erneut versendet.',
     stopped:'Stopp bestätigt. Der Auftrag bleibt beendet.',
     rejected:'Sam hat keinen Kontext erhalten.',
@@ -4847,6 +5028,7 @@ function deskDetails(j) {
     <div class="deskActions">${deskButton('plan','Zum Testplan')}${desk.scan==='progress'?deskButton('stopScan','Prüfung stoppen'):''}</div>`
 }
 function renderAgentDesk() {
+  if(desk.filter==='queue')return backlogPage()
   if(desk.filter==='jobs')return jobBoard()
   const rows=deskRows(desk.filter)
   const fresh=desk.selected==='compose'
@@ -4935,10 +5117,15 @@ function openDesk(route='agents') {
     node.querySelector('[data-desk="back"]')?.focus({preventScroll:true})
   }
   $global('#footContext').textContent='Lokale Simulation'
-  const target=route==='profile'&&currentThread()?.orderId&&node.querySelector('.jobWorkspace')?'job='+currentThread().orderId:route==='agents'&&desk.filter==='jobs'?'jobs':route==='profile'?'profile='+profileView.person+(initial.has('stress')?'&stress':''):route==='agents' && messageFilters.includes(desk.filter)?'inbox':route
+  const target=route==='agents'&&desk.filter==='queue'?'queue='+backlogPerson:route==='profile'&&currentThread()?.orderId&&node.querySelector('.jobWorkspace')?'job='+currentThread().orderId:route==='agents'&&desk.filter==='jobs'?'jobs':route==='profile'?'profile='+profileView.person+(initial.has('stress')?'&stress':''):route==='agents' && messageFilters.includes(desk.filter)?'inbox':route
   if (location.hash!=='#'+target) history.replaceState(null,'','#'+target)
 }
 function actInDesk(op) {
+  if(op==='queue'){
+    if(shell.active==='profile')backlogPerson=profileView.person
+    return pickSide('desk:queue')
+  }
+  if(op.startsWith('queue-'))return backlogAction(op)
   if(op==='createJob')return createJob()
   if(op==='inspect')return toggleOrder(!$global('.jobWorkspace').classList.contains('inspect'))
   if(op.startsWith('file-'))return previewResult(Number(op.slice(5)))
@@ -4950,7 +5137,8 @@ function actInDesk(op) {
     desk.selected=id
     desk.detail=false
     jump('agents')
-    focusDeskRow()
+    if(filter==='queue')$global('[data-desk="queue-open-'+id+'"]')?.focus()
+    else focusDeskRow()
     return
   }
   if(op==='jobBoard'){
@@ -5040,7 +5228,16 @@ function actInDesk(op) {
   if (op==='plan') return studioTarget('testplan')
   if (op==='reset') {
     const {threads,compose}=desk
+    const sam=backlogOf(2)
+    sam.ready=sam.ready.filter(t=>t.id!=='expert')
+    const scan=desk.scan
     desk={...newAgentDesk(),threads,compose}
+    if(threads.some(t=>t.person===1&&t.stage==='running'))desk.scan=scan
+    for(const i of [1,2]){
+      clearTimeout(backlogOf(i).exampleTimer)
+      backlogOf(i).exampleTimer=null
+      scheduleNext(i)
+    }
     threadFor('question').archived=false
   }
   if (op==='all'||op==='back') {
@@ -5072,7 +5269,12 @@ function actInDesk(op) {
     desk.filter='all'
   }
   if (desk.expert==='permission') {
-    if (op==='allow') change('progress','Einmal erlaubt. Ausschnitt A2 an Sam übermittelt.')
+    if (op==='allow'){
+      if(runningOrder(2)||backlogOf(2).paused||backlogOf(2).ready.length){
+        change('ready','Einmal erlaubt. Gegenprobe im Backlog von Sam.')
+        enqueueOrder({id:'expert',person:2})
+      }else change('progress','Einmal erlaubt. Ausschnitt A2 an Sam übermittelt.')
+    }
     if (op==='deny') change('rejected','Anfrage abgelehnt. Kein Versand.')
   }
   if (op==='newer'&&desk.revision==='A2') {
@@ -5094,6 +5296,12 @@ function actInDesk(op) {
       change('dismissed','Vorschlag im Studio verworfen.')
       return openDesk('agent-review')
     }
+  }
+  if(['finishScan','stopScan','arrive','lost','stop','reconcile'].includes(op)){
+    const person=op.endsWith('Scan')?1:2
+    clearTimeout(backlogOf(person).exampleTimer)
+    backlogOf(person).exampleTimer=null
+    scheduleNext(person)
   }
   if(viewed&&['allow','deny','stop','arrive','lost','newer','reconcile','reset','stopScan','finishScan'].includes(op))return openOrder(viewed)
   openDesk()
@@ -5597,6 +5805,11 @@ function jump(route) {
 }
 function selectScene() {
   const stage = initialRoute
+  if(stage==='queue'){
+    const index=Number(initial.get('queue'))
+    backlogPerson=workspace.data.actors[index]?index:0
+    return pickSide('desk:queue')
+  }
   if(stage==='job')return openOrder(initial.get('job'))
   if (stage === 'actors' && initial.has('tab')) {
     jump('actors')

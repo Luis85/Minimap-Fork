@@ -44,6 +44,8 @@ Produktentscheidungen vom 16. Dezember 2026 für die nächste Iteration. Der Cli
 - **G17** Unter „Aufträge“ nutzt das [Kanban-Board](../design-studio/prototype/produktstudio-gesamt/clickdummy.html#jobs) die Darstellung des Feature-Boards mit Inbox, Bereit, Läuft, Braucht dich und Beendet. Ein Titel genügt. Die Person kann den vorausgewählten Agent wechseln und klärt das Ziel im zugehörigen Direktchat.
 - **G18** Sobald genügend Informationen vorliegen, wechselt der Auftrag über „Bereit“ automatisch nach „Läuft“. Erforderliche Rechte und fachliche Freigaben bleiben getrennt. Rückfragen landen einmal unter „Braucht dich“.
 - **G19** Jede Karte öffnet die [Auftragsdetails](../design-studio/prototype/produktstudio-gesamt/clickdummy.html#job=scan). Der Direktchat ist die Hauptfläche. Rechts stehen Auftrag, Arbeitsschritte mit aktuellem Schritt, Zwischenstände und Ergebnisse. Eine Vorschau lässt sich im Chat zitieren, ohne den Entwurf zu überschreiben.
+- **G20** Jeder Agent führt ein [eigenes Backlog](../design-studio/prototype/produktstudio-gesamt/clickdummy.html#queue=0). Er begründet seine Priorisierung und beginnt selbstständig mit dem nächsten bereiten Auftrag. Die Person kann die Reihenfolge ändern. Pro Agent läuft höchstens ein Auftrag. Verschiedene Agents dürfen gleichzeitig arbeiten.
+- **G21** Wartet ein Auftrag auf eine Antwort, kann der Agent den nächsten bereiten Auftrag übernehmen. Nach der Klärung wird der wartende Auftrag wieder eingeordnet. Ein laufender Auftrag wird dadurch nicht unterbrochen. Freigaben bleiben auf ihren jeweiligen Zweck begrenzt.
 
 ## Pläne und Entwürfe
 
