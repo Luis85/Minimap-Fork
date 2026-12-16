@@ -4,7 +4,7 @@
  * gestartet über die Plattform, die weiß, wo `git` liegt und wie es startet.
  */
 import { is } from 'valibot'
-import { stagedArgs } from './publish-status'
+import { stagedArgs, rootDelta } from './publish-status'
 import { workflowCommit } from './confirmed-commit'
 import { markdownPath } from '../../../shared/markdown-draft'
 import { isSafeRefName } from '../../../shared/git/ref-name'
@@ -25,7 +25,14 @@ const GIT_TIMEOUT_MS = 10_000
 const WORKTREE_WRITE_TIMEOUT_MS = 300_000
 
 /** Nur lesen, nichts sperren (ADR 0017). */
-const STATUS_ARGS = ['--no-optional-locks', 'status', '--porcelain=v2', '--branch', '-z'] as const
+const STATUS_ARGS = [
+  '--no-optional-locks',
+  '--no-replace-objects',
+  'status',
+  '--porcelain=v2',
+  '--branch',
+  '-z'
+] as const
 
 /**
  * Einstellungen nur für diesen Aufruf, nie in die Konfiguration geschrieben
@@ -66,8 +73,50 @@ export function gitCliOn(platform: Pick<HostPlatform, 'runGit'>): GitCli {
       ? inRepo(repo, [...isolated, ...args, hash], WORKTREE_WRITE_TIMEOUT_MS)
       : Promise.resolve(REFUSED)
   return {
+    guarded: (current, validate, timedOut) =>
+      gitCliOn({
+        runGit: async (args, options) => {
+          const result = await platform.runGit(args, { ...options, beforeStart: { current, validate } })
+          if ('reason' in result && result.reason === 'timeout') timedOut()
+          return result
+        }
+      }),
     ...gitWriteOn(platform),
     ...gitBarCommands(inRepo),
+    effectiveRoot: (repo) => inRepo(repo, ['rev-parse', '--show-toplevel']),
+    pushRemotes: (repo) => inRepo(repo, ['remote', '-v']),
+    pushConfig: (repo, remote) =>
+      remote === undefined
+        ? inRepo(repo, ['config', '-z', '--get', 'push.default'])
+        : withRefs([remote], () => inRepo(repo, ['config', '-z', '--get-all', 'remote.' + remote + '.push'])),
+    containsCommit: (repo, ancestor, head) =>
+      FULL_HASH.test(ancestor) && FULL_HASH.test(head)
+        ? inRepo(repo, ['--no-replace-objects', 'merge-base', '--is-ancestor', ancestor, head])
+        : Promise.resolve(REFUSED),
+    pushTargets: (repo) =>
+      inRepo(repo, [
+        'for-each-ref',
+        '--format=%(HEAD)%00%(refname)%00%(upstream:remotename)%00%(upstream:remoteref)%00%(push:remotename)%00%(push:remoteref)%00%(objectname)',
+        'refs/heads'
+      ]),
+    pushUrls: (repo, remote, write) =>
+      withRefs([remote], () => inRepo(repo, ['remote', 'get-url', ...(write ? ['--push'] : []), '--all', remote])),
+    panelCommitInfo: (repo, hash) =>
+      FULL_HASH.test(hash)
+        ? inRepo(repo, ['--no-replace-objects', 'show', '--no-show-signature', '-s', '--format=%P%x00%B', hash, '--'])
+        : Promise.resolve(REFUSED),
+    panelCommitDelta: (repo, base, hash) =>
+      FULL_HASH.test(hash) && (base === '(initial)' || FULL_HASH.test(base))
+        ? inRepo(repo, ['--no-replace-objects', ...(base === '(initial)' ? rootDelta(hash) : stagedArgs(base, hash))])
+        : Promise.resolve(REFUSED),
+    publishedRefs: (repo, hash) =>
+      FULL_HASH.test(hash)
+        ? inRepo(repo, ['for-each-ref', '--count=1', '--format=%(refname)', '--contains=' + hash, 'refs/remotes'])
+        : Promise.resolve(REFUSED),
+    setTracking: (repo, branch, remote, target) =>
+      withRefs([branch, remote, target], () =>
+        inRepo(repo, ['branch', '--set-upstream-to=' + remote + '/' + target, '--', branch])
+      ),
     workflowSafe: (repo) =>
       inRepo(repo, [
         'config',

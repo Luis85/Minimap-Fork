@@ -21,6 +21,25 @@ const rules = (value: Record<string, unknown>) =>
   createProviderPolicy({ readChecked: () => ({ ok: true, value }) }, 'posix', 'test')
 const target = { instanceId: 'test', kind: 'terminal' } as const
 describe('Lokale Grenzen', () => {
+  it('fehlendes Git sperrt neue Arbeit und Automatik, ohne eine laufende Sitzung abzutrennen', () => {
+    let ready = false
+    const policy = createProviderPolicy(
+      { readChecked: () => ({ ok: true, value: {} }) },
+      'posix',
+      'test',
+      undefined,
+      () => ready
+    )
+    expect(policy.terminal(root)).toBe(false)
+    expect(policy.automation(root)).toBe(false)
+    expect(policy.setup(root)).toBe(false)
+    expect(policy.allows(root, { instanceId: 'test', kind: 'native' })).toBe(false)
+    expect(policy.attach(root, root)).toBe(true)
+    ready = true
+    expect(policy.terminal(root)).toBe(true)
+    expect(policy.automation(root)).toBe(true)
+    expect(policy.setup(root)).toBe(true)
+  })
   it('schränkt Angebote vor der Probe und bei einer geänderten Regel erneut ein', async () => {
     const config = { trusted: true, models: ['m'], readOnly: true }
     const policy = rules({ '/a': config })

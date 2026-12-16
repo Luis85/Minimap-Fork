@@ -9,7 +9,14 @@ import { computed } from 'vue'
 import type { OpenOperation } from '../../../../shared/git/git-actions'
 import type { WorkingState } from '../../../../shared/git/working-changes'
 import { useMessages } from '../../composables/use-i18n'
-import { canContinueOperation, canSolveWithClaude, conflictPaths } from '../../git-bar/conflict-rules'
+import {
+  mergeCaption,
+  unresolved,
+  canContinueOperation,
+  canSolveWithClaude,
+  conflictPaths
+} from '../../git-bar/conflict-rules'
+import { useGitCheckoutStore } from '../../stores/git-checkout'
 import { useGitCommitStore } from '../../stores/git-commit'
 import { useGitConflictsStore } from '../../stores/git-conflicts'
 
@@ -18,10 +25,12 @@ const t = useMessages()
 const commit = useGitCommitStore()
 const conflicts = useGitConflictsStore()
 
-const openCount = computed(() => conflictPaths(props.state.changes).length)
-const canClaude = computed(() => canSolveWithClaude(openCount.value, conflicts.busy))
+const checkout = useGitCheckoutStore()
+const listed = computed(() => conflictPaths(props.state.changes).length)
+const openCount = computed(() => unresolved(listed.value, checkout.checkout?.conflicts))
+const canClaude = computed(() => canSolveWithClaude(listed.value, conflicts.busy))
 const canContinue = computed(() => canContinueOperation(openCount.value, conflicts.busy))
-const mergeMessage = computed(() => t.value.gitConflicts.dock.mergeMessage(props.state.branch, props.state.upstream))
+const mergeMessage = computed(() => mergeCaption(props.state))
 const failureText = computed(() => {
   const now = conflicts.failure
   if (!now) return undefined

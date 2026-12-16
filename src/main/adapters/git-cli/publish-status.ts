@@ -28,19 +28,20 @@ async function endpoint(run: GitCall, cwd: string) {
 }
 
 // Die Rohfassung enthält beide Objekt-IDs, Dateimodi und den gesamten Pfad.
+const rawOptions = [
+  '--raw',
+  '-z',
+  '--no-abbrev',
+  '--no-renames',
+  '--no-ext-diff',
+  '--no-textconv',
+  '--ignore-submodules=none'
+]
+export function rootDelta(hash: string) {
+  return ['diff-tree', '--root', '-r', '--no-commit-id', ...rawOptions, hash, '--']
+}
 export function stagedArgs(head: string, tree?: string) {
-  return [
-    'diff',
-    '--raw',
-    '-z',
-    '--no-abbrev',
-    '--no-renames',
-    '--no-ext-diff',
-    '--no-textconv',
-    '--ignore-submodules=none',
-    ...(tree ? [head, tree] : ['--cached', head]),
-    '--'
-  ]
+  return ['diff', ...rawOptions, ...(tree ? [head, tree] : ['--cached', head]), '--']
 }
 export function stagedDiff(run: GitCall, cwd: string, head: string, tree?: string) {
   return run(cwd, stagedArgs(head, tree))

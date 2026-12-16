@@ -89,9 +89,7 @@ async function shoot(name) {
 }
 
 nordlicht(({ openProject }) => {
-  // technik/238: Auf den macOS-Runnern der CI verliert eine der zwanzig Kacheln ihren WebGL-Kontext oder der
-  // Hauptprozess hängt. Quarantäne auf allen Systemen, bis die Ursache behoben ist.
-  test.describe.fixme('Eigenschaft › Zwanzig Kacheln', () => {
+  test.describe('Eigenschaft › Zwanzig Kacheln', () => {
     test.beforeEach(() => {
       seeded = undefined
     })

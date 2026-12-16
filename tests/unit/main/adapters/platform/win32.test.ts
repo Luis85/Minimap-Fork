@@ -323,6 +323,23 @@ describe('git unter Windows (ADR 0017)', () => {
 })
 
 describe('Ergebnis von git im Worker (worktree-management/19)', () => {
+  afterEach(() => vi.unstubAllEnvs())
+
+  it('verweigert den Worker vor dem Start bei umgebogenem Arbeitsordner', async () => {
+    vi.stubEnv('GIT_CONFIG_COUNT', '1')
+    vi.stubEnv('GIT_CONFIG_KEY_0', 'core.worktree')
+    vi.stubEnv('GIT_CONFIG_VALUE_0', 'anderes-repo')
+    expect(await runGitInWorker(process.execPath, ['--version'], undefined, 1000)).toEqual({ reason: 'refused' })
+  })
+
+  it('beachtet einen bereits erfolgten Abbruch vor dem Workerstart', async () => {
+    vi.stubEnv('GIT_CONFIG', undefined)
+    vi.stubEnv('GIT_CONFIG_PARAMETERS', undefined)
+    vi.stubEnv('GIT_CONFIG_COUNT', '0')
+    const run = await runGitInWorker(process.execPath, ['--version'], undefined, 1000, AbortSignal.abort())
+    expect(run).toEqual({ reason: 'failed' })
+  })
+
   it('nennt ein fehlendes git „missing“, ein Zeitlimit „timeout“, alles andere „failed“', () => {
     expect(gitFailure(new ClaudeNotStarted('weg'))).toEqual({ reason: 'missing' })
     expect(gitFailure(new CommandTimedOut('zu lange'))).toEqual({ reason: 'timeout' })

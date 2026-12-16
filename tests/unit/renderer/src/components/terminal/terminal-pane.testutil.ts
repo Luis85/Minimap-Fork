@@ -98,12 +98,6 @@ vi.mock('@xterm/addon-fit', () => ({
   }
 }))
 vi.mock('@xterm/addon-web-links', () => ({ WebLinksAddon: class {} }))
-vi.mock('@xterm/addon-webgl', () => ({
-  WebglAddon: class {
-    onContextLoss(): void {}
-    dispose(): void {}
-  }
-}))
 vi.mock('@xterm/xterm/css/xterm.css', () => ({}))
 vi.mock('@src/renderer/src/composables/use-terminal-font', () => ({
   loadTerminalFont: () => Promise.resolve()

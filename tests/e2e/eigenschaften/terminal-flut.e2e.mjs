@@ -83,7 +83,7 @@ nordlicht(({ openProject }) => {
       })
 
       await test.step('Jede Flut zeigt ihr Ende', async () => {
-        // Aus dem Puffer gelesen: Zeilen im DOM gibt es nur unter Windows, unter macOS zeichnet WebGL.
+        // Der Terminalpuffer bleibt auch beim Neuzeichnen die Quelle für die Zeilen.
         const ended = () =>
           inPage(
             () =>

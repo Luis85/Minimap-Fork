@@ -20,11 +20,11 @@ import { activePaneElement } from '../../frame/pane-element'
 import { useDialogsStore } from '../../stores/dialogs'
 import { useDragStore } from '../../stores/drag'
 import { useDrawerStore } from '../../stores/drawer'
+import { usePickerOpener } from '../../composables/use-picker-opener'
 import { useGitBarStore } from '../../stores/git-bar'
 import { useNewSessionStore } from '../../stores/new-session'
 import { useSessionsStore } from '../../stores/sessions'
 import { useShellsStore } from '../../stores/shells'
-import { useStudioNotesStore } from '../../stores/studio-notes'
 import { useTerminalsStore } from '../../stores/terminals'
 import { useViewStore } from '../../stores/view'
 import { useWorkflowNavigationStore } from '../../stores/workflow-navigation'
@@ -33,7 +33,6 @@ import { useWorkspaceSwitcherStore } from '../../stores/workspace-switcher'
 import EnvironmentDialogs from '../dialogs/EnvironmentDialogs.vue'
 import AppRibbon from './AppRibbon.vue'
 import EnvironmentStatusBar from './EnvironmentStatusBar.vue'
-import GitBar from '../git-bar/GitBar.vue'
 import DropPreview from './DropPreview.vue'
 import EnvironmentTerminals from './EnvironmentTerminals.vue'
 import LayoutArea from './LayoutArea.vue'
@@ -41,7 +40,6 @@ import MainPages from './MainPages.vue'
 import OperationStack from './OperationStack.vue'
 import RightSidebarContent from './RightSidebarContent.vue'
 import RightSidebarDrop from './RightSidebarDrop.vue'
-import StudioSidebarTabs from '../studio/StudioSidebarTabs.vue'
 import SidebarResizer from './SidebarResizer.vue'
 import SessionOverview from '../sessions/SessionOverview.vue'
 import SidePanel from './SidePanel.vue'
@@ -55,7 +53,6 @@ const props = defineProps<{ environment: Environment }>()
 
 const store = useSessionsStore()
 const terminals = useTerminalsStore()
-const studioNotes = useStudioNotesStore()
 const shells = useShellsStore()
 const dialogs = useDialogsStore()
 const drag = useDragStore()
@@ -72,18 +69,8 @@ const content = ref<HTMLElement>()
 const overview = useTemplateRef('overview')
 const sidePanel = useTemplateRef('sidePanel')
 const rightSidebar = useTemplateRef('rightSidebar')
-const pickerOpener = ref<HTMLElement>()
+const pickerOpener = usePickerOpener()
 const sessions = computed(() => store.sessions ?? [])
-
-watch(
-  () => drag.picker,
-  (next, previous) => {
-    if (next === 'open' && previous === 'closed') {
-      pickerOpener.value = document.activeElement instanceof HTMLElement ? document.activeElement : undefined
-    }
-  },
-  { flush: 'sync' }
-)
 
 const { tileSlots, paneStages, shellSlots, setSlot } = useTerminalSlots()
 
@@ -211,8 +198,8 @@ onBeforeUnmount(() => {
 <template>
   <div
     class="environment"
-    :class="{ 'side-closed': sidebarClosed, 'right-open': drawer.rightExpanded, 'git-open': gitBar.open }"
-    :style="[sidebarStyle, { '--git-bar-width': `${gitBar.shown}px` }]"
+    :class="{ 'side-closed': sidebarClosed, 'right-open': drawer.rightExpanded }"
+    :style="sidebarStyle"
   >
     <button
       v-if="drawerBlocksWorkspace"
@@ -287,8 +274,7 @@ onBeforeUnmount(() => {
       :aria-label="t.sidebar.rightLabel"
       :inert="drag.pickerBlocks"
     >
-      <StudioSidebarTabs />
-      <RightSidebarContent v-show="!studioNotes.notesInSidebar" ref="rightSidebar" :sessions="sessions" />
+      <RightSidebarContent ref="rightSidebar" :sessions="sessions" />
       <SidebarResizer
         v-if="drawer.rightExpanded"
         right
@@ -297,7 +283,6 @@ onBeforeUnmount(() => {
         :value-text="t.sidebar.resizer.value"
       />
     </aside>
-    <GitBar v-if="gitBar.open" :inert="drag.pickerBlocks" />
     <RightSidebarDrop />
     <EnvironmentStatusBar :path="environment.path" :inert="statusBarInert" />
     <OperationStack />

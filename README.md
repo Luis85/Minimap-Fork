@@ -2,6 +2,23 @@
 
 [Deutsch](README.de.md) · English
 
+## Git requirement
+
+Install [Git](https://git-scm.com/downloads) 2.45 or newer for development. Minimap shows the detected version and executable on the home page. Use **Recheck** after an upgrade. Restart Minimap if your PATH changed. You can still open ordinary folders, recover files and reconnect to running work if Git becomes unavailable. Minimap does not initialize repositories or grant Git trust automatically. GitHub CLI is separate.
+
+### Using the Git panel
+
+Click the branch indicator in the status bar or press Ctrl+Shift+G (Cmd+Shift+G on macOS) to see Git in the right sidebar. Git shares its width and drawer with the other views. Close Git to return to the previous sidebar content. Git actions apply to the main checkout. Fetch runs on request. Pull tries a fast-forward first. If the branches have diverged, you can merge, rebase or cancel.
+
+- Manual commits and Amend run Git with your project hooks and signing settings. Review unexpected changes before pushing. If the push fails after a commit, retry **Push** to publish the existing commit.
+- Select a single destination when Git configuration leaves a choice. A confirmed force push is bound to the displayed remote tip. A newer remote commit invalidates that approval.
+- **Discard** moves eligible untracked files to a recovery directory inside the Git directory. Copy the path from the result. To recover a file, copy it back to a free path without overwriting existing work. Tracked files are restored from the index.
+- **Apply** keeps the stash. **Apply and remove** checks the stash list again before removal. If the changes were applied but the stash was kept, inspect the working tree before trying again.
+- For recognized GitHub, GitLab and Bitbucket project addresses, open branch management on the host. Minimap can delete a remote branch directly only on a verified local bare remote where it can protect the default branch.
+- If a commit or deletion is interrupted, check the actual references, files and running processes before retrying. An index or HEAD lock may still protect work. Keep recovery copies and avoid removing a lock whose owner is unknown.
+
+Chat and workflow actions have their own approval rules. Enabling a manual action in the panel does not grant that action to an agent.
+
 ## Product vision
 
 **Minimap is meant to be a new kind of AI IDE: you develop your project together with your agents, and everything you need for that lives in one window.**
@@ -37,7 +54,7 @@ Minimap is an open-source desktop app (MIT license). Version 1 began as a privat
 
 ### What Minimap is not in version 1
 
-- not a full code editor: text editing is plain, with no completion or language tooling; no full-text search and no Git interface
+- no full code editor, code completion, full-text search or full Git client. The Git panel covers everyday operations in the main checkout.
 - no view for cloud sessions
 - no display of cost or token usage
 - no team features in the app yet: each developer runs Minimap on their own machine; the backlog is shared through the repository, but sharing sessions between team members inside the app is not designed yet

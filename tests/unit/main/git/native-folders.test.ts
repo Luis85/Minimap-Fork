@@ -54,7 +54,7 @@ it('teilt keinen Ordner mit einem unbeaufsichtigten oder endenden Schreiber', as
 })
 
 it('teilt mit fremden Sessions nur bei einem Start mit Menschen davor und nie in einem Übergang', async () => {
-  let occupancy: Occupancy = 'shared'
+  let occupancy: Occupancy = { ids: ['a'], labels: ['A'] }
   const { folders } = setup(() => occupancy)
   expect(await folders.claimWriter(root, root, { kind: 'workflow' })).toEqual({ reason: 'busy' })
   expect(await folders.claimWriter(root, root, { kind: 'automatic' })).toEqual({ reason: 'busy' })

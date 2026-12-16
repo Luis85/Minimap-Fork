@@ -14,14 +14,18 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
   const editing = useEditingStore()
   // Seiten ohne Feld, etwa der Workflow-Editor, haben keinen PaneId.
   type PageGuard = (next: View) => Promise<boolean> | undefined
-  let pageGuard: PageGuard | undefined
+  const pageGuards = new Set<PageGuard>()
   function guardPage(guard: PageGuard) {
-    pageGuard = guard
-    return () => {
-      if (pageGuard === guard) pageGuard = undefined
-    }
+    pageGuards.add(guard)
+    return () => pageGuards.delete(guard)
   }
-  const confirmPage = (next: View) => pageGuard?.(next)
+  function confirmPage(next: View) {
+    let result: Promise<boolean> | undefined
+    for (const guard of pageGuards) {
+      result = result ? result.then((allowed) => allowed && (guard(next) ?? true)) : guard(next)
+    }
+    return result
+  }
 
   /**
    * Ein Feld mit einer Canvas mit ungeschriebenen Änderungen fragt, bevor ihre Ansicht verschwindet. `true`:

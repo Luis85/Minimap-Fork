@@ -8,10 +8,13 @@ describe('gitCliOn', () => {
   it('status liest nur, ohne den Index zu sperren (ADR 0017)', async () => {
     const runGit = vi.fn(async () => ok)
     await gitCliOn({ runGit }).status('/repo')
-    expect(runGit).toHaveBeenCalledWith(['--no-optional-locks', 'status', '--porcelain=v2', '--branch', '-z'], {
-      cwd: '/repo',
-      timeoutMs: expect.any(Number)
-    })
+    expect(runGit).toHaveBeenCalledWith(
+      ['--no-optional-locks', '--no-replace-objects', 'status', '--porcelain=v2', '--branch', '-z'],
+      {
+        cwd: '/repo',
+        timeoutMs: expect.any(Number)
+      }
+    )
   })
 
   it('liest nur einen wörtlichen Pfad und ein vollständiges Objekt ohne Netz', async () => {

@@ -2,6 +2,15 @@ import { nativeQueue } from './native-queue'
 export const nativeChat = {
   /** Ordner im Übergang (Start, Fortsetzen, Stopp) oder von einem unbeaufsichtigten Auftrag belegt (ADR 0024). */
   writer: {
+    git: 'Git-Aktion',
+    gitRisk: 'Diese Git-Aktion kann Dateien ändern, an denen ein anderer Auftrag arbeitet.',
+    gitContinue: 'Einmal fortfahren',
+    gitCancel: 'Abbrechen',
+    chat: 'Agent im Chat',
+    direct: 'Agent im Terminal',
+    terminal: 'Terminal-Session',
+    automatic: 'Automatischer Auftrag',
+    workflow: 'Workflow',
     busy: 'Ordner gerade belegt. Gleich erneut starten.'
   },
   historySave: {

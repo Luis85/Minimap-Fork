@@ -2,6 +2,10 @@
 
 Deutsch · [English](README.md)
 
+## Git als Voraussetzung
+
+Für die Entwicklung braucht Minimap [Git](https://git-scm.com/downloads) ab Version 2.45. Die Startseite zeigt das gefundene Programm und die Version. Nach einer Aktualisierung **Erneut prüfen** wählen. Nach einer Änderung des Suchpfads Minimap neu starten. Auch ohne nutzbares Git kannst du Ordner öffnen, Dateien sichern und laufende Arbeit wieder anbinden. Minimap legt kein Repository an und erteilt Git kein automatisches Vertrauen. Die GitHub CLI ist davon unabhängig.
+
 ## Produktvision
 
 **Minimap soll eine neue Art von AI-IDE werden: Du entwickelst dein Projekt gemeinsam mit deinen Agenten, und alles, was du dafür brauchst, liegt in einem Fenster.**
@@ -34,7 +38,7 @@ Minimap ist eine Open-Source-Desktop-App (MIT-Lizenz). Version 1 entstand als pr
 
 ### Was Minimap in Version 1 nicht ist
 
-- kein Datei-Editor, keine Volltextsuche und keine Git-Oberfläche
+- keine vollständige Entwicklungsumgebung mit Codevervollständigung, keine Volltextsuche und kein vollständiger Git-Client. Die Git-Leiste unterstützt die täglichen Schritte im Hauptordner.
 - keine Ansicht für Cloud-Sessions
 - keine Anzeige von Kosten oder Token-Verbrauch
 - noch keine Team-Funktionen in der App: Jede Entwicklerin und jeder Entwickler nutzt Minimap auf dem eigenen Rechner; der Backlog ist über das Repository geteilt, Sessions im Team zu teilen ist aber noch nicht entworfen
