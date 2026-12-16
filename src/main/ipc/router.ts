@@ -157,7 +157,7 @@ export function createRouter<Event extends IpcEventLike>(
           try {
             onMessageFailed(event.sender, error)
           } catch (reporting) {
-            log('Fehler einer Nachricht melden', reporting)
+            log(`Hinweis ${channel}`, reporting)
           }
         }
         try {

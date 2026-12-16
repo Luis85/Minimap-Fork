@@ -251,7 +251,7 @@ describe('Router für Nachrichten', () => {
 
     expect(log.mock.calls).toEqual([
       ['Nachricht test.write', new Error('wirft')],
-      ['Fehler einer Nachricht melden', new Error('Fenster weg')]
+      ['Hinweis test.write', new Error('Fenster weg')]
     ])
     expect(console).not.toHaveBeenCalled()
     console.mockRestore()
