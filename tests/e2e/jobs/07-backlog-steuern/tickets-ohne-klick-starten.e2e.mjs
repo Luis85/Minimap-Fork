@@ -37,7 +37,7 @@ async function expectCopyStarted() {
     .toEqual({ stage: true, session: true })
 }
 
-nordlicht(({ openProject, startPage }) => {
+nordlicht(({ openProject, restartAndOpenProject, startPage }) => {
   test.describe('Backlog steuern › Tickets ohne Klick starten lassen', () => {
     useStartState()
     useAutopilot(startPage)
@@ -86,11 +86,12 @@ nordlicht(({ openProject, startPage }) => {
       })
     })
 
-    // Der Schalter steht schon in den App-Daten, wie nach einem früheren „Einschalten“ (Q10).
+    // Der Schalter steht schon in den App-Daten, wie nach einem früheren „Einschalten“ (Q10). Ein frischer
+    // Hauptprozess wie nach einem Neustart: Der Wächter des ersten Falls hielte sonst seinen Stand (technik/236).
     test('Ist der Autopilot an, holt schon das Öffnen der Umgebung das Ticket, und der Verlauf hält den Lauf fest', async () => {
-      await test.step('Autopilot für Nordlicht an, Umgebung Nordlicht öffnen', async () => {
+      await test.step('Autopilot für Nordlicht an, Minimap neu starten und Nordlicht öffnen', async () => {
         await autopilotOn()
-        await openProject()
+        await restartAndOpenProject()
         await expect(tile()).toContainText(/Worktree\s*alpha-02/)
       })
 

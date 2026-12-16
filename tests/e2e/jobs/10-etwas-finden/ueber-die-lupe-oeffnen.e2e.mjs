@@ -5,7 +5,8 @@
 import { projectName, sessionTitles } from '../../fixtures/fixtures.mjs'
 import { Key, byRole, expect, keys, test } from '../../support/harness.mjs'
 import { host } from '../../support/driver.mjs'
-import { expectFirstFrame, isMac } from '../../support/shared.mjs'
+import { expectFirstFrame } from '../../support/shared.mjs'
+import { primaryModifier } from '../../support/system.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { waitForInboxFixture } from '../../support/inbox-fixture.mjs'
 import {
@@ -115,7 +116,7 @@ nordlicht(({ openProject }) => {
       })
 
       await test.step('Strg+K: die Suche mit dem Feld vorn', async () => {
-        await host.window.pressKey(projectName, 'K', [isMac ? 'meta' : 'control'])
+        await host.window.pressKey(projectName, 'K', [primaryModifier])
         await expect(searchField()).toBeFocused()
       })
 

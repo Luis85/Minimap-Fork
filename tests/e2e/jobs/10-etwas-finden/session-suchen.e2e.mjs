@@ -3,7 +3,8 @@
 import { rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { Key, byRole, e2eRoot, expect, inPage, keys, pause, test } from '../../support/harness.mjs'
-import { goTo, isMac, ribbonArea, sidebarTab } from '../../support/shared.mjs'
+import { goTo, ribbonArea, sidebarTab } from '../../support/shared.mjs'
+import { primaryKey } from '../../support/system.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { useStartState, searchDialog, searchField, searchTab, selectedHit, sessionTitle } from './ausgangslage.mjs'
 
@@ -30,7 +31,7 @@ nordlicht(({ openProject }) => {
 
       await test.step('Strg+F im Raster: die Suche mit dem Reiter „Sessions“', async () => {
         await byRole('heading', 'Sessions').click()
-        await keys(isMac ? Key.Meta : Key.Control, 'f')
+        await keys(primaryKey, 'f')
         await expect(searchTab('Sessions')).toHaveAttribute('aria-selected', 'true')
       })
 
@@ -92,7 +93,7 @@ nordlicht(({ openProject }) => {
         })
 
         await test.step('Strg+F: die Suche mit dem Reiter „Sessions“, das Feld hat die Tastatur', async () => {
-          await keys(isMac ? Key.Meta : Key.Control, 'f')
+          await keys(primaryKey, 'f')
           await expect(searchField()).toBeFocused()
           await expect(searchTab('Sessions')).toHaveAttribute('aria-selected', 'true')
         })

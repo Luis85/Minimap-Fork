@@ -137,8 +137,8 @@ export interface Host {
     focusCalls(): Promise<number>
     /** Ein Tastendruck wie von der Tastatur: erst an die Seite, dann ans Menü. */
     pressKey(window: WindowSelector, keyCode: string, modifiers: string[]): Promise<void>
-    /** Lässt die Oberfläche von `window` abstürzen; mit `kill` endet der Prozess des Renderers hart. */
-    crash(window: WindowSelector, options: { kill: boolean }): Promise<void>
+    /** Lässt die Oberfläche von `window` abstürzen; mit `kill` (Vorgabe: unter Linux) endet der Prozess des Renderers hart. */
+    crash(window: WindowSelector, options?: { kill?: boolean }): Promise<void>
     /** Führt `script` in der Seite aus, die `crash` traf; `''`, solange sie zerstört, abgestürzt oder am Laden ist. */
     evaluateCrashed(script: string): Promise<string>
   }
