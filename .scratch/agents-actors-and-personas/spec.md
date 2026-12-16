@@ -41,6 +41,8 @@ Produktentscheidungen vom 16. Dezember 2026 für die nächste Iteration. Der Cli
 - **G14** Direktchat steht unter „Braucht dich“. Favorisierte Profile bleiben dort auch bei eingeklappter Liste sichtbar. Der Interview-Standard bleibt unabhängig.
 - **G15** Neue Äste stehen vor dem ersten Auffangast „Immer“. Wer einen Ast manuell dahinter verschiebt, erhält eine Warnung und kann die Reihenfolge beibehalten oder korrigieren.
 - **G16** Das Testergebnis zeigt zuerst die gewählte Aktion mit Ziel und Erfolgskriterium. Geprüfte Alternativen und ihre Ausschlussgründe lassen sich darunter aufklappen.
+- **G17** Unter „Aufträge“ nutzt das [Kanban-Board](../design-studio/prototype/produktstudio-gesamt/clickdummy.html#jobs) die Darstellung des Feature-Boards mit Inbox, Bereit, Läuft, Braucht dich und Beendet. Ein Titel genügt. Die Person kann den vorausgewählten Agent wechseln und klärt das Ziel im zugehörigen Direktchat.
+- **G18** Sobald genügend Informationen vorliegen, wechselt der Auftrag über „Bereit“ automatisch nach „Läuft“. Erforderliche Rechte und fachliche Freigaben bleiben getrennt. Rückfragen landen einmal unter „Braucht dich“.
 
 ## Pläne und Entwürfe
 
@@ -106,6 +108,7 @@ Die folgenden Fragen stehen in Clarify. Eine Freigabe zur Umsetzung erfordert ei
 - [56 · Wiederanlauf und Ausführungsgrenzen vergleichen](issues/56-runtime-vergleich.md)
 - [57 · Profil-Composer und Standardaufgaben gegen die native Session prüfen](issues/57-profil-composer.md)
 - [58 · Agent-Editor und Entscheidungsweg prüfen](issues/58-agent-editor.md)
+- [59 · Auftragsboard und Klärung im Direktchat](issues/59-auftragsboard.md)
 
 ## Zusammenarbeit und Grenzen
 

@@ -12,7 +12,7 @@ Der Pfeil neben dem Namen öffnet die Actor-Auswahl. Ein Haken zeigt, wer das n�
 
 ## Agents und Inbox
 
-[Übersicht](clickdummy.html#agents) · [Nachrichten](clickdummy.html#inbox) · [KI-Profile](clickdummy.html#actors) · [Akteure & Teams](clickdummy.html#team) · [Entscheidungen und Software-Design](../../../agents-actors-and-personas/specs/agent-runtime.md)
+[Übersicht](clickdummy.html#agents) · [Auftragsboard](clickdummy.html#jobs) · [Nachrichten](clickdummy.html#inbox) · [KI-Profile](clickdummy.html#actors) · [Akteure & Teams](clickdummy.html#team) · [Entscheidungen und Software-Design](../../../agents-actors-and-personas/specs/agent-runtime.md)
 
 1. Wähle im Ribbon den Roboter zwischen Feature Backlog und Workflows. Unter „Braucht dich“ stehen eine Freigabe, eine fachliche Rückfrage und die Nachricht zu Ticket 61. Unter „Läuft“ arbeitet Robin.
 2. Prüfe bei „Gegenprobe mit Sam“ den Ausschnitt, Empfänger und Umfang. „Ablehnen“ beendet den Vorgang. Unter „Simulation“ lässt sich das Beispiel zurücksetzen.
@@ -39,6 +39,15 @@ Bei [27 Profilen](clickdummy.html#agents&stress) bleibt die Suche über der Prof
 5. Wechsle zwischen Alex und Sam. Die Eingabe bleibt unten, auch wenn ein Profil mehr Gespräche hat. Die [Aufgaben](clickdummy.html?projekt=nordlicht#profile=0) im zweiten Beispielprojekt werden separat gespeichert.
 
 Vorlagen bleiben im lokalen Browser gespeichert. Eine gespeicherte Vorlage enthält keine Anhänge oder Zugriffsrechte. Die [Grenzen der Simulation](../../../agents-actors-and-personas/specs/agent-runtime.md#gemeinsamer-composer) gelten für alle Profilchats.
+
+### Aufträge
+
+1. Öffne [Aufträge → Kanban-Board](clickdummy.html#jobs). Wähle „Neuer Auftrag“ oder „Auftrag anlegen“ in der Inbox. Gib „Onboarding vereinfachen“ ein und wähle bei Bedarf einen anderen Agent.
+2. Kehre über „Aufträge“ im Chat zurück. Die Karte liegt in der Inbox. Öffne sie und antworte „weiß nicht“. Die Rückfrage erscheint einmal in „Braucht dich“.
+3. Antworte „Vergleiche zwei Varianten für die erste Anmeldung“. Die Karte bleibt kurz in „Bereit“ und wechselt automatisch nach „Läuft“.
+4. Öffne den Chat erneut. Probiere „Rückfrage simulieren“ aus, beantworte sie und wähle nach dem erneuten Start „Abschluss simulieren“. Die Karte unter „Beendet“ führt zum Gespräch zurück.
+
+Der Tab merkt sich den zuletzt gewählten Agent für den nächsten Auftrag. Beim Neuladen werden die Beispielaufträge zurückgesetzt. Die Probe erkennt einzelne unklare Antworten per Textregel und simuliert den Start nach 4,5 Sekunden.
 
 ### KI-Profile und Agent-Editor
 

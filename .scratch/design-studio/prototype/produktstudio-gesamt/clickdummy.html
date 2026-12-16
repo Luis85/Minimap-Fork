@@ -2917,6 +2917,55 @@ h2 {
 #studioSide .agentGroup[data-group="profiles"][open]:not(:has(#profileSearch)){min-height:64px}
 
 #studioSide .agentGroup .deskPerson:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+/* Aus WorkflowBoard übernommen. Die eigenständige HTML-Datei braucht lokal begrenzte Selektoren. */
+#agentDesk .jobBoard .columns{display: grid;grid-auto-flow: column;grid-auto-columns: minmax(min(232px, 82cqi), 1fr);gap: 12px;flex: 1;min-height: 0;padding: 4px var(--page-x) 16px;overflow: auto;overscroll-behavior-x: contain;scroll-padding-inline: var(--page-x);scroll-snap-type: x proximity;}
+#agentDesk .jobBoard .column{display: flex;flex-direction: column;min-width: 0;min-height: 0;background: var(--inset);border: 1px solid var(--line);border-radius: var(--radius-l);scroll-snap-align: start;transition:border-color 120ms ease,background-color 120ms ease,opacity 120ms ease;}
+#agentDesk .jobBoard .column-head{display: flex;align-items: center;gap: 8px;min-height: 24px;padding: 10px 10px 6px 12px;}
+#agentDesk .jobBoard .column-head h2{min-width: 0;margin: 0;font-size: var(--text-m);font-weight: 650;overflow-wrap: anywhere;}
+#agentDesk .jobBoard .count{margin-left: auto;min-width: 24px;padding: 0 6px;box-sizing: border-box;color: var(--muted);font-size: var(--text-s);font-variant-numeric: tabular-nums;line-height: 20px;text-align: center;background: var(--surface);border: 1px solid var(--line);border-radius: var(--radius-round);}
+#agentDesk .jobBoard .cards{display: flex;flex: 1;flex-direction: column;gap: 8px;min-height: 0;padding: 4px 8px 8px;overflow: auto;}
+#agentDesk .jobBoard .add-ticket{display: flex;flex-shrink: 0;align-items: center;gap: 6px;min-height: 32px;padding: 0 10px;font: inherit;font-size: var(--text-m);color: var(--muted);text-align: left;background: transparent;border: 1px solid transparent;border-radius: var(--radius-m);cursor: pointer;transition:color 120ms ease,background-color 120ms ease,border-color 120ms ease;}
+#agentDesk .jobBoard .add-ticket:hover{color: var(--text);background: var(--hover);border-color: var(--line);}
+#agentDesk .jobBoard .cards > .empty{display: flex;align-items: center;justify-content: center;min-height: 64px;margin: 0;padding: 12px;color: var(--hidden);font-size: var(--text-s);text-align: center;border: 1px dashed var(--line);border-radius: var(--radius-m);}
+#agentDesk .jobBoard .card{container: card / inline-size;display: flex;flex-direction: column;flex-shrink: 0;gap: 4px;min-width: 0;padding: 10px 12px;background: var(--surface);border: 1px solid var(--line);border-radius: var(--radius-m);transition:border-color 120ms ease,background-color 120ms ease;}
+#agentDesk .jobBoard .card-top{display: flex;flex-wrap: wrap;align-items: center;gap: 4px 8px;min-width: 0;min-height: 20px;color: var(--muted);font-size: var(--text-s);}
+#agentDesk .jobBoard .card h3{margin: 0;font-size: var(--text-m);line-height: 1.4;}
+#agentDesk .jobBoard .card-footer{display: flex;flex-wrap: wrap;align-items: center;justify-content: space-between;gap: 8px;min-height: 30px;margin-top: 4px;padding-top: 8px;border-top: 1px solid var(--line);}
+#agentDesk .jobBoard .card.needs-you .card-footer{border-top-color: var(--amber-line);}
+#agentDesk .jobBoard .dot{width: 7px;height: 7px;border-radius: var(--radius-round);background: var(--stage-color, var(--muted));flex-shrink: 0;}
+#agentDesk .jobBoard{--page-x:18px;container-type:inline-size;display:flex;flex-direction:column;flex:1;min-height:0;background:var(--sidebar)}
+#agentDesk .jobBoard .columns{padding-top:14px}
+#agentDesk .jobBoard .column-head h2{line-height:1.35;letter-spacing:0}
+#agentDesk .jobBoard .cards>.empty{color:var(--muted)}
+#agentDesk .jobBoard .card{overflow-wrap:anywhere;position:relative}
+#agentDesk .jobBoard .card-top{gap:7px}
+#agentDesk .jobBoard .avatar{width:21px;height:21px}
+#agentDesk .jobBoard .card h3{margin:4px 0 0}
+#agentDesk .jobBoard .card h3 button{font:inherit;text-align:left;background:none;border:0;color:inherit;padding:0;cursor:pointer;overflow-wrap:anywhere}
+#agentDesk .jobBoard .card h3 button:after{content:'';position:absolute;inset:0;border-radius:var(--radius-m)}
+#agentDesk .jobBoard .card h3 button:focus-visible:after{outline:2px solid var(--accent)}
+#agentDesk .jobBoard .card .state,#agentDesk .jobBoard .card small{font-size:var(--text-s)}
+#agentDesk .jobBoard .card-footer{justify-content:space-between}
+#agentDesk .jobBoard .card-footer svg{width:15px;height:15px;color:var(--muted)}
+#agentDesk .jobBoard .card.needs-you{border-color:var(--amber-line);background:var(--amber-bg)}
+#agentDesk .jobBoard .card:hover{border-color:var(--line-strong)}
+#agentDesk .jobBoard .dot{background:var(--stage-color,var(--muted))}
+#agentDesk .jobHeading .button{margin-left:auto}
+#agentDesk .deskHead.jobHeading small{margin:0}
+@container(min-width:950px) and (max-width:1243px){
+ #agentDesk .jobBoard .columns{grid-auto-columns:minmax(0,1fr);gap:9px}
+ #agentDesk .jobBoard .column-head{gap:6px;padding-inline:9px}
+ #agentDesk .jobBoard .card{padding:9px}
+}
+#agentDesk .jobBoard .card>small{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#agentDesk .jobBoard .card .card-top{min-height:22px}
+#agentDesk .jobBoard .card .avatar{flex:none}
+#agentDesk .jobBoard .card .card-footer{min-height:26px}
+#agentDesk .jobBoard .column[data-stage=ready] .dot{background:var(--green,#68b596)}
+#agentDesk .jobContext{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0}
+#taskDialog .jobField :is(input,select){color:var(--text);background:var(--inset);padding:9px 10px;border:1px solid var(--line);border-radius:var(--radius-m);font:inherit;width:100%;min-width:0}
+#taskDialog .jobField small{color:var(--muted)}
+@container(max-width:600px){#agentDesk .jobHeading small{display:none}#agentDesk .jobBoard{--page-x:10px}}
 #agentDesk .deskHead .spacer{flex:1}
 /* KI-Profile · Navigation, Entwurf und schrittweise Verhaltensprobe */
 #work .agentLibrary{height:100%;display:flex;flex-direction:column;min-height:0;min-width:0;padding:0;overflow:hidden}
@@ -3616,6 +3665,105 @@ const runStatus = {
   review:['Vorschlag bereit','needs'],changed:['Stand geändert','needs'],unclear:['Ausgang unklar','needs'],
   rejected:['Abgelehnt',''],stopped:['Gestoppt',''],done:['Erledigt',''],dismissed:['Verworfen','']
 }
+// Ein Auftrag und sein Direktchat teilen dieselbe Identität und denselben Stand im Tab.
+const jobStages=[
+  ['intake','Inbox','var(--muted)'],['ready','Bereit','var(--accent)'],
+  ['running','Läuft','var(--accent)'],['needs','Braucht dich','var(--amber)'],['finished','Beendet','var(--green,var(--muted))']
+]
+function jobRow(t){
+  const group=t.stage
+  const label=group==='intake'?'In Klärung':group==='needs'?'Rückfrage':t.outcome||jobStages.find(([id])=>id===group)[1]
+  return {id:t.id,title:clean(t.subject),person:t.person,source:clean(t.brief||'Auftrag im Direktchat klären'),group,label,
+    tone:['needs','running'].includes(group)?group:'',order:true}
+}
+function jobCard(j){
+  const target=j.order?'jobChat-'+j.id:'jobDetail-'+j.id
+  return `<article class="card ${j.group==='needs'?'needs-you':''}" data-job="${j.id}">
+    <div class="card-top">${workspace.face(j.person)}${clean(workspace.data.actors[j.person].name)}</div>
+    <h3><button type="button" data-desk="${target}">${j.title}</button></h3>
+    <small>${j.source}</small><div class="card-footer">${runLabel(j)}${glyph(j.order?'chat':'right')}</div></article>`
+}
+function jobBoard(columnsOnly=false){
+  const rows=deskJobs()
+  const heading=`<header class="deskHead jobHeading"><h1>Aufträge</h1><small>${clean($global('#folderName').textContent)} · Simulation</small>
+    ${deskButton('createJob',glyph('plus')+' Neuer Auftrag','primary')}</header>`
+  return `${columnsOnly?'':heading}<section class="jobBoard" aria-label="Auftragsboard"><div class="columns" tabindex="0" aria-label="Aufträge nach Status">
+    ${jobStages.map(([id,label,color])=>{
+      const items=rows.filter(j=>j.group===id)
+      return `<section class="column" data-stage="${id}"><div class="column-head"><span class="dot" style="--stage-color:${color}"></span><h2>${label}</h2><span class="count">${items.length}</span></div>
+        <div class="cards">${items.map(jobCard).join('')}${id==='intake'?'<button type="button" class="add-ticket" data-desk="createJob">'+glyph('plus')+' Auftrag anlegen</button>':items.length?'':'<p class="empty">Keine Aufträge</p>'}</div></section>`
+    }).join('')}</div></section>`
+}
+let preferredAgent=0
+function createJob(){
+  nativeDialog('Neuer Auftrag',`<label class="jobField">Titel<input name="title" maxlength="120" placeholder="Was möchtest du erreichen?" required autocomplete="off"></label>
+    <label class="jobField">Agent<select name="agent">${workspace.data.actors.map((a,i)=>'<option value="'+i+'" '+(i===preferredAgent?'selected':'')+'>'+clean(a.name)+' · '+clean(a.role)+'</option>').join('')}</select>
+    <small>Der Agent klärt den Auftrag im Chat und startet danach automatisch.</small></label>
+    ${submitLine('Anlegen und im Chat klären')}`,form=>{
+      const subject=form.get('title').trim()
+      if(!subject)return
+      preferredAgent=Number(form.get('agent'))
+      const t={id:'job'+desk.threads.length,subject,person:preferredAgent,source:'Auftragsboard',stage:'intake',
+        text:'Welches konkrete Ergebnis soll ich für „'+subject+'“ liefern? Woran erkennst du, dass es passt?',draft:'',replies:[]}
+      rememberConversation(t)
+      taskDialog.close()
+      openProfile(t.person,t.id)
+    })
+  const title=taskDialog.querySelector('[name=title]')
+  const submit=taskDialog.querySelector('button.primary')
+  submit.disabled=true
+  title.oninput=()=>submit.disabled=!title.value.trim()
+}
+function jobContext(t){
+  const controls=t.stage==='running'&&!localDrafts.get(t.id)?.active?deskButton('askJob','Rückfrage simulieren','quiet')+deskButton('finishJob','Abschluss simulieren','quiet'):''
+  return `<div class="jobContext" aria-live="polite">${runLabel(jobRow(t))}${controls}</div>`
+}
+function updateJob(t){
+  if(shell.active==='profile'&&profileView.thread===t.id){
+    const context=$global('#agentDesk .jobContext')
+    if(context)context.outerHTML=jobContext(t)
+    updateSide()
+  }else if(shell.active==='agents'&&desk.filter==='jobs'){
+    const board=$global('#agentDesk .columns')
+    const left=board.scrollLeft
+    const focused=document.activeElement.closest('[data-job]')?.dataset.job
+    const offsets=Array.from(board.querySelectorAll('.cards'),c=>c.scrollTop)
+    $global('#agentDesk .jobBoard').outerHTML=jobBoard(true)
+    const next=$global('#agentDesk .columns')
+    next.scrollLeft=left
+    next.querySelectorAll('.cards').forEach((c,i)=>c.scrollTop=offsets[i])
+    if(focused)next.querySelector('[data-job="'+focused+'"] button')?.focus()
+    updateSide()
+  }else if(shell.active==='agents'&&['all','needs','running','finished'].includes(desk.filter)&&!deskInput())openDesk()
+  else if(frameState.area==='agents')updateSide()
+}
+function clarifyJob(t,run){
+  if(!['intake','needs'].includes(t.stage))return 'Deine Ergänzung zu „'+t.subject+'“ ist im Gespräch festgehalten.'
+  if(/^(ja|nein|ok(ay)?|weiß nicht|keine ahnung|vielleicht|mach mal|egal)[.!? ]*$/i.test(run.text.trim())){
+    t.stage='needs'
+    t.needs=true
+    return 'Mir fehlt noch ein konkretes Ergebnis. Soll ich zum Beispiel eine Empfehlung formulieren oder mehrere Varianten vergleichen?'
+  }
+  t.brief=t.brief? t.brief+' · '+run.text : run.text
+  t.stage='ready'
+  t.needs=false
+  setTimeout(()=>{
+    if(t.stage!=='ready')return
+    t.stage='running'
+    updateJob(t)
+  },4500)
+  return 'Der Auftrag ist bereit. Ich starte automatisch. Vereinbartes Ergebnis\n'+t.brief
+}
+function simulateJob(op){
+  const t=currentThread()
+  if(t?.stage!=='running'||localDrafts.get(t.id)?.active)return
+  const ask=op==='askJob'
+  t.stage=ask?'needs':'finished'
+  t.needs=ask
+  if(!ask)t.outcome='Erledigt'
+  t.responses[t.replies.length-1]+='\n\n'+(ask?'Welche Einschränkung soll ich bei der Umsetzung besonders beachten?':'Simulation abgeschlossen. Der Auftrag ist beendet.')
+  showProfileTurn(t)
+}
 function deskJobs() {
   return [
     ['expert',['permission','rejected'].includes(desk.expert) ? 0 : 2,'Gegenprobe mit '+clean(workspace.data.actors[2].name),'Wareneingang · A2'],
@@ -3624,7 +3772,7 @@ function deskJobs() {
   ].map(([id,person,title,source])=>{
     const [label,tone]=runStatus[desk[id]]
     return {id,person,title,source,label,tone,group:tone || 'finished'}
-  })
+  }).concat(desk.threads.filter(t=>t.stage).map(jobRow))
 }
 function deskButton(id,label,style='') {
   return `<button type="button" class="button ${style}" data-desk="${id}">${label}</button>`
@@ -3646,7 +3794,7 @@ $global('#agentDesk').addEventListener('keydown',event=>{
     if(!form.querySelector('[type=submit]').disabled) form.requestSubmit()
   }
 })
-const deskNames={all:'Übersicht',jobs:'Alle Aufträge',needs:'Braucht dich',running:'Läuft',finished:'Beendet',inbox:'Nachrichten',unread:'Ungelesen',archive:'Archiv'}
+const deskNames={all:'Übersicht',jobs:'Kanban-Board',needs:'Braucht dich',running:'Läuft',finished:'Beendet',inbox:'Nachrichten',unread:'Ungelesen',archive:'Archiv'}
 const threadFor=id=>desk.threads.find(t=>t.id===id)
 function messageRow(t) {
   const agent=workspace.data.actors[t.person]
@@ -4119,7 +4267,7 @@ function completeDirect(s,t,aborted=false){
   const run=s.active
   s.active=null
   t.responses??=[]
-  t.responses[run.index]=aborted?'Auftrag gestoppt.':run.access==='Planmodus'?
+  t.responses[run.index]=aborted?'Antwort gestoppt.':t.stage?clarifyJob(t,run):run.access==='Planmodus'?
     'Planentwurf · 1. Ausgangslage festhalten. 2. Den kleinsten Ablauf durchspielen. 3. Ergebnis mit der Ausgangslage vergleichen.':
     run.steer?'Ich berücksichtige die Korrektur. Welches Ergebnis möchtest du zuerst prüfen?':
     run.review?'Ich prüfe den Schritt „Scan bestätigen“. Woran erkennst du eine doppelte Zustellung?':
@@ -4131,18 +4279,19 @@ function completeDirect(s,t,aborted=false){
     if(s.queue.length)s.paused=true
     if(shell.active!=='profile'||profileView.thread!==t.id)t.unread=true
     showProfileTurn(t)
+    if(t.stage&&(shell.active!=='profile'||profileView.thread!==t.id))updateJob(t)
   }
 }
 function startDirect(s,t,item){
   const index=t.replies.push(item.text)-1
   t.metadata??=[]
   t.metadata[index]=item
-  t.needs=false
+  if(!t.stage)t.needs=false
   t.unread=false
   rememberConversation(t)
   s.active={...item,index}
   if(s.access===accessLevels[4])s.access='Nur lesen'
-  s.timer=setTimeout(()=>completeDirect(s,t),15000)
+  s.timer=setTimeout(()=>completeDirect(s,t),t.stage?1400:15000)
   showProfileTurn(t)
 }
 function sendDirect(){
@@ -4294,6 +4443,7 @@ function nativeAction(button){
 }
 document.addEventListener('click',event=>{
   const button=event.target.closest('[data-nc]')
+  if(button?.dataset.nc==='close'&&taskDialog.open&&!directForm())return taskDialog.close()
   if(button&&directForm()){event.preventDefault();nativeAction(button)}
 })
 document.addEventListener('pointerdown',event=>{
@@ -4360,13 +4510,13 @@ function profileChat(){
     </button>`
   }).join('')
   const form=profileComposer(active||{draft:profileView.drafts.get(index)||''})
-  return `<header class="deskHead"><button type="button" class="button quiet" data-desk="overview">${glyph('left')} Übersicht</button>
+  return `<header class="deskHead"><button type="button" class="button quiet" data-desk="${active?.stage?'jobBoard':'overview'}">${glyph('left')} ${active?.stage?'Aufträge':'Übersicht'}</button>
     <div class="spacer"></div>${active?deskButton('newDirect',glyph('plus')+' Neues Gespräch','quiet'):''}
     ${deskButton('configure',glyph('settings')+' Profil bearbeiten','quiet')}</header>
     <section class="profilePage ${active?'withHistory':''}">
       <div class="profileHero">${workspace.face(index)}<div><h1 title="${name}">${name}</h1><span title="${clean(actor.role)}">${clean(actor.role)}</span></div>${starButton(index)}</div>
       <div class="profileScroll">
-      ${active?`<div class="profileLog">${active.direct?'':'<h2>'+clean(active.subject)+'</h2>'}${profileHistory(active)}
+      ${active?`<div class="profileLog">${active.direct?'':'<h2>'+clean(active.subject)+'</h2>'}${profileHistory(active)}${active.stage?jobContext(active):''}
       ${active.id==='question'?deskButton('askOrigin',desk.answer?'Im Studio ansehen':'Scan im Studio klären','quiet'):''}</div>`:''}
       ${!active&&recent?`<section class="recentThreads"><h2>Gespräch fortsetzen</h2>${recent}</section>`:''}
       </div>${form}
@@ -4416,10 +4566,11 @@ function messageDetails(j,header) {
   return header+`<h2>${j.title}</h2><small>${clean(t.source)}</small>
     ${conversationLog(t)}
     <div class="deskActions">
+    ${t.stage?deskButton('jobChat-'+t.id,'Zum Auftragschat','primary'):''}
     ${t.id==='question'?deskButton('askOrigin',pending?'Scan im Studio klären':'Im Studio ansehen',pending?'primary':'quiet'):''}
     ${t.archived ? deskButton('unarchive','Wiederherstellen') :
       deskButton('markUnread','Als ungelesen markieren','quiet')+(!pending&&!t.needs?deskButton('archive','Archivieren','quiet'):'')}
-    </div>${t.archived?'':chatForm(t)}`
+    </div>${t.archived||t.stage?'':chatForm(t)}`
 }
 function submitDeskMessage(event) {
   event.preventDefault()
@@ -4510,6 +4661,7 @@ function deskDetails(j) {
   const p = workspace.data.actors[j.person]
   const header = `<div class="deskTitle"><div class="personLine">${workspace.face(j.person)}<div><b>${clean(p.name)}</b><small>${clean(p.role)}</small></div></div>${runLabel(j)}</div>`
   if (j.message) return messageDetails(j,header)
+  if (j.order) return header+'<h2>'+j.title+'</h2>'+conversationLog(threadFor(j.id))+'<div class="deskActions">'+deskButton('jobChat-'+j.id,'Zum Auftragschat','primary')+deskButton('jobBoard','Zum Board','quiet')+'</div>'
   if (j.id==='expert') return header+expertDetails()
   if (j.id==='question') return header+`<h2>Zweiten Scan einordnen</h2><small>${j.source}</small>
     <p>Wurde ein zweiter Artikel gescannt oder kam die Meldung doppelt an?</p>
@@ -4520,10 +4672,11 @@ function deskDetails(j) {
     <div class="deskActions">${deskButton('plan','Zum Testplan')}${desk.scan==='progress'?deskButton('stopScan','Prüfung stoppen'):''}</div>`
 }
 function renderAgentDesk() {
+  if(desk.filter==='jobs')return jobBoard()
   const rows=deskRows(desk.filter)
   const fresh=desk.selected==='compose'
   const current=fresh?null:rows.find(j=>j.id===desk.selected)||(desk.filter==='unread'?null:rows[0])
-  const groups=[['needs','Braucht dich'],['running','Läuft'],['messages',desk.filter==='archive'?'Archiv':'Nachrichten'],['finished','Beendet']]
+  const groups=[['needs','Braucht dich'],['intake','In Klärung'],['ready','Bereit'],['running','Läuft'],['messages',desk.filter==='archive'?'Archiv':'Nachrichten'],['finished','Beendet']]
   const list=groups.map(([group,name])=>{
     const items=rows.filter(j=>j.group===group)
     return items.length ? `<h2 class="deskSection">${name}<span>${items.length}</span></h2>`+
@@ -4533,7 +4686,7 @@ function renderAgentDesk() {
   const detail=fresh?chatForm(desk.compose):current?deskDetails(current):'<div class="deskEmpty">'+(rows.length?'Nachricht auswählen':'Keine Einträge')+'</div>'
   const showDetail=desk.detail&&(current||fresh)
   return `<header class="deskHead"><h1>${deskNames[desk.filter]}</h1><small>${clean($global('#folderName').textContent)} · Simulation</small>
-    ${fresh?'':deskButton('compose',glyph('plus')+(desk.compose.draft||desk.compose.subject?'Entwurf öffnen':'Neue Nachricht'),'quiet')}</header>
+    ${fresh?'':(current&&!current.message?deskButton('jobBoard',glyph('board')+' Aufträge','quiet'):'')+deskButton('compose',glyph('plus')+(desk.compose.draft||desk.compose.subject?'Entwurf öffnen':'Neue Nachricht'),'quiet')}</header>
     <div class="deskGrid ${showDetail?'reading':''}"><div class="deskQueue">${list||deskButton('all','Zur Übersicht')}</div>
     <section class="deskDetails" aria-live="polite" tabindex="-1">${deskButton('list',glyph('left')+' Zur Liste','quiet deskBack')}${detail}</section></div>`
 }
@@ -4593,21 +4746,40 @@ function openDesk(route='agents') {
   node.scrollTop=0
   if(route==='agents'){
     const queue=node.querySelector('.deskQueue')
-    queue.dataset.filter=desk.filter
-    syncDeskPreview()
-    if(queue.offsetWidth && deskScroll.filter===desk.filter){
-      const scroller=node.clientWidth<=680?node:queue
-      scroller.scrollTop=deskScroll.top
+    if(queue){
+      queue.dataset.filter=desk.filter
+      syncDeskPreview()
+      if(queue.offsetWidth && deskScroll.filter===desk.filter){
+        const scroller=node.clientWidth<=680?node:queue
+        scroller.scrollTop=deskScroll.top
+      }
+      if(node.clientWidth>680) queue.querySelector('[data-preview]')?.scrollIntoView({block:'nearest'})
     }
-    if(node.clientWidth>680) queue.querySelector('[data-preview]')?.scrollIntoView({block:'nearest'})
   } else if (route!=='profile') {
     node.querySelector('[data-desk="back"]')?.focus({preventScroll:true})
   }
   $global('#footContext').textContent='Lokale Simulation'
-  const target=route==='profile'?'profile='+profileView.person+(initial.has('stress')?'&stress':''):route==='agents' && messageFilters.includes(desk.filter)?'inbox':route
+  const target=route==='agents'&&desk.filter==='jobs'?'jobs':route==='profile'?'profile='+profileView.person+(initial.has('stress')?'&stress':''):route==='agents' && messageFilters.includes(desk.filter)?'inbox':route
   if (location.hash!=='#'+target) history.replaceState(null,'','#'+target)
 }
 function actInDesk(op) {
+  if(op==='createJob')return createJob()
+  if(op==='jobBoard'){
+    const id=shell.active==='profile'?profileView.thread:desk.selected
+    pickSide('desk:jobs')
+    $global('#agentDesk [data-job="'+id+'"] button')?.focus()
+    return
+  }
+  if(op==='askJob'||op==='finishJob')return simulateJob(op)
+  if(op.startsWith('jobChat-')){
+    const t=threadFor(op.slice(8))
+    t.archived=false
+    return openProfile(t.person,t.id)
+  }
+  if(op.startsWith('jobDetail-')){
+    desk.filter='all'
+    op='select-'+op.slice(10)
+  }
   if (op.startsWith('person-')) return openProfile(Number(op.split('-')[1]))
   if (op==='newDirect') return openProfile(profileView.person)
   if (op.startsWith('resume-')) return openProfile(profileView.person,op.slice(7))
@@ -5187,6 +5359,7 @@ window.studioChanged = (id) => {
 function jump(route) {
   if(shell.active==='profile'&&route!=='profile')rememberProfile(profileView.person)
   hideNativeMenu()
+  if(route==='jobs'){route='agents';desk.filter='jobs'}
   if(route==='inbox') {
     route='agents'
     desk.filter='inbox'
@@ -5382,7 +5555,7 @@ document.addEventListener('click', (e) => {
 })
 window.addEventListener('hashchange', () => {
   const key = location.hash.slice(1).split('&')[0]
-  if ([...workPages, ...studyPages, 'review'].includes(key)) jump(key)
+  if ([...workPages, ...studyPages, 'review','jobs'].includes(key)) jump(key)
 })
 function mountReview() {
   const frame = $global('#legacy')
