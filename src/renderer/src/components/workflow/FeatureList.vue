@@ -14,11 +14,10 @@ import {
   epicLabel,
   looseFeatures,
   needsYouEntries,
-  searchBacklog,
-  searchEpic,
   type BacklogInput
 } from '../../../../shared/workflow/backlog'
 import type { Feature } from '../../../../shared/workflow/model'
+import { useBacklogSearch } from '../../composables/use-backlog-search'
 import { useKeys } from '../../composables/use-keys'
 import { useMessages } from '../../composables/use-i18n'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
@@ -34,7 +33,6 @@ import {
   featureStats,
   openTotal as openTotalOf,
   rootNotices,
-  shownFeatures,
   sunsetCount as sunsetCountOf,
   visibleFeatures
 } from '../../workflow/feature-list'
@@ -54,8 +52,6 @@ const search = useTemplateRef('search')
 /** Eingestellte nur mit „Eingestellte zeigen“. */
 const visible = computed(() => visibleFeatures(board.features, navigation.showSunset))
 const sunsetCount = computed(() => sunsetCountOf(board.features))
-const query = computed(() => navigation.featureQuery.trim())
-const searching = computed(() => query.value !== '')
 
 /** Zähler je sichtbarem Feature, einmal gerechnet (`featureStats`). */
 const stats = computed(() => featureStats(visible.value, board.ticketsOf, board.tickets, board.doneInMain))
@@ -77,9 +73,6 @@ const input = computed<BacklogInput>(() => ({
 }))
 const cards = computed(() => (board.config ? epicCards(input.value) : []))
 const epicMode = computed(() => cards.value.length > 0)
-/** Mit Epics und Suchbegriff: flach, Epic-Karten und Features. */
-const searchingEpics = computed(() => epicMode.value && searching.value)
-
 /** Das geöffnete Epic; `navigation.backEpic` gibt es erst mit Stand und Konfiguration, und nur solange das Epic besteht. */
 const openCard = computed(() => {
   const id = navigation.backEpic?.id
@@ -92,10 +85,19 @@ const epicSunsetCount = computed(
 const filterable = computed(() => (openCard.value ? openCard.value.featureCount : board.features.length) > 0)
 const shownSunsetCount = computed(() => (openCard.value ? epicSunsetCount.value : sunsetCount.value))
 
-/** Ohne Epics wie heute: eine flache Liste, nach Dringlichkeit. */
-const plain = computed(() => shownFeatures(visible.value, navigation.featureQuery, boardSessions.attentionOf))
-const found = computed(() => searchBacklog(input.value, navigation.featureQuery))
-const inEpic = computed(() => (openCard.value ? searchEpic(openCard.value, navigation.featureQuery) : []))
+/** Ohne Epics wie heute: eine flache Liste, nach Dringlichkeit; die Treffer der Suche und Enter darin. */
+const { query, searching, plain, found, inEpic, openFirst, listHeading, searchLabel } = useBacklogSearch({
+  query: () => navigation.featureQuery,
+  input: () => input.value,
+  openCard: () => openCard.value,
+  epicMode: () => epicMode.value,
+  visible: () => visible.value,
+  attentionOf: (id) => boardSessions.attentionOf(id),
+  showEpic: (id) => navigation.showEpic(id),
+  showBoard: (id) => navigation.showBoard(id)
+})
+/** Mit Epics und Suchbegriff: flach, Epic-Karten und Features. */
+const searchingEpics = computed(() => epicMode.value && searching.value)
 const loose = computed(() => looseFeatures(visible.value, boardSessions.attentionOf))
 const epicFeatures = computed(() => visible.value.filter((feature) => feature.epic))
 const needsYou = computed(() =>
@@ -105,42 +107,11 @@ const needsYou = computed(() =>
 )
 const epicTitleOf = (feature: Feature): string | undefined => epicLabel(feature, epics.value)
 
-/** Enter in der Suche öffnet den ersten Treffer. */
-function openFirst(): void {
-  if (openCard.value) {
-    const first = inEpic.value[0]
-    if (first) navigation.showBoard(first.id)
-  } else if (epicMode.value) {
-    const [epic] = found.value.epics
-    const [first] = found.value.features
-    if (epic) navigation.showEpic(epic.id)
-    else if (first) navigation.showBoard(first.id)
-  } else {
-    const first = plain.value[0]
-    if (first) navigation.showBoard(first.id)
-  }
-}
-
 /* Hinweise zum Basisordner: Fehler gerahmt in Rot; ein fehlender Ordner ruhig, ohne Features im leeren Zustand. */
 const notices = computed(() => rootNotices(board.snapshot, board.features.length))
 const missingInEmpty = computed(() => notices.value.missingInEmpty)
 
 const configureTitle = computed(() => (board.config ? undefined : t.value.workflow.features.configureLoading))
-/** Über der Liste: beim Suchen die Treffer, sonst (nur für Screenreader) die Zahl der Features. */
-const listHeading = computed(() => {
-  const words = t.value.workflow.features
-  if (openCard.value)
-    return searching.value ? words.epics.shownInEpic(inEpic.value.length) : words.count(openCard.value.members.length)
-  if (!searching.value) return words.count(visible.value.length)
-  return epicMode.value
-    ? words.epics.hits(found.value.epics.length, found.value.features.length)
-    : words.shown(plain.value.length, visible.value.length)
-})
-const searchLabel = computed(() => {
-  const words = t.value.workflow.features.epics
-  return openCard.value ? words.searchEpic : epicMode.value ? words.searchAll : undefined
-})
-
 /*
  * Strg/Cmd+F setzt den Fokus in die Suche, solange die Übersicht offen ist und kein Overlay darüber liegt.
  * Hier öffnet Strg+F nicht die Suche mit „Sessions“ (`use-session-search-key.ts`, suche/07, Q13).
