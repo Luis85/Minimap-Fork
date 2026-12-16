@@ -74,6 +74,8 @@ export function createWindows(
   const titles = createWindowTitles()
   const { showAttention, showInboxAttention } = createAttention(titles)
   let startWindow: AppWindow | undefined
+  /** Das Fenster, das zuletzt den Fokus hatte; der Tray der App zeigt es (app-rahmen/78). */
+  let lastUsed: AppWindow | undefined
   /** Offene Umgebungs-Fenster, nach dem Pfad der Umgebung. */
   const environmentWindows = new Map<string, { window: AppWindow; environment: OpenEnvironment }>()
 
@@ -139,6 +141,10 @@ export function createWindows(
     // Titel und Fortschritt gelten nach der `id` der Seite; nach `closed` ist sie nicht mehr zu lesen.
     const pageId = window.page.id
     window.on('closed', () => titles.forgetTitle(pageId))
+    window.on('focus', () => (lastUsed = window))
+    window.on('closed', () => {
+      if (lastUsed === window) lastUsed = undefined
+    })
     // Nach einem Absturz, beim Hängen und wenn das Laden scheitert nicht leer stehen bleiben (A15, technik/182).
     watchPageHealth(
       window.page,
@@ -174,9 +180,9 @@ export function createWindows(
     return answer === 0 ? 'reload' : otherAnswer
   }
 
-  /** Nach einem zweiten Start: das zuletzt genutzte Fenster nach vorn, sonst die Startseite. */
+  /** Nach einem zweiten Start und aus dem Tray: das zuletzt genutzte Fenster nach vorn, sonst die Startseite. */
   function bringAppToFront(): void {
-    const window = native.focused() ?? native.all()[0]
+    const window = native.focused() ?? (lastUsed?.isDestroyed() === false ? lastUsed : native.all()[0])
     if (window) window.bringToFront()
     else showStartWindow()
   }

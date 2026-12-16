@@ -92,6 +92,24 @@ describe('Startseite und nach vorn holen', () => {
     expect(other.focus).toHaveBeenCalled()
   })
 
+  it('bringAppToFront ohne Fokus: das zuletzt benutzte Fenster, etwa aus dem Tray (app-rahmen/78)', () => {
+    windows.showStartWindow()
+    const first = openWindow(environment)
+    const second = openWindow({ ...environment, path: absolutePath('/a/website'), name: 'website' })
+    first.emit('focus')
+    second.emit('focus')
+    first.emit('focus')
+    vi.clearAllMocks()
+    windows.bringAppToFront()
+    expect(first.focus).toHaveBeenCalledOnce()
+    expect(second.focus).not.toHaveBeenCalled()
+    first.emit('closed')
+    first.destroy()
+    windows.bringAppToFront()
+    expect(second.focus).not.toHaveBeenCalled()
+    expect(created()[0]!.focus).toHaveBeenCalledOnce()
+  })
+
   it('focusPage holt das Fenster zu einer Seite nach vorn, nur nach ihrer id', () => {
     const window = openWindow(environment)
     registry().focusPage(window.webContents.id)
