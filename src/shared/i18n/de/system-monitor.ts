@@ -1,7 +1,8 @@
 /** Die Seite „Systemmonitor“ (systemmonitor/01): Prozesse mit CPU, Speicher und Art als Wort, nur zum Ansehen. */
 export const systemMonitor = {
   title: 'Systemmonitor',
-  intro: 'Die Prozesse von Minimap, alle 2 s neu, solange diese Seite sichtbar ist. Nur zum Ansehen.',
+  intro:
+    'Die Prozesse von Minimap und seinen Terminals, alle 2 s neu, solange diese Seite sichtbar ist. Nur zum Ansehen.',
   caption: 'Prozesse von Minimap',
   /** Der Name der Fläche, die mit den Pfeiltasten rollt. */
   region: 'Tabelle der Prozesse',
@@ -20,6 +21,29 @@ export const systemMonitor = {
     gpu: 'GPU',
     helper: 'Hilfsprozess',
     worker: 'Worker'
+  },
+  /** Die Terminals je Ordner (systemmonitor/02). */
+  terminals: {
+    title: 'Terminals',
+    caption: 'Prozesse in den Terminals von Minimap, je Ordner',
+    none: 'Kein Terminal offen.',
+    /** Das Fenster des Terminals zeigt keine Umgebung. */
+    noFolder: 'Ohne Ordner',
+    /** Die Prozesse ließen sich nicht feststellen. */
+    unknown: 'Prozesse nicht verfügbar',
+    /** Im Terminal läuft nichts außer ihm selbst. */
+    empty: 'Kein Prozess darin',
+    /** Ein Wert, den das System nicht nennt, etwa unter Windows. */
+    unavailable: 'nicht verfügbar',
+    show: 'Zeigen',
+    /** Der Name des Knopfs für Screenreader. */
+    showLabel: (name: string) => `${name} zeigen`
+  },
+  terminalKinds: {
+    shell: 'Shell',
+    attach: 'Agent angehängt',
+    direct: 'Agent direkt',
+    start: 'Start-Terminal'
   },
   /** Die Summe oben; die Werte sind schon formatiert. */
   total: (cpu: string, memory: string) => `Zusammen: ${cpu} CPU, ${memory} Speicher`,

@@ -1,8 +1,9 @@
 <script setup lang="ts">
 /**
  * Die Seite „Systemmonitor“ (systemmonitor/01, Spec Q24–Q28): die Prozesse von
- * Electron mit Art, CPU, Speicher und einer Linie der letzten 60 s, oben die
- * Summe. Nur zum Ansehen, keine Aktion an einem Prozess (Q25). Alles als Wort,
+ * Electron mit Art, CPU, Speicher und einer Linie der letzten 60 s, darunter
+ * die Terminals je Ordner (systemmonitor/02), oben die Summe. Nur zum Ansehen,
+ * keine Aktion an einem Prozess; „Zeigen“ springt zum Terminal (Q25). Alles als Wort,
  * keine Farbe für eine Bewertung (Q27). Gemessen wird nur, solange die Seite
  * sichtbar ist (`use-system-monitor.ts`).
  *
@@ -13,6 +14,8 @@ import { appShortcut as shortcut } from '../../app/shortcut'
 import { useMessages } from '../../composables/use-i18n'
 import { useSystemMonitor } from '../../composables/use-system-monitor'
 import { HISTORY_MS, monitorRows, sparkline, totalText } from '../../system-monitor/monitor-rows'
+import { terminalRows } from '../../system-monitor/terminal-rows'
+import SystemMonitorTerminals from './SystemMonitorTerminals.vue'
 import AppIcon from '../ui/AppIcon.vue'
 import LoadingNotice from '../ui/LoadingNotice.vue'
 
@@ -27,6 +30,7 @@ const { snapshot, history } = useSystemMonitor(() => props.hidden)
 // `t` im computed: Ein Wechsel der Sprache schreibt die Werte neu.
 const total = computed(() => (t.value && snapshot.value ? totalText(snapshot.value) : ''))
 const rows = computed(() => (t.value && snapshot.value ? monitorRows(snapshot.value, history.value) : []))
+const terminals = computed(() => (t.value && snapshot.value ? terminalRows(snapshot.value, history.value) : []))
 </script>
 
 <template>
@@ -83,6 +87,7 @@ const rows = computed(() => (t.value && snapshot.value ? monitorRows(snapshot.va
           </tr>
         </tbody>
       </table>
+      <SystemMonitorTerminals v-if="snapshot" :groups="terminals" :line="LINE" />
     </div>
   </section>
 </template>

@@ -244,10 +244,12 @@ export const useShellsStore = defineStore('shells', () => {
     return true
   }
 
-  /** Hört auf das Menü der App und den Explorer, solange das Fenster offen ist (terminal/46). */
+  /** Hört auf das Menü der App, den Explorer und den Systemmonitor, solange das Fenster offen ist (terminal/46). */
   const follow = followOnce(() => [
     followCommands({ 'new-terminal': () => openHere() }),
-    api.explorer.onTerminalChosen((folder) => openNew(folder))
+    api.explorer.onTerminalChosen((folder) => openNew(folder)),
+    // „Zeigen“ im Systemmonitor (systemmonitor/02): das Feld der Shell, ein offenes wird aktiv.
+    api.shell.onShow((id) => void (byId(id) && view.open({ kind: 'shell', shell: id })))
   ])
 
   /**

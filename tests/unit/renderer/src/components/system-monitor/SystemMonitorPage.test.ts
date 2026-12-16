@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it } from 'vitest'
 import SystemMonitorPage from '@src/renderer/src/components/system-monitor/SystemMonitorPage.vue'
 import { mountWithApp } from '@tests/unit/mount'
 import { sampleAppProcesses } from '@tests/fakes/process-metrics'
+import { tid } from '@tests/fakes/terminal-id'
+import type { MonitoredTerminal } from '@src/shared/system-monitor/snapshot'
 
 let unmount: (() => void) | undefined
 afterEach(() => {
@@ -97,5 +99,54 @@ describe('Seite „Systemmonitor“ (systemmonitor/01)', () => {
       '100',
       '1.5%'
     ])
+  })
+})
+
+describe('Seite „Systemmonitor“: Terminals (systemmonitor/02)', () => {
+  const terminals: MonitoredTerminal[] = [
+    {
+      terminalId: tid(1),
+      kind: 'shell',
+      folder: { name: 'repo', path: '/p/repo' },
+      label: 'zsh',
+      processes: [{ pid: 300, command: 'npm run dev', cpuPercent: 2, memoryBytes: 60 * 1024 * 1024 }]
+    },
+    // Windows ohne terminal/75.
+    {
+      terminalId: tid(2),
+      kind: 'direct',
+      folder: { name: 'repo', path: '/p/repo' },
+      processes: [{ pid: 301, command: 'node.exe' }]
+    }
+  ]
+
+  it('je Ordner die Terminals und ihre Prozesse; Werte, die fehlen, als „nicht verfügbar“', async () => {
+    const { wrapper, api } = mountPage()
+    api.emit('monitor.snapshot', { app: [], terminals })
+    await flushPromises()
+    const table = wrapper.get('.terminals-table')
+    expect(table.get('tbody th[scope="rowgroup"]').text()).toBe('repo')
+    const rows = table.findAll('tbody tr').map(cellsOf)
+    expect(rows).toContainEqual(['npm run dev', 'Shell', '300', '2,0\u00a0%', '60 MB', ''])
+    expect(rows).toContainEqual(['node.exe', 'Agent direkt', '301', 'nicht verfügbar', 'nicht verfügbar', ''])
+  })
+
+  it('„Zeigen“ fragt den Hauptprozess nach dem Terminal; kein Knopf beendet etwas', async () => {
+    const { wrapper, api } = mountPage()
+    api.emit('monitor.snapshot', { app: [], terminals })
+    await flushPromises()
+    const buttons = wrapper.findAll('.terminals-table button')
+    expect(buttons.map((button) => button.text())).toEqual(['Zeigen', 'Zeigen'])
+    expect(buttons[0]!.attributes('aria-label')).toBe('zsh zeigen')
+    await buttons[1]!.trigger('click')
+    expect(api.monitor.show).toHaveBeenCalledWith({ terminalId: tid(2) })
+  })
+
+  it('ohne Terminal ein ruhiger Satz statt einer leeren Tabelle', async () => {
+    const { wrapper, api } = mountPage()
+    api.emit('monitor.snapshot', { app: sampleAppProcesses(), terminals: [] })
+    await flushPromises()
+    expect(wrapper.find('.terminals-table').exists()).toBe(false)
+    expect(wrapper.get('.terminals-none').text()).toBe('Kein Terminal offen.')
   })
 })

@@ -71,7 +71,7 @@ export interface MonitorTotal {
 type Values = Partial<Pick<AppProcess, 'cpuPercent' | 'memoryBytes'>>
 
 /** Jeder Prozess des Stands: die von Electron, dann die der Terminals. */
-export function monitorProcesses(snapshot: MonitorSnapshot): Values[] {
+export function monitorProcesses(snapshot: MonitorSnapshot): Array<Pick<TerminalProcess, 'pid'> & Values> {
   return [...snapshot.app, ...snapshot.terminals.flatMap(({ processes }) => processes ?? [])]
 }
 

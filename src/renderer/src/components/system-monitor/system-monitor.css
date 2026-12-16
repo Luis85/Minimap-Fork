@@ -89,3 +89,39 @@ tbody tr:last-child > * {
   stroke-width: 1.3;
   vector-effect: non-scaling-stroke;
 }
+
+/* Die Terminals (SystemMonitorTerminals.vue, systemmonitor/02): je Ordner eine Zeile, darunter Terminal und Prozesse. */
+.section-title {
+  margin: 24px 0 8px;
+  font-size: var(--text-m);
+  font-weight: 600;
+}
+
+.terminals-none {
+  margin: 0;
+  color: var(--muted);
+}
+
+.folder {
+  color: var(--muted);
+  background: var(--inset);
+  font-size: var(--text-s);
+  font-weight: 600;
+}
+
+.terminal .name {
+  font-weight: 600;
+}
+
+.name.child {
+  padding-inline-start: 28px;
+}
+
+.terminal-end {
+  text-align: end;
+}
+
+.terminal-end .note {
+  margin-inline-end: 12px;
+  color: var(--muted);
+}

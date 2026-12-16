@@ -6,7 +6,7 @@
  * Speicher dieser Seite; geschlossen ist er weg.
  */
 import { onBeforeUnmount, onMounted, shallowRef, watch, type ShallowRef } from 'vue'
-import type { MonitorSnapshot } from '../../../shared/system-monitor/snapshot'
+import { monitorProcesses, type MonitorSnapshot } from '../../../shared/system-monitor/snapshot'
 import { api } from '../app/api'
 import { reportError } from '../errors/report-error'
 import { appendHistory, type MonitorHistory } from '../system-monitor/monitor-rows'
@@ -27,7 +27,7 @@ export function useSystemMonitor(hidden: () => boolean): SystemMonitorFeed {
 
   const stop = api.monitor.onSnapshot((next) => {
     snapshot.value = next
-    history.value = appendHistory(history.value, next.app, Date.now())
+    history.value = appendHistory(history.value, monitorProcesses(next), Date.now())
   })
 
   /** Abo, wenn die Seite zu sehen ist; sonst abmelden. */

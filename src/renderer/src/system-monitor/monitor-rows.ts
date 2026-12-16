@@ -7,9 +7,10 @@
 import { m, currentLocale } from '../composables/use-i18n'
 import {
   appProcessOrder,
+  monitorProcesses,
   monitorTotal,
-  type AppProcess,
-  type MonitorSnapshot
+  type MonitorSnapshot,
+  type TerminalProcess
 } from '../../../shared/system-monitor/snapshot'
 
 /** So weit reicht der Verlauf zurück (Q28). */
@@ -48,14 +49,22 @@ export function memoryText(bytes: number): string {
 
 /** Die Summe oben auf der Seite. */
 export function totalText(snapshot: MonitorSnapshot): string {
-  const total = monitorTotal(snapshot.app)
+  const total = monitorTotal(monitorProcesses(snapshot))
   return m().systemMonitor.total(cpuText(total.cpuPercent), memoryText(total.memoryBytes))
 }
 
-/** Hängt einen Stand an: Ältere Messungen als 60 s und beendete Prozesse fallen weg. */
-export function appendHistory(history: MonitorHistory, processes: readonly AppProcess[], at: number): MonitorHistory {
+/**
+ * Hängt einen Stand an: Ältere Messungen als 60 s und beendete Prozesse fallen
+ * weg; ein Prozess ohne CPU (Windows ohne terminal/75) hat keinen Verlauf.
+ */
+export function appendHistory(
+  history: MonitorHistory,
+  processes: readonly Pick<TerminalProcess, 'pid' | 'cpuPercent'>[],
+  at: number
+): MonitorHistory {
   const next = new Map<number, readonly HistorySample[]>()
   for (const { pid, cpuPercent } of processes) {
+    if (cpuPercent === undefined) continue
     const kept = (history.get(pid) ?? []).filter((sample) => at - sample.at <= HISTORY_MS)
     next.set(pid, [...kept, { at, cpuPercent }])
   }
