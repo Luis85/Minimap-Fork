@@ -14,8 +14,8 @@ const fields = () => findAll('.arrangement:not(.away) section[data-pane]')
 const field = (index) => fields().nth(index)
 // ohne Namen: Das aktive Feld trägt nur eine Klasse und einen Rahmen, keinen Namen.
 const activeField = () => find('.arrangement:not(.away) section.active[data-pane]')
-// ohne Namen: Der Name der Anordnung in der Statusleiste steht ohne eigenen Namen da.
-const currentName = () => find('.statusbar .workspace-context')
+// ohne Namen: Der Name der Anordnung im Umschalter der Seitenleiste steht ohne eigenen Namen da.
+const currentName = () => find('#sidebar-panel-workspace .workspace-current')
 // ohne Namen: Das Feld einer Shell hat keinen Namen, nur ihr Terminal.
 const shellPane = (within) => find('.shell-pane', within)
 
@@ -33,9 +33,9 @@ async function openPicker() {
   const menu = byRole('button', 'Workspace-Menü öffnen')
   if (await menu.isVisible()) await menu.click()
   else {
-    // Das Plus in der Kopfzeile des Bereichs Workspace (app-rahmen/66).
+    // Der Name des Workspace in der Kopfzeile des Bereichs Workspace öffnet den Umschalter.
     await sidebarTab('workspace').click()
-    await byRole('button', 'Workspace wechseln').click()
+    await byRole('button', /^Workspace: .*, wechseln$/).click()
   }
   await expect(byRole('searchbox', 'Anordnungen suchen …', picker())).toBeFocused()
 }

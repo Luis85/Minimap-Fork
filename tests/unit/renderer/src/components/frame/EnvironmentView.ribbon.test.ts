@@ -48,12 +48,15 @@ describe('EnvironmentView: Ribbon als Hauptnavigation (app-rahmen/65)', () => {
 
   it('der gewählte Bereich klappt die Seitenleiste ein und wieder aus, gemerkt in sidebarCollapsed', async () => {
     const { wrapper, api } = await view()
-    await click(wrapper, '#ribbon-sessions')
+    // Ohne gemerkten Bereich ist Workspace gewählt: erst ein anderer, dann der Workspace mit dem Session-Baum.
+    await click(wrapper, '#ribbon-features')
+    await click(wrapper, '#ribbon-workspace')
+    expect(useSidebarStore().areaOf(environment.path)).toBe('workspace')
     expect(closed(wrapper)).toBe(false)
-    await click(wrapper, '#ribbon-sessions')
+    await click(wrapper, '#ribbon-workspace')
     expect(closed(wrapper)).toBe(true)
     expect(api.settings.set).toHaveBeenLastCalledWith({ key: 'sidebarCollapsed', value: true })
-    await click(wrapper, '#ribbon-sessions')
+    await click(wrapper, '#ribbon-workspace')
     expect(closed(wrapper)).toBe(false)
   })
 
@@ -70,7 +73,7 @@ describe('EnvironmentView: Ribbon als Hauptnavigation (app-rahmen/65)', () => {
 describe('EnvironmentView: Seite „Einstellungen“ (app-rahmen/65, Entscheidung 15)', () => {
   it('öffnet die leere Seite mit Fokus auf der Überschrift; Zurück und Vor kennen sie', async () => {
     const { wrapper } = await view()
-    await click(wrapper, '#ribbon-sessions')
+    await click(wrapper, '#ribbon-explorer')
     await click(wrapper, '#ribbon-settings')
     expect(useViewStore().page).toBe('settings')
     const heading = wrapper.get('.settings-page h1')
@@ -78,7 +81,7 @@ describe('EnvironmentView: Seite „Einstellungen“ (app-rahmen/65, Entscheidun
     expect(document.activeElement).toBe(heading.element)
     expect(wrapper.get('#ribbon-settings').attributes('aria-current')).toBe('page')
     // Der gewählte Bereich bleibt gewählt; die Seitenleiste zeigt die Gliederung (app-rahmen/75).
-    expect(wrapper.get('#ribbon-sessions').attributes('aria-current')).toBe('true')
+    expect(wrapper.get('#ribbon-explorer').attributes('aria-current')).toBe('true')
     expect(closed(wrapper)).toBe(false)
 
     const history = useViewHistoryStore()
@@ -95,14 +98,14 @@ describe('EnvironmentView: Seite „Einstellungen“ (app-rahmen/65, Entscheidun
 describe('EnvironmentView: Ribbon auf der Seite Einstellungen (app-rahmen/75, Entscheidung 28)', () => {
   it('ein Klick auf den gewählten Bereich verlässt die Seite und zeigt ihn, ohne die Seitenleiste einzuklappen', async () => {
     const { wrapper } = await view()
-    await click(wrapper, '#ribbon-sessions')
+    // Ohne gemerkten Bereich ist Workspace gewählt; seine Übersicht ist die Anordnung.
     await click(wrapper, '#ribbon-settings')
     expect(useViewStore().page).toBe('settings')
-    await click(wrapper, '#ribbon-sessions')
+    await click(wrapper, '#ribbon-workspace')
     expect(useViewStore().page).toBeUndefined()
-    expect(useViewStore().view.kind).toBe('grid')
+    expect(useViewStore().view.kind).toBe('open')
     expect(closed(wrapper)).toBe(false)
-    expect(wrapper.get('#ribbon-sessions').attributes('aria-current')).toBe('true')
+    expect(wrapper.get('#ribbon-workspace').attributes('aria-current')).toBe('true')
   })
 
   it('ein Bereich ohne Übersicht verlässt die Seite ebenso; der Hauptbereich geht ins Raster', async () => {

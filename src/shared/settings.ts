@@ -16,7 +16,7 @@
 import * as v from 'valibot'
 import { agentProviderIdSchema, DEFAULT_PROVIDER_ID } from './agent-provider'
 import { historyPolicy } from './markdown-history'
-import { RIBBON_AREAS, type RibbonArea } from './ribbon-areas'
+import { RIBBON_AREAS, STORED_RIBBON_AREAS, type RibbonArea } from './ribbon-areas'
 import { GIT_BAR_MAX_WIDTH, GIT_BAR_MIN_WIDTH, SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH } from './sidebar-width'
 import { isRecord } from './util/as-object'
 import { providerTarget } from './sessions/provider-offer'
@@ -37,6 +37,7 @@ export type SessionTreeGrouping = (typeof SESSION_TREE_GROUPINGS)[number]
 const listOf = <S extends v.GenericSchema>(entry: S) => v.pipe(v.array(entry), v.maxLength(MAX_ENTRIES))
 const perFolder = <S extends v.GenericSchema>(entry: S) => v.pipe(v.record(folder, entry), v.maxEntries(MAX_ENTRIES))
 
+/** Ein gemerktes `sessions` aus der Zeit vor dem Workspace mit Session-Baum fällt beim Lesen weg (`salvage`). */
 const ribbonAreaList = v.pipe(v.array(v.picklist(RIBBON_AREAS)), v.maxLength(RIBBON_AREAS.length))
 
 const sidebarWidth = v.optional(
@@ -147,9 +148,10 @@ export const SETTINGS = {
   ribbonHidden: v.optional(ribbonAreaList, (): RibbonArea[] => []),
   /**
    * Der zuletzt gewählte Ribbon-Bereich je Ordner (technik/144, app-rahmen/64). Der
-   * Schlüssel bleibt aus der Zeit der Reiter; deren Werte gelten weiter (Entscheidung 14).
+   * Schlüssel bleibt aus der Zeit der Reiter; deren Werte gelten weiter (Entscheidung 14),
+   * auch das frühere `sessions`, das die Oberfläche als Workspace liest (`ribbonAreaOf`).
    */
-  sidebarTabs: v.optional(perFolder(v.picklist(RIBBON_AREAS)), () => ({})),
+  sidebarTabs: v.optional(perFolder(v.picklist(STORED_RIBBON_AREAS)), () => ({})),
   /** Die Git-Leiste je Umgebung (git/06). */
   gitBar: v.optional(perFolder(gitBar), () => ({})),
   nativeCompanions: v.optional(perFolder(v.picklist(['preview', 'team', 'changes', 'plan'])), () => ({})),

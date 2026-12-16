@@ -121,7 +121,8 @@ nordlicht(({ openProject }) => {
         ['studio', ['.side-section', '[data-studio-unset]'], '[data-studio-unset]']
       ]
       for (const [area, selectors, ready] of cases) {
-        await choose(area)
+        // Der Abschnitt Sessions steht im Workspace, seit es den eigenen Bereich nicht mehr gibt.
+        await choose(area === 'sessions' ? 'workspace' : area)
         const panel = find(`#sidebar-panel-${area}`)
         await expect(panel).toBeVisible()
         await expect(find(ready, panel)).toBeAttached()
