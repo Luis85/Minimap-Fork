@@ -24,5 +24,21 @@ export function isFixme(callee: Node): boolean
 /** Ein Muster für eine Ticketnummer `<bereich>/<NN>` aus einem der Bereiche, nicht als Teil eines Pfads. */
 export function ticketPattern(names: string[]): RegExp
 
+/** Ein Schlüssel eines Zugriffs oder Imports; nur die gelesenen Felder. */
+interface Key {
+  type: string
+  name?: string
+  value?: unknown
+}
+
+/** Der Name eines Schlüssels: `a.name` oder `a['name']`, sonst `undefined`. */
+export function keyName(key: Key): string | undefined
+
+/** Ob ein Zugriff `process.platform` (oder `process['platform']`) ist. */
+export function isProcessPlatform(node: { object: { type: string; name?: string }; property: Key }): boolean
+
+/** Ob ein Import aus `node:os` das System verrät: `platform` oder das ganze Modul. */
+export function revealsPlatform(specifier: { type: string; imported?: Key }): boolean
+
 /** Das Plugin `e2e` für eslint.config.js. */
 export const e2ePlugin: ESLint.Plugin
