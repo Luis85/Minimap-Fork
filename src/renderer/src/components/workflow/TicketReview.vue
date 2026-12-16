@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { useGuideStore } from '../../stores/guide'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
-import { useReviewChatStore } from '../../stores/review-chat'
-import { computed, nextTick, onMounted, ref, useTemplateRef, watch, shallowRef } from 'vue'
+import { useReviewOrigin } from '../../composables/use-review-origin'
+import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
 import type { Ticket } from '../../../../shared/workflow/model'
 import type { ReviewOptions } from '../../../../shared/workflow/review-overview'
 import { useMessages } from '../../composables/use-i18n'
@@ -71,58 +71,7 @@ function openDiff(item: ExtraChange) {
   tab.value = 'changes'
   void nextTick(() => tabs.value?.focus())
 }
-const chat = useReviewChatStore()
-const root = useTemplateRef('reviewRoot')
-const initial = shallowRef<{ path: string; source: 'open' | 'committed' }>()
-function showOrigin(note: ReviewNote) {
-  if (note.anchor.kind !== 'lines' || !changes.details) return false
-  extraFile.value = undefined
-  notes.originMissing = false
-  notes.origin = note
-  initial.value = { path: note.anchor.path, source: note.revision.startsWith('open:') ? 'open' : 'committed' }
-  tab.value = 'changes'
-  return true
-}
-function missingOrigin(note: ReviewNote) {
-  const current = notes.notes.find((item) => item.id === note.id)
-  if (!current && !notes.error && !notes.journal.length) return
-  return current?.version !== note.version
-}
-async function focusNote(note: ReviewNote) {
-  tab.value = 'notes'
-  await nextTick()
-  const target = Array.from(root.value?.querySelectorAll<HTMLElement>('[data-note-id]') ?? []).find(
-    (item) => item.dataset['noteId'] === note.id
-  )
-  target?.focus()
-}
-const loading = computed(() => 'reason' in changes.summary && changes.summary.reason === 'loading')
-const unavailable = ref(false)
-watch([() => props.ticket.path, () => notes.journal] as const, ([path]) => void chat.refresh(path), { immediate: true })
-watch(
-  [() => chat.origin, () => notes.notes, () => changes.summary] as const,
-  async ([origin]) => {
-    if (!origin || origin.path !== props.ticket.path) return
-    const { note, line } = origin
-    if (line && loading.value) return
-    const missing = missingOrigin(note)
-    if (missing === undefined) return
-    if (guide.active) guide.leave()
-    chat.origin = undefined
-    unavailable.value = missing
-    if (line && showOrigin(note)) return
-    await focusNote(note)
-  },
-  { immediate: true }
-)
-watch(tab, (next) => {
-  if (next !== 'changes') {
-    extraFile.value = undefined
-    initial.value = undefined
-    notes.origin = undefined
-    notes.originMissing = false
-  }
-})
+const { chat, root, initial, unavailable } = useReviewOrigin(props, state, tab, extraFile)
 const context = computed(() => ({
   ticket: props.ticket,
   decision: model.value.decision,

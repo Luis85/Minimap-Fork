@@ -110,9 +110,13 @@ nordlicht(({ openProject }) => {
       await openWorktree()
       await diffOf('src/karte.ts').click()
       await byRole('button', 'Dateien prüfen', main()).click()
-      await expect(main().locator('.review .navigation')).toBeVisible()
-      await expect(main().locator('.review .added .text').first()).toBeVisible()
-      await expect(main().locator('.review .removed .text').first()).toBeVisible()
+      await expect(
+        main()
+          .getByText(/Datei 1 von/)
+          .first()
+      ).toBeVisible()
+      await expect(main().getByRole('row').filter({ hasText: 'hinzugefügt' }).first()).toBeVisible()
+      await expect(main().getByRole('row').filter({ hasText: 'entfernt' }).first()).toBeVisible()
     })
 
     test('± zeigt den Diff einer Datei, und zurück steht der Fokus auf ihr', async () => {

@@ -153,10 +153,6 @@ function openProviderSettings() {
 
 const terminalFailure = computed(() => (native.value || direct.value ? undefined : failure.value))
 const showReset = computed(() => !native.value && !direct.value && changed.value)
-const startLabel = computed(() => {
-  const labels = t.value.sessionDialogs.newSession
-  return agent.value?.accepted ? labels.native.openSession : labels.start
-})
 </script>
 
 <template>
@@ -299,7 +295,9 @@ const startLabel = computed(() => {
       :preparing="preparing"
       :start-blocked="startBlocked"
       :start-hint="startHint"
-      :start-label="startLabel"
+      :start-label="
+        agent?.accepted ? t.sessionDialogs.newSession.native.openSession : t.sessionDialogs.newSession.start
+      "
       :enter-shortcut="shortcut.label('Enter')"
       @reset="reset"
       @cancel="$emit('cancel')"

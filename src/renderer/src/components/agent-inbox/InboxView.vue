@@ -120,7 +120,6 @@ const startup = computed(() => {
   if (!ready.value) return slow.value ? t.value.inbox.view.loading : ''
   return undefined
 })
-const showOverview = computed(() => ready.value && state.value.tab === 'messages')
 const actionLabel = computed(() => (ready.value ? action.value : undefined))
 const createLabel = computed(() => (store.recipients.length ? t.value.inbox.newChat : t.value.inbox.newAgent))
 const hideList = computed(() => state.value.conversation && !!selection.value)
@@ -161,7 +160,7 @@ onBeforeUnmount(() => clearTimeout(delay))
   >
     <InboxToolbar :ready="ready" :current="state.tab" :action="actionLabel" @tab="switchTab" @create="create" />
     <InboxRoleNotice :in-settings="state.tab === 'settings'" @review="showRights" />
-    <template v-if="showOverview">
+    <template v-if="ready && state.tab === 'messages'">
       <ReviewThreads />
       <InboxOverview :lists="lists" @choose="changeFilter" />
     </template>

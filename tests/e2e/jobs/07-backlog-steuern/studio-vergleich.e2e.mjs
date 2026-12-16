@@ -1,5 +1,5 @@
 import { writeFile } from 'node:fs/promises'
-import { expect, find, inPage, keys, Key, test } from '../../support/harness.mjs'
+import { byRole, page, expect, inPage, keys, Key, test } from '../../support/harness.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { useStartState, ticket } from './ausgangslage.mjs'
 import { showFeatures } from '../../support/shared.mjs'
@@ -45,11 +45,11 @@ nordlicht(({ openProject }) => {
       await expect.poll(shot).toBe(true)
       await inPage((id) => window.minimap.browser.reportBounds({ tabId: id, generation: 2, shown: false }), tabId)
       await showFeatures()
-      await find('button.review-row*=Dialogvergleich').click()
-      await find('button.compare-design').evaluate((el) => el.focus())
+      await byRole('button', /Dialogvergleich/, page().getByRole('main')).click()
+      await byRole('button', 'Entwurf vergleichen').evaluate((el) => el.focus())
       await keys(Key.Enter)
-      await expect(find('.review-page')).toContainText('Freigabe fehlt')
-      await expect(find('button.compare-design')).toBeFocused()
+      await expect(page().getByRole('main')).toContainText('Freigabe fehlt')
+      await expect(byRole('button', 'Entwurf vergleichen')).toBeFocused()
     } finally {
       await inPage((id) => window.minimap.browser.closeTab({ tabId: id }), tabId)
     }

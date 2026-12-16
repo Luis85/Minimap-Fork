@@ -7,7 +7,7 @@
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { projectName } from '../../fixtures/fixtures.mjs'
-import { Key, expect, find, findAll, innerText, keys, test, waitUntil, e2eRoot } from '../../support/harness.mjs'
+import { byRole, page, Key, expect, find, keys, test, e2eRoot } from '../../support/harness.mjs'
 import { statusArgs } from './ausgangslage.mjs'
 import { withSeriesProof } from '../../support/series-proof.mjs'
 import { project, showFeatures, lockTicket } from '../../support/shared.mjs'
@@ -26,8 +26,11 @@ nordlicht(({ openProject }) => {
     /** Wie Git Ordner nennt: unter Windows mit `/`. */
     const gitPath = (path) => path.replaceAll('\\', '/')
     const card = (number) =>
-      find(`//article[contains(@class, "card")][.//span[@class="ticket-id" and normalize-space(.)="#${number}"]]`)
-    const details = () => find('aside.ticket-details')
+      page()
+        .getByRole('article')
+        .filter({ hasText: '#' + number })
+        .first()
+    const details = () => byRole('complementary', 'Ticket-Details')
     const ticketText = (title) =>
       `# ${title}\n\n**Status:** ready-for-agent\n\n## Abnahmekriterien\n\n- [ ] a\n- [ ] b\n\n## Comments\n`
 
@@ -101,21 +104,30 @@ nordlicht(({ openProject }) => {
       )
       await openProject()
       await showFeatures()
-      await find('button.feature-row*=Alpha').click()
-      await expect(find('.in-worktree', card('02'))).toBeVisible()
-      await find('.card-title', card('02')).evaluate((element) => element.focus())
+      await byRole(
+        'listitem',
+        /^Alpha, /,
+        byRole('region', 'Feature Backlog', byRole('complementary', 'Seitenleiste'))
+      ).click()
+      await expect(
+        card('02')
+          .getByText(/im Worktree/i)
+          .first()
+      ).toBeVisible()
+      await byRole('button', /Zwei|Geführt/, card('02')).evaluate((element) => element.focus())
       await keys(Key.Enter)
-      await find('button.review-link', details()).click()
-      await expect(find('.review-page h1')).toHaveText(/Zwei im Worktree/)
-      await expect(find('.changes-tab')).toHaveText(/1 Datei, \+1 −1/)
-      await find('.changes-tab').click()
-      await expect(find('.review .added .text')).toHaveText(/neu$/)
-      await find('.guide-link').click()
-      await find('.guide-diff').click()
-      await expect(find('.guided .review .added .text')).toHaveText(/neu$/)
+      await byRole('button', 'Prüfen', details()).click()
+      await expect(page().getByRole('main').getByRole('heading', { level: 1 }).first()).toHaveText(/Zwei im Worktree/)
+      await expect(byRole('button', /^Änderungen/, page().getByRole('main'))).toHaveText(/1 Datei, \+1 −1/)
+      await byRole('button', /^Änderungen/, page().getByRole('main')).click()
+      await expect(page().getByRole('main').getByText('neu', { exact: true }).first()).toHaveText(/neu$/)
+      await byRole('link', /^(Geführt prüfen|Pausieren|Fortsetzen)$/).click()
+      await byRole('button', /^Diff öffnen/).click()
+      await expect(page().getByRole('main').getByText('neu', { exact: true }).first()).toHaveText(/neu$/)
       await keys(Key.Escape)
+      // ohne Namen: Das eingebettete Diff soll nach Escape aus dem DOM entfernt sein.
       await expect(find('.guided .ticket-changes')).not.toBeAttached()
-      await expect(find('.guide-position')).toHaveText(/Punkt 1/)
+      await expect(page().getByRole('main')).toContainText(/Punkt 1/)
       expect(await readFile(ticketIn(worktree, '02-zwei-worktree.md'), 'utf8')).toBe(content)
     })
 
@@ -163,53 +175,63 @@ nordlicht(({ openProject }) => {
         async () => {
           await openProject()
           await showFeatures()
-          await expect(find('button.review-row*=Geführt')).toBeVisible()
+          await expect(byRole('button', /Geführt/, page().getByRole('main'))).toBeVisible()
           // Die lokale Wartezeit von Alpha beginnt vor den Einträgen aus Beta.
           await put(join(scratch, 'beta', 'spec.md'), '# Beta\n')
           await put(beta, '# 01: Fremd\n\n**Status:** ready-for-human\n')
           await put(last, '# 02: Ziel\n\n**Status:** ready-for-human\n')
-          await expect(find('button.review-row*=Ziel')).toBeVisible()
-          await find('.series-entry button').click()
-          const query = find('dialog[open] [name=query]')
+          await expect(byRole('button', /Ziel/, page().getByRole('main'))).toBeVisible()
+          await byRole('button', 'Prüfung starten').click()
+          const query = byRole('searchbox', 'Ticket oder Feature')
           await query.fill('nirgends')
-          await expect(find('.series-preview')).toHaveText(/Keine passenden Tickets/)
-          const submit = find('dialog[open] button[type=submit]')
+          await expect(page().getByRole('dialog')).toContainText(/Keine passenden Tickets/)
+          const submit = byRole('button', 'Serie starten')
           await expect(submit).toBeDisabled()
           await query.fill('')
-          await expect(find('.series-preview')).toHaveText(/3 Tickets/)
+          await expect(page().getByRole('dialog')).toContainText(/3 Tickets/)
           await submit.click()
-          const title = find('.review-page h1')
+          const title = page().getByRole('main').getByRole('heading', { level: 1 }).first()
           await expect(title).toHaveText(/Geführt/)
-          await find('.guide-link').click()
+          await byRole('link', /^(Geführt prüfen|Pausieren|Fortsetzen)$/).click()
+          // ohne Namen: Der inaktive Bereich hat während der Pause keine zugängliche Rolle. Geprüft wird das inert-Attribut.
           await expect(find('.guided')).toHaveAttribute('inert', '')
-          await find('.guide-link').click()
+          await byRole('link', /^(Geführt prüfen|Pausieren|Fortsetzen)$/).click()
+          // ohne Namen: Der inaktive Bereich hat während der Pause keine zugängliche Rolle. Geprüft wird das inert-Attribut.
           await expect(find('.guided')).not.toHaveAttribute('inert', '')
           async function quick() {
-            await expect(find('.review-meta')).toHaveText(/1 nachgewiesen/)
-            await expect(find('.guide-position')).toHaveText(/0 Dateien/)
-            await find('.accept-ticket').click()
+            await expect(page().getByRole('main')).toContainText(/1 nachgewiesen/)
+            await expect(page().getByRole('main')).toContainText(/0 Dateien/)
+            await byRole('button', 'Abnehmen').click()
             await expect(title).toHaveText(/Fremd/)
           }
           await quick()
-          await find('.undo-quick').click()
+          await byRole('button', 'Rückgängig').click()
           await expect(title).toHaveText(/Geführt/)
           await quick()
           await writeFile(beta, '# 01: Fremd\n\n**Status:** resolved\n')
           await expect(title).toHaveText(/Ziel/)
-          await find('.guide-details').click()
-          await find('.accept-ticket').click()
+          await byRole('link', 'Detailansicht').click()
+          await byRole('button', 'Abnehmen').click()
           const unlock = await lockTicket(last)
           try {
-            await find('.confirm-decision').click()
-            await expect(find('dialog[open] [role=alert]')).toBeVisible()
+            await byRole(
+              'button',
+              /^(Abnehmen|Zurückgeben|Zurückgeben und Session starten)$/,
+              page().getByRole('dialog')
+            ).click()
+            await expect(page().getByRole('dialog').getByRole('alert').first()).toBeVisible()
             await expect(title).toHaveText(/Ziel/)
           } finally {
             await unlock()
           }
-          await find('.confirm-decision').click()
-          await expect(find('.series-result h1')).toHaveText(/Prüfserie abgeschlossen/)
-          await expect(findAll('.series-result li')).toHaveCount(2)
-          await find('button.series-outcome*=Geführt').click()
+          await byRole(
+            'button',
+            /^(Abnehmen|Zurückgeben|Zurückgeben und Session starten)$/,
+            page().getByRole('dialog')
+          ).click()
+          await expect(byRole('heading', 'Prüfserie abgeschlossen')).toHaveText(/Prüfserie abgeschlossen/)
+          await expect(page().getByRole('main').getByRole('listitem')).toHaveCount(2)
+          await byRole('button', /Geführt/, page().getByRole('main')).click()
           await expect(title).toHaveText(/Geführt/)
         }
       )
@@ -219,49 +241,57 @@ nordlicht(({ openProject }) => {
       await prepareGuide(criteria)
       await openProject()
       await showFeatures()
-      await find('button.feature-row*=Alpha').click()
-      await expect(find('.in-worktree', card('02'))).toBeVisible()
-      await find('.card-title', card('02')).evaluate((element) => element.focus())
+      await byRole(
+        'listitem',
+        /^Alpha, /,
+        byRole('region', 'Feature Backlog', byRole('complementary', 'Seitenleiste'))
+      ).click()
+      await expect(
+        card('02')
+          .getByText(/im Worktree/i)
+          .first()
+      ).toBeVisible()
+      await byRole('button', /Zwei|Geführt/, card('02')).evaluate((element) => element.focus())
       await keys(Key.Enter)
-      await find('button.review-link', details()).click()
-      await expect(find('.changes-tab')).toHaveText(/0 Dateien/)
-      await find('.guide-link').click()
+      await byRole('button', 'Prüfen', details()).click()
+      await expect(byRole('button', /^Änderungen/, page().getByRole('main'))).toHaveText(/0 Dateien/)
+      await byRole('link', /^(Geführt prüfen|Pausieren|Fortsetzen)$/).click()
     }
 
     test('führt neun manuelle Kriterien zum selben Zähler in Entscheidung und Dialog', async () => {
       await guide(Array.from({ length: 9 }, (_, i) => '- [x] Sichtprüfung ' + (i + 1)).join('\n'))
       for (let i = 1; i <= 9; i++) {
-        await expect(find('.guide-position')).toHaveText(new RegExp('Punkt ' + i + ' von 9'))
-        await find('.fulfil').click()
+        await expect(page().getByRole('main')).toContainText(new RegExp('Punkt ' + i + ' von 9'))
+        await byRole('button', 'Erfüllt').click()
       }
-      await expect(find('.guide-summary')).toHaveText(/9 von 9/)
-      await find('.accept-ticket').click()
-      await expect(find('.manual-count')).toHaveText(/9 von 9/)
-      await find('.cancel-decision').click()
-      await find('.guide-details').click()
-      await expect(find('.review-meta')).toHaveText(/9 nachgewiesen/)
+      await expect(page().getByRole('main')).toContainText(/9 von 9/)
+      await byRole('button', 'Abnehmen').click()
+      await expect(page().getByRole('dialog')).toContainText(/9 von 9/)
+      await byRole('button', /^(Abbrechen|Abwarten)$/, page().getByRole('dialog')).click()
+      await byRole('link', 'Detailansicht').click()
+      await expect(page().getByRole('main')).toContainText(/9 nachgewiesen/)
     })
 
     test('behält nach acht Bestätigungen eine Beanstandung bis zur Rücknahme', async () => {
       await guide(Array.from({ length: 9 }, (_, i) => '- [x] Anzeige ' + (i + 1)).join('\n'))
-      for (let i = 0; i < 8; i++) await find('.fulfil').click()
-      await find('.object-point').click()
-      await find('.observation').fill('Schaltfläche fehlt')
-      await find('.save-objection').click()
-      await expect(find('.guide-summary')).toHaveText(/8 von 9/)
-      await expect(find('.guide-summary')).toHaveText(/Beanstandet/)
-      await find('.guide-prev').click()
-      await find('.withdraw-point').click()
-      await expect(find('.fulfil')).toBeVisible()
+      for (let i = 0; i < 8; i++) await byRole('button', 'Erfüllt').click()
+      await byRole('button', 'Beanstanden').click()
+      await byRole('textbox', 'Beobachtet').fill('Schaltfläche fehlt')
+      await byRole('button', 'Beanstandung speichern').click()
+      await expect(page().getByRole('main')).toContainText(/8 von 9/)
+      await expect(page().getByRole('main')).toContainText(/Beanstandet/)
+      await byRole('button', /^Zurück zu Punkt/).click()
+      await byRole('button', 'Beanstandung zurücknehmen').click()
+      await expect(byRole('button', 'Erfüllt')).toBeVisible()
     })
 
     test('eine ausgesetzte automatische Prüfung bleibt auch als letzter Einzelpunkt offen', async () => {
       await guide('- [x] Kein Testlauf\n  - Prüfung: standard · Prüfung ausgesetzt · workflow:check@v1')
-      await expect(find('.guide-position')).toHaveText(/Punkt 1 von 1/)
-      await expect(find('.fulfil')).not.toBeAttached()
-      await find('.finish-point').click()
-      await find('.guide-prev').click()
-      await expect(find('.guide-position')).toHaveText(/Punkt 1 von 1/)
+      await expect(page().getByRole('main')).toContainText(/Punkt 1 von 1/)
+      await expect(byRole('button', 'Erfüllt')).not.toBeAttached()
+      await byRole('button', 'Zur Entscheidung').click()
+      await byRole('button', /^Zurück zu Punkt/).click()
+      await expect(page().getByRole('main')).toContainText(/Punkt 1 von 1/)
     })
   })
 })
