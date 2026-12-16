@@ -127,7 +127,6 @@ const open = (target: GitDiffTarget): void => history.openDiff(target)
   padding-bottom: 16px;
   overflow: auto;
   scrollbar-gutter: stable;
-  scrollbar-width: thin;
 }
 
 .git-empty {

@@ -94,7 +94,7 @@ npm ci
 npm run dev
 ```
 
-On Windows, `npm run build:win` creates a locally runnable x64 app. Afterwards open `dist/win-unpacked/Minimap.exe`. Keep the other files in that folder next to the EXE. On a Mac, `npm run install-app` builds the app and installs it. On Linux, `npm run build:linux` creates `dist/linux-unpacked/minimap` and an AppImage in `dist/`.
+On Windows, `npm run build:win` creates a locally runnable x64 app. Afterwards open `dist/win-unpacked/Minimap.exe`. Keep the other files in that folder next to the EXE. On a Mac, `npm run install-app` builds the app and installs it. On Linux, `npm run build:linux` creates `dist/linux-unpacked/minimap` and an AppImage in `dist/`. Installable test builds for all three systems come from the manual workflow `Pakete` on GitHub Actions as artifacts. They are unsigned, so SmartScreen (Windows) and Gatekeeper (macOS) warn.
 
 For short measurements, open **Help → Start performance recording**, repeat the slow action and choose **Save recording**. Through **Open diagnostics folder** you find `chromium.pftrace` for Perfetto and `operations.jsonl` with timings, Electron process values and delays in the main process. Errors of the main process are also in `main.log` in the app's log folder even without a recording, on Windows `%APPDATA%\Minimap\logs`, on macOS `~/Library/Logs/Minimap`, on Linux `~/.config/Minimap/logs`. Content from transcripts or terminals is not logged there.
 

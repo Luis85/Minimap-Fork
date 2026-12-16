@@ -58,7 +58,6 @@ const dialogs = useDialogsStore()
 const drag = useDragStore()
 const drawer = useDrawerStore()
 const mainView = useViewStore()
-const newSessions = useNewSessionStore()
 const navigation = useWorkflowNavigationStore()
 const workspaceSwitcher = useWorkspaceSwitcherStore()
 const workspace = useWorkspaceLibraryStore()
@@ -118,7 +117,7 @@ const areas = useRibbonAreas({
 })
 const anyDrawer = computed(() => drawerVisible.value || drawer.rightDrawerVisible)
 const drawerBlocksWorkspace = computed(() => anyDrawer.value && !drag.fromSidebar)
-const statusBarInert = computed(() => anyDrawer.value || drag.picker === 'open')
+const statusBarInert = computed(() => anyDrawer.value || drag.pickerBlocks)
 const {
   hovered: workspaceDropShown,
   over: overWorkspace,
@@ -173,7 +172,7 @@ useDomEvent('window', 'drop', () => drag.fileDragEnded())
 // Die Shells vom Neuladen kommen zurück (terminal/48); neue tragen den Vorsatz der Seite und warten nicht darauf.
 onMounted(() => void shells.restore())
 // Menü und Kürzel „Neue Session“ starten wie die Karte: in der gezeigten Ansicht, im Raster nach dem Schalter.
-newSessions.onQuickStart(useQuickStartHere())
+useNewSessionStore().onQuickStart(useQuickStartHere())
 useEnvironmentFollowers({
   'sidebar-toggle': () => void toggleSidebar(),
   'git-bar-toggle': () => gitBar.toggle(),
@@ -210,14 +209,14 @@ onBeforeUnmount(() => {
       type="button"
       @click="dismissDrawer"
     ></button>
-    <AppRibbon :environment-path="environment.path" :choose="areas.choose" :inert="drag.picker === 'open'" />
+    <AppRibbon :environment-path="environment.path" :choose="areas.choose" :inert="drag.pickerBlocks" />
     <aside
       v-show="!sidebarClosed"
       id="environment-explorer"
       class="explorer"
       :class="{ 'drawer-open': drawerVisible }"
       :aria-label="t.sidebar.label"
-      :inert="drag.picker === 'open'"
+      :inert="drag.pickerBlocks"
       tabindex="-1"
     >
       <SidePanel
@@ -252,7 +251,7 @@ onBeforeUnmount(() => {
         <LayoutArea
           v-if="showLayout"
           :sessions="sessions"
-          :inert="drag.picker === 'open'"
+          :inert="drag.pickerBlocks"
           @back="backToGrid"
           @stage="(pane, stage) => setSlot(paneStages, pane, stage)"
         />
@@ -273,7 +272,7 @@ onBeforeUnmount(() => {
       id="environment-right-sidebar"
       class="right-sidebar"
       :aria-label="t.sidebar.rightLabel"
-      :inert="drag.picker === 'open'"
+      :inert="drag.pickerBlocks"
     >
       <RightSidebarContent ref="rightSidebar" :sessions="sessions" />
       <SidebarResizer

@@ -142,4 +142,18 @@ describe('Rechtsklick-Menü eines Eintrags: Einfügen und Daneben öffnen', () =
     })
     expect(mainView.activeFile).toBe('docs/b.md')
   })
+
+  // Verweise nach außen und Namen, die claude nicht richtig läse, haben keine Erwähnung (technik/206).
+  it('sperrt Einfügen für einen Eintrag ohne Erwähnung, auch mit bedienbarem Terminal', async () => {
+    entryMenu.follow()
+    await store.open(sid('a'))
+    const insert = vi.fn()
+    entryMenu.setInsertable(sid('a'), insert)
+    entryMenu.showEntryMenu('nach-draussen.json', undefined, true)
+    const shown = api.explorer.showMenu.mock.lastCall![0]
+    expect(shown.canInsert).toBe(false)
+    expect(shown).not.toHaveProperty('insertTitle')
+    chosen(api.explorer.onInsertChosen)('nach-draussen.json')
+    expect(insert).not.toHaveBeenCalled()
+  })
 })

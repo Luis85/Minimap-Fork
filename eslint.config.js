@@ -18,6 +18,7 @@ import globals from 'globals'
 import oxlint from 'eslint-plugin-oxlint'
 import tseslint from 'typescript-eslint'
 import { runnerImport } from 'vite'
+import { e2ePlugin } from './scripts/lib/eslint-e2e.mjs'
 
 const tests = ['**/*.test.ts', 'tests/**']
 /** Die Unit-Tests liegen unter tests/unit/ in der Struktur von src/ (technik/92). */
@@ -522,7 +523,7 @@ const harnessRestriction = {
   group: ['**/harness.mjs'],
   importNames: ['evaluateMain', 'nextWindow', 'windowIdOf', 'cdp'],
   message:
-    'Ein E2E-Fall greift nicht in den Hauptprozess: Das tut der Treiber (tests/e2e/support/driver.mjs, technik/83, 106).'
+    'Ein E2E-Test greift nicht in den Hauptprozess: Das tut der Treiber (tests/e2e/support/driver.mjs, technik/83, 106).'
 }
 const blankMessage = 'Links öffnen über api.app.openExternal({ url }), nicht über target="_blank" (app-rahmen/33).'
 const blankTarget = { key: 'target', value: '_blank', message: blankMessage }
@@ -572,10 +573,18 @@ export default tseslint.config(
   // Zeilen mit `tests: 'only'` für Testhilfen, tests/lint und E2E; die Spiegel unter tests/unit: Blöcke je Ort.
   { files: ['tests/**/*.{ts,mjs,cjs}'], rules: { 'no-restricted-imports': ['error', { patterns: testPatterns }] } },
   {
-    // Die E2E-Fälle greifen nicht selbst in den Hauptprozess, sondern rufen den Treiber (`host.*`, technik/83, 106).
+    // Die E2E-Tests greifen nicht selbst in den Hauptprozess, sondern rufen den Treiber (`host.*`, technik/83, 106).
     // Die Namen des Geschirrs, die nur er braucht, und ein Namespace-Import des Geschirrs sind dort verboten.
     files: ['tests/e2e/**/*.e2e.mjs'],
     rules: { 'no-restricted-imports': ['error', { patterns: [harnessRestriction, ...testPatterns] }] }
+  },
+  // Journeys finden über Rolle und Namen; instabile Journeys und Eigenschaften nennen ihr Ticket (technik/205, scripts/lib/eslint-e2e.mjs).
+  { files: ['tests/e2e/**/*.mjs'], plugins: { e2e: e2ePlugin }, rules: { 'e2e/fixme-with-ticket': 'error' } },
+  { files: ['tests/e2e/jobs/**/*.mjs'], rules: { 'e2e/named-selectors': 'error' } },
+  // Journeys und Eigenschaften fragen das System nicht ab; das tun die Hilfen unter tests/e2e/support/ (technik/233, ADR 0023).
+  {
+    files: ['tests/e2e/jobs/**/*.mjs', 'tests/e2e/eigenschaften/**/*.mjs'],
+    rules: { 'e2e/no-platform-checks': 'error' }
   },
   {
     files: ['src/renderer/**', mirror('src/renderer/**')],

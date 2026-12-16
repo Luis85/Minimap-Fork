@@ -182,19 +182,9 @@ small,
 }
 meter {
   width: 100%;
-  height: 5px;
-  border: none;
-  border-radius: var(--radius-round);
   background: var(--composer-edge);
-  appearance: none;
 }
 meter::-webkit-meter-bar {
-  height: 5px;
-  border: none;
   background: var(--composer-edge);
-}
-meter::-webkit-meter-optimum-value {
-  background: var(--accent);
-  border-radius: var(--radius-round);
 }
 </style>

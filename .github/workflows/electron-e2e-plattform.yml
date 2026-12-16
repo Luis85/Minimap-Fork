@@ -1,6 +1,7 @@
 name: Electron E2E je System
 
-# Die Electron-E2E eines Systems, aufgerufen von electron-e2e.yml je für macOS und Windows (technik/226). Ein eigener
+# Die Electron-E2E eines Systems, aufgerufen von electron-e2e.yml: bei jedem Pull Request für Linux, nachts, von Hand
+# und mit dem Label `alle-systeme` auch für macOS und Windows (technik/232, ADR 0023). Ein eigener
 # Workflow je System, damit die Folgejobs nur auf die Teile ihres Systems warten: `needs` wartet auf die ganze Matrix
 # eines Jobs, und `fail-fast` bricht die ganze Matrix ab.
 # Zuerst baut der Job build die Testbuilds einmal (technik/228). Die Fake-Stufe läuft danach in drei Teilen, geteilt
@@ -13,7 +14,7 @@ on:
   workflow_call:
     inputs:
       platform:
-        description: macos oder windows, für Namen der Artefakte
+        description: linux, macos oder windows, für Namen der Artefakte
         type: string
         required: true
       runner:
@@ -24,12 +25,16 @@ on:
         type: number
         required: true
       package:
-        description: Endung von build:<package> und smoke-<package>-package.mjs (mac oder win)
+        description: Endung von build:<package> und smoke-<package>-package.mjs (linux, mac oder win)
         type: string
         required: true
       package-timeout:
         type: number
         required: true
+      screenshots:
+        description: README-Screenshots erzeugen und auf Vollständigkeit prüfen (nur macOS außerhalb von Pull Requests)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -81,16 +86,22 @@ jobs:
           persist-credentials: false
       # Testbuild und Addon kommen aus dem Job build, nicht aus einem eigenen Bau.
       - uses: ./.github/actions/setup
+      # Ubuntu 24.04 sperrt unprivilegierte User-Namespaces per AppArmor; ohne sie startet die Sandbox von Chromium
+      # nicht. Die App läuft weiter mit Sandbox. run.mjs startet jede Stufe selbst unter xvfb-run.
+      - name: Erlaube User-Namespaces für die Sandbox
+        if: runner.os == 'Linux'
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - uses: actions/download-artifact@v7
         with:
           name: e2e-build-${{ inputs.platform }}
-      - name: Prüfe Electron und erzeuge README-Screenshots
+      - name: Prüfe Electron
         timeout-minutes: 12
-        run: node tests/e2e/run.mjs --screenshots --shard=${{ matrix.shard }}/3
+        run: node tests/e2e/run.mjs ${{ inputs.screenshots && '--screenshots' || '--stage=fake' }} --shard=${{ matrix.shard }}/3
         env:
           MINIMAP_SCREENSHOT_OUTPUT_DIR: ${{ runner.temp }}/minimap-readme-screenshots
       # Jeder Teil lädt die Bilder hoch, die in seinen Fällen entstanden; der Job screenshots fügt sie zusammen.
       - name: Lade README-Screenshots dieses Teils hoch
+        if: inputs.screenshots
         uses: actions/upload-artifact@v7
         with:
           name: readme-screenshots-${{ inputs.platform }}-${{ matrix.shard }}
@@ -116,6 +127,11 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+      # Ubuntu 24.04 sperrt unprivilegierte User-Namespaces per AppArmor; ohne sie startet die Sandbox von Chromium
+      # nicht. Die App läuft weiter mit Sandbox. run.mjs startet jede Stufe selbst unter xvfb-run.
+      - name: Erlaube User-Namespaces für die Sandbox
+        if: runner.os == 'Linux'
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - id: build
         uses: actions/download-artifact@v7
         with:
@@ -145,6 +161,7 @@ jobs:
   screenshots:
     name: README-Screenshots
     needs: electron
+    if: inputs.screenshots
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -192,6 +209,11 @@ jobs:
         timeout-minutes: 3
       - run: npm run build:${{ inputs.package }}
         timeout-minutes: 10
+      # Ubuntu 24.04 sperrt unprivilegierte User-Namespaces per AppArmor; ohne sie startet die Sandbox von Chromium
+      # nicht. Die App läuft weiter mit Sandbox. Ohne Anzeige startet sich der Rauchtest selbst unter xvfb-run.
+      - name: Erlaube User-Namespaces für die Sandbox
+        if: runner.os == 'Linux'
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - name: Starte das Paket
         run: node scripts/package/smoke-${{ inputs.package }}-package.mjs
         timeout-minutes: 3

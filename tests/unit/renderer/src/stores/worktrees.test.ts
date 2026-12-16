@@ -1,12 +1,13 @@
 import { flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fakeApi } from '../../../api-module'
 import type { FakeApi } from '../../../fake-api'
 import { useWorktreesStore } from '@src/renderer/src/stores/worktrees'
 import { useNoticesStore } from '@src/renderer/src/stores/notices'
 import { useSessionsStore } from '@src/renderer/src/stores/sessions'
 import { useShellsStore } from '@src/renderer/src/stores/shells'
+import { useTerminalsStore } from '@src/renderer/src/stores/terminals'
 import { session } from '../../../builders'
 import { sid } from '@tests/fakes/session-id'
 import { NO_WORKTREE } from '@src/renderer/src/sessions/worktree-choice'
@@ -214,6 +215,18 @@ describe('Schalter, Vorauswahl und Rückfrage an den Einstiegen (worktree-manage
     await store.start(request)
     expect(store.busyQuestion).toBeUndefined()
     expect(api.newSession.start).toHaveBeenCalledTimes(2)
+  })
+
+  it('„Zur Session wechseln“ öffnet die laufende Session im Worktree und startet keine', async () => {
+    const store = ready([own])
+    useSessionsStore().sessions = [session({ id: 'a', worktree: own.path, status: 'running', location: 'app' })]
+    const opened = vi.spyOn(useTerminalsStore(), 'openSession').mockResolvedValue(undefined)
+    const request = { folder: '', name: '', prompt: '', worktree: { kind: 'existing' as const, path: own.path } }
+    await store.start(request)
+    await store.answerBusy('open')
+    expect(store.busyQuestion).toBeUndefined()
+    expect(opened).toHaveBeenCalledWith(expect.objectContaining({ id: 'a' }))
+    expect(api.newSession.start).not.toHaveBeenCalled()
   })
 
   it('Schnellstart dort, wo man ist: im gezeigten Worktree, im Hauptordner ohne, im Raster nach der Voreinstellung', async () => {
