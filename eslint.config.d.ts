@@ -23,5 +23,3 @@ export declare const ownWindowKeys: string[]
 export declare const nodeGlobalNames: string[]
 declare const config: unknown
 export default config
-/** Komponenten, deren Skript beim Einführen der Grenze über 150 Zeilen lag (technik/248). */
-export declare const longScripts: string[]

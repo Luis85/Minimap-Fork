@@ -52,7 +52,7 @@ export interface RibbonState {
 }
 
 /** Was ein Klick auf einen Knopf auslöst. */
-export interface RibbonActions {
+interface RibbonActions {
   pick: (area: RibbonArea, index: number) => unknown
   settings: () => unknown
   setExpanded: (expanded: boolean) => unknown

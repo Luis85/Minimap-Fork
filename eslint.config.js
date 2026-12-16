@@ -530,20 +530,9 @@ const underscore = { argsIgnorePattern: '^_', varsIgnorePattern: '^_', destructu
 
 /**
  * Logik gehört in TypeScript neben die Komponente (ADR 0010, technik/248): Nur dort prüft oxlint mit Typen vergessene
- * Promises und `switch` ohne alle Fälle. Darum kein `switch` in .vue und höchstens 150 Zeilen im Skript. Die Liste
- * nennt die Komponenten, die beim Einführen darüber lagen; sie darf nur schrumpfen (tests/lint/logik-neben-komponenten.test.ts
- * meldet einen Eintrag, der nicht mehr darüber liegt).
+ * Promises und `switch` ohne alle Fälle. Darum kein `switch` in .vue und höchstens 150 Zeilen im Skript
+ * (tests/lint/logik-neben-komponenten.test.ts).
  */
-export const longScripts = [
-  'src/renderer/src/components/dialogs/NewSessionDialog.vue',
-  'src/renderer/src/components/explorer/FileExplorer.vue',
-  'src/renderer/src/components/preview/FilePreview.vue',
-  'src/renderer/src/components/terminal/ShellTerminal.vue',
-  'src/renderer/src/components/terminal/TerminalPane.vue',
-  'src/renderer/src/components/workflow/NewFeatureDialog.vue',
-  'src/renderer/src/components/workflow/WorkflowBoard.vue',
-  'src/renderer/src/components/workflow/WorkflowConfigDialog.vue'
-]
 const componentLogic = {
   rules: {
     'no-switch': {
@@ -623,7 +612,6 @@ export default tseslint.config(
       'vue/max-lines-per-block': ['error', { script: 150, skipBlankLines: true }]
     }
   },
-  { files: longScripts, rules: { 'vue/max-lines-per-block': 'off' } },
   // Muss zuletzt stehen: Schaltet ab, was oxlint schon prüft. withNursery, weil oxlint
   // no-useless-assignment als „nursery“ führt; ohne die Option liefe die Regel in beiden.
   ...oxlint.buildFromOxlintConfigFile(resolve(import.meta.dirname, '.oxlintrc.json'), { withNursery: true })

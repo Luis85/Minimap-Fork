@@ -2,7 +2,7 @@ import { onScopeDispose, watch } from 'vue'
 import { useDomEvent } from './use-dom-event'
 
 /** Was beim Wechsel oder Verlassen der Umgebung endet; EnvironmentView reicht die Stores herein. */
-export interface EnvironmentScopeServices {
+interface EnvironmentScopeServices {
   /** Schließt ein geöffnetes Epic. */
   withoutEpic: () => void
   closeSwitcher: () => void
