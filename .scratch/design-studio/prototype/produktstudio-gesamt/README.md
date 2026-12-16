@@ -53,12 +53,33 @@ Aufträge, Nachrichten und Antwortentwürfe dieser Probe sind erfunden und nur i
 
 Bei [27 Profilen](clickdummy.html#agents&stress) bleibt die Suche über der Profilliste sichtbar. Filtere nach Name oder Rolle. Mit den Pfeiltasten wechselst du zwischen Treffern, mit Pos1 und Ende zum ersten und letzten Eintrag. Suche beispielsweise nach „Sam 27“ und drücke Enter. Die Einträge und Entwürfe dieser Probe gelten nur im aktuellen Tab bis zum Neuladen.
 
+### Originalkomponenten für Chat und Verlauf
+
+Der fertige [Clickdummy](clickdummy.html#ideas) öffnet direkt im Browser. Der lokale Build bindet [NativeTranscript.vue](../../../../src/renderer/src/components/sessions/NativeTranscript.vue) und [NativeComposer.vue](../../../../src/renderer/src/components/sessions/NativeComposer.vue) einschließlich ihrer Unterkomponenten aus diesem Checkout ein. Die Probe verwendet außerdem die native Verlaufssuche, die Rückfrage beim Übernehmen eines früheren Prompts und die Kontextansicht.
+
+- Der Ideation-Einstieg öffnet einen leeren Composer. Nach dem ersten Senden zeigt der Interviewverlauf Fragen, Antworten, übersprungene Fragen und mitgesendete Bezüge.
+- Flow-Refinement, Versionsfeedback und Whiteboard besitzen je einen eigenen Gesprächskontext. Die Aktionen zum Bearbeiten und Freigeben bleiben im Studio.
+- Direktchat, Inbox und Auftragsdetails verwenden für dieselbe Unterhaltung denselben Entwurf und dieselben Nachrichten. Neue Profilnachrichten bleiben getrennt. „Antwort simulieren“ beendet einen laufenden Beispielzug.
+- Die Verlaufssuche lässt sich über Strg+F bzw. Cmd+F öffnen. Bewege den Zeiger über eine Nachricht oder fokussiere ihre Aktionen. Probiere Kopieren, Antworten, Bearbeiten und „Als Markdown speichern“. Die lokale Abzweigung öffnet einen neuen Direktchat mit dem bisherigen Verlauf und dem gewählten Prompt im Entwurf.
+
+**Entwicklung.** Bei Änderungen am nativen Chat oder an der [Anbindung](native-chat/bridge.js) im Projektstamm neu bauen und anschließend prüfen.
+
+```sh
+node .scratch/design-studio/prototype/produktstudio-gesamt/native-chat/build.mjs
+node .scratch/design-studio/prototype/produktstudio-gesamt/native-chat/build.mjs --check
+node --test .scratch/design-studio/prototype/produktstudio-gesamt/studio-flow.test.mjs
+```
+
+Der [Builder](native-chat/build.mjs) ersetzt ausschließlich den Bereich zwischen den beiden StudioNative-Markierungen. Die Prüfung kontrolliert, dass die Originalkomponenten im Bundle enthalten sind und der erzeugte Stand zur HTML-Datei passt. Keine separat geladenen Skripte oder Dev-Server erforderlich.
+
+**Grenzen.** [Simulation und Dienste](native-chat/simulation.js) verwenden lokale Beispieldaten. Es gibt keine Verbindung zu echten Sessions, Modellen oder Projektdateien. Markdown-Antworten werden nur im Speicher des Tabs abgelegt. Dateiauswahl verwendet im Browser den Dateinamen. Drag-and-drop und Einfügen können lokale Vorschauen erzeugen. Nutze erfundene Testdaten. Die Zwischenablage unterliegt den Browserrechten. Anbieterfunktionen, tatsächliche Ausführungsrechte, Wiederherstellung von Anhängen nach Neustart und der Start externer Prozesse sind nicht Bestandteil der Probe. Die eigenständige HTML-Datei enthält keine zusätzlichen Shiki-Sprachgrammatiken oder KaTeX-Schriften für die separate Dateivorschau.
+
 ### Standardaufgaben und Native-Session-Composer
 
 1. Öffne [Alex](clickdummy.html#profile=0). „Vorlagen → Vorlagen verwalten“ öffnet die Projektliste. Lege eine Aufgabe an, wähle „Alle Agents“ oder einzelne Namen und speichere sie. Über die Bearbeitung kannst du die Reihenfolge ändern. Die ersten passenden Aufgaben stehen direkt an der Eingabe.
 2. Tippe zuerst einen Satz. Wähle eine Vorlage und probiere „Anhängen“, „Ersetzen“ oder „Abbrechen“ aus. Erst Enter oder der Pfeil sendet. Umschalt+Enter erzeugt eine weitere Zeile.
 3. Wähle über **+** einen Bezug. **@** filtert Beispielpfade, **/** Skills. Pfeiltasten und Enter bestätigen, Escape schließt die Auswahl. Eigene Dateien lassen sich einfügen, ablegen oder auswählen. Für die lokale Vorschau nur erfundene Testdaten nutzen.
-4. Über das Schild wählst du die Berechtigung und den Planmodus. Stelle Modell und Aufwand ein. Der Kreis öffnet den simulierten Kontext. Nach dem Senden kannst du unterbrechen, umlenken oder eine Nachricht einreihen. „Antwort simulieren“ schließt den Versuch vorzeitig ab. Über „Zitieren“ nimmst du Bezug auf einen Beitrag.
+4. Über das Schild wählst du die Berechtigung und den Planmodus. Stelle Modell und Aufwand ein. Der Kreis öffnet den simulierten Kontext. Nach dem Senden kannst du unterbrechen, umlenken oder eine Nachricht einreihen. „Antwort simulieren“ schließt den Versuch vorzeitig ab. Über „Antworten“ nimmst du Bezug auf einen Beitrag. „Vorlagen“ bietet zusätzlich eine simulierte Review-Übergabe.
 5. Wechsle zwischen Alex und Sam. Die Eingabe bleibt unten, auch wenn ein Profil mehr Gespräche hat. Die [Aufgaben](clickdummy.html?projekt=nordlicht#profile=0) im zweiten Beispielprojekt werden separat gespeichert.
 
 Vorlagen bleiben im lokalen Browser gespeichert. Eine gespeicherte Vorlage enthält keine Anhänge oder Zugriffsrechte. Die [Grenzen der Simulation](../../../agents-actors-and-personas/specs/agent-runtime.md#gemeinsamer-composer) gelten für alle Profilchats.

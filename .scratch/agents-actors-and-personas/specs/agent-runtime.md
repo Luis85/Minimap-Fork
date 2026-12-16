@@ -42,13 +42,13 @@ Im Clickdummy bleiben Entwürfe bis zum Neuladen im Tab. Die Zahlen in den Profi
 
 ### Gemeinsamer Composer
 
-G8–G10 betreffen den Profilchat. In der produktiven App sollte der [NativeComposer](../../../src/renderer/src/components/sessions/NativeComposer.vue) über eine gemeinsame Präsentationskomponente an die jeweilige Unterhaltung gebunden werden. Der Direktchat erhält ein eigenes Modell für den Entwurf. Die Anwendung darf aus einer Agenten-ID keine Anbieter-Session erraten. Für eine laufende Session gelten ihre vorhandene Reservierung und ihre Berechtigungen.
+Der [gemeinsame Clickdummy](../../design-studio/prototype/produktstudio-gesamt/README.md#originalkomponenten-für-chat-und-verlauf) bindet die echten Vue-Komponenten für Verlauf und Eingabe in Studio und Agents und Inbox ein. Er nutzt lokale Adapter für Sitzungszustand und Anbieter. G8–G10 betreffen den Profilchat. In der produktiven App sollte der [NativeComposer](../../../src/renderer/src/components/sessions/NativeComposer.vue) über eine gemeinsame Präsentationskomponente an die jeweilige Unterhaltung gebunden werden. Der Direktchat erhält ein eigenes Modell für den Entwurf. Die Anwendung darf aus einer Agenten-ID keine Anbieter-Session erraten. Für eine laufende Session gelten ihre vorhandene Reservierung und ihre Berechtigungen.
 
 | Bedienweg | Verhalten in der Probe |
 |---|---|
 | Direktchat öffnen | Gleichbleibende Eingabefläche am unteren Rand. Kopfzeile mit gekürztem Langnamen, scrollbarer Verlauf und separate Liste früherer Gespräche. |
 | Standardaufgaben | „Vorlagen“ und die ersten passenden Aufgaben. Bearbeiten, Sortieren, Zuordnen und Löschen im Dialog. Einsetzen, Anhängen oder Ersetzen ist vom Senden getrennt. |
-| Bezüge | Plus, @, /, Projektdateien, Zeilenbezug, Skills, Dateiauswahl, Drag-and-drop, Einfügen, Vorschau, Namenskollision und Entfernen. Zitat oder beispielhafte Review-Übergabe sind getrennte Bezüge. |
+| Bezüge | Plus, @, /, Beispielpfade, Skills, Dateiauswahl, Drag-and-drop, Einfügen, Vorschau, Namenskollision und Entfernen. Zitat oder beispielhafte Review-Übergabe sind getrennte Bezüge. |
 | Auftrag | Zugriffsprofil, Planmodus, Modell und Aufwand, Kontextanzeige, Unterbrechen und Umlenken. Aktive und nächste Einstellungen bleiben unterscheidbar. |
 | Warteschlange | Einreihen, Bearbeiten, Umsortieren, Entfernen, Pausieren, einzeln Senden und Rücknahme in einen leeren Entwurf. Während der Bearbeitung pausiert die Folge. |
 

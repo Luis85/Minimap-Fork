@@ -19,3 +19,5 @@
 ## Comments
 
 16.12.2026 · [Profilchat ausprobieren](../../design-studio/prototype/produktstudio-gesamt/clickdummy.html#profile=0). In Chromium blieb die Position bei 390, 700, 1030 und 1280 Pixeln stabil. Vorlagen, getrennte Projekte und das bewusste Einsetzen von Text wurden im Browser geprüft. Die echte Ausführung und dauerhafte Zuordnung zu nativen Sessions sind offen.
+
+17.12.2026 · [Originalkomponenten im Clickdummy](../../design-studio/prototype/produktstudio-gesamt/README.md#originalkomponenten-für-chat-und-verlauf). Die Browserprobe prüft übernommene Bezüge und Zitate, Entwurfschutz, Profilwechsel, Warteschlange, Auftragsdetails und Whiteboard. Echte Anbieter- und Sitzungsvorgänge bleiben offen.

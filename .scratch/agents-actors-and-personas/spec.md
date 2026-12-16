@@ -51,6 +51,7 @@ Produktentscheidungen vom 16. Dezember 2026 für die nächste Iteration. Der Cli
 - **G24** Eine wiederkehrende Aufgabe im Chat führt zu einem Zeitplanvorschlag. Fehlende Angaben klärt der Agent im Gespräch. Erst „Aktivieren“ legt den Zeitplan an. Anpassen und Verwerfen erzeugen keinen Auftrag.
 - **G25** Der Always-on-Schalter im persönlichen Backlog und die Einstellung im KI-Profil teilen denselben gespeicherten Wert. Der Schalter im Backlog wirkt sofort. Andere Profilentwürfe bleiben unberührt.
 - **G26** In der Direktchat-Liste stehen Statuspunkt und Statuswort vor dem Favoritenstern. Sie zeigen die aktuelle Tätigkeit. Always-on ist eine separate Einstellung.
+- **G27** Studio, Direktchat, Auftragschat und Inbox nutzen die [nativen Vue-Komponenten für Gesprächsverlauf und Composer](../design-studio/prototype/produktstudio-gesamt/README.md#originalkomponenten-für-chat-und-verlauf). Der jeweilige Gesprächskontext bestimmt Entwurf und Nachrichten. Die Browserprobe simuliert Sitzungen lokal.
 
 ## Pläne und Entwürfe
 
