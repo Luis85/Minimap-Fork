@@ -30,6 +30,8 @@ Go down the ladder and stop at the first layer that can observe the result from 
 | Web smoke | the renderer runs in Chromium and WebKit against `dev:web` | `tests/web/` | | `npm run test:web` |
 | E2E journey | a user's way across a real boundary: window and focus, IPC, file system and watcher, PTY, system menus and dialogs, restart | `tests/e2e/jobs/<NN>-<job>/`; checks without a user trigger in `tests/e2e/eigenschaften/`, see step 3 | `tests/e2e/support/`, `host.*` from the driver | `npm run test:e2e` |
 
+Platform behaviour (only on Windows or macOS: key bindings, clipboard paste, the stop question, shell quoting, the terminal renderer) is never a journey. It belongs in a unit, component or PTY test, which the CI job "Plattform" runs on macOS and Windows (ADR 0023, technik/233). Journeys run on Linux in every pull request and nightly on macOS and Windows, with the same cases and none skipped. A journey or property never checks the OS (`isMac`, `isWindows`, `process.platform`; ESLint rule `e2e/no-platform-checks`). What the test driver must do differently per OS lives in neutrally named helpers under `tests/e2e/support/` (`system.mjs`, `folders.mjs`), and step names don't branch either.
+
 Logic belongs in TypeScript beside the component, not in the `.vue` file. If the behaviour lives in a template condition, extract it first and test it as a unit (ADR 0010). What happy-dom cannot show stays E2E: focus after `showModal()`, `:modal`, layout and scrolling.
 
 Done when: you can name the layer, and you can say why the layer below cannot observe the result.
@@ -63,6 +65,8 @@ Run each one that applies:
 Measure free memory and cores before running heavy work side by side. One `check` or E2E run needs about 4 GB and 4 cores (`AGENTS.md`, "Resource budget"; `MINIMAP_TEST_WORKERS` limits Vitest).
 
 Done when: every command that applies passed. A failing run goes into the ticket under `## Comments` with its output.
+
+Flaky E2E cases: `retries` stays 0. The nightly flake run (`.github/workflows/flakes.yml`) writes a flake list per case. A case that fails at least twice in ten runs on its system gets a cause ticket and goes into `test.fixme` with the ticket number (`<area>/<NN>`) in the comment right above it (ESLint rule `e2e/fixme-with-ticket`). The ticket takes it out again once the cause is fixed. Details: `docs/electron-testing.md`, "Flakes und Quarantäne".
 
 ## Reviewing tests
 
