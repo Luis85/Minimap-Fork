@@ -17,7 +17,6 @@ import {
   type BacklogInput
 } from '../../../../shared/workflow/backlog'
 import type { Feature } from '../../../../shared/workflow/model'
-import { useBacklogSearch } from '../../composables/use-backlog-search'
 import { useKeys } from '../../composables/use-keys'
 import { useMessages } from '../../composables/use-i18n'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
@@ -36,6 +35,7 @@ import {
   sunsetCount as sunsetCountOf,
   visibleFeatures
 } from '../../workflow/feature-list'
+import { backlogSearch, firstHit } from '../../workflow/backlog-search'
 import FeatureFilters from './FeatureFilters.vue'
 import FeatureProblems from './FeatureProblems.vue'
 import PlainFeatureList from './PlainFeatureList.vue'
@@ -85,17 +85,27 @@ const epicSunsetCount = computed(
 const filterable = computed(() => (openCard.value ? openCard.value.featureCount : board.features.length) > 0)
 const shownSunsetCount = computed(() => (openCard.value ? epicSunsetCount.value : sunsetCount.value))
 
-/** Ohne Epics wie heute: eine flache Liste, nach Dringlichkeit; die Treffer der Suche und Enter darin. */
-const { query, searching, plain, found, inEpic, openFirst, listHeading, searchLabel } = useBacklogSearch({
-  query: () => navigation.featureQuery,
-  input: () => input.value,
-  openCard: () => openCard.value,
-  epicMode: () => epicMode.value,
-  visible: () => visible.value,
-  attentionOf: (id) => boardSessions.attentionOf(id),
-  showEpic: (id) => navigation.showEpic(id),
-  showBoard: (id) => navigation.showBoard(id)
-})
+/** Die Treffer der Suche; ohne Epics wie heute eine flache Liste, nach Dringlichkeit. */
+const backlog = computed(() =>
+  backlogSearch(
+    {
+      query: navigation.featureQuery,
+      input: input.value,
+      openCard: openCard.value,
+      epicMode: epicMode.value,
+      visible: visible.value
+    },
+    t.value.workflow.features
+  )
+)
+const searching = computed(() => backlog.value.searching)
+
+/** Enter in der Suche öffnet den ersten Treffer. */
+function openFirst(): void {
+  const hit = firstHit(backlog.value)
+  if (hit?.kind === 'epic') navigation.showEpic(hit.id)
+  else if (hit) navigation.showBoard(hit.id)
+}
 /** Mit Epics und Suchbegriff: flach, Epic-Karten und Features. */
 const searchingEpics = computed(() => epicMode.value && searching.value)
 const loose = computed(() => looseFeatures(visible.value, boardSessions.attentionOf))
@@ -150,30 +160,30 @@ useKeys({
           v-if="filterable"
           ref="search"
           :sunset-count="shownSunsetCount"
-          :placeholder="searchLabel"
+          :placeholder="backlog.label"
           @submit="openFirst"
         />
         <!-- Die Zahl steht im Kopf; hier nur beim Suchen sichtbar, sonst nur für Screenreader. -->
         <p id="feature-list-heading" class="list-heading" :class="{ 'visually-hidden': !searching }" role="status">
-          {{ listHeading }}
+          {{ backlog.heading }}
         </p>
 
         <!-- Die Seite eines Epics: seine Features nach Dringlichkeit. -->
         <EpicMemberList
           v-if="openCard"
           :card="openCard"
-          :features="inEpic"
+          :features="backlog.inEpic"
           :stats="stats"
-          :query="query"
+          :query="backlog.query"
           :sunset-count="epicSunsetCount"
           :root="board.snapshot.root"
         />
         <EpicSearchResults
           v-else-if="searchingEpics"
-          :found="found"
+          :found="backlog.found"
           :stats="stats"
           :epic-of="epicTitleOf"
-          :query="query"
+          :query="backlog.query"
           :visible-count="visible.length"
           :sunset-count="sunsetCount"
           :missing-in-empty="missingInEmpty"
@@ -192,9 +202,9 @@ useKeys({
         <!-- Ohne Epics wie bisher. -->
         <PlainFeatureList
           v-else
-          :features="plain"
+          :features="backlog.plain"
           :stats="stats"
-          :query="query"
+          :query="backlog.query"
           :visible-count="visible.length"
           :sunset-count="sunsetCount"
           :missing-in-empty="missingInEmpty"
