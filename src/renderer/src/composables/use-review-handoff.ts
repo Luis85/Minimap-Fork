@@ -73,6 +73,7 @@ export function useReviewHandoff(inputs: HandoffInputs, services: HandoffService
   const available = computed(() =>
     codex.value ? target.value === 'native:new' || !!nativeTarget.value : target.value === 'new' || !!selected.value
   )
+  const ready = computed(() => !locked.value && !inputs.stale() && !unsafe.value && available.value)
   const hint = computed(() =>
     codex.value ? labels.value.nativeHint : target.value === 'new' ? labels.value.startHint : labels.value.insertHint
   )
@@ -177,24 +178,30 @@ export function useReviewHandoff(inputs: HandoffInputs, services: HandoffService
       }
   }
 
-  async function submit(): Promise<void> {
-    if (locked.value || inputs.stale() || unsafe.value || !available.value) return
+  /** Liest den letzten Prüfpunkt und prüft die Notizen; ohne Ergebnis, wenn nichts weitergehen soll. */
+  async function check(snapshot: ReviewPromptSnapshot, prompt: string, destination: string) {
     busy.value = true
     status.value = undefined
-    const prompt = inputs.prompt()
-    const snapshot = inputs.snapshot()
-    const destination = target.value
     const expected = await previous(snapshot)
     if (expected === false) {
       busy.value = false
       status.value = 'failed'
-      return
+      return undefined
     }
     const fresh = await current(snapshot, prompt)
     busy.value = false
-    if (!fresh || target.value !== destination) return
-    if (codex.value) return stage(snapshot, prompt, expected)
-    const save = snapshot.items.length ? checkpoint(snapshot, expected) : undefined
+    return fresh && target.value === destination ? { expected } : undefined
+  }
+
+  async function submit(): Promise<void> {
+    if (!ready.value) return
+    const prompt = inputs.prompt()
+    const snapshot = inputs.snapshot()
+    const destination = target.value
+    const checked = await check(snapshot, prompt, destination)
+    if (!checked) return
+    if (codex.value) return stage(snapshot, prompt, checked.expected)
+    const save = snapshot.items.length ? checkpoint(snapshot, checked.expected) : undefined
     if (destination === 'new') start(prompt, save)
     else insert(snapshot, prompt, save)
   }
