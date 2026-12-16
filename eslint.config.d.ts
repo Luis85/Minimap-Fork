@@ -16,6 +16,8 @@ type ModuleName =
 export declare const allowedModules: Record<ModuleName, ModuleRow>
 export declare const appShellAdapter: string
 export declare const platformChoice: string
+export declare const envReaders: string[]
+export declare const envHandoffReaders: string[]
 export declare const windowKeyFile: string
 export declare const domEventFile: string
 export declare const commandKeysFile: string

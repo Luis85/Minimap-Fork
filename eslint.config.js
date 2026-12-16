@@ -30,6 +30,13 @@ const mirror = (glob) =>
 export const appShellAdapter = 'src/main/adapters/electron/app-shell.ts'
 /** Die Auswahl der Plattform: die einzige Datei, die `process.platform` liest. */
 export const platformChoice = 'src/main/adapters/platform/index.ts'
+/**
+ * Der Katalog der Umgebungsvariablen (technik/212, `src/shared/env-catalog.ts`) wird nur hier gelesen: im Einstieg und
+ * bei der Wahl der Bausteine. `process.env` steht sonst nur in den Adaptern, die die Umgebung an Kindprozesse geben.
+ */
+export const envReaders = ['src/main/index.ts', 'src/main/app/host-parts.ts']
+/** Das Einzelprogramm `inbox` nimmt seine Übergaben (`MINIMAP_INBOX_*`) selbst ab und löscht sie vor `git`. */
+export const envHandoffReaders = ['src/main/adapters/inbox-stdio/launch.ts']
 /** Tasten am Fenster nur über `useWindowKey` (technik/137): Es fragt den Stapel der Overlays, Esc schließt das oberste. */
 export const windowKeyFile = 'src/renderer/src/composables/use-window-key.ts'
 /** Andere Zuhörer an `window` und `document` und `setInterval` nur über `useDomEvent`/`useInterval` (technik/179). */
@@ -400,6 +407,27 @@ const allowedCalls = {
     properties: [{ object: 'process', property: 'platform' }],
     allowed: [platformChoice, 'src/preload/index.ts'],
     message: 'process.platform steht nur in src/main/adapters/platform/index.ts. Sonst gilt platform.id bzw. api.host.'
+  },
+  // Umgebungsvariablen (technik/212, Q32): einmal am Rand gelesen, über den Katalog. `process.env` bleibt den Adaptern,
+  // die `PATH`, die Umgebung von Kindprozessen oder die Ordner des Systems brauchen; shared und die Oberfläche kennen
+  // `process` ohnehin nicht (`nodeGlobals`).
+  processEnv: {
+    properties: [{ object: 'process', property: 'env' }],
+    in: ['src/main/**', 'src/preload/**'],
+    allowed: ['src/main/adapters/**', ...envReaders],
+    message:
+      'process.env nur in den Adaptern (Umgebung für Kindprozesse, PATH) und dort, wo der Katalog gelesen wird (envReaders in eslint.config.js). MINIMAP_* kommt aus dem Katalog (src/shared/env-catalog.ts) als Teil vom Zusammenbau.'
+  },
+  // Auch ein Adapter liest `MINIMAP_*` nicht selbst: Die Variable gehört in den Katalog und kommt aus `readEnv`.
+  minimapEnv: {
+    selectors: ['value', 'name'].map(
+      (key) =>
+        `MemberExpression[object.type='MemberExpression'][object.object.name='process'][object.property.name='env'][property.${key}=/^MINIMAP_/]`
+    ),
+    in: ['src/main/**', 'src/preload/**'],
+    allowed: envHandoffReaders,
+    message:
+      'MINIMAP_* nicht aus process.env lesen: Die Variable gehört in den Katalog (src/shared/env-catalog.ts) und kommt aus readEnv am Rand.'
   },
   // Die Oberfläche geht nicht am Host vorbei: Alles geht über `api.*`, damit die Hülle austauschbar bleibt. shared
   // läuft auch in der Oberfläche. Globals gelten mit `checkGlobalObject` auch als `window.x`, `globalThis.x`, `self.x`.
