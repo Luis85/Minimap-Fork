@@ -33,6 +33,11 @@ const examples = [
     reply: 'Der geprüfte Startweg lässt den Server noch nicht zu. Die Belege und offenen Prüfungen stehen im Bericht.'
   },
   {
+    title: 'Design',
+    prompt: 'Zeige mir mögliche Stile für unseren Wochenbericht.',
+    reply: 'Vergleiche die drei Entwürfe. Du kannst einzelne Eigenschaften kombinieren.'
+  },
+  {
     title: 'Zusammenfassung',
     prompt: 'Fasse das Release für mich zusammen.',
     reply: 'Damit ich die passenden Details auswähle, brauche ich noch eine Angabe.'
@@ -154,7 +159,7 @@ function openLabel(i) {
   return done(i) ? 'Antwort ansehen' : 'Entscheidung öffnen'
 }
 function interactionBody() {
-  return done(s.id) ? receipt() : [grill, compare, wizard, architecture, quizPage, reportPage][s.id]()
+  return done(s.id) ? receipt() : [grill, compare, wizard, architecture, quizPage, reportPage, stylePage][s.id]()
 }
 function transcript(i) {
   return s.chat[i]
@@ -170,6 +175,7 @@ function transcript(i) {
     .join('')
 }
 const interactionTargets = new Map([
+  ['#interaktion-stil', 6],
   ['#interaktion-grilling', 0],
   ['#interaktion-quiz', 4],
   ['#interaktion-report', 5],

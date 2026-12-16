@@ -5,7 +5,8 @@ const items = [
   ['Benachrichtigungen', 'Desktop', 'Konfigurator', 'settings'],
   ['Architektur erkunden', 'Technik', 'Interaktives Diagramm', 'tree'],
   ['Agentenwissen', 'Onboarding', 'Quiz', 'book'],
-  ['MCP im Code prüfen', 'Code-Review', 'Interaktiver Bericht', 'report']
+  ['MCP im Code prüfen', 'Code-Review', 'Interaktiver Bericht', 'report'],
+  ['Stil auswählen', 'Design', 'Stilauswahl', 'palette']
 ]
 const nodes = [
   [
@@ -125,7 +126,7 @@ function wizard() {
     '</p></section>'
   )
 }
-function architecture() {
+function plannedArchitecture() {
   return (
     header(
       'Wie erreicht die Antwort den Agenten?',
@@ -216,6 +217,14 @@ function settings() {
 
 function summary(value) {
   const words = {
+    target: 'Bezug',
+    locked: 'Fixiert',
+    directionId: 'Stilrichtung',
+    layout: 'Aufbau',
+    palette: 'Farbwelt',
+    typeface: 'Schrift',
+    density: 'Dichte',
+    comment: 'Anmerkung',
     zielgruppe: 'Zielgruppe',
     feedback: 'Rückmeldungen',
     offen: 'Offen',

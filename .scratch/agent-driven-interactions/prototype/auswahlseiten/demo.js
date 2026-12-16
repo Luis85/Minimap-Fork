@@ -2,6 +2,7 @@ const $ = (q) => document.querySelector(q)
 const esc = (x) =>
   String(x).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
 const paths = {
+  palette: 'M12 2a10 10 0 1 0 0 20c4 0 1-4 3-6s7 1 7-5c0-5-5-9-10-9ZM7 11h1m2-4h1m4 0h1m2 4h1',
   search: 'M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0m-2 6 6 6',
   arrow: 'M12 20V4m-7 7 7-7 7 7',
   layers: 'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',
@@ -78,6 +79,8 @@ const initial = () => ({
   chat: examples.map(() => []),
   pinned: [],
   node: 1,
+  look: initialLook(),
+  map: newMap(),
   delay: 15,
   mode: 0,
   auto: true,
@@ -91,7 +94,7 @@ let s = initial(),
   timer
 const modal = $('dialog')
 const done = (i) => s.answers[i].length > 0
-const pending = () => [0, 1, 2].filter((i) => !done(i))
+const pending = () => [0, 1, 2, 6].filter((i) => !done(i))
 const status = (i) =>
   i === 4
     ? s.quiz.stage === 'result'
@@ -111,7 +114,7 @@ function revise(compact = true) {
   s.version = s.versions.length
   s.restored = !compact
 }
-const version = () => (s.id === 1 ? s.version : 1)
+const version = () => (s.id === 3 ? s.map.editCount + 1 : s.id === 1 ? s.version : 1)
 const data = (x) => '<pre>' + esc(JSON.stringify(x, null, 2)) + '</pre>'
 function notice(text) {
   $('#notice').textContent = text
@@ -214,8 +217,8 @@ function footer() {
   if (s.id === 0 && !done(0)) return guideFooter()
   if (s.id === 4) return quizFooter()
   if (s.id === 5) return reportFooter()
-  if (s.id === 3)
-    return btn('pin', s.pinned.includes(3) ? 'Lösen' : 'Anheften') + btn('permission', 'Datenquelle prüfen', 'push')
+  if (s.id === 6 && !done(6)) return styleFooter()
+  if (s.id === 3) return mapFooter()
   if (done(s.id))
     return btn('correct', 'Antwort korrigieren') + (canApply() ? btn('apply', 'Übernahme prüfen', 'push primary') : '')
   const label = s.id === 1 ? 'Variante senden' : 'Konfiguration senden'
@@ -436,7 +439,9 @@ function act(action) {
     field.reportValidity()
     return
   }
-  if (modal.open) modal.close()
+  if (modal.open && !['visualMapCheck', 'visualMapApply'].includes(a)) modal.close()
+  if (a.startsWith('model')) return modelAction(a, n)
+  if (a.startsWith('visual')) return visualAction(a, n)
   if (a.startsWith('day')) return dayAction(a, n)
   if (a.startsWith('inline')) return inlineAction(a)
   if (inConversation() && a === 'guideOwn') return inlineAction('inlineOwn')
@@ -616,6 +621,10 @@ function act(action) {
       s.node = i
       break
     case 'versions':
+      if (id === 3 && s.map.versions.length) {
+        s.map.planned = false
+        return c4ReviewActions('visualMapVersions')
+      }
       return pop(
         'Versionshistorie',
         Array.from(
@@ -741,6 +750,13 @@ document.addEventListener('click', (e) => {
   if (button) act(button.dataset.act)
 })
 document.addEventListener('input', (e) => {
+  if (e.target.dataset.look) {
+    const k = e.target.dataset.look
+    s.look[k] = e.target.value
+    render(true)
+    document.querySelector('[data-look="' + k + '"]').focus({ preventScroll: true })
+    return
+  }
   if (e.target.dataset.day) return dayInput(e.target)
   const el = e.target,
     k = el.dataset.key
@@ -820,6 +836,10 @@ function showExample() {
   }
   const routes = {
     '#terminal': 1,
+    '#terminal-stil': 6,
+    '#chat-stil': 6,
+    '#chat-architektur': 3,
+    '#terminal-architektur': 3,
     '#terminal-grilling': 0,
     '#terminal-quiz': 4,
     '#terminal-report': 5,
@@ -831,13 +851,15 @@ function showExample() {
     s.page = 'session'
     s.id = routes[location.hash]
     s.term = true
-    if (location.hash.startsWith('#terminal')) examples[s.id].terminal = true
+    examples[s.id].terminal = location.hash.startsWith('#terminal')
   }
   if (location.hash === '#code' || location.hash === '#arbeit') {
     s.page = 'session'
     s.term = true
     s.work = location.hash === '#code' ? codingId : insightsId
   }
+  if (location.hash === '#stil') choose(6)
+  if (location.hash === '#architektur') choose(3)
   if (location.hash === '#quiz') choose(4)
   if (location.hash === '#report') choose(5)
   if (location.hash === '#vergleich') choose(1)

@@ -12,7 +12,7 @@ Die Bestätigung Q81 gilt für den Stand `7de90824f` mit geführtem Grilling, Qu
 - [Quiz](index.html#quiz) · Im Lernmodus eine Aufgabe absichtlich falsch beantworten und später gezielt wiederholen. Im Selbsttest eine Antwort markieren, vor der Abgabe ändern und anschließend die Auswertung prüfen. „Ergebnis teilen“ zeigt vorab den Umfang. Einzelantworten bleiben lokal.
 - [Interaktiver Bericht](index.html#report) · Prüfe die beiden Codebelege, vergleiche die simulierten Prüfstände und wähle einen Befund aus. Filtere nach offenen Prüfungen. Im Ticketentwurf sollte nur der zuvor gewählte Befund stehen. „Entwurf bestätigen“ speichert lokal im Beispiel.
 
-Die Beispiele sind im Bereich „Entscheidungen“ und in der jeweiligen Session verfügbar. „Onboarding“ und „Code-Review“ erfordern keine Nutzerentscheidung. Der Zähler bleibt bei drei offenen Fragen. Die [Produktprobe](../../specs/fuehrung.md) vergleicht später die Verständlichkeit der Abläufe.
+Die Beispiele sind im Bereich „Entscheidungen“ und in der jeweiligen Session verfügbar. „Onboarding“ und „Code-Review“ erfordern keine Nutzerentscheidung. Der Zähler bleibt bei vier offenen Fragen. Die [Produktprobe](../../specs/fuehrung.md) vergleicht später die Verständlichkeit der Abläufe.
 
 ## Nativer Chat und Terminal · Erweiterung vom 16. Dezember
 
@@ -27,13 +27,21 @@ Die Beispiele sind im Bereich „Entscheidungen“ und in der jeweiligen Session
 
 Der echte Browser führt beim ausdrücklichen Klick „Kopieren“ und den CSV-Download aus. Der Testlauf, die Bedienelemente für Code, Gespräch und Übergabe und die Beispieldaten sind simuliert. Die [Komponentenübersicht](../../specs/chatverlauf.md) trennt demonstrierte Abläufe von Anforderungen an die Produktintegration.
 
+## Zielbild für Gestaltung und Architektur
+
+- [Stil im Chat wählen](index.html#chat-stil) · Grundrichtung und Farbwelt festlegen, die Farbwelt fixieren, dann eine andere Richtung ausprobieren. „Vergleichen“ hält den Stand für einen Vorher-Nachher-Vergleich. Prüfe lange Texte, schmale Breite und den Fehlerfall. „Weitere Variante“ variiert lokal eine freie Eigenschaft. Stelle einen früheren Stand wieder her und prüfe die Änderungen vor dem Senden.
+- [C4 im Chat](index.html#chat-architektur) · Minimap im Kontext wählen. Über die Elementdetails nacheinander Container, Komponenten und Code öffnen. Den Geltungsbereich und die Quellstelle prüfen, eine Rückfrage stellen und über „Zurück“ zur vorherigen Ebene springen.
+- [C4-Werkzeuge](index.html#architektur) · In der Auswahl Landschaft, Ablauf und Deployment testen. Bei „Ablauf“ die Schritte durchgehen. Einen Änderungsvorschlag bearbeiten und übernehmen, in „Versionen“ vergleichen und als neuen Stand wiederherstellen. Unter „Prüfung“ einen Hinweis auswählen und den Auftrag prüfen.
+- [Terminal](index.html#terminal-architektur) · Über den Link einsteigen. Über „Modell bearbeiten“ ein neues Modell anlegen. Neue Elemente zunächst ohne Aufnahme in die Sicht anlegen, wenn sie zu einer anderen Ebene gehören. Danach Beziehung und passende Sicht anlegen. Alternativ Modell-JSON einfügen. Unbekannte IDs müssen die Übernahme verhindern. [Stilauswahl im Terminal](index.html#terminal-stil).
+- Modell-JSON, SVG, HTML-Bericht und DESIGN.entwurf.md werden bei ausdrücklichem Klick als echte Browserdownloads erzeugt. Die Layoutautomatik ist für kleine Beispiele ausgelegt. Komplexe Netze können überlappen. Das HTML enthält die aktive Sicht und die modellweiten Hinweise. Der lokale Editor prüft Struktur und ausgewählte Modellregeln. Er liest keinen Quellcode ein. Quellenlinks öffnen GitHub. Agentenvorschläge, Ticketübergabe und Versand sind simuliert. Der Zustand lebt bis zum Neuladen.
+
 ## Prüfrunde
 
-1. **Eingang ansehen.** Über „Sessions“ zur [nativen Agenten-Session](index.html#session) wechseln. Direkt im Verlauf arbeiten und die Aufgabe mit „Einklappen“ verkleinern. Die [Terminal-Session „Frontend“](index.html#terminal) öffnet dagegen einen simulierten Claude-Code-Verlauf. [Einfache Frage](index.html#frage) demonstriert die Antwort direkt im Gespräch. Im Ribbon sind drei Entscheidungen offen. Die Architekturansicht zählt nicht mit.
+1. **Eingang ansehen.** Über „Sessions“ zur [nativen Agenten-Session](index.html#session) wechseln. Direkt im Verlauf arbeiten und die Aufgabe mit „Einklappen“ verkleinern. Die [Terminal-Session „Frontend“](index.html#terminal) öffnet dagegen einen simulierten Claude-Code-Verlauf. [Einfache Frage](index.html#frage) demonstriert die Antwort direkt im Gespräch. Im Ribbon sind vier Entscheidungen offen. Die Architekturansicht zählt nicht mit.
 2. **Grilling durchführen.** Über „Kommentar“ eine Anmerkung eingeben und mit „Fertig“ oder Escape einklappen. In der Übersicht die Antworten prüfen, senden und anschließend die Übernahme in die Beispieldatei prüfen.
 3. **Varianten vergleichen.** „Entscheidungen“ und „Navigation vergleichen“ öffnen. Eine Variante auswählen, Unterschiede einblenden und die Seitenleiste kommentieren. Die simulierte Antwort ändert Abstände. Den Chat schließen, über V2 die erste Fassung zurückholen, anschließend die Antwort prüfen.
 4. **Konfiguration ändern.** Unter „Benachrichtigungen“ Anlass und Abstand ändern. Über „Andere Antwort“ eine eigene Antwort anstelle der Auswahl senden. Über das Menü mit drei Punkten anheften.
-5. **Rechte prüfen.** In „Architektur erkunden“ die drei Knoten anwählen. Daten anfragen, für die Interaktion erlauben und in „Einstellungen“ widerrufen.
+5. **Rechte prüfen.** In „Architektur erkunden“ „Geplanten MCP-Weg ansehen“ wählen und die drei Knoten anwählen. Daten anfragen, für die Interaktion erlauben und in „Einstellungen“ widerrufen.
 6. **Komponente testen.** Unter „Entscheidungen“ über den Button „Komponenten“ ein Beispiel ausprobieren und über „Zu den Komponenten“ zur bisherigen Simulation zurückkehren. „Neu starten“ setzt das Beispiel zurück.
 
 ## Zwei Session-Typen
@@ -50,7 +58,7 @@ In „Sessions“ hat jede Session einen festen Typ. In der nativen Session blei
 
 Die Seite läuft auf Deutsch im Browser. Antworten und Zustände leben bis zum Neuladen im Arbeitsspeicher. Dialoge, Agentenmeldungen, Dateidiff, Status und Berechtigungen verwenden Beispieldaten. Es gibt keine Anbindung an MCP, Projektdateien, laufende Sessions oder eine echte Sandbox. Nur der ausdrückliche Klick auf eine Quellstelle öffnet GitHub. Grilling verwendet bekannte lokale Bedingungen. Freitext wird ohne automatische Interpretation weitergegeben. Der Bericht zitiert den festen Quellstand 97a83bd4b. Seine Verlaufsdaten sind simuliert. Das Quiz umfasst vier automatisch auswertbare Aufgaben. Die weiteren Aufgabenarten und eine manuelle Bewertung sind in der Spezifikation beschrieben. Die Chatantwort im offenen Vergleich verwendet eine kompakte Variante unabhängig vom Nachrichtentext.
 
-Bereichskommentare verwenden vorgegebene Anker. Versionen demonstrieren Abstände. Der Komponentenkatalog zeigt sechs bisherige Abläufe und sieben weitere Alltagsbeispiele. Die Konfiguration ist ein zweistufiges Formular auf einer Seite. Einstellungen veranschaulichen die Optionen. Echte Fensterübergabe, freie Punktannotation, vollständiger Katalog, Export, persistente Zustellung und Providerprüfung gehören zum [Umsetzungsplan](../../specs/umsetzung.md).
+Bereichskommentare verwenden vorgegebene Anker. Versionen demonstrieren Abstände. Der Komponentenkatalog zeigt sieben geführte Abläufe und sieben weitere Alltagsbeispiele. Die Konfiguration ist ein zweistufiges Formular auf einer Seite. Einstellungen veranschaulichen die Optionen. Echte Fensterübergabe, freie Punktannotation, vollständiger Katalog, Export, persistente Zustellung und Providerprüfung gehören zum [Umsetzungsplan](../../specs/umsetzung.md).
 
 ## Leitfragen der Designprüfung
 

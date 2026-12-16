@@ -1,8 +1,8 @@
 # Vorbereitung für den Autopiloten · 16. Dezember 2026
 
-Alle **54 Tickets** bleiben gemäß Q82–Q84 auf `needs-triage`. Der Nutzer hat die Vorbereitung auf [Draft-PR #75](https://github.com/MichaelKayos/Minimap/pull/75) beauftragt. 50 Aufträge sind für die spätere unbeaufsichtigte Umsetzung vorbereitet. 05, 25, 33 und N50 erfordern eine Person. Es wurde kein Start freigegeben.
+Alle **60 Tickets** bleiben wie die bisherige Auswahl auf `needs-triage`. Der Nutzer hat die Vorbereitung auf [Draft-PR #75](https://github.com/MichaelKayos/Minimap/pull/75) beauftragt. 56 Aufträge sind für die spätere unbeaufsichtigte Umsetzung vorbereitet. 05, 25, 33 und N50 erfordern eine Person. Es wurde kein Start freigegeben.
 
-01–46 gehören zu Agent Driven Interactions. N46–N53 gehören zu Native Agenten-Sessions. **46** prüft die MCP-Kurzformate, **N46** liefert die nativen Inhaltsblöcke. Die bereits bestehenden nativen Tickets 01–45 bleiben unberührt.
+01–52 gehören zu Agent Driven Interactions. N46–N53 gehören zu Native Agenten-Sessions. **46** prüft die MCP-Kurzformate, **N46** liefert die nativen Inhaltsblöcke. Die bereits bestehenden nativen Tickets 01–45 bleiben unberührt.
 
 ## Ablauf
 
@@ -17,8 +17,10 @@ Die [Designentscheidungen](entscheidungen.md) und die [Prüfwege](../prototype/a
 ## Alltag und MCP
 
 - 42 setzt nach 04 und 08 auf den bestehenden Controller auf. Der erste Nachweis verwendet choice und einen Test-Renderer. So hängt das Kernprotokoll nicht von einer vollständigen Oberfläche ab.
-- 43 nutzt den nativen Entwurf aus N47. 44 und 45 können mit lokalen Komponententests unabhängig davon umgesetzt werden. 46 prüft anschließend alle Typen über den realen Katalog, den Chat und den Terminal-Link.
+- 43 nutzt den nativen Entwurf aus N47. 44 und 45 können mit lokalen Komponententests unabhängig davon umgesetzt werden. 46 prüft anschließend die elf ursprünglichen Kurztypen über den realen Katalog, den Chat und den Terminal-Link.
 - Die Zuordnung zu Phasen, die Aufgaben der manuellen Prüfungen und die [Prüfung vor Entwicklungsbeginn](umsetzung.md#vor-dem-ersten-lauf) gelten für die gesamte Liste. Die Spalte „Empfehlung“ ist eine Einschätzung der Eignung, kein Startsignal.
+
+Die Ergänzung 47–52 umfasst Stilauswahl und C4. Die ursprüngliche Übergabe Q84 gilt für 54 Tickets. Die sechs weiteren Einträge sind ebenfalls nur Empfehlungen. 52 prüft die Erweiterung auf 13 Kurztypen.
 
 ## Zuständigkeiten
 
@@ -70,6 +72,12 @@ Die [Designentscheidungen](entscheidungen.md) und die [Prüfwege](../prototype/a
 | [44](../../agent-driven-interactions/issues/44-matrix-review.md) | task | 37, 42 | Autopilot | needs-triage | Matrix und Einzelentscheidungen |
 | [45](../../agent-driven-interactions/issues/45-arbeitskontext.md) | task | 11, 42 | Autopilot | needs-triage | Quellen und strukturierte Freitextangaben |
 | [46](../../agent-driven-interactions/issues/46-mcp-beispiele.md) | task | 14, 15, 29, 30, 34, 43, 44, 45 | Autopilot | needs-triage | Katalog und Ende-zu-Ende-Nachweis |
+| [47](../../agent-driven-interactions/issues/47-stilwahl.md) | task | 36, 42 | Autopilot | needs-triage | Stilrichtungen vergleichen und kombinieren |
+| [48](../../agent-driven-interactions/issues/48-stilpruefung.md) | task | 47, 17, 20 | Autopilot | needs-triage | Zustände testen und Designregeln übergeben |
+| [49](../../agent-driven-interactions/issues/49-c4-modell.md) | task | 01, 42 | Autopilot | needs-triage | C4-Modell und Sichten validieren |
+| [50](../../agent-driven-interactions/issues/50-c4-navigator.md) | task | 37, 49 | Autopilot | needs-triage | C4-Ansichten navigieren und erklären |
+| [51](../../agent-driven-interactions/issues/51-c4-editor.md) | task | 17, 50 | Autopilot | needs-triage | Modelle erstellen und versionssicher bearbeiten |
+| [52](../../agent-driven-interactions/issues/52-c4-analyse.md) | task | 24, 31, 46, 48, 51 | Autopilot | needs-triage | Architektur prüfen und Befunde übergeben |
 | [N46](../../native-agent-sessions/issues/46-verlaufsbloecke.md) | task | – | Autopilot | needs-triage | Renderer und Rückfälle |
 | [N47](../../native-agent-sessions/issues/47-inline-composer.md) | task | 46, agent-driven-interactions/07 | Autopilot | needs-triage | Composer und Inline-Bindung |
 | [N48](../../native-agent-sessions/issues/48-codeverlauf.md) | task | 46 | Autopilot | needs-triage | Coding und Review |
@@ -356,6 +364,42 @@ Registriere sources, bug und handoff über die vorhandenen Auswahl- und Textfeld
 [Komponenten über MCP auffindbar machen](../../agent-driven-interactions/issues/46-mcp-beispiele.md) · [Fachplan](mcp/README.md)
 
 Vervollständige die Typauskunft und die gezielte Hilfe für die elf Kurzformate. Prüfe den vollständigen Rückweg über den lokalen Test-Provider, die bereits implementierten Fachansichten, den Composer und den Terminal-Link.
+
+### Auftrag 47
+
+[Stilrichtungen vergleichen und kombinieren](../issues/47-stilwahl.md) · [Fachplan](gestaltung-c4.md)
+
+Rendere style mit identischen Beispieldaten, stabilen Richtungs-IDs und unabhängigen Entwürfen je Variante.
+
+### Auftrag 48
+
+[Zustände testen und Designregeln übergeben](../issues/48-stilpruefung.md) · [Fachplan](gestaltung-c4.md)
+
+Ergänze die Stilauswahl um Prüfszenarien, Referenzen, Versionsvergleich und Übergabe eines ausgewählten Stands.
+
+### Auftrag 49
+
+[C4-Modell und Sichten validieren](../issues/49-c4-modell.md) · [Fachplan](gestaltung-c4.md)
+
+Definiere versionierte C4-Elemente, Grenzen, Beziehungen und sieben Sichttypen als validierte Daten in shared. Nutze das Beispiel architecture als Referenz.
+
+### Auftrag 50
+
+[C4-Ansichten navigieren und erklären](../issues/50-c4-navigator.md) · [Fachplan](gestaltung-c4.md)
+
+Rendere alle sieben Sichttypen mit Beschriftungen, Gruppierung nach Grenzen, Quellbelegen und tastaturbedienbarer Textalternative.
+
+### Auftrag 51
+
+[Modelle erstellen und versionssicher bearbeiten](../issues/51-c4-editor.md) · [Fachplan](gestaltung-c4.md)
+
+Ermögliche Modellstart, geprüften JSON-Import, Editor für Elemente, Beziehungen und Ansichten, Ableitung von Sichten und Vorschlagsprüfung.
+
+### Auftrag 52
+
+[Architektur prüfen und Befunde übergeben](../issues/52-c4-analyse.md) · [Fachplan](gestaltung-c4.md)
+
+Verbinde beide Kurztypen mit der Kataloghilfe. Bereite aus einer autorisierten Projektkopie eine belegte Modellsicht vor und übergib gewählte Hinweise als Auftrag.
 
 ### Chat 46
 

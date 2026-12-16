@@ -10,9 +10,11 @@ Die erste Ansicht beantwortet eine Frage. Was muss ich entscheiden, was kann ich
 
 ## Entwicklungsstand
 
-Die [Umsetzung](specs/umsetzung.md#vor-dem-ersten-lauf) umfasst 46 Aufträge in diesem Bereich und acht im nativen Chat. Die [Übergabe](specs/uebergabe.md) enthält Abhängigkeiten, Prüfschritte und die vier manuellen Nachweise. Alle Aufgaben bleiben in der Triage.
+Die [Umsetzung](specs/umsetzung.md#vor-dem-ersten-lauf) umfasst 52 Aufträge in diesem Bereich und acht im nativen Chat. Die [Übergabe](specs/uebergabe.md) enthält Abhängigkeiten, Prüfschritte und die vier manuellen Nachweise. Alle Aufgaben bleiben in der Triage.
 
 ## Pläne
+
+- [Stilauswahl](prototype/auswahlseiten/index.html#stil) · [C4-Architektur](prototype/auswahlseiten/index.html#architektur) · [Zielbild](specs/gestaltung-c4.md) · [Wettbewerbsvergleich](research/auswahlseiten/wettbewerb.md)
 
 - [Alltagskomponenten im Clickdummy](prototype/auswahlseiten/index.html#komponenten) · [MCP-Kurzformat für Agenten](specs/mcp/README.md) · [Werkzeugbeschreibungen und Beispiele](specs/mcp/quick.mjs)
 

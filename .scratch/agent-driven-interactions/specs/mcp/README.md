@@ -61,6 +61,8 @@ Das Modell verwendet die ID pilot. Freitext, Rückfrage oder Ablehnung haben eig
 
 | Aufgabe und Beispiel | content.type | Eingabe neben type | Ergebnis oder Wirkung |
 | --- | --- | --- | --- |
+| [Stil wählen](../../prototype/auswahlseiten/index.html#stil) | style | subject, directions mit id, label, layout, palette, typeface und density | directionId, gewählte Eigenschaften, locked, target und optionaler Kommentar |
+| [C4-Modell erkunden](../../prototype/auswahlseiten/index.html#architektur) | architecture | title, revision, elements, relations und views | informational, Rückfrage mit elementId und viewId nur nach einer Aktion |
 | Einzelentscheidung | choice | question, options | optionId aus den angebotenen IDs |
 | [Zeit verteilen](../../prototype/auswahlseiten/index.html#budget) | budget | minutes, tasks mit Dauer | minutes und geordnete taskIds, keine Doppelung oder Überschreitung |
 | [Auftrag klären](../../prototype/auswahlseiten/index.html#scope) | scope | subject | include, exclude und acceptance. Auftrag und Ziel sind Pflicht. |
@@ -97,4 +99,8 @@ node .scratch/agent-driven-interactions/specs/mcp/quick.mjs matrix
 node .scratch/agent-driven-interactions/specs/mcp/quick.mjs check
 ```
 
-check prüft die Beispielfelder und ausgewählte fachliche Negativfälle. all gibt die elf Aufrufe samt Schema für einen externen JSON-Schema-Prüfer aus. Es wird kein Server gestartet. Das Beispielskript ersetzt weder den Produktionsvalidator noch den Nachweis mit einem echten Provider.
+check prüft die Beispielfelder und ausgewählte fachliche Negativfälle. all gibt die dreizehn Aufrufe samt Schema für einen externen JSON-Schema-Prüfer aus. Es wird kein Server gestartet. Das Beispielskript ersetzt weder den Produktionsvalidator noch den Nachweis mit einem echten Provider.
+
+## Gestaltung und Architektur
+
+Mit `node .scratch/agent-driven-interactions/specs/mcp/quick.mjs style` und `node .scratch/agent-driven-interactions/specs/mcp/quick.mjs architecture` erhält der Agent vollständige Beispiele. Die [Fachregeln](../gestaltung-c4.md) beschreiben die Unterstützung für Varianten, Sichten, Prüfung und Übernahme. Die Zustandsänderung am Gast ist keine Änderung am Projekt.

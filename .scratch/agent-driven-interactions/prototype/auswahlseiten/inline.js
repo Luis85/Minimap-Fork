@@ -59,6 +59,8 @@ function inlineInteraction(i) {
   )
 }
 function topicFor(i) {
+  if (i === 3 && !s.map.planned) return currentNode()?.label || 'Architektur'
+  if (i === 6) return 'Stil · ' + directions()[s.look.index].label
   if (i >= codingId) return examples[i].title
   if (i === 0 && !done(i) && s.guide.page >= 0) return prompts[s.guide.page][0]
   if (i === 4 && ['ask', 'feedback'].includes(s.quiz.stage)) return tasks[s.quiz.order[s.quiz.pos]].topic

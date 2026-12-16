@@ -133,3 +133,6 @@ Die Präzisierung zu Q7, Q12 und Q56 legt den Chat als primären Arbeitsort der 
 - **E8** Der Nutzer möchte einen möglichst einfachen MCP-Zugang. Das [Kurzformat](mcp/README.md) nutzt einen gemeinsamen Erstellaufruf, kontextgebundene Standardwerte und Dokumentation je Typ. Die neuen Aufträge bleiben zur Triage vorgelegt.
 
 - **Q84** Die fünf Aufträge 42–46 für Alltagskomponenten und MCP werden in die Vorbereitung aufgenommen. Die gesamte Liste bleibt in der Triage. Der Nutzer hat den Push auf Draft-PR #75 beauftragt. Es gibt keine Freigabe zum Start oder zum Merge.
+
+- **E9** Der Nutzer möchte eine Stilauswahl nach dem Vorbild von Impeccable. Der Clickdummy zeigt die angestrebten Funktionen einschließlich anpassbarer Eigenschaften und prüfbarer Übergabe.
+- **E10** Der Nutzer möchte Architekturschaubilder und Berichte nach dem Vorbild von Archify sowie alle vier C4-Ebenen und drei ergänzenden Diagrammtypen. [Zielbild und Abnahme](gestaltung-c4.md).

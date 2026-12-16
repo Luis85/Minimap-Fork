@@ -12,7 +12,7 @@ Der Nutzer hat die erste Fassung des [Clickdummys](../prototype/auswahlseiten/RE
 
 ### Prüfdaten und Arbeitsgrenzen
 
-- Die [MCP-Beispiele](mcp/quick.mjs) sind Referenzen. Im Projektordner prüft `node .scratch/agent-driven-interactions/specs/mcp/quick.mjs check` die Beispielfelder und vier fachliche Negativfälle. `all` liefert Eingabeschemas und Aufrufe. Die vollständige Produktprüfung umfasst die Valibot-Validierung und Handler im späteren Code.
+- Die [MCP-Beispiele](mcp/quick.mjs) sind Referenzen. Im Projektordner prüft `node .scratch/agent-driven-interactions/specs/mcp/quick.mjs check` die Beispielfelder und neun fachliche Negativfälle. `all` liefert Eingabeschemas und Aufrufe. Die vollständige Produktprüfung umfasst die Valibot-Validierung und Handler im späteren Code.
 - Die [Prüfrunde](../prototype/auswahlseiten/README.md) beschreibt das gewünschte Verhalten. Der Clickdummy ist kein Produktionsmodul. Beispieldaten für Produktprüfungen liegen unter fixtures, Port-Doubles unter tests/fakes. Keine Abhängigkeit von lokalen Konten oder absoluten Rechnerpfaden.
 - Gemeinsam bearbeitete Dateien wie Katalog, Router und Übersetzungen erst gegen den jeweils aktuellen Stand integrieren. Stellt ein Vorgänger eine benötigte Schnittstelle noch nicht bereit, die konkrete Lücke dokumentieren, statt die fehlende Implementierung zu simulieren und als erledigt zu melden.
 
@@ -56,7 +56,7 @@ Eine Seite lässt sich per Daten, Komponenten oder eigenem Paket erstellen und p
 
 ### Alltag und MCP
 
-Der [Kurzvertrag](mcp/README.md) ergänzt das ausführliche v1-Format. Die Typregistrierung folgt den implementierten Funktionen. Der Nachweis aller elf Kurzformate folgt in Phase 4.
+Der [Kurzvertrag](mcp/README.md) ergänzt das ausführliche v1-Format. Die Typregistrierung folgt den implementierten Funktionen. Der Nachweis der elf Basistypen folgt in Phase 4. Die beiden visuellen Erweiterungen kommen in Ticket 52 hinzu.
 
 - [42 · MCP-Kurzformat und Rückweg umsetzen](../issues/42-mcp-kurzformat.md) nach 01, 02, 04, 08
 - [43 · Tagesplanung und Auftragsrahmen bereitstellen](../issues/43-planung.md) nach 11, 42, native-agent-sessions/47
@@ -103,6 +103,17 @@ Wiederverwendung, Export und ein zweiter Provider sind separat abgenommen.
 - [25 · Zweiten Provider mit demselben Vertrag anbinden](../issues/25-provider.md) nach 41
 - [39 · Weitere Quizaufgaben zugänglich machen](../issues/39-quiz-typen.md) nach 28
 - [32 · Fragenpool und adaptive Übungen ergänzen](../issues/32-quiz-pool.md) nach 29, 39
+
+### Gestaltung und C4
+
+[Umfang und Modellvertrag](gestaltung-c4.md). 47 und 49 können nach ihren Voraussetzungen bereits unabhängig beginnen. Für die Schlussprüfung 52 müssen die beiden Erweiterungen und die bisherige Katalogintegration verfügbar sein.
+
+- [47 · Stilrichtungen vergleichen und kombinieren](../issues/47-stilwahl.md) nach 36, 42
+- [48 · Zustände testen und Designregeln übergeben](../issues/48-stilpruefung.md) nach 47, 17, 20
+- [49 · C4-Modell und Sichten validieren](../issues/49-c4-modell.md) nach 01, 42
+- [50 · C4-Ansichten navigieren und erklären](../issues/50-c4-navigator.md) nach 37, 49
+- [51 · Modelle erstellen und versionssicher bearbeiten](../issues/51-c4-editor.md) nach 17, 50
+- [52 · Architektur prüfen und Befunde übergeben](../issues/52-c4-analyse.md) nach 24, 31, 46, 48, 51
 
 ## Zuordnung der übergreifenden Entscheidungen
 

@@ -4,7 +4,9 @@ MCP-Transport und Produktvertrag werden separat versioniert. Für die Umsetzung 
 
 ## Einstieg für Agenten
 
-Das [Kurzformat](mcp/README.md) ergänzt create_interaction. Nur requestKey und content sind dafür Pflicht. Die App leitet Standardwerte ab und liefert für den gewählten Typ einen festen Antwortvertrag. Die elf ausführbaren Beispiele sind eine Auswahl der häufigsten Aufrufe. Erweiterte Konfiguration, freie Schemata und Custom-Seiten verwenden den ausführlichen Vertrag. Der Server veröffentlicht je Fähigkeit nur eine Werkzeugdefinition mit beiden akzeptierten Formen.
+Das [Kurzformat](mcp/README.md) ergänzt create_interaction. Nur requestKey und content sind dafür Pflicht. Die App leitet Standardwerte ab und liefert für den gewählten Typ einen festen Antwortvertrag. Die dreizehn ausführbaren Beispiele sind eine Auswahl der häufigsten Aufrufe. Erweiterte Konfiguration, freie Schemata und Custom-Seiten verwenden den ausführlichen Vertrag. Der Server veröffentlicht je Fähigkeit nur eine Werkzeugdefinition mit beiden akzeptierten Formen.
+
+style verwendet purpose decision. architecture verwendet purpose report und standardmäßig informational. [Modellvertrag und Rückgaben](gestaltung-c4.md) ergänzen die allgemeinen Ereignisregeln.
 
 ## Zuständigkeit der Versionen
 

@@ -1,5 +1,6 @@
 // Ausführbarer Vertragsentwurf. Keine Netzwerkverbindung und keine Session erforderlich.
 import assert from 'node:assert/strict'
+import '../../prototype/auswahlseiten/c4-model.js'
 import '../../prototype/auswahlseiten/quick.js'
 const { quickRequest, exampleRequests } = globalThis.minimapExamples
 const types = Object.keys(exampleRequests)
@@ -18,6 +19,43 @@ const options = list(object(named), 2)
 const steps = { id, question: text, options }
 const score = integer(0, 5)
 const fields = {
+  style: {
+    subject: text,
+    directions: list(object({ ...named, layout: text, palette: text, typeface: text, density: text }), 2)
+  },
+  architecture: {
+    title: text,
+    revision: id,
+    elements: list(
+      object(
+        {
+          ...named,
+          kind: { enum: ['person', 'system', 'container', 'component', 'code', 'node', 'infra', 'instance'] },
+          description: text,
+          technology: text,
+          parent: id,
+          source: text,
+          ref: id
+        },
+        ['technology', 'parent', 'source', 'ref']
+      )
+    ),
+    relations: { type: 'array', items: object({ id, from: id, to: id, label: text, protocol: text }), maxItems: 100 },
+    views: list(
+      object(
+        {
+          id,
+          kind: { enum: ['context', 'container', 'component', 'code', 'landscape', 'dynamic', 'deployment'] },
+          title: text,
+          scope: id,
+          environment: text,
+          members: list(id),
+          links: { type: 'array', items: id, maxItems: 100 }
+        },
+        ['scope', 'environment']
+      )
+    )
+  },
   choice: { question: text, options },
   budget: { minutes: integer(1, 1440), tasks: list(object({ ...named, minutes: integer(1, 1440) })) },
   scope: { subject: text },
@@ -57,6 +95,8 @@ const output = object(
   ['event', 'revision']
 )
 const catalog = {
+  style: 'Compare named design directions against the same content and return the chosen tokens.',
+  architecture: 'Explore one C4 model through scoped views with source references.',
   choice: 'Choose one option. Pass question and options [{id,label}].',
   budget: 'Order tasks within a time budget.',
   scope: 'Agree on scope, exclusions and acceptance.',
@@ -108,6 +148,8 @@ const tools = [
   }
 ]
 const resultKeys = {
+  style: 'directionId, layout, palette, typeface, density, locked[], target, comment?',
+  architecture: 'request only on explicit action: elementId, viewId, revision, text',
   choice: 'optionId',
   budget: 'minutes, taskIds[]',
   scope: 'include, exclude, acceptance',
@@ -131,6 +173,13 @@ function example(type) {
 }
 // Fachregeln nach erfolgreicher Schema-Prüfung. Referenzen sind auf den lokalen Block beschränkt.
 function valid(c) {
+  if (c.type === 'architecture') {
+    try {
+      return globalThis.validateC4(c)
+    } catch {
+      return false
+    }
+  }
   for (const rows of Object.values(c))
     if (Array.isArray(rows) && new Set(rows.map((r) => r.id)).size !== rows.length) return false
   if (c.type === 'matrix')
@@ -156,6 +205,11 @@ if (key === 'check') {
     assert.deepEqual(Object.keys(c).sort(), ['type', ...Object.keys(fields[t])].sort())
   }
   for (const [t, change] of [
+    ['architecture', (c) => (c.elements[0].id = 'mini')],
+    ['architecture', (c) => c.views[0].links.push('missing')],
+    ['architecture', (c) => (c.views[1].scope = 'chat')],
+    ['architecture', (c) => (c.elements.find((e) => e.id === 'runtime').parent = 'runtime')],
+    ['style', (c) => (c.directions[1].id = c.directions[0].id)],
     ['matrix', (c) => c.variants[0].scores.pop()],
     ['quiz', (c) => (c.items[0].correct = ['missing'])],
     ['grilling', (c) => (c.steps[1].when.step = 'duration')],
@@ -165,7 +219,7 @@ if (key === 'check') {
     change(c)
     assert(!valid(c))
   }
-  console.log(types.length + ' Beispiele und 4 negative Fachfälle geprüft.')
+  console.log(types.length + ' Beispiele und 9 negative Fachfälle geprüft.')
 } else if (key === 'list') console.log(JSON.stringify({ tools }, null, 2))
 else if (key === 'index') console.log(JSON.stringify(catalog, null, 2))
 else if (key === 'all' || types.includes(key))

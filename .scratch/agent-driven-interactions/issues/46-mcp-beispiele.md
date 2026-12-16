@@ -19,7 +19,7 @@ Beispielaufruf aus dem Projektordner mit `node .scratch/agent-driven-interaction
 ## Abnahmekriterien
 
 - [ ] get_capabilities nennt nur registrierte und in der Session verfügbare Typen. get_docs mit quick/<type> liefert genau ein Schema, einen kopierbaren Aufruf, die Rückgabe und typische Fehler. Ohne Fähigkeit ist der Textweg verfügbar.
-- [ ] Ein datengetriebener Vertragstest prüft alle elf Beispiele aus quick.mjs all gegen den tatsächlichen Handler, einschließlich nicht eindeutiger IDs, ungültiger Verzweigungen und unpassender Antworttypen. Bei einer Abweichung scheitert der Test.
+- [ ] Ein datengetriebener Vertragstest prüft die elf Basistypen aus quick.mjs all (ohne style und architecture, die in 52 folgen) gegen den tatsächlichen Handler, einschließlich nicht eindeutiger IDs, ungültiger Verzweigungen und unpassender Antworttypen. Bei einer Abweichung scheitert der Test.
 - [ ] Je ein E2E-Fall zeigt die Auswahl über das Plus-Menü im nativen Chat und über einen gebundenen Terminal-Link. Teilnehmer, ID, Version und Eingabeentwurf bleiben erhalten. Das Öffnen sendet nichts.
 - [ ] Ein Quiz bleibt bis zur Freigabe privat. Ein Bericht ohne Entscheidungsbedarf bleibt informational. Der schnelle Aufruf für choice braucht keinen vorangehenden Katalogabruf und erzeugt bei Wiederholung keine zweite Seite.
 

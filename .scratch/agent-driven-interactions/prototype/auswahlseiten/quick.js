@@ -1,5 +1,14 @@
 // Ausführbare Beispiele für das Kurzformat von create_interaction. Nur Beispieldaten, keine externen Aufrufe.
 const exampleRequests = {
+  style: {
+    subject: 'Wochenbericht des Pilotteams',
+    directions: [
+      { id: 'studio', label: 'Studio', layout: 'dashboard', palette: 'ink', typeface: 'sans', density: 'normal' },
+      { id: 'journal', label: 'Journal', layout: 'editorial', palette: 'paper', typeface: 'serif', density: 'airy' },
+      { id: 'grid', label: 'Raster', layout: 'ledger', palette: 'mint', typeface: 'mono', density: 'compact' }
+    ]
+  },
+  architecture: globalThis.c4Example,
   choice: {
     question: 'Welche Navigation soll ich einbauen?',
     options: [
