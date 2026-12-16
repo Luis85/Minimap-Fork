@@ -46,7 +46,9 @@ Unter „Braucht dich“ öffnet ein Klick auf den Namen den Direktchat. Der kle
 
 1. Öffne [KI-Profile](clickdummy.html#actors). Wähle Alex oder erstelle einen Agenten. Vergleiche die Sprachproben unter „Persönlichkeit“.
 2. Wähle [Fähigkeiten](clickdummy.html#actors&tab=1). Ändere einen Skill und ein Werkzeug getrennt. Aktiviere bei Bedarf „Experten konsultieren“.
-3. Öffne [Verhalten](clickdummy.html#actors&tab=4) und klicke „Test starten“, dann „Weiter“. Ein Klick auf eine Bedingung oder Aktion öffnet ihren Editor. Äste lassen sich am Titel ziehen oder mit den Pfeilen verschieben.
+3. Öffne [Verhalten](clickdummy.html#actors&tab=4). Klappe „Arbeitsmodi“ und die Testszene nach Bedarf auf. Starte den Test und gehe mit „Weiter“ bis zum Ergebnis. Klappe unter der gewählten Aktion die Alternativen auf und prüfe die Gründe.
+   - Lege einen Ast an. Er erscheint vor „Immer“. Ziehe ihn am Titel oder verschiebe ihn mit dem Pfeil hinter „Immer“. Prüfe die Warnung und wähle „Davor einordnen“.
+   - Öffne eine Bedingung oder Aktion, ändere Inhalt und Position und brich ab. Wiederhole den Versuch mit „Übernehmen“ und prüfe beide Änderungen.
 4. Verschiebe unter [Ziele](clickdummy.html#actors&tab=2) das zweite Ziel ganz nach oben. Gehe innerhalb der Ansicht zurück zu „Verhalten“ und spiele denselben Fall durch. Achte auf das Ziel und das Erfolgskriterium im Ergebnis.
 5. Speichere und öffne den Direktchat. Sende „Bitte antworte knapp.“ und wähle „Antwort simulieren“. Unter [Gedächtnis](clickdummy.html#actors&tab=3) kannst du den Eintrag prüfen, bearbeiten oder entfernen. Speichere deine Änderung. [Nordlicht](clickdummy.html?projekt=nordlicht#actors&tab=3) zeigt einen getrennten Bestand.
 

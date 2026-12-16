@@ -2956,6 +2956,8 @@ h2 {
 #work .aeBody>*{flex:none}
 #work .aePair,#work .aeChecks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 #work .aeChecks{gap:4px 16px}
+#work .aeChecks small{grid-column:1/-1;font-variant-numeric:tabular-nums}
+#work .aeChecks label:has(:checked){font-weight:600;color:var(--accent)}
 #work .aeBody fieldset{margin:0;padding:0;border:0;min-width:0}
 #work .aeBody legend,#work .aeBody h3{margin:0 0 8px;padding:0;font-size:var(--text-base);font-weight:600}
 #work .aeBody .aeRow h3{margin:0}
@@ -2970,39 +2972,83 @@ h2 {
 #work .aeExample p{margin:6px 0}
 #work .aeFooter{padding:12px 0;border-top:1px solid var(--line);flex:none}
 #work .aeFooter .button:disabled{opacity:.45}
+#work .aeFooter [data-agent=board]{white-space:normal;height:auto;min-height:34px;text-wrap:balance}
 #work #agentSwitch{display:none;width:min(180px,40%)}
 #work .treeMode .aeDirectory{display:none}
 #work .treeMode .aeLayout{grid-template-columns:minmax(0,1fr)}
 #work .treeMode #agentSwitch{display:block}
-#work .treeMode .aeBody{gap:10px}
-#work .treeLab{display:grid;grid-template-columns:minmax(0,1fr) clamp(220px,29%,290px);gap:20px;min-height:280px;flex:1}
-#work .treeDiagram{overflow:auto;min-width:0;scrollbar-width:thin;padding:4px 10px 18px 0}
-#work .treeRoot{font-size:var(--text-m);background:var(--surface);padding:10px 12px;border-radius:var(--radius-m);font-weight:600;width:fit-content}
-#work .treeBranches{margin-left:17px;border-left:1px solid var(--line-strong);padding-left:17px}
+#work .treeMode .aeBody{gap:10px;padding-block:10px 12px}
+#work .behaviorBar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#work .behaviorBar h3{margin:0 auto 0 0;font-size:var(--text-l)}
+#work .behaviorBar .button{min-height:30px}
+#work .behaviorBar .button[aria-expanded=true]{background:var(--selected)}
+#work .behaviorOptions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+#work .behaviorOptions small{grid-column:1/-1}
+#work .treeLab{display:grid;grid-template-columns:minmax(0,1fr) clamp(254px,32%,335px);gap:16px;min-height:260px;flex:1}
+#work .treeDiagram{overflow:auto;min-width:0;min-height:0;scrollbar-width:thin;padding:0 10px 8px 0;scroll-padding-block:8px}
+#work .treeRoot{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:var(--radius-m);font-weight:600;font-size:var(--text-m);background:var(--surface);width:fit-content}
+#work .treeRoot .ui-icon{color:var(--accent);height:16px;width:16px}
+#work .treeOrder{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:0}
+#work .treeBranches{margin-left:17px}
+#work .treeBranch{position:relative;padding:9px 0 7px 19px}
+#work .treeBranch:before,#work .treeBranch:after{content:'';position:absolute;left:0;pointer-events:none}
+#work .treeBranch:before{top:0;width:17px;height:26px;border-left:1px solid var(--line-strong);border-bottom:1px solid var(--line-strong);border-bottom-left-radius:var(--radius-m)}
+#work .treeBranch:not(:last-child):after{top:0;bottom:0;border-left:1px solid var(--line-strong)}
 #work .treeBranch.dropBranch{outline:2px dashed var(--accent);outline-offset:-2px;border-radius:var(--radius-m)}
-#work .treeBranch .branchButton{cursor:grab}
-#work .treeBranch .branchButton:active{cursor:grabbing}
-#work .treeBranch{position:relative;padding:10px 0}
-#work .treeBranch:before{content:'';position:absolute;left:-18px;top:29px;width:18px;border-top:1px solid var(--line-strong)}
-#work .treeBranch .aeRow{flex-wrap:nowrap}
-#work .branchButton{display:flex;gap:8px;align-items:center;white-space:normal;text-align:left;color:var(--text);min-width:0;overflow-wrap:anywhere}
-#work .branchButton b{border-radius:50%;background:var(--surface);color:var(--accent);width:24px;line-height:24px;text-align:center;flex:none}
-#work .treeLeaves{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:13px 0 0 12px;margin-left:12px;border-left:1px solid var(--line-strong)}
-#work .treeLeaves:before{position:absolute;content:'';left:0;right:25%;top:3px;border-top:1px solid var(--line-strong)}
-#work .treeLeaves>div{display:grid;gap:6px;align-content:start}
-#work .treeNode{display:grid;gap:4px;box-sizing:border-box;min-width:0;overflow-wrap:anywhere;white-space:normal;text-align:left;border:1px solid var(--line-strong);border-radius:var(--radius-m);background:var(--surface);padding:9px 10px;color:var(--text);font:inherit;cursor:pointer}
-#work .treeNode:hover{background:var(--hover)}
-#work .treeNode b{font-size:var(--text-m);font-weight:550}
-#work .treeNode small,#work .treeCaption{font-size:var(--text-s);color:var(--muted)}
+#work .treeBranch .aeRow{gap:5px;flex-wrap:nowrap}
+#work .treeBranch .aeRow>div{display:flex;flex:none}
+#work .treeBranch .aeRow>div button{font-size:var(--text-base);width:30px;height:30px;padding:0;min-height:30px;justify-content:center}
+#work .branchButton{display:flex;gap:9px;align-items:center;white-space:normal;text-align:left;color:var(--text);min-width:0;overflow-wrap:anywhere;padding:5px 7px 5px 0;border-radius:var(--radius-m);cursor:grab}
+#work .branchButton:hover{background:var(--hover)}
+#work .branchButton:active{cursor:grabbing}
+#work .branchButton b{border-radius:50%;background:var(--surface);color:var(--accent);width:24px;line-height:24px;text-align:center;flex:none;font-variant-numeric:tabular-nums}
+#work .branchWarning{font-size:var(--text-m);color:var(--amber);line-height:1.5;margin:6px 0;overflow-wrap:anywhere}
+#work .branchWarning .button{color:inherit;min-height:24px;padding:2px 6px}
+#work .treeLeaves{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.22fr);gap:20px;margin-top:3px}
+#work .treeLeaves:before{content:'';position:absolute;left:12px;top:-8px;height:13px;width:calc(45% + 10px);border-left:1px solid var(--line-strong);border-bottom:1px solid var(--line-strong);border-bottom-left-radius:var(--radius-s);pointer-events:none}
+#work .treeLeaves>div{position:relative;display:grid;min-width:0;gap:5px;align-content:start;padding-top:13px}
+#work .treeLeaves>div:before{content:'';position:absolute;top:5px;left:12px;height:8px;border-left:1px solid var(--line-strong)}
+#work .treeLeaves .button{justify-self:start;min-height:26px;font-size:var(--text-s);padding:3px 6px}
+#work .treeCaption{color:var(--muted);font-size:var(--text-s);line-height:1.4;padding-bottom:1px}
+#work .treeNode{display:flex;align-items:flex-start;flex-direction:column;justify-content:center;gap:3px;box-sizing:border-box;min-width:0;min-height:54px;width:100%;overflow-wrap:anywhere;white-space:normal;text-align:left;border:1px solid var(--line);border-radius:var(--radius-m);background:var(--surface);padding:8px 10px;color:var(--text);font:inherit;cursor:pointer}
+#work .treeNode:hover{background:var(--hover);border-color:var(--line-strong)}
+#work .treeNode b{font-size:var(--text-m);font-weight:550;line-height:1.4}
+#work .treeNode small{color:var(--muted);font-size:var(--text-s);line-height:1.4}
+#work .treeNode [data-note]{color:var(--accent)}
+#work .treeNode [data-note="Ausgeschlossen"],#work .behaviorBar .checkOrder{color:var(--amber)}
+#work .treeNode [data-note="Nicht erfüllt"]{color:var(--muted)}
+#work .treeDiagram [aria-current=step] small{color:var(--text)}
+#work .treeDiagram [aria-current=step] [data-note]{color:var(--accent)}
+#work .agentLibrary .aeFooter{flex-wrap:nowrap}
+#work .aeFooter #agentState{min-width:0;flex:1;overflow-wrap:anywhere;line-height:1.35}
+#work .aeFooter .spacer{display:none}
+#work .aeFooter .button{flex-shrink:0}
+#work .aeFooter #agentState[data-dirty=true]{color:var(--amber)}
+#work .aeBody .goalPriority{margin:0;max-width:65ch}
 #work .treeDiagram [aria-current=step]{outline:2px solid var(--accent);outline-offset:-2px;background:var(--selected)}
+#work .treeNode:focus-visible[aria-current=step]{outline-offset:1px}
+#work .treeMode .aeTabs{margin-bottom:0}
 #work .treeInspector{overflow:auto;min-width:0;padding:14px 16px;background:var(--sidebar);border-radius:var(--radius-m);scrollbar-width:thin;align-self:stretch}
-#work .treeInspector summary{cursor:pointer;font-size:var(--text-base);font-weight:600;margin-bottom:8px}
-#work .treeInspector .aeRow{gap:4px}
-#work .treeInspector .button{padding-inline:7px}
-#work .treeScene{display:grid;gap:2px;margin:6px 0 14px}
-#work .treeTrace{border-top:1px solid var(--line);margin-top:16px;padding-top:12px}
-#work .treeTrace h3{margin-top:6px;color:var(--accent)}
-#work .treeTrace p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
+#work .treeInspector{container-type:inline-size;scroll-padding-top:82px;overflow-wrap:anywhere}
+#work .treeInspector summary{cursor:pointer;font-size:var(--text-m);font-weight:600;padding:6px 0}
+#work .treeInspector summary:hover{color:var(--accent)}
+#work .treeInspector summary small{font-weight:400;display:block;margin-top:3px}
+#work .treeInspector .aeRow{gap:4px;justify-content:flex-start;margin:4px 0}
+#work .treeInspector .button{padding-inline:6px;font-size:var(--text-m)}
+#work .treeInspector .treeControls{position:sticky;top:-10px;background:var(--sidebar);display:grid;gap:4px;grid-template-columns:repeat(2,minmax(0,1fr));padding:5px 0;z-index:1;border-bottom:1px solid var(--line)}
+@container(min-width:254px){
+ #work .treeInspector .treeControls{grid-template-columns:1fr 1fr 1.15fr 1.15fr}
+ #work .treeInspector .treeControls .button{padding-inline:3px}
+}
+#work .treeScene{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(158px,100%),1fr));gap:2px 8px;margin:6px 0}
+#work .treeTrace{padding:10px 0 4px;font-size:var(--text-m)}
+#work .treeTrace h3{margin:4px 0;color:var(--accent)}
+#work .treeTrace p{margin:4px 0;white-space:pre-wrap;line-height:1.5}
+#work .treeTrace details,#work .treeTrace+.treeInputs{border-top:1px solid var(--line);margin-top:4px}
+#work .treeTrace .button{color:var(--accent);white-space:normal;height:auto;text-align:left;overflow-wrap:anywhere;padding-inline:4px}
+#work .treeTrace details p{margin:0 4px 6px;color:var(--muted)}
+#work #dialog .nodeOrder{align-items:center;font-variant-numeric:tabular-nums}
+#work #dialog .nodeOrder output{margin-right:auto}
 #work #dialog .aeRow{display:flex;gap:6px;flex-wrap:wrap}
 @container(max-width:850px){
  #work .agentLibrary .aeDirectory{display:none}
@@ -3011,12 +3057,11 @@ h2 {
  #work .agentLibrary #profile{padding-inline:16px}
 }
 @container(max-width:700px){
- #work .treeLab{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(200px,1fr);gap:10px;flex:1;min-height:426px}
+ #work .treeLab{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(146px,1fr);gap:8px;min-height:310px}
  #work .treeDiagram{overflow:auto}
- #work .treeInspector{grid-row:1;max-height:234px;overflow:auto;padding:10px 12px}
- #work .treeInspector .treeTrace{margin:8px 0 0;padding-top:6px}
- #work .treeTrace p{margin:4px 0;font-size:var(--text-m)}
- #work .treeScene{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #work .treeInspector{grid-row:1;box-sizing:border-box;max-height:clamp(160px,30dvh,260px);overflow:auto;padding:10px 12px}
+ #work .treeInspector .treeControls{top:-10px}
+ #work .treeInspector .treeTrace{padding-top:6px}
  #work .aeTabs{flex-wrap:wrap;row-gap:0}
  #work .aeTabs button{padding-block:7px}
  #work .aeTabs{gap:14px}
@@ -3029,11 +3074,22 @@ h2 {
  #work .aeIdentity .avatar{width:28px;height:28px}
  #work .aeIdentity>div:not(.spacer){max-width:72%}
  #work .agentLibrary #agentSwitch{width:100%;order:4}
- #work .agentLibrary .aeFooter{padding:8px 0;gap:4px}
- #work .aeFooter small{flex:1 0 100%}
- #work .treeLeaves{margin-left:6px;padding-left:6px;gap:6px}
- #work .treeBranches{margin-left:8px;padding-left:10px}
- #work .treeBranch:before{left:-11px;width:11px}
+ #work .agentLibrary .aeFooter{padding:8px 0;gap:4px;display:grid;grid-template-columns:minmax(0,1fr) auto}
+ #work .aeFooter .spacer{display:none}
+ #work .aeFooter small{overflow-wrap:anywhere}
+ #work .treeMode .aeBody{padding:6px 0;gap:4px}
+ #work .treeMode .aeIdentity{gap:4px;flex-wrap:nowrap}
+ #work .treeMode .aeIdentity>div:not(.spacer){display:none}
+ #work .treeMode #agentSwitch{order:0;min-width:0;width:55%}
+ #work .treeMode .aeIdentity .spacer{display:none}
+ #work .treeMode .behaviorBar{gap:4px}
+ #work .treeMode .behaviorBar .button{padding-inline:6px;font-size:var(--text-s)}
+ #work .behaviorOptions{grid-template-columns:minmax(0,1fr)}
+ #work .treeLeaves{gap:8px}
+ #work .treeLeaves:before{width:calc(45% + 4px)}
+ #work .treeBranches{margin-left:8px}
+ #work .treeBranch{padding-left:12px}
+ #work .treeBranch:before{width:11px}
  #work .treeNode{padding:7px}
  #work .treeLeaves .button{white-space:normal}
 }
@@ -9422,33 +9478,52 @@ const workspace = ((root) => {
     const intro=['Lass uns das gemeinsam eingrenzen.','Mein erster Prüfpunkt.','Ich möchte deine Perspektive verstehen.'][a.tone]
     return (short?'':intro+' ')+(goal?'Für „'+goal.title+'“: ':'')+(question||sample)+(a.depth===2&&!short&&goal?'\n\nErfolgskriterium: '+goal.success:'')
   }
+  function actionRank(a,x){
+    return x.goal?a.goals.findIndex(g=>g.id===x.goal):a.goals.length
+  }
   function runBranchTest(a,scene){
     const trace=[]
-    const step=(node,status,reason)=>trace.push({node,status,reason})
+    const excluded=[],skipped=[]
+    const step=(node,status,reason,extra={})=>trace.push({node,status,reason,...extra})
+    const priority=x=>actionRank(a,x)
     step('root','Start','Äste von oben nach unten prüfen.')
     for(const [b,branch] of a.branches.entries()){
       step('b'+b,'Prüfen',branch.label+' · alle Bedingungen müssen zutreffen.')
-      let pass=true
+      let failed
       for(const [i,c] of branch.conditions.entries()){
-        pass=scene[c.test]===c.expected
-        step('c'+b+'-'+i,pass?'Erfüllt':'Übersprungen',checksForAgent[c.test]+' · erwartet '+(c.expected?'Ja':'Nein')+', tatsächlich '+(scene[c.test]?'Ja':'Nein')+'.')
-        if(!pass)break
+        const pass=scene[c.test]===c.expected
+        const node='c'+b+'-'+i
+        const reason=checksForAgent[c.test]+' · erwartet '+(c.expected?'Ja':'Nein')+', tatsächlich '+(scene[c.test]?'Ja':'Nein')+'.'
+        step(node,pass?'Erfüllt':'Nicht erfüllt',reason)
+        if(!pass){failed={node,reason};break}
       }
-      if(!pass)continue
-      const priority=x=>x.goal?a.goals.findIndex(g=>g.id===x.goal):a.goals.length
-      const choices=branch.actions.map((x,i)=>({x,i})).sort((l,r)=>priority(l.x)-priority(r.x))
-      for(const {x,i} of choices){
-        const id='a'+b+'-'+i
-        const g=a.goals.find(g=>g.id===x.goal)
-        if(x.goal&&(!g||g.done)){step(id,'Übersprungen',g?'Ziel bereits erreicht · '+g.title:'Ziel fehlt.');continue}
-        const tool=requirement[x.act]
-        if(tool!==null&&!a.tools.includes(tool)){step(id,'Nicht verfügbar','Werkzeug deaktiviert · '+toolsForAgent[tool]);continue}
-        const action=actsForAgent[x.act]
-        step(id,'Gewählt',action+(g?' für Ziel '+(priority(x)+1)+' · '+g.title+'\nErfolg: '+g.success:' · unabhängig vom Ziel')+(tool===null?'':'\nNur Vorschlag. Freigabe erforderlich.'))
+      if(failed){
+        skipped.push({...failed,title:branch.label,reason:'Ast übersprungen. '+failed.reason})
+        continue
+      }
+      if(!branch.actions.length)excluded.push({node:'b'+b,title:branch.label,reason:'Dieser Ast enthält keine Aktion.'})
+      const choices=branch.actions.map((x,i)=>({node:'a'+b+'-'+i,title:actsForAgent[x.act],goal:priority(x),tool:requirement[x.act]}))
+        .sort((l,r)=>l.goal-r.goal)
+      for(const [index,choice] of choices.entries()){
+        const {node,goal,tool}=choice
+        const g=a.goals[goal]
+        const reason=goal<0?'Ziel fehlt.':g?.done?'Ziel bereits erreicht · '+g.title:
+          tool!==null&&!a.tools.includes(tool)?'Werkzeug deaktiviert · '+toolsForAgent[tool]:''
+        if(reason){
+          excluded.push({...choice,reason})
+          step(node,'Ausgeschlossen',choice.title+' · '+reason)
+          continue
+        }
+        for(const other of choices.slice(index+1)){
+          skipped.push({...other,reason:other.goal===goal?'Bei gleicher Priorität zählt die Reihenfolge.':
+            other.goal===a.goals.length?'Aktionen mit offenem Ziel haben Vorrang.':'Niedrigere Zielpriorität · '+a.goals[other.goal].title})
+        }
+        a.branches.slice(b+1).forEach((later,i)=>skipped.push({node:'b'+(b+i+1),title:later.label,reason:'Ein früherer Ast liefert bereits eine Aktion.'}))
+        step(node,'Gewählt',choice.title,{choice,excluded,skipped})
         return trace
       }
     }
-    step('root','Abwarten','Keine ausführbare Aktion. Kein Modellaufruf.')
+    step('root','Abwarten','Keine ausführbare Aktion.',{excluded,skipped})
     return trace
   }
   let S = init(location.hash)
@@ -9492,6 +9567,15 @@ const workspace = ((root) => {
     ref = (v, r) => varName(v) + ' · v' + (r + 1)
   function tell(t) {
     clearTimeout(S.timer)
+    $('#announce').textContent = ''
+    const state=$('#agentState')
+    if(state&&S.view==='actors'){
+      const label=state.textContent
+      state.textContent=(profileDirty(S.edit)?'Ungespeichert · ':'')+t
+      const announced=state.textContent
+      S.timer=setTimeout(()=>{if(state.isConnected&&state.textContent===announced)state.textContent=label},3500)
+      return
+    }
     $('#announce').textContent = t
     S.timer = setTimeout(() => ($('#announce').textContent = ''), 3500)
   }
@@ -9503,6 +9587,7 @@ const workspace = ((root) => {
     S.rev = (S.rev || 0) + 1
   }
   function redraw(fit = false) {
+    visibleTreeStep.disconnect()
     saveTalks()
     if (S.view === 'ideas') {
       const l = S.lab,
@@ -9543,7 +9628,11 @@ const workspace = ((root) => {
   const aeSelect=(field,title,values,value)=>`<label>${title}<select data-field="${field}" name="${field}">${options(values,value)}</select></label>`
   const aeText=(key,title,value,limit=120)=>`<label>${title}<input data-field="${key}" name="${key}" value="${esc(value)}" maxlength="${limit}" required></label>`
   function aeChecks(key,labels,values){
-    return `<div class="aeChecks">${labels.map((v,i)=>`<label><input type="checkbox" data-array="${key}" value="${i}" ${values.includes(i)?'checked':''}>${esc(v)}</label>`).join('')}</div>`
+    // Beim Öffnen zuerst die Auswahl zeigen. Beim Ankreuzen bleiben die Felder an ihrem Platz.
+    const choices=labels.map((label,i)=>({label,i,selected:values.includes(i)}))
+    choices.sort((a,b)=>Number(b.selected)-Number(a.selected))
+    return `<div class="aeChecks"><small role="status"><span>${values.length}</span> von ${labels.length} ausgewählt</small>
+      ${choices.map(({label,i,selected})=>`<label><input type="checkbox" data-array="${key}" value="${i}" ${selected?'checked':''}>${esc(label)}</label>`).join('')}</div>`
   }
   function agentExample(a){
     const goal=a.goals.find(g=>!g.done)
@@ -9569,13 +9658,14 @@ const workspace = ((root) => {
   }
   function goalFields(a){
     return `<div class="aeRow"><h3>Priorität der Ziele</h3>${editButton('goalAdd',icon('plus')+' Ziel hinzufügen')}</div>
+      <p class="aeQuiet goalPriority">Im selben Ast zählt das oberste offene Ziel. Bei gleichem Rang entscheidet die Reihenfolge der Aktionen.</p>
       ${a.goals.map((g,i)=>`<section class="aeItem"><div class="aeRow">
         <b>Priorität ${i+1}</b><div class="aeRow">${moveControl('goal',i,a.goals.length)}
         ${editButton('goalRemove:'+i,'Entfernen','quiet')}</div></div>
         ${aeText('goals.'+i+'.title','Ziel',g.title)}
         ${aeText('goals.'+i+'.success','Woran ist der Erfolg erkennbar?',g.success,350)}
         <label class="inlineCheck"><input data-field="goals.${i}.done" type="checkbox" ${g.done?'checked':''}> Ziel erreicht</label></section>`).join('')||'<p class="aeQuiet">Noch keine Ziele</p>'}
-      <p class="aeQuiet">Im selben Ast hat das oberste offene Ziel Vorrang. Erreichte Ziele werden übersprungen.</p>`
+      `
   }
   function moveControl(key,i,length){
     return ['up','down'].map((dir,k)=>`<button class="button quiet" type="button" data-agent="${key}Move:${i}:${k?1:-1}" ${(k?i===length-1:i===0)?'disabled':''} aria-label="Nach ${k?'unten':'oben'}" title="Nach ${k?'unten':'oben'}">${k?'↓':'↑'}</button>`).join('')
@@ -9591,38 +9681,95 @@ const workspace = ((root) => {
       </div>`).join('')||'<div class="aeEmpty">Noch keine Erinnerungen</div>'}
       ${a.memories.length?editButton('memoryClear','Alle Erinnerungen entfernen …','quiet'):''}`
   }
+  function treeInspector(a,current,index){
+    const trial=editor.trial
+    const scene=`<details class="treeInputs"><summary>Testszene <small>${checksForAgent.slice(0,-1).filter((_,i)=>editor.scene[i]).join(' · ')||'Keine Angaben aktiv'}</small></summary>
+      <div class="treeScene">${checksForAgent.slice(0,-1).map((text,i)=>`<label class="inlineCheck"><input type="checkbox" data-scene="${i}" ${editor.scene[i]?'checked':''}>${text}</label>`).join('')}</div></details>`
+    if(!trial)return `<section class="treeInspector">${scene}
+      <div class="aeRow">${editButton('simulate','Test starten')}${editButton('run','Durchspielen','quiet')}</div>
+      <small>Simulation ohne Modellaufruf.</small></section>`
+    const last=index===trial.steps.length-1
+    const {choice,excluded,skipped}=current
+    const goal=a.goals[choice?.goal]
+    const jump=(node,title)=>editButton('traceNode:'+node,esc(title),'quiet')
+    const alternatives=(title,rows)=>rows?.length?`<details><summary>${title} (${rows.length})</summary>
+      ${rows.map(row=>`<div>${jump(row.node,row.title)}<p>${esc(row.reason)}</p>
+        ${row.goal>=0&&a.goals[row.goal]?.done?editButton('traceGoal:'+row.goal,'Ziel ansehen','quiet'):
+          row.tool!=null&&!a.tools.includes(row.tool)&&rows===excluded&&row.goal>=0?editButton('traceTool:'+row.tool,'Werkzeug ansehen','quiet'):''}</div>`).join('')}</details>`:''
+    return `<section class="treeInspector">
+      <div class="treeControls">
+        ${editButton('prev','Zurück','',!index)}${editButton('next','Weiter','',last)}
+        ${editButton('run','Zum Ende','quiet',last)}${editButton('simulate','Neustart','quiet')}
+      </div>
+      <div class="treeTrace">
+        <div role="status"><small>Schritt ${index+1} von ${trial.steps.length}</small>
+          <h3>${choice?'Gewählt · '+esc(choice.title):esc(current.status)}</h3>
+          ${choice?goal?`<p><b>Ziel ${choice.goal+1} · ${esc(goal.title||'Ohne Titel')}</b></p>
+            <p>Erfolgskriterium · ${esc(goal.success||'Noch offen')}</p>`:'<p>Unabhängig vom Ziel.</p>':`<p>${esc(current.reason)}</p>`}
+          ${choice?.tool!=null?'<p>Nur Vorschlag. Freigabe erforderlich.</p>':''}</div>
+        ${choice?jump(choice.node,'Aktion bearbeiten')+(goal?editButton('traceGoal:'+choice.goal,'Zum Ziel','quiet'):''):
+          last&&!a.branches.length?editButton('traceAdd','Ast hinzufügen','quiet'):''}
+        ${alternatives('Geprüft und ausgeschlossen',excluded)}
+        ${alternatives('Nicht geprüft',skipped)}
+      </div>${scene}</section>`
+  }
   function branchNode(key,title,description){
     const trial=editor.trial
     const step=trial?.steps[trial.at]
     const mark=trial?.steps.slice(0,trial.at+1).findLast(x=>x.node===key)
     return `<button type="button" class="treeNode" data-agent="node:${key}" ${step?.node===key?'aria-current="step"':''}>
-      <small>${mark?esc(mark.status):esc(title)}</small><b>${esc(description)}</b></button>`
+      <b>${esc(description)}</b><small>${esc(title)}</small>
+      ${mark?'<small data-note="'+esc(mark.status)+'">'+esc(mark.status)+'</small>':''}</button>`
+  }
+  function rankedActions(a,branch,b){
+    const rows=branch.actions.map((action,i)=>{
+      const rank=actionRank(a,action)
+      const goal=a.goals[rank]
+      const title=goal?'Ziel '+(rank+1)+(goal.done?' · Erreicht':' · Offen')+' · '+goal.title:action.goal?'Ziel fehlt':'Ohne Zielbindung'
+      return {i,rank,title,action}
+    })
+    rows.sort((l,r)=>l.rank-r.rank||l.i-r.i)
+    return rows.map(({i,title,action})=>branchNode('a'+b+'-'+i,title,actsForAgent[action.act])).join('')
+  }
+  function branchRisk(a,i){
+    const preceding=a.branches.slice(0,i).findIndex(isCatchAll)
+    if(preceding<0)return ''
+    return `<div class="branchWarning" role="status">„${esc(a.branches[preceding].label)}“ gilt immer. Sobald dort eine Aktion greift, entfällt dieser Ast.
+      ${editButton('beforeFallback:'+i,'Davor einordnen','quiet')}</div>`
+  }
+  function treeMarkup(a,current){
+    return `<section class="treeDiagram" aria-label="Verhaltensbaum">
+      <div class="treeOrder"><div class="treeRoot" ${current?.node==='root'?'aria-current="step"':''}>${glyph('workflow')} Erster passender Ast</div>
+      </div>
+      <div class="treeBranches">${a.branches.map((b,i)=>`<section class="treeBranch" data-branch="${i}" aria-label="Ast ${i+1} · ${esc(b.label)}">
+        <div class="aeRow"><button type="button" class="branchButton" draggable="true" title="Ast ziehen oder zum Bearbeiten öffnen" data-agent="node:b${i}" ${current?.node==='b'+i?'aria-current="step"':''}><b>${i+1}</b>${esc(b.label)}</button>
+        <div>${moveControl('branch',i,a.branches.length)}</div></div>
+        ${branchRisk(a,i)}
+        <div class="treeLeaves"><div><div class="treeCaption">Alle Bedingungen</div>
+          ${b.conditions.map((c,j)=>branchNode('c'+i+'-'+j,c.expected?'Erwartet: Ja':'Erwartet: Nein',checksForAgent[c.test])).join('')}
+          ${editButton('conditionAdd:'+i,'+ Bedingung','quiet')}</div>
+          <div><div class="treeCaption">Aktionen nach Zielrang</div>
+          ${rankedActions(a,b,i)}
+          ${editButton('actionAdd:'+i,'+ Aktion','quiet')}</div></div>
+      </section>`).join('')}</div>
+    </section>`
   }
   function behavior(a){
     const current=editor.trial?.steps[editor.trial.at]
     const index=editor.trial?.at||0
-    return `<div class="aePair">${aeSelect('initiative','Eigeninitiative im Interview',levelNames,a.initiative)}
-       ${aeSelect('mode','Zusammenarbeit am Board',modes,a.mode)}</div>
+    const fallback=a.branches.findIndex(isCatchAll)
+    const covered=fallback>=0&&fallback<a.branches.length-1
+    return `<div class="behaviorBar"><h3>Behavior Tree</h3>
+      ${covered?editButton('showRisk:'+(fallback+1),'Reihenfolge prüfen','quiet checkOrder'):''}
+      <button type="button" class="button quiet" aria-controls="behaviorOptions" data-agent="options" aria-expanded="${!!editor.optionsOpen}">${glyph('settings')} Arbeitsmodi ${glyph('down')}</button>
+      ${editButton('branchAdd',icon('plus')+' Ast')}</div>
+      <div class="behaviorOptions" id="behaviorOptions" ${editor.optionsOpen?'':'hidden'}>
+       ${aeSelect('initiative','Eigeninitiative im Interview',levelNames,a.initiative)}
+       ${aeSelect('mode','Zusammenarbeit am Board',modes,a.mode)}
        <small id="initiativeHelp">${initiativeHelp[a.initiative]}</small>
-       <div class="aeRow"><h3>Behavior Tree</h3>${editButton('branchAdd',icon('plus')+' Ast')}</div>
-       <div class="treeLab"><section class="treeDiagram">
-       <div class="treeRoot" ${current?.node==='root'?'aria-current="step"':''}>Erster passender Ast</div>
-       <div class="treeBranches">${a.branches.map((b,i)=>`<section class="treeBranch" data-branch="${i}">
-         <div class="aeRow"><button type="button" class="branchButton" draggable="true" title="Ast ziehen oder zum Bearbeiten öffnen" data-agent="node:b${i}" ${current?.node==='b'+i?'aria-current="step"':''}><b>${i+1}</b>${esc(b.label)}</button>
-         <div>${moveControl('branch',i,a.branches.length)}</div></div>
-         <div class="treeLeaves"><div><div class="treeCaption">Wenn alle zutreffen</div>
-           ${b.conditions.map((c,j)=>branchNode('c'+i+'-'+j,'Bedingung',checksForAgent[c.test]+(c.expected?'':' · Nein'))).join('')}
-           ${editButton('conditionAdd:'+i,'+ Bedingung','quiet')}</div>
-           <div><div class="treeCaption">Aktion nach Ziel</div>
-           ${b.actions.map((x,j)=>branchNode('a'+i+'-'+j,x.goal?a.goals.find(g=>g.id===x.goal)?.title||'Ziel fehlt':'Aktion',actsForAgent[x.act])).join('')}
-           ${editButton('actionAdd:'+i,'+ Aktion','quiet')}</div></div></section>`).join('')}</div></section>
-       <section class="treeInspector"><details ${editor.trial?'':'open'}><summary>Testszene</summary><div class="treeScene">
-         ${checksForAgent.slice(0,-1).map((text,i)=>`<label class="inlineCheck"><input type="checkbox" data-scene="${i}" ${editor.scene[i]?'checked':''}>${text}</label>`).join('')}</div></details>
-       <div class="aeRow">${editButton('simulate',editor.trial?'Neu starten':'Test starten')}
-       ${editor.trial?editButton('next','Weiter', '', index>=editor.trial.steps.length-1):editButton('run','Durchspielen','quiet')}</div>
-       ${editor.trial?`<div class="treeTrace" role="status"><small>Schritt ${index+1} von ${editor.trial.steps.length}</small><h3>${esc(current.status)}</h3><p>${esc(current.reason)}</p>
-        <div class="aeRow">${editButton('prev','Zurück','quiet',!index)}${editButton('run','Zum Ende','quiet',index===editor.trial.steps.length-1)}</div></div>`:'<small>Simulation ohne Modellaufruf. Wähle einen Knoten zum Bearbeiten.</small>'}
-       </section></div>`
+      </div>
+      <div class="treeLab">${treeMarkup(a,current)}
+       ${treeInspector(a,current,index)}</div>`
   }
   function library(){
     const a=workingProfile()
@@ -9640,9 +9787,9 @@ const workspace = ((root) => {
           <small id="missingProfile" role="status" hidden>Aktuelles Profil liegt außerhalb der Treffer.</small>
           <div class="aeTabs" aria-label="Profilbereiche">${agentTabs.map((name,i)=>`<button type="button" data-agent="tab:${i}" aria-pressed="${editor.tab===i}">${name}</button>`).join('')}</div>
           <div class="aeBody">${[personality,abilities,goalFields,memoryFields,behavior][editor.tab](a)}</div>
-          <div class="aeFooter"><small id="agentState" role="status">${esc(editor.warning||(changed?'Ungespeichert':'Lokal · '+projects[project]))}</small>
+          <div class="aeFooter"><small id="agentState" role="status" data-dirty="${changed}">${esc(editor.warning||(changed?'Ungespeichert':'Lokal · '+projects[project]))}</small>
            ${editButton('undo','Verwerfen','quiet',!changed)}<div class="spacer"></div>
-           ${editButton('board','Am Board einsetzen','quiet')}<button class="button primary" type="submit" data-act-save>Speichern</button>
+           ${editButton('board',boardActionLabel(changed),'quiet')}<button class="button primary" type="submit" data-act-save>Speichern</button>
           </div>
         </form></div></main>`
   }
@@ -10409,6 +10556,14 @@ const workspace = ((root) => {
     }
     redraw(true)
   }
+  // Beim Wechsel zwischen geteilter und gestapelter Ansicht den aktuellen Schritt halten.
+  const visibleTreeStep=new ResizeObserver(([entry])=>{
+    const pane=entry.target
+    const node=pane.querySelector('[aria-current=step]')
+    if(!node||!pane.clientHeight)return
+    const field=pane.getBoundingClientRect(),box=node.getBoundingClientRect()
+    if(box.top<field.top||box.bottom>field.bottom)pane.scrollTop+=box.top-field.top-(field.height-box.height)/2
+  })
   function editorRedraw(reset=true,keep=false){
     const offset=keep?$('.aeBody')?.scrollTop:0
     const treeTop=keep?$('.treeDiagram')?.scrollTop:0
@@ -10421,6 +10576,7 @@ const workspace = ((root) => {
     if($('.treeDiagram'))$('.treeDiagram').scrollTop=treeTop||0
     $('.aeTabs [aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'})
     if(editor.trial){
+      visibleTreeStep.observe($('.treeDiagram'))
       const node=$('.treeDiagram [aria-current=step]')
       if(node)node.scrollIntoView({block:'nearest'})
       const inspector=$('.treeInspector')
@@ -10430,10 +10586,13 @@ const workspace = ((root) => {
       }
     }
   }
+  const boardActionLabel=changed=>changed?'Speichern und am Board einsetzen':'Am Board einsetzen'
   function editorNotice(){
     const changed=profileDirty(S.edit)
+    $('#agentState').dataset.dirty=String(changed)
     $('#agentState').textContent=editor.warning||(changed?'Ungespeichert':'Lokal · '+projects[project])
     $('[data-agent=undo]').disabled=!changed
+    $('[data-agent=board]').textContent=boardActionLabel(changed)
   }
   function modifyEditor(el){
     const a=workingProfile()
@@ -10446,7 +10605,9 @@ const workspace = ((root) => {
       if(el.name==='role')$('.aeIdentity small').textContent=a.role
     }else if(el.dataset.array){
       const key=el.dataset.array
-      a[key]=[...$('#profile').querySelectorAll('[data-array="'+key+'"]:checked')].map(input=>Number(input.value))
+      const group=el.closest('.aeChecks')
+      a[key]=[...group.querySelectorAll('input:checked')].map(input=>Number(input.value)).sort((x,y)=>x-y)
+      group.querySelector('small span').textContent=a[key].length
     }else return
     if($('#agentExample'))$('#agentExample').innerHTML=agentExample(a)
     editorNotice()
@@ -10460,7 +10621,11 @@ const workspace = ((root) => {
     const item=list[index]
     const isBranch=kind==='b'
     const source=isBranch?a.branches:list
-    const position=isBranch?branch:index
+    const children=condition?'conditions':'actions'
+    const positions=new Map([[branch,index]])
+    let destination=branch
+    const destList=()=>a.branches[destination][children]
+    const slot=()=>positions.get(destination)??destList().length
     const target=a.goals.map(g=>g.title+(g.done?' · erreicht':''))
     const content=isBranch?`<label>Name<input name="label" maxlength="60" required value="${esc(b.label)}"></label>`:
       (condition?`<label>Bedingung<select name="test">${options(checksForAgent,item?.test??2)}</select></label>
@@ -10470,44 +10635,63 @@ const workspace = ((root) => {
       `<label>Ast<select name="destination">${options(a.branches.map(x=>x.label),branch)}</select></label>`
     const title=isBranch?'Ast':condition?'Bedingung':'Aktion'
     const canRemove=source.length>1
-    modal(title+(adding?' hinzufügen':' bearbeiten'),content+
-      (!adding?`<div class="aeRow">${editButton('removeNode',title+' entfernen','quiet',!canRemove)}
-      ${!isBranch?moveControl('node',index,list.length):''}</div>`:''),
-      adding?'Hinzufügen':'Übernehmen',data=>{
-        if(isBranch)b.label=data.label.trim()
-        else{
-          const changed=condition?{test:+data.test,expected:data.expected==='0'}:{act:+data.act,goal:a.goals[+data.goal-1]?.id||''}
-          const dest=a.branches[+data.destination][condition?'conditions':'actions']
-          if(!adding&&dest===list)list[index]=changed
-          else {if(!adding)list.splice(index,1);dest.push(changed)}
-        }
-        editorRedraw(true,true)
-      })
+    const hint=isBranch?'Der Baum braucht mindestens einen Ast.':
+      `Jeder Ast braucht mindestens eine ${title}. Füge eine zweite hinzu, um diese zu verschieben oder zu entfernen.`
+    const controls=adding?'':`
+      ${kind==='a'&&canRemove?'<p class="aeQuiet">Der Zielrang entscheidet zuerst. Die Position zählt bei Gleichstand.</p>':''}
+      ${canRemove?'':'<p class="aeQuiet">'+hint+'</p>'}
+      <div class="aeRow nodeOrder">
+        ${isBranch?'':'<output></output>'+moveControl('node',index,list.length)}
+        ${editButton('removeNode',title+' entfernen','quiet',!canRemove)}
+      </div>`
+    modal(title+(adding?' hinzufügen':' bearbeiten'),content+controls,adding?'Hinzufügen':'Übernehmen',data=>{
+      if(isBranch){
+        b.label=data.label.trim()
+        return redrawAtNode(kind,branch)
+      }
+      const changed=condition?{test:+data.test,expected:data.expected==='0'}:{act:+data.act,goal:a.goals[+data.goal-1]?.id||''}
+      const position=slot()
+      if(!adding)list.splice(index,1)
+      destList().splice(position,0,changed)
+      redrawAtNode(kind,destination,position)
+    })
     const form=$('#dialog form')
-    if(!isBranch&&!adding&&!canRemove)form.elements.destination.disabled=true
-    // Ein Ast behält mindestens eine Bedingung und eine Aktion.
-    if(!isBranch&&!adding&&!canRemove) {
-      const field=document.createElement('input')
-      field.type='hidden';field.name='destination';field.value=branch;form.append(field)
+    if(!isBranch){
+      const [up,down]=form.querySelectorAll('[data-agent^="nodeMove:"]')
+      function showPosition(){
+        if(adding)return
+        const count=destList().length+(destination===branch?0:1)
+        form.querySelector('output').value=`Position ${slot()+1} von ${count}`
+        up.disabled=slot()===0
+        down.disabled=slot()===count-1
+      }
+      form.elements.destination.disabled=!adding&&!canRemove
+      form.elements.destination.onchange=e=>{
+        destination=Number(e.target.value)
+        showPosition()
+      }
+      if(!adding){
+        for(const move of [up,down])move.onclick=()=>{
+          positions.set(destination,slot()+(move===up?-1:1))
+          showPosition()
+          if(move.disabled)(move===up?down:up).focus()
+        }
+        showPosition()
+      }
     }
     form.querySelector('[data-agent=removeNode]')?.addEventListener('click',()=>{
       if(!canRemove)return
       if(isBranch){
         modal('Ast entfernen?', '<p>'+esc(b.label)+' · einschließlich aller Bedingungen und Aktionen</p>','Entfernen',()=>{
-          a.branches.splice(branch,1);editorRedraw(true,true)
+          a.branches.splice(branch,1)
+          redrawAtNode(kind,Math.min(branch,a.branches.length-1))
         })
       }else{
-        source.splice(position,1)
+        list.splice(index,1)
         $('#dialog').close()
-        editorRedraw(true,true)
+        redrawAtNode(kind,branch,Math.min(index,list.length-1))
       }
     })
-    for(const move of form.querySelectorAll('[data-agent^="nodeMove:"]'))move.onclick=()=>{
-      const delta=Number(move.dataset.agent.split(':')[2])
-      list.splice(index+delta,0,...list.splice(index,1))
-      $('#dialog').close()
-      editorRedraw(true,true)
-    }
   }
   function newAgent(template,name){
     const i=S.actors.length
@@ -10528,12 +10712,26 @@ const workspace = ((root) => {
     editor.tab=0
     editorRedraw()
   }
+  function isCatchAll(branch){
+    return branch.conditions.every(c=>c.test===4&&c.expected)
+  }
+  function redrawAtNode(kind,branch,index){
+    editorRedraw(true,true)
+    const branches=workingProfile().branches
+    const key=kind+branch+(kind==='b'?'':'-'+index)
+    const node=$('[data-agent="node:'+key+'"]')
+    node.focus({preventScroll:true})
+    if(kind==='b')node.closest('.treeBranch').scrollIntoView({block:'start',inline:'nearest'})
+    else node.scrollIntoView({block:'center',inline:'nearest'})
+    const position=kind==='b'?`Ast ${branch+1} von ${branches.length}`:
+      `Ast ${branch+1} · ${kind==='c'?'Bedingung':'Aktion'} ${index+1} von ${kind==='c'?branches[branch].conditions.length:branches[branch].actions.length}`
+    tell(position)
+  }
   function moveBranch(from,to) {
     const branches=workingProfile().branches
     if(from===to||!branches[from]||!branches[to])return
     branches.splice(to,0,...branches.splice(from,1))
-    editorRedraw(true,true)
-    $('[data-agent="node:b'+to+'"]')?.focus()
+    redrawAtNode('b',to)
   }
   let dragBranch=null
   root.addEventListener('dragstart',e=>{
@@ -10565,11 +10763,42 @@ const workspace = ((root) => {
   function editorAction(cmd){
     const [op,v,delta]=cmd.split(':'),i=+v
     const a=workingProfile()
+    if(op==='options'){
+      editor.optionsOpen=!editor.optionsOpen
+      $('#behaviorOptions').hidden=!editor.optionsOpen
+      $('[data-agent=options]').setAttribute('aria-expanded',String(editor.optionsOpen))
+      return
+    }
+    if(op==='showRisk'){
+      const warning=$('[data-agent="beforeFallback:'+i+'"]')
+      warning?.closest('.treeBranch').scrollIntoView({block:'start'})
+      warning?.focus({preventScroll:true})
+      return
+    }
+    if(op==='beforeFallback'){
+      const target=a.branches.findIndex(isCatchAll)
+      if(target>=0 && target<i)moveBranch(i,target)
+      return
+    }
     if(op==='chat')return openProfile(S.edit)
     if(op==='new')return modal('Neuer Agent','<label>Name<input name="name" maxlength="45" required></label>','Anlegen',data=>newAgent(null,data.name.trim()))
     if(op==='tab'){editor.tab=i;editorRedraw();$('.aeTabs [aria-pressed=true]').focus({preventScroll:true});return}
     if(op==='board')return save(true)
-    if(op==='undo'){editor.drafts.delete(S.edit);editorRedraw();return}
+    if(op==='undo'){
+      const index=S.edit,saved=currentConfig(index)
+      const fields=[
+        ['name','role','person','tone','traits','depth','look','style'],
+        ['expertise','skills','tools'],['goals'],['learn','memories'],['initiative','mode','branches']
+      ]
+      const sections=agentTabs.filter((_,t)=>fields[t].some(key=>JSON.stringify(a[key])!==JSON.stringify(saved[key])))
+      return modal('Alle Profiländerungen verwerfen?',
+        `<p>Für ${esc(saved.name)} gehen die ungespeicherten Änderungen in folgenden Bereichen verloren.</p>
+        <ul>${sections.map(name=>`<li>${esc(name)}</li>`).join('')}</ul>`,'Änderungen verwerfen',()=>{
+          editor.drafts.delete(index)
+          editorRedraw()
+          $('.aeTabs [aria-pressed=true]').focus({preventScroll:true})
+        })
+    }
     if(op==='goalAdd'){
       a.goals.push({id:crypto.randomUUID(),title:'',success:'',done:false})
       editorRedraw(true,true)
@@ -10588,8 +10817,16 @@ const workspace = ((root) => {
     }
     if(op==='branchMove')return moveBranch(i,i+(+delta))
     if(op==='goalMove'){
-      const list=a.goals
-      list.splice(i+(+delta),0,...list.splice(i,1))
+      const list=a.goals,to=i+Number(delta)
+      if(!list[i]||!list[to])return
+      list.splice(to,0,...list.splice(i,1))
+      editorRedraw(true,true)
+      const next=$('[data-agent="goalMove:'+to+':'+delta+'"]')
+      const target=next.disabled?$('[data-field="goals.'+to+'.title"]'):next
+      target.focus()
+      const state=$('#agentState')
+      requestAnimationFrame(()=>state.append(' · Ziel auf Position '+(to+1)+' von '+list.length))
+      return
     }
     if(op==='memoryAdd'){
       a.memories.unshift({text:'',source:'Von dir'})
@@ -10602,13 +10839,23 @@ const workspace = ((root) => {
       a.memories=[];editorRedraw()
     })
     if(op==='branchAdd')return modal('Ast hinzufügen','<label>Name<input required maxlength="60" name="label"></label>','Hinzufügen',data=>{
-      a.branches.push({label:data.label.trim(),conditions:[{test:2,expected:true}],actions:[{act:1,goal:a.goals[0]?.id||''}]})
-      editorRedraw(true,true)
-      $('.treeBranch:last-child').scrollIntoView({block:'nearest'})
+      const fallback=a.branches.findIndex(isCatchAll)
+      const position=fallback<0?a.branches.length:fallback
+      a.branches.splice(position,0,{label:data.label.trim(),conditions:[{test:2,expected:true}],actions:[{act:1,goal:a.goals[0]?.id||''}]})
+      redrawAtNode('b',position)
     })
     if(op==='node')return editNode(a,v)
     if(op==='conditionAdd')return editNode(a,'c'+i+'-'+a.branches[i].conditions.length,true)
     if(op==='actionAdd')return editNode(a,'a'+i+'-'+a.branches[i].actions.length,true)
+    if(op==='traceNode')return editNode(a,v)
+    if(op==='traceAdd')return editorAction('branchAdd')
+    if(op==='traceGoal'||op==='traceTool'){
+      const goal=op==='traceGoal'
+      editor.tab=goal?2:1
+      editorRedraw()
+      $(goal?'[data-field="goals.'+i+'.title"]':'[data-array="tools"][value="'+i+'"]')?.focus()
+      return
+    }
     if(['simulate','run','next','prev'].includes(op)){
       if(!editor.trial||op==='simulate')editor.trial={steps:runBranchTest(a,editor.scene),at:0}
       const trial=editor.trial
@@ -10616,8 +10863,8 @@ const workspace = ((root) => {
       if(op==='next')trial.at=Math.min(trial.steps.length-1,trial.at+1)
       if(op==='prev')trial.at=Math.max(0,trial.at-1)
       editorRedraw(false,true)
-      const focus=$('[data-agent="'+(op==='run'?'prev':'next')+'"]')
-      if(focus&&!focus.disabled)focus.focus({preventScroll:true})
+      const back=trial.at>0&&(op==='prev'||trial.at===trial.steps.length-1)
+      $('.treeInspector [data-agent="'+(back?'prev':'next')+'"]')?.focus({preventScroll:true})
       return
     }
     editorRedraw(true,true)
@@ -10660,6 +10907,8 @@ const workspace = ((root) => {
     if(event.target.dataset.scene!==undefined){
       editor.scene[+event.target.dataset.scene]=event.target.checked
       editorRedraw(true,true)
+      $('.treeInputs').open=true
+      $('[data-scene="'+event.target.dataset.scene+'"]').focus()
     }
   })
   function pick(id, multi) {

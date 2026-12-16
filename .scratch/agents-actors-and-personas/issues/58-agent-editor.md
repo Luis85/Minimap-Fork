@@ -6,7 +6,7 @@
 
 **Status:** needs-info
 
-[G11–G14](../spec.md) · [Agent-Editor](../specs/zusammenarbeit.md#agent-editor) · [Verhaltensvergleich](49-verhaltenssteuerung.md)
+[G11–G16](../spec.md) · [Agent-Editor](../specs/zusammenarbeit.md#agent-editor) · [Verhaltensvergleich](49-verhaltenssteuerung.md)
 
 ## Abnahmekriterien
 
@@ -17,7 +17,11 @@
 - [ ] Automatisch gelernte und eigene Erinnerungen lassen sich einsehen, bearbeiten und entfernen. Ein zweites Projekt und ein Profil aus Vorlage übernehmen keine dieser Einträge.
 - [ ] Mehrere Direktchat-Favoriten bleiben unabhängig vom Interview-Standard auch bei eingeklappter Liste erreichbar.
 - [ ] Vor der App-Umsetzung sind das Verhalten bei konkurrierenden Profiländerungen, die genauen Lerngrenzen und die Freigabe einer neuen Profilversion entschieden.
+- [ ] Neue Äste stehen vor „Immer“. Verschieben dahinter warnt und bietet eine Korrektur an. Die gewählte Reihenfolge bleibt bis zur Korrektur bestehen.
+- [ ] Aktion, Ziel und Erfolgskriterium stehen über den aufklappbaren Alternativen. Ausschlussgründe und ungeprüfte Aktionen lassen sich unterscheiden.
 
 ## Comments
 
 16.12.2026 · [Profil bearbeiten](../../design-studio/prototype/produktstudio-gesamt/clickdummy.html#actors) · [Behavior Tree prüfen](../../design-studio/prototype/produktstudio-gesamt/clickdummy.html#actors&tab=4). Die Browserprobe umfasst Prioritätswechsel, fehlendes Werkzeug, Schrittmodus, Umordnen, Speichern, Projektwechsel und Löschen. Menschliche Beurteilung und reale Laufzeit stehen aus.
+
+16.12.2026 · [Review und Nachprüfung](../research/agent-runtime/review-behavior-tree.md) dokumentieren G15 und G16 im Clickdummy. Die offenen Fragen zur App bleiben bestehen.

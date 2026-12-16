@@ -39,6 +39,8 @@ Produktentscheidungen vom 16. Dezember 2026 für die nächste Iteration. Der Cli
 - **G12** Das Gedächtnis darf selbstständig im aktuellen Projekt lernen. Einträge sind sichtbar, bearbeitbar und entfernbar. Sie gehen nicht in Vorlagen oder andere Projekte über. Freigaben und globale Profiländerungen bleiben eigene Entscheidungen.
 - **G13** Ziele sind priorisiert und haben prüfbare Erfolgskriterien. Im [visuellen Behavior Tree](../design-studio/prototype/produktstudio-gesamt/clickdummy.html#actors&tab=4) kann die Person Bedingungen und Aktionen einfügen, Äste verschieben und die Entscheidung Schritt für Schritt mit Begründung und Ziel prüfen. Die technische Laufzeit bleibt offen.
 - **G14** Direktchat steht unter „Braucht dich“. Favorisierte Profile bleiben dort auch bei eingeklappter Liste sichtbar. Der Interview-Standard bleibt unabhängig.
+- **G15** Neue Äste stehen vor dem ersten Auffangast „Immer“. Wer einen Ast manuell dahinter verschiebt, erhält eine Warnung und kann die Reihenfolge beibehalten oder korrigieren.
+- **G16** Das Testergebnis zeigt zuerst die gewählte Aktion mit Ziel und Erfolgskriterium. Geprüfte Alternativen und ihre Ausschlussgründe lassen sich darunter aufklappen.
 
 ## Pläne und Entwürfe
 

@@ -17,7 +17,7 @@
 
 ## Agent-Editor
 
-Die Entscheidungen [G11–G14](../spec.md) gelten für die nächste Iteration. Der [Clickdummy](../../design-studio/prototype/produktstudio-gesamt/clickdummy.html#actors) speichert eine eigene Konfiguration je Agent und Beispielprojekt im lokalen Browser. Noch offene Eingaben bleiben beim Wechsel zwischen Profilen im Tab. „Speichern“ übernimmt alle fünf Bereiche. „Verwerfen“ stellt die letzte gespeicherte Fassung her. „Am Board einsetzen“ speichert und wählt den Actor am Board aus.
+Die Entscheidungen [G11–G16](../spec.md) gelten für die nächste Iteration. Der [Clickdummy](../../design-studio/prototype/produktstudio-gesamt/clickdummy.html#actors) speichert eine eigene Konfiguration je Agent und Beispielprojekt im lokalen Browser. Noch offene Eingaben bleiben beim Wechsel zwischen Profilen im Tab. „Speichern“ übernimmt alle fünf Bereiche. „Verwerfen“ nennt die geänderten Bereiche und stellt nach Bestätigung die letzte gespeicherte Fassung her. „Am Board einsetzen“ speichert und wählt den Actor am Board aus.
 
 | Bereich | Was lässt sich einstellen? | Was zeigt der Versuch? |
 |---|---|---|
@@ -28,6 +28,10 @@ Die Entscheidungen [G11–G14](../spec.md) gelten für die nächste Iteration. D
 | Verhalten | Initiative im Interview, Modus am Board, gezielte Änderungen am Baum | Testszene, ausgewählter Knoten, Entscheidung, Begründung und Ziel lassen sich ohne Aufruf eines Modells prüfen. |
 
 ### So entscheidet die Probe
+
+„Arbeitsmodi“ bündelt die Einstellungen für Interview und Board. Die Testszene lässt sich getrennt aufklappen. Neue Äste stehen vor dem ersten Ast, dessen Bedingungen immer zutreffen. Ein manuell dahinter verschobener Ast kann trotzdem zum Zug kommen, wenn der Auffangast keine ausführbare Aktion hat. Die Warnung lässt die Reihenfolge unverändert, bis die Person „Davor einordnen“ wählt. Im Knotendialog gelten Inhalt und Position erst nach „Übernehmen“.
+
+Am Ende stehen Aktion, Ziel und Erfolgskriterium im Vordergrund. Aufklappen zeigt, welche Alternativen aus welchem Grund ausgeschieden sind und welche ungeprüft blieben. Von dort führt ein Sprung zum betroffenen Ziel, Werkzeug oder Knoten. Siehe [Impeccable-Review und Nachprüfung](../research/agent-runtime/review-behavior-tree.md).
 
 1. Ein Selektor prüft die Äste von oben nach unten. Jeder Ast benötigt mindestens eine Bedingung und eine Aktion. Fehlgeschlagene Bedingungen beenden die Prüfung dieses Astes.
 2. Sind alle Bedingungen erfüllt, werden die Aktionen dieses Astes nach der Reihenfolge ihrer offenen Ziele geprüft. Bei Gleichstand zählt die Reihenfolge im Ast. Ungebundene Aktionen folgen zuletzt.
