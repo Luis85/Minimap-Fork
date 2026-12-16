@@ -44,7 +44,7 @@ Vorlagen bleiben im lokalen Browser gespeichert. Eine gespeicherte Vorlage enth�
 
 1. Öffne [Aufträge → Kanban-Board](clickdummy.html#jobs). Wähle „Neuer Auftrag“ oder „Auftrag anlegen“ in der Inbox. Gib „Onboarding vereinfachen“ ein und wähle bei Bedarf einen anderen Agent.
 2. Kehre über „Aufträge“ im Chat zurück. Die Karte liegt in der Inbox. Öffne sie und antworte „weiß nicht“. Die Rückfrage erscheint einmal in „Braucht dich“.
-3. Antworte „Vergleiche zwei Varianten für die erste Anmeldung“. Die Karte bleibt in „Bereit“. Starte sie im persönlichen Backlog oder aktiviere Always-on für den automatischen Start.
+3. Antworte „Vergleiche zwei Varianten für die erste Anmeldung“. Die Karte bleibt in „Bereit“. Starte die Warteschlange im persönlichen Backlog oder aktiviere Always-on für den automatischen Start.
 4. Öffne den Chat erneut. Probiere „Rückfrage simulieren“ aus, beantworte sie und wähle nach dem erneuten Start „Abschluss simulieren“. Die Karte unter „Beendet“ führt zum Gespräch zurück.
 
 Der Tab merkt sich den zuletzt gewählten Agent für den nächsten Auftrag. Beim Neuladen werden die Beispielaufträge zurückgesetzt. Die Probe erkennt einzelne unklare Antworten per Textregel.
@@ -61,7 +61,7 @@ Die Probe läuft nur im offenen Tab. Ein freier Always-on-Agent startet nach 4,5
 ### Wiederkehrende Aufgaben
 
 1. Öffne [Alex im Direktchat](clickdummy.html#profile=0) → Backlog → „Zeitplan“. Gib Titel und Auftrag ein. Wähle beispielsweise Montag und Mittwoch um 09:00 Uhr. Prüfe den nächsten Termin und speichere.
-2. Wähle „Termin simulieren“. Ohne Always-on bleibt der Auftrag bereit. „Ersten Auftrag starten“ startet nur diesen Auftrag. Mit Always-on beginnt die Abarbeitung selbstständig.
+2. Wähle „Termin simulieren“. Ohne Always-on bleibt der Auftrag bereit. „Warteschlange starten“ arbeitet alle bereiten Aufträge nacheinander ab. Ist der Durchlauf beendet, wartet der nächste fällige Auftrag auf einen neuen Start. Mit Always-on beginnt die Abarbeitung selbstständig.
 3. Simuliere während der Bearbeitung einen zweiten Termin. Der Verlauf vermerkt den übersprungenen Termin. Die reguläre Fälligkeit bleibt unverändert.
 4. Pausiere den Zeitplan und lade neu. Die Einstellungen bleiben lokal erhalten. Bereits angelegte Aufträge und aktive Ausführungen werden beim Neuladen zurückgesetzt.
 

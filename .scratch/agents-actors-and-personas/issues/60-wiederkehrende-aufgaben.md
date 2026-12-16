@@ -14,12 +14,11 @@
 - [ ] Pro Agent läuft höchstens ein Auftrag. Pausieren und Abschalten verhindern weitere automatische Starts. Die aktuelle Arbeit bleibt erhalten. Fachliche und technische Freigaben bleiben erforderlich.
 - [ ] Über Direktchat → Backlog lassen sich Zeitpläne erstellen, prüfen, ändern, pausieren und löschen. Die Person sieht Rhythmus und nächste Fälligkeit in Ortszeit.
 - [ ] Im Versuch sind Minuten, Stunden, tägliche Uhrzeiten und mehrere Wochentage auswählbar. Jede Fälligkeit erzeugt einen Auftrag oder erklärt im Verlauf, warum sie übersprungen wurde.
-- [ ] Ohne Always-on kann die Person jeden Auftrag einzeln starten. Löschen eines Zeitplans entfernt keine schon angelegten Aufträge.
+- [ ] Ohne Always-on startet die Person die gesamte Warteschlange einmal. Nach dem letzten laufenden und bereiten Auftrag benötigen spätere Aufgaben einen neuen Start. Löschen eines Zeitplans entfernt keine schon angelegten Aufträge.
 
 ## Offene Entscheidungen
 
-- Soll ein manueller Start nur den ersten Auftrag oder die ganze Warteschlange betreffen?
-- Sind die Intervalle ausreichend? Was geschieht bei Überschneidungen, Zeitzonenwechsel, Ruhezustand und geschlossener App?
+- Was geschieht bei Zeitzonenwechsel, Ruhezustand und geschlossener App?
 - Wie verhindert die App doppelte Starts bei mehreren Fenstern? Welche Projekt-, Kosten- und Laufzeitgrenzen gelten?
 
 ## Comments

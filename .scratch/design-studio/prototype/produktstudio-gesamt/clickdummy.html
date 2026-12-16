@@ -3800,7 +3800,7 @@ let preferredAgent=0
 function createJob(){
   nativeDialog('Neuer Auftrag',`<label class="jobField">Titel<input name="title" maxlength="120" placeholder="Was möchtest du erreichen?" required autocomplete="off"></label>
     <label class="jobField">Agent<select name="agent">${workspace.data.actors.map((a,i)=>'<option value="'+i+'" '+(i===preferredAgent?'selected':'')+'>'+clean(a.name)+' · '+clean(a.role)+'</option>').join('')}</select>
-    <small>Nach der Klärung im Chat startet ein Always-on-Agent automatisch. Sonst startest du den Auftrag im Backlog.</small></label>
+    <small>Nach der Klärung im Chat startet ein Always-on-Agent automatisch. Sonst startest du die Warteschlange im Backlog.</small></label>
     ${submitLine('Anlegen und im Chat klären')}`,form=>{
       const subject=form.get('title').trim()
       if(!subject)return
@@ -3953,7 +3953,7 @@ function alwaysOn(person){
   return workspace.data.actors[person]?.config?.alwaysOn===true
 }
 function backlogOf(person){
-  if(!backlogs.has(person))backlogs.set(person,{paused:false,manual:false,ready:[],sample:false})
+  if(!backlogs.has(person))backlogs.set(person,{paused:false,draining:false,manual:false,ready:[],sample:false})
   return backlogs.get(person)
 }
 function priority(t){
@@ -3989,8 +3989,12 @@ function refreshBacklog(person){
 function scheduleNext(person){
   const q=backlogOf(person)
   clearTimeout(q.start)
-  if(!alwaysOn(person)||q.paused||!q.ready.length)return
   const active=runningOrder(person)
+  if(q.draining&&!active&&!q.ready.length){
+    q.draining=false
+    q.paused=false
+  }
+  if(!(alwaysOn(person)||q.draining)||q.paused||!q.ready.length)return
   if(active){
     // Die beiden Beispielaufträge belegen ebenfalls einen Platz.
     if(!active.order&&!q.exampleTimer){
@@ -4010,9 +4014,9 @@ function scheduleNext(person){
   }
   q.start=setTimeout(()=>startQueued(person),4500)
 }
-function startQueued(person,manual=false){
+function startQueued(person){
   const q=backlogOf(person)
-  if((!manual&&(!alwaysOn(person)||q.paused))||runningOrder(person)||!q.ready.length)return
+  if(!(alwaysOn(person)||q.draining)||q.paused||runningOrder(person)||!q.ready.length)return
   clearTimeout(q.start)
   const next=q.ready.shift()
   if(!q.ready.length)q.manual=false
@@ -4051,7 +4055,7 @@ function finishOrder(t,ask){
 }
 function queueNote(t){
   const q=backlogOf(t.person)
-  return 'Platz '+(q.ready.indexOf(t)+1)+' · '+(!alwaysOn(t.person)?'Manueller Start im Backlog':q.paused?'Weitere Starts pausiert':q.manual?'Deine Reihenfolge':priority(t)[1])
+  return 'Platz '+(q.ready.indexOf(t)+1)+' · '+(!alwaysOn(t.person)&&!q.draining?'Warteschlange im Backlog starten':q.paused?'Weitere Starts pausiert':q.manual?'Deine Reihenfolge':priority(t)[1])
 }
 // Wiederholungen verwenden die Ortszeit des Browsers. Nur der geöffnete Tab simuliert Termine.
 const planDays=['Mo','Di','Mi','Do','Fr','Sa','So']
@@ -4202,7 +4206,7 @@ function planAction(op){
   }
 }
 function backlogContent(){
-  const q=backlogOf(backlogPerson),auto=alwaysOn(backlogPerson)
+  const q=backlogOf(backlogPerson),auto=alwaysOn(backlogPerson)||q.draining
   const rows=deskJobs().filter(j=>j.person===backlogPerson)
   const active=rows.find(j=>j.group==='running')
   const waiting=rows.filter(j=>['needs','intake'].includes(j.group))
@@ -4218,8 +4222,8 @@ function backlogContent(){
     ${auto?deskButton('queue-pause',q.paused?'Starts fortsetzen':'Weitere Starts pausieren','quiet'):''}</div>
     ${active?entry(active,active.order?'In Bearbeitung · läuft im Hintergrund':active.label):'<p>'+(q.paused?'Starts pausiert.':q.ready.length&&auto?'Der erste Auftrag startet gleich.':'Kein laufender Auftrag.')+'</p>'}
     <div class="backlogLine"><h2>Bereit · ${q.ready.length}</h2>${q.manual?deskButton('queue-auto','Agent priorisieren lassen','quiet'):''}</div>
-    <p>${q.paused&&active?'Weitere Starts pausiert. ':''}${q.manual?'Deine Reihenfolge gilt. Neue Aufträge folgen am Ende.':auto?'Der Agent priorisiert und startet einen Auftrag nach dem anderen.':'Du startest jeden Auftrag einzeln. Der Agent schlägt die Reihenfolge vor.'}</p>
-    ${!auto&&!active&&q.ready.length?deskButton('queue-start','Ersten Auftrag starten','primary'):''}
+    <p>${q.paused&&active?'Weitere Starts pausiert. ':''}${q.manual?'Deine Reihenfolge gilt. ':''}${q.draining?'Der Agent arbeitet weiter, bis die Warteschlange leer ist.':auto?'Der Agent startet einen Auftrag nach dem anderen.':'Ein Start reicht für die gesamte Warteschlange. Sobald sie leer ist, wartet der Agent auf deinen nächsten Start.'}</p>
+    ${!auto&&q.ready.length?deskButton('queue-start','Warteschlange starten','primary'):''}
     ${q.ready.map((t,i)=>entry(rows.find(j=>j.id===t.id),q.manual?'Von dir eingeordnet':priority(t)[1],i)).join('')}
     ${!q.sample?deskButton('queue-demo',glyph('plus')+' Drei Beispielaufträge laden','quiet'):''}
     ${planSection(backlogPerson)}
@@ -4239,7 +4243,11 @@ function backlogAction(op){
   const person=backlogPerson,q=backlogOf(person)
   const [,action,id]=op.split('-')
   if(action==='settings'){profileView.person=person;return actInDesk('configure')}
-  if(action==='start'&&!alwaysOn(person))return startQueued(person,true)
+  if(action==='start'&&!alwaysOn(person)&&q.ready.length){
+    q.draining=true
+    q.paused=false
+    if(!runningOrder(person))return startQueued(person)
+  }
   if(action==='chat')return openProfile(person,backlogThread)
   if(action==='new'){preferredAgent=person;return createJob()}
   if(action==='open'){desk.orderReturn={id,filter:'queue'};return openOrder(id)}
@@ -11662,6 +11670,7 @@ const workspace = ((root) => {
     bindProfile(i,a)
     persistAgent(i,a)
     if(modeChanged){
+      backlogOf(i).draining=false
       backlogOf(i).paused=false
       scheduleNext(i)
     }
