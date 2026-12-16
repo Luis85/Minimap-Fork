@@ -23,6 +23,8 @@ export interface TrayParts {
   }
   autopilot(): { stateOf(path: AbsolutePath): Autopilot }
   quitting(): { isQuitting(): boolean; request(): unknown }
+  /** Das Symbol kam nach `start` (Linux, app-rahmen/81): Wer vorher fragte, fragt erneut. */
+  arrived?(): void
 }
 
 /** Die Einträge der Inbox mit ihrem Notstopp. */
@@ -35,7 +37,7 @@ export function autopilotWord(states: readonly (Autopilot | undefined)[]): AppTr
   return on.length ? 'on' : 'off'
 }
 
-export function createAppTray(port: AppTray | undefined, { windows, autopilot, quitting }: TrayParts) {
+export function createAppTray(port: AppTray | undefined, { windows, autopilot, quitting, arrived }: TrayParts) {
   let symbol: AppTraySymbol | undefined
   let inbox: TrayInboxEntries | undefined
   const unlessQuitting = (show: () => void) => {
@@ -65,12 +67,19 @@ export function createAppTray(port: AppTray | undefined, { windows, autopilot, q
       emergency: async () => (inbox ? inbox.emergency() : false),
       quit: () => void quitting().request()
     })
-    const place = (arrived: AppTraySymbol | undefined) => {
-      if (disposed) return arrived?.dispose()
-      symbol = arrived
+    const place = (placed: AppTraySymbol | undefined) => {
+      if (disposed) return placed?.dispose()
+      symbol = placed
       refresh()
     }
-    if (created instanceof Promise) void created.then(place, () => undefined)
+    if (created instanceof Promise)
+      void created.then(
+        (placed) => {
+          place(placed)
+          if (symbol) arrived?.()
+        },
+        () => undefined
+      )
     else place(created)
     return {
       dispose() {

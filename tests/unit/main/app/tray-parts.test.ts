@@ -97,6 +97,7 @@ describe('Tray der App', () => {
 
   it('wartet auf ein Symbol, das erst nach der Prüfung des Statusbereichs kommt (app-rahmen/81)', async () => {
     const fake = fakeAppTray()
+    const arrived = vi.fn()
     let arrive: (present: boolean) => void = () => undefined
     const present = new Promise<boolean>((resolve) => (arrive = resolve))
     const tray = createAppTray(async (actions) => ((await present) ? fake.port(actions) : undefined), {
@@ -105,28 +106,35 @@ describe('Tray der App', () => {
         registry: { environmentPages: () => [folder(3, 'nordlicht')], focusPage: vi.fn() }
       }),
       autopilot: () => ({ stateOf: () => ({ on: false }) }),
-      quitting: () => ({ isQuitting: () => false, request: vi.fn() })
+      quitting: () => ({ isQuitting: () => false, request: vi.fn() }),
+      arrived
     })
     tray.start()
     // Bis zur Antwort gilt der Tray als fehlend: Schließen schließt wie bisher.
     expect(tray.available()).toBe(false)
+    expect(arrived).not.toHaveBeenCalled()
     arrive(true)
     await vi.waitFor(() => expect(tray.available()).toBe(true))
     expect(fake.last()).toEqual({ folders: [{ page: 3, name: 'nordlicht' }], autopilot: 'off' })
+    // Wer vorher fragte (Inbox im Hintergrund, Einstellungen), erfährt es (app-rahmen/81).
+    expect(arrived).toHaveBeenCalledOnce()
   })
 
   it('räumt ein Symbol ab, das erst nach dem Abbau kommt', async () => {
     const fake = fakeAppTray()
     let arrive: (present: boolean) => void = () => undefined
     const present = new Promise<boolean>((resolve) => (arrive = resolve))
+    const arrived = vi.fn()
     const tray = createAppTray(async (actions) => ((await present) ? fake.port(actions) : undefined), {
       windows: vi.fn(),
       autopilot: vi.fn(),
-      quitting: vi.fn()
+      quitting: vi.fn(),
+      arrived
     })
     tray.start().dispose()
     arrive(true)
     await vi.waitFor(() => expect(fake.disposed).toBe(1))
+    expect(arrived).not.toHaveBeenCalled()
     expect(tray.available()).toBe(false)
     expect(fake.states).toEqual([])
   })

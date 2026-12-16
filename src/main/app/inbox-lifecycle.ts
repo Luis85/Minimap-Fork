@@ -8,6 +8,8 @@ import type { AppTray } from '../ports/app-tray'
 import type { AppWindows } from '../windows'
 import type { createLifecycle } from './lifecycle'
 import type { quitFlow } from './quit-flow'
+import { app } from '../../shared/contract/app'
+import { broadcaster } from '../page/publish'
 import { createAppInbox } from './inbox-parts'
 import { createAppTray, type TrayParts } from './tray-parts'
 
@@ -33,7 +35,16 @@ export function composeInbox(ports: InboxPorts, parts: Parts, lifecycle: Lifecyc
   const { own, sessions, windows, quitting } = lifecycle
   const { file } = parts.appFiles
   // Der Tray der App (ADR 0025, app-rahmen/78); er steht ab `ready` bis zum Abbau.
-  const tray = createAppTray(ports.appTray, { windows, quitting, autopilot: lifecycle.autopilot })
+  // Kommt das Symbol später (Linux, app-rahmen/81), fragen Inbox und Einstellungen erneut.
+  const tray = createAppTray(ports.appTray, {
+    windows,
+    quitting,
+    autopilot: lifecycle.autopilot,
+    arrived() {
+      inboxBackground.trayArrived()
+      broadcaster(() => windows().registry.pages())(app.trayAvailableChanged, true)
+    }
+  })
   const { watchInbox, ...services } = createAppInbox(
     {
       ...parts,

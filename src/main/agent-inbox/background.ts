@@ -28,6 +28,8 @@ type Status = 'on' | 'off' | 'unavailable'
 export function createInboxBackground({ data, delivery, tray }: Parts) {
   const entries = new Map<string, Retained>()
   const blocked = new Set<string>()
+  /** Fenster, die fragten, bevor das Symbol stand (Linux, DBus): `trayArrived` fragt für sie erneut. */
+  const waiting = new Map<AbsolutePath, { coordinator: InboxCoordinator; live: () => boolean }>()
   let closed = false
   function redraw() {
     if (!entries.size) return tray.inbox(undefined)
@@ -100,19 +102,30 @@ export function createInboxBackground({ data, delivery, tray }: Parts) {
     live: () => boolean,
     enabled?: boolean
   ): Promise<Status> {
-    if (closed || !tray.available()) return 'unavailable'
+    if (closed) return 'unavailable'
+    if (!tray.available()) {
+      if (enabled === undefined) waiting.set(context, { coordinator, live })
+      return 'unavailable'
+    }
     const result = await coordinator.run(context, async ({ root, id }) =>
       live() ? apply(root, id, enabled) : ('unavailable' as const)
     )
     return typeof result === 'string' ? result : 'unavailable'
   }
+  /** Das Symbol steht jetzt (app-rahmen/81): die frühen Anfragen offener Fenster erneut stellen. */
+  function trayArrived() {
+    const early = [...waiting]
+    waiting.clear()
+    for (const [context, { coordinator, live }] of early) if (live()) void change(coordinator, context, live)
+  }
   function dispose() {
     closed = true
+    waiting.clear()
     for (const entry of entries.values()) entry.subscription.dispose()
     entries.clear()
     redraw()
   }
-  return { apply, change, active: () => entries.size > 0, dispose }
+  return { apply, change, trayArrived, active: () => entries.size > 0, dispose }
 }
 
 export type InboxBackground = ReturnType<typeof createInboxBackground>

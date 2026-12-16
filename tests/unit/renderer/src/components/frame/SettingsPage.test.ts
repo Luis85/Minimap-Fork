@@ -155,6 +155,17 @@ describe('Seite Einstellungen: Knopf Schließen (ADR 0025, app-rahmen/80)', () =
     expect(wrapper.get('#settings-general').text()).toContain('keinen Statusbereich')
   })
 
+  it('kommt das Symbol später (Linux, DBus), wird „In den Tray“ wählbar und gilt wieder (app-rahmen/81)', async () => {
+    const { wrapper, api } = await page({}, 'de', false)
+    const select = wrapper.get<HTMLSelectElement>('select[name=close-button]')
+    expect(select.element.value).toBe('quit')
+    api.emit('app.trayAvailableChanged', true)
+    await flushPromises()
+    expect(select.findAll('option')[0]!.attributes('disabled')).toBeUndefined()
+    expect(select.element.value).toBe('tray')
+    expect(wrapper.get('#settings-general').text()).not.toContain('Nicht verfügbar')
+  })
+
   it('ohne Tray, Englisch', async () => {
     const { wrapper } = await page({}, 'en', false)
     expect(wrapper.get('#settings-general').text()).toContain('Not available')

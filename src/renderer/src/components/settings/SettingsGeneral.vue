@@ -3,12 +3,14 @@
  * Gruppe „Allgemein“ der Seite Einstellungen (app-rahmen/75), für alle Ordner: Sprache,
  * Knopf Schließen und Automatisch speichern. Beide folgen auch der Wahl im Menü (Entscheidung 21).
  */
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
+import { followValue } from '../../../../shared/contract/follow-value'
 import { CLOSE_BUTTONS, type CloseButton } from '../../../../shared/settings'
 import { LANGUAGES, languageNames, type LanguageSetting } from '../../../../shared/i18n'
 import { api } from '../../app/api'
 import { reportError } from '../../errors/report-error'
 import { useMessages } from '../../composables/use-i18n'
+import { shownCloseButton } from '../../settings/close-button'
 import { useSettingsStore } from '../../stores/settings'
 
 const t = useMessages()
@@ -25,15 +27,16 @@ const autoSave = computed({
 })
 /** „Knopf Schließen“: das Fenster in den Tray verbergen oder beenden (app-rahmen/80). */
 const trayAvailable = ref(true)
-onMounted(() => {
-  api.app
-    .trayAvailable()
-    .then((available) => (trayAvailable.value = available))
-    .catch((error: unknown) => reportError('Tray prüfen', error))
-})
-/** Ohne Tray schließt der Knopf immer wie „Beenden“ (ADR 0025, app-rahmen/81); gespeichert bleibt die Wahl. */
+// Unter Linux kommt das Symbol erst nach der Antwort über DBus (app-rahmen/81): dann folgt die Seite.
+const stopTray = followValue(
+  api.app.onTrayAvailableChanged,
+  () => api.app.trayAvailable(),
+  (available) => (trayAvailable.value = available),
+  { onError: (error) => reportError('Tray prüfen', error) }
+)
+onBeforeUnmount(stopTray)
 const closeButton = computed({
-  get: () => (trayAvailable.value ? settings.values.closeButton : 'quit'),
+  get: () => shownCloseButton(settings.values.closeButton, trayAvailable.value),
   set: (value: CloseButton) => settings.set('closeButton', value)
 })
 /** Die Namen der Sprachen stehen in ihrer eigenen Sprache. */

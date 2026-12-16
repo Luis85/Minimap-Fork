@@ -117,4 +117,33 @@ describe('Ausführung ohne Umgebungsfenster', () => {
     expect(unwatch).not.toHaveBeenCalled()
     await parts.delivery.shutdown()
   })
+
+  it('kommt das Symbol erst später (Linux, DBus), stellt sie die frühe Anfrage danach erneut (app-rahmen/81)', async () => {
+    const { parts, values, shown } = setup()
+    values[id] = true
+    let available = false
+    const background = createInboxBackground({ ...parts, tray: { ...parts.tray, available: () => available } })
+    const coordinator = {
+      run: async <T>(_: unknown, work: (found: { root: typeof root; id: string }) => Promise<T>) => work({ root, id })
+    } as unknown as Parameters<typeof background.change>[0]
+    let open = true
+    expect(await background.change(coordinator, root, () => open)).toBe('unavailable')
+    expect(background.active()).toBe(false)
+    available = true
+    background.trayArrived()
+    await vi.waitFor(() => expect(background.active()).toBe(true))
+    expect(shown()).toMatchObject({ roots: 1 })
+    // Nur einmal; ein geschlossenes Fenster fragt nicht mehr.
+    background.trayArrived()
+    const other = createInboxBackground({ ...parts, tray: { ...parts.tray, available: () => available } })
+    available = false
+    expect(await other.change(coordinator, root, () => open)).toBe('unavailable')
+    open = false
+    available = true
+    other.trayArrived()
+    await Promise.resolve()
+    expect(other.active()).toBe(false)
+    background.dispose()
+    await parts.delivery.shutdown()
+  })
 })
