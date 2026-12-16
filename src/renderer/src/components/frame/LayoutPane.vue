@@ -19,6 +19,7 @@ import {
   shellOf,
   terminalOf,
   ticketCopyOf,
+  worktreeDiffOf,
   worktreeFileOf
 } from '../../frame/main-view'
 import { paneElementId } from '../../frame/pane-element'
@@ -42,6 +43,8 @@ const EmptyDropZone = defineAsyncComponent(() => import('./EmptyDropZone.vue'))
 const TicketCopyPreview = defineAsyncComponent(() => import('../preview/TicketCopyPreview.vue'))
 /** Der Diff aus der Git-Leiste (git/06) lädt erst, wenn es einen gibt. */
 const GitDiffPane = defineAsyncComponent(() => import('../git-bar/GitDiffPane.vue'))
+/** Der Diff aus der Ansicht eines Worktrees (worktree-management/30) lädt erst, wenn es einen gibt. */
+const WorktreeDiffPane = defineAsyncComponent(() => import('../sessions/WorktreeDiffPane.vue'))
 /** Die Tabelle der Remote-Branches (git-integration/11) lädt erst, wenn sie offen ist. */
 const GitRemoteBranchesPane = defineAsyncComponent(() => import('../git-bar/GitRemoteBranchesPane.vue'))
 
@@ -85,6 +88,14 @@ const gitPane = computed(() => {
       component: GitDiffPane,
       key: `diff:${JSON.stringify(diff.target)}`,
       props: { pane: props.pane.id, target: diff.target }
+    }
+  }
+  const worktreeDiff = worktreeDiffOf(props.pane.content)
+  if (worktreeDiff) {
+    return {
+      component: WorktreeDiffPane,
+      key: `worktree-diff:${JSON.stringify(worktreeDiff.target)}`,
+      props: { pane: props.pane.id, target: worktreeDiff.target }
     }
   }
   if (gitRemoteBranchesOf(props.pane.content)) {

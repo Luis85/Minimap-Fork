@@ -9,7 +9,7 @@ import { computed, onMounted } from 'vue'
 import type { PaneId } from '../../../../shared/pane'
 import type { RemoteBranchInfo } from '../../../../shared/git/branches'
 import { useMessages } from '../../composables/use-i18n'
-import { useGitPane } from '../../composables/use-git-pane'
+import { useOverlayPane } from '../../composables/use-overlay-pane'
 import { branchOutcomeText, remoteDelete, trackingLocalBranch } from '../../git-bar/branch-rules'
 import { formatFetchedStand } from '../../git-bar/sync-rules'
 import { useGitActionsStore } from '../../stores/git-actions'
@@ -30,7 +30,7 @@ const bar = useGitBarStore()
 const branches = useGitBranchesStore()
 const sync = useGitSyncStore()
 const actions = useGitActionsStore()
-const { handle, active } = useGitPane(() => props.pane)
+const { handle, active } = useOverlayPane(() => props.pane)
 const busy = computed(() => !!actions.running)
 const info = computed(() => (branches.read.kind === 'read' ? branches.read.info : undefined))
 const countText = computed(() => (info.value ? t.value.gitBranches.remote.count(info.value.remote.length) : undefined))

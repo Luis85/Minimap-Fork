@@ -62,7 +62,7 @@ Datei: `worktree-im-blick.e2e.mjs`
 2. Bereich „Worktrees“ → Eintrag „karte-12, 2 Commits voraus, …“.
 3. Eintrag anklicken → Ansicht mit der Überschrift „karte-12“.
 4. → Bereich „Commits“ mit „Karte: erste Fassung“.
-5. → geänderte Datei „src/karte.ts geändert 12 hinzugefügt, 3 entfernt“.
+5. → geänderte Datei `src/karte.ts`, „geändert“, 12 hinzugefügt, 3 entfernt.
 6. → im Raster der Ansicht nur die eine Kachel.
 7. „Karte im Worktree bauen“ im Eintrag → Vollbild der Session.
 8. → der Kopf nennt „Worktree karte-12“ und „2 Commits voraus“.
@@ -123,7 +123,7 @@ Datei: `tickets-im-worktree.e2e.mjs`
 
 Datei: `worktree-aufraeumen.e2e.mjs`
 
-- **Auslöser:** „Aufräumen“ am Eintrag im Bereich „Worktrees“, Rückfrage bestätigen.
+- **Auslöser:** „Aufräumen“ im Menü eines Eintrags im Bereich „Worktrees“, Rückfrage bestätigen.
 - **Ergebnis:** Worktree und Ordner sind weg; die Rückfrage nannte vorher die ignorierten Dateien, die verloren gehen.
 - **Grenzen:** Beobachter von git über die Zeit, Dialog im Fenster, git (`worktree remove`, `branch -d`), Dateisystem.
 
@@ -132,7 +132,32 @@ Datei: `worktree-aufraeumen.e2e.mjs`
 1. Worktree `aufraeumen-35` zwei Commits voraus, Umgebung Nordlicht öffnen, Bereich „Worktrees“ → Eintrag „aufraeumen-35, 2 Commits voraus, …“.
 2. → kein „Aufräumen“ am Eintrag.
 3. Die Basis bekommt den Branch → Eintrag „aufraeumen-35, zusammengeführt, …“.
-4. „Aufräumen“ am Eintrag → Rückfrage „aufraeumen-35 aufräumen?“ nennt `.env`.
+4. Rechtsklick auf den Eintrag, „Aufräumen“ → Rückfrage „aufraeumen-35 aufräumen?“ nennt `.env`.
 5. „Aufräumen“ bestätigen → die Rückfrage ist zu.
 6. → der Bereich nennt „Keine Worktrees“.
 7. Ordner `Nordlicht.worktrees/aufraeumen-35` → weg.
+
+## 6. Die Änderungen eines Worktrees durchsehen
+
+Datei: `worktree-aenderungen.e2e.mjs`
+
+- **Auslöser:** In der Ansicht eines Worktrees ± an einer Datei oder ein Commit in der Liste.
+- **Ergebnis:** Der Diff der Datei steht im Hauptbereich; zurück in der Ansicht liegt der Fokus auf der Datei.
+- **Grenzen:** git (Diff des Branches und eines Commits), Dateisystem (nicht verfolgte Datei, ohne git gelesen), IPC, Fokus im Fenster.
+
+### Journey: ± zeigt den Diff einer Datei, und zurück steht der Fokus auf ihr
+
+1. Worktree `karte-12` mit zwei geänderten und einer nicht verfolgten Datei, Umgebung Nordlicht öffnen, Eintrag anklicken → Ansicht „karte-12“.
+2. „KARTE“ in „Geänderte Dateien filtern“ → `src/weg.ts` ist weg, `src/karte.ts` bleibt.
+3. ± an `src/karte.ts` → Diff mit `zwei` entfernt und `ZWEI` hinzugefügt.
+4. „karte-12“ im Rückweg → der Fokus steht auf `src/karte.ts`.
+5. ± an `notiz.md` → „noch offen“ aus der Datei im Worktree, „Offene Änderungen“.
+6. Eine Zeile von außen in `notiz.md` → der offene Diff zeigt sie.
+7. Esc → der Fokus steht auf `notiz.md`.
+
+### Journey (Abzweig): Ein Commit klappt auf zu Nachricht und Dateien und bleibt nach dem Diff offen
+
+1. Umgebung Nordlicht öffnen, Eintrag anklicken → der Commit „Karte: erste Fassung“ ist zu.
+2. Enter auf dem Commit → „Platz für den Status“ und zwei Dateien.
+3. ± an der umbenannten Datei `src/neu.ts` → Diff mit „im Commit“, „Commit bbbbbbbb“.
+4. „karte-12“ im Rückweg → der Commit ist noch offen, der Fokus steht auf der Datei.

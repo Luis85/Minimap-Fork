@@ -9,6 +9,7 @@ import {
   worktreeField,
   type WorktreeChoice
 } from '../../sessions/worktree-choice'
+import { useWorkflowStateStore } from '../../stores/workflow-state'
 import { useSessionsStore } from '../../stores/sessions'
 import { useWorktreesStore } from '../../stores/worktrees'
 
@@ -24,8 +25,11 @@ const props = defineProps<{ info: WorktreeForm | undefined }>()
 
 const t = useMessages()
 const worktrees = useWorktreesStore()
+const workflow = useWorkflowStateStore()
 const sessions = useSessionsStore()
-const field = computed(() => worktreeField(props.info, worktrees.worktrees, sessions.sessions ?? []))
+const field = computed(() =>
+  worktreeField(props.info, worktrees.worktrees, workflow.ticketProgressOf, sessions.sessions ?? [])
+)
 const warnDirty = computed(() => dirtyWarning(worktreeChoice.value, props.info))
 const newWorktree = computed(() => (worktreeChoice.value === NEW_WORKTREE ? props.info?.names : undefined))
 </script>

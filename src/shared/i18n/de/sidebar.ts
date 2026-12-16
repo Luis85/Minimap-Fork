@@ -82,12 +82,17 @@ export const sidebar = {
     more: (count: number) => `+${count}`,
     moreLabel: (count: number) => (count === 1 ? '1 weitere Session' : `${count} weitere Sessions`),
     actions: (name: string) => `Aktionen für ${name}`,
-    cleanUp: 'Aufräumen',
     /** Was Aufräumen oder Entfernen sperrt, hinter dem gesperrten Eintrag: „Aufräumen · 1 Session läuft“ (worktree-management/18, Q38). */
     held: {
       sessions: (count: number) => (count === 1 ? '1 Session läuft' : `${count} Sessions laufen`),
       terminals: (count: number) => (count === 1 ? '1 Terminal offen' : `${count} Terminals offen`)
     },
+    /** Die leisen Aktionen neben dem Schritt im Kopf der Ansicht (worktree-management/28), nur vorgelesen. */
+    tools: 'Werkzeuge',
+    /** Der Name der Navigation „Alle Sessions › Name“ (worktree-management/33), nur vorgelesen. */
+    trail: 'Rückweg',
+    /** Angesagt, wenn der Schritt des offenen Worktrees wechselt; ohne `step` ist keiner dran (worktree-management/33). */
+    stepChanged: (name: string, step: string | undefined) => `${name}: ${step ?? 'kein Schritt'}`,
     menu: {
       openFolder: { darwin: 'Im Finder öffnen', win32: 'Im Explorer öffnen', linux: 'Im Dateimanager öffnen' },
       openTerminal: 'Im Terminal öffnen',

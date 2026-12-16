@@ -6,6 +6,8 @@ const paths = {
   plus: 'M10 4v12M4 10h12',
   // Zurücknehmen in der Git-Leiste (git-integration/05).
   minus: 'M4 10h12',
+  // Der Diff einer Datei in der Ansicht eines Worktrees (worktree-management/30).
+  diff: 'M10 3.5v6M7 6.5h6M7 14h6',
   // Änderungen verwerfen in der Git-Leiste (git-integration/06).
   undo: 'M7.5 4.5 4 8l3.5 3.5M4.5 8h7a4 4 0 0 1 0 8H9',
   // Fetch, Pull und Push im Kopf der Git-Leiste (git-integration/08).
