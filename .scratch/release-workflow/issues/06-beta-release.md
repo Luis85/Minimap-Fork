@@ -12,16 +12,18 @@ Bezug: [Spezifikation](../spec.md) Entscheidungen 19 bis 25, dazu 14, 16 und 18;
 
 ## Abnahmekriterien
 
-- [ ] Beim Start von `pakete.yml` gibt es die Art `Beta-Release` neben `Test-Build`. Der Workflow bricht ab, wenn der Commit nicht in `main` liegt.
-- [ ] Bei `Beta-Release` laufen vorher `checks.yml` und `electron-e2e.yml` (alle drei Systeme) am selben Commit über `workflow_call`; die Bau-Jobs starten erst, wenn beide grün sind. `Test-Build` überspringt das wie bisher.
-- [ ] Die Version ist `<package.json>-beta.<Lauf>`, berechnet von getestetem Code (`ci-version.mjs`); `Test-Build` behält `-ci.<Lauf>`.
-- [ ] Dateinamen mit Hash wie im Test-Build; `SHA256SUMS.txt` und Herkunftsbescheinigung (`actions/attest-build-provenance`) über alle Pakete.
+- [x] Beim Start von `pakete.yml` gibt es die Art `Beta-Release` neben `Test-Build`. Der Workflow bricht ab, wenn der Commit nicht in `main` liegt.
+- [x] Bei `Beta-Release` laufen vorher `checks.yml` und `electron-e2e.yml` (alle drei Systeme) am selben Commit über `workflow_call`; die Bau-Jobs starten erst, wenn beide grün sind. `Test-Build` überspringt das wie bisher.
+- [x] Die Version ist `<package.json>-beta.<Lauf>`, berechnet von getestetem Code (`ci-version.mjs`); `Test-Build` behält `-ci.<Lauf>`.
+- [x] Dateinamen mit Hash wie im Test-Build; `SHA256SUMS.txt` und Herkunftsbescheinigung (`actions/attest-build-provenance`) über alle Pakete.
 - [ ] Ein letzter Job legt nur nach allen drei grünen Plattformen einen **Entwurf** an: Tag `v<Version>` am Commit (entsteht beim Veröffentlichen), Titel „Minimap <Basis> Beta <Lauf> (<Hash>)“, als Pre-release markiert, alle Dateien angehängt. Gibt es den Tag schon, bricht er ab.
-- [ ] Der Text des Entwurfs ist englisch und fest: Version, Commit, unsigniert mit Hinweisen zu SmartScreen und Gatekeeper (inklusive `xattr`), Prüfen von Prüfsummen und Herkunft, Hinweis, einen früheren Test-Build vorher zu deinstallieren.
-- [ ] Nur dieser letzte Job hat `contents: write`, `attestations: write` und `id-token: write`; alle anderen lesen nur. Actions von Fremden auf Commit-SHA festgelegt.
-- [ ] Die Schritte für eine Beta stehen in `docs/howto/` (Workflow starten, Entwurf prüfen, veröffentlichen).
+- [x] Der Text des Entwurfs ist englisch und fest: Version, Commit, unsigniert mit Hinweisen zu SmartScreen und Gatekeeper (inklusive `xattr`), Prüfen von Prüfsummen und Herkunft, Hinweis, einen früheren Test-Build vorher zu deinstallieren.
+- [x] Nur dieser letzte Job hat `contents: write`, `attestations: write` und `id-token: write`; alle anderen lesen nur. Actions von Fremden auf Commit-SHA festgelegt.
+- [x] Die Schritte für eine Beta stehen in `docs/howto/` (Workflow starten, Entwurf prüfen, veröffentlichen).
 - [ ] Nach dem Merge: eine erste Beta wird als Entwurf angelegt und geprüft (von Hand, Ergebnis unter `## Comments`).
 
 ## Comments
 
 - 2026-12-16, angelegt aus Runde 2 des Grillings (R1 bis R5).
+- 2026-12-16, umgesetzt in `b577e83fb`, `fd7b5cfc1`, `b09becd43`. `npm run check` grün, `quality:change` ohne Befund, `tests/unit/scripts/pakete-workflow.test.ts` prüft Auslöser, Bedingungen, Rechte und SHA-Pins. Test-Build-Lauf 49773385039: Prüfungen, E2E und Entwurf bei `Test-Build` korrekt übersprungen, Sammeln läuft trotzdem.
+- Offen, erst nach dem Merge prüfbar (`workflow_dispatch` nur von `main`): Kriterium „Entwurf anlegen“ und die erste Beta. Unbelegt sind dabei, dass die aufgerufenen `checks.yml` und `electron-e2e.yml` auf allen drei Systemen laufen, dass ihre `concurrency` nicht mit anderen Läufen kollidiert, und `attest-build-provenance` (braucht ein öffentliches Repository oder Enterprise Cloud). Schlägt nur der Job `release` fehl, vor dem Wiederholen einen schon angelegten Entwurf löschen.
