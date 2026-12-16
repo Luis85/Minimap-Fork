@@ -68,7 +68,6 @@ export interface SearchTarget {
 export interface ConfirmQuestion {
   preferCancel?: boolean
   cancel?: string | undefined
-  alternative?: { label: string; choose(): void } | undefined
   title: string
   body?: string | undefined
   /** Der Knopf für Ja, etwa „Beenden“. */

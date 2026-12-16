@@ -49,6 +49,18 @@ export function createNativeFolders(sources: Sources): NativeFolders {
   const missing = { reason: 'missing-folder' } as const
   async function reserve(root: AbsolutePath, folder: Checkout, owner?: CheckoutWriter) {
     if (!owner) return take(root, folder)
+    if (owner.kind === 'git') return reserveGit(root, folder, owner)
+    const external: Occupancy = (await sources.previousWriter?.(folder.path))
+      ? 'blocked'
+      : (await sources.occupied(root))(folder.path, owner)
+    const previous = writing(folder, owner)
+    if (!external && !previous.length) return take(root, folder, owner)
+    // Nur manuelle Starts dürfen mit anderen aktiven, beaufsichtigten Schreibern teilen (ADR 0024).
+    const shared = previous.every((item) => item.owner.attended && item.owner.canShare?.())
+    if (external === 'blocked' || !owner.attended || !shared) return busy
+    return take(root, folder, owner)
+  }
+  async function reserveGit(root: AbsolutePath, folder: Checkout, owner: CheckoutWriter) {
     const occupancy = async () => {
       if (await sources.previousWriter?.(folder.path)) return () => 'blocked' as const
       const current = await sources.occupied(root)
@@ -58,21 +70,21 @@ export function createNativeFolders(sources: Sources): NativeFolders {
     const previous = writing(folder, owner)
     const unchanged = (latest: Occupancy) => {
       if (!coveredByConsent(external, latest)) return false
-      const active = writing(folder, owner).filter((entry) => owner.kind !== 'git' || entry.owner !== owner)
-      if (owner.kind === 'git' && (active.length !== previous.length || !coveredByConsent(latest, external)))
-        return false
+      const active = writing(folder, owner).filter((entry) => entry.owner !== owner)
+      if (active.length !== previous.length || !coveredByConsent(latest, external)) return false
       return active.every((item) => previous.includes(item) && item.owner.canShare?.())
     }
     const checkWriters = async () => {
       const current = await occupancy()
       return () => unchanged(current())
     }
-    const granted = () => take(root, folder, owner, owner.kind === 'git' ? checkWriters : undefined)
+    const granted = () => take(root, folder, owner, checkWriters)
     if (!external && !previous.length) return granted()
-    if (external === 'blocked' || !owner.confirm || !previous.every((item) => item.owner.canShare?.())) return busy
+    if (external === 'blocked' || !owner.confirmGitWrite || !previous.every((item) => item.owner.canShare?.()))
+      return busy
     const names = previous.map(({ owner }) => ({ kind: owner.kind, label: owner.label }))
     if (external) for (const label of external.labels) names.push({ kind: 'terminal', label })
-    if (!(await owner.confirm(folder.path, names))) return busy
+    if (!(await owner.confirmGitWrite(folder.path, names))) return busy
     return unchanged((await occupancy())()) ? granted() : busy
   }
   async function take(

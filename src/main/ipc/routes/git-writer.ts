@@ -59,7 +59,7 @@ export function gitWriterAuthorization(
     let approved: string | undefined
     const claim = await folders.claimWriter(path, path, {
       kind: 'git',
-      async confirm(folder, owners) {
+      async confirmGitWrite(folder, owners) {
         if (!current()) return false
         const state = await checkoutState(cli, root)
         if (!state || !current()) return false

@@ -1,7 +1,7 @@
 import type { NativeSnapshot } from '../../shared/sessions/native-session'
 import type { SessionOwnership, WriterLease } from '../providers'
 import type { NativeReply, NativeAgentProvider } from '../ports/native-agent-provider'
-import type { NativeFolders, ConfirmWriter } from '../ports/native-folders'
+import type { NativeFolders } from '../ports/native-folders'
 import type { NativeEntry } from './native-store'
 import type { Disposable } from '../ports/disposable'
 
@@ -9,7 +9,7 @@ export async function claimConversationFolder(
   folders: NativeFolders,
   entry: NativeEntry,
   writer: boolean,
-  confirm: ConfirmWriter | undefined,
+  attended: boolean,
   closing: () => boolean
 ): Promise<NativeReply<Disposable>> {
   const { environment, folder, cwd } = entry
@@ -18,11 +18,11 @@ export async function claimConversationFolder(
     return !closing() && state.phase === 'active' && !state.control
   }
   const claim =
-    writer && confirm
+    writer && attended
       ? await folders.claim(environment, folder, true, {
           kind: 'chat',
           label: entry.conversation.snapshot.sessionId,
-          confirm,
+          attended: true,
           canShare
         })
       : await folders.claim(environment, folder, writer)

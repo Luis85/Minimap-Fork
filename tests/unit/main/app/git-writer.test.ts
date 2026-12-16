@@ -172,7 +172,7 @@ it('P1-A: während Git schreibt bleiben auch Unterordner für Automatik und dire
   const lease = await authorize(sub, root, action, caller, page)
   if (typeof lease === 'string') throw Error(lease)
   expect(await folders.claim(root, undefined, true)).toEqual({ reason: 'busy' })
-  expect(await folders.claimWriter(sub, sub, { kind: 'direct', confirm: async () => true })).toEqual({ reason: 'busy' })
+  expect(await folders.claimWriter(sub, sub, { kind: 'direct', attended: true })).toEqual({ reason: 'busy' })
   lease.dispose()
   expect(await folders.claim(root, undefined, true)).toHaveProperty('value')
 })
@@ -189,9 +189,9 @@ it('P1-A: Unbekannte Belegung und nicht teilbare Arbeit erlauben keinen Wechsel'
 
 it('P1-A: ein neuer Schreiber während der Frage entwertet die Zustimmung', async () => {
   const { folders, message, cli, run } = fixture()
-  await folders.claimWriter(root, root, { kind: 'direct', canShare: () => true })
+  await folders.claimWriter(root, root, { kind: 'direct', attended: true, canShare: () => true })
   message.mockImplementationOnce(async () => {
-    await folders.claimWriter(root, root, { kind: 'chat', confirm: async () => true, canShare: () => true })
+    await folders.claimWriter(root, root, { kind: 'chat', attended: true, canShare: () => true })
     return 1
   })
   expect(await run()).toEqual({ ok: false, reason: 'busy' })
@@ -210,4 +210,16 @@ it('P1-A: Fensterende während der Frage verhindert die Wirkung und gibt die Res
   expect(cli.calls).toEqual([])
   first.value.dispose()
   expect(await run()).toEqual({ ok: true })
+})
+
+it('eine andere externe Session entwertet die Bestätigung auch bei gleicher Anzahl', async () => {
+  const { occupied, run, message, cli } = fixture()
+  occupied.mockResolvedValue(() => ({ ids: ['a'], labels: ['Erste Session'] }))
+  message.mockImplementationOnce(async () => {
+    occupied.mockResolvedValue(() => ({ ids: ['b'], labels: ['Andere Session'] }))
+    return 1
+  })
+  expect(await run()).toEqual({ ok: false, reason: 'busy' })
+  expect(message).toHaveBeenCalledOnce()
+  expect(cli.calls).toEqual([])
 })
