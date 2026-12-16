@@ -40,7 +40,7 @@ import type { Disposable } from '../../ports/disposable'
 import type { CopyNote, StartPhase } from '../../../shared/session-progress'
 import { environmentPathIn, reportSessionProgress } from './window'
 import { startCancels } from './start-cancels'
-import { manualReservation, type ManualCheckout } from './confirm-writer'
+import { manualReservation, type ManualCheckout } from './manual-reservation'
 
 /** So oft geht die Ausgabe der Vorbereitung höchstens an die Seite. */
 const OUTPUT_EVERY_MS = 100
@@ -165,7 +165,6 @@ function manualStart(
     reserveManual: manualReservation(
       checkout,
       root,
-      page,
       () => !signal.aborted && !page.isDestroyed() && parts.registry.environmentOf(page)?.path === root,
       label
     )

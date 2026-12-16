@@ -14,7 +14,6 @@ import { defineStore } from 'pinia'
 import { shallowRef, watch } from 'vue'
 import type { AgentProviderId } from '../../../shared/agent-provider'
 import { followValue } from '../../../shared/contract/follow-value'
-import { sessionInWorktree } from '../../../shared/git/worktree-preselect'
 import type { Ticket, WorkflowEpic, WorkflowSnapshot } from '../../../shared/workflow/model'
 import { sessionName, type PromptEpic, type PromptFeature } from '../../../shared/workflow/prompt'
 import { ticketEntry, type SessionTemplate } from '../../../shared/workflow/templates'
@@ -36,7 +35,6 @@ import { useWorkflowSessionsStore } from './workflow-sessions'
 import { useWorkflowStateStore } from './workflow-state'
 import { useWorkflowTemplatesStore } from './workflow-templates'
 import { useWorkflowWritesStore } from './workflow-writes'
-import { useSessionsStore } from './sessions'
 import { useWorktreesStore } from './worktrees'
 import type { SessionId } from '../../../shared/brands'
 
@@ -171,20 +169,13 @@ export const useWorkflowBoardStore = defineStore('workflow', () => {
     const found = findTicket(path)
     if (!found) return
     const running = boardSessions.runningSessionOf(found)
-    // Geht der Start in einen Worktree, in dem schon eine Session läuft, fragt der Start selbst (worktree-management/05).
-    if (running && !worktreeBusy(found)) {
+    if (running) {
       startQuestion.value = { path, sessionId: running.id, ...(withOptions ? { withOptions } : {}) }
     } else startSession(path, withOptions ? workflowTemplates.optionsChoice(ticketEntry(found)) : undefined)
   }
 
   /** Woran eine Session am Ticket hängt, für Schalter und Vorauswahl. */
   const ticketStartSubject = (found: Ticket) => ({ ticket: found.path, feature: found.feature })
-
-  /** Läuft im Worktree, den ein Start am Ticket nähme, schon eine Session? Dann fragt der Start (Q12). */
-  function worktreeBusy(found: Ticket): boolean {
-    const choice = useWorktreesStore().choiceFor(ticketStartSubject(found), state.worktreeDefault)
-    return sessionInWorktree(choice, useSessionsStore().sessions ?? []) !== undefined
-  }
 
   /** Die Antwort auf die Rückfrage: zur laufenden Session, trotzdem neu starten oder nichts. */
   function answerStart(answer: 'open' | 'new' | 'cancel'): void {

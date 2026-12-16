@@ -3,12 +3,10 @@ import table from '@fixtures/git/worktree-preselect.json'
 import type { WorktreeOwner, WorktreeState } from '@src/shared/git/worktrees'
 import {
   preselectWorktree,
-  sessionInWorktree,
   ticketWorktreeAmong,
   ticketDone,
   type WorktreeSubject
 } from '@src/shared/git/worktree-preselect'
-import type { SessionLocation, SessionStatus } from '@src/shared/session'
 
 /** Die Vorauswahl als Wort wie in der Tabelle. */
 function word(found: ReturnType<typeof preselectWorktree>): string {
@@ -34,17 +32,6 @@ describe('Der Worktree eines Tickets für Autopilot und Warteschlange, nach ders
       state: one.state as WorktreeState | null
     }))
     expect(ticketWorktreeAmong(views, ticket)?.path ?? null).toBe(expected)
-  })
-})
-
-describe('Rückfrage bei einer Session im gewählten Worktree (fixtures/git/worktree-preselect.json)', () => {
-  it.each(table.busy)('$name', ({ path, sessions, expected }) => {
-    const typed = sessions.map((one) => ({
-      ...one,
-      status: one.status as SessionStatus,
-      location: one.location as SessionLocation
-    }))
-    expect(sessionInWorktree(path, typed)?.id ?? null).toBe(expected)
   })
 })
 

@@ -66,12 +66,12 @@ Datei: `beendete-session-zurueckholen.e2e.mjs`
 
 - **Auslöser:** ■ auf der Kachel beendet eine Session; danach „Fortsetzen“ im Hinweis „Session beendet“.
 - **Ergebnis:** Die Unterhaltung läuft wieder, ihr Terminal hängt neu an.
-- **Grenzen:** `claude stop` und `claude --resume` (Hauptprozess, nachgebaut), `agents.json`, PTY (nachgebautes `attach`); vor dem Fortsetzen die Rückfrage zum zweiten Schreiber.
+- **Grenzen:** `claude stop` und `claude --resume` (Hauptprozess, nachgebaut), `agents.json`, PTY (nachgebautes `attach`).
 
 ### Journey: „Fortsetzen“ im Hinweis hängt die eben beendete Session wieder an
 
 1. Umgebung Nordlicht öffnen → die Kachel „Rückgängig-Probe“ hat ihr Terminal.
 2. ■ auf der Kachel (wo die App vor dem Trennen nachfragt, bestätigt der Treiber: `confirmStopWhereAsked`) → „Session beendet“ im Stapel unten rechts; der Hauptprozess sieht sie ohne Ort (`nowhere`).
 3. Maus auf den Hinweis → „Fortsetzen“ wählbar.
-4. „Fortsetzen“ → der Hinweis ist weg, Rückfrage „Ein anderer Auftrag kann diese Dateien ändern“.
-5. „Einmal parallel starten“ → Mitschrift `eingabe-weiter16`: das Terminal der fortgesetzten Session hängt an.
+4. „Fortsetzen“ → der Hinweis ist weg.
+5. Ohne Rückfrage zum geteilten Ordner (ADR 0024) → Mitschrift `eingabe-weiter16`: das Terminal der fortgesetzten Session hängt an.

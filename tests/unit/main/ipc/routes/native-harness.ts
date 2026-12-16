@@ -20,8 +20,7 @@ export function setup(
   inventory?: Parameters<typeof createNativeSessions>[8],
   index?: Parameters<typeof createNativeSessions>[7],
   folders = fakeNativeFolders(),
-  transfer?: Parameters<typeof routeNative>[4],
-  dialog?: Parameters<typeof routeNative>[8]
+  transfer?: Parameters<typeof routeNative>[4]
 ) {
   const a = page(1),
     b = page(2),
@@ -45,7 +44,7 @@ export function setup(
     inventory
   )
   const { call, send } = routeHarness<Page>((router) =>
-    routeNative(router, sessions, registry, scopes.scopeOf, transfer, undefined, undefined, undefined, dialog)
+    routeNative(router, sessions, registry, scopes.scopeOf, transfer)
   )
   async function open() {
     const result = await call(native.open, 'fake', a)
