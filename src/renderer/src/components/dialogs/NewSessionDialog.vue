@@ -15,7 +15,6 @@ import LinkSearch from '../sessions/LinkSearch.vue'
 import TicketPreset from '../sessions/TicketPreset.vue'
 import { useNewSessionStore } from '../../stores/new-session'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
-import { anyLinkable } from '../../workflow/link-ticket'
 import { useProviderSettingsStore } from '../../stores/provider-settings'
 import { useDirectStart } from '../../composables/use-direct-start'
 import { useSessionTarget } from '../../composables/use-session-target'
@@ -29,7 +28,8 @@ import NewSessionSettings from './NewSessionSettings.vue'
 import NewSessionActions from './NewSessionActions.vue'
 import type { DialogPreset, SessionLink } from '../../sessions/dialog-preset'
 import { useNewSessionWorktree } from '../../composables/use-new-session-worktree'
-import { NO_WORKTREE, NEW_WORKTREE } from '../../sessions/worktree-choice'
+import { NEW_WORKTREE } from '../../sessions/worktree-choice'
+import { useNewSessionTicket } from '../../composables/use-new-session-ticket'
 
 /**
  * Der Dialog „Neue Session“, als Fenster über dem Raster. Mit `preset` für ein
@@ -38,9 +38,8 @@ import { NO_WORKTREE, NEW_WORKTREE } from '../../sessions/worktree-choice'
 const props = defineProps<{ preset?: DialogPreset | undefined }>()
 const emit = defineEmits<{ cancel: []; start: [request: NewSessionRequest, ticket?: SessionLink] }>()
 
-const { kind, key, choices, selected, loaded, native, direct, status, available, offer } = useSessionTarget(
-  props.preset
-)
+const target = useSessionTarget(props.preset)
+const { kind, key, choices, selected, loaded, native, direct, offer } = target
 const providers = useProviderSettingsStore()
 const sidebar = useSidebarActions()
 const launchDirect = useDirectStart()
@@ -50,55 +49,46 @@ const linkSearch = useTemplateRef('linkSearch')
 
 /** `''` steht in jeder Auswahl für „Standard“. */
 const input = reactive(emptyNewSessionInput(props.preset))
-/** Das Ticket wechselt beim Start in die Zielspalte. */
-const moveTicket = ref(props.preset?.ticket?.defaultMove ?? false)
-/** „Verknüpfen mit“ ohne Ticket-Vorgabe (sessions/60); aus dem Board eines Features steht es schon da. */
-const link = ref<SessionLink | undefined>(props.preset?.ticket ? undefined : props.preset?.link)
-const board = useWorkflowStateStore()
-const linkField = computed(() => !props.preset?.ticket && anyLinkable(board.features))
 const {
   options,
   folders,
   environmentName,
   ready,
-  failure,
   optionSummary,
   pickedMode,
   pickedGeminiMode,
   selectedProviderBlocked,
-  providerStartHint,
-  invalidChoice,
   bypass,
-  changed,
   reset,
-  optionsOpen
-} = useTerminalDraft(input, props.preset, offer, direct, selected)
+  optionsOpen,
+  background,
+  startHint,
+  invalidTerminal,
+  terminalFailure,
+  showReset
+} = useTerminalDraft(input, props.preset, offer, direct, selected, native)
 const shortcut = shortcutsFor(api.host)
 const t = useMessages()
 // Worktree, Basis und der Absatz für den Agenten (worktree-management/04, 05, 07).
-const background = computed(() => !native.value && !direct.value)
 const { worktreeChoice, worktreeBase, worktreeInfo, requestedWorktree, chatFolder, canCreate, chooseWorktree } =
   useNewSessionWorktree(
     props.preset,
     input,
     computed(() => !background.value)
   )
-const directLink = computed(() => !!(props.preset?.ticket || worktreeChoice.value !== NO_WORKTREE || link.value))
+const { ticket, moveTicket, link, linkField, moveTitle, subtitle, directLink } = useNewSessionTicket(props.preset, {
+  features: () => useWorkflowStateStore().features,
+  worktreeChoice: () => worktreeChoice.value
+})
 const preparing = ref(false)
 const requirement = props.preset?.agent
-const ticket = props.preset?.ticket
-const moveTitle = ticket?.moveTo?.title
-const subtitle = computed(() =>
-  ticket?.phase ? t.value.workflow.start.subtitle(ticket.phase.action, ticket.label) : undefined
-)
 const rows = props.preset ? 9 : 4
 const locked = computed(() => !!agent.value?.locked || directPending.value || preparing.value)
 const busy = computed(() => !loaded.value || locked.value)
-const startHint = computed(() => (native.value || direct.value ? undefined : providerStartHint.value))
-const invalidTerminal = computed(() => background.value && invalidChoice.value)
 const {
   confirmed,
   confirmLabel,
+  startLabel,
   templateIncompatible,
   provisionTarget,
   chat,
@@ -112,16 +102,11 @@ const {
   {
     preset: props.preset,
     input,
-    kind,
-    native,
-    direct,
-    available,
-    selected,
-    status,
+    target,
     startHint,
     ready,
     selectedProviderBlocked,
-    invalidChoice,
+    invalidChoice: invalidTerminal,
     directLink,
     chatBlocked: () => native.value && worktreeChoice.value === NEW_WORKTREE,
     moveTicket,
@@ -146,13 +131,6 @@ function openProviderSettings() {
   emit('cancel')
   void sidebar.settings('providers')
 }
-
-const terminalFailure = computed(() => (native.value || direct.value ? undefined : failure.value))
-const showReset = computed(() => !native.value && !direct.value && changed.value)
-const startLabel = computed(() => {
-  const labels = t.value.sessionDialogs.newSession
-  return agent.value?.accepted ? labels.native.openSession : labels.start
-})
 </script>
 
 <template>
