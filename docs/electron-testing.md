@@ -159,6 +159,8 @@ Der Job „README-Screenshots“ (nur macOS außerhalb von Pull Requests) sammel
 gh run download RUN_ID --name readme-screenshots-macos --dir artifacts/e2e/readme-screenshots-macos
 ```
 
+Pakete (`pakete.yml`, Workflow „Pakete“, Ticket `release-workflow/02`) startet von Hand unter **Actions → Pakete → Run workflow** mit der Art `Test-Build`. Der Lauf baut den NSIS-Installer (Windows x64), das zip (macOS arm64) und das AppImage (Linux x64) mit der Version `<version>-ci.<Lauf>`, installiert und startet jedes Paket auf seinem Runner (Updater aus) und legt die Pakete samt `SHA256SUMS.txt` als Artefakt `minimap-<version>-<sha>` ab. Es entsteht kein Release. GitHub startet einen Workflow mit `workflow_dispatch` nur, wenn die Datei auf `main` liegt.
+
 ### Flakes und Quarantäne
 
 `retries` bleibt 0 in E2E und `test:web`: Ein Fall, der nur beim zweiten Versuch besteht, ist ein Befund, kein Erfolg. Ob ein Fall wackelt, misst der Workflow „Flake-Lauf“ (`.github/workflows/flakes.yml`, technik/230). Er läuft jede Nacht auf `main` und von Hand mit der Eingabe `wiederholungen` (Vorgabe 5, höchstens 10). Je System, erst Linux, dann Windows, dann macOS, wiederholt er die Stufe `fake` (`node tests/e2e/run.mjs --stage=fake`) und `test:web` (unter Windows nur Chromium) n-mal und hört bei einem roten Durchgang nicht auf. `scripts/measure/flakes.mjs` wertet die JSON-Berichte von Playwright aus: je Fall Läufe, Fehler und erste Meldung, dazu jeder Durchgang ohne Bericht. Die Tabelle steht in der Zusammenfassung des Laufs, die ganze Liste im Artefakt `flakes-<system>`, Protokolle und Fehlerbilder in `flakes-diagnostics-<system>`.

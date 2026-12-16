@@ -1,4 +1,4 @@
-import { spawnSync } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { EventEmitter } from 'node:events'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -8,11 +8,11 @@ import { unixProcesses, macSmokeProfile, runUnixSmoke } from '../../../scripts/l
 
 vi.mock('node:child_process', async (original) => ({
   ...(await original<object>()),
-  spawn() {
+  spawn: vi.fn(() => {
     const child = Object.assign(new EventEmitter(), { pid: 101, exitCode: 0, signalCode: null })
     queueMicrotask(() => child.emit('spawn'))
     return child
-  },
+  }),
   execFileSync: () => '  102  101 /opt/Minimap Helper'
 }))
 vi.mock('../../../scripts/lib/fuses.mjs', () => ({ fuseProblems: () => [] }))
@@ -62,6 +62,26 @@ it('meldet den Restprozess aus ps, ohne seiner inzwischen neu vergebenen PID ein
   await expect(runUnixSmoke(process.execPath, false, 'linux')).rejects.toThrow('Exit 1')
   expect(error).toHaveBeenCalledWith(expect.stringContaining('/opt/Minimap (102)'))
   expect(kill).not.toHaveBeenCalled()
+})
+
+it('startet unter Linux das AppImage und prüft das Programm darin (release-workflow/02)', async ({
+  onTestFinished
+}) => {
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+  onTestFinished(() => {
+    vi.unstubAllGlobals()
+    error.mockRestore()
+  })
+  vi.stubGlobal('process', {
+    ...process,
+    platform: 'linux',
+    exit(code: number) {
+      throw new Error(`Exit ${code}`)
+    }
+  })
+  vi.mocked(spawn).mockClear()
+  await expect(runUnixSmoke(process.execPath, false, 'linux', '/x/Minimap.AppImage')).rejects.toThrow('Exit')
+  expect(vi.mocked(spawn).mock.calls[0]?.[0]).toBe('/x/Minimap.AppImage')
 })
 
 describe('Starttest des macOS-Pakets (technik/45)', () => {
