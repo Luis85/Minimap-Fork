@@ -81,6 +81,18 @@ describe('Schnellstart aus Menü und Kürzel mit Schalter „Worktree“ (worktr
     expect(useDialogsStore().open).toMatchObject({ kind: 'new-session', preset: { worktree: '/repo/feature' } })
     expect(api.newSession.start).not.toHaveBeenCalled()
   })
+  it('auch über dem Diff aus der Ansicht des Worktrees', async () => {
+    const worktree = '/repo/feature'
+    await mainView.navigate({ type: 'worktree', path: worktree })
+    const target = { worktree, comparison: { kind: 'uncommitted' as const }, path: 'x.md' }
+    await mainView.showOverlay({ kind: 'worktreeDiff', target })
+    useSettingsStore().set('preferredSessionKind', 'native')
+    newSessions.onQuickStart(useQuickStartHere())
+    newSessions.follow()
+    api.emit('app.commandRequested', 'new-session')
+    await flushPromises()
+    expect(useDialogsStore().open).toMatchObject({ kind: 'new-session', preset: { worktree } })
+  })
   it('übernimmt der Schalter, startet der Store nicht selbst; sonst wie bisher', async () => {
     let inWorktree = true
     const route = vi.fn(() => inWorktree)

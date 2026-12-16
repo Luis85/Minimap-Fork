@@ -41,11 +41,6 @@ defineExpose({ focusHeading: () => (overviewTop.value ?? worktreeTop.value)?.foc
     ref="worktreeTop"
     :path="worktree.path"
     :environment-path="environmentPath"
-    :counts="counts"
-    :show-counts="showCounts"
-    :status-filter="statusFilter"
-    @toggle="emit('toggle', $event)"
-    @show-all="emit('showAll')"
   />
   <OverviewTop
     v-else

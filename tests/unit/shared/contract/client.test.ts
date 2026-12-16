@@ -270,6 +270,7 @@ describe('createApi', () => {
       'markdownHead',
       'onBranch',
       'onCheckout',
+      'onLooked',
       'onPreparation',
       'onWorktreeSupport',
       'onWorktrees',
@@ -285,7 +286,9 @@ describe('createApi', () => {
       'watchBranch',
       'watchCheckout',
       'watchWorktrees',
-      'worktreeDetails'
+      'worktreeCommit',
+      'worktreeDetails',
+      'worktreeDiff'
     ])
   })
 

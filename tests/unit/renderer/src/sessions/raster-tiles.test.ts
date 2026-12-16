@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Session } from '@src/shared/session'
-import { hasId, isSettled, rasterTiles, tileAction } from '@src/renderer/src/sessions/raster-tiles'
+import { hasId, isSettled, rasterPlaces, rasterTiles, tileAction } from '@src/renderer/src/sessions/raster-tiles'
 import { continueWith, finish, reach, startBuild } from '@src/renderer/src/sessions/start-steps'
 import { session as buildSession } from '@tests/unit/builders'
 import { sid } from '@tests/fakes/session-id'
@@ -9,6 +9,24 @@ const session = (id: string, status?: Session['status']): Session =>
   buildSession({ id, cwd: '/p', location: 'background', ...(status ? { status } : {}) })
 
 const keys = (tiles: ReturnType<typeof rasterTiles>): string[] => tiles.map(({ key }) => key)
+
+describe('Plätze im Raster', () => {
+  const list = [session('a', 'needs-you'), session('b', 'needs-you'), session('c', 'running')]
+  const places = (sessions: Session[], needsYouFirst: boolean) =>
+    rasterPlaces(rasterTiles({ sessions, all: sessions, builds: new Map() }), needsYouFirst).map(({ key }) => key)
+
+  it('„Neue Session“ steht vorn', () => {
+    expect(places(list, false)).toEqual(['new-session', 'a', 'b', 'c'])
+    expect(places([], false)).toEqual(['new-session'])
+  })
+
+  it('in der Ansicht eines Worktrees hinter denen, die dich brauchen (worktree-management/29)', () => {
+    expect(places(list, true)).toEqual(['a', 'b', 'new-session', 'c'])
+    expect(places(list.slice(0, 2), true)).toEqual(['a', 'b', 'new-session'])
+    expect(places(list.slice(2), true)).toEqual(['new-session', 'c'])
+    expect(places([], true)).toEqual(['new-session'])
+  })
+})
 
 describe('Kacheln im Raster', () => {
   const others = [session('a', 'needs-you'), session('b', 'free'), session('c', 'running')]

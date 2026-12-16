@@ -15,7 +15,8 @@ const TOP = 'c'.repeat(40)
 const ROOT = 'b'.repeat(40)
 const READ = ['--no-optional-locks', '--no-replace-objects']
 const DIFF = ['--no-color', '--no-ext-diff', '--no-textconv']
-const SHOW = ['show', ...DIFF, '-m', '--first-parent']
+const MERGES = ['-c', 'log.diffMerges=separate']
+const SHOW = ['show', ...DIFF, '--no-show-signature', '--root', '-m', '--first-parent']
 /** Der Kopf von `git status`: `main`, gleichauf mit `origin/main`, `notiz.md` im Arbeitsordner geändert. */
 const status =
   `# branch.oid ${TOP}\0# branch.head main\0# branch.upstream origin/main\0# branch.ab +0 -0\0` +
@@ -60,11 +61,11 @@ const answers = () => [
     stdout: `${TOP}\0${ROOT}\0Ada Lovelace\x001796904000\0Karte zeichnen\n\nMit Legende.\n\0`
   },
   {
-    args: [...READ, ...SHOW, '-z', '--raw', '--numstat', '-M', '--format=', TOP, '--'],
+    args: [...READ, ...MERGES, ...SHOW, '-z', '--raw', '--numstat', '-M', '--format=', TOP, '--'],
     stdout: ':100644 100644 aaaaaaa bbbbbbb M\0karte.md\x002\t1\tkarte.md\0'
   },
   {
-    args: [...READ, '--literal-pathspecs', ...SHOW, '-M', '--format=', TOP, '--', 'karte.md'],
+    args: [...READ, ...MERGES, '--literal-pathspecs', ...SHOW, '-M', '--format=', TOP, '--', 'karte.md'],
     stdout:
       'diff --git a/karte.md b/karte.md\n--- a/karte.md\n+++ b/karte.md\n@@ -1,2 +1,3 @@\n Karte\n-alt\n+neu\n+Legende\n'
   }

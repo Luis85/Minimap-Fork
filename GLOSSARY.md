@@ -69,14 +69,19 @@ Aus welcher Oberfläche eine Session gestartet wurde: *App* (Claude Desktop), *V
 _Avoid_: Quelle, Client
 
 **Worktree**:
-Eine isolierte Arbeitskopie eines Ordners, in der eine oder mehrere Sessions arbeiten, ohne den Hauptordner zu berühren. Er hat einen *Besitzer* (das Ticket oder Feature, an dem er angelegt wurde, oder keinen) und eine *Umsetzung*: *Git* (`git worktree`, ab Werk neben dem Ordner unter `<Ordnername>.worktrees/<name>`) oder später *Kopie* (ohne Git). Der Besitzer steht im Branch-Namen (`minimap/<feature>/<nn-slug>`, `minimap/<feature>/feature`, `minimap/session-<kurz>`). Sein Zustand ist immer ein Wort: *sauber*, *offene Änderungen*, *n Commits voraus*, *zusammengeführt*, *fehlt*. Minimap merged nie selbst; *Aufräumen* entfernt Worktree und Branch, nur wenn er zusammengeführt und sauber ist. Plan in `.scratch/worktree-management/spec.md`, Entscheidung zu `git` in [ADR 0016](docs/adr/0016-git-nur-fuer-worktrees.md).
+Eine isolierte Arbeitskopie eines Ordners, in der eine oder mehrere Sessions arbeiten, ohne den Hauptordner zu berühren. Er hat einen *Besitzer* (das Ticket oder Feature, an dem er angelegt wurde, oder keinen) und eine *Umsetzung*: *Git* (`git worktree`, ab Werk neben dem Ordner unter `<Ordnername>.worktrees/<name>`) oder später *Kopie* (ohne Git). Der Besitzer steht im Branch-Namen (`minimap/<feature>/<nn-slug>`, `minimap/<feature>/feature`, `minimap/session-<kurz>`). Sein Zustand steht immer in Worten: *sauber*, *offene Änderungen*, *n Commits voraus*, *zusammengeführt*, *fehlt*, dazu *Ticket offen*, *Ticket in Prüfung* oder *Ticket erledigt*, *n Commits zurück*, *fremd gesperrt*, *zusammengeführt in …* (der Hauptordner steht nicht auf der Basis, dazu *Hauptordner auf …*) und *nicht vorbereitet*; vor dem ersten Lesen *Zustand unbekannt*. Sein *Schritt* ist die eine Aktion, die als Nächstes dran ist (Vorbereiten, Zusammenführen …, Aufräumen, Worktree entfernen … oder Eintrag entfernen …), gesperrt mit dem Grund als Wort, oder keine. Minimap merged nie selbst; *Aufräumen* entfernt Worktree und Branch, nur wenn er zusammengeführt und sauber ist. Plan in `.scratch/worktree-management/spec.md`, Entscheidung zu `git` in [ADR 0016](docs/adr/0016-git-nur-fuer-worktrees.md).
 _Avoid_: Arbeitsbereich, Workspace, Sandbox, Kopie (allein; das ist eine Umsetzung)
 _English_: Worktree
 
 **Hauptordner**:
-Der Ordner, den das Fenster zeigt, im Unterschied zu seinen Worktrees. Bei Git der Haupt-Checkout.
+Der Ordner, den das Fenster zeigt, im Unterschied zu seinen Worktrees. Bei Git der Haupt-Checkout. Steht er auf dem Branch, von dem Worktrees abzweigen, heißt es *Basis von n Worktrees*.
 _Avoid_: Main-Checkout (in der Oberfläche), Original
 _English_: Main folder
+
+**Worktree-Schritt**:
+Die eine Aktion, die an einem Worktree als Nächstes dran ist: Vorbereiten, Zusammenführen …, Aufräumen, Worktree entfernen … oder Eintrag entfernen …, aus seinem Zustand und dem Stand des Tickets. Gesperrt, solange Sessions oder Terminals ihn halten; der Grund steht als Wort dabei. Im Kopf der Ansicht, in der Reiterzeile und im Menü ⋯ derselbe. Im Code `WorktreeStepId` (`src/shared/git/worktree-step.ts`).
+_Avoid_: Schritt allein (das ist ein Teil des Session-Starts), Phase
+_English_: Worktree step
 
 **Basis** (eines Worktrees):
 Der Branch, von dem ein Worktree abzweigt und in den seine Arbeit zurückgeht; ab Werk der im Hauptordner ausgecheckte. Minimap merkt sich die Basis; an ihr misst sie *n Commits voraus* und *zusammengeführt*.

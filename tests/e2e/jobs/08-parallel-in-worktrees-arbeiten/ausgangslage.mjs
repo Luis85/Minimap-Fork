@@ -150,7 +150,7 @@ export async function showWorktrees() {
 }
 
 /** Der Eintrag eines Worktrees im Bereich; sein Name beginnt mit dem des Worktrees, dann der Zustand. */
-export const worktreeEntry = (name, state = '') => byRole('listitem', new RegExp(`^${name}, ${state}`), sidebarPanel())
+export const worktreeEntry = (name, state = '') => byRole('treeitem', new RegExp(`^${name}, ${state}`), sidebarPanel())
 
 export const main = () => byRole('main', 'Hauptbereich')
 /** Die Kachel einer Session: der Artikel mit ihrem Knopf „Session öffnen: …“. */

@@ -32,8 +32,11 @@ interface WorktreeRouteParts {
   worktrees: Pick<
     Worktrees,
     | 'show'
+    | 'announceNextLook'
     | 'rootsOf'
     | 'details'
+    | 'commitContent'
+    | 'diff'
     | 'fileIn'
     | 'fileForPreview'
     | 'cleanUpPreview'
@@ -116,6 +119,18 @@ export function routeGit(
     worktreeDetails: async ({ path }, sender) => {
       const environment = registry.environmentOf(sender)
       return environment ? worktrees.details(environment.path, path) : { ok: false, reason: 'unknown' }
+    },
+    worktreeCommit: async ({ worktree, hash }, sender) => {
+      const environment = registry.environmentOf(sender)
+      return environment ? worktrees.commitContent(environment.path, worktree, hash) : { ok: false, reason: 'unknown' }
+    },
+    worktreeDiff: async (target, sender) => {
+      const environment = registry.environmentOf(sender)
+      if (!environment) return { ok: false, reason: 'unknown' }
+      // Ihr Inhalt ändert sich, ohne dass die Listen der Beobachter es zeigen. Vor dem Lesen, damit keine Änderung dazwischenfällt.
+      if (target.comparison.kind === 'uncommitted')
+        (target.worktree === null ? checkouts : worktrees).announceNextLook(sender, scopeOf)
+      return worktrees.diff(environment.path, target)
     },
     // Nur eine Datei in einem Worktree, den das Fenster kennt, die kein Programm startet; welcher Pfad, bestimmt der Hauptprozess.
     openWorktreeFile: async ({ path, file }, sender) => {
