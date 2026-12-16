@@ -200,7 +200,9 @@ export const app = {
    */
   notice: event(
     'app.notice',
-    schemaOf<WindowNotice>()(v.object({ message: v.string(), detail: v.exactOptional(v.string()) }))
+    schemaOf<WindowNotice>()(
+      v.object({ message: v.string(), detail: v.exactOptional(v.string()), calm: v.exactOptional(v.literal(true)) })
+    )
   ),
   /** Ein Fehler der Oberfläche, fürs Protokoll des Hauptprozesses (A15). */
   reportError: message('app.report-error', { in: uiErrorReportSchema }),
@@ -255,4 +257,6 @@ export interface WindowNotice {
   message: string
   /** Was das System dazu sagte, eine Zeile darunter. */
   detail?: string
+  /** Ein ruhiger Hinweis, kein Fehler (ADR 0025: erstes Verbergen): `role="status"` statt `alert`. */
+  calm?: true
 }

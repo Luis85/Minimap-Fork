@@ -180,7 +180,12 @@ describe('Schließen verbirgt das Fenster (app-rahmen/79)', () => {
 })
 
 describe('Hinweis beim ersten Verbergen (app-rahmen/79)', () => {
-  const hint = () => ({ message: messages().menu.tray.hidden, detail: messages().menu.tray.hiddenDetail(false) })
+  // Ruhig (`calm`): auf der Startseite `role="status"`, kein Alarm (ADR 0025).
+  const hint = () => ({
+    message: messages().menu.tray.hidden,
+    detail: messages().menu.tray.hiddenDetail(false),
+    calm: true
+  })
 
   it('kommt einmal im nächsten Fenster mit Fokus und ist dann in den Einstellungen gemerkt', () => {
     windows.showStartWindow()
@@ -234,7 +239,7 @@ describe('Hinweis beim ersten Verbergen (app-rahmen/79)', () => {
     window.emit('close', closeEvent())
     window.emit('focus')
     expect(noticesOf(window)).toEqual([
-      { message: messages().menu.tray.hidden, detail: messages().menu.tray.hiddenDetail(true) }
+      { message: messages().menu.tray.hidden, detail: messages().menu.tray.hiddenDetail(true), calm: true }
     ])
   })
 })

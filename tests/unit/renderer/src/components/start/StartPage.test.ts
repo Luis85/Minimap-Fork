@@ -160,8 +160,17 @@ describe('StartPage', () => {
     const notice = wrapper.get('.window-notice')
     expect(notice.text()).toContain('Dieser Ordner lässt sich nicht öffnen.')
     expect(notice.get('.notice-detail').text()).toBe('ENOENT')
+    expect(notice.attributes('role')).toBe('alert')
     await notice.get('button').trigger('click')
     expect(wrapper.find('.window-notice').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('ein ruhiger Hinweis (erstes Verbergen, ADR 0025) kommt als status, nicht als alert', async () => {
+    const { wrapper } = await mountPage()
+    receiveNotice({ message: 'Minimap läuft weiter.', calm: true })
+    await flushPromises()
+    expect(wrapper.get('.window-notice').attributes('role')).toBe('status')
     wrapper.unmount()
   })
 

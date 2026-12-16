@@ -45,7 +45,7 @@ export function createCloseHides({ hidesOnClose, quitting, closeHint, menuBar }:
     hintPending = false
     closeHint.remember()
     const t = messages().menu.tray
-    publish(window.page, appContract.notice, { message: t.hidden, detail: t.hiddenDetail(menuBar) })
+    publish(window.page, appContract.notice, { message: t.hidden, detail: t.hiddenDetail(menuBar), calm: true })
   }
 
   /** Vor jedem anderen Zuhörer für `close` anmelden: Wer danach fragt, prüft `hides`. */
