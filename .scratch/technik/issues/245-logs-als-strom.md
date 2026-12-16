@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 # 245: Logs als Strom: JSON-Zeilen auf stdout, Stufen, Kennung je Vorgang
 
@@ -15,11 +15,13 @@ Plan: [12-Factor](../specs/twelve-factor.md), [docs/twelve-factor.md](../../../d
 
 ## Abnahmekriterien
 
-- [ ] Port `Logger` um `warn` und `debug` ergänzt; Datei mit Rotation bleibt.
-- [ ] `info`-Zeilen für Start, Beenden, Fenster auf und zu, Terminal-Start und -Ende, ohne Inhalte von Nutzern (Test gegen Inhalte aus Terminals und Transkripten).
-- [ ] Kennung je Vorgang in jeder Zeile, die während einer Anfrage entsteht.
+- [x] Port `Logger` um `warn` und `debug` ergänzt; Datei mit Rotation bleibt.
+- [x] `info`-Zeilen für Start, Beenden, Fenster auf und zu, Terminal-Start und -Ende, ohne Inhalte von Nutzern (Test gegen Inhalte aus Terminals und Transkripten).
+- [x] Kennung je Vorgang in jeder Zeile, die während einer Anfrage entsteht.
 - [ ] Eine gepackte App unter Windows ohne Konsole läuft unverändert.
 
 ## Comments
 
 2026-12-16: Gebaut in Welle 2, Prüfung am Ende (Commits 74cec28c0, 919037a93, 3c3aa3e1d). check:fast gegen origin/main: 12017 bestanden, 1 Fehler im unveränderten `EndedList.test.ts` (Reihenfolge über `Date.now()`, wackelte schon in Welle 2), in 13a2c952f mit fester Zeit behoben. Kriterium 4 (gepackte Windows-App ohne Konsole) von Hand: Start per Doppelklick, `main.log` mit JSON-Zeilen; `Minimap.exe | more` mit früh geschlossener Pipe stürzt nicht ab. Entscheidungen: `processLog` in `src/main/diagnostics/logger.ts` (compose an der Grenze); Kennung je Anfrage über `AsyncLocalStorage` in `request-context.ts`, Router mit optionalem `withRequest`; Fehlerzeilen als JSON auf stdout statt stderr, Stack auf der Konsole gekürzt; `env.invalid` bleibt `info`; mit `MINIMAP_LOG_LEVEL=warn` fällt auch `app.start` weg; `forwardLogs` im E2E-Harness liest `level` aus dem JSON. Offen: `src/main/page/publish.ts` und der Router schreiben Fehler von Nachrichten weiter direkt mit `console.error` (kein JSON, nicht in der Datei).
+
+2026-12-16 (Orchestrator, Abschluss): Prüfungen auf dem integrierten Stand: lokal `quality:change -- --base origin/main` ohne Befund, `check:fast -- origin/main` grün (12147 bestanden); die CI (`checks.yml`) trägt der Orchestrator nach. Reviews (Spec, Integration, Standards): kein P0, P1 und P2 behoben. Review-Fixes: d1fb3ec95 (lang lebende Arbeit trägt nicht die Kennung ihrer Anfrage), 6ee4c6176 und 52d70e3a3 (Router schreibt einen gescheiterten Hinweis ins Protokoll, „Hinweis <Kanal>“), ac691d457. Offen: Kriterium 4 (gepackte Windows-App ohne Konsole, nur auf Windows prüfbar). Von Hand: gepackte Windows-App ohne Konsole.

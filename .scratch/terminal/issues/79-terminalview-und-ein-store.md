@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 # 79: `TerminalView` und ein Store für alle Terminals
 
@@ -15,10 +15,12 @@ Plan: [Ein Terminal-Modell](../specs/ein-terminal-modell.md), [ADR 0026](../../.
 
 ## Abnahmekriterien
 
-- [ ] Logik in reinen Modulen unter `src/renderer/src/terminal/` oder Composables, nicht in den `.vue` (Ordnerregel der Oberfläche).
+- [x] Logik in reinen Modulen unter `src/renderer/src/terminal/` oder Composables, nicht in den `.vue` (Ordnerregel der Oberfläche).
 - [ ] Komponententests je Art; E2E-Kern grün; keine sichtbare Änderung (live geprüft mit `npm run live`).
 - [ ] Budget des Einstiegs (`npm run budget`) hält.
 
 ## Comments
 
 2026-12-16: Gebaut in Welle 4, Prüfung am Ende (Commit bf28c75e0, aus drei Commits des Schreibers zusammengelegt). check:fast gegen origin/main auf diesem Stand grün (12129 bestanden, 25 übersprungen). Budget, E2E und Live-Prüfung stehen aus. Auslegung: `TerminalView` ist die Fläche `TerminalView.vue` plus der Kern `useTerminalView` (Ordnerregel); Abläufe je Art in `use-session-terminal.ts`, `use-shell-terminal.ts`, `use-shell-drop.ts`, `use-start-terminal.ts`; Store `terminal-connections.ts`. `PaneTerminal.vue` unverändert (ohne eigenes xterm). Schreiben und Größe des Session-Terminals schicken jetzt die Verbindung mit, der Hauptprozess wertet sie bei Sessions nicht aus. Offen: `GitActionTerminal.vue` nutzt `useXterm` direkt (gehört zu terminal/80). Berührte E2E: fast alle Fake-Specs mit Terminal, dazu `messen/eingabe-latenz`, `real/start`.
+
+2026-12-16 (Orchestrator, Abschluss): Prüfungen auf dem integrierten Stand: lokal `quality:change -- --base origin/main` ohne Befund, `check:fast -- origin/main` grün (12147 bestanden); die CI (`checks.yml`) trägt der Orchestrator nach. Reviews (Spec, Integration, Standards): kein P0, P1 und P2 behoben. Review-Fixes: 5fb8911ef (Reichweite der Shells nennt die neuen Composables), e67dea728 (Komplexität von launch, attach und useSessionTerminal gesenkt), 964b309af (compose.ts unter max-lines). Offen: Kriterium 2 (E2E-Kern grün ist erfüllt, aber „keine sichtbare Änderung“ nicht live mit `npm run live` geprüft) und Kriterium 3 (Budget des Einstiegs nur über die CI, lokal nicht gemessen). Von Hand: live-Prüfung der Terminals.

@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 # 244: Katalog der Umgebungsvariablen
 
@@ -13,11 +13,13 @@ Plan: [12-Factor](../specs/twelve-factor.md), [docs/twelve-factor.md](../../../d
 
 ## Abnahmekriterien
 
-- [ ] Jede heutige Variable steht im Katalog mit Zweck, Vorgabe und Art (Entwicklung, Test, Diagnose); Liste in `docs/twelve-factor.md` oder daneben.
-- [ ] Ungültig fällt auf die Vorgabe mit einer Zeile im Protokoll; unbekanntes `MINIMAP_*` gibt eine Warnung; Werte mit Geheimnissen stehen nie im Protokoll (Test).
-- [ ] Keine Einstellung für Nutzer über Umgebungsvariablen.
-- [ ] Lint mit Test unter `tests/lint/`; `PATH` und die Umgebung der Kindprozesse bleiben in ihren Adaptern.
+- [x] Jede heutige Variable steht im Katalog mit Zweck, Vorgabe und Art (Entwicklung, Test, Diagnose); Liste in `docs/twelve-factor.md` oder daneben.
+- [x] Ungültig fällt auf die Vorgabe mit einer Zeile im Protokoll; unbekanntes `MINIMAP_*` gibt eine Warnung; Werte mit Geheimnissen stehen nie im Protokoll (Test).
+- [x] Keine Einstellung für Nutzer über Umgebungsvariablen.
+- [x] Lint mit Test unter `tests/lint/`; `PATH` und die Umgebung der Kindprozesse bleiben in ihren Adaptern.
 
 ## Comments
 
 2026-12-16: Gebaut in Welle 1, Prüfung am Ende (Commits 7c72d1571, 091e2cc6f, 87d5d3e3f, 0bb3ec402). check:fast grün. Abweichung: `MINIMAP_LANGUAGE` wird bei jeder Frage neu gelesen (`fixedLanguage`), weil der E2E-Treiber die Variable im laufenden Prozess setzt; die Warnung für unbekannte Variablen steht bis technik/245 als `info`.
+
+2026-12-16 (Orchestrator, Abschluss): Prüfungen auf dem integrierten Stand: lokal `quality:change -- --base origin/main` ohne Befund, `check:fast -- origin/main` grün (12147 bestanden); die CI (`checks.yml`) trägt der Orchestrator nach. Reviews (Spec, Integration, Standards): kein P0, P1 und P2 behoben. Review-Fixes: keine für dieses Ticket. Von Hand bleibt nichts.

@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 # 73: Bug: Direktes Terminal endet beim Neuladen des Fensters
 
@@ -27,8 +27,8 @@ Das direkte Terminal wird gehalten wie eine Shell (Frist `RECONNECT_WITHIN_MS`) 
 
 ## Abnahmekriterien
 
-- [ ] Ein Test stellt den Abbruch nach (Fall in `fixtures/terminal-lifecycle/cases.json` und, wenn möglich, E2E mit einem Ersatz-Anbieter) und scheitert vor der Änderung.
-- [ ] Nach der Änderung wird ein direktes Terminal beim Neuladen gehalten; ohne neue Seite innerhalb der Frist endet es wie eine Shell.
+- [x] Ein Test stellt den Abbruch nach (Fall in `fixtures/terminal-lifecycle/cases.json` und, wenn möglich, E2E mit einem Ersatz-Anbieter) und scheitert vor der Änderung.
+- [x] Nach der Änderung wird ein direktes Terminal beim Neuladen gehalten; ohne neue Seite innerhalb der Frist endet es wie eine Shell.
 - [ ] Die Schritte zeigen den Fehler nicht mehr.
 
 ## Comments
@@ -38,3 +38,5 @@ Aus dem Code gelesen am 2026-12-16 (`detachWindow` in `src/shared/terminal/termi
 2026-12-16: Nachgestellt im Lebenszyklus (Fälle zu terminal/73 in `fixtures/terminal-lifecycle/cases.json`): Vor der Änderung beendete `detach-window` mit `reload` ein direktes Terminal (`kill` `hangup`); betroffen ist der Weg über `directCommand` (Gemini). Codex läuft als Shell mit `agent` und überstand das Neuladen schon (E2E 70).
 
 2026-12-16: Gebaut in Welle 1, Prüfung am Ende (Commits d61d6db37, 6e1a428b0, e77addc64). check:fast grün. Betroffen war nur Gemini (direktes Session-Terminal); Codex läuft als Shell mit `agent` und überstand das Neuladen schon. Kein E2E: Für Gemini gibt es keinen Ersatz-Anbieter. Kriterium 3 braucht eine Prüfung in der App.
+
+2026-12-16 (Orchestrator, Abschluss): Prüfungen auf dem integrierten Stand: lokal `quality:change -- --base origin/main` ohne Befund, `check:fast -- origin/main` grün (12147 bestanden); die CI (`checks.yml`) trägt der Orchestrator nach. Reviews (Spec, Integration, Standards): kein P0, P1 und P2 behoben. Review-Fixes: keine für dieses Ticket. Offen: Kriterium 3 (in der App prüfen, dass die Schritte den Fehler nicht mehr zeigen: Gemini, Neuladen). Kein Ersatz-Anbieter für Gemini, daher kein E2E; das Rot vor der Änderung ist im Lebenszyklus (Fälle in `fixtures/terminal-lifecycle/cases.json`) belegt, nicht in der App.
