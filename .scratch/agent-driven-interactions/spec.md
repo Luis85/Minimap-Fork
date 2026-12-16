@@ -1,22 +1,30 @@
 ---
 title: "Agent Driven Interactions"
-description: "Agenten und Nutzer vergleichen Varianten, treffen Entscheidungen und entwickeln interaktive HTML-Seiten gemeinsam über MCP weiter."
+description: "Agenten führen Nutzer durch Entscheidungen, erstellen Quizze mit Feedback und zeigen prüfbare Berichte mit Quellen und Folgeaktionen."
 epic: "agentic-development"
 ---
 
 # Agent Driven Interactions
 
-Ein Agent kann drei Navigationsentwürfe zeigen. Du markierst die Seitenleiste der zweiten Variante, bittest um eine kompaktere Fassung und schickst deine Entscheidung an die Session. Der Vergleich bleibt mit seiner Begründung erhalten. Ein späterer Agent kann ihn nach einer Übergabe weiterverwenden.
+Die erste Ansicht beantwortet eine Frage. Was muss ich entscheiden, was kann ich lernen oder welchen Befund muss ich prüfen? Folgen und fehlende Prüfungen bleiben sichtbar. Die Session verlinkt auf die passende Stelle, ohne den ganzen Bericht im Gespräch zu wiederholen.
 
 ## Pläne
+
+- [Nativer Chatverlauf und Composer](specs/chatverlauf.md) · [Produktrecherche](research/auswahlseiten/chat.md) · [Komponenten und Tickets](../native-agent-sessions/spec.md)
+
+- [Leselast bei Agentenantworten](research/auswahlseiten/leselast.md) mit [interaktiven Beispielen für Grilling, Quiz und Bericht](research/auswahlseiten/leselast.html) · Grundlage der [Erweiterung vom 16. Dezember](specs/fuehrung.md)
 
 - [Entscheidungen in Minimap](specs/auswahlseiten.md) mit [80 bestätigten Entscheidungen](specs/entscheidungen.md) und [Bedienkonzept](specs/bedienung.md)
 - [Architektur](specs/architektur.md), [MCP- und SDK-Vertrag](specs/vertrag.md), [Sicherheitsmodell](specs/sicherheit.md) und [Webrecherche](research/auswahlseiten/vergleich.md)
 - [Umsetzung in sieben Phasen](specs/umsetzung.md) mit einzeln prüfbaren Tickets
 - [Native Agenten-Sessions](specs/native-sessions.md) mit vorhandenen Antwortwegen, Grenzen und Prüffällen
 
-## Abgenommener Clickdummy
+## Clickdummy
+
+[Direkt im Chat entscheiden](prototype/auswahlseiten/index.html#session) · [Coding und Review](prototype/auswahlseiten/index.html#code) · [Daten und Übergabe](prototype/auswahlseiten/index.html#arbeit) · [Terminal mit Link](prototype/auswahlseiten/index.html#terminal)
 
 [Zusammenhängenden Clickdummy öffnen](prototype/auswahlseiten/index.html) · [Prüfwege und Grenzen](prototype/auswahlseiten/README.md) · [Erster Variantenvergleich](prototype/auswahlseiten/clickdummy.html)
 
-Der Nutzer hat den Clickdummy am 15. Dezember 2026 abgenommen. Die Simulation startet keinen Agenten.
+[Geführtes Grilling](prototype/auswahlseiten/index.html#grilling) · [Quiz](prototype/auswahlseiten/index.html#quiz) · [Bericht](prototype/auswahlseiten/index.html#report)
+
+Der Nutzer hat die erste Fassung am 15. Dezember 2026 abgenommen. Die Erweiterung vom 16. Dezember ist separat zu prüfen. Die Simulation startet keinen Agenten.

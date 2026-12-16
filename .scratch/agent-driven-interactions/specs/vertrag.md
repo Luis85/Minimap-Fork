@@ -7,7 +7,7 @@ MCP-Transport und Produktvertrag werden separat versioniert. Die folgenden Namen
 | Tool | Eingabe | Ergebnis |
 | --- | --- | --- |
 | get_capabilities | optionale majorVersion | Stufen, Bibliotheken, Limits, Dokumentationsversion, freigegebene Präferenzen, Anzeige und Provider-Fähigkeiten |
-| create_interaction | Titel, mode, level, content, optional schema, expiresAt und Hauptaktion | interactionId, version, revision, state |
+| create_interaction | Titel, purpose, mode, level, content, optional schema, expiresAt und Hauptaktion | interactionId, version, revision, state |
 | update_interaction | interactionId, baseVersion, vollständiger Inhalt oder Liste stabiler Bereichs-IDs mit Ersatzinhalt | Entwurfs-ID, Prüfung, danach neue Version oder conflict |
 | wait_for_response | interactionId, afterSequence, waitMs | nächstes freigegebenes Ereignis oder pending mit Cursor |
 | get_response | interactionId, afterSequence, optional ackThrough | Ereignisse in Reihenfolge, nächster Cursor und bestätigter Stand |
@@ -23,6 +23,7 @@ Zusätze sind list_templates(query, scope), get_template(id, version), create_fr
 {
   "requestKey": "navigation-1",
   "title": "Navigation auswählen",
+  "purpose": "decision",
   "mode": "blocking",
   "level": "quick",
   "content": {
@@ -58,7 +59,7 @@ Eine Empfehlung ist keine Vorauswahl. Compose verwendet einen typisierten Kompon
 }
 ```
 
-Das Ergebnis steht in structuredContent und inhaltsgleich als JSON-Text. Varianten des Umschlags sind answer, custom_answer mit text, request mit action und Daten, feedback mit Anker und Kommentar, correction mit supersedes, declined, expired und closed. Nur die strukturierte Antwort unterliegt dem optionalen Nutzschema. Eigener Text erfüllt keine erforderliche Auswahl und löst keine automatische Workflow-Freigabe aus.
+Das Ergebnis steht in structuredContent und inhaltsgleich als JSON-Text. Varianten des Umschlags sind quiz_result, answer, custom_answer mit text, request mit action und Daten, feedback mit Anker und Kommentar, correction mit supersedes, declined, expired und closed. Nur die strukturierte Antwort unterliegt dem optionalen Nutzschema. Eigener Text erfüllt keine erforderliche Auswahl und löst keine automatische Workflow-Freigabe aus.
 
 Der Empfänger bestätigt nur zusammenhängend erhaltene Sequenzen über ackThrough. Abruf ist wiederholbar. Auch ein leerer Abruf darf den Cursor nicht über ungelesene Ereignisse setzen. Blocking ist eine Arbeitsanweisung für den Agenten. create liefert sofort eine ID. wait ist begrenzt und abbrechbar. pending beendet keine Frage. Kein enges Polling. Ohne Push nach einer Wartefrist später abrufen. Eine explizite Ablaufzeit prüft der Hauptprozess auch beim Neustart.
 
@@ -78,3 +79,26 @@ Die letzten zwei Zeilen zeigen getrennte Nutzeraktionen. saveState speichert nur
 ## Prüffälle
 
 Valibot prüft jede äußere Nachricht, das Nutzschema nur einen begrenzten, lokal auswertbaren JSON-Schema-Umfang. Erlaubte Schlüssel und Limits veröffentlicht get_capabilities. Ungültige Schemata werden bei Erstellung abgewiesen. Fehlergründe sind invalid_input, unsupported, unauthorized, unavailable, conflict, expired, closed, limit_exceeded und check_failed. Fachliche Fehler als Tool-Fehler, Protokollfehler auf JSON-RPC-Ebene. Tests umfassen ungültige IDs, fehlende Rechte, wiederholte Übertragung, veraltete Version, getrennte Sessions und Abbruch ohne Nutzerentscheidung.
+
+
+## Erweiterung für geführte Entscheidungen, Quiz und Berichte
+
+Die acht Kernwerkzeuge bleiben der Transport. get_capabilities nennt unterstützte Zwecke und Inhaltstypen. purpose beschreibt die Nutzeraufgabe, mode das Warten des Agenten und level die Darstellung. Fehlt purpose bei bisherigen v1-Auswahlfragen, gilt decision. Nicht unterstützte Typen führen zu unsupported und einer geeigneten Textalternative im Gespräch.
+
+| purpose | Inhalt | Explizit freigegebenes Ergebnis |
+| --- | --- | --- |
+| decision | Fragen mit questionId, optionId, Voraussetzungen, Pflichtstatus und Empfehlung | answer mit aktiven Antworten, Kommentaren und offenen optionalen Punkten. Eine Rechercheanfrage verwendet request. |
+| quiz | quizId, Version, Aufgaben mit IDs, Lernziel, Bewertung und Freigabeoptionen | quiz_result mit attemptId, Version, Freigabeumfang und ausschließlich freigegebenen Feldern |
+| report | reportId, revision, Befunde mit findingId, Quellen mit sourceId, Prüfstatus und Vergleichsbasis | request mit reportId, revision, ausgewählten findingIds und gewünschter Folgeaktion |
+
+Ein Quiz oder Bericht ist standardmäßig informational. Reines Lesen, Filtern, Üben, Prüfen und Wiederholen erzeugt keine Übertragung. Wenn der Agent tatsächlich eine Entscheidung braucht, verknüpft er eine eigene Frage mit dem Befund. Diese ist der einzige Zählerbeitrag. Der Host prüft Ziel, Besitz und aktuelle Version vor der Aufnahme in die Outbox.
+
+Beispiel für die freigegebene Nutzlast eines Quizversuchs im Ereignis quiz_result.
+
+```json
+{"quizId":"session-basics","quizVersion":1,"attemptId":"try-2","scope":"aggregate","score":3,"possible":4}
+```
+
+Die Variante aggregate enthält keine Lösungsschlüssel, Einzelantworten, Hinweise oder Zeitverläufe. Bei scope selected sind nur bestätigte Aufgaben-IDs und Antworten erlaubt. Der Host erstellt den Umschlag aus dem geprüften lokalen Zustand. get_state, Diagnose, Exporte und Live-Übertragung dürfen diese Grenze nicht umgehen. Der lokale Schlüssel ist für Lernzwecke sichtbar und kein Sicherheitsmerkmal.
+
+Bedingungen referenzieren stabile IDs und erlaubte Vergleichsoperatoren. Keine frei ausführbaren Ausdrücke im Datenvertrag. Beim Veröffentlichen unbekannte Ziele, Zyklen, unerreichbare Pflichtaufgaben, widersprüchliche Lösungen, ungültige Gewichte und fehlende Quellenkennzeichnung ablehnen. Bei Änderung der Voraussetzungen alle abhängigen Zweige neu bewerten. Der Controller berechnet die aktive Menge vor Bewertung und Versand erneut. Eine alte Revision ergibt conflict. Ein doppelter Abschluss mit derselben Ereignis-ID löst keinen zweiten Versuch oder Auftrag aus.

@@ -4,7 +4,15 @@
 
 Der Ribbon zählt in dieser Umgebung alle offenen Entscheidungen, unabhängig von der Anzahl Sessions. „Später“ klappt ein, die Frage zählt weiter. Informationsseiten, abgelaufene Fragen und bereits abgegebene Antworten zählen nicht. „Zustellung ausstehend“ hat eine eigene Anzeige. Der Sessionstatus „braucht dich“ bleibt erhalten, solange mindestens ein Grund besteht. Die übrigen drei Sessionstatus folgen den bestehenden Regeln.
 
-Der Sessionreiter „Entscheidung“ zeigt bei mehreren Fragen zuerst die kompakte Auswahl. Eine neue Seite darf nur bei aktiver Session ohne Texteingabe, Auswahl oder offenen Dialog in den Vordergrund. Nie den Betriebssystemfokus stehlen. Der Wechsel zurück zum Terminal erhält den Entwurf. Die Kommunikationsleiste benutzt denselben Sessionkanal. Bei fehlendem Schreibrecht zeigt sie den Grund.
+Im nativen Chat ist der [Inhalt im Verlauf](chatverlauf.md) der primäre Einstieg. Der Composer bleibt erreichbar. Der Terminal-Reiter „Entscheidung“ zeigt bei mehreren Fragen zuerst die kompakte Auswahl. Eine neue Seite darf nur bei aktiver Session ohne Texteingabe, Auswahl oder offenen Dialog in den Vordergrund. Nie den Betriebssystemfokus stehlen. Der Wechsel zurück zum Terminal erhält den Entwurf. Die Kommunikationsleiste benutzt denselben Sessionkanal. Bei fehlendem Schreibrecht zeigt sie den Grund.
+
+## Geführte Ansicht, Quiz und Berichte
+
+„Entscheidungen“ zeigt zuerst offene Aufträge. Unter „Lernen und prüfen“ stehen Quiz und Berichte als eigene Listeneinträge. Sie sind nach Titel, Session und Typ auffindbar. Die native Karte und der Terminal-Reiter tragen „Quiz“ oder „Bericht“. Der normale Verlauf bleibt erreichbar. Die Komponentenbibliothek steht weiterhin am Ende der Liste.
+
+Beim Grilling lässt „Pausieren“ den gesamten Entwurf in der Session. „Überspringen“ markiert nur die aktuelle Frage zur späteren Klärung. Jeder Schritt trägt einen Namen. Bei variabler Länge zeigt die App nur bekannte Schritte und die Anzahl beantworteter Fragen. Im Quiz mit festem Umfang darf sie „2 von 4“ anzeigen. Fehler erscheinen an der Eingabe. Bei der Auswahl bleiben Fokus und Leseposition erhalten. Erst der ausdrückliche Schrittwechsel führt zur nächsten Überschrift.
+
+Im Bericht stehen auf breiten Flächen Befundliste und Beleg nebeneinander. In der schmalen Kachel wird der aktive Beleg unter der Auswahl sichtbar. Die Tastatur erreicht Quelle, Anmerkung und Übernahme in derselben Reihenfolge. Eine reine Informationsseite fordert keine Antwort an. [Fachregeln und Prüfszenarien](fuehrung.md).
 
 ## Direktlink in der Terminal-Session
 
@@ -14,7 +22,7 @@ Für die Umsetzung den [Terminal-Linkhandler](../../../src/renderer/src/composab
 
 ## Übersicht und Rahmen
 
-Eine Session behält ihren Typ. In der Agenten-Session wechselt man zwischen Gespräch und Entscheidung, in der Terminal-Session zwischen Terminal und Entscheidung. Bei reinen Informationsseiten heißt der Reiter „Übersicht“. Der Sessionkopf bleibt erhalten. Der Sessionname im Bereich „Entscheidungen“ führt zur Quelle. Die native Frage ohne HTML bleibt im Gespräch und zählt nicht als Interaktionsseite.
+Eine Session behält ihren Typ. Die Agenten-Session zeigt die Entscheidung direkt im Gespräch. Die Großansicht ist optional. In der Terminal-Session wechselt der Link zwischen Terminal und Entscheidung. Bei reinen Informationsseiten heißt der Reiter „Übersicht“. Der Sessionkopf bleibt erhalten. Der Sessionname im Bereich „Entscheidungen“ führt zur Quelle. Die native Frage ohne HTML bleibt im Gespräch und zählt nicht als Interaktionsseite.
 
 Im Bereich „Entscheidungen“ sehen Nutzer, welche Antworten noch ausstehen. Agenten verwenden interaktive Komponenten für Fragen, Vergleiche und Erklärungen. Eine Vorlage kann mehrere Komponenten kombinieren. „Komponenten“ (englisch „Components“) steht deshalb als dezente Schaltfläche ganz unten im Sidepanel, nach allen Listeneinträgen. Die Kopfzeile bleibt frei davon.
 

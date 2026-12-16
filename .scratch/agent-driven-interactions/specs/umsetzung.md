@@ -1,6 +1,6 @@
 # Umsetzung in sieben Phasen
 
-Der Nutzer hat den [Clickdummy](../prototype/auswahlseiten/README.md) am 15. Dezember 2026 abgenommen. Die Tickets sind Entwürfe zur Triage. Die Nummern 01–05 bleiben erhalten. Ticket 06 liegt fachlich vor 04. Die folgenden Abhängigkeiten bestimmen die Reihenfolge.
+Der Nutzer hat die erste Fassung des [Clickdummys](../prototype/auswahlseiten/README.md) am 15. Dezember 2026 abgenommen. Die Erweiterung vom 16. Dezember ergänzt [geführte Entscheidungen, Quiz und Berichte](fuehrung.md). Die Tickets sind Entwürfe zur Triage. Die Nummern 01–05 bleiben erhalten. Ticket 06 liegt fachlich vor 04. Die folgenden Abhängigkeiten bestimmen die Reihenfolge.
 
 ## 1. Fundament
 
@@ -15,9 +15,11 @@ Für 02, 05, 07, 08 und 25 die [zusätzlichen Prüffälle für native Agenten-Se
 - [05 · Rückweg mit echtem Claude nachweisen](../issues/05-durchstich.md) nach 04
 - [06 · Stand und Zustellauftrag lokal sichern](../issues/06-speicher.md) nach 01
 
+- [26 · Fragepfade und lokale Entwürfe berechnen](../issues/26-fragenpfade.md) nach 01, 06
+
 ## 2. Session-Integration
 
-Mehrere offene Fragen überstehen Ansichtswechsel und Neustart.
+Mehrere offene Fragen überstehen Ansichtswechsel und Neustart. Die native Integration verwendet vorhandenen Verlauf, Composer und Freigabewege. [Ergänzende Tickets im Bereich Native Agenten-Sessions](chatverlauf.md#zuordnung-der-umsetzung) erfassen die Erweiterung der gemeinsam genutzten Komponenten.
 
 - [07 · Session und zentrale Übersicht verbinden](../issues/07-eingang.md) nach 05
 - [08 · Warteweisen und Zustellung wiederaufnehmen](../issues/08-zustellung.md) nach 05
@@ -33,12 +35,19 @@ Eine Seite lässt sich per Daten, Komponenten oder eigenem Paket erstellen und p
 - [13 · Standardvorlagen und Suchwerkzeuge liefern](../issues/13-katalog.md) nach 11, 12
 - [14 · Agenten mit Dokumentation und Skill unterstützen](../issues/14-skill.md) nach 13
 
-## 4. Interaktives Grilling
+- [27 · Quizaufgaben und Bewertung modellieren](../issues/27-quiz-regeln.md) nach 26
 
-Zwei abhängige Runden enden mit einer vom Nutzer geprüften Änderung der Spezifikation.
+## 4. Geführtes Grilling, Quiz und Bericht
 
-- [15 · Fragerunden und Empfehlungen umsetzen](../issues/15-grilling.md) nach 14
+Eine geführte Entscheidung endet mit einer geprüften Änderung der Spezifikation. Quiz und Bericht werden separat geprüft. Der Basiskatalog enthält Beispiele für beide Zwecke, bevor die vollständigen Abläufe in Phase 4 umgesetzt werden.
+
+- [15 · Fragerunden und Empfehlungen umsetzen](../issues/15-grilling.md) nach 14, 26
 - [16 · Grilling mit geprüfter Übernahme abschließen](../issues/16-protokoll.md) nach 15
+
+- [28 · Lernmodus und Selbsttest anbieten](../issues/28-quiz-ablauf.md) nach 13, 27
+- [29 · Quizversuche kontrolliert teilen](../issues/29-quiz-freigabe.md) nach 28, 10
+- [30 · Befunde und Belege im Bericht erkunden](../issues/30-bericht.md) nach 13, 26
+- [33 · Leselast und Entscheidungsqualität vergleichen](../issues/33-produktprobe.md) nach 16, 29, 30
 
 ## 5. Zusammenarbeit
 
@@ -56,6 +65,8 @@ Ein freigegebener Stand erreicht Studio, Board und den richtigen Workflow-Zweig.
 - [21 · Agent Inbox für explizite Übergaben nutzen](../issues/21-uebergabe.md) nach 19
 - [22 · Entscheidungen in Workflow und Autopilot einbauen](../issues/22-workflow.md) nach 21
 
+- [31 · Prüfstände vergleichen und Folgeauftrag vorbereiten](../issues/31-bericht-vergleich.md) nach 30, 19
+
 ## 7. Erweiterungen
 
 Wiederverwendung, Export und ein zweiter Provider sind separat abgenommen.
@@ -63,6 +74,8 @@ Wiederverwendung, Export und ein zweiter Provider sind separat abgenommen.
 - [23 · Vorlagen, Favoriten und Werkzeuge verwalten](../issues/23-bibliothek.md) nach 20, 22
 - [24 · Interaktionen sicher exportieren](../issues/24-export.md) nach 23
 - [25 · Zweiten Provider mit demselben Vertrag anbinden](../issues/25-provider.md) nach 20, 22
+
+- [32 · Fragenpool und adaptive Übungen ergänzen](../issues/32-quiz-pool.md) nach 29
 
 ## Gemeinsame Abnahme
 

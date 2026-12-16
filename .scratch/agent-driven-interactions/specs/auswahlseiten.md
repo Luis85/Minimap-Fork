@@ -1,6 +1,6 @@
 # Entscheidungen in Minimap
 
-Verbindlicher Produktumfang gemäß [Q1–Q80](entscheidungen.md). Dieser Plan ersetzt die frühere Skizze einer einzelnen Auswahlfrage.
+Der Produktumfang umfasst [Q1–Q80](entscheidungen.md) und die [Erweiterung für geführte Entscheidungen, Quiz und Berichte](fuehrung.md). Dieser Plan ersetzt die frühere Skizze einer einzelnen Auswahlfrage.
 
 ## Wann die Seite hilft
 
@@ -20,9 +20,9 @@ Der Agent wählt den einfachsten geeigneten Weg. Quick erzeugt aus Daten eine St
 
 ## Referenzablauf Grilling
 
-Der Agent stellt alle aktuell entscheidbaren Fragen einer Runde mit Empfehlungen, Gründen und Beispielen zusammen. „Alle Empfehlungen übernehmen“ setzt nur die Auswahl der sichtbaren Runde. Abweichungen und Einzelkommentare bleiben bis zum Senden bearbeitbar. Bei einem Konflikt mit einer bestehenden Auswahl wird vor Überschreiben gewarnt. Eigene Antworten sind immer möglich.
+Der Agent ermittelt alle derzeit entscheidbaren Fragen. Die App zeigt zunächst eine Frage mit Folgen und einer begründeten Empfehlung ohne Vorauswahl. Eine kompakte Übersicht bleibt jederzeit erreichbar. Die Sammelwahl betrifft nur bereits sichtbare Empfehlungen und warnt vor dem Überschreiben eigener Antworten.
 
-Der Agent erhält die bestätigte Runde mit stabilen Frage-IDs. Abhängige Folgefragen erscheinen erst nach Klärung ihrer Voraussetzungen. Zurück erhält die Eingaben. Ändert sich eine Voraussetzung, markiert die Übersicht betroffene Antworten zur erneuten Prüfung. Eine Zusammenfassung zeigt offene und bestätigte Entscheidungen. Der Nutzer prüft den Diff vor der Übernahme in die Feature-Spezifikation. Ablehnen lässt die Datei unangetastet.
+„Weiter“ navigiert lokal. Bei lokal bekannten Bedingungen erzeugt die Runde einen einzigen bestätigten Versand. Muss der Agent eine Folgefrage erzeugen, nennt die App vor dem Versand den Empfänger und begrenzt die Übergabe auf die gezeigten Antworten. Zurückgestellte Pflichtfragen bleiben offen. Die Zusammenfassung zeigt die aktiven Antworten und Kommentare. Nach dem Versand prüft der Nutzer die vorgeschlagene Änderung an der Feature-Spezifikation separat.
 
 ## Dauerhafte Nutzung
 

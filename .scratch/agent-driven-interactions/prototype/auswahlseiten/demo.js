@@ -2,8 +2,12 @@ const $ = (q) => document.querySelector(q)
 const esc = (x) =>
   String(x).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
 const paths = {
+  search: 'M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0m-2 6 6 6',
+  arrow: 'M12 20V4m-7 7 7-7 7 7',
   layers: 'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',
   comment: 'M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6 4v-4a2 2 0 0 1-1-2V5a2 2 0 0 1 2-2zM8 10h8m-4-4v8',
+  book: 'M12 6Q7 2 2 5v14q5-3 10 1 5-4 10-1V5q-5-3-10 1v14',
+  report: 'M4 3h16v18H4zM8 16v-3m4 3V7m4 9v-6',
   list: 'M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1',
   split: 'M3 4h18v16H3zM12 4v16',
   tree: 'M8 3h8v5H8zM12 8v5M5 17v-4h14v4M2 17h6v4H2zM16 17h6v4h-6z',
@@ -55,15 +59,22 @@ const check = (k, t) =>
   '<label class="row"><input type="checkbox" data-key="' + k + '" ' + (s[k] ? 'checked' : '') + '>' + t + '</label>'
 const initial = () => ({
   page: 'home',
-  branches: {},
+  guide: newGuide(),
+  quiz: newQuiz(),
+  report: newReport(),
   deferred: {},
+  contexts: {},
+  review: 'waiting',
+  queue: [],
+  sampleSort: 'count',
+  blocks: {},
+  folded: {},
   sessionList: innerWidth > 720,
   id: 0,
-  round: 1,
   version: 1,
   versions: [false],
-  answers: [[], [], [], []],
-  chat: [[], [], [], [], []],
+  answers: items.map(() => []),
+  chat: examples.map(() => []),
   pinned: [],
   node: 1,
   delay: 15,
@@ -80,7 +91,20 @@ let s = initial(),
 const modal = $('dialog')
 const done = (i) => s.answers[i].length > 0
 const pending = () => [0, 1, 2].filter((i) => !done(i))
-const status = (i) => (i === 3 ? 'Information' : done(i) ? s.answers[i].at(-1).kind : 'Offen')
+const status = (i) =>
+  i === 4
+    ? s.quiz.stage === 'result'
+      ? 'Ausgewertet'
+      : s.quiz.stage === 'start'
+        ? 'Übung'
+        : 'In Bearbeitung'
+    : i === 5
+      ? 'Bericht'
+      : i === 3
+        ? 'Information'
+        : done(i)
+          ? s.answers[i].at(-1).kind
+          : 'Offen'
 function revise(compact = true) {
   s.versions.push(compact)
   s.version = s.versions.length
@@ -109,7 +133,8 @@ function entries() {
   let out = ''
   for (const [section, test] of [
     ['Angeheftet', (i) => s.pinned.includes(i)],
-    ['Offen', (i) => i !== 3 && !done(i)],
+    ['Offen', (i) => pending().includes(i)],
+    ['Lernen und prüfen', (i) => i === 4 || i === 5],
     ['Informationen', (i) => i === 3],
     ['Abgeschlossen', done]
   ]) {
@@ -119,6 +144,7 @@ function entries() {
           !test(i) ||
           (section !== 'Angeheftet' && s.pinned.includes(i)) ||
           !(t + ' ' + origin + ' ' + type).toLowerCase().includes(s.search.toLowerCase()) ||
+          (s.filter === 'explore' && i !== 4 && i !== 5) ||
           (s.filter === 'open' && !pending().includes(i)) ||
           (s.filter === 'done' && !done(i))
         )
@@ -152,6 +178,7 @@ function sidebar() {
     [
       ['all', 'Alle Status'],
       ['open', 'Offen'],
+      ['explore', 'Quiz und Berichte'],
       ['done', 'Abgeschlossen']
     ]
       .map(([k, v]) => '<option value="' + k + '" ' + (s.filter === k ? 'selected' : '') + '>' + v + '</option>')
@@ -183,18 +210,14 @@ function canApply() {
   return s.id === 0 && !s.applied && s.answers[0].some((e) => Object.keys(e.data).length)
 }
 function footer() {
+  if (s.id === 0 && !done(0)) return guideFooter()
+  if (s.id === 4) return quizFooter()
+  if (s.id === 5) return reportFooter()
   if (s.id === 3)
     return btn('pin', s.pinned.includes(3) ? 'Lösen' : 'Anheften') + btn('permission', 'Datenquelle prüfen', 'push')
   if (done(s.id))
     return btn('correct', 'Antwort korrigieren') + (canApply() ? btn('apply', 'Übernahme prüfen', 'push primary') : '')
-  const label =
-    s.id === 0
-      ? s.round === 1
-        ? 'Senden und weiter'
-        : 'Antworten senden'
-      : s.id === 1
-        ? 'Variante senden'
-        : 'Konfiguration senden'
+  const label = s.id === 1 ? 'Variante senden' : 'Konfiguration senden'
   return (
     '<span class="destination">An <strong>' +
     items[s.id][1] +
@@ -206,15 +229,8 @@ function footer() {
     btn('send', label + ' <kbd>Strg+Enter</kbd>', 'primary')
   )
 }
-function switchBranch(next) {
-  if (s.q0 === next) return
-  if (s.q0 != null) s.branches[s.q0] = { q2: s.q2, note2: s.note2 }
-  const prior = s.branches[next]
-  s.q2 = prior?.q2
-  s.note2 = prior?.note2 || ''
-}
 function missingChoice() {
-  const group = s.id === 1 ? 'variant' : s.round === 2 ? 'q2' : s.q0 == null ? 'q0' : 'q1'
+  const group = 'variant'
   const first = $('[data-key="' + group + '"]')
   const section = first.closest('.question') || $('article')
   const error = document.createElement('p')
@@ -229,7 +245,9 @@ function missingChoice() {
 }
 function render(keep = false) {
   const pos = $('.scroll')?.scrollTop || 0
+  for (const node of document.querySelectorAll('details[data-block]')) s.blocks[node.dataset.block] = node.open
   const focused = document.activeElement?.dataset.act
+  const filterQuery = $('[data-search]')?.value
   const home = s.page === 'home',
     session = s.page === 'session',
     active = home || (session && !s.term)
@@ -280,6 +298,7 @@ function render(keep = false) {
       '</nav>'
   const tools = active
     ? '<div class="tools">' +
+      (session && !s.focus && !examples[s.id].terminal ? btn('conversation', '← Gespräch', 'quiet') : '') +
       (home && !s.focus ? btn('list', icon('list'), 'quiet', 'aria-label="Liste umschalten"') : '') +
       '<div class="grow"><strong>' +
       name +
@@ -309,9 +328,7 @@ function render(keep = false) {
   const tabs = session && !s.focus ? sessionHeader() : ''
   const native = !examples[currentSession()].terminal
   const body = active
-    ? done(s.id)
-      ? receipt()
-      : [grill, compare, wizard, architecture][s.id]()
+    ? interactionBody()
     : session
       ? native
         ? nativeSession()
@@ -327,6 +344,7 @@ function render(keep = false) {
     (session && s.sessionList && !s.focus && !s.showChat ? sessionList() : '') +
     '<main>' +
     tabs +
+    (inConversation() && s.searching ? searchBar() : '') +
     tools +
     '<div class="scroll"><article class="' +
     (session && !active ? (native ? 'conversation' : 'terminalPage') : '') +
@@ -337,12 +355,13 @@ function render(keep = false) {
       ? '<div class="actions">' + footer() + '</div>'
       : session
         ? native
-          ? composer(currentSession())
+          ? nativeDock(currentSession())
           : terminalAction()
         : '') +
     '</main>' +
     (s.showChat && active ? chat() : '') +
     '</div>'
+  if (keep && filterQuery && $('[data-search]')) $('[data-search]').value = filterQuery
   if (keep) {
     $('.scroll').scrollTop = pos
     if (focused) document.querySelector('[data-act="' + focused + '"]')?.focus({ preventScroll: true })
@@ -350,22 +369,45 @@ function render(keep = false) {
   if (keep && started && document.activeElement === document.body && !s.showChat)
     $('main h1')?.focus({ preventScroll: true })
   if (!keep && document.activeElement === document.body && started) {
-    if ($('article')?.getClientRects().length) $('main h1')?.focus({ preventScroll: true })
+    if ($('article')?.getClientRects().length) ($('article h1') || $('main h1'))?.focus({ preventScroll: true })
     else $('aside input, aside button')?.focus()
   }
   if (s.showChat && (!keep || focused === 'chat' || !focused)) $('.sidechat textarea')?.focus()
-  if (session && !active && s.chat[currentSession()].length) $('.scroll').scrollTop = $('.scroll').scrollHeight
+  if (session && !active && native && !keep && started) {
+    const title = $('.inlineFlow h1')
+    if (title && $('article')?.getClientRects().length) {
+      title.focus({ preventScroll: true })
+      if (title.getBoundingClientRect().top > $('.scroll').getBoundingClientRect().top + 185)
+        $('.inlineFlow').scrollIntoView({ block: 'start' })
+    }
+  }
   if (s.showChat && innerWidth <= 860) $('main').inert = true
+  const scroll = $('.scroll')
+  if (inConversation()) {
+    scroll.setAttribute('role', 'region')
+    scroll.setAttribute('aria-label', 'Gesprächsverlauf')
+    scroll.tabIndex = 0
+    const latest = $('[data-act=workLatest]')
+    const update = () => {
+      latest.hidden = scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight < 60
+    }
+    scroll.addEventListener('scroll', update)
+    update()
+  }
 }
 function complete(kind, value) {
   s.answers[s.id].push({ kind, data: value, version: version() })
   if (s.id === 0) s.applied = false
   s.showChat = false
+  s.folded[s.id] = true
+  delete s.contexts[s.id]
   render()
+  if (inConversation()) $('.folded button')?.focus()
   notice('Simuliert · ' + kind)
 }
 function choose(id) {
   s.id = id
+  s.work = null
   s.page = 'home'
   s.list = innerWidth > 720
   s.showChat = false
@@ -378,13 +420,26 @@ function act(action) {
   const [a, n] = action.split(':'),
     i = Number(n),
     id = s.id
-  if (modal.open && ((a === 'custom' && !s.free.trim()) || (a === 'annotate' && !s.feedback.trim()))) {
+  if (
+    modal.open &&
+    ((a === 'guideSave' && !s.customNote.trim()) ||
+      (a === 'custom' && !s.free.trim()) ||
+      (a === 'annotate' && !s.feedback.trim()))
+  ) {
     const field = $('dialog textarea')
     field.setCustomValidity('Bitte eine Nachricht eingeben.')
     field.reportValidity()
     return
   }
   if (modal.open) modal.close()
+  if (a.startsWith('inline')) return inlineAction(a)
+  if (inConversation() && a === 'guideOwn') return inlineAction('inlineOwn')
+  if (inConversation() && a === 'later') return inlineAction('inlineFold')
+  if (inConversation() && a === 'compose') return sendNativeMessage()
+  if (a.startsWith('work')) return workAction(a, n)
+  if (a.startsWith('guide')) return guideAction(a, i)
+  if (a.startsWith('quiz')) return quizAction(a, i)
+  if (a.startsWith('report')) return reportAction(a, i)
   $('#notice').textContent = ''
   switch (a) {
     case 'close':
@@ -398,8 +453,10 @@ function act(action) {
     case 'resetNow':
       s = initial()
       saved = null
-      break
+      return showExample()
     case 'source':
+      s.work = null
+      s.folded[id] = false
       s.page = 'session'
       s.term = true
       s.sessionList = innerWidth > 720
@@ -412,6 +469,7 @@ function act(action) {
     case 'templates':
     case 'settings':
       s.quick = false
+      if (a !== 'session') s.work = null
       s.page = a
       s.term = a === 'session'
       s.sessionList = innerWidth > 720
@@ -431,14 +489,18 @@ function act(action) {
       s.showChat = false
       break
     case 'selectSession':
-      if (i !== 4) s.id = i
-      s.quick = i === 4
+      s.searching = false
+      s.work = i >= codingId ? i : null
+      if (i < quickId) s.id = i
+      s.quick = i === quickId
       s.term = true
       s.sessionList = innerWidth > 720
       s.showChat = false
       break
     case 'conversation':
       s.term = true
+      s.focus = false
+      s.folded[id] = false
       s.showChat = false
       break
     case 'note':
@@ -455,9 +517,6 @@ function act(action) {
       break
     case 'quickEnd':
       s.quickSent = 'Abgelehnt'
-      break
-    case 'laterNative':
-      s.deferred[id] = true
       break
     case 'alternatives':
       return pop('Andere Antwort', btn('own', 'Eigene Antwort schreiben') + btn('decline', 'Frage ablehnen'))
@@ -537,22 +596,6 @@ function act(action) {
     case 'pin':
       s.pinned = s.pinned.includes(id) ? s.pinned.filter((x) => x !== id) : [...s.pinned, id]
       break
-    case 'recommend':
-      if ((s.round === 1 && (s.q0 === 1 || s.q1 === 1)) || (s.round === 2 && s.q2 === 1))
-        return pop(
-          'Auswahl ersetzen?',
-          'Deine abweichende Auswahl wird ersetzt. Kommentare bleiben erhalten.',
-          btn('replace', 'Ersetzen', 'primary')
-        )
-    case 'replace':
-      if (s.round === 1) {
-        switchBranch(0)
-        s.q0 = s.q1 = 0
-      } else s.q2 = 0
-      break
-    case 'back':
-      s.round = 1
-      break
     case 'layout':
       s.vertical = !s.vertical
       break
@@ -591,6 +634,7 @@ function act(action) {
       notice('Als Version ' + s.version + ' übernommen')
       break
     case 'later':
+      s.folded[id] = true
       s.sessionList = innerWidth > 720
       s.focus = false
       s.page = 'session'
@@ -620,21 +664,12 @@ function act(action) {
       return complete(done(id) ? 'Korrigiert' : 'Eigene Antwort', { text: s.free })
     case 'preview':
     case 'send':
-      if (
-        (id === 0 && (s.q0 == null || s.q1 == null || (s.round === 2 && s.q2 == null))) ||
-        (id === 1 && s.variant == null)
-      ) {
+      if (id === 1 && s.variant == null) {
         $('#choiceError')?.remove()
         return missingChoice()
       }
       if (a === 'preview')
         return pop('Antwort an ' + items[id][1], summary(payload()), btn('send', 'Antwort senden', 'primary'))
-      if (id === 0 && s.round === 1) {
-        s.firstRound = payload()
-        s.round = 2
-        notice('Erste Runde simuliert übermittelt')
-        break
-      }
       return complete('Beantwortet', payload())
     case 'apply':
       if (!canApply()) return
@@ -684,21 +719,7 @@ function act(action) {
       saved = null
       break
   }
-  render(
-    [
-      'expand',
-      'chat',
-      'message',
-      'annotate',
-      'layout',
-      'diff',
-      'refine',
-      'node',
-      'pin',
-      'replace',
-      'recommend'
-    ].includes(a)
-  )
+  render(['expand', 'chat', 'message', 'annotate', 'layout', 'diff', 'refine', 'node', 'pin'].includes(a))
   if (a === 'compose') $('.composer textarea')?.focus()
 }
 document.addEventListener('click', (e) => {
@@ -716,9 +737,12 @@ document.addEventListener('click', (e) => {
 document.addEventListener('input', (e) => {
   const el = e.target,
     k = el.dataset.key
+  if (el.dataset.flow === 'quiz') return quizInput(el)
+  if (el.dataset.flow === 'guide') return guideInput(el)
+  if (el.dataset.flow === 'report') return reportInput(el)
   if (!k) return
   if (el.tagName === 'TEXTAREA') el.setCustomValidity('')
-  if (k === 'q0') switchBranch(Number(el.value))
+
   s[k] = el.type === 'checkbox' ? el.checked : ['radio', 'range'].includes(el.type) ? Number(el.value) : el.value
   if (el.closest('.composer')) $('[data-act=compose]').disabled = !el.value.trim()
   if (k === 'search') $('#entries').innerHTML = entries()
@@ -731,6 +755,16 @@ document.addEventListener('input', (e) => {
 })
 document.addEventListener('keydown', (e) => {
   if (e.repeat || e.isComposing || modal.open) return
+  if (inConversation() && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
+    e.preventDefault()
+    act('workSearch')
+    return
+  }
+  if (e.target.matches('[data-search]')) {
+    if (e.key === 'Escape') act('workSearch')
+    if (e.key === 'Enter') act('workFind')
+    return
+  }
   if (e.key === 'Escape' && s.showChat) {
     act('chat')
     return
@@ -739,9 +773,14 @@ document.addEventListener('keydown', (e) => {
     act('noteDone:' + s.editor)
     return
   }
-  if (e.target.closest('.composer') && e.key === 'Enter' && !e.shiftKey) {
+  if (e.target.closest('.composer') && e.key === 'Escape' && s.contexts[currentSession()]) {
     e.preventDefault()
-    act('compose')
+    act('inlineClear')
+    return
+  }
+  if (e.target.matches('.composer textarea') && e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault()
+    if (!$('.composer [data-act=compose]').disabled) act('compose')
     return
   }
   if (e.target.matches('input:not([type=radio]),select,textarea')) return
@@ -752,25 +791,57 @@ document.addEventListener('keydown', (e) => {
   }
   if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
     e.preventDefault()
-    $('.actions [data-act=send]')?.click()
+    $('.actions [data-act=send],.actions [data-act=guideSend]')?.click()
   }
 })
 let started = false
-if (location.hash === '#session' || location.hash === '#frage') {
-  s.page = 'session'
-  s.term = true
-  s.quick = location.hash === '#frage'
+const sessionTypes = examples.map((x) => Boolean(x.terminal))
+function showExample() {
+  if (modal.open) modal.close()
+  if (saved) {
+    s = saved
+    saved = null
+  }
+  examples.forEach((v, i) => (v.terminal = sessionTypes[i]))
+  choose(0)
+  s.sessionList = innerWidth > 720
+  s.searching = false
+  if (location.hash === '#session' || location.hash === '#frage') {
+    s.page = 'session'
+    s.term = true
+    s.quick = location.hash === '#frage'
+  }
+  const routes = {
+    '#terminal': 1,
+    '#terminal-grilling': 0,
+    '#terminal-quiz': 4,
+    '#terminal-report': 5,
+    '#chat-quiz': 4,
+    '#chat-report': 5,
+    '#chat-grilling': 0
+  }
+  if (Object.hasOwn(routes, location.hash)) {
+    s.page = 'session'
+    s.id = routes[location.hash]
+    s.term = true
+    if (location.hash.startsWith('#terminal')) examples[s.id].terminal = true
+  }
+  if (location.hash === '#code' || location.hash === '#arbeit') {
+    s.page = 'session'
+    s.term = true
+    s.work = location.hash === '#code' ? codingId : insightsId
+  }
+  if (location.hash === '#quiz') choose(4)
+  if (location.hash === '#report') choose(5)
+  if (location.hash === '#vergleich') choose(1)
+  if (interactionTargets.has(location.hash)) {
+    s.page = 'session'
+    s.id = interactionTargets.get(location.hash)
+    examples[s.id].terminal = true
+    s.term = false
+  }
+  render()
 }
-if (location.hash === '#terminal') {
-  s.page = 'session'
-  s.id = 1
-  s.term = true
-}
-if (location.hash === '#vergleich') choose(1)
-if (interactionTargets.has(location.hash)) {
-  s.page = 'session'
-  s.id = interactionTargets.get(location.hash)
-  s.term = false
-}
-render()
+window.addEventListener('hashchange', showExample)
+showExample()
 started = true

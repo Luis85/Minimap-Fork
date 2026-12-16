@@ -3,7 +3,7 @@ const examples = [
   {
     title: 'Produktplanung',
     prompt: 'Plane den Rollout mit mir. Kläre zuerst Zielgruppe und Rückmeldungen.',
-    reply: 'Ich habe zwei Fragen vorbereitet. Aus deiner Auswahl ergibt sich dann die passende Folgefrage.'
+    reply: 'Klären wir zuerst, wer die neue Version bekommt. Deine Auswahl bestimmt die nächsten Schritte.'
   },
   {
     title: 'Frontend',
@@ -23,14 +23,41 @@ const examples = [
     reply: 'Die interaktive Architekturübersicht ist bereit. Keine Antwort erforderlich.'
   },
   {
+    title: 'Onboarding',
+    prompt: 'Teste mein Wissen zu den Agenten-Sessions.',
+    reply: 'Das Quiz läuft lokal. Du entscheidest, ob du das Ergebnis teilst.'
+  },
+  {
+    title: 'Code-Review',
+    prompt: 'Ist die native Claude-Session bereit für MCP-Seiten?',
+    reply: 'Der geprüfte Startweg lässt den Server noch nicht zu. Die Belege und offenen Prüfungen stehen im Bericht.'
+  },
+  {
     title: 'Zusammenfassung',
     prompt: 'Fasse das Release für mich zusammen.',
     reply: 'Damit ich die passenden Details auswähle, brauche ich noch eine Angabe.'
   }
 ]
-const currentSession = () => (s.quick ? 4 : s.id)
-const needsReply = (i) => (i === 4 ? !s.quickSent : pending().includes(i))
-const sessionWord = (i) => (needsReply(i) ? '<span class="wait">braucht dich</span>' : '<span class="free">frei</span>')
+const quickId = examples.length - 1
+const codingId = examples.length
+examples.push({
+  title: 'CSV-Import reparieren',
+  prompt: 'Der Import verschluckt leere Werte. Finde die Ursache und zeige mir den Fix vor dem Testlauf.'
+})
+const insightsId = examples.length
+examples.push({
+  title: 'Pilot auswerten',
+  prompt: 'Was hat das Pilotteam am häufigsten gemeldet? Bereite eine Übergabe für das Team vor.'
+})
+const currentSession = () => s.work ?? (s.quick ? quickId : s.id)
+const needsReply = (i) =>
+  i === codingId ? s.review === 'waiting' : i === quickId ? !s.quickSent : pending().includes(i)
+const sessionWord = (i) =>
+  i === codingId && s.review === 'running'
+    ? '<span class="running">läuft</span>'
+    : needsReply(i)
+      ? '<span class="wait">braucht dich</span>'
+      : '<span class="free">frei</span>'
 function sessionList() {
   const group = (terminal) =>
     examples
@@ -70,13 +97,24 @@ function sessionHeader() {
     ' · ' +
     (terminal ? 'Claude Code · Terminal' : 'Claude · Agenten-Session') +
     '</small></div>' +
-    (s.quick
-      ? ''
+    (!terminal
+      ? btn(
+          'workSearch',
+          icon('search'),
+          'quiet',
+          'aria-label="Im Gespräch suchen" title="Im Gespräch suchen · Strg+F"'
+        )
       : '<div class="segments">' +
         btn('conversation', terminal ? 'Terminal' : 'Gespräch', s.term ? 'active' : 'quiet') +
         btn(
           'open',
-          i === 3 ? 'Übersicht' : 'Entscheidung' + (needsReply(i) ? ' (1)' : ''),
+          i === 4
+            ? 'Quiz'
+            : i === 5
+              ? 'Bericht'
+              : i === 3
+                ? 'Übersicht'
+                : 'Entscheidung' + (needsReply(i) ? ' (1)' : ''),
           !s.term ? 'active' : 'quiet'
         ) +
         '</div>') +
@@ -104,68 +142,29 @@ function questionCard() {
   )
 }
 function resultLine(i) {
-  if (i === 4 || !done(i)) return ''
+  if (i === quickId || !done(i)) return ''
   const event = s.answers[i].at(-1)
   if (event.kind === 'Abgelehnt') return 'Die Frage wurde abgelehnt.'
   return event.kind + ' · ' + Object.values(event.data).map(esc).join(' · ')
 }
 function openLabel(i) {
+  if (i === 4) return s.quiz.stage === 'result' ? 'Auswertung ansehen' : 'Quiz öffnen'
+  if (i === 5) return 'Bericht öffnen'
   if (i === 3) return 'Übersicht öffnen'
   return done(i) ? 'Antwort ansehen' : 'Entscheidung öffnen'
 }
-function interactionCard(i) {
-  const waiting = needsReply(i)
-  if (waiting && s.deferred[i])
-    return '<div class="row">Zurückgestellt · ' + items[i][0] + btn('open', openLabel(i), 'push') + '</div>'
-  return (
-    '<section class="stack ' +
-    (waiting ? 'decision' : 'box') +
-    '"><small>Entscheidung · ' +
-    status(i) +
-    '</small><h2>' +
-    items[i][0] +
-    '</h2>' +
-    (done(i) ? '<p>' + resultLine(i) + '</p>' : '') +
-    '<div class="row">' +
-    (waiting ? btn('laterNative', 'Später', 'quiet') : '') +
-    btn('open', openLabel(i), waiting ? 'primary push' : 'push') +
-    '</div></section>'
-  )
+function interactionBody() {
+  return done(s.id) ? receipt() : [grill, compare, wizard, architecture, quizPage, reportPage][s.id]()
 }
 function transcript(i) {
   return s.chat[i]
     .map((entry) => '<div class="prompt">' + esc(entry.text) + '</div><p>' + entry.reply + '</p>')
     .join('')
 }
-function nativeSession() {
-  const i = currentSession()
-  const { prompt, reply } = examples[i]
-  return (
-    '<div class="talk stack"><div class="prompt">' +
-    prompt +
-    '</div><div><strong>Claude</strong><p>' +
-    reply +
-    '</p></div>' +
-    (i === 0 && s.firstRound && !done(i)
-      ? '<div class="prompt">' +
-        Object.values(s.firstRound).map(esc).join(' · ') +
-        '</div><p>Danke. Eine Folgefrage ist noch offen.</p>'
-      : '') +
-    (s.quick ? questionCard() : interactionCard(i)) +
-    transcript(i) +
-    '</div>'
-  )
-}
-function composer(i) {
-  return (
-    '<div class="composer">' +
-    area('msg' + i, 'Nachricht an Claude') +
-    '<div class="row"><small>Claude · Minimap</small>' +
-    btn('compose', 'Senden', 'push', s['msg' + i]?.trim() ? '' : 'disabled') +
-    '</div></div>'
-  )
-}
 const interactionTargets = new Map([
+  ['#interaktion-grilling', 0],
+  ['#interaktion-quiz', 4],
+  ['#interaktion-report', 5],
   ['#interaktion-navigation', 1],
   ['#interaktion-architektur', 3]
 ])
@@ -177,7 +176,11 @@ function terminal(i = s.id) {
     ? 'Antwort erhalten · ' + resultLine(i)
     : waiting
       ? 'Warte auf Antwort in Minimap …'
-      : 'Übersicht bereit'
+      : i === 4
+        ? 'Quiz bereit · Antworten bleiben lokal'
+        : i === 5
+          ? 'Bericht bereit · Kein Live-Test'
+          : 'Übersicht bereit'
   return (
     '<div class="console"><div class="consoleIntro"><strong>Claude Code</strong> · Minimap / ' +
     examples[i].title +

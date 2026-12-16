@@ -36,3 +36,10 @@ Entwurf → Prüfung → offen oder informativ → beantwortet, abgelehnt, abgel
 ## Wiederverwendung prüfen
 
 [BrowserHost](../../../src/main/adapters/electron/browser-host.ts) besitzt Gastverwaltung, Fensterbezug und Policy. In einem Versuch Lebenszyklus und Screenshots teilen, Quell- und Rechtepolitik getrennt testen. Studio kennt andere Quellen und Prüfwerkzeuge. Kein pauschales Freischalten seiner Debugger-Funktionen. Workflow, Agent Inbox und Studio referenzieren freigegebene IDs und Versionen über schmale Ports. Keine direkten Schreibzugriffe auf ihre Speicher.
+
+
+## Gemeinsamer Zustand der drei Abläufe
+
+Die reine Fachlogik berechnet aktive Fragen, offene Voraussetzungen, erreichbare Punktzahl und zulässige Aktionen unabhängig von der Darstellung. Der Host validiert jede Übermittlung einschließlich der Auflösung aller IDs. Die Quizbewertung kommt aus versionierten Regeln. Der Gast darf weder eine freie Lösung als geprüft melden noch die ausgewählte Freigabestufe erweitern.
+
+Checkpoints enthalten pro Zweig die lokalen Antworten und den Bestätigungsstand. Quizversuche erhalten eine eigene ID mit gebundener Fragenversion, Aufgabenfolge, Hinweisen, Bewertung und optionaler Neubewertung. Berichte halten Revision, Vergleichsbasis, Belegverweise, Auswahl, Annotationen und Ticketentwurf getrennt. Nur bestätigte externe Ereignisse gelangen in die Outbox. Bei Wiederherstellung keine implizite Übertragung oder Wiederholung einer Dokumentänderung.

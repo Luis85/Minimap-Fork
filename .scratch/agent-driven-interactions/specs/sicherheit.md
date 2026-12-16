@@ -25,3 +25,8 @@ Auch lokale Teamvorlagen und importierte Artefakte sind fremder Code. Der Hauptp
 ## Freigabetests
 
 Negativtests für fremde Sessions, gefälschte Antworten, widerrufene Rechte, verschachtelte Navigation, ungeprüfte Ressourcen und manipulierte Importe. Separate Tests für simulierte Antworten und App-Neustart nach Speicherung vor Empfang. Keine Produktivsession als Testziel.
+
+
+## Quiz und Berichte
+
+Ein lokaler Versuch bleibt auch bei eingeschaltetem Live-Modus privat. Vor dem Teilen zeigt der App-Rahmen die konkret übermittelten Felder und den Empfänger. Ein aggregiertes Ergebnis enthält keine Einzelantworten. Eine Quelle in einem Bericht ist ein Verweis, keine Leseberechtigung. Der Host löst Projektpfade für die angegebene Revision auf und behandelt Weblinks wie andere externe Ziele. Veraltete oder nicht zugängliche Belege bleiben gekennzeichnet. Bei einer Übernahme in die Projektdateien prüft die App Quelle, Ziel und Diff erneut.

@@ -3,7 +3,9 @@ const items = [
   ['Release planen', 'Produktplanung', 'Fragerunde', 'list'],
   ['Navigation vergleichen', 'Frontend', 'Variantenvergleich', 'split'],
   ['Benachrichtigungen', 'Desktop', 'Konfigurator', 'settings'],
-  ['Architektur erkunden', 'Technik', 'Interaktives Diagramm', 'tree']
+  ['Architektur erkunden', 'Technik', 'Interaktives Diagramm', 'tree'],
+  ['Agentenwissen', 'Onboarding', 'Quiz', 'book'],
+  ['MCP im Code prüfen', 'Code-Review', 'Interaktiver Bericht', 'report']
 ]
 const nodes = [
   [
@@ -17,18 +19,6 @@ const nodes = [
   [
     'Interaktionsseite',
     'Die Seite zeigt Optionen und speichert lokale Eingaben. Nur der App-Rahmen bestätigt die Übermittlung.'
-  ]
-]
-const questions = [
-  [
-    'Wer erhält die erste Version?',
-    ['Pilotteam', 'Alle Nutzer'],
-    ['Mit fünf Personen testen und Feedback sammeln.', 'Direkt für das ganze Team veröffentlichen.']
-  ],
-  [
-    'Wie melden wir Probleme?',
-    ['Über die Agent Inbox', 'Im wöchentlichen Review'],
-    ['Rückmeldungen direkt der Session zuordnen.', 'Gesammelte Hinweise gemeinsam besprechen.']
   ]
 ]
 function header(heading, description, tag = '') {
@@ -58,55 +48,6 @@ function options(key, labels, details = [], recommend = false) {
       )
       .join('') +
     '</div>'
-  )
-}
-function grill() {
-  const q =
-    s.round === 1
-      ? questions
-      : [
-          [
-            s.q0 === 0 ? 'Wie lange soll der Pilot laufen?' : 'Wann soll die Veröffentlichung starten?',
-            s.q0 === 0 ? ['Eine Woche', 'Zwei Wochen'] : ['Montag', 'Freitag'],
-            ['Früh auswerten und bei Bedarf anpassen.', 'Mehr Zeit für die Vorbereitung.']
-          ]
-        ]
-  const tag = '<div class="eyebrow">Grilling · Runde ' + s.round + ' von 2</div>'
-  return (
-    header(
-      s.round === 1 ? 'Wie starten wir den Rollout?' : 'Wann geht es weiter?',
-      s.round === 1
-        ? 'Deine Antworten bestimmen, welche Frage der Agent als Nächstes stellt.'
-        : 'Aus deiner Wahl „' + questions[0][1][s.q0] + '“ ergibt sich noch eine Frage.',
-      tag
-    ) +
-    '<div class="row"><strong class="grow">' +
-    q.filter((_, i) => s['q' + (s.round === 1 ? i : 2)] != null).length +
-    ' von ' +
-    q.length +
-    ' beantwortet</strong>' +
-    btn('recommend', 'Alle Empfehlungen übernehmen') +
-    '</div>' +
-    q
-      .map(([title, labels, desc], i) => {
-        const n = s.round === 1 ? i : 2
-        return (
-          '<section class="question" role="group" aria-labelledby="qTitle' +
-          n +
-          '"><h2 id="qTitle' +
-          n +
-          '">' +
-          (n + 1) +
-          '. ' +
-          title +
-          '</h2>' +
-          options('q' + n, labels, desc, true) +
-          noteControl(n) +
-          '</section>'
-        )
-      })
-      .join('') +
-    (s.round === 2 ? '<div>' + btn('back', 'Zurück zur ersten Runde') + '</div>' : '')
   )
 }
 function mock(i) {
@@ -209,15 +150,6 @@ function architecture() {
   )
 }
 function payload() {
-  if (s.id === 0) {
-    const data = { zielgruppe: questions[0][1][s.q0], feedback: questions[1][1][s.q1] }
-    if (s.round === 2)
-      data[s.q0 === 0 ? 'pilotdauer' : 'starttag'] = (
-        s.q0 === 0 ? ['Eine Woche', 'Zwei Wochen'] : ['Montag', 'Freitag']
-      )[s.q2]
-    for (let i = 0; i <= (s.round === 1 ? 1 : 2); i++) if (s['note' + i]) data['kommentar' + (i + 1)] = s['note' + i]
-    return data
-  }
   if (s.id === 1) return { navigation: ['Seitenleiste', 'Kopfleiste'][s.variant] }
   return { anlass: s.mode ? 'Auch Abschlüsse' : 'Nur Entscheidungen', minuten: s.delay }
 }
@@ -286,6 +218,7 @@ function summary(value) {
   const words = {
     zielgruppe: 'Zielgruppe',
     feedback: 'Rückmeldungen',
+    offen: 'Offen',
     pilotdauer: 'Pilotdauer',
     starttag: 'Starttag',
     navigation: 'Navigation',

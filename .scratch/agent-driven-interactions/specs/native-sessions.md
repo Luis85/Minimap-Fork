@@ -1,20 +1,20 @@
 # Interaktionen in nativen Agenten-Sessions
 
-Codeprüfung vom 15. Dezember 2026 für [Native Agenten-Sessions](../../native-agent-sessions/spec.md). [Einfache Frage ausprobieren](../prototype/auswahlseiten/index.html#frage) · [Interaktive Seite aus dem Gespräch öffnen](../prototype/auswahlseiten/index.html#session)
+Codeprüfung vom 16. Dezember 2026 auf main 144876501 für [Native Agenten-Sessions](../../native-agent-sessions/spec.md). [Einfache Frage ausprobieren](../prototype/auswahlseiten/index.html#frage) · [Geführtes Grilling direkt im Chat](../prototype/auswahlseiten/index.html#session)
 
 ## Empfehlung
 
-Im Gespräch bleibt für jede offene Aufgabe ein klarer Einstieg. Eine einfache Providerfrage wird direkt beantwortet. Eine interaktive Seite öffnet sich aus dem Gespräch im selben Arbeitsbereich und bleibt auch in der Übersicht auffindbar. Eine Datei- oder Befehlsfreigabe bleibt ausschließlich bei der nativen Freigabekarte. Die drei Fälle haben unterschiedliche Rückwege.
+Im Gespräch bleibt für jede offene Aufgabe ein klarer Einstieg. Eine einfache Providerfrage wird direkt beantwortet. Eine interaktive Seite ist direkt im Verlauf vollständig bedienbar. [Chatverlauf und Composer](chatverlauf.md) teilen sich den Entwurf mit der optionalen Großansicht und der Übersicht. Eine Datei- oder Befehlsfreigabe bleibt ausschließlich bei der nativen Freigabekarte. Die drei Fälle haben unterschiedliche Rückwege.
 
 | Auslöser | Oberfläche | Antwortweg |
 | --- | --- | --- |
 | Native Frage mit Auswahl | Bestehende Frage im Gespräch, optional größere Auswahlzeilen | NativeAnswer mit decision reply und exakt einem erlaubten Wert |
 | Native Frage ohne vorgegebene Auswahl | Bestehendes Textfeld | reply mit validiertem Text |
-| Agent bietet eine HTML-Seite an | Verweis mit Titel, Status und „Entscheidung öffnen“ im Gespräch | Bestätigtes Ereignis über den Interaktionscontroller an den gebundenen MCP-Aufruf |
+| Agent bietet eine HTML-Seite an | Bedienbarer Block mit Titel, Status, Einklappen und optionaler Großansicht | Bestätigtes Ereignis über den Interaktionscontroller an den gebundenen MCP-Aufruf |
 | Nutzer möchte eine Darstellung | „Interaktiv darstellen“ über den vorhandenen Nachrichtenweg | Agent erstellt bei ausgewiesener Fähigkeit eine Seite, andernfalls bleibt die Rückfrage im Gespräch |
 | Datei oder Befehl | Bestehende App-Freigabe mit Details | Ausschließlich native Prüfung für approve oder deny |
 
-Weder ein Agententext noch ein HTML-Button darf eine Freigabe auslösen. Eine Antwort aus der Übersicht aktualisiert den Verweis im Gespräch anhand derselben Interaktions-ID. Der Verweis ist keine zweite offene Frage und erhöht den Zähler nicht zusätzlich.
+Weder ein Agententext noch ein HTML-Button darf eine Freigabe auslösen. Eine Antwort aus der Übersicht aktualisiert den Block im Gespräch anhand derselben Interaktions-ID. Der Verweis ist keine zweite offene Frage und erhöht den Zähler nicht zusätzlich.
 
 ## Was heute bereits funktioniert
 
@@ -41,3 +41,8 @@ Weder ein Agententext noch ein HTML-Button darf eine Freigabe auslösen. Eine An
 | [25](../issues/25-provider.md) | Ohne bestätigte Fähigkeit darf ein Adapter keine funktionslose HTML-Aktion zeigen. |
 
 Der Clickdummy simuliert beide Wege im Browser. Die Prüfung umfasst den lokalen Quellstand. Es wurde kein echter Agentenlauf gestartet und keine Provider-Kompatibilität experimentell bestätigt.
+
+
+## Quiz und Berichte in der Session
+
+Die native Session zeigt die aktuelle Fassung direkt im Gespräch. Im Terminal öffnet ein anklickbarer Verweis die passende Fassung. Der Begleittext beschränkt sich auf das Ergebnis und gegebenenfalls den Handlungsbedarf. Quizantworten bleiben lokal. Erst nach Freigabe erscheint der ausgewählte Ergebnisumfang im Verlauf. Das Lesen eines Berichts und das Anlegen eines lokalen Entwurfs erteilen keine Schreibfreigabe. Die [Fachregeln](fuehrung.md) gelten auch beim Einstieg aus dem Terminal.

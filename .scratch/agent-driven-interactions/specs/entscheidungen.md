@@ -108,3 +108,9 @@ Alle achtzig Empfehlungen wurden in neun Runden vom Nutzer bestätigt. Die Formu
 - **Q78** Vor der Umsetzung einen zusammenhängenden Clickdummy bauen und gemeinsam prüfen.
 - **Q79** Board Agent Driven Interactions, UI Entscheidungen / Decisions, Katalog Komponenten / Components, Server und Skill minimap-interactions, SDK minimap.
 - **Q80** Verbindliche Spezifikation, Protokoll, Recherche, Technik, UX, Plan, Tickets und Prototyp anlegen.
+
+## Ergänzung vom 16. Dezember 2026
+
+Der Nutzer hat die Übernahme der [Recherche zur Leselast](../research/auswahlseiten/leselast.md) in Spezifikation, Tickets und Clickdummy beauftragt. Die [Erweiterung](fuehrung.md) ergänzt Q42 um Quiz als elften Anwendungsfall, konkretisiert Q50 als geführtes Grilling mit Übersicht und vertieft die Berichte aus Q10 und Q42. Die ursprünglichen achtzig Antworten bleiben als Protokoll erhalten.
+
+Die Präzisierung zu Q7, Q12 und Q56 legt den Chat als primären Arbeitsort der nativen Session fest. Nutzerbeiträge bleiben rechts in Sprechblasen. Der Composer kann den aktuellen Inhalt referenzieren. Für Terminal-Sessions bleibt der anklickbare Verweis der direkte Weg. [Chatverlauf](chatverlauf.md).
