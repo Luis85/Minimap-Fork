@@ -16,4 +16,4 @@ Plan zu [ADR 0026](../../../docs/adr/0026-ein-terminal-modell.md), entschieden i
 | 78 | [Flusskontrolle für alle, direkte Terminals halten](../issues/78-flusskontrolle-und-halten-fuer-alle.md) | 73, 77 |
 | 79 | [`TerminalView` und ein Store](../issues/79-terminalview-und-ein-store.md) | 77, 78 |
 
-**Reihenfolge (Q44):** 73 sofort; 74, dann 76, 77, 78, 79. 75 läuft daneben auf einer Windows-Maschine. Danach technik/205 (ADR 0024).
+**Reihenfolge (Q44):** 73 sofort; 74, dann 76, 77, 78, 79. 75 läuft daneben auf einer Windows-Maschine. Danach technik/237 (ADR 0024).

@@ -1,4 +1,4 @@
-# 212: Katalog der Umgebungsvariablen
+# 244: Katalog der Umgebungsvariablen
 
 **What to build:** Ein Katalog aller `MINIMAP_*`-Variablen als Valibot-Schema, einmal am Start am Rand gelesen und als Teil weitergereicht; ein Lint verbietet `process.env` außerhalb davon und der Adapter, die es für Kindprozesse brauchen.
 

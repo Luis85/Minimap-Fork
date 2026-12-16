@@ -1,10 +1,10 @@
-# 207: Router über Rahmen, mit Konformitätssuite der Serverseite
+# 239: Router über Rahmen, mit Konformitätssuite der Serverseite
 
 **What to build:** Legt die Rahmen `hello`/`welcome`/`req`/`res`/`err`/`msg`/`evt` als Schemas in `src/shared/contract/frames.ts` fest und gibt dem Router eine zweite Naht `ConnectionIpc`, über die ein Adapter Verbindungen mit einem geordneten Strom anmeldet.
 
 **Type:** task
 
-**Blocked by:** 206
+**Blocked by:** 238
 
 **Status:** needs-triage — entschieden in ADR 0024; wird ready-for-agent, sobald PR #49 in main ist (Reihenfolge Q22)
 

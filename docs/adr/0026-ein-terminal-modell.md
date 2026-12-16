@@ -36,6 +36,6 @@ Entschieden im Grilling vom 15./16. Dezember 2026 (Q37–Q42), zusammen mit [ADR
 
 **Folgen.**
 
-- Der Umbau berührt die Routen der Terminals; technik/205 (Verbindung) kommt erst danach, damit jede Route einmal umgebaut wird.
+- Der Umbau berührt die Routen der Terminals; technik/237 (Verbindung) kommt erst danach, damit jede Route einmal umgebaut wird.
 - Das Job-Objekt-Addon wird geändert und unter Windows neu gebaut, mit neuen Prüfsummen nach dem Nachtrag von ADR 0018.
 - `src/main/terminal/CLAUDE.md` und ein Rezept „Neue Art von Terminal“ unter `docs/howto/` beschreiben den einen Weg.

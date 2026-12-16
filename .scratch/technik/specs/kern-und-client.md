@@ -4,25 +4,25 @@ Plan zu [ADR 0024](../../../docs/adr/0024-ein-vertrag-ueber-jede-verbindung-kein
 
 **Ziel.** Der Vertrag geht über jede Verbindung, nicht nur über ein Fenster: zuerst für den Erweiterungs-Host aus PR #49 (Bereich `erweiterungen`, Ticket 12), später vielleicht für einen lokalen Client wie die CLI. Der Kern bleibt im Hauptprozess von Electron; kein eigener Kern-Prozess, kein Daemon.
 
-**Wie weit:** Schritt 1 (Verbindung statt Fenster) und Schritt 2 nur mit MessagePort sind geplant. Der Socket für lokale Clients wartet auf das Grilling 209. Schritt 3 (Kern als eigener Prozess) und Schritt 4 (Daemon) sind verworfen, mit Wiedervorlage (ADR 0024, „Verworfen“).
+**Wie weit:** Schritt 1 (Verbindung statt Fenster) und Schritt 2 nur mit MessagePort sind geplant. Der Socket für lokale Clients wartet auf das Grilling 241. Schritt 3 (Kern als eigener Prozess) und Schritt 4 (Daemon) sind verworfen, mit Wiedervorlage (ADR 0024, „Verworfen“).
 
 ## Tickets
 
 | Nr. | Ticket | Blockiert von | Für PR #49 nötig |
 |---|---|---|---|
-| 205 | [Verbindung statt Seite](../issues/205-verbindung-statt-seite.md) | terminal/77 | ja |
-| 206 | [Arten von Clients im Vertrag, geprüft im Router](../issues/206-clients-im-vertrag.md) | 205 | ja |
-| 207 | [Router über Rahmen, mit Konformitätssuite der Serverseite](../issues/207-router-ueber-rahmen.md) | 206 | ja |
-| 208 | [MessagePort-Transport für den Erweiterungs-Host](../issues/208-messageport-transport.md) | 207 | ja (vor erweiterungen/12) |
-| 209 | [Grilling: Live-Zugriff von außen auf die laufende App](../issues/209-grilling-live-zugriff.md) | – | nein |
-| 210 | [Spike: `dev:web` gegen das echte Backend](../issues/210-spike-dev-web-echtes-backend.md) | 207 | nein |
-| 211 | [Lokaler Socket mit Token](../issues/211-lokaler-socket-mit-token.md) | 207, 209 | nein |
+| 237 | [Verbindung statt Seite](../issues/237-verbindung-statt-seite.md) | terminal/77 | ja |
+| 238 | [Arten von Clients im Vertrag, geprüft im Router](../issues/238-clients-im-vertrag.md) | 237 | ja |
+| 239 | [Router über Rahmen, mit Konformitätssuite der Serverseite](../issues/239-router-ueber-rahmen.md) | 238 | ja |
+| 240 | [MessagePort-Transport für den Erweiterungs-Host](../issues/240-messageport-transport.md) | 239 | ja (vor erweiterungen/12) |
+| 241 | [Grilling: Live-Zugriff von außen auf die laufende App](../issues/241-grilling-live-zugriff.md) | – | nein |
+| 242 | [Spike: `dev:web` gegen das echte Backend](../issues/242-spike-dev-web-echtes-backend.md) | 239 | nein |
+| 243 | [Lokaler Socket mit Token](../issues/243-lokaler-socket-mit-token.md) | 239, 241 | nein |
 
-**Reihenfolge (Q22, ergänzt durch Q44):** erweiterungen/02 (Spike aus PR #49) und das Terminal-Modell bis terminal/77 ([ADR 0026](../../../docs/adr/0026-ein-terminal-modell.md)) → 205 → 206 → erweiterungen/03–05 → 207 → 208 → erweiterungen/12. Der Tray (app-rahmen/78–81) läuft daneben. 209 hat keine Eile; 210 ruht, 211 wartet auf 209 (Q16).
+**Reihenfolge (Q22, ergänzt durch Q44):** erweiterungen/02 (Spike aus PR #49) und das Terminal-Modell bis terminal/77 ([ADR 0026](../../../docs/adr/0026-ein-terminal-modell.md)) → 237 → 238 → erweiterungen/03–05 → 239 → 240 → erweiterungen/12. Der Tray (app-rahmen/78–81) läuft daneben. 241 hat keine Eile; 242 ruht, 243 wartet auf 241 (Q16).
 
-**Für PR #49 (Bereich `erweiterungen`, noch nicht in `main`):** Q20 dort sagt „per MessagePort zum Erweiterungs-Host“; entschieden ist der Weg über den Hauptprozess (ADR 0024, Q14). Jeder Aufruf der API v1 nennt seinen Ordner statt „aktiver Ordner“ (Q15). erweiterungen/12 bekommt `**Blocked by:** technik/208`, erweiterungen/03 `technik/206`, sobald der PR gemergt ist.
+**Für PR #49 (Bereich `erweiterungen`, noch nicht in `main`):** Q20 dort sagt „per MessagePort zum Erweiterungs-Host“; entschieden ist der Weg über den Hauptprozess (ADR 0024, Q14). Jeder Aufruf der API v1 nennt seinen Ordner statt „aktiver Ordner“ (Q15). erweiterungen/12 bekommt `**Blocked by:** technik/240`, erweiterungen/03 `technik/238`, sobald der PR gemergt ist.
 
-205 bis 208 lassen sich einzeln mergen und ändern kein Verhalten der App, bis erweiterungen/12 den Host startet.
+237 bis 240 lassen sich einzeln mergen und ändern kein Verhalten der App, bis erweiterungen/12 den Host startet.
 
 ## Bewusst nicht jetzt
 

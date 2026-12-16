@@ -1,4 +1,4 @@
-# 214: Budget für Start und Beenden
+# 246: Budget für Start und Beenden
 
 **What to build:** Misst im E2E auf der Fake-Stufe die Zeit bis zum ersten Bild und die Zeit fürs Beenden und hält beides als Leistungsvertrag mit Budget = Median + 50 %, das nur sinken darf.
 

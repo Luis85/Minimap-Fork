@@ -1,4 +1,4 @@
-# 215: Ersatzteile bestehen die Suite ihres Adapters
+# 247: Ersatzteile bestehen die Suite ihres Adapters
 
 **What to build:** Ein Lint-Test erzwingt, dass jedes Ersatzteil unter `tests/fakes/` die Konformitätssuite seines Adapters besteht; fehlende Suiten stehen mit Namen in einer Liste, die nur schrumpfen darf, je fehlender Suite ein Ticket.
 
