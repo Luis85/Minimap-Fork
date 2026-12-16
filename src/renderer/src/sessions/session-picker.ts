@@ -1,6 +1,7 @@
 import type { Messages } from '../../../shared/i18n'
 import type { Session } from '../../../shared/session'
 import type { Edge } from '../frame/layout'
+import { shellStateWord } from '../terminal/shell-facts'
 import { canOpen } from './session-facts'
 
 /** Jede Session ist höchstens einmal offen: die Sessions aller Felder, ohne Leeres. */
@@ -139,4 +140,40 @@ export function pickerSessions(input: PickerListInput) {
   const noItems = input.into && !input.sessions.length && !input.shells.length
   const nothingToChoose = input.into && !available.length
   return { rows, available, noItems, nothingToChoose, hasGrid: rows.length > 0 || input.shells.length > 0 || noItems }
+}
+
+/** Was die Karten der Terminals vom Shell-Store und vom Ziehen wissen müssen. */
+interface ShellCardSources {
+  shells: { titleOf: (id: string) => string; folderOf: (id: string) => string | undefined }
+  /** Steht das Terminal noch in keinem Feld? */
+  drag: { shellAvailable: (id: string) => boolean }
+}
+
+/**
+ * Die Karten der Gruppe „Terminals“ im Popup (terminal/56): Ein Terminal, das schon in einem
+ * Feld steht, ist gesperrt und nennt im Titel den Grund; dazu Zustandswort und Ordner.
+ */
+export function shellCards<S extends Parameters<typeof shellStateWord>[0] & { id: string }>(
+  list: readonly S[],
+  { shells, drag }: ShellCardSources,
+  words: Pick<Messages['environment'], 'picker' | 'shell'>
+) {
+  return list.map((shell) => {
+    const title = shells.titleOf(shell.id)
+    const blocked = !drag.shellAvailable(shell.id)
+    return {
+      shell,
+      title,
+      cardTitle: blocked ? words.picker.withReason(title, words.picker.alreadyOpen) : title,
+      status: shellStateWord(shell, words.shell),
+      folder: shells.folderOf(shell.id),
+      blocked
+    }
+  })
+}
+
+/** Für ein leeres Feld mit genau einer freien Wahl: diese Wahl, sonst `undefined`. */
+export function onlyChoice(into: boolean, available: readonly PickerChoice[]): PickerChoice | undefined {
+  const [only, ...others] = available
+  return into && others.length === 0 ? only : undefined
 }

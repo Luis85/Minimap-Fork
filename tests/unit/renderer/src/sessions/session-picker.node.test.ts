@@ -8,9 +8,11 @@ import {
   isNewBlocked,
   isUnavailable,
   newCards,
+  onlyChoice,
   openHereIds,
   pickerSessions,
   pressedKey,
+  shellCards,
   sideChoices
 } from '@src/renderer/src/sessions/session-picker'
 
@@ -163,5 +165,36 @@ describe('Listen, Karten und Seiten im Popup (technik/248)', () => {
     expect(pressedKey({ kind: 'new', what: 'shell' })).toBe('new:shell')
     expect(pressedKey({ kind: 'session', id: 'a' })).toBe('session:a')
     expect(pressedKey(undefined)).toBeUndefined()
+  })
+})
+
+describe('Karten der Terminals und die einzige Wahl (technik/249)', () => {
+  const words = messagesFor('de').environment
+  const sources = {
+    shells: { titleOf: (id: string) => 'Shell ' + id, folderOf: (id: string) => (id === 'a' ? 'src' : undefined) },
+    drag: { shellAvailable: (id: string) => id === 'a' }
+  }
+
+  it('ein freies Terminal trägt seinen Namen, ein offenes nennt den Grund im Titel', () => {
+    const [free, open] = shellCards(
+      [
+        { id: 'a', state: 'open' as const },
+        { id: 'b', state: 'open' as const }
+      ],
+      sources,
+      words
+    )
+    expect(free).toMatchObject({ title: 'Shell a', cardTitle: 'Shell a', folder: 'src', blocked: false })
+    expect(free?.status).toBe(words.shell.open)
+    expect(open).toMatchObject({ title: 'Shell b', cardTitle: 'Shell b (schon offen)', blocked: true })
+  })
+
+  it('nur für ein leeres Feld mit genau einer freien Wahl gilt sie gleich', () => {
+    const one = { kind: 'session', id: 's1' } as const
+    const two = { kind: 'shell', id: 'x' } as const
+    expect(onlyChoice(true, [one])).toEqual(one)
+    expect(onlyChoice(false, [one])).toBeUndefined()
+    expect(onlyChoice(true, [one, two])).toBeUndefined()
+    expect(onlyChoice(true, [])).toBeUndefined()
   })
 })
