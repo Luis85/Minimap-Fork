@@ -10,9 +10,9 @@ description: "Taugt der Router über Rahmen mit einem WebSocket im Entwicklungsb
 
 **Blocked by:** 207
 
-**Status:** needs-triage — ruht, siehe ADR 0023 Q16
+**Status:** needs-triage — ruht, siehe ADR 0024 Q16
 
-Plan: [Kern und Client](../specs/kern-und-client.md), [ADR 0023](../../../docs/adr/0023-ein-vertrag-ueber-jede-verbindung-kein-daemon.md).
+Plan: [Kern und Client](../specs/kern-und-client.md), [ADR 0024](../../../docs/adr/0024-ein-vertrag-ueber-jede-verbindung-kein-daemon.md).
 
 ## Abnahmekriterien
 

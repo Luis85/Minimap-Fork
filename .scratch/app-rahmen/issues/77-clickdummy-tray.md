@@ -6,7 +6,7 @@
 
 **Status:** wontfix — kein Clickdummy nötig (Product Owner, 2026-12-15)
 
-Plan: [ADR 0024](../../../docs/adr/0024-schliessen-legt-das-fenster-in-den-tray.md).
+Plan: [ADR 0025](../../../docs/adr/0025-schliessen-legt-das-fenster-in-den-tray.md).
 
 ## Abnahmekriterien
 
@@ -17,4 +17,4 @@ Plan: [ADR 0024](../../../docs/adr/0024-schliessen-legt-das-fenster-in-den-tray.
 
 ## Comments
 
-2026-12-15: Der Product Owner braucht keinen Clickdummy. Menü und Hinweis entstehen direkt nach ADR 0024 in 78 und 79; die Texte de/en nimmt er dort ab.
+2026-12-15: Der Product Owner braucht keinen Clickdummy. Menü und Hinweis entstehen direkt nach ADR 0025 in 78 und 79; die Texte de/en nimmt er dort ab.

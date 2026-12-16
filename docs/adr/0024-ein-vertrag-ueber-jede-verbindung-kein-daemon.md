@@ -64,12 +64,12 @@ PR #49 braucht davon genau eines: Die Haupt-Teile der Nutzer-Erweiterungen laufe
 - `Page` in den Routen wird `Connection`; was ein Fenster braucht, nimmt `WindowConnection` und ist im Vertrag `window`. Der Übersetzer zeigt jede Route, die mehr annimmt, als sie bekommt.
 - Ein neuer Eintrag im Vertrag ist für andere Clients gesperrt, bis er `clients` nennt. Die Sperre ist die Vorgabe.
 - Der lokale Client (Socket mit Token) wird nur gebaut, wenn das Grilling der CLI ([the-minimap-cli](../../.scratch/the-minimap-cli/spec.md)) einen Live-Zugriff auf die laufende App will. Bis dahin höchstens als Schalter im Entwicklungsbuild für `dev:web`.
-- `always-on-agents/09` (Autopilot ohne Fenster) löst der Tray aus ADR 0024: Ein verborgenes Fenster zählt als offener Ordner; Sessions, die der Autopilot startet, gehören weiter Claude Code.
+- `always-on-agents/09` (Autopilot ohne Fenster) löst der Tray aus ADR 0025: Ein verborgenes Fenster zählt als offener Ordner; Sessions, die der Autopilot startet, gehören weiter Claude Code.
 
 **Grilling vom 15. Dezember 2026.** Alle Vorschläge angenommen:
 
 - Q1 Kern im Hauptprozess, kein eigener Kern-Prozess, kein Daemon. Der „Kern-Server“ ist der Hauptprozess, die Fenster verbinden sich mit ihm (Q7).
-- Q2 Betrieb ohne Fenster über den Tray im laufenden Prozess; Beenden beendet alles. Regeln dazu: [ADR 0024](0024-schliessen-legt-das-fenster-in-den-tray.md) (Q7–Q13, Q17–Q20).
+- Q2 Betrieb ohne Fenster über den Tray im laufenden Prozess; Beenden beendet alles. Regeln dazu: [ADR 0025](0025-schliessen-legt-das-fenster-in-den-tray.md) (Q7–Q13, Q17–Q20).
 - Q3 Die CLI arbeitet zuerst ohne laufende App über dieselben Module; Live-Zugriff ist ein eigenes Grilling (technik/209).
 - Q4 `clients` je Eintrag als Erlaubnisliste, Vorgabe `window`.
 - Q5 `terminal.*` und `shell.*` nie für andere Clients; eine Ausnahme bräuchte einen eigenen ADR.
@@ -88,6 +88,6 @@ PR #49 braucht davon genau eines: Die Haupt-Teile der Nutzer-Erweiterungen laufe
 
 - Q24–Q31 Systemmonitor: [`.scratch/systemmonitor/spec.md`](../../.scratch/systemmonitor/spec.md).
 - Q29, Q32–Q35 12-Factor: [docs/twelve-factor.md](../twelve-factor.md).
-- Q37–Q42 Ein Terminal-Modell: [ADR 0025](0025-ein-terminal-modell.md).
+- Q37–Q42 Ein Terminal-Modell: [ADR 0026](0026-ein-terminal-modell.md).
 - Q44 Reihenfolge: Tray, terminal/73 und technik/212–213 sofort; dann das Terminal-Modell (terminal/74, 76, 77, 78, 79, daneben 75 unter Windows); der Systemmonitor auf `tree()`; technik/205 erst nach terminal/77 und PR #49; technik/214–215 nach dem Terminal-Modell.
 

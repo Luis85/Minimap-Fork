@@ -10,8 +10,8 @@ Welche Faktoren der [Twelve-Factor App](https://12factor.net/) für eine Desktop
 | IV Unterstützende Dienste | erfüllt | Claude CLI, git, ripgrep hinter Ports (`src/main/ports/`, ADR 0015) |
 | V Build, Release, Run | erfüllt | electron-builder, versionierte Pakete, Selbst-Aktualisieren |
 | VI Prozesse ohne Zustand | erfüllt | kein Zustand auf Modulebene (Lint `moduleState`), Zustand in den App-Daten |
-| VII Port-Bindung | gilt nicht | kein Server, kein TCP im ausgelieferten Build ([ADR 0023](adr/0023-ein-vertrag-ueber-jede-verbindung-kein-daemon.md)) |
-| VIII Nebenläufigkeit | erfüllt | Prozessmodell in ADR 0023 und ADR 0008 |
+| VII Port-Bindung | gilt nicht | kein Server, kein TCP im ausgelieferten Build ([ADR 0024](adr/0024-ein-vertrag-ueber-jede-verbindung-kein-daemon.md)) |
+| VIII Nebenläufigkeit | erfüllt | Prozessmodell in ADR 0024 und ADR 0008 |
 | IX Wegwerfbarkeit | umsetzen | Ablauf beim Beenden mit Frist vorhanden; Budget für Start und Beenden, technik/214 |
 | X Dev/Prod-Parität | umsetzen | Ersatzteile bestehen die Suite ihres Adapters, technik/215 |
 | XI Logs als Strom | umsetzen | JSON-Zeilen in Datei und stdout, Stufen, Kennung je Vorgang, technik/213 |

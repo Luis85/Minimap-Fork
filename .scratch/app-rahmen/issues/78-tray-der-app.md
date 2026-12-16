@@ -1,12 +1,12 @@
 # 78: Ein Tray für die App
 
-**What to build:** Macht aus dem Tray der Inbox (`InboxTray`, agent-inbox/48) den einen Tray der App, der läuft, solange die App läuft: festes Symbol, Tooltip mit dem Autopilot als Wort, Linksklick zeigt das letzte Fenster, Rechtsklick das Menü nach ADR 0024.
+**What to build:** Macht aus dem Tray der Inbox (`InboxTray`, agent-inbox/48) den einen Tray der App, der läuft, solange die App läuft: festes Symbol, Tooltip mit dem Autopilot als Wort, Linksklick zeigt das letzte Fenster, Rechtsklick das Menü nach ADR 0025.
 
 **Type:** task
 
 **Status:** ready-for-agent
 
-Plan: [ADR 0024](../../../docs/adr/0024-schliessen-legt-das-fenster-in-den-tray.md).
+Plan: [ADR 0025](../../../docs/adr/0025-schliessen-legt-das-fenster-in-den-tray.md).
 
 ## Abnahmekriterien
 

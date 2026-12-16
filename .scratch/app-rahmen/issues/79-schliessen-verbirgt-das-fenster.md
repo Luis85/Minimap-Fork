@@ -8,14 +8,14 @@
 
 **Status:** ready-for-agent
 
-Plan: [ADR 0024](../../../docs/adr/0024-schliessen-legt-das-fenster-in-den-tray.md).
+Plan: [ADR 0025](../../../docs/adr/0025-schliessen-legt-das-fenster-in-den-tray.md).
 
 ## Abnahmekriterien
 
 - [ ] Schließen verbirgt das Fenster; „Zeigen“ im Tray (und unter macOS das Dock) zeigt es mit unverändertem Inhalt, die Shell darin läuft noch (E2E).
 - [ ] Die Frage nach laufenden Shells kommt beim Beenden, nicht beim Verbergen; Beenden aus Tray, App-Menü und Cmd+Q ist ein Weg (`createQuit`), ADR 0018 gilt.
 - [ ] Ein verborgenes Fenster zählt für Autopilot und Inbox als offener Ordner (Test).
-- [ ] Beim ersten Verbergen einmal ein ruhiger Hinweis in der App nach ADR 0024 (kein Systemhinweis, kein Ton, mit Tastatur zu schließen, Texte de und en), gemerkt in den Einstellungen.
+- [ ] Beim ersten Verbergen einmal ein ruhiger Hinweis in der App nach ADR 0025 (kein Systemhinweis, kein Ton, mit Tastatur zu schließen, Texte de und en), gemerkt in den Einstellungen.
 - [ ] Gemessen und unter Comments notiert: Speicher und Rechenzeit eines verborgenen Fensters mit zwei Terminals.
 
 ## Comments

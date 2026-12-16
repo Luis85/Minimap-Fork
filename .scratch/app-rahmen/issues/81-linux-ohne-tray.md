@@ -8,7 +8,7 @@
 
 **Status:** ready-for-agent
 
-Plan: [ADR 0024](../../../docs/adr/0024-schliessen-legt-das-fenster-in-den-tray.md).
+Plan: [ADR 0025](../../../docs/adr/0025-schliessen-legt-das-fenster-in-den-tray.md).
 
 ## Abnahmekriterien
 

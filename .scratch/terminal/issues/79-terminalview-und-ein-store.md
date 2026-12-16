@@ -8,7 +8,7 @@
 
 **Status:** ready-for-agent
 
-Plan: [Ein Terminal-Modell](../specs/ein-terminal-modell.md), [ADR 0025](../../../docs/adr/0025-ein-terminal-modell.md).
+Plan: [Ein Terminal-Modell](../specs/ein-terminal-modell.md), [ADR 0026](../../../docs/adr/0026-ein-terminal-modell.md).
 
 ## Abnahmekriterien
 
