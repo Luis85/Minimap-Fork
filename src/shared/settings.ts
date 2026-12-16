@@ -30,6 +30,10 @@ const MAX_ENTRIES = 10_000
 /** So viele zugeklappte Zeilen des Session-Baums merkt sich eine Umgebung; ältere fallen weg. */
 export const SESSION_TREE_COLLAPSED_MAX = 300
 
+/** Die Wahlen für den Knopf Schließen (app-rahmen/80): in den Tray oder beenden. */
+export const CLOSE_BUTTONS = ['tray', 'quit'] as const
+export type CloseButton = (typeof CLOSE_BUTTONS)[number]
+
 /** Die Anzeige des Session-Baums (app-rahmen/73): gruppiert oder ohne Gruppierung. */
 const SESSION_TREE_GROUPINGS = ['grouped', 'flat'] as const
 export type SessionTreeGrouping = (typeof SESSION_TREE_GROUPINGS)[number]
@@ -175,7 +179,9 @@ export const SETTINGS = {
   /** `false`: Der Dialog geht nie von selbst auf (etwa in den Testprofilen der E2E-Tests). Kein Menü. */
   setupAutoOffer: v.optional(v.boolean(), true),
   /** Der Hinweis beim ersten Verbergen eines Fensters kam schon (ADR 0025, app-rahmen/79). Kein Menü. */
-  closeHintShown: v.optional(v.boolean(), false)
+  closeHintShown: v.optional(v.boolean(), false),
+  /** Was der Knopf zum Schließen tut: das Fenster in den Tray verbergen oder wie vor 79 schließen (ADR 0025, app-rahmen/80). */
+  closeButton: v.optional(v.picklist(CLOSE_BUTTONS), 'tray')
 }
 
 export type SettingKey = keyof typeof SETTINGS

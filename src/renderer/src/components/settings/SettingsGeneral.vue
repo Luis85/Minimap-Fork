@@ -1,9 +1,10 @@
 <script setup lang="ts">
 /**
- * Gruppe „Allgemein“ der Seite Einstellungen (app-rahmen/75), für alle Ordner: Sprache und
- * Automatisch speichern. Beide folgen auch der Wahl im Menü (Entscheidung 21).
+ * Gruppe „Allgemein“ der Seite Einstellungen (app-rahmen/75), für alle Ordner: Sprache,
+ * Knopf Schließen und Automatisch speichern. Beide folgen auch der Wahl im Menü (Entscheidung 21).
  */
 import { computed } from 'vue'
+import { CLOSE_BUTTONS, type CloseButton } from '../../../../shared/settings'
 import { LANGUAGES, languageNames, type LanguageSetting } from '../../../../shared/i18n'
 import { useMessages } from '../../composables/use-i18n'
 import { useSettingsStore } from '../../stores/settings'
@@ -20,6 +21,11 @@ const autoSave = computed({
   get: () => settings.values.autoSave,
   set: (value: boolean) => settings.set('autoSave', value)
 })
+/** „Knopf Schließen“: das Fenster in den Tray verbergen oder beenden (app-rahmen/80). */
+const closeButton = computed({
+  get: () => settings.values.closeButton,
+  set: (value: CloseButton) => settings.set('closeButton', value)
+})
 /** Die Namen der Sprachen stehen in ihrer eigenen Sprache. */
 const languages = computed(() => [
   { value: 'system' as const, label: t.value.language.system },
@@ -33,6 +39,14 @@ const languages = computed(() => [
       >{{ t.language.menu }}
       <select v-model="language" name="language">
         <option v-for="option in languages" :key="option.value" :value="option.value">{{ option.label }}</option>
+      </select>
+    </label>
+    <label
+      >{{ t.settingsPage.closeButton.label }}
+      <select v-model="closeButton" name="close-button">
+        <option v-for="option in CLOSE_BUTTONS" :key="option" :value="option">
+          {{ t.settingsPage.closeButton[option] }}
+        </option>
       </select>
     </label>
     <label class="check"><input v-model="autoSave" type="checkbox" name="auto-save" />{{ t.menu.file.autoSave }}</label>

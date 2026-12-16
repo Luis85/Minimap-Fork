@@ -64,6 +64,7 @@ describe('Seite Einstellungen: Gruppen (app-rahmen/75)', () => {
     expect(names).toEqual(
       [
         'auto-save',
+        'close-button',
         'font',
         'language',
         'leading',
@@ -125,6 +126,27 @@ describe('Seite Einstellungen: Allgemein', () => {
     api.emit('settings.changed', { key: 'autoSave', value: true })
     await flushPromises()
     expect(box.element.checked).toBe(true)
+  })
+})
+
+describe('Seite Einstellungen: Knopf Schließen (ADR 0025, app-rahmen/80)', () => {
+  it('zeigt „In den Tray“ als Vorgabe und setzt closeButton; ein anderes Fenster folgt über settings.changed', async () => {
+    const { wrapper, api } = await page()
+    const select = wrapper.get<HTMLSelectElement>('#settings-general select[name=close-button]')
+    expect(select.findAll('option').map((option) => option.text())).toEqual(['In den Tray', 'Beenden'])
+    expect(select.element.value).toBe('tray')
+    await select.setValue('quit')
+    expect(api.settings.set).toHaveBeenLastCalledWith({ key: 'closeButton', value: 'quit' })
+    api.emit('settings.changed', { key: 'closeButton', value: 'tray' })
+    await flushPromises()
+    expect(select.element.value).toBe('tray')
+  })
+
+  it('Englisch aus dem Katalog', async () => {
+    const { wrapper } = await page({ closeButton: 'quit' }, 'en')
+    const select = wrapper.get<HTMLSelectElement>('select[name=close-button]')
+    expect(select.findAll('option').map((option) => option.text())).toEqual(['To the tray', 'Quit'])
+    expect(select.element.value).toBe('quit')
   })
 })
 

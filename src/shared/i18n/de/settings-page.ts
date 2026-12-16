@@ -9,7 +9,8 @@ export const settingsPage = {
   remove: 'Entfernen',
   removeHost: (host: string) => `Freigabe für ${host} entfernen`,
   noImages: 'Keine Freigaben',
-  autopilot: 'Autopilot-Einstellungen'
+  autopilot: 'Autopilot-Einstellungen',
+  closeButton: { label: 'Knopf Schließen', tray: 'In den Tray', quit: 'Beenden' }
 }
 
 export type SettingsPageMessages = typeof settingsPage

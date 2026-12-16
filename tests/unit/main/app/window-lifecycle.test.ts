@@ -1,7 +1,36 @@
 import { describe, expect, it } from 'vitest'
-import { activateShows, quitsWhenAllClosed } from '@src/main/app/window-lifecycle'
+import { activateShows, closeBehavior, quitsWhenAllClosed } from '@src/main/app/window-lifecycle'
 
 // Die Verdrahtung an die Hülle prüft `compose.test.ts`.
+describe('Knopf Schließen (ADR 0025, app-rahmen/80)', () => {
+  /** Einstellungen im Speicher, nur die Schlüssel, die `closeBehavior` braucht. */
+  const memory = (closeButton: 'tray' | 'quit') => {
+    const values: Record<string, unknown> = { closeButton, closeHintShown: false }
+    return { get: (key: string) => values[key], set: (key: string, value: unknown) => void (values[key] = value) }
+  }
+
+  it.each([
+    [true, 'tray', true],
+    [true, 'quit', false],
+    [false, 'tray', false],
+    [false, 'quit', false]
+  ] as const)('Tray da: %s, Einstellung %s: Schließen verbirgt: %s', (available, closeButton, hides) => {
+    const settings = memory(closeButton)
+    const behavior = closeBehavior({ available: () => available }, settings as never)
+    expect(behavior.hidesOnClose()).toBe(hides)
+  })
+
+  it('gilt sofort, ohne Neustart: die Einstellung wird bei jedem Schließen gelesen', () => {
+    const settings = memory('tray')
+    const behavior = closeBehavior({ available: () => true }, settings as never)
+    expect(behavior.hidesOnClose()).toBe(true)
+    settings.set('closeButton', 'quit')
+    expect(behavior.hidesOnClose()).toBe(false)
+    settings.set('closeButton', 'tray')
+    expect(behavior.hidesOnClose()).toBe(true)
+  })
+})
+
 describe('Fenster-Lebenszyklus der App', () => {
   it.each([
     ['win32', true],
