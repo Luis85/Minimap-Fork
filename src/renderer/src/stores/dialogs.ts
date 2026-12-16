@@ -66,6 +66,7 @@ export interface SearchTarget {
 
 /** Eine Rückfrage, die nur Ja oder Nein kennt (`confirm`). */
 export interface ConfirmQuestion {
+  alternative?: { label: string; choose(): void } | undefined
   preferCancel?: boolean
   cancel?: string | undefined
   title: string

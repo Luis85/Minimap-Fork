@@ -13,6 +13,11 @@ import ModalDialog from '../ui/ModalDialog.vue'
 const props = defineProps<{ question: ConfirmQuestion }>()
 const emit = defineEmits<{ answer: [confirmed: boolean] }>()
 const t = useMessages()
+function alternative() {
+  const choice = props.question.alternative
+  emit('answer', false)
+  choice?.choose()
+}
 </script>
 
 <template>
@@ -34,6 +39,14 @@ const t = useMessages()
       </button>
     </header>
     <p v-if="props.question.body" id="confirm-detail" class="detail">{{ props.question.body }}</p>
+    <button
+      v-if="props.question.alternative"
+      type="button"
+      class="button quiet alternative"
+      @click="answer(alternative)"
+    >
+      {{ props.question.alternative.label }}
+    </button>
     <!--
       Zerstört Ja etwas, liegt der Fokus auf „Abbrechen“: Enter oder ein Tippen,
       das eigentlich dem Terminal galt, richtet nichts an. Ja braucht dann einen Klick oder Tab.
