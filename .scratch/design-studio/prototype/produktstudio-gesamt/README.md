@@ -51,10 +51,10 @@ Der Tab merkt sich den zuletzt gewählten Agent für den nächsten Auftrag. Beim
 
 ### Agenten-Backlog
 
-1. Öffne [Alex’ Backlog](clickdummy.html#queue=0). Wähle „Weitere Starts pausieren“ und „Drei Beispielaufträge laden“. Die zeitkritische Prüfung steht zuerst.
+1. Öffne [Alex im Direktchat](clickdummy.html#profile=0) und wähle oben rechts „Backlog“. Wähle „Weitere Starts pausieren“ und „Drei Beispielaufträge laden“. Die zeitkritische Prüfung steht zuerst.
 2. Ändere die Reihenfolge mit den Pfeilen oder wähle „Agent priorisieren lassen“. Mit „Starts fortsetzen“ beginnt der erste Auftrag nach kurzer Wartezeit.
 3. Öffne den laufenden Auftrag und simuliere eine Rückfrage. Kehre zum Backlog zurück. Der nächste Auftrag läuft an. Antworte im ersten Chat und beobachte die erneute Einordnung.
-4. Wechsle oben den Agent und lade weitere Beispiele. Auf dem Kanban-Board zeigt „Bereit“ den Platz je Agent. Auch beim Wechsel in die Inbox arbeiten die Warteschlangen weiter.
+4. Öffne im Direktchat ein anderes Profil und lade über „Backlog“ weitere Beispiele. Auf dem Kanban-Board zeigt „Bereit“ den Platz je Agent. Auch beim Wechsel in die Inbox arbeiten die Warteschlangen weiter.
 
 Die Probe läuft nur im offenen Tab. Ein freier Agent startet nach 4,5 Sekunden. Ein neuer Auftrag endet nach rund 20 Sekunden mit einem simulierten Protokoll, die drei Beispiele haben vorbereitete Ergebnisse. Die interaktiven Beispiele zu Scanner und Gegenprobe laufen bei wartenden Folgeaufträgen selbstständig bis zur nächsten Entscheidung. Neuladen setzt die Simulation zurück.
 

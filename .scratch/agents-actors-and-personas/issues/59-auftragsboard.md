@@ -18,6 +18,7 @@
 - [ ] Jede Karte öffnet den Chat mit dem zuständigen Agent und eine kompakte Übersicht mit Ziel, erledigten Schritten, aktuellem Schritt und Ergebnissen. Bei schmalem Fenster bleibt der Entwurf beim Wechsel zwischen Chat und Details erhalten.
 - [ ] Ein Zwischenstand oder Ergebnis öffnet sich in der Vorschau. „Im Chat zitieren“ erhält den Nachrichtentext und sendet nichts. Ein bestehendes Zitat wird nur durch „Zitat ersetzen“ ersetzt.
 - [ ] Eine Nachricht löst keine Freigabe und keine fachliche Entscheidung aus.
+- [ ] Nur der Direktchat bietet oben rechts den Einstieg ins Backlog des geöffneten Agents. Die Rückkehr erhält Gespräch und Nachrichtentext.
 - [ ] Jeder Agent begründet seine Reihenfolge. Die Person kann Aufträge umordnen, die Priorisierung zurückgeben und weitere Starts pausieren.
 - [ ] Pro Agent läuft höchstens ein Auftrag. Ein zweiter Agent kann zeitgleich arbeiten. Die Warteschlange bleibt beim Ansichtswechsel aktiv.
 - [ ] Eine Rückfrage gibt den Platz frei. Eine Antwort ordnet denselben Auftrag wieder ein und unterbricht keine laufende Arbeit. Ein freigabepflichtiger Auftrag startet nur mit gültiger Freigabe.
@@ -35,4 +36,4 @@
 
 16.12.2026 · [Robins Scan-Prüfung](../../design-studio/prototype/produktstudio-gesamt/clickdummy.html#job=scan) zeigt einen vollständigen Beispielverlauf. Neue Aufträge erhalten beim Abschluss ein Gesprächsprotokoll. Die Zuordnung realer Arbeitsschritte, Dateiversionen und Belege zu einem Auftrag ist noch offen.
 
-16.12.2026 · [Agenten-Backlog](../../design-studio/prototype/produktstudio-gesamt/clickdummy.html#queue=0). Die Simulation läuft im offenen Tab. Automatische Reihenfolge im Versuch nach einmaliger Freigabe, geklärter Rückfrage, Dringlichkeitsbegriffen und Eingangsreihenfolge. Manuelle Sortierung gilt, bis die Warteschlange leer ist oder die Person die Priorisierung zurückgibt. Die App-Ausführung bleibt offen.
+16.12.2026 · [Direktchat](../../design-studio/prototype/produktstudio-gesamt/clickdummy.html#profile=0) → Backlog. Die Simulation läuft im offenen Tab. Automatische Reihenfolge im Versuch nach einmaliger Freigabe, geklärter Rückfrage, Dringlichkeitsbegriffen und Eingangsreihenfolge. Manuelle Sortierung gilt, bis die Warteschlange leer ist oder die Person die Priorisierung zurückgibt. Die App-Ausführung bleibt offen.

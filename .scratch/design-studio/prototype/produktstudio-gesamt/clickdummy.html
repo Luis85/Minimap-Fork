@@ -2953,7 +2953,14 @@ h2 {
 #agentDesk .backlogPage{width:min(100%,850px);box-sizing:border-box;margin:0 auto;padding:24px clamp(14px,4vw,40px) 48px;line-height:1.55}
 #agentDesk .backlogPerson,#agentDesk .backlogLine,#agentDesk .backlogRow{display:flex;align-items:center;gap:8px}
 #agentDesk .backlogPerson,#agentDesk .backlogLine{flex-wrap:wrap;justify-content:space-between}
-#agentDesk #backlogPerson{flex:1;min-width:120px;max-width:100%;font:inherit;font-weight:600;color:var(--text);background:var(--sidebar);padding:8px;border-radius:var(--radius-m);border:1px solid var(--line)}
+#agentDesk .backlogPerson{justify-content:flex-start;gap:12px;overflow-wrap:anywhere}
+#agentDesk .backlogPerson small{display:block}
+#agentDesk .jobHeading .button[data-desk="queue-chat"]{margin-left:0}
+#agentDesk .jobHeading .button[data-desk="queue-new"]{margin-left:auto}
+@container(max-width:565px){
+ #agentDesk .chatToolbar .compactLabel{display:none}
+ #agentDesk .chatToolbar .button{padding-inline:7px}
+}
 #agentDesk .backlogLine{margin-top:24px;padding-bottom:7px;border-bottom:1px solid var(--line)}
 #agentDesk .backlogLine h2{margin:0;font-size:var(--text-l)}
 #agentDesk .backlogPage p,#agentDesk .rank{color:var(--muted);font-size:var(--text-m)}
@@ -3764,7 +3771,7 @@ function jobCard(j){
 function jobBoard(columnsOnly=false){
   const rows=deskJobs()
   const heading=`<header class="deskHead jobHeading"><h1>Aufträge</h1><small>${clean($global('#folderName').textContent)} · Simulation</small>
-    ${deskButton('queue','Agenten-Backlog','quiet')}${deskButton('createJob',glyph('plus')+' Neuer Auftrag','primary')}</header>`
+    ${deskButton('createJob',glyph('plus')+' Neuer Auftrag','primary')}</header>`
   return `${columnsOnly?'':heading}<section class="jobBoard" aria-label="Auftragsboard"><div class="columns" tabindex="0" aria-label="Aufträge nach Status">
     ${jobStages.map(([id,label,color])=>{
       const items=rows.filter(j=>j.group===id)
@@ -3861,7 +3868,7 @@ function orderRail(t){
     <ol class="jobSteps">${steps.map((label,i)=>`<li ${i<at?'class="past"':i===at?'aria-current="step"':''}><i aria-hidden="true">${i<at?glyph('check'):i+1}</i><span>${i===at?'<b>'+label+'</b><small>'+note+'</small>':label}</span></li>`).join('')}</ol></section>
     <section><h2>Ergebnisse</h2>${files.map((f,i)=>`<button type="button" class="jobFile" data-desk="file-${i}">${glyph('file')}<span>${f.title}<small>${f.kind}</small></span>${glyph('right')}</button>`).join('')||'<p>Noch keine Ergebnisse.</p>'}</section>
     ${actions?'<section>'+(j.id==='expert'?actions:'<div class="deskActions">'+actions+'</div>')+'</section>':''}
-    <section>${deskButton('queue','Agenten-Backlog','quiet')}</section></aside>`
+    </aside>`
 }
 function jobPage(t,form){
   const j=orderRow(t)
@@ -3925,7 +3932,7 @@ function updateJob(t){
 // Pro Agent gibt es einen Starttimer und genau einen laufenden Auftrag.
 // Die Simulation bleibt beim Wechsel der Ansicht im selben Tab aktiv.
 const backlogs=new Map()
-let backlogPerson=0,arrival=0
+let backlogPerson=0,backlogThread='',arrival=0
 function backlogOf(person){
   if(!backlogs.has(person))backlogs.set(person,{paused:false,manual:false,ready:[],sample:false})
   return backlogs.get(person)
@@ -4048,16 +4055,17 @@ function backlogContent(){
     ${done.length?'<div class="backlogLine"><h2>Beendet · '+done.length+'</h2></div>'+done.map(j=>entry(j)).join(''):''}`
 }
 function backlogPage(){
-  const who=workspace.data.actors
-  return `<header class="deskHead jobHeading"><h1>Agenten-Backlog</h1><small>Lokale Simulation</small>${deskButton('queue-new',glyph('plus')+' Neuer Auftrag','primary')}</header>
+  const agent=workspace.data.actors[backlogPerson]
+  return `<header class="deskHead jobHeading">${deskButton('queue-chat',glyph('left')+' Direktchat','quiet')}<h1>Backlog</h1>
+    ${deskButton('queue-new',glyph('plus')+' Neuer Auftrag','primary')}</header>
     <section class="backlogPage"><div class="backlogPerson">${workspace.face(backlogPerson)}
-    <select aria-label="Backlog für Agent" id="backlogPerson">${who.map((a,i)=>'<option value="'+i+'" '+(i===backlogPerson?'selected':'')+'>'+clean(a.name)+' · '+clean(a.role)+'</option>').join('')}</select>
-    ${deskButton('jobBoard','Kanban-Board','quiet')}</div>
+    <div><b>${clean(agent.name)}</b><small>${clean(agent.role)}</small></div></div>
     <div class="backlogContent">${backlogContent()}</div></section>`
 }
 function backlogAction(op){
   const person=backlogPerson,q=backlogOf(person)
   const [,action,id]=op.split('-')
+  if(action==='chat')return openProfile(person,backlogThread)
   if(action==='new'){preferredAgent=person;return createJob()}
   if(action==='open'){desk.orderReturn={id,filter:'queue'};return openOrder(id)}
   if(action==='demo'&&!q.sample){
@@ -4084,12 +4092,6 @@ function backlogAction(op){
   refreshBacklog(person)
   if(id)$global('[data-desk="queue-open-'+id+'"]')?.focus()
 }
-$global('#agentDesk').addEventListener('change',e=>{
-  if(e.target.id!=='backlogPerson')return
-  backlogPerson=Number(e.target.value)
-  openDesk()
-  $global('#backlogPerson').focus()
-})
 function clarifyJob(t,run){
   if(!['intake','needs'].includes(t.stage))return 'Deine Ergänzung zu „'+t.subject+'“ ist im Gespräch festgehalten.'
   if(/^(ja|nein|ok(ay)?|weiß nicht|keine ahnung|vielleicht|mach mal|egal)[.!? ]*$/i.test(run.text.trim())){
@@ -4139,7 +4141,7 @@ $global('#agentDesk').addEventListener('keydown',event=>{
     if(!form.querySelector('[type=submit]').disabled) form.requestSubmit()
   }
 })
-const deskNames={queue:'Agenten-Backlog',all:'Übersicht',jobs:'Kanban-Board',needs:'Braucht dich',running:'Läuft',finished:'Beendet',inbox:'Nachrichten',unread:'Ungelesen',archive:'Archiv'}
+const deskNames={queue:'Backlog',all:'Übersicht',jobs:'Kanban-Board',needs:'Braucht dich',running:'Läuft',finished:'Beendet',inbox:'Nachrichten',unread:'Ungelesen',archive:'Archiv'}
 const threadFor=id=>desk.threads.find(t=>t.id===id)
 function messageRow(t) {
   const agent=workspace.data.actors[t.person]
@@ -4151,7 +4153,6 @@ function deskRows(filter) {
   const jobs=deskJobs()
   const messages=desk.threads.filter(t=>filter==='archive'?t.archived:!t.archived).filter(t=>messageFilters.includes(filter)||!t.orderId||t.orderId===t.id).map(messageRow)
   if(messageFilters.includes(filter)) return messages.filter(t=>filter!=='unread'||t.unread)
-  if(filter==='queue')return jobs.filter(j=>j.group==='ready')
   if(filter==='jobs') return jobs
   const rows=jobs.concat(messages.filter(m=>!jobs.some(j=>j.id===m.id)))
   return filter==='all'?rows:rows.filter(j=>j.group===filter)
@@ -4198,7 +4199,7 @@ function profileRows(){
   const rows=order.map(i=>{
     const actor=actors[i]
     if(![actor.name,actor.role].join(' ').toLocaleLowerCase('de').includes(q))return ''
-    const selected=shell.active==='profile'&&profileView.person===i
+    const selected=shell.active==='profile'&&profileView.person===i||shell.active==='agents'&&desk.filter==='queue'&&backlogPerson===i
     const label=clean(actor.name+' · '+actor.role+' · Direktchat öffnen')
     return `<div class="profileEntry"><button type="button" class="navRow deskPerson" data-desk="person-${i}" ${selected?'aria-current="page"':''} title="${label}" aria-label="${label}">${workspace.face(i)}<span class="truncate">${clean(actor.name)}</span></button>${starButton(i)}</div>`
   }).join('')
@@ -4218,7 +4219,7 @@ function renderAgentSide() {
     '<div class="sidebar-heading"><h2><button class="heading-link" data-side="desk:all">Agents und Inbox</button></h2></div>'+
     pick('all','cards') + pick('needs','inbox')+
     sideDisclosure('profiles','Direktchat',search+'<div id="profileRows">'+profileRows()+'</div>',who.length)+
-    sideDisclosure('jobs','Aufträge',pick('jobs','workflow')+pick('queue','cards')+pick('running','arrow')+pick('finished','check'))+
+    sideDisclosure('jobs','Aufträge',pick('jobs','workflow')+pick('running','arrow')+pick('finished','check'))+
     sideDisclosure('inbox','Inbox',pick('inbox','chat')+pick('unread','inbox')+pick('archive','folder'))+
     sideDisclosure('manage','Verwaltung',linkRow('actors','agents','KI-Profile',shell.active==='actors')+linkRow('team','cards','Akteure & Teams',shell.active==='team'))
   for(const section of side.querySelectorAll('.agentGroup')){
@@ -4864,9 +4865,11 @@ function profileChat(){
   }).join('')
   const form=profileComposer(active||{draft:profileView.drafts.get(index)||''})
   if(orderId(active)&&orderRow(active)?.person===index)return jobPage(active,form)
-  return `<header class="deskHead"><button type="button" class="button quiet" data-desk="${active?.stage?'jobBoard':'overview'}">${glyph('left')} ${active?.stage?'Aufträge':'Übersicht'}</button>
-    <div class="spacer"></div>${active?deskButton('newDirect',glyph('plus')+' Neues Gespräch','quiet'):''}
-    ${deskButton('configure',glyph('settings')+' Profil bearbeiten','quiet')}</header>
+  const tool=(op,icon,label)=>`<button type="button" class="button quiet" data-desk="${op}" title="${label}" aria-label="${label}">${glyph(icon)}<span class="compactLabel">${label}</span></button>`
+  return `<header class="deskHead chatToolbar">${tool('overview','left','Übersicht')}
+    <div class="spacer"></div>${active?tool('newDirect','plus','Neues Gespräch'):''}
+    ${tool('configure','settings','Profil bearbeiten')}
+    ${deskButton('queue',glyph('cards')+' Backlog','quiet')}</header>
     <section class="profilePage ${active?'withHistory':''}">
       <div class="profileHero">${workspace.face(index)}<div><h1 title="${name}">${name}</h1><span title="${clean(actor.role)}">${clean(actor.role)}</span></div>${starButton(index)}</div>
       <div class="profileScroll">
@@ -4889,6 +4892,7 @@ function rememberProfile(index){
 function openProfile(index,thread=''){
   if(!workspace.data.actors[index])return jump('agents')
   if (shell.active==='profile' && profileView.person!==index) rememberProfile(profileView.person)
+  if(desk.filter==='queue')desk.filter='all'
   profileView.person=index
   profileView.thread=thread
   if(thread)threadFor(thread).unread=false
@@ -5117,12 +5121,13 @@ function openDesk(route='agents') {
     node.querySelector('[data-desk="back"]')?.focus({preventScroll:true})
   }
   $global('#footContext').textContent='Lokale Simulation'
-  const target=route==='agents'&&desk.filter==='queue'?'queue='+backlogPerson:route==='profile'&&currentThread()?.orderId&&node.querySelector('.jobWorkspace')?'job='+currentThread().orderId:route==='agents'&&desk.filter==='jobs'?'jobs':route==='profile'?'profile='+profileView.person+(initial.has('stress')?'&stress':''):route==='agents' && messageFilters.includes(desk.filter)?'inbox':route
+  const target=route==='agents'&&desk.filter==='queue'?'profile='+backlogPerson+(initial.has('stress')?'&stress':''):route==='profile'&&currentThread()?.orderId&&node.querySelector('.jobWorkspace')?'job='+currentThread().orderId:route==='agents'&&desk.filter==='jobs'?'jobs':route==='profile'?'profile='+profileView.person+(initial.has('stress')?'&stress':''):route==='agents' && messageFilters.includes(desk.filter)?'inbox':route
   if (location.hash!=='#'+target) history.replaceState(null,'','#'+target)
 }
 function actInDesk(op) {
   if(op==='queue'){
-    if(shell.active==='profile')backlogPerson=profileView.person
+    backlogPerson=profileView.person
+    backlogThread=profileView.thread
     return pickSide('desk:queue')
   }
   if(op.startsWith('queue-'))return backlogAction(op)
@@ -5805,11 +5810,7 @@ function jump(route) {
 }
 function selectScene() {
   const stage = initialRoute
-  if(stage==='queue'){
-    const index=Number(initial.get('queue'))
-    backlogPerson=workspace.data.actors[index]?index:0
-    return pickSide('desk:queue')
-  }
+  if(stage==='queue')return openProfile(Number(initial.get('queue')))
   if(stage==='job')return openOrder(initial.get('job'))
   if (stage === 'actors' && initial.has('tab')) {
     jump('actors')
