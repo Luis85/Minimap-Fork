@@ -11,7 +11,7 @@ function setup(options: { filter?: 'needs' | 'all'; rows?: InboxRow[] } = {}) {
   const services = {
     configure: vi.fn(),
     changeFilter: vi.fn(),
-    select: vi.fn(async () => undefined),
+    select: vi.fn(async (_row: ListRow) => undefined),
     back: vi.fn(async () => undefined),
     end: vi.fn(),
     create: vi.fn()
