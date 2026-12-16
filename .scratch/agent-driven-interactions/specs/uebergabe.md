@@ -1,8 +1,8 @@
 # Vorbereitung für den Autopiloten · 16. Dezember 2026
 
-Alle **60 Tickets** bleiben wie die bisherige Auswahl auf `needs-triage`. Der Nutzer hat die Vorbereitung auf [Draft-PR #75](https://github.com/MichaelKayos/Minimap/pull/75) beauftragt. 56 Aufträge sind für die spätere unbeaufsichtigte Umsetzung vorbereitet. 05, 25, 33 und N50 erfordern eine Person. Es wurde kein Start freigegeben.
+Alle **68 Tickets** bleiben wie die bisherige Auswahl auf `needs-triage`. Der Nutzer hat die Vorbereitung auf [Draft-PR #75](https://github.com/MichaelKayos/Minimap/pull/75) beauftragt. 64 Aufträge sind für die spätere unbeaufsichtigte Umsetzung vorbereitet. 05, 25, 33 und N50 erfordern eine Person. Es wurde kein Start freigegeben.
 
-01–52 gehören zu Agent Driven Interactions. N46–N53 gehören zu Native Agenten-Sessions. **46** prüft die MCP-Kurzformate, **N46** liefert die nativen Inhaltsblöcke. Die bereits bestehenden nativen Tickets 01–45 bleiben unberührt.
+01–60 gehören zu Agent Driven Interactions. N46–N53 gehören zu Native Agenten-Sessions. **46** prüft die MCP-Kurzformate, **N46** liefert die nativen Inhaltsblöcke. Die bereits bestehenden nativen Tickets 01–45 bleiben unberührt.
 
 ## Ablauf
 
@@ -21,6 +21,8 @@ Die [Designentscheidungen](entscheidungen.md) und die [Prüfwege](../prototype/a
 - Die Zuordnung zu Phasen, die Aufgaben der manuellen Prüfungen und die [Prüfung vor Entwicklungsbeginn](umsetzung.md#vor-dem-ersten-lauf) gelten für die gesamte Liste. Die Spalte „Empfehlung“ ist eine Einschätzung der Eignung, kein Startsignal.
 
 Die Ergänzung 47–52 umfasst Stilauswahl und C4. Die ursprüngliche Übergabe Q84 gilt für 54 Tickets. Die sechs weiteren Einträge sind ebenfalls nur Empfehlungen. 52 prüft die Erweiterung auf 13 Kurztypen.
+
+Die Aufträge 53–58 sind die sechs Fachkomponenten. 59 definiert und versioniert agentenerstellte Bausteine, 60 verwendet sie im Chat und über den Terminal-Link. Die Prüfungen aus 47–52 wurden um konkrete Testgrenzen und ausführbare Beispiele ergänzt. Pro Typ gilt der eigene Nachweis, insgesamt sind 20 Erstellformate vorgesehen. Nur die vier bereits benannten manuellen Prüfungen brauchen reale Personen.
 
 ## Zuständigkeiten
 
@@ -78,6 +80,14 @@ Die Ergänzung 47–52 umfasst Stilauswahl und C4. Die ursprüngliche Übergabe 
 | [50](../../agent-driven-interactions/issues/50-c4-navigator.md) | task | 37, 49 | Autopilot | needs-triage | C4-Ansichten navigieren und erklären |
 | [51](../../agent-driven-interactions/issues/51-c4-editor.md) | task | 17, 50 | Autopilot | needs-triage | Modelle erstellen und versionssicher bearbeiten |
 | [52](../../agent-driven-interactions/issues/52-c4-analyse.md) | task | 24, 31, 46, 48, 51 | Autopilot | needs-triage | Architektur prüfen und Befunde übergeben |
+| [53](../../agent-driven-interactions/issues/53-adr.md) | task | 38, 42, 49 | Autopilot | needs-triage | Architekturentscheidungen begründen |
+| [54](../../agent-driven-interactions/issues/54-api-vergleich.md) | task | 37, 42 | Autopilot | needs-triage | API-Verträge und Verbraucher vergleichen |
+| [55](../../agent-driven-interactions/issues/55-schema.md) | task | 37, 42 | Autopilot | needs-triage | Datenmodell und Migrationsvorschlag anzeigen |
+| [56](../../agent-driven-interactions/issues/56-ausfall.md) | task | 11, 42 | Autopilot | needs-triage | Ausfallstrategien lokal durchspielen |
+| [57](../../agent-driven-interactions/issues/57-berechtigungen.md) | task | 10, 37, 42 | Autopilot | needs-triage | Rechtevorschläge pro Rolle prüfen |
+| [58](../../agent-driven-interactions/issues/58-auswirkungen.md) | task | 42, 50 | Autopilot | needs-triage | Änderungsfolgen und Testumfang auswählen |
+| [59](../../agent-driven-interactions/issues/59-definitionen.md) | task | 13, 23, 42 | Autopilot | needs-triage | Komponenten über MCP definieren und versionieren |
+| [60](../../agent-driven-interactions/issues/60-wiederverwendung.md) | task | 46, 59, native-agent-sessions/47 | Autopilot | needs-triage | Eigene Komponenten ohne Zusatzcode verwenden |
 | [N46](../../native-agent-sessions/issues/46-verlaufsbloecke.md) | task | – | Autopilot | needs-triage | Renderer und Rückfälle |
 | [N47](../../native-agent-sessions/issues/47-inline-composer.md) | task | 46, agent-driven-interactions/07 | Autopilot | needs-triage | Composer und Inline-Bindung |
 | [N48](../../native-agent-sessions/issues/48-codeverlauf.md) | task | 46 | Autopilot | needs-triage | Coding und Review |
@@ -400,6 +410,54 @@ Ermögliche Modellstart, geprüften JSON-Import, Editor für Elemente, Beziehung
 [Architektur prüfen und Befunde übergeben](../issues/52-c4-analyse.md) · [Fachplan](gestaltung-c4.md)
 
 Verbinde beide Kurztypen mit der Kataloghilfe. Bereite aus einer autorisierten Projektkopie eine belegte Modellsicht vor und übergib gewählte Hinweise als Auftrag.
+
+### Auftrag 53
+
+[Architekturentscheidungen begründen](../issues/53-adr.md) · [Fachplan](komponenten.md)
+
+Zeige Architekturvarianten mit Konsequenzen, Begründung und optionaler Wiedervorlage. Binde den geprüften ADR-Entwurf an das aktuelle Modell.
+
+### Auftrag 54
+
+[API-Verträge und Verbraucher vergleichen](../issues/54-api-vergleich.md) · [Fachplan](komponenten.md)
+
+Stelle vorgegebene API-Änderungen samt betroffenen Verbrauchern gegenüber und frage den Migrationsweg ab.
+
+### Auftrag 55
+
+[Datenmodell und Migrationsvorschlag anzeigen](../issues/55-schema.md) · [Fachplan](komponenten.md)
+
+Visualisiere Tabellen mit Schlüsseln und eine neue Spalte samt Beispieldaten und SQL-Vorschau für PostgreSQL.
+
+### Auftrag 56
+
+[Ausfallstrategien lokal durchspielen](../issues/56-ausfall.md) · [Fachplan](komponenten.md)
+
+Berechne eine Zeitachse aus Versuchsdauer, Wiederholungsanzahl und Pause. Erlaube Abbruch oder lokale Kopie als Alternative.
+
+### Auftrag 57
+
+[Rechtevorschläge pro Rolle prüfen](../issues/57-berechtigungen.md) · [Fachplan](komponenten.md)
+
+Biete eine zugängliche Matrix mit Rolle, Ressource und vorgeschlagener Aktion an. Die Matrix dient ausschließlich der Planung.
+
+### Auftrag 58
+
+[Änderungsfolgen und Testumfang auswählen](../issues/58-auswirkungen.md) · [Fachplan](komponenten.md)
+
+Ermittle direkte und indirekte Verbraucher aus einem gerichteten Abhängigkeitsmodell und lasse den Nutzer Prüfbereiche auswählen.
+
+### Auftrag 59
+
+[Komponenten über MCP definieren und versionieren](../issues/59-definitionen.md) · [Fachplan](komponenten.md)
+
+Erweitere den lokalen Katalog um define_component mit validate und save. Nutze strikte Valibot-Schemas, unveränderliche Versionen und den bestehenden Berechtigungsrahmen.
+
+### Auftrag 60
+
+[Eigene Komponenten ohne Zusatzcode verwenden](../issues/60-wiederverwendung.md) · [Fachplan](komponenten.md)
+
+Rendere registrierte Komponenten anhand der Definition. Binde die fünf Feldtypen, Versionsauswahl und Antwortvorschau in Chat, Terminal-Link und Katalog ein.
 
 ### Chat 46
 

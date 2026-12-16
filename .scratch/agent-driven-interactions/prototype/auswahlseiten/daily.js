@@ -16,6 +16,7 @@ const batchRows = exampleRequests.batch.items.map((row) => row.label)
 const decisions = ['Übernehmen', 'Zurückstellen', 'Verwerfen']
 function freshDay() {
   return {
+    ...engineeringDefaults(),
     minutes: String(exampleRequests.budget.minutes),
     task0: true,
     task1: true,
@@ -47,10 +48,10 @@ function dayState() {
   const key = s.page === 'daily' ? 'preview' : currentSession()
   return (s.daily[key] ??= { selected: null, drafts: {} })
 }
-function toolList(prefix) {
+function toolList(prefix, tools = dailyTools) {
   return (
     '<div class="dailyList">' +
-    dailyTools
+    tools
       .map(([key, title, question, symbol]) =>
         btn(
           prefix + ':' + key,
@@ -73,8 +74,8 @@ function dayField(d, key, title, hint = '', multi = false) {
     '<label class="dayField">' +
     title +
     (multi
-      ? '<textarea' + attr + '>' + esc(d[key]) + '</textarea>'
-      : '<input type="text"' + attr + ' value="' + esc(d[key]) + '">') +
+      ? '<textarea' + attr + '>' + esc(d[key] ?? '') + '</textarea>'
+      : '<input type="text"' + attr + ' value="' + esc(d[key] ?? '') + '">') +
     '</label>'
   )
 }
@@ -206,6 +207,8 @@ function dayMatrix(d) {
   )
 }
 function dayEditor(key, d) {
+  if (getComponent(key)) return componentForm(getComponent(key), d)
+  if (Object.hasOwn(engineeringExamples, key)) return engineeringEditor(key, d)
   switch (key) {
     case 'budget':
       return dayBudget(d)
@@ -246,6 +249,13 @@ function dayEditor(key, d) {
   }
 }
 function dayResult(key, d) {
+  if (getComponent(key)) {
+    const answer = componentAnswer(getComponent(key), d)
+    return answer.error
+      ? answer
+      : { Gegenstand: componentRequest(getComponent(key), d).content.inputs.subject, ...answer.summary }
+  }
+  if (Object.hasOwn(engineeringExamples, key)) return engineeringResult(key, d)
   const required = {
     scope: ['scope', 'goal'],
     bug: ['steps', 'expected', 'actual'],
@@ -294,7 +304,10 @@ function dayPanel() {
   const state = dayState(),
     key = state.selected
   if (!key) return ''
-  const [, title, question] = dailyTools.find((row) => row[0] === key)
+  const definition = getComponent(key)
+  const [, title, question] = definition
+    ? [key, esc(definition.title), 'Version ' + definition.version + ' · ' + definition.id]
+    : [...dailyTools, ...engineeringTools].find((row) => row[0] === key)
   const d = state.drafts[key],
     preview = s.page === 'daily'
   const content = d.review
@@ -314,6 +327,12 @@ function dayPanel() {
     (d.review ? (preview ? 'Beispielantwort' : 'Antwort an ' + examples[currentSession()].title) : question) +
     '</h2>' +
     content +
+    (definition
+      ? '<div class="row">' +
+        btn('kitVersion', 'Neue Version', 'quiet') +
+        btn('kitExport', 'Definition exportieren', 'quiet') +
+        '</div>'
+      : '') +
     '<p class="flowError" role="alert"></p></div><div class="actions">' +
     (d.review
       ? btn('dayEdit', 'Ändern') +
@@ -327,17 +346,29 @@ function dayInput(el) {
     d = state.drafts[state.selected]
   d[el.dataset.day] = el.type === 'checkbox' ? el.checked : el.value
   $('.dayTool .flowError').textContent = ''
+  if (state.selected === 'database' && el.dataset.day === 'fieldName') $('#sqlPreview').innerHTML = migrationPreview(d)
   if (el.type === 'range') {
     el.nextElementSibling.value = el.value
     $('.dailyScores').innerHTML = dayRanking(d)
-  } else if (state.selected === 'budget') {
+  } else if (
+    state.selected === 'budget' ||
+    ['columnType', 'mandatory', 'strategy', 'attempts', 'pause', 'guest_raw', 'root'].includes(el.dataset.day)
+  ) {
     const focus = el.dataset.day
     render(true)
     document.querySelector('[data-day="' + focus + '"]').focus({ preventScroll: true })
   }
 }
 function dayAction(a, arg) {
-  if (a === 'dayPicker') return pop('Werkzeug auswählen', toolList('dayChoose'))
+  if (a === 'dayPicker')
+    return pop(
+      'Werkzeug auswählen',
+      componentMenu('dayChoose') +
+        '<h2>Entwicklung und Architektur</h2>' +
+        toolList('dayChoose', engineeringTools) +
+        '<h2>Im Arbeitsalltag</h2>' +
+        toolList('dayChoose')
+    )
   if (a === 'dayPreviewTool') {
     s.page = 'daily'
     s.focus = false
@@ -351,8 +382,8 @@ function dayAction(a, arg) {
   const key = state.selected,
     d = state.drafts[key]
   if (a === 'dayCopy') {
-    const value = JSON.stringify(quickRequest(key), null, 2)
-    const fallback = () => pop('Argumente zum Kopieren', data(quickRequest(key)))
+    const value = JSON.stringify(quickRequest(key, d), null, 2)
+    const fallback = () => pop('Argumente zum Kopieren', data(quickRequest(key, d)))
     if (!navigator.clipboard) return fallback()
     return navigator.clipboard
       .writeText(value)
@@ -384,7 +415,7 @@ function dayAction(a, arg) {
   if (a === 'daySend' && d.review && inConversation()) {
     const data = dayResult(key, d)
     if (data.error) return
-    const title = dailyTools.find((t) => t[0] === key)[1]
+    const title = getComponent(key)?.title || [...dailyTools, ...engineeringTools].find((t) => t[0] === key)[1]
     const payload = dayAnswer(key, d)
     s.chat[currentSession()].push({
       text:

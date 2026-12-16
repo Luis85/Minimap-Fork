@@ -12,7 +12,7 @@ Der Nutzer hat die erste Fassung des [Clickdummys](../prototype/auswahlseiten/RE
 
 ### Prüfdaten und Arbeitsgrenzen
 
-- Die [MCP-Beispiele](mcp/quick.mjs) sind Referenzen. Im Projektordner prüft `node .scratch/agent-driven-interactions/specs/mcp/quick.mjs check` die Beispielfelder und neun fachliche Negativfälle. `all` liefert Eingabeschemas und Aufrufe. Die vollständige Produktprüfung umfasst die Valibot-Validierung und Handler im späteren Code.
+- Die [MCP-Beispiele](mcp/quick.mjs) sind Referenzen. Im Projektordner prüft `node .scratch/agent-driven-interactions/specs/mcp/quick.mjs check` die Beispielfelder und elf fachliche Negativfälle sowie die Komponentenregeln. `all` liefert Eingabeschemas und Aufrufe. Die vollständige Produktprüfung umfasst die Valibot-Validierung und Handler im späteren Code.
 - Die [Prüfrunde](../prototype/auswahlseiten/README.md) beschreibt das gewünschte Verhalten. Der Clickdummy ist kein Produktionsmodul. Beispieldaten für Produktprüfungen liegen unter fixtures, Port-Doubles unter tests/fakes. Keine Abhängigkeit von lokalen Konten oder absoluten Rechnerpfaden.
 - Gemeinsam bearbeitete Dateien wie Katalog, Router und Übersetzungen erst gegen den jeweils aktuellen Stand integrieren. Stellt ein Vorgänger eine benötigte Schnittstelle noch nicht bereit, die konkrete Lücke dokumentieren, statt die fehlende Implementierung zu simulieren und als erledigt zu melden.
 
@@ -115,11 +115,24 @@ Wiederverwendung, Export und ein zweiter Provider sind separat abgenommen.
 - [51 · Modelle erstellen und versionssicher bearbeiten](../issues/51-c4-editor.md) nach 17, 50
 - [52 · Architektur prüfen und Befunde übergeben](../issues/52-c4-analyse.md) nach 24, 31, 46, 48, 51
 
+### Entwicklung und Wiederverwendung
+
+Die [Fachregeln](komponenten.md) und die jeweiligen Ticketkriterien bestimmen die Umsetzung. Die neuen Aufträge können nach ihren tatsächlichen Blockern beginnen. 59 und 60 trennen den Katalogeintrag von der einzelnen Verwendung. Die Beispiele 53–58 benötigen dafür keinen eigenen Server.
+
+- [53 · Architekturentscheidungen begründen](../issues/53-adr.md) nach 38, 42, 49
+- [54 · API-Verträge und Verbraucher vergleichen](../issues/54-api-vergleich.md) nach 37, 42
+- [55 · Datenmodell und Migrationsvorschlag anzeigen](../issues/55-schema.md) nach 37, 42
+- [56 · Ausfallstrategien lokal durchspielen](../issues/56-ausfall.md) nach 11, 42
+- [57 · Rechtevorschläge pro Rolle prüfen](../issues/57-berechtigungen.md) nach 10, 37, 42
+- [58 · Änderungsfolgen und Testumfang auswählen](../issues/58-auswirkungen.md) nach 42, 50
+- [59 · Komponenten über MCP definieren und versionieren](../issues/59-definitionen.md) nach 13, 23, 42
+- [60 · Eigene Komponenten ohne Zusatzcode verwenden](../issues/60-wiederverwendung.md) nach 46, 59, native-agent-sessions/47
+
 ## Zuordnung der übergreifenden Entscheidungen
 
 - Q76 legt die sieben Phasen fest. Q78, Q80 und Q81 sind mit der [Designgrundlage](../prototype/auswahlseiten/README.md) und den zugehörigen Plänen dokumentiert. Die Freigabe zur Umsetzung wird daraus nicht abgeleitet.
 - Q79 bestimmt die Bezeichnungen in beiden Sprachkatalogen und die stabilen Namen von MCP, SDK und Skill. Die Tests aus 07 und 14 prüfen sie.
-- Q82, Q83 und Q84 regeln die [Vorbereitung](uebergabe.md). Der Status bleibt unverändert. Kein automatischer Start und kein Merge.
+- Q82–Q85 regeln die [Vorbereitung](uebergabe.md). Der Status bleibt unverändert. Kein automatischer Start und kein Merge.
 
 ## Gemeinsame Abnahme
 

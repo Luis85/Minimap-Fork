@@ -178,6 +178,9 @@ function receipt() {
 function library() {
   return (
     header('Komponenten', 'Probiere aus, wie dir ein Agent die nächste Entscheidung erleichtern kann.') +
+    componentMenu('dayPreviewTool') +
+    '<h2>Entwicklung und Architektur</h2>' +
+    toolList('dayPreviewTool', engineeringTools) +
     '<h2>Im Arbeitsalltag</h2>' +
     toolList('dayPreviewTool') +
     '<h2>Geführte Abläufe und Ansichten</h2>' +

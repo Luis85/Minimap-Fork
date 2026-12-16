@@ -81,3 +81,16 @@ Im [Gespräch](index.html#session) über das Plus im Composer „Komponenten fü
 - [Übergabe](index.html#handoff) · Ergebnis und nächsten Schritt mit Zuständigkeit vorbereiten.
 
 Die sieben Beispiele ergänzen die sechs bisherigen Ansichten. Die Übergabe ist ein Entwurf ohne echten Empfänger. Der MCP-Entwurf enthält keine laufende Provider-Verbindung.
+
+## Entwicklung und eigene Komponenten
+
+Öffne den [Katalog](index.html#komponenten) oder im nativen Gespräch das Plus-Menü und „Komponenten für den Alltag“. Die sechs neuen Werkzeuge verwenden Beispieldaten. Der [Fachplan](../../specs/komponenten.md) beschreibt die Rückgaben.
+
+- [Architekturentscheidung](index.html#adr) · einen Nachteil abwägen und die Wahl begründen.
+- [API-Vertragsvergleich](index.html#api) · betroffene Verbraucher prüfen und Migrationsweg wählen.
+- [Datenbankmodell](index.html#database) · Pflichtfeld aktivieren, den vorgeschlagenen Wert für Bestandsdaten prüfen und einen ungültigen Namen versuchen.
+- [Ausfallsimulation](index.html#failure) · zwei Wiederholungen mit 250 ms Pause einstellen. Versuch drei startet nach 2.100 ms und gelingt.
+- [Berechtigungsmatrix](index.html#access) · Rohdaten für Gäste auswählen und die Begründungspflicht prüfen.
+- [Änderungsfolgen](index.html#impact) · Ausgangspunkt wechseln und in der Vorschau nur noch erreichbare Prüfbereiche erwarten.
+
+Im [Baukasten](index.html#baukasten) eine Agentendefinition einfügen oder das Release-Beispiel ändern. „Vorschau prüfen“, speichern und beantworten. Danach „Neue Version“ wählen. Vorherige Antworten dürfen nicht übernommen werden. Nach einem Neuladen bleibt die gespeicherte Definition in diesem Browser verfügbar, die Sessionantworten werden verworfen. Ein Klick auf „Definition exportieren“ erzeugt einen echten JSON-Download. „Neu starten“ setzt die Simulation zurück und lässt gespeicherte Definitionen im Browser bestehen.

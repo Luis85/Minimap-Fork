@@ -136,3 +136,7 @@ Die Präzisierung zu Q7, Q12 und Q56 legt den Chat als primären Arbeitsort der 
 
 - **E9** Der Nutzer möchte eine Stilauswahl nach dem Vorbild von Impeccable. Der Clickdummy zeigt die angestrebten Funktionen einschließlich anpassbarer Eigenschaften und prüfbarer Übergabe.
 - **E10** Der Nutzer möchte Architekturschaubilder und Berichte nach dem Vorbild von Archify sowie alle vier C4-Ebenen und drei ergänzenden Diagrammtypen. [Zielbild und Abnahme](gestaltung-c4.md).
+
+- **E11** Sechs weitere Bausteine ergänzen die Arbeit an Architektur, Verträgen, Datenhaltung, Ausfällen, Berechtigungen und Änderungsfolgen. Sie geben prüfbare Entwürfe zurück.
+- **E12** Agenten sollen eigene Komponenten durch deklarative Felder ohne Plugin-Code erstellen, prüfen, versionieren und mit frischen Eingaben wiederverwenden. [Vertrag und Beispiele](komponenten.md).
+- **Q85** Auch die ergänzten Tickets werden für den Orchestrator vorbereitet. Die Status bleiben unverändert. Veröffentlichung auf Draft-PR #75 ohne Freigabe zum Start.

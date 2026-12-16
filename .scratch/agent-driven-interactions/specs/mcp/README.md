@@ -51,6 +51,10 @@ Fortsetzen mit `wait_for_response` und demselben Cursor. Die Seite bleibt offen.
 
 Das Modell verwendet die ID pilot. Freitext, Rückfrage oder Ablehnung haben eigene Ereignisarten. Nur eine passende bestätigte Auswahl darf die zugehörige Verzweigung auslösen. Die Rückfrage request lässt die Frage offen und kann deshalb auch bei pending als event vorliegen. Neue Rückfragen und Korrekturen haben eigene Sequenzen.
 
+## Eigene Bausteine
+
+Mit [define_component](../komponenten.md) kann ein Agent ein Formular einmal deklarieren, prüfen und später über create_interaction mit ID, Version und neuem Gegenstand wiederverwenden. Der Aufruf `node .scratch/agent-driven-interactions/specs/mcp/quick.mjs define` liefert ein vollständiges Beispiel für den [Baukasten](../../prototype/auswahlseiten/index.html#baukasten).
+
 ## Drei Wege zum passenden Baustein
 
 1. **Bekannter Typ.** Direkt create_interaction aufrufen. Allein eine Option oder eine Empfehlung darzustellen bedeutet keine Vorauswahl.
@@ -63,6 +67,8 @@ Das Modell verwendet die ID pilot. Freitext, Rückfrage oder Ablehnung haben eig
 | --- | --- | --- | --- |
 | [Stil wählen](../../prototype/auswahlseiten/index.html#stil) | style | subject, directions mit id, label, layout, palette, typeface und density | directionId, gewählte Eigenschaften, locked, target und optionaler Kommentar |
 | [C4-Modell erkunden](../../prototype/auswahlseiten/index.html#architektur) | architecture | title, revision, elements, relations und views | informational, Rückfrage mit elementId und viewId nur nach einer Aktion |
+| [Entwicklung und Architektur](../komponenten.md#sechs-fachkomponenten) | adr, api, database, failure, access, impact | Je Typ die für den Vergleich benötigten Beispieldaten | Strukturierte Wahl oder Entwurf ohne Ausführungsrecht |
+| [Eigene Komponente](../komponenten.md) | component | componentId, version, inputs.subject | Bestätigte values unter den definierten Feld-IDs |
 | Einzelentscheidung | choice | question, options | optionId aus den angebotenen IDs |
 | [Zeit verteilen](../../prototype/auswahlseiten/index.html#budget) | budget | minutes, tasks mit Dauer | minutes und geordnete taskIds, keine Doppelung oder Überschreitung |
 | [Auftrag klären](../../prototype/auswahlseiten/index.html#scope) | scope | subject | include, exclude und acceptance. Auftrag und Ziel sind Pflicht. |
@@ -90,7 +96,7 @@ Die Matrix berechnet je Alternative die Summe aus Wert mal Gewicht geteilt durch
 
 Die [MCP-Tools-Spezifikation](https://modelcontextprotocol.io/specification/2026-07-28/server/tools) beschreibt inputSchema, outputSchema und strukturierte Ergebnisse. Minimap liefert zusätzlich denselben Inhalt als serialisierten Text. Fachfehler verwenden isError. Ungültige JSON-RPC-Anfragen bleiben Protokollfehler. Bei [Elicitation](https://modelcontextprotocol.io/specification/2026-07-28/client/elicitation) zeigt der Client die Anfrage. Hier bietet der Agent eine Seite direkt in Minimap an.
 
-[quick.mjs](quick.mjs) ist ein ausführbarer Ausschnitt des Entwurfs. Er beschreibt die vier für den Einstieg wichtigen Tool-Profile. Die Schemata des Kurzformats stehen unter get_docs. Das kleine Schema in der Werkzeugliste prüft nur den gemeinsamen Rahmen. Der Server muss pro Typ das vollständige Schema sowie fachliche Regeln prüfen. Beispiele und Clickdummy verwenden dieselben [Beispieldaten](../../prototype/auswahlseiten/quick.js).
+[quick.mjs](quick.mjs) ist ein ausführbarer Ausschnitt des Entwurfs. Er beschreibt fünf Tool-Profile einschließlich define_component. Die Schemata des Kurzformats stehen unter get_docs. Das kleine Schema in der Werkzeugliste prüft nur den gemeinsamen Rahmen. Der Server muss pro Typ das vollständige Schema sowie fachliche Regeln prüfen. Beispiele und Clickdummy verwenden dieselben [Beispieldaten](../../prototype/auswahlseiten/quick.js).
 
 ```sh
 node .scratch/agent-driven-interactions/specs/mcp/quick.mjs index
@@ -99,7 +105,7 @@ node .scratch/agent-driven-interactions/specs/mcp/quick.mjs matrix
 node .scratch/agent-driven-interactions/specs/mcp/quick.mjs check
 ```
 
-check prüft die Beispielfelder und ausgewählte fachliche Negativfälle. all gibt die dreizehn Aufrufe samt Schema für einen externen JSON-Schema-Prüfer aus. Es wird kein Server gestartet. Das Beispielskript ersetzt weder den Produktionsvalidator noch den Nachweis mit einem echten Provider.
+check prüft die Beispielfelder und ausgewählte fachliche Negativfälle. all gibt die zwanzig Aufrufe samt Schema für einen externen JSON-Schema-Prüfer aus. Es wird kein Server gestartet. Das Beispielskript ersetzt weder den Produktionsvalidator noch den Nachweis mit einem echten Provider.
 
 ## Gestaltung und Architektur
 

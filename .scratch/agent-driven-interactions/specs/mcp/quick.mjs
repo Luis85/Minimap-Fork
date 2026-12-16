@@ -1,6 +1,8 @@
 // Ausführbarer Vertragsentwurf. Keine Netzwerkverbindung und keine Session erforderlich.
 import assert from 'node:assert/strict'
 import '../../prototype/auswahlseiten/c4-model.js'
+import '../../prototype/auswahlseiten/component-kit.js'
+import '../../prototype/auswahlseiten/engineering.js'
 import '../../prototype/auswahlseiten/quick.js'
 const { quickRequest, exampleRequests } = globalThis.minimapExamples
 const types = Object.keys(exampleRequests)
@@ -18,7 +20,40 @@ const named = { id, label: text }
 const options = list(object(named), 2)
 const steps = { id, question: text, options }
 const score = integer(0, 5)
+const partId = { type: 'string', pattern: '^[a-z][a-z0-9._-]{0,47}$', not: { enum: ['constructor', 'prototype'] } }
+const partName = { ...text, maxLength: 120 }
+const partLabel = { id: partId, label: partName }
+const field = {
+  oneOf: [
+    object({ ...partLabel, kind: { enum: ['text', 'number', 'notes'] }, optional: { type: 'boolean' } }, ['optional']),
+    object(
+      {
+        ...partLabel,
+        kind: { enum: ['choice', 'many'] },
+        options: { ...list(object(partLabel), 2), maxItems: 20 },
+        optional: { type: 'boolean' }
+      },
+      ['optional']
+    )
+  ]
+}
+const definition = object({
+  id: partId,
+  version: integer(1, Number.MAX_SAFE_INTEGER),
+  title: partName,
+  fields: { ...list(field), maxItems: 20 }
+})
 const fields = {
+  adr: { subject: text, options: list(object({ ...named, cost: text }), 2) },
+  api: {
+    endpoint: text,
+    changes: list(object({ id, before: text, after: text, clients: { ...list(text), minItems: 0 } }))
+  },
+  database: { tables: list(object(named), 2), rows: integer(0, Number.MAX_SAFE_INTEGER) },
+  failure: { service: text, attemptMs: integer(1, 60000), recoveryMs: integer(0, 600000) },
+  access: { roles: list(object(named)), resources: list(object(named)) },
+  impact: { nodes: list(object({ ...named, uses: { ...list(id), minItems: 0, uniqueItems: true } })) },
+  component: { componentId: partId, version: integer(1, Number.MAX_SAFE_INTEGER), inputs: object({ subject: text }) },
   style: {
     subject: text,
     directions: list(object({ ...named, layout: text, palette: text, typeface: text, density: text }), 2)
@@ -95,6 +130,13 @@ const output = object(
   ['event', 'revision']
 )
 const catalog = {
+  adr: 'Record an architecture choice, rationale and consequences.',
+  api: 'Compare contract changes for clients.',
+  database: 'Preview a migration without executing SQL.',
+  failure: 'Explore retry timing with synthetic data.',
+  access: 'Propose permissions without granting them.',
+  impact: 'Trace dependencies and select a test scope.',
+  component: 'Use a validated component by immutable ID and version.',
   style: 'Compare named design directions against the same content and return the chosen tokens.',
   architecture: 'Explore one C4 model through scoped views with source references.',
   choice: 'Choose one option. Pass question and options [{id,label}].',
@@ -145,9 +187,27 @@ const tools = [
     name: 'get_docs',
     description: 'Get exactly one quick schema, a sample call and its response contract.',
     inputSchema: object({ path: { enum: types.map((t) => 'quick/' + t) } })
+  },
+  {
+    name: 'define_component',
+    description:
+      'Validate a reusable form or save an immutable local version. No scripts, credentials or user responses. Use create_interaction with type component to instantiate.',
+    inputSchema: object({ requestKey: id, action: { enum: ['validate', 'save'] }, definition }),
+    outputSchema: object({
+      componentId: partId,
+      version: integer(1, Number.MAX_SAFE_INTEGER),
+      state: { enum: ['valid', 'saved'] }
+    })
   }
 ]
 const resultKeys = {
+  adr: 'optionId, reason, revisit',
+  api: 'policy, changeIds, note',
+  database: 'tableId, column, type, required, fill',
+  failure: 'strategy, retries?, pauseMs?',
+  access: 'grants[{roleId,resourceId,access}], reason',
+  impact: 'rootId, testIds',
+  component: 'componentId, version, values keyed by field ID',
   style: 'directionId, layout, palette, typeface, density, locked[], target, comment?',
   architecture: 'request only on explicit action: elementId, viewId, revision, text',
   choice: 'optionId',
@@ -182,6 +242,7 @@ function valid(c) {
   }
   for (const rows of Object.values(c))
     if (Array.isArray(rows) && new Set(rows.map((r) => r.id)).size !== rows.length) return false
+  if (c.type === 'impact') return c.nodes.every((n) => n.uses.every((ref) => c.nodes.some((node) => node.id === ref)))
   if (c.type === 'matrix')
     return c.criteria.some((k) => k.weight > 0) && c.variants.every((v) => v.scores.length === c.criteria.length)
   if (c.type === 'grilling' || c.type === 'quiz') {
@@ -198,6 +259,17 @@ function valid(c) {
 const key = process.argv[2] || 'list'
 if (key === 'check') {
   assert.deepEqual(types, Object.keys(fields))
+  const { starterDefinition, validateDefinition, componentAnswer } = globalThis.componentKit
+  validateDefinition(starterDefinition)
+  assert(componentAnswer(starterDefinition, {}).error)
+  assert.deepEqual(componentAnswer(starterDefinition, { part_decision: 'hold', part_reason: 'Test' }).payload.values, {
+    decision: 'hold',
+    reason: 'Test'
+  })
+  assert.throws(() => validateDefinition({ ...starterDefinition, script: 'forbidden' }))
+  assert.throws(() =>
+    validateDefinition({ ...starterDefinition, fields: [...starterDefinition.fields, starterDefinition.fields[0]] })
+  )
   for (const t of types) {
     assert(catalog[t] && resultKeys[t])
     const c = quickRequest(t).content
@@ -205,6 +277,8 @@ if (key === 'check') {
     assert.deepEqual(Object.keys(c).sort(), ['type', ...Object.keys(fields[t])].sort())
   }
   for (const [t, change] of [
+    ['impact', (c) => c.nodes[0].uses.push('missing')],
+    ['access', (c) => (c.roles[1].id = c.roles[0].id)],
     ['architecture', (c) => (c.elements[0].id = 'mini')],
     ['architecture', (c) => c.views[0].links.push('missing')],
     ['architecture', (c) => (c.views[1].scope = 'chat')],
@@ -219,12 +293,23 @@ if (key === 'check') {
     change(c)
     assert(!valid(c))
   }
-  console.log(types.length + ' Beispiele und 9 negative Fachfälle geprüft.')
-} else if (key === 'list') console.log(JSON.stringify({ tools }, null, 2))
+  console.log(types.length + ' Beispiele und 11 negative Fachfälle und Komponentenregeln geprüft.')
+} else if (key === 'define')
+  console.log(
+    JSON.stringify(
+      {
+        name: 'define_component',
+        arguments: { requestKey: 'release-check-1', action: 'save', definition: globalThis.starterDefinition }
+      },
+      null,
+      2
+    )
+  )
+else if (key === 'list') console.log(JSON.stringify({ tools }, null, 2))
 else if (key === 'index') console.log(JSON.stringify(catalog, null, 2))
 else if (key === 'all' || types.includes(key))
   console.log(JSON.stringify(key === 'all' ? types.map(example) : example(key), null, 2))
 else {
-  console.error('Verfügbar: list, index, all, check, ' + types.join(', '))
+  console.error('Verfügbar: list, index, all, check, define, ' + types.join(', '))
   process.exitCode = 1
 }

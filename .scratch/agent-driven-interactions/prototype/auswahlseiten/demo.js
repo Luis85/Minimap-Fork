@@ -439,7 +439,9 @@ function act(action) {
     field.reportValidity()
     return
   }
+  if (['kitAdd', 'kitSave', 'kitCheck'].includes(a)) return componentAction(a)
   if (modal.open && !['visualMapCheck', 'visualMapApply'].includes(a)) modal.close()
+  if (a.startsWith('kit')) return componentAction(a)
   if (a.startsWith('model')) return modelAction(a, n)
   if (a.startsWith('visual')) return visualAction(a, n)
   if (a.startsWith('day')) return dayAction(a, n)
@@ -864,7 +866,13 @@ function showExample() {
   if (location.hash === '#report') choose(5)
   if (location.hash === '#vergleich') choose(1)
   if (location.hash === '#komponenten') s.page = 'templates'
-  if (dailyTools.some(([id]) => location.hash === '#' + id)) return dayAction('dayPreviewTool', location.hash.slice(1))
+  if (location.hash === '#baukasten') {
+    s.page = 'templates'
+    render()
+    return componentBuilder()
+  }
+  if ([...dailyTools, ...engineeringTools].some(([id]) => location.hash === '#' + id))
+    return dayAction('dayPreviewTool', location.hash.slice(1))
   if (interactionTargets.has(location.hash)) {
     s.page = 'session'
     s.id = interactionTargets.get(location.hash)

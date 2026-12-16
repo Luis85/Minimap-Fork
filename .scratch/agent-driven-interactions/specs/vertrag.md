@@ -4,7 +4,7 @@ MCP-Transport und Produktvertrag werden separat versioniert. Für die Umsetzung 
 
 ## Einstieg für Agenten
 
-Das [Kurzformat](mcp/README.md) ergänzt create_interaction. Nur requestKey und content sind dafür Pflicht. Die App leitet Standardwerte ab und liefert für den gewählten Typ einen festen Antwortvertrag. Die dreizehn ausführbaren Beispiele sind eine Auswahl der häufigsten Aufrufe. Erweiterte Konfiguration, freie Schemata und Custom-Seiten verwenden den ausführlichen Vertrag. Der Server veröffentlicht je Fähigkeit nur eine Werkzeugdefinition mit beiden akzeptierten Formen.
+Das [Kurzformat](mcp/README.md) ergänzt create_interaction. Nur requestKey und content sind dafür Pflicht. Die App leitet Standardwerte ab und liefert für den gewählten Typ einen festen Antwortvertrag. Die zwanzig ausführbaren Beispiele sind eine Auswahl der häufigsten Aufrufe. Erweiterte Konfiguration, freie Schemata und Custom-Seiten verwenden den ausführlichen Vertrag. Der Server veröffentlicht je Fähigkeit nur eine Werkzeugdefinition mit beiden akzeptierten Formen.
 
 style verwendet purpose decision. architecture verwendet purpose report und standardmäßig informational. [Modellvertrag und Rückgaben](gestaltung-c4.md) ergänzen die allgemeinen Ereignisregeln.
 
@@ -13,6 +13,10 @@ style verwendet purpose decision. architecture verwendet purpose report und stan
 version bezeichnet die unveränderliche Inhaltsfassung. revision bezeichnet den änderbaren Stand der Interaktion, sequence die Reihenfolge freigegebener Ereignisse. Zählung beginnt bei 1. Cursor 0 bedeutet, dass noch kein Ereignis verarbeitet wurde. Ein Leseaufruf quittiert nichts. Bei einer Lücke oder Wiederholung bleiben nicht bestätigte Ereignisse über get_response abrufbar. Ein fehlender optionaler Revisionswert im Kurzformat wird vor einer Änderung über get_state ermittelt.
 
 Eine vorhandene Interaktions-ID ersetzt keine Zugriffsprüfung. Der Host prüft bei jedem Aufruf die Verbindung. Nach einer expliziten Übergabe darf der neue Besitzer nur die übertragenen Rechte nutzen. Jede Antwort wird an die gezeigte version gebunden. Änderungen der Inhaltsfassung erfordern eine erneute Bestätigung. Ein Fensterwechsel ohne Änderung des Inhalts darf keine zweite Übermittlung erzeugen.
+
+## Wiederverwendbare Komponenten
+
+Die optionale Erweiterung define_component prüft oder speichert deklarative Definitionen. Der Aufruf erfolgt über den vorhandenen Erstellweg mit content.type component. Für einfache Aufgaben stehen die sechs [Fachkomponenten](komponenten.md) zur Verfügung. Registrierung und Wiederverwendung sind getrennte Absichten mit jeweils eigenem Schlüssel. Der Host ermittelt den erlaubten Katalogbereich aus der Verbindung. Die acht Kernwerkzeuge bleiben unverändert.
 
 ## Kernwerkzeuge
 

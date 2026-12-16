@@ -1,5 +1,11 @@
 // Ausführbare Beispiele für das Kurzformat von create_interaction. Nur Beispieldaten, keine externen Aufrufe.
 const exampleRequests = {
+  ...engineeringExamples,
+  component: {
+    componentId: starterDefinition.id,
+    version: starterDefinition.version,
+    inputs: { subject: 'Pilotstart am Montag' }
+  },
   style: {
     subject: 'Wochenbericht des Pilotteams',
     directions: [
@@ -106,10 +112,13 @@ const exampleRequests = {
     ]
   }
 }
-function quickRequest(type) {
+function quickRequest(type, d) {
+  if (type.startsWith('own.')) return componentRequest(getComponent(type), d)
   return { requestKey: 'example-' + type + '-1', content: { type, ...exampleRequests[type] } }
 }
 function dayAnswer(key, d) {
+  if (getComponent(key)) return componentAnswer(getComponent(key), d).payload
+  if (Object.hasOwn(engineeringExamples, key)) return engineeringData(key, d)
   const model = exampleRequests[key]
   switch (key) {
     case 'budget':
@@ -146,7 +155,7 @@ function dayExample(key, d) {
     '<details><summary>MCP-Beispiel anzeigen</summary><div class="row"><small class="grow">create_interaction · Argumente</small>' +
     btn('dayCopy', 'Argumente kopieren', 'quiet') +
     '</div>' +
-    data(quickRequest(key)) +
+    data(quickRequest(key, d)) +
     '<small>Antwort nach Bestätigung · payload</small>' +
     data(dayAnswer(key, d)) +
     '</details>'
