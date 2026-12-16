@@ -105,7 +105,7 @@ describe('useNativePreviewSession: Vorschau einer nativen Session (technik/248)'
 
   it('meldet einen belegten Prüftab (occupied) und fragt nichts an', async () => {
     const { desk, services, tabs } = setup()
-    tabs.value = [{ ...ownTab, chat: undefined, prototypeId: 'anderes' } as BrowserTab]
+    tabs.value = [{ id: 'tab-2', check: true, viewport: ownTab.viewport, opened: true }]
     desk.address.value = 'http://localhost:3000/'
     await desk.open()
     expect(desk.problem.value).toBe(m().nativeDesk.occupied)

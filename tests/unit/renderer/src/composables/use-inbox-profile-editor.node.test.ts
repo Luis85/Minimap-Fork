@@ -4,7 +4,7 @@ import { m } from '@src/renderer/src/composables/use-i18n'
 import { useInboxProfileEditor, type ProfileServices } from '@src/renderer/src/composables/use-inbox-profile-editor'
 import type { InboxGrant } from '@src/shared/agent-inbox/access'
 import type { AgentProfile } from '@src/shared/agent-inbox/model'
-import type { InboxProfilePreview } from '@src/shared/agent-inbox/profile-edit'
+import type { InboxProfileOpenResult, InboxProfilePreview } from '@src/shared/agent-inbox/profile-edit'
 
 function deferred<T>() {
   let resolve!: (value: T) => void
@@ -31,10 +31,10 @@ type Inputs = Parameters<typeof useInboxProfileEditor>[0]
 
 function setup(inputs: Inputs = { initial: 'new' }) {
   const services = {
-    open: vi.fn(async () => ({ ok: true as const, version: 'v1', profile })),
+    open: vi.fn(async (): Promise<InboxProfileOpenResult> => ({ ok: true, version: 'v1', profile })),
     preview: vi.fn(async (): Promise<InboxProfilePreview> => ({ ok: true, id: 'bau', markdown: '---' })),
     save: vi.fn(async () => ({ ok: true as const, id: 'bau' })),
-    marks: vi.fn(() => ({ alt: { symbol: '●', accent: 'neutral' } }) as ReturnType<ProfileServices['marks']>),
+    marks: vi.fn(() => ({ alt: { symbol: '◆', accent: 'neutral' } }) as ReturnType<ProfileServices['marks']>),
     rememberMarks: vi.fn(),
     close: vi.fn(),
     focus: vi.fn(async () => undefined)

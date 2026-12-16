@@ -102,7 +102,7 @@ describe('useDiagramExport: Diagramm kopieren und speichern (technik/248)', () =
     const { tools, services } = setup()
     await tools.copy()
     expect(tools.feedback.value).toBe(labels().copied)
-    services.writeText.mockResolvedValueOnce(undefined as never)
+    vi.mocked(services.writeText).mockResolvedValueOnce(undefined)
     await tools.copy()
     expect(tools.feedback.value).toBe(labels().failed)
   })

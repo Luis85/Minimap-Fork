@@ -3,6 +3,7 @@ import { MAX_PROMPT } from '../../../shared/contract/values'
 import type { ChangeFile } from '../../../shared/sessions/native-changes'
 import type { NativeSnapshot } from '../../../shared/sessions/native-session'
 import type { api } from '../app/api'
+import type { useNativeReviews } from '../stores/native-reviews'
 import { createBusy } from './use-busy'
 import { useMessages } from './use-i18n'
 
@@ -13,8 +14,8 @@ type Opened = Awaited<ReturnType<Native['overview']>>['sessions'][number]
 export interface ForkServices {
   changes: Native['changes']
   folders: Native['folders']
-  fork: Native['fork']
-  apply: Native['changeFile']
+  fork: ReturnType<typeof useNativeReviews>['fork']
+  apply: ReturnType<typeof useNativeReviews>['apply']
   overview: Native['overview']
   openSession: (row: Opened) => Promise<void>
   close: () => void
