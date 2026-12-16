@@ -172,7 +172,7 @@ if (process.platform === 'linux') {
  * 134), als Puffer für plattformabhängig übersprungene Fälle (vier nur unter Windows, einer nur unter
  * Linux) und ungleiche Teile; Real ~80 % von 31 Fällen, davon drei nur unter Windows.
  */
-const minimumPassed = { fake: 134, real: 25, sprache: 1, englisch: 1 }
+const minimumPassed = { fake: 135, real: 25, sprache: 1, englisch: 1 }
 /**
  * Mit MINIMAP_E2E_GREP oder einer Auswahl von Dateien läuft absichtlich nur ein Teil; dann genügt ein bestandener
  * Fall. Ein Teil von `--shard` trägt seinen Anteil an der Mindestzahl. Teile nach Zeit sind nach Fällen ungleich
