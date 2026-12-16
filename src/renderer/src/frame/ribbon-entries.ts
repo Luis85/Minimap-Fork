@@ -2,7 +2,7 @@ import { appMenuKeys } from '../../../shared/app-menu-commands'
 import { ariaKeys } from '../../../shared/command-keys'
 import type { HostInfo } from '../../../shared/host'
 import type { Messages } from '../../../shared/i18n'
-import { ribbonAreas, type RibbonArea } from '../../../shared/ribbon-areas'
+import type { RibbonArea } from '../../../shared/ribbon-areas'
 import { shortcutsFor } from '../menus/shortcuts'
 import { badgeText, type AreaCount, type AreaCounts } from './ribbon-counts'
 
@@ -22,6 +22,8 @@ const ICONS = {
 interface RibbonEntry {
   /** Die Id des Knopfs. */
   id: string
+  /** Nur an einem Bereich: Er lässt sich ziehen und hat Aktionen im Kontextmenü. */
+  area?: RibbonArea | undefined
   icon: (typeof ICONS)[RibbonArea] | 'settings' | 'left' | 'right'
   name: string
   /** Der Name für Vorleser, mit dem Wort des Zählers. */
@@ -40,6 +42,8 @@ interface RibbonEntry {
 export interface RibbonState {
   host: Pick<HostInfo, 'id'>
   current: RibbonArea | undefined
+  /** Die sichtbaren Bereiche in ihrer Reihenfolge (app-rahmen/77). */
+  visible: readonly RibbonArea[]
   /** Die Einstellungen stehen im Hauptbereich. */
   onSettings: boolean
   expanded: boolean
@@ -47,13 +51,13 @@ export interface RibbonState {
   narrow: boolean
   counts: AreaCounts
   badges: Partial<Record<RibbonArea, number>>
-  /** Der Knopf mit dem Fokus; ohne Fokus im Ribbon trägt der gewählte Bereich den Tabstopp. */
-  focused: number | undefined
+  /** Die Id des Knopfs mit dem Fokus; ohne Fokus im Ribbon trägt der gewählte Bereich den Tabstopp. */
+  focused: string | undefined
 }
 
 /** Was ein Klick auf einen Knopf auslöst. */
 interface RibbonActions {
-  pick: (area: RibbonArea, index: number) => unknown
+  pick: (area: RibbonArea) => unknown
   settings: () => unknown
   setExpanded: (expanded: boolean) => unknown
 }
@@ -68,13 +72,15 @@ type RibbonTexts = Messages['sidebar']['ribbon']
  */
 function areaEntries(texts: RibbonTexts, state: RibbonState, actions: RibbonActions): RibbonEntry[] {
   const shortcut = shortcutsFor(state.host)
-  return ribbonAreas.map(({ id, command }, index) => {
+  return state.visible.map((id) => {
+    const command = `go-${id}` as const
     const name = texts.areas[id]
     const keys = appMenuKeys(state.host.id, command)
     const count = state.counts[id]
     const badge = state.badges[id]
     return {
       id: `ribbon-${id}`,
+      area: id,
       icon: ICONS[id],
       name,
       label: count?.spoken ? texts.areaLabel(name, count.text) : name,
@@ -83,7 +89,7 @@ function areaEntries(texts: RibbonTexts, state: RibbonState, actions: RibbonActi
       current: state.current === id ? 'true' : undefined,
       word: count,
       badge: badge ? badgeText(badge) : undefined,
-      run: () => actions.pick(id, index)
+      run: () => actions.pick(id)
     }
   })
 }
@@ -113,18 +119,35 @@ function endEntries(texts: RibbonTexts, state: RibbonState, actions: RibbonActio
   return [settings, toggle]
 }
 
-/** Die Stelle des gewählten Bereichs; dorthin kehrt der Fokus zurück. */
-export const currentIndex = (current: RibbonArea | undefined): number =>
-  ribbonAreas.findIndex(({ id }) => id === current)
-
-/** Die beiden Listen des Ribbons, jeder Knopf mit seiner Stelle für den Tabstopp (ein Tabstopp für alle). */
+/**
+ * Die beiden Listen des Ribbons: die sichtbaren Bereiche oben, Einstellungen und Ein-/Ausklappen
+ * unten. Ein Tabstopp für alle Knöpfe: der mit dem Fokus, sonst der gewählte Bereich und, ist der
+ * ausgeblendet (app-rahmen/77), der erste Knopf.
+ */
 export function ribbonGroups(texts: RibbonTexts, state: RibbonState, actions: RibbonActions) {
-  const tabStop = state.focused ?? currentIndex(state.current)
-  const areas = areaEntries(texts, state, actions)
-  const placed = (entries: RibbonEntry[], offset: number) =>
-    entries.map((entry, at) => ({ ...entry, index: offset + at, tabindex: tabStop === offset + at ? 0 : -1 }))
-  return [
-    { key: 'ribbon-areas', entries: placed(areas, 0) },
-    { key: 'ribbon-end', entries: placed(endEntries(texts, state, actions), areas.length) }
+  const groups = [
+    { key: 'ribbon-areas', entries: areaEntries(texts, state, actions) },
+    { key: 'ribbon-end', entries: endEntries(texts, state, actions) }
   ]
+  const ids = groups.flatMap(({ entries }) => entries.map(({ id }) => id))
+  const tabStop = [state.focused, `ribbon-${state.current}`].find((id) => id && ids.includes(id)) ?? ids[0]
+  return groups.map(({ key, entries }) => ({
+    key,
+    entries: entries.map((entry) => ({ ...entry, tabindex: entry.id === tabStop ? 0 : -1 }))
+  }))
+}
+
+/**
+ * Der Strich an der Lücke, in die der gezogene Bereich käme (app-rahmen/77): vor dem Bereich an
+ * `index`, hinter dem letzten auch nach ihm. `slot` die Lücke, ohne Ziehen `undefined`.
+ */
+export function dropClass(
+  area: RibbonArea | undefined,
+  index: number,
+  slot: number | undefined,
+  count: number
+): 'drop-before' | 'drop-after' | undefined {
+  if (!area || slot === undefined) return undefined
+  if (slot === index) return 'drop-before'
+  return slot === index + 1 && index === count - 1 ? 'drop-after' : undefined
 }

@@ -11,7 +11,7 @@ import { qualifyRemote } from './panel-delete'
  */
 import { localBranchesOf, remoteBranchesOf, type BranchesInfo } from '../../shared/git/branches'
 import { commitMessageOf, MAX_COMMIT_FILES, type CommitDetails } from '../../shared/git/commit-details'
-import { addedFilePatch, MAX_PATCH_BYTES } from '../../shared/git/diff-lines'
+import { addedFilePatch, cappedPatch, MAX_PATCH_BYTES } from '../../shared/git/diff-lines'
 import type { GitBarReason, GitDiffTarget, GitPatch } from '../../shared/git/git-bar'
 import { locateGit } from '../../shared/git/git-location'
 import { remotesFromConfig, type GitSyncInfo } from '../../shared/git/remotes'
@@ -133,19 +133,12 @@ export function readCommit(environment: string, hash: string, sources: GitBarSou
   })
 }
 
-/** Höchstens `MAX_PATCH_BYTES` Zeichen, bis zum Ende der letzten ganzen Zeile. */
-function capped(patch: string): GitPatch {
-  if (patch.length <= MAX_PATCH_BYTES) return { patch, truncated: false }
-  const cut = patch.lastIndexOf('\n', MAX_PATCH_BYTES - 1)
-  return { patch: patch.slice(0, cut < 0 ? MAX_PATCH_BYTES : cut + 1), truncated: true }
-}
-
 /** Eine neue Datei im Arbeitsordner, gelesen statt verglichen: Git kennt sie noch nicht. */
 async function untrackedPatch(top: string, file: string, sources: GitBarSources): Promise<Answer<GitPatch>> {
   if (!isRelativeInside(file) || file.endsWith('/')) return { ok: false, reason: 'unknown' }
   const read = sources.readInside ?? sources.files.readTextInside
   const text = read ? await read(top, file, MAX_PATCH_BYTES) : undefined
-  return text === undefined ? { ok: false, reason: 'unknown' } : { ok: true, ...capped(addedFilePatch(text)) }
+  return text === undefined ? { ok: false, reason: 'unknown' } : { ok: true, ...cappedPatch(addedFilePatch(text)) }
 }
 
 /** Der Diff einer Datei: aus einem Commit, vorgemerkt, geändert oder neu im Arbeitsordner. */
@@ -163,7 +156,7 @@ export function readPatch(
         ? await sources.cli.commitPatch(top, target.hash, paths)
         : await sources.cli.workingPatch(top, target.kind === 'staged', paths)
     if ('reason' in run || run.exitCode !== 0) return { ok: false, reason: reasonOf(run) }
-    return { ok: true, ...capped(run.stdout) }
+    return { ok: true, ...cappedPatch(run.stdout) }
   })
 }
 

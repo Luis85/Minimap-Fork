@@ -148,9 +148,9 @@ describe('Terminals in der Ansicht eines Worktrees', () => {
 })
 
 describe('Gruppen und Tasten im Reiter „Worktrees“ (technik/248)', () => {
-  const words = { label: 'Worktrees', merged: (count: number) => `Zusammengeführt (${count})` }
+  const words = (count: number) => `Zusammengeführt (${count})`
 
-  it('offene ohne Überschrift, Zusammengeführte mit Zahl darunter; leere Gruppen fehlen', () => {
+  it('offene ohne Überschrift direkt im Baum, Zusammengeführte als Gruppe mit Zahl darunter; leere Gruppen fehlen (worktree-management/33)', () => {
     const groups = worktreeGroups(
       [view('a', 1, { kind: 'merged' }), view('b', 2), view('c', 3, { kind: 'merged' })],
       words
@@ -159,7 +159,10 @@ describe('Gruppen und Tasten im Reiter „Worktrees“ (technik/248)', () => {
       ['worktrees-open', '', ['b']],
       ['worktrees-merged', 'Zusammengeführt (2)', ['c', 'a']]
     ])
-    expect(groups[0]!.aria).toEqual({ 'aria-label': 'Worktrees' })
+    expect(groups.map(({ aria }) => aria)).toEqual([
+      { role: 'none' },
+      { role: 'group', 'aria-labelledby': 'worktrees-merged' }
+    ])
     expect(worktreeGroups([view('b', 2)], words).map(({ id }) => id)).toEqual(['worktrees-open'])
   })
 

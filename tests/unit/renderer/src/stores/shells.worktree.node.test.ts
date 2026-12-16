@@ -75,6 +75,17 @@ describe('„Neues Terminal“ für die gezeigte Ansicht (worktree-management/22
     expect(starts()).toEqual([undefined, worktree, undefined])
   })
 
+  it('über dem Diff aus der Ansicht im selben Worktree, über dem der Git-Leiste im Hauptordner', async () => {
+    await view.navigate({ type: 'worktree', path: worktree })
+    const target = { worktree, comparison: { kind: 'uncommitted' as const }, path: 'x.md' }
+    await view.showOverlay({ kind: 'worktreeDiff', target })
+    shells.openHere()
+    await view.navigate({ type: 'worktree', path: worktree })
+    await view.showOverlay({ kind: 'gitDiff', target: { kind: 'unstaged', path: 'x.md', from: null } })
+    shells.openHere()
+    expect(starts()).toEqual([worktree, undefined])
+  })
+
   it('der Befehl im App-Menü startet ebenso im gezeigten Worktree', async () => {
     shells.follow()
     await view.navigate({ type: 'worktree', path: worktree })

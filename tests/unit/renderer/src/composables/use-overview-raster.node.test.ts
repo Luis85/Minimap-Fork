@@ -72,4 +72,33 @@ describe('useOverviewRaster: was das Raster der Übersicht zeigt (technik/248)',
     filters.active = true
     expect(raster.emptyFilter.value).toBe(true)
   })
+
+  it('in der Ansicht eines Worktrees steht „Neue Session“ hinter denen, die dich brauchen, im ganzen Raster vorn (worktree-management/29)', () => {
+    const { raster, worktree } = setup(sessions)
+    expect(raster.places.value[0]).toEqual({ key: 'new-session' })
+    worktree.value = { path: '/umgebung/wt' }
+    expect(raster.places.value.map(({ tile }) => tile?.session.status ?? 'karte')).toEqual([
+      'needs-you',
+      'karte',
+      'running'
+    ])
+  })
+
+  it('die Zeile der Filter steht in der Ansicht eines Worktrees nur mit gesetztem Filter, die Zähler gelten dem ganzen Raster', () => {
+    const { raster, worktree, filters } = setup(sessions)
+    expect(raster.showFilterRow.value).toBe(true)
+    worktree.value = { path: '/umgebung/wt' }
+    expect(raster.showFilterRow.value).toBe(false)
+    filters.active = true
+    expect(raster.showFilterRow.value).toBe(true)
+    const countOf = (status: string) => raster.counts.value.find((one) => one.status === status)?.count
+    expect([countOf('running'), countOf('needs-you')]).toEqual([1, 1])
+  })
+
+  it('nur die Karte steht da, wenn die Ansicht eines Worktrees nichts Sichtbares hat', () => {
+    const { raster, worktree } = setup(sessions)
+    expect(raster.onlyCard.value).toBe(false)
+    worktree.value = { path: '/umgebung/anderer' }
+    expect(raster.onlyCard.value).toBe(true)
+  })
 })

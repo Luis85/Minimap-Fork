@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
-import { currentIndex, ribbonGroups, type RibbonState } from '@src/renderer/src/frame/ribbon-entries'
+import { dropClass, ribbonGroups, type RibbonState } from '@src/renderer/src/frame/ribbon-entries'
 import { de } from '@src/shared/i18n/de'
-import { ribbonAreas } from '@src/shared/ribbon-areas'
+import { RIBBON_AREAS, ribbonAreas } from '@src/shared/ribbon-areas'
 
 const texts = de.sidebar.ribbon
 
@@ -10,6 +10,7 @@ function setup(patch: Partial<RibbonState> = {}) {
   const state: RibbonState = {
     host: { id: 'win32' },
     current: 'sessions',
+    visible: RIBBON_AREAS,
     onSettings: false,
     expanded: true,
     narrow: false,
@@ -53,15 +54,24 @@ describe('ribbonGroups: die Knöpfe des Ribbons (app-rahmen/65, technik/248)', (
     const chosen = setup()
     const all = [...chosen.areas, ...chosen.end]
     expect(all.filter(({ tabindex }) => tabindex === 0).map(({ id }) => id)).toEqual(['ribbon-sessions'])
-    const focused = setup({ focused: ribbonAreas.length })
+    const focused = setup({ focused: 'ribbon-settings' })
     expect([...focused.areas, ...focused.end].find(({ tabindex }) => tabindex === 0)?.id).toBe('ribbon-settings')
-    expect(focused.end.map(({ index }) => index)).toEqual([ribbonAreas.length, ribbonAreas.length + 1])
+  })
+
+  it('zeigt nur die sichtbaren Bereiche in ihrer Reihenfolge; ist der gewählte ausgeblendet, trägt der erste Knopf den Tabstopp (app-rahmen/77)', () => {
+    const { areas, end } = setup({ visible: ['inbox', 'explorer'] })
+    expect(areas.map(({ id, area }) => [id, area])).toEqual([
+      ['ribbon-inbox', 'inbox'],
+      ['ribbon-explorer', 'explorer']
+    ])
+    expect(end.every(({ area }) => area === undefined)).toBe(true)
+    expect([...areas, ...end].filter(({ tabindex }) => tabindex === 0).map(({ id }) => id)).toEqual(['ribbon-inbox'])
   })
 
   it('löst Bereich, Einstellungen und Einklappen mit ihren Argumenten aus', () => {
     const { areas, end, actions } = setup()
     void areas[2]!.run()
-    expect(actions.pick).toHaveBeenCalledWith(ribbonAreas[2]!.id, 2)
+    expect(actions.pick).toHaveBeenCalledWith(ribbonAreas[2]!.id)
     void end[0]!.run()
     expect(actions.settings).toHaveBeenCalled()
     void end[1]!.run()
@@ -80,9 +90,12 @@ describe('ribbonGroups: die Knöpfe des Ribbons (app-rahmen/65, technik/248)', (
   })
 })
 
-describe('currentIndex: die Stelle des gewählten Bereichs (technik/248)', () => {
-  it('zählt in der Reihenfolge des Ribbons, ohne Bereich -1', () => {
-    expect(currentIndex(ribbonAreas[3]!.id)).toBe(3)
-    expect(currentIndex(undefined)).toBe(-1)
+describe('dropClass: der Strich beim Ziehen eines Bereichs (app-rahmen/77)', () => {
+  it('vor dem Bereich an der Lücke, hinter dem letzten auch nach ihm, sonst keiner', () => {
+    expect(dropClass('inbox', 1, 1, 3)).toBe('drop-before')
+    expect(dropClass('inbox', 2, 3, 3)).toBe('drop-after')
+    expect(dropClass('inbox', 1, 2, 3)).toBeUndefined()
+    expect(dropClass('inbox', 1, undefined, 3)).toBeUndefined()
+    expect(dropClass(undefined, 0, 0, 3)).toBeUndefined()
   })
 })

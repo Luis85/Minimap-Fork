@@ -28,12 +28,21 @@ describe('worktreePreviewOf: die Datei aus einem Worktree in einem Feld (technik
   })
 })
 
-describe('gitPaneOf: was ein Feld aus der Git-Leiste zeigt (technik/248)', () => {
+describe('gitPaneOf: was ein Feld aus Git zeigt (technik/248)', () => {
   it('einen Diff mit Ziel und einem Schlüssel je Ziel', () => {
     const target = { kind: 'commit', hash: 'abc', path: 'a.md', from: null } as const
     expect(gitPaneOf({ kind: 'gitDiff', target }, pane)).toEqual({
       kind: 'diff',
       key: `diff:${JSON.stringify(target)}`,
+      props: { pane, target }
+    })
+  })
+
+  it('einen Diff aus der Ansicht eines Worktrees mit eigenem Schlüssel (worktree-management/30)', () => {
+    const target = { worktree: '/w', comparison: { kind: 'uncommitted' }, path: 'a.md' } as const
+    expect(gitPaneOf({ kind: 'worktreeDiff', target }, pane)).toEqual({
+      kind: 'worktreeDiff',
+      key: `worktree-diff:${JSON.stringify(target)}`,
       props: { pane, target }
     })
   })

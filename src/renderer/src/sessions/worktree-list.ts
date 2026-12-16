@@ -84,22 +84,20 @@ export function ownerParts(
   return owner.kind === 'ticket' ? { feature, number: `#${owner.number}` } : { feature }
 }
 
-/** Die Wörter des Reiters, soweit die Gruppen sie brauchen. */
-interface GroupWords {
-  label: string
-  merged: (count: number) => string
-}
-
-/** Offene Worktrees, darunter „Zusammengeführt (n)“ mit Überschrift; leere Gruppen fehlen. */
-export function worktreeGroups(worktrees: readonly WorktreeView[], words: GroupWords) {
-  const { open, merged } = worktreeSections(worktrees)
+/**
+ * Offene Worktrees, darunter „Zusammengeführt (n)“ mit Überschrift; leere Gruppen fehlen. Für Vorleser
+ * gehören die offenen direkt zum Baum, die zusammengeführten bilden eine Gruppe mit der Überschrift als
+ * Namen (worktree-management/33).
+ */
+export function worktreeGroups(worktrees: readonly WorktreeView[], merged: (count: number) => string) {
+  const sections = worktreeSections(worktrees)
   return [
-    { id: 'worktrees-open', heading: '', worktrees: open, aria: { 'aria-label': words.label } },
+    { id: 'worktrees-open', heading: '', worktrees: sections.open, aria: { role: 'none' } },
     {
       id: 'worktrees-merged',
-      heading: words.merged(merged.length),
-      worktrees: merged,
-      aria: { 'aria-labelledby': 'worktrees-merged' }
+      heading: merged(sections.merged.length),
+      worktrees: sections.merged,
+      aria: { role: 'group', 'aria-labelledby': 'worktrees-merged' }
     }
   ].filter((group) => group.worktrees.length)
 }

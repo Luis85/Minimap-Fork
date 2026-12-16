@@ -13,7 +13,7 @@ import type { Language } from '../../../shared/i18n'
 import { worktreeName, type WorktreeView } from '../../../shared/git/worktrees'
 import type { WorktreeForm, WorktreeRequest } from '../../../shared/new-session'
 import { m } from '../composables/use-i18n'
-import { worktreeStateWord } from './worktree-facts'
+import { worktreeKnownState, type TicketOf } from './worktree-facts'
 import type { Session } from '../../../shared/session'
 import { isLiveSession } from '../../../shared/workflow/board'
 
@@ -46,11 +46,13 @@ function withActive(label: string, sessions: readonly LiveSession[], worktree?: 
 /**
  * Das Feld aus dem, was der Hauptprozess sagt, den Worktrees und den Sessions
  * der Umgebung. Ein Worktree, dessen Ordner fehlt, steht nicht zur Wahl.
- * Solange die Antwort fehlt, ist es aus, ohne Wort.
+ * Solange die Antwort fehlt, ist es aus, ohne Wort. Der Zustand steht da wie in
+ * Kopf und Reiter.
  */
 export function worktreeField(
   form: WorktreeForm | undefined,
   worktrees: readonly WorktreeView[],
+  ticketOf: TicketOf,
   sessions: readonly LiveSession[] = []
 ): WorktreeField {
   const words = m().sessionDialogs.newSession.worktree
@@ -67,7 +69,7 @@ export function worktreeField(
   const existing = worktrees
     .filter((worktree) => worktree.state?.kind !== 'missing')
     .map((worktree) => {
-      const word = worktreeStateWord(worktree.state)
+      const word = worktreeKnownState(worktree, ticketOf)
       const name = worktreeName(worktree.path)
       return { value: worktree.path, label: withActive(word ? `${name} · ${word}` : name, sessions, worktree.path) }
     })

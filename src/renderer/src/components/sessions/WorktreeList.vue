@@ -7,26 +7,23 @@
  * Worktrees neueste zuerst und darunter „Zusammengeführt (n)“. Ohne Git steht
  * „Kein Git“. Ein Suchfeld hat der Reiter nicht mehr (suche/07, Q14). Die Liste ist eine Tab-Stelle: ↑/↓, Pos1/Ende wandern, Enter
  * öffnet die Ansicht, Umschalt+F10 oder die Kontextmenü-Taste das Menü ⋯,
- * ebenso Rechtsklick (Q30).
+ * ebenso Rechtsklick (Q30). Für Vorleser ein Baum mit einer Ebene wie im
+ * Session-Baum (worktree-management/33): Seine Einträge dürfen, anders als
+ * `option`, Knöpfe enthalten.
  */
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
-import { menuEntries, worktreeMenuCommands } from '../../../../shared/commands'
-import { worktreeName, type WorktreeView } from '../../../../shared/git/worktrees'
+import { worktreeName } from '../../../../shared/git/worktrees'
 import type { Session } from '../../../../shared/session'
-import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
 import { toMenuItems, type MenuItem } from '../../menus/menu-items'
-import { ticketDone } from '../../../../shared/git/worktree-preselect'
 import { sessionsIn, worktreeGroups, worktreeKeyAction } from '../../sessions/worktree-list'
-import { useWorktreeOffers } from '../../composables/use-worktree-offers'
-import { heldLabels, heldOf, worktreeMenuState } from '../../sessions/worktree-offers'
+import { useWorktreeActions } from '../../composables/use-worktree-actions'
 import { focusNextEntry } from '../../menus/roving-focus'
 import { useGitBranchStore } from '../../stores/git-branch'
 import { useSessionsStore } from '../../stores/sessions'
 import { useViewStore } from '../../stores/view'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
 import { useWorktreesStore } from '../../stores/worktrees'
-import { useWorktreePreparationStore } from '../../stores/worktree-preparation'
 import ContextMenu from '../ui/ContextMenu.vue'
 import WorktreeItem from './WorktreeItem.vue'
 import WorktreeMainRow from './WorktreeMainRow.vue'
@@ -40,19 +37,18 @@ const emit = defineEmits<{
 
 const t = useMessages()
 const store = useWorktreesStore()
-const preparation = useWorktreePreparationStore()
 const sessions = useSessionsStore()
 const workflow = useWorkflowStateStore()
 const gitBranch = useGitBranchStore()
 const view = useViewStore()
-const offersOf = useWorktreeOffers()
+const { actionsOf, runsOf } = useWorktreeActions()
 const list = useTemplateRef('list')
 
 /** Der Schlüssel des Hauptordners neben den Pfaden der Worktrees. */
 const MAIN = '\0main'
 
 /** Offene Worktrees, darunter „Zusammengeführt (n)“; leere Gruppen fehlen. */
-const groups = computed(() => worktreeGroups(store.worktrees, t.value.sidebar.worktreeList))
+const groups = computed(() => worktreeGroups(store.worktrees, t.value.sidebar.worktreeList.merged))
 const visibleKeys = computed(() => [
   MAIN,
   ...groups.value.flatMap(({ worktrees }) => worktrees.map(({ path }) => path))
@@ -123,34 +119,14 @@ const menuWorktree = computed(() => store.worktrees.find(({ path }) => path === 
 const menuLabel = computed(() =>
   menuWorktree.value ? t.value.sidebar.worktreeList.actions(worktreeName(menuWorktree.value.path)) : ''
 )
+/** Der Schritt zuerst (worktree-management/32); Gesperrtes mit dem Wort, warum (worktree-management/18). */
 const menuItems = computed<MenuItem[]>(() => {
   const worktree = menuWorktree.value
   if (!worktree) return []
-  const { path } = worktree
-  // Gesperrt mit dem Wort, warum; neben der Basis statt „Aufräumen“ „Worktree entfernen …“ (worktree-management/18).
-  const offers = offersOf(worktree)
-  const state = worktreeMenuState(worktree, offers, store.offers, api.host.id)
-  return toMenuItems(heldLabels(menuEntries(worktreeMenuCommands, t.value, state, api.host.id), offers), {
-    'worktree-open-folder': () => void store.openFolder(path),
-    'worktree-open-terminal': () => store.openShell(path),
-    'worktree-copy-path': () => store.copyPath(path),
-    'worktree-merge': () => store.merge(path),
-    'worktree-clean-up': () => store.cleanUp(path),
-    'worktree-remove-entry': () => store.removeEntry(path),
-    'worktree-remove': () => store.removeWorktree(path),
-    'worktree-prepare': () => void preparation.open(path)
-  })
+  return toMenuItems(actionsOf(worktree).entries, runsOf(worktree.path))
 })
-
-/** Was an jedem Worktree geht, einmal je Änderung, nicht je Zeile und Frage. */
-const rowOffers = computed(() => new Map(store.worktrees.map((worktree) => [worktree.path, offersOf(worktree)])))
-const rowOffersOf = (worktree: WorktreeView) => rowOffers.value.get(worktree.path) ?? offersOf(worktree)
-const offerCleanUp = (worktree: WorktreeView): boolean =>
-  store.offers.cleanUp && rowOffersOf(worktree).cleanUp === 'offered'
-/** Das Ticket des Worktrees ist erledigt (worktree-management/24). */
-const doneTicket = (worktree: WorktreeView): boolean => ticketDone(worktree.owner, workflow.tickets)
-/** Gesperrtes „Aufräumen“ sagt, warum (worktree-management/18); leer, wenn es nicht gesperrt ist. */
-const cleanUpHeld = (worktree: WorktreeView): string => heldOf('worktree-clean-up', rowOffersOf(worktree))
+/** Der Schritt je Zeile, einmal je Änderung und nicht bei jedem Wechsel des Fokus. */
+const steps = computed(() => new Map(store.worktrees.map((worktree) => [worktree.path, actionsOf(worktree).step])))
 
 // Der Branch des Hauptordners kommt vom selben Beobachter wie in der Statusleiste.
 let releaseBranch: (() => void) | undefined
@@ -169,35 +145,42 @@ defineExpose({ focusList })
   <div class="worktree-list">
     <p v-if="store.support === 'none'" class="empty">{{ t.sidebar.worktreeList.noGit }}</p>
     <template v-else-if="store.support === 'git'">
-      <div id="sidebar-worktree-list" ref="list" class="scroller" @keydown="onKeydown" @focusin="rememberFocus">
-        <WorktreeMainRow
-          :sessions="mainSessions"
-          :active="activeKey === MAIN"
-          :current="currentKey === MAIN"
-          @open="open(MAIN)"
-        />
+      <div class="scroller">
+        <div
+          id="sidebar-worktree-list"
+          ref="list"
+          role="tree"
+          :aria-label="t.sidebar.worktreeList.label"
+          @keydown="onKeydown"
+          @focusin="rememberFocus"
+        >
+          <WorktreeMainRow
+            :sessions="mainSessions"
+            :active="activeKey === MAIN"
+            :current="currentKey === MAIN"
+            @open="open(MAIN)"
+          />
+          <template v-for="group in groups" :key="group.id">
+            <h3 v-if="group.heading" :id="group.id" role="none" class="side-section">{{ group.heading }}</h3>
+            <ul class="side-items" v-bind="group.aria">
+              <WorktreeItem
+                v-for="worktree in group.worktrees"
+                :key="worktree.path"
+                :worktree="worktree"
+                :sessions="sessionsOf(worktree.path)"
+                :feature-title="featureTitle"
+                :active="activeKey === worktree.path"
+                :current="currentKey === worktree.path"
+                :step="steps.get(worktree.path)"
+                :ticket="workflow.ticketProgressOf(worktree.owner)"
+                @open="open(worktree.path)"
+                @open-session="emit('open-session', $event)"
+                @menu="(x, y, opener) => showMenu(worktree.path, x, y, opener)"
+              />
+            </ul>
+          </template>
+        </div>
         <p v-if="!store.worktrees.length" class="empty">{{ t.sidebar.worktreeList.none }}</p>
-        <template v-for="group in groups" :key="group.id">
-          <h3 v-if="group.heading" :id="group.id" class="side-section">{{ group.heading }}</h3>
-          <ul class="side-items" v-bind="group.aria">
-            <WorktreeItem
-              v-for="worktree in group.worktrees"
-              :key="worktree.path"
-              :worktree="worktree"
-              :sessions="sessionsOf(worktree.path)"
-              :feature-title="featureTitle"
-              :active="activeKey === worktree.path"
-              :current="currentKey === worktree.path"
-              :offer-clean-up="offerCleanUp(worktree)"
-              :clean-up-held="cleanUpHeld(worktree)"
-              :ticket-done="doneTicket(worktree)"
-              @open="open(worktree.path)"
-              @open-session="emit('open-session', $event)"
-              @menu="(x, y, opener) => showMenu(worktree.path, x, y, opener)"
-              @clean-up="store.cleanUp(worktree.path)"
-            />
-          </ul>
-        </template>
       </div>
     </template>
     <ContextMenu

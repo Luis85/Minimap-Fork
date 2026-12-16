@@ -81,7 +81,7 @@ nordlicht(({ openProject }) => {
       })
 
       await test.step('Aufräumen gibt es noch nicht', async () => {
-        await expect(byRole('button', 'Aufräumen', worktreeEntry(name))).not.toBeAttached()
+        await expect(worktreeEntry(name)).not.toContainText('Aufräumen')
       })
 
       await test.step('Die Basis bekommt den Branch', async () => {
@@ -89,8 +89,9 @@ nordlicht(({ openProject }) => {
         await expect(worktreeEntry(name, 'zusammengeführt')).toBeVisible({ timeout: 30_000 })
       })
 
-      await test.step('„Aufräumen“ am Eintrag', async () => {
-        await byRole('button', 'Aufräumen', worktreeEntry(name)).click()
+      await test.step('Rechtsklick auf den Eintrag, „Aufräumen“', async () => {
+        await worktreeEntry(name).click({ button: 'right' })
+        await byRole('menuitem', 'Aufräumen').click()
         // Ignorierte Dateien gehen mit dem Ordner verloren; die Rückfrage nennt sie.
         await expect(question()).toContainText('.env')
       })

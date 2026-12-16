@@ -3,6 +3,7 @@
  * zu viele Zeilen), mit den Feldarten der Worktrees (worktree-management/16, 23).
  */
 import { sameDiffTarget } from '../../../shared/git/git-bar'
+import { sameWorktreeDiff } from '../../../shared/git/worktree-diff'
 import { findPane, panes, paneOfFile, paneOfSession, paneOfShell, type Content, type Layout, type Pane } from './layout'
 
 /** Das Feld mit der Kopie des Tickets `path` aus dem Worktree `worktree`. */
@@ -23,7 +24,7 @@ function paneOfWorktreeFile(layout: Layout, path: string, worktree: string): Pan
 
 /**
  * Das Feld, in dem `content` schon steht: dieselbe Datei, dieselbe Shell, dieselbe
- * Worktree-Datei, derselbe Diff der Git-Leiste oder dieselbe Session, als Terminal oder Leseansicht. Jede steht
+ * Worktree-Datei, derselbe Diff oder dieselbe Session, als Terminal oder Leseansicht. Jede steht
  * in höchstens einem Feld (app-rahmen/39, terminal/42).
  */
 export function paneShowing(layout: Layout, content: Content): Pane | undefined {
@@ -35,6 +36,8 @@ export function paneShowing(layout: Layout, content: Content): Pane | undefined 
   if (content.kind === 'worktreeFile') return paneOfWorktreeFile(layout, content.path, content.worktree)
   if (content.kind === 'gitDiff')
     return findPane(layout, (shown) => shown.kind === 'gitDiff' && sameDiffTarget(shown.target, content.target))
+  if (content.kind === 'worktreeDiff')
+    return findPane(layout, (shown) => shown.kind === 'worktreeDiff' && sameWorktreeDiff(shown.target, content.target))
   if (content.kind === 'gitRemoteBranches') return findPane(layout, (shown) => shown.kind === 'gitRemoteBranches')
   return paneOfSession(layout, content.id)
 }

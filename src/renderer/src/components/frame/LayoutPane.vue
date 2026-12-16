@@ -34,8 +34,11 @@ const EmptyDropZone = defineAsyncComponent(() => import('./EmptyDropZone.vue'))
 const TicketCopyPreview = defineAsyncComponent(() => import('../preview/TicketCopyPreview.vue'))
 /** Der Diff aus der Git-Leiste (git/06) lädt erst, wenn es einen gibt. */
 const GitDiffPane = defineAsyncComponent(() => import('../git-bar/GitDiffPane.vue'))
+/** Der Diff aus der Ansicht eines Worktrees (worktree-management/30) lädt erst, wenn es einen gibt. */
+const WorktreeDiffPane = defineAsyncComponent(() => import('../sessions/WorktreeDiffPane.vue'))
 /** Die Tabelle der Remote-Branches (git-integration/11) lädt erst, wenn sie offen ist. */
 const GitRemoteBranchesPane = defineAsyncComponent(() => import('../git-bar/GitRemoteBranchesPane.vue'))
+const paneComponents = { diff: GitDiffPane, worktreeDiff: WorktreeDiffPane, remote: GitRemoteBranchesPane }
 
 const props = defineProps<{ pane: Pane; box: Box | undefined; sessions: Session[] }>()
 const emit = defineEmits<{ back: []; stage: [pane: string, stage: HTMLElement | undefined] }>()
@@ -56,7 +59,7 @@ const shellId = computed(() => shellOf(props.pane.content))
 const worktreePreview = computed(() => worktreePreviewOf(props.pane.content))
 const gitPane = computed(() => {
   const shown = gitPaneOf(props.pane.content, props.pane.id)
-  return shown && { ...shown, component: shown.kind === 'diff' ? GitDiffPane : GitRemoteBranchesPane }
+  return shown && { ...shown, component: paneComponents[shown.kind] }
 })
 function nativeTitle(session: Session) {
   return session.title ?? session.model ?? session.cwd

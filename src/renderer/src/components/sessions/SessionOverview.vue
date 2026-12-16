@@ -5,12 +5,14 @@
  * Vollbild und Seiten bleibt sie stehen, nur unsichtbar: So behält das Raster seinen
  * Stand, und die Kacheln samt Terminals behalten Platz und Größe. In der Ansicht eines
  * Worktrees oder des Hauptordners zeigt dasselbe Raster nur deren Sessions
- * (worktree-management/09, Q28, Q29).
+ * (worktree-management/09, Q28, Q29), gleich unter dem Kopf, „braucht dich“ zuerst,
+ * darunter seine Abschnitte zum Zuklappen (29).
  */
 import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useItemDetail } from '../../composables/use-item-detail'
 import { useOverviewFocus } from '../../composables/use-overview-focus'
 import { useOverviewRaster } from '../../composables/use-overview-raster'
+import { useStepAnnouncer } from '../../composables/use-step-announcer'
 import { newSessionWorktreeOf } from '../../composables/use-quick-start-here'
 import InboxAttentionLinks from '../agent-inbox/InboxAttentionLinks.vue'
 import { hasId, tileAction, type RasterTile } from '../../sessions/raster-tiles'
@@ -23,9 +25,8 @@ import { useShellsStore } from '../../stores/shells'
 import { useTerminalsStore } from '../../stores/terminals'
 import { useViewStore } from '../../stores/view'
 import { useWorktreesStore } from '../../stores/worktrees'
-import NewSessionCard from './NewSessionCard.vue'
+import NewSessionPlace from './NewSessionPlace.vue'
 import RasterTop from './RasterTop.vue'
-import RasterNotice from '../frame/RasterNotice.vue'
 import SessionTile from './SessionTile.vue'
 import SessionOverviewTable from './SessionOverviewTable.vue'
 import TerminalOverviewTable from './TerminalOverviewTable.vue'
@@ -33,13 +34,11 @@ import ShellTile from '../terminal/ShellTile.vue'
 import WorktreeDetails from './WorktreeDetails.vue'
 import WorktreeEnded from './WorktreeEnded.vue'
 import OverviewFilterRow from './OverviewFilterRow.vue'
-import SessionFilterNoMatch from './SessionFilterNoMatch.vue'
 import { useSessionFilters } from '../../stores/session-filters'
 import type { SessionId } from '../../../../shared/brands'
 
-defineProps<{ hidden: boolean; environmentPath: string }>()
+const props = defineProps<{ hidden: boolean; environmentPath: string }>()
 const emit = defineEmits<{
-  /** Aus der Ansicht eines Worktrees ins ganze Raster („◀“ in WorktreeTop.vue). */
   /** „Workspace öffnen“ (app-rahmen/43): Die Umgebung setzt den Fokus in ihr Feld. */
   openLayout: []
   /** Die Stelle einer Kachel für das Terminal ihrer Session (`SessionTile.vue`). */
@@ -69,11 +68,13 @@ watch(
 const filters = useSessionFilters()
 const {
   tiles,
+  places,
   worktreeShown,
   tableMode,
   statusFilter,
   tileHidden,
-  rasterEmpty,
+  onlyCard,
+  showFilterRow,
   noticeEmpty,
   endedInWorktree,
   counts,
@@ -91,7 +92,7 @@ const {
   newSession: () => terminals.newSession,
   builds: () => terminals.builds,
   shells: () => shells.shells,
-  worktree: () => mainView.worktree,
+  worktree: () => mainView.overviewWorktree,
   roots: () => worktrees.worktrees.map((one) => one.path),
   platform: pathPlatformFor(api.host.id),
   table: () => settings.values.sessionsLayout === 'table',
@@ -108,11 +109,17 @@ const { focusLayout, moveInRaster, rememberOverviewFocus, restoreFocus, showAll,
     clearStatus: () => filters.clearStatus()
   })
 
+useStepAnnouncer(
+  () => worktreeShown.value,
+  () => props.hidden
+)
+
 /** Wo „Neue Session“ startet: im gezeigten Worktree, `NO_WORKTREE` im Hauptordner (Q29), leer im ganzen Raster. */
 const newSessionWorktree = computed(() => newSessionWorktreeOf(worktreeShown.value))
 // Wird der gezeigte Worktree aufgeräumt oder taugt Git nicht mehr, bleibt das ganze Raster.
-watch([() => worktrees.worktrees, () => worktreeShown.value?.path], ([now, path]) => {
-  if (path && worktrees.support !== undefined && !now.some((one) => one.path === path)) {
+// Hinter einem Overlay wartet das, bis die Ansicht wieder zu sehen ist.
+watch([() => worktrees.worktrees, () => worktreeShown.value?.path, () => props.hidden], ([now, path, hidden]) => {
+  if (!hidden && path && worktrees.support !== undefined && !now.some((one) => one.path === path)) {
     void mainView.navigate({ type: 'grid' })
   }
 })
@@ -150,23 +157,29 @@ defineExpose({
       @toggle="filters.pickStatus"
       @show-all="showAll"
     />
-    <OverviewFilterRow v-if="!rasterEmpty || filters.active" @cleared="rasterTop?.focusHeading()" />
+    <OverviewFilterRow v-if="showFilterRow" :without-grouping="!!worktreeShown" @cleared="rasterTop?.focusHeading()" />
     <InboxAttentionLinks v-if="showAttention" />
-    <div class="raster" :class="{ empty: rasterEmpty, 'table-mode': tableMode }" @keydown="moveInRaster">
-      <NewSessionCard :worktree="newSessionWorktree" :compact="tableMode" />
-      <RasterNotice :empty="noticeEmpty" />
-      <SessionFilterNoMatch v-if="emptyFilter" class="filter-empty" @cleared="rasterTop?.focusHeading()" />
+    <div class="raster" :class="{ empty: onlyCard, 'table-mode': tableMode }" @keydown="moveInRaster">
       <!-- Die neue Session steht sofort im Raster, dort, wo sie nach dem Start steht (T16). -->
-      <SessionTile
-        v-for="tile in tiles"
-        :key="tile.key"
-        :class="{ 'filtered-out': tableMode || tileHidden(tile.session) }"
-        :session="tile.session"
-        :without-worktree="!!worktreeShown"
-        :provisional="tile.provisional"
-        @open="openTile(tile)"
-        @slot="(id, slot) => emit('slot', id, slot)"
-      />
+      <template v-for="{ key, tile } in places" :key="key">
+        <SessionTile
+          v-if="tile"
+          :class="{ 'filtered-out': tableMode || tileHidden(tile.session) }"
+          :session="tile.session"
+          :without-worktree="!!worktreeShown"
+          :provisional="tile.provisional"
+          @open="openTile(tile)"
+          @slot="(id, slot) => emit('slot', id, slot)"
+        />
+        <NewSessionPlace
+          v-else
+          :worktree="newSessionWorktree"
+          :compact="tableMode"
+          :empty="noticeEmpty"
+          :no-match="emptyFilter"
+          @cleared="rasterTop?.focusHeading()"
+        />
+      </template>
       <!-- Die Shells als eigener Block hinter allen Sessions, nach Erstellung; kein Status, also kein Filter (terminal/42). -->
       <ShellTile
         v-for="shell in shells.shells"
@@ -247,11 +260,6 @@ defineExpose({
   grid-auto-rows: auto;
   gap: 8px;
   padding-bottom: 12px;
-}
-
-.filter-empty {
-  grid-column: 1 / -1;
-  align-self: start;
 }
 
 @container (max-width: 560px) {

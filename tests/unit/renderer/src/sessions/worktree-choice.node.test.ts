@@ -47,9 +47,12 @@ const worktrees: WorktreeView[] = [
   }
 ]
 
+/** Das Board kennt kein Ticket zum Besitzer. */
+const noTicket = () => undefined
+
 describe('Das Feld „Worktree“ (worktree-management/04)', () => {
   it('vorhandene Worktrees mit Zustand als Wort, ohne die fehlenden', () => {
-    expect(worktreeField(form, worktrees)).toEqual({
+    expect(worktreeField(form, worktrees, noTicket)).toEqual({
       none: 'Keiner',
       canCreate: true,
       existing: [
@@ -59,6 +62,18 @@ describe('Das Feld „Worktree“ (worktree-management/04)', () => {
     })
   })
 
+  it('nennt denselben Zustand wie Kopf und Reiter, mit Ticket und allen Angaben', () => {
+    const facts: WorktreeView = {
+      ...worktrees[0]!,
+      owner: { kind: 'ticket', feature: 'board', number: '12' },
+      state: { kind: 'dirty', commits: 3 },
+      behind: 1
+    }
+    expect(worktreeField(form, [facts], () => 'open').existing[0]?.label).toBe(
+      'board-12 · 3 Commits voraus · offene Änderungen · Ticket offen · 1 Commit zurück'
+    )
+  })
+
   it.each([
     ['no-git', 'Kein Git'],
     ['git-too-old', 'Git zu alt'],
@@ -66,7 +81,7 @@ describe('Das Feld „Worktree“ (worktree-management/04)', () => {
     ['no-commits', 'Keine Commits'],
     ['not-main', 'Kein Hauptordner']
   ] as const)('aus, mit dem Grund als Wort: %s', (unavailable, word) => {
-    expect(worktreeField({ unavailable, bases: [], dirty: false, short: 'x' }, worktrees)).toEqual({
+    expect(worktreeField({ unavailable, bases: [], dirty: false, short: 'x' }, worktrees, noTicket)).toEqual({
       none: 'Keiner',
       unavailable: word,
       canCreate: false,
@@ -84,21 +99,23 @@ describe('Das Feld „Worktree“ (worktree-management/04)', () => {
       { ...live, worktree: undefined, location: 'nowhere' as const },
       { ...live, worktree: '/repo.worktrees/board-12' }
     ]
-    expect(worktreeField(form, worktrees, sessions)).toMatchObject({
+    expect(worktreeField(form, worktrees, noTicket, sessions)).toMatchObject({
       none: 'Keiner · 2 aktiv',
       existing: [
         { value: '/repo.worktrees/board-12', label: 'board-12 · 2 Commits voraus · 1 aktiv' },
         { value: '/repo.worktrees/idle', label: 'idle' }
       ]
     })
-    expect(worktreeField({ unavailable: 'no-git', bases: [], dirty: false, short: 'x' }, [], sessions)).toMatchObject({
+    expect(
+      worktreeField({ unavailable: 'no-git', bases: [], dirty: false, short: 'x' }, [], noTicket, sessions)
+    ).toMatchObject({
       unavailable: 'Kein Git · 2 aktiv'
     })
   })
 
   it('ohne Antwort aus, ohne Wort; ohne Basis kein neuer', () => {
-    expect(worktreeField(undefined, worktrees)).toEqual({ none: 'Keiner', canCreate: false, existing: [] })
-    expect(worktreeField({ ...form, base: undefined }, []).canCreate).toBe(false)
+    expect(worktreeField(undefined, worktrees, noTicket)).toEqual({ none: 'Keiner', canCreate: false, existing: [] })
+    expect(worktreeField({ ...form, base: undefined }, [], noTicket).canCreate).toBe(false)
   })
 
   it('warnt nur mit Worktree und Änderungen im Hauptordner', () => {
