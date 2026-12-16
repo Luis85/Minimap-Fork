@@ -19,14 +19,7 @@ import type { Session } from '../../../../shared/session'
 import { useMessages } from '../../composables/use-i18n'
 import { useNow } from '../../composables/use-now'
 import { usePopupMenu } from '../../composables/use-popup-menu'
-import {
-  droppedFilters,
-  entryWord,
-  filterMenu,
-  shownGroups,
-  statusWord,
-  type IdentityKey
-} from '../../sessions/session-filter-menu'
+import { droppedFilters, filterMenu, menuSections, shownGroups } from '../../sessions/session-filter-menu'
 import { sessionsInTree } from '../../sessions/session-tree'
 import { useSessionFilters } from '../../stores/session-filters'
 import { useSessionsStore } from '../../stores/sessions'
@@ -61,63 +54,16 @@ const { open, hide, onToggleKey, onMenuKey } = usePopupMenu(root, toggle, {
 const inTree = (list: readonly Session[]) => sessionsInTree(list, now.value)
 const groups = computed(() => shownGroups(inTree(sessions.sessions ?? [])))
 
-interface Item {
-  key: string
-  role: 'menuitemcheckbox' | 'menuitemradio'
-  word: string
-  /** Fehlt bei „Anzeige“: Die Wahl filtert nicht. */
-  count?: number
-  checked: boolean
-  pick(): void
-}
-
-/** „Anzeige“: gruppiert oder ohne Gruppierung, gemerkt je Ordner (app-rahmen/73). */
-const display = computed(() => ({
-  key: 'display',
-  label: words.value.display,
-  items: (['grouped', 'flat'] as const).map((value): Item => ({
-    key: value,
-    role: 'menuitemradio',
-    word: words.value[value],
-    checked: filters.grouping === value,
-    pick: () => (filters.grouping = value)
-  }))
-}))
-
 /** Die Gruppen des Menüs: Status, dann Anbieter, Art und Konto, soweit sie stehen, zuletzt „Anzeige“. */
-const sections = computed(() => {
-  const view = filterMenu(sessions.sessions ?? [], filters.selection, inTree)
-  const status = view.statuses.map((entry): Item => ({
-    key: entry.value,
-    role: 'menuitemcheckbox',
-    word: statusWord(entry.value, t.value),
-    count: entry.count,
-    checked: entry.checked,
-    pick: () => filters.toggleStatus(entry.value)
-  }))
-  return [
-    { key: 'status', label: words.value.state, items: status },
-    ...view.groups.map((group) => ({
-      key: group.key,
-      label: words.value[group.key],
-      items: group.entries.map((entry): Item => ({
-        key: String(entry.value),
-        role: 'menuitemradio',
-        word: entryWord(group.key, entry.value, t.value),
-        count: entry.count,
-        checked: entry.checked,
-        pick: () => choose(group.key, entry.value)
-      }))
-    })),
-    display.value
-  ]
-})
+const sections = computed(() =>
+  menuSections(filterMenu(sessions.sessions ?? [], filters.selection, inTree), t.value, filters.grouping, {
+    toggleStatus: (status) => filters.toggleStatus(status),
+    choose: (key, value) => Object.assign(filters.selection, { [key]: value }),
+    setGrouping: (value) => (filters.grouping = value)
+  })
+)
 
 const label = computed(() => words.value.button(filters.active))
-
-function choose(key: IdentityKey, value: string | number): void {
-  Object.assign(filters.selection, { [key]: value })
-}
 
 /** Das Menü nennt der Knopf nur, solange es offen ist. */
 const controls = computed(() => (open.value ? menuId : undefined))

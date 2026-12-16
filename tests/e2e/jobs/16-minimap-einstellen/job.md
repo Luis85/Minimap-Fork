@@ -20,7 +20,7 @@ Datei: `einstellungen-oeffnen.e2e.mjs`
 - **Ergebnis:** Die Seite Einstellungen steht im Hauptbereich, ihre Überschrift hat den Fokus, die Seitenleiste zeigt die Gliederung; ein Eintrag springt zu seiner Gruppe; „Automatisch speichern“ wirkt sofort, das Häkchen im Menü „Datei“ folgt. Ein Bereich im Ribbon verlässt die Seite.
 - **Grenzen:** Menü des Hauptprozesses (Gehe zu, Häkchen), Fenster und Fokus nach dem Sprung, `settings.json` über IPC.
 
-Was darunter liegt: Gliederung, Markierung beim Rollen und Tastatur (`tests/unit/renderer/src/components/frame/SidePanel.settings.test.ts`, `tests/unit/renderer/src/settings/settings-groups.test.ts`), Sprung zur Gruppe (`tests/unit/renderer/src/components/frame/SettingsPage.links.test.ts`), das Häkchen im Menü (`tests/unit/main/adapters/electron/menu-template.test.ts`).
+Was darunter liegt: Gliederung, Markierung beim Rollen und Tastatur (`tests/unit/renderer/src/components/frame/SidePanel.settings.test.ts`, `tests/unit/renderer/src/settings/settings-groups.node.test.ts`), Sprung zur Gruppe (`tests/unit/renderer/src/components/frame/SettingsPage.links.test.ts`), das Häkchen im Menü (`tests/unit/main/adapters/electron/menu-template.test.ts`).
 
 ### Journey: Gehe zu öffnet die Einstellungen, die Gliederung springt, und Automatisch speichern folgt im Menü
 

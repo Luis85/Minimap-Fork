@@ -20,7 +20,7 @@ Zusätzlich das Rezept [Menübefehl mit Kürzel](menuebefehl-mit-kuerzel.md), We
 
 ## Tests
 
-- `tests/unit/renderer/src/frame/pages.test.ts` (Register, Bedingung für Zurück und Vor), `tests/unit/renderer/src/frame/main-view.test.ts` (Übergänge), `tests/unit/renderer/src/stores/view.navigate.test.ts` (Wächter, Eintritt und Austritt).
+- `tests/unit/renderer/src/frame/pages.node.test.ts` (Register, Bedingung für Zurück und Vor), `tests/unit/renderer/src/frame/main-view.node.test.ts` (Übergänge), `tests/unit/renderer/src/stores/view.navigate.node.test.ts` (Wächter, Eintritt und Austritt).
 - Komponente unter `tests/unit/renderer/src/components/` mit `mountWithApp` aus `tests/unit/mount.ts`.
 
 Dateien ohne Tests, nachgezählt am 10. Dezember 2026 (technik/178): 3 Pflicht (Schritte 1 bis 3), 4 mit eigenem Auslöser, 6 mit Texten (de und en sind zwei Dateien); eine Bedingung für Zurück und Vor kostet keine Datei mehr. Vorher (technik/136, nach den Feldern): 5 Pflicht, 8 mit Auslöser und Texten, 9 mit Bedingung in `use-view-history.ts`. Mit „Gehe zu“ kommen die vier Dateien des Menübefehls dazu (7 Pflicht), mit einer neuen Art von Plan `goTo` in `src/renderer/src/composables/use-go-commands.ts` (8), dazu die Liste in `tests/unit/main/menu/app-menu-items.test.ts`.

@@ -1,7 +1,7 @@
 // Job 02 „Sehen, wo ich gebraucht werde“, Use Case 6 (job.md). Seitenleiste und Seite Sessions teilen den Filter im
 // echten Fenster, Fokus und Tasten gehen durch Electron; die Anzeige „Ohne Gruppierung“ bleibt über einen Neustart
 // in settings.json. Zahlen, Wörter, Ordnung und die Tasten des Menüs im Einzelnen prüfen SessionFilterMenu.test.ts,
-// SessionOverview.filters.test.ts und session-flat-list.test.ts. Übernommen aus 22f, 22h und 22i (technik/222).
+// SessionOverview.filters.test.ts und session-flat-list.node.test.ts. Übernommen aus 22f, 22h und 22i (technik/222).
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { sessionTitles } from '../../fixtures/fixtures.mjs'

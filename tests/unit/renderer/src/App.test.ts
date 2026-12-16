@@ -10,6 +10,10 @@ import { announce } from '@src/renderer/src/composables/use-announcer'
 import App from '@src/renderer/src/App.vue'
 import StartPage from '@src/renderer/src/components/start/StartPage.vue'
 import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
+// Die App lädt Suche und Tastenkürzel verzögert. Ohne diese Importe fiel ihre erste, kalte Übersetzung in den ersten
+// Fall mit Mod+K und lief unter Last in die Frist von `vi.waitFor`; so zählt sie zum Import der Datei (technik/248).
+import '@src/renderer/src/components/search/AppSearch.vue'
+import '@src/renderer/src/components/dialogs/KeyOverviewDialog.vue'
 
 /** Die Umgebungsansicht ist groß und hat eigene Tests: Hier genügt, dass sie erscheint. */
 const EnvironmentView = defineComponent({

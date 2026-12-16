@@ -14,11 +14,8 @@
  * verschieben, aus- und einblenden (app-rahmen/77); Einstellungen und Ausklappen nicht.
  */
 import { computed, nextTick, onScopeDispose, ref, useTemplateRef, watch } from 'vue'
-import { appMenuKeys } from '../../../../shared/app-menu-commands'
-import { ariaKeys } from '../../../../shared/command-keys'
 import type { RibbonArea } from '../../../../shared/ribbon-areas'
 import { api } from '../../app/api'
-import { appShortcut as shortcut } from '../../app/shortcut'
 import { useMessages } from '../../composables/use-i18n'
 import { useRibbonCounts } from '../../composables/use-ribbon-counts'
 import { useRibbonDrag } from '../../composables/use-ribbon-drag'
@@ -26,7 +23,7 @@ import { useRibbonLayout } from '../../composables/use-ribbon-layout'
 import { useRibbonMenu } from '../../composables/use-ribbon-menu'
 import { useSidebarActions } from '../../composables/use-sidebar-actions'
 import { areaOfPage, followedArea } from '../../frame/ribbon'
-import { badgeText, type AreaCount } from '../../frame/ribbon-counts'
+import { dropClass, ribbonGroups } from '../../frame/ribbon-entries'
 import { isFullscreen } from '../../frame/workspace-view'
 import { useDocumentFocusStore } from '../../stores/document-focus'
 import { focusNextEntry } from '../../menus/roving-focus'
@@ -54,122 +51,36 @@ const layout = useRibbonLayout()
 const { visible } = layout
 const { menu, items, open: openMenu, close: closeMenu } = useRibbonMenu(layout)
 
-/** Je Bereich sein Symbol (Clickdummy `PLACE_ICON`). */
-const ICONS = {
-  workspace: 'split',
-  features: 'board',
-  inbox: 'inbox',
-  workflows: 'workflow',
-  explorer: 'folder',
-  worktrees: 'branch',
-  studio: 'studio'
-} as const satisfies Record<RibbonArea, string>
-
-/** Ein Knopf des Ribbons, wie ihn RibbonButton.vue zeigt. */
-interface RibbonEntry {
-  /** Die Id des Knopfs. */
-  id: string
-  /** Nur an einem Bereich: Er lässt sich ziehen und hat Aktionen im Kontextmenü. */
-  area?: RibbonArea | undefined
-  icon: InstanceType<typeof RibbonButton>['$props']['icon']
-  name: string
-  /** Der Name für Vorleser, mit dem Wort des Zählers. */
-  label: string
-  title: string
-  keys?: string | undefined
-  current?: 'true' | 'page' | undefined
-  word?: AreaCount | undefined
-  badge?: string | undefined
-  /** Nur am Knopf Ein-/Ausklappen: das Ribbon, das er auf- und zuklappt. Den Zustand nennt sein wechselndes Label. */
-  controls?: string | undefined
-  run: () => unknown
-}
-
 const current = computed(() => sidebar.areaOf(props.environmentPath))
 /** Im schmalen Fenster immer eingeklappt; gemerkt bleibt, was im breiten gilt. */
 const expanded = computed(() => sidebar.ribbonExpanded && !drawer.narrow)
-const toggleLabel = computed(() => (expanded.value ? t.value.sidebar.ribbon.collapse : t.value.sidebar.ribbon.expand))
 
-/**
- * Je Bereich Name, Symbol, Zähler und, wo es eins gibt, sein Kürzel (Entscheidung 16: nur
- * Dateien, Sessions, Feature Backlog). Das Wort des Zählers steht ausgeklappt unter dem
- * Namen und immer im Namen des Knopfs; eingeklappt trägt das Symbol nur die Zahl
- * (Entscheidung 13, app-rahmen/69).
- */
-function areaEntry(id: RibbonArea): RibbonEntry {
-  const command = `go-${id}` as const
-  const name = t.value.sidebar.ribbon.areas[id]
-  const keys = appMenuKeys(api.host.id, command)
-  const count = counts.value[id]
-  const badge = badges.value[id]
-  return {
-    id: `ribbon-${id}`,
-    area: id,
-    icon: ICONS[id],
-    name,
-    label: count?.spoken ? t.value.sidebar.ribbon.areaLabel(name, count.text) : name,
-    title: keys ? shortcut.titled(name, command) : name,
-    keys: keys ? ariaKeys(keys) : undefined,
-    current: current.value === id ? 'true' : undefined,
-    word: count,
-    badge: badge ? badgeText(badge) : undefined,
-    run: () => pick(id)
-  }
-}
-
-/** Unten: Einstellungen und, außer im schmalen Fenster, Ein-/Ausklappen. */
-function endEntries(): RibbonEntry[] {
-  const settingsName = t.value.sidebar.ribbon.settings
-  const settings: RibbonEntry = {
-    id: 'ribbon-settings',
-    icon: 'settings',
-    name: settingsName,
-    label: settingsName,
-    title: settingsName,
-    current: mainView.page === 'settings' ? 'page' : undefined,
-    run: () => actions.settings()
-  }
-  if (drawer.narrow) return [settings]
-  const toggle: RibbonEntry = {
-    id: 'ribbon-toggle',
-    icon: expanded.value ? 'left' : 'right',
-    name: toggleLabel.value,
-    label: toggleLabel.value,
-    title: toggleLabel.value,
-    controls: 'environment-ribbon',
-    run: () => sidebar.setRibbonExpanded(!expanded.value)
-  }
-  return [settings, toggle]
-}
-
-/** Die beiden Listen des Ribbons. */
-const groups = computed(() => [
-  { key: 'ribbon-areas', entries: visible.value.map(areaEntry) },
-  { key: 'ribbon-end', entries: endEntries() }
-])
-
-/** Die Id des Knopfs mit dem Fokus. */
+/** Die Id des Knopfs mit dem Fokus; ohne Fokus im Ribbon trägt der gewählte Bereich den Tabstopp. */
 const focused = ref<string>()
-/**
- * Ein Tabstopp für alle Knöpfe: der mit dem Fokus, sonst der gewählte Bereich und, ist der
- * ausgeblendet, der erste Knopf.
- */
-const tabStop = computed(() => {
-  const ids = groups.value.flatMap(({ entries }) => entries.map(({ id }) => id))
-  return [focused.value, `ribbon-${current.value}`].find((id) => id && ids.includes(id)) ?? ids[0]
-})
 const buttons = (): HTMLButtonElement[] => [...(nav.value?.querySelectorAll('button') ?? [])]
 const buttonOf = (area: RibbonArea | undefined): HTMLButtonElement | undefined =>
   buttons().find(({ id }) => id === `ribbon-${area}`)
 
-const { dropSlot, ...drag } = useRibbonDrag(layout, () => buttons().slice(0, visible.value.length))
+/** Die beiden Listen des Ribbons (`frame/ribbon-entries.ts`): sichtbare Bereiche oben, Einstellungen und Ein-/Ausklappen unten. */
+const groups = computed(() =>
+  ribbonGroups(
+    t.value.sidebar.ribbon,
+    {
+      host: api.host,
+      current: current.value,
+      visible: visible.value,
+      onSettings: mainView.page === 'settings',
+      expanded: expanded.value,
+      narrow: drawer.narrow,
+      counts: counts.value,
+      badges: badges.value,
+      focused: focused.value
+    },
+    { pick, settings: () => actions.settings(), setExpanded: (open) => sidebar.setRibbonExpanded(open) }
+  )
+)
 
-/** Der Strich an der Lücke, in die der gezogene Bereich käme. */
-function dropClass(area: RibbonArea | undefined, index: number): string | undefined {
-  if (!area || dropSlot.value === undefined) return undefined
-  if (dropSlot.value === index) return 'drop-before'
-  return dropSlot.value === index + 1 && index === visible.value.length - 1 ? 'drop-after' : undefined
-}
+const { dropSlot, ...drag } = useRibbonDrag(layout, () => buttons().slice(0, visible.value.length))
 
 /** Der Knopf, an dem das Menü per Tastatur aufging oder unter dem Zeiger lag; dorthin kehrt der Fokus zurück. */
 let menuAt = 0
@@ -253,7 +164,11 @@ watch(shownArea, (shown) => {
     @drop="drag.drop"
   >
     <ul v-for="group in groups" :key="group.key" :class="group.key">
-      <li v-for="(entry, index) in group.entries" :key="entry.id" :class="dropClass(entry.area, index)">
+      <li
+        v-for="(entry, index) in group.entries"
+        :key="entry.id"
+        :class="dropClass(entry.area, index, dropSlot, visible.length)"
+      >
         <RibbonButton
           :id="entry.id"
           :icon="entry.icon"
@@ -266,7 +181,7 @@ watch(shownArea, (shown) => {
           :aria-keyshortcuts="entry.keys"
           :aria-current="entry.current"
           :aria-controls="entry.controls"
-          :tabindex="tabStop === entry.id ? 0 : -1"
+          :tabindex="entry.tabindex"
           :draggable="!!entry.area"
           @focus="focused = entry.id"
           @dragstart="entry.area && drag.start(entry.area, $event)"

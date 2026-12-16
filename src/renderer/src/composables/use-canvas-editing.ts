@@ -19,7 +19,9 @@ import {
   TEXT_NODE_SIZE,
   centeredBox,
   deleteSelection,
+  doubleClickAddsText,
   fileValueFor,
+  moveSelection,
   vaultFrom
 } from '../canvas/interaction'
 import type { createCanvasDocument } from './use-canvas-document'
@@ -158,6 +160,21 @@ export function useCanvasEditing({ canvas, flow, selected, clearSelection, surfa
     const id = selection.value.edges[0]
     if (id !== undefined) canvas.apply((d) => flipEdge(d, id))
   }
+  /** Doppelklick auf die leere Fläche legt einen Textknoten an der Mausposition an. */
+  function onDoubleClick(event: MouseEvent): void {
+    if (!doubleClickAddsText(canvas.canEdit.value, event.target)) return
+    void addText(flow.screenToFlowPosition({ x: event.clientX, y: event.clientY }))
+  }
+  /** Doppelklick auf einen Textknoten bearbeitet seinen Text. */
+  function onNodeDoubleClick({ node }: { node: { id: string; type?: string | undefined } }): void {
+    if (canvas.canEdit.value && node.type === 'text') edit.begin(node.id)
+  }
+  /** Pfeiltasten: Aufeinanderfolgende Schritte auf derselben Auswahl sind ein Schritt im Verlauf. */
+  function moveBy(dx: number, dy: number): void {
+    const chosen = selection.value
+    const undoGroup = `arrows:${[...chosen.nodes].sort().join(',')}`
+    canvas.apply((d) => moveSelection(d, chosen, dx, dy), { undoGroup })
+  }
 
   return {
     selectedNodes,
@@ -174,6 +191,9 @@ export function useCanvasEditing({ canvas, flow, selected, clearSelection, surfa
     onNodeStyle,
     onEdgeFields,
     onEdgeStyle,
-    onFlip
+    onFlip,
+    moveBy,
+    onDoubleClick,
+    onNodeDoubleClick
   }
 }

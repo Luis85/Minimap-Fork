@@ -530,30 +530,40 @@ const blankTarget = { key: 'target', value: '_blank', message: blankMessage }
 /** Ein führender Unterstrich markiert absichtlich ungenutzte Namen. */
 const underscore = { argsIgnorePattern: '^_', varsIgnorePattern: '^_', destructuredArrayIgnorePattern: '^_' }
 
+/**
+ * Logik gehört in TypeScript neben die Komponente (ADR 0010, technik/248): Nur dort prüft oxlint mit Typen vergessene
+ * Promises und `switch` ohne alle Fälle. Darum kein `switch` in .vue und höchstens 150 Zeilen im Skript
+ * (tests/lint/logik-neben-komponenten.test.ts).
+ */
+const componentLogic = {
+  rules: {
+    'no-switch': {
+      meta: {
+        type: 'suggestion',
+        schema: [],
+        messages: {
+          moved:
+            'Kein switch in einer Komponente: Die Entscheidung gehört in ein reines Modul neben der Komponente, wo oxlint prüft, dass kein Fall fehlt.'
+        }
+      },
+      create: (context) => ({ SwitchStatement: (node) => context.report({ node, messageId: 'moved' }) })
+    }
+  }
+}
+
 export default tseslint.config(
   {
-    ignores: 'out out-e2e out-e2e-real dist release artifacts coverage .scratch .claude/worktrees'
-      .split(' ')
-      .map((folder) => `${folder}/**`)
+    ignores:
+      'out out-e2e out-e2e-real dist release artifacts coverage .scratch .claude/worktrees tests/lint/typbasiert-proben'
+        .split(' ')
+        .map((folder) => `${folder}/**`)
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   ...vue.configs['flat/essential'],
   { files: ['**/*.vue'], languageOptions: { parserOptions: { parser: tseslint.parser } } },
-  {
-    // Typbasierte Regeln für Quelltext und Tests (codebase-quality/65, 76): vergessene Promises, Promises, wo keins erwartet
-    // wird, `switch` ohne alle Fälle. oxlint kann sie nur mit oxlint-tsgolint. projectService findet das Projekt jeder
-    // Datei über tsconfig.json; eine Datei, die keins kennt, ist ein Fehler beim Lesen (tests/lint/ohne-typen.ts).
-    files: ['src/**/*.{ts,vue}', 'tests/**/*.ts'],
-    languageOptions: {
-      parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname, extraFileExtensions: ['.vue'] }
-    },
-    rules: {
-      '@typescript-eslint/no-floating-promises': 'error',
-      '@typescript-eslint/no-misused-promises': 'error',
-      '@typescript-eslint/switch-exhaustiveness-check': 'error'
-    }
-  },
+  // Die typbasierten Regeln (vergessene Promises, `switch` ohne alle Fälle) prüft oxlint mit oxlint-tsgolint
+  // (technik/248, `.oxlintrc.json`, tests/lint/typbasiert.test.ts); mit Typinformation brauchte ESLint Minuten.
   // Zeilen je Datei ohne Leer- und Kommentarzeilen (codebase-quality/85): ein Fehler, seit keine Datei mehr darüber liegt.
   ...[
     ['src/**/*.{ts,vue}', 400],
@@ -596,6 +606,14 @@ export default tseslint.config(
   ...placeBlocks,
   // Links in Vorlagen öffnen über api.app.openExternal: Der Hauptprozess erlaubt kein Fenster der App (app-rahmen/33).
   { files: ['src/renderer/**/*.vue'], rules: { 'vue/no-restricted-static-attribute': ['error', blankTarget] } },
+  {
+    files: ['src/renderer/**/*.vue'],
+    plugins: { components: componentLogic },
+    rules: {
+      'components/no-switch': 'error',
+      'vue/max-lines-per-block': ['error', { script: 150, skipBlankLines: true }]
+    }
+  },
   // Muss zuletzt stehen: Schaltet ab, was oxlint schon prüft. withNursery, weil oxlint
   // no-useless-assignment als „nursery“ führt; ohne die Option liefe die Regel in beiden.
   ...oxlint.buildFromOxlintConfigFile(resolve(import.meta.dirname, '.oxlintrc.json'), { withNursery: true })
