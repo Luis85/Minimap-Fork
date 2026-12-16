@@ -4,7 +4,12 @@ import { useTileTerminal } from '@src/renderer/src/composables/use-tile-terminal
 import type { TileSession } from '@src/renderer/src/sessions/raster-tiles'
 import type { Build } from '@src/renderer/src/sessions/start-steps'
 
-const fresh = { fresh: true, steps: [{ state: 'running' }], startedAt: 0 } as unknown as Build
+const fresh = {
+  fresh: true,
+  steps: [{ key: 'connecting', state: 'running' }],
+  startedAt: 0,
+  waking: false
+} as unknown as Build
 
 function setup(id: string, options: { open?: boolean; provisional?: boolean; startFailed?: boolean } = {}) {
   const session = ref({ id, status: 'idle' } as unknown as TileSession)
