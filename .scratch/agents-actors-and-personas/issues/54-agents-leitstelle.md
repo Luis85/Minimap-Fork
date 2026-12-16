@@ -1,4 +1,4 @@
-# 54: Aufträge und offene Entscheidungen im Agents-Ribbon prüfen
+# 54: Agents und Inbox als gemeinsamen Bereich prüfen
 
 **What to build:** Wie schnell findet die Person die nächste notwendige Entscheidung und kehrt danach an den richtigen Ursprung zurück?
 
@@ -6,14 +6,23 @@
 
 **Status:** needs-info
 
-[G1–G4](../spec.md) · [Software-Design und Prüfplan](../specs/agent-runtime.md) · [Framework-Vergleich](../research/agent-runtime/vergleich.md)
+[G1–G6](../spec.md) · [Software-Design und Prüfplan](../specs/agent-runtime.md) · [Framework-Vergleich](../research/agent-runtime/vergleich.md)
 
 ## Abnahmekriterien
 
 - [ ] Mit 1030 und 1280 Pixeln sind Aufträge, Rückfragen, offene Freigaben und die nachgeordneten Profile über das Ribbon erreichbar. Status und Fokus sind ohne Farbe erkennbar.
 - [ ] Zwei Fenster desselben Projektordners zeigen den gleichen Auftrag einmal. Ein anderes Projekt und ein weiterer Worktree zeigen keine Details. Öffnen und erneutes Laden starten keine Ausführung.
 - [ ] Die Person findet die fachliche Entscheidung in ihrem Werkzeug wieder. Leere Liste, abgelehnter Seitenwechsel und nicht mehr erreichbares Ziel haben einen sichtbaren Zustand.
+- [ ] Die Übersicht zählt die gemeinsame Scan-Rückfrage aus Auftrag und Chat nur einmal. Die Nachricht kann gelesen und beantwortet werden, ohne eine Freigabe auszulösen.
+- [ ] „Neue Nachricht“, Antwortentwurf, Ungelesen, Archiv und Wiederherstellung sind auch bei schmalem Fenster erreichbar. Ein Link aus der Inbox führt in den gemeinsamen Bereich.
+- [ ] Die Verwaltung von Profilen, Akteuren und Teams ist ausschließlich im gemeinsamen Bereich erreichbar. Der Interview-Link führt dorthin und die Rückkehr erhält die angefangene Antwort.
 
 ## Comments
 
 16.12.2026 · [Leitstelle im gemeinsamen Clickdummy](../../design-studio/prototype/produktstudio-gesamt/clickdummy.html#agents). Der erste Entwurf zeigt fiktive Aufträge. Noch zu erproben sind die Wiedererkennung realer Quellen, die Reihenfolge bei vielen offenen Entscheidungen und die leere Ansicht.
+
+
+16.12.2026 · G5 und G6 bündeln [Nachrichten](../../design-studio/prototype/produktstudio-gesamt/clickdummy.html#inbox), [Actor-Bibliothek](../../design-studio/prototype/produktstudio-gesamt/clickdummy.html#actors) und [Akteure & Teams](../../design-studio/prototype/produktstudio-gesamt/clickdummy.html#team). Die bestehende Zustelllogik und der bisherige Inbox-Datenbestand bleiben fachlich eigenständig.
+
+
+16.12.2026 · Im Browser bei 700, 1030 und 1280 Pixeln geprüft. Die verknüpfte Frage erscheint in zwei Filtern und wird einmal gezählt. Antworten, ungelesen markieren, Archiv und Rückweg aus beiden Verwaltungsansichten wurden mit Beispieldaten durchgespielt. Ein ungesendeter Interviewtext blieb beim Wechsel erhalten. Die echte Zustellung und die Zuordnung mehrerer Fenster sind weiterhin offen.

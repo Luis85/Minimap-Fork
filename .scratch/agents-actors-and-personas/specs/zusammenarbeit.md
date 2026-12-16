@@ -25,7 +25,7 @@ Für eine wiederholbare Prüfung braucht die Steuerung dieselben Ereignisse, Reg
 
 ## Schnittstellen
 
-[Leitstelle und Laufzeit](agent-runtime.md) konkretisiert die Identität und die einmalige Konsultation aus G1–G4. Die [Auswahlseiten aus Agent Driven Interactions](https://github.com/MichaelKayos/Minimap/blob/97a83bd4b0dd1bbb11ff4c3e0ade9dec926a8235/.scratch/agent-driven-interactions/spec.md) sind eine mögliche Quelle für offene Entscheidungen. Der fachliche Vergleich verbleibt in der Auswahlseite. Eine technische Verbindung ist noch nicht umgesetzt.
+[Leitstelle und Laufzeit](agent-runtime.md) konkretisiert die Identität und die einmalige Konsultation aus G1–G6. Die [Auswahlseiten aus Agent Driven Interactions](https://github.com/MichaelKayos/Minimap/blob/97a83bd4b0dd1bbb11ff4c3e0ade9dec926a8235/.scratch/agent-driven-interactions/spec.md) sind eine mögliche Quelle für offene Entscheidungen. Der fachliche Vergleich verbleibt in der Auswahlseite. Eine technische Verbindung ist noch nicht umgesetzt.
 
 | Verantwortung | Übergabe und Grenze |
 |---|---|

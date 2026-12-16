@@ -2862,7 +2862,7 @@ h2 {
 #roof [data-control=ideate]{margin-left:auto}
 #roof [data-control=ideate]:not([hidden])+button{margin-left:2px}
 #environment{--ribbon-width:44px;--ribbon-open-width:176px;--side:252px;--rail:44px;position:relative;display:grid;grid-template-columns:var(--rail) var(--side) minmax(0,1fr);grid-template-areas:'ribbon explorer workspace';flex:1;min-height:0;border-top:1px solid var(--line)}
-#environment.ribbon-open{--rail:176px}
+#environment.ribbon-open{--rail:190px}
 #environment.side-closed,#environment.otherArea{--side:0px}
 #environment-ribbon{width:var(--rail);overflow-y:auto;scrollbar-width:none;z-index:6}
 #environment-ribbon .ribbon-item{height:36px}
@@ -2882,6 +2882,22 @@ h2 {
 #studioSide .children .navRow .ui-icon{width:15px;height:15px}
 #studioSide .sideGroup{flex:none}
 #studioSide .truncate{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Nachrichten verwenden dieselben Composer-Tokens wie das Interview. */
+#agentDesk .deskJob span:not(.avatar){min-width:0}
+#agentDesk .rowPreview{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#agentDesk .messagesLog p{white-space:pre-wrap;overflow-wrap:anywhere;margin:16px 0}
+#agentDesk .messagesLog p small{display:block;margin-bottom:4px}
+#agentDesk .sentText{background:var(--surface);padding:10px 14px;border-radius:var(--radius-m);margin-left:10%}
+#deskCompose label{display:grid;gap:6px;margin:16px 0;color:var(--muted);font-size:var(--text-m)}
+#deskCompose select,#deskCompose input{width:100%;min-width:0}
+#agentDesk .messageInput{border-radius:var(--composer-radius);border:1px solid var(--composer-edge);background:var(--composer-background);padding:12px;margin:18px 0}
+#agentDesk .messageInput textarea,#agentDesk .messageInput textarea:is(:hover,:active,:focus,:focus-visible){display:block;box-sizing:border-box;width:100%;color:var(--text);font:inherit;line-height:1.55;resize:none;transition:none;outline:0;box-shadow:none;background:transparent;border:0;caret-color:currentColor;padding:2px 4px}
+#agentDesk .messageInput .deskActions{margin:6px 0 0;justify-content:flex-end}
+#agentDesk .messageInput button[type=submit]{background:var(--composer-control);border-color:var(--composer-edge)}
+#agentDesk .messageInput button[type=submit]:hover{background:var(--hover)}
+#agentDesk .deskJob b{max-width:100%;min-width:0}
+@container(min-width:681px){#agentDesk .deskBack{display:none}#agentDesk .deskGrid{min-height:0;grid-template-rows:minmax(0,1fr)}#agentDesk .deskQueue,#agentDesk .deskDetails{min-height:0;align-self:stretch;overflow:auto;scrollbar-width:thin}}
+#environment-ribbon.open .rlabel{white-space:nowrap}
 /* Leitstelle: neue Ansicht auf den oben eingebetteten Minimap- und Ribbon-Stilen. */
 #agentDesk{display:flex;flex-direction:column;min-height:0;flex:1;overflow:auto;background:var(--inset);font-size:var(--text-base)}
 #agentDesk .deskHead,#agentDesk .deskTitle,#agentDesk .deskActions,#agentDesk .personLine{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -2924,6 +2940,9 @@ h2 {
 #studioSide .deskPerson .avatar svg{width:100%}
 @container(max-width:680px){
  #agentDesk .deskGrid{display:flex;flex-direction:column}
+ #agentDesk .deskGrid:not(.reading) .deskDetails,#agentDesk .deskGrid.reading .deskQueue{display:none}
+ #agentDesk .deskGrid.reading .deskDetails{border:0;flex:1;padding-top:10px}
+ #agentDesk .deskBack{margin:0 0 16px -8px}
  #agentDesk .deskQueue{width:100%;box-sizing:border-box}
  #agentDesk .deskDetails{border-left:0;border-top:1px solid var(--line)}
  #agentDesk .deskJob{padding-block:8px}
@@ -3197,8 +3216,7 @@ const areaIcons = {
   workspace: ['Workspace', 'split'],
   sessions: ['Sessions', 'cards'],
   backlog: ['Feature Backlog', 'board'],
-  inbox: ['Inbox', 'inbox'],
-  agents: ['Agents', 'agents'],
+  agents: ['Agents und Inbox', 'agents'],
   workflows: ['Workflows', 'workflow'],
   files: ['Dateien', 'folder'],
   worktrees: ['Worktrees', 'branch'],
@@ -3236,7 +3254,7 @@ function ribbonItem(key, label, icon) {
 }
 // Fiktiver Wareneingang im aktuellen Projekt. Die Probe löst keine Anbieteraufrufe aus.
 function newAgentDesk() {
-  return {filter:'all', selected:'expert', expert:'permission', question:'question', scan:'progress',
+  return {filter:'all', selected:'expert', detail:false, threads:inboxExamples(),compose:{person:0,subject:'',draft:''}, expert:'permission', question:'question', scan:'progress',
     revision:'A2', answer:'', history:['Alex hat eine Gegenprobe zu A2 angefragt.']}
 }
 let desk = newAgentDesk()
@@ -3258,17 +3276,109 @@ function deskJobs() {
 function deskButton(id,label,style='') {
   return `<button type="button" class="button ${style}" data-desk="${id}">${label}</button>`
 }
+// Gemeinsame Leitstelle. Ein verknüpfter Chat verweist auf den Auftrag mit derselben ID.
+function inboxExamples() {
+  return [
+    {id:'question',person:0,subject:'Zweiten Scan einordnen',text:'Wurde ein zweiter Artikel gescannt oder kam die Meldung doppelt an?',source:'Wareneingang · Testplan'},
+    {id:'ticket',person:2,subject:'Ticket 61 zurück in die Arbeit?',text:'Zwei Kriterien von „Workspace-Abnahme“ sind offen. Zurück in die Arbeit oder so in die Prüfspalte?',source:'Review · Ticket 61',unread:true,needs:true},
+    {id:'plan',person:0,subject:'Übergabe Welle B',text:'Welle B steht. Sechs Pakete, zwei davon brauchen einen Worktree.',source:'Planung · Welle B',unread:true},
+    {id:'tests',person:1,subject:'E2E unter Windows grün',text:'412 Tests, keiner rot.',source:'Testbericht · Windows'}
+  ].map(item=>({...item,draft:'',replies:[],archived:false}))
+}
+const messageFilters=['inbox','unread','archive']
+$global('#agentDesk').addEventListener('keydown',event=>{
+  if(event.target.matches('#deskCompose textarea') && event.key==='Enter' && !event.shiftKey && !event.isComposing){
+    event.preventDefault()
+    const form=event.target.form
+    if(!form.querySelector('[type=submit]').disabled) form.requestSubmit()
+  }
+})
+const deskNames={all:'Übersicht',jobs:'Alle Aufträge',needs:'Braucht dich',running:'Läuft',finished:'Beendet',inbox:'Nachrichten',unread:'Ungelesen',archive:'Archiv'}
+const threadFor=id=>desk.threads.find(t=>t.id===id)
+function messageRow(t) {
+  const agent=workspace.data.actors[t.person]
+  const waiting=t.id==='question' ? desk.question==='question' : t.needs
+  return {id:t.id,person:t.person,title:clean(t.subject),source:clean(agent.name)+' · '+clean(t.replies.at(-1)||t.text),
+    group:waiting?'needs':'messages',label:waiting?'Rückfrage':t.unread?'Ungelesen':t.archived?'Archiviert':'Nachricht',tone:waiting?'needs':'',message:true,unread:t.unread}
+}
+function deskRows(filter) {
+  const jobs=deskJobs()
+  const messages=desk.threads.filter(t=>filter==='archive'?t.archived:!t.archived).map(messageRow)
+  if(messageFilters.includes(filter)) return messages.filter(t=>filter!=='unread'||t.unread)
+  if(filter==='jobs') return jobs
+  const rows=jobs.concat(messages.filter(m=>!jobs.some(j=>j.id===m.id)))
+  return filter==='all'?rows:rows.filter(j=>j.group===filter)
+}
 function renderAgentSide() {
   const who = workspace.data.actors
-  const jobs = deskJobs()
-  const pick = (id,name,icon)=>linkRow('desk:'+id,icon,name,desk.filter===id,id==='all'?jobs.length:jobs.filter(j=>j.group===id).length)
+  const pick = (id,icon)=>linkRow('desk:'+id,icon,deskNames[id],shell.active==='agents'&&desk.filter===id,deskRows(id).length)
   $global('#studioSide').innerHTML =
-    '<div class="sidebar-heading"><h2><button class="heading-link" data-side="desk:all">Agents</button></h2></div>'+
-    pick('all','Alle Aufträge','cards') + pick('needs','Braucht dich','inbox')+
-    pick('running','Läuft','workflow')+pick('finished','Beendet','check')+
-    block('Profile',who.map((person,i)=>`<button type="button" class="navRow deskPerson" data-desk="person-${i}">${workspace.face(i)}<span class="truncate">${clean(person.name)}</span></button>`).join(''))+
-    block('Organisation',linkRow('team','board','Akteure & Teams')+linkRow('actors','cards','Actor-Bibliothek'))
+    '<div class="sidebar-heading"><h2><button class="heading-link" data-side="desk:all">Agents und Inbox</button></h2></div>'+
+    pick('all','cards') + pick('needs','inbox')+
+    block('Aufträge',pick('jobs','workflow')+pick('running','arrow')+pick('finished','check'))+
+    block('Inbox',pick('inbox','chat')+pick('unread','inbox')+pick('archive','folder'))+
+    block('Verwaltung',linkRow('actors','agents','Actor-Bibliothek',shell.active==='actors')+linkRow('team','cards','Akteure & Teams',shell.active==='team'))+
+    block('Profile',who.map((person,i)=>`<button type="button" class="navRow deskPerson" data-desk="person-${i}" ${shell.active==='actors'&&workspace.data.edit===i?'aria-pressed="true"':''}>${workspace.face(i)}<span class="truncate">${clean(person.name)}</span></button>`).join(''))
 }
+function chatForm(t) {
+  const fresh=!t.id
+  const people=workspace.data.actors
+  return `<form id="deskCompose" data-thread="${t.id||''}">
+    ${fresh?`<h2>Neue Nachricht</h2><label>Empfänger<select name="recipient">${people.map((p,i)=>`<option value="${i}" ${i===t.person?'selected':''}>${clean(p.name)} · ${clean(p.role)}</option>`).join('')}</select></label>
+    <label>Betreff<input name="subject" required maxlength="110" value="${clean(t.subject)}"></label>`:''}
+    <div class="messageInput"><textarea name="body" aria-label="Nachricht" rows="3" maxlength="4000" required placeholder="${fresh?'Nachricht schreiben …':'Antwort schreiben …'}">${clean(t.draft)}</textarea>
+    <div class="deskActions">${fresh?deskButton('cancelCompose','Abbrechen','quiet'):''}
+    <button class="button" type="submit" ${!t.draft.trim()?'disabled':''}>${glyph('arrow')} Senden</button></div></div></form>`
+}
+function messageDetails(j,header) {
+  const t=threadFor(j.id)
+  const pending=t.id==='question'&&desk.question==='question'
+  return header+`<h2>${j.title}</h2><small>${clean(t.source)}</small>
+    <section class="messagesLog" aria-label="Gespräch">
+    ${t.text?'<p>'+clean(t.text)+'</p>':''}
+    ${t.replies.map(r=>'<p class="sentText"><small>Du</small>'+clean(r)+'</p>').join('')}
+    ${t.id==='question'&&desk.answer?'<p><small>Im Studio beantwortet</small>'+clean(desk.answer)+'</p>':''}
+    </section>
+    <div class="deskActions">
+    ${t.id==='question'?deskButton('askOrigin',pending?'Im Studio beantworten':'Im Studio ansehen','primary'):''}
+    ${t.archived ? deskButton('unarchive','Wiederherstellen') :
+      deskButton('markUnread','Als ungelesen markieren','quiet')+(!pending&&!t.needs?deskButton('archive','Archivieren','quiet'):'')}
+    </div>${t.archived?'':chatForm(t)}`
+}
+function submitDeskMessage(event) {
+  event.preventDefault()
+  const id=event.target.dataset.thread
+  const t=id?threadFor(id):desk.compose
+  if(!t||t.archived||!t.draft.trim())return
+  if(!id) {
+    if(!t.subject.trim())return
+    desk.threads.unshift({...t,id:'msg'+desk.threads.length,subject:t.subject.trim(),source:'Direktnachricht',text:'',replies:[t.draft],draft:'',unread:false,archived:false})
+    desk.compose={person:0,subject:'',draft:''}
+  } else {
+    t.replies.push(t.draft)
+    t.draft=''
+    t.needs=false
+    t.unread=false
+  }
+  desk.selected=id||desk.threads[0].id
+  desk.detail=true
+  desk.filter='inbox'
+  openDesk()
+  $global('#deskCompose textarea')?.focus()
+}
+$global('#agentDesk').addEventListener('submit',submitDeskMessage)
+$global('#agentDesk').addEventListener('input',event=>{
+  const form=event.target.closest('#deskCompose')
+  if(!form)return
+  const t=form.dataset.thread?threadFor(form.dataset.thread):desk.compose
+  const data=new FormData(form)
+  t.draft=data.get('body')
+  if(!t.id) {
+    t.subject=data.get('subject')
+    t.person=Number(data.get('recipient'))
+  }
+  form.querySelector('[type=submit]').disabled=!t.draft.trim()||!t.subject.trim()
+})
 function runLabel(j) {
   return `<small class="state ${j.tone}">${j.label}</small>`
 }
@@ -3313,31 +3423,36 @@ function deskDetails(j) {
   if (!j) return '<div class="deskEmpty">Keine Aufträge in dieser Auswahl.</div>'
   const p = workspace.data.actors[j.person]
   const header = `<div class="deskTitle"><div class="personLine">${workspace.face(j.person)}<div><b>${clean(p.name)}</b><small>${clean(p.role)}</small></div></div>${runLabel(j)}</div>`
+  if (j.message) return messageDetails(j,header)
   if (j.id==='expert') return header+expertDetails()
   if (j.id==='question') return header+`<h2>Zweiten Scan einordnen</h2><small>${j.source}</small>
     <p>Wurde ein zweiter Artikel gescannt oder kam die Meldung doppelt an?</p>
     ${desk.answer ? '<p>'+clean(desk.answer)+'</p>' : ''}
-    ${deskButton('askOrigin',desk.answer?'Im Studio ansehen':'Im Studio beantworten','primary')}`
+    <div class="deskActions">${deskButton('askOrigin',desk.answer?'Im Studio ansehen':'Im Studio beantworten','primary')}${deskButton('thread','Unterhaltung öffnen','quiet')}</div>`
   return header+`<h2>Testereignisse prüfen</h2><small>${j.source}</small>
     <p>${desk.scan==='progress'?clean(p.name)+' vergleicht die Scan-IDs im Testplan.':'Prüfung gestoppt.'}</p>
     <div class="deskActions">${deskButton('plan','Zum Testplan')}${desk.scan==='progress'?deskButton('stopScan','Prüfung stoppen'):''}</div>`
 }
 function renderAgentDesk() {
-  const jobs=deskJobs().filter(j=>desk.filter==='all'||desk.filter===j.group)
-  const current=jobs.find(j=>j.id===desk.selected)||jobs[0]
-  const groups=[['needs','Braucht dich'],['running','Läuft'],['finished','Beendet']]
+  const rows=deskRows(desk.filter)
+  const fresh=desk.selected==='compose'
+  const current=fresh?null:rows.find(j=>j.id===desk.selected)||(desk.filter==='unread'?null:rows[0])
+  const groups=[['needs','Braucht dich'],['running','Läuft'],['messages',desk.filter==='archive'?'Archiv':'Nachrichten'],['finished','Beendet']]
   const list=groups.map(([group,name])=>{
-    const rows=jobs.filter(j=>j.group===group)
-    return rows.length ? `<h2 class="deskSection">${name}<span>${rows.length}</span></h2>`+
-      rows.map(j=>`<button type="button" data-desk="select-${j.id}" class="deskJob" ${current===j?'aria-current="true"':''}>
-      ${workspace.face(j.person)}<span><b>${j.title}</b><small>${j.source}</small>${runLabel(j)}</span></button>`).join(''):''
+    const items=rows.filter(j=>j.group===group)
+    return items.length ? `<h2 class="deskSection">${name}<span>${items.length}</span></h2>`+
+      items.map(j=>`<button type="button" data-desk="select-${j.id}" class="deskJob" ${current===j?'aria-current="true"':''}>
+      ${workspace.face(j.person)}<span><b>${j.title}</b><small class="rowPreview">${j.source}</small>${runLabel(j)}${j.unread&&j.group==='needs'?'<small>Ungelesen</small>':''}</span></button>`).join(''):''
   }).join('')
-  return `<header class="deskHead"><h1>Aufträge</h1><small>${clean($global('#folderName').textContent)} · Simulation</small></header>
-    <div class="deskGrid"><div class="deskQueue">${list||deskButton('all','Alle Aufträge')}</div>
-    <section class="deskDetails" aria-live="polite" tabindex="-1">${deskDetails(current)}</section></div>`
+  const detail=fresh?chatForm(desk.compose):current?deskDetails(current):'<div class="deskEmpty">'+(rows.length?'Nachricht auswählen':'Keine Einträge')+'</div>'
+  const showDetail=desk.detail&&(current||fresh)
+  return `<header class="deskHead"><h1>${deskNames[desk.filter]}</h1><small>${clean($global('#folderName').textContent)} · Simulation</small>
+    ${fresh?'':deskButton('compose',glyph('plus')+(desk.compose.draft||desk.compose.subject?'Entwurf öffnen':'Neue Nachricht'),'quiet')}</header>
+    <div class="deskGrid ${showDetail?'reading':''}"><div class="deskQueue">${list||deskButton('all','Zur Übersicht')}</div>
+    <section class="deskDetails" aria-live="polite" tabindex="-1">${deskButton('list',glyph('left')+' Zur Liste','quiet deskBack')}${detail}</section></div>`
 }
 function deskSource(route) {
-  const back=deskButton('back',glyph('left')+' Agents','quiet')
+  const back=deskButton('back',glyph('left')+' Agents und Inbox','quiet')
   const ask=route==='agent-question'
   const title=ask?'Testplan · Wareneingang':'User Flow · Wareneingang'
   const question=`<h2>Was wurde beobachtet?</h2><p>Mira wartet auf die Bestätigung. Der Bestand steigt um zwei.</p>
@@ -3359,8 +3474,12 @@ function openDesk(route='agents') {
   const node=$global('#agentDesk')
   node.innerHTML=route==='agents'?renderAgentDesk():deskSource(route)
   node.scrollTop=0
+  if (desk.detail || node.clientWidth>680) node.querySelector('.deskJob[aria-current]')?.scrollIntoView({block:'nearest'})
+  if (node.clientWidth<=680) node.scrollTop=0
+  if(route==='agents' && node.clientWidth<=680 && desk.selected==='compose') node.querySelector('.deskDetails').scrollIntoView({block:'start'})
   $global('#footContext').textContent='Lokale Simulation'
-  if (location.hash!=='#'+route) history.replaceState(null,'','#'+route)
+  const target=route==='agents' && messageFilters.includes(desk.filter)?'inbox':route
+  if (location.hash!=='#'+target) history.replaceState(null,'','#'+target)
 }
 function actInDesk(op) {
   if (op.startsWith('person-')) {
@@ -3368,14 +3487,60 @@ function actInDesk(op) {
     studioTarget('actors')
     return
   }
-  if (op.startsWith('select-')) desk.selected=op.slice(7)
+  if (op==='list') {
+    desk.detail=false
+    openDesk()
+    $global('.deskJob[aria-current]')?.focus()
+    return
+  }
+  if(op.startsWith('select-')||['compose','thread','unarchive'].includes(op)) desk.detail=true
+  if(['archive','cancelCompose','markUnread','all'].includes(op)) desk.detail=false
+  if (op.startsWith('select-')) {
+    desk.selected=op.slice(7)
+    const thread=threadFor(desk.selected)
+    if(thread)thread.unread=false
+    if(desk.filter==='unread')desk.filter='inbox'
+  }
+  if(op==='compose') {
+    desk.filter='inbox'
+    desk.selected='compose'
+    openDesk()
+    $global('#deskCompose select')?.focus()
+    return
+  }
+  if(op==='cancelCompose') {
+    desk.compose={person:0,subject:'',draft:''}
+    desk.selected=''
+  }
+  if(op==='thread') {
+    desk.filter=threadFor('question').archived?'archive':'inbox'
+    desk.selected='question'
+    threadFor('question').unread=false
+  }
+  if(['archive','unarchive','markUnread'].includes(op)) {
+    const row=deskRows(desk.filter).find(j=>j.id===desk.selected)||deskRows(desk.filter)[0]
+    const thread=threadFor(row?.id)
+    if(!thread)return
+    if(op==='markUnread')thread.unread=true
+    else thread.archived=op==='archive'
+    desk.filter=op==='markUnread'?'unread':'inbox'
+    desk.selected=op==='unarchive'?thread.id:''
+  }
   if (op==='origin') return jump('agent-review')
   if (op==='askOrigin') return jump('agent-question')
   if (op==='plan') return studioTarget('testplan')
-  if (op==='reset') desk=newAgentDesk()
-  if (op==='all'||op==='back') desk.filter='all'
+  if (op==='reset') {
+    const {threads,compose}=desk
+    desk={...newAgentDesk(),threads,compose}
+    threadFor('question').archived=false
+  }
+  if (op==='all'||op==='back') {
+    desk.filter='all'
+    if (desk.selected==='compose') desk.selected='expert'
+  }
   if (op==='duplicate'||op==='two') {
     desk.question='done'
+    threadFor('question').unread=false
     desk.answer=op==='two'?'Zwei Artikel':'Dieselbe Meldung zweimal'
     return openDesk('agent-question')
   }
@@ -3413,7 +3578,7 @@ function actInDesk(op) {
     }
   }
   openDesk()
-  if (op.startsWith('select-') || ['allow','deny','lost','newer','reconcile','arrive','stop','stopScan'].includes(op)) {
+  if (op.startsWith('select-') || ['thread','allow','deny','lost','newer','reconcile','arrive','stop','stopScan'].includes(op)) {
     const details = $global('#agentDesk .deskDetails')
     details?.focus({preventScroll:true})
     if (details && $global('#agentDesk').clientWidth <= 680) details.scrollIntoView({block:'start'})
@@ -3439,7 +3604,7 @@ function drawRibbon() {
   $global('#sideSwitch').setAttribute('aria-expanded', !frameState.closed)
   $global('#sideShade').hidden = !narrow.matches || frameState.closed
   const area = $global('#studioSide')
-  area.setAttribute('aria-label',frameState.area === 'agents' ? 'Agents-Navigation' : 'Studio-Navigation')
+  area.setAttribute('aria-label',frameState.area === 'agents' ? 'Agents und Inbox' : 'Studio-Navigation')
   area.hidden = frameState.closed || !['studio', 'backlog', 'agents'].includes(frameState.area)
   const projectVisible = !['studio', 'backlog', 'agents'].includes(frameState.area)
   $global('#outside').hidden = !projectVisible
@@ -3616,19 +3781,15 @@ function updateSide() {
               'Studio v0.4 · Archiv',
               shell.active === 'review' && frameState.proto === 'archive'
             )
-        ) +
-        block(
-          'Zusammenarbeit',
-          linkRow('team', 'inbox', 'Akteure & Teams', shell.active === 'team') +
-            linkRow('actors', 'cards', 'Actor-Bibliothek', shell.active === 'actors')
         )
       : '')
   host.scrollTop = top
 }
 function nav(route) {
   shell.active = route
-  if (route !== 'backlog' && route !== 'agents') frameState.last = route
-  frameState.area = route === 'backlog' ? 'backlog' : 'studio'
+  const management = route === 'actors' || route === 'team'
+  if (route !== 'backlog' && !management) frameState.last = route
+  frameState.area = management ? 'agents' : route === 'backlog' ? 'backlog' : 'studio'
   if (route === 'ideas') {
     const l = workspace.data.lab
     const feature =
@@ -3647,7 +3808,7 @@ function nav(route) {
   updateSide()
   const feature = workspace.features().find((f) => f.t.feature === frameState.scope)
   $global('#footContext').textContent =
-    feature && route !== 'ideas' && route !== 'backlog' && route !== 'review'
+    feature && !management && route !== 'ideas' && route !== 'backlog' && route !== 'review'
       ? feature.title + ' · Simulation'
       : 'Lokale Simulation'
   if (shell.ready && route !== location.hash.slice(1).split('&')[0]) history.replaceState(null, '', '#' + route)
@@ -3665,7 +3826,9 @@ function pickSide(cmd) {
   const l = workspace.data.lab
   if (op === 'desk') {
     desk.filter=id
-    openDesk()
+    desk.detail=false
+    desk.selected=id==='all'?'expert':''
+    jump('agents')
     return
   }
   if (op === 'add') {
@@ -3759,7 +3922,12 @@ function chooseArea(key) {
     return
   }
   frameState.closed = narrow.matches
-  if (key === 'agents') jump('agents')
+  if (key === 'agents') {
+    desk.detail=false
+    desk.filter='all'
+    desk.selected='expert'
+    jump('agents')
+  }
   else if (key === 'backlog') jump('backlog')
   else if (key === 'studio') {
     if (workspace.data.lab.screen === 'home') workspace.data.lab.screen = 'start'
@@ -3873,6 +4041,11 @@ window.studioChanged = (id) => {
   }
 }
 function jump(route) {
+  if(route==='inbox') {
+    route='agents'
+    desk.filter='inbox'
+    desk.selected='question'
+  }
   if (route === 'backlog') {
     workspace.data.lab.screen = 'home'
     route = 'ideas'
@@ -3926,7 +4099,7 @@ function saveComment() {
   openPanel()
 }
 function describe() {
-  if (shell.active === 'agents') return 'Agents · Aufträge'
+  if (shell.active === 'agents') return 'Agents und Inbox · '+deskNames[desk.filter]
   if (shell.active.startsWith('agent-')) return 'Studio · Wareneingang'
   return studyPages.includes(shell.active)
     ? lab.context()
@@ -3958,7 +4131,8 @@ function openPanel() {
       .join('') +
     '<hr><h3>Rundgang</h3>' +
     [
-      ['agents', 'Agents · Freigabe und Gegenprobe'],
+      ['agents', 'Agents und Inbox · Freigabe und Gegenprobe'],
+      ['inbox', 'Inbox · Nachrichten'],
       ['ideas', '1 · Idee ausarbeiten'],
       ['persona', '2 · Mira und der Gegenbeleg'],
       ['notizen', '3 · Forschungsnotizen'],
@@ -4267,11 +4441,7 @@ const lab = ((root) => {
           '</div>' +
           btn('page:profile', 'Profil & Evidenz · ' + person().name) +
           '</div>'
-        : S.view === 4
-          ? '<div class="row">' +
-            btn('view:4', 'Akteure & Teams', 'on') +
-            '<button class="button quiet" data-go="actors">Actor-Bibliothek</button></div>'
-          : ''
+        : ''
     $('#researchApp').innerHTML =
       '<div class="sheet">' +
       sub +
@@ -8096,10 +8266,7 @@ const workspace = ((root) => {
       if (id) scope(id)
     }
     if (!root.hidden) nav(S.view === 'ideas' && S.lab.screen === 'home' ? 'backlog' : S.view)
-    $('#workApp').innerHTML =
-      (S.view === 'actors'
-        ? '<div class="intro"><button class="button quiet" data-go="team">Akteure & Teams</button><button class="button on" data-go="actors">Actor-Bibliothek</button></div>'
-        : '') + { ideas: ideation, actors: library, board: board, flow: flow }[S.view]()
+    $('#workApp').innerHTML = { ideas: ideation, actors: library, board: board, flow: flow }[S.view]()
     if ($('#talkText')) {
       $('#talkText').focus({ preventScroll: true })
       const messages = $('#transcriptLog')

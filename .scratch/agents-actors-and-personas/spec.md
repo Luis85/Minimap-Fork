@@ -19,16 +19,18 @@ Wer eine Idee entwickelt, kann sie mit Alex, Robin oder Sam im [Interview](../de
 | Persona | Mira in der Frühschicht | Eine versionierte Nutzerperspektive kann von Alex vertreten werden oder als Simulation auftreten. Ihre Antworten sind Hypothesen. |
 | Gruppe und Team | „Im Lager“ und „Wareneingang“ | Das Merkmal verbindet die Gruppe. Das gemeinsame Ziel und die verteilten Aufgaben bestimmen das Team. |
 
-## Agents im Ribbon
+## Agents und Inbox
 
-[Leitstelle ausprobieren](../design-studio/prototype/produktstudio-gesamt/clickdummy.html#agents) · [Software-Design](specs/agent-runtime.md) · [Quellen und Alternativen](research/agent-runtime/vergleich.md)
+[Übersicht](../design-studio/prototype/produktstudio-gesamt/clickdummy.html#agents) · [Nachrichten](../design-studio/prototype/produktstudio-gesamt/clickdummy.html#inbox) · [Software-Design](specs/agent-runtime.md) · [Quellen und Alternativen](research/agent-runtime/vergleich.md)
 
 Produktentscheidungen vom 16. Dezember 2026 für die nächste Iteration. Der Clickdummy simuliert den Ablauf. Die App verwendet bislang die separaten Interview- und Inbox-Profile.
 
 - **G1** Alex hat eine stabile Agentenidentität. Interaktion, Rolle, Persona-Perspektive und wirksame Rechte hängen vom Einsatz ab.
-- **G2** „Agents“ erhält ein eigenes Ribbon-Symbol und eine eigene Übersicht. Laufende Aufträge, Rückfragen und Freigaben stehen vor der Profilpflege.
+- **G2** „Agents und Inbox“ ist ein gemeinsamer Bereich mit einem einzigen Ribbon-Symbol und einer Übersicht. Laufende Aufträge, Rückfragen und Freigaben stehen vor der Profilpflege.
 - **G3** Ein Fenster zeigt ausschließlich den aktuell geöffneten Projektordner. Ein verbundener Worktree erweitert den sichtbaren Umfang nicht.
-- **G4** Bei einer Konsultation kann die Person in Agents Empfänger, Kontext und Rechte prüfen und einmalig erlauben oder ablehnen. Inhaltliche Änderungen prüft sie im zuständigen Werkzeug.
+- **G4** Bei einer Konsultation kann die Person unter „Agents und Inbox“ Empfänger, Kontext und Rechte prüfen und einmalig erlauben oder ablehnen. Inhaltliche Änderungen prüft sie im zuständigen Werkzeug.
+- **G5** Nachrichten und Aufträge teilen die Übersicht des aktuellen Projektordners. „Braucht dich“ zählt jede offene Entscheidung einmal. Lesen, Antworten und Freigeben sind getrennte Aktionen.
+- **G6** [Actor-Bibliothek](../design-studio/prototype/produktstudio-gesamt/clickdummy.html#actors) und [Akteure & Teams](../design-studio/prototype/produktstudio-gesamt/clickdummy.html#team) sind in „Agents und Inbox“ zu Hause. Im Studio bleiben die Actor-Auswahl, der Gesprächsverlauf und die fachlichen Werkzeuge.
 
 ## Pläne und Entwürfe
 
@@ -89,7 +91,7 @@ Die folgenden Fragen stehen in Clarify. Eine Freigabe zur Umsetzung erfordert ei
 
 **Leitstelle und Ausführung**
 
-- [54 · Aufträge und offene Entscheidungen im Agents-Ribbon prüfen](issues/54-agents-leitstelle.md)
+- [54 · Agents und Inbox als gemeinsamen Bereich prüfen](issues/54-agents-leitstelle.md)
 - [55 · Eine Konsultation genau einmal erlauben](issues/55-konsultation-freigeben.md)
 - [56 · Wiederanlauf und Ausführungsgrenzen vergleichen](issues/56-runtime-vergleich.md)
 

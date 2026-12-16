@@ -12,7 +12,7 @@
 
 - [ ] Die Probe zeigt Empfänger, Zweck, Ausschnitt, erlaubte Wirkung, Anbieter und Grenze. Ablehnung löst keinen Versand aus. Eine ältere Interviewfreigabe genügt nicht.
 - [ ] Ein zweites Fenster, geänderte Nutzlast, Widerruf, Ablauf und fehlende technische Isolation sind als Gegenbeispiele protokolliert. Die Freigabe ermächtigt zu genau einer Antwort.
-- [ ] Eine Antwort zu A2 bleibt an A2 gebunden. Bei A3 kann sie in Agents nicht übernommen werden. Das Studio entscheidet über den Inhalt.
+- [ ] Eine Antwort zu A2 bleibt an A2 gebunden. Bei A3 kann sie in „Agents und Inbox“ nicht übernommen werden. Das Studio entscheidet über den Inhalt.
 
 ## Comments
 

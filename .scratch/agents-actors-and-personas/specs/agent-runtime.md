@@ -1,19 +1,34 @@
-# Agents · Leitstelle und Ausführung
+# Agents und Inbox · Leitstelle und Ausführung
 
-16. Dezember 2026 · [Produktentscheidungen G1–G4](../spec.md) · [Framework-Vergleich](../research/agent-runtime/vergleich.md) · [Leitstelle im Clickdummy](../../design-studio/prototype/produktstudio-gesamt/clickdummy.html#agents)
+16. Dezember 2026 · [Produktentscheidungen G1–G6](../spec.md) · [Framework-Vergleich](../research/agent-runtime/vergleich.md) · [Leitstelle im Clickdummy](../../design-studio/prototype/produktstudio-gesamt/clickdummy.html#agents)
 
-**Entwurfsstand.** G1–G4 sind entschieden. Die Aufteilung und Typen auf dieser Seite sind ein Vorschlag. Die App besitzt heute noch keinen eigenen Agents-Bereich. Die erste Probe soll beantworten, ob ein einziger, wiederaufnehmbarer Auftrag von Alex an Sam verständlich und sicher bleibt, wenn sich währenddessen der Entwurf ändert.
+**Entwurfsstand.** G1–G6 sind entschieden. Die Aufteilung und Typen auf dieser Seite sind ein Vorschlag. Die App besitzt heute die eigenständige Inbox. Der gemeinsame Bereich ist im Clickdummy erprobt. Die erste Probe soll beantworten, ob ein einziger, wiederaufnehmbarer Auftrag von Alex an Sam verständlich und sicher bleibt, wenn sich währenddessen der Entwurf ändert.
 
 ## Was die Person erlebt
 
-Im Projekt „Minimap“ erscheint **Agents** im Ribbon neben der Inbox. Die linke Seite filtert nach offenen Entscheidungen, laufenden und beendeten Aufträgen. Darunter sind die Profile erreichbar. Beim Öffnen steht die nächste Entscheidung oben. Jede Zeile benennt Tätigkeit, Agent, Ursprung und Status in Worten. Eine neue Anmerkung unterbricht das Schreiben im Studio nicht.
+Im Projekt „Minimap“ öffnet das Roboter-Symbol **Agents und Inbox**. Links stehen Übersicht, „Braucht dich“, Aufträge und Nachrichten. Die Actor-Bibliothek, Akteure & Teams und einzelne Profile sind dort ebenfalls erreichbar. Beim Öffnen steht die nächste Entscheidung oben. Jede Zeile benennt Tätigkeit, Agent, Ursprung und Status in Worten. Eine neue Anmerkung unterbricht das Schreiben im Studio nicht.
 
 1. Alex moderiert die Arbeit am Wareneingang. Er möchte Sam die Frage stellen, wie sich zwei bewusste Scans von einer doppelten Zustellung unterscheiden lassen.
-2. In Agents sieht die Person die genaue Frage, den Auszug aus A2, Empfänger, Zweck und Grenzen. Sie darf einmal erlauben oder ablehnen. Sam darf eine Antwort liefern. Er darf weder die Projektdateien durchsuchen noch weitere Agents hinzuziehen.
+2. In „Agents und Inbox“ sieht die Person die genaue Frage, den Auszug aus A2, Empfänger, Zweck und Grenzen. Sie darf einmal erlauben oder ablehnen. Sam darf eine Antwort liefern. Er darf weder die Projektdateien durchsuchen noch weitere Agents hinzuziehen.
 3. Alex bleibt verantwortlich. Sam arbeitet im eigenen Kontext. Eine Rückfrage ist eine Antwortanforderung, keine Berechtigung. Im ersten Entwurf führt sie zum zuständigen Werkzeug.
 4. Eine Antwort ist ein Vorschlag. „Im Studio prüfen“ öffnet den benannten Schritt. Erst dort entscheidet die Person über den Inhalt. Erscheint inzwischen A3, bleibt der Vorschlag mit A2 verbunden. Eine erneute Prüfung von A3 benötigt einen neuen Ausschnitt und eine neue Entscheidung.
 
 Die Leitstelle zeigt auch „Keine offenen Entscheidungen“, „Wiederverbindung“, „Gestoppt“ und „Ausgang unklar“. Beim Wechsel des Ordners werden Liste, ausgewählter Auftrag und vorgeladene Details gemeinsam verworfen. Ein verbundenes Repository mit mehreren Worktrees darf dadurch keine gemeinsamen Aufträge anzeigen. Weitere Ordner oder ein globaler Zähler sind in dieser Iteration ausgeschlossen.
+
+## Eine Oberfläche für Aufträge, Nachrichten und Profile
+
+| Einstieg in der Simulation | Was die Person sieht | Zuständigkeit |
+|---|---|---|
+| [Übersicht](../../design-studio/prototype/produktstudio-gesamt/clickdummy.html#agents) | Entscheidungen zuerst, danach laufende Arbeit, Nachrichten und Abschlüsse | Gemeinsame Projektion im Hauptprozess |
+| [Nachrichten](../../design-studio/prototype/produktstudio-gesamt/clickdummy.html#inbox) | Unterhaltungen, ungelesene Nachrichten, Archiv und neue Direktnachrichten | [Agent Inbox](../../agent-inbox/spec.md) behält Nachrichten, Zustellung und Lesestand |
+| [Actor-Bibliothek](../../design-studio/prototype/produktstudio-gesamt/clickdummy.html#actors) | Profile, Vorlagen und Verhalten | Das ausgewählte Profil bleibt auch über die Actor-Auswahl im Studio erreichbar |
+| [Akteure & Teams](../../design-studio/prototype/produktstudio-gesamt/clickdummy.html#team) | Gruppen, Teams, Rollen und technische Beteiligte | Maschinen und simulierte Personas erhalten dadurch keine Inbox-Adresse |
+
+**Zählen.** Die Probe enthält drei Aufträge und vier Unterhaltungen. „Zweiten Scan einordnen“ verweist auf dieselbe Rückfrage in beiden Listen. In der Übersicht erscheinen deshalb sechs Einträge. Der Bezug muss über eine stabile Kennung erfolgen. Der Betreff ist kein Schlüssel. Ungelesen und „Braucht dich“ sind unabhängig. Eine gewöhnliche Antwort kann eine Frage im Chat klären. Sie bestätigt keinen Zugriff und ersetzt keine fachliche Entscheidung im Studio.
+
+**Navigation.** Der direkte Ribbon-Einstieg öffnet die Übersicht. Ein Treffer aus der Suche muss genau den ausgewählten Chat und gegebenenfalls die Nachricht öffnen. `#agents` und `#inbox` sind zwei Einstiege im Clickdummy. Sie adressieren denselben Bereich. `#actors` und `#team` wechseln ebenfalls dorthin. Die Rückkehr ins Studio stellt den zuletzt verwendeten Studio-Kontext wieder her. Auf schmalen Flächen öffnet die Auswahl die Detailansicht mit „Zur Liste“.
+
+**Grenze des Entwurfs.** Die Probe simuliert Unterhaltungen im Arbeitsspeicher. In der App müssen Suche, Zustellhistorie, Zurückstellen, Kommunikationseinstellungen und Rechte aus [Inbox V2](../../agent-inbox/specs/agent-inbox-v2.md) weiter erreichbar bleiben. Ihre genaue Platzierung ist offen. Die Zusammenführung der Ansichten erlaubt weder eine zweite Zustellschleife noch eine Migration von Chatdaten ohne eigenen Auftrag.
 
 ## Was bereits vorhanden ist
 
@@ -24,7 +39,7 @@ Die Leitstelle zeigt auch „Keine offenen Entscheidungen“, „Wiederverbindun
 | [Lesender Modellaufruf](../../../src/main/providers/read-only-reply.ts) | Der heutige Weg erzeugt eine eigene Session und setzt den Projektordner als Arbeitsverzeichnis. Die Grenze „nur dieser Ausschnitt“ geht weiter als „nur lesen“. Ein Prompt allein kann sie nicht garantieren. |
 | [Provider-ADR](../../../docs/adr/0020-agent-provider.md), [Ownership](../../../src/main/providers/ownership.ts) und [Port](../../../src/main/ports/agent-provider.ts) | Vorhandene Instanzen, Fähigkeiten und Reservierungen wiederverwenden. Eine Ausführung erhält nie gleichzeitig einen zweiten Schreiber. |
 | [Inbox-ADR](../../../docs/adr/0020-ein-koordinator-je-agent-inbox.md), [Koordinator](../../../src/main/agent-inbox/coordinator.ts) und [Zustelljournal](../../../src/main/agent-inbox/delivery-journal.ts) | Der Inbox-Koordinator bleibt für seine Zustellungen zuständig. Eine Nachricht in einem gemeinsam genutzten Stamm darf nur erscheinen, wenn ihr Ausführungsordner sicher zum Fenster passt. Bei unklarer Zuordnung keine Inhalte anzeigen. |
-| [Ribbon-Register](../../../src/shared/ribbon-areas.ts), [Bereichswechsel](../../../src/renderer/src/composables/use-ribbon-areas.ts), [Hauptseiten](../../../src/renderer/src/components/frame/MainPages.vue) | Eigene ID `agents`, Übersicht, Befehl `go-agents`, Kataloge de/en, Tastatursteuerung und bestehende Schutzabfragen für ungespeicherte Eingaben. Ein abgelehnter Wechsel lässt den bisherigen Bereich stehen. |
+| [Ribbon-Register](../../../src/shared/ribbon-areas.ts), [Bereichswechsel](../../../src/renderer/src/composables/use-ribbon-areas.ts), [Hauptseiten](../../../src/renderer/src/components/frame/MainPages.vue) | Die bestehende ID `inbox` und `go-inbox` für gespeicherte Bereiche und Tastaturbefehle weiterverwenden. Der gemeinsame Anzeigename kommt aus den Katalogen de/en. Bestehende Schutzabfragen für ungespeicherte Eingaben bleiben erhalten. Ein abgelehnter Wechsel lässt den bisherigen Bereich stehen. |
 
 ## Stabile Identität und veränderliche Rollen
 
@@ -44,7 +59,7 @@ Für die App-Migration schlage ich eine Zuordnungstabelle je Umgebung vor. Die e
 
 ```mermaid
 flowchart TD
-  U["Agents · Vue / Pinia"] -->|"lesen, antworten, erlauben, ablehnen"| I["IPC · Valibot + Fensterkontext"]
+  U["Agents und Inbox · Vue / Pinia"] -->|"lesen, antworten, erlauben, ablehnen"| I["IPC · Valibot + Fensterkontext"]
   I --> Q["Projektbezogene Auftragsübersicht"]
   I --> C["Befehle an den zuständigen Besitzer"]
   C --> S["Studio · Interview und Vorschläge"]
