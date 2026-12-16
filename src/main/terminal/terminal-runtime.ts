@@ -40,6 +40,11 @@ export interface Runtime {
   timings?: TerminalTimings
   /** Claude läuft direkt als Wurzel der PTY, ohne Shell-Wrapper. */
   directWriter?: boolean
+  /**
+   * Nur bei einem direkten Terminal (Codex, Gemini): wo es startete und was das
+   * Anhängen erlaubte, für die neue Seite nach dem Neuladen (terminal/73).
+   */
+  direct?: Pick<AttachTarget, 'id' | 'cwd' | 'permission'>
   /** Ohne die Startdateien der Shell (terminal/26), dann durch `cursor`. */
   filter: OutputFilter
   cursor: OutputBatcher
@@ -165,6 +170,10 @@ export function lifecyclePerformers(
     'shell-acked'({ pty, chars, connection }) {
       const own = runtime(pty)
       if (own?.connection === connection) own?.flow?.acked(chars)
+    },
+    reattached({ pty, connection }) {
+      const own = runtime(pty)
+      if (own) own.connection = connection
     },
     'shell-reopened'({ pty, connection }) {
       const own = runtime(pty)
@@ -312,11 +321,18 @@ export function openAttachPty(
   if (session.discoverSessionId && session.onDiscovered) {
     watchDirectDiscovery(pty, session.id, session.discoverSessionId, session.onDiscovered)
   }
+  // An die Verbindung, der das Terminal gerade gehört: Nach dem Neuladen wechselt sie (terminal/73).
+  // Ausgabe kommt erst nach dem Start, also nach `tracked`.
   const cursor = steadyCursor((data) => {
-    publish(owner, terminal.data, { sessionId: session.id, data, ...(connection !== undefined && { connection }) })
+    const current = tracked.connection
+    publish(owner, terminal.data, {
+      sessionId: session.id,
+      data,
+      ...(current !== undefined && { connection: current })
+    })
   })
   // Hinter dem Filter: Die Login-Shell vor der Startmarke zählt nicht (terminal/26).
-  return trackPty(
+  const tracked = trackPty(
     id,
     {
       pty,
@@ -324,12 +340,16 @@ export function openAttachPty(
       connection,
       timings: terminalTimings(pty.started),
       directWriter: command.startMarker === null,
+      ...(session.command && {
+        direct: { id: session.id, cwd: session.cwd, ...(session.permission && { permission: session.permission }) }
+      }),
       filter: startFilter(command.startMarker, (data) => cursor.push(data)),
       cursor,
       log
     },
     dispatch
   )
+  return tracked
 }
 
 /** Der bestätigte Startkontext. Die Belegung geht nur beim Spawn an die PTY über. */

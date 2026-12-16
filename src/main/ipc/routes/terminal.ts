@@ -42,6 +42,8 @@ function attach(
     environment: environmentOfAsking()?.path,
     // Eine gestoppte Session ist noch nicht gelistet. Erst `attach` weckt sie.
     async lookUp() {
+      // Ein gehaltenes direktes Terminal hat keine kurze ID (terminal/73).
+      if (terminals.heldDirect?.(sessionId, asking)) return undefined
       const current = await sessions.listedNow(sessionId)
       live = current?.attachId ? current : await sessions.listedAfresh(sessionId)
       return live?.attachId ?? data.liveJobAttachId(sessionId)
@@ -53,6 +55,9 @@ function attach(
       // Vor der Fehlermeldung: Ein anderes Fenster kann schneller gewesen sein.
       const owner = terminals.terminalOwner(sessionId)
       if (owner && owner.id !== asking.id) return false
+      // Nach dem Neuladen: Das direkte Terminal lief weiter; dieselben Regeln wie beim ersten Anhängen (terminal/73).
+      const held = terminals.heldDirect?.(sessionId, asking)
+      if (held) return held.permission?.() ?? held
       if (direct) return checkDirectAttach(sessionId, asking, environment, environmentOfAsking, launch, dependencies)
       return checkBackgroundAttach(
         { sessionId, attachId, own, live, environment, launch },
@@ -163,7 +168,7 @@ export interface TerminalDependencies {
     | 'detachTerminal'
     | 'terminalScreenReceived'
   > &
-    Partial<Pick<Terminals, 'takeDirectCommand'>>
+    Partial<Pick<Terminals, 'takeDirectCommand' | 'heldDirect'>>
   log: Logger
 }
 

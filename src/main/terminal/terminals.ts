@@ -36,6 +36,7 @@ import {
   shellOpeningEvent,
   pendingExitsOf,
   trackPty,
+  type AttachTarget,
   type PtyParts,
   type Runtime,
   type RuntimeParts,
@@ -120,7 +121,7 @@ export function createTerminals({ scopeOf, ownership, worktreeRootsOf = () => []
   /**
    * Was das Fenster hält (Terminals, Starts, Reservierungen, Fortsetzen,
    * Anhängen), endet mit seinem Bereich (Schließen, Absturz, Neuladen). Lädt es
-   * neu, bleiben seine Shells (terminal/48) und gehören sofort dem neuen
+   * neu, bleiben seine Shells (terminal/48) und direkten Terminals (terminal/73) und gehören sofort dem neuen
    * Bereich: Schließt das Fenster danach, enden sie mit ihm, ohne auf die Frist zu warten.
    */
   function endWithWindow(owner: Page, scope = scopeOf(owner)): void {
@@ -365,6 +366,14 @@ export function createTerminals({ scopeOf, ownership, worktreeRootsOf = () => []
 
     isAttached,
     isDirectTerminal,
+    /**
+     * Das direkte Terminal der Session, das die App beim Neuladen dieses
+     * Fensters hält: Die neue Seite hängt es wieder an, ohne neuen Prozess (terminal/73).
+     */
+    heldDirect(sessionId: SessionId, asking: Page): AttachTarget | undefined {
+      const open = state.terminals.attached[sessionId]
+      return open?.away && open.owner === asking.id ? runtimes.get(open.pty)?.direct : undefined
+    },
     takeDirectCommand: (sessionId: SessionId, owner: Page): DirectCommand | undefined =>
       directCommands.take(sessionId, owner.id),
     /** Auch ein schon getrenntes `attach` kann noch im Anlaufen sein. */
