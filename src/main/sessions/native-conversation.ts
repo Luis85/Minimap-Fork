@@ -6,7 +6,7 @@ import { applyNativeEvent, type NativeEvent, type NativeSnapshot } from '../../s
 import { runId } from '../../shared/sessions/native-values'
 import type { NativeAgentProvider, NativeReply, SkillCatalog } from '../ports/native-agent-provider'
 import type { Disposable } from '../ports/disposable'
-import type { NativeFolders, ConfirmWriter } from '../ports/native-folders'
+import type { NativeFolders } from '../ports/native-folders'
 import { workspaceFiles, prepareContext, type ContextFiles } from './native-context'
 import { acceptsPlan, providerPrompt, checkCommand, refusedStart, steerTurn } from './native-commands'
 import { createReview } from './native-review'
@@ -166,8 +166,8 @@ export function createNativeConversation(
     lease = undefined
     answers.reset()
   }
-  function claim(writer: boolean, confirm?: ConfirmWriter) {
-    return claimConversationFolder(folders, entry, writer, confirm, () => closing)
+  function claim(writer: boolean, attended = false) {
+    return claimConversationFolder(folders, entry, writer, attended, () => closing)
   }
   const permitted = () => !allowed || allowed(entry.environment, entry.cwd)
   async function readBound<T extends NativeReply<unknown>>(read: () => Promise<T>) {
@@ -251,7 +251,7 @@ export function createNativeConversation(
   async function start(
     draft: NativeDraft,
     guard?: () => Promise<boolean>,
-    confirm?: ConfirmWriter
+    attended = false
   ): Promise<NativeReply<Conversation>> {
     const previous = checkCommand(entry, draft)
     if (previous) return previous
@@ -267,7 +267,7 @@ export function createNativeConversation(
       if (allowed && !allowed(entry.environment, entry.cwd, draft.options)) return { reason: 'permission-required' }
       const result = await startAllowed(provider, current(), draft.options)
       if ('reason' in result) return result
-      const checked = await claim(draft.options.profile !== 'read-only', confirm)
+      const checked = await claim(draft.options.profile !== 'read-only', attended)
       if ('reason' in checked) return checked
       lease = checked.value
       writing = draft.options.profile !== 'read-only'

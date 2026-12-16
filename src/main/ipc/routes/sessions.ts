@@ -24,11 +24,10 @@ import type { AppRouter } from '../sender'
 import type { Disposable } from '../../ports/disposable'
 import { environmentPathIn, reportSessionProgress } from './window'
 import type { SessionId } from '../../../shared/brands'
-import { manualReservation, type ManualCheckout } from './confirm-writer'
+import { manualReservation, type ManualCheckout } from './manual-reservation'
 
 export interface SessionsDependencies {
   checkout?: ManualCheckout
-  writerAnswer?: (id: number, confirmed: boolean, sender: Page) => void
   resume: ResumeDependencies
   stop: StopFromWindowDependencies
   /** Beenden aus einem Fenster, mit dem Zustand aus dem Zusammenbau (technik/170). */
@@ -89,7 +88,7 @@ async function resumeFrom(
     ? {
         ...dependencies,
         canLaunch: async () => (!dependencies.canLaunch || (await dependencies.canLaunch())) && current(),
-        reserveManual: manualReservation(checkout, root, asking, current, sessionId, sessionId)
+        reserveManual: manualReservation(checkout, root, current, sessionId, sessionId)
       }
     : dependencies
   const result = await resumeSession(guarded, root, sessionId, asking)
@@ -124,7 +123,6 @@ export function routeSessions(router: AppRouter, dependencies: SessionsDependenc
       ),
     overviews: () => list.sessionOverviews(),
     resume: (sessionId, sender) => resumeFrom(dependencies.resume, dependencies, sessionId, sender),
-    answerWriter: ({ requestId, confirmed }, sender) => dependencies.writerAnswer?.(requestId, confirmed, sender),
     answerStop: ({ requestId, confirmed }, sender) =>
       dependencies.quit.stopAnswerReceived(requestId, confirmed, sender),
     stop: ({ sessionId, title, requestId }, sender) =>
