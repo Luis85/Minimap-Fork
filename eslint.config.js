@@ -544,7 +544,10 @@ export default tseslint.config(
     // Typbasierte Regeln für Quelltext und Tests (codebase-quality/65, 76): vergessene Promises, Promises, wo keins erwartet
     // wird, `switch` ohne alle Fälle. oxlint kann sie nur mit oxlint-tsgolint. projectService findet das Projekt jeder
     // Datei über tsconfig.json; eine Datei, die keins kennt, ist ein Fehler beim Lesen (tests/lint/ohne-typen.ts).
-    files: ['src/**/*.{ts,vue}', 'tests/**/*.ts'],
+    // Ohne .vue (technik/248): Mit Typinformation für die Komponenten kostete ESLint für src/renderer 988 statt 70 s.
+    // Logik gehört in TypeScript neben die Komponente (ADR 0010), dort prüfen die Regeln weiter. `extraFileExtensions`
+    // bleibt: Die Programme der .ts-Dateien kennen so die importierten Komponenten.
+    files: ['src/**/*.ts', 'tests/**/*.ts'],
     languageOptions: {
       parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname, extraFileExtensions: ['.vue'] }
     },

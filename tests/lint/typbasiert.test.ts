@@ -37,7 +37,9 @@ const vue = real('src/renderer/src/**/*.vue')
 const unitTest = globSync('tests/unit/shared/*.test.ts')[0]
 if (unitTest === undefined)
   throw new Error('Keine Testdatei unter tests/unit/shared. Der Test braucht eine echte Datei.')
-const files = [main, shared, renderer, vue, unitTest]
+// .vue-Dateien prüfen die drei Regeln nicht (technik/248): Mit Typinformation kostete ESLint für src/renderer 988 statt
+// 70 s. Logik gehört ohnehin in TypeScript neben die Komponente (ADR 0010).
+const files = [main, shared, renderer, unitTest]
 
 /** Der Text als Inhalt der Datei; in .vue-Dateien steht er im Skript. */
 function source(file: string, code: string): string {
@@ -67,6 +69,10 @@ describe('Typbasierte Regeln (codebase-quality/65)', { timeout: 120_000 }, () =>
     const code =
       "export function word(kind: 'a' | 'b' | 'c'): string {\n  switch (kind) {\n    case 'a': return 'A'\n    case 'b': return 'B'\n    default: return '?'\n  }\n}"
     expect(await findings(file, source(file, code))).toEqual(['@typescript-eslint/switch-exhaustiveness-check'])
+  })
+
+  it('prüft .vue-Dateien ohne Typinformation: kein Befund der drei Regeln, kein Fehler beim Lesen', async () => {
+    expect(await findings(vue, source(vue, `${job}job()\nsetTimeout(job, 10)`))).toEqual([])
   })
 
   it('lässt ein switch mit allen Fällen durch', async () => {
