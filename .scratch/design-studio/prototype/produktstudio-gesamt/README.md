@@ -1,5 +1,7 @@
 # Produktstudio · gemeinsamer Clickdummy
 
+[Design Studio](../../spec.md) · [Agents, Actors, and Personas](../../../agents-actors-and-personas/spec.md)
+
 [Ideation öffnen](clickdummy.html#ideas) · [Feature Backlog](clickdummy.html#backlog) · [Wiederholbarer Test](clickdummy.html#testplan) · [Mira](clickdummy.html#persona) · [KI-Vorschläge](clickdummy.html#entwurf) · [Vergleich v1 und v2](clickdummy.html#freigabe)
 
 Die Datei läuft direkt im Desktop-Browser. Alle Beispieldaten sind erfunden. Bitte keine echten Interviewdaten eingeben. Ab dem ersten Senden speichert der Clickdummy Interviews, offene Antworten, Entwürfe und simulierte Research-Stände im lokalen Browserspeicher je Beispielprojekt. Ein [zweites Beispielprojekt](clickdummy.html?projekt=nordlicht#ideas) simuliert den Ordnerwechsel. Unter „Prototyp“ lassen sich die Interviewdaten des aktuellen Beispiels löschen. Ohne verfügbaren Browserspeicher bleiben sie nur im Tab. Die übrigen Ansichten starten beim Neuladen neu.
@@ -31,7 +33,7 @@ Antworte auf die Frage zur Zielgruppe mit „Produktteam“. Beginne eine Antwor
 5. Passe den vorgeschlagenen ersten User Flow an. Ändere einen Schritt, sortiere ihn mit dem Pfeil nach oben oder ergänze einen weiteren. Wähle Erkenntnisse für den Entwurf aus oder ergänze einen eigenen Befund aus einem Dossier samt Quelle. „Übergabe prüfen“ zeigt den konkreten Auftrag für `ui-clickdummy`.
 6. Kopiere den Auftrag für die echte Zusammenarbeit oder bestätige die simulierte Übergabe. Das lokale Muster ist vorbereitet. Über „Als User Flow öffnen“ steht die freigegebene Schrittfolge im Editor.
 
-## Ticket 35 · Test ohne sichtbares Vorergebnis
+## [Ticket 35](../../../agents-actors-and-personas/issues/35-journey-zum-test.md) · Test ohne sichtbares Vorergebnis
 
 1. Öffne [die Journey](clickdummy.html#journey) und wähle am Schritt „Bestätigung abwarten“ den Testplan. Alternativ übergibt „Testplan vorbereiten“ aus dem Wareneingangs-Entwurf die Aufgabe. Der bestehende freie Test ist weiterhin über „Frei testen“ erreichbar.
 2. Wähle „Doppelte Zustellung“ und A. Starte, scanne einmal und warte auf die Antwort. Schließe ab. Wähle „Nur Variante auf C ändern“ und wiederhole denselben Ablauf. Ausgangsmenge und erwartete Menge bleiben gleich.
@@ -67,4 +69,4 @@ Die KI-Empfehlungen und der erkannte Widerspruch sind für Mira vorbereitet. Eig
 
 Die Vorschau verwendet vier vorbereitete Interaktionsmuster. Der Scan in der Ideation hat eine manuell ausgelöste Antwort. Der Usability-Test hat einstellbare Verzögerungen. Die beiden Kundenportal-Ansichten sind eigenständige Prüfbeispiele. Es gibt keine Modellaufrufe, echte Synchronisation, externe Recherche oder automatische Übertragung an ein Projekt. Der gemeinsame Clickdummy ersetzt die beiden Projekt-Skills nicht.
 
-Der Gesamtentwurf führt die lokalen Vorlagen [Produktstudio](../produktstudio/README.md), [Akteure](../akteure/README.md) und [Studio](../design-studio/README.md) zusammen. Die bisherigen Dateien bleiben als Vergleichsstände erhalten.
+Der Gesamtentwurf führt die lokalen Vorlagen [Produktstudio](../produktstudio/README.md), [Akteure](../../../agents-actors-and-personas/prototype/akteure/README.md) und [Studio](../design-studio/README.md) zusammen. Die bisherigen Dateien bleiben als Vergleichsstände erhalten.

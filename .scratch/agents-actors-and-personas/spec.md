@@ -1,0 +1,123 @@
+---
+title: "Agents, Actors, and Personas"
+description: "Mit KI-Teammitgliedern Ideen ausarbeiten, Akteure und Teams modellieren und Personas anhand von Forschungsnotizen weiterentwickeln."
+epic: "agentic-development"
+---
+
+# Agents, Actors, and Personas
+
+Wer eine Idee entwickelt, kann sie mit Alex, Robin oder Sam im [Interview](../design-studio/prototype/produktstudio-gesamt/clickdummy.html#ideas) ausarbeiten. Im Wareneingang kann Alex die Perspektive von Mira übernehmen. Der Scanner meldet ein Ereignis, die Warenwirtschaft antwortet. Ob die Annahme über Mira trägt, entscheidet die Person anhand der tatsächlichen Beobachtungen.
+
+**Stand am 16. Dezember 2026.** Interview, Research-Pool, Persona-Versionen und Feedbackübergabe sind in der App zur Prüfung bereit. Teamverwaltung, Perspektivwechsel und technische Testszenarien lassen sich im Clickdummy mit Beispieldaten erkunden. Die automatische Verhaltenssteuerung und die Verbindung zur Agent Inbox sind offene Entwurfsfragen.
+
+## Wer handelt in welchem System?
+
+| Begriff | Beispiel | Was bleibt getrennt? |
+|---|---|---|
+| Actor | Alex, Jan, Scanner S4 oder Warenwirtschaft | Eine Identität kann in mehreren Systemen und Abläufen unterschiedliche Rollen haben. |
+| Agent | Ein adressierbarer Experte in der Agent Inbox | Profil, Rolle, technischer Anbieter und einzelne Ausführung haben eigene Lebenszyklen. Wie ein Actor an einen Agenten gebunden wird, ist offen. |
+| Persona | Mira in der Frühschicht | Eine versionierte Nutzerperspektive kann von Alex vertreten werden oder als Simulation auftreten. Ihre Antworten sind Hypothesen. |
+| Gruppe und Team | „Im Lager“ und „Wareneingang“ | Das Merkmal verbindet die Gruppe. Das gemeinsame Ziel und die verteilten Aufgaben bestimmen das Team. |
+
+## Pläne und Entwürfe
+
+- [Akteure, Teams und Nutzerperspektiven](specs/akteure.md) beschreibt Systemgrenzen, Datengrundlage und Simulationen am Beispiel des Wareneingangs.
+- [Zusammenarbeit mit KI-Teammitgliedern](specs/zusammenarbeit.md) beschreibt Präsenz, Projektwissen, Delegation, Rechte, Vorlagen und die offenen Architekturvarianten.
+- [Interview und Freigabe](specs/ideation-interview.md) dokumentiert den Weg von der ersten Nachricht zum überarbeiteten Entwurf und die geplante Übergabe.
+- [Research, Personas und Evidenz](specs/research-im-studio.md) enthält R1–R6, Ablage und Prüffälle für die Weiterentwicklung von Personas.
+- [Gemeinsamer Clickdummy](../design-studio/prototype/produktstudio-gesamt/README.md) verbindet [Actor-Bibliothek](../design-studio/prototype/produktstudio-gesamt/clickdummy.html#actors), [Teams](../design-studio/prototype/produktstudio-gesamt/clickdummy.html#team), [Personas](../design-studio/prototype/produktstudio-gesamt/clickdummy.html#persona), [Quellen](../design-studio/prototype/produktstudio-gesamt/clickdummy.html#pool) und [Testplan](../design-studio/prototype/produktstudio-gesamt/clickdummy.html#testplan). Der [Einzelentwurf](prototype/akteure/README.md) bleibt als Referenz für die erste Research-Runde erhalten.
+- [Forschungsbericht](../../docs/produktstudio-research.md) und [Studio-Handbuch](../../docs/produktstudio.md) ordnen die Arbeit in den gesamten Produktablauf ein.
+
+## Tickets
+
+Am 16. Dezember 2026 aus Design Studio übernommen. Die Nummern 29–38 bleiben für die Zuordnung zu den bestehenden Commits erhalten. „Früher“ nennt den bisherigen Schlüssel. Der [direkte Weg zum spielbaren Prototyp](../design-studio/issues/28-idee-bis-zur-zweiten-version.md) bleibt bei Design Studio. Die Umorganisation ändert weder App-Daten noch die Freigabe eines Modellauftrags.
+
+### In der Prüfspalte
+
+- [38 · Direkt im Ideation-Chat beginnen und ein Interview lokal fortsetzen](issues/38-ideation-interviews.md)
+- [29 · Forschungsnotizen im lokalen Pool sammeln](issues/29-research-pool.md)
+- [30 · Personas im Projekt anlegen und bearbeiten](issues/30-personas-im-projekt.md)
+- [31 · Eine Notiz mehreren Personas zuordnen](issues/31-notizen-zuordnen.md)
+- [36 · Persona-Entwürfe freigeben, vergleichen und wieder aufgreifen](issues/36-persona-versionen.md)
+- [37 · Quellen je Persona-Version bewerten und lokal nachvollziehen](issues/37-evidenz-je-version.md)
+- [32 · Eigene Erkenntnis ins Feedback eines Entwurfs übernehmen](issues/32-erkenntnis-ins-feedback.md)
+- [33 · Ein ausgewähltes Interviewzitat bewusst ergänzen](issues/33-originalzitat-auswaehlen.md)
+
+### Offene Discovery
+
+Die folgenden Fragen stehen in Clarify. Eine Freigabe zur Umsetzung erfordert eine dokumentierte Entscheidung und ein eigenes prüfbares Bauticket.
+
+**Identität, Teams und Simulation**
+
+- [39 · Actor, Rolle und ausführenden Agenten zuordnen](issues/39-identitaet-und-agenten.md)
+- [40 · Gruppen und Teams mit mehreren Mitgliedschaften entwerfen](issues/40-gruppen-und-teams.md)
+- [41 · Zwischen Perspektivwechsel und simulierter Persona wählen](issues/41-persona-perspektive.md)
+- [42 · Externe Systeme und Maschinen im Ablauf simulieren](issues/42-systeme-und-maschinen.md)
+
+**Zusammenarbeit und Agentensteuerung**
+
+- [43 · Eigene Actors gestalten und Vorlagen austauschen](issues/43-actor-bibliothek.md)
+- [44 · Situative Eigeninitiative am Whiteboard abstimmen](issues/44-initiative-am-board.md)
+- [45 · Experten mit begrenztem Kontext hinzuziehen](issues/45-experten-hinzuziehen.md)
+- [46 · Zeigen, Zeichnen und Sprache in einer Sitzung verbinden](issues/46-zeigen-und-sprechen.md)
+- [47 · Lernvorschläge prüfen und projektgebundenes Wissen trennen](issues/47-lernen-und-gedaechtnis.md)
+- [48 · Weiterarbeit und Stopp bei Abwesenheit festlegen](issues/48-auftragsgrenzen.md)
+- [49 · Ereignisregeln, Behavior Trees und GOAP vergleichen](issues/49-verhaltenssteuerung.md)
+
+**Evidenz, Nutzungssituationen und Testmethoden**
+
+- [34 · Gegenbelege an einer Persona durchspielen](issues/34-gegenbelege-im-clickdummy.md)
+- [35 · Von der Journey zum wiederholbaren Test](issues/35-journey-zum-test.md)
+- [50 · Forschungsnotizen zu Themen und Journey-Schritten verbinden](issues/50-affinity-und-journey.md)
+- [51 · Nutzungssituationen und Zugriff auf Persona-Quellen klären](issues/51-kontext-und-datenschutz.md)
+
+**Übergaben im Feature-Lebenszyklus**
+
+- [52 · Interview an Feature Research und den ersten User Flow übergeben](issues/52-research-uebergabe.md)
+- [53 · Actor-Beiträge vom Entwurf bis zur Abnahme verfolgen](issues/53-begleitung-bis-abnahme.md)
+
+## Zusammenarbeit und Grenzen
+
+- **K1** Persönliche Actor-Profile können eine eigene Arbeitsweise, Stimme, visuelle Präsenz und importierbare Vorlagen haben. Projektwissen, Erinnerungen, Schlüssel und Rechte bleiben außerhalb geteilter Vorlagen. Die erste App-Version bietet die drei Profile aus I12.
+- **K2** Zeigen, Erklären und Zeichnen können parallel stattfinden. Der Actor macht seine Tätigkeit sichtbar, klärt Mehrdeutigkeiten und kann im erlaubten Rahmen Experten konsultieren. Ein Rollenwechsel oder eine Einladung erweitert keine Rechte.
+- **K3** Die Person prüft dauerhafte Änderungen an Profil, Entwurf und Projekt. Vor Übernahme werden Auswahl, Ausgangsstand und Berechtigung erneut geprüft. Bei Abwesenheit läuft nur ein ausdrücklich erteilter Auftrag innerhalb seiner Grenzen weiter.
+- **K4** Für einen Vergleich der Steuerungsmodelle müssen dieselben Ereignisse und aufgezeichneten Ergebnisse wiederverwendbar sein. Einfache Regeln, Behavior Trees und GOAP sind Kandidaten. Die Prüfung zulässiger Änderungen bleibt außerhalb des Modells.
+
+## Akteure und Research
+
+Die folgenden Entscheidungen gehören zum [Domänenentwurf](specs/akteure.md) und zum [separaten Clickdummy](prototype/akteure/README.md). Sie erweitern den Umfang von [Design Studio 28](../design-studio/issues/28-idee-bis-zur-zweiten-version.md) nicht.
+
+- **A1** Menschen, KI-Teammitglieder, Maschinen und Systeme erhalten eine Identität und je nach Zusammenhang unterschiedliche Rollen.
+- **A2** Gruppen bündeln nach Merkmalen. Teams arbeiten mit einem gemeinsamen Ziel und Rollen. Mehrfachmitgliedschaften sind möglich.
+- **A3** In einer Sitzung darf ein Actor aus Sicht einer Persona sprechen oder die Persona selbst als Simulation teilnehmen. Die Herkunft bleibt sichtbar.
+- **A4** Technische Beteiligte lassen sich mit definierten Antworten, Verzögerungen und Fehlern ohne echte Anbindung erproben.
+- **A5** Die erste Methodenkette verbindet Interview und Beobachtung, Affinity Mapping, Journey Map und Usability-Test.
+- **A6** Notizen lassen sich direkt an der Persona und im gemeinsamen Research-Pool erfassen. Eine Quelle kann mehreren Personas zugeordnet sein oder zunächst ohne Zuordnung bleiben.
+- **A7** Die nächste Lieferung beginnt mit Research-Pool und Personas im Studio. Anschließend gelangen ausgewählte Erkenntnisse und auf Wunsch einzelne Originalzitate in den Feedbackentwurf einer konkreten Version.
+- **A8** Personas sind Projektdateien. Rohnotizen bleiben in den lokalen App-Daten der jeweiligen Umgebung. Ein Zitat verlässt diesen Bereich nur durch bewusste Auswahl und die Freigabe des Feedbacks.
+- **A9** Discovery und Umsetzung laufen parallel. Vollständig entschiedene und prüfbare Umsetzungstickets kommen direkt nach Ready. Offene Abhängigkeiten stehen unter `Blocked by`.
+- **A10** Eine Persona entwickelt sich anhand ihrer Quellen weiter. Die KI darf Gegenbelege und alternative Erklärungen vorschlagen. Die Person bewertet die Aussage und entscheidet über die Freigabe. Frühere Stände bleiben vergleichbar und lassen sich als neuer Entwurf aufgreifen.
+- **A11** Im Projekt teilen wir freigegebene Persona-Stände, den Vertrauensgrad und den Entscheidungsgrund. Rohnotizen und ihre Zuordnung zu den einzelnen Ständen bleiben lokal in der jeweiligen Umgebung. Der Freigabeschritt kennzeichnet den geteilten Wortlaut. Die Simulation einer Persona ist kein Beleg.
+- **A12** Die [gemeinsame Arbeitsfläche](../design-studio/prototype/produktstudio-gesamt/README.md) ist der Einstieg für weitere Clickdummy-Runden. Die bisherigen Einzelstände bleiben als Referenz für bereits zugeschnittene Tickets erhalten.
+- **A13** Ein wiederholbarer Test übernimmt Aufgabe, Persona-Version, Variante und die geplanten Ereignisse. Technische Beteiligte, Schritt, Ausgangslage, erwartete Menge und Antwortzeit gehören zum Versuchsaufbau. Vorherige Ergebnisse sind während des eigenen Durchlaufs ausgeblendet. Der geteilte Testplan enthält weder Ergebnisse noch Forschungsnotizen.
+
+## Ideation · freigegebener Einstieg
+
+Die Entscheidungen bauen auf [P1 und P2](../design-studio/spec.md) auf. Ticket 38 endet beim geprüften Entwurf. Die Übergabe aus I4 und I5 ist im gemeinsamen Clickdummy erprobt.
+
+- **I1** Die Ideation-Startseite bietet sofort den Chat. „Idee ausarbeiten“ im Feature Backlog und die globale Aktion öffnen denselben Einstieg. Erst die erste gesendete Nachricht legt eine Refinement-Session mit Arbeitsentwurf an. Der leere Chat bleibt folgenlos.
+- **I2** „Interview fortsetzen“ steht unter der Eingabe. Gesprächsverlauf, editierbarer Entwurf und noch nicht gesendete Antwort bleiben lokal je Projektordner erhalten. Ein Entwurf ist kein Feature im Backlog.
+- **I3** Der Actor interviewt die Person schrittweise. Der gleichzeitig bearbeitbare Entwurf trennt Idee, Problem, Zielgruppe, gewünschtes Ergebnis, bisherigen Ablauf, Annahmen, offene Fragen und den gewünschten ersten Nutzerweg. Der Wortlaut des Gesprächs bleibt beim Bearbeiten der Definition erhalten.
+- **I4** Nur der ausdrückliche Start von „Feature Research“ legt das Feature an und beginnt dessen Lebenszyklus. Grundlage ist die geprüfte Fassung des Entwurfs. Der Prozess orientiert sich an `feature-discovery-research`. Eine weitere Research-Runde desselben Features erhält eine neue Fassung.
+- **I5** Der Actor schlägt auf Grundlage der Research einen konkreten ersten User Flow vor. Die Person ändert Schritte und Reihenfolge, wählt Erkenntnisse, prüft den Auftrag und gibt die Übergabe an `ui-clickdummy` ausdrücklich frei. Eine spätere Änderung am Interview ändert keinen bereits freigegebenen Auftrag.
+- **I6** Chat-Eingaben im Clickdummy bleiben bei Hover, Tastaturfokus und gedrückter Maustaste unverändert. Nur der blinkende Textcursor zeigt die aktive Eingabe. Schaltflächen und gewöhnliche Formulare behalten ihre Fokusmarkierung.
+- **I7** Das lokale Interview umfasst Gesprächsverlauf, bearbeitete Definition und die noch nicht gesendete Antwort. Der Projektordner trennt die Daten auch nach dem Neustart. Die erste ungesendete Idee erzeugt noch keine Session.
+- **I8** Beim Research-Start schlägt Minimap ein passendes bestehendes Feature vor. Die Person entscheidet ausdrücklich zwischen Weiterführen und Neuanlage. Eine weitere Research am vorhandenen Feature erhält dessen Identität und bisherige Stände.
+- **I9** Das Studio nutzt das App-Ribbon aus PR #65. Das linke Panel führt von Ideation und aktiven Interviews über die Features mit ihren Werkzeugen zu den vorhandenen Prototypen.
+- **I10** Der Projektkontext steht fest. Der Chevron am Actor-Namen öffnet die Auswahl. Der Haken zeigt die aktuelle Auswahl, der Stern setzt den Projektstandard. Bereits begonnene Interviews behalten ihren Actor.
+- **I11** Der erste Versand legt das Gespräch lokal an. Die Person gibt den ersten Modellaufruf einmal je Interview für den gewählten Anbieter frei. Folgeantworten gehen an denselben Anbieter. Ein Wechsel benötigt eine neue Freigabe. Die Zustimmung umfasst weder Research noch die Erzeugung eines Clickdummys.
+- **I12** Alex, Robin und Sam bilden die erste Auswahl. Der Projektstandard und die Eigeninitiative je Actor sind einstellbar. Die drei Stufen sind „Auf Nachfrage“, „Hinweise am Entwurf“ und „Aktiv im Gespräch“. Auf der höchsten Stufe ergänzt der Actor Vor- und Nachteile direkt am Hinweis. Nur die Person wechselt das Thema. Eigene Vorlagen folgen später.
+- **I13** Hypothese und kombinierbare Richtungen bleiben bis zur Antwort im Gespräch. Der Entwurf wächst abschnittsweise. Überschrift und „Abschnitt ergänzen“ öffnen den Editor im Dialog. Erst die Bestätigung ändert den Text. Der Chat behält seine ursprüngliche Frage und die begonnene Antwort.
+- **I14** Hinweise starten zweizeilig eingeklappt. Ausblenden ist umkehrbar. Wer eine Vertiefung mit angefangener Antwort wählt, sendet diese zuerst. Vorschläge bleiben bis zur Übernahme getrennt. Details im [Interviewablauf](specs/ideation-interview.md).
+
+[Rundgang durch die Ideation](../design-studio/prototype/produktstudio-gesamt/README.md) · [Entscheidungen und offene Fragen](specs/ideation-interview.md)

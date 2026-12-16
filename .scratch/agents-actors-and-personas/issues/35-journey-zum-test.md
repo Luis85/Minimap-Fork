@@ -6,9 +6,11 @@
 
 **Status:** needs-info
 
-Plan: [Research im Studio](../specs/research-im-studio.md) · [Entscheidungen](../spec.md) A4, A5, A13 · Discovery 3 · [Klickweg](../prototype/produktstudio-gesamt/clickdummy.html#testplan)
+Plan: [Research im Studio](../specs/research-im-studio.md) · [Entscheidungen](../spec.md) A4, A5, A13 · Discovery 3 · [Klickweg](../../design-studio/prototype/produktstudio-gesamt/clickdummy.html#testplan)
 
 Leitfrage für die gemeinsame Sitzung: Welche Angaben muss ich beim Start übernehmen können, ohne einen neuen Test von Hand einzurichten? Keine echte Maschine anbinden.
+
+**Früher:** `design-studio/35`
 
 ## Abnahmekriterien
 
@@ -22,7 +24,7 @@ Leitfrage für die gemeinsame Sitzung: Welche Angaben muss ich beim Start übern
 
 15.12.2026 · Gemeinsame Discovery. Das Ergebnis des Vergleichs ist offen. Die Bauarbeiten der laufenden Iteration warten nicht auf diesen Versuch.
 
-15.12.2026 · Der [gemeinsame Clickdummy](../prototype/produktstudio-gesamt/clickdummy.html#test) bietet neben A und B die getrennten Versuche C (nur Scan-ID prüfen) und D (nur Wartestatus anzeigen). Der Wiederholungsversuch durch eine zweite Person ist offen.
+15.12.2026 · Der [gemeinsame Clickdummy](../../design-studio/prototype/produktstudio-gesamt/clickdummy.html#test) bietet neben A und B die getrennten Versuche C (nur Scan-ID prüfen) und D (nur Wartestatus anzeigen). Der Wiederholungsversuch durch eine zweite Person ist offen.
 
 15.12.2026 · Runde 3B vorgezogen. A13 legt die blinde Wiederholung fest. Die alternative Anzeige früherer Ergebnisse neben der Aufgabe wurde verworfen, weil sie das Verhalten beim zweiten Versuch vorwegnehmen kann. Ausgangsmenge null, ein physischer Artikel, Sollmenge eins. A gegen C variiert nur den Umgang mit identischer Scan-ID. A gegen D variiert nur die sichtbare Bestätigung beim erneuten Tastendruck.
 

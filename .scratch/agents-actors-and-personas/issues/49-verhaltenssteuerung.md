@@ -1,0 +1,23 @@
+# 49: Ereignisregeln, Behavior Trees und GOAP vergleichen
+
+**What to build:** Wann verbessert eine zusätzliche Planungsschicht die Zusammenarbeit gegenüber einfachen Ereignisregeln?
+
+**Type:** research
+
+**Status:** needs-info
+
+[Entscheidungen](../spec.md) K2, K3, K4 · [Entwurf](../specs/zusammenarbeit.md) · [Ausgangspunkt im Clickdummy](../../design-studio/prototype/produktstudio-gesamt/clickdummy.html#board) · [Modi im Workshop](44-initiative-am-board.md)
+
+## Versuch
+
+Dieselbe aufgezeichnete Folge aus Auswahl, Zielwechsel, Rückfrage, abgelehntem Vorschlag und Rechteentzug für alle Ansätze verwenden.
+
+## Abnahmekriterien
+
+- [ ] Auslöser, erlaubte Aktion, Modellauftrag und Prüfung der Antwort sind getrennt. Die Wiederholung nutzt aufgezeichnete Antworten und zeigt dieselben Freigabeentscheidungen.
+- [ ] Fehlaktionen, Unterbrechungen, Modellaufrufe und Reaktionszeit werden verglichen. Eine Empfehlung dokumentiert auch Gründe, bei einfachen Regeln zu bleiben.
+- [ ] Ergebnis mit Gegenbeispiel und verbleibender Frage im Plan festhalten. Eine entschiedene Umsetzung erhält ein eigenes Bauticket.
+
+## Comments
+
+16.12.2026 · Aus der Produktstudio-Discovery übernommen. Die Entscheidung steht noch aus.

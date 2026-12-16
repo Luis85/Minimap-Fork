@@ -16,6 +16,8 @@ Plan: [Research im Studio](../specs/research-im-studio.md) · [Entscheidungen](.
 
 Für Testdaten Mira und Jan sowie B-02 aus dem Abnahmebeispiel verwenden. Verknüpfungen ausschließlich über stabile IDs.
 
+**Früher:** `design-studio/31`
+
 ## Abnahmekriterien
 
 - [x] Eine direkt bei Mira erfasste Notiz ist unmittelbar im Pool und bei Mira unter derselben ID sichtbar. Der Einstieg im Pool funktioniert weiterhin ohne Persona.

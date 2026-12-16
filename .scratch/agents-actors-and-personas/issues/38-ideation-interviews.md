@@ -10,9 +10,11 @@ stage: verify
 
 **Status:** ready-for-agent
 
-Plan: [I1, I2, I3, I6, I7, I10–I14](../spec.md) · [Grenze zum Feature](../specs/ideation-interview.md) · [Startseite](../prototype/produktstudio-gesamt/clickdummy.html#ideas)
+Plan: [I1, I2, I3, I6, I7, I10–I14](../spec.md) · [Grenze zum Feature](../specs/ideation-interview.md) · [Startseite](../../design-studio/prototype/produktstudio-gesamt/clickdummy.html#ideas)
 
 Dieser erste Schnitt endet bei der prüfbaren Definition vor dem Research-Start. App-Daten pro Fensterumgebung verwenden. Für Antworten den bestehenden schreibgeschützten Modellzugang mit expliziter Freigabe und eindeutiger Reservierung nutzen. Kein Schreibzugriff auf bestehende Sessions. Die bestehende Studio-Aktion aus Ticket 28 bleibt verfügbar.
+
+**Früher:** `design-studio/38`
 
 ## Abnahmekriterien
 

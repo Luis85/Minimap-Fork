@@ -10,9 +10,11 @@ stage: verify
 
 **Status:** ready-for-agent
 
-Plan: [Research im Studio](../specs/research-im-studio.md) · [Entscheidungen](../spec.md) A5, A6, A8 · R1, R2, R6 · [Klickweg](../prototype/produktstudio-gesamt/clickdummy.html#pool)
+Plan: [Research im Studio](../specs/research-im-studio.md) · [Entscheidungen](../spec.md) A5, A6, A8 · R1, R2, R6 · [Klickweg](../../design-studio/prototype/produktstudio-gesamt/clickdummy.html#pool)
 
 Für das Speichern den AppData-Port und den Fensterkontext nutzen. Vergleich für getrennte Umgebungen in `src/main/studio/assignments.ts`. Kein Vorgriff auf Clustering oder KI.
+
+**Früher:** `design-studio/29`
 
 ## Abnahmekriterien
 

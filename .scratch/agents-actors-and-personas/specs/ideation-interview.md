@@ -1,6 +1,6 @@
 # Ideation · vom Gespräch zur freigegebenen Übergabe
 
-Freigegebener Einstieg vom 15.12.2026 · [I1–I14](../spec.md) · [Gemeinsamer Clickdummy](../prototype/produktstudio-gesamt/clickdummy.html#ideas)
+Freigegebener Einstieg vom 15.12.2026 · [I1–I14](../spec.md) · [Gemeinsamer Clickdummy](../../design-studio/prototype/produktstudio-gesamt/clickdummy.html#ideas)
 
 ## Freigabe im Interview
 
@@ -71,14 +71,17 @@ Besteht ein passendes Feature, zeigt der Clickdummy Kandidaten nach Titelähnlic
 - Die erste Eingabe ist unmittelbar erreichbar. Eine leere Eingabe, der Wechsel zu einem anderen Werkzeug oder das Öffnen des Backlogs legen keine Session an.
 - Nach der ersten Antwort entsteht ein lokaler Entwurf. Die Person kann eine Angabe ändern, eine Frage offenlassen und nach einem Neustart weiterarbeiten.
 - Die Abbruchprobe vor beiden Übergaben lässt den zuletzt bestätigten Stand bestehen. In der Simulation sind die Aufträge kopierbar. Der Prototyp führt die Skills nicht selbst aus.
-- Das Beispiel „Wareneingang“ führt vom ersten Flow in den [Testplan](../prototype/produktstudio-gesamt/clickdummy.html#testplan). Erwartung und Ausgangslage sind vorab bekannt. Frühere Ergebnisse bleiben während des Durchlaufs verborgen.
+- Das Beispiel „Wareneingang“ führt vom ersten Flow in den [Testplan](../../design-studio/prototype/produktstudio-gesamt/clickdummy.html#testplan). Erwartung und Ausgangslage sind vorab bekannt. Frühere Ergebnisse bleiben während des Durchlaufs verborgen.
 
 ## Product Discovery nach Ticket 35
 
 Für die nächste Runde liegt der Schwerpunkt auf dem Einstieg. Als Probe dienen zwei ähnliche Ideen zum Wareneingang. Die Person unterbricht das erste Interview mit einer offenen Antwort, prüft den Feature Backlog und setzt die Unterhaltung wieder fort. Sie wählt beim zweiten Interview zwischen der Weiterführung und einem neuen Feature. Wir prüfen, wann ihr klar wird, welche Daten bereits gespeichert sind und was die erste Research auslöst.
 
-Die beiden neuen Einstiege und das lokale Fortsetzen lassen sich separat vom echten Skill-Aufruf umsetzen. Der [erste Bauauftrag](../issues/38-ideation-interviews.md) reicht bis zum geprüften Entwurf. Die Übergabe selbst braucht noch eine Entscheidung.
+Die Einstiege und das lokale Fortsetzen aus [Ticket 38](../issues/38-ideation-interviews.md) stehen in der App zur Prüfung bereit. Die Übergabe an die Research wird im Clickdummy erprobt.
 
 ## Noch zu klären
 
 Was sieht die Person bei einem Fehler zwischen Anlegen und erfolgreichem Research-Start? Ein erneuter Versuch darf keine zweite Feature-Karte erzeugen. Zu klären bleibt, wie ein unvollständiger Start im Backlog erkennbar ist und welche Aktion ihn fortsetzt.
+
+
+[Discovery 52](../issues/52-research-uebergabe.md) behandelt die Übergabe. Das Interview endet in der aktuellen App beim bearbeitbaren Entwurf.

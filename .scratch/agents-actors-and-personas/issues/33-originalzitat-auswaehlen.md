@@ -16,6 +16,8 @@ Plan: [Research im Studio](../specs/research-im-studio.md) · [Entscheidungen](.
 
 Der Clickdummy zeigt die Quelle. Für den neuen Auswahldialog ist R5 maßgeblich. Den Übergabeweg aus Ticket 32 wiederverwenden.
 
+**Früher:** `design-studio/33`
+
 ## Abnahmekriterien
 
 - [x] Die Aktion ist nur bei einer nicht leeren Textauswahl innerhalb einer einzelnen Interviewnotiz verfügbar. Leerzeichen, Beobachtungen und simulierte Aussagen ergeben kein Originalzitat.

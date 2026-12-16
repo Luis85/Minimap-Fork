@@ -10,6 +10,8 @@ Plan: [Research im Studio](../specs/research-im-studio.md) · [Entscheidungen](.
 
 Leitfrage für die gemeinsame Sitzung: Kann ich eine Annahme ändern, ohne die ursprüngliche Beobachtung umzuschreiben? Das künftige Bauticket darf keine Entscheidung über das gesamte Teammodell erfordern.
 
+**Früher:** `design-studio/34`
+
 ## Abnahmekriterien
 
 - [ ] B-02 und eine neue fiktive Beobachtung B-05 mit hörbarem Ton stehen nebeneinander. Beide Quellen behalten Kennung und Wortlaut.
@@ -22,4 +24,4 @@ Leitfrage für die gemeinsame Sitzung: Kann ich eine Annahme ändern, ohne die u
 
 15.12.2026 · Gemeinsame Discovery. Das Ergebnis des Vergleichs ist offen. Die Bauarbeiten der laufenden Iteration warten nicht auf diesen Versuch.
 
-15.12.2026 · [Gesamtentwurf](../prototype/produktstudio-gesamt/clickdummy.html#entwurf) und [Vergleich](../prototype/produktstudio-gesamt/clickdummy.html#freigabe). A10–A12 halten die bestätigte Kombination aus Evidenz, KI-Vorschlag und menschlicher Freigabe sowie die Grenze zwischen lokalen und geteilten Angaben fest. Technisch durchgespielt wurden beide Vorschläge, Verwerfen, Freigabe, Wiederherstellung und Teamansicht. Die gemeinsame Beurteilung der Verständlichkeit und die Präferenz zwischen A und B stehen noch aus. Die unabhängig entscheidbaren Teile gehen in 36 und 37.
+15.12.2026 · [Gesamtentwurf](../../design-studio/prototype/produktstudio-gesamt/clickdummy.html#entwurf) und [Vergleich](../../design-studio/prototype/produktstudio-gesamt/clickdummy.html#freigabe). A10–A12 halten die bestätigte Kombination aus Evidenz, KI-Vorschlag und menschlicher Freigabe sowie die Grenze zwischen lokalen und geteilten Angaben fest. Technisch durchgespielt wurden beide Vorschläge, Verwerfen, Freigabe, Wiederherstellung und Teamansicht. Die gemeinsame Beurteilung der Verständlichkeit und die Präferenz zwischen A und B stehen noch aus. Die unabhängig entscheidbaren Teile gehen in 36 und 37.

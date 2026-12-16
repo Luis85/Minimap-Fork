@@ -203,6 +203,10 @@ _English_: Stuck
 Ein Beteiligter mit eigener Identität, der in einem betrachteten System eine **Rolle** einnimmt. Das kann ein Mensch, ein KI-Teammitglied, ein anderes System oder eine Maschine sein.
 _English_: Actor
 
+**KI-Teammitglied** (Produktstudio):
+Ein konfigurierbarer **Akteur**, der im Interview oder Workshop mitarbeitet. Persönlichkeit und Eigeninitiative gehören zum Profil. Die Bindung an einen **Agenten** der Inbox und an die ausführende Session bleibt eine eigene Entscheidung. Siehe [Agents, Actors, and Personas](.scratch/agents-actors-and-personas/spec.md).
+_English_: AI team member
+
 **Rolle** (Produktstudio):
 Die Aufgabe oder Verantwortung eines **Akteurs** in einem bestimmten Zusammenhang. Mehrere Akteure können dieselbe Rolle übernehmen, ein Akteur kann je nach Ablauf mehrere Rollen haben.
 _English_: Role

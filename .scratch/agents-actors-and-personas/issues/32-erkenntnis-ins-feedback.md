@@ -16,6 +16,8 @@ Plan: [Research im Studio](../specs/research-im-studio.md) · [Entscheidungen](.
 
 Technischer Einstieg ist `src/renderer/src/stores/studio-ideas.ts` im Stand von Ticket 28. Keine automatische Ableitung aus Rohtext. Keine Abhängigkeit von einer Clusteransicht.
 
+**Früher:** `design-studio/32`
+
 ## Abnahmekriterien
 
 - [x] Eine oder mehrere Notizen aus dem Pool auswählen und dazu einen eigenen, nicht leeren Text festhalten. Erkenntnis und Kennungen der Quellen bleiben lokal und sind nach Neustart wieder auffindbar.

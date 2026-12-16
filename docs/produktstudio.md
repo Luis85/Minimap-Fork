@@ -99,7 +99,7 @@ Die zentrale Probe gelingt, wenn ein anderes Teammitglied später zeigen kann, *
 | Version | Festgehaltener Stand einer Variante. Freigabe, Nachweis und Abnahme beziehen sich auf einen bestimmten Stand. |
 | Akteur (Actor) | Beteiligter mit eigener Identität. Menschen, KI-Teammitglieder, externe Systeme und Maschinen können je nach betrachtetem System unterschiedliche Rollen haben. |
 
-Der [Entwurf zu Akteuren und Perspektiven](produktstudio-akteure.md) verbindet die Arbeit im Studio mit dem Modell des entstehenden Produkts. Wo die folgenden Abschnitte von einem konfigurierbaren Actor mit Stimme oder Gedächtnis sprechen, ist ein KI-Teammitglied gemeint.
+Der [Entwurf zu Akteuren und Perspektiven](../.scratch/agents-actors-and-personas/specs/akteure.md) verbindet die Arbeit im Studio mit dem Modell des entstehenden Produkts. Wo die folgenden Abschnitte von einem konfigurierbaren Actor mit Stimme oder Gedächtnis sprechen, ist ein KI-Teammitglied gemeint.
 
 Ein Flow kann vom Hauptboard und einem Workshop aus erreichbar sein. Eine aktuelle Ansicht folgt dem Arbeitsstand. Eine fixierte Referenz zeigt weiterhin die vereinbarte Version. Beim Ausgliedern eines Bereichs muss erkennbar sein, welche Objekte weiterhin gemeinsam bearbeitet werden.
 
@@ -111,24 +111,7 @@ Die Person kann einen Button zeigen, seine Gewichtung verändern oder Varianten 
 
 ## Wie das Team arbeitet
 
-| Entscheidung | Voreinstellung und Spielraum im Zielbild |
-|---|---|
-| Einstieg | Sofort beginnen. Alternativ eine Vorlage einsetzen, einen Workshop vorbereiten oder mit dem Actor planen. Vorlagen lassen sich auch mitten in einer Sitzung auf eine Auswahl anwenden. |
-| Identität | Globale Bibliothek mit persönlichen Actors. Rolle, Stimme, Charakter, Cursor, Avatar und optionale animierte Figur sind pro Actor einstellbar. Projektwissen und Rechte bleiben je Umgebung getrennt. |
-| Initiative | Je nach Situation zuhören, mitschreiben, mitgestalten, hinterfragen oder moderieren. Der aktuelle Modus und die Tätigkeit stehen als Text am Actor. |
-| Verständigung | Zeigen, Sprache, Kommentare und direkte Änderungen teilen einen zeitlichen Kontext. Sprache ist optional. Dauerhafte Audioaufzeichnung erfordert eine eigene Entscheidung. |
-| Lernen | Erfahrungen und Arbeitspräferenzen können sich entwickeln. Dauerhafte Profiländerungen schlägt der Actor zur Prüfung vor. Sie lassen sich zurücknehmen. |
-| Expertise | Ein Actor darf im gewährten Rahmen andere Experten konsultieren. Person, Kontext, Auftrag und erlaubte Änderungen bleiben sichtbar. Ein Experte erhält keine zusätzlichen Rechte durch die Einladung. |
-| Abwesenheit | Standardmäßig läuft nur ein ausdrücklich erteilter Auftrag weiter. Umfang, Ende, Budget und Stopp müssen klar sein. Weitergehende Autonomie ist eine eigene Einstellung. |
-| Teilen | Actor- und Whiteboard-Templates lassen sich erstellen, importieren und teilen. Erinnerungen, Projektinhalte, Schlüssel und erteilte Rechte gehören nicht in die Vorlage. Import führt keine Aktionen aus. |
-
-## Welche Technik verdient einen Versuch?
-
-Eine einfache ereignisgesteuerte Steuerung ist der Vergleichspunkt. Bei einem Vorschlag speichert sie Auswahl und Ausgangsstand. Vor der Übernahme prüft sie erneut Rechte und Stand. Hat sich ein betroffener Schritt verändert, bleibt der Vorschlag zur Prüfung liegen.
-
-Ein Behavior Tree könnte festlegen, wann Zuhören, Nachfragen oder Handeln Vorrang hat. GOAP könnte bei veränderten Voraussetzungen einen mehrstufigen Auftrag neu planen. Eine Gewichtung konkurrierender Ziele wäre eine weitere Option. Diese Modelle sind offene Architekturfragen. Ein Vergleich sollte zeigen, welcher zusätzliche Mechanismus unnötige Aktionen, Unterbrechungen oder Modellaufrufe tatsächlich vermeidet.
-
-Für eine wiederholbare Prüfung braucht die Steuerung dieselben Ereignisse, Regeln und aufgezeichneten Ergebnisse. Ein erneuter Modellaufruf kann einen anderen Vorschlag liefern. Die Entscheidung über erlaubte Änderungen muss außerhalb des Modells überprüfbar bleiben.
+[Agents, Actors, and Personas](../.scratch/agents-actors-and-personas/spec.md) bündelt die beteiligten Menschen, KI-Teammitglieder, Systeme und Nutzerperspektiven. Der [Entwurf zur Zusammenarbeit](../.scratch/agents-actors-and-personas/specs/zusammenarbeit.md) beschreibt Präsenz, Initiative, Vorlagen und Freigabe. Die [Umsetzung der Interviews](../.scratch/agents-actors-and-personas/specs/ideation-interview.md) und die [Arbeit mit Quellen](../.scratch/agents-actors-and-personas/specs/research-im-studio.md) haben dort eigene Pläne.
 
 ## Nächste Entscheidung
 

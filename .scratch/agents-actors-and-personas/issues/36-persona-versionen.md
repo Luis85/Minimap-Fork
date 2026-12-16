@@ -12,9 +12,11 @@ stage: verify
 
 **Status:** ready-for-agent
 
-Plan: [A10 und A11](../spec.md) · [R1–R3 und R6](../specs/research-im-studio.md) · [Versionsvergleich](../prototype/produktstudio-gesamt/clickdummy.html#freigabe)
+Plan: [A10 und A11](../spec.md) · [R1–R3 und R6](../specs/research-im-studio.md) · [Versionsvergleich](../../design-studio/prototype/produktstudio-gesamt/clickdummy.html#freigabe)
 
 Den Speicherweg aus 30 um eine abwärts lesbare Historie je stabiler Persona-ID erweitern. Ein altes Profil ohne Historie zählt als v1 mit offenem Vertrauen. Keine erfundene Begründung und kein Schreiben beim Lesen. Beim nächsten Freigeben den bisherigen Stand erhalten. Änderungen einer bereits geladenen Projektdatei vor dem Schreiben erkennen. Diese Ausbaustufe funktioniert ohne Modellaufruf.
+
+**Früher:** `design-studio/36`
 
 ## Abnahmekriterien
 

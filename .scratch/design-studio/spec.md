@@ -16,48 +16,11 @@ Stand: Konzept v0.4 vom 2026-12-11 übernommen, Grilling vom 2026-12-11 abgeschl
 
 **P2 · Umsetzung von P1.** Ein Studio-Einstieg genügt. Die Person gibt Idee und optionale Recherche gemeinsam frei. Getrennte, nur lesende Modellaufrufe liefern einen eigenständigen HTML-Entwurf und eine erste Untersuchung der Annahmen mit konkreten Gegenproben. Der Hauptprozess legt jede gelungene Version im Projekt getrennt ab. Nur die isolierte Studio-Ansicht spielt sie ab. Das Feedback bezieht sich auf den gewählten Stand. Ein Fehler oder Abbruch lässt dessen Datei und das eingegebene Feedback stehen.
 
-## Akteure und Research – eigenständige Entwurfsrunde
+## Agents, Actors, and Personas
 
-Die folgenden Entscheidungen gehören zum [Domänenentwurf](../../docs/produktstudio-akteure.md) und zum [separaten Clickdummy](prototype/akteure/README.md). Sie erweitern den Umfang von Ticket 28 nicht.
-
-- **A1** Menschen, KI-Teammitglieder, Maschinen und Systeme erhalten eine Identität und je nach Zusammenhang unterschiedliche Rollen.
-- **A2** Gruppen bündeln nach Merkmalen. Teams arbeiten mit einem gemeinsamen Ziel und Rollen. Mehrfachmitgliedschaften sind möglich.
-- **A3** In einer Sitzung darf ein Actor aus Sicht einer Persona sprechen oder die Persona selbst als Simulation teilnehmen. Die Herkunft bleibt sichtbar.
-- **A4** Technische Beteiligte lassen sich mit definierten Antworten, Verzögerungen und Fehlern ohne echte Anbindung erproben.
-- **A5** Die erste Methodenkette verbindet Interview und Beobachtung, Affinity Mapping, Journey Map und Usability-Test.
-- **A6** Notizen lassen sich direkt an der Persona und im gemeinsamen Research-Pool erfassen. Eine Quelle kann mehreren Personas zugeordnet sein oder zunächst ohne Zuordnung bleiben.
-- **A7** Die nächste Lieferung beginnt mit Research-Pool und Personas im Studio. Anschließend gelangen ausgewählte Erkenntnisse und auf Wunsch einzelne Originalzitate in den Feedbackentwurf einer konkreten Version.
-- **A8** Personas sind Projektdateien. Rohnotizen bleiben in den lokalen App-Daten der jeweiligen Umgebung. Ein Zitat verlässt diesen Bereich nur durch bewusste Auswahl und die Freigabe des Feedbacks.
-- **A9** Discovery und Umsetzung laufen parallel. Vollständig entschiedene und prüfbare Umsetzungstickets kommen direkt nach Ready. Offene Abhängigkeiten stehen unter `Blocked by`.
-- **A10** Eine Persona entwickelt sich anhand ihrer Quellen weiter. Die KI darf Gegenbelege und alternative Erklärungen vorschlagen. Die Person bewertet die Aussage und entscheidet über die Freigabe. Frühere Stände bleiben vergleichbar und lassen sich als neuer Entwurf aufgreifen.
-- **A11** Im Projekt teilen wir freigegebene Persona-Stände, den Vertrauensgrad und den Entscheidungsgrund. Rohnotizen und ihre Zuordnung zu den einzelnen Ständen bleiben lokal in der jeweiligen Umgebung. Der Freigabeschritt kennzeichnet den geteilten Wortlaut. Die Simulation einer Persona ist kein Beleg.
-- **A12** Die [gemeinsame Arbeitsfläche](prototype/produktstudio-gesamt/README.md) ist der Einstieg für weitere Clickdummy-Runden. Die bisherigen Einzelstände bleiben als Referenz für bereits zugeschnittene Tickets erhalten.
-- **A13** Ein wiederholbarer Test übernimmt Aufgabe, Persona-Version, Variante und die geplanten Ereignisse. Technische Beteiligte, Schritt, Ausgangslage, erwartete Menge und Antwortzeit gehören zum Versuchsaufbau. Vorherige Ergebnisse sind während des eigenen Durchlaufs ausgeblendet. Der geteilte Testplan enthält weder Ergebnisse noch Forschungsnotizen.
-
-## Ideation · freigegebener Einstieg
-
-Für den gemeinsamen Clickdummy gelten die folgenden Entscheidungen. Sie entwickeln den bisherigen Einstieg P1/P2 weiter. Die Implementierung von Ticket 29 bleibt auf den lokalen Research-Pool begrenzt.
-
-- **I1** Die Ideation-Startseite bietet sofort den Chat. „Idee ausarbeiten“ im Feature Backlog und die globale Aktion öffnen denselben Einstieg. Erst die erste gesendete Nachricht legt eine Refinement-Session mit Arbeitsentwurf an. Der leere Chat bleibt folgenlos.
-- **I2** „Interview fortsetzen“ steht unter der Eingabe. Gesprächsverlauf, editierbarer Entwurf und noch nicht gesendete Antwort bleiben lokal je Projektordner erhalten. Ein Entwurf ist kein Feature im Backlog.
-- **I3** Der Actor interviewt die Person schrittweise. Der gleichzeitig bearbeitbare Entwurf trennt Idee, Problem, Zielgruppe, gewünschtes Ergebnis, bisherigen Ablauf, Annahmen, offene Fragen und den gewünschten ersten Nutzerweg. Der Wortlaut des Gesprächs bleibt beim Bearbeiten der Definition erhalten.
-- **I4** Nur der ausdrückliche Start von „Feature Research“ legt das Feature an und beginnt dessen Lebenszyklus. Grundlage ist die geprüfte Fassung des Entwurfs. Der Prozess orientiert sich an `feature-discovery-research`. Eine weitere Research-Runde desselben Features erhält eine neue Fassung.
-- **I5** Der Actor schlägt auf Grundlage der Research einen konkreten ersten User Flow vor. Die Person ändert Schritte und Reihenfolge, wählt Erkenntnisse, prüft den Auftrag und gibt die Übergabe an `ui-clickdummy` ausdrücklich frei. Eine spätere Änderung am Interview ändert keinen bereits freigegebenen Auftrag.
-- **I6** Chat-Eingaben im Clickdummy bleiben bei Hover, Tastaturfokus und gedrückter Maustaste unverändert. Nur der blinkende Textcursor zeigt die aktive Eingabe. Schaltflächen und gewöhnliche Formulare behalten ihre Fokusmarkierung.
-- **I7** Das lokale Interview umfasst Gesprächsverlauf, bearbeitete Definition und die noch nicht gesendete Antwort. Der Projektordner trennt die Daten auch nach dem Neustart. Die erste ungesendete Idee erzeugt noch keine Session.
-- **I8** Beim Research-Start schlägt Minimap ein passendes bestehendes Feature vor. Die Person entscheidet ausdrücklich zwischen Weiterführen und Neuanlage. Eine weitere Research am vorhandenen Feature erhält dessen Identität und bisherige Stände.
-- **I9** Das Studio nutzt das App-Ribbon aus PR #65. Das linke Panel führt von Ideation und aktiven Interviews über die Features mit ihren Werkzeugen zu den vorhandenen Prototypen.
-- **I10** Der Projektkontext steht fest. Der Chevron am Actor-Namen öffnet die Auswahl. Der Haken zeigt die aktuelle Auswahl, der Stern setzt den Projektstandard. Bereits begonnene Interviews behalten ihren Actor.
-- **I11** Der erste Versand legt das Gespräch lokal an. Die Person gibt den ersten Modellaufruf einmal je Interview für den gewählten Anbieter frei. Folgeantworten gehen an denselben Anbieter. Ein Wechsel benötigt eine neue Freigabe. Die Zustimmung umfasst weder Research noch die Erzeugung eines Clickdummys.
-- **I12** Alex, Robin und Sam bilden die erste Auswahl. Der Projektstandard und die Eigeninitiative je Actor sind einstellbar. Die drei Stufen sind „Auf Nachfrage“, „Hinweise am Entwurf“ und „Aktiv im Gespräch“. Auf der höchsten Stufe ergänzt der Actor Vor- und Nachteile direkt am Hinweis. Nur die Person wechselt das Thema. Eigene Vorlagen folgen später.
-- **I13** Hypothese und kombinierbare Richtungen bleiben bis zur Antwort im Gespräch. Der Entwurf wächst abschnittsweise. Überschrift und „Abschnitt ergänzen“ öffnen den Editor im Dialog. Erst die Bestätigung ändert den Text. Der Chat behält seine ursprüngliche Frage und die begonnene Antwort.
-- **I14** Hinweise starten zweizeilig eingeklappt. Ausblenden ist umkehrbar. Wer eine Vertiefung mit angefangener Antwort wählt, sendet diese zuerst. Vorschläge bleiben bis zur Übernahme getrennt. Details im [Interviewablauf](specs/ideation-interview.md).
-
-[Rundgang durch die Ideation](prototype/produktstudio-gesamt/README.md) · [Entscheidungen und offene Fragen](specs/ideation-interview.md)
+[Das eigene Feature im Epic Agentic Development](../agents-actors-and-personas/spec.md) führt die Entscheidungen A1–A13 und I1–I14, die Pläne für Research und Interview sowie die bisherigen Tickets 29–38 unter ihren Nummern weiter. Der [direkte Einstieg über Ticket 28](issues/28-idee-bis-zur-zweiten-version.md) und der [gemeinsame Clickdummy](prototype/produktstudio-gesamt/README.md) bleiben hier.
 
 ## Pläne
-
-- [Research im Studio und nächste Discovery-Runde](specs/research-im-studio.md) · Umsetzung ab Ticket 29, paralleler Clickdummy ab Ticket 34.
 
 - [specs/design-studio.md](specs/design-studio.md): Konzept und Software-Design v0.4 (Produktziel und MVP, Anforderungen BR/AN/AG/RV/PM, UX-Screens UX-01–08, Szenarien C01–C10, Architektur, Reanchoring, Handoff und Gateway, Sicherheit, Persistenz, Qualitätsziele Q-01–08, Ticketentwürfe 01–20, ADR-Kandidaten B01–B05, Spikes SP-01–06).
 

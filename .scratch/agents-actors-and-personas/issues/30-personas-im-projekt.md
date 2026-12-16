@@ -16,6 +16,8 @@ Plan: [Research im Studio](../specs/research-im-studio.md) · [Entscheidungen](.
 
 Für die Projektdateien das Muster aus `src/main/studio/write.ts` nutzen. In dieser Runde gibt es keine automatisierte Simulation der Persona.
 
+**Früher:** `design-studio/30`
+
 ## Abnahmekriterien
 
 - [x] Die Ansicht „Personas“ ist neben dem Pool erreichbar. Im Leerzustand kann die erste Persona ohne Notiz oder Modellzugang angelegt werden.

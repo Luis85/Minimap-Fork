@@ -12,9 +12,11 @@ stage: verify
 
 **Status:** ready-for-agent
 
-Plan: [A6, A10 und A11](../spec.md) · [R2 und R6](../specs/research-im-studio.md) · [Quellenbeispiel](../../../docs/produktstudio-akteure.md) · [Entwurf](../prototype/produktstudio-gesamt/clickdummy.html#entwurf)
+Plan: [A6, A10 und A11](../spec.md) · [R2 und R6](../specs/research-im-studio.md) · [Quellenbeispiel](../specs/akteure.md) · [Entwurf](../../design-studio/prototype/produktstudio-gesamt/clickdummy.html#entwurf)
 
 Die Beziehung verwendet die stabile Persona-ID, den jeweiligen Versionsstand und die lokale Notiz-ID. Zuordnungen, lokale Einschätzung und Testidee bleiben in der App-Ablage der Umgebung. Automatisches Erkennen von Widersprüchen und KI-Vorschläge sind ausgeklammert.
+
+**Früher:** `design-studio/37`
 
 ## Abnahmekriterien
 

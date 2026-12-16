@@ -165,7 +165,7 @@ Der Hauptprozess prüft den Modelltext in `studio/ideation.ts`. Die Skriptprüfu
 
 ### Lokaler Research-Pool
 
-Für design-studio/29 liest und ergänzt der Hauptprozess über `src/main/studio/research-pool.ts` eine Sammlung pro Umgebung in `APP_FILES.researchPool`. Die Route vergleicht den erwarteten Ordner mit der Umgebung des sendenden Fensters. Der Store verwirft veraltete Antworten beim Wechsel. Nur eine fehlende Datei beginnt als leere Sammlung. Der AppData-Port prüft beim Schreiben mit `onCorrupt: 'preserve'` erneut, ob die Datei lesbar ist. Fremde Änderungen werden nicht ersetzt. Im Unterschied zur optionalen KI-Analyse eines Ideenentwurfs hat dieser Weg keinen Modellzugriff.
+Für [agents-actors-and-personas/29](../.scratch/agents-actors-and-personas/issues/29-research-pool.md) liest und ergänzt der Hauptprozess über `src/main/studio/research-pool.ts` eine Sammlung pro Umgebung in `APP_FILES.researchPool`. Die Route vergleicht den erwarteten Ordner mit der Umgebung des sendenden Fensters. Der Store verwirft veraltete Antworten beim Wechsel. Nur eine fehlende Datei beginnt als leere Sammlung. Der AppData-Port prüft beim Schreiben mit `onCorrupt: 'preserve'` erneut, ob die Datei lesbar ist. Fremde Änderungen werden nicht ersetzt. Im Unterschied zur optionalen KI-Analyse eines Ideenentwurfs hat dieser Weg keinen Modellzugriff.
 
 ## Fehler und Ergebnisse
 

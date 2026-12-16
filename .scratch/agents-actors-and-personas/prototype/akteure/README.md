@@ -1,6 +1,6 @@
 # Personas und Akteure im Wareneingang
 
-[Clickdummy öffnen](clickdummy.html) · [Research-Pool](clickdummy.html#pool) · [Konzept](../../../../docs/produktstudio-akteure.md)
+[Clickdummy öffnen](clickdummy.html) · [Research-Pool](clickdummy.html#pool) · [Konzept](../../specs/akteure.md)
 
 Dieses Beispiel funktioniert im lokalen Browser ohne Build. Es verwendet erfundene Notizen und vorgegebene Antworten. Änderungen bleiben bis zum Neuladen oder Szenariowechsel im Arbeitsspeicher. Bitte für die Probe ausschließlich erfundene Daten verwenden.
 
