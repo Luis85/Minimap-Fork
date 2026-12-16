@@ -116,7 +116,6 @@ export function useOverviewRaster(sources: RasterSources) {
     tableMode,
     statusFilter,
     tileHidden,
-    rasterEmpty,
     onlyCard,
     showFilterRow,
     noticeEmpty,

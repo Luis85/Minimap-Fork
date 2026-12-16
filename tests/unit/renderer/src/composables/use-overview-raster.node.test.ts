@@ -13,7 +13,9 @@ import type { ShellEntry } from '@src/renderer/src/stores/shells'
 
 const shell = (id: string, folder: string): ShellEntry => ({ id, state: 'open', connected: true, folder })
 
-function setup(inRaster: Session[]) {
+const shells = [shell('t1', '/umgebung/wt'), shell('t2', '/umgebung')]
+
+function setup(inRaster: Session[], shellsShown: ShellEntry[] = shells) {
   const worktree = ref<{ path: string | null }>()
   const table = ref(false)
   const selection = ref<Selection>({})
@@ -32,7 +34,7 @@ function setup(inRaster: Session[]) {
     failed: () => false,
     newSession: () => undefined,
     builds: () => new Map(),
-    shells: () => [shell('t1', '/umgebung/wt'), shell('t2', '/umgebung')],
+    shells: () => shellsShown,
     worktree: () => worktree.value,
     roots: () => ['/umgebung/wt'],
     platform: 'posix',
@@ -70,12 +72,23 @@ describe('useOverviewRaster: was das Raster der Übersicht zeigt (technik/248)',
 
   it('ein Filter ohne Treffer meldet sich; das Raster gilt erst ohne Sessions und Terminals als leer', () => {
     const { raster, filters } = setup(sessions)
-    expect(raster.rasterEmpty.value).toBe(false)
+    expect(raster.onlyCard.value).toBe(false)
+    expect(raster.showFilterRow.value).toBe(true)
     filters.selection.provider = 'niemand'
     expect(raster.visibleTiles.value).toEqual([])
     expect(raster.emptyFilter.value).toBe(false)
     filters.active = true
     expect(raster.emptyFilter.value).toBe(true)
+  })
+
+  it('ohne Sessions steht ein Terminal im Raster; erst ohne beide nur die Karte, ohne Zeile der Filter', () => {
+    const withShell = setup([]).raster
+    expect(withShell.onlyCard.value).toBe(false)
+    expect(withShell.showFilterRow.value).toBe(true)
+    const empty = setup([], []).raster
+    expect(empty.onlyCard.value).toBe(true)
+    expect(empty.showFilterRow.value).toBe(false)
+    expect(empty.noticeEmpty.value).toBe(true)
   })
 
   it('in der Ansicht eines Worktrees steht „Neue Session“ hinter denen, die dich brauchen, im ganzen Raster vorn (worktree-management/29)', () => {
