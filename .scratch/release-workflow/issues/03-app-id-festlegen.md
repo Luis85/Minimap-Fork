@@ -1,20 +1,22 @@
 # 03: appId dauerhaft festlegen
 
-**What to build:** Die Kennung `local.minimap` wird vor dem ersten Release-Entwurf durch eine dauerhafte ersetzt, damit Installer, Updates und Einstellungsordner danach stabil bleiben.
+**What to build:** Die Kennung `local.minimap` wird vor der ersten Beta durch `io.github.michaelkayos.minimap` ersetzt, und die GUID des Windows-Installers steht fest in `nsis.guid`, damit Installer und Updates nie wieder an der `appId` hängen.
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
-Bezug: [Spezifikation](../spec.md) Entscheidung 9; `electron-builder.yml` (`appId`), `src/main/app/compose.ts` (`APP_USER_MODEL_ID`).
+Bezug: [Spezifikation](../spec.md) Entscheidungen 9 und 25; `electron-builder.yml` (`appId`, `nsis`), `src/main/app/compose.ts` (`APP_USER_MODEL_ID`), `tests/unit/main/app/compose.test.ts`, `scripts/lib/ci-verify-win.mjs`, `scripts/lib/win-install.mjs`.
 
 ## Abnahmekriterien
 
-- [ ] Die neue Kennung ist entschieden (Vorschlag aus dem Grilling: `io.github.michaelkayos.minimap`) und steht gleich in `electron-builder.yml` und `compose.ts`.
-- [ ] Geprüft und unter `## Comments` festgehalten, was mit einem vorher installierten Test-Build passiert: unter Windows (zweite Installation daneben?), unter macOS (Einstellungsordner).
-- [ ] Ist ein Weg für Tester früherer Builds nötig (alte Installation entfernen, Einstellungen übernehmen), steht er in den Release-Notes des ersten Entwurfs oder ist als Ticket angelegt.
-- [ ] Taskleiste unter Windows (Blinken, Zahl) funktioniert mit der neuen Kennung im installierten Paket.
+- [ ] `appId` in `electron-builder.yml` und `APP_USER_MODEL_ID` in `compose.ts` sind `io.github.michaelkayos.minimap`.
+- [ ] Ein Unit-Test prüft, dass `appId` in `electron-builder.yml` und `APP_USER_MODEL_ID` gleich sind.
+- [ ] `nsis.guid` enthält eine einmal fest erzeugte GUID mit deutschem Kommentar, warum sie sich nie ändern darf.
+- [ ] Die Windows-Prüfung im Workflow stellt fest, dass der Uninstall-Eintrag unter dieser GUID liegt.
+- [ ] Ein Test-Build-Lauf ist auf allen drei Systemen grün.
 
 ## Comments
 
 - 2026-12-15, angelegt aus dem Grilling [01](01-grilling-release-workflow.md) (D1). Test-Builds behalten bis dahin `local.minimap`.
+- 2026-12-16, Runde 2: Kennung `io.github.michaelkayos.minimap` und feste GUID entschieden. Korrektur: Die Benutzerdaten hängen am Produktnamen `Minimap`, nicht an der `appId`; sie bleiben bei einem Wechsel. Unter Windows entstünde ohne feste GUID ein zweiter Eintrag in „Apps & Features“.
