@@ -1,12 +1,17 @@
 // Ausgangslage für Job 16 „Minimap einstellen“ (job.md): Nordlicht, nichts dazu. `afterEach` stellt zurück,
-// was die Journeys einstellen: Automatisch speichern, den gemerkten Bereich der Seitenleiste und die Vorgabe
-// des Anbieters, jeweils auf den Stand aus der Quelle (`seedFixtures`, `settingDefaults`).
+// was die Journeys einstellen: Automatisch speichern, den gemerkten Bereich der Seitenleiste, Reihenfolge und
+// Auswahl der Bereiche im Ribbon und die Vorgabe des Anbieters, jeweils auf den Stand aus der Quelle (`seedFixtures`, `settingDefaults`).
 import { byRole, inPage, page, test } from '../../support/harness.mjs'
 import { project } from '../../support/shared.mjs'
 import { setSettings, writeSettingsFile } from '../../support/start-state.mjs'
 
 /** Was `seedFixtures` in `settings.json` vorgibt und die Journeys ändern; Automatisch speichern ist aus. */
-const seededSettings = { autoSave: false, sidebarTabs: { [project]: 'explorer' } }
+const seededSettings = {
+  autoSave: false,
+  sidebarTabs: { [project]: 'explorer' },
+  ribbonOrder: [],
+  ribbonHidden: []
+}
 
 /** Die Vorgabe der Testumgebung: Claude Code im Terminal für alle Ordner. */
 const seededPrimary = { instanceId: 'claude', kind: 'terminal' }

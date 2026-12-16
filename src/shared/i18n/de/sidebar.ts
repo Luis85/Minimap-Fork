@@ -56,6 +56,15 @@ export const sidebar = {
     settings: 'Einstellungen',
     expand: 'Leiste ausklappen',
     collapse: 'Leiste einklappen',
+    /** Das Kontextmenü (app-rahmen/77). */
+    menu: {
+      label: 'Leiste anpassen',
+      hide: 'Ausblenden',
+      up: 'Nach oben',
+      down: 'Nach unten',
+      show: (name: string) => `${name} einblenden`,
+      reset: 'Zurücksetzen'
+    },
     /** Unter „Feature Backlog“ im ausgeklappten Ribbon, neutral (app-rahmen/69). */
     features: (count: number) => (count === 1 ? '1 Feature' : `${count} Features`)
   },
