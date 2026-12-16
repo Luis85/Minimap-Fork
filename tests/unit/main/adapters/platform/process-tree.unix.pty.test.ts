@@ -18,6 +18,7 @@ import {
 import { tmpdir } from 'node:os'
 import { delimiter, join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { skipAllIf } from '@tests/support/skip'
 import table from '@fixtures/platform/process-tree.json'
 import { unixPty } from '@src/main/adapters/node-pty/unix'
 import { createUnixPlatform } from '@src/main/adapters/platform/unix'
@@ -156,9 +157,17 @@ async function measure(test: TreeCase, shellPath: string): Promise<void> {
   }
 }
 
-describe.skipIf(process.platform === 'win32')('Prozessbaum nach force über die Login-Shell', () => {
+describe('Prozessbaum nach force über die Login-Shell', () => {
+  skipAllIf(process.platform === 'win32', 'nur unter Unix: Login-Shell und Prozessgruppen')
   for (const test of table.cases as TreeCase[]) {
     const shellPath = findShell(test.shell)
-    it.skipIf(!shellPath)(test.name, () => measure(test, shellPath!), 20_000)
+    it(
+      test.name,
+      ({ skip }) => {
+        skip(!shellPath, `${test.shell} fehlt auf diesem Rechner`)
+        return measure(test, shellPath!)
+      },
+      20_000
+    )
   }
 })
