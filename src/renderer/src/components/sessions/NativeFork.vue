@@ -25,7 +25,7 @@ const fork = useNativeFork(
   {
     commandId: props.commandId,
     snapshot: () => props.snapshot,
-    title: props.title,
+    title: () => props.title,
     text: forkSeed(props.rows, props.texts, props.commandId, t.value)
   },
   {

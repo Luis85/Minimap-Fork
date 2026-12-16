@@ -24,7 +24,7 @@ export interface ForkServices {
 interface ForkInputs {
   commandId: string
   snapshot: () => NativeSnapshot
-  title: string
+  title: () => string
   /** Der Entwurf zu Beginn, `forkSeed`. */
   text: string
 }
@@ -103,7 +103,7 @@ export function useNativeFork(inputs: ForkInputs, services: ForkServices) {
       sequence,
       text: text.value,
       ...(destination.value ? { folder: { ...destination.value } } : {}),
-      name: (t.value.prefix + ' · ' + inputs.title).slice(0, 1000)
+      name: (t.value.prefix + ' · ' + inputs.title()).slice(0, 1000)
     })
     if ('reason' in reply) return false
     created.value = reply.value.snapshot.sessionId

@@ -36,7 +36,7 @@ async function setup(overrides: Partial<Mocked> = {}) {
     ...overrides
   }
   const fork = useNativeFork(
-    { commandId: 'two', snapshot: () => current.value, title: 'Test', text: 'Entwurf' },
+    { commandId: 'two', snapshot: () => current.value, title: () => 'Test', text: 'Entwurf' },
     services as unknown as ForkServices
   )
   await fork.load()
