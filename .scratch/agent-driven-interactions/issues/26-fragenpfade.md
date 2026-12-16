@@ -1,6 +1,6 @@
 # 26: Fragepfade und lokale Entwürfe berechnen
 
-**What to build:** Ein gemeinsames Modell bestimmt aktive Fragen, Abhängigkeiten und lokale Zwischenschritte für Grilling und Quiz.
+**What to build:** Berechne aktive Fragen und abhängige Entwürfe als reine Funktionen über stabile IDs und lokale Checkpoints.
 
 **Type:** task
 
@@ -8,7 +8,7 @@
 
 **Status:** needs-triage
 
-[Fachregeln](../specs/fuehrung.md) · [Vertrag](../specs/vertrag.md) · [Prüfwege](../prototype/auswahlseiten/README.md)
+Plan: [Q20, Q33, E1, Q81](../specs/entscheidungen.md) · [Auftrag 26](../specs/uebergabe.md#auftrag-26) · [Fachregeln](../specs/fuehrung.md) · [Abnahme](../specs/umsetzung.md#gemeinsame-abnahme)
 
 ## Abnahmekriterien
 

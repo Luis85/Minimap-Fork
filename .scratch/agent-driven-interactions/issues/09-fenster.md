@@ -1,6 +1,6 @@
 # 09: Fokusmodus und Fensterwechsel erhalten den Entwurf
 
-**What to build:** Fokusmodus und Fensterwechsel erhalten den Entwurf und das Ergebnis für Phase 2 (Session-Integration) nachweisen.
+**What to build:** Übertrage eine Gastansicht zwischen Kachel, Fokusmodus und Fenster über den gesicherten Checkpoint. Teste Besitzwechsel und Gastverlust getrennt.
 
 **Type:** task
 
@@ -8,7 +8,7 @@
 
 **Status:** needs-triage
 
-Grundlage: [Q13, Q33, Q39, Q57](../specs/entscheidungen.md) · [Plan und Qualitätskriterien](../specs/umsetzung.md) · [Bedienung](../specs/bedienung.md)
+Plan: [Q13, Q33, Q39, Q57, Q81](../specs/entscheidungen.md) · [Auftrag 09](../specs/uebergabe.md#auftrag-09) · [Systemgrenzen](../specs/architektur.md) · [Abnahme](../specs/umsetzung.md#gemeinsame-abnahme)
 
 ## Abnahmekriterien
 

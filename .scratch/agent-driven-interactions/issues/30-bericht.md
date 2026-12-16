@@ -1,6 +1,6 @@
 # 30: Befunde und Belege im Bericht erkunden
 
-**What to build:** Ein Bericht zeigt Ergebnis, offene Risiken und fehlende Prüfungen vor den Details.
+**What to build:** Zeige Befunde, gebundene Quellstellen und offene Prüfungen aus einer lokalen Berichtsfassung. Teste die Ansichten gegen denselben Datenbestand.
 
 **Type:** task
 
@@ -8,7 +8,7 @@
 
 **Status:** needs-triage
 
-[Fachregeln](../specs/fuehrung.md) · [Vertrag](../specs/vertrag.md) · [Prüfwege](../prototype/auswahlseiten/README.md)
+Plan: [E3, Q81](../specs/entscheidungen.md) · [Auftrag 30](../specs/uebergabe.md#auftrag-30) · [Fachregeln](../specs/fuehrung.md) · [Abnahme](../specs/umsetzung.md#gemeinsame-abnahme)
 
 ## Abnahmekriterien
 

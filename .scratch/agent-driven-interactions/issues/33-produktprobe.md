@@ -1,6 +1,6 @@
 # 33: Leselast und Entscheidungsqualität vergleichen
 
-**What to build:** Eine Produktprobe vergleicht Chat, kompakte Liste und geführte Ansicht mit gleichwertigen Aufgaben.
+**What to build:** Vergleiche mit freiwilligen Teilnehmern Chat, kompakte Liste und geführte Ansicht anhand desselben Nutzungsprotokolls. Dokumentiere Grenzen und beobachtete Fehler getrennt.
 
 **Type:** research
 
@@ -8,7 +8,7 @@
 
 **Status:** needs-triage
 
-[Fachregeln](../specs/fuehrung.md) · [Vertrag](../specs/vertrag.md) · [Prüfwege](../prototype/auswahlseiten/README.md)
+Plan: [E1–3, Q81](../specs/entscheidungen.md) · [Auftrag 33](../specs/uebergabe.md#auftrag-33) · [Fachregeln](../specs/fuehrung.md) · [Abnahme](../specs/umsetzung.md#gemeinsame-abnahme)
 
 ## Abnahmekriterien
 

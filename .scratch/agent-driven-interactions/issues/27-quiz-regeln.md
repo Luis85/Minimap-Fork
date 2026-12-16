@@ -1,6 +1,6 @@
 # 27: Quizaufgaben und Bewertung modellieren
 
-**What to build:** Versionierte Fragen und eindeutige Bewertungsregeln machen Ergebnisse je Versuch nachvollziehbar.
+**What to build:** Implementiere die versionierten Regeln für Quizaufgaben und Punkte inklusive manueller Bewertung und leerer aktiver Menge.
 
 **Type:** task
 
@@ -8,7 +8,7 @@
 
 **Status:** needs-triage
 
-[Fachregeln](../specs/fuehrung.md) · [Vertrag](../specs/vertrag.md) · [Prüfwege](../prototype/auswahlseiten/README.md)
+Plan: [E2, Q81](../specs/entscheidungen.md) · [Auftrag 27](../specs/uebergabe.md#auftrag-27) · [Fachregeln](../specs/fuehrung.md) · [Abnahme](../specs/umsetzung.md#gemeinsame-abnahme)
 
 ## Abnahmekriterien
 

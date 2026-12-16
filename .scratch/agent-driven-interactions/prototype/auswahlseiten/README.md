@@ -4,7 +4,9 @@ Der Nutzer hat die erste Fassung des [Clickdummys](index.html) am 15. Dezember 2
 
 [Neue Simulation öffnen](index.html). Die Dateien im Ordner zusammenlassen. Ein lokaler Browser genügt. Die frühere [einzelne Diff-Frage](clickdummy.html) ist zum Vergleich erhalten.
 
-## Erweiterung vom 16. Dezember · noch nicht abgenommen
+## Erweiterung vom 16. Dezember · als Designgrundlage bestätigt
+
+Die Bestätigung Q81 gilt für den Stand `7de90824f` mit geführtem Grilling, Quiz, Bericht, eingebetteten Chatabläufen und Terminal-Links. Die echten Provider- und Gerätetests bleiben eigene Abnahmen.
 
 - [Geführtes Grilling](index.html#grilling) · Öffne „Warum diese Empfehlung?“ und fordere bei Bedarf Hintergrund bei der Session an. Wähle das Pilotteam, überspringe die Rückmeldung und kommentiere die Dauer. Öffne die Übersicht und ändere die Zielgruppe zu „Alle Nutzer“. Es darf nur der Starttag erscheinen. Wechsle zurück und prüfe den erhaltenen Entwurf. Die Sammelwahl gilt nur für die sichtbaren Empfehlungen. Erst die bestätigte Übersicht sendet die Antworten an die simulierte Produktplanung.
 - [Quiz](index.html#quiz) · Im Lernmodus eine Aufgabe absichtlich falsch beantworten und später gezielt wiederholen. Im Selbsttest eine Antwort markieren, vor der Abgabe ändern und anschließend die Auswertung prüfen. „Ergebnis teilen“ zeigt vorab den Umfang. Einzelantworten bleiben lokal.

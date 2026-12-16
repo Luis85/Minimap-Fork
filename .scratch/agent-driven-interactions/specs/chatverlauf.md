@@ -60,3 +60,6 @@ Die Eigenschaften der Interaktion gehören zu [07](../issues/07-eingang.md) und 
 - [48 · Coding und Review](../../native-agent-sessions/issues/48-codeverlauf.md)
 - [49 · Quellen und Daten](../../native-agent-sessions/issues/49-quellen-und-daten.md)
 - [50 · Wiederaufnahme und Zugänglichkeit](../../native-agent-sessions/issues/50-verlauf-pruefen.md)
+- [51 · Medien und Alternativen im Chat anzeigen](../../native-agent-sessions/issues/51-medien.md)
+- [52 · Übergabe im Gespräch vorbereiten](../../native-agent-sessions/issues/52-uebergabe-chat.md)
+- [53 · Leseposition und Eingaben im Stream erhalten](../../native-agent-sessions/issues/53-leseposition.md)

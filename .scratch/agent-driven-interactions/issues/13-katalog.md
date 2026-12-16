@@ -1,16 +1,14 @@
 # 13: Standardvorlagen und Suchwerkzeuge liefern
 
-**What to build:** Standardvorlagen und Suchwerkzeuge liefern und das Ergebnis für Phase 3 (Agent Experience) nachweisen.
+**What to build:** Implementiere Suche, Abruf und Instanziierung aus dem lokalen Katalog. Die elf Beispiele sind validierte Vorlagendaten. Ausführliche Quiz- und Berichtsfunktionen folgen in 28 und 30.
 
 **Type:** task
 
-**Blocked by:** 11, 12
+**Blocked by:** 11, 12, 36, 37
 
 **Status:** needs-triage
 
-Grundlage: [Q42–43, Q68](../specs/entscheidungen.md) · [Plan und Qualitätskriterien](../specs/umsetzung.md) · [Architektur](../specs/architektur.md)
-
-[Fachregeln zur Leselast](../specs/fuehrung.md)
+Plan: [Q42–43, Q68, E2, Q81](../specs/entscheidungen.md) · [Auftrag 13](../specs/uebergabe.md#auftrag-13) · [Fachregeln](../specs/fuehrung.md) · [Abnahme](../specs/umsetzung.md#gemeinsame-abnahme)
 
 ## Abnahmekriterien
 

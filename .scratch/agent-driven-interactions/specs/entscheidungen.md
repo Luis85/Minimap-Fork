@@ -1,6 +1,6 @@
 # Grilling · 15. Dezember 2026
 
-Alle achtzig Empfehlungen wurden in neun Runden vom Nutzer bestätigt. Die Formulierungen unten halten die Ergebnisse fest. Konkrete Beispielfristen, Codebeispiele und Tastenbelegungen sind Entwurfsdetails. Die Freigabe zur Produktimplementierung steht aus.
+Alle achtzig Empfehlungen wurden in neun Runden vom Nutzer bestätigt. Die Formulierungen unten halten die Ergebnisse fest. Konkrete Beispielfristen, Codebeispiele und Tastenbelegungen sind Entwurfsdetails. Die Übergabe zur Umsetzung wird im [Übergabeprotokoll](uebergabe.md) festgehalten.
 
 ## Vision
 
@@ -114,3 +114,15 @@ Alle achtzig Empfehlungen wurden in neun Runden vom Nutzer bestätigt. Die Formu
 Der Nutzer hat die Übernahme der [Recherche zur Leselast](../research/auswahlseiten/leselast.md) in Spezifikation, Tickets und Clickdummy beauftragt. Die [Erweiterung](fuehrung.md) ergänzt Q42 um Quiz als elften Anwendungsfall, konkretisiert Q50 als geführtes Grilling mit Übersicht und vertieft die Berichte aus Q10 und Q42. Die ursprünglichen achtzig Antworten bleiben als Protokoll erhalten.
 
 Die Präzisierung zu Q7, Q12 und Q56 legt den Chat als primären Arbeitsort der nativen Session fest. Nutzerbeiträge bleiben rechts in Sprechblasen. Der Composer kann den aktuellen Inhalt referenzieren. Für Terminal-Sessions bleibt der anklickbare Verweis der direkte Weg. [Chatverlauf](chatverlauf.md).
+
+## Entscheidungen zur erweiterten Fassung · 16. Dezember 2026
+
+- **Q81** Der Nutzer hat die erweiterte Fassung aus Commit `7de90824f` als Designgrundlage bestätigt. Die Produktprüfung erfolgt je Ticket.
+- **Q82** Nur die Übergabe vorbereiten. Alle 49 Tickets bleiben in der Triage. Die Empfehlungen erteilen keine Freigabe zur Umsetzung.
+- **Q83** Die Vorbereitung geht auf [Draft-PR #75](https://github.com/MichaelKayos/Minimap/pull/75). Der Branch `main` bleibt unverändert.
+- **E1** Grilling führt durch eine Frage oder eng verbundene Gruppe. Die Übersicht bleibt erhalten. Lokale Schritte, Recherche, Zurückstellung und Versand sind getrennte Aktionen.
+- **E2** Quiz ist der elfte Katalogfall. Lernmodus und Selbsttest verwenden getrennte Versuche, erklärendes Feedback und bewusste Freigabe des Ergebnisumfangs.
+- **E3** Interaktive Berichte verbinden Ergebnis, Beleg, Versionsvergleich und geprüften Ticketentwurf. Ungeprüfte Annahmen bleiben sichtbar.
+- **E4** Die native Session bietet die Aufgabe direkt im Gespräch an. Der Composer erhält seinen Entwurf über Kontextwechsel hinweg. Die Großansicht ist freiwillig.
+- **E5** Im Terminal führt ein klickbarer Link zur gebundenen Entscheidung. Der Sessionkopf bleibt als zweiter Einstieg erhalten.
+- **E6** Im nativen Verlauf bleiben die Sprechblasen rechts. Bedienbare Inhalte für Code, Daten und Wissensarbeit folgen der Leseachse. Freigaben bleiben im App-Rahmen.

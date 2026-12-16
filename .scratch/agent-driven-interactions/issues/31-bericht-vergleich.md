@@ -1,14 +1,14 @@
 # 31: Prüfstände vergleichen und Folgeauftrag vorbereiten
 
-**What to build:** Aus gewählten Befunden entsteht ein prüfbarer Ticketentwurf mit Versionsbezug.
+**What to build:** Vergleiche zwei Berichtsstände und erzeuge aus der bewussten Auswahl einen überprüfbaren Ticketentwurf über den Schreibweg aus 38.
 
 **Type:** task
 
-**Blocked by:** 30, 19
+**Blocked by:** 30, 38
 
 **Status:** needs-triage
 
-[Fachregeln](../specs/fuehrung.md) · [Vertrag](../specs/vertrag.md) · [Prüfwege](../prototype/auswahlseiten/README.md)
+Plan: [E3, Q45, Q81](../specs/entscheidungen.md) · [Auftrag 31](../specs/uebergabe.md#auftrag-31) · [Fachregeln](../specs/fuehrung.md) · [Abnahme](../specs/umsetzung.md#gemeinsame-abnahme)
 
 ## Abnahmekriterien
 

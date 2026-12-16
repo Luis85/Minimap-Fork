@@ -1,6 +1,6 @@
 # 15: Fragerunden und Empfehlungen umsetzen
 
-**What to build:** Fragerunden und Empfehlungen umsetzen und das Ergebnis für Phase 4 (Interaktives Grilling) nachweisen.
+**What to build:** Verbinde die geführte Frage mit der kompakten Übersicht auf demselben lokalen Entwurf. Nutze den Release-Ablauf aus dem Clickdummy einschließlich Zweigwechsel und Überspringen.
 
 **Type:** task
 
@@ -8,9 +8,7 @@
 
 **Status:** needs-triage
 
-Grundlage: [Q20, Q50](../specs/entscheidungen.md) · [Plan und Qualitätskriterien](../specs/umsetzung.md) · [Bedienung](../specs/bedienung.md)
-
-[Fachregeln zur Leselast](../specs/fuehrung.md)
+Plan: [Q20, Q50, E1, Q81](../specs/entscheidungen.md) · [Auftrag 15](../specs/uebergabe.md#auftrag-15) · [Fachregeln](../specs/fuehrung.md) · [Abnahme](../specs/umsetzung.md#gemeinsame-abnahme)
 
 ## Abnahmekriterien
 

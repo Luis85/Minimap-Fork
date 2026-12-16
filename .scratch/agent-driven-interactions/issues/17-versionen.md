@@ -1,6 +1,6 @@
 # 17: Teilupdates und Versionshistorie verbinden
 
-**What to build:** Teilupdates und Versionshistorie verbinden und das Ergebnis für Phase 5 (Zusammenarbeit) nachweisen.
+**What to build:** Veröffentliche ganze Fassungen und Teiländerungen mit Versionsprüfung. Zeige den Vergleich und ermögliche die Wiederherstellung als neuen Stand.
 
 **Type:** task
 
@@ -8,9 +8,7 @@
 
 **Status:** needs-triage
 
-Grundlage: [Q4, Q18–19, Q34](../specs/entscheidungen.md) · [Plan und Qualitätskriterien](../specs/umsetzung.md) · [Bedienung](../specs/bedienung.md)
-
-[Fachregeln zur Leselast](../specs/fuehrung.md)
+Plan: [Q4, Q18–19, Q34, Q81](../specs/entscheidungen.md) · [Auftrag 17](../specs/uebergabe.md#auftrag-17) · [Systemgrenzen](../specs/architektur.md) · [Abnahme](../specs/umsetzung.md#gemeinsame-abnahme)
 
 ## Abnahmekriterien
 

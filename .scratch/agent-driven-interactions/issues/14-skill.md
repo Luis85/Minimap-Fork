@@ -1,6 +1,6 @@
 # 14: Agenten mit Dokumentation und Skill unterstützen
 
-**What to build:** Agenten mit Dokumentation und Skill unterstützen und das Ergebnis für Phase 3 (Agent Experience) nachweisen.
+**What to build:** Liefere get_docs und einen optional aktivierbaren Skill mit versionierten Beispielen für alle Stufen. Prüfe Beispiele gegen die Schemas und die Aussagen des Skills über dokumentierte Prüffälle.
 
 **Type:** task
 
@@ -8,9 +8,7 @@
 
 **Status:** needs-triage
 
-Grundlage: [Q49, Q61, Q67, Q70, Q79](../specs/entscheidungen.md) · [Plan und Qualitätskriterien](../specs/umsetzung.md) · [Architektur](../specs/architektur.md)
-
-[Fachregeln zur Leselast](../specs/fuehrung.md)
+Plan: [Q49, Q61, Q67, Q70, E1, Q81](../specs/entscheidungen.md) · [Auftrag 14](../specs/uebergabe.md#auftrag-14) · [MCP und SDK](../specs/vertrag.md) · [Abnahme](../specs/umsetzung.md#gemeinsame-abnahme)
 
 ## Abnahmekriterien
 

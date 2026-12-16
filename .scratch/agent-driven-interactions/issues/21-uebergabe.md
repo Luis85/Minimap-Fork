@@ -1,6 +1,6 @@
 # 21: Agent Inbox für explizite Übergaben nutzen
 
-**What to build:** Agent Inbox für explizite Übergaben nutzen und das Ergebnis für Phase 6 (Plattformintegration) nachweisen.
+**What to build:** Binde die Übergabe an einen explizit gewählten Empfänger über Agent Inbox. Prüfe Abbruch, ausstehende Zustellung und Rechtewechsel mit zwei Principals.
 
 **Type:** task
 
@@ -8,7 +8,7 @@
 
 **Status:** needs-triage
 
-Grundlage: [Q29, Q36](../specs/entscheidungen.md) · [Plan und Qualitätskriterien](../specs/umsetzung.md) · [Architektur](../specs/architektur.md)
+Plan: [Q29, Q36, Q81](../specs/entscheidungen.md) · [Auftrag 21](../specs/uebergabe.md#auftrag-21) · [Systemgrenzen](../specs/architektur.md) · [Abnahme](../specs/umsetzung.md#gemeinsame-abnahme)
 
 ## Abnahmekriterien
 

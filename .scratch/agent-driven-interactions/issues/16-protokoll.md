@@ -1,6 +1,6 @@
 # 16: Grilling mit geprüfter Übernahme abschließen
 
-**What to build:** Grilling mit geprüfter Übernahme abschließen und das Ergebnis für Phase 4 (Interaktives Grilling) nachweisen.
+**What to build:** Spiele den Abschluss mit einem Test-Agenten bis zur Diff-Vorschau und bestätigten Übernahme in eine temporäre spec.md durch. Prüfe Konflikt und erneuten Versand.
 
 **Type:** task
 
@@ -8,9 +8,7 @@
 
 **Status:** needs-triage
 
-Grundlage: [Q45, Q50](../specs/entscheidungen.md) · [Plan und Qualitätskriterien](../specs/umsetzung.md) · [Bedienung](../specs/bedienung.md)
-
-[Fachregeln zur Leselast](../specs/fuehrung.md)
+Plan: [Q45, Q50, E1, Q81](../specs/entscheidungen.md) · [Auftrag 16](../specs/uebergabe.md#auftrag-16) · [Fachregeln](../specs/fuehrung.md) · [Abnahme](../specs/umsetzung.md#gemeinsame-abnahme)
 
 ## Abnahmekriterien
 

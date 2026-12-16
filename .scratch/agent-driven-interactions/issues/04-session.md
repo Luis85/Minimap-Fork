@@ -1,6 +1,6 @@
 # 04: Erste Seite im vertrauenswürdigen App-Rahmen beantworten
 
-**What to build:** Erste Seite im vertrauenswürdigen App-Rahmen beantworten und das Ergebnis für Phase 1 (Fundament) nachweisen.
+**What to build:** Verbinde einen lokalen Custom-Gast, den v1-Controller und die Outbox für eine einzelne Auswahl im App-Rahmen. Verwende den Test-Provider aus 02.
 
 **Type:** task
 
@@ -8,7 +8,9 @@
 
 **Status:** needs-triage
 
-Grundlage: [Q7, Q23–26, Q38, Q53–54](../specs/entscheidungen.md) · [Plan und Qualitätskriterien](../specs/umsetzung.md) · [Vertrag](../specs/vertrag.md)
+Plan: [Q7, Q23–26, Q38, Q53–54, Q81](../specs/entscheidungen.md) · [Auftrag 04](../specs/uebergabe.md#auftrag-04) · [MCP und SDK](../specs/vertrag.md) · [Abnahme](../specs/umsetzung.md#gemeinsame-abnahme)
+
+Testgrenze: Verwende den stabilen Port aus 02, den Gast aus 03 und das lokale Repository aus 06. Die Übersicht und der native Composer folgen separat.
 
 ## Abnahmekriterien
 

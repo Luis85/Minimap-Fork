@@ -1,6 +1,6 @@
-# 49: Quellen, Medien und Daten im Gespräch erkunden
+# 49: Quellen und Daten im Gespräch erkunden
 
-**What to build:** Für Wissensarbeit zeigt der Verlauf nachvollziehbare Belege, zugängliche Visualisierungen und bearbeitbare Übergaben.
+**What to build:** Rendere Daten und Quellen im Gespräch. Teste sortierbare Tabelle, Diagrammalternative und Zeilenbezug am Pilotdatensatz.
 
 **Type:** task
 
@@ -8,12 +8,12 @@
 
 **Status:** needs-triage
 
-[Entwurf und Prüffälle](../../agent-driven-interactions/specs/chatverlauf.md) · [Prüfrundgang](../../agent-driven-interactions/prototype/auswahlseiten/README.md)
+Plan: [E6, Q81](../../agent-driven-interactions/specs/entscheidungen.md) · [Auftrag N49](../../agent-driven-interactions/specs/uebergabe.md#chat-49) · [Chat und Composer](../../agent-driven-interactions/specs/chatverlauf.md) · [Abnahme](../../agent-driven-interactions/specs/umsetzung.md#gemeinsame-abnahme)
 
 ## Abnahmekriterien
 
 - [ ] Sortierbare Tabelle und Diagramm zeigen dieselben Werte mit Einheit und Herkunft. Tastaturbedienung erreicht den Beleg, die Referenz im Composer und den geprüften Exportumfang.
-- [ ] Lokale Bilder, PDF-Seiten, Aufnahmen und Transkripte zeigen Verfügbarkeit und Alternative. Bei fehlender Quelle oder fehlendem Player ist die Grenze benannt. Keine ungefragten externen Abrufe.
-- [ ] Die Vorschau zur Übergabe enthält nur ausgewählte Inhalte und Quellen. Abbruch verändert weder Dokumente noch Empfänger.
+- [ ] Die ausgewählte Zeile referenziert die konkrete Quelle. Der CSV-Export enthält nur den angezeigten Umfang.
+- [ ] Bei fehlender Quelle oder abweichender Revision bleibt die Zuordnung als ungeprüft erkennbar.
 
 ## Comments

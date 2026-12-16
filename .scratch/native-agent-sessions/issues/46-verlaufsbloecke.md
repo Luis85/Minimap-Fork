@@ -1,6 +1,6 @@
 # 46: Verlauf um typisierte Inhaltsblöcke ergänzen
 
-**What to build:** Die vorhandene Timeline zeigt strukturierte Inhalte, ohne die Zuordnung zum Nutzerauftrag oder die Sprechblasen zu verlieren.
+**What to build:** Erweitere die bestehende native Timeline um typisierte Inhaltsblöcke, ID-gebundene Aktualisierungen und sichere Textalternativen. Erhalte bestehende Nachrichtenaktionen.
 
 **Type:** task
 
@@ -8,7 +8,7 @@
 
 **Status:** needs-triage
 
-[Entwurf und Prüffälle](../../agent-driven-interactions/specs/chatverlauf.md) · [Prüfrundgang](../../agent-driven-interactions/prototype/auswahlseiten/README.md)
+Plan: [E4, E6, Q81](../../agent-driven-interactions/specs/entscheidungen.md) · [Auftrag N46](../../agent-driven-interactions/specs/uebergabe.md#chat-46) · [Chat und Composer](../../agent-driven-interactions/specs/chatverlauf.md) · [Abnahme](../../agent-driven-interactions/specs/umsetzung.md#gemeinsame-abnahme)
 
 ## Abnahmekriterien
 

@@ -1,6 +1,6 @@
 # 11: Quick und Compose mit lokalen Bausteinen rendern
 
-**What to build:** Quick und Compose mit lokalen Bausteinen rendern und das Ergebnis für Phase 3 (Agent Experience) nachweisen.
+**What to build:** Rendere Quick und den Compose-Grundbaum mit Auswahl, Schritten, Ranking und Slider. Versionierte Ressourcen und Theme aus dem lokalen Katalog liefern.
 
 **Type:** task
 
@@ -8,15 +8,12 @@
 
 **Status:** needs-triage
 
-Grundlage: [Q14–16, Q55, Q61, Q65](../specs/entscheidungen.md) · [Plan und Qualitätskriterien](../specs/umsetzung.md) · [Architektur](../specs/architektur.md)
-
-[Fachregeln zur Leselast](../specs/fuehrung.md)
+Plan: [Q14–16, Q61, Q65, Q81](../specs/entscheidungen.md) · [Auftrag 11](../specs/uebergabe.md#auftrag-11) · [Bedienkonzept](../specs/bedienung.md) · [Abnahme](../specs/umsetzung.md#gemeinsame-abnahme)
 
 ## Abnahmekriterien
 
-- [ ] Auswahl, Vergleich, Ranking, Slider, Annotation, Schritte, Diagramm und Diff sind tastaturbedienbar und teilen den Rückweg mit Custom.
-- [ ] Der Vergleich unterstützt Ausrichtung, Teilung, synchrones Scrollen, Ausblenden, Vollbild und Differenzen.
+- [ ] Auswahl, Ranking, Slider und Schritte sind tastaturbedienbar und teilen den Rückweg mit Custom.
 - [ ] Lokale Bibliotheksversionen, Theme und Viewport sind abrufbar. Größen- und Themewechsel erreichen die Seite.
-- [ ] Gruppierte Eingaben, Quellen, Tabellen und Diagrammalternativen funktionieren ohne Zeigegerät. Auswahl allein löst weder Versand noch Schrittwechsel aus.
+- [ ] Gruppierte Eingaben lösen durch Auswahl allein weder Versand noch Navigation aus.
 
 ## Comments

@@ -1,6 +1,6 @@
 # 48: Coding-Aufträge im Verlauf prüfen
 
-**What to build:** Plan, Werkzeugergebnisse, Änderungen und Tests werden entlang des bestehenden Auftrags gemeinsam lesbar.
+**What to build:** Ergänze den bestehenden Codeverlauf um kompakte Auftragsansicht, Belegsprünge und Zeilenkommentar. Nutze vorhandene Freigabe- und Reviewpfade.
 
 **Type:** task
 
@@ -8,7 +8,7 @@
 
 **Status:** needs-triage
 
-[Entwurf und Prüffälle](../../agent-driven-interactions/specs/chatverlauf.md) · [Prüfrundgang](../../agent-driven-interactions/prototype/auswahlseiten/README.md)
+Plan: [E6, Q81](../../agent-driven-interactions/specs/entscheidungen.md) · [Auftrag N48](../../agent-driven-interactions/specs/uebergabe.md#chat-48) · [Chat und Composer](../../agent-driven-interactions/specs/chatverlauf.md) · [Abnahme](../../agent-driven-interactions/specs/umsetzung.md#gemeinsame-abnahme)
 
 ## Abnahmekriterien
 

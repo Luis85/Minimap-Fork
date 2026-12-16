@@ -1,18 +1,18 @@
 # 25: Zweiten Provider mit demselben Vertrag anbinden
 
-**What to build:** Zweiten Provider mit demselben Vertrag anbinden und das Ergebnis für Phase 7 (Erweiterungen) nachweisen.
+**What to build:** Prüfe den zweiten Provider anhand des Codex-Adapters mit einem autorisierten, isolierten Konto. Halte die Fähigkeit bei fehlendem Nachweis deaktiviert.
 
 **Type:** task
 
-**Blocked by:** 20, 22
+**Blocked by:** 41
 
 **Status:** needs-triage
 
-Grundlage: [Q6, Q73–74](../specs/entscheidungen.md) · [Plan und Qualitätskriterien](../specs/umsetzung.md) · [Architektur](../specs/architektur.md)
+Plan: [Q6, Q73–74, Q81](../specs/entscheidungen.md) · [Auftrag 25](../specs/uebergabe.md#auftrag-25) · [Providerprüfung](../specs/native-sessions.md) · [Abnahme](../specs/umsetzung.md#gemeinsame-abnahme)
 
 ## Abnahmekriterien
 
-- [ ] Ein zweiter MCP-Provider durchläuft Quick und Custom in isolierter Umgebung. Transport- und Zustellgrenzen sind dokumentiert.
+- [ ] Codex durchläuft Quick und Custom in einer isolierten Testumgebung. Die tatsächlich unterstützten Fähigkeiten, Einschränkungen und Versionen sind festgehalten.
 - [ ] Fehlende Push-Fähigkeit führt zum sichtbaren Abrufweg. Konfiguration und Schreiberregel bleiben gewahrt.
 - [ ] Vertrag, SDK und Katalog bestehen unabhängig von Electron getestete Beispiele. Ohne Provider bleiben lokale Seiten nutzbar.
 

@@ -1,6 +1,6 @@
 # 23: Vorlagen, Favoriten und Werkzeuge verwalten
 
-**What to build:** Nutzer können Interaktionen als Favoriten anheften und als Vorlagen oder Werkzeuge wiederverwenden.
+**What to build:** Verwalte bereinigte, nach Herkunft getrennte Vorlagen und angeheftete Werkzeuge im bestehenden Katalog. Prüfe Import mit und ohne Agentenverbindung.
 
 **Type:** task
 
@@ -8,7 +8,7 @@
 
 **Status:** needs-triage
 
-Grundlage: [Q41, Q48, Q58–59, Q69](../specs/entscheidungen.md) · [Plan und Qualitätskriterien](../specs/umsetzung.md) · [Architektur](../specs/architektur.md)
+Plan: [Q41, Q48, Q58–59, Q69, Q81](../specs/entscheidungen.md) · [Auftrag 23](../specs/uebergabe.md#auftrag-23) · [Rechte und Isolation](../specs/sicherheit.md) · [Abnahme](../specs/umsetzung.md#gemeinsame-abnahme)
 
 ## Abnahmekriterien
 

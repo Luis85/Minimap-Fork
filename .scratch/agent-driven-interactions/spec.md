@@ -10,11 +10,13 @@ Die erste Ansicht beantwortet eine Frage. Was muss ich entscheiden, was kann ich
 
 ## Pläne
 
+- [Übergabe an den Autopiloten](specs/uebergabe.md)
+
 - [Nativer Chatverlauf und Composer](specs/chatverlauf.md) · [Produktrecherche](research/auswahlseiten/chat.md) · [Komponenten und Tickets](../native-agent-sessions/spec.md)
 
 - [Leselast bei Agentenantworten](research/auswahlseiten/leselast.md) mit [interaktiven Beispielen für Grilling, Quiz und Bericht](research/auswahlseiten/leselast.html) · Grundlage der [Erweiterung vom 16. Dezember](specs/fuehrung.md)
 
-- [Entscheidungen in Minimap](specs/auswahlseiten.md) mit [80 bestätigten Entscheidungen](specs/entscheidungen.md) und [Bedienkonzept](specs/bedienung.md)
+- [Entscheidungen in Minimap](specs/auswahlseiten.md) mit [den bestätigten Entscheidungen](specs/entscheidungen.md) und [Bedienkonzept](specs/bedienung.md)
 - [Architektur](specs/architektur.md), [MCP- und SDK-Vertrag](specs/vertrag.md), [Sicherheitsmodell](specs/sicherheit.md) und [Webrecherche](research/auswahlseiten/vergleich.md)
 - [Umsetzung in sieben Phasen](specs/umsetzung.md) mit einzeln prüfbaren Tickets
 - [Native Agenten-Sessions](specs/native-sessions.md) mit vorhandenen Antwortwegen, Grenzen und Prüffällen
@@ -27,4 +29,4 @@ Die erste Ansicht beantwortet eine Frage. Was muss ich entscheiden, was kann ich
 
 [Geführtes Grilling](prototype/auswahlseiten/index.html#grilling) · [Quiz](prototype/auswahlseiten/index.html#quiz) · [Bericht](prototype/auswahlseiten/index.html#report)
 
-Der Nutzer hat die erste Fassung am 15. Dezember 2026 abgenommen. Die Erweiterung vom 16. Dezember ist separat zu prüfen. Die Simulation startet keinen Agenten.
+Der Nutzer hat die erste Fassung am 15. Dezember 2026 abgenommen. Die Erweiterung vom 16. Dezember ist als Designgrundlage bestätigt. Die Simulation startet keinen Agenten.

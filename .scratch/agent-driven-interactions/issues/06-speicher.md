@@ -1,6 +1,6 @@
 # 06: Stand und Zustellauftrag lokal sichern
 
-**What to build:** Stand und Zustellauftrag lokal sichern und das Ergebnis für Phase 1 (Fundament) nachweisen.
+**What to build:** Speichere Antwort, Checkpoint und Zustellauftrag atomar im lokalen App-Speicher. Prüfe die Wiederherstellung mit synthetischen Zuständen und einem unterbrochenen Schreibvorgang.
 
 **Type:** task
 
@@ -8,9 +8,9 @@
 
 **Status:** needs-triage
 
-Grundlage: [Q5, Q28, Q33, Q35](../specs/entscheidungen.md) · [Plan und Qualitätskriterien](../specs/umsetzung.md) · [Vertrag](../specs/vertrag.md)
+Plan: [Q5, Q28, Q33, Q35, Q81](../specs/entscheidungen.md) · [Auftrag 06](../specs/uebergabe.md#auftrag-06) · [Systemgrenzen](../specs/architektur.md) · [Abnahme](../specs/umsetzung.md#gemeinsame-abnahme)
 
-[Fachregeln zur Leselast](../specs/fuehrung.md)
+Testgrenze: Speichere versionierte, validierte Checkpoint-Daten. 26 berechnet später die aktiven Zweige. Die Bewertung ist nicht Aufgabe des Speichers.
 
 ## Abnahmekriterien
 

@@ -1,6 +1,6 @@
 # 20: Austausch mit Design Studio ermöglichen
 
-**What to build:** Austausch mit Design Studio ermöglichen und das Ergebnis für Phase 6 (Plattformintegration) nachweisen.
+**What to build:** Erlaube den beidseitigen Austausch einer konkreten Fassung mit dem Design Studio. Teste Herkunft und Entzug aller Prüfrechte beim Kopieren.
 
 **Type:** task
 
@@ -8,7 +8,7 @@
 
 **Status:** needs-triage
 
-Grundlage: [Q46](../specs/entscheidungen.md) · [Plan und Qualitätskriterien](../specs/umsetzung.md) · [Architektur](../specs/architektur.md)
+Plan: [Q46, Q81](../specs/entscheidungen.md) · [Auftrag 20](../specs/uebergabe.md#auftrag-20) · [Systemgrenzen](../specs/architektur.md) · [Abnahme](../specs/umsetzung.md#gemeinsame-abnahme)
 
 ## Abnahmekriterien
 

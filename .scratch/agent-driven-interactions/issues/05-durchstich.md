@@ -1,19 +1,20 @@
 # 05: Rückweg mit echtem Claude nachweisen
 
-**What to build:** Rückweg mit echtem Claude nachweisen und das Ergebnis für Phase 1 (Fundament) nachweisen.
+**What to build:** Prüfe nach dem automatisierten Durchstich mit einem echten Claude-Konto im isolierten Testprofil die Zustellung an den richtigen Lauf. Dokumentiere Version und Ergebnis ohne Nutzdaten.
 
 **Type:** task
 
-**Blocked by:** 04
+**Blocked by:** 40
 
 **Status:** needs-triage
 
-Grundlage: [Q77](../specs/entscheidungen.md) · [Plan und Qualitätskriterien](../specs/umsetzung.md) · [Vertrag](../specs/vertrag.md)
+Plan: [Q77, Q81](../specs/entscheidungen.md) · [Auftrag 05](../specs/uebergabe.md#auftrag-05) · [Providerprüfung](../specs/native-sessions.md) · [Abnahme](../specs/umsetzung.md#gemeinsame-abnahme)
 
 ## Abnahmekriterien
 
 - [ ] In einer isolierten Testumgebung zeigt ein echter Claude-Aufruf eine Custom-Seite. Variante B erreicht den Agenten und beeinflusst den protokollierten nächsten Schritt.
-- [ ] Zwei Test-Sessions mit gleichen Titeln erhalten Antworten in umgekehrter Reihenfolge korrekt. Ein automatisierter Test mit Fake wiederholt den Pfad.
+- [ ] Die beiden in Ticket 40 automatisierten Testfälle werden am echten Provider gegengeprüft. Ergebnis und Abweichungen sind protokolliert.
 - [ ] Provider-Version, Warteverhalten, Wiederverbindung und Grenzen sind ohne vertrauliche Inhalte dokumentiert. Keine laufende Nutzersession wird berührt.
+- [ ] Die native Kurzfrage und die Custom-Seite werden getrennt geprüft. Bei fehlender Unterstützung bleibt das Werkzeug deaktiviert und die Einschränkung wird dokumentiert.
 
 ## Comments

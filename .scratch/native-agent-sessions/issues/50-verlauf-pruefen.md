@@ -1,19 +1,19 @@
 # 50: Wiederaufnahme und barrierearme Bedienung des Chats prüfen
 
-**What to build:** Bei längeren Agentenläufen bleiben Fokus, Entwürfe und Leseposition erhalten.
+**What to build:** Prüfe die fertigen Chatabläufe mit realen Hilfsmitteln auf Windows und macOS. Dokumentiere Bedienweg und verbleibende Barrieren je Plattform.
 
 **Type:** task
 
-**Blocked by:** 47, 48, 49
+**Blocked by:** 51, 52, 53
 
 **Status:** needs-triage
 
-[Entwurf und Prüffälle](../../agent-driven-interactions/specs/chatverlauf.md) · [Prüfrundgang](../../agent-driven-interactions/prototype/auswahlseiten/README.md)
+Plan: [E4, E6, Q81](../../agent-driven-interactions/specs/entscheidungen.md) · [Auftrag N50](../../agent-driven-interactions/specs/uebergabe.md#chat-50) · [Chat und Composer](../../agent-driven-interactions/specs/chatverlauf.md) · [Abnahme](../../agent-driven-interactions/specs/umsetzung.md#gemeinsame-abnahme)
 
 ## Abnahmekriterien
 
-- [ ] Langer Stream bei hochgescrolltem Verlauf stiehlt weder Fokus noch Textauswahl. „Zum neuesten Beitrag“, Suche, Anzeigepause und Abbruch sind getrennt bedienbar.
 - [ ] Tastatur, schmale Kachel, Vergrößerung, erzwungene Farben, NVDA und VoiceOver prüfen. Statusmeldungen werden ohne Tokenflut angekündigt. Einschränkungen je Plattform dokumentieren.
-- [ ] Bei einem Sessionwechsel bleiben Treffer, Entwurf, Lesepunkt, offene Aufgaben und wartende Aktionen ihrem Ursprung zugeordnet. Wiederaufnahme startet keine unbestätigte Aktion.
+- [ ] Prüfe die in 53 automatisierten Pfade auf beiden Plattformen mit gespeicherten Testverläufen. Halte Hilfsmittelversion, Resultat und Barrieren im Prüfprotokoll fest.
+- [ ] Eine neue Freigabe während der Texteingabe lässt den Fokus im Entwurf. Die Testperson findet die Aktion per Tastatur und bestätigt, dass Enter im Composer keine Rechte erteilt.
 
 ## Comments

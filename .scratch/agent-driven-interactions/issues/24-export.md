@@ -1,16 +1,14 @@
 # 24: Interaktionen sicher exportieren
 
-**What to build:** Interaktionen sicher exportieren und das Ergebnis für Phase 7 (Erweiterungen) nachweisen.
+**What to build:** Exportiere einen geprüften Stand lokal in vier Formaten. Prüfe Ausgabedaten auf private Inhalte, Berechtigungen und unveränderte Zieldateien nach Abbruch.
 
 **Type:** task
 
-**Blocked by:** 23
+**Blocked by:** 23, 29, 31
 
 **Status:** needs-triage
 
-Grundlage: [Q35, Q40](../specs/entscheidungen.md) · [Plan und Qualitätskriterien](../specs/umsetzung.md) · [Architektur](../specs/architektur.md)
-
-[Fachregeln zur Leselast](../specs/fuehrung.md)
+Plan: [Q35, Q40, E2–3, Q81](../specs/entscheidungen.md) · [Auftrag 24](../specs/uebergabe.md#auftrag-24) · [Rechte und Isolation](../specs/sicherheit.md) · [Abnahme](../specs/umsetzung.md#gemeinsame-abnahme)
 
 ## Abnahmekriterien
 

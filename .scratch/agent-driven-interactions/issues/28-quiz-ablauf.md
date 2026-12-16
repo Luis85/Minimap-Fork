@@ -1,6 +1,6 @@
 # 28: Lernmodus und Selbsttest anbieten
 
-**What to build:** Ein Quiz zeigt eine Aufgabe, macht die Bewertungsregel verständlich und erlaubt die gezielte Wiederholung von Fehlern.
+**What to build:** Baue Lernmodus und Selbsttest für die Grundtypen aus 27. Prüfe beide Abläufe mit dem Agentenwissen-Beispiel und lokaler Fehlerwiederholung.
 
 **Type:** task
 
@@ -8,7 +8,7 @@
 
 **Status:** needs-triage
 
-[Fachregeln](../specs/fuehrung.md) · [Vertrag](../specs/vertrag.md) · [Prüfwege](../prototype/auswahlseiten/README.md)
+Plan: [E2, Q81](../specs/entscheidungen.md) · [Auftrag 28](../specs/uebergabe.md#auftrag-28) · [Fachregeln](../specs/fuehrung.md) · [Abnahme](../specs/umsetzung.md#gemeinsame-abnahme)
 
 ## Abnahmekriterien
 

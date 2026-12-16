@@ -1,6 +1,6 @@
 # 03: Custom-Seite in einem eigenen Gast ausführen
 
-**What to build:** Custom-Seite in einem eigenen Gast ausführen und das Ergebnis für Phase 1 (Fundament) nachweisen.
+**What to build:** Prüfe BrowserHost mit einer separaten Gast-Policy und einem lokalen Testpaket. Verweigere die Ausführung, falls die Isolation nicht hergestellt werden kann.
 
 **Type:** task
 
@@ -8,7 +8,9 @@
 
 **Status:** needs-triage
 
-Grundlage: [Q1, Q30–31, Q72](../specs/entscheidungen.md) · [Plan und Qualitätskriterien](../specs/umsetzung.md) · [Vertrag](../specs/vertrag.md)
+Plan: [Q1, Q30–31, Q72, Q81](../specs/entscheidungen.md) · [Auftrag 03](../specs/uebergabe.md#auftrag-03) · [Rechte und Isolation](../specs/sicherheit.md) · [Abnahme](../specs/umsetzung.md#gemeinsame-abnahme)
+
+Testgrenze: Nutze src/main/adapters/electron/browser-host.ts und einen eigenen Gast mit eigener Policy. Starte keine Entwicklungsseite des Nutzers.
 
 ## Abnahmekriterien
 

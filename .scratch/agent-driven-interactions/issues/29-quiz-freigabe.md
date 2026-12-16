@@ -1,6 +1,6 @@
 # 29: Quizversuche kontrolliert teilen
 
-**What to build:** Teilnehmer prüfen Empfänger und Umfang der Daten vor der Übermittlung.
+**What to build:** Übermittle nur den explizit bestätigten Ergebnisumfang eines Versuchs. Prüfe die vollständige Nutzlast und sämtliche alternativen Lesepfade mit einem Fake.
 
 **Type:** task
 
@@ -8,7 +8,7 @@
 
 **Status:** needs-triage
 
-[Fachregeln](../specs/fuehrung.md) · [Vertrag](../specs/vertrag.md) · [Prüfwege](../prototype/auswahlseiten/README.md)
+Plan: [E2, Q38, Q81](../specs/entscheidungen.md) · [Auftrag 29](../specs/uebergabe.md#auftrag-29) · [MCP und SDK](../specs/vertrag.md) · [Abnahme](../specs/umsetzung.md#gemeinsame-abnahme)
 
 ## Abnahmekriterien
 

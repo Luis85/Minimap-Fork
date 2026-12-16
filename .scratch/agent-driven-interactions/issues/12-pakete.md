@@ -1,16 +1,14 @@
 # 12: Arbeitsbereich und Veröffentlichungsprüfung bereitstellen
 
-**What to build:** Arbeitsbereich und Veröffentlichungsprüfung bereitstellen und das Ergebnis für Phase 3 (Agent Experience) nachweisen.
+**What to build:** Überführe lokale Pakete in eine geprüfte, unveränderliche Fassung. Nutze für die Inhaltsprüfung die Regeln aus 26 und 27. Automatisiere Fremdpfad- und Fehlerfälle.
 
 **Type:** task
 
-**Blocked by:** 09, 10
+**Blocked by:** 09, 10, 26, 27
 
 **Status:** needs-triage
 
-Grundlage: [Q30, Q62–64](../specs/entscheidungen.md) · [Plan und Qualitätskriterien](../specs/umsetzung.md) · [Architektur](../specs/architektur.md)
-
-[Fachregeln zur Leselast](../specs/fuehrung.md)
+Plan: [Q30, Q62–64, Q81](../specs/entscheidungen.md) · [Auftrag 12](../specs/uebergabe.md#auftrag-12) · [Rechte und Isolation](../specs/sicherheit.md) · [Abnahme](../specs/umsetzung.md#gemeinsame-abnahme)
 
 ## Abnahmekriterien
 

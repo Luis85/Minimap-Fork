@@ -1,6 +1,6 @@
 # 22: Entscheidungen in Workflow und Autopilot einbauen
 
-**What to build:** Entscheidungen in Workflow und Autopilot einbauen und das Ergebnis für Phase 6 (Plattformintegration) nachweisen.
+**What to build:** Lasse einen Workflow-Zweig auf eine bestimmte Entscheidung warten. Prüfe Ablehnung und Wiederaufnahme mit einem lokalen Fake ohne echte Hintergrundaufträge.
 
 **Type:** task
 
@@ -8,7 +8,7 @@
 
 **Status:** needs-triage
 
-Grundlage: [Q47](../specs/entscheidungen.md) · [Plan und Qualitätskriterien](../specs/umsetzung.md) · [Architektur](../specs/architektur.md)
+Plan: [Q47, Q81](../specs/entscheidungen.md) · [Auftrag 22](../specs/uebergabe.md#auftrag-22) · [Systemgrenzen](../specs/architektur.md) · [Abnahme](../specs/umsetzung.md#gemeinsame-abnahme)
 
 ## Abnahmekriterien
 
