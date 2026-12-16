@@ -83,6 +83,13 @@ function wrap(window: BrowserWindow): AppWindow {
       window.focus()
     },
     close: () => window.close(),
+    hide() {
+      // Unter macOS bliebe vom Vollbild sonst ein schwarzer Raum: erst verlassen, dann verbergen.
+      if (!window.isFullScreen()) return window.hide()
+      window.once('leave-full-screen', () => window.hide())
+      window.setFullScreen(false)
+    },
+    isVisible: () => window.isVisible(),
     setBusy(busy) {
       if (busy) window.setProgressBar(2, { mode: 'indeterminate' })
       else window.setProgressBar(-1)

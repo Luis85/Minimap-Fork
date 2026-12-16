@@ -108,8 +108,11 @@ describe('Tray der App', () => {
     tray.update({ ...state, folders: [...state.folders] })
     expect(fake.menu).toHaveBeenCalledOnce()
     tray.update({ folders: [], autopilot: 'off' })
-    expect(labels(1)).toEqual([t.autopilot(words.off), 'separator', t.quit])
+    expect(labels(1)).toEqual([t.open, 'separator', t.autopilot(words.off), 'separator', t.quit])
     expect(fake.setToolTip).toHaveBeenLastCalledWith(t.tooltip(words.off))
+    // Ohne „Zeigen“ eines Ordners bleibt ein verborgenes Fenster erreichbar, auch ohne Linksklick (app-rahmen/79).
+    itemOf(t.open, 1)?.click?.()
+    expect(task.showLast).toHaveBeenCalledOnce()
     tray.dispose()
     expect(fake.destroy).toHaveBeenCalledOnce()
   })

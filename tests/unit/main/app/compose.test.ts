@@ -272,16 +272,42 @@ describe('compose', () => {
     composed.dispose()
   })
 
-  it('beendet unter Windows ohne Zustimmung auch bei vorhandener Hintergrundfunktion', async () => {
+  it('mit Tray verbirgt Schließen, und das letzte Fenster beendet die App nicht (ADR 0025, app-rahmen/79)', async () => {
     const { shell, spy, emit } = fakeShell()
     const tray = fakeAppTray()
     const composed = compose({ ...parts('win32'), appTray: tray.port }, shell)
+    expect(host.windowParts.at(-1)?.hidesOnClose()).toBe(false)
     await settle()
+    expect(host.windowParts.at(-1)?.hidesOnClose()).toBe(true)
     emit('window-all-closed')
-    await vi.waitFor(() => expect(spy.quit).toHaveBeenCalledOnce())
+    await settle()
+    expect(spy.quit).not.toHaveBeenCalled()
     // Der Tray der App steht (app-rahmen/78), aber ohne Einträge der Inbox.
     expect(tray.created).toBe(1)
     expect(tray.states.some((state) => state.inbox)).toBe(false)
+    composed.dispose()
+  })
+
+  it('ohne Tray schließt Schließen wie bisher, und das letzte Fenster beendet die App (Ticket 81)', async () => {
+    const { shell, spy, emit } = fakeShell()
+    const tray = fakeAppTray({ available: false })
+    const composed = compose({ ...parts('linux'), appTray: tray.port }, shell)
+    await settle()
+    expect(tray.created).toBe(1)
+    expect(host.windowParts.at(-1)?.hidesOnClose()).toBe(false)
+    emit('window-all-closed')
+    await vi.waitFor(() => expect(spy.quit).toHaveBeenCalledOnce())
+    composed.dispose()
+  })
+
+  it('merkt den Hinweis beim ersten Verbergen in den Einstellungen (app-rahmen/79)', async () => {
+    const { shell } = fakeShell()
+    const composed = compose(parts('win32'), shell)
+    await settle()
+    const { closeHint } = host.windowParts.at(-1)!
+    expect(closeHint.shown()).toBe(false)
+    closeHint.remember()
+    expect(closeHint.shown()).toBe(true)
     composed.dispose()
   })
 

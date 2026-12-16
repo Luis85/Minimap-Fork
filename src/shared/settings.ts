@@ -173,7 +173,9 @@ export const SETTINGS = {
   /** Ordner, denen der Dialog „Projekt einrichten“ schon von selbst angeboten wurde. */
   setupOffered: v.optional(listOf(v.string()), (): string[] => []),
   /** `false`: Der Dialog geht nie von selbst auf (etwa in den Testprofilen der E2E-Tests). Kein Menü. */
-  setupAutoOffer: v.optional(v.boolean(), true)
+  setupAutoOffer: v.optional(v.boolean(), true),
+  /** Der Hinweis beim ersten Verbergen eines Fensters kam schon (ADR 0025, app-rahmen/79). Kein Menü. */
+  closeHintShown: v.optional(v.boolean(), false)
 }
 
 export type SettingKey = keyof typeof SETTINGS

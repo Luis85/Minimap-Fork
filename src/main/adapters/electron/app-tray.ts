@@ -56,13 +56,17 @@ function inboxItems({ inbox }: AppTrayState, actions: AppTrayActions): MenuItemC
   ]
 }
 
-/** Das Menü nach ADR 0025: je offenem Ordner „Zeigen“, der Autopilot als Wort, die Inbox, „Beenden“. */
+/**
+ * Das Menü nach ADR 0025: je offenem Ordner „Zeigen“, der Autopilot als Wort, die Inbox, „Beenden“.
+ * Ohne Ordner „Minimap öffnen“ (zeigt das zuletzt benutzte Fenster): Unter Linux kommt der
+ * Linksklick nicht überall an, ein verborgenes Fenster bliebe sonst unerreichbar (app-rahmen/79).
+ */
 function items(state: AppTrayState, actions: AppTrayActions): MenuItemConstructorOptions[] {
   const t = messages().menu.tray
   const folders = state.folders.map(({ page, name }) => ({ label: t.show(name), click: () => actions.show(page) }))
   return [
-    ...folders,
-    ...(folders.length ? [{ type: 'separator' as const }] : []),
+    ...(folders.length ? folders : [{ label: t.open, click: actions.showLast }]),
+    { type: 'separator' },
     { label: t.autopilot(messages().autopilot[state.autopilot]), enabled: false },
     { type: 'separator' },
     ...inboxItems(state, actions),

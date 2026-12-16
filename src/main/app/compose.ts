@@ -45,7 +45,7 @@ import { broadcaster } from '../page/publish'
 import { ownTerminalDrain, quitWaitMs, terminalDrain } from './quit-drain'
 import { quitFlow, quitTimeouts } from './quit-flow'
 import { createLifecycle } from './lifecycle'
-import { quitsWhenAllClosed, showsStartOnActivate } from './window-lifecycle'
+import { closeBehavior, quitsWhenAllClosed, showOnActivate } from './window-lifecycle'
 import { folderLog, logUncaught, createStartReport, processStartClock } from '../diagnostics'
 import { failStart, type StartFailure } from './start-failure'
 import { createRouter } from '../ipc/router'
@@ -201,7 +201,9 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     log,
     workAreas: () => shell.workAreas(),
     // Erst beim Schließen eines Fensters gefragt; der Ablauf steht weiter unten.
-    quitting: () => quitting.isQuitting()
+    quitting: () => quitting.isQuitting(),
+    // Mit Tray verbirgt Schließen das Fenster (ADR 0025, app-rahmen/79), ohne schließt es (Ticket 81).
+    ...closeBehavior(tray, settings)
   })
   const registry = windows.registry
   const images = createImageResources({ files, registry, scopeOf, rootsOf: (path) => worktrees.rootsOf(path) })
@@ -470,16 +472,18 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       startReport.window(registry.startPage()?.id)
       // Nach dem ersten Fenster: Es lädt seine Projekte, während die Anbieter antworten.
       startupStatus.start()
-      // Erst nach „bereit“: Wer die App ohne Fenster aktiviert (macOS), bekommt die Startseite.
+      // Erst nach „bereit“: Wer die App über das Dock aktiviert (macOS), bekommt die Startseite
+      // oder, sind alle Fenster verborgen, das zuletzt benutzte (app-rahmen/79).
       on('activate', () => {
-        if (!quitting.isQuitting() && showsStartOnActivate(registry.pages().length)) windows.showStartWindow()
+        if (!quitting.isQuitting()) showOnActivate(windows, registry.pages().length)
       })
     })
     .catch((error: unknown) => failStart(error, failure, shell))
 
   // Mit bestätigter Hintergrundzustellung bleibt die App im Statusbereich, auf macOS sonst im Dock.
+  // Verbirgt Schließen, hält der Tray die App: Alle Fenster zu ist dann nur nach einem Absturz.
   on('window-all-closed', () => {
-    const quitNow = !inboxBackground.active() && quitsWhenAllClosed(platform.id)
+    const quitNow = !inboxBackground.active() && quitsWhenAllClosed(platform.id, windows.hidesOnClose())
     historyGuard.lastWindowClosed(quitNow ? quitting.request : undefined)
   })
   return lifecycle

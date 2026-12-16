@@ -72,11 +72,19 @@ export const log = { error: vi.fn(), info: vi.fn() }
 /** Die Bildschirme, wie `AppShell.workAreas` sie meldet. */
 export const workAreas = [{ x: 0, y: 0, width: 1920, height: 1040 }]
 
+/** Ob der Hinweis beim ersten Verbergen schon kam (Einstellung `closeHintShown`, app-rahmen/79). */
+export const closeHint = {
+  done: false,
+  shown: vi.fn(() => closeHint.done),
+  remember: vi.fn(() => (closeHint.done = true))
+}
+
 /**
  * Lädt die Fenster, wie der Zusammenbau sie anlegt, für das System `host`. `quitting` sagt, ob der
- * Ablauf zum Beenden die Rückfrage hinter sich hat (`app/quit-flow.ts`).
+ * Ablauf zum Beenden die Rückfrage hinter sich hat (`app/quit-flow.ts`); `hides`, ob Schließen das
+ * Fenster verbirgt (ADR 0025, app-rahmen/79), ohne Angabe wie vorher nicht.
  */
-export function loaderFor(electron: ElectronFake, quitting: () => boolean) {
+export function loaderFor(electron: ElectronFake, quitting: () => boolean, hides: () => boolean = () => false) {
   return async function load(
     host: PlatformId = 'win32',
     onEnvironmentOpen = () => ({ dispose() {} })
@@ -102,7 +110,9 @@ export function loaderFor(electron: ElectronFake, quitting: () => boolean) {
         onEnvironmentOpen,
         log,
         workAreas: () => workAreas,
-        quitting
+        quitting,
+        hidesOnClose: hides,
+        closeHint
       })
     }
   }

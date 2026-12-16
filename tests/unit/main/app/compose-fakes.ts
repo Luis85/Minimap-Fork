@@ -33,7 +33,7 @@ import { fakeTextSearch } from '@tests/fakes/text-search'
 import { fakeProcessMetrics } from '@tests/fakes/process-metrics'
 
 /** Was beim Start geschieht, in dieser Reihenfolge: Hülle, Fenster, Menü und die Prüfung von Claude Code. */
-export const started = { order: [] as string[], pages: [] as unknown[] }
+export const started = { order: [] as string[], pages: [] as unknown[], visible: true }
 /** Was die Teile vom Zusammenbau bekommen: den Bereich der Fenster und wie viele Menüs gerade angemeldet sind. */
 export const host = { scopeOf: undefined as ScopeOf | undefined, menus: 0, windowParts: [] as WindowParts[] }
 
@@ -51,6 +51,8 @@ function fakeWindows(windowParts: WindowParts): AppWindows {
     showAppMenu: vi.fn(),
     showStartWindow: step('fenster.start'),
     bringAppToFront: step('fenster.nachVorn'),
+    hasVisibleWindow: () => started.visible,
+    hidesOnClose: () => windowParts.hidesOnClose(),
     showEnvironmentWindow: vi.fn(),
     updateStartWindow: vi.fn(),
     zoomPage: vi.fn(),
@@ -279,6 +281,7 @@ export function useComposeFolder(): void {
     run.folder = mkdtempSync(join(tmpdir(), 'minimap-compose-'))
     started.order.length = 0
     started.pages = []
+    started.visible = true
     host.scopeOf = undefined
     host.menus = 0
     host.windowParts = []
