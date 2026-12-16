@@ -10,8 +10,10 @@ import { useTerminalsStore } from '@src/renderer/src/stores/terminals'
 import EndedList from '@src/renderer/src/components/sessions/EndedList.vue'
 import { sid } from '@tests/fakes/session-id'
 
+/** Ein fester Zeitpunkt: Mit Date.now() je Aufruf lag „b“ manchmal eine Millisekunde später und rückte vor. */
+const NOW = Date.now()
 const ended = (id: string, fields: Parameters<typeof session>[0] = {}) =>
-  session({ id, title: `Session ${id}`, status: 'ended', location: 'nowhere', lastActivity: Date.now(), ...fields })
+  session({ id, title: `Session ${id}`, status: 'ended', location: 'nowhere', lastActivity: NOW, ...fields })
 
 function mountList(sessions?: ReturnType<typeof session>[]) {
   const pinia = createPinia()
