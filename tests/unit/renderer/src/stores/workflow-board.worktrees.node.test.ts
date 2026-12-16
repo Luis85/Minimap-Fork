@@ -153,13 +153,12 @@ describe('Worktree an Ticket und Feature (worktree-management/05)', () => {
     )
   })
 
-  it('läuft im Worktree des Tickets eine Session, fragt nur der Worktree, nicht auch das Ticket', async () => {
+  it('läuft im Worktree des Tickets seine Session, fragt das Ticket, nicht der Ordner (ADR 0024)', async () => {
     useSessionsStore().sessions = [session({ id: 'frei', status: 'free', location: 'app', worktree: own.path })]
     workflow.snapshot = { ...workflow.snapshot!, tickets: [ticket('01', { sessions: sids('frei') })] }
     useWorkflowBoardStore().requestStart(path)
     await flush()
-    expect(useWorkflowBoardStore().startQuestion).toBeUndefined()
-    expect(useWorktreesStore().busyQuestion).toMatchObject({ path: own.path, sessionId: 'frei' })
+    expect(useWorkflowBoardStore().startQuestion).toMatchObject({ path, sessionId: 'frei' })
     expect(started).not.toHaveBeenCalled()
   })
 })

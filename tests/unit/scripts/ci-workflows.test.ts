@@ -125,21 +125,9 @@ describe('macOS und Windows sparsam (technik/232, technik/237)', () => {
     expect(runList(e2e, 'browser')).toEqual(['npm run test:web'])
   })
 
-  it('wählt alle Systeme und Screenshots, wenn pakete.yml den Workflow vor einer Beta aufruft', () => {
-    const on = v.parse(
-      v.object({
-        on: v.object({
-          workflow_call: v.object({
-            inputs: v.object({
-              systeme: v.object({ default: v.string() }),
-              screenshots: v.object({ default: v.boolean() })
-            })
-          })
-        })
-      }),
-      raw('electron-e2e.yml')
-    )
-    expect(on.on.workflow_call.inputs).toMatchObject({ systeme: { default: 'alle' }, screenshots: { default: true } })
+  it('wird nicht aufgerufen: pakete.yml ruft die Stränge je System selbst auf (release-workflow/07)', () => {
+    const on = v.parse(v.object({ on: v.record(v.string(), v.unknown()) }), raw('electron-e2e.yml')).on
+    expect(Object.keys(on)).toEqual(['pull_request', 'schedule', 'workflow_dispatch'])
   })
 
   it('startet von Hand nur Linux, wenn niemand alle Systeme wählt', () => {
@@ -156,10 +144,8 @@ describe('macOS und Windows sparsam (technik/232, technik/237)', () => {
     expect(on.on.workflow_dispatch.inputs.systeme).toMatchObject({ default: 'linux', options: ['linux', 'alle'] })
   })
 
-  it('erzeugt README-Screenshots nur unter macOS, nachts und vor einer Beta (release-workflow/06)', () => {
-    expect(e2e['macos']?.with?.['screenshots']).toBe(
-      "${{ github.event_name == 'schedule' || inputs.screenshots == true }}"
-    )
+  it('erzeugt README-Screenshots nur unter macOS und nur nachts', () => {
+    expect(e2e['macos']?.with?.['screenshots']).toBe("${{ github.event_name == 'schedule' }}")
     for (const system of ['linux', 'windows']) expect(e2e[system]?.with?.['screenshots'], system).toBeUndefined()
   })
 
@@ -188,17 +174,16 @@ describe('macOS und Windows sparsam (technik/232, technik/237)', () => {
   })
 
   it('hat unter macOS und Windows genau einen Job: Addon, Unit ohne Coverage, PTY und Paket, kein test:web', () => {
-    const matrix = v.parse(
-      v.object({ include: v.array(v.object({ platform: v.string(), runner: v.string(), package: v.string() })) }),
-      checks['plattform']?.strategy?.matrix
-    )
-    expect(matrix.include.map(({ platform }) => platform)).toEqual(['macos', 'windows'])
+    const matrix = v.parse(v.object({ platform: v.string() }), checks['plattform']?.strategy?.matrix)
+    // Ohne Teil beide Systeme (siehe „Teile für pakete.yml“).
+    expect(matrix.platform).toContain(`|| '["macos","windows"]') }}`)
+    expect(checks['plattform']?.['runs-on']).toBe("${{ matrix.platform == 'macos' && 'macos-15' || 'windows-2025' }}")
     expect(runList(checks, 'plattform')).toEqual([
       'npm run native:job-object',
       'npx vitest run',
       'npm run test:pty',
-      'npm run build:${{ matrix.package }}',
-      'node scripts/package/smoke-${{ matrix.package }}-package.mjs'
+      'npm run build:${{ env.PACKAGE }}',
+      'node scripts/package/smoke-${{ env.PACKAGE }}-package.mjs'
     ])
     const others = Object.entries(checks).filter(([job]) => job !== 'plattform' && job !== 'schnellpruefung')
     for (const [job, { 'runs-on': runner, uses }] of others) if (!uses) expect(String(runner), job).toMatch(/^ubuntu-/)
@@ -236,13 +221,67 @@ describe('Doku-PRs und das Tor „CI grün“ (technik/237)', () => {
   })
 
   it('fasst die Linux-Jobs zusammen, ohne macOS und Windows, und wird bei failure oder cancelled rot', () => {
-    expect(checks['gruen']?.if).toBe('${{ !cancelled() }}')
+    expect(checks['gruen']?.if).toBe("${{ !cancelled() && inputs.teil != 'windows' && inputs.teil != 'macos' }}")
     expect(needsOf(checks['gruen']?.needs).sort()).toEqual(
       ['e2e', 'eslint', 'node26', 'schnellpruefung', 'umfang', 'unit'].sort()
     )
     const run = runList(checks, 'gruen').join('\n')
     expect(run).toContain('failure')
     expect(run).toContain('cancelled')
+  })
+})
+
+describe('Teile für pakete.yml (release-workflow/07)', () => {
+  const checks = jobsOf('checks.yml')
+  const text = readFileSync(new URL('../../../.github/workflows/checks.yml', import.meta.url), 'utf8')
+
+  it('nimmt beim Aufruf einen Teil, Vorgabe alle', () => {
+    const on = v.parse(
+      v.object({
+        on: v.object({ workflow_call: v.object({ inputs: v.object({ teil: v.object({ default: v.string() }) }) }) })
+      }),
+      raw('checks.yml')
+    )
+    expect(on.on.workflow_call.inputs.teil.default).toBe('alle')
+  })
+
+  // Ohne Aufruf ist `inputs.teil` leer: Jede Stelle muss dann wie ohne Teile wirken. `!=` gegen einen Teil ist dann
+  // wahr, `contains` falsch, `&&` leer.
+  it('läuft ohne Teil (Push, Pull Request, nachts, von Hand) wie bisher: jede Stelle mit dem Teil ist leer-sicher', () => {
+    const code = text
+      .split('\n')
+      .filter((line) => !line.trimStart().startsWith('#'))
+      .join('\n')
+      .replaceAll(/\s+/g, ' ')
+    const safe = [
+      /inputs\.teil != '(linux|windows|macos)'/g,
+      /contains\(fromJSON\('\["macos","windows"\]'\), inputs\.teil\) && format\('\["\{0\}"\]', inputs\.teil\)/g,
+      /inputs\.teil && format\('-\{0\}', inputs\.teil\) \|\| ''/g
+    ]
+    expect(code).toContain('inputs.teil')
+    expect(safe.reduce((rest, pattern) => rest.replaceAll(pattern, ''), code)).not.toContain('inputs.teil')
+  })
+
+  it('überspringt die Schnellprüfung in den Teilen windows und macos; Plattform läuft dann trotzdem', () => {
+    expect(condition(checks, 'schnellpruefung')).toBe("inputs.teil != 'windows' && inputs.teil != 'macos'")
+    const plattform = condition(checks, 'plattform').replaceAll(/\s+/g, ' ')
+    expect(plattform).toMatch(/^!cancelled\(\) && needs\.umfang\.result == 'success' && /)
+    expect(plattform).toContain(
+      "(needs.schnellpruefung.result == 'success' || needs.schnellpruefung.result == 'skipped')"
+    )
+    expect(plattform).toContain("inputs.teil != 'linux'")
+  })
+
+  it('wählt im Teil windows oder macos nur dieses System, sonst beide', () => {
+    const matrix = v.parse(v.object({ platform: v.string() }), checks['plattform']?.strategy?.matrix)
+    expect(matrix.platform.replaceAll(/\s+/g, ' ')).toBe(
+      `\${{ fromJSON(contains(fromJSON('["macos","windows"]'), inputs.teil) && format('["{0}"]', inputs.teil) || '["macos","windows"]') }}`
+    )
+  })
+
+  it('gibt jedem Teil eine eigene Gruppe, ohne Teil bleibt der Name wie bisher', () => {
+    const top = v.parse(v.object({ concurrency: v.object({ group: v.string() }) }), raw('checks.yml'))
+    expect(top.concurrency.group.endsWith("${{ inputs.teil && format('-{0}', inputs.teil) || '' }}")).toBe(true)
   })
 })
 

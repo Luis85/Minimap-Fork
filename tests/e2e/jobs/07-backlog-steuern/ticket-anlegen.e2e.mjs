@@ -1,7 +1,7 @@
 // Job 07 „Backlog steuern“, Use Case 3 (job.md).
 import { byRole, expect, find, test } from '../../support/harness.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
-import { backToGrid, confirmParallel, lockTicket, writerQuestion } from '../../support/shared.mjs'
+import { backToGrid, lockTicket } from '../../support/shared.mjs'
 import {
   answerTrust,
   useStartState,
@@ -50,12 +50,7 @@ nordlicht(({ openProject }) => {
       await test.step('Titel „Direkt“, „Anlegen + Ticket bearbeiten“', async () => {
         await byRole('textbox', 'Titel', dialog()).fill('Direkt')
         await find('button*=Anlegen + Ticket bearbeiten', dialog()).click()
-        // Im Ordner läuft schon die Terminal-Session aus Nordlicht; der Hauptprozess fragt vor dem Start.
-        await expect(writerQuestion()).toBeVisible()
-      })
-
-      await test.step('„Einmal parallel starten“', async () => {
-        await confirmParallel()
+        // Im Ordner läuft schon die Terminal-Session aus Nordlicht; der Start fragt trotzdem nicht nach (ADR 0024).
         await expect(ticketChip('04')).toBeVisible()
       })
 
@@ -90,13 +85,9 @@ nordlicht(({ openProject }) => {
           await expect(column('Eingang')).toBeVisible()
         })
 
-        await test.step('Ticket „Vier“ mit Session anlegen, einmal parallel starten', async () => {
+        await test.step('Ticket „Vier“ mit Session anlegen', async () => {
           await newTicketWithSession('Vier')
           await expect(dialog()).not.toBeAttached()
-          await confirmParallel()
-          // Die nachgebaute CLI verlangt nach dem ersten Versuch einen Start im Terminal, der wieder fragt.
-          await confirmParallel()
-          await expect(writerQuestion()).not.toBeAttached()
         })
 
         await test.step('Ticket schreibschützen, dem Ordner vertrauen', async () => {

@@ -18,8 +18,6 @@ import type { AppRouter } from '../sender'
 import type { ChatPreview } from '../../browser'
 import type { NativeExtensions } from '../../ports/native-extensions'
 import { routeExtensions } from './extensions'
-import { confirmWriter } from './confirm-writer'
-import type { DialogHost } from '../../ports/host-dialog'
 
 type Item = Extract<ReturnType<NativeSessions['find']>, { value: unknown }>['value']
 type ProviderId = NativeSnapshot['providerId']
@@ -48,8 +46,7 @@ export function routeNative(
   launchTransfer?: LaunchTransfer,
   jobs?: NativeAutomations,
   preview?: ChatPreview,
-  extensions?: NativeExtensions,
-  dialog?: Pick<DialogHost, 'message'>
+  extensions?: NativeExtensions
 ) {
   const transfers = createHandoffs(sessions)
   const overviews = new WindowPart<Disposable>()
@@ -246,7 +243,7 @@ export function routeNative(
         const scope = scopeOf(page)
         const alive = async () =>
           scope.alive && rootOf(page) === item.entry.environment && !observing(page, draft.sessionId)
-        return item.start(draft, alive, dialog && !draft.after ? confirmWriter(dialog, page) : undefined)
+        return item.start(draft, alive, !draft.after)
       }),
     interrupt: (input, page) => write(page, input.sessionId, (item) => item.interrupt(input)),
     answer: (input, page) => write(page, input.sessionId, (item) => item.answer(input)),

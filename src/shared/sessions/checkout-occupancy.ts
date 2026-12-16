@@ -1,9 +1,10 @@
 import type { Session } from '../session'
 import { containsPath, sameFolder, type PathPlatform } from '../path-containment'
 
-export type Occupancy = false | 'blocked' | { ids: string[]; labels: string[] }
+/** Frei, unklar (nicht teilbar) oder von Sessions belegt, die ein manueller Start teilen darf (ADR 0024). */
+export type Occupancy = false | 'blocked' | 'shared'
 
-type Activity = Pick<Session, 'id' | 'cwd' | 'worktree' | 'location' | 'title'> & {
+type Activity = Pick<Session, 'id' | 'cwd' | 'worktree' | 'location'> & {
   resuming: boolean
   stopping: boolean
 }
@@ -24,16 +25,5 @@ export function terminalOccupancy(
       (item.location !== 'nowhere' || item.resuming)
   )
   if (present.some((item) => !item.location || item.stopping || item.resuming)) return 'blocked'
-  if (!present.length) return false
-  return {
-    ids: present.map((item) => item.id),
-    labels: present.map(({ id, title }) => (title ? `${title} (${id})` : id))
-  }
-}
-
-/** Die Zustimmung umfasst nur die tatsächlich angezeigten Schreiber. */
-export function coveredByConsent(previous: Occupancy, current: Occupancy) {
-  if (!current) return true
-  if (!previous || previous === 'blocked' || current === 'blocked') return false
-  return current.ids.every((id) => previous.ids.includes(id))
+  return present.length ? 'shared' : false
 }

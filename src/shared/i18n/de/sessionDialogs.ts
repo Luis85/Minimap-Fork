@@ -105,14 +105,8 @@ export const sessionDialogs = {
       newFailed: (reason: string) => `Kein neuer Worktree: ${reason}`,
       /** Kein freier Name oder kein nutzbarer Ort für einen neuen Worktree. */
       noName: 'kein freier Name oder Ort',
-      /** Rückfrage, wenn im gewählten Worktree schon eine Session läuft (Q12). */
-      busy: {
-        title: (name: string) => `In ${name} läuft schon eine Session`,
-        session: 'Session',
-        open: 'Zur Session wechseln',
-        here: 'Trotzdem hier starten',
-        newWorktree: 'Neuen Worktree'
-      }
+      /** Laufende Sessions im Ordner, neben seinem Namen in der Wahl (ADR 0024). */
+      active: (count: number) => `${count} aktiv`
     },
     provider: 'Anbieter',
     model: 'Modell',

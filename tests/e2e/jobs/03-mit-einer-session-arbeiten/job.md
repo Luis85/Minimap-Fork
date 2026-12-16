@@ -20,31 +20,29 @@ Datei: `neue-session-starten.e2e.mjs`
 
 - **Auslöser:** „Neue Session“ oder „Mit Optionen“ im Raster.
 - **Ergebnis:** Im selben Rahmen steht das Terminal der neuen Session; was vorher getippt wurde, kommt als Eingefügtes an.
-- **Grenzen:** Hauptprozess (`claude --bg`, nachgebaut; Rückfrage vor einem zweiten Schreiber), PTY, Fokus, Live-Bereich; im Abzweig das Terminal von `claude --bg` und `agents.json`.
+- **Grenzen:** Hauptprozess (`claude --bg`, nachgebaut), PTY, Fokus, Live-Bereich; im Abzweig das Terminal von `claude --bg` und `agents.json`.
 
 ### Journey: Vor dem ersten Bild Getipptes kommt als Eingefügtes in der neuen Session an
 
 1. Umgebung Nordlicht öffnen → „Neue Session“ bedienbar.
-2. „Mit Optionen“ → Feld „Erste Nachricht“ (README-Bild `neue-session`).
-3. „langsamer Start“, „Starten“ → Rückfrage „Ein anderer Auftrag kann diese Dateien ändern“ (die Vorlage hat laufende Sessions im Ordner).
-4. „Einmal parallel starten“ → Schritte „Aufbau der Session“.
-5. „frueh“ tippen → „Schon getippt: frueh“ (ohne Umlaut: unter Linux schickt die Tastatur „ü“ je nach Belegung als „[“).
-6. Auf die Schritte klicken, „ klick“ tippen → „Schon getippt: frueh klick“ (README-Bild `start-erstes-bild`).
-7. Das erste Bild steht → Schritte weg, die Tastatur im Terminal.
-8. Mitschrift `eingabe-langsam` → `frueh klick` als Eingefügtes.
+2. „Mit Optionen“ → Feld „Erste Nachricht“; die Wahl „Worktree“ nennt die laufenden Sessions im Ordner („Kein Git · 2 aktiv“, ADR 0024) (README-Bild `neue-session`).
+3. „langsamer Start“, „Starten“ → ohne Rückfrage, obwohl die Vorlage laufende Sessions im Ordner hat: Schritte „Aufbau der Session“.
+4. „frueh“ tippen → „Schon getippt: frueh“ (ohne Umlaut: unter Linux schickt die Tastatur „ü“ je nach Belegung als „[“).
+5. Auf die Schritte klicken, „ klick“ tippen → „Schon getippt: frueh klick“ (README-Bild `start-erstes-bild`).
+6. Das erste Bild steht → Schritte weg, die Tastatur im Terminal.
+7. Mitschrift `eingabe-langsam` → `frueh klick` als Eingefügtes.
 
 ### Journey (Abzweig): Claude Code fragt im Rahmen nach dem Vertrauen; nach „j“ läuft die Session
 
 1. Umgebung Nordlicht öffnen → „Neue Session“ bedienbar.
-2. „Neue Session“ → Rückfrage zum zweiten Schreiber.
-3. „Einmal parallel starten“ → „Startordner geprüft“ (README-Bild `start-schritte`).
-4. Zurück ins Raster → Kachel „Session wird gestartet …“.
-5. Claude Code soll im Rahmen starten → wieder die Rückfrage; „Einmal parallel starten“ → „Vertraust du diesem Ordner?“.
-6. „n“ → Meldung „… ohne neue Session aufgehört“ am Schritt.
-7. Live-Bereich → die Meldung genau einmal (README-Bild `start-gescheitert`).
-8. „In Minimap bestätigen“, nach der Rückfrage „Einmal parallel starten“ → die Frage wieder.
-9. „j“ → das Terminal der Session im selben Rahmen.
-10. `agents.json` → die neue Session `vertraut1`.
+2. „Neue Session“ → „Startordner geprüft“ (README-Bild `start-schritte`).
+3. Zurück ins Raster → Kachel „Session wird gestartet …“.
+4. Claude Code soll im Rahmen starten → „Vertraust du diesem Ordner?“.
+5. „n“ → Meldung „… ohne neue Session aufgehört“ am Schritt.
+6. Live-Bereich → die Meldung genau einmal (README-Bild `start-gescheitert`).
+7. „In Minimap bestätigen“ → die Frage wieder.
+8. „j“ → das Terminal der Session im selben Rahmen.
+9. `agents.json` → die neue Session `vertraut1`.
 
 ## 2. Session öffnen und tippen
 
@@ -205,14 +203,14 @@ Datei: `codex-im-terminal.e2e.mjs` (übernommen von technik/222, Fall `70-codex-
 
 - **Auslöser:** „Mit Optionen“, Anbieter „Codex“, Session-Art Terminal, „Starten“ (nach der Freigabe „Codex im Terminal · Experimentell“ in den Einstellungen).
 - **Ergebnis:** Codex läuft in einem Terminal der App und bekommt den Auftrag unverändert als ein Argument; das Terminal übersteht das Neuladen der Seite mit demselben Prozess.
-- **Grenzen:** Einstellungen im Hauptprozess, Rückfrage vor einem zweiten Schreiber, PTY (Argumente und Tasten des Prozesses, nachgebaut mit `tests/e2e/fixtures/direct-agent.cjs`), Neuladen der Seite.
+- **Grenzen:** Einstellungen im Hauptprozess, PTY (Argumente und Tasten des Prozesses, nachgebaut mit `tests/e2e/fixtures/direct-agent.cjs`), Neuladen der Seite.
 
 ### Journey: Codex bekommt den Auftrag als ein Argument, und sein Terminal übersteht das Neuladen
 
 1. Umgebung Nordlicht öffnen, „Codex im Terminal“ freigeben → kein Terminal.
 2. „Mit Optionen“ → Anbieter „Claude Code“.
 3. Anbieter „Codex“ → Session-Art Terminal.
-4. Auftrag `--model "A B" & %PATH%`, „Starten“, „Einmal parallel starten“ → das Terminal im Feld.
+4. Auftrag `--model "A B" & %PATH%`, „Starten“ → ohne Rückfrage das Terminal im Feld.
 5. → die Argumente des Prozesses: `--` und der Auftrag als eines.
 6. Hauptprozess → ein laufendes Terminal von Codex.
 7. Enter → der Prozess zählt `PTY-<pid>-1`.

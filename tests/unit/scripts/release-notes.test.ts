@@ -3,10 +3,10 @@ import { describe, expect, it } from 'vitest'
 import { releaseNotes } from '../../../scripts/lib/release-notes.mjs'
 
 const commit = '9da0949f00ba4c0ffee1234567890abcdef01234'
-const input = { version: '0.1.0-beta.7', commit, repo: 'MichaelKayos/Minimap' }
+const input = { version: '0.1.0-beta.7', commit, repo: 'MichaelKayos/Minimap', runId: '49782938888' }
 
-function text() {
-  const notes = releaseNotes(input)
+function text(missing: string[] = []) {
+  const notes = releaseNotes({ ...input, missing })
   if ('problem' in notes) throw new Error(notes.problem)
   return notes.text
 }
@@ -46,8 +46,37 @@ describe('releaseNotes', () => {
     expect(releaseNotes({ ...input, version: '0.1.0' })).toEqual({ problem: expect.stringContaining('Version') })
     expect(releaseNotes({ ...input, commit: '9da0949' })).toEqual({ problem: expect.stringContaining('Commit') })
     expect(releaseNotes({ ...input, repo: 'Minimap' })).toEqual({ problem: expect.stringContaining('Repository') })
-    expect(releaseNotes({ version: undefined, commit: undefined, repo: undefined })).toEqual({
+    expect(releaseNotes({ version: undefined, commit: undefined, repo: undefined, runId: undefined })).toEqual({
       problem: expect.stringContaining('Version')
     })
+  })
+})
+
+describe('releaseNotes mit fehlenden Systemen (release-workflow/07)', () => {
+  it('nennt mit allen drei Paketen kein fehlendes System und zeigt alle Downloads', () => {
+    expect(text()).not.toContain('Not included')
+    for (const name of ['**Windows x64:**', '**macOS (Apple silicon):**', '**Linux x64:**'])
+      expect(text(), name).toContain(name)
+  })
+
+  it('nennt ein fehlendes System und lässt seine Zeile unter Downloads weg', () => {
+    const notes = text(['macos'])
+    expect(notes).toContain('Not included in this build: macOS (Apple silicon). It may be added to this release later.')
+    expect(notes).not.toContain('**macOS (Apple silicon):**')
+    expect(notes).toContain('**Windows x64:**')
+    expect(notes).toContain('**Linux x64:**')
+  })
+
+  it('nennt mehrere fehlende Systeme in fester Reihenfolge', () => {
+    expect(text(['macos', 'windows'])).toContain('Not included in this build: Windows x64, macOS (Apple silicon).')
+  })
+
+  it('weist ein unbekanntes System und eine Lauf-ID ohne Zahl zurück', () => {
+    expect(releaseNotes({ ...input, missing: ['amiga'] })).toEqual({ problem: expect.stringContaining('System') })
+    expect(releaseNotes({ ...input, runId: 'abc' })).toEqual({ problem: expect.stringContaining('Lauf-ID') })
+  })
+
+  it('endet mit der Lauf-ID, an der ein erneuter Lauf seinen Entwurf erkennt', () => {
+    expect(text().trimEnd().endsWith('<!-- pakete-run: 49782938888 -->')).toBe(true)
   })
 })

@@ -6,7 +6,6 @@ import { createWindowScopes } from '@src/main/page/window-scope'
 import { checkedAttachId } from '@src/main/adapters/claude-cli'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import { sessions } from '@src/shared/contract/sessions'
-import { absolutePath } from '@src/shared/brands'
 import { fakePage } from '@tests/fakes/page'
 import { fakeClaudeData } from '@tests/fakes/claude-data'
 import { claudeProvider } from '@src/main/adapters/claude-provider'
@@ -48,7 +47,6 @@ function setup() {
   const scopes = createWindowScopes(vi.fn())
   const environment = { path: folder }
   const id = sid('auftrag')
-  const message = vi.fn(async () => 0)
   const attachId = checkedAttachId('kurz')
   const wake = vi.fn()
   const resumeInBackground = vi.fn(async () => ({ ok: true as const, value: { attachId, copy: false, output: '' } }))
@@ -60,7 +58,7 @@ function setup() {
   const remove = vi.fn(async () => ({ exitCode: 0 }))
   const dependencies = {
     registry: { environmentOf: () => environment },
-    checkout: { nativeSessions, system: { dialog: { message } } },
+    checkout: { nativeSessions },
     scopes,
     terminals,
     list: { schedulePush: vi.fn() },
@@ -83,13 +81,14 @@ function setup() {
   const router = routeHarness<typeof page>((routes) => routeSessions(routes, dependencies))
   const resume = () => router.call(sessions.resume, id, page)
   const direct = () =>
-    nativeSessions.claimWriter(folder, folder, { kind: 'direct', label: 'PTY-1', canShare: () => true })
+    nativeSessions.claimWriter(folder, folder, { kind: 'direct', label: 'PTY-1', attended: true, canShare: () => true })
+  const workflow = () => nativeSessions.claimWriter(folder, folder, { kind: 'workflow', canShare: () => true })
   return {
     resume,
     released,
     sessionIdOf,
     direct,
-    message,
+    workflow,
     attachId,
     environment,
     wake,
@@ -106,34 +105,28 @@ function setup() {
 }
 
 it.each([
-  { scenario: 'abgelehnt', outcome: 'failed', questions: 1, wakes: 0, launches: 0 },
-  { scenario: 'bestätigt', outcome: 'resumed', questions: 1, wakes: 1, launches: 1 },
-  { scenario: 'Umgebung gewechselt', outcome: 'failed', questions: 1, wakes: 0, launches: 0 },
-  { scenario: 'gestoppt', outcome: 'resumed', questions: 1, wakes: 1, launches: 0 },
-  { scenario: 'läuft bereits', outcome: 'resumed', questions: 0, wakes: 0, launches: 0 }
+  { scenario: 'neben direkter PTY', outcome: 'resumed', wakes: 1, launches: 1 },
+  { scenario: 'gestoppt', outcome: 'resumed', wakes: 1, launches: 0 },
+  { scenario: 'läuft bereits', outcome: 'resumed', wakes: 0, launches: 0 },
+  { scenario: 'neben Workflow', outcome: 'failed', wakes: 0, launches: 0 }
 ])(
-  'fragt vor dem Wecken im Ordner der direkten PTY, nicht vor dem Anhängen ($scenario)',
-  async ({ scenario, outcome, questions, wakes, launches }) => {
+  'weckt im Ordner einer direkten PTY ohne Rückfrage, neben einem Workflow nicht ($scenario)',
+  async ({ scenario, outcome, wakes, launches }) => {
     const world = setup()
-    const first = await world.direct()
+    const first = scenario === 'neben Workflow' ? await world.workflow() : await world.direct()
     if ('reason' in first) throw Error(first.reason)
     try {
       if (scenario === 'läuft bereits') world.whereabouts.mockResolvedValue({ running: true, location: 'background' })
       if (scenario === 'gestoppt')
         world.whereabouts.mockResolvedValue({ running: false, stoppedAttachId: world.attachId })
-      world.message.mockImplementationOnce(async () => {
-        if (scenario === 'Umgebung gewechselt') world.environment.path = absolutePath('/andere')
-        return scenario === 'abgelehnt' ? 0 : 1
-      })
       expect(await world.resume()).toMatchObject({ outcome })
-      expect(world.message).toHaveBeenCalledTimes(questions)
       expect(world.wake).toHaveBeenCalledTimes(wakes)
       expect(world.resumeInBackground).toHaveBeenCalledTimes(launches)
       first.value.dispose()
-      if (scenario === 'bestätigt') {
+      if (launches) {
         expect(world.holdBackground).toHaveBeenCalledOnce()
         expect(await world.direct()).toEqual({ reason: 'busy' })
-      } else expect(await world.direct()).toHaveProperty('value')
+      } else expect(await world.workflow()).toHaveProperty('value')
     } finally {
       world.close()
     }
@@ -149,7 +142,6 @@ it('wehrt während des Fortsetzens auch einen nachfolgenden direkten Schreiber a
     })
     expect(await world.resume()).toMatchObject({ outcome: 'resumed' })
     expect(world.holdBackground).toHaveBeenCalledBefore(world.sessionIdOf)
-    expect(world.message).not.toHaveBeenCalled()
   } finally {
     world.close()
   }
