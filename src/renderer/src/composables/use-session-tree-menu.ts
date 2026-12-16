@@ -34,7 +34,8 @@ interface TreeMenuDeps {
 
 interface TreeMenuEmit {
   (event: 'open-beside', session: Session): void
-  (event: 'open-ticket' | 'new-ticket-session', path: string): void
+  (event: 'open-ticket', path: string): void
+  (event: 'new-ticket-session', path: string): void
   (event: 'new-feature-session', id: string): void
   (event: 'new-session'): void
 }

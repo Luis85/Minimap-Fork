@@ -134,6 +134,16 @@ describe('Listen, Karten und Seiten im Popup (technik/248)', () => {
       })
     expect(empty([])).toMatchObject({ noItems: true, nothingToChoose: true, hasGrid: true })
     expect(empty([busy])).toMatchObject({ noItems: false, nothingToChoose: true, hasGrid: true })
+    const onlyShells = pickerSessions({
+      sessions: [],
+      shells: [{ shell: { id: 't1' }, blocked: true }],
+      openHere: new Set<string>(),
+      unavailable: () => true,
+      titleOf: () => '',
+      words: words.environment.picker,
+      into: true
+    })
+    expect(onlyShells).toMatchObject({ noItems: false, nothingToChoose: true, hasGrid: true })
     expect(lists(false)).toMatchObject({ noItems: false, nothingToChoose: false })
   })
 
