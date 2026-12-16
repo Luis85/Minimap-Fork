@@ -51,7 +51,6 @@ import {
   shellAck,
   shellClose,
   shellExit,
-  shellForget,
   shellOutput,
   shellResize,
   shellUnclaimed,
@@ -452,7 +451,6 @@ const handlers: Handlers = {
   'shell-write': shellWrite,
   'shell-resize': shellResize,
   'shell-ack': shellAck,
-  'shell-forget': shellForget,
   'shell-close': shellClose
 }
 

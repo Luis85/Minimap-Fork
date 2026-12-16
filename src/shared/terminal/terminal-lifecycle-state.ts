@@ -84,7 +84,7 @@ export interface Shell extends Owned {
   readonly away?: true
   /**
    * Sie endete von selbst, nicht mit Code 0: Sie bleibt mit Puffer und Ende
-   * stehen, auch über ein Neuladen, bis ihr Fenster sie vergisst oder schließt (Entscheidung 10).
+   * stehen, auch über ein Neuladen, bis ihr Fenster sie schließt (Entscheidung 10).
    */
   readonly exited?: PtyExit
 }
@@ -199,8 +199,6 @@ export type LifecycleEvent =
       readonly chars: number
       readonly connection?: string
     }
-  /** Das Fenster braucht die beendete Shell nicht mehr, etwa weil ihre Kachel schloss. */
-  | { readonly type: 'shell-forget'; readonly owner: number; readonly shellId: string }
   /** Das Fenster schließt die Shell (terminal/43): Eine offene endet wie beim Schließen des Fensters, eine beendete fällt heraus. */
   | { readonly type: 'shell-close'; readonly owner: number; readonly shellId: string }
 

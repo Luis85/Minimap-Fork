@@ -4197,7 +4197,7 @@
       ]
     },
     {
-      "note": "Shell endet ohne Fenster von selbst mit Code ungleich 0: Das neue Fenster bekommt erst den Puffer, dann das Ende; sie bleibt stehen, bis das Fenster sie vergisst",
+      "note": "Shell endet ohne Fenster von selbst mit Code ungleich 0: Das neue Fenster bekommt erst den Puffer, dann das Ende; sie bleibt stehen, bis das Fenster sie schließt",
       "steps": [
         {
           "event": {
@@ -4308,7 +4308,7 @@
         },
         {
           "event": {
-            "type": "shell-forget",
+            "type": "shell-close",
             "owner": 2,
             "shellId": "a"
           },
@@ -4316,7 +4316,7 @@
         },
         {
           "event": {
-            "type": "shell-forget",
+            "type": "shell-close",
             "owner": 1,
             "shellId": "a"
           },
@@ -4883,7 +4883,7 @@
       }
     },
     {
-      "note": "Shell schließen, die schon mit Code ungleich 0 endete: Sie fällt heraus wie mit shell-forget, ohne Kill; dieselbe Nummer öffnet danach eine neue",
+      "note": "Shell schließen, die schon mit Code ungleich 0 endete: Sie fällt heraus, ohne Kill; dieselbe Nummer öffnet danach eine neue",
       "steps": [
         {
           "event": {

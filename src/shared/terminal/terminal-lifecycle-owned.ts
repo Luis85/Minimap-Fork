@@ -301,13 +301,6 @@ export function shellUnclaimed(state: Lifecycle, pty: number): LifecycleStep {
   return shell.away ? endOwned(withOwned(state, 'shells', pty, back(shell)), 'shells', pty) : same(state)
 }
 
-/** Das Fenster vergisst eine beendete Shell; eine offene beendet es so nicht. */
-export function shellForget(state: Lifecycle, { owner, shellId }: { owner: number; shellId: string }): LifecycleStep {
-  const pty = liveShell(state, owner, shellId)
-  if (pty === undefined || !state.shells[pty]!.exited) return same(state)
-  return { state: { ...state, shells: without(state.shells, pty) }, effects: [] }
-}
-
 /**
  * Das Fenster schließt seine Shell (terminal/43), wie beim Schließen des
  * Fensters (`endShells`): Eine offene endet (`hangup`, nach 3 s `force`), ohne
