@@ -2685,23 +2685,46 @@ body{height:100dvh;overflow:hidden;font-size:var(--text-base);display:flex;flex-
 #work .intro{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 16px;border-bottom:1px solid var(--line);background:var(--sidebar)}
 #work .briefing{font-size:var(--text-m);padding:12px;border:1px solid var(--line-strong);border-radius:var(--radius-m);overflow-wrap:anywhere}
 #work .stage .box{overflow-wrap:anywhere}
+#work .versionRecap{border-bottom:1px solid var(--line);padding-bottom:10px}
+#work .versionRecap h2{margin:0 0 12px;font-size:var(--text-l);font-weight:600}
+#work .versionRecap p{margin:10px 0;line-height:1.45;font-size:var(--text-m)}
+#work .versionRecap b{font-weight:550}
+#work .versionRecap small{display:block;color:var(--muted);margin-top:3px}
+#work .versionRecap .button{color:var(--accent);padding-inline:0}
+#work .approvalLog{max-height:58vh;overflow:auto;line-height:1.55;overflow-wrap:anywhere;white-space:pre-wrap}
+#work .approvalLog li{margin-block:8px}
+#work .patchFooter{display:grid;position:sticky;bottom:0;gap:6px;z-index:2;background:var(--base,var(--inset));padding-block:10px;border-top:1px solid var(--line)}
+#work .patchFooter>.row{justify-content:space-between}
+#work .patchFooter>.row .button{font-size:var(--text-m)}
+#work .iteration:has(.patchFooter){padding-bottom:0}
+#work .patchPlan{scroll-margin-block:16px 140px}
+#work .iteration #discussVersion{scroll-margin-bottom:148px}
+#work .iteration .patchDetails input,#work .iteration .patchDetails select{scroll-margin-bottom:160px}
+#work .patchFooter small{line-height:1.4}
 #work .changeSummary ul{padding-left:17px;margin:6px 0}
 #work .changeSummary li{margin:5px 0;line-height:1.45}
 #work .patchDetails summary{cursor:pointer;font-size:var(--text-m);color:var(--accent)}
 #work .patchDetails>.stack{margin-top:10px}
-#work .prototypeTools{gap:6px}
+#work .prototypeTools{gap:6px;position:relative}
+#work .jumpPatch:not(:focus){position:absolute;clip-path:inset(50%);width:1px;height:1px;min-height:0;overflow:hidden;padding:0}
+#work .jumpPatch:focus{position:absolute;top:100%;right:0;background:var(--surface);z-index:3}
 #work .iteration .patchPlan{gap:12px;padding:12px 0;border-top:1px solid var(--line);font-size:var(--text-m)}
 #work .marking :is(input,textarea){caret-color:transparent;user-select:none}
-#work .lab.iterating>.prototypePane{align-items:stretch}
+#work .lab.iterating>.prototypePane{align-items:stretch;grid-template-columns:minmax(0,1fr)}
+#work .lab.iterating #roundPicker{min-width:0;max-width:100%;text-overflow:ellipsis}
+#work .lab.iterating #roundPicker:focus-visible{outline-offset:-3px}
+#work .lab.iterating aside{grid-template-columns:minmax(0,1fr)}
+#work .lab.iterating .iteration,#work .lab.iterating .patchPlan{grid-template-columns:minmax(0,1fr)}
 #work .lab.iterating .stage{grid-template-columns:minmax(0,1fr)}
 #work .lab.iterating .stage input{min-width:0}
 #work .prototypeTools .button{min-height:30px}
 #work .snapshotInfo{padding:5px 10px;background:var(--selected);border-radius:var(--radius-m)}
-#work .stage.marking{position:relative;border-color:var(--accent)}
+#work .lab .stage{position:relative}
+#work .stage.marking{border-color:var(--accent)}
 #work .marking [data-part]{cursor:crosshair;outline:1px dashed var(--line-strong);outline-offset:3px}
-#work .marking [data-part]:is(:focus-visible,:hover),#work .stage .inspectedPart{outline:2px solid var(--accent);outline-offset:3px}
-#work .commentPin{position:absolute;pointer-events:none;min-width:19px;padding:2px 4px;line-height:15px;text-align:center;border-radius:12px;background:var(--accent);color:var(--inset);font-weight:650;font-size:var(--text-s)}
-#work .stage .sampleEmphasis{font-weight:700;color:var(--accent);border-radius:var(--radius-s);box-shadow:0 0 0 2px var(--accent);padding:8px 10px}
+#work .marking [data-part]:is(:focus-visible,:hover){outline:2px solid var(--accent);outline-offset:3px}
+#work .commentPin{position:absolute;pointer-events:none;min-width:22px;padding:2px 5px;line-height:18px;text-align:center;border-radius:12px;background:var(--text);color:var(--inset);font-weight:700;font-size:13px}
+#work .stage .sampleEmphasis{font-weight:700;color:var(--text);background:var(--selected);border-radius:var(--radius-s);box-shadow:inset 4px 0 var(--accent);padding:8px 12px}
 #work .stage .sampleHint{display:block;flex-basis:100%;overflow-wrap:anywhere;line-height:1.55}
 #work .feedbackNote{display:flex;align-items:flex-start;gap:6px;padding:10px 0;border-bottom:1px solid var(--line)}
 #work .feedbackNote>.button{flex:none;padding:4px}
@@ -2923,6 +2946,8 @@ h2 {
 #studioSide .navRow:hover{background:var(--hover)}
 #studioSide .navRow[aria-current]{background:var(--selected);color:var(--accent)}
 #studioSide .navRow small{font-size:var(--text-s);color:var(--muted);margin-left:auto}
+#studioSide .navRow[data-side^="interview:"]{display:grid;grid-template-columns:16px minmax(0,1fr);row-gap:0}
+#studioSide .navRow[data-side^="interview:"] small{grid-column:2;margin:0}
 #studioSide .navRow .ui-icon{color:var(--muted)}
 #studioSide .children .navRow{padding-left:30px}
 #studioSide .children .navRow .ui-icon{width:15px;height:15px}
@@ -3659,6 +3684,9 @@ h2 {
 #work .flowControls label{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);align-items:center}
 #work .guidedSteps{display:grid;gap:4px;overflow-wrap:anywhere}
 #work .guidedSteps b{font-weight:550;line-height:1.45}
+#work .guidedSteps summary{cursor:pointer;color:var(--muted);padding:4px 0}
+#work .guidedSteps summary:hover{color:var(--accent)}
+#work .guidedSteps ol{margin:4px 0;padding-left:24px;line-height:1.6}
 #work .walkTrack{display:flex;gap:5px}
 #work .walkTrack button{padding:10px 0;flex:1;background:none;border:0;cursor:pointer}
 #work .walkTrack button:before{display:block;content:'';height:3px;background:var(--line-strong);border-radius:3px}
@@ -5877,18 +5905,13 @@ function updateSide() {
   const data = workspace.data.lab
   const isBacklog = frameState.area === 'backlog'
   const interviews = data.talks
-    .flatMap((t, i) =>
-      t.feature&&!t.outputs.at(-1)?.pending&&!t.outputs.at(-1)?.unseen&&!t.unsent.trim()
-        ? []
-        : [
-            linkRow(
-              'interview:' + i,
-              'chat',
-              t.values.title || t.values.idea,
-              shell.active === 'ideas' && data.screen === 'chat' && i === data.selectedTalk
-            )
-          ]
-    )
+    .map((t, i) => linkRow(
+      'interview:' + i,
+      'chat',
+      t.values.title || t.values.idea,
+      shell.active === 'ideas' && data.screen === 'chat' && i === data.selectedTalk,
+      workspace.interviewStatus(t)
+    ))
     .reverse()
   const features = workspace.features()
   const rounds = data.rounds
@@ -6002,6 +6025,7 @@ function studioTarget(action) {
     workspace.data.lab.screen = 'start'
     jump('ideas')
   } else jump(action)
+  if(action==='ideas'&&workspace.data.lab.screen==='result')workspace.focusResearch()
 }
 function pickSide(cmd) {
   const [op, id, key] = cmd.split(':')
@@ -8548,6 +8572,7 @@ const workspace = ((root) => {
     fit: 'M3 9V3h6 M15 3h6v6 M21 15v6h-6 M9 21H3v-6',
     pointer: 'M4 3l16 9-7 1-3 7z',
     send: 'M12 20V4 M5 11l7-7 7 7',
+    down: 'M12 4v16 M5 13l7 7 7-7',
     mic: 'M9 5a3 3 0 016 0v7a3 3 0 01-6 0z M5 11a7 7 0 0014 0 M12 18v4',
     undo: 'M8 5L3 10l5 5 M4 10h10q7 0 6 9',
     pen: 'M4 16L17 3l4 4L8 20l-5 1z M14 6l4 4',
@@ -8906,11 +8931,19 @@ const workspace = ((root) => {
     l.text = ''
     answerTalk(raw)
   }
+  function interviewStatus(t) {
+    const o = t.outputs.at(-1)
+    if (o?.pending) {
+      const job = researchJob(o)
+      return !job ? 'Research unterbrochen' : job.stage === 'running' ? 'Research läuft' : 'Wartet im Backlog'
+    }
+    if (o) return o.unseen ? 'Neuer Flow' : 'Flow verfügbar'
+    return t.turns.length + (t.turns.length === 1 ? ' Antwort' : ' Antworten')
+  }
   function interviewLinks() {
     const l = S.lab
     const links = l.talks
       .map((t, i) => ({ t, i }))
-      .filter(({ t }) => !t.feature||t.outputs.at(-1)?.pending||t.outputs.at(-1)?.unseen||t.unsent.trim())
       .reverse()
       .map(
         ({ t, i }) =>
@@ -8920,7 +8953,7 @@ const workspace = ((root) => {
           esc(t.values.title || t.values.idea) +
           '</span><small>' +
           esc(t.speaker) + ' · ' +
-          (t.outputs.at(-1)?.pending?'Research offen':t.outputs.at(-1)?.unseen?'Flow vorgeschlagen':t.turns.length+(t.turns.length===1?' Antwort':' Antworten')) +
+          interviewStatus(t) +
           '</small></button>'
       )
       .join('')
@@ -9565,7 +9598,9 @@ const workspace = ((root) => {
       }).join('')}
       <div id="signalPlace">${signalNote(t)}</div>
       ${sectionPicker(missing)}${archived(t)}</div>
-      <div class="talkFoot stack">${!initiativeOf(t) ? button('checkDraft',t.speaker+' um Einschätzung bitten','','quiet',!!t.deep || !!t.signal || !!t.suggestion || !!t.queued) : ''}${button('reviewResearch',t.outputs.at(-1)?.pending?'Research läuft':t.outputs.length?'Neue Research-Runde':'Feature Research starten','','',!!t.outputs.at(-1)?.pending||!t.values.idea?.trim() || !!t.unsent.trim())}
+      <div class="talkFoot stack">${!initiativeOf(t) ? button('checkDraft',t.speaker+' um Einschätzung bitten','','quiet',!!t.deep || !!t.signal || !!t.suggestion || !!t.queued) : ''}
+      <small id="researchHint" ${t.unsent.trim()?'':'hidden'}>Vor der nächsten Research-Runde die Antwort senden oder leeren.</small>
+      ${button('reviewResearch',t.outputs.at(-1)?.pending?interviewStatus(t):t.outputs.length?'Neue Research-Runde':'Feature Research starten','','',!!t.outputs.at(-1)?.pending||!t.values.idea?.trim() || !!t.unsent.trim())}
       </div></aside>`
   }
   function talkView() {
@@ -9582,6 +9617,7 @@ const workspace = ((root) => {
       <section class="talkArea"><div id="transcriptLog" class="dialogScroll">${transcript}${reply(t.asked)}${options}</div>
       <div id="researchNotice" class="researchNotice" role="status">${researchNotice(t)}</div>
       <form id="interviewForm" class="talkInput"><textarea id="talkText" rows="3" maxlength="4000" aria-label="Antwort an den Actor" placeholder="${choices.length ? 'Richtungen kombinieren oder selbst antworten …' : 'Deine Antwort …'}">${esc(t.unsent)}</textarea>
+      <small id="answerHint" role="status" ${t.unsent.trim()?'':'hidden'}>Antwort noch nicht gesendet. Sende sie oder leere das Feld.</small>
       <div class="row wrap">${t.signal || t.deep || t.q < prompts.length ? button('skip','Frage offenlassen','','quiet',!!t.unsent.trim()) : ''}
       <div class="spacer"></div><button class="button" aria-label="Antwort senden">${icon('send')} Senden</button></div></form></section>
       ${draftDocument(t)}</main>`
@@ -9660,10 +9696,16 @@ const workspace = ((root) => {
           const start=$('[data-act=reviewResearch]')
           if(start){
             start.disabled=!!o.pending||!!t.unsent.trim()||!t.values.idea?.trim()
-            start.textContent=o.pending?'Research läuft':'Neue Research-Runde'
+            start.textContent=o.pending?interviewStatus(t):'Neue Research-Runde'
           }
         }
-        if(S.lab.screen==='result'&&t.outputs[t.result]===o&&$('#researchWaiting'))redraw()
+        if(S.lab.screen==='result'&&t.outputs[t.result]===o&&$('#researchWaiting')){
+          const waiting = $('#researchWaiting').contains(document.activeElement)
+          const round = document.activeElement.id === 'researchRound'
+          redraw()
+          if(waiting)focusResearch()
+          else if(round)$('#researchRound').focus()
+        }
       }
       if(done&&!(currentTalk()===t&&['chat','result'].includes(S.lab.screen)))tell(t.speaker+' hat einen User Flow vorgeschlagen.')
     }
@@ -9673,8 +9715,7 @@ const workspace = ((root) => {
     const o=t.outputs.at(-1)
     if(!o)return ''
     if(!o.pending)return face(t.actor)+'<div class="spacer"><b>'+esc(t.speaker)+' · Vorschlag bereit</b><small>'+o.steps.length+' Schritte · '+esc(scenarios[o.kind].title)+'</small></div>'+button('studyResult','Flow prüfen','','primary')
-    const j=researchJob(o)
-    const status=!j?'Unterbrochen':j.stage==='ready'?'Wartet im Backlog':'Research läuft'
+    const status=interviewStatus(t)
     return face(t.actor)+'<div class="spacer"><b>'+esc(t.speaker)+' · '+status+'</b><small>'+esc(o.focus||o.items[0][1])+'</small></div>'+button('studyResult','Details')
   }
   function researchWaiting(t,o){
@@ -9818,16 +9859,23 @@ const workspace = ((root) => {
     if (v.outcome?.trim()) steps[steps.length - 1] = v.outcome
     return steps
   }
+  const removedSteps = new WeakMap()
+  const shortModes=k=>k===3?['Nur Ton','Doppelscan sperren','Menge vormerken']:scenarios[k].choices
   function editFlow(o) {
     const t=currentTalk()
+    const removed=removedSteps.get(o)
     return `<aside class="talkSummary flowPaper">
       <div class="draftHead"><h2>Erster User Flow</h2><small>${o.steps.length} Schritte</small></div>
       <div class="flowControls"><label>Muster<select id="skillKind">${options(scenarios.map(s=>s.title),o.kind)}</select></label>
-        <label>Variante<select id="firstMode">${options(scenarios[o.kind].choices,o.mode)}</select></label></div>
+        <label>Variante<select id="firstMode">${options(shortModes(o.kind),o.mode)}</select></label></div>
       <ol class="flowPath">${o.steps.map((v,i)=>`<li><span class="stepNumber">${i+1}</span><div class="stepBody">
         <small>${!i?'Einstieg':i===o.steps.length-1?'Ergebnis':'Aktion'}</small>
         <textarea rows="2" data-flow="${i}" aria-label="Schritt ${i+1}">${esc(v)}</textarea></div>
-        <div class="stepButtons">${button('raise:'+i,'↑','','quiet',!i).replace('<button','<button aria-label="Schritt '+(i+1)+' nach oben"')}${tool('removeStep:'+i,'Schritt '+(i+1)+' entfernen','trash',o.steps.length<=1)}</div></li>`).join('')}</ol>
+        <div class="stepButtons">
+          ${tool('raise:'+i,'Schritt '+(i+1)+' nach oben','send',!i)}
+          ${tool('lower:'+i,'Schritt '+(i+1)+' nach unten','down',i===o.steps.length-1)}
+          ${tool('removeStep:'+i,'Schritt '+(i+1)+' entfernen','trash',o.steps.length<=1)}</div></li>`).join('')}</ol>
+      ${removed?'<div class="row wrap"><small>Schritt '+(removed.index+1)+' entfernt</small>'+button('restoreStep','Rückgängig','undo','')+'</div>':''}
       <div class="row wrap">${button('moreStep','Schritt','plus','')}${button('resetSteps','Zurücksetzen','undo')}</div>
       <details ${o.notes?'open':''}><summary>Hinweise für das Design</summary><textarea id="designInput" rows="3" aria-label="Ergänzung für das Design">${esc(o.notes)}</textarea></details>
       <details><summary>Grundlage der Research</summary>${prompts.filter(([key])=>o.values[key]).map(([key,label])=>'<p><small>'+label+'</small><br>'+esc(o.values[key])+'</p>').join('')}
@@ -9851,6 +9899,13 @@ const workspace = ((root) => {
       '\n\n## Designentscheidung\n\n' +
       (o.notes.trim() || 'Offen')
     )
+  }
+  function focusResearch(){
+    const target=$('#researchWaiting h2, #flowLog')
+    if(!target)return
+    target.tabIndex=-1
+    if(target.id==='flowLog')target.setAttribute('aria-label','Research-Ergebnis')
+    target.focus()
   }
   function researchView(){
     const t=currentTalk(),o=t.outputs[t.result],v=o.values
@@ -10061,19 +10116,40 @@ const workspace = ((root) => {
         redraw()
         ;[...root.querySelectorAll('[data-flow]')].at(-1).focus()
         return true
-      case 'raise': {
-        const arr = t.outputs[t.result].steps,
-          i = Number(arg)
-        if (i > 0) [arr[i - 1], arr[i]] = [arr[i], arr[i - 1]]
-        break
+      case 'raise':
+      case 'lower': {
+        const steps = t.outputs[t.result].steps
+        const i = Number(arg), dest = i + (op === 'raise' ? -1 : 1)
+        if (dest < 0 || dest >= steps.length) return true
+        ;[steps[i], steps[dest]] = [steps[dest], steps[i]]
+        redraw()
+        const move = $('[data-act="'+op+':'+dest+'"]')
+        const reverse = op === 'raise' ? 'lower' : 'raise'
+        ;(move.disabled ? $('[data-act="'+reverse+':'+dest+'"]') : move).focus()
+        return true
       }
-      case 'removeStep':
-        if (t.outputs[t.result].steps.length > 1) t.outputs[t.result].steps.splice(+arg, 1)
-        break
+      case 'removeStep': {
+        const o = t.outputs[t.result]
+        if (o.steps.length <= 1) return true
+        removedSteps.set(o, { index: +arg, text: o.steps.splice(+arg, 1)[0] })
+        redraw()
+        $('[data-act=restoreStep]').focus()
+        return true
+      }
+      case 'restoreStep': {
+        const o = t.outputs[t.result], removed = removedSteps.get(o)
+        if (!removed) return true
+        o.steps.splice(removed.index, 0, removed.text)
+        removedSteps.delete(o)
+        redraw()
+        $('[data-flow="'+removed.index+'"]').focus()
+        return true
+      }
       case 'resetSteps': {
         const o = t.outputs[t.result]
         modal('Eigene Anpassungen ersetzen?', '', 'Wiederherstellen', () => {
           o.steps = suggestSteps(o.kind, o.values)
+          removedSteps.delete(o)
           redraw()
         })
         return true
@@ -10095,6 +10171,7 @@ const workspace = ((root) => {
         modal(
           'Ersten User Flow freigeben',
           `<div class="briefIntro"><b>${esc(o.values.title||o.values.idea)}</b><p>${esc(scenarios[o.kind].title)} · ${esc(scenarios[o.kind].choices[o.mode])}</p>
+          <p>${o.kind===4?'Deine Schritte bilden den klickbaren Ablauf.':'Du testest das vorbereitete Szenario. Deine Aktionen bestimmen den Fortschritt. Deine Schritte kannst du als Leitfaden aufklappen.'}</p>
           <ol>${o.steps.map(step=>'<li>'+esc(step)+'</li>').join('')}</ol>
           <label>Beschriftung der Hauptaktion<input required name="firstAction" id="firstAction" maxlength="35" value="${esc(o.caption||scenarios[o.kind].labels[0])}"></label>
           <small>${o.checks.filter(Boolean).length} Research-Beiträge · Lokale Simulation mit vorbereitetem Interaktionsmuster</small>
@@ -10140,6 +10217,7 @@ const workspace = ((root) => {
         return false
     }
     redraw()
+    if(l.screen==='result'&&['openFeature','studyResult','researchRestart'].includes(op))focusResearch()
     return true
   }
   function submitTalk() {
@@ -10175,6 +10253,7 @@ const workspace = ((root) => {
     if (el.id === 'designInput') t.outputs[t.result].notes = el.value
     saveTalks()
     if ($('#interviewForm') && S.lab.screen === 'chat') {
+      $('#answerHint').hidden = $('#researchHint').hidden = !t.unsent.trim()
       const researchButton = $('[data-act=reviewResearch]')
       researchButton.disabled = !!t.outputs.at(-1)?.pending||!t.values.idea?.trim() || !!t.unsent.trim()
       const skip = $('[data-act=skip]')
@@ -10201,6 +10280,7 @@ const workspace = ((root) => {
       S.lab.selectedTalk = entry.i
       entry.t.result = entry.index
       redraw()
+      focusResearch()
     }
     saveTalks()
   })
@@ -10266,18 +10346,18 @@ const workspace = ((root) => {
         }
       }
       el.dataset.part=part.key
-      if(l.compareRun?.note?.key===part.key)el.classList.add('inspectedPart')
+      if(l.compareRun?.note?.key===part.key)el.dataset.pins=l.compareRun.note.id
       if(!l.marking)continue
       el.dataset.partType=part.type
       const title=feedbackPart(el,r,u).name
       el.dataset.partName=title
-      el.setAttribute('aria-label','Kommentieren · '+title)
       el.setAttribute('role','button')
       el.tabIndex=0
       el.removeAttribute('disabled')
       el.setAttribute('title','Kommentieren · '+title)
       const pins=fb.notes.filter(n=>n.key===part.key)
       if(pins.length)el.dataset.pins=pins.map(n=>n.id).join(', ')
+      el.setAttribute('aria-label','Kommentieren · '+title+(pins.length?' · Kommentare '+el.dataset.pins:''))
     }
     return box.innerHTML
   }
@@ -10292,7 +10372,8 @@ const workspace = ((root) => {
       fb.proposed=false
       l.tab='feedback'
       redraw()
-      root.querySelector('[data-comment-id="'+(fb.next-1)+'"]')?.scrollIntoView({block:'nearest'})
+      $('.marking [data-part="'+CSS.escape(key)+'"]')?.focus()
+      tell('Kommentar #'+(fb.next-1)+' gespeichert')
     })
   }
   function selectPart(e){
@@ -10316,9 +10397,9 @@ const workspace = ((root) => {
       const pin=document.createElement('span')
       pin.className='commentPin'
       pin.textContent=el.dataset.pins
-      pin.style.left=(rect.right-base.left-8)+'px'
-      pin.style.top=(rect.top-base.top-9)+'px'
       stage.append(pin)
+      pin.style.left=Math.min(rect.right-base.left-10,base.width-pin.offsetWidth-4)+'px'
+      pin.style.top=(rect.top-base.top-15)+'px'
     }
   })
   function agentPatch(n){
@@ -10334,6 +10415,10 @@ const workspace = ((root) => {
   function compileProposal(l){
     const r=l.rounds[l.current],fb=reviewOf(r)
     fb.changes={}
+    l.custom=r.caption
+    l.choice=fb.initialChoice??r.mode
+    delete r.draftChoice
+    delete r.draftCaption
     for(const n of fb.notes){
       const old=fb.changes[n.key]||r.patches?.[n.key]
       const patch=agentPatch(n)
@@ -10343,7 +10428,10 @@ const workspace = ((root) => {
       if(mode>=0)l.choice=r.draftChoice=mode
       fb.changes[n.key]={...patch,strong:patch.strong||!!old?.strong,value:patch.value||old?.value||''}
     }
-    for(const [msg] of fb.chat)refineProposal(l,msg)
+    for(const [msg,,id] of fb.chat){
+      if(id&&!fb.notes.some(n=>n.id===id))continue
+      refineProposal(l,msg,id)
+    }
     fb.proposed=true
     delete fb.approved
     const selected=l.compareRun?.note||fb.notes[0]
@@ -10351,10 +10439,10 @@ const workspace = ((root) => {
     l.showChanges=true
     l.tab='feedback'
   }
-  function refineProposal(l,msg){
+  function refineProposal(l,msg,bound){
     const r=l.rounds[l.current],fb=reviewOf(r)
     const index=msg.match(/(?:#|kommentar\s*)(\d+)/i)?.[1]
-    const n=index?fb.notes.find(n=>n.id===+index):fb.notes.at(-1)
+    const n=bound===null?null:index||bound?fb.notes.find(n=>n.id===Number(bound||index)):fb.notes.at(-1)
     if(index&&!n)return 'Zu dieser Nummer finde ich keinen Kommentar. Welche Nummer meinst du?'
     if(/^(warum|weshalb|wieso)\b/i.test(msg.trim())){
       const patch=n&&fb.changes[n.key]
@@ -10386,6 +10474,70 @@ const workspace = ((root) => {
     }
     return changes.length?'Für die Vorschau übernehme ich '+changes.join(' und ')+'.':'Welche Änderung möchtest du sehen? Nenne die Kommentarnummer und den gewünschten Text in Anführungszeichen oder wähle eine Variante.'
   }
+  // Freigabe und Rückblick verwenden dieselbe Liste tatsächlicher Änderungen.
+  function changeList(l,r,fb){
+    const changes=[]
+    const reason=(key,fallback)=>{
+      const notes=fb.notes.filter(n=>key?n.key===key:n.type==='primary')
+      for(const n of [...notes].reverse()){
+        const match=n.text.match(/(?:damit|weil|denn)\s+(.+)/i)
+        if(match)return 'Aus #'+n.id+' · '+match[0]
+      }
+      return fallback
+    }
+    if(l.custom.trim()!==r.caption&&l.custom.trim())
+      changes.push(['Hauptaktion „'+l.custom.trim()+'“',reason(null,'Die Aktion soll vor dem Klick verständlicher sein als „'+r.caption+'“.')])
+    if(l.choice!==r.mode)
+      changes.push([scenarios[r.k].choices[l.choice],'Prüffrage · '+scenarios[r.k].question])
+    for(const [key,p] of Object.entries(fb.changes)){
+      const old=r.patches?.[key]
+      const text=p.value.trim()
+      const effects=[]
+      const reasons=[]
+      if(text!==(old?.value||'')&&!(p.type==='text'&&!old&&text===p.name)){
+        effects.push(!text?'Zusatz entfernen':(p.type==='hint'?'Hinweis':p.type==='placeholder'?'Platzhalter':'Text')+' „'+text+'“')
+        reasons.push(p.type==='hint'?'Die Erklärung erscheint direkt am Element.':p.type==='placeholder'?'Vor der Eingabe ist ein Beispiel sichtbar.':'Die Formulierung soll die Aufgabe verständlicher machen.')
+      }
+      if(p.strong!==!!old?.strong){
+        effects.push(p.strong?'hervorheben':'Hervorhebung entfernen')
+        reasons.push(p.strong?'Das Element soll beim Test leichter auffallen.':'Andere Elemente erhalten wieder mehr Gewicht.')
+      }
+      if(effects.length)changes.push([p.name+' · '+effects.join(', '),reason(key,reasons.join(' '))])
+    }
+    return changes
+  }
+  function changeRecap(r){
+    if(!r.approval)return ''
+    return `<section class="versionRecap">
+      <h2>Neu gegenüber #${r.parent+1}</h2>
+      ${r.approval.changes.map(([what,why])=>'<p><b>'+esc(what)+'</b><small>'+esc(why)+'</small></p>').join('')}
+      ${button('readDiscussion','Diskussion zu #'+(r.parent+1)+' ansehen','chat','quiet')}</section>`
+  }
+  function readDiscussion(r){
+    const {notes,chat,who,changes}=r.approval
+    const list=notes.map(n=>'<p><b>#'+n.id+' · '+esc(n.name)+'</b><br>'+esc(n.text)+'</p>').join('')
+    const messages=chat.map(([msg,reply])=>'<p><small>Du</small><br>'+esc(msg)+'</p><p><small>'+esc(who)+'</small><br>'+esc(reply)+'</p>').join('')
+    const summary=changes.map(([what,why])=>'<li>'+esc(what)+'<br><small>'+esc(why)+'</small></li>').join('')
+    modal('Diskussion zu #'+(r.parent+1),`<section class="approvalLog">${list+messages||'<p>Die Änderungen wurden direkt im Vorschlag eingestellt.</p>'}
+      <h3>Freigegeben für #${S.lab.current+1}</h3><ul>${summary}</ul></section>`)
+  }
+  function patchFooter(l,r,fb){
+    const count=changeList(l,r,fb).length
+    const warning=l.draft.trim()?'Deine Nachricht ist noch offen. Sende oder leere sie vor der Freigabe.':
+      !l.custom.trim()?'Beschrifte zuerst die Hauptaktion.':!count?'Passe den Vorschlag an, um eine neue Version zu erstellen.':''
+    return `<div class="patchFooter">
+      ${warning?'<small role="status">'+warning+'</small>':''}
+      <div class="row wrap">${button('showPatch',count+' '+(count===1?'Änderung':'Änderungen')+' prüfen','','quiet')}
+      ${button('cancelPatch','Verwerfen')}</div>
+      ${button('approvePatch','Freigeben und neue Version testen','','primary',!!warning)}
+    </div>`
+  }
+  function syncFooter(l){
+    const r=l.rounds[l.current]
+    const footer=$('.patchFooter')
+    if(!footer)return
+    footer.outerHTML=patchFooter(l,r,r.feedback)
+  }
   function iterationPanel(l,r){
     const fb=reviewOf(r),actor=l.talks[r.talk]?.actor??S.active,spec=scenarios[r.k]
     const notes=fb.notes.map(n=>`<div class="feedbackNote" data-comment-id="${n.id}">
@@ -10395,41 +10547,40 @@ const workspace = ((root) => {
         <b>${esc(patch.name)}</b>
         ${patch.type==='primary'?'':`<label>${patch.type==='hint'?'Hinweis':patch.type==='placeholder'?'Platzhalter':'Beschriftung'}<input data-patch="${i}" value="${esc(patch.value)}" maxlength="120" placeholder="Unverändert"></label>`}
         <label class="row"><input type="checkbox" data-strong="${i}" ${patch.strong?'checked':''}>Hervorheben</label></div>`).join('')
-    const summary=Object.values(fb.changes).map(p=>{
-      const changes=[]
-      if(p.value)changes.push((p.type==='hint'?'Hinweis':'Text')+' „'+p.value+'“')
-      if(p.strong)changes.push('hervorheben')
-      return changes.length?p.name+' · '+changes.join(', '):''
-    }).filter(Boolean)
-    if(l.custom!==r.caption)summary.unshift('Hauptaktion „'+l.custom+'“')
-    if(l.choice!==r.mode)summary.unshift('Ablauf „'+spec.choices[l.choice]+'“')
+    const summary=changeList(l,r,fb).map(([title])=>title)
     const proposal=fb.proposed?`<section class="patchPlan stack"><div class="row">${face(actor)}<b>${esc(S.actors[actor]?.name||'Agent')} · Vorschlag</b></div>
         <div class="changeSummary">${summary.length?'<small>Änderungen gegenüber #'+(l.current+1)+'</small><ul>'+summary.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'Welche Änderung soll die neue Version enthalten?'}</div>
-        <details class="patchDetails"><summary>Vorschlag anpassen</summary><div class="stack">${rows}
+        <details class="patchDetails" ${summary.length?"":"open"}><summary>Vorschlag anpassen</summary><div class="stack">${rows}
         <label>Interaktion<select id="patchMode">${options(spec.choices,l.choice)}</select></label>
         <label>Hauptaktion<input id="caption" maxlength="35" value="${esc(l.custom)}"></label>
         </div></details>
-        <button type="button" data-act="approvePatch" class="button primary">Freigeben und neue Version testen</button>
-        ${button('cancelPatch','Vorschlag verwerfen')}</section>`:''
+        </section>`:''
     return `<div class="iteration stack">
+      ${changeRecap(r)}
       ${l.context?'<small>'+esc(l.context)+'</small>':''}
       ${fb.approved?button('round:'+(fb.approved-1),'Freigegebene Version #'+fb.approved+' öffnen'):''}
-      ${notes||'<p class="sub">Wähle „Kommentieren“ am Prototyp oder beschreibe eine Änderung für den gesamten Ablauf.</p>'}
+      ${notes||(r.approval?'':'<p class="sub">Wähle „Kommentieren“ am Prototyp oder beschreibe eine Änderung für den gesamten Ablauf.</p>')}
       ${fb.chat.map(([text,reply])=>'<div class="feedbackTurn"><small>Du</small><p>'+esc(text)+'</p><small>'+esc(S.actors[actor]?.name||'Agent')+'</small><p>'+esc(reply)+'</p></div>').join('')}
       <form class="talkInput" id="discussVersion"><textarea id="thought" aria-label="Feedback" rows="3" maxlength="4000" placeholder="Mit ${esc(S.actors[actor]?.name||'dem Agenten')} besprechen …">${esc(l.draft)}</textarea>
         <div class="row"><small>${esc(S.actors[actor]?.name||'Agent')} · #${l.current+1}</small><div class="spacer"></div><button class="button" aria-label="Feedback senden">${icon('send')} Senden</button></div>
       </form>
-      ${fb.proposed?proposal:button('buildPatch','Änderungen vorschlagen','','primary')}
+      ${fb.proposed?proposal+patchFooter(l,r,fb):button('buildPatch','Änderungen vorschlagen','','primary')}
     </div>`
+  }
+  function comparisonSwitch(l){
+    const show=(action,label,active)=>button(action,label,'',active?'on':'quiet')
+      .replace('<button','<button aria-pressed="'+active+'"')
+    return show('compareBefore','Original',!l.showChanges)+show('compareAfter','Vorschau',l.showChanges)+
+      '<button type="button" class="button quiet jumpPatch" data-act="showPatch">Zum Vorschlag</button>'
   }
   function showPrototype(l,r){
     const fb=reviewOf(r)
     return `<div class="row wrap prototypeTools">
       ${button('markParts',l.marking?'Kommentieren beenden':'Kommentieren','chat',l.marking?'on':'quiet').replace('<button','<button aria-pressed="'+!!l.marking+'"')}
       <div class="spacer"></div>
-      ${fb.proposed?button('compareBefore','Original','',!l.showChanges?'on':'quiet')+button('compareAfter','Vorschau','',l.showChanges?'on':'quiet'):''}
+      ${fb.proposed?comparisonSwitch(l):''}
       </div>
-      ${l.marking?'<small role="status">Element anklicken · Esc zum Beenden</small>':''}
+      ${l.marking?'<small role="status">Element anklicken oder mit Enter auswählen · Esc zum Beenden</small>':''}
       ${l.compareRun?`<div class="row wrap snapshotInfo"><small>${l.compareRun.note?'Stand bei Kommentar #'+l.compareRun.note.id:'Testkopie'} · ${l.showChanges?'Vorschau':'Original'}</small><div class="spacer"></div>${button('backToRun','Zurück zum Test')}</div>`:''}`
   }
   function approvePatch(l,r,fb){
@@ -10440,10 +10591,13 @@ const workspace = ((root) => {
       if(!patch.strong&&!patch.value)delete patches[key]
       else patches[key]=structuredClone(patch)
     }
-    if(l.choice===r.mode&&l.custom.trim()===r.caption&&JSON.stringify(patches)===JSON.stringify(r.patches||{}))return tell('Wähle zuerst eine sichtbare Änderung.')
+    const changes=changeList(l,r,fb)
+    if(!changes.length)return tell('Wähle zuerst eine sichtbare Änderung.')
+    const who=S.actors[l.talks[r.talk]?.actor??S.active]?.name||'Agent'
+    const approval={who,changes,notes:fb.notes.map(({id,name,text})=>({id,name,text})),chat:structuredClone(fb.chat)}
     const parent=l.current
-    const comment=[...fb.notes.map(n=>'#'+n.id+' · '+n.name+' — '+n.text),...fb.chat.map(([text])=>text)].join('\n')
-    const child={...r,patches,mode:l.choice,caption:l.custom.trim(),comment,parent,persona:l.context||r.persona,
+    const comment=changes.map(([description])=>description).join('\n')
+    const child={...r,approval,patches,mode:l.choice,caption:l.custom.trim(),comment,parent,persona:l.context||r.persona,
       target:fb.notes.length?fb.notes.length+' Elementkommentar'+(fb.notes.length===1?'':'e'):'Gesamter Ablauf'}
     for(const field of ['feedback','draftChoice','draftCaption','draftPersona','pending'])delete child[field]
     l.rounds.push(child)
@@ -10468,10 +10622,14 @@ const workspace = ((root) => {
     }else if(op==='backToRun')exitTestView(l)
     else if(op==='removeNote'){
       fb.notes=fb.notes.filter(n=>n.id!==+arg)
+      delete r.draftChoice
+      delete r.draftCaption
+      l.choice=fb.initialChoice??r.mode
+      l.custom=r.caption
+      fb.changes={}
       fb.proposed=false
       exitTestView(l)
     }else if(op==='buildPatch'){
-      if(l.draft.trim())return labSubmit('discussVersion')
       compileProposal(l)
     }else if(op==='cancelPatch'){
       fb.proposed=false
@@ -10485,8 +10643,16 @@ const workspace = ((root) => {
     }else if(op==='approvePatch')return approvePatch(l,r,fb)
     else return false
     redraw()
-    if(op==='buildPatch')$('.patchPlan')?.scrollIntoView({block:'nearest'})
-    if(['inspectNote','compareBefore','compareAfter','markParts','backToRun'].includes(op))$('.prototypeTools')?.scrollIntoView({block:'nearest'})
+    if(op==='buildPatch'){
+      $('.patchFooter')?.scrollIntoView({block:'nearest'})
+      $('.patchDetails summary')?.focus()
+    }
+    if(['compareBefore','compareAfter'].includes(op))$('[data-act="'+op+'"]')?.focus({preventScroll:true})
+    if(op==='inspectNote')$('[data-act="backToRun"]')?.focus({preventScroll:true})
+    if(op==='backToRun')$('[data-act="markParts"]')?.focus({preventScroll:true})
+    if(op==='cancelPatch'||op==='removeNote')$('[data-act="buildPatch"]')?.focus({preventScroll:true})
+    if(op==='markParts')$(l.marking?'.marking [data-part]':'[data-act="markParts"]')?.focus()
+    if(['inspectNote','compareBefore','compareAfter','backToRun'].includes(op))$('.prototypeTools')?.scrollIntoView({block:'nearest'})
     return true
   }
   function sampleApp(r, u) {
@@ -10600,14 +10766,41 @@ const workspace = ((root) => {
         .join('')
     )
   }
+  function testProgress(r,u){
+    if(r.k===0){
+      if(u.state==='confirm')return 'Wechsel bestätigen oder abbrechen'
+      if(u.state==='away')return u.saved?'Session gewechselt · Entwurf gemerkt':'Session gewechselt · Datei geschlossen'
+      if(u.state==='restored')return 'Zurück in der Datei · Entwurf wiederhergestellt'
+      return r.mode?'Datei offen · Entwurf wird beim Wechsel gemerkt':'Datei offen · Rückfrage beim Wechsel'
+    }
+    if(r.k===1){
+      const mine=u.owners.filter(owner=>owner===u.person).length
+      const free=u.owners.filter(owner=>owner===null).length
+      return `${['Mira','Jan'][u.person]} · ${mine} übernommen · ${free} frei`
+    }
+    if(r.k===2){
+      const count=u.entries.length
+      return `${u.state==='confirm'?'Gedanken prüfen':'Gedanken erfassen'} · ${count} ${count===1?'Eintrag':'Einträge'}`
+    }
+    if(u.pending)return `${u.pending} ${u.pending===1?'Scan offen':'Scans offen'} · ${u.count||0} gebucht${r.mode===1?' · Weitere Scans gesperrt':''}`
+    return u.count?`Buchung bestätigt · ${u.count} Stück gebucht`:'Bereit zum Scannen'
+  }
   function guidedSteps(r,u){
     const steps=r.submitted?.steps
+    if(r.k!==4){
+      const open=$('.guidedSteps details[open]')?.dataset.round===String(S.lab.current)
+      return `<div class="guidedSteps">
+        <div role="status"><small>Testfortschritt · </small><b>${esc(testProgress(r,u))}</b></div>
+        ${steps?.length?`<details data-round="${S.lab.current}" ${open?'open':''}>
+          <summary>Eigener Leitfaden · ${steps.length} ${steps.length===1?'Schritt':'Schritte'}</summary>
+          <ol>${steps.map(step=>'<li>'+esc(step)+'</li>').join('')}</ol>
+        </details>`:''}
+      </div>`
+    }
     if(!steps)return ''
     const index=Math.min(u.walk||0,steps.length-1)
     return `<div class="guidedSteps">
-      <div class="row"><small>Freigegebener Flow · ${index+1} von ${steps.length}</small><div class="spacer"></div>
-        ${r.k===4?'':button('walk:'+(index-1),'Zurück','','quiet',!index)+button('walk:'+(index+1),'Weiter','','quiet',index===steps.length-1)}</div>
-      ${r.k===4?'':'<b>'+esc(steps[index])+'</b>'}
+      <small>Freigegebener Flow · ${index+1} von ${steps.length}</small>
       <div class="walkTrack">${steps.map((step,i)=>`<button data-act="walk:${i}" title="${esc(step)}" aria-label="Schritt ${i+1}: ${esc(step)}" ${i===index?'aria-current="step"':''} class="${i<=index?'passed':''}"></button>`).join('')}</div>
     </div>`
   }
@@ -10644,13 +10837,13 @@ const workspace = ((root) => {
       .join('')
     return `<nav>${button('home', 'Feature Backlog')}<b>Clickdummy</b><div class="spacer"></div><small>Lokale Simulation</small>${button('toDefinition', r.research ? 'Zur Research' : 'Idee ausarbeiten')}</nav>
  <main><div class="lab iterating"><div class="stack prototypePane"><h1>${esc(r.submitted?.values.title||r.idea)}</h1>
- <div class="row wrap"><select id="roundPicker" aria-label="Versuch">${options(
-   l.rounds.map((v, i) => '#' + (i + 1) + ' · ' + scenarios[v.k].choices[v.mode]),
+ <div class="row wrap"><select id="roundPicker" aria-label="Prototyp-Version">${options(
+   l.rounds.map((v, i) => '#' + (i + 1) + ' · ' + shortModes(v.k)[v.mode]),
    l.current
  )}</select><div class="spacer"></div>${button('restart', 'Neu spielen', 'undo')}</div>
- ${guidedSteps(r,u)}${showPrototype(l,r)}${r.persona ? '<div class="briefing">' + esc(r.persona) + '</div>' : ''}<div class="stage ${l.marking?'marking':''}"><div class="box stack">${markedSample(testVersion(l),u,l)}</div></div>
+ ${guidedSteps(testVersion(l),u)}${showPrototype(l,r)}${r.persona ? '<div class="briefing">' + esc(r.persona) + '</div>' : ''}<div class="stage ${l.marking?'marking':''}"><div class="box stack">${markedSample(testVersion(l),u,l)}</div></div>
  <div class="row">${face(l.talks[r.talk]?.actor??S.active)}<span>${esc(r.design || spec.task)}</span></div><div class="row wrap">${button('asFlow', 'Als User Flow öffnen', 'flow', '')}${button('roundToBoard', 'Aufs Whiteboard', 'board', '')}<button class="button quiet" data-go="persona">Persona prüfen</button>${r.k === 3 ? button('testPlan', 'Testplan vorbereiten') : ''}</div>
- ${r.comment ? '<div class="testrow"><small>Feedback aus #' + (r.parent + 1) + ' · ' + esc(r.target) + '</small><p>' + esc(r.comment) + '</p></div>' : ''}</div>
+ ${r.comment&&!r.approval ? '<div class="testrow"><small>Feedback aus #' + (r.parent + 1) + ' · ' + esc(r.target) + '</small><p>' + esc(r.comment) + '</p></div>' : ''}</div>
  <aside class="stack"><div class="row wrap">${tabs}</div>${l.tab === 'feedback' ? feedback : l.tab === 'research' ? research : history}</aside></div></main>`
   }
   function labAction(op, arg) {
@@ -10724,9 +10917,9 @@ const workspace = ((root) => {
       if(!msg)return
       if(!fb.proposed)compileProposal(l)
       const answer=refineProposal(l,msg)
-      fb.chat.push([msg,answer])
       const ref=msg.match(/(?:#|kommentar\s*)(\d+)/i)
       const focus=ref?fb.notes.find(n=>n.id===+ref[1]):fb.notes.at(-1)
+      fb.chat.push([msg,answer,focus?.id??null])
       if(focus)seeState(l,focus)
       l.draft=source.pending=''
       if(!l.compareRun)seeState(l)
@@ -11083,9 +11276,16 @@ const workspace = ((root) => {
       if (id) scope(id)
     }
     if (!root.hidden) nav(S.view === 'ideas' && S.lab.screen === 'home' ? 'backlog' : S.view)
+    const previousVersions=$('#roundPicker')?.options.length||0
     $('#workApp').innerHTML = { ideas: ideation, actors: library, board: board, flow: flow }[S.view]()
+    const picker=$('#roundPicker')
+    if(picker&&picker.options.length>previousVersions){
+      picker.focus()
+      tell('Prototyp-Version #'+(S.lab.current+1)+' geöffnet')
+    }
     pinLayout.disconnect()
-    if($('.stage.marking'))pinLayout.observe($('.stage.marking'))
+    const markedStage=$('.stage [data-pins]')?.closest('.stage')
+    if(markedStage)pinLayout.observe(markedStage)
     const flowLog=$('#flowLog')
     if(flowLog&&currentTalk().outputs[currentTalk().result].review?.length){
       flowLog.scrollTop=flowLog.scrollHeight
@@ -11751,6 +11951,13 @@ const workspace = ((root) => {
       const l = S.lab,
         r = l.rounds[l.current]
       addClaim('Versuch ' + (l.current + 1), null, r.idea + ' · ' + scenarios[r.k].choices[r.mode])
+      return
+    }
+    if (op==='readDiscussion')return readDiscussion(S.lab.rounds[S.lab.current])
+    if (op==='showPatch'){
+      const plan=$('.patchPlan')
+      plan.querySelector('summary').focus({preventScroll:true})
+      plan.scrollIntoView({block:'center'})
       return
     }
     if (labAction(op, arg)) return
@@ -12447,9 +12654,13 @@ const workspace = ((root) => {
       pane.replaceWith(temp.content.querySelector('.prototypePane'))
       $('.prototypePane').scrollTop=offset
       $('.changeSummary')?.replaceWith(temp.content.querySelector('.changeSummary'))
+      syncFooter(l)
       pinLayout.disconnect()
     }
-    if (e.target.id === 'thought') l.rounds[l.current].pending = l.draft
+    if(e.target.id==='thought'){
+      l.rounds[l.current].pending=l.draft
+      syncFooter(l)
+    }
     if (e.target.id === 'demoNote') u.note = e.target.value
     if (e.target.id === 'demoEntry') u.entry = e.target.value
     if (e.target.id === 'filter') {
@@ -12511,9 +12722,14 @@ const workspace = ((root) => {
       } else propose()
     }
   })
+  document.addEventListener('keydown',e=>{
+    if(e.key!=='Escape'||e.isComposing||root.hidden||!$('.stage.marking')||document.querySelector('dialog[open]'))return
+    e.preventDefault()
+    e.stopPropagation()
+    $('[data-act="markParts"]').click()
+  },true)
   root.addEventListener('keydown', (e) => {
     if(e.target.id==='thought'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();e.target.form.requestSubmit();return}
-    if(e.key==='Escape'&&S.lab.marking&&!root.querySelector('dialog[open]')){exitTestView(S.lab);redraw();return}
     if(e.target.id==='flowMessage'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();e.target.form.requestSubmit();return}
     if (e.target.id === 'talkText' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
       e.preventDefault()
@@ -12702,6 +12918,7 @@ const workspace = ((root) => {
     if (num) l.context = name + ' · v' + num
     l.choice = /Stückzahl|Hypothese 2|Bestandsänderung/i.test(text) ? 2 : 1
     r.draftChoice = l.choice
+    reviewOf(r).initialChoice=l.choice
     r.draftPersona = l.context
     l.screen = 'play'
     jump('ideas')
@@ -12714,6 +12931,8 @@ const workspace = ((root) => {
     data: S,
     face,
     updateResearch,
+    interviewStatus,
+    focusResearch,
     setAlwaysOn,
     learnPreference,
     simulateAnswer,

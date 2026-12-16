@@ -117,7 +117,7 @@ Antworte auf die Frage zur Zielgruppe mit „Produktteam“. Beginne eine Antwor
 4. Wähle „Feature Research starten“. Ändere die Prüffrage. Der vollständige Auftrag für `feature-discovery-research` ist aufklappbar. Wenn Features existieren, wähle ein vorgeschlagenes Ziel oder ein neues Feature. Abbrechen legt nichts an.
 5. Starte die Research und schreibe im Interview weiter. Der Actor arbeitet mit einer Kopie des Entwurfs. Über „Details“ kannst du die Simulation vorzeitig abschließen. Beim Verlassen des Studios ist die Runde auch über „Agents und Inbox“ erreichbar. Nach einem Neuladen kann eine unterbrochene Runde über „Runde fortsetzen“ neu simuliert werden.
 6. Öffne „Flow prüfen“. Frage „Warum dieser Flow?“ oder lass dir eine Alternative zeigen. Probiere „Schritt 2: Artikel scannen“ und „Neuer Schritt: Menge bestätigen“. Weitere Texte landen als Designhinweis in der Übergabe. Bearbeite rechts direkt die Schritte und ihre Reihenfolge. Die Auswahl der Research-Beiträge und eigene Befunde mit Quelle bleiben pro Runde erhalten.
-7. Wähle „Übergabe prüfen“. Ändere die Beschriftung der Hauptaktion. Der Auftrag für `ui-clickdummy` ist aufklappbar und kopierbar. Erst „Freigeben und ausprobieren“ öffnet den Prototyp. Die vorbereiteten Muster zeigen die Schritte als Wegweiser. Im Muster „Eigene Schrittfolge“ führt die Hauptaktion von Station zu Station.
+7. Wähle „Übergabe prüfen“. Ändere die Beschriftung der Hauptaktion. Der Auftrag für `ui-clickdummy` ist aufklappbar und kopierbar. Erst „Freigeben und ausprobieren“ öffnet den Prototyp. Bei vorbereiteten Mustern folgt der Testfortschritt deinen Aktionen. „Eigener Leitfaden“ zeigt die vereinbarten Schritte separat. Im Muster „Eigene Schrittfolge“ führt die Hauptaktion von Station zu Station.
 8. Probiere „Zur Research“ und „Interview fortsetzen“. Auch eine ungesendete Antwort bleibt stehen. Weitere Runden sind über die Auswahl „Research-Runde“ erreichbar. „Als User Flow öffnen“ überträgt die freigegebene Fassung in den Flow-Editor.
 
 ## Elementfeedback und gemeinsame Freigabe
@@ -126,10 +126,20 @@ Antworte auf die Frage zur Zielgruppe mit „Produktteam“. Beginne eine Antwor
 2. Kommentiere die Überschrift mit „Bitte deutlicher hervorheben“. Beende den Modus mit Escape. Klicke jetzt „Session wechseln“ und lasse die Rückfrage offen.
 3. Öffne „Zustand ansehen“ bei Kommentar 1. In der Testkopie siehst du die Datei vor dem Wechsel. „Zurück zum Test“ führt wieder zur offenen Rückfrage.
 4. Wähle „Änderungen vorschlagen“. Wechsle zwischen „Original“ und „Vorschau“. Frage im Chat „Warum Kommentar 2?“ oder schreibe `Hauptaktion „Wechsel starten“`. Unter „Vorschlag anpassen“ lassen sich die Änderungen direkt bearbeiten.
-5. „Freigeben und neue Version testen“ erzeugt die nächste Version. Über „Verlauf“ kannst du die Ausgangsversion mit ihren Kommentaren wieder aufrufen.
+5. „Freigeben und neue Version testen“ erzeugt die nächste Version. Neben dem spielbaren Test zeigt „Neu gegenüber #1“ die Änderungen und Gründe. „Diskussion zu #1 ansehen“ öffnet den Austausch zum Zeitpunkt der Freigabe. Über „Verlauf“ erreichst du die Ausgangsversion.
 6. Gegenprobe im Wareneingang mit Schutz vor Doppelscan. Kommentiere die gesperrte Schaltfläche während der Buchung. Beende den Modus und empfange die Antwort. Die Kopie zeigt weiter die ausstehende Bestätigung, der laufende Test die gebuchte Menge.
 
 Die Probe ist lokal im offenen Tab. Sie unterstützt die Studio-Testmuster und die freie Schrittfolge. Die Agentenantworten sind simuliert. Beschriftungen in Anführungszeichen, Hinweise, Hervorhebungen und die vorbereiteten Varianten sind direkt erprobbar.
+
+### Browserprobe der Studio-Iteration
+
+Mit installiertem Playwright und Chromium im Projektstamm ausführen.
+
+```sh
+node --test .scratch/design-studio/prototype/produktstudio-gesamt/studio-flow.test.mjs
+```
+
+Der [Prüfbericht](../../../agents-actors-and-personas/research/agent-runtime/review-studio-flow.md) beschreibt die Änderungen. Die Probe prüft drei Fensterbreiten mit voneinander getrennten Browserprofilen.
 
 ## [Ticket 35](../../../agents-actors-and-personas/issues/35-journey-zum-test.md) · Test ohne sichtbares Vorergebnis
 

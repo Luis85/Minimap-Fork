@@ -24,3 +24,5 @@
 ## Comments
 
 16.12.2026 · [Prüfweg im Clickdummy](../../design-studio/prototype/produktstudio-gesamt/README.md#elementfeedback-und-gemeinsame-freigabe). Die Probe hält Testzustände, Kommentare und Versionen im Tab. Sie nutzt vorbereitete Interaktionsmuster, Textregeln und lokale Änderungen an Beschriftungen, Hinweisen und Hervorhebungen. Die Erkennung beliebiger Elemente in externen HTML-Prototypen und echte Modellaufrufe sind offen.
+
+16.12.2026 · [Impeccable-Review und Nachprüfung](../research/agent-runtime/review-studio-flow.md). Die neue Version zeigt die freigegebenen Änderungen mit Gründen und Rückweg zur Diskussion. Gelöschte Kommentare fließen nicht in neue Vorschläge ein. Offene Nachrichten bleiben als Entwurf erhalten.

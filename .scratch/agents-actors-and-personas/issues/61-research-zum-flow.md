@@ -26,3 +26,5 @@
 ## Comments
 
 16.12.2026 · Die [Browserprobe](../../design-studio/prototype/produktstudio-gesamt/README.md#von-der-idee-zum-ersten-user-flow) nutzt lokale Simulationen. Vier Interaktionsmuster und eine freie Schrittfolge stehen zur Verfügung. In der freien Schrittfolge wird jeder Schritt eine Station. Bei einem vorbereiteten Muster dient die Schrittfolge als Wegweiser. Es erfolgt kein externer Research- oder Modellaufruf.
+
+16.12.2026 · [Impeccable-Review und Nachprüfung](../research/agent-runtime/review-studio-flow.md). Der Testzustand folgt den Aktionen, die eigenen Schritte stehen im Leitfaden. Die letzte Schrittlöschung lässt sich rückgängig machen.
