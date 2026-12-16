@@ -19,7 +19,7 @@ import type { PtyPort } from '@src/main/ports/pty'
 
 useComposeFolder()
 
-/** Die Zeile `Start der App`, die das Protokoll auf stdout schrieb (technik/213). */
+/** Die Zeile `Start der App`, die das Protokoll auf stdout schrieb (technik/245). */
 function startFailure(stdout: { mock: { calls: unknown[][] } }): unknown {
   return stdout.mock.calls
     .map(([line]) => JSON.parse(String(line)) as Record<string, unknown>)
@@ -250,7 +250,7 @@ describe('compose', () => {
     printed.mockRestore()
   })
 
-  it('auch ein Fehler vor dem Protokoll endet mit exit(1), der Fehler steht auf stdout (app-rahmen/37, technik/213)', () => {
+  it('auch ein Fehler vor dem Protokoll endet mit exit(1), der Fehler steht auf stdout (app-rahmen/37, technik/245)', () => {
     const { shell, spy } = fakeShell()
     spy.info.mockImplementation(() => {
       throw new Error('kein Profil')

@@ -161,7 +161,7 @@ export function quitFlow(app: QuitApp, options: QuitFlowOptions): QuitFlow {
   function finish(): boolean {
     clearTimeout(deadline)
     const list = steps()
-    // Eine Zeile zum Beenden (technik/213), bevor die Schritte das Protokoll womöglich schließen.
+    // Eine Zeile zum Beenden (technik/245), bevor die Schritte das Protokoll womöglich schließen.
     log.info('app.quit', { steps: list.length })
     const waiting = stepRunner(list, options)()
     if (!waiting) {

@@ -87,7 +87,7 @@ export interface AppParts extends InboxPorts, StudioAppParts {
   startClock?: StartClock
   /** Nur für den E2E-Einstieg. */
   exposeUnattendedStart?: (start: UnattendedStart) => void
-  /** Die Variablen `MINIMAP_*`, einmal am Start gelesen (technik/212); fehlt: keine Zeile im Protokoll. */
+  /** Die Variablen `MINIMAP_*`, einmal am Start gelesen (technik/244); fehlt: keine Zeile im Protokoll. */
   env?: EnvReading
   /** `MINIMAP_LANGUAGE`, bei jeder Frage gelesen: Die E2E-Suite ändert sie im laufenden Prozess (`shared/env-catalog.ts`). */
   fixedLanguage?: () => EnvValues['MINIMAP_LANGUAGE']

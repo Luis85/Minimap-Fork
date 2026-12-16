@@ -101,7 +101,7 @@ describe('Der Ablauf beim Beenden: die Rückfrage', () => {
     expect(app.quit).toHaveBeenCalledOnce()
   })
 
-  it('schreibt das Beenden als Zeile `info`, wenn die Schritte beginnen, mit ihrer Zahl (technik/213)', async () => {
+  it('schreibt das Beenden als Zeile `info`, wenn die Schritte beginnen, mit ihrer Zahl (technik/245)', async () => {
     const { requestQuit, quitted, options } = setup(() => [{ name: 'eins', run: () => undefined }])
     requestQuit()
     expect(options.log.info).not.toHaveBeenCalled()

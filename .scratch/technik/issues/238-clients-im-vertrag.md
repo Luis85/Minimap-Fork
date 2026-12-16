@@ -1,10 +1,10 @@
-# 206: Arten von Clients im Vertrag, geprüft im Router
+# 238: Arten von Clients im Vertrag, geprüft im Router
 
 **What to build:** Gibt Einträgen des Vertrags ein optionales `clients` (Vorgabe nur `window`) und lässt den Router vor jedem Handler die Art der Verbindung prüfen; eine fremde Art bekommt `refused` mit Art, kein Handler läuft.
 
 **Type:** task
 
-**Blocked by:** 205
+**Blocked by:** 237
 
 **Status:** needs-triage — entschieden in ADR 0024; wird ready-for-agent, sobald PR #49 in main ist (Reihenfolge Q22)
 

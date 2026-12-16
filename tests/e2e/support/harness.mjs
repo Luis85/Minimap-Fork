@@ -142,7 +142,7 @@ async function answerQuitQuestion(app) {
 
 /**
  * Die Stufe einer Meldung: Der Hauptprozess schreibt jede Zeile als JSON mit `level` über
- * `console.log` auf stdout (technik/213); sonst gilt die Art des Aufrufs (`warning`, `error`).
+ * `console.log` auf stdout (technik/245); sonst gilt die Art des Aufrufs (`warning`, `error`).
  */
 function levelOf(source, message) {
   if (source !== 'main' || message.type() !== 'log') return message.type()

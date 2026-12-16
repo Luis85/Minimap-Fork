@@ -147,7 +147,7 @@ export function createWindows(
 
   /**
    * Ohne `state` in Standardgröße mitten auf dem Bildschirm. Öffnen und Schließen
-   * stehen als Zeile `info` im Protokoll, nur mit der Nummer der Seite (technik/213).
+   * stehen als Zeile `info` im Protokoll, nur mit der Nummer der Seite (technik/245).
    */
   function createWindow(
     kind: 'start' | 'environment',

@@ -1,13 +1,13 @@
 ---
 stage: build
 ---
-# 213: Logs als Strom: JSON-Zeilen auf stdout, Stufen, Kennung je Vorgang
+# 245: Logs als Strom: JSON-Zeilen auf stdout, Stufen, Kennung je Vorgang
 
 **What to build:** Der Logger schreibt jede Zeile als JSON in die Datei und auf stdout, mit Stufen `error`, `warn`, `info`, `debug` (nur mit `MINIMAP_LOG_LEVEL=debug`) und einer Kennung je Vorgang, die der Router je Anfrage vergibt.
 
 **Type:** task
 
-**Blocked by:** 212
+**Blocked by:** 244
 
 **Status:** ready-for-agent
 

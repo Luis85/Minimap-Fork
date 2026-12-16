@@ -31,7 +31,7 @@ export const appShellAdapter = 'src/main/adapters/electron/app-shell.ts'
 /** Die Auswahl der Plattform: die einzige Datei, die `process.platform` liest. */
 export const platformChoice = 'src/main/adapters/platform/index.ts'
 /**
- * Der Katalog der Umgebungsvariablen (technik/212, `src/shared/env-catalog.ts`) wird nur hier gelesen: im Einstieg und
+ * Der Katalog der Umgebungsvariablen (technik/244, `src/shared/env-catalog.ts`) wird nur hier gelesen: im Einstieg und
  * bei der Wahl der Bausteine. `process.env` steht sonst nur in den Adaptern, die die Umgebung an Kindprozesse geben.
  */
 export const envReaders = ['src/main/index.ts', 'src/main/app/host-parts.ts']
@@ -459,7 +459,7 @@ const allowedCalls = {
     allowed: [platformChoice, 'src/preload/index.ts'],
     message: 'process.platform steht nur in src/main/adapters/platform/index.ts. Sonst gilt platform.id bzw. api.host.'
   },
-  // Umgebungsvariablen (technik/212, Q32): einmal am Rand gelesen, über den Katalog. `process.env` bleibt den Adaptern,
+  // Umgebungsvariablen (technik/244, Q32): einmal am Rand gelesen, über den Katalog. `process.env` bleibt den Adaptern,
   // die `PATH`, die Umgebung von Kindprozessen oder die Ordner des Systems brauchen; shared und die Oberfläche kennen
   // `process` ohnehin nicht (`nodeGlobals`).
   processEnv: {

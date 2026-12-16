@@ -1,10 +1,10 @@
-# 208: MessagePort-Transport für den Erweiterungs-Host
+# 240: MessagePort-Transport für den Erweiterungs-Host
 
 **What to build:** Setzt `ConnectionIpc` mit `MessageChannelMain` unter `src/main/adapters/electron/` um, damit der Erweiterungs-Host aus erweiterungen/12 als Verbindung der Art `extension-host` mit dem Router spricht; die Berechtigung ist der Port selbst, ohne Listener und ohne Token.
 
 **Type:** task
 
-**Blocked by:** 207
+**Blocked by:** 239
 
 **Status:** needs-triage — entschieden in ADR 0024; wird ready-for-agent, sobald PR #49 in main ist (Reihenfolge Q22)
 
@@ -20,4 +20,4 @@ Plan: [Kern und Client](../specs/kern-und-client.md), [ADR 0024](../../../docs/a
 
 ## Comments
 
-Gehört vor erweiterungen/12 (PR #49): Dort sollte `**Blocked by:** technik/208` stehen, sobald der PR in `main` ist. Risiko: Electron-Version und `MessagePortMain` in E2E; vorher im Spike erweiterungen/02 klären, wer den Host-Prozess startet.
+Gehört vor erweiterungen/12 (PR #49): Dort sollte `**Blocked by:** technik/240` stehen, sobald der PR in `main` ist. Risiko: Electron-Version und `MessagePortMain` in E2E; vorher im Spike erweiterungen/02 klären, wer den Host-Prozess startet.

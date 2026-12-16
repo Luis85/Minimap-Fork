@@ -111,7 +111,7 @@ describe('Umgebungs-Fenster', () => {
     expect(dispose).toHaveBeenCalledOnce()
   })
 
-  it('schreibt Öffnen und Schließen als Zeile `info`, nur mit der Nummer der Seite, ohne Pfad und Name (technik/213)', () => {
+  it('schreibt Öffnen und Schließen als Zeile `info`, nur mit der Nummer der Seite, ohne Pfad und Name (technik/245)', () => {
     const window = openWindow(environment)
     window.emit('closed')
     windows.showStartWindow()

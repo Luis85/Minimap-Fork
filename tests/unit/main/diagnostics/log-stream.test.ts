@@ -37,7 +37,7 @@ const fileLines = (): Entry[] =>
 
 const streamLines = (): Entry[] => stdout.mock.calls.map((call) => JSON.parse(String(call[0])) as Entry)
 
-describe('Protokoll als Strom (technik/213)', () => {
+describe('Protokoll als Strom (technik/245)', () => {
   it('schreibt jede Zeile als JSON in die Datei und dieselbe Zeile auf stdout', () => {
     const log = folderLog(folder)
 

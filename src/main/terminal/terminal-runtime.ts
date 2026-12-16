@@ -244,7 +244,7 @@ export function pendingExitsOf(lifecycle: Lifecycle, runtimes: ReadonlyMap<numbe
 export function trackPty(id: number, parts: RuntimeParts, dispatch: (event: LifecycleEvent) => void): Runtime {
   const { pty, timings, directWriter, folderUse, kind, log } = parts
   const terminalId = terminalIdOf(id)
-  // Start und Ende als Zeile `info` (technik/213): Kennung, Art und wie es endete; nie Ordner, Befehl oder Ausgabe.
+  // Start und Ende als Zeile `info` (technik/245): Kennung, Art und wie es endete; nie Ordner, Befehl oder Ausgabe.
   log.info('terminal.start', { terminal: terminalId, kind })
   let settle!: () => void
   const settled = new Promise<void>((resolve) => (settle = resolve))

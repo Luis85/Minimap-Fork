@@ -1,4 +1,4 @@
-# 205: Verbindung statt Seite
+# 237: Verbindung statt Seite
 
 **What to build:** Führt den Port `Connection` (`id: ConnectionId`, `kind`, `send`, `isClosed`) als Absender jeder Route ein und macht `Page` zu `WindowConnection`; der Bereich je Fenster wird zum Bereich je Verbindung, ohne dass sich etwas am Verhalten ändert.
 

@@ -71,7 +71,7 @@ export function hostParts(platform: HostPlatform = systemPlatform): AppParts {
   const processList = sharedProcessList(listProcesses)
   return {
     platform,
-    // Der Katalog der Umgebungsvariablen (technik/212): hier am Rand gelesen, `compose` schreibt die Befunde ins Protokoll.
+    // Der Katalog der Umgebungsvariablen (technik/244): hier am Rand gelesen, `compose` schreibt die Befunde ins Protokoll.
     env: readEnv(process.env),
     fixedLanguage: () => envValue(process.env, 'MINIMAP_LANGUAGE'),
     resolveCodex: executable,

@@ -1,10 +1,10 @@
-# 211: Lokaler Socket mit Token
+# 243: Lokaler Socket mit Token
 
 **What to build:** Ein lokaler Listener für Clients der Art `local`: Unix-Socket in einem Ordner `0700` unter den App-Daten (Datei `0600`), unter Windows eine Named Pipe nur für den angemeldeten Nutzer, dazu ein Token je Start, geprüft im `hello`.
 
 **Type:** task
 
-**Blocked by:** 207, 209
+**Blocked by:** 239, 241
 
 **Status:** needs-triage
 
@@ -16,7 +16,7 @@ Plan: [Kern und Client](../specs/kern-und-client.md), [ADR 0024](../../../docs/a
 - [ ] Token: 32 Byte zufällig, Datei `0600`, je Start neu, Vergleich in konstanter Zeit; ohne gültiges `hello` innerhalb einer Frist schließt der Kern.
 - [ ] Liegt ein Client zu weit zurück (Grenze im Code), schließt der Kern die Verbindung, statt Ereignisse auszulassen.
 - [ ] Tests: falsches und fehlendes Token, Frist, Rechte von Ordner und Socket (Unix), Pipe-DACL (Windows, ready-for-human); beide Konformitätssuiten.
-- [ ] Freigeschaltet ist nur, was 209 entschieden hat.
+- [ ] Freigeschaltet ist nur, was 241 entschieden hat.
 
 ## Comments
 

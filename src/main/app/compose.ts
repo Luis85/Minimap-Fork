@@ -96,7 +96,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   // Vor dem Protokoll: Die Ordner der App kennt sonst nur die Hülle.
   const appFiles = createAppFiles(shell.info())
   // Das eine Protokoll des Prozesses; jeder Teil bekommt es von hier (technik/147). Jede Zeile auch auf
-  // stdout, mit der Kennung der Anfrage, die der Router vergibt; Stufe und Befunde aus dem Katalog (technik/213).
+  // stdout, mit der Kennung der Anfrage, die der Router vergibt; Stufe und Befunde aus dem Katalog (technik/245).
   const { log, requests } = processLog(appFiles.logFolder(), parts.env, { ...appFiles.info(), platform: platform.id })
   failure.log = log
   // Die eine Liste der Ressourcen: Abbau und Beenden entstehen daraus (technik/163).

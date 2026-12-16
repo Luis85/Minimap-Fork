@@ -4,7 +4,7 @@ Plan zu [docs/twelve-factor.md](../../../docs/twelve-factor.md), entschieden im 
 
 | Nr. | Ticket | Blockiert von | Reihenfolge (Q44) |
 |---|---|---|---|
-| 212 | [Katalog der Umgebungsvariablen](../issues/212-katalog-der-umgebungsvariablen.md) | – | sofort |
-| 213 | [Logs als Strom](../issues/213-logs-als-strom.md) | 212 | sofort nach 212 |
-| 214 | [Budget für Start und Beenden](../issues/214-budget-fuer-start-und-beenden.md) | – | nach terminal/79 |
-| 215 | [Ersatzteile bestehen die Suite ihres Adapters](../issues/215-paritaet-der-ersatzteile.md) | – | nach terminal/79 |
+| 244 | [Katalog der Umgebungsvariablen](../issues/244-katalog-der-umgebungsvariablen.md) | – | sofort |
+| 245 | [Logs als Strom](../issues/245-logs-als-strom.md) | 244 | sofort nach 244 |
+| 246 | [Budget für Start und Beenden](../issues/246-budget-fuer-start-und-beenden.md) | – | nach terminal/79 |
+| 247 | [Ersatzteile bestehen die Suite ihres Adapters](../issues/247-paritaet-der-ersatzteile.md) | – | nach terminal/79 |

@@ -68,7 +68,7 @@ describe('errorLine', () => {
 })
 
 describe('folderLog: Fehler', () => {
-  it('schreibt ohne Ordner nur auf stdout, als Zeile JSON (technik/213)', () => {
+  it('schreibt ohne Ordner nur auf stdout, als Zeile JSON (technik/245)', () => {
     const stdout = vi.spyOn(console, 'log').mockImplementation(() => {})
 
     folderLog(undefined).error('App beenden', new Error('kaputt'))
