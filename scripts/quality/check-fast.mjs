@@ -5,8 +5,7 @@
 // ganzen Zeile hängt und cmd.exe keine Umgebungsvariablen ersetzt.
 import { resolve } from 'node:path'
 import { changedArgs } from '../lib/check-fast-args.mjs'
-import { checkFastSteps, runSteps } from '../lib/parallel-steps.mjs'
-import { runChild } from '../lib/run-child.mjs'
+import { checkFastSteps, runStepsInTerminal } from '../lib/parallel-steps.mjs'
 
 const parsed = changedArgs(process.argv.slice(2), process.env)
 if ('error' in parsed) {
@@ -14,9 +13,4 @@ if ('error' in parsed) {
   process.exit(2)
 }
 const root = resolve(import.meta.dirname, '..', '..')
-const steps = checkFastSteps(process.execPath, root, parsed.args)
-const { ok } = await runSteps(steps, (step) => runChild(step.file, step.args, { cwd: root }), {
-  log: (text) => process.stdout.write(text),
-  now: () => performance.now()
-})
-process.exit(ok ? 0 : 1)
+process.exit(await runStepsInTerminal(checkFastSteps(process.execPath, root, parsed.args), root))

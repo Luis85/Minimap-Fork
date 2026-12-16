@@ -68,7 +68,7 @@ export function siblingPlaces(rows: readonly { kind: string; depth: number }[]):
  * dem Anfang springen (`jump`), öffnen (`open`), das Menü zeigen (`menu`), die Auswahl leeren (`clear`), nichts tun,
  * aber die Taste schlucken (`used`), oder nichts (`none`): Dann gehört die Taste anderen.
  */
-export type TreeKey = 'jump' | 'open' | 'menu' | 'clear' | 'used' | 'none'
+type TreeKey = 'jump' | 'open' | 'menu' | 'clear' | 'used' | 'none'
 
 /** Der Zustand, den die Entscheidung braucht: wiederholte Taste, Umschalt, gerade beim Tippen, etwas ausgewählt. */
 interface TreeKeyState {

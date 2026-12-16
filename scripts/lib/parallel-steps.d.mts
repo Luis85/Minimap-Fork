@@ -7,3 +7,4 @@ export declare function runSteps(
   run: (step: Step) => Promise<{ code: number | null; out: string }>,
   io: { log: (text: string) => void; now: () => number }
 ): Promise<{ ok: boolean; failed: string[] }>
+export declare function runStepsInTerminal(steps: Step[], root: string): Promise<number>

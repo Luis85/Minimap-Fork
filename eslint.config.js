@@ -537,7 +537,6 @@ const underscore = { argsIgnorePattern: '^_', varsIgnorePattern: '^_', destructu
  * meldet einen Eintrag, der nicht mehr darüber liegt).
  */
 export const longScripts = [
-  'src/renderer/src/components/agent-inbox/InboxProfileDialogs.vue',
   'src/renderer/src/components/canvas/CanvasView.vue',
   'src/renderer/src/components/dialogs/NewSessionDialog.vue',
   'src/renderer/src/components/explorer/FileExplorer.vue',
@@ -546,9 +545,7 @@ export const longScripts = [
   'src/renderer/src/components/frame/LayoutPane.vue',
   'src/renderer/src/components/frame/WorkspaceSwitcher.vue',
   'src/renderer/src/components/preview/FilePreview.vue',
-  'src/renderer/src/components/preview/ReviewHandoff.vue',
   'src/renderer/src/components/sessions/NativeChat.vue',
-  'src/renderer/src/components/sessions/NativePreview.vue',
   'src/renderer/src/components/sessions/ReadingView.vue',
   'src/renderer/src/components/sessions/SessionFilterMenu.vue',
   'src/renderer/src/components/sessions/SessionOverview.vue',

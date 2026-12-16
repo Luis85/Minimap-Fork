@@ -3,6 +3,7 @@
 // bis 300 s unter Last), nebeneinander etwa die längste (vue-tsc). Die Ausgabe eines Schritts erscheint am Stück, wenn
 // er fertig ist; scheitert einer, scheitert der Lauf.
 import { join } from 'node:path'
+import { runChild } from './run-child.mjs'
 
 // Inkrementell: Der Stand jeder Prüfung liegt in .tsbuildinfo/ im Arbeitsordner (je Worktree, nicht in node_modules,
 // das Worktrees oft teilen; `*.tsbuildinfo` steht in .gitignore). Gemessen unter Last: vue-tsc 102 s beim ersten Lauf,
@@ -92,4 +93,13 @@ export async function runSteps(steps, run, { log, now }) {
   )
   const order = steps.map(({ name }) => name)
   return { ok: failed.length === 0, failed: failed.sort((a, b) => order.indexOf(a) - order.indexOf(b)) }
+}
+
+/** Für die Skripte: die Schritte im Ordner `root` starten, ihre Ausgabe ins Terminal; der Exit-Code des Ganzen. */
+export async function runStepsInTerminal(steps, root) {
+  const { ok } = await runSteps(steps, (step) => runChild(step.file, step.args, { cwd: root }), {
+    log: (text) => process.stdout.write(text),
+    now: () => performance.now()
+  })
+  return ok ? 0 : 1
 }
