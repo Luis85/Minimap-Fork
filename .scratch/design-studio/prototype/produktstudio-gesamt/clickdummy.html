@@ -2955,6 +2955,22 @@ h2 {
 #agentDesk .backlogPerson,#agentDesk .backlogLine{flex-wrap:wrap;justify-content:space-between}
 #agentDesk .backlogPerson{justify-content:flex-start;gap:12px;overflow-wrap:anywhere}
 #agentDesk .backlogPerson small{display:block}
+#agentDesk .backlogPerson .button{margin-left:auto}
+#agentDesk .scheduledItem{padding:10px 0;border-bottom:1px solid var(--line)}
+#agentDesk .scheduledItem .backlogRow{padding:0}
+#agentDesk .scheduledItem .backlogRow .button{width:auto;font-size:var(--text-m)}
+#agentDesk .scheduledItem .planTools{display:flex;flex-wrap:wrap;gap:6px;margin-block:6px}
+#agentDesk .scheduledItem details{margin:8px;color:var(--muted);font-size:var(--text-m)}
+#agentDesk .scheduledItem summary{cursor:pointer}
+#agentDesk .scheduledItem details small{display:block;margin-left:14px}
+#work .agentAutonomy small{display:block;color:var(--muted);line-height:1.45;margin-left:26px}
+#taskDialog .planGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#taskDialog .planDays{display:flex;flex-wrap:wrap;gap:14px}
+#taskDialog .planDays label{display:flex;align-items:center}
+#taskDialog .planDays input{margin:0}
+#taskDialog .planGrid [hidden],#taskDialog .planDays[hidden]{display:none}
+#taskDialog #nextPlan{color:var(--muted)}
+
 #agentDesk .jobHeading .button[data-desk="queue-chat"]{margin-left:0}
 #agentDesk .jobHeading .button[data-desk="queue-new"]{margin-left:auto}
 @container(max-width:565px){
@@ -3784,7 +3800,7 @@ let preferredAgent=0
 function createJob(){
   nativeDialog('Neuer Auftrag',`<label class="jobField">Titel<input name="title" maxlength="120" placeholder="Was möchtest du erreichen?" required autocomplete="off"></label>
     <label class="jobField">Agent<select name="agent">${workspace.data.actors.map((a,i)=>'<option value="'+i+'" '+(i===preferredAgent?'selected':'')+'>'+clean(a.name)+' · '+clean(a.role)+'</option>').join('')}</select>
-    <small>Der Agent klärt den Auftrag im Chat und startet danach automatisch.</small></label>
+    <small>Nach der Klärung im Chat startet ein Always-on-Agent automatisch. Sonst startest du den Auftrag im Backlog.</small></label>
     ${submitLine('Anlegen und im Chat klären')}`,form=>{
       const subject=form.get('title').trim()
       if(!subject)return
@@ -3825,7 +3841,7 @@ function orderSnapshot(t){
   let brief,steps,at,note,actions=''
   const file=(title,kind,body)=>files.push({title,kind,body})
   if(t.stage){
-    brief=t.brief||t.subject
+    brief=(t.planId?t.source+'\n':'')+(t.brief||t.subject)
     steps=['Ziel klären','Auftrag vorbereiten','Auftrag bearbeiten','Ergebnis festhalten']
     at={intake:0,ready:1,running:2,needs:t.brief?2:0,finished:4}[t.stage]
     note={intake:'Das gewünschte Ergebnis ist noch offen.',ready:t.stage==='ready'?queueNote(t):'',running:'Die Bearbeitung läuft.',needs:'Antwort im Chat erforderlich.'}[t.stage]
@@ -3933,6 +3949,9 @@ function updateJob(t){
 // Die Simulation bleibt beim Wechsel der Ansicht im selben Tab aktiv.
 const backlogs=new Map()
 let backlogPerson=0,backlogThread='',arrival=0
+function alwaysOn(person){
+  return workspace.data.actors[person]?.config?.alwaysOn===true
+}
 function backlogOf(person){
   if(!backlogs.has(person))backlogs.set(person,{paused:false,manual:false,ready:[],sample:false})
   return backlogs.get(person)
@@ -3970,7 +3989,7 @@ function refreshBacklog(person){
 function scheduleNext(person){
   const q=backlogOf(person)
   clearTimeout(q.start)
-  if(q.paused||!q.ready.length)return
+  if(!alwaysOn(person)||q.paused||!q.ready.length)return
   const active=runningOrder(person)
   if(active){
     // Die beiden Beispielaufträge belegen ebenfalls einen Platz.
@@ -3989,24 +4008,27 @@ function scheduleNext(person){
     }
     return
   }
-  q.start=setTimeout(()=>{
-    if(q.paused||runningOrder(person)||!q.ready.length)return
-    const next=q.ready.shift()
-    if(!q.ready.length)q.manual=false
-    if(next.id==='expert'){
-      desk.expert='progress'
-      desk.history.push('Gegenprobe gestartet.')
-      scheduleNext(person)
-    }else{
-      next.stage='running'
-      next.timer=setTimeout(function finish(){
-        if(next.stage!=='running')return
-        if(localDrafts.get(next.id)?.active){next.timer=setTimeout(finish,1000);return}
-        finishOrder(next,false)
-      },20000)
-    }
-    refreshBacklog(person)
-  },4500)
+  q.start=setTimeout(()=>startQueued(person),4500)
+}
+function startQueued(person,manual=false){
+  const q=backlogOf(person)
+  if((!manual&&(!alwaysOn(person)||q.paused))||runningOrder(person)||!q.ready.length)return
+  clearTimeout(q.start)
+  const next=q.ready.shift()
+  if(!q.ready.length)q.manual=false
+  if(next.id==='expert'){
+    desk.expert='progress'
+    desk.history.push('Gegenprobe gestartet.')
+    scheduleNext(person)
+  }else{
+    next.stage='running'
+    next.timer=setTimeout(function finish(){
+      if(next.stage!=='running')return
+      if(localDrafts.get(next.id)?.active){next.timer=setTimeout(finish,1000);return}
+      finishOrder(next,false)
+    },20000)
+  }
+  refreshBacklog(person)
 }
 function finishOrder(t,ask){
   clearTimeout(t.timer)
@@ -4029,10 +4051,158 @@ function finishOrder(t,ask){
 }
 function queueNote(t){
   const q=backlogOf(t.person)
-  return 'Platz '+(q.ready.indexOf(t)+1)+' · '+(q.paused?'Weitere Starts pausiert':q.manual?'Deine Reihenfolge':priority(t)[1])
+  return 'Platz '+(q.ready.indexOf(t)+1)+' · '+(!alwaysOn(t.person)?'Manueller Start im Backlog':q.paused?'Weitere Starts pausiert':q.manual?'Deine Reihenfolge':priority(t)[1])
+}
+// Wiederholungen verwenden die Ortszeit des Browsers. Nur der geöffnete Tab simuliert Termine.
+const planDays=['Mo','Di','Mi','Do','Fr','Sa','So']
+const planTypes={minutes:'Minuten',hours:'Stunden',day:'Täglich',week:'Wöchentlich'}
+const agentPlans=new Map()
+const planKey=i=>'minimap.studio.recurring.v1:'+location.pathname+':'+initialProject()+':'+profileKey(i)
+const dateLabel=ms=>new Date(ms).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})
+let planWarning=''
+function nextDue(p,from=Date.now()){
+  if(['minutes','hours'].includes(p.type))return from+p.interval*(p.type==='hours'?3600000:60000)
+  const [h,m]=p.time.split(':').map(Number)
+  for(let offset=0;offset<=7;offset++){
+    const date=new Date(from)
+    date.setDate(date.getDate()+offset)
+    date.setHours(h,m,0,0)
+    if(+date>from&&(p.type==='day'||p.days.includes((date.getDay()+6)%7)))return +date
+  }
+}
+function planLabel(p){
+  if(p.type==='week')return p.days.map(d=>planDays[d]).join(', ')+' · '+p.time+' Uhr'
+  if(p.type==='day')return 'Täglich · '+p.time+' Uhr'
+  if(p.interval===1)return p.type==='minutes'?'Jede Minute':'Jede Stunde'
+  return 'Alle '+p.interval+' '+planTypes[p.type]
+}
+function validPlan(p){
+  return p&&typeof p.id==='string'&&/^[a-f0-9-]+$/.test(p.id)&&typeof p.title==='string'&&typeof p.task==='string'&&
+    Object.hasOwn(planTypes,p.type)&&Number.isInteger(p.interval)&&p.interval>=1&&p.interval<=999&&
+    typeof p.time==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(p.time)&&typeof p.enabled==='boolean'&&
+    Array.isArray(p.days)&&p.days.every(i=>Number.isInteger(i)&&i>=0&&i<7)&&(p.type!=='week'||p.days.length>0)&&Number.isFinite(p.due)
+}
+function plansFor(i){
+  if(!agentPlans.has(i)){
+    let plans=[]
+    try{
+      const data=JSON.parse(localStorage.getItem(planKey(i))||'[]')
+      if(Array.isArray(data))plans=data.filter(validPlan)
+    }catch{planWarning='Zeitpläne nur in diesem Tab verfügbar.'}
+    for(const p of plans){
+      p.log=Array.isArray(p.log)?p.log.filter(x=>typeof x==='string').slice(0,8):[]
+      if(p.due<=Date.now())p.due=nextDue(p)
+    }
+    agentPlans.set(i,plans)
+  }
+  return agentPlans.get(i)
+}
+function storePlans(i){
+  try{localStorage.setItem(planKey(i),JSON.stringify(plansFor(i)))}
+  catch{planWarning='Zeitpläne nur in diesem Tab verfügbar.'}
+}
+function editPlan(i,p){
+  const preset=p||{title:'',task:'',days:[0,1,2,3,4],time:'09:00',type:'week',interval:1}
+  nativeDialog(p?'Zeitplan bearbeiten':'Wiederkehrende Aufgabe',`
+    <label class="jobField">Titel<input name="title" value="${clean(preset.title)}" maxlength="120" required placeholder="Wöchentlicher Projektüberblick"></label>
+    <label class="jobField">Auftrag für ${clean(workspace.data.actors[i].name)}<textarea name="task" rows="3" required maxlength="2000" placeholder="Fasse die offenen Entscheidungen im Projekt zusammen.">${clean(preset.task)}</textarea></label>
+    <div class="planGrid"><label class="jobField">Wiederholung<select name="type">${Object.entries(planTypes).map(([v,label])=>'<option value="'+v+'" '+(v===preset.type?'selected':'')+'>'+label+'</option>').join('')}</select></label>
+    <label class="jobField">Intervall<input type="number" min="1" max="999" name="interval" required value="${preset.interval}"></label>
+    <label class="jobField">Ortszeit<input name="time" type="time" required value="${preset.time}"></label></div>
+    <fieldset class="planDays"><legend>Wochentage</legend>${planDays.map((name,d)=>`<label><input type="checkbox" name="day" value="${d}" ${preset.days.includes(d)?'checked':''}>${name}</label>`).join('')}</fieldset>
+    <small role="status" id="nextPlan"></small><small>Lokale Simulation im offenen Tab. Solange der vorherige Auftrag offen ist, entfällt der nächste Termin.</small>${submitLine('Zeitplan speichern')}`,()=>{
+      const values=readPlan()
+      if(!values.title||!values.task||!values.due)return
+      if(p)Object.assign(p,values)
+      else plansFor(i).push({...values,id:crypto.randomUUID(),enabled:true,log:[]})
+      storePlans(i)
+      taskDialog.close()
+      renderBacklogContent()
+    })
+  const form=taskDialog.querySelector('form')
+  function readPlan(){
+    const data=new FormData(form)
+    const v={title:data.get('title').trim(),task:data.get('task').trim(),type:data.get('type'),
+      interval:Number(data.get('interval'))||1,time:data.get('time')||'09:00',days:data.getAll('day').map(Number)}
+    v.due=nextDue(v)
+    return v
+  }
+  function preview(){
+    const type=form.elements.type.value
+    for(const key of ['interval','time']){
+      const field=form.elements[key]
+      field.disabled=(key==='interval')===['day','week'].includes(type)
+      field.parentElement.hidden=field.disabled
+    }
+    form.querySelector('fieldset').hidden=type!=='week'
+    const v=readPlan()
+    form.querySelector('#nextPlan').textContent=v.due?planLabel(v)+' · '+(p&&!p.enabled?'Pausiert':'Nächster Termin '+dateLabel(v.due)):'Wähle mindestens einen Wochentag.'
+    form.querySelector('button.primary').disabled=!v.title||!v.task||!v.due
+  }
+  form.oninput=preview
+  preview()
+}
+function issueOccurrence(i,p,trial=false){
+  const at=trial?Date.now():p.due
+  const outstanding=desk.threads.some(t=>t.planId===p.id&&t.stage!=='finished')
+  if(!outstanding){
+    const t={id:'job'+desk.threads.length,planId:p.id,person:i,subject:p.title,brief:p.task,source:'Zeitplan · '+dateLabel(at),
+      stage:'ready',text:p.task,draft:'',replies:[],responses:[]}
+    rememberConversation(t)
+    enqueueOrder(t)
+  }
+  p.log.unshift(dateLabel(at)+' · '+(trial?'Probe · ':'')+(outstanding?'Übersprungen, vorheriger Auftrag offen':'Auftrag angelegt'))
+  p.log=p.log.slice(0,8)
+  if(!trial){
+    const following=nextDue(p,p.due)
+    p.due=following>Date.now()?following:nextDue(p)
+  }
+  storePlans(i)
+  refreshBacklog(i)
+}
+function checkSchedules(){
+  for(const [i,plans] of agentPlans){
+    for(const p of plans)if(p.enabled&&p.due<=Date.now())issueOccurrence(i,p)
+  }
+}
+function planSection(i){
+  const plans=plansFor(i)
+  return `<div class="backlogLine"><h2>Wiederkehrende Aufgaben</h2>${deskButton('plan-new',glyph('plus')+' Zeitplan','quiet')}</div>
+    ${planWarning?'<p role="alert">'+planWarning+'</p>':''}
+    ${!plans.length?'<p>Ein Zeitplan legt zu jedem Termin einen Auftrag in diesem Backlog an.</p>':''}
+    ${plans.map(p=>`<div class="scheduledItem">
+      <div class="backlogRow"><button class="backlogName" data-desk="plan-edit-${p.id}"><b>${clean(p.title)}</b>
+      <small>${planLabel(p)} · ${p.enabled?'Nächster Termin '+dateLabel(p.due):'Pausiert'}</small></button>
+      ${deskButton('plan-edit-'+p.id,'Bearbeiten','quiet')}</div>
+      <div class="planTools">${p.enabled?deskButton('plan-test-'+p.id,'Termin simulieren','quiet'):''}
+      ${deskButton('plan-toggle-'+p.id,p.enabled?'Pausieren':'Fortsetzen','quiet')}${deskButton('plan-remove-'+p.id,'Löschen','quiet')}</div>
+      ${p.log.length?'<details><summary>'+clean(p.log[0])+'</summary>'+p.log.slice(1).map(x=>'<small>'+clean(x)+'</small>').join('')+'</details>':''}
+    </div>`).join('')}`
+}
+function planAction(op){
+  const i=backlogPerson
+  const plans=plansFor(i)
+  if(op==='plan-new')return editPlan(i)
+  const [,action,...key]=op.split('-')
+  const p=plans.find(x=>x.id===key.join('-'))
+  if(!p)return
+  if(action==='test'&&p.enabled)return issueOccurrence(i,p,true)
+  if(action==='edit')return editPlan(i,p)
+  if(action==='remove')return nativeDialog('Zeitplan löschen?',`<p>„${clean(p.title)}“ wird nicht mehr wiederholt. Bereits angelegte Aufträge bleiben erhalten.</p>${submitLine('Löschen')}`,()=>{
+    plans.splice(plans.indexOf(p),1)
+    storePlans(i)
+    taskDialog.close()
+    renderBacklogContent()
+  })
+  if(action==='toggle'){
+    p.enabled=!p.enabled
+    if(p.enabled)p.due=nextDue(p)
+    storePlans(i)
+    renderBacklogContent()
+  }
 }
 function backlogContent(){
-  const q=backlogOf(backlogPerson)
+  const q=backlogOf(backlogPerson),auto=alwaysOn(backlogPerson)
   const rows=deskJobs().filter(j=>j.person===backlogPerson)
   const active=rows.find(j=>j.group==='running')
   const waiting=rows.filter(j=>['needs','intake'].includes(j.group))
@@ -4045,12 +4215,14 @@ function backlogContent(){
       ${n>=0?move('up','Nach oben','↑',!n)+move('down','Nach unten','↓',n===q.ready.length-1):''}</div>`
   }
   return `<div class="backlogLine"><h2>${active?'Läuft':'Aktueller Auftrag'}</h2>
-    ${deskButton('queue-pause',q.paused?'Starts fortsetzen':'Weitere Starts pausieren','quiet')}</div>
-    ${active?entry(active,active.order?'In Bearbeitung · läuft im Hintergrund':active.label):'<p>'+(q.paused?'Starts pausiert.':q.ready.length?'Der erste Auftrag startet gleich.':'Kein laufender Auftrag.')+'</p>'}
+    ${auto?deskButton('queue-pause',q.paused?'Starts fortsetzen':'Weitere Starts pausieren','quiet'):''}</div>
+    ${active?entry(active,active.order?'In Bearbeitung · läuft im Hintergrund':active.label):'<p>'+(q.paused?'Starts pausiert.':q.ready.length&&auto?'Der erste Auftrag startet gleich.':'Kein laufender Auftrag.')+'</p>'}
     <div class="backlogLine"><h2>Bereit · ${q.ready.length}</h2>${q.manual?deskButton('queue-auto','Agent priorisieren lassen','quiet'):''}</div>
-    <p>${q.paused&&active?'Weitere Starts pausiert. ':''}${q.manual?'Deine Reihenfolge gilt. Neue Aufträge folgen am Ende.':'Der Agent priorisiert und startet einen Auftrag nach dem anderen.'}</p>
+    <p>${q.paused&&active?'Weitere Starts pausiert. ':''}${q.manual?'Deine Reihenfolge gilt. Neue Aufträge folgen am Ende.':auto?'Der Agent priorisiert und startet einen Auftrag nach dem anderen.':'Du startest jeden Auftrag einzeln. Der Agent schlägt die Reihenfolge vor.'}</p>
+    ${!auto&&!active&&q.ready.length?deskButton('queue-start','Ersten Auftrag starten','primary'):''}
     ${q.ready.map((t,i)=>entry(rows.find(j=>j.id===t.id),q.manual?'Von dir eingeordnet':priority(t)[1],i)).join('')}
     ${!q.sample?deskButton('queue-demo',glyph('plus')+' Drei Beispielaufträge laden','quiet'):''}
+    ${planSection(backlogPerson)}
     ${waiting.length?'<div class="backlogLine"><h2>Wartet auf dich · '+waiting.length+'</h2></div>'+waiting.map(j=>entry(j)).join(''):''}
     ${done.length?'<div class="backlogLine"><h2>Beendet · '+done.length+'</h2></div>'+done.map(j=>entry(j)).join(''):''}`
 }
@@ -4059,12 +4231,15 @@ function backlogPage(){
   return `<header class="deskHead jobHeading">${deskButton('queue-chat',glyph('left')+' Direktchat','quiet')}<h1>Backlog</h1>
     ${deskButton('queue-new',glyph('plus')+' Neuer Auftrag','primary')}</header>
     <section class="backlogPage"><div class="backlogPerson">${workspace.face(backlogPerson)}
-    <div><b>${clean(agent.name)}</b><small>${clean(agent.role)}</small></div></div>
+    <div><b>${clean(agent.name)}</b><small>${clean(agent.role)} · ${alwaysOn(backlogPerson)?'Always-on':'Manueller Start'}</small></div>
+    ${deskButton('queue-settings',glyph('settings')+' Profil bearbeiten','quiet')}</div>
     <div class="backlogContent">${backlogContent()}</div></section>`
 }
 function backlogAction(op){
   const person=backlogPerson,q=backlogOf(person)
   const [,action,id]=op.split('-')
+  if(action==='settings'){profileView.person=person;return actInDesk('configure')}
+  if(action==='start'&&!alwaysOn(person))return startQueued(person,true)
   if(action==='chat')return openProfile(person,backlogThread)
   if(action==='new'){preferredAgent=person;return createJob()}
   if(action==='open'){desk.orderReturn={id,filter:'queue'};return openOrder(id)}
@@ -4871,7 +5046,7 @@ function profileChat(){
     ${tool('configure','settings','Profil bearbeiten')}
     ${deskButton('queue',glyph('cards')+' Backlog','quiet')}</header>
     <section class="profilePage ${active?'withHistory':''}">
-      <div class="profileHero">${workspace.face(index)}<div><h1 title="${name}">${name}</h1><span title="${clean(actor.role)}">${clean(actor.role)}</span></div>${starButton(index)}</div>
+      <div class="profileHero">${workspace.face(index)}<div><h1 title="${name}">${name}</h1><span title="${clean(actor.role)}">${clean(actor.role)}${alwaysOn(index)?' · Always-on':''}</span></div>${starButton(index)}</div>
       <div class="profileScroll">
       ${active?`<div class="profileLog">${active.direct?'':'<h2>'+clean(active.subject)+'</h2>'}${profileHistory(active)}
       ${active.id==='question'?deskButton('askOrigin',desk.answer?'Im Studio ansehen':'Scan im Studio klären','quiet'):''}</div>`:''}
@@ -5131,6 +5306,7 @@ function actInDesk(op) {
     return pickSide('desk:queue')
   }
   if(op.startsWith('queue-'))return backlogAction(op)
+  if(op.startsWith('plan-'))return planAction(op)
   if(op==='createJob')return createJob()
   if(op==='inspect')return toggleOrder(!$global('.jobWorkspace').classList.contains('inspect'))
   if(op.startsWith('file-'))return previewResult(Number(op.slice(5)))
@@ -9992,7 +10168,7 @@ const workspace = ((root) => {
       tone:kind,depth:1,traits:[[0,5],[1,3],[2,4]][kind],
       expertise:[[0,3,4],[2,6],[1,5]][kind],skills:skillList.map((_,j)=>j),tools:[[0,1,2],[0,2],[0,1,3]][kind],
       goals:[{id:'main',title:focus,success:criteria,done:false},{id:'next',title:'Nächsten Versuch planen',success:'Eine testbare Alternative liegt vor.',done:false}],
-      learn:true,memories:[],branches:[
+      alwaysOn:false,learn:true,memories:[],branches:[
         {label:'Schreibpause',conditions:[{test:0,expected:true}],actions:[{act:0,goal:''}]},
         {label:'Annahme prüfen',conditions:[{test:1,expected:true},{test:3,expected:true}],actions:[{act:2,goal:'main'},{act:1,goal:'next'}]},
         {label:'Orientierung',conditions:[{test:4,expected:true}],actions:[{act:1,goal:'main'}]}
@@ -10021,6 +10197,7 @@ const workspace = ((root) => {
       const rows=JSON.parse(storedAgents??'[]')
       if(!Array.isArray(rows)||!rows.every(r=>r&&typeof r.key==='string'&&/^(builtin:[0-2]|example:\d+|custom:[\w-]+)$/.test(r.key)&&validAgent(r.data)))throw Error()
       for(const row of rows){
+        row.data.alwaysOn=row.data.alwaysOn===true
         savedAgents.set(row.key,row.data)
         if(row.key.startsWith('custom:')){
           const i=S.actors.push({taskIdentity:row.key})-1
@@ -10240,6 +10417,8 @@ const workspace = ((root) => {
   }
   function personality(a){
     return `<div class="aePair">${aeText('name','Name',a.name,45)}${aeText('role','Rolle',a.role,60)}</div>
+      <div class="agentAutonomy"><label class="inlineCheck"><input type="checkbox" data-field="alwaysOn" ${a.alwaysOn?'checked':''}>Always-on-Agent</label>
+        <small>Bearbeitet bereite Aufträge im Hintergrund nacheinander. Freigaben bleiben erforderlich.</small></div>
       <div class="aePair">${aeSelect('person','Arbeitsweise',profiles,a.person)}${aeSelect('tone','Ansprache',['Partnerschaftlich','Sachlich','Einfühlsam'],a.tone)}</div>
       <fieldset><legend>Charakterzüge</legend>${aeChecks('traits',traits,a.traits)}</fieldset>
       <div class="aePair">${aeSelect('depth','Antwortlänge',['Kurz','Ausgewogen','Ausführlich'],a.depth)}${aeSelect('look','Präsenz am Board',looks,a.look)}</div>
@@ -10405,7 +10584,7 @@ const workspace = ((root) => {
             '<div><b>' +
             esc(a.name) +
             '</b><small>' +
-            esc(a.role) +
+            esc(a.role) + (a.config?.alwaysOn?' · Always-on':'') +
             '</small></div><div class="spacer"></div>' +
             (profileDirty(i) ? '<small class="draftFlag">Entwurf</small>' : S.active === i ? '<small>Am Board</small>' : '') +
             '</button>'
@@ -11295,6 +11474,7 @@ const workspace = ((root) => {
     S.actors.push(a)
     const data=template===null?defaultProfile(i):currentConfig(template)
     data.name=name
+    data.alwaysOn=false
     data.memories=[]
     if(template===null){
       data.expertise=[];data.skills=[];data.tools=[];data.goals=[]
@@ -11383,7 +11563,7 @@ const workspace = ((root) => {
     if(op==='undo'){
       const index=S.edit,saved=currentConfig(index)
       const fields=[
-        ['name','role','person','tone','traits','depth','look','style'],
+        ['name','role','person','tone','traits','depth','look','style','alwaysOn'],
         ['expertise','skills','tools'],['goals'],['learn','memories'],['initiative','mode','branches']
       ]
       const sections=agentTabs.filter((_,t)=>fields[t].some(key=>JSON.stringify(a[key])!==JSON.stringify(saved[key])))
@@ -11478,8 +11658,13 @@ const workspace = ((root) => {
     }
     a.name=a.name.trim()
     a.role=a.role.trim()
+    const modeChanged=currentConfig(i).alwaysOn!==a.alwaysOn
     bindProfile(i,a)
     persistAgent(i,a)
+    if(modeChanged){
+      backlogOf(i).paused=false
+      scheduleNext(i)
+    }
     rememberLevel(i)
     editor.drafts.delete(i)
     if(S.lab.defaultActor===i)try{
@@ -11848,6 +12033,8 @@ for (const [i,a] of workspace.data.actors.entries()) {
 }
 $global('#folderName').textContent = $global('#footProject').textContent =
   new URLSearchParams(location.search).get('projekt') === 'nordlicht' ? 'Nordlicht' : 'Minimap'
+workspace.data.actors.forEach((_,i)=>plansFor(i))
+setInterval(checkSchedules,1000)
 selectScene()
 </script>
 </body></html>

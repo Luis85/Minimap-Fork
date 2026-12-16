@@ -13,7 +13,7 @@
 - [ ] Das Board verwendet Spalten, Zähler, Karten und die Anlegeaktion des Feature-Boards. Nur Aufträge des aktuellen Projektordners erscheinen.
 - [ ] Titel und vorausgewählter Agent genügen. Ein anderer Agent kann vor dem Anlegen gewählt werden. Abbrechen hinterlässt keine Karte.
 - [ ] Die Karte in der Inbox und das Gespräch verweisen aufeinander. Die Person kann die Klärung später fortsetzen.
-- [ ] Ein geklärter Auftrag startet über „Bereit“ automatisch. Ein offener Zugriff bleibt freigabepflichtig.
+- [ ] Bei aktiviertem [Always-on](60-wiederkehrende-aufgaben.md) startet ein geklärter Auftrag über „Bereit“ automatisch. Ein offener Zugriff bleibt freigabepflichtig.
 - [ ] „Braucht dich“ zählt jede Rückfrage einmal. Nach der Antwort setzt der Agent den Auftrag fort. Der Verlauf bleibt auch unter „Beendet“ erreichbar.
 - [ ] Jede Karte öffnet den Chat mit dem zuständigen Agent und eine kompakte Übersicht mit Ziel, erledigten Schritten, aktuellem Schritt und Ergebnissen. Bei schmalem Fenster bleibt der Entwurf beim Wechsel zwischen Chat und Details erhalten.
 - [ ] Ein Zwischenstand oder Ergebnis öffnet sich in der Vorschau. „Im Chat zitieren“ erhält den Nachrichtentext und sendet nichts. Ein bestehendes Zitat wird nur durch „Zitat ersetzen“ ersetzt.

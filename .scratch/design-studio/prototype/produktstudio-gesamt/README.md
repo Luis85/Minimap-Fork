@@ -44,19 +44,26 @@ Vorlagen bleiben im lokalen Browser gespeichert. Eine gespeicherte Vorlage enth�
 
 1. Öffne [Aufträge → Kanban-Board](clickdummy.html#jobs). Wähle „Neuer Auftrag“ oder „Auftrag anlegen“ in der Inbox. Gib „Onboarding vereinfachen“ ein und wähle bei Bedarf einen anderen Agent.
 2. Kehre über „Aufträge“ im Chat zurück. Die Karte liegt in der Inbox. Öffne sie und antworte „weiß nicht“. Die Rückfrage erscheint einmal in „Braucht dich“.
-3. Antworte „Vergleiche zwei Varianten für die erste Anmeldung“. Die Karte bleibt kurz in „Bereit“ und wechselt automatisch nach „Läuft“.
+3. Antworte „Vergleiche zwei Varianten für die erste Anmeldung“. Die Karte bleibt in „Bereit“. Starte sie im persönlichen Backlog oder aktiviere Always-on für den automatischen Start.
 4. Öffne den Chat erneut. Probiere „Rückfrage simulieren“ aus, beantworte sie und wähle nach dem erneuten Start „Abschluss simulieren“. Die Karte unter „Beendet“ führt zum Gespräch zurück.
 
-Der Tab merkt sich den zuletzt gewählten Agent für den nächsten Auftrag. Beim Neuladen werden die Beispielaufträge zurückgesetzt. Die Probe erkennt einzelne unklare Antworten per Textregel und simuliert den Start nach 4,5 Sekunden.
+Der Tab merkt sich den zuletzt gewählten Agent für den nächsten Auftrag. Beim Neuladen werden die Beispielaufträge zurückgesetzt. Die Probe erkennt einzelne unklare Antworten per Textregel.
 
 ### Agenten-Backlog
 
-1. Öffne [Alex im Direktchat](clickdummy.html#profile=0) und wähle oben rechts „Backlog“. Wähle „Weitere Starts pausieren“ und „Drei Beispielaufträge laden“. Die zeitkritische Prüfung steht zuerst.
+1. Aktiviere in [Alex’ KI-Profil](clickdummy.html#actors) „Always-on-Agent“ und speichere. Öffne den Direktchat und wähle oben rechts „Backlog“. Wähle „Weitere Starts pausieren“ und „Drei Beispielaufträge laden“. Die zeitkritische Prüfung steht zuerst.
 2. Ändere die Reihenfolge mit den Pfeilen oder wähle „Agent priorisieren lassen“. Mit „Starts fortsetzen“ beginnt der erste Auftrag nach kurzer Wartezeit.
 3. Öffne den laufenden Auftrag und simuliere eine Rückfrage. Kehre zum Backlog zurück. Der nächste Auftrag läuft an. Antworte im ersten Chat und beobachte die erneute Einordnung.
 4. Öffne im Direktchat ein anderes Profil und lade über „Backlog“ weitere Beispiele. Auf dem Kanban-Board zeigt „Bereit“ den Platz je Agent. Auch beim Wechsel in die Inbox arbeiten die Warteschlangen weiter.
 
-Die Probe läuft nur im offenen Tab. Ein freier Agent startet nach 4,5 Sekunden. Ein neuer Auftrag endet nach rund 20 Sekunden mit einem simulierten Protokoll, die drei Beispiele haben vorbereitete Ergebnisse. Die interaktiven Beispiele zu Scanner und Gegenprobe laufen bei wartenden Folgeaufträgen selbstständig bis zur nächsten Entscheidung. Neuladen setzt die Simulation zurück.
+Die Probe läuft nur im offenen Tab. Ein freier Always-on-Agent startet nach 4,5 Sekunden. Ein neuer Auftrag endet nach rund 20 Sekunden mit einem simulierten Protokoll, die drei Beispiele haben vorbereitete Ergebnisse. Die interaktiven Beispiele zu Scanner und Gegenprobe laufen bei wartenden Folgeaufträgen selbstständig bis zur nächsten Entscheidung. Neuladen setzt die Simulation zurück.
+
+### Wiederkehrende Aufgaben
+
+1. Öffne [Alex im Direktchat](clickdummy.html#profile=0) → Backlog → „Zeitplan“. Gib Titel und Auftrag ein. Wähle beispielsweise Montag und Mittwoch um 09:00 Uhr. Prüfe den nächsten Termin und speichere.
+2. Wähle „Termin simulieren“. Ohne Always-on bleibt der Auftrag bereit. „Ersten Auftrag starten“ startet nur diesen Auftrag. Mit Always-on beginnt die Abarbeitung selbstständig.
+3. Simuliere während der Bearbeitung einen zweiten Termin. Der Verlauf vermerkt den übersprungenen Termin. Die reguläre Fälligkeit bleibt unverändert.
+4. Pausiere den Zeitplan und lade neu. Die Einstellungen bleiben lokal erhalten. Bereits angelegte Aufträge und aktive Ausführungen werden beim Neuladen zurückgesetzt.
 
 ### Auftragsdetails
 

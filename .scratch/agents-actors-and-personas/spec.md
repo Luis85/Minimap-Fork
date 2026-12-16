@@ -42,10 +42,12 @@ Produktentscheidungen vom 16. Dezember 2026 für die nächste Iteration. Der Cli
 - **G15** Neue Äste stehen vor dem ersten Auffangast „Immer“. Wer einen Ast manuell dahinter verschiebt, erhält eine Warnung und kann die Reihenfolge beibehalten oder korrigieren.
 - **G16** Das Testergebnis zeigt zuerst die gewählte Aktion mit Ziel und Erfolgskriterium. Geprüfte Alternativen und ihre Ausschlussgründe lassen sich darunter aufklappen.
 - **G17** Unter „Aufträge“ nutzt das [Kanban-Board](../design-studio/prototype/produktstudio-gesamt/clickdummy.html#jobs) die Darstellung des Feature-Boards mit Inbox, Bereit, Läuft, Braucht dich und Beendet. Ein Titel genügt. Die Person kann den vorausgewählten Agent wechseln und klärt das Ziel im zugehörigen Direktchat.
-- **G18** Sobald genügend Informationen vorliegen, wechselt der Auftrag über „Bereit“ automatisch nach „Läuft“. Erforderliche Rechte und fachliche Freigaben bleiben getrennt. Rückfragen landen einmal unter „Braucht dich“.
+- **G18** Sobald genügend Informationen vorliegen, ist der Auftrag bereit. Bei Always-on wechselt er automatisch nach „Läuft“, sobald der Agent frei ist. Erforderliche Rechte und fachliche Freigaben bleiben getrennt. Rückfragen landen einmal unter „Braucht dich“.
 - **G19** Jede Karte öffnet die [Auftragsdetails](../design-studio/prototype/produktstudio-gesamt/clickdummy.html#job=scan). Der Direktchat ist die Hauptfläche. Rechts stehen Auftrag, Arbeitsschritte mit aktuellem Schritt, Zwischenstände und Ergebnisse. Eine Vorschau lässt sich im Chat zitieren, ohne den Entwurf zu überschreiben.
-- **G20** Jeder Agent führt ein eigenes Backlog. Der einzige Einstieg ist „Backlog“ oben rechts im [Direktchat des Agents](../design-studio/prototype/produktstudio-gesamt/clickdummy.html#profile=0). Er begründet seine Priorisierung und beginnt selbstständig mit dem nächsten bereiten Auftrag. Die Person kann die Reihenfolge ändern. Pro Agent läuft höchstens ein Auftrag. Verschiedene Agents dürfen gleichzeitig arbeiten.
+- **G20** Jeder Agent führt ein eigenes Backlog. Der einzige Einstieg ist „Backlog“ oben rechts im [Direktchat des Agents](../design-studio/prototype/produktstudio-gesamt/clickdummy.html#profile=0). Er begründet seine Priorisierung und beginnt bei aktiviertem Always-on selbstständig mit dem nächsten bereiten Auftrag. Die Person kann die Reihenfolge ändern. Pro Agent läuft höchstens ein Auftrag. Verschiedene Agents dürfen gleichzeitig arbeiten.
 - **G21** Wartet ein Auftrag auf eine Antwort, kann der Agent den nächsten bereiten Auftrag übernehmen. Nach der Klärung wird der wartende Auftrag wieder eingeordnet. Ein laufender Auftrag wird dadurch nicht unterbrochen. Freigaben bleiben auf ihren jeweiligen Zweck begrenzt.
+- **G22** „Always-on-Agent“ ist eine Einstellung pro KI-Profil. Der Agent arbeitet sein eigenes Backlog selbstständig ab. Der Wechsel des Modus beendet keinen laufenden Auftrag.
+- **G23** Ein Agent kann wiederkehrende Aufgaben erhalten. Der Zeitplan erzeugt fällige Aufträge im persönlichen Backlog. Die Einstellung Always-on regelt den Start. Im [ersten Entwurf](issues/60-wiederkehrende-aufgaben.md) sind Intervallauswahl, manuelle Einzelstarts und der Umgang mit Überschneidungen zur Erprobung vorgesehen.
 
 ## Pläne und Entwürfe
 
@@ -112,6 +114,7 @@ Die folgenden Fragen stehen in Clarify. Eine Freigabe zur Umsetzung erfordert ei
 - [57 · Profil-Composer und Standardaufgaben gegen die native Session prüfen](issues/57-profil-composer.md)
 - [58 · Agent-Editor und Entscheidungsweg prüfen](issues/58-agent-editor.md)
 - [59 · Auftragsboard und Klärung im Direktchat](issues/59-auftragsboard.md)
+- [60 · Always-on und wiederkehrende Aufgaben](issues/60-wiederkehrende-aufgaben.md)
 
 ## Zusammenarbeit und Grenzen
 
