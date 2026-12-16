@@ -64,7 +64,8 @@ runs:
       with:
         path: ${{ runner.temp }}/ms-playwright
         key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.versions.outputs.playwright }}-${{ steps.versions.outputs.browsers }}
-    # Bei einem Treffer prüft install nur, ob alles da ist.
+    # Bei einem Treffer prüft install nur, ob alles da ist. Unter Linux fehlen WebKit Systembibliotheken, die
+    # `--with-deps` über apt nachlädt (technik/232).
     - if: inputs.browsers != ''
       shell: bash
-      run: npx playwright install ${{ inputs.browsers }}
+      run: npx playwright install ${{ runner.os == 'Linux' && '--with-deps' || '' }} ${{ inputs.browsers }}
