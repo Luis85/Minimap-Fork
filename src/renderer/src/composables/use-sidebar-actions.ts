@@ -122,6 +122,12 @@ export function useSidebarActions() {
         (await mainView.navigate([{ type: 'park' }, { type: 'page', kind: 'settings' }]))
       if (shown && group) settingsPage.jumpTo(group)
     },
+    /** Die Seite „Systemmonitor“ aus dem Menü „Diagnose“ (systemmonitor/01); die Anordnung bleibt dahinter behalten. */
+    async systemMonitor(): Promise<void> {
+      drawer.close()
+      drag.closePicker()
+      await mainView.navigate([{ type: 'park' }, { type: 'page', kind: 'monitor' }])
+    },
     /**
      * Ein Bereich ohne Übersicht (Dateien, Worktrees) aus dem Ribbon verlässt die Seite
      * Einstellungen (Entscheidung 28): zurück zur Anordnung, sonst ins Raster.
