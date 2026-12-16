@@ -101,6 +101,22 @@ describe('TerminalPane: verspätetes Anhängen', () => {
     wrapper.unmount()
   })
 
+  // terminal/78: Die Quittung gilt für jede Art; sonst hielte der Hauptprozess `claude attach` nach `highChars` an.
+  it('bestätigt gezeichnete Ausgabe seiner Verbindung (Flusskontrolle)', async () => {
+    const { wrapper, api } = mountWithApp(TerminalPane, {
+      props: { sessionId: sid('a'), fullscreen: true },
+      api: { terminal: { attach: () => Promise.resolve({ ok: true, attached: true }) } },
+      attach: true
+    })
+    await vi.waitFor(() => expect(api.terminal.attach).toHaveBeenCalledOnce())
+    const connection = api.terminal.attach.mock.calls[0]![0].connection!
+    const terminalId = openTerminal(api, connection)
+    for (const data of ['x'.repeat(3_000), 'y'.repeat(3_000)])
+      api.emitFor('terminal.data', terminalId, { terminalId, connection, phase: 'live', data })
+    expect(api.terminal.ack).toHaveBeenCalledExactlyOnceWith({ terminalId, chars: 6_000, connection })
+    wrapper.unmount()
+  })
+
   it.each([false, true])(
     'holt ein anderes Fenster nur beim aktuellen Fokuswunsch nach vorn (Wechsel: %s)',
     async (switches) => {

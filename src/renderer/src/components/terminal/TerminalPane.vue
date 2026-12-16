@@ -25,6 +25,7 @@ import { useTerminalPasteNotice } from '../../composables/use-terminal-paste-not
 import { useTerminalDrop } from '../../composables/use-terminal-drop'
 import { useTerminalLinks } from '../../composables/use-terminal-links'
 import { useXterm } from '../../composables/use-xterm'
+import { useOutputAcks } from '../../composables/use-output-acks'
 import { pasteStepOf } from '../../terminal/clipboard-paste'
 import {
   keepsRightButton,
@@ -64,10 +65,7 @@ const props = withDefaults(
 const store = useTerminalsStore()
 const dialogs = useDialogsStore()
 /** „Umbenennen“ und die Suche behalten die Tastatur: Das Terminal nimmt sie ihnen nicht. */
-const holdsKeys = computed(() => {
-  const kind = dialogs.open?.kind
-  return kind === 'rename' || kind === 'rename-shell' || kind === 'app-search'
-})
+const holdsKeys = computed(() => ['rename', 'rename-shell', 'app-search'].includes(dialogs.open?.kind ?? ''))
 const drag = useDragStore()
 const entryMenu = useEntryMenuStore()
 const mainView = useViewStore()
@@ -200,6 +198,8 @@ function input(data: string): void {
 const terminalId = ref<TerminalId>()
 
 const write = (data: string) => void (terminalId.value && api.terminal.write({ terminalId: terminalId.value, data }))
+/** Was xterm gezeichnet hat, bestätigt es dem Hauptprozess (Flusskontrolle, terminal/78). */
+const received = useOutputAcks(() => terminalId.value, identity.connection)
 
 // Was vor dem ersten Bild getippt wurde, auch vor der ID der Session, kommt als
 // Eingefügtes an. Das kann auch erst ankommen, wenn das Bild schon steht.
@@ -329,7 +329,7 @@ function listen(sessionId: SessionId): void {
       store.attachDone(turn)
     }
     screen.receive(event.data)
-    terminal.write(event.data)
+    terminal.write(event.data, received(event.data.length))
   }
   cleanups.push(
     followTerminal(api.terminal, identity.connection, { opened, data, exit }),

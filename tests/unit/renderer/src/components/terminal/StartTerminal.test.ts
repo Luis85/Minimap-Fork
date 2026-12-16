@@ -43,8 +43,9 @@ vi.mock('@xterm/xterm', () => ({
     open(): void {
       this.opened = true
     }
-    write(data: string): void {
+    write(data: string, done?: () => void): void {
       this.written.push(data)
+      done?.()
     }
     focus(): void {
       this.focused = true
@@ -120,6 +121,17 @@ describe('StartTerminal', () => {
     api.emitFor('terminal.data', tid(6), { terminalId: tid(6), phase: 'live', data: 'fremd' })
     api.emitFor('terminal.data', terminalId, { terminalId, connection, phase: 'live', data: 'Trust this folder?' })
     expect(xterm.instances[0]!.written).toEqual(['Trust this folder?'])
+    wrapper.unmount()
+  })
+
+  // terminal/78: Die Quittung gilt für jede Art; sonst hielte der Hauptprozess den Start nach `highChars` an.
+  it('bestätigt gezeichnete Ausgabe (Flusskontrolle)', async () => {
+    const { wrapper, api } = mountWithApp(StartTerminal, { props: { requestId: 7 }, attach: true })
+    await flushPromises()
+    const { connection, terminalId } = opened(api)
+    for (const data of ['x'.repeat(3_000), 'y'.repeat(3_000)])
+      api.emitFor('terminal.data', terminalId, { terminalId, connection, phase: 'live', data })
+    expect(api.terminal.ack).toHaveBeenCalledExactlyOnceWith({ terminalId, chars: 6_000, connection })
     wrapper.unmount()
   })
 

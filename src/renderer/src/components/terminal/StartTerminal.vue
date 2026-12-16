@@ -6,6 +6,7 @@ import { terminalNotice } from '../../../../shared/terminal-notice'
 import { api } from '../../app/api'
 import { m } from '../../composables/use-i18n'
 import { useXterm } from '../../composables/use-xterm'
+import { useOutputAcks } from '../../composables/use-output-acks'
 import { useTerminalIntent } from '../../composables/use-terminal-intent'
 import { followTerminal } from '../../terminal/terminal-follow'
 import { useOverlaysStore } from '../../stores/overlays'
@@ -26,6 +27,8 @@ const { terminal, open, fit } = useXterm(host)
 const cleanups: (() => void)[] = []
 const overlays = useOverlaysStore()
 const focusIntent = useTerminalIntent([() => props.requestId, () => overlays.top?.id])
+/** Was xterm gezeichnet hat, bestätigt es dem Hauptprozess (Flusskontrolle, terminal/78). */
+const received = useOutputAcks(() => terminalId, connection)
 
 onMounted(async () => {
   const stillWanted = focusIntent(true)
@@ -34,7 +37,7 @@ onMounted(async () => {
   cleanups.push(
     followTerminal(api.terminal, connection, {
       opened: (opened) => void (terminalId = opened.terminalId),
-      data: ({ data }) => terminal.write(data),
+      data: ({ data }) => terminal.write(data, received(data.length)),
       // Ging es nicht wie gewohnt zu Ende, steht der Grund im Terminal, in der Sprache der App.
       exit: ({ exit }) => {
         const notice = terminalNotice(exit, m().failures.terminal)
