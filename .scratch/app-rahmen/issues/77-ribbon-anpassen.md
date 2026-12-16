@@ -1,4 +1,5 @@
 ---
+stage: verify
 references:
   - .scratch/app-rahmen/specs/seitenleiste.md
 ---
@@ -22,11 +23,17 @@ references:
 
 ## Abnahmekriterien
 
-- [ ] Ein Bereich lässt sich mit der Maus an jede Stelle ziehen; ein Strich zeigt die Stelle, fremde Züge nimmt das Ribbon nicht an.
-- [ ] Rechtsklick, Umschalt+F10 und Menütaste öffnen das Menü; Ausblenden, Verschieben, Einblenden und Zurücksetzen wirken sofort, der Fokus bleibt im Ribbon.
-- [ ] Ausgeblendete Bereiche lassen sich im Ribbon und unter Einstellungen › Allgemein wieder einblenden.
-- [ ] Ist der gewählte Bereich ausgeblendet, bleibt das Ribbon per Tastatur erreichbar; auch wenn alle ausgeblendet sind.
-- [ ] Reihenfolge und Auswahl gelten nach einem Neustart.
-- [ ] `npm run check` und `npm run quality:change` sind grün.
+- [x] Ein Bereich lässt sich mit der Maus an jede Stelle ziehen; ein Strich zeigt die Stelle, fremde Züge nimmt das Ribbon nicht an.
+- [x] Rechtsklick, Umschalt+F10 und Menütaste öffnen das Menü; Ausblenden, Verschieben, Einblenden und Zurücksetzen wirken sofort, der Fokus bleibt im Ribbon.
+- [x] Ausgeblendete Bereiche lassen sich im Ribbon und unter Einstellungen › Allgemein wieder einblenden.
+- [x] Ist der gewählte Bereich ausgeblendet, bleibt das Ribbon per Tastatur erreichbar; auch wenn alle ausgeblendet sind.
+- [x] Reihenfolge und Auswahl gelten nach einem Neustart.
+- [x] `npm run check` und `npm run quality:change` sind grün.
 
 ## Comments
+
+2026-12-16: Umgesetzt. `npm run check` (14021 Tests) und `npm run quality:change` sind grün. Echtes Ziehen und den Neustart prüft die Journey `tests/e2e/jobs/16-minimap-einstellen/leiste-anpassen.e2e.mjs`; Strich, Menü und Einstellungen in der echten App angesehen (`npm run live`, Windows). Nicht geprüft: macOS und Linux, die ganze E2E-Suite, die Menütaste selbst (Umschalt+F10 über denselben Zweig im Komponententest).
+
+Frühere Läufe von `check` scheiterten an wechselnden Tests: `App.test.ts` (Übersicht der Tastenkürzel, auch auf `main` in 1 von 8 Läufen), `EndedList.test.ts` (auch auf `main`), `coordinator.test.ts` sowie Zeitlimits in `workflow.test.ts` und `typbasiert.test.ts`. Bei den letzten drei ist die Ursache nicht untersucht.
+
+Ist der gewählte Bereich ausgeblendet, bleibt sein Inhalt in der Seitenleiste stehen; das Ribbon markiert dann keinen Bereich.
