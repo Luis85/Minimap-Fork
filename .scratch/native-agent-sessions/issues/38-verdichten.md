@@ -10,6 +10,8 @@
 
 ## Abnahmekriterien
 
+- [ ] Bei einer Verdichtung prüft Minimap den aktiven Arbeitsstand auf neue Informationen. Die Zusammenfassung ersetzt den gespeicherten Stand nicht. Für einzelne Änderungen gelten die Schreibrechte aus Ticket 39.
+- [ ] Beim Übergang in einen neuen Chat kann der Nutzer den Grundkontext vor der Übernahme prüfen und bestätigen. Zuvor nachgeladene Details werden nicht ungefragt mitgegeben.
 - [ ] Die Aktion prüft die tatsächliche Anbieterfähigkeit. Fehlt sie, führt ein eigener Weg zur bearbeitbaren Zusammenfassung für einen neuen Chat.
 - [ ] Bei laufender Arbeit, offener Entscheidung oder Beobachterzugriff bleibt die Verdichtung gesperrt. Abbruch und unklare Antworten lösen keine automatische Wiederholung aus.
 - [ ] Zeitpunkt, Herkunft und verfügbare Vorher- und Nachherwerte bleiben nach einem Neustart sichtbar. Der lokale Gesprächsverlauf bleibt lesbar.

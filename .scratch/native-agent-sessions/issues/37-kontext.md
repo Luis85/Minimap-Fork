@@ -8,6 +8,7 @@
 
 ## Abnahmekriterien
 
+- [ ] Der Arbeitsstand ist im Popover als eigene Quelle erkennbar. Grundkontext und nachgeladene Inhalte sind unterscheidbar. Der zusätzliche Tokenverbrauch wird ausgewiesen, soweit bestimmbar. Schätzungen und fehlende Werte sind gekennzeichnet.
 - [ ] Das Popover zeigt je Modell den gemeldeten Verbrauch und die verfügbare Kapazität. Fehlende Werte bleiben als unbekannt erkennbar, Schätzungen sind gekennzeichnet.
 - [ ] Anweisungen, Skills, Dateien und Gesprächsanteile sind nach Herkunft unterscheidbar. Entfernen betrifft nur noch nicht gesendete Inhalte.
 - [ ] Bei Modellwechsel, Wiederanbindung und schmalem Feld stimmen Anzeige und Tastaturbedienung. Tests decken beide Anbieter mit und ohne Messwerte ab.
