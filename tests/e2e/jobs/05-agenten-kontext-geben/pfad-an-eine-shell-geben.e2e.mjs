@@ -2,12 +2,13 @@
 // und zeigt, was ankommt; als unbekannte Shell schreibt sie unter Windows wie PowerShell, sonst wie POSIX.
 import { join } from 'node:path'
 import { byRole, expect, find, test } from '../../support/harness.mjs'
-import { isWindows, project, sidebarTab } from '../../support/shared.mjs'
+import { project, sidebarTab } from '../../support/shared.mjs'
+import { shellQuotedPath } from '../../support/system.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { joinedBuffer } from '../../support/terminal-text.mjs'
 
-/** Wie die Shell der E2E den Pfad bekommt: unter Windows wie PowerShell, sonst wie POSIX. */
-const quoted = (name) => (isWindows ? `"${join(project, name)}" ` : `'${join(project, name)}' `)
+/** Wie die Shell der E2E den Pfad der Datei `name` aus Nordlicht bekommt. */
+const quoted = (name) => shellQuotedPath(join(project, name))
 const fileRow = (name) => byRole('treeitem', name)
 // ohne Namen: Die Fläche der Shell im Feld hat keinen zugänglichen Namen, nur ihr Terminal.
 const stage = () => find('.shell-pane .stage')

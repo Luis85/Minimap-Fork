@@ -11,7 +11,6 @@ Aus Nordlicht (`seedFixtures`): Umgebung Nordlicht mit `README.md` und Ordner `d
 `ausgangslage.mjs` legt zusätzlich an:
 
 - **Session im Hintergrund:** „Startseite entwerfen“ als `background`, `idle` in `agents.json`, je Journey mit eigener `attachId` (die Mitschrift `eingabe-<attachId>` wächst sonst über Journeys hinweg). `afterEach` schreibt `agents.json` der Vorlage zurück (aus `seedFixtures`, nicht von der Platte).
-- **Zwischenablage** (nur Use Case 3): Die Journey hält sie mit `holdClipboard` (tests/e2e/support/clipboard.mjs), eine Sperre gegen parallele Teile; am Ende des Falls steht ihr Text wieder wie vorher.
 
 Keine weiteren Dateien.
 
@@ -47,19 +46,9 @@ Datei: `datei-ueber-das-menue-einfuegen.e2e.mjs`
 3. Eintrag wählen → die Tastatur ist im Terminal.
 4. Mitschrift `eingabe-<attachId>` → genau `@README.md ` als Eingefügtes, ohne Enter.
 
-## 3. Dateien und Bild aus der Zwischenablage einfügen (nur Windows)
+## 3. Dateien und Bild aus der Zwischenablage einfügen (Plattform-Job: Unit-/Komponententests)
 
-Datei: `aus-der-zwischenablage-einfuegen.e2e.mjs`
-
-- **Auslöser:** Strg+V im Terminal der Session; in der Zwischenablage liegen Dateien aus dem Datei-Explorer oder ein Bild.
-- **Ergebnis:** Dateien stehen als volle Pfade in der Eingabe; ein Bild liest Claude Code selbst (Alt+V).
-- **Grenzen:** Zwischenablage von Windows (über .NET gesetzt), Hauptprozess, PTY.
-
-### Journey (nur Windows): Kopiertes Bild und kopierte Dateien kommen mit Strg+V bei der Session an
-
-1. Umgebung Nordlicht öffnen, Kachel „Startseite entwerfen“ öffnen → Vollbild, die Tastatur ist im Terminal.
-2. Ein Bild in die Zwischenablage legen (wie aus dem Snipping Tool), Strg+V → Mitschrift: Alt+V.
-3. Zwei Dateien in die Zwischenablage legen (wie aus dem Datei-Explorer), Strg+V → Mitschrift: `"C:\Ordner mit Leerzeichen\a.txt" C:\b.txt ` als Eingefügtes, ohne Enter.
+Keine Journey mehr (technik/233). Dass unter Windows Strg+V kopierte Dateien als volle Pfade und ein Bild als Alt+V an die Session gibt, prüfen Unit- und Komponententests im Job „Plattform“ unter Windows. Die Nummer bleibt, damit die übrigen Use Cases ihre Nummer behalten.
 
 ## 4. Neue Session mit Datei starten
 
@@ -91,4 +80,4 @@ Datei: `pfad-an-eine-shell-geben.e2e.mjs`
 2. „Neues Terminal“ → Shell im Feld mit der Eingabezeile `fake$`.
 3. `README.md` auf die Shell ziehen → die Tastatur ist in der Shell.
 4. Ordner `docs` auf die Shell ziehen → die Tastatur ist in der Shell.
-5. Puffer der Shell → `fake$ <Pfad README.md> <Pfad docs> ` in einer Eingabezeile (Windows `"…"`, sonst `'…'`), nichts abgeschickt.
+5. Puffer der Shell → `fake$ <Pfad README.md> <Pfad docs> ` in einer Eingabezeile (gequotet wie die Shell des Systems, `shellQuotedPath`), nichts abgeschickt.

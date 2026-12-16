@@ -4,7 +4,8 @@
 import { projectName } from '../../fixtures/fixtures.mjs'
 import { Key, byRole, expect, keys, test } from '../../support/harness.mjs'
 import { host } from '../../support/driver.mjs'
-import { expectFirstFrame, isMac } from '../../support/shared.mjs'
+import { expectFirstFrame } from '../../support/shared.mjs'
+import { toggleKeyOverview } from '../../support/system.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import {
   useStartState,
@@ -75,9 +76,9 @@ nordlicht(({ openProject }) => {
       })
     })
 
-    // Unter Windows und Linux eine echte Taste: F1 geht erst an die Seite, xterm.js lässt sie liegen, dann
-    // nimmt das Menü sie. Unter macOS erreichen echte Tasten das Menü im Test nicht; dort löst der Eintrag
-    // im Menü aus, was Cmd+/ auslöst.
+    // Das Kürzel drückt `toggleKeyOverview` (tests/e2e/support/system.mjs): unter Windows und Linux eine echte
+    // Taste F1, die erst an die Seite geht, xterm.js lässt sie liegen, dann nimmt das Menü sie. Unter macOS
+    // erreichen echte Tasten das Menü im Test nicht; dort löst der Eintrag im Menü aus, was Cmd+/ auslöst.
     // 1. Umgebung Nordlicht öffnen, die Session läuft im Hintergrund, Kachel öffnen → das Terminal hat den Fokus.
     // 2. `?` → `?` kommt bei claude an, keine Übersicht.
     // 3. F1 bzw. Cmd+/ → die Übersicht, der Filter hat den Fokus.
@@ -85,7 +86,6 @@ nordlicht(({ openProject }) => {
     // 5. `x` tippen → bei claude kam nach dem `?` nur das `x` an, nichts von F1.
     test('Aus dem Terminal schaltet das Kürzel die Übersicht um, `?` und alles Weitere bekommt claude', async () => {
       const attachId = 'kuerzel15'
-      const shortcut = () => (isMac ? shortcutViaMenu() : host.window.pressKey(projectName, 'F1', []))
 
       await test.step('Umgebung Nordlicht öffnen, Kachel der Session öffnen', async () => {
         await runInBackground(attachId)
@@ -104,13 +104,13 @@ nordlicht(({ openProject }) => {
       })
 
       await test.step('Das Kürzel öffnet die Übersicht', async () => {
-        await shortcut()
+        await toggleKeyOverview()
         await expect(overview()).toBeVisible()
         await expect(filter()).toBeFocused()
       })
 
       await test.step('Das Kürzel noch einmal schließt sie', async () => {
-        await shortcut()
+        await toggleKeyOverview()
         await expect(overview()).not.toBeAttached()
         await expect(terminalInput()).toBeFocused()
       })

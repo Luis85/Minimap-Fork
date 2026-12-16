@@ -1,8 +1,9 @@
 // Job 03 „Mit einer Session arbeiten“, Use Case 4 (job.md). Die lange Ausgabe kommt am Eingang des
 // Renderers an, wie von der PTY, damit die Folge auf jeder Plattform dieselbe ist (terminal/69).
-import { Key, expect, inPage, keys, test } from '../../support/harness.mjs'
+import { expect, test } from '../../support/harness.mjs'
 import { host } from '../../support/driver.mjs'
-import { isMac, expectFirstFrame } from '../../support/shared.mjs'
+import { expectFirstFrame } from '../../support/shared.mjs'
+import { copyTerminalSelection } from '../../support/system.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { anchorState, selectWrappedLine, settledTerminal, writeTerminal } from '../../support/terminal-text.mjs'
 import { useStartState, openTile, terminalInput, terminalText } from './ausgangslage.mjs'
@@ -75,12 +76,11 @@ nordlicht(({ openProject }) => {
         expect(selected?.rows).toBeGreaterThan(1)
       })
 
-      await test.step(isMac ? 'Cmd+C' : 'Strg+C', async () => {
+      await test.step('Kopieren', async () => {
         await expect(terminalInput()).toBeFocused()
         await expectFirstFrame()
         await host.clipboard.clear()
-        if (isMac) await inPage(() => document.execCommand('copy'))
-        else await keys(Key.Ctrl, 'c')
+        await copyTerminalSelection()
         await expect.poll(async () => (await host.clipboard.read()).trimEnd()).toBe(longLine)
       })
     })

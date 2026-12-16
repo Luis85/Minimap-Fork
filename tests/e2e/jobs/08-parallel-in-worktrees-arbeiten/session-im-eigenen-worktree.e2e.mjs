@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { byRole, expect, test } from '../../support/harness.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { backToGrid } from '../../support/shared.mjs'
+import { folderKey } from '../../support/folders.mjs'
 import {
   answerGit,
   answerTrust,
@@ -12,7 +13,6 @@ import {
   freshRepo,
   main,
   newSessionDialog,
-  normalFolder,
   openNewSessionDialog,
   startedIn,
   tileInNewWorktree,
@@ -26,7 +26,7 @@ const branchField = () => byRole('textbox', /^Branch /, newSessionDialog())
 /** Der Kopf der Session im Vollbild nennt ihren Worktree als Knopf. */
 const worktreeInHeader = () => byRole('button', /^Worktree session-[0-9a-f]{4}$/, main())
 /** Ein neuer Worktree heißt `session-xxxx` und liegt neben dem Ordner. */
-const inNewWorktree = (cwd) => normalFolder(cwd).startsWith(normalFolder(join(worktreesDir, 'session-')))
+const inNewWorktree = (cwd) => folderKey(cwd).startsWith(folderKey(join(worktreesDir, 'session-')))
 
 nordlicht(({ openProject }) => {
   test.describe('Parallel in Worktrees arbeiten › Session in einem eigenen Worktree starten', () => {

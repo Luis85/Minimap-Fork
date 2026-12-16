@@ -37,6 +37,6 @@ Was darunter liegt: die Bereiche je Fensterart und System (`tests/unit/shared/ke
 
 1. Umgebung Nordlicht öffnen, die Session läuft im Hintergrund, Kachel öffnen → das Terminal hat den Fokus, das erste Bild steht.
 2. `?` → `?` kommt bei claude an, keine Übersicht.
-3. F1 bzw. Cmd+/ → die Übersicht, der Filter hat den Fokus.
-4. F1 bzw. Cmd+/ noch einmal → die Übersicht ist zu, der Fokus wieder im Terminal.
+3. Das Kürzel (`toggleKeyOverview`: F1, unter macOS der Eintrag im Menü für Cmd+/) → die Übersicht, der Filter hat den Fokus.
+4. Das Kürzel noch einmal → die Übersicht ist zu, der Fokus wieder im Terminal.
 5. `x` tippen → bei claude kam nach dem `?` nur das `x` an, nichts von F1.

@@ -4,13 +4,13 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { byRole, e2eRoot, expect, test } from '../../support/harness.mjs'
-import { isWindows, withDialogs } from '../../support/shared.mjs'
+import { withDialogs } from '../../support/shared.mjs'
+import { confirmStopWhereAsked } from '../../support/system.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { useStartState, tileOf } from './ausgangslage.mjs'
 
 const attachId = 'stopfehler17'
 const title = 'Beenden scheitert'
-const stopQuestion = () => byRole('alertdialog', `„${title}“ beenden?`)
 const operations = () => byRole('complementary', 'Session-Vorgänge')
 
 nordlicht(({ openProject }) => {
@@ -22,14 +22,14 @@ nordlicht(({ openProject }) => {
         await test.step('Umgebung Nordlicht öffnen: die Kachel „Beenden scheitert“ hat ihr Terminal', async () => {
           await runInBackground({ attachId, sessionId: '00000000-0000-4000-8000-000000000017', name: title })
           await openProject()
-          // Erst mit angehängtem Terminal fragt die App unter Windows vor dem Trennen.
+          // Erst mit angehängtem Terminal fragt die App, wo sie es tut, vor dem Trennen.
           await attachStarted(attachId)
           await expect(tileOf(title)).toBeVisible()
         })
 
         await test.step('■ auf der Kachel: der Hinweis nennt die Session', async () => {
           await byRole('button', 'Session beenden', tileOf(title)).click()
-          if (isWindows) await byRole('button', 'Beenden', stopQuestion()).click()
+          await confirmStopWhereAsked(title)
           await expect(operations()).toContainText(`„${title}“ ließ sich nicht beenden.`)
         })
 

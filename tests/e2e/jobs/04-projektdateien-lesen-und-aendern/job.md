@@ -122,8 +122,8 @@ Datei: `dateien-loeschen.e2e.mjs`
 4. „Löschen“ → der Eintrag ist weg.
 5. Die Datei ist nicht mehr im Ordner.
 6. `loeschen-2.txt` öffnen → ihr Text im Editor.
-7. Strg-Klick (macOS: Cmd) auf `loeschen-3.txt` → gewählt.
-8. Entf → Rückfrage „2 Einträge in den Papierkorb verschieben?“
+7. Mit der Kürzeltaste (Strg, macOS Cmd: `primaryKey`) auf `loeschen-3.txt` klicken → gewählt.
+8. Taste zum Löschen (Entf, macOS Cmd+Rückschritt: `deleteKeys`) → Rückfrage „2 Einträge in den Papierkorb verschieben?“
 9. „Löschen“ → die Vorschau von `loeschen-2.txt` ist zu.
 10. Im Ordner nur noch `loeschen-4.txt`.
 
@@ -140,7 +140,7 @@ Datei: `dateien-loeschen.e2e.mjs`
 
 ### Journey (Abzweig): Was sich nicht löschen lässt, nennt ein Hinweis mit Grund; vor .minimap warnt die Rückfrage
 
-1. Umgebung Nordlicht öffnen, `.minimap` ist festgehalten (Windows: offene Datei darin, sonst ohne Rechte) → `.minimap` im Explorer.
+1. Umgebung Nordlicht öffnen, `.minimap` ist festgehalten (`pinFolder`) → `.minimap` im Explorer.
 2. Rechtsklick, „Löschen …“ → Rückfrage mit eigener Warnung zu „.minimap“.
 3. „Abbrechen“ ist vorgewählt.
 4. „Löschen“ → Hinweis „Ein Eintrag ließ sich nicht löschen.“
