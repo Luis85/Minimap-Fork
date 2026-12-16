@@ -40,6 +40,26 @@ export interface SessionTerminalProps {
 }
 
 /**
+ * Dateipfade als Links (terminal/59): nur im Vollbild, relativ zum
+ * Arbeitsordner der Session oder zur Umgebung, nur vorhandene Dateien.
+ */
+function sessionFileLinks(props: SessionTerminalProps, buffer: FileLinkSetup['buffer']): FileLinkSetup {
+  const store = useTerminalsStore()
+  const environment = useEnvironmentStore()
+  return {
+    buffer,
+    context: () => {
+      const root = environment.environment?.path
+      if (!props.fullscreen || !root) return undefined
+      return { root, cwd: store.known(props.sessionId)?.cwd, platform: pathPlatformFor(api.host.id) }
+    },
+    existing: (entries) => api.explorer.existingFiles(entries),
+    // Wie Cmd+P; `:42-50` geht zu Zeile 42, ohne Auswahl (terminal/60).
+    open: useOpenFile()
+  }
+}
+
+/**
  * Das Terminal einer Session (`TerminalPane.vue`): `claude attach` in der
  * Warteschlange, Aufbau bis zum ersten Bild, vorab Getipptes, Ende und „Neu
  * verbinden“, Dateilinks, Ziehen und „In Session einfügen“. Dasselbe Terminal
@@ -58,23 +78,8 @@ export function useSessionTerminal(props: SessionTerminalProps) {
   const mainView = useViewStore()
   const overlays = useOverlaysStore()
   const hasKeys = computed(() => props.sidebarActive ?? mainView.hasKeys(props.sessionId))
-  const environment = useEnvironmentStore()
 
-  /**
-   * Dateipfade als Links (terminal/59): nur im Vollbild, relativ zum
-   * Arbeitsordner der Session oder zur Umgebung, nur vorhandene Dateien.
-   */
-  const fileLinks: FileLinkSetup = {
-    buffer: () => terminal.buffer.active,
-    context: () => {
-      const root = environment.environment?.path
-      if (!props.fullscreen || !root) return undefined
-      return { root, cwd: store.known(props.sessionId)?.cwd, platform: pathPlatformFor(api.host.id) }
-    },
-    existing: (entries) => api.explorer.existingFiles(entries),
-    // Wie Cmd+P; `:42-50` geht zu Zeile 42, ohne Auswahl (terminal/60).
-    open: useOpenFile()
-  }
+  const fileLinks = sessionFileLinks(props, () => terminal.buffer.active)
 
   const links = useTerminalLinks(
     () => terminal.buffer.active,
@@ -131,10 +136,10 @@ export function useSessionTerminal(props: SessionTerminalProps) {
   const connectionLost = ref(false)
   /** `claude attach` endete mit einem Fehler, nachdem das Bild stand: „Neu verbinden“. */
   const endedWith = ref<string>()
-  /** Wartet, bis es anhängen darf (`attach-queue.ts`). */
-  const turn = store.turnKey(props.sessionId, store.attempts.get(props.sessionId) ?? 0)
   /** Der Versuch, zu dem dieses Terminal gehört (`retryAttach`). */
   const attempt = store.attempts.get(props.sessionId) ?? 0
+  /** Wartet, bis es anhängen darf (`attach-queue.ts`). */
+  const turn = store.turnKey(props.sessionId, attempt)
   const identity = { sessionId: props.sessionId, connection: view.connection }
   const currentMount = (): boolean =>
     !unmounted && connections.sessions.current(identity) && (store.attempts.get(props.sessionId) ?? 0) === attempt

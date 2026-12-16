@@ -31,6 +31,16 @@ import { retryRequest } from '../sessions/new-session-form'
 type StartDestination = Pick<NewSessionState, 'onStarted'>
 type StartFailure = Extract<StartSessionResult, { ok: false }>
 
+/** Was der Start bekommt: die Anfrage, im Terminal dazu dessen Größe und Verbindung (terminal/77). */
+function startInput(state: NewSessionState, terminal?: StartScreen): Parameters<typeof api.newSession.start>[0] {
+  return {
+    request: terminalRequest(state.request),
+    requestId: state.requestId,
+    terminal: terminal?.size,
+    ...(terminal?.connection !== undefined && { connection: terminal.connection })
+  }
+}
+
 /** Direkt ins Ziel, solange es noch passt. Nach einer Rückfrage gilt das Ziel des Vollbildstarts. */
 interface BackgroundTarget extends StartDestination {
   wanted(): boolean
@@ -189,12 +199,7 @@ export const useNewSessionStore = defineStore('newSession', () => {
   /** Eine gestartete Session behält Aufbau und Ticket, auch wenn ihr Ziel inzwischen belegt ist. */
   async function launch(state: NewSessionState, terminal?: StartScreen, target?: BackgroundTarget): Promise<void> {
     const result = await api.newSession
-      .start({
-        request: terminalRequest(state.request),
-        requestId: state.requestId,
-        terminal: terminal?.size,
-        ...(terminal?.connection !== undefined && { connection: terminal.connection })
-      })
+      .start(startInput(state, terminal))
       .catch((error: unknown) => ({ ok: false as const, failure: readableFailure(error) }))
     const current = terminals.newSession?.requestId === state.requestId ? terminals.newSession : state
     if (!result.ok) {

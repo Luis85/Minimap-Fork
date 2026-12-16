@@ -138,13 +138,25 @@ function reattach(state: Lifecycle, { away: _away, ...open }: Attached, event: O
   }
 }
 
+/** Das neue Terminal einer Session, noch nicht gestartet; direkt (terminal/73), wenn das Anhängen es sagt. */
+function openedTerminal({ sessionId, attachId, owner, direct }: Of<'attach'>, pty: number): Attached {
+  return {
+    sessionId,
+    ...(attachId !== undefined && { attachId }),
+    pty,
+    owner,
+    started: false,
+    ...(direct && { direct })
+  }
+}
+
 /**
  * Das Terminal gehört dem Fenster und der angefragten Session. Der Schreiber
  * ist zusätzlich durch die wirkliche kurze ID gebunden: Die CLI kann sie
  * zeitweise unter zwei Sessions melden. Eine Größe aus dem Anhängen gilt beim Start.
  */
 function attach(state: Lifecycle, event: Of<'attach'>): LifecycleStep {
-  const { sessionId, attachId, owner, direct } = event
+  const { sessionId, attachId, owner } = event
   const open = state.attached[sessionId]
   if (open?.away && open.owner === owner) return reattach(state, open, event)
   if (open) return { state, effects: open.owner === owner ? [] : [{ kind: 'refused', reason: 'elsewhere' }] }
@@ -153,14 +165,7 @@ function attach(state: Lifecycle, event: Of<'attach'>): LifecycleStep {
   if (endingOf(state, sessionId, attachId).length) return { state, effects: [{ kind: 'refused', reason: 'ending' }] }
   const start = startSize(state, event)
   const pty = state.nextId
-  const opened: Attached = {
-    sessionId,
-    ...(attachId !== undefined && { attachId }),
-    pty,
-    owner,
-    started: false,
-    ...(direct && { direct })
-  }
+  const opened = openedTerminal(event, pty)
   return {
     state: { ...state, nextId: pty + 1, attached: { ...state.attached, [sessionId]: opened } },
     effects: [
