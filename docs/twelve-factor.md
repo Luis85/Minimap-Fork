@@ -48,6 +48,7 @@ ESLint hält die Grenze (`processEnv` und `minimapEnv` in `eslint.config.js`, Te
 | `MINIMAP_QUALIFICATION` | Test | keine | Text | Name des Prüfprofils für die Paketprobe `--qualify-session-storage`. Das Muster prüft `qualifyStorage`. |
 | `MINIMAP_LOG_LEVEL` | Diagnose | `info` | `error`, `warn`, `info`, `debug` | Wie viel das Protokoll schreibt (Q33, [Protokoll](#protokoll)). `debug` nur zur Diagnose. |
 | `MINIMAP_E2E_HIDE_CONPTY` | Test | `0` | `0`, `1` | Der PTY-Helfer unter Windows tut so, als fehle ConPTY. Das wirkt nur im E2E-Build (technik/204). Der Helfer liest den Katalog in seinem eigenen Prozess. |
+| `MINIMAP_E2E_BACKGROUND` | Test | `0` | `0`, `1` | Fenster öffnen im Hintergrund, ohne unter macOS den Fokus des Nutzers zu nehmen. `tests/e2e/run.mjs` setzt sie unter macOS. Das wirkt nur im E2E-Build. |
 
 **Übergaben an Kindprozesse.** Diese Variablen setzt Minimap selbst. Sie sind keine Konfiguration und haben darum keine Art. Der Katalog kennt sie, damit sie keine Warnung geben, etwa wenn die App im Terminal eines Worktrees startet.
 

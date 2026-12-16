@@ -117,21 +117,24 @@ describe('Katalog der Umgebungsvariablen', () => {
       MINIMAP_LANGUAGE: undefined,
       MINIMAP_QUALIFICATION: undefined,
       MINIMAP_LOG_LEVEL: 'info',
-      MINIMAP_E2E_HIDE_CONPTY: false
+      MINIMAP_E2E_HIDE_CONPTY: false,
+      MINIMAP_E2E_BACKGROUND: false
     })
     expect(
       readEnv({
         MINIMAP_LANGUAGE: 'en',
         MINIMAP_QUALIFICATION: 'minimap-qualification-abc123',
         MINIMAP_LOG_LEVEL: 'debug',
-        MINIMAP_E2E_HIDE_CONPTY: '1'
+        MINIMAP_E2E_HIDE_CONPTY: '1',
+        MINIMAP_E2E_BACKGROUND: '1'
       })
     ).toEqual({
       values: {
         MINIMAP_LANGUAGE: 'en',
         MINIMAP_QUALIFICATION: 'minimap-qualification-abc123',
         MINIMAP_LOG_LEVEL: 'debug',
-        MINIMAP_E2E_HIDE_CONPTY: true
+        MINIMAP_E2E_HIDE_CONPTY: true,
+        MINIMAP_E2E_BACKGROUND: true
       },
       notes: []
     })

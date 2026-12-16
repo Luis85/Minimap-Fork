@@ -51,7 +51,9 @@ export const ENV_CATALOG = {
     secret: false
   },
   /** `1`: Der PTY-Helfer unter Windows tut so, als fehle ConPTY; wirkt nur im E2E-Build (technik/204). */
-  MINIMAP_E2E_HIDE_CONPTY: { schema: flag, fallback: false, kind: 'test', secret: false }
+  MINIMAP_E2E_HIDE_CONPTY: { schema: flag, fallback: false, kind: 'test', secret: false },
+  /** `1`: Fenster öffnen im Hintergrund, ohne unter macOS den Fokus zu nehmen; wirkt nur im E2E-Build (`tests/e2e/run.mjs`). */
+  MINIMAP_E2E_BACKGROUND: { schema: flag, fallback: false, kind: 'test', secret: false }
 } as const satisfies Catalog
 
 /**

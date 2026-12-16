@@ -8,6 +8,7 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { app, BrowserWindow, net, protocol, type BaseWindow } from 'electron'
 import { LANGUAGE_ARGUMENT } from '../../../shared/i18n'
+import { readEnv } from '../../../shared/env-catalog'
 import type { AppWindow, WindowHost } from '../../ports/app-windows'
 import type { PlatformId } from '../../ports/host-platform'
 import type { Logger } from '../../ports/logger'
@@ -60,7 +61,7 @@ export function pageOfWindow(window: BaseWindow | null | undefined): Page | null
 
 /** Nur im E2E-Bau: Fenster im Hintergrund öffnen, ohne unter macOS den Fokus des Nutzers zu nehmen. */
 const backgroundForTest = (): boolean =>
-  import.meta.env.MINIMAP_E2E_SEAMS === 'on' && process.env['MINIMAP_E2E_BACKGROUND'] === '1'
+  import.meta.env.MINIMAP_E2E_SEAMS === 'on' && readEnv(process.env).values.MINIMAP_E2E_BACKGROUND
 
 /** Je `BrowserWindow` ein Objekt des Ports, damit dasselbe Fenster dasselbe Objekt bleibt. */
 const wrapped = new WeakMap<BrowserWindow, AppWindow>()
