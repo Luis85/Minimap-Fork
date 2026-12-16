@@ -1,11 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import { session } from '../../../builders'
+import { messagesFor } from '@src/shared/i18n'
 import {
   blockReason,
   cardTitle,
+  edgeOfKey,
   isNewBlocked,
   isUnavailable,
-  openHereIds
+  newCards,
+  openHereIds,
+  pickerSessions,
+  pressedKey,
+  sideChoices
 } from '@src/renderer/src/sessions/session-picker'
 
 describe('Welche Sessions hier offen sind', () => {
@@ -81,5 +87,71 @@ describe('Grund einer gesperrten Karte', () => {
     expect(blockReason({ openHere: true, unavailable: true })).toBe('alreadyOpen')
     expect(blockReason({ openHere: false, unavailable: true })).toBe('locationUnknown')
     expect(blockReason({ openHere: false, unavailable: false })).toBeUndefined()
+  })
+})
+
+describe('Listen, Karten und Seiten im Popup (technik/248)', () => {
+  const words = messagesFor('de')
+  const free = session({ id: 'frei', title: 'Frei' })
+  const busy = session({ id: 'belegt', title: 'Belegt' })
+  const lists = (into: boolean, shells: { shell: { id: string }; blocked: boolean }[] = []) =>
+    pickerSessions({
+      sessions: [busy, free],
+      shells,
+      openHere: new Set([busy.id]),
+      unavailable: (one) => one.id === busy.id,
+      titleOf: (one) => one.title ?? '',
+      words: words.environment.picker,
+      into
+    })
+
+  it('freie Sessions vorn, gesperrte mit Grund dahinter; wählbar sind die freien und freie Terminals', () => {
+    const { rows, available } = lists(false, [
+      { shell: { id: 't1' }, blocked: false },
+      { shell: { id: 't2' }, blocked: true }
+    ])
+    expect(rows.map(({ session, blocked, reason }) => [session.id, blocked, reason])).toEqual([
+      [free.id, false, undefined],
+      [busy.id, true, 'alreadyOpen']
+    ])
+    expect(rows[1]!.title).toBe(words.environment.picker.withReason('Belegt', words.environment.picker.alreadyOpen))
+    expect(available).toEqual([
+      { kind: 'session', id: free.id },
+      { kind: 'shell', id: 't1' }
+    ])
+  })
+
+  it('für ein leeres Feld: „nichts da“ ohne Einträge, „nichts frei“ ohne Wählbares', () => {
+    const empty = (sessions: (typeof free)[]) =>
+      pickerSessions({
+        sessions,
+        shells: [],
+        openHere: new Set<string>(),
+        unavailable: () => true,
+        titleOf: () => '',
+        words: words.environment.picker,
+        into: true
+      })
+    expect(empty([])).toMatchObject({ noItems: true, nothingToChoose: true, hasGrid: true })
+    expect(empty([busy])).toMatchObject({ noItems: false, nothingToChoose: true, hasGrid: true })
+    expect(lists(false)).toMatchObject({ noItems: false, nothingToChoose: false })
+  })
+
+  it('Karten für Neues nur daneben; gesperrt nennt „Neue Session“ den Grund, das Terminal nie', () => {
+    expect(newCards(true, words, { session: undefined, text: undefined })).toEqual([])
+    const cards = newCards(false, words, { session: 'claudeUnavailable', text: 'Claude fehlt' })
+    expect(cards.map(({ what, blocked, title }) => [what, blocked, title])).toEqual([
+      ['session', true, 'Claude fehlt'],
+      ['shell', false, words.environment.shell.newTerminal]
+    ])
+  })
+
+  it('Pfeiltasten und Knöpfe nennen dieselben Seiten; die gedrückte Karte hat einen Schlüssel', () => {
+    expect(sideChoices(words.environment.picker).map(({ edge }) => edge)).toEqual(['left', 'right', 'top', 'bottom'])
+    expect(edgeOfKey('ArrowUp')).toBe('top')
+    expect(edgeOfKey('Enter')).toBeUndefined()
+    expect(pressedKey({ kind: 'new', what: 'shell' })).toBe('new:shell')
+    expect(pressedKey({ kind: 'session', id: 'a' })).toBe('session:a')
+    expect(pressedKey(undefined)).toBeUndefined()
   })
 })
