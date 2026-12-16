@@ -2,6 +2,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, watch } from 'vue'
 import { drawerWidth, RIBBON_OPEN_WIDTH, RIBBON_WIDTH } from '../frame/sidebar-width'
 import { closesDrawerOn } from '../frame/workspace-view'
 import { useDocumentFocusStore } from '../stores/document-focus'
+import { useDragStore } from '../stores/drag'
 import { useDrawerStore, type DrawerOpener } from '../stores/drawer'
 import { useSidebarStore } from '../stores/sidebar'
 import { useWindowKey } from './use-window-key'
@@ -28,6 +29,13 @@ export function useSidebarDrawer(panel: () => SidebarPanel | undefined, focusWor
   drawer.narrow = layout.matches
   drawer.open = false
   const drawerVisible = computed(() => drawer.visible)
+  const drag = useDragStore()
+  /** Eine Schublade, links oder rechts, ist offen. */
+  const anyDrawer = computed(() => drawerVisible.value || drawer.rightDrawerVisible)
+  /** Eine offene Schublade sperrt den Arbeitsbereich, außer beim Ziehen aus der Seitenleiste. */
+  const drawerBlocksWorkspace = computed(() => anyDrawer.value && !drag.fromSidebar)
+  /** Die Statusleiste ist hinter einer Schublade und unter der Auswahl beim Ziehen gesperrt. */
+  const statusBarInert = computed(() => anyDrawer.value || drag.pickerBlocks)
   /** Im breiten Fenster eingeklappt: keine Spalte, der Arbeitsbereich hat die volle Breite (app-rahmen/31). */
   const sidebarClosed = computed(() => focus.active || (!drawer.narrow && sidebar.collapsed))
   /** Die Breite der Seitenleiste; die Schublade höchstens bis 24 px vor den Rand. Dazu die Breiten des Ribbons. */
@@ -128,6 +136,12 @@ export function useSidebarDrawer(panel: () => SidebarPanel | undefined, focusWor
     { capture: true }
   )
 
+  /** Schließt beide Schubladen, etwa vor dem Fokus in den Arbeitsbereich. */
+  function closeDrawers(): void {
+    drawer.close()
+    drawer.closeRightDrawer()
+  }
+
   function dismissDrawer(): void {
     if (drawer.rightDrawerVisible) drawer.closeRightDrawer(true)
     else closeSidebar(true)
@@ -154,9 +168,12 @@ export function useSidebarDrawer(panel: () => SidebarPanel | undefined, focusWor
 
   return {
     drawerVisible,
+    drawerBlocksWorkspace,
+    statusBarInert,
     sidebarClosed,
     sidebarStyle,
     dismissDrawer,
+    closeDrawers,
     toggleSidebar,
     revealSidebar,
     toggleFromRibbon,
