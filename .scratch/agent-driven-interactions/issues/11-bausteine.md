@@ -15,5 +15,6 @@ Plan: [Q14–16, Q61, Q65, Q81](../specs/entscheidungen.md) · [Auftrag 11](../s
 - [ ] Auswahl, Ranking, Slider und Schritte sind tastaturbedienbar und teilen den Rückweg mit Custom.
 - [ ] Lokale Bibliotheksversionen, Theme und Viewport sind abrufbar. Größen- und Themewechsel erreichen die Seite.
 - [ ] Gruppierte Eingaben lösen durch Auswahl allein weder Versand noch Navigation aus.
+- [ ] Komponenten verwenden die Minimap-Tokens. Ein Test belegt den Wechsel von Sprache, Theme und Kachelbreite ohne Verlust von Antwort oder Fokus. Abweichende Gestaltung einer Custom-Seite verändert den App-Rahmen nicht.
 
 ## Comments

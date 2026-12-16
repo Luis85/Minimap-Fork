@@ -118,7 +118,7 @@ Die Präzisierung zu Q7, Q12 und Q56 legt den Chat als primären Arbeitsort der 
 ## Entscheidungen zur erweiterten Fassung · 16. Dezember 2026
 
 - **Q81** Der Nutzer hat die erweiterte Fassung aus Commit `7de90824f` als Designgrundlage bestätigt. Die Produktprüfung erfolgt je Ticket.
-- **Q82** Nur die Übergabe vorbereiten. Alle 49 Tickets bleiben in der Triage. Die Empfehlungen erteilen keine Freigabe zur Umsetzung.
+- **Q82** Nur die Übergabe vorbereiten. Alle damals vorliegenden 49 Tickets bleiben in der Triage. Die Empfehlungen erteilen keine Freigabe zur Umsetzung.
 - **Q83** Die Vorbereitung geht auf [Draft-PR #75](https://github.com/MichaelKayos/Minimap/pull/75). Der Branch `main` bleibt unverändert.
 - **E1** Grilling führt durch eine Frage oder eng verbundene Gruppe. Die Übersicht bleibt erhalten. Lokale Schritte, Recherche, Zurückstellung und Versand sind getrennte Aktionen.
 - **E2** Quiz ist der elfte Katalogfall. Lernmodus und Selbsttest verwenden getrennte Versuche, erklärendes Feedback und bewusste Freigabe des Ergebnisumfangs.
@@ -131,3 +131,5 @@ Die Präzisierung zu Q7, Q12 und Q56 legt den Chat als primären Arbeitsort der 
 
 - **E7** Der Nutzer möchte weitere Bausteine für die tägliche Zusammenarbeit. Der Entwurf erprobt Tagesplanung, Auftragsrahmen, Quellenauswahl, Entscheidungsmatrix, Sammelreview, Fehlerprotokoll und Übergabe.
 - **E8** Der Nutzer möchte einen möglichst einfachen MCP-Zugang. Das [Kurzformat](mcp/README.md) nutzt einen gemeinsamen Erstellaufruf, kontextgebundene Standardwerte und Dokumentation je Typ. Die neuen Aufträge bleiben zur Triage vorgelegt.
+
+- **Q84** Die fünf Aufträge 42–46 für Alltagskomponenten und MCP werden in die Vorbereitung aufgenommen. Die gesamte Liste bleibt in der Triage. Der Nutzer hat den Push auf Draft-PR #75 beauftragt. Es gibt keine Freigabe zum Start oder zum Merge.

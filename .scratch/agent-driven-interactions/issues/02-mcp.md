@@ -18,5 +18,6 @@ Testgrenze: Prüfe den Start gegen src/main/adapters/claude-native/request.ts un
 - [ ] Explizite Aktivierung in der Testumgebung erhält Studio, Inbox und Benutzerkonfiguration. Deaktivierte Umgebungen starten keinen Server.
 - [ ] Ein Abbruch beendet den Warteaufruf ohne Ablehnung oder zweite Sessioninstanz.
 - [ ] Im Test für claude-native stimmen leere oder erlaubte Serverliste und Werkzeugprüfung überein. Unerwartete Server bleiben verboten. Bei nicht unterstützter Laufzeit gibt es keine stillschweigende Erweiterung des Profils.
+- [ ] Die Schnittstelle zwischen stdio und Hauptprozess ist durch Tests mit derselben Nachrichtenform für Fake und echten Controller belegt. Ein fremder Lauf kann mit einer bekannten interactionId weder lesen noch antworten.
 
 ## Comments

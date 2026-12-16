@@ -8,7 +8,7 @@
 
 **Status:** needs-triage
 
-Plan: [Q42–43, Q68, E2, Q81](../specs/entscheidungen.md) · [Auftrag 13](../specs/uebergabe.md#auftrag-13) · [Fachregeln](../specs/fuehrung.md) · [Abnahme](../specs/umsetzung.md#gemeinsame-abnahme)
+Plan: [Q2, Q42–43, Q68, E2, Q81](../specs/entscheidungen.md) · [Auftrag 13](../specs/uebergabe.md#auftrag-13) · [Fachregeln](../specs/fuehrung.md) · [Abnahme](../specs/umsetzung.md#gemeinsame-abnahme)
 
 ## Abnahmekriterien
 

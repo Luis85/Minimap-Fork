@@ -1,8 +1,8 @@
 # Vorbereitung für den Autopiloten · 16. Dezember 2026
 
-Gemäß Q82 und Q83 bleiben alle 49 Tickets auf `needs-triage`. Der Nutzer hat ausschließlich die Vorbereitung auf [Draft-PR #75](https://github.com/MichaelKayos/Minimap/pull/75) beauftragt. Die Empfehlungen für 45 automatisierbare und vier manuelle Aufträge gelten erst nach einer gesonderten Freigabe. N bezeichnet die neuen Chat-Tickets im Bereich Native Agenten-Sessions. Die dortigen Tickets 01–45 bleiben unberührt.
+Alle **54 Tickets** bleiben gemäß Q82–Q84 auf `needs-triage`. Der Nutzer hat die Vorbereitung auf [Draft-PR #75](https://github.com/MichaelKayos/Minimap/pull/75) beauftragt. 50 Aufträge sind für die spätere unbeaufsichtigte Umsetzung vorbereitet. 05, 25, 33 und N50 erfordern eine Person. Es wurde kein Start freigegeben.
 
-Die fünf später ergänzten [Aufträge 42–46 für Alltag und MCP](umsetzung.md) stehen separat auf needs-triage. Sie gehören nicht zur ursprünglichen Auswahl von 49 Tickets. Die gleich nummerierten Tickets im Bereich Native Agenten-Sessions sind unabhängig davon.
+01–46 gehören zu Agent Driven Interactions. N46–N53 gehören zu Native Agenten-Sessions. **46** prüft die MCP-Kurzformate, **N46** liefert die nativen Inhaltsblöcke. Die bereits bestehenden nativen Tickets 01–45 bleiben unberührt.
 
 ## Ablauf
 
@@ -13,6 +13,12 @@ Die [Designentscheidungen](entscheidungen.md) und die [Prüfwege](../prototype/a
 - 01 öffnet 02, 03 und 06. Danach sind 04 und 26 möglich. 40 automatisiert den Durchstich nach 04. Erst die begleitete Prüfung 05 mit echtem Claude öffnet 07, 08 und 10. Die unabhängigen Chat-Grundlagen starten bei N46. N47 wartet zusätzlich auf 07. 18 wartet auf N47.
 - Blocker zählen erst als erledigt, wenn sie im geöffneten Hauptordner resolved sind. Der Orchestrator stellt die Arbeit in die Prüfspalte. Prüfung, Zusammenführung und Abschluss der Voraussetzungen bleiben erforderlich.
 - Die Bereitstellung im PR aktiviert den lokalen Autopiloten nicht. Die ausgewählte Umgebung muss die freigegebenen Tickets auf ihrem ausgecheckten Branch enthalten.
+
+## Alltag und MCP
+
+- 42 setzt nach 04 und 08 auf den bestehenden Controller auf. Der erste Nachweis verwendet choice und einen Test-Renderer. So hängt das Kernprotokoll nicht von einer vollständigen Oberfläche ab.
+- 43 nutzt den nativen Entwurf aus N47. 44 und 45 können mit lokalen Komponententests unabhängig davon umgesetzt werden. 46 prüft anschließend alle Typen über den realen Katalog, den Chat und den Terminal-Link.
+- Die Zuordnung zu Phasen, die Aufgaben der manuellen Prüfungen und die [Prüfung vor Entwicklungsbeginn](umsetzung.md#vor-dem-ersten-lauf) gelten für die gesamte Liste. Die Spalte „Empfehlung“ ist eine Einschätzung der Eignung, kein Startsignal.
 
 ## Zuständigkeiten
 
@@ -59,6 +65,11 @@ Die [Designentscheidungen](entscheidungen.md) und die [Prüfwege](../prototype/a
 | [39](../../agent-driven-interactions/issues/39-quiz-typen.md) | task | 28 | Autopilot | needs-triage | Zusätzliche Fragetypen |
 | [40](../../agent-driven-interactions/issues/40-mcp-e2e.md) | task | 04 | Autopilot | needs-triage | Reproduzierbarer E2E-Test |
 | [41](../../agent-driven-interactions/issues/41-codex-adapter.md) | task | 20, 22 | Autopilot | needs-triage | Zweiter Adapter ohne Konto |
+| [42](../../agent-driven-interactions/issues/42-mcp-kurzformat.md) | task | 01, 02, 04, 08 | Autopilot | needs-triage | Kurzform und Warteverhalten |
+| [43](../../agent-driven-interactions/issues/43-planung.md) | task | 11, 42, native-agent-sessions/47 | Autopilot | needs-triage | Zeitbudget und Entwurfsgrenzen |
+| [44](../../agent-driven-interactions/issues/44-matrix-review.md) | task | 37, 42 | Autopilot | needs-triage | Matrix und Einzelentscheidungen |
+| [45](../../agent-driven-interactions/issues/45-arbeitskontext.md) | task | 11, 42 | Autopilot | needs-triage | Quellen und strukturierte Freitextangaben |
+| [46](../../agent-driven-interactions/issues/46-mcp-beispiele.md) | task | 14, 15, 29, 30, 34, 43, 44, 45 | Autopilot | needs-triage | Katalog und Ende-zu-Ende-Nachweis |
 | [N46](../../native-agent-sessions/issues/46-verlaufsbloecke.md) | task | – | Autopilot | needs-triage | Renderer und Rückfälle |
 | [N47](../../native-agent-sessions/issues/47-inline-composer.md) | task | 46, agent-driven-interactions/07 | Autopilot | needs-triage | Composer und Inline-Bindung |
 | [N48](../../native-agent-sessions/issues/48-codeverlauf.md) | task | 46 | Autopilot | needs-triage | Coding und Review |
@@ -315,6 +326,36 @@ Automatisiere den Durchstich mit zwei isolierten Test-Sessions über die echte l
 [Codex-Adapter gegen einen simulierten Provider prüfen](../../agent-driven-interactions/issues/41-codex-adapter.md) · [Fachplan](vertrag.md)
 
 Prüfe am Codex-Adapter die Aushandlung des gemeinsamen Vertrags mit lokalem Provider-Double. Belasse die reale Fähigkeit bis zum Nachweis aus 25 deaktiviert.
+
+### Auftrag 42
+
+[MCP-Kurzformat und Rückweg umsetzen](../../agent-driven-interactions/issues/42-mcp-kurzformat.md) · [Fachplan](mcp/README.md)
+
+Ergänze die bestehende Werkzeugdefinition um das Kurzformat. Implementiere Normalisierung, Typregistrierung und den vollständigen Pfad für choice mit Test-Renderer. Verwende den Controller und die Zustelllogik aus 04 und 08.
+
+### Auftrag 43
+
+[Tagesplanung und Auftragsrahmen bereitstellen](../../agent-driven-interactions/issues/43-planung.md) · [Fachplan](mcp/README.md)
+
+Registriere budget und scope im Quick-Pfad. Binde die bestehenden Eingaben und die Vorschau in Übersicht und nativen Chat ein. Das Ergebnis ist ein Auftragstext mit Grenzen oder eine geordnete Aufgabenliste.
+
+### Auftrag 44
+
+[Matrix und Sammelreview bereitstellen](../../agent-driven-interactions/issues/44-matrix-review.md) · [Fachplan](mcp/README.md)
+
+Implementiere matrix und batch über die Typregistrierung aus 42. Trenne berechnete Rangfolge, persönliche Wahl und bestätigte Entscheidungen. Nutze die Datensichten aus 37.
+
+### Auftrag 45
+
+[Quellen, Fehler und Übergabe strukturiert erfassen](../../agent-driven-interactions/issues/45-arbeitskontext.md) · [Fachplan](mcp/README.md)
+
+Registriere sources, bug und handoff über die vorhandenen Auswahl- und Textfelder. Halte die drei Antworten getrennt und übernimm ausschließlich die ausdrücklich geprüften Felder.
+
+### Auftrag 46
+
+[Komponenten über MCP auffindbar machen](../../agent-driven-interactions/issues/46-mcp-beispiele.md) · [Fachplan](mcp/README.md)
+
+Vervollständige die Typauskunft und die gezielte Hilfe für die elf Kurzformate. Prüfe den vollständigen Rückweg über den lokalen Test-Provider, die bereits implementierten Fachansichten, den Composer und den Terminal-Link.
 
 ### Chat 46
 

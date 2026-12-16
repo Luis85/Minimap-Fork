@@ -17,5 +17,6 @@ Testgrenze: Verwende den stabilen Port aus 02, den Gast aus 03 und das lokale Re
 - [ ] Ein minimales SDK meldet Auswahl und Anfrage. Der App-Rahmen zeigt Herkunft und Antwortvorschau und bestätigt ausschließlich die aktive Fassung.
 - [ ] Eine Auswahl bleibt lokal. Versand, Ablehnung und eigene Antwort liefern unterscheidbare Ereignisse. Doppelklick sendet nur einmal.
 - [ ] Bei fehlender Zustellung bleibt die gespeicherte Antwort sichtbar. Das Statuswort bleibt zugänglich.
+- [ ] Der Hauptprozess verbindet die Zustandsübergänge aus 01 mit Port 02 und Speicher 06. Ein Integrationstest startet eine Custom-Frage und prüft das zugehörige strukturierte Tool-Ergebnis einschließlich Bestätigung. Nicht implementierte Zwecke bleiben aus der Fähigkeitsliste ausgeschlossen.
 
 ## Comments

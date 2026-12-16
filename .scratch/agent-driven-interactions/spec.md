@@ -8,11 +8,13 @@ epic: "agentic-development"
 
 Die erste Ansicht beantwortet eine Frage. Was muss ich entscheiden, was kann ich lernen oder welchen Befund muss ich prüfen? Folgen und fehlende Prüfungen bleiben sichtbar. Die Session verlinkt auf die passende Stelle, ohne den ganzen Bericht im Gespräch zu wiederholen.
 
+## Entwicklungsstand
+
+Die [Umsetzung](specs/umsetzung.md#vor-dem-ersten-lauf) umfasst 46 Aufträge in diesem Bereich und acht im nativen Chat. Die [Übergabe](specs/uebergabe.md) enthält Abhängigkeiten, Prüfschritte und die vier manuellen Nachweise. Alle Aufgaben bleiben in der Triage.
+
 ## Pläne
 
 - [Alltagskomponenten im Clickdummy](prototype/auswahlseiten/index.html#komponenten) · [MCP-Kurzformat für Agenten](specs/mcp/README.md) · [Werkzeugbeschreibungen und Beispiele](specs/mcp/quick.mjs)
-
-- [Übergabe an den Autopiloten](specs/uebergabe.md)
 
 - [Nativer Chatverlauf und Composer](specs/chatverlauf.md) · [Produktrecherche](research/auswahlseiten/chat.md) · [Komponenten und Tickets](../native-agent-sessions/spec.md)
 

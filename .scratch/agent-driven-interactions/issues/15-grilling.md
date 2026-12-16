@@ -18,5 +18,6 @@ Plan: [Q20, Q50, E1, Q81](../specs/entscheidungen.md) · [Auftrag 15](../specs/u
 - [ ] Standard ist eine Frage oder eng gekoppelte Gruppe. Die Übersicht und die geführte Ansicht verwenden denselben Entwurf. Pausieren, Überspringen, Recherche und Ablehnen haben unterschiedliche Ergebnisse.
 - [ ] Der Wechsel Pilotteam → Alle Nutzer entfernt Pilotdauer und Kommentar aus Vorschau, Pflichtprüfung und Versand. Zurückwechseln stellt sie zur erneuten Bestätigung bereit.
 - [ ] Lokale Schritte brauchen keinen Modellaufruf. Ein notwendiger Zwischenversand zeigt Empfänger und Umfang. Eine unbekannte Restlänge erhält keine Prozentanzeige.
+- [ ] Für den späteren Quick-Aufruf grilling ist der Renderer über stabile Schritt- und Options-IDs ansprechbar. Die Fachlogik lässt sich mit lokalen Testdaten ohne MCP-Client prüfen.
 
 ## Comments

@@ -2,6 +2,20 @@
 
 Der Nutzer hat die erste Fassung des [Clickdummys](../prototype/auswahlseiten/README.md) am 15. Dezember 2026 abgenommen. Die Erweiterung vom 16. Dezember ergänzt [geführte Entscheidungen, Quiz und Berichte](fuehrung.md). Die [Übergabe](uebergabe.md) hält Zuständigkeiten und Prüfschritte fest. Die Nummern 01–05 bleiben erhalten. Ticket 06 liegt fachlich vor 04. Die folgenden Abhängigkeiten bestimmen die Reihenfolge.
 
+## Vor dem ersten Lauf
+
+1. Im ausgecheckten Projekt die [Designentscheidungen](entscheidungen.md), [Architektur](architektur.md), [Schutzgrenzen](sicherheit.md) und die zum Auftrag verlinkten Kriterien lesen. Der [Übergabeplan](uebergabe.md) ordnet beide Bereiche zu. Tickets außerhalb dieser Liste nicht umsortieren.
+2. Nur 01 und N46 haben keine fachlichen Blocker. Sie können nach einer künftigen Freigabe unabhängig beginnen. Phasen sind Planungsgruppen. Für jeden Lauf zählen die im Board aufgelösten Abhängigkeiten, nicht die Nummer des Tickets.
+3. Der erste App-Pfad entsteht in 04 aus Zustandsmodell, Transport, isoliertem Gast und dauerhaftem Zustellauftrag. 40 prüft mit Test-Providern. Für 05 ist ein echtes, autorisiertes Claude-Profil nötig. Scheitert der Versuch, bleiben Fähigkeit und Folgeaufträge gesperrt. Kein Ausweichen auf eine produktive Session.
+4. 07 und N47 verwenden für spätere Inhaltstypen vorab typisierte Testdaten. Die vollständigen Abläufe folgen mit 15, 28, 29 und 30. 34 bindet Links an konkrete Terminal-Sessions. 46 prüft das Zusammenspiel. 13 liefert Vorlagendaten, 14 die Grunddokumentation und 46 die typspezifischen Inhalte von get_docs.
+5. Die Produktprobe 33 prüft Leselast mit Teilnehmern. 25 prüft Codex nach 41. N50 prüft die reale Hilfsmittelbedienung nach den automatisierten Tests. Ergebnisse und Grenzen gehören in das jeweilige Ticket. Ein durchgeführter Test mit einem Fake ersetzt keinen dieser Nachweise.
+
+### Prüfdaten und Arbeitsgrenzen
+
+- Die [MCP-Beispiele](mcp/quick.mjs) sind Referenzen. Im Projektordner prüft `node .scratch/agent-driven-interactions/specs/mcp/quick.mjs check` die Beispielfelder und vier fachliche Negativfälle. `all` liefert Eingabeschemas und Aufrufe. Die vollständige Produktprüfung umfasst die Valibot-Validierung und Handler im späteren Code.
+- Die [Prüfrunde](../prototype/auswahlseiten/README.md) beschreibt das gewünschte Verhalten. Der Clickdummy ist kein Produktionsmodul. Beispieldaten für Produktprüfungen liegen unter fixtures, Port-Doubles unter tests/fakes. Keine Abhängigkeit von lokalen Konten oder absoluten Rechnerpfaden.
+- Gemeinsam bearbeitete Dateien wie Katalog, Router und Übersetzungen erst gegen den jeweils aktuellen Stand integrieren. Stellt ein Vorgänger eine benötigte Schnittstelle noch nicht bereit, die konkrete Lücke dokumentieren, statt die fehlende Implementierung zu simulieren und als erledigt zu melden.
+
 ## 1. Fundament
 
 Ein echter Claude-Aufruf erhält die ausgewählte Variante über den vollständigen lokalen Weg.
@@ -40,15 +54,14 @@ Eine Seite lässt sich per Daten, Komponenten oder eigenem Paket erstellen und p
 - [13 · Standardvorlagen und Suchwerkzeuge liefern](../issues/13-katalog.md) nach 11, 12, 36, 37
 - [14 · Agenten mit Dokumentation und Skill unterstützen](../issues/14-skill.md) nach 13
 
-### Ergänzung zu Phase 3 · Alltag und MCP
+### Alltag und MCP
 
-[Agenten-Kurzformat](mcp/README.md). Die folgenden Ergänzungen werden separat triagiert. Der ursprüngliche Übergabestand bleibt erhalten.
+Der [Kurzvertrag](mcp/README.md) ergänzt das ausführliche v1-Format. Die Typregistrierung folgt den implementierten Funktionen. Der Nachweis aller elf Kurzformate folgt in Phase 4.
 
-- [42 · MCP-Kurzformat und Rückweg umsetzen](../issues/42-mcp-kurzformat.md) nach 01, 02
-- [43 · Tagesplanung und Auftragsrahmen bereitstellen](../issues/43-planung.md) nach 11, 42
+- [42 · MCP-Kurzformat und Rückweg umsetzen](../issues/42-mcp-kurzformat.md) nach 01, 02, 04, 08
+- [43 · Tagesplanung und Auftragsrahmen bereitstellen](../issues/43-planung.md) nach 11, 42, native-agent-sessions/47
 - [44 · Matrix und Sammelreview bereitstellen](../issues/44-matrix-review.md) nach 37, 42
 - [45 · Quellen, Fehler und Übergabe strukturiert erfassen](../issues/45-arbeitskontext.md) nach 11, 42
-- [46 · Komponenten über MCP auffindbar machen](../issues/46-mcp-beispiele.md) nach 13, 43, 44, 45
 
 ## 4. Geführtes Grilling, Quiz und Bericht
 
@@ -59,6 +72,7 @@ Eine geführte Entscheidung endet mit einer geprüften Änderung der Spezifikati
 - [28 · Lernmodus und Selbsttest anbieten](../issues/28-quiz-ablauf.md) nach 13, 27
 - [29 · Quizversuche kontrolliert teilen](../issues/29-quiz-freigabe.md) nach 28, 10
 - [30 · Befunde und Belege im Bericht erkunden](../issues/30-bericht.md) nach 13, 26
+- [46 · Komponenten über MCP auffindbar machen](../issues/46-mcp-beispiele.md) nach 14, 15, 29, 30, 34, 43, 44, 45
 - [33 · Leselast und Entscheidungsqualität vergleichen](../issues/33-produktprobe.md) nach 16, 29, 30
 
 ## 5. Zusammenarbeit
@@ -89,6 +103,12 @@ Wiederverwendung, Export und ein zweiter Provider sind separat abgenommen.
 - [25 · Zweiten Provider mit demselben Vertrag anbinden](../issues/25-provider.md) nach 41
 - [39 · Weitere Quizaufgaben zugänglich machen](../issues/39-quiz-typen.md) nach 28
 - [32 · Fragenpool und adaptive Übungen ergänzen](../issues/32-quiz-pool.md) nach 29, 39
+
+## Zuordnung der übergreifenden Entscheidungen
+
+- Q76 legt die sieben Phasen fest. Q78, Q80 und Q81 sind mit der [Designgrundlage](../prototype/auswahlseiten/README.md) und den zugehörigen Plänen dokumentiert. Die Freigabe zur Umsetzung wird daraus nicht abgeleitet.
+- Q79 bestimmt die Bezeichnungen in beiden Sprachkatalogen und die stabilen Namen von MCP, SDK und Skill. Die Tests aus 07 und 14 prüfen sie.
+- Q82, Q83 und Q84 regeln die [Vorbereitung](uebergabe.md). Der Status bleibt unverändert. Kein automatischer Start und kein Merge.
 
 ## Gemeinsame Abnahme
 

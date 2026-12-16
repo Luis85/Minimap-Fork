@@ -1,10 +1,16 @@
 # minimap-interactions · Vertragsentwurf v1
 
-MCP-Transport und Produktvertrag werden separat versioniert. Die folgenden Namen sind Implementierungsvorschläge zu Q22–Q30. Alle Schreibaufrufe erhalten einen requestKey. Identische Wiederholung im selben Principal- und Umgebungskontext liefert dasselbe Ergebnis, andere Daten zum selben Schlüssel ergeben conflict. Eine fremde Session kann keine Ziel-ID vorgeben.
+MCP-Transport und Produktvertrag werden separat versioniert. Für die Umsetzung von Q22–Q30 und E8 gelten die folgenden Namen und Rückgabeformen. Alle Schreibaufrufe erhalten einen requestKey. Die Idempotenz gilt je Umgebung, authentisiertem Principal, Session und Werkzeug. Wiederholung desselben fachlichen Auftrags mit gleichem requestKey gibt dieselbe ID und den aktuellen Stand zurück. Abweichende Nutzdaten ergeben conflict. waitMs und die Transport-ID gehören nicht zur fachlichen Identität. Vor der ersten erfolgreichen Anlage abgewiesene Eingaben reservieren keinen Schlüssel. Eine fremde Session kann keine Ziel-ID vorgeben.
 
 ## Einstieg für Agenten
 
 Das [Kurzformat](mcp/README.md) ergänzt create_interaction. Nur requestKey und content sind dafür Pflicht. Die App leitet Standardwerte ab und liefert für den gewählten Typ einen festen Antwortvertrag. Die elf ausführbaren Beispiele sind eine Auswahl der häufigsten Aufrufe. Erweiterte Konfiguration, freie Schemata und Custom-Seiten verwenden den ausführlichen Vertrag. Der Server veröffentlicht je Fähigkeit nur eine Werkzeugdefinition mit beiden akzeptierten Formen.
+
+## Zuständigkeit der Versionen
+
+version bezeichnet die unveränderliche Inhaltsfassung. revision bezeichnet den änderbaren Stand der Interaktion, sequence die Reihenfolge freigegebener Ereignisse. Zählung beginnt bei 1. Cursor 0 bedeutet, dass noch kein Ereignis verarbeitet wurde. Ein Leseaufruf quittiert nichts. Bei einer Lücke oder Wiederholung bleiben nicht bestätigte Ereignisse über get_response abrufbar. Ein fehlender optionaler Revisionswert im Kurzformat wird vor einer Änderung über get_state ermittelt.
+
+Eine vorhandene Interaktions-ID ersetzt keine Zugriffsprüfung. Der Host prüft bei jedem Aufruf die Verbindung. Nach einer expliziten Übergabe darf der neue Besitzer nur die übertragenen Rechte nutzen. Jede Antwort wird an die gezeigte version gebunden. Änderungen der Inhaltsfassung erfordern eine erneute Bestätigung. Ein Fensterwechsel ohne Änderung des Inhalts darf keine zweite Übermittlung erzeugen.
 
 ## Kernwerkzeuge
 
@@ -12,12 +18,12 @@ Das [Kurzformat](mcp/README.md) ergänzt create_interaction. Nur requestKey und 
 | --- | --- | --- |
 | get_capabilities | optionale majorVersion | Stufen, Bibliotheken, Limits, Dokumentationsversion, freigegebene Präferenzen, Anzeige und Provider-Fähigkeiten |
 | create_interaction | requestKey, content, optional title, purpose, mode, level, schema, expiresAt, waitMs und Hauptaktion | interactionId, version, state, cursor, optional event und revision |
-| update_interaction | interactionId, baseVersion, vollständiger Inhalt oder Liste stabiler Bereichs-IDs mit Ersatzinhalt | Entwurfs-ID, Prüfung, danach neue Version oder conflict |
+| update_interaction | requestKey, interactionId, baseVersion, vollständiger Inhalt oder Liste stabiler Bereichs-IDs mit Ersatzinhalt | Entwurfs-ID, Prüfung, danach neue Version oder conflict |
 | wait_for_response | interactionId, afterSequence, waitMs | nächstes freigegebenes Ereignis oder pending mit Cursor |
 | get_response | interactionId, afterSequence, optional ackThrough | Ereignisse in Reihenfolge, nächster Cursor und bestätigter Stand |
 | get_state | interactionId, optional version | freigegebener Zustand, Prüfstatus und Revision, keine lokalen Entwürfe |
 | list_interactions | optional state, cursor | eigene sichtbare Interaktionen und Folgeseite |
-| close_interaction | interactionId, revision, reason aus festem Katalog | geschlossener Stand ohne implizite Zustimmung |
+| close_interaction | requestKey, interactionId, revision, reason aus festem Katalog | geschlossener Stand ohne implizite Zustimmung |
 
 Zusätze sind list_templates(query, scope), get_template(id, version), create_from_template(id, version, data, requestKey) und get_docs(path, majorVersion). Der Prüflauf hat eigene, ausdrücklich freigeschaltete Werkzeuge für Screenshot, Testeingabe und Befund. Keine echten Antworten im Prüfmodus.
 
