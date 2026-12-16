@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, nextTick, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, useTemplateRef, watch } from 'vue'
 import type { Session } from '../../../../shared/session'
 import { useItemDetail } from '../../composables/use-item-detail'
 import { useMessages } from '../../composables/use-i18n'
@@ -15,14 +15,12 @@ import { useShellsStore } from '../../stores/shells'
 import { useStudioSidebarStore } from '../../stores/studio-sidebar'
 import { useTerminalsStore } from '../../stores/terminals'
 import { shellStateWord } from '../../terminal/shell-facts'
-import ReadingView from '../sessions/ReadingView.vue'
 import { useStudioNotesStore } from '../../stores/studio-notes'
 import StudioSidebarTabs from '../studio/StudioSidebarTabs.vue'
 import StudioSidebarCard from '../studio/StudioSidebarCard.vue'
 import AppIcon from '../ui/AppIcon.vue'
 import RightSidebarEmpty from './RightSidebarEmpty.vue'
-
-const NativeChat = defineAsyncComponent(() => import('../sessions/NativeChat.vue'))
+import RightSidebarReading from './RightSidebarReading.vue'
 
 const props = defineProps<{ sessions: Session[] }>()
 const sidebar = useRightSidebarStore()
@@ -42,8 +40,8 @@ const empty = useTemplateRef('empty')
 const session = computed(() => props.sessions.find(({ id }) => id === sidebar.sessionId))
 const shell = computed(() => (sidebar.shellId ? shells.byId(sidebar.shellId) : undefined))
 const reading = computed(() => session.value && !sidebar.terminalId)
-/** Eine native Session hat kein Terminal-Protokoll: Sie zeigt ihren Chat statt der Lesesicht, wie im Feld. */
-const nativeSession = computed(() => (session.value?.kind === 'native' ? session.value : undefined))
+/** Eine native Session hat kein Terminal-Protokoll: Sie zeigt immer ihren Chat, ohne Terminal kommt die Lesesicht. */
+const readable = computed(() => (session.value?.kind === 'native' || reading.value ? session.value : undefined))
 const title = computed(() => {
   if (shell.value) return shells.titleOf(shell.value.id)
   const id = sidebar.sessionId
@@ -129,21 +127,12 @@ defineExpose({ stage })
           </button>
         </div>
       </div>
-      <NativeChat
-        v-if="nativeSession"
-        :key="nativeSession.id"
+      <RightSidebarReading
+        v-if="readable"
+        :key="readable.id"
         class="sidebar-reading"
-        :session-id="nativeSession.id"
-        :cwd="nativeSession.cwd"
-        :title="nativeSession.title ?? nativeSession.model ?? nativeSession.cwd"
-      />
-      <ReadingView
-        v-else-if="reading && session"
-        :key="session.id"
-        class="sidebar-reading"
-        :session-id="session.id"
+        :session="readable"
         :sessions="sessions"
-        :active="false"
       />
       <div v-else ref="stage" class="sidebar-terminal"></div>
     </div>
