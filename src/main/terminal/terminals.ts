@@ -52,6 +52,7 @@ import type { SessionOwnership } from '../providers'
 import { createDirectCommands, type DirectCommand } from './direct-commands'
 import { terminalOwnership, typingAccess } from './terminal-ownership'
 import { terminalControl } from './terminal-control'
+import { terminalToShowOf, terminalTreesOf } from './terminal-trees'
 
 /** Ein Fortsetzen, bis sein Ergebnis da ist. */
 interface ResumeRun {
@@ -509,6 +510,10 @@ export function createTerminals({ scopeOf, ownership, worktreeRootsOf = () => []
       return kept ? { shell: kept.shell, folder: kept.folder } : { shell: command.name, folder: cwd }
     },
     shellsOf: keptShells,
-    ...shellAccess(() => state.terminals.shells, runtimes)
+    ...shellAccess(() => state.terminals.shells, runtimes),
+    /** Die offenen Terminals mit den Prozessen darunter, für den Systemmonitor (systemmonitor/02). */
+    processTrees: () => terminalTreesOf(state.terminals, runtimes),
+    /** Wohin „Zeigen“ im Systemmonitor für dieses Terminal führt. */
+    terminalToShow: (terminalId: TerminalId) => terminalToShowOf(state.terminals, runtimes, terminalId)
   }
 }
