@@ -27,6 +27,7 @@ import { shell } from '../../shared/contract/shell'
 import { terminal } from '../../shared/contract/terminal'
 import { PROCESS_COMMAND_MAX, type MonitoredTerminal, type MonitorSnapshot } from '../../shared/system-monitor/snapshot'
 import { poll } from '../../shared/util/follow'
+import { outsideRequests } from '../diagnostics'
 import { publish } from '../page/publish'
 import { WindowPart, type ScopeOf } from '../page/window-scope'
 import type { Disposable } from '../ports/disposable'
@@ -145,7 +146,8 @@ export function createSystemMonitor({ metrics, system, terminals, registry, scop
     return true
   }
 
-  return { watch, unwatch, show }
+  // Das Messen gehört zu keiner Anfrage, auch wenn das Abo in einer beginnt (technik/245).
+  return outsideRequests({ watch, unwatch, show }, ['watch'])
 }
 
 export type SystemMonitor = ReturnType<typeof createSystemMonitor>

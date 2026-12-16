@@ -46,7 +46,7 @@ import { ownTerminalDrain, quitWaitMs, terminalDrain } from './quit-drain'
 import { quitFlow, quitTimeouts } from './quit-flow'
 import { createLifecycle } from './lifecycle'
 import { closeBehavior, quitsWhenAllClosed, showOnActivate } from './window-lifecycle'
-import { logUncaught, createStartReport, processLog, processStartClock } from '../diagnostics'
+import { logUncaught, createStartReport, outsideRequests, processLog, processStartClock } from '../diagnostics'
 import { failStart, type StartFailure } from './start-failure'
 import { createRouter } from '../ipc/router'
 import { withWorkflowActors } from './workflow-actors'
@@ -126,7 +126,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   // Angemeldet vor den Bereichen der Fenster: Die Liste endet rückwärts, die
   // Terminals darin enden so vor dem Port. Der Abbau beendet jedes Terminal (und
   // unter Windows den Helfer).
-  const pty = parts.pty(log, appFiles)
+  // Eine PTY mit Zeitgebern und Socket gehört zu keiner Anfrage, auch wenn sie in einer startet (technik/245).
+  const pty = outsideRequests(parts.pty(log, appFiles), ['spawn', 'warmUp', 'reconnect'])
   own({ dispose: () => pty.shutdown() })
   // Die Bereiche der Fenster: Tabelle und Protokoll leben in diesem Objekt (technik/156);
   // jeder Bereich ist ein Kind der Liste und endet spätestens mit ihr (technik/177).
