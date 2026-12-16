@@ -30,7 +30,7 @@ function setup(inRaster: Session[]) {
     shells: () => [shell('t1', '/umgebung/wt'), shell('t2', '/umgebung')],
     worktree: () => worktree.value,
     roots: () => ['/umgebung/wt'],
-    platform: 'linux',
+    platform: 'posix',
     table: () => table.value,
     filters
   })
