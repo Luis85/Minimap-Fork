@@ -145,8 +145,15 @@ export function createWindows(
     return { icon: appFiles.bundled('build', 'icon.png') }
   }
 
-  /** Ohne `state` in Standardgröße mitten auf dem Bildschirm. */
-  function createWindow(title: string, state: WindowState = { ...DEFAULT_SIZE, maximized: false }): AppWindow {
+  /**
+   * Ohne `state` in Standardgröße mitten auf dem Bildschirm. Öffnen und Schließen
+   * stehen als Zeile `info` im Protokoll, nur mit der Nummer der Seite (technik/213).
+   */
+  function createWindow(
+    kind: 'start' | 'environment',
+    title: string,
+    state: WindowState = { ...DEFAULT_SIZE, maximized: false }
+  ): AppWindow {
     const window = native.open({
       title,
       state,
@@ -158,7 +165,11 @@ export function createWindows(
     closeHides.watch(window)
     // Titel und Fortschritt gelten nach der `id` der Seite; nach `closed` ist sie nicht mehr zu lesen.
     const pageId = window.page.id
-    window.on('closed', () => titles.forgetTitle(pageId))
+    log.info('window.open', { window: pageId, kind })
+    window.on('closed', () => {
+      titles.forgetTitle(pageId)
+      log.info('window.close', { window: pageId })
+    })
     window.on('focus', () => (lastUsed = window))
     window.on('closed', () => {
       if (lastUsed === window) lastUsed = undefined
@@ -211,7 +222,7 @@ export function createWindows(
 
   function showStartWindow(): void {
     if (startWindow) return startWindow.bringToFront()
-    const window = createWindow('Minimap')
+    const window = createWindow('start', 'Minimap')
     startWindow = window
     window.on('closed', () => {
       if (startWindow === window) startWindow = undefined
@@ -229,7 +240,7 @@ export function createWindows(
       return { page: open.window.page, opened: false }
     }
     const state = windowStateOf(appData, environment.path, workAreas(), log)
-    const window = createWindow(windowTitle(environment.name, 0), state)
+    const window = createWindow('environment', windowTitle(environment.name, 0), state)
     rememberWindowState(appData, environment.path, window, log)
     askBeforeClosing(window, environment.path)
     environmentWindows.set(environment.path, { window, environment })

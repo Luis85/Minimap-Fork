@@ -247,7 +247,10 @@ export function pendingExitsOf(lifecycle: Lifecycle, runtimes: ReadonlyMap<numbe
 
 /** Hängt die PTY an den Lebenszyklus: Ihre Ereignisse und Zeitgeber gehen an `dispatch`. */
 export function trackPty(id: number, parts: RuntimeParts, dispatch: (event: LifecycleEvent) => void): Runtime {
-  const { pty, timings, directWriter, folderUse } = parts
+  const { pty, timings, directWriter, folderUse, kind, log } = parts
+  const terminalId = terminalIdOf(id)
+  // Start und Ende als Zeile `info` (technik/213): Kennung, Art und wie es endete; nie Ordner, Befehl oder Ausgabe.
+  log.info('terminal.start', { terminal: terminalId, kind })
   let settle!: () => void
   const settled = new Promise<void>((resolve) => (settle = resolve))
   const timers = namedTimers<LifecycleTimer>((timer) => dispatch({ type: 'timeout', pty: id, timer }))
@@ -256,6 +259,12 @@ export function trackPty(id: number, parts: RuntimeParts, dispatch: (event: Life
     dispatch({ type: 'output', pty: id, data })
   })
   pty.onExit((exit, processEnd) => {
+    log.info('terminal.end', {
+      terminal: terminalId,
+      kind,
+      exit: exit.kind,
+      ...(exit.kind === 'exited' && { code: exit.code })
+    })
     // Die Belegung gilt für diese PTY, auch wenn der Lebenszyklus ihr nicht mehr nachläuft.
     if (processEnd) folderUse?.dispose()
     timings?.exited()
@@ -265,7 +274,7 @@ export function trackPty(id: number, parts: RuntimeParts, dispatch: (event: Life
   void pty.started.then((started) => started && dispatch({ type: 'started', pty: id }))
   return {
     ...parts,
-    terminalId: terminalIdOf(id),
+    terminalId,
     timers,
     settled,
     settle,

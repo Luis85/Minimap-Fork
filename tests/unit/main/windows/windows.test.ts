@@ -111,6 +111,21 @@ describe('Umgebungs-Fenster', () => {
     expect(dispose).toHaveBeenCalledOnce()
   })
 
+  it('schreibt Öffnen und Schließen als Zeile `info`, nur mit der Nummer der Seite, ohne Pfad und Name (technik/213)', () => {
+    const window = openWindow(environment)
+    window.emit('closed')
+    windows.showStartWindow()
+
+    const lines = log.info.mock.calls.filter(([operation]) => String(operation).startsWith('window.'))
+    expect(lines).toEqual([
+      ['window.open', { window: window.webContents.id, kind: 'environment' }],
+      ['window.close', { window: window.webContents.id }],
+      ['window.open', { window: expect.any(Number), kind: 'start' }]
+    ])
+    expect(JSON.stringify(lines)).not.toContain(environment.name)
+    expect(JSON.stringify(lines)).not.toContain(environment.path)
+  })
+
   it('nimmt die Umgebung nach dem Schließen heraus; ein neues Öffnen baut ein neues Fenster', () => {
     const window = openWindow(environment)
     expect(registry().environmentOf(window.webContents)).toEqual(environment)
