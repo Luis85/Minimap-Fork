@@ -40,6 +40,18 @@ Bei [27 Profilen](clickdummy.html#agents&stress) bleibt die Suche über der Prof
 
 Vorlagen bleiben im lokalen Browser gespeichert. Eine gespeicherte Vorlage enthält keine Anhänge oder Zugriffsrechte. Die [Grenzen der Simulation](../../../agents-actors-and-personas/specs/agent-runtime.md#gemeinsamer-composer) gelten für alle Profilchats.
 
+### KI-Profile und Agent-Editor
+
+Unter „Braucht dich“ öffnet ein Klick auf den Namen den Direktchat. Der kleine Stern heftet das Profil oberhalb der übrigen Direktchats an. Mehrere Favoriten sind möglich. Der Stern in der Actor-Auswahl der Ideation setzt weiterhin den Interview-Standard.
+
+1. Öffne [KI-Profile](clickdummy.html#actors). Wähle Alex oder erstelle einen Agenten. Vergleiche die Sprachproben unter „Persönlichkeit“.
+2. Wähle [Fähigkeiten](clickdummy.html#actors&tab=1). Ändere einen Skill und ein Werkzeug getrennt. Aktiviere bei Bedarf „Experten konsultieren“.
+3. Öffne [Verhalten](clickdummy.html#actors&tab=4) und klicke „Test starten“, dann „Weiter“. Ein Klick auf eine Bedingung oder Aktion öffnet ihren Editor. Äste lassen sich am Titel ziehen oder mit den Pfeilen verschieben.
+4. Verschiebe unter [Ziele](clickdummy.html#actors&tab=2) das zweite Ziel ganz nach oben. Gehe innerhalb der Ansicht zurück zu „Verhalten“ und spiele denselben Fall durch. Achte auf das Ziel und das Erfolgskriterium im Ergebnis.
+5. Speichere und öffne den Direktchat. Sende „Bitte antworte knapp.“ und wähle „Antwort simulieren“. Unter [Gedächtnis](clickdummy.html#actors&tab=3) kannst du den Eintrag prüfen, bearbeiten oder entfernen. Speichere deine Änderung. [Nordlicht](clickdummy.html?projekt=nordlicht#actors&tab=3) zeigt einen getrennten Bestand.
+
+Profile, Favoriten und Erinnerungen liegen pro Beispielprojekt im lokalen Browser. Die Probe erkennt „Ich bevorzuge …“, „Bitte antworte …“ und „Merke dir …“. Es gibt keine semantische Analyse und keine echte Verbindung zu einem Anbieter. Die fünf Bereiche teilen sich einen Entwurf. Die Direktlinks starten die Seite neu, daher vor dem Wechsel über einen Link speichern.
+
 ## Das erste Interview ausprobieren
 
 Sende „Ich möchte aus Interviewnotizen erkennen, welche Probleme bei mehreren Kunden auftauchen.“ Wähle „Ähnliche Aussagen gruppieren“ und „Originalzitate vergleichen“. Ergänze im Composer „Auch Widersprüche zeigen“. Erst nach dem Senden erscheint die Kombination unter „Richtung“. Der Actor fragt nach zwei schwer einzuordnenden Aussagen. Korrigiere rechts die Formulierung und vergleiche sie mit dem Gespräch. Die Vorschläge und Rückfragen sind für ausgewählte Beispiele vorformuliert.

@@ -2896,14 +2896,147 @@ h2 {
 #studioSide #profileSearch{box-sizing:border-box;display:block;width:calc(100% - 32px);margin:4px 16px 8px;min-height:30px;font-size:var(--text-m)}
 #profileRows{overflow-y:auto;scrollbar-width:thin;max-height:40dvh}
 @supports selector(details::details-content){
- #studioSide .agentGroup[data-group="profiles"][open]{flex:auto;min-height:140px;display:flex;flex-direction:column}
- #studioSide .agentGroup[open]:has(#profileSearch){min-height:218px}
+ #studioSide .agentGroup[data-group="profiles"][open]{flex:0 1 auto;min-height:0;display:flex;flex-direction:column}
+ #studioSide .agentGroup[data-group="profiles"][open]:has(#profileSearch){min-height:178px}
  #studioSide .agentGroup[data-group="profiles"][open]::details-content{display:flex;flex-direction:column;min-height:0;flex:1}
  #profileRows{min-height:0;max-height:none;overflow-y:auto}
 }
 #studioSide .agentGroup .deskPerson{padding-block:4px}
+#studioSide #favoriteRows{max-height:24dvh;overflow-y:auto;scrollbar-width:thin;flex:none;margin-top:3px}
+#studioSide .profileEntry{display:flex;align-items:center;margin:0 8px;gap:2px;border-radius:var(--radius-m)}
+#studioSide .profileEntry .deskPerson{flex:1;min-width:0;margin:0;background:transparent}
+#studioSide .profileEntry:has(.deskPerson[aria-current]){background:var(--selected)}
+#studioSide .profileEntry:not(:has(.deskPerson[aria-current])):hover{background:var(--hover)}
+:is(#agentDesk,#studioSide) .profileStar{flex:none;display:grid;place-items:center;background:transparent;color:var(--muted);border:0;border-radius:var(--radius-s);width:29px;height:29px;padding:0;cursor:pointer}
+:is(#agentDesk,#studioSide) .profileStar svg{width:12px;height:12px}
+#studioSide .profileStar svg{width:11px;height:11px}
+:is(#agentDesk,#studioSide) .profileStar[aria-pressed=true]{color:var(--accent)}
+:is(#agentDesk,#studioSide) .profileStar:hover{color:var(--text);background:var(--hover)}
+#studioSide .profileStar:focus-visible{outline:2px solid var(--accent)}
+#agentDesk .profileHero div{flex:0 1 auto}
+#studioSide .agentGroup[data-group="profiles"][open]:not(:has(#profileSearch)){min-height:64px}
+
 #studioSide .agentGroup .deskPerson:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 #agentDesk .deskHead .spacer{flex:1}
+/* KI-Profile · Navigation, Entwurf und schrittweise Verhaltensprobe */
+#work .agentLibrary{height:100%;display:flex;flex-direction:column;min-height:0;min-width:0;padding:0;overflow:hidden}
+#work .agentLibrary .aeRow,#work .aeIdentity,#work .aeFooter{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#work .agentLibrary .aeRow{justify-content:space-between}
+#work .agentLibrary .spacer{flex:1}
+#work .agentLibrary .libraryHeading{flex:none;padding:10px 20px;min-height:56px;box-sizing:border-box}
+#work .agentLibrary .libraryHeading h1{margin:0}
+#work .agentLibrary .aeLayout{display:grid;grid-template-columns:clamp(210px,22%,265px) minmax(0,1fr);flex:1;min-height:0}
+#work .aeDirectory{display:flex;flex-direction:column;gap:12px;min-height:0;border-right:1px solid var(--line);padding:16px 10px}
+#work .aeDirectory .list{max-height:none;overflow-y:auto;scrollbar-width:thin}
+#work .aeDirectory .person{border:none;gap:9px;padding:10px;justify-content:flex-start;border-radius:var(--radius-m)}
+#work .aeDirectory .person>div{min-width:0;flex:1}
+#work .aeDirectory .person>small{max-width:70px}
+#work .aeDirectory .person .spacer{display:none}
+#work .aeDirectory .person>div small{font-size:var(--text-s)}
+#work .aeDirectory .person{display:grid;grid-template-columns:30px minmax(0,1fr);grid-template-rows:auto auto;align-content:center;row-gap:0}
+#work .aeDirectory .person>small{grid-column:2;max-width:100%;font-size:var(--text-s);text-align:left}
+#work .aeDirectory .person b,#work .aeDirectory .person small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#work .aeDirectory .avatar{width:30px;height:30px;flex-shrink:0}
+#work .aeDirectory .person.on{background:var(--selected)}
+#work .aeDirectory .draftFlag{color:var(--amber)}
+#work .agentLibrary #profile{display:flex;min-width:0;min-height:0;flex-direction:column;padding:0 max(20px,calc((100% - 820px)/2));overflow:hidden;border:0}
+#work .agentLibrary.treeMode #profile{padding:0 20px}
+#work .aeIdentity{padding:19px 0 12px;flex:none}
+#work .aeIdentity .avatar{width:38px;height:38px}
+#work .aeIdentity>div:not(.spacer){min-width:0;flex:0 1 auto;max-width:60%}
+#work .aeIdentity h2,#work .aeIdentity small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;margin:0}
+#work .aeIdentity h2{font-size:var(--text-l)}
+#work .aeTabs{display:flex;align-items:center;gap:20px;overflow-x:auto;border-bottom:1px solid var(--line);flex:none;scrollbar-width:thin}
+#work .aeTabs button,#work .branchButton{background:none;border:0;padding:10px 0;white-space:nowrap;color:var(--muted);font-size:var(--text-m);font-weight:550;cursor:pointer}
+#work .aeTabs button[aria-pressed=true]{color:var(--accent);box-shadow:inset 0 -2px var(--accent)}
+#work .aeTabs button:hover,#work .branchButton:hover{color:var(--text)}
+#work .agentLibrary :is(button,input,textarea,select):focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+#work .aeTabs button:focus-visible{border-radius:3px}
+#work .aeBody{min-height:0;flex:1;overflow:auto;scrollbar-width:thin;padding:20px 6px 20px 0;display:flex;flex-direction:column;gap:20px}
+#work .aeBody>*{flex:none}
+#work .aePair,#work .aeChecks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#work .aeChecks{gap:4px 16px}
+#work .aeBody fieldset{margin:0;padding:0;border:0;min-width:0}
+#work .aeBody legend,#work .aeBody h3{margin:0 0 8px;padding:0;font-size:var(--text-base);font-weight:600}
+#work .aeBody .aeRow h3{margin:0}
+#work .aeBody label{font-size:var(--text-m);display:grid;gap:6px;min-width:0}
+#work .aeChecks label,#work .aeBody .inlineCheck{display:flex;align-items:center;gap:9px;min-height:30px;line-height:1.45;cursor:pointer;overflow-wrap:anywhere}
+#work .aeBody input[type=checkbox]{width:15px;height:15px;flex:none;accent-color:var(--accent)}
+#work .aeBody :is(select,input:not([type=checkbox]),textarea){box-sizing:border-box;min-width:0;width:100%;line-height:1.4;padding:8px 10px}
+#work .aeBody textarea{resize:vertical;min-height:66px}
+#work .agentLibrary small,#work .aeQuiet,#work .aeEmpty{font-size:var(--text-m);color:var(--muted);line-height:1.5}
+#work .aeItem{display:grid;min-width:0;gap:12px;padding-top:14px;border-top:1px solid var(--line)}
+#work .aeExample{background:var(--surface);padding:12px 16px;border-radius:var(--radius-m);line-height:1.55;overflow-wrap:anywhere}
+#work .aeExample p{margin:6px 0}
+#work .aeFooter{padding:12px 0;border-top:1px solid var(--line);flex:none}
+#work .aeFooter .button:disabled{opacity:.45}
+#work #agentSwitch{display:none;width:min(180px,40%)}
+#work .treeMode .aeDirectory{display:none}
+#work .treeMode .aeLayout{grid-template-columns:minmax(0,1fr)}
+#work .treeMode #agentSwitch{display:block}
+#work .treeMode .aeBody{gap:10px}
+#work .treeLab{display:grid;grid-template-columns:minmax(0,1fr) clamp(220px,29%,290px);gap:20px;min-height:280px;flex:1}
+#work .treeDiagram{overflow:auto;min-width:0;scrollbar-width:thin;padding:4px 10px 18px 0}
+#work .treeRoot{font-size:var(--text-m);background:var(--surface);padding:10px 12px;border-radius:var(--radius-m);font-weight:600;width:fit-content}
+#work .treeBranches{margin-left:17px;border-left:1px solid var(--line-strong);padding-left:17px}
+#work .treeBranch.dropBranch{outline:2px dashed var(--accent);outline-offset:-2px;border-radius:var(--radius-m)}
+#work .treeBranch .branchButton{cursor:grab}
+#work .treeBranch .branchButton:active{cursor:grabbing}
+#work .treeBranch{position:relative;padding:10px 0}
+#work .treeBranch:before{content:'';position:absolute;left:-18px;top:29px;width:18px;border-top:1px solid var(--line-strong)}
+#work .treeBranch .aeRow{flex-wrap:nowrap}
+#work .branchButton{display:flex;gap:8px;align-items:center;white-space:normal;text-align:left;color:var(--text);min-width:0;overflow-wrap:anywhere}
+#work .branchButton b{border-radius:50%;background:var(--surface);color:var(--accent);width:24px;line-height:24px;text-align:center;flex:none}
+#work .treeLeaves{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:13px 0 0 12px;margin-left:12px;border-left:1px solid var(--line-strong)}
+#work .treeLeaves:before{position:absolute;content:'';left:0;right:25%;top:3px;border-top:1px solid var(--line-strong)}
+#work .treeLeaves>div{display:grid;gap:6px;align-content:start}
+#work .treeNode{display:grid;gap:4px;box-sizing:border-box;min-width:0;overflow-wrap:anywhere;white-space:normal;text-align:left;border:1px solid var(--line-strong);border-radius:var(--radius-m);background:var(--surface);padding:9px 10px;color:var(--text);font:inherit;cursor:pointer}
+#work .treeNode:hover{background:var(--hover)}
+#work .treeNode b{font-size:var(--text-m);font-weight:550}
+#work .treeNode small,#work .treeCaption{font-size:var(--text-s);color:var(--muted)}
+#work .treeDiagram [aria-current=step]{outline:2px solid var(--accent);outline-offset:-2px;background:var(--selected)}
+#work .treeInspector{overflow:auto;min-width:0;padding:14px 16px;background:var(--sidebar);border-radius:var(--radius-m);scrollbar-width:thin;align-self:stretch}
+#work .treeInspector summary{cursor:pointer;font-size:var(--text-base);font-weight:600;margin-bottom:8px}
+#work .treeInspector .aeRow{gap:4px}
+#work .treeInspector .button{padding-inline:7px}
+#work .treeScene{display:grid;gap:2px;margin:6px 0 14px}
+#work .treeTrace{border-top:1px solid var(--line);margin-top:16px;padding-top:12px}
+#work .treeTrace h3{margin-top:6px;color:var(--accent)}
+#work .treeTrace p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
+#work #dialog .aeRow{display:flex;gap:6px;flex-wrap:wrap}
+@container(max-width:850px){
+ #work .agentLibrary .aeDirectory{display:none}
+ #work .agentLibrary .aeLayout{grid-template-columns:minmax(0,1fr)}
+ #work .agentLibrary #agentSwitch{display:block}
+ #work .agentLibrary #profile{padding-inline:16px}
+}
+@container(max-width:700px){
+ #work .treeLab{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(200px,1fr);gap:10px;flex:1;min-height:426px}
+ #work .treeDiagram{overflow:auto}
+ #work .treeInspector{grid-row:1;max-height:234px;overflow:auto;padding:10px 12px}
+ #work .treeInspector .treeTrace{margin:8px 0 0;padding-top:6px}
+ #work .treeTrace p{margin:4px 0;font-size:var(--text-m)}
+ #work .treeScene{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #work .aeTabs{flex-wrap:wrap;row-gap:0}
+ #work .aeTabs button{padding-block:7px}
+ #work .aeTabs{gap:14px}
+}
+@container(max-width:535px){
+ #work .aePair,#work .aeChecks{grid-template-columns:1fr}
+ #work .agentLibrary .libraryHeading{padding:8px 12px;gap:6px}
+ #work .libraryHeading .sub{display:none}
+ #work .aeIdentity{padding:10px 0}
+ #work .aeIdentity .avatar{width:28px;height:28px}
+ #work .aeIdentity>div:not(.spacer){max-width:72%}
+ #work .agentLibrary #agentSwitch{width:100%;order:4}
+ #work .agentLibrary .aeFooter{padding:8px 0;gap:4px}
+ #work .aeFooter small{flex:1 0 100%}
+ #work .treeLeaves{margin-left:6px;padding-left:6px;gap:6px}
+ #work .treeBranches{margin-left:8px;padding-left:10px}
+ #work .treeBranch:before{left:-11px;width:11px}
+ #work .treeNode{padding:7px}
+ #work .treeLeaves .button{white-space:normal}
+}
 /* Profilchat · feste Eingabe, Bedienleiste nach sessions/native-composer.css */
 #agentDesk:has(.profilePage){overflow:hidden}
 #agentDesk .deskHead{flex:none}
@@ -3475,18 +3608,50 @@ function deskRows(filter) {
 }
 // Navigation und Entwürfe bleiben im lokalen Beispielszenario.
 const profileView={person:0,thread:'',recent:[],drafts:new Map(),folded:new Set(['manage']),query:''}
-function profileRows(){
-  const q=profileView.query.trim().toLocaleLowerCase('de')
+const favoritesKey='minimap.studio.favorites.v1:'+location.pathname+':'+initialProject()
+const favorites=new Set()
+try{
+  const ids=JSON.parse(localStorage.getItem(favoritesKey)||'[]')
+  if(Array.isArray(ids))for(const id of ids)if(typeof id==='string')favorites.add(id)
+}catch{}
+function starButton(index){
+  const who=workspace.data.actors[index],active=favorites.has(profileKey(index))
+  const label=clean(who.name+(active?' aus Favoriten entfernen':' zu Favoriten hinzufügen'))
+  return `<button type="button" class="profileStar" data-star="${index}" aria-pressed="${active}" aria-label="${label}" title="${label}">
+    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="${active?'currentColor':'none'}" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="m12 2 3 6.5 7 .9-5.1 5 1.3 7-6.2-3.5-6.2 3.5 1.3-7-5.1-5 7-.9Z"/></svg></button>`
+}
+document.addEventListener('click',e=>{
+  const button=e.target.closest('[data-star]')
+  if(!button)return
+  const i=Number(button.dataset.star)
+  const key=profileKey(i)
+  if(favorites.has(key))favorites.delete(key)
+  else favorites.add(key)
+  let stored=true
+  try {localStorage.setItem(favoritesKey,JSON.stringify([...favorites]))}catch{stored=false}
+  const fromHero=button.closest('.profileHero')
+  renderAgentSide()
+  const hero=$global('#agentDesk .profileHero [data-star="'+i+'"]')
+  if(hero)hero.outerHTML=starButton(i)
+  const focus=$global((fromHero?'.profileHero':'#studioSide')+' [data-star="'+i+'"]')
+  if(focus?.offsetWidth)focus.focus()
+  else $global('[data-group="profiles"] summary')?.focus()
+  if(!stored)$global('#footContext').textContent='Favoriten nur in diesem Tab'
+})
+function profileRows(pinned=false){
   const actors=workspace.data.actors
+  const q=profileView.query.trim().toLocaleLowerCase('de')
   const indices=actors.map((_,i)=>i)
-  const order=actors.length>5&&!q?[...new Set([...profileView.recent,...indices])]:indices
-  return order.map(i=>{
+  const order=actors.length>5&&!q&&!pinned?[...new Set([...profileView.recent,...indices])]:indices
+  const rows=order.map(i=>{
     const actor=actors[i]
-    if(![actor.name,actor.role].join(' ').toLocaleLowerCase('de').includes(q))return ''
+    if(favorites.has(profileKey(i))!==pinned)return ''
+    if(!pinned&&![actor.name,actor.role].join(' ').toLocaleLowerCase('de').includes(q))return ''
     const selected=shell.active==='profile'&&profileView.person===i
     const label=clean(actor.name+' · '+actor.role+' · Direktchat öffnen')
-    return `<button type="button" class="navRow deskPerson" data-desk="person-${i}" ${selected?'aria-current="page"':''} title="${label}" aria-label="${label}">${workspace.face(i)}<span class="truncate">${clean(actor.name)}</span></button>`
-  }).join('') || '<p class="sideEmpty">Keine passenden Profile</p>'
+    return `<div class="profileEntry"><button type="button" class="navRow deskPerson" data-desk="person-${i}" ${selected?'aria-current="page"':''} title="${label}" aria-label="${label}">${workspace.face(i)}<span class="truncate">${clean(actor.name)}</span></button>${starButton(i)}</div>`
+  }).join('')
+  return rows||(pinned?'':'<p class="sideEmpty">'+(q?'Keine weiteren Treffer':'Alle Profile angeheftet')+'</p>')
 }
 function sideDisclosure(id,label,body,count=''){
   return `<details class="agentGroup" data-group="${id}" ${profileView.folded.has(id)?'':'open'}>
@@ -3494,6 +3659,7 @@ function sideDisclosure(id,label,body,count=''){
 }
 function renderAgentSide() {
   const who = workspace.data.actors
+  const pinned=who.filter((_,i)=>favorites.has(profileKey(i))).length
   const side=$global('#studioSide')
   const top=side.scrollTop
   const pick = (id,icon)=>linkRow('desk:'+id,icon,deskNames[id],shell.active==='agents'&&desk.filter===id,deskRows(id).length)
@@ -3501,10 +3667,11 @@ function renderAgentSide() {
   side.innerHTML =
     '<div class="sidebar-heading"><h2><button class="heading-link" data-side="desk:all">Agents und Inbox</button></h2></div>'+
     pick('all','cards') + pick('needs','inbox')+
+    (pinned?'<div id="favoriteRows" role="group" aria-label="Favoriten">'+profileRows(true)+'</div>':'')+
+    sideDisclosure('profiles','Direktchat',search+'<div id="profileRows">'+profileRows()+'</div>',who.length-pinned)+
     sideDisclosure('jobs','Aufträge',pick('jobs','workflow')+pick('running','arrow')+pick('finished','check'))+
     sideDisclosure('inbox','Inbox',pick('inbox','chat')+pick('unread','inbox')+pick('archive','folder'))+
-    sideDisclosure('manage','Verwaltung',linkRow('actors','agents','KI-Profile',shell.active==='actors')+linkRow('team','cards','Akteure & Teams',shell.active==='team'))+
-    sideDisclosure('profiles','Direktchat',search+'<div id="profileRows">'+profileRows()+'</div>',who.length)
+    sideDisclosure('manage','Verwaltung',linkRow('actors','agents','KI-Profile',shell.active==='actors')+linkRow('team','cards','Akteure & Teams',shell.active==='team'))
   for(const section of side.querySelectorAll('.agentGroup')){
     section.ontoggle=()=>{
       if(!section.isConnected)return
@@ -3514,15 +3681,17 @@ function renderAgentSide() {
   }
   const input=side.querySelector('#profileSearch')
   const rows=side.querySelector('#profileRows')
-  rows.onkeydown=event=>{
+  side.onkeydown=event=>{
     if(event.altKey || event.ctrlKey || event.metaKey)return
     const item=event.target.closest('.deskPerson')
     if(!item)return
+    const buttons=[...side.querySelectorAll('.deskPerson')].filter(el=>el.offsetWidth)
+    const n=buttons.indexOf(item)
     const target={
-      ArrowDown:item.nextElementSibling,
-      ArrowUp:item.previousElementSibling||input,
-      Home:rows.firstElementChild,
-      End:rows.lastElementChild
+      ArrowDown:buttons[n+1],
+      ArrowUp:buttons[n-1]||input,
+      Home:buttons[0],
+      End:buttons.at(-1)
     }[event.key]
     if(target instanceof HTMLElement){
       event.preventDefault()
@@ -3533,7 +3702,7 @@ function renderAgentSide() {
     if(event.isComposing)return
     if(event.key==='Enter'||event.key==='ArrowDown'){
       event.preventDefault()
-      const first=side.querySelector('.deskPerson')
+      const first=rows.querySelector('.deskPerson')||[...side.querySelectorAll('#favoriteRows .deskPerson')].find(el=>el.title.toLowerCase().includes(input.value.toLowerCase()))
       if(event.key==='Enter')first?.click()
       else first?.focus()
     }
@@ -3791,7 +3960,9 @@ function nativePopup(kind,owner,token=null){
       ${kind==='files'? menuButton('browse',glyph('plus')+' Vom Computer auswählen …')+menuButton('line','Zeilenbezug · README.md:12')+menuButton('review','Review-Übergabe · Beispiel'):''}`
     nativeMenu.querySelector('[data-nc='+kind+']').setAttribute('aria-pressed','true')
     function filter(value) {
-      const rows=(kind==='skills'?skillList:projectFiles).map((name,i)=>({name,i})).filter(x=>x.name.toLowerCase().includes(value.toLowerCase()))
+      const config=workspace.data.actors[profileView.person].config
+      const rows=(kind==='skills'?skillList:projectFiles).map((name,i)=>({name,i})).filter(x=>x.name.toLowerCase().includes(value.toLowerCase())&&
+        (!config||(kind==='skills'?config.skills.includes(x.i):config.tools.includes(0))))
       nativeMenu.querySelector('#nativeMatches').innerHTML=rows.map(({name,i})=>`<button role="option" type="button" data-choice id="match-${kind}-${i}" data-nc="pick${kind}:${i}">${kind==='skills'?'/':glyph('file')}${clean(name)}</button>`).join('')||'<p>Keine Treffer</p>'
       optionIndex=0
       highlightMatch()
@@ -3891,13 +4062,13 @@ function completeDirect(s,t,aborted=false){
   clearTimeout(s.timer)
   const run=s.active
   s.active=null
-  const first=['Was möchtest du für die Person verändern, die das später benutzt?', 'Welche Systeme und Daten sind an diesem Ablauf beteiligt?', 'Was hast du in der letzten Beobachtung dazu gesehen?']
   t.responses??=[]
   t.responses[run.index]=aborted?'Auftrag gestoppt.':run.access==='Planmodus'?
     'Planentwurf · 1. Ausgangslage festhalten. 2. Den kleinsten Ablauf durchspielen. 3. Ergebnis mit der Ausgangslage vergleichen.':
     run.steer?'Ich berücksichtige die Korrektur. Welches Ergebnis möchtest du zuerst prüfen?':
     run.review?'Ich prüfe den Schritt „Scan bestätigen“. Woran erkennst du eine doppelte Zustellung?':
-    first[workspace.data.actors[t.person].person]||'Was möchtest du gemeinsam klären?'
+    workspace.simulateAnswer(t.person)
+  if(!aborted&&workspace.learnPreference(t.person,run.text))t.responses[run.index]+='\n\nIm Projekt gemerkt. Du kannst den Eintrag unter „Gedächtnis“ entfernen.'
   if(aborted)s.paused=true
   if(!aborted&&!s.paused&&s.queue[0]?.access==='Nur lesen')startDirect(s,t,s.queue.shift())
   else {
@@ -4137,7 +4308,7 @@ function profileChat(){
     <div class="spacer"></div>${active?deskButton('newDirect',glyph('plus')+' Neues Gespräch','quiet'):''}
     ${deskButton('configure',glyph('settings')+' Profil bearbeiten','quiet')}</header>
     <section class="profilePage ${active?'withHistory':''}">
-      <div class="profileHero">${workspace.face(index)}<div><h1 title="${name}">${name}</h1><span title="${clean(actor.role)}">${clean(actor.role)}</span></div></div>
+      <div class="profileHero">${workspace.face(index)}<div><h1 title="${name}">${name}</h1><span title="${clean(actor.role)}">${clean(actor.role)}</span></div>${starButton(index)}</div>
       <div class="profileScroll">
       ${active?`<div class="profileLog">${active.direct?'':'<h2>'+clean(active.subject)+'</h2>'}${profileHistory(active)}
       ${active.id==='question'?deskButton('askOrigin',desk.answer?'Im Studio ansehen':'Scan im Studio klären','quiet'):''}</div>`:''}
@@ -4990,7 +5161,11 @@ function jump(route) {
 }
 function selectScene() {
   const stage = initialRoute
-  if (stage === 'profile') openProfile(Number(initial.get('profile')))
+  if (stage === 'actors' && initial.has('tab')) {
+    jump('actors')
+    const tab=Number(initial.get('tab'))
+    if([0,1,2,3,4].includes(tab))$global('[data-agent="tab:'+tab+'"]')?.click()
+  } else if (stage === 'profile') openProfile(Number(initial.get('profile')))
   else if (stage === 'backlog') jump('backlog')
   else if (stage === 'interview') {
     jump('ideas')
@@ -7866,9 +8041,10 @@ const workspace = ((root) => {
         role: saved.role.slice(0, 60),
         person: [0, 1, 2].includes(saved.person) ? saved.person : 0
       }
-      const index = saved.slot < 3 ? saved.slot : S.actors.length
-      if (index === S.actors.length) S.actors.push({ ...profile, look: 2, mode: 2, type: 1, groups: [], roles: [] })
-      else Object.assign(S.actors[index], profile)
+      const matched = saved.identity ? S.actors.findIndex(actor=>actor.taskIdentity===saved.identity) : -1
+      const index = saved.slot < 3 ? saved.slot : matched>=0 ? matched : S.actors.length
+      if (index === S.actors.length) S.actors.push({ ...profile, look: 2, mode: 2, type: 1, groups: [], roles: [], ...(typeof saved.identity==='string'&&/^custom:[\w-]+$/.test(saved.identity)?{taskIdentity:saved.identity}:{}) })
+      else if(!S.actors[index].config)Object.assign(S.actors[index], profile)
       S.lab.interviewer = index
       S.lab.defaultActor = index
     } catch {
@@ -7879,7 +8055,7 @@ const workspace = ((root) => {
     const l = S.lab
     const { name, role, person } = interviewer()
     try {
-      localStorage.setItem(preference, JSON.stringify({ slot: l.interviewer, name, role, person }))
+      localStorage.setItem(preference, JSON.stringify({ slot: l.interviewer, name, role, person, identity:profileKey(l.interviewer) }))
       l.defaultActor = l.interviewer
       l.preferenceError = false
     } catch {
@@ -8810,7 +8986,7 @@ const workspace = ((root) => {
   root.addEventListener('change', (e) => {
     const el = e.target,
       t = currentTalk()
-    if (el.name === 'initiative') $('#initiativeHelp').textContent = initiativeHelp[+el.value]
+    if (el.name === 'initiative' && $('#initiativeHelp')) $('#initiativeHelp').textContent = initiativeHelp[+el.value]
     if (!t) return
     if (el.dataset.use !== undefined) t.outputs[t.result].checks[+el.dataset.use] = el.checked
     if (el.id === 'skillKind') t.outputs[t.result].kind = +el.value
@@ -9144,8 +9320,140 @@ const workspace = ((root) => {
     }))
     s.group = { title: 'Datei verlassen', ids: s.notes.map((n) => n.id) }
   }
+  // Agent-Editor. Konfigurationen und Erinnerungen bleiben pro Beispielprojekt im Browser.
+  const agentTabs=['Persönlichkeit','Fähigkeiten','Ziele','Gedächtnis','Verhalten']
+  const traits=['Neugierig','Analytisch','Einfühlsam','Direkt','Präzise','Kreativ','Kritisch','Geduldig']
+  const toolsForAgent=['Projektdateien lesen','Whiteboard kommentieren','User Flow vorschlagen','Experten konsultieren']
+  const expertise=['Produktdesign','UX Research','Softwarearchitektur','Moderation','Prototyping','Barrierefreiheit','Qualitätssicherung']
+  const checksForAgent=['Person schreibt','Widerspruch erkannt','Kontext fehlt','Feedback angefragt','Immer']
+  const actsForAgent=['Abwarten','Rückfrage stellen','Gegenprobe vorschlagen','Alternative skizzieren','Experten vorschlagen','Datei vorschlagen','Board-Kommentar vorschlagen']
+  const requirement=[null,null,null,2,3,0,1]
+  const editor={tab:0,drafts:new Map(),trial:null,scene:[false,true,false,true,true],warning:''}
+  const agentKey=preference+':profiles:v1'
+  let storedAgents=null
+  const savedAgents=new Map()
+  function defaultProfile(i){
+    const actor=S.actors[i], kind=actor.person??0
+    const focus=['Nutzerproblem verstehen','Schnittstellen absichern','Annahmen überprüfen'][kind]
+    const criteria=['Eine konkrete Situation ist benannt.','Der Fehlerfall ist reproduzierbar.','Ein Gegenbeispiel ist dokumentiert.'][kind]
+    return {name:actor.name,role:actor.role,person:kind,look:actor.look??2,mode:actor.mode??2,initiative:levelAt(i),style:actor.style||'',
+      tone:kind,depth:1,traits:[[0,5],[1,3],[2,4]][kind],
+      expertise:[[0,3,4],[2,6],[1,5]][kind],skills:skillList.map((_,j)=>j),tools:[[0,1,2],[0,2],[0,1,3]][kind],
+      goals:[{id:'main',title:focus,success:criteria,done:false},{id:'next',title:'Nächsten Versuch planen',success:'Eine testbare Alternative liegt vor.',done:false}],
+      learn:true,memories:[],branches:[
+        {label:'Schreibpause',conditions:[{test:0,expected:true}],actions:[{act:0,goal:''}]},
+        {label:'Annahme prüfen',conditions:[{test:1,expected:true},{test:3,expected:true}],actions:[{act:2,goal:'main'},{act:1,goal:'next'}]},
+        {label:'Orientierung',conditions:[{test:4,expected:true}],actions:[{act:1,goal:'main'}]}
+      ]}
+  }
+  function validAgent(a){
+    const inList=(v,list)=>Number.isInteger(v)&&v>=0&&v<list.length
+    const text=x=>typeof x==='string'
+    const items=(v,ok)=>Array.isArray(v)&&v.every(item=>item&&ok(item))
+    return a&&text(a.name)&&text(a.role)&&text(a.style)&&inList(a.person,profiles)&&inList(a.look,looks)&&inList(a.mode,modes)&&
+      inList(a.initiative,levelNames)&&inList(a.tone,profiles)&&inList(a.depth,profiles)&&typeof a.learn==='boolean'&&
+      [[a.traits,traits],[a.skills,skillList],[a.expertise,expertise],[a.tools,toolsForAgent]].every(([v,list])=>Array.isArray(v)&&v.every(x=>inList(x,list)))&&
+      items(a.goals,g=>text(g.title)&&text(g.success)&&text(g.id)&&typeof g.done==='boolean')&&
+      items(a.memories,m=>text(m.text)&&text(m.source))&&
+      items(a.branches,b=>text(b.label)&&items(b.conditions,c=>inList(c.test,checksForAgent)&&typeof c.expected==='boolean')&&
+        items(b.actions,x=>inList(x.act,actsForAgent)&&text(x.goal)))
+  }
+  function bindProfile(i,data){
+    const item=S.actors[i]
+    for(const k of ['name','role','person','look','mode','initiative','style'])item[k]=data[k]
+    item.config=structuredClone(data)
+  }
+  function loadAgents(){
+    try{
+      storedAgents=localStorage.getItem(agentKey)
+      const rows=JSON.parse(storedAgents??'[]')
+      if(!Array.isArray(rows)||!rows.every(r=>r&&typeof r.key==='string'&&/^(builtin:[0-2]|example:\d+|custom:[\w-]+)$/.test(r.key)&&validAgent(r.data)))throw Error()
+      for(const row of rows){
+        savedAgents.set(row.key,row.data)
+        if(row.key.startsWith('custom:')){
+          const i=S.actors.push({taskIdentity:row.key})-1
+          bindProfile(i,row.data)
+        }else{
+          const index=Number(row.key.split(':')[1])
+          if(S.actors[index]&&(!row.key.startsWith('example:')||initial.has('stress')))bindProfile(index,row.data)
+        }
+      }
+    }catch{editor.warning='Gespeicherte Profile nicht lesbar. Änderungen bleiben in diesem Tab.'}
+  }
+  function persistAgent(i,config){
+    savedAgents.set(profileKey(i),structuredClone(config))
+    if(editor.warning)return
+    try{
+      if(localStorage.getItem(agentKey)!==storedAgents){editor.warning='Profile in einem anderen Tab geändert. Änderungen bleiben in diesem Tab.';return}
+      const raw=JSON.stringify([...savedAgents].map(([key,data])=>({key,data})))
+      localStorage.setItem(agentKey,raw)
+      storedAgents=raw
+    }catch{editor.warning='Speichern nicht möglich. Änderungen bleiben in diesem Tab.'}
+  }
+  function currentConfig(i){
+    const actor=S.actors[i]
+    return {...structuredClone(actor.config||defaultProfile(i)),name:actor.name,role:actor.role,mode:actor.mode,look:actor.look,initiative:levelAt(i)}
+  }
+  function workingProfile(){
+    if(!editor.drafts.has(S.edit))editor.drafts.set(S.edit,currentConfig(S.edit))
+    return editor.drafts.get(S.edit)
+  }
+  function profileDirty(i){
+    return editor.drafts.has(i)&&JSON.stringify(editor.drafts.get(i))!==JSON.stringify(currentConfig(i))
+  }
+  function learnPreference(index,message){
+    const a=currentConfig(index)
+    if(!a.learn)return
+    const match=message.trim().match(/^(?:merke dir(?: bitte)?[: ,]+|ich bevorzuge\s+|bitte antworte\s+)([^\n]{2,240})$/iu)
+    if(!match||/https?:|@|passwort|schlüssel|token|key|geheim|sk-|bearer|kennwort|\b\d{6}/i.test(message))return
+    const memory={text:message.trim(),source:'Gelernt im Direktchat'}
+    if(a.memories.some(m=>m.text===memory.text))return
+    a.memories.push(memory)
+    bindProfile(index,a)
+    persistAgent(index,a)
+    editor.drafts.get(index)?.memories.push({...memory})
+    return true
+  }
+  function simulateAnswer(i,question){
+    const a=currentConfig(i)
+    const goal=a.goals.find(g=>!g.done)
+    const short=a.depth===0||a.memories.some(m=>/kurz|knapp|prägnant/i.test(m.text))
+    const sample=['Welche konkrete Situation möchtest du verbessern?', 'Welche Abhängigkeit könnte den Ablauf blockieren?', 'Was hast du bei der letzten betroffenen Person beobachtet?'][a.person]
+    const intro=['Lass uns das gemeinsam eingrenzen.','Mein erster Prüfpunkt.','Ich möchte deine Perspektive verstehen.'][a.tone]
+    return (short?'':intro+' ')+(goal?'Für „'+goal.title+'“: ':'')+(question||sample)+(a.depth===2&&!short&&goal?'\n\nErfolgskriterium: '+goal.success:'')
+  }
+  function runBranchTest(a,scene){
+    const trace=[]
+    const step=(node,status,reason)=>trace.push({node,status,reason})
+    step('root','Start','Äste von oben nach unten prüfen.')
+    for(const [b,branch] of a.branches.entries()){
+      step('b'+b,'Prüfen',branch.label+' · alle Bedingungen müssen zutreffen.')
+      let pass=true
+      for(const [i,c] of branch.conditions.entries()){
+        pass=scene[c.test]===c.expected
+        step('c'+b+'-'+i,pass?'Erfüllt':'Übersprungen',checksForAgent[c.test]+' · erwartet '+(c.expected?'Ja':'Nein')+', tatsächlich '+(scene[c.test]?'Ja':'Nein')+'.')
+        if(!pass)break
+      }
+      if(!pass)continue
+      const priority=x=>x.goal?a.goals.findIndex(g=>g.id===x.goal):a.goals.length
+      const choices=branch.actions.map((x,i)=>({x,i})).sort((l,r)=>priority(l.x)-priority(r.x))
+      for(const {x,i} of choices){
+        const id='a'+b+'-'+i
+        const g=a.goals.find(g=>g.id===x.goal)
+        if(x.goal&&(!g||g.done)){step(id,'Übersprungen',g?'Ziel bereits erreicht · '+g.title:'Ziel fehlt.');continue}
+        const tool=requirement[x.act]
+        if(tool!==null&&!a.tools.includes(tool)){step(id,'Nicht verfügbar','Werkzeug deaktiviert · '+toolsForAgent[tool]);continue}
+        const action=actsForAgent[x.act]
+        step(id,'Gewählt',action+(g?' für Ziel '+(priority(x)+1)+' · '+g.title+'\nErfolg: '+g.success:' · unabhängig vom Ziel')+(tool===null?'':'\nNur Vorschlag. Freigabe erforderlich.'))
+        return trace
+      }
+    }
+    step('root','Abwarten','Keine ausführbare Aktion. Kein Modellaufruf.')
+    return trace
+  }
   let S = init(location.hash)
   loadTalks()
+  loadAgents()
   restorePreference()
   const boards = new Map()
   let scopeId = 'sample'
@@ -9229,38 +9537,114 @@ const workspace = ((root) => {
     'Zeigt mögliche Zielkonflikte und offene Perspektiven direkt im Entwurf.',
     'Zeigt im Entwurf zusätzlich Alternativen mit Vor- und Nachteilen. Du startest das Gespräch.'
   ]
-  function library() {
-    const a = S.actors[S.edit]
-    return (
-      '<main><div class="sheet stack"><div class="row libraryHeading"><h1>KI-Profile</h1><span class="sub">' +
-      S.actors.length +
-      '</span><div class="spacer"></div>' +
-      button('newActor', 'Aus Vorlage', 'plus', '') +
-      '</div><div class="library"><div class="stack"><input id="filter" type="search" placeholder="KI-Profile suchen" aria-label="KI-Profile suchen" value="' +
-      esc(S.query) +
-      '"><div class="list">' +
-      list() +
-      '</div></div><form id="profile" class="box stack"><div class="row">' +
-      face(S.edit) +
-      '<h2>'+esc(a.name)+' bearbeiten</h2></div><small id="missingProfile" role="status" hidden>Aktuelles Profil liegt außerhalb der Treffer.</small><div class="cols"><label>Name<input name="name" required maxlength="45" value="' +
-      esc(a.name) +
-      '"></label><label>Rolle<input name="role" required maxlength="60" value="' +
-      esc(a.role) +
-      '"></label></div><label>Persönlichkeit<select name="person">' +
-      options(profiles, a.person) +
-      '</select></label><label>Eigeninitiative im Interview<select name="initiative" aria-describedby="initiativeHelp">' +
-      options(levelNames,levelAt(S.edit)) +
-      '</select></label><small id="initiativeHelp">' + initiativeHelp[levelAt(S.edit)] +
-      '</small><div class="cols"><label>Zusammenarbeit am Whiteboard<select name="mode">' +
-      options(modes, a.mode) +
-      '</select></label><label>Präsenz<select name="look">' +
-      options(looks, a.look) +
-      '</select></label></div><label>Eigene Arbeitsweise<textarea name="style" rows="3" maxlength="160" placeholder="Zuerst offene Fragen sammeln …">' +
-      esc(a.style || '') +
-      '</textarea></label><hr><div class="row wrap">' +
-      button('save', 'Speichern', '', '') +
-      '<div class="spacer"></div><button class="button primary">Am Board einsetzen</button></div></form></div></div></main>'
-    )
+  function editButton(command,label,style='',off=false){
+    return `<button type="button" class="button ${style}" data-agent="${command}" ${off?'disabled':''}>${label}</button>`
+  }
+  const aeSelect=(field,title,values,value)=>`<label>${title}<select data-field="${field}" name="${field}">${options(values,value)}</select></label>`
+  const aeText=(key,title,value,limit=120)=>`<label>${title}<input data-field="${key}" name="${key}" value="${esc(value)}" maxlength="${limit}" required></label>`
+  function aeChecks(key,labels,values){
+    return `<div class="aeChecks">${labels.map((v,i)=>`<label><input type="checkbox" data-array="${key}" value="${i}" ${values.includes(i)?'checked':''}>${esc(v)}</label>`).join('')}</div>`
+  }
+  function agentExample(a){
+    const goal=a.goals.find(g=>!g.done)
+    const intro=['Lass uns gemeinsam herausfinden,','Ich prüfe,','Ich möchte verstehen,'][a.tone]
+    const question=['Was wäre die einfachste Lösung?','Welche Annahme prüfen wir zuerst?','Was ist dir dabei besonders wichtig?'][a.person]
+    const short=a.depth===0||a.memories.some(m=>/kurz|knapp|prägnant/i.test(m.text))
+    return `<div class="aeExample"><small>Sprachprobe · Simulation</small><p>${short?'':intro+' was bei diesem Schritt passiert. '}${esc(question)}</p>
+      ${a.depth===2&&goal&&!short?'<p>'+esc(goal.success)+'</p>':''}</div>`
+  }
+  function personality(a){
+    return `<div class="aePair">${aeText('name','Name',a.name,45)}${aeText('role','Rolle',a.role,60)}</div>
+      <div class="aePair">${aeSelect('person','Arbeitsweise',profiles,a.person)}${aeSelect('tone','Ansprache',['Partnerschaftlich','Sachlich','Einfühlsam'],a.tone)}</div>
+      <fieldset><legend>Charakterzüge</legend>${aeChecks('traits',traits,a.traits)}</fieldset>
+      <div class="aePair">${aeSelect('depth','Antwortlänge',['Kurz','Ausgewogen','Ausführlich'],a.depth)}${aeSelect('look','Präsenz am Board',looks,a.look)}</div>
+      <div id="agentExample">${agentExample(a)}</div>
+      <label>Eigene Anweisungen<textarea name="style" data-field="style" rows="3" maxlength="1600" placeholder="Frage zuerst nach einem Beispiel …">${esc(a.style)}</textarea></label>`
+  }
+  function abilities(a){
+    return `<fieldset><legend>Fachkompetenzen</legend>${aeChecks('expertise',expertise,a.expertise)}</fieldset>
+      <fieldset><legend>Skills</legend>${aeChecks('skills',skillList.map(x=>'/'+x),a.skills)}</fieldset>
+      <fieldset><legend>Werkzeuge</legend>${aeChecks('tools',toolsForAgent,a.tools)}</fieldset>
+      <p class="aeQuiet">Aktivierte Werkzeuge kann ${esc(a.name)} vorschlagen. Der Zugriff bleibt an die Freigabe des jeweiligen Auftrags gebunden.</p>`
+  }
+  function goalFields(a){
+    return `<div class="aeRow"><h3>Priorität der Ziele</h3>${editButton('goalAdd',icon('plus')+' Ziel hinzufügen')}</div>
+      ${a.goals.map((g,i)=>`<section class="aeItem"><div class="aeRow">
+        <b>Priorität ${i+1}</b><div class="aeRow">${moveControl('goal',i,a.goals.length)}
+        ${editButton('goalRemove:'+i,'Entfernen','quiet')}</div></div>
+        ${aeText('goals.'+i+'.title','Ziel',g.title)}
+        ${aeText('goals.'+i+'.success','Woran ist der Erfolg erkennbar?',g.success,350)}
+        <label class="inlineCheck"><input data-field="goals.${i}.done" type="checkbox" ${g.done?'checked':''}> Ziel erreicht</label></section>`).join('')||'<p class="aeQuiet">Noch keine Ziele</p>'}
+      <p class="aeQuiet">Im selben Ast hat das oberste offene Ziel Vorrang. Erreichte Ziele werden übersprungen.</p>`
+  }
+  function moveControl(key,i,length){
+    return ['up','down'].map((dir,k)=>`<button class="button quiet" type="button" data-agent="${key}Move:${i}:${k?1:-1}" ${(k?i===length-1:i===0)?'disabled':''} aria-label="Nach ${k?'unten':'oben'}" title="Nach ${k?'unten':'oben'}">${k?'↓':'↑'}</button>`).join('')
+  }
+  function memoryFields(a){
+    return `<div class="aeRow"><h3>Projektgedächtnis · ${esc(projects[project])}</h3>
+      ${editButton('memoryAdd',icon('plus')+' Erinnerung')}</div>
+      <label class="inlineCheck"><input type="checkbox" data-field="learn" ${a.learn?'checked':''}>Selbstständig in diesem Projekt lernen</label>
+      <p class="aeQuiet">Die Simulation erkennt im gesendeten Direktchat „Ich bevorzuge …“, „Bitte antworte …“ und „Merke dir …“. Keine Rohnotizen oder ungesendeten Texte.</p>
+      ${a.memories.map((m,i)=>`<div class="aeItem">
+        <div class="aeRow"><small>${esc(m.source)}</small>${editButton('memoryRemove:'+i,'Entfernen','quiet')}</div>
+        <textarea data-field="memories.${i}.text" aria-label="Erinnerung ${i+1}" maxlength="500" rows="2" required>${esc(m.text)}</textarea>
+      </div>`).join('')||'<div class="aeEmpty">Noch keine Erinnerungen</div>'}
+      ${a.memories.length?editButton('memoryClear','Alle Erinnerungen entfernen …','quiet'):''}`
+  }
+  function branchNode(key,title,description){
+    const trial=editor.trial
+    const step=trial?.steps[trial.at]
+    const mark=trial?.steps.slice(0,trial.at+1).findLast(x=>x.node===key)
+    return `<button type="button" class="treeNode" data-agent="node:${key}" ${step?.node===key?'aria-current="step"':''}>
+      <small>${mark?esc(mark.status):esc(title)}</small><b>${esc(description)}</b></button>`
+  }
+  function behavior(a){
+    const current=editor.trial?.steps[editor.trial.at]
+    const index=editor.trial?.at||0
+    return `<div class="aePair">${aeSelect('initiative','Eigeninitiative im Interview',levelNames,a.initiative)}
+       ${aeSelect('mode','Zusammenarbeit am Board',modes,a.mode)}</div>
+       <small id="initiativeHelp">${initiativeHelp[a.initiative]}</small>
+       <div class="aeRow"><h3>Behavior Tree</h3>${editButton('branchAdd',icon('plus')+' Ast')}</div>
+       <div class="treeLab"><section class="treeDiagram">
+       <div class="treeRoot" ${current?.node==='root'?'aria-current="step"':''}>Erster passender Ast</div>
+       <div class="treeBranches">${a.branches.map((b,i)=>`<section class="treeBranch" data-branch="${i}">
+         <div class="aeRow"><button type="button" class="branchButton" draggable="true" title="Ast ziehen oder zum Bearbeiten öffnen" data-agent="node:b${i}" ${current?.node==='b'+i?'aria-current="step"':''}><b>${i+1}</b>${esc(b.label)}</button>
+         <div>${moveControl('branch',i,a.branches.length)}</div></div>
+         <div class="treeLeaves"><div><div class="treeCaption">Wenn alle zutreffen</div>
+           ${b.conditions.map((c,j)=>branchNode('c'+i+'-'+j,'Bedingung',checksForAgent[c.test]+(c.expected?'':' · Nein'))).join('')}
+           ${editButton('conditionAdd:'+i,'+ Bedingung','quiet')}</div>
+           <div><div class="treeCaption">Aktion nach Ziel</div>
+           ${b.actions.map((x,j)=>branchNode('a'+i+'-'+j,x.goal?a.goals.find(g=>g.id===x.goal)?.title||'Ziel fehlt':'Aktion',actsForAgent[x.act])).join('')}
+           ${editButton('actionAdd:'+i,'+ Aktion','quiet')}</div></div></section>`).join('')}</div></section>
+       <section class="treeInspector"><details ${editor.trial?'':'open'}><summary>Testszene</summary><div class="treeScene">
+         ${checksForAgent.slice(0,-1).map((text,i)=>`<label class="inlineCheck"><input type="checkbox" data-scene="${i}" ${editor.scene[i]?'checked':''}>${text}</label>`).join('')}</div></details>
+       <div class="aeRow">${editButton('simulate',editor.trial?'Neu starten':'Test starten')}
+       ${editor.trial?editButton('next','Weiter', '', index>=editor.trial.steps.length-1):editButton('run','Durchspielen','quiet')}</div>
+       ${editor.trial?`<div class="treeTrace" role="status"><small>Schritt ${index+1} von ${editor.trial.steps.length}</small><h3>${esc(current.status)}</h3><p>${esc(current.reason)}</p>
+        <div class="aeRow">${editButton('prev','Zurück','quiet',!index)}${editButton('run','Zum Ende','quiet',index===editor.trial.steps.length-1)}</div></div>`:'<small>Simulation ohne Modellaufruf. Wähle einen Knoten zum Bearbeiten.</small>'}
+       </section></div>`
+  }
+  function library(){
+    const a=workingProfile()
+    const changed=profileDirty(S.edit)
+    return `<main class="agentLibrary ${editor.tab===4?'treeMode':''}">
+      <header class="aeRow libraryHeading"><h1>KI-Profile</h1><span class="sub">${S.actors.length}</span><div class="spacer"></div>
+        ${button('newActor','Aus Vorlage','plus','')}${editButton('new','Neuer Agent')}</header>
+      <div class="aeLayout">
+        <aside class="aeDirectory"><input id="filter" type="search" placeholder="KI-Profile suchen" aria-label="KI-Profile suchen" value="${esc(S.query)}">
+          <div class="list">${list()}</div></aside>
+        <form id="profile">
+          <div class="aeIdentity">${face(S.edit)}<div><h2>${esc(a.name||'Neuer Agent')} bearbeiten</h2><small>${esc(a.role)}</small></div>
+            <div class="spacer"></div><select id="agentSwitch" aria-label="Agent wechseln">${options(S.actors.map(x=>x.name),S.edit)}</select>
+            ${editButton('chat',glyph('chat')+' Direktchat','quiet')}</div>
+          <small id="missingProfile" role="status" hidden>Aktuelles Profil liegt außerhalb der Treffer.</small>
+          <div class="aeTabs" aria-label="Profilbereiche">${agentTabs.map((name,i)=>`<button type="button" data-agent="tab:${i}" aria-pressed="${editor.tab===i}">${name}</button>`).join('')}</div>
+          <div class="aeBody">${[personality,abilities,goalFields,memoryFields,behavior][editor.tab](a)}</div>
+          <div class="aeFooter"><small id="agentState" role="status">${esc(editor.warning||(changed?'Ungespeichert':'Lokal · '+projects[project]))}</small>
+           ${editButton('undo','Verwerfen','quiet',!changed)}<div class="spacer"></div>
+           ${editButton('board','Am Board einsetzen','quiet')}<button class="button primary" type="submit" data-act-save>Speichern</button>
+          </div>
+        </form></div></main>`
   }
   function list() {
     return (
@@ -9280,7 +9664,7 @@ const workspace = ((root) => {
             '</b><small>' +
             esc(a.role) +
             '</small></div><div class="spacer"></div>' +
-            (S.active === i ? '<small class="green">Am Board</small>' : '') +
+            (profileDirty(i) ? '<small class="draftFlag">Entwurf</small>' : S.active === i ? '<small>Am Board</small>' : '') +
             '</button>'
         )
         .join('') || '<p>Keine Treffer</p>'
@@ -9754,6 +10138,7 @@ const workspace = ((root) => {
         return
       }
       case 'actors':
+        editor.trial=null
         S.edit = S.active
         S.query = ''
         S.view = 'actors'
@@ -9764,7 +10149,8 @@ const workspace = ((root) => {
         break
       case 'editActor':
         S.edit = n
-        break
+        editorRedraw()
+        return
       case 'newActor':
         modal(
           'Aus Vorlage erstellen',
@@ -9775,15 +10161,7 @@ const workspace = ((root) => {
             ) +
             '</select></label><label>Name<input name="name" required maxlength="45"></label>',
           'Erstellen',
-          (d) => {
-            S.query = ''
-            S.edit = S.actors.length
-            const a = { ...S.actors[d.template], name: d.name.trim(), groups: [], roles: [], type: 1 }
-            S.actors.push(a)
-            lab.data.actors.push(a)
-            log('Actors · ' + d.name)
-            redraw()
-          }
+          d => newAgent(+d.template,d.name.trim())
         )
         return
       case 'save':
@@ -10031,22 +10409,259 @@ const workspace = ((root) => {
     }
     redraw(true)
   }
-  function save(join) {
-    const form = $('#profile')
-    if (!form.reportValidity()) return
-    const d = Object.fromEntries(new FormData(form))
-    if (!d.name.trim() || !d.role.trim()) return
-    Object.assign(S.actors[S.edit], { ...d, person: +d.person, look: +d.look, mode: +d.mode, initiative:+d.initiative })
-    const stored = rememberLevel(S.edit)
-    log('Actor-Profil · ' + d.name)
-    if (join) {
-      S.active = S.edit
-      S.issue = false
-      S.view = 'board'
+  function editorRedraw(reset=true,keep=false){
+    const offset=keep?$('.aeBody')?.scrollTop:0
+    const treeTop=keep?$('.treeDiagram')?.scrollTop:0
+    const roster=$('.aeDirectory .list')?.scrollTop
+    if(reset)editor.trial=null
+    redraw()
+    if(!$('.aeBody'))return
+    $('.aeBody').scrollTop=offset||0
+    $('.aeDirectory .list').scrollTop=roster||0
+    if($('.treeDiagram'))$('.treeDiagram').scrollTop=treeTop||0
+    $('.aeTabs [aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'})
+    if(editor.trial){
+      const node=$('.treeDiagram [aria-current=step]')
+      if(node)node.scrollIntoView({block:'nearest'})
+      const inspector=$('.treeInspector')
+      if(inspector) {
+        inspector.scrollTop=0
+        if(inspector.offsetTop<$('.treeDiagram').offsetTop)inspector.scrollIntoView({block:'start'})
+      }
     }
-    redraw(true)
-    tell(!stored ? 'Eigeninitiative nur in diesem Tab geändert' : join ? d.name + ' am Board' : 'Profil gespeichert')
   }
+  function editorNotice(){
+    const changed=profileDirty(S.edit)
+    $('#agentState').textContent=editor.warning||(changed?'Ungespeichert':'Lokal · '+projects[project])
+    $('[data-agent=undo]').disabled=!changed
+  }
+  function modifyEditor(el){
+    const a=workingProfile()
+    if(el.dataset.field){
+      const path=el.dataset.field.split('.')
+      const last=path.pop()
+      const target=path.reduce((obj,k)=>obj[k],a)
+      target[last]=el.type==='checkbox'?el.checked:el.tagName==='SELECT'?Number(el.value):el.value
+      if(el.name==='name')$('.aeIdentity h2').textContent=(a.name||'Neuer Agent')+' bearbeiten'
+      if(el.name==='role')$('.aeIdentity small').textContent=a.role
+    }else if(el.dataset.array){
+      const key=el.dataset.array
+      a[key]=[...$('#profile').querySelectorAll('[data-array="'+key+'"]:checked')].map(input=>Number(input.value))
+    }else return
+    if($('#agentExample'))$('#agentExample').innerHTML=agentExample(a)
+    editorNotice()
+  }
+  function editNode(a,k,adding=false){
+    const kind=k[0]
+    const [branch,index]=k.slice(1).split('-').map(Number)
+    const b=a.branches[branch]
+    const condition=kind==='c'
+    const list=condition?b.conditions:b.actions
+    const item=list[index]
+    const isBranch=kind==='b'
+    const source=isBranch?a.branches:list
+    const position=isBranch?branch:index
+    const target=a.goals.map(g=>g.title+(g.done?' · erreicht':''))
+    const content=isBranch?`<label>Name<input name="label" maxlength="60" required value="${esc(b.label)}"></label>`:
+      (condition?`<label>Bedingung<select name="test">${options(checksForAgent,item?.test??2)}</select></label>
+       <label>Erwartet<select name="expected">${options(['Ja','Nein'],item?.expected===false?1:0)}</select></label>`:
+       `<label>Aktion<select name="act">${options(actsForAgent,item?.act??1)}</select></label>
+        <label>Ziel<select name="goal">${options(['Ohne Zielbindung',...target],item?a.goals.findIndex(g=>g.id===item.goal)+1:Math.min(1,target.length))}</select></label>`)+
+      `<label>Ast<select name="destination">${options(a.branches.map(x=>x.label),branch)}</select></label>`
+    const title=isBranch?'Ast':condition?'Bedingung':'Aktion'
+    const canRemove=source.length>1
+    modal(title+(adding?' hinzufügen':' bearbeiten'),content+
+      (!adding?`<div class="aeRow">${editButton('removeNode',title+' entfernen','quiet',!canRemove)}
+      ${!isBranch?moveControl('node',index,list.length):''}</div>`:''),
+      adding?'Hinzufügen':'Übernehmen',data=>{
+        if(isBranch)b.label=data.label.trim()
+        else{
+          const changed=condition?{test:+data.test,expected:data.expected==='0'}:{act:+data.act,goal:a.goals[+data.goal-1]?.id||''}
+          const dest=a.branches[+data.destination][condition?'conditions':'actions']
+          if(!adding&&dest===list)list[index]=changed
+          else {if(!adding)list.splice(index,1);dest.push(changed)}
+        }
+        editorRedraw(true,true)
+      })
+    const form=$('#dialog form')
+    if(!isBranch&&!adding&&!canRemove)form.elements.destination.disabled=true
+    // Ein Ast behält mindestens eine Bedingung und eine Aktion.
+    if(!isBranch&&!adding&&!canRemove) {
+      const field=document.createElement('input')
+      field.type='hidden';field.name='destination';field.value=branch;form.append(field)
+    }
+    form.querySelector('[data-agent=removeNode]')?.addEventListener('click',()=>{
+      if(!canRemove)return
+      if(isBranch){
+        modal('Ast entfernen?', '<p>'+esc(b.label)+' · einschließlich aller Bedingungen und Aktionen</p>','Entfernen',()=>{
+          a.branches.splice(branch,1);editorRedraw(true,true)
+        })
+      }else{
+        source.splice(position,1)
+        $('#dialog').close()
+        editorRedraw(true,true)
+      }
+    })
+    for(const move of form.querySelectorAll('[data-agent^="nodeMove:"]'))move.onclick=()=>{
+      const delta=Number(move.dataset.agent.split(':')[2])
+      list.splice(index+delta,0,...list.splice(index,1))
+      $('#dialog').close()
+      editorRedraw(true,true)
+    }
+  }
+  function newAgent(template,name){
+    const i=S.actors.length
+    const a={name,role:'KI-Teammitglied',person:0,look:2,mode:0,initiative:1,type:1,groups:[],roles:[],taskIdentity:'custom:'+crypto.randomUUID()}
+    S.actors.push(a)
+    const data=template===null?defaultProfile(i):currentConfig(template)
+    data.name=name
+    data.memories=[]
+    if(template===null){
+      data.expertise=[];data.skills=[];data.tools=[];data.goals=[]
+      data.branches=[{label:'Zuhören',conditions:[{test:4,expected:true}],actions:[{act:0,goal:''}]}]
+    }
+    bindProfile(i,data)
+    lab.data.actors.push(a)
+    persistAgent(i,data)
+    S.query=''
+    S.edit=i
+    editor.tab=0
+    editorRedraw()
+  }
+  function moveBranch(from,to) {
+    const branches=workingProfile().branches
+    if(from===to||!branches[from]||!branches[to])return
+    branches.splice(to,0,...branches.splice(from,1))
+    editorRedraw(true,true)
+    $('[data-agent="node:b'+to+'"]')?.focus()
+  }
+  let dragBranch=null
+  root.addEventListener('dragstart',e=>{
+    const button=e.target.closest('.branchButton')
+    if(!button)return
+    dragBranch=Number(button.closest('[data-branch]').dataset.branch)
+    e.dataTransfer.effectAllowed='move'
+    e.dataTransfer.setData('text/plain',button.textContent)
+  })
+  root.addEventListener('dragover',e=>{
+    const target=e.target.closest('[data-branch]')
+    if(dragBranch===null||!target)return
+    e.preventDefault()
+    root.querySelectorAll('.dropBranch').forEach(el=>el.classList.remove('dropBranch'))
+    target.classList.add('dropBranch')
+  })
+  root.addEventListener('drop',e=>{
+    const target=e.target.closest('[data-branch]')
+    if(dragBranch===null||!target)return
+    e.preventDefault()
+    target.classList.remove('dropBranch')
+    moveBranch(dragBranch,Number(target.dataset.branch))
+    dragBranch=null
+  })
+  root.addEventListener('dragend',()=>{
+    dragBranch=null
+    root.querySelectorAll('.dropBranch').forEach(el=>el.classList.remove('dropBranch'))
+  })
+  function editorAction(cmd){
+    const [op,v,delta]=cmd.split(':'),i=+v
+    const a=workingProfile()
+    if(op==='chat')return openProfile(S.edit)
+    if(op==='new')return modal('Neuer Agent','<label>Name<input name="name" maxlength="45" required></label>','Anlegen',data=>newAgent(null,data.name.trim()))
+    if(op==='tab'){editor.tab=i;editorRedraw();$('.aeTabs [aria-pressed=true]').focus({preventScroll:true});return}
+    if(op==='board')return save(true)
+    if(op==='undo'){editor.drafts.delete(S.edit);editorRedraw();return}
+    if(op==='goalAdd'){
+      a.goals.push({id:crypto.randomUUID(),title:'',success:'',done:false})
+      editorRedraw(true,true)
+      $('[data-field="goals.'+(a.goals.length-1)+'.title"]').focus()
+      return
+    }
+    if(op==='goalRemove'){
+      const id=a.goals[i].id
+      const used=a.branches.some(b=>b.actions.some(x=>x.goal===id))
+      if(used)return modal('Ziel entfernen?', '<p>Verknüpfte Aktionen bleiben erhalten und verlieren ihre Zielbindung.</p>','Entfernen',()=>{
+        a.goals.splice(i,1)
+        for(const b of a.branches)for(const x of b.actions)if(x.goal===id)x.goal=''
+        editorRedraw(true,true)
+      })
+      a.goals.splice(i,1)
+    }
+    if(op==='branchMove')return moveBranch(i,i+(+delta))
+    if(op==='goalMove'){
+      const list=a.goals
+      list.splice(i+(+delta),0,...list.splice(i,1))
+    }
+    if(op==='memoryAdd'){
+      a.memories.unshift({text:'',source:'Von dir'})
+      editorRedraw(true,true)
+      $('[data-field="memories.0.text"]').focus()
+      return
+    }
+    if(op==='memoryRemove')a.memories.splice(i,1)
+    if(op==='memoryClear')return modal('Alle Erinnerungen entfernen?','<p>'+esc(a.name)+' · '+esc(projects[project])+'</p>','Entfernen',()=>{
+      a.memories=[];editorRedraw()
+    })
+    if(op==='branchAdd')return modal('Ast hinzufügen','<label>Name<input required maxlength="60" name="label"></label>','Hinzufügen',data=>{
+      a.branches.push({label:data.label.trim(),conditions:[{test:2,expected:true}],actions:[{act:1,goal:a.goals[0]?.id||''}]})
+      editorRedraw(true,true)
+      $('.treeBranch:last-child').scrollIntoView({block:'nearest'})
+    })
+    if(op==='node')return editNode(a,v)
+    if(op==='conditionAdd')return editNode(a,'c'+i+'-'+a.branches[i].conditions.length,true)
+    if(op==='actionAdd')return editNode(a,'a'+i+'-'+a.branches[i].actions.length,true)
+    if(['simulate','run','next','prev'].includes(op)){
+      if(!editor.trial||op==='simulate')editor.trial={steps:runBranchTest(a,editor.scene),at:0}
+      const trial=editor.trial
+      if(op==='run')trial.at=trial.steps.length-1
+      if(op==='next')trial.at=Math.min(trial.steps.length-1,trial.at+1)
+      if(op==='prev')trial.at=Math.max(0,trial.at-1)
+      editorRedraw(false,true)
+      const focus=$('[data-agent="'+(op==='run'?'prev':'next')+'"]')
+      if(focus&&!focus.disabled)focus.focus({preventScroll:true})
+      return
+    }
+    editorRedraw(true,true)
+  }
+  function save(join){
+    const i=S.edit,a=workingProfile()
+    const invalid=!a.name.trim()||!a.role.trim()?0:a.goals.some(g=>!g.title.trim()||!g.success.trim())?2:a.memories.some(m=>!m.text.trim())?3:-1
+    if(invalid>=0) {
+      editor.tab=invalid
+      editorRedraw()
+      const field=[...$('#profile').querySelectorAll('[required]')].find(x=>!x.value.trim())
+      field?.focus()
+      tell('Bitte die leeren Felder ausfüllen.')
+      return
+    }
+    a.name=a.name.trim()
+    a.role=a.role.trim()
+    bindProfile(i,a)
+    persistAgent(i,a)
+    rememberLevel(i)
+    editor.drafts.delete(i)
+    if(S.lab.defaultActor===i)try{
+      localStorage.setItem(preference,JSON.stringify({slot:i,name:a.name,role:a.role,person:a.person,identity:profileKey(i)}))
+    }catch{editor.warning='Projektstandard nur in diesem Tab geändert.'}
+    log('KI-Profil · '+a.name)
+    if(join){S.active=i;S.issue=false;S.view='board'}
+    editor.trial=null
+    redraw(true)
+    tell(editor.warning||(join?a.name+' am Board':'Profil gespeichert'))
+  }
+  root.addEventListener('input',event=>{
+    if(event.target.closest('#profile'))modifyEditor(event.target)
+  })
+  root.addEventListener('click',event=>{
+    const action=event.target.closest('[data-agent]')
+    if(action&&!action.closest('dialog'))editorAction(action.dataset.agent)
+  })
+  root.addEventListener('change',event=>{
+    if(event.target.id==='agentSwitch'){S.edit=Number(event.target.value);editorRedraw()}
+    if(event.target.dataset.scene!==undefined){
+      editor.scene[+event.target.dataset.scene]=event.target.checked
+      editorRedraw(true,true)
+    }
+  })
   function pick(id, multi) {
     S.pick = multi ? (S.pick.includes(id) ? S.pick.filter((v) => v !== id) : [...S.pick, id]) : [id]
     redraw()
@@ -10122,7 +10737,7 @@ const workspace = ((root) => {
   root.addEventListener('submit', (e) => {
     e.preventDefault()
     labSubmit(e.target.id)
-    if (e.target.id === 'profile') save(true)
+    if (e.target.id === 'profile') save(false)
     if (e.target.id === 'prompt' && !S.proposal && !S.issue && !S.muted) {
       if (!S.input.trim()) {
         tell('Auftrag eingeben')
@@ -10335,6 +10950,8 @@ const workspace = ((root) => {
   return {
     data: S,
     face,
+    learnPreference,
+    simulateAnswer,
     features: backlog,
     scope,
     round(i) {
@@ -10370,14 +10987,15 @@ const workspace = ((root) => {
             ? 'Whiteboard'
             : ref(S.variant, S.version),
     open(key) {
+      if(key==='actors')editor.trial=null
       S.view = key
       redraw(true)
     }
   }
 })($global('#work'))
 // Die KI-Mitglieder sind im Team und auf dem Board dieselben Objekte.
-for (const a of workspace.data.actors) {
-  const idx = lab.data.actors.findIndex((item) => item.name === a.name && item.type === 1)
+for (const [i,a] of workspace.data.actors.entries()) {
+  const idx = lab.data.actors.findIndex((item) => item.name === ['Alex','Robin','Sam'][i] && item.type === 1)
   const base = lab.data.actors[idx]
   Object.assign(a, { roles: base?.roles || [], groups: base?.groups || [], type: 1 })
   if (idx >= 0) lab.data.actors[idx] = a

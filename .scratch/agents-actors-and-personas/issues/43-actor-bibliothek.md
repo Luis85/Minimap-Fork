@@ -21,3 +21,5 @@ Eine Moderatorin mit Persönlichkeit, Arbeitsweise, Stimme, Cursor und Avatar an
 ## Comments
 
 16.12.2026 · Aus der Produktstudio-Discovery übernommen. Die Entscheidung steht noch aus.
+
+16.12.2026 · Die fünf Bereiche und der Einstieg über „Neuer Agent“ sind in 58 erprobt. Eine Kopie aus einer Vorlage übernimmt keine Erinnerungen. Der Austausch zwischen Projekten bleibt offen. [Prüfweg 58](58-agent-editor.md)

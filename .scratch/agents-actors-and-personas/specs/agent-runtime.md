@@ -1,8 +1,8 @@
 # Agents und Inbox · Leitstelle und Ausführung
 
-16. Dezember 2026 · [Produktentscheidungen G1–G10](../spec.md) · [Framework-Vergleich](../research/agent-runtime/vergleich.md) · [Leitstelle im Clickdummy](../../design-studio/prototype/produktstudio-gesamt/clickdummy.html#agents)
+16. Dezember 2026 · [Produktentscheidungen G1–G14](../spec.md) · [Framework-Vergleich](../research/agent-runtime/vergleich.md) · [Leitstelle im Clickdummy](../../design-studio/prototype/produktstudio-gesamt/clickdummy.html#agents)
 
-**Entwurfsstand.** G1–G10 sind entschieden. Die Aufteilung und Typen auf dieser Seite sind ein Vorschlag. Die App besitzt heute die eigenständige Inbox. Der gemeinsame Bereich ist im Clickdummy erprobt. Die erste Probe soll beantworten, ob ein einziger, wiederaufnehmbarer Auftrag von Alex an Sam verständlich und sicher bleibt, wenn sich währenddessen der Entwurf ändert.
+**Entwurfsstand.** G1–G14 sind entschieden. Die Aufteilung und Typen auf dieser Seite sind ein Vorschlag. Die App besitzt heute die eigenständige Inbox. Der gemeinsame Bereich ist im Clickdummy erprobt. Die erste Probe soll beantworten, ob ein einziger, wiederaufnehmbarer Auftrag von Alex an Sam verständlich und sicher bleibt, wenn sich währenddessen der Entwurf ändert.
 
 ## Was die Person erlebt
 
@@ -32,7 +32,7 @@ Die Leitstelle zeigt auch „Keine offenen Entscheidungen“, „Wiederverbindun
 
 ### Profil und Direktnachrichten
 
-Die vier Abschnitte im Seitenpanel lassen sich unabhängig einklappen. Die Verwaltung ist zu Beginn eingeklappt. „Direktchat“ führt zur Unterhaltung, die KI-Profile zur Pflege. Übersicht und „Braucht dich“ bleiben erreichbar. Bei umfangreichen Profilen filtert die Suche die Liste nach Name und Rolle. Im [Versuch mit 27 Profilen](../../design-studio/prototype/produktstudio-gesamt/clickdummy.html#agents&stress) öffnet Enter den ersten Treffer. Die Zahl am Abschnitt bezeichnet den Gesamtbestand.
+Direkt unter „Braucht dich“ stehen die angehefteten Favoriten und die einklappbare Direktchat-Liste. Die Favoriten verändern den Interview-Standard nicht. Die vier Abschnitte im Seitenpanel lassen sich unabhängig einklappen. Die Verwaltung ist zu Beginn eingeklappt. „Direktchat“ führt zur Unterhaltung, die KI-Profile zur Pflege. Übersicht und „Braucht dich“ bleiben erreichbar. Bei umfangreichen Profilen filtert die Suche die Liste nach Name und Rolle. Im [Versuch mit 27 Profilen](../../design-studio/prototype/produktstudio-gesamt/clickdummy.html#agents&stress) öffnet Enter den ersten Treffer. Die Zahl am Abschnitt bezeichnet den Gesamtbestand.
 
 Ein Klick auf [Alex](../../design-studio/prototype/produktstudio-gesamt/clickdummy.html#profile=0) führt zur eigenen Profilseite. Avatar, Name und Rolle stehen über der unten verankerten Eingabe. Auch beim Einstieg über „Neue Nachricht“ ist der Betreff optional. Leerzeichen allein lassen sich nicht senden. Erst die erste gesendete Nachricht erzeugt eine Unterhaltung. Für den Titel verwendet die Simulation die erste Zeile. „Profil bearbeiten“ öffnet die KI-Profile.
 
@@ -169,6 +169,8 @@ Der Konsultationsbesitzer schreibt lokal pro Ordner mit exklusivem Zugriff und e
 Die Wiederherstellung liest zuerst nur den letzten bestätigten Stand. Abgeschlossene Ergebnisse werden wiederverwendet. Bei einer offenen Versandabsicht ohne nachweislichen Start darf ein berechtigter Besitzer nach neuer Prüfung fortsetzen. Nach möglichem Versand gilt „Ausgang unklar“. Ein erneutes Senden mit derselben ID ist nur bei belegter Deduplizierung im Ziel zulässig. Rechteentzug verhindert neue Starts und die Anwendung verspäteter Ergebnisse. Eine laufende Anfrage kann bereits übertragenen Kontext nicht zurückholen.
 
 ## Verhalten und Planung
+
+Im [Agent-Editor](zusammenarbeit.md#agent-editor) ist die Reihenfolge der Äste und der Ziele sichtbar und testbar. Das ist eine Entscheidung über die Bedienung. Der Vergleich der produktiven Ausführungsmodelle bleibt offen.
 
 Die Runtime entscheidet über **zulässige** Handlungen. Ein Verhaltensmodell wählt aus den zulässigen Vorschlägen. Erst dann darf ein Modell zum Formulieren oder Analysieren aufgerufen werden. Der Ablauf reagiert auf Ereignisse wie „Ausschnitt geändert“, „Antwort gesendet“ oder „Freigabe entzogen“. Er benötigt keinen kontinuierlichen Aufruf je Bild oder Tastendruck.
 

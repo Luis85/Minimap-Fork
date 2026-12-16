@@ -21,3 +21,5 @@ Die Person skizziert eine Idee, bittet um Alternativen und wechselt anschließen
 ## Comments
 
 16.12.2026 · Aus der Produktstudio-Discovery übernommen. Die Entscheidung steht noch aus.
+
+16.12.2026 · Eigeninitiative und Board-Modus bleiben getrennt. Der neue Testmodus zeigt die Schreibpause als eigenen Ast. [Prüfweg 58](58-agent-editor.md)

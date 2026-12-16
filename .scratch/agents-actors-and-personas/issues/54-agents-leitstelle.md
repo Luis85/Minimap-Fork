@@ -37,3 +37,5 @@
 
 
 16.12.2026 · [Zweite unabhängige Impeccable-Review](../research/agent-runtime/review-agents-inbox.md) zu `71dd23ca7`. Geprüft wurden sechs Einstiege bei vier Fensterbreiten. Der überarbeitete Profilchat und seine Vorlagen sind separat in [57](57-profil-composer.md) erfasst.
+
+16.12.2026 · G14 stellt die Favoriten oben unter „Braucht dich“ bereit. Der Direktchat folgt vor Aufträgen, Inbox und Verwaltung. Die Sterne ändern den Interview-Standard nicht. [Prüfweg 58](58-agent-editor.md)

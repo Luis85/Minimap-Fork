@@ -21,3 +21,5 @@ Alex beobachtet wiederholt eine Vorliebe für kurze Antworten. Im selben Gesprä
 ## Comments
 
 16.12.2026 · Aus der Produktstudio-Discovery übernommen. Die Entscheidung steht noch aus.
+
+16.12.2026 · G12 erlaubt automatisches Lernen je Projekt. Die Person kann die Einträge selbst prüfen und entfernen. Änderungen am übergreifenden Profil bleiben eine eigene Entscheidung. [Prüfweg 58](58-agent-editor.md)

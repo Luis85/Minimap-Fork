@@ -31,10 +31,14 @@ Produktentscheidungen vom 16. Dezember 2026 für die nächste Iteration. Der Cli
 - **G4** Bei einer Konsultation kann die Person unter „Agents und Inbox“ Empfänger, Kontext und Rechte prüfen und einmalig erlauben oder ablehnen. Inhaltliche Änderungen prüft sie im zuständigen Werkzeug.
 - **G5** Nachrichten und Aufträge teilen die Übersicht des aktuellen Projektordners. „Braucht dich“ zählt jede offene Entscheidung einmal. Lesen, Antworten und Freigeben sind getrennte Aktionen.
 - **G6** [KI-Profile](../design-studio/prototype/produktstudio-gesamt/clickdummy.html#actors) und [Akteure & Teams](../design-studio/prototype/produktstudio-gesamt/clickdummy.html#team) sind in „Agents und Inbox“ zu Hause. Im Studio bleiben die Actor-Auswahl, der Gesprächsverlauf und die fachlichen Werkzeuge.
-- **G7** Aufträge, Inbox, Verwaltung und Profile lassen sich unabhängig einklappen. Ein Profil öffnet eine [eigene Gesprächsseite](../design-studio/prototype/produktstudio-gesamt/clickdummy.html#profile=0). Der Composer für eine neue Nachricht steht im Vordergrund. Darunter lassen sich frühere Gespräche mit diesem Agenten fortsetzen. Die Profilpflege ist eine eigene Aktion.
+- **G7** Aufträge, Inbox, Verwaltung und Profile lassen sich unabhängig einklappen. Ein Profil öffnet eine [eigene Gesprächsseite](../design-studio/prototype/produktstudio-gesamt/clickdummy.html#profile=0). Der Composer für eine neue Nachricht steht im Vordergrund. Frühere Gespräche mit diesem Agenten lassen sich darüber fortsetzen. Die Profilpflege ist eine eigene Aktion.
 - **G8** „KI-Profile“ dient der Bearbeitung, „Akteure & Teams“ der Zugehörigkeit und „Direktchat“ dem Schreiben. Der Composer bleibt beim Profil- und Gesprächswechsel unten verankert. Profil und Gesprächsliste oder Verlauf stehen darüber.
 - **G9** Der Profilchat erhält die Funktionen des Native-Session-Composers. Der jeweilige Anbieter und die tatsächlich erteilten Berechtigungen bestimmen, welche Aktionen zulässig sind. Der blinkende Cursor ist der einzige Fokusindikator des Chatfelds.
 - **G10** Standardaufgaben sind eine Liste je Projektordner. Die Person kann eine Vorlage allen oder einzelnen Agents anbieten. Die Auswahl fügt bearbeitbaren Text ein. Ein vorhandener Entwurf darf nur bewusst ersetzt oder ergänzt werden. Allein die Auswahl startet keinen Auftrag.
+- **G11** [KI-Profile](../design-studio/prototype/produktstudio-gesamt/clickdummy.html#actors) bietet fünf Bereiche. Persönlichkeit, Fähigkeiten, Ziele, Gedächtnis und Verhalten gehören zu einem Agenten. Fachkompetenzen, Skills und Werkzeuge sind getrennt. Keine Auswahl im Editor erteilt ein Zugriffsrecht.
+- **G12** Das Gedächtnis darf selbstständig im aktuellen Projekt lernen. Einträge sind sichtbar, bearbeitbar und entfernbar. Sie gehen nicht in Vorlagen oder andere Projekte über. Freigaben und globale Profiländerungen bleiben eigene Entscheidungen.
+- **G13** Ziele sind priorisiert und haben prüfbare Erfolgskriterien. Im [visuellen Behavior Tree](../design-studio/prototype/produktstudio-gesamt/clickdummy.html#actors&tab=4) kann die Person Bedingungen und Aktionen einfügen, Äste verschieben und die Entscheidung Schritt für Schritt mit Begründung und Ziel prüfen. Die technische Laufzeit bleibt offen.
+- **G14** Direktchat steht unter „Braucht dich“. Favorisierte Profile bleiben dort auch bei eingeklappter Liste sichtbar. Der Interview-Standard bleibt unabhängig.
 
 ## Pläne und Entwürfe
 
@@ -99,6 +103,7 @@ Die folgenden Fragen stehen in Clarify. Eine Freigabe zur Umsetzung erfordert ei
 - [55 · Eine Konsultation genau einmal erlauben](issues/55-konsultation-freigeben.md)
 - [56 · Wiederanlauf und Ausführungsgrenzen vergleichen](issues/56-runtime-vergleich.md)
 - [57 · Profil-Composer und Standardaufgaben gegen die native Session prüfen](issues/57-profil-composer.md)
+- [58 · Agent-Editor und Entscheidungsweg prüfen](issues/58-agent-editor.md)
 
 ## Zusammenarbeit und Grenzen
 

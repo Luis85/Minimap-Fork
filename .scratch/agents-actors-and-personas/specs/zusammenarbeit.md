@@ -10,10 +10,37 @@
 | Identität | Globale Bibliothek mit persönlichen Actors. Rolle, Stimme, Charakter, Cursor, Avatar und optionale animierte Figur sind pro Actor einstellbar. Projektwissen und Rechte bleiben je Umgebung getrennt. |
 | Initiative | Je nach Situation zuhören, mitschreiben, mitgestalten, hinterfragen oder moderieren. Der aktuelle Modus und die Tätigkeit stehen als Text am Actor. |
 | Verständigung | Zeigen, Sprache, Kommentare und direkte Änderungen teilen einen zeitlichen Kontext. Sprache ist optional. Dauerhafte Audioaufzeichnung erfordert eine eigene Entscheidung. |
-| Lernen | Erfahrungen und Arbeitspräferenzen können sich entwickeln. Dauerhafte Profiländerungen schlägt der Actor zur Prüfung vor. Sie lassen sich zurücknehmen. |
+| Lernen | Projektbezogene Arbeitspräferenzen dürfen automatisch im einsehbaren Gedächtnis landen. Übergreifende Profiländerungen bleiben zustimmungspflichtig. |
 | Expertise | Ein Actor darf im gewährten Rahmen andere Experten konsultieren. Person, Kontext, Auftrag und erlaubte Änderungen bleiben sichtbar. Ein Experte erhält keine zusätzlichen Rechte durch die Einladung. |
 | Abwesenheit | Standardmäßig läuft nur ein ausdrücklich erteilter Auftrag weiter. Umfang, Ende, Budget und Stopp müssen klar sein. Weitergehende Autonomie ist eine eigene Einstellung. |
 | Teilen | Actor- und Whiteboard-Templates lassen sich erstellen, importieren und teilen. Erinnerungen, Projektinhalte, Schlüssel und erteilte Rechte gehören nicht in die Vorlage. Import führt keine Aktionen aus. |
+
+## Agent-Editor
+
+Die Entscheidungen [G11–G14](../spec.md) gelten für die nächste Iteration. Der [Clickdummy](../../design-studio/prototype/produktstudio-gesamt/clickdummy.html#actors) speichert eine eigene Konfiguration je Agent und Beispielprojekt im lokalen Browser. Noch offene Eingaben bleiben beim Wechsel zwischen Profilen im Tab. „Speichern“ übernimmt alle fünf Bereiche. „Verwerfen“ stellt die letzte gespeicherte Fassung her. „Am Board einsetzen“ speichert und wählt den Actor am Board aus.
+
+| Bereich | Was lässt sich einstellen? | Was zeigt der Versuch? |
+|---|---|---|
+| Persönlichkeit | Name, Rolle, Arbeitsweise, Ansprache, Charakterzüge, Antwortlänge, Präsenz und Anweisungen | Eine Sprachprobe illustriert die Ansprache. Freitext wird nicht als ausführbarer Code behandelt. |
+| Fähigkeiten | Fachkompetenzen, Skills und Werkzeuge separat | Die Auswahl begrenzt Vorschläge. Eine benötigte, deaktivierte Werkzeugfunktion überspringt der Test. Rechte bleiben separat. |
+| Ziele | Ziele, Priorität, Erfolgskriterium und Erledigung | Ein höheres offenes Ziel gewinnt im selben Ast. Erledigte Ziele werden übersprungen. |
+| Gedächtnis | Automatisches Lernen, eigene Einträge, Herkunft und Löschung | Der Direktchat erkennt im Beispiel ausdrücklich formulierte Arbeitspräferenzen. Ein neues Profil aus einer Vorlage beginnt ohne Erinnerungen. |
+| Verhalten | Initiative im Interview, Modus am Board, gezielte Änderungen am Baum | Testszene, ausgewählter Knoten, Entscheidung, Begründung und Ziel lassen sich ohne Aufruf eines Modells prüfen. |
+
+### So entscheidet die Probe
+
+1. Ein Selektor prüft die Äste von oben nach unten. Jeder Ast benötigt mindestens eine Bedingung und eine Aktion. Fehlgeschlagene Bedingungen beenden die Prüfung dieses Astes.
+2. Sind alle Bedingungen erfüllt, werden die Aktionen dieses Astes nach der Reihenfolge ihrer offenen Ziele geprüft. Bei Gleichstand zählt die Reihenfolge im Ast. Ungebundene Aktionen folgen zuletzt.
+3. Ein erreichtes Ziel oder ein fehlendes Werkzeug führt zur nächsten Aktion. Hat ein Ast keine ausführbare Aktion, folgt der nächste Ast. Ohne Treffer wartet der Agent ab.
+4. Eine ausgewählte Aktion beendet den Test. Ein Werkzeugvorschlag bedeutet keine Ausführung. Die Berechtigungsprüfung verbleibt beim zuständigen Besitzer.
+
+Beispiel mit Alex. „Widerspruch erkannt“ und „Feedback angefragt“ führen zur Gegenprobe. Verschiebe „Nächsten Versuch planen“ vor „Nutzerproblem verstehen“. Derselbe Ast entscheidet sich jetzt für die Rückfrage. Markiere „Person schreibt“. Solange die Schreibpause der erste Ast ist, gewinnt „Abwarten“.
+
+### Daten und Grenzen
+
+Die Probe übernimmt nur vorformulierte Lernmuster aus gesendeten Direktnachrichten und zeigt die Übernahme im Chat an. Deaktivieren verhindert neues Lernen. Entfernen eines Eintrags ändert den Chatverlauf nicht. Nur erfundene Daten verwenden. Die produktive Fassung muss noch klären, wie die Herkunft auf die genaue Nachricht verweist, welche Inhalte ausgeschlossen sind und wie eine Löschung alle Ableitungen erreicht.
+
+Die Beispielregeln reagieren auf manuell gewählte Signale. Sie bilden einen ersten ausführbaren Ausschnitt ab. Der Editor verändert keine echten Provider, Kostenbudgets, Werkzeuge oder Projektdateien. Der Vergleich mit GOAP und einer ereignisbasierten Steuerung bleibt [Ticket 49](../issues/49-verhaltenssteuerung.md).
 
 ## Welche Technik verdient einen Versuch?
 
