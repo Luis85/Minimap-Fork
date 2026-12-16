@@ -363,7 +363,7 @@
 }
 
 /*
- * Aus 13px werden etwa 8,3px: So zeigt eine Kachel ab 428 px Breite 80 Spalten
+ * Aus 13px werden je nach Schrift etwa 8,1 bis 8,3px: So zeigt eine Kachel ab 428 px Breite 80 Spalten
  * (Feinschliff 12). Unten links bündig, der Rest ist abgeschnitten.
  */
 .terminal-surface.preview {
@@ -378,7 +378,7 @@
   /* Die Kachel zeigt einen Ausschnitt eines Terminals in Vollbildgröße. */
   width: calc(100cqw - var(--terminal-frame-inset, 40px));
   height: calc(100cqh - var(--header-height) - var(--terminal-frame-inset, 40px));
-  transform: scale(0.64);
+  transform: scale(var(--terminal-preview-scale, 0.64));
   transform-origin: left bottom;
 }
 

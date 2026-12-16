@@ -154,6 +154,7 @@ describe('useXterm (terminal/50)', () => {
       const { wrapper, xterm: terminal, element } = mounted(id)
       const activate = vi.fn()
       expect(await terminal.openLive(activate)).toBe(element)
+      expect(element.style.getPropertyValue('--terminal-preview-scale')).toBe(id === 'darwin' ? '0.625' : '0.64')
       expect(xterm.log).toEqual(['addon fit', 'open host', 'fit'])
       expect(activate).toHaveBeenCalledOnce()
       wrapper.unmount()

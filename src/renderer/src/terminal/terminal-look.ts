@@ -74,6 +74,8 @@ export function blinkFollowsMotion(terminal: { options: ITerminalOptions }, quer
 }
 
 export interface TerminalDrawing {
+  /** Nur die Vorschau skaliert. Die gemessene PTY-Größe bleibt unverändert. */
+  previewScale: number
   /** Eine mitgelieferte Schrift, die vor dem ersten Zeichnen geladen sein muss. */
   font?: { family: string; source: string }
 }
@@ -84,6 +86,7 @@ export interface TerminalDrawing {
  * unabhängig von den installierten Schriften (ADR 0004).
  */
 export function terminalDrawingFor(host: Pick<HostInfo, 'id'>): TerminalDrawing {
-  if (host.id === 'darwin') return {}
-  return { font: { family: 'Cascadia Mono', source: cascadiaMono } }
+  // 80 Menlo-Zellen mit je knapp 7,83 px müssen in 394 px einer 428-px-Kachel passen.
+  if (host.id === 'darwin') return { previewScale: 0.625 }
+  return { previewScale: 0.64, font: { family: 'Cascadia Mono', source: cascadiaMono } }
 }

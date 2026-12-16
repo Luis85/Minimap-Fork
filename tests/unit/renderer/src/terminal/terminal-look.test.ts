@@ -78,7 +78,9 @@ describe('Schreibmarke und weniger Bewegung (terminal/27)', () => {
 
 describe('Wie die Terminals zeichnen', () => {
   it('unter macOS im DOM mit der Schrift des Systems', () => {
-    expect(terminalDrawingFor({ id: 'darwin' }).font).toBeUndefined()
+    const drawing = terminalDrawingFor({ id: 'darwin' })
+    expect(drawing.font).toBeUndefined()
+    expect(Math.floor((428 - 30 - 4) / (7.83 * drawing.previewScale))).toBeGreaterThanOrEqual(80)
     expect(terminalLookFor({ id: 'darwin' }).fontFamily).toBe('Menlo, monospace')
   })
 

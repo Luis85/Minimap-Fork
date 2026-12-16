@@ -81,6 +81,7 @@ export function useXterm(host: Readonly<Ref<HTMLElement | null | undefined>>, se
     if (!(await open()) || disposed) return undefined
     const element = host.value
     if (!element) return undefined
+    element.style.setProperty('--terminal-preview-scale', String(drawing.previewScale))
     if (__MINIMAP_E2E__) Object.assign(element, { minimapTerminal: terminal })
     fit()
     activate()
