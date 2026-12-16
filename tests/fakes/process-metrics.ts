@@ -3,8 +3,8 @@
  * Test ändern kann, und ein Zähler der Messungen. So prüft ein Test, dass ohne
  * Abo nicht gemessen wird (systemmonitor/01).
  */
-import type { ProcessMetrics } from '../../src/main/ports/process-metrics'
-import type { AppProcess } from '../../src/shared/system-monitor/snapshot'
+import type { ProcessMetrics } from '@src/main/ports/process-metrics'
+import type { AppProcess } from '@src/shared/system-monitor/snapshot'
 
 export interface FakeProcessMetrics extends ProcessMetrics {
   /** Was die nächste Messung liefert. */

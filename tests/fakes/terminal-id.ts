@@ -4,9 +4,9 @@
  * eine Nummer, die der Test selbst wählt.
  */
 import * as v from 'valibot'
-import { terminalIdSchema, type TerminalId } from '../../src/shared/brands'
-import type { PtyExit, TerminalExit, TerminalKind } from '../../src/shared/terminal'
-import type { FakeApi } from '../unit/fake-api'
+import { terminalIdSchema, type TerminalId } from '@src/shared/brands'
+import type { PtyExit, TerminalExit, TerminalKind } from '@src/shared/terminal'
+import type { FakeApi } from '@tests/unit/fake-api'
 
 export function tid(pty: number): TerminalId {
   return v.parse(terminalIdSchema, `t${pty}`)

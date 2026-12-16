@@ -1,12 +1,12 @@
 // Der eine Weg hinein (terminal/76, ADR 0026 Q40): Schreiben, Größe und Schließen jeder Art von Terminal werden
 // Ereignisse für `nextAccess` mit dem Fenster, das fragt. Was daraus an der PTY folgt, prüfen terminals*.test.ts.
 import { describe, expect, it } from 'vitest'
-import { sid } from '../../../fakes/session-id'
+import { sid } from '@tests/fakes/session-id'
 import { terminalControl, type TerminalTarget } from '@src/main/terminal/terminal-control'
 import { terminalIdOf } from '@src/main/terminal/terminal-ids'
 import type { AccessEvent } from '@src/shared/sessions/session-access'
 import { noTerminals, type Lifecycle, type LifecycleEvent } from '@src/shared/terminal/terminal-lifecycle'
-import { fakePage } from '../../../fakes/page'
+import { fakePage } from '@tests/fakes/page'
 
 /** Ein Lebenszyklus mit einer Session auf PTY 1, einem Start auf PTY 2, einer Shell auf 3 und einem Agenten auf 4. */
 const known: Lifecycle = {
