@@ -2,7 +2,7 @@
  * Was die Einträge unter „Gehe zu“ tun, auch über ihr Kürzel aus dem Terminal.
  * Reine Entscheidung ohne Vue: `planGo` nennt den Schritt, die Ansicht führt ihn aus.
  * Titel, Kürzel und wann sie wählbar sind, stehen im Register (`go-…` in
- * `shared/app-menu-commands.ts`, technik/140).
+ * `shared/app-menu-commands.ts`, user-interface/05).
  */
 import { appMenuCommands, type GoCommand, type GoCommandId } from '../../../shared/app-menu-commands'
 import { isRibbonArea, type RibbonArea } from '../../../shared/ribbon-areas'
@@ -62,7 +62,7 @@ type GoPlan =
   | { do: 'pane'; action: PaneAction }
 
 export interface GoState {
-  /** Dialog oder Dateisuche liegt darüber (technik/137). */
+  /** Dialog oder Dateisuche liegt darüber (user-interface/03). */
   covered: boolean
   /** Der Hauptbereich zeigt eine Anordnung von Feldern. */
   hasLayout: boolean

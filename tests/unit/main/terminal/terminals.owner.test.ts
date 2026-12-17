@@ -54,7 +54,7 @@ describe('Wem ein Terminal gehört', () => {
     expect(terminals.terminalOwner(sid('besitz-test'))).toBeUndefined()
   })
 
-  it('zwei Objekte mit derselben id sind ein Besitzer (technik/74)', async () => {
+  it('zwei Objekte mit derselben id sind ein Besitzer (architecture/40)', async () => {
     const ptys = fakePtyPort()
     const owner = window()
     // Wie eine Hülle, die ein Host je Aufruf neu baut: anderes Objekt, dieselbe Seite.
@@ -206,7 +206,7 @@ describe('Wem ein Terminal gehört', () => {
     }
   })
 
-  it('nach dispose hört der Zuhörer nichts mehr; ein späterer bleibt vom alten Abbau unberührt (technik/148)', async () => {
+  it('nach dispose hört der Zuhörer nichts mehr; ein späterer bleibt vom alten Abbau unberührt (architecture/81)', async () => {
     const ptys = fakePtyPort()
     const owner = window()
     const before: Array<string | undefined> = []

@@ -1,4 +1,4 @@
-// Flake-Liste des nächtlichen Laufs (.github/workflows/flakes.yml, technik/230): wertet die wiederholten
+// Flake-Liste des nächtlichen Laufs (.github/workflows/flakes.yml, testing/62): wertet die wiederholten
 // Durchgänge der E2E-Stufe `fake` und von `test:web` aus.
 //
 //   node scripts/measure/flakes.mjs --dir=<ordner> --runs=<n> --groups=fake,web --system=<name> [--json=<datei>]

@@ -14,7 +14,7 @@ beforeEach(() => {
 })
 vi.mock('@src/renderer/src/errors/report-error', () => ({ reportError: vi.fn() }))
 
-describe('eingeklappte Abschnitte des Feature Backlogs (workflow-board/49, technik/144, app-rahmen/50)', () => {
+describe('eingeklappte Abschnitte des Feature Backlogs (workflow-board/49, user-interface/07, app-rahmen/50)', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
   })

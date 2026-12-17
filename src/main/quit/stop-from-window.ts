@@ -102,7 +102,7 @@ async function stopListed(
 
 /**
  * „Beenden“ aus einem Fenster. Die Sessions, für die eine Rückfrage oder das Beenden noch läuft, gehören zu diesem
- * Objekt, im Zusammenbau gebaut (technik/170).
+ * Objekt, im Zusammenbau gebaut (architecture/94).
  */
 export function createStopFromWindow(question: Pick<StopQuestions, 'askStop'>) {
   const requested = new Set<string>()

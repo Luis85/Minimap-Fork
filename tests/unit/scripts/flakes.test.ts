@@ -1,4 +1,4 @@
-// Auswertung des nächtlichen Flake-Laufs (`scripts/measure/flakes.mjs`, technik/230) an kleinen Playwright-Berichten.
+// Auswertung des nächtlichen Flake-Laufs (`scripts/measure/flakes.mjs`, testing/62) an kleinen Playwright-Berichten.
 import { describe, expect, it } from 'vitest'
 import { firstLine, flakeList, flakeMarkdown, outcomesOf, reportFile, runCount } from '../../../scripts/lib/flakes.mjs'
 

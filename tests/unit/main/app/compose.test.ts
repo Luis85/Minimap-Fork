@@ -1,5 +1,5 @@
 /**
- * Der Zusammenbau ohne Electron (technik/123), ohne `vi.mock` (technik/168): Alle
+ * Der Zusammenbau ohne Electron (architecture/64), ohne `vi.mock` (architecture/92): Alle
  * Teile kommen als `AppParts` und Hülle herein. Fenster, Menüs, Aufzeichnung und PTY sind hier
  * ersetzt und zählen nur in der Reihenfolge des Starts mit; App-Daten, Sprache,
  * Sessions und Routen sind die echten.
@@ -32,11 +32,11 @@ describe('compose', () => {
       'hülle.einzigeInstanz',
       'hülle.angaben',
       'fenster.anlegen',
-      // Vor „bereit“ (technik/183).
+      // Vor „bereit“ (reliability/11).
       'absturzberichte',
       'hülle.dunkel',
       'hülle.on:web-contents-created',
-      // Der Schutz jeder Seite, vor dem ersten Fenster (technik/182).
+      // Der Schutz jeder Seite, vor dem ersten Fenster (security/07).
       'hülle.on:web-contents-created',
       'hülle.on:web-contents-created',
       'hülle.on:before-quit',
@@ -80,7 +80,7 @@ describe('compose', () => {
     expect(processListeners()).toBe(before)
   })
 
-  it('hängt die Bereiche der Fenster an den Abbau: Fehler im Bereich landen im Protokoll, danach hört niemand mehr auf neue Seiten (technik/156)', async () => {
+  it('hängt die Bereiche der Fenster an den Abbau: Fehler im Bereich landen im Protokoll, danach hört niemand mehr auf neue Seiten (architecture/84)', async () => {
     const { shell, emit, registered } = fakeShell()
     const printed = vi.spyOn(console, 'error').mockImplementation(() => {})
     const composed = compose(parts(), shell)
@@ -114,7 +114,7 @@ describe('compose', () => {
     printed.mockRestore()
   })
 
-  it('wärmt den PTY-Port nach „bereit“ vor und beendet ihn mit dem Abbau genau einmal (technik/148)', async () => {
+  it('wärmt den PTY-Port nach „bereit“ vor und beendet ihn mit dem Abbau genau einmal (architecture/81)', async () => {
     const { shell } = fakeShell()
     const given = parts('win32')
 
@@ -130,7 +130,7 @@ describe('compose', () => {
     expect(pty!.shutdown).toHaveBeenCalledOnce()
   })
 
-  it('gibt nach dem Beenden jede Ressource frei, die own() bekommen hat: erst die Bereiche der Fenster, dann den PTY-Port (technik/163)', async () => {
+  it('gibt nach dem Beenden jede Ressource frei, die own() bekommen hat: erst die Bereiche der Fenster, dann den PTY-Port (architecture/89)', async () => {
     const before = processListeners()
     const { shell, spy, emit, registered } = fakeShell()
     compose(parts('win32'), shell)

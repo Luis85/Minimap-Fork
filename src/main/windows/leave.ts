@@ -29,7 +29,7 @@ async function askNatively(contents: Page, dialog: Pick<DialogHost, 'message'>):
 
 /**
  * Die Rückfrage vor dem Schließen mit ihren offenen Fragen: ein Zustand für alle Fenster, im Zusammenbau gebaut
- * (technik/170). Ein Fenster, das schließt, abstürzt oder neu lädt, hat nichts mehr zu verlieren.
+ * (architecture/94). Ein Fenster, das schließt, abstürzt oder neu lädt, hat nichts mehr zu verlieren.
  */
 export function createLeave(discard?: (root: AbsolutePath, draft: DraftReference) => void) {
   const questions = windowQuestions<boolean | DraftReference[]>(true)

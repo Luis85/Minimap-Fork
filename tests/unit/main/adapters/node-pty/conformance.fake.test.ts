@@ -1,6 +1,6 @@
 /**
  * Die Konformitätssuite gegen das Fake-PTY (`tests/fakes/pty.ts`): Es ist nur
- * ein Ersatz für die Adapter, wenn es dieselben Fälle besteht (technik/115).
+ * ein Ersatz für die Adapter, wenn es dieselben Fälle besteht (architecture/58).
  */
 import { fakePtyPort, type FakePty } from '@tests/fakes/pty'
 import { describeConformance, type ConformanceDriver } from '@tests/pty/conformance'

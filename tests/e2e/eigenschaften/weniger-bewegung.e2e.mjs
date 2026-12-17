@@ -1,6 +1,6 @@
 // Eigenschaft: Mit „weniger Bewegung“ des Systems bewegt sich nichts: kein Pulsieren, kein Überblenden,
 // kein drehender Kreis, auch während Sessions anhängen (Feinschliff 21). Übernommen aus
-// dem alten Fall 05b-raster-anhaengen-und-last (technik/218).
+// dem alten Fall 05b-raster-anhaengen-und-last (testing/54).
 import { readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { e2eRoot, expect, find, findAll, inPage, test, waitUntil } from '../support/harness.mjs'

@@ -29,7 +29,7 @@ function setup(overrides: Partial<DiagramServices> = {}) {
 
 const labels = () => m().diagrams
 
-describe('useDiagramExport: Diagramm kopieren und speichern (technik/248)', () => {
+describe('useDiagramExport: Diagramm kopieren und speichern (infrastructure/24)', () => {
   it('speichert als SVG mit den Teilen des Diagramms und schließt die Frage', async () => {
     const { tools, services } = setup()
     tools.ask('svg')

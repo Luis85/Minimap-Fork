@@ -1,4 +1,4 @@
-// Rauchtest der Oberfläche im Browser (technik/85): öffnet die Ansichten von `npm run dev:web`
+// Rauchtest der Oberfläche im Browser (testing/16): öffnet die Ansichten von `npm run dev:web`
 // und prüft, dass sie ohne Fehler in der Konsole erscheinen. Ersetzt E2E nicht.
 import { expect, test } from '@playwright/test'
 
@@ -162,7 +162,7 @@ test('Neue Session ist bedienbar', async ({ page }) => {
   console_.expectQuiet()
 })
 
-test('Statusmenü eines Tickets steht am Knopf, Rückfall erzwungen (technik/145)', async ({ page }) => {
+test('Statusmenü eines Tickets steht am Knopf, Rückfall erzwungen (user-interface/08)', async ({ page }) => {
   // Playwright-WebKit kennt `anchor-name`; ohne diesen Eingriff liefe der CSS-Weg, nicht der Rückfall.
   await page.addInitScript(() => {
     const css = globalThis.CSS

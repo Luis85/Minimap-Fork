@@ -189,7 +189,7 @@ describe('Kopfzeile: die Aktionen öffnen dasselbe wie vorher (app-rahmen/66)', 
     expect(plus.attributes('aria-controls')).toBe(menu?.id)
   })
 
-  // Auch aus dem E2E-Fall zu „Alle zuklappen“ im Reiter Dateien (technik/210).
+  // Auch aus dem E2E-Fall zu „Alle zuklappen“ im Reiter Dateien (testing/46).
   it('Dateien: „Alle zuklappen“ klappt den Baum des Explorers zu', async () => {
     const wrapper = await panel('explorer')
     const collapse = vi.spyOn(useExplorerStore(), 'collapseAll')

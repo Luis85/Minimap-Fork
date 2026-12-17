@@ -2,7 +2,7 @@
  * Eine Rückfrage, die die Oberfläche eines Fensters zeigt statt einer Meldung
  * des Systems. Sie endet immer: Schließt, stürzt oder lädt das Fenster neu,
  * gilt sie als abgebrochen. Antwortet die Oberfläche nicht innerhalb von
- * `QUESTION_TIMEOUT_MS`, fragt stattdessen der Dialog des Systems (technik/97).
+ * `QUESTION_TIMEOUT_MS`, fragt stattdessen der Dialog des Systems (reliability/05).
  */
 import type { Page } from '../ports/page'
 import type { ScopeOf } from './window-scope'

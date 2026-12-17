@@ -4,7 +4,7 @@
  * Start-Terminals und der Shells (Terminals ohne Claude, terminal/42). Was wann geschieht, entscheidet `nextAccess`
  * (`shared/sessions/session-access.ts`, sessions/48) mit `next` aus
  * `shared/terminal/terminal-lifecycle.ts` darin. Hier steht `dispatch`, der
- * einzige Ausführer ihrer Wirkungen (technik/129, terminal/29), mit dem Zustand
+ * einzige Ausführer ihrer Wirkungen (architecture/70, terminal/29), mit dem Zustand
  * im Objekt aus `createTerminals`, das der Zusammenbau einmal anlegt. Was eine
  * Wirkung an einer PTY tut: `terminal-runtime.ts`; die Schritte des Anhängens:
  * `attach-attempt.ts`; das Bild eines Terminals: `screen-requests.ts`.

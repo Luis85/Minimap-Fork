@@ -1,5 +1,5 @@
 /**
- * Die Seiten des Hauptbereichs (technik/178): was statt des Rasters steht und
+ * Die Seiten des Hauptbereichs (user-interface/10): was statt des Rasters steht und
  * keine Anordnung von Feldern ist. Reine Logik ohne Vue; welche Komponente eine
  * Seite zeigt, steht in `components/frame/MainPages.vue`.
  *

@@ -115,7 +115,7 @@ test.describe('Mit einer Session arbeiten › Terminal ohne mitgeliefertes ConPT
     test.skip(process.platform !== 'win32', 'ConPTY gibt es nur unter Windows.')
     // Der Helfer prüft beim ersten Terminal, ob conpty.dll und OpenConsole.exe da sind. Der
     // E2E-Bau lässt ihn OpenConsole.exe übersehen; die Datei selbst teilen parallele Läufe und
-    // andere Arbeitskopien, umbenennen ließe dort Terminals scheitern (technik/204).
+    // andere Arbeitskopien, umbenennen ließe dort Terminals scheitern (reliability/15).
     const logs = await host.paths.logs()
     const missingLogged = async () =>
       (await readFile(join(logs, 'main.log'), 'utf8').catch(() => ''))

@@ -7,7 +7,7 @@ import type { AttachId } from '../../shared/sessions/provider-io'
 export interface LocatedSession {
   sessionId: SessionId
   providerId?: AgentProviderId | undefined
-  /** Der Arbeitsordner als voller Pfad, markiert im Adapter (technik/187). */
+  /** Der Arbeitsordner als voller Pfad, markiert im Adapter (architecture/103). */
   cwd: AbsolutePath
   /** Titel oder Anfang der ersten Nachricht; leer, wenn nichts bekannt ist. */
   summary: string

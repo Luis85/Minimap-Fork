@@ -2,7 +2,7 @@
 
 > Wenn ich Arbeit planen und verteilen will, will ich Features und Tickets anlegen, verschieben und daran Sessions starten.
 
-`describe` je Use Case: `Backlog steuern › <Use Case>`. Bestand und Herkunft der Fälle: technik/212, `## Comments`.
+`describe` je Use Case: `Backlog steuern › <Use Case>`. Bestand und Herkunft der Fälle: testing/48, `## Comments`.
 
 ## Ausgangslage
 
@@ -185,7 +185,7 @@ Datei: `workflow-einrichten.e2e.mjs`
 
 ## 8. Ticket aus dem Session-Baum öffnen
 
-Datei: `ticket-aus-dem-session-baum-oeffnen.e2e.mjs` (übernommen von technik/218, Fall 22b-b aus dem alten Fall 22b-session-baum-menue)
+Datei: `ticket-aus-dem-session-baum-oeffnen.e2e.mjs` (übernommen von testing/54, Fall 22b-b aus dem alten Fall 22b-session-baum-menue)
 
 - **Auslöser:** Im Session-Baum (Bereich „Sessions“) Klick auf den Titel eines Tickets, „Ticket öffnen“ im Menü des Tickets oder seiner Session.
 - **Ergebnis:** Das Board des Features zeigt die Details des Tickets.
@@ -203,7 +203,7 @@ Datei: `ticket-aus-dem-session-baum-oeffnen.e2e.mjs` (übernommen von technik/21
 
 ## 9. Tickets ohne Klick starten lassen
 
-Datei: `tickets-ohne-klick-starten.e2e.mjs` (übernommen von technik/222, Fälle aus `30-autopilot-start`, `31-autopilot-waechter`, `32-autopilot-dialog`)
+Datei: `tickets-ohne-klick-starten.e2e.mjs` (übernommen von testing/58, Fälle aus `30-autopilot-start`, `31-autopilot-waechter`, `32-autopilot-dialog`)
 
 - **Auslöser:** „Autopilot“ im Kopf von „Sessions“, „Einschalten“; oder die Umgebung öffnen, während der Autopilot für sie an ist.
 - **Ergebnis:** Der Autopilot holt das abholbare Ticket aus „Bereit“: eine Session im neuen Worktree `alpha-02`, ihre Kachel trägt „automatisch“, `stage` und `sessions:` stehen nur in der Kopie im Worktree.

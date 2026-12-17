@@ -117,7 +117,7 @@ export interface QuitQuestionHost {
   scopeOf: ScopeOf
 }
 
-/** Die Rückfrage mit ihren offenen Fragen; ein Zustand für die ganze App, im Zusammenbau gebaut (technik/170). */
+/** Die Rückfrage mit ihren offenen Fragen; ein Zustand für die ganze App, im Zusammenbau gebaut (architecture/94). */
 export function createQuitQuestion() {
   const questions = windowQuestions<QuitChoice>('cancel')
 

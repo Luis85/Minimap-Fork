@@ -1,6 +1,6 @@
 /**
  * Was `menu.ts` an den Einträgen des App-Menüs nachschaltet, abgeleitet aus dem
- * Befehls-Register (`shared/app-menu-commands.ts`, technik/140). Die Kennungen
+ * Befehls-Register (`shared/app-menu-commands.ts`, user-interface/05). Die Kennungen
  * sind die `id` der Einträge; der Port `MenuHost` schaltet sie danach.
  */
 import { appMenuCommands, type AppMenuCommandId, type AppMenuState } from '../../shared/app-menu-commands'

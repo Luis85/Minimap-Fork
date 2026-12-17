@@ -168,7 +168,7 @@ export const failures = {
     changed: 'Die Datei wurde außerhalb geändert.',
     tooLarge: 'Die Datei wäre größer als 1 MB. So große Dateien bearbeitet die App nicht.'
   },
-  /** Warum eine Datei der Umgebung nicht ging, je Grund des Datei-Ports (`fileProblemText`, technik/164). */
+  /** Warum eine Datei der Umgebung nicht ging, je Grund des Datei-Ports (`fileProblemText`, reliability/09). */
   file: {
     missing: 'Den Eintrag oder seinen Ordner gibt es nicht.',
     notAFile: 'Dort liegt etwas anderes, etwa ein Ordner statt einer Datei.',
