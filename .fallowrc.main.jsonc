@@ -50,6 +50,16 @@
       { "name": "git", "patterns": ["src/main/git/**"], "publicFiles": ["src/main/git/index.ts"] },
       { "name": "host", "patterns": ["src/main/host/**"], "publicFiles": ["src/main/host/index.ts"] },
       { "name": "i18n", "patterns": ["src/main/i18n/**"], "publicFiles": ["src/main/i18n/index.ts"] },
+      {
+        "name": "interaction-frame",
+        "patterns": ["src/main/interaction-frame/**"],
+        "publicFiles": ["src/main/interaction-frame/index.ts"]
+      },
+      {
+        "name": "interaction-mcp",
+        "patterns": ["src/main/interaction-mcp/**"],
+        "publicFiles": ["src/main/interaction-mcp/index.ts"]
+      },
       { "name": "lifecycle", "patterns": ["src/main/lifecycle/**"], "publicFiles": ["src/main/lifecycle/index.ts"] },
       { "name": "menu", "patterns": ["src/main/menu/**"], "publicFiles": ["src/main/menu/index.ts"] },
       { "name": "providers", "patterns": ["src/main/providers/**"], "publicFiles": ["src/main/providers/index.ts"] },
@@ -98,6 +108,10 @@
       { "from": "sessions", "allow": ["environment", "page", "providers", "quit", "rename", "terminal"] },
       // Der Start ohne Klick (always-on-agents/03): der Start der Sessions und das Schreiben ins Ticket.
       { "from": "autopilot", "allow": ["sessions", "workflow"] },
+      // Die Einstellung der Interaktionsseiten je Ordner liegt wie die des Autopilots in einer Datei der
+      // App-Daten (`folderEntries`); der Rahmen beantwortet Fragen über den Controller.
+      { "from": "interaction-mcp", "allow": ["autopilot"] },
+      { "from": "interaction-frame", "allow": ["interaction-mcp"] },
       {
         "from": "menu",
         "allow": ["claude-check", "environment", "explorer", "host", "i18n", "page", "settings", "windows"]
@@ -115,6 +129,8 @@
           "git",
           "host",
           "i18n",
+          "interaction-frame",
+          "interaction-mcp",
           "lifecycle",
           "menu",
           "providers",
