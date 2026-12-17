@@ -9,6 +9,7 @@ import { useNewTerminalKey } from '../../composables/use-new-terminal-key'
 import { useQuickStartHere } from '../../composables/use-quick-start-here'
 import { useRibbonAreas } from '../../composables/use-ribbon-areas'
 import { useSidebarActions } from '../../composables/use-sidebar-actions'
+import { pluginWindowCommands } from '../../plugins'
 import { useSessionSearchKey } from '../../composables/use-session-search-key'
 import { useSidebarDrawer } from '../../composables/use-sidebar-drawer'
 import { useTerminalSlots } from '../../composables/use-terminal-slots'
@@ -75,9 +76,8 @@ const sessions = computed(() => store.sessions ?? [])
 
 const { tileSlots, paneStages, shellSlots, setSlot } = useTerminalSlots()
 
-// Auch beim Verlassen des Vollbilds: Ein gescheitertes Terminal ist dann weg,
-// und die App versucht es einmal neu. Erst nach dem Zeichnen, sonst behielte
-// Vue das alte Terminal ohne Prozess.
+// Auch beim Verlassen des Vollbilds: Ein gescheitertes Terminal ist dann weg, und die App versucht es einmal neu.
+// Erst nach dem Zeichnen, sonst behielte Vue das alte Terminal ohne Prozess.
 watch(
   [() => store.sessions, () => mainView.terminalIds],
   ([sessions]) => {
@@ -127,8 +127,7 @@ const {
   drop: dropInWorkspace
 } = useWorkspaceSidebarDrop()
 
-// Zurück und Vor in der Titelzeile (app-rahmen/30).
-useViewHistory()
+useViewHistory() // Zurück und Vor in der Titelzeile (app-rahmen/30).
 useWorkspaceSwitcherKey()
 useNewTerminalKey(() => shells.openHere())
 useSessionSearchKey()
@@ -153,6 +152,7 @@ useEnvironmentFollowers({
   'sidebar-toggle': () => void toggleSidebar(),
   'git-bar-toggle': () => useGitBarStore().toggle(),
   'system-monitor': useSidebarActions().systemMonitor,
+  ...pluginWindowCommands(),
   ...useGoCommands({
     backToGrid,
     showArea: areas.show,

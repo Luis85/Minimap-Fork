@@ -13,7 +13,7 @@ import {
   type Component,
   type ComponentPublicInstance
 } from 'vue'
-import { isSimplePage, type PageKind } from '../../frame/pages'
+import { isSimplePage, pageWantsHidden, type PageKind } from '../../frame/pages'
 import { viaOf } from '../../frame/main-view'
 import { useViewStore } from '../../stores/view'
 import ArchiveList from '../sessions/ArchiveList.vue'
@@ -22,6 +22,9 @@ import PageLoading from './PageLoading.vue'
 import SettingsPage from './SettingsPage.vue'
 // Klein und ohne Bibliothek: gleich geladen, so bekommt seine Überschrift den Fokus wie die der Einstellungen.
 import SystemMonitorPage from '../system-monitor/SystemMonitorPage.vue'
+import type { CorePlugins } from '../../../../shared/plugins'
+import type { PagesOf } from '../../../../shared/plugins/registry'
+import { pluginPages } from '../../plugins'
 
 /** Ab wann eine Seite, deren Code noch lädt, den Platzhalter zeigt: Kommt sie früher, blitzt nichts auf. */
 const PAGE_LOADING_DELAY_MS = 300
@@ -53,6 +56,16 @@ const WorkflowsView = defineAsyncComponent({
   delay: PAGE_LOADING_DELAY_MS
 })
 
+/** Die Seiten der Kern-Erweiterungen (erweiterungen/03): gleich geladen oder erst beim Öffnen; welche fehlt, prüft `rendererPlugins`. */
+const pluginComponents = Object.fromEntries(
+  pluginPages.map(([kind, page]) => [
+    kind,
+    'component' in page
+      ? page.component
+      : defineAsyncComponent({ loader: page.load, loadingComponent: PageLoading, delay: PAGE_LOADING_DELAY_MS })
+  ])
+) as Record<PagesOf<CorePlugins>, Component>
+
 const props = defineProps<{ environmentPath: string; hidden: boolean }>()
 const emit = defineEmits<{ back: [] }>()
 
@@ -68,6 +81,7 @@ const components: Record<PageKind, Component> = {
   studio: StudioView,
   settings: SettingsPage,
   monitor: SystemMonitorPage,
+  ...pluginComponents,
   features: WorkflowView,
   board: WorkflowView
 }
@@ -81,7 +95,7 @@ const page = computed<PageKind | undefined>(() => mainView.page ?? viaOf(mainVie
 const pageProps = computed(() => {
   if (page.value === 'features' || page.value === 'board' || page.value === 'workflows')
     return { environmentPath: props.environmentPath }
-  return page.value === 'studio' || page.value === 'monitor' ? { hidden: props.hidden } : {}
+  return pageWantsHidden(page.value) ? { hidden: props.hidden } : {}
 })
 
 /**
