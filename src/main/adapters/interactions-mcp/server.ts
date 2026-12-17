@@ -10,6 +10,7 @@ import { runInteractionsServer } from './server-run'
 void runInteractionsServer({
   env: process.env,
   transport: new StdioServerTransport(),
+  input: process.stdin,
   pid: process.pid,
   ppid: process.ppid,
   cwd: process.cwd()

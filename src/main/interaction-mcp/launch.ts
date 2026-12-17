@@ -19,9 +19,6 @@ interface InteractionLaunchParts {
   principal: string
 }
 
-/** Fester, unverwechselbarer Schlüssel der Datei je Lauf. */
-const keyOf = (runId: string): string => `run-${runId.toLowerCase().replace(/[^a-z0-9-]/g, '-')}`.slice(0, 64)
-
 export function createInteractionLaunch(parts: InteractionLaunchParts): InteractionLaunch & { dispose(): void } {
   let listening: Promise<StudioPipeListener | undefined> | undefined
 
@@ -44,7 +41,8 @@ export function createInteractionLaunch(parts: InteractionLaunchParts): Interact
       sessionId,
       runId
     })
-    const key = keyOf(runId)
+    // Je Grant eine Datei: Zwei Läufe überschreiben nie gegenseitig ihr Token.
+    const key = `interactions-${grant.id.toLowerCase()}`
     const configPath = await parts.host.writeConfig(key, interactionsMcpConfig(server, listener.address, token))
     if (typeof configPath !== 'string') {
       parts.gateway.revoke(grant.id)

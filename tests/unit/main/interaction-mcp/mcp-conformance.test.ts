@@ -111,7 +111,18 @@ async function sequence(controller: InteractionController, answer: (id: string) 
   await call(agent, 'get_response', { interactionId, afterSequence: 0 })
   await call(agent, 'get_state', { interactionId })
   await call(agent, 'list_interactions')
+  await call(agent, 'update_interaction', {
+    requestKey: 'nav-2',
+    interactionId,
+    baseVersion: 1,
+    content: { type: 'note' }
+  })
+  const current = await call(agent, 'get_state', { interactionId })
+  const revision = current['revision']
+  await call(agent, 'close_interaction', { requestKey: 'nav-3', interactionId, revision, reason: 'cancelled' })
   await call(stranger, 'get_state', { interactionId })
+  await call(stranger, 'get_response', { interactionId, afterSequence: 0 })
+  await call(stranger, 'close_interaction', { requestKey: 'x-1', interactionId, revision, reason: 'cancelled' })
   await call(stranger, 'wait_for_response', { interactionId, afterSequence: 0 })
   return replies
 }

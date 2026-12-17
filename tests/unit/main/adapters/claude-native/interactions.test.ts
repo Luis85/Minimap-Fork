@@ -182,9 +182,10 @@ describe('Laufzeit und Start', () => {
     expect(await probeClaude(undefined, async () => true, signal)).toMatchObject({ interactions: false })
   })
 
-  function provider(text: string, launch: InteractionLaunch | undefined, initMessage: object) {
+  function provider(text: string, launch: InteractionLaunch | undefined, initMessage: object, hang = false) {
     const turns: string[][] = []
-    const print = vi.fn<Print>(async (args, _options, stdout) => {
+    const events: string[] = []
+    const print = vi.fn<Print>(async (args, { signal }, stdout) => {
       if (probe(args, stdout, '2.1.346', text)) return exit
       if (args.includes('auth')) {
         stdout(
@@ -200,8 +201,12 @@ describe('Laufzeit und Start', () => {
         return exit
       }
       turns.push([...args])
-      stdout(line(initMessage) + line(result))
-      return exit
+      if (!hang) {
+        stdout(line(initMessage) + line(result))
+        return exit
+      }
+      stdout(line(initMessage))
+      return new Promise((done) => signal.addEventListener('abort', () => done({ reason: 'canceled' })))
     })
     const host = {
       id: 'linux' as const,
@@ -220,10 +225,11 @@ describe('Laufzeit und Start', () => {
     async function run() {
       const connected = await native.connection()
       if (connected.state !== 'ready') throw new Error('nicht bereit')
-      await native.open(v.parse(nativeOpen, { sessionId, accountId: connected.accountId, cwd }), () => {})
+      const open = v.parse(nativeOpen, { sessionId, accountId: connected.accountId, cwd })
+      await native.open(open, (event) => events.push(event.kind))
       return native.start(request)
     }
-    return { run, turns, native }
+    return { run, turns, native, events }
   }
 
   it('eine aktivierte Umgebung bekommt je Lauf eine Datei, die nach dem Lauf entzogen wird', async () => {
@@ -257,6 +263,19 @@ describe('Laufzeit und Start', () => {
     const { run, turns, native } = provider(helpWithAllowed, { prepare }, foreign)
     expect(await run()).toEqual({ reason: 'unclear' })
     await vi.waitFor(() => expect(release).toHaveBeenCalledOnce())
+    expect(turns).toHaveLength(1)
+    native.dispose()
+  })
+
+  it('ein Abbruch des Laufs entzieht das Token einmal und startet keine zweite Instanz', async () => {
+    const release = vi.fn(async () => {})
+    const prepare = vi.fn<InteractionLaunch['prepare']>(async () => ({ configPath: '/daten/run.json', release }))
+    const { run, turns, native, events } = provider(helpWithAllowed, { prepare }, withServer, true)
+    expect(await run()).toEqual({ value: true })
+    expect(release).not.toHaveBeenCalled()
+    expect(await native.interrupt(request)).toEqual({ value: true })
+    await vi.waitFor(() => expect(release).toHaveBeenCalledOnce())
+    expect(events).toEqual(['started', 'interrupted'])
     expect(turns).toHaveLength(1)
     native.dispose()
   })

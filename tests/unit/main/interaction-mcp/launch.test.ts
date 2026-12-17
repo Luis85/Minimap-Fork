@@ -67,13 +67,13 @@ describe('Vorbereitung eines Laufs', () => {
     expect(host.configs.size).toBe(0)
   })
 
-  it('aktiviert: genau dieser Server mit eigenem Token je Lauf; nach dem Lauf entzogen und gelöscht', async () => {
+  it('aktiviert: genau dieser Server mit eigenem Token und eigener Datei je Lauf, auch bei gleicher Lauf-ID; nach dem Lauf entzogen und gelöscht', async () => {
     const { host, launch, listen } = launchWith(true)
     const first = await launch.prepare(run)
-    const second = await launch.prepare({ ...run, runId: 'lauf-2' })
-    expect(first?.configPath).toBe('/daten/studio-tool/run-lauf-1.json')
+    const second = await launch.prepare({ ...run, runId: 'Lauf_1' })
+    expect(first?.configPath).toBe('/daten/studio-tool/interactions-g1.json')
     expect(listen).toHaveBeenCalledOnce()
-    const config = JSON.parse(host.configs.get('run-lauf-1')!) as {
+    const config = JSON.parse(host.configs.get('interactions-g1')!) as {
       mcpServers: Record<string, { env: Record<string, string> }>
     }
     expect(Object.keys(config.mcpServers)).toEqual([INTERACTIONS_SERVER])
@@ -81,8 +81,8 @@ describe('Vorbereitung eines Laufs', () => {
     expect(token).toBe('token-1')
     const pipe = host.connect()
     await first?.release()
-    expect(host.configs.has('run-lauf-1')).toBe(false)
-    expect(host.configs.has('run-lauf-2')).toBe(true)
+    expect(host.configs.has('interactions-g1')).toBe(false)
+    expect(host.configs.has('interactions-g2')).toBe(true)
     const redeemed = await pipe.send({ id: 1, op: 'redeem', token, pid: 1, ppid: 2, cwd: '/test' })
     expect(redeemed).toEqual({ id: 1, reason: 'unauthorized' })
     await second?.release()

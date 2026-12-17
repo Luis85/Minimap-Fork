@@ -11,6 +11,7 @@
  * ab (`notifications/cancelled`), schickt der Prozess `cancel` an das Gateway.
  */
 import { connect } from 'node:net'
+import type { Readable } from 'node:stream'
 import { Server } from '@modelcontextprotocol/sdk/server/index.js'
 import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js'
 import { CallToolRequestSchema, ErrorCode, ListToolsRequestSchema, McpError } from '@modelcontextprotocol/sdk/types.js'
@@ -30,6 +31,8 @@ interface ServerIo {
   /** Die Umgebung des Prozesses; das Token wird daraus gelöscht. */
   env: Record<string, string | undefined>
   transport: Transport
+  /** stdin des Prozesses: Schließt `claude` sie, endet der Server; der SDK-Transport bemerkt das nicht selbst. */
+  input?: Readable
   pid: number
   ppid: number
   cwd: string
@@ -135,7 +138,11 @@ export async function runInteractionsServer(io: ServerIo): Promise<void> {
     server.onclose = done
   })
   await server.connect(io.transport)
+  const end = () => void server.close()
+  io.input?.once('end', end)
+  if (io.input?.readableEnded) end()
   await closed
+  io.input?.off('end', end)
   // Endet der Prozess, endet die Verbindung und mit ihr jedes offene Warten.
   ;(await redeemed).gateway?.close()
 }

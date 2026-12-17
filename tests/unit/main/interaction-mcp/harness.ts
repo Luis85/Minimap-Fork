@@ -23,13 +23,13 @@ export const sessionA = sid('11111111-1111-4111-8111-111111111111')
 export const sessionB = sid('22222222-2222-4222-8222-222222222222')
 
 /** Ein Werkzeugergebnis, wie es der Agent sieht. */
-export interface ToolReply {
+interface ToolReply {
   isError: boolean
   structured: Record<string, unknown>
   text: string
 }
 
-export interface Agent {
+interface Agent {
   client: Client
   grant: InteractionGrant
   call(name: string, args?: Record<string, unknown>, signal?: AbortSignal): Promise<ToolReply>
@@ -101,7 +101,7 @@ export async function startHarness(controller: InteractionController) {
     rmSync(folder, { recursive: true, force: true })
   }
 
-  return { gateway, root, agent, agentWith, dispose }
+  return { gateway, root, address: listener.address, agent, agentWith, dispose }
 }
 
 export type Harness = Awaited<ReturnType<typeof startHarness>>

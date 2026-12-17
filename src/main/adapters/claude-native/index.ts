@@ -239,7 +239,10 @@ export function nativeClaudeProvider(
         else session.emit({ ...outcome, sessionId, sequence, runId })
       })
       // Endet der Lauf, endet sein Token: Ein späterer Prozess mit derselben Datei ist `unauthorized`.
-      .then(() => prepared?.release())
+      .then(
+        () => prepared?.release(),
+        () => prepared?.release()
+      )
     return started
   }
   async function authorize(session: Session, input: NativeStart): Promise<Result & { interactions?: boolean }> {
