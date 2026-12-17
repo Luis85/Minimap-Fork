@@ -1,4 +1,5 @@
 import type { WindowConnection as Page } from '@src/main/ports/connection'
+import type { EventSink } from '@src/main/ports/event-sink'
 import { vi } from 'vitest'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 import type { AttachTarget } from '@src/main/terminal/terminal-runtime'
@@ -32,7 +33,10 @@ export type Scopes = ReturnType<typeof createConnectionScopes>
 const usedPorts = new Set<PtyPort>()
 
 /** Die Terminals eines Falls: Sie nehmen Plattform, Port und Protokoll von `currentOf` zur Zeit des Aufrufs. */
-export function terminalsFor(currentOf: () => Current): { terminals: Terminals; scopes: Scopes } {
+export function terminalsFor(
+  currentOf: () => Current,
+  events?: Pick<EventSink, 'publish'>
+): { terminals: Terminals; scopes: Scopes } {
   const scopes = createConnectionScopes(vi.fn())
   const terminals = createTerminals({
     attachSession: (id) => currentOf().platform.claudeTerminal(['attach', id]),
@@ -44,7 +48,8 @@ export function terminalsFor(currentOf: () => Current): { terminals: Terminals; 
       }
     },
     log: { info: (...args) => currentOf().log.info(...args) },
-    scopeOf: scopes.scopeOf
+    scopeOf: scopes.scopeOf,
+    events
   })
   return { terminals, scopes }
 }

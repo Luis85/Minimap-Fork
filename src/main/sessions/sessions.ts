@@ -29,6 +29,7 @@ import type { AppData } from '../ports/app-data'
 import type { WindowRegistry } from '../ports/window-registry'
 import type { WindowConnection } from '../ports/connection'
 import type { Logger } from '../ports/logger'
+import type { EventSink } from '../ports/event-sink'
 
 /** Änderungen in diesem Zeitraum ergeben nur eine Meldung. */
 const PUSH_DELAY_MS = 250
@@ -84,6 +85,8 @@ interface SessionSources {
   removedWorktreesOf?(environmentPath: string): readonly string[]
   /** Die Arbeitsordner der gemeldeten Sessions einer Umgebung sind andere, oder eine Session in einem Worktree hat einen anderen Status. */
   sessionCwdsChanged?(environmentPath: string): void
+  /** Der Sink der Ereignisse: Status und Ende der Sessions (erweiterungen/14). */
+  events?: Pick<EventSink, 'publish'> | undefined
   log: Pick<Logger, 'error' | 'info'>
 }
 
@@ -110,6 +113,7 @@ export function createSessions({
   removedWorktreesOf = () => [],
   sessionCwdsChanged = () => {},
   onFocus,
+  events,
   log
 }: SessionSources) {
   /** Die Umgebung mit ihren Worktrees, wie die Zuordnung der Sessions sie braucht. */
@@ -187,7 +191,7 @@ export function createSessions({
   function watchedActivity(): ActivityWatch {
     if (!activity) {
       const created = watchActivity(
-        { cli, data, log, background },
+        { cli, data, log, background, events },
         () => hasOpenWindow() && enabled(),
         schedulePush,
         isAttached,

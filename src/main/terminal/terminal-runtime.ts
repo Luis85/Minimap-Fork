@@ -129,6 +129,12 @@ export function publishTerminalData(own: Runtime | undefined, phase: TerminalDat
   publish(owner, terminal.data, { terminalId, phase, data, ...(connection !== undefined && { connection }) })
 }
 
+/** Die Nutzlast von `terminal.ended` (erweiterungen/14): Kennung, Art und wie es endete, nie Code oder Ausgabe. */
+export function endedPayload({ terminalId, kind }: Pick<Runtime, 'terminalId' | 'kind'>, exit: PtyExit) {
+  const end = exit.kind === 'exited' ? (exit.killed ? 'killed' : 'exited') : exit.kind
+  return { terminalId, kind, end } as const
+}
+
 /** Das Ende eines Terminals ohne Session an sein Fenster; das einer Session meldet `report-exit`. */
 function publishExit({ owner, terminalId, kind, connection }: Runtime, exit: PtyExit): void {
   publish(owner, terminal.exit, { terminalId, kind, exit, ...(connection !== undefined && { connection }) })

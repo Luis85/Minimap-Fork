@@ -24,6 +24,7 @@ import { shellAccess } from './shell-access'
 import type { AttachId } from '../adapters/claude-cli'
 import type { RenameTerminal } from '../rename'
 import type { Disposable } from '../ports/disposable'
+import type { EventSink } from '../ports/event-sink'
 import { WindowPart, type ScopeOf } from '../page/connection-scope'
 import { attachAdmission, attachAttempt, type AttachSteps, type AttemptRun } from './attach-attempt'
 import { createScreenRequests } from './screen-requests'
@@ -32,6 +33,7 @@ import { accessPerformers } from './access-performers'
 import { createBackgroundLeases } from './background-leases'
 import {
   announceTerminal,
+  endedPayload,
   forgetUnknown,
   openAttachPty,
   openShellPty,
@@ -71,6 +73,8 @@ interface TerminalParts extends PtyParts {
    * dort hält das Anhängen in der Umgebung auf und umgekehrt. Ohne Angabe keine.
    */
   worktreeRootsOf?(environmentPath: string): readonly string[]
+  /** Hier entsteht `terminal.ended` (erweiterungen/14): Jede PTY endet über `dispatch`. */
+  events?: Pick<EventSink, 'publish'> | undefined
 }
 
 export type Terminals = ReturnType<typeof createTerminals>
@@ -88,7 +92,13 @@ type StartEnd = ((session?: StartedJob & { directCommand?: DirectCommand }) => v
 }
 
 /** Die Terminals und der Zugang zu den Sessions eines Prozesses. */
-export function createTerminals({ scopeOf, ownership, worktreeRootsOf = () => [], ...ptyParts }: TerminalParts) {
+export function createTerminals({
+  scopeOf,
+  ownership,
+  worktreeRootsOf = () => [],
+  events,
+  ...ptyParts
+}: TerminalParts) {
   /** Der Zugang zu allen Sessions, mit dem Lebenszyklus der Terminals darin. */
   let state = noAccess
   const writers = terminalOwnership(() => state, ownership)
@@ -113,6 +123,10 @@ export function createTerminals({ scopeOf, ownership, worktreeRootsOf = () => []
   function dispatch(event: AccessEvent, spawn?: Spawn): readonly AccessEffect[] {
     const step = nextAccess(state, event)
     state = step.state
+    // Das Ende jeder PTY, jeder Art, kommt einmal hier vorbei; danach kann `forgetUnknown` sie vergessen.
+    const ended = event.type === 'terminal' && event.event.type === 'exit' ? event.event : undefined
+    const own = ended && runtimes.get(ended.pty)
+    if (ended && own) events?.publish('terminal.ended', endedPayload(own, ended.exit))
     for (const effect of step.effects)
       (perform[effect.kind] as (effect: AccessEffect, spawn?: Spawn) => void)(effect, spawn)
     forgetUnknown(runtimes, state.terminals)

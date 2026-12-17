@@ -7,6 +7,7 @@ import { absolutePath } from '@src/shared/brands'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { asContents, createFakeWindow, type FakeWindow } from '../../fake-window'
 import { watchPageHealth } from '@src/main/page/page-health'
+import { recordingEvents } from '@tests/fakes/event-sink'
 import {
   type Windows,
   appData,
@@ -82,6 +83,20 @@ describe('Umgebungs-Fenster', () => {
       expect.objectContaining({ page: asContents(window.webContents) }),
       log
     )
+  })
+
+  it('meldet environment.opened beim neuen Fenster und environment.closed beim Schließen, nicht beim Hervorholen (erweiterungen/14)', async () => {
+    const events = recordingEvents()
+    windows = await load('win32', undefined, events)
+
+    const window = openWindow(environment)
+    windows.showEnvironmentWindow(environment)
+    window.emit('closed')
+
+    expect(events.events.map(({ name, payload }) => [name, payload])).toEqual([
+      ['environment.opened', { environment: environment.path }],
+      ['environment.closed', { environment: environment.path }]
+    ])
   })
 
   // Früher E2E (alter Fall 09-diagnose-und-menue, „schaltet ohne Neustart auf Englisch“), nach unten gezogen mit testing/54.

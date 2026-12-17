@@ -3,6 +3,7 @@
  * `createWindows` legt sie im Zusammenbau an; was offen ist, gehört zu diesem Objekt.
  * Die nativen Fenster kommen über den Port `WindowHost` (`adapters/electron/windows.ts`).
  */
+import type { EventSink } from '../ports/event-sink'
 import type { AppFiles } from '../host'
 import type { DialogHost } from '../ports/host-dialog'
 import type { AppData } from '../ports/app-data'
@@ -43,6 +44,8 @@ export interface WindowParts {
   mayCloseShells(page: WindowConnection): Promise<ClosePermission | false>
   /** Der Zusteller übersteht das Neuladen einer Seite, solange das Fenster offen bleibt. */
   onEnvironmentOpen?(root: AbsolutePath): Disposable
+  /** Hier entstehen `environment.opened` und `environment.closed` (erweiterungen/14). */
+  events?: Pick<EventSink, 'publish'> | undefined
   log: Logger
   /** Die Arbeitsflächen der Bildschirme (`AppShell.workAreas`), für die gemerkte Lage. */
   workAreas(): Rectangle[]
@@ -76,6 +79,7 @@ export function createWindows(
     workAreas,
     quitting,
     onEnvironmentOpen,
+    events,
     hidesOnClose,
     closeHint
   }: WindowParts
@@ -246,9 +250,11 @@ export function createWindows(
     askBeforeClosing(window, environment.path)
     environmentWindows.set(environment.path, { window, environment })
     const inbox = onEnvironmentOpen?.(environment.path)
+    events?.publish('environment.opened', { environment: environment.path })
     window.on('closed', () => {
       environmentWindows.delete(environment.path)
       inbox?.dispose()
+      events?.publish('environment.closed', { environment: environment.path })
     })
     return { page: window.page, opened: true }
   }

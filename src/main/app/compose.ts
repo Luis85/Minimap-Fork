@@ -56,6 +56,7 @@ import type { Disposable } from '../ports/disposable'
 import type { WindowConnection } from '../ports/connection'
 import { createAppStudio } from './studio-parts'
 import { createConnectionScopes } from '../page/connection-scope'
+import { createEvents } from '../page/event-sink'
 import { createImageResources, IMAGE_SCHEME } from '../page/image-resources'
 import { guardEveryPage } from '../page/page-guards'
 import { createBoard, followWorkflow } from '../workflow'
@@ -131,6 +132,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   // jeder Bereich ist ein Kind der Liste und endet spätestens mit ihr (architecture/99).
   const scopes = createConnectionScopes(log.error, lifecycle)
   const { scopeOf } = scopes
+  // Die Ereignisse des Katalogs (erweiterungen/14, ADR 0027): ein Sink je Start, erster Ausgang die Abos der Verbindungen.
+  const { events, liveEvents } = createEvents(scopeOf, log.error)
   // Sessions und Fenster entstehen weiter unten; die Quellen fragen sie erst beim Öffnen (design-studio/11).
   const later = () => ({ sessions, registry })
   const studio = createAppStudio({ own, parts, appFiles, files, watcher, log, appData, scopeOf, platform, cli }, later)
@@ -143,7 +146,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     log,
     scopeOf,
     // Erst bei einem Start oder Anhängen gefragt; die Worktrees entstehen weiter unten.
-    worktreeRootsOf: (environmentPath) => worktrees.rootsOf(environmentPath)
+    worktreeRootsOf: (environmentPath) => worktrees.rootsOf(environmentPath),
+    events
   })
   // Die Beiträge der Erweiterungen zu Beenden, Hintergrund, Sessions, offenen Ordnern und Tray: Der Zusammenbau
   // fragt nur diesen Behälter (erweiterungen/05). Die Haupt-Teile melden sich mit ihren Routen an.
@@ -166,7 +170,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     scopeOf,
     log,
     // Das Board liest auch die aktiven Worktrees (worktree-management/12); sie entstehen weiter unten.
-    worktreesOf: (environmentPath) => worktrees.viewsOf(environmentPath)
+    worktreesOf: (environmentPath) => worktrees.viewsOf(environmentPath),
+    events
   })
 
   // Was der Hauptprozess hält, entsteht hier und wird weitergereicht (architecture/65).
@@ -192,6 +197,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     leave,
     mayCloseShells: (page) => mayCloseShells(page, true),
     onEnvironmentOpen: environmentOpened,
+    events,
     log,
     workAreas: () => shell.workAreas(),
     // Erst beim Schließen eines Fensters gefragt; der Ablauf steht weiter unten.
@@ -235,6 +241,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     isAttached: terminals.isAttached,
     onAttachmentsChanged: terminals.onAttachmentsChanged,
     sessionCleared: terminals.clearedTerminal,
+    events,
     isStopping: terminals.isStopping,
     recentEnvironments: opener.recentEnvironments,
     pluginSessions: contributions.ownSessions,
@@ -338,7 +345,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       quit,
       registry,
       scopes,
-      explorers: createExplorerWatch({ files, watcher, scopeOf, log }),
+      explorers: createExplorerWatch({ files, watcher, scopeOf, log, events }),
+      liveEvents,
       images,
       previews: createPreviewWatch({ files, images, scopeOf, log, tickets: previewTickets }),
       searches: createFileSearch(),

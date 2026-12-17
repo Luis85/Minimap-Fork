@@ -10,6 +10,7 @@ import { boardWorktrees, type BoardWorktree, type ViewWithChanges } from '../../
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { FileWatcher } from '../ports/file-watcher'
 import type { Logger } from '../ports/logger'
+import type { EventSink } from '../ports/event-sink'
 import type { ScopeOf } from '../page/connection-scope'
 import { createWorkflowReader, type ReadWorkflow } from './read'
 import { createBoardWatch } from './watch'
@@ -30,6 +31,8 @@ export interface BoardState {
    * Worktree gilt, schreibt die App dorthin. Ohne gilt nur der Hauptordner.
    */
   worktreesOf?: ((environmentPath: string) => readonly BoardWorktree[]) | undefined
+  /** Hier entstehen `ticket.created` und `ticket.moved` (erweiterungen/14), in den Schreibern der Tickets. */
+  events?: Pick<EventSink, 'publish'> | undefined
 }
 
 /**
@@ -81,11 +84,17 @@ interface BoardParts {
    * Tickets eines Features (worktree-management/12). Erst beim Lesen gefragt; ohne liest das Board nur den Hauptordner.
    */
   worktreesOf?: ((environmentPath: string) => readonly ViewWithChanges[]) | undefined
+  events?: Pick<EventSink, 'publish'> | undefined
 }
 
-export function createBoard({ files, watcher, scopeOf, log, worktreesOf }: BoardParts) {
+export function createBoard({ files, watcher, scopeOf, log, worktreesOf, events }: BoardParts) {
   const active = (environmentPath: string) => boardWorktrees(worktreesOf?.(environmentPath) ?? [])
-  const state: BoardState = { readWorkflow: createWorkflowReader(), serially: createSerially(), worktreesOf: active }
+  const state: BoardState = {
+    readWorkflow: createWorkflowReader(),
+    serially: createSerially(),
+    worktreesOf: active,
+    events
+  }
   return {
     state,
     watch: createBoardWatch({ files, watcher, scopeOf, log, readWorkflow: state.readWorkflow, worktreesOf: active }),

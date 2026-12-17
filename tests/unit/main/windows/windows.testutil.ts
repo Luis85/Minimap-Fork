@@ -6,6 +6,7 @@ import { createFakeWindow, type FakeWindow } from '../../fake-window'
 import { fakeAppData } from '@tests/fakes/app-data'
 import type { PlatformId } from '@src/main/ports/host-platform'
 import type { AppWindows } from '@src/main/windows/windows'
+import type { EventSink } from '@src/main/ports/event-sink'
 
 // Gemeinsamer Aufbau der Tests der Fenster (windows*.test.ts). Die Mocks stehen in jeder Testdatei,
 // weil vi.mock nur dort vor die Importe gehoben wird; ihr Gerüst baut `electronModule`.
@@ -90,7 +91,8 @@ export const closeHint = {
 export function loaderFor(electron: ElectronFake, quitting: () => boolean, hides: () => boolean = () => false) {
   return async function load(
     host: PlatformId = 'win32',
-    onEnvironmentOpen = () => ({ dispose() {} })
+    onEnvironmentOpen = () => ({ dispose() {} }),
+    events?: Pick<EventSink, 'publish'>
   ): Promise<Windows> {
     const adapter = await import('@src/main/adapters/electron/windows')
     const { createWindows } = await import('@src/main/windows/windows')
@@ -111,6 +113,7 @@ export function loaderFor(electron: ElectronFake, quitting: () => boolean, hides
         leave,
         mayCloseShells,
         onEnvironmentOpen,
+        events,
         log,
         workAreas: () => workAreas,
         quitting,
