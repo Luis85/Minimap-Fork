@@ -2,7 +2,7 @@
 import { useGuideStore } from '../../stores/guide'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
 import { useReviewOrigin } from '../../composables/use-review-origin'
-import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, useSlots, useTemplateRef, watch } from 'vue'
 import type { Ticket } from '../../../../shared/workflow/model'
 import type { ReviewOptions } from '../../../../shared/workflow/review-overview'
 import { useMessages } from '../../composables/use-i18n'
@@ -50,6 +50,8 @@ function detail() {
 const showActions = computed(() => tab.value !== 'runbook' || !props.editingStep)
 // Ohne sichtbare Entscheidung (Ticket außerhalb der Prüfspalte) übernimmt der erste Befund die Hervorhebung (Q53).
 const decisionShown = useDecisionAvailable(() => props.ticket)
+const slots = useSlots()
+const withActions = () => !!slots['actions'] && decisionShown.value // beim Zeichnen gefragt wie `$slots`
 const comparing = ref(false)
 const head = computed(() => changes.details?.head ?? null)
 const counts = computed(() => model.value.decision.counts)
@@ -196,7 +198,7 @@ function focusCriterion(index: number | undefined) {
         <ReviewFindings
           :ticket="ticket"
           :state="state"
-          :actions="!!$slots['actions'] && decisionShown"
+          :actions="withActions()"
           @compare="panel?.compare()"
           @verdict="panel?.focus()"
           @correction="recheckPanel?.focus()"
@@ -216,7 +218,7 @@ function focusCriterion(index: number | undefined) {
           ref="coverage"
           :ticket="ticket"
           :state="state"
-          :actions="!!$slots['actions'] && decisionShown"
+          :actions="withActions()"
           @diff="openDiff"
           @changes="showChanges"
         >

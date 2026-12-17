@@ -101,17 +101,20 @@ function rememberConfirmation(state: ReviewNotes, change: ReviewNoteChange, note
     delete state.lastConfirmation
 }
 
+/** Eine schon vergebene ID legt nichts doppelt an: Ein wiederholter Auftrag findet seine Notiz vor. */
+function createNote(state: ReviewNotes, change: Extract<ReviewNoteChange, { kind: 'create' }>) {
+  const id = change.id ?? randomUUID()
+  if (state.notes.some((item) => item.id === id) || state.journal.some((item) => item.note.id === id)) return state
+  const note: ReviewNote = { ...change.note, id, version: 1, status: 'open' }
+  state.notes.push(note)
+  record(state, note)
+  return state
+}
+
 /** Änderungen einer Auswahl gelingen gemeinsam oder gar nicht. decode liefert
  * eine eigene Kopie, die erst nach der letzten erfolgreichen Änderung geschrieben wird. */
 export function applyNoteChange(state: ReviewNotes, change: ReviewNoteChange): Reply {
-  if (change.kind === 'create') {
-    const id = change.id ?? randomUUID()
-    if (state.notes.some((item) => item.id === id) || state.journal.some((item) => item.note.id === id)) return state
-    const note: ReviewNote = { ...change.note, id, version: 1, status: 'open' }
-    state.notes.push(note)
-    record(state, note)
-    return state
-  }
+  if (change.kind === 'create') return createNote(state, change)
   const notes = new Map(state.notes.map((note) => [note.id, note]))
   if (change.kind === 'undoConfirm' && JSON.stringify(state.lastConfirmation) !== JSON.stringify(change.targets))
     return { reason: 'changed' }

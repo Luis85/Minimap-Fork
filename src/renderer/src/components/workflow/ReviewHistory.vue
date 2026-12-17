@@ -12,13 +12,17 @@ const recent = computed(() => history.state?.events.slice().reverse() ?? [])
 const counts = computed(() =>
   observationKinds.map((kind) => ({ kind, total: recent.value.filter((entry) => entry.kind === kind).length }))
 )
+const problem = computed(() => (history.problem === 'not-deleted' ? words.value.notDeleted : words.value.failed))
+function toggled(event: Event) {
+  if ((event.target as HTMLDetailsElement).open) void history.refresh()
+}
 onMounted(history.refresh)
 </script>
 <template>
-  <details class="review-history" @toggle="($event.target as HTMLDetailsElement).open && history.refresh()">
+  <details class="review-history" @toggle="toggled">
     <summary>{{ words.title }}</summary>
     <p v-if="history.state === null" role="alert">
-      {{ history.problem === 'not-deleted' ? words.notDeleted : words.failed }}
+      {{ problem }}
       <button class="button quiet" type="button" @click="history.refresh()">{{ words.retry }}</button
       ><button type="button" class="button quiet" @click="history.set(false)">{{ words.stop }}</button>
     </p>

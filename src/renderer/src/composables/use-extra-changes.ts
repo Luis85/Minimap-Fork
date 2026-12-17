@@ -99,6 +99,16 @@ export function useExtraChanges(
     { immediate: true, flush: 'sync' }
   )
 
+  /** Sichert die Entscheidung mit dem Stand der Datei. `undefined`: Inzwischen gilt ein anderer Stand. */
+  async function persist(snapshot: ExtraScope, file: Target, decision: ExtraChoice['decision']) {
+    const stamp = await stampOf(snapshot, file)
+    if (snapshot !== scope.value) return undefined
+    if (!stamp) return false
+    const choice = { path: file.path, source: file.source, stamp, decision }
+    const saved = await writes.chooseExtra({ ...snapshot, choice })
+    if (snapshot !== scope.value) return undefined
+    return !!saved
+  }
   async function choose(file: Target, decision: ExtraChoice['decision']) {
     const snapshot = scope.value
     if (!snapshot || busy.value || !ready.value) return false
@@ -106,15 +116,8 @@ export function useExtraChanges(
     busy.value = key
     failed.value = false
     try {
-      const stamp = await stampOf(snapshot, file)
-      if (snapshot !== scope.value) return false
-      if (!stamp) {
-        failed.value = true
-        return false
-      }
-      const choice = { path: file.path, source: file.source, stamp, decision }
-      const saved = await writes.chooseExtra({ ...snapshot, choice })
-      if (snapshot !== scope.value) return false
+      const saved = await persist(snapshot, file, decision)
+      if (saved === undefined) return false
       if (!saved) {
         failed.value = true
         return false

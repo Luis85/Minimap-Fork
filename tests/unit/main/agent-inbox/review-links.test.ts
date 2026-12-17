@@ -4,7 +4,7 @@ import { uid } from '@tests/fakes/inbox-snapshot'
 import { reviewLinks as linksOf } from '@src/main/agent-inbox/review-links'
 import { createSerially } from '@src/main/workflow/board'
 const serially = createSerially()
-const reviewLinks = (...[data, environment]: Parameters<typeof linksOf>) => linksOf(data, environment, serially)
+const reviewLinks = (data: Parameters<typeof linksOf>[0], environment: string) => linksOf(data, environment, serially)
 const path = '.scratch/a/issues/01-test.md'
 const question = { path, recipient: 'agent:tester', body: 'Bitte prüfen', requestId: uid(4) }
 it('verknüpft erst beim ausdrücklichen Senden und nutzt nach Neustart dieselbe Inbox-ID', async () => {
