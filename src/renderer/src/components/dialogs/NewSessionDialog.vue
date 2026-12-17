@@ -80,6 +80,7 @@ const { ticket, ...defaults } = ticketDefaults(props.preset)
 const moveTicket = ref(defaults.moveTicket)
 const link = ref(defaults.link)
 const linkField = computed(() => showsLinkField(ticket, useWorkflowStateStore().features))
+const directLink = computed(() => blocksDirect(ticket, worktreeChoice.value, link.value))
 const preparing = ref(false)
 const requirement = props.preset?.agent
 const rows = props.preset ? 9 : 4
@@ -107,7 +108,7 @@ const {
     ready,
     selectedProviderBlocked,
     invalidChoice: invalidTerminal,
-    directLink: () => blocksDirect(ticket, worktreeChoice.value, link.value),
+    directLink,
     chatBlocked: () => native.value && worktreeChoice.value === NEW_WORKTREE,
     moveTicket,
     link,

@@ -20,7 +20,7 @@ const sessions = [
 ]
 const wt = { path: '/umgebung/wt' }
 
-function tilesOf(inRaster: Session[], view: { group?: Grouping; worktree?: { path: string | null } } = {}) {
+function tilesOf(inRaster: Session[], view: { group?: Grouping; worktree?: { path: string | null } | undefined } = {}) {
   return overviewTiles({
     inRaster,
     all: inRaster,

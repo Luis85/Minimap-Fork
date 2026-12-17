@@ -3,7 +3,10 @@ import { inboxShortcut } from '@src/renderer/src/agent-inbox/inbox-keys'
 
 /** Ein Element, das nur `closest` kennt: `field` liegt in einem Eingabefeld, Dialog oder Menü. */
 class FakeElement {
-  constructor(readonly field = false) {}
+  readonly field: boolean
+  constructor(field = false) {
+    this.field = field
+  }
   closest(): unknown {
     return this.field ? this : null
   }
