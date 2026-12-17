@@ -3,6 +3,7 @@ import type { DialogPreset } from '@src/renderer/src/sessions/dialog-preset'
 import {
   isStartShortcut,
   optionSummary,
+  resolveInitialProvider,
   startRequest,
   ticketLinkFor,
   type NewSessionInput
@@ -178,5 +179,45 @@ describe('Tastenkürzel zum Starten', () => {
       matches: true,
       start: false
     })
+  })
+})
+
+describe('Anfänglicher Anbieter (gemini-integration/06)', () => {
+  const providers = [
+    { id: 'claude' as const, state: 'unavailable' as const },
+    { id: 'gemini' as const, state: 'ready' as const }
+  ]
+  const states = (map: Partial<Record<string, 'checking' | 'ready' | 'signed-out' | 'unavailable'>>) => (id: string) =>
+    map[id]
+
+  it('nimmt die Vorbelegung, wenn sie bereit oder ihr Stand noch unbekannt ist', () => {
+    const base = { defaultProvider: 'claude' as const, providers }
+    expect(resolveInitialProvider({ ...base, presetProvider: 'gemini', stateOf: states({ gemini: 'ready' }) })).toBe(
+      'gemini'
+    )
+    expect(resolveInitialProvider({ ...base, presetProvider: 'gemini', stateOf: states({}) })).toBe('gemini')
+  })
+
+  it('fällt von einer gesperrten Vorbelegung auf den Standard der Einstellungen zurück', () => {
+    expect(
+      resolveInitialProvider({
+        presetProvider: 'gemini',
+        defaultProvider: 'claude',
+        providers,
+        stateOf: states({ gemini: 'signed-out', claude: 'ready' })
+      })
+    ).toBe('claude')
+  })
+
+  it('nimmt sonst den ersten bereiten Anbieter, und ohne einen den Standardanbieter', () => {
+    const blocked = states({ claude: 'unavailable', gemini: 'ready' })
+    expect(resolveInitialProvider({ defaultProvider: 'claude', providers, stateOf: blocked })).toBe('gemini')
+    expect(
+      resolveInitialProvider({
+        defaultProvider: 'gemini',
+        providers: [{ id: 'gemini', state: 'checking' }],
+        stateOf: states({ gemini: 'checking' })
+      })
+    ).toBe('claude')
   })
 })
