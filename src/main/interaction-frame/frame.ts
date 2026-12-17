@@ -14,7 +14,6 @@
  * wenn der Gast nicht laden konnte.
  */
 import { join } from 'node:path'
-import { entryPath } from '../../shared/brands'
 import type { Refused } from '../../shared/file-problem'
 import type { BrowserReason } from '../../shared/browser'
 import { optionOfProposal, pageOf } from '../../shared/interactions/custom-page'
@@ -130,7 +129,7 @@ export function createInteractionFrame(parts: FrameParts) {
     guests.set(id, guest)
     instances.set(instance, id)
     const root = join(interaction.owner.environmentId, ...page.package.split('/'))
-    const address = { kind: 'file' as const, root, entry: entryPath(page.entry), isolation: instance }
+    const address = { kind: 'file' as const, root, entry: page.entry, isolation: instance }
     const opened = await host.open(owner, { tabId: instance, slot: 0, address })
     if (guests.get(id) !== guest) return refuse('conflict')
     if (!('reason' in opened)) return { tabId: instance }

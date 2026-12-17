@@ -33,9 +33,11 @@ const packageSchema = v.pipe(
   })
 )
 
+/** Die HTML-Datei des Einstiegs im Paket; als `EntryPath` markiert, weil der Rahmen sie dem Browser-Host so übergibt. */
 const entrySchema = v.pipe(
   v.string(),
-  v.check((name) => isSegment(name) && /\.html?$/i.test(name))
+  v.check((name) => isSegment(name) && /\.html?$/i.test(name)),
+  v.brand('EntryPath')
 )
 
 const text = (max: number) => v.pipe(v.string(), v.nonEmpty(), v.maxLength(max), v.regex(/\S/))
