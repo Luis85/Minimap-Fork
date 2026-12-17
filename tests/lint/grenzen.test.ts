@@ -79,7 +79,7 @@ describe('Grenzen zwischen den Schichten', { timeout: 30_000 }, () => {
     expect(await findings(probe.app, code)).toEqual([])
   })
 
-  it('utilityProcess steht nur im Windows-Adapter für PTYs (architecture/35)', () => {
+  it('utilityProcess steht nur im Windows-Adapter für PTYs (architecture/35) und bei den Electron-Adaptern, für den Erweiterungs-Host (architecture/115)', () => {
     const files = readdirSync('src', { recursive: true, encoding: 'utf8' })
       .filter((file) => file.endsWith('.ts') && !file.endsWith('.test.ts'))
       .filter((file) =>
@@ -89,7 +89,9 @@ describe('Grenzen zwischen den Schichten', { timeout: 30_000 }, () => {
       )
 
     expect(
-      files.map((file) => file.split(sep).join('/')).filter((file) => !matchesGlob(file, 'main/adapters/node-pty/**'))
+      files
+        .map((file) => file.split(sep).join('/'))
+        .filter((file) => !matchesGlob(file, 'main/adapters/{node-pty,electron}/**'))
     ).toEqual([])
   })
 
