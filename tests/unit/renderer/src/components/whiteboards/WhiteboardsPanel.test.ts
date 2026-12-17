@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
 import { useDrawerStore } from '@src/renderer/src/stores/drawer'
 import { useViewStore } from '@src/renderer/src/stores/view'
+import { useWhiteboardOverviewStore } from '@src/renderer/src/stores/whiteboard-overview'
 import { useWhiteboardScopeStore } from '@src/renderer/src/stores/whiteboard-scope'
 import WhiteboardsOverview from '@src/renderer/src/components/whiteboards/WhiteboardsOverview.vue'
 import WhiteboardsPanel from '@src/renderer/src/components/whiteboards/WhiteboardsPanel.vue'
@@ -44,16 +45,29 @@ describe('Seitenleiste Whiteboards', () => {
     ])
   })
 
-  it('„Alle Whiteboards“ öffnet die Übersicht und ist dann aktuell; Gruppen stehen leer darunter', async () => {
+  it('„Alle Whiteboards“ öffnet die Übersicht und ist dann aktuell; unter Gruppen steht „Ohne Gruppe“', async () => {
     const wrapper = mount(WhiteboardsPanel)
     const all = wrapper.get('li[data-key="all"]')
     expect(all.text()).toBe('Alle Whiteboards')
-    expect(wrapper.text()).toContain('Gruppen')
-    expect(wrapper.text()).toContain('Keine Gruppen')
+    expect(wrapper.get('.side-section').text()).toBe('Gruppen')
+    expect(wrapper.get('li[data-key="ungrouped"]').text()).toBe('Ohne Gruppe')
     await all.trigger('click')
     await flushPromises()
     expect(useViewStore().page).toBe('whiteboards')
     expect(wrapper.get('li[data-key="all"]').attributes('aria-current')).toBe('true')
+    expect(wrapper.get('li[data-key="ungrouped"]').attributes('aria-current')).toBeUndefined()
+  })
+
+  it('„Ohne Gruppe“ wählt die Ansicht der Übersicht; „Alle Whiteboards“ wieder alle', async () => {
+    const wrapper = mount(WhiteboardsPanel)
+    await wrapper.get('li[data-key="ungrouped"]').trigger('click')
+    await flushPromises()
+    expect(useViewStore().page).toBe('whiteboards')
+    expect(useWhiteboardOverviewStore().view).toBe('ungrouped')
+    expect(wrapper.get('li[data-key="ungrouped"]').attributes('aria-current')).toBe('true')
+    await wrapper.get('li[data-key="all"]').trigger('click')
+    await flushPromises()
+    expect(useWhiteboardOverviewStore().view).toBe('all')
   })
 
   it('der Fokus geht auf „Alle Whiteboards“', async () => {
