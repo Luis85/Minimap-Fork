@@ -7,11 +7,11 @@
 import { currentLanguage } from '@src/renderer/src/composables/use-i18n'
 import { localized, type Localized, type SettingField } from './extension-view'
 
-const props = defineProps<{ id: string; fields: readonly SettingField[] }>()
+const props = defineProps<{ extensionId: string; fields: readonly SettingField[] }>()
 const emit = defineEmits<{ change: [key: string, value: boolean | string | number] }>()
 
 const label = (text: Localized) => localized(text, currentLanguage())
-const name = (field: SettingField): string => `${props.id}.${field.key}`
+const name = (field: SettingField): string => `${props.extensionId}.${field.key}`
 const value = (event: Event): string => (event.target as HTMLInputElement | HTMLSelectElement).value
 </script>
 

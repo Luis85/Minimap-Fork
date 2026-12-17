@@ -88,6 +88,7 @@ const status = computed(() => {
     <ExtensionSettingsFields
       v-if="open && entry.settings"
       :id="settingsId"
+      :extension-id="entry.id"
       :fields="entry.settings"
       @change="(key, value) => emit('setting', key, value)"
     />
