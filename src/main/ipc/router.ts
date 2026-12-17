@@ -12,6 +12,11 @@
  * Jede Anfrage und jede Nachricht bekommt eine Kennung (architecture/120): Der
  * Router führt Prüfung und Handler in `withRequest` aus, und jede Zeile des
  * Protokolls, die währenddessen entsteht, trägt sie.
+ *
+ * Zwei Nähte führen hinein (architecture/114, ADR 0024): `RouterIpc` für die
+ * Fenster (`ipcMain`) und `ConnectionIpc` für Verbindungen über Rahmen
+ * (`serve`, `./frame-server`). Beide nehmen dieselben Handler und dieselben
+ * Prüfungen; über Rahmen ist der Strom selbst die Prüfung des Absenders.
  */
 import * as v from 'valibot'
 import type { ClientsOf, Entry, MessageEntry, OutputOf, RequestEntry } from '../../shared/contract/define'
@@ -19,6 +24,8 @@ import { Failed, failureOf, ipcError } from '../../shared/failure'
 import { messages } from '../../shared/i18n/current'
 import type { IpcEventLike, RouterIpc } from '../ports/app-shell'
 import type { Connection, ConnectionOf } from '../ports/connection'
+import type { ConnectionIpc } from '../ports/connection-ipc'
+import { serveFrames, type FrameServerOptions } from './frame-server'
 import { checkOutgoing } from '../page/outgoing'
 import type { Disposable } from '../ports/disposable'
 import { disposeAll } from '../lifecycle'
@@ -66,6 +73,12 @@ export interface Router<Event extends IpcEventLike> {
    * Anfragen gehen an `handle`, Nachrichten an `on`; der Abbau meldet alle ab.
    */
   area<C extends Readonly<Record<string, Entry>>>(contract: C, handlers: AreaHandlers<C, Event['sender']>): Disposable
+  /**
+   * Nimmt Verbindungen über Rahmen an (architecture/114): jede, die `ipc`
+   * anmeldet, mit denselben Handlern und Prüfungen wie über `RouterIpc`. Nur an
+   * einem Router für jede Verbindung (`AppRouter`): Die Verbindungen haben keine Fenster.
+   */
+  serve(ipc: ConnectionIpc, options: FrameServerOptions): Disposable
 }
 
 /** Was die Prüfungen vor dem Handler ergeben: die geprüfte Eingabe oder der Grund der Abweisung. */
@@ -104,18 +117,32 @@ export function createRouter<Event extends IpcEventLike>(
   /** Der Kontext der Vorgänge; ohne ihn tragen die Zeilen keine Kennung. */
   withRequest: WithRequest = (_id, run) => run()
 ): Router<Event> {
-  /** Absender, dann Art der Verbindung (vor der Eingabe, ohne sie zu lesen), dann Eingabe. */
-  function admit(entry: Routed, event: Event, args: unknown[]): Admission {
+  /** Art der Verbindung (vor der Eingabe, ohne sie zu lesen), dann Eingabe. */
+  function admitKind(entry: Routed, sender: Connection, args: unknown[]): Admission {
     const { channel } = entry
-    const text = messages().failures.router
-    if (!isAppFrame(event)) return { rejected: new Error(text.unknownSender(channel)) }
-    const { kind } = event.sender
-    if (!entry.clients.includes(kind)) return { rejected: new Failed('refused', text.refusedClient(channel, kind)) }
+    const { kind } = sender
+    if (!entry.clients.includes(kind)) {
+      return { rejected: new Failed('refused', messages().failures.router.refusedClient(channel, kind)) }
+    }
     return checked(channel, entry.input, args)
+  }
+
+  /** Über `RouterIpc`: erst der Absender, dann wie über Rahmen. */
+  function admit(entry: Routed, event: Event, args: unknown[]): Admission {
+    if (!isAppFrame(event)) return { rejected: new Error(messages().failures.router.unknownSender(entry.channel)) }
+    return admitKind(entry, event.sender, args)
   }
 
   /** Ein Handler nach den Prüfungen: Eingabe und Absender sind geprüft. */
   type Handler = (input: unknown, sender: Event['sender']) => unknown
+
+  /**
+   * Die Wege über Rahmen, je Kanal. Die Verbindung wird erst nach `admitKind`
+   * zum Absender des Handlers: `clients` des Eintrags lässt nur Arten durch,
+   * deren Typ `SenderFor` dem Handler zusagt.
+   */
+  const streamRequests = new Map<string, (sender: Connection, input: unknown) => Promise<unknown>>()
+  const streamMessages = new Map<string, (sender: Connection, input: unknown) => void>()
 
   const router: Router<Event> = {
     area(contract, handlers) {
@@ -135,14 +162,32 @@ export function createRouter<Event extends IpcEventLike>(
     },
     // Die Art der Verbindung prüft `admit`: Erst danach hat der Absender den Typ, den der Handler erwartet.
     handle: (entry, handler) => handleChecked(entry, handler as Handler),
-    on: (entry, listener) => onChecked(entry, listener as Handler)
+    on: (entry, listener) => onChecked(entry, listener as Handler),
+    serve: (connections, options) =>
+      serveFrames(
+        connections,
+        {
+          request: (channel, sender, input) => streamRequests.get(channel)?.(sender, input),
+          message: (channel, sender, input) => {
+            const receive = streamMessages.get(channel)
+            receive?.(sender, input)
+            return receive !== undefined
+          }
+        },
+        options,
+        log
+      )
   }
 
   function handleChecked(entry: RequestEntry<v.GenericSchema, unknown>, handler: Handler): Disposable {
     const { channel } = entry
-    ipc.handle(channel, (event, ...args) => withRequest(requestId(), () => answer(event, args)))
-    async function answer(event: Event, args: unknown[]) {
-      const admitted = admit(entry, event, args)
+    ipc.handle(channel, (event, ...args) =>
+      withRequest(requestId(), () => answer(event.sender, admit(entry, event, args)))
+    )
+    streamRequests.set(channel, (sender, input) =>
+      withRequest(requestId(), () => answer(sender as Event['sender'], admitKind(entry, sender, [input])))
+    )
+    async function answer(sender: Event['sender'], admitted: Admission) {
       if ('rejected' in admitted) {
         log(`Anfrage ${channel}`, admitted.rejected)
         // Auch eine Ablehnung kommt mit Markierung an: eine fremde Art als `refused`, sonst `unexpected`.
@@ -150,7 +195,7 @@ export function createRouter<Event extends IpcEventLike>(
       }
       let output
       try {
-        output = await handler(admitted.input, event.sender)
+        output = await handler(admitted.input, sender)
       } catch (error) {
         // Ein Fehler mit Art behält sie über IPC (U3), jeder andere kommt als
         // `unexpected` an: Die Oberfläche liest jede Ablehnung mit `remoteFailure`.
@@ -164,13 +209,18 @@ export function createRouter<Event extends IpcEventLike>(
       checkOutgoing(entry, output, (problem) => log(`Anfrage ${channel}`, problem))
       return output
     }
-    return { dispose: () => ipc.removeHandler(channel) }
+    return {
+      dispose: () => {
+        ipc.removeHandler(channel)
+        streamRequests.delete(channel)
+      }
+    }
   }
 
   function onChecked(entry: MessageEntry<v.GenericSchema>, listener: Handler): Disposable {
     const { channel } = entry
-    const receive = (event: Event, ...args: unknown[]): void => {
-      const admitted = admit(entry, event, args)
+    /** `notify`: der Hinweis im Fenster, wenn der Handler scheitert; eine Verbindung ohne Fenster hat keins. */
+    const receive = (sender: Event['sender'], admitted: Admission, notify: boolean): void => {
       if ('rejected' in admitted) {
         // Eine Nachricht hat niemanden, der auf einen Fehler wartet.
         log(`Nachricht ${channel}`, admitted.rejected)
@@ -181,22 +231,32 @@ export function createRouter<Event extends IpcEventLike>(
       // Das Protokoll wirft nicht (`diagnostics/logger.ts`); auch ein gescheiterter Hinweis steht darin (architecture/120).
       const failed = (error: unknown): void => {
         log(`Nachricht ${channel}`, error)
+        if (!notify) return
         try {
-          onMessageFailed(event.sender, error)
+          onMessageFailed(sender, error)
         } catch (reporting) {
           log(`Hinweis ${channel}`, reporting)
         }
       }
       try {
-        const result: unknown = listener(admitted.input, event.sender)
+        const result: unknown = listener(admitted.input, sender)
         if (result instanceof Promise) result.catch(failed)
       } catch (error) {
         failed(error)
       }
     }
-    const tagged = (event: Event, ...args: unknown[]): void => withRequest(requestId(), () => receive(event, ...args))
+    const tagged = (event: Event, ...args: unknown[]): void =>
+      withRequest(requestId(), () => receive(event.sender, admit(entry, event, args), true))
     ipc.on(channel, tagged)
-    return { dispose: () => ipc.removeListener(channel, tagged) }
+    streamMessages.set(channel, (sender, input) =>
+      withRequest(requestId(), () => receive(sender as Event['sender'], admitKind(entry, sender, [input]), false))
+    )
+    return {
+      dispose: () => {
+        ipc.removeListener(channel, tagged)
+        streamMessages.delete(channel)
+      }
+    }
   }
 
   return router

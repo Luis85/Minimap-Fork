@@ -53,3 +53,8 @@ export type ConnectionOf<Kind extends ConnectionKind> = Kind extends 'window'
 export function windowConnectionId(pageId: number): ConnectionId {
   return v.parse(connectionIdSchema, `window-${pageId}`)
 }
+
+/** Die Kennung der `n`-ten Verbindung der Art `kind` über Rahmen (architecture/114); vergeben nur im Kern. */
+export function streamConnectionId(kind: Exclude<ConnectionKind, 'window'>, n: number): ConnectionId {
+  return v.parse(connectionIdSchema, `${kind}-${n}`)
+}
