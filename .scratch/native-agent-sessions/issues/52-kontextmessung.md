@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 52: M15 · Kontextmessung und Schwellen im Chat anzeigen
 
 **What to build:** Das Kontext-Popover auch ohne angelegten Arbeitsstand nutzbar machen.
@@ -24,3 +28,5 @@ Für die Prüfung betroffene Regressionstests und Ergebnisse im Ticket festhalte
 Welle 0 · Die [Messwege](../research/m15/46-anbieter.md) liefern bei Claude direkte und abgeleitete Werte. Die Herkunft bis zur Anzeige erhalten. Nach Verdichtung ist eine leere Messung unbekannt.
 
 17.12.2026 · Vom Nutzer zur Umsetzung freigegeben (implement-feature, Branch `feature/m15-arbeitsstaende`). Ablauf und Wellen: [Lauf](../specs/m15-lauf.md).
+
+17.12.2026 · Gebaut in Welle 1 (ca24a69b8, 451e2186b), Prüfung am Ende. Kein Anbieter liefert heute eine Aufteilung nach Anweisungen, Skills, Dateien und Gespräch; sie steht als „Unbekannt“. Schmales Eingabefeld und echter Anbieterbetrieb nur per Live-Prüfung oder E2E belegbar. Ein älterer Build liest die neue Messform als beschädigt.
