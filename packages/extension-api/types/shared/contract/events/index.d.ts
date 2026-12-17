@@ -46,4 +46,4 @@ export declare const coreEventNames: [CoreEventName, ...CoreEventName[]];
 export declare const coreEventSchema: v.GenericSchema<unknown, CoreEvent>;
 /** Der Eintrag zu einem Namen des Katalogs. */
 export declare function coreEventEntry<N extends CoreEventName>(name: N): CoreEventEntry<N, PayloadOf<N>>;
-export type { CoreEvent, CoreEventEntry } from './define';
+export type { CoreEvent } from './define';

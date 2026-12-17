@@ -44,4 +44,4 @@ export function coreEventEntry<N extends CoreEventName>(name: N): CoreEventEntry
   return byName.get(name) as CoreEventEntry<N, PayloadOf<N>>
 }
 
-export type { CoreEvent, CoreEventEntry } from './define'
+export type { CoreEvent } from './define'
