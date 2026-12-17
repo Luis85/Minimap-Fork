@@ -5,11 +5,17 @@ import { memoryAppData } from '@tests/fakes/app-data'
 import { APP_FILES, type AppFile } from '@src/main/ports/app-data'
 import { createReviewHistory } from '@src/main/workflow/review-history'
 import { reviewDecision } from '@src/shared/workflow/review-decision'
+import type { ReviewHistoryReply } from '@src/shared/workflow/review-history'
 
 const root = absolutePath('/geheimes-projekt')
 const path = '.scratch/privat/issues/01-rechnung.md'
 const start = 1_800_000_000_000
 const period = 28 * 86_400_000
+/** Die Ereignisse eines gelesenen Rückblicks; ein Grund statt Stand lässt den Test scheitern. */
+function eventsOf(reply: ReviewHistoryReply) {
+  if ('reason' in reply) throw new Error(reply.reason)
+  return reply.events
+}
 const hash = createHash('sha256').update(root).digest('hex')
 it('sammelt ohne Einwilligung nichts und beendet die Erfassung sofort', () => {
   const { appData, files } = memoryAppData()
@@ -19,10 +25,10 @@ it('sammelt ohne Einwilligung nichts und beendet die Erfassung sofort', () => {
   expect(files.size).toBe(0)
   history.set(root, true)
   history.record(root, path, 'objection')
-  expect(history.read(root)?.events).toHaveLength(1)
+  expect(eventsOf(history.read(root))).toHaveLength(1)
   expect(history.set(root, false)).toEqual({ enabled: false, events: [] })
   history.record(root, path, 'repeat')
-  expect(history.read(root)?.events).toEqual([])
+  expect(eventsOf(history.read(root))).toEqual([])
   expect(JSON.stringify([...files])).not.toContain('objection')
 })
 it('hält vier Ereignisarten mit pseudonymem Ticketbezug vier Wochen lang getrennt und ändert kein Urteil', () => {
@@ -34,18 +40,18 @@ it('hält vier Ereignisarten mit pseudonymem Ticketbezug vier Wochen lang getren
   for (const kind of ['objection', 'finding', 'repeat', 'reopened'] as const) history.record(root, path, kind)
   now++
   history.record(root, path + '2', 'reopened')
-  const state = createReviewHistory(appData, () => now).read(root)!
+  const state = { events: eventsOf(createReviewHistory(appData, () => now).read(root)) }
   expect(state.events.map((entry) => entry.kind)).toEqual(['objection', 'finding', 'repeat', 'reopened', 'reopened'])
   expect(new Set(state.events.map((e) => e.ticket)).size).toBe(2)
   expect(Object.keys(state.events[0]!).sort()).toEqual(['at', 'kind', 'ticket'])
   const local = JSON.stringify(files.get(APP_FILES.reviewHistory))
   expect(local).not.toContain(root)
   expect(local).not.toContain('rechnung')
-  expect(history.read(absolutePath('/other'))?.events).toEqual([])
+  expect(eventsOf(history.read(absolutePath('/other')))).toEqual([])
   now = start + period
-  expect(history.read(root)?.events).toHaveLength(1)
+  expect(eventsOf(history.read(root))).toHaveLength(1)
   now++
-  expect(history.read(root)?.events).toEqual([])
+  expect(eventsOf(history.read(root))).toEqual([])
   expect(reviewDecision([{ checked: true, label: 'Kriterium' }], null)).toEqual(original)
 })
 it('unterbricht bei einem Speicherfehler weder die eigentliche Aktion noch die Abschaltung', () => {

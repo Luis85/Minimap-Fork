@@ -50,7 +50,7 @@ function noteSession(path: string) {
   const drafts = new Map<string, Editor>()
   let timer: ReturnType<typeof setTimeout> | undefined
 
-  async function sync(item: Editor, text: string) {
+  async function sync(item: Editor, text: string): Promise<boolean> {
     const existing = item.existing
     if (existing && existing.kind !== 'draft') return true
     if (!text.trim()) {
